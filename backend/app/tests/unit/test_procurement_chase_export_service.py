@@ -15,6 +15,7 @@ from openpyxl import load_workbook
 from app.services.procurement_chase_export_service import (
     ChaseExportPayload,
     buildChaseExportPayload,
+    displayChaseNo,
     renderChaseDocx,
     renderChaseExcel,
 )
@@ -22,6 +23,7 @@ from app.services.procurement_chase_export_service import (
 
 class _Draft:
     chase_draft_id = "d-1"
+    chase_no = None
     status = "PENDING_APPROVAL"
     supplier_code = "F109"
     expected_reply_deadline = datetime(2026, 12, 1, tzinfo=UTC)
@@ -71,6 +73,7 @@ def _line(**overrides: Any) -> dict[str, Any]:
 def _payload(**overrides) -> ChaseExportPayload:
     base = dict(
         chaseDraftId="d-1",
+        chaseNo=None,
         status="PENDING_APPROVAL",
         supplierCode="F109",
         supplierName="上海纳特",
@@ -386,3 +389,63 @@ def test_supplier_header_is_consistent_between_excel_and_docx() -> None:
     docxXml = _docxText(renderChaseDocx(withoutName))
     assert "供应商：F109" in docxXml
     assert "F109（F109）" not in docxXml, "供应商名冗余"
+
+
+# ---------------------------------------------------------------------------
+# 单号口径：抬头优先用业务单号，存量单回落 UUID 前 8 位
+# ---------------------------------------------------------------------------
+
+
+def test_build_payload_maps_chase_no() -> None:
+    """业务单号从 ORM 的 ``chase_no`` 取（新建单有值）。"""
+
+    class _DraftWithNo(_Draft):
+        chase_no = "202611290001"
+
+    payload = buildChaseExportPayload(
+        draft=_DraftWithNo(),
+        lines=[_Line()],
+        decisions=[],
+        supplierName="上海纳特",
+        companyName="某某有限公司",
+    )
+    assert payload.chaseNo == "202611290001"
+
+
+def test_build_payload_chase_no_is_none_for_legacy_rows() -> None:
+    """存量行没有 ``chase_no`` ⇒ payload 带 None（不是空串、不是编一个号）。"""
+    payload = buildChaseExportPayload(
+        draft=_Draft(),
+        lines=[_Line()],
+        decisions=[],
+        supplierName="上海纳特",
+        companyName="某某有限公司",
+    )
+    assert payload.chaseNo is None
+
+
+def test_export_uses_chase_no_when_available() -> None:
+    """新单有 chase_no ⇒ Word 抬头与 Excel 抬头都用它。"""
+    payload = _payload(chaseDraftId="d-1", chaseNo="202611280001")
+    assert "催货单号：202611280001" in _docxText(renderChaseDocx(payload))
+    book = load_workbook(io.BytesIO(renderChaseExcel(payload)))
+    info = book["催货单信息"]
+    assert info["B1"].value == "202611280001"
+
+
+def test_export_falls_back_to_uuid_prefix_without_chase_no() -> None:
+    """存量单无 chase_no ⇒ 回落 UUID 前 8 位（Word / Excel 同一口径）。"""
+    payload = _payload(chaseDraftId="a51fb946-d4ea-4df4-adb4-444f7fb6e624")
+    assert "催货单号：a51fb946" in _docxText(renderChaseDocx(payload))
+    book = load_workbook(io.BytesIO(renderChaseExcel(payload)))
+    info = book["催货单信息"]
+    assert info["B1"].value == "a51fb946"
+
+
+def test_display_chase_no_prefers_business_no() -> None:
+    """文件名/抬头共用的取值规则（导出端点也用它 ⇒ 三处口径一致）。"""
+    assert displayChaseNo(_payload(chaseNo="202611280001")) == "202611280001"
+    assert (
+        displayChaseNo(_payload(chaseDraftId="a51fb946-d4ea-4df4-adb4-444f7fb6e624"))
+        == "a51fb946"
+    )

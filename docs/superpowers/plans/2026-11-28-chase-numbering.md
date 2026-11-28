@@ -46,7 +46,10 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta, timezone
+
+#: 业务时区（UTC+8）：单号/批次号日期与锁键同源派生
+BUSINESS_TZ = timezone(timedelta(hours=8))
 
 import pytest
 from sqlalchemy import select
@@ -138,7 +141,10 @@ Expected: FAIL — `ModuleNotFoundError: No module named 'app.services.procureme
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta, timezone
+
+#: 业务时区（UTC+8）：单号/批次号日期与锁键同源派生
+BUSINESS_TZ = timezone(timedelta(hours=8))
 
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -166,7 +172,9 @@ async def nextChaseNo(
 
     调用方必须**在写行的事务内**调用（号与数据同生共死）。
     """
-    moment = (now or datetime.now(UTC)).astimezone(UTC)
+    # 业务日口径（UTC+8，用户 2026-11-28 拍板）：单号日期须对上用户当天日历日。
+    # 锁键与编号前缀必须取自**同一个** moment ⇒ 同日互斥不失效。
+    moment = (now or datetime.now(UTC)).astimezone(BUSINESS_TZ)
     day = moment.strftime("%Y%m%d")
     await _advisoryLock(session, f"chase_no:{day}")
     rows = (
@@ -176,7 +184,9 @@ async def nextChaseNo(
             )
         )
     ).scalar_one_or_none()
-    current = int(rows) if rows and str(rows).isdigit() else 0
+    # 剥前缀再转数字：整串 "202611280001" 转 int 得 202611280001 ⇒ 会误判「已用尽」。
+    # 用 ::numeric 避免 ≥10 位流水时 integer out of range（会中止整事务）。
+    current = int(rows[len(day):]) if rows and str(rows)[len(day):].isdigit() else 0
     if current >= CHASE_NO_MAX_PER_DAY:
         raise ValidationError(f"当日催货单号已用尽（{CHASE_NO_MAX_PER_DAY} 张），请联系管理员")
     return f"{day}{current + 1:04d}"
@@ -189,7 +199,7 @@ async def nextRequestNo(
 
     一次创建（可能出多张单）**只调用一次**，多张单共享同一批次号。
     """
-    moment = (now or datetime.now(UTC)).astimezone(UTC)
+    moment = (now or datetime.now(UTC)).astimezone(BUSINESS_TZ)
     prefix = "P" + moment.strftime("%Y%m%d%H%M%S")
     await _advisoryLock(session, f"request_no:{prefix}")
     rows = (
@@ -199,7 +209,7 @@ async def nextRequestNo(
             )
         )
     ).scalar_one_or_none()
-    current = int(str(rows)[-3:]) if rows and str(rows)[-3:].isdigit() else 0
+    current = int(str(rows)[len(prefix):]) if rows and str(rows)[len(prefix):].isdigit() else 0
     if current >= REQUEST_NO_MAX_PER_SECOND:
         raise ValidationError("当前秒内批次号已用尽，请稍后重试")
     return f"{prefix}{current + 1:03d}"
@@ -326,7 +336,8 @@ Expected: FAIL — 响应里没有 `requestNo` / 属性不存在
 并在 `__table_args__` 的 `Index` 里加：
 
 ```python
-        sa.Index("ix_chase_draft_no", "chase_no"),
+        # UNIQUE：取号逻辑出偏差时，重复号变成 IntegrityError 而非静默落库
+    sa.Index("ix_chase_draft_no", "chase_no", unique=True),
 ```
 
 - [ ] **Step 4: 写迁移 `0174`**
@@ -365,7 +376,10 @@ def upgrade() -> None:
         "procurement_chase_draft",
         sa.Column("request_no", sa.String(length=32), nullable=True),
     )
-    op.create_index("ix_chase_draft_no", "procurement_chase_draft", ["chase_no"])
+    # UNIQUE：取号逻辑出偏差时，重复号变成 IntegrityError 而非静默落库
+    op.create_index(
+        "ix_chase_draft_no", "procurement_chase_draft", ["chase_no"], unique=True
+    )
 
 
 def downgrade() -> None:

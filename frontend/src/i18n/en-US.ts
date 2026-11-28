@@ -3537,6 +3537,7 @@ export const enUS = {
     detail: {
       title: "Chase Draft Detail",
       status: "Status",
+      chaseNo: "Chase",
       supplier: "Supplier",
       deadline: "Reply Deadline",
       request: "Batch",

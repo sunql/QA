@@ -62,6 +62,11 @@ class ProcurementChaseDraft(Base, TimestampMixin):
         sa.Index("uq_chase_draft_id", "chase_draft_id", unique=True),
         sa.Index("ix_chase_draft_request", "request_id"),
         sa.Index("ix_chase_draft_supplier", "supplier_enterprise_key"),
+        # ⚠️ **UNIQUE**（不是普通索引）：业务单号重复 ⇒ 落库时抛 IntegrityError，
+        # 而不是静默写进两条一模一样的单号。取号逻辑（services/procurement_chase_numbering）
+        # 若出偏差（并发/事务边界错），DB 层是最后一道防线。
+        # 存量行两列 NULL ⇒ PG 的 UNIQUE 允许多个 NULL ⇒ 不冲突、不回填。
+        sa.Index("ix_chase_draft_no", "chase_no", unique=True),
     )
 
     id: Mapped[int] = mapped_column(BigIntPk, primary_key=True, autoincrement=True)
@@ -69,6 +74,11 @@ class ProcurementChaseDraft(Base, TimestampMixin):
     version: Mapped[int] = mapped_column(sa.Integer, nullable=False, default=1)
     status: Mapped[str] = mapped_column(sa.String(24), nullable=False, default="DRAFT")
     request_id: Mapped[str] = mapped_column(sa.String(64), nullable=False)
+    #: 业务单号（YYYYMMDD + 4 位日内流水）；存量行为 NULL（回落展示 UUID 前 8 位）
+    chase_no: Mapped[str | None] = mapped_column(sa.String(32), nullable=True)
+    #: 批次号（P + YYYYMMDD + HHMMSS + 3 位秒内流水）；存量行为 NULL
+    #: （一次创建出多张单时它们**共享**同一个批次号 ⇒ 此列**不能**建唯一索引）
+    request_no: Mapped[str | None] = mapped_column(sa.String(32), nullable=True)
     #: 统一供应商 key（entity_mapping.enterprise_key；一个催货单恒对应一个供应商）
     supplier_enterprise_key: Mapped[int] = mapped_column(sa.BigInteger, nullable=False)
     #: ERP 供应商码（Q1630 等；冗余可读，不参与分组）

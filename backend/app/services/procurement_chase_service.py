@@ -45,6 +45,7 @@ from app.domain.procurement_chase_models import (
     ProcurementChaseDraft,
     ProcurementChaseLine,
 )
+from app.services.procurement_chase_numbering import nextChaseNo, nextRequestNo
 from app.services.procurement_chase_state_machine import assertChaseTransition
 from app.services.procurement_command_port import (
     ProcurementCommandPort,
@@ -264,6 +265,9 @@ class ProcurementChaseService:
         unresolved = [code for code in supplierCodes if code not in keyByCode]
 
         requestId = f"CHASE-{_now().strftime('%Y%m%d%H%M%S')}-{uuid4().hex[:8]}"
+        # 批次号：一次创建**只取一个**（按供应商出多张单时它们共享同一批次号）。
+        # ⚠️ 取号必须在**创建事务内**（与写行同事务）⇒ 事务回滚 ⇒ 号也随之回滚。
+        requestNo = await nextRequestNo(session)
         drafts: list[dict[str, Any]] = []
         grouped = groupLinesBySupplier(usableLines)
         for supplierCode, group in sorted(grouped.items()):
@@ -277,6 +281,7 @@ class ProcurementChaseService:
                 lines=group,
                 expectedReplyDeadline=expectedReplyDeadline,
                 requestId=requestId,
+                requestNo=requestNo,
                 createdBy=createdBy,
                 notes=notes,
             )
@@ -307,10 +312,11 @@ class ProcurementChaseService:
         lines: list[dict[str, Any]],
         expectedReplyDeadline: datetime,
         requestId: str,
+        requestNo: str,
         createdBy: str,
         notes: str | None,
     ) -> tuple[ProcurementChaseDraft, bool]:
-        """单供应商单草稿（幂等 + payload 快照 + 行表写入）。"""
+        """单供应商单草稿（幂等 + payload 快照 + 行表写入 + 业务单号）。"""
         identities = [
             (str(colValue(row, "PO_NO")), str(colValue(row, "PO_LINE_NO")))
             for row in lines
@@ -342,11 +348,19 @@ class ProcurementChaseService:
                 )
             return existing, True
 
+        # ⚠️ **取号必须在写行之前**（顺序反了 ⇒ 第二张单拿到重复号）：
+        # 取号模块按「同前缀已落库的最大号 + 1」分配 ⇒ 若本行的号还没落库，
+        # 下一张单会算出**同一个**号（同事务内已 flush 的行才对 max() 可见）。
+        # `nextChaseNo` 内部已 `flush()`（仓内 autoflush=False）⇒ 前一张单的行
+        # 对本次 max() 可见 ⇒ 每张单各拿各的号。
+        chaseNo = await nextChaseNo(session)
         draft = ProcurementChaseDraft(
             chase_draft_id=uuid4(),
             version=1,
             status="DRAFT",
             request_id=requestId,
+            chase_no=chaseNo,
+            request_no=requestNo,
             supplier_enterprise_key=supplierEnterpriseKey,
             supplier_code=supplierCode,
             expected_reply_deadline=expectedReplyDeadline,

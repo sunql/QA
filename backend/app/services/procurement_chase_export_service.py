@@ -104,6 +104,28 @@ class ChaseExportPayload:
     createdTime: datetime
     lines: list[dict[str, Any]]
     decisions: list[dict[str, Any]]
+    #: **业务单号**（催货单号，``YYYYMMDD`` + 4 位日内流水）。
+    #:
+    #: **可空**：存量行（编号列落地前创建的）没有这个号 ⇒ 抬头/文件名回落
+    #: ``chaseDraftId[:8]``（见 ``displayChaseNo``）。
+    #:
+    #: ⚠️ 字段放在**末尾**：dataclass 要求「有默认值的字段」排在「无默认值的字段」之后。
+    chaseNo: str | None = None
+
+
+def displayChaseNo(payload: ChaseExportPayload) -> str:
+    """对外展示/命名的单号：**优先业务单号**，缺失时回落 UUID 前 8 位。
+
+    - 有 ``chaseNo``（新建单）⇒ 用它（抬头与文件名一致 ⇒ 供应商对得上账）；
+    - 无 ``chaseNo``（``None``）⇒ 回落 ``chaseDraftId[:8]``。
+      ``None`` 的**唯一**来源是**存量行**（迁移 0174 前创建，本就没有业务单号）——
+      列真被误删/改名时**ORM 查询阶段就失败了**，根本走不到这里（见
+      ``buildChaseExportPayload`` 的注释）⇒ 这里是回落存量行，而不是 fail-fast
+      （fail-fast 会让存量单根本导不出去）。
+
+    Word 抬头、Excel 信息 Sheet、导出文件名**共用本函数** ⇒ 三处口径永远一致。
+    """
+    return payload.chaseNo or payload.chaseDraftId[:8]
 
 
 # ---------------------------------------------------------------------------
@@ -221,9 +243,22 @@ def buildChaseExportPayload(
     ORM 列（``expected_reply_deadline`` / ``notes``）**直接取属性**、不用
     ``getattr(..., None)`` 兜底：列确实存在，写错属性名应当 fail-fast，
     而不是静默产出空值（仓内「守卫空集假通过」同款陷阱）。
+
+    唯一的例外是 ``chase_no``：它的 ``None`` 是**合法态**（存量行没有业务
+    单号）⇒ 用 ``getattr`` 兜底读出 None 再由 ``displayChaseNo`` 回落。
+    ⚠️ 该兜底**只覆盖「值缺失」**，不覆盖「列不存在」（那种情况 ORM 在
+    SELECT 阶段就炸了）—— 见下方注释。
     """
     return ChaseExportPayload(
         chaseDraftId=str(draft.chase_draft_id),
+        # 业务单号：**None 是合法态** —— 存量行（迁移 0174 之前创建）没有这个号。
+        # ⚠️ 本 ``getattr`` 的兜底**只处理存量行的 None**（值缺失），
+        # **不是**「列不存在」的安全网：列真被误删/改名时，**ORM 在 SELECT 阶段
+        # 就抛异常**（``column does not exist``）⇒ 默认值永远轮不到 ⇒ 这里写
+        # ``getattr`` 并不代表「列没了也能导出」。
+        # ⚠️ 对**存量行的 None** 刻意不 fail-fast：fail-fast 会让存量单**根本
+        # 导不出去**，而导出对外物化（催货函/明细表）比单号漂亮更重要。
+        chaseNo=getattr(draft, "chase_no", None),
         status=str(draft.status),
         supplierCode=str(draft.supplier_code),
         supplierName=supplierName,
@@ -267,7 +302,7 @@ def buildChaseExportPayload(
 def _buildInfoRows(payload: ChaseExportPayload) -> list[tuple[str, str]]:
     """抬头信息区（标签, 取值）。"""
     return [
-        ("催货单号", payload.chaseDraftId),
+        ("催货单号", displayChaseNo(payload)),
         ("供应商", _formatSupplier(payload.supplierCode, payload.supplierName)),
         ("回复期限", _formatDeadline(payload.expectedReplyDeadline)),
         ("状态", payload.status),
@@ -406,7 +441,7 @@ def renderChaseDocx(payload: ChaseExportPayload) -> bytes:
 
     if payload.companyName:
         document.add_paragraph(payload.companyName)
-    document.add_paragraph(f"催货单号：{payload.chaseDraftId}")
+    document.add_paragraph(f"催货单号：{displayChaseNo(payload)}")
     document.add_paragraph(
         f"供应商：{_formatSupplier(payload.supplierCode, payload.supplierName)}"
     )

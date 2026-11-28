@@ -59,6 +59,46 @@ interface CreateFormValues {
   note: string;
 }
 
+/**
+ * 展示口径（**列表与详情共用同一组函数** ⇒ 口径由结构保证，不靠人工对齐）。
+ *
+ * ⚠️ 入参刻意收窄成「展示所需的最小字段」而不是整张 `ChaseDraft`：
+ * 列表行与详情草稿（`ChaseDraftDetail.draft`）都是 `ChaseDraft`，但本模块
+ * 只依赖下面这几个字段 ⇒ 详情**不可能**绕开列表的口径另写一份。
+ */
+
+/** 业务单号（YYYYMMDD+4位）；存量行无 chaseNo ⇒ 回落内部 id 前 8 位。 */
+interface ChaseNoDisplay {
+  chaseDraftId: string;
+  chaseNo: string | null;
+}
+
+function formatChaseNo(draft: ChaseNoDisplay): string {
+  return draft.chaseNo ?? draft.chaseDraftId.slice(0, 8);
+}
+
+/** 供应商：名称（编码）；MDM 查不到名称 ⇒ 只显示编码。 */
+interface SupplierDisplay {
+  supplierCode: string;
+  supplierName: string | null;
+}
+
+function formatSupplier(draft: SupplierDisplay): string {
+  return draft.supplierName
+    ? `${draft.supplierName}（${draft.supplierCode}）`
+    : draft.supplierCode;
+}
+
+/** 批次号（P+年月日+时分秒+3位）；存量行无 requestNo ⇒ 回落旧的内部标识。 */
+interface RequestNoDisplay {
+  requestId: string;
+  requestNo: string | null;
+}
+
+function formatRequestNo(draft: RequestNoDisplay): string {
+  return draft.requestNo ?? draft.requestId;
+}
+
 export default function ProcurementChasePage() {
   const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
@@ -201,12 +241,15 @@ export default function ProcurementChasePage() {
         dataSource={drafts}
         pagination={{ pageSize: 20 }}
         columns={[
-          { title: t("chase.column.id"), dataIndex: "chaseDraftId", width: 300, render: (v: string) => v.slice(0, 8) },
+          { title: t("chase.column.id"), dataIndex: "chaseNo", width: 300,
+            render: (_: unknown, record: ChaseDraft) => formatChaseNo(record) },
           { title: t("chase.column.status"), dataIndex: "status", width: 140,
             render: (v: string) => <Tag color={STATUS_COLOR[v] ?? "default"}>{v}</Tag> },
-          { title: t("chase.column.supplier"), dataIndex: "supplierCode", width: 120 },
+          { title: t("chase.column.supplier"), dataIndex: "supplierCode", width: 200,
+            render: (_: unknown, record: ChaseDraft) => formatSupplier(record) },
           { title: t("chase.column.lines"), dataIndex: "lineCount", width: 80 },
-          { title: t("chase.column.request"), dataIndex: "requestId" },
+          { title: t("chase.column.request"), dataIndex: "requestNo",
+            render: (_: unknown, record: ChaseDraft) => formatRequestNo(record) },
           { title: t("chase.column.createdBy"), dataIndex: "createdBy", width: 120 },
           {
             title: t("common.action"),
@@ -322,14 +365,17 @@ export default function ProcurementChasePage() {
                   {detail.draft.status}
                 </Tag>
               </Descriptions.Item>
+              <Descriptions.Item label={t("chase.detail.chaseNo")}>
+                {formatChaseNo(detail.draft)}
+              </Descriptions.Item>
               <Descriptions.Item label={t("chase.detail.supplier")}>
-                {detail.draft.supplierCode}
+                {formatSupplier(detail.draft)}
               </Descriptions.Item>
               <Descriptions.Item label={t("chase.detail.deadline")}>
                 {new Date(detail.draft.expectedReplyDeadline).toLocaleString()}
               </Descriptions.Item>
               <Descriptions.Item label={t("chase.detail.request")}>
-                {detail.draft.requestId}
+                {formatRequestNo(detail.draft)}
               </Descriptions.Item>
             </Descriptions>
             <h4 style={{ marginTop: 16 }}>

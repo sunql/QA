@@ -3541,6 +3541,7 @@ export const zhCN = {
     detail: {
       title: "催货单详情",
       status: "状态",
+      chaseNo: "催货单",
       supplier: "供应商",
       deadline: "答复期限",
       request: "批次",

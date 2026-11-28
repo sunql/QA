@@ -3177,6 +3177,19 @@ class DocumentRead(CamelModel):
     updated_time: datetime
 
 
+class DocumentJobCreate(CamelModel):
+    """文档处理任务操作请求（批 0）。
+
+    - ``RETRY``：把最新失败任务置回 ``QUEUED``（``attempt`` 保留）；
+    - ``REINDEX``：重新登记一个完整处理任务（目录须存在）。
+
+    批 0 的幂等以「同 catalog 已有活动任务即复用」实现，
+    ``idempotency_key`` 仅作请求契约预留，不参与去重。
+    """
+    kind: Literal["RETRY", "REINDEX"]
+    idempotency_key: str | None = Field(default=None, max_length=64)
+
+
 class DocEntityRelationCreate(CamelModel):
     """创建文档-实体关联的请求体（Phase 5.1 + entity_key VARCHAR）。"""
     document_id: str = Field(..., min_length=1, max_length=50)

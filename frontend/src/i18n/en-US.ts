@@ -19,7 +19,7 @@ export const enUS = {
     rateLimited: "Too many attempts, please try later",
     networkError: "Network error, please try again",
     tagline: "Enterprise AI Workspace · AI Assistants",
-    footer: "TAIHONG · Enterprise AI Workspace"
+    footer: "Enterprise AI Workspace"
   },
   changePassword: {
     title: "Change Password",

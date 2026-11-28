@@ -19,7 +19,7 @@ export const zhCN = {
     rateLimited: "尝试次数过多，请稍后再试",
     networkError: "网络异常，请稍后重试",
     tagline: "企业智能工作空间 · AI 助手",
-    footer: "泰鸿万立 · 企业智能工作空间"
+    footer: "企业智能工作空间"
   },
   changePassword: {
     title: "修改密码",

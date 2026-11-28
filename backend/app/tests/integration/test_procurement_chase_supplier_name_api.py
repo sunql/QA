@@ -21,7 +21,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from httpx import AsyncClient
@@ -300,6 +300,87 @@ class TestSupplierNameInDetail:
         )
         assert resp.status_code == 200, resp.text
         assert resp.json()["draft"]["supplierName"] is None
+
+
+@pytest.mark.asyncio
+class TestListDetailNumberingParity:
+    """**列表与详情必须给同一个「批次」值**（不变式断言）。
+
+    缺口（2026-11-28 整支终审）：前端列表渲染 `requestNo`、详情弹窗渲染
+    `requestId`，两处 i18n 标签都是「批次」⇒ **同一个概念在两个界面显示两个
+    不同的值**。后端两个端点其实都返回各单**自己**的 `request_no` ⇒ 这条
+    不变式把「两个端点的口径必须一致」钉在契约层，任何一端改口径都会红。
+
+    另附：详情在 `chase_no` 为 NULL（存量行）时**不得崩** —— 回落逻辑由
+    前端做，但后端必须先把 NULL 老老实实传出去（不能 500，也不能编一个号）。
+    """
+
+    async def test_list_and_detail_report_same_request_no(
+        self, client: AsyncClient, seeded_chase_draft: list[dict]
+    ) -> None:
+        """同一张单：列表项的 `requestNo` == 详情 `draft.requestNo`。"""
+        listed = await client.get(
+            "/api/v1/procurement/chase/drafts", headers=ADMIN
+        )
+        assert listed.status_code == 200, listed.text
+        items = {item["chaseDraftId"]: item for item in listed.json()}
+        assert items, "列表应至少有一张单"
+
+        for draftId, item in items.items():
+            detail = await client.get(
+                f"/api/v1/procurement/chase/drafts/{draftId}",
+                headers=ADMIN,
+            )
+            assert detail.status_code == 200, detail.text
+            draft = detail.json()["draft"]
+            assert draft["requestNo"] == item["requestNo"], (
+                f"列表与详情的批次值不一致：列表 {item['requestNo']!r} "
+                f"vs 详情 {draft['requestNo']!r}"
+            )
+            # 业务单号同理（同一张单的单号必须一致）
+            assert draft["chaseNo"] == item["chaseNo"], (
+                f"列表与详情的单号不一致：列表 {item['chaseNo']!r} "
+                f"vs 详情 {draft['chaseNo']!r}"
+            )
+
+    async def test_detail_survives_null_chase_no(
+        self, client: AsyncClient, dbSession
+    ) -> None:
+        """存量行（`chase_no` / `request_no` 均为 NULL）⇒ 详情仍 200 且如实为 None。
+
+        迁移 0174 **零回填** ⇒ 存量行两列就是 NULL ⇒ 详情必须原样透出
+        （前端据此回落 UUID 前 8 位 / 旧 requestId）。
+        """
+        from uuid import uuid4
+
+        legacyId = uuid4()
+        dbSession.add(
+            ProcurementChaseDraft(
+                chase_draft_id=legacyId,
+                version=1,
+                status="DRAFT",
+                request_id="CHASE-legacy-null-no",
+                supplier_enterprise_key=_SUPPLIER_A_KEY,
+                supplier_code=_SUPPLIER_A,
+                expected_reply_deadline=datetime.now(UTC) + timedelta(days=3),
+                payload_json={"lines": []},
+                payload_hash="0" * 64,
+                idempotency_key=f"legacy-null-{uuid4().hex}",
+                created_by="admin",
+            )
+        )
+        await dbSession.commit()
+
+        resp = await client.get(
+            f"/api/v1/procurement/chase/drafts/{legacyId}",
+            headers=ADMIN,
+        )
+        assert resp.status_code == 200, resp.text
+        draft = resp.json()["draft"]
+        assert draft["chaseNo"] is None
+        assert draft["requestNo"] is None
+        # 旧内部标识仍在（存量回落依赖它）
+        assert draft["requestId"] == "CHASE-legacy-null-no"
 
 
 @pytest.mark.asyncio

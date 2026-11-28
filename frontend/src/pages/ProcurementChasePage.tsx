@@ -59,20 +59,43 @@ interface CreateFormValues {
   note: string;
 }
 
+/**
+ * 展示口径（**列表与详情共用同一组函数** ⇒ 口径由结构保证，不靠人工对齐）。
+ *
+ * ⚠️ 入参刻意收窄成「展示所需的最小字段」而不是整张 `ChaseDraft`：
+ * 列表行与详情草稿（`ChaseDraftDetail.draft`）都是 `ChaseDraft`，但本模块
+ * 只依赖下面这几个字段 ⇒ 详情**不可能**绕开列表的口径另写一份。
+ */
+
 /** 业务单号（YYYYMMDD+4位）；存量行无 chaseNo ⇒ 回落内部 id 前 8 位。 */
-function formatChaseNo(draft: ChaseDraft): string {
+interface ChaseNoDisplay {
+  chaseDraftId: string;
+  chaseNo: string | null;
+}
+
+function formatChaseNo(draft: ChaseNoDisplay): string {
   return draft.chaseNo ?? draft.chaseDraftId.slice(0, 8);
 }
 
 /** 供应商：名称（编码）；MDM 查不到名称 ⇒ 只显示编码。 */
-function formatSupplier(draft: ChaseDraft): string {
+interface SupplierDisplay {
+  supplierCode: string;
+  supplierName: string | null;
+}
+
+function formatSupplier(draft: SupplierDisplay): string {
   return draft.supplierName
     ? `${draft.supplierName}（${draft.supplierCode}）`
     : draft.supplierCode;
 }
 
 /** 批次号（P+年月日+时分秒+3位）；存量行无 requestNo ⇒ 回落旧的内部标识。 */
-function formatRequestNo(draft: ChaseDraft): string {
+interface RequestNoDisplay {
+  requestId: string;
+  requestNo: string | null;
+}
+
+function formatRequestNo(draft: RequestNoDisplay): string {
   return draft.requestNo ?? draft.requestId;
 }
 
@@ -342,14 +365,17 @@ export default function ProcurementChasePage() {
                   {detail.draft.status}
                 </Tag>
               </Descriptions.Item>
+              <Descriptions.Item label={t("chase.detail.chaseNo")}>
+                {formatChaseNo(detail.draft)}
+              </Descriptions.Item>
               <Descriptions.Item label={t("chase.detail.supplier")}>
-                {detail.draft.supplierCode}
+                {formatSupplier(detail.draft)}
               </Descriptions.Item>
               <Descriptions.Item label={t("chase.detail.deadline")}>
                 {new Date(detail.draft.expectedReplyDeadline).toLocaleString()}
               </Descriptions.Item>
               <Descriptions.Item label={t("chase.detail.request")}>
-                {detail.draft.requestId}
+                {formatRequestNo(detail.draft)}
               </Descriptions.Item>
             </Descriptions>
             <h4 style={{ marginTop: 16 }}>

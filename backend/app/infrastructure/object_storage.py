@@ -38,6 +38,27 @@ def hashContent(content: bytes) -> str:
     return hashlib.sha256(content).hexdigest()
 
 
+def hashStream(
+    stream: Any, *, chunkSize: int = 1024 * 1024
+) -> tuple[str, int]:
+    """流式计算 SHA-256 与字节数（按块读取，不把整文件读进内存）。
+
+    返回 ``(sha256_hex, size)``。读取到流末尾为止；调用方若还需再读，须
+    自行 ``stream.seek(0)`` 回绕。
+    """
+    if chunkSize <= 0:
+        raise ValueError("chunkSize 必须为正数")
+    digest = hashlib.sha256()
+    total = 0
+    while True:
+        chunk = stream.read(chunkSize)
+        if not chunk:
+            break
+        digest.update(chunk)
+        total += len(chunk)
+    return digest.hexdigest(), total
+
+
 def buildSourceObjectName(contentHash: str, filename: str) -> str:
     """由内容哈希 + 文件名派生对象名（内容寻址）。"""
     safeName = _UNSAFE_NAME_RE.sub("_", filename.rsplit("/", 1)[-1]).strip("_")
@@ -109,6 +130,85 @@ def putSourceObject(
     except Exception as e:
         raise ObjectStorageError(f"源文件写入失败 {objectName}: {e}") from e
     return f"s3://{bucket}/{objectName}"
+
+
+def putSourceObjectStream(
+    objectName: str,
+    stream: Any,
+    contentType: str,
+    bucket: str = DEFAULT_BUCKET,
+    *,
+    length: int | None = None,
+) -> str:
+    """把**可 seek 的二进制流**流式写入对象存储（不整文件进内存）。
+
+    与 :func:`putSourceObject`（只收 ``bytes``）的区别：本函数把流直接交给
+    MinIO SDK 按块读取，进程堆里不会出现整份文件。要求 ``stream`` 可
+    ``seek(0)``（``UploadFile.file`` 底层的 ``SpooledTemporaryFile`` 满足）。
+
+    Args:
+        length: 已知字节数时传入（调用方通常已用 :func:`hashStream` 计过）；
+            未传则在内部先 :func:`hashStream` 计长并回绕。
+
+    Raises:
+        ObjectStorageError: 流不可回绕、配置缺失或写入失败
+    """
+    if length is None:
+        _, length = hashStream(stream)
+    try:
+        stream.seek(0)
+    except (AttributeError, OSError) as e:
+        raise ObjectStorageError(
+            f"源文件流不可回绕（需要可 seek 的临时文件）: {e}"
+        ) from e
+
+    client = _getClient()
+    try:
+        ensureBucket(bucket)
+        client.put_object(
+            bucket,
+            objectName,
+            stream,
+            length=length,
+            content_type=contentType or "application/octet-stream",
+        )
+    except ObjectStorageError:
+        raise
+    except Exception as e:
+        raise ObjectStorageError(f"源文件写入失败 {objectName}: {e}") from e
+    return f"s3://{bucket}/{objectName}"
+
+
+def sourceObjectExists(
+    objectName: str, bucket: str = DEFAULT_BUCKET
+) -> bool:
+    """对象是否已存在（内容寻址去重：同内容已落盘则不必重复写）。"""
+    client = _getClient()
+    try:
+        client.stat_object(bucket, objectName)
+        return True
+    except Exception:
+        # stat 的「对象不存在」与基础设施故障在此都按「不存在」处理：
+        # 随后的 put 会再次暴露真正的故障（ObjectStorageError）。
+        return False
+
+
+def deleteSourceObject(
+    objectName: str, bucket: str = DEFAULT_BUCKET
+) -> None:
+    """删除源对象（补偿用：DB 提交失败时清掉本请求新建的对象）。
+
+    Raises:
+        ObjectStorageError: 配置缺失或删除失败
+    """
+    client = _getClient()
+    try:
+        ensureBucket(bucket)
+        client.remove_object(bucket, objectName)
+    except ObjectStorageError:
+        raise
+    except Exception as e:
+        raise ObjectStorageError(f"源文件删除失败 {objectName}: {e}") from e
 
 
 def getSourceObject(objectName: str, bucket: str = DEFAULT_BUCKET) -> bytes:

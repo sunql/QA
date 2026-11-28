@@ -1,0 +1,238 @@
+"""upload-async 端点：202/201/幂等重放/409/503/魔数/zip 预算/降级开关。
+
+真实 PostgreSQL + 完整 API 链路；MinIO 用进程内假客户端（只实现本端点
+用到的 stat/put/remove/bucket）。每个测试前 conftest 会 TRUNCATE 全库。
+"""
+
+from __future__ import annotations
+
+import io
+import zipfile
+from collections.abc import Iterator
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+from httpx import AsyncClient
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.config import getSettings
+
+_DOCX_MIME = (
+    "application/vnd.openxmlformats-officedocument."
+    "wordprocessingml.document"
+)
+_PATH = "/api/v1/documents/upload-async"
+_BUCKET = "qa-knowledge-sources"
+
+
+def _docxBytes(*, body: str = "<doc/>") -> bytes:
+    """最小合法 docx（PK 魔数 + zip 容器）。"""
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr("[Content_Types].xml", "<Types/>")
+        zf.writestr("word/document.xml", body)
+    return buf.getvalue()
+
+
+class _FakeMinio:
+    """最小 MinIO 替身：只实现本端点需要的桶/对象操作。"""
+
+    def __init__(self) -> None:
+        self.objects: dict[tuple[str, str], bytes] = {}
+        self.putCalls: list[dict[str, Any]] = []
+
+    def bucket_exists(self, bucket: str) -> bool:
+        return True
+
+    def make_bucket(self, bucket: str) -> None:
+        return None
+
+    def stat_object(self, bucket: str, objectName: str) -> Any:
+        if (bucket, objectName) not in self.objects:
+            raise RuntimeError("NoSuchKey: not found")
+        return SimpleNamespace(size=len(self.objects[(bucket, objectName)]))
+
+    def put_object(
+        self, bucket, objectName, data, length=None, content_type=None
+    ) -> None:
+        content = data.read() if hasattr(data, "read") else bytes(data)
+        self.objects[(bucket, objectName)] = content
+        self.putCalls.append(
+            {
+                "bucket": bucket,
+                "objectName": objectName,
+                "content": content,
+                "length": length,
+                "contentType": content_type,
+            }
+        )
+
+    def remove_object(self, bucket: str, objectName: str) -> None:
+        self.objects.pop((bucket, objectName), None)
+
+
+@pytest.fixture(autouse=True)
+def fakeMinio(monkeypatch: pytest.MonkeyPatch) -> Iterator[_FakeMinio]:
+    fake = _FakeMinio()
+    monkeypatch.setattr(
+        "app.infrastructure.object_storage._getClient", lambda: fake
+    )
+    yield fake
+
+
+@pytest.fixture
+def asyncEnabled(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """打开异步上传开关（默认 False ⇒ 端点会 409）。"""
+    monkeypatch.setenv("DOCUMENT_ASYNC_ENABLED", "true")
+    getSettings.cache_clear()
+    yield
+    getSettings.cache_clear()
+
+
+async def _postDocx(
+    client: AsyncClient,
+    *,
+    key: str,
+    body: bytes | None = None,
+    processingMode: str = "INDEX",
+    filename: str = "t.docx",
+) -> Any:
+    return await client.post(
+        _PATH,
+        files={"file": (filename, body or _docxBytes(), _DOCX_MIME)},
+        data={
+            "documentType": "contract",
+            "processingMode": processingMode,
+        },
+        headers={"Idempotency-Key": key},
+    )
+
+
+async def test_upload_async_returns_202_with_job(
+    client: AsyncClient, dbSession: AsyncSession, asyncEnabled: None
+) -> None:
+    """INDEX 模式：202 + STORED/QUEUED + jobId；intent/catalog/job 三行落库。"""
+    from app.domain.document_pipeline_models import (
+        DocumentProcessingJob,
+        DocumentUploadIntent,
+    )
+
+    resp = await _postDocx(client, key="k-1")
+
+    assert resp.status_code == 202, resp.text
+    body = resp.json()
+    assert body["sourceStatus"] == "STORED"
+    assert body["processingStatus"] == "QUEUED"
+    assert body["searchStatus"] == "NOT_PUBLISHED"
+    assert body["jobId"], "INDEX 模式必须登记处理任务"
+    assert body["documentId"].startswith("DOC-")
+
+    intent = (
+        await dbSession.execute(select(DocumentUploadIntent))
+    ).scalars().one()
+    assert intent.state == "COMMITTED"
+    assert intent.idempotency_key == "k-1"
+    assert intent.response_ref == body
+
+    job = (
+        await dbSession.execute(select(DocumentProcessingJob))
+    ).scalars().one()
+    assert job.catalog_id == body["id"]
+    assert job.state == "QUEUED"
+    assert job.stage == "PARSE"
+
+
+async def test_archive_only_returns_201_without_job(
+    client: AsyncClient, dbSession: AsyncSession, asyncEnabled: None
+) -> None:
+    """ARCHIVE_ONLY：201，只登记 catalog + intent，**无** job。"""
+    from app.domain.document_pipeline_models import (
+        DocumentProcessingJob,
+        DocumentUploadIntent,
+    )
+
+    resp = await _postDocx(
+        client, key="k-2", processingMode="ARCHIVE_ONLY", filename="t2.docx"
+    )
+
+    assert resp.status_code == 201, resp.text
+    body = resp.json()
+    assert body["processingStatus"] == "ARCHIVED"
+    assert body.get("jobId") is None
+
+    intent = (
+        await dbSession.execute(select(DocumentUploadIntent))
+    ).scalars().one()
+    assert intent.state == "COMMITTED"
+    assert (await dbSession.execute(select(DocumentProcessingJob))).scalars().all() == []
+
+
+async def test_same_key_same_content_replays_receipt(
+    client: AsyncClient, asyncEnabled: None
+) -> None:
+    """同键同内容：第二次返回 200，回执与首次逐字节一致，不重复入队。"""
+    first = await _postDocx(client, key="k-3")
+    assert first.status_code == 202, first.text
+
+    second = await _postDocx(client, key="k-3")
+
+    assert second.status_code == 200, second.text
+    assert second.json() == first.json()
+
+
+async def test_same_key_different_content_409(
+    client: AsyncClient, asyncEnabled: None
+) -> None:
+    """同键不同内容：409（幂等键复用了另一份内容）。"""
+    first = await _postDocx(client, key="k-3")
+    assert first.status_code == 202, first.text
+
+    second = await _postDocx(
+        client, key="k-3", body=_docxBytes(body="<other/>")
+    )
+
+    assert second.status_code == 409, second.text
+
+
+async def test_magic_bytes_mismatch_400(client: AsyncClient, asyncEnabled: None) -> None:
+    """声明 pdf 但内容不是 %PDF- ⇒ 400（伪造后缀）。"""
+    resp = await client.post(
+        _PATH,
+        files={"file": ("fake.pdf", b"not-a-pdf", "application/pdf")},
+        data={"documentType": "contract"},
+        headers={"Idempotency-Key": "k-4"},
+    )
+
+    assert resp.status_code == 400, resp.text
+
+
+async def test_zip_budget_rejects_entry_explosion(
+    client: AsyncClient, asyncEnabled: None
+) -> None:
+    """docx 条目数超过预算 ⇒ 400（zip 炸弹拦截）。"""
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        for i in range(501):
+            zf.writestr(f"word/part{i}.xml", "<x/>")
+    resp = await client.post(
+        _PATH,
+        files={"file": ("bomb.docx", buf.getvalue(), _DOCX_MIME)},
+        data={"documentType": "contract"},
+        headers={"Idempotency-Key": "k-bomb"},
+    )
+
+    assert resp.status_code == 400, resp.text
+
+
+async def test_degraded_switch_409(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """开关关闭 ⇒ 409，提示改用旧接口。"""
+    monkeypatch.setenv("DOCUMENT_ASYNC_ENABLED", "false")
+    getSettings.cache_clear()
+
+    resp = await _postDocx(client, key="k-5")
+
+    assert resp.status_code == 409, resp.text

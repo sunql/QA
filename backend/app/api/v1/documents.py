@@ -16,12 +16,24 @@
 
 from __future__ import annotations
 
+import hashlib
 import logging
+import zipfile
 from collections.abc import AsyncIterator
+from datetime import UTC
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, UploadFile, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    Form,
+    HTTPException,
+    Query,
+    Request,
+    UploadFile,
+    status,
+)
 from fastapi.responses import RedirectResponse, Response, StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -33,10 +45,10 @@ from app.domain.schemas import (
     DocEntityRelationCreate,
     DocEntityRelationRead,
     DocEntityRelationUpdate,
+    DocQaRequest,
     DocumentCreate,
     DocumentRead,
     DocumentUpdate,
-    DocQaRequest,
 )
 from app.infrastructure.rate_limit import limiter, rateLimitValue
 from app.services.document_service import DocumentService
@@ -58,6 +70,79 @@ logger = logging.getLogger(__name__)
 # 历史注记（2026-11-28）：此前模块级默认 1024 MB，而 /upload 的 413 文案
 # 写死「50 MB」—— 边界与文案不一致；现统一为 50 MB。
 MAX_UPLOAD_BYTES = 50 * 1024 * 1024
+
+# --- upload-async：魔数 / zip 预算 / 幂等 -------------------------------
+
+#: Office Open XML 家族的 MIME（docx/xlsx/xlsm/pptx 均为 zip 容器）。
+_DOCX_MIME = (
+    "application/vnd.openxmlformats-officedocument."
+    "wordprocessingml.document"
+)
+_XLSX_MIME = (
+    "application/vnd.openxmlformats-officedocument."
+    "spreadsheetml.sheet"
+)
+_PPTX_MIME = (
+    "application/vnd.openxmlformats-officedocument."
+    "presentationml.presentation"
+)
+_XLSM_MIME = "application/vnd.ms-excel.sheet.macroEnabled.12"
+
+#: 魔数白名单：mime → 文件头必须匹配的前缀字节。
+#: txt/md 等纯文本没有魔数，不在表内 ⇒ 跳过校验。
+_MAGIC_BYTES: dict[str, bytes] = {
+    "application/pdf": b"%PDF-",
+    _DOCX_MIME: b"PK\x03\x04",
+    _XLSX_MIME: b"PK\x03\x04",
+    _XLSM_MIME: b"PK\x03\x04",
+    _PPTX_MIME: b"PK\x03\x04",
+}
+
+#: 需要做「解压预算」校验的 zip 容器类型（与上面 PK 魔数同源）。
+_ZIP_MIMES = frozenset({_DOCX_MIME, _XLSX_MIME, _XLSM_MIME, _PPTX_MIME})
+_ZIP_MAX_ENTRIES = 500
+_ZIP_MAX_TOTAL_UNCOMPRESSED = 200 * 1024 * 1024
+_MAGIC_HEAD_BYTES = 8
+
+#: document_catalog 上两把唯一锁的约束名（用于区分 IntegrityError 撞哪一把）。
+_UQ_DOCUMENT_CONTENT_HASH = "uq_document_catalog_content_hash"
+
+
+def _assertMagicBytes(head: bytes, mime: str) -> None:
+    """校验文件头与声明的 MIME 一致（伪造后缀 ⇒ 400）。"""
+    expected = _MAGIC_BYTES.get(mime)
+    if expected is None:
+        return  # 纯文本等无魔数类型跳过
+    if not head.startswith(expected):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"文件内容与声明的格式不符（疑似伪造后缀，mime={mime}）",
+        )
+
+
+def _assertZipBudget(stream: Any, mime: str) -> None:
+    """docx/xlsx/xlsm/pptx 是 zip ⇒ 打开校验条目数与总解压大小（zip 炸弹拦截）。
+
+    ``stream`` 必须可 seek；只读中央目录，不把压缩包解压进内存。
+    """
+    if mime not in _ZIP_MIMES:
+        return
+    try:
+        with zipfile.ZipFile(stream) as zf:
+            infos = zf.infolist()
+            entries = len(infos)
+            total = sum(i.file_size for i in infos)
+    except zipfile.BadZipFile as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"容器文件损坏：{e}",
+        ) from e
+    if entries > _ZIP_MAX_ENTRIES or total > _ZIP_MAX_TOTAL_UNCOMPRESSED:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="压缩容器超出解压预算（疑似 zip 炸弹）",
+        )
+
 
 router = APIRouter()
 
@@ -418,11 +503,11 @@ async def listRelationTargets(
 
     ``q`` 为空时返回该类型前 N 个 —— 用户可以先浏览再选，不必先想关键词。
     """
+    from app.services.business_object_registry import businessObjectRegistry
     from app.services.document_relation_targets import (
         KNOWLEDGE_ENTITY_TYPES,
         searchRelationTargets,
     )
-    from app.services.business_object_registry import businessObjectRegistry
 
     if entityType not in KNOWLEDGE_ENTITY_TYPES and not businessObjectRegistry.isValid(
         entityType
@@ -537,6 +622,310 @@ async def uploadDocument(
         raise HTTPException(status_code=422, detail=str(e))
 
 
+@router.post(
+    "/upload-async",
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="异步上传：归档原件并登记后台处理任务",
+)
+async def uploadDocumentAsync(
+    request: Request,
+    response: Response,
+    file: UploadFile,
+    document_type: str | None = Form(default=None, alias="documentType"),
+    document_id: str | None = Form(default=None, alias="documentId"),
+    version: str = Form(default="v1.0"),
+    owner: str = Form(default=""),
+    effective_date: str | None = Form(default=None, alias="effectiveDate"),
+    security_level: str = Form(default="L1", alias="securityLevel"),
+    processing_mode: str = Form(default="INDEX", alias="processingMode"),
+    _user=Depends(getCurrentUser),
+    session: AsyncSession = Depends(getDb),
+    service: DocumentService = Depends(getDocumentService),
+) -> dict:
+    """异步上传：归档原件 + 登记处理任务，立即返回回执（解析由 Worker 执行）。
+
+    - 降级开关 ``DOCUMENT_ASYNC_ENABLED`` 关闭 ⇒ 409，提示改用 ``POST /documents/upload``。
+    - 幂等：``Idempotency-Key`` 在 ``(actor_scope, key)`` 作用域内唯一；
+      同键同指纹重放首次回执（200），同键不同指纹 409。
+    - 流式接收：按块哈希/计数（不整文件进内存），超 ``MAX_UPLOAD_BYTES`` ⇒ 413。
+    - 魔数校验：PDF / OOXML（docx/xlsx/xlsm/pptx）伪造后缀 ⇒ 400；
+      zip 容器条目数 ≤500 且总解压 ≤200MB ⇒ 否则 400。
+    - ``INDEX`` ⇒ 202 + QUEUED job；``ARCHIVE_ONLY`` ⇒ 201，仅归档不排队。
+
+    intent / catalog / job 在**同一事务**落库；提交失败时补偿删除本次新建的对象
+    （内容寻址下若对象本就存在则不动，避免误删他人文档的源文件）。
+    """
+    import uuid
+    from datetime import date, datetime
+
+    from sqlalchemy import select
+    from sqlalchemy.exc import IntegrityError
+
+    from app.config import getSettings
+    from app.domain.document_pipeline_models import (
+        DocumentProcessingJob,
+        DocumentUploadIntent,
+    )
+    from app.domain.exceptions import ConflictError
+    from app.domain.models import DocumentCatalog
+    from app.infrastructure.object_storage import (
+        DEFAULT_BUCKET,
+        ObjectStorageError,
+        buildSourceObjectName,
+        deleteSourceObject,
+        hashStream,
+        putSourceObjectStream,
+        sourceObjectExists,
+    )
+    from app.services.document_preview_kinds import kindFor
+    from app.services.messages_zh import (
+        MSG_DOCUMENT_CONTENT_DUPLICATE,
+        MSG_DOCUMENT_CONTENT_EXISTS,
+    )
+
+    # 1) 降级开关
+    if not getSettings().documentAsyncEnabled:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="异步上传暂未启用，请使用 POST /documents/upload",
+        )
+
+    # 2) 参数校验（流式读之前先挡掉非法元数据）
+    mode = processing_mode.strip().upper()
+    if mode not in {"INDEX", "ARCHIVE_ONLY"}:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="processingMode 只支持 INDEX | ARCHIVE_ONLY",
+        )
+    secLevel = security_level.strip().upper()
+    if secLevel not in {"L1", "L2", "L3"}:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="securityLevel 只支持 L1 | L2 | L3",
+        )
+    if len(version) > 20:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="version 过长（≤20 字符）",
+        )
+    if len(owner) > 100:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="owner 过长（≤100 字符）",
+        )
+    if document_id is not None and len(document_id) > 50:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="documentId 过长（≤50 字符）",
+        )
+    effDate = None
+    if effective_date:
+        try:
+            effDate = date.fromisoformat(effective_date)
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="effectiveDate 须为 YYYY-MM-DD",
+            ) from exc
+
+    idemKey = (request.headers.get("Idempotency-Key") or "").strip()
+    if not idemKey:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="缺少 Idempotency-Key header",
+        )
+    if len(idemKey) > 64:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Idempotency-Key 过长（≤64 字符）",
+        )
+    actorScope = str(_user.userId)
+    if len(actorScope) > 64:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="调用方作用域标识过长（≤64 字符）",
+        )
+
+    # 3) 流式校验：魔数 + zip 预算 + 哈希/计数（均从可 seek 的临时文件按块读）
+    filename = file.filename or "upload"
+    mime = file.content_type or "application/octet-stream"
+    stream = file.file
+    try:
+        stream.seek(0)
+    except (AttributeError, OSError) as exc:
+        logger.exception("上传流不可回绕: filename=%s", filename)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="上传流不可回绕，请重试",
+        ) from exc
+
+    head = stream.read(_MAGIC_HEAD_BYTES)
+    stream.seek(0)
+    _assertMagicBytes(head, mime)
+    _assertZipBudget(stream, mime)
+    stream.seek(0)
+
+    try:
+        contentHash, fileSize = hashStream(stream)
+    except Exception as exc:
+        logger.exception("上传流读取失败: filename=%s", filename)
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="上传内容读取失败",
+        ) from exc
+    if fileSize == 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="文件为空"
+        )
+    if fileSize > MAX_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+            detail="文件超过 50MB 上传边界",
+        )
+
+    # 4) 幂等：同键同指纹重放回执；同键不同指纹 409
+    fingerprint = hashlib.sha256(
+        (contentHash + mime + (document_type or "")).encode("utf-8")
+    ).hexdigest()
+    intentStmt = select(DocumentUploadIntent).where(
+        DocumentUploadIntent.actor_scope == actorScope,
+        DocumentUploadIntent.idempotency_key == idemKey,
+    )
+    existingIntent = (
+        (await session.execute(intentStmt)).scalars().first()
+    )
+    if existingIntent is not None:
+        if existingIntent.request_fingerprint == fingerprint:
+            if existingIntent.response_ref:
+                response.status_code = status.HTTP_200_OK
+                return existingIntent.response_ref
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="同幂等键的请求仍在处理中，请稍后重试",
+            )
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="同幂等键但内容不同（幂等冲突）",
+        )
+
+    # 5) 内容去重预检（同一文件已入库 ⇒ 409；在写 MinIO 之前拦下，避免孤儿对象）
+    existingDoc = await service.findByContentHash(session, contentHash)
+    if existingDoc is not None:
+        raise ConflictError(
+            MSG_DOCUMENT_CONTENT_EXISTS.format(
+                document_id=existingDoc.document_id
+            )
+        )
+
+    objectName = buildSourceObjectName(contentHash, filename)
+    docType = (document_type or "OTHER").strip().upper()
+    docId = document_id or f"DOC-{uuid.uuid4().hex[:12].upper()}"
+    docName = filename[:255]
+    createdObject = False
+
+    try:
+        # 6) 流式写 MinIO（内容寻址；已存在则跳过，避免重复写与误删）
+        if sourceObjectExists(objectName):
+            storageUrl = f"s3://{DEFAULT_BUCKET}/{objectName}"
+        else:
+            storageUrl = putSourceObjectStream(
+                objectName, stream, mime, length=fileSize
+            )
+            createdObject = True
+
+        # 7) 同事务：intent → catalog → job
+        intent = DocumentUploadIntent(
+            actor_scope=actorScope,
+            idempotency_key=idemKey,
+            request_fingerprint=fingerprint,
+            object_key=objectName,
+            state="RECEIVED",
+        )
+        session.add(intent)
+        catalog = DocumentCatalog(
+            document_id=docId,
+            document_name=docName,
+            document_type=docType,
+            version=version,
+            status=DocumentStatus.ACTIVE,
+            owner=owner or None,
+            effective_date=effDate,
+            security_level=secLevel,
+            storage_url=storageUrl,
+            content_hash=contentHash,
+            mime_type=mime,
+            file_size=fileSize,
+            preview_kind=kindFor(mime, filename),
+            vectorized_at=None,
+        )
+        session.add(catalog)
+        await session.flush()
+        catalogId = catalog.id
+
+        jobId: int | None = None
+        if mode == "INDEX":
+            job = DocumentProcessingJob(
+                catalog_id=catalogId,
+                stage="PARSE",
+                state="QUEUED",
+                next_run_at=datetime.now(UTC),
+            )
+            session.add(job)
+            await session.flush()
+            jobId = job.id
+
+        receipt = {
+            "id": catalogId,
+            "documentId": docId,
+            "jobId": jobId,
+            "sourceStatus": "STORED",
+            "processingStatus": "QUEUED" if jobId is not None else "ARCHIVED",
+            "searchStatus": "NOT_PUBLISHED",
+        }
+        intent.state = "COMMITTED"
+        intent.response_ref = receipt
+        await session.commit()
+    except IntegrityError as exc:
+        # 并发：同键竞争 / 同内容竞争。**不删对象**（内容寻址下可能正是赢家
+        # 的那一份）；先回滚再查一次赢家，能重放就重放。
+        await session.rollback()
+        origin = str(getattr(exc, "orig", exc))
+        winner = (
+            (await session.execute(intentStmt)).scalars().first()
+        )
+        if (
+            winner is not None
+            and winner.request_fingerprint == fingerprint
+            and winner.response_ref
+        ):
+            response.status_code = status.HTTP_200_OK
+            return winner.response_ref
+        if _UQ_DOCUMENT_CONTENT_HASH in origin:
+            raise ConflictError(MSG_DOCUMENT_CONTENT_DUPLICATE) from exc
+        raise ConflictError("并发上传冲突，请稍后重试") from exc
+    except ObjectStorageError as exc:
+        await session.rollback()
+        logger.exception("异步上传源文件留存失败: filename=%s", filename)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=MSG_DOCUMENT_SOURCE_STORE_FAILED,
+        ) from exc
+    except Exception:
+        await session.rollback()
+        if createdObject:
+            try:
+                deleteSourceObject(objectName)
+            except Exception:
+                logger.exception(
+                    "补偿删除源对象失败（DB 提交失败）: objectName=%s", objectName
+                )
+        raise
+
+    if mode == "ARCHIVE_ONLY":
+        response.status_code = status.HTTP_201_CREATED
+    return receipt
+
+
 @router.post("/search")
 async def searchDocuments(
     q: str = Query(..., min_length=1),
@@ -546,7 +935,7 @@ async def searchDocuments(
     session: AsyncSession = Depends(getDb),
 ) -> list[dict]:
     """语义检索文档 chunks。"""
-    from app.services.rag_service import RagService, RagError
+    from app.services.rag_service import RagError, RagService
 
     svc = RagService()
     try:
@@ -574,9 +963,10 @@ async def docQa(
     流程：ownership 守卫 → 加载 LlmConfigs → RagQaService.answer_stream →
     每个 StreamEvent 走 toSse 序列化。
     """
-    from app.services.messages_zh import MSG_SESSION_NOT_OWNED
     from sqlalchemy import select
+
     from app.domain.models import SessionMessage
+    from app.services.messages_zh import MSG_SESSION_NOT_OWNED
     from app.services.rag_qa_service import RagQaService
     from app.services.rag_service import RagError
     from app.services.stream_events import EVENT_ERROR, StreamEvent

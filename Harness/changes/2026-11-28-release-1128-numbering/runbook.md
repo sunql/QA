@@ -3,10 +3,9 @@
 - **代码版本**：`main @ d89f058d`（含：催货单编号体系、催货单导出+菜单+跳转、缓存 Schema 进度弹窗、场景槽位范围防线、Milvus flush 配额 CI 修复、thdeploy 技能）
 - **部署日期**：2026-11-28（开发机产出镜像与本文档，**宿主机逐条执行**）
 - **本次动**：**backend + frontend + agent-orchestration-worker 三个容器**（worker 与 backend 同镜像）
-- **迁移**：⚠️ **Phase 0 实测分叉** —— 生产 alembic 实测为 `0172` 或 `0173`（仓内无法判定 1127-chase01 是否已执行）：
-  - 实测 `0172` ⇒ 本批带 **`0173` + `0174`** 两个迁移
-  - 实测 `0173` ⇒ 本批只带 **`0174`** 一个迁移
-  - **回滚边界 PRE_VER = Phase 0 实测值**（两者都只加列/加索引，催货单数据不丢）
+- **迁移**：**`0173 → 0174`**（**生产已在 0173** —— 用户 2026-11-28 确认 1127-chase01 已发版；
+  本批只加 `chase_no`/`request_no` 两列 + UNIQUE 索引）；**回滚边界 PRE_VER = `0173`**
+  （回滚只 drop 两列与索引，**催货单数据不丢**）
 - **硬约束（顺序反了 ⇒ 催货单模块整体 500）**：**迁移必须先于新镜像切上**。
   读路径（列表/详情/导出）的 ORM SELECT 直接依赖 `chase_no`/`request_no` 两列 ⇒
   列不存在时**整个催货单模块 500**，不只是创建 422。
@@ -70,7 +69,7 @@ curl -s -o /dev/null -w "backend=%{http_code}\n" http://localhost:8000/api/v1/he
 curl -s -o /dev/null -w "frontend=%{http_code}\n" http://localhost:5173/
 df -h /var/lib/docker
 
-# ⚠️ 迁移基线实测（决定本批带 1 个还是 2 个迁移）
+# 迁移基线（用户确认生产已在 0173；实测复核）
 docker exec -i qa-postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc \
   "select version_num from alembic_version"'
 
@@ -79,7 +78,8 @@ docker exec -i qa-postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tA
   "select count(*) from procurement_chase_draft"'
 ```
 
-**停下条件**：health 任一非 200；alembic 版本**既不是 0172 也不是 0173**（说明有未知的批次先落地，停下对账）。
+**停下条件**：health 任一非 200；alembic 版本**不是 0173**（若为 0172 ⇒ 1127-chase01 未发版，停下对账；
+若为 0174 ⇒ 本批已发过，勿重复执行）。
 
 ---
 
@@ -96,8 +96,8 @@ docker exec qa-postgres sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' \
   > /opt/qa-system/backups/pg_pre_1128_numbering_$(date +%Y%m%d_%H%M).sql
 ls -lh /opt/qa-system/backups/ | tail -2      # 0 字节 ⇒ 重跑
 
-# ③ 迁移边界：PRE_VER = §2 实测值（0172 或 0173），写在这里：
-echo "PRE_VER=____（Phase 0 实测值）"
+# ③ 迁移边界：PRE_VER = 0173（用户确认生产已在 0173）
+echo "PRE_VER=0173"
 ```
 
 ## 4. Phase 2 传输 + 加载 + tag
@@ -121,7 +121,7 @@ docker run --rm --network qa-system_default \
   -v /opt/qa-system/docker/.env:/app/.env:ro \
   qa-system-backend:amd64-1128-numbering \
   alembic upgrade head
-# 预期输出：Running upgrade 0173 -> 0174（或 0172 -> 0173 -> 0174，按 §2 实测分叉）
+# 预期输出：Running upgrade 0173 -> 0174
 # 失败 ⇒ 停。**不要**切镜像 —— 旧镜像在旧 schema 上继续正常服务。
 
 # ② 迁移版本复核
@@ -194,13 +194,13 @@ except Exception as e: print(f'THBI 不可达: {e}')"
 ## 7. 回滚（写死在方案里）
 
 ```bash
-# ① 用【新镜像】降库到 PRE_VER（Phase 0 实测值；回滚边界在迁移之前 ⇒ 需先降库再换镜像）
+# ① 用【新镜像】降库到 PRE_VER=0173（回滚边界在迁移之前 ⇒ 需先降库再换镜像）
 docker run --rm --network qa-system_default \
   -v /opt/qa-system/docker/.env:/app/.env:ro \
   qa-system-backend:amd64-1128-numbering \
   alembic downgrade $PRE_VER
 docker exec -i qa-postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc \
-  "select version_num from alembic_version"'                # = PRE_VER
+  "select version_num from alembic_version"'                # = 0173
 
 # ② 换回旧镜像（backend + worker 一并）
 docker tag qa-backend:pre-1128-numbering qa-backend:offline

@@ -117,7 +117,10 @@ def displayChaseNo(payload: ChaseExportPayload) -> str:
     """对外展示/命名的单号：**优先业务单号**，缺失时回落 UUID 前 8 位。
 
     - 有 ``chaseNo``（新建单）⇒ 用它（抬头与文件名一致 ⇒ 供应商对得上账）；
-    - 无 ``chaseNo``（存量行）⇒ 回落 ``chaseDraftId[:8]``（仍是可追溯的内部号）。
+    - 无 ``chaseNo``（``None``）⇒ 回落 ``chaseDraftId[:8]``。
+      ``None`` 有两种来源：**存量行**（迁移 0174 前创建，本就没有业务单号）与
+      **列异常**（列被误删/改名 ⇒ 查不到值）—— 两者都回落，而不是 fail-fast
+      （fail-fast 会让存量单根本导不出去）。
 
     Word 抬头、Excel 信息 Sheet、导出文件名**共用本函数** ⇒ 三处口径永远一致。
     """
@@ -242,7 +245,10 @@ def buildChaseExportPayload(
     """
     return ChaseExportPayload(
         chaseDraftId=str(draft.chase_draft_id),
-        # 业务单号：存量行为 NULL（合法态）⇒ 用 getattr 容忍「无此属性」的旧替身
+        # 业务单号：**None 是合法态** —— 存量行（迁移 0174 之前创建）没有这个号；
+        # 列异常（被误删/改名）同样表现为查不到值 ⇒ 两种情况都回落 UUID 前 8 位。
+        # ⚠️ 这里**刻意不 fail-fast**：fail-fast 会让存量单**根本导不出去**，
+        # 而导出对外物化（催货函/明细表）比单号漂亮更重要。
         chaseNo=getattr(draft, "chase_no", None),
         status=str(draft.status),
         supplierCode=str(draft.supplier_code),

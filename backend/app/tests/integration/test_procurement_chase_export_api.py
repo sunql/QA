@@ -7,7 +7,10 @@
 3. **400**：``format`` 非法；
 4. **401**：凭证无效（token 无效 ⇒ 身份无法确认）；
 5. **403**：非 admin 登录（``requireAdmin`` 生效）；
-6. **公司法定名称未配置 ⇒ 仍可导出**（记 warning，不阻塞）。
+6. **公司法定名称未配置 ⇒ 仍可导出**（记 warning，不阻塞）；
+7. **文件名/抬头优先用业务单号**：新单（``chase_no`` 有值）⇒ 文件名（ASCII 回退名 +
+   RFC5987 中文名）与催货函抬头都是**业务单号**；存量单（``chase_no`` 为 NULL）
+   ⇒ 回落 **UUID 前 8 位**（文件名与抬头同口径）。
 
 夹具**现场建**：一个 admin 账号（``qa_export_admin``）+ 一个普通账号 + 一张催货单
 （+2 行明细）。**不重置 / 不覆盖任何已有账号**（项目规则「测试身份新建账号」）。
@@ -27,6 +30,7 @@ import zipfile
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
+from urllib.parse import unquote
 
 import bcrypt
 import pytest
@@ -54,6 +58,9 @@ VIEWER_PASSWORD = "QaExport@2026"
 BCRYPT_ROUNDS = 12
 
 SUPPLIER_CODE = "Q1630"
+
+#: 业务单号（催货单号）—— 导出抬头/文件名**优先**用它
+CHASE_NO = "202611280001"
 
 
 # ---------------------------------------------------------------------------
@@ -112,15 +119,21 @@ async def exportUsers(dbSession: AsyncSession) -> None:
     )
 
 
-@pytest.fixture()
-async def seededChaseDraft(dbSession: AsyncSession) -> tuple[str, str]:
-    """造一张 DRAFT 催货单 + 两行明细（真实 ORM 行）。"""
+async def _createChaseDraft(
+    dbSession: AsyncSession, *, chaseNo: str | None = None
+) -> str:
+    """造一张 DRAFT 催货单 + 两行明细（真实 ORM 行）⇒ 返回 chase_draft_id。
+
+    ``chaseNo=None`` ⇒ **存量单形态**（迁移 0174 之前创建的单：该列是 NULL）；
+    给了值 ⇒ **新单形态**（带业务单号）。
+    """
     chaseDraftId = str(uuid.uuid4())
     draft = ProcurementChaseDraft(
         chase_draft_id=uuid.UUID(chaseDraftId),
         version=1,
         status="DRAFT",
         request_id=f"CHASE-{chaseDraftId[:8]}",
+        chase_no=chaseNo,
         supplier_enterprise_key=900123456,
         supplier_code=SUPPLIER_CODE,
         expected_reply_deadline=datetime.now(UTC) + timedelta(days=7),
@@ -163,6 +176,20 @@ async def seededChaseDraft(dbSession: AsyncSession) -> tuple[str, str]:
         ]
     )
     await dbSession.commit()
+    return chaseDraftId
+
+
+@pytest.fixture()
+async def seededChaseDraft(dbSession: AsyncSession) -> tuple[str, str]:
+    """造一张 DRAFT 催货单 + 两行明细（真实 ORM 行）—— **存量单**（`chase_no` 为 NULL）。"""
+    chaseDraftId = await _createChaseDraft(dbSession, chaseNo=None)
+    return chaseDraftId, SUPPLIER_CODE
+
+
+@pytest.fixture()
+async def seededChaseDraftWithNo(dbSession: AsyncSession) -> tuple[str, str]:
+    """造一张**带业务单号**（`chase_no`）的催货单 —— 新单形态。"""
+    chaseDraftId = await _createChaseDraft(dbSession, chaseNo=CHASE_NO)
     return chaseDraftId, SUPPLIER_CODE
 
 
@@ -182,6 +209,17 @@ async def _login(client: AsyncClient, username: str, password: str) -> str:
 
 def _exportUrl(chaseDraftId: str, format: str = "xlsx") -> str:
     return f"/api/v1/procurement/chase/drafts/{chaseDraftId}/export?format={format}"
+
+
+def _utf8Filename(disposition: str) -> str:
+    """从 RFC 5987 头里取出 **UTF-8 文件名原文**（百分号解码后）。
+
+    头里有两段文件名：ASCII 回退名（``filename="chase-xxx.xlsx"``）与
+    ``filename*=UTF-8''…``（真实中文名）。断言文件名必须看**后者**。
+    """
+    marker = "filename*=UTF-8''"
+    assert marker in disposition, f"缺少 RFC5987 文件名：{disposition}"
+    return unquote(disposition.split(marker, 1)[1])
 
 
 def _missingConfigModel():
@@ -508,3 +546,56 @@ class TestChaseExport:
         document = Document(io.BytesIO(resp.content))
         texts = [paragraph.text for paragraph in document.paragraphs]
         assert any("测试供应商有限公司" in text for text in texts)
+
+    async def test_export_filename_prefers_chase_no(
+        self, client: AsyncClient, exportUsers, seededChaseDraftWithNo
+    ) -> None:
+        """新单（有 ``chase_no``）⇒ 文件名**用业务单号**（ASCII 回退名 + RFC5987 中文名）。
+
+        这是「抬头/文件名用业务单号」的**端到端**断言：只断言单元级函数
+        （``displayChaseNo``）不够 —— 端点可能压根没把 payload 的号带进文件名。
+        """
+        token = await _login(client, ADMIN_USERNAME, ADMIN_PASSWORD)
+        chaseDraftId, _supplierCode = seededChaseDraftWithNo
+        resp = await client.get(
+            _exportUrl(chaseDraftId), headers={"Authorization": f"Bearer {token}"}
+        )
+        assert resp.status_code == 200, resp.text
+        disposition = resp.headers.get("content-disposition", "")
+        assert f'filename="chase-{CHASE_NO}.xlsx"' in disposition, disposition
+        assert _utf8Filename(disposition) == f"催货单_{CHASE_NO}.xlsx", disposition
+
+    async def test_export_filename_falls_back_to_uuid_prefix(
+        self, client: AsyncClient, exportUsers, seededChaseDraft
+    ) -> None:
+        """存量单（``chase_no`` 为 NULL）⇒ 文件名回落 **UUID 前 8 位**。"""
+        token = await _login(client, ADMIN_USERNAME, ADMIN_PASSWORD)
+        chaseDraftId, _supplierCode = seededChaseDraft
+        resp = await client.get(
+            _exportUrl(chaseDraftId), headers={"Authorization": f"Bearer {token}"}
+        )
+        assert resp.status_code == 200, resp.text
+        disposition = resp.headers.get("content-disposition", "")
+        stem = chaseDraftId[:8]
+        assert f'filename="chase-{stem}.xlsx"' in disposition, disposition
+        assert _utf8Filename(disposition) == f"催货单_{stem}.xlsx", disposition
+
+    async def test_export_body_uses_chase_no(
+        self, client: AsyncClient, exportUsers, seededChaseDraftWithNo
+    ) -> None:
+        """催货函抬头也用业务单号（与文件名**同一口径** ⇒ 供应商对得上账）。"""
+        token = await _login(client, ADMIN_USERNAME, ADMIN_PASSWORD)
+        chaseDraftId, _supplierCode = seededChaseDraftWithNo
+        resp = await client.get(
+            _exportUrl(chaseDraftId, "docx"),
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert resp.status_code == 200, resp.text
+
+        from docx import Document
+
+        document = Document(io.BytesIO(resp.content))
+        texts = [paragraph.text for paragraph in document.paragraphs]
+        assert f"催货单号：{CHASE_NO}" in texts, texts
+        # 内部主键**不得**再出现在抬头里（业务单号才是对外单号）
+        assert not any(chaseDraftId in text for text in texts), texts

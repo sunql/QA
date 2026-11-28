@@ -84,6 +84,11 @@ class Settings(BaseSettings):
     # 与无 embedding provider 的部署可设 false，避免每次 CRUD 等待超时。
     wikiVectorSyncEnabled: bool = Field(default=True, alias="WIKI_VECTOR_SYNC_ENABLED")
 
+    # ===== 文档管线（批 0：上传异步化底座）=====
+    # 文档上传异步处理总开关（默认关）：关闭时上传走既有同步解析入库链路；
+    # 开启后上传仅落库并投递异步任务（意图幂等 + 租约）。灰度放量用。
+    documentAsyncEnabled: bool = Field(default=False, alias="DOCUMENT_ASYNC_ENABLED")
+
     # ===== 安全与限流 =====
     secretKey: str = Field(default="development-insecure-key-change-me", alias="SECRET_KEY")
     # 会话累计成本预算：超过后强制降级到最便宜模型。

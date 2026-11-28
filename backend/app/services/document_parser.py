@@ -703,10 +703,12 @@ def _renderSheetAsMarkdown(
 
     truncatedNote = ""
     if len(cleaned) > _MAX_EXCEL_ROWS_PER_SHEET:
+        # 必须在截断切片**之前**记录原行数 —— 否则提示恒等于上限（2026-11-28 bug）。
+        originalRowCount = len(cleaned)
         cleaned = cleaned[:_MAX_EXCEL_ROWS_PER_SHEET]
         truncatedNote = (
             f"\n\n_(已截断到前 {_MAX_EXCEL_ROWS_PER_SHEET} 行，原 sheet 共 "
-            f"{len(cleaned) + 0} 行；如需全量请拆分文件)_"
+            f"{originalRowCount} 行；如需全量请拆分文件)_"
         )
 
     width = max(len(r) for r in cleaned)

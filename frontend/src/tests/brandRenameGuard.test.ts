@@ -102,4 +102,19 @@ describe("品牌配置化守卫（品牌名必须是运行时参数，不是字�
     expect(html).toContain("%3ET%3C/text%3E");
     expect(html).not.toContain("%3EQ%3C/text%3E");
   });
+
+  it("⑥ i18n 字典里不许出现任何「泰鸿 / TAIHONG」字面量（公司名、产品名都不是翻译项）", () => {
+    // 2026-11-28 补：③ 只禁了**产品品牌名**（DEFAULT_BRAND_NAME = 泰鸿智脑），
+    // 于是**法人公司名**（泰鸿万立 / TAIHONG）从别的缝里钻进了 i18n ——
+    // 登录页页脚硬编码成「泰鸿万立 · 企业智能工作空间」，而页脚跟页首的
+    // {brand} 插值口径不一致 ⇒ 改品牌/改名时页脚不会跟着变。
+    // ⇒ 这里禁掉**整个字族**（不是只禁某一个具体名字），换任何名字都钻不进来。
+    //
+    // ⚠️ 副作用：若将来真要在文案里提到「泰鸿…」（例如某个供应商全名），
+    // 这条会红 —— 那时应当改用 {brand} 插值，或把该处文案改成不含品牌的说法。
+    const zh = stripComments(read("src", "i18n", "zh-CN.ts"));
+    const en = stripComments(read("src", "i18n", "en-US.ts"));
+    expect(zh).not.toMatch(/泰鸿/);
+    expect(en).not.toMatch(/taihong/i);
+  });
 });

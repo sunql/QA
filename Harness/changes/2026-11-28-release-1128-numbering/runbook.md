@@ -34,10 +34,12 @@
 
 ## 1. 交付物（开发机产出，发版前自证）
 
-| 文件 | 镜像（→ 生产引用名 §4） | 平台 |
-|---|---|---|
-| `/tmp/qa-backend-amd64-1128-numbering.tar.gz` | `qa-system-backend:amd64-1128-numbering` | linux/amd64 |
-| `/tmp/qa-frontend-amd64-1128-numbering.tar.gz` | `qa-system-frontend:amd64-1128-numbering` | linux/amd64 |
+| 文件 | 镜像（→ 生产引用名 §4） | Image ID | 大小 | sha256（tar.gz） |
+|---|---|---|---|---|
+| `/tmp/qa-backend-amd64-1128-numbering.tar.gz` | `qa-system-backend:amd64-1128-numbering` | `6c37beaa8ead` | 491M | `dd6f82a3d92eb239fd4059b8e8e44c132438a85fbaebb1eb8f18cfa8a2bd0bb7` |
+| `/tmp/qa-frontend-amd64-1128-numbering.tar.gz` | `qa-system-frontend:amd64-1128-numbering` | `f349e0dc5f23` | 26M | `53355a7349ec5d0c19b84caf773487d1eba26dbb0575f215ac2e981b48329908` |
+
+前端 bundle：`index-D1a-ESMp.js`；内容自证全部通过（§1）。
 
 镜像内容自证（开发机已跑，生产 `docker run` 复核任选）：
 

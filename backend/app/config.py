@@ -88,6 +88,10 @@ class Settings(BaseSettings):
     # 文档上传异步处理总开关（默认关）：关闭时上传走既有同步解析入库链路；
     # 开启后上传仅落库并投递异步任务（意图幂等 + 租约）。灰度放量用。
     documentAsyncEnabled: bool = Field(default=False, alias="DOCUMENT_ASYNC_ENABLED")
+    # 文档处理 Worker 空队列轮询间隔（秒）；有任务时连续处理、不等。
+    documentWorkerPollSeconds: int = Field(
+        default=5, alias="DOCUMENT_WORKER_POLL_SECONDS"
+    )
 
     # ===== 安全与限流 =====
     secretKey: str = Field(default="development-insecure-key-change-me", alias="SECRET_KEY")

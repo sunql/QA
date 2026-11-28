@@ -1,0 +1,371 @@
+"""文档处理 Worker 集成测试（真实 PostgreSQL，真事务 / 真行锁）。
+
+覆盖会咬人的失败模式：
+
+1. **SKIP LOCKED 不重复领取**：双 session 并发 claim 同一队列 ⇒ 各自拿到不同的 job；
+2. **租约过期可重领**：崩溃执行者留下的 ``LEASED``（``lease_until`` 已过）被重新领取；
+3. **过期 token 产物拒绝**：被接管后的旧执行者带旧 ``lease_token`` 提交 ⇒ 返回 False，
+   且 job 状态 / catalog ``vectorized_at`` 均不变；
+4. **失败退避与终态**：``attempt + 1``、``next_run_at`` 按 ``60s × 2^attempt`` 推进、
+   ``attempt >= 3`` 落 FAILED；
+5. **成功落终态**：SUCCEEDED + catalog ``vectorized_at`` 回填（执行管线打桩，避免
+   真实 Oracle / Milvus / embedding 依赖）。
+
+并发用例照 ``test_agent_orchestration_worker_claim.py`` 的双 session 模式（每个
+``claimNextJob`` 用自己的连接 + 立即 commit，与 ``runOnce`` 的租约语义一致）。
+"""
+
+from __future__ import annotations
+
+import asyncio
+import uuid
+from collections.abc import AsyncIterator
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+import pytest
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from app.domain.document_pipeline_models import DocumentProcessingJob
+from app.domain.models import DocumentCatalog
+from app.tests import _pg_support
+from app.workers import document_worker
+from app.workers.document_worker import (
+    advanceJobStage,
+    claimNextJob,
+    finishJob,
+    runOnce,
+)
+
+
+@pytest.fixture()
+async def sessionFactory(
+    pg_engine: Any,
+) -> AsyncIterator[async_sessionmaker[AsyncSession]]:
+    """真实 PG 会话工厂；进出都 TRUNCATE 全库（与其它 integration 用例隔离）。"""
+
+    await _pg_support._truncateAll(pg_engine)
+    factory = async_sessionmaker(
+        pg_engine, class_=AsyncSession, expire_on_commit=False, autoflush=False
+    )
+    yield factory
+    await _pg_support._truncateAll(pg_engine)
+
+
+def _utcnow() -> datetime:
+    return datetime.now(UTC)
+
+
+async def _seedJob(
+    factory: async_sessionmaker[AsyncSession],
+    *,
+    state: str = "QUEUED",
+    attempt: int = 0,
+    leaseToken: str | None = None,
+    leaseUntil: datetime | None = None,
+    nextRunAt: datetime | None = None,
+    priority: int = 0,
+) -> tuple[int, int]:
+    """建一个 catalog + 一个 job，返回 ``(jobId, catalogId)``。"""
+
+    async with factory() as session:
+        catalog = DocumentCatalog(
+            document_id=f"DOC-{uuid.uuid4().hex[:12].upper()}",
+            document_name="sample.txt",
+            document_type="OTHER",
+            status="ACTIVE",
+            security_level="L1",
+        )
+        session.add(catalog)
+        await session.flush()
+        catalogId = catalog.id
+        job = DocumentProcessingJob(
+            catalog_id=catalogId,
+            stage="PARSE",
+            state=state,
+            attempt=attempt,
+            priority=priority,
+            next_run_at=nextRunAt or _utcnow(),
+            lease_token=leaseToken,
+            lease_until=leaseUntil,
+        )
+        session.add(job)
+        await session.commit()
+        await session.refresh(job)
+        return job.id, catalogId
+
+
+async def _claimOnce(
+    factory: async_sessionmaker[AsyncSession], workerId: str, now: datetime
+) -> dict | None:
+    """独立会话领取 + 立即 commit（与 ``runOnce`` 的租约语义一致）。"""
+
+    async with factory() as session:
+        claimed = await claimNextJob(session, workerId=workerId, now=now)
+        await session.commit()
+        return claimed
+
+
+async def _loadJob(
+    factory: async_sessionmaker[AsyncSession], jobId: int
+) -> DocumentProcessingJob:
+    async with factory() as session:
+        job = await session.get(DocumentProcessingJob, jobId)
+        assert job is not None
+        return job
+
+
+async def _loadCatalog(
+    factory: async_sessionmaker[AsyncSession], catalogId: int
+) -> DocumentCatalog:
+    async with factory() as session:
+        catalog = await session.get(DocumentCatalog, catalogId)
+        assert catalog is not None
+        return catalog
+
+
+async def test_two_workers_never_claim_same_job(
+    sessionFactory: async_sessionmaker[AsyncSession],
+) -> None:
+    """双 worker 并发领取同一队列 ⇒ 各自拿到不同 job（SKIP LOCKED 生效）。"""
+
+    jobA, _ = await _seedJob(sessionFactory)
+    jobB, _ = await _seedJob(sessionFactory)
+    now = _utcnow()
+
+    claims = await asyncio.gather(
+        _claimOnce(sessionFactory, "worker-a", now),
+        _claimOnce(sessionFactory, "worker-b", now),
+    )
+
+    ids = []
+    for claim in claims:
+        assert claim is not None
+        ids.append(claim["id"])
+        assert claim["lease_token"] is not None
+    assert sorted(ids) == sorted([jobA, jobB]), "两个 worker 必须各领到一个不同 job"
+
+    for jobId in ids:
+        persisted = await _loadJob(sessionFactory, jobId)
+        assert persisted.state == "LEASED"
+        assert persisted.lease_token is not None
+
+
+async def test_live_lease_is_not_reclaimable(
+    sessionFactory: async_sessionmaker[AsyncSession],
+) -> None:
+    """租约仍在有效期内 ⇒ 另一个 worker 不得抢。"""
+
+    now = _utcnow()
+    jobId, _ = await _seedJob(
+        sessionFactory,
+        state="LEASED",
+        leaseToken="alive-token",
+        leaseUntil=now + timedelta(seconds=30),
+        nextRunAt=now - timedelta(seconds=60),
+    )
+
+    claimed = await _claimOnce(sessionFactory, "worker-b", now)
+
+    assert claimed is None
+    persisted = await _loadJob(sessionFactory, jobId)
+    assert persisted.lease_token == "alive-token"
+
+
+async def test_lease_expiry_allows_reclaim(
+    sessionFactory: async_sessionmaker[AsyncSession],
+) -> None:
+    """崩溃执行者留的过期租约 ⇒ 可被重新领取（换新 token / 新窗口）。"""
+
+    now = _utcnow()
+    jobId, _ = await _seedJob(
+        sessionFactory,
+        state="LEASED",
+        leaseToken="dead-token",
+        leaseUntil=now - timedelta(seconds=5),
+        nextRunAt=now - timedelta(seconds=120),
+    )
+
+    claimed = await _claimOnce(sessionFactory, "worker-b", now)
+
+    assert claimed is not None
+    assert claimed["id"] == jobId
+    assert claimed["lease_token"] != "dead-token"
+    persisted = await _loadJob(sessionFactory, jobId)
+    assert persisted.state == "LEASED"
+    assert persisted.lease_token == claimed["lease_token"]
+    assert persisted.lease_until == now + timedelta(
+        seconds=document_worker.LEASE_SECONDS
+    )
+
+
+async def test_stale_token_result_rejected(
+    sessionFactory: async_sessionmaker[AsyncSession],
+) -> None:
+    """旧执行者（tokenA）被接管后提交成功 ⇒ finishJob False，job 与 catalog 均不变。"""
+
+    jobId, catalogId = await _seedJob(sessionFactory)
+    now = _utcnow()
+
+    # worker A 领取 → 拿到 tokenA
+    claimedA = await _claimOnce(sessionFactory, "worker-a", now)
+    assert claimedA is not None
+    tokenA = claimedA["lease_token"]
+
+    # 模拟 A 卡死：租约过期 → worker B 接管（换 tokenB）
+    async with sessionFactory() as session:
+        row = await session.get(DocumentProcessingJob, jobId)
+        assert row is not None
+        row.lease_until = now - timedelta(seconds=5)
+        await session.commit()
+    claimedB = await _claimOnce(sessionFactory, "worker-b", now)
+    assert claimedB is not None
+    tokenB = claimedB["lease_token"]
+    assert tokenB != tokenA
+
+    # A 带着旧 token 提交成功 → 必须被拒绝
+    async with sessionFactory() as session:
+        accepted = await finishJob(
+            session,
+            jobId=jobId,
+            leaseToken=tokenA,
+            ok=True,
+            now=_utcnow(),
+            pageCount=3,
+            durationMs=100,
+        )
+    assert accepted is False
+
+    persisted = await _loadJob(sessionFactory, jobId)
+    assert persisted.state == "LEASED"
+    assert persisted.lease_token == tokenB
+    assert persisted.page_count is None
+    catalog = await _loadCatalog(sessionFactory, catalogId)
+    assert catalog.vectorized_at is None
+
+
+async def test_failure_backoff_and_terminal_state(
+    sessionFactory: async_sessionmaker[AsyncSession],
+) -> None:
+    """失败：attempt 递增 + 指数退避；attempt >= 3 ⇒ FAILED 终态。"""
+
+    # 首次失败：attempt 0 → 1，回 QUEUED，next_run_at ≈ now + 60s × 2^1
+    jobId, _ = await _seedJob(sessionFactory, attempt=0)
+    now = _utcnow()
+    claimed = await _claimOnce(sessionFactory, "worker-a", now)
+    assert claimed is not None
+    token = claimed["lease_token"]
+
+    async with sessionFactory() as session:
+        accepted = await finishJob(
+            session,
+            jobId=jobId,
+            leaseToken=token,
+            ok=False,
+            now=now,
+            errorCode="DOCUMENT_PIPELINE_FAILED",
+            errorMessage="boom",
+        )
+    assert accepted is True
+
+    persisted = await _loadJob(sessionFactory, jobId)
+    assert persisted.attempt == 1
+    assert persisted.state == "QUEUED"
+    assert persisted.lease_token is None
+    assert persisted.error_code == "DOCUMENT_PIPELINE_FAILED"
+    # 2^1 × 60 = 120s（留宽边界避免时钟抖动）
+    assert now + timedelta(seconds=100) <= persisted.next_run_at <= now + timedelta(
+        seconds=200
+    )
+
+    # 第三次失败（attempt 2 → 3）⇒ FAILED 终态，不再回队
+    jobId2, _ = await _seedJob(sessionFactory, attempt=2)
+    now2 = _utcnow()
+    claimed2 = await _claimOnce(sessionFactory, "worker-a", now2)
+    assert claimed2 is not None
+    token2 = claimed2["lease_token"]
+
+    async with sessionFactory() as session:
+        accepted2 = await finishJob(
+            session,
+            jobId=jobId2,
+            leaseToken=token2,
+            ok=False,
+            now=now2,
+            errorCode="DOCUMENT_PIPELINE_FAILED",
+            errorMessage="boom",
+        )
+    assert accepted2 is True
+
+    persisted2 = await _loadJob(sessionFactory, jobId2)
+    assert persisted2.attempt == 3
+    assert persisted2.state == "FAILED"
+    assert persisted2.lease_token is None
+
+
+async def test_stage_advance_guarded_by_lease(
+    sessionFactory: async_sessionmaker[AsyncSession],
+) -> None:
+    """阶段推进须携带当前 ``lease_token``；过期 token 推进失败。"""
+
+    jobId, _ = await _seedJob(sessionFactory)
+    now = _utcnow()
+    claimed = await _claimOnce(sessionFactory, "worker-a", now)
+    assert claimed is not None
+    token = claimed["lease_token"]
+
+    async with sessionFactory() as session:
+        okAdvance = await advanceJobStage(
+            session, jobId=jobId, leaseToken=token, stage="INDEX"
+        )
+    assert okAdvance is True
+    assert (await _loadJob(sessionFactory, jobId)).stage == "INDEX"
+
+    async with sessionFactory() as session:
+        staleAdvance = await advanceJobStage(
+            session, jobId=jobId, leaseToken="stale-token", stage="INDEX"
+        )
+    assert staleAdvance is False
+
+
+async def test_success_sets_succeeded_and_fills_vectorized_at(
+    sessionFactory: async_sessionmaker[AsyncSession],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """runOnce 成功：job SUCCEEDED + catalog.vectorized_at 回填（执行管线打桩）。
+
+    打桩 ``_executePipeline`` 避免真实 Oracle / MinIO / embedding / Milvus 依赖 ——
+    本用例只验租约/终态/catalog 回填的编排，不验解析算法。
+    """
+
+    async def fakePipeline(
+        factory: async_sessionmaker[AsyncSession],
+        *,
+        catalogId: int,
+        jobId: int,
+        leaseToken: str,
+    ) -> int:
+        return 3
+
+    monkeypatch.setattr(document_worker, "_executePipeline", fakePipeline)
+
+    jobId, catalogId = await _seedJob(sessionFactory)
+
+    result = await runOnce(sessionFactory, workerId="worker-a")
+    assert result == "succeeded"
+
+    persisted = await _loadJob(sessionFactory, jobId)
+    assert persisted.state == "SUCCEEDED"
+    assert persisted.stage == "INDEX"
+    assert persisted.page_count == 3
+    assert persisted.duration_ms is not None
+    assert persisted.lease_token is None
+
+    catalog = await _loadCatalog(sessionFactory, catalogId)
+    assert catalog.vectorized_at is not None
+
+
+async def test_run_once_on_empty_queue_is_idle(
+    sessionFactory: async_sessionmaker[AsyncSession],
+) -> None:
+    assert await runOnce(sessionFactory, workerId="worker-a") == "idle"

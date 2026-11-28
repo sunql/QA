@@ -231,6 +231,30 @@ services:
       milvus-standalone:
         condition: service_healthy
 
+  # ===== 文档处理 Worker（批 0：上传异步化，独立容器）=====
+  # 与 backend 同镜像、只换 CMD；纯轮询进程，不跑迁移、不监听端口。
+  # 新容器**不会继承** backend 的 CentOS7 三件套（seccomp / 证书挂载 / env_file），
+  # 缺一项的报错都不直白（线程建不起来 / embedding 因证书缺失 Errno 2）⇒ 逐项对齐。
+  # Worker 不检查 DOCUMENT_ASYNC_ENABLED：开关只拦新入口，已受理任务必须消费。
+  document-worker:
+    image: qa-backend:offline
+    command: ["python", "-m", "app.workers.document_worker"]
+    container_name: qa-document-worker
+    restart: unless-stopped
+    security_opt:
+      - seccomp=unconfined
+    env_file:
+      - .env
+    volumes:
+      - /opt/qa-system/docker/certs:/etc/qa-certs:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      milvus-standalone:
+        condition: service_healthy
+
   # ===== React 前端 =====
   frontend:
     build:

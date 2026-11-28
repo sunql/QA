@@ -74,14 +74,15 @@ RETURNING id, catalog_id, stage, attempt, lease_token
 )
 
 
-async def claimNextJob(
-    session: AsyncSession, *, workerId: str, now: datetime
-) -> dict | None:
+async def claimNextJob(session: AsyncSession, *, now: datetime) -> dict | None:
     """原子领取一个到期任务（``FOR UPDATE SKIP LOCKED``）；空队列返回 ``None``。
 
     可领取 = ``QUEUED`` 且已到 ``next_run_at`` **或** ``LEASED`` 但租约已过期
     （后者支撑崩溃/超时的任务回收）。返回领取快照（含新 ``lease_token``）；
     **调用方负责立即 commit** —— 租约落库后长耗时执行在事务外进行。
+
+    注：job 表无 owner 列（迁移 0175 未建），`workerId` 不落库 —— 领取快照里
+    有 ``lease_token`` 已足以按令牌守卫；worker 身份只用于进程日志上下文。
     """
 
     until = now + timedelta(seconds=LEASE_SECONDS)
@@ -145,7 +146,7 @@ SET attempt = attempt + 1,
     next_run_at = CASE
         WHEN attempt + 1 >= :max_attempts THEN next_run_at
         ELSE CAST(:now AS timestamptz) + make_interval(
-            secs => (60 * power(2, attempt + 1))::double precision
+            secs => (:retry_base * power(2, attempt + 1))::double precision
         )
     END,
     error_code = :code, error_message = :message,
@@ -211,6 +212,7 @@ async def finishJob(
             _FAIL_SQL,
             {
                 "max_attempts": MAX_ATTEMPTS,
+                "retry_base": RETRY_BASE_SECONDS,
                 "now": now,
                 "code": errorCode,
                 "message": (errorMessage or "")[:500],
@@ -232,6 +234,86 @@ class JobLeaseLost(Exception):
     """执行中租约被他人接管（reclaim）：中止本执行者、不落任何终态。"""
 
 
+_LEASE_CHECK_SQL = text(
+    "SELECT state, lease_token FROM document_processing_job WHERE id = :id"
+)
+
+
+async def _assertLeaseHeld(
+    session_factory: async_sessionmaker[AsyncSession],
+    *,
+    jobId: int,
+    leaseToken: str,
+) -> bool:
+    """写入向量前按 ``lease_token + LEASED`` 复检租约。
+
+    embedding 是长耗时步骤：10 分钟租约可能在此期间过期并被接管。若不在此
+    复检，旧执行者仍会执行 ``query → delete → insert``；两执行者若都在对方插入前
+    query 为空 ⇒ 各自 insert ⇒ ``document_embeddings`` 出现重复 chunk（终态虽被
+    finishJob 拒绝，重复向量却留到下次重建）。⇒ 仍持有有效租约才写 Milvus。
+    """
+
+    async with session_factory() as session:
+        row = (
+            await session.execute(_LEASE_CHECK_SQL, {"id": jobId})
+        ).mappings().first()
+    return (
+        row is not None
+        and row["state"] == "LEASED"
+        and row["lease_token"] == leaseToken
+    )
+
+
+async def _loadCatalogSnapshot(
+    session_factory: async_sessionmaker[AsyncSession], catalogId: int
+) -> dict[str, Any]:
+    """只读加载 catalog 字段快照（会话关闭后仍可用；不原地修改实体）。"""
+
+    from app.domain.models import DocumentCatalog
+
+    async with session_factory() as session:
+        catalog = await session.get(DocumentCatalog, catalogId)
+        if catalog is None:
+            raise ValueError(f"catalog 行不存在：id={catalogId}")
+        return {
+            "storage_url": catalog.storage_url,
+            "document_id": catalog.document_id,
+            "document_name": catalog.document_name,
+            "mime_type": catalog.mime_type or "application/octet-stream",
+            "effective_date": (
+                catalog.effective_date.isoformat() if catalog.effective_date else ""
+            ),
+            "security_level": str(
+                getattr(catalog.security_level, "value", catalog.security_level)
+            ),
+        }
+
+
+def _buildChunkRecords(
+    *,
+    snapshot: dict[str, Any],
+    chunks: list[Any],
+    embeddings: list[Any],
+) -> list[dict[str, Any]]:
+    """chunk + embedding → Milvus 记录（与 ``vectorize_document_service`` 同形状）。"""
+
+    return [
+        {
+            "document_id": snapshot["document_id"],
+            "chunk_id": chunk.chunk_id,
+            "chunk_text": chunk.text,
+            "chunk_sequence": chunk.sequence,
+            "effective_date": snapshot["effective_date"],
+            "security_level": snapshot["security_level"],
+            "page_number": chunk.metadata.get("page_number"),
+            "section_name": chunk.metadata.get("section_name"),
+            "paragraph_no": chunk.metadata.get("paragraph_no"),
+            "embedding": embedding,
+        }
+        for chunk, embedding in zip(chunks, embeddings, strict=True)
+    ]
+
+
 async def _executePipeline(
     session_factory: async_sessionmaker[AsyncSession],
     *,
@@ -245,7 +327,6 @@ async def _executePipeline(
     守卫事务里完成。返回解析出的页数（观测用，取 PDF 最大页码；无页概念格式 ⇒ None）。
     """
 
-    from app.domain.models import DocumentCatalog
     from app.infrastructure.milvus_client import (
         deleteDocumentChunks,
         insertDocumentChunks,
@@ -259,37 +340,21 @@ async def _executePipeline(
     )
     from app.services.rag_service import _getEmbeddingService
 
-    async with session_factory() as session:
-        catalog = await session.get(DocumentCatalog, catalogId)
-        if catalog is None:
-            raise ValueError(f"catalog 行不存在：id={catalogId}")
-        # 快照字段（会话关闭后仍要用）：不做原地修改，只读拷贝。
-        storageUrl = catalog.storage_url
-        documentId = catalog.document_id
-        documentName = catalog.document_name
-        mimeType = catalog.mime_type or "application/octet-stream"
-        effectiveDate = (
-            catalog.effective_date.isoformat() if catalog.effective_date else ""
-        )
-        securityLevel = str(
-            getattr(catalog.security_level, "value", catalog.security_level)
-        )
-
-    content = await readSourceBytes(storageUrl)
+    snapshot = await _loadCatalogSnapshot(session_factory, catalogId)
+    content = await readSourceBytes(snapshot["storage_url"])
     if content is None:
         raise ValueError(f"源文件缺失或不可读（catalog_id={catalogId}）")
+    filename = filenameFromStorageUrl(
+        snapshot["storage_url"] or "", snapshot["document_name"]
+    )
 
-    filename = filenameFromStorageUrl(storageUrl or "", documentName)
-
-    # 1) 解析（失败 ⇒ 任务失败、按令牌回队/终态）
-    blocks = await parse_document(content, mimeType, filename)
+    # 1) 解析 + 推进 PARSE → INDEX（租约守卫；失守即中止，不落任何状态）
+    blocks = await parse_document(content, snapshot["mime_type"], filename)
     if not blocks:
         raise ValueError(f"文档解析结果为空：{filename}")
     pageCount = max(
         (b.page_number for b in blocks if b.page_number is not None), default=None
     )
-
-    # 2) 解析完成 ⇒ 推进 PARSE → INDEX（租约守卫；失守即中止，不落任何状态）
     async with session_factory() as session:
         advanced = await advanceJobStage(
             session, jobId=jobId, leaseToken=leaseToken, stage="INDEX"
@@ -297,7 +362,7 @@ async def _executePipeline(
     if not advanced:
         raise JobLeaseLost(f"job={jobId} 租约已失效，放弃推进")
 
-    # 3) 切块 + embedding
+    # 2) 切块 + embedding（长耗时 ⇒ 之后必须复检租约）
     chunks = split_by_paragraphs(blocks)
     if not chunks:
         raise ValueError(f"分块结果为空：{filename}")
@@ -310,24 +375,18 @@ async def _executePipeline(
             f"Embedding 数量不匹配：{len(embeddings)} vs {len(chunks)}"
         )
 
-    # 4) 幂等：先删旧向量再插（同 document_id），失败不半途（删旧在最后）
-    records = [
-        {
-            "document_id": documentId,
-            "chunk_id": chunk.chunk_id,
-            "chunk_text": chunk.text,
-            "chunk_sequence": chunk.sequence,
-            "effective_date": effectiveDate,
-            "security_level": securityLevel,
-            "page_number": chunk.metadata.get("page_number"),
-            "section_name": chunk.metadata.get("section_name"),
-            "paragraph_no": chunk.metadata.get("paragraph_no"),
-            "embedding": embedding,
-        }
-        for chunk, embedding in zip(chunks, embeddings, strict=True)
-    ]
-    if queryDocumentChunks(documentId):
-        deleteDocumentChunks(documentId)
+    # 3) 写 Milvus 前复检租约（防 embedding 期间被接管 ⇒ 双写重复 chunk）
+    if not await _assertLeaseHeld(
+        session_factory, jobId=jobId, leaseToken=leaseToken
+    ):
+        raise JobLeaseLost(f"job={jobId} embedding 期间租约失效，跳过 Milvus 写入")
+
+    # 4) 幂等：先删旧向量再插（同 document_id），删旧放在最后（失败不半途）
+    records = _buildChunkRecords(
+        snapshot=snapshot, chunks=chunks, embeddings=embeddings
+    )
+    if queryDocumentChunks(snapshot["document_id"]):
+        deleteDocumentChunks(snapshot["document_id"])
     insertDocumentChunks(records)
 
     return pageCount
@@ -348,13 +407,14 @@ async def runOnce(
 
     now = datetime.now(UTC)
     async with session_factory() as session:
-        claimed = await claimNextJob(session, workerId=workerId, now=now)
+        claimed = await claimNextJob(session, now=now)
         # 立即提交租约：长耗时执行期间不得持有事务与行锁。
         await session.commit()
     if claimed is None:
         return "idle"
 
     jobId = claimed["id"]
+    logger.info("worker %s 领取 document job %s", workerId, jobId)
     leaseToken = claimed["lease_token"]
     started = datetime.now(UTC)
     pageCount: int | None = None

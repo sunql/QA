@@ -233,10 +233,18 @@ services:
 
   # ===== 文档处理 Worker（批 0：上传异步化，独立容器）=====
   # 与 backend 同镜像、只换 CMD；纯轮询进程，不跑迁移、不监听端口。
+  # profiles 门控：默认 `docker compose up -d` 看不到它（Mac 开发机没有
+  # `qa-backend:offline` 镜像，不加 profile 会让整条 up 拉镜像失败）；
+  # 生产用 `qa_compose --profile document up -d document-worker` 显式拉起。
   # 新容器**不会继承** backend 的 CentOS7 三件套（seccomp / 证书挂载 / env_file），
   # 缺一项的报错都不直白（线程建不起来 / embedding 因证书缺失 Errno 2）⇒ 逐项对齐。
+  # ⚠️ MINIO_* 三键必须显式注入：object_storage._getClient() 直接读 os.environ，
+  #    而 docker/.env 不含这些键（只有 backend 的 environment 段注入）⇒ 漏了则
+  #    每个任务在 readSourceBytes 处必失败重试至 FAILED。
   # Worker 不检查 DOCUMENT_ASYNC_ENABLED：开关只拦新入口，已受理任务必须消费。
   document-worker:
+    profiles:
+      - document
     image: qa-backend:offline
     command: ["python", "-m", "app.workers.document_worker"]
     container_name: qa-document-worker
@@ -245,6 +253,11 @@ services:
       - seccomp=unconfined
     env_file:
       - .env
+    environment:
+      # 与 backend 服务同款 MinIO 三键（env_file 不含 ⇒ 必须在此显式注入）。
+      MINIO_ENDPOINT: qa-objects:9000
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?MINIO_ROOT_USER 必须显式配置}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?MINIO_ROOT_PASSWORD 必须显式配置}
     volumes:
       - /opt/qa-system/docker/certs:/etc/qa-certs:ro
     extra_hosts:
@@ -254,6 +267,9 @@ services:
         condition: service_healthy
       milvus-standalone:
         condition: service_healthy
+      qa-objects:
+        condition: service_healthy
+
 
   # ===== React 前端 =====
   frontend:

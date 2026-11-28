@@ -96,12 +96,12 @@ async def _seedJob(
 
 
 async def _claimOnce(
-    factory: async_sessionmaker[AsyncSession], workerId: str, now: datetime
+    factory: async_sessionmaker[AsyncSession], now: datetime
 ) -> dict | None:
     """独立会话领取 + 立即 commit（与 ``runOnce`` 的租约语义一致）。"""
 
     async with factory() as session:
-        claimed = await claimNextJob(session, workerId=workerId, now=now)
+        claimed = await claimNextJob(session, now=now)
         await session.commit()
         return claimed
 
@@ -134,8 +134,8 @@ async def test_two_workers_never_claim_same_job(
     now = _utcnow()
 
     claims = await asyncio.gather(
-        _claimOnce(sessionFactory, "worker-a", now),
-        _claimOnce(sessionFactory, "worker-b", now),
+        _claimOnce(sessionFactory, now),
+        _claimOnce(sessionFactory, now),
     )
 
     ids = []
@@ -165,7 +165,7 @@ async def test_live_lease_is_not_reclaimable(
         nextRunAt=now - timedelta(seconds=60),
     )
 
-    claimed = await _claimOnce(sessionFactory, "worker-b", now)
+    claimed = await _claimOnce(sessionFactory, now)
 
     assert claimed is None
     persisted = await _loadJob(sessionFactory, jobId)
@@ -186,7 +186,7 @@ async def test_lease_expiry_allows_reclaim(
         nextRunAt=now - timedelta(seconds=120),
     )
 
-    claimed = await _claimOnce(sessionFactory, "worker-b", now)
+    claimed = await _claimOnce(sessionFactory, now)
 
     assert claimed is not None
     assert claimed["id"] == jobId
@@ -208,7 +208,7 @@ async def test_stale_token_result_rejected(
     now = _utcnow()
 
     # worker A 领取 → 拿到 tokenA
-    claimedA = await _claimOnce(sessionFactory, "worker-a", now)
+    claimedA = await _claimOnce(sessionFactory, now)
     assert claimedA is not None
     tokenA = claimedA["lease_token"]
 
@@ -218,7 +218,7 @@ async def test_stale_token_result_rejected(
         assert row is not None
         row.lease_until = now - timedelta(seconds=5)
         await session.commit()
-    claimedB = await _claimOnce(sessionFactory, "worker-b", now)
+    claimedB = await _claimOnce(sessionFactory, now)
     assert claimedB is not None
     tokenB = claimedB["lease_token"]
     assert tokenB != tokenA
@@ -252,7 +252,7 @@ async def test_failure_backoff_and_terminal_state(
     # 首次失败：attempt 0 → 1，回 QUEUED，next_run_at ≈ now + 60s × 2^1
     jobId, _ = await _seedJob(sessionFactory, attempt=0)
     now = _utcnow()
-    claimed = await _claimOnce(sessionFactory, "worker-a", now)
+    claimed = await _claimOnce(sessionFactory, now)
     assert claimed is not None
     token = claimed["lease_token"]
 
@@ -281,7 +281,7 @@ async def test_failure_backoff_and_terminal_state(
     # 第三次失败（attempt 2 → 3）⇒ FAILED 终态，不再回队
     jobId2, _ = await _seedJob(sessionFactory, attempt=2)
     now2 = _utcnow()
-    claimed2 = await _claimOnce(sessionFactory, "worker-a", now2)
+    claimed2 = await _claimOnce(sessionFactory, now2)
     assert claimed2 is not None
     token2 = claimed2["lease_token"]
 
@@ -310,7 +310,7 @@ async def test_stage_advance_guarded_by_lease(
 
     jobId, _ = await _seedJob(sessionFactory)
     now = _utcnow()
-    claimed = await _claimOnce(sessionFactory, "worker-a", now)
+    claimed = await _claimOnce(sessionFactory, now)
     assert claimed is not None
     token = claimed["lease_token"]
 
@@ -369,3 +369,160 @@ async def test_run_once_on_empty_queue_is_idle(
     sessionFactory: async_sessionmaker[AsyncSession],
 ) -> None:
     assert await runOnce(sessionFactory, workerId="worker-a") == "idle"
+
+
+async def test_old_executor_failure_does_not_requeue_new_owner(
+    sessionFactory: async_sessionmaker[AsyncSession],
+) -> None:
+    """旧执行者带旧 token 提交**失败** ⇒ 不得把新人任务回队 / 加 attempt。"""
+
+    jobId, _ = await _seedJob(sessionFactory, attempt=0)
+    now = _utcnow()
+    claimedA = await _claimOnce(sessionFactory, now)
+    assert claimedA is not None
+    tokenA = claimedA["lease_token"]
+
+    # A 卡死 → 租约过期 → B 接管
+    async with sessionFactory() as session:
+        row = await session.get(DocumentProcessingJob, jobId)
+        assert row is not None
+        row.lease_until = now - timedelta(seconds=5)
+        await session.commit()
+    claimedB = await _claimOnce(sessionFactory, now)
+    assert claimedB is not None
+    tokenB = claimedB["lease_token"]
+    assert tokenB != tokenA
+
+    async with sessionFactory() as session:
+        accepted = await finishJob(
+            session,
+            jobId=jobId,
+            leaseToken=tokenA,
+            ok=False,
+            now=_utcnow(),
+            errorCode="DOCUMENT_PIPELINE_FAILED",
+            errorMessage="stale boom",
+        )
+    assert accepted is False
+
+    persisted = await _loadJob(sessionFactory, jobId)
+    assert persisted.state == "LEASED"
+    assert persisted.lease_token == tokenB
+    assert persisted.attempt == 0, "旧执行者的失败不得给新人任务加 attempt"
+    assert persisted.error_code is None
+
+
+async def test_worker_consumes_when_async_flag_disabled(
+    sessionFactory: async_sessionmaker[AsyncSession],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """``documentAsyncEnabled=false`` 时 worker 仍消费已受理任务（开关只拦入口）。"""
+
+    async def fakePipeline(
+        factory: async_sessionmaker[AsyncSession],
+        *,
+        catalogId: int,
+        jobId: int,
+        leaseToken: str,
+    ) -> int:
+        return 1
+
+    monkeypatch.setattr(document_worker, "_executePipeline", fakePipeline)
+
+    # runOnce 若在内部读开关（getSettings）就会在这里炸 ⇒ 用它证明 worker 不检查开关。
+    def _forbiddenSettings() -> None:
+        raise AssertionError("document worker 不得检查 documentAsyncEnabled")
+
+    monkeypatch.setattr(document_worker, "getSettings", _forbiddenSettings)
+
+    jobId, catalogId = await _seedJob(sessionFactory)
+    result = await runOnce(sessionFactory, workerId="worker-a")
+    assert result == "succeeded"
+
+    assert (await _loadJob(sessionFactory, jobId)).state == "SUCCEEDED"
+    assert (await _loadCatalog(sessionFactory, catalogId)).vectorized_at is not None
+
+
+async def test_pipeline_skips_milvus_write_when_lease_usurped_during_embedding(
+    sessionFactory: async_sessionmaker[AsyncSession],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """embedding 期间被接管 ⇒ 写 Milvus 前复检失败 ⇒ 跳过 delete/insert（无重复 chunk）。"""
+
+    import app.infrastructure.milvus_client as milvusModule
+    import app.services.rag_service as ragModule
+    from app.services.document_parser import TextBlock
+
+    jobId, catalogId = await _seedJob(sessionFactory)
+    now = _utcnow()
+    claimed = await _claimOnce(sessionFactory, now)
+    assert claimed is not None
+    tokenA = claimed["lease_token"]
+
+    async def fakeReadSource(storageUrl: str | None) -> bytes:
+        return b"hello world"
+
+    async def fakeParse(content: bytes, mime: str, filename: str) -> list[TextBlock]:
+        return [
+            TextBlock(
+                text="hello world",
+                page_number=1,
+                section_name=None,
+                paragraph_no=1,
+            )
+        ]
+
+    monkeypatch.setattr(
+        "app.services.document_source_service.readSourceBytes", fakeReadSource
+    )
+    monkeypatch.setattr(
+        "app.services.document_parser.parse_document", fakeParse
+    )
+
+    calls = {"query": 0, "delete": 0, "insert": 0}
+
+    def spyQuery(documentId: str) -> list:
+        calls["query"] += 1
+        return []
+
+    def spyDelete(documentId: str) -> None:
+        calls["delete"] += 1
+
+    def spyInsert(records: list) -> None:
+        calls["insert"] += 1
+
+    monkeypatch.setattr(milvusModule, "queryDocumentChunks", spyQuery)
+    monkeypatch.setattr(milvusModule, "deleteDocumentChunks", spyDelete)
+    monkeypatch.setattr(milvusModule, "insertDocumentChunks", spyInsert)
+
+    class _UsurpingEmbedding:
+        """首次 embedding 调用时，另一执行者在独立会话里接管租约（换 token）。"""
+
+        def __init__(self) -> None:
+            self._usurped = False
+
+        async def generateEmbedding(self, text: str) -> list[float]:
+            if not self._usurped:
+                self._usurped = True
+                async with sessionFactory() as session:
+                    row = await session.get(DocumentProcessingJob, jobId)
+                    assert row is not None
+                    row.lease_token = "usurper-token"
+                    row.lease_until = _utcnow() + timedelta(seconds=600)
+                    await session.commit()
+            return [0.1, 0.2]
+
+    monkeypatch.setattr(
+        ragModule, "_getEmbeddingService", lambda: _UsurpingEmbedding()
+    )
+
+    with pytest.raises(document_worker.JobLeaseLost):
+        await document_worker._executePipeline(
+            sessionFactory, catalogId=catalogId, jobId=jobId, leaseToken=tokenA
+        )
+
+    # 写 Milvus 前就中止 ⇒ 三个写入函数都未被调用（不会产生重复 chunk）
+    assert calls == {"query": 0, "delete": 0, "insert": 0}
+    persisted = await _loadJob(sessionFactory, jobId)
+    assert persisted.lease_token == "usurper-token"
+

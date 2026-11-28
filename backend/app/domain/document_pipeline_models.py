@@ -21,7 +21,7 @@ import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.domain.models import Base, BigIntPk, TimestampMixin
+from app.domain.models import Base, BigIntFk, BigIntPk, TimestampMixin
 
 
 class DocumentUploadIntent(Base, TimestampMixin):
@@ -34,6 +34,12 @@ class DocumentUploadIntent(Base, TimestampMixin):
         sa.Index(
             "uq_document_upload_intent_key",
             "actor_scope", "idempotency_key", unique=True,
+        ),
+        # ③ upload-async 端点会推进意图状态机（受理→提交/失败），
+        # CHECK 钉住枚举（与 job 表的 ck_document_job_state 对称）。
+        sa.CheckConstraint(
+            "state IN ('RECEIVED','COMMITTED','FAILED')",
+            name="ck_document_intent_state",
         ),
     )
 
@@ -86,8 +92,8 @@ class DocumentProcessingJob(Base, TimestampMixin):
     )
 
     id: Mapped[int] = mapped_column(BigIntPk, primary_key=True, autoincrement=True)
-    #: 所属文档目录行（document_catalog.id）
-    catalog_id: Mapped[int] = mapped_column(BigIntPk, nullable=False)
+    #: 所属文档目录行（document_catalog.id）；FK 列按仓内惯例用 BigIntFk（语义命名）
+    catalog_id: Mapped[int] = mapped_column(BigIntFk, nullable=False)
     #: 处理阶段（行内推进：PARSE → INDEX）
     stage: Mapped[str] = mapped_column(sa.String(24), nullable=False, default="PARSE")
     #: 任务状态（QUEUED/LEASED/RUNNING 为活动态，受部分唯一索引约束）

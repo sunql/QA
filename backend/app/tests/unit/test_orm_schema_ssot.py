@@ -76,6 +76,10 @@ _PARTIAL_UNIQUE_PREDICATES: dict[tuple[str, str], str] = {
     ("embedding_provider", "uq_embedding_provider_active"): "is_active",
     ("data_layer_rule", "uq_layer_rule_manual"): "pattern IS NULL",
     ("data_layer_rule", "uq_layer_rule_pattern"): "pattern IS NOT NULL",
+    # 文档管线批 0（0175）：每 catalog 仅一个活动 job——谓词漏 LEASED/RUNNING
+    # 会让租约中的任务被第二条 job 绕过唯一性，故进仓内 SSOT 清单逐字看守
+    ("document_processing_job", "uq_document_job_active_catalog"):
+        "state IN ('QUEUED','LEASED','RUNNING')",
 }
 
 
@@ -125,7 +129,7 @@ def test_no_duplicate_index_names_per_table() -> None:
 
 
 def test_partial_unique_indexes_keep_their_predicate() -> None:
-    """3 条 partial unique 必须带 `postgresql_where`，且谓词与迁移一致。"""
+    """4 条 partial unique 必须带 `postgresql_where`，且谓词逐字一致。"""
     for (tableName, indexName), expected in _PARTIAL_UNIQUE_PREDICATES.items():
         index = _indexOf(tableName, indexName)
         assert index.unique is True, f"{indexName} 必须是 unique 索引"

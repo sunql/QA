@@ -2,7 +2,8 @@
 
 - `document_upload_intent`：幂等与中断恢复——
   `(actor_scope, idempotency_key)` UNIQUE 为幂等的 DB 层兜底
-  （并发同键第二次 INSERT 抛 IntegrityError，响亮失败而非重复入队）。
+  （并发同键第二次 INSERT 抛 IntegrityError，响亮失败而非重复入队）；
+  `ck_document_intent_state` 钉住意图状态枚举。
 - `document_processing_job`：持久化排队/租约/重试——
   **部分唯一索引** `uq_document_job_active_catalog`
   `(catalog_id) WHERE state IN ('QUEUED','LEASED','RUNNING')` 保证
@@ -26,6 +27,7 @@ down_revision = "0174"
 branch_labels = None
 depends_on = None
 
+_INTENT_STATE_CHECK = "state IN ('RECEIVED','COMMITTED','FAILED')"
 _JOB_STATE_CHECK = (
     "state IN ('QUEUED','LEASED','RUNNING','SUCCEEDED','FAILED')"
 )
@@ -53,6 +55,7 @@ def upgrade() -> None:
             server_default=sa.text("now()"), nullable=False,
         ),
         sa.PrimaryKeyConstraint("id"),
+        sa.CheckConstraint(_INTENT_STATE_CHECK, name="ck_document_intent_state"),
     )
     op.create_index(
         "uq_document_upload_intent_key", "document_upload_intent",

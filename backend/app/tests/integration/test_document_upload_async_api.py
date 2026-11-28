@@ -236,3 +236,58 @@ async def test_degraded_switch_409(
     resp = await _postDocx(client, key="k-5")
 
     assert resp.status_code == 409, resp.text
+
+
+async def test_invalid_document_type_400(
+    client: AsyncClient, asyncEnabled: None
+) -> None:
+    """非法 documentType ⇒ 400，绝不落库（否则共享列表端点 model_validate 500）。"""
+    resp = await client.post(
+        _PATH,
+        files={"file": ("t.docx", _docxBytes(), _DOCX_MIME)},
+        data={"documentType": "FOOBAR"},
+        headers={"Idempotency-Key": "k-type"},
+    )
+
+    assert resp.status_code == 400, resp.text
+
+
+async def test_invalid_security_level_400(
+    client: AsyncClient, asyncEnabled: None
+) -> None:
+    """非法 securityLevel ⇒ 400（与 DocumentCreate 枚举校验同口径）。"""
+    resp = await client.post(
+        _PATH,
+        files={"file": ("t.docx", _docxBytes(), _DOCX_MIME)},
+        data={"documentType": "contract", "securityLevel": "L9"},
+        headers={"Idempotency-Key": "k-sec"},
+    )
+
+    assert resp.status_code == 400, resp.text
+
+
+async def test_upload_async_writes_create_audit(
+    client: AsyncClient, dbSession: AsyncSession, asyncEnabled: None
+) -> None:
+    """异步创建同样写 document_catalog 的 CREATE 审计（与同步链路口径一致）。"""
+    from app.domain.models import AuditLog
+
+    resp = await _postDocx(client, key="k-audit")
+    assert resp.status_code == 202, resp.text
+    catalogId = resp.json()["id"]
+
+    rows = (
+        await dbSession.execute(
+            select(AuditLog).where(
+                AuditLog.entity_type == "document_catalog",
+                AuditLog.entity_id == catalogId,
+                AuditLog.action == "CREATE",
+            )
+        )
+    ).scalars().all()
+
+    assert len(rows) == 1, "异步入库必须留下一条 CREATE 审计"
+    assert rows[0].actor
+    assert rows[0].after_json is not None
+    assert rows[0].after_json["document_id"] == resp.json()["documentId"]
+

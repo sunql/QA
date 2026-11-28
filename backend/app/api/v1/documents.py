@@ -104,8 +104,6 @@ _ZIP_MAX_ENTRIES = 500
 _ZIP_MAX_TOTAL_UNCOMPRESSED = 200 * 1024 * 1024
 _MAGIC_HEAD_BYTES = 8
 
-#: document_catalog 上两把唯一锁的约束名（用于区分 IntegrityError 撞哪一把）。
-_UQ_DOCUMENT_CONTENT_HASH = "uq_document_catalog_content_hash"
 
 
 def _assertMagicBytes(head: bytes, mime: str) -> None:
@@ -666,6 +664,7 @@ async def uploadDocumentAsync(
         DocumentProcessingJob,
         DocumentUploadIntent,
     )
+    from app.domain.enums import DocumentSecurityLevel, DocumentType
     from app.domain.exceptions import ConflictError
     from app.domain.models import DocumentCatalog
     from app.infrastructure.object_storage import (
@@ -678,6 +677,13 @@ async def uploadDocumentAsync(
         sourceObjectExists,
     )
     from app.services.document_preview_kinds import kindFor
+    from app.services.document_service import (
+        _UQ_DOCUMENT_CONTENT_HASH,
+        _entity_to_dict,
+    )
+    from app.services.document_service import (
+        _audit as documentAudit,
+    )
     from app.services.messages_zh import (
         MSG_DOCUMENT_CONTENT_DUPLICATE,
         MSG_DOCUMENT_CONTENT_EXISTS,
@@ -697,12 +703,23 @@ async def uploadDocumentAsync(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="processingMode 只支持 INDEX | ARCHIVE_ONLY",
         )
-    secLevel = security_level.strip().upper()
-    if secLevel not in {"L1", "L2", "L3"}:
+    # 枚举校验与同步链路（DocumentCreate 的 DocumentType / DocumentSecurityLevel
+    # 字段）同口径：非法值 ⇒ 400、绝不落库。否则共享列表端点 /documents 做
+    # model_validate 时会被坏值打成 500（影响所有用户，不只是这一个文档）。
+    try:
+        docType = DocumentType((document_type or "OTHER").strip().upper())
+    except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="securityLevel 只支持 L1 | L2 | L3",
-        )
+            detail=f"documentType 非法：{document_type}",
+        ) from exc
+    try:
+        secLevel = DocumentSecurityLevel(security_level.strip().upper())
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"securityLevel 非法：{security_level}",
+        ) from exc
     if len(version) > 20:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -778,9 +795,12 @@ async def uploadDocumentAsync(
             status_code=status.HTTP_400_BAD_REQUEST, detail="文件为空"
         )
     if fileSize > MAX_UPLOAD_BYTES:
+        # 文案引用常量而非写死数字（避免调大/调小上限后文案与真实边界腐化）。
         raise HTTPException(
             status_code=status.HTTP_413_CONTENT_TOO_LARGE,
-            detail="文件超过 50MB 上传边界",
+            detail=(
+                f"文件超过 {MAX_UPLOAD_BYTES // (1024 * 1024)} MB 上传边界"
+            ),
         )
 
     # 4) 幂等：同键同指纹重放回执；同键不同指纹 409
@@ -818,7 +838,6 @@ async def uploadDocumentAsync(
         )
 
     objectName = buildSourceObjectName(contentHash, filename)
-    docType = (document_type or "OTHER").strip().upper()
     docId = document_id or f"DOC-{uuid.uuid4().hex[:12].upper()}"
     docName = filename[:255]
     createdObject = False
@@ -861,6 +880,17 @@ async def uploadDocumentAsync(
         session.add(catalog)
         await session.flush()
         catalogId = catalog.id
+        # 与 DocumentService.createDocument 同口径：同事务写 CREATE 审计，
+        # 保证异步入库文档在审计链里可追溯（与同步 /upload 一致）。
+        await documentAudit.record(
+            session,
+            entity_type="document_catalog",
+            entity_id=catalogId,
+            action="CREATE",
+            actor=_user.userId,
+            actor_departments=_user.departments,
+            after=_entity_to_dict(catalog),
+        )
 
         jobId: int | None = None
         if mode == "INDEX":
@@ -886,8 +916,7 @@ async def uploadDocumentAsync(
         intent.response_ref = receipt
         await session.commit()
     except IntegrityError as exc:
-        # 并发：同键竞争 / 同内容竞争。**不删对象**（内容寻址下可能正是赢家
-        # 的那一份）；先回滚再查一次赢家，能重放就重放。
+        # 并发：同键竞争 / 同内容竞争。先回滚再查一次赢家，能重放就重放。
         await session.rollback()
         origin = str(getattr(exc, "orig", exc))
         winner = (
@@ -898,10 +927,21 @@ async def uploadDocumentAsync(
             and winner.request_fingerprint == fingerprint
             and winner.response_ref
         ):
+            # 重放赢家回执；**不删**本请求对象（内容寻址下同一 key 可能正是
+            # 赢家那份，删了会打断已提交 catalog 的源文件）。
             response.status_code = status.HTTP_200_OK
             return winner.response_ref
         if _UQ_DOCUMENT_CONTENT_HASH in origin:
+            # 内容哈希竞争：对象可能属并发赢家，保守不删。
             raise ConflictError(MSG_DOCUMENT_CONTENT_DUPLICATE) from exc
+        # 其余冲突（如 documentId 撞 uq_document_id）：对象确属本请求，正常补偿删除。
+        if createdObject:
+            try:
+                deleteSourceObject(objectName)
+            except Exception:
+                logger.exception(
+                    "补偿删除源对象失败（唯一约束冲突）: objectName=%s", objectName
+                )
         raise ConflictError("并发上传冲突，请稍后重试") from exc
     except ObjectStorageError as exc:
         await session.rollback()
@@ -921,6 +961,8 @@ async def uploadDocumentAsync(
                 )
         raise
 
+    # ARCHIVE_ONLY 仅归档：catalog.status 保持 ACTIVE（目录可见、元数据可检索），
+    # 只是不建处理任务 ⇒ 回执 processingStatus=ARCHIVED、jobId=None（201）。
     if mode == "ARCHIVE_ONLY":
         response.status_code = status.HTTP_201_CREATED
     return receipt

@@ -61,7 +61,6 @@ PG 里一条语句失败会**中止整个事务**，之后同事务的语句全�
 
 from __future__ import annotations
 
-import logging
 import re
 from datetime import UTC, datetime, timedelta, timezone
 
@@ -69,8 +68,6 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.exceptions import ValidationError
-
-logger = logging.getLogger(__name__)
 
 #: 单号上限（每日）
 CHASE_NO_MAX_PER_DAY = 9999

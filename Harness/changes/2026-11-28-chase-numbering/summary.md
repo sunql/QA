@@ -3,7 +3,11 @@
 - **日期**：2026-11-28
 - **作者**：Claude
 - **Phase**：采购 · 催货单闭环（feat/delivery-chase-closed-loop 之上）
-- **状态**：**代码完成，待发版**（终审已过：0 Critical / 0 Important；本轮修了 2 条 Important + 2 个附带项）
+- **状态**：✅ **已发版生产（2026-11-28）**——迁移 0174 已执行（alembic_version=0174）、
+  三容器已切换（backend/worker 同镜像 + frontend）、验收通过（真实数据创建 ⇒ 单号
+  `202611280001` + 批次 `P20261128224354001` + 供应商名称（编码） + 导出抬头/文件名）。
+  发版方案见 [2026-11-28-release-1128-numbering/runbook.md](../2026-11-28-release-1128-numbering/runbook.md)。
+  （终审已过：0 Critical / 0 Important；本轮修了 2 条 Important + 2 个附带项）
 - **关联变更**：
   [2026-11-27-chase-export](../2026-11-27-chase-export/summary.md)（催货单导出 + 菜单入口）、
   [2026-11-27-delivery-chase-closed-loop](../2026-11-27-delivery-chase-closed-loop/summary.md)（催货单闭环首发）、

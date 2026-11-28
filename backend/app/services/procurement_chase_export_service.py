@@ -104,6 +104,24 @@ class ChaseExportPayload:
     createdTime: datetime
     lines: list[dict[str, Any]]
     decisions: list[dict[str, Any]]
+    #: **业务单号**（催货单号，``YYYYMMDD`` + 4 位日内流水）。
+    #:
+    #: **可空**：存量行（编号列落地前创建的）没有这个号 ⇒ 抬头/文件名回落
+    #: ``chaseDraftId[:8]``（见 ``displayChaseNo``）。
+    #:
+    #: ⚠️ 字段放在**末尾**：dataclass 要求「有默认值的字段」排在「无默认值的字段」之后。
+    chaseNo: str | None = None
+
+
+def displayChaseNo(payload: ChaseExportPayload) -> str:
+    """对外展示/命名的单号：**优先业务单号**，缺失时回落 UUID 前 8 位。
+
+    - 有 ``chaseNo``（新建单）⇒ 用它（抬头与文件名一致 ⇒ 供应商对得上账）；
+    - 无 ``chaseNo``（存量行）⇒ 回落 ``chaseDraftId[:8]``（仍是可追溯的内部号）。
+
+    Word 抬头、Excel 信息 Sheet、导出文件名**共用本函数** ⇒ 三处口径永远一致。
+    """
+    return payload.chaseNo or payload.chaseDraftId[:8]
 
 
 # ---------------------------------------------------------------------------
@@ -224,6 +242,8 @@ def buildChaseExportPayload(
     """
     return ChaseExportPayload(
         chaseDraftId=str(draft.chase_draft_id),
+        # 业务单号：存量行为 NULL（合法态）⇒ 用 getattr 容忍「无此属性」的旧替身
+        chaseNo=getattr(draft, "chase_no", None),
         status=str(draft.status),
         supplierCode=str(draft.supplier_code),
         supplierName=supplierName,
@@ -267,7 +287,7 @@ def buildChaseExportPayload(
 def _buildInfoRows(payload: ChaseExportPayload) -> list[tuple[str, str]]:
     """抬头信息区（标签, 取值）。"""
     return [
-        ("催货单号", payload.chaseDraftId),
+        ("催货单号", displayChaseNo(payload)),
         ("供应商", _formatSupplier(payload.supplierCode, payload.supplierName)),
         ("回复期限", _formatDeadline(payload.expectedReplyDeadline)),
         ("状态", payload.status),
@@ -406,7 +426,7 @@ def renderChaseDocx(payload: ChaseExportPayload) -> bytes:
 
     if payload.companyName:
         document.add_paragraph(payload.companyName)
-    document.add_paragraph(f"催货单号：{payload.chaseDraftId}")
+    document.add_paragraph(f"催货单号：{displayChaseNo(payload)}")
     document.add_paragraph(
         f"供应商：{_formatSupplier(payload.supplierCode, payload.supplierName)}"
     )

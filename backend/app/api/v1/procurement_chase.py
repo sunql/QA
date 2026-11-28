@@ -46,6 +46,7 @@ from app.services.entity_mapping_names import loadMdmDirectory
 from app.services.procurement_chase_export_service import (
     COMPANY_NAME_CONFIG_KEY,
     buildChaseExportPayload,
+    displayChaseNo,
     renderChaseDocx,
     renderChaseExcel,
 )
@@ -120,7 +121,10 @@ async def _supplierNames(
                 session, entityType="SUPPLIER", codes=uniqueCodes
             )
     except Exception:  # noqa: BLE001 - 查不到不影响列表
-        logger.warning("查询供应商名称失败，回落编码", exc_info=True)
+        # 带编码 ⇒ 排障时能直接看出是哪个供应商的目录读炸了（否则只有一句空话）
+        logger.warning(
+            "查询供应商名称失败，回落编码 %s", uniqueCodes, exc_info=True
+        )
         return {}
     names: dict[str, str] = {}
     for code, info in directory.items():
@@ -458,7 +462,8 @@ async def exportChaseDraft(
         blob = renderChaseDocx(payload)
         mediaType = _MEDIA_TYPE_DOCX
         extension = "docx"
-    stem = payload.chaseDraftId[:8]
+    # 文件名与抬头**同一口径**：优先业务单号，存量单回落 UUID 前 8 位
+    stem = displayChaseNo(payload)
     filename = f"催货单_{stem}.{extension}"
     asciiName = f"{_EXPORT_ASCII_PREFIX}{stem}.{extension}"
     response = Response(

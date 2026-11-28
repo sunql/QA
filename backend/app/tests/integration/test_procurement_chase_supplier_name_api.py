@@ -21,8 +21,7 @@
 
 from __future__ import annotations
 
-import asyncio
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 
 import pytest
 from httpx import AsyncClient
@@ -30,12 +29,10 @@ from sqlalchemy import select
 
 from app.domain.models import EntityMapping
 from app.domain.procurement_chase_models import ProcurementChaseDraft
+from app.services.procurement_chase_numbering import BUSINESS_TZ
 from app.tests.integration.test_procurement_chase_api import _seedOntologyAndBindings
 
 ADMIN = {"X-User-Id": "chase-admin", "X-User-Roles": "admin"}
-
-#: 业务时区（UTC+8）—— 批次号里的时间戳口径（与取号模块同口径）
-_BIZ = timezone(timedelta(hours=8))
 
 _SUPPLIER_A = "Q1630"
 _SUPPLIER_B = "Q202"
@@ -315,8 +312,10 @@ class TestReusedDraftKeepsOwnRequestNo:
     ) -> None:
         """幂等复用 ⇒ 既有单保留**自己原来的**批次号，本次新算的批次号被丢弃。
 
-        ⚠️ 两次请求**跨秒**（批次号含秒级时间戳）⇒ 若实现把「本次请求的批次号」
-        写回既有单，第二次响应里的 `requestNo` 就会变 ⇒ 这里能咬住。
+        ⚠️ **不依赖跨秒 sleep**：批次号 = ``P`` + 秒级时间戳 + **秒内流水**，
+        同一秒内再取一个号也会拿到**不同的**号（流水 +1）⇒ 若实现把「本次请求的
+        批次号」写回既有单，两条确定性断言（响应里的 `requestNo` 等于首次的值、
+        落库的 `row.request_no` 等于首次的值）就能咬住，**不需要等 1.2 秒**。
         """
         payload = {
             "lines": [
@@ -327,16 +326,15 @@ class TestReusedDraftKeepsOwnRequestNo:
         }
         await _seedOntologyAndBindings(dbSession)
         await _seedSuppliers(dbSession)
+        businessDayBefore = datetime.now(BUSINESS_TZ).strftime("%Y%m%d")
         first = await client.post(
             "/api/v1/procurement/chase/from-pending", headers=ADMIN, json=payload
         )
         assert first.status_code == 201, first.text
         firstDrafts = first.json()["drafts"]
         firstRequestNo = firstDrafts[0]["requestNo"]
+        businessDayAfter = datetime.now(BUSINESS_TZ).strftime("%Y%m%d")
 
-        # 跨秒（批次号时间戳精度 = 秒）
-        await asyncio.sleep(1.2)
-        beforeSecond = datetime.now(_BIZ).strftime("%Y%m%d%H%M%S")
         second = await client.post(
             "/api/v1/procurement/chase/from-pending", headers=ADMIN, json=payload
         )
@@ -347,9 +345,10 @@ class TestReusedDraftKeepsOwnRequestNo:
         assert [d["chaseDraftId"] for d in secondDrafts] == [
             d["chaseDraftId"] for d in firstDrafts
         ]
-        # 保留的是**原来那个**批次号（早于本次请求的批次）
+        # 保留的是**原来那个**批次号（不是本次请求新算的）
         assert secondDrafts[0]["requestNo"] == firstRequestNo
-        assert secondDrafts[0]["requestNo"][1:15] != beforeSecond
+        # 批次号的日期段 = **业务日**（UTC+8，不是 UTC 日）
+        assert firstRequestNo[1:9] in {businessDayBefore, businessDayAfter}
         # 落库的也是原批次号（没有被改写）
         rows = (
             await dbSession.execute(

@@ -31,8 +31,14 @@ export interface ChaseDraft {
   version: number;
   status: string;
   requestId: string;
+  /** 业务单号（YYYYMMDD+4位）；存量行 null ⇒ 回落 UUID 前 8 位 */
+  chaseNo: string | null;
+  /** 批次号（P+年月日+时分秒+3位）；存量行 null */
+  requestNo: string | null;
   supplierEnterpriseKey: number;
   supplierCode: string;
+  /** 供应商名称（MDM）；null ⇒ 只显示编码 */
+  supplierName: string | null;
   expectedReplyDeadline: string;
   notes: string | null;
   lineCount: number;

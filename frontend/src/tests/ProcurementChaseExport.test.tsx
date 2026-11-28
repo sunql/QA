@@ -272,20 +272,29 @@ describe("创建催货单后的跳转链接", () => {
 const DRAFT_A_ID = "aaaa1111-0000-0000-0000-000000000001";
 const DRAFT_B_ID = "bbbb2222-0000-0000-0000-000000000002";
 
-function _draft(chaseDraftId: string, supplierCode: string): ChaseDraft {
+function _draft(
+  chaseDraftId: string,
+  supplierCode: string,
+  overrides: Partial<ChaseDraft> = {},
+): ChaseDraft {
   return {
     chaseDraftId,
     version: 1,
     status: "DRAFT",
     requestId: `R-${chaseDraftId.slice(0, 4)}`,
+    // 存量行：业务单号 / 批次号 / 供应商名称都没有 ⇒ 前端要回落
+    chaseNo: null,
+    requestNo: null,
     supplierEnterpriseKey: 1,
     supplierCode,
+    supplierName: null,
     expectedReplyDeadline: "2026-12-01T00:00:00Z",
     notes: null,
     lineCount: 1,
     createdBy: "admin",
     createdTime: "2026-11-28T00:00:00Z",
     updatedTime: "2026-11-28T00:00:00Z",
+    ...overrides,
   };
 }
 
@@ -373,3 +382,98 @@ describe("催货单页下载按钮", () => {
     expect(String(exportCalls[0][0])).not.toContain(DRAFT_A_ID);
   });
 });
+
+/**
+ * 催货单列表展示（Task 5）：业务单号 / 供应商名称（编码）/ 批次号。
+ *
+ * 存量行（迁移 0174 之前建的）没有 `chaseNo` / `requestNo` / `supplierName`
+ * ⇒ 三个字段都是 null ⇒ 前端必须回落（单号回 UUID 前 8 位、批次回 requestId、
+ * 供应商只显示编码）而不是渲染空白。
+ */
+const NEW_DRAFT_ID = "cccc3333-0000-0000-0000-000000000003";
+const LEGACY_DRAFT_ID = "dddd4444-0000-0000-0000-000000000004";
+
+describe("催货单列表编号展示", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useAuthStore.setState({
+      token: "t",
+      user: {
+        id: 1,
+        username: "admin",
+        displayName: "管理员",
+        email: null,
+        enabled: true,
+        mustChangePassword: false,
+        roles: ["admin"],
+        organizations: [],
+        tenantId: "default",
+        lastLoginAt: null,
+      },
+      mustChangePassword: false,
+    });
+  });
+
+  /** 列表接口返回给定单据；导出接口返回空 blob。 */
+  function mockDrafts(drafts: ChaseDraft[]) {
+    httpMock.get.mockImplementation((url: string) => {
+      if (String(url).includes("/export")) {
+        return Promise.resolve({ status: 200, data: new Blob(["x"]), headers: {} });
+      }
+      return Promise.resolve({ data: drafts });
+    });
+  }
+
+  function renderPage() {
+    return render(
+      <ConfigProvider locale={zhCNLocale}>
+        <I18nextProvider i18n={i18n}>
+          <MemoryRouter>
+            <ProcurementChasePage />
+          </MemoryRouter>
+        </I18nextProvider>
+      </ConfigProvider>,
+    );
+  }
+
+  it("新单据显示业务单号、批次号与「名称（编码）」", async () => {
+    mockDrafts([
+      _draft(NEW_DRAFT_ID, "B034", {
+        chaseNo: "202611290001",
+        requestNo: "P20261129070012001",
+        supplierName: "浙江省台州名门汽配有限公司",
+      }),
+    ]);
+
+    renderPage();
+
+    expect(await screen.findByText("202611290001")).toBeTruthy();
+    expect(await screen.findByText("P20261129070012001")).toBeTruthy();
+    expect(
+      await screen.findByText("浙江省台州名门汽配有限公司（B034）"),
+    ).toBeTruthy();
+  });
+
+  it("存量行（chaseNo / requestNo 为 null）回落 UUID 前 8 位与旧 requestId", async () => {
+    mockDrafts([_draft(LEGACY_DRAFT_ID, "Q2000")]);
+
+    renderPage();
+
+    expect(await screen.findByText(LEGACY_DRAFT_ID.slice(0, 8))).toBeTruthy();
+    // 批次号回落旧的内部标识（requestId = "R-" + id 前 4 位）
+    expect(await screen.findByText("R-dddd")).toBeTruthy();
+  });
+
+  it("supplierName 为 null 时只显示供应商编码", async () => {
+    mockDrafts([
+      _draft(NEW_DRAFT_ID, "Q2000", { chaseNo: "202611290002" }),
+    ]);
+
+    renderPage();
+
+    expect(await screen.findByText("Q2000")).toBeTruthy();
+    // 没有名称 ⇒ 不拼「（编码）」⇒ 不存在带括号的供应商文本
+    expect(screen.queryByText(/（Q2000）/)).toBeNull();
+  });
+});
+

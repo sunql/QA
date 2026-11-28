@@ -59,6 +59,23 @@ interface CreateFormValues {
   note: string;
 }
 
+/** 业务单号（YYYYMMDD+4位）；存量行无 chaseNo ⇒ 回落内部 id 前 8 位。 */
+function formatChaseNo(draft: ChaseDraft): string {
+  return draft.chaseNo ?? draft.chaseDraftId.slice(0, 8);
+}
+
+/** 供应商：名称（编码）；MDM 查不到名称 ⇒ 只显示编码。 */
+function formatSupplier(draft: ChaseDraft): string {
+  return draft.supplierName
+    ? `${draft.supplierName}（${draft.supplierCode}）`
+    : draft.supplierCode;
+}
+
+/** 批次号（P+年月日+时分秒+3位）；存量行无 requestNo ⇒ 回落旧的内部标识。 */
+function formatRequestNo(draft: ChaseDraft): string {
+  return draft.requestNo ?? draft.requestId;
+}
+
 export default function ProcurementChasePage() {
   const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
@@ -201,12 +218,15 @@ export default function ProcurementChasePage() {
         dataSource={drafts}
         pagination={{ pageSize: 20 }}
         columns={[
-          { title: t("chase.column.id"), dataIndex: "chaseDraftId", width: 300, render: (v: string) => v.slice(0, 8) },
+          { title: t("chase.column.id"), dataIndex: "chaseNo", width: 300,
+            render: (_: unknown, record: ChaseDraft) => formatChaseNo(record) },
           { title: t("chase.column.status"), dataIndex: "status", width: 140,
             render: (v: string) => <Tag color={STATUS_COLOR[v] ?? "default"}>{v}</Tag> },
-          { title: t("chase.column.supplier"), dataIndex: "supplierCode", width: 120 },
+          { title: t("chase.column.supplier"), dataIndex: "supplierCode", width: 200,
+            render: (_: unknown, record: ChaseDraft) => formatSupplier(record) },
           { title: t("chase.column.lines"), dataIndex: "lineCount", width: 80 },
-          { title: t("chase.column.request"), dataIndex: "requestId" },
+          { title: t("chase.column.request"), dataIndex: "requestNo",
+            render: (_: unknown, record: ChaseDraft) => formatRequestNo(record) },
           { title: t("chase.column.createdBy"), dataIndex: "createdBy", width: 120 },
           {
             title: t("common.action"),

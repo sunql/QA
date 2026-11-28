@@ -336,7 +336,8 @@ Expected: FAIL — 响应里没有 `requestNo` / 属性不存在
 并在 `__table_args__` 的 `Index` 里加：
 
 ```python
-        sa.Index("ix_chase_draft_no", "chase_no"),
+        # UNIQUE：取号逻辑出偏差时，重复号变成 IntegrityError 而非静默落库
+    sa.Index("ix_chase_draft_no", "chase_no", unique=True),
 ```
 
 - [ ] **Step 4: 写迁移 `0174`**
@@ -375,7 +376,10 @@ def upgrade() -> None:
         "procurement_chase_draft",
         sa.Column("request_no", sa.String(length=32), nullable=True),
     )
-    op.create_index("ix_chase_draft_no", "procurement_chase_draft", ["chase_no"])
+    # UNIQUE：取号逻辑出偏差时，重复号变成 IntegrityError 而非静默落库
+    op.create_index(
+        "ix_chase_draft_no", "procurement_chase_draft", ["chase_no"], unique=True
+    )
 
 
 def downgrade() -> None:

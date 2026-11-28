@@ -1,0 +1,116 @@
+"""文档上传异步化（批 0，0175）：上传意图 + 处理任务。
+
+**业务语义**：上传 API 把请求**先落库再排队**——
+- `document_upload_intent`：幂等与中断恢复。作用域内幂等键唯一
+  （`(actor_scope, idempotency_key)` UNIQUE），重复上传返回首次结果而非重复入队；
+  `response_ref` 存首次响应引用，中断后凭 intent 恢复。
+- `document_processing_job`：持久化排队/租约/重试。部分唯一索引
+  `(catalog_id) WHERE state IN ('QUEUED','LEASED','RUNNING')` 保证
+  **每 catalog 仅一个活动 job**（实现 clarification：spec 的「同阶段仅一个
+  活动任务」以「每 catalog 一个活动 job 行 + 行内 stage 可推进」落地）；
+  租约（`lease_until`/`lease_token`）支撑 Worker 崩溃后的任务回收。
+
+照 `procurement_chase_models.py` 的结构：继承 `TimestampMixin`
+（`created_time`/`updated_time` 非空 + `_utcnow` 默认），主键用 `BigIntPk`
+（生产 BigInteger，SQLite 测试回落 Integer 自增）。
+"""
+
+from __future__ import annotations
+
+import sqlalchemy as sa
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.domain.models import Base, BigIntPk, TimestampMixin
+
+
+class DocumentUploadIntent(Base, TimestampMixin):
+    """上传意图（幂等入口：同一作用域同一幂等键只入队一次）。"""
+
+    __tablename__ = "document_upload_intent"
+    __table_args__ = (
+        # ⚠️ **UNIQUE**（不是普通索引）：幂等的 DB 层兜底——并发同键第二次
+        # INSERT 直接抛 IntegrityError（响亮失败），而不是重复入队。
+        sa.Index(
+            "uq_document_upload_intent_key",
+            "actor_scope", "idempotency_key", unique=True,
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(BigIntPk, primary_key=True, autoincrement=True)
+    #: 调用方作用域（租户/模块隔离幂等键，避免跨域键冲突）
+    actor_scope: Mapped[str] = mapped_column(sa.String(64), nullable=False)
+    #: 调用方幂等键（同 scope 内唯一）
+    idempotency_key: Mapped[str] = mapped_column(sa.String(64), nullable=False)
+    #: 请求指纹（内容哈希等，用于检测同键不同内容的语义冲突）
+    request_fingerprint: Mapped[str] = mapped_column(sa.String(64), nullable=False)
+    #: 对象存储键（上传文件落点）
+    object_key: Mapped[str] = mapped_column(sa.String(512), nullable=False)
+    #: 意图状态（RECEIVED = 已受理；后续由 ③ upload-async 端点推进）
+    state: Mapped[str] = mapped_column(sa.String(24), nullable=False, default="RECEIVED")
+    #: 首次响应引用（JSONB；重复请求原样返回）
+    response_ref: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    #: 意图过期时间（过期后同键可重新发起）
+    expires_at: Mapped[sa.DateTime | None] = mapped_column(
+        sa.DateTime(timezone=True), nullable=True
+    )
+
+
+class DocumentProcessingJob(Base, TimestampMixin):
+    """处理任务（持久化队列行：排队/租约/重试，每 catalog 仅一个活动 job）。"""
+
+    __tablename__ = "document_processing_job"
+    __table_args__ = (
+        sa.CheckConstraint(
+            "state IN ('QUEUED','LEASED','RUNNING','SUCCEEDED','FAILED')",
+            name="ck_document_job_state",
+        ),
+        sa.CheckConstraint(
+            "stage IN ('PARSE','INDEX')",
+            name="ck_document_job_stage",
+        ),
+        # ⚠️ **部分唯一索引**（不是普通索引）：每 catalog 至多一个活动 job。
+        # ORM 与迁移 0175 必须双向一致（本仓 schema drift 已知坑）——
+        # 漏掉任一侧 ⇒ drift 误报或 autogenerate 提议 DROP。
+        sa.Index(
+            "uq_document_job_active_catalog", "catalog_id", unique=True,
+            postgresql_where=sa.text("state IN ('QUEUED','LEASED','RUNNING')"),
+        ),
+        # Worker 领取扫描：按 state + 到期时间取下一批
+        sa.Index("ix_document_job_claim", "state", "next_run_at"),
+        sa.ForeignKeyConstraint(
+            ["catalog_id"],
+            ["document_catalog.id"],
+            name="fk_document_job_catalog",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(BigIntPk, primary_key=True, autoincrement=True)
+    #: 所属文档目录行（document_catalog.id）
+    catalog_id: Mapped[int] = mapped_column(BigIntPk, nullable=False)
+    #: 处理阶段（行内推进：PARSE → INDEX）
+    stage: Mapped[str] = mapped_column(sa.String(24), nullable=False, default="PARSE")
+    #: 任务状态（QUEUED/LEASED/RUNNING 为活动态，受部分唯一索引约束）
+    state: Mapped[str] = mapped_column(sa.String(24), nullable=False, default="QUEUED")
+    #: 重试次数（0 = 首次）
+    attempt: Mapped[int] = mapped_column(sa.Integer, nullable=False, default=0)
+    #: 优先级（越大越先；默认 0）
+    priority: Mapped[int] = mapped_column(sa.Integer, nullable=False, default=0)
+    #: 下次可领取时间（重试退避）
+    next_run_at: Mapped[sa.DateTime] = mapped_column(
+        sa.DateTime(timezone=True), nullable=False
+    )
+    #: 租约到期时间（到期未完成 ⇒ 任务可被重新领取）
+    lease_until: Mapped[sa.DateTime | None] = mapped_column(
+        sa.DateTime(timezone=True), nullable=True
+    )
+    #: 租约令牌（Worker 持有；续租/完成须携带，防误释放他人租约）
+    lease_token: Mapped[str | None] = mapped_column(sa.String(36), nullable=True)
+    #: 失败码（终态 FAILED 时落）
+    error_code: Mapped[str | None] = mapped_column(sa.String(64), nullable=True)
+    #: 失败详情（服务端排障用）
+    error_message: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    #: 解析出的页数（观测用）
+    page_count: Mapped[int | None] = mapped_column(sa.Integer, nullable=True)
+    #: 处理耗时毫秒（观测用）
+    duration_ms: Mapped[int | None] = mapped_column(sa.Integer, nullable=True)

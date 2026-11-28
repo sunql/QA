@@ -2941,3 +2941,8 @@ from app.domain.procurement_copilot_models import (  # noqa: F401,E402
 
 # P4 场景配置化（0170）：copilot_scenario——导入让 alembic autogenerate 可见
 from app.domain.copilot_scenario_models import CopilotScenario  # noqa: F401,E402
+
+# 文档上传异步化（批 0，0175）：`document_upload_intent` / `document_processing_job`。
+# 同理由——**Schema drift 校验与 alembic autogenerate 都靠 Base.metadata 看见这些表**，
+# 漏 import ⇒ 被误报成 `extra_table`（drift）或被 autogenerate 提议 DROP。
+from app.domain import document_pipeline_models as _document_pipeline_models  # noqa: E402,F401

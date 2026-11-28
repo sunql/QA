@@ -69,6 +69,19 @@ class ChaseDraftRead(ChaseModel):
     request_id: str
     supplier_enterprise_key: int
     supplier_code: str
+    #: 业务单号（YYYYMMDD + 4 位日内流水）；存量行为 NULL ⇒ 前端回落 UUID 前 8 位
+    chase_no: str | None = None
+    #: 批次号（P + 年月日时分秒 + 3 位秒内流水）；存量行为 NULL。
+    #:
+    #: ⚠️ **这是本单自己创建时的批次号**，不是「最近一次请求」的批次号：
+    #: 幂等复用时（`createDraftFromPending` 命中既有单 ⇒ `reused=True`），
+    #: 该单保留的是**它原来那个**批次号（可能来自更早的批次），本次请求新算的
+    #: 批次号被丢弃。列表/详情返回各单**自己**的 `request_no` 是正确语义 ——
+    #: 不要为了「同批一致」去改写既有单。
+    request_no: str | None = None
+    #: 供应商名称（MDM 目录 `entity_mapping`）；查不到 / 查询失败为 None
+    #: ⇒ 前端回落显示供应商编码
+    supplier_name: str | None = None
     expected_reply_deadline: datetime
     notes: str | None
     line_count: int

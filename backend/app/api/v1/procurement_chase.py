@@ -78,7 +78,7 @@ def _noStore(response: Response) -> None:
     response.headers["Cache-Control"] = "no-store"
 
 
-def _draftRead(draft) -> ChaseDraftRead:
+def _draftRead(draft, supplierName: str | None = None) -> ChaseDraftRead:
     return ChaseDraftRead(
         chase_draft_id=str(draft.chase_draft_id),
         version=draft.version,
@@ -86,6 +86,9 @@ def _draftRead(draft) -> ChaseDraftRead:
         request_id=draft.request_id,
         supplier_enterprise_key=draft.supplier_enterprise_key,
         supplier_code=draft.supplier_code,
+        chase_no=draft.chase_no,
+        request_no=draft.request_no,
+        supplier_name=supplierName,
         expected_reply_deadline=draft.expected_reply_deadline,
         notes=draft.notes,
         line_count=len(draft.payload_json.get("lines") or []),
@@ -95,10 +98,44 @@ def _draftRead(draft) -> ChaseDraftRead:
     )
 
 
-def _detailRead(detail: dict) -> ChaseDraftDetailRead:
+async def _supplierNames(
+    session: AsyncSession, codes: tuple[str, ...]
+) -> dict[str, str]:
+    """批量查供应商名（**一次查询，无 N+1**）；查不到的 / 查询失败 ⇒ 空字典。
+
+    - **名称为空或无映射行** ⇒ 不出现在结果里（调用方回落显示供应商编码）；
+    - **MDM 查询抛异常** ⇒ 记 warning 后返回空字典 —— 供应商名只是展示字段，
+      目录读故障不能把整张列表打成 500。
+
+    用 **savepoint**（`begin_nested`）隔离：读失败时 PG 会把当前事务置为
+    aborted，不隔离的话后续查询会连环失败 ⇒ 一次目录读故障就能打死整张列表
+    （与导出路径的 `_companyNameOf` 同口径）。
+    """
+    uniqueCodes = tuple(dict.fromkeys(code for code in codes if code))
+    if not uniqueCodes:
+        return {}
+    try:
+        async with session.begin_nested():
+            directory = await loadMdmDirectory(
+                session, entityType="SUPPLIER", codes=uniqueCodes
+            )
+    except Exception:  # noqa: BLE001 - 查不到不影响列表
+        logger.warning("查询供应商名称失败，回落编码", exc_info=True)
+        return {}
+    names: dict[str, str] = {}
+    for code, info in directory.items():
+        name = (info or {}).get("name")
+        if name:
+            names[code] = str(name)
+    return names
+
+
+def _detailRead(
+    detail: dict, supplierName: str | None = None
+) -> ChaseDraftDetailRead:
     draft = detail["draft"]
     return ChaseDraftDetailRead(
-        draft=_draftRead(draft),
+        draft=_draftRead(draft, supplierName),
         lines=[
             ChaseLineRead(
                 po_no=line.po_no,
@@ -126,6 +163,15 @@ def _detailRead(detail: dict) -> ChaseDraftDetailRead:
             for d in detail["decisions"]
         ],
     )
+
+
+async def _detailReadWithName(
+    session: AsyncSession, detail: dict
+) -> ChaseDraftDetailRead:
+    """详情 DTO（含供应商名）—— 名称查不到 ⇒ None（前端回落编码）。"""
+    code = str(detail["draft"].supplier_code)
+    names = await _supplierNames(session, (code,))
+    return _detailRead(detail, names.get(code))
 
 
 @router.post(
@@ -167,9 +213,20 @@ async def createChaseFromPending(
         lineRowsByIdentity=lineRows,
     )
     await session.commit()
+    createdDrafts = result["drafts"]
+    supplierNames = await _supplierNames(
+        session,
+        tuple(str(item["draft"].supplier_code) for item in createdDrafts),
+    )
     return ChaseFromPendingResultRead(
         request_id=result["requestId"],
-        drafts=[_draftRead(item["draft"]) for item in result["drafts"]],
+        drafts=[
+            _draftRead(
+                item["draft"],
+                supplierNames.get(str(item["draft"].supplier_code)),
+            )
+            for item in createdDrafts
+        ],
         unresolved_suppliers=result["unresolvedSuppliers"],
         skipped_lines=result["skippedLines"],
     )
@@ -183,7 +240,14 @@ async def listChaseDrafts(
 ) -> list[ChaseDraftRead]:
     _noStore(response)
     drafts = await _service.listDrafts(session)
-    return [_draftRead(draft) for draft in drafts]
+    # **批量**查供应商名（一次查询，无 N+1）⇒ 查不到/失败的回落编码（None）
+    supplierNames = await _supplierNames(
+        session, tuple(str(draft.supplier_code) for draft in drafts)
+    )
+    return [
+        _draftRead(draft, supplierNames.get(str(draft.supplier_code)))
+        for draft in drafts
+    ]
 
 
 @router.get(
@@ -199,7 +263,7 @@ async def getChaseDraft(
 ) -> ChaseDraftDetailRead:
     _noStore(response)
     detail = await _service.getDraft(session, chaseDraftId)
-    return _detailRead(detail)
+    return await _detailReadWithName(session, detail)
 
 
 @router.post(
@@ -214,7 +278,9 @@ async def validateChaseDraft(
 ) -> ChaseDraftDetailRead:
     draft = await _service.validateDraft(session, chaseDraftId, actor=admin.userId)
     await session.commit()
-    return _detailRead(await _service.getDraft(session, str(draft.chase_draft_id)))
+    return await _detailReadWithName(
+        session, await _service.getDraft(session, str(draft.chase_draft_id))
+    )
 
 
 @router.post(
@@ -232,7 +298,9 @@ async def approveChaseDraft(
         session, chaseDraftId, actor=admin.userId, note=payload.note
     )
     await session.commit()
-    return _detailRead(await _service.getDraft(session, str(draft.chase_draft_id)))
+    return await _detailReadWithName(
+        session, await _service.getDraft(session, str(draft.chase_draft_id))
+    )
 
 
 @router.post(
@@ -250,7 +318,9 @@ async def rejectChaseDraft(
         session, chaseDraftId, actor=admin.userId, note=payload.note
     )
     await session.commit()
-    return _detailRead(await _service.getDraft(session, str(draft.chase_draft_id)))
+    return await _detailReadWithName(
+        session, await _service.getDraft(session, str(draft.chase_draft_id))
+    )
 
 
 @router.post(
@@ -268,7 +338,9 @@ async def cancelChaseDraft(
         session, chaseDraftId, actor=admin.userId, note=payload.note
     )
     await session.commit()
-    return _detailRead(await _service.getDraft(session, str(draft.chase_draft_id)))
+    return await _detailReadWithName(
+        session, await _service.getDraft(session, str(draft.chase_draft_id))
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -329,18 +401,8 @@ async def _companyNameOf(session: AsyncSession) -> str | None:
 
 async def _supplierNameOf(session: AsyncSession, supplierCode: str) -> str | None:
     """MDM 目录查供应商全名；查不到 ⇒ None（渲染层回落编码，不阻塞导出）。"""
-    try:
-        async with session.begin_nested():
-            directory = await loadMdmDirectory(
-                session, entityType="SUPPLIER", codes=(supplierCode,)
-            )
-    except Exception:  # noqa: BLE001 - 查不到不影响导出
-        logger.warning(
-            "查询供应商名称失败，回落编码 %s", supplierCode, exc_info=True
-        )
-        return None
-    name = (directory.get(supplierCode) or {}).get("name")
-    return str(name) if name else None
+    names = await _supplierNames(session, (str(supplierCode),))
+    return names.get(str(supplierCode))
 
 
 def _contentDisposition(filename: str, asciiName: str) -> str:
@@ -421,4 +483,6 @@ async def sendChaseDraft(
 ) -> ChaseDraftDetailRead:
     draft = await _service.sendDraft(session, chaseDraftId, actor=admin.userId)
     await session.commit()
-    return _detailRead(await _service.getDraft(session, str(draft.chase_draft_id)))
+    return await _detailReadWithName(
+        session, await _service.getDraft(session, str(draft.chase_draft_id))
+    )

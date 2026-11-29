@@ -16,8 +16,13 @@
 import type { ThemeToken } from "./tokens";
 import { LAYOUT_CSS_VARS } from "./layoutTokens";
 
-/** 把 token 展开成 `--变量名 → 值` 的映射（颜色 + 圆角 + 导航 + 血缘层 + 布局）。 */
-export function buildCssVariableMap(token: ThemeToken): Record<string, string> {
+/** token 侧变量映射（颜色 + 圆角 + 导航 + 血缘层）。
+ *
+ * 与布局变量分开导出：`--border-radius` / `--border-radius-lg` 的语义来源是
+ * ThemeToken（antd 消费同一字段），必须只在 token 侧声明，避免布局侧同名
+ * 变量造成「最后写入者生效」的静默分叉。
+ */
+export function buildTokenCssVariableMap(token: ThemeToken): Record<string, string> {
   return {
     "--color-primary": token.colorPrimary,
     "--color-primary-hover": token.colorPrimaryHover,
@@ -53,7 +58,15 @@ export function buildCssVariableMap(token: ThemeToken): Record<string, string> {
     "--color-layer-ads": token.layers.layerAds,
     "--color-layer-kpi": token.layers.layerKpi,
     "--color-layer-ai": token.layers.layerAi,
-    // 布局 token（设计规范 §6 的尺寸/阴影/动画/z-index）
+  };
+}
+
+/** 完整变量映射：token 侧（含圆角）+ 布局侧（设计规范 §6）。 */
+export function buildCssVariableMap(token: ThemeToken): Record<string, string> {
+  return {
+    ...buildTokenCssVariableMap(token),
+    // 布局 token（尺寸/阴影/动画/z-index）。布局侧不得与 token 侧同名，
+    // 由 cssVariables.test 的重复所有权守卫钉住。
     ...LAYOUT_CSS_VARS,
   };
 }

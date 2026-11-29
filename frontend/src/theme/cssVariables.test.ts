@@ -8,11 +8,13 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import {
   buildCssVariableMap,
+  buildTokenCssVariableMap,
   tokensToCssVars,
   applyCssVarsToRoot,
   removeCssVarsFromRoot,
 } from "./cssVariables";
 import { LIGHT_TOKEN, type ThemeToken } from "./tokens";
+import { LAYOUT_CSS_VARS } from "./layoutTokens";
 
 const TEST_TOKEN: ThemeToken = { ...LIGHT_TOKEN };
 
@@ -64,7 +66,8 @@ describe("tokensToCssVars", () => {
   it("返回纯函数结果（同输入同输出，不修改入参）", () => {
     const a = tokensToCssVars(TEST_TOKEN);
     const b = tokensToCssVars(TEST_TOKEN);
-    expect(a).toBe(b); // 同样输入产出同样字符串引用（设计选择：稳定缓存友好）
+    // 字符串原始值按值比较 —— 钉住的是「纯函数：同输入必得同输出」，不是缓存/引用稳定
+    expect(a).toBe(b);
   });
 });
 
@@ -75,6 +78,16 @@ describe("buildCssVariableMap", () => {
     expect(vars["--color-bg-base"]).toBe("#f5f7fc");
     expect(vars["--rail-width"]).toBe("72px");
     expect(Object.keys(vars)).not.toContain(":root");
+  });
+
+  it("布局变量不与 token 变量重复拥有同名变量（圆角单一来源）", () => {
+    const tokenVars = buildTokenCssVariableMap(TEST_TOKEN);
+    // 圆角由 ThemeToken（antd 同一来源）唯一输出
+    expect(tokenVars["--border-radius"]).toBe("8px");
+    expect(tokenVars["--border-radius-lg"]).toBe("12px");
+    // 守卫：未来给 LAYOUT_CSS_VARS 加同名键会在此处失败，避免静默 last-wins
+    const duplicates = Object.keys(LAYOUT_CSS_VARS).filter((name) => name in tokenVars);
+    expect(duplicates).toEqual([]);
   });
 });
 

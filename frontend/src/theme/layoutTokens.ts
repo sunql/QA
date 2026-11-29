@@ -71,8 +71,8 @@ export const LAYOUT_CSS_VARS: Record<string, string> = {
   "--menu-item-height": `${LAYOUT_TOKENS.menuItemHeight}px`,
   "--menu-group-gap": `${LAYOUT_TOKENS.menuGroupGap}px`,
   "--user-dock-height": `${LAYOUT_TOKENS.userDockHeight}px`,
-  "--border-radius": `${LAYOUT_TOKENS.borderRadius}px`,
-  "--border-radius-lg": `${LAYOUT_TOKENS.borderRadiusLG}px`,
+  // --border-radius / --border-radius-lg 不在此处声明：它们是 ThemeToken 的
+  // 圆角语义（antd 消费同一来源），由 cssVariables 的 token 侧唯一输出。
   "--radius-sidebar": `${LAYOUT_TOKENS.radiusSidebar}px`,
   "--radius-menu-item": `${LAYOUT_TOKENS.radiusMenuItem}px`,
   "--shadow-sidebar": LAYOUT_TOKENS.shadowSidebar,

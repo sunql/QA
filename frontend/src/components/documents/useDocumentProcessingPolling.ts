@@ -27,9 +27,15 @@ export const PROCESSING_POLL_BACKOFF_FACTOR = 2;
 /** 处理状态的归一化视图。 */
 export type ProcessingOutcome =
   | { kind: "none" }
-  | { kind: "running"; stage: string; state: string }
-  | { kind: "succeeded"; stage: string }
-  | { kind: "failed"; stage: string; errorCode: string | null; errorMessage: string | null };
+  | { kind: "running"; stage: string; state: string; versionNo: number | null }
+  | { kind: "succeeded"; stage: string; versionNo: number | null }
+  | {
+      kind: "failed";
+      stage: string;
+      versionNo: number | null;
+      errorCode: string | null;
+      errorMessage: string | null;
+    };
 
 export type ProcessingOutcomeMap = Record<number, ProcessingOutcome>;
 
@@ -42,18 +48,20 @@ export interface ProcessingPollingResult {
 
 /** 后端状态 → 前端视图。非终态一律按「处理中」看待（继续轮询）。 */
 export function toProcessingOutcome(status: ProcessingStatus): ProcessingOutcome {
+  const versionNo = status.versionNo ?? null;
   if (status.state === "SUCCEEDED") {
-    return { kind: "succeeded", stage: status.stage };
+    return { kind: "succeeded", stage: status.stage, versionNo };
   }
   if (status.state === "FAILED") {
     return {
       kind: "failed",
       stage: status.stage,
+      versionNo,
       errorCode: status.errorCode ?? null,
       errorMessage: status.errorMessage ?? null,
     };
   }
-  return { kind: "running", stage: status.stage, state: status.state };
+  return { kind: "running", stage: status.stage, state: status.state, versionNo };
 }
 
 function nextDelay(current: number): number {

@@ -27,6 +27,7 @@ import { UploadOutlined } from "@ant-design/icons";
 import { DatePicker } from "antd";
 import type { UploadFile } from "antd/es/upload/interface";
 import {
+  createDocumentVersion,
   pickErrorMessage,
   uploadDocumentAsync,
   type DocumentProcessingMode,
@@ -43,6 +44,9 @@ const PROCESSING_MODE_OPTIONS: { value: DocumentProcessingMode; label: string }[
   { value: "INDEX", label: "建知识索引" },
   { value: "ARCHIVE_ONLY", label: "仅归档" },
 ];
+
+/** 版本标签最大长度（与后端契约一致）。 */
+const VERSION_LABEL_MAX_LEN = 20;
 
 interface FileOutcome {
   uid: string;
@@ -81,6 +85,14 @@ export function buildUploadSuccessToast(
   return `批量上传完成：${total} 个文件`;
 }
 
+/** 换版模式上下文：单文件上传新字节，版本标签 / 生效日期可选。 */
+export interface VersionModeContext {
+  catalogId: number;
+  documentName: string;
+  /** 当前投影版本标签（无版本行时为 null）。 */
+  currentVersion: string | null;
+}
+
 interface Props {
   open: boolean;
   onClose: () => void;
@@ -88,6 +100,8 @@ interface Props {
   onUploaded: () => void;
   /** 部分成功（弹窗保持打开展示结果）：父页面也要刷新列表，别等用户手动点刷新 */
   onPartiallyUploaded?: () => void;
+  /** 有值 ⇒ 换版模式：单文件 + createDocumentVersion，隐藏处理方式选择（换版仅 INDEX）。 */
+  versionMode?: VersionModeContext;
 }
 
 export default function DocumentUploadModal({
@@ -95,6 +109,7 @@ export default function DocumentUploadModal({
   onClose,
   onUploaded,
   onPartiallyUploaded,
+  versionMode,
 }: Props) {
   const [form] = Form.useForm();
   const [files, setFiles] = useState<UploadFile[]>([]);
@@ -190,10 +205,59 @@ export default function DocumentUploadModal({
     }
   };
 
+  /**
+   * 换版：单文件 → `POST /documents/{catalogId}/versions`。
+   *
+   * 换版只登记 PENDING 版本，解析 / 索引由后台 Worker 继续；失败时留在弹窗里
+   * 展示后端文案（如同字节 409 会带当前版本标签），不静默、不关窗。
+   */
+  const runVersion = async (item: UploadFile) => {
+    const mode = versionMode;
+    const file = item.originFileObj as File | undefined;
+    if (!mode || !file) return;
+    const values = await form.validateFields();
+    setUploading(true);
+    setDone(0);
+    setOutcomes([]);
+    try {
+      const receipt = await createDocumentVersion(mode.catalogId, file, {
+        versionLabel: values.version || undefined,
+        effectiveDate: toIsoDateParam(values.effectiveDate),
+      });
+      setDone(1);
+      message.success(`v${receipt.versionNo} 已登记，后台处理中`);
+      reset();
+      onUploaded();
+    } catch (error: unknown) {
+      const detail = pickErrorMessage(error) ?? "换版失败";
+      setOutcomes([
+        {
+          uid: item.uid,
+          name: item.name,
+          status: "fail",
+          detail,
+          archived: false,
+          processing: false,
+        },
+      ]);
+      message.error(detail);
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const submit = async () => {
     const queue = files.filter((item) => item.originFileObj);
     if (queue.length === 0) {
-      message.warning("请选择要上传的文件");
+      message.warning(versionMode ? "请选择要换版的文件" : "请选择要上传的文件");
+      return;
+    }
+    if (versionMode) {
+      if (queue.length > 1) {
+        message.warning("换版一次只能上传一个文件");
+        return;
+      }
+      await runVersion(queue[0]);
       return;
     }
     await runQueue(queue);
@@ -205,17 +269,26 @@ export default function DocumentUploadModal({
     );
     const queue = files.filter((item) => failedUids.has(item.uid) && item.originFileObj);
     if (queue.length === 0) return;
+    if (versionMode) {
+      await runVersion(queue[0]);
+      return;
+    }
     await runQueue(queue);
   };
 
   const hasFailures = outcomes.some((item) => item.status === "fail");
 
+  const modalTitle = versionMode
+    ? `换版：${versionMode.documentName}（当前 ${versionMode.currentVersion ?? "无版本"}）`
+    : "上传文档（支持批量，归档后后台处理）";
+  const okText = hasFailures ? "重试失败项" : versionMode ? "确认换版" : "开始上传";
+
   return (
     <Modal
-      title="上传文档（支持批量，归档后后台处理）"
+      title={modalTitle}
       open={open}
       onCancel={close}
-      okText={hasFailures ? "重试失败项" : "开始上传"}
+      okText={okText}
       onOk={() => void (hasFailures ? retryFailed() : submit())}
       confirmLoading={uploading}
       cancelText="关闭"
@@ -223,9 +296,9 @@ export default function DocumentUploadModal({
       destroyOnHidden
     >
       <Form form={form} layout="vertical" disabled={uploading}>
-        <Form.Item label="选择文件（可多选 / 拖拽）">
+        <Form.Item label={versionMode ? "选择文件（单个）" : "选择文件（可多选 / 拖拽）"}>
           <Upload.Dragger
-            multiple
+            multiple={!versionMode}
             accept={DOCUMENT_UPLOAD_ACCEPT}
             fileList={files}
             beforeUpload={(file) => {
@@ -246,36 +319,55 @@ export default function DocumentUploadModal({
             <p>
               <UploadOutlined />
             </p>
-            <p>点击或拖拽上传 {DOCUMENT_UPLOAD_HINT} 文件（可多选）</p>
+            <p>
+              点击或拖拽上传 {DOCUMENT_UPLOAD_HINT} 文件
+              {versionMode ? "（单个）" : "（可多选）"}
+            </p>
           </Upload.Dragger>
         </Form.Item>
-        <Space.Compact style={{ width: "100%" }}>
-          <Form.Item name="documentType" label="文档类型" style={{ width: "50%" }}>
-            <Select options={DOCUMENT_TYPE_OPTIONS} />
-          </Form.Item>
-          <Form.Item name="securityLevel" label="安全级别" style={{ width: "50%" }}>
-            <Select options={DOCUMENT_SECURITY_OPTIONS} />
-          </Form.Item>
-        </Space.Compact>
-        <Space.Compact style={{ width: "100%" }}>
-          <Form.Item name="version" label="版本（共用）" style={{ width: "50%" }}>
-            <Input placeholder="v1.0" />
-          </Form.Item>
-          <Form.Item name="owner" label="Owner（共用）" style={{ width: "50%" }}>
-            <Input placeholder="负责人" />
-          </Form.Item>
-        </Space.Compact>
-        <Form.Item name="effectiveDate" label="生效日期（共用，可选）">
-          <DatePicker style={{ width: "100%" }} format="YYYY-MM-DD" />
-        </Form.Item>
-        <Form.Item
-          name="processingMode"
-          label="处理方式"
-          initialValue="INDEX"
-          extra="「建知识索引」= 归档后由后台 Worker 解析并写入向量库；「仅归档」= 只留存原件，不建索引。"
-        >
-          <Radio.Group options={PROCESSING_MODE_OPTIONS} optionType="button" />
-        </Form.Item>
+        {versionMode ? (
+          <Space.Compact style={{ width: "100%" }}>
+            <Form.Item name="version" label="版本标签（可选）" style={{ width: "50%" }}>
+              <Input
+                placeholder="如 v2.0（留空自动生成 v{新版本号}.0）"
+                maxLength={VERSION_LABEL_MAX_LEN}
+              />
+            </Form.Item>
+            <Form.Item name="effectiveDate" label="生效日期（可选）" style={{ width: "50%" }}>
+              <DatePicker style={{ width: "100%" }} format="YYYY-MM-DD" />
+            </Form.Item>
+          </Space.Compact>
+        ) : (
+          <>
+            <Space.Compact style={{ width: "100%" }}>
+              <Form.Item name="documentType" label="文档类型" style={{ width: "50%" }}>
+                <Select options={DOCUMENT_TYPE_OPTIONS} />
+              </Form.Item>
+              <Form.Item name="securityLevel" label="安全级别" style={{ width: "50%" }}>
+                <Select options={DOCUMENT_SECURITY_OPTIONS} />
+              </Form.Item>
+            </Space.Compact>
+            <Space.Compact style={{ width: "100%" }}>
+              <Form.Item name="version" label="版本（共用）" style={{ width: "50%" }}>
+                <Input placeholder="v1.0" />
+              </Form.Item>
+              <Form.Item name="owner" label="Owner（共用）" style={{ width: "50%" }}>
+                <Input placeholder="负责人" />
+              </Form.Item>
+            </Space.Compact>
+            <Form.Item name="effectiveDate" label="生效日期（共用，可选）">
+              <DatePicker style={{ width: "100%" }} format="YYYY-MM-DD" />
+            </Form.Item>
+            <Form.Item
+              name="processingMode"
+              label="处理方式"
+              initialValue="INDEX"
+              extra="「建知识索引」= 归档后由后台 Worker 解析并写入向量库；「仅归档」= 只留存原件，不建索引。"
+            >
+              <Radio.Group options={PROCESSING_MODE_OPTIONS} optionType="button" />
+            </Form.Item>
+          </>
+        )}
       </Form>
 
       {uploading && (
@@ -305,7 +397,11 @@ export default function DocumentUploadModal({
         type="info"
         showIcon
         style={{ marginTop: 8 }}
-        message="逐份串行上传；上传成功即完成归档，解析与索引在后台继续（可关闭弹窗）。重复内容会跳过（不会重复入库）。"
+        message={
+          versionMode
+            ? "换版只登记新版本，解析与索引在后台继续；成功后才切换为现行版本（当前版本在新版本发布前保持可检索）。"
+            : "逐份串行上传；上传成功即完成归档，解析与索引在后台继续（可关闭弹窗）。重复内容会跳过（不会重复入库）。"
+        }
       />
     </Modal>
   );

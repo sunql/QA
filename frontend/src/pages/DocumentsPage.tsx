@@ -78,6 +78,7 @@ import type { FilterValues } from "../utils/ontologyFilter";
 import type { EntityType } from "../types/entityMapping";
 import { DocumentQaPanel } from "../components/documents/DocumentQaPanel";
 import DocumentUploadModal from "../components/documents/DocumentUploadModal";
+import DocumentVersionDrawer from "../components/documents/DocumentVersionDrawer";
 import { DocumentProcessingStatus } from "../components/documents/DocumentProcessingStatus";
 import { useDocumentProcessingPolling } from "../components/documents/useDocumentProcessingPolling";
 import type { ProcessingOutcome } from "../components/documents/useDocumentProcessingPolling";
@@ -155,6 +156,8 @@ function DocList({
   processingOutcomes,
   onRetryProcessing,
   retryingProcessingId,
+  onOpenVersion,
+  onOpenVersions,
   onEdit,
   onDelete,
   onOpenSource,
@@ -170,6 +173,10 @@ function DocList({
   processingOutcomes: Record<number, ProcessingOutcome>;
   onRetryProcessing?: (record: DocumentRead) => void;
   retryingProcessingId: number | null;
+  /** 换版入口（admin 才有）；不传 = 不渲染「换版」。 */
+  onOpenVersion?: (record: DocumentRead) => void;
+  /** 版本历史（所有有密级权限的用户可见）。 */
+  onOpenVersions: (record: DocumentRead) => void;
   onEdit: (record: DocumentRead) => void;
   onDelete: (id: number) => void;
   onOpenSource: (record: DocumentRead) => void;
@@ -281,6 +288,14 @@ function DocList({
               {t("document.vectorize")}
             </Button>
           )}
+          {onOpenVersion && (
+            <Button size="small" onClick={() => onOpenVersion(record)}>
+              换版
+            </Button>
+          )}
+          <Button size="small" onClick={() => onOpenVersions(record)}>
+            版本历史
+          </Button>
           <Button size="small" onClick={() => onEdit(record)}>
             {t("common.edit")}
           </Button>
@@ -500,6 +515,10 @@ export default function DocumentsPage() {
 
   // Upload modal
   const [uploadModal, setUploadModal] = useState(false);
+
+  // 换版弹窗（admin）/ 版本历史抽屉（批 1）
+  const [versionModalDoc, setVersionModalDoc] = useState<DocumentRead | null>(null);
+  const [versionDrawerDoc, setVersionDrawerDoc] = useState<DocumentRead | null>(null);
 
   // Relations tab
   const [relations, setRelations] = useState<DocEntityRelationRead[]>([]);
@@ -856,6 +875,8 @@ export default function DocumentsPage() {
             processingOutcomes={processingOutcomes}
             onRetryProcessing={isAdmin ? handleRetryProcessing : undefined}
             retryingProcessingId={retryingProcessingId}
+            onOpenVersion={isAdmin ? setVersionModalDoc : undefined}
+            onOpenVersions={setVersionDrawerDoc}
             onEdit={openEditDoc}
             onDelete={handleDeleteDoc}
             onOpenSource={(record) => void handleOpenSource(record)}
@@ -972,6 +993,31 @@ export default function DocumentsPage() {
           void loadDocs();
         }}
         onPartiallyUploaded={() => void loadDocs()}
+      />
+
+      {/* 换版（admin）：单文件 → POST /documents/{id}/versions */}
+      {versionModalDoc && (
+        <DocumentUploadModal
+          open
+          versionMode={{
+            catalogId: versionModalDoc.id,
+            documentName: versionModalDoc.documentName,
+            currentVersion: versionModalDoc.version || null,
+          }}
+          onClose={() => setVersionModalDoc(null)}
+          onUploaded={() => {
+            setVersionModalDoc(null);
+            void loadDocs();
+          }}
+        />
+      )}
+
+      {/* 版本历史（所有人） */}
+      <DocumentVersionDrawer
+        open={versionDrawerDoc !== null}
+        catalogId={versionDrawerDoc?.id ?? null}
+        documentName={versionDrawerDoc?.documentName ?? null}
+        onClose={() => setVersionDrawerDoc(null)}
       />
 
       {/* Relation create modal */}

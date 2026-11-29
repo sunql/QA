@@ -33,8 +33,13 @@ export function DocumentProcessingStatus({
   }
 
   if (outcome.kind === "running") {
-    const stage = STAGE_LABEL[outcome.stage] ?? outcome.stage;
-    return <Tag color="processing">{stage} · 处理中</Tag>;
+    // 批 1：有版本号就展示「vN 处理中」，让用户明确知道哪一版在跑；
+    // 旧文档（无版本行）回落到阶段标签。
+    const label =
+      outcome.versionNo != null
+        ? `v${outcome.versionNo} 处理中`
+        : `${STAGE_LABEL[outcome.stage] ?? outcome.stage} · 处理中`;
+    return <Tag color="processing">{label}</Tag>;
   }
 
   if (outcome.kind === "succeeded") {

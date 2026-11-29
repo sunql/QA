@@ -331,6 +331,10 @@ export interface ProcessingStatus {
   durationMs: number | null;
   errorCode: string | null;
   errorMessage: string | null;
+  /** 批 1：该任务对应的业务版本号（旧文档可能没有版本行 ⇒ null）。 */
+  versionNo?: number | null;
+  /** 批 1：该任务对应的版本标签（可为空）。 */
+  versionLabel?: string | null;
 }
 
 /** 处理任务创建结果（POST /documents/{id}/jobs，admin-only）。 */
@@ -468,6 +472,84 @@ export async function createDocumentJob(
     `${BASE}/${catalogId}/jobs`,
     { kind },
     { silentErrors: true },
+  );
+  return res.data;
+}
+
+// ---------------------------------------------------------------------------
+// 文档业务版本（批 1：换版 + 版本历史）
+// ---------------------------------------------------------------------------
+
+/** 版本状态：待发布 / 现行 / 已被替换。 */
+export type DocumentVersionStatus = "PENDING" | "PUBLISHED" | "SUPERSEDED";
+
+/** 版本历史行（GET /documents/{catalogId}/versions，version_no 降序）。 */
+export interface DocumentVersionRow {
+  id: number;
+  versionNo: number;
+  versionLabel: string;
+  status: DocumentVersionStatus;
+  sha256: string | null;
+  mimeType: string | null;
+  fileSize: number | null;
+  effectiveAt: string | null;
+  createdBy: string | null;
+  createdAt: string;
+}
+
+/** 换版回执（POST /documents/{catalogId}/versions，202）。 */
+export interface VersionCreateReceipt {
+  catalogId: number;
+  versionId: number;
+  versionNo: number;
+  versionLabel: string;
+  jobId: number;
+  sourceStatus: string;
+  processingStatus: string;
+  publishedStatus: string;
+}
+
+/** 换版可选元数据（与 upload-async 不同：不接收 documentType/securityLevel）。 */
+export interface VersionCreateOpts {
+  versionLabel?: string;
+  effectiveDate?: string;
+}
+
+/**
+ * 换版：上传新字节并登记 PENDING 版本 + QUEUED 处理任务（**admin-only**）。
+ *
+ * 与 `uploadDocumentAsync` 同款 transport：裸 `axios.postForm` + `authHeaders`
+ * （httpClient 的 JSON Content-Type 会毁 FormData）。端点是批 0 同批部署，
+ * **不需要** 404/开关 409 的回落逻辑；409（同字节 / 活动任务）按既有错误约定
+ * 原样抛出，由调用方 `pickErrorMessage` 展示后端文案。
+ *
+ * `idempotencyKey` 与 upload-async 一样可显式传入：同一次换版重试复用同一键。
+ */
+export async function createDocumentVersion(
+  catalogId: number,
+  file: File,
+  opts: VersionCreateOpts = {},
+  idempotencyKey: string = newIdempotencyKey(),
+): Promise<VersionCreateReceipt> {
+  const form = new FormData();
+  form.append("file", file);
+  if (opts.versionLabel) form.append("versionLabel", opts.versionLabel);
+  if (opts.effectiveDate) form.append("effectiveDate", opts.effectiveDate);
+
+  const res = await axios.postForm<VersionCreateReceipt>(
+    `${API_BASE_URL}${BASE}/${catalogId}/versions`,
+    form,
+    { headers: authHeaders({ "Idempotency-Key": idempotencyKey }) },
+  );
+  return res.data;
+}
+
+/** 版本历史（有密级权限即可）：`version_no` 降序，含历史 SUPERSEDED。 */
+export async function listDocumentVersions(
+  catalogId: number,
+): Promise<DocumentVersionRow[]> {
+  const res = await httpClient.get<DocumentVersionRow[]>(
+    `${BASE}/${catalogId}/versions`,
   );
   return res.data;
 }

@@ -1,9 +1,11 @@
 /** 文档上传（**批量**）：多选文件 + 共用元数据 + 串行上传 + 逐文件结果。
  *
- * 为什么串行：每个文件都要落 MinIO、解析、分块、向量化；并发会把后端/模型打满。
+ * 为什么串行：每个文件都要落 MinIO、登记处理任务；并发会把后端打满。
  * 失败不中断：逐条记录，可在弹窗里**只重试失败项**。
  *
- * 与后端契约：`POST /documents/upload`（单文件），本组件只是队列化调用。
+ * 与后端契约：`POST /documents/upload-async`（单文件，202/201 回执）——
+ * 解析/索引由后台 Worker 异步做，**弹窗可随时关闭，后台继续**。
+ * 新端点未部署（404）时自动回落旧的同步接口 `POST /documents/upload`。
  */
 
 import { useState } from "react";
@@ -14,6 +16,7 @@ import {
   List,
   Modal,
   Progress,
+  Radio,
   Select,
   Space,
   Tag,
@@ -23,7 +26,11 @@ import {
 import { UploadOutlined } from "@ant-design/icons";
 import { DatePicker } from "antd";
 import type { UploadFile } from "antd/es/upload/interface";
-import { uploadDocument } from "../../api/document";
+import {
+  pickErrorMessage,
+  uploadDocumentAsync,
+  type DocumentProcessingMode,
+} from "../../api/document";
 import {
   DOCUMENT_SECURITY_OPTIONS,
   DOCUMENT_TYPE_OPTIONS,
@@ -31,11 +38,19 @@ import {
 import { DOCUMENT_UPLOAD_ACCEPT, DOCUMENT_UPLOAD_HINT } from "../../utils/uploadAccept";
 import { toIsoDateParam } from "../../utils/dateParam";
 
+/** 处理模式选项：建索引 / 仅归档。 */
+const PROCESSING_MODE_OPTIONS: { value: DocumentProcessingMode; label: string }[] = [
+  { value: "INDEX", label: "建知识索引" },
+  { value: "ARCHIVE_ONLY", label: "仅归档" },
+];
+
 interface FileOutcome {
   uid: string;
   name: string;
   status: "ok" | "fail";
   detail: string;
+  /** 是否走了异步归档（false = 回落旧同步接口）。 */
+  archived: boolean;
 }
 
 interface Props {
@@ -67,8 +82,9 @@ export default function DocumentUploadModal({
   };
 
   const close = () => {
-    if (uploading) return;
-    reset();
+    // 新语义：弹窗**随时可关** —— 原件归档与解析索引在服务端后台继续，
+    // 不再是「关闭即中止」。上传中关闭时不重置状态（队列仍在跑，结束后自己收尾）。
+    if (!uploading) reset();
     onClose();
   };
 
@@ -81,6 +97,8 @@ export default function DocumentUploadModal({
       securityLevel: values.securityLevel,
       effectiveDate: toIsoDateParam(values.effectiveDate),
     };
+    const processingMode: DocumentProcessingMode =
+      values.processingMode === "ARCHIVE_ONLY" ? "ARCHIVE_ONLY" : "INDEX";
     const collected: FileOutcome[] = [];
     setUploading(true);
     setDone(0);
@@ -90,19 +108,34 @@ export default function DocumentUploadModal({
         const file = item.originFileObj as File | undefined;
         if (!file) continue;
         try {
-          const result = await uploadDocument(file, opts);
-          collected.push({
-            uid: item.uid,
-            name: item.name,
-            status: "ok",
-            detail: `${result.documentId} · ${result.chunks} chunks`,
-          });
+          const result = await uploadDocumentAsync(file, opts, processingMode);
+          if (result.legacy && result.legacyReceipt) {
+            collected.push({
+              uid: item.uid,
+              name: item.name,
+              status: "ok",
+              detail: `${result.legacyReceipt.documentId} · ${result.legacyReceipt.chunks} chunks`,
+              archived: false,
+            });
+          } else if (result.receipt) {
+            collected.push({
+              uid: item.uid,
+              name: item.name,
+              status: "ok",
+              detail:
+                processingMode === "ARCHIVE_ONLY"
+                  ? `${result.receipt.documentId} · 已归档（仅归档，未建索引）`
+                  : `${result.receipt.documentId} · 已归档，后台处理中`,
+              archived: true,
+            });
+          }
         } catch (error: unknown) {
           collected.push({
             uid: item.uid,
             name: item.name,
             status: "fail",
-            detail: errorText(error),
+            detail: pickErrorMessage(error) ?? "上传失败",
+            archived: false,
           });
         }
         setDone((prev) => prev + 1);
@@ -113,12 +146,17 @@ export default function DocumentUploadModal({
     }
     const okCount = collected.filter((item) => item.status === "ok").length;
     const failed = collected.length - okCount;
+    const archivedCount = collected.filter((item) => item.archived).length;
     if (okCount > 0 && failed > 0) {
       // 部分成功：弹窗留着给用户看/重试，但列表必须刷新（否则新文档“看不见”）
       onPartiallyUploaded?.();
     }
     if (failed === 0) {
-      message.success(`批量上传完成：${collected.length} 个文件`);
+      message.success(
+        archivedCount > 0
+          ? `已归档，后台处理中（${collected.length} 个文件）`
+          : `批量上传完成：${collected.length} 个文件`,
+      );
       reset();
       onUploaded();
     } else {
@@ -148,7 +186,7 @@ export default function DocumentUploadModal({
 
   return (
     <Modal
-      title="上传文档（支持批量，自动 RAG 向量化）"
+      title="上传文档（支持批量，归档后后台处理）"
       open={open}
       onCancel={close}
       okText={hasFailures ? "重试失败项" : "开始上传"}
@@ -204,6 +242,14 @@ export default function DocumentUploadModal({
         <Form.Item name="effectiveDate" label="生效日期（共用，可选）">
           <DatePicker style={{ width: "100%" }} format="YYYY-MM-DD" />
         </Form.Item>
+        <Form.Item
+          name="processingMode"
+          label="处理方式"
+          initialValue="INDEX"
+          extra="「建知识索引」= 归档后由后台 Worker 解析并写入向量库；「仅归档」= 只留存原件，不建索引。"
+        >
+          <Radio.Group options={PROCESSING_MODE_OPTIONS} optionType="button" />
+        </Form.Item>
       </Form>
 
       {uploading && (
@@ -233,14 +279,8 @@ export default function DocumentUploadModal({
         type="info"
         showIcon
         style={{ marginTop: 8 }}
-        message="逐份串行上传；成功项自动解析、分块并写入向量库。重复内容会跳过（不会重复入库）。"
+        message="逐份串行上传；上传成功即完成归档，解析与索引在后台继续（可关闭弹窗）。重复内容会跳过（不会重复入库）。"
       />
     </Modal>
   );
-}
-
-function errorText(error: unknown): string {
-  const response = (error as { response?: { data?: { error?: string; detail?: string } } })
-    ?.response;
-  return response?.data?.error ?? response?.data?.detail ?? "上传失败";
 }

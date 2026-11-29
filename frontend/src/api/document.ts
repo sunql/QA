@@ -271,6 +271,187 @@ export async function uploadDocument(
   return res.data;
 }
 
+// ---------------------------------------------------------------------------
+// 异步上传（批 0：upload-async + 处理进度 + RETRY/REINDEX）
+// ---------------------------------------------------------------------------
+
+/** 处理模式：INDEX = 归档并排队建索引；ARCHIVE_ONLY = 只归档不排队。 */
+export type DocumentProcessingMode = "INDEX" | "ARCHIVE_ONLY";
+
+/** 处理任务类型：RETRY = 重试失败任务；REINDEX = 重建索引。 */
+export type DocumentJobKind = "RETRY" | "REINDEX";
+
+/** 上传元数据（异步端点走 multipart Form 字段；旧端点走 query 参数）。 */
+export interface DocumentUploadMeta {
+  documentType?: string;
+  version?: string;
+  owner?: string;
+  effectiveDate?: string;
+  securityLevel?: string;
+}
+
+/** 旧同步接口的回执（回落路径的参照形状）。 */
+export interface LegacyUploadReceipt {
+  documentId: string;
+  chunks: number;
+}
+
+/** 异步上传回执（202 INDEX / 201 ARCHIVE_ONLY）。 */
+export interface UploadAsyncReceipt {
+  /** 文档目录 id —— 轮询处理进度用这个 */
+  id: number;
+  documentId: string;
+  /** 仅归档模式没有处理任务 ⇒ null */
+  jobId: number | null;
+  sourceStatus: string;
+  processingStatus: string;
+  searchStatus: string;
+}
+
+/** 异步上传的对外结果：走了新端点还是回落旧端点。 */
+export interface UploadAsyncOutcome {
+  /** 新端点回执；回落旧接口时为 null */
+  receipt: UploadAsyncReceipt | null;
+  /** 是否回落旧同步接口（后端未部署 upload-async） */
+  legacy: boolean;
+  /** 旧接口回执（仅回落时非空） */
+  legacyReceipt: LegacyUploadReceipt | null;
+}
+
+/** 处理任务状态（GET /documents/{id}/processing）。 */
+export interface ProcessingStatus {
+  catalogId: number;
+  jobId: number;
+  /** PARSE | INDEX */
+  stage: string;
+  /** QUEUED | LEASED | RUNNING | SUCCEEDED | FAILED */
+  state: string;
+  attempt: number;
+  pageCount: number | null;
+  durationMs: number | null;
+  errorCode: string | null;
+  errorMessage: string | null;
+}
+
+/** 处理任务创建结果（POST /documents/{id}/jobs，admin-only）。 */
+export interface DocumentJobResult {
+  jobId: number;
+  deduplicated: boolean;
+  state: string;
+}
+
+/** HTTP 404：端点未部署（新端点）或该文档没有处理任务（进度查询）。 */
+const HTTP_NOT_FOUND = 404;
+
+/** 从 axios / httpClient 两种错误形状里取 HTTP 状态码。 */
+export function statusOf(error: unknown): number {
+  if (typeof error !== "object" || error === null) return 0;
+  const err = error as { status?: unknown; response?: { status?: unknown } };
+  if (typeof err.status === "number") return err.status;
+  if (typeof err.response?.status === "number") return err.response.status;
+  return 0;
+}
+
+/**
+ * 取后端错误文案（两种包络都覆盖）。
+ *
+ * - httpClient 抛的 AppError：`detail` 是后端 HTTPException 的字符串 detail，
+ *   或 DomainError 的结构化 detail（对象 ⇒ 退回 `message`）。
+ * - 裸 axios 抛的 AxiosError：文案在 `response.data.error` / `response.data.detail`。
+ */
+export function pickErrorMessage(error: unknown): string | null {
+  if (typeof error !== "object" || error === null) return null;
+  const err = error as {
+    message?: unknown;
+    detail?: unknown;
+    response?: { data?: unknown };
+  };
+  if (typeof err.detail === "string" && err.detail.trim()) return err.detail;
+  const data = err.response?.data;
+  if (typeof data === "object" && data !== null) {
+    const body = data as { error?: unknown; detail?: unknown };
+    if (typeof body.error === "string" && body.error.trim()) return body.error;
+    if (typeof body.detail === "string" && body.detail.trim()) return body.detail;
+  }
+  if (typeof err.message === "string" && err.message.trim()) return err.message;
+  return null;
+}
+
+/** 幂等键：同一次上传重试复用同一键（后端按 (actor, key) 去重）。 */
+export function newIdempotencyKey(): string {
+  return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+/**
+ * 异步上传：归档原件 + 登记处理任务，立即返回回执。
+ *
+ * ⚠️ 与旧接口的**参数载体不同**：异步端点读 multipart Form 字段，
+ *    旧端点读 query 参数 ⇒ 这里元数据一律进 FormData。
+ *
+ * 新端点 404（后端尚未部署该路由）⇒ 回落旧同步接口 `uploadDocument`
+ * （保持它自己的 query 参数约定不变）。
+ */
+export async function uploadDocumentAsync(
+  file: File,
+  meta: DocumentUploadMeta = {},
+  processingMode: DocumentProcessingMode = "INDEX",
+  idempotencyKey: string = newIdempotencyKey(),
+): Promise<UploadAsyncOutcome> {
+  const form = new FormData();
+  form.append("file", file);
+  if (meta.documentType) form.append("documentType", meta.documentType);
+  if (meta.version) form.append("version", meta.version);
+  if (meta.owner) form.append("owner", meta.owner);
+  if (meta.effectiveDate) form.append("effectiveDate", meta.effectiveDate);
+  if (meta.securityLevel) form.append("securityLevel", meta.securityLevel);
+  form.append("processingMode", processingMode);
+
+  try {
+    // 裸 axios + postForm：FormData 必须让浏览器自己定 multipart boundary
+    //（httpClient 的实例默认 Content-Type 是 application/json，会被 axios
+    //  当成 JSON 载荷序列化 ⇒ 表单字段全丢）。
+    const res = await axios.postForm<UploadAsyncReceipt>(
+      `${API_BASE_URL}${BASE}/upload-async`,
+      form,
+      { headers: authHeaders({ "Idempotency-Key": idempotencyKey }) },
+    );
+    return { receipt: res.data, legacy: false, legacyReceipt: null };
+  } catch (error: unknown) {
+    if (statusOf(error) !== HTTP_NOT_FOUND) throw error;
+    const legacyReceipt = await uploadDocument(file, meta);
+    return { receipt: null, legacy: true, legacyReceipt };
+  }
+}
+
+/**
+ * 处理进度查询（每行独立调用；终态由调用方停止）。
+ *
+ * 404 = 该文档没有处理任务（仅归档 / 旧同步上传）；403 = 无密级权限。
+ * 两者都是**终态**，不是可重试错误 ⇒ 静默（silentErrors）避免刷屏。
+ */
+export async function getDocumentProcessing(
+  catalogId: number,
+): Promise<ProcessingStatus> {
+  const res = await httpClient.get<ProcessingStatus>(
+    `${BASE}/${catalogId}/processing`,
+    { silentErrors: true },
+  );
+  return res.data;
+}
+
+/** 登记处理任务（RETRY / REINDEX）—— **admin-only**，非 admin 得 403。 */
+export async function createDocumentJob(
+  catalogId: number,
+  kind: DocumentJobKind,
+): Promise<DocumentJobResult> {
+  const res = await httpClient.post<DocumentJobResult>(
+    `${BASE}/${catalogId}/jobs`,
+    { kind },
+    { silentErrors: true },
+  );
+  return res.data;
+}
+
 /** 语义检索文档 chunks。 */
 export async function searchDocuments(
   q: string,

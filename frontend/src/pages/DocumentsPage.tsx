@@ -27,6 +27,7 @@ import {
   DatePicker,
   Switch,
 } from "antd";
+import type { TablePaginationConfig } from "antd";
 import dayjs, { type Dayjs } from "dayjs";
 import {
   PlusOutlined,
@@ -49,6 +50,8 @@ import {
   createRelation,
   deleteRelation,
   searchDocuments,
+  createDocumentJob,
+  pickErrorMessage,
 } from "../api/document";
 import type {
   DocumentRead,
@@ -75,6 +78,10 @@ import type { FilterValues } from "../utils/ontologyFilter";
 import type { EntityType } from "../types/entityMapping";
 import { DocumentQaPanel } from "../components/documents/DocumentQaPanel";
 import DocumentUploadModal from "../components/documents/DocumentUploadModal";
+import { DocumentProcessingStatus } from "../components/documents/DocumentProcessingStatus";
+import { useDocumentProcessingPolling } from "../components/documents/useDocumentProcessingPolling";
+import type { ProcessingOutcome } from "../components/documents/useDocumentProcessingPolling";
+import { useAuthStore } from "../stores/authStore";
 
 const { TextArea } = Input;
 const { TabPane } = Tabs;
@@ -128,6 +135,15 @@ const EMPTY_DOC_FORM: DocFormValues = {
   securityLevel: "L1",
 };
 
+/** 当前分页可见的文档 id（处理进度只轮询看得见的行）。 */
+function visibleDocIdsOf(
+  docs: DocumentRead[],
+  page: { current: number; pageSize: number },
+): number[] {
+  const start = (page.current - 1) * page.pageSize;
+  return docs.slice(start, start + page.pageSize).map((doc) => doc.id);
+}
+
 // ---------------------------------------------------------------------------
 // Document list columns
 // ---------------------------------------------------------------------------
@@ -135,6 +151,10 @@ const EMPTY_DOC_FORM: DocFormValues = {
 function DocList({
   docs,
   loading,
+  pagination,
+  processingOutcomes,
+  onRetryProcessing,
+  retryingProcessingId,
   onEdit,
   onDelete,
   onOpenSource,
@@ -146,6 +166,10 @@ function DocList({
 }: {
   docs: DocumentRead[];
   loading: boolean;
+  pagination: TablePaginationConfig;
+  processingOutcomes: Record<number, ProcessingOutcome>;
+  onRetryProcessing?: (record: DocumentRead) => void;
+  retryingProcessingId: number | null;
   onEdit: (record: DocumentRead) => void;
   onDelete: (id: number) => void;
   onOpenSource: (record: DocumentRead) => void;
@@ -156,8 +180,6 @@ function DocList({
   togglingAiId: number | null;
 }) {
   const { t } = useTranslation();
-  // 分页与本体管理各 tab 页同口径（useTablePagination：可切页大小 + 快速跳转）
-  const { pagination } = useTablePagination();
 
   const columns = [
     {
@@ -226,6 +248,18 @@ function DocList({
         ) : (
           <Tag color="default">{t("document.notVectorized")}</Tag>
         ),
+    },
+    {
+      title: "处理状态",
+      key: "processing",
+      width: 220,
+      render: (_: unknown, record: DocumentRead) => (
+        <DocumentProcessingStatus
+          outcome={processingOutcomes[record.id]}
+          onRetry={onRetryProcessing ? () => onRetryProcessing(record) : undefined}
+          retrying={retryingProcessingId === record.id}
+        />
+      ),
     },
     {
       title: "操作",
@@ -438,6 +472,10 @@ function RagSearchPanel() {
 export default function DocumentsPage() {
   const { t } = useTranslation();
 
+  // 处理任务（RETRY/REINDEX）限 admin：后端 requireAdmin，非 admin 得 403。
+  const user = useAuthStore((s) => s.user);
+  const isAdmin = (user?.roles ?? []).includes("admin");
+
   // Tab state
   const [activeTab, setActiveTab] = useState("documents");
 
@@ -445,6 +483,7 @@ export default function DocumentsPage() {
   const [docs, setDocs] = useState<DocumentRead[]>([]);
   const [docLoading, setDocLoading] = useState(false);
   const [vectorizingId, setVectorizingId] = useState<number | null>(null);
+  const [retryingProcessingId, setRetryingProcessingId] = useState<number | null>(null);
   // —— 新建关联：可搜索下拉所需状态 ——
   const [businessObjects, setBusinessObjects] = useState<
     { code: string; name: string }[]
@@ -750,6 +789,33 @@ export default function DocumentsPage() {
 
   const filterFields: FilterField[] = documentFilterFields();
 
+  // 分页（与本体管理各 tab 页同口径：可切页大小 + 快速跳转）
+  const { pagination, state: paginationState } = useTablePagination();
+
+  // 处理进度轮询：只轮询**当前页可见**的行（每行一次 GET /processing）。
+  // 404（无处理任务）/ 403（无密级权限）都是终态 ⇒ 不会一直轮询。
+  const visibleDocIds = visibleDocIdsOf(filteredDocs, paginationState);
+
+  const { outcomes: processingOutcomes, restart: restartProcessing } =
+    useDocumentProcessingPolling(visibleDocIds);
+
+  /** 重试失败的处理任务（`POST /documents/{id}/jobs` —— admin-only）。 */
+  const handleRetryProcessing = useCallback(
+    async (record: DocumentRead) => {
+      setRetryingProcessingId(record.id);
+      try {
+        const result = await createDocumentJob(record.id, "RETRY");
+        void message.success(`已重新排队（任务 #${result.jobId}）`);
+        restartProcessing(record.id);
+      } catch (error: unknown) {
+        void message.error(pickErrorMessage(error) ?? "重试失败，请稍后再试");
+      } finally {
+        setRetryingProcessingId(null);
+      }
+    },
+    [restartProcessing],
+  );
+
   return (
     <div>
       <div
@@ -786,6 +852,10 @@ export default function DocumentsPage() {
           <DocList
             docs={filteredDocs}
             loading={docLoading}
+            pagination={pagination}
+            processingOutcomes={processingOutcomes}
+            onRetryProcessing={isAdmin ? handleRetryProcessing : undefined}
+            retryingProcessingId={retryingProcessingId}
             onEdit={openEditDoc}
             onDelete={handleDeleteDoc}
             onOpenSource={(record) => void handleOpenSource(record)}

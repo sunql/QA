@@ -1,4 +1,4 @@
-"""seed_menu_config - 幂等 upsert 9 类 60 项菜单（共 69 行）。
+"""seed_menu_config - 幂等 upsert 9 类 61 项菜单（共 70 行）。
 
 与 AppLayout 的旧 key 一一对应；feat-rbac-identity 追加 4 个 RBAC 管理页
 （用户/角色/组织/菜单）叶子项；feat-wiki-knowledge 追加 1 个一级类
@@ -7,7 +7,7 @@
 （研究会话/研究对比）；P5 Workflow 追加 3 个叶子项（工作流实例/待办审批/
 工作流定义）；M4 追加 1 个一级类「采购协同」+ 5 个叶子项（询价草稿/绑定向导/
 知识检索/采购 Copilot/待到货明细）+ 采购 Agent 场景；催货闭环追加 1 个叶子项
-（催货单 /procurement/chase）。
+（催货单 /procurement/chase）；A5 追加 1 个叶子项（检索评估 /retrieval-evals）。
 
 UI 优先策略：本 seed 只在「行不存在」时 INSERT 默认值；行已存在时
 **不覆盖任何 UI 可编辑字段**（label_key / icon_code / path / visible /
@@ -118,6 +118,8 @@ ITEMS: list[dict[str, Any]] = [
     {"parent": "section.foundation", "code": "item.usage", "label_key": "menu.item.usage", "icon_code": "dashboard", "sort_order": 430, "path": "/usage"},
     {"parent": "section.foundation", "code": "item.graph", "label_key": "menu.item.graph", "icon_code": "apartment", "sort_order": 440, "path": "/graph"},
     {"parent": "section.foundation", "code": "item.vectors", "label_key": "menu.item.vectors", "icon_code": "heart", "sort_order": 450, "path": "/vectors"},
+    # A5 检索评估：只读基准页（列表 / 详情 / 两次运行对比）
+    {"parent": "section.foundation", "code": "item.retrievalEval", "label_key": "menu.item.retrievalEval", "icon_code": "experiment", "sort_order": 460, "path": "/retrieval-evals"},
     # AuditSecurity 下不再有 adminFeatureRules（已搬到 bizConfig 365）
     # System Config（feat-rbac-identity：RBAC 管理 4 页归位 → 用户/角色/组织/菜单）
     {"parent": "section.systemConfig", "code": "item.models", "label_key": "menu.item.models", "icon_code": "api", "sort_order": 510, "path": "/models"},

@@ -79,6 +79,7 @@ import type { EntityType } from "../types/entityMapping";
 import { DocumentQaPanel } from "../components/documents/DocumentQaPanel";
 import DocumentUploadModal from "../components/documents/DocumentUploadModal";
 import DocumentVersionDrawer from "../components/documents/DocumentVersionDrawer";
+import DocumentParseDrawer from "../components/documents/DocumentParseDrawer";
 import { DocumentProcessingStatus } from "../components/documents/DocumentProcessingStatus";
 import { useDocumentProcessingPolling } from "../components/documents/useDocumentProcessingPolling";
 import type { ProcessingOutcome } from "../components/documents/useDocumentProcessingPolling";
@@ -158,6 +159,7 @@ function DocList({
   retryingProcessingId,
   onOpenVersion,
   onOpenVersions,
+  onOpenParse,
   onEdit,
   onDelete,
   onOpenSource,
@@ -177,6 +179,8 @@ function DocList({
   onOpenVersion?: (record: DocumentRead) => void;
   /** 版本历史（所有有密级权限的用户可见）。 */
   onOpenVersions: (record: DocumentRead) => void;
+  /** 解析块（批 2a，所有有密级权限的用户可见；修正按钮在抽屉内按 admin 显隐）。 */
+  onOpenParse: (record: DocumentRead) => void;
   onEdit: (record: DocumentRead) => void;
   onDelete: (id: number) => void;
   onOpenSource: (record: DocumentRead) => void;
@@ -295,6 +299,9 @@ function DocList({
           )}
           <Button size="small" onClick={() => onOpenVersions(record)}>
             版本历史
+          </Button>
+          <Button size="small" onClick={() => onOpenParse(record)}>
+            解析块
           </Button>
           <Button size="small" onClick={() => onEdit(record)}>
             {t("common.edit")}
@@ -519,6 +526,8 @@ export default function DocumentsPage() {
   // 换版弹窗（admin）/ 版本历史抽屉（批 1）
   const [versionModalDoc, setVersionModalDoc] = useState<DocumentRead | null>(null);
   const [versionDrawerDoc, setVersionDrawerDoc] = useState<DocumentRead | null>(null);
+  // 解析块抽屉（批 2a，所有人可见；内部复核按钮按 admin 显隐）
+  const [parseDrawerDoc, setParseDrawerDoc] = useState<DocumentRead | null>(null);
 
   // Relations tab
   const [relations, setRelations] = useState<DocEntityRelationRead[]>([]);
@@ -877,6 +886,7 @@ export default function DocumentsPage() {
             retryingProcessingId={retryingProcessingId}
             onOpenVersion={isAdmin ? setVersionModalDoc : undefined}
             onOpenVersions={setVersionDrawerDoc}
+            onOpenParse={setParseDrawerDoc}
             onEdit={openEditDoc}
             onDelete={handleDeleteDoc}
             onOpenSource={(record) => void handleOpenSource(record)}
@@ -1018,6 +1028,14 @@ export default function DocumentsPage() {
         catalogId={versionDrawerDoc?.id ?? null}
         documentName={versionDrawerDoc?.documentName ?? null}
         onClose={() => setVersionDrawerDoc(null)}
+      />
+
+      {/* 解析块（批 2a，所有人只读；admin 可复核修正） */}
+      <DocumentParseDrawer
+        open={parseDrawerDoc !== null}
+        catalogId={parseDrawerDoc?.id ?? null}
+        documentName={parseDrawerDoc?.documentName ?? null}
+        onClose={() => setParseDrawerDoc(null)}
       />
 
       {/* Relation create modal */}

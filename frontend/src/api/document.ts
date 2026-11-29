@@ -554,6 +554,130 @@ export async function listDocumentVersions(
   return res.data;
 }
 
+// ---------------------------------------------------------------------------
+// 解析产物（批 2a：解析 run 清单 + 块分页 + 块复核）
+// ---------------------------------------------------------------------------
+
+/** 解析运行质量状态：就绪 / 处理中 / 失败。 */
+export type ParseQualityStatus = "READY" | "PENDING" | "FAILED";
+
+/** 块复核状态：未复核 / 已确认 / 已修正。 */
+export type BlockReviewStatus = "AUTO" | "CONFIRMED" | "CORRECTED";
+
+/** 块复核动作：确认 / 修正。 */
+export type BlockReviewAction = "CONFIRM" | "CORRECT";
+
+/** 解析运行行（GET .../runs，run_no 降序；GET .../blocks 的 `run` 字段同源）。 */
+export interface ParseRunRow {
+  id: number;
+  runNo: number;
+  parserName: string;
+  schemaVersion: string;
+  blockCount: number;
+  pageCount: number | null;
+  qualityStatus: ParseQualityStatus;
+  supersedesId: number | null;
+  createdAt: string | null;
+}
+
+/** 块定位（JSONB；各字段可空）。 */
+export interface ParseBlockLocator {
+  page?: number | null;
+  paragraphNo?: number | null;
+  sectionName?: string | null;
+}
+
+/** 解析块行（GET .../blocks）。 */
+export interface ParseBlockRow {
+  blockId: string;
+  blockNo: number;
+  blockType: string;
+  text: string;
+  originalText: string;
+  locator: ParseBlockLocator | null;
+  revision: number;
+  reviewStatus: BlockReviewStatus;
+}
+
+/** 块分页响应：游标 = 本页最后一块的 block_no（null = 没有下一页）。 */
+export interface ParseBlocksPage {
+  run: ParseRunRow;
+  blocks: ParseBlockRow[];
+  nextCursor: number | null;
+}
+
+/** 块分页查询参数（undefined 的键由 axios 自动丢弃）。 */
+export interface ParseBlockQuery {
+  runId?: number;
+  page?: number;
+  blockType?: string;
+  limit?: number;
+  cursor?: number;
+}
+
+/** 块复核请求体（expectedRevision 必填：防 CAS 盲写）。 */
+export interface ParseBlockReviewBody {
+  action: BlockReviewAction;
+  correctedText?: string;
+  expectedRevision: number;
+}
+
+/** 解析运行清单（run_no 降序，含 FAILED / PENDING）。 */
+export async function listParseRuns(
+  catalogId: number,
+  versionId: number,
+): Promise<ParseRunRow[]> {
+  const res = await httpClient.get<ParseRunRow[]>(
+    `${BASE}/${catalogId}/versions/${versionId}/runs`,
+  );
+  return res.data;
+}
+
+/**
+ * 解析块分页（block_no 升序）。
+ *
+ * 不传 `runId` 时后端缺省取**最新 READY run**；版本没有 READY run ⇒ 404。
+ * 续传把上一页的 `nextCursor` 传回 `cursor`。
+ */
+export async function listParseBlocks(
+  catalogId: number,
+  versionId: number,
+  opts: ParseBlockQuery = {},
+): Promise<ParseBlocksPage> {
+  const res = await httpClient.get<ParseBlocksPage>(
+    `${BASE}/${catalogId}/versions/${versionId}/blocks`,
+    {
+      params: {
+        runId: opts.runId,
+        page: opts.page,
+        blockType: opts.blockType,
+        limit: opts.limit,
+        cursor: opts.cursor,
+      },
+    },
+  );
+  return res.data;
+}
+
+/**
+ * 块复核（CONFIRM / CORRECT，**admin-only**）。
+ *
+ * `expectedRevision` 必须带客户端读到的当前值：与服务端不符 ⇒ 409
+ *（「块已被他人修订，请刷新后重试」），由调用方 `pickErrorMessage` 展示。
+ */
+export async function reviewParseBlock(
+  catalogId: number,
+  versionId: number,
+  blockId: string,
+  body: ParseBlockReviewBody,
+): Promise<void> {
+  await httpClient.post(
+    `${BASE}/${catalogId}/versions/${versionId}/blocks/${blockId}/review`,
+    body,
+  );
+}
+
+
 /** 语义检索文档 chunks。 */
 export async function searchDocuments(
   q: string,

@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import io
 import zipfile
 from collections.abc import Iterator
@@ -189,17 +190,70 @@ async def test_same_key_same_content_replays_receipt(
 
 
 async def test_same_key_different_content_409(
-    client: AsyncClient, asyncEnabled: None
+    client: AsyncClient, fakeMinio: _FakeMinio, asyncEnabled: None
 ) -> None:
-    """同键不同内容：409（幂等键复用了另一份内容）。"""
+    """同键不同内容：409（幂等键复用了另一份内容），且新对象被补偿删除。"""
     first = await _postDocx(client, key="k-3")
     assert first.status_code == 202, first.text
 
-    second = await _postDocx(
-        client, key="k-3", body=_docxBytes(body="<other/>")
-    )
+    otherBody = _docxBytes(body="<other/>")
+    second = await _postDocx(client, key="k-3", body=otherBody)
 
     assert second.status_code == 409, second.text
+    contentHash = hashlib.sha256(otherBody).hexdigest()
+    otherObject = f"sources/{contentHash[:2]}/{contentHash}/t.docx"
+    assert (_BUCKET, otherObject) not in fakeMinio.objects, (
+        "幂等冲突拒绝的请求不得留下孤儿对象"
+    )
+
+
+async def test_renamed_content_duplicate_409_removes_new_object(
+    client: AsyncClient, fakeMinio: _FakeMinio, asyncEnabled: None
+) -> None:
+    """同内容改文件名再传 ⇒ 内容去重 409，且新文件名对象必须被补偿删除。"""
+    body = _docxBytes()
+    first = await _postDocx(
+        client, key="k-dup-1", body=body, filename="a.docx"
+    )
+    assert first.status_code == 202, first.text
+
+    second = await _postDocx(
+        client, key="k-dup-2", body=body, filename="b.docx"
+    )
+    assert second.status_code == 409, second.text
+
+    contentHash = hashlib.sha256(body).hexdigest()
+    firstObject = f"sources/{contentHash[:2]}/{contentHash}/a.docx"
+    secondObject = f"sources/{contentHash[:2]}/{contentHash}/b.docx"
+    assert (_BUCKET, firstObject) in fakeMinio.objects, "已入库对象的源文件不应被误删"
+    assert (_BUCKET, secondObject) not in fakeMinio.objects, (
+        "被内容去重拒绝的改名上传不得留下孤儿对象"
+    )
+
+
+async def test_replay_with_renamed_filename_removes_new_object(
+    client: AsyncClient, fakeMinio: _FakeMinio, asyncEnabled: None
+) -> None:
+    """同键同内容重放（200）但文件名不同 ⇒ 新对象必须被补偿删除。"""
+    body = _docxBytes()
+    first = await _postDocx(
+        client, key="k-replay", body=body, filename="a.docx"
+    )
+    assert first.status_code == 202, first.text
+
+    second = await _postDocx(
+        client, key="k-replay", body=body, filename="b.docx"
+    )
+    assert second.status_code == 200, second.text
+    assert second.json() == first.json()
+
+    contentHash = hashlib.sha256(body).hexdigest()
+    firstObject = f"sources/{contentHash[:2]}/{contentHash}/a.docx"
+    secondObject = f"sources/{contentHash[:2]}/{contentHash}/b.docx"
+    assert (_BUCKET, firstObject) in fakeMinio.objects, "回执所指的源文件不应被误删"
+    assert (_BUCKET, secondObject) not in fakeMinio.objects, (
+        "重放请求不得留下改名产生的孤儿对象"
+    )
 
 
 async def test_magic_bytes_mismatch_400(client: AsyncClient, asyncEnabled: None) -> None:

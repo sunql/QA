@@ -19,8 +19,8 @@ from typing import Any
 import pytest
 from fastapi import HTTPException, UploadFile
 
+from app.infrastructure.object_storage import DEFAULT_BUCKET
 from app.services.document_receive import (
-    DEFAULT_BUCKET,
     DOCX_MIME,
     MAX_UPLOAD_BYTES,
     assertMagicBytes,

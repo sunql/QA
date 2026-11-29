@@ -698,56 +698,71 @@ async def uploadDocumentAsync(
     contentHash = received.content_hash
     fileSize = received.file_size
 
-    # 4) 幂等：同键同指纹重放回执；同键不同指纹 409
-    fingerprint = hashlib.sha256(
-        (contentHash + mime + (document_type or "")).encode("utf-8")
-    ).hexdigest()
-    intentStmt = select(DocumentUploadIntent).where(
-        DocumentUploadIntent.actor_scope == actorScope,
-        DocumentUploadIntent.idempotency_key == idemKey,
-    )
-    existingIntent = (
-        (await session.execute(intentStmt)).scalars().first()
-    )
-    if existingIntent is not None:
-        if existingIntent.request_fingerprint == fingerprint:
-            if existingIntent.response_ref:
-                response.status_code = status.HTTP_200_OK
-                return existingIntent.response_ref
+    def discardReceivedObject() -> None:
+        """事务开始前被拒绝/异常时，删除本请求新建的源对象（best-effort）。
+
+        内容寻址键包含文件名 ⇒ 同内容改文件名重传会写到**不同**对象名；
+        若不清理，被内容去重/幂等/重放拒绝的请求会永久泄漏源文件。
+        删除失败只记日志，绝不掩盖调用栈上正在传播的原异常。
+        """
+        if not received.created_object:
+            return
+        try:
+            deleteSourceObject(received.object_name)
+        except Exception:
+            logger.exception(
+                "补偿删除源对象失败（事务前）: objectName=%s",
+                received.object_name,
+            )
+
+    # 4-5) 幂等 / 内容去重预检。这些检查发生在其后事务 try 的补偿逻辑
+    # 之前 ⇒ 任何拒绝或抛错都必须自行清理 step 3 刚写入的对象。
+    try:
+        # 4) 幂等：同键同指纹重放回执；同键不同指纹 409
+        fingerprint = hashlib.sha256(
+            (contentHash + mime + (document_type or "")).encode("utf-8")
+        ).hexdigest()
+        intentStmt = select(DocumentUploadIntent).where(
+            DocumentUploadIntent.actor_scope == actorScope,
+            DocumentUploadIntent.idempotency_key == idemKey,
+        )
+        existingIntent = (
+            (await session.execute(intentStmt)).scalars().first()
+        )
+        if existingIntent is not None:
+            if existingIntent.request_fingerprint == fingerprint:
+                if existingIntent.response_ref:
+                    # 重放：回执指向首个请求的对象；本次若因改名在别的
+                    # 对象名写了一份新源文件，它不会被任何 catalog 引用。
+                    discardReceivedObject()
+                    response.status_code = status.HTTP_200_OK
+                    return existingIntent.response_ref
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="同幂等键的请求仍在处理中，请稍后重试",
+                )
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail="同幂等键的请求仍在处理中，请稍后重试",
+                detail="同幂等键但内容不同（幂等冲突）",
             )
-        # 不同指纹 ⇒ 本请求已按内容寻址落盘了一个新对象，而它不会被任何
-        # catalog 引用（马上 409）⇒ 补偿删除，恢复「被拒请求不留孤儿对象」。
-        if received.created_object:
-            try:
-                deleteSourceObject(received.object_name)
-            except Exception:
-                logger.exception(
-                    "补偿删除源对象失败（幂等冲突）: objectName=%s",
-                    received.object_name,
+
+        # 5) 内容去重预检（同一文件已入库 ⇒ 409）。
+        existingDoc = await service.findByContentHash(session, contentHash)
+        if existingDoc is not None:
+            raise ConflictError(
+                MSG_DOCUMENT_CONTENT_EXISTS.format(
+                    document_id=existingDoc.document_id
                 )
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="同幂等键但内容不同（幂等冲突）",
-        )
-
-    # 5) 内容去重预检（同一文件已入库 ⇒ 409）。内容寻址下同内容必落同一
-    # 对象名，接收管线「已存在则跳过」⇒ 被拒的重复上传不会新增对象。
-    existingDoc = await service.findByContentHash(session, contentHash)
-    if existingDoc is not None:
-        raise ConflictError(
-            MSG_DOCUMENT_CONTENT_EXISTS.format(
-                document_id=existingDoc.document_id
             )
-        )
 
-    objectName = received.object_name
-    storageUrl = received.object_url
-    createdObject = received.created_object
-    docId = document_id or f"DOC-{uuid.uuid4().hex[:12].upper()}"
-    docName = filename[:255]
+        objectName = received.object_name
+        storageUrl = received.object_url
+        createdObject = received.created_object
+        docId = document_id or f"DOC-{uuid.uuid4().hex[:12].upper()}"
+        docName = filename[:255]
+    except Exception:
+        discardReceivedObject()
+        raise
 
     try:
         # 6) 同事务：intent → catalog → job

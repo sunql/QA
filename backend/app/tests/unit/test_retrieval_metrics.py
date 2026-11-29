@@ -265,8 +265,8 @@ def test_compare_metrics_none_passthrough_and_delta() -> None:
         "negativeRejectRate",
     ]
     byKey = {row["metric"]: row for row in rows}
-    assert byKey["hitAt3"]["delta"] == pytest.approx(-0.1)
-    assert byKey["mrr"]["delta"] == pytest.approx(-0.05)
+    assert byKey["hitAt3"]["delta"] == pytest.approx(0.1)  # b - a（正 = 改善）
+    assert byKey["mrr"]["delta"] == pytest.approx(0.05)
     assert byKey["pageHitRate"] == {
         "metric": "pageHitRate",
         "a": None,
@@ -289,13 +289,67 @@ def test_compare_metrics_missing_keys_are_none() -> None:
 
     # Assert
     byKey = {row["metric"]: row for row in rows}
-    assert byKey["hitAt3"]["delta"] == pytest.approx(0.1)
+    assert byKey["hitAt3"]["delta"] == pytest.approx(-0.1)  # b(0.4) - a(0.5)
     assert byKey["pageHitRate"] == {
         "metric": "pageHitRate",
         "a": None,
         "b": None,
         "delta": None,
     }
+
+
+def test_multiple_expected_documents_uses_best_rank() -> None:
+    # Arrange：两个期望文档分别出现在 rank 2(DOC-B)/rank 4(DOC-A)
+    cases = [_positive("c", ["DOC-A", "DOC-B"])]
+    results = {
+        "c": [
+            _hit("DOC-X", 0.9),
+            _hit("DOC-B", 0.8),
+            _hit("DOC-Y", 0.7),
+            _hit("DOC-A", 0.6),
+        ]
+    }
+
+    # Act
+    metrics = computeMetrics(cases, results)
+
+    # Assert：取两个期望文档中的最佳排名 2
+    assert metrics.hitAt3 == 1.0
+    assert metrics.mrr == pytest.approx(0.5)
+
+
+def test_missing_results_entry_for_positive_counts_as_miss() -> None:
+    # Arrange：results 完全没有该正例的键
+    cases = [_positive("c", ["DOC-A"])]
+
+    # Act：不抛错，按未命中计
+    metrics = computeMetrics(cases, {})
+
+    # Assert
+    assert (metrics.hitAt3, metrics.hitAt5, metrics.mrr) == (0.0, 0.0, 0.0)
+    assert metrics.sampleCount == 1
+
+
+def test_sample_count_excludes_negative_cases() -> None:
+    # Arrange：2 正例 + 2 负例
+    cases = [
+        _positive("c1", ["DOC-A"]),
+        _positive("c2", ["DOC-B"]),
+        _negative("n1"),
+        _negative("n2"),
+    ]
+    results = {
+        "c1": [_hit("DOC-A", 0.9)],
+        "c2": [_hit("DOC-B", 0.9)],
+        "n1": [_hit("DOC-X", 0.1)],
+        "n2": [],
+    }
+
+    # Act
+    metrics = computeMetrics(cases, results)
+
+    # Assert：sampleCount = 正例数（hitAt/mrr 的分母），不是全部用例数
+    assert metrics.sampleCount == 2
 
 
 def test_eval_metrics_is_frozen() -> None:

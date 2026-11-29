@@ -31,6 +31,12 @@ METRIC_KEYS: tuple[str, ...] = (
 
 @dataclass(frozen=True)
 class EvalMetrics:
+    """一次评测的指标快照。
+
+    ``sampleCount`` = **正例数（不含负例）**，即 hitAt3/hitAt5/mrr 的分母；
+    与 ``RetrievalEvalRun.case_count``（全部用例，含负例）不同。
+    """
+
     hitAt3: float
     hitAt5: float
     mrr: float
@@ -100,11 +106,14 @@ def computeMetrics(
 
 
 def compareMetrics(a: dict, b: dict) -> list[dict]:
-    """逐指标比较两次运行；任一侧为 None（或不存该键）⇒ delta 为 None。"""
+    """逐指标比较两次运行；任一侧为 None（或不存该键）⇒ delta 为 None。
+
+    delta = b - a（正 = 相对 a 改善）。
+    """
     rows = []
     for key in METRIC_KEYS:
         valueA = a.get(key)
         valueB = b.get(key)
-        delta = valueA - valueB if valueA is not None and valueB is not None else None
+        delta = valueB - valueA if valueA is not None and valueB is not None else None
         rows.append({"metric": key, "a": valueA, "b": valueB, "delta": delta})
     return rows

@@ -14,6 +14,8 @@ from app.domain.document_pipeline_models import (
     VERSION_STATUS_PENDING,
     VERSION_STATUS_PUBLISHED,
     VERSION_STATUS_SUPERSEDED,
+    DocumentBlock,
+    DocumentParseRun,
     DocumentProcessingJob,
     DocumentUploadIntent,
     DocumentVersion,
@@ -154,3 +156,34 @@ def test_active_version_states_lookup_semantics() -> None:
     assert (
         ACTIVE_VERSION_STATES != (VERSION_STATUS_PENDING,)
     ), "查询语义需要看 PUBLISHED；只有索引谓词是 PENDING-only"
+
+
+# ---------------------------------------------------------------------------
+# 批 2a（0177）：解析运行清单 + 解析块行
+# ---------------------------------------------------------------------------
+
+
+def test_document_parse_run_fields_exist() -> None:
+    cols = {c.name for c in DocumentParseRun.__table__.columns}
+    assert cols == {
+        "id", "version_id", "run_no", "parser_name", "parser_config_hash",
+        "schema_version", "block_count", "page_count", "quality_status",
+        "supersedes_id", "error_code", "error_message",
+        "created_time", "updated_time",
+    }
+
+
+def test_document_block_fields_exist() -> None:
+    cols = {c.name for c in DocumentBlock.__table__.columns}
+    assert cols == {
+        "id", "parse_run_id", "block_no", "block_id", "block_type",
+        "text", "original_text", "locator", "section_path",
+        "revision", "review_status", "reviewed_by", "reviewed_at",
+        "created_time", "updated_time",
+    }
+
+
+def test_document_block_unique_constraints() -> None:
+    names = {i.name for i in DocumentBlock.__table__.indexes if i.unique}
+    assert "uq_document_block_no" in names
+    assert "uq_document_block_block_id" in names

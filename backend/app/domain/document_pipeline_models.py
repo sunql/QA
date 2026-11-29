@@ -17,7 +17,7 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 
 import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import JSONB
@@ -188,4 +188,108 @@ class DocumentVersion(Base, TimestampMixin):
     created_by: Mapped[str | None] = mapped_column(sa.String(64), nullable=True)
     status: Mapped[str] = mapped_column(
         sa.String(16), nullable=False, default=VERSION_STATUS_PENDING
+    )
+
+
+#: 解析运行状态机常量（CHECK 与迁移 0177 逐字一致）。
+PARSE_STATUS_PENDING = "PENDING"
+PARSE_STATUS_READY = "READY"
+PARSE_STATUS_FAILED = "FAILED"
+#: 块类型（当前仅 text；CHECK 与迁移 0177 逐字一致）
+BLOCK_TYPE_TEXT = "text"
+#: 复核状态机常量（CHECK 与迁移 0177 逐字一致）
+REVIEW_STATUS_AUTO = "AUTO"
+REVIEW_STATUS_CONFIRMED = "CONFIRMED"
+REVIEW_STATUS_CORRECTED = "CORRECTED"
+
+
+class DocumentParseRun(Base, TimestampMixin):
+    """解析运行清单（批 2a）：一次解析 = 一行，REINDEX 产生新 run。
+
+    supersedes_id 指向该版本**当前最新 run（任意状态，含 FAILED）**——审计链不断。
+    quality_status: PENDING（解析中）→ READY（落块完成）/ FAILED。
+    """
+
+    __tablename__ = "document_parse_run"
+
+    __table_args__ = (
+        sa.Index("uq_document_parse_run_no", "version_id", "run_no", unique=True),
+        sa.CheckConstraint(
+            "quality_status IN ('PENDING','READY','FAILED')",
+            name="ck_document_parse_run_status",
+        ),
+        sa.ForeignKeyConstraint(
+            ["version_id"],
+            ["document_version.id"],
+            name="fk_document_parse_run_version",
+        ),
+        # 自引用：新 run 记下被它取代的上一 run（含 FAILED），审计链不断
+        sa.ForeignKeyConstraint(
+            ["supersedes_id"],
+            ["document_parse_run.id"],
+            name="fk_document_parse_run_supersedes",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(BigIntPk, primary_key=True, autoincrement=True)
+    version_id: Mapped[int] = mapped_column(BigIntFk, nullable=False)
+    run_no: Mapped[int] = mapped_column(sa.Integer, nullable=False)
+    parser_name: Mapped[str] = mapped_column(sa.String(64), nullable=False)
+    parser_config_hash: Mapped[str] = mapped_column(sa.String(64), nullable=False)
+    schema_version: Mapped[int] = mapped_column(sa.Integer, nullable=False, default=1)
+    block_count: Mapped[int | None] = mapped_column(sa.Integer, nullable=True)
+    page_count: Mapped[int | None] = mapped_column(sa.Integer, nullable=True)
+    quality_status: Mapped[str] = mapped_column(
+        sa.String(16), nullable=False, default=PARSE_STATUS_PENDING
+    )
+    supersedes_id: Mapped[int | None] = mapped_column(BigIntFk, nullable=True)
+    error_code: Mapped[str | None] = mapped_column(sa.String(64), nullable=True)
+    error_message: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+
+
+class DocumentBlock(Base, TimestampMixin):
+    """解析块行（批 2a）：统一 JSON 的 DB 形态，复核修订的本体。
+
+    text = 当前文本（修正后为新文本）；original_text = 初始识别文本（不可变）。
+    revision 为复核 CAS 版本号（CORRECT +1，CONFIRM 不变）。
+    """
+
+    __tablename__ = "document_block"
+
+    __table_args__ = (
+        sa.Index("uq_document_block_no", "parse_run_id", "block_no", unique=True),
+        sa.Index("uq_document_block_block_id", "parse_run_id", "block_id", unique=True),
+        sa.Index("ix_document_block_review", "parse_run_id", "review_status"),
+        sa.CheckConstraint(
+            "block_type IN ('text')", name="ck_document_block_type"
+        ),
+        sa.CheckConstraint(
+            "review_status IN ('AUTO','CONFIRMED','CORRECTED')",
+            name="ck_document_block_review_status",
+        ),
+        sa.ForeignKeyConstraint(
+            ["parse_run_id"],
+            ["document_parse_run.id"],
+            name="fk_document_block_run",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(BigIntPk, primary_key=True, autoincrement=True)
+    parse_run_id: Mapped[int] = mapped_column(BigIntFk, nullable=False)
+    block_no: Mapped[int] = mapped_column(sa.Integer, nullable=False)
+    block_id: Mapped[str] = mapped_column(sa.String(32), nullable=False)
+    block_type: Mapped[str] = mapped_column(
+        sa.String(16), nullable=False, default=BLOCK_TYPE_TEXT
+    )
+    text: Mapped[str] = mapped_column(sa.Text, nullable=False)
+    original_text: Mapped[str] = mapped_column(sa.Text, nullable=False)
+    locator: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    section_path: Mapped[list | None] = mapped_column(JSONB, nullable=True)
+    revision: Mapped[int] = mapped_column(sa.Integer, nullable=False, default=0)
+    review_status: Mapped[str] = mapped_column(
+        sa.String(16), nullable=False, default=REVIEW_STATUS_AUTO
+    )
+    reviewed_by: Mapped[str | None] = mapped_column(sa.String(64), nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(
+        sa.DateTime(timezone=True), nullable=True
     )

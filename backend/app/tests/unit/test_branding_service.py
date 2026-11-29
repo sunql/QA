@@ -28,6 +28,7 @@ from app.services.branding_service import (
     DEFAULT_BRAND_NAME,
     DEFAULT_BRAND_NAME_EN,
     DEFAULT_BRAND_SHORT_NAME,
+    DEFAULT_BRAND_TITLE,
     MAX_BRAND_NAME_LENGTH,
     MAX_BRAND_SHORT_NAME_LENGTH,
     MAX_BRAND_TITLE_LENGTH,
@@ -49,7 +50,8 @@ class TestResolveBranding:
         assert branding.brand_name == DEFAULT_BRAND_NAME
         assert branding.brand_name_en == DEFAULT_BRAND_NAME_EN
         assert branding.brand_short_name == DEFAULT_BRAND_SHORT_NAME
-        assert branding.brand_title == DEFAULT_BRAND_NAME
+        # 品牌改名后 title ≠ name：一行都没有时标题用**自己的**默认值。
+        assert branding.brand_title == DEFAULT_BRAND_TITLE
 
     def test_configured_values_win(self) -> None:
         """DB 里有值 ⇒ 用 DB 的值。"""
@@ -78,6 +80,8 @@ class TestResolveBranding:
         assert branding.brand_name == DEFAULT_BRAND_NAME
         assert branding.brand_name_en == DEFAULT_BRAND_NAME_EN
         assert branding.brand_short_name == DEFAULT_BRAND_SHORT_NAME
+        # 主名空白 ⇒ 视为「未配置」⇒ 标题用源码默认，而不是空白/兜底主名。
+        assert branding.brand_title == DEFAULT_BRAND_TITLE
 
     def test_title_follows_name_when_not_configured(self) -> None:
         """`BRAND_TITLE` 未配置 ⇒ 跟随 `BRAND_NAME`（不是源码默认）。
@@ -119,9 +123,9 @@ class TestBrandSeed:
         assert seeded[BRAND_NAME_KEY] == DEFAULT_BRAND_NAME
         assert seeded[BRAND_NAME_EN_KEY] == DEFAULT_BRAND_NAME_EN
         assert seeded[BRAND_SHORT_NAME_KEY] == DEFAULT_BRAND_SHORT_NAME
-        # BRAND_TITLE 刻意播种为 NULL：语义是「未配置 ⇒ 跟随主名称」。
-        # 若播种成写死的主名，admin 改了主名却发现标题没跟着变，会以为功能坏了。
-        assert seeded[BRAND_TITLE_KEY] is None
+        # 品牌改名后 title ≠ name ⇒ 播种**自己的**默认标题（否则新装环境
+        # 标签页只显示短名，与前端兜底 / 静态 <title> 不一致）。
+        assert seeded[BRAND_TITLE_KEY] == DEFAULT_BRAND_TITLE
 
     def test_every_brand_seed_has_a_description(self) -> None:
         """admin 在配置页靠 description 理解这个键是干什么的。"""
@@ -181,7 +185,8 @@ class TestCrossStackDefaults:
             self._frontendConstant("DEFAULT_BRAND_SHORT_NAME")
             == DEFAULT_BRAND_SHORT_NAME
         )
-        assert self._frontendConstant("DEFAULT_BRAND_TITLE") == DEFAULT_BRAND_NAME
+        # 品牌改名后 title 是独立默认值（不再等于 name）。
+        assert self._frontendConstant("DEFAULT_BRAND_TITLE") == DEFAULT_BRAND_TITLE
 
     def test_frontend_truncation_limits_match_backend(self) -> None:
         """截断上限也必须两端一致。

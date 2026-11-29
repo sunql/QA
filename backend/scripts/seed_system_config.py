@@ -39,6 +39,7 @@ from app.services.branding_service import (
     DEFAULT_BRAND_NAME,
     DEFAULT_BRAND_NAME_EN,
     DEFAULT_BRAND_SHORT_NAME,
+    DEFAULT_BRAND_TITLE,
 )
 from app.services.chart_thresholds import (
     _CHART_HBAR_MIN_ROWS_DEFAULT,
@@ -94,9 +95,10 @@ CHART_CONFIG_SEEDS: tuple[tuple[str, str, str], ...] = (
 #: 漂移只可能来自「忘了把新键加进来」——由
 #: `app/tests/unit/test_branding_service.py::test_brand_seed_covers_all_brand_keys` 拦住。
 #:
-#: ⚠️ 唯一例外：`BRAND_TITLE` 播种为 **NULL（未配置）** —— 它的语义是
-#: 「未配置时跟随品牌主名称」。若播种成写死的主名，admin 改了主名却发现标题没跟着
-#: 变，会以为功能没生效。留空 + description 说明，是这里唯一诚实的表达。
+#: `BRAND_TITLE` 播种为 **源码默认标题**（品牌改名后 title ≠ name，播种 NULL 会
+#: 让新装的标签页只显示短名，与前端兜底 / 静态 `<title>` 不一致）。
+#: 「未配置时跟随主名」仍是运行时回落语义：行被**删除或清空**（NULL/空白）时
+#: `resolveBranding` 会回落到已配置的 `BRAND_NAME`（见 `branding_service`）。
 BRAND_CONFIG_SEEDS: tuple[tuple[str, str | None, str], ...] = (
     (
         BRAND_NAME_KEY,
@@ -115,8 +117,8 @@ BRAND_CONFIG_SEEDS: tuple[tuple[str, str | None, str], ...] = (
     ),
     (
         BRAND_TITLE_KEY,
-        None,
-        "浏览器标签页标题；留空则跟随「品牌主名称」（超 128 字符会被截断）",
+        DEFAULT_BRAND_TITLE,
+        "浏览器标签页标题；清空则跟随「品牌主名称」（超 128 字符会被截断）",
     ),
 )
 

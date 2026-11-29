@@ -30,6 +30,7 @@ from app.services.branding_service import (
     DEFAULT_BRAND_NAME,
     DEFAULT_BRAND_NAME_EN,
     DEFAULT_BRAND_SHORT_NAME,
+    DEFAULT_BRAND_TITLE,
 )
 
 
@@ -69,7 +70,7 @@ class TestBrandingApi:
         assert body["brandName"] == DEFAULT_BRAND_NAME
         assert body["brandNameEn"] == DEFAULT_BRAND_NAME_EN
         assert body["brandShortName"] == DEFAULT_BRAND_SHORT_NAME
-        assert body["brandTitle"] == DEFAULT_BRAND_NAME
+        assert body["brandTitle"] == DEFAULT_BRAND_TITLE
 
     async def test_reflects_configured_values(self, client, dbSession) -> None:
         """DB 里配了就生效（免发版改品牌的意义）。"""

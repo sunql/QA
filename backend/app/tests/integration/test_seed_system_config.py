@@ -24,6 +24,8 @@ from app.models.system_config import SystemConfig
 from app.services.branding_service import (
     BRAND_NAME_KEY,
     BRAND_TITLE_KEY,
+    DEFAULT_BRAND_NAME,
+    DEFAULT_BRAND_TITLE,
 )
 from app.services.chart_thresholds import (
     _CHART_HBAR_MIN_ROWS_DEFAULT,
@@ -188,12 +190,14 @@ class TestSeedBrandConfig:
         assert value == "泰鸿智云", "品牌种子覆盖了 admin 的值（语义反了）"
 
     @pytest.mark.asyncio
-    async def test_seed_title_is_null_so_it_follows_name(
+    async def test_seed_title_uses_source_default(
         self, pgFactory: async_sessionmaker[AsyncSession]
     ) -> None:
-        """`BRAND_TITLE` 播种为 NULL ⇒ 未配置时跟随 `BRAND_NAME`。
+        """`BRAND_TITLE` 播种为源码默认标题（品牌改名后 title ≠ name）。
 
-        若播种成写死的主名，改了主名却发现标题没跟着变 ⇒ 功能看起来没生效。
+        「未配置 ⇒ 跟随主名」仍是运行时回落语义（行被删除/清空时生效），
+        但**新装环境的种子行**必须自带完整标题，否则标签页只显示短名，
+        与前端兜底 / 静态 `<title>` 不一致。
         """
         await seed_brand_config(pgFactory)
 
@@ -212,8 +216,8 @@ class TestSeedBrandConfig:
                     )
                 )
             ).scalar_one()
-        assert value is None
-        assert name is not None
+        assert value == DEFAULT_BRAND_TITLE
+        assert name == DEFAULT_BRAND_NAME
 
 
 class TestSeedChaseLetterConfig:

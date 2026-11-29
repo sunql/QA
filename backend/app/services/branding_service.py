@@ -2,14 +2,14 @@
 
 系统标题 / 名称的**运行时 SSOT** 是 `system_config` 表的 4 行：
 
-===============  ===================================  ==================
+===============  ===================================  ============================
 key              含义                                 默认值
-===============  ===================================  ==================
-BRAND_NAME       品牌主名称（中文）                    泰鸿智脑
-BRAND_NAME_EN    品牌英文名                           Taihong ZhiNao
-BRAND_SHORT_NAME 侧边栏折叠态缩写                     TH
-BRAND_TITLE      浏览器标签页标题                     泰鸿智脑
-===============  ===================================  ==================
+===============  ===================================  ============================
+BRAND_NAME       品牌主名称（中文）                    Easy AI Plat
+BRAND_NAME_EN    品牌英文名                           Easy AI Plat
+BRAND_SHORT_NAME 侧边栏折叠态缩写                     EA
+BRAND_TITLE      浏览器标签页标题                      Easy AI Plat · 企业智能平台
+===============  ===================================  ============================
 
 为什么落在 `system_config` 而不是构建期环境变量：品牌名是**运维参数**（不同交付
 环境写不同名字），走 admin「系统配置」页改一行即可，不必重新构建前端镜像。
@@ -20,8 +20,10 @@ BRAND_TITLE      浏览器标签页标题                     泰鸿智脑
 2. 本模块的 `DEFAULT_*` —— 行缺失 / 空值时的源码默认值；
 3. 前端 `src/branding/defaults.ts` —— 后端不可达时的最后兜底（首屏零闪烁）。
 
-⚠️ `BRAND_TITLE` 未配置时回落 **`BRAND_NAME`**（不是回落源码默认）⇒ 改了主名
-时标签页标题自动跟随；两者都没配才回落到源码默认。
+⚠️ `BRAND_TITLE` 未配置时回落 **已配置的 `BRAND_NAME`**（不是回落源码默认）⇒
+改了主名时标签页标题自动跟随；`BRAND_NAME` 也没配才回落到
+`DEFAULT_BRAND_TITLE`（品牌改名后 title 与 name 不再是同一个字符串，不能再
+拿兜底主名当标题）。
 
 ⚠️ 读取路径**永远不抛错**：品牌名配错不该让整个页面 500。取不到值就退回默认，
 超长值截断（防止 admin 贴了一段长文本把侧边栏撑爆）。
@@ -60,9 +62,11 @@ BRAND_KEYS: tuple[str, ...] = (
 # 源码默认值（行缺失时的回落）
 # ---------------------------------------------------------------------------
 
-DEFAULT_BRAND_NAME = "泰鸿智脑"
-DEFAULT_BRAND_NAME_EN = "Taihong ZhiNao"
-DEFAULT_BRAND_SHORT_NAME = "TH"
+DEFAULT_BRAND_NAME = "Easy AI Plat"
+DEFAULT_BRAND_NAME_EN = "Easy AI Plat"
+DEFAULT_BRAND_SHORT_NAME = "EA"
+#: 标题默认值：BRAND_TITLE 与 BRAND_NAME 都未配置时使用（与前端兜底逐字一致）。
+DEFAULT_BRAND_TITLE = "Easy AI Plat · 企业智能平台"
 
 #: 长度上限（防御 admin 误贴超长文本撑爆布局）。
 MAX_BRAND_NAME_LENGTH = 64
@@ -78,6 +82,20 @@ class Branding:
     brand_name_en: str
     brand_short_name: str
     brand_title: str
+
+
+def _configuredValue(value: str | None, maxLength: int) -> str:
+    """只取**确实配置了**的值（去空白/截断）；未配置或空白 ⇒ 空串。
+
+    标题回落链需要区分「`BRAND_NAME` 没配」与「配了」—— 没配时才使用
+    `DEFAULT_BRAND_TITLE`；配了则跟随主名（admin 改主名，标题自动跟着变）。
+    """
+    if value is None:
+        return ""
+    trimmed = value.strip()
+    if not trimmed:
+        return ""
+    return trimmed[:maxLength]
 
 
 def _sanitize(value: str | None, fallback: str, maxLength: int) -> str:
@@ -110,9 +128,16 @@ def resolveBranding(values: dict[str, str | None]) -> Branding:
         DEFAULT_BRAND_SHORT_NAME,
         MAX_BRAND_SHORT_NAME_LENGTH,
     )
-    # 标题回落链：BRAND_TITLE → BRAND_NAME → 源码默认
+    # 标题回落链：BRAND_TITLE → 已配置的 BRAND_NAME → DEFAULT_BRAND_TITLE。
+    # 注意不能用上面回落后的 `name`：品牌改名后 title ≠ name，让「兜底主名」
+    # 顶替标题会让标签页只显示短名（与前端兜底 / 静态 <title> 不一致）。
+    configuredName = _configuredValue(
+        values.get(BRAND_NAME_KEY), MAX_BRAND_NAME_LENGTH
+    )
     title = _sanitize(
-        values.get(BRAND_TITLE_KEY), name, MAX_BRAND_TITLE_LENGTH
+        values.get(BRAND_TITLE_KEY),
+        configuredName or DEFAULT_BRAND_TITLE,
+        MAX_BRAND_TITLE_LENGTH,
     )
     return Branding(
         brand_name=name,

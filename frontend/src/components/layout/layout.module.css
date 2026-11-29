@@ -293,7 +293,7 @@
   flex-direction: column;
   border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: var(--border-radius-lg);
-  background: rgba(20, 37, 65, 0.86);
+  background: rgba(20, 37, 65, 0.94);
   box-shadow: var(--shadow-popover);
   z-index: var(--z-nav-popover);
   outline: none;

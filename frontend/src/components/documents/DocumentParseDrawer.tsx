@@ -18,29 +18,16 @@ import {
   reviewParseBlock,
   type BlockReviewAction,
   type BlockReviewStatus,
-  type ParseBlockLocator,
   type ParseBlockRow,
-  type ParseQualityStatus,
   type ParseRunRow,
 } from "../../api/document";
 import { useAuthStore } from "../../stores/authStore";
+import { REVIEW_STATUS_TAG, RUN_STATUS_TAG, formatLocator } from "../../utils/documentParseDisplay";
 
 /** 每页块数（后端上限 100）。 */
 const BLOCK_PAGE_LIMIT = 50;
 /** 修正文本 / 原文对照的最大展示高度。 */
 const ORIGINAL_TEXT_MAX_HEIGHT = 96;
-
-const RUN_STATUS_TAG: Record<ParseQualityStatus, { color: string; label: string }> = {
-  READY: { color: "green", label: "READY" },
-  PENDING: { color: "blue", label: "PENDING" },
-  FAILED: { color: "red", label: "FAILED" },
-};
-
-const REVIEW_STATUS_TAG: Record<BlockReviewStatus, { color: string; label: string }> = {
-  AUTO: { color: "default", label: "AUTO" },
-  CONFIRMED: { color: "green", label: "CONFIRMED" },
-  CORRECTED: { color: "blue", label: "CORRECTED" },
-};
 
 export interface DocumentParseDrawerProps {
   open: boolean;
@@ -58,14 +45,6 @@ async function resolvePublishedVersion(catalogId: number): Promise<number | null
   const rows = await listDocumentVersions(catalogId);
   const published = rows.find((row) => row.status === "PUBLISHED");
   return published?.id ?? null;
-}
-
-function formatLocator(locator: ParseBlockLocator | null): string {
-  if (!locator) return "—";
-  const parts: string[] = [];
-  if (locator.page != null) parts.push(`第 ${locator.page} 页`);
-  if (locator.sectionName) parts.push(locator.sectionName);
-  return parts.length > 0 ? parts.join(" · ") : "—";
 }
 
 export default function DocumentParseDrawer({
@@ -142,8 +121,9 @@ export default function DocumentParseDrawer({
     void loadAll();
   }, [open, loadAll]);
 
-  const reloadBlocks = useCallback(async (): Promise<void> => {
-    if (catalogId == null || resolvedVersionId == null || selectedRunId == null) return;
+  /** 刷新当前 run 的块列表；返回刷新后的块（供复核失败后同步弹窗快照）。 */
+  const reloadBlocks = useCallback(async (): Promise<ParseBlockRow[] | null> => {
+    if (catalogId == null || resolvedVersionId == null || selectedRunId == null) return null;
     try {
       const page = await listParseBlocks(catalogId, resolvedVersionId, {
         runId: selectedRunId,
@@ -152,8 +132,10 @@ export default function DocumentParseDrawer({
       setRunMeta(page.run);
       setBlocks(page.blocks);
       setNextCursor(page.nextCursor);
+      return page.blocks;
     } catch (error: unknown) {
       void message.error(pickErrorMessage(error) ?? "刷新解析块失败");
+      return null;
     }
   }, [catalogId, resolvedVersionId, selectedRunId]);
 
@@ -211,6 +193,7 @@ export default function DocumentParseDrawer({
   ): Promise<void> => {
     if (catalogId == null || resolvedVersionId == null) return;
     setSubmitting(true);
+    let failed = false;
     try {
       await reviewParseBlock(catalogId, resolvedVersionId, block.blockId, {
         action,
@@ -221,11 +204,21 @@ export default function DocumentParseDrawer({
       setCorrecting(null);
     } catch (error: unknown) {
       // 409 CAS 冲突 / 422 校验：展示后端文案，绝不静默
+      failed = true;
       void message.error(pickErrorMessage(error) ?? "复核失败，请刷新后重试");
     } finally {
       setSubmitting(false);
       // 成功与失败都刷新：409 后拿到他人修订的最新 revision
-      await reloadBlocks();
+      const freshBlocks = await reloadBlocks();
+      if (action === "CORRECT" && failed) {
+        // 「请刷新后重试」必须原地可用：把弹窗快照同步到刷新后的行，
+        // 否则旧 revision 原样重试会永远 409。刷新后找不到该块（不在首屏）
+        // ⇒ 关闭弹窗，让列表中的最新行驱动重试。
+        const freshRow =
+          freshBlocks?.find((row) => row.blockId === block.blockId) ?? null;
+        setCorrecting(freshRow);
+        setCorrectionText(freshRow?.text ?? "");
+      }
     }
   };
 
@@ -272,29 +265,37 @@ export default function DocumentParseDrawer({
     },
   ];
 
-  if (isAdmin) {
-    columns.push({
-      title: "操作",
-      key: "actions",
-      width: 150,
-      render: (_: unknown, row: ParseBlockRow) => (
-        <Space>
-          <Button
-            size="small"
-            onClick={() => {
-              setCorrecting(row);
-              setCorrectionText(row.text);
-            }}
-          >
-            修正
-          </Button>
-          <Button size="small" onClick={() => void submitReview(row, "CONFIRM")}>
-            确认
-          </Button>
-        </Space>
-      ),
-    });
-  }
+  const adminColumn: ColumnsType<ParseBlockRow>[number] = {
+    title: "操作",
+    key: "actions",
+    width: 150,
+    render: (_: unknown, row: ParseBlockRow) => (
+      <Space>
+        <Button
+          size="small"
+          disabled={submitting}
+          onClick={() => {
+            setCorrecting(row);
+            setCorrectionText(row.text);
+          }}
+        >
+          修正
+        </Button>
+        {/* 提交中禁用：后端行锁只护 CORRECT，双击 CONFIRM 会写两条审计 */}
+        <Button
+          size="small"
+          loading={submitting}
+          disabled={submitting}
+          onClick={() => void submitReview(row, "CONFIRM")}
+        >
+          确认
+        </Button>
+      </Space>
+    ),
+  };
+  const allColumns: ColumnsType<ParseBlockRow> = isAdmin
+    ? [...columns, adminColumn]
+    : columns;
 
   const runOptions = runs.map((run) => ({
     value: run.id,
@@ -357,7 +358,7 @@ export default function DocumentParseDrawer({
             size="small"
             loading={loading}
             dataSource={blocks}
-            columns={columns}
+            columns={allColumns}
             pagination={false}
             scroll={{ x: 820 }}
             locale={{ emptyText: "暂无解析块（该版本可能尚未解析完成）" }}

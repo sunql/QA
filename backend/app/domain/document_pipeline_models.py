@@ -293,3 +293,35 @@ class DocumentBlock(Base, TimestampMixin):
     reviewed_at: Mapped[datetime | None] = mapped_column(
         sa.DateTime(timezone=True), nullable=True
     )
+
+
+class RetrievalEvalRun(Base, TimestampMixin):
+    """检索评估运行快照（A5）。
+
+    一行 = 一次 run_eval 的结果；golden 集与语料是仓内 JSON/文件（SSOT），
+    本表只存快照与门槛判定，供只读页展示与两次运行对比。
+    """
+
+    __tablename__ = "retrieval_eval_run"
+
+    id: Mapped[int] = mapped_column(BigIntPk, primary_key=True, autoincrement=True)
+    #: 本次运行开始时间（timestamptz，与仓内快照列同口径）
+    run_at: Mapped[datetime] = mapped_column(
+        sa.DateTime(timezone=True), nullable=False
+    )
+    #: golden 集版本号（仓内 golden JSON 自带版本，随用例集变更递增）
+    golden_version: Mapped[int] = mapped_column(sa.Integer, nullable=False)
+    #: 运行时代码版本（可空：本地未提交树/无 git 环境）
+    git_sha: Mapped[str | None] = mapped_column(sa.String(40), nullable=True)
+    #: 本次评估用例数
+    case_count: Mapped[int] = mapped_column(sa.Integer, nullable=False)
+    #: 本次评估语料文档数
+    corpus_doc_count: Mapped[int] = mapped_column(sa.Integer, nullable=False)
+    #: 四项指标快照（JSONB：指标名 → 值）
+    metrics: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    #: 门槛判定结果（全部指标达标才为 true）
+    passed: Mapped[bool] = mapped_column(sa.Boolean, nullable=False)
+    #: 失败明细（JSONB：未达标指标/失败用例；全达标时为 NULL）
+    failures: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    #: 运行耗时毫秒（观测用）
+    duration_ms: Mapped[int] = mapped_column(sa.Integer, nullable=False)

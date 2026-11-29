@@ -10,7 +10,13 @@
 
 页号/段号不是手填的：PDF 写盘后用 pypdf 回读、DOCX 用 python-docx 回读，
 按文档里的锚点短语定位。这样 expectedPages 永远与真实产物一致，不会因为
-模板改了一行文字就静默错位。
+模板改了一行文字就静默错位。``locatorAnchors`` 随用例写入 golden，供测试
+在**已提交产物**上复算同一套定位。
+
+问题一律用业务属性（供应商、物料、制度概念词）定位文档，不出现
+``DOC-EVAL-xxx`` 业务编号——否则检索命中会退化成字符串套路，基准测不出
+真实的语义检索回归。生成期用 ``validateAttributeUniqueness`` 校验每个问题
+的属性在同类型语料中只命中期望文档。
 """
 
 from __future__ import annotations
@@ -36,6 +42,7 @@ from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Table, T
 from scripts.eval.corpus_specs import (
     CROSS_PAGE_INDICES,
     DISTRACTOR_CONTRACT_NOS,
+    DISTRACTOR_MATERIAL,
     DISTRACTOR_PAIR,
     DISTRACTOR_RATES,
     EXCEL_SPECS,
@@ -86,13 +93,18 @@ def buildCorpus(outDir: Path, seed: int = 42) -> CorpusBuild:
     cases = contractCases + policyCases + excelCases + _negativeCases()
     files = contractFiles + policyFiles + excelFiles
 
-    golden = {"seed": seed, "documents": documents, "cases": cases}
+    golden = {"version": 1, "seed": seed, "documents": documents, "cases": cases}
+    build = CorpusBuild(files=files, golden=golden)
+    violations = validateAttributeUniqueness(build)
+    if violations:
+        raise RuntimeError("用例属性唯一性校验失败：\n" + "\n".join(violations))
+
     goldenPath = outDir / "golden.json"
     goldenPath.write_text(
         json.dumps(golden, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )
-    return CorpusBuild(files=files, golden=golden)
+    return build
 
 
 # ---------------------------------------------------------------------------
@@ -124,19 +136,29 @@ def _buildContracts(corpusDir: Path, rng: random.Random) -> tuple[list[dict], li
                 "securityLevel": params["securityLevel"],
                 "supplier": params["supplier"],
                 "material": params["material"],
+                "amount": params["amount"],
+                "penaltyRate": params["rate"],
             }
         )
 
         penaltyAnchors = ["6.1", "6.2"] if params["crossPage"] else [params["rate"]]
+        matchAttributes: dict = {
+            "supplier": params["supplier"],
+            "material": params["material"],
+        }
+        if idx in DISTRACTOR_PAIR:
+            matchAttributes["penaltyRate"] = params["rate"]
         cases.append(
             _makeCase(
                 f"c-{len(cases) + 1:03d}",
                 "contract",
-                _penaltyQuestion(idx, docId, params),
+                _penaltyQuestion(idx, params),
                 [docId],
                 _pdfPagesWith(path, penaltyAnchors),
                 [],
+                locatorAnchors=penaltyAnchors,
                 securityLevel=params["securityLevel"],
+                matchAttributes=matchAttributes,
             )
         )
 
@@ -149,7 +171,9 @@ def _buildContracts(corpusDir: Path, rng: random.Random) -> tuple[list[dict], li
 
 
 def _contractParams(rng: random.Random, idx: int) -> dict:
-    material = rng.choice(MATERIALS)
+    # 每篇合同一种物料：问题靠 (供应商, 物料) 就能唯一定位文档，
+    # 不靠首段的 DOC-EVAL-xxx 业务编号（那会让检索命中变成字符串套路）
+    material = MATERIALS[idx]
     qty = rng.choice((80, 120, 160, 200))
     unitPrice = rng.randint(40, 220) * 50
     signDate = _BASE_SIGN_DATE + timedelta(days=idx * 13)
@@ -176,18 +200,18 @@ def _contractParams(rng: random.Random, idx: int) -> dict:
     }
 
 
-def _penaltyQuestion(idx: int, docId: str, params: dict) -> str:
-    """违约金问题。干扰对不点名文档编号，改用"物料 + 费率"区分两份近似合同。
+def _penaltyQuestion(idx: int, params: dict) -> str:
+    """违约金问题。按（供应商 + 物料）定位文档，不点名 DOC-EVAL 业务编号。
 
-    点名 DOC-EVAL-xxx 会让检索靠首段元数据"作弊"命中；干扰对的考察点是
-    能不能靠**关键数字**把 80% 相似的孪生合同分开。
+    干扰对两份合同共享（供应商, 物料），靠问题里引用的**费率**区分；
+    这正是孪生合同要考察的语义分辨力。
     """
     if idx in DISTRACTOR_PAIR:
         return (
             f"华信实业供应的{params['material']}有两份采购合同，"
             f"约定逾期交货扣款为每日 {params['rate']} 的是哪一份？"
         )
-    return f"合同 {docId}（{params['supplier']}）约定的逾期交货扣款比例为每日多少？"
+    return f"供应商{params['supplier']}供应的{params['material']}采购合同约定的逾期交货扣款比例为每日多少？"
 
 
 def _applyDistractorPair(paramsList: list[dict]) -> None:
@@ -199,7 +223,7 @@ def _applyDistractorPair(paramsList: list[dict]) -> None:
             "supplier": "华信实业",
             # 专用物料：保证"冷轧钢卷"只出现在这对孪生合同里，
             # 干扰力来自费率而非稀缺词
-            "material": "冷轧钢卷",
+            "material": DISTRACTOR_MATERIAL,
             "qty": 160,
             "unitPrice": 8000,
             "amount": 160 * 8000,
@@ -308,48 +332,33 @@ def _deliveryTable(params: dict) -> Table:
 
 def _contractExtraCase(idx: int, params: dict, path: Path, ordinal: int) -> dict | None:
     docId = params["id"]
+    matchAttributes = {"supplier": params["supplier"], "material": params["material"]}
+    subject = f"供应商{params['supplier']}供应的{params['material']}采购合同"
     if idx in (0, 3, 6, 11):
-        return _makeCase(
-            f"c-{ordinal + 1:03d}",
-            "contract",
-            f"合同 {docId} 约定的预付款比例是多少？",
-            [docId],
-            _pdfPagesWith(path, ["30%作为预付款"]),
-            [],
-            securityLevel=params["securityLevel"],
-        )
-    if idx in (1, 7):
-        firstBatch = params["batchDates"][0].isoformat()
-        return _makeCase(
-            f"c-{ordinal + 1:03d}",
-            "contract",
-            f"合同 {docId} 的交付期限表中，第一批次的交付日期是哪天？",
-            [docId],
-            _pdfPagesWith(path, [firstBatch]),
-            [],
-            securityLevel=params["securityLevel"],
-        )
-    if idx == 4:
-        return _makeCase(
-            f"c-{ordinal + 1:03d}",
-            "contract",
-            f"合同 {docId} 的合同总金额是多少元？",
-            [docId],
-            _pdfPagesWith(path, [f"{params['amount']:,}"]),
-            [],
-            securityLevel=params["securityLevel"],
-        )
-    if idx == 12:
-        return _makeCase(
-            f"c-{ordinal + 1:03d}",
-            "contract",
-            f"合同 {docId} 约定适用哪个国家标准？",
-            [docId],
-            _pdfPagesWith(path, [params["standard"]]),
-            [],
-            securityLevel=params["securityLevel"],
-        )
-    return None
+        anchors = ["30%作为预付款"]
+        question = f"{subject}约定的预付款比例是多少？"
+    elif idx in (1, 7):
+        anchors = [params["batchDates"][0].isoformat()]
+        question = f"{subject}的交付期限表中，第一批次的交付日期是哪天？"
+    elif idx == 4:
+        anchors = [f"{params['amount']:,}"]
+        question = f"{subject}的合同总金额是多少元？"
+    elif idx == 12:
+        anchors = [params["standard"]]
+        question = f"{subject}约定适用哪个国家标准？"
+    else:
+        return None
+    return _makeCase(
+        f"c-{ordinal + 1:03d}",
+        "contract",
+        question,
+        [docId],
+        _pdfPagesWith(path, anchors),
+        [],
+        locatorAnchors=anchors,
+        securityLevel=params["securityLevel"],
+        matchAttributes=matchAttributes,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -378,7 +387,7 @@ def _buildPolicies(corpusDir: Path) -> tuple[list[dict], list[dict], list[Path]]
                 "securityLevel": level,
             }
         )
-        for question, anchor in spec["questions"]:
+        for question, anchor, matchTerm in spec["questions"]:
             cases.append(
                 _makeCase(
                     f"p-{len(cases) + 1:03d}",
@@ -387,7 +396,9 @@ def _buildPolicies(corpusDir: Path) -> tuple[list[dict], list[dict], list[Path]]
                     [docId],
                     _pdfPagesWith(path, [anchor]),
                     [],
+                    locatorAnchors=[anchor],
                     securityLevel=level,
+                    matchTerms=[matchTerm],
                 )
             )
     return documents, cases, files
@@ -433,7 +444,7 @@ def _buildExcelExplainers(corpusDir: Path) -> tuple[list[dict], list[dict], list
                 "securityLevel": "L1",
             }
         )
-        for question, anchor in spec["questions"]:
+        for question, anchor, matchTerm in spec["questions"]:
             cases.append(
                 _makeCase(
                     f"x-{len(cases) + 1:03d}",
@@ -442,7 +453,9 @@ def _buildExcelExplainers(corpusDir: Path) -> tuple[list[dict], list[dict], list
                     [docId],
                     [],
                     _docxParagraphsWith(path, [anchor]),
+                    locatorAnchors=[anchor],
                     securityLevel="L1",
+                    matchTerms=[matchTerm],
                 )
             )
     return documents, cases, files
@@ -483,6 +496,7 @@ def _negativeCases() -> list[dict]:
             [],
             [],
             [],
+            locatorAnchors=[],
             negative=True,
         )
         for idx, question in enumerate(NEGATIVE_QUESTIONS)
@@ -496,9 +510,18 @@ def _makeCase(
     expectedDocuments: list[str],
     expectedPages: list[int],
     expectedParagraphs: list[int],
+    locatorAnchors: list[str],
     negative: bool = False,
     securityLevel: str | None = None,
+    matchAttributes: dict | None = None,
+    matchTerms: list[str] | None = None,
 ) -> dict:
+    """用例字典。
+
+    ``locatorAnchors`` 是 expectedPages/expectedParagraphs 的派生依据（R5 用它
+    在已提交产物上复算定位）；``matchAttributes`` / ``matchTerms`` 是问题里
+    用来唯一定位文档的业务属性，供生成期唯一性校验与测试复核。
+    """
     case = {
         "id": caseId,
         "type": caseType,
@@ -506,10 +529,15 @@ def _makeCase(
         "expectedDocuments": expectedDocuments,
         "expectedPages": expectedPages,
         "expectedParagraphs": expectedParagraphs,
+        "locatorAnchors": locatorAnchors,
         "negative": negative,
     }
     if securityLevel is not None:
         case["securityLevel"] = securityLevel
+    if matchAttributes is not None:
+        case["matchAttributes"] = matchAttributes
+    if matchTerms is not None:
+        case["matchTerms"] = matchTerms
     return case
 
 
@@ -596,6 +624,59 @@ def _docxParagraphsWith(path: Path, anchors: list[str]) -> list[int]:
     if not hits:
         raise RuntimeError(f"锚点 {anchors} 在 {path.name} 中未命中，语料与 golden 失配")
     return sorted(set(hits))
+
+
+def _documentTexts(files: list[Path]) -> dict[str, str]:
+    """回读每篇产物的全文（归一化），用于问题属性唯一性校验。"""
+    import pypdf
+
+    texts: dict[str, str] = {}
+    for path in files:
+        if path.suffix.lower() == ".pdf":
+            reader = pypdf.PdfReader(str(path))
+            raw = "".join(page.extract_text() or "" for page in reader.pages)
+        else:
+            doc = Document(str(path))
+            raw = "".join(paragraph.text for paragraph in doc.paragraphs)
+        texts[path.name] = _normalize(raw)
+    return texts
+
+
+def validateAttributeUniqueness(build: CorpusBuild) -> list[str]:
+    """校验"问题里提到的业务属性"能在同类型语料中唯一定位到期望文档。
+
+    这是评测有效性的底线：若某问题提到的（供应商, 物料）同时命中两篇合同，
+    或者某制度问题的概念词在多份制度里出现，用例期望就不再是"唯一正确答案"，
+    指标会被口径歧义污染。检索实现不影响本校验——它只看语料文本。
+    """
+    texts = _documentTexts(build.files)
+    documents = build.golden["documents"]
+    violations: list[str] = []
+    for case in build.golden["cases"]:
+        if case["negative"]:
+            if case.get("matchAttributes") or case.get("matchTerms"):
+                violations.append(f"{case['id']}: 负例不应携带定位属性")
+            continue
+        attributes = case.get("matchAttributes")
+        terms = case.get("matchTerms")
+        if attributes is None and terms is None:
+            violations.append(f"{case['id']}: 正例缺少定位属性")
+            continue
+        candidates: list[str] = []
+        for document in documents:
+            if document["type"] != case["type"]:
+                continue
+            text = texts[document["filename"]]
+            if attributes is not None and not all(
+                _normalize(str(value)) in text for value in attributes.values()
+            ):
+                continue
+            if terms is not None and not all(_normalize(term) in text for term in terms):
+                continue
+            candidates.append(document["id"])
+        if candidates != case["expectedDocuments"]:
+            violations.append(f"{case['id']}: 属性候选 {candidates} != 期望 {case['expectedDocuments']}")
+    return violations
 
 
 def _clearGeneratedArtifacts(corpusDir: Path) -> None:

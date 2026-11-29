@@ -9,8 +9,15 @@
       ],
       "expectedParagraphs": [],
       "id": "c-001",
+      "locatorAnchors": [
+        "0.3%"
+      ],
+      "matchAttributes": {
+        "material": "冷轧钢板",
+        "supplier": "中远供应链"
+      },
       "negative": false,
-      "question": "合同 DOC-EVAL-001（中远供应链）约定的逾期交货扣款比例为每日多少？",
+      "question": "供应商中远供应链供应的冷轧钢板采购合同约定的逾期交货扣款比例为每日多少？",
       "securityLevel": "L1",
       "type": "contract"
     },
@@ -23,8 +30,15 @@
       ],
       "expectedParagraphs": [],
       "id": "c-002",
+      "locatorAnchors": [
+        "30%作为预付款"
+      ],
+      "matchAttributes": {
+        "material": "冷轧钢板",
+        "supplier": "中远供应链"
+      },
       "negative": false,
-      "question": "合同 DOC-EVAL-001 约定的预付款比例是多少？",
+      "question": "供应商中远供应链供应的冷轧钢板采购合同约定的预付款比例是多少？",
       "securityLevel": "L1",
       "type": "contract"
     },
@@ -37,8 +51,15 @@
       ],
       "expectedParagraphs": [],
       "id": "c-003",
+      "locatorAnchors": [
+        "0.3%"
+      ],
+      "matchAttributes": {
+        "material": "不锈钢管",
+        "supplier": "博远机械"
+      },
       "negative": false,
-      "question": "合同 DOC-EVAL-002（博远机械）约定的逾期交货扣款比例为每日多少？",
+      "question": "供应商博远机械供应的不锈钢管采购合同约定的逾期交货扣款比例为每日多少？",
       "securityLevel": "L2",
       "type": "contract"
     },
@@ -51,8 +72,15 @@
       ],
       "expectedParagraphs": [],
       "id": "c-004",
+      "locatorAnchors": [
+        "2025-04-15"
+      ],
+      "matchAttributes": {
+        "material": "不锈钢管",
+        "supplier": "博远机械"
+      },
       "negative": false,
-      "question": "合同 DOC-EVAL-002 的交付期限表中，第一批次的交付日期是哪天？",
+      "question": "供应商博远机械供应的不锈钢管采购合同的交付期限表中，第一批次的交付日期是哪天？",
       "securityLevel": "L2",
       "type": "contract"
     },
@@ -66,8 +94,16 @@
       ],
       "expectedParagraphs": [],
       "id": "c-005",
+      "locatorAnchors": [
+        "6.1",
+        "6.2"
+      ],
+      "matchAttributes": {
+        "material": "工业润滑油",
+        "supplier": "华信实业"
+      },
       "negative": false,
-      "question": "合同 DOC-EVAL-003（华信实业）约定的逾期交货扣款比例为每日多少？",
+      "question": "供应商华信实业供应的工业润滑油采购合同约定的逾期交货扣款比例为每日多少？",
       "securityLevel": "L3",
       "type": "contract"
     },
@@ -80,8 +116,15 @@
       ],
       "expectedParagraphs": [],
       "id": "c-006",
+      "locatorAnchors": [
+        "0.3%"
+      ],
+      "matchAttributes": {
+        "material": "铝合金型材",
+        "supplier": "博远机械"
+      },
       "negative": false,
-      "question": "合同 DOC-EVAL-004（恒通物资）约定的逾期交货扣款比例为每日多少？",
+      "question": "供应商博远机械供应的铝合金型材采购合同约定的逾期交货扣款比例为每日多少？",
       "securityLevel": "L1",
       "type": "contract"
     },
@@ -94,8 +137,15 @@
       ],
       "expectedParagraphs": [],
       "id": "c-007",
+      "locatorAnchors": [
+        "30%作为预付款"
+      ],
+      "matchAttributes": {
+        "material": "铝合金型材",
+        "supplier": "博远机械"
+      },
       "negative": false,
-      "question": "合同 DOC-EVAL-004 约定的预付款比例是多少？",
+      "question": "供应商博远机械供应的铝合金型材采购合同约定的预付款比例是多少？",
       "securityLevel": "L1",
       "type": "contract"
     },
@@ -108,8 +158,15 @@
       ],
       "expectedParagraphs": [],
       "id": "c-008",
+      "locatorAnchors": [
+        "0.5%"
+      ],
+      "matchAttributes": {
+        "material": "液压元件",
+        "supplier": "博远机械"
+      },
       "negative": false,
-      "question": "合同 DOC-EVAL-005（瑞达工业）约定的逾期交货扣款比例为每日多少？",
+      "question": "供应商博远机械供应的液压元件采购合同约定的逾期交货扣款比例为每日多少？",
       "securityLevel": "L2",
       "type": "contract"
     },
@@ -122,8 +179,15 @@
       ],
       "expectedParagraphs": [],
       "id": "c-009",
+      "locatorAnchors": [
+        "1,236,000"
+      ],
+      "matchAttributes": {
+        "material": "液压元件",
+        "supplier": "博远机械"
+      },
       "negative": false,
-      "question": "合同 DOC-EVAL-005 的合同总金额是多少元？",
+      "question": "供应商博远机械供应的液压元件采购合同的合同总金额是多少元？",
       "securityLevel": "L2",
       "type": "contract"
     },
@@ -136,8 +200,15 @@
       ],
       "expectedParagraphs": [],
       "id": "c-010",
+      "locatorAnchors": [
+        "0.3%"
+      ],
+      "matchAttributes": {
+        "material": "轴承套件",
+        "supplier": "中远供应链"
+      },
       "negative": false,
-      "question": "合同 DOC-EVAL-006（瑞达工业）约定的逾期交货扣款比例为每日多少？",
+      "question": "供应商中远供应链供应的轴承套件采购合同约定的逾期交货扣款比例为每日多少？",
       "securityLevel": "L3",
       "type": "contract"
     },
@@ -151,8 +222,16 @@
       ],
       "expectedParagraphs": [],
       "id": "c-011",
+      "locatorAnchors": [
+        "6.1",
+        "6.2"
+      ],
+      "matchAttributes": {
+        "material": "电缆桥架",
+        "supplier": "中远供应链"
+      },
       "negative": false,
-      "question": "合同 DOC-EVAL-007（华信实业）约定的逾期交货扣款比例为每日多少？",
+      "question": "供应商中远供应链供应的电缆桥架采购合同约定的逾期交货扣款比例为每日多少？",
       "securityLevel": "L1",
       "type": "contract"
     },
@@ -165,8 +244,15 @@
       ],
       "expectedParagraphs": [],
       "id": "c-012",
+      "locatorAnchors": [
+        "30%作为预付款"
+      ],
+      "matchAttributes": {
+        "material": "电缆桥架",
+        "supplier": "中远供应链"
+      },
       "negative": false,
-      "question": "合同 DOC-EVAL-007 约定的预付款比例是多少？",
+      "question": "供应商中远供应链供应的电缆桥架采购合同约定的预付款比例是多少？",
       "securityLevel": "L1",
       "type": "contract"
     },
@@ -179,8 +265,15 @@
       ],
       "expectedParagraphs": [],
       "id": "c-013",
+      "locatorAnchors": [
+        "0.5%"
+      ],
+      "matchAttributes": {
+        "material": "包装纸箱",
+        "supplier": "华信实业"
+      },
       "negative": false,
-      "question": "合同 DOC-EVAL-008（博远机械）约定的逾期交货扣款比例为每日多少？",
+      "question": "供应商华信实业供应的包装纸箱采购合同约定的逾期交货扣款比例为每日多少？",
       "securityLevel": "L2",
       "type": "contract"
     },
@@ -193,8 +286,15 @@
       ],
       "expectedParagraphs": [],
       "id": "c-014",
+      "locatorAnchors": [
+        "2025-07-02"
+      ],
+      "matchAttributes": {
+        "material": "包装纸箱",
+        "supplier": "华信实业"
+      },
       "negative": false,
-      "question": "合同 DOC-EVAL-008 的交付期限表中，第一批次的交付日期是哪天？",
+      "question": "供应商华信实业供应的包装纸箱采购合同的交付期限表中，第一批次的交付日期是哪天？",
       "securityLevel": "L2",
       "type": "contract"
     },
@@ -207,8 +307,15 @@
       ],
       "expectedParagraphs": [],
       "id": "c-015",
+      "locatorAnchors": [
+        "0.5%"
+      ],
+      "matchAttributes": {
+        "material": "紧固件",
+        "supplier": "博远机械"
+      },
       "negative": false,
-      "question": "合同 DOC-EVAL-009（华信实业）约定的逾期交货扣款比例为每日多少？",
+      "question": "供应商博远机械供应的紧固件采购合同约定的逾期交货扣款比例为每日多少？",
       "securityLevel": "L3",
       "type": "contract"
     },
@@ -221,6 +328,14 @@
       ],
       "expectedParagraphs": [],
       "id": "c-016",
+      "locatorAnchors": [
+        "0.5%"
+      ],
+      "matchAttributes": {
+        "material": "冷轧钢卷",
+        "penaltyRate": "0.5%",
+        "supplier": "华信实业"
+      },
       "negative": false,
       "question": "华信实业供应的冷轧钢卷有两份采购合同，约定逾期交货扣款为每日 0.5% 的是哪一份？",
       "securityLevel": "L1",
@@ -235,6 +350,14 @@
       ],
       "expectedParagraphs": [],
       "id": "c-017",
+      "locatorAnchors": [
+        "0.3%"
+      ],
+      "matchAttributes": {
+        "material": "冷轧钢卷",
+        "penaltyRate": "0.3%",
+        "supplier": "华信实业"
+      },
       "negative": false,
       "question": "华信实业供应的冷轧钢卷有两份采购合同，约定逾期交货扣款为每日 0.3% 的是哪一份？",
       "securityLevel": "L1",
@@ -249,8 +372,15 @@
       ],
       "expectedParagraphs": [],
       "id": "c-018",
+      "locatorAnchors": [
+        "0.3%"
+      ],
+      "matchAttributes": {
+        "material": "配电柜",
+        "supplier": "华信实业"
+      },
       "negative": false,
-      "question": "合同 DOC-EVAL-012（瑞达工业）约定的逾期交货扣款比例为每日多少？",
+      "question": "供应商华信实业供应的配电柜采购合同约定的逾期交货扣款比例为每日多少？",
       "securityLevel": "L3",
       "type": "contract"
     },
@@ -263,8 +393,15 @@
       ],
       "expectedParagraphs": [],
       "id": "c-019",
+      "locatorAnchors": [
+        "30%作为预付款"
+      ],
+      "matchAttributes": {
+        "material": "配电柜",
+        "supplier": "华信实业"
+      },
       "negative": false,
-      "question": "合同 DOC-EVAL-012 约定的预付款比例是多少？",
+      "question": "供应商华信实业供应的配电柜采购合同约定的预付款比例是多少？",
       "securityLevel": "L3",
       "type": "contract"
     },
@@ -278,8 +415,16 @@
       ],
       "expectedParagraphs": [],
       "id": "c-020",
+      "locatorAnchors": [
+        "6.1",
+        "6.2"
+      ],
+      "matchAttributes": {
+        "material": "焊丝",
+        "supplier": "华信实业"
+      },
       "negative": false,
-      "question": "合同 DOC-EVAL-013（中远供应链）约定的逾期交货扣款比例为每日多少？",
+      "question": "供应商华信实业供应的焊丝采购合同约定的逾期交货扣款比例为每日多少？",
       "securityLevel": "L1",
       "type": "contract"
     },
@@ -292,8 +437,15 @@
       ],
       "expectedParagraphs": [],
       "id": "c-021",
+      "locatorAnchors": [
+        "GB/T 8110"
+      ],
+      "matchAttributes": {
+        "material": "焊丝",
+        "supplier": "华信实业"
+      },
       "negative": false,
-      "question": "合同 DOC-EVAL-013 约定适用哪个国家标准？",
+      "question": "供应商华信实业供应的焊丝采购合同约定适用哪个国家标准？",
       "securityLevel": "L1",
       "type": "contract"
     },
@@ -306,8 +458,15 @@
       ],
       "expectedParagraphs": [],
       "id": "c-022",
+      "locatorAnchors": [
+        "1%"
+      ],
+      "matchAttributes": {
+        "material": "切削刀具",
+        "supplier": "瑞达工业"
+      },
       "negative": false,
-      "question": "合同 DOC-EVAL-014（华信实业）约定的逾期交货扣款比例为每日多少？",
+      "question": "供应商瑞达工业供应的切削刀具采购合同约定的逾期交货扣款比例为每日多少？",
       "securityLevel": "L2",
       "type": "contract"
     },
@@ -320,8 +479,14 @@
       ],
       "expectedParagraphs": [],
       "id": "p-001",
+      "locatorAnchors": [
+        "每 12 个月"
+      ],
+      "matchTerms": [
+        "年度评审"
+      ],
       "negative": false,
-      "question": "《供应商管理制度》规定供应商年度评审的周期是多久？",
+      "question": "在册供应商年度评审的周期是多久？",
       "securityLevel": "L1",
       "type": "policy"
     },
@@ -334,8 +499,14 @@
       ],
       "expectedParagraphs": [],
       "id": "p-002",
+      "locatorAnchors": [
+        "分管副总审批"
+      ],
+      "matchTerms": [
+        "新增供应商"
+      ],
       "negative": false,
-      "question": "《供应商管理制度》规定新增供应商由谁审批？",
+      "question": "新增供应商准入由哪一级审批？",
       "securityLevel": "L1",
       "type": "policy"
     },
@@ -348,8 +519,14 @@
       ],
       "expectedParagraphs": [],
       "id": "p-003",
+      "locatorAnchors": [
+        "50 万元"
+      ],
+      "matchTerms": [
+        "公开招标方式"
+      ],
       "negative": false,
-      "question": "《采购管理办法》规定单项采购金额达到多少应当公开招标？",
+      "question": "单项采购金额达到多少应当公开招标？",
       "securityLevel": "L2",
       "type": "policy"
     },
@@ -362,8 +539,14 @@
       ],
       "expectedParagraphs": [],
       "id": "p-004",
+      "locatorAnchors": [
+        "每两年"
+      ],
+      "matchTerms": [
+        "年度考核"
+      ],
       "negative": false,
-      "question": "《采购管理办法》规定供应商年度考核的周期是多久？",
+      "question": "供应商年度考核的周期是多久？",
       "securityLevel": "L2",
       "type": "policy"
     },
@@ -376,8 +559,14 @@
       ],
       "expectedParagraphs": [],
       "id": "p-005",
+      "locatorAnchors": [
+        "100 万元以上"
+      ],
+      "matchTerms": [
+        "总经理签署"
+      ],
       "negative": false,
-      "question": "《合同管理制度》规定合同金额多少以上须由总经理签署？",
+      "question": "合同金额多少以上须由总经理签署？",
       "securityLevel": "L3",
       "type": "policy"
     },
@@ -390,8 +579,14 @@
       ],
       "expectedParagraphs": [],
       "id": "p-006",
+      "locatorAnchors": [
+        "15 个工作日内"
+      ],
+      "matchTerms": [
+        "归档"
+      ],
       "negative": false,
-      "question": "《合同管理制度》规定合同签署后多少个工作日内归档？",
+      "question": "合同签署后多少个工作日内归档？",
       "securityLevel": "L3",
       "type": "policy"
     },
@@ -404,8 +599,14 @@
       ],
       "expectedParagraphs": [],
       "id": "p-007",
+      "locatorAnchors": [
+        "5 人以上单数"
+      ],
+      "matchTerms": [
+        "评标委员会"
+      ],
       "negative": false,
-      "question": "《招标投标管理办法》规定评标委员会由多少人组成？",
+      "question": "评标委员会由多少人组成？",
       "securityLevel": "L1",
       "type": "policy"
     },
@@ -418,8 +619,14 @@
       ],
       "expectedParagraphs": [],
       "id": "p-008",
+      "locatorAnchors": [
+        "2%"
+      ],
+      "matchTerms": [
+        "投标保证金"
+      ],
       "negative": false,
-      "question": "《招标投标管理办法》规定投标保证金不得超过估算价的多少？",
+      "question": "投标保证金不得超过估算价的多少？",
       "securityLevel": "L1",
       "type": "policy"
     },
@@ -432,8 +639,14 @@
       ],
       "expectedParagraphs": [],
       "id": "p-009",
+      "locatorAnchors": [
+        "3 个工作日内"
+      ],
+      "matchTerms": [
+        "组织验收"
+      ],
       "negative": false,
-      "question": "《物资验收管理制度》规定物资到货后多少个工作日内组织验收？",
+      "question": "物资到货后多少个工作日内组织验收？",
       "securityLevel": "L2",
       "type": "policy"
     },
@@ -446,8 +659,14 @@
       ],
       "expectedParagraphs": [],
       "id": "p-010",
+      "locatorAnchors": [
+        "每月末"
+      ],
+      "matchTerms": [
+        "全面盘点"
+      ],
       "negative": false,
-      "question": "《仓储管理制度》规定全面盘点的频率是多久一次？",
+      "question": "全面盘点的频率是多久一次？",
       "securityLevel": "L3",
       "type": "policy"
     },
@@ -460,8 +679,14 @@
       ],
       "expectedParagraphs": [],
       "id": "p-011",
+      "locatorAnchors": [
+        "GB/T 2828.1"
+      ],
+      "matchTerms": [
+        "来料检验"
+      ],
       "negative": false,
-      "question": "《质量管理制度》规定来料检验按哪个标准抽样？",
+      "question": "来料检验按哪个标准抽样？",
       "securityLevel": "L1",
       "type": "policy"
     },
@@ -474,8 +699,14 @@
       ],
       "expectedParagraphs": [],
       "id": "p-012",
+      "locatorAnchors": [
+        "不少于 3 家"
+      ],
+      "matchTerms": [
+        "询价供应商"
+      ],
       "negative": false,
-      "question": "《价格管理制度》规定单笔 10 万元以上采购询价不少于几家？",
+      "question": "单笔 10 万元以上采购，询价供应商不少于几家？",
       "securityLevel": "L2",
       "type": "policy"
     },
@@ -488,8 +719,14 @@
       ],
       "expectedParagraphs": [],
       "id": "p-013",
+      "locatorAnchors": [
+        "5 个工作日"
+      ],
+      "matchTerms": [
+        "报财务部"
+      ],
       "negative": false,
-      "question": "《付款审批制度》规定付款申请应当提前多少个工作日报财务部？",
+      "question": "付款申请应当提前多少个工作日报财务部？",
       "securityLevel": "L3",
       "type": "policy"
     },
@@ -502,8 +739,14 @@
       ],
       "expectedParagraphs": [],
       "id": "p-014",
+      "locatorAnchors": [
+        "质量 40%"
+      ],
+      "matchTerms": [
+        "质量 40%"
+      ],
       "negative": false,
-      "question": "《供应商绩效评价办法》规定质量维度的权重是多少？",
+      "question": "供应商绩效评价中质量维度的权重是多少？",
       "securityLevel": "L1",
       "type": "policy"
     },
@@ -516,8 +759,14 @@
       ],
       "expectedParagraphs": [],
       "id": "p-015",
+      "locatorAnchors": [
+        "30 日"
+      ],
+      "matchTerms": [
+        "整改期"
+      ],
       "negative": false,
-      "question": "《供应商绩效评价办法》规定 C 级供应商的整改期是多长？",
+      "question": "C 级供应商的整改期是多长？",
       "securityLevel": "L1",
       "type": "policy"
     },
@@ -530,8 +779,14 @@
       ],
       "expectedParagraphs": [],
       "id": "p-016",
+      "locatorAnchors": [
+        "10 个工作日"
+      ],
+      "matchTerms": [
+        "应急采购"
+      ],
       "negative": false,
-      "question": "《应急采购管理办法》规定应急采购事后多少个工作日内补办手续？",
+      "question": "应急采购事后多少个工作日内补办手续？",
       "securityLevel": "L2",
       "type": "policy"
     },
@@ -544,8 +799,14 @@
       ],
       "expectedParagraphs": [],
       "id": "p-017",
+      "locatorAnchors": [
+        "20 万元"
+      ],
+      "matchTerms": [
+        "单次应急采购"
+      ],
       "negative": false,
-      "question": "《应急采购管理办法》规定单次应急采购金额上限是多少？",
+      "question": "单次应急采购金额上限是多少？",
       "securityLevel": "L2",
       "type": "policy"
     },
@@ -558,8 +819,14 @@
       ],
       "expectedParagraphs": [],
       "id": "p-018",
+      "locatorAnchors": [
+        "廉洁承诺书"
+      ],
+      "matchTerms": [
+        "廉洁承诺书"
+      ],
       "negative": false,
-      "question": "《廉洁采购管理规定》要求哪份文件应当随合同一并签署？",
+      "question": "哪份文件应当随合同一并签署，以作出廉洁承诺？",
       "securityLevel": "L3",
       "type": "policy"
     },
@@ -572,8 +839,14 @@
       ],
       "expectedParagraphs": [],
       "id": "p-019",
+      "locatorAnchors": [
+        "10 年"
+      ],
+      "matchTerms": [
+        "保存期限"
+      ],
       "negative": false,
-      "question": "《采购档案管理规定》规定采购档案保存期限是多少年？",
+      "question": "采购档案的保存期限是多少年？",
       "securityLevel": "L1",
       "type": "policy"
     },
@@ -586,8 +859,14 @@
       ],
       "expectedParagraphs": [],
       "id": "p-020",
+      "locatorAnchors": [
+        "30%"
+      ],
+      "matchTerms": [
+        "节能产品"
+      ],
       "negative": false,
-      "question": "《绿色采购管理办法》规定节能产品采购金额占比不低于多少？",
+      "question": "节能产品采购金额占同类采购的比例不低于多少？",
       "securityLevel": "L2",
       "type": "policy"
     },
@@ -600,8 +879,14 @@
         4
       ],
       "id": "x-001",
+      "locatorAnchors": [
+        "96.5%"
+      ],
+      "matchTerms": [
+        "准时交付率"
+      ],
       "negative": false,
-      "question": "供应商交付准时率分析中，华信实业的准时交付率是多少？",
+      "question": "统计期内华信实业的准时交付率是多少？",
       "securityLevel": "L1",
       "type": "excel"
     },
@@ -614,8 +899,14 @@
         5
       ],
       "id": "x-002",
+      "locatorAnchors": [
+        "88.2%"
+      ],
+      "matchTerms": [
+        "准时交付率"
+      ],
       "negative": false,
-      "question": "供应商交付准时率分析中，恒通物资的准时交付率是多少？",
+      "question": "统计期内恒通物资的准时交付率是多少？",
       "securityLevel": "L1",
       "type": "excel"
     },
@@ -628,8 +919,14 @@
         4
       ],
       "id": "x-003",
+      "locatorAnchors": [
+        "1280 万元"
+      ],
+      "matchTerms": [
+        "单月最高"
+      ],
       "negative": false,
-      "question": "采购金额月度分析中，上半年单月采购金额最高是多少？",
+      "question": "上半年单月采购金额最高是多少？",
       "securityLevel": "L1",
       "type": "excel"
     },
@@ -642,8 +939,14 @@
         4
       ],
       "id": "x-004",
+      "locatorAnchors": [
+        "6.8 次/年"
+      ],
+      "matchTerms": [
+        "库存周转率"
+      ],
       "negative": false,
-      "question": "库存周转率分析中，原材料的库存周转率是多少？",
+      "question": "原材料的库存周转率是多少？",
       "securityLevel": "L1",
       "type": "excel"
     },
@@ -656,8 +959,14 @@
         4
       ],
       "id": "x-005",
+      "locatorAnchors": [
+        "4.6%"
+      ],
+      "matchTerms": [
+        "综合降本率"
+      ],
       "negative": false,
-      "question": "采购降本分析中，年度综合降本率是多少？",
+      "question": "年度综合降本率是多少？",
       "securityLevel": "L1",
       "type": "excel"
     },
@@ -670,8 +979,14 @@
         4
       ],
       "id": "x-006",
+      "locatorAnchors": [
+        "99.2%"
+      ],
+      "matchTerms": [
+        "来料批次合格率"
+      ],
       "negative": false,
-      "question": "供应商质量合格率分析中，本期来料批次合格率是多少？",
+      "question": "本期来料批次合格率是多少？",
       "securityLevel": "L1",
       "type": "excel"
     },
@@ -684,8 +999,14 @@
         4
       ],
       "id": "x-007",
+      "locatorAnchors": [
+        "18 天"
+      ],
+      "matchTerms": [
+        "平均交付周期"
+      ],
       "negative": false,
-      "question": "订单交付周期分析中，常规订单的平均交付周期是多少天？",
+      "question": "常规订单的平均交付周期是多少天？",
       "securityLevel": "L1",
       "type": "excel"
     },
@@ -698,8 +1019,14 @@
         6
       ],
       "id": "x-008",
+      "locatorAnchors": [
+        "42 天"
+      ],
+      "matchTerms": [
+        "最长交付周期"
+      ],
       "negative": false,
-      "question": "订单交付周期分析中，定制订单最长交付周期是多少天？",
+      "question": "定制订单最长交付周期是多少天？",
       "securityLevel": "L1",
       "type": "excel"
     },
@@ -712,8 +1039,14 @@
         4
       ],
       "id": "x-009",
+      "locatorAnchors": [
+        "62%"
+      ],
+      "matchTerms": [
+        "原材料类"
+      ],
       "negative": false,
-      "question": "采购品类结构分析中，原材料类采购金额占比是多少？",
+      "question": "原材料类采购金额占比是多少？",
       "securityLevel": "L1",
       "type": "excel"
     },
@@ -726,8 +1059,14 @@
         4
       ],
       "id": "x-010",
+      "locatorAnchors": [
+        "97.5%"
+      ],
+      "matchTerms": [
+        "合同履约率"
+      ],
       "negative": false,
-      "question": "合同履约率分析中，本期合同履约率是多少？",
+      "question": "本期合同履约率是多少？",
       "securityLevel": "L1",
       "type": "excel"
     },
@@ -740,8 +1079,14 @@
         4
       ],
       "id": "x-011",
+      "locatorAnchors": [
+        "85%"
+      ],
+      "matchTerms": [
+        "询价覆盖率"
+      ],
       "negative": false,
-      "question": "询价覆盖率分析中，询价覆盖率是多少？",
+      "question": "询价覆盖率是多少？",
       "securityLevel": "L1",
       "type": "excel"
     },
@@ -754,8 +1099,14 @@
         4
       ],
       "id": "x-012",
+      "locatorAnchors": [
+        "45 天"
+      ],
+      "matchTerms": [
+        "平均付款周期"
+      ],
       "negative": false,
-      "question": "付款周期分析中，平均付款周期是多少天？",
+      "question": "平均付款周期是多少天？",
       "securityLevel": "L1",
       "type": "excel"
     },
@@ -768,8 +1119,14 @@
         4
       ],
       "id": "x-013",
+      "locatorAnchors": [
+        "20%"
+      ],
+      "matchTerms": [
+        "A 级供应商占比"
+      ],
       "negative": false,
-      "question": "供应商分级分布分析中，A 级供应商占比是多少？",
+      "question": "A 级供应商占比是多少？",
       "securityLevel": "L1",
       "type": "excel"
     },
@@ -782,8 +1139,14 @@
         4
       ],
       "id": "x-014",
+      "locatorAnchors": [
+        "12 起"
+      ],
+      "matchTerms": [
+        "采购风险事件"
+      ],
       "negative": false,
-      "question": "采购风险事件分析中，全年采购风险事件共多少起？",
+      "question": "全年采购风险事件共多少起？",
       "securityLevel": "L1",
       "type": "excel"
     },
@@ -792,6 +1155,7 @@
       "expectedPages": [],
       "expectedParagraphs": [],
       "id": "n-001",
+      "locatorAnchors": [],
       "negative": true,
       "question": "公司食堂本周的菜谱是什么？",
       "type": "negative"
@@ -801,6 +1165,7 @@
       "expectedPages": [],
       "expectedParagraphs": [],
       "id": "n-002",
+      "locatorAnchors": [],
       "negative": true,
       "question": "员工出差住宿费的报销标准是多少？",
       "type": "negative"
@@ -810,8 +1175,9 @@
       "expectedPages": [],
       "expectedParagraphs": [],
       "id": "n-003",
+      "locatorAnchors": [],
       "negative": true,
-      "question": "办公用品的采购流程是怎样的？",
+      "question": "员工的住房公积金缴存比例是多少？",
       "type": "negative"
     },
     {
@@ -819,6 +1185,7 @@
       "expectedPages": [],
       "expectedParagraphs": [],
       "id": "n-004",
+      "locatorAnchors": [],
       "negative": true,
       "question": "员工每年可以休多少天年假？",
       "type": "negative"
@@ -826,129 +1193,157 @@
   ],
   "documents": [
     {
+      "amount": 184000,
       "filename": "contract_001.pdf",
       "id": "DOC-EVAL-001",
-      "material": "密封圈",
+      "material": "冷轧钢板",
+      "penaltyRate": "0.3%",
       "securityLevel": "L1",
       "supplier": "中远供应链",
       "title": "中远供应链采购合同",
       "type": "contract"
     },
     {
+      "amount": 396000,
       "filename": "contract_002.pdf",
       "id": "DOC-EVAL-002",
-      "material": "工业润滑油",
+      "material": "不锈钢管",
+      "penaltyRate": "0.3%",
       "securityLevel": "L2",
       "supplier": "博远机械",
       "title": "博远机械采购合同",
       "type": "contract"
     },
     {
+      "amount": 480000,
       "filename": "contract_003.pdf",
       "id": "DOC-EVAL-003",
-      "material": "电缆桥架",
+      "material": "工业润滑油",
+      "penaltyRate": "0.3%",
       "securityLevel": "L3",
       "supplier": "华信实业",
       "title": "华信实业采购合同",
       "type": "contract"
     },
     {
+      "amount": 1014000,
       "filename": "contract_004.pdf",
       "id": "DOC-EVAL-004",
-      "material": "紧固件",
+      "material": "铝合金型材",
+      "penaltyRate": "0.3%",
       "securityLevel": "L1",
-      "supplier": "恒通物资",
-      "title": "恒通物资采购合同",
+      "supplier": "博远机械",
+      "title": "博远机械采购合同",
       "type": "contract"
     },
     {
+      "amount": 1236000,
       "filename": "contract_005.pdf",
       "id": "DOC-EVAL-005",
-      "material": "配电柜",
-      "securityLevel": "L2",
-      "supplier": "瑞达工业",
-      "title": "瑞达工业采购合同",
-      "type": "contract"
-    },
-    {
-      "filename": "contract_006.pdf",
-      "id": "DOC-EVAL-006",
-      "material": "焊丝",
-      "securityLevel": "L3",
-      "supplier": "瑞达工业",
-      "title": "瑞达工业采购合同",
-      "type": "contract"
-    },
-    {
-      "filename": "contract_007.pdf",
-      "id": "DOC-EVAL-007",
-      "material": "工业润滑油",
-      "securityLevel": "L1",
-      "supplier": "华信实业",
-      "title": "华信实业采购合同",
-      "type": "contract"
-    },
-    {
-      "filename": "contract_008.pdf",
-      "id": "DOC-EVAL-008",
-      "material": "不锈钢管",
+      "material": "液压元件",
+      "penaltyRate": "0.5%",
       "securityLevel": "L2",
       "supplier": "博远机械",
       "title": "博远机械采购合同",
       "type": "contract"
     },
     {
-      "filename": "contract_009.pdf",
-      "id": "DOC-EVAL-009",
-      "material": "配电柜",
+      "amount": 1900000,
+      "filename": "contract_006.pdf",
+      "id": "DOC-EVAL-006",
+      "material": "轴承套件",
+      "penaltyRate": "0.3%",
       "securityLevel": "L3",
+      "supplier": "中远供应链",
+      "title": "中远供应链采购合同",
+      "type": "contract"
+    },
+    {
+      "amount": 1270000,
+      "filename": "contract_007.pdf",
+      "id": "DOC-EVAL-007",
+      "material": "电缆桥架",
+      "penaltyRate": "0.3%",
+      "securityLevel": "L1",
+      "supplier": "中远供应链",
+      "title": "中远供应链采购合同",
+      "type": "contract"
+    },
+    {
+      "amount": 528000,
+      "filename": "contract_008.pdf",
+      "id": "DOC-EVAL-008",
+      "material": "包装纸箱",
+      "penaltyRate": "0.5%",
+      "securityLevel": "L2",
       "supplier": "华信实业",
       "title": "华信实业采购合同",
       "type": "contract"
     },
     {
+      "amount": 1024000,
+      "filename": "contract_009.pdf",
+      "id": "DOC-EVAL-009",
+      "material": "紧固件",
+      "penaltyRate": "0.5%",
+      "securityLevel": "L3",
+      "supplier": "博远机械",
+      "title": "博远机械采购合同",
+      "type": "contract"
+    },
+    {
+      "amount": 1280000,
       "filename": "contract_010.pdf",
       "id": "DOC-EVAL-010",
       "material": "冷轧钢卷",
+      "penaltyRate": "0.5%",
       "securityLevel": "L1",
       "supplier": "华信实业",
       "title": "华信实业采购合同",
       "type": "contract"
     },
     {
+      "amount": 1280000,
       "filename": "contract_011.pdf",
       "id": "DOC-EVAL-011",
       "material": "冷轧钢卷",
+      "penaltyRate": "0.3%",
       "securityLevel": "L1",
       "supplier": "华信实业",
       "title": "华信实业采购合同",
       "type": "contract"
     },
     {
+      "amount": 1320000,
       "filename": "contract_012.pdf",
       "id": "DOC-EVAL-012",
-      "material": "切削刀具",
+      "material": "配电柜",
+      "penaltyRate": "0.3%",
       "securityLevel": "L3",
-      "supplier": "瑞达工业",
-      "title": "瑞达工业采购合同",
-      "type": "contract"
-    },
-    {
-      "filename": "contract_013.pdf",
-      "id": "DOC-EVAL-013",
-      "material": "密封圈",
-      "securityLevel": "L1",
-      "supplier": "中远供应链",
-      "title": "中远供应链采购合同",
-      "type": "contract"
-    },
-    {
-      "filename": "contract_014.pdf",
-      "id": "DOC-EVAL-014",
-      "material": "密封圈",
-      "securityLevel": "L2",
       "supplier": "华信实业",
       "title": "华信实业采购合同",
+      "type": "contract"
+    },
+    {
+      "amount": 684000,
+      "filename": "contract_013.pdf",
+      "id": "DOC-EVAL-013",
+      "material": "焊丝",
+      "penaltyRate": "0.3%",
+      "securityLevel": "L1",
+      "supplier": "华信实业",
+      "title": "华信实业采购合同",
+      "type": "contract"
+    },
+    {
+      "amount": 1110000,
+      "filename": "contract_014.pdf",
+      "id": "DOC-EVAL-014",
+      "material": "切削刀具",
+      "penaltyRate": "1%",
+      "securityLevel": "L2",
+      "supplier": "瑞达工业",
+      "title": "瑞达工业采购合同",
       "type": "contract"
     },
     {
@@ -1134,5 +1529,6 @@
       "type": "excel"
     }
   ],
-  "seed": 42
+  "seed": 42,
+  "version": 1
 }

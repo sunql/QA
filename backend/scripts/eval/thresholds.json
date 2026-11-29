@@ -1,1 +1,7 @@
-{}
+{
+  "hitAt3": 0.933,
+  "hitAt5": 0.933,
+  "mrr": 0.9182,
+  "pageHitRate": 0.95,
+  "negativeRejectRate": 0.7125
+}

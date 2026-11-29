@@ -1,0 +1,25 @@
+{
+  "runAt": "2026-11-29T16:24:40.074645+00:00",
+  "goldenVersion": 1,
+  "gitSha": null,
+  "caseCount": 60,
+  "corpusDocCount": 40,
+  "durationMs": 3214,
+  "metrics": {
+    "hitAt3": 0.9821428571428571,
+    "hitAt5": 0.9821428571428571,
+    "mrr": 0.9665178571428571,
+    "pageHitRate": 1.0,
+    "negativeRejectRate": 0.75,
+    "sampleCount": 56
+  },
+  "thresholds": {
+    "hitAt3": 0.6,
+    "hitAt5": 0.7,
+    "mrr": 0.4,
+    "pageHitRate": 0.5,
+    "negativeRejectRate": 0.5
+  },
+  "passed": true,
+  "failures": null
+}

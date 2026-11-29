@@ -172,11 +172,17 @@ async def test_archive_only_returns_201_without_job(
 async def test_same_key_same_content_replays_receipt(
     client: AsyncClient, asyncEnabled: None
 ) -> None:
-    """同键同内容：第二次返回 200，回执与首次逐字节一致，不重复入队。"""
-    first = await _postDocx(client, key="k-3")
+    """同键同内容：第二次返回 200，回执与首次逐字节一致，不重复入队。
+
+    ⚠️ zip 字节必须**只生成一次**再两次复用：每次现造 zip 的 DOS 时间戳
+    （2 秒粒度）可能落在不同字节 ⇒ 指纹其实不同 ⇒ 服务端正确地 409，
+    表现为 ~20% 偶发红。这是测试造数问题，不是端点行为问题。
+    """
+    body = _docxBytes()
+    first = await _postDocx(client, key="k-3", body=body)
     assert first.status_code == 202, first.text
 
-    second = await _postDocx(client, key="k-3")
+    second = await _postDocx(client, key="k-3", body=body)
 
     assert second.status_code == 200, second.text
     assert second.json() == first.json()

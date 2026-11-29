@@ -329,6 +329,11 @@ class RagService:
                 "document_name": name_by_id.get(
                     h["document_id"], h["document_id"],
                 ),
+                # A5 评测需要定位符（pageHitRate）；哨兵值（-1 / ""）原样透传，
+                # 由消费方解释。纯增量字段，既有前端只读其所需子集。
+                "page_number": h.get("page_number"),
+                "paragraph_no": h.get("paragraph_no"),
+                "section_name": h.get("section_name"),
             }
             for h in hits
         ]

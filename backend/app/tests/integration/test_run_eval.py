@@ -28,6 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domain.document_pipeline_models import RetrievalEvalRun
 from app.domain.models import DocumentCatalog
 from scripts.eval.run_eval import (
+    EXIT_INFRA,
     EXIT_MISSING_CORPUS,
     EXIT_OK,
     EXIT_PROD_REFUSED,
@@ -170,7 +171,8 @@ async def test_run_eval_pipeline_with_injected_search(dbSession: AsyncSession, t
     assert result.caseCount == 2
     assert result.corpusDocCount == 2
     assert records["calls"][0]["top_k"] == 10
-    assert records["calls"][0]["security_level"] == "L1"
+    # 默认 = 管理员/全密级口径：不按用例自带 securityLevel 过滤
+    assert records["calls"][0]["security_level"] is None
     assert records["calls"][0]["session"] is not None
 
     rows = (await dbSession.execute(select(RetrievalEvalRun))).scalars().all()
@@ -190,6 +192,139 @@ async def test_run_eval_pipeline_with_injected_search(dbSession: AsyncSession, t
     archived = json.loads(archives[0].read_text(encoding="utf-8"))
     assert archived["metrics"]["hitAt3"] == 1.0
     assert archived["passed"] is True
+
+
+async def test_run_eval_security_level_flag_passes_explicit_filter(
+    dbSession: AsyncSession, tmp_path: Path
+) -> None:
+    # Arrange
+    await _insertCatalog(dbSession, "DOC-EVAL-T1")
+    await _insertCatalog(dbSession, "DOC-EVAL-T2")
+    goldenPath = _writeJson(tmp_path / "golden.json", _golden([_positive("c1"), _negative("n1")]))
+    thresholdsPath = _writeJson(tmp_path / "thresholds.json", {})
+    records: dict[str, Any] = {}
+
+    # Act
+    exitCode = await runMain(
+        [
+            "--run",
+            "--security-level",
+            "L2",
+            "--golden",
+            str(goldenPath),
+            "--thresholds",
+            str(thresholdsPath),
+            "--results-dir",
+            str(tmp_path / "results"),
+        ],
+        searchFn=_fakeHitSearch(records),
+    )
+
+    # Assert
+    assert exitCode == EXIT_OK
+    assert {call["security_level"] for call in records["calls"]} == {"L2"}
+
+
+async def test_run_eval_search_failure_twice_exits_3_no_row(
+    dbSession: AsyncSession, tmp_path: Path
+) -> None:
+    # Arrange
+    await _insertCatalog(dbSession, "DOC-EVAL-T1")
+    await _insertCatalog(dbSession, "DOC-EVAL-T2")
+    goldenPath = _writeJson(tmp_path / "golden.json", _golden([_positive("c1"), _negative("n1")]))
+    thresholdsPath = _writeJson(tmp_path / "thresholds.json", {})
+    calls = {"count": 0}
+
+    async def alwaysFail(query: str, **kwargs: Any) -> list[dict]:
+        calls["count"] += 1
+        raise RuntimeError("milvus down")
+
+    # Act
+    exitCode = await runMain(
+        [
+            "--run",
+            "--golden",
+            str(goldenPath),
+            "--thresholds",
+            str(thresholdsPath),
+            "--results-dir",
+            str(tmp_path / "results"),
+        ],
+        searchFn=alwaysFail,
+    )
+
+    # Assert：每个用例最多试 2 次，首个用例即失败 ⇒ 总调用 2 次、不落行
+    assert exitCode == EXIT_INFRA
+    assert calls["count"] == 2
+    assert await _countRuns(dbSession) == 0
+    assert not list((tmp_path / "results").glob("run-*.json"))
+
+
+async def test_run_eval_search_failure_once_then_retry_succeeds(
+    dbSession: AsyncSession, tmp_path: Path
+) -> None:
+    # Arrange
+    await _insertCatalog(dbSession, "DOC-EVAL-T1")
+    await _insertCatalog(dbSession, "DOC-EVAL-T2")
+    goldenPath = _writeJson(tmp_path / "golden.json", _golden([_positive("c1"), _negative("n1")]))
+    thresholdsPath = _writeJson(tmp_path / "thresholds.json", {})
+    goodSearch = _fakeHitSearch({})
+    calls = {"count": 0}
+
+    async def flakySearch(query: str, **kwargs: Any) -> list[dict]:
+        calls["count"] += 1
+        if calls["count"] == 1:
+            raise RuntimeError("transient")
+        return await goodSearch(query, **kwargs)
+
+    # Act
+    exitCode = await runMain(
+        [
+            "--run",
+            "--golden",
+            str(goldenPath),
+            "--thresholds",
+            str(thresholdsPath),
+            "--results-dir",
+            str(tmp_path / "results"),
+        ],
+        searchFn=flakySearch,
+    )
+
+    # Assert：首用例重试后成功，全链路通过
+    assert exitCode == EXIT_OK
+    assert calls["count"] == 3  # 1 次失败 + 2 个用例各 1 次成功
+    assert await _countRuns(dbSession) == 1
+
+
+async def test_run_eval_archive_failure_exits_3_without_row(
+    dbSession: AsyncSession, tmp_path: Path
+) -> None:
+    # Arrange：resultsDir 指向一个普通文件 ⇒ mkdir 必然失败（写盘在 commit 之前）
+    await _insertCatalog(dbSession, "DOC-EVAL-T1")
+    await _insertCatalog(dbSession, "DOC-EVAL-T2")
+    goldenPath = _writeJson(tmp_path / "golden.json", _golden([_positive("c1"), _negative("n1")]))
+    thresholdsPath = _writeJson(tmp_path / "thresholds.json", {})
+    blocker = tmp_path / "results-is-a-file"
+    blocker.write_text("x", encoding="utf-8")
+
+    # Act
+    exitCode = await runMain(
+        [
+            "--run",
+            "--golden",
+            str(goldenPath),
+            "--thresholds",
+            str(thresholdsPath),
+            "--results-dir",
+            str(blocker),
+        ],
+        searchFn=_fakeHitSearch({}),
+    )
+
+    # Assert：归档失败 ⇒ 退出 3 且没有耐久行（写盘先于 commit）
+    assert exitCode == EXIT_INFRA
+    assert await _countRuns(dbSession) == 0
 
 
 async def test_run_eval_threshold_failure_exits_1(dbSession: AsyncSession, tmp_path: Path) -> None:
@@ -371,7 +506,12 @@ async def test_run_eval_write_baseline_scales_metrics(
     assert exitCode == EXIT_OK
     written = json.loads(thresholdsPath.read_text(encoding="utf-8"))
     assert written["hitAt3"] == pytest.approx(0.0)
+    assert written["hitAt5"] == pytest.approx(0.0)
     assert written["pageHitRate"] == pytest.approx(0.0)
+    assert written["negativeRejectRate"] == pytest.approx(0.0)
+    # 非零指标的 ×0.95 缩放：mrr = (1/6)（期望文档排第 6）
+    assert written["mrr"] == pytest.approx((1 / 6) * 0.95, rel=1e-3)
+    assert written["mrr"] > 0
     assert await _countRuns(dbSession) == 1
 
 

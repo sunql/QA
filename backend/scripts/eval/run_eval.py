@@ -8,7 +8,8 @@
    单次异常重试 1 次，仍失败 ⇒ EvalInfraError；
 4. ``computeMetrics`` 五项指标 + 读取门槛（缺键回落 DEFAULT_THRESHOLDS）；
 5. 写一行 ``RetrievalEvalRun``（快照 + 门槛判定 + 失败明细）；
-6. 存档 ``results/run-<UTC>.json``。
+6. 存档 ``results/run-<UTC>.json``。基线存档由人工 ``git add`` 提交到仓内
+   （``results/`` 不忽略），供 ``--compare A B`` 在 CI 中比较历史运行。
 
 退出码：0 通过 / 1 门槛未过 / 2 语料缺失 / 3 基础设施失败 / 4 生产拒绝。
 
@@ -209,23 +210,25 @@ async def _defaultSearch(
     security_level: str | None,
     session: AsyncSession | None,
 ) -> list[dict]:
-    """缺省检索：embedding + Milvus，保留 page_number（RagService 会丢弃它）。
+    """缺省检索：直接调用产品方法 ``RagService.searchDocuments``。
 
-    ``RagService.searchDocuments`` 的返回字典没有 page_number，而
-    pageHitRate 依赖它 ⇒ 这里直接走同一底层 ``searchDocumentChunks``，
-    分数换算也复用 vector_similarity 的单一口径。
+    评测必须与生产走同一条检索路径（embedding / 重排 / 密级过滤的后续变更
+    都要被基准测到），因此不另建一条 Milvus 直连实现。服务层现已透传
+    ``page_number``；这里只把 Milvus 的 ``-1`` 哨兵归一化为 None。
     """
-    from app.infrastructure.milvus_client import searchDocumentChunks
-    from app.services.embedding_service import EmbeddingService
-    from app.services.vector_similarity import distanceToSimilarity
+    from app.services.rag_service import RagService
 
-    embedding = await EmbeddingService().generateEmbedding(query_text)
-    hits = searchDocumentChunks(embedding, securityLevel=security_level, topK=top_k)
+    hits = await RagService().searchDocuments(
+        query_text,
+        security_level=security_level,
+        user=None,
+        top_k=top_k,
+        session=session,
+    )
     return [
         {
             "document_id": hit.get("document_id"),
-            "chunk_id": hit.get("chunk_id"),
-            "score": distanceToSimilarity(hit["distance"]),
+            "score": hit.get("score"),
             "page_number": _pageNumberOrNone(hit.get("page_number")),
         }
         for hit in hits
@@ -394,13 +397,14 @@ async def runEval(
 
         results: dict[str, list[dict]] = {}
         for case in cases:
-            # 用例自带查询密级；CLI --security-level 显式覆盖（None ⇒ 不限密级）
-            level = securityLevel if securityLevel is not None else case.get("securityLevel")
+            # 默认 = 管理员/全密级口径（不过滤）：基准要衡量检索质量本身，
+            # 而不是「提问人恰好能看多少篇」。--security-level 显式给定时才过滤。
+            # golden 用例自带的 securityLevel 保留作元数据，默认不参与检索。
             hits = await _searchWithRetry(
                 search,
                 query=case["question"],
                 topK=topK,
-                securityLevel=level,
+                securityLevel=securityLevel,
                 session=session,
             )
             results[case["id"]] = [
@@ -434,6 +438,16 @@ async def runEval(
         )
 
         gitSha = _gitSha()
+        # 先写归档、后 commit：写盘失败 ⇒ 退出 3 且**没有耐久行**（不产生
+        # 「有行无档」的半份结果）。反之 commit 失败只会留下一个孤立归档文件，
+        # 可人工删除，不会污染评估历史。
+        archive = _writeArchive(
+            resultsDir or DEFAULT_RESULTS_DIR,
+            result=result,
+            goldenVersion=goldenVersion,
+            gitSha=gitSha,
+            thresholds=thresholds,
+        )
         session.add(
             RetrievalEvalRun(
                 run_at=datetime.now(UTC),
@@ -449,13 +463,6 @@ async def runEval(
         )
         await session.commit()
 
-    archive = _writeArchive(
-        resultsDir or DEFAULT_RESULTS_DIR,
-        result=result,
-        goldenVersion=goldenVersion,
-        gitSha=gitSha,
-        thresholds=thresholds,
-    )
     logger.info(
         "评测完成: passed=%s cases=%d corpus=%d durationMs=%d archive=%s",
         passed,

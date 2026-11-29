@@ -17,6 +17,8 @@
 
 from __future__ import annotations
 
+from datetime import date
+
 import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -120,3 +122,64 @@ class DocumentProcessingJob(Base, TimestampMixin):
     page_count: Mapped[int | None] = mapped_column(sa.Integer, nullable=True)
     #: 处理耗时毫秒（观测用）
     duration_ms: Mapped[int | None] = mapped_column(sa.Integer, nullable=True)
+
+
+#: 版本状态机常量（CHECK 与迁移 0176 逐字一致）。
+VERSION_STATUS_PENDING = "PENDING"
+VERSION_STATUS_PUBLISHED = "PUBLISHED"
+VERSION_STATUS_SUPERSEDED = "SUPERSEDED"
+
+#: 活动版本状态：受部分唯一索引约束，同 catalog 至多一行
+#: （迁移 0176 的 ``uq_document_version_active_catalog``）。
+ACTIVE_VERSION_STATES: tuple[str, ...] = ("PENDING", "PUBLISHED")
+
+
+class DocumentVersion(Base, TimestampMixin):
+    """文档业务版本（批 1）。
+
+    一行 = 目录的一个业务版本原件。``source_key`` 存 ``s3://<bucket>/<object>``
+    完整 URL（与 ``document_catalog.storage_url`` 同形状，``readSourceBytes``
+    直接消费）。状态机 PENDING → PUBLISHED → SUPERSEDED：
+    换版登记 PENDING，Worker 成功后同事务切换为 PUBLISHED 并把旧 PUBLISHED
+    置 SUPERSEDED；catalog.published_version_id 是发布指针，
+    catalog 旧文件字段全部为投影（发布时刷新）。
+    """
+
+    __tablename__ = "document_version"
+
+    __table_args__ = (
+        # 每目录至多一个活动版本（PENDING/PUBLISHED）——与批 0
+        # uq_document_job_active_catalog 同构；ORM 与迁移双向一致。
+        sa.Index(
+            "uq_document_version_active_catalog",
+            "catalog_id",
+            unique=True,
+            postgresql_where=sa.text(
+                "status IN ('PENDING','PUBLISHED')"
+            ),
+        ),
+        sa.Index("uq_document_version_no", "catalog_id", "version_no", unique=True),
+        sa.CheckConstraint(
+            "status IN ('PENDING','PUBLISHED','SUPERSEDED')",
+            name="ck_document_version_status",
+        ),
+        sa.ForeignKeyConstraint(
+            ["catalog_id"],
+            ["document_catalog.id"],
+            name="fk_document_version_catalog",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(BigIntPk, primary_key=True, autoincrement=True)
+    catalog_id: Mapped[int] = mapped_column(BigIntFk, nullable=False)
+    version_no: Mapped[int] = mapped_column(sa.Integer, nullable=False)
+    version_label: Mapped[str] = mapped_column(sa.String(20), nullable=False)
+    source_key: Mapped[str] = mapped_column(sa.String(512), nullable=False)
+    sha256: Mapped[str | None] = mapped_column(sa.String(64), nullable=True)
+    mime_type: Mapped[str | None] = mapped_column(sa.String(120), nullable=True)
+    file_size: Mapped[int | None] = mapped_column(sa.BigInteger, nullable=True)
+    effective_at: Mapped[date | None] = mapped_column(sa.Date, nullable=True)
+    created_by: Mapped[str | None] = mapped_column(sa.String(64), nullable=True)
+    status: Mapped[str] = mapped_column(
+        sa.String(16), nullable=False, default=VERSION_STATUS_PENDING
+    )

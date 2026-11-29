@@ -10,14 +10,22 @@ import sqlalchemy as sa
 
 from app.api.v1.document_jobs import ACTIVE_JOB_STATES
 from app.domain.document_pipeline_models import (
+    ACTIVE_VERSION_STATES,
+    VERSION_STATUS_PENDING,
+    VERSION_STATUS_PUBLISHED,
+    VERSION_STATUS_SUPERSEDED,
     DocumentProcessingJob,
     DocumentUploadIntent,
+    DocumentVersion,
 )
 
 #: 部分唯一索引谓词（与迁移 0175 / test_orm_schema_ssot.py 同口径逐字一致）
 _JOB_ACTIVE_PREDICATE = "state IN ('QUEUED','LEASED','RUNNING')"
 _JOB_STATE_ENUM = "state IN ('QUEUED','LEASED','RUNNING','SUCCEEDED','FAILED')"
 _INTENT_STATE_ENUM = "state IN ('RECEIVED','COMMITTED','FAILED')"
+#: 版本活动态谓词（与迁移 0176 / test_orm_schema_ssot.py 同口径逐字一致）
+_VERSION_ACTIVE_PREDICATE = "status IN ('PENDING','PUBLISHED')"
+_VERSION_STATE_ENUM = "status IN ('PENDING','PUBLISHED','SUPERSEDED')"
 
 
 def _columns(model) -> dict[str, sa.Column]:
@@ -95,3 +103,52 @@ def test_active_job_states_match_partial_unique_predicate() -> None:
         "ACTIVE_JOB_STATES 与部分唯一索引谓词漂移："
         f"{ACTIVE_JOB_STATES!r} ⇒ {_JOB_ACTIVE_PREDICATE!r}"
     )
+
+
+def test_document_version_model_fields_exist() -> None:
+    """fail-fast：列名拼写错误在 ORM 元数据阶段暴露。"""
+    cols = {c.name for c in DocumentVersion.__table__.columns}
+    assert cols == {
+        "id", "catalog_id", "version_no", "version_label", "source_key",
+        "sha256", "mime_type", "file_size", "effective_at", "created_by",
+        "status", "created_time", "updated_time",
+    }
+
+
+def test_document_version_active_partial_index_predicate() -> None:
+    """部分唯一索引谓词必须与迁移逐字一致（仓库 drift 已知坑）。"""
+    idx = next(i for i in DocumentVersion.__table__.indexes
+               if i.name == "uq_document_version_active_catalog")
+    dio = idx.dialect_options["postgresql"]
+    assert "PENDING" in str(dio["where"]) and "PUBLISHED" in str(dio["where"])
+    assert str(dio["where"]) == _VERSION_ACTIVE_PREDICATE
+
+
+def test_document_version_check_constraint_and_version_no_index() -> None:
+    """状态机枚举 + (catalog_id, version_no) 唯一索引逐字钉住。"""
+    assert str(_checkByName(DocumentVersion,
+                            "ck_document_version_status").sqltext) == _VERSION_STATE_ENUM, (
+        "version status CHECK 枚举串与契约不一致（ORM 侧）"
+    )
+    idx = next(i for i in DocumentVersion.__table__.indexes
+               if i.name == "uq_document_version_no")
+    assert idx.unique is True
+    assert {c.name for c in idx.columns} == {"catalog_id", "version_no"}
+
+
+def test_active_version_states_match_partial_unique_predicate() -> None:
+    """``ACTIVE_VERSION_STATES`` 必须与部分唯一索引谓词逐字一致。
+
+    后续任务（换版登记/Worker 发布）用该元组判断「同 catalog 是否已有活动
+    版本」；与 DB 谓词漂移会出现「应用认为无活动版本、DB 拒绝写入」的窗口。
+    """
+    assert ACTIVE_VERSION_STATES == (
+        VERSION_STATUS_PENDING, VERSION_STATUS_PUBLISHED,
+    )
+    assert (
+        "status IN (" + ",".join(f"'{s}'" for s in ACTIVE_VERSION_STATES) + ")"
+    ) == _VERSION_ACTIVE_PREDICATE, (
+        "ACTIVE_VERSION_STATES 与部分唯一索引谓词漂移："
+        f"{ACTIVE_VERSION_STATES!r} ⇒ {_VERSION_ACTIVE_PREDICATE!r}"
+    )
+    assert VERSION_STATUS_SUPERSEDED not in ACTIVE_VERSION_STATES

@@ -1846,6 +1846,22 @@ class DocumentCatalog(Base, TimestampMixin):
     )
     #: 为什么关（给下一个人看；可空）
     ai_context_note: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    # --- 批 1（0176）：发布指针 ---
+    #: 当前已发布版本（document_version.id）；NULL = 尚未发布/无原件。
+    #: catalog 的 version/storage_url/content_hash 等旧字段保留为**兼容投影**
+    #: （发布时刷新），检索与列表零改动。
+    published_version_id: Mapped[int | None] = mapped_column(
+        BigIntFk,
+        # use_alter：document_version 与 document_catalog 互相引用（版本行 FK 回
+        # catalog、catalog 指针 FK 回版本行）——不标记会让 SQLAlchemy 表排序陷入
+        # 无法解析的循环（alembic 已对既有 research/wiki 环告警，勿再扩大它）。
+        ForeignKey(
+            "document_version.id",
+            name="fk_document_catalog_published_version",
+            use_alter=True,
+        ),
+        nullable=True,
+    )
 
     def __repr__(self) -> str:
         return (

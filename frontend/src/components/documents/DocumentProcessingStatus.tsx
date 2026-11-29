@@ -42,7 +42,9 @@ export function DocumentProcessingStatus({
     return <Tag color="success">{stage} · 已完成</Tag>;
   }
 
-  const summary = outcome.errorMessage ?? outcome.errorCode ?? "未知错误";
+  // 诊断字段仅 admin 可见：非 admin 拿到的 errorCode/errorMessage 都是 null，
+  // 此时说「未知错误」既没用又让人困惑 ⇒ 引导用户找管理员（admin 有诊断就照常显示）。
+  const summary = outcome.errorMessage ?? outcome.errorCode ?? "处理失败，请联系管理员";
   return (
     <Space size={4} wrap>
       <Tag color="error">处理失败</Tag>

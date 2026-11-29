@@ -10,7 +10,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { ConfigProvider } from "antd";
+import { ConfigProvider, message } from "antd";
 import zhCN from "antd/locale/zh_CN";
 import type { AuthMeRead } from "../types/auth";
 
@@ -33,7 +33,9 @@ vi.mock("../api/client", () => ({
 const axiosMock = vi.hoisted(() => ({ postForm: vi.fn(), post: vi.fn() }));
 vi.mock("axios", () => ({ default: axiosMock }));
 
-import DocumentUploadModal from "../components/documents/DocumentUploadModal";
+import DocumentUploadModal, {
+  buildUploadSuccessToast,
+} from "../components/documents/DocumentUploadModal";
 import DocumentsPage from "../pages/DocumentsPage";
 import { uploadDocumentAsync } from "../api/document";
 import { useAuthStore } from "../stores/authStore";
@@ -139,6 +141,8 @@ function renderModal(onUploaded = vi.fn(), onClose = vi.fn()) {
 
 describe("文档上传异步化（批 0 前端）", () => {
   beforeEach(() => {
+    // 先恢复上一个用例创建的 spy（否则 message.success 二次 spy 会叠加），再清调用记录
+    vi.restoreAllMocks();
     vi.clearAllMocks();
     useAuthStore.setState({ user: ADMIN_USER });
     httpMock.get.mockResolvedValue({ data: [] });
@@ -179,6 +183,63 @@ describe("文档上传异步化（批 0 前端）", () => {
     await waitFor(() => expect(axiosMock.postForm).toHaveBeenCalledTimes(1));
     const [, form] = axiosMock.postForm.mock.calls[0] as [string, FormData];
     expect(form.get("processingMode")).toBe("ARCHIVE_ONLY");
+  });
+
+  // F1：ARCHIVE_ONLY 的聚合 toast 不能声称「后台处理中」（根本没排队）
+  it("「仅归档」全部成功 ⇒ toast 说明「未建索引」，不得声称「后台处理中」", async () => {
+    const successSpy = vi
+      .spyOn(message, "success")
+      .mockReturnValue(1 as unknown as ReturnType<typeof message.success>);
+    renderModal();
+    await pickFiles("a.pdf", "b.pdf");
+    fireEvent.click(screen.getByText("仅归档"));
+    fireEvent.click(screen.getByRole("button", { name: /开始上传/ }));
+
+    await waitFor(() => expect(successSpy).toHaveBeenCalled());
+    const toast = successSpy.mock.calls.map((call) => String(call[0])).join(" | ");
+    expect(toast).toContain("未建索引");
+    expect(toast).not.toContain("后台处理中");
+  });
+
+  it("「建知识索引」全部成功 ⇒ toast 仍说明「后台处理中」", async () => {
+    const successSpy = vi
+      .spyOn(message, "success")
+      .mockReturnValue(1 as unknown as ReturnType<typeof message.success>);
+    renderModal();
+    await pickFiles("a.pdf");
+    fireEvent.click(screen.getByRole("button", { name: /开始上传/ }));
+
+    await waitFor(() => expect(successSpy).toHaveBeenCalled());
+    const toast = successSpy.mock.calls.map((call) => String(call[0])).join(" | ");
+    expect(toast).toContain("后台处理中");
+  });
+
+  // F1 的混合口径：pure helper 直测（UI 一次上传只能选一种模式 ⇒ 混合态只能单测）
+  it("聚合 toast 对「后台处理中 / 仅归档」混合批次分别给数量", () => {
+    expect(
+      buildUploadSuccessToast([
+        { archived: true, processing: true },
+        { archived: true, processing: false },
+      ]),
+    ).toContain("后台处理中 1 个，仅归档 1 个");
+    expect(
+      buildUploadSuccessToast([
+        { archived: true, processing: false },
+        { archived: true, processing: false },
+      ]),
+    ).toContain("未建索引");
+    expect(
+      buildUploadSuccessToast([
+        { archived: true, processing: true },
+        { archived: true, processing: true },
+      ]),
+    ).toContain("后台处理中");
+    expect(
+      buildUploadSuccessToast([
+        { archived: false, processing: false },
+        { archived: false, processing: false },
+      ]),
+    ).toContain("批量上传完成");
   });
 
   it("新端点 404 ⇒ 回落旧接口（后端未部署兼容）", async () => {
@@ -303,5 +364,59 @@ describe("文档上传异步化（批 0 前端）", () => {
       timeout: 5000,
     });
     expect(screen.queryByRole("button", { name: /重\s*试/ })).toBeNull();
+  });
+
+  // F2：非 admin 拿到诊断字段为 null 时，不能显示「未知错误」
+  it("非 admin 失败行且诊断字段为 null ⇒ 显示「处理失败，请联系管理员」", async () => {
+    useAuthStore.setState({ user: NORMAL_USER });
+    httpMock.get.mockImplementation((url: string) => {
+      if (url === "/documents") return Promise.resolve({ data: [DOC_FIXTURE] });
+      if (url === "/documents/7/processing") {
+        return Promise.resolve({
+          data: {
+            ...PROCESSING_QUEUED,
+            state: "FAILED",
+            errorCode: null,
+            errorMessage: null,
+          },
+        });
+      }
+      return Promise.resolve({ data: [] });
+    });
+
+    render(
+      <ConfigProvider locale={zhCN}>
+        <DocumentsPage />
+      </ConfigProvider>,
+    );
+
+    await waitFor(() => expect(screen.getByText(/处理失败，请联系管理员/)).toBeTruthy(), {
+      timeout: 5000,
+    });
+    expect(screen.queryByText("未知错误")).toBeNull();
+  });
+
+  // 回归：404 = 该文档没有处理任务（仅归档 / 旧上传）⇒ 终态，停止轮询
+  it("处理进度 404 ⇒ 视为无常驻任务并停止轮询（不当作可重试错误）", async () => {
+    const processingCalls: string[] = [];
+    httpMock.get.mockImplementation((url: string) => {
+      if (url === "/documents") return Promise.resolve({ data: [DOC_FIXTURE] });
+      if (url === "/documents/7/processing") {
+        processingCalls.push(url);
+        return Promise.reject({ status: 404, detail: "该文档没有处理任务" });
+      }
+      return Promise.resolve({ data: [] });
+    });
+
+    render(
+      <ConfigProvider locale={zhCN}>
+        <DocumentsPage />
+      </ConfigProvider>,
+    );
+
+    await waitFor(() => expect(processingCalls.length).toBe(1), { timeout: 5000 });
+    // 1s 起步的下一轮不应发生（404 是终态）
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    expect(processingCalls.length).toBe(1);
   });
 });

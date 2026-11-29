@@ -51,6 +51,34 @@ interface FileOutcome {
   detail: string;
   /** 是否走了异步归档（false = 回落旧同步接口）。 */
   archived: boolean;
+  /** 是否**已排队后台建索引**（仅 INDEX 异步成功为 true；ARCHIVE_ONLY 为 false）。 */
+  processing: boolean;
+}
+
+/**
+ * 批量上传成功后的聚合 toast 文案。
+ *
+ * 「已归档」与「后台处理中」是两件事：ARCHIVE_ONLY 只归档、**不排队建索引**，
+ * 声称「后台处理中」会让用户等一个永远不来的索引结果。故按处理模式分开计数。
+ */
+export function buildUploadSuccessToast(
+  outcomes: readonly { archived: boolean; processing: boolean }[],
+): string {
+  const total = outcomes.length;
+  const processingCount = outcomes.filter((item) => item.processing).length;
+  const archivedOnlyCount = outcomes.filter(
+    (item) => item.archived && !item.processing,
+  ).length;
+  if (processingCount > 0 && archivedOnlyCount > 0) {
+    return `已归档（后台处理中 ${processingCount} 个，仅归档 ${archivedOnlyCount} 个）`;
+  }
+  if (processingCount > 0) {
+    return `已归档，后台处理中（${total} 个文件）`;
+  }
+  if (archivedOnlyCount > 0) {
+    return `已归档（未建索引）（${total} 个文件）`;
+  }
+  return `批量上传完成：${total} 个文件`;
 }
 
 interface Props {
@@ -116,17 +144,19 @@ export default function DocumentUploadModal({
               status: "ok",
               detail: `${result.legacyReceipt.documentId} · ${result.legacyReceipt.chunks} chunks`,
               archived: false,
+              processing: false,
             });
           } else if (result.receipt) {
+            const processing = processingMode === "INDEX";
             collected.push({
               uid: item.uid,
               name: item.name,
               status: "ok",
-              detail:
-                processingMode === "ARCHIVE_ONLY"
-                  ? `${result.receipt.documentId} · 已归档（仅归档，未建索引）`
-                  : `${result.receipt.documentId} · 已归档，后台处理中`,
+              detail: processing
+                ? `${result.receipt.documentId} · 已归档，后台处理中`
+                : `${result.receipt.documentId} · 已归档（仅归档，未建索引）`,
               archived: true,
+              processing,
             });
           }
         } catch (error: unknown) {
@@ -136,6 +166,7 @@ export default function DocumentUploadModal({
             status: "fail",
             detail: pickErrorMessage(error) ?? "上传失败",
             archived: false,
+            processing: false,
           });
         }
         setDone((prev) => prev + 1);
@@ -146,17 +177,12 @@ export default function DocumentUploadModal({
     }
     const okCount = collected.filter((item) => item.status === "ok").length;
     const failed = collected.length - okCount;
-    const archivedCount = collected.filter((item) => item.archived).length;
     if (okCount > 0 && failed > 0) {
       // 部分成功：弹窗留着给用户看/重试，但列表必须刷新（否则新文档“看不见”）
       onPartiallyUploaded?.();
     }
     if (failed === 0) {
-      message.success(
-        archivedCount > 0
-          ? `已归档，后台处理中（${collected.length} 个文件）`
-          : `批量上传完成：${collected.length} 个文件`,
-      );
+      message.success(buildUploadSuccessToast(collected));
       reset();
       onUploaded();
     } else {

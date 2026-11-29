@@ -626,12 +626,15 @@ async def test_pipeline_skips_milvus_write_when_lease_usurped_during_embedding(
 
 
 def _stubPipelineDeps(
-    monkeypatch: pytest.MonkeyPatch, readCalls: list[str]
+    monkeypatch: pytest.MonkeyPatch,
+    readCalls: list[str],
+    blocks: list[Any] | None = None,
 ) -> None:
     """打桩解析 / embedding / Milvus，保留 ``readSourceBytes`` 入参可观测。
 
     读源函数被替换为「记录 URL + 返回固定字节」——本组用例只验**读的是哪个
     原件**（活动版本的 ``source_key``），不验 MinIO 往返（另有 upload-async 覆盖）。
+    ``blocks`` 非空 ⇒ 用调用方给的解析产物（落盘用例需要定位符/多块）。
     """
 
     import app.infrastructure.milvus_client as milvusModule
@@ -643,6 +646,8 @@ def _stubPipelineDeps(
         return b"hello world"
 
     async def fakeParse(content: bytes, mime: str, filename: str) -> list[TextBlock]:
+        if blocks is not None:
+            return blocks
         return [
             TextBlock(
                 text="hello world",
@@ -751,6 +756,13 @@ async def test_pipeline_falls_back_to_storage_url_without_version_row(
     assert readCalls == [legacySource]
     assert result.publish is None, "无版本行 ⇒ 不做发布切换"
 
+    # 无版本行 ⇒ 无处挂 run（批 1 的 legacy 回落语义）⇒ 落盘整体跳过
+    from app.domain.document_pipeline_models import DocumentParseRun
+
+    async with sessionFactory() as session:
+        runs = (await session.execute(select(DocumentParseRun))).scalars().all()
+    assert runs == [], "version_id 为 NULL 的存量目录不得产生 parse_run 行"
+
 
 async def test_finish_job_publish_cas_is_noop_for_already_published_version(
     sessionFactory: async_sessionmaker[AsyncSession],
@@ -827,3 +839,241 @@ async def test_finish_job_publish_cas_is_noop_for_already_published_version(
     assert catalog.content_hash == "c" * 64
     assert catalog.vectorized_at is not None, "REINDEX 仍须刷新 vectorized_at"
 
+
+
+# ---------------------------------------------------------------------------
+# 批 2a：解析产物落盘（run 行 + 分批块行 + supersedes 审计链）
+# ---------------------------------------------------------------------------
+
+
+async def _seedVersionedCatalog(
+    sessionFactory: async_sessionmaker[AsyncSession],
+    *,
+    sourceUrl: str = "s3://qa-knowledge-sources/sources/persist.docx",
+    sha256: str = "a" * 64,
+) -> tuple[int, int]:
+    """建「目录 + PUBLISHED 版本 + 发布指针」，返回 ``(catalogId, versionId)``。
+
+    活动版本非空是批 2a 落盘的前提（``version_id`` 为 NULL 的存量目录跳过落盘）。
+    """
+
+    from app.domain.document_pipeline_models import VERSION_STATUS_PUBLISHED
+
+    catalogId = await _seedCatalog(
+        sessionFactory, storageUrl=sourceUrl, contentHash=sha256
+    )
+    versionId = await _seedVersion(
+        sessionFactory,
+        catalogId,
+        versionNo=1,
+        label="v1.0",
+        sourceKey=sourceUrl,
+        status=VERSION_STATUS_PUBLISHED,
+        sha256=sha256,
+    )
+    await _setPublishedPointer(sessionFactory, catalogId, versionId)
+    return catalogId, versionId
+
+
+async def _loadRuns(
+    sessionFactory: async_sessionmaker[AsyncSession], versionId: int
+) -> list[Any]:
+    from app.domain.document_pipeline_models import DocumentParseRun
+
+    async with sessionFactory() as session:
+        return list(
+            (
+                await session.execute(
+                    select(DocumentParseRun)
+                    .where(DocumentParseRun.version_id == versionId)
+                    .order_by(DocumentParseRun.run_no.asc())
+                    .execution_options(populate_existing=True)
+                )
+            ).scalars().all()
+        )
+
+
+async def _loadBlocks(
+    sessionFactory: async_sessionmaker[AsyncSession], parseRunId: int
+) -> list[Any]:
+    from app.domain.document_pipeline_models import DocumentBlock
+
+    async with sessionFactory() as session:
+        return list(
+            (
+                await session.execute(
+                    select(DocumentBlock)
+                    .where(DocumentBlock.parse_run_id == parseRunId)
+                    .order_by(DocumentBlock.block_no.asc())
+                    .execution_options(populate_existing=True)
+                )
+            ).scalars().all()
+        )
+
+
+async def test_pipeline_persists_parse_run_and_blocks(
+    sessionFactory: async_sessionmaker[AsyncSession],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """成功解析 ⇒ run 行 READY + 块行（定位符 / block_id / 初始状态）完整落库。"""
+
+    from app.domain.document_pipeline_models import (
+        BLOCK_TYPE_TEXT,
+        PARSE_STATUS_READY,
+        REVIEW_STATUS_AUTO,
+    )
+    from app.services.document_parser import TextBlock
+
+    catalogId, versionId = await _seedVersionedCatalog(sessionFactory)
+    jobId = await _addJob(sessionFactory, catalogId)
+
+    blocks = [
+        TextBlock("第一章 总则", 1, "第一章 总则", 1),
+        TextBlock("第一条 目的", 1, "第一章 总则", 2),
+        TextBlock("第二条 范围", 2, "第二章 适用范围", 1),
+        TextBlock("无章节段落", 2, None, 2),
+    ]
+    readCalls: list[str] = []
+    _stubPipelineDeps(monkeypatch, readCalls, blocks=blocks)
+
+    result = await runOnce(sessionFactory, workerId="worker-persist")
+    assert result == "succeeded"
+
+    runs = await _loadRuns(sessionFactory, versionId)
+    assert len(runs) == 1
+    run = runs[0]
+    assert run.version_id == versionId
+    assert run.run_no == 1
+    assert run.parser_name == "text-blocks"
+    assert len(run.parser_config_hash) == 64
+    assert run.schema_version == 1
+    assert run.quality_status == PARSE_STATUS_READY
+    assert run.supersedes_id is None
+    assert run.error_code is None and run.error_message is None
+
+    rows = await _loadBlocks(sessionFactory, run.id)
+    assert run.block_count == len(blocks) == len(rows)
+    assert run.page_count == 2, "page_count 取解析块的最大页码"
+
+    assert [b.block_no for b in rows] == [1, 2, 3, 4]
+    assert [b.block_id for b in rows] == [
+        "b_1_0001",
+        "b_1_0002",
+        "b_1_0003",
+        "b_1_0004",
+    ]
+    for row, sourceBlock in zip(rows, blocks, strict=True):
+        assert row.block_type == BLOCK_TYPE_TEXT
+        assert row.text == sourceBlock.text
+        assert row.original_text == sourceBlock.text, "初始识别文本不可变"
+        assert row.revision == 0
+        assert row.review_status == REVIEW_STATUS_AUTO
+        assert row.locator == {
+            "page": sourceBlock.page_number,
+            "paragraphNo": sourceBlock.paragraph_no,
+            "sectionName": sourceBlock.section_name,
+        }
+    assert rows[0].section_path == ["第一章 总则"]
+    assert rows[2].section_path == ["第二章 适用范围"]
+    assert rows[3].section_path is None, "section_name 为空 ⇒ section_path 为空"
+
+    assert (await _loadJob(sessionFactory, jobId)).state == "SUCCEEDED"
+
+
+async def test_persist_failure_marks_run_failed_and_retry_creates_new_run(
+    sessionFactory: async_sessionmaker[AsyncSession],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """块行写失败 ⇒ run 终态 FAILED + job 回队退避；重试成功 ⇒ 新 run 递增、FAILED 保留。
+
+    失败发生在 run 行已 commit（PENDING）之后 ⇒ 异常路径必须把该 run 置 FAILED，
+    且因为落盘在 ``advanceJobStage`` 之前，job 仍停在 PARSE（而非 INDEX）。
+    """
+
+    from app.domain import document_pipeline_models as pipelineModels
+    from app.domain.document_pipeline_models import (
+        PARSE_STATUS_FAILED,
+        PARSE_STATUS_READY,
+    )
+    from app.services.document_parser import TextBlock
+
+    catalogId, versionId = await _seedVersionedCatalog(sessionFactory)
+    jobId = await _addJob(sessionFactory, catalogId)
+    _stubPipelineDeps(
+        monkeypatch, [], blocks=[TextBlock("正文", 1, "第一章", 1)]
+    )
+
+    explode = {"on": True}
+    realInit = pipelineModels.DocumentBlock.__init__
+
+    def explodingInit(self: Any, *args: Any, **kwargs: Any) -> None:
+        if explode["on"]:
+            raise RuntimeError("块行写入失败")
+        realInit(self, *args, **kwargs)
+
+    monkeypatch.setattr(
+        pipelineModels.DocumentBlock, "__init__", explodingInit
+    )
+
+    assert await runOnce(sessionFactory, workerId="worker-persist-fail") == "failed"
+
+    job = await _loadJob(sessionFactory, jobId)
+    assert job.state == "QUEUED", "批 0 退避：未到上限回 QUEUED"
+    assert job.attempt == 1
+    assert job.stage == "PARSE", "落盘在阶段推进之前 ⇒ 失败时仍停在 PARSE"
+    assert job.error_code == "DOCUMENT_PIPELINE_FAILED"
+    assert "块行写入失败" in (job.error_message or "")
+    assert job.next_run_at > _utcnow(), "失败必须推退避时间"
+
+    runs = await _loadRuns(sessionFactory, versionId)
+    assert len(runs) == 1
+    failedRun = runs[0]
+    assert failedRun.run_no == 1
+    assert failedRun.quality_status == PARSE_STATUS_FAILED
+    assert failedRun.error_code == "PARSE_PERSIST_FAILED"
+    assert "块行写入失败" in (failedRun.error_message or "")
+    assert await _loadBlocks(sessionFactory, failedRun.id) == [], "失败 run 不留块行"
+
+    # 模拟退避到期后再执行（RETRY 语义）：成功 ⇒ 新 run，FAILED run 保留在链上
+    explode["on"] = False
+    async with sessionFactory() as session:
+        row = await session.get(DocumentProcessingJob, jobId)
+        assert row is not None
+        row.next_run_at = _utcnow()
+        await session.commit()
+
+    assert (
+        await runOnce(sessionFactory, workerId="worker-persist-retry") == "succeeded"
+    )
+
+    runs = await _loadRuns(sessionFactory, versionId)
+    assert [r.run_no for r in runs] == [1, 2]
+    assert runs[0].quality_status == PARSE_STATUS_FAILED, "FAILED run 必须保留"
+    assert runs[1].quality_status == PARSE_STATUS_READY
+    assert runs[1].supersedes_id == runs[0].id, "新 run 接上审计链（含 FAILED 前驱）"
+    assert len(await _loadBlocks(sessionFactory, runs[0].id)) == 0
+    assert len(await _loadBlocks(sessionFactory, runs[1].id)) == 1
+    assert (await _loadJob(sessionFactory, jobId)).state == "SUCCEEDED"
+
+
+async def test_empty_parse_still_raises_and_writes_no_run(
+    sessionFactory: async_sessionmaker[AsyncSession],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """空解析 ⇒ 现状 ValueError 语义不变（不产 run 行）。"""
+
+    from app.domain.document_pipeline_models import DocumentParseRun
+    from app.services.document_parser import TextBlock  # noqa: F401 —— 保持返回类型契约
+
+    catalogId, versionId = await _seedVersionedCatalog(sessionFactory)
+    jobId = await _addJob(sessionFactory, catalogId)
+    _stubPipelineDeps(monkeypatch, [], blocks=[])
+
+    assert await runOnce(sessionFactory, workerId="worker-empty") == "failed"
+
+    job = await _loadJob(sessionFactory, jobId)
+    assert job.state == "QUEUED"
+    assert "文档解析结果为空" in (job.error_message or "")
+    async with sessionFactory() as session:
+        runs = (await session.execute(select(DocumentParseRun))).scalars().all()
+    assert runs == [], "空解析不得产生 run 行"

@@ -71,6 +71,13 @@ RETRY_BASE_SECONDS = 60
 #: 失败码（终态/回队统一落库，服务端排障用）。
 ERROR_CODE_PIPELINE = "DOCUMENT_PIPELINE_FAILED"
 
+#: 块行分批插入大小（每批 flush 一次，避免一次 add 巨量对象）。
+_BLOCK_INSERT_BATCH = 500
+#: 解析产物落盘失败码（记在 parse_run 行，与 job 的 DOCUMENT_PIPELINE_FAILED 区分）。
+ERROR_CODE_PARSE_PERSIST = "PARSE_PERSIST_FAILED"
+#: 解析器形状标记：与切分实现源码一起进指纹，形状变化 ⇒ 指纹变化。
+_PARSER_CONFIG_MARKER = "text-blocks-v1"
+
 # ---------------------------------------------------------------------------
 # 领取
 # ---------------------------------------------------------------------------
@@ -490,6 +497,129 @@ def _buildVersionPublish(snapshot: dict[str, Any]) -> dict[str, Any] | None:
     }
 
 
+def _parseConfigHash() -> str:
+    """解析/切分配置指纹：``split_by_paragraphs`` 源码 + 形状标记的 SHA-256。
+
+    用 ``inspect.getsource`` 而不是常量拼接：切分实现或其默认参数（500/50）
+    改动时指纹随之变化 ⇒ 沉在 DB 的 run 行能据此判断「这批产物是哪套切分
+    配置出的」。批 2a 恒为 ``text-blocks`` 形状。
+    """
+
+    import hashlib
+    import inspect
+
+    from app.services.chunk_splitter import split_by_paragraphs
+
+    source = inspect.getsource(split_by_paragraphs) + _PARSER_CONFIG_MARKER
+    return hashlib.sha256(source.encode()).hexdigest()[:64]
+
+
+async def _persistParseRun(
+    session_factory: async_sessionmaker[AsyncSession],
+    *,
+    versionId: int,
+    blocks: list[Any],
+    pageCount: int | None,
+    parserConfigHash: str,
+) -> Any:
+    """同版本内追加一次解析运行：run 行 + 分批块行（supersedes 审计链）。
+
+    ``run_no`` = 该版本最新 ``run_no`` + 1；``supersedes_id`` 指向最新 run
+    （**任意状态，含 FAILED**）⇒ REINDEX / 重试都在链上追加，不覆盖历史。
+    run 行先以 PENDING **提交**（拿到 id，并让异常路径有行可标 FAILED），
+    块行分批写入后同事务置 READY。
+
+    失败契约：**异常路径下该 run 在 DB 的最终状态必须是 FAILED**（带 error
+    详情）—— rollback 半途块行 → 按 id 重查 run → 置 FAILED → commit → 重抛，
+    让 Worker 的批 0 退避接手（job 仍停在 PARSE，可整体重跑）。
+    """
+
+    from app.domain.document_pipeline_models import (
+        BLOCK_TYPE_TEXT,
+        PARSE_STATUS_FAILED,
+        PARSE_STATUS_PENDING,
+        PARSE_STATUS_READY,
+        DocumentBlock,
+        DocumentParseRun,
+    )
+
+    async with session_factory() as session:
+        latest = (
+            await session.execute(
+                select(DocumentParseRun)
+                .where(DocumentParseRun.version_id == versionId)
+                .order_by(DocumentParseRun.run_no.desc())
+                .limit(1)
+            )
+        ).scalars().first()
+        run = DocumentParseRun(
+            version_id=versionId,
+            run_no=(latest.run_no + 1) if latest else 1,
+            parser_name="text-blocks",
+            parser_config_hash=parserConfigHash,
+            schema_version=1,
+            quality_status=PARSE_STATUS_PENDING,
+            supersedes_id=latest.id if latest else None,
+        )
+        session.add(run)
+        try:
+            await session.flush()
+            runId = run.id
+            runNo = run.run_no
+            # 先提交 PENDING run：异常路径才有「已插入的行」可置 FAILED。
+            await session.commit()
+        except Exception:
+            await session.rollback()
+            raise
+
+        try:
+            for start in range(0, len(blocks), _BLOCK_INSERT_BATCH):
+                for offset, textBlock in enumerate(
+                    blocks[start : start + _BLOCK_INSERT_BATCH], start=start
+                ):
+                    session.add(
+                        DocumentBlock(
+                            parse_run_id=runId,
+                            block_no=offset + 1,
+                            block_id=f"b_{runNo}_{offset + 1:04d}",
+                            block_type=BLOCK_TYPE_TEXT,
+                            text=textBlock.text,
+                            original_text=textBlock.text,
+                            locator={
+                                "page": textBlock.page_number,
+                                "paragraphNo": textBlock.paragraph_no,
+                                "sectionName": textBlock.section_name,
+                            },
+                            section_path=(
+                                [textBlock.section_name]
+                                if textBlock.section_name
+                                else None
+                            ),
+                        )
+                    )
+                await session.flush()
+            run.block_count = len(blocks)
+            run.page_count = pageCount
+            run.quality_status = PARSE_STATUS_READY
+            await session.commit()
+            return run
+        except Exception as exc:
+            await session.rollback()
+            persisted = (
+                await session.execute(
+                    select(DocumentParseRun)
+                    .where(DocumentParseRun.id == runId)
+                    .execution_options(populate_existing=True)
+                )
+            ).scalars().first()
+            if persisted is not None:
+                persisted.quality_status = PARSE_STATUS_FAILED
+                persisted.error_code = ERROR_CODE_PARSE_PERSIST
+                persisted.error_message = str(exc)[:500]
+                await session.commit()
+            raise
+
+
 async def _executePipeline(
     session_factory: async_sessionmaker[AsyncSession],
     *,
@@ -534,6 +664,20 @@ async def _executePipeline(
     pageCount = max(
         (b.page_number for b in blocks if b.page_number is not None), default=None
     )
+
+    # 1.5) 解析产物落盘（批 2a）：run 行 + 分批块行（独立短事务）。
+    #     必须在 advanceJobStage **之前**：落盘失败 ⇒ job 仍停在 PARSE，
+    #     批 0 退避重跑整条管线（而不是卡在 INDEX 又没块）。
+    #     无版本行的存量目录（version_id NULL）跳过：没有可挂载的版本。
+    if snapshot["version_id"] is not None:
+        await _persistParseRun(
+            session_factory,
+            versionId=snapshot["version_id"],
+            blocks=blocks,
+            pageCount=pageCount,
+            parserConfigHash=_parseConfigHash(),
+        )
+
     async with session_factory() as session:
         advanced = await advanceJobStage(
             session, jobId=jobId, leaseToken=leaseToken, stage="INDEX"

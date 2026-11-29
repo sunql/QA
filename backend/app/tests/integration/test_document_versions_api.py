@@ -1091,3 +1091,124 @@ async def test_retry_after_failed_change_version_completes_residual_pending(
     assert catalog.published_version_id == pendingVersionId
     assert catalog.storage_url == pendingSource
     assert catalog.version == "v2.0"
+
+
+# ---------------------------------------------------------------------------
+# 批 2a：REINDEX ⇒ 新 parse_run + supersedes 审计链（旧块行保留）
+# ---------------------------------------------------------------------------
+
+
+async def test_reindex_creates_new_parse_run_with_supersedes_chain(
+    client: AsyncClient,
+    dbSession: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """REINDEX 重跑 Worker ⇒ run_no=2、supersedes_id=run1.id、旧块行一行不少。
+
+    审计链语义：新 run 指向该版本**当前最新 run**（含 FAILED）；旧 run 与其
+    块行是不可变历史，REINDEX 只追加、不覆盖。
+    """
+
+    from app.domain.document_pipeline_models import (
+        PARSE_STATUS_READY,
+        DocumentBlock,
+        DocumentParseRun,
+    )
+    from app.infrastructure import database as dbModule
+    from app.services.document_parser import TextBlock
+    from app.workers import document_worker
+
+    catalogId, versionId = await _seedCatalog(
+        dbSession, publishedSha="e" * 64, publishedLabel="v1.0"
+    )
+    assert versionId is not None, "落盘前提：活动版本非空"
+
+    async def fakeReadSource(url: str | None) -> bytes:
+        return b"stub-bytes"
+
+    async def fakeParse(
+        content: bytes, mime: str, filename: str
+    ) -> list[TextBlock]:
+        return [
+            TextBlock("第一段落", 1, "第一章", 1),
+            TextBlock("第二段落", 1, None, 2),
+        ]
+
+    class _FixedEmbedding:
+        async def generateEmbedding(self, text: str) -> list[float]:
+            return [0.1, 0.2]
+
+    import app.infrastructure.milvus_client as milvusModule
+    import app.services.rag_service as ragModule
+
+    monkeypatch.setattr(
+        "app.services.document_source_service.readSourceBytes", fakeReadSource
+    )
+    monkeypatch.setattr("app.services.document_parser.parse_document", fakeParse)
+    monkeypatch.setattr(ragModule, "_getEmbeddingService", lambda: _FixedEmbedding())
+    monkeypatch.setattr(milvusModule, "queryDocumentChunks", lambda documentId: [])
+    monkeypatch.setattr(
+        milvusModule, "deleteDocumentChunks", lambda documentId: None
+    )
+    monkeypatch.setattr(milvusModule, "insertDocumentChunks", lambda records: None)
+
+    factory = dbModule.getSessionFactory()
+
+    # --- 第一次索引：REINDEX 登记 job → Worker 产生 run1 ---
+    resp1 = await client.post(
+        f"/api/v1/documents/{catalogId}/jobs",
+        headers=ADMIN,
+        json={"kind": "REINDEX", "idempotencyKey": "reindex-run-1"},
+    )
+    assert resp1.status_code == 202, resp1.text
+    assert resp1.json()["deduplicated"] is False
+    assert await document_worker.runOnce(factory, workerId="reindex-w1") == "succeeded"
+
+    # --- 第二次索引：REINDEX 追加 run2 ---
+    resp2 = await client.post(
+        f"/api/v1/documents/{catalogId}/jobs",
+        headers=ADMIN,
+        json={"kind": "REINDEX", "idempotencyKey": "reindex-run-2"},
+    )
+    assert resp2.status_code == 202, resp2.text
+    assert resp2.json()["deduplicated"] is False, "run1 已 SUCCEEDED ⇒ 不活动、不去重"
+    assert await document_worker.runOnce(factory, workerId="reindex-w2") == "succeeded"
+
+    async with factory() as session:
+        runs = list(
+            (
+                await session.execute(
+                    select(DocumentParseRun)
+                    .where(DocumentParseRun.version_id == versionId)
+                    .order_by(DocumentParseRun.run_no.asc())
+                    .execution_options(populate_existing=True)
+                )
+            ).scalars().all()
+        )
+        blocks = list(
+            (
+                await session.execute(
+                    select(DocumentBlock)
+                    .where(DocumentBlock.parse_run_id.in_([r.id for r in runs]))
+                    .order_by(
+                        DocumentBlock.parse_run_id.asc(), DocumentBlock.block_no.asc()
+                    )
+                    .execution_options(populate_existing=True)
+                )
+            ).scalars().all()
+        )
+
+    assert [r.run_no for r in runs] == [1, 2]
+    run1, run2 = runs
+    assert run1.quality_status == PARSE_STATUS_READY
+    assert run1.supersedes_id is None
+    assert run2.quality_status == PARSE_STATUS_READY
+    assert run2.supersedes_id == run1.id, "新 run 指向上一 run（审计链不断）"
+    assert run2.block_count == run1.block_count == 2
+
+    run1Blocks = [b for b in blocks if b.parse_run_id == run1.id]
+    run2Blocks = [b for b in blocks if b.parse_run_id == run2.id]
+    assert len(run1Blocks) == 2, "REINDEX 不得删除/覆盖旧 run 的块行"
+    assert len(run2Blocks) == 2
+    assert [b.block_id for b in run1Blocks] == ["b_1_0001", "b_1_0002"]
+    assert [b.block_id for b in run2Blocks] == ["b_2_0001", "b_2_0002"]

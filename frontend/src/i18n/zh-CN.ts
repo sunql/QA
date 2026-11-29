@@ -197,9 +197,9 @@ export const zhCN = {
   retrievalEval: {
     title: "检索评估",
     compareHint: "勾选恰好两次运行进行对比",
-    refresh: "刷新",
     compare: "对比运行",
     compareTitle: "评估运行对比",
+    detailTitle: "运行详情",
     viewDetail: "查看详情",
     runAt: "运行时间",
     goldenVersion: "golden 版本",

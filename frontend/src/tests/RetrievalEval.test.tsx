@@ -2,11 +2,14 @@
  * A5 检索评估只读页（列表 / 详情抽屉 / 两次运行对比）。
  *
  * 覆盖 5 个用例：
- * 1) 列表渲染五项指标百分比 + 通过/未达标标签（null 指标显示「—」）
- * 2) 详情抽屉高亮未达标指标（实际值 vs 门槛）并列出失败用例 id
- * 3) 勾选两行 → 「对比运行」显示 delta 且符号/颜色语义正确（b − a）
+ * 1) 列表渲染 git_sha + 五项指标百分比 + 通过/未达标标签（null 指标显示「—」）
+ * 2) 详情抽屉标题走 i18n（不是裸 key）、未达标指标实际值用失败色、列出失败用例 id
+ * 3) 勾选两行 → 按 runAt 归一 a=旧 / b=新，「对比运行」显示五项 delta 及真实颜色
  * 4) 空态
  * 5) 加载失败提示
+ *
+ * 另含 i18n 契约：zh-CN / en-US 的 retrievalEval 键集合一致 + drawer 标题键存在
+ *（防止缺失 key 时用户看到裸 `retrievalEval.detailTitle`）。
  *
  * 与 `ResearchHistoryPage.test.tsx` 同款：整模块 mock API 层，
  * 断言页面调用参数与渲染结果（不发真实 HTTP）。
@@ -14,7 +17,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ConfigProvider } from "antd";
-import zhCN from "antd/locale/zh_CN";
+import antdZhCN from "antd/locale/zh_CN";
 
 const apiMock = vi.hoisted(() => ({
   listRetrievalEvals: vi.fn(),
@@ -25,10 +28,16 @@ const apiMock = vi.hoisted(() => ({
 vi.mock("../api/retrievalEval", () => apiMock);
 
 import RetrievalEvalPage from "../pages/RetrievalEvalPage";
+import { enUS as enDict, zhCN as zhDict } from "../i18n";
 
 // ---------------------------------------------------------------------------
 // fixtures
 // ---------------------------------------------------------------------------
+
+/** 失败色 / delta 色的 jsdom 归一化 RGB（实现里用十六进制）。 */
+const RED_RGB = "rgb(207, 19, 34)"; // #cf1322
+const GREEN_RGB = "rgb(56, 158, 13)"; // #389e0d
+const GRAY_RGB = "rgb(140, 140, 140)"; // #8c8c8c
 
 const METRICS_PASS = {
   hitAt3: 0.9,
@@ -91,10 +100,20 @@ const FAIL_DETAIL = {
 
 function renderPage() {
   render(
-    <ConfigProvider locale={zhCN}>
+    <ConfigProvider locale={antdZhCN}>
       <RetrievalEvalPage />
     </ConfigProvider>,
   );
+}
+
+/** 收集对象的叶子键路径（用于 zh/en 键集合对齐断言）。 */
+function leafKeys(value: object, prefix = ""): string[] {
+  return Object.entries(value as Record<string, unknown>).flatMap(([key, child]) => {
+    const path = prefix ? `${prefix}.${key}` : key;
+    return typeof child === "object" && child !== null
+      ? leafKeys(child, path)
+      : [path];
+  });
 }
 
 beforeEach(() => {
@@ -108,11 +127,14 @@ beforeEach(() => {
 // ---------------------------------------------------------------------------
 
 describe("检索评估页", () => {
-  it("列表渲染指标百分比与通过/未达标标签（null 指标显示「—」）", async () => {
+  it("列表渲染 git_sha、指标百分比与通过/未达标标签（null 指标显示「—」）", async () => {
     apiMock.listRetrievalEvals.mockResolvedValue([RUN_PASS, RUN_FAIL]);
     renderPage();
 
     await waitFor(() => expect(screen.getByText("90.00%")).toBeTruthy());
+    // F2：git_sha 独立列（不是 goldenVersion 替代）
+    expect(screen.getByText("abc2222")).toBeTruthy();
+    expect(screen.getByText("abc1111")).toBeTruthy();
     expect(screen.getByText("通过")).toBeTruthy();
     expect(screen.getByText("未达标")).toBeTruthy();
     // negativeRejectRate = null ⇒ 「—」；pageHitRate = null 同理
@@ -124,7 +146,7 @@ describe("检索评估页", () => {
   // 2) 详情抽屉
   // -------------------------------------------------------------------------
 
-  it("详情抽屉高亮未达标指标（实际 vs 门槛）并列出失败用例", async () => {
+  it("详情抽屉标题走 i18n、未达标指标实际值用失败色并列出失败用例", async () => {
     apiMock.listRetrievalEvals.mockResolvedValue([RUN_FAIL]);
     apiMock.getRetrievalEval.mockResolvedValue(FAIL_DETAIL);
     renderPage();
@@ -135,8 +157,17 @@ describe("检索评估页", () => {
     const dialog = await screen.findByRole("dialog");
     await waitFor(() => expect(within(dialog).getByText("CASE-01")).toBeTruthy());
     expect(apiMock.getRetrievalEval).toHaveBeenCalledWith(1);
-    // 未达标指标：实际 50.00% vs 门槛 80.00%
+
+    // F1：标题是翻译文案，不是裸 key
+    expect(screen.getByText("运行详情 #1")).toBeTruthy();
+    expect(screen.queryByText(/retrievalEval\.detailTitle/)).toBeNull();
+
+    // 未达标指标：门槛 80.00%；实际 50.00% 用失败色（红）
     expect(within(dialog).getByText("80.00%")).toBeTruthy();
+    const hitRow = within(dialog).getByText("Hit@3").closest("tr");
+    expect(hitRow).toBeTruthy();
+    const failedValue = within(hitRow as HTMLElement).getByText("50.00%");
+    expect(failedValue.style.color).toBe(RED_RGB);
     expect(within(dialog).getAllByText("未达标").length).toBeGreaterThan(0);
   });
 
@@ -144,7 +175,8 @@ describe("检索评估页", () => {
   // 3) 两次运行对比
   // -------------------------------------------------------------------------
 
-  it("勾选两行后对比显示 delta（b − a），正绿负红零中性", async () => {
+  it("勾选两行后按 runAt 归一 a=旧/b=新，显示五项 delta 及真实颜色", async () => {
+    // 列表是 run_at 降序：先勾最新（id=2），再勾更旧（id=1）
     apiMock.listRetrievalEvals.mockResolvedValue([RUN_PASS, RUN_FAIL]);
     apiMock.compareRetrievalEvals.mockResolvedValue({
       a: RUN_FAIL,
@@ -154,23 +186,48 @@ describe("检索评估页", () => {
         { metric: "hitAt5", a: 0.6, b: 0.6, delta: 0 },
         { metric: "mrr", a: 0.7, b: 0.6, delta: -0.1 },
         { metric: "pageHitRate", a: null, b: null, delta: null },
+        { metric: "negativeRejectRate", a: 0.5, b: 0.55, delta: 0.05 },
       ],
     });
     renderPage();
 
     await waitFor(() => expect(screen.getByText("通过")).toBeTruthy());
 
+    // F4：未满两行时对比按钮禁用
+    const compareButton = screen.getByRole("button", { name: "对比运行" });
+    expect(compareButton).toBeDisabled();
+
     // rowSelection 复选框：第 0 个是表头全选，1/2 为数据行（新→旧）
     const checkboxes = screen.getAllByRole("checkbox");
     fireEvent.click(checkboxes[1]);
     fireEvent.click(checkboxes[2]);
-    fireEvent.click(screen.getByRole("button", { name: "对比运行" }));
+    expect(compareButton).toBeEnabled();
+    fireEvent.click(compareButton);
 
     await waitFor(() => expect(screen.getByText("+10.00%")).toBeTruthy());
-    expect(apiMock.compareRetrievalEvals).toHaveBeenCalledWith(2, 1);
-    expect(screen.getByText("+10.00%").getAttribute("data-sign")).toBe("up");
-    expect(screen.getByText("-10.00%").getAttribute("data-sign")).toBe("down");
-    expect(screen.getByText("0.00%").getAttribute("data-sign")).toBe("flat");
+
+    // F3：无论勾选顺序，a 必须是更旧的一次（id=1），b 是更新的（id=2）
+    expect(apiMock.compareRetrievalEvals).toHaveBeenCalledWith(1, 2);
+
+    const dialog = await screen.findByRole("dialog");
+    // F4：五项指标行齐全
+    for (const label of ["Hit@3", "Hit@5", "MRR", "页命中率", "负例拒绝率"]) {
+      expect(within(dialog).getByText(label)).toBeTruthy();
+    }
+    // F4：真实颜色（内联 style），不只是 data-sign
+    const up = screen.getByText("+10.00%");
+    expect(up.getAttribute("data-sign")).toBe("up");
+    expect(up.style.color).toBe(GREEN_RGB);
+    const up2 = screen.getByText("+5.00%");
+    expect(up2.style.color).toBe(GREEN_RGB);
+    const down = screen.getByText("-10.00%");
+    expect(down.getAttribute("data-sign")).toBe("down");
+    expect(down.style.color).toBe(RED_RGB);
+    const flat = screen.getByText("0.00%");
+    expect(flat.getAttribute("data-sign")).toBe("flat");
+    expect(flat.style.color).toBe(GRAY_RGB);
+    // pageHitRate 两侧为 null ⇒ delta 显示「—」（a/b/delta 三处）
+    expect(within(dialog).getAllByText("—").length).toBeGreaterThanOrEqual(3);
   });
 
   // -------------------------------------------------------------------------
@@ -193,5 +250,22 @@ describe("检索评估页", () => {
     renderPage();
 
     await waitFor(() => expect(screen.getByText(/后端不可用/)).toBeTruthy());
+  });
+});
+
+// ---------------------------------------------------------------------------
+// i18n 契约（F1 回归：缺失 key 会渲染裸 key，tsc/vitest 默认都抓不到）
+// ---------------------------------------------------------------------------
+
+describe("retrievalEval i18n 契约", () => {
+  it("zh-CN / en-US 命名空间键集合一致", () => {
+    expect(leafKeys(zhDict.retrievalEval).sort()).toEqual(
+      leafKeys(enDict.retrievalEval).sort(),
+    );
+  });
+
+  it("详情抽屉标题键在两个语言文件里都有非空译文", () => {
+    expect(zhDict.retrievalEval.detailTitle).toBe("运行详情");
+    expect(enDict.retrievalEval.detailTitle).toBe("Run Detail");
   });
 });

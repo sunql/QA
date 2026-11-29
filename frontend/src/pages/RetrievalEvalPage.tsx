@@ -34,6 +34,32 @@ import {
 /** 对比只允许恰好两次运行。 */
 const MAX_COMPARE_ROWS = 2;
 
+/** git_sha 列展示的短哈希长度。 */
+const SHORT_SHA_LEN = 12;
+
+/**
+ * 勾选的两行按 `runAt` 排序：**旧的 = a（基准），新的 = b（新运行）**。
+ *
+ * 列表是 run_at 降序，若按勾选顺序取 a/b，用户先点最新行就会把 a/b 语义
+ * 翻转 —— 真实改善会显示成红色负 delta。这里用 runAt 归一方向。
+ */
+export function orderComparePair(
+  rows: RetrievalEvalRow[],
+  selectedIds: number[],
+): [number, number] | null {
+  const selected = selectedIds
+    .map((id) => rows.find((row) => row.id === id))
+    .filter((row): row is RetrievalEvalRow => row !== undefined);
+  if (selected.length !== MAX_COMPARE_ROWS) return null;
+  const atA = Date.parse(selected[0].runAt);
+  const atB = Date.parse(selected[1].runAt);
+  // NaN（非法时间）时保持勾选顺序，避免比较结果为 false 造成意外翻转。
+  const aIsOlder = Number.isFinite(atA) && Number.isFinite(atB) ? atA <= atB : true;
+  return aIsOlder
+    ? [selected[0].id, selected[1].id]
+    : [selected[1].id, selected[0].id];
+}
+
 export default function RetrievalEvalPage() {
   const { t } = useTranslation();
 
@@ -88,8 +114,9 @@ export default function RetrievalEvalPage() {
   }, []);
 
   const handleCompare = useCallback(async () => {
-    if (selectedKeys.length !== MAX_COMPARE_ROWS) return;
-    const [a, b] = selectedKeys;
+    const pair = orderComparePair(rows, selectedKeys);
+    if (!pair) return;
+    const [a, b] = pair;
     setComparing(true);
     try {
       setCompare(await compareRetrievalEvals(a, b));
@@ -99,7 +126,7 @@ export default function RetrievalEvalPage() {
     } finally {
       setComparing(false);
     }
-  }, [selectedKeys, t]);
+  }, [rows, selectedKeys, t]);
 
   const rowSelection: TableRowSelection<RetrievalEvalRow> = {
     selectedRowKeys: selectedKeys,
@@ -123,6 +150,14 @@ export default function RetrievalEvalPage() {
       width: 150,
       ellipsis: true,
       render: (value: string | null) => value ?? "—",
+    },
+    {
+      title: t("retrievalEval.gitSha"),
+      dataIndex: "gitSha",
+      width: 140,
+      ellipsis: true,
+      render: (value: string | null) =>
+        value ? value.slice(0, SHORT_SHA_LEN) : "—",
     },
     {
       title: t("retrievalEval.metricNames.hitAt3"),
@@ -222,7 +257,7 @@ export default function RetrievalEvalPage() {
         columns={columns}
         rowSelection={rowSelection}
         pagination={false}
-        scroll={{ x: 1120 }}
+        scroll={{ x: 1260 }}
         locale={{ emptyText: t("retrievalEval.empty") }}
       />
 

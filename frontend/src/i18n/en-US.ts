@@ -196,9 +196,9 @@ export const enUS = {
   retrievalEval: {
     title: "Retrieval Eval",
     compareHint: "Select exactly two runs to compare",
-    refresh: "Refresh",
     compare: "Compare",
     compareTitle: "Retrieval Eval Comparison",
+    detailTitle: "Run Detail",
     viewDetail: "View Details",
     runAt: "Run At",
     goldenVersion: "Golden Version",

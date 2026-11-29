@@ -92,7 +92,7 @@ POST /api/v1/documents/upload-async
   201 → 同上但 processingStatus:"ARCHIVED"，无 jobId（ARCHIVE_ONLY）
   409 → 幂等键冲突（同键不同内容）
   200 → 同键同内容 ⇒ 重放已有回执
-  503 → DOCUMENT_ASYNC_ENABLED=false（提示用旧接口）
+  409 → DOCUMENT_ASYNC_ENABLED=false（提示用旧接口）
 
 GET /api/v1/documents/{id}/processing
   200 → {catalogId, stage, state, attempt, pageCount?, error?, durationMs?}
@@ -109,7 +109,7 @@ POST /api/v1/documents/{id}/jobs
 
 ## 接收路径（upload-async 顺序）
 
-1. `DOCUMENT_ASYNC_ENABLED=false` ⇒ 503
+1. `DOCUMENT_ASYNC_ENABLED=false` ⇒ 409
 2. 幂等键登记 intent（同键同指纹 ⇒ 重放回执；同键不同指纹 ⇒ 409）
 3. **魔数校验**：`%PDF-`（pdf）/ `PK\x03\x04`（docx/xlsx/xlsm）；txt/md 无魔数跳过；伪造后缀 ⇒ 400
 4. **流式**写 MinIO：边读边计数（超 50MB ⇒ 413）+ 计算 SHA-256（不整文件进内存）

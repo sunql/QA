@@ -25,7 +25,7 @@ chunk 只活在 Worker 内存，Milvus 写完即丢。后果：解析不可见�
 |---|---|
 | 产物存储 | **DB 块行**（`document_block` 表）：复核修订/分页过滤/重建直读；parse_run 行存清单。MinIO 整 JSON 镜像延到批 3（index_run 引用时再加） |
 | 复核门控 | **旁路修正**（不门控索引主链）：解析→落块→照常索引；复核在旁路修正块文本，修正后下次 REINDEX 生效。设计稿 §6 门控式时序留批 3/2b 演进 |
-| 对照 UI | **抽屉轻对照**：run 选择器 + 分页块列表 + admin 行内修正；原文预览复用现有 preview，不做跳转定位（精确坐标批 2b 才有） |
+| 对照 UI | **抽屉轻对照**：run 选择器 + 分页块列表 + admin 行内修正；**对照 = 块文本 vs 初始识别文本（original_text）**；原文预览/跳转定位**不进批 2a**（随批 2b 的 locator 坐标一起做） |
 | 复核权限 | admin（与换版一致） |
 | REPARSE job 类型 | 推迟：REINDEX 已覆盖"重新解析+重建"，单独 REPARSE 是 YAGNI |
 | 块 ID | run 内确定性序号 `b_{run_no}_{block_no:04d}`；跨 run 靠 supersedes 链溯源 |
@@ -127,7 +127,7 @@ POST /documents/{catalogId}/versions/{versionId}/blocks/{blockId}/review
   （解析器/schema 版本/覆盖率/状态）
 - admin：块行「修正」行内编辑（textarea）→ POST review CORRECT（expectedRevision
   取当前值）→ 409 提示刷新；「确认」按钮 → CONFIRM
-- 原文预览复用现有 `fetchDocumentPreview`（不做点击跳转 —— 批 2b 有 region 坐标后再做）
+- 对照形态 = 块文本（text）vs 初始识别文本（originalText）；**原文预览/跳转定位不进批 2a**（`fetchDocumentPreview` 的对照与高亮随批 2b 的 region 坐标一起做）
 - 本批的「对照」= 块文本 vs 初始识别文本（`original_text`）；原文预览/跳转定位**不进批 2a**，
   随批 2b 的 locator 坐标一起做
 - 测试 5 用例：抽屉打开拉 run+blocks、分页游标、admin 修正成功链、409 冲突提示、

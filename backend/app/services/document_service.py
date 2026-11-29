@@ -14,7 +14,10 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser
-from app.domain.document_pipeline_models import DocumentProcessingJob
+from app.domain.document_pipeline_models import (
+    DocumentProcessingJob,
+    DocumentVersion,
+)
 from app.domain.enums import DocumentStatus
 from app.domain.exceptions import ConflictError, NotFoundError, ValidationError
 from app.domain.models import DocumentCatalog, DocumentEntityRelation
@@ -336,6 +339,15 @@ class DocumentService:
         await session.execute(
             delete(DocumentProcessingJob).where(
                 DocumentProcessingJob.catalog_id == entity.id
+            )
+        )
+        # 版本行连带删（含历史版本）。⚠️ MinIO 源对象**不动**：内容寻址全局共享，
+        # 可能被其他文档引用（差距分析 #2 红线）。与 job 行同理，`document_version`
+        # .catalog_id → `document_catalog`.id 的 FK 是 RESTRICT（无 ondelete），
+        # 必须在 catalog delete 之前、同一事务内清掉，否则 500 半删除态。
+        await session.execute(
+            delete(DocumentVersion).where(
+                DocumentVersion.catalog_id == entity.id
             )
         )
         await session.delete(entity)

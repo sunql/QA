@@ -17,7 +17,50 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from datetime import UTC, datetime
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+
+_BUCKET = "qa-knowledge-sources"
+
+
+class _FakeSourceStorage:
+    """最小对象存储替身：只实现本用例断言源对象留存所需的桶/对象操作。
+
+    删除文档**不得**触碰 MinIO 对象（内容寻址全局共享）。用真实对象集合
+    而不是调用记录：若 deleteDocument 误删源对象，断言才会红。
+    """
+
+    def __init__(self) -> None:
+        self.objects: dict[tuple[str, str], bytes] = {}
+
+    def bucket_exists(self, bucket: str) -> bool:
+        return True
+
+    def make_bucket(self, bucket: str) -> None:
+        return None
+
+    def stat_object(self, bucket: str, objectName: str) -> Any:
+        if (bucket, objectName) not in self.objects:
+            raise RuntimeError("NoSuchKey: not found")
+        return SimpleNamespace(size=len(self.objects[(bucket, objectName)]))
+
+    def remove_object(self, bucket: str, objectName: str) -> None:
+        self.objects.pop((bucket, objectName), None)
+
+
+@pytest.fixture
+def fakeSourceStorage(
+    monkeypatch: pytest.MonkeyPatch,
+) -> Iterator[_FakeSourceStorage]:
+    fake = _FakeSourceStorage()
+    monkeypatch.setattr(
+        "app.infrastructure.object_storage._getClient", lambda: fake
+    )
+    yield fake
 
 
 class TestDocumentCatalogApi:
@@ -192,6 +235,71 @@ class TestDocumentCatalogApi:
             )
         ).scalars().all()
         assert rows == []
+
+    async def test_delete_document_cascades_version_rows_keeps_objects(
+        self, client, dbSession, fakeSourceStorage
+    ) -> None:
+        """删文档连带删版本行（含历史），**源对象保留**（内容寻址全局共享）。"""
+        from sqlalchemy import select
+
+        from app.domain.document_pipeline_models import (
+            DocumentProcessingJob,
+            DocumentVersion,
+        )
+        from app.services.document_source_service import objectNameFromStorageUrl
+
+        create = await client.post("/api/v1/documents", json={
+            "documentId": "DOC-DEL-VER", "documentName": "待删除-含版本",
+            "documentType": "CONTRACT",
+        })
+        doc_id = create.json()["id"]
+        objectName = "sources/ab/abc123/contract.docx"
+        sourceKey = f"s3://{_BUCKET}/{objectName}"
+        fakeSourceStorage.objects[(_BUCKET, objectName)] = b"source-bytes"
+
+        dbSession.add_all([
+            DocumentVersion(
+                catalog_id=doc_id, version_no=1, version_label="v1.0",
+                source_key=sourceKey, status="PUBLISHED",
+            ),
+            DocumentVersion(
+                catalog_id=doc_id, version_no=2, version_label="v2.0",
+                source_key=sourceKey, status="SUPERSEDED",
+            ),
+            DocumentProcessingJob(
+                catalog_id=doc_id, stage="PARSE", state="SUCCEEDED",
+                next_run_at=datetime.now(UTC),
+            ),
+        ])
+        await dbSession.commit()
+
+        resp = await client.delete(f"/api/v1/documents/{doc_id}")
+        assert resp.status_code == 204, resp.text
+
+        assert (await client.get(f"/api/v1/documents/{doc_id}")).status_code == 404
+        versions = (
+            await dbSession.execute(
+                select(DocumentVersion).where(
+                    DocumentVersion.catalog_id == doc_id
+                )
+            )
+        ).scalars().all()
+        assert versions == [], "版本行（含历史）必须连带删除，否则 FK RESTRICT 会 500"
+        jobs = (
+            await dbSession.execute(
+                select(DocumentProcessingJob).where(
+                    DocumentProcessingJob.catalog_id == doc_id
+                )
+            )
+        ).scalars().all()
+        assert jobs == []
+
+        # ⚠️ MinIO 源对象**不得**动：内容寻址全局共享，可能被其他文档引用。
+        parsed = objectNameFromStorageUrl(sourceKey)
+        assert parsed == objectName
+        assert (_BUCKET, parsed) in fakeSourceStorage.objects, (
+            "删除文档不得删除源对象（内容寻址共享红线）"
+        )
 
 
 class TestDocumentEntityRelationApi:

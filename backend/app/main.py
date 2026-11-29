@@ -573,6 +573,7 @@ def createApp() -> FastAPI:
         data_quality_rule_params,
         datasource,
         document_jobs,
+        document_versions,
         documents,
         embedding_provider,
         entity_mapping,
@@ -708,6 +709,11 @@ def createApp() -> FastAPI:
     # 但这是防御性顺序，_testapp.py 必须与此处保持一致）。
     app.include_router(
         document_jobs.router, prefix="/api/v1/documents", tags=["documents"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)]
+    )
+    # document_versions 与 document_jobs 同为 `{catalogId:int}` 路径，必须早于
+    # documents 的 `{documentKey}`（str）注册（_testapp.py 顺序保持一致）。
+    app.include_router(
+        document_versions.router, prefix="/api/v1/documents", tags=["documents"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)]
     )
     app.include_router(
         documents.router, prefix="/api/v1/documents", tags=["documents"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)]

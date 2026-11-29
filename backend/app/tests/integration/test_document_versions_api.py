@@ -1,0 +1,769 @@
+"""换版端点 POST /documents/{id}/versions + 版本历史 GET /versions（真实 PG）。
+
+覆盖 9 个验收用例：
+
+1. admin 换版全链路：202 回执（versionNo=2）⇒ DB 有 PENDING 行 v2；
+2. 同字节 ⇒ 409（detail 含当前 versionLabel）；
+3. 活动任务终态（FAILED）后残留 PENDING ⇒ 再上传：旧 PENDING 置 SUPERSEDED、
+   新行 version_no 递增、202（非 dedup）；
+4. 活动 job（QUEUED）⇒ 409 deduplicated（带既有 jobId）；
+5. 非 admin ⇒ 403；无密级权限 ⇒ 403；目录不存在 ⇒ 404；
+6. 开关关闭 ⇒ 409（含「暂未启用」）；
+7. 超 50MB ⇒ 413；伪造后缀 ⇒ 400；
+8. GET versions：version_no 降序、字段齐全、三种状态可呈现；
+9. 指针 NULL 的存量目录换版 ⇒ version_no=1、跳过同字节守卫、202。
+
+外加幂等（缺少 Idempotency-Key ⇒ 400、同键同内容重放 200、同键异内容 409）。
+
+⚠️ 与 brief 用例 1 的一处**结构性偏离**（详见任务报告）：迁移 0176 的部分唯一
+索引谓词是 ``status IN ('PENDING','PUBLISHED')``（每 catalog 至多**一行**
+活动版本），因此「旧 PUBLISHED 行保持 PUBLISHED + 新 PENDING 行」在物理上
+不可能落库（实测 UniqueViolation）。本实现改为在登记事务里把既有活动行
+（PENDING 或 PUBLISHED）置 SUPERSEDED，再插入新 PENDING —— 仍保持「每
+catalog 一行活动版本」，Task 5 的 ``ACTIVE_VERSION_STATES`` 快照查询与发布
+SQL 均按此语义工作。用例 1 因此断言旧行 **SUPERSEDED**、发布指针不动。
+用例 8 的「一个 catalog 同时含 PENDING+PUBLISHED」同样不可满足，改为跨两个
+catalog 覆盖三种状态。
+"""
+
+from __future__ import annotations
+
+import hashlib
+import io
+import uuid
+import zipfile
+from collections.abc import Iterator
+from datetime import UTC, date, datetime
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+from httpx import AsyncClient
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.config import getSettings
+
+_DOCX_MIME = (
+    "application/vnd.openxmlformats-officedocument."
+    "wordprocessingml.document"
+)
+_BUCKET = "qa-knowledge-sources"
+_PATH = "/api/v1/documents"
+
+#: stub 认证头（dev/test；生产由 JWT/反向代理剥离 X-User-*）
+ADMIN = {"X-User-Id": "doc-ver-admin", "X-User-Roles": "admin"}
+VIEWER = {"X-User-Id": "doc-ver-viewer", "X-User-Roles": "viewer"}
+
+
+# ---------------------------------------------------------------------------
+# 造数 / 请求辅助
+# ---------------------------------------------------------------------------
+
+
+def _docxBytes(*, body: str = "<doc/>") -> bytes:
+    """最小合法 docx（PK 魔数 + zip 容器）。"""
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr("[Content_Types].xml", "<Types/>")
+        zf.writestr("word/document.xml", body)
+    return buf.getvalue()
+
+
+def _sha(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+class _FakeMinio:
+    """最小 MinIO 替身：只实现接收管线需要的桶/对象操作。"""
+
+    def __init__(self) -> None:
+        self.objects: dict[tuple[str, str], bytes] = {}
+        self.putCalls: list[dict[str, Any]] = []
+
+    def bucket_exists(self, bucket: str) -> bool:
+        return True
+
+    def make_bucket(self, bucket: str) -> None:
+        return None
+
+    def stat_object(self, bucket: str, objectName: str) -> Any:
+        if (bucket, objectName) not in self.objects:
+            raise RuntimeError("NoSuchKey: not found")
+        return SimpleNamespace(size=len(self.objects[(bucket, objectName)]))
+
+    def put_object(
+        self, bucket, objectName, data, length=None, content_type=None
+    ) -> None:
+        content = data.read() if hasattr(data, "read") else bytes(data)
+        self.objects[(bucket, objectName)] = content
+        self.putCalls.append(
+            {
+                "bucket": bucket,
+                "objectName": objectName,
+                "content": content,
+                "length": length,
+                "contentType": content_type,
+            }
+        )
+
+    def remove_object(self, bucket: str, objectName: str) -> None:
+        self.objects.pop((bucket, objectName), None)
+
+
+@pytest.fixture(autouse=True)
+def fakeMinio(monkeypatch: pytest.MonkeyPatch) -> Iterator[_FakeMinio]:
+    fake = _FakeMinio()
+    monkeypatch.setattr(
+        "app.infrastructure.object_storage._getClient", lambda: fake
+    )
+    yield fake
+
+
+@pytest.fixture
+def asyncEnabled(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """打开异步开关（默认 False ⇒ 换版端点会 409）。"""
+    monkeypatch.setenv("DOCUMENT_ASYNC_ENABLED", "true")
+    getSettings.cache_clear()
+    yield
+    getSettings.cache_clear()
+
+
+async def _seedCatalog(
+    db: AsyncSession,
+    *,
+    securityLevel: str = "L1",
+    publishedSha: str | None = None,
+    publishedLabel: str = "v1.0",
+    withPointer: bool = True,
+) -> tuple[int, int | None]:
+    """造一张目录（可选带一行 PUBLISHED 初始版本 + 发布指针）。"""
+    from app.domain.document_pipeline_models import (
+        VERSION_STATUS_PUBLISHED,
+        DocumentVersion,
+    )
+    from app.domain.models import DocumentCatalog
+
+    storageUrl = f"s3://{_BUCKET}/seed/{uuid.uuid4().hex}.docx" if publishedSha else None
+    catalog = DocumentCatalog(
+        document_id=f"DOC-{uuid.uuid4().hex[:12].upper()}",
+        document_name="ver-sample.docx",
+        document_type="OTHER",
+        version="v1.0",
+        status="ACTIVE",
+        security_level=securityLevel,
+        storage_url=storageUrl,
+        content_hash=publishedSha,
+        mime_type=_DOCX_MIME if publishedSha else None,
+        file_size=4096 if publishedSha else None,
+    )
+    db.add(catalog)
+    await db.flush()
+    versionId: int | None = None
+    if publishedSha:
+        version = DocumentVersion(
+            catalog_id=catalog.id,
+            version_no=1,
+            version_label=publishedLabel,
+            source_key=storageUrl,
+            sha256=publishedSha,
+            mime_type=_DOCX_MIME,
+            file_size=4096,
+            status=VERSION_STATUS_PUBLISHED,
+        )
+        db.add(version)
+        await db.flush()
+        versionId = version.id
+        if withPointer:
+            catalog.published_version_id = version.id
+    await db.commit()
+    return catalog.id, versionId
+
+
+async def _seedVersion(
+    db: AsyncSession,
+    catalogId: int,
+    *,
+    versionNo: int,
+    label: str,
+    sha: str | None,
+    status: str,
+    effectiveAt: date | None = None,
+    createdBy: str | None = "seed-user",
+) -> int:
+    """直接种一行版本（用于 GET /versions 的多状态铺排）。"""
+    from app.domain.document_pipeline_models import DocumentVersion
+
+    version = DocumentVersion(
+        catalog_id=catalogId,
+        version_no=versionNo,
+        version_label=label,
+        source_key=f"s3://{_BUCKET}/seed/{uuid.uuid4().hex}.docx",
+        sha256=sha,
+        mime_type=_DOCX_MIME if sha else None,
+        file_size=4096 if sha else None,
+        effective_at=effectiveAt,
+        created_by=createdBy,
+        status=status,
+    )
+    db.add(version)
+    await db.commit()
+    await db.refresh(version)
+    return version.id
+
+
+async def _seedJob(
+    db: AsyncSession, catalogId: int, *, state: str = "QUEUED"
+) -> int:
+    from app.domain.document_pipeline_models import DocumentProcessingJob
+
+    job = DocumentProcessingJob(
+        catalog_id=catalogId,
+        stage="PARSE",
+        state=state,
+        attempt=0,
+        priority=0,
+        next_run_at=datetime.now(UTC),
+        error_code="DOCUMENT_PIPELINE_FAILED" if state == "FAILED" else None,
+    )
+    db.add(job)
+    await db.commit()
+    await db.refresh(job)
+    return job.id
+
+
+async def _postVersion(
+    client: AsyncClient,
+    catalogId: int,
+    *,
+    key: str = "ver-key",
+    body: bytes | None = None,
+    versionLabel: str | None = None,
+    effectiveDate: str | None = None,
+    headers: dict[str, str] | None = None,
+    filename: str = "ver.docx",
+    mime: str = _DOCX_MIME,
+    withKey: bool = True,
+) -> Any:
+    data: dict[str, str] = {}
+    if versionLabel is not None:
+        data["versionLabel"] = versionLabel
+    if effectiveDate is not None:
+        data["effectiveDate"] = effectiveDate
+    hdrs = dict(headers if headers is not None else ADMIN)
+    if withKey:
+        hdrs["Idempotency-Key"] = key
+    return await client.post(
+        f"{_PATH}/{catalogId}/versions",
+        files={"file": (filename, body or _docxBytes(), mime)},
+        data=data,
+        headers=hdrs,
+    )
+
+
+def _assertReceipt(
+    body: dict, catalogId: int, *, versionNo: int, versionLabel: str
+) -> None:
+    """202 回执的冻结契约（camelCase 键，逐项断言）。"""
+    assert set(body) == {
+        "catalogId",
+        "versionId",
+        "versionNo",
+        "versionLabel",
+        "jobId",
+        "sourceStatus",
+        "processingStatus",
+        "publishedStatus",
+    }
+    assert body["catalogId"] == catalogId
+    assert body["versionId"]
+    assert body["versionNo"] == versionNo
+    assert body["versionLabel"] == versionLabel
+    assert body["jobId"]
+    assert body["sourceStatus"] == "STORED"
+    assert body["processingStatus"] == "QUEUED"
+    assert body["publishedStatus"] == "PENDING"
+
+
+# ---------------------------------------------------------------------------
+# 1) 换版全链路
+# ---------------------------------------------------------------------------
+
+
+async def test_change_version_creates_pending_row_and_queued_job(
+    client: AsyncClient, dbSession: AsyncSession, asyncEnabled: None
+) -> None:
+    """202 回执 + DB：新 PENDING v2 + QUEUED job + COMMITTED intent。
+
+    旧 PUBLISHED v1 在登记事务里被置 SUPERSEDED（见模块 docstring 的结构性
+    偏离）；发布指针不动（切换在 Worker 成功，Task 5）。
+    """
+    from app.domain.document_pipeline_models import (
+        VERSION_STATUS_PENDING,
+        VERSION_STATUS_SUPERSEDED,
+        DocumentProcessingJob,
+        DocumentUploadIntent,
+        DocumentVersion,
+    )
+    from app.domain.models import DocumentCatalog
+
+    oldBody = _docxBytes(body="<old/>")
+    newBody = _docxBytes(body="<new/>")
+    catalogId, publishedVersionId = await _seedCatalog(
+        dbSession, publishedSha=_sha(oldBody), publishedLabel="v1.0"
+    )
+
+    resp = await _postVersion(
+        client, catalogId, key="ver-full", body=newBody, versionLabel="v2.0"
+    )
+
+    assert resp.status_code == 202, resp.text
+    body = resp.json()
+    _assertReceipt(body, catalogId, versionNo=2, versionLabel="v2.0")
+
+    rows = (
+        await dbSession.execute(
+            select(DocumentVersion)
+            .where(DocumentVersion.catalog_id == catalogId)
+            .order_by(DocumentVersion.version_no.asc())
+            .execution_options(populate_existing=True)
+        )
+    ).scalars().all()
+    assert [r.version_no for r in rows] == [1, 2]
+    assert rows[0].id == publishedVersionId
+    assert rows[0].status == VERSION_STATUS_SUPERSEDED, (
+        "0176 部分唯一索引每 catalog 只容一行活动版本 ⇒ 登记新 PENDING 前"
+        "旧活动行必须让位（无法保持 PUBLISHED）"
+    )
+    assert rows[1].status == VERSION_STATUS_PENDING
+    assert rows[1].version_label == "v2.0"
+    assert rows[1].sha256 == _sha(newBody)
+    assert rows[1].file_size > 0
+    assert rows[1].mime_type == _DOCX_MIME
+    assert rows[1].source_key.startswith("s3://")
+    assert rows[1].created_by == ADMIN["X-User-Id"]
+
+    catalog = (
+        await dbSession.execute(
+            select(DocumentCatalog)
+            .where(DocumentCatalog.id == catalogId)
+            .execution_options(populate_existing=True)
+        )
+    ).scalars().one()
+    assert catalog.published_version_id == publishedVersionId, (
+        "本端点不切发布指针（切换发生在 Worker 成功）"
+    )
+
+    job = (
+        await dbSession.execute(
+            select(DocumentProcessingJob)
+            .where(DocumentProcessingJob.catalog_id == catalogId)
+            .execution_options(populate_existing=True)
+        )
+    ).scalars().one()
+    assert job.id == body["jobId"]
+    assert job.state == "QUEUED"
+    assert job.stage == "PARSE"
+
+    intent = (
+        await dbSession.execute(
+            select(DocumentUploadIntent).where(
+                DocumentUploadIntent.idempotency_key == "ver-full"
+            )
+        )
+    ).scalars().one()
+    assert intent.actor_scope == f"version:{ADMIN['X-User-Id']}"
+    assert intent.state == "COMMITTED"
+    assert intent.response_ref == body
+
+
+# ---------------------------------------------------------------------------
+# 2) 同字节守卫
+# ---------------------------------------------------------------------------
+
+
+async def test_same_bytes_409_mentions_current_version_label(
+    client: AsyncClient, fakeMinio: _FakeMinio, dbSession: AsyncSession, asyncEnabled: None
+) -> None:
+    """与当前活动版本同 sha256 ⇒ 409，detail 含当前 versionLabel。"""
+    from app.domain.document_pipeline_models import DocumentVersion
+
+    sameBody = _docxBytes(body="<same/>")
+    catalogId, _ = await _seedCatalog(
+        dbSession, publishedSha=_sha(sameBody), publishedLabel="v2.3"
+    )
+
+    resp = await _postVersion(client, catalogId, key="ver-same", body=sameBody)
+
+    assert resp.status_code == 409, resp.text
+    assert "v2.3" in resp.text
+    assert "内容相同" in resp.text
+    # 被拒绝的请求不得留下孤儿对象（内容寻址键含文件名）。
+    objectName = f"sources/{_sha(sameBody)[:2]}/{_sha(sameBody)}/ver.docx"
+    assert (_BUCKET, objectName) not in fakeMinio.objects
+    versions = (
+        await dbSession.execute(
+            select(DocumentVersion).where(
+                DocumentVersion.catalog_id == catalogId
+            )
+        )
+    ).scalars().all()
+    assert len(versions) == 1, "409 不得登记新版本行"
+
+
+# ---------------------------------------------------------------------------
+# 3) 终态任务后残留 PENDING
+# ---------------------------------------------------------------------------
+
+
+async def test_residual_pending_superseded_and_version_no_increments(
+    client: AsyncClient, dbSession: AsyncSession, asyncEnabled: None
+) -> None:
+    """FAILED 后残留 PENDING：旧 PENDING 置 SUPERSEDED，新行 version_no 递增。"""
+    from app.domain.document_pipeline_models import (
+        VERSION_STATUS_PENDING,
+        VERSION_STATUS_SUPERSEDED,
+        DocumentVersion,
+    )
+
+    catalogId, _ = await _seedCatalog(dbSession, withPointer=False)
+    oldPendingId = await _seedVersion(
+        dbSession,
+        catalogId,
+        versionNo=1,
+        label="v1.0",
+        sha=_sha(_docxBytes(body="<pending-old/>")),
+        status=VERSION_STATUS_PENDING,
+    )
+    await _seedJob(dbSession, catalogId, state="FAILED")
+
+    newBody = _docxBytes(body="<pending-new/>")
+    resp = await _postVersion(
+        client, catalogId, key="ver-residual", body=newBody, versionLabel="v2.0"
+    )
+
+    assert resp.status_code == 202, resp.text  # job 已终态 ⇒ 不是 dedup
+    body = resp.json()
+    _assertReceipt(body, catalogId, versionNo=2, versionLabel="v2.0")
+
+    rows = (
+        await dbSession.execute(
+            select(DocumentVersion)
+            .where(DocumentVersion.catalog_id == catalogId)
+            .order_by(DocumentVersion.version_no.asc())
+            .execution_options(populate_existing=True)
+        )
+    ).scalars().all()
+    assert rows[0].id == oldPendingId
+    assert rows[0].status == VERSION_STATUS_SUPERSEDED
+    assert rows[1].status == VERSION_STATUS_PENDING
+    assert rows[1].version_no == 2
+
+
+# ---------------------------------------------------------------------------
+# 4) 活动任务 ⇒ 409 dedup
+# ---------------------------------------------------------------------------
+
+
+async def test_active_job_409_deduplicated(
+    client: AsyncClient, fakeMinio: _FakeMinio, dbSession: AsyncSession, asyncEnabled: None
+) -> None:
+    """已有 QUEUED 活动任务 ⇒ 409 + deduplicated=true + 既有 jobId。"""
+    from app.domain.document_pipeline_models import DocumentVersion
+
+    catalogId, _ = await _seedCatalog(dbSession, withPointer=False)
+    jobId = await _seedJob(dbSession, catalogId, state="QUEUED")
+
+    resp = await _postVersion(client, catalogId, key="ver-dedup")
+
+    assert resp.status_code == 409, resp.text
+    body = resp.json()
+    assert body["deduplicated"] is True
+    assert body["jobId"] == jobId
+    assert "已有处理中的任务" in body["detail"]
+    assert (
+        await dbSession.execute(
+            select(DocumentVersion).where(
+                DocumentVersion.catalog_id == catalogId
+            )
+        )
+    ).scalars().all() == [], "dedup 不得登记版本行"
+
+
+# ---------------------------------------------------------------------------
+# 5) ACL
+# ---------------------------------------------------------------------------
+
+
+async def test_acl_non_admin_403_missing_catalog_404_and_no_clearance_403(
+    client: AsyncClient, dbSession: AsyncSession, asyncEnabled: None
+) -> None:
+    """非 admin ⇒ 403；目录不存在 ⇒ 404；GET 无密级 ⇒ 403。"""
+    catalogId, _ = await _seedCatalog(dbSession)
+
+    # 非 admin：requireAdmin 在密级检查之前直接 403。
+    resp = await _postVersion(
+        client, catalogId, key="ver-viewer", headers=VIEWER
+    )
+    assert resp.status_code == 403, resp.text
+
+    # 目录不存在 ⇒ 404（admin 有全密级，404 来自 getDocument）。
+    resp = await _postVersion(client, 987654321, key="ver-missing")
+    assert resp.status_code == 404, resp.text
+
+    resp = await client.get(f"{_PATH}/987654321/versions", headers=ADMIN)
+    assert resp.status_code == 404, resp.text
+
+    # GET 的密级闸：viewer 只到 L1 ⇒ L3 目录 403。
+    l3CatalogId, _ = await _seedCatalog(dbSession, securityLevel="L3")
+    resp = await client.get(f"{_PATH}/{l3CatalogId}/versions", headers=VIEWER)
+    assert resp.status_code == 403, resp.text
+
+
+# ---------------------------------------------------------------------------
+# 6) 降级开关
+# ---------------------------------------------------------------------------
+
+
+async def test_async_switch_off_409(
+    client: AsyncClient, dbSession: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """DOCUMENT_ASYNC_ENABLED=false ⇒ 409，文案含「暂未启用」。"""
+    monkeypatch.setenv("DOCUMENT_ASYNC_ENABLED", "false")
+    getSettings.cache_clear()
+    catalogId, _ = await _seedCatalog(dbSession)
+
+    resp = await _postVersion(client, catalogId, key="ver-off")
+
+    assert resp.status_code == 409, resp.text
+    assert "暂未启用" in resp.text
+    getSettings.cache_clear()
+
+
+# ---------------------------------------------------------------------------
+# 7) 接收管线边界
+# ---------------------------------------------------------------------------
+
+
+async def test_oversize_413_and_forged_suffix_400(
+    client: AsyncClient,
+    dbSession: AsyncSession,
+    asyncEnabled: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """超边界 ⇒ 413；声明 pdf 但内容非 PDF ⇒ 400（大小上限临时压到 16 字节）。"""
+    monkeypatch.setattr(
+        "app.services.document_receive.MAX_UPLOAD_BYTES", 16
+    )
+    catalogId, _ = await _seedCatalog(dbSession, withPointer=False)
+
+    resp = await _postVersion(
+        client,
+        catalogId,
+        key="ver-big",
+        body=b"x" * 17,
+        filename="big.txt",
+        mime="text/plain",
+    )
+    assert resp.status_code == 413, resp.text
+    assert "MB" in resp.text
+
+    resp = await _postVersion(
+        client,
+        catalogId,
+        key="ver-forge",
+        body=b"not-a-pdf",
+        filename="fake.pdf",
+        mime="application/pdf",
+    )
+    assert resp.status_code == 400, resp.text
+
+
+# ---------------------------------------------------------------------------
+# 8) GET versions
+# ---------------------------------------------------------------------------
+
+
+async def test_get_versions_desc_order_fields_and_all_statuses(
+    client: AsyncClient, dbSession: AsyncSession, asyncEnabled: None
+) -> None:
+    """version_no 降序 + 字段齐全（nulls 保留）+ 三种状态可呈现。
+
+    受 0176 索引限制，PENDING 与 PUBLISHED 不能同 catalog 共存 ⇒ 用两个
+    catalog 覆盖三种状态（见模块 docstring）。
+    """
+    from app.domain.document_pipeline_models import (
+        VERSION_STATUS_PENDING,
+        VERSION_STATUS_PUBLISHED,
+        VERSION_STATUS_SUPERSEDED,
+    )
+
+    # catalog A：v1 SUPERSEDED + v2 PUBLISHED（nulls 保留）。
+    publishedCatalogId, _ = await _seedCatalog(dbSession, withPointer=False)
+    await _seedVersion(
+        dbSession, publishedCatalogId, versionNo=1, label="v1.0",
+        sha="a" * 64, status=VERSION_STATUS_SUPERSEDED,
+        effectiveAt=date(2026, 1, 2), createdBy="user-a",
+    )
+    await _seedVersion(
+        dbSession, publishedCatalogId, versionNo=2, label="v2.0",
+        sha=None, status=VERSION_STATUS_PUBLISHED,
+        createdBy=None,
+    )
+
+    resp = await client.get(f"{_PATH}/{publishedCatalogId}/versions", headers=VIEWER)
+    assert resp.status_code == 200, resp.text
+    rows = resp.json()
+    assert [r["versionNo"] for r in rows] == [2, 1]
+    assert set(rows[0]) == {
+        "id", "versionNo", "versionLabel", "status", "sha256", "mimeType",
+        "fileSize", "effectiveAt", "createdBy", "createdAt",
+    }
+    assert rows[0]["status"] == VERSION_STATUS_PUBLISHED
+    assert rows[0]["sha256"] is None
+    assert rows[0]["effectiveAt"] is None
+    assert rows[0]["createdBy"] is None
+    assert datetime.fromisoformat(rows[0]["createdAt"]).tzinfo is not None
+    assert rows[1]["status"] == VERSION_STATUS_SUPERSEDED
+    assert rows[1]["effectiveAt"] == "2026-01-02"
+    assert rows[1]["createdBy"] == "user-a"
+
+    # catalog B：v1 SUPERSEDED + v2 PENDING（覆盖 PENDING）。
+    pendingCatalogId, _ = await _seedCatalog(dbSession, withPointer=False)
+    await _seedVersion(
+        dbSession, pendingCatalogId, versionNo=1, label="v1.0",
+        sha="b" * 64, status=VERSION_STATUS_SUPERSEDED,
+    )
+    await _seedVersion(
+        dbSession, pendingCatalogId, versionNo=2, label="v2.0",
+        sha="c" * 64, status=VERSION_STATUS_PENDING,
+    )
+    resp = await client.get(f"{_PATH}/{pendingCatalogId}/versions", headers=VIEWER)
+    assert resp.status_code == 200, resp.text
+    assert [r["status"] for r in resp.json()] == [
+        VERSION_STATUS_PENDING,
+        VERSION_STATUS_SUPERSEDED,
+    ]
+
+
+# ---------------------------------------------------------------------------
+# 9) 指针 NULL 的存量目录
+# ---------------------------------------------------------------------------
+
+
+async def test_pointer_null_catalog_gets_version_one(
+    client: AsyncClient, dbSession: AsyncSession, asyncEnabled: None
+) -> None:
+    """无版本行、指针 NULL 的存量目录 ⇒ 跳过同字节守卫、version_no=1。"""
+    from app.domain.document_pipeline_models import (
+        VERSION_STATUS_PENDING,
+        DocumentVersion,
+    )
+    from app.domain.models import DocumentCatalog
+
+    catalogId, _ = await _seedCatalog(dbSession, withPointer=False)
+    newBody = _docxBytes(body="<first-version/>")
+
+    resp = await _postVersion(
+        client, catalogId, key="ver-null-pointer", body=newBody
+    )
+
+    assert resp.status_code == 202, resp.text
+    body = resp.json()
+    _assertReceipt(body, catalogId, versionNo=1, versionLabel="v1.0")
+
+    version = (
+        await dbSession.execute(
+            select(DocumentVersion)
+            .where(DocumentVersion.catalog_id == catalogId)
+            .execution_options(populate_existing=True)
+        )
+    ).scalars().one()
+    assert version.version_no == 1
+    assert version.status == VERSION_STATUS_PENDING
+
+    catalog = (
+        await dbSession.execute(
+            select(DocumentCatalog)
+            .where(DocumentCatalog.id == catalogId)
+            .execution_options(populate_existing=True)
+        )
+    ).scalars().one()
+    assert catalog.published_version_id is None, "登记不切指针"
+
+
+# ---------------------------------------------------------------------------
+# 幂等
+# ---------------------------------------------------------------------------
+
+
+async def test_missing_idempotency_key_400(
+    client: AsyncClient, dbSession: AsyncSession, asyncEnabled: None
+) -> None:
+    """缺少 Idempotency-Key ⇒ 400（与 upload-async 同口径）。"""
+    catalogId, _ = await _seedCatalog(dbSession, withPointer=False)
+
+    resp = await _postVersion(
+        client, catalogId, body=_docxBytes(body="<nokey/>"), withKey=False
+    )
+
+    assert resp.status_code == 400, resp.text
+    assert "Idempotency-Key" in resp.text
+
+
+async def test_same_key_same_content_replays_receipt(
+    client: AsyncClient, dbSession: AsyncSession, asyncEnabled: None
+) -> None:
+    """同键同内容：第二次 200，回执逐字节一致，不重复登记。"""
+    from app.domain.document_pipeline_models import DocumentVersion
+
+    catalogId, _ = await _seedCatalog(dbSession, withPointer=False)
+    body = _docxBytes(body="<replay/>")
+
+    first = await _postVersion(
+        client, catalogId, key="ver-replay", body=body, versionLabel="v2.0"
+    )
+    assert first.status_code == 202, first.text
+
+    second = await _postVersion(
+        client, catalogId, key="ver-replay", body=body, versionLabel="v2.0"
+    )
+
+    assert second.status_code == 200, second.text
+    assert second.json() == first.json()
+    rows = (
+        await dbSession.execute(
+            select(DocumentVersion).where(
+                DocumentVersion.catalog_id == catalogId
+            )
+        )
+    ).scalars().all()
+    assert len(rows) == 1, "重放不得重复登记版本行"
+
+
+async def test_same_key_different_content_409(
+    client: AsyncClient, dbSession: AsyncSession, asyncEnabled: None
+) -> None:
+    """同键不同内容 ⇒ 409（幂等冲突），且不新增版本行。"""
+    from app.domain.document_pipeline_models import DocumentVersion
+
+    catalogId, _ = await _seedCatalog(dbSession, withPointer=False)
+    first = await _postVersion(
+        client, catalogId, key="ver-conflict", body=_docxBytes(body="<a/>")
+    )
+    assert first.status_code == 202, first.text
+
+    second = await _postVersion(
+        client, catalogId, key="ver-conflict", body=_docxBytes(body="<b/>")
+    )
+
+    assert second.status_code == 409, second.text
+    assert "幂等冲突" in second.text
+    rows = (
+        await dbSession.execute(
+            select(DocumentVersion).where(
+                DocumentVersion.catalog_id == catalogId
+            )
+        )
+    ).scalars().all()
+    assert len(rows) == 1

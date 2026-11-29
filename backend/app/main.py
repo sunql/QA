@@ -593,6 +593,7 @@ def createApp() -> FastAPI:
         ontology,
         organizations,
         procurement_bindings,
+        retrieval_eval,
         research,
         roles,
         reports,
@@ -714,6 +715,13 @@ def createApp() -> FastAPI:
     # documents 的 `{documentKey}`（str）注册（_testapp.py 顺序保持一致）。
     app.include_router(
         document_versions.router, prefix="/api/v1/documents", tags=["documents"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)]
+    )
+    # A5 检索评估只读 API：与 document_versions 紧邻注册（_testapp.py 顺序一致）。
+    app.include_router(
+        retrieval_eval.router,
+        prefix="/api/v1/retrieval-evals",
+        tags=["retrieval-evals"],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
     )
     app.include_router(
         documents.router, prefix="/api/v1/documents", tags=["documents"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)]

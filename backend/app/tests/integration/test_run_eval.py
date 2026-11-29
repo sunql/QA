@@ -518,3 +518,56 @@ async def test_run_eval_write_baseline_scales_metrics(
 def test_main_without_action_exits_with_usage() -> None:
     with pytest.raises(SystemExit):
         main([])
+
+
+async def test_purge_corpus_deletes_only_eval_documents(
+    dbSession: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # Arrange：2 篇 DOC-EVAL-* + 1 篇非语料；Milvus 调用打桩（不连真实向量库）
+    await _insertCatalog(dbSession, "DOC-EVAL-P1")
+    await _insertCatalog(dbSession, "DOC-EVAL-P2")
+    await _insertCatalog(dbSession, "DOC-REAL-1")
+    milvusCalls: list[str] = []
+    monkeypatch.setattr(
+        "app.infrastructure.milvus_client.deleteDocumentChunks",
+        lambda documentId: milvusCalls.append(documentId),
+    )
+
+    # Act
+    exitCode = await runMain(["--purge-corpus"])
+
+    # Assert：仅语料被删，计数 2，Milvus chunk 按编号清理，MinIO 源对象保留标记
+    assert exitCode == EXIT_OK
+    summary = json.loads(capsys.readouterr().out)
+    assert summary["purged"] == 2
+    assert summary["minioSourceRetained"] is True
+    assert sorted(milvusCalls) == ["DOC-EVAL-P1", "DOC-EVAL-P2"]
+    remaining = set(
+        (await dbSession.execute(select(DocumentCatalog.document_id))).scalars().all()
+    )
+    assert remaining == {"DOC-REAL-1"}
+
+    # 幂等：再跑一次无可清理项 ⇒ 计数 0，仍以 0 退出
+    exitCodeAgain = await runMain(["--purge-corpus"])
+    assert exitCodeAgain == EXIT_OK
+    assert json.loads(capsys.readouterr().out)["purged"] == 0
+
+
+async def test_purge_corpus_refuses_production(
+    dbSession: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Arrange
+    await _insertCatalog(dbSession, "DOC-EVAL-R1")
+    monkeypatch.setenv("APP_ENV", "production")
+
+    # Act
+    exitCode = await runMain(["--purge-corpus"])
+
+    # Assert：生产拒绝且语料行保留
+    assert exitCode == EXIT_PROD_REFUSED
+    remaining = set(
+        (await dbSession.execute(select(DocumentCatalog.document_id))).scalars().all()
+    )
+    assert remaining == {"DOC-EVAL-R1"}

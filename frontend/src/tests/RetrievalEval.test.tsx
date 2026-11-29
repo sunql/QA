@@ -60,7 +60,7 @@ const METRICS_FAIL = {
 const RUN_PASS = {
   id: 2,
   runAt: "2026-11-29T10:00:00+00:00",
-  goldenVersion: "gv-2026-11-29",
+  goldenVersion: 7,
   gitSha: "abc2222",
   caseCount: 50,
   corpusDocCount: 12,
@@ -72,7 +72,7 @@ const RUN_PASS = {
 const RUN_FAIL = {
   id: 1,
   runAt: "2026-11-28T10:00:00+00:00",
-  goldenVersion: "gv-2026-11-28",
+  goldenVersion: 6,
   gitSha: "abc1111",
   caseCount: 50,
   corpusDocCount: 12,

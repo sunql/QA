@@ -68,13 +68,14 @@ export interface RetrievalEvalRow {
   id: number;
   /** ISO 8601（时区原样保留） */
   runAt: string;
-  goldenVersion: string | null;
+  /** golden.json 的整数 version（后端 Integer，恒非空）。 */
+  goldenVersion: number;
   gitSha: string | null;
   caseCount: number;
   corpusDocCount: number;
   metrics: RetrievalEvalMetrics;
   passed: boolean;
-  durationMs: number | null;
+  durationMs: number;
   /** 列表接口不返回；详情/对比返回（可能为 null） */
   failures?: RetrievalEvalFailures | null;
 }

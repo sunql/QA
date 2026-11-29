@@ -17,6 +17,10 @@
 登录），显式传 ``document_id=DOC-EVAL-###`` 保证业务编号与 golden 一致；
 已存在的编号跳过（幂等）。
 
+``--purge-corpus`` 删除所有 ``DOC-EVAL-*`` 语料（DB 行 + 关联 + Milvus 向量），
+供语料重新生成后刷新既有库/向量库——否则 seed 按编号跳过会继续评旧内容。
+MinIO 源对象**保留**（内容寻址全局共享，仓库红线）；生产环境同样需 --allow-prod。
+
 ``--compare A B`` 只读两份归档 JSON，``compareMetrics`` 的 delta = b - a。
 ``--write-baseline`` 先跑一次，再按 ``metrics × 0.95`` 回填 thresholds.json
 （``None`` 指标不写：无样本 ≠ 0 分）。
@@ -72,6 +76,7 @@ BASELINE_SCALE = 0.95
 DEFAULT_TOP_K = 10
 EVAL_BUSINESS_ID_PREFIX = "DOC-EVAL-"
 EVAL_SEED_ACTOR_ID = "eval-seeder"
+EVAL_PURGE_ACTOR_ID = "eval-purger"
 GIT_TIMEOUT_SECONDS = 10
 
 _EVAL_DIR = Path(__file__).resolve().parent
@@ -532,6 +537,43 @@ async def seedCorpus(
     return summary
 
 
+async def purgeCorpus(
+    *,
+    sessionFactory: Any = None,
+    allowProd: bool = False,
+) -> int:
+    """删除所有 ``DOC-EVAL-*`` 语料：DB 行 + 关联 + Milvus 向量。
+
+    复用 ``DocumentService.deleteDocument``（强于重写删除顺序）：它按
+    「清发布指针 → job 行 → block 行 → run 行 → version 行 → catalog」的既有
+    契约级联删除，删除前先清理 Milvus chunk，并在同一事务内 commit。
+
+    ⚠️ MinIO 源对象**不删**：内容寻址全局共享，可能被其他文档引用（仓库红线）。
+    返回删除的文档数；无匹配项时返回 0（幂等）。
+    """
+    _ensureNotProduction(allowProd)
+
+    from app.dependencies import CurrentUser
+    from app.services.document_service import DocumentService
+
+    actor = CurrentUser(userId=EVAL_PURGE_ACTOR_ID, roles=("admin",))
+    service = DocumentService()
+    factory = sessionFactory or getSessionFactory()
+    deleted = 0
+    async with factory() as session:
+        rows = await session.execute(
+            select(DocumentCatalog.id).where(
+                DocumentCatalog.document_id.like(f"{EVAL_BUSINESS_ID_PREFIX}%")
+            )
+        )
+        catalogIds = list(rows.scalars().all())
+        for catalogId in catalogIds:
+            await service.deleteDocument(session, catalogId, actor)
+            deleted += 1
+    logger.info("语料清理完成: deleted=%d（MinIO 源对象保留）", deleted)
+    return deleted
+
+
 def _metricsFromArchive(payload: dict) -> dict:
     metrics = payload.get("metrics", payload)
     if not isinstance(metrics, dict):
@@ -563,9 +605,16 @@ def _writeBaseline(thresholdsPath: Path | str, metrics: EvalMetrics) -> Path:
 
 
 def _buildParser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="A5 检索评估：seed-corpus / run / compare / write-baseline")
+    parser = argparse.ArgumentParser(
+        description="A5 检索评估：seed-corpus / purge-corpus / run / compare / write-baseline"
+    )
     action = parser.add_mutually_exclusive_group(required=True)
     action.add_argument("--seed-corpus", action="store_true", help="把 corpus/ 入库（按 DOC-EVAL 编号幂等）")
+    action.add_argument(
+        "--purge-corpus",
+        action="store_true",
+        help="删除所有 DOC-EVAL-* 语料（DB 级联 + Milvus 向量；MinIO 源对象保留）",
+    )
     action.add_argument("--run", action="store_true", help="跑一次评测并落表/存档")
     action.add_argument(
         "--compare",
@@ -604,6 +653,11 @@ async def runMain(argv: list[str] | None = None, *, searchFn: SearchFn | None = 
                 corpusDir=args.corpus_dir,
                 allowProd=args.allow_prod,
             )
+            print(json.dumps(summary, ensure_ascii=False))  # noqa: T201 —— CLI 输出
+            return EXIT_OK
+        if args.purge_corpus:
+            deleted = await purgeCorpus(allowProd=args.allow_prod)
+            summary = {"purged": deleted, "minioSourceRetained": True}
             print(json.dumps(summary, ensure_ascii=False))  # noqa: T201 —— CLI 输出
             return EXIT_OK
 

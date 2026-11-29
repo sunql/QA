@@ -49,6 +49,7 @@ from app.api.v1 import (
     ontology,
     organizations,
     procurement_bindings,
+    retrieval_eval,
     research,
     roles,
     reports,
@@ -246,6 +247,13 @@ def buildTestApp(testFactory: Any) -> FastAPI:
     # documents 的 `{documentKey}`（str）注册（与 main.py 顺序一致）。
     testApp.include_router(
         document_versions.router, prefix="/api/v1/documents", tags=["documents"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)]
+    )
+    # A5 检索评估只读 API：与 main.py 同位置、同 prefix/tags/依赖。
+    testApp.include_router(
+        retrieval_eval.router,
+        prefix="/api/v1/retrieval-evals",
+        tags=["retrieval-evals"],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
     )
     testApp.include_router(
         documents.router, prefix="/api/v1/documents", tags=["documents"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)]

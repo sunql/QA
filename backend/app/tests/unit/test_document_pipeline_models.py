@@ -19,6 +19,7 @@ from app.domain.document_pipeline_models import (
     DocumentProcessingJob,
     DocumentUploadIntent,
     DocumentVersion,
+    RetrievalEvalRun,
 )
 
 #: 部分唯一索引谓词（与迁移 0175 / test_orm_schema_ssot.py 同口径逐字一致）
@@ -187,3 +188,29 @@ def test_document_block_unique_constraints() -> None:
     names = {i.name for i in DocumentBlock.__table__.indexes if i.unique}
     assert "uq_document_block_no" in names
     assert "uq_document_block_block_id" in names
+
+
+# ---------------------------------------------------------------------------
+# A5（0178）：检索评估运行快照
+# ---------------------------------------------------------------------------
+
+
+def test_retrieval_eval_run_fields_exist() -> None:
+    """列名集合逐字钉住（fail-fast：拼写错误在 ORM 元数据阶段暴露）。"""
+    cols = {c.name for c in RetrievalEvalRun.__table__.columns}
+    assert cols == {
+        "id", "run_at", "golden_version", "git_sha", "case_count",
+        "corpus_doc_count", "metrics", "passed", "failures", "duration_ms",
+        "created_time", "updated_time",
+    }
+
+
+def test_retrieval_eval_run_nullability_contract() -> None:
+    """可空性契约：git_sha/failures 可空，其余快照字段必填（与迁移 0178 一致）。"""
+    cols = _columns(RetrievalEvalRun)
+    nullableNames = {name for name, col in cols.items() if col.nullable}
+    assert nullableNames == {"git_sha", "failures"}, (
+        f"可空列集合与契约不一致：{sorted(nullableNames)}"
+    )
+    assert not cols["metrics"].nullable, "metrics 必填（一次运行必有指标快照）"
+    assert not cols["passed"].nullable, "passed 必填（门槛判定结果）"

@@ -54,6 +54,43 @@ class TestRagServiceSearch:
         mock_search.assert_called_once()
 
     @pytest.mark.asyncio
+    async def test_searchDocuments_propagates_locator_fields(self) -> None:
+        """检索命中必须透传 page_number / paragraph_no / section_name。
+
+        A5 评测的 pageHitRate 依赖 page_number；若服务层丢掉定位符，评测只能
+        自建一条与生产不同的检索路径（会掩盖生产回归）。Milvus 哨兵 -1 / ""
+        原样返回，由需要展示或判定的消费方决定如何解释。
+        """
+        mock_emb_svc = AsyncMock()
+        mock_emb_svc.generateEmbedding = AsyncMock(return_value=[0.1] * 1024)
+        mock_hit = {
+            "document_id": "DOC-001",
+            "chunk_id": "chunk-0",
+            "chunk_text": "测试文本内容",
+            "chunk_sequence": 0,
+            "distance": 0.42,
+            "page_number": 2,
+            "paragraph_no": 7,
+            "section_name": "付款条款",
+        }
+
+        with (
+            patch(
+                "app.services.rag_service._getEmbeddingService",
+                return_value=mock_emb_svc,
+            ),
+            patch(
+                "app.services.rag_service.searchDocumentChunks",
+                return_value=[mock_hit],
+            ),
+        ):
+            hits = await RagService().searchDocuments("查询")
+
+        assert hits[0]["page_number"] == 2
+        assert hits[0]["paragraph_no"] == 7
+        assert hits[0]["section_name"] == "付款条款"
+
+    @pytest.mark.asyncio
     async def test_searchDocuments_exposes_score_from_distance(self) -> None:
         """searchDocuments 必须把 Milvus L2 distance 转成 [0, 1] 的相似度 score。
 

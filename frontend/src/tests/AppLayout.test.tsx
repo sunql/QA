@@ -1,11 +1,13 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import AppLayout from "../components/common/AppLayout";
 import ThemedRoot from "../components/common/ThemedRoot";
 import { THEME_STORAGE_KEY, useThemeStore } from "../stores/themeStore";
+import { useLayoutStore } from "../stores/layoutStore";
 import { fetchMenuConfig } from "../api/menuConfig";
+import { VIEWPORT_QUERIES } from "../hooks/useResponsiveLayout";
 
 // Provide a default resolved value so existing tests that don't override work.
 // Use mockImplementation (not mockResolvedValue) — it persists through vi.clearAllMocks()
@@ -16,12 +18,22 @@ vi.mock("../api/menuConfig", () => ({
   ),
 }));
 
-// AppLayout 暗色模式切换（5.8）：Header 内 Switch 切换主题 → ConfigProvider algorithm
-// → antd token 变化 → Header/Content 背景色切换 + localStorage 持久化
+/** 新结构没有 antd 的 .ant-menu-submenu；用 data 属性定位分组/叶子项。 */
+function navGroup(code: string): HTMLElement | null {
+  return document.querySelector(`[data-nav-group="${code}"]`);
+}
+
+function navItem(code: string): HTMLElement | null {
+  return document.querySelector(`[data-nav-item="${code}"]`);
+}
+
+// AppLayout 暗色模式切换（5.8）：TopBar 背景随 antd token 变化 +
+// localStorage 持久化。Switch 位于侧栏底部 UserDock（展开态唯一实例）。
 describe("AppLayout 暗色模式切换", () => {
   beforeEach(() => {
     localStorage.clear();
     useThemeStore.setState({ isDark: false });
+    useLayoutStore.setState({ sidebarMode: "auto" });
   });
 
   function renderLayout() {
@@ -123,6 +135,7 @@ describe("AppLayout menu fetch + fallback", () => {
   beforeEach(() => {
     localStorage.clear();
     vi.clearAllMocks();
+    useLayoutStore.setState({ sidebarMode: "auto" });
   });
 
   function renderLayout(initialPath = "/chat") {
@@ -146,9 +159,10 @@ describe("AppLayout menu fetch + fallback", () => {
     vi.mocked(fetchMenuConfig).mockResolvedValue(twoSectionConfig);
     renderLayout("/chat");
 
-    // Section labels become submenu titles (real i18n keys: menu.section.aiAgent → "AI Agent")
-    expect(await screen.findByText("AI Agent")).toBeInTheDocument();
-    expect(screen.getByText("智能分析")).toBeInTheDocument();
+    await waitFor(() => expect(navGroup("section.aiAgent")).not.toBeNull());
+    // Section labels become nav-group titles (real i18n keys: menu.section.aiAgent → "AI Agent")
+    expect(navGroup("section.aiAgent")!.textContent).toContain("AI Agent");
+    expect(navGroup("section.analytics")!.textContent).toContain("智能分析");
   });
 
   it("shows error alert when fetch rejects (no flat fallback)", async () => {
@@ -178,31 +192,44 @@ describe("AppLayout menu fetch + fallback", () => {
     expect(screen.queryByText("模型配置")).not.toBeInTheDocument();
   });
 
-  it("默认仅 AI Agent 展开：用户手动展开其它 section 会写入 localStorage", async () => {
-    // feat-user-onboarding-ext (2026-09-20 调整)：默认只展开 AI Agent
+  it("默认仅 AI Agent 展开：手动展开其它 section 只在本次页面生命周期有效", async () => {
+    // feat-user-onboarding-ext (2026-09-20)：默认只展开 AI Agent
     // （默认页 /chat = AIChatService）。其他 section 起始折叠；用户手动
-    // 点击展开其它 section 后，本次 session 内会写入 localStorage。
+    // 点击展开只改本组件状态 —— **不写 localStorage**，跨 session 必然重置。
     vi.mocked(fetchMenuConfig).mockResolvedValue(twoSectionConfig);
     const user = userEvent.setup();
     renderLayout("/chat");
 
-    // 默认 AI Agent 已展开；点击「智能分析」section 标题展开它
-    const analyticsHeader = await screen.findByText("智能分析");
-    await user.click(analyticsHeader);
+    await waitFor(() => expect(navGroup("section.analytics")).not.toBeNull());
+    expect(navGroup("section.aiAgent")!.getAttribute("aria-expanded")).toBe("true");
+    expect(navGroup("section.analytics")!.getAttribute("aria-expanded")).toBe(
+      "false",
+    );
+    // 折叠分组的子项不渲染进 DOM
+    expect(navItem("item.dataQuality")).toBeNull();
 
-    const stored = localStorage.getItem("menu.openKeys");
-    expect(stored).not.toBeNull();
-    const parsed = JSON.parse(stored!);
-    expect(parsed).toContain("section.aiAgent");
-    expect(parsed).toContain("section.analytics");
+    await user.click(navGroup("section.analytics")!);
+
+    expect(navGroup("section.analytics")!.getAttribute("aria-expanded")).toBe(
+      "true",
+    );
+    expect(navItem("item.dataQuality")).not.toBeNull();
+
+    // 展开状态不落盘（旧实现的 menu.openKeys 只写不读，已随重构移除）
+    expect(localStorage.getItem("menu.openKeys")).toBeNull();
+    const layoutStored = localStorage.getItem("easy-ai-layout-v1");
+    if (layoutStored) {
+      expect(JSON.parse(layoutStored).state).not.toHaveProperty("expandedCodes");
+    }
   });
 
   it("selected key matches current path", async () => {
     vi.mocked(fetchMenuConfig).mockResolvedValue(twoSectionConfig);
     renderLayout("/data-quality");
 
-    // The data-quality child item should be reachable and rendered
-    expect(await screen.findByText("数据质量")).toBeInTheDocument();
+    // 当前路由所在分组会被展开，叶子项以 aria-current 标记
+    await waitFor(() => expect(navItem("item.dataQuality")).not.toBeNull());
+    expect(navItem("item.dataQuality")!.getAttribute("aria-current")).toBe("page");
   });
 
   it("选中的菜单项按**最长路径**匹配（子路径不被父路径抢走）", async () => {
@@ -247,22 +274,25 @@ describe("AppLayout menu fetch + fallback", () => {
     renderLayout("/workflow/definitions");
 
     const header = document.querySelector("header")!;
-    await screen.findByText("业务配置");
+    await waitFor(() => expect(navGroup("section.bizConfig")).not.toBeNull());
     expect(header.textContent).toContain("工作流定义");
     expect(header.textContent).not.toContain("工作流实例");
 
-    // 展开所在 section（默认只展开 aiAgent）⇒ 叶子项进 DOM 后看高亮的是谁
-    const user = userEvent.setup();
-    await user.click(screen.getByText("业务配置"));
-    const selected = document.querySelector(".ant-menu-item-selected");
-    expect(selected?.textContent).toContain("工作流定义");
+    await waitFor(() =>
+      expect(navItem("item.workflowDefinitions")).not.toBeNull(),
+    );
+    expect(
+      navItem("item.workflowDefinitions")!.getAttribute("aria-current"),
+    ).toBe("page");
+    expect(
+      navItem("item.workflowInstances")!.getAttribute("aria-current"),
+    ).toBeNull();
   });
 
   it("系统信息配置（section.systemConfig）始终折叠：localStorage 残留也过滤", async () => {
     // feat-user-onboarding-ext (2026-09-20)：系统信息配置 menu 默认折叠。
-    // 即使用户之前点开过（localStorage 残留），下次登录读到 state 时也过滤掉。
-    // 加 systemConfig 到 fixture，并预设 localStorage 残留 → 验证渲染后
-    // section.systemConfig 不在 ant-menu-submenu-open 列表里。
+    // 新结构 mount 时只从 DEFAULT_OPENED_SECTIONS ∪ 当前路由分组初始化，
+    // 完全不读 localStorage ⇒ 旧残留不可能把分组带开。
     const withSystemConfig = {
       version: "2026-09-20",
       sections: [
@@ -277,7 +307,7 @@ describe("AppLayout menu fetch + fallback", () => {
           path: null,
           children: [
             {
-              code: "item.models",
+              code: "item.systemModels",
               labelKey: "menu.item.models",
               iconCode: "robot",
               sortOrder: 510,
@@ -296,20 +326,155 @@ describe("AppLayout menu fetch + fallback", () => {
     vi.mocked(fetchMenuConfig).mockResolvedValue(withSystemConfig);
     renderLayout("/chat");
 
-    // 等到「系统信息配置」标题出现，再检查它的展开状态。
-    expect(await screen.findByText("系统信息配置")).toBeInTheDocument();
-    // 找到包含「系统信息配置」文字的 ant-menu-submenu 节点，断言无 open className。
-    const sysCfgSubmenus = Array.from(
-      document.querySelectorAll(".ant-menu-submenu"),
-    ).filter((el) => (el.textContent ?? "").includes("系统信息配置"));
-    expect(sysCfgSubmenus.length).toBeGreaterThan(0);
-    sysCfgSubmenus.forEach((el) => {
-      expect(el.classList.contains("ant-menu-submenu-open")).toBe(false);
+    await waitFor(() => expect(navGroup("section.systemConfig")).not.toBeNull());
+    expect(
+      navGroup("section.systemConfig")!.getAttribute("aria-expanded"),
+    ).toBe("false");
+    // 折叠 ⇒ 子项不进 DOM
+    expect(document.getElementById("nav-group-section.systemConfig")).toBeNull();
+    // AI Agent 仍按默认展开（不受误伤）
+    expect(navGroup("section.aiAgent")!.getAttribute("aria-expanded")).toBe(
+      "true",
+    );
+  });
+});
+
+// 响应式导航（设计 §4/§7）：1024–1439 图标轨 + 浮层；<768 Drawer。
+describe("AppLayout 响应式导航", () => {
+  const responsiveConfig = {
+    version: "2026-11-30",
+    sections: [
+      {
+        code: "section.aiAgent",
+        labelKey: "menu.section.aiAgent",
+        iconCode: "robot",
+        sortOrder: 100,
+        permissionCode: null,
+        roles: [],
+        path: null,
+        children: [
+          {
+            code: "item.chat",
+            labelKey: "menu.item.chat",
+            iconCode: "message",
+            sortOrder: 110,
+            permissionCode: null,
+            roles: [],
+            path: "/chat",
+          },
+        ],
+      },
+    ],
+  };
+
+  function setViewport(matchingQuery: string): void {
+    const media = (query: string) => ({
+      matches: query === matchingQuery,
+      media: query,
+      onchange: null,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      dispatchEvent: () => false,
     });
-    // 同时确认「AI Agent」section 因 localStorage 残留确实展开（不受误伤）
-    const aiAgentOpened = Array.from(
-      document.querySelectorAll(".ant-menu-submenu-open"),
-    ).some((el) => (el.textContent ?? "").includes("AI Agent"));
-    expect(aiAgentOpened).toBe(true);
+    Object.defineProperty(window, "matchMedia", {
+      writable: true,
+      configurable: true,
+      value: media as unknown as typeof window.matchMedia,
+    });
+  }
+
+  afterEach(() => {
+    // 恢复 setup.ts 的「所有 query 都不命中」桩，避免污染其它用例。
+    Object.defineProperty(window, "matchMedia", {
+      writable: true,
+      configurable: true,
+      value: ((query: string) => ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+        addListener: () => undefined,
+        removeListener: () => undefined,
+        dispatchEvent: () => false,
+      })) as unknown as typeof window.matchMedia,
+    });
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    useLayoutStore.setState({ sidebarMode: "auto" });
+  });
+
+  function renderResponsive(initialPath = "/chat") {
+    return render(
+      <ThemedRoot>
+        <MemoryRouter initialEntries={[initialPath]}>
+          <Routes>
+            <Route element={<AppLayout />}>
+              <Route path="/chat" element={<div>聊天页</div>} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </ThemedRoot>
+    );
+  }
+
+  it("1024–1439：图标轨点击打开浮层，Esc 关闭并恢复焦点", async () => {
+    setViewport(VIEWPORT_QUERIES.desktop);
+    vi.mocked(fetchMenuConfig).mockResolvedValue(responsiveConfig);
+    const user = userEvent.setup();
+    renderResponsive();
+
+    const railButton = await waitFor(() => {
+      const button = document.querySelector(
+        '[data-rail-section="section.aiAgent"]',
+      );
+      expect(button).not.toBeNull();
+      return button as HTMLElement;
+    });
+
+    // 图标轨模式不渲染停靠面板
+    expect(document.querySelector('[data-variant="docked"]')).toBeNull();
+    await user.click(railButton);
+
+    const flyout = await waitFor(() => {
+      const dialog = document.querySelector('[role="dialog"]');
+      expect(dialog).not.toBeNull();
+      return dialog as HTMLElement;
+    });
+    expect(flyout.textContent).toContain("AI Agent");
+
+    await user.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(document.querySelector('[role="dialog"]')).toBeNull(),
+    );
+    expect(document.activeElement).toBe(railButton);
+  });
+
+  it("<768：使用 antd Drawer，汉堡按钮打开导航", async () => {
+    setViewport(VIEWPORT_QUERIES.mobile);
+    vi.mocked(fetchMenuConfig).mockResolvedValue(responsiveConfig);
+    const user = userEvent.setup();
+    renderResponsive();
+
+    // 移动端不渲染悬浮侧栏
+    expect(document.querySelector('[data-mode="drawer"]')).not.toBeNull();
+    expect(document.querySelector('[data-rail-section]')).toBeNull();
+    const hamburger = screen.getByRole("button", { name: "打开菜单" });
+
+    await user.click(hamburger);
+
+    await waitFor(() =>
+      expect(screen.getAllByText("AI Agent").length).toBeGreaterThan(0),
+    );
+    expect(document.querySelector(".ant-drawer-open")).not.toBeNull();
+    // Drawer 内确实渲染了可展开的导航分组
+    await waitFor(() =>
+      expect(navGroup("section.aiAgent")).not.toBeNull(),
+    );
   });
 });

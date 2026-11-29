@@ -1,0 +1,489 @@
+/* 全局布局样式（设计规范 §7）。
+ *
+ * 尺寸/动画/z-index 全部引用 theme/layoutTokens 写入的 CSS 变量；
+ * 颜色引用 tokens.ts 写入的深空蓝导航变量。这里不重复声明任何
+ * layoutTokens 已导出的数值。
+ */
+
+/* === 外壳 === */
+.appShell {
+  display: flex;
+  gap: var(--layout-gutter);
+  padding: var(--layout-gutter);
+  height: 100vh;
+  height: 100dvh;
+  box-sizing: border-box;
+  overflow: hidden;
+  background: var(--color-bg-base);
+}
+
+/* === 悬浮双层侧边栏 === */
+.floatingSidebar {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  position: relative;
+  width: var(--sidebar-width);
+  min-height: 0;
+  border-radius: var(--radius-sidebar);
+  background: var(--nav-panel-bg);
+  box-shadow: var(--shadow-sidebar);
+  transition: width var(--motion-normal) var(--motion-easing);
+  z-index: var(--z-sidebar);
+}
+
+.floatingSidebar[data-mode="rail"] {
+  width: var(--rail-width);
+}
+
+.sidebarBody {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+/* === 一级图标轨 === */
+.moduleRail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 0 0 var(--rail-width);
+  min-height: 0;
+  background: var(--nav-rail-bg);
+  border-radius: var(--radius-sidebar) 0 0 0;
+  padding-bottom: 8px;
+}
+
+.floatingSidebar[data-mode="rail"] .moduleRail {
+  border-radius: var(--radius-sidebar) var(--radius-sidebar) 0 0;
+}
+
+.railBrand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 0;
+}
+
+.railStatus {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.railItems {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  width: 100%;
+}
+
+.railButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 44px;
+  border: none;
+  border-radius: var(--radius-menu-item);
+  background: transparent;
+  color: var(--nav-text);
+  font-size: 20px;
+  cursor: pointer;
+  transition: background var(--motion-fast) var(--motion-easing),
+    color var(--motion-fast) var(--motion-easing);
+}
+
+.railButton:hover {
+  background: var(--nav-hover-bg);
+  color: var(--nav-text-active);
+}
+
+.railButton[data-active="true"] {
+  background: var(--nav-active-bg);
+  color: var(--nav-text-active);
+}
+
+/* === 品牌 === */
+.brandMark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--border-radius-lg);
+  background: var(--nav-active-bg);
+  color: var(--nav-text-active);
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.brandExpanded {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--nav-text-active);
+}
+
+.brandLabel {
+  font-size: 18px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* === 二级导航 === */
+.secondaryNav {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.secondaryNavHeader {
+  flex-shrink: 0;
+  padding: 16px 16px 12px;
+  border-bottom: 1px solid var(--nav-divider);
+}
+
+.navScrollArea {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  padding: 16px 12px;
+}
+
+.navStatus {
+  margin: 12px;
+}
+
+.navEmpty {
+  padding: 24px 16px;
+  color: var(--nav-text-muted);
+  text-align: center;
+  font-size: 12px;
+}
+
+.navGroup + .navGroup {
+  margin-top: var(--menu-group-gap);
+}
+
+.navGroupHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: var(--menu-item-height);
+  padding: 0 12px;
+  border: none;
+  border-radius: var(--radius-menu-item);
+  background: transparent;
+  color: var(--nav-text);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--motion-fast) var(--motion-easing),
+    color var(--motion-fast) var(--motion-easing);
+}
+
+.navGroupHeader:hover {
+  background: var(--nav-hover-bg);
+  color: var(--nav-text-active);
+}
+
+.navGroupHeaderActive {
+  color: var(--nav-text-active);
+}
+
+.navGroupIcon,
+.navItemIcon {
+  display: inline-flex;
+  width: 20px;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 16px;
+}
+
+.navGroupLabel,
+.navItemLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.navChevron {
+  font-size: 12px;
+  transition: transform var(--motion-fast) var(--motion-easing);
+}
+
+.navChevronOpen {
+  transform: rotate(90deg);
+}
+
+.navGroupItems {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.navItemRow {
+  margin: 0;
+  padding: 0;
+}
+
+.navItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: var(--menu-item-height);
+  padding: 0 12px;
+  border: none;
+  border-radius: var(--radius-menu-item);
+  background: transparent;
+  color: var(--nav-text);
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--motion-fast) var(--motion-easing),
+    color var(--motion-fast) var(--motion-easing);
+}
+
+.navItem:hover {
+  background: var(--nav-hover-bg);
+  color: var(--nav-text-active);
+}
+
+.navItemActive {
+  background: var(--nav-active-bg);
+  color: var(--nav-text-active);
+}
+
+.navItemActive:hover {
+  background: var(--nav-active-bg);
+  color: var(--nav-text-active);
+}
+
+/* === 浮层（覆盖工作区，不改变侧栏宽度） === */
+.navFlyout {
+  position: absolute;
+  inset-inline-start: calc(var(--rail-width) + 8px);
+  top: 0;
+  bottom: 0;
+  width: var(--nav-panel-width);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--nav-divider);
+  border-radius: var(--border-radius-lg);
+  background: var(--nav-panel-bg);
+  box-shadow: var(--shadow-popover);
+  z-index: var(--z-nav-popover);
+  outline: none;
+  animation: flyoutIn var(--motion-fast) var(--motion-easing);
+}
+
+@supports (backdrop-filter: blur(24px)) {
+  .navFlyout {
+    background: color-mix(in srgb, var(--nav-panel-bg) 94%, transparent);
+    backdrop-filter: blur(24px);
+  }
+}
+
+/* 文字 80ms 延迟淡入（设计 §7）。 */
+.navFlyout .navGroupHeader,
+.navFlyout .navItem,
+.navFlyout .brandLabel {
+  animation: navTextIn var(--motion-fast) var(--motion-easing)
+    var(--motion-text-delay) both;
+}
+
+@keyframes flyoutIn {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes navTextIn {
+  from {
+    opacity: 0;
+    transform: translateX(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* === 用户区 === */
+.userDock {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+  min-height: var(--user-dock-height);
+  padding: 0 16px;
+  border-top: 1px solid var(--nav-divider);
+  border-radius: 0 0 var(--radius-sidebar) var(--radius-sidebar);
+  color: var(--nav-text-active);
+  background: var(--nav-panel-bg);
+}
+
+.userDockCompact {
+  justify-content: center;
+  padding: 0;
+  gap: 0;
+}
+
+.userDockLanguage {
+  display: flex;
+  align-items: center;
+}
+
+/* 深色底上的 antd 控件文字颜色（Select 边框透明，文字需跟随导航色）。 */
+.userDock :global(.ant-select-selection-item),
+.userDock :global(.ant-select-arrow) {
+  color: var(--nav-text-active);
+}
+
+/* === 顶栏 === */
+.topBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  height: var(--header-height);
+  padding: 0 16px;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text);
+  z-index: var(--z-header);
+}
+
+.topBarLeft {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.topBarRight {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.menuButton {
+  flex-shrink: 0;
+}
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.breadcrumbSection {
+  color: var(--color-text-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.breadcrumbSeparator {
+  color: var(--color-text-tertiary);
+}
+
+.breadcrumbItem {
+  color: var(--color-text);
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* === 工作区 === */
+.pageWorkspace {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.pageScrollArea {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 24px;
+  border-radius: var(--border-radius-lg);
+  background: var(--color-bg-container);
+  box-shadow: var(--shadow-card);
+}
+
+/* 聊天/画布页面占满工作区，由页面自己管理内边距与滚动。 */
+.pageWorkspace[data-page-mode="chat"] .pageScrollArea,
+.pageWorkspace[data-page-mode="canvas"] .pageScrollArea {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* === 移动端 Drawer 内容 === */
+.mobileNav {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--nav-panel-bg);
+}
+
+.mobileNavBody {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+/* === 减少动画 === */
+@media (prefers-reduced-motion: reduce) {
+  .floatingSidebar,
+  .navChevron,
+  .railButton,
+  .navGroupHeader,
+  .navItem {
+    transition: none;
+  }
+
+  .navFlyout,
+  .navFlyout .navGroupHeader,
+  .navFlyout .navItem,
+  .navFlyout .brandLabel {
+    animation: none;
+  }
+}

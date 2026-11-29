@@ -65,14 +65,18 @@ describe("品牌配置化守卫（品牌名必须是运行时参数，不是字�
   });
 
   it("② 侧边栏品牌走 brandingStore，不写死字面量", () => {
+    // 布局重构后品牌渲染从 AppLayout 下沉到 BrandLogo：两处合起来检查，
+    // 保证「品牌来自 store」这条约定仍然被钉住。
     const appLayout = stripComments(read("src", "components", "common", "AppLayout.tsx"));
+    const brandLogo = stripComments(read("src", "components", "layout", "BrandLogo.tsx"));
+    const brandingUi = `${appLayout}\n${brandLogo}`;
     // 展开态与折叠态都必须来自配置（曾经的 `collapsed ? "TH" : t("appLayout.brand")`）。
-    expect(appLayout).toContain("useBrandingStore");
-    expect(appLayout).toContain("branding.brandShortName");
+    expect(brandingUi).toContain("useBrandingStore");
+    expect(brandingUi).toContain("branding.brandShortName");
     // 折叠态缩写不许是字面量（只查**字符串字面量**，避免命中注释里的 "TH"）
-    expect(appLayout).not.toMatch(new RegExp(`["']${escapeRegExp(DEFAULT_BRAND_SHORT_NAME)}["']`));
+    expect(brandingUi).not.toMatch(new RegExp(`["']${escapeRegExp(DEFAULT_BRAND_SHORT_NAME)}["']`));
     // 旧的折叠态字面量写法不能再出现
-    expect(appLayout).not.toMatch(/collapsed\s*\?\s*"/);
+    expect(brandingUi).not.toMatch(/collapsed\s*\?\s*"/);
     // **任何**中文字面量都不该出现在 AppLayout（它本来就没有中文文案 ⇒ 这条能抓住
     // 「换成另一个硬编码名字」的情况，而不只是抓住「又写回了泰鸿智脑」）。
     const chineseLiterals = appLayout.match(/["'][^"']*[一-鿿][^"']*["']/g) ?? [];

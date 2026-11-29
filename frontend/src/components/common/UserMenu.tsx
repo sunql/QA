@@ -4,7 +4,12 @@ import { useTranslation } from "../../i18n";
 import { UserOutlined } from "@ant-design/icons";
 import { useAuthStore } from "../../stores/authStore";
 
-export default function UserMenu() {
+interface UserMenuProps {
+  /** 图标轨/窄容器模式：只留头像，不渲染用户名（标题栏仍有完整菜单）。 */
+  compact?: boolean;
+}
+
+export default function UserMenu({ compact = false }: UserMenuProps) {
   const { t } = useTranslation();
   const nav = useNavigate();
   const user = useAuthStore((s) => s.user);
@@ -53,7 +58,7 @@ export default function UserMenu() {
     <Dropdown menu={{ items }} placement="bottomRight" trigger={["click"]}>
       <span style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 8 }}>
         <Avatar size="small">{initial}</Avatar>
-        <span>{user?.username ?? "—"}</span>
+        {!compact && <span>{user?.username ?? "—"}</span>}
       </span>
     </Dropdown>
   );

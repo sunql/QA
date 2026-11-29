@@ -20,6 +20,7 @@ const menuConfigMock = vi.hoisted(() =>
 vi.mock("../api/menuConfig", () => ({ fetchMenuConfig: menuConfigMock }));
 
 import { useBrandingStore } from "../stores/brandingStore";
+import { useLayoutStore } from "../stores/layoutStore";
 
 const CUSTOM_BRANDING = {
   brandName: "泰鸿智云",
@@ -42,6 +43,9 @@ describe("侧边栏品牌取自配置", () => {
   beforeEach(() => {
     menuConfigMock.mockClear();
     useBrandingStore.setState({ branding: CUSTOM_BRANDING });
+    // 布局偏好是模块级单例 + persist：每个用例复位，避免上个用例的 rail 漏进来。
+    localStorage.clear();
+    useLayoutStore.setState({ sidebarMode: "auto" });
   });
 
   it("展开态显示配置里的品牌名（不是写死的字面量）", () => {
@@ -52,13 +56,13 @@ describe("侧边栏品牌取自配置", () => {
 
   it("折叠态显示配置里的缩写", async () => {
     const user = userEvent.setup();
-    const { container } = renderLayout();
-    const trigger = container.querySelector(".ant-layout-sider-trigger");
-    expect(trigger).not.toBeNull();
+    renderLayout();
+    // 新布局没有 antd Sider trigger：TopBar 的折叠按钮是唯一入口。
+    const trigger = screen.getByRole("button", { name: "折叠侧边栏" });
 
-    await user.click(trigger as Element);
+    await user.click(trigger);
 
-    expect(screen.getByText("TC")).toBeInTheDocument();
+    await screen.findByText("TC");
     expect(screen.queryByText("泰鸿智云")).not.toBeInTheDocument();
   });
 });

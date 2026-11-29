@@ -114,7 +114,14 @@ export const zhCN = {
   themeLight: "亮",
   languageSwitch: "切换语言",
   menuLoadFailed: "菜单加载失败",
-  menuEmpty: "暂无授权菜单"
+  menuEmpty: "暂无授权菜单",
+  openMenu: "打开菜单",
+  closeMenu: "关闭菜单",
+  collapseSidebar: "折叠侧边栏",
+  expandSidebar: "展开侧边栏",
+  primaryNav: "一级导航",
+  secondaryNav: "二级导航",
+  breadcrumb: "面包屑"
 },
   menu: {
   section: {

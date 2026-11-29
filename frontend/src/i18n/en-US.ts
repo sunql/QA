@@ -113,7 +113,14 @@ export const enUS = {
   themeLight: "Light",
   languageSwitch: "Switch Language",
   menuLoadFailed: "Menu failed to load",
-  menuEmpty: "No authorized menus"
+  menuEmpty: "No authorized menus",
+  openMenu: "Open menu",
+  closeMenu: "Close menu",
+  collapseSidebar: "Collapse sidebar",
+  expandSidebar: "Expand sidebar",
+  primaryNav: "Primary navigation",
+  secondaryNav: "Secondary navigation",
+  breadcrumb: "Breadcrumb"
 },
   menu: {
   section: {

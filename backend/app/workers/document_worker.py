@@ -34,15 +34,33 @@ import contextlib
 import logging
 import signal
 import uuid
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import text
+from sqlalchemy import case, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.config import getSettings
+from app.domain.document_pipeline_models import (
+    ACTIVE_VERSION_STATES,
+    VERSION_STATUS_PENDING,
+)
 
 logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class PipelineResult:
+    """执行管线产物：解析页数 + 发布切换所需的版本快照值。
+
+    ``publish`` 为 ``None`` 表示本次索引**不应**做发布切换（无版本行，
+    或该版本已不是 PENDING）。字段全部取自执行开始时的快照 ⇒ 发布的是
+    **本次真的读了原件的那一行**，不是完成时的「当前版本」。
+    """
+
+    pageCount: int | None
+    publish: dict[str, Any] | None
 
 #: 租约时长（秒）：10 分钟内未完成视为执行者死亡，任务可被重新领取。
 LEASE_SECONDS = 600
@@ -164,6 +182,94 @@ WHERE id = :catalog_id
 """
 )
 
+# --- 发布切换（Task 5）：三语句与 ``_SUCCEED_SQL`` / ``_MARK_VECTORIZED_SQL``
+#     同一事务 ⇒ 旧版本让位、新版本生效、catalog 投影刷新不可分割。
+#
+# CAS 顺序：先 PENDING→PUBLISHED（0 行 ⇒ 整体空转），再 SUPERSEDED 旧行，
+# 最后刷新 catalog 投影。先发布后让位在同一事务内不可观测（PUBLISHED 没有
+# 部分唯一索引，不会撞约束）；反过来「先让位后发布」在并发/迟到执行者下
+# 会把现行版本先打掉，即使 CAS 0 行也已造成无 PUBLISHED 的中间态。
+_PUBLISH_VERSION_SQL = text(
+    """
+UPDATE document_version
+SET status = 'PUBLISHED'
+WHERE id = :version_id AND status = 'PENDING'
+RETURNING id
+"""
+)
+
+_SUPERSEDE_OLD_VERSIONS_SQL = text(
+    """
+UPDATE document_version
+SET status = 'SUPERSEDED'
+WHERE catalog_id = :catalog_id
+  AND status = 'PUBLISHED'
+  AND id <> :version_id
+"""
+)
+
+_SYNC_CATALOG_PROJECTION_SQL = text(
+    """
+UPDATE document_catalog
+SET published_version_id = :version_id,
+    version = :version_label,
+    storage_url = :source_url,
+    content_hash = :sha256,
+    effective_date = :effective_at,
+    mime_type = :mime_type,
+    file_size = :file_size,
+    vectorized_at = :now
+WHERE id = :catalog_id
+  AND EXISTS (
+      SELECT 1 FROM document_version v
+      WHERE v.id = :version_id AND v.status = 'PUBLISHED'
+  )
+"""
+)
+
+
+async def _applyVersionPublish(
+    session: AsyncSession,
+    *,
+    catalogId: int,
+    versionPublish: dict[str, Any],
+    now: datetime,
+) -> None:
+    """原子发布切换（调用方保证与终态写同一事务）。
+
+    PENDING→PUBLISHED 的 CAS 返回 0 行 ⇒ 该版本已不是待发布（被并发/迟到
+    执行者先发布，或快照已过期）⇒ **整体空转**：不 SUPERSEDED 现行版本、
+    不刷新 catalog 投影。``EXISTS`` 谓词是第二道保险（只有发布成功的指针
+    才刷新投影）。
+    """
+
+    versionId = versionPublish["version_id"]
+    flipped = (
+        await session.execute(
+            _PUBLISH_VERSION_SQL, {"version_id": versionId}
+        )
+    ).first()
+    if flipped is None:
+        return
+    await session.execute(
+        _SUPERSEDE_OLD_VERSIONS_SQL,
+        {"catalog_id": catalogId, "version_id": versionId},
+    )
+    await session.execute(
+        _SYNC_CATALOG_PROJECTION_SQL,
+        {
+            "catalog_id": catalogId,
+            "version_id": versionId,
+            "version_label": versionPublish.get("version_label"),
+            "source_url": versionPublish.get("source_url"),
+            "sha256": versionPublish.get("sha256"),
+            "effective_at": versionPublish.get("effective_at"),
+            "mime_type": versionPublish.get("mime_type"),
+            "file_size": versionPublish.get("file_size"),
+            "now": now,
+        },
+    )
+
 
 async def finishJob(
     session: AsyncSession,
@@ -176,11 +282,18 @@ async def finishJob(
     errorMessage: str | None = None,
     pageCount: int | None = None,
     durationMs: int | None = None,
+    versionPublish: dict[str, Any] | None = None,
 ) -> bool:
     """按 ``lease_token`` + ``LEASED`` 条件落终态 / 回队；返回 False ⇒ 租约已过期。
 
     - ``ok``：job → SUCCEEDED，**同一事务**回填 ``document_catalog.vectorized_at``
-      （只在租约守卫命中时才回填 ⇒ 过期执行者的成功产物被丢弃）。
+      并在 ``versionPublish`` 非空时完成**原子发布切换**（旧 PUBLISHED →
+      SUPERSEDED、PENDING → PUBLISHED、catalog 指针 + 投影 + vectorized_at）。
+      全部只在租约守卫命中时发生 ⇒ 过期执行者的产物（终态、vectorized_at、
+      发布切换）被一起丢弃。
+    - ``versionPublish``：执行开始时快照里的待发布版本（``None`` ⇒ 不做切换：
+      无版本行，或该版本已是 PUBLISHED）。PENDING→PUBLISHED 用 CAS 谓词，
+      0 行即整体空转（并发/迟到执行者不得覆盖别人的发布）。
     - 失败：``attempt + 1`` → ``attempt >= MAX_ATTEMPTS`` 置 FAILED，否则回 QUEUED
       并按 ``60s × 2^attempt`` 推 ``next_run_at``。
     """
@@ -204,6 +317,10 @@ async def finishJob(
         await session.execute(
             _MARK_VECTORIZED_SQL, {"now": now, "catalog_id": catalogId}
         )
+        if versionPublish is not None:
+            await _applyVersionPublish(
+                session, catalogId=catalogId, versionPublish=versionPublish, now=now
+            )
         await session.commit()
         return True
 
@@ -267,14 +384,36 @@ async def _assertLeaseHeld(
 async def _loadCatalogSnapshot(
     session_factory: async_sessionmaker[AsyncSession], catalogId: int
 ) -> dict[str, Any]:
-    """只读加载 catalog 字段快照（会话关闭后仍可用；不原地修改实体）。"""
+    """只读加载 catalog + 活动版本字段快照（会话关闭后仍可用；不改实体）。
 
+    活动版本 = ``PENDING`` / ``PUBLISHED`` 中**优先 PENDING**的行：迁移 0176
+    的部分唯一索引只约束 PENDING ⇒ 换版期间旧 PUBLISHED 与新 PENDING 并存，
+    而 PENDING 才是本次正在索引的版本。没有版本行的存量目录 ⇒ 版本键全
+    ``None``，``source_url`` 回落 ``catalog.storage_url``（旧行为不变）。
+    """
+
+    from app.domain.document_pipeline_models import DocumentVersion
     from app.domain.models import DocumentCatalog
 
     async with session_factory() as session:
         catalog = await session.get(DocumentCatalog, catalogId)
         if catalog is None:
             raise ValueError(f"catalog 行不存在：id={catalogId}")
+        version = (
+            await session.execute(
+                select(DocumentVersion)
+                .where(
+                    DocumentVersion.catalog_id == catalogId,
+                    DocumentVersion.status.in_(ACTIVE_VERSION_STATES),
+                )
+                # PENDING（正在索引/待发布）优先于 PUBLISHED（仍在服务）；
+                # 同 catalog 至多一个 PENDING（部分唯一索引）⇒ 结果确定。
+                .order_by(
+                    case((DocumentVersion.status == VERSION_STATUS_PENDING, 0), else_=1)
+                )
+                .limit(1)
+            )
+        ).scalars().first()
         return {
             "storage_url": catalog.storage_url,
             "document_id": catalog.document_id,
@@ -286,6 +425,20 @@ async def _loadCatalogSnapshot(
             "security_level": str(
                 getattr(catalog.security_level, "value", catalog.security_level)
             ),
+            # --- 批 1（Task 5）：活动版本（读源 + 发布切换的参数来源） ---
+            "version_id": version.id if version else None,
+            "version_status": version.status if version else None,
+            "version_label": version.version_label if version else None,
+            #: 读源指针：活动版本原件；无版本行回落 storage_url。
+            "source_url": (
+                version.source_key
+                if version and version.source_key
+                else catalog.storage_url
+            ),
+            "version_sha256": version.sha256 if version else None,
+            "version_effective_at": version.effective_at if version else None,
+            "version_mime_type": version.mime_type if version else None,
+            "version_file_size": version.file_size if version else None,
         }
 
 
@@ -314,17 +467,43 @@ def _buildChunkRecords(
     ]
 
 
+def _buildVersionPublish(snapshot: dict[str, Any]) -> dict[str, Any] | None:
+    """快照 → 发布切换参数；非 PENDING 版本 ⇒ ``None``（跳过切换）。
+
+    REINDEX 已 PUBLISHED 版本时不跑发布 SQL（CAS 本会空转，显式跳过更清楚；
+    ``vectorized_at`` 仍由 ``finishJob`` 刷新）。
+    """
+
+    if (
+        snapshot.get("version_id") is None
+        or snapshot.get("version_status") != VERSION_STATUS_PENDING
+    ):
+        return None
+    return {
+        "version_id": snapshot["version_id"],
+        "version_label": snapshot["version_label"],
+        "source_url": snapshot["source_url"],
+        "sha256": snapshot["version_sha256"],
+        "effective_at": snapshot["version_effective_at"],
+        "mime_type": snapshot["version_mime_type"],
+        "file_size": snapshot["version_file_size"],
+    }
+
+
 async def _executePipeline(
     session_factory: async_sessionmaker[AsyncSession],
     *,
     catalogId: int,
     jobId: int,
     leaseToken: str,
-) -> int | None:
-    """对已登记 catalog 的原文执行 parse → chunk → embed → Milvus 写入。
+) -> PipelineResult:
+    """对已登记 catalog 的**活动版本**原件执行 parse → chunk → embed → Milvus 写入。
 
-    **不在这里 commit catalog**：``vectorized_at`` 的落地在 ``finishJob`` 的租约
-    守卫事务里完成。返回解析出的页数（观测用，取 PDF 最大页码；无页概念格式 ⇒ None）。
+    读源用快照的 ``source_url``（活动版本 ``source_key``，无版本行回落
+    ``storage_url``）；Milvus 记录形状不变（记录里本就不含存储指针）。
+
+    **不在这里 commit catalog**：``vectorized_at`` 与发布切换都在 ``finishJob``
+    的租约守卫事务里完成。返回 ``PipelineResult``（页数 + 发布参数快照）。
     """
 
     from app.infrastructure.milvus_client import (
@@ -341,11 +520,11 @@ async def _executePipeline(
     from app.services.rag_service import _getEmbeddingService
 
     snapshot = await _loadCatalogSnapshot(session_factory, catalogId)
-    content = await readSourceBytes(snapshot["storage_url"])
+    content = await readSourceBytes(snapshot["source_url"])
     if content is None:
         raise ValueError(f"源文件缺失或不可读（catalog_id={catalogId}）")
     filename = filenameFromStorageUrl(
-        snapshot["storage_url"] or "", snapshot["document_name"]
+        snapshot["source_url"] or "", snapshot["document_name"]
     )
 
     # 1) 解析 + 推进 PARSE → INDEX（租约守卫；失守即中止，不落任何状态）
@@ -389,7 +568,9 @@ async def _executePipeline(
         deleteDocumentChunks(snapshot["document_id"])
     insertDocumentChunks(records)
 
-    return pageCount
+    return PipelineResult(
+        pageCount=pageCount, publish=_buildVersionPublish(snapshot)
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -418,16 +599,19 @@ async def runOnce(
     leaseToken = claimed["lease_token"]
     started = datetime.now(UTC)
     pageCount: int | None = None
+    versionPublish: dict[str, Any] | None = None
     errorCode: str | None = None
     errorMessage: str | None = None
     ok = False
     try:
-        pageCount = await _executePipeline(
+        pipeline = await _executePipeline(
             session_factory,
             catalogId=claimed["catalog_id"],
             jobId=jobId,
             leaseToken=leaseToken,
         )
+        pageCount = pipeline.pageCount
+        versionPublish = pipeline.publish
         ok = True
     except JobLeaseLost:
         # 控制流：租约已被他人接管 ⇒ 不落终态（否则会把他人任务回队/判失败）。
@@ -450,6 +634,7 @@ async def runOnce(
             errorMessage=errorMessage,
             pageCount=pageCount,
             durationMs=durationMs,
+            versionPublish=versionPublish,
         )
     if not accepted:
         logger.warning("document job %s 租约过期，产物丢弃", jobId)

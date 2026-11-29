@@ -803,3 +803,142 @@ async def test_same_key_different_content_409(
         )
     ).scalars().all()
     assert len(rows) == 1
+
+
+# ---------------------------------------------------------------------------
+# 批 1（Task 5）：换版全链路 —— Worker 成功后原子发布切换
+# ---------------------------------------------------------------------------
+
+
+async def test_change_version_worker_publishes_atomically(
+    client: AsyncClient,
+    dbSession: AsyncSession,
+    asyncEnabled: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """POST versions 202 → Worker 消费 → SUCCEEDED ⇒ 原子切换全部落地。
+
+    验收口径（同一事务语义）：
+    - 切换前：catalog 投影仍是旧版本（pointer / version / storage_url / hash 全旧）；
+    - 切换后：旧行 SUPERSEDED、新行 PUBLISHED、pointer 指向新行，
+      version/storage_url/content_hash/effective_date/mime_type/file_size/
+      vectorized_at 全部刷新为新版本值；
+    - Worker 读的是**新 PENDING 版本的原件**（source_key），不是旧 storage_url。
+
+    解析 / embedding / Milvus 打桩，只保留真实 DB 状态与 Worker 编排。
+    """
+    from app.domain.document_pipeline_models import (
+        VERSION_STATUS_PUBLISHED,
+        VERSION_STATUS_SUPERSEDED,
+        DocumentVersion,
+    )
+    from app.domain.models import DocumentCatalog
+    from app.infrastructure import database as dbModule
+    from app.services.document_parser import TextBlock
+    from app.workers import document_worker
+
+    factory = dbModule.getSessionFactory()
+    oldBody = _docxBytes(body="<old/>")
+    newBody = _docxBytes(body="<new/>")
+    catalogId, oldVersionId = await _seedCatalog(
+        dbSession, publishedSha=_sha(oldBody), publishedLabel="v1.0"
+    )
+
+    resp = await _postVersion(
+        client,
+        catalogId,
+        key="ver-worker",
+        body=newBody,
+        versionLabel="v2.0",
+        effectiveDate="2026-01-02",
+    )
+    assert resp.status_code == 202, resp.text
+    receipt = resp.json()
+    newVersionId = receipt["versionId"]
+    assert receipt["versionNo"] == 2
+
+    # --- 切换前：登记不动投影（旧版本继续服务） ---
+    async with factory() as session:
+        before = (
+            await session.execute(
+                select(DocumentCatalog)
+                .where(DocumentCatalog.id == catalogId)
+                .execution_options(populate_existing=True)
+            )
+        ).scalars().one()
+    assert before.published_version_id == oldVersionId, "Worker 发布前指针不动"
+    assert before.version == "v1.0"
+    assert before.content_hash == _sha(oldBody)
+
+    # --- Worker 执行（解析/embedding/Milvus 打桩，读源入参可观测） ---
+    async def spyReadSource(url: str | None) -> bytes:
+        readCalls.append(url or "")
+        return b"stub-bytes"
+
+    async def fakeParse(
+        content: bytes, mime: str, filename: str
+    ) -> list[TextBlock]:
+        return [
+            TextBlock(
+                text="stub", page_number=1, section_name=None, paragraph_no=1
+            )
+        ]
+
+    class _FixedEmbedding:
+        async def generateEmbedding(self, text: str) -> list[float]:
+            return [0.1, 0.2]
+
+    import app.infrastructure.milvus_client as milvusModule
+    import app.services.rag_service as ragModule
+
+    monkeypatch.setattr(
+        "app.services.document_source_service.readSourceBytes", spyReadSource
+    )
+    monkeypatch.setattr("app.services.document_parser.parse_document", fakeParse)
+    monkeypatch.setattr(ragModule, "_getEmbeddingService", lambda: _FixedEmbedding())
+    monkeypatch.setattr(milvusModule, "queryDocumentChunks", lambda documentId: [])
+    monkeypatch.setattr(
+        milvusModule, "deleteDocumentChunks", lambda documentId: None
+    )
+    monkeypatch.setattr(milvusModule, "insertDocumentChunks", lambda records: None)
+
+    readCalls: list[str] = []
+    result = await document_worker.runOnce(
+        dbModule.getSessionFactory(), workerId="ver-worker"
+    )
+    assert result == "succeeded"
+
+    async with factory() as session:
+        versions = (
+            await session.execute(
+                select(DocumentVersion)
+                .where(DocumentVersion.catalog_id == catalogId)
+                .execution_options(populate_existing=True)
+            )
+        ).scalars().all()
+    byId = {row.id: row for row in versions}
+    assert byId[oldVersionId].status == VERSION_STATUS_SUPERSEDED, (
+        "旧 PUBLISHED 必须在同一事务里让位"
+    )
+    assert byId[newVersionId].status == VERSION_STATUS_PUBLISHED
+    assert readCalls == [byId[newVersionId].source_key], (
+        "Worker 必须读新 PENDING 版本的原件（source_key）"
+    )
+
+    async with factory() as session:
+        after = (
+            await session.execute(
+                select(DocumentCatalog)
+                .where(DocumentCatalog.id == catalogId)
+                .execution_options(populate_existing=True)
+            )
+        ).scalars().one()
+    assert after.published_version_id == newVersionId, "pointer 必须切到新版本"
+    assert after.version == "v2.0"
+    assert after.storage_url == byId[newVersionId].source_key
+    assert after.content_hash == _sha(newBody)
+    assert after.mime_type == _DOCX_MIME
+    assert after.file_size == byId[newVersionId].file_size
+    assert after.file_size > 0
+    assert after.effective_date == date(2026, 1, 2)
+    assert after.vectorized_at is not None

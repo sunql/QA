@@ -24,6 +24,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.domain.document_pipeline_models import DocumentProcessingJob
@@ -93,6 +94,98 @@ async def _seedJob(
         await session.commit()
         await session.refresh(job)
         return job.id, catalogId
+
+
+async def _seedCatalog(
+    factory: async_sessionmaker[AsyncSession],
+    *,
+    storageUrl: str | None = None,
+    contentHash: str | None = None,
+    version: str = "v1.0",
+) -> int:
+    """建一张目录行（版本测试用：可指定 storage_url / content_hash）。"""
+
+    async with factory() as session:
+        catalog = DocumentCatalog(
+            document_id=f"DOC-{uuid.uuid4().hex[:12].upper()}",
+            document_name="sample.txt",
+            document_type="OTHER",
+            version=version,
+            status="ACTIVE",
+            security_level="L1",
+            storage_url=storageUrl,
+            content_hash=contentHash,
+        )
+        session.add(catalog)
+        await session.commit()
+        await session.refresh(catalog)
+        return catalog.id
+
+
+async def _seedVersion(
+    factory: async_sessionmaker[AsyncSession],
+    catalogId: int,
+    *,
+    versionNo: int,
+    label: str,
+    sourceKey: str,
+    status: str,
+    sha256: str | None = None,
+    mimeType: str | None = None,
+    fileSize: int | None = None,
+    effectiveAt: Any = None,
+) -> int:
+    """直接种一行版本（状态机三态均可）。"""
+
+    from app.domain.document_pipeline_models import DocumentVersion
+
+    async with factory() as session:
+        version = DocumentVersion(
+            catalog_id=catalogId,
+            version_no=versionNo,
+            version_label=label,
+            source_key=sourceKey,
+            sha256=sha256,
+            mime_type=mimeType,
+            file_size=fileSize,
+            effective_at=effectiveAt,
+            status=status,
+        )
+        session.add(version)
+        await session.commit()
+        await session.refresh(version)
+        return version.id
+
+
+async def _addJob(
+    factory: async_sessionmaker[AsyncSession],
+    catalogId: int,
+    *,
+    state: str = "QUEUED",
+) -> int:
+    async with factory() as session:
+        job = DocumentProcessingJob(
+            catalog_id=catalogId,
+            stage="PARSE",
+            state=state,
+            attempt=0,
+            priority=0,
+            next_run_at=_utcnow(),
+        )
+        session.add(job)
+        await session.commit()
+        await session.refresh(job)
+        return job.id
+
+
+async def _setPublishedPointer(
+    factory: async_sessionmaker[AsyncSession], catalogId: int, versionId: int
+) -> None:
+    async with factory() as session:
+        catalog = await session.get(DocumentCatalog, catalogId)
+        assert catalog is not None
+        catalog.published_version_id = versionId
+        await session.commit()
 
 
 async def _claimOnce(
@@ -344,8 +437,8 @@ async def test_success_sets_succeeded_and_fills_vectorized_at(
         catalogId: int,
         jobId: int,
         leaseToken: str,
-    ) -> int:
-        return 3
+    ) -> document_worker.PipelineResult:
+        return document_worker.PipelineResult(pageCount=3, publish=None)
 
     monkeypatch.setattr(document_worker, "_executePipeline", fakePipeline)
 
@@ -424,8 +517,8 @@ async def test_worker_consumes_when_async_flag_disabled(
         catalogId: int,
         jobId: int,
         leaseToken: str,
-    ) -> int:
-        return 1
+    ) -> document_worker.PipelineResult:
+        return document_worker.PipelineResult(pageCount=1, publish=None)
 
     monkeypatch.setattr(document_worker, "_executePipeline", fakePipeline)
 
@@ -525,4 +618,212 @@ async def test_pipeline_skips_milvus_write_when_lease_usurped_during_embedding(
     assert calls == {"query": 0, "delete": 0, "insert": 0}
     persisted = await _loadJob(sessionFactory, jobId)
     assert persisted.lease_token == "usurper-token"
+
+
+# ---------------------------------------------------------------------------
+# 批 1（Task 5）：版本感知读源 + 原子发布切换
+# ---------------------------------------------------------------------------
+
+
+def _stubPipelineDeps(
+    monkeypatch: pytest.MonkeyPatch, readCalls: list[str]
+) -> None:
+    """打桩解析 / embedding / Milvus，保留 ``readSourceBytes`` 入参可观测。
+
+    读源函数被替换为「记录 URL + 返回固定字节」——本组用例只验**读的是哪个
+    原件**（活动版本的 ``source_key``），不验 MinIO 往返（另有 upload-async 覆盖）。
+    """
+
+    import app.infrastructure.milvus_client as milvusModule
+    import app.services.rag_service as ragModule
+    from app.services.document_parser import TextBlock
+
+    async def fakeReadSource(storageUrl: str | None) -> bytes:
+        readCalls.append(storageUrl or "")
+        return b"hello world"
+
+    async def fakeParse(content: bytes, mime: str, filename: str) -> list[TextBlock]:
+        return [
+            TextBlock(
+                text="hello world",
+                page_number=1,
+                section_name=None,
+                paragraph_no=1,
+            )
+        ]
+
+    class _FixedEmbedding:
+        async def generateEmbedding(self, text: str) -> list[float]:
+            return [0.1, 0.2]
+
+    monkeypatch.setattr(
+        "app.services.document_source_service.readSourceBytes", fakeReadSource
+    )
+    monkeypatch.setattr("app.services.document_parser.parse_document", fakeParse)
+    monkeypatch.setattr(ragModule, "_getEmbeddingService", lambda: _FixedEmbedding())
+    monkeypatch.setattr(milvusModule, "queryDocumentChunks", lambda documentId: [])
+    monkeypatch.setattr(milvusModule, "deleteDocumentChunks", lambda documentId: None)
+    monkeypatch.setattr(milvusModule, "insertDocumentChunks", lambda records: None)
+
+
+async def test_pipeline_reads_pending_version_source_over_published(
+    sessionFactory: async_sessionmaker[AsyncSession],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """换版进行中（旧 PUBLISHED + 新 PENDING 并存）⇒ 读 **PENDING** 的 source_key。
+
+    部分唯一索引只约束 PENDING ⇒ 两行可并存；快照查询必须优先 PENDING
+    （那是本次索引的行），否则会把旧版本原件重新向量化且发布指针不切。
+    """
+
+    from app.domain.document_pipeline_models import (
+        VERSION_STATUS_PENDING,
+        VERSION_STATUS_PUBLISHED,
+    )
+
+    oldSource = "s3://qa-knowledge-sources/sources/old-v1.docx"
+    newSource = "s3://qa-knowledge-sources/sources/new-v2.docx"
+    catalogId = await _seedCatalog(
+        sessionFactory, storageUrl=oldSource, contentHash="a" * 64
+    )
+    publishedId = await _seedVersion(
+        sessionFactory,
+        catalogId,
+        versionNo=1,
+        label="v1.0",
+        sourceKey=oldSource,
+        status=VERSION_STATUS_PUBLISHED,
+        sha256="a" * 64,
+    )
+    await _setPublishedPointer(sessionFactory, catalogId, publishedId)
+    pendingId = await _seedVersion(
+        sessionFactory,
+        catalogId,
+        versionNo=2,
+        label="v2.0",
+        sourceKey=newSource,
+        status=VERSION_STATUS_PENDING,
+        sha256="b" * 64,
+    )
+    jobId = await _addJob(sessionFactory, catalogId)
+    claimed = await _claimOnce(sessionFactory, _utcnow())
+    assert claimed is not None
+
+    readCalls: list[str] = []
+    _stubPipelineDeps(monkeypatch, readCalls)
+
+    result = await document_worker._executePipeline(
+        sessionFactory,
+        catalogId=catalogId,
+        jobId=jobId,
+        leaseToken=claimed["lease_token"],
+    )
+
+    assert readCalls == [newSource], "必须读活动 PENDING 版本的原件（不是旧 storage_url）"
+    assert result.pageCount == 1
+    assert result.publish is not None
+    assert result.publish["version_id"] == pendingId
+    assert result.publish["source_url"] == newSource
+
+
+async def test_pipeline_falls_back_to_storage_url_without_version_row(
+    sessionFactory: async_sessionmaker[AsyncSession],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """无版本行的存量目录（指针 NULL）⇒ 回落 ``catalog.storage_url`` 照常工作。"""
+
+    legacySource = "s3://qa-knowledge-sources/sources/legacy.docx"
+    catalogId = await _seedCatalog(sessionFactory, storageUrl=legacySource)
+    jobId = await _addJob(sessionFactory, catalogId)
+    claimed = await _claimOnce(sessionFactory, _utcnow())
+    assert claimed is not None
+
+    readCalls: list[str] = []
+    _stubPipelineDeps(monkeypatch, readCalls)
+
+    result = await document_worker._executePipeline(
+        sessionFactory,
+        catalogId=catalogId,
+        jobId=jobId,
+        leaseToken=claimed["lease_token"],
+    )
+
+    assert readCalls == [legacySource]
+    assert result.publish is None, "无版本行 ⇒ 不做发布切换"
+
+
+async def test_finish_job_publish_cas_is_noop_for_already_published_version(
+    sessionFactory: async_sessionmaker[AsyncSession],
+) -> None:
+    """REINDEX 已 PUBLISHED 版本 ⇒ 发布 CAS 0 行：投影/指针不动，vectorized_at 刷新。
+
+    即使有人（或旧快照）误把「已发布版本」当待发布提交，SQL 的
+    ``WHERE status='PENDING'`` 也必须让切换整体空转（不得把别行置 SUPERSEDED）。
+    """
+
+    from app.domain.document_pipeline_models import VERSION_STATUS_PUBLISHED
+
+    oldProjection = "s3://qa-knowledge-sources/sources/old-projection.docx"
+    versionSource = "s3://qa-knowledge-sources/sources/already-published.docx"
+    catalogId = await _seedCatalog(
+        sessionFactory,
+        storageUrl=oldProjection,
+        contentHash="c" * 64,
+        version="v0-old",
+    )
+    versionId = await _seedVersion(
+        sessionFactory,
+        catalogId,
+        versionNo=1,
+        label="v2.0",
+        sourceKey=versionSource,
+        status=VERSION_STATUS_PUBLISHED,
+        sha256="d" * 64,
+        mimeType="text/plain",
+        fileSize=999,
+    )
+    await _setPublishedPointer(sessionFactory, catalogId, versionId)
+    jobId = await _addJob(sessionFactory, catalogId)
+    claimed = await _claimOnce(sessionFactory, _utcnow())
+    assert claimed is not None
+
+    versionPublish = {
+        "version_id": versionId,
+        "version_label": "v2.0",
+        "source_url": versionSource,
+        "sha256": "d" * 64,
+        "effective_at": None,
+        "mime_type": "text/plain",
+        "file_size": 999,
+    }
+    async with sessionFactory() as session:
+        accepted = await finishJob(
+            session,
+            jobId=jobId,
+            leaseToken=claimed["lease_token"],
+            ok=True,
+            now=_utcnow(),
+            pageCount=1,
+            durationMs=10,
+            versionPublish=versionPublish,
+        )
+    assert accepted is True
+
+    from app.domain.document_pipeline_models import DocumentVersion
+
+    async with sessionFactory() as session:
+        rows = (
+            await session.execute(
+                select(DocumentVersion).where(
+                    DocumentVersion.catalog_id == catalogId
+                )
+            )
+        ).scalars().all()
+    assert [row.status for row in rows] == [VERSION_STATUS_PUBLISHED]
+    catalog = await _loadCatalog(sessionFactory, catalogId)
+    assert catalog.published_version_id == versionId, "指针不得被重写"
+    assert catalog.version == "v0-old", "CAS 0 行 ⇒ catalog 投影不得刷新"
+    assert catalog.storage_url == oldProjection
+    assert catalog.content_hash == "c" * 64
+    assert catalog.vectorized_at is not None, "REINDEX 仍须刷新 vectorized_at"
 

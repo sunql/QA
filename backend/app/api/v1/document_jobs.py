@@ -24,13 +24,18 @@ import logging
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select, update
+from sqlalchemy import case, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.documents import getDocumentService
 from app.dependencies import CurrentUser, getCurrentUser, getDb, requireAdmin
-from app.domain.document_pipeline_models import DocumentProcessingJob
+from app.domain.document_pipeline_models import (
+    ACTIVE_VERSION_STATES,
+    VERSION_STATUS_PENDING,
+    DocumentProcessingJob,
+    DocumentVersion,
+)
 from app.domain.schemas import DocumentJobCreate
 from app.services.document_service import DocumentService
 
@@ -196,6 +201,21 @@ async def getDocumentProcessing(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="该文档没有处理任务（可能为仅归档或旧上传）",
         )
+    # 活动版本（同一快照查询口径：换版期间 PUBLISHED 与 PENDING 并存 ⇒
+    # 优先 PENDING，那才是正在处理/待发布的版本）。无版本行的存量目录 ⇒ null。
+    version = (
+        await session.execute(
+            select(DocumentVersion)
+            .where(
+                DocumentVersion.catalog_id == catalogId,
+                DocumentVersion.status.in_(ACTIVE_VERSION_STATES),
+            )
+            .order_by(
+                case((DocumentVersion.status == VERSION_STATUS_PENDING, 0), else_=1)
+            )
+            .limit(1)
+        )
+    ).scalars().first()
     canSeeDiagnostics = "admin" in (user.roles or [])
     return {
         "catalogId": catalogId,
@@ -205,6 +225,8 @@ async def getDocumentProcessing(
         "attempt": job.attempt,
         "pageCount": job.page_count,
         "durationMs": job.duration_ms,
+        "versionNo": version.version_no if version else None,
+        "versionLabel": version.version_label if version else None,
         "errorCode": job.error_code if canSeeDiagnostics else None,
         "errorMessage": job.error_message if canSeeDiagnostics else None,
     }

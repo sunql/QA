@@ -625,3 +625,79 @@ async def test_invalid_kind_rejected(
     )
 
     assert resp.status_code == 422, resp.text
+
+
+# ---------------------------------------------------------------------------
+# 批 1（Task 5）：processing 透出活动版本号
+# ---------------------------------------------------------------------------
+
+
+async def _seedVersionRow(
+    db: AsyncSession,
+    catalogId: int,
+    *,
+    versionNo: int,
+    label: str,
+    status: str,
+) -> int:
+    from app.domain.document_pipeline_models import DocumentVersion
+
+    row = DocumentVersion(
+        catalog_id=catalogId,
+        version_no=versionNo,
+        version_label=label,
+        source_key=f"s3://qa-knowledge-sources/sources/proc-{versionNo}.docx",
+        sha256=f"{versionNo}" * 32,
+        status=status,
+    )
+    db.add(row)
+    await db.commit()
+    await db.refresh(row)
+    return row.id
+
+
+async def test_processing_returns_active_version_fields(
+    client: AsyncClient, dbSession: AsyncSession, catalogId: int
+) -> None:
+    """换版进行中 ⇒ ``versionNo`` / ``versionLabel`` 取 **PENDING** 行（优先）。"""
+    from app.domain.document_pipeline_models import (
+        VERSION_STATUS_PENDING,
+        VERSION_STATUS_PUBLISHED,
+    )
+
+    await _seedVersionRow(
+        dbSession, catalogId, versionNo=1, label="v1.0",
+        status=VERSION_STATUS_PUBLISHED,
+    )
+    await _seedVersionRow(
+        dbSession, catalogId, versionNo=2, label="v2.0",
+        status=VERSION_STATUS_PENDING,
+    )
+    await _seedJob(dbSession, catalogId, state="LEASED")
+
+    resp = await client.get(
+        f"/api/v1/documents/{catalogId}/processing", headers=ADMIN
+    )
+
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["versionNo"] == 2, "PENDING 是正在索引的版本，必须优先"
+    assert body["versionLabel"] == "v2.0"
+
+
+async def test_processing_version_fields_are_null_without_version_row(
+    client: AsyncClient, dbSession: AsyncSession
+) -> None:
+    """无版本行的存量目录 ⇒ 两键恒在且为 null（响应结构稳定）。"""
+    catalogId = await _seedCatalog(dbSession)
+    await _seedJob(dbSession, catalogId, state="QUEUED")
+
+    resp = await client.get(
+        f"/api/v1/documents/{catalogId}/processing", headers=ADMIN
+    )
+
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert "versionNo" in body and "versionLabel" in body
+    assert body["versionNo"] is None
+    assert body["versionLabel"] is None

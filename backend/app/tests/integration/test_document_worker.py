@@ -32,6 +32,7 @@ from app.domain.models import DocumentCatalog
 from app.tests import _pg_support
 from app.workers import document_worker
 from app.workers.document_worker import (
+    _persistParseRun,
     advanceJobStage,
     claimNextJob,
     finishJob,
@@ -1054,6 +1055,52 @@ async def test_persist_failure_marks_run_failed_and_retry_creates_new_run(
     assert len(await _loadBlocks(sessionFactory, runs[0].id)) == 0
     assert len(await _loadBlocks(sessionFactory, runs[1].id)) == 1
     assert (await _loadJob(sessionFactory, jobId)).state == "SUCCEEDED"
+
+
+async def test_ambiguous_commit_keeps_ready_run_and_blocks(
+    sessionFactory: async_sessionmaker[AsyncSession],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """模糊提交守卫：READY 事务已在服务端落地、客户端 commit 才抛错 ⇒ 保持 READY。
+
+    直接打桩 ``AsyncSession.commit``：第 2 次 commit（READY 事务）**真实提交后**
+    再抛错，模拟「服务端成功、客户端报错」。异常路径重查到 READY + 已提交块行 ⇒
+    不得降级成 FAILED（否则违反「FAILED run 无块行」不变式）。
+    """
+
+    from app.domain.document_pipeline_models import PARSE_STATUS_READY
+    from app.services.document_parser import TextBlock
+
+    _, versionId = await _seedVersionedCatalog(sessionFactory)
+    blocks = [TextBlock("正文", 1, "第一章", 1)]
+
+    realCommit = AsyncSession.commit
+    commitCount = {"n": 0}
+
+    async def commitThenBoom(self: AsyncSession) -> None:
+        await realCommit(self)
+        commitCount["n"] += 1
+        if commitCount["n"] == 2:
+            raise RuntimeError("READY 提交后客户端崩溃")
+
+    monkeypatch.setattr(AsyncSession, "commit", commitThenBoom)
+
+    with pytest.raises(RuntimeError, match="READY 提交后客户端崩溃"):
+        await _persistParseRun(
+            sessionFactory,
+            versionId=versionId,
+            blocks=blocks,
+            pageCount=1,
+            parserConfigHash="f" * 64,
+        )
+
+    runs = await _loadRuns(sessionFactory, versionId)
+    assert len(runs) == 1
+    assert runs[0].quality_status == PARSE_STATUS_READY, "模糊提交不得降级 FAILED"
+    assert runs[0].error_code is None
+    assert runs[0].block_count == len(blocks)
+    rows = await _loadBlocks(sessionFactory, runs[0].id)
+    assert len(rows) == len(blocks), "READY 的块行必须保留"
 
 
 async def test_empty_parse_still_raises_and_writes_no_run(

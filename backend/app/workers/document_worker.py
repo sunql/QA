@@ -529,9 +529,14 @@ async def _persistParseRun(
     run 行先以 PENDING **提交**（拿到 id，并让异常路径有行可标 FAILED），
     块行分批写入后同事务置 READY。
 
-    失败契约：**异常路径下该 run 在 DB 的最终状态必须是 FAILED**（带 error
-    详情）—— rollback 半途块行 → 按 id 重查 run → 置 FAILED → commit → 重抛，
+    失败契约：异常路径下先 rollback 半途块行 → 按 id 重查 run 的真实状态。
+    **只有重查结果为 PENDING 才置 FAILED**（带 error 详情）→ commit → 重抛，
     让 Worker 的批 0 退避接手（job 仍停在 PARSE，可整体重跑）。
+
+    **模糊提交守卫**：若 READY 事务已在服务端落地、仅客户端 commit 抛错，
+    重查会看到 READY + 已提交块行 ⇒ 保留 READY（产物是好的），不得降级成
+    FAILED —— 否则违反「FAILED run 无块行」的分支不变式。重查为空时记警告
+    （无行可标，且不掩盖原始异常）。
     """
 
     from app.domain.document_pipeline_models import (
@@ -612,7 +617,23 @@ async def _persistParseRun(
                     .execution_options(populate_existing=True)
                 )
             ).scalars().first()
-            if persisted is not None:
+            if persisted is None:
+                logger.warning(
+                    "解析 run 重查为空，无法标记失败：runId=%s versionId=%s err=%r",
+                    runId,
+                    versionId,
+                    exc,
+                )
+            elif persisted.quality_status != PARSE_STATUS_PENDING:
+                # 模糊提交：READY（含已提交块行）已在服务端落地，客户端才抛错。
+                # 产物是好的 ⇒ 保留 READY，禁止降级成 FAILED（FAILED run 无块行）。
+                logger.warning(
+                    "解析 run 已是 %s，跳过降级 FAILED：runId=%s versionId=%s",
+                    persisted.quality_status,
+                    runId,
+                    versionId,
+                )
+            else:
                 persisted.quality_status = PARSE_STATUS_FAILED
                 persisted.error_code = ERROR_CODE_PARSE_PERSIST
                 persisted.error_message = str(exc)[:500]

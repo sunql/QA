@@ -114,7 +114,7 @@ POST /documents/{catalogId}/versions/{versionId}/blocks/{blockId}/review
        admin；body {action: "CONFIRM"|"CORRECT", correctedText?, expectedRevision}
        → 200 {blockId, revision, reviewStatus}
        → 409 expectedRevision 不匹配（并发编辑）
-       → 404 block 不属于该 version 最新链 / 目录或版本不存在
+       → 404 block 不属于该 version（任意 run 均可，block_id 内含 run_no 天然 run 作用域）/ 目录或版本不存在
        语义：CORRECT ⇒ text=correctedText、original_text 不动、revision+1、
              review_status=CORRECTED；CONFIRM ⇒ 仅 review_status=CONFIRMED（revision 不变）
        审计：AuditService 记录（entity=document_block）
@@ -128,6 +128,8 @@ POST /documents/{catalogId}/versions/{versionId}/blocks/{blockId}/review
 - admin：块行「修正」行内编辑（textarea）→ POST review CORRECT（expectedRevision
   取当前值）→ 409 提示刷新；「确认」按钮 → CONFIRM
 - 原文预览复用现有 `fetchDocumentPreview`（不做点击跳转 —— 批 2b 有 region 坐标后再做）
+- 本批的「对照」= 块文本 vs 初始识别文本（`original_text`）；原文预览/跳转定位**不进批 2a**，
+  随批 2b 的 locator 坐标一起做
 - 测试 5 用例：抽屉打开拉 run+blocks、分页游标、admin 修正成功链、409 冲突提示、
   非 admin 无修正按钮
 
@@ -136,11 +138,12 @@ POST /documents/{catalogId}/versions/{versionId}/blocks/{blockId}/review
 | 场景 | 行为 |
 |---|---|
 | 落块失败（DB/超长） | run FAILED + error 落库 + job 批 0 退避；RETRY 新 run |
-| 解析空白 | run READY + 0 块？⇒ **否**：空白视为解析失败（批 0 语义「文档内容为空」）⇒ run FAILED |
+| 解析空白 | 空白解析在 persist **之前**失败 ⇒ **不产 run 行**（job 走批 0 退避，error 落 job；避免无效审计节点）。run FAILED 只用于落块阶段的失败 |
 | 复核并发编辑 | 409（expectedRevision CAS） |
 | blockId 跨 run 重名 | UNIQUE `(parse_run_id, block_id)` 兜底；run 内序号生成不会撞 |
 | 块行数超大 | 500/批分批插入；上限沿用文档 50MB ⇒ 块数上限约数千，可接受 |
 | 版本被换版/删除 | 块行随 run 保留（RESTRICT FK；删文档时 parse_run/block 连带删，与批 1 同法） |
+| 存量无版本行的文档 | **批 1 之前的目录不产生解析块**——抽屉显示「该文档无已发布版本」；这是批 1 legacy 回落语义的延续，运维/QA 需知 |
 
 ## 删除语义
 

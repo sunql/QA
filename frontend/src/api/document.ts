@@ -572,8 +572,8 @@ export interface ParseRunRow {
   id: number;
   runNo: number;
   parserName: string;
-  schemaVersion: string;
-  blockCount: number;
+  schemaVersion: number;
+  blockCount: number | null;
   pageCount: number | null;
   qualityStatus: ParseQualityStatus;
   supersedesId: number | null;

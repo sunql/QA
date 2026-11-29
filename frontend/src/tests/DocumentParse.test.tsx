@@ -67,9 +67,9 @@ const VERSION_ROWS = [
  *  id=11 才是最新 READY（默认目标）⇒ `params.runId === 11` 能真正证明按状态过滤，
  *  而非「取第一行」。 */
 const RUNS = [
-  { id: 12, runNo: 3, parserName: "paragraph-splitter", schemaVersion: "block-v1", blockCount: 0, pageCount: null, qualityStatus: "FAILED", supersedesId: 11, createdAt: "2026-11-29T05:00:00Z" },
-  { id: 11, runNo: 2, parserName: "paragraph-splitter", schemaVersion: "block-v1", blockCount: 3, pageCount: 2, qualityStatus: "READY", supersedesId: 10, createdAt: "2026-11-29T04:00:00Z" },
-  { id: 10, runNo: 1, parserName: "paragraph-splitter", schemaVersion: "block-v1", blockCount: 0, pageCount: null, qualityStatus: "FAILED", supersedesId: null, createdAt: "2026-11-29T03:00:00Z" },
+  { id: 12, runNo: 3, parserName: "paragraph-splitter", schemaVersion: 1, blockCount: null, pageCount: null, qualityStatus: "FAILED", supersedesId: 11, createdAt: "2026-11-29T05:00:00Z" },
+  { id: 11, runNo: 2, parserName: "paragraph-splitter", schemaVersion: 1, blockCount: 3, pageCount: 2, qualityStatus: "READY", supersedesId: 10, createdAt: "2026-11-29T04:00:00Z" },
+  { id: 10, runNo: 1, parserName: "paragraph-splitter", schemaVersion: 1, blockCount: null, pageCount: null, qualityStatus: "FAILED", supersedesId: null, createdAt: "2026-11-29T03:00:00Z" },
 ];
 
 const RUN_11 = RUNS[1];
@@ -195,7 +195,7 @@ describe("解析块抽屉（批 2a 前端）", () => {
     expect((blocksCall[1] as GetConfig)?.params?.runId).toBe(11);
 
     expect(screen.getByText("解析器：paragraph-splitter")).toBeTruthy();
-    expect(screen.getByText("schema：block-v1")).toBeTruthy();
+    expect(screen.getByText("schema：1")).toBeTruthy();
     expect(screen.getByText(/第 1 页 · 引言/)).toBeTruthy();
     expect(screen.getByText("段落二内容")).toBeTruthy();
     expect(screen.getAllByText(/READY/).length).toBeGreaterThan(0);

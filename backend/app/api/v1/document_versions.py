@@ -1,4 +1,4 @@
-"""文档业务版本 API（批 1）：换版端点 + 版本历史。
+"""文档业务版本 API（批 1 换版 + 批 2a 解析产物读取/复核）。
 
 挂在 ``/api/v1/documents``（与 ``documents`` / ``document_jobs`` **同 prefix /
 同 tags / 同依赖**，且注册顺序在 ``documents`` 之前——``{catalogId:int}``
@@ -6,6 +6,18 @@
 
   POST /api/v1/documents/{catalogId:int}/versions   换版（admin-only）
   GET  /api/v1/documents/{catalogId:int}/versions   版本历史（有密级权限即可）
+
+批 2a（解析产物落盘，挂在同一 router、无需改注册顺序）：
+
+  GET  .../{versionId:int}/blocks?runId&page&blockType&limit&cursor
+       解析块分页（缺省最新 READY run，block_no 升序，游标 = block_no）
+  GET  .../{versionId:int}/runs
+       解析运行清单（run_no 降序，含 FAILED/PENDING）
+  POST .../{versionId:int}/blocks/{blockId}/review
+       块复核（CONFIRM/CORRECT，CAS 修订链 + 同事务审计，admin-only）
+
+批 2a 的版本归属校验：``versionId`` 查不到或 ``version.catalog_id != catalogId``
+一律 404（不泄露跨目录版本）；GET 走密级 ACL，POST 走 ``requireAdmin``。
 
 换版只做「登记」：写一行 PENDING 版本 + 一个 QUEUED 处理任务 + 一条
 COMMITTED 意图，**不切发布指针、不动 catalog 投影**；Worker 成功后在同一
@@ -31,12 +43,14 @@ from __future__ import annotations
 import hashlib
 import logging
 from datetime import UTC, date, datetime
+from typing import Literal
 
 from fastapi import (
     APIRouter,
     Depends,
     Form,
     HTTPException,
+    Query,
     Request,
     UploadFile,
     status,
@@ -51,19 +65,26 @@ from app.api.v1.documents import getDocumentService
 from app.config import getSettings
 from app.dependencies import CurrentUser, getCurrentUser, getDb, requireAdmin
 from app.domain.document_pipeline_models import (
+    PARSE_STATUS_READY,
+    REVIEW_STATUS_CONFIRMED,
+    REVIEW_STATUS_CORRECTED,
     VERSION_STATUS_PENDING,
     VERSION_STATUS_SUPERSEDED,
+    DocumentBlock,
+    DocumentParseRun,
     DocumentProcessingJob,
     DocumentUploadIntent,
     DocumentVersion,
 )
 from app.domain.exceptions import ConflictError
+from app.domain.schemas import CamelModel
 from app.infrastructure.object_storage import (
     ObjectStorageError,
     deleteSourceObject,
 )
 from app.services.document_receive import ReceivedSource, receiveUploadedSource
 from app.services.document_service import DocumentService
+from app.services.document_service import _audit as documentAudit
 from app.services.messages_zh import MSG_DOCUMENT_SOURCE_STORE_FAILED
 
 logger = logging.getLogger(__name__)
@@ -75,6 +96,29 @@ _MSG_ACTIVE_JOB = "已有处理中的任务，请等待当前版本处理完成"
 _IDEM_KEY_MAX_LEN = 64
 _ACTOR_SCOPE_MAX_LEN = 64
 _VERSION_LABEL_MAX_LEN = 20
+
+#: 批 2a：解析块分页默认/上限（limit+1 探测是否有下一页）
+_DEFAULT_BLOCK_LIMIT = 20
+_MAX_BLOCK_LIMIT = 100
+
+_MSG_VERSION_NOT_FOUND = "版本不存在"
+_MSG_RUN_NOT_FOUND = "解析运行不存在"
+_MSG_BLOCK_NOT_FOUND = "解析块不存在"
+_MSG_BLOCK_CAS_CONFLICT = "块已被他人修订，请刷新后重试"
+_MSG_CORRECTED_TEXT_REQUIRED = "correctedText 不能为空"
+
+
+class _BlockReviewRequest(CamelModel):
+    """块复核请求体（批 2a）。
+
+    ``expectedRevision`` **必填**：客户端不带 CAS 版本号就拒绝（pydantic 缺必填
+    ⇒ 422），防止无保护的盲写覆盖他人修订。``action`` 用 Literal 在 DTO 边界
+    拒绝非法值。
+    """
+
+    action: Literal["CONFIRM", "CORRECT"]
+    corrected_text: str | None = None
+    expected_revision: int
 
 
 def _fingerprint(catalogId: int, received: ReceivedSource) -> str:
@@ -166,6 +210,86 @@ def _versionToDict(version: DocumentVersion) -> dict:
             version.created_time.isoformat() if version.created_time else None
         ),
     }
+
+
+def _runToDict(run: DocumentParseRun) -> dict:
+    """解析运行行 → camelCase 响应（GET runs / GET blocks 的 run 字段同源）。"""
+    return {
+        "id": run.id,
+        "runNo": run.run_no,
+        "parserName": run.parser_name,
+        "schemaVersion": run.schema_version,
+        "blockCount": run.block_count,
+        "pageCount": run.page_count,
+        "qualityStatus": run.quality_status,
+        "supersedesId": run.supersedes_id,
+        "createdAt": (
+            run.created_time.isoformat() if run.created_time else None
+        ),
+    }
+
+
+def _blockToDict(block: DocumentBlock) -> dict:
+    """解析块行 → camelCase 响应（brief 冻结的 9 字段集）。"""
+    return {
+        "blockId": block.block_id,
+        "blockNo": block.block_no,
+        "blockType": block.block_type,
+        "text": block.text,
+        "originalText": block.original_text,
+        "locator": block.locator,
+        "sectionPath": block.section_path,
+        "revision": block.revision,
+        "reviewStatus": block.review_status,
+    }
+
+
+async def _loadVersionForCatalog(
+    session: AsyncSession, catalogId: int, versionId: int
+) -> DocumentVersion:
+    """取版本行并校验归属：查不到或属于别的 catalog ⇒ 404（不泄露跨目录版本）。"""
+    version = await session.get(DocumentVersion, versionId)
+    if version is None or version.catalog_id != catalogId:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=_MSG_VERSION_NOT_FOUND,
+        )
+    return version
+
+
+async def _resolveParseRun(
+    session: AsyncSession, versionId: int, runId: int | None
+) -> DocumentParseRun:
+    """解析目标 run：显式 runId 优先（任意状态）；否则该版本最新 READY run。
+
+    runId 必须属于该版本（跨版本引用按不存在处理）；既无 READY 又未指定 ⇒ 404。
+    """
+    if runId is not None:
+        run = await session.get(DocumentParseRun, runId)
+        if run is None or run.version_id != versionId:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=_MSG_RUN_NOT_FOUND,
+            )
+        return run
+
+    run = (
+        await session.execute(
+            select(DocumentParseRun)
+            .where(
+                DocumentParseRun.version_id == versionId,
+                DocumentParseRun.quality_status == PARSE_STATUS_READY,
+            )
+            .order_by(DocumentParseRun.run_no.desc())
+            .limit(1)
+        )
+    ).scalars().first()
+    if run is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=_MSG_RUN_NOT_FOUND,
+        )
+    return run
 
 
 @router.get(
@@ -436,3 +560,188 @@ async def createDocumentVersion(
         raise
 
     return receipt
+
+
+# ---------------------------------------------------------------------------
+# 批 2a：解析产物（blocks / runs）读取 + 块复核
+# ---------------------------------------------------------------------------
+
+
+@router.get(
+    "/{catalogId:int}/versions/{versionId:int}/blocks",
+    summary="解析块分页（缺省最新 READY run，block_no 升序）",
+)
+async def listDocumentBlocks(
+    catalogId: int,
+    versionId: int,
+    runId: int | None = Query(default=None, alias="runId"),
+    page: int | None = Query(default=None),
+    blockType: str | None = Query(default=None, alias="blockType"),
+    limit: int = Query(
+        default=_DEFAULT_BLOCK_LIMIT, ge=1, le=_MAX_BLOCK_LIMIT
+    ),
+    cursor: int | None = Query(default=None),
+    user: CurrentUser = Depends(getCurrentUser),
+    session: AsyncSession = Depends(getDb),
+    service: DocumentService = Depends(getDocumentService),
+) -> dict:
+    """返回某解析 run 的块页（游标 = block_no）。
+
+    - 缺省 run：该版本 ``quality_status='READY'`` 中 ``run_no`` 最大的一行；
+      ``runId`` 显式指定时覆盖（任意状态），但必须属于该版本。
+    - 分页：``limit+1`` 探测是否还有下一页，``nextCursor`` 为**本页最后一块**
+      的 ``block_no``；续传时 ``cursor`` 表示从其后（严格大于）开始。
+    - 过滤：``page`` 对 ``locator->>'page'`` 做文本比较（JSONB 提取为文本，
+      两侧统一转 str）；``blockType`` 精确匹配。
+    """
+    # ACL 先行（404/403 由 getDocument 抛），再校验版本归属
+    await service.getDocument(session, catalogId, user=user)
+    await _loadVersionForCatalog(session, catalogId, versionId)
+    run = await _resolveParseRun(session, versionId, runId)
+
+    stmt = select(DocumentBlock).where(
+        DocumentBlock.parse_run_id == run.id
+    )
+    if cursor is not None:
+        stmt = stmt.where(DocumentBlock.block_no > cursor)
+    if blockType is not None:
+        stmt = stmt.where(DocumentBlock.block_type == blockType)
+    if page is not None:
+        # page 是整数但 JSONB 的 ->> 提取为文本：两侧都按 str 比较。
+        stmt = stmt.where(
+            DocumentBlock.locator["page"].astext == str(page)
+        )
+    stmt = stmt.order_by(DocumentBlock.block_no.asc()).limit(limit + 1)
+
+    rows = (await session.execute(stmt)).scalars().all()
+    hasMore = len(rows) > limit
+    blocks = rows[:limit]
+    nextCursor = blocks[-1].block_no if hasMore and blocks else None
+    return {
+        "run": _runToDict(run),
+        "blocks": [_blockToDict(block) for block in blocks],
+        "nextCursor": nextCursor,
+    }
+
+
+@router.get(
+    "/{catalogId:int}/versions/{versionId:int}/runs",
+    summary="解析运行清单（run_no 降序）",
+)
+async def listDocumentParseRuns(
+    catalogId: int,
+    versionId: int,
+    user: CurrentUser = Depends(getCurrentUser),
+    session: AsyncSession = Depends(getDb),
+    service: DocumentService = Depends(getDocumentService),
+) -> list[dict]:
+    """返回该版本全部解析运行（含 FAILED / PENDING），``run_no`` 降序。"""
+    await service.getDocument(session, catalogId, user=user)
+    await _loadVersionForCatalog(session, catalogId, versionId)
+
+    rows = (
+        await session.execute(
+            select(DocumentParseRun)
+            .where(DocumentParseRun.version_id == versionId)
+            .order_by(DocumentParseRun.run_no.desc())
+        )
+    ).scalars().all()
+    return [_runToDict(run) for run in rows]
+
+
+@router.post(
+    "/{catalogId:int}/versions/{versionId:int}/blocks/{blockId}/review",
+    summary="块复核（CONFIRM / CORRECT，CAS 修订链 + 审计）",
+)
+async def reviewDocumentBlock(
+    catalogId: int,
+    versionId: int,
+    blockId: str,
+    payload: _BlockReviewRequest,
+    admin: CurrentUser = Depends(requireAdmin),
+    session: AsyncSession = Depends(getDb),
+    service: DocumentService = Depends(getDocumentService),
+) -> dict:
+    """复核一个解析块（单事务：改块 + 写审计）。
+
+    - ``expectedRevision`` 与当前 ``revision`` 不符 ⇒ 409（CAS 冲突，防盲写）；
+    - ``CONFIRM``：``review_status`` → CONFIRMED，``revision`` / ``text`` 不变；
+    - ``CORRECT``：``text`` = ``correctedText.strip()``（``original_text`` 不可变），
+      ``revision`` +1，``review_status`` → CORRECTED；
+    - 无论哪种动作都落 ``reviewed_by`` / ``reviewed_at`` 并写一条 UPDATE 审计。
+    """
+    # 1) ACL：admin（写面）+ 密级；再校验版本归属
+    await service.getDocument(session, catalogId, user=admin)
+    await _loadVersionForCatalog(session, catalogId, versionId)
+
+    # 2) 定位块：JOIN run 校验版本，id 降序取最近一次解析里的同名块
+    block = (
+        await session.execute(
+            select(DocumentBlock)
+            .join(
+                DocumentParseRun,
+                DocumentBlock.parse_run_id == DocumentParseRun.id,
+            )
+            .where(
+                DocumentParseRun.version_id == versionId,
+                DocumentBlock.block_id == blockId,
+            )
+            .order_by(DocumentParseRun.run_no.desc())
+            .limit(1)
+        )
+    ).scalars().first()
+    if block is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=_MSG_BLOCK_NOT_FOUND,
+        )
+
+    # 3) CAS：客户端必须携带它读到的 revision，过期 ⇒ 409
+    if payload.expected_revision != block.revision:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=_MSG_BLOCK_CAS_CONFLICT,
+        )
+
+    before = {
+        "text": block.text,
+        "revision": block.revision,
+        "reviewStatus": block.review_status,
+    }
+
+    # 4) 应用动作（先校验再改，避免空白文本写进库）
+    if payload.action == "CORRECT":
+        corrected = (payload.corrected_text or "").strip()
+        if not corrected:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=_MSG_CORRECTED_TEXT_REQUIRED,
+            )
+        block.text = corrected
+        block.revision += 1
+        block.review_status = REVIEW_STATUS_CORRECTED
+    else:
+        block.review_status = REVIEW_STATUS_CONFIRMED
+
+    block.reviewed_by = admin.userId
+    block.reviewed_at = datetime.now(UTC)
+    after = {
+        "text": block.text,
+        "revision": block.revision,
+        "reviewStatus": block.review_status,
+    }
+
+    # 5) 同事务写审计（与业务成功/失败绑定，绝不独立提交）
+    await documentAudit.record(
+        session,
+        entity_type="document_block",
+        entity_id=block.id,
+        action="UPDATE",
+        actor=admin.userId,
+        actor_departments=admin.departments,
+        before=before,
+        after=after,
+    )
+
+    await session.commit()
+    return _blockToDict(block)

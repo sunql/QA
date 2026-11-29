@@ -227,6 +227,8 @@ async def test_seed_paths_aligned_with_frontend_routes(
         "/procurement/pending-delivery",
         # 催货单（催货闭环）：列表 + 详情 + 单张导出（App.tsx:169 真实路由）
         "/procurement/chase",
+        # A5 检索评估：只读基准页（App.tsx 真实路由；seed item.retrievalEval）
+        "/retrieval-evals",
     }
 
     svc = MenuConfigService(dbSession)

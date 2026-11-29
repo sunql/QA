@@ -85,6 +85,13 @@ WHERE v.catalog_id = c.id AND v.version_no = 1;
 
 ## 换版流程（核心时序）
 
+> **补遗（计划期澄清）**：`upload-async` 对**新建**目录同样登记初始版本行
+> `version_no=1`：INDEX ⇒ `PENDING`（Worker 成功时发布）；ARCHIVE_ONLY ⇒
+> 直接 `PUBLISHED`（无索引待办，业务版本即生效）。由此不变量成立：
+> 「**有原件的目录都有版本行**」—— 存量靠回填、增量靠上传登记。
+> `document_version.source_key` 存 `s3://<bucket>/<object>` 完整 URL
+> （与 `catalog.storage_url` 同形状，`readSourceBytes` 直接消费）。
+
 ```
 POST /api/v1/documents/{catalogId}/versions   （admin；multipart：file + versionLabel + effectiveDate）
   1. ACL：requireAdmin + 密级权限（service.getDocument）

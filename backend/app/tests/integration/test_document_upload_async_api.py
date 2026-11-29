@@ -456,3 +456,56 @@ async def test_upload_async_replay_does_not_duplicate_version_row(
     ).scalars().all()
     assert len(rows) == 1, "重放请求不得重复登记版本行"
 
+
+
+async def test_same_name_upload_returns_name_conflict_hint_not_409(
+    client: AsyncClient, dbSession: AsyncSession, asyncEnabled: None
+) -> None:
+    """**同名但不同内容** ⇒ 202 且回执带 nameConflict（提示用），**不阻断**。
+
+    文档名不是唯一键（不同部门各交一份同名协议是合法的）⇒ 不能返回 409；
+    但同名几乎总让用户分不清「更新」还是「新建」（用户 2026-11-29 反馈），
+    故回执带上已存在的那份，前端据此提示「如需更新请用『换版』」。
+    """
+    first = await _postDocx(client, key="k-name-1", filename="采购与供应商控制程序.docx")
+    assert first.status_code == 202, first.text
+    assert first.json()["nameConflict"] is None, "首次上传不应有同名冲突"
+
+    # 同名、内容不同（body 不同 ⇒ 不是内容去重）
+    second = await _postDocx(
+        client,
+        key="k-name-2",
+        body=_docxBytes(body="<doc2/>"),
+        filename="采购与供应商控制程序.docx",
+    )
+    assert second.status_code == 202, second.text
+    conflict = second.json()["nameConflict"]
+    assert conflict is not None, "同名上传必须在回执里给出提示"
+    assert conflict["documentId"] == first.json()["documentId"]
+    assert conflict["documentName"] == "采购与供应商控制程序.docx"
+
+    # 不同名 ⇒ 无提示
+    third = await _postDocx(
+        client, key="k-name-3", body=_docxBytes(body="<doc3/>"), filename="另一个文档.docx"
+    )
+    assert third.status_code == 202, third.text
+    assert third.json()["nameConflict"] is None
+
+
+async def test_same_name_different_content_still_creates_new_document(
+    client: AsyncClient, dbSession: AsyncSession, asyncEnabled: None
+) -> None:
+    """提示**不阻断**：同名不同内容确实落成两条文档（不做静默合并/覆盖）。"""
+    from app.domain.models import DocumentCatalog
+
+    await _postDocx(client, key="k-nc-a", filename="同名.docx")
+    await _postDocx(
+        client, key="k-nc-b", body=_docxBytes(body="<x/>"), filename="同名.docx"
+    )
+
+    rows = (
+        await dbSession.execute(
+            select(DocumentCatalog).where(DocumentCatalog.document_name == "同名.docx")
+        )
+    ).scalars().all()
+    assert len(rows) == 2, "同名不同内容 = 两条独立文档（提示而非阻断）"

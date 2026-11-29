@@ -28,6 +28,7 @@ import { DatePicker } from "antd";
 import type { UploadFile } from "antd/es/upload/interface";
 import {
   createDocumentVersion,
+  isContentDuplicateError,
   pickErrorMessage,
   uploadDocumentAsync,
   type DocumentProcessingMode,
@@ -51,12 +52,18 @@ const VERSION_LABEL_MAX_LEN = 20;
 interface FileOutcome {
   uid: string;
   name: string;
-  status: "ok" | "fail";
+  /**
+   * ``skip`` = 内容已入库（后端 409 去重保护），**不是失败**：
+   * 该文件本来就躺在文档库里，重试永远不会成功 ⇒ 不能算失败、不能进「重试失败项」。
+   */
+  status: "ok" | "fail" | "skip";
   detail: string;
   /** 是否走了异步归档（false = 回落旧同步接口）。 */
   archived: boolean;
   /** 是否**已排队后台建索引**（仅 INDEX 异步成功为 true；ARCHIVE_ONLY 为 false）。 */
   processing: boolean;
+  /** 库中已存在的**同名**文档 id（后端非阻断提示）；无同名时为 null。 */
+  nameConflictId?: string | null;
 }
 
 /**
@@ -67,22 +74,34 @@ interface FileOutcome {
  */
 export function buildUploadSuccessToast(
   outcomes: readonly { archived: boolean; processing: boolean }[],
+  skipped = 0,
+  nameConflicts = 0,
 ): string {
   const total = outcomes.length;
   const processingCount = outcomes.filter((item) => item.processing).length;
   const archivedOnlyCount = outcomes.filter(
     (item) => item.archived && !item.processing,
   ).length;
+  const conflictSuffix =
+    nameConflicts > 0
+      ? `；⚠ ${nameConflicts} 个与已有文档同名（如需更新请用「换版」）`
+      : "";
+  // 全部被去重跳过 ⇒ 没有任何文件入库，不能复用「已归档」的话术
+  if (total === 0 && skipped > 0) {
+    return `内容重复，已跳过 ${skipped} 个文件（未重复入库）`;
+  }
+  const suffix =
+    (skipped > 0 ? `；跳过 ${skipped} 个重复文件` : "") + conflictSuffix;
   if (processingCount > 0 && archivedOnlyCount > 0) {
-    return `已归档（后台处理中 ${processingCount} 个，仅归档 ${archivedOnlyCount} 个）`;
+    return `已归档（后台处理中 ${processingCount} 个，仅归档 ${archivedOnlyCount} 个）${suffix}`;
   }
   if (processingCount > 0) {
-    return `已归档，后台处理中（${total} 个文件）`;
+    return `已归档，后台处理中（${total} 个文件）${suffix}`;
   }
   if (archivedOnlyCount > 0) {
-    return `已归档（未建索引）（${total} 个文件）`;
+    return `已归档（未建索引）（${total} 个文件）${suffix}`;
   }
-  return `批量上传完成：${total} 个文件`;
+  return `批量上传完成：${total} 个文件${suffix}`;
 }
 
 /** 换版模式上下文：单文件上传新字节，版本标签 / 生效日期可选。 */
@@ -163,22 +182,33 @@ export default function DocumentUploadModal({
             });
           } else if (result.receipt) {
             const processing = processingMode === "INDEX";
+            // 同名文档提示（后端非阻断）：让用户知道库里已有一份同名的，
+            // 想更新内容应该用「换版」而不是再传一份新的。
+            const nameConflict = result.receipt.nameConflict;
+            const conflictHint = nameConflict
+              ? ` · ⚠ 库中已有同名文档 ${nameConflict.documentId}（如需更新请用「换版」）`
+              : "";
             collected.push({
               uid: item.uid,
               name: item.name,
               status: "ok",
-              detail: processing
-                ? `${result.receipt.documentId} · 已归档，后台处理中`
-                : `${result.receipt.documentId} · 已归档（仅归档，未建索引）`,
+              detail:
+                (processing
+                  ? `${result.receipt.documentId} · 已归档，后台处理中`
+                  : `${result.receipt.documentId} · 已归档（仅归档，未建索引）`) +
+                conflictHint,
               archived: true,
               processing,
+              nameConflictId: nameConflict?.documentId ?? null,
             });
           }
         } catch (error: unknown) {
+          // 内容去重 409 = 该文件已在库 ⇒ 跳过（不是失败，重试无意义）
+          const duplicate = isContentDuplicateError(error);
           collected.push({
             uid: item.uid,
             name: item.name,
-            status: "fail",
+            status: duplicate ? "skip" : "fail",
             detail: pickErrorMessage(error) ?? "上传失败",
             archived: false,
             processing: false,
@@ -190,18 +220,31 @@ export default function DocumentUploadModal({
     } finally {
       setUploading(false);
     }
-    const okCount = collected.filter((item) => item.status === "ok").length;
-    const failed = collected.length - okCount;
-    if (okCount > 0 && failed > 0) {
-      // 部分成功：弹窗留着给用户看/重试，但列表必须刷新（否则新文档“看不见”）
-      onPartiallyUploaded?.();
-    }
-    if (failed === 0) {
-      message.success(buildUploadSuccessToast(collected));
+    const okOutcomes = collected.filter((item) => item.status === "ok");
+    const okCount = okOutcomes.length;
+    const skipped = collected.filter((item) => item.status === "skip").length;
+    const failed = collected.filter((item) => item.status === "fail").length;
+    const nameConflicts = collected.filter((item) => item.nameConflictId).length;
+    if (failed === 0 && skipped === 0 && nameConflicts === 0) {
+      // 全部成功、无同名提示：清空弹窗并关闭、刷新列表
+      message.success(buildUploadSuccessToast(okOutcomes));
       reset();
       onUploaded();
+    } else if (failed === 0) {
+      // 有跳过项（内容已入库）或同名提示：**弹窗留着**让用户看清结果，
+      // 只刷新列表。不能走 onUploaded —— 那个回调会关窗，用户看不到提示。
+      message.warning(buildUploadSuccessToast(okOutcomes, skipped, nameConflicts));
+      // 清空待传队列（没有失败项要重试）；结果行保留，用户能看到「为什么跳过 / 同名提示」
+      setFiles([]);
+      onPartiallyUploaded?.();
     } else {
-      message.warning(`完成：成功 ${collected.length - failed} / 失败 ${failed}（可只重试失败项）`);
+      if (okCount > 0) {
+        // 部分成功：弹窗留着给用户看/重试，但列表必须刷新（否则新文档“看不见”）
+        onPartiallyUploaded?.();
+      }
+      // 跳过项**不**计入失败数，也不在「重试失败项」里（重试只会再拿一次 409）
+      const skipPart = skipped > 0 ? ` / 跳过 ${skipped}` : "";
+      message.warning(`完成：成功 ${okCount}${skipPart} / 失败 ${failed}（可只重试失败项）`);
     }
   };
 
@@ -289,6 +332,7 @@ export default function DocumentUploadModal({
       open={open}
       onCancel={close}
       okText={okText}
+      okButtonProps={{ disabled: !hasFailures && files.length === 0 }}
       onOk={() => void (hasFailures ? retryFailed() : submit())}
       confirmLoading={uploading}
       cancelText="关闭"
@@ -382,8 +426,16 @@ export default function DocumentUploadModal({
           renderItem={(item) => (
             <List.Item>
               <Space>
-                <Tag color={item.status === "ok" ? "success" : "error"}>
-                  {item.status === "ok" ? "成功" : "失败"}
+                <Tag
+                  color={
+                    item.status === "ok"
+                      ? "success"
+                      : item.status === "skip"
+                        ? "default"
+                        : "error"
+                  }
+                >
+                  {item.status === "ok" ? "成功" : item.status === "skip" ? "跳过" : "失败"}
                 </Tag>
                 <span>{item.name}</span>
                 <span style={{ color: "#888" }}>{item.detail}</span>

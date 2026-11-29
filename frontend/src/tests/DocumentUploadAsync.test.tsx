@@ -126,10 +126,19 @@ async function pickFiles(...names: string[]) {
   }
 }
 
-function renderModal(onUploaded = vi.fn(), onClose = vi.fn()) {
+function renderModal(
+  onUploaded = vi.fn(),
+  onClose = vi.fn(),
+  onPartiallyUploaded = vi.fn(),
+) {
   render(
     <ConfigProvider locale={zhCN}>
-      <DocumentUploadModal open onClose={onClose} onUploaded={onUploaded} />
+      <DocumentUploadModal
+        open
+        onClose={onClose}
+        onUploaded={onUploaded}
+        onPartiallyUploaded={onPartiallyUploaded}
+      />
     </ConfigProvider>,
   );
   return { onUploaded, onClose };
@@ -498,5 +507,137 @@ describe("文档上传异步化（批 0 前端）", () => {
     // 1s 起步的下一轮不应发生（404 是终态）
     await new Promise((resolve) => setTimeout(resolve, 1200));
     expect(processingCalls.length).toBe(1);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 用户报告（2026-11-29）：重复内容上传被当成「失败」，还提示「可只重试失败项」
+// ---------------------------------------------------------------------------
+
+describe("重复内容（409 uq_document_catalog_content_hash）按「跳过」计，不算失败", () => {
+  /** 后端 upload-async 的真实 409 形状（DomainError ⇒ {error, detail}）。 */
+  const DUPLICATE_409 = {
+    response: {
+      status: 409,
+      data: {
+        error: "文档内容重复：该文件已作为文档「DOC-203B7FEB25B4」入库（唯一索引 uq_document_catalog_content_hash），请勿重复上传同一文件",
+        detail: null,
+      },
+    },
+  };
+
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    vi.clearAllMocks();
+    useAuthStore.setState({ user: ADMIN_USER });
+    httpMock.get.mockResolvedValue({ data: [] });
+    httpMock.post.mockResolvedValue({ data: {} });
+  });
+
+  it("单个重复文件 ⇒ 标「跳过」、汇总不出现「失败」、按钮不提示重试", async () => {
+    axiosMock.postForm.mockRejectedValue(DUPLICATE_409);
+    const warnSpy = vi
+      .spyOn(message, "warning")
+      .mockReturnValue(1 as unknown as ReturnType<typeof message.warning>);
+    const successSpy = vi
+      .spyOn(message, "success")
+      .mockReturnValue(1 as unknown as ReturnType<typeof message.success>);
+
+    renderModal();
+    await pickFiles("采购与供应商控制程序.pdf");
+    fireEvent.click(screen.getByRole("button", { name: /开始上传/ }));
+
+    // 行内显示「跳过」而不是「失败」
+    await waitFor(() => expect(screen.getByText("跳过")).toBeTruthy());
+    expect(screen.queryByText("失败")).toBeNull();
+    // 后端的可操作文案要透传给用户（告诉他们已存在哪份文档）
+    expect(screen.getByText(/DOC-203B7FEB25B4/)).toBeTruthy();
+    // 汇总：如实说「跳过 1」，不能出现「失败」
+    const warning = warnSpy.mock.calls.map((call) => String(call[0])).join(" | ");
+    expect(warning).toContain("跳过 1");
+    expect(warning).not.toContain("失败");
+    // 也不许把「什么都没入库」说成 success
+    expect(successSpy).not.toHaveBeenCalled();
+    // 主按钮不能变成「重试失败项」（没有失败项可重试）
+    expect(screen.queryByRole("button", { name: /重试失败项/ })).toBeNull();
+    expect(screen.getByRole("button", { name: /开始上传/ })).toBeTruthy();
+  });
+
+  it("混合：1 个新文件成功 + 1 个重复 ⇒ 汇总如实给出「成功 1 / 跳过 1」，不提示重试", async () => {
+    axiosMock.postForm.mockResolvedValueOnce({ data: RECEIPT });
+    axiosMock.postForm.mockRejectedValueOnce(DUPLICATE_409);
+    const warnSpy = vi
+      .spyOn(message, "warning")
+      .mockReturnValue(1 as unknown as ReturnType<typeof message.warning>);
+    const successSpy = vi
+      .spyOn(message, "success")
+      .mockReturnValue(1 as unknown as ReturnType<typeof message.success>);
+    const partial = vi.fn();
+    renderModal(vi.fn(), vi.fn(), partial);
+
+    await pickFiles("新文件.pdf", "采购与供应商控制程序.pdf");
+    fireEvent.click(screen.getByRole("button", { name: /开始上传/ }));
+
+    await waitFor(() => expect(screen.getByText("跳过")).toBeTruthy());
+    const toast = [...warnSpy.mock.calls, ...successSpy.mock.calls]
+      .map((call) => String(call[0]))
+      .join(" | ");
+    expect(toast).toContain("跳过 1");
+    expect(toast).not.toContain("失败");
+    // 仍有 1 个真的入库了 ⇒ 列表必须刷新；但弹窗要留着让用户看到「跳过」原因
+    await waitFor(() => expect(partial).toHaveBeenCalled());
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 用户报告（2026-11-29）：上传成功但「文档名称重复」，没有任何提示
+// ---------------------------------------------------------------------------
+
+describe("同名文档提示（后端 nameConflict，非阻断）", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    vi.clearAllMocks();
+    useAuthStore.setState({ user: ADMIN_USER });
+    httpMock.get.mockResolvedValue({ data: [] });
+    httpMock.post.mockResolvedValue({ data: {} });
+  });
+
+  it("回执带 nameConflict ⇒ 行内提示同名文档 id，弹窗保持打开展示", async () => {
+    axiosMock.postForm.mockResolvedValue({
+      data: {
+        ...RECEIPT,
+        nameConflict: {
+          documentId: "DOC-203B7FEB25B4",
+          documentName: "采购与供应商控制程序.pdf",
+        },
+      },
+    });
+    vi.spyOn(message, "warning").mockReturnValue(
+      1 as unknown as ReturnType<typeof message.warning>,
+    );
+    const partial = vi.fn();
+    renderModal(vi.fn(), vi.fn(), partial);
+
+    await pickFiles("采购与供应商控制程序.pdf");
+    fireEvent.click(screen.getByRole("button", { name: /开始上传/ }));
+
+    await waitFor(() => expect(screen.getByText(/已有同名文档/)).toBeTruthy());
+    expect(screen.getByText(/DOC-203B7FEB25B4/)).toBeTruthy();
+    expect(screen.getByText(/换版/)).toBeTruthy();
+    // 弹窗不能被关掉（关了用户就看不到提示）；列表仍要刷新
+    await waitFor(() => expect(partial).toHaveBeenCalled());
+  });
+
+  it("无 nameConflict ⇒ 不出现同名提示（不加噪音）", async () => {
+    axiosMock.postForm.mockResolvedValue({ data: { ...RECEIPT, nameConflict: null } });
+    vi.spyOn(message, "success").mockReturnValue(
+      1 as unknown as ReturnType<typeof message.success>,
+    );
+    renderModal();
+    await pickFiles("全新文档.pdf");
+    fireEvent.click(screen.getByRole("button", { name: /开始上传/ }));
+
+    await waitFor(() => expect(axiosMock.postForm).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText(/已有同名文档/)).toBeNull();
   });
 });

@@ -763,6 +763,24 @@ async def uploadDocumentAsync(
         createdObject = received.created_object
         docId = document_id or f"DOC-{uuid.uuid4().hex[:12].upper()}"
         docName = filename[:255]
+
+        # 5.5) 同名文档提示（**不阻断**）。
+        # 文档名**不是**唯一键：不同部门/AI 产出的同名文件是合法的。
+        # 但同名几乎总让用户分不清「更新」还是「新建」——用户 2026-11-29 反馈
+        # 「上传报错，其实是文档名称重复了」。⇒ 同名时在回执里带上已存在的那份，
+        # 前端据此提示「如需更新请用『换版』」。**不返回 409**：阻断会让合法场景
+        # （两家供应商各交一份同名协议）彻底传不上去。
+        nameConflictDoc = (
+            await session.execute(
+                select(DocumentCatalog.document_id, DocumentCatalog.document_name)
+                .where(
+                    DocumentCatalog.document_name == docName,
+                    DocumentCatalog.status == DocumentStatus.ACTIVE,
+                )
+                .order_by(DocumentCatalog.created_time.desc())
+                .limit(1)
+            )
+        ).first()
     except Exception:
         discardReceivedObject()
         raise
@@ -852,6 +870,15 @@ async def uploadDocumentAsync(
             "sourceStatus": "STORED",
             "processingStatus": "QUEUED" if jobId is not None else "ARCHIVED",
             "searchStatus": "NOT_PUBLISHED",
+            # 同名文档提示（可为 null）：前端据此提示「如需更新已有文档请用『换版』」
+            "nameConflict": (
+                {
+                    "documentId": nameConflictDoc.document_id,
+                    "documentName": nameConflictDoc.document_name,
+                }
+                if nameConflictDoc is not None
+                else None
+            ),
         }
         intent.state = "COMMITTED"
         intent.response_ref = receipt

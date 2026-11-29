@@ -306,6 +306,12 @@ export interface UploadAsyncReceipt {
   sourceStatus: string;
   processingStatus: string;
   searchStatus: string;
+  /**
+   * 同名文档提示（**不阻断**）：库中已有同名且 ACTIVE 的文档时非空。
+   * 文档名不是唯一键，但同名会让用户分不清「更新」还是「新建」
+   * ⇒ 前端据此提示「如需更新请用『换版』」。
+   */
+  nameConflict?: { documentId: string; documentName: string } | null;
 }
 
 /** 异步上传的对外结果：走了新端点还是回落旧端点。 */
@@ -358,6 +364,27 @@ const HTTP_CONFLICT = 409;
  * 两者共用状态码，只能靠文案区分（后端文案由 `upload-async` 端点固定）。
  */
 const ASYNC_DISABLED_MARKER = "暂未启用";
+
+/**
+ * 内容去重的 409 文案标记。
+ *
+ * 同一份字节已在库（`uq_document_catalog_content_hash`）⇒ 后端 409。
+ * 这是**去重保护**、不是故障：用户再点「重试」永远不会成功。
+ * 后端两条文案（`MSG_DOCUMENT_CONTENT_EXISTS` / `MSG_DOCUMENT_CONTENT_DUPLICATE`）
+ * 都以「文档内容重复」开头 ⇒ 用它作标记。
+ */
+const CONTENT_DUPLICATE_MARKER = "文档内容重复";
+
+/**
+ * 该错误是否为「同一文件已入库」的 409（去重保护）。
+ *
+ * 调用方据此把该项标成**跳过**而不是失败 —— 否则会渲染出一个
+ * 「可只重试失败项」的入口，而重试永远只会再拿一次 409。
+ */
+export function isContentDuplicateError(error: unknown): boolean {
+  if (statusOf(error) !== HTTP_CONFLICT) return false;
+  return (pickErrorMessage(error) ?? "").includes(CONTENT_DUPLICATE_MARKER);
+}
 
 /** 从 axios / httpClient 两种错误形状里取 HTTP 状态码。 */
 export function statusOf(error: unknown): number {

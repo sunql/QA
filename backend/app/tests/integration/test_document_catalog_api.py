@@ -17,6 +17,8 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 
 class TestDocumentCatalogApi:
     """Document Catalog CRUD。"""
@@ -115,6 +117,81 @@ class TestDocumentCatalogApi:
         # 已删除，查不到了
         get_resp = await client.get(f"/api/v1/documents/{doc_id}")
         assert get_resp.status_code == 404
+
+    # F1：document_processing_job.catalog_id → document_catalog.id 是 FK RESTRICT
+    # （无 ondelete）⇒ 删文档前必须先清 job 行，否则 DB DELETE 抛 FK 违规恒 500，
+    # 而 Milvus 向量此时已被销毁（半删除态，重试永远失败）。
+    async def test_delete_document_with_active_job_cleans_jobs(
+        self, client, dbSession
+    ) -> None:
+        """有活动 QUEUED 任务的文档：204，catalog 与 job 行一并消失。"""
+        from sqlalchemy import select
+
+        from app.domain.document_pipeline_models import DocumentProcessingJob
+
+        create = await client.post("/api/v1/documents", json={
+            "documentId": "DOC-DEL-ACTIVE", "documentName": "待删除-活动任务",
+            "documentType": "CONTRACT",
+        })
+        doc_id = create.json()["id"]
+        dbSession.add(DocumentProcessingJob(
+            catalog_id=doc_id,
+            stage="PARSE",
+            state="QUEUED",
+            next_run_at=datetime.now(UTC),
+        ))
+        await dbSession.commit()
+
+        resp = await client.delete(f"/api/v1/documents/{doc_id}")
+        assert resp.status_code == 204, resp.text
+
+        assert (await client.get(f"/api/v1/documents/{doc_id}")).status_code == 404
+        rows = (
+            await dbSession.execute(
+                select(DocumentProcessingJob).where(
+                    DocumentProcessingJob.catalog_id == doc_id
+                )
+            )
+        ).scalars().all()
+        assert rows == []
+
+    async def test_delete_document_with_terminal_jobs_cleans_jobs(
+        self, client, dbSession
+    ) -> None:
+        """有终态 FAILED/SUCCEEDED 任务的文档：同样 204，job 行一并消失。"""
+        from sqlalchemy import select
+
+        from app.domain.document_pipeline_models import DocumentProcessingJob
+
+        create = await client.post("/api/v1/documents", json={
+            "documentId": "DOC-DEL-TERMINAL", "documentName": "待删除-终态任务",
+            "documentType": "CONTRACT",
+        })
+        doc_id = create.json()["id"]
+        dbSession.add_all([
+            DocumentProcessingJob(
+                catalog_id=doc_id, stage="PARSE", state="FAILED",
+                next_run_at=datetime.now(UTC),
+            ),
+            DocumentProcessingJob(
+                catalog_id=doc_id, stage="INDEX", state="SUCCEEDED",
+                next_run_at=datetime.now(UTC),
+            ),
+        ])
+        await dbSession.commit()
+
+        resp = await client.delete(f"/api/v1/documents/{doc_id}")
+        assert resp.status_code == 204, resp.text
+
+        assert (await client.get(f"/api/v1/documents/{doc_id}")).status_code == 404
+        rows = (
+            await dbSession.execute(
+                select(DocumentProcessingJob).where(
+                    DocumentProcessingJob.catalog_id == doc_id
+                )
+            )
+        ).scalars().all()
+        assert rows == []
 
 
 class TestDocumentEntityRelationApi:

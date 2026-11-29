@@ -9,11 +9,12 @@ from __future__ import annotations
 import logging
 
 from fastapi import HTTPException, status
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser
+from app.domain.document_pipeline_models import DocumentProcessingJob
 from app.domain.enums import DocumentStatus
 from app.domain.exceptions import ConflictError, NotFoundError, ValidationError
 from app.domain.models import DocumentCatalog, DocumentEntityRelation
@@ -325,6 +326,17 @@ class DocumentService:
             ),
             # DELETE 审计契约要求 after=None（test_document_audit 钉住）；
             # 向量清理失败标记挂在 before 的 `_vectorsDeleteFailed` 上，不破坏契约。
+        )
+        # ⚠️ 必须先清 job 行再删 catalog：`document_processing_job.catalog_id`
+        # → `document_catalog.id` 的 FK 是 **RESTRICT**（无 ondelete，0175 迁移）。
+        # 直接删 catalog 会抛 FK 违规恒 500 —— 而 Milvus 向量已在上面被销毁，
+        # 留下「向量没了、元数据还在、重试永远失败」的半删除态。
+        # 放在同一事务、catalog delete 之前；intent 表不 FK 绑定 catalog，保留不动
+        # （保留期清理是 parked 项 M2）。
+        await session.execute(
+            delete(DocumentProcessingJob).where(
+                DocumentProcessingJob.catalog_id == entity.id
+            )
         )
         await session.delete(entity)
         await session.commit()

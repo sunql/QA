@@ -131,19 +131,15 @@ docker exec -i qa-postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tA
   "select version_num from alembic_version"'        # 期望 0174
 
 # ③ 切镜像（backend + worker 同镜像一并 recreate —— 铁律见 thdeploy）
-# document-worker 带 profiles: [document] 门控（默认 up 不起）⇒ 必须显式 --profile document
-# 并按名列出，否则它不在本次 recreate 名单里、仍跑旧镜像。
-qa_compose --profile document up -d --no-build --no-deps --force-recreate \
-  backend agent-orchestration-worker document-worker
+qa_compose up -d --no-build --no-deps --force-recreate backend agent-orchestration-worker
 docker logs -f qa-backend 2>&1 | grep -E "Application startup complete|ERROR" | head -5
 # worker 不在 Restarting ⇒ warmUp 通过（BUILTIN 白名单含 0172 后新增的工具）
 
 # ④ 前端
 qa_compose up -d --no-build --no-deps --force-recreate frontend
 
-# ⑤ 复核：backend 与各 worker 的 Image ID 必须相同
-docker inspect qa-backend qa-agent-orchestration-worker qa-document-worker \
-  --format '{{.Name}} {{.Image}}'
+# ⑤ 复核：backend 与 worker 的 Image ID 必须相同
+docker inspect qa-backend qa-agent-orchestration-worker --format '{{.Name}} {{.Image}}'
 
 # ⑥ 槽位防线生效所需的 seed（**新镜像起来之后**跑 —— 新代码才消费 min/max）
 qa_compose exec backend python -m scripts.seed_copilot_scenarios
@@ -208,10 +204,9 @@ docker run --rm --network qa-system_default \
 docker exec -i qa-postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc \
   "select version_num from alembic_version"'                # = 0173
 
-# ② 换回旧镜像（backend + worker 一并；document-worker 需 --profile document 才在名单内）
+# ② 换回旧镜像（backend + worker 一并）
 docker tag qa-backend:pre-1128-numbering qa-backend:offline
-qa_compose --profile document up -d --no-build --no-deps --force-recreate \
-  backend agent-orchestration-worker document-worker frontend
+qa_compose up -d --no-build --no-deps --force-recreate backend agent-orchestration-worker frontend
 ```
 
 > downgrade 只 drop 本批加的两列与索引 ⇒ 催货单数据不丢。

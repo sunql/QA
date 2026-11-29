@@ -387,6 +387,16 @@ async def test_get_blocks_filters_and_missing_run_404(
     )
     assert missing.status_code == 404, missing.text
 
+    # runId 属于**同一 catalog 的另一个版本** ⇒ 404（版本归属校验）
+    otherVersionId = await _seedVersion(
+        dbSession, catalogId, versionNo=2, status="SUPERSEDED"
+    )
+    otherRunId = await _seedRun(dbSession, otherVersionId, runNo=1)
+    crossVersion = await _getBlocks(
+        client, catalogId, versionId, runId=otherRunId
+    )
+    assert crossVersion.status_code == 404, crossVersion.text
+
 
 async def test_get_blocks_without_ready_run_404(
     client: AsyncClient, dbSession: AsyncSession
@@ -438,9 +448,12 @@ async def test_get_runs_desc_with_supersedes_and_created_at(
 async def test_review_confirm_keeps_revision_and_text(
     client: AsyncClient, dbSession: AsyncSession
 ) -> None:
-    """CONFIRM：CONFIRMED、revision 不变、text 不变、reviewed_by/at 落。"""
+    """CONFIRM：CONFIRMED、revision 不变、text 不变、reviewed_by/at 落；也写审计行。"""
+    from app.domain.models import AuditLog
+
     catalogId, versionId, runId, blockIds = await _seedScenario(dbSession)
     blockId = "b_1_0002"
+    blockDbId = blockIds[1]
 
     resp = await _review(
         client, catalogId, versionId, blockId,
@@ -448,13 +461,28 @@ async def test_review_confirm_keeps_revision_and_text(
     )
 
     assert resp.status_code == 200, resp.text
-    row = (await _fetchBlock(dbSession, blockIds[1])).scalars().one()
+    row = (await _fetchBlock(dbSession, blockDbId)).scalars().one()
     assert row.review_status == "CONFIRMED"
     assert row.revision == 0
     assert row.text == "block-2"
     assert row.original_text == "block-2"
     assert row.reviewed_by == ADMIN["X-User-Id"]
     assert row.reviewed_at is not None
+
+    audit = (
+        await dbSession.execute(
+            select(AuditLog).where(
+                AuditLog.entity_type == "document_block",
+                AuditLog.entity_id == blockDbId,
+                AuditLog.action == "UPDATE",
+            )
+        )
+    ).scalars().all()
+    assert len(audit) == 1
+    assert audit[0].before_json["text"] == "block-2"
+    assert audit[0].after_json["text"] == "block-2"
+    assert audit[0].after_json["revision"] == 0
+    assert audit[0].after_json["reviewStatus"] == "CONFIRMED"
 
 
 # ---------------------------------------------------------------------------
@@ -530,6 +558,94 @@ async def test_review_stale_revision_409(
     row = (await _fetchBlock(dbSession, blockIds[1])).scalars().one()
     assert row.text == "rev1"
     assert row.revision == 1
+
+
+async def test_review_concurrent_correct_serialized_by_row_lock(
+    client: AsyncClient, dbSession: AsyncSession
+) -> None:
+    """并发 CORRECT（两个独立请求会话，都持有 revision=0）⇒ 恰一个 200 + 一个 409。
+
+    判别式（真实 PG 语义，非 mock）：``holder`` 会话对块行取 ``FOR UPDATE``
+    行锁但**不提交**。行锁只阻塞**锁定读**，不阻塞普通 SELECT（Read Committed）
+    ——
+      - 端点用普通 SELECT（无行锁）时，两个请求都能读到 ``revision=0``，
+        双双通过 Python 侧 CAS 检查并写 ``revision=1`` ⇒ **两个 200**（丢更新）；
+      - 端点用 ``SELECT … FOR UPDATE`` 时，两个请求都阻塞在 holder 的行锁上；
+        holder 释放后行锁串行化：先者提交 ``revision=1``，后者重新读到的已是
+        ``revision=1`` ⇒ CAS 失配 ⇒ **409**。
+
+    断言恰好一个 200 + 一个 409、终值 ``revision=1``、单一胜者文本、单一审计行。
+    """
+    import asyncio
+
+    from sqlalchemy import text
+
+    from app.domain.document_pipeline_models import DocumentBlock
+    from app.domain.models import AuditLog
+    from app.infrastructure import database as dbModule
+
+    catalogId, versionId, runId, blockIds = await _seedScenario(dbSession)
+    blockDbId = blockIds[1]
+    blockId = "b_1_0002"
+    factory = dbModule.getSessionFactory()
+
+    async def _fireReview():
+        return await _review(
+            client, catalogId, versionId, blockId,
+            {"action": "CORRECT", "correctedText": "race-winner",
+             "expectedRevision": 0},
+        )
+
+    async def _waitForLockedReaders(expected: int) -> bool:
+        """等两个请求都阻塞在行锁上（仅 FOR UPDATE 路径会发生）。"""
+        async with factory() as probe:
+            for _ in range(150):
+                await asyncio.sleep(0.02)
+                blocked = (
+                    await probe.execute(
+                        text(
+                            "SELECT count(*) FROM pg_stat_activity "
+                            "WHERE datname = current_database() "
+                            "AND wait_event_type = 'Lock' "
+                            "AND query ILIKE '%document_block%'"
+                        )
+                    )
+                ).scalar_one()
+                if blocked >= expected:
+                    return True
+        return False
+
+    async with factory() as holder:
+        # 1) holder 持块行锁（未提交）
+        await holder.get(DocumentBlock, blockDbId, with_for_update=True)
+
+        # 2) 两个独立请求会话并发发出 CORRECT，均携带 expectedRevision=0
+        tasks = [
+            asyncio.create_task(_fireReview()),
+            asyncio.create_task(_fireReview()),
+        ]
+        await _waitForLockedReaders(2)
+
+        # 3) 释放 holder：两个请求从行锁上串行通过
+        await holder.commit()
+        responses = await asyncio.gather(*tasks)
+
+    assert sorted(r.status_code for r in responses) == [200, 409], [
+        r.text for r in responses
+    ]
+    row = (await _fetchBlock(dbSession, blockDbId)).scalars().one()
+    assert row.revision == 1
+    assert row.text == "race-winner"
+    audits = (
+        await dbSession.execute(
+            select(AuditLog).where(
+                AuditLog.entity_type == "document_block",
+                AuditLog.entity_id == blockDbId,
+                AuditLog.action == "UPDATE",
+            )
+        )
+    ).scalars().all()
+    assert len(audits) == 1
 
 
 # ---------------------------------------------------------------------------

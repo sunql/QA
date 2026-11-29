@@ -674,7 +674,13 @@ async def reviewDocumentBlock(
     await service.getDocument(session, catalogId, user=admin)
     await _loadVersionForCatalog(session, catalogId, versionId)
 
-    # 2) 定位块：JOIN run 校验版本，id 降序取最近一次解析里的同名块
+    # 2) 定位块：JOIN run 校验版本，id 降序取最近一次解析里的同名块。
+    #    **行锁**：CAS 是「读 revision 再比对再写」，无锁时两个并发 CORRECT 都能
+    #    读到 revision=0 并双双通过检查（Read Committed 普通 SELECT 不加锁）⇒
+    #    静默丢失一次修订，且两人都拿不到 409。``FOR UPDATE OF document_block``
+    #    让第二个事务阻塞到第一个提交，重新读取时看到已递增的 revision ⇒ 409
+    #    （与 wiki_conflict_service / multi_step_persistence 同约定）。
+    #    ``populate_existing`` 防身份映射返回陈旧实例。
     block = (
         await session.execute(
             select(DocumentBlock)
@@ -688,6 +694,8 @@ async def reviewDocumentBlock(
             )
             .order_by(DocumentParseRun.run_no.desc())
             .limit(1)
+            .with_for_update(of=DocumentBlock)
+            .execution_options(populate_existing=True)
         )
     ).scalars().first()
     if block is None:

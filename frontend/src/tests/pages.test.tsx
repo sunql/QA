@@ -5,6 +5,7 @@ import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { ConfigProvider } from "antd";
 import zhCN from "antd/locale/zh_CN";
 import AppLayout from "../components/common/AppLayout";
+import { DEFAULT_BRAND_NAME } from "../branding/defaults";
 
 // Provide a real menu config so AppLayout (which no longer falls back to
 // FALLBACK_NAV since feat-user-onboarding 2026-09-20) can render the items
@@ -127,7 +128,7 @@ describe("AppLayout 导航", () => {
 
   it("默认显示侧边栏与首页占位", () => {
     renderWithRouter();
-    expect(screen.getByText("泰鸿智脑")).toBeInTheDocument();
+    expect(screen.getByText(DEFAULT_BRAND_NAME)).toBeInTheDocument();
     expect(screen.getByTestId("home")).toBeInTheDocument();
   });
 

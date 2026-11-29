@@ -6,7 +6,7 @@ import zhCN from "antd/locale/zh_CN";
 import App from "../App";
 import { useAuthStore } from "../stores/authStore";
 import { useBrandingStore } from "../stores/brandingStore";
-import { DEFAULT_BRANDING } from "../branding/defaults";
+import { DEFAULT_BRAND_NAME, DEFAULT_BRANDING } from "../branding/defaults";
 
 const api = vi.hoisted(() => ({
   // ChatPanel 在 /chat 路由加载时调用 listModels(true) 拉可聊模型列表；
@@ -121,7 +121,7 @@ describe("App 路由", () => {
     );
 
     // AppLayout 标题存在（setup.ts 修复后 useTranslation 走真实 i18next，返回中文）
-    expect(screen.getByText("泰鸿智脑")).toBeInTheDocument();
+    expect(screen.getByText(DEFAULT_BRAND_NAME)).toBeInTheDocument();
     // 默认导航跳到了 /chat（不再是 /models）
     const probe = await screen.findByTestId("probe-path");
     expect(probe.textContent).toBe("/chat");

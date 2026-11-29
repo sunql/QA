@@ -99,12 +99,13 @@ describe("品牌配置化守卫（品牌名必须是运行时参数，不是字�
     expect(en).not.toMatch(/^\s*brand:\s*"/m);
   });
 
-  it("⑤ favicon 仍是字母 T（静态资产，不参数化）", () => {
+  it("⑤ favicon 字母跟随品牌首字母（静态资产，不参数化）", () => {
     // favicon 是内联 data-URI SVG，**不参与配置化**（见 plan §5「不做的事」）。
     // 换品牌名时若首字母变了，需要一并改这里 —— 守卫会提醒。
+    // 2026-11-30：品牌改 Easy AI Plat ⇒ 静态字母从 T 改为 E。
     const html = read("index.html");
-    expect(html).toContain("%3ET%3C/text%3E");
-    expect(html).not.toContain("%3EQ%3C/text%3E");
+    expect(html).toContain("%3EE%3C/text%3E");
+    expect(html).not.toContain("%3ET%3C/text%3E");
   });
 
   it("⑥ i18n 字典里不许出现任何「泰鸿 / TAIHONG」字面量（公司名、产品名都不是翻译项）", () => {

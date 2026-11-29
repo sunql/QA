@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import LoginPage from "../pages/LoginPage";
 import { useAuthStore } from "../stores/authStore";
 import { useBrandingStore } from "../stores/brandingStore";
+import { DEFAULT_BRANDING } from "../branding/defaults";
 import { authApi } from "../api/auth";
 
 vi.mock("../api/auth");
@@ -13,6 +14,8 @@ vi.mock("../api/auth");
 describe("LoginPage", () => {
   beforeEach(() => {
     useAuthStore.setState({ token: null, mustChangePassword: false });
+    // branding store 是模块级单例 ⇒ 复位兜底默认值，避免用例间互相污染。
+    useBrandingStore.setState({ branding: DEFAULT_BRANDING });
   });
 
   it("已登录直接跳走", () => {
@@ -36,6 +39,13 @@ describe("LoginPage", () => {
       },    });
     render(<MemoryRouter><LoginPage /></MemoryRouter>);
     expect(screen.getByText("登录 · 泰鸿智云")).toBeInTheDocument();
+    expect(screen.queryByText(/\{brand\}/)).toBeNull();
+  });
+
+  it("后端不可达时标题显示前端兜底品牌（Easy AI Plat）", () => {
+    // 兜底值 = branding/defaults.ts；运行时权威仍是 system_config。
+    render(<MemoryRouter><LoginPage /></MemoryRouter>);
+    expect(screen.getByText("登录 · Easy AI Plat")).toBeInTheDocument();
     expect(screen.queryByText(/\{brand\}/)).toBeNull();
   });
 

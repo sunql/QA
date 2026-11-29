@@ -18,8 +18,8 @@ export const enUS = {
     accountDisabled: "Account disabled, contact your admin",
     rateLimited: "Too many attempts, please try later",
     networkError: "Network error, please try again",
-    tagline: "Enterprise AI Workspace · AI Assistants",
-    footer: "Enterprise AI Workspace"
+    tagline: "Enterprise Intelligence Platform · AI Assistants",
+    footer: "Enterprise Intelligence Platform"
   },
   changePassword: {
     title: "Change Password",

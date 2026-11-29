@@ -25,10 +25,10 @@ export interface Branding {
   brandTitle: string;
 }
 
-export const DEFAULT_BRAND_NAME = "泰鸿智脑";
-export const DEFAULT_BRAND_NAME_EN = "Taihong ZhiNao";
-export const DEFAULT_BRAND_SHORT_NAME = "TH";
-export const DEFAULT_BRAND_TITLE = "泰鸿智脑";
+export const DEFAULT_BRAND_NAME = "Easy AI Plat";
+export const DEFAULT_BRAND_NAME_EN = "Easy AI Plat";
+export const DEFAULT_BRAND_SHORT_NAME = "EA";
+export const DEFAULT_BRAND_TITLE = "Easy AI Plat · 企业智能平台";
 
 /** 兜底品牌配置（后端不可达时使用）。 */
 export const DEFAULT_BRANDING: Branding = {

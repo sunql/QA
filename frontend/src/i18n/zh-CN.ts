@@ -18,8 +18,8 @@ export const zhCN = {
     accountDisabled: "账号已停用，请联系管理员",
     rateLimited: "尝试次数过多，请稍后再试",
     networkError: "网络异常，请稍后重试",
-    tagline: "企业智能工作空间 · AI 助手",
-    footer: "企业智能工作空间"
+    tagline: "企业级数据与知识智能平台 · AI 助手",
+    footer: "企业级数据与知识智能平台"
   },
   changePassword: {
     title: "修改密码",

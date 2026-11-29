@@ -19,6 +19,7 @@ const menuConfigMock = vi.hoisted(() =>
 );
 vi.mock("../api/menuConfig", () => ({ fetchMenuConfig: menuConfigMock }));
 
+import { DEFAULT_BRAND_NAME } from "../branding/defaults";
 import { useBrandingStore } from "../stores/brandingStore";
 import { useLayoutStore } from "../stores/layoutStore";
 
@@ -51,7 +52,7 @@ describe("侧边栏品牌取自配置", () => {
   it("展开态显示配置里的品牌名（不是写死的字面量）", () => {
     renderLayout();
     expect(screen.getByText("泰鸿智云")).toBeInTheDocument();
-    expect(screen.queryByText("泰鸿智脑")).not.toBeInTheDocument();
+    expect(screen.queryByText(DEFAULT_BRAND_NAME)).not.toBeInTheDocument();
   });
 
   it("折叠态显示配置里的缩写", async () => {

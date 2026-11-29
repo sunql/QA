@@ -22,6 +22,19 @@ vi.mock("../api/branding", () => ({
 
 const { useBrandingStore } = await import("../stores/brandingStore");
 
+describe("品牌兜底默认值（UI 设计规范 §11）", () => {
+  it("Easy AI Plat 品牌口径逐字钉住", () => {
+    // 运行时权威仍是后端 system_config；这里钉住的是「后端不可达时的兜底」，
+    // 首屏零闪烁依赖这 4 个值。
+    expect(DEFAULT_BRANDING).toEqual({
+      brandName: "Easy AI Plat",
+      brandNameEn: "Easy AI Plat",
+      brandShortName: "EA",
+      brandTitle: "Easy AI Plat · 企业智能平台",
+    });
+  });
+});
+
 describe("sanitizeBranding", () => {
   it("缺字段 / 非字符串 ⇒ 回落兜底默认值", () => {
     const result = sanitizeBranding({
@@ -94,6 +107,12 @@ describe("useBrandingStore", () => {
 
     await useBrandingStore.getState().loadBranding();
 
-    expect(useBrandingStore.getState().branding).toEqual(DEFAULT_BRANDING);
+    // 各字段回落到兜底；标题按文档规定的回落链取主名称
+    // （brandTitle → brandName → 兜底，与后端一致）——品牌改名后
+    // DEFAULT_BRAND_TITLE（含定位后缀）与 DEFAULT_BRAND_NAME 不再相同。
+    expect(useBrandingStore.getState().branding).toEqual({
+      ...DEFAULT_BRANDING,
+      brandTitle: DEFAULT_BRANDING.brandName,
+    });
   });
 });

@@ -7,9 +7,10 @@
 3. 逐用例调用 ``searchFn``（缺省走 embedding + Milvus，保留 ``page_number``）；
    单次异常重试 1 次，仍失败 ⇒ EvalInfraError；
 4. ``computeMetrics`` 五项指标 + 读取门槛（缺键回落 DEFAULT_THRESHOLDS）；
-5. 写一行 ``RetrievalEvalRun``（快照 + 门槛判定 + 失败明细）；
-6. 存档 ``results/run-<UTC>.json``。基线存档由人工 ``git add`` 提交到仓内
-   （``results/`` 不忽略），供 ``--compare A B`` 在 CI 中比较历史运行。
+5. 存档 ``results/run-<UTC>.json``（**先写盘、后落库**：写盘失败 ⇒ 退出 3
+   且没有耐久行，不产生「有行无档」的半份结果）。基线存档由人工 ``git add``
+   提交到仓内（``results/`` 不忽略），供 ``--compare A B`` 在 CI 中比较历史运行；
+6. 写一行 ``RetrievalEvalRun``（快照 + 门槛判定 + 失败明细）。
 
 退出码：0 通过 / 1 门槛未过 / 2 语料缺失 / 3 基础设施失败 / 4 生产拒绝。
 

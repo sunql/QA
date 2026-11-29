@@ -115,7 +115,6 @@ export const enUS = {
   menuLoadFailed: "Menu failed to load",
   menuEmpty: "No authorized menus",
   openMenu: "Open menu",
-  closeMenu: "Close menu",
   collapseSidebar: "Collapse sidebar",
   expandSidebar: "Expand sidebar",
   primaryNav: "Primary navigation",

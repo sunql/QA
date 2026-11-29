@@ -32,7 +32,7 @@ function renderWithCitations(text: string): React.ReactNode[] {
             const target = document.querySelector(`[data-citation-id="${n}"]`);
             target?.scrollIntoView({ behavior: "smooth", block: "center" });
           }}
-          style={{ cursor: "pointer", color: "#00D9C0" }}
+          style={{ cursor: "pointer", color: "var(--color-primary)" }}
         >
           [{n}]
         </sup>

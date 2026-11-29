@@ -291,9 +291,9 @@
   width: var(--nav-panel-width);
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--nav-divider);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: var(--border-radius-lg);
-  background: var(--nav-panel-bg);
+  background: rgba(20, 37, 65, 0.86);
   box-shadow: var(--shadow-popover);
   z-index: var(--z-nav-popover);
   outline: none;
@@ -302,15 +302,18 @@
 
 @supports (backdrop-filter: blur(24px)) {
   .navFlyout {
-    background: color-mix(in srgb, var(--nav-panel-bg) 94%, transparent);
+    background: rgba(20, 37, 65, 0.86);
     backdrop-filter: blur(24px);
   }
 }
 
-/* 文字 80ms 延迟淡入（设计 §7）。 */
+/* 文字 80ms 延迟淡入（设计 §7）：浮层与停靠展开态共用同一节奏。 */
 .navFlyout .navGroupHeader,
 .navFlyout .navItem,
-.navFlyout .brandLabel {
+.navFlyout .brandLabel,
+.floatingSidebar[data-mode="expanded"] .secondaryNav .navGroupHeader,
+.floatingSidebar[data-mode="expanded"] .secondaryNav .navItem,
+.floatingSidebar[data-mode="expanded"] .secondaryNav .brandLabel {
   animation: navTextIn var(--motion-fast) var(--motion-easing)
     var(--motion-text-delay) both;
 }
@@ -483,7 +486,10 @@
   .navFlyout,
   .navFlyout .navGroupHeader,
   .navFlyout .navItem,
-  .navFlyout .brandLabel {
+  .navFlyout .brandLabel,
+  .floatingSidebar[data-mode="expanded"] .secondaryNav .navGroupHeader,
+  .floatingSidebar[data-mode="expanded"] .secondaryNav .navItem,
+  .floatingSidebar[data-mode="expanded"] .secondaryNav .brandLabel {
     animation: none;
   }
 }

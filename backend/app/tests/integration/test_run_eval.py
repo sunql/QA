@@ -479,7 +479,7 @@ async def test_run_eval_compare_outputs_delta(tmp_path: Path, capsys: pytest.Cap
 async def test_run_eval_write_baseline_scales_metrics(
     dbSession: AsyncSession, tmp_path: Path
 ) -> None:
-    # Arrange：故意未命中 ⇒ 基线全 0；仍应以 0 退出
+    # Arrange：故意未命中 ⇒ 多数指标为 0（mrr 非零）；仍应以 0 退出
     await _insertCatalog(dbSession, "DOC-EVAL-T1")
     await _insertCatalog(dbSession, "DOC-EVAL-T2")
     goldenPath = _writeJson(tmp_path / "golden.json", _golden([_positive("c1"), _negative("n1")]))

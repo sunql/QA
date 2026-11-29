@@ -1,9 +1,12 @@
-/** 把 ThemeToken 序列化为 :root CSS 变量声明，并应用到 document.documentElement。
+/** 把 ThemeToken + 布局 token 序列化为 CSS 变量，并逐项写入 document.documentElement。
  *
- * 设计要点：
- * - tokensToCssVars 是纯函数：同输入同输出，引用稳定（缓存友好）。
- * - applyCssVarsToRoot 使用 cssText 整体替换，切换主题时不会留下旧变量。
- * - removeCssVarsFromRoot 幂等：清空时不抛错。
+ * 设计要点（设计规范 §6）：
+ * - 颜色由 tokens.ts 单一来源生成，ThemedRoot 与 CSS 变量共享。
+ * - buildCssVariableMap 是纯函数：同输入同输出。
+ * - applyCssVarsToRoot 使用 **逐变量 setProperty**，不再整体覆盖
+ *   `document.documentElement.style.cssText` —— 后者会把其他模块设置的内联
+ *   样式一并抹掉（例如运行时注入的第三方样式）。
+ * - removeCssVarsFromRoot 只移除本模块写入过的变量，幂等且不误删他人属性。
  *
  * 与 antd theme.token 的关系：
  * - antd 内部消费 token 走 React 上下文 + CSS-in-JS；
@@ -11,74 +14,77 @@
  * - 两者使用相同的色源（见 tokens.ts），保持视觉一致。
  */
 import type { ThemeToken } from "./tokens";
+import { LAYOUT_CSS_VARS } from "./layoutTokens";
 
-/** 把 ThemeToken 序列化为 :root { ... } 形式的 CSS 字符串。 */
-export function tokensToCssVars(token: ThemeToken): string {
-  // CSS 变量声明顺序：颜色 → 圆角 → 状态色 → 血缘层色。空格统一用单空格，便于人类阅读。
-  const declarations = [
-    `--color-primary: ${token.colorPrimary}`,
-    `--color-bg-base: ${token.colorBgBase}`,
-    `--color-bg-container: ${token.colorBgContainer}`,
-    `--color-border: ${token.colorBorder}`,
-    `--color-success: ${token.colorSuccess}`,
-    `--color-warning: ${token.colorWarning}`,
-    `--color-error: ${token.colorError}`,
-    `--color-text: ${token.colorText}`,
-    `--color-text-secondary: ${token.colorTextSecondary}`,
-    `--color-text-tertiary: ${token.colorTextTertiary}`,
-    `--border-radius: ${token.borderRadius}px`,
-    `--border-radius-lg: ${token.borderRadiusLG}px`,
+/** 把 token 展开成 `--变量名 → 值` 的映射（颜色 + 圆角 + 导航 + 血缘层 + 布局）。 */
+export function buildCssVariableMap(token: ThemeToken): Record<string, string> {
+  return {
+    "--color-primary": token.colorPrimary,
+    "--color-primary-hover": token.colorPrimaryHover,
+    "--color-accent": token.colorAccent,
+    "--color-bg-base": token.colorBgBase,
+    "--color-bg-container": token.colorBgContainer,
+    "--color-bg-hover": token.colorBgHover,
+    "--color-border": token.colorBorder,
+    "--color-success": token.colorSuccess,
+    "--color-warning": token.colorWarning,
+    "--color-error": token.colorError,
+    "--color-info": token.colorInfo,
+    "--color-text": token.colorText,
+    "--color-text-secondary": token.colorTextSecondary,
+    "--color-text-tertiary": token.colorTextTertiary,
+    // 深空蓝导航
+    "--nav-rail-bg": token.colorNavRailBg,
+    "--nav-panel-bg": token.colorNavPanelBg,
+    "--nav-text": token.colorNavText,
+    "--nav-text-muted": token.colorNavTextMuted,
+    "--nav-text-active": token.colorNavTextActive,
+    "--nav-active-bg": token.colorNavActiveBg,
+    "--nav-hover-bg": token.colorNavHoverBg,
+    "--nav-divider": token.colorNavDivider,
+    // 形状
+    "--border-radius": `${token.borderRadius}px`,
+    "--border-radius-lg": `${token.borderRadiusLG}px`,
     // 血缘层级色板（Phase D：ECharts token 化）
-    `--color-layer-source-system: ${token.layers.layerSourceSystem}`,
-    `--color-layer-ods: ${token.layers.layerOds}`,
-    `--color-layer-dwd: ${token.layers.layerDwd}`,
-    `--color-layer-dws: ${token.layers.layerDws}`,
-    `--color-layer-ads: ${token.layers.layerAds}`,
-    `--color-layer-kpi: ${token.layers.layerKpi}`,
-    `--color-layer-ai: ${token.layers.layerAi}`,
-  ];
+    "--color-layer-source-system": token.layers.layerSourceSystem,
+    "--color-layer-ods": token.layers.layerOds,
+    "--color-layer-dwd": token.layers.layerDwd,
+    "--color-layer-dws": token.layers.layerDws,
+    "--color-layer-ads": token.layers.layerAds,
+    "--color-layer-kpi": token.layers.layerKpi,
+    "--color-layer-ai": token.layers.layerAi,
+    // 布局 token（设计规范 §6 的尺寸/阴影/动画/z-index）
+    ...LAYOUT_CSS_VARS,
+  };
+}
+
+/** 把 token 序列化为 `:root { ... }` 形式的 CSS 字符串（兼容旧调用方/测试）。 */
+export function tokensToCssVars(token: ThemeToken): string {
+  const declarations = Object.entries(buildCssVariableMap(token)).map(
+    ([name, value]) => `${name}: ${value}`,
+  );
   return `:root { ${declarations.join("; ")}; }`;
 }
 
-/** 把 token 生成的 CSS 变量整体写入 document.documentElement.style。
- *
- * 注意：使用 cssText 整体覆盖，切换主题时旧变量自动消失，无需手动逐项 removeProperty。
- */
+/** 本模块曾写入过的变量名。清理时只动自己拥有的，避免误删其他模块的内联样式。 */
+const appliedVariables = new Set<string>();
+
+/** 把 token 生成的 CSS 变量逐项写入 document.documentElement.style。 */
 export function applyCssVarsToRoot(token: ThemeToken): void {
   if (typeof document === "undefined") return; // SSR 安全
-  const css = tokensToCssVars(token);
-  // 从 ":root { ... }" 中提取声明体，写入 style.cssText
-  const body = css.replace(/^:root\s*\{\s*/, "").replace(/\s*\}\s*$/, "");
-  document.documentElement.style.cssText = body;
+  const vars = buildCssVariableMap(token);
+  for (const [name, value] of Object.entries(vars)) {
+    document.documentElement.style.setProperty(name, value);
+    appliedVariables.add(name);
+  }
 }
 
 /** 清除所有由 applyCssVarsToRoot 写入的 CSS 变量。幂等。 */
 export function removeCssVarsFromRoot(): void {
   if (typeof document === "undefined") return;
-  // 通过解析当前 cssText 移除已知变量名（避免误删其他模块设置的属性）
   const style = document.documentElement.style;
-  const knownProps = [
-    "--color-primary",
-    "--color-bg-base",
-    "--color-bg-container",
-    "--color-border",
-    "--color-success",
-    "--color-warning",
-    "--color-error",
-    "--color-text",
-    "--color-text-secondary",
-    "--color-text-tertiary",
-    "--border-radius",
-    "--border-radius-lg",
-    "--color-layer-source-system",
-    "--color-layer-ods",
-    "--color-layer-dwd",
-    "--color-layer-dws",
-    "--color-layer-ads",
-    "--color-layer-kpi",
-    "--color-layer-ai",
-  ];
-  for (const prop of knownProps) {
-    style.removeProperty(prop);
+  for (const name of appliedVariables) {
+    style.removeProperty(name);
   }
+  appliedVariables.clear();
 }

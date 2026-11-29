@@ -33,11 +33,11 @@ describe("ThemedRoot 主题切换", () => {
       </ThemedRoot>,
     );
 
-    const inline = document.documentElement.style.cssText;
-    expect(inline).toContain("--color-primary: #00D9C0");
-    expect(inline).toContain("--color-bg-base: #0f1e2e");
-    expect(inline).toContain("--color-bg-container: #152838");
-    expect(inline).toContain("--border-radius: 2px");
+    const root = document.documentElement.style;
+    expect(root.getPropertyValue("--color-primary")).toBe("#60a5fa");
+    expect(root.getPropertyValue("--color-bg-base")).toBe("#0f172a");
+    expect(root.getPropertyValue("--color-bg-container")).toBe("#17243a");
+    expect(root.getPropertyValue("--border-radius")).toBe("8px");
   });
 
   it("亮色模式：写入 LIGHT_TOKEN 对应的 CSS 变量", () => {
@@ -50,10 +50,10 @@ describe("ThemedRoot 主题切换", () => {
       </ThemedRoot>,
     );
 
-    const inline = document.documentElement.style.cssText;
-    expect(inline).toContain("--color-primary: #00B8A9");
-    expect(inline).toContain("--color-bg-base: #f5f7fa");
-    expect(inline).toContain("--color-bg-container: #ffffff");
+    const root = document.documentElement.style;
+    expect(root.getPropertyValue("--color-primary")).toBe("#2563eb");
+    expect(root.getPropertyValue("--color-bg-base")).toBe("#f5f7fc");
+    expect(root.getPropertyValue("--color-bg-container")).toBe("#ffffff");
   });
 
   it("toggleTheme 后 CSS 变量同步从 DARK 切换为 LIGHT", () => {
@@ -66,7 +66,7 @@ describe("ThemedRoot 主题切换", () => {
       </ThemedRoot>,
     );
 
-    expect(document.documentElement.style.cssText).toContain("#00D9C0");
+    expect(document.documentElement.style.getPropertyValue("--color-primary")).toBe("#60a5fa");
 
     // 切到亮色（toggleTheme 是 store action，会触发订阅者 rerender；用 act 包裹）
     act(() => {
@@ -78,11 +78,12 @@ describe("ThemedRoot 主题切换", () => {
       </ThemedRoot>,
     );
 
-    const inline = document.documentElement.style.cssText;
+    const root = document.documentElement.style;
     // 主色变 light
-    expect(inline).toContain("#00B8A9");
+    expect(root.getPropertyValue("--color-primary")).toBe("#2563eb");
     // 暗色背景不残留
-    expect(inline).not.toContain("#0f1e2e");
+    expect(root.getPropertyValue("--color-bg-base")).toBe("#f5f7fc");
+    expect(root.getPropertyValue("--color-bg-base")).not.toBe("#0f172a");
   });
 
   it("卸载 ThemedRoot 时 CSS 变量被清理", () => {

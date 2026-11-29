@@ -192,7 +192,7 @@ describe("ChartRenderer", () => {
     const content = container.querySelector<HTMLElement>(".ant-statistic-content");
     expect(content).not.toBeNull();
     // LIGHT_TOKEN.colorPrimary（默认非暗色）—— 颜色只可能来自前端 token
-    expect(content?.style.color).toBe("rgb(0, 184, 169)");
+    expect(content?.style.color).toBe("rgb(37, 99, 235)");
   });
 
   it("KPI 无负载（后端降级为不发卡）时整块不渲染", () => {

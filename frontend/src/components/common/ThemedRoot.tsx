@@ -5,6 +5,7 @@ import zhCN from "antd/locale/zh_CN";
 import { useThemeStore } from "../../stores/themeStore";
 import { DARK_TOKEN, LIGHT_TOKEN } from "../../theme/tokens";
 import { applyCssVarsToRoot, removeCssVarsFromRoot } from "../../theme/cssVariables";
+import { buildComponentTokens } from "../../theme/componentTokens";
 
 interface ThemedRootProps {
   children: ReactNode;
@@ -32,7 +33,26 @@ export default function ThemedRoot({ children }: ThemedRootProps) {
     <ConfigProvider
       locale={zhCN}
       theme={{
-        token: { colorPrimary: token.colorPrimary, borderRadius: token.borderRadius },
+        // 主色/背景/文字/边框/状态/圆角全部映射到 AntD AliasToken；
+        // fontSize 14 是设计体系的正文基准（菜单、表格、表单同一档）。
+        token: {
+          colorPrimary: token.colorPrimary,
+          colorPrimaryHover: token.colorPrimaryHover,
+          colorInfo: token.colorInfo,
+          colorSuccess: token.colorSuccess,
+          colorWarning: token.colorWarning,
+          colorError: token.colorError,
+          colorBgBase: token.colorBgBase,
+          colorBgContainer: token.colorBgContainer,
+          colorText: token.colorText,
+          colorTextSecondary: token.colorTextSecondary,
+          colorTextTertiary: token.colorTextTertiary,
+          colorBorder: token.colorBorder,
+          borderRadius: token.borderRadius,
+          borderRadiusLG: token.borderRadiusLG,
+          fontSize: 14,
+        },
+        components: buildComponentTokens(token),
         algorithm: isDark ? theme.darkAlgorithm : theme.defaultAlgorithm,
       }}
     >

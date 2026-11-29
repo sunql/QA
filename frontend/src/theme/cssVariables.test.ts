@@ -1,60 +1,44 @@
-/** cssVariables 纯函数单元测试（Phase A RED）。
+/** cssVariables 单元测试（Deep Space Blue 主题）。
  *
  * 覆盖：
- * - tokensToCssVars：把 token 对象转换为 :root 选择器下的 CSS 变量声明
- * - applyCssVarsToRoot：把生成的 CSS 字符串写入 document.documentElement.style
- * - removeCssVarsFromRoot：清除所有相关 CSS 变量
+ * - buildCssVariableMap / tokensToCssVars：把 token 转换为 CSS 变量
+ * - applyCssVarsToRoot：逐项写入 document.documentElement.style（不整体覆盖）
+ * - removeCssVarsFromRoot：只清除本模块拥有的变量
  */
 import { describe, it, expect, beforeEach } from "vitest";
 import {
+  buildCssVariableMap,
   tokensToCssVars,
   applyCssVarsToRoot,
   removeCssVarsFromRoot,
 } from "./cssVariables";
-import type { ThemeToken } from "./tokens";
+import { LIGHT_TOKEN, type ThemeToken } from "./tokens";
 
-const TEST_TOKEN: ThemeToken = {
-  colorPrimary: "#00D9C0",
-  colorBgBase: "#0f1e2e",
-  colorBgContainer: "#152838",
-  colorBorder: "#1f3a52",
-  colorSuccess: "#00D9C0",
-  colorWarning: "#FF8C42",
-  colorError: "#F56C6C",
-  colorText: "#FFFFFF",
-  colorTextSecondary: "#cbd5e1",
-  colorTextTertiary: "#94a3b8",
-  borderRadius: 2,
-  borderRadiusLG: 4,
-  layers: {
-    layerSourceSystem: "#1677ff",
-    layerOds: "#13c2c2",
-    layerDwd: "#52c41a",
-    layerDws: "#722ed1",
-    layerAds: "#fa8c16",
-    layerKpi: "#f5222d",
-    layerAi: "#eb2f96",
-  },
-  chartPalette: ["#00D9C0", "#4C9AFF"],
-  colorChatAssistantBg: "#152838",
-  colorChatUserBg: "#1c3b56",
-};
+const TEST_TOKEN: ThemeToken = { ...LIGHT_TOKEN };
 
 describe("tokensToCssVars", () => {
   it("生成包含所有 token 的 CSS 变量声明", () => {
     const css = tokensToCssVars(TEST_TOKEN);
-    expect(css).toContain("--color-primary: #00D9C0");
-    expect(css).toContain("--color-bg-base: #0f1e2e");
-    expect(css).toContain("--color-bg-container: #152838");
-    expect(css).toContain("--color-border: #1f3a52");
-    expect(css).toContain("--color-success: #00D9C0");
-    expect(css).toContain("--color-warning: #FF8C42");
-    expect(css).toContain("--color-error: #F56C6C");
-    expect(css).toContain("--color-text: #FFFFFF");
-    expect(css).toContain("--color-text-secondary: #cbd5e1");
-    expect(css).toContain("--color-text-tertiary: #94a3b8");
-    expect(css).toContain("--border-radius: 2px");
-    expect(css).toContain("--border-radius-lg: 4px");
+    expect(css).toContain("--color-primary: #2563eb");
+    expect(css).toContain("--color-primary-hover: #1d4ed8");
+    expect(css).toContain("--color-accent: #0ea5e9");
+    expect(css).toContain("--color-bg-base: #f5f7fc");
+    expect(css).toContain("--color-bg-container: #ffffff");
+    expect(css).toContain("--color-bg-hover: #f1f5f9");
+    expect(css).toContain("--color-border: #e2e8f0");
+    expect(css).toContain("--color-success: #059669");
+    expect(css).toContain("--color-warning: #d97706");
+    expect(css).toContain("--color-error: #dc2626");
+    expect(css).toContain("--color-info: #0284c7");
+    expect(css).toContain("--color-text: #0f172a");
+    expect(css).toContain("--color-text-secondary: #475569");
+    expect(css).toContain("--color-text-tertiary: #64748b");
+    expect(css).toContain("--border-radius: 8px");
+    expect(css).toContain("--border-radius-lg: 12px");
+    // 深空蓝导航
+    expect(css).toContain("--nav-rail-bg: #0b1730");
+    expect(css).toContain("--nav-panel-bg: #142541");
+    expect(css).toContain("--nav-active-bg: #2563eb");
     // Phase D：血缘层级色板
     expect(css).toContain("--color-layer-source-system: #1677ff");
     expect(css).toContain("--color-layer-ods: #13c2c2");
@@ -63,6 +47,11 @@ describe("tokensToCssVars", () => {
     expect(css).toContain("--color-layer-ads: #fa8c16");
     expect(css).toContain("--color-layer-kpi: #f5222d");
     expect(css).toContain("--color-layer-ai: #eb2f96");
+    // 布局 token（设计规范 §6）
+    expect(css).toContain("--rail-width: 72px");
+    expect(css).toContain("--layout-gutter: 16px");
+    expect(css).toContain("--motion-normal: 220ms");
+    expect(css).toContain("--z-nav-popover: 300");
   });
 
   it("生成的 CSS 字符串包裹在 :root 选择器内", () => {
@@ -79,28 +68,49 @@ describe("tokensToCssVars", () => {
   });
 });
 
+describe("buildCssVariableMap", () => {
+  it("返回变量名到值的映射（不含 :root 包装）", () => {
+    const vars = buildCssVariableMap(TEST_TOKEN);
+    expect(vars["--color-primary"]).toBe("#2563eb");
+    expect(vars["--color-bg-base"]).toBe("#f5f7fc");
+    expect(vars["--rail-width"]).toBe("72px");
+    expect(Object.keys(vars)).not.toContain(":root");
+  });
+});
+
 describe("applyCssVarsToRoot", () => {
   beforeEach(() => {
     document.documentElement.style.cssText = "";
   });
 
-  it("把生成的 CSS 写入 document.documentElement.style", () => {
+  it("把生成的 CSS 逐项写入 document.documentElement.style", () => {
     applyCssVarsToRoot(TEST_TOKEN);
     const inline = document.documentElement.style.cssText;
     expect(inline).toContain("--color-primary");
-    expect(inline).toContain("#00D9C0");
+    expect(inline).toContain("#2563eb");
     expect(inline).toContain("--color-bg-base");
+    expect(inline).toContain("--rail-width");
   });
 
-  it("二次调用会覆盖前一次的 CSS 变量（不留残留）", () => {
+  it("二次调用会覆盖前一次的主题变量（不留残留）", () => {
     applyCssVarsToRoot(TEST_TOKEN);
     applyCssVarsToRoot({ ...TEST_TOKEN, colorPrimary: "#000000" });
-    const inline = document.documentElement.style.cssText;
-    // 应只剩最新的主色；--color-primary 应为新值
-    // 注意：--color-success 仍是 #00D9C0（DARK_TOKEN 设计如此），所以不能用全局 not.toContain 断言
-    expect(inline).toContain("--color-primary: #000000");
+    const root = document.documentElement.style;
+    expect(root.getPropertyValue("--color-primary")).toBe("#000000");
     // 旧主色不再出现在 --color-primary 变量声明中（通过正则匹配该变量名）
-    expect(inline).not.toMatch(/--color-primary:\s*#00D9C0/);
+    expect(root.cssText).not.toMatch(/--color-primary:\s*#2563eb/);
+  });
+
+  it("不覆盖 documentElement 上其他模块设置的内联样式", () => {
+    const root = document.documentElement.style;
+    root.setProperty("--third-party-token", "keep-me");
+    root.setProperty("padding-left", "12px");
+
+    applyCssVarsToRoot(TEST_TOKEN);
+
+    expect(root.getPropertyValue("--third-party-token")).toBe("keep-me");
+    expect(root.getPropertyValue("padding-left")).toBe("12px");
+    expect(root.getPropertyValue("--color-primary")).toBe("#2563eb");
   });
 });
 
@@ -115,6 +125,18 @@ describe("removeCssVarsFromRoot", () => {
     removeCssVarsFromRoot();
     expect(document.documentElement.style.cssText).not.toContain("--color-primary");
     expect(document.documentElement.style.cssText).not.toContain("--color-bg-base");
+    expect(document.documentElement.style.cssText).not.toContain("--rail-width");
+  });
+
+  it("只移除自己拥有的变量，保留其他内联样式", () => {
+    const root = document.documentElement.style;
+    root.setProperty("--third-party-token", "keep-me");
+    applyCssVarsToRoot(TEST_TOKEN);
+
+    removeCssVarsFromRoot();
+
+    expect(root.getPropertyValue("--third-party-token")).toBe("keep-me");
+    expect(root.getPropertyValue("--color-primary")).toBe("");
   });
 
   it("对空 style 调用也不抛错（幂等）", () => {

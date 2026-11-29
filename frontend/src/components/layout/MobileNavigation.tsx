@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   resolveInitialExpandedSections,
 } from "../../navigation/navigationAdapter";
+import { useAuthStore } from "../../stores/authStore";
 import type { MenuItem, MenuSection } from "../../types/menuConfig";
 import SecondaryNav from "./SecondaryNav";
 import UserDock from "./UserDock";
@@ -31,6 +32,13 @@ export default function MobileNavigation({
   const activeSectionCode = activeSection?.code ?? null;
   const [expandedCodes, setExpandedCodes] = useState<string[]>([]);
   const initializedRef = useRef(false);
+  // Drawer 内容可能跨换人保持挂载：同样清掉上一位用户的手动展开分组。
+  const userId = useAuthStore((state) => state.user?.id ?? null);
+
+  useEffect(() => {
+    initializedRef.current = false;
+    setExpandedCodes([]);
+  }, [userId]);
 
   useEffect(() => {
     if (sections.length === 0) return;
@@ -49,7 +57,7 @@ export default function MobileNavigation({
           : [...previous, activeSectionCode],
       );
     }
-  }, [sections, activeSectionCode]);
+  }, [sections, activeSectionCode, userId]);
 
   const handleToggleSection = (sectionCode: string): void => {
     setExpandedCodes((previous) =>

@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import AppLayout from "../components/common/AppLayout";
 import ThemedRoot from "../components/common/ThemedRoot";
 import { THEME_STORAGE_KEY, useThemeStore } from "../stores/themeStore";
 import { useLayoutStore } from "../stores/layoutStore";
+import { useAuthStore } from "../stores/authStore";
 import { fetchMenuConfig } from "../api/menuConfig";
 import { VIEWPORT_QUERIES } from "../hooks/useResponsiveLayout";
 
@@ -136,6 +137,7 @@ describe("AppLayout menu fetch + fallback", () => {
     localStorage.clear();
     vi.clearAllMocks();
     useLayoutStore.setState({ sidebarMode: "auto" });
+    useAuthStore.setState({ user: null });
   });
 
   function renderLayout(initialPath = "/chat") {
@@ -221,6 +223,41 @@ describe("AppLayout menu fetch + fallback", () => {
     if (layoutStored) {
       expect(JSON.parse(layoutStored).state).not.toHaveProperty("expandedCodes");
     }
+  });
+
+  it("切换用户后清空上一位用户手动展开的分组", async () => {
+    // AppLayout 不会因换人重挂：展开状态必须显式随 user id 重置，否则
+    // 用户 B 会继承用户 A 手动展开的分组（如 systemConfig）。
+    useAuthStore.setState({
+      user: { id: 1, username: "alice" } as never,
+    });
+    vi.mocked(fetchMenuConfig).mockResolvedValue(twoSectionConfig);
+    const user = userEvent.setup();
+    renderLayout("/chat");
+
+    await waitFor(() => expect(navGroup("section.analytics")).not.toBeNull());
+    await user.click(navGroup("section.analytics")!);
+    expect(navGroup("section.analytics")!.getAttribute("aria-expanded")).toBe(
+      "true",
+    );
+    expect(navItem("item.dataQuality")).not.toBeNull();
+
+    // 原地换人（同一路由、同一挂载）：菜单重新拉取，展开集合同步重置。
+    act(() => {
+      useAuthStore.setState({
+        user: { id: 2, username: "bob" } as never,
+      });
+    });
+
+    await waitFor(() =>
+      expect(
+        navGroup("section.analytics")?.getAttribute("aria-expanded"),
+      ).toBe("false"),
+    );
+    expect(navItem("item.dataQuality")).toBeNull();
+    expect(navGroup("section.aiAgent")!.getAttribute("aria-expanded")).toBe(
+      "true",
+    );
   });
 
   it("selected key matches current path", async () => {

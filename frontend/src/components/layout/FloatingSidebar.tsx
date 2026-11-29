@@ -11,6 +11,7 @@ import type { ResponsiveMode } from "../../hooks/useResponsiveLayout";
 import {
   resolveInitialExpandedSections,
 } from "../../navigation/navigationAdapter";
+import { useAuthStore } from "../../stores/authStore";
 import type { MenuItem, MenuSection } from "../../types/menuConfig";
 import ModuleRail from "./ModuleRail";
 import SecondaryNav from "./SecondaryNav";
@@ -49,13 +50,22 @@ export default function FloatingSidebar({
   const [expandedCodes, setExpandedCodes] = useState<string[]>([]);
   const [panelOpen, setPanelOpen] = useState(false);
   const initializedRef = useRef(false);
+  // 换人信号：AppLayout 不会因换人重挂，必须在这里清掉上一位用户手动展开的分组。
+  const userId = useAuthStore((state) => state.user?.id ?? null);
   const closeTimerRef = useRef<number | null>(null);
   const shouldFocusRef = useRef(false);
   const lastTriggerRef = useRef<HTMLElement | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const flyoutRef = useRef<HTMLDivElement | null>(null);
 
-  // mount（或菜单首次到达）时初始化默认展开集合；之后路由切换追加当前模块。
+  // 换人 ⇒ 丢弃上一位用户的手动展开集合，让下面的初始化逻辑重新跑一遍。
+  // （声明在初始化 effect 之前：同一 commit 内先重置，再按默认集合初始化。）
+  useEffect(() => {
+    initializedRef.current = false;
+    setExpandedCodes([]);
+  }, [userId]);
+
+  // mount / 换人后的菜单首次到达时初始化默认展开集合；之后路由切换追加当前模块。
   useEffect(() => {
     if (sections.length === 0) return;
     if (!initializedRef.current) {
@@ -73,7 +83,7 @@ export default function FloatingSidebar({
           : [...previous, activeSectionCode],
       );
     }
-  }, [sections, activeSectionCode]);
+  }, [sections, activeSectionCode, userId]);
 
   useEffect(() => {
     if (mode === "expanded") setPanelOpen(false);

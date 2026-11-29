@@ -273,6 +273,86 @@ describe("文档上传异步化（批 0 前端）", () => {
     expect(legacyUrl).toContain("documentType=CONTRACT");
   });
 
+  // F2：降级开关 DOCUMENT_ASYNC_ENABLED=false ⇒ 409「暂未启用」⇒ 必须回落旧同步接口。
+  // 否则默认 flag=false 的新镜像上线后前端根本无法上传，违背灰发承诺
+  //（默认 false 时行为应与旧版一致）。
+  it("降级开关 409「暂未启用」⇒ 回落旧同步接口并显示旧接口成功结果", async () => {
+    const successSpy = vi
+      .spyOn(message, "success")
+      .mockReturnValue(1 as unknown as ReturnType<typeof message.success>);
+    axiosMock.postForm
+      .mockRejectedValueOnce({
+        response: {
+          status: 409,
+          data: { detail: "异步上传暂未启用，请使用 POST /documents/upload" },
+        },
+      })
+      .mockResolvedValueOnce({ data: { documentId: "DOC-LEGACY", chunks: 7 } });
+
+    const { onUploaded } = renderModal();
+    await pickFiles("a.pdf");
+    fireEvent.click(screen.getByRole("button", { name: /开始上传/ }));
+
+    await waitFor(() => expect(onUploaded).toHaveBeenCalled());
+    expect(successSpy).toHaveBeenCalled();
+    const toast = successSpy.mock.calls.map((call) => String(call[0])).join(" | ");
+    // 旧接口路径 = 同步上传并建索引（archived/processing 均为 false）⇒ 聚合文案兜底
+    expect(toast).toContain("批量上传完成");
+
+    // 两次 postForm：先新端点（409），再旧端点回落
+    expect(axiosMock.postForm).toHaveBeenCalledTimes(2);
+    const [asyncUrl] = axiosMock.postForm.mock.calls[0] as [string];
+    const [legacyUrl] = axiosMock.postForm.mock.calls[1] as [string];
+    expect(asyncUrl).toContain("/documents/upload-async");
+    // 弹窗未填元数据 ⇒ 旧接口 URL 无 query 串；关键是它走的是旧端点而非异步端点
+    expect(legacyUrl).toContain("/documents/upload");
+    expect(legacyUrl).not.toContain("upload-async");
+  });
+
+  // F2 反向：同是 409，但文案不是「暂未启用」= 幂等键冲突（同键不同内容）
+  // ⇒ 回落会重复上传，必须原样报错。
+  it("幂等键冲突 409（无「暂未启用」）⇒ 报错且**不**回落旧接口", async () => {
+    axiosMock.postForm.mockRejectedValueOnce({
+      response: { status: 409, data: { detail: "幂等键冲突：同键已用于不同内容" } },
+    });
+
+    const { onUploaded } = renderModal();
+    await pickFiles("a.pdf");
+    fireEvent.click(screen.getByRole("button", { name: /开始上传/ }));
+
+    await waitFor(() => expect(screen.getByText(/幂等键冲突/)).toBeTruthy());
+
+    expect(axiosMock.postForm).toHaveBeenCalledTimes(1);
+    const [onlyUrl] = axiosMock.postForm.mock.calls[0] as [string];
+    expect(onlyUrl).toContain("/documents/upload-async");
+    expect(onUploaded).not.toHaveBeenCalled();
+  });
+
+  // F2 组合：仅归档 + 开关关闭 ⇒ 回落旧同步接口（旧接口总是同步上传并建索引，
+  // 是该降级路径的已知固有限制 M7）——只要求不崩溃、正常返回旧接口回执。
+  it("「仅归档」+ 降级开关关闭 ⇒ 回落旧接口正常返回（已知同步索引限制，不崩溃）", async () => {
+    axiosMock.postForm
+      .mockRejectedValueOnce({
+        response: {
+          status: 409,
+          data: { detail: "异步上传暂未启用，请使用 POST /documents/upload" },
+        },
+      })
+      .mockResolvedValueOnce({ data: { documentId: "DOC-LEGACY", chunks: 7 } });
+
+    const outcome = await uploadDocumentAsync(
+      makeFile("a.pdf"),
+      { documentType: "CONTRACT", securityLevel: "L1" },
+      "ARCHIVE_ONLY",
+      "idem-arch",
+    );
+
+    expect(outcome.legacy).toBe(true);
+    expect(outcome.receipt).toBeNull();
+    expect(outcome.legacyReceipt).toEqual({ documentId: "DOC-LEGACY", chunks: 7 });
+    expect(axiosMock.postForm).toHaveBeenCalledTimes(2);
+  });
+
   it("处理中列表轮询 GET /processing 且终态停止", async () => {
     const processingCalls: string[] = [];
     httpMock.get.mockImplementation((url: string) => {

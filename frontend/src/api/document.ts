@@ -343,6 +343,18 @@ export interface DocumentJobResult {
 /** HTTP 404：端点未部署（新端点）或该文档没有处理任务（进度查询）。 */
 const HTTP_NOT_FOUND = 404;
 
+/** HTTP 409：幂等键冲突，或降级开关关闭（DOCUMENT_ASYNC_ENABLED=false）。 */
+const HTTP_CONFLICT = 409;
+
+/**
+ * 降级开关关闭时后端 409 文案里的标记（「异步上传暂未启用…」）。
+ *
+ * 409 有两种语义：① 幂等键冲突（同键不同内容）——**绝不能**回落，回落会重复上传；
+ * ② 开关关闭——**必须**回落旧同步接口（灰发承诺：flag=false 时行为与旧版一致）。
+ * 两者共用状态码，只能靠文案区分（后端文案由 `upload-async` 端点固定）。
+ */
+const ASYNC_DISABLED_MARKER = "暂未启用";
+
 /** 从 axios / httpClient 两种错误形状里取 HTTP 状态码。 */
 export function statusOf(error: unknown): number {
   if (typeof error !== "object" || error === null) return 0;
@@ -388,8 +400,10 @@ export function newIdempotencyKey(): string {
  * ⚠️ 与旧接口的**参数载体不同**：异步端点读 multipart Form 字段，
  *    旧端点读 query 参数 ⇒ 这里元数据一律进 FormData。
  *
- * 新端点 404（后端尚未部署该路由）⇒ 回落旧同步接口 `uploadDocument`
- * （保持它自己的 query 参数约定不变）。
+ * 回落旧同步接口 `uploadDocument`（保持它自己的 query 参数约定不变）的两种情形：
+ * - 新端点 404：后端尚未部署该路由；
+ * - 新端点 409 且文案含「暂未启用」：降级开关 `DOCUMENT_ASYNC_ENABLED=false`。
+ *   ⚠️ 只认这条文案 —— 另一种 409 是幂等键冲突（同键不同内容），回落会重复上传。
  */
 export async function uploadDocumentAsync(
   file: File,
@@ -417,7 +431,13 @@ export async function uploadDocumentAsync(
     );
     return { receipt: res.data, legacy: false, legacyReceipt: null };
   } catch (error: unknown) {
-    if (statusOf(error) !== HTTP_NOT_FOUND) throw error;
+    const status = statusOf(error);
+    const message = pickErrorMessage(error) ?? "";
+    const isToggleOff =
+      status === HTTP_CONFLICT && message.includes(ASYNC_DISABLED_MARKER);
+    // 404（端点未部署）与「暂未启用」409（开关关闭）都回落旧同步接口；
+    // 其余错误（含幂等键冲突 409）原样抛出，绝不回落（否则会重复上传）。
+    if (status !== HTTP_NOT_FOUND && !isToggleOff) throw error;
     const legacyReceipt = await uploadDocument(file, meta);
     return { receipt: null, legacy: true, legacyReceipt };
   }

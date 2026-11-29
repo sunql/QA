@@ -15,6 +15,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser
 from app.domain.document_pipeline_models import (
+    DocumentBlock,
+    DocumentParseRun,
     DocumentProcessingJob,
     DocumentVersion,
 )
@@ -351,6 +353,24 @@ class DocumentService:
         await session.execute(
             delete(DocumentProcessingJob).where(
                 DocumentProcessingJob.catalog_id == entity.id
+            )
+        )
+        # 批 2a：解析产物级联删。顺序：先 block（依赖 run）再 run（依赖 version）
+        # —— `document_parse_run.version_id` 与 `document_block.parse_run_id` 均为
+        # RESTRICT FK（0177），必须在本事务内先于版本行清掉，否则删版本行抛 FK
+        # 违规恒 500（Milvus 向量已销毁 ⇒ 又是半删除态）。MinIO 源对象同样不动。
+        await session.execute(
+            delete(DocumentBlock).where(
+                DocumentBlock.parse_run_id.in_(
+                    select(DocumentParseRun.id).where(
+                        DocumentParseRun.version_id == entity.id
+                    )
+                )
+            )
+        )
+        await session.execute(
+            delete(DocumentParseRun).where(
+                DocumentParseRun.version_id == entity.id
             )
         )
         # 版本行连带删（含历史版本）。⚠️ MinIO 源对象**不动**：内容寻址全局共享，

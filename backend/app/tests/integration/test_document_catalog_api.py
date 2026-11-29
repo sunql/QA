@@ -314,6 +314,109 @@ class TestDocumentCatalogApi:
             "删除文档不得删除源对象（内容寻址共享红线）"
         )
 
+    async def test_delete_document_cascades_parse_runs_and_blocks_keeps_objects(
+        self, client, dbSession, fakeSourceStorage
+    ) -> None:
+        """删文档连带删解析产物（run/block 行），**源对象保留**。
+
+        批 2a：`document_parse_run.version_id` → `document_version.id` 与
+        `document_block.parse_run_id` → `document_parse_run.id` 均为 RESTRICT FK
+        ⇒ 删版本行之前必须先删 block（依赖 run）再删 run（依赖 version），
+        否则 DELETE 抛 FK 违规恒 500，留下半删除态。
+        """
+        from sqlalchemy import select
+
+        from app.domain.document_pipeline_models import (
+            DocumentBlock,
+            DocumentParseRun,
+            DocumentProcessingJob,
+            DocumentVersion,
+        )
+        from app.infrastructure.object_storage import sourceObjectExists
+        from app.services.document_source_service import objectNameFromStorageUrl
+
+        create = await client.post("/api/v1/documents", json={
+            "documentId": "DOC-DEL-RUN", "documentName": "待删除-含解析产物",
+            "documentType": "CONTRACT",
+        })
+        doc_id = create.json()["id"]
+        objectName = "sources/cd/cde456/contract.docx"
+        sourceKey = f"s3://{_BUCKET}/{objectName}"
+        fakeSourceStorage.objects[(_BUCKET, objectName)] = b"source-bytes"
+
+        version = DocumentVersion(
+            catalog_id=doc_id, version_no=1, version_label="v1.0",
+            source_key=sourceKey, status="PUBLISHED",
+        )
+        dbSession.add(version)
+        await dbSession.flush()
+        version_id = version.id
+        run = DocumentParseRun(
+            version_id=version_id, run_no=1, parser_name="docx-parser",
+            parser_config_hash="sha256:abc", quality_status="READY",
+        )
+        dbSession.add(run)
+        await dbSession.flush()
+        run_id = run.id
+        dbSession.add_all([
+            DocumentBlock(
+                parse_run_id=run_id, block_no=1, block_id="BLK-1",
+                block_type="text", text="第一段", original_text="第一段",
+            ),
+            DocumentBlock(
+                parse_run_id=run_id, block_no=2, block_id="BLK-2",
+                block_type="text", text="第二段", original_text="第二段",
+            ),
+            DocumentProcessingJob(
+                catalog_id=doc_id, stage="PARSE", state="SUCCEEDED",
+                next_run_at=datetime.now(UTC),
+            ),
+        ])
+        await dbSession.commit()
+
+        resp = await client.delete(f"/api/v1/documents/{doc_id}")
+        assert resp.status_code == 204, resp.text
+
+        assert (await client.get(f"/api/v1/documents/{doc_id}")).status_code == 404
+        runs = (
+            await dbSession.execute(
+                select(DocumentParseRun).where(
+                    DocumentParseRun.version_id == version_id
+                )
+            )
+        ).scalars().all()
+        assert runs == [], "解析 run 行必须连带删除，否则 FK RESTRICT 会 500"
+        blocks = (
+            await dbSession.execute(
+                select(DocumentBlock).where(DocumentBlock.parse_run_id == run_id)
+            )
+        ).scalars().all()
+        assert blocks == [], "解析块行必须连带删除，否则 FK RESTRICT 会 500"
+        versions = (
+            await dbSession.execute(
+                select(DocumentVersion).where(DocumentVersion.catalog_id == doc_id)
+            )
+        ).scalars().all()
+        assert versions == []
+        jobs = (
+            await dbSession.execute(
+                select(DocumentProcessingJob).where(
+                    DocumentProcessingJob.catalog_id == doc_id
+                )
+            )
+        ).scalars().all()
+        assert jobs == []
+
+        # ⚠️ MinIO 源对象**不得**动：内容寻址全局共享，可能被其他文档引用。
+        parsed = objectNameFromStorageUrl(sourceKey)
+        assert parsed == objectName
+        assert (_BUCKET, parsed) in fakeSourceStorage.objects, (
+            "删除文档不得删除源对象（内容寻址共享红线）"
+        )
+        assert sourceObjectExists(objectName) is True, (
+            "删除文档不得删除源对象（内容寻址共享红线）"
+        )
+
 
 class TestDocumentEntityRelationApi:
     """Document-Entity Relation CRUD。"""

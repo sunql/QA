@@ -942,3 +942,152 @@ async def test_change_version_worker_publishes_atomically(
     assert after.file_size > 0
     assert after.effective_date == date(2026, 1, 2)
     assert after.vectorized_at is not None
+
+
+# ---------------------------------------------------------------------------
+# 批 1（终审 Important #2）：FAILED 换版的 RETRY 重读残留 PENDING 版本
+# ---------------------------------------------------------------------------
+
+
+async def test_retry_after_failed_change_version_completes_residual_pending(
+    client: AsyncClient,
+    dbSession: AsyncSession,
+    asyncEnabled: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """FAILED 换版后 RETRY ⇒ 重读**残留 PENDING 版本**原件并完成该次换版。
+
+    场景：换版 job 失败 ⇒ 残留 PENDING v2、旧 v1 仍 PUBLISHED、指针仍指 v1。
+    RETRY（attempt 归零）后 Worker 快照必须优先 PENDING ⇒ 读 **v2 的
+    source_key**（不是 v1 / ``storage_url``）；成功后 v2 PUBLISHED、
+    v1 SUPERSEDED、指针切 v2 —— 即完成管理员被打断的那次换版。
+    批 1 没有「取消版本」API（批 3 范围），RETRY 就是继续该 job。
+    """
+
+    from app.domain.document_pipeline_models import (
+        VERSION_STATUS_PENDING,
+        VERSION_STATUS_PUBLISHED,
+        VERSION_STATUS_SUPERSEDED,
+        DocumentProcessingJob,
+        DocumentVersion,
+    )
+    from app.domain.models import DocumentCatalog
+    from app.infrastructure import database as dbModule
+    from app.services.document_parser import TextBlock
+    from app.workers import document_worker
+
+    publishedBody = _docxBytes(body="<published-v1/>")
+    catalogId, publishedVersionId = await _seedCatalog(
+        dbSession, publishedSha=_sha(publishedBody), publishedLabel="v1.0"
+    )
+    pendingSource = f"s3://{_BUCKET}/seed/pending-{uuid.uuid4().hex}.docx"
+    pendingVersionId = await _seedVersion(
+        dbSession,
+        catalogId,
+        versionNo=2,
+        label="v2.0",
+        sha="b" * 64,
+        status=VERSION_STATUS_PENDING,
+    )
+    # _seedVersion 生成随机 source_key ⇒ 改写成可断言的 fileB 键（≠ v1 的键）。
+    pendingRow = (
+        await dbSession.execute(
+            select(DocumentVersion).where(DocumentVersion.id == pendingVersionId)
+        )
+    ).scalars().one()
+    pendingRow.source_key = pendingSource
+    await dbSession.commit()
+
+    failedJobId = await _seedJob(dbSession, catalogId, state="FAILED")
+    # 真实 FAILED 终态计数 attempt>=3（RETRY 必须归零）。
+    failedRow = (
+        await dbSession.execute(
+            select(DocumentProcessingJob).where(
+                DocumentProcessingJob.id == failedJobId
+            )
+        )
+    ).scalars().one()
+    failedRow.attempt = 3
+    await dbSession.commit()
+
+    # --- RETRY 走 API：attempt 归零 + 回 QUEUED ---
+    resp = await client.post(
+        f"/api/v1/documents/{catalogId}/jobs",
+        headers=ADMIN,
+        json={"kind": "RETRY", "idempotencyKey": "ver-retry-pending"},
+    )
+    assert resp.status_code == 202, resp.text
+    assert resp.json() == {
+        "jobId": failedJobId,
+        "deduplicated": False,
+        "state": "QUEUED",
+    }
+    async with dbModule.getSessionFactory()() as session:
+        retried = await session.get(DocumentProcessingJob, failedJobId)
+        assert retried is not None
+        assert retried.state == "QUEUED"
+        assert retried.attempt == 0, "RETRY 必须归零 attempt（退避阶梯复活）"
+
+    # --- Worker 执行：只钉读源身份 + 完整切换（解析/embedding/Milvus 打桩） ---
+    readCalls: list[str] = []
+
+    async def spyReadSource(url: str | None) -> bytes:
+        readCalls.append(url or "")
+        return b"stub-bytes"
+
+    async def fakeParse(
+        content: bytes, mime: str, filename: str
+    ) -> list[TextBlock]:
+        return [
+            TextBlock(
+                text="stub", page_number=1, section_name=None, paragraph_no=1
+            )
+        ]
+
+    class _FixedEmbedding:
+        async def generateEmbedding(self, text: str) -> list[float]:
+            return [0.1, 0.2]
+
+    import app.infrastructure.milvus_client as milvusModule
+    import app.services.rag_service as ragModule
+
+    monkeypatch.setattr(
+        "app.services.document_source_service.readSourceBytes", spyReadSource
+    )
+    monkeypatch.setattr("app.services.document_parser.parse_document", fakeParse)
+    monkeypatch.setattr(ragModule, "_getEmbeddingService", lambda: _FixedEmbedding())
+    monkeypatch.setattr(milvusModule, "queryDocumentChunks", lambda documentId: [])
+    monkeypatch.setattr(
+        milvusModule, "deleteDocumentChunks", lambda documentId: None
+    )
+    monkeypatch.setattr(milvusModule, "insertDocumentChunks", lambda records: None)
+
+    result = await document_worker.runOnce(
+        dbModule.getSessionFactory(), workerId="ver-retry-worker"
+    )
+    assert result == "succeeded"
+    assert readCalls == [pendingSource], (
+        "RETRY 必须重读残留 PENDING 版本的原件（不是发布版 v1 的源）"
+    )
+
+    async with dbModule.getSessionFactory()() as session:
+        versions = (
+            await session.execute(
+                select(DocumentVersion)
+                .where(DocumentVersion.catalog_id == catalogId)
+                .execution_options(populate_existing=True)
+            )
+        ).scalars().all()
+        catalog = (
+            await session.execute(
+                select(DocumentCatalog)
+                .where(DocumentCatalog.id == catalogId)
+                .execution_options(populate_existing=True)
+            )
+        ).scalars().one()
+    byId = {row.id: row for row in versions}
+    assert byId[publishedVersionId].status == VERSION_STATUS_SUPERSEDED
+    assert byId[pendingVersionId].status == VERSION_STATUS_PUBLISHED
+    assert catalog.published_version_id == pendingVersionId
+    assert catalog.storage_url == pendingSource
+    assert catalog.version == "v2.0"

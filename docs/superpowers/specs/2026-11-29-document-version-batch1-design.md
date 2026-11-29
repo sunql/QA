@@ -88,9 +88,12 @@ WHERE v.catalog_id = c.id AND v.version_no = 1;
 > **补遗（计划期澄清）**：`upload-async` 对**新建**目录同样登记初始版本行
 > `version_no=1`：INDEX ⇒ `PENDING`（Worker 成功时发布）；ARCHIVE_ONLY ⇒
 > 直接 `PUBLISHED`（无索引待办，业务版本即生效）。由此不变量成立：
-> 「**有原件的目录都有版本行**」—— 存量靠回填、增量靠上传登记。
+> 「**有原件的目录都有版本行**」（回填 + `upload-async` 覆盖；旧同步 `POST /upload` 除外，
+> 见下方已接受缺口）—— 存量靠回填、增量靠上传登记。
 > `document_version.source_key` 存 `s3://<bucket>/<object>` 完整 URL
 > （与 `catalog.storage_url` 同形状，`readSourceBytes` 直接消费）。
+
+**已接受缺口（终审裁决）**：旧同步 `POST /upload` 不登记版本行（指针 NULL ⇒ 换版同字节守卫跳过、全局 content_hash 仍兜底跨文档重复）。批 1 接受该缺口；后续项：`rag_service.ingestDocument` 补登记版本行。
 
 ```
 POST /api/v1/documents/{catalogId}/versions   （admin；multipart：file + versionLabel + effectiveDate）
@@ -116,7 +119,8 @@ POST /api/v1/documents/{catalogId}/versions   （admin；multipart：file + vers
 
 - **job 完成 = 新版本生效**（向量重建由 job 管线天然完成：删旧块写新块），无需额外 REINDEX 调用
 - 切换前：检索命旧版本向量（内容过期但可用）；切换是**一个事务**，无中间态
-- Worker 失败：批 0 语义全继承（退避 / FAILED 终态 / RETRY）；RETRY 重读**当前发布版本**原件
+- Worker 失败：批 0 语义全继承（退避 / FAILED 终态 / RETRY）；RETRY 重读**该任务对应的版本**原件
+  （FAILED 残留 PENDING ⇒ 重试即完成该次换版；已发布版 ⇒ 重索引现行版本）
   —— PENDING 行在任务 FAILED 时保留（原件已存、诊断可查），可 RETRY 或再上传更新版本
   （再上传 ⇒ 版本号继续递增，旧 PENDING 行如何处理见错误处理 §5）
 - 同一 catalog 活动任务存在时再上传换版 ⇒ 409 dedup（部分唯一索引 + `_findActiveJob` 兜底并发）
@@ -178,7 +182,7 @@ GET /api/v1/documents/{catalogId}/processing
 - 切换前检索命旧版本（投影未变）
 - 同字节换版 409；换版进行中再换 409 dedup
 - version_no 递增正确（含并发下部分唯一索引兜底）
-- FAILED 后 RETRY：attempt 归 0、重读发布版本原件
+- FAILED 后 RETRY：attempt 归 0、重读该任务对应版本原件
 - FAILED 后上传更新版本：旧 PENDING → SUPERSEDED，新行版本号递增
 - 非 admin 403；密级无权限 403
 - 版本历史列表排序与字段

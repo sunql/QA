@@ -258,8 +258,10 @@ services:
       MINIO_ENDPOINT: qa-objects:9000
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:?MINIO_ROOT_USER 必须显式配置}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?MINIO_ROOT_PASSWORD 必须显式配置}
-    volumes:
-      - /opt/qa-system/docker/certs:/etc/qa-certs:ro
+    volumes: []
+    # ⚠️ 本地（Mac）不挂 /opt/qa-system/docker/certs：那是 CentOS7 生产三件套
+    # （PG SSL 证书）专属，路径在 Mac 上不可共享 ⇒ 挂了容器起不来。
+    # 生产形态在产线主机的 docker-compose.centos7.yml，与本文件分工。
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:

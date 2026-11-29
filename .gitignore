@@ -85,6 +85,9 @@ frontend/e2e/__screenshots__/
 # Office 临时锁文件（Word/Excel 打开文档时自动生成，属本地状态，绝不入库）
 ~$*
 
+# A5 检索评估归档：每次 run 的本地快照，不入库（目录里只跟踪 .gitkeep）
+backend/scripts/eval/results/run-*.json
+
 # 业务问卷 A–E 及其回收登记快照：**用户编写的工作副本**，只留在本地，绝不入库
 # （答案的机器可读产物在 docs/update/1118/M0/answers/；同目录 README.md 是仓内说明，保留跟踪）
 docs/update/1118/M0/业务问卷/[A-E]-*.md

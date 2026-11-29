@@ -583,8 +583,11 @@ async def uploadDocumentAsync(
 
     from app.config import getSettings
     from app.domain.document_pipeline_models import (
+        VERSION_STATUS_PENDING,
+        VERSION_STATUS_PUBLISHED,
         DocumentProcessingJob,
         DocumentUploadIntent,
+        DocumentVersion,
     )
     from app.domain.enums import DocumentSecurityLevel, DocumentType
     from app.domain.exceptions import ConflictError
@@ -816,6 +819,31 @@ async def uploadDocumentAsync(
             session.add(job)
             await session.flush()
             jobId = job.id
+
+        # 6.1) 初始版本行（不变量：有原件的目录都有版本行）。与 catalog/job
+        #      同一事务 ⇒ 任何冲突回滚都连带撤销本行。INDEX 版本先 PENDING，
+        #      等 Worker 发布后才置 PUBLISHED 并设指针（Task 5）；ARCHIVE_ONLY
+        #      业务版本即生效 ⇒ 直接 PUBLISHED 并立设 catalog 发布指针。
+        versionRow = DocumentVersion(
+            catalog_id=catalogId,
+            version_no=1,
+            version_label=version or "v1.0",
+            source_key=received.object_url,
+            sha256=received.content_hash,
+            mime_type=received.mime_type,
+            file_size=received.file_size,
+            effective_at=effDate,
+            created_by=_user.userId,
+            status=(
+                VERSION_STATUS_PUBLISHED
+                if jobId is None
+                else VERSION_STATUS_PENDING
+            ),
+        )
+        session.add(versionRow)
+        await session.flush()
+        if jobId is None:  # ARCHIVE_ONLY：业务版本即生效，指针立设
+            catalog.published_version_id = versionRow.id
 
         receipt = {
             "id": catalogId,

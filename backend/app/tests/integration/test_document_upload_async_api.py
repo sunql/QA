@@ -351,3 +351,108 @@ async def test_upload_async_writes_create_audit(
     assert rows[0].after_json is not None
     assert rows[0].after_json["document_id"] == resp.json()["documentId"]
 
+
+async def test_upload_async_index_creates_pending_version(
+    client: AsyncClient, dbSession: AsyncSession, asyncEnabled: None
+) -> None:
+    """INDEX 新目录登记 v1 版本行：PENDING，发布指针保持 NULL（等 Worker）。"""
+    from app.domain.document_pipeline_models import (
+        VERSION_STATUS_PENDING,
+        DocumentVersion,
+    )
+    from app.domain.models import DocumentCatalog
+
+    resp = await _postDocx(client, key="k-ver-index", filename="v.docx")
+    assert resp.status_code == 202, resp.text
+    catalogId = resp.json()["id"]
+
+    version = (
+        await dbSession.execute(
+            select(DocumentVersion)
+            .where(DocumentVersion.catalog_id == catalogId)
+            .execution_options(populate_existing=True)
+        )
+    ).scalars().one()
+    assert version.version_no == 1
+    assert version.version_label == "v1.0"
+    assert version.status == VERSION_STATUS_PENDING
+    assert version.source_key.startswith("s3://")
+    assert version.sha256
+    assert version.file_size > 0
+    assert version.mime_type == _DOCX_MIME
+
+    catalog = (
+        await dbSession.execute(
+            select(DocumentCatalog)
+            .where(DocumentCatalog.id == catalogId)
+            .execution_options(populate_existing=True)
+        )
+    ).scalars().one()
+    assert catalog.published_version_id is None, (
+        "INDEX 文档在 Worker 发布前不得有发布指针"
+    )
+
+
+async def test_upload_async_archive_only_publishes_version_immediately(
+    client: AsyncClient, dbSession: AsyncSession, asyncEnabled: None
+) -> None:
+    """ARCHIVE_ONLY：v1 直接 PUBLISHED，且发布指针立即指向该行。"""
+    from app.domain.document_pipeline_models import (
+        VERSION_STATUS_PUBLISHED,
+        DocumentVersion,
+    )
+    from app.domain.models import DocumentCatalog
+
+    resp = await _postDocx(
+        client,
+        key="k-ver-archive",
+        processingMode="ARCHIVE_ONLY",
+        filename="va.docx",
+    )
+    assert resp.status_code == 201, resp.text
+    catalogId = resp.json()["id"]
+
+    version = (
+        await dbSession.execute(
+            select(DocumentVersion)
+            .where(DocumentVersion.catalog_id == catalogId)
+            .execution_options(populate_existing=True)
+        )
+    ).scalars().one()
+    assert version.status == VERSION_STATUS_PUBLISHED
+
+    catalog = (
+        await dbSession.execute(
+            select(DocumentCatalog)
+            .where(DocumentCatalog.id == catalogId)
+            .execution_options(populate_existing=True)
+        )
+    ).scalars().one()
+    assert catalog.published_version_id == version.id, (
+        "ARCHIVE_ONLY 业务版本即生效，指针必须立即指向 v1"
+    )
+
+
+async def test_upload_async_replay_does_not_duplicate_version_row(
+    client: AsyncClient, dbSession: AsyncSession, asyncEnabled: None
+) -> None:
+    """同键同内容重放（200）不得新增第二个版本行。"""
+    from app.domain.document_pipeline_models import DocumentVersion
+
+    body = _docxBytes()
+    first = await _postDocx(client, key="k-ver-replay", body=body)
+    assert first.status_code == 202, first.text
+    catalogId = first.json()["id"]
+
+    second = await _postDocx(client, key="k-ver-replay", body=body)
+    assert second.status_code == 200, second.text
+
+    rows = (
+        await dbSession.execute(
+            select(DocumentVersion)
+            .where(DocumentVersion.catalog_id == catalogId)
+            .execution_options(populate_existing=True)
+        )
+    ).scalars().all()
+    assert len(rows) == 1, "重放请求不得重复登记版本行"
+

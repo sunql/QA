@@ -355,22 +355,28 @@ class DocumentService:
                 DocumentProcessingJob.catalog_id == entity.id
             )
         )
-        # 批 2a：解析产物级联删。顺序：先 block（依赖 run）再 run（依赖 version）
-        # —— `document_parse_run.version_id` 与 `document_block.parse_run_id` 均为
+        # 批 2a：解析产物级联删。⚠️ `version_id` 是 `document_version` 的 PK（与
+        # `catalog.id` 是**不同序列**！）⇒ 必须先解析出该 catalog 的全部版本 id，
+        # 再按其删块与 run；直接拿 `version_id == entity.id` 比是错的（会漏删、
+        # 留 FK 违约）。顺序：先 block（依赖 run）再 run（依赖 version）——
+        # `document_parse_run.version_id` 与 `document_block.parse_run_id` 均为
         # RESTRICT FK（0177），必须在本事务内先于版本行清掉，否则删版本行抛 FK
         # 违规恒 500（Milvus 向量已销毁 ⇒ 又是半删除态）。MinIO 源对象同样不动。
+        versionIds = select(DocumentVersion.id).where(
+            DocumentVersion.catalog_id == entity.id
+        )
         await session.execute(
             delete(DocumentBlock).where(
                 DocumentBlock.parse_run_id.in_(
                     select(DocumentParseRun.id).where(
-                        DocumentParseRun.version_id == entity.id
+                        DocumentParseRun.version_id.in_(versionIds)
                     )
                 )
             )
         )
         await session.execute(
             delete(DocumentParseRun).where(
-                DocumentParseRun.version_id == entity.id
+                DocumentParseRun.version_id.in_(versionIds)
             )
         )
         # 版本行连带删（含历史版本）。⚠️ MinIO 源对象**不动**：内容寻址全局共享，

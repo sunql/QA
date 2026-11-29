@@ -335,6 +335,17 @@ class TestDocumentCatalogApi:
         from app.infrastructure.object_storage import sourceObjectExists
         from app.services.document_source_service import objectNameFromStorageUrl
 
+        # 先建一个一次性目录烧掉 catalog 序列 id=1，使目标目录拿到 id=2；
+        # document_version 是独立序列（本测试 TRUNCATE RESTART IDENTITY 后从 1 起）
+        # ⇒ version.id=1 ≠ catalog.id=2。**必须**打破「catalog.id == version.id」
+        # 的巧合：否则把 `version_id == entity.id`（拿 catalog PK 比 version PK）
+        # 这种错误谓词用空转的 DELETE 蒙混过关（曾假绿一轮）。
+        throwaway = await client.post("/api/v1/documents", json={
+            "documentId": "DOC-DEL-RUN-THROW", "documentName": "占位目录",
+            "documentType": "CONTRACT",
+        })
+        assert throwaway.status_code == 201, throwaway.text
+
         create = await client.post("/api/v1/documents", json={
             "documentId": "DOC-DEL-RUN", "documentName": "待删除-含解析产物",
             "documentType": "CONTRACT",
@@ -351,21 +362,37 @@ class TestDocumentCatalogApi:
         dbSession.add(version)
         await dbSession.flush()
         version_id = version.id
-        run = DocumentParseRun(
+        assert version_id != doc_id, (
+            "测试前提：catalog.id 与 version.id 必须来自不同序列，否则错误谓词会假绿"
+        )
+        run1 = DocumentParseRun(
             version_id=version_id, run_no=1, parser_name="docx-parser",
             parser_config_hash="sha256:abc", quality_status="READY",
         )
-        dbSession.add(run)
+        dbSession.add(run1)
         await dbSession.flush()
-        run_id = run.id
+        run1_id = run1.id
+        # run2 FAILED 记下被它取代的 run1 ⇒ 审计链；一次 DELETE 须能清掉整条链
+        run2 = DocumentParseRun(
+            version_id=version_id, run_no=2, parser_name="docx-parser",
+            parser_config_hash="sha256:def", quality_status="FAILED",
+            supersedes_id=run1_id,
+        )
+        dbSession.add(run2)
+        await dbSession.flush()
+        run2_id = run2.id
         dbSession.add_all([
             DocumentBlock(
-                parse_run_id=run_id, block_no=1, block_id="BLK-1",
+                parse_run_id=run1_id, block_no=1, block_id="BLK-1",
                 block_type="text", text="第一段", original_text="第一段",
             ),
             DocumentBlock(
-                parse_run_id=run_id, block_no=2, block_id="BLK-2",
+                parse_run_id=run1_id, block_no=2, block_id="BLK-2",
                 block_type="text", text="第二段", original_text="第二段",
+            ),
+            DocumentBlock(
+                parse_run_id=run2_id, block_no=1, block_id="BLK-R2-1",
+                block_type="text", text="重解析段", original_text="重解析段",
             ),
             DocumentProcessingJob(
                 catalog_id=doc_id, stage="PARSE", state="SUCCEEDED",
@@ -385,13 +412,15 @@ class TestDocumentCatalogApi:
                 )
             )
         ).scalars().all()
-        assert runs == [], "解析 run 行必须连带删除，否则 FK RESTRICT 会 500"
+        assert runs == [], "解析 run 行（含 supersedes 链）必须连带删除，否则 FK RESTRICT 会 500"
         blocks = (
             await dbSession.execute(
-                select(DocumentBlock).where(DocumentBlock.parse_run_id == run_id)
+                select(DocumentBlock).where(
+                    DocumentBlock.parse_run_id.in_([run1_id, run2_id])
+                )
             )
         ).scalars().all()
-        assert blocks == [], "解析块行必须连带删除，否则 FK RESTRICT 会 500"
+        assert blocks == [], "解析块行（所有 run 下）必须连带删除，否则 FK RESTRICT 会 500"
         versions = (
             await dbSession.execute(
                 select(DocumentVersion).where(DocumentVersion.catalog_id == doc_id)

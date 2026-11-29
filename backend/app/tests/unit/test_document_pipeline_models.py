@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 
+from app.api.v1.document_jobs import ACTIVE_JOB_STATES
 from app.domain.document_pipeline_models import (
     DocumentProcessingJob,
     DocumentUploadIntent,
@@ -77,4 +78,20 @@ def test_job_state_check_constraint() -> None:
     assert str(_checkByName(DocumentProcessingJob,
                             "ck_document_job_stage").sqltext) == "stage IN ('PARSE','INDEX')", (
         "job stage CHECK 枚举串与契约不一致（ORM 侧）"
+    )
+
+
+def test_active_job_states_match_partial_unique_predicate() -> None:
+    """API 层的 ``ACTIVE_JOB_STATES`` 必须与部分唯一索引谓词**逐字一致**。
+
+    二者漂移的后果是隐蔽的：API 用一套状态判「有没有活动任务」去重，
+    DB 用另一套状态建唯一索引 ⇒ 出现「API 认为没活动任务、DB 却拒绝写入」
+    的窗口（并发 500）或「API 以为有活动任务、实际没有」的错误去重。
+    """
+    assert list(ACTIVE_JOB_STATES) == ["QUEUED", "LEASED", "RUNNING"]
+    assert (
+        "state IN (" + ",".join(f"'{s}'" for s in ACTIVE_JOB_STATES) + ")"
+    ) == _JOB_ACTIVE_PREDICATE, (
+        "ACTIVE_JOB_STATES 与部分唯一索引谓词漂移："
+        f"{ACTIVE_JOB_STATES!r} ⇒ {_JOB_ACTIVE_PREDICATE!r}"
     )

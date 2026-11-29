@@ -3,8 +3,6 @@
 挂在 /api/v1/documents：
   GET    /api/v1/documents                          列表（过滤：type / security_level / status）
   GET    /api/v1/documents/{id}                    详情
-  GET    /api/v1/documents/{id}/processing         处理进度（阶段/页数/诊断）
-  POST   /api/v1/documents/{id}/jobs               处理任务操作（RETRY/REINDEX）
   POST   /api/v1/documents                         创建（201）
   PUT    /api/v1/documents/{id}                   更新
   DELETE /api/v1/documents/{id}                    删除（204）
@@ -14,6 +12,9 @@
   GET    /api/v1/documents/relations/{id}         关联详情
   POST   /api/v1/documents/relations               创建关联（201）
   DELETE /api/v1/documents/relations/{id}          删除关联（204）
+
+处理任务端点（``{id}/processing`` / ``{id}/jobs``）在
+``app/api/v1/document_jobs.py``（同 prefix / 同 tags / 同依赖）。
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ import hashlib
 import logging
 import zipfile
 from collections.abc import AsyncIterator
-from datetime import UTC, datetime
+from datetime import UTC
 from pathlib import Path
 from typing import Any
 
@@ -39,7 +40,7 @@ from fastapi import (
 from fastapi.responses import RedirectResponse, Response, StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.dependencies import getCurrentUser, getDb, requireAdmin
+from app.dependencies import getCurrentUser, getDb
 from app.domain.enums import DocumentStatus
 from app.domain.exceptions import DomainError
 from app.domain.schemas import (
@@ -49,7 +50,6 @@ from app.domain.schemas import (
     DocEntityRelationUpdate,
     DocQaRequest,
     DocumentCreate,
-    DocumentJobCreate,
     DocumentRead,
     DocumentUpdate,
 )
@@ -146,10 +146,6 @@ def _assertZipBudget(stream: Any, mime: str) -> None:
 
 
 router = APIRouter()
-
-#: 活动任务状态：受部分唯一索引约束，同 catalog 至多一条
-#: （迁移 0175 的 ``uq_document_job_active_catalog``）。
-ACTIVE_JOB_STATES: tuple[str, ...] = ("QUEUED", "LEASED", "RUNNING")
 
 
 def getDocumentService() -> DocumentService:
@@ -973,160 +969,6 @@ async def uploadDocumentAsync(
     if mode == "ARCHIVE_ONLY":
         response.status_code = status.HTTP_201_CREATED
     return receipt
-
-
-# ---------------------------------------------------------------------------
-# 文档处理任务（批 0：进度查询 + RETRY / REINDEX）
-# ---------------------------------------------------------------------------
-
-
-async def _findActiveJob(session: AsyncSession, catalogId: int) -> Any:
-    """取该 catalog 的活动任务（QUEUED/LEASED/RUNNING），至多一条。"""
-    from sqlalchemy import select
-
-    from app.domain.document_pipeline_models import DocumentProcessingJob
-
-    return (
-        await session.execute(
-            select(DocumentProcessingJob)
-            .where(
-                DocumentProcessingJob.catalog_id == catalogId,
-                DocumentProcessingJob.state.in_(ACTIVE_JOB_STATES),
-            )
-            .limit(1)
-        )
-    ).scalars().first()
-
-
-@router.get(
-    "/{catalogId:int}/processing",
-    summary="文档处理进度（阶段/页数/诊断）",
-)
-async def getDocumentProcessing(
-    catalogId: int,
-    _user=Depends(getCurrentUser),
-    session: AsyncSession = Depends(getDb),
-    service: DocumentService = Depends(getDocumentService),
-) -> dict:
-    """返回该文档**最新**处理任务的阶段/状态/页数/诊断。
-
-    ACL 先行（与详情端点同口径）：目录不存在 ⇒ 404；无密级权限 ⇒ 403。
-    目录存在但无任务 ⇒ 404（仅归档 ``ARCHIVE_ONLY`` 或旧同步上传）。
-    """
-    from sqlalchemy import select
-
-    from app.domain.document_pipeline_models import DocumentProcessingJob
-
-    await service.getDocument(session, catalogId, user=_user)
-    job = (
-        await session.execute(
-            select(DocumentProcessingJob)
-            .where(DocumentProcessingJob.catalog_id == catalogId)
-            .order_by(DocumentProcessingJob.id.desc())
-            .limit(1)
-        )
-    ).scalars().first()
-    if job is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="该文档没有处理任务（可能为仅归档或旧上传）",
-        )
-    return {
-        "catalogId": catalogId,
-        "jobId": job.id,
-        "stage": job.stage,
-        "state": job.state,
-        "attempt": job.attempt,
-        "pageCount": job.page_count,
-        "durationMs": job.duration_ms,
-        "errorCode": job.error_code,
-        "errorMessage": job.error_message,
-    }
-
-
-@router.post(
-    "/{catalogId:int}/jobs",
-    status_code=status.HTTP_202_ACCEPTED,
-    summary="处理任务操作（RETRY 重试失败 / REINDEX 重建索引）",
-)
-async def createDocumentJob(
-    catalogId: int,
-    payload: DocumentJobCreate,
-    admin=Depends(requireAdmin),
-    session: AsyncSession = Depends(getDb),
-    service: DocumentService = Depends(getDocumentService),
-) -> dict:
-    """RETRY：最新 FAILED ⇒ QUEUED（``attempt`` 保留）；REINDEX：重新登记完整任务。
-
-    同 catalog 已有活动任务（QUEUED/LEASED/RUNNING）⇒ 幂等返回既有任务
-    （``deduplicated=True``）；部分唯一索引在并发下兜底同一语义。
-    """
-    from sqlalchemy import select
-    from sqlalchemy.exc import IntegrityError
-
-    from app.domain.document_pipeline_models import DocumentProcessingJob
-
-    active = await _findActiveJob(session, catalogId)
-    if active is not None:
-        return {
-            "jobId": active.id,
-            "deduplicated": True,
-            "state": active.state,
-        }
-
-    if payload.kind == "RETRY":
-        failed = (
-            await session.execute(
-                select(DocumentProcessingJob)
-                .where(
-                    DocumentProcessingJob.catalog_id == catalogId,
-                    DocumentProcessingJob.state == "FAILED",
-                )
-                .order_by(DocumentProcessingJob.id.desc())
-                .limit(1)
-            )
-        ).scalars().first()
-        if failed is None:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="没有可重试的失败任务",
-            )
-        # FAILED → QUEUED：attempt 保留（由 Worker 继续计数），清诊断与租约残留
-        failed.state = "QUEUED"
-        failed.next_run_at = datetime.now(UTC)
-        failed.error_code = None
-        failed.error_message = None
-        failed.lease_token = None
-        failed.lease_until = None
-        jobId = failed.id
-        await session.commit()
-        return {"jobId": jobId, "deduplicated": False, "state": "QUEUED"}
-
-    # REINDEX：目录必须存在（不存在 ⇒ NotFoundError 404）
-    await service.getDocument(session, catalogId, user=admin)
-    job = DocumentProcessingJob(
-        catalog_id=catalogId,
-        stage="PARSE",
-        state="QUEUED",
-        next_run_at=datetime.now(UTC),
-    )
-    session.add(job)
-    await session.flush()
-    jobId = job.id
-    try:
-        await session.commit()
-    except IntegrityError:
-        # 并发重建：另一请求已登记活动任务 ⇒ 复用赢家（部分唯一索引兜底）
-        await session.rollback()
-        winner = await _findActiveJob(session, catalogId)
-        if winner is not None:
-            return {
-                "jobId": winner.id,
-                "deduplicated": True,
-                "state": winner.state,
-            }
-        raise
-    return {"jobId": jobId, "deduplicated": False, "state": "QUEUED"}
 
 
 @router.post("/search")

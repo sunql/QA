@@ -2,26 +2,32 @@
 
 覆盖会咬人的失败模式：
 
-1. **进度查询**：最新 job 的阶段/状态/attempt/页数/耗时/诊断原样返回；
+1. **进度查询**：最新 job 的阶段/状态/attempt/页数/耗时原样返回；
 2. **无 job ⇒ 404**：仅归档（``ARCHIVE_ONLY``）或旧同步上传没有处理任务行；
-3. **RETRY 语义**：FAILED → QUEUED，``attempt`` 保留，诊断与租约残留清空；
-   无可重试任务 ⇒ 404；
-4. **活动任务去重**：已有 QUEUED/LEASED/RUNNING ⇒ 202 + ``deduplicated=true``
-   + 既有 jobId，**不**新建第二行；
-5. **REINDEX**：无活动任务 ⇒ 新建 QUEUED job；目录不存在 ⇒ 404；
-6. **权限**：POST 走 ``requireAdmin``（非 admin ⇒ 403）。
+3. **ACL 403**：密级不足 ⇒ 403（与「目录不存在 ⇒ 404」区分开）；
+4. **诊断字段仅 admin 可见**：普通读者的 ``errorCode``/``errorMessage`` 恒为 null；
+5. **RETRY 语义**：FAILED → QUEUED 且 **attempt 归零**（重获完整退避阶梯），
+   诊断与租约残留清空；无可重试任务 ⇒ 404；
+6. **活动任务去重（先于 kind 分派）**：已有 QUEUED/LEASED/RUNNING ⇒ 202 +
+   ``deduplicated=true`` + 既有 jobId，**不**新建第二行，**不动** FAILED 行；
+7. **REINDEX**：无活动任务 ⇒ 新建 QUEUED job；目录不存在 ⇒ 404；
+   目录已有 SUCCEEDED（历史归档）⇒ 也允许重建；
+8. **并发唯一索引冲突**：两个 REINDEX 抢同一 catalog ⇒ 败者走 IntegrityError
+   分支返回 202 deduplicated（**不是 500**）；
+9. **权限**：POST 走 ``requireAdmin``（非 admin ⇒ 403）。
 
-夹具**现场造数**：一张 L1 目录行 + 处理任务行；不碰任何既有账号。
+夹具**现场造数**：一张目录行 + 处理任务行；不碰任何既有账号。
 """
 
 from __future__ import annotations
 
+import asyncio
 import uuid
 from datetime import UTC, datetime
 
 import pytest
-from httpx import AsyncClient
-from sqlalchemy import select
+from httpx import AsyncClient, Response
+from sqlalchemy import insert, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.document_pipeline_models import DocumentProcessingJob
@@ -36,15 +42,15 @@ def _utcnow() -> datetime:
     return datetime.now(UTC)
 
 
-async def _seedCatalog(db: AsyncSession) -> int:
-    """建一张 L1 目录行（admin 缺省密级可见）。"""
+async def _seedCatalog(db: AsyncSession, securityLevel: str = "L1") -> int:
+    """建一张目录行（admin 缺省密级可见）。"""
     catalog = DocumentCatalog(
         document_id=f"DOC-{uuid.uuid4().hex[:12].upper()}",
         document_name="job-sample.txt",
         document_type="OTHER",
         version="v1.0",
         status="ACTIVE",
-        security_level="L1",
+        security_level=securityLevel,
     )
     db.add(catalog)
     await db.commit()
@@ -160,15 +166,84 @@ async def test_processing_unknown_catalog_404(
     assert resp.status_code == 404, resp.text
 
 
+async def test_processing_acl_403_without_clearance(
+    client: AsyncClient, dbSession: AsyncSession
+) -> None:
+    """密级不足 ⇒ 403（与「不存在 ⇒ 404」区分：403 说明目录**存在**）。"""
+    l3CatalogId = await _seedCatalog(dbSession, securityLevel="L3")
+    await _seedJob(dbSession, l3CatalogId, state="FAILED", attempt=3)
+
+    resp = await client.get(
+        f"/api/v1/documents/{l3CatalogId}/processing", headers=VIEWER
+    )
+
+    assert resp.status_code == 403, resp.text
+    assert resp.status_code != 404, "密级不足必须是 403，不是 404"
+
+
+async def test_processing_hides_diagnostics_from_non_admin(
+    client: AsyncClient, dbSession: AsyncSession, catalogId: int
+) -> None:
+    """诊断字段仅 admin 可见：普通读者拿到 null（字段仍在 ⇒ 结构稳定）。"""
+    await _seedJob(
+        dbSession,
+        catalogId,
+        state="FAILED",
+        attempt=3,
+        errorCode="DOCUMENT_PIPELINE_FAILED",
+        errorMessage="MinIO bucket s3://qa-internal/... traceback ...",
+    )
+
+    resp = await client.get(
+        f"/api/v1/documents/{catalogId}/processing", headers=VIEWER
+    )
+
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert "errorCode" in body, "字段必须保留（前端响应结构稳定）"
+    assert "errorMessage" in body
+    assert body["errorCode"] is None
+    assert body["errorMessage"] is None
+    assert body["state"] == "FAILED", "非 admin 仍可看到状态"
+    assert body["attempt"] == 3
+
+
+async def test_processing_shows_diagnostics_to_admin(
+    client: AsyncClient, dbSession: AsyncSession, catalogId: int
+) -> None:
+    """admin 看得见诊断（服务端排障需要）。"""
+    await _seedJob(
+        dbSession,
+        catalogId,
+        state="FAILED",
+        attempt=3,
+        errorCode="DOCUMENT_PIPELINE_FAILED",
+        errorMessage="boom",
+    )
+
+    resp = await client.get(
+        f"/api/v1/documents/{catalogId}/processing", headers=ADMIN
+    )
+
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["errorCode"] == "DOCUMENT_PIPELINE_FAILED"
+    assert body["errorMessage"] == "boom"
+
+
 async def test_retry_resets_failed_job(
     client: AsyncClient, dbSession: AsyncSession, catalogId: int
 ) -> None:
-    """RETRY：FAILED → QUEUED，attempt 保留，error/租约清空。"""
+    """RETRY：FAILED → QUEUED，**attempt 归零**，error/租约清空。
+
+    attempt 必须归零：FAILED 行必然 attempt >= 3，保留计数会让「退避阶梯」
+    永久失效（重试后只剩一次执行机会）。
+    """
     jobId = await _seedJob(
         dbSession,
         catalogId,
         state="FAILED",
-        attempt=2,
+        attempt=3,
         errorCode="DOCUMENT_PIPELINE_FAILED",
         errorMessage="parse boom",
     )
@@ -187,7 +262,7 @@ async def test_retry_resets_failed_job(
 
     job = await _loadJob(dbSession, jobId)
     assert job.state == "QUEUED"
-    assert job.attempt == 2, "attempt 必须保留（Worker 继续计数）"
+    assert job.attempt == 0, "attempt 必须归零（否则退避阶梯失效）"
     assert job.error_code is None
     assert job.error_message is None
     assert job.lease_token is None
@@ -206,6 +281,87 @@ async def test_retry_without_failed_job_404(
     )
 
     assert resp.status_code == 404, resp.text
+
+
+async def test_retry_restores_backoff_ladder(
+    client: AsyncClient, dbSession: AsyncSession, catalogId: int
+) -> None:
+    """RETRY 后退避阶梯真的复活：下一次 Worker 失败回 QUEUED（不是终态 FAILED）。
+
+    用**真实 Worker 语义**（``claimNextJob`` + ``finishJob(ok=False)``）验证：
+    attempt 归零 ⇒ ``attempt + 1 = 1 < 3`` ⇒ 回 QUEUED 并推 ``next_run_at``。
+    若 RETRY 保留 attempt=3，Worker 会直接判 FAILED 终态（退避阶梯永久失效）。
+    """
+    from app.infrastructure import database as dbModule
+    from app.workers.document_worker import MAX_ATTEMPTS, claimNextJob, finishJob
+
+    jobId = await _seedJob(dbSession, catalogId, state="FAILED", attempt=3)
+
+    resp = await client.post(
+        f"/api/v1/documents/{catalogId}/jobs",
+        headers=ADMIN,
+        json={"kind": "RETRY", "idempotencyKey": "r-ladder"},
+    )
+    assert resp.status_code == 202, resp.text
+
+    factory = dbModule.getSessionFactory()
+    async with factory() as session:
+        claimed = await claimNextJob(session, now=_utcnow())
+        await session.commit()
+    assert claimed is not None and claimed["id"] == jobId
+
+    async with factory() as session:
+        landed = await finishJob(
+            session,
+            jobId=jobId,
+            leaseToken=claimed["lease_token"],
+            ok=False,
+            now=_utcnow(),
+            errorCode="DOCUMENT_PIPELINE_FAILED",
+            errorMessage="boom",
+        )
+    assert landed is True
+
+    job = await _loadJob(dbSession, jobId)
+    assert job.attempt == 1
+    assert job.state == "QUEUED", (
+        f"attempt 归零后失败仍应回 QUEUED（退避阶梯），"
+        f"不该直接落 FAILED 终态（MAX_ATTEMPTS={MAX_ATTEMPTS}）"
+    )
+    assert job.next_run_at > _utcnow(), "回 QUEUED 必须带退避（next_run_at 推后）"
+
+
+async def test_retry_with_active_job_does_not_reset_failed_row(
+    client: AsyncClient, dbSession: AsyncSession, catalogId: int
+) -> None:
+    """已有活动任务时 RETRY ⇒ 幂等返回活动任务，且**不动** FAILED 行。
+
+    去重检查先于 kind 分派 ⇒ RETRY 也不会把 FAILED 行重置。
+    """
+    activeJobId = await _seedJob(dbSession, catalogId, state="RUNNING")
+    failedJobId = await _seedJob(
+        dbSession,
+        catalogId,
+        state="FAILED",
+        attempt=3,
+        errorCode="DOCUMENT_PIPELINE_FAILED",
+        errorMessage="boom",
+    )
+
+    resp = await client.post(
+        f"/api/v1/documents/{catalogId}/jobs",
+        headers=ADMIN,
+        json={"kind": "RETRY", "idempotencyKey": "r-dedup"},
+    )
+
+    assert resp.status_code == 202, resp.text
+    body = resp.json()
+    assert body["deduplicated"] is True
+    assert body["jobId"] == activeJobId, "必须返回**活动**任务，不是 FAILED 行"
+
+    failed = await _loadJob(dbSession, failedJobId)
+    assert failed.state == "FAILED", "FAILED 行不得被 RETRY 重置"
+    assert failed.attempt == 3
 
 
 async def test_reindex_dedupes_active_job(
@@ -256,6 +412,48 @@ async def test_reindex_creates_new_job_when_idle(
     assert failed.state == "FAILED", "REINDEX 不动既有失败行"
 
 
+async def test_reindex_on_succeeded_catalog_creates_job(
+    client: AsyncClient, dbSession: AsyncSession, catalogId: int
+) -> None:
+    """目录已有 SUCCEEDED（历史归档）⇒ REINDEX 仍登记新的 QUEUED job。
+
+    SUCCEEDED 不是活动态 ⇒ 不触发去重；这正是 REINDEX 的用途（重建索引）。
+    """
+    succeededJobId = await _seedJob(dbSession, catalogId, state="SUCCEEDED")
+
+    resp = await client.post(
+        f"/api/v1/documents/{catalogId}/jobs",
+        headers=ADMIN,
+        json={"kind": "REINDEX", "idempotencyKey": "r-succeeded"},
+    )
+
+    assert resp.status_code == 202, resp.text
+    body = resp.json()
+    assert body["deduplicated"] is False
+    assert body["state"] == "QUEUED"
+    assert body["jobId"] != succeededJobId
+
+    old = await _loadJob(dbSession, succeededJobId)
+    assert old.state == "SUCCEEDED", "既有终态行不得被改动"
+
+
+async def test_reindex_without_any_job_creates_job(
+    client: AsyncClient, dbSession: AsyncSession, catalogId: int
+) -> None:
+    """目录完全没有任务行（ARCHIVE_ONLY 归档）⇒ REINDEX 登记新 job。"""
+    resp = await client.post(
+        f"/api/v1/documents/{catalogId}/jobs",
+        headers=ADMIN,
+        json={"kind": "REINDEX", "idempotencyKey": "r-archived"},
+    )
+
+    assert resp.status_code == 202, resp.text
+    body = resp.json()
+    assert body["deduplicated"] is False
+    assert body["state"] == "QUEUED"
+    assert await _countJobs(dbSession, catalogId) == 1
+
+
 async def test_reindex_unknown_catalog_404(client: AsyncClient) -> None:
     """REINDEX 的 catalog 不存在 ⇒ 404。"""
     resp = await client.post(
@@ -265,6 +463,140 @@ async def test_reindex_unknown_catalog_404(client: AsyncClient) -> None:
     )
 
     assert resp.status_code == 404, resp.text
+
+
+async def test_concurrent_reindex_conflict_returns_deduplicated(
+    client: AsyncClient, dbSession: AsyncSession, catalogId: int
+) -> None:
+    """并发 REINDEX 抢同一 catalog ⇒ 败者撞部分唯一索引，**不得** 500。
+
+    机制（真实 PG 语义，非 mock）：
+    1. ``holder`` 会话插入一条活动 job 行但**不提交** ⇒ 端点的前置
+       「查活动任务」看不到它（未提交行对别的会话不可见）⇒ 端点继续往下走；
+    2. 端点 INSERT 同一 catalog ⇒ 撞 holder 未提交行的唯一索引 ⇒ **阻塞**
+       在 ``transactionid`` 锁上（PG 的 speculative insertion 语义）；
+    3. ``holder`` 提交 ⇒ 端点的 INSERT 拿到 ``unique_violation`` ⇒
+       IntegrityError ⇒ 端点必须捕获它并返回 202 deduplicated（复用赢家）。
+
+    修复前这个分支在 ``flush()`` 处抛出未捕获的 IntegrityError ⇒ 500。
+    """
+    from app.infrastructure import database as dbModule
+
+    factory = dbModule.getSessionFactory()
+
+    async with factory() as holder:
+        winnerId = (
+            await holder.execute(
+                insert(DocumentProcessingJob)
+                .values(
+                    catalog_id=catalogId,
+                    stage="PARSE",
+                    state="QUEUED",
+                    attempt=0,
+                    priority=0,
+                    next_run_at=_utcnow(),
+                    created_time=_utcnow(),
+                    updated_time=_utcnow(),
+                )
+                .returning(DocumentProcessingJob.id)
+            )
+        ).scalar_one()
+
+        async def releaseWinner() -> None:
+            """等端点的 INSERT 真的阻塞在唯一索引上，再提交 holder。
+
+            直接 sleep 不可靠（可能还没发出 INSERT）；改用
+            ``pg_stat_activity`` 观测 ``wait_event_type='Lock'``。
+            """
+            async with factory() as probe:
+                for _ in range(200):
+                    await asyncio.sleep(0.02)
+                    blocked = (
+                        await probe.execute(
+                            text(
+                                "SELECT count(*) FROM pg_stat_activity "
+                                "WHERE datname = current_database() "
+                                "AND wait_event_type = 'Lock' "
+                                "AND query ILIKE '%INSERT INTO document_processing_job%'"
+                            )
+                        )
+                    ).scalar_one()
+                    if blocked:
+                        break
+            await holder.commit()
+
+        async def fireReindex() -> Response:
+            return await client.post(
+                f"/api/v1/documents/{catalogId}/jobs",
+                headers=ADMIN,
+                json={"kind": "REINDEX", "idempotencyKey": "r-race"},
+            )
+
+        _, resp = await asyncio.gather(releaseWinner(), fireReindex())
+
+    assert resp.status_code == 202, resp.text
+    body = resp.json()
+    assert body["deduplicated"] is True, "唯一索引冲突后必须复用赢家，不得 500"
+    assert body["jobId"] == winnerId
+    assert await _countJobs(dbSession, catalogId) == 1
+
+
+async def test_concurrent_reindex_without_winner_returns_409(
+    client: AsyncClient, dbSession: AsyncSession, catalogId: int
+) -> None:
+    """冲突后**查不到赢家** ⇒ 409（可重试语义），不得 500。
+
+    机制（真实 PG 语义）：``holder`` 会话**未提交地删掉**目录行 ⇒
+    端点的 ``getDocument`` 仍看得见它（未提交删除对别的会话不可见）⇒ 端点
+    继续 INSERT job ⇒ 外键校验要读目录行 ⇒ **阻塞**在 holder 的行锁上；
+    holder 提交后目录行已消失 ⇒ 外键违例 ⇒ IntegrityError ⇒ 端点回滚后
+    查不到任何活动任务 ⇒ 必须返回 **409**（不是裸抛异常变 500）。
+
+    修复前：裸 ``raise`` ⇒ 500。
+    """
+    from app.infrastructure import database as dbModule
+
+    factory = dbModule.getSessionFactory()
+
+    async with factory() as holder:
+        await holder.execute(
+            text("DELETE FROM document_catalog WHERE id = :id"), {"id": catalogId}
+        )
+
+        async def releaseHolder() -> None:
+            """等端点的 INSERT 真的阻塞在外键校验上，再提交 holder。
+
+            直接 sleep 不可靠（可能还没发出 INSERT）；改用
+            ``pg_stat_activity`` 观测 ``wait_event_type='Lock'``。
+            """
+            async with factory() as probe:
+                for _ in range(200):
+                    await asyncio.sleep(0.02)
+                    blocked = (
+                        await probe.execute(
+                            text(
+                                "SELECT count(*) FROM pg_stat_activity "
+                                "WHERE datname = current_database() "
+                                "AND wait_event_type = 'Lock' "
+                                "AND query ILIKE '%document_catalog%'"
+                            )
+                        )
+                    ).scalar_one()
+                    if blocked:
+                        break
+            await holder.commit()
+
+        async def fireReindex() -> Response:
+            return await client.post(
+                f"/api/v1/documents/{catalogId}/jobs",
+                headers=ADMIN,
+                json={"kind": "REINDEX", "idempotencyKey": "r-nowinner"},
+            )
+
+        _, resp = await asyncio.gather(releaseHolder(), fireReindex())
+
+    assert resp.status_code == 409, resp.text
+    assert "并发冲突" in resp.text
 
 
 async def test_jobs_requires_admin(

@@ -29,6 +29,7 @@ from app.api.v1 import (
     data_quality_generate,
     data_quality_rule_params,
     datasource,
+    document_jobs,
     documents,
     embedding_provider,
     entity_mapping,
@@ -234,6 +235,11 @@ def buildTestApp(testFactory: Any) -> FastAPI:
         prefix="/api/v1/supplier-risk",
         tags=["supplier-risk"],
         dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
+    )
+    # ⚠️ 顺序必须与 main.py 一致：document_jobs 在 documents 之前注册
+    # （`{catalogId:int}` 路径比 documents 的 `{documentKey}` 更精确）。
+    testApp.include_router(
+        document_jobs.router, prefix="/api/v1/documents", tags=["documents"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)]
     )
     testApp.include_router(
         documents.router, prefix="/api/v1/documents", tags=["documents"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)]

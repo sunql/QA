@@ -3180,7 +3180,8 @@ class DocumentRead(CamelModel):
 class DocumentJobCreate(CamelModel):
     """文档处理任务操作请求（批 0）。
 
-    - ``RETRY``：把最新失败任务置回 ``QUEUED``（``attempt`` 保留）；
+    - ``RETRY``：把最新失败任务置回 ``QUEUED`` 且 **``attempt`` 归零**
+      （归零才能重新走满 3 次退避阶梯——见 ``document_jobs._retryFailedJob``）；
     - ``REINDEX``：重新登记一个完整处理任务（目录须存在）。
 
     批 0 的幂等以「同 catalog 已有活动任务即复用」实现，

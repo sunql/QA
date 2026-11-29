@@ -129,8 +129,12 @@ VERSION_STATUS_PENDING = "PENDING"
 VERSION_STATUS_PUBLISHED = "PUBLISHED"
 VERSION_STATUS_SUPERSEDED = "SUPERSEDED"
 
-#: 活动版本状态：受部分唯一索引约束，同 catalog 至多一行
-#: （迁移 0176 的 ``uq_document_version_active_catalog``）。
+#: 活动版本状态（PENDING/PUBLISHED）：供**查询**「当前活动版本」用（换版登记
+#: 让位 + Worker 发布快照）。注意：部分唯一索引
+#: ``uq_document_version_active_catalog`` 只约束 **PENDING**（每 catalog 至多
+#: 一个待发布版本）；PUBLISHED 不在谓词内 ⇒ 换版期间旧 PUBLISHED 与新 PENDING
+#: 并存（检索在原子切换前继续命旧版本）。「换版进行中不能再换」由活动 **job**
+#: 检查承担，不由版本索引承担。
 ACTIVE_VERSION_STATES: tuple[str, ...] = ("PENDING", "PUBLISHED")
 
 
@@ -148,14 +152,16 @@ class DocumentVersion(Base, TimestampMixin):
     __tablename__ = "document_version"
 
     __table_args__ = (
-        # 每目录至多一个活动版本（PENDING/PUBLISHED）——与批 0
-        # uq_document_job_active_catalog 同构；ORM 与迁移双向一致。
+        # 每目录至多一个 **PENDING** 版本——换版登记时旧 PUBLISHED 与新
+        # PENDING 必须并存（原子发布切换的前提）；PUBLISHED 不在谓词内。
+        # 「换版进行中不能再换」由活动 job 检查承担（批 0
+        # uq_document_job_active_catalog 同构）。ORM 与迁移双向一致。
         sa.Index(
             "uq_document_version_active_catalog",
             "catalog_id",
             unique=True,
             postgresql_where=sa.text(
-                "status IN ('PENDING','PUBLISHED')"
+                "status = 'PENDING'"
             ),
         ),
         sa.Index("uq_document_version_no", "catalog_id", "version_no", unique=True),

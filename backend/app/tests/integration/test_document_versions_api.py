@@ -15,15 +15,11 @@
 
 外加幂等（缺少 Idempotency-Key ⇒ 400、同键同内容重放 200、同键异内容 409）。
 
-⚠️ 与 brief 用例 1 的一处**结构性偏离**（详见任务报告）：迁移 0176 的部分唯一
-索引谓词是 ``status IN ('PENDING','PUBLISHED')``（每 catalog 至多**一行**
-活动版本），因此「旧 PUBLISHED 行保持 PUBLISHED + 新 PENDING 行」在物理上
-不可能落库（实测 UniqueViolation）。本实现改为在登记事务里把既有活动行
-（PENDING 或 PUBLISHED）置 SUPERSEDED，再插入新 PENDING —— 仍保持「每
-catalog 一行活动版本」，Task 5 的 ``ACTIVE_VERSION_STATES`` 快照查询与发布
-SQL 均按此语义工作。用例 1 因此断言旧行 **SUPERSEDED**、发布指针不动。
-用例 8 的「一个 catalog 同时含 PENDING+PUBLISHED」同样不可满足，改为跨两个
-catalog 覆盖三种状态。
+**索引不变量（fix round 1）**：0176 部分唯一索引谓词为
+``status = 'PENDING'``（每 catalog 至多**一个待发布版本**）；PUBLISHED 不在
+谓词内 ⇒ 换版登记时旧 PUBLISHED 与新的 PENDING **并存**（检索在 Worker
+原子切换前继续命旧版本）。「换版进行中不能再换」由活动 **job** 检查承担。
+用例 1/8 按此语义断言：旧 PUBLISHED 不动、三态可同 catalog 呈现。
 """
 
 from __future__ import annotations
@@ -293,14 +289,13 @@ def _assertReceipt(
 async def test_change_version_creates_pending_row_and_queued_job(
     client: AsyncClient, dbSession: AsyncSession, asyncEnabled: None
 ) -> None:
-    """202 回执 + DB：新 PENDING v2 + QUEUED job + COMMITTED intent。
+    """202 回执 + DB：新 PENDING v2 与旧 PUBLISHED v1 **并存** + QUEUED job。
 
-    旧 PUBLISHED v1 在登记事务里被置 SUPERSEDED（见模块 docstring 的结构性
-    偏离）；发布指针不动（切换在 Worker 成功，Task 5）。
+    登记**不**翻转 PUBLISHED（切换在 Worker 成功，Task 5）；发布指针不动。
     """
     from app.domain.document_pipeline_models import (
         VERSION_STATUS_PENDING,
-        VERSION_STATUS_SUPERSEDED,
+        VERSION_STATUS_PUBLISHED,
         DocumentProcessingJob,
         DocumentUploadIntent,
         DocumentVersion,
@@ -331,11 +326,12 @@ async def test_change_version_creates_pending_row_and_queued_job(
     ).scalars().all()
     assert [r.version_no for r in rows] == [1, 2]
     assert rows[0].id == publishedVersionId
-    assert rows[0].status == VERSION_STATUS_SUPERSEDED, (
-        "0176 部分唯一索引每 catalog 只容一行活动版本 ⇒ 登记新 PENDING 前"
-        "旧活动行必须让位（无法保持 PUBLISHED）"
+    assert rows[0].status == VERSION_STATUS_PUBLISHED, (
+        "登记不翻转现行版本：旧 PUBLISHED 必须保持 PUBLISHED（切换在 Worker）"
     )
     assert rows[1].status == VERSION_STATUS_PENDING
+    assert rows[0].sha256 != rows[1].sha256
+
     assert rows[1].version_label == "v2.0"
     assert rows[1].sha256 == _sha(newBody)
     assert rows[1].file_size > 0
@@ -409,6 +405,57 @@ async def test_same_bytes_409_mentions_current_version_label(
         )
     ).scalars().all()
     assert len(versions) == 1, "409 不得登记新版本行"
+
+
+async def test_same_bytes_guard_follows_published_pointer_not_pending_row(
+    client: AsyncClient, dbSession: AsyncSession, asyncEnabled: None
+) -> None:
+    """同字节守卫只认 ``catalog.published_version_id``，不认残留 PENDING 行。
+
+    旧 PUBLISHED + 残留 PENDING（FAILED 任务）可并存（谓词只约束 PENDING）；
+    上传与 **PENDING** 行同字节 ≠ 与当前发布版本同字节 ⇒ 允许（202），
+    并把残留 PENDING 置 SUPERSEDED。
+    """
+    from app.domain.document_pipeline_models import (
+        VERSION_STATUS_PENDING,
+        VERSION_STATUS_PUBLISHED,
+        VERSION_STATUS_SUPERSEDED,
+        DocumentVersion,
+    )
+
+    oldBody = _docxBytes(body="<published-old/>")
+    pendingBody = _docxBytes(body="<residual-pending/>")
+    catalogId, publishedId = await _seedCatalog(
+        dbSession, publishedSha=_sha(oldBody), publishedLabel="v1.0"
+    )
+    pendingId = await _seedVersion(
+        dbSession, catalogId, versionNo=2, label="v2.0",
+        sha=_sha(pendingBody), status=VERSION_STATUS_PENDING,
+    )
+    await _seedJob(dbSession, catalogId, state="FAILED")
+
+    resp = await _postVersion(
+        client, catalogId, key="ver-guard-pointer",
+        body=pendingBody, versionLabel="v3.0",
+    )
+
+    assert resp.status_code == 202, resp.text
+    _assertReceipt(resp.json(), catalogId, versionNo=3, versionLabel="v3.0")
+
+    rows = (
+        await dbSession.execute(
+            select(DocumentVersion)
+            .where(DocumentVersion.catalog_id == catalogId)
+            .order_by(DocumentVersion.version_no.asc())
+            .execution_options(populate_existing=True)
+        )
+    ).scalars().all()
+    assert [r.status for r in rows] == [
+        VERSION_STATUS_PUBLISHED,
+        VERSION_STATUS_SUPERSEDED,
+        VERSION_STATUS_PENDING,
+    ]
+    assert rows[0].id == publishedId and rows[1].id == pendingId
 
 
 # ---------------------------------------------------------------------------
@@ -587,10 +634,10 @@ async def test_oversize_413_and_forged_suffix_400(
 async def test_get_versions_desc_order_fields_and_all_statuses(
     client: AsyncClient, dbSession: AsyncSession, asyncEnabled: None
 ) -> None:
-    """version_no 降序 + 字段齐全（nulls 保留）+ 三种状态可呈现。
+    """version_no 降序 + 字段齐全（nulls 保留）+ 三种状态同 catalog 呈现。
 
-    受 0176 索引限制，PENDING 与 PUBLISHED 不能同 catalog 共存 ⇒ 用两个
-    catalog 覆盖三种状态（见模块 docstring）。
+    ``status = 'PENDING'`` 只约束 PENDING ⇒ PENDING 与 PUBLISHED 可并存，
+    一个 catalog 即可覆盖换版进行中的真实形态。
     """
     from app.domain.document_pipeline_models import (
         VERSION_STATUS_PENDING,
@@ -598,52 +645,41 @@ async def test_get_versions_desc_order_fields_and_all_statuses(
         VERSION_STATUS_SUPERSEDED,
     )
 
-    # catalog A：v1 SUPERSEDED + v2 PUBLISHED（nulls 保留）。
-    publishedCatalogId, _ = await _seedCatalog(dbSession, withPointer=False)
+    catalogId, _ = await _seedCatalog(dbSession, withPointer=False)
     await _seedVersion(
-        dbSession, publishedCatalogId, versionNo=1, label="v1.0",
+        dbSession, catalogId, versionNo=1, label="v1.0",
         sha="a" * 64, status=VERSION_STATUS_SUPERSEDED,
         effectiveAt=date(2026, 1, 2), createdBy="user-a",
     )
     await _seedVersion(
-        dbSession, publishedCatalogId, versionNo=2, label="v2.0",
+        dbSession, catalogId, versionNo=2, label="v2.0",
         sha=None, status=VERSION_STATUS_PUBLISHED,
         createdBy=None,
     )
+    await _seedVersion(
+        dbSession, catalogId, versionNo=3, label="v3.0",
+        sha="b" * 64, status=VERSION_STATUS_PENDING,
+    )
 
-    resp = await client.get(f"{_PATH}/{publishedCatalogId}/versions", headers=VIEWER)
+    resp = await client.get(f"{_PATH}/{catalogId}/versions", headers=VIEWER)
     assert resp.status_code == 200, resp.text
     rows = resp.json()
-    assert [r["versionNo"] for r in rows] == [2, 1]
+    assert [r["versionNo"] for r in rows] == [3, 2, 1]
     assert set(rows[0]) == {
         "id", "versionNo", "versionLabel", "status", "sha256", "mimeType",
         "fileSize", "effectiveAt", "createdBy", "createdAt",
     }
-    assert rows[0]["status"] == VERSION_STATUS_PUBLISHED
-    assert rows[0]["sha256"] is None
-    assert rows[0]["effectiveAt"] is None
-    assert rows[0]["createdBy"] is None
-    assert datetime.fromisoformat(rows[0]["createdAt"]).tzinfo is not None
-    assert rows[1]["status"] == VERSION_STATUS_SUPERSEDED
-    assert rows[1]["effectiveAt"] == "2026-01-02"
-    assert rows[1]["createdBy"] == "user-a"
-
-    # catalog B：v1 SUPERSEDED + v2 PENDING（覆盖 PENDING）。
-    pendingCatalogId, _ = await _seedCatalog(dbSession, withPointer=False)
-    await _seedVersion(
-        dbSession, pendingCatalogId, versionNo=1, label="v1.0",
-        sha="b" * 64, status=VERSION_STATUS_SUPERSEDED,
-    )
-    await _seedVersion(
-        dbSession, pendingCatalogId, versionNo=2, label="v2.0",
-        sha="c" * 64, status=VERSION_STATUS_PENDING,
-    )
-    resp = await client.get(f"{_PATH}/{pendingCatalogId}/versions", headers=VIEWER)
-    assert resp.status_code == 200, resp.text
-    assert [r["status"] for r in resp.json()] == [
+    assert [r["status"] for r in rows] == [
         VERSION_STATUS_PENDING,
+        VERSION_STATUS_PUBLISHED,
         VERSION_STATUS_SUPERSEDED,
-    ]
+    ], "换版进行中：PENDING 与 PUBLISHED 必须可同 catalog 呈现"
+    assert rows[0]["effectiveAt"] is None
+    assert rows[1]["sha256"] is None, "nulls 必须保留"
+    assert rows[1]["createdBy"] is None
+    assert datetime.fromisoformat(rows[1]["createdAt"]).tzinfo is not None
+    assert rows[2]["effectiveAt"] == "2026-01-02"
+    assert rows[2]["createdBy"] == "user-a"
 
 
 # ---------------------------------------------------------------------------

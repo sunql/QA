@@ -3,8 +3,10 @@
 - `document_version`：一行 = 目录的一个业务版本原件。状态机
   PENDING → PUBLISHED → SUPERSEDED；**部分唯一索引**
   `uq_document_version_active_catalog`
-  `(catalog_id) WHERE status IN ('PENDING','PUBLISHED')` 保证每 catalog
-  至多一个活动版本（与批 0 `uq_document_job_active_catalog` 同构）；
+  `(catalog_id) WHERE status = 'PENDING'` 保证每 catalog **至多一个待发布
+  版本**。PUBLISHED 行**不在**索引谓词内——换版登记时旧 PUBLISHED 与新的
+  PENDING 必须并存（检索在 Worker 原子切换前继续命旧版本）；「换版进行中
+  不能再换」的去重由活动 **job** 检查承担，不由版本索引承担；
   `uq_document_version_no` 保证 `(catalog_id, version_no)` 唯一。
   ORM（`app/domain/document_pipeline_models.py` 的 `DocumentVersion`）与迁移
   必须双向一致（本仓 schema drift 已知坑）。
@@ -33,7 +35,7 @@ branch_labels = None
 depends_on = None
 
 _VERSION_STATE_CHECK = "status IN ('PENDING','PUBLISHED','SUPERSEDED')"
-_VERSION_ACTIVE_WHERE = "status IN ('PENDING','PUBLISHED')"
+_VERSION_ACTIVE_WHERE = "status = 'PENDING'"
 
 
 def upgrade() -> None:
@@ -70,8 +72,10 @@ def upgrade() -> None:
         "uq_document_version_no", "document_version",
         ["catalog_id", "version_no"], unique=True,
     )
-    # ⚠️ 部分唯一索引（不是普通唯一索引）：每 catalog 至多一个活动版本。
-    # 必须与 ORM `uq_document_version_active_catalog`（postgresql_where 同谓词）一致。
+    # ⚠️ 部分唯一索引（不是普通唯一索引）：每 catalog 至多一个 **PENDING**
+    # 版本。PUBLISHED 不参与谓词 ⇒ 换版期间「旧 PUBLISHED + 新 PENDING」可并存
+    # （这是原子发布切换设计的前提）。必须与 ORM
+    # `uq_document_version_active_catalog`（postgresql_where 同谓词）一致。
     op.create_index(
         "uq_document_version_active_catalog", "document_version",
         ["catalog_id"], unique=True,

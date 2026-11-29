@@ -23,8 +23,9 @@ from app.domain.document_pipeline_models import (
 _JOB_ACTIVE_PREDICATE = "state IN ('QUEUED','LEASED','RUNNING')"
 _JOB_STATE_ENUM = "state IN ('QUEUED','LEASED','RUNNING','SUCCEEDED','FAILED')"
 _INTENT_STATE_ENUM = "state IN ('RECEIVED','COMMITTED','FAILED')"
-#: 版本活动态谓词（与迁移 0176 / test_orm_schema_ssot.py 同口径逐字一致）
-_VERSION_ACTIVE_PREDICATE = "status IN ('PENDING','PUBLISHED')"
+#: 版本部分唯一索引谓词（与迁移 0176 / test_orm_schema_ssot.py 同口径逐字一致）：
+#: 只约束 PENDING；PUBLISHED 与 PENDING 并存是换版期间的合法状态。
+_VERSION_PENDING_PREDICATE = "status = 'PENDING'"
 _VERSION_STATE_ENUM = "status IN ('PENDING','PUBLISHED','SUPERSEDED')"
 
 
@@ -120,8 +121,10 @@ def test_document_version_active_partial_index_predicate() -> None:
     idx = next(i for i in DocumentVersion.__table__.indexes
                if i.name == "uq_document_version_active_catalog")
     dio = idx.dialect_options["postgresql"]
-    assert "PENDING" in str(dio["where"]) and "PUBLISHED" in str(dio["where"])
-    assert str(dio["where"]) == _VERSION_ACTIVE_PREDICATE
+    assert str(dio["where"]) == _VERSION_PENDING_PREDICATE
+    assert "PUBLISHED" not in str(dio["where"]), (
+        "PUBLISHED 不得进谓词：换版期间旧 PUBLISHED 必须与新 PENDING 并存"
+    )
 
 
 def test_document_version_check_constraint_and_version_no_index() -> None:
@@ -136,19 +139,18 @@ def test_document_version_check_constraint_and_version_no_index() -> None:
     assert {c.name for c in idx.columns} == {"catalog_id", "version_no"}
 
 
-def test_active_version_states_match_partial_unique_predicate() -> None:
-    """``ACTIVE_VERSION_STATES`` 必须与部分唯一索引谓词逐字一致。
+def test_active_version_states_lookup_semantics() -> None:
+    """``ACTIVE_VERSION_STATES`` 是**查询**语义（当前活动版本）。
 
-    后续任务（换版登记/Worker 发布）用该元组判断「同 catalog 是否已有活动
-    版本」；与 DB 谓词漂移会出现「应用认为无活动版本、DB 拒绝写入」的窗口。
+    它**不**等于部分唯一索引谓词：索引只约束 PENDING（至多一个待发布），
+    PUBLISHED 可与 PENDING 并存；应用用本元组查「活动版本」时可能同时命中
+    两行（Task 5 快照必须优先 PENDING）。
     """
     assert ACTIVE_VERSION_STATES == (
         VERSION_STATUS_PENDING, VERSION_STATUS_PUBLISHED,
     )
-    assert (
-        "status IN (" + ",".join(f"'{s}'" for s in ACTIVE_VERSION_STATES) + ")"
-    ) == _VERSION_ACTIVE_PREDICATE, (
-        "ACTIVE_VERSION_STATES 与部分唯一索引谓词漂移："
-        f"{ACTIVE_VERSION_STATES!r} ⇒ {_VERSION_ACTIVE_PREDICATE!r}"
-    )
     assert VERSION_STATUS_SUPERSEDED not in ACTIVE_VERSION_STATES
+    assert _VERSION_PENDING_PREDICATE == "status = 'PENDING'"
+    assert (
+        ACTIVE_VERSION_STATES != (VERSION_STATUS_PENDING,)
+    ), "查询语义需要看 PUBLISHED；只有索引谓词是 PENDING-only"

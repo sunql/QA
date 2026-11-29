@@ -11,11 +11,13 @@
 COMMITTED 意图，**不切发布指针、不动 catalog 投影**；Worker 成功后在同一
 事务里完成切换（Task 5）。
 
-**活动行让位（结构性约束）**：迁移 0176 的部分唯一索引
-``uq_document_version_active_catalog`` 谓词是 ``status IN ('PENDING',
-'PUBLISHED')`` —— 每 catalog 至多**一行** PENDING/PUBLISHED。故登记新 PENDING
-前，必须把既有活动行（无论是残留 PENDING 还是现行 PUBLISHED）同事务置
-SUPERSEDED，否则 INSERT 撞唯一索引。这是 schema 决定的；详见任务报告。
+**活动行语义**：迁移 0176 的部分唯一索引
+``uq_document_version_active_catalog`` 谓词是 ``status = 'PENDING'`` ——
+每 catalog 至多**一个待发布版本**。PUBLISHED 不在谓词内 ⇒ 换版期间旧
+PUBLISHED 与新 PENDING **并存**（检索在 Worker 原子切换前继续命旧版本）。
+登记只让位**残留 PENDING**（失败任务后残留在库里的那一行）→ SUPERSEDED；
+**绝不**翻转现行 PUBLISHED。「换版进行中不能再换」由活动 **job** 检查承担
+（队列中的 job ⇒ 409 dedup），不由版本索引承担。
 
 **幂等 / 补偿**：``Idempotency-Key`` 在 ``(actor_scope, key)`` 作用域内唯一，
 ``actor_scope`` 用 ``"version:{userId}"``（与 upload-async 的 ``{userId}``
@@ -49,7 +51,6 @@ from app.api.v1.documents import getDocumentService
 from app.config import getSettings
 from app.dependencies import CurrentUser, getCurrentUser, getDb, requireAdmin
 from app.domain.document_pipeline_models import (
-    ACTIVE_VERSION_STATES,
     VERSION_STATUS_PENDING,
     VERSION_STATUS_SUPERSEDED,
     DocumentProcessingJob,
@@ -122,20 +123,17 @@ async def _receive(
         ) from exc
 
 
-async def _loadActiveVersion(
-    session: AsyncSession, catalogId: int
+async def _loadPublishedVersion(
+    session: AsyncSession, catalog
 ) -> DocumentVersion | None:
-    """取该 catalog 的活动版本（PENDING/PUBLISHED，部分唯一索引至多一行）。"""
-    return (
-        await session.execute(
-            select(DocumentVersion)
-            .where(
-                DocumentVersion.catalog_id == catalogId,
-                DocumentVersion.status.in_(ACTIVE_VERSION_STATES),
-            )
-            .limit(1)
-        )
-    ).scalars().first()
+    """按发布指针取现行 PUBLISHED 版本（指针 NULL ⇒ None，跳过同字节守卫）。
+
+    只认 ``catalog.published_version_id``：换版期间新 PENDING 行不是「当前
+    发布版本」，拿它做同字节判断会把「与待发布内容同字节的合法重试」误拒。
+    """
+    if catalog.published_version_id is None:
+        return None
+    return await session.get(DocumentVersion, catalog.published_version_id)
 
 
 def _parseEffectiveDate(raw: str | None) -> date | None:
@@ -217,11 +215,15 @@ async def createDocumentVersion(
       ⇒ 409。缺少 ⇒ 400。
     - 同活动任务（QUEUED/LEASED/RUNNING）⇒ 409 + ``deduplicated=true`` +
       既有 ``jobId``（不新建版本行，也不落对象）。
-    - 同字节（与当前活动版本 sha256 相同）⇒ 409（detail 含当前 versionLabel）。
+    - 同字节（与**当前发布版本** sha256 相同，按 ``catalog.published_version_id``；
+      指针 NULL ⇒ 跳过）⇒ 409（detail 含当前 versionLabel）。
     - ``versionLabel`` 缺省为 ``v{versionNo}.0``（与 upload-async 的 v1.0 口径一致）。
+
+    登记只把**残留 PENDING** 置 SUPERSEDED；旧 PUBLISHED 保持不动，
+    与新 PENDING 并存直到 Worker 原子切换（Task 5）。
     """
     # 1) ACL：admin + 密级（404/403 由 getDocument 抛）
-    await service.getDocument(session, catalogId, user=admin)
+    catalog = await service.getDocument(session, catalogId, user=admin)
 
     # 2) 降级开关（与 upload-async 同文案）
     if not getSettings().documentAsyncEnabled:
@@ -307,17 +309,17 @@ async def createDocumentVersion(
     fingerprint = _fingerprint(catalogId, received)
 
     try:
-        # 7) 同字节守卫：与当前活动版本同内容 ⇒ 409（指针 NULL/无版本 ⇒ 跳过）
-        activeVersion = await _loadActiveVersion(session, catalogId)
+        # 7) 同字节守卫：与**当前发布版本**同内容 ⇒ 409（指针 NULL ⇒ 跳过）
+        publishedVersion = await _loadPublishedVersion(session, catalog)
         if (
-            activeVersion is not None
-            and activeVersion.sha256 == received.content_hash
+            publishedVersion is not None
+            and publishedVersion.sha256 == received.content_hash
         ):
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail=(
                     "与当前发布版本内容相同："
-                    f"{activeVersion.version_label}，请上传不同内容的文件"
+                    f"{publishedVersion.version_label}，请上传不同内容的文件"
                 ),
             )
 
@@ -331,13 +333,14 @@ async def createDocumentVersion(
         )
         session.add(intent)
 
-        # 0176 部分唯一索引每 catalog 只容一行 PENDING/PUBLISHED ⇒ 旧活动行
-        # （残留 PENDING 或现行 PUBLISHED）必须在本事务内让位。
+        # 0176 部分唯一索引每 catalog 至多一个 PENDING ⇒ 残留 PENDING（如
+        # 失败任务从未发布过的那行）必须在本事务内让位。**PUBLISHED 不动**：
+        # 旧版本保持现行，直到 Worker 原子切换（Task 5）。
         await session.execute(
             update(DocumentVersion)
             .where(
                 DocumentVersion.catalog_id == catalogId,
-                DocumentVersion.status.in_(ACTIVE_VERSION_STATES),
+                DocumentVersion.status == VERSION_STATUS_PENDING,
             )
             .values(status=VERSION_STATUS_SUPERSEDED)
             .execution_options(synchronize_session=False)

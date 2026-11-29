@@ -80,10 +80,11 @@ _PARTIAL_UNIQUE_PREDICATES: dict[tuple[str, str], str] = {
     # 会让租约中的任务被第二条 job 绕过唯一性，故进仓内 SSOT 清单逐字看守
     ("document_processing_job", "uq_document_job_active_catalog"):
         "state IN ('QUEUED','LEASED','RUNNING')",
-    # 文档版本批 1（0176）：每 catalog 至多一个活动版本（PENDING/PUBLISHED）——
-    # 谓词漏 SUPERSEDED 之外任一态都会让两个活动版本并存，故逐字看守
+    # 文档版本批 1（0176）：每 catalog 至多一个 **PENDING** 版本。PUBLISHED
+    # 刻意不在谓词内 —— 换版期间旧 PUBLISHED 与新 PENDING 必须并存（原子发布
+    # 切换的前提）；「换版进行中不能再换」由活动 job 检查承担。谓词逐字看守。
     ("document_version", "uq_document_version_active_catalog"):
-        "status IN ('PENDING','PUBLISHED')",
+        "status = 'PENDING'",
 }
 
 

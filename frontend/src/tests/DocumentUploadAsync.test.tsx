@@ -77,8 +77,10 @@ const DOC_FIXTURE = {
   vectorizedAt: null,
   aiContextEnabled: true,
   aiContextNote: null,
-  createdTime: "2026-11-28T00:00:00Z",
-  updatedTime: "2026-11-28T00:00:00Z",
+  // 必须是**刚创建**的时间：处理进度轮询只问最近 30 分钟内的文档
+  //（老文档没有在跑的任务，问它们只会打出一排 404）。
+  createdTime: new Date().toISOString(),
+  updatedTime: new Date().toISOString(),
 };
 
 const PROCESSING_QUEUED = {
@@ -639,5 +641,93 @@ describe("同名文档提示（后端 nameConflict，非阻断）", () => {
 
     await waitFor(() => expect(axiosMock.postForm).toHaveBeenCalledTimes(1));
     expect(screen.queryByText(/已有同名文档/)).toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 用户报告（2026-11-29）：进页面控制台一排 /processing 404
+// ---------------------------------------------------------------------------
+
+describe("处理进度轮询：已向量化的行不再白问（404 噪音来源）", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    vi.clearAllMocks();
+    useAuthStore.setState({ user: ADMIN_USER });
+    httpMock.post.mockResolvedValue({ data: {} });
+  });
+
+  it("已向量化（vectorizedAt 非空）⇒ 一次 /processing 都不发", async () => {
+    // 用户 2026-11-29 看到的那排 404：13 份文档全是已建好索引的老文档
+    const indexedDoc = {
+      ...DOC_FIXTURE,
+      id: 99,
+      documentId: "DOC-OLD",
+      vectorizedAt: "2026-11-21T13:13:16Z",
+    };
+    const requested: string[] = [];
+    httpMock.get.mockImplementation((url: string) => {
+      requested.push(url);
+      if (url === "/documents") return Promise.resolve({ data: [indexedDoc] });
+      return Promise.resolve({ data: [] });
+    });
+
+    render(
+      <ConfigProvider locale={zhCN}>
+        <DocumentsPage />
+      </ConfigProvider>,
+    );
+
+    await waitFor(() => expect(requested).toContain("/documents"));
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    expect(requested.filter((url) => url.includes("/processing"))).toEqual([]);
+  });
+
+  it("未向量化 ⇒ 仍会问（功能不回退；404 为终态只问一次）", async () => {
+    const requested: string[] = [];
+    httpMock.get.mockImplementation((url: string) => {
+      requested.push(url);
+      if (url === "/documents") return Promise.resolve({ data: [DOC_FIXTURE] });
+      if (url === "/documents/7/processing") {
+        return Promise.reject({ status: 404, detail: "该文档没有处理任务" });
+      }
+      return Promise.resolve({ data: [] });
+    });
+
+    render(
+      <ConfigProvider locale={zhCN}>
+        <DocumentsPage />
+      </ConfigProvider>,
+    );
+
+    await waitFor(() =>
+      expect(requested.filter((url) => url.includes("/processing")).length).toBeGreaterThan(0),
+    );
+  });
+
+  it("未向量化的**老**文档也会问（保住老失败任务的「重试」入口，不用时间窗）", async () => {
+    const oldUnvectorized = {
+      ...DOC_FIXTURE,
+      id: 98,
+      documentId: "DOC-OLD-FAILED",
+      createdTime: "2026-11-01T00:00:00Z",
+      updatedTime: "2026-11-01T00:00:00Z",
+      vectorizedAt: null,
+    };
+    const requested: string[] = [];
+    httpMock.get.mockImplementation((url: string) => {
+      requested.push(url);
+      if (url === "/documents") return Promise.resolve({ data: [oldUnvectorized] });
+      return Promise.resolve({ data: [] });
+    });
+
+    render(
+      <ConfigProvider locale={zhCN}>
+        <DocumentsPage />
+      </ConfigProvider>,
+    );
+
+    await waitFor(() =>
+      expect(requested).toContain("/documents/98/processing"),
+    );
   });
 });

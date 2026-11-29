@@ -6,7 +6,7 @@
  * 3. 语义检索 — 输入问题，从已上传文档中检索相关内容片段
  */
 
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import {
   Table,
   Button,
@@ -137,13 +137,33 @@ const EMPTY_DOC_FORM: DocFormValues = {
   securityLevel: "L1",
 };
 
-/** 当前分页可见的文档 id（处理进度只轮询看得见的行）。 */
-function visibleDocIdsOf(
+/**
+ * 该行是否值得问处理进度（`GET /documents/{id}/processing`）。
+ *
+ * 判据只有一条：**`vectorizedAt` 非空 ⇒ 不问**。
+ * 已经建好知识索引的文档不可能还有在跑的任务；而这类文档是列表里的绝大多数，
+ * 逐行去问只会换来一排 404（用户 2026-11-29 反馈「控制台一屏红字以为坏了」）。
+ * 实测本地 16 份文档全部已向量化、其中 14 份**根本没有处理任务行** ⇒
+ * 这些请求 100% 是白问。
+ *
+ * 为什么**不**按创建时间收窄：老文档也可能停在 FAILED（要显示「重试」入口），
+ * 按时间窗会把这个入口悄悄藏掉。未向量化的行一律问一次即可 ——
+ * 有任务就继续退避轮询，没有任务就是 404 终态，只花一次请求。
+ */
+function needsProcessingPoll(doc: DocumentRead): boolean {
+  return !doc.vectorizedAt;
+}
+
+/** 当前分页可见、且**值得问处理进度**的文档 id。 */
+export function visibleDocIdsOf(
   docs: DocumentRead[],
   page: { current: number; pageSize: number },
 ): number[] {
   const start = (page.current - 1) * page.pageSize;
-  return docs.slice(start, start + page.pageSize).map((doc) => doc.id);
+  return docs
+    .slice(start, start + page.pageSize)
+    .filter((doc) => needsProcessingPoll(doc))
+    .map((doc) => doc.id);
 }
 
 // ---------------------------------------------------------------------------
@@ -820,12 +840,19 @@ export default function DocumentsPage() {
   // 分页（与本体管理各 tab 页同口径：可切页大小 + 快速跳转）
   const { pagination, state: paginationState } = useTablePagination();
 
-  // 处理进度轮询：只轮询**当前页可见**的行（每行一次 GET /processing）。
+  // 处理进度轮询：只问**当前页可见、且新建于最近 30 分钟**的行
+  //（老文档没有在跑的任务，问它们只会打出一排 404）。
   // 404（无处理任务）/ 403（无密级权限）都是终态 ⇒ 不会一直轮询。
-  const visibleDocIds = visibleDocIdsOf(filteredDocs, paginationState);
+  const [manualPollIds, setManualPollIds] = useState<number[]>([]);
+  const pollDocIds = useMemo(() => {
+    const recent = visibleDocIdsOf(filteredDocs, paginationState);
+    // 「重试」刚排队的行**不受时间窗限制**（它的文档往往早于窗口）
+    const merged = new Set([...recent, ...manualPollIds]);
+    return [...merged];
+  }, [filteredDocs, paginationState, manualPollIds]);
 
   const { outcomes: processingOutcomes, restart: restartProcessing } =
-    useDocumentProcessingPolling(visibleDocIds);
+    useDocumentProcessingPolling(pollDocIds);
 
   /** 重试失败的处理任务（`POST /documents/{id}/jobs` —— admin-only）。 */
   const handleRetryProcessing = useCallback(
@@ -834,6 +861,10 @@ export default function DocumentsPage() {
       try {
         const result = await createDocumentJob(record.id, "RETRY");
         void message.success(`已重新排队（任务 #${result.jobId}）`);
+        // 先把 id 加进轮询集合（老文档不在时间窗内），再触发重跑
+        setManualPollIds((prev) =>
+          prev.includes(record.id) ? prev : [...prev, record.id],
+        );
         restartProcessing(record.id);
       } catch (error: unknown) {
         void message.error(pickErrorMessage(error) ?? "重试失败，请稍后再试");

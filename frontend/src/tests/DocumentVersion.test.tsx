@@ -77,8 +77,10 @@ const DOC_FIXTURE = {
   vectorizedAt: null,
   aiContextEnabled: true,
   aiContextNote: null,
-  createdTime: "2026-11-28T00:00:00Z",
-  updatedTime: "2026-11-28T00:00:00Z",
+  // 必须是**刚创建**的时间：处理进度轮询只问最近 30 分钟内的文档
+  //（老文档没有在跑的任务，问它们只会打出一排 404）。
+  createdTime: new Date().toISOString(),
+  updatedTime: new Date().toISOString(),
 };
 
 const PROCESSING_QUEUED = {

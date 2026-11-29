@@ -30,7 +30,7 @@
 ## 组成（三个单元 + 一张轻表）
 
 ```
-scripts/eval/
+backend/scripts/eval/
   build_corpus.py      # 确定性合成语料 + golden 集生成（seed 固定）
   corpus/              # 30-50 篇合成文档，业务编号 DOC-EVAL-###
   golden.json          # 问题 → 期望文档/页/类型/负例标记（SSOT，提交入仓）
@@ -149,7 +149,7 @@ API（新路由 `retrieval_eval.py`，双注册 main.py + _testapp.py）：
 
 ## 影响面与部署
 
-- 迁移 `0178`（一张新表，零回填）；新增 `scripts/eval/`（含语料与基准 SQL JSON，提交入仓）
+- 迁移 `0178`（一张新表，零回填）；新增 `backend/scripts/eval/`（含语料与基准 SQL JSON，提交入仓）
 - 新路由 + 双注册 + 菜单 seed；前端一页
 - 无新容器、无新依赖（脚本复用现有 uv 环境）
 - 部署顺序：迁移先于新镜像（仓库惯例）；生产**不跑**评测脚本

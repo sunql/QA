@@ -8,7 +8,7 @@ const httpMock = vi.hoisted(() => ({
 }));
 vi.mock("../api/client", () => ({ httpClient: httpMock }));
 
-import { listAuditLogs, getAuditLog } from "../api/audit";
+import { listAuditLogs, getAuditLog, exportAuditLogs } from "../api/audit";
 
 describe("api/audit", () => {
   beforeEach(() => { vi.clearAllMocks(); });
@@ -42,5 +42,16 @@ describe("api/audit", () => {
     const result = await getAuditLog(42);
     expect(httpMock.get).toHaveBeenCalledWith("/audit/42");
     expect(result.action).toBe("CREATE");
+  });
+
+  it("exportAuditLogs 以 blob responseType 携带 format", async () => {
+    const blob = new Blob(["id\n1"], { type: "text/csv" });
+    httpMock.get.mockResolvedValue({ data: blob });
+    const out = await exportAuditLogs({ entityType: "Datasource" } as never, "csv");
+    expect(httpMock.get).toHaveBeenCalledWith("/audit/export", {
+      params: { entityType: "Datasource", format: "csv" },
+      responseType: "blob",
+    });
+    expect(out).toBe(blob);
   });
 });

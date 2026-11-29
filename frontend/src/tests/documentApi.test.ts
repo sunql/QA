@@ -161,6 +161,62 @@ describe("api/document", () => {
       "X-Tenant-Id": DEFAULT_TENANT_ID,
     });
   });
+
+  it("searchDocumentsQa 解析 SSE 帧：event 字段推断 kind，onEvent 逐帧回调", async () => {
+    const frames = [
+      'event: qa_meta\ndata: {"total": 3}\n\n',
+      'event: token\ndata: {"text": "供货"}\n\n',
+      'event: qa_citations\ndata: {"items": [1]}\n\n',
+      'event: qa_done\ndata: {"answer": "完成"}\n\n',
+    ];
+    const encoded = frames.map((f) => new TextEncoder().encode(f));
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        encoded.forEach((chunk) => controller.enqueue(chunk));
+        controller.close();
+      },
+    });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(stream, { status: 200 })));
+
+    const events: Array<Record<string, unknown>> = [];
+    await searchDocumentsQa({ question: "q" } as never, (e) => events.push(e as Record<string, unknown>));
+
+    expect(events).toEqual([
+      { total: 3, kind: "meta" },
+      { text: "供货", kind: "token" },
+      { items: [1], kind: "citations" },
+      { answer: "完成", kind: "done" },
+    ]);
+  });
+
+  it("searchDocumentsQa 跨 chunk 帧（\\n\\n 边界分割）与坏 JSON 帧都能正确处理", async () => {
+    const full = 'event: token\ndata: {"text": "A"}\n\nevent: bad\ndata: {broken\n\nevent: error\ndata: {"message": "x"}\n\n';
+    const bytes = new TextEncoder().encode(full);
+    const mid = 30; // 把第一帧切成两半，其余一整块
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(bytes.slice(0, mid));
+        controller.enqueue(bytes.slice(mid));
+        controller.close();
+      },
+    });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(stream, { status: 200 })));
+
+    const events: Array<Record<string, unknown>> = [];
+    await searchDocumentsQa({ question: "q" } as never, (e) => events.push(e as Record<string, unknown>));
+
+    // 坏 JSON 帧被跳过；未知 event 类型（bad）若被解析则归为 error；
+    // 这里只有 token 与 error 两帧成功解析
+    expect(events).toEqual([
+      { text: "A", kind: "token" },
+      { message: "x", kind: "error" },
+    ]);
+  });
+
+  it("searchDocumentsQa 非 2xx ⇒ 抛 HTTP 状态错误", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 500 })));
+    await expect(searchDocumentsQa({ question: "q" } as never, () => undefined)).rejects.toThrow("HTTP 500");
+  });
 });
 // ---------------------------------------------------------------------------
 // 原文阅览 / 向量化（0163）

@@ -14,6 +14,9 @@ import {
   createKpi,
   updateKpi,
   deleteKpi,
+  getDatasourceSuggestions,
+  syncMissingKpi,
+  resyncKpiEmbedding,
 } from "../api/kpiCatalog";
 
 describe("api/kpiCatalog", () => {
@@ -56,5 +59,25 @@ describe("api/kpiCatalog", () => {
     httpMock.delete.mockResolvedValue({});
     await deleteKpi(3);
     expect(httpMock.delete).toHaveBeenCalledWith("/kpi-catalog/3");
+  });
+
+  it("getDatasourceSuggestions GET /kpi-catalog/:id/datasource-suggestions", async () => {
+    httpMock.get.mockResolvedValue({ data: [{ datasourceId: 1 }] });
+    const out = await getDatasourceSuggestions(8);
+    expect(httpMock.get).toHaveBeenCalledWith("/kpi-catalog/8/datasource-suggestions");
+    expect(out).toEqual([{ datasourceId: 1 }]);
+  });
+
+  it("syncMissingKpi POST embeddings/sync-missing", async () => {
+    httpMock.post.mockResolvedValue({ data: { created: 2, removed: 1 } });
+    const out = await syncMissingKpi();
+    expect(httpMock.post).toHaveBeenCalledWith("/kpi-catalog/embeddings/sync-missing");
+    expect(out).toEqual({ created: 2, removed: 1 });
+  });
+
+  it("resyncKpiEmbedding POST /kpi-catalog/:id/embedding", async () => {
+    httpMock.post.mockResolvedValue({});
+    await resyncKpiEmbedding(8);
+    expect(httpMock.post).toHaveBeenCalledWith("/kpi-catalog/8/embedding");
   });
 });

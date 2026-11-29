@@ -25,6 +25,9 @@ export default defineConfig({
       // 排除入口文件与 Playwright E2E 支撑代码（不可在 jsdom 单测中真实执行）
       exclude: [
         "e2e/**",
+        // 构建产物（vite build 输出）不是产品源码，不进覆盖率分母
+        // （本地存在 dist/ 时整目录 0% 函数，会污染 functions 门禁读数）
+        "dist/**",
         "src/main.tsx",
         "src/tests/setup.ts",
         // i18n.ts 是 react-i18next 初始化模块，missingKeyHandler 是 init 回调，不需单测

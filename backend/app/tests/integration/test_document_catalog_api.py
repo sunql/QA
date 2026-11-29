@@ -246,6 +246,8 @@ class TestDocumentCatalogApi:
             DocumentProcessingJob,
             DocumentVersion,
         )
+        from app.domain.models import DocumentCatalog
+        from app.infrastructure.object_storage import sourceObjectExists
         from app.services.document_source_service import objectNameFromStorageUrl
 
         create = await client.post("/api/v1/documents", json={
@@ -257,11 +259,12 @@ class TestDocumentCatalogApi:
         sourceKey = f"s3://{_BUCKET}/{objectName}"
         fakeSourceStorage.objects[(_BUCKET, objectName)] = b"source-bytes"
 
+        v1 = DocumentVersion(
+            catalog_id=doc_id, version_no=1, version_label="v1.0",
+            source_key=sourceKey, status="PUBLISHED",
+        )
         dbSession.add_all([
-            DocumentVersion(
-                catalog_id=doc_id, version_no=1, version_label="v1.0",
-                source_key=sourceKey, status="PUBLISHED",
-            ),
+            v1,
             DocumentVersion(
                 catalog_id=doc_id, version_no=2, version_label="v2.0",
                 source_key=sourceKey, status="SUPERSEDED",
@@ -271,6 +274,12 @@ class TestDocumentCatalogApi:
                 next_run_at=datetime.now(UTC),
             ),
         ])
+        # 关键 Arrange：catalog 的发布指针指向 v1（真实路径几乎总有指针）。
+        # FK `document_catalog.published_version_id` → `document_version.id`
+        # 是 NO ACTION ⇒ 删版本行前必须先清指针，否则 DELETE 抛 FK 违规 500。
+        await dbSession.flush()
+        catalog = await dbSession.get(DocumentCatalog, doc_id)
+        catalog.published_version_id = v1.id
         await dbSession.commit()
 
         resp = await client.delete(f"/api/v1/documents/{doc_id}")
@@ -295,9 +304,13 @@ class TestDocumentCatalogApi:
         assert jobs == []
 
         # ⚠️ MinIO 源对象**不得**动：内容寻址全局共享，可能被其他文档引用。
+        # `sourceObjectExists` 走与生产相同的解析 + `_getClient` 路径（假客户端）。
         parsed = objectNameFromStorageUrl(sourceKey)
         assert parsed == objectName
         assert (_BUCKET, parsed) in fakeSourceStorage.objects, (
+            "删除文档不得删除源对象（内容寻址共享红线）"
+        )
+        assert sourceObjectExists(objectName) is True, (
             "删除文档不得删除源对象（内容寻址共享红线）"
         )
 
@@ -397,8 +410,6 @@ class TestDocumentEntityRelationApi:
 # 防止前端新增分类时漏改后端 Pydantic 枚举导致 422。
 # 真实 PG 上的端到端断言：POST 返回 201 + 回读 body[type] == 提交值。
 # ---------------------------------------------------------------------------
-
-import pytest
 
 
 # 与 frontend/src/types/document.ts 保持一致（前端下拉全集）

@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 
 from fastapi import HTTPException, status
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -329,6 +329,18 @@ class DocumentService:
             ),
             # DELETE 审计契约要求 after=None（test_document_audit 钉住）；
             # 向量清理失败标记挂在 before 的 `_vectorsDeleteFailed` 上，不破坏契约。
+        )
+        # ⚠️ 必须先清发布指针再删版本行：`document_catalog.published_version_id`
+        # → `document_version.id` 的 FK 是 **NO ACTION**（0176）。catalog 指针仍
+        # 指向待删版本行时，DELETE document_version 会抛 FK 违规恒 500 —— 而
+        # Milvus 向量已在上面被销毁（又是半删除态）。存量目录几乎都有指针
+        # （0176 回填 storage_url 的目录 / ARCHIVE_ONLY 即时置位 / Worker 发布置位），
+        # 故必须在同一事务内先置 NULL。会话 autoflush=False：Core UPDATE 立即命中
+        # DB，先于下面的 DELETE。
+        await session.execute(
+            update(DocumentCatalog)
+            .where(DocumentCatalog.id == entity.id)
+            .values(published_version_id=None)
         )
         # ⚠️ 必须先清 job 行再删 catalog：`document_processing_job.catalog_id`
         # → `document_catalog.id` 的 FK 是 **RESTRICT**（无 ondelete，0175 迁移）。

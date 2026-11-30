@@ -195,8 +195,12 @@ class DocumentVersion(Base, TimestampMixin):
 PARSE_STATUS_PENDING = "PENDING"
 PARSE_STATUS_READY = "READY"
 PARSE_STATUS_FAILED = "FAILED"
-#: 块类型（当前仅 text；CHECK 与迁移 0177 逐字一致）
+#: 块类型（CHECK 与迁移 0179 逐字一致）：text = 普通文本；table = 表格结构块
+#: （`table_data` 存行列/表头）；table_row = 表格行级化文本块（供向量检索）。
 BLOCK_TYPE_TEXT = "text"
+BLOCK_TYPE_TABLE = "table"
+BLOCK_TYPE_TABLE_ROW = "table_row"
+BLOCK_TYPE_CHECK = "block_type IN ('text','table','table_row')"
 #: 复核状态机常量（CHECK 与迁移 0177 逐字一致）
 REVIEW_STATUS_AUTO = "AUTO"
 REVIEW_STATUS_CONFIRMED = "CONFIRMED"
@@ -245,6 +249,8 @@ class DocumentParseRun(Base, TimestampMixin):
     supersedes_id: Mapped[int | None] = mapped_column(BigIntFk, nullable=True)
     error_code: Mapped[str | None] = mapped_column(sa.String(64), nullable=True)
     error_message: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    #: 解析引擎维度（docling/paddle/...；None = 旧路径未走 sidecar）
+    engine: Mapped[str | None] = mapped_column(sa.String(32), nullable=True)
 
 
 class DocumentBlock(Base, TimestampMixin):
@@ -261,7 +267,7 @@ class DocumentBlock(Base, TimestampMixin):
         sa.Index("uq_document_block_block_id", "parse_run_id", "block_id", unique=True),
         sa.Index("ix_document_block_review", "parse_run_id", "review_status"),
         sa.CheckConstraint(
-            "block_type IN ('text')", name="ck_document_block_type"
+            BLOCK_TYPE_CHECK, name="ck_document_block_type"
         ),
         sa.CheckConstraint(
             "review_status IN ('AUTO','CONFIRMED','CORRECTED')",
@@ -285,6 +291,17 @@ class DocumentBlock(Base, TimestampMixin):
     original_text: Mapped[str] = mapped_column(sa.Text, nullable=False)
     locator: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     section_path: Mapped[list | None] = mapped_column(JSONB, nullable=True)
+    #: B3 页眉/页脚重复样板标记（跨页重复 >60% 且页首/尾 10% 且 <80 字符）。
+    #: **不删除**该块，只在切分时排除。server_default 保证存量/直插行回退为 false。
+    is_boilerplate: Mapped[bool] = mapped_column(
+        sa.Boolean,
+        nullable=False,
+        default=False,
+        server_default=sa.text("false"),
+        comment="B3 页眉/页脚重复样板（不删除，切分排除）",
+    )
+    #: B2 表格双表征的结构化数据（行列/表头/单元格）；非表格块为 NULL。
+    table_data: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     revision: Mapped[int] = mapped_column(sa.Integer, nullable=False, default=0)
     review_status: Mapped[str] = mapped_column(
         sa.String(16), nullable=False, default=REVIEW_STATUS_AUTO

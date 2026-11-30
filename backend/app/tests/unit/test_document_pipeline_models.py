@@ -169,7 +169,7 @@ def test_document_parse_run_fields_exist() -> None:
     assert cols == {
         "id", "version_id", "run_no", "parser_name", "parser_config_hash",
         "schema_version", "block_count", "page_count", "quality_status",
-        "supersedes_id", "error_code", "error_message",
+        "supersedes_id", "error_code", "error_message", "engine",
         "created_time", "updated_time",
     }
 
@@ -179,6 +179,7 @@ def test_document_block_fields_exist() -> None:
     assert cols == {
         "id", "parse_run_id", "block_no", "block_id", "block_type",
         "text", "original_text", "locator", "section_path",
+        "is_boilerplate", "table_data",
         "revision", "review_status", "reviewed_by", "reviewed_at",
         "created_time", "updated_time",
     }
@@ -188,6 +189,46 @@ def test_document_block_unique_constraints() -> None:
     names = {i.name for i in DocumentBlock.__table__.indexes if i.unique}
     assert "uq_document_block_no" in names
     assert "uq_document_block_block_id" in names
+
+
+# ---------------------------------------------------------------------------
+# 批 2b-i（0179）：块样板标记/表格结构 + run 引擎维度
+# ---------------------------------------------------------------------------
+
+#: block_type 枚举（与迁移 0179 的 ck_document_block_type 同串，逐字钉住）
+_BLOCK_TYPE_ENUM = "block_type IN ('text','table','table_row')"
+
+
+def test_document_block_engine_columns_exist() -> None:
+    cols = {c.name for c in DocumentBlock.__table__.columns}
+    assert {"is_boilerplate", "table_data"} <= cols
+
+
+def test_document_parse_run_engine_column() -> None:
+    assert "engine" in {c.name for c in DocumentParseRun.__table__.columns}
+
+
+def test_block_type_check_includes_table_types() -> None:
+    checks = [c.sqltext for c in DocumentBlock.__table__.constraints
+              if isinstance(c, sa.CheckConstraint)]
+    assert any("table_row" in str(sql) for sql in checks)
+    # 逐字钉住（子串断言发现不了枚举被截断，如漏掉 table_row）
+    assert str(_checkByName(DocumentBlock,
+                            "ck_document_block_type").sqltext) == _BLOCK_TYPE_ENUM, (
+        "block_type CHECK 枚举串与迁移 0179 契约不一致（ORM 侧）"
+    )
+
+
+def test_document_block_engine_columns_contract() -> None:
+    """可空性契约：is_boilerplate 非空（服务端默认 false）；table_data 可空。"""
+    cols = _columns(DocumentBlock)
+    assert cols["is_boilerplate"].nullable is False
+    assert cols["is_boilerplate"].server_default is not None
+    assert "false" in str(cols["is_boilerplate"].server_default.arg)
+    assert cols["table_data"].nullable is True
+    assert cols["table_data"].type.__class__.__name__ == "JSONB"
+    assert _columns(DocumentParseRun)["engine"].nullable is True
+
 
 
 # ---------------------------------------------------------------------------

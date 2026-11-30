@@ -19,6 +19,10 @@ from app.domain.document_pipeline_models import (
     DocumentParseRun,
     DocumentProcessingJob,
     DocumentVersion,
+    GraphicEvidence,
+    GraphicRelation,
+    InspectionItem,
+    ProcessStep,
 )
 from app.domain.enums import DocumentStatus
 from app.domain.exceptions import ConflictError, NotFoundError, ValidationError
@@ -364,6 +368,33 @@ class DocumentService:
         # 违规恒 500（Milvus 向量已销毁 ⇒ 又是半删除态）。MinIO 源对象同样不动。
         versionIds = select(DocumentVersion.id).where(
             DocumentVersion.catalog_id == entity.id
+        )
+        # 批 2b-iii-a：四张作业指导书契约表全部以 **RESTRICT FK** 挂
+        # version/parse_run（graphic_relation 还挂 document_block 与
+        # graphic_evidence；inspection_item 挂 process_step）。首次写入证据后，
+        # 本函数必须先按**完整删除序**清掉它们，否则删 block/run/version 会
+        # 抛 FK 违规恒 500（Milvus 向量已销毁 ⇒ 半删除态）。顺序：
+        #   inspection_item → process_step → graphic_relation →
+        #   graphic_evidence → document_block → document_parse_run →
+        #   document_version。
+        # 子先于父：inspection 依赖 process；relation 依赖 block/evidence。
+        await session.execute(
+            delete(InspectionItem).where(
+                InspectionItem.version_id.in_(versionIds)
+            )
+        )
+        await session.execute(
+            delete(ProcessStep).where(ProcessStep.version_id.in_(versionIds))
+        )
+        await session.execute(
+            delete(GraphicRelation).where(
+                GraphicRelation.version_id.in_(versionIds)
+            )
+        )
+        await session.execute(
+            delete(GraphicEvidence).where(
+                GraphicEvidence.version_id.in_(versionIds)
+            )
         )
         await session.execute(
             delete(DocumentBlock).where(

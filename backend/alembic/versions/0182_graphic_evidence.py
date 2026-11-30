@@ -11,9 +11,11 @@
   CHECK。
 - **RESTRICT FK**（批 2a 删除序红线）：`version_id` → `document_version`、
   `parse_run_id` → `document_parse_run`。**未来删除 document_version 前必须先
-  删除本表**（以及 `graphic_relation`），否则 FK 拒绝删除。删除序：
+  删除本表**（以及 `graphic_relation`），否则 FK 拒绝删除。完整删除序（含既有
+  批 2a 两跳）：
   `inspection_item` → `process_step` → `graphic_relation` →
-  `graphic_evidence` → `document_version`。
+  `graphic_evidence` → `document_block` → `document_parse_run` →
+  `document_version`（`deleteDocument` 已按此序级联）。
 - **纯新建，零回填**：证据由 Task 2 绘图提取器 + Task 4 落表在本次发布后写入。
 - ORM（`app/domain/document_pipeline_models.py` 的 `GraphicEvidence`）与迁移必须
   双向一致（本仓 schema drift 已知坑）。

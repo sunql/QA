@@ -78,6 +78,10 @@ ERROR_CODE_PARSE_PERSIST = "PARSE_PERSIST_FAILED"
 #: 解析器形状标记：与切分实现源码一起进指纹，形状变化 ⇒ 指纹变化。
 _PARSER_CONFIG_MARKER = "text-blocks-v1"
 
+#: Excel 双格式（批 2b-iii-a）：PARSE 段需同时提取绘图/媒体。
+_XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+_XLS_MIME = "application/vnd.ms-excel"
+
 # ---------------------------------------------------------------------------
 # 领取
 # ---------------------------------------------------------------------------
@@ -676,6 +680,71 @@ async def _persistParseRun(
             raise
 
 
+def _spreadsheetSourceType(mimeType: str | None, filename: str) -> str | None:
+    """Spreadsheet → ``graphic_evidence.source_type``；非 Excel ⇒ ``None``。
+
+    xlsx（OOXML）走 ``native_xlsx``；xls（BIFF8）在本批先按 ``converted_xls``
+    分支接入——真实转换由 sidecar（Task 4）完成，转换件仍走同一提取器。
+    后缀兜底：mime 常被上传端报成 octet-stream，扩展名才是稳定信号。
+    """
+    extension = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
+    if mimeType == _XLSX_MIME or extension == "xlsx":
+        return "native_xlsx"
+    if mimeType == _XLS_MIME or extension == "xls":
+        return "converted_xls"
+    return None
+
+
+async def _persistSpreadsheetGraphics(
+    session_factory: async_sessionmaker[AsyncSession],
+    *,
+    versionId: int,
+    parseRunId: int,
+    content: bytes,
+    mimeType: str | None,
+    filename: str,
+) -> None:
+    """Excel PARSE 段：提取绘图对象/媒体并落成 ``graphic_evidence``（短事务）。
+
+    提取逻辑在 ``drawing_extractor``、落表/存储逻辑在 ``graphic_persistence``
+    —— 本函数只是 Worker 侧的接线，避免把绘图解析塞进 900 行的 worker。
+    预算读 ``parseMedia*`` 配置；预算超限/坏包均转 warning（不阻塞解析）。
+    """
+    sourceType = _spreadsheetSourceType(mimeType, filename)
+    if sourceType is None:
+        return
+
+    from app.services.drawing_extractor import extractDrawings
+    from app.services.graphic_persistence import persistGraphics
+
+    settings = getSettings()
+    extraction = extractDrawings(
+        content,
+        maxObjects=settings.parseMediaMaxObjects,
+        maxTotalBytes=settings.parseMediaTotalMaxBytes,
+        maxSingleBytes=settings.parseMediaSingleMaxBytes,
+    )
+    for warning in extraction.warnings:
+        logger.warning("绘图提取 (%s)：%s", filename, warning)
+    if not extraction.graphics:
+        return
+
+    async with session_factory() as session:
+        count = await persistGraphics(
+            session,
+            versionId=versionId,
+            parseRunId=parseRunId,
+            extraction=extraction,
+            sourceType=sourceType,
+        )
+    logger.info(
+        "绘图证据落表 (%s)：%s 行（媒体 %s 个）",
+        filename,
+        count,
+        len(extraction.media),
+    )
+
+
 async def _executePipeline(
     session_factory: async_sessionmaker[AsyncSession],
     *,
@@ -736,7 +805,7 @@ async def _executePipeline(
     #     批 0 退避重跑整条管线（而不是卡在 INDEX 又没块）。
     #     无版本行的存量目录（version_id NULL）跳过：没有可挂载的版本。
     if snapshot["version_id"] is not None:
-        await _persistParseRun(
+        parseRun = await _persistParseRun(
             session_factory,
             versionId=snapshot["version_id"],
             blocks=blocks,
@@ -744,6 +813,15 @@ async def _executePipeline(
             parserConfigHash=_parseConfigHash(),
             engine=routed.engineUsed,
             perPage=routed.perPage,
+        )
+        # 批 2b-iii-a：Excel 绘图/媒体证据（run 已落库 ⇒ 有 parse_run_id 可挂）。
+        await _persistSpreadsheetGraphics(
+            session_factory,
+            versionId=snapshot["version_id"],
+            parseRunId=parseRun.id,
+            content=content,
+            mimeType=snapshot["mime_type"],
+            filename=filename,
         )
 
     async with session_factory() as session:

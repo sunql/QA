@@ -363,9 +363,11 @@ class RetrievalEvalRun(Base, TimestampMixin):
 # 四表全部以 RESTRICT FK 挂 ``document_version`` / ``document_parse_run``：
 # 删除序红线（批 2a）——新表必须先于 version 删除，否则 FK 拒绝删除。
 # 表间依赖序：graphic_relation → graphic_evidence / document_block；
-# inspection_item → process_step。未来删除 document_version 时的顺序：
+# inspection_item → process_step。未来删除 document_version 时的完整顺序
+# （含既有批 2a 两跳）：
 # inspection_item → process_step → graphic_relation → graphic_evidence →
-# document_version（见迁移 0182/0183 docstring）。
+# document_block → document_parse_run → document_version
+# （见迁移 0182/0183 docstring）。
 # ---------------------------------------------------------------------------
 
 #: 绘图锚点类型（CHECK 与迁移 0182 逐字一致）

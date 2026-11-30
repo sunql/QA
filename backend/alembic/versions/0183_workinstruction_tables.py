@@ -15,11 +15,12 @@
   `document_parse_run`；`graphic_relation.step_block_id` → `document_block`、
   `graphic_relation.evidence_id` → `graphic_evidence`、
   `inspection_item.process_step_id` → `process_step`。**未来删除
-  document_version 前必须先删除四张新表**。完整删除序：
+  document_version 前必须先删除四张新表**。完整删除序（含既有批 2a 两跳）：
   `inspection_item` → `process_step` → `graphic_relation` →
-  `graphic_evidence` → `document_version`（本迁移的 downgrade 先删
-  `inspection_item`，再删 `process_step`/`graphic_relation`；`graphic_evidence`
-  由 0182 downgrade 删除）。
+  `graphic_evidence` → `document_block` → `document_parse_run` →
+  `document_version`（本迁移的 downgrade 先删 `inspection_item`，再删
+  `process_step`/`graphic_relation`；`graphic_evidence` 由 0182 downgrade
+  删除；block/run 由既有删除路径处理）。
 - ORM（`app/domain/document_pipeline_models.py` 的 `GraphicRelation` /
   `ProcessStep` / `InspectionItem`）与迁移必须双向一致（本仓 schema drift 已知坑）。
 

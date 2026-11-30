@@ -78,13 +78,18 @@ async def _collectBlocks(pdfBytes: bytes) -> list[TextBlock]:
 
 
 # ---------------------------------------------------------------------------
-# 1. 回归底线：URL 空 = 现状
+# 1. 回归底线：URL 空 = 现状；URL 开 + 纯文字档 = 与现状逐块一致
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
 async def test_empty_url_is_equivalent_to_current_parser_on_corpus() -> None:
-    """A5 真实语料：URL 空 ⇒ 与现路径块级一致（engineUsed=None）。"""
+    """A5 真实语料：URL 空 ⇒ 与现路径块级一致（engineUsed=None）。
+
+    这是 **URL 空委托**的用例（``parsePdfRouted`` 直接调 ``parse_document``）——
+    它锁的是「开关关闭 = 零行为变化」，**不是**路由抽取器与现状的等价性；
+    后者的验收线见下方 ``test_routed_text_layer_path_is_block_equivalent_to_legacy``。
+    """
 
     corpus = _CORPUS_DIR / "contract_001.pdf"
     assert corpus.exists(), f"A5 语料缺失：{corpus}"
@@ -106,6 +111,55 @@ async def test_empty_url_is_equivalent_to_current_parser_on_multipage() -> None:
     current = await _collectBlocks(content)
 
     assert routed.blocks == current
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "label",
+    ["a5-corpus", "synthetic-3page"],
+)
+async def test_routed_text_layer_path_is_block_equivalent_to_legacy(
+    monkeypatch: pytest.MonkeyPatch, label: str
+) -> None:
+    """**真等价验收线**：URL 开、纯文字档 ⇒ 路由抽取器输出 == 现状 ``parse_document``。
+
+    与上方 URL 空的用例不同，本用例强制走**生产路由路径**
+    （``extractTextLayerPerPage`` + ``_blocksFromPageText``），且断言块级
+    （页码/段号/章节/文本）与 legacy 完全一致。若有人改动逐页段号或页序，
+    这里会立刻变红 —— 否则「URL 打开后 chunk 的 page_number/paragraphNo
+    漂移」会静默穿过全套测试。
+
+    纯文字档 ⇒ 没有无文字页，sidecar 一次都不会被调用（用 boom 证明）。
+    """
+
+    _enableRouting(monkeypatch)
+
+    async def boom(*args: Any, **kwargs: Any) -> EnginePageResult:
+        raise AssertionError("纯文字档的等价性用例不得调用 sidecar")
+
+    monkeypatch.setattr(parse_engine_client, "parsePages", boom)
+
+    if label == "a5-corpus":
+        corpus = _CORPUS_DIR / "contract_001.pdf"
+        assert corpus.exists(), f"A5 语料缺失：{corpus}"
+        content = corpus.read_bytes()
+        filename = corpus.name
+    else:
+        content = _makePdf(["第一页正文", "第二页正文", "第三页正文"])
+        filename = "synthetic-3page.pdf"
+
+    routed = await parsePdfRouted(content, "application/pdf", filename)
+    legacy = await _collectBlocks(content)
+
+    # 块级全等：text/page_number/section_name/paragraph_no（含扩展默认字段）
+    assert routed.blocks == legacy
+    # perPage 按原页号升序、每页一条，且全部走文字层（没有一页落到引擎）
+    assert [entry["page"] for entry in routed.perPage] == sorted(
+        {block.page_number for block in routed.blocks}
+    )
+    assert {entry["sourceMethod"] for entry in routed.perPage} == {"text_layer"}
+    assert routed.engineUsed == "docling", "URL 开 ⇒ 记录路由目标（Task 4 区分实调）"
+    assert routed.fallbackUsed is False
 
 
 # ---------------------------------------------------------------------------
@@ -188,7 +242,9 @@ async def test_pure_text_pdf_never_calls_sidecar(
 
     routed = await parsePdfRouted(content, "application/pdf", "text.pdf")
 
+    # 硬编码单点断言（防止两个实现一起漂） + 与 legacy 的块级等价（真验收线）
     assert [b.text for b in routed.blocks] == ["只有文字"]
+    assert routed.blocks == await parse_document(content, "application/pdf", "text.pdf")
     assert routed.perPage == [
         {"page": 1, "sourceMethod": "text_layer", "chars": 4, "ms": 0}
     ]

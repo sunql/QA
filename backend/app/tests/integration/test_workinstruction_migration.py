@@ -42,8 +42,9 @@ _COLUMNS = {
     "graphic_evidence": {
         "id", "version_id", "parse_run_id", "sheet_name", "cell_range",
         "object_id", "anchor_type", "page_coords", "object_role",
-        "media_key", "preview_key", "source_type", "confirmation_status",
-        "media_sha256", "media_size", "created_time", "updated_time",
+        "extracted_text", "media_key", "preview_key", "source_type",
+        "confirmation_status", "media_sha256", "media_size",
+        "created_time", "updated_time",
     },
     "graphic_relation": {
         "id", "version_id", "parse_run_id", "step_block_id", "figure_no",

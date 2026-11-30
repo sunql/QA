@@ -440,6 +440,9 @@ class GraphicEvidence(Base, TimestampMixin):
     )
     #: 推断角色（照片/示意图/标注/箭头……2b-iii-b 精化，本批记 raw）
     object_role: Mapped[str | None] = mapped_column(sa.String(32), nullable=True)
+    #: 图形文字（DrawingML ``a:t`` 片段拼接）或 OCR 文本（0184 补列）；
+    #: 两者都无时 NULL。**不塞 page_coords**——坐标 JSONB 不是文本落点。
+    extracted_text: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
     #: MinIO 原媒体 key（SHA-256 哈希命名）；纯形状/连线无媒体时为 NULL
     media_key: Mapped[str | None] = mapped_column(sa.String(512), nullable=True)
     #: 预览 key（可空）

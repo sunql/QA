@@ -123,6 +123,22 @@ class Settings(BaseSettings):
     parseMaxPages: int = Field(default=400, alias="PARSE_MAX_PAGES")
     # 栅格化/引擎输入 DPI；对决时 150/200 两档各测。
     parseDpi: int = Field(default=150, alias="PARSE_DPI")
+    # ===== Excel 作业指导书绘图媒体预算（批 2b-iii-a）=====
+    # 四层预算中的三层由 worker 内绘图提取器执行；转换/渲染超时（第 4 层）
+    # 由 sidecar 承担（PARSE_CONVERT_TIMEOUT_S 用于 XLS→XLSX 转换）。
+    # 超限行为：对象数截断 / 单媒体跳过 / 总量停止（均 warning，不抛）。
+    parseMediaMaxObjects: int = Field(
+        default=200, alias="PARSE_MEDIA_MAX_OBJECTS"
+    )
+    parseMediaTotalMaxBytes: int = Field(
+        default=104857600, alias="PARSE_MEDIA_TOTAL_MAX_BYTES"
+    )
+    parseMediaSingleMaxBytes: int = Field(
+        default=20971520, alias="PARSE_MEDIA_SINGLE_MAX_BYTES"
+    )
+    parseConvertTimeoutS: int = Field(
+        default=300, alias="PARSE_CONVERT_TIMEOUT_S"
+    )
 
     # ===== 安全与限流 =====
     secretKey: str = Field(default="development-insecure-key-change-me", alias="SECRET_KEY")

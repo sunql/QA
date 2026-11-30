@@ -61,3 +61,31 @@ def test_parse_engine_env_overrides(monkeypatch):
     assert settings.parseDocTimeoutS == 900
     assert settings.parseMaxPages == 500
     assert settings.parseDpi == 200
+
+
+def test_parse_media_budget_defaults_match_design():
+    """批 2b-iii-a 绘图媒体预算默认值（spec §预算 / V0.2 §3）。
+
+    提取器侧三层（对象数/总量/单媒体）+ sidecar 转换超时各一个键；默认值
+    与设计逐字一致，部署侧不用改代码即可调。
+    """
+    settings = Settings(_env_file=None)
+
+    assert settings.parseMediaMaxObjects == 200
+    assert settings.parseMediaTotalMaxBytes == 104857600  # 100MB
+    assert settings.parseMediaSingleMaxBytes == 20971520  # 20MB
+    assert settings.parseConvertTimeoutS == 300
+
+
+def test_parse_media_budget_env_overrides(monkeypatch):
+    monkeypatch.setenv("PARSE_MEDIA_MAX_OBJECTS", "50")
+    monkeypatch.setenv("PARSE_MEDIA_TOTAL_MAX_BYTES", "1048576")
+    monkeypatch.setenv("PARSE_MEDIA_SINGLE_MAX_BYTES", "524288")
+    monkeypatch.setenv("PARSE_CONVERT_TIMEOUT_S", "120")
+
+    settings = Settings(_env_file=None)
+
+    assert settings.parseMediaMaxObjects == 50
+    assert settings.parseMediaTotalMaxBytes == 1048576
+    assert settings.parseMediaSingleMaxBytes == 524288
+    assert settings.parseConvertTimeoutS == 120

@@ -306,8 +306,9 @@ def test_graphic_evidence_fields_exist() -> None:
     assert cols == {
         "id", "version_id", "parse_run_id", "sheet_name", "cell_range",
         "object_id", "anchor_type", "page_coords", "object_role",
-        "media_key", "preview_key", "source_type", "confirmation_status",
-        "media_sha256", "media_size", "created_time", "updated_time",
+        "extracted_text", "media_key", "preview_key", "source_type",
+        "confirmation_status", "media_sha256", "media_size",
+        "created_time", "updated_time",
     }
 
 
@@ -334,6 +335,14 @@ def test_graphic_evidence_checks_defaults_and_jsonb() -> None:
     assert cols["page_coords"].type.__class__.__name__ == "JSONB"
     # 可空 JSONB 规则：none_as_null=True，否则 None 落 JSON null 而非 SQL NULL
     assert cols["page_coords"].type.none_as_null is True
+
+
+def test_graphic_evidence_extracted_text_column() -> None:
+    """0184：形状文字/OCR 文本落 ``extracted_text``（可空 Text），不塞 page_coords。"""
+    cols = _columns(GraphicEvidence)
+    assert "extracted_text" in cols, "graphic_evidence 必须有 extracted_text 列"
+    assert cols["extracted_text"].nullable is True
+    assert cols["extracted_text"].type.__class__.__name__ == "Text"
 
 
 def test_graphic_evidence_restrict_fks() -> None:

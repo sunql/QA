@@ -227,6 +227,8 @@ def test_document_block_engine_columns_contract() -> None:
     assert "false" in str(cols["is_boilerplate"].server_default.arg)
     assert cols["table_data"].nullable is True
     assert cols["table_data"].type.__class__.__name__ == "JSONB"
+    # 可空 JSONB 规则：none_as_null=True，否则 None 落 JSON null 而非 SQL NULL
+    assert cols["table_data"].type.none_as_null is True
     assert _columns(DocumentParseRun)["engine"].nullable is True
 
 

@@ -301,7 +301,12 @@ class DocumentBlock(Base, TimestampMixin):
         comment="B3 页眉/页脚重复样板（不删除，切分排除）",
     )
     #: B2 表格双表征的结构化数据（行列/表头/单元格）；非表格块为 NULL。
-    table_data: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    #: ⚠️ 可空 JSONB 必须 `none_as_null=True`：否则 Python None 被序列化成 JSON
+    #: `null` 而非 SQL NULL，`WHERE table_data IS NULL` 查不到行（Task 4 的 B2
+    #: 提取器对「识别到表格但未解析成功」会合法产出 None）。
+    table_data: Mapped[dict | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
     revision: Mapped[int] = mapped_column(sa.Integer, nullable=False, default=0)
     review_status: Mapped[str] = mapped_column(
         sa.String(16), nullable=False, default=REVIEW_STATUS_AUTO

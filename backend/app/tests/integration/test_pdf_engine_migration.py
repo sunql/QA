@@ -271,11 +271,13 @@ async def test_0179_downgrade_restores_old_block_type_check(client, dbSession) -
 
         # 回滚失败事务后再断言旧 CHECK 的原文（同名约束被恢复，而非多出一条）。
         # 注意 PG 会把 `IN ('text')` 规范化为 `= 'text'`，故不断言原字符串。
+        # conrelid 限定到 document_block，防同名约束出现在别的表时误取。
         await dbSession.rollback()
         checkText = await _scalar(
             dbSession,
             "SELECT pg_get_constraintdef(oid) FROM pg_constraint "
-            "WHERE conname = 'ck_document_block_type'",
+            "WHERE conname = 'ck_document_block_type' "
+            "AND conrelid = 'document_block'::regclass",
         )
         assert "'text'" in str(checkText), (
             f"0178 的 block_type CHECK 未恢复旧枚举：{checkText!r}"
@@ -298,3 +300,42 @@ async def test_0179_downgrade_restores_old_block_type_check(client, dbSession) -
     finally:
         await dbSession.rollback()
         _alembic(url, "upgrade", "head")
+
+
+@pytest.mark.asyncio
+async def test_table_data_none_serializes_as_sql_null(client, dbSession) -> None:
+    """可空 JSONB 规则：``table_data=None`` 必须落 SQL NULL，而非 JSON ``null``。
+
+    否则 ``WHERE table_data IS NULL`` 查不到行、``IS NOT NULL`` 误计
+    （Task 4 的 B2 提取器对「识别到表格但未解析成功」会合法产出 None）。
+    """
+    from app.domain.document_pipeline_models import BLOCK_TYPE_TABLE, DocumentBlock
+
+    versionId = await _seedVersion(dbSession)
+    runId = await _insertRun(dbSession, versionId, engine="docling")
+    block = DocumentBlock(
+        parse_run_id=runId,
+        block_no=1,
+        block_id="b-001",
+        block_type=BLOCK_TYPE_TABLE,
+        text="t",
+        original_text="t",
+        table_data=None,
+    )
+    dbSession.add(block)
+    await dbSession.flush()
+
+    isSqlNull = await _scalar(
+        dbSession,
+        "SELECT (table_data IS NULL) FROM document_block WHERE id = :id",
+        {"id": block.id},
+    )
+    assert isSqlNull is True, "table_data=None 必须落 SQL NULL（none_as_null）"
+    jsonNullCount = await _scalar(
+        dbSession,
+        "SELECT count(*) FROM document_block "
+        "WHERE id = :id AND table_data = 'null'::jsonb",
+        {"id": block.id},
+    )
+    assert jsonNullCount == 0, "table_data 不得序列化为 JSON null"
+    await dbSession.rollback()

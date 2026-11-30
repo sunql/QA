@@ -93,6 +93,22 @@ class Settings(BaseSettings):
         default=5, alias="DOCUMENT_WORKER_POLL_SECONDS"
     )
 
+    # ===== 文档管线（批 2b-i：PDF 引擎 sidecar）=====
+    # sidecar HTTP 基地址（如 http://parse-engine:8100）。默认空 = 关闭逐页
+    # 路由、行为与现状逐字节一致 ⇒ 部署即灰度：先传镜像，再改这个开关。
+    parseEngineUrl: str = Field(default="", alias="PARSE_ENGINE_URL")
+    # 路由指向的候选引擎：docling | paddle。对决（Task 5）后指向胜者。
+    parseEngineName: str = Field(default="docling", alias="PARSE_ENGINE_NAME")
+    # 预算三件套 + DPI：sidecar 与 worker 各执行一层（两层不合并）。
+    # 单页 OCR 超时（秒）：该页标 failed，其余页照常。
+    parsePageTimeoutS: int = Field(default=20, alias="PARSE_PAGE_TIMEOUT_S")
+    # 整档总时长（秒）：已完成页照常返回，未完成页标 failed。
+    parseDocTimeoutS: int = Field(default=600, alias="PARSE_DOC_TIMEOUT_S")
+    # 页数上限：超限截断并明确标记（不冒充完整）。
+    parseMaxPages: int = Field(default=400, alias="PARSE_MAX_PAGES")
+    # 栅格化/引擎输入 DPI；对决时 150/200 两档各测。
+    parseDpi: int = Field(default=150, alias="PARSE_DPI")
+
     # ===== 安全与限流 =====
     secretKey: str = Field(default="development-insecure-key-change-me", alias="SECRET_KEY")
     # 会话累计成本预算：超过后强制降级到最便宜模型。

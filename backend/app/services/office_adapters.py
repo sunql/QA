@@ -161,6 +161,26 @@ def _columnLetter(colIndex: int) -> str:
     return letters
 
 
+def _columnIndexFromRef(cellRef: str) -> int | None:
+    """单元格引用 ``"C12"`` → 1-based 列号（``C`` → 3）；无字母返回 None。
+
+    稀疏写入的导出（WPS / BI 工具）常用 ``<c r="C1">`` 而省略中间的 B 列
+    ``<c>`` —— 若按出现顺序编号，C1 会被错配到 B 列、值与标签错位。
+    """
+    letters = ""
+    for char in cellRef:
+        if char.isalpha():
+            letters += char
+        else:
+            break
+    if not letters:
+        return None
+    colIndex = 0
+    for char in letters.upper():
+        colIndex = colIndex * 26 + (ord(char) - ord("A") + 1)
+    return colIndex
+
+
 def _cellRange(
     topRow: int, leftCol: int, bottomRow: int, rightCol: int
 ) -> str:
@@ -376,8 +396,10 @@ def _blocksFromOpenpyxlWorkbook(wb: object) -> list[TextBlock]:
 
         mergedRegions: list[dict] = []
         for mergedRange in ws.merged_cells.ranges:
-            # openpyxl 对合并区非左上角格读值为 None ⇒ 显式展开到左上角值，
-            # 否则下游拿到一片空白、合并语义丢失。
+            # 值语义 = 只保留左上角值，其余格空（openpyxl 读值本就是 None）。
+            # 合并区间元数据由 mergedRegions 原样携带，不靠复制值再表达 ——
+            # 把 banner（如 A1:E1）复制满整行会让 header/cellRange 被撑大、
+            # 行块出现同一串空标签对。
             topLeft = ws.cell(mergedRange.min_row, mergedRange.min_col).value
             mergedRegions.append(
                 {
@@ -385,11 +407,6 @@ def _blocksFromOpenpyxlWorkbook(wb: object) -> list[TextBlock]:
                     "topLeftValue": _cleanCell(topLeft),
                 }
             )
-            for rowIdx in range(mergedRange.min_row, mergedRange.max_row + 1):
-                for colIdx in range(
-                    mergedRange.min_col, mergedRange.max_col + 1
-                ):
-                    cellValues[(rowIdx, colIdx)] = topLeft
 
         grid = _trimmedGrid(cellValues)
         if grid is None:
@@ -446,6 +463,24 @@ def _parseXlsx(content: bytes) -> list[TextBlock]:
             ) from fallbackError
 
 
+def _openXlsWorkbook(content: bytes) -> object:
+    """打开 BIFF8 工作簿，**带上格式信息**（合并区解析的前提）。
+
+    xlrd 2.x 实测：``sheet.merged_cells`` 只有在 ``formatting_info=True`` 时
+    才被填充；默认 ``False`` 恒为空 ⇒ 合并区会被静默丢失。少数文件不支持
+    格式信息（抛 ``NotImplementedError``）时退回普通打开（数据仍可读，
+    仅合并区拿不到）。
+    """
+    import xlrd
+
+    try:
+        return xlrd.open_workbook(
+            file_contents=content, formatting_info=True
+        )
+    except NotImplementedError:
+        return xlrd.open_workbook(file_contents=content)
+
+
 def _parseXls(content: bytes) -> list[TextBlock]:
     """解析老式 .xls（BIFF8，OLE2 二进制）—— 走 xlrd 2.x。
 
@@ -463,10 +498,10 @@ def _parseXls(content: bytes) -> list[TextBlock]:
     这三种情况给前端一句具体提示（"用 WPS/Excel 另存为 xlsx"），而不是
     笼统的「文件损坏」。
     """
-    try:
-        import xlrd
+    import xlrd
 
-        wb = xlrd.open_workbook(file_contents=content)
+    try:
+        wb = _openXlsWorkbook(content)
     except xlrd.XLRDError as e:
         msg = str(e)
         if "xlsx file" in msg:
@@ -508,9 +543,7 @@ def _parseXls(content: bytes) -> list[TextBlock]:
                     "topLeftValue": _cleanCell(topLeft),
                 }
             )
-            for r in range(rlo, rhi):
-                for c in range(clo, chi):
-                    cellValues[(r + 1, c + 1)] = topLeft
+            # 值只留在左上角；其余格保持 xlrd 读出的空值（不复制填充）。
 
         grid = _trimmedGrid(cellValues)
         if grid is None:
@@ -583,7 +616,8 @@ def _parseXlsxRawFallback(content: bytes) -> list[TextBlock]:
             text = "".join((t.text or "") for t in si.iter(f"{NS}t"))
             shared.append(text)
 
-    # 3. 逐 sheet 抽 cell 值（保留行号/列序，供 cellRange 诚实定位）
+    # 3. 逐 sheet 抽 cell 值（行/列号取 XML 的 ``r`` 引用；缺失才按出现
+    #    顺序补号 —— 稀疏导出会省略中间空格，不能按 ``<c>`` 个数顺排）
     blocks: list[TextBlock] = []
     paragraphNo = 1
     for sheetName, sheetPath in sheetsOrder:
@@ -594,13 +628,19 @@ def _parseXlsxRawFallback(content: bytes) -> list[TextBlock]:
         except ET.ParseError:
             continue
         cellValues: dict[tuple[int, int], object] = {}
+        nextRowNo = 1
         for row in sheetRoot.iter(f"{NS}row"):
+            # ``r`` 缺失时按出现顺序补行号（不能跳过 ⇒ 静默丢数据）。
             rowNo = int(row.get("r") or 0)
             if rowNo <= 0:
-                continue
-            colNo = 0
+                rowNo = nextRowNo
+            nextRowNo = rowNo + 1
+            sequentialCol = 0
             for c in row.findall(f"{NS}c"):
-                colNo += 1
+                sequentialCol += 1
+                # 列号优先取 cell 引用（稀疏导出会省略中间的 ``<c>``）；
+                # 无引用时才退回出现顺序。
+                colNo = _columnIndexFromRef(c.get("r") or "") or sequentialCol
                 t = c.get("t")
                 v = c.find(f"{NS}v")
                 inline = c.find(f"{NS}is")

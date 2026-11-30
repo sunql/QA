@@ -177,7 +177,7 @@ async def test_xlsx_row_level_blocks_with_cell_range() -> None:
 
 
 @pytest.mark.asyncio
-async def test_xlsx_merged_region_preserved_and_expanded_to_top_left() -> None:
+async def test_xlsx_merged_region_kept_top_left_only() -> None:
     from openpyxl import Workbook
 
     wb = Workbook()
@@ -193,8 +193,60 @@ async def test_xlsx_merged_region_preserved_and_expanded_to_top_left() -> None:
     table = next(b for b in blocks if b.block_type == "table")
     merged = table.table_data["mergedRegions"]
     assert merged == [{"range": "A1:B1", "topLeftValue": "合并表头"}]
-    # 非左上角格显式填充左上角值（openpyxl 读值为 None，不填充会丢语义）
-    assert table.table_data["header"] == ["合并表头", "合并表头"]
+    # 值只留在左上角，其余格空（合并区间元数据由 mergedRegions 携带）。
+    # 复制满整行会撑大 header/cellRange，行块出现同一串空标签对。
+    assert table.table_data["header"] == ["合并表头", ""]
+
+
+def _makeSparseRawXlsx() -> bytes:
+    """手工 OOXML：一行里只有 A1 + C1（省略 B1），用于 raw 兜底定位回归。"""
+    import zipfile
+
+    ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+    relNs = (
+        "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    )
+    pkgNs = "http://schemas.openxmlformats.org/package/2006/relationships"
+    workbook = (
+        f'<workbook xmlns="{ns}" xmlns:r="{relNs}">'
+        '<sheets><sheet name="稀疏" sheetId="1" r:id="rId1"/></sheets></workbook>'
+    )
+    rels = (
+        f'<Relationships xmlns="{pkgNs}">'
+        f'<Relationship Id="rId1" Type="{relNs}/worksheet" '
+        'Target="worksheets/sheet1.xml"/></Relationships>'
+    )
+    sheet = (
+        f'<worksheet xmlns="{ns}"><sheetData>'
+        '<row r="1"><c r="A1" t="inlineStr"><is><t>品名</t></is></c>'
+        '<c r="C1" t="inlineStr"><is><t>备注</t></is></c></row>'
+        '<row r="2"><c r="A2" t="inlineStr"><is><t>螺栓</t></is></c>'
+        '<c r="C2" t="inlineStr"><is><t>含税</t></is></c></row>'
+        "</sheetData></worksheet>"
+    )
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr("xl/workbook.xml", workbook)
+        zf.writestr("xl/_rels/workbook.xml.rels", rels)
+        zf.writestr("xl/worksheets/sheet1.xml", sheet)
+    return buf.getvalue()
+
+
+@pytest.mark.asyncio
+async def test_xlsx_raw_fallback_honors_sparse_cell_refs() -> None:
+    """raw 兜底：列号取 ``r`` 引用，稀疏列（A1+C1）不得错配到 B 列。"""
+    from app.services.office_adapters import _parseXlsxRawFallback
+
+    blocks = _parseXlsxRawFallback(_makeSparseRawXlsx())
+    table = next(b for b in blocks if b.block_type == "table")
+    # C1 是第 3 列：中间 B1 为空，值不能挪到 B。
+    assert table.table_data["header"] == ["品名", "", "备注"]
+    assert table.locator["cellRange"] == "A1:C2"
+
+    rowBlock = next(b for b in blocks if b.block_type == "table_row")
+    assert rowBlock.locator["cellRange"] == "A2:C2"
+    assert "品名: 螺栓" in rowBlock.text
+    assert "备注: 含税" in rowBlock.text
 
 
 @pytest.mark.asyncio
@@ -253,7 +305,12 @@ async def test_xlsx_large_sheet_truncation_marked_not_silent() -> None:
 
 @pytest.mark.asyncio
 async def test_xls_biff8_minimal_reading() -> None:
-    """真实 .xls（BIFF8）fixture：xlrd 读值 → table + table_row，共享 locator 形状。"""
+    """真实 .xls（BIFF8）fixture：xlrd 读值 + 合并区 → 与 XLSX 同一形状。
+
+    fixture 由 LibreOffice 从 openpyxl 生成的 xlsx 转出（xlrd 的
+    ``merged_cells`` 只有 ``formatting_info=True`` 才被填充；xlwt 直接写
+    的 .xls 不暴露该记录），含 A2:B2 合并区 ⇒ 覆盖 xlrd 合并区分支。
+    """
     fixturePath = _FIXTURES / "minimal.xls"
     assert fixturePath.exists(), f"missing fixture: {fixturePath}"
 
@@ -266,9 +323,16 @@ async def test_xls_biff8_minimal_reading() -> None:
     table = tableBlocks[0]
     assert table.locator["sheet"] == "客户"
     assert table.table_data["header"] == ["名称", "城市"]
-    assert table.locator["cellRange"] == "A1:B3"
+    assert table.locator["cellRange"] == "A1:B4"
     assert table.locator["visible"] is True
+    # BIFF8 合并区保留；值只留左上角（其余格空）
+    assert table.table_data["mergedRegions"] == [
+        {"range": "A2:B2", "topLeftValue": "合并行"}
+    ]
 
-    assert len(rowBlocks) == 2
+    # row2 = 合并行（A2 有值 / B2 空），row3/row4 = 两家客户
+    assert len(rowBlocks) == 3
     assert rowBlocks[0].locator["cellRange"] == "A2:B2"
-    assert "A 公司" in rowBlocks[0].text and "城市" in rowBlocks[0].text
+    assert "合并行" in rowBlocks[0].text
+    assert rowBlocks[1].locator["cellRange"] == "A3:B3"
+    assert "A 公司" in rowBlocks[1].text and "城市" in rowBlocks[1].text

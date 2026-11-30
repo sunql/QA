@@ -14,11 +14,11 @@
 | 批 1 | 版本表 `document_version` + 发布指针 + 换版 API + Worker 成功后原子发布切换 + 存量回填 | ✅ 已合 main |
 | 批 2a | 解析产物落盘：`document_parse_run` + `document_block`（统一 JSON）+ blocks/review API（CAS 修订链）+ 抽屉轻对照 | ✅ 已合 main |
 | A5 | 检索评估基准：合成语料 40 篇 + golden 60 用例 + 五项指标门槛 + `run_eval.py` + 只读页 | ✅ 已合 main（首跑基线 hit@3=0.982） |
-| 批 2b-i | PDF 引擎对决（Docling vs PaddleOCR sidecar）+ 逐页路由 + B3 打标 + B2 表格双表征 | 🔵 设计定稿（本文「引擎」节） |
+| 批 2b-i | PDF 引擎对决（Docling vs PaddleOCR sidecar）+ 逐页路由 + B3 打标 + B2 表格双表征 | 🟡 本分支实施完成（对决=Paddle 胜，待合 main） |
 | 批 2b-ii | Word 表格 / Excel locator / PPT 适配器 | ⬜ 待 2b-i |
 | 批 3 | Milvus v2（版本化集合）+ index_run + 回退 + 双读迁移 | ⬜ |
 
-## 数据模型（迁移 0175-0178）
+## 数据模型（迁移 0175-0181）
 
 ```
 document_catalog ──(published_version_id)──> document_version ──(version_id)──> document_parse_run
@@ -59,16 +59,47 @@ document_catalog ──(published_version_id)──> document_version ──(ver
   语料重生成先 `--purge-corpus`（否则幂等跳过 = 静默评旧内容）。
 - **生产拒绝**：`APP_ENV=production` 且无 `--allow-prod` ⇒ 退出码 4。
 
-## 引擎（批 2b-i 设计，待实施）
+## 引擎（批 2b-i，已实施）
 
-- **形态**：独立 sidecar 容器 `qa-parse-engine`（Docling + PaddleOCR 两候选并存，HTTP `/parse`）；
-  backend/worker 逐页路由——文字层页直抽、无文字页调引擎、sidecar 不可达降级 pytesseract。
-- **预算**：单页 OCR 20s / 文档总 600s / 页数 400 / DPI 150 可配。
+- **形态**：独立 sidecar `qa-parse-engine`（Docling 2.69.1 + PaddleOCR PP-StructureV3 3.7.0 同镜像，
+  HTTP `/parse`）；worker 逐页路由——文字层页直抽、无文字页调引擎、sidecar 不可达整档降级
+  pytesseract（`sourceMethod` 四态 `text_layer/engine_ocr/failed/tesseract_fallback`）。
+- **预算**：单页 OCR 20s / 文档总 600s / 页数 400 / DPI 150 可配（sidecar 侧强制；worker 600s 是外墙）。
 - **路由开关**：`PARSE_ENGINE_URL`（默认空 = 现状行为）+ `PARSE_ENGINE_NAME`（对决胜者）。
-- **对决判定**（事先写死）：五维（hit@3/MRR/页命中率 + CER + 表格还原 + 耗时）；
-  平局规则 hit@3 → CER → 耗时；败者代码保留在镜像（回滚用）。
 - **B3**：页眉页脚 `is_boilerplate` 打标（跨页重复率 >60% + 页首尾 10% 区域 + <80 字符），切分排除。
 - **B2**：表格双表征——`table_data` JSONB（展示/证据）+ 行级化 `table_row` 块（向量检索）。
+
+### 对决结果（2026-11-30，栅格化 A5 语料）
+
+语料：12 篇清洁栅格文档（合同 1-10 + 制度 1-2，150DPI，文字层已抹除；golden 页号/锚点从 A5
+**逐字继承**）+ 4 篇诊断（水印 / 72DPI / 水印+72DPI / 200DPI 探针，只测质量、不进检索分母）。
+两引擎均走生产逐页路由（`parsePdfRouted`）+ B3/B2 → 12 文档入库 → A5 五指标。
+
+| 维度 | Docling | PaddleOCR |
+|---|---|---|
+| hit@3 / hit@5 | 0.950 / 0.950 | 0.950 / 0.950 |
+| MRR | 0.958 | 0.957 |
+| pageHitRate | 1.000 | 1.000 |
+| negativeRejectRate | 0.750 | 0.750 |
+| CER（对原文字层金标） | 0.0411 | **0.0265** |
+| 表格结构（cellRecall / header / score） | 0.9375 / 1.0 / 0.969 | **1.0 / 1.0 / 1.0** |
+| 页均耗时（本机 amd64 仿真） | 2.84s | 32.7s（**不可比**） |
+| sidecar 内存（近似） | ~3.44GiB | ~3.48GiB |
+
+诊断（水印 / 72DPI / 200DPI）CER：Docling 0.101 / 0.055 / 0.039，Paddle 0.081 / 0.033 / 0.026
+（Paddle 四类噪声均更优）。
+
+**裁决（规则事先写死）**：hit@3 差 0.000 ≤ 2pp ⇒ 打平进 CER；Paddle CER 低 1.46pp > 0.5pp
+⇒ **Paddle 胜**（`decidedBy=cer`）。两引擎 hit@3 均 ≥ A5 门槛 0.933 ⇒ 不触发「都不用」。
+**路由建议 `PARSE_ENGINE_NAME=paddle`**（`PARSE_ENGINE_URL` 仍默认空 = 部署即灰度）。
+
+**Paddle 耗时说明**：本机 Apple Silicon 经 linux/amd64 仿真且镜像关闭 oneDNN，32.7s/页是宿主开销，
+**不参与裁决**（`timingComparable=false`）；原生 amd64 需复测（`run_engine_duel.py
+--paddle-timing-comparable`）。Docling 约 2.8s/页、质量差距小（hit@3 持平、CER 差 1.46pp），
+运维若更看重延迟可在原生复测后人工权衡；败者代码保留在镜像（回滚用）。
+
+复跑：`build_corpus.py --rasterize` → `run_engine_duel.py`（两引擎 × 栅格语料 + 五维表 +
+平局规则 + `retrieval_eval_run.engine`）；A5 回归 `run_eval.py --run`（本批重跑 hit@3=0.982，无退步）。
 
 ## 明确不做 / 后续
 

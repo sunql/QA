@@ -15,6 +15,11 @@
 
 处理任务端点（``{id}/processing`` / ``{id}/jobs``）在
 ``app/api/v1/document_jobs.py``（同 prefix / 同 tags / 同依赖）。
+
+幂等指纹变更（批 2b-ii）：``upload-async`` 的请求指纹纳入 ``parseProfile``。
+部署前生成的旧 intent 指纹不再匹配 ⇒ 跨部署重试会 409。**按裁决接受**：
+幂等键是逐次请求的、兼容窗口只有一个部署期，为旧公式加回退比对会让复杂度
+翻倍而当前没有需要复用的历史 intent。
 """
 
 from __future__ import annotations
@@ -729,6 +734,8 @@ async def uploadDocumentAsync(
         # 4) 幂等：同键同指纹重放回执；同键不同指纹 409
         # parseProfile 进指纹：同幂等键 + 同内容但档位不同是**语义冲突**（409），
         # 不能静默重放成另一个档位的回执。
+        # 兼容窗口（按裁决接受）：旧公式生成的 intent 指纹不再匹配 ⇒ 跨部署
+        # 重试 409。幂等键逐次请求、窗口仅一个部署期，不做旧公式回退比对。
         fingerprint = hashlib.sha256(
             (
                 contentHash
@@ -756,9 +763,11 @@ async def uploadDocumentAsync(
                     status_code=status.HTTP_409_CONFLICT,
                     detail="同幂等键的请求仍在处理中，请稍后重试",
                 )
+            # 指纹还包含 parseProfile ⇒ 两次请求可能内容完全相同、仅档位不同，
+            # 故文案说「请求不同」而不是「内容不同」。
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail="同幂等键但内容不同（幂等冲突）",
+                detail="同幂等键但请求不同（幂等冲突）",
             )
 
         # 5) 内容去重预检（同一文件已入库 ⇒ 409）。

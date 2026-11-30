@@ -577,3 +577,52 @@ async def test_upload_async_invalid_parse_profile_422(
     assert (
         await dbSession.execute(select(DocumentUploadIntent))
     ).scalars().all() == [], "校验失败不得落 intent"
+
+
+async def test_same_key_same_content_different_profile_409(
+    client: AsyncClient,
+    fakeMinio: _FakeMinio,
+    dbSession: AsyncSession,
+    asyncEnabled: None,
+) -> None:
+    """同键**同内容**仅 ``parseProfile`` 不同 ⇒ 409（语义冲突，不得静默重放）。
+
+    ``parseProfile`` 已纳入请求指纹；本用例是它唯一的行为锚点——若未来重构把
+    该值从指纹元组里删掉，这里会变绿成 200 并回放**另一个档位**的回执。
+    zip 字节只生成一次（见 ``test_same_key_same_content_replays_receipt`` 的
+    时间戳说明）。第二次换文件名 ⇒ 产生新的内容寻址对象 ⇒ 必须补偿删除。
+    """
+    from app.domain.document_pipeline_models import DocumentUploadIntent
+
+    body = _docxBytes()
+    first = await _postDocx(
+        client, key="k-profile-conflict", body=body, parseProfile="AUTO"
+    )
+    assert first.status_code == 202, first.text
+    assert first.json()["parseProfile"] == "AUTO"
+
+    second = await _postDocx(
+        client,
+        key="k-profile-conflict",
+        body=body,
+        filename="b.docx",
+        parseProfile="WORK_INSTRUCTION",
+    )
+
+    assert second.status_code == 409, second.text
+    assert "请求不同" in second.text, "内容相同、档位不同 ⇒ 文案不得声称「内容不同」"
+
+    contentHash = hashlib.sha256(body).hexdigest()
+    firstObject = f"sources/{contentHash[:2]}/{contentHash}/t.docx"
+    secondObject = f"sources/{contentHash[:2]}/{contentHash}/b.docx"
+    assert (_BUCKET, firstObject) in fakeMinio.objects, "已提交回执的源文件不得被误删"
+    assert (_BUCKET, secondObject) not in fakeMinio.objects, (
+        "幂等冲突拒绝的请求不得留下孤儿对象"
+    )
+
+    # 首次 intent 保持 COMMITTED + AUTO：冲突请求不得改写它。
+    intent = (
+        await dbSession.execute(select(DocumentUploadIntent))
+    ).scalars().one()
+    assert intent.state == "COMMITTED"
+    assert intent.response_ref["parseProfile"] == "AUTO"

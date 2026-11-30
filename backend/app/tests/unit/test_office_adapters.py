@@ -21,7 +21,51 @@ XLSX_MIME = (
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 )
 XLS_MIME = "application/vnd.ms-excel"
+PPTX_MIME = (
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+)
 _FIXTURES = Path(__file__).resolve().parent.parent / "fixtures"
+
+
+def _makePptx(slides: list[dict]) -> bytes:
+    """在内存构造 PPTX（标题 + 正文 + 可选表格 + 可选备注）。
+
+    ``slides`` 每项：``title``（标题占位符）、``texts``（正文内容占位符
+    的多段）、``table``（二维单元格）、``notes``（演讲者备注）。用
+    「Title and Content」版式（layout 1）——标题占位符与内容占位符都是
+    真实 placeholder，避免测试依赖文本框的手工顺序。
+    """
+    from pptx import Presentation
+    from pptx.util import Inches
+
+    prs = Presentation()
+    for spec in slides:
+        slide = prs.slides.add_slide(prs.slide_layouts[1])
+        title = spec.get("title")
+        if title:
+            slide.shapes.title.text = title
+        texts = spec.get("texts") or []
+        if texts:
+            body = slide.placeholders[1].text_frame
+            body.paragraphs[0].text = texts[0]
+            for text in texts[1:]:
+                body.add_paragraph().text = text
+        tableRows = spec.get("table")
+        if tableRows:
+            rows = len(tableRows)
+            cols = len(tableRows[0])
+            gfx = slide.shapes.add_table(
+                rows, cols, Inches(1), Inches(2), Inches(8), Inches(3)
+            )
+            for rowIndex, row in enumerate(tableRows):
+                for colIndex, cell in enumerate(row):
+                    gfx.table.rows[rowIndex].cells[colIndex].text = cell
+        notes = spec.get("notes")
+        if notes:
+            slide.notes_slide.notes_text_frame.text = notes
+    buf = io.BytesIO()
+    prs.save(buf)
+    return buf.getvalue()
 
 
 def _makeXlsx(sheets: dict[str, list[list[object]]]) -> bytes:
@@ -339,3 +383,133 @@ async def test_xls_biff8_minimal_reading() -> None:
     assert rowBlocks[0].text.count("合并行") == 1
     assert rowBlocks[1].locator["cellRange"] == "A3:B3"
     assert "A 公司" in rowBlocks[1].text and "城市" in rowBlocks[1].text
+
+
+# ---------------------------------------------------------------------------
+# PPTX（批 2b-ii Task 3）：页级拆块 + 真实幻灯片页号 + 页内表格
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_pptx_page_number_is_slide_number() -> None:
+    """``page_number`` = 幻灯片序号（1-based）；修正现状 None。
+
+    每张幻灯片拆成标题块 + 正文块 ⇒ 同一页的块共享页号。
+    """
+    content = _makePptx(
+        [
+            {"title": "培训", "texts": ["第一页内容"]},
+            {"title": "考核", "texts": ["第二页内容"]},
+        ]
+    )
+    blocks = await parse_document(content, PPTX_MIME, "t.pptx")
+    assert [b.page_number for b in blocks] == [1, 1, 2, 2]
+    assert [b.paragraph_no for b in blocks] == [1, 2, 3, 4]
+
+
+@pytest.mark.asyncio
+async def test_pptx_title_block_separate_from_body() -> None:
+    """标题单独成块；正文块不含标题文本（不再合并成一段）。"""
+    content = _makePptx(
+        [{"title": "培训提纲", "texts": ["第一章 概述", "第二章 操作"]}]
+    )
+    blocks = await parse_document(content, PPTX_MIME, "t.pptx")
+
+    assert [b.block_type for b in blocks] == ["text", "text"]
+    titleBlock, bodyBlock = blocks
+    assert titleBlock.text == "培训提纲"
+    assert titleBlock.section_name == "培训提纲"
+    assert titleBlock.section_path == ["培训提纲"]
+    # 正文继承标题作为章节名；标题文本不重复进正文
+    assert bodyBlock.section_name == "培训提纲"
+    assert bodyBlock.section_path == ["培训提纲"]
+    assert "第一章 概述" in bodyBlock.text
+    assert "第二章 操作" in bodyBlock.text
+    assert "培训提纲" not in bodyBlock.text
+    # 同一页的面包屑一致
+    assert titleBlock.page_number == bodyBlock.page_number == 1
+
+
+@pytest.mark.asyncio
+async def test_pptx_table_block_emitted() -> None:
+    """``shape.has_table`` → B2 双表征 table 块（行由 Worker 统一展开）。"""
+    content = _makePptx(
+        [
+            {
+                "title": "参数",
+                "texts": [],
+                "table": [["项目", "值"], ["压力", "0.6MPa"]],
+            }
+        ]
+    )
+    blocks = await parse_document(content, PPTX_MIME, "t.pptx")
+    table = next(b for b in blocks if b.block_type == "table")
+    assert table.table_data["header"] == ["项目", "值"]
+    assert table.table_data["rows"] == [["压力", "0.6MPa"]]
+    assert table.text.startswith("| 项目 | 值 |")
+    assert table.section_name == "参数"
+    assert table.section_path == ["参数"]
+    assert table.page_number == 1
+    # 适配器不展开行（与 DOCX/XLSX 同一边界：expandTableRows 在 Worker 侧）
+    assert not any(b.block_type == "table_row" for b in blocks)
+
+
+@pytest.mark.asyncio
+async def test_pptx_multiple_text_frames_still_merged_into_one_body() -> None:
+    """现状语义保留：页内多个文本框合并为一个正文块（不按框切碎）。"""
+    content = _makePptx(
+        [
+            {
+                "title": "流程",
+                "texts": ["提交申请", "部门审批", "归档"],
+            }
+        ]
+    )
+    blocks = await parse_document(content, PPTX_MIME, "t.pptx")
+    assert len(blocks) == 2
+    assert blocks[1].text == "提交申请\n部门审批\n归档"
+
+
+@pytest.mark.asyncio
+async def test_pptx_table_only_slide_keeps_page_number() -> None:
+    """无标题/无正文的纯表格页：页号仍正确，章节字段留空（不臆造）。"""
+    content = _makePptx(
+        [{"title": "", "texts": [], "table": [["项目", "值"], ["温度", "80℃"]]}]
+    )
+    blocks = await parse_document(content, PPTX_MIME, "t.pptx")
+    assert len(blocks) == 1
+    table = blocks[0]
+    assert table.block_type == "table"
+    assert table.page_number == 1
+    assert table.section_name is None
+    assert table.section_path is None
+
+
+@pytest.mark.asyncio
+async def test_pptx_notes_not_extracted() -> None:
+    """演讲者备注不取（设计稿「需要时提取」推后续批次）。"""
+    content = _makePptx(
+        [
+            {
+                "title": "公开内容",
+                "texts": ["对外要点"],
+                "notes": "演讲者备注：内部机密",
+            }
+        ]
+    )
+    blocks = await parse_document(content, PPTX_MIME, "t.pptx")
+    assert all("内部机密" not in b.text for b in blocks)
+
+
+@pytest.mark.asyncio
+async def test_pptx_empty_slide_skipped_without_renumbering() -> None:
+    """空幻灯片不产块，但不压缩后续页号（页号反映真实幻灯片位置）。"""
+    content = _makePptx(
+        [
+            {"title": "", "texts": []},
+            {"title": "第二页", "texts": ["有内容"]},
+        ]
+    )
+    blocks = await parse_document(content, PPTX_MIME, "t.pptx")
+    assert len(blocks) == 2  # 标题块 + 正文块
+    assert {b.page_number for b in blocks} == {2}

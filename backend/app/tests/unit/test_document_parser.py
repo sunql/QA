@@ -306,7 +306,11 @@ def _makePdfWithTable(rows: list[list[str]]) -> bytes:
 
 
 class TestPptx:
-    """PPTX：每张幻灯片 = 一个 TextBlock，``section_name`` 用 slide 标题。"""
+    """PPTX：每张幻灯片拆成标题块 + 正文块，``page_number`` = 幻灯片序号。
+
+    批 2b-ii 行为变更（原「每张幻灯片 = 一个 TextBlock、page_number=None」）：
+    页级拆块后同一页的块共享页号；**意图保留** —— 每页内容仍全量提取。
+    """
 
     @pytest.mark.asyncio
     async def test_pptx_extracts_slide_title_and_bullets(self) -> None:
@@ -319,24 +323,33 @@ class TestPptx:
             "application/vnd.openxmlformats-officedocument.presentationml.presentation",
             "a.pptx",
         )
-        # 2 张幻灯片 → 2 个块（每张的内容合并为一段）
-        assert len(blocks) == 2
-        assert blocks[0].section_name == "供应商准入"
-        assert "注册资本" in blocks[0].text
-        assert "成立 3 年以上" in blocks[0].text
-        assert blocks[1].section_name == "供应商分级"
-        assert "A/B/C" in blocks[1].text
-        # PPT 没有页概念 → page_number 一律 None；paragraph_no 顺序递增
-        assert all(b.page_number is None for b in blocks)
-        assert [b.paragraph_no for b in blocks] == [1, 2]
+        # 2 张幻灯片 → 每页标题块 + 正文块 = 4 块
+        assert len(blocks) == 4
+        assert [b.page_number for b in blocks] == [1, 1, 2, 2]
+        assert [b.section_name for b in blocks] == [
+            "供应商准入",
+            "供应商准入",
+            "供应商分级",
+            "供应商分级",
+        ]
+        # 标题块即标题原文；正文块含该页全部要点（内容不丢）
+        assert blocks[0].text == "供应商准入"
+        assert "注册资本" in blocks[1].text
+        assert "成立 3 年以上" in blocks[1].text
+        assert blocks[2].text == "供应商分级"
+        assert "A/B/C" in blocks[3].text
+        # paragraph_no 文档内块序号，全局递增
+        assert [b.paragraph_no for b in blocks] == [1, 2, 3, 4]
 
     @pytest.mark.asyncio
     async def test_pptx_fallback_by_extension(self) -> None:
-        """MIME 缺失时仅靠扩展名 .pptx 也能识别。"""
+        """MIME 缺失时仅靠扩展名 .pptx 也能识别（标题块 + 正文块）。"""
         pptx = _makePptx([("标题", ["要点"])])
         blocks = await parse_document(pptx, "application/octet-stream", "a.pptx")
-        assert len(blocks) == 1
+        assert len(blocks) == 2
         assert blocks[0].section_name == "标题"
+        assert blocks[0].text == "标题"
+        assert blocks[1].text == "要点"
 
     @pytest.mark.asyncio
     async def test_pptx_old_binary_format_unsupported(self) -> None:

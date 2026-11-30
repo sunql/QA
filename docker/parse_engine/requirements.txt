@@ -1,0 +1,28 @@
+# qa-parse-engine sidecar dependencies — deliberately SEPARATE from backend.
+# Backend deps must not change (禁新增 backend 依赖). Versions are pinned to
+# what resolved on 2026-11-30 (python 3.12 / linux amd64); see task-2 report.
+#
+# torch/torchvision use the CPU-only wheels from download.pytorch.org (the
+# Dockerfile adds that index). The `+cpu` local version prevents pip from
+# pulling the ~2GB CUDA wheel set from PyPI.
+fastapi==0.141.1
+uvicorn==0.52.1
+pydantic==2.13.4
+pypdf==6.18.0
+pillow==11.3.0
+beautifulsoup4==4.15.0
+numpy==2.3.5
+
+# Candidate A: Docling (layout + TableFormer models downloaded at build time).
+docling==2.69.1
+torch==2.8.0+cpu
+torchvision==0.23.0+cpu
+# Docling's RapidOCR backend needs the onnxruntime engine at inference time;
+# rapidocr does not declare it as a hard dependency. Without this pin, OCR
+# pages fail only at runtime (build warmup would not catch the import).
+onnxruntime==1.23.2
+
+# Candidate B: PaddleOCR PP-StructureV3 (via paddlex[ocr]).
+# paddlepaddle has no linux aarch64 wheel => the image is built linux/amd64.
+paddlepaddle==3.3.1
+paddleocr[doc-parser]==3.7.0

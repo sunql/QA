@@ -1,0 +1,225 @@
+"""PaddleOCR PP-StructureV3 adapter (candidate B).
+
+API mapping (paddleocr 3.7.0 / paddlex 3.7.0):
+- ``PPStructureV3(lang=..., use_doc_orientation_classify=False, ...).predict(input=image)``
+- one result dict per image: ``parsing_res_list`` holds ordered ``LayoutBlock``
+  objects with ``.label`` / ``.content`` / ``.bbox``; ``width`` / ``height`` give
+  the rendered page size used for bbox normalization.
+- table blocks carry HTML in ``block.content``; it is parsed into
+  ``{rows, header}`` (a ``<th>`` row becomes ``header``, otherwise the first row
+  stays in ``rows`` and ``header`` is empty).
+- PDF pages are rendered by us (pypdfium2 at ``dpi``) and passed as a BGR numpy
+  array, so the requested DPI is honored instead of paddlex's fixed 2.0 zoom.
+
+Pipelines cache per ``(lang, tables)`` and load models on first construction.
+Nothing heavy runs at import time; ``GET /health`` must not initialize Paddle.
+"""
+
+from __future__ import annotations
+
+from engines.common import (
+    EngineResult,
+    inferTableHeader,
+    normalizeBbox,
+    parsePagesWithBudget,
+    tableBlock,
+    textBlock,
+)
+
+# Labels that carry no text we can persist; images and charts are skipped.
+_SKIP_LABELS = {"image", "chart"}
+_TABLE_LABEL = "table"
+_SECTION_LABELS = {"doc_title", "paragraph_title"}
+
+_PIPELINES: dict[tuple[str, bool], object] = {}
+_WARMED: set[tuple[str, bool]] = set()
+
+
+def _warmEngine(lang: str, tables: bool) -> None:
+    """Force model loading once per (lang, tables), outside the page timeout."""
+    key = (lang, tables)
+    if key in _WARMED:
+        return
+    import numpy as np
+
+    pipeline = _getPipeline(lang, tables)
+    pipeline.predict(
+        input=np.full((842, 595, 3), 255, dtype=np.uint8),
+        use_table_orientation_classify=False,
+    )
+    _WARMED.add(key)
+
+
+def _getPipeline(lang: str, tables: bool):
+    key = (lang, tables)
+    pipeline = _PIPELINES.get(key)
+    if pipeline is not None:
+        return pipeline
+
+    from paddleocr import PPStructureV3
+
+    pipeline = PPStructureV3(
+        lang=lang,
+        # Every optional stage costs a model download + runtime; the duel only
+        # measures layout/OCR/table, so pin the rest off.
+        use_doc_orientation_classify=False,
+        use_doc_unwarping=False,
+        use_textline_orientation=False,
+        use_seal_recognition=False,
+        use_table_recognition=tables,
+        use_formula_recognition=False,
+        use_chart_recognition=False,
+        use_region_detection=False,
+    )
+    _PIPELINES[key] = pipeline
+    return pipeline
+
+
+def _renderPage(pageBytes: bytes, dpi: int):
+    """Render a single-page PDF to a BGR numpy array at the requested DPI."""
+    import numpy as np
+    import pypdfium2 as pdfium
+
+    document = pdfium.PdfDocument(pageBytes)
+    try:
+        page = document[0]
+        try:
+            image = page.render(scale=float(dpi) / 72.0).to_pil()
+        finally:
+            page.close()
+    finally:
+        document.close()
+
+    rgb = np.asarray(image.convert("RGB"))
+    # PaddleX image pipelines consume cv2-style BGR arrays.
+    return np.ascontiguousarray(rgb[:, :, ::-1])
+
+
+def _tableDataFromHtml(html: str) -> dict | None:
+    from bs4 import BeautifulSoup
+
+    soup = BeautifulSoup(html or "", "html.parser")
+    table = soup.find("table")
+    if table is None:
+        return None
+
+    rows_text: list[list[str]] = []
+    header: list[str] = []
+    for row_index, row in enumerate(table.find_all("tr")):
+        cells = row.find_all(["td", "th"])
+        if not cells:
+            continue
+        texts = [" ".join(cell.get_text(" ", strip=True).split()) for cell in cells]
+        if row_index == 0 and any(cell.name == "th" for cell in cells):
+            header = texts
+            continue
+        rows_text.append(texts)
+
+    if not rows_text and not header:
+        return None
+    return inferTableHeader(rows_text, header)
+
+
+def _htmlPlainText(html: str) -> str:
+    from bs4 import BeautifulSoup
+
+    return " ".join(BeautifulSoup(html or "", "html.parser").get_text(" ", strip=True).split())
+
+
+def _blockField(block, name: str, default=None):
+    """LayoutBlock exposes attributes; be tolerant of dict-shaped results."""
+    value = getattr(block, name, None)
+    if value is None and isinstance(block, dict):
+        value = block.get(name, default)
+    return value if value is not None else default
+
+
+def _parsePage(
+    pageBytes: bytes, page: int, dpi: int, lang: str, tables: bool
+) -> list[dict]:
+    image = _renderPage(pageBytes, dpi)
+    pipeline = _getPipeline(lang, tables)
+    outputs = pipeline.predict(input=image, use_table_orientation_classify=False)
+    if not outputs:
+        return []
+
+    result = outputs[0]
+    try:
+        parsing = result["parsing_res_list"]
+    except (KeyError, TypeError):
+        parsing = getattr(result, "parsing_res_list", None) or []
+    width = float(getattr(result, "width", 0) or image.shape[1])
+    height = float(getattr(result, "height", 0) or image.shape[0])
+
+    blocks: list[dict] = []
+    section: str | None = None
+    for block in parsing:
+        label = str(_blockField(block, "label", "") or "")
+        if label in _SKIP_LABELS:
+            continue
+
+        bbox_px = _blockField(block, "bbox", None)
+        bbox = (
+            normalizeBbox(bbox_px[0], bbox_px[1], bbox_px[2], bbox_px[3], width, height)
+            if bbox_px and len(bbox_px) == 4
+            else None
+        )
+        content = str(_blockField(block, "content", "") or "")
+        if not content.strip() and label != _TABLE_LABEL:
+            continue
+
+        if label == _TABLE_LABEL:
+            table_data = _tableDataFromHtml(content)
+            if table_data is None:
+                plain = _htmlPlainText(content)
+                if plain:
+                    blocks.append(textBlock(plain, page, section, bbox))
+                continue
+            lines: list[str] = []
+            if table_data["header"]:
+                lines.append(" | ".join(table_data["header"]))
+            lines.extend(" | ".join(row) for row in table_data["rows"])
+            blocks.append(
+                tableBlock(
+                    text="\n".join(lines),
+                    page=page,
+                    tableData=table_data,
+                    sectionName=section,
+                    bbox=bbox,
+                )
+            )
+            continue
+
+        text = content.strip()
+        if not text:
+            continue
+        if label in _SECTION_LABELS:
+            section = text
+        blocks.append(
+            textBlock(
+                text=text,
+                page=page,
+                sectionName=None if label in _SECTION_LABELS else section,
+                bbox=bbox,
+            )
+        )
+
+    return blocks
+
+
+def parse(
+    pdfBytes: bytes,
+    dpi: int,
+    *,
+    lang: str = "ch",
+    tables: bool = True,
+) -> EngineResult:
+    """Parse a PDF with PP-StructureV3, one page at a time under budget rules."""
+    return parsePagesWithBudget(
+        pdfBytes,
+        dpi,
+        lambda pageBytes, page, pageDpi: _parsePage(
+            pageBytes, page, pageDpi, lang, tables
+        ),
+        warmupFn=lambda: _warmEngine(lang, tables),
+    )

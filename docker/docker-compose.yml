@@ -273,6 +273,35 @@ services:
         condition: service_healthy
 
 
+  # ===== PDF 解析引擎 sidecar（批 2b-i：Docling + PaddleOCR 双候选）=====
+  # 独立镜像（依赖与 backend 完全不同）；两引擎同镜像并存，对决后保留败者回滚。
+  # - **不加 depends_on**：sidecar 挂了 worker 应降级 pytesseract，而不是起不来；
+  #   Worker 侧也**不应**依赖它（PARSE_ENGINE_URL 空 = 现状行为）。
+  # - 不挂 env_file：sidecar 不需要数据库/LLM 秘密，预算键在这里显式注入即可。
+  # - platform 固定 linux/amd64：paddlepaddle 3.3.1 无 linux/arm64 wheel；
+  #   Apple Silicon 本地走 emulation（首次调用慢属预期）。
+  # - 模型权重在 build 期预下载进镜像（20-40 分钟，勿进 CI）。
+  parse-engine:
+    platform: linux/amd64
+    build:
+      context: .
+      dockerfile: Dockerfile.parse-engine
+    container_name: qa-parse-engine
+    restart: unless-stopped
+    ports:
+      - "8100:8100"
+    environment:
+      PARSE_PAGE_TIMEOUT_S: ${PARSE_PAGE_TIMEOUT_S:-20}
+      PARSE_DOC_TIMEOUT_S: ${PARSE_DOC_TIMEOUT_S:-600}
+      PARSE_MAX_PAGES: ${PARSE_MAX_PAGES:-400}
+      PARSE_DPI: ${PARSE_DPI:-150}
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8100/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
   # ===== React 前端 =====
   frontend:
     build:

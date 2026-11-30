@@ -981,6 +981,38 @@ async def test_pipeline_persists_parse_run_and_blocks(
     assert (await _loadJob(sessionFactory, jobId)).state == "SUCCEEDED"
 
 
+async def test_persist_section_path_passthrough_from_adapter(
+    sessionFactory: async_sessionmaker[AsyncSession],
+) -> None:
+    """批 2b-ii：适配器给出多级 ``section_path`` 时原样落 JSONB 列。
+
+    无 ``section_path`` 的块仍按批 2a 的单级语义回落（见上一条用例）。
+    """
+
+    from app.services.document_parser import TextBlock
+
+    _catalogId, versionId = await _seedVersionedCatalog(sessionFactory)
+    blocks = [
+        TextBlock(
+            "1.1 交付",
+            1,
+            "1.1 交付",
+            1,
+            section_path=["第一章", "1.1 交付"],
+        ),
+    ]
+    run = await _persistParseRun(
+        sessionFactory,
+        versionId=versionId,
+        blocks=blocks,
+        pageCount=None,
+        parserConfigHash="0" * 64,
+    )
+    rows = await _loadBlocks(sessionFactory, run.id)
+    assert len(rows) == 1
+    assert rows[0].section_path == ["第一章", "1.1 交付"]
+
+
 async def test_persist_failure_marks_run_failed_and_retry_creates_new_run(
     sessionFactory: async_sessionmaker[AsyncSession],
     monkeypatch: pytest.MonkeyPatch,

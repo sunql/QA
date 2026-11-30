@@ -613,10 +613,14 @@ async def _persistParseRun(
                             text=textBlock.text,
                             original_text=textBlock.text,
                             locator=locator,
+                            # 批 2b-ii：DOCX 适配器给出多级标题路径时原样落库；
+                            # 其余格式无 section_path ⇒ 保持批 2a 的单级语义。
                             section_path=(
-                                [textBlock.section_name]
-                                if textBlock.section_name
-                                else None
+                                list(textBlock.section_path)
+                                if getattr(textBlock, "section_path", None)
+                                else ([textBlock.section_name]
+                                      if textBlock.section_name
+                                      else None)
                             ),
                             # B3：样板块不删除，标记后供切分排除 / UI 灰显。
                             is_boilerplate=bool(

@@ -1,16 +1,18 @@
-"""A5 合成语料生成器契约单测（Task 2）。
+"""A5 合成语料生成器契约单测（Task 2 + 批 2b-ii Task 5）。
 
-断言五组契约：
+断言六组契约：
 
 1. **确定性** —— 同 seed 两跑，``golden.json`` 完全一致，且**提取文本**一致。
-   docx/pdf 字节里嵌着生成时间戳，两跑字节必然不同，所以只能比文本；
-   拿字节做断言会在 CI 上随机红。
-2. **覆盖度** —— 40 篇语料、60 用例，类型分布与 brief 一致，业务编号连续。
+   docx/pdf/xlsx/pptx 字节里嵌着生成时间戳，两跑字节必然不同，所以只能比
+   文本；拿字节做断言会在 CI 上随机红。
+2. **覆盖度** —— 55 篇语料、85 用例，类型分布与 brief 一致，业务编号连续。
 3. **难点用例真实存在** —— 跨页条款、近似干扰对（共享供应商/物料/金额，
    仅费率不同）、Excel 用例只给段号、负例不期望文档。
 4. **检索有效性** —— 问题里不得出现 ``DOC-EVAL-`` 业务编号或文档标题；
    每个问题提到的业务属性只命中期望文档（生成期已强制校验，这里复核）。
-5. **已提交产物自洽** —— 用 golden 里的 ``locatorAnchors`` 在仓库内已提交的
+5. **三格式产物形状** —— Word 表格合同含表格块 + 标题栈；xlsx 含合并区 +
+   行级块；PPT 块带真实幻灯片页号；用例定位字段符合 spec §A5 约定。
+6. **已提交产物自洽** —— 用 golden 里的 ``locatorAnchors`` 在仓库内已提交的
    corpus 上复算页号/段号，防止陈旧或只提交了一半的产物混过 CI。
 
 纯单测：不碰 DB / Milvus，只跑生成器 + 文档解析回读。
@@ -27,12 +29,15 @@ from pathlib import Path
 import pytest
 
 from app.services.document_parser import parse_document
+from app.services.office_adapters import _parseDocx, _parseXlsx
+from app.services.pptx_adapter import _parsePptx
 from scripts.eval.build_corpus import (
     _docxParagraphsWith,
     _pdfPagesWith,
     buildCorpus,
     validateAttributeUniqueness,
 )
+from scripts.eval.corpus_common import _pptxPagesWith, _xlsxRowParagraphsWith
 from scripts.eval.corpus_specs import (
     DISTRACTOR_MATERIAL,
     DISTRACTOR_PAIR,
@@ -40,14 +45,22 @@ from scripts.eval.corpus_specs import (
 )
 
 DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+PPTX_MIME = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
 BUSINESS_ID_RE = re.compile(r"DOC-EVAL-")
 CONTRACT_NO_RE = re.compile(r"HT-\d{4}-\d{4}")
 RATE_RE = re.compile(r"每日 ([\d.]+%)")
 COMMITTED_EVAL_DIR = Path(__file__).resolve().parents[3] / "scripts" / "eval"
+OFFICE_MIME_BY_SUFFIX = {
+    ".pdf": "application/pdf",
+    ".docx": DOCX_MIME,
+    ".xlsx": XLSX_MIME,
+    ".pptx": PPTX_MIME,
+}
 
 
 def _mimeFor(path: Path) -> str:
-    return "application/pdf" if path.suffix.lower() == ".pdf" else DOCX_MIME
+    return OFFICE_MIME_BY_SUFFIX[path.suffix.lower()]
 
 
 def _extractedTexts(files: list[Path]) -> list[tuple[str, list[tuple[str, int | None, int | None]]]]:
@@ -82,21 +95,24 @@ def test_build_corpus_is_deterministic(tmp_path: Path) -> None:
 
 def test_build_corpus_coverage(corpus) -> None:
     assert corpus.golden["version"] == 1
-    assert len(corpus.files) == 40
-    assert len({p.name for p in corpus.files}) == 40
+    assert len(corpus.files) == 55
+    assert len({p.name for p in corpus.files}) == 55
     assert all(p.is_file() for p in corpus.files)
 
     cases = corpus.golden["cases"]
-    assert len(cases) == 60
+    assert len(cases) == 85
     types = Counter(c["type"] for c in cases)
     assert types["contract"] == 22
     assert types["policy"] == 20
     assert types["excel"] == 14
+    assert types["word_table"] == 10
+    assert types["spreadsheet"] == 5
+    assert types["deck"] == 10
     assert types["negative"] == 4
 
-    # 业务编号连续且带前缀（DOC-EVAL-001..040）
+    # 业务编号连续且带前缀（DOC-EVAL-001..055）
     docIds = [d["id"] for d in corpus.golden["documents"]]
-    assert docIds == [f"DOC-EVAL-{i:03d}" for i in range(1, 41)]
+    assert docIds == [f"DOC-EVAL-{i:03d}" for i in range(1, 56)]
 
     positiveDocs = [c["expectedDocuments"][0] for c in cases if not c["negative"]]
     assert all(i.startswith("DOC-EVAL-") for i in positiveDocs)
@@ -124,6 +140,63 @@ def test_build_corpus_hard_cases(corpus) -> None:
 
     # 每篇文档在 golden 里都有元数据，且密级 L1/L2/L3 均出现
     assert {d["securityLevel"] for d in corpus.golden["documents"]} == {"L1", "L2", "L3"}
+
+
+def test_new_format_case_conventions(corpus) -> None:
+    """类 4-6 篇、用例定位字段符合 spec §A5（Word/xlsx 用段号，PPT 用页号）。"""
+    documents = corpus.golden["documents"]
+    byType = Counter(d["type"] for d in documents)
+    assert byType["word_table"] == 5
+    assert byType["spreadsheet"] == 5
+    assert byType["deck"] == 5
+
+    suffixByType = {"word_table": ".docx", "spreadsheet": ".xlsx", "deck": ".pptx"}
+    for document in documents:
+        if document["type"] in suffixByType:
+            assert document["filename"].endswith(suffixByType[document["type"]])
+
+    cases = corpus.golden["cases"]
+    wordCases = [c for c in cases if c["type"] == "word_table"]
+    sheetCases = [c for c in cases if c["type"] == "spreadsheet"]
+    deckCases = [c for c in cases if c["type"] == "deck"]
+
+    # Word / xlsx 无页码 ⇒ 只给段号（DOCX 是块号，xlsx 是行级块号）
+    for case in wordCases + sheetCases:
+        assert case["expectedPages"] == []
+        assert len(case["expectedParagraphs"]) >= 1
+        assert case["locatorAnchors"]
+    # PPT 有真实幻灯片页号 ⇒ expectedPages 非空、expectedParagraphs 为空
+    for case in deckCases:
+        assert case["expectedParagraphs"] == []
+        assert len(case["expectedPages"]) >= 1
+        assert case["locatorAnchors"]
+
+
+def test_office_format_artifacts_parse_shape(corpus) -> None:
+    """三格式产物经真实适配器解析后呈现预期形状（表格/合并区/真实页号）。"""
+    documents = [d for d in corpus.golden["documents"] if d["type"] in ("word_table", "spreadsheet", "deck")]
+    paths = {p.name: p for p in corpus.files}
+
+    def _firstPath(docType: str) -> Path:
+        document = next(d for d in documents if d["type"] == docType)
+        return paths[document["filename"]]
+
+    wordBlocks = _parseDocx(_firstPath("word_table").read_bytes())
+    assert any(block.block_type == "table" for block in wordBlocks), "Word 表格被丢弃"
+    assert any(block.section_path for block in wordBlocks), "Word 标题层级未进 section_path"
+
+    sheetBlocks = _parseXlsx(_firstPath("spreadsheet").read_bytes())
+    tableBlocks = [b for b in sheetBlocks if b.block_type == "table"]
+    assert tableBlocks, "xlsx 未产 table 块"
+    assert any(t.table_data and t.table_data.get("mergedRegions") for t in tableBlocks), "xlsx 合并表头未保留"
+    assert any(block.block_type == "table_row" for block in sheetBlocks), "xlsx 未产行级块"
+
+    deckBlocks = _parsePptx(_firstPath("deck").read_bytes())
+    assert deckBlocks and all(block.page_number is not None for block in deckBlocks), (
+        "PPT 块缺少真实幻灯片页号"
+    )
+    assert any(block.block_type == "table" for block in deckBlocks), "PPT 页内表格未识别"
+    assert max(block.page_number for block in deckBlocks) == 6  # 标题页 + 4 正文页 + 表格页
 
 
 def test_distractor_pair_properties(corpus) -> None:
@@ -200,7 +273,7 @@ def test_committed_artifacts_match_golden() -> None:
 
     assert golden["version"] == 1
     documents = golden["documents"]
-    assert len(documents) == 40
+    assert len(documents) == 55
     corpusDir = COMMITTED_EVAL_DIR / "corpus"
     onDisk = {p.name for p in corpusDir.iterdir() if p.is_file()}
     assert onDisk == {d["filename"] for d in documents}
@@ -215,7 +288,12 @@ def test_committed_artifacts_match_golden() -> None:
         assert case["locatorAnchors"], case["id"]
         document = docsById[case["expectedDocuments"][0]]
         path = corpusDir / document["filename"]
-        if document["type"] == "excel":
+        docType = document["type"]
+        if docType in ("excel", "word_table"):
             assert _docxParagraphsWith(path, case["locatorAnchors"]) == case["expectedParagraphs"]
+        elif docType == "spreadsheet":
+            assert _xlsxRowParagraphsWith(path, case["locatorAnchors"]) == case["expectedParagraphs"]
+        elif docType == "deck":
+            assert _pptxPagesWith(path, case["locatorAnchors"]) == case["expectedPages"]
         else:
             assert _pdfPagesWith(path, case["locatorAnchors"]) == case["expectedPages"]

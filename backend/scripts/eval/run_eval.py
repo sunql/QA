@@ -90,6 +90,10 @@ DEFAULT_RESULTS_DIR = _EVAL_DIR / "results"
 _MIME_BY_SUFFIX = {
     ".pdf": "application/pdf",
     ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    ".pptx": (
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+    ),
 }
 
 #: searchFn 注入点：与 RagService.searchDocuments 同形（question + 关键字参数）

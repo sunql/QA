@@ -1,17 +1,22 @@
 """A5 合成语料与 golden 集生成器（确定性，seed 驱动）。
 
 产出：
-- ``corpus/``：40 篇（合同 14 PDF / 制度 14 PDF / Excel 说明 12 DOCX），
-  业务编号 DOC-EVAL-001..040 连续分配（编号写入文档首段，供入库后识别）。
-- ``golden.json``：60 用例（contract 22 / policy 20 / excel 14 / negative 4）。
+- ``corpus/``：55 篇 ——
+  合同 14 PDF / 制度 14 PDF / Excel 说明 12 DOCX / Word 表格合同 5 DOCX /
+  真 xlsx 5 / PPT 培训册 5；业务编号 DOC-EVAL-001..055 连续分配（编号写入
+  文档首段，供入库后识别）。
+- ``golden.json``：85 用例 ——
+  contract 22 / policy 20 / excel 14 / word_table 10 / spreadsheet 5 /
+  deck 10 / negative 4。
 
-确定性约束：全部随机取自 ``random.Random(seed)``；docx/pdf 字节含生成
-时间戳，因此"确定性"以 ``golden.json`` 与**提取文本**为准（测试如此断言）。
+确定性约束：全部随机取自 ``random.Random(seed)``；docx/pdf/xlsx/pptx 字节
+含生成时间戳，因此"确定性"以 ``golden.json`` 与**提取文本**为准（测试如此
+断言）。
 
-页号/段号不是手填的：PDF 写盘后用 pypdf 回读、DOCX 用 python-docx 回读，
-按文档里的锚点短语定位。这样 expectedPages 永远与真实产物一致，不会因为
-模板改了一行文字就静默错位。``locatorAnchors`` 随用例写入 golden，供测试
-在**已提交产物**上复算同一套定位。
+页号/段号不是手填的：PDF 用 pypdf 回读、DOCX/XLSX 走真实 Office 适配器回读、
+PPT 用幻灯片页号，按文档里的锚点短语定位。这样 expectedPages 永远与真实
+产物一致，不会因为模板改了一行文字就静默错位。``locatorAnchors`` 随用例写入
+golden，供测试在**已提交产物**上复算同一套定位。
 
 问题一律用业务属性（供应商、物料、制度概念词）定位文档，不出现
 ``DOC-EVAL-xxx`` 业务编号——否则检索命中会退化成字符串套路，基准测不出
@@ -25,7 +30,6 @@ import argparse
 import io
 import json
 import random
-import re
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -38,6 +42,17 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.cidfonts import UnicodeCIDFont
 from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Table, TableStyle
 
+from scripts.eval.corpus_common import (
+    _documentTexts,
+    _docxParagraphsWith,
+    _makeCase,
+    _normalize,
+)
+from scripts.eval.corpus_office import (
+    buildSpreadsheets,
+    buildTrainingDecks,
+    buildWordTableContracts,
+)
 from scripts.eval.corpus_specs import (
     CROSS_PAGE_INDICES,
     DISTRACTOR_CONTRACT_NOS,
@@ -62,31 +77,39 @@ NEGATIVE_COUNT = 4
 _CJK_FONT = "STSong-Light"
 pdfmetrics.registerFont(UnicodeCIDFont(_CJK_FONT))
 
-_WS_RE = re.compile(r"\s+")
 _BASE_SIGN_DATE = date(2025, 3, 3)
 _SECURITY_LEVELS = ("L1", "L2", "L3")
 _PREPAY_RAW_DAYS = (5, 7, 10)
 
 
 def buildCorpus(outDir: Path, seed: int = 42) -> CorpusBuild:
-    """生成 40 篇语料 + 60 用例，返回产物清单与 golden 字典。"""
+    """生成 55 篇语料 + 85 用例，返回产物清单与 golden 字典。"""
     outDir = Path(outDir)
     corpusDir = outDir / "corpus"
     corpusDir.mkdir(parents=True, exist_ok=True)
     _clearGeneratedArtifacts(corpusDir)
 
     rng = random.Random(seed)
-    files: list[Path] = []
-    documents: list[dict] = []
-    cases: list[dict] = []
 
     contractDocs, contractCases, contractFiles = _buildContracts(corpusDir, rng)
     policyDocs, policyCases, policyFiles = _buildPolicies(corpusDir)
     excelDocs, excelCases, excelFiles = _buildExcelExplainers(corpusDir)
 
-    documents = contractDocs + policyDocs + excelDocs
-    cases = contractCases + policyCases + excelCases + _negativeCases()
-    files = contractFiles + policyFiles + excelFiles
+    # 批 2b-ii A5 扩展：三格式继续占用连续业务编号（DOC-EVAL-041..055）
+    wordFirst = CONTRACT_COUNT + POLICY_COUNT + EXCEL_COUNT + 1
+    wordDocs, wordCases, wordFiles = buildWordTableContracts(corpusDir, wordFirst, _SECURITY_LEVELS)
+    spreadsheetFirst = wordFirst + len(wordDocs)
+    spreadsheetDocs, spreadsheetCases, spreadsheetFiles = buildSpreadsheets(
+        corpusDir, spreadsheetFirst, _SECURITY_LEVELS
+    )
+    deckFirst = spreadsheetFirst + len(spreadsheetDocs)
+    deckDocs, deckCases, deckFiles = buildTrainingDecks(corpusDir, deckFirst, _SECURITY_LEVELS)
+
+    documents = contractDocs + policyDocs + excelDocs + wordDocs + spreadsheetDocs + deckDocs
+    cases = (
+        contractCases + policyCases + excelCases + wordCases + spreadsheetCases + deckCases + _negativeCases()
+    )
+    files = contractFiles + policyFiles + excelFiles + wordFiles + spreadsheetFiles + deckFiles
 
     golden = {"version": 1, "seed": seed, "documents": documents, "cases": cases}
     build = CorpusBuild(files=files, golden=golden)
@@ -498,44 +521,6 @@ def _negativeCases() -> list[dict]:
     ]
 
 
-def _makeCase(
-    caseId: str,
-    caseType: str,
-    question: str,
-    expectedDocuments: list[str],
-    expectedPages: list[int],
-    expectedParagraphs: list[int],
-    locatorAnchors: list[str],
-    negative: bool = False,
-    securityLevel: str | None = None,
-    matchAttributes: dict | None = None,
-    matchTerms: list[str] | None = None,
-) -> dict:
-    """用例字典。
-
-    ``locatorAnchors`` 是 expectedPages/expectedParagraphs 的派生依据（R5 用它
-    在已提交产物上复算定位）；``matchAttributes`` / ``matchTerms`` 是问题里
-    用来唯一定位文档的业务属性，供生成期唯一性校验与测试复核。
-    """
-    case = {
-        "id": caseId,
-        "type": caseType,
-        "question": question,
-        "expectedDocuments": expectedDocuments,
-        "expectedPages": expectedPages,
-        "expectedParagraphs": expectedParagraphs,
-        "locatorAnchors": locatorAnchors,
-        "negative": negative,
-    }
-    if securityLevel is not None:
-        case["securityLevel"] = securityLevel
-    if matchAttributes is not None:
-        case["matchAttributes"] = matchAttributes
-    if matchTerms is not None:
-        case["matchTerms"] = matchTerms
-    return case
-
-
 # ---------------------------------------------------------------------------
 # 渲染与回读定位
 # ---------------------------------------------------------------------------
@@ -582,10 +567,6 @@ def _pdfBytes(story: list) -> bytes:
     return buf.getvalue()
 
 
-def _normalize(text: str) -> str:
-    return _WS_RE.sub("", text)
-
-
 def _pdfPagesWith(path: Path, anchors: list[str]) -> list[int]:
     """回读 PDF，返回命中任一锚点的页码（1-based，去重升序）。"""
     import pypdf
@@ -600,41 +581,6 @@ def _pdfPagesWith(path: Path, anchors: list[str]) -> list[int]:
     if not pages:
         raise RuntimeError(f"锚点 {anchors} 在 {path.name} 中未命中，语料与 golden 失配")
     return sorted(set(pages))
-
-
-def _docxParagraphsWith(path: Path, anchors: list[str]) -> list[int]:
-    """回读 DOCX，返回命中锚点的段号（仅计非空段落，与 document_parser 一致）。"""
-    normalizedAnchors = [_normalize(anchor) for anchor in anchors]
-    doc = Document(str(path))
-    hits: list[int] = []
-    paraNo = 0
-    for paragraph in doc.paragraphs:
-        text = paragraph.text.strip()
-        if not text:
-            continue
-        paraNo += 1
-        normalizedText = _normalize(text)
-        if any(anchor in normalizedText for anchor in normalizedAnchors):
-            hits.append(paraNo)
-    if not hits:
-        raise RuntimeError(f"锚点 {anchors} 在 {path.name} 中未命中，语料与 golden 失配")
-    return sorted(set(hits))
-
-
-def _documentTexts(files: list[Path]) -> dict[str, str]:
-    """回读每篇产物的全文（归一化），用于问题属性唯一性校验。"""
-    import pypdf
-
-    texts: dict[str, str] = {}
-    for path in files:
-        if path.suffix.lower() == ".pdf":
-            reader = pypdf.PdfReader(str(path))
-            raw = "".join(page.extract_text() or "" for page in reader.pages)
-        else:
-            doc = Document(str(path))
-            raw = "".join(paragraph.text for paragraph in doc.paragraphs)
-        texts[path.name] = _normalize(raw)
-    return texts
 
 
 def validateAttributeUniqueness(build: CorpusBuild) -> list[str]:
@@ -676,7 +622,14 @@ def validateAttributeUniqueness(build: CorpusBuild) -> list[str]:
 
 def _clearGeneratedArtifacts(corpusDir: Path) -> None:
     """清掉本生成器自己的产物（缩小篇数时不留陈旧文件）；不碰其他文件。"""
-    patterns = ("contract_*.pdf", "policy_*.pdf", "excel_*.docx")
+    patterns = (
+        "contract_*.pdf",
+        "policy_*.pdf",
+        "excel_*.docx",
+        "word_contract_*.docx",
+        "spreadsheet_*.xlsx",
+        "training_deck_*.pptx",
+    )
     for pattern in patterns:
         for stale in corpusDir.glob(pattern):
             stale.unlink()

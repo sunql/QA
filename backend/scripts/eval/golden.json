@@ -876,7 +876,8 @@
       ],
       "expectedPages": [],
       "expectedParagraphs": [
-        4
+        4,
+        5
       ],
       "id": "x-001",
       "locatorAnchors": [
@@ -896,7 +897,8 @@
       ],
       "expectedPages": [],
       "expectedParagraphs": [
-        5
+        4,
+        6
       ],
       "id": "x-002",
       "locatorAnchors": [
@@ -916,7 +918,7 @@
       ],
       "expectedPages": [],
       "expectedParagraphs": [
-        4
+        5
       ],
       "id": "x-003",
       "locatorAnchors": [
@@ -936,7 +938,8 @@
       ],
       "expectedPages": [],
       "expectedParagraphs": [
-        4
+        4,
+        5
       ],
       "id": "x-004",
       "locatorAnchors": [
@@ -956,7 +959,7 @@
       ],
       "expectedPages": [],
       "expectedParagraphs": [
-        4
+        5
       ],
       "id": "x-005",
       "locatorAnchors": [
@@ -976,7 +979,7 @@
       ],
       "expectedPages": [],
       "expectedParagraphs": [
-        4
+        5
       ],
       "id": "x-006",
       "locatorAnchors": [
@@ -996,7 +999,7 @@
       ],
       "expectedPages": [],
       "expectedParagraphs": [
-        4
+        5
       ],
       "id": "x-007",
       "locatorAnchors": [
@@ -1016,7 +1019,7 @@
       ],
       "expectedPages": [],
       "expectedParagraphs": [
-        6
+        7
       ],
       "id": "x-008",
       "locatorAnchors": [
@@ -1036,7 +1039,8 @@
       ],
       "expectedPages": [],
       "expectedParagraphs": [
-        4
+        4,
+        5
       ],
       "id": "x-009",
       "locatorAnchors": [
@@ -1056,7 +1060,8 @@
       ],
       "expectedPages": [],
       "expectedParagraphs": [
-        4
+        4,
+        5
       ],
       "id": "x-010",
       "locatorAnchors": [
@@ -1076,7 +1081,8 @@
       ],
       "expectedPages": [],
       "expectedParagraphs": [
-        4
+        4,
+        5
       ],
       "id": "x-011",
       "locatorAnchors": [
@@ -1096,7 +1102,7 @@
       ],
       "expectedPages": [],
       "expectedParagraphs": [
-        4
+        5
       ],
       "id": "x-012",
       "locatorAnchors": [
@@ -1116,7 +1122,8 @@
       ],
       "expectedPages": [],
       "expectedParagraphs": [
-        4
+        4,
+        5
       ],
       "id": "x-013",
       "locatorAnchors": [
@@ -1136,7 +1143,7 @@
       ],
       "expectedPages": [],
       "expectedParagraphs": [
-        4
+        5
       ],
       "id": "x-014",
       "locatorAnchors": [
@@ -1149,6 +1156,521 @@
       "question": "全年采购风险事件共多少起？",
       "securityLevel": "L1",
       "type": "excel"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-041"
+      ],
+      "expectedPages": [],
+      "expectedParagraphs": [
+        9
+      ],
+      "id": "w-001",
+      "locatorAnchors": [
+        "30%"
+      ],
+      "matchAttributes": {
+        "material": "钛合金板",
+        "supplier": "启航物资"
+      },
+      "negative": false,
+      "question": "供应商启航物资供应的钛合金板采购合同约定的预付款比例是多少？",
+      "securityLevel": "L1",
+      "type": "word_table"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-041"
+      ],
+      "expectedPages": [],
+      "expectedParagraphs": [
+        12
+      ],
+      "id": "w-002",
+      "locatorAnchors": [
+        "2025-06-15"
+      ],
+      "matchAttributes": {
+        "material": "钛合金板",
+        "supplier": "启航物资"
+      },
+      "negative": false,
+      "question": "供应商启航物资供应的钛合金板采购合同中第一批次的交付日期是哪天？",
+      "securityLevel": "L1",
+      "type": "word_table"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-042"
+      ],
+      "expectedPages": [],
+      "expectedParagraphs": [
+        9
+      ],
+      "id": "w-003",
+      "locatorAnchors": [
+        "20%"
+      ],
+      "matchAttributes": {
+        "material": "镁合金棒",
+        "supplier": "远洋金属"
+      },
+      "negative": false,
+      "question": "供应商远洋金属供应的镁合金棒采购合同约定的预付款比例是多少？",
+      "securityLevel": "L2",
+      "type": "word_table"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-042"
+      ],
+      "expectedPages": [],
+      "expectedParagraphs": [
+        14
+      ],
+      "id": "w-004",
+      "locatorAnchors": [
+        "0.6%"
+      ],
+      "matchAttributes": {
+        "material": "镁合金棒",
+        "supplier": "远洋金属"
+      },
+      "negative": false,
+      "question": "供应商远洋金属供应的镁合金棒采购合同约定的逾期交货违约金比例为每日多少？",
+      "securityLevel": "L2",
+      "type": "word_table"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-043"
+      ],
+      "expectedPages": [],
+      "expectedParagraphs": [
+        9
+      ],
+      "id": "w-005",
+      "locatorAnchors": [
+        "40%"
+      ],
+      "matchAttributes": {
+        "material": "碳纤维布",
+        "supplier": "金河材料"
+      },
+      "negative": false,
+      "question": "供应商金河材料供应的碳纤维布采购合同约定的预付款比例是多少？",
+      "securityLevel": "L3",
+      "type": "word_table"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-043"
+      ],
+      "expectedPages": [],
+      "expectedParagraphs": [
+        12
+      ],
+      "id": "w-006",
+      "locatorAnchors": [
+        "2025-09-10"
+      ],
+      "matchAttributes": {
+        "material": "碳纤维布",
+        "supplier": "金河材料"
+      },
+      "negative": false,
+      "question": "供应商金河材料供应的碳纤维布采购合同中第一批次的交付日期是哪天？",
+      "securityLevel": "L3",
+      "type": "word_table"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-044"
+      ],
+      "expectedPages": [],
+      "expectedParagraphs": [
+        9
+      ],
+      "id": "w-007",
+      "locatorAnchors": [
+        "25%"
+      ],
+      "matchAttributes": {
+        "material": "陶瓷轴承",
+        "supplier": "天成机电"
+      },
+      "negative": false,
+      "question": "供应商天成机电供应的陶瓷轴承采购合同约定的预付款比例是多少？",
+      "securityLevel": "L1",
+      "type": "word_table"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-044"
+      ],
+      "expectedPages": [],
+      "expectedParagraphs": [
+        14
+      ],
+      "id": "w-008",
+      "locatorAnchors": [
+        "0.5%"
+      ],
+      "matchAttributes": {
+        "material": "陶瓷轴承",
+        "supplier": "天成机电"
+      },
+      "negative": false,
+      "question": "供应商天成机电供应的陶瓷轴承采购合同约定的逾期交货违约金比例为每日多少？",
+      "securityLevel": "L1",
+      "type": "word_table"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-045"
+      ],
+      "expectedPages": [],
+      "expectedParagraphs": [
+        9
+      ],
+      "id": "w-009",
+      "locatorAnchors": [
+        "35%"
+      ],
+      "matchAttributes": {
+        "material": "环氧树脂",
+        "supplier": "新岳化工"
+      },
+      "negative": false,
+      "question": "供应商新岳化工供应的环氧树脂采购合同约定的预付款比例是多少？",
+      "securityLevel": "L2",
+      "type": "word_table"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-045"
+      ],
+      "expectedPages": [],
+      "expectedParagraphs": [
+        12
+      ],
+      "id": "w-010",
+      "locatorAnchors": [
+        "2025-10-05"
+      ],
+      "matchAttributes": {
+        "material": "环氧树脂",
+        "supplier": "新岳化工"
+      },
+      "negative": false,
+      "question": "供应商新岳化工供应的环氧树脂采购合同中第一批次的交付日期是哪天？",
+      "securityLevel": "L2",
+      "type": "word_table"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-046"
+      ],
+      "expectedPages": [],
+      "expectedParagraphs": [
+        3
+      ],
+      "id": "s-001",
+      "locatorAnchors": [
+        "68500"
+      ],
+      "matchAttributes": {
+        "material": "紫铜排",
+        "supplier": "东方铜业"
+      },
+      "negative": false,
+      "question": "供应商东方铜业对紫铜排的报价单价是多少元/吨？",
+      "securityLevel": "L1",
+      "type": "spreadsheet"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-047"
+      ],
+      "expectedPages": [],
+      "expectedParagraphs": [
+        3
+      ],
+      "id": "s-002",
+      "locatorAnchors": [
+        "24600"
+      ],
+      "matchAttributes": {
+        "material": "铝箔卷",
+        "supplier": "云岭铝业"
+      },
+      "negative": false,
+      "question": "供应商云岭铝业对铝箔卷的报价单价是多少元/吨？",
+      "securityLevel": "L2",
+      "type": "spreadsheet"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-048"
+      ],
+      "expectedPages": [],
+      "expectedParagraphs": [
+        3
+      ],
+      "id": "s-003",
+      "locatorAnchors": [
+        "9800"
+      ],
+      "matchAttributes": {
+        "material": "聚丙烯粒",
+        "supplier": "明州塑料"
+      },
+      "negative": false,
+      "question": "供应商明州塑料对聚丙烯粒的报价单价是多少元/吨？",
+      "securityLevel": "L3",
+      "type": "spreadsheet"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-049"
+      ],
+      "expectedPages": [],
+      "expectedParagraphs": [
+        3
+      ],
+      "id": "s-004",
+      "locatorAnchors": [
+        "4200"
+      ],
+      "matchAttributes": {
+        "material": "硅胶垫片",
+        "supplier": "安泰橡塑"
+      },
+      "negative": false,
+      "question": "供应商安泰橡塑对硅胶垫片的报价单价是多少元/吨？",
+      "securityLevel": "L1",
+      "type": "spreadsheet"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-050"
+      ],
+      "expectedPages": [],
+      "expectedParagraphs": [
+        3
+      ],
+      "id": "s-005",
+      "locatorAnchors": [
+        "158000"
+      ],
+      "matchAttributes": {
+        "material": "磷酸铁锂模组",
+        "supplier": "正合电池"
+      },
+      "negative": false,
+      "question": "供应商正合电池对磷酸铁锂模组的报价单价是多少元/吨？",
+      "securityLevel": "L2",
+      "type": "spreadsheet"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-051"
+      ],
+      "expectedPages": [
+        3
+      ],
+      "expectedParagraphs": [],
+      "id": "d-001",
+      "locatorAnchors": [
+        "灭火器压力表"
+      ],
+      "matchTerms": [
+        "灭火器压力表"
+      ],
+      "negative": false,
+      "question": "灭火器使用前，压力表的指针应处于什么区域？",
+      "securityLevel": "L1",
+      "type": "deck"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-051"
+      ],
+      "expectedPages": [
+        6
+      ],
+      "expectedParagraphs": [],
+      "id": "d-002",
+      "locatorAnchors": [
+        "干粉灭火器"
+      ],
+      "matchTerms": [
+        "干粉灭火器"
+      ],
+      "negative": false,
+      "question": "干粉灭火器可用于哪几类火灾？",
+      "securityLevel": "L1",
+      "type": "deck"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-052"
+      ],
+      "expectedPages": [
+        3
+      ],
+      "expectedParagraphs": [],
+      "id": "d-003",
+      "locatorAnchors": [
+        "叉车限速"
+      ],
+      "matchTerms": [
+        "叉车限速"
+      ],
+      "negative": false,
+      "question": "叉车作业时厂区内限速是多少？",
+      "securityLevel": "L2",
+      "type": "deck"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-052"
+      ],
+      "expectedPages": [
+        6
+      ],
+      "expectedParagraphs": [],
+      "id": "d-004",
+      "locatorAnchors": [
+        "离地高度 10 至 20 厘米"
+      ],
+      "matchTerms": [
+        "离地高度 10 至 20 厘米"
+      ],
+      "negative": false,
+      "question": "货叉的离地高度标准是多少？",
+      "securityLevel": "L2",
+      "type": "deck"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-053"
+      ],
+      "expectedPages": [
+        4
+      ],
+      "expectedParagraphs": [],
+      "id": "d-005",
+      "locatorAnchors": [
+        "双人双锁"
+      ],
+      "matchTerms": [
+        "双人双锁"
+      ],
+      "negative": false,
+      "question": "危化品出入库时，剧毒品应实行什么管理方式？",
+      "securityLevel": "L3",
+      "type": "deck"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-053"
+      ],
+      "expectedPages": [
+        6
+      ],
+      "expectedParagraphs": [],
+      "id": "d-006",
+      "locatorAnchors": [
+        "30 摄氏度"
+      ],
+      "matchTerms": [
+        "30 摄氏度"
+      ],
+      "negative": false,
+      "question": "易燃液体的储存温度上限是多少？",
+      "securityLevel": "L3",
+      "type": "deck"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-054"
+      ],
+      "expectedPages": [
+        3
+      ],
+      "expectedParagraphs": [],
+      "id": "d-007",
+      "locatorAnchors": [
+        "安全带应高挂低用"
+      ],
+      "matchTerms": [
+        "安全带应高挂低用"
+      ],
+      "negative": false,
+      "question": "高处作业时安全带应如何正确悬挂使用？",
+      "securityLevel": "L1",
+      "type": "deck"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-054"
+      ],
+      "expectedPages": [
+        6
+      ],
+      "expectedParagraphs": [],
+      "id": "d-008",
+      "locatorAnchors": [
+        "每半年"
+      ],
+      "matchTerms": [
+        "每半年"
+      ],
+      "negative": false,
+      "question": "安全带的更换周期是多久？",
+      "securityLevel": "L1",
+      "type": "deck"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-055"
+      ],
+      "expectedPages": [
+        3
+      ],
+      "expectedParagraphs": [],
+      "id": "d-009",
+      "locatorAnchors": [
+        "使用验电笔"
+      ],
+      "matchTerms": [
+        "使用验电笔"
+      ],
+      "negative": false,
+      "question": "电气作业前应使用什么工具确认设备无电？",
+      "securityLevel": "L2",
+      "type": "deck"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-055"
+      ],
+      "expectedPages": [
+        6
+      ],
+      "expectedParagraphs": [],
+      "id": "d-010",
+      "locatorAnchors": [
+        "30 毫安"
+      ],
+      "matchTerms": [
+        "30 毫安"
+      ],
+      "negative": false,
+      "question": "配电箱漏电保护器的动作电流上限是多少？",
+      "securityLevel": "L2",
+      "type": "deck"
     },
     {
       "expectedDocuments": [],
@@ -1527,6 +2049,141 @@
       "securityLevel": "L1",
       "title": "采购风险事件分析",
       "type": "excel"
+    },
+    {
+      "filename": "word_contract_001.docx",
+      "id": "DOC-EVAL-041",
+      "material": "钛合金板",
+      "penaltyRate": "0.4%",
+      "securityLevel": "L1",
+      "supplier": "启航物资",
+      "title": "启航物资采购合同（表格条款版）",
+      "type": "word_table"
+    },
+    {
+      "filename": "word_contract_002.docx",
+      "id": "DOC-EVAL-042",
+      "material": "镁合金棒",
+      "penaltyRate": "0.6%",
+      "securityLevel": "L2",
+      "supplier": "远洋金属",
+      "title": "远洋金属采购合同（表格条款版）",
+      "type": "word_table"
+    },
+    {
+      "filename": "word_contract_003.docx",
+      "id": "DOC-EVAL-043",
+      "material": "碳纤维布",
+      "penaltyRate": "0.3%",
+      "securityLevel": "L3",
+      "supplier": "金河材料",
+      "title": "金河材料采购合同（表格条款版）",
+      "type": "word_table"
+    },
+    {
+      "filename": "word_contract_004.docx",
+      "id": "DOC-EVAL-044",
+      "material": "陶瓷轴承",
+      "penaltyRate": "0.5%",
+      "securityLevel": "L1",
+      "supplier": "天成机电",
+      "title": "天成机电采购合同（表格条款版）",
+      "type": "word_table"
+    },
+    {
+      "filename": "word_contract_005.docx",
+      "id": "DOC-EVAL-045",
+      "material": "环氧树脂",
+      "penaltyRate": "0.8%",
+      "securityLevel": "L2",
+      "supplier": "新岳化工",
+      "title": "新岳化工采购合同（表格条款版）",
+      "type": "word_table"
+    },
+    {
+      "filename": "spreadsheet_001.xlsx",
+      "id": "DOC-EVAL-046",
+      "material": "紫铜排",
+      "quoteNo": "BJ-2025-0101",
+      "securityLevel": "L1",
+      "supplier": "东方铜业",
+      "title": "东方铜业报价单",
+      "type": "spreadsheet"
+    },
+    {
+      "filename": "spreadsheet_002.xlsx",
+      "id": "DOC-EVAL-047",
+      "material": "铝箔卷",
+      "quoteNo": "BJ-2025-0102",
+      "securityLevel": "L2",
+      "supplier": "云岭铝业",
+      "title": "云岭铝业报价单",
+      "type": "spreadsheet"
+    },
+    {
+      "filename": "spreadsheet_003.xlsx",
+      "id": "DOC-EVAL-048",
+      "material": "聚丙烯粒",
+      "quoteNo": "BJ-2025-0103",
+      "securityLevel": "L3",
+      "supplier": "明州塑料",
+      "title": "明州塑料报价单",
+      "type": "spreadsheet"
+    },
+    {
+      "filename": "spreadsheet_004.xlsx",
+      "id": "DOC-EVAL-049",
+      "material": "硅胶垫片",
+      "quoteNo": "BJ-2025-0104",
+      "securityLevel": "L1",
+      "supplier": "安泰橡塑",
+      "title": "安泰橡塑报价单",
+      "type": "spreadsheet"
+    },
+    {
+      "filename": "spreadsheet_005.xlsx",
+      "id": "DOC-EVAL-050",
+      "material": "磷酸铁锂模组",
+      "quoteNo": "BJ-2025-0105",
+      "securityLevel": "L2",
+      "supplier": "正合电池",
+      "title": "正合电池报价单",
+      "type": "spreadsheet"
+    },
+    {
+      "filename": "training_deck_001.pptx",
+      "id": "DOC-EVAL-051",
+      "securityLevel": "L1",
+      "title": "消防器材使用培训",
+      "type": "deck"
+    },
+    {
+      "filename": "training_deck_002.pptx",
+      "id": "DOC-EVAL-052",
+      "securityLevel": "L2",
+      "title": "叉车安全操作培训",
+      "type": "deck"
+    },
+    {
+      "filename": "training_deck_003.pptx",
+      "id": "DOC-EVAL-053",
+      "securityLevel": "L3",
+      "title": "危化品仓储安全培训",
+      "type": "deck"
+    },
+    {
+      "filename": "training_deck_004.pptx",
+      "id": "DOC-EVAL-054",
+      "securityLevel": "L1",
+      "title": "高处作业防护培训",
+      "type": "deck"
+    },
+    {
+      "filename": "training_deck_005.pptx",
+      "id": "DOC-EVAL-055",
+      "securityLevel": "L2",
+      "title": "电气安全操作培训",
+      "type": "deck"
     }
   ],
   "seed": 42,

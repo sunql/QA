@@ -16,6 +16,7 @@
 | A5 | 检索评估基准：合成语料 55 篇 + golden 85 用例 + 五项指标门槛 + `run_eval.py` + 只读页 | ✅ 已合 main（首跑基线 hit@3=0.982；批 2b-ii 扩展后 hit@3=0.988） |
 | 批 2b-i | PDF 引擎对决（Docling vs PaddleOCR sidecar + **现役基线对照臂**）+ 逐页路由 + B3 打标 + B2 表格双表征 | 🟡 本分支实施完成（对决=Paddle 胜，**待签核**；三臂同跑归档 `duel-20261130T060534Z.json`） |
 | 批 2b-ii | Word/Excel/PPT 适配器通用层：DOCX 文档流+标题层级+表格 B2；XLSX/XLS 行级化+单元格 locator+合并区保留+截断标记；PPT 页级拆块+真实页号；parseProfile 参数；A5 语料 +15 篇/+25 用例 | ✅ 已合 main（验收 hit@3=0.988，老用例零退步） |
+| 批 2b-iii-a | Excel 作业指导书基础设施：DrawingML 绘图提取器 + 四契约表（0182/0183/0184）+ 媒体 MinIO 哈希存储 + sidecar `/ocr-image` + BIFF8 `/convert-xls` + 五样本逐样本验收 | 🟡 本分支实施完成（五样本结构验收见 `sample_report.py`；A5 不回退 hit@3=0.988） |
 | 批 3 | Milvus v2（版本化集合）+ index_run + 回退 + 双读迁移 | ⬜ |
 
 ## 数据模型（迁移 0175-0181）
@@ -239,6 +240,34 @@ spec 的规则写的是「两引擎均低于**现有基线** ⇒ 都不用」。
 - **不挂 env_file**（有意偏离）：sidecar 不连数据库、不调 LLM，预算键在 compose 里
   显式注入；挂 env_file 只会把 `SECRET_KEY` / `OPENAI_API_KEY` 塞进一个**无鉴权**的
   服务里，暴露面反而更大。
+
+## Excel 作业指导书基础设施（批 2b-iii-a，本分支）
+
+- **四契约表（迁移 0182/0183 + 0184 extracted_text）**：`graphic_evidence`（本批由提取器
+  直接填充，`confirmation_status` 恒 `AUTO`）/ `graphic_relation` / `process_step` /
+  `inspection_item`（后三表建表，2b-iii-b 填充）；全部 RESTRICT FK 挂 version/parse_run，
+  删除序遵守批 2a 红线（新表先于 version 删除）。
+- **绘图提取**：`app/services/drawing_extractor.py`（纯标准库 zipfile + ElementTree）解析
+  DrawingML（`twoCell/oneCell/absoluteAnchor`、`sp/pic/grpSp/cxnSp/graphicFrame`、形状文字、
+  `r:embed` → media）；页号语义 = **工作表序号**（1-based，非打印页）。隐藏表
+  （`state=hidden|veryHidden`）默认跳过并 warning（V0.2 §2）。
+- **落表/媒体**：`app/services/graphic_persistence.py`——媒体按 SHA-256 命名写 MinIO
+  `media/{sha}.ext`（同一媒体多处放置只存一份字节、evidence 分别多行）；MinIO 失败不毁解析
+  （证据保留 + `media_key=None` + warning）。Worker `_executePipeline` 只加调用点（保持
+  `document_worker.py` 行数）。
+- **sidecar 扩展**：`POST /ocr-image`（paddle 位图 OCR，超时是预算结果不是 500）、
+  `POST /convert-xls`（LibreOffice headless 无宏/无外链，BIFF8 → XLSX；`source_type=
+  converted_xls`）。`Dockerfile.parse-engine` 加入 `libreoffice-calc`（镜像增大属预期）。
+- **预算（extractor 侧）**：对象 200/文件、总 100MB、单媒体 20MB；截断/跳过/停止均 warning。
+  ⚠️ 对象预算统计的是**全部绘图对象**（图片+形状+连线）：装配包装转换件可见对象约 205、
+  额外 BIFF8 样本约 230 ⇒ 默认 200 会截断（见验收偏差）。
+- **五样本逐样本验收**（`backend/scripts/eval/sample_report.py`，真实 PG + MinIO + sidecar）：
+  编号 `SAMPLE-EVAL-001..008`（不经 HTTP 直连；重复内容的两份额外样本复用既有 catalog）。
+  结构与 V0.2 §1 对照：P145 2 表 ×64 合并区/19 图+40 形状、FX11 64/8+17/6 媒体、E245
+  69/14+22 **逐项精确匹配**；冲压 = 可见 3 表 558 合并区 + 31 图 + 1 形状（V0.2 的
+  4 表/740/33+7 含隐藏表，隐藏表按 §2 跳过）；装配包装 = 9 表（7 可见）转换件 200 对象
+  （全量可见 205 / V0.2 含隐藏表 239）。媒体完整性：全部 `media_key` 读回 MinIO 校验
+  SHA-256，0 缺失 / 0 不符。A5 `--run` 不回退（hit@3=0.988）。
 
 ## 明确不做 / 后续
 

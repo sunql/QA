@@ -73,6 +73,9 @@ def split_by_paragraphs(
             accumulated_len = 0
 
     for block in blocks:
+        # B3：页眉/页脚样板块落库保留（审计/对照可见），但**不进向量检索**。
+        if getattr(block, "is_boilerplate", False):
+            continue
         blockLen = len(block.text)
         # 页边界：累积中遇到页码不同的块，先 flush 再另起，保证 chunk 不跨页。
         # page_number 为 None 的格式（DOCX/MD）不做页边界切分。

@@ -170,7 +170,7 @@ def test_document_parse_run_fields_exist() -> None:
         "id", "version_id", "run_no", "parser_name", "parser_config_hash",
         "schema_version", "block_count", "page_count", "quality_status",
         "supersedes_id", "error_code", "error_message", "engine",
-        "created_time", "updated_time",
+        "per_page_summary", "created_time", "updated_time",
     }
 
 
@@ -206,6 +206,15 @@ def test_document_block_engine_columns_exist() -> None:
 
 def test_document_parse_run_engine_column() -> None:
     assert "engine" in {c.name for c in DocumentParseRun.__table__.columns}
+
+
+def test_document_parse_run_per_page_summary_column() -> None:
+    """0180：逐页 sourceMethod 证据（JSONB 可空，none_as_null 规则）。"""
+    cols = _columns(DocumentParseRun)
+    assert "per_page_summary" in cols
+    assert cols["per_page_summary"].nullable is True
+    assert cols["per_page_summary"].type.__class__.__name__ == "JSONB"
+    assert cols["per_page_summary"].type.none_as_null is True
 
 
 def test_block_type_check_includes_table_types() -> None:

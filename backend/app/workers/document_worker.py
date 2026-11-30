@@ -522,6 +522,7 @@ async def _persistParseRun(
     pageCount: int | None,
     parserConfigHash: str,
     engine: str | None = None,
+    perPage: list[dict] | None = None,
 ) -> Any:
     """同版本内追加一次解析运行：run 行 + 分批块行（supersedes 审计链）。
 
@@ -529,6 +530,9 @@ async def _persistParseRun(
     （**任意状态，含 FAILED**）⇒ REINDEX / 重试都在链上追加，不覆盖历史。
     run 行先以 PENDING **提交**（拿到 id，并让异常路径有行可标 FAILED），
     块行分批写入后同事务置 READY。
+
+    ``perPage``：逐页来源证据（``RoutedParseResult.perPage``）；空列表 / None
+    ⇒ SQL NULL（现状路径没有逐页证据，不冒充）。
 
     失败契约：异常路径下先 rollback 半途块行 → 按 id 重查 run 的真实状态。
     **只有重查结果为 PENDING 才置 FAILED**（带 error 详情）→ commit → 重抛，
@@ -569,6 +573,8 @@ async def _persistParseRun(
             # 批 2b-i：解析引擎维度（None = 现状路径未走 sidecar；
             # PARSE_ENGINE_NAME = 路由成功；tesseract_fallback = 降级）。
             engine=engine,
+            # 批 2b-i Task 4：逐页 sourceMethod 证据（对决统计用；空 ⇒ NULL）。
+            per_page_summary=perPage or None,
         )
         session.add(run)
         try:
@@ -586,24 +592,38 @@ async def _persistParseRun(
                 for offset, textBlock in enumerate(
                     blocks[start : start + _BLOCK_INSERT_BATCH], start=start
                 ):
+                    locator: dict[str, Any] = {
+                        "page": textBlock.page_number,
+                        "paragraphNo": textBlock.paragraph_no,
+                        "sectionName": textBlock.section_name,
+                    }
+                    bbox = getattr(textBlock, "bbox", None)
+                    if bbox is not None:
+                        # 统一 JSON 扩展：引擎可提供时归一化区域即可见；
+                        # 文字层块无 bbox ⇒ 保持批 2a 的 locator 形状（不加键）。
+                        locator["pdfRegion"] = [float(value) for value in bbox]
                     session.add(
                         DocumentBlock(
                             parse_run_id=runId,
                             block_no=offset + 1,
                             block_id=f"b_{runNo}_{offset + 1:04d}",
-                            block_type=BLOCK_TYPE_TEXT,
+                            block_type=getattr(
+                                textBlock, "block_type", BLOCK_TYPE_TEXT
+                            ),
                             text=textBlock.text,
                             original_text=textBlock.text,
-                            locator={
-                                "page": textBlock.page_number,
-                                "paragraphNo": textBlock.paragraph_no,
-                                "sectionName": textBlock.section_name,
-                            },
+                            locator=locator,
                             section_path=(
                                 [textBlock.section_name]
                                 if textBlock.section_name
                                 else None
                             ),
+                            # B3：样板块不删除，标记后供切分排除 / UI 灰显。
+                            is_boilerplate=bool(
+                                getattr(textBlock, "is_boilerplate", False)
+                            ),
+                            # B2：表格结构（非表格块为 NULL，none_as_null 保证 SQL NULL）。
+                            table_data=getattr(textBlock, "table_data", None),
                         )
                     )
                 await session.flush()
@@ -667,11 +687,13 @@ async def _executePipeline(
         queryDocumentChunks,
     )
     from app.services.chunk_splitter import split_by_paragraphs
+    from app.services.document_boilerplate import markBoilerplate
     from app.services.document_parser import parsePdfRouted
     from app.services.document_source_service import (
         filenameFromStorageUrl,
         readSourceBytes,
     )
+    from app.services.document_table_blocks import expandTableRows
     from app.services.rag_service import _getEmbeddingService
 
     snapshot = await _loadCatalogSnapshot(session_factory, catalogId)
@@ -686,7 +708,10 @@ async def _executePipeline(
     #    PARSE_ENGINE_URL 空 ⇒ parsePdfRouted 委托现状 parse_document（块级等价）；
     #    非空 ⇒ 逐页路由（文字层直抽 + 无文字页 sidecar OCR + 不可达降级）。
     routed = await parsePdfRouted(content, snapshot["mime_type"], filename)
-    blocks = routed.blocks
+    # B3（落块前）：页眉/页脚样板块打标（不删除；切分时排除）。
+    blocks = markBoilerplate(routed.blocks)
+    # B2：table 块保留结构 + 展开行级化文本块（供向量检索）。
+    blocks = expandTableRows(blocks)
     if not blocks:
         raise ValueError(f"文档解析结果为空：{filename}")
     for warning in routed.warnings:
@@ -707,6 +732,7 @@ async def _executePipeline(
             pageCount=pageCount,
             parserConfigHash=_parseConfigHash(),
             engine=routed.engineUsed,
+            perPage=routed.perPage,
         )
 
     async with session_factory() as session:

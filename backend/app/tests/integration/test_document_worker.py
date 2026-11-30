@@ -1150,6 +1150,7 @@ async def test_parse_run_engine_is_null_on_legacy_path(
     runs = await _loadRuns(sessionFactory, versionId)
     assert len(runs) == 1
     assert runs[0].engine is None
+    assert runs[0].per_page_summary is None, "现状路径无逐页证据 ⇒ SQL NULL"
 
 
 async def test_parse_run_engine_records_routed_engine(
@@ -1164,10 +1165,12 @@ async def test_parse_run_engine_records_routed_engine(
     await _addJob(sessionFactory, catalogId)
     _stubPipelineDeps(monkeypatch, [])
 
+    perPage = [{"page": 1, "sourceMethod": "engine_ocr", "chars": 5, "ms": 10}]
+
     async def fakeRouted(content: bytes, mime: str, filename: str) -> RoutedParseResult:
         return RoutedParseResult(
             blocks=[TextBlock("引擎页文字", 1, None, 1)],
-            perPage=[{"page": 1, "sourceMethod": "engine_ocr", "chars": 5, "ms": 10}],
+            perPage=perPage,
             engineUsed="paddle",
             fallbackUsed=False,
         )
@@ -1180,6 +1183,7 @@ async def test_parse_run_engine_records_routed_engine(
     runs = await _loadRuns(sessionFactory, versionId)
     assert len(runs) == 1
     assert runs[0].engine == "paddle"
+    assert runs[0].per_page_summary == perPage, "perPage 证据必须落 run 行"
 
 
 async def test_parse_run_engine_records_tesseract_fallback(
@@ -1210,3 +1214,122 @@ async def test_parse_run_engine_records_tesseract_fallback(
     runs = await _loadRuns(sessionFactory, versionId)
     assert len(runs) == 1
     assert runs[0].engine == "tesseract_fallback"
+
+
+# ---------------------------------------------------------------------------
+# 批 2b-i（Task 4）：B3 打标 + B2 表格双表征落块
+# ---------------------------------------------------------------------------
+
+
+async def test_pipeline_persists_boilerplate_and_table_dual_representation(
+    sessionFactory: async_sessionmaker[AsyncSession],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """端到端落盘：B3 标记 + B2 parent table + 行级化块 + pdfRegion + 逐页证据。
+
+    Worker 在落块前对合并块跑 B3/B2；本用例从 ``parsePdfRouted`` 注入**原始**
+    引擎块（未经打标），断言落库形态就是最终形态。
+    """
+
+    from app.domain.document_pipeline_models import (
+        BLOCK_TYPE_TABLE,
+        BLOCK_TYPE_TABLE_ROW,
+        BLOCK_TYPE_TEXT,
+        PARSE_STATUS_READY,
+    )
+    from app.services.document_parser import RoutedParseResult, TextBlock
+
+    catalogId, versionId = await _seedVersionedCatalog(sessionFactory)
+    await _addJob(sessionFactory, catalogId)
+    _stubPipelineDeps(monkeypatch, [])
+
+    def _header(page: int) -> TextBlock:
+        return TextBlock("公司机密", page, None, 1)
+
+    tableBlock = TextBlock(
+        text="表",
+        page_number=2,
+        section_name=None,
+        paragraph_no=2,
+        block_type=BLOCK_TYPE_TABLE,
+        table_data={"header": ["组", "值"], "rows": [["甲", "1"], ["乙", "2"]]},
+        bbox=(0.1, 0.3, 0.9, 0.5),
+    )
+    rawBlocks = [
+        _header(1),
+        TextBlock("正文一", 1, None, 2),
+        _header(2),
+        tableBlock,
+        TextBlock("正文二", 2, None, 3),
+        _header(3),
+        TextBlock("正文三", 3, None, 2),
+    ]
+    perPage = [
+        {"page": 1, "sourceMethod": "text_layer", "chars": 10, "ms": 0},
+        {"page": 2, "sourceMethod": "engine_ocr", "chars": 20, "ms": 150},
+        {"page": 3, "sourceMethod": "text_layer", "chars": 10, "ms": 0},
+    ]
+
+    async def fakeRouted(content: bytes, mime: str, filename: str) -> RoutedParseResult:
+        return RoutedParseResult(
+            blocks=rawBlocks,
+            perPage=perPage,
+            engineUsed="docling",
+            fallbackUsed=False,
+        )
+
+    monkeypatch.setattr(
+        "app.services.document_parser.parsePdfRouted", fakeRouted
+    )
+
+    assert await runOnce(sessionFactory, workerId="worker-b3-b2") == "succeeded"
+
+    runs = await _loadRuns(sessionFactory, versionId)
+    assert len(runs) == 1
+    run = runs[0]
+    assert run.engine == "docling"
+    assert run.quality_status == PARSE_STATUS_READY
+    assert run.per_page_summary == perPage
+
+    rows = await _loadBlocks(sessionFactory, run.id)
+    # 7 原始块 + 2 个展开行块 = 9（block_no 连续）
+    assert len(rows) == 9
+    assert [b.block_no for b in rows] == list(range(1, 10))
+    assert run.block_count == 9
+    assert run.page_count == 3
+
+    # B3：3/3 页首重复 ⇒ 三个页眉块打标；正文不标
+    headerRows = [row for row in rows if row.text == "公司机密"]
+    assert len(headerRows) == 3
+    assert all(row.is_boilerplate is True for row in headerRows)
+    assert all(
+        row.is_boilerplate is False for row in rows if row.text != "公司机密"
+    )
+
+    # B2：parent table 保留结构与 bbox → locator.pdfRegion
+    tableRow = rows[3]
+    assert tableRow.block_type == BLOCK_TYPE_TABLE
+    assert tableRow.table_data == tableBlock.table_data
+    assert tableRow.text == "表"
+    assert tableRow.locator == {
+        "page": 2,
+        "paragraphNo": 2,
+        "sectionName": None,
+        "pdfRegion": [0.1, 0.3, 0.9, 0.5],
+    }
+
+    # B2：行级化块紧接 parent，继承页码，block_no 连续
+    rowBlocks = [row for row in rows if row.block_type == BLOCK_TYPE_TABLE_ROW]
+    assert len(rowBlocks) == 2
+    assert [row.block_no for row in rowBlocks] == [5, 6]
+    assert rowBlocks[0].text == "表头: 组 | 值\n组: 甲 | 值: 1"
+    assert rowBlocks[1].text == "表头: 组 | 值\n组: 乙 | 值: 2"
+    for row in rowBlocks:
+        assert row.locator["page"] == 2
+        assert row.table_data is None
+        assert row.is_boilerplate is False
+
+    # 非表格文字块仍是 text，且 locator 无 pdfRegion（保持批 2a 形状）
+    bodyRows = [row for row in rows if row.text == "正文一"]
+    assert bodyRows[0].block_type == BLOCK_TYPE_TEXT
+    assert "pdfRegion" not in bodyRows[0].locator

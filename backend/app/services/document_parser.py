@@ -43,6 +43,7 @@ class TextBlock:
     - ``block_type``：``text`` | ``table`` | ``table_row``（引擎 OCR 表格块）
     - ``table_data``：B2 表格双表征的结构化数据（行列/表头）；非表格为 None
     - ``bbox``：引擎可提供的归一化区域（``[x0, y0, x1, y1]``，左上原点）
+    - ``is_boilerplate``：B3 页眉/页脚样板标记（**不删除**，切分排除）
 
     路由路径把文字层块与 sidecar 块**统一成同一类型**：文字层块用默认
     ``block_type='text'``，引擎块携带 ``table_data``/``bbox``。下游
@@ -57,6 +58,7 @@ class TextBlock:
     block_type: str = "text"
     table_data: dict | None = None
     bbox: tuple[float, ...] | None = None
+    is_boilerplate: bool = False
 
 
 # 空行（含仅空白行）分段。PDF 的 extract_text 常在同一段内插换行，

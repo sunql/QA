@@ -2,14 +2,25 @@
 
 from __future__ import annotations
 
-import pytest
-
 from app.services.chunk_splitter import Chunk, split_by_paragraphs
 from app.services.document_parser import TextBlock
 
 
-def _block(text: str, *, page: int | None = None, section: str | None = None, para: int = 1) -> TextBlock:
-    return TextBlock(text=text, page_number=page, section_name=section, paragraph_no=para)
+def _block(
+    text: str,
+    *,
+    page: int | None = None,
+    section: str | None = None,
+    para: int = 1,
+    is_boilerplate: bool = False,
+) -> TextBlock:
+    return TextBlock(
+        text=text,
+        page_number=page,
+        section_name=section,
+        paragraph_no=para,
+        is_boilerplate=is_boilerplate,
+    )
 
 
 class TestSplitBehavior:
@@ -99,6 +110,33 @@ class TestLocators:
         chunks = split_by_paragraphs([_block("纯文本")])
         assert chunks[0].metadata["page_number"] is None
         assert chunks[0].metadata["section_name"] is None
+
+
+class TestBoilerplateExclusion:
+    """B3：页眉/页脚样板块**落库保留**，但切分时排除。"""
+
+    def test_boilerplate_block_is_skipped(self) -> None:
+        blocks = [
+            _block("XX公司机密", page=1, para=1, is_boilerplate=True),
+            _block("正文段落", page=1, para=2),
+        ]
+        chunks = split_by_paragraphs(blocks, chunk_size=500)
+
+        assert len(chunks) == 1
+        assert chunks[0].text == "正文段落"
+        assert "XX公司机密" not in chunks[0].text
+
+    def test_only_boilerplate_yields_no_chunks(self) -> None:
+        blocks = [
+            _block("页眉", page=page, para=1, is_boilerplate=True)
+            for page in range(1, 4)
+        ]
+        assert split_by_paragraphs(blocks, chunk_size=500) == []
+
+    def test_non_boilerplate_blocks_unchanged(self) -> None:
+        blocks = [_block("甲", page=1, para=1), _block("乙", page=1, para=2)]
+        chunks = split_by_paragraphs(blocks, chunk_size=500)
+        assert chunks[0].text == "甲\n乙"
 
 
 class TestChunkToDict:

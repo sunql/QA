@@ -251,6 +251,12 @@ class DocumentParseRun(Base, TimestampMixin):
     error_message: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
     #: 解析引擎维度（docling/paddle/...；None = 旧路径未走 sidecar）
     engine: Mapped[str | None] = mapped_column(sa.String(32), nullable=True)
+    #: 逐页解析来源证据（Task 3 的 ``perPage``：page/sourceMethod/chars/ms）。
+    #: 对决统计区分「路由目标」与「引擎实际调用」；现状路径为 SQL NULL。
+    #: ⚠️ 可空 JSONB 必须 `none_as_null=True`（仓库规则，见 table_data 注释）。
+    per_page_summary: Mapped[list | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
 
 
 class DocumentBlock(Base, TimestampMixin):

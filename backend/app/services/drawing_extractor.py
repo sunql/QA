@@ -15,8 +15,10 @@
   0-based）+ ``xl/_rels/workbook.xml.rels`` → worksheet 部件 →
   worksheet 的 ``<drawing r:id>`` + ``xl/worksheets/_rels/*`` → drawing 部件。
   隐藏表（``state=hidden|veryHidden``）跳过 + warning。
-* 预算（四层中的三层，转换/渲染超时由 sidecar 承担）：对象数截断 / 单媒体
-  跳过 / 媒体总量停止，均 warning，不抛给调用方。
+* 预算（四层中的三层，转换/渲染超时由 sidecar 承担）：**媒体对象数**截断
+  （仅计媒体承载图形——``media_sha256`` 非空的放置；形状/文字/连线是廉价
+  evidence 行，照常提取、永不触发对象预算）/ 单媒体跳过 / 媒体总量停止，
+  均 warning，不抛给调用方。
 * 容错：坏 XML / 缺 rel / 缺媒体部件 ⇒ 该部件跳过 + warning，其余照常。
 
 设计取舍：**不用 openpyxl**（仅测试夹具用）——提取器只依赖 zipfile +
@@ -71,7 +73,7 @@ _WARN_DRAWING_PART_MISSING = "绘图部件缺失：{part}"
 _WARN_BAD_ANCHOR = "工作表 {name} 的锚点缺少 from 坐标，跳过"
 _WARN_EMBED_REL_MISSING = "媒体关系 {rid} 缺失，跳过媒体"
 _WARN_MEDIA_PART_MISSING = "媒体部件缺失：{part}"
-_WARN_MAX_OBJECTS = "绘图对象数超过上限 {limit}，已截断"
+_WARN_MAX_OBJECTS = "媒体对象数超过上限 {limit}，已截断"
 _WARN_SINGLE_MEDIA = "媒体 {part} 大小 {size} 字节超过单媒体上限 {limit}，已跳过"
 _WARN_TOTAL_MEDIA = "媒体总大小超过上限 {limit} 字节，已停止绘图提取"
 
@@ -111,18 +113,26 @@ class DrawingExtraction:
 
 
 class _BudgetStop(Exception):
-    """内部信号：对象数/媒体总量预算耗尽，停止本文件后续提取。"""
+    """内部信号：媒体对象数/媒体总量预算耗尽，停止本文件后续提取。"""
 
 
 class _Accumulator:
     """提取过程中的可变累加器（最终一次性构造 frozen dataclass 输出）。"""
 
-    __slots__ = ("graphics", "media", "mediaBySha", "warnings", "totalBytes")
+    __slots__ = (
+        "graphics",
+        "media",
+        "mediaBySha",
+        "mediaObjects",
+        "warnings",
+        "totalBytes",
+    )
 
     def __init__(self) -> None:
         self.graphics: list[ExtractedGraphic] = []
         self.media: list[ExtractedMedia] = []
         self.mediaBySha: dict[str, ExtractedMedia] = {}
+        self.mediaObjects = 0
         self.warnings: list[str] = []
         self.totalBytes = 0
 
@@ -526,20 +536,21 @@ def _extractFromPackage(
             cellRange, baseCoords = anchorInfo
 
             for obj, role, groupId in _objectTree(anchor):
-                if len(acc.graphics) >= maxObjects:
-                    acc.warnings.append(
-                        _WARN_MAX_OBJECTS.format(limit=maxObjects)
-                    )
-                    raise _BudgetStop
-
                 pageCoords = dict(baseCoords)
                 if groupId is not None:
                     pageCoords["groupId"] = groupId
 
+                # 对象预算只计媒体承载图形（媒体字节是昂贵的部分）；形状/文字/
+                # 连线是廉价 evidence 行，照常提取、永不触发对象预算。
                 mediaSha: str | None = None
                 if role != "grpSp":
                     blip = _findBlip(obj)
                     if blip is not None:
+                        if acc.mediaObjects >= maxObjects:
+                            acc.warnings.append(
+                                _WARN_MAX_OBJECTS.format(limit=maxObjects)
+                            )
+                            raise _BudgetStop
                         media = _extractMedia(
                             zf,
                             drawingRels,
@@ -550,6 +561,7 @@ def _extractFromPackage(
                         )
                         if media is not None:
                             mediaSha = media.media_sha256
+                            acc.mediaObjects += 1
 
                 acc.graphics.append(
                     ExtractedGraphic(
@@ -575,8 +587,10 @@ def extractDrawings(
 ) -> DrawingExtraction:
     """解析 xlsx 字节内的全部绘图对象与媒体。
 
-    预算超限**不抛异常**：截断/跳过/停止均转成 warning（该文件其余证据照常
-    尽量产出）。只有预算参数本身非法才 ``ValueError``（fail-fast）。
+    ``maxObjects`` 只约束**媒体承载图形**的数量（规格「媒体对象数」语义）；
+    无媒体的形状/文字/连线不受对象预算限制。预算超限**不抛异常**：截断/跳过/
+    停止均转成 warning（该文件其余证据照常尽量产出）。只有预算参数本身非法
+    才 ``ValueError``（fail-fast）。
     """
     if maxObjects < 0 or maxTotalBytes < 0 or maxSingleBytes < 0:
         raise ValueError("绘图提取预算不能为负数")

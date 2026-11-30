@@ -10,7 +10,8 @@
 - ``a:t`` 文字片段收集（段落内多 run 拼接）
 - ``grpSp`` 角色 + 嵌套形状、``cxnSp`` 角色
 - ``a:blip r:embed`` → drawing rels → ``xl/media/*`` 字节 + SHA-256
-- 预算：对象数截断 / 单媒体超限跳过 / 总量超限停止
+- 预算：媒体对象数截断（仅计媒体承载图形，非媒体形状不受限）/
+  单媒体超限跳过 / 总量超限停止
 - 隐藏工作表跳过 + warning；坏 XML 跳过但其余工作表照常
 """
 
@@ -425,18 +426,71 @@ def test_hidden_sheet_skipped_with_warning_visible_sheet_extracted() -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_max_objects_truncates_with_warning() -> None:
+def test_max_objects_truncates_media_with_warning() -> None:
+    """对象预算只计媒体承载图形：3 图 + maxObjects=2 ⇒ 截断到 2 图 + warning。"""
     drawing = _drawing(
-        _twoCellAnchor(_shape(1, ["一"]), to=(4, 0, 8, 0)),
-        _twoCellAnchor(_shape(2, ["二"]), frm=(5, 0, 12, 0), to=(6, 0, 13, 0)),
-        _twoCellAnchor(_shape(3, ["三"]), frm=(7, 0, 16, 0), to=(8, 0, 17, 0)),
+        _twoCellAnchor(_picture(1), to=(4, 0, 8, 0)),
+        _oneCellAnchor(_picture(2), frm=(5, 0, 12, 0)),
+        _oneCellAnchor(_picture(3), frm=(7, 0, 16, 0)),
     )
-    xlsx = _injectDrawing(_makeWorkbook(["S"]), drawingXml=drawing)
+    xlsx = _injectDrawing(
+        _makeWorkbook(["S"]),
+        drawingXml=drawing,
+        relsXml=_drawingRels(("rId1", "image1.png")),
+        media={"image1.png": _PNG_BYTES},
+    )
 
     result = _extract(xlsx, maxObjects=2)
 
     assert [g.object_id for g in result.graphics] == ["1", "2"]
-    assert any("上限" in warning for warning in result.warnings)
+    assert all(g.media_sha256 is not None for g in result.graphics)
+    assert any("媒体对象数" in warning and "上限" in warning for warning in result.warnings)
+
+
+def test_non_media_shapes_do_not_consume_object_budget() -> None:
+    """>200 非媒体形状 + 1 图 + maxObjects=200 ⇒ 不截断，全部提取（规格语义）。"""
+    shapes = "".join(_shape(index, [f"标注{index}"]) for index in range(250))
+    drawing = _drawing(
+        _twoCellAnchor(shapes),
+        _oneCellAnchor(_picture(999), frm=(9, 0, 20, 0)),
+    )
+    xlsx = _injectDrawing(
+        _makeWorkbook(["S"]),
+        drawingXml=drawing,
+        relsXml=_drawingRels(("rId1", "image1.png")),
+        media={"image1.png": _PNG_BYTES},
+    )
+
+    result = _extract(xlsx, maxObjects=200)
+
+    assert len(result.graphics) == 251
+    assert len(result.media) == 1
+    assert result.graphics[-1].object_id == "999"
+    assert result.graphics[-1].media_sha256 == hashlib.sha256(_PNG_BYTES).hexdigest()
+    assert result.warnings == []
+
+
+def test_media_object_budget_truncates_at_200_media() -> None:
+    """201 媒体放置 + maxObjects=200 ⇒ 恰在 200 媒体处截断（同一 sha 重复放置也各计）。"""
+    pictures = "".join(
+        _oneCellAnchor(_picture(index), frm=(0, 0, index % 50, 0))
+        for index in range(201)
+    )
+    drawing = _drawing(pictures)
+    xlsx = _injectDrawing(
+        _makeWorkbook(["S"]),
+        drawingXml=drawing,
+        relsXml=_drawingRels(("rId1", "image1.png")),
+        media={"image1.png": _PNG_BYTES},
+    )
+
+    result = _extract(xlsx, maxObjects=200)
+
+    assert len(result.graphics) == 200
+    assert all(g.media_sha256 is not None for g in result.graphics)
+    # 同一媒体重复放置：字节只存一份，但每个放置都是一条 media-bearing graphic
+    assert len(result.media) == 1
+    assert any("媒体对象数" in warning for warning in result.warnings)
 
 
 def test_single_media_over_limit_skipped_but_graphic_kept() -> None:

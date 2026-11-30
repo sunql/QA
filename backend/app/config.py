@@ -126,7 +126,8 @@ class Settings(BaseSettings):
     # ===== Excel 作业指导书绘图媒体预算（批 2b-iii-a）=====
     # 四层预算中的三层由 worker 内绘图提取器执行；转换/渲染超时（第 4 层）
     # 由 sidecar 承担（PARSE_CONVERT_TIMEOUT_S 用于 XLS→XLSX 转换）。
-    # 超限行为：对象数截断 / 单媒体跳过 / 总量停止（均 warning，不抛）。
+    # 超限行为：媒体对象数截断（仅计媒体承载图形，形状/文字/连线不受限）/
+    # 单媒体跳过 / 总量停止（均 warning，不抛）。
     parseMediaMaxObjects: int = Field(
         default=200, alias="PARSE_MEDIA_MAX_OBJECTS"
     )

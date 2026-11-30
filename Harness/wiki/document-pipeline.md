@@ -13,9 +13,9 @@
 | 批 0 | 异步上传底座：`document_upload_intent`（幂等）+ `document_processing_job`（租约任务）+ 独立 Worker + `upload-async` + 前端轮询 | ✅ 已合 main |
 | 批 1 | 版本表 `document_version` + 发布指针 + 换版 API + Worker 成功后原子发布切换 + 存量回填 | ✅ 已合 main |
 | 批 2a | 解析产物落盘：`document_parse_run` + `document_block`（统一 JSON）+ blocks/review API（CAS 修订链）+ 抽屉轻对照 | ✅ 已合 main |
-| A5 | 检索评估基准：合成语料 40 篇 + golden 60 用例 + 五项指标门槛 + `run_eval.py` + 只读页 | ✅ 已合 main（首跑基线 hit@3=0.982） |
+| A5 | 检索评估基准：合成语料 55 篇 + golden 85 用例 + 五项指标门槛 + `run_eval.py` + 只读页 | ✅ 已合 main（首跑基线 hit@3=0.982；批 2b-ii 扩展后 hit@3=0.988） |
 | 批 2b-i | PDF 引擎对决（Docling vs PaddleOCR sidecar + **现役基线对照臂**）+ 逐页路由 + B3 打标 + B2 表格双表征 | 🟡 本分支实施完成（对决=Paddle 胜，**待签核**；三臂同跑归档 `duel-20261130T060534Z.json`） |
-| 批 2b-ii | Word 表格 / Excel locator / PPT 适配器 | ⬜ 待 2b-i |
+| 批 2b-ii | Word/Excel/PPT 适配器通用层：DOCX 文档流+标题层级+表格 B2；XLSX/XLS 行级化+单元格 locator+合并区保留+截断标记；PPT 页级拆块+真实页号；parseProfile 参数；A5 语料 +15 篇/+25 用例 | ✅ 已合 main（验收 hit@3=0.988，老用例零退步） |
 | 批 3 | Milvus v2（版本化集合）+ index_run + 回退 + 双读迁移 | ⬜ |
 
 ## 数据模型（迁移 0175-0181）

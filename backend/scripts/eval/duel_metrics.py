@@ -15,12 +15,18 @@
 边界刻意写成 ``≤``：brief 的验收用例是「0.02 差刚好打平进 CER」。
 浮点相减会引入尾差（0.982-0.962 = 0.020000000000000018），比较前先
 ``round`` 到 6 位，避免边界用例随机翻转。
+
+**A5 基线门槛裁决**（``decideDuel``）叠在平局规则之上：两引擎 hit@3 都低于
+``thresholds.hitAt3`` ⇒ 结论「都不用」，路由开关不指向新引擎（保留现状
+pytesseract 路径）；单引擎模式也可直接出结论。
 """
 
 from __future__ import annotations
 
 import unicodedata
 from collections import Counter
+
+from scripts.eval.duel_types import DuelError
 
 #: hit@3 差 ≤ 2pp 视为检索打平（严格大于才直接定胜）。
 HIT_AT3_TIE_PP = 0.02
@@ -243,4 +249,68 @@ def verdict(metricsA: dict, metricsB: dict, *, engineA: str = "A", engineB: str 
         "reason": (
             f"hit@3 与 CER 均打平；页均耗时 {msA:.1f}ms vs {msB:.1f}ms，低者胜"
         ),
+    }
+
+
+def decideDuel(engineResults: dict[str, dict], thresholds: dict[str, float]) -> dict:
+    """按 A5 基线门槛 + 平局规则裁决，并给出路由开关建议（纯函数）。"""
+
+    a5Floor = float(thresholds.get("hitAt3", 0.0))
+    engineNames = list(engineResults)
+    if len(engineNames) == 1:
+        only = engineNames[0]
+        belowFloor = float(engineResults[only]["metrics"]["hitAt3"]) < a5Floor
+        recommendation = {
+            "parseEngineName": None if belowFloor else only,
+            "reason": (
+                f"单引擎模式（{only}）：hit@3={engineResults[only]['metrics']['hitAt3']:.4f} "
+                f"vs 基线门槛 {a5Floor:.3f}"
+            ),
+        }
+        return {
+            "winner": "single",
+            "decidedBy": "single_engine",
+            "reason": f"只跑了 {only}，未进行对决",
+            "a5HitAt3Floor": a5Floor,
+            "bothBelowA5Floor": belowFloor,
+            "recommendation": recommendation,
+        }
+    if len(engineNames) != 2:
+        raise DuelError(f"裁决需要 1 或 2 个引擎结果，实际 {engineNames}")
+    a, b = engineNames
+
+    def flat(engine: str) -> dict:
+        result = engineResults[engine]
+        return {
+            **result,
+            "hitAt3": float(result["metrics"]["hitAt3"]),
+        }
+
+    qualityVerdict = verdict(flat(a), flat(b), engineA=a, engineB=b)
+    bothBelowFloor = all(
+        float(result["metrics"]["hitAt3"]) < a5Floor for result in engineResults.values()
+    )
+    if bothBelowFloor:
+        recommendation = {
+            "parseEngineName": None,
+            "reason": (
+                f"两引擎 hit@3 均低于 A5 基线门槛 {a5Floor:.3f} ⇒ 结论「都不用」，"
+                "保留现状 pytesseract 路径（PARSE_ENGINE_URL 留空）"
+            ),
+        }
+    elif qualityVerdict["winner"] in (a, b):
+        recommendation = {
+            "parseEngineName": qualityVerdict["winner"],
+            "reason": f"对决胜者 {qualityVerdict['winner']}，路由开关 PARSE_ENGINE_NAME 指向它",
+        }
+    else:
+        recommendation = {
+            "parseEngineName": None,
+            "reason": "质量打平且耗时不可比（或全平）⇒ 不下路由结论，保持现状并交人工复测",
+        }
+    return {
+        **qualityVerdict,
+        "a5HitAt3Floor": a5Floor,
+        "bothBelowA5Floor": bothBelowFloor,
+        "recommendation": recommendation,
     }

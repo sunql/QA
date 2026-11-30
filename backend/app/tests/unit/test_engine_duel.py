@@ -9,6 +9,9 @@
 
 from __future__ import annotations
 
+import asyncio
+from pathlib import Path
+
 import pytest
 
 from scripts.eval.duel_metrics import (
@@ -205,9 +208,9 @@ def test_verdict_never_returns_unknown_decider(hitA: float, hitB: float) -> None
 def test_decide_single_engine_does_not_require_opponent() -> None:
     """`--engine docling` 单跑模式也能出结论（不强行要求两个引擎）。"""
 
-    from scripts.eval.run_engine_duel import _decide
+    from scripts.eval.duel_metrics import decideDuel
 
-    result = _decide(
+    result = decideDuel(
         {
             "docling": {
                 "metrics": {"hitAt3": 0.95},
@@ -225,9 +228,9 @@ def test_decide_single_engine_does_not_require_opponent() -> None:
 def test_decide_both_below_a5_floor_recommends_neither() -> None:
     """两引擎都低于 A5 基线门槛 ⇒ 结论「都不用」（路由开关不指向新引擎）。"""
 
-    from scripts.eval.run_engine_duel import _decide
+    from scripts.eval.duel_metrics import decideDuel
 
-    result = _decide(
+    result = decideDuel(
         {
             "docling": {
                 "metrics": {"hitAt3": 0.80},
@@ -255,7 +258,8 @@ def test_decide_both_below_a5_floor_recommends_neither() -> None:
 
 
 def test_failed_page_refuses_duel_verdict() -> None:
-    from scripts.eval.run_engine_duel import DuelError, _assertNoFailedPages
+    from scripts.eval.duel_types import DuelError
+    from scripts.eval.run_engine_duel import _assertNoFailedPages
 
     with pytest.raises(DuelError, match="failed"):
         _assertNoFailedPages(
@@ -275,8 +279,6 @@ def test_failed_page_refuses_duel_verdict() -> None:
 
 
 def test_a5_restored_even_when_engine_run_raises() -> None:
-    import asyncio
-
     from scripts.eval.run_engine_duel import _runEnginesAndRestoreA5
 
     calls: list[str] = []
@@ -301,8 +303,6 @@ def test_a5_restored_even_when_engine_run_raises() -> None:
 
 
 def test_a5_restore_skipped_when_disabled() -> None:
-    import asyncio
-
     from scripts.eval.run_engine_duel import _runEnginesAndRestoreA5
 
     calls: list[str] = []
@@ -324,3 +324,48 @@ def test_a5_restore_skipped_when_disabled() -> None:
     assert results == {"docling": {}}
     assert restored is None and error is None
     assert calls == []
+
+
+# ---------------------------------------------------------------------------
+# F1：全页失败要给可行动提示（不是「可能为扫描件」这种死胡同）
+# ---------------------------------------------------------------------------
+
+
+def test_all_pages_failed_reports_timeout_budget_hint(tmp_path: Path, monkeypatch) -> None:
+    """零块的栅格 PDF ⇒ 路由先抛 DocumentParserError（拿不到 perPage）。
+
+    对决脚本必须把它翻译成**可行动**的错误：点明 sidecar 单页预算不足
+    （仿真宿主需 PARSE_PAGE_TIMEOUT_S=180），同时保留「真扫描件」这一可能。
+    """
+
+    from app.services import document_parser_routing
+    from app.services.document_parser import DocumentParserError
+    from scripts.eval.run_engine_duel import DuelError, _parseOne
+
+    async def fakeParsePdfRouted(content, mime_type, filename, *, settings=None):
+        raise DocumentParserError(
+            "PDF 解析完成但未提取到任何文本，可能为扫描件或图片型 PDF"
+        )
+
+    monkeypatch.setattr(document_parser_routing, "parsePdfRouted", fakeParsePdfRouted)
+
+    pdf = tmp_path / "raster_001.pdf"
+    pdf.write_bytes(b"%PDF-1.7 fake raster payload")
+
+    with pytest.raises(DuelError) as excinfo:
+        asyncio.run(
+            _parseOne(
+                pdfPath=pdf,
+                filename="raster_001.pdf",
+                engine="paddle",
+                url="http://127.0.0.1:8100",
+                dpi=150,
+            )
+        )
+
+    message = str(excinfo.value)
+    assert "所有页面解析失败" in message
+    assert "PARSE_PAGE_TIMEOUT_S=180" in message
+    assert "扫描件" in message
+    assert isinstance(excinfo.value.__cause__, DocumentParserError)
+

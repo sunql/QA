@@ -23,6 +23,13 @@ sidecar OCR），不是绕过路由直接打 sidecar；栅格文档所有页无�
 
 **噪声挑战与 200DPI 探针**只测质量（CER/表格/耗时），**不进检索语料**：
 同内容重复文档会污染 hit@3，且噪声占比不应改变用例分母。
+
+**模块拆分**（仓库 800 行硬上限 + 高内聚低耦合）：
+
+- 本模块：**编排**（跑引擎 → 抓证据 → 裁决 → 归档）；
+- ``duel_metrics``：纯判定（平局规则 ``verdict`` + A5 门槛裁决 ``decideDuel``）；
+- ``duel_report``：证据**装配**与**渲染**（归档行、跨篇聚合、表格打印）；
+- ``duel_types``：共享类型（``DuelError`` / ``DuelContext``）。
 """
 
 from __future__ import annotations
@@ -34,14 +41,26 @@ import logging
 import shutil
 import subprocess
 import time
-from dataclasses import dataclass
-from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
 
 import httpx
 
-from scripts.eval.duel_metrics import editDistance, normalizeForCer, scoreTableStructure, verdict
+from scripts.eval.duel_metrics import (
+    decideDuel,
+    editDistance,
+    normalizeForCer,
+    scoreTableStructure,
+)
+from scripts.eval.duel_report import (
+    DocQuality,
+    aggregateQuality,
+    buildArchivePayload,
+    docQualityPayload,
+    printTable,
+    writeDuelArchive,
+)
+from scripts.eval.duel_types import DuelContext, DuelError
 from scripts.eval.run_eval import (
     DEFAULT_CORPUS_DIR,
     DEFAULT_RESULTS_DIR,
@@ -70,29 +89,11 @@ RASTER_ID_PREFIX = "DOC-EVAL-RAS-"
 #: sidecar 冷启动（模型加载 + warmup）最长等待；不计入任何页预算。
 HEALTH_TIMEOUT_S = 30.0
 HEALTH_POLL_INTERVAL_S = 2.0
-
-
-class DuelError(RuntimeError):
-    """对决前置条件或运行时错误（CLI 退出 3）。"""
-
-
-@dataclass(frozen=True)
-class DocQuality:
-    """单篇文档的引擎质量证据。"""
-
-    documentId: str
-    filename: str
-    sourceDocumentId: str
-    pageCount: int
-    ocrPages: int
-    failedPages: int
-    goldChars: int
-    editDistance: int
-    perPageMs: int
-    wallMs: int
-    table: dict
-    diagnostic: bool
-    variant: str | None
+#: 全部页面都解析不出文本时的可行动提示（两个最可能的原因都要说清）。
+ALL_PAGES_FAILED_HINT = (
+    "所有页面解析失败（可能是 sidecar 单页预算不足：仿真宿主需 "
+    "PARSE_PAGE_TIMEOUT_S=180；也可能是真扫描件/图片型 PDF）"
+)
 
 
 def _settingsForEngine(engine: str, url: str, dpi: int) -> SimpleNamespace:
@@ -243,16 +244,24 @@ async def _parseOne(
     url: str,
     dpi: int,
 ):
-    from app.services.document_parser import parsePdfRouted
+    from app.services.document_parser import DocumentParserError, parsePdfRouted
 
     content = pdfPath.read_bytes()
     started = time.monotonic()
-    routed = await parsePdfRouted(
-        content,
-        "application/pdf",
-        filename,
-        settings=_settingsForEngine(engine, url, dpi),
-    )
+    try:
+        routed = await parsePdfRouted(
+            content,
+            "application/pdf",
+            filename,
+            settings=_settingsForEngine(engine, url, dpi),
+        )
+    except DocumentParserError as e:
+        # 路由在「整档零块」时先于 RoutedParseResult 抛错 ⇒ _assertNoFailedPages
+        # 根本跑不到。此处补可行动提示（单页预算不足 vs 真扫描件），否则运维
+        # 只看到「可能为扫描件或图片型 PDF」，无法定位到仿真宿主的页预算。
+        raise DuelError(
+            f"引擎 {engine} 解析 {filename} {ALL_PAGES_FAILED_HINT}：{e}"
+        ) from e
     wallMs = int((time.monotonic() - started) * 1000)
     if routed.fallbackUsed:
         raise DuelError(
@@ -411,119 +420,97 @@ def _captureMemory(container: str) -> str | None:
     return completed.stdout.strip() or None
 
 
-def _aggregateQuality(qualities: tuple[DocQuality, ...]) -> dict:
-    clean = [quality for quality in qualities if not quality.diagnostic]
-    goldChars = sum(quality.goldChars for quality in clean)
-    edits = sum(quality.editDistance for quality in clean)
-    ocrPages = sum(quality.ocrPages for quality in clean)
-    pageMs = sum(quality.perPageMs for quality in clean)
-    wallMs = sum(quality.wallMs for quality in clean)
-    goldCells = sum(quality.table["goldCells"] for quality in clean)
-    matchedCells = sum(quality.table["matchedCells"] for quality in clean)
-    goldHeaderCells = sum(quality.table["goldHeaderCells"] for quality in clean)
-    headerHits = sum(quality.table["headerHits"] for quality in clean)
-    table = {
-        "goldCells": goldCells,
-        "matchedCells": matchedCells,
-        "cellRecall": round(matchedCells / goldCells, 6) if goldCells else None,
-        "goldHeaderCells": goldHeaderCells,
-        "headerHits": headerHits,
-        "headerHitRate": round(headerHits / goldHeaderCells, 6) if goldHeaderCells else None,
-    }
-    table["score"] = (
-        None
-        if table["cellRecall"] is None
-        else round(
-            table["cellRecall"]
-            if table["headerHitRate"] is None
-            else (table["cellRecall"] + table["headerHitRate"]) / 2.0,
-            6,
-        )
-    )
-    return {
-        "cer": round(edits / goldChars, 6) if goldChars else None,
-        "goldChars": goldChars,
-        "editDistance": edits,
-        "table": table,
-        "msPerPage": round(pageMs / ocrPages, 2) if ocrPages else 0.0,
-        "wallMsPerPage": round(wallMs / ocrPages, 2) if ocrPages else 0.0,
-        "ocrPages": ocrPages,
-        "failedPages": sum(quality.failedPages for quality in clean),
-    }
-
-
-async def _runAllEngines(
+def _engineResultPayload(
     *,
-    engines: tuple[str, ...],
-    factory,
-    golden: dict,
-    goldenPath: Path,
-    corpusDir: Path,
-    sidecarUrl: str,
-    dpi: int,
-    resultsDir: Path,
-    paddleTimingComparable: bool,
-    sidecarContainer: str,
-    allowProd: bool,
-) -> dict[str, dict]:
+    engine: str,
+    evalResult,
+    aggregate: dict,
+    cleanQuality: tuple[DocQuality, ...],
+    diagnosticQuality: tuple[DocQuality, ...],
+    timingComparable: bool,
+    memory: str | None,
+    durationMs: int,
+) -> dict:
+    """单引擎结果行（归档契约，勿随意改名）。"""
+
+    return {
+        "engine": engine,
+        "metrics": dict(evalResult.metrics.__dict__),
+        "metricsPassed": evalResult.passed,
+        "cer": aggregate["cer"],
+        "table": aggregate["table"],
+        "msPerPage": aggregate["msPerPage"],
+        "wallMsPerPage": aggregate["wallMsPerPage"],
+        "failedPages": aggregate["failedPages"],
+        "timingComparable": timingComparable,
+        "memory": memory,
+        "durationMs": durationMs,
+        "clean": [docQualityPayload(quality) for quality in cleanQuality],
+        "diagnostics": [docQualityPayload(quality) for quality in diagnosticQuality],
+    }
+
+
+async def _runOneEngine(*, context: DuelContext, engine: str) -> dict:
+    """跑完一个引擎：清库 → 摄入栅格语料 → 诊断样本 → 检索评测 → 汇总 → 再清库。"""
+
+    engineStarted = time.monotonic()
+    await _purgeByPrefix(context.factory, prefix=RASTER_ID_PREFIX, actorId="duel-purge")
+    cleanQuality = await _ingestCleanDocs(
+        sessionFactory=context.factory,
+        golden=context.golden,
+        corpusDir=context.corpusDir,
+        engine=engine,
+        url=context.sidecarUrl,
+        dpi=context.dpi,
+    )
+    diagnosticQuality = await _qualityForDiagnostics(
+        golden=context.golden,
+        corpusDir=context.corpusDir,
+        engine=engine,
+        url=context.sidecarUrl,
+        dpi=context.dpi,
+    )
+    evalResult = await runEval(
+        sessionFactory=context.factory,
+        goldenPath=context.goldenPath,
+        thresholdsPath=DEFAULT_THRESHOLDS_PATH,
+        resultsDir=context.resultsDir,
+        engine=engine,
+        allowProd=context.allowProd,
+    )
+    aggregate = aggregateQuality(cleanQuality)
+    timingComparable = True if engine != "paddle" else context.paddleTimingComparable
+    memory = _captureMemory(context.sidecarContainer)
+    durationMs = int((time.monotonic() - engineStarted) * 1000)
+    result = _engineResultPayload(
+        engine=engine,
+        evalResult=evalResult,
+        aggregate=aggregate,
+        cleanQuality=cleanQuality,
+        diagnosticQuality=diagnosticQuality,
+        timingComparable=timingComparable,
+        memory=memory,
+        durationMs=durationMs,
+    )
+    await _purgeByPrefix(context.factory, prefix=RASTER_ID_PREFIX, actorId="duel-purge")
+    logger.info(
+        "duel engine done: %s hit@3=%.4f cer=%s msPerPage=%s failedPages=%d "
+        "timingComparable=%s durationMs=%d",
+        engine,
+        evalResult.metrics.hitAt3,
+        aggregate["cer"],
+        aggregate["msPerPage"],
+        aggregate["failedPages"],
+        timingComparable,
+        durationMs,
+    )
+    return result
+
+
+async def _runAllEngines(*, context: DuelContext, engines: tuple[str, ...]) -> dict[str, dict]:
     engineResults: dict[str, dict] = {}
     for engine in engines:
-        engineStarted = time.monotonic()
-        await _purgeByPrefix(factory, prefix=RASTER_ID_PREFIX, actorId="duel-purge")
-        cleanQuality = await _ingestCleanDocs(
-            sessionFactory=factory,
-            golden=golden,
-            corpusDir=corpusDir,
-            engine=engine,
-            url=sidecarUrl,
-            dpi=dpi,
-        )
-        diagnosticQuality = await _qualityForDiagnostics(
-            golden=golden,
-            corpusDir=corpusDir,
-            engine=engine,
-            url=sidecarUrl,
-            dpi=dpi,
-        )
-        evalResult = await runEval(
-            sessionFactory=factory,
-            goldenPath=goldenPath,
-            thresholdsPath=DEFAULT_THRESHOLDS_PATH,
-            resultsDir=resultsDir,
-            engine=engine,
-            allowProd=allowProd,
-        )
-        aggregate = _aggregateQuality(cleanQuality)
-        timingComparable = True if engine != "paddle" else paddleTimingComparable
-        memory = _captureMemory(sidecarContainer)
-        durationMs = int((time.monotonic() - engineStarted) * 1000)
-        engineResults[engine] = {
-            "engine": engine,
-            "metrics": dict(evalResult.metrics.__dict__),
-            "metricsPassed": evalResult.passed,
-            "cer": aggregate["cer"],
-            "table": aggregate["table"],
-            "msPerPage": aggregate["msPerPage"],
-            "wallMsPerPage": aggregate["wallMsPerPage"],
-            "failedPages": aggregate["failedPages"],
-            "timingComparable": timingComparable,
-            "memory": memory,
-            "durationMs": durationMs,
-            "clean": [_docQualityPayload(quality) for quality in cleanQuality],
-            "diagnostics": [_docQualityPayload(quality) for quality in diagnosticQuality],
-        }
-        await _purgeByPrefix(factory, prefix=RASTER_ID_PREFIX, actorId="duel-purge")
-        logger.info(
-            "duel engine done: %s hit@3=%.4f cer=%s msPerPage=%s failedPages=%d "
-            "timingComparable=%s durationMs=%d",
-            engine,
-            evalResult.metrics.hitAt3,
-            aggregate["cer"],
-            aggregate["msPerPage"],
-            aggregate["failedPages"],
-            timingComparable,
-            durationMs,
-        )
+        engineResults[engine] = await _runOneEngine(context=context, engine=engine)
     return engineResults
 
 
@@ -554,6 +541,77 @@ async def _runEnginesAndRestoreA5(
     return engineResults, a5Restored, a5RestoreError
 
 
+def _loadDuelGolden(goldenPath: Path, corpusDir: Path) -> dict:
+    """读 golden-raster 并校验栅格语料文件齐全（缺一即中止）。"""
+
+    if not goldenPath.is_file():
+        raise DuelError(f"缺少 golden-raster：{goldenPath}（先跑 build_corpus --rasterize）")
+    golden = json.loads(goldenPath.read_text(encoding="utf-8"))
+    missing = [
+        document["filename"]
+        for document in golden.get("documents", [])
+        if not (corpusDir / document["filename"]).is_file()
+    ]
+    if missing:
+        raise DuelError(f"缺少栅格语料文件 {len(missing)} 个：{missing[:3]}...")
+    return golden
+
+
+async def _prepareContext(
+    *,
+    factory,
+    goldenPath: Path,
+    corpusDir: Path,
+    sidecarUrl: str,
+    dpi: int,
+    resultsDir: Path,
+    paddleTimingComparable: bool,
+    sidecarContainer: str,
+    allowProd: bool,
+) -> DuelContext:
+    """前置校验 + 等 sidecar 就绪 + 清空 DOC-EVAL-* ⇒ 引擎循环的共享上下文。"""
+
+    golden = _loadDuelGolden(goldenPath, corpusDir)
+    await _waitForSidecar(sidecarUrl)
+
+    # 清空全部 DOC-EVAL-*：A5 原文字层文档若留在 Milvus，会让问题命中干净版
+    # 而不是栅格版，两引擎都会被"抬分"且掩盖差异。恢复放在 finally（见下）。
+    purged = await purgeCorpus(sessionFactory=factory, allowProd=allowProd)
+    logger.info("duel purge: 删除 A5/旧栅格文档 %d 篇", purged)
+    return DuelContext(
+        factory=factory,
+        golden=golden,
+        goldenPath=goldenPath,
+        corpusDir=corpusDir,
+        sidecarUrl=sidecarUrl,
+        dpi=dpi,
+        resultsDir=resultsDir,
+        paddleTimingComparable=paddleTimingComparable,
+        sidecarContainer=sidecarContainer,
+        allowProd=allowProd,
+    )
+
+
+async def _runEnginesWithRestore(
+    *,
+    context: DuelContext,
+    engines: tuple[str, ...],
+    restoreA5: bool,
+) -> tuple[dict[str, dict], dict | None, str | None]:
+    """跑完所有引擎，并在任何结局下尽量把 A5 原语料恢复回基准态。"""
+
+    return await _runEnginesAndRestoreA5(
+        restoreA5=restoreA5,
+        runEngines=lambda: _runAllEngines(context=context, engines=engines),
+        restoreA5Corpus=lambda: seedCorpus(
+            sessionFactory=context.factory,
+            goldenPath=DEFAULT_A5_GOLDEN_PATH,
+            corpusDir=DEFAULT_CORPUS_DIR,
+            allowProd=context.allowProd,
+        ),
+    )
+
+
 async def runDuel(
     *,
     engines: tuple[str, ...],
@@ -571,64 +629,38 @@ async def runDuel(
     from app.infrastructure.database import getSessionFactory
 
     _ensureNotProduction(allowProd)
-    if not goldenPath.is_file():
-        raise DuelError(f"缺少 golden-raster：{goldenPath}（先跑 build_corpus --rasterize）")
-    golden = json.loads(goldenPath.read_text(encoding="utf-8"))
-    missing = [
-        document["filename"]
-        for document in golden.get("documents", [])
-        if not (corpusDir / document["filename"]).is_file()
-    ]
-    if missing:
-        raise DuelError(f"缺少栅格语料文件 {len(missing)} 个：{missing[:3]}...")
-
-    await _waitForSidecar(sidecarUrl)
     factory = sessionFactory or getSessionFactory()
     thresholds = loadThresholds(DEFAULT_THRESHOLDS_PATH)
     started = time.monotonic()
-
-    # 清空全部 DOC-EVAL-*：A5 原文字层文档若留在 Milvus，会让问题命中干净版
-    # 而不是栅格版，两引擎都会被"抬分"且掩盖差异。恢复放在 finally（见下）。
-    purged = await purgeCorpus(sessionFactory=factory, allowProd=allowProd)
-    logger.info("duel purge: 删除 A5/旧栅格文档 %d 篇", purged)
-
-    engineResults, a5Restored, a5RestoreError = await _runEnginesAndRestoreA5(
-        restoreA5=restoreA5,
-        runEngines=lambda: _runAllEngines(
-            engines=engines,
-            factory=factory,
-            golden=golden,
-            goldenPath=goldenPath,
-            corpusDir=corpusDir,
-            sidecarUrl=sidecarUrl,
-            dpi=dpi,
-            resultsDir=resultsDir,
-            paddleTimingComparable=paddleTimingComparable,
-            sidecarContainer=sidecarContainer,
-            allowProd=allowProd,
-        ),
-        restoreA5Corpus=lambda: seedCorpus(
-            sessionFactory=factory,
-            goldenPath=DEFAULT_A5_GOLDEN_PATH,
-            corpusDir=DEFAULT_CORPUS_DIR,
-            allowProd=allowProd,
-        ),
-    )
-    duelVerdict = _decide(engineResults, thresholds)
-
-    archive = _writeDuelArchive(
+    context = await _prepareContext(
+        factory=factory,
+        goldenPath=goldenPath,
+        corpusDir=corpusDir,
+        sidecarUrl=sidecarUrl,
+        dpi=dpi,
         resultsDir=resultsDir,
-        payload={
-            "runAt": datetime.now(UTC).isoformat(),
-            "durationMs": int((time.monotonic() - started) * 1000),
-            "sidecarUrl": sidecarUrl,
-            "rasterDpi": dpi,
-            "thresholds": thresholds,
-            "engineResults": engineResults,
-            "verdict": duelVerdict,
-            "a5Restored": a5Restored,
-            "a5RestoreError": a5RestoreError,
-        },
+        paddleTimingComparable=paddleTimingComparable,
+        sidecarContainer=sidecarContainer,
+        allowProd=allowProd,
+    )
+    engineResults, a5Restored, a5RestoreError = await _runEnginesWithRestore(
+        context=context,
+        engines=engines,
+        restoreA5=restoreA5,
+    )
+    duelVerdict = decideDuel(engineResults, thresholds)
+    archive = writeDuelArchive(
+        resultsDir=resultsDir,
+        payload=buildArchivePayload(
+            durationMs=int((time.monotonic() - started) * 1000),
+            sidecarUrl=sidecarUrl,
+            rasterDpi=dpi,
+            thresholds=thresholds,
+            engineResults=engineResults,
+            verdict=duelVerdict,
+            a5Restored=a5Restored,
+            a5RestoreError=a5RestoreError,
+        ),
     )
     logger.info("duel archive: %s", archive)
     return {
@@ -638,137 +670,6 @@ async def runDuel(
         "a5Restored": a5Restored,
         "a5RestoreError": a5RestoreError,
     }
-
-
-def _docQualityPayload(quality: DocQuality) -> dict:
-    return {
-        "documentId": quality.documentId,
-        "filename": quality.filename,
-        "sourceDocumentId": quality.sourceDocumentId,
-        "pages": quality.pageCount,
-        "ocrPages": quality.ocrPages,
-        "failedPages": quality.failedPages,
-        "goldChars": quality.goldChars,
-        "editDistance": quality.editDistance,
-        "cer": round(quality.editDistance / quality.goldChars, 6) if quality.goldChars else None,
-        "perPageMs": quality.perPageMs,
-        "wallMs": quality.wallMs,
-        "table": quality.table,
-        "diagnostic": quality.diagnostic,
-        "variant": quality.variant,
-    }
-
-
-def _decide(engineResults: dict[str, dict], thresholds: dict[str, float]) -> dict:
-    a5Floor = float(thresholds.get("hitAt3", 0.0))
-    engineNames = list(engineResults)
-    if len(engineNames) == 1:
-        only = engineNames[0]
-        belowFloor = float(engineResults[only]["metrics"]["hitAt3"]) < a5Floor
-        recommendation = {
-            "parseEngineName": None if belowFloor else only,
-            "reason": (
-                f"单引擎模式（{only}）：hit@3={engineResults[only]['metrics']['hitAt3']:.4f} "
-                f"vs 基线门槛 {a5Floor:.3f}"
-            ),
-        }
-        return {
-            "winner": "single",
-            "decidedBy": "single_engine",
-            "reason": f"只跑了 {only}，未进行对决",
-            "a5HitAt3Floor": a5Floor,
-            "bothBelowA5Floor": belowFloor,
-            "recommendation": recommendation,
-        }
-    if len(engineNames) != 2:
-        raise DuelError(f"裁决需要 1 或 2 个引擎结果，实际 {engineNames}")
-    a, b = engineNames
-
-    def flat(engine: str) -> dict:
-        result = engineResults[engine]
-        return {
-            **result,
-            "hitAt3": float(result["metrics"]["hitAt3"]),
-        }
-
-    qualityVerdict = verdict(flat(a), flat(b), engineA=a, engineB=b)
-    bothBelowFloor = all(
-        float(result["metrics"]["hitAt3"]) < a5Floor for result in engineResults.values()
-    )
-    if bothBelowFloor:
-        recommendation = {
-            "parseEngineName": None,
-            "reason": (
-                f"两引擎 hit@3 均低于 A5 基线门槛 {a5Floor:.3f} ⇒ 结论「都不用」，"
-                "保留现状 pytesseract 路径（PARSE_ENGINE_URL 留空）"
-            ),
-        }
-    elif qualityVerdict["winner"] in (a, b):
-        recommendation = {
-            "parseEngineName": qualityVerdict["winner"],
-            "reason": f"对决胜者 {qualityVerdict['winner']}，路由开关 PARSE_ENGINE_NAME 指向它",
-        }
-    else:
-        recommendation = {
-            "parseEngineName": None,
-            "reason": "质量打平且耗时不可比（或全平）⇒ 不下路由结论，保持现状并交人工复测",
-        }
-    return {
-        **qualityVerdict,
-        "a5HitAt3Floor": a5Floor,
-        "bothBelowA5Floor": bothBelowFloor,
-        "recommendation": recommendation,
-    }
-
-
-def _writeDuelArchive(*, resultsDir: Path, payload: dict) -> Path:
-    resultsDir = Path(resultsDir)
-    resultsDir.mkdir(parents=True, exist_ok=True)
-    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
-    target = resultsDir / f"duel-{stamp}.json"
-    target.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-    return target
-
-
-def _printTable(payload: dict) -> None:
-    byEngine = payload["engineResults"]
-    engines = list(byEngine)
-    names = " | ".join(f"{engine:>10}" for engine in engines)
-    print(f"{'dimension':<22}| {names}")  # noqa: T201
-    print("-" * (24 + 13 * len(engines)) + "-")  # noqa: T201
-
-    def row(label: str, getter) -> None:
-        values = " | ".join(f"{getter(byEngine[engine]):>10}" for engine in engines)
-        print(f"{label:<22}| {values}")  # noqa: T201
-
-    row("hit@3", lambda r: f"{r['metrics']['hitAt3']:.4f}")
-    row("hit@5", lambda r: f"{r['metrics']['hitAt5']:.4f}")
-    row("MRR", lambda r: f"{r['metrics']['mrr']:.4f}")
-    row("pageHitRate", lambda r: _fmt(r["metrics"]["pageHitRate"]))
-    row("negativeReject", lambda r: _fmt(r["metrics"]["negativeRejectRate"]))
-    row("CER", lambda r: _fmt(r["cer"]))
-    row("table score", lambda r: _fmt(r["table"]["score"]))
-    row("cell recall", lambda r: _fmt(r["table"]["cellRecall"]))
-    row("header hit", lambda r: _fmt(r["table"]["headerHitRate"]))
-    row("ms/page", lambda r: f"{r['msPerPage']:.1f}")
-    row("failedPages", lambda r: str(r.get("failedPages", 0)))
-    row("timing comparable", lambda r: str(r["timingComparable"]))
-    row("memory", lambda r: str(r["memory"]))
-    result = payload["verdict"]
-    print(  # noqa: T201
-        f"\nverdict: winner={result['winner']} decidedBy={result['decidedBy']}\n"
-        f"reason: {result['reason']}\n"
-        f"routing: PARSE_ENGINE_NAME={result['recommendation']['parseEngineName']!r} "
-        f"({result['recommendation']['reason']})"
-    )
-    if payload.get("a5RestoreError"):
-        print(f"A5 restore failed: {payload['a5RestoreError']}")  # noqa: T201
-    elif payload.get("a5Restored"):
-        print(f"A5 corpus restored: {payload['a5Restored']}")  # noqa: T201
-
-
-def _fmt(value: object) -> str:
-    return "—" if value is None else f"{float(value):.4f}"
 
 
 def _buildParser() -> argparse.ArgumentParser:
@@ -826,7 +727,7 @@ async def runMain(argv: list[str] | None = None) -> int:
     except Exception:  # noqa: BLE001 —— CLI 兜底：任何未预期异常都归为基础设施失败
         logger.exception("对决未预期失败")
         return 3
-    _printTable(payload)
+    printTable(payload)
     return EXIT_OK
 
 

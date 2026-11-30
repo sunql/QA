@@ -37,7 +37,7 @@ import importlib
 import logging
 import threading
 
-from engines.common import clampDpi, getDefaultDpi
+from engines.common import InvalidPdfError, clampDpi, getDefaultDpi
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
@@ -118,8 +118,9 @@ def parse(request: ParseRequest) -> dict:
                 lang=options.lang,
                 tables=options.tables,
             )
-    except ValueError as exc:
-        # Malformed/encrypted PDFs are caller errors, not engine crashes.
+    except InvalidPdfError as exc:
+        # Only PDF parsing failures are caller errors; engine/model-init
+        # ValueError must not be reported as "your PDF is bad".
         raise HTTPException(status_code=400, detail=f"invalid PDF: {exc}")
     except HTTPException:
         raise

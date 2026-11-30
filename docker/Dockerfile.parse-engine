@@ -57,13 +57,17 @@ COPY parse_engine/requirements.txt /opt/parse-engine/requirements.txt
 
 # --extra-index-url pulls torch/torchvision CPU-only wheels (+cpu); the pins
 # in requirements.txt force those local versions instead of the CUDA variants.
-RUN for i in 1 2 3; do \
+# The success flag is mandatory: without it the loop's last `sleep` returns 0
+# and SKIP_WARMUP=1 would produce a green image with no dependencies installed.
+RUN ok=0; \
+    for i in 1 2 3; do \
         pip install --default-timeout=120 \
             --extra-index-url https://download.pytorch.org/whl/cpu \
             -r /opt/parse-engine/requirements.txt \
-        && break; \
+        && ok=1 && break; \
         echo "pip install retry $i/3 failed, sleeping 15s"; sleep 15; \
-    done
+    done; \
+    if [ "$ok" != "1" ]; then echo "pip install failed after 3 attempts"; exit 1; fi
 
 # PaddleX pins opencv-contrib-python==4.10.0.84 while rapidocr requires
 # opencv-python-headless.  Both install a `cv2/` tree; reinstall contrib last

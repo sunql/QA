@@ -7,12 +7,12 @@ tests monkeypatch that seam with fake engines.  The fakes still drive the
 timeout, 600s document guard, 400-page truncation), so the guarantees the
 worker depends on are actually exercised here.
 
-Run (backend venv has fastapi/httpx/pypdf; no extra installs):
+Run via the backend venv (it has fastapi/httpx/pypdf; no extra installs):
     cd docker/parse_engine
     ../../backend/.venv/bin/python -m pytest test_parse_engine.py -q
 
-The same file is baked into the image and can be run there:
-    docker run --rm qa-parse-engine python -m pytest test_parse_engine.py -q
+The image does NOT install pytest, so tests are not run inside the container;
+real-engine acceptance is the smoke test described in the task report.
 """
 
 from __future__ import annotations
@@ -192,13 +192,45 @@ def test_bad_request_is_400(monkeypatch, body):
     assert response.status_code == 400
 
 
-def test_per_page_timeout_marks_only_that_page_failed(monkeypatch):
+def test_unreadable_pdf_is_400(monkeypatch):
+    _installFake(monkeypatch, _defaultPageFn)
+
+    response = client.post(
+        "/parse",
+        json={"pdf_b64": _b64(b"definitely not a pdf"), "engine": "docling"},
+    )
+
+    assert response.status_code == 400
+    assert "invalid PDF" in response.json()["detail"]
+
+
+def test_engine_init_valueerror_is_500(monkeypatch):
+    def parse(pdfBytes, dpi, *, lang="ch", tables=True):
+        del pdfBytes, dpi, lang, tables
+        raise ValueError("model init failed")
+
+    monkeypatch.setattr(main, "_loadEngineParse", lambda name: parse)
+
+    response = client.post(
+        "/parse",
+        json={"pdf_b64": _b64(_makePdf(1)), "engine": "docling"},
+    )
+
+    # Engine/model-init failures must not be reported as caller's bad PDF.
+    assert response.status_code == 500
+    assert "model init failed" in response.json()["detail"]
+
+
+def test_page_timeout_wedges_engine_and_skips_remaining(monkeypatch):
     monkeypatch.setenv("PARSE_PAGE_TIMEOUT_S", "0.1")
     monkeypatch.setenv("PARSE_DOC_TIMEOUT_S", "600")
     monkeypatch.setenv("PARSE_MAX_PAGES", "400")
 
+    attempted: list[int] = []
+
     def pageFn(pageBytes, page, dpi):
         del pageBytes, dpi
+        attempted.append(page)
         if page == 2:
             time.sleep(0.5)
         return [common.textBlock(f"page {page}", page)]
@@ -211,21 +243,60 @@ def test_per_page_timeout_marks_only_that_page_failed(monkeypatch):
     )
 
     assert response.status_code == 200, response.text
-    perPage = {entry["page"]: entry for entry in response.json()["perPage"]}
+    body = response.json()
+    perPage = {entry["page"]: entry for entry in body["perPage"]}
     assert perPage[1]["sourceMethod"] == "engine_ocr"
     assert perPage[2]["sourceMethod"] == "failed"
-    assert perPage[3]["sourceMethod"] == "engine_ocr"
-    assert any("page 2 timed out" in w for w in response.json()["warnings"])
+    # Wedged engine: page 3 is never attempted (no concurrent pipeline call).
+    assert perPage[3]["sourceMethod"] == "failed"
+    assert perPage[3]["ms"] == 0
+    assert attempted == [1, 2]
+    assert any("防并发损坏" in w for w in body["warnings"])
 
 
 def test_document_timeout_marks_remaining_pages_failed(monkeypatch):
-    monkeypatch.setenv("PARSE_PAGE_TIMEOUT_S", "20")
-    monkeypatch.setenv("PARSE_DOC_TIMEOUT_S", "0.2")
-    monkeypatch.setenv("PARSE_MAX_PAGES", "400")
+    attempted: list[int] = []
 
     def pageFn(pageBytes, page, dpi):
         del pageBytes, dpi
-        time.sleep(0.5)
+        attempted.append(page)
+        return [common.textBlock(f"page {page}", page)]
+
+    def parse(pdfBytes, dpi, *, lang="ch", tables=True):
+        del lang, tables
+        return common.parsePagesWithBudget(
+            pdfBytes,
+            dpi,
+            pageFn,
+            budgets=common.BudgetSettings(
+                page_timeout_s=20, doc_timeout_s=0.1, max_pages=400
+            ),
+            # Consume the tiny document budget before the page loop starts.
+            warmupFn=lambda: time.sleep(0.2),
+        )
+
+    monkeypatch.setattr(main, "_loadEngineParse", lambda name: parse)
+
+    response = client.post(
+        "/parse",
+        json={"pdf_b64": _b64(_makePdf(3)), "engine": "docling"},
+    )
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert all(entry["sourceMethod"] == "failed" for entry in body["perPage"])
+    assert any("document timeout" in w for w in body["warnings"])
+    assert attempted == []
+
+
+def test_page_limit_truncates_and_warns(monkeypatch):
+    monkeypatch.setenv("PARSE_MAX_PAGES", "2")
+
+    attempted: list[int] = []
+
+    def pageFn(pageBytes, page, dpi):
+        del pageBytes, dpi
+        attempted.append(page)
         return [common.textBlock(f"page {page}", page)]
 
     _installFake(monkeypatch, pageFn)
@@ -237,23 +308,9 @@ def test_document_timeout_marks_remaining_pages_failed(monkeypatch):
 
     assert response.status_code == 200, response.text
     body = response.json()
-    assert all(entry["sourceMethod"] == "failed" for entry in body["perPage"])
-    assert any("document timeout" in w for w in body["warnings"])
-
-
-def test_page_limit_truncates_and_warns(monkeypatch):
-    monkeypatch.setenv("PARSE_MAX_PAGES", "2")
-
-    _installFake(monkeypatch, _defaultPageFn)
-
-    response = client.post(
-        "/parse",
-        json={"pdf_b64": _b64(_makePdf(3)), "engine": "docling"},
-    )
-
-    assert response.status_code == 200, response.text
-    body = response.json()
     assert [entry["page"] for entry in body["perPage"]] == [1, 2]
+    # Truncation happens at split time, so page 3 never reaches the engine.
+    assert attempted == [1, 2]
     assert any("page limit 2 exceeded" in w for w in body["warnings"])
 
 

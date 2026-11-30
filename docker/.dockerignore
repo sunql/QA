@@ -1,5 +1,6 @@
 # Build context for Dockerfile.parse-engine (context: docker/).
 # Keep caches/tests-local artifacts out of the image layers.
+.env
 parse_engine/__pycache__/
 parse_engine/.pytest_cache/
 parse_engine/**/*.pyc

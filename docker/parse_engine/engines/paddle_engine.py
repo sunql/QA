@@ -19,6 +19,7 @@ from __future__ import annotations
 
 from engines.common import (
     EngineResult,
+    InvalidImageError,
     inferTableHeader,
     normalizeBbox,
     parsePagesWithBudget,
@@ -92,6 +93,34 @@ def _renderPage(pageBytes: bytes, dpi: int):
 
     rgb = np.asarray(image.convert("RGB"))
     # PaddleX image pipelines consume cv2-style BGR arrays.
+    return np.ascontiguousarray(rgb[:, :, ::-1])
+
+
+def _imageToBgr(imageBytes: bytes):
+    """Decode arbitrary bitmap bytes (PNG/JPEG/…) into a BGR numpy array.
+
+    Deliberately does not import paddle: the decode step is Pillow-only, so
+    the offline contract tests can exercise the 400 classification without the
+    heavy engine installed.  Undecodable bytes raise
+    :class:`InvalidImageError` (caller error ⇒ HTTP 400).
+    """
+    import io
+
+    import numpy as np
+    from PIL import Image
+
+    try:
+        image = Image.open(io.BytesIO(imageBytes))
+        image.load()
+    except (
+        Image.UnidentifiedImageError,
+        Image.DecompressionBombError,
+        OSError,
+        ValueError,
+    ) as exc:
+        raise InvalidImageError(f"cannot decode image: {exc}") from exc
+
+    rgb = np.asarray(image.convert("RGB"))
     return np.ascontiguousarray(rgb[:, :, ::-1])
 
 
@@ -223,3 +252,47 @@ def parse(
         ),
         warmupFn=lambda: _warmEngine(lang, tables),
     )
+
+
+def ocrImage(imageBytes: bytes, *, lang: str = "ch") -> str:
+    """OCR a single bitmap (embedded Excel picture) with the already-loaded pipeline.
+
+    Paddle was chosen over tesseract for the sidecar because PaddleX's PP-
+    StructureV3 models are already baked into the image and warmed at build
+    time (``download_models.py``); tesseract is not installed in this image
+    (it lives in the *backend* base image for the PDF fallback path).  Adding a
+    second OCR stack just for images would cost another model layer and an
+    offline-install story for no accuracy gain on the same Chinese text.
+
+    ``tables=True`` reuses the same cached pipeline as ``/parse`` instead of
+    loading a second set of weights; the table stage is a no-op for a plain
+    text picture and table pictures degrade to plain text via ``_htmlPlainText``.
+    Text-less images legitimately return ``""`` (the worker keeps the evidence
+    row and records a warning there).
+    """
+    image = _imageToBgr(imageBytes)
+    pipeline = _getPipeline(lang, True)
+    outputs = pipeline.predict(input=image, use_table_orientation_classify=False)
+    if not outputs:
+        return ""
+
+    result = outputs[0]
+    try:
+        parsing = result["parsing_res_list"]
+    except (KeyError, TypeError):
+        parsing = getattr(result, "parsing_res_list", None) or []
+
+    texts: list[str] = []
+    for block in parsing:
+        label = str(_blockField(block, "label", "") or "")
+        if label in _SKIP_LABELS:
+            continue
+        content = str(_blockField(block, "content", "") or "")
+        if label == _TABLE_LABEL:
+            plain = _htmlPlainText(content)
+            if plain:
+                texts.append(plain)
+            continue
+        if content.strip():
+            texts.append(content.strip())
+    return "\n".join(texts)

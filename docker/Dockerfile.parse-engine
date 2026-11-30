@@ -113,6 +113,17 @@ RUN if [ "$SKIP_WARMUP" = "1" ]; then \
         python download_models.py; \
     fi
 
+# LibreOffice Calc (headless) for the BIFF8 `.xls` → `.xlsx` conversion
+# endpoint (批 2b-iii-a XLS 双轨).  Deliberately placed AFTER the model-weight
+# layer and BEFORE the application-code COPY: editing engines/*.py or main.py
+# must not invalidate the ~400 MB LibreOffice install.  Conversion is
+# macro-free by design — headless `--convert-to` imports and rewrites the
+# workbook but never executes workbook macros or fetches external links
+# (V0.2 §3 禁用宏和外链).
+RUN apt-get update -o Acquire::Retries=5 -o Acquire::http::Timeout=30 \
+    && apt-get install -y --no-install-recommends libreoffice-calc \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY parse_engine/ /opt/parse-engine/
 
 # Validation layer: imports + one inference per engine (no downloads).

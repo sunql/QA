@@ -43,6 +43,11 @@ DEFAULT_PAGE_TIMEOUT_S = 20.0
 DEFAULT_DOC_TIMEOUT_S = 600.0
 DEFAULT_MAX_PAGES = 400
 DEFAULT_DPI = 150
+#: 单张媒体图片 OCR 的墙钟预算（批 2b-iii-a）。超时是**预算结果**：返回
+#: ``text="" + error="timeout"``（HTTP 200），不是 500。
+DEFAULT_IMAGE_OCR_TIMEOUT_S = 20.0
+#: XLS→XLSX 转换的墙钟预算；镜像侧与 worker 的 ``PARSE_CONVERT_TIMEOUT_S`` 同键。
+DEFAULT_CONVERT_TIMEOUT_S = 300.0
 
 _MIN_DPI = 50
 _MAX_DPI = 300
@@ -54,6 +59,14 @@ class InvalidPdfError(ValueError):
     Deliberately distinct from engine/model-init ``ValueError`` (internal fault
     ⇒ HTTP 500): only this class should be blamed on the request.
     """
+
+
+class InvalidImageError(ValueError):
+    """Caller-supplied image bytes are not a decodable bitmap ⇒ HTTP 400."""
+
+
+class InvalidXlsError(ValueError):
+    """Caller-supplied XLS is corrupt/unreadable by LibreOffice ⇒ HTTP 400."""
 
 
 @dataclass(frozen=True)
@@ -110,6 +123,18 @@ def getBudgetSettings() -> BudgetSettings:
 
 def getDefaultDpi() -> int:
     return int(_readNumberEnv("PARSE_DPI", DEFAULT_DPI, int))
+
+
+def getImageOcrTimeoutS() -> float:
+    """Per-image OCR budget (env ``PARSE_IMAGE_OCR_TIMEOUT_S``)."""
+    return _readNumberEnv(
+        "PARSE_IMAGE_OCR_TIMEOUT_S", DEFAULT_IMAGE_OCR_TIMEOUT_S, float
+    )
+
+
+def getConvertTimeoutS() -> float:
+    """XLS→XLSX budget (env ``PARSE_CONVERT_TIMEOUT_S``, same key as the worker)."""
+    return _readNumberEnv("PARSE_CONVERT_TIMEOUT_S", DEFAULT_CONVERT_TIMEOUT_S, float)
 
 
 def clampDpi(dpi: int) -> int:

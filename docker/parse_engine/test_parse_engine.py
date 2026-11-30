@@ -445,6 +445,283 @@ def test_decoded_pdf_over_cap_is_413(monkeypatch):
     assert "decoded PDF exceeds" in response.json()["detail"]
 
 
+# ===========================================================================
+# /ocr-image —— 图片 OCR 契约（引擎缝被 monkeypatch，真预算编排不涉及）
+# ===========================================================================
+
+
+def _installFakeOcr(monkeypatch, ocrFn):
+    """Replace the lazily-resolved image-OCR adapter with a fake."""
+
+    monkeypatch.setattr(main, "_loadImageOcr", lambda: ocrFn)
+
+
+def _pngBytes(width: int = 10, height: int = 6) -> bytes:
+    from PIL import Image
+
+    buffer = io.BytesIO()
+    Image.new("RGB", (width, height), (255, 255, 255)).save(buffer, "PNG")
+    return buffer.getvalue()
+
+
+def test_ocr_image_contract_shape(monkeypatch):
+    seen: dict = {}
+
+    def fakeOcr(imageBytes, *, lang="ch"):
+        seen["bytes"] = imageBytes
+        seen["lang"] = lang
+        return "识别文本"
+
+    _installFakeOcr(monkeypatch, fakeOcr)
+
+    response = client.post(
+        "/ocr-image",
+        json={"image_b64": _b64(_pngBytes()), "lang": "ch"},
+    )
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert set(body) == {"text", "engine", "ms"}
+    assert body["text"] == "识别文本"
+    assert body["engine"] == "paddle"
+    assert isinstance(body["ms"], int) and body["ms"] >= 0
+    assert seen["lang"] == "ch"
+    assert seen["bytes"].startswith(b"\x89PNG")
+
+
+def test_ocr_image_empty_text_is_not_an_error(monkeypatch):
+    """Blank image ⇒ 200 with empty text（worker 侧保留证据 + warning）。"""
+
+    _installFakeOcr(monkeypatch, lambda imageBytes, *, lang="ch": "")
+
+    response = client.post("/ocr-image", json={"image_b64": _b64(_pngBytes())})
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["text"] == ""
+    assert body["engine"] == "paddle"
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"image_b64": "!!!not-base64!!!"},
+        {"image_b64": ""},
+    ],
+)
+def test_ocr_image_bad_request_is_400(monkeypatch, body):
+    def explodingOcr(imageBytes, *, lang="ch"):
+        raise AssertionError("invalid input must be rejected before the engine")
+
+    _installFakeOcr(monkeypatch, explodingOcr)
+
+    response = client.post("/ocr-image", json=body)
+
+    assert response.status_code == 400
+
+
+def test_ocr_image_timeout_is_budget_outcome_not_500(monkeypatch):
+    monkeypatch.setenv("PARSE_IMAGE_OCR_TIMEOUT_S", "0.1")
+
+    def slowOcr(imageBytes, *, lang="ch"):
+        time.sleep(0.5)
+        return "late text"
+
+    _installFakeOcr(monkeypatch, slowOcr)
+
+    response = client.post("/ocr-image", json={"image_b64": _b64(_pngBytes())})
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    # timeout 契约：text 空 + error 标记，不含 engine（未产出可信结果）。
+    assert set(body) == {"text", "error", "ms"}
+    assert body["text"] == ""
+    assert body["error"] == "timeout"
+    assert isinstance(body["ms"], int) and body["ms"] >= 0
+
+
+def test_ocr_image_undecodable_image_is_400(monkeypatch):
+    from engines import common
+
+    def badImage(imageBytes, *, lang="ch"):
+        raise common.InvalidImageError("cannot identify image file")
+
+    _installFakeOcr(monkeypatch, badImage)
+
+    response = client.post("/ocr-image", json={"image_b64": _b64(b"not an image")})
+
+    assert response.status_code == 400
+    assert "invalid image" in response.json()["detail"]
+
+
+def test_ocr_image_engine_failure_is_500(monkeypatch):
+    def explodingOcr(imageBytes, *, lang="ch"):
+        raise RuntimeError("paddle init failed")
+
+    _installFakeOcr(monkeypatch, explodingOcr)
+
+    response = client.post("/ocr-image", json={"image_b64": _b64(_pngBytes())})
+
+    assert response.status_code == 500
+    assert "paddle init failed" in response.json()["detail"]
+
+
+def test_ocr_image_oversized_encoded_body_is_413(monkeypatch):
+    _installFakeOcr(monkeypatch, lambda imageBytes, *, lang="ch": "text")
+    monkeypatch.setattr(main, "MAX_ENCODED_REQUEST_BYTES", 16)
+
+    response = client.post("/ocr-image", json={"image_b64": _b64(_pngBytes())})
+
+    assert response.status_code == 413
+
+
+def test_paddle_image_decoder_returns_bgr_array():
+    """适配器只依赖 Pillow/numpy，不 import paddle（离线契约测试可跑）。"""
+    from engines import paddle_engine
+
+    array = paddle_engine._imageToBgr(_pngBytes(width=8, height=5))
+
+    assert array.shape == (5, 8, 3)
+    assert array.dtype.name == "uint8"
+
+
+def test_paddle_image_decoder_rejects_non_image():
+    from engines import common, paddle_engine
+
+    with pytest.raises(common.InvalidImageError):
+        paddle_engine._imageToBgr(b"not an image")
+
+
+# ===========================================================================
+# /convert-xls —— LibreOffice 转换契约（转换器缝被 monkeypatch）
+# ===========================================================================
+
+
+def _installFakeConverter(monkeypatch, convertFn):
+    monkeypatch.setattr(main, "_loadXlsConverter", lambda: convertFn)
+
+
+def test_convert_xls_contract_shape(monkeypatch):
+    monkeypatch.setenv("PARSE_CONVERT_TIMEOUT_S", "300")
+    xlsxBytes = b"PK\x03\x04fake xlsx"
+    seen: dict = {}
+
+    def fakeConvert(xlsBytes, *, timeoutS):
+        seen["bytes"] = xlsBytes
+        seen["timeoutS"] = timeoutS
+        return xlsxBytes, []
+
+    _installFakeConverter(monkeypatch, fakeConvert)
+
+    response = client.post("/convert-xls", json={"xls_b64": _b64(b"fake xls")})
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert set(body) == {"xlsx_b64", "warnings"}
+    assert base64.b64decode(body["xlsx_b64"]) == xlsxBytes
+    assert body["warnings"] == []
+    assert seen["bytes"] == b"fake xls"
+    assert seen["timeoutS"] == 300.0
+
+
+def test_convert_xls_passes_through_converter_warnings(monkeypatch):
+    def fakeConvert(xlsBytes, *, timeoutS):
+        del xlsBytes, timeoutS
+        return b"PK", ["workbook has no visible sheets"]
+
+    _installFakeConverter(monkeypatch, fakeConvert)
+
+    response = client.post("/convert-xls", json={"xls_b64": _b64(b"x")})
+
+    assert response.status_code == 200, response.text
+    assert response.json()["warnings"] == ["workbook has no visible sheets"]
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"xls_b64": "!!!not-base64!!!"},
+        {"xls_b64": ""},
+    ],
+)
+def test_convert_xls_bad_request_is_400(monkeypatch, body):
+    def explodingConvert(xlsBytes, *, timeoutS):
+        raise AssertionError("invalid input must be rejected before conversion")
+
+    _installFakeConverter(monkeypatch, explodingConvert)
+
+    response = client.post("/convert-xls", json=body)
+
+    assert response.status_code == 400
+
+
+def test_convert_xls_rejects_non_workbook_bytes():
+    """Garbage bytes must be rejected at the boundary, not fed to LibreOffice.
+
+    LibreOffice re-interprets arbitrary text as delimited data and emits a
+    bogus sheet, so the adapter validates the OLE2/ZIP signature first.
+    """
+    from engines import libreoffice_engine
+
+    with pytest.raises(libreoffice_engine.InvalidXlsError):
+        libreoffice_engine.convertXls(b"definitely not a workbook", timeoutS=1)
+
+
+def test_convert_xls_corrupt_input_is_400(monkeypatch):
+    from engines import libreoffice_engine
+
+    def corruptConvert(xlsBytes, *, timeoutS):
+        del xlsBytes, timeoutS
+        raise libreoffice_engine.InvalidXlsError("no output produced")
+
+    _installFakeConverter(monkeypatch, corruptConvert)
+
+    response = client.post("/convert-xls", json={"xls_b64": _b64(b"corrupt")})
+
+    assert response.status_code == 400
+    assert "invalid XLS" in response.json()["detail"]
+
+
+def test_convert_xls_timeout_is_500(monkeypatch):
+    from engines import libreoffice_engine
+
+    def timeoutConvert(xlsBytes, *, timeoutS):
+        del xlsBytes, timeoutS
+        raise libreoffice_engine.ConversionTimeoutError("exceeded 300s")
+
+    _installFakeConverter(monkeypatch, timeoutConvert)
+
+    response = client.post("/convert-xls", json={"xls_b64": _b64(b"big")})
+
+    assert response.status_code == 500
+    assert "exceeded 300s" in response.json()["detail"]
+
+
+def test_convert_xls_libreoffice_missing_is_500(monkeypatch):
+    from engines import libreoffice_engine
+
+    def unavailableConvert(xlsBytes, *, timeoutS):
+        del xlsBytes, timeoutS
+        raise libreoffice_engine.ConverterUnavailableError("soffice not found")
+
+    _installFakeConverter(monkeypatch, unavailableConvert)
+
+    response = client.post("/convert-xls", json={"xls_b64": _b64(b"x")})
+
+    assert response.status_code == 500
+
+
+def test_convert_xls_oversized_encoded_body_is_413(monkeypatch):
+    _installFakeConverter(
+        monkeypatch, lambda xlsBytes, *, timeoutS: (b"PK", [])
+    )
+    monkeypatch.setattr(main, "MAX_ENCODED_REQUEST_BYTES", 16)
+
+    response = client.post("/convert-xls", json={"xls_b64": _b64(b"x" * 8)})
+
+    assert response.status_code == 413
+
+
 def test_adapter_exception_marks_page_failed(monkeypatch):
     def pageFn(pageBytes, page, dpi):
         del pageBytes, dpi

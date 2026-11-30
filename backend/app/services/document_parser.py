@@ -124,7 +124,7 @@ async def parse_document(content: bytes, mime_type: str, filename: str) -> list[
         == "application/vnd.openxmlformats-officedocument.presentationml.presentation"
         or ext == "pptx"
     ):
-        from app.services.office_adapters import _parsePptx
+        from app.services.pptx_adapter import _parsePptx
 
         return _parsePptx(content)
     if ext == "ppt":
@@ -399,9 +399,9 @@ _ROUTING_EXPORTS = frozenset(
     {"RoutedParseResult", "extractTextLayerPerPage", "parsePdfRouted"}
 )
 
-_OFFICE_ADAPTER_EXPORTS = frozenset(
-    {"_parseDocx", "_parsePptx", "_parseXlsx", "_parseXls"}
-)
+_OFFICE_ADAPTER_EXPORTS = frozenset({"_parseDocx", "_parseXlsx", "_parseXls"})
+
+_PPTX_ADAPTER_EXPORTS = frozenset({"_parsePptx"})
 
 
 def __getattr__(name: str) -> object:
@@ -413,4 +413,8 @@ def __getattr__(name: str) -> object:
         from app.services import office_adapters
 
         return getattr(office_adapters, name)
+    if name in _PPTX_ADAPTER_EXPORTS:
+        from app.services import pptx_adapter
+
+        return getattr(pptx_adapter, name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

@@ -4,7 +4,8 @@
   对照抽屉渲染；
 - 每行数据展开为 ``block_type='table_row'`` 文本块（「列名: 值 | ...」+
   表头上下文前缀），供向量检索；
-- 行块继承 ``page_number``/``section_name``；表头为空时用列序号当列名。
+- 行块继承 ``page_number``/``section_name``/``section_path``；表头为空时用
+  列序号当列名。
 """
 
 from __future__ import annotations
@@ -110,3 +111,26 @@ def test_table_without_table_data_is_not_expanded() -> None:
     table = _tableBlock(tableData=None)
 
     assert expandTableRows([table]) == [table]
+
+
+def test_row_blocks_inherit_section_path() -> None:
+    """DOCX 表格在 ``[第一章, 1.2 付款]`` 下展开：行块保留标题面包屑。
+
+    Task 1 审查指出 ``_rowBlocks`` 只拷贝 page/section/paragraph，丢了
+    ``section_path`` —— DOCX 表格行因此丢失多级标题上下文。
+    """
+    table = TextBlock(
+        text="| 批次 | 金额 |",
+        page_number=None,
+        section_name="1.2 付款",
+        paragraph_no=3,
+        block_type="table",
+        table_data={"header": ["批次", "金额"], "rows": [["1", "100万"]]},
+        section_path=["第一章", "1.2 付款"],
+    )
+
+    expanded = expandTableRows([table])
+    row = expanded[1]
+
+    assert row.section_path == ["第一章", "1.2 付款"]
+    assert row.section_path is not table.section_path, "拷贝列表，不共享可变引用"

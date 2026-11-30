@@ -187,6 +187,23 @@ async def test_docx_empty_table_skipped() -> None:
     assert [block.block_type for block in blocks] == ["text"]
 
 
+@pytest.mark.asyncio
+async def test_docx_table_row_blocks_inherit_section_path() -> None:
+    """DOCX 表格在 ``[第一章, 1.2 付款]`` 下：Worker 展开的行块保留面包屑。"""
+    from app.services.document_table_blocks import expandTableRows
+
+    content = _makeDocx(
+        paras=[("Heading 1", "第一章"), ("Heading 2", "1.2 付款")],
+        tables=[[["批次", "金额"], ["1", "100万"]]],
+    )
+    blocks = await parse_document(content, DOCX_MIME, "t.docx")
+    expanded = expandTableRows(blocks)
+    rowBlocks = [b for b in expanded if b.block_type == "table_row"]
+    assert rowBlocks
+    assert all(b.section_path == ["第一章", "1.2 付款"] for b in rowBlocks)
+    assert all(b.section_name == "1.2 付款" for b in rowBlocks)
+
+
 # ---------------------------------------------------------------------------
 # XLSX（批 2b-ii Task 2）：行级化 + 单元格范围 locator + 合并区 + 截断
 # ---------------------------------------------------------------------------

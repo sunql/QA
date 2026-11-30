@@ -1,7 +1,8 @@
-"""Office 适配器（批 2b-ii）：DOCX / XLSX / XLS / PPTX。
+"""Office 适配器（批 2b-ii）：DOCX / XLSX / XLS。
 
 从 ``document_parser`` 拆出（原文件逼近 800 行治理上限；批 2b-ii 三适配器
-重写会进一步膨胀）。对外接口经 ``document_parser`` 的模块级 ``__getattr__``
+重写会进一步膨胀）。PPTX 进一步拆到 ``pptx_adapter.py``，保持本模块在
+800 行治理上限内。对外接口经 ``document_parser`` 的模块级 ``__getattr__``
 惰性再导出 ⇒ 调用方与测试的 import 路径不变（``from app.services.document_parser
 import _parseDocx`` 仍可用）。
 
@@ -16,7 +17,8 @@ import _parseDocx`` 仍可用）。
           坐标，Worker 的 ``expandTableRows`` 无法凭空推导，故 XLSX table 块
           以 ``table_data.rowsExpanded=True`` 显式声明「行已展开」，Worker 跳过
           二次展开（避免同一行落两份向量）。
-- Task 3：PPTX 升级（页级拆块 标题/正文/表格 + 真实幻灯片页号）。
+- Task 3：PPTX 升级（页级拆块 标题/正文/表格 + 真实幻灯片页号）——
+          实现落在 ``pptx_adapter.py``。
 """
 
 from __future__ import annotations
@@ -683,151 +685,7 @@ def _parseXlsxRawFallback(content: bytes) -> list[TextBlock]:
 
 
 # ---------------------------------------------------------------------------
-# PPTX（批 2b-ii Task 3 升级：页级拆块 + 真实幻灯片页号 + 页内表格）
+# PPTX 已拆到 ``pptx_adapter.py``（Task 3 把本模块推过 800 行治理上限）。
+# ``document_parser.__getattr__`` / ``parse_document`` 仍再导出
+# ``_parsePptx``，调用方 import 路径不变。
 # ---------------------------------------------------------------------------
-
-
-def _shapeText(shape: object) -> str | None:
-    """shape 的文本框文本（去首尾空白）；无文本框或文本为空返回 None。"""
-    if not getattr(shape, "has_text_frame", False):
-        return None
-    text = (shape.text_frame.text or "").strip()  # type: ignore[attr-defined]
-    return text or None
-
-
-def _slideTableRows(shape: object) -> list[list[str]]:
-    """表格 shape → 二维文本网格；全空行剔除（不产无意义行列）。"""
-    rows = [
-        [(cell.text or "").strip() for cell in row.cells]
-        for row in shape.table.rows  # type: ignore[attr-defined]
-    ]
-    return [row for row in rows if any(row)]
-
-
-def _isSameShape(shape: object, other: object) -> bool:
-    """按 ``shape_id`` 判等 —— python-pptx 每次访问都返回新的代理对象，
-    身份比较（``is``）不可靠。"""
-    return getattr(shape, "shape_id", None) == getattr(other, "shape_id", None)
-
-
-def _pptxBlock(
-    text: str,
-    *,
-    pageNumber: int,
-    sectionName: str | None,
-    sectionPath: list[str] | None,
-    paragraphNo: int,
-    blockType: str = "text",
-    tableData: dict | None = None,
-) -> TextBlock:
-    """构造一个 PPTX 块（页号/章节字段由调用方按页传入）。"""
-    return TextBlock(
-        text=text,
-        page_number=pageNumber,
-        section_name=sectionName,
-        paragraph_no=paragraphNo,
-        block_type=blockType,
-        table_data=tableData,
-        section_path=sectionPath,
-    )
-
-
-def _parsePptx(content: bytes) -> list[TextBlock]:
-    """解析 PPTX：每张幻灯片拆成 标题块 / 正文块 / 表格块。
-
-    定位语义（批 2b-ii 行为变更，A5 无 PPT 用例 ⇒ 零回归）：
-    - ``page_number`` = **幻灯片序号**（1-based，enumerate 顺序）。旧实现
-      恒 None；修正后下游按页切分 / 页级指标自动受益。空幻灯片不产块，
-      但其序号不被压缩（页号反映真实位置）。
-    - ``paragraph_no`` = 文档内**块**序号（全局递增，每块唯一）。旧实现
-      等于幻灯片序号；块数不再逐一页 ⇔ 一序号。
-    - ``section_name`` = 该页标题（无标题则 None）；正文/表格块继承。
-    - ``section_path`` = ``[标题]``（PPT 只做一层；设计稿不要求多级标题栈）。
-      无标题时为 None（不臆造章节名）。
-
-    标题识别：优先真实标题占位符（``slide.shapes.title``）；无占位符时
-    沿用旧语义 —— 第一个非空文本框当标题（兼容无标题版式的导出件）。
-
-    正文：其余文本框按 shape 顺序合并为一**块**（保留 2026-09-14 决策：
-    PPT 的「段」概念弱，按框切会把 30 页培训册碎成数百块）。
-
-    表格：``shape.has_table`` → B2 双表征 ``block_type='table'`` +
-    ``table_data={header, rows}``；**行级化不在适配器做**，由 Worker 的
-    ``expandTableRows`` 统一展开（与 DOCX/XLSX 同一边界）。
-
-    备注：不取（``slide.notes_slide`` 不读 —— 设计稿「需要时提取」推后续）。
-    """
-    try:
-        import io
-
-        from pptx import Presentation
-
-        prs = Presentation(io.BytesIO(content))
-    except Exception as e:
-        raise DocumentParserError(f"PPTX parsing failed: {e}") from e
-
-    blocks: list[TextBlock] = []
-    paragraphNo = 1
-    for slideIndex, slide in enumerate(prs.slides, start=1):
-        titleShape = slide.shapes.title
-        titleText = _shapeText(titleShape) if titleShape is not None else None
-
-        bodyParts: list[str] = []
-        tableShapes: list[object] = []
-        for shape in slide.shapes:
-            if getattr(shape, "has_table", False):
-                tableShapes.append(shape)
-                continue
-            text = _shapeText(shape)
-            if text is None:
-                continue
-            if titleShape is not None and _isSameShape(shape, titleShape):
-                continue  # 标题占位符已在上面处理，不重复进正文
-            bodyParts.append(text)
-
-        # 无标题占位符（或占位符为空）时：第一个非空文本框当标题（旧语义）
-        if titleText is None and bodyParts:
-            titleText = bodyParts.pop(0)
-
-        sectionName = titleText
-        sectionPath = [titleText] if titleText else None
-
-        if titleText is not None:
-            blocks.append(
-                _pptxBlock(
-                    titleText,
-                    pageNumber=slideIndex,
-                    sectionName=sectionName,
-                    sectionPath=sectionPath,
-                    paragraphNo=paragraphNo,
-                )
-            )
-            paragraphNo += 1
-        if bodyParts:
-            blocks.append(
-                _pptxBlock(
-                    "\n".join(bodyParts),
-                    pageNumber=slideIndex,
-                    sectionName=sectionName,
-                    sectionPath=sectionPath,
-                    paragraphNo=paragraphNo,
-                )
-            )
-            paragraphNo += 1
-        for shape in tableShapes:
-            rows = _slideTableRows(shape)
-            if not rows:
-                continue
-            blocks.append(
-                _pptxBlock(
-                    _renderTableAsMarkdown(rows),
-                    pageNumber=slideIndex,
-                    sectionName=sectionName,
-                    sectionPath=sectionPath,
-                    paragraphNo=paragraphNo,
-                    blockType="table",
-                    tableData={"header": rows[0], "rows": rows[1:]},
-                )
-            )
-            paragraphNo += 1
-    return blocks

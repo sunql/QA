@@ -8,8 +8,9 @@
   ``表头: 列A | 列B\\n列A: 值1 | 列B: 值2`` —— 表头前缀给向量检索上下文，
   「列名: 值」对让行内语义可检索。
 
-行块继承 parent 的 ``page_number`` / ``section_name`` / ``paragraph_no``
-（定位符不丢），但**不继承 bbox**（行在表内的精确区域未知，不冒充）。
+行块继承 parent 的 ``page_number`` / ``section_name`` / ``paragraph_no`` /
+``section_path``（定位符与标题面包屑不丢），但**不继承 bbox**（行在表内的
+精确区域未知，不冒充）。
 表头为空时用 ``列1``..``列N`` 作列名；短表头用列序号补齐。全空行不产块。
 """
 
@@ -69,6 +70,11 @@ def _rowBlocks(
                 section_name=parent.section_name,
                 paragraph_no=parent.paragraph_no,
                 block_type=BLOCK_TYPE_TABLE_ROW,
+                # 行块继承面包屑（DOCX 标题栈 / PPTX 页标题）；拷贝列表
+                # 防共享可变引用（TextBlock frozen 但 list 本身可变）。
+                section_path=(
+                    list(parent.section_path) if parent.section_path else None
+                ),
             )
         )
     return blocks

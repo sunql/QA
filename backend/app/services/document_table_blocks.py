@@ -88,6 +88,10 @@ def expandTableRows(blocks: list[TextBlock]) -> list[TextBlock]:
             block.table_data, dict
         ):
             continue
+        if block.table_data.get("rowsExpanded") is True:
+            # 批 2b-ii XLSX/XLS：适配器已产出带 cellRange 的 table_row 块，
+            # 这里若再按 tableData.rows 展开会同源行落两份（重复向量）。
+            continue
         headerLabels = _headerLabels(block.table_data.get("header"))
         expanded.extend(
             _rowBlocks(block, headerLabels, block.table_data.get("rows"))

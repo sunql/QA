@@ -9,8 +9,14 @@ import _parseDocx`` 仍可用）。
 ``_renderTableAsMarkdown``；反向依赖只在 ``document_parser`` 的
 ``parse_document`` 内部以局部 import 出现，避免模块加载期循环导入。
 
-批 2b-ii Task 1 只重写 DOCX（文档流顺序 + 标题层级 + 表格双表征）；
-XLSX / XLS / PPTX 在本批为**原样搬迁**（行为零变化，由 Task 2/3 重写）。
+批 2b-ii 进度：
+- Task 1：DOCX 重写（文档流顺序 + 标题层级 + 表格双表征）
+- Task 2：XLSX/XLS 重写（行级化 + 单元格 locator + 合并区保留 + 截断标记）
+          表格行级化在**适配器内**完成：行块需要 ``cellRange`` 这类单元格
+          坐标，Worker 的 ``expandTableRows`` 无法凭空推导，故 XLSX table 块
+          以 ``table_data.rowsExpanded=True`` 显式声明「行已展开」，Worker 跳过
+          二次展开（避免同一行落两份向量）。
+- PPTX 在本批推迟到 Task 3（原样搬迁，行为零变化）。
 """
 
 from __future__ import annotations
@@ -70,7 +76,7 @@ def _parseDocx(content: bytes) -> list[TextBlock]:
 
     表格走 B2 双表征：``block_type='table'`` + ``table_data={header, rows}``；
     **行级化不在适配器做**——Worker 的 ``expandTableRows`` 统一展开
-    （一套机制贯穿 PDF/DOCX/XLSX）。
+    （一套机制贯穿 PDF/DOCX）。
     """
     try:
         import io
@@ -131,39 +137,302 @@ def _parseDocx(content: bytes) -> list[TextBlock]:
 
 
 # ---------------------------------------------------------------------------
-# XLSX / XLS（批 2b-ii 原样搬迁；Task 2 重写）
+# XLSX / XLS（批 2b-ii Task 2 重写）
 # ---------------------------------------------------------------------------
 
-# 单 sheet 渲出的文本上限。Excel 大表按 sheet 拆块，每块仍受上游
+# 单 sheet 的行数上限。Excel 大表按 sheet 拆块，每块仍受上游
 # ``_MAX_SOURCE_CHARS``（1MB）兜底 —— 这里把每 sheet 自身先按行数封顶，
 # 避免单 sheet 10000 行就把整文件吃光预算。
 _MAX_EXCEL_ROWS_PER_SHEET = 2000
 _MAX_EXCEL_CELL_CHARS = 200
 
+_TRUNCATION_NOTE = (
+    "\n\n_(已截断到前 {shown} 行，原 sheet 共 {total} 行；"
+    "如需全量请拆分文件)_"
+)
+
+
+def _columnLetter(colIndex: int) -> str:
+    """1-based 列号 → Excel 列字母（1→A，27→AA）。"""
+    letters = ""
+    while colIndex > 0:
+        colIndex, remainder = divmod(colIndex - 1, 26)
+        letters = chr(ord("A") + remainder) + letters
+    return letters
+
+
+def _cellRange(
+    topRow: int, leftCol: int, bottomRow: int, rightCol: int
+) -> str:
+    """矩形区域 → ``A1:B3`` 形式（行列均为 1-based 绝对坐标）。"""
+    return (
+        f"{_columnLetter(leftCol)}{topRow}:"
+        f"{_columnLetter(rightCol)}{bottomRow}"
+    )
+
+
+def _cleanCell(value: object) -> str:
+    """单元格值 → 文本：None 空串、换行压平、单 cell 长度封顶。"""
+    if value is None:
+        return ""
+    text = str(value).strip().replace("\n", " ")
+    return text[:_MAX_EXCEL_CELL_CHARS]
+
+
+def _normalizePrintArea(printArea: object) -> str | None:
+    """``ws.print_area`` 统一成字符串（openpyxl 可能给 str/list/空串）。"""
+    if not printArea:
+        return None
+    if isinstance(printArea, (list, tuple)):
+        joined = ",".join(str(part) for part in printArea if part)
+        return joined or None
+    return str(printArea)
+
+
+def _excelLocator(
+    sheetName: str,
+    topRow: int,
+    leftCol: int,
+    bottomRow: int,
+    rightCol: int,
+    *,
+    visible: bool,
+    printArea: str | None,
+) -> dict:
+    """单元格范围定位符（落库时并入 ``document_block.locator`` JSONB）。"""
+    locator: dict = {
+        "sheet": sheetName,
+        "cellRange": _cellRange(topRow, leftCol, bottomRow, rightCol),
+        "rowStart": topRow,
+        "rowEnd": bottomRow,
+        "visible": visible,
+    }
+    if printArea:
+        locator["printArea"] = printArea
+    return locator
+
+
+def _trimmedGrid(
+    cellValues: dict[tuple[int, int], object],
+) -> tuple[list[list[str]], int, int] | None:
+    """绝对坐标单元格字典 → 去掉四周全空行/列后的矩形网格。
+
+    返回 ``(rows, topRow, leftCol)``，``topRow``/``leftCol`` 是矩形左上角的
+    **原始** 1-based 坐标 —— ``cellRange`` 必须反映真实位置（如数据从第 2 行
+    起就不能报 ``A1``）。全空返回 ``None``。
+    """
+    nonEmpty = [
+        (row, col)
+        for (row, col), value in cellValues.items()
+        if _cleanCell(value)
+    ]
+    if not nonEmpty:
+        return None
+    topRow = min(row for row, _ in nonEmpty)
+    bottomRow = max(row for row, _ in nonEmpty)
+    leftCol = min(col for _, col in nonEmpty)
+    rightCol = max(col for _, col in nonEmpty)
+    rows = [
+        [
+            _cleanCell(cellValues.get((row, col)))
+            for col in range(leftCol, rightCol + 1)
+        ]
+        for row in range(topRow, bottomRow + 1)
+    ]
+    return rows, topRow, leftCol
+
+
+def _renderGridAsMarkdown(
+    sheetName: str, rows: list[list[str]], note: str
+) -> str:
+    """二维行数据 → markdown table（表头 + 分隔行 + 数据行）。"""
+    width = max((len(row) for row in rows), default=1)
+    padded = [row + [""] * (width - len(row)) for row in rows]
+    lines = [f"## {sheetName}", ""]
+    lines.append("| " + " | ".join(padded[0]) + " |")
+    lines.append("|" + "|".join(["---"] * width) + "|")
+    for row in padded[1:]:
+        lines.append("| " + " | ".join(row) + " |")
+    return "\n".join(lines) + note
+
+
+def _headerLabel(header: list[str], colIndex: int) -> str:
+    label = header[colIndex] if colIndex < len(header) else ""
+    return label or f"列{colIndex + 1}"
+
+
+def _rowText(sheetName: str, header: list[str], row: list[str]) -> str:
+    """单行 → ``Sheet名 | 列名: 值 | …``（检索侧可读的行级文本）。"""
+    pairs = [
+        f"{_headerLabel(header, colIndex)}: {value}"
+        for colIndex, value in enumerate(row)
+    ]
+    return f"{sheetName} | " + " | ".join(pairs)
+
+
+def _sheetBlocks(
+    sheetName: str,
+    rows: list[list[str]],
+    *,
+    topRow: int,
+    leftCol: int,
+    mergedRegions: list[dict],
+    visible: bool,
+    printArea: str | None,
+    paragraphStart: int,
+) -> tuple[list[TextBlock], int]:
+    """一张 sheet → 1 个 table 块 + 每行 1 个 table_row 块。
+
+    截断语义：总行数（含表头）超过 ``_MAX_EXCEL_ROWS_PER_SHEET`` ⇒ **只出**
+    table 块并置 ``table_data.truncated=True`` + 文本截断标记（不冒充全表）。
+    此时不产行块 —— 大表逐行块会一次性膨胀数百上千块，且已明确标记不完整。
+
+    ``table_data.rowsExpanded=True`` 是给 Worker 的信号：行级化已经由适配器
+    完成（行块带 ``cellRange``），``expandTableRows`` 不得二次展开。
+    """
+    if not rows:
+        return [], paragraphStart
+
+    totalRows = len(rows)
+    truncated = totalRows > _MAX_EXCEL_ROWS_PER_SHEET
+    shownRows = rows[:_MAX_EXCEL_ROWS_PER_SHEET] if truncated else rows
+    width = max((len(row) for row in shownRows), default=1)
+    rightCol = leftCol + width - 1
+    lastRow = topRow + len(shownRows) - 1
+    header = shownRows[0]
+
+    note = ""
+    if truncated:
+        note = _TRUNCATION_NOTE.format(
+            shown=_MAX_EXCEL_ROWS_PER_SHEET, total=totalRows
+        )
+
+    blocks: list[TextBlock] = [
+        TextBlock(
+            text=_renderGridAsMarkdown(sheetName, shownRows, note),
+            page_number=None,
+            section_name=sheetName,
+            paragraph_no=paragraphStart,
+            block_type="table",
+            table_data={
+                "header": header,
+                "rows": shownRows[1:],
+                "mergedRegions": mergedRegions,
+                "truncated": truncated,
+                "rowsExpanded": True,
+            },
+            locator=_excelLocator(
+                sheetName,
+                topRow,
+                leftCol,
+                lastRow,
+                rightCol,
+                visible=visible,
+                printArea=printArea,
+            ),
+        )
+    ]
+
+    if truncated:
+        return blocks, paragraphStart + 1
+
+    paragraphNo = paragraphStart + 1
+    for offset, row in enumerate(shownRows[1:], start=1):
+        if not any(row):
+            continue  # 全空行不进检索（与 Worker expandTableRows 一致）
+        actualRow = topRow + offset
+        blocks.append(
+            TextBlock(
+                text=_rowText(sheetName, header, row),
+                page_number=None,
+                section_name=sheetName,
+                paragraph_no=paragraphNo,
+                block_type="table_row",
+                locator=_excelLocator(
+                    sheetName,
+                    actualRow,
+                    leftCol,
+                    actualRow,
+                    rightCol,
+                    visible=visible,
+                    printArea=printArea,
+                ),
+            )
+        )
+        paragraphNo += 1
+    return blocks, paragraphNo
+
+
+def _blocksFromOpenpyxlWorkbook(wb: object) -> list[TextBlock]:
+    """已加载的 openpyxl workbook → 行级化块（每 sheet 一段）。"""
+    blocks: list[TextBlock] = []
+    paragraphNo = 1
+    for ws in wb.worksheets:  # type: ignore[attr-defined]
+        cellValues: dict[tuple[int, int], object] = {}
+        for rowIdx, row in enumerate(ws.iter_rows(values_only=True), start=1):
+            for colIdx, value in enumerate(row, start=1):
+                if value is not None:
+                    cellValues[(rowIdx, colIdx)] = value
+
+        mergedRegions: list[dict] = []
+        for mergedRange in ws.merged_cells.ranges:
+            # openpyxl 对合并区非左上角格读值为 None ⇒ 显式展开到左上角值，
+            # 否则下游拿到一片空白、合并语义丢失。
+            topLeft = ws.cell(mergedRange.min_row, mergedRange.min_col).value
+            mergedRegions.append(
+                {
+                    "range": str(mergedRange),
+                    "topLeftValue": _cleanCell(topLeft),
+                }
+            )
+            for rowIdx in range(mergedRange.min_row, mergedRange.max_row + 1):
+                for colIdx in range(
+                    mergedRange.min_col, mergedRange.max_col + 1
+                ):
+                    cellValues[(rowIdx, colIdx)] = topLeft
+
+        grid = _trimmedGrid(cellValues)
+        if grid is None:
+            continue
+        rows, topRow, leftCol = grid
+        sheetBlocks, paragraphNo = _sheetBlocks(
+            ws.title,
+            rows,
+            topRow=topRow,
+            leftCol=leftCol,
+            mergedRegions=mergedRegions,
+            visible=ws.sheet_state == "visible",
+            printArea=_normalizePrintArea(ws.print_area),
+            paragraphStart=paragraphNo,
+        )
+        blocks.extend(sheetBlocks)
+    return blocks
+
 
 def _parseXlsx(content: bytes) -> list[TextBlock]:
-    """解析 XLSX：每个 sheet = 一个 TextBlock（结构化表格文本）。
+    """解析 XLSX：每 sheet = table 块 + 每数据行 table_row 块（行级化）。
 
-    表格渲为 markdown table：首行表头 + 后续行数据，列间 ``|`` 对齐。
-    ``page_number`` = None；``section_name`` = sheet 名。
-
-    大表保护：超过 ``_MAX_EXCEL_ROWS_PER_SHEET`` 行的 sheet 只取前 N 行
-    并在末尾追加截断标记 —— 让下游切分器能看到「这是张表」而不是被静
-    默截断。
+    读取策略：
+    - ``data_only=True``：公式 cell 取**缓存的计算结果**而非公式字符串。
+    - **不用** ``read_only=True``：只读工作表不暴露 ``merged_cells`` /
+      ``print_area``（实测 ``ReadOnlyWorksheet`` 无该属性），而这两项正是
+      V0.2「原生网格」地基要求的字段。
+    - 合并区原样进 ``table_data.mergedRegions``，并把左上角值展开到其余格。
 
     兜底策略（2026-09-14）：openpyxl 对某些第三方导出（WPS / 某些 BI
-    工具）的 xlsx 抛 ``could not read stylesheet from None``，但实际数
-    据完整。openpyxl 失败时降级到 ``_parseXlsxRawFallback`` 直接读 OOXML
-    —— 只取 cell 值，不碰 stylesheet，能解开绝大多数此类文件。
+    工具）的 xlsx 抛 ``could not read stylesheet from None``，但实际数据
+    完整。openpyxl 失败时降级到 ``_parseXlsxRawFallback`` 直接读 OOXML。
     """
     try:
         import io
 
         from openpyxl import load_workbook
 
-        # ``data_only=True``：对有公式的 cell 取**缓存的计算结果**而非公式
-        # 字符串，否则下游拿到的是 ``=SUM(B1:B5)`` 而不是数字。
-        wb = load_workbook(io.BytesIO(content), data_only=True, read_only=True)
+        wb = load_workbook(io.BytesIO(content), data_only=True)
+        try:
+            return _blocksFromOpenpyxlWorkbook(wb)
+        finally:
+            wb.close()
     except Exception as primaryError:
         logger.info(
             "openpyxl 解析 xlsx 失败，降级到 raw XML 读取: %s", primaryError
@@ -176,30 +445,13 @@ def _parseXlsx(content: bytes) -> list[TextBlock]:
                 f"XLSX parsing failed: openpyxl={primaryError}; raw={fallbackError}"
             ) from fallbackError
 
-    blocks: list[TextBlock] = []
-    try:
-        for ws in wb.worksheets:
-            rows = list(ws.iter_rows(values_only=True))
-            rendered = _renderSheetAsMarkdown(
-                ws.title, rows, truncated=False
-            )
-            if rendered is None:
-                continue
-            blocks.append(
-                TextBlock(
-                    text=rendered,
-                    page_number=None,
-                    section_name=ws.title,
-                    paragraph_no=len(blocks) + 1,
-                )
-            )
-    finally:
-        wb.close()
-    return blocks
-
 
 def _parseXls(content: bytes) -> list[TextBlock]:
-    """解析老式 .xls（OLE2 二进制）—— 走 xlrd 2.x。
+    """解析老式 .xls（BIFF8，OLE2 二进制）—— 走 xlrd 2.x。
+
+    输出形状与 XLSX **完全一致**：table 块（tableData 含 mergedRegions/
+    truncated）+ 每数据行 table_row 块 + 同一套 locator（sheet/cellRange/
+    rowStart/rowEnd/visible/printArea）。BIFF8 的「公式缓存」= 存储值直读。
 
     xlrd 2.x 已**只读 .xls**：读 .xlsx 会抛 ``XLRDError``。dispatch 已
     把 .xlsx 路由到 ``_parseXlsx``，这里只处理 .xls。
@@ -207,8 +459,7 @@ def _parseXls(content: bytes) -> list[TextBlock]:
     已知 xlrd 2.x 限制（用户常踩）：
     - BIFF4（Excel 95 早期）格式不支持
     - 含 chart-only / VBA project 的工作簿可能解析失败
-    - .xls 后缀但实际是 .xlsx 改名（Excel 偶发）→ 抛 ``XLRDError: Excel
-      xlsx file; not supported``
+    - .xls 后缀但实际是 .xlsx 改名（Excel 偶发）→ 抛 ``XLRDError``
     这三种情况给前端一句具体提示（"用 WPS/Excel 另存为 xlsx"），而不是
     笼统的「文件损坏」。
     """
@@ -233,26 +484,54 @@ def _parseXls(content: bytes) -> list[TextBlock]:
         raise DocumentParserError(f"XLS parsing failed: {e}") from e
 
     blocks: list[TextBlock] = []
+    paragraphNo = 1
     for sheet in wb.sheets():
-        rows: list[list[str]] = []
+        cellValues: dict[tuple[int, int], object] = {}
         for r in range(sheet.nrows):
-            row: list[str] = []
             for c in range(sheet.ncols):
-                cell = sheet.cell_value(r, c)
-                row.append("" if cell is None else str(cell))
-            rows.append(row)
-        rendered = _renderSheetAsMarkdown(sheet.name, rows, truncated=False)
-        if rendered is None:
-            continue
-        blocks.append(
-            TextBlock(
-                text=rendered,
-                page_number=None,
-                section_name=sheet.name,
-                paragraph_no=len(blocks) + 1,
+                value = sheet.cell_value(r, c)
+                if value not in (None, ""):
+                    cellValues[(r + 1, c + 1)] = value
+
+        mergedRegions: list[dict] = []
+        for merged in getattr(sheet, "merged_cells", []) or []:
+            # xlrd merged_cells：[(rlo, rhi, clo, chi), ...]，rhi/chi 为开区间。
+            rlo, rhi, clo, chi = merged
+            topLeft = (
+                sheet.cell_value(rlo, clo)
+                if rlo < sheet.nrows and clo < sheet.ncols
+                else ""
             )
+            mergedRegions.append(
+                {
+                    "range": _cellRange(rlo + 1, clo + 1, rhi, chi),
+                    "topLeftValue": _cleanCell(topLeft),
+                }
+            )
+            for r in range(rlo, rhi):
+                for c in range(clo, chi):
+                    cellValues[(r + 1, c + 1)] = topLeft
+
+        grid = _trimmedGrid(cellValues)
+        if grid is None:
+            continue
+        rows, topRow, leftCol = grid
+        sheetBlocks, paragraphNo = _sheetBlocks(
+            sheet.name,
+            rows,
+            topRow=topRow,
+            leftCol=leftCol,
+            mergedRegions=mergedRegions,
+            visible=getattr(sheet, "visibility", 0) == 0,
+            printArea=None,  # xlrd 2.x 不暴露打印区域
+            paragraphStart=paragraphNo,
         )
+        blocks.extend(sheetBlocks)
     return blocks
+
+
+# 命名对齐计划（``_parseXlsBiff8``）；实现即 ``_parseXls``，dispatch 仍用后者。
+_parseXlsBiff8 = _parseXls
 
 
 def _parseXlsxRawFallback(content: bytes) -> list[TextBlock]:
@@ -264,7 +543,9 @@ def _parseXlsxRawFallback(content: bytes) -> list[TextBlock]:
 
     本路径只取 cell 值（绕过样式系统），保证数据完整提取。公式 cell
     取公式字符串而非计算结果 —— openpyxl 路径拿的是 ``data_only=True``
-    缓存值，本路径拿不到。
+    缓存值，本路径拿不到。raw XML 不解析 ``mergeCells`` / sheet 可见性，
+    故 ``mergedRegions`` 恒空、``visible`` 恒 True（该降级路径是异常兜底，
+    不冒充精确元数据）。
     """
     import io
     import zipfile
@@ -302,19 +583,24 @@ def _parseXlsxRawFallback(content: bytes) -> list[TextBlock]:
             text = "".join((t.text or "") for t in si.iter(f"{NS}t"))
             shared.append(text)
 
-    # 3. 逐 sheet 抽 cell 值
+    # 3. 逐 sheet 抽 cell 值（保留行号/列序，供 cellRange 诚实定位）
     blocks: list[TextBlock] = []
+    paragraphNo = 1
     for sheetName, sheetPath in sheetsOrder:
         if sheetPath not in zf.namelist():
             continue
-        rows: list[list[str]] = []
         try:
             sheetRoot = ET.fromstring(zf.read(sheetPath))
         except ET.ParseError:
             continue
+        cellValues: dict[tuple[int, int], object] = {}
         for row in sheetRoot.iter(f"{NS}row"):
-            cells: list[str] = []
+            rowNo = int(row.get("r") or 0)
+            if rowNo <= 0:
+                continue
+            colNo = 0
             for c in row.findall(f"{NS}c"):
+                colNo += 1
                 t = c.get("t")
                 v = c.find(f"{NS}v")
                 inline = c.find(f"{NS}is")
@@ -322,78 +608,37 @@ def _parseXlsxRawFallback(content: bytes) -> list[TextBlock]:
                     raw = v.text or ""
                     if t == "s":
                         try:
-                            cells.append(shared[int(raw)])
+                            value = shared[int(raw)]
                         except (ValueError, IndexError):
-                            cells.append(raw)
+                            value = raw
                     else:
-                        cells.append(raw)
+                        value = raw
                 elif inline is not None:
                     # inlineStr：文本直接在 ``<is><t>...</t></is>``
-                    cells.append("".join((tt.text or "") for tt in inline.iter(f"{NS}t")))
+                    value = "".join(
+                        (tt.text or "") for tt in inline.iter(f"{NS}t")
+                    )
                 else:
-                    cells.append("")
-            if any(cells):
-                rows.append(cells)
-        rendered = _renderSheetAsMarkdown(sheetName, rows, truncated=False)
-        if rendered is None:
+                    continue
+                if value != "":
+                    cellValues[(rowNo, colNo)] = value
+
+        grid = _trimmedGrid(cellValues)
+        if grid is None:
             continue
-        blocks.append(
-            TextBlock(
-                text=rendered,
-                page_number=None,
-                section_name=sheetName,
-                paragraph_no=len(blocks) + 1,
-            )
+        rows, topRow, leftCol = grid
+        sheetBlocks, paragraphNo = _sheetBlocks(
+            sheetName,
+            rows,
+            topRow=topRow,
+            leftCol=leftCol,
+            mergedRegions=[],
+            visible=True,
+            printArea=None,
+            paragraphStart=paragraphNo,
         )
+        blocks.extend(sheetBlocks)
     return blocks
-
-
-def _renderSheetAsMarkdown(
-    sheetName: str,
-    rows: list[list[object]],
-    *,
-    truncated: bool,
-) -> str | None:
-    """把二维行数据渲成 markdown table 字符串。
-
-    返回 ``None`` 表示整张表都是空的（跳过该 sheet）；返回 ``""`` 表示
-    表存在但全空单元格。
-    """
-    cleaned: list[list[str]] = []
-    for row in rows:
-        cells: list[str] = []
-        for cell in row:
-            if cell is None:
-                cells.append("")
-            else:
-                s = str(cell).strip().replace("\n", " ")
-                # 单 cell 长度封顶，防止「超大备注 cell」污染整块
-                cells.append(s[:_MAX_EXCEL_CELL_CHARS])
-        if any(cells):
-            cleaned.append(cells)
-    if not cleaned:
-        return None
-
-    truncatedNote = ""
-    if len(cleaned) > _MAX_EXCEL_ROWS_PER_SHEET:
-        # 必须在截断切片**之前**记录原行数 —— 否则提示恒等于上限（2026-11-28 bug）。
-        originalRowCount = len(cleaned)
-        cleaned = cleaned[:_MAX_EXCEL_ROWS_PER_SHEET]
-        truncatedNote = (
-            f"\n\n_(已截断到前 {_MAX_EXCEL_ROWS_PER_SHEET} 行，原 sheet 共 "
-            f"{originalRowCount} 行；如需全量请拆分文件)_"
-        )
-
-    width = max(len(r) for r in cleaned)
-    for r in cleaned:
-        r.extend([""] * (width - len(r)))
-
-    lines = [f"## {sheetName}", ""]
-    lines.append("| " + " | ".join(cleaned[0]) + " |")
-    lines.append("|" + "|".join(["---"] * width) + "|")
-    for row in cleaned[1:]:
-        lines.append("| " + " | ".join(row) + " |")
-    return "\n".join(lines) + truncatedNote
 
 
 # ---------------------------------------------------------------------------

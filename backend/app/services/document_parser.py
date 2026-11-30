@@ -47,6 +47,11 @@ class TextBlock:
     - ``section_path``：批 2b-ii DOCX 多级标题栈（``[L1, L2, ...]``）；其余
       格式为 None。纯 Python 侧扩展，落库映射到批 2a 已有的
       ``document_block.section_path`` JSONB 列（无迁移）。
+    - ``locator``：批 2b-ii XLSX/XLS 单元格定位（``sheet`` / ``cellRange`` /
+      ``rowStart`` / ``rowEnd`` / ``visible`` / ``printArea``）；其余格式为
+      None。落库时 **并入** ``document_block.locator`` JSONB（与批 2a 的
+      ``page/paragraphNo/sectionName`` 及批 2b-i 的 ``pdfRegion`` 共存，
+      不自成一层）。
 
     路由路径把文字层块与 sidecar 块**统一成同一类型**：文字层块用默认
     ``block_type='text'``，引擎块携带 ``table_data``/``bbox``。下游
@@ -63,6 +68,7 @@ class TextBlock:
     bbox: tuple[float, ...] | None = None
     is_boilerplate: bool = False
     section_path: list[str] | None = None
+    locator: dict | None = None
 
 
 # 空行（含仅空白行）分段。PDF 的 extract_text 常在同一段内插换行，
@@ -137,7 +143,7 @@ async def parse_document(content: bytes, mime_type: str, filename: str) -> list[
         from app.services.office_adapters import _parseXlsx
 
         return _parseXlsx(content)
-    if ext == "xls":
+    if mime_type == "application/vnd.ms-excel" or ext == "xls":
         from app.services.office_adapters import _parseXls
 
         return _parseXls(content)

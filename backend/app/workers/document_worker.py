@@ -602,6 +602,13 @@ async def _persistParseRun(
                         # 统一 JSON 扩展：引擎可提供时归一化区域即可见；
                         # 文字层块无 bbox ⇒ 保持批 2a 的 locator 形状（不加键）。
                         locator["pdfRegion"] = [float(value) for value in bbox]
+                    # 批 2b-ii XLSX/XLS：适配器给出的单元格定位（sheet/
+                    # cellRange/rowStart/rowEnd/visible/printArea）**并入**
+                    # 同一 locator JSONB，与 page/paragraphNo/sectionName（批 2a）
+                    # 及 pdfRegion（批 2b-i）共存，不自成一层。
+                    blockLocator = getattr(textBlock, "locator", None)
+                    if isinstance(blockLocator, dict):
+                        locator.update(blockLocator)
                     session.add(
                         DocumentBlock(
                             parse_run_id=runId,

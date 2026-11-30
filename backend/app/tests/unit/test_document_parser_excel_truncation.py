@@ -2,8 +2,8 @@
 
 覆盖两个 2026-11-28 修复：
 
-1. Excel 截断元数据：``_renderSheetAsMarkdown`` 在截断**之后**才取
-   ``len(cleaned)``，导致截断提示里的「原 sheet 共 N 行」恒等于上限
+1. Excel 截断元数据：``office_adapters._sheetBlocks`` 在截断**之后**才取
+   ``len(rows)``，导致截断提示里的「原 sheet 共 N 行」恒等于上限
    2000 —— 修复为截断**前**记录真实行数。
 2. ``DOCUMENT_ASYNC_ENABLED`` 配置开关（文档上传异步化底座，批 0）：
    默认必须为 ``False``。
@@ -67,8 +67,9 @@ class TestExcelTruncationMetadata:
         xlsx = _makeXlsx({"小表": rows})
         blocks = await parse_document(xlsx, "application/octet-stream", "small.xlsx")
 
-        assert len(blocks) == 1
-        assert "已截断" not in blocks[0].text
+        tableBlock = next(b for b in blocks if b.block_type == "table")
+        assert tableBlock.table_data["truncated"] is False
+        assert "已截断" not in tableBlock.text
 
 
 class TestDocumentAsyncEnabledFlag:

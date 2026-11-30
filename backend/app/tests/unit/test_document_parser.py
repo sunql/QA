@@ -360,12 +360,14 @@ class TestXlsx:
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             "a.xlsx",
         )
-        assert len(blocks) == 2
-        assert blocks[0].section_name == "供应商"
-        assert "名称" in blocks[0].text
-        assert "A 公司" in blocks[0].text
-        assert blocks[1].section_name == "产品"
-        assert "X-100" in blocks[1].text
+        # 批 2b-ii：每 sheet = 1 个 table 块 + 每数据行 1 个 table_row 块
+        tableBlocks = [b for b in blocks if b.block_type == "table"]
+        assert len(tableBlocks) == 2
+        assert [b.section_name for b in tableBlocks] == ["供应商", "产品"]
+        allText = "\n".join(b.text for b in blocks)
+        assert "名称" in allText
+        assert "A 公司" in allText
+        assert "X-100" in allText
 
     @pytest.mark.asyncio
     async def test_xlsx_large_sheet_truncated(self) -> None:
@@ -376,9 +378,11 @@ class TestXlsx:
         rows = [[f"行{i}-列{j}" for j in range(5)] for i in range(1000)]
         xlsx = _makeXlsx({"大表": rows})
         blocks = await parse_document(xlsx, "application/octet-stream", "big.xlsx")
-        assert len(blocks) == 1
-        # 截断后总文本必须 < 1MB（_MAX_SOURCE_CHARS 上限）
-        assert len(blocks[0].text) < 1_000_000
+        # 批 2b-ii：table 块保留全表渲染文本（行块另行检索）
+        tableBlock = next(b for b in blocks if b.block_type == "table")
+        assert len(tableBlock.text) < 1_000_000
+        assert tableBlock.table_data["truncated"] is False
+        assert len([b for b in blocks if b.block_type == "table_row"]) == 999
 
     @pytest.mark.asyncio
     async def test_xlsx_empty_sheet_returns_no_blocks(self) -> None:
@@ -429,10 +433,13 @@ class TestXls:
             "客户": [["名称", "城市"], ["A 公司", "上海"], ["B 公司", "北京"]],
         })
         blocks = await parse_document(xls, "application/octet-stream", "a.xls")
-        assert len(blocks) == 1
-        assert blocks[0].section_name == "客户"
-        assert "A 公司" in blocks[0].text
-        assert "上海" in blocks[0].text
+        # 批 2b-ii：与 XLSX 同一形状（table 块 + 行级化块）
+        tableBlock = next(b for b in blocks if b.block_type == "table")
+        assert tableBlock.section_name == "客户"
+        assert len([b for b in blocks if b.block_type == "table_row"]) == 2
+        allText = "\n".join(b.text for b in blocks)
+        assert "A 公司" in allText
+        assert "上海" in allText
 
     @pytest.mark.asyncio
     async def test_xls_fallback_by_extension(self) -> None:

@@ -1013,6 +1013,60 @@ async def test_persist_section_path_passthrough_from_adapter(
     assert rows[0].section_path == ["第一章", "1.1 交付"]
 
 
+async def test_pipeline_persists_xlsx_row_locator_without_double_expansion(
+    sessionFactory: async_sessionmaker[AsyncSession],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """批 2b-ii：XLSX 适配器块经真实管线落库 —— 单元格 locator 并入 JSONB。
+
+    同时守住「不二次展开」：适配器已产出带 ``cellRange`` 的 ``table_row``
+    块（``table_data.rowsExpanded=True``），Worker ``expandTableRows`` 若再按
+    ``tableData.rows`` 展开 ⇒ 同源行落两份向量。
+    """
+
+    import io
+
+    from openpyxl import Workbook
+
+    from app.services.document_parser import parse_document
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "报价"
+    ws.append(["品名", "单价"])
+    ws.append(["螺栓", "0.5"])
+    ws.append(["垫片", "0.2"])
+    buf = io.BytesIO()
+    wb.save(buf)
+
+    catalogId, versionId = await _seedVersionedCatalog(sessionFactory)
+    await _addJob(sessionFactory, catalogId)
+    sourceBlocks = await parse_document(
+        buf.getvalue(),
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "t.xlsx",
+    )
+    assert len(sourceBlocks) == 3, "1 table + 2 table_row"
+    _stubPipelineDeps(monkeypatch, [], blocks=sourceBlocks)
+
+    assert await runOnce(sessionFactory, workerId="worker-xlsx") == "succeeded"
+    runs = await _loadRuns(sessionFactory, versionId)
+    rows = await _loadBlocks(sessionFactory, runs[0].id)
+
+    # Worker 未二次展开：落库行数与适配器块数一致
+    assert len(rows) == len(sourceBlocks) == 3
+    assert runs[0].block_count == 3
+
+    tableRow = rows[0]
+    assert tableRow.block_type == "table"
+    assert tableRow.locator["sheet"] == "报价"
+    assert tableRow.locator["cellRange"] == "A1:B3"
+    assert tableRow.locator["visible"] is True
+
+    rowBlocks = [row for row in rows if row.block_type == "table_row"]
+    assert [row.locator["cellRange"] for row in rowBlocks] == ["A2:B2", "A3:B3"]
+
+
 async def test_persist_failure_marks_run_failed_and_retry_creates_new_run(
     sessionFactory: async_sessionmaker[AsyncSession],
     monkeypatch: pytest.MonkeyPatch,

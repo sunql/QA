@@ -521,6 +521,7 @@ async def _persistParseRun(
     blocks: list[Any],
     pageCount: int | None,
     parserConfigHash: str,
+    engine: str | None = None,
 ) -> Any:
     """同版本内追加一次解析运行：run 行 + 分批块行（supersedes 审计链）。
 
@@ -565,6 +566,9 @@ async def _persistParseRun(
             schema_version=1,
             quality_status=PARSE_STATUS_PENDING,
             supersedes_id=latest.id if latest else None,
+            # 批 2b-i：解析引擎维度（None = 现状路径未走 sidecar；
+            # PARSE_ENGINE_NAME = 路由成功；tesseract_fallback = 降级）。
+            engine=engine,
         )
         session.add(run)
         try:
@@ -663,7 +667,7 @@ async def _executePipeline(
         queryDocumentChunks,
     )
     from app.services.chunk_splitter import split_by_paragraphs
-    from app.services.document_parser import parse_document
+    from app.services.document_parser import parsePdfRouted
     from app.services.document_source_service import (
         filenameFromStorageUrl,
         readSourceBytes,
@@ -678,10 +682,15 @@ async def _executePipeline(
         snapshot["source_url"] or "", snapshot["document_name"]
     )
 
-    # 1) 解析 + 推进 PARSE → INDEX（租约守卫；失守即中止，不落任何状态）
-    blocks = await parse_document(content, snapshot["mime_type"], filename)
+    # 1) 解析 + 推进 PARSE → INDEX（租约守卫；失守即中止，不落任何状态）。
+    #    PARSE_ENGINE_URL 空 ⇒ parsePdfRouted 委托现状 parse_document（块级等价）；
+    #    非空 ⇒ 逐页路由（文字层直抽 + 无文字页 sidecar OCR + 不可达降级）。
+    routed = await parsePdfRouted(content, snapshot["mime_type"], filename)
+    blocks = routed.blocks
     if not blocks:
         raise ValueError(f"文档解析结果为空：{filename}")
+    for warning in routed.warnings:
+        logger.warning("parse routing (%s)：%s", filename, warning)
     pageCount = max(
         (b.page_number for b in blocks if b.page_number is not None), default=None
     )
@@ -697,6 +706,7 @@ async def _executePipeline(
             blocks=blocks,
             pageCount=pageCount,
             parserConfigHash=_parseConfigHash(),
+            engine=routed.engineUsed,
         )
 
     async with session_factory() as session:

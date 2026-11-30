@@ -1124,3 +1124,89 @@ async def test_empty_parse_still_raises_and_writes_no_run(
     async with sessionFactory() as session:
         runs = (await session.execute(select(DocumentParseRun))).scalars().all()
     assert runs == [], "空解析不得产生 run 行"
+
+
+# ---------------------------------------------------------------------------
+# 批 2b-i（Task 3）：run.engine 三态写入
+# ---------------------------------------------------------------------------
+
+
+async def test_parse_run_engine_is_null_on_legacy_path(
+    sessionFactory: async_sessionmaker[AsyncSession],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """PARSE_ENGINE_URL 空 ⇒ 走 parse_document，run.engine 必须为 NULL。"""
+
+    from app.config import getSettings
+
+    monkeypatch.delenv("PARSE_ENGINE_URL", raising=False)
+    getSettings.cache_clear()
+
+    catalogId, versionId = await _seedVersionedCatalog(sessionFactory)
+    await _addJob(sessionFactory, catalogId)
+    _stubPipelineDeps(monkeypatch, [])
+
+    assert await runOnce(sessionFactory, workerId="worker-engine-null") == "succeeded"
+    runs = await _loadRuns(sessionFactory, versionId)
+    assert len(runs) == 1
+    assert runs[0].engine is None
+
+
+async def test_parse_run_engine_records_routed_engine(
+    sessionFactory: async_sessionmaker[AsyncSession],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """URL 非空且路由成功 ⇒ run.engine = PARSE_ENGINE_NAME。"""
+
+    from app.services.document_parser import RoutedParseResult, TextBlock
+
+    catalogId, versionId = await _seedVersionedCatalog(sessionFactory)
+    await _addJob(sessionFactory, catalogId)
+    _stubPipelineDeps(monkeypatch, [])
+
+    async def fakeRouted(content: bytes, mime: str, filename: str) -> RoutedParseResult:
+        return RoutedParseResult(
+            blocks=[TextBlock("引擎页文字", 1, None, 1)],
+            perPage=[{"page": 1, "sourceMethod": "engine_ocr", "chars": 5, "ms": 10}],
+            engineUsed="paddle",
+            fallbackUsed=False,
+        )
+
+    monkeypatch.setattr(
+        "app.services.document_parser.parsePdfRouted", fakeRouted
+    )
+
+    assert await runOnce(sessionFactory, workerId="worker-engine-routed") == "succeeded"
+    runs = await _loadRuns(sessionFactory, versionId)
+    assert len(runs) == 1
+    assert runs[0].engine == "paddle"
+
+
+async def test_parse_run_engine_records_tesseract_fallback(
+    sessionFactory: async_sessionmaker[AsyncSession],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """sidecar 不可达 ⇒ run.engine = tesseract_fallback（明示降级，不冒充引擎）。"""
+
+    from app.services.document_parser import RoutedParseResult, TextBlock
+
+    catalogId, versionId = await _seedVersionedCatalog(sessionFactory)
+    await _addJob(sessionFactory, catalogId)
+    _stubPipelineDeps(monkeypatch, [])
+
+    async def fakeRouted(content: bytes, mime: str, filename: str) -> RoutedParseResult:
+        return RoutedParseResult(
+            blocks=[TextBlock("OCR 兜底", 1, None, 1)],
+            perPage=[{"page": 1, "sourceMethod": "tesseract_fallback", "chars": 4, "ms": 0}],
+            engineUsed="tesseract_fallback",
+            fallbackUsed=True,
+        )
+
+    monkeypatch.setattr(
+        "app.services.document_parser.parsePdfRouted", fakeRouted
+    )
+
+    assert await runOnce(sessionFactory, workerId="worker-engine-fallback") == "succeeded"
+    runs = await _loadRuns(sessionFactory, versionId)
+    assert len(runs) == 1
+    assert runs[0].engine == "tesseract_fallback"

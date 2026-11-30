@@ -37,12 +37,26 @@ class TextBlock:
     - PDF：``page_number`` 为 1-based 页码，``paragraph_no`` 为**页内**段号
     - DOCX：``paragraph_no`` 为文档内段号，``page_number`` 为 None
     - MD/TXT：``section_name`` 由 ``#`` 标题识别，``paragraph_no`` 为文档内段号
+
+    批 2b-i 统一 JSON 扩展（默认值保持批 2a 形状 ⇒ 旧调用点零改动）：
+
+    - ``block_type``：``text`` | ``table`` | ``table_row``（引擎 OCR 表格块）
+    - ``table_data``：B2 表格双表征的结构化数据（行列/表头）；非表格为 None
+    - ``bbox``：引擎可提供的归一化区域（``[x0, y0, x1, y1]``，左上原点）
+
+    路由路径把文字层块与 sidecar 块**统一成同一类型**：文字层块用默认
+    ``block_type='text'``，引擎块携带 ``table_data``/``bbox``。下游
+    （chunk_splitter / parse_run 落盘）仍只读 ``text/page_number/section_name/
+    paragraph_no``，扩展字段由 Task 4 消费。
     """
 
     text: str
     page_number: int | None
     section_name: str | None
     paragraph_no: int | None
+    block_type: str = "text"
+    table_data: dict | None = None
+    bbox: tuple[float, ...] | None = None
 
 
 # 空行（含仅空白行）分段。PDF 的 extract_text 常在同一段内插换行，
@@ -721,3 +735,22 @@ def _renderSheetAsMarkdown(
     for row in cleaned[1:]:
         lines.append("| " + " | ".join(row) + " |")
     return "\n".join(lines) + truncatedNote
+
+
+# ---------------------------------------------------------------------------
+# 批 2b-i 逐页路由：实现拆到独立模块（本文件保持 < 800 行治理上限）。
+# 对外接口保留在 ``document_parser`` 上：调用方/测试的 import 路径不变。
+# 惰性导入避免 document_parser ↔ document_parser_routing 的循环导入。
+# ---------------------------------------------------------------------------
+
+_ROUTING_EXPORTS = frozenset(
+    {"RoutedParseResult", "extractTextLayerPerPage", "parsePdfRouted"}
+)
+
+
+def __getattr__(name: str) -> object:
+    if name in _ROUTING_EXPORTS:
+        from app.services import document_parser_routing
+
+        return getattr(document_parser_routing, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

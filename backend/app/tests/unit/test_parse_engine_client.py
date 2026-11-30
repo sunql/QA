@@ -1,0 +1,231 @@
+"""``parse_engine_client`` 单元测试：页子集裁剪、页号重映射、不可达归类。
+
+Task 3 的交接点（Task 2 复审）：sidecar 收到的是**无文字层页的子集 PDF**，
+它返回的 ``page`` / ``perPage[].page`` 是**子集内 1-based 序号**，客户端必须
+重映射回**原 PDF 页号**，否则 pageHitRate 会把 OCR 页的证据指错页。
+
+不启动真实 sidecar：httpx ``MockTransport`` 直接伪造 /parse 响应。
+"""
+
+from __future__ import annotations
+
+import base64
+import io
+import json
+
+import httpx
+import pytest
+
+from app.services.parse_engine_client import (
+    EngineUnavailableError,
+    parsePages,
+)
+
+# ---------------------------------------------------------------------------
+# 夹具：多页 PDF（每页一行文字）
+# ---------------------------------------------------------------------------
+
+
+def _makePdf(pageTexts: list[str]) -> bytes:
+    from reportlab.lib.pagesizes import A4
+    from reportlab.pdfbase import pdfmetrics
+    from reportlab.pdfbase.cidfonts import UnicodeCIDFont
+    from reportlab.pdfgen import canvas
+
+    pdfmetrics.registerFont(UnicodeCIDFont("STSong-Light"))
+    buf = io.BytesIO()
+    c = canvas.Canvas(buf, pagesize=A4)
+    for text in pageTexts:
+        c.setFont("STSong-Light", 14)
+        c.drawString(72, 720, text)
+        c.showPage()
+    c.save()
+    return buf.getvalue()
+
+
+def _pageTexts(pdfBytes: bytes) -> list[str]:
+    from pypdf import PdfReader
+
+    reader = PdfReader(io.BytesIO(pdfBytes))
+    return [(page.extract_text() or "").strip() for page in reader.pages]
+
+
+# ---------------------------------------------------------------------------
+# 页子集裁剪
+# ---------------------------------------------------------------------------
+
+
+def test_parse_pages_sends_only_requested_subset_and_remaps_page_numbers() -> None:
+    """送 page 2/5 ⇒ 子集 PDF 只有 2 页；响应页 1/2 ⇒ 原页 2/5。"""
+
+    pdf = _makePdf(["第一页", "第二页", "第三页", "第四页", "第五页"])
+    captured: dict[str, object] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        captured.update(body)
+        subset = base64.b64decode(body["pdf_b64"])
+        captured["subsetPages"] = _pageTexts(subset)
+        return httpx.Response(
+            200,
+            json={
+                "blocks": [
+                    {"type": "text", "text": "OCR 第二页", "page": 1,
+                     "sectionName": None, "tableData": None, "bbox": None},
+                    {"type": "table", "text": "OCR 第五页表格", "page": 2,
+                     "sectionName": "表", "tableData": {"rows": [["a"]], "header": []},
+                     "bbox": [0.1, 0.2, 0.3, 0.4]},
+                ],
+                "perPage": [
+                    {"page": 1, "sourceMethod": "engine_ocr", "chars": 6, "ms": 10},
+                    {"page": 2, "sourceMethod": "engine_ocr", "chars": 8, "ms": 20},
+                ],
+                "engine": "docling",
+                "ms": 30,
+                "warnings": [],
+            },
+        )
+
+    transport = httpx.MockTransport(handler)
+    result = _run(
+        parsePages(
+            pdf,
+            [2, 5],
+            "docling",
+            150,
+            url="http://parse-engine:8100",
+            pageTimeoutS=20,
+            docTimeoutS=600,
+            transport=transport,
+        )
+    )
+
+    # 只裁剪出被请求的页，且内容与原件对应页一致
+    assert captured["subsetPages"] == ["第二页", "第五页"]
+    assert captured["engine"] == "docling"
+    assert captured["options"] == {"dpi": 150}
+    assert result.engine == "docling"
+    # 子集页 1/2 → 原页 2/5
+    assert [b["page"] for b in result.blocks] == [2, 5]
+    assert [entry["page"] for entry in result.perPage] == [2, 5]
+    # 结构字段必须原样保留（Task 4 的 B2 依赖 tableData/bbox）
+    assert result.blocks[1]["tableData"] == {"rows": [["a"]], "header": []}
+    assert result.blocks[1]["bbox"] == [0.1, 0.2, 0.3, 0.4]
+
+
+def test_parse_pages_synthesizes_failed_for_missing_per_page_entry() -> None:
+    """sidecar 漏报某页（如文档总时长截断）⇒ 客户端补 ``failed``，不冒充成功。"""
+
+    pdf = _makePdf(["甲", "乙", "丙"])
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "blocks": [
+                    {"type": "text", "text": "乙的 OCR", "page": 1,
+                     "sectionName": None, "tableData": None, "bbox": None}
+                ],
+                "perPage": [
+                    {"page": 1, "sourceMethod": "engine_ocr", "chars": 4, "ms": 5}
+                ],
+                "engine": "docling",
+                "ms": 5,
+                "warnings": ["doc timeout"],
+            },
+        )
+
+    result = _run(
+        parsePages(
+            pdf,
+            [2, 3],
+            "docling",
+            150,
+            url="http://parse-engine:8100",
+            pageTimeoutS=20,
+            docTimeoutS=600,
+            transport=httpx.MockTransport(handler),
+        )
+    )
+
+    assert [b["page"] for b in result.blocks] == [2]
+    assert [entry["page"] for entry in result.perPage] == [2, 3]
+    assert result.perPage[0]["sourceMethod"] == "engine_ocr"
+    assert result.perPage[1]["sourceMethod"] == "failed"
+    assert result.perPage[1]["chars"] == 0
+
+
+# ---------------------------------------------------------------------------
+# 不可达归类（worker 据此整档降级 pytesseract）
+# ---------------------------------------------------------------------------
+
+
+def test_connection_refused_raises_engine_unavailable() -> None:
+    pdf = _makePdf(["页"])
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("connection refused", request=request)
+
+    with pytest.raises(EngineUnavailableError):
+        _run(
+            parsePages(
+                pdf,
+                [1],
+                "docling",
+                150,
+                url="http://parse-engine:8100",
+                pageTimeoutS=20,
+                docTimeoutS=600,
+                transport=httpx.MockTransport(handler),
+            )
+        )
+
+
+def test_http_500_raises_engine_unavailable() -> None:
+    pdf = _makePdf(["页"])
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(500, json={"detail": "engine crashed"})
+
+    with pytest.raises(EngineUnavailableError):
+        _run(
+            parsePages(
+                pdf,
+                [1],
+                "docling",
+                150,
+                url="http://parse-engine:8100",
+                pageTimeoutS=20,
+                docTimeoutS=600,
+                transport=httpx.MockTransport(handler),
+            )
+        )
+
+
+def test_out_of_range_page_is_rejected_before_sending() -> None:
+    pdf = _makePdf(["只有一页"])
+
+    with pytest.raises(ValueError):
+        _run(
+            parsePages(
+                pdf,
+                [2],
+                "docling",
+                150,
+                url="http://parse-engine:8100",
+                pageTimeoutS=20,
+                docTimeoutS=600,
+                transport=httpx.MockTransport(lambda request: httpx.Response(200)),
+            )
+        )
+
+
+# ---------------------------------------------------------------------------
+# 帮助函数：同步跑 async（本文件不需要 pytest-asyncio 的 fixture 语义）
+# ---------------------------------------------------------------------------
+
+
+def _run(coro):
+    import asyncio
+
+    return asyncio.run(coro)

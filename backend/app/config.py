@@ -97,8 +97,10 @@ class Settings(BaseSettings):
     # sidecar HTTP 基地址（如 http://parse-engine:8100）。默认空 = 关闭逐页
     # 路由、行为与现状逐字节一致 ⇒ 部署即灰度：先传镜像，再改这个开关。
     parseEngineUrl: str = Field(default="", alias="PARSE_ENGINE_URL")
-    # 路由指向的候选引擎：docling | paddle。对决（Task 5）后指向胜者。
-    parseEngineName: str = Field(default="docling", alias="PARSE_ENGINE_NAME")
+    # 路由指向的候选引擎：docling | paddle。2026-11-30 对决（Task 5）胜者为
+    # PaddleOCR（hit@3 持平、CER 更低）⇒ 默认指向胜者；URL 默认空，故默认值
+    # 不改变现状行为（灰度开关仍由 PARSE_ENGINE_URL 控制）。
+    parseEngineName: str = Field(default="paddle", alias="PARSE_ENGINE_NAME")
     # 预算三件套 + DPI：sidecar 与 worker 各执行一层（两层不合并）。
     # 单页 OCR 超时（秒）：该页标 failed，其余页照常。
     parsePageTimeoutS: int = Field(default=20, alias="PARSE_PAGE_TIMEOUT_S")

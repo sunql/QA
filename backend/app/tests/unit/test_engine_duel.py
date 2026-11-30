@@ -247,3 +247,80 @@ def test_decide_both_below_a5_floor_recommends_neither() -> None:
     assert result["bothBelowA5Floor"] is True
     assert result["recommendation"]["parseEngineName"] is None
     assert "都不用" in result["recommendation"]["reason"]
+
+
+# ---------------------------------------------------------------------------
+# F2：重跑守卫（失败页不得计入裁决）
+# ---------------------------------------------------------------------------
+
+
+def test_failed_page_refuses_duel_verdict() -> None:
+    from scripts.eval.run_engine_duel import DuelError, _assertNoFailedPages
+
+    with pytest.raises(DuelError, match="failed"):
+        _assertNoFailedPages(
+            [{"page": 1, "sourceMethod": "engine_ocr"}, {"page": 2, "sourceMethod": "failed"}],
+            engine="paddle",
+            filename="raster_x.pdf",
+        )
+    # 无 failed 页时正常放行
+    _assertNoFailedPages(
+        [{"page": 1, "sourceMethod": "engine_ocr"}], engine="paddle", filename="raster_x.pdf"
+    )
+
+
+# ---------------------------------------------------------------------------
+# F3：A5 恢复放 finally（引擎失败也恢复）
+# ---------------------------------------------------------------------------
+
+
+def test_a5_restored_even_when_engine_run_raises() -> None:
+    import asyncio
+
+    from scripts.eval.run_engine_duel import _runEnginesAndRestoreA5
+
+    calls: list[str] = []
+
+    async def runEngines() -> dict:
+        calls.append("engine")
+        raise RuntimeError("engine boom")
+
+    async def restoreA5() -> dict:
+        calls.append("restore")
+        return {"seeded": 40}
+
+    with pytest.raises(RuntimeError, match="engine boom"):
+        asyncio.run(
+            _runEnginesAndRestoreA5(
+                restoreA5=True,
+                runEngines=runEngines,
+                restoreA5Corpus=restoreA5,
+            )
+        )
+    assert calls == ["engine", "restore"]
+
+
+def test_a5_restore_skipped_when_disabled() -> None:
+    import asyncio
+
+    from scripts.eval.run_engine_duel import _runEnginesAndRestoreA5
+
+    calls: list[str] = []
+
+    async def runEngines() -> dict:
+        return {"docling": {}}
+
+    async def restoreA5() -> dict:  # pragma: no cover —— 不应被调用
+        calls.append("restore")
+        return {}
+
+    results, restored, error = asyncio.run(
+        _runEnginesAndRestoreA5(
+            restoreA5=False,
+            runEngines=runEngines,
+            restoreA5Corpus=restoreA5,
+        )
+    )
+    assert results == {"docling": {}}
+    assert restored is None and error is None
+    assert calls == []

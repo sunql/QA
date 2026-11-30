@@ -13,7 +13,8 @@ def test_parse_engine_defaults_match_design():
 
     # Empty URL = current behavior, deployed as a gray-release switch.
     assert settings.parseEngineUrl == ""
-    assert settings.parseEngineName == "docling"
+    # 2026-11-30 对决胜者 = PaddleOCR；URL 空仍为灰度开关，默认名不改变行为。
+    assert settings.parseEngineName == "paddle"
     assert settings.parsePageTimeoutS == 20
     assert settings.parseDocTimeoutS == 600
     assert settings.parseMaxPages == 400

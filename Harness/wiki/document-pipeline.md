@@ -100,6 +100,14 @@ document_catalog ──(published_version_id)──> document_version ──(ver
 
 复跑：`build_corpus.py --rasterize` → `run_engine_duel.py`（两引擎 × 栅格语料 + 五维表 +
 平局规则 + `retrieval_eval_run.engine`）；A5 回归 `run_eval.py --run`（本批重跑 hit@3=0.982，无退步）。
+对决胜者已编码进默认开关：`config.parseEngineName` 默认 `paddle`（`PARSE_ENGINE_URL` 仍默认空 =
+部署即灰度）。
+
+**发版前置（评审裁决五项条件之二，必须执行）**：
+1. 重建 sidecar 镜像以包含 Task 2 修复轮 F1-F6（页数前置截断 / 超时后楔死引擎 / 错误分类 /
+   构建守卫等），重建后复跑 `docker/parse_engine/test_parse_engine.py` 契约测试；
+2. 仿真宿主上启动 sidecar 必须 `PARSE_PAGE_TIMEOUT_S=180`（否则 Paddle 页被 20s 预算标 failed，
+   对决脚本会 fail-fast 拒绝计入）；原生 amd64 用 `run_engine_duel.py --paddle-timing-comparable` 复测耗时。
 
 ## 明确不做 / 后续
 

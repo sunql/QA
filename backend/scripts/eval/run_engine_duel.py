@@ -214,6 +214,27 @@ def _computeQuality(
     )
 
 
+def _assertNoFailedPages(perPage: list[dict], *, engine: str, filename: str) -> None:
+    """重跑守卫：任一页 ``failed`` ⇒ 拒绝把该次运行计入对决。
+
+    默认 20s 单页预算下 Paddle 在本机仿真会把页标 failed；若继续评分，CER
+    把失败页当空文本，可能让裁决在重跑时悄无声息地翻转。这里 fail-fast，
+    而不是把「没跑出来」当引擎质量。
+    """
+
+    failed = [
+        entry.get("page")
+        for entry in perPage
+        if entry.get("sourceMethod") == "failed"
+    ]
+    if failed:
+        raise DuelError(
+            f"引擎 {engine} 解析 {filename} 有 {len(failed)} 页 failed（页 {failed}）；"
+            "拒绝计入对决。检查 sidecar 预算（Paddle 仿真宿主需 "
+            "PARSE_PAGE_TIMEOUT_S=180）或提高 PARSE_PAGE_TIMEOUT_S 后重跑"
+        )
+
+
 async def _parseOne(
     *,
     pdfPath: Path,
@@ -243,6 +264,7 @@ async def _parseOne(
             f"引擎 {engine} 解析 {filename} 后 engineUsed={routed.engineUsed!r}；"
             "路由开关未生效（检查 PARSE_ENGINE_NAME / parseEngineName）"
         )
+    _assertNoFailedPages(routed.perPage, engine=engine, filename=filename)
     return routed, wallMs
 
 
@@ -430,44 +452,20 @@ def _aggregateQuality(qualities: tuple[DocQuality, ...]) -> dict:
     }
 
 
-async def runDuel(
+async def _runAllEngines(
     *,
     engines: tuple[str, ...],
-    sidecarUrl: str,
-    dpi: int,
+    factory,
+    golden: dict,
     goldenPath: Path,
     corpusDir: Path,
+    sidecarUrl: str,
+    dpi: int,
     resultsDir: Path,
-    restoreA5: bool,
     paddleTimingComparable: bool,
     sidecarContainer: str,
-    sessionFactory=None,
-    allowProd: bool = False,
-) -> dict:
-    from app.infrastructure.database import getSessionFactory
-
-    _ensureNotProduction(allowProd)
-    if not goldenPath.is_file():
-        raise DuelError(f"缺少 golden-raster：{goldenPath}（先跑 build_corpus --rasterize）")
-    golden = json.loads(goldenPath.read_text(encoding="utf-8"))
-    missing = [
-        document["filename"]
-        for document in golden.get("documents", [])
-        if not (corpusDir / document["filename"]).is_file()
-    ]
-    if missing:
-        raise DuelError(f"缺少栅格语料文件 {len(missing)} 个：{missing[:3]}...")
-
-    await _waitForSidecar(sidecarUrl)
-    factory = sessionFactory or getSessionFactory()
-    thresholds = loadThresholds(DEFAULT_THRESHOLDS_PATH)
-    started = time.monotonic()
-
-    # 清空全部 DOC-EVAL-*：A5 原文字层文档若留在 Milvus，会让 rater 问题命中
-    # 干净的文字层版而不是栅格版，两引擎都会被"抬分"且掩盖差异。
-    purged = await purgeCorpus(sessionFactory=factory, allowProd=allowProd)
-    logger.info("duel purge: 删除 A5/旧栅格文档 %d 篇", purged)
-
+    allowProd: bool,
+) -> dict[str, dict]:
     engineResults: dict[str, dict] = {}
     for engine in engines:
         engineStarted = time.monotonic()
@@ -507,6 +505,7 @@ async def runDuel(
             "table": aggregate["table"],
             "msPerPage": aggregate["msPerPage"],
             "wallMsPerPage": aggregate["wallMsPerPage"],
+            "failedPages": aggregate["failedPages"],
             "timingComparable": timingComparable,
             "memory": memory,
             "durationMs": durationMs,
@@ -515,29 +514,107 @@ async def runDuel(
         }
         await _purgeByPrefix(factory, prefix=RASTER_ID_PREFIX, actorId="duel-purge")
         logger.info(
-            "duel engine done: %s hit@3=%.4f cer=%s msPerPage=%s timingComparable=%s durationMs=%d",
+            "duel engine done: %s hit@3=%.4f cer=%s msPerPage=%s failedPages=%d "
+            "timingComparable=%s durationMs=%d",
             engine,
             evalResult.metrics.hitAt3,
             aggregate["cer"],
             aggregate["msPerPage"],
+            aggregate["failedPages"],
             timingComparable,
             durationMs,
         )
+    return engineResults
 
-    duelVerdict = _decide(engineResults, thresholds)
-    a5Restored = None
+
+async def _runEnginesAndRestoreA5(
+    *,
+    restoreA5: bool,
+    runEngines,
+    restoreA5Corpus,
+) -> tuple[dict[str, dict], dict | None, str | None]:
+    """引擎循环外包 ``finally``：无论中途哪个引擎/评测失败，都尽量恢复 A5 语料。
+
+    ``restoreA5Corpus`` 失败只记日志、不覆盖引擎异常（异常继续向上抛）。
+    返回 ``(engineResults, a5Restored, a5RestoreError)``。
+    """
+
+    engineResults: dict[str, dict] = {}
+    a5Restored: dict | None = None
     a5RestoreError: str | None = None
-    if restoreA5:
-        try:
-            a5Restored = await seedCorpus(
-                sessionFactory=factory,
-                goldenPath=DEFAULT_A5_GOLDEN_PATH,
-                corpusDir=DEFAULT_CORPUS_DIR,
-                allowProd=allowProd,
-            )
-        except Exception as e:  # noqa: BLE001 —— 恢复失败不得丢对决结果（先落档）
-            logger.exception("A5 原语料恢复失败，对决结果仍落档")
-            a5RestoreError = f"{type(e).__name__}: {e}"
+    try:
+        engineResults = await runEngines()
+    finally:
+        if restoreA5:
+            try:
+                a5Restored = await restoreA5Corpus()
+            except Exception as e:  # noqa: BLE001 —— 恢复失败不得掩盖引擎异常
+                logger.exception("A5 原语料恢复失败（对决结果可能未落档）")
+                a5RestoreError = f"{type(e).__name__}: {e}"
+    return engineResults, a5Restored, a5RestoreError
+
+
+async def runDuel(
+    *,
+    engines: tuple[str, ...],
+    sidecarUrl: str,
+    dpi: int,
+    goldenPath: Path,
+    corpusDir: Path,
+    resultsDir: Path,
+    restoreA5: bool,
+    paddleTimingComparable: bool,
+    sidecarContainer: str,
+    sessionFactory=None,
+    allowProd: bool = False,
+) -> dict:
+    from app.infrastructure.database import getSessionFactory
+
+    _ensureNotProduction(allowProd)
+    if not goldenPath.is_file():
+        raise DuelError(f"缺少 golden-raster：{goldenPath}（先跑 build_corpus --rasterize）")
+    golden = json.loads(goldenPath.read_text(encoding="utf-8"))
+    missing = [
+        document["filename"]
+        for document in golden.get("documents", [])
+        if not (corpusDir / document["filename"]).is_file()
+    ]
+    if missing:
+        raise DuelError(f"缺少栅格语料文件 {len(missing)} 个：{missing[:3]}...")
+
+    await _waitForSidecar(sidecarUrl)
+    factory = sessionFactory or getSessionFactory()
+    thresholds = loadThresholds(DEFAULT_THRESHOLDS_PATH)
+    started = time.monotonic()
+
+    # 清空全部 DOC-EVAL-*：A5 原文字层文档若留在 Milvus，会让问题命中干净版
+    # 而不是栅格版，两引擎都会被"抬分"且掩盖差异。恢复放在 finally（见下）。
+    purged = await purgeCorpus(sessionFactory=factory, allowProd=allowProd)
+    logger.info("duel purge: 删除 A5/旧栅格文档 %d 篇", purged)
+
+    engineResults, a5Restored, a5RestoreError = await _runEnginesAndRestoreA5(
+        restoreA5=restoreA5,
+        runEngines=lambda: _runAllEngines(
+            engines=engines,
+            factory=factory,
+            golden=golden,
+            goldenPath=goldenPath,
+            corpusDir=corpusDir,
+            sidecarUrl=sidecarUrl,
+            dpi=dpi,
+            resultsDir=resultsDir,
+            paddleTimingComparable=paddleTimingComparable,
+            sidecarContainer=sidecarContainer,
+            allowProd=allowProd,
+        ),
+        restoreA5Corpus=lambda: seedCorpus(
+            sessionFactory=factory,
+            goldenPath=DEFAULT_A5_GOLDEN_PATH,
+            corpusDir=DEFAULT_CORPUS_DIR,
+            allowProd=allowProd,
+        ),
+    )
+    duelVerdict = _decide(engineResults, thresholds)
 
     archive = _writeDuelArchive(
         resultsDir=resultsDir,
@@ -674,6 +751,7 @@ def _printTable(payload: dict) -> None:
     row("cell recall", lambda r: _fmt(r["table"]["cellRecall"]))
     row("header hit", lambda r: _fmt(r["table"]["headerHitRate"]))
     row("ms/page", lambda r: f"{r['msPerPage']:.1f}")
+    row("failedPages", lambda r: str(r.get("failedPages", 0)))
     row("timing comparable", lambda r: str(r["timingComparable"]))
     row("memory", lambda r: str(r["memory"]))
     result = payload["verdict"]

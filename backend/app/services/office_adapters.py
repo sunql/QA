@@ -434,7 +434,8 @@ def _parseXlsx(content: bytes) -> list[TextBlock]:
     - **不用** ``read_only=True``：只读工作表不暴露 ``merged_cells`` /
       ``print_area``（实测 ``ReadOnlyWorksheet`` 无该属性），而这两项正是
       V0.2「原生网格」地基要求的字段。
-    - 合并区原样进 ``table_data.mergedRegions``，并把左上角值展开到其余格。
+    - 合并区原样进 ``table_data.mergedRegions``；单元格值只保留在左上角，
+      其余格为空（不复制填充）。
 
     兜底策略（2026-09-14）：openpyxl 对某些第三方导出（WPS / 某些 BI
     工具）的 xlsx 抛 ``could not read stylesheet from None``，但实际数据

@@ -334,5 +334,8 @@ async def test_xls_biff8_minimal_reading() -> None:
     assert len(rowBlocks) == 3
     assert rowBlocks[0].locator["cellRange"] == "A2:B2"
     assert "合并行" in rowBlocks[0].text
+    # 只留左上角：B2 必须为空，不得复制成「城市: 合并行」（回归锚）
+    assert "城市: 合并行" not in rowBlocks[0].text
+    assert rowBlocks[0].text.count("合并行") == 1
     assert rowBlocks[1].locator["cellRange"] == "A3:B3"
     assert "A 公司" in rowBlocks[1].text and "城市" in rowBlocks[1].text

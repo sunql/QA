@@ -24,7 +24,7 @@ import logging
 from collections.abc import AsyncIterator
 from datetime import UTC
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import (
     APIRouter,
@@ -558,6 +558,11 @@ async def uploadDocumentAsync(
     effective_date: str | None = Form(default=None, alias="effectiveDate"),
     security_level: str = Form(default="L1", alias="securityLevel"),
     processing_mode: str = Form(default="INDEX", alias="processingMode"),
+    # 批 2b-ii：解析档位。AUTO = 通用行级化；WORK_INSTRUCTION = 作业指导书模板
+    # 管线（2b-iii 实现）。本批**只落库记录**，Worker 忽略该值。
+    parse_profile: Literal["AUTO", "WORK_INSTRUCTION"] = Form(
+        default="AUTO", alias="parseProfile"
+    ),
     _user=Depends(getCurrentUser),
     session: AsyncSession = Depends(getDb),
     service: DocumentService = Depends(getDocumentService),
@@ -722,8 +727,15 @@ async def uploadDocumentAsync(
     # 之前 ⇒ 任何拒绝或抛错都必须自行清理 step 3 刚写入的对象。
     try:
         # 4) 幂等：同键同指纹重放回执；同键不同指纹 409
+        # parseProfile 进指纹：同幂等键 + 同内容但档位不同是**语义冲突**（409），
+        # 不能静默重放成另一个档位的回执。
         fingerprint = hashlib.sha256(
-            (contentHash + mime + (document_type or "")).encode("utf-8")
+            (
+                contentHash
+                + mime
+                + (document_type or "")
+                + parse_profile
+            ).encode("utf-8")
         ).hexdigest()
         intentStmt = select(DocumentUploadIntent).where(
             DocumentUploadIntent.actor_scope == actorScope,
@@ -870,6 +882,9 @@ async def uploadDocumentAsync(
             "sourceStatus": "STORED",
             "processingStatus": "QUEUED" if jobId is not None else "ARCHIVED",
             "searchStatus": "NOT_PUBLISHED",
+            # 批 2b-ii：本次解析档位（零迁移 ⇒ 记录在 intent.response_ref；
+            # 回执同时回显，前端/2b-iii 据此确认。Worker 本批忽略。）
+            "parseProfile": parse_profile,
             # 同名文档提示（可为 null）：前端据此提示「如需更新已有文档请用『换版』」
             "nameConflict": (
                 {

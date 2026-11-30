@@ -99,14 +99,18 @@ async def _postDocx(
     body: bytes | None = None,
     processingMode: str = "INDEX",
     filename: str = "t.docx",
+    parseProfile: str | None = None,
 ) -> Any:
+    data: dict[str, str] = {
+        "documentType": "contract",
+        "processingMode": processingMode,
+    }
+    if parseProfile is not None:
+        data["parseProfile"] = parseProfile
     return await client.post(
         _PATH,
         files={"file": (filename, body or _docxBytes(), _DOCX_MIME)},
-        data={
-            "documentType": "contract",
-            "processingMode": processingMode,
-        },
+        data=data,
         headers={"Idempotency-Key": key},
     )
 
@@ -509,3 +513,67 @@ async def test_same_name_different_content_still_creates_new_document(
         )
     ).scalars().all()
     assert len(rows) == 2, "同名不同内容 = 两条独立文档（提示而非阻断）"
+
+
+# ---------------------------------------------------------------------------
+# 批 2b-ii Task 4：parseProfile 上传参数（零迁移 ⇒ 落 intent 的 response_ref）
+# ---------------------------------------------------------------------------
+
+
+async def test_upload_async_parses_profile_recorded(
+    client: AsyncClient, dbSession: AsyncSession, asyncEnabled: None
+) -> None:
+    """带 ``parseProfile=WORK_INSTRUCTION`` ⇒ 回执与 intent 的 JSONB 都能读到。
+
+    本批只**记录**该值（Worker 忽略；2b-iii 的作业指导书模板管线消费）；
+    零迁移约束下复用 ``document_upload_intent.response_ref`` 这个既有 JSONB。
+    """
+    from app.domain.document_pipeline_models import DocumentUploadIntent
+
+    resp = await _postDocx(
+        client, key="k-profile", parseProfile="WORK_INSTRUCTION"
+    )
+
+    assert resp.status_code == 202, resp.text
+    body = resp.json()
+    assert body["parseProfile"] == "WORK_INSTRUCTION"
+
+    intent = (
+        await dbSession.execute(select(DocumentUploadIntent))
+    ).scalars().one()
+    assert intent.response_ref == body
+    assert intent.response_ref["parseProfile"] == "WORK_INSTRUCTION"
+
+
+async def test_upload_async_parses_profile_defaults_auto(
+    client: AsyncClient, dbSession: AsyncSession, asyncEnabled: None
+) -> None:
+    """不传 ``parseProfile`` ⇒ 默认 AUTO（回执 + intent 一致）。"""
+    from app.domain.document_pipeline_models import DocumentUploadIntent
+
+    resp = await _postDocx(client, key="k-profile-default")
+
+    assert resp.status_code == 202, resp.text
+    body = resp.json()
+    assert body["parseProfile"] == "AUTO"
+
+    intent = (
+        await dbSession.execute(select(DocumentUploadIntent))
+    ).scalars().one()
+    assert intent.response_ref["parseProfile"] == "AUTO"
+
+
+async def test_upload_async_invalid_parse_profile_422(
+    client: AsyncClient, dbSession: AsyncSession, asyncEnabled: None
+) -> None:
+    """非法 ``parseProfile`` ⇒ 422（DTO 边界 Literal 校验，绝不落库）。"""
+    from app.domain.document_pipeline_models import DocumentUploadIntent
+
+    resp = await _postDocx(
+        client, key="k-profile-bad", parseProfile="WORK_INSTRUCTION_V2"
+    )
+
+    assert resp.status_code == 422, resp.text
+    assert (
+        await dbSession.execute(select(DocumentUploadIntent))
+    ).scalars().all() == [], "校验失败不得落 intent"

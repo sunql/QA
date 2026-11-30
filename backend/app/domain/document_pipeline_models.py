@@ -353,3 +353,5 @@ class RetrievalEvalRun(Base, TimestampMixin):
     failures: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     #: 运行耗时毫秒（观测用）
     duration_ms: Mapped[int] = mapped_column(sa.Integer, nullable=False)
+    #: 引擎对决维度（docling/paddle）；A5 原 golden 回归为 NULL
+    engine: Mapped[str | None] = mapped_column(sa.String(32), nullable=True)

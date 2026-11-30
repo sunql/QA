@@ -253,15 +253,15 @@ def test_retrieval_eval_run_fields_exist() -> None:
     assert cols == {
         "id", "run_at", "golden_version", "git_sha", "case_count",
         "corpus_doc_count", "metrics", "passed", "failures", "duration_ms",
-        "created_time", "updated_time",
+        "engine", "created_time", "updated_time",
     }
 
 
 def test_retrieval_eval_run_nullability_contract() -> None:
-    """可空性契约：git_sha/failures 可空，其余快照字段必填（与迁移 0178 一致）。"""
+    """可空性契约：git_sha/failures/engine 可空，其余快照字段必填（0178 + 0181）。"""
     cols = _columns(RetrievalEvalRun)
     nullableNames = {name for name, col in cols.items() if col.nullable}
-    assert nullableNames == {"git_sha", "failures"}, (
+    assert nullableNames == {"git_sha", "failures", "engine"}, (
         f"可空列集合与契约不一致：{sorted(nullableNames)}"
     )
     assert not cols["metrics"].nullable, "metrics 必填（一次运行必有指标快照）"

@@ -19,7 +19,7 @@ from app.domain.enums import DocumentSecurityLevel
 from app.domain.schemas import DocumentCreate, DocumentUpdate
 from app.domain.exceptions import ConflictError
 from app.services.messages_zh import MSG_DOCUMENT_CONTENT_EXISTS
-from app.services.document_parser import DocumentParserError, parse_document
+from app.services.document_parser import DocumentParserError, TextBlock, parse_document
 from app.services.chunk_splitter import Chunk, split_by_paragraphs
 from app.services.document_preview_kinds import kindFor
 from app.services.document_service import DocumentService
@@ -82,6 +82,7 @@ class RagService:
         effective_date: str | None = None,
         security_level: str = "L1",
         actor: CurrentUser,
+        parsed_blocks: list[TextBlock] | None = None,
     ) -> dict:
         """文档入库全流程。
 
@@ -104,6 +105,9 @@ class RagService:
             owner: 责任部门/人
             effective_date: 生效日期 YYYY-MM-DD
             security_level: L1/L2/L3
+            parsed_blocks: 已解析块（可选）。引擎对决走逐页路由时由调用方
+                预解析后传入，跳过本函数的同步 ``parse_document``；其余
+                调用方保持默认（行为逐字节不变）。
 
         Returns:
             {"document_id": ..., "chunks": 数量, "status": "ingested",
@@ -112,11 +116,14 @@ class RagService:
         Raises:
             RagError: 处理链中任何一步失败
         """
-        # 1. 解析（返回带定位符的文本块）
-        try:
-            blocks = await parse_document(content, mime_type, filename)
-        except DocumentParserError as e:
-            raise RagError(f"文档解析失败: {e}") from e
+        # 1. 解析（未预解析时走现状同步路径）
+        if parsed_blocks is None:
+            try:
+                blocks = await parse_document(content, mime_type, filename)
+            except DocumentParserError as e:
+                raise RagError(f"文档解析失败: {e}") from e
+        else:
+            blocks = list(parsed_blocks)
 
         if not blocks:
             raise RagError("文档内容为空，无法入库")

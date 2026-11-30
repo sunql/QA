@@ -345,16 +345,19 @@ def _writeArchive(
     goldenVersion: int,
     gitSha: str | None,
     thresholds: dict[str, float],
+    engine: str | None = None,
 ) -> Path:
     targetDir = Path(resultsDir)
     try:
         targetDir.mkdir(parents=True, exist_ok=True)
         stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
-        target = targetDir / f"run-{stamp}.json"
+        suffix = f"-{engine}" if engine else ""
+        target = targetDir / f"run-{stamp}{suffix}.json"
         payload = {
             "runAt": datetime.now(UTC).isoformat(),
             "goldenVersion": goldenVersion,
             "gitSha": gitSha,
+            "engine": engine,
             "caseCount": result.caseCount,
             "corpusDocCount": result.corpusDocCount,
             "durationMs": result.durationMs,
@@ -380,6 +383,7 @@ async def runEval(
     securityLevel: str | None = None,
     allowProd: bool = False,
     resultsDir: Path | str | None = None,
+    engine: str | None = None,
 ) -> EvalRunResult:
     """跑一次评测：核对语料 → 检索 → 指标 → 门槛 → 落表 → 存档。
 
@@ -453,6 +457,7 @@ async def runEval(
             goldenVersion=goldenVersion,
             gitSha=gitSha,
             thresholds=thresholds,
+            engine=engine,
         )
         session.add(
             RetrievalEvalRun(
@@ -465,6 +470,7 @@ async def runEval(
                 passed=passed,
                 failures=failures,
                 duration_ms=durationMs,
+                engine=engine,
             )
         )
         await session.commit()
@@ -634,6 +640,12 @@ def _buildParser() -> argparse.ArgumentParser:
     parser.add_argument("--thresholds", default=str(DEFAULT_THRESHOLDS_PATH))
     parser.add_argument("--corpus-dir", default=str(DEFAULT_CORPUS_DIR))
     parser.add_argument("--results-dir", default=str(DEFAULT_RESULTS_DIR))
+    parser.add_argument(
+        "--engine",
+        choices=("docling", "paddle"),
+        default=None,
+        help="引擎对决维度（写入 run.engine 与归档）；A5 现状路径回归不传（NULL）",
+    )
     return parser
 
 
@@ -669,6 +681,7 @@ async def runMain(argv: list[str] | None = None, *, searchFn: SearchFn | None = 
             securityLevel=args.security_level,
             allowProd=args.allow_prod,
             resultsDir=args.results_dir,
+            engine=args.engine,
         )
         if args.write_baseline:
             target = _writeBaseline(args.thresholds, result.metrics)

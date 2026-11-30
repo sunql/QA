@@ -1,0 +1,656 @@
+{
+  "cases": [
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-RAS-001"
+      ],
+      "expectedPages": [
+        1
+      ],
+      "expectedParagraphs": [],
+      "id": "c-001",
+      "locatorAnchors": [
+        "0.3%"
+      ],
+      "negative": false,
+      "question": "供应商中远供应链供应的冷轧钢板采购合同约定的逾期交货扣款比例为每日多少？",
+      "rasterInherited": true,
+      "securityLevel": "L1",
+      "sourceDocuments": [
+        "DOC-EVAL-001"
+      ],
+      "type": "contract"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-RAS-001"
+      ],
+      "expectedPages": [
+        1
+      ],
+      "expectedParagraphs": [],
+      "id": "c-002",
+      "locatorAnchors": [
+        "30%作为预付款"
+      ],
+      "negative": false,
+      "question": "供应商中远供应链供应的冷轧钢板采购合同约定的预付款比例是多少？",
+      "rasterInherited": true,
+      "securityLevel": "L1",
+      "sourceDocuments": [
+        "DOC-EVAL-001"
+      ],
+      "type": "contract"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-RAS-002"
+      ],
+      "expectedPages": [
+        1
+      ],
+      "expectedParagraphs": [],
+      "id": "c-003",
+      "locatorAnchors": [
+        "0.3%"
+      ],
+      "negative": false,
+      "question": "供应商博远机械供应的不锈钢管采购合同约定的逾期交货扣款比例为每日多少？",
+      "rasterInherited": true,
+      "securityLevel": "L2",
+      "sourceDocuments": [
+        "DOC-EVAL-002"
+      ],
+      "type": "contract"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-RAS-002"
+      ],
+      "expectedPages": [
+        1
+      ],
+      "expectedParagraphs": [],
+      "id": "c-004",
+      "locatorAnchors": [
+        "2025-04-15"
+      ],
+      "negative": false,
+      "question": "供应商博远机械供应的不锈钢管采购合同的交付期限表中，第一批次的交付日期是哪天？",
+      "rasterInherited": true,
+      "securityLevel": "L2",
+      "sourceDocuments": [
+        "DOC-EVAL-002"
+      ],
+      "type": "contract"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-RAS-003"
+      ],
+      "expectedPages": [
+        1,
+        2
+      ],
+      "expectedParagraphs": [],
+      "id": "c-005",
+      "locatorAnchors": [
+        "6.1",
+        "6.2"
+      ],
+      "negative": false,
+      "question": "供应商华信实业供应的工业润滑油采购合同约定的逾期交货扣款比例为每日多少？",
+      "rasterInherited": true,
+      "securityLevel": "L3",
+      "sourceDocuments": [
+        "DOC-EVAL-003"
+      ],
+      "type": "contract"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-RAS-004"
+      ],
+      "expectedPages": [
+        1
+      ],
+      "expectedParagraphs": [],
+      "id": "c-006",
+      "locatorAnchors": [
+        "0.3%"
+      ],
+      "negative": false,
+      "question": "供应商博远机械供应的铝合金型材采购合同约定的逾期交货扣款比例为每日多少？",
+      "rasterInherited": true,
+      "securityLevel": "L1",
+      "sourceDocuments": [
+        "DOC-EVAL-004"
+      ],
+      "type": "contract"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-RAS-004"
+      ],
+      "expectedPages": [
+        1
+      ],
+      "expectedParagraphs": [],
+      "id": "c-007",
+      "locatorAnchors": [
+        "30%作为预付款"
+      ],
+      "negative": false,
+      "question": "供应商博远机械供应的铝合金型材采购合同约定的预付款比例是多少？",
+      "rasterInherited": true,
+      "securityLevel": "L1",
+      "sourceDocuments": [
+        "DOC-EVAL-004"
+      ],
+      "type": "contract"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-RAS-005"
+      ],
+      "expectedPages": [
+        1
+      ],
+      "expectedParagraphs": [],
+      "id": "c-008",
+      "locatorAnchors": [
+        "0.5%"
+      ],
+      "negative": false,
+      "question": "供应商博远机械供应的液压元件采购合同约定的逾期交货扣款比例为每日多少？",
+      "rasterInherited": true,
+      "securityLevel": "L2",
+      "sourceDocuments": [
+        "DOC-EVAL-005"
+      ],
+      "type": "contract"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-RAS-005"
+      ],
+      "expectedPages": [
+        1
+      ],
+      "expectedParagraphs": [],
+      "id": "c-009",
+      "locatorAnchors": [
+        "1,236,000"
+      ],
+      "negative": false,
+      "question": "供应商博远机械供应的液压元件采购合同的合同总金额是多少元？",
+      "rasterInherited": true,
+      "securityLevel": "L2",
+      "sourceDocuments": [
+        "DOC-EVAL-005"
+      ],
+      "type": "contract"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-RAS-006"
+      ],
+      "expectedPages": [
+        1
+      ],
+      "expectedParagraphs": [],
+      "id": "c-010",
+      "locatorAnchors": [
+        "0.3%"
+      ],
+      "negative": false,
+      "question": "供应商中远供应链供应的轴承套件采购合同约定的逾期交货扣款比例为每日多少？",
+      "rasterInherited": true,
+      "securityLevel": "L3",
+      "sourceDocuments": [
+        "DOC-EVAL-006"
+      ],
+      "type": "contract"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-RAS-007"
+      ],
+      "expectedPages": [
+        1,
+        2
+      ],
+      "expectedParagraphs": [],
+      "id": "c-011",
+      "locatorAnchors": [
+        "6.1",
+        "6.2"
+      ],
+      "negative": false,
+      "question": "供应商中远供应链供应的电缆桥架采购合同约定的逾期交货扣款比例为每日多少？",
+      "rasterInherited": true,
+      "securityLevel": "L1",
+      "sourceDocuments": [
+        "DOC-EVAL-007"
+      ],
+      "type": "contract"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-RAS-007"
+      ],
+      "expectedPages": [
+        1
+      ],
+      "expectedParagraphs": [],
+      "id": "c-012",
+      "locatorAnchors": [
+        "30%作为预付款"
+      ],
+      "negative": false,
+      "question": "供应商中远供应链供应的电缆桥架采购合同约定的预付款比例是多少？",
+      "rasterInherited": true,
+      "securityLevel": "L1",
+      "sourceDocuments": [
+        "DOC-EVAL-007"
+      ],
+      "type": "contract"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-RAS-008"
+      ],
+      "expectedPages": [
+        1
+      ],
+      "expectedParagraphs": [],
+      "id": "c-013",
+      "locatorAnchors": [
+        "0.5%"
+      ],
+      "negative": false,
+      "question": "供应商华信实业供应的包装纸箱采购合同约定的逾期交货扣款比例为每日多少？",
+      "rasterInherited": true,
+      "securityLevel": "L2",
+      "sourceDocuments": [
+        "DOC-EVAL-008"
+      ],
+      "type": "contract"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-RAS-008"
+      ],
+      "expectedPages": [
+        1
+      ],
+      "expectedParagraphs": [],
+      "id": "c-014",
+      "locatorAnchors": [
+        "2025-07-02"
+      ],
+      "negative": false,
+      "question": "供应商华信实业供应的包装纸箱采购合同的交付期限表中，第一批次的交付日期是哪天？",
+      "rasterInherited": true,
+      "securityLevel": "L2",
+      "sourceDocuments": [
+        "DOC-EVAL-008"
+      ],
+      "type": "contract"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-RAS-009"
+      ],
+      "expectedPages": [
+        1
+      ],
+      "expectedParagraphs": [],
+      "id": "c-015",
+      "locatorAnchors": [
+        "0.5%"
+      ],
+      "negative": false,
+      "question": "供应商博远机械供应的紧固件采购合同约定的逾期交货扣款比例为每日多少？",
+      "rasterInherited": true,
+      "securityLevel": "L3",
+      "sourceDocuments": [
+        "DOC-EVAL-009"
+      ],
+      "type": "contract"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-RAS-010"
+      ],
+      "expectedPages": [
+        1
+      ],
+      "expectedParagraphs": [],
+      "id": "c-016",
+      "locatorAnchors": [
+        "0.5%"
+      ],
+      "negative": false,
+      "question": "华信实业供应的冷轧钢卷有两份采购合同，约定逾期交货扣款为每日 0.5% 的是哪一份？",
+      "rasterInherited": true,
+      "securityLevel": "L1",
+      "sourceDocuments": [
+        "DOC-EVAL-010"
+      ],
+      "type": "contract"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-RAS-011"
+      ],
+      "expectedPages": [
+        1
+      ],
+      "expectedParagraphs": [],
+      "id": "p-001",
+      "locatorAnchors": [
+        "每 12 个月"
+      ],
+      "negative": false,
+      "question": "在册供应商年度评审的周期是多久？",
+      "rasterInherited": true,
+      "securityLevel": "L1",
+      "sourceDocuments": [
+        "DOC-EVAL-015"
+      ],
+      "type": "policy"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-RAS-011"
+      ],
+      "expectedPages": [
+        1
+      ],
+      "expectedParagraphs": [],
+      "id": "p-002",
+      "locatorAnchors": [
+        "分管副总审批"
+      ],
+      "negative": false,
+      "question": "新增供应商准入由哪一级审批？",
+      "rasterInherited": true,
+      "securityLevel": "L1",
+      "sourceDocuments": [
+        "DOC-EVAL-015"
+      ],
+      "type": "policy"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-RAS-012"
+      ],
+      "expectedPages": [
+        1
+      ],
+      "expectedParagraphs": [],
+      "id": "p-003",
+      "locatorAnchors": [
+        "50 万元"
+      ],
+      "negative": false,
+      "question": "单项采购金额达到多少应当公开招标？",
+      "rasterInherited": true,
+      "securityLevel": "L2",
+      "sourceDocuments": [
+        "DOC-EVAL-016"
+      ],
+      "type": "policy"
+    },
+    {
+      "expectedDocuments": [
+        "DOC-EVAL-RAS-012"
+      ],
+      "expectedPages": [
+        1
+      ],
+      "expectedParagraphs": [],
+      "id": "p-004",
+      "locatorAnchors": [
+        "每两年"
+      ],
+      "negative": false,
+      "question": "供应商年度考核的周期是多久？",
+      "rasterInherited": true,
+      "securityLevel": "L2",
+      "sourceDocuments": [
+        "DOC-EVAL-016"
+      ],
+      "type": "policy"
+    },
+    {
+      "expectedDocuments": [],
+      "expectedPages": [],
+      "expectedParagraphs": [],
+      "id": "n-001",
+      "locatorAnchors": [],
+      "negative": true,
+      "question": "公司食堂本周的菜谱是什么？",
+      "rasterInherited": true,
+      "type": "negative"
+    },
+    {
+      "expectedDocuments": [],
+      "expectedPages": [],
+      "expectedParagraphs": [],
+      "id": "n-002",
+      "locatorAnchors": [],
+      "negative": true,
+      "question": "员工出差住宿费的报销标准是多少？",
+      "rasterInherited": true,
+      "type": "negative"
+    },
+    {
+      "expectedDocuments": [],
+      "expectedPages": [],
+      "expectedParagraphs": [],
+      "id": "n-003",
+      "locatorAnchors": [],
+      "negative": true,
+      "question": "员工的住房公积金缴存比例是多少？",
+      "rasterInherited": true,
+      "type": "negative"
+    },
+    {
+      "expectedDocuments": [],
+      "expectedPages": [],
+      "expectedParagraphs": [],
+      "id": "n-004",
+      "locatorAnchors": [],
+      "negative": true,
+      "question": "员工每年可以休多少天年假？",
+      "rasterInherited": true,
+      "type": "negative"
+    }
+  ],
+  "diagnostics": [
+    {
+      "filename": "diag_contract_011_watermark.pdf",
+      "id": "DOC-EVAL-RAS-D01",
+      "pageCount": 1,
+      "rasterDpi": 150,
+      "sourceDocumentId": "DOC-EVAL-011",
+      "sourceFilename": "contract_011.pdf",
+      "type": "contract",
+      "variant": "watermark",
+      "watermark": true
+    },
+    {
+      "filename": "diag_contract_012_dpi72.pdf",
+      "id": "DOC-EVAL-RAS-D02",
+      "pageCount": 1,
+      "rasterDpi": 72,
+      "sourceDocumentId": "DOC-EVAL-012",
+      "sourceFilename": "contract_012.pdf",
+      "type": "contract",
+      "variant": "dpi72",
+      "watermark": false
+    },
+    {
+      "filename": "diag_policy_003_watermark_dpi72.pdf",
+      "id": "DOC-EVAL-RAS-D03",
+      "pageCount": 1,
+      "rasterDpi": 72,
+      "sourceDocumentId": "DOC-EVAL-017",
+      "sourceFilename": "policy_003.pdf",
+      "type": "policy",
+      "variant": "watermark_dpi72",
+      "watermark": true
+    },
+    {
+      "filename": "diag_contract_002_dpi200.pdf",
+      "id": "DOC-EVAL-RAS-D99",
+      "pageCount": 1,
+      "rasterDpi": 200,
+      "sourceDocumentId": "DOC-EVAL-002",
+      "sourceFilename": "contract_002.pdf",
+      "type": "contract",
+      "variant": "dpi200",
+      "watermark": false
+    }
+  ],
+  "documents": [
+    {
+      "filename": "raster_contract_001.pdf",
+      "id": "DOC-EVAL-RAS-001",
+      "pageCount": 1,
+      "rasterDpi": 150,
+      "securityLevel": "L1",
+      "sourceDocumentId": "DOC-EVAL-001",
+      "sourceFilename": "contract_001.pdf",
+      "title": "中远供应链采购合同",
+      "type": "contract"
+    },
+    {
+      "filename": "raster_contract_002.pdf",
+      "id": "DOC-EVAL-RAS-002",
+      "pageCount": 1,
+      "rasterDpi": 150,
+      "securityLevel": "L2",
+      "sourceDocumentId": "DOC-EVAL-002",
+      "sourceFilename": "contract_002.pdf",
+      "title": "博远机械采购合同",
+      "type": "contract"
+    },
+    {
+      "filename": "raster_contract_003.pdf",
+      "id": "DOC-EVAL-RAS-003",
+      "pageCount": 2,
+      "rasterDpi": 150,
+      "securityLevel": "L3",
+      "sourceDocumentId": "DOC-EVAL-003",
+      "sourceFilename": "contract_003.pdf",
+      "title": "华信实业采购合同",
+      "type": "contract"
+    },
+    {
+      "filename": "raster_contract_004.pdf",
+      "id": "DOC-EVAL-RAS-004",
+      "pageCount": 1,
+      "rasterDpi": 150,
+      "securityLevel": "L1",
+      "sourceDocumentId": "DOC-EVAL-004",
+      "sourceFilename": "contract_004.pdf",
+      "title": "博远机械采购合同",
+      "type": "contract"
+    },
+    {
+      "filename": "raster_contract_005.pdf",
+      "id": "DOC-EVAL-RAS-005",
+      "pageCount": 1,
+      "rasterDpi": 150,
+      "securityLevel": "L2",
+      "sourceDocumentId": "DOC-EVAL-005",
+      "sourceFilename": "contract_005.pdf",
+      "title": "博远机械采购合同",
+      "type": "contract"
+    },
+    {
+      "filename": "raster_contract_006.pdf",
+      "id": "DOC-EVAL-RAS-006",
+      "pageCount": 1,
+      "rasterDpi": 150,
+      "securityLevel": "L3",
+      "sourceDocumentId": "DOC-EVAL-006",
+      "sourceFilename": "contract_006.pdf",
+      "title": "中远供应链采购合同",
+      "type": "contract"
+    },
+    {
+      "filename": "raster_contract_007.pdf",
+      "id": "DOC-EVAL-RAS-007",
+      "pageCount": 2,
+      "rasterDpi": 150,
+      "securityLevel": "L1",
+      "sourceDocumentId": "DOC-EVAL-007",
+      "sourceFilename": "contract_007.pdf",
+      "title": "中远供应链采购合同",
+      "type": "contract"
+    },
+    {
+      "filename": "raster_contract_008.pdf",
+      "id": "DOC-EVAL-RAS-008",
+      "pageCount": 1,
+      "rasterDpi": 150,
+      "securityLevel": "L2",
+      "sourceDocumentId": "DOC-EVAL-008",
+      "sourceFilename": "contract_008.pdf",
+      "title": "华信实业采购合同",
+      "type": "contract"
+    },
+    {
+      "filename": "raster_contract_009.pdf",
+      "id": "DOC-EVAL-RAS-009",
+      "pageCount": 1,
+      "rasterDpi": 150,
+      "securityLevel": "L3",
+      "sourceDocumentId": "DOC-EVAL-009",
+      "sourceFilename": "contract_009.pdf",
+      "title": "博远机械采购合同",
+      "type": "contract"
+    },
+    {
+      "filename": "raster_contract_010.pdf",
+      "id": "DOC-EVAL-RAS-010",
+      "pageCount": 1,
+      "rasterDpi": 150,
+      "securityLevel": "L1",
+      "sourceDocumentId": "DOC-EVAL-010",
+      "sourceFilename": "contract_010.pdf",
+      "title": "华信实业采购合同",
+      "type": "contract"
+    },
+    {
+      "filename": "raster_policy_001.pdf",
+      "id": "DOC-EVAL-RAS-011",
+      "pageCount": 1,
+      "rasterDpi": 150,
+      "securityLevel": "L1",
+      "sourceDocumentId": "DOC-EVAL-015",
+      "sourceFilename": "policy_001.pdf",
+      "title": "供应商管理制度",
+      "type": "policy"
+    },
+    {
+      "filename": "raster_policy_002.pdf",
+      "id": "DOC-EVAL-RAS-012",
+      "pageCount": 1,
+      "rasterDpi": 150,
+      "securityLevel": "L2",
+      "sourceDocumentId": "DOC-EVAL-016",
+      "sourceFilename": "policy_002.pdf",
+      "title": "采购管理办法",
+      "type": "policy"
+    }
+  ],
+  "rasterDpi": 150,
+  "seed": 42,
+  "sourceGolden": "golden.json",
+  "version": 1
+}

@@ -192,6 +192,36 @@ async def test_run_eval_pipeline_with_injected_search(dbSession: AsyncSession, t
     archived = json.loads(archives[0].read_text(encoding="utf-8"))
     assert archived["metrics"]["hitAt3"] == 1.0
     assert archived["passed"] is True
+    assert archived["engine"] is None
+
+
+async def test_run_eval_engine_dimension_written(
+    dbSession: AsyncSession, tmp_path: Path
+) -> None:
+    """引擎对决：engine 写进 retrieval_eval_run 行与归档（A5 回归为 NULL）。"""
+
+    await _insertCatalog(dbSession, "DOC-EVAL-T1")
+    await _insertCatalog(dbSession, "DOC-EVAL-T2")
+    goldenPath = _writeJson(tmp_path / "golden.json", _golden([_positive("c1"), _negative("n1")]))
+    thresholdsPath = _writeJson(tmp_path / "thresholds.json", {})
+
+    result = await runEval(
+        searchFn=_fakeHitSearch({}),
+        goldenPath=goldenPath,
+        thresholdsPath=thresholdsPath,
+        resultsDir=tmp_path / "results",
+        engine="docling",
+    )
+
+    assert result.passed is True
+    rows = (await dbSession.execute(select(RetrievalEvalRun))).scalars().all()
+    assert len(rows) == 1
+    assert rows[0].engine == "docling"
+
+    archives = list((tmp_path / "results").glob("run-*-docling.json"))
+    assert len(archives) == 1
+    archived = json.loads(archives[0].read_text(encoding="utf-8"))
+    assert archived["engine"] == "docling"
 
 
 async def test_run_eval_security_level_flag_passes_explicit_filter(

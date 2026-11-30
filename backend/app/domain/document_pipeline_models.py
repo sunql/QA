@@ -355,3 +355,272 @@ class RetrievalEvalRun(Base, TimestampMixin):
     duration_ms: Mapped[int] = mapped_column(sa.Integer, nullable=False)
     #: 引擎对决维度（docling/paddle）；A5 原 golden 回归为 NULL
     engine: Mapped[str | None] = mapped_column(sa.String(32), nullable=True)
+
+
+# ---------------------------------------------------------------------------
+# 批 2b-iii-a（0182/0183）：Excel 作业指导书四契约表
+#
+# 四表全部以 RESTRICT FK 挂 ``document_version`` / ``document_parse_run``：
+# 删除序红线（批 2a）——新表必须先于 version 删除，否则 FK 拒绝删除。
+# 表间依赖序：graphic_relation → graphic_evidence / document_block；
+# inspection_item → process_step。未来删除 document_version 时的顺序：
+# inspection_item → process_step → graphic_relation → graphic_evidence →
+# document_version（见迁移 0182/0183 docstring）。
+# ---------------------------------------------------------------------------
+
+#: 绘图锚点类型（CHECK 与迁移 0182 逐字一致）
+GRAPHIC_ANCHOR_ONE_CELL = "one_cell"
+GRAPHIC_ANCHOR_TWO_CELL = "two_cell"
+GRAPHIC_ANCHOR_ABSOLUTE = "absolute"
+GRAPHIC_ANCHOR_CHECK = "anchor_type IN ('one_cell','two_cell','absolute')"
+#: 绘图证据来源（CHECK 与迁移 0182 逐字一致）
+GRAPHIC_SOURCE_NATIVE_XLSX = "native_xlsx"
+GRAPHIC_SOURCE_CONVERTED_XLS = "converted_xls"
+GRAPHIC_SOURCE_OCR = "ocr"
+GRAPHIC_SOURCE_CHECK = "source_type IN ('native_xlsx','converted_xls','ocr')"
+#: 证据确认状态（全枚举一次钉住：2b-iii-b 复核状态机直接扩展使用，
+#: 避免届时再加迁移改 CHECK）
+GRAPHIC_EVIDENCE_AUTO = "AUTO"
+GRAPHIC_EVIDENCE_CONFIRMED = "CONFIRMED"
+GRAPHIC_EVIDENCE_REJECTED = "REJECTED"
+GRAPHIC_EVIDENCE_CHECK = "confirmation_status IN ('AUTO','CONFIRMED','REJECTED')"
+#: 图文关系复核状态（CHECK 与迁移 0183 逐字一致）
+GRAPHIC_RELATION_CANDIDATE = "CANDIDATE"
+GRAPHIC_RELATION_CONFIRMED = "CONFIRMED"
+GRAPHIC_RELATION_REJECTED = "REJECTED"
+GRAPHIC_RELATION_CHECK = "review_status IN ('CANDIDATE','CONFIRMED','REJECTED')"
+
+
+class GraphicEvidence(Base, TimestampMixin):
+    """绘图及证据（Excel 作业指导书，批 2b-iii-a）。
+
+    一行 = 一次「媒体放置」（V0.2 FX11：媒体可复用，同一图片多处放置分别
+    记录——故 ``media_key``/``media_sha256`` 允许跨行重复）。仅媒体对象由
+    绘图提取器本批直接填充；``object_role`` 本批只记 raw 推断，精化归
+    2b-iii-b。``page_coords`` 存 DrawingML 对象偏移/页面坐标原值 + 归一化
+    （JSONB 可空，``none_as_null=True`` 保证 None 落 SQL NULL）。
+    """
+
+    __tablename__ = "graphic_evidence"
+
+    __table_args__ = (
+        sa.CheckConstraint(GRAPHIC_ANCHOR_CHECK, name="ck_graphic_evidence_anchor_type"),
+        sa.CheckConstraint(GRAPHIC_SOURCE_CHECK, name="ck_graphic_evidence_source_type"),
+        sa.CheckConstraint(
+            GRAPHIC_EVIDENCE_CHECK, name="ck_graphic_evidence_confirmation",
+        ),
+        sa.ForeignKeyConstraint(
+            ["version_id"],
+            ["document_version.id"],
+            name="fk_graphic_evidence_version",
+            ondelete="RESTRICT",
+        ),
+        sa.ForeignKeyConstraint(
+            ["parse_run_id"],
+            ["document_parse_run.id"],
+            name="fk_graphic_evidence_parse_run",
+            ondelete="RESTRICT",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(BigIntPk, primary_key=True, autoincrement=True)
+    version_id: Mapped[int] = mapped_column(BigIntFk, nullable=False)
+    parse_run_id: Mapped[int] = mapped_column(BigIntFk, nullable=False)
+    #: 工作表身份（页号语义 = 工作表序号，非打印页）
+    sheet_name: Mapped[str] = mapped_column(sa.String(128), nullable=False)
+    #: 锚点单元格区间（如 D8:E12 / oneCellAnchor 的 from 单元格）
+    cell_range: Mapped[str] = mapped_column(sa.String(64), nullable=False)
+    #: DrawingML 对象 ID
+    object_id: Mapped[str] = mapped_column(sa.String(64), nullable=False)
+    #: 锚点类型：one_cell / two_cell / absolute
+    anchor_type: Mapped[str] = mapped_column(sa.String(16), nullable=False)
+    #: 对象偏移/页面坐标（EMU 原值 + 归一化；可空 JSONB，none_as_null）
+    page_coords: Mapped[dict | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
+    #: 推断角色（照片/示意图/标注/箭头……2b-iii-b 精化，本批记 raw）
+    object_role: Mapped[str | None] = mapped_column(sa.String(32), nullable=True)
+    #: MinIO 原媒体 key（SHA-256 哈希命名）；纯形状/连线无媒体时为 NULL
+    media_key: Mapped[str | None] = mapped_column(sa.String(512), nullable=True)
+    #: 预览 key（可空）
+    preview_key: Mapped[str | None] = mapped_column(sa.String(512), nullable=True)
+    #: 来源类型：native_xlsx / converted_xls / ocr
+    source_type: Mapped[str] = mapped_column(sa.String(16), nullable=False)
+    #: 确认状态（本批恒 AUTO；复核状态机归 2b-iii-b）
+    confirmation_status: Mapped[str] = mapped_column(
+        sa.String(16), nullable=False, default=GRAPHIC_EVIDENCE_AUTO
+    )
+    #: 媒体完整性（无媒体对象为 NULL）
+    media_sha256: Mapped[str | None] = mapped_column(sa.String(64), nullable=True)
+    media_size: Mapped[int | None] = mapped_column(sa.BigInteger, nullable=True)
+
+
+class GraphicRelation(Base, TimestampMixin):
+    """图文关系（多对多，建表；2b-iii-b 填充匹配算法）。
+
+    ``step_block_id`` 指向步骤块，``evidence_id`` 指向绘图证据；同一图号/
+    同一媒体哈希可多行存在（V0.2：重复图号或媒体哈希均可存在）。
+    ``review_status`` 候选（CANDIDATE）不参与问答，确认/拒绝归 2b-iii-b。
+    """
+
+    __tablename__ = "graphic_relation"
+
+    __table_args__ = (
+        sa.CheckConstraint(GRAPHIC_RELATION_CHECK, name="ck_graphic_relation_review_status"),
+        sa.ForeignKeyConstraint(
+            ["version_id"],
+            ["document_version.id"],
+            name="fk_graphic_relation_version",
+            ondelete="RESTRICT",
+        ),
+        sa.ForeignKeyConstraint(
+            ["parse_run_id"],
+            ["document_parse_run.id"],
+            name="fk_graphic_relation_parse_run",
+            ondelete="RESTRICT",
+        ),
+        sa.ForeignKeyConstraint(
+            ["step_block_id"],
+            ["document_block.id"],
+            name="fk_graphic_relation_step_block",
+            ondelete="RESTRICT",
+        ),
+        sa.ForeignKeyConstraint(
+            ["evidence_id"],
+            ["graphic_evidence.id"],
+            name="fk_graphic_relation_evidence",
+            ondelete="RESTRICT",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(BigIntPk, primary_key=True, autoincrement=True)
+    version_id: Mapped[int] = mapped_column(BigIntFk, nullable=False)
+    parse_run_id: Mapped[int] = mapped_column(BigIntFk, nullable=False)
+    #: 步骤块（document_block.id）
+    step_block_id: Mapped[int] = mapped_column(BigIntFk, nullable=False)
+    #: 图号（图1..图8，V0.2 样本语义；按空间位置匹配时可空）
+    figure_no: Mapped[str | None] = mapped_column(sa.String(32), nullable=True)
+    #: 绘图证据（graphic_evidence.id）
+    evidence_id: Mapped[int] = mapped_column(BigIntFk, nullable=False)
+    #: 关联角色（2b-iii-b 填）
+    role: Mapped[str | None] = mapped_column(sa.String(32), nullable=True)
+    #: 匹配依据（空间位置/标签/图号——2b-iii-b 填）
+    match_basis: Mapped[str | None] = mapped_column(sa.String(128), nullable=True)
+    #: 复核状态：CANDIDATE（候选不参与问答）/ CONFIRMED / REJECTED
+    review_status: Mapped[str] = mapped_column(
+        sa.String(16), nullable=False, default=GRAPHIC_RELATION_CANDIDATE
+    )
+
+
+class ProcessStep(Base, TimestampMixin):
+    """工序及工步（建表；2b-iii-b 填充）。
+
+    V0.2 §5「保留原始值及任何规范化值」：每类语义字段成对出现
+    （``*_raw`` 原文 + 无后缀规范化值）。``step_block_id`` 指向步骤原文块；
+    工序级记录（无具体步骤块）可为 NULL。
+    """
+
+    __tablename__ = "process_step"
+
+    __table_args__ = (
+        sa.ForeignKeyConstraint(
+            ["version_id"],
+            ["document_version.id"],
+            name="fk_process_step_version",
+            ondelete="RESTRICT",
+        ),
+        sa.ForeignKeyConstraint(
+            ["parse_run_id"],
+            ["document_parse_run.id"],
+            name="fk_process_step_parse_run",
+            ondelete="RESTRICT",
+        ),
+        sa.ForeignKeyConstraint(
+            ["step_block_id"],
+            ["document_block.id"],
+            name="fk_process_step_block",
+            ondelete="RESTRICT",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(BigIntPk, primary_key=True, autoincrement=True)
+    version_id: Mapped[int] = mapped_column(BigIntFk, nullable=False)
+    parse_run_id: Mapped[int] = mapped_column(BigIntFk, nullable=False)
+    #: 步骤原文块（document_block.id）；工序级记录可为 NULL
+    step_block_id: Mapped[int | None] = mapped_column(BigIntFk, nullable=True)
+    #: 工序名称（规范化值 / 原文）
+    process_name: Mapped[str] = mapped_column(sa.String(128), nullable=False)
+    process_name_raw: Mapped[str | None] = mapped_column(sa.String(256), nullable=True)
+    #: 上工序（规范化值 / 原文）
+    prev_process: Mapped[str | None] = mapped_column(sa.String(128), nullable=True)
+    prev_process_raw: Mapped[str | None] = mapped_column(sa.String(256), nullable=True)
+    #: 下工序（规范化值 / 原文）
+    next_process: Mapped[str | None] = mapped_column(sa.String(128), nullable=True)
+    next_process_raw: Mapped[str | None] = mapped_column(sa.String(256), nullable=True)
+    #: 步骤原文 / 规范化文本
+    step_text: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    step_text_normalized: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    #: 设备（规范化值 / 原文）
+    equipment: Mapped[str | None] = mapped_column(sa.String(256), nullable=True)
+    equipment_raw: Mapped[str | None] = mapped_column(sa.String(256), nullable=True)
+    #: 物料（规范化值 / 原文）
+    material: Mapped[str | None] = mapped_column(sa.String(512), nullable=True)
+    material_raw: Mapped[str | None] = mapped_column(sa.String(512), nullable=True)
+    #: 参数（规范化值 / 原文）
+    parameter: Mapped[str | None] = mapped_column(sa.String(512), nullable=True)
+    parameter_raw: Mapped[str | None] = mapped_column(sa.String(512), nullable=True)
+    #: 控制点（规范化值 / 原文）
+    control_point: Mapped[str | None] = mapped_column(sa.String(512), nullable=True)
+    control_point_raw: Mapped[str | None] = mapped_column(sa.String(512), nullable=True)
+    #: 警示（规范化值 / 原文）
+    warning: Mapped[str | None] = mapped_column(sa.String(512), nullable=True)
+    warning_raw: Mapped[str | None] = mapped_column(sa.String(512), nullable=True)
+
+
+class InspectionItem(Base, TimestampMixin):
+    """检验项（建表；2b-iii-b 填充）。父工步 → ``process_step``。"""
+
+    __tablename__ = "inspection_item"
+
+    __table_args__ = (
+        sa.ForeignKeyConstraint(
+            ["version_id"],
+            ["document_version.id"],
+            name="fk_inspection_item_version",
+            ondelete="RESTRICT",
+        ),
+        sa.ForeignKeyConstraint(
+            ["parse_run_id"],
+            ["document_parse_run.id"],
+            name="fk_inspection_item_parse_run",
+            ondelete="RESTRICT",
+        ),
+        sa.ForeignKeyConstraint(
+            ["process_step_id"],
+            ["process_step.id"],
+            name="fk_inspection_item_process_step",
+            ondelete="RESTRICT",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(BigIntPk, primary_key=True, autoincrement=True)
+    version_id: Mapped[int] = mapped_column(BigIntFk, nullable=False)
+    parse_run_id: Mapped[int] = mapped_column(BigIntFk, nullable=False)
+    #: 父工步（process_step.id）
+    process_step_id: Mapped[int] = mapped_column(BigIntFk, nullable=False)
+    #: 检验项目
+    item_name: Mapped[str] = mapped_column(sa.String(256), nullable=False)
+    #: 特性符号（如 CTQ 标记）
+    characteristic_symbol: Mapped[str | None] = mapped_column(sa.String(32), nullable=True)
+    #: 检验方法
+    method: Mapped[str | None] = mapped_column(sa.String(256), nullable=True)
+    #: 样本量（原样文本：容量往往带单位）
+    sample_size: Mapped[str | None] = mapped_column(sa.String(64), nullable=True)
+    #: 频次
+    frequency: Mapped[str | None] = mapped_column(sa.String(64), nullable=True)
+    #: 责任角色
+    responsible_role: Mapped[str | None] = mapped_column(sa.String(64), nullable=True)
+    #: 反应计划
+    reaction_plan: Mapped[str | None] = mapped_column(sa.String(512), nullable=True)
+    #: 记录要求
+    record_requirement: Mapped[str | None] = mapped_column(sa.String(512), nullable=True)

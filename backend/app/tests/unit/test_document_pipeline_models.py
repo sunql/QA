@@ -19,6 +19,10 @@ from app.domain.document_pipeline_models import (
     DocumentProcessingJob,
     DocumentUploadIntent,
     DocumentVersion,
+    GraphicEvidence,
+    GraphicRelation,
+    InspectionItem,
+    ProcessStep,
     RetrievalEvalRun,
 )
 
@@ -266,3 +270,140 @@ def test_retrieval_eval_run_nullability_contract() -> None:
     )
     assert not cols["metrics"].nullable, "metrics 必填（一次运行必有指标快照）"
     assert not cols["passed"].nullable, "passed 必填（门槛判定结果）"
+
+
+# ---------------------------------------------------------------------------
+# 批 2b-iii-a（0182/0183）：Excel 作业指导书四契约表
+# ---------------------------------------------------------------------------
+
+#: 枚举串逐字钉住（与迁移 0182/0183 的 CHECK 同串）
+_ANCHOR_TYPE_ENUM = "anchor_type IN ('one_cell','two_cell','absolute')"
+_EVIDENCE_SOURCE_ENUM = "source_type IN ('native_xlsx','converted_xls','ocr')"
+_EVIDENCE_STATUS_ENUM = "confirmation_status IN ('AUTO','CONFIRMED','REJECTED')"
+_RELATION_REVIEW_ENUM = "review_status IN ('CANDIDATE','CONFIRMED','REJECTED')"
+
+#: 四表共有的「挂 version/parse_run」FK（RESTRICT + 命名）
+_RESTRICT = "RESTRICT"
+
+
+def _foreignKeys(model) -> dict[str, sa.ForeignKeyConstraint]:
+    return {
+        c.name: c for c in model.__table__.constraints
+        if isinstance(c, sa.ForeignKeyConstraint) and c.name
+    }
+
+
+def _assertRestrictFk(model, name: str, target: str) -> None:
+    fk = _foreignKeys(model)[name]
+    assert fk.ondelete == _RESTRICT, f"{name} 必须 ON DELETE RESTRICT"
+    assert {e.column.table.name for e in fk.elements} == {target}, (
+        f"{name} 目标表必须是 {target}"
+    )
+
+
+def test_graphic_evidence_fields_exist() -> None:
+    cols = {c.name for c in GraphicEvidence.__table__.columns}
+    assert cols == {
+        "id", "version_id", "parse_run_id", "sheet_name", "cell_range",
+        "object_id", "anchor_type", "page_coords", "object_role",
+        "media_key", "preview_key", "source_type", "confirmation_status",
+        "media_sha256", "media_size", "created_time", "updated_time",
+    }
+
+
+def test_graphic_evidence_checks_defaults_and_jsonb() -> None:
+    """锚点/来源/确认状态 CHECK 逐字钉住；page_coords 可空 JSONB + none_as_null。"""
+    assert str(_checkByName(GraphicEvidence,
+                            "ck_graphic_evidence_anchor_type").sqltext) == (
+        _ANCHOR_TYPE_ENUM
+    ), "anchor_type CHECK 枚举串与契约不一致（ORM 侧）"
+    assert str(_checkByName(GraphicEvidence,
+                            "ck_graphic_evidence_source_type").sqltext) == (
+        _EVIDENCE_SOURCE_ENUM
+    ), "source_type CHECK 枚举串与契约不一致（ORM 侧）"
+    assert str(_checkByName(GraphicEvidence,
+                            "ck_graphic_evidence_confirmation").sqltext) == (
+        _EVIDENCE_STATUS_ENUM
+    ), "confirmation_status CHECK 枚举串与契约不一致（ORM 侧）"
+
+    cols = _columns(GraphicEvidence)
+    assert cols["confirmation_status"].default.arg == "AUTO", (
+        "confirmation_status 默认 AUTO（复核状态机归 2b-iii-b）"
+    )
+    assert cols["page_coords"].nullable is True
+    assert cols["page_coords"].type.__class__.__name__ == "JSONB"
+    # 可空 JSONB 规则：none_as_null=True，否则 None 落 JSON null 而非 SQL NULL
+    assert cols["page_coords"].type.none_as_null is True
+
+
+def test_graphic_evidence_restrict_fks() -> None:
+    _assertRestrictFk(GraphicEvidence, "fk_graphic_evidence_version", "document_version")
+    _assertRestrictFk(GraphicEvidence, "fk_graphic_evidence_parse_run", "document_parse_run")
+
+
+def test_graphic_relation_fields_exist() -> None:
+    cols = {c.name for c in GraphicRelation.__table__.columns}
+    assert cols == {
+        "id", "version_id", "parse_run_id", "step_block_id", "figure_no",
+        "evidence_id", "role", "match_basis", "review_status",
+        "created_time", "updated_time",
+    }
+
+
+def test_graphic_relation_checks_and_default() -> None:
+    assert str(_checkByName(GraphicRelation,
+                            "ck_graphic_relation_review_status").sqltext) == (
+        _RELATION_REVIEW_ENUM
+    ), "review_status CHECK 枚举串与契约不一致（ORM 侧）"
+    cols = _columns(GraphicRelation)
+    assert cols["review_status"].default.arg == "CANDIDATE", (
+        "review_status 默认 CANDIDATE（候选不参与问答）"
+    )
+
+
+def test_graphic_relation_restrict_fks() -> None:
+    _assertRestrictFk(GraphicRelation, "fk_graphic_relation_version", "document_version")
+    _assertRestrictFk(GraphicRelation, "fk_graphic_relation_parse_run", "document_parse_run")
+    _assertRestrictFk(GraphicRelation, "fk_graphic_relation_step_block", "document_block")
+    _assertRestrictFk(GraphicRelation, "fk_graphic_relation_evidence", "graphic_evidence")
+
+
+def test_process_step_fields_exist() -> None:
+    """工序及工步：原始值与规范化值双列（V0.2 §5）。"""
+    cols = {c.name for c in ProcessStep.__table__.columns}
+    assert cols == {
+        "id", "version_id", "parse_run_id", "step_block_id",
+        "process_name", "process_name_raw",
+        "prev_process", "prev_process_raw",
+        "next_process", "next_process_raw",
+        "step_text", "step_text_normalized",
+        "equipment", "equipment_raw",
+        "material", "material_raw",
+        "parameter", "parameter_raw",
+        "control_point", "control_point_raw",
+        "warning", "warning_raw",
+        "created_time", "updated_time",
+    }
+
+
+def test_process_step_restrict_fks() -> None:
+    _assertRestrictFk(ProcessStep, "fk_process_step_version", "document_version")
+    _assertRestrictFk(ProcessStep, "fk_process_step_parse_run", "document_parse_run")
+    _assertRestrictFk(ProcessStep, "fk_process_step_block", "document_block")
+
+
+def test_inspection_item_fields_exist() -> None:
+    cols = {c.name for c in InspectionItem.__table__.columns}
+    assert cols == {
+        "id", "version_id", "parse_run_id", "process_step_id",
+        "item_name", "characteristic_symbol", "method", "sample_size",
+        "frequency", "responsible_role", "reaction_plan",
+        "record_requirement", "created_time", "updated_time",
+    }
+
+
+def test_inspection_item_restrict_fks() -> None:
+    _assertRestrictFk(InspectionItem, "fk_inspection_item_version", "document_version")
+    _assertRestrictFk(InspectionItem, "fk_inspection_item_parse_run", "document_parse_run")
+    _assertRestrictFk(InspectionItem, "fk_inspection_item_process_step", "process_step")
+

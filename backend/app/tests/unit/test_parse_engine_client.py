@@ -18,6 +18,7 @@ import pytest
 
 from app.services.parse_engine_client import (
     EngineUnavailableError,
+    computeReadTimeoutS,
     parsePages,
 )
 
@@ -218,6 +219,39 @@ def test_out_of_range_page_is_rejected_before_sending() -> None:
                 transport=httpx.MockTransport(lambda request: httpx.Response(200)),
             )
         )
+
+
+# ---------------------------------------------------------------------------
+# 读超时口径（终审 F2）：read 必须严格大于 sidecar 的整档预算
+# ---------------------------------------------------------------------------
+
+
+def test_read_timeout_exceeds_sidecar_document_budget() -> None:
+    """客户端 read 超时 > sidecar 的 ``started + doc_timeout_s`` 预算。
+
+    否则 sidecar 刚算完「已完成页 + 部分结果」就被客户端掐断 ⇒
+    ReadTimeout ⇒ EngineUnavailableError ⇒ 整档重走 pytesseract，
+    已完成页的成果全丢（spec 承诺的「已完成页照常返回」落空）。
+    """
+
+    pageTimeoutS = 20.0
+    docTimeoutS = 600.0
+    readTimeoutS = computeReadTimeoutS(
+        pageTimeoutS=pageTimeoutS, docTimeoutS=docTimeoutS
+    )
+
+    # sidecar 的截止线（含 warmup 计入 + 响应体序列化余量）
+    sidecarDeadline = docTimeoutS
+    assert readTimeoutS > sidecarDeadline
+    # 余量恰为一个单页预算（不多不少，避免无谓拉长失败等待）
+    assert readTimeoutS == docTimeoutS + pageTimeoutS
+
+
+def test_read_timeout_slack_scales_with_page_budget() -> None:
+    """余量 = 单页预算：单页预算越大，客户端给的松弛越多。"""
+
+    assert computeReadTimeoutS(pageTimeoutS=180.0, docTimeoutS=1200.0) == 1380.0
+    assert computeReadTimeoutS(pageTimeoutS=0.1, docTimeoutS=0.2) == pytest.approx(0.3)
 
 
 # ---------------------------------------------------------------------------

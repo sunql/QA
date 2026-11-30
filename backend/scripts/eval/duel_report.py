@@ -164,6 +164,9 @@ def printTable(payload: dict) -> None:
     row("cell recall", lambda r: _fmt(r["table"]["cellRecall"]))
     row("header hit", lambda r: _fmt(r["table"]["headerHitRate"]))
     row("ms/page", lambda r: f"{r['msPerPage']:.1f}")
+    # 墙钟口径：现役基线臂（legacy_pytesseract）走整档 OCR，没有逐页计时，
+    # 它的真实单页成本只能看这一行（ms/page 对它是 0）。
+    row("wall ms/page", lambda r: _fmt(r.get("wallMsPerPage")))
     row("failedPages", lambda r: str(r.get("failedPages", 0)))
     row("timing comparable", lambda r: str(r["timingComparable"]))
     row("memory", lambda r: str(r["memory"]))
@@ -174,6 +177,8 @@ def printTable(payload: dict) -> None:
         f"routing: PARSE_ENGINE_NAME={result['recommendation']['parseEngineName']!r} "
         f"({result['recommendation']['reason']})"
     )
+    if result.get("baselineBasis"):
+        print(f"baseline basis: {result['baselineBasis']}")  # noqa: T201
     if payload.get("a5RestoreError"):
         print(f"A5 restore failed: {payload['a5RestoreError']}")  # noqa: T201
     elif payload.get("a5Restored"):

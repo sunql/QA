@@ -94,12 +94,25 @@ class Settings(BaseSettings):
     )
 
     # ===== 文档管线（批 2b-i：PDF 引擎 sidecar）=====
+    #
+    # ⚠️ **生效范围 = 异步 Worker 管线**（`DOCUMENT_ASYNC_ENABLED=true`）。
+    #    这几个键**只**被 `document_worker` 的逐页路由路径读取：
+    #    `POST /upload` → `RagService.ingestDocument` → 现状同步 `parse_document`
+    #    **完全不经过** sidecar（`rag_service` / `document_vectorize_service`
+    #    两条摄入路径都直接调 `parse_document`，不读 `PARSE_ENGINE_*`）。
+    #    ⇒ **只设 `PARSE_ENGINE_URL` 而不开 `DOCUMENT_ASYNC_ENABLED`，
+    #      什么都不会变**（开关是空转的）。要真正路由到引擎，必须两个一起开：
+    #      `DOCUMENT_ASYNC_ENABLED=true` **且** `PARSE_ENGINE_URL=<sidecar>`。
+    #
     # sidecar HTTP 基地址（如 http://parse-engine:8100）。默认空 = 关闭逐页
-    # 路由、行为与现状逐字节一致 ⇒ 部署即灰度：先传镜像，再改这个开关。
+    # 路由、行为与现状逐字节一致 ⇒ 部署即灰度：先传镜像，再改这两个开关。
     parseEngineUrl: str = Field(default="", alias="PARSE_ENGINE_URL")
     # 路由指向的候选引擎：docling | paddle。2026-11-30 对决（Task 5）胜者为
-    # PaddleOCR（hit@3 持平、CER 更低）⇒ 默认指向胜者；URL 默认空，故默认值
-    # 不改变现状行为（灰度开关仍由 PARSE_ENGINE_URL 控制）。
+    # PaddleOCR（hit@3 持平、CER 更低）⇒ 默认指向胜者；**对决胜者待签核**
+    # （终审 F5：结论为「pending sign-off」，五项前置条件未全部满足，
+    #  见 Harness/wiki/document-pipeline.md 的「对决结果」小节）。
+    # URL 默认空，故默认值不改变现状行为（灰度开关仍由 PARSE_ENGINE_URL 控制，
+    # 且它只在异步 Worker 管线上生效 —— 见上）。
     parseEngineName: str = Field(default="paddle", alias="PARSE_ENGINE_NAME")
     # 预算三件套 + DPI：sidecar 与 worker 各执行一层（两层不合并）。
     # 单页 OCR 超时（秒）：该页标 failed，其余页照常。

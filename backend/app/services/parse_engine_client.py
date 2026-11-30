@@ -17,6 +17,10 @@
 **不可达归类**：连接拒绝 / 超时 / 非 200 / 协议形状非法 ⇒
 ``EngineUnavailableError``。worker 据此整档降级现有 pytesseract 路径，
 而不是把整份文档判失败。
+
+**读超时口径**（终审 F2）：``read = docTimeoutS + pageTimeoutS``，
+**严格大于** sidecar 的整档预算 —— 否则 sidecar 算完「已完成页 + 部分结果」
+的同一瞬间被客户端掐断，部分结果全丢（见 ``computeReadTimeoutS``）。
 """
 
 from __future__ import annotations
@@ -122,6 +126,23 @@ def _remapPerPage(entry: object, subsetToOriginal: dict[int, int]) -> dict:
     return {**entry, "page": originalPage}
 
 
+def computeReadTimeoutS(*, pageTimeoutS: float, docTimeoutS: float) -> float:
+    """客户端读超时（秒）—— 必须**严格大于** sidecar 的整档预算。
+
+    sidecar 的文档截止线是 ``started + doc_timeout_s``，``started`` 取在
+    warmup 之前（模型加载计入文档总预算），截止后仍要序列化响应体；因此
+    客户端若取 ``read = docTimeoutS``，会在 sidecar 刚好算完「已完成页 +
+    部分结果」的瞬间抢先超时 ⇒ ``EngineUnavailableError`` ⇒ 整档重走
+    pytesseract，已完成页的成果全丢（spec 的「已完成页照常返回」落空）。
+
+    多给一个**单页预算**的余量：``read = docTimeoutS + pageTimeoutS``。
+
+    纯函数（无 I/O），便于单测直接断言「read > sidecar 文档预算」。
+    """
+
+    return float(docTimeoutS) + float(pageTimeoutS)
+
+
 async def parsePages(
     pdfBytes: bytes,
     pagesNeedingOcr: list[int],
@@ -156,11 +177,19 @@ async def parsePages(
         "engine": engine,
         "options": {"dpi": int(dpi)},
     }
-    # read 超时取整档总时长（一次请求覆盖多页，单页 20s 是 sidecar 内部预算，
-    # 不能拿来当 HTTP 读超时，否则多页请求会被误判不可达）。
+    # read 超时必须**大于** sidecar 的整档预算，否则 sidecar 刚够时间算完
+    # 「已完成页 + 部分结果」就会被客户端抢先掐断 ⇒ ReadTimeout ⇒
+    # EngineUnavailableError ⇒ 整档重走 pytesseract，已完成页的成果全丢。
+    #
+    # sidecar 的截止线是 ``started + doc_timeout_s``，而 ``started`` 取在
+    # **warmup 之前**（模型加载计入文档总预算），且截止后还要序列化响应体。
+    # 故 read = docTimeoutS + pageTimeoutS：多给一个单页预算的余量，
+    # 让「sidecar 已按预算放弃剩余页并返回部分结果」这条路径真的能到达客户端。
     timeout = httpx.Timeout(
         connect=float(pageTimeoutS),
-        read=float(docTimeoutS),
+        read=computeReadTimeoutS(
+            pageTimeoutS=pageTimeoutS, docTimeoutS=docTimeoutS
+        ),
         write=float(docTimeoutS),
         pool=float(pageTimeoutS),
     )

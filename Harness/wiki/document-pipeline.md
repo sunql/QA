@@ -14,7 +14,7 @@
 | 批 1 | 版本表 `document_version` + 发布指针 + 换版 API + Worker 成功后原子发布切换 + 存量回填 | ✅ 已合 main |
 | 批 2a | 解析产物落盘：`document_parse_run` + `document_block`（统一 JSON）+ blocks/review API（CAS 修订链）+ 抽屉轻对照 | ✅ 已合 main |
 | A5 | 检索评估基准：合成语料 40 篇 + golden 60 用例 + 五项指标门槛 + `run_eval.py` + 只读页 | ✅ 已合 main（首跑基线 hit@3=0.982） |
-| 批 2b-i | PDF 引擎对决（Docling vs PaddleOCR sidecar）+ 逐页路由 + B3 打标 + B2 表格双表征 | 🟡 本分支实施完成（对决=Paddle 胜，待合 main） |
+| 批 2b-i | PDF 引擎对决（Docling vs PaddleOCR sidecar + **现役基线对照臂**）+ 逐页路由 + B3 打标 + B2 表格双表征 | 🟡 本分支实施完成（对决=Paddle 胜，**待签核**；三臂同跑归档 `duel-20261130T060534Z.json`） |
 | 批 2b-ii | Word 表格 / Excel locator / PPT 适配器 | ⬜ 待 2b-i |
 | 批 3 | Milvus v2（版本化集合）+ index_run + 回退 + 双读迁移 | ⬜ |
 
@@ -65,49 +65,180 @@ document_catalog ──(published_version_id)──> document_version ──(ver
   HTTP `/parse`）；worker 逐页路由——文字层页直抽、无文字页调引擎、sidecar 不可达整档降级
   pytesseract（`sourceMethod` 四态 `text_layer/engine_ocr/failed/tesseract_fallback`）。
 - **预算**：单页 OCR 20s / 文档总 600s / 页数 400 / DPI 150 可配（sidecar 侧强制；worker 600s 是外墙）。
-- **路由开关**：`PARSE_ENGINE_URL`（默认空 = 现状行为）+ `PARSE_ENGINE_NAME`（对决胜者）。
+- **路由开关**：`PARSE_ENGINE_URL`（默认空 = 现状行为）+ `PARSE_ENGINE_NAME`（对决胜者，**待签核**）。
 - **B3**：页眉页脚 `is_boilerplate` 打标（跨页重复率 >60% + 页首尾 10% 区域 + <80 字符），切分排除。
-- **B2**：表格双表征——`table_data` JSONB（展示/证据）+ 行级化 `table_row` 块（向量检索）。
+- **B2**：表格双表征——`table_data` JSONB + 行级化 `table_row` 块（向量检索）。
 
-### 对决结果（2026-11-30，栅格化 A5 语料）
+### ⚠️ 生效范围 = 异步 Worker 管线（不是全部摄入路径）
+
+`PARSE_ENGINE_*` 三个键**只**被 `document_worker` 的逐页路由路径读取。
+`POST /upload` → `RagService.ingestDocument` → 现状同步 `parse_document`
+这条**默认上传路径完全不经过 sidecar**；`document_vectorize_service` 与
+`rag_service` 两条摄入路径同样直接调 `parse_document`，**不读** `PARSE_ENGINE_*`。
+
+⇒ **只设 `PARSE_ENGINE_URL` 而不开 `DOCUMENT_ASYNC_ENABLED=true`，什么都不会变**
+（开关空转）。要真正路由到引擎，两个开关必须一起开：
+
+| 开关 | 作用 | 缺了会怎样 |
+|---|---|---|
+| `DOCUMENT_ASYNC_ENABLED=true` | 上传走异步管线（`document_worker` 消费） | 上传走同步路径，**sidecar 永不被调用** |
+| `PARSE_ENGINE_URL=http://parse-engine:8100` | 逐页路由到引擎 | 走现状 `parse_document`（= 整档 pytesseract） |
+
+同理，**B3/B2 的生效范围也 = 异步 Worker 管线**（打标与行级化在
+`document_worker` 里做）：同步上传路径的块**不带** `is_boilerplate` / `table_data`。
+
+**对照抽屉的字段现状**：B3/B2 的结果**已入库**（`document_block` 的 JSONB 里有
+`is_boilerplate` / `table_data`），但 **API 未暴露**——`/blocks` 响应的字段集被
+brief 冻结为 9 个（`blockId/blockNo/blockType/text/originalText/locator/
+sectionPath/revision/reviewStatus`），不含这两项 ⇒ **对照抽屉今天无法灰显样板、
+也无法渲染表格 ⇒ 渲染待前端批次**。
+
+### sidecar 的暴露面
+
+- **不映射宿主端口**：只在 compose 网络内以 service 名可达（`http://parse-engine:8100`）。
+  与 `docker-compose.centos.yml` 的 ollama 同一姿态（不映射宿主端口）。
+  本机直连调试另起**只绑回环**的容器（`-p 127.0.0.1:8100:8100`），不要绑 0.0.0.0。
+- **无鉴权**是内网服务的既定姿态（与 ollama 一致）；残余风险由**请求体上限**兜底：
+  编码后 > 64 MiB（≈ 48 MiB PDF）或解码后 > 48 MiB 的请求，在**解码前**即 413 拒绝
+  （`docker/parse_engine/main.py` 的 `MAX_ENCODED_REQUEST_BYTES` /
+  `MAX_DECODED_PDF_BYTES`），不进引擎、不占解码内存。
+- **worker 的读超时**必须**大于** sidecar 的整档预算：sidecar 的截止线是
+  `started + doc_timeout_s`（`started` 取在 warmup 之前，模型加载计入文档预算），
+  截止后还要序列化响应体 ⇒ 客户端 `read = docTimeoutS + pageTimeoutS`
+  （`parse_engine_client.computeReadTimeoutS`）。否则 sidecar 刚算完「已完成页 +
+  部分结果」就被客户端掐断 ⇒ 部分结果全丢（spec 的「已完成页照常返回」落空）。
+
+### 对决结果（2026-11-30，栅格化 A5 语料）—— 裁决 **待签核（pending sign-off）**
 
 语料：12 篇清洁栅格文档（合同 1-10 + 制度 1-2，150DPI，文字层已抹除；golden 页号/锚点从 A5
 **逐字继承**）+ 4 篇诊断（水印 / 72DPI / 水印+72DPI / 200DPI 探针，只测质量、不进检索分母）。
-两引擎均走生产逐页路由（`parsePdfRouted`）+ B3/B2 → 12 文档入库 → A5 五指标。
+三个臂均走生产逐页路由（`parsePdfRouted`）+ B3/B2 → 12 文档入库 → A5 五指标。
 
-| 维度 | Docling | PaddleOCR |
+**三个臂**（第三臂是终审 F5 增补的现役基线）：
+
+| 臂 | 解析器 | 角色 |
 |---|---|---|
-| hit@3 / hit@5 | 0.950 / 0.950 | 0.950 / 0.950 |
-| MRR | 0.958 | 0.957 |
-| pageHitRate | 1.000 | 1.000 |
-| negativeRejectRate | 0.750 | 0.750 |
-| CER（对原文字层金标） | 0.0411 | **0.0265** |
-| 表格结构（cellRecall / header / score） | 0.9375 / 1.0 / 0.969 | **1.0 / 1.0 / 1.0** |
-| 页均耗时（本机 amd64 仿真） | 2.84s | 32.7s（**不可比**） |
-| sidecar 内存（近似） | ~3.44GiB | ~3.48GiB |
+| `docling` | sidecar `/parse` | 候选引擎 A |
+| `paddle` | sidecar `/parse` | 候选引擎 B |
+| `legacy_pytesseract` | **现状路径**（`PARSE_ENGINE_URL` 空 ⇒ 整档 pytesseract） | **现役基线（incumbent）** |
 
-诊断（水印 / 72DPI / 200DPI）CER：Docling 0.101 / 0.055 / 0.039，Paddle 0.081 / 0.033 / 0.026
-（Paddle 四类噪声均更优）。
+| 维度 | Docling | PaddleOCR | 现役基线（legacy_pytesseract） |
+|---|---|---|---|
+| hit@3 / hit@5 | 0.950 / 0.950 | 0.950 / 0.950 | 0.950 / 0.950 |
+| MRR | 0.9571 | 0.9563 | 0.9571 |
+| pageHitRate | 1.000 | 1.000 | 1.000 |
+| negativeRejectRate | 0.750 | 0.750 | 0.750 |
+| CER（对原文字层金标） | 0.0411 | **0.0265** | 0.0528 |
+| 表格结构（cellRecall / header / score） | 0.9375 / 1.0 / 0.969 | **1.0 / 1.0 / 1.0** | 0 / 0 / **0**（现状路径无 `table_data`） |
+| 页均耗时（本机 amd64 仿真） | 2.84s | 32.7s（**不可比**） | 无逐页计时（整档 OCR） |
+| 墙钟单页（`wallMsPerPage`） | 2.80s | 33.83s | **0.73s** |
+| 失败页 | 0 | 0 | 0 |
+
+（归档：`backend/scripts/eval/results/duel-20261130T060534Z.json`，三臂同跑，
+`verdict.baselineBasis = incumbent_same_corpus`。）
+
+诊断 CER（水印 / 72DPI / 水印+72DPI / 200DPI）：
+
+| 探针 | Docling | PaddleOCR | 现役基线 |
+|---|---|---|---|
+| 水印 | 0.1009 | **0.0807** | 0.1046 |
+| 72DPI | 0.0551 | **0.0331** | 0.0993 |
+| 水印+72DPI | 0.3646 | **0.3490** | 0.6094 |
+| 200DPI | 0.0385 | **0.0257** | 0.0385 |
+
+（Paddle 四类噪声均最优；现役基线在「水印+72DPI」复合噪声下劣化到 0.609。）
 
 **裁决（规则事先写死）**：hit@3 差 0.000 ≤ 2pp ⇒ 打平进 CER；Paddle CER 低 1.46pp > 0.5pp
-⇒ **Paddle 胜**（`decidedBy=cer`）。两引擎 hit@3 均 ≥ A5 门槛 0.933 ⇒ 不触发「都不用」。
-**路由建议 `PARSE_ENGINE_NAME=paddle`**（`PARSE_ENGINE_URL` 仍默认空 = 部署即灰度）。
+⇒ **Paddle 胜**（`decidedBy=cer`）。**路由建议 `PARSE_ENGINE_NAME=paddle`**
+（`PARSE_ENGINE_URL` 仍默认空 = 部署即灰度）。
+
+**现役基线臂的读数（关键）**：hit@3 三臂**完全打平（0.950）** —— 也就是说在**同一份
+栅格语料**上，现役整档 pytesseract 的检索命中与两个引擎**一样好**；差距全在
+**质量维度**（CER 0.0528 vs 0.0265）与**结构维度**（表格 score 0 vs 1.0：现役路径
+根本不产 `table_data`）。反过来说，现役路径的**墙钟成本最低**（0.73s/页 vs Docling
+2.80s/页 vs Paddle 33.83s/页，本机 amd64 仿真口径）。⇒ 「都不用」规则**未触发**
+（两引擎 hit@3 均未低于现役基线 0.950），但**质量与结构上的差距是真实的**。
 
 **Paddle 耗时说明**：本机 Apple Silicon 经 linux/amd64 仿真且镜像关闭 oneDNN，32.7s/页是宿主开销，
 **不参与裁决**（`timingComparable=false`）；原生 amd64 需复测（`run_engine_duel.py
 --paddle-timing-comparable`）。Docling 约 2.8s/页、质量差距小（hit@3 持平、CER 差 1.46pp），
 运维若更看重延迟可在原生复测后人工权衡；败者代码保留在镜像（回滚用）。
 
-复跑：`build_corpus.py --rasterize` → `run_engine_duel.py`（两引擎 × 栅格语料 + 五维表 +
+复跑：`build_corpus.py --rasterize` → `run_engine_duel.py`（三臂 × 栅格语料 + 五维表 +
 平局规则 + `retrieval_eval_run.engine`）；A5 回归 `run_eval.py --run`（本批重跑 hit@3=0.982，无退步）。
-对决胜者已编码进默认开关：`config.parseEngineName` 默认 `paddle`（`PARSE_ENGINE_URL` 仍默认空 =
-部署即灰度）。
+对决胜者已编码进默认开关：`config.parseEngineName` 默认 `paddle`（标注「**对决胜者，待签核**」）。
+`PARSE_ENGINE_URL` 仍默认空 = 部署即灰度；且路由只在**异步 Worker 管线**生效
+（`DOCUMENT_ASYNC_ENABLED=true` 才生效，见上面的「生效范围」小节）。
+
+#### ⚠️「都不用」规则的口径（终审 F5 修正）
+
+spec 的规则写的是「两引擎均低于**现有基线** ⇒ 都不用」。原先的实现拿
+`thresholds["hitAt3"] = 0.933` 当那个「现有基线」—— 但 0.933 是 **A5 原文字层
+语料**的基线（0.9821 × 0.95 边际阈值），而对决跑的是**栅格语料**（更难，按构造）。
+**跨语料比大小不成立**（栅格语料上两引擎 hit@3 = 0.950，数值上低于 A5 基线 0.9821，
+字面读规则会得出「都不用」——但那个比较是无效的）。
+
+**修正**：对决脚本加了**第三臂（现役基线臂）**——用**现状路径**
+（`PARSE_ENGINE_URL` 空 ⇒ 整档 pytesseract）在**同一份栅格语料**、同一 golden、
+同一入库链路上跑一遍。于是规则变成**同语料可比**：
+
+> **两引擎均低于同语料现役基线（incumbent）⇒ 都不用**
+
+归档里的 `verdict.baselineBasis` 标明用的哪种口径：`incumbent_same_corpus`（同语料，
+**正确口径**）或 `a5_floor`（跨语料门槛，**弱口径**，只在没跑现役臂时出现）。
+
+#### 现役基线臂（`legacy_pytesseract`）
+
+- **解析器**：与生产上 `PARSE_ENGINE_URL` 为空时**完全同一条路**
+  （`parsePdfRouted` → `parse_document` → pypdf/pdfplumber 失败 → pdftoppm +
+  pytesseract `chi_sim+eng` 整档 OCR）。栅格文档无文字层 ⇒ 必然落到 OCR。
+- **逐页证据是事后合成的**：现状路径按整档返回块、不产逐页 `sourceMethod`（它没有
+  sidecar 的逐页预算层）。本模块按页聚合：有文字 ⇒ `tesseract_fallback`；无文字 ⇒
+  `failed`（真实质量信号，不静默抹平）。
+- **它只作基线，不参与平局裁决**（`timingComparable=false`，且不是候选）。
+- **耗时口径**：整档 OCR，没有逐页计时 ⇒ 归档里 `msPerPage=0`、真实单页成本看
+  `wallMsPerPage`（终端五维表的「wall ms/page」行）。
+- **实测环境**：本机（Apple Silicon）无 tesseract ⇒ 实测在 `qa-system-backend` 镜像
+  容器内跑（该镜像自带 tesseract 5.5.0 + chi_sim），sidecar 另起 amd64 仿真容器，
+  两者同在 `qa-system_default` 网络（sidecar 地址 `http://parse-engine:8100`）。
+
+#### 裁决状态：**待签核（pending sign-off）——不是已定论
+
+`config.parseEngineName` 默认 `paddle` 标注为「**对决胜者，待签核**」。下列五项
+条件**全部**满足前，不得据此把生产路由切到新引擎：
+
+1. **重建 sidecar 镜像**以包含 Task 2 修复轮 F1-F6（页数前置截断 / 超时后楔死引擎 /
+   错误分类 / 构建守卫等），重建后复跑 `docker/parse_engine/test_parse_engine.py`
+   契约测试（当前镜像早于该修复轮）。
+2. **原生 amd64 复测 Paddle 耗时**（`run_engine_duel.py --paddle-timing-comparable`）：
+   本机 32.7s/页是 Apple Silicon 仿真宿主开销，不可作生产延迟依据。
+3. **真实扫描件验证**（不止合成栅格）：倾斜 / 印章 / 手写 / 拍照阴影等真实噪声下
+   CER 与表格分数可能显著变化。
+4. **明确签核 0.933-margin vs 0.982-baseline 的口径解读**：本次裁决用**同语料现役
+   基线**口径（`baselineBasis=incumbent_same_corpus`）；与旧的跨语料门槛口径
+   （`a5_floor`）结论可能不同，须由业务方明确认领采用哪一种。
+5. **小语料 + 小 CER 边距的稳健性**：语料仅 12 篇 / 20 个正例，CER 差 1.46pp
+   （0.0411 vs 0.0265）处于小边距区，扩样后胜负可能翻转。
 
 **发版前置（评审裁决五项条件之二，必须执行）**：
-1. 重建 sidecar 镜像以包含 Task 2 修复轮 F1-F6（页数前置截断 / 超时后楔死引擎 / 错误分类 /
-   构建守卫等），重建后复跑 `docker/parse_engine/test_parse_engine.py` 契约测试；
-2. 仿真宿主上启动 sidecar 必须 `PARSE_PAGE_TIMEOUT_S=180`（否则 Paddle 页被 20s 预算标 failed，
+1. 仿真宿主上启动 sidecar 必须 `PARSE_PAGE_TIMEOUT_S=180`（否则 Paddle 页被 20s 预算标 failed，
    对决脚本会 fail-fast 拒绝计入）；原生 amd64 用 `run_engine_duel.py --paddle-timing-comparable` 复测耗时。
+
+#### 离线镜像与部署（sidecar）
+
+- **镜像名**：`qa-parse-engine:latest`（compose 里显式 `image:`，离线包按镜像名收编）。
+- **构建**：`docker build --platform linux/amd64 -f docker/Dockerfile.parse-engine
+  -t qa-parse-engine:latest docker/`（模型权重在 build 期下好，20-40 分钟，**勿进 CI**）。
+- **离线交付**：`docker save qa-parse-engine:latest | gzip > qa-parse-engine.tar.gz`
+  → 目标机 `docker load < qa-parse-engine.tar.gz`（平台固定 linux/amd64）。
+- **启动**：`docker compose --profile parse-engine up -d --no-build parse-engine`
+  （**不映射宿主端口**；worker 经 `PARSE_ENGINE_URL=http://parse-engine:8100` 访问）。
+- **CentOS7 生产**：worker 容器必须 `seccomp=unconfined`（compose 里已对齐，见
+  `Harness/changes/2026-11-23-copilot-prod-fixes/runbook.md` §9.2 的三件套）——
+  torch/paddle 都是线程密集型，不放开会 `pthread_create failed`。
+- **不挂 env_file**（有意偏离）：sidecar 不连数据库、不调 LLM，预算键在 compose 里
+  显式注入；挂 env_file 只会把 `SECRET_KEY` / `OPENAI_API_KEY` 塞进一个**无鉴权**的
+  服务里，暴露面反而更大。
 
 ## 明确不做 / 后续
 

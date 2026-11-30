@@ -398,6 +398,53 @@ def test_infer_table_header_leaves_all_text_table_alone():
     assert data["rows"] == rows
 
 
+def test_oversized_encoded_body_is_413(monkeypatch):
+    """编码串超上限 ⇒ 413，且**不进引擎**（解码前就拒）。"""
+
+    _installFake(monkeypatch, _defaultPageFn)
+    # 把上限调到极小 ⇒ 正常 PDF 的 base64 也超限
+    monkeypatch.setattr(main, "MAX_ENCODED_REQUEST_BYTES", 16)
+
+    response = client.post(
+        "/parse",
+        json={"pdf_b64": _b64(_makePdf(1)), "engine": "docling"},
+    )
+
+    assert response.status_code == 413
+    assert "exceeds" in response.json()["detail"]
+
+
+def test_content_length_over_cap_is_413_before_reading_body(monkeypatch):
+    """Content-Length 超上限 ⇒ 413（body 不被读入，更不和解码）。"""
+
+    _installFake(monkeypatch, _defaultPageFn)
+    monkeypatch.setattr(main, "MAX_ENCODED_REQUEST_BYTES", 16)
+
+    payload = _b64(_makePdf(1)).encode("ascii")
+    response = client.post(
+        "/parse",
+        content=payload,
+        headers={"content-type": "application/json", "content-length": str(len(payload))},
+    )
+
+    assert response.status_code == 413
+
+
+def test_decoded_pdf_over_cap_is_413(monkeypatch):
+    """解码后 PDF 超上限 ⇒ 413。"""
+
+    _installFake(monkeypatch, _defaultPageFn)
+    monkeypatch.setattr(main, "MAX_DECODED_PDF_BYTES", 8)
+
+    response = client.post(
+        "/parse",
+        json={"pdf_b64": _b64(_makePdf(1)), "engine": "docling"},
+    )
+
+    assert response.status_code == 413
+    assert "decoded PDF exceeds" in response.json()["detail"]
+
+
 def test_adapter_exception_marks_page_failed(monkeypatch):
     def pageFn(pageBytes, page, dpi):
         del pageBytes, dpi

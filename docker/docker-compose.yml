@@ -277,19 +277,40 @@ services:
   # 独立镜像（依赖与 backend 完全不同）；两引擎同镜像并存，对决后保留败者回滚。
   # - **不加 depends_on**：sidecar 挂了 worker 应降级 pytesseract，而不是起不来；
   #   Worker 侧也**不应**依赖它（PARSE_ENGINE_URL 空 = 现状行为）。
-  # - 不挂 env_file：sidecar 不需要数据库/LLM 秘密，预算键在这里显式注入即可。
+  # - **不挂 env_file**（有意偏离 backend 三件套的第三件）：sidecar 不连数据库、
+  #   不调 LLM，预算键在这里显式注入即可。挂 env_file 只会把 SECRET_KEY /
+  #   OPENAI_API_KEY 等秘密塞进一个**无鉴权**的服务里（暴露面反而更大）。
   # - platform 固定 linux/amd64：paddlepaddle 3.3.1 无 linux/arm64 wheel；
   #   Apple Silicon 本地走 emulation（首次调用慢属预期）。
   # - 模型权重在 build 期预下载进镜像（20-40 分钟，勿进 CI）。
+  #
+  # ⚠️ **不映射宿主端口**（终审 F1/F3）：原先是 "8100:8100"（0.0.0.0），任何能
+  #    路由到本机的人都能打到一个**无鉴权**的服务。现在只在 compose 网络内可达：
+  #      - worker：PARSE_ENGINE_URL=http://parse-engine:8100
+  #        （service 名即 DNS 名，与 docker-compose.centos.yml 的 ollama
+  #          「不映射宿主端口」同一姿态）；
+  #      - 引擎对决脚本：在同一 compose 网络内跑时用同一个地址
+  #        （--sidecar-url http://parse-engine:8100）；
+  #      - 本机直连调试：另起一个**只绑回环**的容器
+  #        （docker run -p 127.0.0.1:8100:8100 …），不要绑 0.0.0.0。
+  #    部署/离线镜像步骤见 Harness/wiki/document-pipeline.md。
   parse-engine:
+    profiles:
+      - parse-engine
     platform: linux/amd64
+    # 显式镜像名：离线镜像包（backend/scripts/build_offline_images.py）
+    # 按**镜像名**收编，缺 image: 时 compose 派生的名字与离线包对不上。
+    image: qa-parse-engine:latest
     build:
       context: .
       dockerfile: Dockerfile.parse-engine
     container_name: qa-parse-engine
     restart: unless-stopped
-    ports:
-      - "8100:8100"
+    # CentOS7 3.10 + Docker 19.03：不开 seccomp 则 torch/paddle 建不了线程
+    # （pthread_create failed / Operation not permitted）。torch 与 paddle
+    # 都是线程密集型 ⇒ 必须放开。
+    security_opt:
+      - seccomp=unconfined
     environment:
       PARSE_PAGE_TIMEOUT_S: ${PARSE_PAGE_TIMEOUT_S:-20}
       PARSE_DOC_TIMEOUT_S: ${PARSE_DOC_TIMEOUT_S:-600}

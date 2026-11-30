@@ -19,14 +19,31 @@
 **A5 基线门槛裁决**（``decideDuel``）叠在平局规则之上：两引擎 hit@3 都低于
 ``thresholds.hitAt3`` ⇒ 结论「都不用」，路由开关不指向新引擎（保留现状
 pytesseract 路径）；单引擎模式也可直接出结论。
+
+**现役基线（incumbent）裁决**（终审 F5）：``thresholds.hitAt3`` 是 **A5 原文字层
+语料**的边际阈值（0.9821 × 0.95），而对决跑的是**栅格语料**（更难，按构造）。
+拿它当 spec 说的「现有基线」是**跨语料比大小**，不成立。故当归档里带
+现役基线臂（``legacy_pytesseract``，同一份栅格语料、同一 golden 跑出来的
+现状路径）时，「都不用」按**同语料**口径判定：
+
+    两引擎 hit@3 均低于现役基线臂的 hit@3 ⇒ 都不用（保留现状路径）
+
+没带现役臂时（单引擎模式 / 旧归档）退回门槛口径，并在结论里说明用的是
+哪一种口径。
 """
 
 from __future__ import annotations
 
 import unicodedata
 from collections import Counter
+from pathlib import Path
 
-from scripts.eval.duel_types import DuelError
+from scripts.eval.duel_report import DocQuality
+from scripts.eval.duel_types import (
+    INCUMBENT_ENGINE_LABEL,
+    OCR_PAGE_SOURCE_METHODS,
+    DuelError,
+)
 
 #: hit@3 差 ≤ 2pp 视为检索打平（严格大于才直接定胜）。
 HIT_AT3_TIE_PP = 0.02
@@ -252,32 +269,174 @@ def verdict(metricsA: dict, metricsB: dict, *, engineA: str = "A", engineB: str 
     }
 
 
+def _hitAt3(engineResults: dict[str, dict], engine: str) -> float:
+    return float(engineResults[engine]["metrics"]["hitAt3"])
+
+
+# ---------------------------------------------------------------------------
+# 质量证据（CER / 表格结构）—— 三个臂共用同一口径
+# ---------------------------------------------------------------------------
+
+
+def goldPageTexts(sourcePdf: Path) -> dict[int, str]:
+    """金标：原文字层 PDF 的逐页文本（页号 1-based）。"""
+
+    import pypdf
+
+    reader = pypdf.PdfReader(str(sourcePdf))
+    return {
+        index + 1: page.extract_text() or "" for index, page in enumerate(reader.pages)
+    }
+
+
+def goldTables(sourcePdf: Path) -> list[list[list[str | None]]]:
+    """金标表格（pdfplumber 抽取，首行视为表头）。"""
+
+    import pdfplumber
+
+    tables: list[list[list[str | None]]] = []
+    with pdfplumber.open(str(sourcePdf)) as pdf:
+        for page in pdf.pages:
+            for table in page.extract_tables() or []:
+                if table:
+                    tables.append(table)
+    return tables
+
+
+def blocksPageText(blocks: object, pageNo: int) -> str:
+    return "".join(
+        block.text for block in blocks if block.page_number == pageNo and block.text
+    )
+
+
+def blocksTables(blocks: object) -> list[dict]:
+    """块里的结构化表格（``table_data``）——现役路径没有 ⇒ 恒为空列表。"""
+
+    tables: list[dict] = []
+    for block in blocks:
+        if getattr(block, "block_type", None) == "table" and getattr(block, "table_data", None):
+            tables.append(block.table_data)
+    return tables
+
+
+def computeDocQuality(
+    *,
+    parsedBlocks: object,
+    perPage: list[dict],
+    sourcePdf: Path,
+    documentId: str,
+    filename: str,
+    sourceDocumentId: str,
+    wallMs: int,
+    diagnostic: bool,
+    variant: str | None,
+) -> DocQuality:
+    """单篇文档的质量证据（CER / 表格结构 / 页数 / 失败页）。
+
+    三个臂共用本函数 ⇒ CER 与表格分的口径完全一致，差异只来自解析器。
+    """
+
+    goldTexts = goldPageTexts(sourcePdf)
+    goldChars = 0
+    edits = 0
+    for pageNo, goldText in goldTexts.items():
+        normalizedGold = normalizeForCer(goldText)
+        if not normalizedGold:
+            continue
+        hypothesis = normalizeForCer(blocksPageText(parsedBlocks, pageNo))
+        goldChars += len(normalizedGold)
+        edits += editDistance(normalizedGold, hypothesis)
+    table = scoreTableStructure(goldTables(sourcePdf), blocksTables(parsedBlocks))
+    ocrPages = len(
+        [
+            entry
+            for entry in perPage
+            if entry.get("sourceMethod") in OCR_PAGE_SOURCE_METHODS
+        ]
+    )
+    failedPages = len([entry for entry in perPage if entry.get("sourceMethod") == "failed"])
+    return DocQuality(
+        documentId=documentId,
+        filename=filename,
+        sourceDocumentId=sourceDocumentId,
+        pageCount=len(goldTexts),
+        ocrPages=ocrPages,
+        failedPages=failedPages,
+        goldChars=goldChars,
+        editDistance=edits,
+        perPageMs=sum(int(entry.get("ms") or 0) for entry in perPage),
+        wallMs=wallMs,
+        table=table,
+        diagnostic=diagnostic,
+        variant=variant,
+    )
+
+
+def _incumbentBaseline(
+    engineResults: dict[str, dict]
+) -> tuple[str | None, float | None]:
+    """取归档里的现役基线臂（若有）与其 hit@3。
+
+    现役臂是**基线**，不是候选：不参与平局裁决，只用于「都不用」判定的
+    同语料口径（见模块 docstring）。
+    """
+
+    if INCUMBENT_ENGINE_LABEL not in engineResults:
+        return None, None
+    return INCUMBENT_ENGINE_LABEL, _hitAt3(engineResults, INCUMBENT_ENGINE_LABEL)
+
+
 def decideDuel(engineResults: dict[str, dict], thresholds: dict[str, float]) -> dict:
-    """按 A5 基线门槛 + 平局规则裁决，并给出路由开关建议（纯函数）。"""
+    """按「都不用」门槛 + 平局规则裁决，并给出路由开关建议（纯函数）。
+
+    Args:
+        engineResults: 各臂的结果行（键 = 臂标签）。可含现役基线臂
+            ``legacy_pytesseract``（它只作基线，不参与平局裁决）。
+        thresholds: 检索门槛（``hitAt3`` 等）。**只有没带现役臂时**才用作
+            「都不用」的判据（那时它是跨语料的 A5 边际阈值）。
+    """
 
     a5Floor = float(thresholds.get("hitAt3", 0.0))
     engineNames = list(engineResults)
-    if len(engineNames) == 1:
-        only = engineNames[0]
-        belowFloor = float(engineResults[only]["metrics"]["hitAt3"]) < a5Floor
-        recommendation = {
-            "parseEngineName": None if belowFloor else only,
-            "reason": (
-                f"单引擎模式（{only}）：hit@3={engineResults[only]['metrics']['hitAt3']:.4f} "
-                f"vs 基线门槛 {a5Floor:.3f}"
-            ),
-        }
+    incumbentName, incumbentHit = _incumbentBaseline(engineResults)
+    candidateNames = [name for name in engineNames if name != incumbentName]
+
+    if len(candidateNames) == 1:
+        only = candidateNames[0]
+        hit = _hitAt3(engineResults, only)
+        if incumbentHit is None:
+            belowFloor = hit < a5Floor
+            recommendation = {
+                "parseEngineName": None if belowFloor else only,
+                "reason": (
+                    f"单引擎模式（{only}）：hit@3={hit:.4f} "
+                    f"vs 基线门槛 {a5Floor:.3f}"
+                ),
+            }
+        else:
+            belowIncumbent = hit < incumbentHit
+            recommendation = {
+                "parseEngineName": None if belowIncumbent else only,
+                "reason": (
+                    f"单引擎模式（{only}）：hit@3={hit:.4f} vs 同语料现役基线"
+                    f"（{incumbentName}）hit@3={incumbentHit:.4f}"
+                ),
+            }
         return {
             "winner": "single",
             "decidedBy": "single_engine",
             "reason": f"只跑了 {only}，未进行对决",
             "a5HitAt3Floor": a5Floor,
-            "bothBelowA5Floor": belowFloor,
+            "bothBelowA5Floor": hit < a5Floor,
+            "incumbentEngine": incumbentName,
+            "incumbentHitAt3": incumbentHit,
             "recommendation": recommendation,
         }
-    if len(engineNames) != 2:
-        raise DuelError(f"裁决需要 1 或 2 个引擎结果，实际 {engineNames}")
-    a, b = engineNames
+    if len(candidateNames) != 2:
+        raise DuelError(
+            f"裁决需要 1 或 2 个候选引擎结果（现役基线臂不计入），实际 {engineNames}"
+        )
+    a, b = candidateNames
 
     def flat(engine: str) -> dict:
         result = engineResults[engine]
@@ -288,13 +447,25 @@ def decideDuel(engineResults: dict[str, dict], thresholds: dict[str, float]) -> 
 
     qualityVerdict = verdict(flat(a), flat(b), engineA=a, engineB=b)
     bothBelowFloor = all(
-        float(result["metrics"]["hitAt3"]) < a5Floor for result in engineResults.values()
+        _hitAt3(engineResults, name) < a5Floor for name in candidateNames
     )
-    if bothBelowFloor:
+    if incumbentHit is None:
+        # 无现役臂 ⇒ 只能用门槛口径（跨语料，弱口径，结论里标明）。
+        bothBelowBaseline = bothBelowFloor
+        baselineLabel = f"A5 基线门槛 {a5Floor:.3f}（跨语料边际阈值，弱口径）"
+    else:
+        bothBelowBaseline = all(
+            _hitAt3(engineResults, name) < incumbentHit for name in candidateNames
+        )
+        baselineLabel = (
+            f"同语料现役基线（{incumbentName}）hit@3={incumbentHit:.4f}"
+        )
+
+    if bothBelowBaseline:
         recommendation = {
             "parseEngineName": None,
             "reason": (
-                f"两引擎 hit@3 均低于 A5 基线门槛 {a5Floor:.3f} ⇒ 结论「都不用」，"
+                f"两引擎 hit@3 均低于{baselineLabel} ⇒ 结论「都不用」，"
                 "保留现状 pytesseract 路径（PARSE_ENGINE_URL 留空）"
             ),
         }
@@ -312,5 +483,9 @@ def decideDuel(engineResults: dict[str, dict], thresholds: dict[str, float]) -> 
         **qualityVerdict,
         "a5HitAt3Floor": a5Floor,
         "bothBelowA5Floor": bothBelowFloor,
+        "baselineBasis": "incumbent_same_corpus" if incumbentHit is not None else "a5_floor",
+        "incumbentEngine": incumbentName,
+        "incumbentHitAt3": incumbentHit,
+        "bothBelowBaseline": bothBelowBaseline,
         "recommendation": recommendation,
     }

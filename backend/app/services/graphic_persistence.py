@@ -24,8 +24,9 @@ from __future__ import annotations
 import logging
 import mimetypes
 
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.config import getSettings
 from app.domain.document_pipeline_models import (
     GRAPHIC_EVIDENCE_AUTO,
     GraphicEvidence,
@@ -35,6 +36,7 @@ from app.services.drawing_extractor import (
     DrawingExtraction,
     ExtractedGraphic,
     ExtractedMedia,
+    extractDrawings,
 )
 
 logger = logging.getLogger(__name__)
@@ -42,6 +44,10 @@ logger = logging.getLogger(__name__)
 #: 媒体对象名前缀（与源文件 ``sources/`` 内容寻址并存，不混桶内空间）。
 MEDIA_KEY_PREFIX = "media"
 _FALLBACK_CONTENT_TYPE = "application/octet-stream"
+
+#: Excel 双格式（批 2b-iii-a）：PARSE 段需同时提取绘图/媒体。
+_XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+_XLS_MIME = "application/vnd.ms-excel"
 
 _WARN_MEDIA_STORE_FAILED = (
     "媒体 {sha256} 写入对象存储失败，证据保留但 media_key 为空：{error}"
@@ -180,3 +186,66 @@ async def persistGraphics(
 
     await session.commit()
     return len(extraction.graphics)
+
+
+def _spreadsheetSourceType(mimeType: str | None, filename: str) -> str | None:
+    """Spreadsheet → ``graphic_evidence.source_type``；非 Excel ⇒ ``None``。
+
+    xlsx（OOXML）走 ``native_xlsx``；xls（BIFF8）在本批先按 ``converted_xls``
+    分支接入——真实转换由 sidecar（Task 4）完成，转换件仍走同一提取器。
+    后缀兜底：mime 常被上传端报成 octet-stream，扩展名才是稳定信号。
+    """
+    extension = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
+    if mimeType == _XLSX_MIME or extension == "xlsx":
+        return "native_xlsx"
+    if mimeType == _XLS_MIME or extension == "xls":
+        return "converted_xls"
+    return None
+
+
+async def persistSpreadsheetGraphics(
+    session_factory: async_sessionmaker[AsyncSession],
+    *,
+    versionId: int,
+    parseRunId: int,
+    content: bytes,
+    mimeType: str | None,
+    filename: str,
+) -> None:
+    """Excel PARSE 段：提取绘图对象/媒体并落成 ``graphic_evidence``（短事务）。
+
+    提取逻辑在 ``drawing_extractor``、落表/存储逻辑在本模块的
+    ``persistGraphics``——本函数只是「提取 → 落表」的编排。Worker 只调用它，
+    不承载绘图解析细节。预算读 ``parseMedia*`` 配置；预算超限/坏包均转
+    warning（不阻塞解析）。
+    """
+    sourceType = _spreadsheetSourceType(mimeType, filename)
+    if sourceType is None:
+        return
+
+    settings = getSettings()
+    extraction = extractDrawings(
+        content,
+        maxObjects=settings.parseMediaMaxObjects,
+        maxTotalBytes=settings.parseMediaTotalMaxBytes,
+        maxSingleBytes=settings.parseMediaSingleMaxBytes,
+    )
+    for warning in extraction.warnings:
+        logger.warning("绘图提取 (%s)：%s", filename, warning)
+    if not extraction.graphics:
+        return
+
+    async with session_factory() as session:
+        count = await persistGraphics(
+            session,
+            versionId=versionId,
+            parseRunId=parseRunId,
+            extraction=extraction,
+            sourceType=sourceType,
+        )
+    logger.info(
+        "绘图证据落表 (%s)：%s 行（媒体 %s 个）",
+        filename,
+        count,
+        len(extraction.media),
+    )

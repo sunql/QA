@@ -7,7 +7,24 @@ P0 溯源地基：``Chunk.metadata`` 原本已存在但从未被填充，是现�
 
 from __future__ import annotations
 
+import hashlib
+import inspect
+
 from app.services.document_parser import TextBlock
+
+#: 切分形状标记：与切分实现源码一起进指纹，形状变化 ⇒ 指纹变化。
+_PARSER_CONFIG_MARKER = "text-blocks-v1"
+
+
+def parseConfigHash() -> str:
+    """解析/切分配置指纹：``split_by_paragraphs`` 源码 + 形状标记的 SHA-256。
+
+    用 ``inspect.getsource`` 而不是常量拼接：切分实现或其默认参数（500/50）
+    改动时指纹随之变化 ⇒ 沉在 DB 的 run 行能据此判断「这批产物是哪套切分
+    配置出的」。批 2a 恒为 ``text-blocks`` 形状。
+    """
+    source = inspect.getsource(split_by_paragraphs) + _PARSER_CONFIG_MARKER
+    return hashlib.sha256(source.encode()).hexdigest()[:64]
 
 
 class Chunk:

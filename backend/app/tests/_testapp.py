@@ -64,6 +64,7 @@ from app.api.v1 import (
     wiki_import,
     wiki_compile,
     wiki_graph,
+    workbook_review,
     evidences,
     graph,
     id_mapping,
@@ -247,6 +248,11 @@ def buildTestApp(testFactory: Any) -> FastAPI:
     # documents 的 `{documentKey}`（str）注册（与 main.py 顺序一致）。
     testApp.include_router(
         document_versions.router, prefix="/api/v1/documents", tags=["documents"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)]
+    )
+    # 作业指导书复核 API：同为 `{catalogId:int}` 路径，必须早于 documents 的
+    # `{documentKey}`（与 main.py 顺序一致）。
+    testApp.include_router(
+        workbook_review.router, prefix="/api/v1/documents", tags=["documents"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)]
     )
     # A5 检索评估只读 API：与 main.py 同位置、同 prefix/tags/依赖。
     testApp.include_router(

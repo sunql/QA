@@ -576,6 +576,7 @@ def createApp() -> FastAPI:
         document_versions,
         documents,
         embedding_provider,
+        workbook_review,
         entity_mapping,
         evaluation_report,
         evidences,
@@ -715,6 +716,11 @@ def createApp() -> FastAPI:
     # documents 的 `{documentKey}`（str）注册（_testapp.py 顺序保持一致）。
     app.include_router(
         document_versions.router, prefix="/api/v1/documents", tags=["documents"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)]
+    )
+    # 作业指导书复核 API：同为 `{catalogId:int}` 路径，必须早于 documents 的
+    # `{documentKey}`（与 _testapp.py 顺序一致）。
+    app.include_router(
+        workbook_review.router, prefix="/api/v1/documents", tags=["documents"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)]
     )
     # A5 检索评估只读 API：与 document_versions 紧邻注册（_testapp.py 顺序一致）。
     app.include_router(

@@ -33,7 +33,13 @@ COMPOSE_FILES = [REPO / "docker" / "docker-compose.yml",
                  REPO / "docker" / "docker-compose.centos.yml"]
 
 # compose 里没有 image: 字段的两个服务 —— 它们是本地 build 出来的
-BUILT_IMAGE_NAMES = ["qa-system-backend:latest", "qa-system-frontend:latest"]
+BUILT_IMAGE_NAMES = [
+    "qa-system-backend:latest",
+    "qa-system-frontend:latest",
+    # 批 2b-iii-b：parse-engine sidecar（compose 里带 image: + build，
+    # 由 build_offline_images 按 --profile parse-engine 收编进离线包）。
+    "qa-parse-engine:latest",
+]
 
 
 class _ComposeLoader(yaml.SafeLoader):
@@ -58,13 +64,19 @@ _ComposeLoader.add_multi_constructor("", _unwrapUnknownTag)
 
 
 def _composeImages() -> set[str]:
+    """默认栈（非 profile 门控）服务带 image: 字段的镜像名。
+
+    profile 门控的服务（parse-engine / document-worker 等）是灰度/本地 build
+    形态，不进默认镜像清单 —— 收编由脚本按 profile 显式处理
+    （parse-engine 见 build_offline_images 的 SIDECAR_IMAGE 收编路径）。
+    """
     images: set[str] = set()
     for path in COMPOSE_FILES:
         if not path.exists():
             continue
         data = yaml.load(path.read_text(encoding="utf-8"), Loader=_ComposeLoader)
         for svc in (data.get("services") or {}).values():
-            if "image" in svc:
+            if "image" in svc and "profiles" not in svc:
                 images.add(svc["image"])
     return images
 
@@ -109,8 +121,16 @@ def _fakeId(tag: str) -> str:
 
 
 def _defaultComposeImages() -> list[str]:
-    """compose 视角：8 个外部镜像（带 image: 字段）+ 2 个本地 build 的裸名。"""
-    return sorted(_composeImages()) + ["qa-system-backend", "qa-system-frontend"]
+    """compose 视角：默认栈镜像 + 2 个本地 build 的裸名 + sidecar（profile 收编）。
+
+    ``--profile parse-engine`` 打开后 ``config --images`` 会带上
+    ``qa-parse-engine:latest`` ——  FakeDocker 的回放清单要同形。
+    """
+    return (
+        sorted(_composeImages())
+        + ["qa-system-backend", "qa-system-frontend"]
+        + [mod.SIDECAR_IMAGE]
+    )
 
 
 def _localImages() -> list[str]:
@@ -170,7 +190,7 @@ def test_filterPackaged_dedupes_repeated_names():
 
 
 def test_collectDigests_emits_one_line_per_tag():
-    """重复 tag 必须只出一行（Step 5 门禁 3 是 n -eq 11，多一行就挂）。"""
+    """重复 tag 必须只出一行（Step 5 门禁 3 按行数硬断言，多一行就挂）。"""
     def fakeInspect(tag: str) -> str:
         return "sha256:d9e853e87e55aaaa"
 
@@ -181,7 +201,7 @@ def test_collectDigests_emits_one_line_per_tag():
 def test_collectDigests_strips_sha256_prefix_and_truncates_to_12():
     """inspect 的 {{.Id}} 是 64 位带 sha256: 前缀的，
     而 Step 5 消费侧的 docker images 给的是 12 位无前缀 ——
-    两步（去前缀 + 截断）少做任何一步，11 行全部对不上 ⇒ DIGEST-MISMATCH 假红。"""
+    两步（去前缀 + 截断）少做任何一步，全部行对不上 ⇒ DIGEST-MISMATCH 假红。"""
     def fakeInspect(tag: str) -> str:
         return "sha256:70303b0ef676bbbb"
 
@@ -238,8 +258,9 @@ def test_images_constant_is_the_nine_external_images():
     )
 
 
-def test_min_image_count_is_eleven():
-    assert MIN_IMAGE_COUNT == 11
+def test_min_image_count_is_twelve():
+    """9 外部 + 3 本地 build（backend / frontend / parse-engine sidecar）。"""
+    assert MIN_IMAGE_COUNT == 12
 
 
 def test_platform_is_amd64():
@@ -340,7 +361,7 @@ def test_pipeline_never_uses_compose_images_q():
 
 
 def test_pipeline_collects_digests_only_for_packaged_images():
-    """digests 只记打包的那 11 个 —— 联网构建机跑着开发栈，
+    """digests 只记打包的那 12 个 —— 联网构建机跑着开发栈，
     `docker images` 全量导出必然让 Step 5 门禁 2 假红。"""
     docker = FakeDocker(
         composeImages=_defaultComposeImages(),
@@ -369,7 +390,7 @@ def test_pipeline_reports_missing_built_images_with_readable_error():
 
 def test_pipeline_rejects_short_digest_list():
     """digests 行数不足时必须硬失败 —— 空/短清单会让下游比对「空空如也 ⇒ 通过」。"""
-    # 只 build 出来 1 个镜像 ⇒ 打包 10 个 < 11 ⇒ 行数硬断言必须拦住
+    # 只 build 出来 1 个镜像 ⇒ 打包 10 个 < 12 ⇒ 行数硬断言必须拦住
     docker = FakeDocker(composeImages=sorted(_composeImages()) + ["qa-system-backend"],
                         localImages=sorted(mod.IMAGES) + ["qa-system-backend:latest"])
     with pytest.raises(RuntimeError) as exc:
@@ -385,6 +406,52 @@ def test_pipeline_build_command_carries_platform_env():
     buildEnvs = [env for args, env in docker.calls
                  if args[:2] == ["docker", "compose"] and "build" in args]
     assert buildEnvs and buildEnvs[0]["DOCKER_DEFAULT_PLATFORM"] == PLATFORM
+
+
+# ------------------------------------------------------- parse-engine 收编
+# （批 2b-iii-b 前置：sidecar 镜像此前被 profile 门控挡在离线包外）
+
+
+def test_compose_images_command_enables_parse_engine_profile():
+    """`config --images` 不带 profile 时 parse-engine 被门控 ⇒ 镜像名缺失。
+
+    必须显式 `--profile parse-engine`，否则 sidecar 镜像不进打包清单。"""
+    args = mod.composeImagesCommand()
+    assert "--profile" in args
+    assert args[args.index("--profile") + 1] == "parse-engine"
+    assert "config" in args and "--images" in args
+
+
+def test_sidecar_build_command_targets_parse_engine_with_profile():
+    """sidecar 镜像本地 build：经 compose 同一姿态（profile + service 名）。"""
+    args = mod.sidecarBuildCommand()
+    assert args[:2] == ["docker", "compose"]
+    assert "--profile" in args
+    assert args[args.index("--profile") + 1] == "parse-engine"
+    assert "build" in args
+    assert args[-1] == "parse-engine"
+    # 与 backend/frontend 同一教训：compose build 没有 --platform flag
+    assert "--platform" not in args
+
+
+def test_pipeline_builds_and_packages_parse_engine_image():
+    """全流程：sidecar 被 build、被收进 builtTar、digest 有它一行。"""
+    docker = FakeDocker(composeImages=_defaultComposeImages(),
+                        localImages=_localImages())
+    bundle = mod.collectOfflineImages(docker, "/tmp/qa-out", tag="20260101-0000")
+
+    buildTargets = [args[-1] for args, _ in docker.calls
+                    if args[:2] == ["docker", "compose"] and "build" in args]
+    assert "parse-engine" in buildTargets
+
+    assert mod.SIDECAR_IMAGE in bundle.packaged
+    assert mod.SIDECAR_IMAGE in bundle.built
+
+    saves = [args for args in docker.commands() if args[:2] == ["docker", "save"]]
+    assert mod.SIDECAR_IMAGE in saves[1][4:]
+
+    digestNames = {line.split(" ")[0] for line in bundle.digests}
+    assert mod.SIDECAR_IMAGE in digestNames
 
 
 # ------------------------------------------------------------------ 产物文件

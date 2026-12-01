@@ -199,8 +199,12 @@ services:
   #   - ENABLE_AGENT_ORCHESTRATION=true 只写在这里（Worker 侧）；
   #     backend 侧的 flag 仍由 docker/.env 控制 ⇒ 默认不暴露编排路由（默认下线）；
   #   - 与 backend 同源构建（同一 Dockerfile + 同一 build context），**不写 image: 键**
-  #     —— 与 backend / frontend 同为「本地 build 的服务」，compose 里带 image: 的
-  #     一律是外部镜像（build_offline_images.py 的 IMAGES 清单按这个约定维护）。
+  #     —— 与 backend / frontend 同为「本地 build 的服务」。
+  #     ⚠️ 例外（批 2b-iii-b 修正）：带 image: 的不全然是外部镜像 —— profile 门控的
+  #     parse-engine（qa-parse-engine:latest）与 document-worker（qa-backend:offline）
+  #     也是本地 build、只是显式钉了镜像名；build_offline_images.py 的 IMAGES 清单
+  #     只收默认栈的外部镜像，本地 build 按 compose build 收编（parse-engine 走
+  #     `--profile parse-engine`，见该脚本的 SIDECAR_IMAGE 收编路径）。
   #     镜像名由 compose 自动派生（qa-system-agent-orchestration-worker，
   #     跨 compose 版本可能是下划线），离线部署时以目标机
   #     `docker compose --profile agent-orchestration config --images` 的输出为准。

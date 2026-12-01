@@ -19,6 +19,7 @@ import pytest
 from app.services.parse_engine_client import (
     EngineUnavailableError,
     computeReadTimeoutS,
+    convertXls,
     parsePages,
 )
 
@@ -252,6 +253,111 @@ def test_read_timeout_slack_scales_with_page_budget() -> None:
 
     assert computeReadTimeoutS(pageTimeoutS=180.0, docTimeoutS=1200.0) == 1380.0
     assert computeReadTimeoutS(pageTimeoutS=0.1, docTimeoutS=0.2) == pytest.approx(0.3)
+
+
+# ---------------------------------------------------------------------------
+# /convert-xls（批 2b-iii-b 前置：worker BIFF8 接线）
+#
+# 契约（docker/parse_engine/main.py）：POST /convert-xls {"xls_b64"} →
+# {"xlsx_b64", "warnings"}。不可达归类与 /parse 同一口径 ⇒
+# EngineUnavailableError（worker 据此回退 legacy 路径，不判文档失败）。
+# ---------------------------------------------------------------------------
+
+_XLS_BYTES = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"fake-biff8-payload"
+_XLSX_BYTES = b"PK\x03\x04" + b"fake-xlsx-payload"
+
+
+def test_convert_xls_posts_b64_and_returns_decoded_xlsx_bytes() -> None:
+    captured: dict[str, object] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured["path"] = request.url.path
+        body = json.loads(request.content)
+        captured["xls"] = base64.b64decode(body["xls_b64"])
+        return httpx.Response(
+            200,
+            json={
+                "xlsx_b64": base64.b64encode(_XLSX_BYTES).decode("ascii"),
+                "warnings": ["font fallback: 宋体 -> Calibri"],
+            },
+        )
+
+    result = _run(
+        convertXls(
+            _XLS_BYTES,
+            url="http://parse-engine:8100",
+            timeoutS=300,
+            transport=httpx.MockTransport(handler),
+        )
+    )
+
+    assert result == _XLSX_BYTES
+    assert captured["path"] == "/convert-xls"
+    assert captured["xls"] == _XLS_BYTES
+
+
+def test_convert_xls_http_500_raises_engine_unavailable() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(500, json={"detail": "conversion failed"})
+
+    with pytest.raises(EngineUnavailableError):
+        _run(
+            convertXls(
+                _XLS_BYTES,
+                url="http://parse-engine:8100",
+                timeoutS=300,
+                transport=httpx.MockTransport(handler),
+            )
+        )
+
+
+def test_convert_xls_missing_xlsx_b64_raises_engine_unavailable() -> None:
+    """协议形状非法（缺 xlsx_b64）⇒ EngineUnavailableError，不得 KeyError/None。"""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"warnings": []})
+
+    with pytest.raises(EngineUnavailableError):
+        _run(
+            convertXls(
+                _XLS_BYTES,
+                url="http://parse-engine:8100",
+                timeoutS=300,
+                transport=httpx.MockTransport(handler),
+            )
+        )
+
+
+def test_convert_xls_invalid_base64_raises_engine_unavailable() -> None:
+    """xlsx_b64 不是合法 base64 ⇒ EngineUnavailableError（协议形状非法）。"""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"xlsx_b64": "!!!not-base64!!!"})
+
+    with pytest.raises(EngineUnavailableError):
+        _run(
+            convertXls(
+                _XLS_BYTES,
+                url="http://parse-engine:8100",
+                timeoutS=300,
+                transport=httpx.MockTransport(handler),
+            )
+        )
+
+
+def test_convert_xls_connection_refused_raises_engine_unavailable() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("connection refused", request=request)
+
+    with pytest.raises(EngineUnavailableError):
+        _run(
+            convertXls(
+                _XLS_BYTES,
+                url="http://parse-engine:8100",
+                timeoutS=300,
+                transport=httpx.MockTransport(handler),
+            )
+        )
 
 
 # ---------------------------------------------------------------------------

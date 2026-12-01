@@ -1,9 +1,10 @@
 """离线镜像构建与交付（联网 x86_64 构建机）。
 
-把 9 个外部镜像 + 2 个本地 build 的镜像拉齐、`docker save` 成 tar，
+把 9 个外部镜像 + 3 个本地 build 的镜像（backend / frontend /
+parse-engine sidecar）拉齐、`docker save` 成 tar，
 并产出两个随包带走的文件：
     images.manifest.sha256  —— 本次产出的 tar 的校验和
-    images.digests.txt      —— 打包的那 11 个镜像的短 ID 清单
+    images.digests.txt      —— 打包的那 12 个镜像的短 ID 清单
 
 依据 docs/superpowers/specs/2026-10-22-centos7-deployment-design.md §6.1。
 
@@ -33,7 +34,7 @@ from datetime import datetime
 from typing import NamedTuple
 
 # 与 docker-compose.yml + docker-compose.centos.yml 里带 image: 字段的服务一致
-# （backend/frontend 是本地 build 出来的，不在此列）
+# （backend/frontend/parse-engine 是本地 build 出来的，不在此列）
 IMAGES = (
     "postgres:16-alpine",
     "neo4j:5.23-community",
@@ -50,8 +51,14 @@ PLATFORM = "linux/amd64"
 # docker/Dockerfile.frontend 默认走 registry.npmjs.org，内网构建会卡死
 # （qa-system-frontend-build-npm-registry）
 NPM_REGISTRY_DEFAULT = "https://registry.npmmirror.com"
-# 9 个外部镜像 + 2 个本地 build 的镜像
-MIN_IMAGE_COUNT = 11
+# 9 个外部镜像 + 3 个本地 build 的镜像（backend / frontend / parse-engine sidecar）
+MIN_IMAGE_COUNT = 12
+# parse-engine sidecar（批 2b-iii-a 落地）：compose 里由 `profiles: [parse-engine]`
+# 门控 —— 默认 `config --images` 看不到它，必须显式开 profile 才会进清单；
+# 离线包漏了它 ⇒ 生产 `PARSE_ENGINE_URL` 灰度一开 worker 就打不通 sidecar。
+SIDECAR_IMAGE = "qa-parse-engine:latest"
+SIDECAR_PROFILE = "parse-engine"
+SIDECAR_SERVICE = "parse-engine"
 OUT_DIR_DEFAULT = "/opt/qa-transfer/images"
 # compose 文件在 docker/ 下，build context 是 ..（= 仓库根）。
 # 本脚本从**仓库根**被调用、自己不 cd ⇒ 必须带 docker/ 前缀，裸文件名会
@@ -131,7 +138,7 @@ def collectDigests(packaged: "Iterable[str]", inspectFn) -> "list[str]":
 
     返回 ["<repo:tag> <12位短ID不带前缀>", ...]，按 repo:tag 排序。
     逐 tag inspect 而不是 `docker images` 全量导出：后者的输出里同一 tag
-    可能出现两行（多平台 manifest），会让 Step 5 门禁 3 的 `n -eq 11` 挂掉。
+    可能出现两行（多平台 manifest），会让 Step 5 门禁 3 的行数硬断言挂掉。
     """
     out = []
     for name in sorted(set(normalizeTag(item) for item in packaged)):
@@ -207,13 +214,31 @@ def buildEnv() -> dict:
     return env
 
 
+def sidecarBuildCommand() -> "list[str]":
+    """本地 build parse-engine sidecar（与 backend/frontend 同一 compose 姿态）。
+
+    ⚠️ 没有 --platform（compose build 无此 flag，同 buildCommand）；
+    profile 门控的服务要显式 `--profile parse-engine` 才看得见；
+    服务自身已钉 `platform: linux/amd64`，DOCKER_DEFAULT_PLATFORM 双保险。
+    """
+    args = ["docker", "compose"] + composeArgs()
+    args += ["--profile", SIDECAR_PROFILE, "build", SIDECAR_SERVICE]
+    return args
+
+
 def composeImagesCommand() -> "list[str]":
     """`config --images` 给镜像**名**（docker save 也吃名）。
 
     ⚠️ 不要用 `docker compose images -q` —— 它列出**所有**服务的镜像
     （含刚 pull 的 9 个外部镜像），离线包凭空多几个 GB。
+    ⚠️ 必须带 `--profile parse-engine`：sidecar 由 profile 门控，默认
+    `config --images` 不含它 ⇒ 离线包漏 sidecar 镜像（批 2b-iii-b 修）。
     """
-    return ["docker", "compose"] + composeArgs() + ["config", "--images"]
+    return (
+        ["docker", "compose"]
+        + composeArgs()
+        + ["--profile", SIDECAR_PROFILE, "config", "--images"]
+    )
 
 
 def localImagesCommand() -> "list[str]":
@@ -258,6 +283,7 @@ def collectOfflineImages(run, outDir: str, npmRegistry: str = NPM_REGISTRY_DEFAU
         run(pullCommand(image))
 
     run(buildCommand(npmRegistry), buildEnv())
+    run(sidecarBuildCommand(), buildEnv())
 
     composeImages = parseImageList(run(composeImagesCommand()))
     built = selectBuiltImages(composeImages, IMAGES)
@@ -283,7 +309,7 @@ def collectOfflineImages(run, outDir: str, npmRegistry: str = NPM_REGISTRY_DEFAU
 
     digests = collectDigests(packaged, lambda name: run(inspectCommand(name)))
     # ⚠️ 必须硬断言，不要只打个数字：清单为空/过短时，下游所有按它做的比对
-    # 都会「空空如也 ⇒ 通过」（假绿）。Step 5 门禁 3 是 n -eq 11。
+    # 都会「空空如也 ⇒ 通过」（假绿）。Step 5 门禁 3 的期望值以本常量为准。
     if len(digests) < MIN_IMAGE_COUNT:
         raise RuntimeError(f"images.digests.txt 只有 {len(digests)} 行，"
                            f"期望 >= {MIN_IMAGE_COUNT}")

@@ -21,12 +21,13 @@
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import mimetypes
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.config import getSettings
+from app.config import Settings, getSettings
 from app.domain.document_pipeline_models import (
     GRAPHIC_EVIDENCE_AUTO,
     GraphicEvidence,
@@ -38,11 +39,16 @@ from app.services.drawing_extractor import (
     ExtractedMedia,
     extractDrawings,
 )
+from app.services.parse_engine_client import EngineUnavailableError, convertXls
 
 logger = logging.getLogger(__name__)
 
 #: 媒体对象名前缀（与源文件 ``sources/`` 内容寻址并存，不混桶内空间）。
 MEDIA_KEY_PREFIX = "media"
+#: 原始 BIFF8 留存前缀：转换是「派生件」动作，原件必须独立可回溯
+#: （红线：内容寻址、不随文档级联删除 —— 与 sources/ 留存同一姿态）。
+ORIGINAL_XLS_PREFIX = "media/orig"
+_XLS_CONTENT_TYPE = "application/vnd.ms-excel"
 _FALLBACK_CONTENT_TYPE = "application/octet-stream"
 
 #: Excel 双格式（批 2b-iii-a）：PARSE 段需同时提取绘图/媒体。
@@ -191,8 +197,9 @@ async def persistGraphics(
 def _spreadsheetSourceType(mimeType: str | None, filename: str) -> str | None:
     """Spreadsheet → ``graphic_evidence.source_type``；非 Excel ⇒ ``None``。
 
-    xlsx（OOXML）走 ``native_xlsx``；xls（BIFF8）在本批先按 ``converted_xls``
-    分支接入——真实转换由 sidecar（Task 4）完成，转换件仍走同一提取器。
+    xlsx（OOXML）走 ``native_xlsx``；xls（BIFF8）走 ``converted_xls`` ——
+    转换由 worker 管线经 sidecar ``/convert-xls`` 完成（批 2b-iii-b 接线，
+    ``_xlsContentForExtraction``），转换件仍走同一提取器。
     后缀兜底：mime 常被上传端报成 octet-stream，扩展名才是稳定信号。
     """
     extension = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
@@ -201,6 +208,61 @@ def _spreadsheetSourceType(mimeType: str | None, filename: str) -> str | None:
     if mimeType == _XLS_MIME or extension == "xls":
         return "converted_xls"
     return None
+
+
+def _storeOriginalXls(content: bytes) -> str | None:
+    """原始 BIFF8 内容寻址落 MinIO（``media/orig/{sha256}.xls``）。
+
+    存储失败 ⇒ warning + ``None``（不阻塞后续转换；与媒体存储同一姿态）。
+    """
+    sha256 = hashlib.sha256(content).hexdigest()
+    objectName = f"{ORIGINAL_XLS_PREFIX}/{sha256}.xls"
+    try:
+        putSourceObject(objectName, content, _XLS_CONTENT_TYPE)
+    except Exception as error:  # noqa: BLE001 —— 存储抖动不毁整次解析（契约）
+        logger.warning(
+            "原始 XLS 写入对象存储失败（sha256=%s），证据提取继续：%s",
+            sha256,
+            error,
+        )
+        return None
+    return objectName
+
+
+async def _xlsContentForExtraction(
+    content: bytes, *, filename: str, settings: Settings
+) -> bytes:
+    """BIFF8 → 供提取的 xlsx 字节（worker 管线 sidecar 转换）。
+
+    顺序红线：**先**留存原件（``_storeOriginalXls``），再尝试转换 ——
+    转换失败不得丢原件。
+
+    - ``PARSE_ENGINE_URL`` 未配置（灰度关闭）⇒ warning + 回退原件；
+    - sidecar 不可达 / 转换失败（``EngineUnavailableError``）⇒ warning +
+      回退原件（legacy 路径：原始 BIFF8 字节不是 zip ⇒ 提取器产出
+      0 条绘图 + 自身 non-zip warning，与 2b-iii-a 现状逐字节一致）。
+    """
+    _storeOriginalXls(content)
+    if not settings.parseEngineUrl:
+        logger.warning(
+            "XLS 绘图提取 (%s)：PARSE_ENGINE_URL 未配置，跳过转换（灰度关闭），"
+            "回退 legacy 路径",
+            filename,
+        )
+        return content
+    try:
+        return await convertXls(
+            content,
+            url=settings.parseEngineUrl,
+            timeoutS=settings.parseConvertTimeoutS,
+        )
+    except EngineUnavailableError as error:
+        logger.warning(
+            "XLS 转换失败（%s），回退 legacy 路径（原始 BIFF8 不产生绘图证据）：%s",
+            filename,
+            error,
+        )
+        return content
 
 
 async def persistSpreadsheetGraphics(
@@ -218,14 +280,22 @@ async def persistSpreadsheetGraphics(
     ``persistGraphics``——本函数只是「提取 → 落表」的编排。Worker 只调用它，
     不承载绘图解析细节。预算读 ``parseMedia*`` 配置；预算超限/坏包均转
     warning（不阻塞解析）。
+
+    .xls（BIFF8）先经 sidecar 转换（见 ``_xlsContentForExtraction``），
+    转换件走既有提取路径不变（``source_type=converted_xls``）。
     """
     sourceType = _spreadsheetSourceType(mimeType, filename)
     if sourceType is None:
         return
 
     settings = getSettings()
+    extractContent = content
+    if sourceType == "converted_xls":
+        extractContent = await _xlsContentForExtraction(
+            content, filename=filename, settings=settings
+        )
     extraction = extractDrawings(
-        content,
+        extractContent,
         maxObjects=settings.parseMediaMaxObjects,
         maxTotalBytes=settings.parseMediaTotalMaxBytes,
         maxSingleBytes=settings.parseMediaSingleMaxBytes,

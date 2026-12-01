@@ -249,3 +249,98 @@ async def parsePages(
         engine=str(payload.get("engine") or engine),
         warnings=warnings,
     )
+
+
+# ---------------------------------------------------------------------------
+# /convert-xls（批 2b-iii-b 前置：worker BIFF8 接线）
+# ---------------------------------------------------------------------------
+
+#: 连接/池超时上限（秒）：转换是大文件往返，connect/pool 只需够建连。
+_CONVERT_CONNECT_TIMEOUT_CAP_S = 10.0
+
+_CONVERT_PATH = "/convert-xls"
+
+
+async def convertXls(
+    xlsBytes: bytes,
+    *,
+    url: str,
+    timeoutS: float,
+    transport: httpx.AsyncBaseTransport | None = None,
+) -> bytes:
+    """BIFF8 → XLSX 转换（sidecar ``POST /convert-xls``），返回转换件字节。
+
+    契约（与 ``docker/parse_engine/main.py`` 一致）::
+
+        POST /convert-xls {"xls_b64": "<base64 BIFF8>"}
+        → {"xlsx_b64": "<base64 XLSX>", "warnings": [str]}
+
+    不可达归类与 :func:`parsePages` 同一口径：连接拒绝 / 超时 / 非 200 /
+    协议形状非法（缺 ``xlsx_b64`` / 非法 base64 / 空字节）⇒
+    ``EngineUnavailableError`` —— worker 据此回退 legacy 路径
+    （原始 BIFF8 不产生绘图证据），而不是把整份文档判失败。
+
+    sidecar 转换自身有 ``PARSE_CONVERT_TIMEOUT_S`` 的整档预算（300s 默认）；
+    这里没有「已完成部分结果」可保全（转换是原子成败），故 read 直接取
+    预算值即可，不需要 parsePages 那「read > 整档预算」的余量。
+
+    Args:
+        xlsBytes: 原始 BIFF8 工作簿字节
+        url: sidecar 基地址（``PARSE_ENGINE_URL``）
+        timeoutS: 转换预算（秒），读/写超时按它取；connect/pool 收窄到 ≤10s
+        transport: 测试注入点（httpx MockTransport）
+
+    Raises:
+        EngineUnavailableError: 连接拒绝 / 超时 / 非 200 / 协议形状非法
+    """
+
+    connectTimeout = min(_CONVERT_CONNECT_TIMEOUT_CAP_S, float(timeoutS))
+    timeout = httpx.Timeout(
+        connect=connectTimeout,
+        read=float(timeoutS),
+        write=float(timeoutS),
+        pool=connectTimeout,
+    )
+    body = {"xls_b64": base64.b64encode(xlsBytes).decode("ascii")}
+    # trust_env=False：与 parsePages 同一理由（内网服务，拒绝系统/环境代理）。
+    try:
+        async with httpx.AsyncClient(
+            base_url=url.rstrip("/"),
+            timeout=timeout,
+            transport=transport,
+            trust_env=False,
+        ) as client:
+            response = await client.post(_CONVERT_PATH, json=body)
+    except httpx.HTTPError as exc:
+        raise EngineUnavailableError(
+            f"sidecar request failed: {type(exc).__name__}: {exc}"
+        ) from exc
+
+    if response.status_code != 200:
+        raise EngineUnavailableError(
+            f"sidecar returned HTTP {response.status_code}: {response.text[:200]}"
+        )
+    try:
+        payload = response.json()
+    except ValueError as exc:
+        raise EngineUnavailableError(f"sidecar returned invalid JSON: {exc}") from exc
+    if not isinstance(payload, dict):
+        raise EngineUnavailableError("sidecar payload is not a JSON object")
+
+    xlsxB64 = payload.get("xlsx_b64")
+    if not isinstance(xlsxB64, str):
+        raise EngineUnavailableError("sidecar payload xlsx_b64 is not a string")
+    try:
+        xlsxBytes = base64.b64decode(xlsxB64.encode("ascii"), validate=True)
+    except ValueError as exc:
+        raise EngineUnavailableError(
+            f"sidecar payload xlsx_b64 is not valid base64: {exc}"
+        ) from exc
+    if not xlsxBytes:
+        raise EngineUnavailableError("sidecar returned an empty xlsx payload")
+
+    rawWarnings = payload.get("warnings") or []
+    if isinstance(rawWarnings, list):
+        for warning in rawWarnings:
+            logger.warning("sidecar /convert-xls warning: %s", warning)
+    return xlsxBytes

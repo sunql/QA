@@ -23,7 +23,7 @@
 - **前置 F-p2（offline-profile）**：`build_offline_images.py` 按 profile 收编 `qa-parse-engine:latest` 或 compose 显式 image 名路径；修正 compose 误导注释
 - **图片 OCR 文本接线**：媒体 → sidecar `/ocr-image` → 文本写入 `graphic_evidence.extracted_text`（OCR 前缀区分），管线内每媒体一次（预算内）
 - **五样本金标准验收**：001 stamping / 002-004 injection / 005 assembly_packaging 识别正确；E245 重复图5 = 多行共存；OP30/OP35 重复页码 ⇒ DUPLICATE_PAGE；P145 称重频次 ⇒ PARAM_CONFLICT
-- A5 回归不退步；无前端框架变化（复核页走批 1 抽屉模式）；TS strict 无 any 不用 `.at()`；backend 依赖冻结（模板配置是数据不是依赖）
+- A5 回归不退步；无前端框架变化（复核页=独立路由页 `/documents/workbook-review/:catalogId`，Task 6 Files 钉死 `App.tsx` + route；面板视觉沿用批 1 抽屉的左右对照风格——2026-12-01 审查裁决：brief 的 Files 覆盖设计稿「抽屉」措辞）；TS strict 无 any 不用 `.at()`；backend 依赖冻结（模板配置是数据不是依赖）
 - 真实 PG（`TEST_DATABASE_URL` → `qa_metadata_test_sdd:5433`，`TEST_NEO4J_URI=bolt://localhost:7688`）；`camelCase` 函数、`UPPER_SNAKE_CASE` 常量；fail-fast；单文件 ≤800 行；ruff 只查改动文件
 - 基线红不算：catalog 2 匿名 403、ruff B008/document_parser 8、alembic check 3 红、`test_orm_check_constraints` 3 红、`documents.py` 1044 行/document_worker 893 行（既有轨迹，不恶化即可）
 

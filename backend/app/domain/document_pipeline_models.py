@@ -392,6 +392,21 @@ GRAPHIC_RELATION_CONFIRMED = "CONFIRMED"
 GRAPHIC_RELATION_REJECTED = "REJECTED"
 GRAPHIC_RELATION_CHECK = "review_status IN ('CANDIDATE','CONFIRMED','REJECTED')"
 
+#: 问题代码（批 2b-iii-b，CHECK 与迁移 0185 逐字一致；全枚举一次钉死）
+WORKBOOK_ISSUE_MISSING_FIELD = "MISSING_FIELD"
+WORKBOOK_ISSUE_IMAGE_MISMATCH = "IMAGE_MISMATCH"
+WORKBOOK_ISSUE_PARAM_CONFLICT = "PARAM_CONFLICT"
+WORKBOOK_ISSUE_POSSIBLE_MISSING_PAGE = "POSSIBLE_MISSING_PAGE"
+WORKBOOK_ISSUE_DUPLICATE_PAGE = "DUPLICATE_PAGE"
+WORKBOOK_ISSUE_CHECK = (
+    "issue_code IN ('MISSING_FIELD','IMAGE_MISMATCH','PARAM_CONFLICT',"
+    "'POSSIBLE_MISSING_PAGE','DUPLICATE_PAGE')"
+)
+#: 问题复核状态（OPEN 待处理 / RESOLVED 已解决）
+WORKBOOK_REVIEW_OPEN = "OPEN"
+WORKBOOK_REVIEW_RESOLVED = "RESOLVED"
+WORKBOOK_REVIEW_CHECK = "review_status IN ('OPEN','RESOLVED')"
+
 
 class GraphicEvidence(Base, TimestampMixin):
     """绘图及证据（Excel 作业指导书，批 2b-iii-a）。
@@ -629,3 +644,96 @@ class InspectionItem(Base, TimestampMixin):
     reaction_plan: Mapped[str | None] = mapped_column(sa.String(512), nullable=True)
     #: 记录要求
     record_requirement: Mapped[str | None] = mapped_column(sa.String(512), nullable=True)
+
+
+class WorkbookTemplate(Base, TimestampMixin):
+    """声明式模板配置（批 2b-iii-b，0185）。
+
+    一行 = 一种作业指导书版式（stamping 冲压 / injection 注塑 /
+    assembly_packaging 装配包装）。匹配 = 表头词组命中打分
+    （``locate_phrases``）；新车间版式 = 加配置不改代码（spec §模板机制）。
+    ``column_map``（列名 → 契约字段映射）/``step_band_rule``（行带定义）
+    的内部结构**本批不定死**：落 ``{"version": 1}`` 占位，2b-iii 后续按
+    真实样本迭代（语义由 Task 3 关联层解释）。
+    """
+
+    __tablename__ = "workbook_template"
+
+    __table_args__ = (
+        sa.Index("uq_workbook_template_key", "template_key", unique=True),
+    )
+
+    id: Mapped[int] = mapped_column(BigIntPk, primary_key=True, autoincrement=True)
+    #: 版式键（stamping / injection / assembly_packaging；UNIQUE）
+    template_key: Mapped[str] = mapped_column(sa.String(64), nullable=False)
+    #: 显示名（冲压 / 注塑 / 装配包装）
+    template_name: Mapped[str] = mapped_column(sa.String(128), nullable=False)
+    #: 定位词组列表（表头命中打分用；非空 JSONB）
+    locate_phrases: Mapped[list] = mapped_column(JSONB, nullable=False)
+    #: 列名 → 契约字段映射（含容量/频次拆分规则；可空 JSONB 占位，
+    #: none_as_null 保证 None 落 SQL NULL）
+    column_map: Mapped[dict | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
+    #: 行带定义（步骤编号列 + 合并范围 → 父工步行带；可空 JSONB 占位）
+    step_band_rule: Mapped[dict | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
+    #: 图号正则（默认 ``图\d+``；可空——新版式可自定义）
+    figure_pattern: Mapped[str | None] = mapped_column(sa.String(64), nullable=True)
+    #: 亲和度打分参与开关（默认参与）
+    enabled: Mapped[bool] = mapped_column(
+        sa.Boolean, nullable=False, default=True
+    )
+
+
+class WorkbookIssue(Base, TimestampMixin):
+    """问题代码（批 2b-iii-b，0185；Worker 管线落行，复核页逐条 RESOLVED）。
+
+    一行 = 一个解析问题（缺字段 / 图文不匹配 / 参数冲突 / 疑似缺页 /
+    重复页）。``block_id`` 可空：run 级问题（如缺页）不挂具体块。
+    ``detail`` 存问题描述/位置/冲突值（可空 JSONB，none_as_null）。
+    """
+
+    __tablename__ = "workbook_issue"
+
+    __table_args__ = (
+        sa.CheckConstraint(WORKBOOK_ISSUE_CHECK, name="ck_workbook_issue_code"),
+        sa.CheckConstraint(
+            WORKBOOK_REVIEW_CHECK, name="ck_workbook_issue_review_status",
+        ),
+        sa.ForeignKeyConstraint(
+            ["version_id"],
+            ["document_version.id"],
+            name="fk_workbook_issue_version",
+            ondelete="RESTRICT",
+        ),
+        sa.ForeignKeyConstraint(
+            ["parse_run_id"],
+            ["document_parse_run.id"],
+            name="fk_workbook_issue_parse_run",
+            ondelete="RESTRICT",
+        ),
+        sa.ForeignKeyConstraint(
+            ["block_id"],
+            ["document_block.id"],
+            name="fk_workbook_issue_block",
+            ondelete="RESTRICT",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(BigIntPk, primary_key=True, autoincrement=True)
+    version_id: Mapped[int] = mapped_column(BigIntFk, nullable=False)
+    parse_run_id: Mapped[int] = mapped_column(BigIntFk, nullable=False)
+    #: 关联的问题块（document_block.id）；run 级问题为 NULL
+    block_id: Mapped[int | None] = mapped_column(BigIntFk, nullable=True)
+    #: 问题代码（CHECK 五类）
+    issue_code: Mapped[str] = mapped_column(sa.String(32), nullable=False)
+    #: 问题描述/位置/冲突值（可空 JSONB，none_as_null）
+    detail: Mapped[dict | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
+    #: 复核状态：OPEN（待处理）/ RESOLVED（已解决）
+    review_status: Mapped[str] = mapped_column(
+        sa.String(16), nullable=False, default=WORKBOOK_REVIEW_OPEN
+    )

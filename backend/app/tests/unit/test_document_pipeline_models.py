@@ -24,6 +24,8 @@ from app.domain.document_pipeline_models import (
     InspectionItem,
     ProcessStep,
     RetrievalEvalRun,
+    WorkbookIssue,
+    WorkbookTemplate,
 )
 
 #: 部分唯一索引谓词（与迁移 0175 / test_orm_schema_ssot.py 同口径逐字一致）
@@ -415,4 +417,76 @@ def test_inspection_item_restrict_fks() -> None:
     _assertRestrictFk(InspectionItem, "fk_inspection_item_version", "document_version")
     _assertRestrictFk(InspectionItem, "fk_inspection_item_parse_run", "document_parse_run")
     _assertRestrictFk(InspectionItem, "fk_inspection_item_process_step", "process_step")
+
+
+# ---------------------------------------------------------------------------
+# 批 2b-iii-b（0185）：声明式模板配置 + 问题代码
+# ---------------------------------------------------------------------------
+
+_WORKBOOK_ISSUE_ENUM = (
+    "issue_code IN ('MISSING_FIELD','IMAGE_MISMATCH','PARAM_CONFLICT',"
+    "'POSSIBLE_MISSING_PAGE','DUPLICATE_PAGE')"
+)
+_WORKBOOK_REVIEW_ENUM = "review_status IN ('OPEN','RESOLVED')"
+
+
+def test_workbook_template_fields_exist() -> None:
+    """声明式模板配置：字段集与 spec §数据模型逐字一致。"""
+    cols = {c.name for c in WorkbookTemplate.__table__.columns}
+    assert cols == {
+        "id", "template_key", "template_name", "locate_phrases",
+        "column_map", "step_band_rule", "figure_pattern", "enabled",
+        "created_time", "updated_time",
+    }
+
+
+def test_workbook_template_key_unique_and_jsonb_rules() -> None:
+    """template_key 必须 UNIQUE（新车间版式 = 加配置不改代码）。
+
+    JSONB：locate_phrases 非空；column_map/step_band_rule 可空且
+    none_as_null=True（本批占位 {"version": 1}，内部结构 2b-iii 后续按
+    真实样本迭代，不在这批定死）。
+    """
+    table = WorkbookTemplate.__table__
+    keyIdx = next(
+        (i for i in table.indexes
+         if i.unique and {c.name for c in i.columns} == {"template_key"}),
+        None,
+    )
+    assert keyIdx is not None, "template_key 必须 UNIQUE"
+    cols = _columns(WorkbookTemplate)
+    assert cols["enabled"].default.arg is True, "enabled 默认 True（参与亲和度打分）"
+    assert cols["locate_phrases"].nullable is False
+    assert cols["locate_phrases"].type.__class__.__name__ == "JSONB"
+    for name in ("column_map", "step_band_rule"):
+        assert cols[name].nullable is True, f"{name} 可空（本批占位）"
+        assert cols[name].type.none_as_null is True, f"{name} 必须 none_as_null=True"
+
+
+def test_workbook_issue_fields_checks_and_jsonb() -> None:
+    """问题代码表：CHECK 枚举逐字钉住 + detail 可空 JSONB none_as_null。"""
+    cols = {c.name for c in WorkbookIssue.__table__.columns}
+    assert cols == {
+        "id", "version_id", "parse_run_id", "block_id", "issue_code",
+        "detail", "review_status", "created_time", "updated_time",
+    }
+    assert str(_checkByName(WorkbookIssue,
+                            "ck_workbook_issue_code").sqltext) == (
+        _WORKBOOK_ISSUE_ENUM
+    ), "issue_code CHECK 枚举串与契约不一致（ORM 侧）"
+    assert str(_checkByName(WorkbookIssue,
+                            "ck_workbook_issue_review_status").sqltext) == (
+        _WORKBOOK_REVIEW_ENUM
+    ), "review_status CHECK 枚举串与契约不一致（ORM 侧）"
+    cols2 = _columns(WorkbookIssue)
+    assert cols2["review_status"].default.arg == "OPEN", "review_status 默认 OPEN"
+    assert cols2["block_id"].nullable is True, "block_id 可空（run 级问题不挂块）"
+    assert cols2["detail"].nullable is True
+    assert cols2["detail"].type.none_as_null is True, "detail 必须 none_as_null=True"
+
+
+def test_workbook_issue_restrict_fks() -> None:
+    _assertRestrictFk(WorkbookIssue, "fk_workbook_issue_version", "document_version")
+    _assertRestrictFk(WorkbookIssue, "fk_workbook_issue_parse_run", "document_parse_run")
+    _assertRestrictFk(WorkbookIssue, "fk_workbook_issue_block", "document_block")
 

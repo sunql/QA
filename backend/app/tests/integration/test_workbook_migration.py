@@ -333,7 +333,19 @@ async def test_migration_check_constraints_enforced(client, dbSession) -> None:
     )
     assert isSqlNull is True
 
-    # 负例 1：issue_code 非五类枚举 ⇒ ck_workbook_issue_code
+    # 正例 1b：UNKNOWN_TEMPLATE（0186 扩展枚举）合法
+    await dbSession.execute(
+        text(
+            "INSERT INTO workbook_issue "
+            "(version_id, parse_run_id, issue_code, detail) "
+            "VALUES (:version_id, :run_id, 'UNKNOWN_TEMPLATE', "
+            " '{\"status\":\"UNKNOWN\"}'::jsonb)"
+        ),
+        {"version_id": versionId, "run_id": runId},
+    )
+    await dbSession.commit()
+
+    # 负例 1：issue_code 非六类枚举 ⇒ ck_workbook_issue_code
     with pytest.raises(IntegrityError, match="ck_workbook_issue_code"):
         await dbSession.execute(
             text(

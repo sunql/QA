@@ -11,8 +11,9 @@ zipfile 注入 DrawingML 变体），保证夹具与 Task 2 的单测同源。
 2. Task 2 交接裁决：`object_id=None` ⇒ 合成确定性占位符（不跳过证据）；
    `absoluteAnchor` 的 `cell_range=""` 合法；`sheet_index` 0-based ⇒ `page` +1；
 3. MinIO 写入失败 ⇒ 证据仍落库，`media_key=None` + warning（存储抖动不毁 parse）；
-4. `deleteDocument` 级联按 RESTRICT 删除序：inspection_item → process_step →
-   graphic_relation → graphic_evidence → block → run → version（缺一跳恒 500）；
+4. `deleteDocument` 级联按 RESTRICT 删除序：workbook_issue → inspection_item →
+   process_step → graphic_relation → graphic_evidence → block → run → version
+   （缺一跳恒 500）；
 5. Worker PARSE 段对 xlsx 调用提取 + 落表（`run.engine` 不动）。
 """
 
@@ -37,10 +38,17 @@ from app.domain.document_pipeline_models import (
     GraphicRelation,
     InspectionItem,
     ProcessStep,
+    WorkbookIssue,
 )
 from app.domain.models import DocumentCatalog
-from app.services.drawing_extractor import extractDrawings
+from app.services.drawing_extractor import (
+    DrawingExtraction,
+    ExtractedGraphic,
+    ExtractedMedia,
+    extractDrawings,
+)
 from app.services.graphic_persistence import persistGraphics
+from app.services.parse_engine_client import OcrImageError
 from app.tests import _pg_support
 
 # 合成 xlsx 辅助与 Task 2 单测同源（openpyxl 骨架 + zipfile 注入 DrawingML）。
@@ -334,6 +342,95 @@ async def test_persist_graphics_keeps_evidence_when_minio_put_fails(
     )
 
 
+async def test_ocr_per_image_fault_continues_remaining_media(
+    dbSession: AsyncSession,
+    fakeMinio: _FakeMinio,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """单图 OCR 失败（4xx/413/payload error）只跳过该图，后续媒体照常 OCR。
+
+    ``[corrupt, good1, good2]``：corrupt 抛 ``OcrImageError`` ⇒ warning + continue；
+    good1/good2 仍各 OCR 一次 —— 不得因一张坏图丢掉全部 OCR 文本
+    （否则关联层会冒出假的 IMAGE_MISMATCH）。
+    """
+
+    import hashlib
+    from types import SimpleNamespace
+
+    versionId, runId = await _seedVersionRun(dbSession)
+    corrupt = b"corrupt-image"
+    good1 = b"good-image-1"
+    good2 = b"good-image-2"
+
+    def media(data: bytes) -> ExtractedMedia:
+        return ExtractedMedia(
+            media_bytes=data,
+            media_sha256=hashlib.sha256(data).hexdigest(),
+            media_size=len(data),
+            suggested_ext="png",
+        )
+
+    def graphic(objectId: str, data: bytes) -> ExtractedGraphic:
+        return ExtractedGraphic(
+            sheet_index=0,
+            sheet_name="S",
+            cell_range="A1",
+            anchor_type="one_cell",
+            object_id=objectId,
+            page_coords={},
+            object_role="pic",
+            text_fragments=[],
+            media_sha256=hashlib.sha256(data).hexdigest(),
+        )
+
+    extraction = DrawingExtraction(
+        graphics=[
+            graphic("1", corrupt),
+            graphic("2", good1),
+            graphic("3", good2),
+        ],
+        media=[media(corrupt), media(good1), media(good2)],
+        warnings=[],
+    )
+
+    calls: list[bytes] = []
+
+    async def fakeOcr(imageBytes: bytes, *, url: str, timeoutS: float) -> str:
+        if imageBytes == corrupt:
+            raise OcrImageError("HTTP 413: image too large")
+        calls.append(imageBytes)
+        return f"text-{imageBytes.decode()}"
+
+    monkeypatch.setattr(
+        "app.services.graphic_persistence.ocrImage", fakeOcr
+    )
+    monkeypatch.setattr(
+        "app.services.graphic_persistence.getSettings",
+        lambda: SimpleNamespace(
+            parseEngineUrl="http://parse-engine:8100", parsePageTimeoutS=20
+        ),
+    )
+    caplog.set_level(logging.WARNING, logger=_LOGGER)
+
+    await persistGraphics(
+        dbSession,
+        versionId=versionId,
+        parseRunId=runId,
+        extraction=extraction,
+        sourceType="native_xlsx",
+    )
+
+    rows = await _evidenceRows(dbSession, runId)
+    assert rows[0].extracted_text is None, "坏图不得伪造 OCR 文本"
+    assert rows[1].extracted_text == "[OCR] text-good-image-1"
+    assert rows[2].extracted_text == "[OCR] text-good-image-2"
+    assert calls == [good1, good2], "后续媒体必须继续尝试"
+    assert any(
+        "OCR" in record.getMessage() for record in caplog.records
+    ), "坏图必须留 warning"
+
+
 # ---------------------------------------------------------------------------
 # 删除级联（RESTRICT 全序）
 # ---------------------------------------------------------------------------
@@ -395,6 +492,16 @@ async def test_delete_document_cascades_all_new_workinstruction_tables(
             version_id=version.id, parse_run_id=run.id,
             process_step_id=step.id, item_name="外观检查",
         ),
+        # 批 2b-iii-b Task 4 首个写入方：块级 + run 级（block_id=NULL）问题
+        # 都挂 version/run RESTRICT FK，删文档时若不先清 ⇒ 删 block/run 500。
+        WorkbookIssue(
+            version_id=version.id, parse_run_id=run.id, block_id=block.id,
+            issue_code="IMAGE_MISMATCH", detail={"figure_no": "图9"},
+        ),
+        WorkbookIssue(
+            version_id=version.id, parse_run_id=run.id, block_id=None,
+            issue_code="UNKNOWN_TEMPLATE", detail={"status": "UNKNOWN"},
+        ),
     ])
     # catalog 发布指针指向该版本（真实路径几乎总有指针；删前须先置 NULL）
     catalog = await dbSession.get(DocumentCatalog, docId)
@@ -408,8 +515,8 @@ async def test_delete_document_cascades_all_new_workinstruction_tables(
 
     # 全部新表/解析产物/版本随之清空（任何一跳缺失都会 FK RESTRICT 500）
     for model in (
-        InspectionItem, ProcessStep, GraphicRelation, GraphicEvidence,
-        DocumentBlock, DocumentParseRun, DocumentVersion,
+        WorkbookIssue, InspectionItem, ProcessStep, GraphicRelation,
+        GraphicEvidence, DocumentBlock, DocumentParseRun, DocumentVersion,
     ):
         remaining = (
             await dbSession.execute(select(model))

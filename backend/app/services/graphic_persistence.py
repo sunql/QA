@@ -44,6 +44,7 @@ from app.services.drawing_extractor import (
 )
 from app.services.parse_engine_client import (
     EngineUnavailableError,
+    OcrImageError,
     convertXls,
     ocrImage,
 )
@@ -162,8 +163,9 @@ async def _ocrMediaTexts(
 
     预算：媒体集合已被 ``extractDrawings`` 的 ``parseMedia*`` 预算截断，
     这里按去重后的媒体逐个调用，每个恰一次。``PARSE_ENGINE_URL`` 未配置 ⇒
-    全部跳过（灰度关闭）。sidecar 不可达 ⇒ warning 一次即停（不再逐媒体
-    重试，避免整档 N 次超时）；其余异常按单个媒体 warning 后继续。
+    全部跳过（灰度关闭）。单图问题（``OcrImageError``：4xx/413/payload
+    error）⇒ 该图 warning 后继续下一媒体；连接级不可达（拒绝/超时/5xx）⇒
+    warning 一次即停（熔断，不再逐媒体重试）。
     """
     if not settings.parseEngineUrl:
         return {}
@@ -182,7 +184,14 @@ async def _ocrMediaTexts(
                 url=settings.parseEngineUrl,
                 timeoutS=settings.parsePageTimeoutS,
             )
+        except OcrImageError as error:
+            # 单图问题（4xx/413/payload error）⇒ 只跳过这一张，继续下一媒体。
+            logger.warning(
+                _WARN_OCR_FAILED.format(sha256=sha256, error=error)
+            )
+            continue
         except EngineUnavailableError as error:
+            # 连接级（拒绝/超时/5xx）⇒ 熔断整批，避免 N 次重试放大故障。
             logger.warning(
                 _WARN_OCR_FAILED.format(sha256=sha256, error=error)
             )

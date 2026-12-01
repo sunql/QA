@@ -429,6 +429,84 @@ async def _evidenceFor(
 
 
 # ---------------------------------------------------------------------------
+# 低置信 / 失败必须留可查询信号（UNKNOWN_TEMPLATE）
+# ---------------------------------------------------------------------------
+
+
+async def test_unknown_template_persists_unknown_template_issue(
+    client: AsyncClient,
+    asyncEnabled: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """版式 UNKNOWN ⇒ run 级 ``workbook_issue(UNKNOWN_TEMPLATE, block_id=NULL)``。
+
+    Task 5 复核页据此区分「AUTO 从未跑」/「跑了但版式未知」并提示人工重选模板。
+    """
+
+    from app.tests.unit.test_office_adapters import _makeXlsx
+
+    content = _makeXlsx({"报价": [["姓名", "部门"], ["张三", "质量部"]]})
+    _stubExternalWorld(monkeypatch, content)
+    factory = dbModule.getSessionFactory()
+    await _seedTemplates(factory)
+
+    receipt = await _upload(
+        client,
+        key="wi-unknown",
+        content=content,
+        mime=_XLSX_MIME,
+        filename="未知版式.xlsx",
+        parseProfile="WORK_INSTRUCTION",
+    )
+    _, run = await _driveWorker(factory, receipt["id"])
+
+    issues = await _rows(factory, WorkbookIssue, run.id)
+    assert len(issues) == 1
+    assert issues[0].issue_code == "UNKNOWN_TEMPLATE"
+    assert issues[0].block_id is None, "run 级问题不挂具体块"
+    assert issues[0].detail["status"] == "UNKNOWN"
+    assert issues[0].review_status == WORKBOOK_REVIEW_OPEN
+
+
+async def test_association_exception_persists_unknown_template_issue(
+    client: AsyncClient,
+    asyncEnabled: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """关联抛异常 ⇒ 仍落 UNKNOWN_TEMPLATE（status=FAILED），Worker 不失败。"""
+
+    from app.services import workbook_persistence
+
+    def failingAssociate(*args: Any, **kwargs: Any) -> Any:
+        raise RuntimeError("association crashed")
+
+    monkeypatch.setattr(
+        workbook_persistence, "associateLayout", failingAssociate
+    )
+    content = _stampingWorkbook()
+    _stubExternalWorld(monkeypatch, content)
+    factory = dbModule.getSessionFactory()
+    await _seedTemplates(factory)
+
+    receipt = await _upload(
+        client,
+        key="wi-assoc-crash",
+        content=content,
+        mime=_XLSX_MIME,
+        filename="冲压作业指导书.xlsx",
+        parseProfile="WORK_INSTRUCTION",
+    )
+    _, run = await _driveWorker(factory, receipt["id"])
+
+    issues = await _rows(factory, WorkbookIssue, run.id)
+    assert len(issues) == 1
+    assert issues[0].issue_code == "UNKNOWN_TEMPLATE"
+    assert issues[0].block_id is None
+    assert issues[0].detail["status"] == "FAILED"
+    assert "RuntimeError" in issues[0].detail["error"]
+
+
+# ---------------------------------------------------------------------------
 # AUTO 不跑关联
 # ---------------------------------------------------------------------------
 

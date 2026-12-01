@@ -425,7 +425,7 @@ def test_inspection_item_restrict_fks() -> None:
 
 _WORKBOOK_ISSUE_ENUM = (
     "issue_code IN ('MISSING_FIELD','IMAGE_MISMATCH','PARAM_CONFLICT',"
-    "'POSSIBLE_MISSING_PAGE','DUPLICATE_PAGE')"
+    "'POSSIBLE_MISSING_PAGE','DUPLICATE_PAGE','UNKNOWN_TEMPLATE')"
 )
 _WORKBOOK_REVIEW_ENUM = "review_status IN ('OPEN','RESOLVED')"
 

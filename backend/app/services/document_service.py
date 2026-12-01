@@ -23,6 +23,7 @@ from app.domain.document_pipeline_models import (
     GraphicRelation,
     InspectionItem,
     ProcessStep,
+    WorkbookIssue,
 )
 from app.domain.enums import DocumentStatus
 from app.domain.exceptions import ConflictError, NotFoundError, ValidationError
@@ -374,10 +375,16 @@ class DocumentService:
         # graphic_evidence；inspection_item 挂 process_step）。首次写入证据后，
         # 本函数必须先按**完整删除序**清掉它们，否则删 block/run/version 会
         # 抛 FK 违规恒 500（Milvus 向量已销毁 ⇒ 半删除态）。顺序：
-        #   inspection_item → process_step → graphic_relation →
-        #   graphic_evidence → document_block → document_parse_run →
-        #   document_version。
-        # 子先于父：inspection 依赖 process；relation 依赖 block/evidence。
+        #   workbook_issue → inspection_item → process_step →
+        #   graphic_relation → graphic_evidence → document_block →
+        #   document_parse_run → document_version。
+        # 子先于父：issue/relation 依赖 block（run 级 issue 依赖 run/version）；
+        # inspection 依赖 process；relation 还依赖 evidence。
+        await session.execute(
+            delete(WorkbookIssue).where(
+                WorkbookIssue.version_id.in_(versionIds)
+            )
+        )
         await session.execute(
             delete(InspectionItem).where(
                 InspectionItem.version_id.in_(versionIds)

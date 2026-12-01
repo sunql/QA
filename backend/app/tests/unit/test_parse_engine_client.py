@@ -18,6 +18,7 @@ import pytest
 
 from app.services.parse_engine_client import (
     EngineUnavailableError,
+    OcrImageError,
     computeReadTimeoutS,
     convertXls,
     ocrImage,
@@ -395,13 +396,34 @@ def test_ocr_image_posts_b64_and_returns_text() -> None:
     assert captured["image"] == _PNG_BYTES
 
 
-def test_ocr_image_engine_error_raises_engine_unavailable() -> None:
-    """引擎侧失败（``error`` 非空，如 timeout）⇒ 统一不可达归类。"""
+def test_ocr_image_engine_error_is_per_image_fault() -> None:
+    """引擎侧失败（``error`` 非空，如 timeout）⇒ ``OcrImageError``（单图可跳过）。
+
+    与连接级 ``EngineUnavailableError`` 区分：调用方可对它 continue，
+    不因一张坏图中止后续媒体。
+    """
 
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json={"text": "", "error": "timeout"})
 
-    with pytest.raises(EngineUnavailableError):
+    with pytest.raises(OcrImageError):
+        _run(
+            ocrImage(
+                _PNG_BYTES,
+                url="http://parse-engine:8100",
+                timeoutS=20,
+                transport=httpx.MockTransport(handler),
+            )
+        )
+
+
+def test_ocr_image_http_4xx_is_per_image_fault() -> None:
+    """4xx/413（非法位图 / 过大）⇒ ``OcrImageError``（warn + continue）。"""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(413, json={"detail": "image too large"})
+
+    with pytest.raises(OcrImageError):
         _run(
             ocrImage(
                 _PNG_BYTES,
@@ -413,10 +435,12 @@ def test_ocr_image_engine_error_raises_engine_unavailable() -> None:
 
 
 def test_ocr_image_http_500_raises_engine_unavailable() -> None:
+    """5xx（sidecar 自身故障）⇒ 连接级不可达，调用方可熔断整批。"""
+
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(500, json={"detail": "ocr failed"})
 
-    with pytest.raises(EngineUnavailableError):
+    with pytest.raises(EngineUnavailableError) as excinfo:
         _run(
             ocrImage(
                 _PNG_BYTES,
@@ -425,6 +449,7 @@ def test_ocr_image_http_500_raises_engine_unavailable() -> None:
                 transport=httpx.MockTransport(handler),
             )
         )
+    assert not isinstance(excinfo.value, OcrImageError)
 
 
 # ---------------------------------------------------------------------------

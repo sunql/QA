@@ -42,6 +42,16 @@ class EngineUnavailableError(ParseEngineError):
     """sidecar 不可达或返回协议级错误 ⇒ 调用方应降级（而非判文档失败）。"""
 
 
+class OcrImageError(EngineUnavailableError):
+    """单图 OCR 失败（sidecar 已应答：4xx/413/payload ``error``）。
+
+    继承 ``EngineUnavailableError`` 以兼容既有「sidecar 失败 ⇒ 降级」调用方；
+    但 ``graphic_persistence`` 会**先**捕获本类：按「这一张图坏了」处理
+    （warning + 继续下一媒体），而不是熔断整批。连接级失败（拒绝/超时/
+    HTTP 5xx）仍抛基类，触发熔断（不再逐媒体重试）。
+    """
+
+
 class EnginePageResult:
     """重映射后的 /parse 结果（``page`` 一律是原 PDF 页号）。"""
 
@@ -406,7 +416,14 @@ async def ocrImage(
         ) from exc
 
     if response.status_code != 200:
-        raise EngineUnavailableError(
+        # 4xx（非法位图/413  oversized）是**单图**问题 ⇒ OcrImageError；
+        # 5xx 是 sidecar 自身故障 ⇒ 基类（熔断语义）。
+        errorClass = (
+            OcrImageError
+            if 400 <= response.status_code < 500
+            else EngineUnavailableError
+        )
+        raise errorClass(
             f"sidecar returned HTTP {response.status_code}: {response.text[:200]}"
         )
     try:
@@ -418,7 +435,8 @@ async def ocrImage(
 
     error = payload.get("error")
     if error:
-        raise EngineUnavailableError(f"sidecar /ocr-image error: {error}")
+        # 引擎侧单图失败（如 timeout / decode failed）⇒ 该图跳过即可。
+        raise OcrImageError(f"sidecar /ocr-image error: {error}")
     text = payload.get("text")
     if not isinstance(text, str):
         raise EngineUnavailableError("sidecar payload text is not a string")

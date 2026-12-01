@@ -10,7 +10,8 @@
    ``associateLayout`` → ``persistAssociation``。关联失败按 spec 语义
    **warning 不阻塞管线**（批 0：低置信/坏样本不毁整次解析）。
 3. **落表**：``process_step`` / ``inspection_item`` / ``graphic_relation``
-   （CANDIDATE）/ ``workbook_issue``（OPEN）。
+   （CANDIDATE）/ ``workbook_issue``（OPEN）。识别失败/低置信/异常时落一条
+   run 级 ``UNKNOWN_TEMPLATE``（``block_id=NULL``，0186）作为可查询信号。
 
 两个 NOT NULL 交接（Task 3 复审）的落地方式：
 
@@ -40,6 +41,7 @@ from app.domain.document_pipeline_models import (
     GRAPHIC_RELATION_CANDIDATE,
     GRAPHIC_RELATION_CONFIRMED,
     GRAPHIC_RELATION_REJECTED,
+    WORKBOOK_ISSUE_UNKNOWN_TEMPLATE,
     WORKBOOK_REVIEW_OPEN,
     WORKBOOK_REVIEW_RESOLVED,
     DocumentBlock,
@@ -202,6 +204,26 @@ async def runWorkbookAssociation(
             ),
             exc_info=True,
         )
+        # 失败也要留可查询信号（Task 5 复核页据此区分 AUTO / 失败 / UNKNOWN）。
+        try:
+            async with session_factory() as session:
+                await _insertUnknownTemplate(
+                    session,
+                    versionId=versionId,
+                    parseRunId=parseRunId,
+                    detail={
+                        "status": "FAILED",
+                        "error": f"{type(error).__name__}: {error}",
+                    },
+                )
+                await session.commit()
+        except Exception as markerError:  # noqa: BLE001 —— 原异常优先
+            logger.warning(
+                "作业指导书失败标记写入失败（run=%s）：%s",
+                parseRunId,
+                markerError,
+                exc_info=True,
+            )
         return None
 
 
@@ -275,6 +297,21 @@ async def _associateAndPersist(
                     identification.score,
                     parseRunId,
                 )
+                # 低置信/UNKNOWN 也要留持久信号（五类业务代码表达不了模板未知）。
+                await _insertUnknownTemplate(
+                    session,
+                    versionId=versionId,
+                    parseRunId=parseRunId,
+                    detail={
+                        "status": status,
+                        "score": identification.score,
+                        "candidates": [
+                            {"templateKey": key, "score": score}
+                            for key, score in identification.candidates
+                        ],
+                    },
+                )
+                await session.commit()
                 return {
                     "status": status,
                     "score": identification.score,
@@ -282,7 +319,7 @@ async def _associateAndPersist(
                     "steps": 0,
                     "inspections": 0,
                     "relations": 0,
-                    "issues": 0,
+                    "issues": 1,
                 }
 
         extract = associateLayout(blocks, selected, graphics=evidence)
@@ -420,6 +457,36 @@ async def persistAssociation(
     }
 
 
+async def _insertUnknownTemplate(
+    session: AsyncSession,
+    *,
+    versionId: int,
+    parseRunId: int,
+    detail: Mapping,
+) -> None:
+    """run 级 ``UNKNOWN_TEMPLATE`` 标记（幂等：同 run 重跑不累积）。
+
+    先删旧 OPEN 标记再插一条 ⇒ 重跑/异常重试不会堆出多条相同问题。
+    """
+    await session.execute(
+        delete(WorkbookIssue).where(
+            WorkbookIssue.parse_run_id == parseRunId,
+            WorkbookIssue.issue_code == WORKBOOK_ISSUE_UNKNOWN_TEMPLATE,
+            WorkbookIssue.review_status == WORKBOOK_REVIEW_OPEN,
+        )
+    )
+    session.add(
+        WorkbookIssue(
+            version_id=versionId,
+            parse_run_id=parseRunId,
+            block_id=None,
+            issue_code=WORKBOOK_ISSUE_UNKNOWN_TEMPLATE,
+            detail=dict(detail),
+            review_status=WORKBOOK_REVIEW_OPEN,
+        )
+    )
+
+
 def _addProcessSteps(
     session: AsyncSession,
     *,
@@ -466,13 +533,16 @@ def _addProcessCarriers(
     extract: AssociationExtract,
 ) -> dict[str, ProcessStep]:
     """section 段检验项的父行：按 sheet 建工序级 ``process_step``（块可为 NULL）。"""
-    sheets = {
-        str((inspection.get("source") or {}).get("sheet"))
-        for inspection in extract.inspections
-        if inspection.get("parent_step_index") is None
-    }
+    sheets: set[str] = set()
+    for inspection in extract.inspections:
+        if inspection.get("parent_step_index") is not None:
+            continue
+        sheet = (inspection.get("source") or {}).get("sheet")
+        # 缺 sheet / 非字符串 ⇒ 不能把 str(None) 的 "None" 当载体名。
+        if isinstance(sheet, str) and sheet:
+            sheets.add(sheet)
     carriers: dict[str, ProcessStep] = {}
-    for sheet in sorted(sheet for sheet in sheets if sheet):
+    for sheet in sorted(sheets):
         processName = next(
             (
                 step.get("process_name")

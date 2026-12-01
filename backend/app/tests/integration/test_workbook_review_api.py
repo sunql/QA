@@ -6,7 +6,9 @@
    evidence`` 形状、camelCase、排序、版式重识别（MATCHED / UNKNOWN）；
 2. 关系决策：CAS ``expectedRevision`` 过期 ⇒ 409；CONFIRM/REJECT 确认链同事务
    同步 ``graphic_evidence.confirmation_status``；``expectedRevision`` 可省略；
-   终态不可翻转；非 admin ⇒ 403；
+   终态不可翻转；非 admin ⇒ 403；CAS 令牌（``updated_time`` 微秒）决策后必须
+   推进（单调性护栏）；同一证据被多条关系引用时证据状态取关系集合聚合
+   （拒绝兄弟关系不得覆盖已确认证据）；
 3. 问题关闭：OPEN → RESOLVED、重复调用幂等、不存在 ⇒ 404；
 4. reassign：未知版式 400；清旧 CANDIDATE/OPEN 重生成、CONFIRMED 关系与
    RESOLVED 问题保留；admin 守卫；
@@ -299,6 +301,120 @@ async def test_relation_decision_404_and_body_validation(
         client, catalog.id, 999999999, {"action": "DELETE"}
     )
     assert invalid.status_code == 422, invalid.text
+
+
+async def test_relation_revision_changes_after_decision(
+    client: AsyncClient, dbSession: AsyncSession
+) -> None:
+    """CAS 令牌单调性护栏。
+
+    ``graphic_relation`` 无 ``revision`` 列，令牌由 ``updated_time`` 微秒派生。
+    若后人把 ``updated_time`` 改成 ``server_onupdate`` 或改走批量更新路径，
+    令牌会静默停滞 ⇒ CAS 永远放行陈旧令牌，而其余用例照样全绿。故此处显式
+    断言「决策后令牌必须推进」。
+    """
+    catalog, version, run = await _scenario(dbSession)
+    block = await _stampingGrid(dbSession, run)
+    evidence = await _seedEvidence(dbSession, version, run, cellRange="A2")
+    relation = await _seedRelation(
+        dbSession, version, run, stepBlockId=block.id, evidenceId=evidence.id
+    )
+
+    before = next(
+        item["revision"]
+        for item in (await _getBundle(client, catalog.id)).json()["relations"]
+        if item["id"] == relation.id
+    )
+
+    ok = await _decide(
+        client, catalog.id, relation.id,
+        {"action": "CONFIRM", "expectedRevision": before},
+    )
+    assert ok.status_code == 200, ok.text
+
+    after = next(
+        item["revision"]
+        for item in (await _getBundle(client, catalog.id)).json()["relations"]
+        if item["id"] == relation.id
+    )
+    assert after != before, "决策后 CAS 令牌未变化"
+    assert after > before, "CAS 令牌未单调递增"
+
+    # 令牌确实推进 ⇒ 陈旧令牌被拒（否则 CAS 形同虚设）
+    stale = await _decide(
+        client, catalog.id, relation.id,
+        {"action": "CONFIRM", "expectedRevision": before},
+    )
+    assert stale.status_code == 409, stale.text
+    assert "已被他人" in stale.json()["detail"]
+
+
+async def test_shared_evidence_status_not_overwritten_by_sibling_reject(
+    client: AsyncClient, dbSession: AsyncSession
+) -> None:
+    """同一证据被多条关系引用时，证据状态取关系集合的聚合。
+
+    ``graphic_relation`` 去重键 ``(evidence_id, step_block_id, figure_no)``
+    ⇒ 一个证据可被多条关系引用（E245「重复图5 多行共存」即此形态）。
+    确认关系 A、拒绝关系 B 不得把证据打成 REJECTED —— 否则复核包会同时出现
+    「CONFIRMED 关系」与「REJECTED 证据」的自相矛盾。
+    """
+    from app.domain.document_pipeline_models import GraphicEvidence
+
+    catalog, version, run = await _scenario(dbSession)
+    block1 = await _stampingGrid(dbSession, run, blockNo=1)
+    block2 = await _stampingGrid(dbSession, run, blockNo=2)
+    evidence = await _seedEvidence(
+        dbSession, version, run, cellRange="A2", extractedText="图5"
+    )
+    confirmedRelation = await _seedRelation(
+        dbSession, version, run, stepBlockId=block1.id,
+        evidenceId=evidence.id, figureNo="图5",
+    )
+    rejectedRelation = await _seedRelation(
+        dbSession, version, run, stepBlockId=block2.id,
+        evidenceId=evidence.id, figureNo="图5",
+    )
+
+    bundle = (await _getBundle(client, catalog.id)).json()
+    revisions = {item["id"]: item["revision"] for item in bundle["relations"]}
+
+    ok = await _decide(
+        client, catalog.id, confirmedRelation.id,
+        {"action": "CONFIRM", "expectedRevision": revisions[confirmedRelation.id]},
+    )
+    assert ok.status_code == 200, ok.text
+
+    rejected = await _decide(
+        client, catalog.id, rejectedRelation.id,
+        {"action": "REJECT", "expectedRevision": revisions[rejectedRelation.id]},
+    )
+    assert rejected.status_code == 200, rejected.text
+
+    assert (
+        await _fetch(dbSession, GraphicEvidence, evidence.id)
+    ).scalars().one().confirmation_status == "CONFIRMED"
+
+    bundle = (await _getBundle(client, catalog.id)).json()
+    relations = {item["id"]: item for item in bundle["relations"]}
+    assert relations[confirmedRelation.id]["reviewStatus"] == "CONFIRMED"
+    assert relations[rejectedRelation.id]["reviewStatus"] == "REJECTED"
+    evidenceRow = next(
+        item for item in bundle["evidence"] if item["id"] == evidence.id
+    )
+    assert evidenceRow["confirmationStatus"] == "CONFIRMED"
+
+    # 复核包整体一致性：证据状态与其关系集合不矛盾
+    for ev in bundle["evidence"]:
+        siblings = [
+            item for item in bundle["relations"]
+            if item["evidenceId"] == ev["id"]
+        ]
+        statuses = {item["reviewStatus"] for item in siblings}
+        if "CONFIRMED" in statuses:
+            assert ev["confirmationStatus"] == "CONFIRMED", ev
+        elif statuses == {"REJECTED"}:
+            assert ev["confirmationStatus"] == "REJECTED", ev
 
 
 # ---------------------------------------------------------------------------

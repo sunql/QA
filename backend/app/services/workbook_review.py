@@ -19,6 +19,8 @@ CAS 版本号：``graphic_relation`` 没有 ``revision`` 列（0183 未建），
 用 ``updated_time`` 的微秒时间戳作为乐观令牌。GET bundle 每条关系返回
 ``revision``；决策携带同一个值，过期即 409（与批 2a 块复核语义一致：
 先读版本号再比对再写，行锁防并发静默丢写）。
+
+边界：**CANDIDATE 关系不参与 2b-iii-c 的 Milvus 片段生成（仅 CONFIRMED 进入）**。
 """
 
 from __future__ import annotations
@@ -68,10 +70,6 @@ _ACTION_REJECT = "REJECT"
 _TARGET_STATUS = {
     _ACTION_CONFIRM: GRAPHIC_RELATION_CONFIRMED,
     _ACTION_REJECT: GRAPHIC_RELATION_REJECTED,
-}
-_EVIDENCE_STATUS = {
-    GRAPHIC_RELATION_CONFIRMED: GRAPHIC_EVIDENCE_CONFIRMED,
-    GRAPHIC_RELATION_REJECTED: GRAPHIC_EVIDENCE_REJECTED,
 }
 
 #: ``updated_time``（timestamptz，微秒精度）→ 乐观版本号。
@@ -327,6 +325,40 @@ async def _lockRelation(
     return relation
 
 
+async def _deriveEvidenceStatus(
+    session: AsyncSession, relation: GraphicRelation, targetStatus: str
+) -> str:
+    """由证据下的**关系集合**派生 ``graphic_evidence.confirmation_status``。
+
+    同一证据可被多条关系引用（``graphic_relation`` 去重键为
+    ``(evidence_id, step_block_id, figure_no)``，E245「重复图5 多行共存」
+    即此形态），故证据状态取关系状态的聚合，而非「最后一次决策」：
+    任一兄弟关系 CONFIRMED ⇒ 证据保持 CONFIRMED —— 拒绝另一条关系不得
+    把已确认的证据打成 REJECTED（否则复核包会出现「CONFIRMED 关系挂
+    REJECTED 证据」的自相矛盾）。
+
+    兄弟关系读取不加行锁：并发决策兄弟关系时按 id 加锁会互相等待成死锁；
+    该窄竞态与既有确认链语义一致（同一关系终态不可改判已挡住并发双写）。
+    """
+    if targetStatus == GRAPHIC_RELATION_CONFIRMED:
+        return GRAPHIC_EVIDENCE_CONFIRMED
+    confirmedSibling = (
+        await session.execute(
+            select(GraphicRelation.id)
+            .where(
+                GraphicRelation.evidence_id == relation.evidence_id,
+                GraphicRelation.parse_run_id == relation.parse_run_id,
+                GraphicRelation.id != relation.id,
+                GraphicRelation.review_status == GRAPHIC_RELATION_CONFIRMED,
+            )
+            .limit(1)
+        )
+    ).first()
+    if confirmedSibling is not None:
+        return GRAPHIC_EVIDENCE_CONFIRMED
+    return GRAPHIC_EVIDENCE_REJECTED
+
+
 async def decideRelation(
     session: AsyncSession,
     catalog: DocumentCatalog,
@@ -369,7 +401,9 @@ async def decideRelation(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="关联绘图证据不存在",
         )
-    evidence.confirmation_status = _EVIDENCE_STATUS[targetStatus]
+    evidence.confirmation_status = await _deriveEvidenceStatus(
+        session, relation, targetStatus
+    )
 
     await session.commit()
     return _relationToDict(relation)

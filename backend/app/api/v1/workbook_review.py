@@ -15,6 +15,8 @@
 
 路由是薄壳：ACL 校验（``getDocument`` 密级 / ``requireAdmin`` 写面）后把
 业务交给 ``app.services.workbook_review``。响应一律 camelCase。
+
+边界：**CANDIDATE 关系不参与 2b-iii-c 的 Milvus 片段生成（仅 CONFIRMED 进入）**。
 """
 
 from __future__ import annotations

@@ -14,9 +14,10 @@
 | 批 1 | 版本表 `document_version` + 发布指针 + 换版 API + Worker 成功后原子发布切换 + 存量回填 | ✅ 已合 main |
 | 批 2a | 解析产物落盘：`document_parse_run` + `document_block`（统一 JSON）+ blocks/review API（CAS 修订链）+ 抽屉轻对照 | ✅ 已合 main |
 | A5 | 检索评估基准：合成语料 55 篇 + golden 85 用例 + 五项指标门槛 + `run_eval.py` + 只读页 | ✅ 已合 main（首跑基线 hit@3=0.982；批 2b-ii 扩展后 hit@3=0.988） |
-| 批 2b-i | PDF 引擎对决（Docling vs PaddleOCR sidecar + **现役基线对照臂**）+ 逐页路由 + B3 打标 + B2 表格双表征 | 🟡 本分支实施完成（对决=Paddle 胜，**待签核**；三臂同跑归档 `duel-20261130T060534Z.json`） |
-| 批 2b-ii | Word/Excel/PPT 适配器通用层：DOCX 文档流+标题层级+表格 B2；XLSX/XLS 行级化+单元格 locator+合并区保留+截断标记；PPT 页级拆块+真实页号；parseProfile 参数；A5 语料 +15 篇/+25 用例 | ✅ 已合 main（验收 hit@3=0.988，老用例零退步） |
-| 批 2b-iii-a | Excel 作业指导书基础设施：DrawingML 绘图提取器 + 四契约表（0182/0183/0184）+ 媒体 MinIO 哈希存储 + sidecar `/ocr-image` + BIFF8 `/convert-xls` + 五样本逐样本验收 | 🟡 本分支实施完成（五样本结构验收见 `sample_report.py`；A5 不回退 hit@3=0.988） |
+| 批 2b-i | PDF 引擎对决（Docling vs PaddleOCR sidecar + **现役基线对照臂**）+ 逐页路由 + B3 打标 + B2 表格双表征 | ✅ 已合 main `fa10adbd`（对决=Paddle 胜，**待签核**；三臂同跑归档 `duel-20261130T060534Z.json`） |
+| 批 2b-ii | Word/Excel/PPT 适配器通用层：DOCX 文档流+标题层级+表格 B2；XLSX/XLS 行级化+单元格 locator+合并区保留+截断标记；PPT 页级拆块+真实页号；parseProfile 参数；A5 语料 +15 篇/+25 用例 | ✅ 已合 main `b15e8219`（验收 hit@3=0.988，老用例零退步） |
+| 批 2b-iii-a | Excel 作业指导书基础设施：DrawingML 绘图提取器 + 四契约表（0182/0183/0184）+ 媒体 MinIO 哈希存储 + sidecar `/ocr-image` + BIFF8 `/convert-xls` + 五样本逐样本验收 | ✅ 已合 main `2e97ecf0`（结构验收见 `sample_report.py`；A5 不回退） |
+| 批 2b-iii-b | 声明式模板配置（`workbook_template` 0185 三版式种子）+ 问题代码（`workbook_issue` 0186 六码）+ Worker 自动关联 + 复核 API（CAS）+ 最小复核页 + 五样本金标准验收 | 🟡 本分支实施完成（五样本全实证；A5 hit@3=0.9877；详见下文） |
 | 批 3 | Milvus v2（版本化集合）+ index_run + 回退 + 双读迁移 | ⬜ |
 
 ## 数据模型（迁移 0175-0181）
@@ -259,8 +260,8 @@ spec 的规则写的是「两引擎均低于**现有基线** ⇒ 都不用」。
   `POST /convert-xls`（LibreOffice headless 无宏/无外链，BIFF8 → XLSX；`source_type=
   converted_xls`）。`Dockerfile.parse-engine` 加入 `libreoffice-calc`（镜像增大属预期）。
 - **预算（extractor 侧）**：对象 200/文件、总 100MB、单媒体 20MB；截断/跳过/停止均 warning。
-  ⚠️ 对象预算统计的是**全部绘图对象**（图片+形状+连线）：装配包装转换件可见对象约 205、
-  额外 BIFF8 样本约 230 ⇒ 默认 200 会截断（见验收偏差）。
+  ⚠️ 对象预算只统计**媒体承载对象**（有图片字节的形状/连线是廉价行，不计数）——终审修正后
+  装配包装转换件 205 媒体对象零截断（此前「全部绘图对象计数」会让真实样本被 200 截断，已修）。
 - **五样本逐样本验收**（`backend/scripts/eval/sample_report.py`，真实 PG + MinIO + sidecar）：
   编号 `SAMPLE-EVAL-001..008`（不经 HTTP 直连；重复内容的两份额外样本复用既有 catalog）。
   结构与 V0.2 §1 对照：P145 2 表 ×64 合并区/19 图+40 形状、FX11 64/8+17/6 媒体、E245
@@ -269,14 +270,67 @@ spec 的规则写的是「两引擎均低于**现有基线** ⇒ 都不用」。
   （全量可见 205 / V0.2 含隐藏表 239）。媒体完整性：全部 `media_key` 读回 MinIO 校验
   SHA-256，0 缺失 / 0 不符。A5 `--run` 不回退（hit@3=0.988）。
 
+## Excel 作业指导书模板关联与复核（批 2b-iii-b，本分支）
+
+V0.2 §4「模板关联」的数据化实现：**版式是配置不是代码**，关联失败不阻塞管线，人工复核兜底。
+
+- **前置两修**：① Worker BIFF8 接线——.xls 先经 sidecar `/convert-xls` 转换，转换件走全部既有
+  提取路径（`source_type=converted_xls`），原件 .xls 另存 MinIO `media/orig/`；`.xls 生产可用`
+  阻塞门解除。② `build_offline_images.py` 按 `--profile parse-engine` 收编 sidecar 镜像。
+  ⚠️ 本机 `qa-parse-engine:latest` 可能早于 2b-iii-a（缺 `/convert-xls`、`/ocr-image`）——
+  验收须用含新端点的构建（当时用 `:2biii`），部署前确认镜像来源。
+- **模板配置 `workbook_template`（0185）**：`template_key`（stamping/injection/assembly_packaging）
+  + `locate_phrases`（定位词组）+ `column_map`（列名→契约字段，容量/频次拆分）+ `step_band_rule`
+  （步骤编号列+合并范围→父工步行带）+ `figure_pattern`（图号正则，默认 `图\d+`）。种子随迁移
+  insert-if-absent。新车间版式 = INSERT 一行配置，不发版；表头漂移 = 改配置。
+- **问题代码 `workbook_issue`（0186 起六码）**：`MISSING_FIELD`/`IMAGE_MISMATCH`/`PARAM_CONFLICT`/
+  `POSSIBLE_MISSING_PAGE`/`DUPLICATE_PAGE`/`UNKNOWN_TEMPLATE`；逐条可 RESOLVED。UNKNOWN/AMBIGUOUS
+  模板识别失败同时落 **run 级 issue（`block_id=NULL`）**，管线不因低置信失败。
+- **Worker 自动关联**：`parseProfile=WORK_INSTRUCTION` 的 xlsx/xls，在网格/绘图落表后自动跑
+  `runWorkbookAssociation`（读 `intent.response_ref.parseProfile`）；AUTO/无 profile 不跑。
+  编排在 `workbook_persistence.py`，worker 只加调用点。低置信/异常 ⇒ 关系仍落 CANDIDATE + issue。
+- **关联纯函数层**：`workbook_association.py`（公开 API）+ `_specs.py`（配置/打分/网格解析）+
+  `_extract.py`（行带/图号/冲突启发式）。识别 = 定位词组命中率，阈值 0.6（含边界）；并列
+  ⇒ AMBIGUOUS；全低 ⇒ UNKNOWN。图号来自步骤文字 ∪ 绘图形状文字；**E245 重复图5 = 多条关系共存，
+  永不覆盖/按序强配**。
+- **复核 API（双注册）**：`GET /documents/{id}/workbook/review`（密级 ACL）返回
+  template/templateStatus/templateCandidates/issues/relations/evidence；
+  `POST .../relations/{id}/decision`（CAS：`expectedRevision` = `updated_time` 微秒，不匹配 409；
+  确认链同事务同步 evidence 状态，兄弟关系 CONFIRMED 时证据不被 REJECTED 覆盖）；
+  `POST .../issues/{id}/resolve`；`POST .../reassign-template`（admin）。决策端点均为 admin。
+  **CANDIDATE 关系不进入 2b-iii-c 的 Milvus 片段**（边界注释已钉在模块 docstring）。
+- **前端最小复核页**：独立路由 `/documents/workbook-review/:catalogId`（brief 的 Files 覆盖设计稿
+  「抽屉」措辞，视觉沿用批 1 左右对照风格）。左列 = 绘图证据位置/文字/匹配依据（无缩略图：后端
+  暂无媒体下载路由）；右列 = 关系候选（每行带 `stepBlockId`，工步/检验项数据待后续暴露）。批量 =
+  前端循环逐行 CAS，单行失败不阻断；终局行只读、不可批量选择；问题代码红/黄高亮；UNKNOWN 顶部
+  横幅 + 模板重选。
+- **五样本金标准验收**（`backend/scripts/eval/sample_association_report.py`，真实 PG + MinIO +
+  sidecar；`upload-async ⇒ runOnce ⇒ DB 断言`，OCR/embedding/Milvus 边界显式 stub 且不影响关联路）：
+  001 冲压 12 步（9 行带跨 OP20/30/40）+18 检验项+7 工序级图；002 P145 图1–图6 step_photo=12 +
+  图5 称重频次 PARAM_CONFLICT；003 FX11 图6 可追溯；004 E245 图5 两行共存（evidence 141/150，同
+  step_block 216）；005 装配包装 OP30=[45,46]/OP35=[47,48]、OP30 下 7 条检验项、OP30/OP35 均第 4 页
+  ⇒ DUPLICATE_PAGE 且不合并、205/205 `converted_xls`。extra 006–008 仅记录、不参与判定。
+  A5 回归：`hit@3=0.9877 / hit@5=1.0 / mrr=0.9839`，门槛全过，存档 `results/run-20261201T061314Z.json`。
+- **已知缺口（挂账，2b-iii-c / 后续批次）**：模板选择不持久化 ⇒ reassign 后 GET 重识别仍显示 UNKNOWN
+  （数据已正确重生成，横幅不一致）；换版接口不收 `parseProfile` ⇒ 改版文件不会自动关联（仅首传）；
+  OCR/`convert-xls` 对全部 Excel 生效（不限 WORK_INSTRUCTION，顺序逐媒体有墙钟成本）；`auxiliary`
+  变更履历与 `picture_note` 纯函数已算未落表；多 `table` 块同 sheet 时 `gridMeta` 按表名键会合并；
+  worker 905 行（+12 调用点，超 893 基线，终审显式豁免）。
+
 ## 明确不做 / 后续
 
-Word/Excel/PPT（2b-ii）、MinerU 第三候选、OFD/印章/邮件（盲区 ★）、B4 样板去重（批 3 后）、
-C1 合同要素抽取（批 4 前置）、复核门控主链（2b/3 演进）、Milvus v2（批 3）。
+Milvus 工步/缺陷/检验片段与问答闭环（2b-iii-c）、发布确认与业务生效日期校验、LLM 辅助版式/字段
+识别、OFD/印章/邮件（盲区 ★）、完整复核工作台（批量队列/多文档/权限分级）、BIFF8 原生绘图提取器、
+大表行段切块、CANDIDATE 自动过期、MinerU 第三候选、B4 样板去重（批 3 后）、C1 合同要素抽取
+（批 4 前置）、复核门控主链（2b/3 演进）、Milvus v2（批 3）。
 
 ## 关联
 
-- 批次设计：`docs/superpowers/specs/2026-11-2*-{document-pipeline-batch0,document-version-batch1,document-parse-batch2a,pdf-engine-batch2b}-design.md`
+- 批次设计：`docs/superpowers/specs/2026-11-2*-{document-pipeline-batch0,document-version-batch1,document-parse-batch2a,pdf-engine-batch2b}-design.md`；
+  格式/作业指导书：`docs/superpowers/specs/2026-11-30-format-adapters-batch2bii-design.md`、
+  `2026-11-30-excel-workinstruction-batch2biii-design.md`、
+  `2026-12-01-workinstruction-association-batch2biiib-design.md`
 - 盲区分析：`docs/analysis/QA-System_文档上传解析_设计稿之外盲区分析_2026-11-28.md`
 - 设计稿：`docs/1125/QA-System_文档上传与解析入库详细设计_V0.1.md`
+- V0.2 作业指导书方案：`docs/1125/QA-System_Excel作业指导书统一解析方案_V0.2.md`
 - A5 基准用法：`backend/scripts/eval/run_eval.py --help`

@@ -20,6 +20,7 @@ from app.services.parse_engine_client import (
     EngineUnavailableError,
     computeReadTimeoutS,
     convertXls,
+    ocrImage,
     parsePages,
 )
 
@@ -355,6 +356,72 @@ def test_convert_xls_connection_refused_raises_engine_unavailable() -> None:
                 _XLS_BYTES,
                 url="http://parse-engine:8100",
                 timeoutS=300,
+                transport=httpx.MockTransport(handler),
+            )
+        )
+
+
+# ---------------------------------------------------------------------------
+# /ocr-image（批 2b-iii-b Task 4：绘图媒体 OCR 接线）
+#
+# 契约（docker/parse_engine/main.py）：POST /ocr-image {"image_b64"} →
+# {"text", "engine", "ms"} 或 {"text": "", "error": "timeout"}。
+# 失败一律 EngineUnavailableError（调用方按 warning 非 fatal 处置）。
+# ---------------------------------------------------------------------------
+
+_PNG_BYTES = b"\x89PNG\r\n\x1a\n" + b"fake-png-payload"
+
+
+def test_ocr_image_posts_b64_and_returns_text() -> None:
+    captured: dict[str, object] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured["path"] = request.url.path
+        body = json.loads(request.content)
+        captured["image"] = base64.b64decode(body["image_b64"])
+        return httpx.Response(200, json={"text": " 图1 NG ", "engine": "paddle", "ms": 12})
+
+    result = _run(
+        ocrImage(
+            _PNG_BYTES,
+            url="http://parse-engine:8100",
+            timeoutS=20,
+            transport=httpx.MockTransport(handler),
+        )
+    )
+
+    assert result == "图1 NG"
+    assert captured["path"] == "/ocr-image"
+    assert captured["image"] == _PNG_BYTES
+
+
+def test_ocr_image_engine_error_raises_engine_unavailable() -> None:
+    """引擎侧失败（``error`` 非空，如 timeout）⇒ 统一不可达归类。"""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"text": "", "error": "timeout"})
+
+    with pytest.raises(EngineUnavailableError):
+        _run(
+            ocrImage(
+                _PNG_BYTES,
+                url="http://parse-engine:8100",
+                timeoutS=20,
+                transport=httpx.MockTransport(handler),
+            )
+        )
+
+
+def test_ocr_image_http_500_raises_engine_unavailable() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(500, json={"detail": "ocr failed"})
+
+    with pytest.raises(EngineUnavailableError):
+        _run(
+            ocrImage(
+                _PNG_BYTES,
+                url="http://parse-engine:8100",
+                timeoutS=20,
                 transport=httpx.MockTransport(handler),
             )
         )

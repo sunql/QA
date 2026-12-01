@@ -47,6 +47,7 @@ from app.domain.document_pipeline_models import (
     VERSION_STATUS_PENDING,
 )
 from app.services.graphic_persistence import persistSpreadsheetGraphics
+from app.services.workbook_persistence import runWorkbookAssociation
 
 logger = logging.getLogger(__name__)
 
@@ -732,6 +733,17 @@ async def _executePipeline(
             session_factory, versionId=snapshot["version_id"],
             parseRunId=parseRun.id, content=content,
             mimeType=snapshot["mime_type"], filename=filename,
+        )
+        # 批 2b-iii-b：WORK_INSTRUCTION × xlsx/xls ⇒ 模板/图文关联落表。
+        # 档位来自 intent.response_ref（Worker 凭 jobId 读取）；失败 warning
+        # 非 fatal（编排/落表逻辑在 workbook_persistence）。
+        await runWorkbookAssociation(
+            session_factory,
+            versionId=snapshot["version_id"],
+            parseRunId=parseRun.id,
+            jobId=jobId,
+            mimeType=snapshot["version_mime_type"] or snapshot["mime_type"],
+            filename=filename,
         )
 
     async with session_factory() as session:

@@ -17,6 +17,9 @@
    多行 evidence 指向同一 key（V0.2 FX11：放置分别记录、媒体可复用）。
 5. MinIO 写入失败**不毁整次解析**：证据照落，``media_key=None`` + warning
    （``media_sha256``/``media_size`` 仍保留，便于重试/核对后补 key）。
+6. 图片 OCR（批 2b-iii-b Task 4）：``PARSE_ENGINE_URL`` 配置时，每个去重媒体
+   调 sidecar ``/ocr-image`` 一次，文本以 ``[OCR]`` 前缀追加进
+   ``extracted_text``（供图号/NG 标签匹配）；失败 warning，证据照落。
 """
 
 from __future__ import annotations
@@ -39,7 +42,11 @@ from app.services.drawing_extractor import (
     ExtractedMedia,
     extractDrawings,
 )
-from app.services.parse_engine_client import EngineUnavailableError, convertXls
+from app.services.parse_engine_client import (
+    EngineUnavailableError,
+    convertXls,
+    ocrImage,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -57,6 +64,13 @@ _XLS_MIME = "application/vnd.ms-excel"
 
 _WARN_MEDIA_STORE_FAILED = (
     "媒体 {sha256} 写入对象存储失败，证据保留但 media_key 为空：{error}"
+)
+#: OCR 文本前缀：区分「DrawingML 形状文字」与「图片 OCR 文字」。
+OCR_TEXT_PREFIX = "[OCR] "
+#: 可送 sidecar OCR 的位图扩展名（drawing_extractor 的媒体基本都命中）。
+_OCR_EXTENSIONS = frozenset({"png", "jpg", "jpeg", "bmp", "gif", "webp"})
+_WARN_OCR_FAILED = (
+    "图片 OCR 失败（sha256={sha256}），extracted_text 不含 OCR 文本：{error}"
 )
 
 
@@ -80,10 +94,21 @@ def _pageCoordsFor(graphic: ExtractedGraphic) -> dict:
     return {**graphic.page_coords, "page": graphic.sheet_index + 1}
 
 
-def _extractedTextFor(graphic: ExtractedGraphic) -> str | None:
-    """形状文字片段 → 单列文本（``\\n`` 拼接）；无文本 ⇒ NULL。"""
+def _extractedTextFor(
+    graphic: ExtractedGraphic, ocrText: str | None = None
+) -> str | None:
+    """形状文字片段 + 图片 OCR 文本 → 单列文本；都无 ⇒ NULL。
+
+    OCR 文本带 ``[OCR]`` 前缀，避免与 DrawingML ``a:t`` 形状文字混淆
+    （spec「source_type 标 ocr 或在 extracted_text 前缀 [OCR]」二选一；
+    ``source_type`` 仍需保留 ``native_xlsx``/``converted_xls``，故用前缀）。
+    """
     fragments = [fragment for fragment in graphic.text_fragments if fragment]
-    return "\n".join(fragments) if fragments else None
+    text = "\n".join(fragments) if fragments else None
+    if ocrText:
+        ocrLine = f"{OCR_TEXT_PREFIX}{ocrText}"
+        text = f"{text}\n{ocrLine}" if text else ocrLine
+    return text
 
 
 def _mediaObjectName(media: ExtractedMedia) -> str:
@@ -130,6 +155,48 @@ def _storeAllMedia(
     return mediaKeys
 
 
+async def _ocrMediaTexts(
+    extraction: DrawingExtraction, settings: Settings
+) -> dict[str, str]:
+    """逐媒体 OCR（同一 SHA-256 一次），返回 ``{sha256: text}``。
+
+    预算：媒体集合已被 ``extractDrawings`` 的 ``parseMedia*`` 预算截断，
+    这里按去重后的媒体逐个调用，每个恰一次。``PARSE_ENGINE_URL`` 未配置 ⇒
+    全部跳过（灰度关闭）。sidecar 不可达 ⇒ warning 一次即停（不再逐媒体
+    重试，避免整档 N 次超时）；其余异常按单个媒体 warning 后继续。
+    """
+    if not settings.parseEngineUrl:
+        return {}
+
+    mediaBySha: dict[str, ExtractedMedia] = {}
+    for media in extraction.media:
+        mediaBySha.setdefault(media.media_sha256, media)
+
+    texts: dict[str, str] = {}
+    for sha256, media in mediaBySha.items():
+        if (media.suggested_ext or "").lower() not in _OCR_EXTENSIONS:
+            continue
+        try:
+            text = await ocrImage(
+                media.media_bytes,
+                url=settings.parseEngineUrl,
+                timeoutS=settings.parsePageTimeoutS,
+            )
+        except EngineUnavailableError as error:
+            logger.warning(
+                _WARN_OCR_FAILED.format(sha256=sha256, error=error)
+            )
+            break
+        except Exception as error:  # noqa: BLE001 —— OCR 失败不毁证据（契约）
+            logger.warning(
+                _WARN_OCR_FAILED.format(sha256=sha256, error=error)
+            )
+            continue
+        if text:
+            texts[sha256] = text
+    return texts
+
+
 async def persistGraphics(
     session: AsyncSession,
     *,
@@ -152,6 +219,7 @@ async def persistGraphics(
     """
     mediaKeys = _storeAllMedia(extraction)
     mediaBySha = {media.media_sha256: media for media in extraction.media}
+    ocrTexts = await _ocrMediaTexts(extraction, getSettings())
     objectOrdinals: dict[str, int] = {}
 
     for graphic in extraction.graphics:
@@ -176,7 +244,12 @@ async def persistGraphics(
                 anchor_type=graphic.anchor_type,
                 page_coords=_pageCoordsFor(graphic),
                 object_role=graphic.object_role,
-                extracted_text=_extractedTextFor(graphic),
+                extracted_text=_extractedTextFor(
+                    graphic,
+                    ocrTexts.get(graphic.media_sha256)
+                    if graphic.media_sha256
+                    else None,
+                ),
                 media_key=(
                     mediaKeys.get(graphic.media_sha256)
                     if graphic.media_sha256

@@ -344,3 +344,82 @@ async def convertXls(
         for warning in rawWarnings:
             logger.warning("sidecar /convert-xls warning: %s", warning)
     return xlsxBytes
+
+
+# ---------------------------------------------------------------------------
+# /ocr-image（批 2b-iii-b Task 4：绘图媒体 → extracted_text）
+# ---------------------------------------------------------------------------
+
+#: 单图 OCR 端点（批 2b-iii-a Task 4 sidecar 已提供）。
+_OCR_PATH = "/ocr-image"
+
+
+async def ocrImage(
+    imageBytes: bytes,
+    *,
+    url: str,
+    timeoutS: float,
+    transport: httpx.AsyncBaseTransport | None = None,
+) -> str:
+    """单张位图 OCR（sidecar ``POST /ocr-image``），返回识别文本（可空串）。
+
+    契约（与 ``docker/parse_engine/main.py`` 一致）::
+
+        POST /ocr-image {"image_b64": "<base64 位图>"}
+        → {"text": str, "engine": str, "ms": int}
+        → {"text": "", "error": "timeout"}（引擎侧失败）
+
+    失败归类与 :func:`parsePages` / :func:`convertXls` 同一口径：连接拒绝 /
+    超时 / 非 200 / 协议形状非法 / ``error`` 非空 ⇒ ``EngineUnavailableError``。
+    调用方（``graphic_persistence``）按「warning 非 fatal」处置：证据照落，
+    OCR 文本为空，不阻塞整次解析。
+
+    Args:
+        imageBytes: 位图字节
+        url: sidecar 基地址（``PARSE_ENGINE_URL``）
+        timeoutS: 单图预算（秒），读/写超时按它取；connect/pool 收窄到 ≤10s
+        transport: 测试注入点（httpx MockTransport）
+    """
+
+    if not imageBytes:
+        raise ValueError("imageBytes is empty")
+    connectTimeout = min(_CONVERT_CONNECT_TIMEOUT_CAP_S, float(timeoutS))
+    timeout = httpx.Timeout(
+        connect=connectTimeout,
+        read=float(timeoutS),
+        write=float(timeoutS),
+        pool=connectTimeout,
+    )
+    body = {"image_b64": base64.b64encode(imageBytes).decode("ascii")}
+    # trust_env=False：与 parsePages 同一理由（内网服务，拒绝系统/环境代理）。
+    try:
+        async with httpx.AsyncClient(
+            base_url=url.rstrip("/"),
+            timeout=timeout,
+            transport=transport,
+            trust_env=False,
+        ) as client:
+            response = await client.post(_OCR_PATH, json=body)
+    except httpx.HTTPError as exc:
+        raise EngineUnavailableError(
+            f"sidecar request failed: {type(exc).__name__}: {exc}"
+        ) from exc
+
+    if response.status_code != 200:
+        raise EngineUnavailableError(
+            f"sidecar returned HTTP {response.status_code}: {response.text[:200]}"
+        )
+    try:
+        payload = response.json()
+    except ValueError as exc:
+        raise EngineUnavailableError(f"sidecar returned invalid JSON: {exc}") from exc
+    if not isinstance(payload, dict):
+        raise EngineUnavailableError("sidecar payload is not a JSON object")
+
+    error = payload.get("error")
+    if error:
+        raise EngineUnavailableError(f"sidecar /ocr-image error: {error}")
+    text = payload.get("text")
+    if not isinstance(text, str):
+        raise EngineUnavailableError("sidecar payload text is not a string")
+    return text.strip()

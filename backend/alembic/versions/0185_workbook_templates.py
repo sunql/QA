@@ -141,7 +141,11 @@ def upgrade() -> None:
     seedCount = op.get_bind().execute(
         sa.text("SELECT count(*) FROM workbook_template")
     ).scalar_one()
-    assert seedCount == 3, f"workbook_template 种子必须恰 3 行，实际 {seedCount}"
+    if seedCount != 3:
+        # 显式异常（而非 assert）：assert 在 python -O 下被跳过，种子缺/重会静默过关。
+        raise RuntimeError(
+            f"workbook_template 种子必须恰 3 行，实际 {seedCount}"
+        )
 
 
 def downgrade() -> None:

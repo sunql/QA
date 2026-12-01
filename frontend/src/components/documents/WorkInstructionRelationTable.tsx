@@ -7,6 +7,7 @@
 import { Button, Empty, Space, Table, Tag } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useTranslation } from "../../i18n";
+import { useTablePagination } from "../../utils/useTablePagination";
 import type {
   WorkbookEvidenceRow,
   WorkbookRelationRow,
@@ -45,6 +46,7 @@ export default function WorkInstructionRelationTable({
   onDecide,
 }: WorkInstructionRelationTableProps) {
   const { t } = useTranslation();
+  const { pagination } = useTablePagination();
 
   const columns: ColumnsType<WorkbookRelationRow> = [
     {
@@ -133,7 +135,7 @@ export default function WorkInstructionRelationTable({
       loading={loading}
       dataSource={relations}
       columns={columns}
-      pagination={{ pageSize: 10 }}
+      pagination={pagination}
       rowSelection={
         canDecide
           ? {

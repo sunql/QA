@@ -8,6 +8,11 @@
 实现：drop 旧 CHECK → create 新 CHECK（PostgreSQL 约束名不变
 ``ck_workbook_issue_code``，ORM `WORKBOOK_ISSUE_CHECK` 同步）。
 
+降级注意：downgrade 会把 CHECK 收回五类枚举。若库中仍存在
+``issue_code = 'UNKNOWN_TEMPLATE'`` 的行，新增 CHECK 校验失败，降级整体
+回滚（事务干净，不留半成品状态），即降级会被拒绝而非悄悄丢数据。
+运维必须先处理这些行（删除问题、或按实际语义改判为五类之一）再降级。
+
 Revision ID: 0186；down_revision: 0185。
 """
 

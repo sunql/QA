@@ -1,7 +1,7 @@
 /**
  * 作业指导书最小复核页（批 2b-iii-b Task 6）。
  *
- * 覆盖 8 个用例：
+ * 覆盖 21 个用例（原 18 + 批量部分/全成功/全失败回归 3）：
  * 1) 复核包渲染：图文关系候选 + 绘图证据 + 问题代码三块都在；
  * 2) 问题代码红/黄高亮（内容级=红，页码/版式提示=黄）；
  * 3) admin 可见「确认 / 拒绝」，非 admin 只读（无判定按钮、无多选列）；
@@ -16,7 +16,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { ConfigProvider } from "antd";
+import { ConfigProvider, message } from "antd";
 import zhCN from "antd/locale/zh_CN";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import type { AuthMeRead } from "../types/auth";
@@ -284,6 +284,123 @@ describe("作业指导书复核页（批 2b-iii-b Task 6）", () => {
     );
     // 决策后刷新复核包
     await waitFor(() => expect(httpMock.get).toHaveBeenCalledTimes(2));
+  });
+
+  it("批量部分失败：一条 409 不中断后续，结果按 1 成功 / 1 失败呈现", async () => {
+    const successSpy = vi
+      .spyOn(message, "success")
+      .mockReturnValue(1 as unknown as ReturnType<typeof message.success>);
+    const warningSpy = vi
+      .spyOn(message, "warning")
+      .mockReturnValue(1 as unknown as ReturnType<typeof message.warning>);
+    const errorSpy = vi
+      .spyOn(message, "error")
+      .mockReturnValue(1 as unknown as ReturnType<typeof message.error>);
+    // 第一条关系 409（他人已复核），第二条仍应被提交并成功。
+    httpMock.post.mockImplementation((url: string) => {
+      if (url === "/documents/7/workbook/review/relations/11/decision") {
+        return Promise.reject({
+          status: 409,
+          detail: "图文关系已被他人复核，请刷新后重试",
+        });
+      }
+      return Promise.resolve({ data: { ...RELATION_2, reviewStatus: "CONFIRMED" } });
+    });
+    renderPage();
+
+    await waitFor(() => expect(screen.getByText("图5")).toBeTruthy());
+    fireEvent.click(screen.getAllByRole("checkbox")[0]);
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /批量确认/ })).toBeEnabled(),
+    );
+    fireEvent.click(screen.getByRole("button", { name: /批量确认/ }));
+
+    // 两条都发了 POST，且各带自己的 CAS 令牌（顺序失败不短路）。
+    await waitFor(() => expect(httpMock.post).toHaveBeenCalledTimes(2));
+    expect(httpMock.post).toHaveBeenCalledWith(
+      "/documents/7/workbook/review/relations/11/decision",
+      { action: "CONFIRM", expectedRevision: RELATION.revision },
+      expect.anything(),
+    );
+    expect(httpMock.post).toHaveBeenCalledWith(
+      "/documents/7/workbook/review/relations/12/decision",
+      { action: "CONFIRM", expectedRevision: RELATION_2.revision },
+      expect.anything(),
+    );
+    // 1 成功 / 1 失败 ⇒ warning（不是 success / error），文案带真实计数。
+    await waitFor(() =>
+      expect(warningSpy).toHaveBeenCalledWith("批量复核完成：成功 1 条，失败 1 条"),
+    );
+    expect(successSpy).not.toHaveBeenCalled();
+    expect(errorSpy).not.toHaveBeenCalled();
+    warningSpy.mockRestore();
+    successSpy.mockRestore();
+    errorSpy.mockRestore();
+  });
+
+  it("批量全成功：success 提示（失败 0 条）", async () => {
+    const successSpy = vi
+      .spyOn(message, "success")
+      .mockReturnValue(1 as unknown as ReturnType<typeof message.success>);
+    const warningSpy = vi
+      .spyOn(message, "warning")
+      .mockReturnValue(1 as unknown as ReturnType<typeof message.warning>);
+    const errorSpy = vi
+      .spyOn(message, "error")
+      .mockReturnValue(1 as unknown as ReturnType<typeof message.error>);
+    httpMock.post.mockResolvedValue({
+      data: { ...RELATION, reviewStatus: "CONFIRMED" },
+    });
+    renderPage();
+
+    await waitFor(() => expect(screen.getByText("图5")).toBeTruthy());
+    fireEvent.click(screen.getAllByRole("checkbox")[0]);
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /批量确认/ })).toBeEnabled(),
+    );
+    fireEvent.click(screen.getByRole("button", { name: /批量确认/ }));
+
+    await waitFor(() =>
+      expect(successSpy).toHaveBeenCalledWith("批量复核完成：成功 2 条，失败 0 条"),
+    );
+    expect(warningSpy).not.toHaveBeenCalled();
+    expect(errorSpy).not.toHaveBeenCalled();
+    successSpy.mockRestore();
+    warningSpy.mockRestore();
+    errorSpy.mockRestore();
+  });
+
+  it("批量全失败：error 提示（成功 0 条）", async () => {
+    const successSpy = vi
+      .spyOn(message, "success")
+      .mockReturnValue(1 as unknown as ReturnType<typeof message.success>);
+    const warningSpy = vi
+      .spyOn(message, "warning")
+      .mockReturnValue(1 as unknown as ReturnType<typeof message.warning>);
+    const errorSpy = vi
+      .spyOn(message, "error")
+      .mockReturnValue(1 as unknown as ReturnType<typeof message.error>);
+    httpMock.post.mockRejectedValue({
+      status: 409,
+      detail: "图文关系已被他人复核，请刷新后重试",
+    });
+    renderPage();
+
+    await waitFor(() => expect(screen.getByText("图5")).toBeTruthy());
+    fireEvent.click(screen.getAllByRole("checkbox")[0]);
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /批量确认/ })).toBeEnabled(),
+    );
+    fireEvent.click(screen.getByRole("button", { name: /批量确认/ }));
+
+    await waitFor(() =>
+      expect(errorSpy).toHaveBeenCalledWith("批量复核完成：成功 0 条，失败 2 条"),
+    );
+    expect(successSpy).not.toHaveBeenCalled();
+    expect(warningSpy).not.toHaveBeenCalled();
+    successSpy.mockRestore();
+    warningSpy.mockRestore();
+    errorSpy.mockRestore();
   });
 
   it("单条拒绝：POST 决策端点带 expectedRevision（CAS 令牌）", async () => {

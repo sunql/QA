@@ -91,30 +91,34 @@ export default function WorkInstructionRelationTable({
       title: t("workbookReview.action"),
       key: "action",
       width: 150,
-      render: (_: unknown, row: WorkbookRelationRow) => (
-        <Space size={4}>
-          <Button
-            size="small"
-            type="primary"
-            disabled={busy}
-            // aria-label 带图号 ⇒ 多行时按钮可区分（"确认 图5" vs "确认 图6"），
-            // 也避免与页面上的「批量确认」按钮撞名。
-            aria-label={`${t("workbookReview.confirm")} ${row.figureNo ?? row.id}`}
-            onClick={() => onDecide(row, "CONFIRM")}
-          >
-            {t("workbookReview.confirm")}
-          </Button>
-          <Button
-            size="small"
-            danger
-            disabled={busy}
-            aria-label={`${t("workbookReview.reject")} ${row.figureNo ?? row.id}`}
-            onClick={() => onDecide(row, "REJECT")}
-          >
-            {t("workbookReview.reject")}
-          </Button>
-        </Space>
-      ),
+      render: (_: unknown, row: WorkbookRelationRow) => {
+        // 终局行（CONFIRMED / REJECTED）不再给判定按钮：后端对这些行只会回 409。
+        if (row.reviewStatus !== "CANDIDATE") return "—";
+        return (
+          <Space size={4}>
+            <Button
+              size="small"
+              type="primary"
+              disabled={busy}
+              // aria-label 带图号 ⇒ 多行时按钮可区分（"确认 图5" vs "确认 图6"），
+              // 也避免与页面上的「批量确认」按钮撞名。
+              aria-label={`${t("workbookReview.confirm")} ${row.figureNo ?? row.id}`}
+              onClick={() => onDecide(row, "CONFIRM")}
+            >
+              {t("workbookReview.confirm")}
+            </Button>
+            <Button
+              size="small"
+              danger
+              disabled={busy}
+              aria-label={`${t("workbookReview.reject")} ${row.figureNo ?? row.id}`}
+              onClick={() => onDecide(row, "REJECT")}
+            >
+              {t("workbookReview.reject")}
+            </Button>
+          </Space>
+        );
+      },
     });
   }
 
@@ -135,6 +139,10 @@ export default function WorkInstructionRelationTable({
           ? {
               selectedRowKeys: selectedIds,
               onChange: (keys) => onSelectedIdsChange(keys.map((key) => Number(key))),
+              // 终局行不可批量选中：后端对它们只会回 409。
+              getCheckboxProps: (row: WorkbookRelationRow) => ({
+                disabled: row.reviewStatus !== "CANDIDATE",
+              }),
             }
           : undefined
       }

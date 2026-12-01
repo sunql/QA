@@ -66,7 +66,7 @@ export default function WorkInstructionReviewPage() {
   const [submitting, setSubmitting] = useState(false);
   const [templateKey, setTemplateKey] = useState<string | undefined>(undefined);
 
-  const load = useCallback(async (): Promise<void> => {
+  const load = useCallback(async (keepStale: boolean = false): Promise<void> => {
     if (!Number.isFinite(catalogId) || catalogId <= 0) {
       setLoadError(t("workbookReview.invalidCatalogId"));
       return;
@@ -77,7 +77,8 @@ export default function WorkInstructionReviewPage() {
       setBundle(next);
       setLoadError(null);
     } catch (error: unknown) {
-      setBundle(null);
+      // 动作后刷新失败：保留上一份可用复核包（已落库的决策不能被错误态吞掉）。
+      if (!keepStale) setBundle(null);
       setLoadError(pickErrorMessage(error) ?? t("workbookReview.loadFailed"));
     } finally {
       setLoading(false);
@@ -88,9 +89,9 @@ export default function WorkInstructionReviewPage() {
     void load();
   }, [load]);
 
-  /** 刷新复核包（决策 / 关闭问题 / 重跑关联后都要刷新）。 */
+  /** 刷新复核包（决策 / 关闭问题 / 重跑关联后都要刷新；失败时保留旧包）。 */
   const refresh = useCallback(async (): Promise<void> => {
-    await load();
+    await load(true);
   }, [load]);
 
   const decide = useCallback(
@@ -120,8 +121,9 @@ export default function WorkInstructionReviewPage() {
           );
         }
       } finally {
-        setSubmitting(false);
+        // 刷新完成前保持禁用，避免旧复核包（旧 revision）上的二次提交。
         await refresh();
+        setSubmitting(false);
       }
     },
     [catalogId, refresh, t],
@@ -130,8 +132,8 @@ export default function WorkInstructionReviewPage() {
   /** 批量决策：后端无批量端点 ⇒ 前端按条循环调用决策端点。 */
   const decideBatch = useCallback(
     async (action: "CONFIRM" | "REJECT") => {
-      const targets = (bundle?.relations ?? []).filter((row) =>
-        selectedIds.includes(row.id),
+      const targets = (bundle?.relations ?? []).filter(
+        (row) => row.reviewStatus === "CANDIDATE" && selectedIds.includes(row.id),
       );
       if (targets.length === 0) return;
       setSubmitting(true);
@@ -159,10 +161,14 @@ export default function WorkInstructionReviewPage() {
           }
         }
       }
-      setSubmitting(false);
-      void message.success(t("workbookReview.batchDone", { ok, failed }));
+      // 结果口径：全成功 ⇒ success；部分失败 ⇒ warning；全失败 ⇒ error。
+      const notify =
+        failed === 0 ? message.success : ok === 0 ? message.error : message.warning;
+      void notify(t("workbookReview.batchDone", { ok, failed }));
       setSelectedIds([]);
+      // 刷新完成前保持禁用（与三个单条 handler 一致）。
       await refresh();
+      setSubmitting(false);
     },
     [bundle, catalogId, refresh, selectedIds, t],
   );
@@ -179,8 +185,8 @@ export default function WorkInstructionReviewPage() {
           pickErrorMessage(error) ?? t("workbookReview.resolveFailed"),
         );
       } finally {
-        setSubmitting(false);
         await refresh();
+        setSubmitting(false);
       }
     },
     [catalogId, refresh, t],
@@ -201,8 +207,8 @@ export default function WorkInstructionReviewPage() {
         pickErrorMessage(error) ?? t("workbookReview.reassignFailed"),
       );
     } finally {
-      setSubmitting(false);
       await refresh();
+      setSubmitting(false);
     }
   }, [catalogId, refresh, t, templateKey]);
 

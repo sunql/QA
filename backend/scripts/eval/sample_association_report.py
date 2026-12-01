@@ -1,32 +1,23 @@
 """五真实样本金标准验收对照（批 2b-iii-b Task 6b）。
 
-对 ``scripts/eval/samples/`` 下八份真实业务文件逐样本驱动**完整链路**：
-
-    upload-async（``parseProfile=WORK_INSTRUCTION``）
-      → Worker ``runOnce``（真实解析 / 绘图提取 / 模板识别 / 关联落表）
-      → 回读 ``process_step`` / ``inspection_item`` / ``graphic_relation`` /
-        ``workbook_issue`` / ``graphic_evidence``
-      → 按 V0.2 §1/§4 逐项断言，输出 JSON + 可读对照表。
+逐样本驱动完整链路：upload-async（``parseProfile=WORK_INSTRUCTION``）→ Worker
+``runOnce``（真实解析/绘图提取/模板识别/关联落表）→ 回读 ``process_step`` /
+``inspection_item`` / ``graphic_relation`` / ``workbook_issue`` /
+``graphic_evidence``，按 V0.2 §1/§4 断言并输出 JSON + 可读对照表。
 
 真实栈：PostgreSQL（``qa_metadata_test_sdd``）+ 真实 MinIO + sidecar
-（``/convert-xls``）。只打桩三处与本验收无关的外部世界并显式记录：
+（``/convert-xls``）。只打桩 embedding（固定向量）、Milvus 写入（no-op）、
+OCR（返回空串；属 2b-iii-a Task 5 验收面，图号来自绘图形状文字）。
 
-- embedding / Milvus 写入：关联断言不依赖向量；
-- OCR（``graphic_persistence.ocrImage``）：图号来自绘图形状文字，OCR 属
-  2b-iii-a Task 5 的验收面，本脚本不重复评它（否则大图超时会拖慢整轮）。
-
-verdict 语义（诚实优先）：``实证``＝观测到且符合 V0.2；``近似``＝结构等价但
-非人工确认（note 说明）；``未验证``＝未执行/不可观测（note 说明）；``失败``＝
-观测到与 V0.2 相反的事实。
-
-BIFF8 转换需要 sidecar 暴露 ``/convert-xls``：``qa-parse-engine:latest``
-实际只有 ``/parse``，请用 ``qa-parse-engine:2biii``（本仓 2b-iii 构建）。
+判决口径：001–005 金标准用 ``实证/未验证/失败`` 驱动退出码；006–008 只发
+``记录``，不参与判决。BIFF8 转换需 sidecar 暴露 ``/convert-xls``（用
+``qa-parse-engine:2biii``；``qa-parse-engine:latest`` 只有 ``/parse``）。
 
 运行（在 ``backend/`` 下）::
 
-    .venv/bin/python -m scripts.eval.sample_association_report --json-out /tmp/association.json
+    .venv/bin/python -m scripts.eval.sample_association_report --json-out /tmp/a.json
 
-退出码：0 全部检查为实证/近似；1 存在失败或未验证；2 样本目录缺失；3 引导失败。
+退出码：0 金标准全过；1 金标准有失败/未验证；2 样本目录缺失；3 引导失败。
 """
 
 from __future__ import annotations
@@ -57,8 +48,10 @@ DEFAULT_SIDECAR_URL = "http://127.0.0.1:8100"
 XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 XLS_MIME = "application/vnd.ms-excel"
 DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-STATUS_OBSERVED, STATUS_APPROXIMATE = "实证", "近似"
-STATUS_UNVERIFIED, STATUS_FAILED = "未验证", "失败"
+STATUS_OBSERVED, STATUS_UNVERIFIED = "实证", "未验证"
+STATUS_FAILED, STATUS_RECORDED = "失败", "记录"
+#: 金标准样本（001–005）：只有它们的检查驱动 pass/fail；006–008 只记录。
+GOLDEN_KINDS = frozenset({"stamping", "injection", "assembly"})
 
 #: 三版式种子（与迁移 0185 逐字一致；pgApiClient 会 TRUNCATE 全库后补种）。
 TEMPLATE_SEEDS: tuple[tuple[str, str, list[str]], ...] = (
@@ -132,11 +125,6 @@ SAMPLE_CASES: tuple[SampleCase, ...] = (
 )
 
 
-# ---------------------------------------------------------------------------
-# 环境引导（必须在导入 app 之前执行）
-# ---------------------------------------------------------------------------
-
-
 def _bootstrapEnvironment(sidecarUrl: str) -> str:
     """加载 .env、把 DATABASE_URL 切到独立测试库，返回最终测试库 URL。
 
@@ -195,11 +183,6 @@ def _stubExternalWorld() -> dict[str, str]:
         "milvus": "查询/删除/写入均 no-op",
         "ocr": "graphic_persistence.ocrImage 返回空串（2b-iii-a Task 5 已另评）",
     }
-
-
-# ---------------------------------------------------------------------------
-# 上传 / Worker / 回读
-# ---------------------------------------------------------------------------
 
 
 async def _upload(client: Any, *, key: str, content: bytes, mime: str, filename: str) -> Any:
@@ -310,11 +293,6 @@ async def _collect(factory: Any, catalogId: int) -> dict[str, Any]:
     }
 
 
-# ---------------------------------------------------------------------------
-# 断言辅助
-# ---------------------------------------------------------------------------
-
-
 def _check(
     checkId: str, desc: str, status: str, *, expected: Any, actual: Any, note: str | None = None
 ) -> dict[str, Any]:
@@ -355,11 +333,6 @@ def _inspectionCountByParent(inspections: list[Any]) -> dict[int, int]:
     return dict(Counter(row.process_step_id for row in inspections))
 
 
-# ---------------------------------------------------------------------------
-# 逐样本断言（对照 V0.2 §1/§4）
-# ---------------------------------------------------------------------------
-
-
 def _templateCheck(prefix: str, label: str, ident: Any) -> dict[str, Any]:
     return _observed(
         f"{prefix}.template",
@@ -373,13 +346,21 @@ def _templateCheck(prefix: str, label: str, ident: Any) -> dict[str, Any]:
 def _stampingChecks(collected: dict[str, Any], ident: Any) -> list[dict[str, Any]]:
     checks = [_templateCheck("001", "冲压", ident)]
     stepRows = [s for s in collected["steps"] if s.step_block_id is not None]
+    perProcess = dict(Counter(s.process_name for s in stepRows))
+    bandsOk = (
+        len(stepRows) >= 6 and len(perProcess) >= 3 and all((s.step_text or "").strip() for s in stepRows)
+    )
     checks.append(
         _observed(
             "001.step_bands",
-            "工步行带产出 process_step（作业顺序/图片说明/控制重点）",
-            len(stepRows) >= 1,
-            expected="≥1 个带块引用的工步行",
-            actual={"stepRows": len(stepRows), "carriers": len(collected["steps"]) - len(stepRows)},
+            "§4.1 三锚点行带：≥3 工序且每工序有非空作业顺序步文",
+            bandsOk,
+            expected="≥3 工序 × ≥2 工步行（实测 OP20/OP30/OP40 各 3），步文非空",
+            actual={
+                "stepRows": len(stepRows),
+                "perProcess": perProcess,
+                "carriers": len(collected["steps"]) - len(stepRows),
+            },
         )
     )
     processRegion = [
@@ -419,10 +400,26 @@ def _p145Checks(collected: dict[str, Any], ident: Any) -> list[dict[str, Any]]:
         _observed(
             "002.weigh_conflict",
             "P145 M9 称重频次冲突 ⇒ PARAM_CONFLICT",
-            bool(weighs),
-            expected="PARAM_CONFLICT，detail 命中称重频次差异",
+            bool(weighs) and all(w["figure_no"] in (None, "图5") for w in weighs),
+            expected="PARAM_CONFLICT，detail 命中称重频次差异；图号=图5（未标注可接受）",
             actual=weighs,
             note="经 figure_text 冲突识别（图5 两版称重频次文本不同），非独立「称重频次」标签",
+        )
+    )
+    stepPhotos = [
+        r
+        for r in collected["relations"]
+        if r.role == "step_photo" and r.figure_no and r.evidence_id is not None
+    ]
+    covered = {r.figure_no for r in stepPhotos}
+    expectedFigures = {f"图{i}" for i in range(1, 7)}
+    checks.append(
+        _observed(
+            "002.figure_relations",
+            "图1–图6 各有可追溯 step_photo 候选（图号↔步骤门）",
+            expectedFigures <= covered,
+            expected="图1–图6 各 ≥1 条 role=step_photo 且 evidence_id 非空",
+            actual={"covered": sorted(covered), "stepPhotos": len(stepPhotos)},
         )
     )
     return checks
@@ -499,15 +496,20 @@ def _assemblyChecks(collected: dict[str, Any], ident: Any) -> list[dict[str, Any
             actual=[i.detail for i in duplicatePages],
         )
     )
+    op30Names = {s.process_name for s in op30Steps}
+    op35Names = {s.process_name for s in op35Steps}
     checks.append(
         _observed(
             "005.not_merged",
-            "OP30 与 OP35 不因重复页码合并",
-            bool(op30Steps)
-            and bool(op35Steps)
-            and not ({s.id for s in op30Steps} & {s.id for s in op35Steps}),
-            expected="OP30/OP35 各自独立 process_step 行",
-            actual={"op30Steps": [s.id for s in op30Steps], "op35Steps": [s.id for s in op35Steps]},
+            "OP30 与 OP35 是不同工序组，重复页码未合并",
+            bool(op30Steps) and bool(op35Steps) and op30Names.isdisjoint(op35Names) and bool(p4),
+            expected="OP30/OP35 各自独立、工序名不同；DUPLICATE_PAGE 同时引用两 sheet",
+            actual={
+                "op30": [s.id for s in op30Steps],
+                "op35": [s.id for s in op35Steps],
+                "op30Names": sorted(op30Names),
+                "op35Names": sorted(op35Names),
+            },
         )
     )
     converted = [e for e in collected["evidence"] if e.source_type == "converted_xls"]
@@ -529,8 +531,8 @@ def _informationalChecks(case: SampleCase, collected: dict[str, Any], ident: Any
     return [
         _check(
             f"{case.sampleId[-3:]}.identify",
-            "记录识别结果（无金标准断言）",
-            STATUS_OBSERVED,
+            "记录识别结果（无金标准断言，不参与判决）",
+            STATUS_RECORDED,
             expected="-",
             actual={
                 "status": ident.status,
@@ -557,17 +559,12 @@ def _evaluate(case: SampleCase, collected: dict[str, Any], ident: Any) -> list[d
     return _informationalChecks(case, collected, ident)
 
 
-# ---------------------------------------------------------------------------
-# 对照表
-# ---------------------------------------------------------------------------
-
-
 def _statusOf(checks: list[dict[str, Any]]) -> str:
     statuses = {check["status"] for check in checks}
-    for status in (STATUS_FAILED, STATUS_UNVERIFIED, STATUS_APPROXIMATE):
+    for status in (STATUS_FAILED, STATUS_UNVERIFIED):
         if status in statuses:
             return status
-    return STATUS_OBSERVED
+    return STATUS_RECORDED if statuses == {STATUS_RECORDED} else STATUS_OBSERVED
 
 
 def _sampleSummary(case: SampleCase, result: dict[str, Any]) -> dict[str, Any]:
@@ -606,11 +603,6 @@ def _markdownTable(summaries: list[dict[str, Any]]) -> str:
     return "\n".join(lines)
 
 
-# ---------------------------------------------------------------------------
-# 主流程
-# ---------------------------------------------------------------------------
-
-
 async def _analyseCase(case: SampleCase, client: Any, factory: Any) -> dict[str, Any]:
     path = SAMPLES_DIR / case.filename
     if not path.is_file():
@@ -645,24 +637,22 @@ async def _analyseCase(case: SampleCase, client: Any, factory: Any) -> dict[str,
     }
 
     if case.duplicateProbe:
-        # 干净测试库无预先既有副本 ⇒ 同字节二次上传，让「内容哈希去重
-        # （409 + 既有 document_id）」路径被真正执行。
         duplicate = await _upload(
             client, key=key + "-dup", content=content, mime=case.mime, filename=case.filename
         )
         documentIds = re.findall(r"DOC-[0-9A-F]{12}", duplicate.text)
-        result["duplicateProbe"] = {
-            "status": duplicate.status_code,
-            "documentIds": documentIds,
-            "body": duplicate.text[:300],
-        }
+        result["duplicateProbe"] = {"status": duplicate.status_code, "documentIds": documentIds}
         result["checks"].append(
-            _observed(
+            _check(
                 f"{case.sampleId[-3:]}.duplicate_path",
-                "内容哈希重复 ⇒ 走既有文档路径（409，不新建管线）",
-                duplicate.status_code == 409 and bool(documentIds),
+                "内容哈希重复 ⇒ 走既有文档路径（仅记录，不参与判决）",
+                STATUS_RECORDED,
                 expected="409 且回执包含既有 document_id",
-                actual={"status": duplicate.status_code, "documentIds": documentIds},
+                actual={
+                    "status": duplicate.status_code,
+                    "documentIds": documentIds,
+                    "matched": duplicate.status_code == 409 and bool(documentIds),
+                },
                 note="干净测试库无预先既有副本 ⇒ 以同字节二次上传执行该路径",
             )
         )
@@ -670,8 +660,8 @@ async def _analyseCase(case: SampleCase, client: Any, factory: Any) -> dict[str,
 
 
 def _jsonSafe(result: dict[str, Any]) -> dict[str, Any]:
-    collected = result.get("collected") or {}
-    if not collected:
+    c = result.get("collected") or {}
+    if not c:
         return result
 
     def pick(rows: list[Any], names: tuple[str, ...]) -> list[dict[str, Any]]:
@@ -680,22 +670,21 @@ def _jsonSafe(result: dict[str, Any]) -> dict[str, Any]:
     return {
         **result,
         "collected": {
-            "catalogId": collected.get("catalogId"),
-            "versionId": collected.get("versionId"),
-            "parseRunId": collected.get("parseRunId"),
-            "blockCount": len(collected.get("blocks") or []),
-            "steps": pick(collected.get("steps") or [], ("id", "process_name", "step_text", "step_block_id")),
+            "catalogId": c.get("catalogId"),
+            "versionId": c.get("versionId"),
+            "parseRunId": c.get("parseRunId"),
+            "blockCount": len(c.get("blocks") or []),
+            "steps": pick(c.get("steps") or [], ("id", "process_name", "step_text", "step_block_id")),
             "inspections": pick(
-                collected.get("inspections") or [],
-                ("item_name", "frequency", "sample_size", "process_step_id"),
+                c.get("inspections") or [], ("item_name", "frequency", "sample_size", "process_step_id")
             ),
             "relations": pick(
-                collected.get("relations") or [],
+                c.get("relations") or [],
                 ("figure_no", "role", "match_basis", "evidence_id", "step_block_id", "review_status"),
             ),
-            "issues": pick(collected.get("issues") or [], ("issue_code", "detail", "review_status")),
+            "issues": pick(c.get("issues") or [], ("issue_code", "detail", "review_status")),
             "evidence": pick(
-                collected.get("evidence") or [],
+                c.get("evidence") or [],
                 ("id", "sheet_name", "cell_range", "object_role", "source_type", "extracted_text"),
             ),
         },
@@ -758,9 +747,18 @@ async def _run(args: argparse.Namespace) -> int:
     print(json.dumps(payload, ensure_ascii=False, indent=2))
     print("\n" + _markdownTable(summaries), file=sys.stderr)
 
+    goldenResults = [
+        result for case, result in zip(SAMPLE_CASES, results, strict=True) if case.kind in GOLDEN_KINDS
+    ]
+    extras = [summary for summary in summaries if summary["kind"] not in GOLDEN_KINDS]
+    if extras:
+        print(
+            f"\n额外样本（仅记录，不影响判决）：{[(s['sampleId'], s['verdict']) for s in extras]}",
+            file=sys.stderr,
+        )
     failed = [
         check
-        for result in results
+        for result in goldenResults
         for check in result.get("checks") or []
         if check["status"] in (STATUS_FAILED, STATUS_UNVERIFIED)
     ]

@@ -203,7 +203,13 @@ describe("AppLayout menu fetch + fallback", () => {
     renderLayout("/chat");
 
     await waitFor(() => expect(navGroup("section.analytics")).not.toBeNull());
-    expect(navGroup("section.aiAgent")!.getAttribute("aria-expanded")).toBe("true");
+    // 展开集合在菜单到达后的 effect 里写入（初始渲染先为空集）⇒ 必须等待，
+    // 直接断言会在慢机器/CI 上偶发拿到初始的 aria-expanded="false"。
+    await waitFor(() =>
+      expect(
+        navGroup("section.aiAgent")!.getAttribute("aria-expanded"),
+      ).toBe("true"),
+    );
     expect(navGroup("section.analytics")!.getAttribute("aria-expanded")).toBe(
       "false",
     );
@@ -255,8 +261,10 @@ describe("AppLayout menu fetch + fallback", () => {
       ).toBe("false"),
     );
     expect(navItem("item.dataQuality")).toBeNull();
-    expect(navGroup("section.aiAgent")!.getAttribute("aria-expanded")).toBe(
-      "true",
+    await waitFor(() =>
+      expect(
+        navGroup("section.aiAgent")!.getAttribute("aria-expanded"),
+      ).toBe("true"),
     );
   });
 
@@ -369,9 +377,11 @@ describe("AppLayout menu fetch + fallback", () => {
     ).toBe("false");
     // 折叠 ⇒ 子项不进 DOM
     expect(document.getElementById("nav-group-section.systemConfig")).toBeNull();
-    // AI Agent 仍按默认展开（不受误伤）
-    expect(navGroup("section.aiAgent")!.getAttribute("aria-expanded")).toBe(
-      "true",
+    // AI Agent 仍按默认展开（不受误伤）——展开集合在 effect 里写入，须等待
+    await waitFor(() =>
+      expect(
+        navGroup("section.aiAgent")!.getAttribute("aria-expanded"),
+      ).toBe("true"),
     );
   });
 });

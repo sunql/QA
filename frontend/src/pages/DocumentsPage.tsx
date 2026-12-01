@@ -81,6 +81,7 @@ import DocumentUploadModal from "../components/documents/DocumentUploadModal";
 import DocumentVersionDrawer from "../components/documents/DocumentVersionDrawer";
 import DocumentParseDrawer from "../components/documents/DocumentParseDrawer";
 import { DocumentProcessingStatus } from "../components/documents/DocumentProcessingStatus";
+import WorkInstructionReviewEntry from "../components/documents/WorkInstructionReviewEntry";
 import { useDocumentProcessingPolling } from "../components/documents/useDocumentProcessingPolling";
 import type { ProcessingOutcome } from "../components/documents/useDocumentProcessingPolling";
 import { useAuthStore } from "../stores/authStore";
@@ -323,6 +324,10 @@ function DocList({
           <Button size="small" onClick={() => onOpenParse(record)}>
             解析块
           </Button>
+          <WorkInstructionReviewEntry
+            catalogId={record.id}
+            mimeType={record.mimeType}
+          />
           <Button size="small" onClick={() => onEdit(record)}>
             {t("common.edit")}
           </Button>

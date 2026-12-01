@@ -74,6 +74,7 @@ import OntologyDiscoveryPage from "./pages/OntologyDiscoveryPage";
 import WorkflowApprovalsPage from "./pages/WorkflowApprovalsPage";
 import WorkflowDefinitionsPage from "./pages/WorkflowDefinitionsPage";
 import DocumentsPage from "./pages/DocumentsPage";
+import WorkInstructionReviewPage from "./pages/WorkInstructionReviewPage";
 import RetrievalEvalPage from "./pages/RetrievalEvalPage";
 import OntologyPropertyAdminPage from "./pages/OntologyPropertyAdminPage";
 import { setMessageApi } from "./api/client";
@@ -180,6 +181,11 @@ export default function App() {
         <Route path="workflow/approvals" element={<WorkflowApprovalsPage />} />
         <Route path="workflow/definitions" element={<WorkflowDefinitionsPage />} />
         <Route path="documents" element={<DocumentsPage />} />
+        {/* 批 2b-iii-b：作业指导书复核页（按 catalogId 深链，入口在文档目录行）。 */}
+        <Route
+          path="documents/workbook-review/:catalogId"
+          element={<WorkInstructionReviewPage />}
+        />
         <Route path="retrieval-evals" element={<RetrievalEvalPage />} />
         <Route path="ontology-properties" element={<OntologyPropertyAdminPage />} />
         <Route path="semantic-release" element={<SemanticReleasePage />} />

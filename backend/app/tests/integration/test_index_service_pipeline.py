@@ -36,6 +36,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.domain.document_pipeline_models import (
     INDEX_RUN_STATE_FAILED,
+    INDEX_RUN_STATE_WRITING,
     INDEX_RUN_STATE_WRITTEN,
     DocumentIndexRun,
     DocumentParseRun,
@@ -867,5 +868,36 @@ async def test_sync_upload_v2_failure_marks_run_failed_and_v1_unaffected(
     run = await _loadSentinelIndexRun(factory)
     assert run.state == INDEX_RUN_STATE_FAILED
     assert run.error_code == "INDEX_V2_SHADOW_WRITE_FAILED"
+    assert run.written_count == 0
+    assert run.expected_count == 2
+
+
+@pytest.mark.integration
+async def test_sync_upload_v2_bookkeeping_db_failure_is_swallowed(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """记账层 DB 异常（``_completeIndexRun`` 抛）⇒ 外层守卫吞掉，上传照常。
+
+    v2 写已成功、WRITTEN 落账时 DB 抖动：``_inlineShadowWriteV2Guarded``
+    只 warning + 返回 FAILED（``v2Status`` 调用方不消费），**不阻塞 v1
+    已写完的同步流**（否则 catalog 未建 ⇒ v1 向量孤儿）。index_run 账面
+    停在 WRITING——被吞异常的可观测终态（无 FAILED 标记可落）。
+    """
+
+    import app.services.document_index_service as svcModule
+
+    capture = _stubExternalWorld(monkeypatch)
+
+    async def boom(session_factory, *, indexRunId: int, writtenCount: int) -> None:
+        raise RuntimeError("db jitter during index_run bookkeeping")
+
+    monkeypatch.setattr(svcModule, "_completeIndexRun", boom)
+    factory = dbModule.getSessionFactory()
+    body = await _uploadSync(client, filename="供应商公告.txt")
+
+    assert capture["v1Events"] == [("insert", 2)]  # v1 照写（零注入）
+    assert body["status"] == "ingested"  # 上传成功（异常被外层守卫吞掉）
+    run = await _loadSentinelIndexRun(factory)
+    assert run.state == INDEX_RUN_STATE_WRITING  # 账面未推进的实际终态
     assert run.written_count == 0
     assert run.expected_count == 2

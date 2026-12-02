@@ -211,12 +211,16 @@ class SplitSource:
 
 @dataclass(frozen=True)
 class VersionedChunk:
-    """版本化切分产物：稳定 ``chunk_id`` + 证据链 ``block_ids``。"""
+    """版本化切分产物：稳定 ``chunk_id`` + 证据链 ``block_ids``。
+
+    ``block_ids`` 为 ``tuple``（不可变收紧；``to_dict()`` 转回 list 供下游
+    JSON 序列化）。
+    """
 
     chunk_id: str
     text: str
     sequence: int
-    block_ids: list[str]
+    block_ids: tuple[str, ...]
     page_number: int | None
     section_name: str | None
     paragraph_no: int | None
@@ -226,7 +230,7 @@ class VersionedChunk:
             "chunk_id": self.chunk_id,
             "text": self.text,
             "sequence": self.sequence,
-            "block_ids": self.block_ids,
+            "block_ids": list(self.block_ids),
             "page_number": self.page_number,
             "section_name": self.section_name,
             "paragraph_no": self.paragraph_no,
@@ -249,7 +253,9 @@ def splitIntoVersionedChunks(
     - ``chunk_id`` = ``v{versionId}r{runNo}s{seq:04d}`` —— 同一版本同一
       run 内唯一，换解析版本后序号不复用，历史引用不串号；
     - ``block_ids`` 携带该 chunk 正文来源的 DB 块 id（保序），跨块聚合
-      多块、单块超长拆多片时各片共享父块 id；
+      多块、单块超长拆多片时各片共享父块 id。``block_id=""`` 表示来源
+      无 DB 块（同步/手动路径哨兵）：**照常聚合透传**，不拒绝、不替换
+      —— 证据链由上层在接线时补齐（批 3a Task 6 消费此形态）；
     - ``sequence`` 从 1 起（v1 从 0 起，历史口径不动）。
     """
     segments = _accumulateSegments(sources, chunk_size=chunkSize, overlap=overlap)
@@ -260,7 +266,7 @@ def splitIntoVersionedChunks(
             chunk_id=f"v{versionId}r{runNo}s{seq:04d}",
             text="\n".join(seg.texts),
             sequence=seq,
-            block_ids=[item.block_id for item in seg.items],
+            block_ids=tuple(item.block_id for item in seg.items),
             page_number=first.page_number,
             section_name=first.section_name,
             paragraph_no=first.paragraph_no,

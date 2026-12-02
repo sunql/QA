@@ -189,7 +189,7 @@ class TestVersionedChunks:
         ]
         chunks = splitIntoVersionedChunks(sources, versionId=1, runNo=1)
         assert len(chunks) == 1
-        assert chunks[0].block_ids == ["b1", "b2", "b3"]
+        assert chunks[0].block_ids == ("b1", "b2", "b3")
         assert chunks[0].text == "甲\n乙\n丙"
         assert chunks[0].page_number == 1
         assert chunks[0].paragraph_no == 1
@@ -199,7 +199,7 @@ class TestVersionedChunks:
         sources = [_source("b1", "X" * 600, page=7, para=2)]
         chunks = splitIntoVersionedChunks(sources, versionId=3, runNo=1, chunkSize=200)
         assert len(chunks) >= 3
-        assert all(c.block_ids == ["b1"] for c in chunks)
+        assert all(c.block_ids == ("b1",) for c in chunks)
         assert all(c.page_number == 7 and c.paragraph_no == 2 for c in chunks)
 
     def test_cross_block_chunk_no_leak(self) -> None:
@@ -209,8 +209,8 @@ class TestVersionedChunks:
             _source("b2", "第二段。", para=2),
         ]
         chunks = splitIntoVersionedChunks(sources, versionId=1, runNo=1, chunkSize=5)
-        assert chunks[0].block_ids == ["b1"]
-        assert chunks[1].block_ids == ["b2"]
+        assert chunks[0].block_ids == ("b1",)
+        assert chunks[1].block_ids == ("b2",)
 
     def test_page_boundary_inherited_from_v1(self) -> None:
         """切分边界逻辑复用 v1：跨页不合并，block_ids 各归各块。"""
@@ -220,7 +220,7 @@ class TestVersionedChunks:
         ]
         chunks = splitIntoVersionedChunks(sources, versionId=1, runNo=1)
         assert len(chunks) == 2
-        assert [c.block_ids for c in chunks] == [["b1"], ["b2"]]
+        assert [c.block_ids for c in chunks] == [("b1",), ("b2",)]
         assert [c.page_number for c in chunks] == [1, 2]
 
     def test_empty_sources_returns_empty_list(self) -> None:
@@ -233,3 +233,22 @@ class TestVersionedChunks:
         assert d["block_ids"] == ["b1"]
         assert d["page_number"] == 5
         assert d["paragraph_no"] == 9
+
+    def test_empty_block_id_sentinel_passthrough(self) -> None:
+        """block_id="" 是同步路径哨兵：照常聚合透传，不做拒绝/替换。"""
+        sources = [_source("", "甲", para=1), _source("", "乙", para=2)]
+        chunks = splitIntoVersionedChunks(sources, versionId=1, runNo=1)
+        assert len(chunks) == 1
+        assert chunks[0].block_ids == ("", "")
+        assert chunks[0].text == "甲\n乙"
+
+    def test_block_ids_tuple_is_immutable(self) -> None:
+        """不可变收紧：block_ids 是 tuple，且 to_dict 返回独立 list 拷贝。"""
+        chunks = splitIntoVersionedChunks(
+            [_source("b1", "甲"), _source("b2", "乙")], versionId=1, runNo=1
+        )
+        assert isinstance(chunks[0].block_ids, tuple)
+        d = chunks[0].to_dict()
+        assert d["block_ids"] == ["b1", "b2"]
+        d["block_ids"].append("b3")
+        assert chunks[0].block_ids == ("b1", "b2")

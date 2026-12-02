@@ -100,4 +100,30 @@ describe("字典配置页", () => {
     // （OntologyPage.test.tsx / DataQualityPage.test.tsx 同款等待方式）
     expect(await screen.findByDisplayValue("合同")).toBeInTheDocument();
   });
+
+  it("编辑取消后再新增，表单不被上一条编辑值污染（pendingFormValues 清理）", async () => {
+    const { fireEvent } = await import("@testing-library/react");
+    renderPage();
+    await waitFor(() => expect(screen.getByText("CONTRACT")).toBeInTheDocument());
+    // 点编辑后立即取消：模拟开启动画完成前取消（afterOpenChange(true) 尚未消费 ref）。
+    // Modal footer 按钮文案走 antd 内置 locale（测试 env 无 zhCN ⇒ "Cancel"/"OK"），
+    // 与 Popconfirm 用例同款用 CSS 选择器定位。
+    fireEvent.click(screen.getAllByRole("button", { name: /编\s*辑/ })[0] as HTMLElement);
+    const cancelBtn = document.querySelector(
+      ".ant-modal-footer .ant-btn:not(.ant-btn-primary)",
+    ) as HTMLButtonElement | null;
+    expect(cancelBtn).not.toBeNull();
+    fireEvent.click(cancelBtn as HTMLButtonElement);
+    // 等弹窗彻底关闭再开新建，避免撞上关闭动画中残留的表单节点
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    fireEvent.click(screen.getByRole("button", { name: /新\s*增/ }));
+    // 等新建表单挂载，再给 afterOpenChange 的（污染）写值留出时间窗
+    const codeInput = (await screen.findByLabelText("编码")) as HTMLInputElement;
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(codeInput.value).toBe("");
+    const nameInput = (await screen.findByLabelText("名称")) as HTMLInputElement;
+    expect(nameInput.value).toBe("");
+  });
 });

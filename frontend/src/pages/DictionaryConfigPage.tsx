@@ -87,6 +87,9 @@ export default function DictionaryConfigPage(): JSX.Element {
   }, [fetchList, activeType]);
 
   const onCreate = () => {
+    // 清掉可能残留的编辑回填值（对齐 ClassTab 先例）：若上一次编辑在开启动画
+    // 完成前被取消（afterOpenChange(true) 未消费 ref），残留值会污染新建表单。
+    pendingFormValues.current = null;
     setEditing(null);
     form.resetFields();
     setModalOpen(true);
@@ -102,6 +105,14 @@ export default function DictionaryConfigPage(): JSX.Element {
       remark: rec.remark ?? "",
     };
     setModalOpen(true);
+  };
+
+  // 关闭路径统一清理（对齐 OntologyPropertyAdminPage.closeModal 先例）：
+  // 取消或提交成功后都清掉 pendingFormValues，避免陈旧回填值跨弹窗留存。
+  const closeModal = () => {
+    setModalOpen(false);
+    setEditing(null);
+    pendingFormValues.current = null;
   };
 
   const onSubmit = async (values: DictionaryFormValues) => {
@@ -123,7 +134,7 @@ export default function DictionaryConfigPage(): JSX.Element {
         });
         message.success(t("dictionaryConfig.created"));
       }
-      setModalOpen(false);
+      closeModal();
       void fetchList(activeType);
     } catch (e) {
       const err = e as Error & { status?: number; message?: string };
@@ -247,7 +258,7 @@ export default function DictionaryConfigPage(): JSX.Element {
         open={modalOpen}
         title={editing ? t("dictionaryConfig.editTitle") : t("dictionaryConfig.createTitle")}
         onOk={() => void form.submit()}
-        onCancel={() => setModalOpen(false)}
+        onCancel={closeModal}
         destroyOnHidden
         afterOpenChange={(open) => {
           // 弹窗完全打开、Form 子组件已挂载后再写值，避免 destroyOnHidden

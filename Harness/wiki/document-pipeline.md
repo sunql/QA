@@ -18,7 +18,8 @@
 | 批 2b-ii | Word/Excel/PPT 适配器通用层：DOCX 文档流+标题层级+表格 B2；XLSX/XLS 行级化+单元格 locator+合并区保留+截断标记；PPT 页级拆块+真实页号；parseProfile 参数；A5 语料 +15 篇/+25 用例 | ✅ 已合 main `b15e8219`（验收 hit@3=0.988，老用例零退步） |
 | 批 2b-iii-a | Excel 作业指导书基础设施：DrawingML 绘图提取器 + 四契约表（0182/0183/0184）+ 媒体 MinIO 哈希存储 + sidecar `/ocr-image` + BIFF8 `/convert-xls` + 五样本逐样本验收 | ✅ 已合 main `2e97ecf0`（结构验收见 `sample_report.py`；A5 不回退） |
 | 批 2b-iii-b | 声明式模板配置（`workbook_template` 0185 三版式种子）+ 问题代码（`workbook_issue` 0186 六码）+ Worker 自动关联 + 复核 API（CAS）+ 最小复核页 + 五样本金标准验收 | 🟡 本分支实施完成（五样本全实证；A5 hit@3=0.9877；详见下文） |
-| 批 3 | Milvus v2（版本化集合）+ index_run + 回退 + 双读迁移 | ⬜ |
+| 批 3a | 版本化向量底座：集合名 SSOT + 测试隔离闸门（G7）+ 切分器版本化（chunk_id 稳定口径 + block_ids 真链）+ `document_index_run`（0188/0189）+ `document_embeddings_v2` 集合与 V2 函数 + Worker/内联/回填三路径影子写 + 存量回填脚本 | 🟡 本分支实施完成（v1 行为零变化、v2 影子写；真实栈冒烟 + 回填实证；详见下文） |
+| 批 3b | 检索切换 v2 + 回退 + 双读迁移 + 本批挂账（index_service 拆分 / sweep / REINDEX 语义） | ⬜ |
 
 ## 数据模型（迁移 0175-0181）
 
@@ -317,19 +318,101 @@ V0.2 §4「模板关联」的数据化实现：**版式是配置不是代码**�
   变更履历与 `picture_note` 纯函数已算未落表；多 `table` 块同 sheet 时 `gridMeta` 按表名键会合并；
   worker 905 行（+12 调用点，超 893 基线，终审显式豁免）。
 
+## 版本化向量底座（批 3a，本分支）
+
+**目标**：为「检索切 v2 + 换版重索引」（批 3b）铺数据底座——把 Milvus 文档向量从「无版本、
+auto_id、chunk↔block 断链」升级为版本化集合，**同时 v1 行为零变化**（v2 全程影子写，不进检索）。
+
+### 隔离闸门 + SSOT（G7 先行）
+
+- 集合名 SSOT：`app/infrastructure/milvus_collections.py`（`DOCUMENT_EMBEDDINGS_COLLECTION` /
+  `DOCUMENT_EMBEDDINGS_V2_COLLECTION`）；全仓 `"document_embeddings"` 字面量仅 SSOT 一处
+  （豁免：`reset_milvus_collections.py` 硬编码挂账 SSOT 收尾批）。
+- 测试隔离闸门：document 系集合 drop 必须走 `milvus_db_isolation.dropDocumentCollectionsForTest`
+  （G7）；测试直调裸 drop 被双层扫描守卫封死（`test_milvus_db_isolation.py`，闸门真生效实证：
+  patch `milvusDbName=""` 走真闸门分支可红）。
+
+### 切分器版本化（chunk_id 稳定口径 + block_ids 真链）
+
+- `chunk_splitter.splitIntoVersionedChunks`：v1 边界逻辑提取为共享 `_accumulateSegments`
+  （段落聚合/超长拆分/页边界语义逐字等价——v1 等价性 30/30 逐字节实证），产出 `VersionedChunk`
+  （frozen dataclass，`block_ids` 为 tuple）。
+- **chunk_id = `v{versionId}r{runNo}s{seq:04d}`**（序号从 1 起；v1 的 `chunk-0` 口径不动）：
+  同版本同 run 内唯一，换解析版本后序号不复用 ⇒ 历史引用不串号。
+- **block_ids**：chunk 正文来源的 DB 块 id 列表（保序；跨块聚合多块、单块超长拆多片各片共享
+  父块 id）——补上切分产物与落库 document_block 之间的证据链断链（G2 达成）。
+  `block_id=""` 是无 DB 块哨兵（同步/手动路径），契约化照常聚合透传。
+
+### index_run 表（0188 + 0189）
+
+- `document_index_run`（0188）：`version_id` / `parse_run_id`（RESTRICT FK）+ `run_no`（UNIQUE
+  `uq_document_index_run_no(version_id, run_no)`）+ `model_id` / `chunk_profile`（指纹）+
+  `expected_count` / `written_count` + `state`（CHECK：PENDING→WRITING→WRITTEN/FAILED，两阶段
+  commit）+ `error_code`。删除级联序：index_run 在 block/parse_run/version **之前**删（RESTRICT；
+  version 直删走子查询避独立序列坑）。
+- 0189：`version_id` / `parse_run_id` 放宽可空——手动向量化/同步上传路径无 version/parse_run 行
+  可挂，派单哨兵 0 撞 RESTRICT FK NOT NULL。**哨兵双形态**：DB 行 `NULL`（`version_id IS NULL`
+  即哨兵 run；UNIQUE 对 NULL 天然放行），Milvus 记录侧 `0`（INT64 无 FK）。
+
+### v2 集合 + V2 函数（`document_embeddings_v2`）
+
+- 15 字段，主键 `vector_id` **显式提供**（`auto_id=False`，`vector_id = i{runNo}s{seq:04d}`）；
+  ⚠️ 顺序即契约（位置列表 insert，漏一位全错）。A5 字段红线：`document_id` + `page_number` 就位
+  （3b 检索切换依赖）。哨兵口径：空值 `""` / `-1`（与 v1 一致）。
+- V2 函数：`insertDocumentChunksV2`（显式主键幂等 upsert：按 vector_id 先删后写）/ `queryDocumentChunksV2`
+  / `deleteDocumentChunksV2ByRun`（表达式强制带 `index_run_id ==` 过滤——集合跨 run 共享）。
+  已知挂账：`deleteDocumentChunksV2ByRun` 目前仅测试/重建用，**deleteDocument 不清 v2 影子记录**
+  （Task 8 冒烟实测：删文档后 42 条影子悬挂；3a v2 不承担检索无功能影响，3b sweep 统一接线）。
+
+### 三条写入路径（编排全进 `document_index_service.py`，worker 只加调用点，882 行）
+
+| 路径 | 入口 | v1 | v2 |
+|---|---|---|---|
+| Worker INDEX（换版重索引） | `runIndexForVersion` | 删旧写新照旧（租约复检+契约红线，切分/embedding 留 worker 原位） | **读 DB blocks**（按 parse_run）走版本化切分 ⇒ block_ids 真链；对齐守卫（数量/逐片文本 zip strict）防 DB 块先修订后切分的错位 ⇒ v2 FAILED |
+| 内联（手动向量化 / 同步上传） | `runIndexInline` | 调用方 `writeV1` 闭包回传（逐字保留） | 哨兵影子写（block_ids=""、无 parse_run；手动路径 version_id 挂真值）；前置段 `_openInlineShadowRunGuarded` 异常隔离——**v1 热路径零注入** |
+| 存量回填 | `runBackfillV2`（CLI `python -m scripts.backfill_document_embeddings_v2`，`--dry-run` / `--catalog-id`） | 无 | 从 DB blocks 重嵌入（复用 `_splitVersionedChunks/_openIndexRun/_shadowWriteV2` 零复制）；无 blocks 记待补（reason 三码）；`_hasWrittenRun` 幂等跳过；`ai_context_enabled=False` 不回填（省额度）；前置段失败不降级（回填无 v1 热路径） |
+
+**影子写语义**：v2 写失败不阻塞 v1（index_run FAILED + warning，worker 任务仍 SUCCEEDED）；
+对账前 refreshCollection release+load（flush 后立即 query 撞 Bounded 5s 快照窗口）。
+
+### 批 3a 冒烟实证（2026-12-02，Task 8）
+
+上传真实 xlsx（upload-async，AUTO）⇒ worker 领取 ⇒ `document_index_run` id=1 WRITTEN
+42/42；v1 集合 42 条（chunk_id 仍 `chunk-0` 旧口径）；v2 集合 42 条（chunk_id `v27r1s0001`
+新口径、block_ids=`b_1_0001` 真块 id）；`POST /documents/search` v1 检索可用；删除文档 204 ⇒
+catalog/index_run 级联清、v1 Milvus 清（v2 残留 42 条即上述挂账）。回填：dry-run
+`scanned=74 skippedWritten=1 wouldBackfill=11 pending=62`；对 catalog 272 实回填 run 2
+WRITTEN 15/15（v2 `v19r1s0001`/`b_1_0001`）；对 284 实跑 skippedWritten=1（幂等）。
+
+### 已知挂账（3b / 后续）
+
+- **document_index_service.py 843 行超 800**：回填段自成一节 ⇒ 3b 第一项迁
+  `document_backfill_service.py`（SSOT 已落）。
+- **哨兵 run_no 取号无锁**：并发同步上传跨文档撞 UNIQUE 自愈，但存在竞态窗口。
+- **NULL 哨兵行残留**：同步路径删除后 index_run NULL 哨兵行级联谓词覆盖不到；哨兵 v2 记录
+  删后不可重建——3b 统一。
+- **悬挂 PENDING/WRITING sweep**：崩溃窗口悬挂（3b sweep，措辞含 PENDING/WRITING 两形态）。
+- **parseConfigHash 指纹漂移**：只写不读无测试钉值，后续改指 `_accumulateSegments`。
+- **milvus_client.py 1022 行**（887 基线 + v2 增量）：3b 先拆再进；pymilvus 3.0.1 ORM 全线
+  deprecation（独立债）。
+- `_hasWrittenRun` 不排哨兵 run（内联索引过的版本被永久跳过回填，3b 裁决）；单 run 上万 chunk
+  时 `vector_id in expr` 可能触限（届时按 index_run_id 删）；waitForLoad 建议 True；token 计量
+  未落计量表（全仓欠账统一补）。
+
 ## 明确不做 / 后续
 
 Milvus 工步/缺陷/检验片段与问答闭环（2b-iii-c）、发布确认与业务生效日期校验、LLM 辅助版式/字段
 识别、OFD/印章/邮件（盲区 ★）、完整复核工作台（批量队列/多文档/权限分级）、BIFF8 原生绘图提取器、
 大表行段切块、CANDIDATE 自动过期、MinerU 第三候选、B4 样板去重（批 3 后）、C1 合同要素抽取
-（批 4 前置）、复核门控主链（2b/3 演进）、Milvus v2（批 3）。
+（批 4 前置）、复核门控主链（2b/3 演进）、检索切换 v2 + 双读迁移（批 3b，底座已由批 3a 落地）。
 
 ## 关联
 
 - 批次设计：`docs/superpowers/specs/2026-11-2*-{document-pipeline-batch0,document-version-batch1,document-parse-batch2a,pdf-engine-batch2b}-design.md`；
   格式/作业指导书：`docs/superpowers/specs/2026-11-30-format-adapters-batch2bii-design.md`、
   `2026-11-30-excel-workinstruction-batch2biii-design.md`、
-  `2026-12-01-workinstruction-association-batch2biiib-design.md`
+  `2026-12-01-workinstruction-association-batch2biiib-design.md`、
+  版本化向量底座：`docs/superpowers/specs/2026-12-02-batch3a-versioned-vector-foundation-design.md`
 - 盲区分析：`docs/analysis/QA-System_文档上传解析_设计稿之外盲区分析_2026-11-28.md`
 - 设计稿：`docs/1125/QA-System_文档上传与解析入库详细设计_V0.1.md`
 - V0.2 作业指导书方案：`docs/1125/QA-System_Excel作业指导书统一解析方案_V0.2.md`

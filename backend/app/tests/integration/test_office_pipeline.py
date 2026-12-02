@@ -98,6 +98,10 @@ def _stubExternalWorld(monkeypatch: pytest.MonkeyPatch, content: bytes) -> None:
     monkeypatch.setattr(milvusModule, "queryDocumentChunks", lambda documentId: [])
     monkeypatch.setattr(milvusModule, "deleteDocumentChunks", lambda documentId: None)
     monkeypatch.setattr(milvusModule, "insertDocumentChunks", lambda records: None)
+    # 批 3a：v2 影子写也是外部世界（打桩防真实 Milvus 连接；断言不在此改）
+    monkeypatch.setattr(
+        milvusModule, "insertDocumentChunksV2", lambda records: len(records)
+    )
 
 
 async def _upload(

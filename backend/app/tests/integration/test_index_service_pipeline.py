@@ -1,0 +1,603 @@
+"""document_index_service 编排 + Worker INDEX 影子写 v2（批 3a Task 5）。
+
+链路：``upload-async``（txt）→ Worker ``runOnce`` → INDEX 段调
+``runIndexForVersion`` → v1 删旧写新（契约逐字段不变）+ v2 影子写
+（``document_index_run`` 记账 + ``document_embeddings_v2`` 确定性 vector_id）。
+
+**不变量（本测试存在的理由）**：
+
+1. ``document_index_run``：WRITTEN 且 ``expected_count == written_count``，
+   ``model_id``/``chunk_profile`` 落值；
+2. v2 影子写记录携带溯源（version_id / index_run_id / parse_run_id /
+   block_ids / 新口径 chunk_id / ``i{run}s{seq}`` vector_id）；
+3. **v1 行为逐字段不变**：记录字段集合、旧口径 ``chunk-{seq}``、
+   先删后写顺序——检索/A5/密级链零变化；
+4. v2 影子写失败 ⇒ index_run FAILED + v1 照常 + worker 仍 SUCCEEDED
+   （影子不阻塞）；
+5. 全字段 roundtrip（真实 Milvus + ``refreshCollection`` 防 Bounded 5s
+   快照窗口，Task 4 前车之鉴）：15 字段一次 query 逐字段断言，封死
+   4 对同类型错位盲区（version↔parse_run、page↔paragraph、
+   block_ids↔section、effective↔security）。
+
+只打桩「外部世界」：读源 / 解析（确定性块）/ embedding / Milvus v1；
+落库全真（真实 PG）。
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+from httpx import AsyncClient
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from app.domain.document_pipeline_models import (
+    INDEX_RUN_STATE_FAILED,
+    INDEX_RUN_STATE_WRITTEN,
+    DocumentIndexRun,
+    DocumentParseRun,
+    DocumentVersion,
+)
+from app.domain.models import DocumentCatalog
+from app.infrastructure import database as dbModule
+from app.services.chunk_splitter import Chunk, VersionedChunk, parseConfigHash
+from app.workers.document_worker import runOnce
+
+_PATH = "/api/v1/documents/upload-async"
+_BUCKET = "qa-knowledge-sources"
+_TXT_MIME = "text/plain"
+_WORKER_ID = "worker-index-svc"
+
+#: 15 字段一次取全（Task 4 审查硬约束：同类型错位盲区必须全字段对账）。
+_V2_OUTPUT_FIELDS = [
+    "vector_id",
+    "document_id",
+    "version_id",
+    "index_run_id",
+    "parse_run_id",
+    "block_ids",
+    "chunk_id",
+    "chunk_text",
+    "chunk_sequence",
+    "effective_date",
+    "security_level",
+    "page_number",
+    "section_name",
+    "paragraph_no",
+    "embedding",
+]
+
+#: 三块两页：切分产出 2 个 chunk（跨页 flush ⇒ 第二块独立成段）。
+_BLOCKS = (
+    ("供应商A暂停采购通知", 1, "供应商公告", 1),
+    ("供应商B恢复供货计划", 1, "供应商公告", 2),
+    ("特此公告周知各部门", 2, "供应商公告", 3),
+)
+#: chunk 正文（v1/v2 切分边界一致 ⇒ 文本逐字相同）。
+_CHUNK0_TEXT = "供应商A暂停采购通知\n供应商B恢复供货计划"
+_CHUNK1_TEXT = "特此公告周知各部门"
+
+
+def _announcementBlocks() -> list[Any]:
+    from app.services.document_parser import TextBlock
+
+    return [
+        TextBlock(
+            text=text,
+            page_number=page,
+            section_name=section,
+            paragraph_no=paragraph,
+        )
+        for text, page, section, paragraph in _BLOCKS
+    ]
+
+
+class _FakeMinio:
+    """最小 MinIO 替身（upload-async 归档路径需要；内容不被读源消费）。"""
+
+    def __init__(self) -> None:
+        self.objects: dict[tuple[str, str], bytes] = {}
+
+    def bucket_exists(self, bucket: str) -> bool:
+        return True
+
+    def make_bucket(self, bucket: str) -> None:
+        return None
+
+    def stat_object(self, bucket: str, objectName: str) -> Any:
+        if (bucket, objectName) not in self.objects:
+            raise RuntimeError("NoSuchKey: not found")
+        return SimpleNamespace(size=len(self.objects[(bucket, objectName)]))
+
+    def put_object(
+        self, bucket, objectName, data, length=None, content_type=None
+    ) -> None:
+        content = data.read() if hasattr(data, "read") else bytes(data)
+        self.objects[(bucket, objectName)] = content
+
+    def remove_object(self, bucket: str, objectName: str) -> None:
+        self.objects.pop((bucket, objectName), None)
+
+
+@pytest.fixture(autouse=True)
+def fakeMinio(monkeypatch: pytest.MonkeyPatch) -> Iterator[_FakeMinio]:
+    fake = _FakeMinio()
+    monkeypatch.setattr(
+        "app.infrastructure.object_storage._getClient", lambda: fake
+    )
+    yield fake
+
+
+@pytest.fixture
+def asyncEnabled(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    from app.config import getSettings
+
+    monkeypatch.setenv("DOCUMENT_ASYNC_ENABLED", "true")
+    # sidecar 关闭：parse_document 本身被打桩，路由层不外呼。
+    monkeypatch.setenv("PARSE_ENGINE_URL", "")
+    getSettings.cache_clear()
+    yield
+    getSettings.cache_clear()
+
+
+def _stubExternalWorld(
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    embeddingDim: int = 2,
+    queryResult: list[dict] | None = None,
+    v2Error: Exception | None = None,
+    useRealV2: bool = False,
+) -> dict[str, list[Any]]:
+    """打桩读源 / 解析 / embedding / Milvus；返回捕获器供逐字段断言。
+
+    - ``queryResult`` 非空 ⇒ v1 ``queryDocumentChunks`` 返回它 ⇒ 触发
+      「先删后写」分支（删除顺序可观测）；
+    - ``useRealV2`` ⇒ v2 写不打桩（真实 Milvus roundtrip 用例）；
+    - ``v2Error`` ⇒ v2 写抛错（影子失败不阻塞用例）。
+    """
+
+    import app.infrastructure.milvus_client as milvusModule
+    import app.services.document_parser as parserModule
+    import app.services.document_source_service as sourceModule
+    import app.services.rag_service as ragModule
+
+    capture: dict[str, list[Any]] = {
+        "v1Events": [],  # (动作, 参数) 保序：query → delete → insert
+        "v1Records": [],
+        "v2Records": [],
+    }
+
+    async def fakeReadSource(storageUrl: str | None) -> bytes:
+        return b"announcement-bytes"
+
+    async def fakeParse(content: bytes, mime: str, filename: str) -> list[Any]:
+        return _announcementBlocks()
+
+    class _FixedEmbedding:
+        async def generateEmbedding(self, text: str) -> list[float]:
+            return [0.1] * embeddingDim
+
+    def fakeQuery(documentId: str) -> list[dict]:
+        capture["v1Events"].append(("query", documentId))
+        return list(queryResult or [])
+
+    def fakeDelete(documentId: str) -> None:
+        capture["v1Events"].append(("delete", documentId))
+
+    def fakeInsert(records: list[dict]) -> None:
+        capture["v1Events"].append(("insert", len(records)))
+        capture["v1Records"].extend(records)
+
+    def fakeInsertV2(records: list[dict]) -> int:
+        if v2Error is not None:
+            raise v2Error
+        capture["v2Records"].extend(records)
+        return len(records)
+
+    monkeypatch.setattr(sourceModule, "readSourceBytes", fakeReadSource)
+    monkeypatch.setattr(parserModule, "parse_document", fakeParse)
+    monkeypatch.setattr(ragModule, "_getEmbeddingService", lambda: _FixedEmbedding())
+    monkeypatch.setattr(milvusModule, "queryDocumentChunks", fakeQuery)
+    monkeypatch.setattr(milvusModule, "deleteDocumentChunks", fakeDelete)
+    monkeypatch.setattr(milvusModule, "insertDocumentChunks", fakeInsert)
+    if not useRealV2:
+        monkeypatch.setattr(milvusModule, "insertDocumentChunksV2", fakeInsertV2)
+    return capture
+
+
+async def _upload(
+    client: AsyncClient, *, key: str, filename: str
+) -> dict:
+    resp = await client.post(
+        _PATH,
+        files={"file": (filename, b"announcement-bytes", _TXT_MIME)},
+        data={"documentType": "SOP", "processingMode": "INDEX"},
+        headers={"Idempotency-Key": key},
+    )
+    assert resp.status_code == 202, resp.text
+    return resp.json()
+
+
+async def _runWorker() -> str:
+    return await runOnce(dbModule.getSessionFactory(), workerId=_WORKER_ID)
+
+
+async def _loadChain(
+    factory: async_sessionmaker[AsyncSession], catalogId: int
+) -> tuple[DocumentCatalog, DocumentVersion, DocumentParseRun, DocumentIndexRun]:
+    """catalog + 版本 + 最新 parse run + 最新 index run（链路产物一次取全）。"""
+
+    async with factory() as session:
+        catalog = await session.get(DocumentCatalog, catalogId)
+        assert catalog is not None
+        version = (
+            (
+                await session.execute(
+                    select(DocumentVersion).where(
+                        DocumentVersion.catalog_id == catalogId
+                    )
+                )
+            )
+            .scalars()
+            .one()
+        )
+        parseRun = (
+            (
+                await session.execute(
+                    select(DocumentParseRun)
+                    .where(DocumentParseRun.version_id == version.id)
+                    .order_by(DocumentParseRun.run_no.desc())
+                    .limit(1)
+                )
+            )
+            .scalars()
+            .one()
+        )
+        indexRun = (
+            (
+                await session.execute(
+                    select(DocumentIndexRun)
+                    .where(DocumentIndexRun.version_id == version.id)
+                    .order_by(DocumentIndexRun.run_no.desc())
+                    .limit(1)
+                )
+            )
+            .scalars()
+            .one()
+        )
+    return catalog, version, parseRun, indexRun
+
+
+def _expectedSecurityLevel(catalog: DocumentCatalog) -> str:
+    return str(getattr(catalog.security_level, "value", catalog.security_level))
+
+
+# ---------------------------------------------------------------------------
+# 全管线 ⇒ index_run WRITTEN
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.integration
+async def test_pipeline_writes_written_index_run(
+    client: AsyncClient, asyncEnabled: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """upload-async 全管线 ⇒ index_run WRITTEN + expected == written + 记账头落值。"""
+
+    _stubExternalWorld(monkeypatch)
+    factory = dbModule.getSessionFactory()
+    receipt = await _upload(client, key="idx-svc-written", filename="供应商公告.txt")
+
+    assert await _runWorker() == "succeeded"
+
+    catalog, version, parseRun, indexRun = await _loadChain(
+        factory, receipt["id"]
+    )
+    assert indexRun.version_id == version.id
+    assert indexRun.parse_run_id == parseRun.id
+    assert indexRun.run_no == 1
+    assert indexRun.state == INDEX_RUN_STATE_WRITTEN
+    assert indexRun.expected_count == 2
+    assert indexRun.written_count == indexRun.expected_count
+    from app.config import getSettings
+
+    assert indexRun.model_id == getSettings().embeddingModel
+    assert indexRun.chunk_profile == parseConfigHash()
+    assert catalog.document_id  # 前置健全性：v1/v2 共用的 document_id 存在
+
+
+# ---------------------------------------------------------------------------
+# v2 影子写记录溯源字段
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.integration
+async def test_v2_shadow_records_carry_provenance(
+    client: AsyncClient, asyncEnabled: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """v2 记录带 version/index_run/parse_run/block_ids/新口径 chunk_id/vector_id。"""
+
+    capture = _stubExternalWorld(monkeypatch)
+    factory = dbModule.getSessionFactory()
+    receipt = await _upload(client, key="idx-svc-v2", filename="供应商公告.txt")
+    assert await _runWorker() == "succeeded"
+
+    _, version, parseRun, indexRun = await _loadChain(factory, receipt["id"])
+    records = capture["v2Records"]
+    assert len(records) == indexRun.expected_count == 2
+
+    first, second = records
+    assert first["vector_id"] == f"i{indexRun.id}s0001"
+    assert first["version_id"] == version.id
+    assert first["index_run_id"] == indexRun.id
+    assert first["parse_run_id"] == parseRun.id
+    assert first["block_ids"] == "b_1_0001,b_1_0002"
+    assert first["chunk_id"] == f"v{version.id}r1s0001"
+    assert first["chunk_text"] == _CHUNK0_TEXT
+    assert first["chunk_sequence"] == 1
+    assert first["page_number"] == 1
+    assert first["section_name"] == "供应商公告"
+    assert first["paragraph_no"] == 1
+    assert first["embedding"] == [0.1, 0.1]
+
+    assert second["vector_id"] == f"i{indexRun.id}s0002"
+    assert second["block_ids"] == "b_1_0003"
+    assert second["chunk_id"] == f"v{version.id}r1s0002"
+    assert second["chunk_sequence"] == 2
+    assert second["page_number"] == 2
+    assert second["paragraph_no"] == 3
+
+
+# ---------------------------------------------------------------------------
+# v1 契约逐字段不变
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.integration
+async def test_v1_write_contract_unchanged_field_by_field(
+    client: AsyncClient, asyncEnabled: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """v1 记录构造/删除键/先删后写顺序与改造前契约逐字段一致。
+
+    ``queryResult`` 非空 ⇒ 走「先删后写」分支（删除可观测）；字段集合精确
+    等于改造前 10 键（v2 溯源字段不得混入 v1 记录）；chunk_id 仍是旧口径
+    ``chunk-{seq}``（sequence 从 0 起）。
+    """
+
+    capture = _stubExternalWorld(monkeypatch, queryResult=[{"chunk_id": "legacy"}])
+    factory = dbModule.getSessionFactory()
+    receipt = await _upload(client, key="idx-svc-v1", filename="供应商公告.txt")
+    assert await _runWorker() == "succeeded"
+
+    catalog, _, _, _ = await _loadChain(factory, receipt["id"])
+
+    documentId = catalog.document_id
+    assert capture["v1Events"] == [
+        ("query", documentId),
+        ("delete", documentId),
+        ("insert", 2),
+    ]
+    records = capture["v1Records"]
+    assert len(records) == 2
+    expectedKeys = {
+        "document_id",
+        "chunk_id",
+        "chunk_text",
+        "chunk_sequence",
+        "effective_date",
+        "security_level",
+        "page_number",
+        "section_name",
+        "paragraph_no",
+        "embedding",
+    }
+    for record in records:
+        assert set(record) == expectedKeys
+
+    first, second = records
+    assert [r["chunk_id"] for r in records] == ["chunk-0", "chunk-1"]
+    assert first["document_id"] == documentId
+    assert first["chunk_text"] == _CHUNK0_TEXT
+    assert first["chunk_sequence"] == 0
+    assert first["effective_date"] == (
+        catalog.effective_date.isoformat() if catalog.effective_date else ""
+    )
+    assert first["security_level"] == _expectedSecurityLevel(catalog)
+    assert first["page_number"] == 1
+    assert first["section_name"] == "供应商公告"
+    assert first["paragraph_no"] == 1
+    assert first["embedding"] == [0.1, 0.1]
+
+    assert second["chunk_text"] == _CHUNK1_TEXT
+    assert second["chunk_sequence"] == 1
+    assert second["page_number"] == 2
+    assert second["paragraph_no"] == 3
+
+
+# ---------------------------------------------------------------------------
+# v2 影子写失败不阻塞 v1
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.integration
+async def test_v2_failure_marks_index_run_failed_and_v1_unaffected(
+    client: AsyncClient, asyncEnabled: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """v2 写抛错 ⇒ index_run FAILED（error_code 落值）+ v1 照常 + job SUCCEEDED。"""
+
+    capture = _stubExternalWorld(
+        monkeypatch, v2Error=RuntimeError("milvus v2 down")
+    )
+    factory = dbModule.getSessionFactory()
+    receipt = await _upload(client, key="idx-svc-fail", filename="供应商公告.txt")
+    assert await _runWorker() == "succeeded"
+
+    _, _, _, indexRun = await _loadChain(factory, receipt["id"])
+    assert indexRun.state == INDEX_RUN_STATE_FAILED
+    assert indexRun.error_code == "INDEX_V2_SHADOW_WRITE_FAILED"
+    assert indexRun.written_count == 0
+    assert indexRun.expected_count == 2
+
+    assert len(capture["v1Records"]) == 2  # v1 照常写入
+    from sqlalchemy import text as sqlText
+
+    async with factory() as session:
+        state = (
+            await session.execute(
+                sqlText(
+                    "SELECT state FROM document_processing_job WHERE id = :id"
+                ),
+                {"id": receipt["jobId"]},
+            )
+        ).scalar_one()
+    assert state == "SUCCEEDED"
+
+
+# ---------------------------------------------------------------------------
+# v2/v1 切分对齐守卫（影子错误的单点防御）
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.integration
+def test_v2_record_builder_rejects_misaligned_chunks() -> None:
+    """DB 块重切结果与 v1 切分不对齐（数量/文本）⇒ 拒绝构造 v2 记录。
+
+    防御的是「复用 v1 embedding 必须逐位对齐」这条隐含契约：不对齐时宁可
+    影子 FAILED（可重建），也不写错位向量。
+    """
+
+    from app.services import document_index_service as svc
+
+    snapshot = {"document_id": "DOC-X", "version_id": 7, "effective_date": "", "security_level": "L1"}
+    v1Chunks = [
+        Chunk(chunk_id="chunk-0", text="alpha", sequence=0),
+        Chunk(chunk_id="chunk-1", text="beta", sequence=1),
+    ]
+    versioned = [
+        VersionedChunk(
+            chunk_id="v7r1s0001",
+            text="alpha",
+            sequence=1,
+            block_ids=("b_1_0001",),
+            page_number=1,
+            section_name=None,
+            paragraph_no=1,
+        ),
+        VersionedChunk(
+            # 文本与 v1 第二片不同 ⇒ 对齐守卫必须拒绝
+            chunk_id="v7r1s0002",
+            text="BETA-DRIFT",
+            sequence=2,
+            block_ids=("b_1_0002",),
+            page_number=1,
+            section_name=None,
+            paragraph_no=2,
+        ),
+    ]
+    with pytest.raises(ValueError, match="不对齐"):
+        svc._buildV2Records(
+            snapshot=snapshot,
+            chunks=v1Chunks,
+            embeddings=[[0.1], [0.2]],
+            versionedChunks=versioned,
+            indexRunId=42,
+            parseRunId=9,
+        )
+    with pytest.raises(ValueError, match="不对齐"):
+        svc._buildV2Records(
+            snapshot=snapshot,
+            chunks=v1Chunks[:1],  # 数量不一致
+            embeddings=[[0.1]],
+            versionedChunks=versioned,
+            indexRunId=42,
+            parseRunId=9,
+        )
+
+
+# ---------------------------------------------------------------------------
+# 全字段 roundtrip（真实 Milvus）
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.integration
+async def test_v2_full_field_roundtrip_against_real_milvus(
+    client: AsyncClient, asyncEnabled: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """真实 Milvus 写读对账：15 字段一次 query 逐字段断言。
+
+    打桩只覆盖 v1（v1 契约另有专门用例）；v2 走真实
+    ``insertDocumentChunksV2`` ⇒ ``refreshCollection``（阻塞版）强制
+    QueryNode 重装 delta 后再对账（Task 4 实测：flush 后立即 query 会
+    撞 Bounded 5s 快照窗口读到旧值）。
+    """
+
+    from app.infrastructure.milvus_client import (
+        deleteDocumentChunksV2ByRun,
+        ensureDocumentCollectionV2,
+        queryDocumentChunksV2,
+        refreshCollection,
+    )
+    from app.tests.milvus_isolation import ensureIsolatedDatabaseForTest
+
+    try:
+        ensureIsolatedDatabaseForTest()
+        ensureDocumentCollectionV2()
+    except Exception as exc:  # noqa: BLE001 —— 环境缺真实 Milvus 时显式跳过
+        pytest.skip(f"真实 Milvus 不可达，跳过 v2 全字段对账：{exc!r}")
+
+    _stubExternalWorld(monkeypatch, embeddingDim=1024, useRealV2=True)
+    factory = dbModule.getSessionFactory()
+    receipt = await _upload(client, key="idx-svc-roundtrip", filename="供应商公告.txt")
+    assert await _runWorker() == "succeeded"
+
+    catalog, version, parseRun, indexRun = await _loadChain(
+        factory, receipt["id"]
+    )
+    assert indexRun.state == INDEX_RUN_STATE_WRITTEN
+    assert indexRun.written_count == 2  # 真实 Milvus 写入返回条数已对账落值
+
+    refreshCollection(ensureDocumentCollectionV2())  # 阻塞版：刷新完再查
+    rows = queryDocumentChunksV2(
+        f"index_run_id == {indexRun.id}",
+        outputFields=_V2_OUTPUT_FIELDS,
+        limit=10,
+    )
+    assert len(rows) == 2
+    try:
+        first = next(r for r in rows if r["chunk_sequence"] == 1)
+        second = next(r for r in rows if r["chunk_sequence"] == 2)
+
+        # 15 字段逐字段对账（含 4 对同类型错位盲区两两互证）
+        assert first["vector_id"] == f"i{indexRun.id}s0001"
+        assert first["document_id"] == catalog.document_id
+        assert first["version_id"] == version.id
+        assert first["index_run_id"] == indexRun.id
+        assert first["parse_run_id"] == parseRun.id
+        assert first["block_ids"] == "b_1_0001,b_1_0002"
+        assert first["chunk_id"] == f"v{version.id}r1s0001"
+        assert first["chunk_text"] == _CHUNK0_TEXT
+        assert first["chunk_sequence"] == 1
+        assert first["effective_date"] == (
+            catalog.effective_date.isoformat() if catalog.effective_date else ""
+        )
+        assert first["security_level"] == _expectedSecurityLevel(catalog)
+        assert first["page_number"] == 1
+        assert first["section_name"] == "供应商公告"
+        assert first["paragraph_no"] == 1
+        assert len(first["embedding"]) == 1024
+
+        assert second["vector_id"] == f"i{indexRun.id}s0002"
+        assert second["parse_run_id"] == parseRun.id
+        assert second["block_ids"] == "b_1_0003"
+        assert second["chunk_id"] == f"v{version.id}r1s0002"
+        assert second["chunk_text"] == _CHUNK1_TEXT
+        assert second["version_id"] == version.id
+        assert second["effective_date"] == first["effective_date"]
+        assert second["security_level"] == first["security_level"]
+        assert second["page_number"] == 2
+        assert second["paragraph_no"] == 3
+        assert second["section_name"] == "供应商公告"
+    finally:
+        deleteDocumentChunksV2ByRun(indexRun.id)  # 不给共享集合留残留

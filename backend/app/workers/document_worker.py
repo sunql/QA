@@ -449,31 +449,6 @@ async def _loadCatalogSnapshot(
         }
 
 
-def _buildChunkRecords(
-    *,
-    snapshot: dict[str, Any],
-    chunks: list[Any],
-    embeddings: list[Any],
-) -> list[dict[str, Any]]:
-    """chunk + embedding → Milvus 记录（与 ``vectorize_document_service`` 同形状）。"""
-
-    return [
-        {
-            "document_id": snapshot["document_id"],
-            "chunk_id": chunk.chunk_id,
-            "chunk_text": chunk.text,
-            "chunk_sequence": chunk.sequence,
-            "effective_date": snapshot["effective_date"],
-            "security_level": snapshot["security_level"],
-            "page_number": chunk.metadata.get("page_number"),
-            "section_name": chunk.metadata.get("section_name"),
-            "paragraph_no": chunk.metadata.get("paragraph_no"),
-            "embedding": embedding,
-        }
-        for chunk, embedding in zip(chunks, embeddings, strict=True)
-    ]
-
-
 def _buildVersionPublish(snapshot: dict[str, Any]) -> dict[str, Any] | None:
     """快照 → 发布切换参数；非 PENDING 版本 ⇒ ``None``（跳过切换）。
 
@@ -675,13 +650,9 @@ async def _executePipeline(
     的租约守卫事务里完成。返回 ``PipelineResult``（页数 + 发布参数快照）。
     """
 
-    from app.infrastructure.milvus_client import (
-        deleteDocumentChunks,
-        insertDocumentChunks,
-        queryDocumentChunks,
-    )
     from app.services.chunk_splitter import parseConfigHash, split_by_paragraphs
     from app.services.document_boilerplate import markBoilerplate
+    from app.services.document_index_service import runIndexForVersion
     from app.services.document_parser import parsePdfRouted
     from app.services.document_source_service import (
         filenameFromStorageUrl,
@@ -718,6 +689,7 @@ async def _executePipeline(
     #     必须在 advanceJobStage **之前**：落盘失败 ⇒ job 仍停在 PARSE，
     #     批 0 退避重跑整条管线（而不是卡在 INDEX 又没块）。
     #     无版本行的存量目录（version_id NULL）跳过：没有可挂载的版本。
+    parseRunId: int | None = None
     if snapshot["version_id"] is not None:
         parseRun = await _persistParseRun(
             session_factory,
@@ -728,6 +700,7 @@ async def _executePipeline(
             engine=routed.engineUsed,
             perPage=routed.perPage,
         )
+        parseRunId = parseRun.id
         # 批 2b-iii-a：Excel 绘图/媒体证据（编排逻辑在 graphic_persistence）。
         await persistSpreadsheetGraphics(
             session_factory, versionId=snapshot["version_id"],
@@ -772,13 +745,17 @@ async def _executePipeline(
     ):
         raise JobLeaseLost(f"job={jobId} embedding 期间租约失效，跳过 Milvus 写入")
 
-    # 4) 幂等：先删旧向量再插（同 document_id），删旧放在最后（失败不半途）
-    records = _buildChunkRecords(
-        snapshot=snapshot, chunks=chunks, embeddings=embeddings
+    # 4) v1 删旧写新 + v2 影子写（编排进 document_index_service，批 3a）：
+    #    v1 契约逐字段不变（旧口径 chunk_id、先删后写）；v2 失败只落
+    #    index_run FAILED + warning，不阻塞 v1。
+    await runIndexForVersion(
+        session_factory,
+        jobId=jobId,
+        snapshot=snapshot,
+        chunks=chunks,
+        embeddings=embeddings,
+        parseRunId=parseRunId,
     )
-    if queryDocumentChunks(snapshot["document_id"]):
-        deleteDocumentChunks(snapshot["document_id"])
-    insertDocumentChunks(records)
 
     return PipelineResult(
         pageCount=pageCount, publish=_buildVersionPublish(snapshot)

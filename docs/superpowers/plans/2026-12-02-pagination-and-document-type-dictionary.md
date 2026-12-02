@@ -143,7 +143,11 @@ git commit -m "feat(ui): 分页 hook 升级为仓库通用模板（服务端模�
 
 **Interfaces:**
 - Consumes: Task 1 的 `useTablePagination()`（`frontend/src/utils/useTablePagination.ts`）
-- Produces: `PAGINATION_BASELINE_ALLOWLIST: readonly string[]`（仓库相对路径），供守卫测试与后续批次清理使用
+- Produces: `PAGINATION_BASELINE_ALLOWLIST: Readonly<Record<string, number>>`（仓库相对路径 → 该文件内硬编码分页处数），供守卫测试与后续批次清理使用
+
+> **修订（2026-12-02 修复轮 1）**：原为 `readonly string[]`（文件级白名单）。文件级判据下，
+> **白名单内**的文件新加一处硬编码不被检出 ⇒ 改为记录**处数**，
+> 守卫断言「文件集合相等」+「处数相等」。详见 `task-2-report.md` 修复轮 1。
 
 - [ ] **Step 1: 生成白名单基线** —— 先跑一次扫描拿到现存硬编码文件清单：
 
@@ -1650,8 +1654,10 @@ git commit -m "feat(dict): 文档类型下拉统一到字典（12 种）—— �
 
 - 目标页强制接入模板；
 - **白名单基线**（`frontend/src/tests/paginationBaselineAllowlist.ts`）——
-  现存硬编码分页的**存量欠账**清单，**只减不增**：新写硬编码一律测试红；
-  每迁移一处就从清单移除该行。
+  现存硬编码分页的**存量欠账**清单，**只减不增**：新写硬编码一律测试红。
+  清单是 `Record<string, number>`（文件 → 该文件内硬编码分页**处数**）：
+  迁移掉几处就减几处，新增几处就加几处；守卫断言「文件集合相等」+「处数相等」，
+  堵住「白名单文件内新增一处」不被检出的漏洞。
 
 ## 关联
 

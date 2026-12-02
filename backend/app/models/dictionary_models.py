@@ -18,6 +18,11 @@
 本模块被 `app/domain/models.py` re-export —— Schema drift 校验与
 alembic autogenerate 都靠 `Base.metadata` 看见这些表，漏 import ⇒ 被误报成
 `extra_table`（drift）或被 autogenerate 提议 DROP。
+
+种子**数据**不在本模块：12 项文档类型与两段 INSERT 语句在
+`app/domain/dictionary_seed.py`（SSOT），迁移 0187 与
+`scripts/seed_document_type_dictionary.py` 都从那里取 ⇒ 不会漂移。
+本模块只 re-export `DOCUMENT_TYPE_DICT` 便于调用方一处 import。
 """
 
 from __future__ import annotations
@@ -25,10 +30,14 @@ from __future__ import annotations
 from sqlalchemy import Boolean, Index, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.domain.dictionary_seed import DOCUMENT_TYPE_DICT
 from app.domain.models import Base, BigIntPk, TimestampMixin
 
-#: 文档类型字典的 dict_type 值
-DOCUMENT_TYPE_DICT = "DOCUMENT_TYPE"
+__all__ = [
+    "DOCUMENT_TYPE_DICT",
+    "SystemDictionary",
+    "SystemDictionaryItem",
+]
 
 
 class SystemDictionary(Base, TimestampMixin):

@@ -11,6 +11,12 @@
   SELECT 确认恰 12 行（fail-fast，用 `RuntimeError` 而非 `assert` ——
   `python -O` 会跳过 assert）。
 
+**种子数据不在本文件里**：12 项常量与两段 INSERT 语句都来自
+`app/domain/dictionary_seed.py`（SSOT），与可重跑的
+`scripts/seed_document_type_dictionary.py` 共用同一份 ⇒ 迁移种子与运行时
+种子不会漂移（集成夹具每用例 TRUNCATE 全库，迁移种子会消失，故必须有
+一个能重跑的脚本版本）。
+
 为什么不在 `document_catalog.document_type` 上加 CHECK：字典项可运行时增删，
 CHECK 钉死后新字典项写不进业务数据 ⇒ 写入合法性由应用层查字典保证。
 
@@ -26,27 +32,19 @@ from __future__ import annotations
 import sqlalchemy as sa
 
 from alembic import op
+from app.domain.dictionary_seed import (
+    DICTIONARY_ITEM_INSERT_SQL,
+    DICTIONARY_TYPE_INSERT_SQL,
+    DOCUMENT_TYPE_DICT,
+    DOCUMENT_TYPE_DICT_DESCRIPTION,
+    DOCUMENT_TYPE_DICT_NAME,
+    DOCUMENT_TYPE_ITEMS,
+)
 
 revision = "0187"
 down_revision = "0186"
 branch_labels = None
 depends_on = None
-
-#: 12 项文档类型种子（与 frontend/src/types/document.ts 逐字一致）
-_SEED_ITEMS = (
-    ("CONTRACT", "合同", 10),
-    ("8D_REPORT", "8D 报告", 20),
-    ("AUDIT_REPORT", "审计报告", 30),
-    ("SPEC", "规格书", 40),
-    ("SOP", "SOP", 50),
-    ("QUALITY_AGREEMENT", "质量协议", 60),
-    ("INSPECTION_SPEC", "检验规范", 70),
-    ("REMEDIATION_REPORT", "整改报告", 80),
-    ("PURCHASE_SPEC", "采购规格", 90),
-    ("MEETING_MINUTES", "会议纪要", 100),
-    ("SAFETY_SHEET", "安全数据表", 110),
-    ("OTHER", "其他", 120),
-)
 
 
 def upgrade() -> None:
@@ -91,30 +89,34 @@ def upgrade() -> None:
     )
 
     op.execute(
-        sa.text(
-            "INSERT INTO system_dictionary (dict_type, dict_name, description, enabled) "
-            "VALUES ('DOCUMENT_TYPE', '文档类型', "
-            "'作业指导书/合同/报告等文档的运行时类型字典（12 种）', TRUE) "
-            "ON CONFLICT (dict_type) DO NOTHING"
+        sa.text(DICTIONARY_TYPE_INSERT_SQL).bindparams(
+            dict_type=DOCUMENT_TYPE_DICT,
+            dict_name=DOCUMENT_TYPE_DICT_NAME,
+            description=DOCUMENT_TYPE_DICT_DESCRIPTION,
         )
     )
-    for code, name, sortOrder in _SEED_ITEMS:
+    for itemCode, itemName, sortOrder in DOCUMENT_TYPE_ITEMS:
         op.execute(
-            sa.text(
-                "INSERT INTO system_dictionary_item "
-                "(dict_type, item_code, item_name, sort_order, enabled) "
-                "VALUES ('DOCUMENT_TYPE', :code, :name, :sort, TRUE) "
-                "ON CONFLICT (dict_type, item_code) DO NOTHING"
-            ).bindparams(code=code, name=name, sort=sortOrder)
+            sa.text(DICTIONARY_ITEM_INSERT_SQL).bindparams(
+                dict_type=DOCUMENT_TYPE_DICT,
+                item_code=itemCode,
+                item_name=itemName,
+                sort_order=sortOrder,
+            )
         )
 
     # INSERT 后 SELECT 确认（fail-fast，不用裸 assert —— python -O 会跳过）
+    # 口径：这张表是刚建的，不可能有管理员新增项 ⇒ 总行数必须恰 12。
     count = op.get_bind().execute(
-        sa.text("SELECT count(*) FROM system_dictionary_item WHERE dict_type='DOCUMENT_TYPE'")
+        sa.text(
+            "SELECT count(*) FROM system_dictionary_item "
+            "WHERE dict_type = :dict_type"
+        ).bindparams(dict_type=DOCUMENT_TYPE_DICT)
     ).scalar_one()
-    if count != len(_SEED_ITEMS):
+    if count != len(DOCUMENT_TYPE_ITEMS):
         raise RuntimeError(
-            f"system_dictionary_item 文档类型种子必须恰 {len(_SEED_ITEMS)} 行，实际 {count}"
+            f"system_dictionary_item 文档类型种子必须恰 {len(DOCUMENT_TYPE_ITEMS)} 行，"
+            f"实际 {count}"
         )
 
 

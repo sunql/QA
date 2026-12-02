@@ -13,6 +13,13 @@ TRUNCATE 全库（`_pg_support._truncateAll`），迁移种下的 12 行会被�
 **写库闸**：`alembic/env.py` **只读 `DATABASE_URL`**（`TEST_DATABASE_URL`
 被静默忽略），传错就会打到 prod。故 shell 出去之前强制校验库名以
 `qa_metadata_test` 开头，不匹配直接失败、不执行任何 DDL。
+
+**两条种子路径都要测**（修复轮 1）：
+1. **迁移路径**：round-trip 出来的 12 行 —— 证明「迁移后必有 12 行」；
+2. **脚本路径**（`scripts/seed_document_type_dictionary.py`）：可重跑的幂等种子
+   —— 集成夹具每用例 TRUNCATE 全库，迁移种子随之消失，字典 API 用例
+   （Task 4）靠这条路径拿到 12 行。两条路径共用同一份 SSOT 常量
+   （`app/domain/dictionary_seed.py`）⇒ 不会漂移。
 """
 
 from __future__ import annotations
@@ -27,6 +34,7 @@ import pytest
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domain.dictionary_seed import DOCUMENT_TYPE_ITEMS
 from app.models.dictionary_models import (
     DOCUMENT_TYPE_DICT,
     SystemDictionary,
@@ -229,3 +237,121 @@ async def test_seed_is_insert_if_absent(seededDictionary: AsyncSession) -> None:
         )
     ).scalars().all()
     assert len(typeCount) == 1, f"字典类型行必须恰 1 行，实际 {len(typeCount)}"
+
+
+# ---------------------------------------------------------------------------
+# 可重跑 seed 脚本（修复轮 1）：迁移种子扛不住夹具每用例 TRUNCATE ⇒
+# 字典 API 用例必须有一份「随时能重种」的脚本。这几条用例就是 Task 4 的
+# 前置条件证明。
+# ---------------------------------------------------------------------------
+
+
+async def _countItems(dbSession: AsyncSession) -> int:
+    rows = (
+        await dbSession.execute(
+            select(SystemDictionaryItem).where(
+                SystemDictionaryItem.dict_type == DOCUMENT_TYPE_DICT
+            )
+        )
+    ).scalars().all()
+    return len(rows)
+
+
+async def test_seed_script_restores_rows_after_truncate(dbSession: AsyncSession) -> None:
+    """模拟夹具的 TRUNCATE：清空后 seed 脚本能把 12 行种回来（Task 4 依赖）。"""
+    from scripts.seed_document_type_dictionary import seed_document_type_dictionary
+
+    await dbSession.execute(
+        text("DELETE FROM system_dictionary_item WHERE dict_type = :t"),
+        {"t": DOCUMENT_TYPE_DICT},
+    )
+    await dbSession.execute(
+        text("DELETE FROM system_dictionary WHERE dict_type = :t"),
+        {"t": DOCUMENT_TYPE_DICT},
+    )
+    await dbSession.commit()
+    assert await _countItems(dbSession) == 0
+
+    count = await seed_document_type_dictionary(dbSession)
+    await dbSession.commit()
+
+    assert count == 12, f"seed 脚本应确保 12 项，实际 {count}"
+    assert await _countItems(dbSession) == 12
+
+
+async def test_seed_script_is_idempotent(dbSession: AsyncSession) -> None:
+    """可重跑：连跑三次，行数不变、不重复、不报错。"""
+    from scripts.seed_document_type_dictionary import seed_document_type_dictionary
+
+    for run in range(3):
+        count = await seed_document_type_dictionary(dbSession)
+        await dbSession.commit()
+        assert count == 12, f"第 {run + 1} 次 seed 应返回 12，实际 {count}"
+        assert await _countItems(dbSession) == 12, f"第 {run + 1} 次 seed 后行数必须仍 12"
+
+
+async def test_seed_script_does_not_overwrite_existing_rows(
+    dbSession: AsyncSession,
+) -> None:
+    """insert-if-absent 语义：已存在的行不被 seed 覆盖（管理员编辑要保住）。"""
+    from scripts.seed_document_type_dictionary import seed_document_type_dictionary
+
+    await dbSession.execute(
+        text(
+            "UPDATE system_dictionary_item SET item_name = '改名过的合同' "
+            "WHERE dict_type = :t AND item_code = 'CONTRACT'"
+        ),
+        {"t": DOCUMENT_TYPE_DICT},
+    )
+    await dbSession.commit()
+
+    await seed_document_type_dictionary(dbSession)
+    await dbSession.commit()
+
+    name = (
+        await dbSession.execute(
+            text(
+                "SELECT item_name FROM system_dictionary_item "
+                "WHERE dict_type = :t AND item_code = 'CONTRACT'"
+            ),
+            {"t": DOCUMENT_TYPE_DICT},
+        )
+    ).scalar_one()
+    assert name == "改名过的合同", f"seed 不得覆盖既有行，实际 {name!r}"
+
+
+async def test_seed_ssot_matches_frontend_document_type_options() -> None:
+    """SSOT 常量必须与前端 `DOCUMENT_TYPE_OPTIONS` 逐字一致（code + 中文名）。
+
+    前端文件只**读**（后端测试读前端契约，与
+    `test_document_catalog_api.py` 同一思路：防止两边枚举漂移）。
+    前端文件不存在时跳过（容器镜像里可能没带 frontend/）。
+    """
+    frontendFile = (
+        Path(__file__).resolve().parents[4]
+        / "frontend"
+        / "src"
+        / "types"
+        / "document.ts"
+    )
+    if not frontendFile.exists():
+        pytest.skip(f"前端契约文件不存在：{frontendFile}")
+
+    content = frontendFile.read_text(encoding="utf-8")
+    pairs = re.findall(
+        r'\{\s*value:\s*"([A-Z0-9_]+)",\s*label:\s*"([^"]+)"\s*\}', content
+    )
+    # DOCUMENT_TYPE_OPTIONS 是第一段（DOCUMENT_STATUS_OPTIONS 之前）
+    options = pairs[: len(DOCUMENT_TYPE_ITEMS)]
+
+    frontend = {code: label for code, label in options}
+    assert frontend == _EXPECTED_NAMES, (
+        "SSOT 的 12 项与前端 DOCUMENT_TYPE_OPTIONS 不一致："
+        f"{ {k: v for k, v in frontend.items() if _EXPECTED_NAMES.get(k) != v} }"
+    )
+    # SSOT 常量本身也要等于前端契约（不只是「code 集合相同」）
+    ssot = {code: name for code, name, _sort in DOCUMENT_TYPE_ITEMS}
+    assert ssot == frontend, (
+        f"SSOT 常量与前端不一致：{ {k: (v, ssot.get(k)) for k, v in frontend.items() if ssot.get(k) != v} }"
+    )
+

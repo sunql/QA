@@ -225,6 +225,14 @@ async def warmAgentCaches(dbSession: AsyncSession) -> AsyncIterator[None]:
     from app.services.semantic_registry_service import semanticRegistry
 
     semanticRegistry.invalidate()
+    # 文档类型字典（0187）：12 项种子。
+    # **为什么这里要补种**：迁移 0187 的种子只在 `alembic upgrade head` 之后存在，
+    # 而本夹具链的 `client` 每个用例都 TRUNCATE 全库 ⇒ 迁移种子随表一起没了。
+    # 用可重跑的幂等 seed 脚本（与迁移共用同一份 SSOT 常量）补种 ⇒
+    # 任何集成用例（含字典 API 用例）都能拿到 12 行文档类型。
+    from scripts.seed_document_type_dictionary import seed_document_type_dictionary
+
+    await seed_document_type_dictionary(dbSession)
     # 关掉 warmUp SELECT 留下的隐式事务：否则 dbSession 持有 AccessShareLock，
     # 阻塞后续 pgSession/engine B 的 TRUNCATE（feat-agent-tool-config-db 教训）
     await dbSession.commit()

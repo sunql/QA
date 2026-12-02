@@ -1,6 +1,7 @@
 """通用字典配置 API（2026-12-02）。
 
-  GET    /api/v1/dictionaries/{dictType}/items   读启用项（登录用户）
+  GET    /api/v1/dictionaries/{dictType}/items   读启用项（登录用户）；
+                                                 admin 传 includeDisabled=true 拿全量
   POST   /api/v1/dictionaries/{dictType}/items   新增项（admin）
   PUT    /api/v1/dictionaries/items/{itemId}     改项（admin）
   DELETE /api/v1/dictionaries/items/{itemId}     删项（admin）
@@ -13,7 +14,7 @@ from __future__ import annotations
 
 import logging
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser, getAdminOnlyActor, getCurrentUser, getDb
@@ -37,11 +38,21 @@ def _svc() -> DictionaryService:
 @router.get("/{dict_type}/items", response_model=DictionaryItemList)
 async def listDictionaryItems(
     dict_type: str,
+    include_disabled: bool = Query(default=False, alias="includeDisabled"),
     _user: CurrentUser = Depends(getCurrentUser),
     session: AsyncSession = Depends(getDb),
 ) -> DictionaryItemList:
-    """列出某字典类型的启用项（按 sortOrder 升序）。"""
-    rows = await _svc().listItems(session, dictType=dict_type, onlyEnabled=True)
+    """列出某字典类型的项（按 sortOrder 升序）。
+
+    默认只回**启用项**（下拉消费方契约不变）；admin 传
+    ``includeDisabled=true`` 拿全量（配置页需要看到禁用项才能重新启用）。
+    非 admin 传了该参数也只回启用项——防信息泄露最小化。
+    """
+    isAdmin = "admin" in (_user.roles or ())
+    onlyEnabled = not (include_disabled and isAdmin)
+    rows = await _svc().listItems(
+        session, dictType=dict_type, onlyEnabled=onlyEnabled
+    )
     return DictionaryItemList(
         items=[DictionaryItemRead.model_validate(r) for r in rows]
     )

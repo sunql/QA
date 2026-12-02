@@ -20,9 +20,20 @@ class DictionaryItemRead(CamelModel):
 
 
 class DictionaryItemCreate(CamelModel):
-    """字典项新增 payload。"""
+    """字典项新增 payload。
 
-    item_code: str = Field(min_length=1, max_length=64)
+    item_code 规范：``^[A-Za-z0-9_]{1,30}$``（30 上限对齐
+    ``document_catalog.document_type`` 的 varchar(30)）。前导允许小写——
+    service 落库前统一 strip+upper 规范化。
+    """
+
+    item_code: str = Field(
+        min_length=1,
+        max_length=30,
+        # 容忍首尾空白（service 落库前 strip+upper 规范化），主体字符集
+        # [A-Za-z0-9_]；锚定防止「A-B」这类含非法字符的值借 search 语义漏过。
+        pattern=r"^\s*[A-Za-z0-9_]{1,30}\s*$",
+    )
     item_name: str = Field(min_length=1, max_length=128)
     sort_order: int = Field(default=0, ge=0, le=99999)
     remark: str | None = Field(default=None, max_length=2000)

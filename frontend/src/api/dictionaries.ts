@@ -29,12 +29,21 @@ export interface DictionaryItemUpdatePayload {
   remark?: string | null;
 }
 
-/** 列出某字典类型的启用项（按 sortOrder 升序）。 */
+/** 列出某字典类型的项（默认启用项，按 sortOrder 升序）。
+ *
+ * `includeDisabled`：admin 全量读取（配置页需要看到禁用项才能重新启用）；
+ * 下拉消费方不传——后端对非 admin 传该参数也只回启用项（防信息泄露）。
+ */
 export async function listDictionaryItems(
   dictType: string,
+  options?: { includeDisabled?: boolean },
 ): Promise<DictionaryItem[]> {
+  const params = options?.includeDisabled
+    ? { includeDisabled: true }
+    : undefined;
   const res = await httpClient.get<{ items: DictionaryItem[] }>(
     `${PREFIX}/${encodeURIComponent(dictType)}/items`,
+    { params },
   );
   return res.data.items ?? [];
 }

@@ -722,9 +722,15 @@ export default function DocumentsPage() {
     const values = await docForm.validateFields();
     try {
       if (editingDoc) {
+        // 仅在用户实际改了类型时才提交 documentType（终审 I3 前端减噪层）：
+        // 类型没变就不带该字段——后端门（PUT 分支）只在类型变化时校验，
+        // 带着未变的禁用类型提交会被 400 误伤。
+        const isTypeChanged = values.documentType !== editingDoc.documentType;
         const payload: DocumentUpdate = {
           documentName: values.documentName,
-          documentType: values.documentType as DocumentRead["documentType"],
+          ...(isTypeChanged
+            ? { documentType: values.documentType as DocumentRead["documentType"] }
+            : {}),
           version: values.version,
           owner: values.owner || undefined,
           // DatePicker 给 Dayjs ⇒ 后端 date 只收 YYYY-MM-DD（2026-11-21 实测 422 根因）

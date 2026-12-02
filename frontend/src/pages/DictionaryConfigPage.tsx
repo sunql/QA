@@ -69,7 +69,9 @@ export default function DictionaryConfigPage(): JSX.Element {
     async (dictType: string) => {
       setLoading(true);
       try {
-        setItems(await listDictionaryItems(dictType));
+        // 配置页拿全量（含禁用项）——否则禁用后行从列表消失、无法重新启用（终审 I1）。
+      // 后端对非 admin 仍只回启用项，下拉消费方（useDictionaryItems）不传该参数。
+      setItems(await listDictionaryItems(dictType, { includeDisabled: true }));
       } catch (e) {
         const err = e as Error & { message?: string };
         message.error(

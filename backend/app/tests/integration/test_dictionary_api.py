@@ -70,3 +70,99 @@ async def test_duplicate_code_is_rejected(client) -> None:
         headers=AUTH_ADMIN,
     )
     assert resp.status_code == 409
+
+
+# ── 终审 I1：禁用项可再启用（配置页全量读取）────────────────────────────────
+
+
+async def _seededItemId(client, code: str) -> int:
+    listed = await client.get("/api/v1/dictionaries/DOCUMENT_TYPE/items")
+    items = listed.json()["items"]
+    return next(i["id"] for i in items if i["itemCode"] == code)
+
+
+async def test_disabled_item_hidden_by_default_visible_for_admin(client) -> None:
+    """禁用 SOP → 默认 GET 里消失（下拉契约不变）→ admin 带 includeDisabled=true
+    拿全量（enabled=false）→ 重新启用 → 默认 GET 里 SOP 回来。"""
+    itemId = await _seededItemId(client, "SOP")
+
+    disabled = await client.put(
+        f"/api/v1/dictionaries/items/{itemId}",
+        json={"enabled": False},
+        headers=AUTH_ADMIN,
+    )
+    assert disabled.status_code == 200, disabled.text
+
+    # 默认 GET（不带参数）：禁用项消失
+    after = await client.get("/api/v1/dictionaries/DOCUMENT_TYPE/items")
+    assert "SOP" not in {i["itemCode"] for i in after.json()["items"]}
+
+    # admin 全量：禁用项在、enabled=false
+    full = await client.get(
+        "/api/v1/dictionaries/DOCUMENT_TYPE/items",
+        params={"includeDisabled": "true"},
+        headers=AUTH_ADMIN,
+    )
+    rows = {i["itemCode"]: i for i in full.json()["items"]}
+    assert rows["SOP"]["enabled"] is False
+
+    # 非 admin 传 includeDisabled=true 也只回启用项（防信息泄露最小化）
+    leaked = await client.get(
+        "/api/v1/dictionaries/DOCUMENT_TYPE/items",
+        params={"includeDisabled": "true"},
+        headers=AUTH_USER,
+    )
+    assert "SOP" not in {i["itemCode"] for i in leaked.json()["items"]}
+
+    # 重新启用：默认 GET 里 SOP 回来
+    reenabled = await client.put(
+        f"/api/v1/dictionaries/items/{itemId}",
+        json={"enabled": True},
+        headers=AUTH_ADMIN,
+    )
+    assert reenabled.status_code == 200, reenabled.text
+    final = await client.get("/api/v1/dictionaries/DOCUMENT_TYPE/items")
+    assert "SOP" in {i["itemCode"] for i in final.json()["items"]}
+
+
+# ── 终审 I2：itemCode 规范化 / 校验 ────────────────────────────────────────
+
+
+async def test_create_item_normalizes_lowercase_code(client) -> None:
+    """小写 code 规范化为大写落库；门规范化命中——新建文档可直接用。"""
+    created = await client.post(
+        "/api/v1/dictionaries/DOCUMENT_TYPE/items",
+        json={"itemCode": "new_type", "itemName": "小写新增", "sortOrder": 999},
+        headers=AUTH_ADMIN,
+    )
+    assert created.status_code == 201, created.text
+    assert created.json()["itemCode"] == "NEW_TYPE"
+
+    doc = await client.post("/api/v1/documents", json={
+        "documentId": "DOC-NORM-CODE",
+        "documentName": "规范化编码文档",
+        "documentType": "new_type",
+    })
+    assert doc.status_code == 201, doc.text
+    assert doc.json()["documentType"] == "NEW_TYPE"
+
+
+async def test_create_item_strips_trailing_space_conflicts_with_seed(client) -> None:
+    """尾随空格规范化为 SOP ⇒ 与种子 409（不是绕过唯一约束的新项）。"""
+    resp = await client.post(
+        "/api/v1/dictionaries/DOCUMENT_TYPE/items",
+        json={"itemCode": "SOP ", "itemName": "尾随空格", "sortOrder": 999},
+        headers=AUTH_ADMIN,
+    )
+    assert resp.status_code == 409, resp.text
+
+
+async def test_create_item_rejects_overlong_and_invalid_charset(client) -> None:
+    """40 字符 code ⇒ DTO 422（非 500）；连字符不在字符集内 ⇒ 422。"""
+    for badCode in ("X" * 40, "WITH-DASH"):
+        resp = await client.post(
+            "/api/v1/dictionaries/DOCUMENT_TYPE/items",
+            json={"itemCode": badCode, "itemName": "非法编码", "sortOrder": 999},
+            headers=AUTH_ADMIN,
+        )
+        assert resp.status_code == 422, f"{badCode}: {resp.text}"

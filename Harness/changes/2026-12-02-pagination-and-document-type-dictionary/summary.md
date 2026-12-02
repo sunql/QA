@@ -15,7 +15,7 @@
 
 **背景（两个独立痛点，一批解决）**：
 
-1. **分页口径分裂**：前端各列表页自行硬编码 `pagination={{ pageSize: N }}`（迁移前扫描 42 文件 / 44 处），缺 `showSizeChanger` / `showQuickJumper` / `showTotal`，pageSize 档位 10/20/50 各行其是；历史上已出过真实 bug（OntologyPropertyAdminPage「分页不可用、只能 2 条每页」）。仓库已有 `useTablePagination` hook（19 个文件在用），但没有成为强制规范，新页面继续照抄硬编码。
+1. **分页口径分裂**：前端各列表页自行硬编码 `pagination={{ pageSize: N }}`（迁移前扫描 42 文件 / 49 处；迁移 4 文件 5 处后余 38/44），缺 `showSizeChanger` / `showQuickJumper` / `showTotal`，pageSize 档位 10/20/50 各行其是；历史上已出过真实 bug（OntologyPropertyAdminPage「分页不可用、只能 2 条每页」）。仓库已有 `useTablePagination` hook（19 个文件在用），但没有成为强制规范，新页面继续照抄硬编码。
 2. **文档类型三处口径分裂**：知识问答面板的类型下拉只有 4 种（且含后端不存在的 `POLICY`/`GUIDE` 死开关——`documentType` 参数后端从未生效）；目录/上传用前端常量 12 种；后端枚举 `DocumentType` 13 种（多一个 `QUALITY`）。
 
 **验收标准（用户视角、可测量）**：

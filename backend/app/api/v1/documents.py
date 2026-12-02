@@ -350,7 +350,12 @@ async def createDocument(
     session: AsyncSession = Depends(getDb),
     service: DocumentService = Depends(getDocumentService),
 ) -> DocumentRead:
-    await ensureDocumentTypeInDictionary(session, payload.document_type)
+    # 门返回规范化值——持久化也用大写（upload 路径同款），否则 catalog 里
+    # 混入小写类型会让检索过滤（upper 比较）漏配。
+    normalizedType = await ensureDocumentTypeInDictionary(
+        session, payload.document_type
+    )
+    payload = payload.model_copy(update={"document_type": normalizedType})
     doc = await service.createDocument(session, payload, actor=_user)
     return DocumentRead.model_validate(doc)
 
@@ -363,9 +368,19 @@ async def updateDocument(
     session: AsyncSession = Depends(getDb),
     service: DocumentService = Depends(getDocumentService),
 ) -> DocumentRead:
-    # 字典门：只在 document_type 被显式设置时校验（缺省不动不校验，对齐 exclude_unset 语义）
+    # 字典门（终审 I3）：显式设置 document_type 时，**先取库中现有类型比较——
+    # 相等则跳过校验**（改名字等其他字段、类型没变，不该被「类型已禁用」卡住）；
+    # 类型确实变化时才查门（新类型须在启用字典中）。
     if "document_type" in payload.model_fields_set:
-        await ensureDocumentTypeInDictionary(session, payload.document_type)
+        existing = await service.getDocument(session, documentId)
+        target = (payload.document_type or "").strip().upper()
+        if existing.document_type != target:
+            # 类型确实变化：查门（返回规范化值）
+            target = await ensureDocumentTypeInDictionary(
+                session, payload.document_type
+            )
+        # 未变也统一规范化后持久化，避免 catalog 混入小写类型
+        payload = payload.model_copy(update={"document_type": target})
     doc = await service.updateDocument(session, documentId, payload, actor=_user)
     return DocumentRead.model_validate(doc)
 

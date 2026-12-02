@@ -165,6 +165,99 @@ async def test_sync_upload_rejects_type_not_in_dictionary(client) -> None:
     assert "文档类型未配置：NOT_IN_DICT" in resp.json()["detail"]
 
 
+_AUTH_ADMIN = {
+    "X-User-Id": "admin",
+    "X-User-Roles": "admin",
+    "X-User-Departments": "IT",
+}
+
+
+async def test_write_with_disabled_dictionary_type_rejected(client) -> None:
+    """设计 §3「禁用 400」：类型在字典内但 enabled=false ⇒ 门 400
+    （禁用语义，不是「字典外」）；重新启用后恢复可写。"""
+    listed = await client.get("/api/v1/dictionaries/DOCUMENT_TYPE/items")
+    sop = next(i for i in listed.json()["items"] if i["itemCode"] == "SOP")
+    disabled = await client.put(
+        f"/api/v1/dictionaries/items/{sop['id']}",
+        json={"enabled": False},
+        headers=_AUTH_ADMIN,
+    )
+    assert disabled.status_code == 200, disabled.text
+
+    resp = await client.post("/api/v1/documents", json={
+        "documentId": "DOC-DISABLED-TYPE",
+        "documentName": "禁用类型写入",
+        "documentType": "SOP",
+    })
+    assert resp.status_code == 400, resp.text
+    assert "文档类型未配置：SOP" in resp.json()["detail"]
+
+    # 终审 I3 同分支反证：类型没变（SOP→SOP）的 PUT 不该被禁用类型卡住——
+    # 但这里文档还没建成，走显式改类型仍 400（上面已断言）。恢复启用后可写。
+    reenabled = await client.put(
+        f"/api/v1/dictionaries/items/{sop['id']}",
+        json={"enabled": True},
+        headers=_AUTH_ADMIN,
+    )
+    assert reenabled.status_code == 200, reenabled.text
+
+    ok = await client.post("/api/v1/documents", json={
+        "documentId": "DOC-DISABLED-TYPE",
+        "documentName": "禁用类型写入",
+        "documentType": "SOP",
+    })
+    assert ok.status_code == 201, ok.text
+
+
+async def test_put_same_disabled_type_is_allowed_name_only_change(client) -> None:
+    """终审 I3：禁用 SOP 后，对既有 SOP 文档**只改名称** ⇒ PUT 200
+    （门先比库中现有类型，相等则跳过）；显式改成字典外类型仍 400；
+    显式改成启用中类型 200。"""
+    create = await client.post("/api/v1/documents", json={
+        "documentId": "DOC-PUT-SAME-TYPE",
+        "documentName": "PUT 同类型",
+        "documentType": "SOP",
+    })
+    doc_id = create.json()["id"]
+
+    listed = await client.get("/api/v1/dictionaries/DOCUMENT_TYPE/items")
+    sop = next(i for i in listed.json()["items"] if i["itemCode"] == "SOP")
+    await client.put(
+        f"/api/v1/dictionaries/items/{sop['id']}",
+        json={"enabled": False},
+        headers=_AUTH_ADMIN,
+    )
+
+    # 只改名称（不带 documentType）：PUT 200——缺省不动不校验
+    nameOnly = await client.put(
+        f"/api/v1/documents/{doc_id}", json={"documentName": "只改名"}
+    )
+    assert nameOnly.status_code == 200, nameOnly.text
+    assert nameOnly.json()["documentType"] == "SOP"
+
+    # 显式带未变的禁用类型（SOP→SOP）：门先比较现有类型，相等跳过 ⇒ 200
+    sameType = await client.put(
+        f"/api/v1/documents/{doc_id}",
+        json={"documentName": "同名同类型", "documentType": "SOP"},
+    )
+    assert sameType.status_code == 200, sameType.text
+    assert sameType.json()["documentType"] == "SOP"
+
+    # 显式改成字典外类型 ⇒ 400
+    bad = await client.put(
+        f"/api/v1/documents/{doc_id}", json={"documentType": "NOT_IN_DICT"}
+    )
+    assert bad.status_code == 400, bad.text
+    assert "文档类型未配置：NOT_IN_DICT" in bad.json()["detail"]
+
+    # 显式改成启用中类型 ⇒ 200
+    good = await client.put(
+        f"/api/v1/documents/{doc_id}", json={"documentType": "CONTRACT"}
+    )
+    assert good.status_code == 200, good.text
+    assert good.json()["documentType"] == "CONTRACT"
+
+
 # ── 2. 知识问答链的 document_type 过滤 ───────────────────────────────────
 
 

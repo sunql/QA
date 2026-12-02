@@ -70,19 +70,22 @@ class DictionaryService:
         dto: DictionaryItemCreate,
         actor: str,
     ) -> SystemDictionaryItem:
+        # 规范化（strip+upper）后再做唯一性比对与落库——与文档类型门
+        # （ensureDocumentTypeInDictionary）同口径，避免「SOP 」绕过唯一约束。
+        itemCode = dto.item_code.strip().upper()
         exists = (
             await session.execute(
                 select(SystemDictionaryItem).where(
                     SystemDictionaryItem.dict_type == dictType,
-                    SystemDictionaryItem.item_code == dto.item_code,
+                    SystemDictionaryItem.item_code == itemCode,
                 )
             )
         ).scalars().first()
         if exists is not None:
-            raise ConflictError(f"字典项已存在：{dictType}/{dto.item_code}")
+            raise ConflictError(f"字典项已存在：{dictType}/{itemCode}")
         row = SystemDictionaryItem(
             dict_type=dictType,
-            item_code=dto.item_code,
+            item_code=itemCode,
             item_name=dto.item_name,
             sort_order=dto.sort_order,
             enabled=True,
@@ -94,10 +97,10 @@ class DictionaryService:
         except IntegrityError as exc:
             await session.rollback()
             raise ConflictError(
-                f"字典项已存在：{dictType}/{dto.item_code}"
+                f"字典项已存在：{dictType}/{itemCode}"
             ) from exc
         logger.info(
-            "dictionary item created: %s/%s by %s", dictType, dto.item_code, actor
+            "dictionary item created: %s/%s by %s", dictType, itemCode, actor
         )
         return row
 

@@ -1078,6 +1078,33 @@ Expected: FAIL（过滤未实现）
 
 （**注意**：`docType` 后续用法若要求 `DocumentType` 枚举实例 ⇒ 改为字符串并同步下游；先读该函数全貌再改。枚举 `DocumentType` 仍 import 用于「已知类型白名单」告警：不在枚举但在字典内 ⇒ 允许 + `logger.warning`。）
 
+- [ ] **Step 3b: DTO 层枚举校验必须一并放开（否则前面的路由改动形同虚设）** ——
+  `backend/app/domain/schemas.py` 的 `DocumentCreate.document_type`（`:3123`）、
+  `DocumentUpdate.document_type`（`:3140`）、`DocumentRead.document_type`（`:3162`）
+  现在都用 **`DocumentType` 枚举**做 Pydantic 校验 ⇒ 字典里有但枚举里没有的类型
+  在 **DTO 层就被 422 拒掉**，路由层根本走不到。
+
+  改法：
+  - `DocumentCreate.document_type` / `DocumentUpdate.document_type`：
+    `DocumentType` → **`str`**（`Field(default="CONTRACT", min_length=1, max_length=30)` /
+    `str | None = Field(default=None, min_length=1, max_length=30)`）——
+    **真正的合法性判断交给应用层查字典**（Step 3 已做）。
+  - `DocumentRead.document_type`：读视图可以保留枚举（读的是库里已有值），
+    但若库里出现字典新增的值，`model_validate` 会失败 ⇒ **改为 `str`** 更安全。
+  - ORM 层 `DocumentCatalog.document_type`（`app/domain/models.py:1820`）声明为
+    `Mapped[DocumentType]` 但列是 String(30) ⇒ 读取时 ORM 会做枚举转换，
+    遇到字典新增值会抛 `ValueError` ⇒ **该注解也改为 `Mapped[str]`**
+    （`_enumValue(...)` 之类的取值处若依赖枚举，读代码后按字符串处理）。
+  - ⚠️ **改这些 DTO/ORM 注解属于破坏性变更** ⇒ 必须跑既有回归：
+    `test_document_catalog_api.py`（含 `ALL_DOCUMENT_TYPES` 13 项清单）、
+    `test_document_service*.py`、以及任何断言 `document_type` 为枚举实例的用例。
+  - 若发现既有代码依赖 `dto.document_type` 是枚举实例（如 `dto.document_type.value`），
+    一并改成字符串访问。
+  - ✅ **已探查确认**：全仓只有 2 处依赖枚举实例，且都已有兼容写法 ——
+    `document_service.py:84` 用 `entity.document_type.value if hasattr(entity.document_type, "value") else entity.document_type`
+    （改字符串后走 else 分支，行为不变）；
+    `document_service.py:228` 直接赋值 `dto.document_type`（改字符串后即字符串）。
+
 - [ ] **Step 4: 改 `searchDocuments` 加过滤** —— `backend/app/services/rag_service.py`：
 
 ```python

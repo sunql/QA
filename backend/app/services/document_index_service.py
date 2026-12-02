@@ -242,7 +242,7 @@ async def runBackfillV2(
     返回 ``{"indexRunId", "writtenCount", "v2Status"}``（同 runIndexForVersion）。
     """
 
-    indexRunId, versionedChunks = await _openBackfillRun(
+    indexRunId, versionedChunks = await _splitAndOpenIndexRun(
         session_factory, versionId=versionId, parseRunId=parseRunId
     )
     embeddings = await _embedBackfillChunks(
@@ -270,16 +270,17 @@ async def runBackfillV2(
     return {"indexRunId": indexRunId, "writtenCount": written, "v2Status": status}
 
 
-async def _openBackfillRun(
+async def _splitAndOpenIndexRun(
     session_factory: async_sessionmaker[AsyncSession],
     *,
     versionId: int,
     parseRunId: int,
 ) -> tuple[int, list[VersionedChunk]]:
-    """回填前置段：DB 块重切 + 落 index_run；**异常不降级**（回填要响失败）。
+    """前置段共享件：DB 块重切 + 落 index_run（split→open 同序两调用单点化）。
 
-    与 Worker 的 ``_openShadowRunGuarded`` 不同：回填没有 v1 热路径要保护，
-    前置失败直接上抛（脚本计入 failed），不做 SKIPPED 降级。
+    Worker 影子路径（``_openShadowRunGuarded`` 包降级）与回填路径
+    （``runBackfillV2`` 直接消费，**异常不降级**——回填没有 v1 热路径要
+    保护，前置失败直接上抛、脚本计入 failed）共用本序。
     """
 
     versionedChunks, runNo = await _splitVersionedChunks(
@@ -441,15 +442,10 @@ async def _openShadowRunGuarded(
     """
 
     try:
-        versionedChunks, runNo = await _splitVersionedChunks(
+        # split → open run 两调用与回填路径同序同参（Task 7 修复轮 1 单点化：
+        # 委托 `_splitAndOpenIndexRun`，降级语义只包在本守卫层）
+        indexRunId, versionedChunks = await _splitAndOpenIndexRun(
             session_factory, versionId=versionId, parseRunId=parseRunId
-        )
-        indexRunId = await _openIndexRun(
-            session_factory,
-            versionId=versionId,
-            parseRunId=parseRunId,
-            runNo=runNo,
-            expectedCount=len(versionedChunks),
         )
         return indexRunId, versionedChunks
     except Exception as exc:  # noqa: BLE001 —— 影子前置失败必须与 v1 隔离

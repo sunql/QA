@@ -126,12 +126,22 @@ async def _loadCatalogs(
     *,
     catalogId: int | None,
 ) -> list[Any]:
-    """目录清单（按 id 升序）；``catalogId`` 非空 ⇒ 只取该目录。"""
+    """回填范围目录清单（按 id 升序）；``catalogId`` 非空 ⇒ 只取该目录。
+
+    只取 ``ai_context_enabled=True``（Task 7 修复轮 1）：关闭 AI 上下文的
+    文档永不参与检索/注入，为其烧 embedding 额度是纯浪费。**scanned 口径
+    随之收窄**：``BackfillOutcome.scanned`` 计的是过滤后的目录数——全部
+    目录都被关闭 ⇒ ``scanned=0`` ⇒ 退出码 2（无候选），语义一致。
+    """
 
     from app.domain.models import DocumentCatalog
 
     async with session_factory() as session:
-        stmt = select(DocumentCatalog).order_by(DocumentCatalog.id)
+        stmt = (
+            select(DocumentCatalog)
+            .where(DocumentCatalog.ai_context_enabled.is_(True))
+            .order_by(DocumentCatalog.id)
+        )
         if catalogId is not None:
             stmt = stmt.where(DocumentCatalog.id == catalogId)
         return list((await session.execute(stmt)).scalars().all())
@@ -337,7 +347,6 @@ async def _splitCandidates(
     session_factory: async_sessionmaker[AsyncSession],
     *,
     catalogs: list[Any],
-    dryRun: bool,
 ) -> tuple[list[PendingEntry], list[Candidate], int]:
     """逐 catalog 判定：返回（待补清单, 可回填候选, 幂等跳过数）。
 
@@ -375,7 +384,7 @@ async def runBackfill(
 
     catalogs = await _loadCatalogs(session_factory, catalogId=catalogId)
     pending, candidates, skippedWritten = await _splitCandidates(
-        session_factory, catalogs=catalogs, dryRun=dryRun
+        session_factory, catalogs=catalogs
     )
     processed = writtenChunks = 0
     failed: list[FailedEntry] = []

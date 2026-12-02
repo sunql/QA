@@ -17,6 +17,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from typing import Any
 
 import pytest
@@ -44,17 +45,25 @@ _BLOCKS = (
     ("特此公告周知各部门", 2, 3),
 )
 _CHUNK0_TEXT = "供应商A暂停采购通知\n供应商B恢复供货计划"
+_CHUNK1_TEXT = "特此公告周知各部门"
 
 
 async def _seedCatalog(
     factory: Any,
     *,
     documentId: str,
+    withVersion: bool = True,
     withParseRun: bool = True,
-) -> tuple[int, int, int | None]:
-    """seed 一条 catalog（+版本；withParseRun ⇒ READY parse_run + 3 块）。
+    withBlocks: bool = True,
+    aiContextEnabled: bool = True,
+) -> tuple[int, int | None, int | None]:
+    """seed 一条 catalog（变体开关供待补原因码/谓词用例复用）。
 
-    返回 ``(catalogId, versionId, parseRunId | None)``。
+    - ``withVersion=False`` ⇒ catalog 无版本行（``no_published_version``）；
+    - ``withParseRun=False`` ⇒ 有版本无 parse_run（``no_parse_run``）；
+    - ``withBlocks=False`` ⇒ 有 READY run 无落库块（``no_blocks``）；
+    - ``aiContextEnabled=False`` ⇒ 关 AI 上下文（不在回填范围）。
+    返回 ``(catalogId, versionId | None, parseRunId | None)``。
     """
 
     async with factory() as session:
@@ -62,50 +71,55 @@ async def _seedCatalog(
             document_id=documentId,
             document_name=f"{documentId}.txt",
             document_type="SOP",
+            ai_context_enabled=aiContextEnabled,
         )
         session.add(catalog)
         await session.flush()
-        version = DocumentVersion(
-            catalog_id=catalog.id,
-            version_no=1,
-            version_label="v1.0",
-            source_key=f"s3://qa-knowledge-sources/{documentId}.txt",
-            status=VERSION_STATUS_PUBLISHED,
-        )
-        session.add(version)
-        await session.flush()
-        catalog.published_version_id = version.id
+        versionId: int | None = None
         parseRunId: int | None = None
-        if withParseRun:
+        if withVersion:
+            version = DocumentVersion(
+                catalog_id=catalog.id,
+                version_no=1,
+                version_label="v1.0",
+                source_key=f"s3://qa-knowledge-sources/{documentId}.txt",
+                status=VERSION_STATUS_PUBLISHED,
+            )
+            session.add(version)
+            await session.flush()
+            versionId = version.id
+            catalog.published_version_id = version.id
+        if withParseRun and versionId is not None:  # 无版本行 ⇒ run 无处可挂
             parseRun = DocumentParseRun(
                 version_id=version.id,
                 run_no=1,
                 parser_name="backfill-stub",
                 parser_config_hash="backfill-stub-hash",
                 quality_status=PARSE_STATUS_READY,
-                block_count=len(_BLOCKS),
+                block_count=len(_BLOCKS) if withBlocks else 0,
             )
             session.add(parseRun)
             await session.flush()
             parseRunId = parseRun.id
-            for blockNo, (text, page, paragraph) in enumerate(_BLOCKS, start=1):
-                session.add(
-                    DocumentBlock(
-                        parse_run_id=parseRun.id,
-                        block_no=blockNo,
-                        block_id=f"b_1_{blockNo:04d}",
-                        block_type="text",
-                        text=text,
-                        original_text=text,
-                        locator={
-                            "page": page,
-                            "sectionName": "供应商公告",
-                            "paragraphNo": paragraph,
-                        },
+            if withBlocks:
+                for blockNo, (text, page, paragraph) in enumerate(_BLOCKS, start=1):
+                    session.add(
+                        DocumentBlock(
+                            parse_run_id=parseRun.id,
+                            block_no=blockNo,
+                            block_id=f"b_1_{blockNo:04d}",
+                            block_type="text",
+                            text=text,
+                            original_text=text,
+                            locator={
+                                "page": page,
+                                "sectionName": "供应商公告",
+                                "paragraphNo": paragraph,
+                            },
+                        )
                     )
-                )
         await session.commit()
-        return catalog.id, version.id, parseRunId
+        return catalog.id, versionId, parseRunId
 
 
 async def _loadIndexRuns(
@@ -126,8 +140,20 @@ async def _loadIndexRuns(
     return list(runs)
 
 
+def _vectorFor(text: str, dim: int = 2) -> list[float]:
+    """按文本内容生成确定性区分向量（Task 7 修复轮 1）。
+
+    全同向量桩证伪不了 text↔vector 错序——回填最核心语义是「向量与文本
+    逐位配对」，桩必须**按文本区分**：错序时逐位断言必红。
+    """
+
+    digest = hashlib.sha256(text.encode("utf-8")).digest()
+    base = (digest[0] % 97 + 1) / 10.0
+    return [base] * dim
+
+
 class _EmbedCapture:
-    """embedding 打桩：记录每次调用的文本，返回固定维度向量。"""
+    """embedding 打桩：记录每次调用的文本，按文本内容返回区分向量。"""
 
     def __init__(self, dim: int = 2) -> None:
         self.calls: list[list[str]] = []
@@ -138,7 +164,7 @@ class _EmbedCapture:
         self.calls.append(list(texts))
         if self.error is not None:
             raise self.error
-        return [[0.1] * self._dim for _ in texts]
+        return [_vectorFor(text, self._dim) for text in texts]
 
 
 @pytest.fixture
@@ -183,11 +209,15 @@ async def test_backfill_processes_block_doc_and_lists_pending(
     _, versionB, _ = await _seedCatalog(
         factory, documentId="DOC-BACKFILL-B", withParseRun=False
     )
+    # 关 AI 上下文的目录：即便有完整 parse_run+blocks 也不进回填范围（F3）
+    disabledCatalogId, versionC, _ = await _seedCatalog(
+        factory, documentId="DOC-BACKFILL-DISABLED", aiContextEnabled=False
+    )
 
     embed = _EmbedCapture()
     outcome = await runBackfill(factory, embedTexts=embed)
 
-    assert outcome.scanned == 2
+    assert outcome.scanned == 2  # 关 AI 上下文的目录不在 scanned 口径内
     assert outcome.processed == 1
     assert outcome.writtenChunks == 2
     assert outcome.dryRun is False
@@ -197,6 +227,12 @@ async def test_backfill_processes_block_doc_and_lists_pending(
         ("DOC-BACKFILL-B", "no_parse_run")
     ]
     assert await _loadIndexRuns(factory, versionId=versionB) == []
+    assert await _loadIndexRuns(factory, versionId=versionC) == []
+    # 关 AI 上下文目录即便指定 --catalog-id 也是无候选（scanned=0 ⇒ exit 2）
+    filtered = await runBackfill(
+        factory, embedTexts=embed, catalogId=disabledCatalogId
+    )
+    assert filtered.scanned == 0
 
     runs = await _loadIndexRuns(factory, versionId=versionA)
     assert len(runs) == 1
@@ -216,14 +252,18 @@ async def test_backfill_processes_block_doc_and_lists_pending(
     assert first["chunk_id"] == f"v{versionA}r1s0001"
     assert first["chunk_text"] == _CHUNK0_TEXT
     assert first["chunk_sequence"] == 1
-    assert first["embedding"] == [0.1, 0.1]
+    # text↔vector 逐位配对（F1：桩按文本区分，错序必红）
+    assert first["embedding"] == _vectorFor(_CHUNK0_TEXT)
     assert second["vector_id"] == f"i{run.id}s0002"
     assert second["block_ids"] == "b_1_0003"
     assert second["chunk_id"] == f"v{versionA}r1s0002"
     assert second["chunk_sequence"] == 2
+    assert second["embedding"] == _vectorFor(_CHUNK1_TEXT)
+    # 前置健全性：两片文本的桩向量确实可区分（否则逐位断言形同虚设）
+    assert _vectorFor(_CHUNK0_TEXT) != _vectorFor(_CHUNK1_TEXT)
 
     # embedding 按版本化分片文本生成（一次批量调用）
-    assert embed.calls == [[_CHUNK0_TEXT, "特此公告周知各部门"]]
+    assert embed.calls == [[_CHUNK0_TEXT, _CHUNK1_TEXT]]
 
 
 @pytest.mark.integration
@@ -302,17 +342,18 @@ async def test_backfill_embedding_failure_marks_run_failed_and_counts(
 
     from scripts.backfill_document_embeddings_v2 import runBackfill
 
-    _, versionA, _ = await _seedCatalog(factory, documentId="DOC-BACKFILL-FAIL")
+    catalogId, versionA, _ = await _seedCatalog(factory, documentId="DOC-BACKFILL-FAIL")
 
     embed = _EmbedCapture()
     embed.error = RuntimeError("embedding provider down")
     failedOutcome = await runBackfill(factory, embedTexts=embed)
 
     assert failedOutcome.processed == 0
-    assert [(f.documentId, f.catalogId) for f in failedOutcome.failed] == [
-        ("DOC-BACKFILL-FAIL", failedOutcome.failed[0].catalogId)
-    ]
-    assert "embedding provider down" in failedOutcome.failed[0].error
+    assert len(failedOutcome.failed) == 1
+    entry = failedOutcome.failed[0]
+    # 真断言：失败条目对应 seed 的 catalog 主键与业务 document_id（F4）
+    assert (entry.catalogId, entry.documentId) == (catalogId, "DOC-BACKFILL-FAIL")
+    assert "embedding provider down" in entry.error
     assert stubV2 == []  # 失败不写半截向量
 
     runs = await _loadIndexRuns(factory, versionId=versionA)
@@ -325,6 +366,40 @@ async def test_backfill_embedding_failure_marks_run_failed_and_counts(
     runs = await _loadIndexRuns(factory, versionId=versionA)
     assert [r.state for r in runs] == ["FAILED", "WRITTEN"]
     assert runs[1].run_no == 2
+
+
+@pytest.mark.integration
+async def test_backfill_pending_reason_codes(
+    factory: Any, stubV2: list[dict]
+) -> None:
+    """待补原因码矩阵：no_published_version / no_parse_run / no_blocks 各就位。
+
+    三种「无源可切」形态全部进待补清单（不建 run、不写 v2、不计失败）。
+    """
+
+    from scripts.backfill_document_embeddings_v2 import runBackfill
+
+    await _seedCatalog(
+        factory, documentId="DOC-BACKFILL-NOVER", withVersion=False
+    )
+    await _seedCatalog(
+        factory, documentId="DOC-BACKFILL-NORUN", withParseRun=False
+    )
+    await _seedCatalog(
+        factory, documentId="DOC-BACKFILL-NOBLOCK", withBlocks=False
+    )
+
+    outcome = await runBackfill(factory, embedTexts=_EmbedCapture())
+
+    assert sorted((p.documentId, p.reason) for p in outcome.pending) == [
+        ("DOC-BACKFILL-NOBLOCK", "no_blocks"),
+        ("DOC-BACKFILL-NORUN", "no_parse_run"),
+        ("DOC-BACKFILL-NOVER", "no_published_version"),
+    ]
+    assert outcome.scanned == 3
+    assert outcome.processed == 0
+    assert outcome.failed == ()
+    assert stubV2 == []
 
 
 @pytest.mark.integration

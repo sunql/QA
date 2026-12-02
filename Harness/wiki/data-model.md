@@ -1141,3 +1141,30 @@ V0.3 §3.2 的 10 个采购本体对象逐条核对后，补齐动作落 **0158*
 > `backend/app/services/semantic_release_service.py`（编排层：切片接线 + `rollback()`）、
 > `backend/app/services/semantic_release_support.py`（支撑层）、
 > `backend/app/services/semantic_diff_service.py`（绑定分区 diff）。
+
+
+## 增量：通用字典配置（2026-12-02，迁移 0187）
+
+**变更**：[2026-12-02-pagination-and-document-type-dictionary](../changes/2026-12-02-pagination-and-document-type-dictionary/summary.md) · **迁移**：`0187_system_dictionary.py`（down_revision 0186，当前 head）
+
+两张表支撑**运行时可增删的字典**（admin 通过 `/api/v1/dictionaries` CRUD）：
+
+| 表 | 含义 | 关键列 | 约束 / 索引 |
+|---|---|---|---|
+| `system_dictionary` | 字典**类型**（一行 = 一种字典） | `dict_type`(String64) / `dict_name` / `description` / `enabled` | `uq_system_dictionary_type`（dict_type 唯一） |
+| `system_dictionary_item` | 字典**项**（一个 dict_type 下的可选取值） | `item_code` / `item_name` / `sort_order` / `enabled` / `remark` | `uq_dictionary_item_code`（dict_type+item_code 唯一）、`ix_dictionary_item_type_enabled` |
+
+本期只有一种字典：**`DOCUMENT_TYPE`（文档类型，12 项种子）——文档类型的运行时 SSOT**。
+
+⚠️ **前端下拉与后端写入校验都查字典表，不再查硬编码枚举**：
+
+- **种子数据 SSOT 在代码**：`backend/app/domain/dictionary_seed.py`（纯常量零副作用）——迁移 0187 与可重跑 seed 脚本 `scripts/seed_document_type_dictionary.py` 共用同一份 12 项常量与 INSERT 语句（insert-if-absent，`ON CONFLICT DO NOTHING`），迁移种子与运行时种子不可能漂移。12 项与前端 `frontend/src/types/document.ts` 的 `DOCUMENT_TYPE_FALLBACK_OPTIONS` 逐字一致（双向守卫：后端 `test_seed_ssot_matches_frontend_document_type_options` 断逐字、前端 `dictionarySeedConsistency.test.ts` 断集合）。
+- **写入门**：文档的 4 条写路径（`POST /documents`、`PUT /documents/{id}`、`POST /documents/upload`、upload-async）写入前经 `dictionary_service.ensureDocumentTypeInDictionary`（规范化 strip+upper → 查字典 enabled 项），字典外 ⇒ 400「文档类型未配置：X」；字典有、`DocumentType` 枚举没有 ⇒ 允许 + warning。
+- **枚举降级为已知白名单**：`DocumentType`（13 值，含 `QUALITY`）不再是可写入值域——它只是「已知类型白名单」，`QUALITY` 标注「非字典成员：DB 零使用、前端从未出现，仅作白名单存档」。DTO/ORM 注解已放开为 `str`，字典运行时新增的类型无需改代码即可写入。
+- **不加 DB CHECK（用户已裁决）**：`document_catalog.document_type` 上加 CHECK 会把字典运行时新增的类型挡在库外；写入合法性由应用层查字典保证。
+- **前端降级兜底**：下拉走 `useDictionaryItems("DOCUMENT_TYPE", DOCUMENT_TYPE_FALLBACK_OPTIONS)`，字典读取失败时降级到 12 项静态常量，保证下拉不为空。
+
+> 事实源：`backend/app/domain/dictionary_seed.py`、`backend/app/models/dictionary_models.py`、
+> `backend/app/services/dictionary_service.py`、`backend/app/api/v1/dictionaries.py`、
+> `backend/alembic/versions/0187_system_dictionary.py`、`frontend/src/types/document.ts`、
+> `frontend/src/hooks/useDictionaryItems.ts`。

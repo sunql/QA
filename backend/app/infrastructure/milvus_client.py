@@ -33,6 +33,7 @@ from app.infrastructure.milvus_collections import (
 )
 from app.infrastructure.milvus_collections import (
     DOCUMENT_EMBEDDINGS_COLLECTION,
+    DOCUMENT_EMBEDDINGS_V2_COLLECTION,
 )
 from app.infrastructure.milvus_collections import (
     KPI_COLLECTION_NAME as _KPI_COLLECTION_NAME,
@@ -49,6 +50,7 @@ logger = logging.getLogger(__name__)
 _COLLECTION_NAME = "ontology_embeddings"
 _QUERY_COLLECTION_NAME = "query_embeddings"
 _DOCUMENT_COLLECTION_NAME = DOCUMENT_EMBEDDINGS_COLLECTION  # SSOT（scripts 也 import 本别名）
+_DOCUMENT_COLLECTION_V2_NAME = DOCUMENT_EMBEDDINGS_V2_COLLECTION  # 批 3a 版本化向量底座（SSOT）
 _WIKI_PAGE_COLLECTION_NAME = "wiki_page_embeddings"
 _DIM = 1024  # 默认 embedding 维度（bge-m3 输出 1024 维；改模型需同步重建集合，见 scripts/backfill_milvus_embeddings.py）
 
@@ -532,6 +534,139 @@ def queryDocumentChunks(
         ],
         **kwargs,
     )
+
+
+# ---------------------------------------------------------------------------
+# 批 3a: document_embeddings_v2（版本化向量底座）
+# ---------------------------------------------------------------------------
+# 与 v1 的关系：v2 是**可重建的影子**（不承担检索责任，检索函数 3b 再建）。
+# 差异要点：显式主键 vector_id（auto_id=False，确定性 id ⇒ 按 run 幂等重写）；
+# 新增 version_id / index_run_id / parse_run_id / block_ids 溯源字段。
+# HNSW 索引参数与 v1 完全一致（M=16 / efC=200 / L2，走 _ensureCollection 同款路径）。
+
+
+def _documentFieldsV2() -> list[FieldSchema]:
+    """document_embeddings_v2 的字段定义（schema 口径见设计文档 §v2）。
+
+    ⚠️ 顺序即契约：``insertDocumentChunksV2`` 用位置列表写数据，增删字段必须
+    同时改这里与那里的 data 列表。与 v1 不同，主键 ``vector_id`` 由调用方
+    **显式提供**（``auto_id=False``）⇒ 也出现在 data 第一位，漏一位全错。
+    ⚠️ Milvus 2.4 标量字段不支持 NULL，空值用哨兵：block_ids/日期/章节 ""，
+    页码/段号 -1（与 v1 哨兵口径一致）。
+    """
+    return [
+        FieldSchema(name="vector_id", dtype=DataType.VARCHAR, max_length=64, is_primary=True, auto_id=False),
+        FieldSchema(name="document_id", dtype=DataType.VARCHAR, max_length=50),
+        FieldSchema(name="version_id", dtype=DataType.INT64),
+        FieldSchema(name="index_run_id", dtype=DataType.INT64),
+        FieldSchema(name="parse_run_id", dtype=DataType.INT64),
+        FieldSchema(name="block_ids", dtype=DataType.VARCHAR, max_length=1024),
+        FieldSchema(name="chunk_id", dtype=DataType.VARCHAR, max_length=64),
+        FieldSchema(name="chunk_text", dtype=DataType.VARCHAR, max_length=4000),
+        FieldSchema(name="chunk_sequence", dtype=DataType.INT64),
+        FieldSchema(name="effective_date", dtype=DataType.VARCHAR, max_length=20),
+        FieldSchema(name="security_level", dtype=DataType.VARCHAR, max_length=10),
+        FieldSchema(name="page_number", dtype=DataType.INT64),
+        FieldSchema(name="section_name", dtype=DataType.VARCHAR, max_length=200),
+        FieldSchema(name="paragraph_no", dtype=DataType.INT64),
+        FieldSchema(name="embedding", dtype=DataType.FLOAT_VECTOR, dim=_DIM),
+    ]
+
+
+def ensureDocumentCollectionV2() -> Collection:
+    """确保 document_embeddings_v2 集合存在（不存在则创建并建 HNSW 索引）。
+
+    索引参数与 v1 同款（``_ensureEmbeddingIndex``：HNSW M=16 / efC=200 / L2）。
+    """
+    return _ensureCollection(_DOCUMENT_COLLECTION_V2_NAME, _documentFieldsV2())
+
+
+def insertDocumentChunksV2(records: list[dict[str, Any]]) -> int:
+    """批量写入 v2 chunk 记录，按 vector_id 幂等（upsert 语义）。
+
+    幂等实现：先 ``delete``（``vector_id in [...]``）再 ``insert``——与 v1 的
+    「删旧写新」同款语义，且同一次 flush 内 DML 按序生效；仓内无 Milvus
+    upsert 先例，不引入新 API。vector_id 由切分器确定性生成
+    （``f"i{index_run_id}s{seq:04d}"``）⇒ 同 index_run 重写安全。
+
+    Args:
+        records: 每条记录含 vector_id（必填、非空）、document_id, version_id,
+                 index_run_id, parse_run_id, block_ids, chunk_id, chunk_text,
+                 chunk_sequence, effective_date, security_level, page_number,
+                 section_name, paragraph_no, embedding。
+                 顺序必须与 ``_documentFieldsV2()`` 一致（含 vector_id 在首位）。
+                 定位符为 None 时写哨兵（页码/段号 -1，block_ids/日期/章节 ""）。
+
+    Returns:
+        写入条数（= len(records)；空列表直接返回 0，不碰 Milvus）。
+    """
+    if not records:
+        return 0
+    vectorIds = []
+    for record in records:
+        vectorId = record.get("vector_id")
+        if not vectorId or not isinstance(vectorId, str):
+            raise ValueError(f"v2 记录缺合法 vector_id（显式主键）：{vectorId!r}")
+        vectorIds.append(vectorId)
+    collection = ensureDocumentCollectionV2()
+    # 幂等 delete 半边：按显式主键清掉旧版本行，随后 insert 新行
+    collection.delete("vector_id in [" + ",".join(f'"{v}"' for v in vectorIds) + "]")
+    data = [
+        [r["vector_id"] for r in records],
+        [r["document_id"] for r in records],
+        [r["version_id"] for r in records],
+        [r["index_run_id"] for r in records],
+        [r["parse_run_id"] for r in records],
+        [(r.get("block_ids") or "")[:1024] for r in records],
+        [r["chunk_id"] for r in records],
+        [r["chunk_text"][:4000] for r in records],  # truncate to max_length
+        [r["chunk_sequence"] for r in records],
+        [r.get("effective_date") or "" for r in records],
+        [r.get("security_level") or "" for r in records],
+        [_locatorInt(r.get("page_number")) for r in records],
+        [(r.get("section_name") or "")[:200] for r in records],
+        [_locatorInt(r.get("paragraph_no")) for r in records],
+        [r["embedding"] for r in records],
+    ]
+    collection.insert(data)
+    collection.flush()
+    logger.info("Inserted %d document chunks into Milvus (v2)", len(records))
+    return len(records)
+
+
+def queryDocumentChunksV2(
+    expr: str,
+    *,
+    outputFields: list[str],
+    limit: int = 10,
+) -> list[dict[str, Any]]:
+    """按标量表达式直查 v2 记录（不走向量检索；对账/测试用）。
+
+    用 ``query`` 而非 ``search``：本批不建检索（3b），且对账要的是「写进去的
+    字段对不对」。``limit`` 超过 ``_MILVUS_QUERY_PAGE`` 会被服务端静默截断
+    （见模块头注释）；对账场景的结果集应远小于该上限。
+
+    Args:
+        expr: Milvus 标量过滤表达式（如 ``index_run_id == 42``）。**必须**带
+              过滤条件，不许传恒真式清空集合。
+        outputFields: 要取回的字段名列表。
+        limit: 返回条数上限。
+    """
+    collection = ensureDocumentCollectionV2()
+    collection.load()
+    return collection.query(expr=expr, output_fields=outputFields, limit=limit)
+
+
+def deleteDocumentChunksV2ByRun(indexRunId: int) -> None:
+    """删除指定 index_run 批次的全部 v2 记录（按 run 重建的前置）。
+
+    表达式**必须**带 index_run_id 过滤（int 强转防注入）：集合是跨 run 共享的，
+    无过滤的 delete 会清空整个 v2 集合。
+    """
+    collection = ensureDocumentCollectionV2()
+    collection.delete(f"index_run_id == {int(indexRunId)}")
+    collection.flush()
+    logger.info("Deleted Milvus v2 document chunks for index_run_id=%s", indexRunId)
 
 
 # ---------------------------------------------------------------------------

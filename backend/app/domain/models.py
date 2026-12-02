@@ -2962,3 +2962,13 @@ from app.domain.copilot_scenario_models import CopilotScenario  # noqa: F401,E40
 # 同理由——**Schema drift 校验与 alembic autogenerate 都靠 Base.metadata 看见这些表**，
 # 漏 import ⇒ 被误报成 `extra_table`（drift）或被 autogenerate 提议 DROP。
 from app.domain import document_pipeline_models as _document_pipeline_models  # noqa: E402,F401
+
+# 通用字典配置（0187）：`system_dictionary` / `system_dictionary_item`。
+# 同理由——**Schema drift 校验与 alembic autogenerate 都靠 Base.metadata 看见这些表**，
+# 漏 import ⇒ 被误报成 `extra_table`（drift）或被 autogenerate 提议 DROP。
+#
+# ⚠️ 这里 import **模块**而不是类名：`app/models/dictionary_models.py` 反过来
+# `from app.domain.models import Base, ...` ⇒ 若先 import 那个模块，环上取名会撞
+# 「partially initialized module」。import 模块（不取名）时 CPython 走
+# sys.modules 回退 ⇒ 两种 import 顺序都成立。
+from app.models import dictionary_models as _dictionary_models  # noqa: E402,F401

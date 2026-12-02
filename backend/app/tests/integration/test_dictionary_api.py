@@ -41,7 +41,7 @@ async def test_admin_can_create_update_delete_item(client) -> None:
         json={"itemCode": "X_TEST", "itemName": "测试类型", "sortOrder": 999},
         headers=AUTH_ADMIN,
     )
-    assert created.status_code == 200, created.text
+    assert created.status_code == 201, created.text
     itemId = created.json()["id"]
 
     updated = await client.put(

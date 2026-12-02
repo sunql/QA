@@ -47,7 +47,7 @@ async def listDictionaryItems(
     )
 
 
-@router.post("/{dict_type}/items", response_model=DictionaryItemRead)
+@router.post("/{dict_type}/items", response_model=DictionaryItemRead, status_code=201)
 async def createDictionaryItem(
     dict_type: str,
     dto: DictionaryItemCreate,

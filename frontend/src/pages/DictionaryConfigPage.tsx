@@ -8,7 +8,7 @@
  * 权限：读=登录用户；写（新增/编辑/删除/翻 enabled）=admin，非 admin 只读。
  * 错误：loadFailed（列表）/ saveFailed（写操作，409 分流到 duplicateCode）。
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Button,
   Form,
@@ -60,6 +60,10 @@ export default function DictionaryConfigPage(): JSX.Element {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<DictionaryItem | null>(null);
   const [form] = Form.useForm();
+  // 弹窗 destroyOnHidden 下，Modal 关闭态时 Form 未挂载，直接 setFieldsValue
+  // 真机会触发 "useForm is not connected" 警告且回填可能被丢弃（jsdom 不复现）。
+  // 与 OntologyPropertyAdminPage / ClassTab 同款：把写值时机挪到 Modal.afterOpenChange(true)。
+  const pendingFormValues = useRef<DictionaryFormValues | null>(null);
 
   const fetchList = useCallback(
     async (dictType: string) => {
@@ -90,7 +94,13 @@ export default function DictionaryConfigPage(): JSX.Element {
 
   const onEdit = (rec: DictionaryItem) => {
     setEditing(rec);
-    form.setFieldsValue(rec);
+    // 回填现有备注：硬编码空串避免「保存成功后重开仍显示旧值」的误判
+    pendingFormValues.current = {
+      itemCode: rec.itemCode,
+      itemName: rec.itemName,
+      sortOrder: rec.sortOrder,
+      remark: rec.remark ?? "",
+    };
     setModalOpen(true);
   };
 
@@ -133,14 +143,11 @@ export default function DictionaryConfigPage(): JSX.Element {
       message.success(t("dictionaryConfig.updated"));
       void fetchList(activeType);
     } catch (e) {
-      const err = e as Error & { status?: number; message?: string };
-      if (err.status === 409) {
-        message.error(t("dictionaryConfig.duplicateCode"));
-      } else {
-        message.error(
-          t("dictionaryConfig.saveFailed") + ": " + (err.message ?? ""),
-        );
-      }
+      // 启停切换只改 enabled，后端不会 409（编码不变）⇒ 无需 duplicateCode 分流
+      const err = e as Error & { message?: string };
+      message.error(
+        t("dictionaryConfig.saveFailed") + ": " + (err.message ?? ""),
+      );
     }
   };
 
@@ -241,7 +248,15 @@ export default function DictionaryConfigPage(): JSX.Element {
         title={editing ? t("dictionaryConfig.editTitle") : t("dictionaryConfig.createTitle")}
         onOk={() => void form.submit()}
         onCancel={() => setModalOpen(false)}
-        destroyOnClose
+        destroyOnHidden
+        afterOpenChange={(open) => {
+          // 弹窗完全打开、Form 子组件已挂载后再写值，避免 destroyOnHidden
+          // 重挂载时序丢回填（同 OntologyPropertyAdminPage / ClassTab 的处理）
+          if (open && pendingFormValues.current) {
+            void form.setFieldsValue(pendingFormValues.current);
+            pendingFormValues.current = null;
+          }
+        }}
       >
         <Form form={form} layout="vertical" onFinish={onSubmit}>
           <Form.Item

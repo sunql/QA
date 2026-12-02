@@ -89,4 +89,15 @@ describe("字典配置页", () => {
     fireEvent.click(okBtn);
     await waitFor(() => expect(deleteDictionaryItem).toHaveBeenCalledWith(1));
   });
+
+  it("编辑弹窗回填（destroyOnHidden 下经 afterOpenChange 写值，不丢回填）", async () => {
+    const { fireEvent } = await import("@testing-library/react");
+    renderPage();
+    await waitFor(() => expect(screen.getByText("CONTRACT")).toBeInTheDocument());
+    const editButtons = screen.getAllByRole("button", { name: /编\s*辑/ });
+    fireEvent.click(editButtons[0] as HTMLElement);
+    // 预填在 afterOpenChange（弹窗动画结束）时写入 —— 异步，需 waitFor
+    // （OntologyPage.test.tsx / DataQualityPage.test.tsx 同款等待方式）
+    expect(await screen.findByDisplayValue("合同")).toBeInTheDocument();
+  });
 });

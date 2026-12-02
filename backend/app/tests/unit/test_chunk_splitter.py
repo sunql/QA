@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
-from app.services.chunk_splitter import Chunk, split_by_paragraphs
+from app.services.chunk_splitter import (
+    Chunk,
+    SplitSource,
+    split_by_paragraphs,
+    splitIntoVersionedChunks,
+)
 from app.services.document_parser import TextBlock
 
 
@@ -146,3 +151,85 @@ class TestChunkToDict:
         assert d["chunk_id"] == "chunk-0"
         assert d["text"] == "测试文本"
         assert d["sequence"] == 0
+
+
+def _source(
+    block_id: str,
+    text: str,
+    *,
+    page: int | None = None,
+    section: str | None = None,
+    para: int = 1,
+) -> SplitSource:
+    return SplitSource(
+        block_id=block_id,
+        text=text,
+        page_number=page,
+        section_name=section,
+        paragraph_no=para,
+    )
+
+
+class TestVersionedChunks:
+    """批 3a：版本化切分——chunk_id 稳定口径 + block_ids 链接。"""
+
+    def test_chunk_id_format_literal(self) -> None:
+        """chunk_id 口径逐字：v{versionId}r{runNo}s{seq:04d}，序号从 1 起。"""
+        sources = [_source("b1", "第一段。"), _source("b2", "第二段。")]
+        chunks = splitIntoVersionedChunks(sources, versionId=7, runNo=2, chunkSize=5)
+        assert [c.chunk_id for c in chunks] == ["v7r2s0001", "v7r2s0002"]
+        assert [c.sequence for c in chunks] == [1, 2]
+
+    def test_aggregated_blocks_keep_order(self) -> None:
+        """同页小段合并成一个 chunk 时，block_ids 聚合多块且保序。"""
+        sources = [
+            _source("b1", "甲", page=1, para=1),
+            _source("b2", "乙", page=1, para=2),
+            _source("b3", "丙", page=1, para=3),
+        ]
+        chunks = splitIntoVersionedChunks(sources, versionId=1, runNo=1)
+        assert len(chunks) == 1
+        assert chunks[0].block_ids == ["b1", "b2", "b3"]
+        assert chunks[0].text == "甲\n乙\n丙"
+        assert chunks[0].page_number == 1
+        assert chunks[0].paragraph_no == 1
+
+    def test_overlong_block_splits_share_block_id(self) -> None:
+        """单 block 超长拆多 chunk：各片 block_ids 都指向同一个父块。"""
+        sources = [_source("b1", "X" * 600, page=7, para=2)]
+        chunks = splitIntoVersionedChunks(sources, versionId=3, runNo=1, chunkSize=200)
+        assert len(chunks) >= 3
+        assert all(c.block_ids == ["b1"] for c in chunks)
+        assert all(c.page_number == 7 and c.paragraph_no == 2 for c in chunks)
+
+    def test_cross_block_chunk_no_leak(self) -> None:
+        """跨块 chunk 只含其来源块：后块不会漏进前块。"""
+        sources = [
+            _source("b1", "第一段。", para=1),
+            _source("b2", "第二段。", para=2),
+        ]
+        chunks = splitIntoVersionedChunks(sources, versionId=1, runNo=1, chunkSize=5)
+        assert chunks[0].block_ids == ["b1"]
+        assert chunks[1].block_ids == ["b2"]
+
+    def test_page_boundary_inherited_from_v1(self) -> None:
+        """切分边界逻辑复用 v1：跨页不合并，block_ids 各归各块。"""
+        sources = [
+            _source("b1", "甲", page=1),
+            _source("b2", "乙", page=2),
+        ]
+        chunks = splitIntoVersionedChunks(sources, versionId=1, runNo=1)
+        assert len(chunks) == 2
+        assert [c.block_ids for c in chunks] == [["b1"], ["b2"]]
+        assert [c.page_number for c in chunks] == [1, 2]
+
+    def test_empty_sources_returns_empty_list(self) -> None:
+        assert splitIntoVersionedChunks([], versionId=1, runNo=1) == []
+
+    def test_to_dict_flattens(self) -> None:
+        chunks = splitIntoVersionedChunks([_source("b1", "内容", page=5, para=9)], versionId=2, runNo=1)
+        d = chunks[0].to_dict()
+        assert d["chunk_id"] == "v2r1s0001"
+        assert d["block_ids"] == ["b1"]
+        assert d["page_number"] == 5
+        assert d["paragraph_no"] == 9

@@ -44,7 +44,9 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 logger = logging.getLogger(__name__)
 
 _SCRIPT_DIR = Path(__file__).resolve().parent
-_BACKEND_ROOT = _SCRIPT_DIR.parents[1]
+# 脚本在 backend/scripts/ 下 ⇒ backend 根是上一级（parents[1] 是仓库根，
+# .env 在仓库根不存在 ⇒ 加载静默 no-op —— 终审修复轮 F3 修正）。
+_BACKEND_ROOT = _SCRIPT_DIR.parent
 
 EXIT_OK = 0
 EXIT_FAILED = 1

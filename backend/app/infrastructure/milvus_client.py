@@ -552,7 +552,9 @@ def _documentFieldsV2() -> list[FieldSchema]:
     同时改这里与那里的 data 列表。与 v1 不同，主键 ``vector_id`` 由调用方
     **显式提供**（``auto_id=False``）⇒ 也出现在 data 第一位，漏一位全错。
     ⚠️ Milvus 2.4 标量字段不支持 NULL，空值用哨兵：block_ids/日期/章节 ""，
-    页码/段号 -1（与 v1 哨兵口径一致）。
+    页码/段号 -1（与 v1 哨兵口径一致）。``block_ids=""`` = 无 DB 块证据
+    （多空块聚合的纯逗号结果由编排层归一为 ""）；3b 判内联哨兵以
+    ``parse_run_id == 0`` 优先，勿只依赖 ``block_ids``。
     """
     return [
         FieldSchema(name="vector_id", dtype=DataType.VARCHAR, max_length=64, is_primary=True, auto_id=False),
@@ -595,7 +597,8 @@ def insertDocumentChunksV2(records: list[dict[str, Any]]) -> int:
                  chunk_sequence, effective_date, security_level, page_number,
                  section_name, paragraph_no, embedding。
                  顺序必须与 ``_documentFieldsV2()`` 一致（含 vector_id 在首位）。
-                 定位符为 None 时写哨兵（页码/段号 -1，block_ids/日期/章节 ""）。
+                 定位符为 None 时写哨兵（页码/段号 -1，block_ids/日期/章节 ""；
+                 ``block_ids=""`` = 无 DB 块，判内联哨兵以 parse_run_id==0 优先）。
 
     Returns:
         写入条数（= len(records)；空列表直接返回 0，不碰 Milvus）。

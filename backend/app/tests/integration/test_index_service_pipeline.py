@@ -524,6 +524,49 @@ def test_v2_record_builder_rejects_misaligned_chunks() -> None:
         )
 
 
+@pytest.mark.integration
+def test_v2_record_builder_normalizes_empty_block_ids_sentinel() -> None:
+    """block_ids 空哨兵归一（终审 F2）：多空块聚合不得产 ","/",," 冒充哨兵。
+
+    - 全空聚合（"", ""）⇒ 归一 ""（三处声明的空哨兵契约）；
+    - 混合聚合（"", "b_2"）⇒ 保留 join 原文（存在非空 id，非哨兵场景）。
+    """
+
+    from app.services import document_index_service as svc
+
+    snapshot = {
+        "document_id": "DOC-X",
+        "version_id": 7,
+        "effective_date": "",
+        "security_level": "L1",
+    }
+
+    def _versioned(blockIds: tuple[str, ...]) -> VersionedChunk:
+        return VersionedChunk(
+            chunk_id="v7r1s0001",
+            text="alpha",
+            sequence=1,
+            block_ids=blockIds,
+            page_number=None,
+            section_name=None,
+            paragraph_no=1,
+        )
+
+    def _records(blockIds: tuple[str, ...]) -> dict[str, Any]:
+        return svc._buildV2Records(
+            snapshot=snapshot,
+            chunks=[Chunk(chunk_id="chunk-0", text="alpha", sequence=0)],
+            embeddings=[[0.1]],
+            versionedChunks=[_versioned(blockIds)],
+            indexRunId=42,
+            parseRunId=0,
+        )[0]
+
+    assert _records(("", ""))["block_ids"] == ""  # 全空 ⇒ 空哨兵，非 ","
+    assert _records(("", "", ""))["block_ids"] == ""  # ",," 同款归一
+    assert _records(("", "b_2"))["block_ids"] == ",b_2"  # 混合保留 join 原文
+
+
 # ---------------------------------------------------------------------------
 # 影子前置段异常降级（v1 热路径零注入）
 # ---------------------------------------------------------------------------
@@ -580,6 +623,66 @@ async def test_shadow_prep_failure_skips_v2_and_v1_still_written(
             )
         ).scalar_one()
     assert runs == []  # 行未持久化 ⇒ 无 FAILED 悬挂误标
+    assert jobState == "SUCCEEDED"
+
+
+@pytest.mark.integration
+async def test_worker_v2_bookkeeping_db_failure_is_swallowed(
+    client: AsyncClient, asyncEnabled: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Worker 路径记账层异常（``_completeIndexRun`` 抛）⇒ 外层吞掉，job 仍 SUCCEEDED。
+
+    镜像同步版 ``test_sync_upload_v2_bookkeeping_db_failure_is_swallowed``：
+    v2 写已成功、WRITTEN 落账时 DB 抖动 ⇒ 只 warning + v2Status=FAILED，
+    **不回灌 v1 热路径**（否则 job FAILED 退避 ⇒ 违反影子红线）。index_run
+    账面停在 WRITING——被吞异常的可观测终态（无 FAILED 误标可落）。
+    """
+
+    from sqlalchemy import text as sqlText
+
+    import app.services.document_index_service as svcModule
+
+    capture = _stubExternalWorld(monkeypatch)
+
+    async def boom(session_factory, *, indexRunId: int, writtenCount: int) -> None:
+        raise RuntimeError("db jitter during index_run bookkeeping")
+
+    monkeypatch.setattr(svcModule, "_completeIndexRun", boom)
+    factory = dbModule.getSessionFactory()
+    receipt = await _upload(
+        client, key="idx-svc-worker-bk-fail", filename="供应商公告.txt"
+    )
+    assert await _runWorker() == "succeeded"  # 记账抖动不置 job 失败退避
+
+    assert len(capture["v1Records"]) == 2  # v1 照写（向量不回滚）
+    assert len(capture["v2Records"]) == 2  # v2 写已成功，仅记账层抛错
+    async with factory() as session:
+        runs = (
+            (
+                await session.execute(
+                    sqlText(
+                        "SELECT state, written_count, expected_count "
+                        "FROM document_index_run "
+                        "WHERE version_id = (SELECT id FROM document_version "
+                        "WHERE catalog_id = :cid)"
+                    ),
+                    {"cid": receipt["id"]},
+                )
+            )
+            .mappings()
+            .all()
+        )
+        jobState = (
+            await session.execute(
+                sqlText(
+                    "SELECT state FROM document_processing_job WHERE id = :id"
+                ),
+                {"id": receipt["jobId"]},
+            )
+        ).scalar_one()
+    assert runs == [
+        {"state": "WRITING", "written_count": 0, "expected_count": 2}
+    ]  # 账面停在 WRITING（无 FAILED 误标、无 WRITTEN 假账）
     assert jobState == "SUCCEEDED"
 
 
@@ -779,7 +882,7 @@ async def test_manual_vectorize_writes_sentinel_shadow_run(
     first = records[0]
     assert first["version_id"] == version.id  # 有已发布版本 ⇒ 挂真值
     assert first["parse_run_id"] == 0  # 哨兵：无 DB parse_run
-    assert first["block_ids"] == ","  # 两来源块均无 DB 块 ⇒ ("", "") 聚合
+    assert first["block_ids"] == ""  # 两来源块均无 DB 块 ⇒ ("", "") 聚合归一空哨兵（终审 F2）
     assert first["chunk_text"] == _CHUNK0_TEXT
     assert first["embedding"] == [0.1, 0.1]
     assert first["vector_id"] == f"i{first['index_run_id']}s0001"
@@ -846,7 +949,7 @@ async def test_sync_upload_v2_records_carry_sentinel_provenance(
     first, second = capture["v2Records"]
     assert first["parse_run_id"] == 0
     assert first["version_id"] == 0
-    assert first["block_ids"] == ","  # 两块聚合 ⇒ ("", "") → ","
+    assert first["block_ids"] == ""  # 两空块聚合 ("", "") 归一为 ""（终审 F2）
     assert second["parse_run_id"] == 0
     assert second["version_id"] == 0
     assert second["block_ids"] == ""  # 单块 ⇒ ("",) → ""

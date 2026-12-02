@@ -7,7 +7,9 @@
 - **手动向量化 / 同步上传**（``runIndexInline``，Task 6）：内存解析直切，
   **无 DB blocks/parse_run** ⇒ 哨兵溯源——v2 记录（Milvus INT64 媒介，
   无 FK）以 ``parse_run_id=0`` / ``version_id=0``（无已发布版本时）/
-  ``block_ids=""``（Task 2 空串哨兵契约）表达；DB ``index_run`` 行以
+  ``block_ids=""``（Task 2 空串哨兵契约；多空块聚合的纯逗号 join 由
+  ``_normalizedBlockIds`` 归一回 ""；3b 判内联哨兵以 parse_run_id==0 优先）
+  表达；DB ``index_run`` 行以
   **NULL 溯源列**表达同款哨兵（RESTRICT FK 无法指向不存在的 id=0 行，
   造哨兵行会向目录列表注入幽灵文档 ⇒ 迁移 0189 放宽为可空）。
 
@@ -67,6 +69,8 @@ ERROR_CODE_V2_EMBED_FAILED = "INDEX_V2_EMBED_FAILED"
 ERROR_CODE_V2_RECONCILE = "INDEX_V2_RECONCILE_MISMATCH"
 #: 影子前置段失败码（读块/切分/落 run 异常；行已建时落，未建只 warning）
 ERROR_CODE_V2_PREP_FAILED = "INDEX_V2_PREP_FAILED"
+#: v2 记录构造非 ValueError 异常失败码（构造守卫 Exception 分支）
+ERROR_CODE_V2_RECORD_BUILD_FAILED = "INDEX_V2_RECORD_BUILD_FAILED"
 
 #: runIndexForVersion 返回的 v2Status 取值（``SKIPPED`` = 无版本行，未建 index_run）
 V2_STATUS_WRITTEN = "WRITTEN"
@@ -90,12 +94,10 @@ async def runIndexForVersion(
 ) -> dict[str, Any]:
     """v1 删旧写新（契约不变）+ v2 影子写（按 index_run 批次记账）。
 
-    参数：``snapshot`` 需含 ``document_id``/``version_id``/``effective_date``/
-    ``security_level``；``chunks``/``embeddings`` 是 v1 路径产物且逐位对齐
-    （v2 复用该向量）；``parseRunId=None``（无版本行存量目录）⇒ 跳过 v2。
-
-    返回 ``{"indexRunId", "writtenCount", "v2Status"}``，``writtenCount``
-    是 **v2** 写入条数（对账分子；SKIPPED/FAILED 为 0）。
+    ``snapshot`` 需含 document_id/version_id/effective_date/security_level；
+    ``chunks``/``embeddings`` 逐位对齐（v2 复用该向量）；``parseRunId=None``
+    （无版本行）⇒ 跳过 v2。返回 ``{"indexRunId", "writtenCount", "v2Status"}``，
+    ``writtenCount`` 是 v2 写入条数（对账分子；SKIPPED/FAILED 为 0）。
     """
 
     versionId = snapshot.get("version_id")
@@ -123,12 +125,46 @@ async def runIndexForVersion(
     if not hasVersion:
         return {"indexRunId": None, "writtenCount": 0, "v2Status": V2_STATUS_SKIPPED}
 
-    written, status = await _shadowWriteV2(
+    written, status = await _shadowWriteV2Guarded(
         session_factory,
         origin=jobId, snapshot=snapshot, chunks=chunks, embeddings=embeddings,
         versionedChunks=versionedChunks, indexRunId=indexRunId, parseRunId=parseRunId,
     )
     return {"indexRunId": indexRunId, "writtenCount": written, "v2Status": status}
+
+
+async def _shadowWriteV2Guarded(
+    session_factory: async_sessionmaker[AsyncSession],
+    *,
+    origin: Any,
+    snapshot: dict[str, Any],
+    chunks: list[Any],
+    embeddings: list[Any],
+    versionedChunks: list[VersionedChunk],
+    indexRunId: int,
+    parseRunId: int,
+) -> tuple[int, str]:
+    """``_shadowWriteV2`` 外层守卫：**收尾记账再抛 ⇒ 降级 FAILED，不回灌 v1**。
+
+    v1 已写成功后，记账层（WRITTEN 落账 / FAILED 标记 / 构造守卫非
+    ValueError 分支）的二次异常只 warning + ``v2Status=FAILED``——账面停在
+    WRITING（被吞异常的可观测终态），v1 结果照常返回（影子红线）。
+    """
+
+    try:
+        return await _shadowWriteV2(
+            session_factory,
+            origin=origin, snapshot=snapshot, chunks=chunks, embeddings=embeddings,
+            versionedChunks=versionedChunks, indexRunId=indexRunId, parseRunId=parseRunId,
+        )
+    except Exception as exc:  # noqa: BLE001 —— 记账抖动绝不置 job 失败退避
+        logger.warning(
+            "v2 影子收尾异常，降级 FAILED（v1 照常）：indexRunId=%s origin=%s err=%r",
+            indexRunId,
+            origin,
+            exc,
+        )
+        return 0, V2_STATUS_FAILED
 
 
 async def runIndexInline(
@@ -606,6 +642,18 @@ def _assertChunksAligned(
             )
 
 
+def _normalizedBlockIds(blockIds: tuple[str, ...]) -> str:
+    """block_ids join 归一：**无任何非空 id**（多空块聚合产纯逗号）⇒ 空哨兵 ``""``。
+
+    三处声明的哨兵契约统一（chunk_splitter / milvus_client / 本模块）：
+    ``""`` = 无 DB 块证据——``(",").join(["", ""])`` 之类纯逗号结果不得冒充
+    哨兵；3b 消费方判「内联/同步路径哨兵」以 ``parse_run_id == 0`` 优先。
+    """
+
+    joined = ",".join(blockIds)
+    return "" if not any(blockIds) else joined
+
+
 def _buildV2Records(
     *,
     snapshot: dict[str, Any],
@@ -615,7 +663,7 @@ def _buildV2Records(
     indexRunId: int,
     parseRunId: int,
 ) -> list[dict[str, Any]]:
-    """v2 记录构造（15 字段对齐 ``insertDocumentChunksV2`` 契约）。"""
+    """v2 记录构造（15 字段对齐 ``insertDocumentChunksV2`` 契约；block_ids 归一）。"""
 
     _assertChunksAligned(
         chunks=chunks, embeddings=embeddings, versionedChunks=versionedChunks
@@ -627,7 +675,7 @@ def _buildV2Records(
             "version_id": snapshot["version_id"],
             "index_run_id": indexRunId,
             "parse_run_id": parseRunId,
-            "block_ids": ",".join(versioned.block_ids),
+            "block_ids": _normalizedBlockIds(versioned.block_ids),
             "chunk_id": versioned.chunk_id,
             "chunk_text": versioned.text,
             "chunk_sequence": versioned.sequence,
@@ -674,7 +722,7 @@ async def _buildV2RecordsGuarded(
     indexRunId: int,
     recordKwargs: dict[str, Any],
 ) -> list[dict[str, Any]] | None:
-    """构造 v2 记录；对齐守卫失败 ⇒ 落 FAILED 并返回 ``None``（影子不阻塞）。"""
+    """构造 v2 记录；构造异常（对齐守卫 / 其他）⇒ 落 FAILED 并返回 ``None``。"""
 
     try:
         return _buildV2Records(indexRunId=indexRunId, **recordKwargs)
@@ -684,6 +732,15 @@ async def _buildV2RecordsGuarded(
             origin=origin,
             indexRunId=indexRunId,
             errorCode=ERROR_CODE_V2_CHUNK_MISALIGN,
+            exc=exc,
+        )
+        return None
+    except Exception as exc:  # noqa: BLE001 —— 非 ValueError 构造异常同样降级
+        await _failV2(
+            session_factory,
+            origin=origin,
+            indexRunId=indexRunId,
+            errorCode=ERROR_CODE_V2_RECORD_BUILD_FAILED,
             exc=exc,
         )
         return None
@@ -780,18 +837,12 @@ async def _openIndexRun(
         return runId
     except Exception:
         if runId is not None:
-            try:
-                await _markIndexRunFailed(
-                    session_factory,
-                    indexRunId=runId,
-                    errorCode=ERROR_CODE_V2_PREP_FAILED,
-                )
-            except Exception as markExc:  # noqa: BLE001 —— 不掩盖原始异常
-                logger.warning(
-                    "index_run 标 FAILED 失败（不掩盖原始异常）：id=%s err=%r",
-                    runId,
-                    markExc,
-                )
+            # best-effort：_markIndexRunFailed 自身只 warning 不抛（终审修复轮）。
+            await _markIndexRunFailed(
+                session_factory,
+                indexRunId=runId,
+                errorCode=ERROR_CODE_V2_PREP_FAILED,
+            )
         raise
 
 
@@ -819,20 +870,32 @@ async def _markIndexRunFailed(
     indexRunId: int,
     errorCode: str,
 ) -> None:
-    """终态 FAILED + error_code；行不存在只记警告（不掩盖原始失败）。"""
+    """终态 FAILED + error_code；**best-effort**：行不存在或 DB 抖动只 warning。
 
-    async with session_factory() as session:
-        run = await session.get(DocumentIndexRun, indexRunId)
-        if run is None:
-            logger.warning(
-                "index_run 重查为空，无法标记失败：id=%s code=%s",
-                indexRunId,
-                errorCode,
-            )
-            return
-        run.state = INDEX_RUN_STATE_FAILED
-        run.error_code = errorCode
-        await session.commit()
+    标记动作自身绝不抛（标记失败只 warning）——调用方多在「已有原始异常
+    待重抛 / 影子收尾」的路径上，二次异常会掩盖真相或回灌 v1 热路径。
+    """
+
+    try:
+        async with session_factory() as session:
+            run = await session.get(DocumentIndexRun, indexRunId)
+            if run is None:
+                logger.warning(
+                    "index_run 重查为空，无法标记失败：id=%s code=%s",
+                    indexRunId,
+                    errorCode,
+                )
+                return
+            run.state = INDEX_RUN_STATE_FAILED
+            run.error_code = errorCode
+            await session.commit()
+    except Exception as exc:  # noqa: BLE001 —— 标记失败只 warning，不掩盖原始异常
+        logger.warning(
+            "index_run 标 FAILED 失败（best-effort）：id=%s code=%s err=%r",
+            indexRunId,
+            errorCode,
+            exc,
+        )
 
 
 def _chunkProfile() -> str:

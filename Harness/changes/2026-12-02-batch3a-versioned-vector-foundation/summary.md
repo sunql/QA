@@ -59,7 +59,7 @@
 - **v1 Milvus 契约逐字段不变**（红线）：`insertDocumentChunks` 位置列表、「顺序即契约」、`chunk-0` chunk_id 口径、先删后写序——契约测试 `test_milvus_document_fields` 全绿；冒烟实证 v1 集合新写记录仍是 `chunk-0/1`。
 - **新增 v2 契约**（`milvus_client.py`）：`insertDocumentChunksV2`（显式主键 `vector_id` 位置列表幂等 upsert）、`queryDocumentChunksV2`、`deleteDocumentChunksV2ByRun`（表达式强制带 `index_run_id ==` 过滤）；`ensureDocumentCollectionV2`。15 字段 schema 见 `milvus_collections.py` SSOT；A5 字段红线 `document_id`+`page_number` 就位。
 - **切分器契约**：`splitIntoVersionedChunks(sources, versionId=, runNo=, chunkSize=, overlap=)` → `VersionedChunk`（frozen，`chunk_id`/`text`/`sequence`(1 起)/`block_ids`(tuple)/页码/段号）；`block_id=""` 哨兵照常聚合透传。v1 `splitIntoTextChunks` 签名与产出不变。
-- **新增 CLI**：`python -m scripts.backfill_document_embeddings_v2 [--dry-run] [--catalog-id N]`，退出码 0=全绿/1=有 FAILED/2=有待补（幂等重跑安全）。
+- **新增 CLI**：`python -m scripts.backfill_document_embeddings_v2 [--dry-run] [--catalog-id N]`，退出码 0=全绿（含 pending 非空，只记待补清单）/1=有 FAILED/2=无候选（scanned==0）（幂等重跑安全）。
 
 ## 5. 实现要点
 

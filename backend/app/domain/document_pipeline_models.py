@@ -740,3 +740,71 @@ class WorkbookIssue(Base, TimestampMixin):
     review_status: Mapped[str] = mapped_column(
         sa.String(16), nullable=False, default=WORKBOOK_REVIEW_OPEN
     )
+
+
+# ---------------------------------------------------------------------------
+# 批 3a（0188）：版本化向量数据底座——`document_index_run`
+#
+# 一行 = 一次向量索引批次（对账载体：expected_count vs written_count 对 v2
+# 集合记账）。RESTRICT FK 挂 ``document_version`` / ``document_parse_run``：
+# 删除序红线（批 2a/2b-iii 同款）——必须先于 parse_run / version 删除，
+# ``document_service.deleteDocument`` 级联序已补 index_run 跳。
+# ---------------------------------------------------------------------------
+
+#: 向量批次状态机常量（CHECK 与迁移 0188 逐字一致；3b 扩 VERIFIED/RETIRED）。
+INDEX_RUN_STATE_PENDING = "PENDING"
+INDEX_RUN_STATE_WRITING = "WRITING"
+INDEX_RUN_STATE_WRITTEN = "WRITTEN"
+INDEX_RUN_STATE_FAILED = "FAILED"
+INDEX_RUN_STATE_CHECK = "state IN ('PENDING','WRITING','WRITTEN','FAILED')"
+
+
+class DocumentIndexRun(Base, TimestampMixin):
+    """向量索引批次（批 3a）：版本内一次向量化 = 一行，v2 影子写的记账头。
+
+    ``run_no`` 版本内序号（``(version_id, run_no)`` UNIQUE）；``model_id``/
+    ``chunk_profile`` 记录本批次用的嵌入模型标识与切分配置标识（chunk_id
+    稳定口径的输入之一）；``expected_count``/``written_count`` 支撑写后对账
+    （不一致 ⇒ FAILED + ``error_code``）。
+    """
+
+    __tablename__ = "document_index_run"
+
+    __table_args__ = (
+        # ⚠️ **UNIQUE**（不是普通索引）：同版本内 run_no 唯一（幂等重跑的
+        # DB 层兜底）。ORM 与迁移 0188 必须双向一致（本仓 schema drift 已知坑）。
+        sa.Index("uq_document_index_run_no", "version_id", "run_no", unique=True),
+        sa.CheckConstraint(INDEX_RUN_STATE_CHECK, name="ck_document_index_run_state"),
+        sa.ForeignKeyConstraint(
+            ["version_id"],
+            ["document_version.id"],
+            name="fk_document_index_run_version",
+            ondelete="RESTRICT",
+        ),
+        sa.ForeignKeyConstraint(
+            ["parse_run_id"],
+            ["document_parse_run.id"],
+            name="fk_document_index_run_parse_run",
+            ondelete="RESTRICT",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(BigIntPk, primary_key=True, autoincrement=True)
+    version_id: Mapped[int] = mapped_column(BigIntFk, nullable=False)
+    parse_run_id: Mapped[int] = mapped_column(BigIntFk, nullable=False)
+    #: 版本内批次序号（UNIQUE per version；chunk_id 口径 ``v{version}r{run_no}``）
+    run_no: Mapped[int] = mapped_column(sa.Integer, nullable=False)
+    #: 嵌入模型标识（本批次实际用的模型）
+    model_id: Mapped[str] = mapped_column(sa.String(128), nullable=False)
+    #: 切分配置标识（切分参数指纹；chunk_profile）
+    chunk_profile: Mapped[str] = mapped_column(sa.String(128), nullable=False)
+    #: 预期片段数（切分产出；对账分母）
+    expected_count: Mapped[int] = mapped_column(sa.Integer, nullable=False, default=0)
+    #: 实际写入 v2 的片段数（对账分子）
+    written_count: Mapped[int] = mapped_column(sa.Integer, nullable=False, default=0)
+    #: 批次状态（PENDING → WRITING → WRITTEN / FAILED）
+    state: Mapped[str] = mapped_column(
+        sa.String(16), nullable=False, default=INDEX_RUN_STATE_PENDING
+    )
+    #: 失败码（终态 FAILED 时落）
+    error_code: Mapped[str | None] = mapped_column(sa.String(64), nullable=True)

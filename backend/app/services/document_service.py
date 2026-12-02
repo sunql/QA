@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.dependencies import CurrentUser
 from app.domain.document_pipeline_models import (
     DocumentBlock,
+    DocumentIndexRun,
     DocumentParseRun,
     DocumentProcessingJob,
     DocumentVersion,
@@ -377,10 +378,11 @@ class DocumentService:
         # 本函数必须先按**完整删除序**清掉它们，否则删 block/run/version 会
         # 抛 FK 违规恒 500（Milvus 向量已销毁 ⇒ 半删除态）。顺序：
         #   workbook_issue → inspection_item → process_step →
-        #   graphic_relation → graphic_evidence → document_block →
-        #   document_parse_run → document_version。
+        #   graphic_relation → graphic_evidence → document_index_run →
+        #   document_block → document_parse_run → document_version。
         # 子先于父：issue/relation 依赖 block（run 级 issue 依赖 run/version）；
-        # inspection 依赖 process；relation 还依赖 evidence。
+        # inspection 依赖 process；relation 还依赖 evidence；index_run（批 3a）
+        # 依赖 version/parse_run。
         await session.execute(
             delete(WorkbookIssue).where(
                 WorkbookIssue.version_id.in_(versionIds)
@@ -402,6 +404,15 @@ class DocumentService:
         await session.execute(
             delete(GraphicEvidence).where(
                 GraphicEvidence.version_id.in_(versionIds)
+            )
+        )
+        # 批 3a：向量索引批次行同样以 **RESTRICT FK** 挂 version/parse_run
+        # （0188）。不先清 ⇒ 删 parse_run/version 抛 FK 违规恒 500（Milvus
+        # 向量已销毁 ⇒ 半删除态）。与 catalog.id 是独立序列的坑同理：
+        # version_id 必须 from 子查询 versionIds，不能拿 entity.id 直比。
+        await session.execute(
+            delete(DocumentIndexRun).where(
+                DocumentIndexRun.version_id.in_(versionIds)
             )
         )
         await session.execute(

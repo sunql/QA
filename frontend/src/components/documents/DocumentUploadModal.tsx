@@ -35,8 +35,9 @@ import {
 } from "../../api/document";
 import {
   DOCUMENT_SECURITY_OPTIONS,
-  DOCUMENT_TYPE_OPTIONS,
+  DOCUMENT_TYPE_FALLBACK_OPTIONS,
 } from "../../types/document";
+import { useDictionaryItems } from "../../hooks/useDictionaryItems";
 import { DOCUMENT_UPLOAD_ACCEPT, DOCUMENT_UPLOAD_HINT } from "../../utils/uploadAccept";
 import { toIsoDateParam } from "../../utils/dateParam";
 
@@ -131,6 +132,11 @@ export default function DocumentUploadModal({
   versionMode,
 }: Props) {
   const [form] = Form.useForm();
+  // 文档类型走字典（运行时 12 种 SSOT）；fallback 传模块级常量（引用稳定）
+  const { items: documentTypeOptions } = useDictionaryItems(
+    "DOCUMENT_TYPE",
+    DOCUMENT_TYPE_FALLBACK_OPTIONS,
+  );
   const [files, setFiles] = useState<UploadFile[]>([]);
   const [outcomes, setOutcomes] = useState<FileOutcome[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -385,7 +391,7 @@ export default function DocumentUploadModal({
           <>
             <Space.Compact style={{ width: "100%" }}>
               <Form.Item name="documentType" label="文档类型" style={{ width: "50%" }}>
-                <Select options={DOCUMENT_TYPE_OPTIONS} />
+                <Select options={documentTypeOptions} />
               </Form.Item>
               <Form.Item name="securityLevel" label="安全级别" style={{ width: "50%" }}>
                 <Select options={DOCUMENT_SECURITY_OPTIONS} />

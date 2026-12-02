@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Button, Input, Select, Space } from "antd";
 import { SendOutlined } from "@ant-design/icons";
+import { useDictionaryItems } from "../../hooks/useDictionaryItems";
+import { DOCUMENT_TYPE_FALLBACK_OPTIONS } from "../../types/document";
 
 const { TextArea } = Input;
 
@@ -15,13 +17,6 @@ interface Props {
   onSend: (question: string, filters: DocQaFilters) => void;
 }
 
-const DOCUMENT_TYPE_OPTIONS = [
-  { value: "CONTRACT", label: "合同" },
-  { value: "POLICY", label: "制度" },
-  { value: "GUIDE", label: "指南" },
-  { value: "OTHER", label: "其他" },
-];
-
 const SECURITY_LEVEL_OPTIONS = [
   { value: "L1", label: "L1 公开" },
   { value: "L2", label: "L2 内部" },
@@ -29,6 +24,11 @@ const SECURITY_LEVEL_OPTIONS = [
 ];
 
 export function DocumentQaInput({ loading, onSend }: Props) {
+  // 文档类型走字典（运行时 12 种 SSOT）；fallback 传模块级常量（引用稳定）
+  const { items: documentTypeOptions } = useDictionaryItems(
+    "DOCUMENT_TYPE",
+    DOCUMENT_TYPE_FALLBACK_OPTIONS,
+  );
   const [question, setQuestion] = useState("");
   const [securityLevel, setSecurityLevel] = useState<string | undefined>();
   const [documentType, setDocumentType] = useState<string | undefined>();
@@ -49,7 +49,7 @@ export function DocumentQaInput({ loading, onSend }: Props) {
           style={{ width: 200 }}
           value={documentType}
           onChange={setDocumentType}
-          options={DOCUMENT_TYPE_OPTIONS}
+          options={documentTypeOptions}
         />
         <Select
           placeholder="安全级别（可选）"

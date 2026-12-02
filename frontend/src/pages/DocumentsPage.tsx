@@ -62,10 +62,11 @@ import type {
   RagSearchResult,
 } from "../types/document";
 import {
-  DOCUMENT_TYPE_OPTIONS,
+  DOCUMENT_TYPE_FALLBACK_OPTIONS,
   DOCUMENT_SECURITY_OPTIONS,
   DOC_RELATION_TYPE_OPTIONS,
 } from "../types/document";
+import { useDictionaryItems } from "../hooks/useDictionaryItems";
 import { useTranslation } from "../i18n";
 import FilterBar from "../components/ontology/FilterBar";
 import type { FilterField } from "../components/ontology/FilterBar";
@@ -212,6 +213,11 @@ function DocList({
   togglingAiId: number | null;
 }) {
   const { t } = useTranslation();
+  // 类型显示名走字典 items；字典里删掉的旧 code 回退显示原始值（不吞数据）
+  const { items: documentTypeOptions } = useDictionaryItems(
+    "DOCUMENT_TYPE",
+    DOCUMENT_TYPE_FALLBACK_OPTIONS,
+  );
 
   const columns = [
     {
@@ -230,7 +236,7 @@ function DocList({
       dataIndex: "documentType",
       width: 130,
       render: (v: string) => {
-        const opt = DOCUMENT_TYPE_OPTIONS.find((o) => o.value === v);
+        const opt = documentTypeOptions.find((o) => o.value === v);
         return opt ? opt.label : v;
       },
     },
@@ -518,6 +524,13 @@ function RagSearchPanel() {
 
 export default function DocumentsPage() {
   const { t } = useTranslation();
+
+  // 文档类型走字典（运行时 12 种 SSOT）；fallback 传模块级常量（引用稳定）。
+  // items 同时喂：筛选栏（documentFilterFields）与新建/编辑表单的 Select。
+  const { items: documentTypeOptions } = useDictionaryItems(
+    "DOCUMENT_TYPE",
+    DOCUMENT_TYPE_FALLBACK_OPTIONS,
+  );
 
   // 处理任务（RETRY/REINDEX）限 admin：后端 requireAdmin，非 admin 得 403。
   const user = useAuthStore((s) => s.user);
@@ -840,7 +853,7 @@ export default function DocumentsPage() {
     return true;
   });
 
-  const filterFields: FilterField[] = documentFilterFields();
+  const filterFields: FilterField[] = documentFilterFields(documentTypeOptions);
 
   // 分页（与本体管理各 tab 页同口径：可切页大小 + 快速跳转）
   const { pagination, state: paginationState } = useTablePagination();
@@ -1003,7 +1016,7 @@ export default function DocumentsPage() {
               label="文档类型"
               style={{ width: "33%" }}
             >
-              <Select options={DOCUMENT_TYPE_OPTIONS} />
+              <Select options={documentTypeOptions} />
             </Form.Item>
             <Form.Item name="version" label="版本" style={{ width: "33%" }}>
               <Input placeholder="v1.0" />

@@ -25,7 +25,16 @@ export type DocumentType =
   | "SAFETY_SHEET"
   | "OTHER";
 
-export const DOCUMENT_TYPE_OPTIONS: { value: DocumentType; label: string }[] = [
+/**
+ * 文档类型**降级兜底常量**（12 项）。
+ *
+ * ⚠️ 2026-12-02 起，运行时 SSOT 是**字典表** `system_dictionary_item`
+ * （`dict_type='DOCUMENT_TYPE'`）—— 前端下拉走 `useDictionaryItems("DOCUMENT_TYPE", …)`，
+ * 本常量仅在字典**读取失败**时降级使用，保证下拉不为空。
+ * 与后端种子 SSOT（`backend/app/domain/dictionary_seed.py`）逐字一致
+ * （守卫：`frontend/src/tests/dictionarySeedConsistency.test.ts`）。
+ */
+export const DOCUMENT_TYPE_FALLBACK_OPTIONS: { value: DocumentType; label: string }[] = [
   { value: "CONTRACT", label: "合同" },
   { value: "8D_REPORT", label: "8D 报告" },
   { value: "AUDIT_REPORT", label: "审计报告" },
@@ -39,6 +48,9 @@ export const DOCUMENT_TYPE_OPTIONS: { value: DocumentType; label: string }[] = [
   { value: "SAFETY_SHEET", label: "安全数据表" },
   { value: "OTHER", label: "其他" },
 ];
+
+/** 既有消费点的兼容别名（后续批次再统一迁移到 FALLBACK 命名）。 */
+export const DOCUMENT_TYPE_OPTIONS = DOCUMENT_TYPE_FALLBACK_OPTIONS;
 
 /** 文档状态。 */
 export type DocumentStatus = "ACTIVE" | "EXPIRED";

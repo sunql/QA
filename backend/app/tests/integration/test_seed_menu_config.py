@@ -229,6 +229,8 @@ async def test_seed_paths_aligned_with_frontend_routes(
         "/procurement/chase",
         # A5 检索评估：只读基准页（App.tsx 真实路由；seed item.retrievalEval）
         "/retrieval-evals",
+        # 字典配置页（2026-12-02 通用分页+文档类型字典批次 Task 6）
+        "/dictionaries",
     }
 
     svc = MenuConfigService(dbSession)
@@ -292,3 +294,17 @@ async def test_main_runs_end_to_end_and_disposes_engine(
     expected = len(SECTIONS) + len(ITEMS)
     assert len(rows) == expected
     assert len({r.code for r in rows}) == expected
+
+
+async def test_dictionary_config_menu_item_seeded(dbSession: AsyncSession) -> None:
+    """字典配置菜单项（2026-12-02 分页+字典批次 Task 6）：seed 后存在且挂在 foundation 下。"""
+    await _clean(dbSession)
+    factory = dbModule.getSessionFactory()
+    await seed_menu_config(factory)
+    row = (
+        await dbSession.execute(
+            select(MenuConfig).where(MenuConfig.code == "item.dictionaryConfig")
+        )
+    ).scalars().one()
+    assert row.path == "/dictionaries"
+    assert row.parent_id is not None

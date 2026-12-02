@@ -1,0 +1,92 @@
+/**
+ * DictionaryConfigPage tests（2026-12-02 字典配置页）。
+ *
+ * 覆盖：
+ * - 渲染字典项表格（itemCode / itemName，CamelModel camelCase 字段）
+ * - 表格接入通用分页模板（showTotal 「共 N 条」）
+ * - 非 admin 只读：不渲染新增按钮
+ * - 删除走确认（Popconfirm 确认后才调 deleteDictionaryItem）
+ */
+
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import { ConfigProvider } from "antd";
+import DictionaryConfigPage from "../pages/DictionaryConfigPage";
+import { listDictionaryItems, deleteDictionaryItem } from "../api/dictionaries";
+import { useAuthStore } from "../stores/authStore";
+import type { AuthMeRead } from "../types/auth";
+
+vi.mock("../api/dictionaries", () => ({
+  listDictionaryItems: vi.fn(),
+  createDictionaryItem: vi.fn(),
+  updateDictionaryItem: vi.fn(),
+  deleteDictionaryItem: vi.fn(),
+}));
+
+const adminUser: AuthMeRead = {
+  id: 1,
+  username: "admin",
+  displayName: "管理员",
+  email: null,
+  enabled: true,
+  mustChangePassword: false,
+  roles: ["admin"],
+  organizations: [],
+  tenantId: "default",
+  lastLoginAt: null,
+};
+
+const viewerUser: AuthMeRead = { ...adminUser, username: "viewer", roles: ["viewer"] };
+
+const renderPage = () => render(<ConfigProvider><DictionaryConfigPage /></ConfigProvider>);
+
+describe("字典配置页", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useAuthStore.setState({ token: "t", user: adminUser });
+    vi.mocked(listDictionaryItems).mockResolvedValue([
+      { id: 1, dictType: "DOCUMENT_TYPE", itemCode: "CONTRACT", itemName: "合同", sortOrder: 10, enabled: true, remark: null },
+      { id: 2, dictType: "DOCUMENT_TYPE", itemCode: "OTHER", itemName: "其他", sortOrder: 20, enabled: true, remark: null },
+    ]);
+  });
+
+  it("渲染字典项表格", async () => {
+    renderPage();
+    await waitFor(() => expect(screen.getByText("CONTRACT")).toBeInTheDocument());
+    expect(screen.getByText("合同")).toBeInTheDocument();
+  });
+
+  it("表格接入通用分页模板（有共 N 条）", async () => {
+    renderPage();
+    await waitFor(() => expect(screen.getByText("CONTRACT")).toBeInTheDocument());
+    expect(screen.getByText(/共 \d+ 条/)).toBeInTheDocument();
+  });
+
+  it("非 admin 不渲染新增按钮", async () => {
+    useAuthStore.setState({ token: "t", user: viewerUser });
+    renderPage();
+    await waitFor(() => expect(screen.getByText("CONTRACT")).toBeInTheDocument());
+    const buttons = screen
+      .getAllByRole("button")
+      .map((b) => (b.textContent || "").replace(/\s+/g, ""));
+    expect(buttons).not.toContain("新增");
+  });
+
+  it("admin 删除走确认（Popconfirm 确认后才调 deleteDictionaryItem）", async () => {
+    const { fireEvent } = await import("@testing-library/react");
+    renderPage();
+    await waitFor(() => expect(screen.getByText("CONTRACT")).toBeInTheDocument());
+    const deleteButtons = screen.getAllByRole("button", { name: /删\s*除/ });
+    fireEvent.click(deleteButtons[0] as HTMLElement);
+    expect(deleteDictionaryItem).not.toHaveBeenCalled();
+    const okBtn = await waitFor(() => {
+      const el = document.querySelector(
+        ".ant-popconfirm .ant-btn-primary",
+      ) as HTMLButtonElement | null;
+      if (!el) throw new Error("popconfirm not shown yet");
+      return el;
+    });
+    fireEvent.click(okBtn);
+    await waitFor(() => expect(deleteDictionaryItem).toHaveBeenCalledWith(1));
+  });
+});

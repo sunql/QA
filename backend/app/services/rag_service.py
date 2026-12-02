@@ -182,7 +182,7 @@ class RagService:
                 f"Embedding 数量不匹配: {len(embeddings)} vs {len(chunks)} chunks"
             )
 
-        # 5. 写入 Milvus
+        # 5. 写入 Milvus（v1 契约：新文档只插不删，记录逐字段不变）
         doc_id = document_id or f"DOC-{uuid.uuid4().hex[:12].upper()}"
         effective_str = effective_date or ""
         records: list[dict] = []
@@ -200,10 +200,31 @@ class RagService:
                 "embedding": emb,
             })
 
-        try:
-            insertDocumentChunks(records)
-        except Exception as e:
-            raise RagError(f"Milvus 写入失败: {e}") from e
+        from app.infrastructure import database as dbModule
+        from app.services.document_index_service import runIndexInline
+
+        def writeV1() -> None:
+            try:
+                insertDocumentChunks(records)
+            except Exception as e:
+                raise RagError(f"Milvus 写入失败: {e}") from e
+
+        # 批 3a Task 6：写入走 index 编排——v1 只插不删原样保留在闭包里，
+        # 另落 index_run + v2 影子写。哨兵溯源：同步上传不建版本行/parse_run
+        # （内存解析直切无 DB blocks）⇒ v2 记录 version_id=0/parse_run_id=0/
+        # block_ids=""，DB index_run 行 version_id/parse_run_id=NULL。
+        await runIndexInline(
+            dbModule.getSessionFactory(),
+            writeV1=writeV1,
+            documentId=doc_id,
+            effectiveDate=effective_str,
+            securityLevel=security_level,
+            blocks=blocks,
+            chunks=chunks,
+            embeddings=embeddings,
+            versionId=None,
+            origin="SYNC",
+        )
 
         # 6. 写入 document_catalog（幂等：若已存在则更新，否则创建）
         if not document_name:

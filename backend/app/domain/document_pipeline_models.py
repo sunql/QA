@@ -790,8 +790,12 @@ class DocumentIndexRun(Base, TimestampMixin):
     )
 
     id: Mapped[int] = mapped_column(BigIntPk, primary_key=True, autoincrement=True)
-    version_id: Mapped[int] = mapped_column(BigIntFk, nullable=False)
-    parse_run_id: Mapped[int] = mapped_column(BigIntFk, nullable=False)
+    #: 所属版本（0189 起可空）：NULL = **哨兵 run**（手动向量化/同步上传路径，
+    #: 内存解析直切无版本行可挂；v2 记录侧以 0 表达同款哨兵）。FK 仍 RESTRICT。
+    version_id: Mapped[int | None] = mapped_column(BigIntFk, nullable=True)
+    #: 溯源 parse run（0189 起可空）：NULL = 哨兵 run（无 DB blocks，内存解析
+    #: 直切；v2 记录侧 parse_run_id=0 同款哨兵）。
+    parse_run_id: Mapped[int | None] = mapped_column(BigIntFk, nullable=True)
     #: 版本内批次序号（UNIQUE per version；chunk_id 口径 ``v{version}r{run_no}``）
     run_no: Mapped[int] = mapped_column(sa.Integer, nullable=False)
     #: 嵌入模型标识（本批次实际用的模型）

@@ -199,10 +199,17 @@ def _stubExternalWorld(
 
     monkeypatch.setattr(sourceModule, "readSourceBytes", fakeReadSource)
     monkeypatch.setattr(parserModule, "parse_document", fakeParse)
+    # rag_service 顶层 import 绑定了自己的引用 ⇒ 同步上传路径的解析要打在
+    # ``rag_service`` 模块属性上（与 insertDocumentChunks 同理，既有 patch 点）。
+    monkeypatch.setattr(ragModule, "parse_document", fakeParse)
     monkeypatch.setattr(ragModule, "_getEmbeddingService", lambda: _FixedEmbedding())
     monkeypatch.setattr(milvusModule, "queryDocumentChunks", fakeQuery)
     monkeypatch.setattr(milvusModule, "deleteDocumentChunks", fakeDelete)
     monkeypatch.setattr(milvusModule, "insertDocumentChunks", fakeInsert)
+    # 同步上传路径的 v1 写经 ``rag_service`` 模块属性解析（既有 patch 点，
+    # 与 test_rag_ingest_provenance 一致）；Worker/手动路径经
+    # ``milvus_client`` 函数级导入解析 ⇒ 两侧各打各的，不会重复计数。
+    monkeypatch.setattr(ragModule, "insertDocumentChunks", fakeInsert)
     if not useRealV2:
         monkeypatch.setattr(milvusModule, "insertDocumentChunksV2", fakeInsertV2)
     return capture
@@ -674,3 +681,191 @@ async def test_v2_full_field_roundtrip_against_real_milvus(
         assert second["section_name"] == "供应商公告"
     finally:
         deleteDocumentChunksV2ByRun(indexRun.id)  # 不给共享集合留残留
+
+
+# ---------------------------------------------------------------------------
+# Task 6：手动向量化 / 同步上传路径影子写 v2（哨兵溯源）
+#
+# 两条路径内存解析直切：无 DB blocks / parse_run ⇒ 哨兵溯源——
+# v2 记录（Milvus INT64 媒介）以 parse_run_id=0 / version_id=0 / block_ids=""
+# 表达；DB index_run 行以 NULL 表达（FK 无法指向不存在的 id=0）。
+# ---------------------------------------------------------------------------
+
+
+async def _uploadSync(client: AsyncClient, *, filename: str) -> dict:
+    resp = await client.post(
+        "/api/v1/documents/upload",
+        params={"documentType": "SOP"},
+        files={"file": (filename, b"announcement-bytes", _TXT_MIME)},
+    )
+    assert resp.status_code == 201, resp.text
+    return resp.json()
+
+
+async def _loadSentinelIndexRun(
+    factory: async_sessionmaker[AsyncSession],
+) -> DocumentIndexRun:
+    """唯一一行 NULL 溯源哨兵 index_run（每测试 TRUNCATE ⇒ 无串扰）。"""
+
+    async with factory() as session:
+        return (
+            (
+                await session.execute(
+                    select(DocumentIndexRun).where(
+                        DocumentIndexRun.version_id.is_(None)
+                    )
+                )
+            )
+            .scalars()
+            .one()
+        )
+
+
+@pytest.mark.integration
+async def test_manual_vectorize_writes_sentinel_shadow_run(
+    client: AsyncClient, asyncEnabled: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """手动向量化：v1 契约（query→delete→insert）逐字段不变 + index_run
+    WRITTEN + v2 哨兵溯源（block_ids=""、parse_run_id=0；有已发布版本 ⇒
+    version_id 挂真值、DB 行 parse_run_id=NULL）。"""
+
+    from app.services.document_vectorize_service import vectorizeDocument
+
+    _stubExternalWorld(monkeypatch)
+    factory = dbModule.getSessionFactory()
+    receipt = await _upload(client, key="idx-svc-manual", filename="供应商公告.txt")
+    assert await _runWorker() == "succeeded"
+
+    catalog, version, _, _ = await _loadChain(factory, receipt["id"])
+    assert catalog.published_version_id == version.id  # 前置：发布指针已挂
+
+    # 重置捕获：只观测手动向量化这一次的 v1/v2 调用
+    capture = _stubExternalWorld(
+        monkeypatch, queryResult=[{"chunk_id": "legacy"}]
+    )
+
+    async with factory() as session:
+        manualCatalog = await session.get(DocumentCatalog, receipt["id"])
+        result = await vectorizeDocument(
+            session, manualCatalog, actor=SimpleNamespace(), isAdmin=True
+        )
+
+    assert result.replaced is True
+    assert result.chunks == 2
+    # v1 契约：先查后删再写（replace 语义）+ 旧口径 chunk_id
+    assert capture["v1Events"] == [
+        ("query", catalog.document_id),
+        ("delete", catalog.document_id),
+        ("insert", 2),
+    ]
+    assert [r["chunk_id"] for r in capture["v1Records"]] == ["chunk-0", "chunk-1"]
+    expectedKeys = {
+        "document_id",
+        "chunk_id",
+        "chunk_text",
+        "chunk_sequence",
+        "effective_date",
+        "security_level",
+        "page_number",
+        "section_name",
+        "paragraph_no",
+        "embedding",
+    }
+    assert all(set(r) == expectedKeys for r in capture["v1Records"])
+
+    records = capture["v2Records"]
+    assert len(records) == 2
+    first = records[0]
+    assert first["version_id"] == version.id  # 有已发布版本 ⇒ 挂真值
+    assert first["parse_run_id"] == 0  # 哨兵：无 DB parse_run
+    assert first["block_ids"] == ","  # 两来源块均无 DB 块 ⇒ ("", "") 聚合
+    assert first["chunk_text"] == _CHUNK0_TEXT
+    assert first["embedding"] == [0.1, 0.1]
+    assert first["vector_id"] == f"i{first['index_run_id']}s0001"
+    assert records[1]["parse_run_id"] == 0
+    assert records[1]["block_ids"] == ""
+
+    # DB index_run：挂已发布版本（真值 FK）+ parse_run NULL 哨兵
+    async with factory() as session:
+        run = (
+            (
+                await session.execute(
+                    select(DocumentIndexRun)
+                    .where(DocumentIndexRun.version_id == version.id)
+                    .order_by(DocumentIndexRun.run_no.desc())
+                    .limit(1)
+                )
+            )
+            .scalars()
+            .one()
+        )
+    assert run.state == INDEX_RUN_STATE_WRITTEN
+    assert run.run_no == 2  # Worker INDEX 已建 run_no=1
+    assert run.parse_run_id is None  # DB 侧哨兵（NULL）；v2 记录侧为 0
+    assert run.written_count == run.expected_count == 2
+    assert first["index_run_id"] == run.id
+
+
+@pytest.mark.integration
+async def test_sync_upload_writes_sentinel_shadow_run(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """同步上传：v1 契约（只插不删）不变 + index_run WRITTEN（NULL 溯源哨兵）
+    + v2 记录 version_id=0 / chunk_id v0 前缀。"""
+
+    capture = _stubExternalWorld(monkeypatch)
+    factory = dbModule.getSessionFactory()
+    body = await _uploadSync(client, filename="供应商公告.txt")
+
+    assert capture["v1Events"] == [("insert", 2)]  # 同步契约：新文档只插不删
+
+    run = await _loadSentinelIndexRun(factory)
+    assert run.state == INDEX_RUN_STATE_WRITTEN
+    assert run.version_id is None  # 同步上传不建版本行 ⇒ DB 哨兵 NULL
+    assert run.parse_run_id is None
+    assert run.run_no == 1
+    assert run.written_count == run.expected_count == 2
+
+    records = capture["v2Records"]
+    assert len(records) == 2
+    assert [r["chunk_id"] for r in records] == ["v0r1s0001", "v0r1s0002"]
+    assert body["document_id"] == records[0]["document_id"]
+
+
+@pytest.mark.integration
+async def test_sync_upload_v2_records_carry_sentinel_provenance(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """哨兵语义用例：block_ids=""、parse_run_id=0、version_id=0 在 v2
+    record 里如实出现（3b 的 REINDEX 统一前，消费方可凭哨兵识别该批）。"""
+
+    capture = _stubExternalWorld(monkeypatch)
+    await _uploadSync(client, filename="供应商公告.txt")
+
+    first, second = capture["v2Records"]
+    assert first["parse_run_id"] == 0
+    assert first["version_id"] == 0
+    assert first["block_ids"] == ","  # 两块聚合 ⇒ ("", "") → ","
+    assert second["parse_run_id"] == 0
+    assert second["version_id"] == 0
+    assert second["block_ids"] == ""  # 单块 ⇒ ("",) → ""
+    assert first["document_id"] == second["document_id"]
+
+
+@pytest.mark.integration
+async def test_sync_upload_v2_failure_marks_run_failed_and_v1_unaffected(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """v2 影子写抛错 ⇒ index_run FAILED + v1 照常 + 上传照常 201（不阻塞）。"""
+
+    capture = _stubExternalWorld(monkeypatch, v2Error=RuntimeError("milvus v2 down"))
+    factory = dbModule.getSessionFactory()
+    body = await _uploadSync(client, filename="供应商公告.txt")
+
+    assert capture["v1Events"] == [("insert", 2)]  # v1 照常写入
+    assert body["status"] == "ingested"
+    run = await _loadSentinelIndexRun(factory)
+    assert run.state == INDEX_RUN_STATE_FAILED
+    assert run.error_code == "INDEX_V2_SHADOW_WRITE_FAILED"
+    assert run.written_count == 0
+    assert run.expected_count == 2

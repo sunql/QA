@@ -20,6 +20,10 @@
    成员与 admin 能触发；普通登录用户点了也不能白烧钱。
 3. **失败不半途**：解析/embedding 失败 ⇒ 不删旧向量（避免把已有可检索的
    文档搞成「检索不到」）。
+
+批 3a Task 6：写入段走 ``document_index_service.runIndexInline`` 编排——
+v1 契约（查→删→写、记录逐字段）不变，另落 ``document_index_run`` + v2 影子
+写（哨兵溯源：本路径内存解析直切，无 DB blocks/parse_run）。
 """
 
 from __future__ import annotations
@@ -73,57 +77,25 @@ def assertCanVectorize(
     raise PermissionDeniedError(MSG_DOCUMENT_VECTORIZE_FORBIDDEN)
 
 
-async def vectorizeDocument(
-    session: AsyncSession,
-    catalog: DocumentCatalog,
-    *,
-    actor: object,
-    isAdmin: bool = False,
-) -> VectorizeResult:
-    """把已入库文档的原文灌进 ``document_embeddings``（幂等）。
+async def _parseSplitEmbed(
+    content: bytes, mimeType: str, filename: str
+) -> tuple[list, list, list]:
+    """解析 → 切块 → embedding（失败显式上抛，不动已有向量）。"""
 
-    流程：读回源文件 → 解析 → 切块 → embedding → **删旧向量** → 写新向量
-    → 记 ``vectorized_at``。
-    """
-    from app.infrastructure.milvus_client import (
-        deleteDocumentChunks,
-        insertDocumentChunks,
-        queryDocumentChunks,
-    )
     from app.services.chunk_splitter import split_by_paragraphs
     from app.services.document_parser import parse_document
-    from app.services.document_source_service import (
-        filenameFromStorageUrl,
-        readSourceBytes,
-    )
 
-    assertCanVectorize(catalog, actor, isAdmin=isAdmin)
-
-    content = await readSourceBytes(catalog.storage_url)
-    if content is None:
-        raise ValidationError(MSG_DOCUMENT_VECTORIZE_NO_SOURCE)
-
-    filename = filenameFromStorageUrl(
-        catalog.storage_url or "", catalog.document_name
-    )
-    mimeType = catalog.mime_type or "application/octet-stream"
-
-    # 1. 解析 + 切块（失败 ⇒ 不动已有向量）
     try:
         blocks = await parse_document(content, mimeType, filename)
     except Exception as exc:  # noqa: BLE001 —— 解析失败要报清楚，但不半途删除
         logger.warning(
-            "文档向量化：解析失败 document_id=%s filename=%s",
-            catalog.document_id,
-            filename,
-            exc_info=True,
+            "文档向量化：解析失败 filename=%s", filename, exc_info=True
         )
         raise ValidationError(f"文档解析失败，无法向量化：{filename}") from exc
     chunks = split_by_paragraphs(blocks)
     if len(chunks) < _MIN_CHUNK_COUNT:
         raise ValidationError(f"文档内容为空，无法向量化：{filename}")
 
-    # 2. embedding
     from app.services.rag_service import _getEmbeddingService
 
     embeddingService = _getEmbeddingService()
@@ -132,12 +104,16 @@ async def vectorizeDocument(
     ]
     if len(embeddings) != len(chunks):
         raise ValidationError("向量化失败：Embedding 数量与分块数不一致")
+    return blocks, chunks, embeddings
 
-    # 3. 幂等：先删旧向量再写（**放在最后**⇒ 中途失败不会把文档变成搜不到）
-    existing = queryDocumentChunks(catalog.document_id)
-    replaced = len(existing) > 0
-    if replaced:
-        deleteDocumentChunks(catalog.document_id)
+
+def _buildVectorizeRecords(
+    catalog: DocumentCatalog,
+    *,
+    chunks: list,
+    embeddings: list,
+) -> tuple[str, str, list[dict]]:
+    """v1 记录构造（逐字段契约不变）+ 编排头（effective/security 供 v2 影子）。"""
 
     effectiveDate = (
         catalog.effective_date.isoformat() if catalog.effective_date else ""
@@ -160,9 +136,109 @@ async def vectorizeDocument(
         }
         for chunk, embedding in zip(chunks, embeddings, strict=True)
     ]
-    insertDocumentChunks(records)
+    return effectiveDate, securityLevel, records
 
-    # 4. 记向量化时间（目录页据此显示状态）
+
+async def _writeVectorsViaIndexRun(
+    catalog: DocumentCatalog,
+    *,
+    effectiveDate: str,
+    securityLevel: str,
+    blocks: list,
+    chunks: list,
+    embeddings: list,
+    records: list[dict],
+) -> bool:
+    """v1 幂等写 + v2 影子写（``runIndexInline`` 编排）；返回 replaced。
+
+    v1 闭包原样保留查→删→写调用序与删除键（v1 契约红线，**先删旧向量放在
+    最后**⇒ 中途失败不会把文档变成搜不到）；哨兵溯源契约见
+    ``runIndexInline`` docstring。
+    """
+
+    from app.infrastructure import database as dbModule
+    from app.infrastructure.milvus_client import (
+        deleteDocumentChunks,
+        insertDocumentChunks,
+        queryDocumentChunks,
+    )
+    from app.services.document_index_service import runIndexInline
+
+    replaced = False
+
+    def writeV1() -> None:
+        nonlocal replaced
+        existing = queryDocumentChunks(catalog.document_id)
+        replaced = len(existing) > 0
+        if replaced:
+            deleteDocumentChunks(catalog.document_id)
+        insertDocumentChunks(records)
+
+    await runIndexInline(
+        dbModule.getSessionFactory(),
+        writeV1=writeV1,
+        documentId=catalog.document_id,
+        effectiveDate=effectiveDate,
+        securityLevel=securityLevel,
+        blocks=blocks,
+        chunks=chunks,
+        embeddings=embeddings,
+        versionId=catalog.published_version_id,
+        origin="MANUAL",
+    )
+    return replaced
+
+
+async def _readSourceForVectorize(catalog: DocumentCatalog) -> tuple[bytes, str, str]:
+    """读回**已存**源文件并解析文件名/MIME（缺失源文件显式报错，不重传）。"""
+
+    from app.services.document_source_service import (
+        filenameFromStorageUrl,
+        readSourceBytes,
+    )
+
+    content = await readSourceBytes(catalog.storage_url)
+    if content is None:
+        raise ValidationError(MSG_DOCUMENT_VECTORIZE_NO_SOURCE)
+    filename = filenameFromStorageUrl(
+        catalog.storage_url or "", catalog.document_name
+    )
+    mimeType = catalog.mime_type or "application/octet-stream"
+    return content, filename, mimeType
+
+
+async def vectorizeDocument(
+    session: AsyncSession,
+    catalog: DocumentCatalog,
+    *,
+    actor: object,
+    isAdmin: bool = False,
+) -> VectorizeResult:
+    """把已入库文档的原文灌进 ``document_embeddings``（幂等）。
+
+    流程：读回源文件 → 解析 → 切块 → embedding → v1 幂等（先删旧再写）+
+    v2 影子写（哨兵溯源，见 ``_writeVectorsViaIndexRun``）→ 记
+    ``vectorized_at``。
+    """
+    assertCanVectorize(catalog, actor, isAdmin=isAdmin)
+
+    content, filename, mimeType = await _readSourceForVectorize(catalog)
+
+    blocks, chunks, embeddings = await _parseSplitEmbed(content, mimeType, filename)
+    effectiveDate, securityLevel, records = _buildVectorizeRecords(
+        catalog, chunks=chunks, embeddings=embeddings
+    )
+    replaced = await _writeVectorsViaIndexRun(
+        catalog,
+        effectiveDate=effectiveDate,
+        securityLevel=securityLevel,
+        blocks=blocks,
+        chunks=chunks,
+        embeddings=embeddings,
+        records=records,
+    )
+
+    # 记向量化时间（目录页据此显示状态）
     catalog.vectorized_at = datetime.now(UTC)
     await session.commit()
 

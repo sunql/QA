@@ -8,10 +8,12 @@ from __future__ import annotations
 
 import logging
 
+from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domain.enums import DocumentType
 from app.domain.exceptions import ConflictError, NotFoundError
 from app.models.dictionary_models import SystemDictionary, SystemDictionaryItem
 from app.schemas.dictionary import (
@@ -146,3 +148,30 @@ class DictionaryService:
             )
         ).scalars().first()
         return found is not None
+
+
+async def ensureDocumentTypeInDictionary(
+    session: AsyncSession, document_type: str | None, *, default: str = "OTHER"
+) -> str:
+    """文档类型字典门（四条写路径共用：POST / PUT / 同步 upload / upload-async）。
+
+    规范化（strip+upper）→ 查字典 enabled 项；字典没有（或未启用）⇒ 400
+    「文档类型未配置：X」。字典有、枚举白名单没有 ⇒ 允许但 warning（提醒同步
+    枚举/前端）。返回规范化后的类型字符串。
+
+    HTTP 耦合说明：本函数**有意**直接抛 ``fastapi.HTTPException``——它是
+    API 边界校验（与 ``document_receive`` 的先例一致），不是业务语义判断。
+    """
+    normalized = (document_type or default).strip().upper()
+    if not await DictionaryService().isAllowedDocumentType(session, code=normalized):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"文档类型未配置：{normalized}",
+        )
+    if normalized not in {t.value for t in DocumentType}:
+        logger.warning(
+            "文档类型 %s 在字典但不在已知白名单（DocumentType），"
+            "请评估是否同步枚举与前端下拉",
+            normalized,
+        )
+    return normalized

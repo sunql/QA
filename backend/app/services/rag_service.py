@@ -116,7 +116,7 @@ class RagService:
             mime_type: MIME 类型
             document_id: 业务文档编号（不传则自动生成）
             document_name: 文档名
-            document_type: DocumentType enum 值
+            document_type: 文档类型代码（字典 SSOT，如 "CONTRACT"/"SOP"）
             version: 版本
             owner: 责任部门/人
             effective_date: 生效日期 YYYY-MM-DD
@@ -301,6 +301,13 @@ class RagService:
                      document_catalog.document_type 过滤；仅 session 存在时可
                      过滤（无 session 无法核验类型，保持 Milvus 原样返回）。
 
+                     ⚠️ fail-closed 语义：document_type 传入时若回填失败
+                     （except 块，type_by_id 为空），**全部命中会被丢弃**——
+                     类型无法核验即不放行，与知识检索链口径一致；不传
+                     document_type 时回填失败只影响 name 回填（优雅降级）。
+                     传了 document_type 但 session=None ⇒ 无法核验类型，
+                     同样按上述边界处理（warning + 不过滤）。
+
         Returns:
             匹配的 chunk 列表，含 document_id, chunk_text, chunk_sequence,
             distance, score；session 存在时还含 document_name（document_id 回退）。
@@ -353,7 +360,15 @@ class RagService:
         # Milvus 不存业务维度 ⇒ 命中后按 document_catalog.document_type 过滤。
         # 过滤后不足 top_k 不回填（口径限制，见设计文档 §2.3）。
         if document_type and session is not None:
+            # type_by_id 为空（回填失败）⇒ 全部丢弃（fail-closed，见 docstring）
             hits = _filterHitsByType(hits, type_by_id, document_type)
+        elif document_type and session is None:
+            # 静默跳过降级为可见跳过：无 session 无法核验类型
+            logger.warning(
+                "searchDocuments: 传入 document_type=%s 但无 session，"
+                "无法核验文档类型，跳过过滤（Milvus 原样返回）",
+                document_type,
+            )
 
         return [
             {

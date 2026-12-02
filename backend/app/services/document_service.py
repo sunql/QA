@@ -81,7 +81,8 @@ def _entity_to_dict(entity: DocumentCatalog) -> dict:
         "id": entity.id,
         "document_id": entity.document_id,
         "document_name": entity.document_name,
-        "document_type": entity.document_type.value if hasattr(entity.document_type, "value") else entity.document_type,
+        # 字典统一后 document_type 恒为 str（DTO/ORM 注解已放开枚举）
+        "document_type": entity.document_type,
         "version": entity.version,
         "status": entity.status.value if hasattr(entity.status, "value") else entity.status,
         "owner": entity.owner,

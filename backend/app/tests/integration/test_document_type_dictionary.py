@@ -1,9 +1,12 @@
 """文档类型以字典为 SSOT：写入校验 + 知识问答过滤（真实 PG + 完整链路）。
 
 判据要点：
-1. **写入硬门在 upload-async**：字典（system_dictionary_item / DOCUMENT_TYPE）
-   没有（或未启用）的类型 ⇒ 400「文档类型未配置」；字典有但枚举没有 ⇒ 允许
-   （枚举只是「已知类型白名单」，仅 warning 日志）。
+1. **写入硬门覆盖全部四条写路径**（POST / PUT / 同步 upload / upload-async，
+   共用 `documents.py::_ensureDocumentTypeInDictionary`）：字典
+   （system_dictionary_item / DOCUMENT_TYPE）没有（或未启用）的类型 ⇒
+   400「文档类型未配置」；字典有但枚举没有 ⇒ 允许
+   （枚举只是「已知类型白名单」，仅 warning 日志）；
+   PUT 仅在 document_type 被显式设置时校验。
 2. **知识问答走 rag_service.searchDocuments**（Milvus 命中 → listDocuments 回填），
    与知识检索服务的 ``filterDocumentHits`` 是**两条链**；本文件的过滤断言只针对
    ``rag_service.searchDocuments`` 新增的 ``document_type`` 关键字参数。
@@ -109,6 +112,57 @@ async def test_upload_accepts_dictionary_type_not_in_enum(
         headers={"Idempotency-Key": "k-dict-new"},
     )
     assert resp.status_code == 202, resp.text
+
+
+# ── 1b. 同步写路径的字典门（POST / PUT / 同步 upload）─────────────────────
+
+
+async def test_create_document_rejects_type_not_in_dictionary(client) -> None:
+    """POST /documents：字典外类型 ⇒ 400「文档类型未配置」。"""
+    resp = await client.post("/api/v1/documents", json={
+        "documentId": "DOC-SYNC-BAD",
+        "documentName": "同步创建-字典外",
+        "documentType": "NOT_IN_DICT",
+    })
+    assert resp.status_code == 400, resp.text
+    assert "文档类型未配置：NOT_IN_DICT" in resp.json()["detail"]
+
+
+async def test_update_document_type_gate(client) -> None:
+    """PUT /documents/{id}：显式改 documentType 才查门；缺省不动不校验。"""
+    create = await client.post("/api/v1/documents", json={
+        "documentId": "DOC-SYNC-UPD",
+        "documentName": "同步更新",
+        "documentType": "CONTRACT",
+    })
+    doc_id = create.json()["id"]
+
+    # 显式改成字典外类型 ⇒ 400
+    bad = await client.put(
+        f"/api/v1/documents/{doc_id}", json={"documentType": "NOT_IN_DICT"}
+    )
+    assert bad.status_code == 400, bad.text
+    assert "文档类型未配置：NOT_IN_DICT" in bad.json()["detail"]
+
+    # 不带 documentType 的更新 ⇒ 正常（且 documentType 不被改动）
+    ok = await client.put(
+        f"/api/v1/documents/{doc_id}",
+        json={"documentName": "新名称"},
+    )
+    assert ok.status_code == 200, ok.text
+    assert ok.json()["documentName"] == "新名称"
+    assert ok.json()["documentType"] == "CONTRACT"
+
+
+async def test_sync_upload_rejects_type_not_in_dictionary(client) -> None:
+    """POST /documents/upload：字典外类型 ⇒ 400（在流式接收/入库之前挡掉）。"""
+    resp = await client.post(
+        "/api/v1/documents/upload",
+        params={"documentType": "NOT_IN_DICT"},
+        files={"file": ("a.txt", b"plain text", "text/plain")},
+    )
+    assert resp.status_code == 400, resp.text
+    assert "文档类型未配置：NOT_IN_DICT" in resp.json()["detail"]
 
 
 # ── 2. 知识问答链的 document_type 过滤 ───────────────────────────────────

@@ -538,18 +538,19 @@ class TestDocumentEntityRelationApi:
 
 
 # ---------------------------------------------------------------------------
-# 枚举契约回归：前端下拉的所有 documentType / relationType 必须被后端 schema 接受。
-# 防止前端新增分类时漏改后端 Pydantic 枚举导致 422。
+# 类型契约回归（2026-12-02 字典统一后）：可写入类型 = 字典 12 项（SSOT）。
+# 枚举 DocumentType 只是「已知类型白名单」，QUALITY 是枚举成员但**非字典成员**
+# ⇒ 写入 400（见 test_enum_member_not_in_dictionary_rejected）。
 # 真实 PG 上的端到端断言：POST 返回 201 + 回读 body[type] == 提交值。
 # ---------------------------------------------------------------------------
 
 
-# 与 frontend/src/types/document.ts 保持一致（前端下拉全集）
+# 与前端下拉全集（字典 12 项）一致；一致性由 test_all_document_types_match_dictionary_seed 钉住
 ALL_DOCUMENT_TYPES: tuple[str, ...] = (
     "CONTRACT", "8D_REPORT", "AUDIT_REPORT", "SPEC", "SOP",
     "QUALITY_AGREEMENT", "INSPECTION_SPEC", "REMEDIATION_REPORT",
     "PURCHASE_SPEC", "MEETING_MINUTES", "SAFETY_SHEET",
-    "QUALITY", "OTHER",
+    "OTHER",
 )
 
 ALL_RELATION_TYPES: tuple[str, ...] = (
@@ -569,6 +570,27 @@ async def test_all_document_types_accepted_by_api(client, doc_type: str) -> None
     resp = await client.post("/api/v1/documents", json=payload)
     assert resp.status_code == 201, f"{doc_type} 应被接受，实际 {resp.status_code}: {resp.text}"
     assert resp.json()["documentType"] == doc_type
+
+
+def test_all_document_types_match_dictionary_seed() -> None:
+    """可写入类型清单 = 字典种子 12 项（SSOT 常量对齐，防两边漂移）。"""
+    from app.domain.dictionary_seed import DOCUMENT_TYPE_ITEMS
+
+    assert set(ALL_DOCUMENT_TYPES) == {code for code, _name, _sort in DOCUMENT_TYPE_ITEMS}, (
+        "ALL_DOCUMENT_TYPES 与字典种子（app.domain.dictionary_seed）不一致，"
+        "同步链路字典门会按种子放行——改哪边都须两边一起改"
+    )
+
+
+async def test_enum_member_not_in_dictionary_rejected(client) -> None:
+    """枚举白名单成员 QUALITY 不在字典 ⇒ 400「文档类型未配置」（枚举 ≠ 可写入）。"""
+    resp = await client.post("/api/v1/documents", json={
+        "documentId": "DOC-T-QUALITY",
+        "documentName": "测试-QUALITY",
+        "documentType": "QUALITY",
+    })
+    assert resp.status_code == 400, resp.text
+    assert "文档类型未配置：QUALITY" in resp.json()["detail"]
 
 
 @pytest.mark.parametrize("rel_type", ALL_RELATION_TYPES)

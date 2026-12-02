@@ -58,6 +58,7 @@ from app.domain.schemas import (
     DocumentUpdate,
 )
 from app.infrastructure.rate_limit import limiter, rateLimitValue
+from app.services.dictionary_service import ensureDocumentTypeInDictionary
 from app.services.document_receive import MAX_UPLOAD_BYTES, receiveUploadedSource
 from app.services.document_service import DocumentService
 from app.services.messages_zh import (
@@ -349,6 +350,7 @@ async def createDocument(
     session: AsyncSession = Depends(getDb),
     service: DocumentService = Depends(getDocumentService),
 ) -> DocumentRead:
+    await ensureDocumentTypeInDictionary(session, payload.document_type)
     doc = await service.createDocument(session, payload, actor=_user)
     return DocumentRead.model_validate(doc)
 
@@ -361,6 +363,9 @@ async def updateDocument(
     session: AsyncSession = Depends(getDb),
     service: DocumentService = Depends(getDocumentService),
 ) -> DocumentRead:
+    # 字典门：只在 document_type 被显式设置时校验（缺省不动不校验，对齐 exclude_unset 语义）
+    if "document_type" in payload.model_fields_set:
+        await ensureDocumentTypeInDictionary(session, payload.document_type)
     doc = await service.updateDocument(session, documentId, payload, actor=_user)
     return DocumentRead.model_validate(doc)
 
@@ -504,6 +509,8 @@ async def uploadDocument(
     """
     from app.services.rag_service import RagError, RagService, RagSourceStoreError
 
+    documentType = await ensureDocumentTypeInDictionary(session, document_type)
+
     # audit-fx-3.2: stream in 64 KB chunks so the process heap never grows
     # unbounded regardless of file size.  Raise 413 before memory damage occurs.
     chunks = []
@@ -527,7 +534,7 @@ async def uploadDocument(
             content=content,
             filename=fname,
             mime_type=mime,
-            document_type=document_type or "OTHER",
+            document_type=documentType,
             version=version,
             owner=owner,
             effective_date=effective_date,
@@ -599,14 +606,13 @@ async def uploadDocumentAsync(
         DocumentUploadIntent,
         DocumentVersion,
     )
-    from app.domain.enums import DocumentSecurityLevel, DocumentType
+    from app.domain.enums import DocumentSecurityLevel
     from app.domain.exceptions import ConflictError
     from app.domain.models import DocumentCatalog
     from app.infrastructure.object_storage import (
         ObjectStorageError,
         deleteSourceObject,
     )
-    from app.services.dictionary_service import DictionaryService
     from app.services.document_preview_kinds import kindFor
     from app.services.document_service import (
         _UQ_DOCUMENT_CONTENT_HASH,
@@ -634,26 +640,8 @@ async def uploadDocumentAsync(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="processingMode 只支持 INDEX | ARCHIVE_ONLY",
         )
-    # 文档类型以**字典表**为 SSOT（system_dictionary_item / DOCUMENT_TYPE）：
-    # 字典可运行时增删，故不能用 DB CHECK 或枚举做硬门。字典没有（或未启用）
-    # 的类型 ⇒ 400、绝不落库。否则共享列表端点 /documents 做 model_validate
-    # 时会被坏值打成 500（影响所有用户，不只是这一个文档）。
-    normalizedType = (document_type or "OTHER").strip().upper()
-    if not await DictionaryService().isAllowedDocumentType(
-        session, code=normalizedType
-    ):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"文档类型未配置：{normalizedType}",
-        )
-    # 已知类型白名单告警：字典有、枚举没有 ⇒ 允许写入，但提醒同步枚举/前端。
-    if normalizedType not in {t.value for t in DocumentType}:
-        logger.warning(
-            "uploadDocumentAsync: 文档类型 %s 在字典但不在已知白名单"
-            "（DocumentType），请评估是否同步枚举与前端下拉",
-            normalizedType,
-        )
-    docType = normalizedType
+    # 字典门（四条写路径共用 helper）：字典外 ⇒ 400 绝不落库（否则共享列表端点 model_validate 500）。
+    docType = await ensureDocumentTypeInDictionary(session, document_type)
     try:
         secLevel = DocumentSecurityLevel(security_level.strip().upper())
     except ValueError as exc:

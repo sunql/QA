@@ -21,6 +21,11 @@ PROPERTY_COLLECTION_NAME = "ontology_property_embeddings"
 METRIC_COLLECTION_NAME = "ontology_metric_embeddings"
 KPI_COLLECTION_NAME = "kpi_catalog_embeddings"
 
+# document 集合（批 3a 起进 SSOT）：v1 现役；v2 为版本化向量底座（后续任务写入，
+# 名字先在此登记，杜绝散落字面量 —— 理由见模块 docstring 的 2026-11-17 事故）。
+DOCUMENT_EMBEDDINGS_COLLECTION = "document_embeddings"
+DOCUMENT_EMBEDDINGS_V2_COLLECTION = "document_embeddings_v2"
+
 
 _COLLECTION_BY_TYPE: dict[str, str] = {
     "class": CLASS_COLLECTION_NAME,

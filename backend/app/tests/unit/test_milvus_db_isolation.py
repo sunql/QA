@@ -123,6 +123,103 @@ class TestTestProcessIsPinnedToIsolatedDatabase:
         )
 
 
+class TestDocumentCollectionSsot:
+    """批 3a：document 集合名进 SSOT（milvus_collections）。
+
+    document 集合将新建 v2（版本化向量底座）；在写任何 v2 数据之前，集合名必须
+    只有一处定义 —— 否则改名/双写时漏改一处 ⇒ 锁错集合 / 读错集合（本体集合
+    2026-11-17 事故的同一回归类）。
+    """
+
+    def test_document_constants_registered_in_ssot(self) -> None:
+        from app.infrastructure import milvus_collections
+
+        assert milvus_collections.DOCUMENT_EMBEDDINGS_COLLECTION == "document_embeddings"
+        assert milvus_collections.DOCUMENT_EMBEDDINGS_V2_COLLECTION == "document_embeddings_v2"
+
+    def test_milvus_client_document_name_uses_ssot(self) -> None:
+        from app.infrastructure import milvus_collections
+
+        assert milvus_client._DOCUMENT_COLLECTION_NAME is (
+            milvus_collections.DOCUMENT_EMBEDDINGS_COLLECTION
+        )
+
+
+class TestDocumentDropGate:
+    """document 集合的破坏性清理必须过 ``guardIsolatedDatabase`` 闸门。
+
+    回归面与本体集合同一类：裸 pytest 曾把线上本体向量删空，本体集合因此建闸，
+    document 集合当时漏了（test_rag_clearance 直连默认库硬编码 drop）。
+    """
+
+    def test_destructive_document_drop_refuses_before_touching_milvus(
+        self, fakeMilvusConn
+    ) -> None:
+        events, monkeypatch = fakeMilvusConn
+        _setDbName(monkeypatch, "")
+
+        with pytest.raises(RuntimeError):
+            milvus_isolation.dropDocumentCollectionsForTest()
+
+        assert events == [], "闸门必须拦在连接/删集合之前"
+
+    def test_document_drop_drops_v1_and_v2_then_rebuilds_v1(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """隔离库上：drop v1（存在）+ v2（存在）→ 重建 v1 → 返回 dropped 列表。"""
+        _setDbName(monkeypatch, "qa_test")
+        calls: list[tuple] = []
+        monkeypatch.setattr(
+            milvus_isolation, "ensureIsolatedDatabase", lambda name: calls.append(("ensure_db", name))
+        )
+        monkeypatch.setattr(milvus_isolation, "_connect", lambda: calls.append(("connect",)))
+        monkeypatch.setattr(
+            milvus_isolation.utility,
+            "has_collection",
+            lambda name, using=None: name in ("document_embeddings", "document_embeddings_v2"),
+        )
+
+        class _FakeCollection:
+            def __init__(self, name: str, using: str | None = None) -> None:
+                self._name = name
+
+            def drop(self) -> None:
+                calls.append(("drop", self._name))
+
+        monkeypatch.setattr(milvus_isolation, "Collection", _FakeCollection)
+        monkeypatch.setattr(
+            milvus_isolation, "ensureDocumentCollection", lambda: calls.append(("rebuild_v1",))
+        )
+
+        dropped = milvus_isolation.dropDocumentCollectionsForTest()
+
+        assert dropped == ["document_embeddings", "document_embeddings_v2"]
+        assert calls[0] == ("ensure_db", "qa_test")
+        assert calls[1] == ("connect",)
+        assert ("drop", "document_embeddings") in calls
+        assert ("drop", "document_embeddings_v2") in calls
+        assert calls[-1] == ("rebuild_v1",)
+
+
+class TestRagClearanceDropGoesThroughGate:
+    """源码扫描：test_rag_clearance.py 不得再直调 document 集合 drop。
+
+    与闸门单测互补 —— 即便有人在夹具里绕过 dropDocumentCollectionsForTest，
+    本用例也会红（「删掉闸门调用同样全绿」正是本模块要堵的回归类）。
+    """
+
+    def test_no_direct_document_collection_drop(self) -> None:
+        from pathlib import Path
+
+        source = (
+            Path(__file__).resolve().parents[1] / "integration" / "test_rag_clearance.py"
+        ).read_text(encoding="utf-8")
+
+        assert 'Collection("document_embeddings").drop()' not in source
+        # 更强的不变量：集合名字面量不得在该文件出现（硬编码 _DOC = "document_embeddings" 同样禁止）。
+        assert '"document_embeddings"' not in source
+
+
 class TestDbNameSwitchForcesReconnect:
     def test_reconnects_when_database_setting_changes(self, fakeMilvusConn) -> None:
         """复用连接的快路径必须比 database：配置变更后被吞掉就删回生产集合。"""

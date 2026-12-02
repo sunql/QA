@@ -22,7 +22,7 @@ def ensureMilvusTestDatabase() -> None:
     """确保 Milvus 隔离库存在：`qa_ci` 惰性创建，不能靠同分片文件先跑。
 
     分片归属会随新增 integration 文件而变（排序后下标 mod 4）；落到一个没有任何
-    文件建过库的分片时，`allLevelDocs` 的 `_connect()` 会撞
+    文件建过库的分片时，`allLevelDocs` 的 `dropDocumentCollectionsForTest()` 会撞
     `database not found[qa_ci]`（PR #119 实证）。理由与实现见
     `app/tests/milvus_isolation.py` 的 `ensureIsolatedDatabaseForTest`。
     """
@@ -249,26 +249,16 @@ class TestRagClearanceExhaustive:
         import uuid
         from datetime import date, datetime, timezone
 
-        from pymilvus import Collection, utility
-
-        from app.infrastructure.milvus_client import (
-            _connect,
-            _connAlias,
-            ensureDocumentCollection,
-            insertDocumentChunks,
-        )
+        from app.infrastructure.milvus_client import insertDocumentChunks
+        from app.tests.milvus_isolation import dropDocumentCollectionsForTest
 
         # Return cached docs on re-entry within the same test
         if hasattr(self, "_docs") and self._docs:
             return self._docs
 
-        # Milvus: drop + recreate ONCE per test class session
+        # Milvus: drop + recreate ONCE per test class session（过隔离闸门，禁直连 drop）
         if not hasattr(TestRagClearanceExhaustive, "_milvus_ready"):
-            _connect()
-            _DOC = "document_embeddings"
-            if utility.has_collection(_DOC, using=_connAlias()):
-                Collection(_DOC, using=_connAlias()).drop()
-            ensureDocumentCollection()
+            dropDocumentCollectionsForTest()
             TestRagClearanceExhaustive._milvus_ready = True
 
         docs: dict[str, tuple[str, str]] = {}

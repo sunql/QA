@@ -25,9 +25,14 @@ from app.infrastructure.milvus_client import (
     _connect,
     dropCollection,
     ensureClassCollection,
+    ensureDocumentCollection,
     ensureMetricCollection,
     ensurePropertyCollection,
     getDbName,
+)
+from app.infrastructure.milvus_collections import (
+    DOCUMENT_EMBEDDINGS_COLLECTION,
+    DOCUMENT_EMBEDDINGS_V2_COLLECTION,
 )
 from pymilvus import Collection, utility
 
@@ -115,3 +120,33 @@ def dropOntologyCollectionsForTest() -> None:
     ensureClassCollection()
     ensurePropertyCollection()
     ensureMetricCollection()
+
+
+def dropDocumentCollectionsForTest() -> list[str]:
+    """删除并重建 document 集合（v1 现役 + v2 版本化底座），返回 dropped 列表。
+
+    形态照抄 ``dropOntologyCollectionsForTest``：入口第一件事过闸
+    （``guardIsolatedDatabase``），默认库下在**发起任何连接之前**即抛错。
+    document 集合此前漏闸 —— test_rag_clearance 夹具直接
+    ``Collection("document_embeddings").drop()``，与本模块 docstring 记载的
+    2026-09-30 事故同属一个回归类。
+
+    终点态是「v1 空集合存在」（调用方语义与本体 drop 一致）；v2 只 drop 不重建
+    （由写 v2 的任务自己 ensure）。idempotent：集合不存在则跳过、不进 dropped。
+    """
+    guardIsolatedDatabase()
+    ensureIsolatedDatabase(getDbName())
+    _connect()
+
+    dropped: list[str] = []
+    for name in (DOCUMENT_EMBEDDINGS_COLLECTION, DOCUMENT_EMBEDDINGS_V2_COLLECTION):
+        try:
+            if utility.has_collection(name, using=_connAlias()):
+                Collection(name, using=_connAlias()).drop()
+                dropped.append(name)
+        except Exception:
+            pass  # idempotent
+
+    # 重建空 v1，使依赖「集合存在」的检索路径在全空状态下也能查询
+    ensureDocumentCollection()
+    return dropped

@@ -32,6 +32,9 @@ from app.infrastructure.milvus_collections import (
     CLASS_COLLECTION_NAME as _CLASS_COLLECTION_NAME,
 )
 from app.infrastructure.milvus_collections import (
+    DOCUMENT_EMBEDDINGS_COLLECTION,
+)
+from app.infrastructure.milvus_collections import (
     KPI_COLLECTION_NAME as _KPI_COLLECTION_NAME,
 )
 from app.infrastructure.milvus_collections import (
@@ -45,7 +48,7 @@ logger = logging.getLogger(__name__)
 
 _COLLECTION_NAME = "ontology_embeddings"
 _QUERY_COLLECTION_NAME = "query_embeddings"
-_DOCUMENT_COLLECTION_NAME = "document_embeddings"
+_DOCUMENT_COLLECTION_NAME = DOCUMENT_EMBEDDINGS_COLLECTION  # SSOT（scripts 也 import 本别名）
 _WIKI_PAGE_COLLECTION_NAME = "wiki_page_embeddings"
 _DIM = 1024  # 默认 embedding 维度（bge-m3 输出 1024 维；改模型需同步重建集合，见 scripts/backfill_milvus_embeddings.py）
 

@@ -572,6 +572,7 @@ def createApp() -> FastAPI:
         data_quality_generate,
         data_quality_rule_params,
         datasource,
+        dictionaries,
         document_jobs,
         document_versions,
         documents,
@@ -634,6 +635,12 @@ def createApp() -> FastAPI:
     )
     app.include_router(datasource.router, prefix="/api/v1/datasources", tags=["datasources"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)])
     app.include_router(local_import.router, prefix="/api/v1/datasources", tags=["datasources"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)])
+    app.include_router(
+        dictionaries.router,
+        prefix="/api/v1/dictionaries",
+        tags=["dictionaries"],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
+    )
     app.include_router(
         data_quality.router, prefix="/api/v1/data-quality/rules", tags=["data-quality"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)]
     )

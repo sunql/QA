@@ -315,10 +315,15 @@ class FeatureRefreshFrequency(str, Enum):
 
 
 class DocumentType(str, Enum):
-    """文档类型（Phase 5.1）。
+    """文档类型（Phase 5.1）—— **已知类型白名单**，不是运行时全集。
 
-    与 frontend/src/types/document.ts DOCUMENT_TYPE_OPTIONS 保持一致；新增值
-    必须同步前端下拉，DB 列 String(30) 容纳全部值。
+    ⚠️ 2026-12-02 起：运行时可选取值的 SSOT 是**字典表**
+    `system_dictionary_item`（`dict_type='DOCUMENT_TYPE'`）—— 前端下拉与
+    后端写入校验都查它；字典可运行时增删，故**写入不再用本枚举做硬门**
+    （也不加 DB CHECK，否则字典新增的类型写不进数据）。
+    本枚举的用途：① 开发期已知类型白名单；② 回归测试清单；
+    ③ 不在枚举但在字典内的 code 允许写入（仅 warning 日志）。
+    新增运行时类型**无需改本枚举**。
     """
 
     CONTRACT = "CONTRACT"
@@ -332,6 +337,7 @@ class DocumentType(str, Enum):
     PURCHASE_SPEC = "PURCHASE_SPEC"
     MEETING_MINUTES = "MEETING_MINUTES"
     SAFETY_SHEET = "SAFETY_SHEET"
+    # 非字典成员：DB 零使用、前端从未出现（2026-12-02 核对），仅作白名单存档。
     QUALITY = "QUALITY"
     OTHER = "OTHER"
 

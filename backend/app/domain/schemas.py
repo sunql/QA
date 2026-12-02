@@ -35,7 +35,6 @@ from app.domain.enums import (
     DerivationType,
     DocumentSecurityLevel,
     DocumentStatus,
-    DocumentType,
     DocEntityRelationType,
     FeatureRefreshFrequency,
     FeatureStatus,
@@ -3120,7 +3119,11 @@ class DocumentCreate(CamelModel):
         description="业务唯一文档编号（如 DOC-2026-001）",
     )
     document_name: str = Field(..., min_length=1, max_length=255)
-    document_type: DocumentType = Field(default=DocumentType.CONTRACT)
+    # 文档类型 SSOT = 字典表（system_dictionary_item / DOCUMENT_TYPE）；
+    # 这里只做长度校验，合法性由应用层查字典（upload-async 写入门）。
+    document_type: str = Field(
+        default="CONTRACT", min_length=1, max_length=30,
+    )
     version: str = Field(default="v1.0", max_length=20)
     owner: str | None = Field(default=None, max_length=100)
     effective_date: date | None = Field(default=None)
@@ -3137,7 +3140,7 @@ class DocumentCreate(CamelModel):
 class DocumentUpdate(CamelModel):
     """更新文档的请求体（Phase 5.1）。所有字段可选。"""
     document_name: str | None = Field(default=None, max_length=255)
-    document_type: DocumentType | None = Field(default=None)
+    document_type: str | None = Field(default=None, min_length=1, max_length=30)
     version: str | None = Field(default=None, max_length=20)
     status: DocumentStatus | None = Field(default=None)
     owner: str | None = Field(default=None, max_length=100)
@@ -3159,7 +3162,9 @@ class DocumentRead(CamelModel):
     id: int
     document_id: str
     document_name: str
-    document_type: DocumentType
+    # 读视图用 str：库里可能存在字典运行时新增（枚举没有）的类型，
+    # 枚举注解会让 model_validate 抛 ValueError（整页 500）。
+    document_type: str
     version: str
     status: DocumentStatus
     owner: str | None = None

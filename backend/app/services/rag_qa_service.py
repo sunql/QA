@@ -151,6 +151,7 @@ class RagQaService:
             top_k=dto.top_k,
             security_level=dto.security_level,
             session=session,
+            document_type=dto.document_type,
         )
 
         # 3. 加 id 给 LLM 引用

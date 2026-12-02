@@ -1,0 +1,186 @@
+"""文档类型以字典为 SSOT：写入校验 + 知识问答过滤（真实 PG + 完整链路）。
+
+判据要点：
+1. **写入硬门在 upload-async**：字典（system_dictionary_item / DOCUMENT_TYPE）
+   没有（或未启用）的类型 ⇒ 400「文档类型未配置」；字典有但枚举没有 ⇒ 允许
+   （枚举只是「已知类型白名单」，仅 warning 日志）。
+2. **知识问答走 rag_service.searchDocuments**（Milvus 命中 → listDocuments 回填），
+   与知识检索服务的 ``filterDocumentHits`` 是**两条链**；本文件的过滤断言只针对
+   ``rag_service.searchDocuments`` 新增的 ``document_type`` 关键字参数。
+3. 打桩口径：只替 ``app.services.rag_service`` 模块内的 ``searchDocumentChunks``
+   （Milvus 边）与 embedding（LLM 边），catalog 行走**真实 PG 查询**——
+   过滤逻辑本身不被替身遮蔽。
+"""
+
+from __future__ import annotations
+
+import io
+import zipfile
+from types import SimpleNamespace
+
+import pytest
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.config import getSettings
+from app.domain.enums import DocumentSecurityLevel
+from app.domain.models import DocumentCatalog
+from app.models.dictionary_models import SystemDictionaryItem
+from app.services.rag_service import RagService
+from app.services.rag_service import (
+    searchDocumentChunks as _ragSearchDocumentChunks,  # noqa: F401  打桩对齐用
+)
+
+pytestmark = pytest.mark.integration
+
+_UPLOAD_PATH = "/api/v1/documents/upload-async"
+_DOCX_MIME = (
+    "application/vnd.openxmlformats-officedocument."
+    "wordprocessingml.document"
+)
+
+
+@pytest.fixture
+def asyncUploadEnabled(monkeypatch: pytest.MonkeyPatch) -> None:
+    """打开异步上传开关（默认 False ⇒ 端点会 409，够不到类型校验）。"""
+    monkeypatch.setenv("DOCUMENT_ASYNC_ENABLED", "true")
+    getSettings.cache_clear()
+    yield
+    getSettings.cache_clear()
+
+
+def _docxBytes(*, body: str = "<doc/>") -> bytes:
+    """最小合法 docx（PK 魔数 + zip 容器），参照 test_document_upload_async_api。"""
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr("[Content_Types].xml", "<Types/>")
+        zf.writestr("word/document.xml", body)
+    return buf.getvalue()
+
+
+# ── 1. 写入校验：字典是硬门 ───────────────────────────────────────────────
+
+
+async def test_upload_rejects_type_not_in_dictionary(
+    client, asyncUploadEnabled: None
+) -> None:
+    """字典里没有的类型 ⇒ 400「文档类型未配置」。"""
+    resp = await client.post(
+        _UPLOAD_PATH,
+        files={"file": ("a.docx", _docxBytes(), _DOCX_MIME)},
+        data={"documentType": "NOT_IN_DICT", "processingMode": "INDEX"},
+        headers={"Idempotency-Key": "k-dict-miss"},
+    )
+    assert resp.status_code == 400, resp.text
+    assert "文档类型未配置" in resp.json()["detail"]
+
+
+async def test_upload_accepts_dictionary_type(
+    client, asyncUploadEnabled: None
+) -> None:
+    """字典内的类型（大小写不敏感）照常 202——硬门不误伤合法类型。"""
+    resp = await client.post(
+        _UPLOAD_PATH,
+        files={"file": ("a.docx", _docxBytes(), _DOCX_MIME)},
+        data={"documentType": "contract", "processingMode": "INDEX"},
+        headers={"Idempotency-Key": "k-dict-hit"},
+    )
+    assert resp.status_code == 202, resp.text
+
+
+async def test_upload_accepts_dictionary_type_not_in_enum(
+    client, dbSession: AsyncSession, asyncUploadEnabled: None
+) -> None:
+    """字典新增（枚举没有）的类型 ⇒ 允许写入（枚举只是已知白名单，仅告警）。"""
+    dbSession.add(
+        SystemDictionaryItem(
+            dict_type="DOCUMENT_TYPE",
+            item_code="ZZZ_NEW_TYPE",
+            item_name="运行时新增类型",
+            sort_order=999,
+            enabled=True,
+        )
+    )
+    await dbSession.commit()
+
+    resp = await client.post(
+        _UPLOAD_PATH,
+        files={"file": ("a.docx", _docxBytes(), _DOCX_MIME)},
+        data={"documentType": "zzz_new_type", "processingMode": "INDEX"},
+        headers={"Idempotency-Key": "k-dict-new"},
+    )
+    assert resp.status_code == 202, resp.text
+
+
+# ── 2. 知识问答链的 document_type 过滤 ───────────────────────────────────
+
+
+def _hit(docId: str, distance: float = 0.2, chunk: int = 0) -> dict:
+    """Milvus 命中行（searchDocumentChunks 返回形状的最小子集）。"""
+    return {
+        "document_id": docId,
+        "chunk_id": f"{docId}-chunk-{chunk}",
+        "chunk_text": f"条款内容 {docId}",
+        "chunk_sequence": chunk,
+        "distance": distance,
+    }
+
+
+async def _seedCatalog(dbSession: AsyncSession) -> None:
+    """两条真实 catalog 行（不同 document_type），让回填/过滤走真查询。"""
+    dbSession.add(
+        DocumentCatalog(
+            document_id="DOC-CT",
+            document_name="合同文档",
+            document_type="CONTRACT",
+            version="v1.0",
+            security_level=DocumentSecurityLevel.L1,
+        )
+    )
+    dbSession.add(
+        DocumentCatalog(
+            document_id="DOC-SP",
+            document_name="规格文档",
+            document_type="SOP",
+            version="v1.0",
+            security_level=DocumentSecurityLevel.L1,
+        )
+    )
+    await dbSession.commit()
+
+
+async def test_search_documents_filters_by_document_type(
+    dbSession: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """searchDocuments 传 document_type 时按 catalog 类型过滤（大小写不敏感）。"""
+    await _seedCatalog(dbSession)
+
+    async def fakeEmbed(text: str) -> list[float]:
+        return [0.1] * 8
+
+    monkeypatch.setattr(
+        "app.services.rag_service._getEmbeddingService",
+        lambda: SimpleNamespace(generateEmbedding=fakeEmbed),
+    )
+
+    def fakeSearchDocumentChunks(emb, **kwargs):
+        return [_hit("DOC-CT"), _hit("DOC-SP")][: kwargs.get("topK", 5)]
+
+    monkeypatch.setattr(
+        "app.services.rag_service.searchDocumentChunks",
+        fakeSearchDocumentChunks,
+    )
+
+    svc = RagService()
+
+    kept = await svc.searchDocuments(
+        "q", session=dbSession, document_type="contract"
+    )
+    assert [h["document_id"] for h in kept] == ["DOC-CT"], (
+        "document_type=contract（小写）应规范化为 CONTRACT 后过滤，只留 DOC-CT"
+    )
+    assert kept[0]["document_name"] == "合同文档", "过滤后仍要回填 document_name"
+
+    unfiltered = await svc.searchDocuments("q", session=dbSession)
+    assert {h["document_id"] for h in unfiltered} == {"DOC-CT", "DOC-SP"}, (
+        "不传 document_type ⇒ 不过滤（默认 None = 全量）"
+    )

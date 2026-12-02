@@ -606,6 +606,7 @@ async def uploadDocumentAsync(
         ObjectStorageError,
         deleteSourceObject,
     )
+    from app.services.dictionary_service import DictionaryService
     from app.services.document_preview_kinds import kindFor
     from app.services.document_service import (
         _UQ_DOCUMENT_CONTENT_HASH,
@@ -633,16 +634,26 @@ async def uploadDocumentAsync(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="processingMode 只支持 INDEX | ARCHIVE_ONLY",
         )
-    # 枚举校验与同步链路（DocumentCreate 的 DocumentType / DocumentSecurityLevel
-    # 字段）同口径：非法值 ⇒ 400、绝不落库。否则共享列表端点 /documents 做
-    # model_validate 时会被坏值打成 500（影响所有用户，不只是这一个文档）。
-    try:
-        docType = DocumentType((document_type or "OTHER").strip().upper())
-    except ValueError as exc:
+    # 文档类型以**字典表**为 SSOT（system_dictionary_item / DOCUMENT_TYPE）：
+    # 字典可运行时增删，故不能用 DB CHECK 或枚举做硬门。字典没有（或未启用）
+    # 的类型 ⇒ 400、绝不落库。否则共享列表端点 /documents 做 model_validate
+    # 时会被坏值打成 500（影响所有用户，不只是这一个文档）。
+    normalizedType = (document_type or "OTHER").strip().upper()
+    if not await DictionaryService().isAllowedDocumentType(
+        session, code=normalizedType
+    ):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"documentType 非法：{document_type}",
-        ) from exc
+            detail=f"文档类型未配置：{normalizedType}",
+        )
+    # 已知类型白名单告警：字典有、枚举没有 ⇒ 允许写入，但提醒同步枚举/前端。
+    if normalizedType not in {t.value for t in DocumentType}:
+        logger.warning(
+            "uploadDocumentAsync: 文档类型 %s 在字典但不在已知白名单"
+            "（DocumentType），请评估是否同步枚举与前端下拉",
+            normalizedType,
+        )
+    docType = normalizedType
     try:
         secLevel = DocumentSecurityLevel(security_level.strip().upper())
     except ValueError as exc:

@@ -52,6 +52,22 @@ class RagError(Exception):
     pass
 
 
+def _filterHitsByType(
+    hits: list[dict],
+    type_by_id: dict[str, str],
+    document_type: str,
+) -> list[dict]:
+    """按 catalog 文档类型过滤 Milvus 命中行（大小写不敏感，不可变过滤）。
+
+    类型未知（catalog 无该行）⇒ 丢弃：与知识检索链的 fail-closed 口径一致。
+    """
+    normalized = document_type.strip().upper()
+    return [
+        h for h in hits
+        if type_by_id.get(h.get("document_id"), "").upper() == normalized
+    ]
+
+
 class RagSourceStoreError(RagError):
     """源文件留存（对象存储）失败。
 
@@ -269,6 +285,7 @@ class RagService:
         user: CurrentUser | None = None,
         top_k: int = 5,
         session: AsyncSession | None = None,
+        document_type: str | None = None,
     ) -> list[dict]:
         """语义检索文档 chunks。
 
@@ -279,6 +296,10 @@ class RagService:
             top_k: 返回数量
             session: DB session（可选，传入则按 document_id JOIN document_catalog
                      回填每条 hit 的 document_name；不传则仅返回 Milvus 字段）
+            document_type: 可选，按文档类型过滤（字典统一后的类型口径，
+                     大小写不敏感）。Milvus 不存业务维度 ⇒ 命中后按
+                     document_catalog.document_type 过滤；仅 session 存在时可
+                     过滤（无 session 无法核验类型，保持 Milvus 原样返回）。
 
         Returns:
             匹配的 chunk 列表，含 document_id, chunk_text, chunk_sequence,
@@ -308,7 +329,9 @@ class RagService:
 
         # 用 Milvus 命中 document_id 反查 document_catalog → document_name，
         # 前端 DocumentsPage 卡片标题需要；缺则降级回 document_id 本身。
+        # 同一次 listDocuments 把 document_type 一并取回（类型过滤复用该查询）。
         name_by_id: dict[str, str] = {}
+        type_by_id: dict[str, str] = {}
         if session is not None:
             unique_ids = list({h["document_id"] for h in hits if h.get("document_id")})
             try:
@@ -316,12 +339,21 @@ class RagService:
                     session, document_ids=unique_ids,
                 )
                 name_by_id = {r.document_id: r.document_name for r in rows}
+                type_by_id = {
+                    r.document_id: (r.document_type or "") for r in rows
+                }
             except Exception:
                 # 回填失败不应阻塞响应：降级为只有 Milvus 字段
                 logger.warning(
                     "searchDocuments: 回填 document_name 失败，仅返回 Milvus 字段",
                     exc_info=True,
                 )
+
+        # 按 document_type 过滤（字典统一后的类型口径）：
+        # Milvus 不存业务维度 ⇒ 命中后按 document_catalog.document_type 过滤。
+        # 过滤后不足 top_k 不回填（口径限制，见设计文档 §2.3）。
+        if document_type and session is not None:
+            hits = _filterHitsByType(hits, type_by_id, document_type)
 
         return [
             {

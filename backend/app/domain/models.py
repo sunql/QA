@@ -50,7 +50,6 @@ from app.domain.enums import (
     DataSourceType,
     DocumentSecurityLevel,
     DocumentStatus,
-    DocumentType,
     DocEntityRelationType,
     FeatureRefreshFrequency,
     FeatureStatus,
@@ -1817,7 +1816,9 @@ class DocumentCatalog(Base, TimestampMixin):
     id: Mapped[int] = mapped_column(BigIntPk, primary_key=True, autoincrement=True)
     document_id: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
     document_name: Mapped[str] = mapped_column(String(255), nullable=False)
-    document_type: Mapped[DocumentType] = mapped_column(String(30), nullable=False)
+    # str 而非枚举注解：字典运行时新增的类型（枚举没有）也要能读，
+    # 枚举注解会在读取时做枚举转换抛 ValueError（整页 500）。
+    document_type: Mapped[str] = mapped_column(String(30), nullable=False)
     version: Mapped[str] = mapped_column(String(20), nullable=False, default="v1.0")
     status: Mapped[DocumentStatus] = mapped_column(String(20), nullable=False, default=DocumentStatus.ACTIVE)
     owner: Mapped[str | None] = mapped_column(String(100), nullable=True)

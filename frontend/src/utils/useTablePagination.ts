@@ -13,6 +13,15 @@
  * 用法：
  *   const { pagination } = useTablePagination();
  *   <Table pagination={pagination} dataSource={items} columns={cols} />
+ *
+ * 【仓库通用分页模板】列表页的 antd Table 一律用本 hook，禁止硬编码
+ * `pagination={{ pageSize: N }}`（缺 sizeChanger/quickJumper/total，且各页口径不一）。
+ * 客户端分页：`<Table pagination={pagination} dataSource={rows} />`
+ * 服务端分页：`useTablePagination({ serverTotal })` + `state` 算 limit/offset 发请求，
+ *   过滤条件变化时用 `setPage(1)`（保留用户选的 pageSize）。
+ * 弹窗内小表格用 `pagination={false}`（不翻页，属另一语义，不套本模板）。
+ * 强制口径见 `Harness/rules/前端列表分页规范.md`，守卫测试见
+ * `frontend/src/tests/listPaginationTemplate.test.ts`。
  */
 
 import { useCallback, useState } from "react";

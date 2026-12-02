@@ -7,6 +7,8 @@
  * 1. 默认 pageSize=20、pageSizeOptions=[10,20,50,100]、showSizeChanger/showQuickJumper 都开
  * 2. onChange 触发后 state 同步 current + pageSize，弹窗关闭再开不丢状态
  * 3. reset() 回退到 current=1 + pageSize=20
+ * 4. 服务端模式（serverTotal）用后端总数算页数；客户端模式不设 total
+ * 5. setPage() 只回页码、保留用户选的 pageSize（过滤条件变化时用）
  */
 
 import { describe, it, expect, vi } from "vitest";
@@ -123,5 +125,31 @@ describe("useTablePagination", () => {
     });
     expect(result.current.pagination.current).toBe(5);
     expect(result.current.pagination.pageSize).toBe(100);
+  });
+
+  it("服务端模式：传入 serverTotal 时用后端总数算页数", () => {
+    const { result } = renderHook(() => useTablePagination({ serverTotal: 137 }));
+
+    expect(result.current.pagination.total).toBe(137);
+    expect(result.current.pagination.pageSize).toBe(20);
+  });
+
+  it("客户端模式：不传 serverTotal 时不设 total（antd 按 dataSource 长度算）", () => {
+    const { result } = renderHook(() => useTablePagination());
+
+    expect(result.current.pagination.total).toBeUndefined();
+  });
+
+  it("setPage 只回第 1 页、保留用户选的 pageSize", () => {
+    const { result } = renderHook(() => useTablePagination());
+
+    act(() => {
+      result.current.pagination.onChange!(3, 50);
+    });
+    act(() => {
+      result.current.setPage(1);
+    });
+    expect(result.current.state.current).toBe(1);
+    expect(result.current.state.pageSize).toBe(50);
   });
 });

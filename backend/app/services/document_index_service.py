@@ -8,7 +8,8 @@ Worker INDEX 段（后续 Task 6 的手动向量化/同步上传路径）共用�
   ``splitIntoVersionedChunks``（新口径 chunk_id + block_ids 证据链）→ 落
   ``document_index_run``（PENDING → WRITING → WRITTEN / FAILED）→
   ``insertDocumentChunksV2``（确定性 vector_id，按 run 幂等）。
-  v2 失败只落 FAILED + warning，**不阻塞 v1**（影子可重建）；
+  v2 失败只落 FAILED + warning，**不阻塞 v1**（影子可重建）——含**前置段**
+  （读块/切分/落 run 的 DB 异常）：降级跳过 v2，v1 热路径零注入；
 - 无版本行的存量目录：无 parse_run / index_run 可挂 ⇒ 跳过 v2（v1 照旧）。
 
 **embedding 复用**：v2 分片来自 DB 块重切，而 DB 块就是 worker 内存块的
@@ -50,6 +51,8 @@ ERROR_CODE_V1_WRITE = "INDEX_V1_WRITE_FAILED"
 ERROR_CODE_V2_CHUNK_MISALIGN = "INDEX_V2_CHUNK_MISALIGNED"
 #: 写后对账（written ≠ expected）失败码
 ERROR_CODE_V2_RECONCILE = "INDEX_V2_RECONCILE_MISMATCH"
+#: 影子前置段失败码（读块/切分/落 run 异常；行已建时落，未建只 warning）
+ERROR_CODE_V2_PREP_FAILED = "INDEX_V2_PREP_FAILED"
 
 #: runIndexForVersion 返回的 v2Status 取值（``SKIPPED`` = 无版本行，未建 index_run）
 V2_STATUS_WRITTEN = "WRITTEN"
@@ -82,9 +85,12 @@ async def runIndexForVersion(
     indexRunId: int | None = None
     versionedChunks: list[VersionedChunk] = []
     if hasVersion:
-        indexRunId, versionedChunks = await _openShadowRun(
-            session_factory, versionId=versionId, parseRunId=parseRunId
+        indexRunId, versionedChunks = await _openShadowRunGuarded(
+            session_factory, jobId=jobId, versionId=versionId, parseRunId=parseRunId
         )
+        # 前置段异常已降级（warning + 无 run 可继续）⇒ 本次按 SKIPPED 处理，
+        # v1 热路径照常执行——影子失败绝不注入 v1。
+        hasVersion = indexRunId is not None
 
     try:
         _writeV1(snapshot=snapshot, chunks=chunks, embeddings=embeddings)
@@ -204,25 +210,44 @@ async def _loadSplitSources(
     return sources
 
 
-async def _openShadowRun(
+async def _openShadowRunGuarded(
     session_factory: async_sessionmaker[AsyncSession],
     *,
+    jobId: int,
     versionId: int,
     parseRunId: int,
-) -> tuple[int, list[VersionedChunk]]:
-    """版本化切分 + 落 index_run（PENDING → WRITING）；返回 (indexRunId, 分片)。"""
+) -> tuple[int | None, list[VersionedChunk]]:
+    """影子前置段（读块切分 + 落 index_run）；**任何异常降级为跳过 v2**。
 
-    versionedChunks, runNo = await _splitVersionedChunks(
-        session_factory, versionId=versionId, parseRunId=parseRunId
-    )
-    indexRunId = await _openIndexRun(
-        session_factory,
-        versionId=versionId,
-        parseRunId=parseRunId,
-        runNo=runNo,
-        expectedCount=len(versionedChunks),
-    )
-    return indexRunId, versionedChunks
+    DB 抖动 / 切分 bug / ``(version_id, run_no)`` UNIQUE 撞车等都会在这里
+    被拦下：warning + 返回 ``(None, [])`` ⇒ 调用方按 SKIPPED 处理、v1 照旧
+    ——影子前置失败**绝不注入 v1 热路径**（批 3a 红线）。行已建而未达
+    WRITING 的形态由 ``_openIndexRun`` 内部 best-effort 标 FAILED；行未
+    持久化的形态无行可标，仅本处 warning（不掩盖原始异常）。
+    """
+
+    try:
+        versionedChunks, runNo = await _splitVersionedChunks(
+            session_factory, versionId=versionId, parseRunId=parseRunId
+        )
+        indexRunId = await _openIndexRun(
+            session_factory,
+            versionId=versionId,
+            parseRunId=parseRunId,
+            runNo=runNo,
+            expectedCount=len(versionedChunks),
+        )
+        return indexRunId, versionedChunks
+    except Exception as exc:  # noqa: BLE001 —— 影子前置失败必须与 v1 隔离
+        logger.warning(
+            "v2 前置段失败，本次跳过影子写（v1 照旧）：job=%s versionId=%s"
+            " parseRunId=%s err=%r",
+            jobId,
+            versionId,
+            parseRunId,
+            exc,
+        )
+        return None, []
 
 
 async def _splitVersionedChunks(
@@ -429,25 +454,47 @@ async def _openIndexRun(
     runNo: int,
     expectedCount: int,
 ) -> int:
-    """落 index_run（PENDING → WRITING 同事务）并返回 id（v2 vector_id 的输入）。"""
+    """落 index_run：PENDING 先提交拿 id，再独立事务置 WRITING（两态可观测）。
 
-    async with session_factory() as session:
-        run = DocumentIndexRun(
-            version_id=versionId,
-            parse_run_id=parseRunId,
-            run_no=runNo,
-            model_id=getSettings().embeddingModel,
-            chunk_profile=_chunkProfile(),
-            expected_count=expectedCount,
-            written_count=0,
-            state=INDEX_RUN_STATE_PENDING,
-        )
-        session.add(run)
-        await session.flush()
-        runId = run.id
-        run.state = INDEX_RUN_STATE_WRITING
-        await session.commit()
-    return runId
+    WRITING 落定失败 / PENDING 模糊提交 ⇒ best-effort 标 FAILED（id 已知就
+    标，不留悬挂）后重抛原始异常；id 未知（行未持久化）由调用方降级兜底。
+    """
+
+    runId: int | None = None
+    try:
+        async with session_factory() as session:
+            run = DocumentIndexRun(
+                version_id=versionId, parse_run_id=parseRunId, run_no=runNo,
+                model_id=getSettings().embeddingModel, chunk_profile=_chunkProfile(),
+                expected_count=expectedCount, written_count=0,
+                state=INDEX_RUN_STATE_PENDING,
+            )
+            session.add(run)
+            await session.flush()
+            runId = run.id
+            await session.commit()
+        async with session_factory() as session:
+            run = await session.get(DocumentIndexRun, runId)
+            if run is None:
+                raise RuntimeError(f"index_run PENDING 重查为空：id={runId}")
+            run.state = INDEX_RUN_STATE_WRITING
+            await session.commit()
+        return runId
+    except Exception:
+        if runId is not None:
+            try:
+                await _markIndexRunFailed(
+                    session_factory,
+                    indexRunId=runId,
+                    errorCode=ERROR_CODE_V2_PREP_FAILED,
+                )
+            except Exception as markExc:  # noqa: BLE001 —— 不掩盖原始异常
+                logger.warning(
+                    "index_run 标 FAILED 失败（不掩盖原始异常）：id=%s err=%r",
+                    runId,
+                    markExc,
+                )
+        raise
 
 
 async def _completeIndexRun(

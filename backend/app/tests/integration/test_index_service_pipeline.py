@@ -517,6 +517,65 @@ def test_v2_record_builder_rejects_misaligned_chunks() -> None:
 
 
 # ---------------------------------------------------------------------------
+# 影子前置段异常降级（v1 热路径零注入）
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.integration
+async def test_shadow_prep_failure_skips_v2_and_v1_still_written(
+    client: AsyncClient, asyncEnabled: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """前置段抛非 ValueError 异常（DB 抖动形态）⇒ 降级跳过 v2。
+
+    v1 记录照写 + job SUCCEEDED + 无 FAILED 误标悬挂行（前置在读块/切分处
+    失败 ⇒ index_run 行未持久化，无行可标只 warning）。
+    """
+
+    from sqlalchemy import text as sqlText
+
+    import app.services.document_index_service as svcModule
+
+    capture = _stubExternalWorld(monkeypatch)
+
+    async def boom(session_factory, *, parseRunId: int) -> list:
+        raise RuntimeError("db jitter during shadow prep")
+
+    monkeypatch.setattr(svcModule, "_loadSplitSources", boom)
+    factory = dbModule.getSessionFactory()
+    receipt = await _upload(client, key="idx-svc-prep-fail", filename="供应商公告.txt")
+    assert await _runWorker() == "succeeded"
+
+    assert len(capture["v1Records"]) == 2  # v1 照常写入（未被影子前置注入失败）
+    assert capture["v2Records"] == []  # 影子写被降级跳过
+
+    async with factory() as session:
+        runs = (
+            (
+                await session.execute(
+                    sqlText(
+                        "SELECT state FROM document_index_run "
+                        "WHERE version_id = (SELECT id FROM document_version "
+                        "WHERE catalog_id = :cid)"
+                    ),
+                    {"cid": receipt["id"]},
+                )
+            )
+            .mappings()
+            .all()
+        )
+        jobState = (
+            await session.execute(
+                sqlText(
+                    "SELECT state FROM document_processing_job WHERE id = :id"
+                ),
+                {"id": receipt["jobId"]},
+            )
+        ).scalar_one()
+    assert runs == []  # 行未持久化 ⇒ 无 FAILED 悬挂误标
+    assert jobState == "SUCCEEDED"
+
+
+# ---------------------------------------------------------------------------
 # 全字段 roundtrip（真实 Milvus）
 # ---------------------------------------------------------------------------
 
@@ -549,6 +608,17 @@ async def test_v2_full_field_roundtrip_against_real_milvus(
 
     _stubExternalWorld(monkeypatch, embeddingDim=1024, useRealV2=True)
     factory = dbModule.getSessionFactory()
+    # 预烧一个 version 序号（ARCHIVE_ONLY：建版本行，无 job / 无 parse_run）。
+    # document_version 与 document_parse_run 是独立 sequence 且每次 INDEX
+    # 上传同步 +1 ⇒ 新库两 id 可恒同值；预烧后 version.id = parseRun.id + 1
+    # ⇒ version↔parse_run 错位断言才真正可判（封盲区而非碰运气）。
+    burn = await client.post(
+        _PATH,
+        files={"file": ("烧号.txt", b"burn-bytes", _TXT_MIME)},
+        data={"documentType": "SOP", "processingMode": "ARCHIVE_ONLY"},
+        headers={"Idempotency-Key": "idx-svc-roundtrip-burn"},
+    )
+    assert burn.status_code == 201, burn.text
     receipt = await _upload(client, key="idx-svc-roundtrip", filename="供应商公告.txt")
     assert await _runWorker() == "succeeded"
 
@@ -557,6 +627,9 @@ async def test_v2_full_field_roundtrip_against_real_milvus(
     )
     assert indexRun.state == INDEX_RUN_STATE_WRITTEN
     assert indexRun.written_count == 2  # 真实 Milvus 写入返回条数已对账落值
+    # 前置健全性：version_id / parse_run_id 是同类型 INT64（独立 sequence 新库
+    # 可双 1）——不封死该巧合，version↔parse_run 错位断言形同虚设。
+    assert version.id != parseRun.id
 
     refreshCollection(ensureDocumentCollectionV2())  # 阻塞版：刷新完再查
     rows = queryDocumentChunksV2(

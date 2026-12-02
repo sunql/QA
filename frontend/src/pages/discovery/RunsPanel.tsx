@@ -21,6 +21,7 @@ import {
   type DiscoveryTableOption,
 } from "../../utils/discoveryTableFilter";
 import { listDiscoveryRuns, type DiscoveryRunSummary } from "../../api/discoveryReview";
+import { useTablePagination } from "../../utils/useTablePagination";
 
 const STATUS_COLOR: Record<string, string> = { RUNNING: "processing", SUCCEEDED: "success", FAILED: "error" };
 
@@ -40,6 +41,8 @@ export default function RunsPanel() {
   /** 选择器的搜索词（用于把「按列名命中」标注到选项上）。 */
   const [tableQuery, setTableQuery] = useState("");
   const [form] = Form.useForm();
+  /** 仓库通用分页模板（统一 pageSize 档位 / 每页条数选择 / 快速跳页 / 总条数）。 */
+  const { pagination } = useTablePagination();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -131,7 +134,7 @@ export default function RunsPanel() {
           </Button>
         )}
       </Space>
-      <Table rowKey="id" size="small" loading={loading} dataSource={runs} columns={columns} pagination={{ pageSize: 20 }} />
+      <Table rowKey="id" size="small" loading={loading} dataSource={runs} columns={columns} pagination={pagination} />
 
       <Modal
         title={t("discoveryAdmin.startRun")}

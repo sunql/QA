@@ -24,6 +24,7 @@ import {
   type DatasourceOption,
   type DiscoverySource,
 } from "../../api/discoveryAdmin";
+import { useTablePagination } from "../../utils/useTablePagination";
 
 const STATUS_COLOR: Record<string, string> = { ACTIVE: "success", DISABLED: "default" };
 
@@ -40,6 +41,8 @@ export default function SourcesPanel() {
   const [form] = Form.useForm();
   const [policySource, setPolicySource] = useState<DiscoverySource | null>(null);
   const [policyForm] = Form.useForm();
+  /** 仓库通用分页模板（统一 pageSize 档位 / 每页条数选择 / 快速跳页 / 总条数）。 */
+  const { pagination } = useTablePagination();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -175,7 +178,7 @@ export default function SourcesPanel() {
           </Button>
         )}
       </Space>
-      <Table rowKey="id" size="small" loading={loading} dataSource={rows} columns={columns} pagination={{ pageSize: 20 }} />
+      <Table rowKey="id" size="small" loading={loading} dataSource={rows} columns={columns} pagination={pagination} />
 
       <Modal
         title={t("discoveryAdmin.createSource")}

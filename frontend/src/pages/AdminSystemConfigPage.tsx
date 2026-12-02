@@ -30,6 +30,7 @@ import {
 } from "../api/systemConfig";
 import type { SystemConfig, SystemConfigUpdate } from "../api/systemConfig";
 import { useBrandingStore } from "../stores/brandingStore";
+import { useTablePagination } from "../utils/useTablePagination";
 
 /** 品牌相关键（改完要立刻刷新品牌 store，让页面当场生效）。 */
 const BRAND_KEY_PREFIX = "BRAND_";
@@ -42,6 +43,8 @@ export default function AdminSystemConfigPage(): JSX.Element {
     const [modalOpen, setModalOpen] = useState(false);
     const [editing, setEditing] = useState<SystemConfig | null>(null);
     const [form] = Form.useForm<{ value: string }>();
+    /** 仓库通用分页模板（统一 pageSize 档位 / 每页条数选择 / 快速跳页 / 总条数）。 */
+    const { pagination } = useTablePagination();
 
     const fetchList = useCallback(async () => {
         setLoading(true);
@@ -147,7 +150,7 @@ export default function AdminSystemConfigPage(): JSX.Element {
                 loading={loading}
                 dataSource={rows}
                 columns={columns}
-                pagination={{ pageSize: 20, hideOnSinglePage: true }}
+                pagination={pagination}
             />
             <Modal
                 title={

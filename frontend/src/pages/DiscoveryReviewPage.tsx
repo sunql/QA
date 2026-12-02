@@ -49,6 +49,7 @@ import {
   type OntologyMetricOption,
   type OntologyPropertyOption,
 } from "../api/ontologyTargets";
+import { useTablePagination } from "../utils/useTablePagination";
 
 const { Text } = Typography;
 
@@ -106,6 +107,9 @@ export default function DiscoveryReviewPage() {
   const [ontologyProperties, setOntologyProperties] = useState<OntologyPropertyOption[]>([]);
   const [ontologyMetrics, setOntologyMetrics] = useState<OntologyMetricOption[]>([]);
   const [linkBusy, setLinkBusy] = useState(false);
+  /** 仓库通用分页模板。候选表与发现项表是两个独立 tab ⇒ 各自独立分页状态。 */
+  const { pagination } = useTablePagination();
+  const { pagination: findingsPagination } = useTablePagination();
 
   const loadRuns = useCallback(async () => {
     try {
@@ -461,7 +465,7 @@ export default function DiscoveryReviewPage() {
                   loading={loading}
                   dataSource={candidates}
                   columns={candidateColumns}
-                  pagination={{ pageSize: 20 }}
+                  pagination={pagination}
                 />
               ),
             },
@@ -475,7 +479,7 @@ export default function DiscoveryReviewPage() {
                   loading={loading}
                   dataSource={findings}
                   columns={findingColumns}
-                  pagination={{ pageSize: 20 }}
+                  pagination={findingsPagination}
                 />
               ),
             },

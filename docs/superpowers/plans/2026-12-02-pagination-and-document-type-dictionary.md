@@ -21,7 +21,7 @@
 - **新路由双注册**：`backend/app/main.py` **和** `backend/app/tests/_testapp.py` 都要挂
 - **菜单 seed 新增项 ⇒ 同步 `backend/app/tests/integration/test_seed_menu_config.py` 的硬编码路由集**（既有先例）
 - **列表分页一律用 `useTablePagination()`**；禁止 `pagination={{ pageSize: N }}` 硬编码；弹窗内小表格用 `pagination={false}`（显式豁免）
-- **守卫白名单只减不增**：现存 42 处硬编码分页登记为基线，新写硬编码一律红
+- **守卫白名单只减不增**：现存硬编码分页登记为基线（**38 文件 / 44 处**，白名单是 `Record<file, 处数>`，文件集合与处数都相等才算通过），新写硬编码一律红
 - 真实 PG 测试（`TEST_DATABASE_URL` → `qa_metadata_test_sdd:5433`，`TEST_NEO4J_URI=bolt://localhost:7688`）；**禁 sqlite 内存库**
 - `camelCase` 函数 / `UPPER_SNAKE_CASE` 常量 / ORM 字段 `snake_case` / Pydantic `CamelModel`（camelCase JSON 别名）
 - 不可变数据（禁止原地修改）；显式错误处理；函数 < 50 行；文件 ≤ 800 行；ruff 只查改动文件
@@ -162,7 +162,8 @@ cd frontend/src && grep -rl "pagination={{" --include="*.tsx" pages/ components/
  *
  * 2026-12-02 通用分页模板落地时登记：这些文件仍在用 `pagination={{ ... }}`，
  * 属**存量欠账**，逐批迁移。每移除一处就从本清单删除该行。
- * 新写列表一律禁止硬编码 ⇒ 守卫测试断言「命中集合 ⊆ 本清单」。
+ * 新写列表一律禁止硬编码 ⇒ 守卫测试断言「命中文件集合 == 本清单键集合」且
+ * 「每文件的硬编码处数 == 本清单记录的值」。
  *
  * 迁移理由分类：
  *   - admin 批量表（行数可控，改动风险低）→ 优先迁移
@@ -1705,7 +1706,7 @@ git commit -m "feat(dict): 文档类型下拉统一到字典（12 种）—— �
 （0187 upgrade/downgrade；冒烟端点清单）
 
 ## 9. 遗留与后续
-（42 处白名单待清理；关联类型 9 种未字典化；Milvus 无 document_type 维度 ⇒ 命中后过滤不回填）
+（38 文件 / 44 处白名单待清理；关联类型 9 种未字典化；Milvus 无 document_type 维度 ⇒ 命中后过滤不回填）
 ```
 
 - [ ] **Step 4: wiki 回填** —— 在 `Harness/wiki/data-model.md` 追加「通用字典配置」小节：
@@ -1811,7 +1812,7 @@ git commit -m "docs(changes): 通用分页模板 + 文档类型字典统一 —�
 ## 明确不做
 
 - 关联类型（9 种 `DOC_RELATION_TYPE_OPTIONS`）字典化 —— 另一维度，另批
-- 42 处存量硬编码分页一次迁完 —— 白名单只减不增，逐批清理
+- 38 文件 / 44 处存量硬编码分页一次迁完 —— 白名单只减不增，逐批清理
 - Milvus 侧存 document_type 维度做向量层过滤 —— 本批命中后过滤
 - 过滤后不足 top_k 时回填 —— 需二次查询，本批不做
 - 字典项国际化多语言字段 —— 后端目前仅中文（既有规范）

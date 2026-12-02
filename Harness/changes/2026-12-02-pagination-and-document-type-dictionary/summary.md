@@ -3,7 +3,8 @@
 - **日期**：2026-12-02
 - **作者**：Claude / 9 任务批次（协调员派发，任务 1-8 各配独立审查）
 - **Phase**：前端工程化（通用分页模板）+ 元数据域（文档类型字典 SSOT）
-- **状态**：in-review（任务 9 端到端真实栈验证待执行后切 done）
+- **状态**：done（任务 9 端到端真实栈验证已完成，2026-12-02）
+- **MEMORY**：`~/.claude/projects/-Users-sunql-Prejectcode-th-MyWiki-wiki-aicode-qa-system/memory/qa-system-pagination-template-dictionary.md`（已登记进 MEMORY.md 索引）
 - **关联变更**：[2026-11-17-fix-ontology-tab-pagination](../2026-11-17-fix-ontology-tab-pagination/summary.md)（分页模板的本体管理页先例）
 - **迁移版本**：`0187_system_dictionary.py`（25 字符，≤ 32 校验通过）
 - **分支**：`feat/dictionary-and-pagination-template`（base `d2b827f2`，本批 8 个提交 `24449840`…`37437b9b`，全部审查收口）
@@ -125,15 +126,24 @@ DTO（CamelModel camelCase）：`DictionaryItemRead/Create/Update/List`，字段
 4. **前端重建镜像**（`DictionaryConfigPage` 等新页面进镜像）；后端镜像构建用 `scripts/build_backend_images.sh`（非 compose）。
 5. 本地/测试库迁移已实测：0187 round-trip + `alembic current` = 0187 + 种子恰 12 行（`test_dictionary_migration.py` 9 passed）。
 
-**端到端容器冒烟清单**（真实栈验证为本批次 Task 9 的执行内容，清单如下；部署时逐项验收并回填结果）：
+**端到端容器冒烟清单**（Task 9 实测回填，2026-12-02；证据全文见 `.superpowers/sdd/2026-12-02-pagination-and-document-type-dictionary/task-9-report.md`）：
 
-1. `GET /api/v1/dictionaries/DOCUMENT_TYPE/items` ⇒ 12 项（登录态）
-2. 上传文档 `documentType=NOT_IN_DICT` ⇒ 400；`documentType=SOP` ⇒ 202
-3. `GET /api/v1/menu-config` ⇒ 含 `item.dictionaryConfig`
-4. 前端 `/dictionaries` ⇒ 渲染 12 项 + 分页条（通用模板）
-5. 知识问答面板类型下拉 ⇒ 12 项（不再是 4 项）；类型过滤后 citations 只含该类型
+1. `GET /api/v1/dictionaries/DOCUMENT_TYPE/items` ⇒ **12 项** HTTP 200（`itemCode/itemName/sortOrder/enabled` camelCase 契约逐字符合）——PASS
+2. 上传 `documentType=NOT_IN_DICT` ⇒ **400**「文档类型未配置：NOT_IN_DICT」；`documentType=SOP` ⇒ **201**（`/upload` 为同步 ingest 路由，`status_code=201`；brief 写 202 是口误——202 属于 `POST /documents` 异步路径，Task 5 集成测试实测 202）——PASS
+3. `GET /api/v1/menu-config` ⇒ 含 `item.dictionaryConfig`（path `/dictionaries`，sort_order 425）——PASS
+4. 前端 `GET /dictionaries` ⇒ HTTP 200；bundle 自检：`dictionaryConfig` 命中 4 处、「字典配置」2 处；旧 4 种死开关（POLICY/GUIDE）在文档问答链路零残留（bundle 中 POLICY 命中来自 wiki 模块 i18n `wikiPages.ts`，与文档类型无关；GUIDE 零命中）——PASS
+5. 知识问答面板类型下拉 = 12 项：数据源即字典 API（冒烟 1 实测 12 项）+ `DocumentQaPanel` 测试断言 12 项集合相等——PASS
+6. **QA 过滤链真实容器实证**（`rag_service.searchDocuments` 直连真实 Milvus + PG，混合语料：SOP×3 文档 + 新上传 CONTRACT×1）：无过滤 n=8；`document_type=SOP` ⇒ n=7（CONTRACT 块被滤除）；`document_type=CONTRACT` ⇒ n=1（仅 CONTRACT 文档）——PASS（fail-closed 同时验证：CONTRACT 语料为零时过滤结果 n=0）
+
+**构建与部署注意（本批新增基础设施坑）**：
+
+- `docker buildx` 元数据解析在镜像源 403/上游黑洞时会**无限挂起**（本次 `qa-system-backend-base`、`python:3.12-slim`、`docker/dockerfile:1.7` 先后挂起 10-15 分钟）；绕过组合拳：① 本地 registry（`registry:2` @ localhost:5001）承接本地-only 基础镜像 + `--build-arg RUNTIME_BASE`；② 语法镜像不可本地化 ⇒ `-f` 临时去掉首行 `# syntax=`（业务 Dockerfile 无 1.7 特有特性，BuildKit 内建前端兼容）；③ **不要**用 `--build-context` 覆盖 `python:3.12-slim`——会改父层 digest 使 builder 阶段 apt 层缓存全失（15 分钟 apt 重跑）；④ `-f` 指向 context 外的 /tmp 会连带 walk /tmp 报 xattr 权限错 ⇒ 临时 Dockerfile 必须放 context 根内（用完即删）。
+- 构建脚本自检标记仍是旧批次（agent_tools_procurement 等）；本批改用镜像内 grep `ensureDocumentTypeInDictionary` / `DOCUMENT_TYPE_ITEMS` / `0187_system_dictionary.py` 实证新码已入镜像。
+- 冒烟专用账号 `smoke_dict`（DB 直插 bcrypt + admin 角色，未触碰任何既有用户），验证后已删除；两条冒烟文档（SOP/CONTRACT）经 API 删除（204），未留残留。
 
 ## 9. 遗留与后续
+
+> MEMORY 索引：`~/.claude/projects/-Users-sunql-Prejectcode-th-MyWiki-wiki-aicode-qa-system/memory/qa-system-pagination-template-dictionary.md`（MEMORY.md「仓库真相类」已登记）。
 
 **分页侧**：
 
@@ -149,6 +159,13 @@ DTO（CamelModel camelCase）：`DictionaryItemRead/Create/Update/List`，字段
 - **updateItem 的 remark 用 `is not None` 判空** ⇒ 显式传 null 无法清空备注（后续批用 `exclude_unset` 修）。
 - **死别名 `DOCUMENT_TYPE_OPTIONS`**：接线后已无消费点，后续删或统一迁移到 FALLBACK 命名。
 - 文档中心页一次挂载最多 4 次字典 GET 无缓存（幂等小数据；接线点增多再收）；字典配置页 Tabs label 渲染原始 `dictType` 串（扩展字典类型时 i18n 化）；集成测试未隔离速率限制（跨文件连跑可能 429 假红）；后端防漂移测试 `pairs[:12]` 切片假设 + 注释陈旧（fail-safe 但报错困惑）。
+
+**Task 9 验证层结果（2026-12-02 终态）**：
+
+- 本地开发库迁移：`alembic upgrade head` 0186→0187 + `alembic current` = **0187 (head)**
+- 真实 PG 集成（qa_metadata_test_sdd）：5 文件 **65 passed / 2 failed**——2 失败均为 `test_document_catalog_api` 既有基线红（`test_create_get_roundtrip` / `test_list_filter_by_security_level`，与本批无关，干净基线同红）
+- 前端全量 + tsc：**293 文件 / 2893 用例全绿 + tsc 0**（110.7s）
+- ruff 改动文件：净新增 **0**——批内新文件仅 `dictionaries.py` B008×8（FastAPI Depends 既有基线）；legacy 文件（documents.py B904×2、enums.py UP042×41、rag_service B905/I001 等）与 main 逐文件统计完全一致
 
 ## 关联
 

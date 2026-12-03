@@ -36,7 +36,13 @@ from app.domain.document_pipeline_models import (
     DocumentProcessingJob,
     DocumentVersion,
 )
-from app.domain.schemas import DocumentJobCreate
+from app.domain.schemas import DocumentIndexRollbackCreate, DocumentJobCreate
+from app.infrastructure.database import getSessionFactory
+from app.services.document_index_publish_service import rollbackToVerifiedRun
+from app.services.document_reindex_service import (
+    JOB_KIND_FULL,
+    JOB_KIND_INDEX_ONLY,
+)
 from app.services.document_service import DocumentService
 
 logger = logging.getLogger(__name__)
@@ -145,15 +151,22 @@ async def _retryFailedJob(session: AsyncSession, catalogId: int) -> dict:
     return {"jobId": row.id, "deduplicated": False, "state": "QUEUED"}
 
 
-async def _createReindexJob(session: AsyncSession, catalogId: int) -> dict:
-    """REINDEX：登记一条新的 QUEUED job（完整管线由 Worker 消费）。
+async def _createReindexJob(
+    session: AsyncSession, catalogId: int, *, jobKind: str = JOB_KIND_FULL
+) -> dict:
+    """REINDEX / REINDEX_INDEX：登记一条新的 QUEUED job（Worker 消费）。
+
+    ``jobKind``（批 3b Task 5，迁移 0191）：``FULL`` = 完整管线（stage 从
+    PARSE 起，现状语义）；``INDEX_ONLY`` = 只跑 INDEX 段（stage 从 INDEX 起
+    ——无解析段可推进；失败重试经 RETRY 保留 kind，仍是 INDEX_ONLY）。
 
     ``flush()`` 必须在 try 内：显式 flush 立即发出 INSERT（``autoflush=False``
     不影响显式 flush），部分唯一索引冲突正是在这里抛出 ⇒ 漏出去就是 500。
     """
     job = DocumentProcessingJob(
         catalog_id=catalogId,
-        stage="PARSE",
+        kind=jobKind,
+        stage="PARSE" if jobKind == JOB_KIND_FULL else "INDEX",
         state="QUEUED",
         next_run_at=datetime.now(UTC),
     )
@@ -248,11 +261,13 @@ async def createDocumentJob(
     service: DocumentService = Depends(getDocumentService),
 ) -> dict:
     """RETRY：最新 FAILED ⇒ QUEUED（**attempt 归零**，重新获得完整退避阶梯）；
-    REINDEX：重新登记一个完整处理任务（目录须存在）。
+    REINDEX：重新登记一个完整处理任务（目录须存在）；
+    REINDEX_INDEX（批 3b Task 5）：只跑 INDEX 段（沿用 READY parse_run，
+    不重新解析/不新建 parse_run，发布链与首次索引一致）。
 
     **去重语义（先于 kind 分派）**：同 catalog 存在活动任务
     （QUEUED/LEASED/RUNNING）⇒ 幂等返回既有任务（``deduplicated=True``），
-    **无论 kind 是 RETRY 还是 REINDEX**，且不改动任何既有行
+    **无论 kind 是 RETRY / REINDEX / REINDEX_INDEX**，且不改动任何既有行
     （RETRY 打到活动任务上时，那条 FAILED 行保持 FAILED）。
     部分唯一索引在并发下兜底同一语义（冲突 ⇒ 复用赢家 ⇒ deduplicated=true）。
     """
@@ -267,6 +282,34 @@ async def createDocumentJob(
     if payload.kind == "RETRY":
         return await _retryFailedJob(session, catalogId)
 
-    # REINDEX：目录必须存在（不存在 ⇒ NotFoundError 404）
+    # REINDEX / REINDEX_INDEX：目录必须存在（不存在 ⇒ NotFoundError 404）
     await service.getDocument(session, catalogId, user=admin)
-    return await _createReindexJob(session, catalogId)
+    jobKind = JOB_KIND_INDEX_ONLY if payload.kind == "REINDEX_INDEX" else JOB_KIND_FULL
+    return await _createReindexJob(session, catalogId, jobKind=jobKind)
+
+
+@router.post(
+    "/{catalogId:int}/index-runs/rollback",
+    summary="回退到上一 VERIFIED 向量批次（v2 检索指针回切；不删新批次）",
+)
+async def rollbackDocumentIndexRun(
+    catalogId: int,
+    payload: DocumentIndexRollbackCreate | None = None,
+    admin: CurrentUser = Depends(requireAdmin),
+    session: AsyncSession = Depends(getDb),
+    service: DocumentService = Depends(getDocumentService),
+) -> dict:
+    """把 ``published_index_run_id`` 切回上一 VERIFIED 批次（批 3b 设计 T6）。
+
+    ``targetIndexRunId`` 缺省 = 当前指针之外的最近一个 VERIFIED 批次；显式
+    指定须为该目录的 VERIFIED 批次（RETIRED 批次 v2 数据已删 ⇒ 409 不可
+    复活）。回退不删新批次——原指针批次仍在保留窗口内，可再切回。
+    照 reassign-template 的 admin 形态：ACL 先行（目录不存在 ⇒ 404、
+    无权限 ⇒ 403），随后领域异常按 ``statusForError`` 统一映射。
+    """
+    await service.getDocument(session, catalogId, user=admin)
+    return await rollbackToVerifiedRun(
+        getSessionFactory(),
+        catalogId=catalogId,
+        targetIndexRunId=payload.target_index_run_id if payload else None,
+    )

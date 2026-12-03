@@ -38,6 +38,7 @@ from app.domain.document_index_models import (
     INDEX_RUN_STATE_WRITTEN,
     DocumentIndexRun,
 )
+from app.domain.document_pipeline_models import DocumentVersion
 from app.domain.models import DocumentCatalog
 
 logger = logging.getLogger(__name__)
@@ -364,3 +365,147 @@ async def _retireExcessVerifiedRuns(
                 exc,
             )
     return list(retireIds)
+
+
+# ---------------------------------------------------------------------------
+# 回退（批 3b Task 5 / 设计 T6）：指针切回上一 VERIFIED 批次
+# ---------------------------------------------------------------------------
+
+#: 回退指针 CAS：只认**当前指针值**（与发布链的前进守卫方向相反——回退是
+#: 把指针往回切，不能用 ``<=`` 单调谓词）。``IS NOT DISTINCT FROM`` 覆盖
+#: 指针为 NULL 的起点（尚未发布过的目录也可直接指向其 VERIFIED 批次）。
+#: 并发下指针被他人先动 ⇒ 0 行空转 ⇒ 明确 ConflictError（可重试）。
+_ROLLBACK_POINTER_SQL = text(
+    """
+UPDATE document_catalog
+SET published_index_run_id = :target_id
+WHERE id = :catalog_id
+  AND published_index_run_id IS NOT DISTINCT FROM :expected_id
+RETURNING id
+"""
+)
+
+
+async def rollbackToVerifiedRun(
+    session_factory: async_sessionmaker[AsyncSession],
+    *,
+    catalogId: int,
+    targetIndexRunId: int | None = None,
+) -> dict[str, Any]:
+    """回退到 VERIFIED 批次（设计 T6）：指针 CAS 切到目标 run，目标保持 VERIFIED。
+
+    - ``targetIndexRunId=None``（缺省）= **上一 VERIFIED 批次**：当前指针之外
+      的最近一个 VERIFIED 批次（按 run id 倒序）；
+    - 显式指定目标时须为该目录（经 version 归属）的 **VERIFIED** 批次；
+      **RETIRED 批次不可复活**（保留窗口外的批次 v2 数据已按 run 删除，
+      指过去只能得到空结果——明确 409，不做静默降级）；其余非 VERIFIED 状态
+      同样拒绝；
+    - **不自动删新批次**：回退后原指针批次仍 VERIFIED 在保留窗口内，可再切回；
+    - 指针 CAS 只认当前指针值：并发发布先动指针 ⇒ ConflictError（可重试）。
+
+    返回 ``{"rolledBack", "fromIndexRunId", "toIndexRunId"}``（camelCase，与
+    既有端点返回形状一致）。目录不存在 ⇒ NotFoundError。
+    """
+
+    from app.domain.exceptions import ConflictError, NotFoundError
+
+    async with session_factory() as session:
+        catalog = await session.get(DocumentCatalog, catalogId)
+        if catalog is None:
+            raise NotFoundError(f"文档目录不存在：id={catalogId}")
+        expectedPointer = catalog.published_index_run_id
+        targetId = await _resolveRollbackTarget(
+            session,
+            catalogId=catalogId,
+            currentPointer=expectedPointer,
+            targetIndexRunId=targetIndexRunId,
+        )
+        flipped = (
+            await session.execute(
+                _ROLLBACK_POINTER_SQL,
+                {
+                    "target_id": targetId,
+                    "catalog_id": catalogId,
+                    "expected_id": expectedPointer,
+                },
+            )
+        ).first()
+        if flipped is None:
+            raise ConflictError(
+                "发布指针已被并发更新，请重试回退"
+            )
+        await session.commit()
+    logger.info(
+        "v2 批次回退：catalogId=%s 指针 %s → %s",
+        catalogId,
+        expectedPointer,
+        targetId,
+    )
+    return {
+        "rolledBack": True,
+        "fromIndexRunId": expectedPointer,
+        "toIndexRunId": targetId,
+    }
+
+
+async def _resolveRollbackTarget(
+    session: AsyncSession,
+    *,
+    catalogId: int,
+    currentPointer: int | None,
+    targetIndexRunId: int | None,
+) -> int:
+    """解析回退目标：缺省 = 指针外最近 VERIFIED；显式 = 校验归属与状态。"""
+
+    from app.domain.exceptions import ConflictError, NotFoundError
+
+    if targetIndexRunId is None:
+        targetId = (
+            await session.execute(
+                select(DocumentIndexRun.id)
+                .join(
+                    DocumentVersion,
+                    DocumentIndexRun.version_id == DocumentVersion.id,
+                )
+                .where(
+                    DocumentVersion.catalog_id == catalogId,
+                    DocumentIndexRun.state == INDEX_RUN_STATE_VERIFIED,
+                    DocumentIndexRun.id != currentPointer,
+                )
+                .order_by(DocumentIndexRun.id.desc())
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+        if targetId is None:
+            raise ConflictError(
+                "没有可回退的已验证批次（当前指针之外无 VERIFIED 批次）"
+            )
+        return targetId
+
+    row = (
+        await session.execute(
+            select(DocumentIndexRun, DocumentVersion.catalog_id)
+            .join(
+                DocumentVersion,
+                DocumentIndexRun.version_id == DocumentVersion.id,
+            )
+            .where(DocumentIndexRun.id == targetIndexRunId)
+        )
+    ).first()
+    if row is None or row[1] != catalogId:
+        raise NotFoundError(
+            f"回退目标批次不存在或不属于该文档：indexRunId={targetIndexRunId}"
+        )
+    targetRun = row[0]
+    if targetRun.state == INDEX_RUN_STATE_RETIRED:
+        # 保留窗口外 ⇒ v2 数据已按 run 删除：复活只会得到空批次，明确拒绝
+        raise ConflictError(
+            f"回退目标批次已被清理（RETIRED，v2 数据已删除），不可复活："
+            f"indexRunId={targetIndexRunId}"
+        )
+    if targetRun.state != INDEX_RUN_STATE_VERIFIED:
+        raise ConflictError(
+            f"回退目标批次状态为 {targetRun.state}，仅 VERIFIED 批次可回退："
+            f"indexRunId={targetIndexRunId}"
+        )
+    return targetRun.id

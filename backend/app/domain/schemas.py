@@ -3183,17 +3183,31 @@ class DocumentRead(CamelModel):
 
 
 class DocumentJobCreate(CamelModel):
-    """文档处理任务操作请求（批 0）。
+    """文档处理任务操作请求（批 0 + 批 3b Task 5）。
 
     - ``RETRY``：把最新失败任务置回 ``QUEUED`` 且 **``attempt`` 归零**
       （归零才能重新走满 3 次退避阶梯——见 ``document_jobs._retryFailedJob``）；
-    - ``REINDEX``：重新登记一个完整处理任务（目录须存在）。
+    - ``REINDEX``：重新登记一个完整处理任务（目录须存在；FULL 形态，重跑
+      解析 + 索引，批 2a 审计链语义不变）；
+    - ``REINDEX_INDEX``（批 3b Task 5）：只跑 INDEX 段——沿用目标 READY
+      parse_run 的 DB blocks 重建向量，不重新解析/不新建 parse_run，
+      随后走与首次索引一致的发布链（见 ``document_reindex_service``）。
 
     批 0 的幂等以「同 catalog 已有活动任务即复用」实现，
     ``idempotency_key`` 仅作请求契约预留，不参与去重。
     """
-    kind: Literal["RETRY", "REINDEX"]
+    kind: Literal["RETRY", "REINDEX", "REINDEX_INDEX"]
     idempotency_key: str | None = Field(default=None, max_length=64)
+
+
+class DocumentIndexRollbackCreate(CamelModel):
+    """v2 批次回退请求体（批 3b Task 5）。
+
+    ``target_index_run_id`` 缺省（None）= 回退到上一 VERIFIED 批次（当前
+    指针之外的最近一个）；显式指定须为该目录的 VERIFIED 批次（RETIRED
+    批次数据已删，不可复活 ⇒ 409）。
+    """
+    target_index_run_id: int | None = None
 
 
 class DocEntityRelationCreate(CamelModel):

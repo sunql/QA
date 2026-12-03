@@ -46,6 +46,7 @@ from app.domain.document_pipeline_models import (
     ACTIVE_VERSION_STATES,
     VERSION_STATUS_PENDING,
 )
+from app.services.document_reindex_service import executeDocumentJobPipeline
 from app.services.graphic_persistence import persistSpreadsheetGraphics
 from app.services.workbook_persistence import runWorkbookAssociation
 
@@ -94,7 +95,7 @@ WHERE id = (
   LIMIT 1
   FOR UPDATE SKIP LOCKED
 )
-RETURNING id, catalog_id, stage, attempt, lease_token
+RETURNING id, catalog_id, stage, kind, attempt, lease_token
 """
 )
 
@@ -803,11 +804,12 @@ async def runOnce(
     errorMessage: str | None = None
     ok = False
     try:
-        pipeline = await _executePipeline(
+        pipeline = await executeDocumentJobPipeline(
             session_factory,
             catalogId=claimed["catalog_id"],
             jobId=jobId,
             leaseToken=leaseToken,
+            kind=claimed["kind"],
         )
         pageCount = pipeline.pageCount
         versionPublish = pipeline.publish

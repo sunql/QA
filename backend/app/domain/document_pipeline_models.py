@@ -77,6 +77,11 @@ class DocumentProcessingJob(Base, TimestampMixin):
             "stage IN ('PARSE','INDEX')",
             name="ck_document_job_stage",
         ),
+        # kind 两值 CHECK 与迁移 0191 逐字对称（0188/0190 同款坑）
+        sa.CheckConstraint(
+            "kind IN ('FULL','INDEX_ONLY')",
+            name="ck_document_job_kind",
+        ),
         # ⚠️ **部分唯一索引**（不是普通索引）：每 catalog 至多一个活动 job。
         # ORM 与迁移 0175 必须双向一致（本仓 schema drift 已知坑）——
         # 漏掉任一侧 ⇒ drift 误报或 autogenerate 提议 DROP。
@@ -98,6 +103,11 @@ class DocumentProcessingJob(Base, TimestampMixin):
     catalog_id: Mapped[int] = mapped_column(BigIntFk, nullable=False)
     #: 处理阶段（行内推进：PARSE → INDEX）
     stage: Mapped[str] = mapped_column(sa.String(24), nullable=False, default="PARSE")
+    #: 任务类型（批 3b Task 5，0191）：FULL = 完整管线（PARSE→INDEX）；
+    #: INDEX_ONLY = 只跑 INDEX 段（沿用目标 parse_run 的 DB blocks，不新建 parse_run）。
+    kind: Mapped[str] = mapped_column(
+        sa.String(16), nullable=False, default="FULL", server_default="FULL"
+    )
     #: 任务状态（QUEUED/LEASED/RUNNING 为活动态，受部分唯一索引约束）
     state: Mapped[str] = mapped_column(sa.String(24), nullable=False, default="QUEUED")
     #: 重试次数（0 = 首次）

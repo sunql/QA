@@ -6,6 +6,8 @@ embedding 生成由调用方负责（LLM / EmbeddingService），此处只做向
 
 M0-P0.4 Phase 2 (Task 15): Split into milvus_client.py + milvus_dual_write.py
 + milvus_query_helpers.py + milvus_search.py.
+批 3b Task 4: document_embeddings v1/v2 读写与检索再拆至 milvus_document_search.py
+（文件行数挂账；契约 re-export 见文件尾——消费方/测试 monkeypatch 目标不变）.
 """
 
 from __future__ import annotations
@@ -348,328 +350,6 @@ def searchQueryEmbedding(
                 "distance": float(hit.distance),
             })
     return hits
-
-
-# ---------------------------------------------------------------------------
-# Phase 5.2: document_embeddings（文档向量）
-# ---------------------------------------------------------------------------
-
-
-def _documentFields() -> list[FieldSchema]:
-    """document_embeddings 的字段定义。
-
-    ⚠️ 顺序即契约：``insertDocumentChunks`` 用位置列表写数据，增删字段必须
-    同时改这里与那里的 data 列表。``id`` 是 auto_id 主键，不出现在 data 中。
-    ⚠️ Milvus 2.4 标量字段不支持 NULL，空值用哨兵：页码/段号 -1，章节 ""。
-    """
-    return [
-        FieldSchema(name="id", dtype=DataType.INT64, is_primary=True, auto_id=True),
-        FieldSchema(name="document_id", dtype=DataType.VARCHAR, max_length=50),
-        FieldSchema(name="chunk_id", dtype=DataType.VARCHAR, max_length=64),
-        FieldSchema(name="chunk_text", dtype=DataType.VARCHAR, max_length=4000),
-        FieldSchema(name="chunk_sequence", dtype=DataType.INT64),
-        FieldSchema(name="effective_date", dtype=DataType.VARCHAR, max_length=20),
-        FieldSchema(name="security_level", dtype=DataType.VARCHAR, max_length=10),
-        FieldSchema(name="page_number", dtype=DataType.INT64),
-        FieldSchema(name="section_name", dtype=DataType.VARCHAR, max_length=200),
-        FieldSchema(name="paragraph_no", dtype=DataType.INT64),
-        FieldSchema(name="embedding", dtype=DataType.FLOAT_VECTOR, dim=_DIM),
-    ]
-
-
-def ensureDocumentCollection() -> Collection:
-    """确保 document_embeddings 集合存在（不存在则创建）。"""
-    return _ensureCollection(_DOCUMENT_COLLECTION_NAME, _documentFields())
-
-
-def _locatorInt(value: Any) -> int:
-    """Milvus 标量不可为 NULL，缺失定位符写哨兵 -1（非合法页码/段号）。"""
-    return int(value) if value is not None else -1
-
-
-def insertDocumentChunks(records: list[dict[str, Any]]) -> None:
-    """批量插入文档 chunk 向量记录。
-
-    Args:
-        records: 每条记录含 document_id, chunk_id, chunk_text, chunk_sequence,
-                 effective_date, security_level, page_number, section_name,
-                 paragraph_no, embedding。
-
-                定位符为 None 时写哨兵（页码/段号 -1，章节 ""）。
-                顺序必须与 ``_documentFields()`` 一致（id 除外）。
-    """
-    collection = ensureDocumentCollection()
-    data = [
-        [r["document_id"] for r in records],
-        [r["chunk_id"] for r in records],
-        [r["chunk_text"][:4000] for r in records],  # truncate to max_length
-        [r["chunk_sequence"] for r in records],
-        [r.get("effective_date") or "" for r in records],
-        [r.get("security_level") or "" for r in records],
-        [_locatorInt(r.get("page_number")) for r in records],
-        [(r.get("section_name") or "")[:200] for r in records],
-        [_locatorInt(r.get("paragraph_no")) for r in records],
-        [r["embedding"] for r in records],
-    ]
-    collection.insert(data)
-    collection.flush()
-    logger.info("Inserted %d document chunks into Milvus", len(records))
-
-
-def searchDocumentChunks(
-    queryEmbedding: list[float],
-    *,
-    securityLevel: str | None = None,
-    clearanceLevels: list[str] | None = None,
-    topK: int = 5,
-    consistencyLevel: str | None = None,
-) -> list[dict[str, Any]]:
-    """向量相似度检索文档 chunks。
-
-    Args:
-        queryEmbedding: 查询向量
-        securityLevel: 可选，按单一安全等级过滤（L1/L2/L3）；与 clearanceLevels 互斥
-        clearanceLevels: 可选，按密级列表过滤（Task 4.3）；优先级高于 securityLevel
-        topK: 返回条数
-        consistencyLevel: 可选覆盖（``"Strong"`` 等）；见 ``queryWikiPageChunks`` 注释。
-            生产检索路径不传；测试在 delete 后立即验证时传 ``"Strong"``。
-
-    Returns:
-        匹配的 chunk 列表，含 document_id, chunk_id, chunk_text, chunk_sequence,
-        security_level, page_number, section_name, paragraph_no, distance
-
-        注意定位符是**哨兵值**：无页码/段号时为 -1，无章节时为 ""（Milvus 2.4
-        标量字段不支持 NULL），消费方需自行判断，不要直接展示 -1。
-    """
-    collection = ensureDocumentCollection()
-
-    expr = None
-    if clearanceLevels is not None and len(clearanceLevels) > 0:
-        quoted = ", ".join(f'"{level}"' for level in clearanceLevels)
-        expr = f"security_level in [{quoted}]"
-    elif securityLevel is not None:
-        expr = f'security_level == "{securityLevel}"'
-    searchKwargs: dict[str, Any] = {
-        "data": [queryEmbedding],
-        "anns_field": "embedding",
-        "param": hnswSearchParams(topK),
-        "limit": topK,
-        "output_fields": [
-            "document_id",
-            "chunk_id",
-            "chunk_text",
-            "chunk_sequence",
-            "security_level",
-            "page_number",
-            "section_name",
-            "paragraph_no",
-        ],
-        "expr": expr,
-    }
-    if consistencyLevel is not None:
-        searchKwargs["consistency_level"] = consistencyLevel
-    results = collection.search(**searchKwargs)
-
-    hits: list[dict[str, Any]] = []
-    for result in results:
-        for hit in result:
-            hits.append({
-                "document_id": hit.entity.get("document_id"),
-                "chunk_id": hit.entity.get("chunk_id"),
-                "chunk_text": hit.entity.get("chunk_text"),
-                "chunk_sequence": hit.entity.get("chunk_sequence"),
-                "security_level": hit.entity.get("security_level"),
-                "page_number": hit.entity.get("page_number"),
-                "section_name": hit.entity.get("section_name"),
-                "paragraph_no": hit.entity.get("paragraph_no"),
-                "distance": float(hit.distance),
-            })
-    return hits
-
-
-def deleteDocumentChunks(documentId: str) -> None:
-    """删除指定 document_id 的全部 chunk。
-
-    表达式**必须**带 document_id 过滤：集合是跨调用方共享的，一个没有
-    过滤条件的 ``collection.delete("")`` 会把整个集合清空。
-    """
-    collection = ensureDocumentCollection()
-    collection.delete(f'document_id == "{documentId}"')
-    collection.flush()
-    logger.info("Deleted Milvus document chunks for document_id=%s", documentId)
-
-
-def queryDocumentChunks(
-    documentId: str,
-    consistency_level: str | None = None,
-) -> list[dict[str, Any]]:
-    """按 document_id 查出该文档的全部 chunk（不走向量检索）。
-
-    门禁脚本要检查的是「写进去的定位符对不对」，不是「检索得准不准」。
-    用 ``searchDocumentChunks`` 会因为集合跨调用方共享、topK 截断而漏掉
-    目标行 —— 那会把门禁变成抛硬币。
-
-    单个 document 的 chunk 数远低于 ``_MILVUS_QUERY_PAGE``，故仍用单次 query
-    （超出该上限会被静默截断；真有单文档超限的一天，需与 listAllEmbeddings 一样
-    改走 ``_queryAllRows``）。
-
-    `consistency_level`：见 `queryWikiPageChunks` 注释；测试场景在 delete 后
-    立即回读验证时传 ``"Strong"``。
-    """
-    collection = ensureDocumentCollection()
-    collection.load()
-    kwargs: dict[str, Any] = {"limit": _MILVUS_QUERY_PAGE}
-    if consistency_level is not None:
-        kwargs["consistency_level"] = consistency_level
-    return collection.query(
-        expr=f'document_id == "{documentId}"',
-        output_fields=[
-            "document_id",
-            "chunk_id",
-            "chunk_text",
-            "chunk_sequence",
-            "page_number",
-            "section_name",
-            "paragraph_no",
-        ],
-        **kwargs,
-    )
-
-
-# ---------------------------------------------------------------------------
-# 批 3a: document_embeddings_v2（版本化向量底座）
-# ---------------------------------------------------------------------------
-# 与 v1 的关系：v2 是**可重建的影子**（不承担检索责任，检索函数 3b 再建）。
-# 差异要点：显式主键 vector_id（auto_id=False，确定性 id ⇒ 按 run 幂等重写）；
-# 新增 version_id / index_run_id / parse_run_id / block_ids 溯源字段。
-# HNSW 索引参数与 v1 完全一致（M=16 / efC=200 / L2，走 _ensureCollection 同款路径）。
-
-
-def _documentFieldsV2() -> list[FieldSchema]:
-    """document_embeddings_v2 的字段定义（schema 口径见设计文档 §v2）。
-
-    ⚠️ 顺序即契约：``insertDocumentChunksV2`` 用位置列表写数据，增删字段必须
-    同时改这里与那里的 data 列表。与 v1 不同，主键 ``vector_id`` 由调用方
-    **显式提供**（``auto_id=False``）⇒ 也出现在 data 第一位，漏一位全错。
-    ⚠️ Milvus 2.4 标量字段不支持 NULL，空值用哨兵：block_ids/日期/章节 ""，
-    页码/段号 -1（与 v1 哨兵口径一致）。``block_ids=""`` = 无 DB 块证据
-    （多空块聚合的纯逗号结果由编排层归一为 ""）；3b 判内联哨兵以
-    ``parse_run_id == 0`` 优先，勿只依赖 ``block_ids``。
-    """
-    return [
-        FieldSchema(name="vector_id", dtype=DataType.VARCHAR, max_length=64, is_primary=True, auto_id=False),
-        FieldSchema(name="document_id", dtype=DataType.VARCHAR, max_length=50),
-        FieldSchema(name="version_id", dtype=DataType.INT64),
-        FieldSchema(name="index_run_id", dtype=DataType.INT64),
-        FieldSchema(name="parse_run_id", dtype=DataType.INT64),
-        FieldSchema(name="block_ids", dtype=DataType.VARCHAR, max_length=1024),
-        FieldSchema(name="chunk_id", dtype=DataType.VARCHAR, max_length=64),
-        FieldSchema(name="chunk_text", dtype=DataType.VARCHAR, max_length=4000),
-        FieldSchema(name="chunk_sequence", dtype=DataType.INT64),
-        FieldSchema(name="effective_date", dtype=DataType.VARCHAR, max_length=20),
-        FieldSchema(name="security_level", dtype=DataType.VARCHAR, max_length=10),
-        FieldSchema(name="page_number", dtype=DataType.INT64),
-        FieldSchema(name="section_name", dtype=DataType.VARCHAR, max_length=200),
-        FieldSchema(name="paragraph_no", dtype=DataType.INT64),
-        FieldSchema(name="embedding", dtype=DataType.FLOAT_VECTOR, dim=_DIM),
-    ]
-
-
-def ensureDocumentCollectionV2() -> Collection:
-    """确保 document_embeddings_v2 集合存在（不存在则创建并建 HNSW 索引）。
-
-    索引参数与 v1 同款（``_ensureEmbeddingIndex``：HNSW M=16 / efC=200 / L2）。
-    """
-    return _ensureCollection(_DOCUMENT_COLLECTION_V2_NAME, _documentFieldsV2())
-
-
-def insertDocumentChunksV2(records: list[dict[str, Any]]) -> int:
-    """批量写入 v2 chunk 记录，按 vector_id 幂等（upsert 语义）。
-
-    幂等实现：先 ``delete``（``vector_id in [...]``）再 ``insert``——与 v1 的
-    「删旧写新」同款语义，且同一次 flush 内 DML 按序生效；仓内无 Milvus
-    upsert 先例，不引入新 API。vector_id 由切分器确定性生成
-    （``f"i{index_run_id}s{seq:04d}"``）⇒ 同 index_run 重写安全。
-
-    Args:
-        records: 每条记录含 vector_id（必填、非空）、document_id, version_id,
-                 index_run_id, parse_run_id, block_ids, chunk_id, chunk_text,
-                 chunk_sequence, effective_date, security_level, page_number,
-                 section_name, paragraph_no, embedding。
-                 顺序必须与 ``_documentFieldsV2()`` 一致（含 vector_id 在首位）。
-                 定位符为 None 时写哨兵（页码/段号 -1，block_ids/日期/章节 ""；
-                 ``block_ids=""`` = 无 DB 块，判内联哨兵以 parse_run_id==0 优先）。
-
-    Returns:
-        写入条数（= len(records)；空列表直接返回 0，不碰 Milvus）。
-    """
-    if not records:
-        return 0
-    vectorIds = []
-    for record in records:
-        vectorId = record.get("vector_id")
-        if not vectorId or not isinstance(vectorId, str):
-            raise ValueError(f"v2 记录缺合法 vector_id（显式主键）：{vectorId!r}")
-        vectorIds.append(vectorId)
-    collection = ensureDocumentCollectionV2()
-    # 幂等 delete 半边：按显式主键清掉旧版本行，随后 insert 新行
-    collection.delete("vector_id in [" + ",".join(f'"{v}"' for v in vectorIds) + "]")
-    data = [
-        [r["vector_id"] for r in records],
-        [r["document_id"] for r in records],
-        [r["version_id"] for r in records],
-        [r["index_run_id"] for r in records],
-        [r["parse_run_id"] for r in records],
-        [(r.get("block_ids") or "")[:1024] for r in records],
-        [r["chunk_id"] for r in records],
-        [r["chunk_text"][:4000] for r in records],  # truncate to max_length
-        [r["chunk_sequence"] for r in records],
-        [r.get("effective_date") or "" for r in records],
-        [r.get("security_level") or "" for r in records],
-        [_locatorInt(r.get("page_number")) for r in records],
-        [(r.get("section_name") or "")[:200] for r in records],
-        [_locatorInt(r.get("paragraph_no")) for r in records],
-        [r["embedding"] for r in records],
-    ]
-    collection.insert(data)
-    collection.flush()
-    logger.info("Inserted %d document chunks into Milvus (v2)", len(records))
-    return len(records)
-
-
-def queryDocumentChunksV2(
-    expr: str,
-    *,
-    outputFields: list[str],
-    limit: int = 10,
-) -> list[dict[str, Any]]:
-    """按标量表达式直查 v2 记录（不走向量检索；对账/测试用）。
-
-    用 ``query`` 而非 ``search``：本批不建检索（3b），且对账要的是「写进去的
-    字段对不对」。``limit`` 超过 ``_MILVUS_QUERY_PAGE`` 会被服务端静默截断
-    （见模块头注释）；对账场景的结果集应远小于该上限。
-
-    Args:
-        expr: Milvus 标量过滤表达式（如 ``index_run_id == 42``）。**必须**带
-              过滤条件，不许传恒真式清空集合。
-        outputFields: 要取回的字段名列表。
-        limit: 返回条数上限。
-    """
-    collection = ensureDocumentCollectionV2()
-    collection.load()
-    return collection.query(expr=expr, output_fields=outputFields, limit=limit)
-
-
-def deleteDocumentChunksV2ByRun(indexRunId: int) -> None:
-    """删除指定 index_run 批次的全部 v2 记录（按 run 重建的前置）。
-
-    表达式**必须**带 index_run_id 过滤（int 强转防注入）：集合是跨 run 共享的，
-    无过滤的 delete 会清空整个 v2 集合。
-    """
-    collection = ensureDocumentCollectionV2()
-    collection.delete(f"index_run_id == {int(indexRunId)}")
-    collection.flush()
-    logger.info("Deleted Milvus v2 document chunks for index_run_id=%s", indexRunId)
 
 
 # ---------------------------------------------------------------------------
@@ -1022,4 +702,26 @@ from app.infrastructure.milvus_query_helpers import (
 )
 from app.infrastructure.milvus_search import (
     searchEmbeddingsByTypeRouted,
+)
+# ---------------------------------------------------------------------------
+# Document chunk collections (批 3b Task 4 — split to milvus_document_search.py)
+# document_embeddings v1/v2 的写入/检索/直查/按 run 清理已拆至 milvus_document_search.py
+# （同 milvus_dual_write 等拆分先例：实现移出、契约仍在 milvus_client 命名空间——
+# 消费方与测试的 monkeypatch 目标不变）。re-export 在文件尾加载，避免循环导入。
+# ---------------------------------------------------------------------------
+from app.infrastructure.milvus_document_search import (  # noqa: E402, F401 —— 文件尾 re-export 避免循环导入（同上方拆分先例）；契约 re-export 消费方/测试目标命名空间不变
+    _documentFields,
+    _documentFieldsV2,
+    _locatorInt,
+    _securityExpr,
+    deleteDocumentChunks,
+    deleteDocumentChunksV2ByRun,
+    ensureDocumentCollection,
+    ensureDocumentCollectionV2,
+    insertDocumentChunks,
+    insertDocumentChunksV2,
+    queryDocumentChunks,
+    queryDocumentChunksV2,
+    searchDocumentChunks,
+    searchDocumentChunksV2,
 )

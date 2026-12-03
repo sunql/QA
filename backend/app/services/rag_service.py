@@ -24,7 +24,12 @@ from app.services.chunk_splitter import Chunk, split_by_paragraphs
 from app.services.document_preview_kinds import kindFor
 from app.services.document_service import DocumentService
 from app.services.vector_similarity import distanceToSimilarity
-from app.infrastructure.milvus_client import insertDocumentChunks, searchDocumentChunks
+from app.config import getSettings
+from app.infrastructure.milvus_client import (
+    insertDocumentChunks,
+    searchDocumentChunks,
+    searchDocumentChunksV2,
+)
 from app.infrastructure.object_storage import (
     ObjectStorageError,
     buildSourceObjectName,
@@ -66,6 +71,34 @@ def _filterHitsByType(
         h for h in hits
         if type_by_id.get(h.get("document_id"), "").upper() == normalized
     ]
+
+
+def _filterHitsByPointer(
+    hits: list[dict],
+    pointer_by_id: dict[str, int | None],
+) -> tuple[list[dict], int]:
+    """v2 批次过滤（fail-closed）：命中 ``index_run_id`` 必须 == catalog 指针。
+
+    批 3b Task 3 复审硬约束的检索侧语义：v2 集合按 run 写入、只增不清（旧
+    WRITTEN 批在保留窗口内仍可被向量检索命中）⇒ 应用层按
+    ``catalog.published_index_run_id`` 对账过滤：
+
+    - 命中所属批次 != 该文档 catalog 指针（过期批次/候选 WRITTEN 批）⇒ 丢弃；
+    - catalog 无该行 / 指针为 NULL（无已验证批次，存量目录）⇒ 丢弃——
+      否则过期批次内容会漏进 v2 检索（v2 只信任「发布链放行」的批次）。
+
+    返回（保留命中, 丢弃条数）——丢弃条数是 cutover 监控位（见
+    ``RagService._searchDocumentsV2`` 的 warning）。
+    """
+    kept: list[dict] = []
+    dropped = 0
+    for hit in hits:
+        pointer = pointer_by_id.get(hit.get("document_id"))
+        if pointer is not None and hit.get("index_run_id") == pointer:
+            kept.append(hit)
+        else:
+            dropped += 1
+    return kept, dropped
 
 
 class RagSourceStoreError(RagError):
@@ -329,6 +362,10 @@ class RagService:
                      传了 document_type 但 session=None ⇒ 无法核验类型，
                      同样按上述边界处理（warning + 不过滤）。
 
+            v2 开关（DOCUMENT_VECTOR_COLLECTION=v2）下走
+            ``_searchDocumentsV2``：批次按 catalog.published_index_run_id
+            过滤（指针 NULL ⇒ fail-closed 空结果），其余契约一致。
+
         Returns:
             匹配的 chunk 列表，含 document_id, chunk_text, chunk_sequence,
             distance, score；session 存在时还含 document_name（document_id 回退）。
@@ -345,6 +382,19 @@ class RagService:
             from app.services.document_clearance import buildClearanceFilter
 
             clearance_levels = await buildClearanceFilter(session, user)
+
+        # 批 3b 检索切换开关（DOCUMENT_VECTOR_COLLECTION=v1|v2，用户裁决直切）：
+        # v2 ⇒ 版本化底座 + catalog.published_index_run_id 批次过滤（fail-closed）。
+        # 下方 v1 代码是红线（现状逐字不动），分叉只在这一处提前 return。
+        if getSettings().documentVectorCollection == "v2":
+            return await self._searchDocumentsV2(
+                query_emb,
+                security_level=security_level,
+                clearance_levels=clearance_levels,
+                top_k=top_k,
+                session=session,
+                document_type=document_type,
+            )
 
         hits = searchDocumentChunks(
             query_emb,
@@ -411,4 +461,108 @@ class RagService:
                 "section_name": h.get("section_name"),
             }
             for h in hits
+        ]
+
+    async def _searchDocumentsV2(
+        self,
+        query_emb: list[float],
+        *,
+        security_level: str | None,
+        clearance_levels: list[str] | None,
+        top_k: int,
+        session: AsyncSession | None,
+        document_type: str | None,
+    ) -> list[dict]:
+        """v2 检索路径（DOCUMENT_VECTOR_COLLECTION=v2，批 3b Task 4）。
+
+        与 v1 的契约差异（其余一致）：
+
+        - ``searchDocumentChunksV2`` 全集合检索（密级 expr 同 v1 语义），
+          命中后按 ``catalog.published_index_run_id`` 批次过滤
+          （``_filterHitsByPointer``，fail-closed）；
+        - **fail-closed 边界**：无 session（无法核验指针）、catalog 回填失败
+          （指针未知）、指针 NULL / 无 catalog 行 / 过期批次 ⇒ 一律丢弃，
+          宁空勿错——v2 只信任发布链放行的批次；
+        - 批次过滤丢弃过多（保留数 < top_k 半数且有丢弃）⇒ warning 监控位
+          （cutover 期观察「指针滞后/过期批次占窗口」的信号）；
+        - 输出比 v1 多 ``index_run_id`` 一个溯源字段（纯增量，便于排查）。
+        """
+        hits = searchDocumentChunksV2(
+            query_emb,
+            securityLevel=security_level,
+            clearanceLevels=clearance_levels,
+            topK=top_k,
+        )
+        if not hits:
+            return []
+
+        name_by_id: dict[str, str] = {}
+        type_by_id: dict[str, str] = {}
+        pointer_by_id: dict[str, int | None] = {}
+        if session is None:
+            # 无法核验 published 指针 ⇒ fail-closed（与 3a「影子不承担检索」自洽：
+            # 宁可空结果，不放过未对账批次的内容）
+            logger.warning(
+                "searchDocuments(v2): 无 session 无法核验 catalog 发布指针，"
+                "fail-closed 返回空（命中 %d 条全部丢弃）",
+                len(hits),
+            )
+            return []
+        unique_ids = list({h["document_id"] for h in hits if h.get("document_id")})
+        try:
+            rows = await self._doc_svc.listDocuments(
+                session, document_ids=unique_ids,
+            )
+            name_by_id = {r.document_id: r.document_name for r in rows}
+            type_by_id = {
+                r.document_id: (r.document_type or "") for r in rows
+            }
+            pointer_by_id = {
+                r.document_id: r.published_index_run_id for r in rows
+            }
+        except Exception:
+            # 回填失败 ⇒ 指针未知 ⇒ fail-closed（与 v1 的优雅降级不同：v2
+            # 的批次对账是放行前提，不是装饰性回填）
+            logger.warning(
+                "searchDocuments(v2): catalog 回填失败，fail-closed 返回空"
+                "（命中 %d 条全部丢弃）",
+                len(hits),
+                exc_info=True,
+            )
+            return []
+
+        kept, dropped = _filterHitsByPointer(hits, pointer_by_id)
+        if dropped and len(kept) < max(1, top_k // 2):
+            logger.warning(
+                "searchDocuments(v2): 批次过滤丢弃过多（kept=%d dropped=%d"
+                " topK=%d）——疑似 catalog 指针滞后或过期批次占用检索窗口",
+                len(kept),
+                dropped,
+                top_k,
+            )
+
+        if document_type:
+            # type_by_id 为空（回填失败）⇒ 全部丢弃（fail-closed，同 v1 口径）
+            kept = _filterHitsByType(kept, type_by_id, document_type)
+
+        return [
+            {
+                "document_id": h["document_id"],
+                "chunk_id": h["chunk_id"],
+                "chunk_text": h["chunk_text"],
+                "chunk_sequence": h["chunk_sequence"],
+                "distance": h["distance"],
+                # Milvus 用 L2 距离（越小越相似）；口径单源：services/vector_similarity.py。
+                "score": distanceToSimilarity(h["distance"]),
+                "document_name": name_by_id.get(
+                    h["document_id"], h["document_id"],
+                ),
+                # A5 评测需要定位符（pageHitRate）；哨兵值（-1 / ""）原样透传。
+                "page_number": h.get("page_number"),
+                "paragraph_no": h.get("paragraph_no"),
+                "section_name": h.get("section_name"),
+                # v2 溯源（v1 无）：命中所属批次，cutover 期排查用
+                "index_run_id": h.get("index_run_id"),
+            }
+            for h in kept
         ]

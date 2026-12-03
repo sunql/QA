@@ -79,6 +79,15 @@ class Settings(BaseSettings):
     # 此前 integration 的 milvusCleanClient 夹具 drop 的是**默认库里的生产本体集合**，
     # 一次裸 pytest 就把线上向量删空（2026-09-30 事故）。
     milvusDbName: str = Field(default="", alias="MILVUS_DB_NAME")
+    # 批 3b 检索切换开关：文档语义检索的向量底座版本（用户裁决：开关直切）。
+    # "v1"（默认）= 现状 document_embeddings 集合，检索行为逐字节不变（红线）；
+    # "v2" = 版本化底座 document_embeddings_v2 + catalog.published_index_run_id
+    #        批次过滤（命中后按指针过滤，指针 NULL ⇒ fail-closed 丢弃——存量
+    #        目录在回填+发布链跑过之前 v2 检索不返回）。运维切换时机按
+    #        「全量回填 + 发布链覆盖率」决定；一键回退 = 改回 "v1"。
+    documentVectorCollection: str = Field(
+        default="v1", alias="DOCUMENT_VECTOR_COLLECTION"
+    )
     # wiki 知识条目向量同步总开关（feat-wiki-semantic-search）：关闭后写路径
     # 跳过向量 upsert/delete，语义检索仍可用（针对已回填的向量）。测试环境
     # 与无 embedding provider 的部署可设 false，避免每次 CRUD 等待超时。
@@ -334,6 +343,16 @@ class Settings(BaseSettings):
         if value < 1:
             raise ValueError(MSG_RATE_LIMIT_REQUESTS_INVALID)
         return value
+
+    @field_validator("documentVectorCollection")
+    @classmethod
+    def _validateDocumentVectorCollection(cls, value: str) -> str:
+        normalized = value.strip().lower()
+        if normalized not in ("v1", "v2"):
+            raise ValueError(
+                f"DOCUMENT_VECTOR_COLLECTION 只接受 v1|v2，得到 {value!r}"
+            )
+        return normalized
 
     # ===== 路由策略 =====
     sessionAffinityTurns: int = Field(default=3, alias="SESSION_AFFINITY_TURNS")

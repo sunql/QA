@@ -50,6 +50,7 @@ from app.domain.document_pipeline_models import (
 from app.domain.models import DocumentCatalog
 from app.infrastructure import database as dbModule
 from app.services.document_index_service import (
+    ERROR_CODE_PUBLISH_RECONCILE_ERROR,
     ERROR_CODE_PUBLISH_RECONCILE_MISMATCH,
     ERROR_CODE_PUBLISH_SENTINEL_REJECTED,
     verifyAndPublishIndexRun,
@@ -139,6 +140,10 @@ class _V2Stub:
         self.deletedRunIds: list[int] = []
         #: 对账负例旋钮：query 时每个 run 丢弃末尾 N 条（计数不齐）
         self.dropLast = 0
+        #: 失败路径旋钮：query / deleteByRun 抛异常（F3：RECONCILE_ERROR /
+        #: 清理失败只 warning）
+        self.queryError: Exception | None = None
+        self.deleteError: Exception | None = None
 
     def insert(self, records: list[dict[str, Any]]) -> int:
         for record in records:
@@ -148,6 +153,8 @@ class _V2Stub:
     def query(
         self, expr: str, *, outputFields: list[str], limit: int = 10
     ) -> list[dict[str, Any]]:
+        if self.queryError is not None:
+            raise self.queryError
         match = re.search(r"index_run_id == (\d+)", expr)
         runId = int(match.group(1)) if match else -1
         rows = [dict(r) for r in self.recordsByRun.get(runId, [])]
@@ -156,6 +163,8 @@ class _V2Stub:
         return rows[:limit]
 
     def deleteByRun(self, indexRunId: int) -> None:
+        if self.deleteError is not None:
+            raise self.deleteError
         self.deletedRunIds.append(indexRunId)
         self.recordsByRun.pop(indexRunId, None)
 
@@ -370,7 +379,8 @@ async def test_reconcile_mismatch_keeps_written_and_pointer_untouched(
     assert job is not None
     assert job.state == "SUCCEEDED"  # 发布失败不阻塞 job（v1 仍是检索担当）
 
-    # 修复对账数据后可重入：WRITTEN ⇒ 重新对账 ⇒ VERIFIED（失败面可恢复）
+    # 修复对账数据后可重入：WRITTEN ⇒ 重新对账 ⇒ VERIFIED（失败面可恢复）；
+    # 晋升 VERIFIED 时清 error_code（修复轮 1 F4：VERIFIED 带失败码是矛盾账面）
     stubV2.dropLast = 0
     result = await verifyAndPublishIndexRun(
         dbModule.getSessionFactory(),
@@ -379,6 +389,7 @@ async def test_reconcile_mismatch_keeps_written_and_pointer_untouched(
     )
     assert result == {"state": "VERIFIED", "published": True, "retired": []}
     assert await _pointerOf(catalog.id) == indexRun.id
+    assert await _runState(indexRun.id) == (INDEX_RUN_STATE_VERIFIED, None)
 
 
 # ---------------------------------------------------------------------------
@@ -621,3 +632,162 @@ async def test_publish_reconcile_against_real_milvus(
     )
     assert len(rows) == indexRun.expected_count == 2
     assert rows[0]["document_id"] == catalog.document_id
+
+
+# ---------------------------------------------------------------------------
+# (7) 换版路径（修复轮 1 F1）：换版 B 的 run 发布 ⇒ 指针前进到 B 批次
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.integration
+async def test_version_switch_advances_pointer_to_new_batch(
+    client: AsyncClient,
+    dbSession: AsyncSession,
+    asyncEnabled: None,
+    stubV2: _V2Stub,
+) -> None:
+    """审查员构造的搁浅场景：A 发布 → 换版 B → B 的 run 发布 ⇒ 指针 = B 批次。
+
+    版本守卫（修复轮 1）对齐「catalog 最新版本 id」：B 的 job 在 INDEX 段调
+    发布链时 published_version_id 仍是 A（finishJob 才切）⇒ 旧形态会把 B 的
+    run 拦成 VERIFIED 永不发布；新形态放行（B 即最新版本），指针前进。
+    """
+    from sqlalchemy import select as saSelect
+
+    # 1) 版本 A 全链发布
+    receiptA = await _upload(client, key="pub-chain-ver-a")
+    assert await _runWorker() == "succeeded"
+    catalogA, _versionA, runA = await _loadChain(dbSession, receiptA["id"])
+    assert await _pointerOf(catalogA.id) == runA.id
+
+    # 2) 换版 B（POST versions，admin；内容不同字节避开 sha256 去重）
+    resp = await client.post(
+        f"/api/v1/documents/{catalogA.id}/versions",
+        files={"file": ("供应商公告B.txt", b"version-b-bytes", _TXT_MIME)},
+        data={"versionLabel": "v2.0"},
+        headers={
+            "X-User-Id": "pub-chain-admin",
+            "X-User-Roles": "admin",
+            "Idempotency-Key": "pub-chain-ver-b",
+        },
+    )
+    assert resp.status_code == 202, resp.text
+
+    # 3) Worker 跑 B 的 job ⇒ INDEX 段发布链（换版时 published_version_id 仍 = A）
+    assert await _runWorker() == "succeeded"
+
+    # 4) B run VERIFIED + 指针前进到 B 批次（不再搁浅在 A 批次）
+    versionB = (
+        (
+            await dbSession.execute(
+                saSelect(DocumentVersion)
+                .where(DocumentVersion.catalog_id == catalogA.id)
+                .order_by(DocumentVersion.id.desc())
+                .limit(1)
+            )
+        )
+        .scalars()
+        .one()
+    )
+    runB = (
+        (
+            await dbSession.execute(
+                saSelect(DocumentIndexRun)
+                .where(DocumentIndexRun.version_id == versionB.id)
+                .order_by(DocumentIndexRun.run_no.desc())
+                .limit(1)
+            )
+        )
+        .scalars()
+        .one()
+    )
+    state, errorCode = await _runState(runB.id)
+    assert (state, errorCode) == (INDEX_RUN_STATE_VERIFIED, None)
+    assert await _pointerOf(catalogA.id) == runB.id
+    # A 批次不受影响（换版本 ≠ 保留窗口清理维度；A 的 VERIFIED 原样保留）
+    assert (await _runState(runA.id))[0] == INDEX_RUN_STATE_VERIFIED
+
+
+# ---------------------------------------------------------------------------
+# (8) F3：对账查询异常 ⇒ RECONCILE_ERROR 停 WRITTEN（可重入恢复）
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.integration
+async def test_reconcile_query_error_keeps_written(
+    client: AsyncClient,
+    dbSession: AsyncSession,
+    asyncEnabled: None,
+    stubV2: _V2Stub,
+) -> None:
+    """对账 Milvus 查询抛异常 ⇒ 保持 WRITTEN + RECONCILE_ERROR（非 FAILED）。"""
+    stubV2.queryError = RuntimeError("milvus query down")
+    receipt = await _upload(client, key="pub-chain-query-err")
+    assert await _runWorker() == "succeeded"
+
+    catalog, _version, indexRun = await _loadChain(dbSession, receipt["id"])
+    assert await _runState(indexRun.id) == (
+        INDEX_RUN_STATE_WRITTEN,
+        ERROR_CODE_PUBLISH_RECONCILE_ERROR,
+    )
+    assert await _pointerOf(catalog.id) is None
+
+    # 异常恢复后可重入：WRITTEN ⇒ 重新对账 ⇒ VERIFIED + 指针
+    stubV2.queryError = None
+    result = await verifyAndPublishIndexRun(
+        dbModule.getSessionFactory(),
+        indexRunId=indexRun.id,
+        catalogId=catalog.id,
+    )
+    assert result == {"state": "VERIFIED", "published": True, "retired": []}
+    assert await _runState(indexRun.id) == (INDEX_RUN_STATE_VERIFIED, None)
+
+
+# ---------------------------------------------------------------------------
+# (9) F3：deleteByRun 失败只 warning ⇒ RETIRED 照落、指针照前进
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.integration
+async def test_retire_delete_failure_does_not_block_pointer(
+    client: AsyncClient,
+    dbSession: AsyncSession,
+    asyncEnabled: None,
+    stubV2: _V2Stub,
+) -> None:
+    """清理 Milvus 删除抛错 ⇒ RETIRED 落库 + 指针前进不阻塞（可按 run 补删）。"""
+    stubV2.deleteError = RuntimeError("milvus delete down")
+    receipt = await _upload(client, key="pub-chain-del-err")
+    assert await _runWorker() == "succeeded"
+    catalog, version, run1 = await _loadChain(dbSession, receipt["id"])
+
+    run2 = await _insertRun(
+        versionId=version.id,
+        parseRunId=run1.parse_run_id,
+        runNo=2,
+        expectedCount=1,
+    )
+    _seedRecords(stubV2, run2, 1, catalog.document_id)
+    run3 = await _insertRun(
+        versionId=version.id,
+        parseRunId=run1.parse_run_id,
+        runNo=3,
+        expectedCount=1,
+    )
+    _seedRecords(stubV2, run3, 1, catalog.document_id)
+
+    # run2 先发布（凑满三批 VERIFIED，触发保留窗口清理路径）
+    result2 = await verifyAndPublishIndexRun(
+        dbModule.getSessionFactory(), indexRunId=run2, catalogId=catalog.id
+    )
+    assert result2["published"] is True
+
+    result3 = await verifyAndPublishIndexRun(
+        dbModule.getSessionFactory(), indexRunId=run3, catalogId=catalog.id
+    )
+    # 清理失败不改发布结果：run1 RETIRED（清理标记）+ 指针前进到 run3
+    assert result3 == {"state": "VERIFIED", "published": True, "retired": [run1.id]}
+    assert (await _runState(run1.id))[0] == INDEX_RUN_STATE_RETIRED
+    assert await _pointerOf(catalog.id) == run3
+    # 失败的删除调用不计入成功记录（未删净，可按 run 补删）
+    assert stubV2.deletedRunIds == []

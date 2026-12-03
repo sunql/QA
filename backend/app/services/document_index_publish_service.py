@@ -63,56 +63,27 @@ RETAINED_VERIFIED_RUNS = 2
 _RECONCILE_OUTPUT_FIELDS = ["document_id", "page_number"]
 
 #: 指针切换 CAS（批 1 ``_SYNC_CATALOG_PROJECTION_SQL`` 同形态：谓词不满足
-#: ⇒ 0 行空转）。双守卫：**版本守卫**（目录已切其他版本 ⇒ 旧版本重索引不得
-#: 抢指针）+ **前进守卫**（指针只随 run id 单调前进 ⇒ 旧任务晚到不回滚新批次）。
-#: ``<=`` 使指针已在本批次时为幂等空写（重发布恒成功）。version_id 用
-#: run.version_id（目录首次发布时 published_version_id 尚为 NULL，finishJob
-#: 才切版本指针 ⇒ 不能拿它做等值前置，只能放行 NULL）。
+#: ⇒ 0 行空转）。双守卫：
+#: **版本守卫**（修复轮 1）：``run.version_id == 该 catalog 的最新版本 id``
+#:  （MAX(document_version.id)，PENDING/PUBLISHED 均算）——对齐「指针 = 当前
+#:  生效批次」语义：首次发布放行（刚解析的版本即最新）、换版 B 的 run 放行
+#:  （指针前进到 B 批次）、旧版本 run 晚到被拦、同版本 REINDEX 放行。
+#:  ⚠️ 不用 ``published_version_id`` 等值：finishJob 才切版本指针 ⇒ INDEX 段
+#:  发布时首次为 NULL（等值恒假 ⇒ 首发死锁）、换版时仍指旧版本（B 的 run 被
+#:  拦 ⇒ 指针永久搁浅在 A 批次，切 v2 后换版检索返回旧内容）。
+#: **前进守卫**：指针只随 run id 单调前进 ⇒ 旧任务晚到不回滚新批次；
+#: ``<=`` 使指针已在本批次时为幂等空写（重发布恒成功）。
 _PUBLISH_POINTER_SQL = text(
     """
 UPDATE document_catalog
 SET published_index_run_id = :run_id
 WHERE id = :catalog_id
-  AND (published_version_id IS NULL OR published_version_id = :version_id)
   AND (published_index_run_id IS NULL OR published_index_run_id <= :run_id)
-RETURNING id
-"""
-)
-
-
-#: 发布对账计数不齐（Milvus 可查但计数/抽样与 expected_count 不符）；
-#: 批次**保持 WRITTEN** 可重入重发布（不阻塞 v1，v1 仍是现行检索担当）
-ERROR_CODE_PUBLISH_RECONCILE_MISMATCH = "INDEX_V2_PUBLISH_RECONCILE_MISMATCH"
-#: 发布对账查询异常（Milvus 不可达/抖动）——同上保持 WRITTEN
-ERROR_CODE_PUBLISH_RECONCILE_ERROR = "INDEX_V2_PUBLISH_RECONCILE_ERROR"
-#: 哨兵 run（parse_run_id 0/NULL，内联/同步路径）进发布链的防御拒绝
-ERROR_CODE_PUBLISH_SENTINEL_REJECTED = "INDEX_V2_PUBLISH_SENTINEL_REJECTED"
-
-#: 对账重试次数：flush 后立即 query 可能撞 Milvus Bounded 快照窗口（~5s）读旧值
-#: （3a Task 4 实测）⇒ 计数不齐时退避重查，耗尽仍不齐才判失败。
-RECONCILE_ATTEMPTS = 3
-#: 对账重试间隔（秒）：覆盖 Bounded 快照窗口的量级。
-RECONCILE_RETRY_INTERVAL_SECONDS = 2.5
-
-#: 每个 catalog/version 保留的 VERIFIED 批次窗口（用户裁决：保留最近 2 批）
-RETAINED_VERIFIED_RUNS = 2
-
-#: 对账抽样输出字段（关键片段可读 = 来源文档 + 页码定位非缺失）
-_RECONCILE_OUTPUT_FIELDS = ["document_id", "page_number"]
-
-#: 指针切换 CAS（批 1 ``_SYNC_CATALOG_PROJECTION_SQL`` 同形态：谓词不满足
-#: ⇒ 0 行空转）。双守卫：**版本守卫**（目录已切其他版本 ⇒ 旧版本重索引不得
-#: 抢指针）+ **前进守卫**（指针只随 run id 单调前进 ⇒ 旧任务晚到不回滚新批次）。
-#: ``<=`` 使指针已在本批次时为幂等空写（重发布恒成功）。version_id 用
-#: run.version_id（目录首次发布时 published_version_id 尚为 NULL，finishJob
-#: 才切版本指针 ⇒ 不能拿它做等值前置，只能放行 NULL）。
-_PUBLISH_POINTER_SQL = text(
-    """
-UPDATE document_catalog
-SET published_index_run_id = :run_id
-WHERE id = :catalog_id
-  AND (published_version_id IS NULL OR published_version_id = :version_id)
-  AND (published_index_run_id IS NULL OR published_index_run_id <= :run_id)
+  AND :version_id = (
+      SELECT MAX(v.id)
+      FROM document_version v
+      WHERE v.catalog_id = :catalog_id
+  )
 RETURNING id
 """
 )
@@ -310,7 +281,10 @@ async def _promoteAndSwitchPointer(
         if run is None:
             return False, INDEX_RUN_STATE_WRITTEN
         if run.state == INDEX_RUN_STATE_WRITTEN:
+            # 修复轮 1（F4）：对账通过 ⇒ VERIFIED 晋升时清 error_code——
+            # 此前对账失败留下的失败码在 VERIFIED 行上是矛盾账面。
             run.state = INDEX_RUN_STATE_VERIFIED
+            run.error_code = None
         flipped = (
             await session.execute(
                 _PUBLISH_POINTER_SQL,

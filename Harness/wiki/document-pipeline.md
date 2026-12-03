@@ -19,7 +19,7 @@
 | 批 2b-iii-a | Excel 作业指导书基础设施：DrawingML 绘图提取器 + 四契约表（0182/0183/0184）+ 媒体 MinIO 哈希存储 + sidecar `/ocr-image` + BIFF8 `/convert-xls` + 五样本逐样本验收 | ✅ 已合 main `2e97ecf0`（结构验收见 `sample_report.py`；A5 不回退） |
 | 批 2b-iii-b | 声明式模板配置（`workbook_template` 0185 三版式种子）+ 问题代码（`workbook_issue` 0186 六码）+ Worker 自动关联 + 复核 API（CAS）+ 最小复核页 + 五样本金标准验收 | 🟡 本分支实施完成（五样本全实证；A5 hit@3=0.9877；详见下文） |
 | 批 3a | 版本化向量底座：集合名 SSOT + 测试隔离闸门（G7）+ 切分器版本化（chunk_id 稳定口径 + block_ids 真链）+ `document_index_run`（0188/0189）+ `document_embeddings_v2` 集合与 V2 函数 + Worker/内联/回填三路径影子写 + 存量回填脚本 | 🟡 本分支实施完成（v1 行为零变化、v2 影子写；真实栈冒烟 + 回填实证；详见下文） |
-| 批 3b | 发布与检索切换 v2：发布链（对账→VERIFIED→指针 CAS→保留 2 清理）+ 检索开关 v1\|v2（指针 fail-closed 过滤）+ REINDEX_INDEX/回退 + 台账收尾（回填谓词/删除清 v2/sweep/构建雷） | ✅ 已合 main `da3ab035`（容器冒烟全链 + 开关两态实证；**A5 v2 态两次真跑逐项 = 基线**：hit@3=0.9877 / hit@5=1.0 / mrr=0.9839 / pageHitRate=1.0 / negativeRejectRate=1.0；详见下文） |
+| 批 3b | 发布与检索切换 v2：发布链（对账→VERIFIED→指针 CAS→保留 2 清理）+ 检索开关 v1\|v2（指针 fail-closed 过滤）+ REINDEX_INDEX/回退 + 台账收尾（回填谓词/删除清 v2/sweep/构建雷） | 🟡 本分支实施完成（待合 main；容器冒烟全链 + 开关两态实证；**A5 v2 态两次真跑逐项 = 基线**：hit@3=0.9877 / hit@5=1.0 / mrr=0.9839 / pageHitRate=1.0 / negativeRejectRate=1.0；详见下文） |
 
 ## 数据模型（迁移 0175-0181）
 

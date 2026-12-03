@@ -406,6 +406,23 @@ class DocumentService:
                 GraphicEvidence.version_id.in_(versionIds)
             )
         )
+        # 批 3b（0190）：catalog.published_index_run_id → document_index_run.id
+        # 的 FK 是 **RESTRICT**。删 index_run 前必须先清所有指着待删 run 的
+        # 指针（照上面 published_version_id 先清先例）——否则删 run 抛 FK 违规
+        # 恒 500（Milvus 向量已销毁 ⇒ 半删除态）。指针引用的是 index_run.id，
+        # 与 catalog.id 是独立序列 ⇒ 用**子查询**圈出待删 run 集合，不能拿
+        # entity.id 直比（version_id 同款坑）。
+        await session.execute(
+            update(DocumentCatalog)
+            .where(
+                DocumentCatalog.published_index_run_id.in_(
+                    select(DocumentIndexRun.id).where(
+                        DocumentIndexRun.version_id.in_(versionIds)
+                    )
+                )
+            )
+            .values(published_index_run_id=None)
+        )
         # 批 3a：向量索引批次行同样以 **RESTRICT FK** 挂 version/parse_run
         # （0188）。不先清 ⇒ 删 parse_run/version 抛 FK 违规恒 500（Milvus
         # 向量已销毁 ⇒ 半删除态）。与 catalog.id 是独立序列的坑同理：

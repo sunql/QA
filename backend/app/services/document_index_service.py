@@ -25,14 +25,14 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.config import getSettings
-from app.domain.document_pipeline_models import (
+from app.domain.document_index_models import (
     INDEX_RUN_STATE_FAILED,
     INDEX_RUN_STATE_PENDING,
     INDEX_RUN_STATE_WRITING,
     INDEX_RUN_STATE_WRITTEN,
-    DocumentBlock,
     DocumentIndexRun,
 )
+from app.domain.document_pipeline_models import DocumentBlock
 from app.services.chunk_splitter import SplitSource, VersionedChunk
 
 logger = logging.getLogger(__name__)

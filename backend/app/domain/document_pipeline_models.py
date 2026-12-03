@@ -763,8 +763,28 @@ class WorkbookIssue(Base, TimestampMixin):
 # ---------------------------------------------------------------------------
 from app.domain import document_index_models as _document_index_models  # noqa: E402,F401
 
+#: 兼容 re-export 白名单：document_index_models 迁出后原路径仍可取的名字。
+#: ⚠️ 显式名单而非透传 getattr——拼错的名字在这里直接 AttributeError，
+#: 不会漏到 index_models 里撞出语义无关的真身（批 3b Task 1 审查 F1）。
+_INDEX_MODEL_EXPORTS = frozenset({
+    "DocumentIndexRun",
+    "INDEX_RUN_STATE_PENDING",
+    "INDEX_RUN_STATE_WRITING",
+    "INDEX_RUN_STATE_WRITTEN",
+    "INDEX_RUN_STATE_VERIFIED",
+    "INDEX_RUN_STATE_RETIRED",
+    "INDEX_RUN_STATE_FAILED",
+    "INDEX_RUN_STATE_CHECK",
+})
+
 
 def __getattr__(name: str):
     """兼容 re-export：DocumentIndexRun / INDEX_RUN_STATE_*（迁出后原路径可用）。"""
 
-    return getattr(_document_index_models, name)
+    if name in _INDEX_MODEL_EXPORTS:
+        return getattr(_document_index_models, name)
+    raise AttributeError(
+        f"module {__name__!r} has no attribute {name!r}"
+        f"（index run 相关名仅白名单 {sorted(_INDEX_MODEL_EXPORTS)} 可经此兼容路径取，"
+        "新代码请直连 app.domain.document_index_models）"
+    )

@@ -1863,6 +1863,25 @@ class DocumentCatalog(Base, TimestampMixin):
         ),
         nullable=True,
     )
+    # --- 批 3b（0190）：发布批次指针 ---
+    #: 当前生效向量批次（document_index_run.id）；NULL = 尚无已验证批次（兼容
+    #: 存量）。与 published_version_id 并存：版本指针管原件/元数据投影，批次
+    #: 指针管 v2 检索的权威过滤（命中后按此对账，批 3b 设计 §检索切换语义）。
+    #: FK **RESTRICT**：删 index_run 前必须先清本指针（deleteDocument 级联序
+    #: 已补，照 published_version_id 先清先例）。
+    published_index_run_id: Mapped[int | None] = mapped_column(
+        BigIntFk,
+        # use_alter：document_index_run → document_version → document_catalog
+        # 回指本表（catalog → index_run → version → catalog 成环）——不标记会
+        # 让 SQLAlchemy 表排序陷入无法解析的循环（同 published_version_id）。
+        ForeignKey(
+            "document_index_run.id",
+            name="fk_document_catalog_published_index_run",
+            ondelete="RESTRICT",
+            use_alter=True,
+        ),
+        nullable=True,
+    )
 
     def __repr__(self) -> str:
         return (

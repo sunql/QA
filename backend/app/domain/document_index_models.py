@@ -25,12 +25,18 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.domain.models import Base, BigIntFk, BigIntPk, TimestampMixin
 
-#: 向量批次状态机常量（CHECK 与迁移 0188 逐字一致；3b 扩 VERIFIED/RETIRED）。
+#: 向量批次状态机常量（CHECK 与迁移 0190 逐字一致；0190 起 VERIFIED/RETIRED）。
+#: ⚠️ 改这里必须同步改迁移 0190（`_STATE_CHECK`）——两处字符串逐字对称
+#: （0188/0189 CHECK 两处同步已知坑；test_publish_pointer_migration 钉住）。
 INDEX_RUN_STATE_PENDING = "PENDING"
 INDEX_RUN_STATE_WRITING = "WRITING"
 INDEX_RUN_STATE_WRITTEN = "WRITTEN"
+INDEX_RUN_STATE_VERIFIED = "VERIFIED"
+INDEX_RUN_STATE_RETIRED = "RETIRED"
 INDEX_RUN_STATE_FAILED = "FAILED"
-INDEX_RUN_STATE_CHECK = "state IN ('PENDING','WRITING','WRITTEN','FAILED')"
+INDEX_RUN_STATE_CHECK = (
+    "state IN ('PENDING','WRITING','WRITTEN','VERIFIED','RETIRED','FAILED')"
+)
 
 
 class DocumentIndexRun(Base, TimestampMixin):
@@ -80,7 +86,9 @@ class DocumentIndexRun(Base, TimestampMixin):
     expected_count: Mapped[int] = mapped_column(sa.Integer, nullable=False, default=0)
     #: 实际写入 v2 的片段数（对账分子）
     written_count: Mapped[int] = mapped_column(sa.Integer, nullable=False, default=0)
-    #: 批次状态（PENDING → WRITING → WRITTEN / FAILED）
+    #: 批次状态（PENDING → WRITING → WRITTEN → VERIFIED → RETIRED / FAILED；
+    #: 0190 起六值——VERIFIED = 对账通过可发布，RETIRED = 被 newer 批次取代/
+    #: 清理标记。发布/清理链见批 3b 设计 §发布/回退时序）
     state: Mapped[str] = mapped_column(
         sa.String(16), nullable=False, default=INDEX_RUN_STATE_PENDING
     )

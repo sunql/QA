@@ -5,7 +5,7 @@
 Worker 影子写之前索引）没有 v2 数据。本脚本按用户裁决的回填策略补齐：
 
 - 逐 catalog：有 parse_run（READY）+ blocks ⇒ 读块 → 版本化切分
-  （``document_index_service.runBackfillV2`` 编排：落 index_run → 批量
+  （``document_backfill_service.runBackfillV2`` 编排：落 index_run → 批量
   embedding → 写 v2，**只写 v2 不碰 v1**）；
 - 无 parse_run / 无 blocks（批 2a 前入库）⇒ 记「待补解析」清单跳过
   （这些文档需先重走解析管线，回填无源可切）；
@@ -24,8 +24,9 @@ Worker 影子写之前索引）没有 v2 数据。本脚本按用户裁决的回
 形态参照 ``scripts/eval/sample_report.py``（``_loadLocalEnv``）与
 ``scripts/seed_document_type_dictionary.py``（幂等语义 + RuntimeError fail-fast）。
 编排逻辑**零复制**：复用 ``document_index_service`` 的共享件
-（``_loadSplitSources`` / ``splitIntoVersionedChunks`` / ``_openIndexRun`` /
-``_shadowWriteV2``），经公开入口 ``runBackfillV2`` 消费。
+（``splitAndOpenIndexRun``——内聚 ``_loadSplitSources``/``splitIntoVersionedChunks``/
+``_openIndexRun``——与 ``shadowWriteV2``，批 3b Task 1 起公开命名），
+经公开入口 ``runBackfillV2``（``document_backfill_service``）消费。
 """
 
 from __future__ import annotations
@@ -277,10 +278,11 @@ async def _backfillOne(
     """单目录回填（``runBackfillV2`` 编排）；返回 ``(成功, 写入分片数, 错误)``。
 
     embedding 异常在编排内已把 index_run 落 FAILED 后重抛；v2 写失败由
-    ``_shadowWriteV2`` 内部落 FAILED（返回 v2Status=FAILED 不抛）。
+    ``shadowWriteV2`` 内部落 FAILED（返回 v2Status=FAILED 不抛）。
     """
 
-    from app.services.document_index_service import V2_STATUS_WRITTEN, runBackfillV2
+    from app.services.document_backfill_service import runBackfillV2
+    from app.services.document_index_service import V2_STATUS_WRITTEN
 
     try:
         result = await runBackfillV2(

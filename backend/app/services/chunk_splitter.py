@@ -254,8 +254,9 @@ def splitIntoVersionedChunks(
       run 内唯一，换解析版本后序号不复用，历史引用不串号；
     - ``block_ids`` 携带该 chunk 正文来源的 DB 块 id（保序），跨块聚合
       多块、单块超长拆多片时各片共享父块 id。``block_id=""`` 表示来源
-      无 DB 块（同步/手动路径哨兵）：**照常聚合透传**，不拒绝、不替换
-      —— 证据链由上层在接线时补齐（批 3a Task 6 消费此形态）。
+      无 DB 块：**照常聚合透传**，不拒绝、不替换——证据链由上层在接线时
+      补齐。⚠️ 该哨兵形态**仅存量兼容，不再新产**：批 3b Task 8 起同步
+      上传 / 手动向量化也落 ``document_block`` 真身 ⇒ ``block_ids`` 非空。
       ⚠️ 全空聚合（``["", ""]`` → ``","``）的归一回 ``""`` 由上层编排做
       （``document_index_service._normalizedBlockIds``）——本层保持纯透传；
       3b 判内联哨兵以 ``parse_run_id == 0`` 优先，勿只依赖 ``block_ids``；

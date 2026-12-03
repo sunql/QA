@@ -480,7 +480,9 @@ async def shadowWriteV2(
 ) -> tuple[int, str]:
     """v2 影子写：失败落 FAILED + warning，**不阻塞 v1**（异常不向上抛）。
 
-    ``parseRunId`` 传哨兵 0 即内联路径（溯源契约见 ``runIndexInline``）。
+    ``parseRunId`` 传真值（Worker / 同步真链 / 回填三路径的 DB parse_run id）
+    ⇒ v2 记录带真溯源。传哨兵 0 仅用于**存量**哨兵批次的兼容识别（批 3b
+    Task 8 起不再新产哨兵——同步路径已改走真链，见模块 docstring）。
     """
 
     from functools import partial

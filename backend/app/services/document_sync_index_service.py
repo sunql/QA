@@ -80,18 +80,47 @@ class SyncVersionMeta:
     createdBy: str | None = None
 
 
+def _isSha256Decoupled(
+    versionSha256: str | None, expectedHash: str | None
+) -> bool:
+    """版本行 sha256 与当前内容哈希**都存在且不等** ⇒ 脱钩（真链不可用）。
+
+    任一侧缺失 ⇒ **不判脱钩**（无证据即无「不符」，不因信息缺失把可用路径
+    一刀切掉——版本行 sha256 为 NULL 的存量行仍可复用）。
+    """
+
+    if not versionSha256 or not expectedHash:
+        return False
+    return versionSha256 != expectedHash
+
+
 async def ensureSyncVersion(
     session: AsyncSession,
     *,
     catalog: DocumentCatalog,
     meta: SyncVersionMeta | None = None,
-) -> int:
+) -> int | None:
     """确保目录有版本行；返回 ``version_id``（恒等于该目录 ``MAX(version.id)``）。
+
+    ⚠️ 返回 ``None`` = **本批不可用真链**（sha256 脱钩，见下）——调用方必须
+    整链跳过（不落 parse_run / 不写 v2 / 不发布），不得当成「无版本行」再建。
 
     **复用口径**：已有版本行 ⇒ 复用**最新**一行（id 最大）。这保证
     ``version_id == MAX(document_version.id)``，而这正是发布链指针 CAS 的
-    版本守卫条件（``_PUBLISH_POINTER_SQL``）⇒ 同步路径的批次**必能发布**
-    （哨兵路径的病灶正在于此：指针永远 NULL ⇒ v2 态永远检索不到）。
+    版本守卫条件（``_PUBLISH_POINTER_SQL``）⇒ **无并发换版时**同步路径的
+    批次必能发布（哨兵路径的病灶正在于此：指针永远 NULL ⇒ v2 态永远检索不到）。
+    ⚠️ **并发换版窗口内该守卫恒假**（目录已有更新的版本行 ⇒ MAX 不是本批的
+    版本）⇒ 批次仍 VERIFIED 但 ``published=False``（指针不前进，失败安全；
+    运维靠「VERIFIED 但 published=False」计数监控位看见）。
+
+    **sha256 脱钩守卫（fail-safe）**：复用分支里若该版本行的 ``sha256`` 与
+    **当前目录内容的哈希**都存在且**不一致** ⇒ 返回 ``None``（调用方**不落**
+    parse_run / 不写真链，只 warning + 跳过）。理由：版本行描述 FILE_A 而块
+    却是 FILE_B ⇒ 证据链断裂；且 Worker 按活动版本 ``source_key`` 读源 ⇒
+    后续 REINDEX 会读回 FILE_A 而指针仍放行 FILE_B ⇒ **v2 已发布内容静默回退**。
+    宁可不发布，也不发布与版本元数据不符的批次。
+    ⚠️ **不就地改写复用行的 source_key/sha256**——那会反向污染异步换版的
+    PENDING 版本（把新版本行的 source_key 改成旧文件），比现状更糟。
 
     **无版本行 ⇒ 建一行** ``version_no=1`` 的 ``PUBLISHED`` 版本并立设
     ``catalog.published_version_id``（同 ``upload-async`` 的 ARCHIVE_ONLY
@@ -113,6 +142,17 @@ async def ensureSyncVersion(
         .first()
     )
     if latest is not None:
+        expectedHash = meta.sha256 or catalog.content_hash
+        if _isSha256Decoupled(latest.sha256, expectedHash):
+            logger.warning(
+                "同步路径真链跳过：复用版本行 sha256 与当前内容哈希脱钩"
+                "（versionId=%s versionSha256=%s contentHash=%s）——不落"
+                " parse_run/不发布批次（宁可不发布，也不发布与版本元数据不符的批次）",
+                latest.id,
+                latest.sha256,
+                expectedHash,
+            )
+            return None
         if catalog.published_version_id is None:
             catalog.published_version_id = latest.id
             await session.commit()
@@ -289,12 +329,23 @@ async def runSyncChainForCatalog(
     **绝不抛**：任一段失败只 warning + 降级返回——v1（现行检索担当）已写完，
     真链可重建（与批 3a 影子红线同款失败面）。失败时回滚调用方 session，
     避免半途失败的事务污染后续逻辑。
+
+    **sha256 脱钩 ⇒ 整链跳过**（``ensureSyncVersion`` 返回 ``None``）：不落
+    parse_run、不写 v2、不发布——宁可不发布，也不发布与版本元数据不符的批次
+    （详见 ``ensureSyncVersion`` docstring）。
     """
 
     from app.infrastructure import database as dbModule
 
     try:
         versionId = await ensureSyncVersion(session, catalog=catalog, meta=version)
+        if versionId is None:
+            return {
+                "indexRunId": None,
+                "writtenCount": 0,
+                "v2Status": V2_STATUS_SKIPPED,
+                "published": False,
+            }
         sessionFactory = dbModule.getSessionFactory()
         parseRunId = await persistSyncParseRun(
             sessionFactory, versionId=versionId, blocks=blocks

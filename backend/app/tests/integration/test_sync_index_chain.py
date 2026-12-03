@@ -264,3 +264,73 @@ async def test_manual_vectorize_persists_real_chain(
     async with factory() as session:
         fresh = await session.get(DocumentCatalog, catalogId)
         assert fresh.published_index_run_id == run.id
+
+
+# ---------------------------------------------------------------------------
+# (4) sha256 脱钩守卫：复用版本行与当前内容哈希不符 ⇒ 整链跳过（宁可不发布）
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.integration
+async def test_manual_vectorize_skips_chain_when_version_sha256_decoupled(
+    client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """版本行 sha256 ≠ 目录当前内容哈希 ⇒ **不落 parse_run / 不写 v2 / 不发布**。
+
+    理由（失败安全）：版本行描述 FILE_A 而块却是 FILE_B ⇒ 证据链断裂；且
+    Worker 按活动版本 ``source_key`` 读源 ⇒ 后续 REINDEX 会读回 FILE_A 而
+    指针仍放行 FILE_B ⇒ **v2 已发布内容静默回退**。宁可不发布。
+
+    守卫**不就地改写复用行的 source_key/sha256**——那会反向污染异步换版的
+    PENDING 版本（把新版本行的 source_key 改成旧文件），比现状更糟。
+    """
+
+    import logging
+    from types import SimpleNamespace
+
+    from app.services.document_vectorize_service import vectorizeDocument
+
+    capture = _stubExternalWorld(monkeypatch)
+    factory = dbModule.getSessionFactory()
+    body = await _uploadSync(client, filename="供应商公告.txt")
+    catalogId = await _loadCatalogId(factory, body["document_id"])
+    _, _, firstParseRun, firstRun = await _loadChainByCatalogId(factory, catalogId)
+
+    # 制造脱钩：版本行 sha256 仍是上传时的哈希，目录内容哈希改成另一份
+    async with factory() as session:
+        catalog = await session.get(DocumentCatalog, catalogId)
+        catalog.content_hash = "f" * 64
+        await session.commit()
+
+    # 重置捕获：只观测手动向量化这一次
+    capture = _stubExternalWorld(monkeypatch)
+
+    with caplog.at_level(
+        logging.WARNING, logger="app.services.document_sync_index_service"
+    ):
+        async with factory() as session:
+            catalog = await session.get(DocumentCatalog, catalogId)
+            result = await vectorizeDocument(
+                session, catalog, actor=SimpleNamespace(), isAdmin=True
+            )
+
+    # v1 契约不受影响：查→写照旧（脱钩只挡 v2 真链，不动 v1 热路径）
+    assert result.chunks == 2
+    assert capture["v1Events"][0][0] == "query"
+    assert capture["v1Events"][-1] == ("insert", 2), "v1 写照旧"
+
+    # 真链整链跳过：未新增 parse_run / index_run，未写 v2 记录
+    _, _, parseRun, run = await _loadChainByCatalogId(factory, catalogId)
+    assert parseRun.id == firstParseRun.id, "脱钩时不得落新的 parse_run"
+    assert run.id == firstRun.id, "脱钩时不得落新的 index_run"
+    assert capture["v2Records"] == [], "脱钩时不得写 v2 记录"
+
+    # 可见性：必须有 warning（运维要看得见这次跳过）
+    warnings = [
+        record
+        for record in caplog.records
+        if "sha256" in record.getMessage() and "脱钩" in record.getMessage()
+    ]
+    assert warnings, "sha256 脱钩跳过必须有 warning 监控位"

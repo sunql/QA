@@ -475,13 +475,23 @@ NULL ⇒ 检索 v2 态按指针 fail-closed ⇒ **同步上传的文档在 v2 �
 
 **裁决（用户）**：同步路径也落**真链**，不绕开发布链守卫。
 
-- 新模块 `document_sync_index_service.py`（316 行）：
+- 新模块 `document_sync_index_service.py`（380 行）：
   `ensureSyncVersion`（版本行；复用**最新**一行 ⇒ version_id 恒等于
-  `MAX(document_version.id)` ⇒ 指针 CAS 的版本守卫必过；无版本行则建
-  version_no=1 的 PUBLISHED 行并立设 `catalog.published_version_id`）→
+  `MAX(document_version.id)` ⇒ **无并发换版时**指针 CAS 的版本守卫必过；
+  无版本行则建 version_no=1 的 PUBLISHED 行并立设 `catalog.published_version_id`）→
   `persistSyncParseRun`（落 parse_run + 块）→ `runSyncIndexChain`
   （复用 `openShadowRunGuarded` / `shadowWriteV2Guarded` / `verifyAndPublishIndexRun`
   **零复制**）⇒ VERIFIED + 指针。
+  ⚠️ **并发换版窗口内**该守卫恒假（目录已有更新的版本行 ⇒ MAX 不是本批的
+  版本）⇒ 批次仍 VERIFIED 但 `published=False`（**指针不前进，失败安全**）。
+  运维监控位：cutover 期看「VERIFIED 但 published=False 的批次计数」。
+- **sha256 脱钩守卫（失败安全）**：复用分支里若该版本行 `sha256` 与当前目录
+  内容的哈希**都存在且不一致** ⇒ **不落 parse_run / 不写 v2 / 不发布**，只
+  warning + 跳过（宁可不发布，也不发布与版本元数据不符的批次——否则版本行
+  描述 FILE_A、块却是 FILE_B，Worker 按活动版本 source_key 读源会让后续
+  REINDEX 读回 FILE_A 而指针仍放行 FILE_B ⇒ **v2 已发布内容静默回退**）。
+  ⚠️ **不就地改写复用行的 source_key/sha256**——那会反向污染异步换版的
+  PENDING 版本（把新版本行的 source_key 改成旧文件），比现状更糟。
 - 落块口径**同一份实现**：Worker 的 `_persistParseRun` 提取为共享件
   `document_parse_persistence.persistParseRun`（Worker 侧保留同名薄封装，
   既有测试导入面不变）——「照抄第二份」迟早漂移。
@@ -490,13 +500,37 @@ NULL ⇒ 检索 v2 态按指针 fail-closed ⇒ **同步上传的文档在 v2 �
 - 哨兵内联路径 `runIndexInline` **已移除**（连带 `_openInlineShadowRunGuarded` /
   `_splitInlineVersionedChunks` / `_inlineShadowWriteV2Guarded` /
   `SENTINEL_VERSION_ID`）；发布链的哨兵防御**保留**（存量哨兵 run 仍被拒）。
+  `chunk_splitter` 的 `block_id=""` 哨兵口径**仅存量兼容，不再新产**。
 - **时序偏离（相对 Worker）**：Worker 是「落 parse_run → v1 写 → v2 写」，同步
   路径是「v1 写 → catalog → 版本/parse_run → v2 写」——因 `document_catalog` 行
   在 v1 写**之后**才建（先建目录再写向量会让 Milvus 失败留下半成品，且内容哈希
   唯一索引会让重传撞 409 ⇒ 用户无法重试）。
 - 失败面：真链任一段失败 ⇒ warning + 降级，**不阻塞 v1**（影子可重建）。
 
+### A5 语料口径（T8 真链化后：**仅全新播种成立**，存量目录仍是混合态）
 
+**实测事实（审查员亲测，本地 qa_metadata）**：**45 篇** `DOC-EVAL-*` 目录、
+**0 版本行**、**0 `published_index_run_id`**；golden 共 **55 篇**（另 10 篇
+从未播种）⇒ `run_eval.py --seed-corpus` 对那 45 篇**幂等跳过**
+（`run_eval.py:523` 按编号跳过已存在目录）⇒ **v2 态是「10 篇可见 + 45 篇
+不可见」的混合态**（45 篇无版本行无指针 ⇒ fail-closed 丢弃）⇒ **A5 会呈现
+部分退步**（极易被误判为回归）。
+
+**Task 7 的操作单（唯一能让 45 篇补上真链的路径）**：
+
+```
+python -m scripts.eval.run_eval --purge-corpus   # 清掉 45 篇旧目录（含 v1/v2 向量）
+python -m scripts.eval.run_eval --seed-corpus    # 重播 ⇒ 走 ingestDocument ⇒ 自动真链
+python -m scripts.eval.run_eval --run            # 评测（v2 态开关下）
+```
+
+- **回填脚本救不了**：`_resolveCandidate` 要求 `published_version_id` +
+  READY parse_run，二者皆无；且回填只写 WRITTEN **不发布** ⇒ 指针不前进 ⇒
+  v2 态仍不可见。
+- **监控位建议**：cutover 期监控「**VERIFIED 但 `published=False`** 的批次
+  计数」——并发换版窗口内指针不前进是**失败安全**，但运维要看得见。
+
+### 批 3b 冒烟实证（2026-12-03，Task 7）
 
 镜像重建（runbook 手法 BUILD_EXIT=0）+ backend/document-worker recreate；镜像 grep
 `verifyAndPublishIndexRun`/`searchDocumentChunksV2`/`rollbackToVerifiedRun`/0190/0191 全命中。
@@ -519,6 +553,21 @@ NULL ⇒ 检索 v2 态按指针 fail-closed ⇒ **同步上传的文档在 v2 �
   单文档上限（均安全侧）。
 - **回填 ≠ 发布（运维时序）**：存量目录覆盖率 = 「回填 → 显式重发布（或等下次 INDEX）→
   指针前进」全链完成后的指针覆盖数；只回填不发布时 v2 检索仍为空。
+- **挂账（T8，同步路径版本归属略粗 + sha256 脱钩）**：
+  - **触发条件**：目录已存在版本行（异步上传 / 换版 / 之前的同步上传）⇒ 同步路径
+    复用**最新**一行版本（含异步换版在飞的 PENDING 版本）⇒ 批次的版本归属可能
+    与「版本行描述的原件」不是同一份内容（版本元数据略粗）。
+  - **失败安全**：复用行的 `sha256` 与当前目录内容哈希**都存在且不一致** ⇒
+    整链跳过（不落 parse_run / 不写 v2 / 不发布，只 warning）。否则会出现
+    「版本行描述 FILE_A、块却是 FILE_B ⇒ Worker 按活动版本 source_key 读源 ⇒
+    后续 REINDEX 读回 FILE_A 而指针仍放行 FILE_B ⇒ **v2 已发布内容静默回退**」。
+    ⚠️ 不就地改写复用行的 source_key/sha256（会反向污染换版的 PENDING 版本）。
+  - **人工处置**：看到该 warning ⇒ 用**异步换版**（`POST /documents/{id}/versions`
+    + Worker 管线）重跑该文档，别用手动向量化硬顶；手动向量化在换版在飞/失败时
+    会持续跳过（v1 照常，v2 不可见）。
+  - **并发换版窗口**：目录存在更新的版本行时，指针 CAS 的 `MAX(version.id)` 守卫
+    恒假 ⇒ 批次 VERIFIED 但 `published=False`（指针不前进，失败安全）⇒ 靠
+    「VERIFIED 但 published=False」计数监控位发现。
 - 挂账 Low 台账见变更记录 `Harness/changes/2026-12-03-batch3b-publish-and-retrieval-cutover/summary.md` §9。
 
 ## 明确不做 / 后续

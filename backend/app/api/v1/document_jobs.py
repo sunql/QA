@@ -16,6 +16,13 @@ processing/jobs 两个端点连同 ``ACTIVE_JOB_STATES`` 常量迁到这里。
 **去重语义（与 kind 无关）**：活动任务检查发生在 kind 分派**之前** ⇒
 ``RETRY`` 打到已有活动任务的 catalog 时，返回既有活动任务
 （``deduplicated=true``），**不动**任何 FAILED 行。
+
+**kind 双词汇对照（批 3b Task 5 / F5）**：HTTP 请求的 ``kind``
+（``RETRY`` / ``REINDEX`` / ``REINDEX_INDEX``）与 DB 行上的 ``job.kind``
+（``FULL`` / ``INDEX_ONLY``，迁移 0191）是两套词汇——
+``REINDEX`` → ``FULL``（完整管线，重跑解析，批 2a 语义不变）；
+``REINDEX_INDEX`` → ``INDEX_ONLY``（只跑 INDEX 段）；``RETRY`` 不落新行
+（重置既有 FAILED 行，行上 ``kind`` 原样保留 ⇒ 重试不改变消费形态）。
 """
 
 from __future__ import annotations

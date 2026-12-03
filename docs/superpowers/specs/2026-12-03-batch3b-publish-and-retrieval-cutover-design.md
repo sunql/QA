@@ -75,7 +75,7 @@ Worker INDEX 完成 → _shadowWriteV2 WRITTEN（3a 已有）
 → 清理：该 catalog VERIFIED 批次 > 2 ⇒ 最旧批次 RETIRED + deleteDocumentChunksV2ByRun
 ```
 
-- 回退 = 手动/接口把指针切回上一 VERIFIED 批次（RETIRED 批次数据在保留窗口内可复活）。
+- 回退 = 手动/接口把指针切回上一 VERIFIED 批次（**仅限保留窗口内的 VERIFIED 批次**；RETIRED 批次 = 已按 run 删除 v2 数据，**不可复活**——显式 409，不静默降级；Task 5 实现语义修订）。
 - 发布失败的候选批次保持 WRITTEN（不阻塞 v1；v1 是 3a 的现行检索担当）。
 
 ## 测试与验收

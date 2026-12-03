@@ -700,3 +700,249 @@ async def test_reindex_index_only_without_ready_parse_run_fails_job(
     # attempt 1 < 3 ⇒ 回 QUEUED 退避重试（与解析失败同路径），诊断落 error_code
     assert job.state == "QUEUED"
     assert job.error_code == "DOCUMENT_PIPELINE_FAILED"
+
+
+# ---------------------------------------------------------------------------
+# 修复轮 1 F1/F2/F4：显式目标回退、往返切回、换版静默语义、404
+# ---------------------------------------------------------------------------
+
+
+async def _seedThreeBatches(
+    client: AsyncClient,
+    dbSession: AsyncSession,
+    *,
+    key: str,
+    stubV2: _V2Stub,
+) -> tuple[DocumentCatalog, DocumentVersion, DocumentIndexRun, int, int]:
+    """铺三批次：run1 全链发布 → run2/run3 合成发布 ⇒ run1 RETIRED（数据删）。
+
+    返回 (catalog, version, run1 行, run2Id, run3Id)；终态指针 = run3，
+    VERIFIED 集合 = {run2, run3}（保留窗口），run1 已 RETIRED + deleteByRun。
+    """
+    receipt = await _upload(client, key=key)
+    assert await _runWorker() == "succeeded"
+    catalog, version, run1 = await _loadChain(dbSession, receipt["id"])
+    documentId = catalog.document_id
+    run2 = await _insertRun(
+        versionId=version.id,
+        parseRunId=run1.parse_run_id,
+        runNo=2,
+        expectedCount=1,
+    )
+    _seedRecords(stubV2, run2, 1, documentId)
+    run3 = await _insertRun(
+        versionId=version.id,
+        parseRunId=run1.parse_run_id,
+        runNo=3,
+        expectedCount=1,
+    )
+    _seedRecords(stubV2, run3, 1, documentId)
+    assert (
+        await verifyAndPublishIndexRun(dbModule.getSessionFactory(), indexRunId=run2, catalogId=catalog.id)
+    )["published"] is True
+    result3 = await verifyAndPublishIndexRun(
+        dbModule.getSessionFactory(), indexRunId=run3, catalogId=catalog.id
+    )
+    assert result3["retired"] == [run1.id]
+    return catalog, version, run1, run2, run3
+
+
+def _twoBatchHits(documentId: str, run2Id: int, run3Id: int) -> list[dict]:
+    """run2/run3 各一条 v2 命中（批次过滤行为由指针侧区分）。"""
+    return [
+        {
+            "document_id": documentId,
+            "chunk_id": f"chunk-{runId}",
+            "chunk_text": f"批次{runId}内容",
+            "chunk_sequence": 0,
+            "distance": 0.2,
+            "page_number": 1,
+            "index_run_id": runId,
+        }
+        for runId in (run2Id, run3Id)
+    ]
+
+
+@pytest.mark.asyncio
+async def test_rollback_explicit_target_switches_pointer_and_retrieval(
+    client: AsyncClient,
+    dbSession: AsyncSession,
+    asyncEnabled: None,
+    stubV2: _V2Stub,
+    stubV2Search: dict[str, Any],
+    v2Mode: None,
+) -> None:
+    """F1(a)：显式 targetIndexRunId 指窗口内 VERIFIED 批次 ⇒ 成功切指针 + 检索回目标批。"""
+    catalog, _version, _run1, run2, run3 = await _seedThreeBatches(
+        client, dbSession, key="rollback-expl", stubV2=stubV2
+    )
+    assert await _pointerOf(catalog.id) == run3
+    stubV2Search["hits"] = _twoBatchHits(catalog.document_id, run2, run3)
+
+    resp = await client.post(
+        _ROLLBACK_PATH.format(catalogId=catalog.id),
+        headers=ADMIN,
+        json={"targetIndexRunId": run2},
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json() == {
+        "rolledBack": True,
+        "fromIndexRunId": run3,
+        "toIndexRunId": run2,
+    }
+    assert await _pointerOf(catalog.id) == run2
+    # 检索开关 v2 态返回目标批次内容（用 Task 4 开关态）
+    hits = await _searchV2()
+    assert [h["index_run_id"] for h in hits] == [run2]
+
+
+@pytest.mark.asyncio
+async def test_rollback_round_trip_back_to_newer_batch(
+    client: AsyncClient,
+    dbSession: AsyncSession,
+    asyncEnabled: None,
+    stubV2: _V2Stub,
+    stubV2Search: dict[str, Any],
+    v2Mode: None,
+) -> None:
+    """F1(b)：回退 run3→run2 后再切回 run3（缺省回退 = 指针外最近 VERIFIED）。"""
+    catalog, _version, run1, run2, run3 = await _seedThreeBatches(
+        client, dbSession, key="rollback-roundtrip", stubV2=stubV2
+    )
+    stubV2Search["hits"] = _twoBatchHits(catalog.document_id, run2, run3)
+
+    # 第一跳：run3 → run2（缺省目标）
+    resp = await client.post(_ROLLBACK_PATH.format(catalogId=catalog.id), headers=ADMIN, json={})
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["toIndexRunId"] == run2
+    assert await _pointerOf(catalog.id) == run2
+
+    # 第二跳（再切回）：指针已在 run2 ⇒ 指针外最近 VERIFIED = run3
+    resp = await client.post(_ROLLBACK_PATH.format(catalogId=catalog.id), headers=ADMIN, json={})
+    assert resp.status_code == 200, resp.text
+    assert resp.json() == {
+        "rolledBack": True,
+        "fromIndexRunId": run2,
+        "toIndexRunId": run3,
+    }
+    assert await _pointerOf(catalog.id) == run3
+    # 往返不触发任何删除；run1 保持 RETIRED，两窗内批次保持 VERIFIED
+    assert stubV2.deletedRunIds == [run1.id]
+    assert (await _runState(run1.id))[0] == INDEX_RUN_STATE_RETIRED
+    assert (await _runState(run2))[0] == INDEX_RUN_STATE_VERIFIED
+    assert (await _runState(run3))[0] == INDEX_RUN_STATE_VERIFIED
+    # 检索跟随指针回到新批
+    hits = await _searchV2()
+    assert [h["index_run_id"] for h in hits] == [run3]
+
+
+@pytest.mark.asyncio
+async def test_old_version_batch_after_version_switch_stays_unpublished(
+    client: AsyncClient,
+    dbSession: AsyncSession,
+    asyncEnabled: None,
+    stubV2: _V2Stub,
+) -> None:
+    """F2：换版 B 后旧版本 A 的批次发布 ⇒ VERIFIED 但 published=False、指针不动。
+
+    换版后 REINDEX_INDEX 恒取**当前活动版本**（snapshot 优先 PENDING/最新
+    PUBLISHED），公开 API 无法对旧版本 A 直接触发 ⇒ 本用例以「直插 A 的
+    WRITTEN 批次 + 发布链重放」钉住版本守卫的静默语义（等价于换版竞态窗口内
+    已产生的 A 批次晚到发布）：批次 VERIFIED、published=False、指针不动，
+    调用方无感知（job 照常 SUCCEEDED——发布链绝不回灌调用方）。
+    """
+    from sqlalchemy import select as saSelect
+
+    receiptA = await _upload(client, key="reindex-versw-a")
+    assert await _runWorker() == "succeeded"
+    catalog, versionA, runA1 = await _loadChain(dbSession, receiptA["id"])
+    assert await _pointerOf(catalog.id) == runA1.id
+
+    # 换版 B（admin；内容不同字节避开 sha256 去重）+ worker 全链
+    resp = await client.post(
+        f"/api/v1/documents/{catalog.id}/versions",
+        files={"file": ("供应商公告B.txt", b"version-b-bytes", _TXT_MIME)},
+        data={"versionLabel": "v2.0"},
+        headers={
+            "X-User-Id": "reindex-admin",
+            "X-User-Roles": "admin",
+            "Idempotency-Key": "reindex-versw-b",
+        },
+    )
+    assert resp.status_code == 202, resp.text
+    assert await _runWorker() == "succeeded"
+
+    versionB = (
+        (
+            await dbSession.execute(
+                saSelect(DocumentVersion)
+                .where(DocumentVersion.catalog_id == catalog.id)
+                .order_by(DocumentVersion.id.desc())
+                .limit(1)
+            )
+        )
+        .scalars()
+        .one()
+    )
+    runB = (
+        (
+            await dbSession.execute(
+                saSelect(DocumentIndexRun)
+                .where(DocumentIndexRun.version_id == versionB.id)
+                .order_by(DocumentIndexRun.run_no.desc())
+                .limit(1)
+            )
+        )
+        .scalars()
+        .one()
+    )
+    assert (await _runState(runB.id))[0] == INDEX_RUN_STATE_VERIFIED
+    assert await _pointerOf(catalog.id) == runB.id
+
+    # 旧版本 A 的批次走发布链：版本守卫（A != 最新版本 B）⇒ 只 VERIFIED 不发布
+    runA2 = await _insertRun(
+        versionId=versionA.id,
+        parseRunId=runA1.parse_run_id,
+        runNo=2,
+        expectedCount=1,
+    )
+    _seedRecords(stubV2, runA2, 1, catalog.document_id)
+    result = await verifyAndPublishIndexRun(
+        dbModule.getSessionFactory(), indexRunId=runA2, catalogId=catalog.id
+    )
+    assert result["state"] == INDEX_RUN_STATE_VERIFIED
+    assert result["published"] is False
+    assert await _pointerOf(catalog.id) == runB.id  # 指针不动
+    assert (await _runState(runA2)) == (INDEX_RUN_STATE_VERIFIED, None)
+
+    # 调用方无感知：换版后的 REINDEX_INDEX（指向当前版本 B）job 照常 SUCCEEDED，
+    # 批次 VERIFIED + 指针前进（admin 视角任务成功——静默语义的挂账签核依据）
+    reindex = await _triggerReindex(client, catalog.id, key="reindex-versw-1")
+    assert await _runWorker() == "succeeded"
+    job = await dbSession.get(DocumentProcessingJob, reindex["jobId"])
+    assert job is not None
+    assert job.state == "SUCCEEDED"
+    runB2 = (
+        (
+            await dbSession.execute(
+                saSelect(DocumentIndexRun)
+                .where(DocumentIndexRun.version_id == versionB.id)
+                .order_by(DocumentIndexRun.run_no.desc())
+                .limit(1)
+            )
+        )
+        .scalars()
+        .one()
+    )
+    assert runB2.run_no == 2
+    assert (await _runState(runB2.id))[0] == INDEX_RUN_STATE_VERIFIED
+    assert await _pointerOf(catalog.id) == runB2.id
+
+
+@pytest.mark.asyncio
+async def test_rollback_unknown_catalog_returns_404(
+    client: AsyncClient,
+) -> None:
+    """F4：回退端点对不存在的 catalog ⇒ 404（ACL/存在性先行，admin 亦然）。"""
+    resp = await client.post(_ROLLBACK_PATH.format(catalogId=999999999), headers=ADMIN, json={})
+    assert resp.status_code == 404, resp.text

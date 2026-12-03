@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import logging
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Annotated
 
 from fastapi import Depends
@@ -55,6 +55,24 @@ def _getEmbeddingService():
 class RagError(Exception):
     """RAG 处理失败。"""
     pass
+
+
+def _asDate(value: str | date | None) -> date | None:
+    """``YYYY-MM-DD`` 字符串 → ``date``；空值/非法格式 ⇒ ``None``。
+
+    版本行的 ``effective_at`` 是 Date 列，而同步上传接口的 ``effectiveDate``
+    是查询参数（字符串）⇒ 落库前归一。非法值不抛（版本行是派生元数据，
+    不该因一个日期格式问题把整次上传打挂）。
+    """
+
+    if value is None or value == "":
+        return None
+    if isinstance(value, date):
+        return value
+    try:
+        return date.fromisoformat(str(value))
+    except ValueError:
+        return None
 
 
 def _filterHitsByType(
@@ -233,31 +251,13 @@ class RagService:
                 "embedding": emb,
             })
 
-        from app.infrastructure import database as dbModule
-        from app.services.document_index_service import runIndexInline
-
-        def writeV1() -> None:
-            try:
-                insertDocumentChunks(records)
-            except Exception as e:
-                raise RagError(f"Milvus 写入失败: {e}") from e
-
-        # 批 3a Task 6：写入走 index 编排——v1 只插不删原样保留在闭包里，
-        # 另落 index_run + v2 影子写。哨兵溯源：同步上传不建版本行/parse_run
-        # （内存解析直切无 DB blocks）⇒ v2 记录 version_id=0/parse_run_id=0/
-        # block_ids=""，DB index_run 行 version_id/parse_run_id=NULL。
-        await runIndexInline(
-            dbModule.getSessionFactory(),
-            writeV1=writeV1,
-            documentId=doc_id,
-            effectiveDate=effective_str,
-            securityLevel=security_level,
-            blocks=blocks,
-            chunks=chunks,
-            embeddings=embeddings,
-            versionId=None,
-            origin="SYNC",
-        )
+        # v1 写：同步契约「新文档只插不删」，记录逐字段不变（红线）。
+        # 位置保持在 catalog 之前：Milvus 失败时不留「目录已建、向量未写」的
+        # 半成品（内容哈希唯一索引会让重传撞 409，用户无法重试）。
+        try:
+            insertDocumentChunks(records)
+        except Exception as e:
+            raise RagError(f"Milvus 写入失败: {e}") from e
 
         # 6. 写入 document_catalog（幂等：若已存在则更新，否则创建）
         if not document_name:
@@ -270,7 +270,7 @@ class RagService:
         )
 
         if existing_doc is None:
-            await self._doc_svc.createDocument(
+            catalog = await self._doc_svc.createDocument(
                 session,
                 DocumentCreate(
                     document_id=doc_id,
@@ -296,7 +296,7 @@ class RagService:
             # 漏传了 actor —— updateDocument(session, id, dto, actor) 四个
             # 参数，只传三个必然 TypeError，又被下面的 except Exception: pass
             # 吞掉，所以这个分支在生产里从未真正生效过。两处一起修。
-            await self._doc_svc.updateDocument(
+            catalog = await self._doc_svc.updateDocument(
                 session,
                 existing_doc.id,
                 DocumentUpdate(
@@ -309,6 +309,38 @@ class RagService:
                 ),
                 actor=actor,
             )
+
+        # 6.5 批 3b Task 8：同步路径**真链**——版本行 + parse_run + document_block
+        #     ⇒ 版本化切分（block_ids 真链）⇒ v2 真链写 ⇒ 发布链 VERIFIED ⇒
+        #     catalog 指针 ⇒ v2 态可检索。
+        #     批 3a 的哨兵内联路径已下线：哨兵 run 被发布链防御拒绝 ⇒ 指针永远
+        #     NULL ⇒ 同步上传的文档（含 A5 语料）在 v2 态永远检索不到。
+        #     真链失败只 warning + 降级（v1 已写完，不阻塞上传）。
+        from app.services.document_sync_index_service import (
+            SyncVersionMeta,
+            runSyncChainForCatalog,
+        )
+
+        await runSyncChainForCatalog(
+            session,
+            catalog=catalog,
+            blocks=blocks,
+            chunks=chunks,
+            embeddings=embeddings,
+            documentId=doc_id,
+            effectiveDate=effective_str,
+            securityLevel=security_level,
+            version=SyncVersionMeta(
+                label=version,
+                sourceKey=storageUrl,
+                sha256=contentHash,
+                mimeType=mime_type,
+                fileSize=len(content),
+                effectiveAt=_asDate(effective_date),
+                createdBy=getattr(actor, "userId", None),
+            ),
+            origin="SYNC",
+        )
 
         logger.info(
             "RAG ingest done: doc=%s, filename=%s, chunks=%d",

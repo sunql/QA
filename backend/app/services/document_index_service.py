@@ -3,17 +3,17 @@
 三条 v1 写入路径共用本编排：
 
 - **Worker INDEX**（``runIndexForVersion``）：DB blocks 溯源（真实 version/parse_run/index_run 全链）；
-- **手动向量化 / 同步上传**（``runIndexInline``，Task 6）：内存解析直切，**无 DB blocks/parse_run** ⇒ 哨兵溯源——v2 记录（Milvus INT64 媒介，无 FK）以 ``parse_run_id=0`` / ``version_id=0``（无已发布版本时）/ ``block_ids=""``（Task 2 空串哨兵契约；多空块聚合的纯逗号 join 由 ``_normalizedBlockIds`` 归一回 ""）表达，DB ``index_run`` 行以 **NULL 溯源列**表达同款哨兵（RESTRICT FK 无法指向不存在的 id=0 行，造哨兵行会向目录列表注入幽灵文档 ⇒ 迁移 0189 放宽为可空；3b 判内联哨兵以 parse_run_id==0 优先）；
+- **同步上传 / 手动向量化**（批 3b Task 8 起走**真链**）：``document_sync_index_service`` 落 ``document_version`` + ``document_parse_run`` + ``document_block`` 后，经本模块的共享核（``openShadowRunGuarded`` / ``shadowWriteV2Guarded``）写 v2 并接发布链 ⇒ catalog 指针前进 ⇒ v2 态可检索。⚠️ 批 3a 的内联哨兵路径（``runIndexInline``：内存解析直切、无 DB 块 ⇒ ``parse_run_id=0``/``version_id=0``/``block_ids=""``）**已移除**：哨兵 run 被发布链防御拒绝（``ERROR_CODE_PUBLISH_SENTINEL_REJECTED``）⇒ 指针永远 NULL ⇒ v2 态永远检索不到（A5 语料即由此路径入库）。存量哨兵 run 行的防御仍在发布链保留；
 - **存量回填**（只写 v2，无 v1）：``document_backfill_service.runBackfillV2``（批 3b Task 1 迁出；共享核 ``splitAndOpenIndexRun``/``shadowWriteV2``/``markIndexRunFailed`` 仍由本模块提供）。
 
-- **v1 契约逐字段不变**：记录构造（``buildV1ChunkRecords``）与「先删后写」顺序原样自 ``document_worker`` 迁入 —— 检索 / A5 / 密级链零变化；内联路径的 v1 写由调用方以 ``writeV1`` 闭包原样传入（各自路径的调用序、删除键、异常包装逐字保留），编排只负责在其前后落 index_run 与影子写；
+- **v1 契约逐字段不变**：记录构造（``buildV1ChunkRecords``）与「先删后写」顺序原样自 ``document_worker`` 迁入 —— 检索 / A5 / 密级链零变化；各路径的 v1 写由调用方自己按既有契约调用（同步路径「只插不删」、手动路径「先删后写」），编排只负责 v2 侧；
 - **v2 影子写**：``splitIntoVersionedChunks``（新口径 chunk_id + block_ids 证据链）→ 落 ``document_index_run``（PENDING → WRITING → WRITTEN / FAILED）→ ``insertDocumentChunksV2``（确定性 vector_id，按 run 幂等）。v2 失败只落 FAILED + warning，**不阻塞 v1**（影子可重建）——含**前置段**（切分/落 run 的 DB 异常）：降级跳过 v2，v1 热路径零注入；
 - 无版本行的存量目录（Worker 路径）：无 parse_run / index_run 可挂 ⇒ 跳过 v2（v1 照旧）。
 - **悬挂清扫**（批 3b Task 6）：新 run 开启（``_openIndexRun``）时同版本遗留
   PENDING/WRITING 行统一标 FAILED（``INDEX_RUN_STALE_SUCCEDDED``，best-effort）——
   不扫全表（孤儿 sweep 归运维）；编排体 ``sweepStaleIndexRuns`` 住发布模块（红线）。
 
-**embedding 复用**：v2 分片来自同源块重切（Worker 路径为 DB 块镜像、内联路径为同一内存块），切分边界一致 ⇒ v1 已生成的 embeddings 按位复用（同文本重嵌入是纯浪费）。``_buildV2Records`` 以「数量一致 + 逐片文本相等」守卫这条隐含契约，不对齐宁可影子 FAILED，不写错位向量。
+**embedding 复用**：v2 分片来自同源块重切（Worker 路径为 DB 块镜像、同步路径为同源块落库后重切），切分边界一致 ⇒ v1 已生成的 embeddings 按位复用（同文本重嵌入是纯浪费）。``_buildV2Records`` 以「数量一致 + 逐片文本相等」守卫这条隐含契约，不对齐宁可影子 FAILED，不写错位向量。
 
 Milvus 函数与切分器**调用点经模块属性访问**（worker 同款）：测试对 ``milvus_client`` / ``chunk_splitter`` 模块属性的 monkeypatch 在调用时才解析，patch 语义与迁移前一致。
 """
@@ -21,7 +21,6 @@ Milvus 函数与切分器**调用点经模块属性访问**（worker 同款）�
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
 from typing import Any
 
 from sqlalchemy import select
@@ -58,10 +57,10 @@ V2_STATUS_WRITTEN = "WRITTEN"
 V2_STATUS_FAILED = "FAILED"
 V2_STATUS_SKIPPED = "SKIPPED"
 
-#: 内联路径哨兵（v2 记录侧，Milvus INT64 媒介）：无 DB parse_run 可挂。
+#: 哨兵 parse_run_id（v2 记录侧，Milvus INT64 媒介）：无 DB parse_run 可挂。
+#: ⚠️ 批 3b Task 8 起**不再产出**该哨兵（同步路径改走真链）；常量保留供
+#: 发布链防御（哨兵 run 拒绝发布）与存量哨兵行识别使用。
 SENTINEL_PARSE_RUN_ID = 0
-#: 内联路径哨兵（v2 记录侧）：无已发布版本（同步上传恒此值）。
-SENTINEL_VERSION_ID = 0
 
 
 async def runIndexForVersion(
@@ -84,7 +83,7 @@ async def runIndexForVersion(
     indexRunId: int | None = None
     versionedChunks: list[VersionedChunk] = []
     if hasVersion:
-        indexRunId, versionedChunks = await _openShadowRunGuarded(
+        indexRunId, versionedChunks = await openShadowRunGuarded(
             session_factory, origin=jobId, versionId=versionId, parseRunId=parseRunId
         )
         # 前置段异常已降级（warning + 无 run 可继续）⇒ 本次按 SKIPPED 处理，
@@ -103,7 +102,7 @@ async def runIndexForVersion(
     if not hasVersion:
         return {"indexRunId": None, "writtenCount": 0, "v2Status": V2_STATUS_SKIPPED}
 
-    written, status = await _shadowWriteV2Guarded(
+    written, status = await shadowWriteV2Guarded(
         session_factory,
         origin=jobId, snapshot=snapshot, chunks=chunks, embeddings=embeddings,
         versionedChunks=versionedChunks, indexRunId=indexRunId, parseRunId=parseRunId,
@@ -111,7 +110,7 @@ async def runIndexForVersion(
     return {"indexRunId": indexRunId, "writtenCount": written, "v2Status": status}
 
 
-async def _shadowWriteV2Guarded(
+async def shadowWriteV2Guarded(
     session_factory: async_sessionmaker[AsyncSession],
     *,
     origin: Any,
@@ -143,89 +142,8 @@ async def _shadowWriteV2Guarded(
         return 0, V2_STATUS_FAILED
 
 
-async def runIndexInline(
-    session_factory: async_sessionmaker[AsyncSession],
-    *,
-    writeV1: Callable[[], Any],
-    documentId: str,
-    effectiveDate: str,
-    securityLevel: str,
-    blocks: list[Any],
-    chunks: list[Any],
-    embeddings: list[Any],
-    versionId: int | None = None,
-    origin: str = "INLINE",
-) -> dict[str, Any]:
-    """内联路径（手动向量化 / 同步上传）：v1 写（调用方闭包，契约原样）+ 哨兵影子写。
-
-    无 job/snapshot/DB blocks——切分输入是调用方刚解析的**内存块**（``block_id`` 全哨兵 ``""``）。``writeV1`` 闭包保留各路径 v1 调用序/记录/异常包装逐字不变；闭包失败 ⇒ 已建 index_run 标 ``INDEX_V1_WRITE_FAILED`` 后原样上抛。哨兵溯源与「v2 绝不注入调用方」契约见模块 docstring。返回 ``{"indexRunId", "writtenCount", "v2Status"}``（v2 写入条数口径）。
-    """
-
-    indexRunId, versionedChunks = await _openInlineShadowRunGuarded(
-        session_factory, origin=origin, versionId=versionId,
-        blocks=blocks, documentId=documentId,
-    )
-    try:
-        writeV1()
-    except Exception:
-        if indexRunId is not None:
-            await markIndexRunFailed(
-                session_factory, indexRunId=indexRunId, errorCode=ERROR_CODE_V1_WRITE
-            )
-        raise
-
-    if indexRunId is None:
-        return {"indexRunId": None, "writtenCount": 0, "v2Status": V2_STATUS_SKIPPED}
-
-    written, status = await _inlineShadowWriteV2Guarded(
-        session_factory, origin=origin, documentId=documentId,
-        effectiveDate=effectiveDate, securityLevel=securityLevel,
-        chunks=chunks, embeddings=embeddings, versionedChunks=versionedChunks,
-        indexRunId=indexRunId, versionId=versionId,
-    )
-    return {"indexRunId": indexRunId, "writtenCount": written, "v2Status": status}
-
-
-async def _inlineShadowWriteV2Guarded(
-    session_factory: async_sessionmaker[AsyncSession],
-    *,
-    origin: str,
-    documentId: str,
-    effectiveDate: str,
-    securityLevel: str,
-    chunks: list[Any],
-    embeddings: list[Any],
-    versionedChunks: list[VersionedChunk],
-    indexRunId: int,
-    versionId: int | None,
-) -> tuple[int, str]:
-    """内联 v2 影子写 + 记账层兜底：任何异常只 FAILED + warning（不注入调用方）。"""
-
-    snapshot = {
-        "document_id": documentId,
-        # v2 记录侧哨兵：无已发布版本 ⇒ 0（DB 行侧为 NULL，见模块 docstring）
-        "version_id": versionId if versionId is not None else SENTINEL_VERSION_ID,
-        "effective_date": effectiveDate,
-        "security_level": securityLevel,
-    }
-    try:
-        return await shadowWriteV2(
-            session_factory,
-            origin=origin, snapshot=snapshot, chunks=chunks, embeddings=embeddings,
-            versionedChunks=versionedChunks, indexRunId=indexRunId,
-            parseRunId=SENTINEL_PARSE_RUN_ID,
-        )
-    except Exception as exc:  # noqa: BLE001 —— 记账层异常也绝不注入 v1 已完成的流程
-        logger.warning(
-            "v2 影子收尾异常（内联路径，不阻塞调用方）：origin=%s indexRunId=%s"
-            " err=%r",
-            origin, indexRunId, exc,
-        )
-        return 0, V2_STATUS_FAILED
-
-
 # ---------------------------------------------------------------------------
-# 影子前置段共享件（Worker / 内联 / 回填三路径）
+# 影子前置段共享件（Worker / 同步真链 / 回填三路径）
 # ---------------------------------------------------------------------------
 
 
@@ -237,7 +155,7 @@ async def splitAndOpenIndexRun(
 ) -> tuple[int, list[VersionedChunk]]:
     """前置段共享件：DB 块重切 + 落 index_run（split→open 同序两调用单点化）。
 
-    Worker 影子路径（``_openShadowRunGuarded`` 包降级）与回填路径（``document_backfill_service.runBackfillV2`` 直接消费，**异常不降级**——回填没有 v1 热路径要保护，前置失败直接上抛、脚本计入 failed）共用本序。跨模块共享件 ⇒ 公开命名（批 3b Task 1）。
+    Worker 影子路径（``openShadowRunGuarded`` 包降级）与回填路径（``document_backfill_service.runBackfillV2`` 直接消费，**异常不降级**——回填没有 v1 热路径要保护，前置失败直接上抛、脚本计入 failed）共用本序。跨模块共享件 ⇒ 公开命名（批 3b Task 1）。
     """
 
     versionedChunks, runNo = await _splitVersionedChunks(
@@ -348,7 +266,7 @@ async def _loadSplitSources(
     return sources
 
 
-async def _openShadowRunGuarded(
+async def openShadowRunGuarded(
     session_factory: async_sessionmaker[AsyncSession],
     *,
     origin: Any,
@@ -421,74 +339,6 @@ async def _splitVersionedChunks(
         sources, versionId=versionId, runNo=runNo
     )
     return chunks, runNo
-
-
-def _splitInlineVersionedChunks(
-    blocks: list[Any],
-    *,
-    versionId: int | None,
-    runNo: int,
-) -> list[VersionedChunk]:
-    """内存块 → 版本化切分；``block_id`` 全哨兵 ``""``（无 DB 块可挂）。
-
-    输入块与调用方 v1 ``split_by_paragraphs`` 同源同序 ⇒ 切分边界一致，``_assertChunksAligned`` 的对齐守卫因此可复用 v1 embedding。调用点经 ``chunk_splitter`` 模块属性访问（monkeypatch 语义，见模块 docstring）。
-    """
-
-    from app.services import chunk_splitter
-
-    sources = [
-        SplitSource(
-            block_id="",  # 哨兵：内联路径无 DB 块（Task 2 空串契约）
-            text=block.text,
-            page_number=block.page_number,
-            section_name=block.section_name,
-            paragraph_no=block.paragraph_no,
-        )
-        for block in blocks
-    ]
-    return chunk_splitter.splitIntoVersionedChunks(
-        sources,
-        versionId=versionId if versionId is not None else SENTINEL_VERSION_ID,
-        runNo=runNo,
-    )
-
-
-async def _openInlineShadowRunGuarded(
-    session_factory: async_sessionmaker[AsyncSession],
-    *,
-    origin: str,
-    versionId: int | None,
-    blocks: list[Any],
-    documentId: str,
-) -> tuple[int | None, list[VersionedChunk]]:
-    """内联影子前置段（内存块切分 + 落哨兵 index_run）；异常降级跳过 v2。
-
-    与 Worker 形态同款守卫（``_openShadowRunGuarded``）：任何异常 warning + 返回 ``(None, [])`` ⇒ 调用方按 SKIPPED 处理、v1 照旧——前置失败绝不注入 v1 热路径。比 Worker 段短（无 DB 块读取），守卫形态保持一致。
-    """
-
-    try:
-        runNo = await _latestRunNo(session_factory, versionId=versionId) + 1
-        versionedChunks = _splitInlineVersionedChunks(
-            blocks, versionId=versionId, runNo=runNo
-        )
-        indexRunId = await _openIndexRun(
-            session_factory,
-            versionId=versionId,
-            parseRunId=None,  # 哨兵 run：无 DB parse_run（迁移 0189 可空）
-            runNo=runNo,
-            expectedCount=len(versionedChunks),
-        )
-        return indexRunId, versionedChunks
-    except Exception as exc:  # noqa: BLE001 —— 影子前置失败必须与 v1 隔离
-        logger.warning(
-            "v2 前置段失败（内联），本次跳过影子写（v1 照旧）：origin=%s"
-            " document=%s versionId=%s err=%r",
-            origin,
-            documentId,
-            versionId,
-            exc,
-        )
-        return None, []
 
 
 def _assertChunksAligned(

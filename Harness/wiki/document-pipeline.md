@@ -19,7 +19,7 @@
 | 批 2b-iii-a | Excel 作业指导书基础设施：DrawingML 绘图提取器 + 四契约表（0182/0183/0184）+ 媒体 MinIO 哈希存储 + sidecar `/ocr-image` + BIFF8 `/convert-xls` + 五样本逐样本验收 | ✅ 已合 main `2e97ecf0`（结构验收见 `sample_report.py`；A5 不回退） |
 | 批 2b-iii-b | 声明式模板配置（`workbook_template` 0185 三版式种子）+ 问题代码（`workbook_issue` 0186 六码）+ Worker 自动关联 + 复核 API（CAS）+ 最小复核页 + 五样本金标准验收 | 🟡 本分支实施完成（五样本全实证；A5 hit@3=0.9877；详见下文） |
 | 批 3a | 版本化向量底座：集合名 SSOT + 测试隔离闸门（G7）+ 切分器版本化（chunk_id 稳定口径 + block_ids 真链）+ `document_index_run`（0188/0189）+ `document_embeddings_v2` 集合与 V2 函数 + Worker/内联/回填三路径影子写 + 存量回填脚本 | 🟡 本分支实施完成（v1 行为零变化、v2 影子写；真实栈冒烟 + 回填实证；详见下文） |
-| 批 3b | 检索切换 v2 + 回退 + 双读迁移 + 本批挂账（index_service 拆分 / sweep / REINDEX 语义） | ⬜ |
+| 批 3b | 发布与检索切换 v2：发布链（对账→VERIFIED→指针 CAS→保留 2 清理）+ 检索开关 v1\|v2（指针 fail-closed 过滤）+ REINDEX_INDEX/回退 + 台账收尾（回填谓词/删除清 v2/sweep/构建雷） | 🟡 本分支实施完成（容器冒烟全链 + A5 v2 态切换验证；详见下文） |
 
 ## 数据模型（迁移 0175-0181）
 
@@ -369,7 +369,7 @@ auto_id、chunk↔block 断链」升级为版本化集合，**同时 v1 行为�
 | 路径 | 入口 | v1 | v2 |
 |---|---|---|---|
 | Worker INDEX（换版重索引） | `runIndexForVersion` | 删旧写新照旧（租约复检+契约红线，切分/embedding 留 worker 原位） | **读 DB blocks**（按 parse_run）走版本化切分 ⇒ block_ids 真链；对齐守卫（数量/逐片文本 zip strict）防 DB 块先修订后切分的错位 ⇒ v2 FAILED |
-| 内联（手动向量化 / 同步上传） | `runIndexInline` | 调用方 `writeV1` 闭包回传（逐字保留） | 哨兵影子写（block_ids=""、无 parse_run；手动路径 version_id 挂真值）；前置段 `_openInlineShadowRunGuarded` 异常隔离——**v1 热路径零注入** |
+| 同步上传 / 手动向量化（**批 3b Task 8 起真链**） | `document_sync_index_service.runSyncChainForCatalog` | 调用方自己按既有契约写（同步路径「只插不删」、手动路径「查→删→写」）——位置与调用序逐字不动 | **真链**：落版本行 + parse_run + document_block（落块口径与 Worker 同一份实现 `document_parse_persistence.persistParseRun`）⇒ 读 DB blocks 版本化切分 ⇒ 真 version_id/parse_run_id/block_ids ⇒ 发布链 VERIFIED ⇒ catalog 指针 ⇒ **v2 态可检索**；真链失败只 warning + 降级（不阻塞 v1） |
 | 存量回填 | `runBackfillV2`（CLI `python -m scripts.backfill_document_embeddings_v2`，`--dry-run` / `--catalog-id`） | 无 | 从 DB blocks 重嵌入（复用 `_splitVersionedChunks/_openIndexRun/_shadowWriteV2` 零复制）；无 blocks 记待补（reason 三码）；`_hasWrittenRun` 幂等跳过；`ai_context_enabled=False` 不回填（省额度）；前置段失败不降级（回填无 v1 热路径） |
 
 **影子写语义**：v2 写失败不阻塞 v1（index_run FAILED + warning，worker 任务仍 SUCCEEDED）；
@@ -399,12 +399,135 @@ WRITTEN 15/15（v2 `v19r1s0001`/`b_1_0001`）；对 284 实跑 skippedWritten=1�
   时 `vector_id in expr` 可能触限（届时按 index_run_id 删）；waitForLoad 建议 True；token 计量
   未落计量表（全仓欠账统一补）。
 
+## 发布与检索切换（批 3b，本分支）
+
+**目标**：v2 从影子转为可发布、可检索、可回退——批次经发布链对账晋升 VERIFIED 并切
+catalog 批次指针；检索开关 `DOCUMENT_VECTOR_COLLECTION=v1|v2`（默认 v1 = 部署日行为
+逐字节不变）；A5 对基线零退步是切换验收口径。
+
+### 发布链（`document_index_publish_service.py`，366 行）
+
+- `verifyAndPublishIndexRun(session_factory, *, indexRunId, catalogId)`：对账
+  （`queryDocumentChunksV2` 按 run 计数 == expected_count + 抽样可读；3 次退避 ×2.5s 兜
+  Milvus Bounded 快照窗口）→ 同事务 VERIFIED + **指针 CAS** → 保留 `RETAINED_VERIFIED_RUNS=2`
+  清理（窗口外最旧 RETIRED + 逐 run `deleteDocumentChunksV2ByRun`；指针所在批次豁免）。
+  **全守卫绝不抛**——发布链异常不回灌 v1 热路径；对账不齐保持 WRITTEN + error_code
+  可重入重发布；哨兵 run（parse_run_id NULL）发布防御 FAILED。
+- **指针 CAS 守卫（关键裁决）**：`_PUBLISH_POINTER_SQL` 双谓词——版本守卫对齐
+  **`MAX(document_version.id)`** 子查询（首发放行/换版 B 放行/旧版本 run 晚到拦/REINDEX
+  放行；批 1 的 `published_version_id` 等值形态在 INDEX 段首发时恒假 ⇒ 首个批次永远发不出去，
+  换版时指针永久搁浅在旧批次）+ 前进守卫 `published_index_run_id IS NULL OR <= :run_id`
+  （指针只随 run id 单调前进，`<=` 使重发布幂等）。Worker INDEX 段 `v2Status==WRITTEN`
+  后调用；调用点红线不破。
+
+### 检索开关 + v2 检索路径（`rag_service.searchDocuments` 一处分叉）
+
+- 开关：config `documentVectorCollection`（默认 `v1`；validator 越界 fail-fast）。
+  v1 代码体逐字未动（可执行体逐字节一致机械验证）；v2 态新语义：
+  - `searchDocumentChunksV2`：HNSW 参数/密级 expr 与 v1 同源平移（`_securityExpr` 共用）；
+    全 14 标量字段直出；rag 层输出比 v1 多 `index_run_id` 溯源字段（纯增量）。
+  - **批次过滤 fail-closed（宁空勿错）**：命中行 `index_run_id` 必须 == 该文档
+    `catalog.published_index_run_id`（批量回查非 N+1）——指针 NULL / 无 catalog 行 /
+    过期批次 / 无 session 一律丢弃；保留数 < topK 半数且有丢弃 ⇒ `批次过滤丢弃过多`
+    warning（cutover 监控位）。候选 WRITTEN 批次不承担检索（对账未过）。
+  - 运维口径：**开关直切前必须「全量回填 + 发布链跑过一遍」**（覆盖率看指针列）；
+    一键回退 = 改回 v1。
+- milvus_client 1025→727：document v1+v2 检索段迁 `milvus_document_search.py`（453 行），
+  契约名留 milvus_client 命名空间（re-export 保 monkeypatch 面）；`refreshDocumentCollection`
+  留守原文件（测试模块级 global 解析依赖）。
+
+### REINDEX_INDEX + 回退
+
+- **迁移 0191**：`document_processing_job.kind`（FULL/INDEX_ONLY，server_default 回填；
+  CHECK 与 ORM 逐字对称）。既有 `REINDEX` 保持完整管线语义（批 2a 审计链断言依赖，
+  零断言改动红线）；INDEX-only = 新 kind **`REINDEX_INDEX`**（HTTP Literal 扩三值；
+  读最新 READY parse_run 的 DB blocks → 切分 → embedding → INDEX → 发布链全链一致；
+  不新建 parse_run）。**产品签核挂账**：UI 是否采纳 `REINDEX_INDEX`（或授权改批 2a
+  断言把 `REINDEX` 改为只跑 INDEX）；附发现：REINDEX_INDEX 恒取当前活动版本，
+  换版后对旧版本触发不可达。
+- **回退**：`POST /api/v1/documents/{id}/index-runs/rollback`（admin，双注册）。
+  缺省目标 = 指针外最近 VERIFIED 批次；显式目标须 VERIFIED（RETIRED ⇒ 409——v2 数据
+  已按 run 删除，复活只会得到空批次；WRITTEN/FAILED 同拒）；指针 CAS
+  `IS NOT DISTINCT FROM :expected`（与前进守卫方向相反，只认当前指针值）；不删新批次。
+  ⚠️ 回退后状态**粘性**：再前进需 run id 更大的新批次（`<=` 守卫对更小 run id 恒假）。
+
+### 台账收尾（T6，3a 挂账逐项）
+
+- 回填幂等谓词加 `parse_run_id IS NOT NULL`——哨兵 WRITTEN run 不作幂等凭据，
+  版本照常走真链重嵌入（哨兵 run 发布链防御性拒绝、对检索永远不可达）；
+  reason 码 `skipped_sentinel_run` = 哨兵行被跳过（非「跳过回填」）。
+- `deleteDocument` 清 v2 影子：Milvus 侧按 `document_id` 反查全部 index_run（含哨兵
+  DB 无行形态）逐 run 删；失败 warning + 审计标记不阻塞 DB 删除。
+- sweep：`sweepStaleIndexRuns` 落 publish_service，`_openIndexRun` 三路径共经——悬挂
+  PENDING/WRITING 行标 FAILED + `INDEX_RUN_STALE_SUCCEDDED`（**拼写按 brief 逐字，
+  消费方勿"修正"**）；哨兵 run 不清扫（NULL 版本跨文档共享序列）。
+- `.dockerignore` 实修仓库根加 `backups/`（47G build context 之首恶）+ 构建雷五步
+  手法入 `operations-runbook.md`（buildx 镜像源黑洞 + 本地 registry 承接）。
+
+### 同步路径真链化（T8，同步上传 / 手动向量化）
+
+**根因（协调员独立核实）**：批 3a 的同步路径走 `runIndexInline`——内存解析直切、
+**不落** `document_block`、**不建** `document_parse_run` ⇒ v2 侧只产**哨兵 run**
+（parse_run_id=NULL、version_id=NULL、block_ids=""）⇒ 发布链对哨兵 run **防御拒绝**
+（`ERROR_CODE_PUBLISH_SENTINEL_REJECTED`）⇒ `catalog.published_index_run_id` 永远
+NULL ⇒ 检索 v2 态按指针 fail-closed ⇒ **同步上传的文档在 v2 态永远检索不到**
+（A5 语料 55 篇 DOC-EVAL-* 正是经 `ingestDocument` 入库 ⇒ v2 态必然全空）。
+
+**裁决（用户）**：同步路径也落**真链**，不绕开发布链守卫。
+
+- 新模块 `document_sync_index_service.py`（316 行）：
+  `ensureSyncVersion`（版本行；复用**最新**一行 ⇒ version_id 恒等于
+  `MAX(document_version.id)` ⇒ 指针 CAS 的版本守卫必过；无版本行则建
+  version_no=1 的 PUBLISHED 行并立设 `catalog.published_version_id`）→
+  `persistSyncParseRun`（落 parse_run + 块）→ `runSyncIndexChain`
+  （复用 `openShadowRunGuarded` / `shadowWriteV2Guarded` / `verifyAndPublishIndexRun`
+  **零复制**）⇒ VERIFIED + 指针。
+- 落块口径**同一份实现**：Worker 的 `_persistParseRun` 提取为共享件
+  `document_parse_persistence.persistParseRun`（Worker 侧保留同名薄封装，
+  既有测试导入面不变）——「照抄第二份」迟早漂移。
+- **v1 契约红线不动**：同步路径仍「只插不删」、手动路径仍「查→删→写」，记录
+  字段集合与旧口径 `chunk-{seq}` 逐字不变；**写入位置不变**（catalog 之前）。
+- 哨兵内联路径 `runIndexInline` **已移除**（连带 `_openInlineShadowRunGuarded` /
+  `_splitInlineVersionedChunks` / `_inlineShadowWriteV2Guarded` /
+  `SENTINEL_VERSION_ID`）；发布链的哨兵防御**保留**（存量哨兵 run 仍被拒）。
+- **时序偏离（相对 Worker）**：Worker 是「落 parse_run → v1 写 → v2 写」，同步
+  路径是「v1 写 → catalog → 版本/parse_run → v2 写」——因 `document_catalog` 行
+  在 v1 写**之后**才建（先建目录再写向量会让 Milvus 失败留下半成品，且内容哈希
+  唯一索引会让重传撞 409 ⇒ 用户无法重试）。
+- 失败面：真链任一段失败 ⇒ warning + 降级，**不阻塞 v1**（影子可重建）。
+
+
+
+镜像重建（runbook 手法 BUILD_EXIT=0）+ backend/document-worker recreate；镜像 grep
+`verifyAndPublishIndexRun`/`searchDocumentChunksV2`/`rollbackToVerifiedRun`/0190/0191 全命中。
+上传真实 xlsx（临时账号 smoke_b3b，AUTO）⇒ job SUCCEEDED，**index_run WRITTEN→VERIFIED
+41/41，catalog.published_index_run_id=7**（发布链在 Worker 主路径真跑）；开关切 v2
+（容器 env 临时注入 + recreate）⇒ `POST /documents/search` 命中该文档且带
+`index_run_id=7`（v2 检索真生效）；切回 v1 ⇒ 命中恢复 `chunk-0` 旧口径无溯源字段。
+删除文档 204 ⇒ DB 级联清 + v1 清零 + **v2 影子清零（T6 删除清影子真栈实证）**。
+
+### A5 切换验证（v2 态，Task 7）
+
+待填（两次 run 数字对照基线 `run-20261201T061314Z.json`）。
+
+### 已知挂账（后续批次）
+
+- worker 894 行顶格（`_executePipeline`/快照装载迁出瘦身下批做）；document_index_service
+  800 封顶。
+- 回退后状态粘性（见上）；REINDEX_INDEX 换版后对旧版本不可达（per-version 触发面待需求）。
+- sweep 与 `_completeIndexRun` 低概率终态互盖（error_code 可能残留）；v2 反查 16384
+  单文档上限（均安全侧）。
+- **回填 ≠ 发布（运维时序）**：存量目录覆盖率 = 「回填 → 显式重发布（或等下次 INDEX）→
+  指针前进」全链完成后的指针覆盖数；只回填不发布时 v2 检索仍为空。
+- 挂账 Low 台账见变更记录 `Harness/changes/2026-12-03-batch3b-publish-and-retrieval-cutover/summary.md` §9。
+
 ## 明确不做 / 后续
 
 Milvus 工步/缺陷/检验片段与问答闭环（2b-iii-c）、发布确认与业务生效日期校验、LLM 辅助版式/字段
 识别、OFD/印章/邮件（盲区 ★）、完整复核工作台（批量队列/多文档/权限分级）、BIFF8 原生绘图提取器、
 大表行段切块、CANDIDATE 自动过期、MinerU 第三候选、B4 样板去重（批 3 后）、C1 合同要素抽取
-（批 4 前置）、复核门控主链（2b/3 演进）、检索切换 v2 + 双读迁移（批 3b，底座已由批 3a 落地）。
+（批 4 前置）、复核门控主链（2b/3 演进）、v1 集合下线与双读迁移收尾（批 3c/后续——v1/v2 双写
+维持至 v2 观察期结束，v1 删除不在本批）。
 
 ## 关联
 

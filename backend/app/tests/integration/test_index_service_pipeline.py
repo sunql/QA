@@ -833,11 +833,13 @@ async def test_v2_full_field_roundtrip_against_real_milvus(
 
 
 # ---------------------------------------------------------------------------
-# Task 6：手动向量化 / 同步上传路径影子写 v2（哨兵溯源）
+# Task 8：手动向量化 / 同步上传路径 v2 **真链**（版本 + parse_run + 块 + 指针）
 #
-# 两条路径内存解析直切：无 DB blocks / parse_run ⇒ 哨兵溯源——
-# v2 记录（Milvus INT64 媒介）以 parse_run_id=0 / version_id=0 / block_ids=""
-# 表达；DB index_run 行以 NULL 表达（FK 无法指向不存在的 id=0）。
+# 批 3a 的哨兵内联路径（无 DB blocks/parse_run ⇒ parse_run_id=0 / version_id=0 /
+# block_ids=""）已下线：哨兵 run 被发布链防御拒绝 ⇒ catalog 指针永远 NULL ⇒
+# v2 态永远检索不到（A5 语料即由此路径入库）。两条同步路径现落真链——
+# 版本行 + parse_run + document_block ⇒ 版本化切分 ⇒ v2 真链写 ⇒ 发布链
+# VERIFIED ⇒ 指针 ⇒ v2 态可检索。
 # ---------------------------------------------------------------------------
 
 
@@ -851,18 +853,45 @@ async def _uploadSync(client: AsyncClient, *, filename: str) -> dict:
     return resp.json()
 
 
-async def _loadSentinelIndexRun(
+async def _loadCatalogId(
+    factory: async_sessionmaker[AsyncSession], documentId: str
+) -> int:
+    """按业务编号取 catalog 行 id（同步上传回执只回 document_id）。"""
+
+    async with factory() as session:
+        catalog = (
+            (
+                await session.execute(
+                    select(DocumentCatalog).where(
+                        DocumentCatalog.document_id == documentId
+                    )
+                )
+            )
+            .scalars()
+            .one()
+        )
+        return catalog.id
+
+
+async def _loadLatestIndexRun(
     factory: async_sessionmaker[AsyncSession],
+    *,
+    catalogId: int,
 ) -> DocumentIndexRun:
-    """唯一一行 NULL 溯源哨兵 index_run（每测试 TRUNCATE ⇒ 无串扰）。"""
+    """目录下最新 index_run（真链：version_id 非 NULL，哨兵 run 不再产生）。"""
 
     async with factory() as session:
         return (
             (
                 await session.execute(
-                    select(DocumentIndexRun).where(
-                        DocumentIndexRun.version_id.is_(None)
+                    select(DocumentIndexRun)
+                    .join(
+                        DocumentVersion,
+                        DocumentIndexRun.version_id == DocumentVersion.id,
                     )
+                    .where(DocumentVersion.catalog_id == catalogId)
+                    .order_by(DocumentIndexRun.id.desc())
+                    .limit(1)
                 )
             )
             .scalars()
@@ -870,13 +899,31 @@ async def _loadSentinelIndexRun(
         )
 
 
+async def _loadBlocks(
+    factory: async_sessionmaker[AsyncSession], parseRunId: int
+) -> list[DocumentBlock]:
+    """parse run 的块行（版本化切分 block_ids 证据链的载体）。"""
+
+    async with factory() as session:
+        return list(
+            (
+                await session.execute(
+                    select(DocumentBlock)
+                    .where(DocumentBlock.parse_run_id == parseRunId)
+                    .order_by(DocumentBlock.block_no)
+                )
+            )
+            .scalars()
+            .all()
+        )
+
+
 @pytest.mark.integration
-async def test_manual_vectorize_writes_sentinel_shadow_run(
+async def test_manual_vectorize_writes_real_chain_shadow_run(
     client: AsyncClient, asyncEnabled: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """手动向量化：v1 契约（query→delete→insert）逐字段不变 + index_run
-    WRITTEN + v2 哨兵溯源（block_ids=""、parse_run_id=0；有已发布版本 ⇒
-    version_id 挂真值、DB 行 parse_run_id=NULL）。"""
+    """手动向量化：v1 契约（query→delete→insert）逐字段不变 + **真链** index_run
+    （真 version_id / 真 parse_run_id / 真 block_ids）+ 发布链 VERIFIED + 指针。"""
 
     from app.services.document_vectorize_service import vectorizeDocument
 
@@ -922,45 +969,43 @@ async def test_manual_vectorize_writes_sentinel_shadow_run(
     }
     assert all(set(r) == expectedKeys for r in capture["v1Records"])
 
+    # 真链产物：新的 parse_run（run_no=2）+ 块行 + index_run（run_no=2）
+    _, _, parseRun, run = await _loadChain(factory, receipt["id"])
+    assert parseRun.run_no == 2  # Worker INDEX 已建 run_no=1
+    assert run.run_no == 2
+    assert run.version_id == version.id  # 真版本（非哨兵 NULL）
+    assert run.parse_run_id == parseRun.id  # 真 parse_run（非哨兵 NULL）
+    assert run.state == INDEX_RUN_STATE_VERIFIED  # 发布链对账通过 ⇒ VERIFIED
+    assert run.written_count == run.expected_count == 2
+
+    blocks = await _loadBlocks(factory, parseRun.id)
+    assert [b.block_id for b in blocks] == ["b_2_0001", "b_2_0002", "b_2_0003"]
+
     records = capture["v2Records"]
     assert len(records) == 2
     first = records[0]
-    assert first["version_id"] == version.id  # 有已发布版本 ⇒ 挂真值
-    assert first["parse_run_id"] == 0  # 哨兵：无 DB parse_run
-    assert first["block_ids"] == ""  # 两来源块均无 DB 块 ⇒ ("", "") 聚合归一空哨兵（终审 F2）
+    assert first["version_id"] == version.id  # 真版本
+    assert first["parse_run_id"] == parseRun.id  # 真 parse_run（非哨兵 0）
+    assert first["block_ids"] == "b_2_0001,b_2_0002"  # 真块证据链（非空哨兵）
     assert first["chunk_text"] == _CHUNK0_TEXT
     assert first["embedding"] == [0.1, 0.1]
     assert first["vector_id"] == f"i{first['index_run_id']}s0001"
-    assert records[1]["parse_run_id"] == 0
-    assert records[1]["block_ids"] == ""
-
-    # DB index_run：挂已发布版本（真值 FK）+ parse_run NULL 哨兵
-    async with factory() as session:
-        run = (
-            (
-                await session.execute(
-                    select(DocumentIndexRun)
-                    .where(DocumentIndexRun.version_id == version.id)
-                    .order_by(DocumentIndexRun.run_no.desc())
-                    .limit(1)
-                )
-            )
-            .scalars()
-            .one()
-        )
-    assert run.state == INDEX_RUN_STATE_WRITTEN
-    assert run.run_no == 2  # Worker INDEX 已建 run_no=1
-    assert run.parse_run_id is None  # DB 侧哨兵（NULL）；v2 记录侧为 0
-    assert run.written_count == run.expected_count == 2
+    assert records[1]["parse_run_id"] == parseRun.id
+    assert records[1]["block_ids"] == "b_2_0003"
     assert first["index_run_id"] == run.id
+
+    # 指针前进到本批次 ⇒ v2 态按指针可检索
+    async with factory() as session:
+        freshCatalog = await session.get(DocumentCatalog, receipt["id"])
+        assert freshCatalog.published_index_run_id == run.id
 
 
 @pytest.mark.integration
-async def test_sync_upload_writes_sentinel_shadow_run(
+async def test_sync_upload_writes_real_chain_index_run(
     client: AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """同步上传：v1 契约（只插不删）不变 + index_run WRITTEN（NULL 溯源哨兵）
-    + v2 记录 version_id=0 / chunk_id v0 前缀。"""
+    """同步上传：v1 契约（只插不删）不变 + **真链** index_run（真 version/parse_run
+    溯源）+ 落块真身 + 发布链 VERIFIED + catalog 指针（⇒ v2 态可检索）。"""
 
     capture = _stubExternalWorld(monkeypatch)
     factory = dbModule.getSessionFactory()
@@ -968,36 +1013,64 @@ async def test_sync_upload_writes_sentinel_shadow_run(
 
     assert capture["v1Events"] == [("insert", 2)]  # 同步契约：新文档只插不删
 
-    run = await _loadSentinelIndexRun(factory)
-    assert run.state == INDEX_RUN_STATE_WRITTEN
-    assert run.version_id is None  # 同步上传不建版本行 ⇒ DB 哨兵 NULL
-    assert run.parse_run_id is None
+    catalogId = await _loadCatalogId(factory, body["document_id"])
+    catalog, version, parseRun, run = await _loadChain(factory, catalogId)
+
+    # 真链：版本行 + parse_run + 块行
+    assert version.catalog_id == catalogId
+    assert parseRun.version_id == version.id
+    blocks = await _loadBlocks(factory, parseRun.id)
+    assert [b.block_id for b in blocks] == ["b_1_0001", "b_1_0002", "b_1_0003"]
+    assert [b.text for b in blocks] == [
+        "供应商A暂停采购通知",
+        "供应商B恢复供货计划",
+        "特此公告周知各部门",
+    ]
+
+    # index_run 挂真 version_id + 真 parse_run_id（非哨兵 NULL）
+    assert run.version_id == version.id
+    assert run.parse_run_id == parseRun.id
     assert run.run_no == 1
+    assert run.state == INDEX_RUN_STATE_VERIFIED  # 发布链对账通过 ⇒ VERIFIED
     assert run.written_count == run.expected_count == 2
+
+    # 指针指向本批次 ⇒ v2 态按指针可检索（否则 fail-closed 空结果）
+    async with factory() as session:
+        freshCatalog = await session.get(DocumentCatalog, catalogId)
+        assert freshCatalog.published_index_run_id == run.id
 
     records = capture["v2Records"]
     assert len(records) == 2
-    assert [r["chunk_id"] for r in records] == ["v0r1s0001", "v0r1s0002"]
+    assert [r["chunk_id"] for r in records] == [
+        f"v{version.id}r1s0001",
+        f"v{version.id}r1s0002",
+    ]
     assert body["document_id"] == records[0]["document_id"]
 
 
 @pytest.mark.integration
-async def test_sync_upload_v2_records_carry_sentinel_provenance(
+async def test_sync_upload_v2_records_carry_real_provenance(
     client: AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """哨兵语义用例：block_ids=""、parse_run_id=0、version_id=0 在 v2
-    record 里如实出现（3b 的 REINDEX 统一前，消费方可凭哨兵识别该批）。"""
+    """真链溯源：parse_run_id / version_id 为真值（非哨兵 0）、block_ids 非空。
+
+    哨兵语义（parse_run_id=0 / version_id=0 / block_ids=""）是批 3a 内联
+    路径的产物，已随真链下线——发布链对哨兵 run 防御拒绝 ⇒ 指针永远 NULL。
+    """
 
     capture = _stubExternalWorld(monkeypatch)
-    await _uploadSync(client, filename="供应商公告.txt")
+    factory = dbModule.getSessionFactory()
+    body = await _uploadSync(client, filename="供应商公告.txt")
+    catalogId = await _loadCatalogId(factory, body["document_id"])
+    _, version, parseRun, _ = await _loadChain(factory, catalogId)
 
     first, second = capture["v2Records"]
-    assert first["parse_run_id"] == 0
-    assert first["version_id"] == 0
-    assert first["block_ids"] == ""  # 两空块聚合 ("", "") 归一为 ""（终审 F2）
-    assert second["parse_run_id"] == 0
-    assert second["version_id"] == 0
-    assert second["block_ids"] == ""  # 单块 ⇒ ("",) → ""
+    assert first["parse_run_id"] == parseRun.id
+    assert first["version_id"] == version.id
+    assert first["block_ids"] == "b_1_0001,b_1_0002"  # 两块聚合
+    assert second["parse_run_id"] == parseRun.id
+    assert second["version_id"] == version.id
+    assert second["block_ids"] == "b_1_0003"  # 单块
     assert first["document_id"] == second["document_id"]
 
 
@@ -1005,7 +1078,7 @@ async def test_sync_upload_v2_records_carry_sentinel_provenance(
 async def test_sync_upload_v2_failure_marks_run_failed_and_v1_unaffected(
     client: AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """v2 影子写抛错 ⇒ index_run FAILED + v1 照常 + 上传照常 201（不阻塞）。"""
+    """v2 写抛错 ⇒ index_run FAILED + v1 照常 + 上传照常 201（不阻塞）。"""
 
     capture = _stubExternalWorld(monkeypatch, v2Error=RuntimeError("milvus v2 down"))
     factory = dbModule.getSessionFactory()
@@ -1013,11 +1086,14 @@ async def test_sync_upload_v2_failure_marks_run_failed_and_v1_unaffected(
 
     assert capture["v1Events"] == [("insert", 2)]  # v1 照常写入
     assert body["status"] == "ingested"
-    run = await _loadSentinelIndexRun(factory)
+    catalogId = await _loadCatalogId(factory, body["document_id"])
+    run = await _loadLatestIndexRun(factory, catalogId=catalogId)
     assert run.state == INDEX_RUN_STATE_FAILED
     assert run.error_code == "INDEX_V2_SHADOW_WRITE_FAILED"
     assert run.written_count == 0
     assert run.expected_count == 2
+    # 真链 run 仍有真溯源（parse_run_id 非 NULL）——失败的是写，不是链
+    assert run.parse_run_id is not None
 
 
 @pytest.mark.integration
@@ -1026,10 +1102,10 @@ async def test_sync_upload_v2_bookkeeping_db_failure_is_swallowed(
 ) -> None:
     """记账层 DB 异常（``_completeIndexRun`` 抛）⇒ 外层守卫吞掉，上传照常。
 
-    v2 写已成功、WRITTEN 落账时 DB 抖动：``_inlineShadowWriteV2Guarded``
+    v2 写已成功、WRITTEN 落账时 DB 抖动：``shadowWriteV2Guarded``
     只 warning + 返回 FAILED（``v2Status`` 调用方不消费），**不阻塞 v1
-    已写完的同步流**（否则 catalog 未建 ⇒ v1 向量孤儿）。index_run 账面
-    停在 WRITING——被吞异常的可观测终态（无 FAILED 标记可落）。
+    已写完的同步流**。index_run 账面停在 WRITING——被吞异常的可观测终态
+    （无 FAILED 标记可落）。
     """
 
     import app.services.document_index_service as svcModule
@@ -1045,7 +1121,8 @@ async def test_sync_upload_v2_bookkeeping_db_failure_is_swallowed(
 
     assert capture["v1Events"] == [("insert", 2)]  # v1 照写（零注入）
     assert body["status"] == "ingested"  # 上传成功（异常被外层守卫吞掉）
-    run = await _loadSentinelIndexRun(factory)
+    catalogId = await _loadCatalogId(factory, body["document_id"])
+    run = await _loadLatestIndexRun(factory, catalogId=catalogId)
     assert run.state == INDEX_RUN_STATE_WRITING  # 账面未推进的实际终态
     assert run.written_count == 0
     assert run.expected_count == 2

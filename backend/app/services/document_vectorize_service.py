@@ -21,9 +21,12 @@
 3. **失败不半途**：解析/embedding 失败 ⇒ 不删旧向量（避免把已有可检索的
    文档搞成「检索不到」）。
 
-批 3a Task 6：写入段走 ``document_index_service.runIndexInline`` 编排——
-v1 契约（查→删→写、记录逐字段）不变，另落 ``document_index_run`` + v2 影子
-写（哨兵溯源：本路径内存解析直切，无 DB blocks/parse_run）。
+批 3b Task 8：写入段走**真链**编排（``document_sync_index_service``）——
+v1 契约（查→删→写、记录逐字段）不变，另落 ``document_version`` +
+``document_parse_run`` + ``document_block`` ⇒ 版本化切分 ⇒ v2 真链写 ⇒ 发布链
+⇒ catalog 指针 ⇒ v2 态可检索。批 3a 的哨兵内联路径（无 DB 块 ⇒ parse_run_id=0
+/ block_ids=""）已下线：哨兵 run 被发布链防御拒绝 ⇒ 指针永远 NULL ⇒ 手动
+向量化的文档在 v2 态永远检索不到。
 """
 
 from __future__ import annotations
@@ -140,6 +143,7 @@ def _buildVectorizeRecords(
 
 
 async def _writeVectorsViaIndexRun(
+    session: AsyncSession,
     catalog: DocumentCatalog,
     *,
     effectiveDate: str,
@@ -149,20 +153,26 @@ async def _writeVectorsViaIndexRun(
     embeddings: list,
     records: list[dict],
 ) -> bool:
-    """v1 幂等写 + v2 影子写（``runIndexInline`` 编排）；返回 replaced。
+    """v1 幂等写 + v2 **真链**写（批 3b Task 8）；返回 replaced。
 
-    v1 闭包原样保留查→删→写调用序与删除键（v1 契约红线，**先删旧向量放在
-    最后**⇒ 中途失败不会把文档变成搜不到）；哨兵溯源契约见
-    ``runIndexInline`` docstring。
+    v1 契约红线：查→删→写调用序与删除键逐字保留（**先删旧向量放在最后**
+    ⇒ 中途失败不会把文档变成搜不到）。
+
+    v2 侧：批 3a 的哨兵内联路径（无 DB 块/parse_run ⇒ parse_run_id=0/
+    block_ids=""）已下线——哨兵 run 被发布链防御拒绝 ⇒ catalog 指针永远
+    NULL ⇒ 手动向量化的文档在 v2 态永远检索不到。现走真链：版本行 →
+    parse_run + document_block → 版本化切分 → v2 真链写 → 发布链 ⇒ 指针。
     """
 
-    from app.infrastructure import database as dbModule
     from app.infrastructure.milvus_client import (
         deleteDocumentChunks,
         insertDocumentChunks,
         queryDocumentChunks,
     )
-    from app.services.document_index_service import runIndexInline
+    from app.services.document_sync_index_service import (
+        SyncVersionMeta,
+        runSyncChainForCatalog,
+    )
 
     replaced = False
 
@@ -174,16 +184,26 @@ async def _writeVectorsViaIndexRun(
             deleteDocumentChunks(catalog.document_id)
         insertDocumentChunks(records)
 
-    await runIndexInline(
-        dbModule.getSessionFactory(),
-        writeV1=writeV1,
-        documentId=catalog.document_id,
-        effectiveDate=effectiveDate,
-        securityLevel=securityLevel,
+    writeV1()
+
+    await runSyncChainForCatalog(
+        session,
+        catalog=catalog,
         blocks=blocks,
         chunks=chunks,
         embeddings=embeddings,
-        versionId=catalog.published_version_id,
+        documentId=catalog.document_id,
+        effectiveDate=effectiveDate,
+        securityLevel=securityLevel,
+        version=SyncVersionMeta(
+            label=catalog.version or "v1.0",
+            sourceKey=catalog.storage_url,
+            sha256=catalog.content_hash,
+            mimeType=catalog.mime_type,
+            fileSize=catalog.file_size,
+            effectiveAt=catalog.effective_date,
+            createdBy=catalog.owner,
+        ),
         origin="MANUAL",
     )
     return replaced
@@ -229,6 +249,7 @@ async def vectorizeDocument(
         catalog, chunks=chunks, embeddings=embeddings
     )
     replaced = await _writeVectorsViaIndexRun(
+        session,
         catalog,
         effectiveDate=effectiveDate,
         securityLevel=securityLevel,

@@ -55,6 +55,42 @@ _audit = AuditService()
 _DEFAULT_LIMIT = 200
 _MAX_LIMIT = 1000
 
+#: v2 影子反查上限（对齐 ``milvus_client._MILVUS_QUERY_PAGE``；单个 document
+#: 的 chunk 数远低于该值，单次 query 即可取全 run 清单）
+_V2_SHADOW_QUERY_LIMIT = 16384
+
+
+def _deleteV2ShadowChunks(documentId: str) -> None:
+    """删除该文档在 v2 影子集合的全部记录（按 index_run 逐批清，批 3b Task 6）。
+
+    批 3a Task 8 冒烟挂账：删文档后 v2 影子按 run 悬挂（实测 42 条/文档），
+    且内联哨兵 run（``version_id`` NULL）在 DB 侧无法追链。v2 集合的删除
+    契约只到 run 级（``deleteDocumentChunksV2ByRun``）⇒ 以 ``document_id``
+    直查 v2 反查全部 index_run（**含哨兵 run**——v2 记录带 document_id），
+    逐 run 精确删除。调用方（``deleteDocument``）已包守卫：失败 warning +
+    审计标记，不阻塞 DB 删除。
+    """
+
+    from app.infrastructure.milvus_client import (
+        deleteDocumentChunksV2ByRun,
+        queryDocumentChunksV2,
+    )
+
+    records = queryDocumentChunksV2(
+        f'document_id == "{documentId}"',
+        outputFields=["index_run_id"],
+        limit=_V2_SHADOW_QUERY_LIMIT,
+    )
+    runIds = sorted(
+        {
+            int(record["index_run_id"])
+            for record in records
+            if record.get("index_run_id") is not None
+        }
+    )
+    for runId in runIds:
+        deleteDocumentChunksV2ByRun(runId)
+
 # document_catalog 上两把「唯一锁」的约束名，用于在 IntegrityError 里区分**哪把
 # 被撞了**。直接读 ``str(exc.orig)``：PG 唯一违例消息会带
 # ``duplicate key value violates unique constraint "uq_..."``，约束名就在里面。
@@ -305,11 +341,12 @@ class DocumentService:
     async def deleteDocument(
         self, session: AsyncSession, id: int, actor: CurrentUser
     ) -> None:
-        """删除文档：DB 行 + 关联（CASCADE）**+ Milvus 向量 chunk**。
+        """删除文档：DB 行 + 关联（CASCADE）**+ Milvus 向量 chunk（v1 + v2 影子）**。
 
         ⚠️ 向量必须一起删：只删 DB 行会让已删除文档的 chunk 继续被 RAG 检索到
         （知识泄漏 + 检索结果指向不存在的文档）。Milvus 不可用时**不阻断删除**
         （元数据是权威），但会记 ERROR 日志与审计标记 `vectorsDeleteFailed`。
+        v2 影子按该文档全部 index_run 清（含 DB 无行的哨兵 run，批 3b Task 6）。
         """
         entity = await self.getDocument(session, id)
         before_state = _entity_to_dict(entity)
@@ -318,6 +355,9 @@ class DocumentService:
             from app.infrastructure.milvus_client import deleteDocumentChunks
 
             deleteDocumentChunks(entity.document_id)
+            # 批 3b Task 6：v2 影子同清（按该文档全部 index_run，含哨兵 run）。
+            # 与 v1 同守卫：Milvus 失败只标记不阻塞 DB 删除（媒体失败语义）。
+            _deleteV2ShadowChunks(entity.document_id)
         except Exception:  # noqa: BLE001 - 向量库不可用不阻断元数据删除
             vectorsDeleteFailed = True
             logger.exception(

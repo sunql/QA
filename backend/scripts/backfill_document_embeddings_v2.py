@@ -9,7 +9,9 @@ Worker 影子写之前索引）没有 v2 数据。本脚本按用户裁决的回
   embedding → 写 v2，**只写 v2 不碰 v1**）；
 - 无 parse_run / 无 blocks（批 2a 前入库）⇒ 记「待补解析」清单跳过
   （这些文档需先重走解析管线，回填无源可切）；
-- 幂等（两层）：按 version 已有 WRITTEN index_run 跳过（不重复建 run）；
+- 幂等（两层）：按 version 已有**真链** WRITTEN index_run 跳过（不重复建
+  run；``parse_run_id IS NOT NULL``——内联哨兵 run 不算已回填，批 3b I3，
+  存在哨兵的版本照常重嵌入并以 ``skipped_sentinel_run`` 记账）；
   v2 侧 ``insertDocumentChunksV2`` 按 ``vector_id`` upsert 天然幂等（Task 4）；
 - embedding 走既有 provider（``EmbeddingService.embedWithUsage`` 批量）；
   失败 ⇒ index_run 终态 FAILED（``INDEX_V2_EMBED_FAILED``）+ 计入 failed，
@@ -57,13 +59,21 @@ EXIT_NO_CANDIDATES = 2
 REASON_NO_PUBLISHED_VERSION = "no_published_version"
 REASON_NO_PARSE_RUN = "no_parse_run"
 REASON_NO_BLOCKS = "no_blocks"
+#: 哨兵 WRITTEN run 记账原因码（批 3b I3）：内联批次（parse_run_id NULL）
+#: 不作为幂等凭据 ⇒ 被「跳过」的是**哨兵行**（不作已回填证据），该版本照常
+#: 走真链重嵌入；条目进 ``BackfillOutcome.sentinelSuperseded`` 供摘要可观测。
+REASON_SKIPPED_SENTINEL_RUN = "skipped_sentinel_run"
 
 _EMBEDDING_PROGRESS_EVERY = 20  # 每处理 N 个目录打一条进度日志
 
 
 @dataclass(frozen=True)
 class PendingEntry:
-    """待补解析清单条目（无 parse_run / 无 blocks，回填无源可切）。"""
+    """待补解析清单条目（无 parse_run / 无 blocks，回填无源可切）。
+
+    ``reason`` 亦承载哨兵接替记账（``skipped_sentinel_run``，进
+    ``sentinelSuperseded``）——同款三元组形状，不另设 dataclass。
+    """
 
     catalogId: int
     documentId: str
@@ -102,6 +112,9 @@ class BackfillOutcome:
     writtenChunks: int = 0
     #: 已有 WRITTEN run ⇒ 幂等跳过的目录数
     skippedWritten: int = 0
+    #: 存在哨兵 WRITTEN run（parse_run_id NULL）而被真链回填接替的目录清单
+    #: （reason=``skipped_sentinel_run``；哨兵行不作幂等凭据——批 3b I3）
+    sentinelSuperseded: tuple[PendingEntry, ...] = ()
     #: dry-run 模式下「将会回填」的目录数（不写任何数据）
     wouldBackfill: int = 0
     dryRun: bool = False
@@ -244,7 +257,13 @@ async def _resolveCandidate(
 async def _hasWrittenRun(
     session_factory: async_sessionmaker[AsyncSession], *, versionId: int
 ) -> bool:
-    """该版本是否已有 WRITTEN index_run（幂等跳过的判定谓词）。"""
+    """该版本是否已有**真链** WRITTEN index_run（幂等跳过的判定谓词）。
+
+    批 3b I3：谓词加 ``parse_run_id IS NOT NULL``——内联哨兵 run（手动向
+    化路径落的 NULL 行，3a Task 6）**不算已回填**：哨兵批次无 DB blocks
+    可溯源，且发布链对哨兵防御拒绝（``parse_run_id`` 0/NULL ⇒ FAILED），
+    永远发布不出去；留着它当幂等凭据会让版本永远进不了真链。
+    """
 
     from app.domain.document_pipeline_models import (
         INDEX_RUN_STATE_WRITTEN,
@@ -259,6 +278,39 @@ async def _hasWrittenRun(
                     .where(
                         DocumentIndexRun.version_id == versionId,
                         DocumentIndexRun.state == INDEX_RUN_STATE_WRITTEN,
+                        DocumentIndexRun.parse_run_id.is_not(None),
+                    )
+                    .limit(1)
+                )
+            )
+            .scalar_one_or_none()
+        )
+    return runId is not None
+
+
+async def _hasSentinelWrittenRun(
+    session_factory: async_sessionmaker[AsyncSession], *, versionId: int
+) -> bool:
+    """该版本是否已有哨兵 WRITTEN run（``parse_run_id IS NULL``）。
+
+    只用于 ``sentinelSuperseded`` 记账（可观测性），不影响回填决策——
+    哨兵在场 ⇒ 照常走真链重嵌入（见 ``_hasWrittenRun`` docstring）。
+    """
+
+    from app.domain.document_pipeline_models import (
+        INDEX_RUN_STATE_WRITTEN,
+        DocumentIndexRun,
+    )
+
+    async with session_factory() as session:
+        runId = (
+            (
+                await session.execute(
+                    select(DocumentIndexRun.id)
+                    .where(
+                        DocumentIndexRun.version_id == versionId,
+                        DocumentIndexRun.state == INDEX_RUN_STATE_WRITTEN,
+                        DocumentIndexRun.parse_run_id.is_(None),
                     )
                     .limit(1)
                 )
@@ -351,16 +403,19 @@ async def _splitCandidates(
     session_factory: async_sessionmaker[AsyncSession],
     *,
     catalogs: list[Any],
-) -> tuple[list[PendingEntry], list[Candidate], int]:
-    """逐 catalog 判定：返回（待补清单, 可回填候选, 幂等跳过数）。
+) -> tuple[list[PendingEntry], list[Candidate], int, list[PendingEntry]]:
+    """逐 catalog 判定：返回（待补清单, 可回填候选, 幂等跳过数, 哨兵接替清单）。
 
     WRITTEN 查询在 dry-run 也执行——统计口径与实跑一致（「将会回填」不含
-    已有 WRITTEN run 的目录），只差最后不执行写入。
+    已有真链 WRITTEN run 的目录），只差最后不执行写入。哨兵 WRITTEN run
+    （parse_run_id NULL）不算已回填 ⇒ 存在哨兵的版本照常回填，哨兵被接替
+    并以 ``skipped_sentinel_run`` 独立记账（批 3b I3）。
     """
 
     pending: list[PendingEntry] = []
     candidates: list[Candidate] = []
     skippedWritten = 0
+    sentinelSuperseded: list[PendingEntry] = []
     for catalog in catalogs:
         resolved = await _resolveCandidate(session_factory, catalog)
         if isinstance(resolved, PendingEntry):
@@ -368,8 +423,18 @@ async def _splitCandidates(
         elif await _hasWrittenRun(session_factory, versionId=resolved.versionId):
             skippedWritten += 1
         else:
+            if await _hasSentinelWrittenRun(
+                session_factory, versionId=resolved.versionId
+            ):
+                sentinelSuperseded.append(
+                    PendingEntry(
+                        catalogId=catalog.id,
+                        documentId=catalog.document_id,
+                        reason=REASON_SKIPPED_SENTINEL_RUN,
+                    )
+                )
             candidates.append(resolved)
-    return pending, candidates, skippedWritten
+    return pending, candidates, skippedWritten, sentinelSuperseded
 
 
 async def runBackfill(
@@ -387,7 +452,7 @@ async def runBackfill(
     """
 
     catalogs = await _loadCatalogs(session_factory, catalogId=catalogId)
-    pending, candidates, skippedWritten = await _splitCandidates(
+    pending, candidates, skippedWritten, sentinelSuperseded = await _splitCandidates(
         session_factory, catalogs=catalogs
     )
     processed = writtenChunks = 0
@@ -405,6 +470,7 @@ async def runBackfill(
         processed=processed,
         writtenChunks=writtenChunks,
         skippedWritten=skippedWritten,
+        sentinelSuperseded=tuple(sentinelSuperseded),
         wouldBackfill=wouldBackfill,
         dryRun=dryRun,
         pending=tuple(pending),
@@ -455,10 +521,14 @@ def _printOutcome(outcome: BackfillOutcome) -> None:
     print(f"[{mode}] scanned={outcome.scanned} processed={outcome.processed} "
           f"writtenChunks={outcome.writtenChunks} "
           f"skippedWritten={outcome.skippedWritten} "
+          f"sentinelSuperseded={len(outcome.sentinelSuperseded)} "
           f"wouldBackfill={outcome.wouldBackfill} "
           f"pending={len(outcome.pending)} failed={len(outcome.failed)}")
     for entry in outcome.pending:
         print(f"  PENDING catalog={entry.catalogId} document={entry.documentId} "
+              f"reason={entry.reason}")
+    for entry in outcome.sentinelSuperseded:
+        print(f"  SENTINEL catalog={entry.catalogId} document={entry.documentId} "
               f"reason={entry.reason}")
     for entry in outcome.failed:
         print(f"  FAILED  catalog={entry.catalogId} document={entry.documentId} "

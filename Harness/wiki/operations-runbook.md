@@ -53,6 +53,60 @@ docker compose --env-file .env up -d backend frontend
 
 后端镜像重建实测 ~9 分钟（apt + uv sync 层会 miss cache），别当卡死。
 
+### 构建雷：buildx 镜像源黑洞 + 47G context（2026-12-03 入册）
+
+**症状一：buildx 元数据解析挂死。** `#N [internal] load metadata for
+docker.io/library/X` 长时间不动（10-15 分钟以上，无超时）——镜像源
+（nju 等）对 manifest 403/404 后 fail-over 到上游 docker.io 黑洞。
+`FROM <本地 tag>`（如 `qa-system-backend-base:2026-11`）与
+`# syntax=docker/dockerfile:1.7` 首行都会走这条远端解析（buildkit **不查
+本地镜像**，daemon 里 `docker pull` 成功也无用）。2026-11-30（批 2b-ii）、
+2026-12-01（批 3a）、2026-12-02（分页字典批）三度复现。
+
+**症状二：47G build context。** build context 是仓库根 ⇒ 仓库根 `backups/`
+（~42G 全量 DB 备份）整个进 context：经典 builder 全量发送直接挂死
+（buildx 因 tar 流式才"侥幸"可用）。2026-12-03 起 `backups/` 已入
+`.dockerignore`（仓库根），此雷拆除；若在**别的 worktree** 构建，确认该
+worktree 的 `.dockerignore` 含 `backups/`（worktree 共享 worktree 文件，
+正常已含）。
+
+**可用手法（2026-12-02 分页字典批实测 BUILD_EXIT=0；批 3a 同款成功）：**
+
+```bash
+# 0. exit code 显式捕获——构建脚本里 `| tail` 会吃掉退出码，失败却报 0
+docker buildx build ... > build.log 2>&1; echo BUILD_EXIT=$?
+
+# 1. syntax 镜像先单独 pull（daemon fail-over，~4 分钟可成）
+docker pull docker/dockerfile:1.7
+
+# 2. 本地 registry 承接基础镜像（绕过 FROM <tag> 的远端解析黑洞）
+docker run -d -p 5001:5000 --name qa-smoke-registry registry:2
+docker tag qa-system-backend-base:2026-11 \
+  localhost:5001/qa-system-backend-base:2026-11
+docker push localhost:5001/qa-system-backend-base:2026-11
+
+# 3. 临时副本去掉首行 `# syntax=docker/dockerfile:1.7`（业务 Dockerfile 无
+#    heredoc/--mount 等 1.7 特有特性，去行可用；用完即删）。
+#    ⚠️ 临时 Dockerfile 必须放 **context 根内**：-f 指到 /tmp 会因 buildx
+#    walk 父目录撞 xattr 权限错（/private/tmp 下 root 600 文件）
+sed '1d' docker/Dockerfile.backend > Dockerfile.backend.nosyntax
+
+# 4. RUNTIME_BASE 用 build-arg 指到本地 registry（Dockerfile.backend 的
+#    `FROM ${RUNTIME_BASE}`）——**别用 --build-context 覆盖 stage 名**：
+#    那会改父层 digest 打掉 builder 的 apt 层缓存（实测全量重跑 ~15 分钟）
+docker buildx build --platform linux/arm64 \
+  -f Dockerfile.backend.nosyntax \
+  --build-arg RUNTIME_BASE=localhost:5001/qa-system-backend-base:2026-11 \
+  -t qa-system-backend:latest --load .
+rm Dockerfile.backend.nosyntax
+
+# 5. 收尾：临时 registry 容器与 localhost:5001 tag 清掉，防下次误 pull
+docker rm -f qa-smoke-registry && docker rmi localhost:5001/qa-system-backend-base:2026-11
+```
+
+**不要**用 `--build-context` 覆盖 `python:3.12-slim`：保留原 ref 走镜像源
+30-40s 解析 + 命中既有层缓存，比打掉缓存全量重跑便宜得多。
+
 ### Milvus 必带 flush 配额覆盖（2026-11-17，CRITICAL）
 
 Milvus 镜像**出厂** `quotaAndLimits.flushRate.collection.max: 0.1` ⇒ **每集合每 10 秒

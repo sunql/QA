@@ -9,6 +9,9 @@
 - **v1 契约逐字段不变**：记录构造（``buildV1ChunkRecords``）与「先删后写」顺序原样自 ``document_worker`` 迁入 —— 检索 / A5 / 密级链零变化；内联路径的 v1 写由调用方以 ``writeV1`` 闭包原样传入（各自路径的调用序、删除键、异常包装逐字保留），编排只负责在其前后落 index_run 与影子写；
 - **v2 影子写**：``splitIntoVersionedChunks``（新口径 chunk_id + block_ids 证据链）→ 落 ``document_index_run``（PENDING → WRITING → WRITTEN / FAILED）→ ``insertDocumentChunksV2``（确定性 vector_id，按 run 幂等）。v2 失败只落 FAILED + warning，**不阻塞 v1**（影子可重建）——含**前置段**（切分/落 run 的 DB 异常）：降级跳过 v2，v1 热路径零注入；
 - 无版本行的存量目录（Worker 路径）：无 parse_run / index_run 可挂 ⇒ 跳过 v2（v1 照旧）。
+- **悬挂清扫**（批 3b Task 6）：新 run 开启（``_openIndexRun``）时同版本遗留
+  PENDING/WRITING 行统一标 FAILED（``INDEX_RUN_STALE_SUCCEDDED``，best-effort）——
+  不扫全表（孤儿 sweep 归运维）；编排体 ``sweepStaleIndexRuns`` 住发布模块（红线）。
 
 **embedding 复用**：v2 分片来自同源块重切（Worker 路径为 DB 块镜像、内联路径为同一内存块），切分边界一致 ⇒ v1 已生成的 embeddings 按位复用（同文本重嵌入是纯浪费）。``_buildV2Records`` 以「数量一致 + 逐片文本相等」守卫这条隐含契约，不对齐宁可影子 FAILED，不写错位向量。
 
@@ -681,6 +684,10 @@ async def _openIndexRun(
     ``versionId/parseRunId`` 传 ``None`` 即内联路径哨兵 run（迁移 0189）。WRITING 落定失败 / PENDING 模糊提交 ⇒ best-effort 标 FAILED 后重抛；id 未知（行未持久化）由调用方降级兜底。
     """
 
+    if versionId is not None:
+        # 新 run 开启前清扫同版本悬挂行（Worker/内联/回填三路径共经本口；
+        # sweepStaleIndexRuns 实现住发布模块——本文件 800 行红线，文件尾 re-export）
+        await sweepStaleIndexRuns(session_factory, versionId=versionId)
     runId: int | None = None
     try:
         async with session_factory() as session:
@@ -781,11 +788,13 @@ def _chunkProfile() -> str:
 # import verifyAndPublishIndexRun`）不变。编排体见
 # `app/services/document_index_publish_service.py`。
 from app.services.document_index_publish_service import (  # noqa: E402, F401
+    ERROR_CODE_INDEX_RUN_STALE,
     ERROR_CODE_PUBLISH_RECONCILE_ERROR,
     ERROR_CODE_PUBLISH_RECONCILE_MISMATCH,
     ERROR_CODE_PUBLISH_SENTINEL_REJECTED,
     RECONCILE_ATTEMPTS,
     RECONCILE_RETRY_INTERVAL_SECONDS,
     RETAINED_VERIFIED_RUNS,
+    sweepStaleIndexRuns,
     verifyAndPublishIndexRun,
 )

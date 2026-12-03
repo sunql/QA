@@ -59,3 +59,10 @@ migration/
 # **必须放在 `!**/.env.example` 之后**：docker 的 .dockerignore 是「后匹配覆盖先匹配」，
 # 放前面会被上面的 `!` 例外重新拉回来（2026-10-22 实测）。
 .worktrees/
+
+# ===== 数据库备份（2026-12-03 加）=====
+# 仓库根 backups/ 约 42G（全量 DB 备份），build context 是仓库根 ⇒ 不排掉就是
+# 47G 级 context：经典 builder 全量发送直接挂死（buildx tar 流式才侥幸可用，
+# 2026-12-02 批 3a 端到端实测）。构建雷手法见 Harness/wiki/operations-runbook.md
+# 「buildx 镜像源黑洞」一节。
+backups/

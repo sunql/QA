@@ -291,6 +291,68 @@ async def test_backfill_rerun_is_idempotent(
 
 
 @pytest.mark.integration
+async def test_backfill_sentinel_written_run_does_not_block_backfill(
+    factory: Any, stubV2: list[dict]
+) -> None:
+    """哨兵 WRITTEN run（parse_run_id NULL，3a Task 6 内联批次）不承担幂等。
+
+    内联路径（手动向量化）会给已发布版本落 parse_run_id=NULL 的 WRITTEN 行：
+    旧谓词把行当成「已回填」⇒ 版本永远跳过。批 3b I3：幂等谓词加
+    ``parse_run_id IS NOT NULL`` ⇒ 哨兵 run 存在的版本**不跳过**（走真链
+    重嵌入），哨兵行被接替并给独立 reason 码 ``skipped_sentinel_run`` 记账；
+    幂等本身不受影响（重跑按真链 WRITTEN 跳过）。
+    """
+
+    from scripts.backfill_document_embeddings_v2 import runBackfill
+
+    _, versionA, parseRunA = await _seedCatalog(
+        factory, documentId="DOC-BACKFILL-SENTINEL"
+    )
+    # 直插哨兵 WRITTEN run（内联批次形态：挂真版本、parse_run_id NULL）
+    async with factory() as session:
+        session.add(
+            DocumentIndexRun(
+                version_id=versionA,
+                parse_run_id=None,
+                run_no=1,
+                model_id="sentinel-stub",
+                chunk_profile="sentinel-stub",
+                expected_count=2,
+                written_count=2,
+                state="WRITTEN",
+            )
+        )
+        await session.commit()
+
+    outcome = await runBackfill(factory, embedTexts=_EmbedCapture())
+
+    # 哨兵 run 不算已回填 ⇒ 真链重嵌入（不跳过）
+    assert outcome.processed == 1
+    assert outcome.skippedWritten == 0
+    # 哨兵被接替：独立 reason 码记账（「跳过」的是哨兵行作幂等凭据，非跳过回填）
+    assert [(e.documentId, e.reason) for e in outcome.sentinelSuperseded] == [
+        ("DOC-BACKFILL-SENTINEL", "skipped_sentinel_run")
+    ]
+
+    runs = await _loadIndexRuns(factory, versionId=versionA)
+    assert [r.state for r in runs] == ["WRITTEN", "WRITTEN"]
+    assert runs[0].parse_run_id is None  # 哨兵行原样保留（回填只写 v2 不碰历史）
+    assert runs[1].parse_run_id == parseRunA  # 真链 run（溯源 READY parse_run）
+    assert runs[1].run_no == 2
+    assert len(stubV2) == 2
+    assert {r["index_run_id"] for r in stubV2} == {runs[1].id}
+
+    # 幂等不受影响：真链 WRITTEN 在场 ⇒ 重跑跳过、哨兵清单为空
+    stubV2.clear()
+    second = await runBackfill(factory, embedTexts=_EmbedCapture())
+    assert second.processed == 0
+    assert second.skippedWritten == 1
+    assert second.sentinelSuperseded == ()
+    assert stubV2 == []
+    assert len(await _loadIndexRuns(factory, versionId=versionA)) == 2
+
+
+@pytest.mark.integration
 async def test_backfill_dry_run_writes_nothing(
     factory: Any, stubV2: list[dict]
 ) -> None:

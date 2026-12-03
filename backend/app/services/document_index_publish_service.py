@@ -33,8 +33,10 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.domain.document_index_models import (
     INDEX_RUN_STATE_FAILED,
+    INDEX_RUN_STATE_PENDING,
     INDEX_RUN_STATE_RETIRED,
     INDEX_RUN_STATE_VERIFIED,
+    INDEX_RUN_STATE_WRITING,
     INDEX_RUN_STATE_WRITTEN,
     DocumentIndexRun,
 )
@@ -509,3 +511,67 @@ async def _resolveRollbackTarget(
             f"indexRunId={targetIndexRunId}"
         )
     return targetRun.id
+
+
+# ---------------------------------------------------------------------------
+# 悬挂清扫（批 3b Task 6 台账收尾）
+# ---------------------------------------------------------------------------
+
+
+#: 同版本遗留 PENDING/WRITING 行被新 run 接替（悬挂清扫终态码）。
+#: ⚠️ 拼写按 brief/计划逐字（「stale, succeeded」——被后继批次接替；
+#: 消费方对账按此串，勿"修正"拼法）。
+ERROR_CODE_INDEX_RUN_STALE = "INDEX_RUN_STALE_SUCCEDDED"
+
+
+async def sweepStaleIndexRuns(
+    session_factory: async_sessionmaker[AsyncSession], *, versionId: int
+) -> None:
+    """新 run 开启前清扫同版本遗留 PENDING/WRITING 行（best-effort，不抛）。
+
+    Worker 崩溃/重试会留悬挂非终态行：对账/发布/幂等判定只认终态 ⇒ 行永远
+    卡死。新 run 开启（``document_index_service._openIndexRun``，Worker/内联/
+    回填三路径共经）时把同版本旧行统一标 FAILED。**不扫全表**——重启场景的
+    跨版本孤儿 sweep 归运维（批 3b 台账口径，不做）；哨兵 run 不清扫
+    （调用点对 ``versionId=None`` 挡掉：NULL 版本是跨文档共享序列，无法按
+    catalog 圈定）。清扫自身失败只 warning——新 run 照常开启，悬挂行留给
+    下一次新 run 再扫。
+
+    住发布模块的归宿：``_openIndexRun`` 调用点在 index_service，其 800 行
+    红线已顶格（Task 1 裁决），brief 明示本模块可作替代宿主（同为 index_run
+    状态机编排关注点）。
+    """
+
+    try:
+        async with session_factory() as session:
+            staleRunIds = (
+                (
+                    await session.execute(
+                        select(DocumentIndexRun.id).where(
+                            DocumentIndexRun.version_id == versionId,
+                            DocumentIndexRun.state.in_(
+                                [INDEX_RUN_STATE_PENDING, INDEX_RUN_STATE_WRITING]
+                            ),
+                        )
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            if not staleRunIds:
+                return
+            await session.execute(
+                update(DocumentIndexRun)
+                .where(DocumentIndexRun.id.in_(staleRunIds))
+                .values(
+                    state=INDEX_RUN_STATE_FAILED,
+                    error_code=ERROR_CODE_INDEX_RUN_STALE,
+                )
+            )
+            await session.commit()
+    except Exception as exc:  # noqa: BLE001 —— 清扫失败不阻断新 run 开启
+        logger.warning(
+            "悬挂 index_run 清扫失败（best-effort）：versionId=%s err=%r",
+            versionId,
+            exc,
+        )

@@ -5,3 +5,8 @@ parse_engine/__pycache__/
 parse_engine/.pytest_cache/
 parse_engine/**/*.pyc
 parse_engine/**/__pycache__/
+
+# backups/（docker/backups 是容器卷 bind-mount 目标）不是构建源；
+# 仓库根的 backups/（42G）由仓库根 .dockerignore 排（buildx 47G context 之首恶，
+# 见 Harness/wiki/operations-runbook.md「buildx 镜像源黑洞」）。
+backups/

@@ -37,9 +37,13 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.domain.document_pipeline_models import (
     INDEX_RUN_STATE_FAILED,
+    INDEX_RUN_STATE_PENDING,
     INDEX_RUN_STATE_VERIFIED,
     INDEX_RUN_STATE_WRITING,
     INDEX_RUN_STATE_WRITTEN,
+    PARSE_STATUS_READY,
+    VERSION_STATUS_PUBLISHED,
+    DocumentBlock,
     DocumentIndexRun,
     DocumentParseRun,
     DocumentVersion,
@@ -1045,3 +1049,107 @@ async def test_sync_upload_v2_bookkeeping_db_failure_is_swallowed(
     assert run.state == INDEX_RUN_STATE_WRITING  # 账面未推进的实际终态
     assert run.written_count == 0
     assert run.expected_count == 2
+
+
+# ---------------------------------------------------------------------------
+# 悬挂 PENDING/WRITING sweep（批 3b Task 6 台账收尾）
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.integration
+async def test_opening_new_run_marks_stale_pending_writing_rows_failed(
+    client: AsyncClient,
+) -> None:
+    """新 run 开启 ⇒ 同版本遗留 PENDING/WRITING 行标 FAILED（stale sweep）。
+
+    Worker 崩溃/重试留悬挂非终态行（对账/发布只认终态 ⇒ 行永远卡住）：
+    新 run 开启（``_openIndexRun``，Worker/内联/回填三路径共经，
+    ``splitAndOpenIndexRun`` 亦然）时同版本旧行统一标 FAILED
+    （``INDEX_RUN_STALE_SUCCEDDED``）；新 run 本身照常 WRITING。
+    """
+
+    from app.services.document_index_service import splitAndOpenIndexRun
+
+    factory = dbModule.getSessionFactory()
+    async with factory() as session:
+        catalog = DocumentCatalog(
+            document_id="DOC-STALE-SWEEP",
+            document_name="stale-sweep.txt",
+            document_type="SOP",
+            ai_context_enabled=True,
+        )
+        session.add(catalog)
+        await session.flush()
+        version = DocumentVersion(
+            catalog_id=catalog.id,
+            version_no=1,
+            version_label="v1.0",
+            source_key="s3://qa-knowledge-sources/stale-sweep.txt",
+            status=VERSION_STATUS_PUBLISHED,
+        )
+        session.add(version)
+        await session.flush()
+        parseRun = DocumentParseRun(
+            version_id=version.id,
+            run_no=1,
+            parser_name="stale-sweep-stub",
+            parser_config_hash="stale-sweep-hash",
+            quality_status=PARSE_STATUS_READY,
+            block_count=1,
+        )
+        session.add(parseRun)
+        await session.flush()
+        session.add(
+            DocumentBlock(
+                parse_run_id=parseRun.id,
+                block_no=1,
+                block_id="b_1_0001",
+                block_type="text",
+                text="悬挂批次清扫验证块",
+                original_text="悬挂批次清扫验证块",
+                locator={"page": 1, "sectionName": "验证", "paragraphNo": 1},
+            )
+        )
+        # 两种悬挂形态各一行（PENDING / WRITING），run_no 1/2
+        for state, runNo in ((INDEX_RUN_STATE_PENDING, 1), (INDEX_RUN_STATE_WRITING, 2)):
+            session.add(
+                DocumentIndexRun(
+                    version_id=version.id,
+                    parse_run_id=parseRun.id,
+                    run_no=runNo,
+                    model_id="stale-sweep-stub",
+                    chunk_profile="stale-sweep-stub",
+                    expected_count=0,
+                    written_count=0,
+                    state=state,
+                )
+            )
+        await session.commit()
+        versionId, parseRunId = version.id, parseRun.id
+
+    newRunId, chunks = await splitAndOpenIndexRun(
+        factory, versionId=versionId, parseRunId=parseRunId
+    )
+    assert len(chunks) == 1  # 新 run 正常切分（清扫不伤害前置段）
+
+    async with factory() as session:
+        runs = (
+            (
+                await session.execute(
+                    select(DocumentIndexRun)
+                    .where(DocumentIndexRun.version_id == versionId)
+                    .order_by(DocumentIndexRun.run_no)
+                )
+            )
+            .scalars()
+            .all()
+        )
+    assert [(r.run_no, r.state) for r in runs] == [
+        (1, INDEX_RUN_STATE_FAILED),
+        (2, INDEX_RUN_STATE_FAILED),
+        (3, INDEX_RUN_STATE_WRITING),
+    ]
+    assert runs[0].error_code == "INDEX_RUN_STALE_SUCCEDDED"
+    assert runs[1].error_code == "INDEX_RUN_STALE_SUCCEDDED"
+    assert runs[2].id == newRunId  # 新 run 正常开启（PENDING→WRITING）
+    assert runs[2].error_code is None

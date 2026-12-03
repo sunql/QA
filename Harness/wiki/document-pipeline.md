@@ -19,7 +19,7 @@
 | 批 2b-iii-a | Excel 作业指导书基础设施：DrawingML 绘图提取器 + 四契约表（0182/0183/0184）+ 媒体 MinIO 哈希存储 + sidecar `/ocr-image` + BIFF8 `/convert-xls` + 五样本逐样本验收 | ✅ 已合 main `2e97ecf0`（结构验收见 `sample_report.py`；A5 不回退） |
 | 批 2b-iii-b | 声明式模板配置（`workbook_template` 0185 三版式种子）+ 问题代码（`workbook_issue` 0186 六码）+ Worker 自动关联 + 复核 API（CAS）+ 最小复核页 + 五样本金标准验收 | 🟡 本分支实施完成（五样本全实证；A5 hit@3=0.9877；详见下文） |
 | 批 3a | 版本化向量底座：集合名 SSOT + 测试隔离闸门（G7）+ 切分器版本化（chunk_id 稳定口径 + block_ids 真链）+ `document_index_run`（0188/0189）+ `document_embeddings_v2` 集合与 V2 函数 + Worker/内联/回填三路径影子写 + 存量回填脚本 | 🟡 本分支实施完成（v1 行为零变化、v2 影子写；真实栈冒烟 + 回填实证；详见下文） |
-| 批 3b | 发布与检索切换 v2：发布链（对账→VERIFIED→指针 CAS→保留 2 清理）+ 检索开关 v1\|v2（指针 fail-closed 过滤）+ REINDEX_INDEX/回退 + 台账收尾（回填谓词/删除清 v2/sweep/构建雷） | 🟡 本分支实施完成（容器冒烟全链 + A5 v2 态切换验证；详见下文） |
+| 批 3b | 发布与检索切换 v2：发布链（对账→VERIFIED→指针 CAS→保留 2 清理）+ 检索开关 v1\|v2（指针 fail-closed 过滤）+ REINDEX_INDEX/回退 + 台账收尾（回填谓词/删除清 v2/sweep/构建雷） | ✅ 已合 main `da3ab035`（容器冒烟全链 + 开关两态实证；**A5 v2 态两次真跑逐项 = 基线**：hit@3=0.9877 / hit@5=1.0 / mrr=0.9839 / pageHitRate=1.0 / negativeRejectRate=1.0；详见下文） |
 
 ## 数据模型（迁移 0175-0181）
 
@@ -545,17 +545,63 @@ python -m scripts.eval.run_eval --run            # 评测（v2 态开关下）
 
 ### 批 3b 冒烟实证（2026-12-03，Task 7）
 
-镜像重建（runbook 手法 BUILD_EXIT=0）+ backend/document-worker recreate；镜像 grep
-`verifyAndPublishIndexRun`/`searchDocumentChunksV2`/`rollbackToVerifiedRun`/0190/0191 全命中。
-上传真实 xlsx（临时账号 smoke_b3b，AUTO）⇒ job SUCCEEDED，**index_run WRITTEN→VERIFIED
-41/41，catalog.published_index_run_id=7**（发布链在 Worker 主路径真跑）；开关切 v2
-（容器 env 临时注入 + recreate）⇒ `POST /documents/search` 命中该文档且带
-`index_run_id=7`（v2 检索真生效）；切回 v1 ⇒ 命中恢复 `chunk-0` 旧口径无溯源字段。
-删除文档 204 ⇒ DB 级联清 + v1 清零 + **v2 影子清零（T6 删除清影子真栈实证）**。
+镜像重建（runbook「构建雷」五步手法 BUILD_EXIT=0，.dockerignore 已含 `backups/`）+
+backend/document-worker recreate；镜像 grep
+`verifyAndPublishIndexRun`/`searchDocumentChunksV2`/`rollbackToVerifiedRun`/`openShadowRunGuarded`/
+`shadowWriteV2Guarded`/`persistParseRun`/`document_sync_index_service` + 迁移 0190/0191 **全命中**。
+上传真实 xlsx（临时账号 smoke_b3b_t7，AUTO，验后删）⇒ job SUCCEEDED，**index_run WRITTEN→VERIFIED
+（run 8，expected=written=1），catalog.published_index_run_id=8**（发布链在 Worker 主路径真跑）；
+开关切 v2（容器 env 临时注入 + recreate）⇒ `POST /documents/search` 命中该文档，
+**chunk_id=v29r1s0001 + index_run_id=8**（v2 检索真生效）；v2 态只返 1 条 = 其余文档指针 NULL
+被 fail-closed 丢弃（宁空勿错）；切回 v1 ⇒ 命中恢复 `chunk-0` 旧口径、无溯源字段。
+删除文档 204 ⇒ DB 级联清 + v1 清零 + v2 影子清零（T6 删除清影子真栈实证；⚠️ 需**延迟复查**，
+见「已知挂账」的 segment 可见性窗口）。
 
 ### A5 切换验证（v2 态，Task 7）
 
-待填（两次 run 数字对照基线 `run-20261201T061314Z.json`）。
+**操作纪律（必按此顺序）**：`--purge-corpus` → `--seed-corpus` → `--run`。
+实测：purge 清 45 篇（`{"purged": 45, "minioSourceRetained": true}`，MinIO 源对象按红线保留）⇒
+seed 重播 **55 篇全齐**（golden 全 55 篇、corpus 文件无缺失）⇒ 真链补齐实测
+**55 版本行 / 55 个 index_run state=VERIFIED / 55 个非空 published_index_run_id**
+⇒ v2 态语料可见率从「不 purge/reseed 的 0.185 上限」拉回 **100%**。
+
+**两次 v2 态真跑（`DOCUMENT_VECTOR_COLLECTION=v2`）逐项对照基线
+`run-20261201T061314Z.json`**：
+
+| 指标 | 基线 | v2 第 1 次 | v2 第 2 次 | 判定 |
+|---|---|---|---|---|
+| hit@3 | 0.9876543209876543 | 0.9876543209876543 | 0.9876543209876543 | ✅ 相等 |
+| hit@5 | 1.0 | 1.0 | 1.0 | ✅ 相等 |
+| mrr | 0.9839506172839506 | 0.9839506172839506 | 0.9839506172839506 | ✅ 相等 |
+| pageHitRate | 1.0 | 1.0 | 1.0 | ✅ 相等 |
+| negativeRejectRate | 1.0 | 1.0 | 1.0 | ✅ 相等 |
+
+两次均 `passed=true`、corpus=55、cases=85、sampleCount=81。
+归档：`results/run-20261203T161109Z.json`（第 1 次）、`results/run-20261203T161116Z.json`（第 2 次）。
+⇒ **A5 对基线零退步（逐项相等），切换验收通过。**
+
+**v1 态对照（切换前行为基线）三项低于基线 —— 归因为环境污染，非批 3b 回归**：
+
+| 指标 | 基线 | v1 对照 | 说明 |
+|---|---|---|---|
+| hit@3 / pageHitRate | 0.987654 / 1.0 | 0.987654 / 1.0 | 一致 |
+| hit@5 | 1.0 | 0.987654 | 1 例被挤出 top-5 |
+| mrr | 0.983951 | 0.974486 / 0.976680 | 微降 |
+| negativeRejectRate | 1.0 | 0.75 | 1 例负样本 top score 越过 0.5 阈值 |
+
+**四重实证**（详见 `.superpowers/sdd/2026-12-03-batch3b-publish-and-retrieval-cutover/task-7-report.md` §5）：
+
+1. **base commit 代码（`697417d5`，批 3b 起点）在同一集合状态下跑出逐字节相同的 v1 数字**
+   （hit3=0.987654 / hit5=0.987654 / mrr=0.976680 / page=1.0 / negrej=0.75）⇒ 批 3b 代码对 v1 零影响；
+2. **v1 路径代码逐字等价**：rag_service v1 分支体仅差尾部空行；`searchDocumentChunks` 的
+   密级 expr 抽成共享 `_securityExpr`（语义逐字同）；v1 切分器重构后随机 400 组输入 **400/400 完全相同**；
+3. **语料口径下 v1 精确复现基线**：把检索限定到 55 篇语料（`document_id in [...]`）后，
+   同 HEAD 代码同 embedding 重算 ⇒ 五项**逐项等于基线**；
+4. **基线是在干净集合下测的**：基线归档在本地 `qa_metadata.retrieval_eval_run` 表**无对应行**
+   （该表本机历史行 negrej 恒 0.75）；而共享 v1 集合里混着 **21 篇非语料文档 / 1297 行**
+   （`SAMPLE-EVAL-*`、`DOC-784B23A7F7A5` 等历史文档）抢占 top-10 —— 负样本 n-003 的 top1 被
+   `DOC-784B23A7F7A5`（采购与供应商控制程序.pdf，0.5147）占据。提高 HNSW `ef`（64→256→1024）
+   结果不变 ⇒ 非近似误差，是集合内容差异。**v2 态天然免疫**（指针 fail-closed 丢弃指针 NULL 的非语料文档）。
 
 ### 已知挂账（后续批次）
 
@@ -581,6 +627,20 @@ python -m scripts.eval.run_eval --run            # 评测（v2 态开关下）
   - **并发换版窗口**：目录存在更新的版本行时，指针 CAS 的 `MAX(version.id)` 守卫
     恒假 ⇒ 批次 VERIFIED 但 `published=False`（指针不前进，失败安全）⇒ 靠
     「VERIFIED 但 published=False」计数监控位发现。
+- **挂账（Task 7，A5 基线的环境前提未入档）**：基线存档 `run-20261201T061314Z.json` 的
+  五项指标是「**集合内仅含 55 篇语料**」口径下的数；共享 dev 环境里 v1 集合混有
+  21 篇非语料文档 / 1297 行 ⇒ **共享集合口径的 run 与基线不可逐字比较**（v1 对照
+  hit@5=0.987654 / negrej=0.75，语料口径则精确复现基线）。`run_eval.py` 当前**无
+  「语料口径」过滤开关**，基线环境前提也未写进存档元数据 ⇒ 后续批建议补开关或补元数据，
+  否则跨环境的 A5 对差会持续出现「代码没变但数字变了」的误判（本批已四重归因排除代码因素）。
+- **挂账（Task 7，v2 影子删除的 segment 可见性窗口）**：`deleteDocumentChunksV2ByRun`
+  （按 `index_run_id` 删）对「已写入但 segment 未 sealed」的行，在随后的**批量 insert**
+  之后可能重现（受控复现：删后 0 行 → 批量 insert 50 行 → 原行重现）。同批的
+  `_deleteV2ShadowChunks`（按 document_id 反查 run）实测**可靠**（insert→删→等
+  5/15/30s 恒 0 行）⇒ 建议 v2 影子清理优先走 document_id 口径，或删除前 flush + 复查。
+  ⚠️ 同款语义下 v1 侧 `deleteDocumentChunks`（按 document_id 删）也会漏删「未 sealed」
+  行 ⇒ purge→reseed 后 19 篇语料出现同 `(document_id, chunk_id)` 重复行（已去重 23 行，
+  只删重复保留全部唯一行）。**运维纪律**：删除后**延迟复查**，不靠「删完即查」下结论。
 - 挂账 Low 台账见变更记录 `Harness/changes/2026-12-03-batch3b-publish-and-retrieval-cutover/summary.md` §9。
 
 ## 明确不做 / 后续

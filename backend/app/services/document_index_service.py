@@ -769,3 +769,23 @@ def _chunkProfile() -> str:
     from app.services import chunk_splitter
 
     return chunk_splitter.parseConfigHash()
+
+
+
+# ---------------------------------------------------------------------------
+# 发布链（批 3b Task 3）：兼容 re-export
+# ---------------------------------------------------------------------------
+
+# 发布编排独立成模块（本文件守 ≤800 红线，批 3b Task 1 裁决口径）；此处
+# re-export 保持 brief 口径的消费面（`from app.services.document_index_service
+# import verifyAndPublishIndexRun`）不变。编排体见
+# `app/services/document_index_publish_service.py`。
+from app.services.document_index_publish_service import (  # noqa: E402, F401
+    ERROR_CODE_PUBLISH_RECONCILE_ERROR,
+    ERROR_CODE_PUBLISH_RECONCILE_MISMATCH,
+    ERROR_CODE_PUBLISH_SENTINEL_REJECTED,
+    RECONCILE_ATTEMPTS,
+    RECONCILE_RETRY_INTERVAL_SECONDS,
+    RETAINED_VERIFIED_RUNS,
+    verifyAndPublishIndexRun,
+)

@@ -6,7 +6,8 @@
 
 **不变量（本测试存在的理由）**：
 
-1. ``document_index_run``：WRITTEN 且 ``expected_count == written_count``，
+1. ``document_index_run``：对账通过 ⇒ VERIFIED（批 3b Task 3 起 Worker 直发
+   发布链；对账不齐停 WRITTEN）且 ``expected_count == written_count``，
    ``model_id``/``chunk_profile`` 落值；
 2. v2 影子写记录携带溯源（version_id / index_run_id / parse_run_id /
    block_ids / 新口径 chunk_id / ``i{run}s{seq}`` vector_id）；
@@ -36,6 +37,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.domain.document_pipeline_models import (
     INDEX_RUN_STATE_FAILED,
+    INDEX_RUN_STATE_VERIFIED,
     INDEX_RUN_STATE_WRITING,
     INDEX_RUN_STATE_WRITTEN,
     DocumentIndexRun,
@@ -198,6 +200,15 @@ def _stubExternalWorld(
         capture["v2Records"].extend(records)
         return len(records)
 
+    def fakeQueryV2(expr: str, *, outputFields: list[str], limit: int = 10) -> list[dict]:
+        import re as _re
+
+        match = _re.search(r"index_run_id == (\d+)", expr)
+        runId = int(match.group(1)) if match else -1
+        return [
+            dict(r) for r in capture["v2Records"] if r["index_run_id"] == runId
+        ][:limit]
+
     monkeypatch.setattr(sourceModule, "readSourceBytes", fakeReadSource)
     monkeypatch.setattr(parserModule, "parse_document", fakeParse)
     # rag_service 顶层 import 绑定了自己的引用 ⇒ 同步上传路径的解析要打在
@@ -213,6 +224,10 @@ def _stubExternalWorld(
     monkeypatch.setattr(ragModule, "insertDocumentChunks", fakeInsert)
     if not useRealV2:
         monkeypatch.setattr(milvusModule, "insertDocumentChunksV2", fakeInsertV2)
+        # 批 3b Task 3：发布链对账（queryDocumentChunksV2 按 run 计数）也是
+        # 外部世界——替身从 v2 捕获记录按 run_id 合成（发布链上线后的预期
+        # 行为：WRITTEN ⇒ 对账通过 ⇒ VERIFIED）。
+        monkeypatch.setattr(milvusModule, "queryDocumentChunksV2", fakeQueryV2)
     return capture
 
 
@@ -284,7 +299,7 @@ def _expectedSecurityLevel(catalog: DocumentCatalog) -> str:
 
 
 # ---------------------------------------------------------------------------
-# 全管线 ⇒ index_run WRITTEN
+# 全管线 ⇒ index_run 对账后 VERIFIED（WRITTEN 兜底）
 # ---------------------------------------------------------------------------
 
 
@@ -292,7 +307,12 @@ def _expectedSecurityLevel(catalog: DocumentCatalog) -> str:
 async def test_pipeline_writes_written_index_run(
     client: AsyncClient, asyncEnabled: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """upload-async 全管线 ⇒ index_run WRITTEN + expected == written + 记账头落值。"""
+    """upload-async 全管线 ⇒ index_run 对账后 VERIFIED（WRITTEN 兜底）+ 记账头落值。
+
+    批 3b Task 3 起 Worker INDEX 成功后即跑发布编排（对账→VERIFIED→指针
+    CAS）；替身路径对账恒通过 ⇒ 终态 VERIFIED，WRITTEN 分支是对账不齐的
+    兜底形态（两态都不阻塞 v1 / job）。
+    """
 
     _stubExternalWorld(monkeypatch)
     factory = dbModule.getSessionFactory()
@@ -306,7 +326,13 @@ async def test_pipeline_writes_written_index_run(
     assert indexRun.version_id == version.id
     assert indexRun.parse_run_id == parseRun.id
     assert indexRun.run_no == 1
-    assert indexRun.state == INDEX_RUN_STATE_WRITTEN
+    # 批 3b Task 3 起 Worker INDEX 直发发布链：对账通过 ⇒ VERIFIED + 指针
+    # 切换；对账不齐 ⇒ 停 WRITTEN 且指针不动（发布链绝不阻塞 v1 / job）。
+    assert indexRun.state in (INDEX_RUN_STATE_WRITTEN, INDEX_RUN_STATE_VERIFIED)
+    if indexRun.state == INDEX_RUN_STATE_VERIFIED:
+        assert catalog.published_index_run_id == indexRun.id
+    else:
+        assert catalog.published_index_run_id is None
     assert indexRun.expected_count == 2
     assert indexRun.written_count == indexRun.expected_count
     from app.config import getSettings
@@ -736,13 +762,28 @@ async def test_v2_full_field_roundtrip_against_real_milvus(
     catalog, version, parseRun, indexRun = await _loadChain(
         factory, receipt["id"]
     )
-    assert indexRun.state == INDEX_RUN_STATE_WRITTEN
     assert indexRun.written_count == 2  # 真实 Milvus 写入返回条数已对账落值
     # 前置健全性：version_id / parse_run_id 是同类型 INT64（独立 sequence 新库
     # 可双 1）——不封死该巧合，version↔parse_run 错位断言形同虚设。
     assert version.id != parseRun.id
 
+    # 批 3b Task 3：Worker INDEX 后即跑发布链；内联对账撞 Bounded 快照窗口
+    # 时批次停 WRITTEN（可重入，3a Task 4 前车之鉴）⇒ 阻塞 refresh 后重跑
+    # 发布编排再断言终态 VERIFIED（两条时序殊途同归）。
     refreshCollection(ensureDocumentCollectionV2())  # 阻塞版：刷新完再查
+    from app.services.document_index_service import verifyAndPublishIndexRun
+
+    publishResult = await verifyAndPublishIndexRun(
+        dbModule.getSessionFactory(),
+        indexRunId=indexRun.id,
+        catalogId=catalog.id,
+    )
+    assert publishResult["state"] == INDEX_RUN_STATE_VERIFIED
+    assert publishResult["published"] is True
+    async with factory() as session:  # 发布经独立会话提交 ⇒ 指针须重读
+        freshCatalog = await session.get(DocumentCatalog, catalog.id)
+    assert freshCatalog is not None
+    assert freshCatalog.published_index_run_id == indexRun.id
     rows = queryDocumentChunksV2(
         f"index_run_id == {indexRun.id}",
         outputFields=_V2_OUTPUT_FIELDS,

@@ -639,6 +639,7 @@ def _stubPipelineDeps(
     """
 
     import app.infrastructure.milvus_client as milvusModule
+    import app.services.document_index_publish_service as publishModule
     import app.services.rag_service as ragModule
     from app.services.document_parser import TextBlock
 
@@ -674,6 +675,13 @@ def _stubPipelineDeps(
     monkeypatch.setattr(
         milvusModule, "insertDocumentChunksV2", lambda records: len(records)
     )
+    # 批 3b Task 3：发布链对账（queryDocumentChunksV2）也是外部世界——替身无
+    # v2 记录可查 ⇒ 对账不齐 ⇒ 批次停 WRITTEN（发布链不阻塞 job 结果断言）；
+    # 重试退避关闭（替身无 Bounded 快照窗口，重试只拖慢测试）。
+    monkeypatch.setattr(
+        milvusModule, "queryDocumentChunksV2", lambda expr, **kwargs: []
+    )
+    monkeypatch.setattr(publishModule, "RECONCILE_ATTEMPTS", 1)
 
 
 async def test_pipeline_reads_pending_version_source_over_published(

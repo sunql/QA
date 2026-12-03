@@ -652,7 +652,8 @@ async def _executePipeline(
 
     from app.services.chunk_splitter import parseConfigHash, split_by_paragraphs
     from app.services.document_boilerplate import markBoilerplate
-    from app.services.document_index_service import runIndexForVersion
+    from app.services.document_index_publish_service import verifyAndPublishIndexRun
+    from app.services.document_index_service import V2_STATUS_WRITTEN, runIndexForVersion
     from app.services.document_parser import parsePdfRouted
     from app.services.document_source_service import (
         filenameFromStorageUrl,
@@ -748,7 +749,7 @@ async def _executePipeline(
     # 4) v1 删旧写新 + v2 影子写（编排进 document_index_service，批 3a）：
     #    v1 契约逐字段不变（旧口径 chunk_id、先删后写）；v2 失败只落
     #    index_run FAILED + warning，不阻塞 v1。
-    await runIndexForVersion(
+    indexResult = await runIndexForVersion(
         session_factory,
         jobId=jobId,
         snapshot=snapshot,
@@ -756,6 +757,15 @@ async def _executePipeline(
         embeddings=embeddings,
         parseRunId=parseRunId,
     )
+
+    # 4.5) 批 3b 发布链：WRITTEN ⇒ 对账验证 → VERIFIED → 指针 CAS 切换 →
+    #     保留 2 清理（编排全守卫，绝不抛 ⇒ 不阻塞 v1 / job）。
+    if indexResult["v2Status"] == V2_STATUS_WRITTEN:
+        await verifyAndPublishIndexRun(
+            session_factory,
+            indexRunId=indexResult["indexRunId"],
+            catalogId=catalogId,
+        )
 
     return PipelineResult(
         pageCount=pageCount, publish=_buildVersionPublish(snapshot)

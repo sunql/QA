@@ -475,16 +475,18 @@ NULL ⇒ 检索 v2 态按指针 fail-closed ⇒ **同步上传的文档在 v2 �
 
 **裁决（用户）**：同步路径也落**真链**，不绕开发布链守卫。
 
-- 新模块 `document_sync_index_service.py`（380 行）：
-  `ensureSyncVersion`（版本行；复用**最新**一行 ⇒ version_id 恒等于
-  `MAX(document_version.id)` ⇒ **无并发换版时**指针 CAS 的版本守卫必过；
+- 新模块 `document_sync_index_service.py`（383 行）：
+  `ensureSyncVersion`（版本行；复用**最新**一行 ⇒ 复用那一刻 version_id 恒等于
+  `MAX(document_version.id)` ⇒ 指针 CAS 的版本守卫**放行**；
   无版本行则建 version_no=1 的 PUBLISHED 行并立设 `catalog.published_version_id`）→
   `persistSyncParseRun`（落 parse_run + 块）→ `runSyncIndexChain`
   （复用 `openShadowRunGuarded` / `shadowWriteV2Guarded` / `verifyAndPublishIndexRun`
   **零复制**）⇒ VERIFIED + 指针。
-  ⚠️ **并发换版窗口内**该守卫恒假（目录已有更新的版本行 ⇒ MAX 不是本批的
-  版本）⇒ 批次仍 VERIFIED 但 `published=False`（**指针不前进，失败安全**）。
-  运维监控位：cutover 期看「VERIFIED 但 published=False 的批次计数」。
+  ⚠️ **放行 ≠ 归属精确**：换版窗口内复用的是那个 PENDING 版本行（它就是
+  MAX(id)）⇒ 批次**版本归属变粗**（内容真正不符者由 sha256 脱钩守卫拦下）；
+  CAS 真正恒假的是「**复用（并落批次）之后又新增了版本行**」⇒ 批次仍 VERIFIED
+  但 `published=False`（**指针不前进，失败安全**）。运维监控位：cutover 期看
+  「VERIFIED 但 published=False 的批次计数」。
 - **sha256 脱钩守卫（失败安全）**：复用分支里若该版本行 `sha256` 与当前目录
   内容的哈希**都存在且不一致** ⇒ **不落 parse_run / 不写 v2 / 不发布**，只
   warning + 跳过（宁可不发布，也不发布与版本元数据不符的批次——否则版本行
@@ -513,10 +515,15 @@ NULL ⇒ 检索 v2 态按指针 fail-closed ⇒ **同步上传的文档在 v2 �
 **0 版本行**、**0 `published_index_run_id`**；golden 共 **55 篇**（另 10 篇
 从未播种）⇒ `run_eval.py --seed-corpus` 对那 45 篇**幂等跳过**
 （`run_eval.py:523` 按编号跳过已存在目录）⇒ **v2 态是「10 篇可见 + 45 篇
-不可见」的混合态**（45 篇无版本行无指针 ⇒ fail-closed 丢弃）⇒ **A5 会呈现
-部分退步**（极易被误判为回归）。
+不可见」的混合态**（45 篇无版本行无指针 ⇒ fail-closed 丢弃）。
 
-**Task 7 的操作单（唯一能让 45 篇补上真链的路径）**：
+**量化（复审员算）**：85 个评测用例中，**66 例只命中那 45 篇**（v2 态不可见）、
+**15 例只命中可见的 10 篇** ⇒ **v2 态命中率上限 0.185**（门槛 0.933）⇒ 若不
+先 purge/reseed 直接跑，**v2 态 A5 将远低于门槛**（不是「部分退步」而是
+**大面积不达标**，极易被误判为回归）——这正是 Task 7 必须先 purge→reseed 的
+原因。
+
+**Task 7 的操作单（批量/脚本化路径，保持不变）**：
 
 ```
 python -m scripts.eval.run_eval --purge-corpus   # 清掉 45 篇旧目录（含 v1/v2 向量）
@@ -524,6 +531,12 @@ python -m scripts.eval.run_eval --seed-corpus    # 重播 ⇒ 走 ingestDocument
 python -m scripts.eval.run_eval --run            # 评测（v2 态开关下）
 ```
 
+- **补链路径不止一条**：purge+reseed 是**批量/脚本化**路径；**手动向量化
+  （`vectorizeDocument`）在源对象齐备时也能补出真链 + 指针**（复审员探针
+  实测：把目录清成「0 版本行/0 指针」形态后手动向量化 ⇒ VERSION ROWS:
+  PUBLISHED sha256==content_hash / INDEX RUNS: VERIFIED parse_run_id=2 /
+  POINTER: 2；且 45 篇 MinIO 源对象 **45/45 stat 成功**）——但批量场景（45 篇）
+  建议走 purge→reseed（脚本化、可重复、不依赖逐篇 ACL 放行）。
 - **回填脚本救不了**：`_resolveCandidate` 要求 `published_version_id` +
   READY parse_run，二者皆无；且回填只写 WRITTEN **不发布** ⇒ 指针不前进 ⇒
   v2 态仍不可见。

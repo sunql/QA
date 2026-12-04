@@ -22,6 +22,11 @@ from app.services.messages_zh import MSG_DOCUMENT_CONTENT_EXISTS
 from app.services.document_parser import DocumentParserError, TextBlock, parse_document
 from app.services.chunk_splitter import Chunk, split_by_paragraphs
 from app.services.document_preview_kinds import kindFor
+from app.services.citation_anchor import (
+    normalizeBlockIds,
+    normalizeParseRunId,
+    normalizeVersionId,
+)
 from app.services.document_service import DocumentService
 from app.services.vector_similarity import distanceToSimilarity
 from app.config import getSettings
@@ -407,6 +412,8 @@ class RagService:
         Returns:
             匹配的 chunk 列表，含 document_id, chunk_text, chunk_sequence,
             distance, score；session 存在时还含 document_name（document_id 回退）。
+            **v2 态**额外含 version_id/parse_run_id/block_ids（历史引用锚点）；
+            v1 态 key 集合逐字不变。
         """
         embedding_service = _getEmbeddingService()
         try:
@@ -528,7 +535,10 @@ class RagService:
           宁空勿错——v2 只信任发布链放行的批次；
         - 批次过滤丢弃过多（保留数 < top_k 半数且有丢弃）⇒ warning 监控位
           （cutover 期观察「指针滞后/过期批次占窗口」的信号）；
-        - 输出比 v1 多 ``index_run_id`` 一个溯源字段（纯增量，便于排查）。
+        - 输出比 v1 多 ``index_run_id`` 一个溯源字段（纯增量，便于排查）；
+        - 输出比 v1 多 ``version_id``/``parse_run_id``/``block_ids`` 三个**历史引用
+          锚点**字段（版本 / 解析批次 / 块证据链；哨兵在此归一，``block_ids``
+          逗号串 ⇒ 列表）。**v1 态返回项的 key 集合逐字不变**（批 3b 红线）。
         """
         v2SearchKwargs: dict[str, Any] = {
             "securityLevel": security_level,
@@ -608,6 +618,13 @@ class RagService:
                 "section_name": h.get("section_name"),
                 # v2 溯源（v1 无）：命中所属批次，cutover 期排查用
                 "index_run_id": h.get("index_run_id"),
+                # 历史引用锚点（v1 无版本维度 ⇒ 这三个字段只在 v2 态出现）：
+                # 版本 id / 解析批次 id / 块证据链（逗号串 ⇒ 列表，空 ⇒ []）。
+                # 这三个字段的哨兵（0 / ""）在此归一；页码/章节/段号**仍原样透传**
+                # （批 3b 守卫钉死：检索层哨兵契约不变，由引用层解释）。
+                "version_id": normalizeVersionId(h.get("version_id")),
+                "parse_run_id": normalizeParseRunId(h.get("parse_run_id")),
+                "block_ids": normalizeBlockIds(h.get("block_ids")),
             }
             for h in kept
         ]

@@ -25,6 +25,7 @@ from app.security.prompt_sanitizer import (
     renderSecurityPreamble,
     wrapUntrusted,
 )
+from app.services.citation_anchor import buildCitationAnchor
 from app.services.rag_qa_prompt import (
     DOC_QA_SYSTEM_PROMPT,
     DOC_QA_USER_TEMPLATE,
@@ -154,8 +155,12 @@ class RagQaService:
             document_type=dto.document_type,
         )
 
-        # 3. 加 id 给 LLM 引用
-        citations = [{"id": idx + 1, **c} for idx, c in enumerate(chunks)]
+        # 3. 加 id 给 LLM 引用；并挂上历史引用锚点（版本 + 位置，camelCase 加性字段）
+        #    —— 原 chunk 字段（snake_case）逐字保留，旧消费方零破坏。
+        citations = [
+            {"id": idx + 1, **c, **buildCitationAnchor(c)}
+            for idx, c in enumerate(chunks)
+        ]
 
         # 4. 事件先行：meta + citations
         yield StreamEvent(EVENT_QA_META, {"intent": "doc_qa"})

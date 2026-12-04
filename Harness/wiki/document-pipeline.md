@@ -668,6 +668,45 @@ hit5=1.0 / mrr=0.9839 / page=1.0 / negrej=1.0）。
   只删重复保留全部唯一行）。**运维纪律**：删除后**延迟复查**，不靠「删完即查」下结论。
 - 挂账 Low 台账见变更记录 `Harness/changes/2026-12-03-batch3b-publish-and-retrieval-cutover/summary.md` §9。
 
+## 交付 3 尾项：历史引用锁定版本 + 位置（2026-12-04，本分支）
+
+批 3a/3b 把**向量侧**的版本维度做完（v2 集合含 `version_id` / `parse_run_id` /
+`block_ids`），本批补**引用侧**：① 引用契约带出版本 + 定位（`citation_anchor.py`
+哨兵归一单点，检索层与引用层共用）② **打开原文按当时版本取源件**
+（`GET /api/v1/documents/{key}/source?versionId=<int>`，加性可选；不传 = 现状
+行为取当前版）③ 前端卡片显示位置 + 可点回 ④ 历史会话回放还原引用。
+
+**按当时版本取源件的三条红线**（审查变异实测确认）：ACL 不降级（密级闸先于版本
+解析 ⇒ L3 文档 + **不存在的** versionId 也是 403，不泄露版本存在性）；跨文档
+versionId 拒绝（版本解析 WHERE 带 `id` + `catalog_id` 归属硬约束，「不存在」与
+「属于他人」同码同文案）；加性（不传参数走原路径一行未改）。
+
+### ⚠️ 限制一：同步链文档的版本行为是「粗粒度记录」
+
+同步链文档的版本行为粗粒度记录（复用 MAX(id)），历史版本定位**仅对 Worker 路径
+（按代际建行）成立**；同步链文档的历史版定位需另批让同步链按代际建行并各写
+`source_key`。
+
+- **根因**：`document_sync_index_service.ensureSyncVersion` 在同步链（同步上传 /
+  手动向量化）上**从不按文件代际建版本行**——永远复用 `MAX(document_version.id)`
+  那一行 ⇒ 版本行 `source_key` **常指向第一代对象** ⇒ `/source?versionId=` 对这类
+  文档只能解析到**粗粒度一行**（字节能取到，但不一定是「引用当时那一版」）。
+- **与批 3b 挂账同源**：上面「同步路径版本归属略粗」的挂账是同一根因的上游表现
+  （那边是批次归属，这边是历史版本定位精度）——两处应一起改。
+- **Worker 路径不受此限**：异步换版 / `upload-async` / `POST /documents/{id}/versions`
+  **按代际建行**（每次换版插一行 PENDING，`source_key` 指向该代原件）⇒ 历史版本
+  定位成立。
+- **修法（另批）**：让同步链按代际建行并各写 `source_key`；会牵动「版本行 sha256
+  与内容哈希脱钩守卫」「发布链 CAS」「`published_version_id` 指针」三处既有语义
+  ⇒ 不在本批（尾项补齐）红线内。
+
+### ⚠️ 限制二：`/preview` 的 302 会丢弃 query 参数
+
+`documents.py:312-317` 的 `RedirectResponse`（PDF / 图片原件直出）**不透传** query：
+`url=f"/api/v1/documents/{documentKey}/source"`（没有 `?versionId=`）⇒ 给
+`/preview?versionId=` 加参会**静默返回当前版**（不报错、版本错）⇒ **前端必须直接调
+`/source?versionId=`**。
+
 ## 明确不做 / 后续
 
 Milvus 工步/缺陷/检验片段与问答闭环（2b-iii-c）、发布确认与业务生效日期校验、LLM 辅助版式/字段

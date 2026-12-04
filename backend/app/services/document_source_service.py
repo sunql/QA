@@ -134,11 +134,15 @@ async def _readObjectBytes(objectName: str) -> bytes | None:
 
 
 def objectNameFromSourceKey(sourceKey: str | None) -> str | None:
-    """``document_version.source_key`` ⇒ 对象名（两种形态都认）。
+    """``document_version.source_key`` ⇒ 对象名（可解析的两种形态都认）。
 
     形态 A：``s3://<bucket>/<object>``（``received.object_url`` 落库形态，
     与 ``document_catalog.storage_url`` 同形状）；
     形态 B：**裸对象名**（``sources/<hash[:2]>/<hash>/<name>``）。
+
+    ⚠️ **其它 scheme 一律判为「不可解析」**（返回 None）：同步链写的
+    ``sync://<document_id>`` 是**伪键**（背后没有真实对象）⇒ 当作不存在
+    （⇒ 404），而不是拿去当对象名乱查一次（那会得到 503 之类的错语义）。
 
     两者都取不到 ⇒ None（⇒ 404「该版本没有源文件」）。
     """
@@ -146,7 +150,24 @@ def objectNameFromSourceKey(sourceKey: str | None) -> str | None:
         return None
     if sourceKey.startswith("s3://"):
         return objectNameFromStorageUrl(sourceKey)
+    if "://" in sourceKey:
+        # 其它 scheme（sync:// 等伪键）⇒ 背后无对象 ⇒ 不可解析
+        return None
     return unquote(sourceKey) or None
+
+
+def filenameFromSourceKey(sourceKey: str | None, fallback: str) -> str:
+    """从 ``source_key`` 取原文件名（最后一段）；取不到 ⇒ 用 fallback。
+
+    ⚠️ **不能直接用** ``filenameFromStorageUrl``：它只认 ``s3://`` 形态，
+    对**裸对象名**返回 None ⇒ 回落到 ``catalog.document_name`` ⇒ 下载名
+    张冠李戴（实测「当前版」文件名落到历史版头上）。
+    """
+    objectName = objectNameFromSourceKey(sourceKey)
+    if not objectName:
+        return fallback
+    name = objectName.rsplit("/", 1)[-1]
+    return name or fallback
 
 
 def _isNotFound(error: Exception) -> bool:
@@ -201,8 +222,8 @@ def buildVersionSourceFile(
     ``mime_type`` / ``storage_url`` / ``preview_kind`` 是**当前版**的投影，
     对历史版本会张冠李戴（当前版 PDF、历史版 MD ⇒ Content-Type 报错）。
     """
-    filename = filenameFromStorageUrl(
-        version.source_key or "", catalog.document_name
+    filename = filenameFromSourceKey(
+        version.source_key, catalog.document_name
     )
     mimeType = version.mime_type or catalog.mime_type
     resolvedMime = mimeFor(mimeType, filename)

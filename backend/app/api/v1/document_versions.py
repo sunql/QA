@@ -247,9 +247,17 @@ def _blockToDict(block: DocumentBlock) -> dict:
 async def _loadVersionForCatalog(
     session: AsyncSession, catalogId: int, versionId: int
 ) -> DocumentVersion:
-    """取版本行并校验归属：查不到或属于别的 catalog ⇒ 404（不泄露跨目录版本）。"""
-    version = await session.get(DocumentVersion, versionId)
-    if version is None or version.catalog_id != catalogId:
+    """取版本行并校验归属：查不到或属于别的 catalog ⇒ 404（不泄露跨目录版本）。
+
+    **归属规则单一事实源**在服务层 ``document_source_service
+    .resolveVersionForCatalog``（WHERE 同时带 ``id`` + ``catalog_id``）——
+    本函数只做「None ⇒ 404」的 HTTP 语义包装，不重复实现归属判定
+    （两份实现会漂移：服务层改了约束、这里没改 ⇒ 越权窗口）。
+    """
+    from app.services.document_source_service import resolveVersionForCatalog
+
+    version = await resolveVersionForCatalog(session, catalogId, versionId)
+    if version is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=_MSG_VERSION_NOT_FOUND,

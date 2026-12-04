@@ -237,7 +237,8 @@ async def vectorizeDocument(
     """把已入库文档的原文灌进 ``document_embeddings``（幂等）。
 
     流程：读回源文件 → 解析 → 切块 → embedding → v1 幂等（先删旧再写）+
-    v2 影子写（哨兵溯源，见 ``_writeVectorsViaIndexRun``）→ 记
+    v2 **真链**写（版本行 → parse_run + document_block → 发布链 ⇒ 指针，
+    见 ``_writeVectorsViaIndexRun``；批 3a 哨兵内联路径已下线）→ 记
     ``vectorized_at``。
     """
     assertCanVectorize(catalog, actor, isAdmin=isAdmin)

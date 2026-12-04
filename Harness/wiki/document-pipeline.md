@@ -624,8 +624,8 @@ hit5=1.0 / mrr=0.9839 / page=1.0 / negrej=1.0）。
 
 ### 已知挂账（后续批次）
 
-- worker 894 行顶格（`_executePipeline`/快照装载迁出瘦身下批做）；document_index_service
-  800 封顶。
+- worker 764 行（Task 8 拆分 `document_vectorize_service`/`document_index_service`
+  后，原「894 行顶格」挂账已消解）；document_index_service 652 行，800 封顶。
 - 回退后状态粘性（见上）；REINDEX_INDEX 换版后对旧版本不可达（per-version 触发面待需求）。
 - sweep 与 `_completeIndexRun` 低概率终态互盖（error_code 可能残留）；v2 反查 16384
   单文档上限（均安全侧）。

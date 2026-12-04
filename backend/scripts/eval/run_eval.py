@@ -80,6 +80,10 @@ EVAL_SEED_ACTOR_ID = "eval-seeder"
 EVAL_PURGE_ACTOR_ID = "eval-purger"
 GIT_TIMEOUT_SECONDS = 10
 
+#: 归档 provenance：向量底座开关缺省值（SSOT = ``app.config.Settings.documentVectorCollection``，
+#: alias ``DOCUMENT_VECTOR_COLLECTION``）。归档只做如实记录（不是行为开关）。
+DEFAULT_VECTOR_COLLECTION = "v1"
+
 _EVAL_DIR = Path(__file__).resolve().parent
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_GOLDEN_PATH = _EVAL_DIR / "golden.json"
@@ -364,6 +368,35 @@ def _gitSha() -> str | None:
     return completed.stdout.strip() or None
 
 
+def _gitDirty() -> bool:
+    """工作树是否不干净（终审 I-1 provenance）。
+
+    ``gitSha`` 只记录 HEAD，**不含**未提交改动——脏树上跑出的归档拿 gitSha
+    复现会得到不同结果（230907Z/230918Z 档的实际教训：gitSha=95b86941 但
+    功能代码尚未提交）。``git status --porcelain`` 非空即 True；与 ``_gitSha``
+    同时点取样（均在写归档前），故本次运行自身要写的归档文件不构成脏。
+    """
+    try:
+        completed = subprocess.run(
+            ["git", "status", "--porcelain"],
+            cwd=_REPO_ROOT,
+            capture_output=True,
+            text=True,
+            timeout=GIT_TIMEOUT_SECONDS,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return True  # 取证失败按脏处理（fail-closed：宁可多标注不可漏标）
+    if completed.returncode != 0:
+        return True
+    return bool(completed.stdout.strip())
+
+
+def _vectorCollection() -> str:
+    """当前向量底座开关现值（终审 I-1 provenance：v1/v2 归档不可比，必须入档）。"""
+    return os.environ.get("DOCUMENT_VECTOR_COLLECTION") or DEFAULT_VECTOR_COLLECTION
+
+
 def _writeArchive(
     resultsDir: Path | str,
     *,
@@ -373,6 +406,8 @@ def _writeArchive(
     thresholds: dict[str, float],
     engine: str | None = None,
     corpusOnly: bool = False,
+    gitDirty: bool = False,
+    vectorCollection: str | None = None,
 ) -> Path:
     targetDir = Path(resultsDir)
     try:
@@ -384,7 +419,12 @@ def _writeArchive(
             "runAt": datetime.now(UTC).isoformat(),
             "goldenVersion": goldenVersion,
             "gitSha": gitSha,
+            # 终审 I-1：gitSha 不含未提交改动——脏树归档必须自曝，否则拿 sha
+            # 复现会对不上（230907Z/230918Z 的实际教训）。
+            "gitDirty": gitDirty,
             "engine": engine,
+            # 终审 I-1：v1/v2 归档不可比——向量底座现值必须入档。
+            "vectorCollection": vectorCollection,
             # 语料口径标记（可审计）：True = 检索限定在 golden 语料集合内；
             # False = 全集合口径（共享环境里的非语料文档会参与 top-K 竞争）。
             # 跨环境对差**必须**先比这一项——口径不同的两次 run 不可直接比较。
@@ -488,6 +528,7 @@ async def runEval(
         )
 
         gitSha = _gitSha()
+        gitDirty = _gitDirty()
         # 先写归档、后 commit：写盘失败 ⇒ 退出 3 且**没有耐久行**（不产生
         # 「有行无档」的半份结果）。反之 commit 失败只会留下一个孤立归档文件，
         # 可人工删除，不会污染评估历史。
@@ -499,6 +540,8 @@ async def runEval(
             thresholds=thresholds,
             engine=engine,
             corpusOnly=corpusOnly,
+            gitDirty=gitDirty,
+            vectorCollection=_vectorCollection(),
         )
         session.add(
             RetrievalEvalRun(

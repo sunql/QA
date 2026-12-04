@@ -207,7 +207,12 @@ def buildV1ChunkRecords(
 def _writeV1(
     *, snapshot: dict[str, Any], chunks: list[Any], embeddings: list[Any]
 ) -> int:
-    """v1 写入：幂等先删旧向量再插（同 document_id），删旧放在最后（失败不半途）。"""
+    """v1 写入：幂等先删旧向量再插（同 document_id）。
+
+    删旧是**写入前的最后一步**（紧贴 insert；块构建/查重失败都发生在删除
+    之前 ⇒ 中途失败不会把文档变成搜不到）。终审 M-3 措辞订正：「删旧放在
+    最后」易读成「删除是流程终点」，实义是「删除推迟到 insert 之前」。
+    """
 
     from app.infrastructure.milvus_client import (
         deleteDocumentChunks,

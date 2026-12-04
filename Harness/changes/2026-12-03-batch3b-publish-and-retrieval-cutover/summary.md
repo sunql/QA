@@ -146,7 +146,7 @@ REINDEX 只跑 INDEX 不重解析、可回退上一 VERIFIED 批次——**红�
   - **挂账（Low，T2）×3**：0190 docstring「NULL 行不动」措辞与实况偏差窗口；对称性测试正则首匹配脆弱（按赋值行抽串更稳）；document_service 经兼容层取类顺手直连。
   - **挂账（Low，T4）×4**：milvus_document_search docstring「15 字段」实为 14（笔误）；小比例丢弃无逐条日志（index_run_id 溯源可回查）；stub 旧批 newRunId-1 捏造（e2e 全真覆盖）；v2 态 session=None 从原样返回收紧为空结果（fail-closed 刻意）。
   - **挂账（Medium，T6）×2（接受，安全侧）**：sweep 与 `_completeIndexRun` 低概率终态互盖（error_code 可能残留）；v2 反查 16384 单文档上限（run 级删除多删无 harm）。
-  - **挂账（Task 5）**：worker 894 行顶格（下批瘦身 `_executePipeline`/快照装载迁出）；回退后状态粘性（再前进需更大 run id 新批次——`<=` 前进守卫对更小 run id 恒假）。
+  - **挂账（Task 5）**：worker 764 行（Task 8 拆分后，原「894 顶格」已消解——终审 M-3 订正）；回退后状态粘性（再前进需更大 run id 新批次——`<=` 前进守卫对更小 run id 恒假）。
   - **挂账（T8）**：① 同步上传现为该目录**建版本行**（`published_version_id` 立设）——「有原件的目录都有版本行」不变量落地，异步换版路径不受影响（换版仍走 PENDING 新版本）；② 同步路径的时序与 Worker 不同（v1 写 → catalog → 版本/parse_run → v2 写），因目录行必须在 v1 写之后建（否则 Milvus 失败留半成品 + 重传撞 content_hash 409 无法重试）——parse_run 落盘失败时 v1 已写（v1 可检索、真链缺失）。
   - **挂账（T8，Medium，版本归属略粗 + sha256 脱钩——带触发条件与人工处置）**：
     - **触发条件**：目录**已存在版本行**（异步上传 / 换版 / 之前的同步上传）⇒ 同步路径复用**最新**一行版本（含异步换版在飞的 PENDING 版本）⇒ 批次的版本归属可能与「版本行描述的原件」不是同一份内容（版本元数据略粗）。

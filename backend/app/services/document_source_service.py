@@ -19,8 +19,10 @@ from dataclasses import dataclass
 from pathlib import PurePosixPath
 from urllib.parse import unquote
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domain.document_pipeline_models import DocumentVersion
 from app.domain.models import DocumentCatalog
 from app.services.document_preview_kinds import (
     isInlineViewable,
@@ -106,16 +108,21 @@ def buildSourceFile(catalog: DocumentCatalog, content: bytes) -> SourceFile:
 
 async def readSourceBytes(storageUrl: str | None) -> bytes | None:
     """读回源文件字节；对象不存在 ⇒ None（正常未命中）；存储故障 ⇒ 抛。"""
-    from app.infrastructure.object_storage import (
-        ObjectStorageError,
-        getSourceObject,
-    )
-
     if not storageUrl:
         return None
     objectName = objectNameFromStorageUrl(storageUrl)
     if not objectName:
         return None
+    return await _readObjectBytes(objectName)
+
+
+async def _readObjectBytes(objectName: str) -> bytes | None:
+    """按对象名读回字节；对象不存在 ⇒ None；存储故障 ⇒ 抛。"""
+    from app.infrastructure.object_storage import (
+        ObjectStorageError,
+        getSourceObject,
+    )
+
     try:
         return getSourceObject(objectName)
     except ObjectStorageError as exc:
@@ -124,6 +131,22 @@ async def readSourceBytes(storageUrl: str | None) -> bytes | None:
         if _isNotFound(exc):
             return None
         raise
+
+
+def objectNameFromSourceKey(sourceKey: str | None) -> str | None:
+    """``document_version.source_key`` ⇒ 对象名（两种形态都认）。
+
+    形态 A：``s3://<bucket>/<object>``（``received.object_url`` 落库形态，
+    与 ``document_catalog.storage_url`` 同形状）；
+    形态 B：**裸对象名**（``sources/<hash[:2]>/<hash>/<name>``）。
+
+    两者都取不到 ⇒ None（⇒ 404「该版本没有源文件」）。
+    """
+    if not sourceKey:
+        return None
+    if sourceKey.startswith("s3://"):
+        return objectNameFromStorageUrl(sourceKey)
+    return unquote(sourceKey) or None
 
 
 def _isNotFound(error: Exception) -> bool:
@@ -140,3 +163,74 @@ async def loadSourceFile(
     if content is None:
         return None
     return buildSourceFile(catalog, content)
+
+
+# ---------------------------------------------------------------------------
+# 按「引用当时版本」取源件（历史引用锁定版本 + 位置，批 5 Task 2）
+# ---------------------------------------------------------------------------
+
+
+async def resolveVersionForCatalog(
+    session: AsyncSession, catalogId: int, versionId: int
+) -> DocumentVersion | None:
+    """按 ``(versionId, catalogId)`` 解析版本行；查不到 ⇒ None。
+
+    ⚠️ **catalog 归属约束是硬约束**：只按 ``id`` 查会让「拿 A 文档的
+    versionId 读 B 文档的源件」成为可能（越权读他人原件）。因此 WHERE
+    同时带 ``id`` 与 ``catalog_id``——归属不符一律当作「不存在」
+    （不区分「不存在」与「属于他人」，避免侧信道）。
+
+    与 ``api/v1/document_versions.py::_loadVersionForCatalog`` 语义一致，
+    但放在服务层：本模块不依赖 API 层（避免循环导入），且源件读取路径
+    自己需要它。
+    """
+    stmt = select(DocumentVersion).where(
+        DocumentVersion.id == versionId,
+        DocumentVersion.catalog_id == catalogId,
+    )
+    return (await session.execute(stmt)).scalars().first()
+
+
+def buildVersionSourceFile(
+    catalog: DocumentCatalog, version: DocumentVersion, content: bytes
+) -> SourceFile:
+    """版本行 + 字节 → 回传对象（**不改** catalog / version，纯视图）。
+
+    MIME / 文件名取**版本自己的**（``version.mime_type`` /
+    ``version.source_key``），不取 catalog 的投影字段——catalog 的
+    ``mime_type`` / ``storage_url`` / ``preview_kind`` 是**当前版**的投影，
+    对历史版本会张冠李戴（当前版 PDF、历史版 MD ⇒ Content-Type 报错）。
+    """
+    filename = filenameFromStorageUrl(
+        version.source_key or "", catalog.document_name
+    )
+    mimeType = version.mime_type or catalog.mime_type
+    resolvedMime = mimeFor(mimeType, filename)
+    return SourceFile(
+        filename=filename,
+        contentType=resolvedMime,
+        content=content,
+        # 预览类别按版本自己的 MIME + 文件名推断（catalog.preview_kind 是
+        # 当前版的投影，对历史版本不适用）
+        previewKind=kindFor(mimeType, filename),
+        inline=isInlineViewable(mimeType, filename),
+    )
+
+
+async def loadVersionSourceFile(
+    catalog: DocumentCatalog, version: DocumentVersion
+) -> SourceFile | None:
+    """按**版本行的 source_key** 取当时版本的原件字节。
+
+    与 :func:`loadSourceFile` 的关键差别：读的是 ``version.source_key``
+    （当时版本的 MinIO 对象键），**不是** ``catalog.storage_url``
+    （当前版的投影）。版本行没有可用 source_key / 对象已被删 ⇒ None
+    （⇒ 404）；对象存储故障 ⇒ 冒泡（⇒ 503）。
+    """
+    objectName = objectNameFromSourceKey(version.source_key)
+    if not objectName:
+        return None
+    content = await _readObjectBytes(objectName)
+    if content is None:
+        return None
+    return buildVersionSourceFile(catalog, version, content)

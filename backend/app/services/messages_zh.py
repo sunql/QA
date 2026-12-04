@@ -952,6 +952,11 @@ MSG_COPILOT_CONVERSATION_TOO_MANY_TURNS = (
 # --- 文档源文件（原文阅览）——三档错误语义，处置动作不同 -----------------------
 MSG_DOCUMENT_SOURCE_NOT_FOUND = "文档 {id} 没有可阅览的源文件（未上传或已被清理）"
 MSG_DOCUMENT_SOURCE_UNAVAILABLE = "源文件存储暂时不可用，请稍后重试"
+#: 按 ``versionId`` 取源件时的 404：**不区分**「版本不存在」与「版本属于他人」
+#: （跨文档 versionId 一律查不到）⇒ 文案不得泄露他人版本的存在性。
+MSG_DOCUMENT_SOURCE_VERSION_NOT_FOUND = (
+    "文档 {id} 没有该版本的源文件（版本不存在、不属于该文档或已被清理）"
+)
 
 # --- 文档向量化（把已入库文档灌进 document_embeddings）------------------------
 MSG_DOCUMENT_VECTORIZE_FORBIDDEN = (

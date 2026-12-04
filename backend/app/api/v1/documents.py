@@ -66,6 +66,7 @@ from app.services.messages_zh import (
     MSG_DOCUMENT_SOURCE_NOT_FOUND,
     MSG_DOCUMENT_SOURCE_STORE_FAILED,
     MSG_DOCUMENT_SOURCE_UNAVAILABLE,
+    MSG_DOCUMENT_SOURCE_VERSION_NOT_FOUND,
 )
 
 logger = logging.getLogger(__name__)
@@ -156,6 +157,34 @@ async def _resolveDocument(
     return await service.getDocumentByCode(session, documentKey, user=user)
 
 
+async def _loadSourceByVersion(
+    session: AsyncSession,
+    catalog: Any,
+    versionId: int | None,
+) -> Any:
+    """按 ``versionId`` 取源件；``versionId`` 为空 ⇒ 现状行为（当前版）。
+
+    版本解析**强制带 catalog 归属约束**（``id`` + ``catalog_id``）：拿别的
+    文档的 versionId 来读本端点 ⇒ 查不到 ⇒ 404（不区分「不存在」与
+    「属于他人」⇒ 不泄露他人版本的存在性）。
+
+    返回 ``None`` ⇒ 没有可阅览的源件（版本不属于本文档 / 版本行缺
+    source_key / 对象已被删）⇒ 404。
+    """
+    from app.services.document_source_service import (
+        loadSourceFile,
+        loadVersionSourceFile,
+        resolveVersionForCatalog,
+    )
+
+    if versionId is None:
+        return await loadSourceFile(session, catalog)
+    version = await resolveVersionForCatalog(session, catalog.id, versionId)
+    if version is None:
+        return None
+    return await loadVersionSourceFile(catalog, version)
+
+
 @router.get(
     "/{documentKey}/source",
     summary="文档源文件（原文阅览 / 下载；documentKey 可为自增 id 或业务编号 DOC-xxx）",
@@ -165,6 +194,7 @@ async def downloadDocumentSource(
     documentKey: str,
     request: Request,
     disposition: str = Query(default="inline", pattern="^(inline|attachment)$"),
+    versionId: int | None = Query(default=None, alias="versionId"),
     _user=Depends(getCurrentUser),
     session: AsyncSession = Depends(getDb),
     service: DocumentService = Depends(getDocumentService),
@@ -178,27 +208,43 @@ async def downloadDocumentSource(
     - 403：无密级权限
     - 404：文档不存在，或该文档没有源文件（storage_url 空 / 对象已被删）
     - 503：对象存储不可用（基础设施故障，**不是**「文件没了」）
+
+    **按当时版本取**（历史引用锁定版本 + 位置）：可选 ``versionId``
+    （``document_version.id``）——不传 = 现状行为（当前版）；传了 = 取
+    **该版本**自己的原件。详见 :func:`_loadSourceByVersion`。
     """
     from app.infrastructure.object_storage import ObjectStorageError
-    from app.services.document_source_service import (
-        contentDisposition,
-        loadSourceFile,
-    )
 
     catalog = await _resolveDocument(session, documentKey, service, _user)
     try:
-        source = await loadSourceFile(session, catalog)
+        source = await _loadSourceByVersion(session, catalog, versionId)
     except ObjectStorageError as exc:
-        logger.exception("文档源文件读取失败: document_key=%s", documentKey)
+        logger.exception(
+            "文档源文件读取失败: document_key=%s version_id=%s",
+            documentKey,
+            versionId,
+        )
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=MSG_DOCUMENT_SOURCE_UNAVAILABLE,
         ) from exc
     if source is None:
+        detail = (
+            MSG_DOCUMENT_SOURCE_VERSION_NOT_FOUND.format(id=documentKey)
+            if versionId is not None
+            else MSG_DOCUMENT_SOURCE_NOT_FOUND.format(id=documentKey)
+        )
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=MSG_DOCUMENT_SOURCE_NOT_FOUND.format(id=documentKey),
+            detail=detail,
         )
+
+    return _sourceFileResponse(source, disposition)
+
+
+def _sourceFileResponse(source: Any, disposition: str) -> Response:
+    """源文件 ⇒ HTTP 响应（inline / attachment + 安全响应头）。"""
+    from app.services.document_source_service import contentDisposition
 
     inline = disposition == "inline" and source.inline
     return Response(

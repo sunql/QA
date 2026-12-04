@@ -681,6 +681,26 @@ hit5=1.0 / mrr=0.9839 / page=1.0 / negrej=1.0）。
 versionId 拒绝（版本解析 WHERE 带 `id` + `catalog_id` 归属硬约束，「不存在」与
 「属于他人」同码同文案）；加性（不传参数走原路径一行未改）。
 
+**完成态（2026-12-05 批次收口，分支 `feat/citation-version-anchor`，5 任务全 done + 各自独立审查通过）**：
+
+- ① **引用契约**：`citation_anchor.py`（113 行）哨兵归一单点（检索层与引用层共用）；
+  v1 输出契约零变化（双守卫钉死）；自主裁决——v2 分支只归一新增三字段、页码/章节/段号
+  哨兵在**引用层**归一（批 3b 透传守卫优先，变异实证）。
+- ② **按当时版本取源件**：三红线变异实证守住 + 假 MinIO 掩盖的真 MinIO
+  `XMinioInvalidObjectName` 差异已补双护栏；`sync://` 伪键 503→404 错语义顺带修。
+- ③ **历史回放**：`loadFullMessages` select 加 citations（回放 == 实时 SSE 逐字相等
+  强断言）；`loadHistory` 喂 LLM 上下文保持丢弃。
+- ④ **前端卡片**：位置副标题（逐段降级）+ `v{versionId}` 徽标（v1 不渲染）+
+  `fetchDocumentSource` blob 方案直调 `/source?versionId=`（`/preview` 零触碰）。
+- **容器冒烟真栈实证**（2026-12-05，v2 态临时注入）：upload-async → version 85
+  PUBLISHED / index_run 64 VERIFIED 40/40 → v2 检索带 `version_id=85` /
+  `block_ids` 真块 id → **QA `qa_citations` 事件含 `versionId:85` /
+  `pageNumber:null`（-1 哨兵在引用层归一）/ blockIds** → 历史回放 citations 与实时
+  逐字段一致（user 行恒 null）→ `/source?versionId=85` 字节 sha256 == 上传原件；
+  跨文档 versionId（84⇒342）真栈 404 同文案；删除后 v1/v2 Milvus 双清零。
+- **A5 不退步**：`--run --corpus-only` 五项**逐项等于**基线
+  `run-20261201T061314Z`（0.987654 / 1.0 / 0.983951 / 1.0 / 1.0，passed）。
+
 ### ⚠️ 限制一：同步链文档的版本行为是「粗粒度记录」
 
 同步链文档的版本行为粗粒度记录（复用**该 catalog 作用域内** `MAX(id)` 的版本行，
@@ -710,6 +730,13 @@ versionId 拒绝（版本解析 WHERE 带 `id` + `catalog_id` 归属硬约束，
 `url=f"/api/v1/documents/{documentKey}/source"`（没有 `?versionId=`）⇒ 给
 `/preview?versionId=` 加参会**静默返回当前版**（不报错、版本错）⇒ **前端必须直接调
 `/source?versionId=`**。
+
+**尾项批次挂账（本批收口后）**：
+
+- **同步链按代际建行**（限制一；与批 3b「同步路径版本归属略粗」同根因，两处一起改，另批）。
+- **版本徽标显示 `v{versionId}`（版本行主键）**——业务版本号需后端锚点加字段（本批不改契约）。
+- **v2 下 LLM prompt 每 chunk +~76 字符**（新增锚点字段进 `format_chunks_json`；控量需白名单裁字段，另批）。
+- `documents.py` 1113 行 / `schemas.py` 30 条基线 lint 债（既有债，非本批引入）。
 
 ## 明确不做 / 后续
 

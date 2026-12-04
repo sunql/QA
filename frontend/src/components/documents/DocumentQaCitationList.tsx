@@ -42,17 +42,18 @@ export function DocumentQaCitationList({ citations }: Props) {
   const openCitationSource = async (citation: DocQaCitation): Promise<void> => {
     try {
       // versionId 非 null ⇒ 按引用当时版本取；null/undefined ⇒ 当前版（现状行为）
-      const { url, revoke } = await fetchDocumentSource(
+      const { url, filename, revoke } = await fetchDocumentSource(
         citation.document_id,
         "inline",
         citation.versionId ?? undefined,
       );
       const opened = window.open(url, "_blank");
       if (!opened) {
-        // 弹窗被拦 ⇒ 退化成下载（与 DocumentsPage.handleOpenSource 同口径）
+        // 弹窗被拦 ⇒ 退化成下载（与 DocumentsPage.handleOpenSource 同口径；
+        // 文件名用 fetchDocumentSource 返回的 filename，不硬编码）
         const anchor = document.createElement("a");
         anchor.href = url;
-        anchor.download = "document";
+        anchor.download = filename;
         anchor.click();
       }
       window.setTimeout(() => revoke(), BLOB_REVOKE_DELAY_MS);

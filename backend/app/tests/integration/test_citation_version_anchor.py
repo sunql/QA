@@ -20,17 +20,20 @@ QA 侧走真 `RagQaService.answer_stream`（仅 LLM 客户端替身）⇒ 引用
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
 import pytest
+from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import getSettings
 from app.dependencies import CurrentUser
-from app.domain.models import LlmConfig
+from app.domain.models import LlmConfig, SessionMessage
 from app.domain.schemas import DocQaRequest
 from app.infrastructure.llm.base_client import StreamChunk
+from app.services.messages_zh import MSG_SESSION_NOT_OWNED
 from app.services.rag_qa_service import RagQaService
 from app.services.rag_service import RagService
 from app.services.stream_events import EVENT_QA_CITATIONS
@@ -306,3 +309,165 @@ async def test_v1_qa_citations_keep_locator_without_version(
     assert citation["pageNumber"] == 3
     assert citation["sectionName"] == "总则"
     assert citation["paragraphNo"] == 1
+
+
+# ===========================================================================
+# Task 3（历史回放带出引用）：GET /api/v1/sessions/{sid}/messages
+# ---------------------------------------------------------------------------
+# 红线：只改 loadFullMessages（历史面板）；rag_qa_service.loadHistory（喂 LLM
+# 上下文）保持丢弃 citations 不变 —— 后者不在此文件覆盖（改了会由 chat 侧
+# 契约守卫打红，本文件不越界）。
+# ===========================================================================
+
+# stub 身份头（与 test_session_guard_api 同款形态）：owner 与 _collectCitations
+# 落库的 user_id 对齐，X-User-Roles 不带 admin ⇒ 走普通归属判定。
+_OWNER = {"X-User-Id": "u-anchor", "X-User-Roles": "user"}
+_FOREIGNER = {"X-User-Id": "u-stranger", "X-User-Roles": "user"}
+
+
+@pytest.mark.asyncio
+async def test_history_doc_qa_row_returns_citations_field_by_field(
+    dbSession: AsyncSession,
+    client: AsyncClient,
+    fixedEmbedding: None,
+    stubV2Search: _V2SearchStub,
+) -> None:
+    """doc_qa assistant 行：历史回放逐字段带出引用（与实时 SSE citations 逐字同源）。
+
+    走真路径造数：``_collectCitations`` 跑真 ``answer_stream``（citations 事件 +
+    ``_persist`` 落库同一份），再从历史端点读回 —— 两处渲染必须拿到同一份 JSON。
+    """
+    runId = await _seedPublishedCatalog(dbSession, "DOC-HIST")
+    stubV2Search.hits = [
+        _v2Hit(
+            "DOC-HIST",
+            runId,
+            version_id=901,
+            parse_run_id=902,
+            block_ids="903,904",
+            page_number=7,
+            section_name="暂停供货",
+            paragraph_no=4,
+        ),
+    ]
+    liveCitations = await _collectCitations(
+        dbSession, sessionId="sess-anchor-history"
+    )
+
+    resp = await client.get(
+        "/api/v1/sessions/sess-anchor-history/messages", headers=_OWNER
+    )
+    assert resp.status_code == 200, resp.text
+    msgs = resp.json()["messages"]
+
+    asstRows = [m for m in msgs if m["role"] == "assistant"]
+    assert len(asstRows) == 1
+    # 与实时 SSE citations 事件**逐字相等**（回放与实时同源 ⇒ 前端一处渲染逻辑）
+    assert asstRows[0]["citations"] == liveCitations
+
+    # 逐字段：camelCase 锚点 + snake_case 原字段（裸 dict 透传，不重定义键名）
+    citation = asstRows[0]["citations"][0]
+    assert citation["id"] == 1
+    assert citation["versionId"] == 901
+    assert citation["parseRunId"] == 902
+    assert citation["pageNumber"] == 7
+    assert citation["sectionName"] == "暂停供货"
+    assert citation["paragraphNo"] == 4
+    assert citation["blockIds"] == ["903", "904"]
+    assert citation["document_id"] == "DOC-HIST"
+    assert citation["chunk_text"]
+
+    # user 行恒无引用（DTO/服务双保险：role != assistant ⇒ None）
+    userRows = [m for m in msgs if m["role"] == "user"]
+    assert userRows, "user 行应随真路径落库"
+    assert all(m["citations"] is None for m in userRows)
+
+
+@pytest.mark.asyncio
+async def test_history_chat_row_citations_null(
+    dbSession: AsyncSession,
+    client: AsyncClient,
+) -> None:
+    """chat 行 citations 恒 null：列契约（0047）chat 不写 + 服务层只对 assistant 取。
+
+    顺带钉 doc_qa user 行：即便该渠道 user 行落库，引用也只跟 assistant 回答走。
+    """
+    now = datetime.now(UTC)
+    dbSession.add_all(
+        [
+            SessionMessage(
+                session_id="sess-anchor-chat",
+                role="assistant",
+                content="普通聊天回答",
+                channel="chat",
+                user_id="u-anchor",
+                created_time=now,
+                updated_time=now,
+            ),
+            SessionMessage(
+                session_id="sess-anchor-chat",
+                role="user",
+                content="文档问答提问",
+                channel="doc_qa",
+                user_id="u-anchor",
+                created_time=now,
+                updated_time=now,
+            ),
+        ]
+    )
+    await dbSession.commit()
+
+    resp = await client.get(
+        "/api/v1/sessions/sess-anchor-chat/messages", headers=_OWNER
+    )
+    assert resp.status_code == 200, resp.text
+    msgs = resp.json()["messages"]
+    assert len(msgs) == 2
+    assert all(m["citations"] is None for m in msgs), (
+        f"chat 行 / user 行引用必须为 null：{[m['citations'] for m in msgs]}"
+    )
+
+
+@pytest.mark.asyncio
+async def test_history_citations_foreign_session_403_no_leak(
+    dbSession: AsyncSession,
+    client: AsyncClient,
+) -> None:
+    """带引用的会话被他人访问仍 403（归属守卫不受新字段影响），且引用内容不外泄。"""
+    now = datetime.now(UTC)
+    dbSession.add(
+        SessionMessage(
+            session_id="sess-anchor-secret",
+            role="assistant",
+            content="回答",
+            channel="doc_qa",
+            user_id="alice",
+            citations=[
+                {
+                    "id": 1,
+                    "document_id": "DOC-SECRET-CITE",
+                    "chunk_text": "机密依据原文",
+                    "score": 0.9,
+                    "versionId": 321,
+                    "parseRunId": 654,
+                    "pageNumber": 9,
+                    "sectionName": "保密章节",
+                    "paragraphNo": 1,
+                    "blockIds": ["9001"],
+                }
+            ],
+            created_time=now,
+            updated_time=now,
+        )
+    )
+    await dbSession.commit()
+
+    resp = await client.get(
+        "/api/v1/sessions/sess-anchor-secret/messages", headers=_FOREIGNER
+    )
+    assert resp.status_code == 403, resp.text
+    # detail 不回显归属者（防侧信道枚举，与 session_guard 契约一致）
+    assert resp.json()["detail"] == MSG_SESSION_NOT_OWNED
+    # 引用字节不得出现在 403 响应体（新字段不得绕过守卫外泄）
+    assert "DOC-SECRET-CITE" not in resp.text
+    assert "机密依据原文" not in resp.text

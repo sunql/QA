@@ -17,6 +17,7 @@ from __future__ import annotations
 import logging
 from datetime import datetime
 from decimal import Decimal
+from typing import Any
 
 from sqlalchemy import and_, delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -202,6 +203,11 @@ class SessionHistoryService:
                 SessionMessage.steps_snapshot,
                 # L4 执行轨迹（2026-10-31）：刷新/重开会话后还原「执行轨迹卡」。
                 SessionMessage.agent_trace,
+                # 2026-12-04（历史引用锁定版本 + 位置）：引用 chunks JSON 随行带出，
+                # 历史回放才能还原引用卡片（此前只活在实时 SSE 帧里）。
+                # 该列**仅问答渠道（doc_qa / wiki_qa）的 assistant 行有值**（0047 起写），
+                # chat 行恒 NULL ⇒ 前端按「有 citations 才渲染引用卡片」处理。
+                SessionMessage.citations,
             )
             .where(SessionMessage.session_id == sessionId)
             .limit(limit)
@@ -241,6 +247,10 @@ class SessionHistoryService:
                 steps_snapshot=r.steps_snapshot,
                 # L4 执行轨迹（2026-10-31）：无轨迹的行（user 行 / 非 L4 路径）为 NULL
                 agent_trace=r.agent_trace,
+                # 2026-12-04（历史引用锁定版本 + 位置）：引用随行带出，回放还原引用卡片。
+                # 只对**assistant 行**取（与 sql 同口径）：该列按契约仅 doc_qa 的
+                # assistant 行有值，chat 行 / user 行恒 NULL ⇒ 序列化后是 null。
+                citations=r.citations if r.role == "assistant" else None,
                 # 2026-10-31：与实时路径调同一个纯函数，回放与屏幕同源。
                 # 只对**多步**消息算：单步消息也落 1 元素快照（回放计划卡用），
                 # 若也算，回放会同时画顶层图与报告块图 —— 同一张图出现两次。

@@ -2534,6 +2534,21 @@ class ChatMessageRead(CamelModel):
         default=None,
         description="多步最终回答的分节块（历史回放现算）",
     )
+    # 2026-12-04（历史引用锁定版本 + 位置）：doc_qa / wiki_qa 回答的引用 chunks JSON
+    # 随行带出，历史回放才能还原引用卡片（此前只活在实时 SSE 帧里，切走再切回整段
+    # 引用消失）。
+    #
+    # **裸 dict 透传**（不另建引用 DTO）：落库的 JSON 已是**引用契约本体** ——
+    # 键为 snake_case 原字段（document_id/chunk_text/score…）+ camelCase 锚点字段
+    # （versionId/parseRunId/pageNumber/sectionName/paragraphNo/blockIds），与实时
+    # SSE 的 citations 帧**逐字同源**。重定义模型会改键名 ⇒ 回放与实时两处渲染分叉。
+    #
+    # 该列**仅问答渠道的 assistant 行有值**（0047 起写）；chat 行与 user 行恒 NULL
+    # ⇒ 前端按「有 citations 才渲染引用卡片」处理。
+    citations: list[dict] | None = Field(
+        default=None,
+        description="问答渠道回答的引用列表（历史回放用；chat 行恒 null）",
+    )
 
 
 class SessionMessagesResponse(CamelModel):

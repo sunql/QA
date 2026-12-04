@@ -43,6 +43,10 @@ export interface ChatMessageRead {
   reportSections?: unknown;
   // L4 执行轨迹快照（2026-10-31）：系统边界原始 JSON，由 chatStore 过 asAgentTrace 收窄
   agentTrace?: unknown;
+  // 2026-12-04（历史引用锁定版本 + 位置）：引用 chunks JSON（仅 doc_qa 的 assistant 行
+  // 有值；chat 行 / user 行恒 null）。同是系统边界原始 JSON —— 落库可能来自更早版本的
+  // 后端，由 chatStore 过 asDocQaCitations 收窄，不在这里硬 cast 成 DocQaCitation[]。
+  citations?: unknown;
 }
 
 // 会话消息流响应（对齐后端 SessionMessagesResponse）

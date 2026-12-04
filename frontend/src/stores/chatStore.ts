@@ -28,6 +28,7 @@ import type {
   StepStatus,
 } from "../types/chat";
 import { asChartOption, asTablePayload, asVisualRationale, normalizeChartType } from "../utils/chartContract";
+import { asDocQaCitations } from "../utils/citationContract";
 import { asReportSections } from "../utils/reportSections";
 import { asAgentTrace } from "../utils/agentTrace";
 import { i18n } from "../i18n";
@@ -219,6 +220,11 @@ function toChatMessage(read: ChatMessageRead): ChatMessage {
     reportSections: asReportSections(read.reportSections) ?? undefined,
     // L4 执行轨迹卡（2026-10-31）：同是系统边界原始 JSON，收窄失败按「无轨迹」。
     agentTrace: asAgentTrace(read.agentTrace),
+    // 2026-12-04（历史引用锁定版本 + 位置）：引用随行带出，回放还原引用卡片。
+    // 此前引用只活在实时 SSE 帧里（切走再切回整段消失）。同是系统边界原始 JSON：
+    // citations 仅 doc_qa 的 assistant 行有值（chat 行/user 行恒 null），收窄失败
+    // 按「无引用」处理（asDocQaCitations 会滤掉 wiki 形状的条目）。
+    citations: asDocQaCitations(read.citations),
     // 回放出来的消息天然知道自己的落库主键，补上它「导出此条」按钮才会出现。
     // 此前不填：入口只在 dbMessageId 存在时才渲染，于是刷新恢复出来的会话
     // 整段没有单条导出（实时发送的消息仍然没有，见 ChatMessage.dbMessageId 注释）。

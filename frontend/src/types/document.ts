@@ -196,6 +196,17 @@ export interface DocQaCitation {
   document_name: string;
   chunk_text: string;
   score: number;
+  // ---- 引用锚点（2026-12-04 历史引用锁定版本 + 位置；后端加性字段）----
+  // 全 optional：旧存量 citations JSONB / v1 检索态没有这些键（undefined 容错）；
+  // v1 态时 versionId/parseRunId 为 null、blockIds 为 []，定位字段仍可用。
+  // 键名是 **camelCase**（后端 buildCitationAnchor 输出），与上面 snake_case 原字段
+  // 形成「混合键名契约」——JSONB 存的本体即此形状，SSE 帧逐字同源。
+  versionId?: number | null;
+  parseRunId?: number | null;
+  pageNumber?: number | null;
+  sectionName?: string | null;
+  paragraphNo?: number | null;
+  blockIds?: string[];
 }
 
 export type DocQaSseEvent =

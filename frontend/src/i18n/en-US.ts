@@ -3924,6 +3924,13 @@ export const enUS = {
       expectedDate: "Expected date",
     },
   },
+  docQaCitation: {
+    page: "Page {page}",
+    openSource: "View source document",
+    openSourceAria: "Open source document: {name}",
+    versionBadge: "v{versionId}",
+    versionBadgeTitle: "Citation is pinned to historical version v{versionId}; click to view that version"
+  },
   document: {
     viewSource: "Source",
     preview: "Preview",

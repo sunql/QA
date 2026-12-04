@@ -3927,6 +3927,13 @@ export const zhCN = {
       expectedDate: "预计到货",
     },
   },
+  docQaCitation: {
+    page: "第 {page} 页",
+    openSource: "查看原文",
+    openSourceAria: "打开原文：{name}",
+    versionBadge: "v{versionId}",
+    versionBadgeTitle: "引用来自历史版本 v{versionId}，点击查看该版本原文"
+  },
   document: {
     viewSource: "原文",
     preview: "预览",

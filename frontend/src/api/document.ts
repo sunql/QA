@@ -88,9 +88,10 @@ export async function deleteDocument(id: number): Promise<void> {
 export async function fetchDocumentSource(
   id: number | string,
   disposition: "inline" | "attachment" = "inline",
+  versionId?: number,
 ): Promise<{ url: string; filename: string; revoke: () => void }> {
   const res = await httpClient.get(`${BASE}/${id}/source`, {
-    params: { disposition },
+    params: { disposition, ...(versionId !== undefined ? { versionId } : {}) },
     responseType: "blob",
   });
   // ⚠️ 浏览器构造的 Blob **会丢掉 charset**（实测：响应头 text/plain;charset=utf-8

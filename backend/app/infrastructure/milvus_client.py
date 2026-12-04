@@ -724,4 +724,5 @@ from app.infrastructure.milvus_document_search import (  # noqa: E402, F401 â€”â
     queryDocumentChunksV2,
     searchDocumentChunks,
     searchDocumentChunksV2,
+    validateDocumentId,
 )

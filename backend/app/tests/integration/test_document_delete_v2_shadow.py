@@ -179,3 +179,59 @@ async def test_delete_document_v2_shadow_failure_does_not_block_db_delete(
     async with factory() as session:
         assert await session.get(DocumentCatalog, catalogId) is None
         assert (await session.execute(text("SELECT count(*) FROM document_index_run"))).scalar_one() == 0
+
+
+@pytest.mark.integration
+async def test_milvus_id_guard_rejects_injection_document_id() -> None:
+    """终审 B1：恶意 id 直调 v1 sink ⇒ ValueError（expr 不构造、Milvus 不触达）。
+
+    守卫在 ``ensureDocumentCollection`` 之前 ⇒ 本用例不需要真实 Milvus。
+    """
+    from app.infrastructure.milvus_client import (
+        deleteDocumentChunks,
+        queryDocumentChunks,
+    )
+
+    malicious = 'A" or security_level == "L1'
+    with pytest.raises(ValueError):
+        deleteDocumentChunks(malicious)
+    with pytest.raises(ValueError):
+        queryDocumentChunks(malicious)
+
+
+@pytest.mark.integration
+async def test_delete_document_malicious_id_never_builds_injection_expr(
+    client: Any, factory: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """终审 B1 端到端：存量恶意 id（直插 DB 模拟 legacy 行）删除 ⇒ 恶意 expr 未被构造。
+
+    v1 sink 打桩成 no-op（单独验证 v2 反查侧的独立守卫——v1 守卫先抛的话
+    本用例退化为平凡通过）；``queryDocumentChunksV2`` 记录收到的 expr。
+    断言：恶意 expr 从未拼接、DB 删除照旧 204。
+    """
+    import app.infrastructure.milvus_client as milvusModule
+
+    malicious = 'A" or security_level == "L1'
+    catalogId, _documentId, _realRunId = await _seedCatalogWithShadow(
+        factory, documentId=malicious
+    )
+
+    v2Exprs: list[str] = []
+
+    def fakeQueryV2(expr: str, *, outputFields: list[str], limit: int = 10) -> list[dict]:
+        v2Exprs.append(expr)
+        return []
+
+    monkeypatch.setattr(milvusModule, "deleteDocumentChunks", lambda _docId: None)
+    monkeypatch.setattr(milvusModule, "insertDocumentChunks", lambda _records: None)
+    monkeypatch.setattr(milvusModule, "queryDocumentChunksV2", fakeQueryV2)
+
+    resp = await client.delete(f"/api/v1/documents/{catalogId}")
+    assert resp.status_code == 204, resp.text
+
+    # 守卫在 expr 拼接前拦截：v2 反查一次都没被触达（恶意 id 进不了 expr 面）
+    assert v2Exprs == []
+
+    # DB 删除照旧完成（守卫失败只标记 vectorsDeleteFailed，不阻塞元数据删除）
+    async with factory() as session:
+        assert await session.get(DocumentCatalog, catalogId) is None

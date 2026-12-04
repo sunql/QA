@@ -200,6 +200,7 @@ async def test_sync_upload_document_retrievable_in_v2_mode(
             securityLevel: str | None = None,
             clearanceLevels: list[str] | None = None,
             topK: int = 5,
+            documentIds: list[str] | None = None,
         ) -> list[dict[str, Any]]:
             return [dict(hit, distance=0.1) for hit in hits[:topK]]
 

@@ -21,11 +21,11 @@ partially-initialized 循环导入）。消费契约（含测试 monkeypatch 目
 from __future__ import annotations
 
 import logging
-import re
 from typing import Any
 
 from pymilvus import Collection, DataType, FieldSchema
 
+from app.domain.schemas import DOCUMENT_ID_RE
 from app.infrastructure.milvus_client import (
     _DIM,
     _MILVUS_QUERY_PAGE,
@@ -42,10 +42,25 @@ logger = logging.getLogger(__name__)
 _DOCUMENT_COLLECTION_NAME = DOCUMENT_EMBEDDINGS_COLLECTION  # SSOT（scripts 也 import milvus_client 的别名）
 _DOCUMENT_COLLECTION_V2_NAME = DOCUMENT_EMBEDDINGS_V2_COLLECTION  # 批 3a 版本化向量底座（SSOT）
 
-#: document_id 白名单（语料口径过滤用）：Milvus expr 是字符串拼接 ⇒ 必须先校验，
-#: 否则文档 id 里的引号可闭合表达式并注入额外条件。
+#: document_id 白名单（终审 B1：Milvus expr 注入防线）。Milvus expr 是字符串
+#: 拼接 ⇒ 必须先校验，否则文档 id 里的引号可闭合表达式并注入额外条件。
 #: 长度上界 50 = 两个集合 ``document_id`` 列的 ``max_length``（超长 id 本就不存在）。
-_DOCUMENT_ID_PATTERN = re.compile(r"[A-Za-z0-9._\-]{1,50}")
+#: SSOT = ``domain.schemas.DOCUMENT_ID_PATTERN``（写入端同源拦截，禁止在此另起
+#: 一份正则——两份安全正则会漂移）。
+_DOCUMENT_ID_PATTERN = DOCUMENT_ID_RE
+
+
+def validateDocumentId(documentId: str) -> None:
+    """document_id 白名单守卫（终审 B1：Milvus expr 注入防线）。
+
+    所有**按单个 document_id 拼 expr** 的入口（``deleteDocumentChunks`` /
+    ``queryDocumentChunks`` 及服务的 ``_deleteV2ShadowChunks`` 反查）必须先过
+    本守卫：不匹配白名单 ⇒ ``ValueError``（expr 不构造、Milvus 不触达）。
+    白名单 SSOT 见 ``domain.schemas.DOCUMENT_ID_PATTERN`` 注释（含存量兼容
+    依据）。
+    """
+    if not _DOCUMENT_ID_PATTERN.fullmatch(documentId):
+        raise ValueError(f"非法 document_id（白名单拦截）: {documentId!r}")
 
 
 # ---------------------------------------------------------------------------
@@ -247,7 +262,10 @@ def deleteDocumentChunks(documentId: str) -> None:
 
     表达式**必须**带 document_id 过滤：集合是跨调用方共享的，一个没有
     过滤条件的 ``collection.delete("")`` 会把整个集合清空。
+    终审 B1：id 先过白名单守卫（含引号的 id 可闭合 ``==`` 表达式注入额外
+    条件 ⇒ 未授权批量销毁）；不匹配 ⇒ ``ValueError``，expr 不构造。
     """
+    validateDocumentId(documentId)
     collection = ensureDocumentCollection()
     collection.delete(f'document_id == "{documentId}"')
     collection.flush()
@@ -270,7 +288,10 @@ def queryDocumentChunks(
 
     `consistency_level`：见 `queryWikiPageChunks` 注释；测试场景在 delete 后
     立即回读验证时传 ``"Strong"``。
+
+    终审 B1：id 先过白名单守卫（``validateDocumentId``）再拼 expr。
     """
+    validateDocumentId(documentId)
     collection = ensureDocumentCollection()
     collection.load()
     kwargs: dict[str, Any] = {"limit": _MILVUS_QUERY_PAGE}
@@ -447,7 +468,7 @@ def searchDocumentChunksV2(
       catalog 当前指针」维度 ⇒ 此处全集合检索（expr 仅密级，与 v1 同语义），
       应用层（``rag_service.searchDocuments`` v2 分支）命中后按
       ``catalog.published_index_run_id`` 过滤（指针 NULL = fail-closed 丢弃）。
-    - output_fields 全 15 字段直出：A5 依赖的 document_id/page_number +
+    - output_fields 全 14 字段直出（终审 M-3 笔误订正）：A5 依赖的 document_id/page_number +
       vector_id/version_id/index_run_id/parse_run_id/block_ids/chunk_id
       新溯源口径（``index_run_id`` 是应用层批次过滤的判据）。
 

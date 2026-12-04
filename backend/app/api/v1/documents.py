@@ -48,6 +48,7 @@ from app.dependencies import getCurrentUser, getDb
 from app.domain.enums import DocumentStatus
 from app.domain.exceptions import DomainError
 from app.domain.schemas import (
+    DOCUMENT_ID_RE,
     BusinessObjectCodeType,
     DocEntityRelationCreate,
     DocEntityRelationRead,
@@ -678,6 +679,14 @@ async def uploadDocumentAsync(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="documentId 过长（≤50 字符）",
+        )
+    if document_id is not None and not DOCUMENT_ID_RE.fullmatch(document_id):
+        # 终审 B1：与 DocumentCreate 的 pattern 同源白名单（SSOT
+        # domain.schemas.DOCUMENT_ID_PATTERN）——Form 面绕过 pydantic schema，
+        # 必须独立拦截（含引号 id 可注入 Milvus expr）。
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="documentId 非法（仅允许字母/数字/./_/-，≤50 字符）",
         )
     effDate = None
     if effective_date:

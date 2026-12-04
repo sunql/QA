@@ -3111,12 +3111,25 @@ class FeatureDefinitionHistoryRead(CamelModel):
 # Phase 5.1: Document Catalog
 # ---------------------------------------------------------------------------
 
+#: document_id 白名单 SSOT（终审 B1：Milvus expr 注入防线）。Milvus 的
+#: ``deleteDocumentChunks`` / ``queryDocumentChunks`` 等用 ``document_id == "..."``
+#: 字符串拼接 expr——id 含引号可闭合表达式注入额外过滤条件（如反查并整批删除
+#: 全 L1 向量）。写入端（本 pattern + ``upload-async`` Form 校验）与读删端
+#: （``milvus_document_search.validateDocumentId``）同源这一条正则。
+#: 字符集字母/数字/./_/-：与存量 76 行 document_catalog 全量兼容
+#: （2026-12-04 实测 ``bool_and(document_id ~ pattern) = t``，max length 21）。
+#: ⚠️ 锚定 ``^...$``：pydantic 的 ``pattern`` 约束按 search 语义匹配，不锚定
+#: 会被「前缀合法 + 后半段注入」的部分匹配绕过。
+DOCUMENT_ID_PATTERN = r"^[A-Za-z0-9._-]{1,50}$"
+DOCUMENT_ID_RE = re.compile(DOCUMENT_ID_PATTERN)
+
 
 class DocumentCreate(CamelModel):
     """创建文档的请求体（Phase 5.1）。"""
     document_id: str = Field(
-        ..., min_length=1, max_length=50,
-        description="业务唯一文档编号（如 DOC-2026-001）",
+        ..., min_length=1, max_length=50, pattern=DOCUMENT_ID_PATTERN,
+        description="业务唯一文档编号（如 DOC-2026-001）；白名单见 DOCUMENT_ID_PATTERN"
+                    "（Milvus expr 注入防线，终审 B1）",
     )
     document_name: str = Field(..., min_length=1, max_length=255)
     # 文档类型 SSOT = 字典表（system_dictionary_item / DOCUMENT_TYPE）；

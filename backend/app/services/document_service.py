@@ -69,12 +69,19 @@ def _deleteV2ShadowChunks(documentId: str) -> None:
     直查 v2 反查全部 index_run（**含哨兵 run**——v2 记录带 document_id），
     逐 run 精确删除。调用方（``deleteDocument``）已包守卫：失败 warning +
     审计标记，不阻塞 DB 删除。
+
+    终审 B1（纵深防御）：本函数自拼 ``document_id == "..."`` expr——即便
+    调用方先经 ``deleteDocumentChunks``（其内部守卫先抛），此处仍独立过
+    ``validateDocumentId`` 白名单，恶意 id 到不了 ``queryDocumentChunksV2``。
     """
 
     from app.infrastructure.milvus_client import (
         deleteDocumentChunksV2ByRun,
         queryDocumentChunksV2,
+        validateDocumentId,
     )
+
+    validateDocumentId(documentId)
 
     records = queryDocumentChunksV2(
         f'document_id == "{documentId}"',

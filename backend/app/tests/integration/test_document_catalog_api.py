@@ -109,6 +109,16 @@ class TestDocumentCatalogApi:
         resp2 = await client.post("/api/v1/documents", json=payload)
         assert resp2.status_code == 409
 
+    async def test_create_rejects_injection_document_id(self, client) -> None:
+        """终审 B1：含引号的 document_id（可闭合 Milvus expr）⇒ 422 拒建。"""
+        payload = {
+            "documentId": 'A" or security_level == "L1',
+            "documentName": "注入尝试",
+            "documentType": "CONTRACT",
+        }
+        resp = await client.post("/api/v1/documents", json=payload)
+        assert resp.status_code == 422, resp.text
+
     async def test_list_filter_by_type(self, client) -> None:
         await client.post("/api/v1/documents", json={
             "documentId": "DOC-CONTRACT", "documentName": "合同", "documentType": "CONTRACT",

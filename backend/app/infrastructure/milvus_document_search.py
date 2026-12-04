@@ -21,6 +21,7 @@ partially-initialized 循环导入）。消费契约（含测试 monkeypatch 目
 from __future__ import annotations
 
 import logging
+import re
 from typing import Any
 
 from pymilvus import Collection, DataType, FieldSchema
@@ -40,6 +41,11 @@ logger = logging.getLogger(__name__)
 
 _DOCUMENT_COLLECTION_NAME = DOCUMENT_EMBEDDINGS_COLLECTION  # SSOT（scripts 也 import milvus_client 的别名）
 _DOCUMENT_COLLECTION_V2_NAME = DOCUMENT_EMBEDDINGS_V2_COLLECTION  # 批 3a 版本化向量底座（SSOT）
+
+#: document_id 白名单（语料口径过滤用）：Milvus expr 是字符串拼接 ⇒ 必须先校验，
+#: 否则文档 id 里的引号可闭合表达式并注入额外条件。
+#: 长度上界 50 = 两个集合 ``document_id`` 列的 ``max_length``（超长 id 本就不存在）。
+_DOCUMENT_ID_PATTERN = re.compile(r"[A-Za-z0-9._\-]{1,50}")
 
 
 # ---------------------------------------------------------------------------
@@ -96,6 +102,45 @@ def _securityExpr(
     return None
 
 
+def _documentIdsExpr(documentIds: list[str] | None) -> str | None:
+    """文档集合过滤 → Milvus ``expr``（**评估侧语料口径专用**）。
+
+    ⚠️ **只服务于 A5 语料口径**（批 3b Task 7 修复轮 1）：共享 dev 环境的
+    ``document_embeddings`` 集合里混着历史冒烟/其它业务文档（实测本机 21 篇
+    非语料文档、1297 行），它们会抢占 top-K 窗口 ⇒ 同一份语料在不同环境跑出
+    不同指标（跨环境对差误判的根源）。
+
+    本函数把检索**限定在给定 document_id 集合内**（Milvus 侧过滤，不是命中后
+    过滤）——命中后过滤会让 top-K 窗口被非语料文档占满，语料文档被挤出窗口
+    ⇒ 指标仍然不可比。
+
+    与 ``_securityExpr`` 语义正交：两者都非空时用 ``and`` 合并。
+    文档 id 走**白名单校验**（``_DOCUMENT_ID_PATTERN``）后才拼进 expr ——
+    Milvus expr 是字符串拼接，不校验则 id 里的引号可闭合表达式并注入额外条件。
+    """
+    if not documentIds:
+        return None
+    safeIds = []
+    for docId in documentIds:
+        if not _DOCUMENT_ID_PATTERN.fullmatch(docId):
+            raise ValueError(f"非法 document_id（语料口径过滤）: {docId!r}")
+        safeIds.append(f'"{docId}"')
+    return f"document_id in [{', '.join(safeIds)}]"
+
+
+def _combineExprs(*exprs: str | None) -> str | None:
+    """合并多个可选 Milvus 过滤表达式（全部为空 ⇒ 不过滤）。
+
+    括号包裹每个子表达式 ⇒ 多条件时语义无歧义（``and`` 优先级高于 ``in``/``==``）。
+    """
+    active = [e for e in exprs if e]
+    if not active:
+        return None
+    if len(active) == 1:
+        return active[0]
+    return " and ".join(f"({e})" for e in active)
+
+
 def insertDocumentChunks(records: list[dict[str, Any]]) -> None:
     """批量插入文档 chunk 向量记录。
 
@@ -132,6 +177,7 @@ def searchDocumentChunks(
     clearanceLevels: list[str] | None = None,
     topK: int = 5,
     consistencyLevel: str | None = None,
+    documentIds: list[str] | None = None,
 ) -> list[dict[str, Any]]:
     """向量相似度检索文档 chunks。
 
@@ -142,6 +188,9 @@ def searchDocumentChunks(
         topK: 返回条数
         consistencyLevel: 可选覆盖（``"Strong"`` 等）；见 ``queryWikiPageChunks`` 注释。
             生产检索路径不传；测试在 delete 后立即验证时传 ``"Strong"``。
+        documentIds: 可选，**语料口径**限定（仅 A5 评估侧使用；生产检索不传）。
+            非空时检索被限定在这批 document_id 内（Milvus 侧过滤）⇒ 共享集合里的
+            非语料文档不抢占 top-K 窗口 ⇒ 跨环境指标可比。详见 ``_documentIdsExpr``。
 
     Returns:
         匹配的 chunk 列表，含 document_id, chunk_id, chunk_text, chunk_sequence,
@@ -151,7 +200,10 @@ def searchDocumentChunks(
         标量字段不支持 NULL），消费方需自行判断，不要直接展示 -1。
     """
     collection = ensureDocumentCollection()
-    expr = _securityExpr(securityLevel, clearanceLevels)
+    expr = _combineExprs(
+        _securityExpr(securityLevel, clearanceLevels),
+        _documentIdsExpr(documentIds),
+    )
     searchKwargs: dict[str, Any] = {
         "data": [queryEmbedding],
         "anns_field": "embedding",
@@ -383,6 +435,7 @@ def searchDocumentChunksV2(
     clearanceLevels: list[str] | None = None,
     topK: int = 5,
     consistencyLevel: str | None = None,
+    documentIds: list[str] | None = None,
 ) -> list[dict[str, Any]]:
     """v2 底座向量相似度检索文档 chunks（批 3b Task 4，本批唯一新增检索函数）。
 
@@ -400,9 +453,15 @@ def searchDocumentChunksV2(
 
     哨兵与 v1 一致：无页码/段号 -1，block_ids/日期/章节 ""（Milvus 2.4 标量
     不支持 NULL），消费方自行解释，不直接展示 -1。
+
+    ``documentIds``：可选，**语料口径**限定（仅 A5 评估侧使用；生产检索不传），
+    语义与 v1 ``searchDocumentChunks`` 同款 —— 详见 ``_documentIdsExpr``。
     """
     collection = ensureDocumentCollectionV2()
-    expr = _securityExpr(securityLevel, clearanceLevels)
+    expr = _combineExprs(
+        _securityExpr(securityLevel, clearanceLevels),
+        _documentIdsExpr(documentIds),
+    )
     searchKwargs: dict[str, Any] = {
         "data": [queryEmbedding],
         "anns_field": "embedding",

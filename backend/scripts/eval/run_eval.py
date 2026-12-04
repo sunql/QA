@@ -213,18 +213,37 @@ def _pageNumberOrNone(value: Any) -> int | None:
     return page if page > 0 else None
 
 
+def _corpusScope(corpusMap: dict[str, int]) -> list[str]:
+    """语料口径：从 golden 语料映射取出参与评估的 document_id 集合。
+
+    ``corpusMap`` 是 ``resolveCorpus`` 的产物（业务编号 → catalog id）。
+    限定发生在 **Milvus 侧**（检索范围），不是命中后过滤——命中后过滤会让
+    非语料文档先占满 top-K 窗口，语料文档被挤出窗口 ⇒ 指标依旧随环境漂移。
+
+    返回**业务编号**（``DOC-EVAL-*``）——正是 Milvus ``document_id`` 字段的值
+    （catalog id 是 DB 主键，两者不同）。
+    """
+    return sorted(corpusMap.keys())
+
+
 async def _defaultSearch(
     query_text: str,
     *,
     top_k: int,
     security_level: str | None,
     session: AsyncSession | None,
+    document_ids: list[str] | None = None,
 ) -> list[dict]:
     """缺省检索：直接调用产品方法 ``RagService.searchDocuments``。
 
     评测必须与生产走同一条检索路径（embedding / 重排 / 密级过滤的后续变更
     都要被基准测到），因此不另建一条 Milvus 直连实现。服务层现已透传
     ``page_number``；这里只把 Milvus 的 ``-1`` 哨兵归一化为 None。
+
+    ``document_ids``：**语料口径**限定（仅 ``--corpus-only`` 时传，见
+    ``_corpusScope``）。限定发生在 **Milvus 侧**（检索范围），不是命中后过滤
+    ——命中后过滤会让非语料文档先占满 top-K 窗口，语料文档被挤出窗口 ⇒
+    指标依旧随环境漂移。
     """
     from app.services.rag_service import RagService
 
@@ -234,6 +253,7 @@ async def _defaultSearch(
         user=None,
         top_k=top_k,
         session=session,
+        document_ids=document_ids,
     )
     return [
         {
@@ -252,6 +272,7 @@ async def _searchWithRetry(
     topK: int,
     securityLevel: str | None,
     session: AsyncSession,
+    documentIds: list[str] | None = None,
 ) -> list[dict]:
     """单次异常重试 1 次；仍失败 ⇒ EvalInfraError（退出码 3）。"""
     lastError: Exception | None = None
@@ -262,6 +283,7 @@ async def _searchWithRetry(
                 top_k=topK,
                 security_level=securityLevel,
                 session=session,
+                document_ids=documentIds,
             )
         except Exception as e:  # noqa: BLE001 —— 两类失败都要先重试一次再定性
             lastError = e
@@ -350,6 +372,7 @@ def _writeArchive(
     gitSha: str | None,
     thresholds: dict[str, float],
     engine: str | None = None,
+    corpusOnly: bool = False,
 ) -> Path:
     targetDir = Path(resultsDir)
     try:
@@ -362,6 +385,10 @@ def _writeArchive(
             "goldenVersion": goldenVersion,
             "gitSha": gitSha,
             "engine": engine,
+            # 语料口径标记（可审计）：True = 检索限定在 golden 语料集合内；
+            # False = 全集合口径（共享环境里的非语料文档会参与 top-K 竞争）。
+            # 跨环境对差**必须**先比这一项——口径不同的两次 run 不可直接比较。
+            "corpusOnly": corpusOnly,
             "caseCount": result.caseCount,
             "corpusDocCount": result.corpusDocCount,
             "durationMs": result.durationMs,
@@ -388,11 +415,18 @@ async def runEval(
     allowProd: bool = False,
     resultsDir: Path | str | None = None,
     engine: str | None = None,
+    corpusOnly: bool = False,
 ) -> EvalRunResult:
     """跑一次评测：核对语料 → 检索 → 指标 → 门槛 → 落表 → 存档。
 
     ``searchFn`` 缺省走真实 embedding + Milvus；测试注入桩即可离线运行。
     ``resultsDir`` 仅供测试改归档位置（缺省 ``scripts/eval/results``）。
+
+    ``corpusOnly``：**语料口径**开关（默认关，保持既有门槛语义与退出码语义
+    不变）。开启后检索被限定在 golden 声明的语料文档集合内（Milvus 侧
+    过滤）⇒ 共享集合里的非语料文档不抢占 top-K 窗口 ⇒ 指标跨环境可比。
+    口径的取舍与实测见 ``Harness/wiki/document-pipeline.md`` 的
+    「A5 切换验证（v2 态，Task 7）」节。
     """
     started = time.monotonic()
     _ensureNotProduction(allowProd)
@@ -408,6 +442,7 @@ async def runEval(
     factory = sessionFactory or getSessionFactory()
     async with factory() as session:
         corpusMap = await resolveCorpus(session, golden)
+        corpusDocumentIds = _corpusScope(corpusMap) if corpusOnly else None
 
         results: dict[str, list[dict]] = {}
         for case in cases:
@@ -420,6 +455,7 @@ async def runEval(
                 topK=topK,
                 securityLevel=securityLevel,
                 session=session,
+                documentIds=corpusDocumentIds,
             )
             results[case["id"]] = [
                 {
@@ -462,6 +498,7 @@ async def runEval(
             gitSha=gitSha,
             thresholds=thresholds,
             engine=engine,
+            corpusOnly=corpusOnly,
         )
         session.add(
             RetrievalEvalRun(
@@ -650,6 +687,14 @@ def _buildParser() -> argparse.ArgumentParser:
         default=None,
         help="引擎对决维度（写入 run.engine 与归档）；A5 现状路径回归不传（NULL）",
     )
+    parser.add_argument(
+        "--corpus-only",
+        action="store_true",
+        help=(
+            "语料口径：检索限定在 golden 语料文档集合内（Milvus 侧过滤）⇒ "
+            "共享集合里的非语料文档不抢占 top-K 窗口，指标跨环境可比"
+        ),
+    )
     return parser
 
 
@@ -686,6 +731,7 @@ async def runMain(argv: list[str] | None = None, *, searchFn: SearchFn | None = 
             allowProd=args.allow_prod,
             resultsDir=args.results_dir,
             engine=args.engine,
+            corpusOnly=args.corpus_only,
         )
         if args.write_baseline:
             target = _writeBaseline(args.thresholds, result.metrics)

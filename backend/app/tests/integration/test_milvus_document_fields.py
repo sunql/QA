@@ -430,3 +430,119 @@ def _findChunk(chunkId: str, embedding: list[float]) -> dict | None:
         if hit["chunk_id"] == chunkId:
             return hit
     return None
+
+
+# ---------------------------------------------------------------------------
+# A5 语料口径（documentIds 范围限定）——批 3b Task 7 修复轮 1
+#
+# 背景：共享 dev 环境的 document_embeddings 集合混着历史冒烟/其它业务文档
+# （本机实测 21 篇非语料文档、1297 行），它们**抢占 top-K 窗口** ⇒ 同一份
+# golden 语料在不同环境跑出不同指标 ⇒ 跨环境对差被误判为回归。
+#
+# 修法：检索范围在 **Milvus 侧**限定（document_id in [...]），不是命中后过滤
+# ——命中后过滤时非语料文档已占满 top-K，语料文档被挤出窗口 ⇒ 指标依旧漂移。
+#
+# ⚠️ 本组用例放在本文件（而非新建文件）：integration 的 CI 分片是
+# **「排序后下标 mod N」**（app/utils/ci_shard.py 只用于 unit）⇒ 新增一个
+# integration 文件会把 380+ 文件整体挪分片（仓内已记录的雷，见
+# milvus_isolation.py 的分片归属注释）。本文件已自带 qa_ci 隔离库夹具 ⇒
+# 无需新增文件即可覆盖 Milvus 侧语义。
+# ---------------------------------------------------------------------------
+
+
+def _scopeHit(documentId: str, chunkId: str) -> dict:
+    """构造一条最小 chunk 记录（字段集与 ``_documentFields()`` 对齐）。"""
+    return {
+        "document_id": documentId,
+        "chunk_id": chunkId,
+        "chunk_text": f"语料口径测试文本 {chunkId}",
+        "chunk_sequence": 0,
+        "effective_date": "",
+        "security_level": "L1",
+        "page_number": 1,
+        "section_name": "",
+        "paragraph_no": 0,
+        "embedding": [0.1] * 1024,
+    }
+
+
+@pytest.fixture
+def scopedDocs() -> tuple[str, str]:
+    """写入「语料文档 + 非语料文档」两条同向量记录，返回 (语料 id, 非语料 id)。
+
+    两条向量完全相同 ⇒ 无过滤时它们在 top-K 里并列；**语料口径下非语料那条
+    必须彻底不出现**（不是排在后面，是不参与检索）。
+    """
+    suffix = uuid.uuid4().hex[:10]
+    corpusId = f"DOC-CORPUS-{suffix}"
+    nonCorpusId = f"DOC-NONCORPUS-{suffix}"
+    insertDocumentChunks([
+        _scopeHit(corpusId, f"chunk-corpus-{suffix}"),
+        _scopeHit(nonCorpusId, f"chunk-noncorpus-{suffix}"),
+    ])
+    refreshDocumentCollection()
+    try:
+        yield corpusId, nonCorpusId
+    finally:
+        deleteDocumentChunks(corpusId)
+        deleteDocumentChunks(nonCorpusId)
+        refreshDocumentCollection()
+
+
+class TestCorpusScopeExcludesNonCorpus:
+    def test_non_corpus_absent_under_corpus_scope(self, scopedDocs: tuple[str, str]) -> None:
+        """语料口径 ⇒ 非语料文档**不参与检索**（不占窗口、不出现）。"""
+        corpusId, nonCorpusId = scopedDocs
+        hits = searchDocumentChunks(
+            [0.1] * 1024,
+            topK=10,
+            documentIds=[corpusId],
+        )
+        hitIds = {hit["document_id"] for hit in hits}
+        assert corpusId in hitIds, "语料文档应命中"
+        assert nonCorpusId not in hitIds, "非语料文档不应出现在语料口径的检索结果里"
+
+    def test_non_corpus_visible_without_scope(self, scopedDocs: tuple[str, str]) -> None:
+        """不带语料口径 ⇒ 生产检索行为不变（非语料文档照常参与）。"""
+        corpusId, nonCorpusId = scopedDocs
+        hits = searchDocumentChunks([0.1] * 1024, topK=10)
+        hitIds = {hit["document_id"] for hit in hits}
+        assert corpusId in hitIds
+        assert nonCorpusId in hitIds, "无语料口径时非语料文档应照常参与检索（现状行为）"
+
+    def test_corpus_scope_limits_window(self, scopedDocs: tuple[str, str]) -> None:
+        """语料口径 ⇒ **窗口内只有语料**（非语料不占 top-K 位置）。
+
+        这是修法的关键点：若改成「命中后过滤」，非语料文档仍会占满 top-K，
+        语料文档被挤出窗口 ⇒ 指标依旧随环境漂移。
+        """
+        corpusId, nonCorpusId = scopedDocs
+        hits = searchDocumentChunks([0.1] * 1024, topK=1, documentIds=[corpusId])
+        assert len(hits) == 1
+        assert hits[0]["document_id"] == corpusId
+
+
+class TestCorpusScopeOrthogonalToSecurity:
+    def test_scope_and_security_both_apply(self, scopedDocs: tuple[str, str]) -> None:
+        """语料口径与密级口径正交：两者同时生效，互不覆盖。"""
+        corpusId, nonCorpusId = scopedDocs
+        # 密级 L2 ⇒ 两条记录（security_level=L1）都不该命中
+        hits = searchDocumentChunks(
+            [0.1] * 1024,
+            topK=10,
+            securityLevel="L2",
+            documentIds=[corpusId],
+        )
+        assert hits == [], "密级 L2 下 L1 记录不应命中（语料口径不能绕过密级过滤）"
+
+    def test_scope_with_matching_security(self, scopedDocs: tuple[str, str]) -> None:
+        """密级命中 + 语料口径 ⇒ 只剩语料文档。"""
+        corpusId, nonCorpusId = scopedDocs
+        hits = searchDocumentChunks(
+            [0.1] * 1024,
+            topK=10,
+            securityLevel="L1",
+            documentIds=[corpusId],
+        )
+        hitIds = {hit["document_id"] for hit in hits}
+        assert hitIds == {corpusId}, f"应只剩语料文档，实际 {hitIds}"

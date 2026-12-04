@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 import uuid
 from datetime import date, datetime, timezone
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -372,6 +372,7 @@ class RagService:
         top_k: int = 5,
         session: AsyncSession | None = None,
         document_type: str | None = None,
+        document_ids: list[str] | None = None,
     ) -> list[dict]:
         """语义检索文档 chunks。
 
@@ -393,6 +394,11 @@ class RagService:
                      document_type 时回填失败只影响 name 回填（优雅降级）。
                      传了 document_type 但 session=None ⇒ 无法核验类型，
                      同样按上述边界处理（warning + 不过滤）。
+            document_ids: 可选，**语料口径**限定（仅 A5 评估侧使用；生产检索
+                     不传 ⇒ 行为与现状逐字一致）。非空时检索被限定在这批
+                     document_id 内（Milvus 侧过滤）⇒ 共享集合里的非语料文档
+                     不抢占 top-K 窗口 ⇒ 跨环境指标可比。详见
+                     ``milvus_document_search._documentIdsExpr``。
 
             v2 开关（DOCUMENT_VECTOR_COLLECTION=v2）下走
             ``_searchDocumentsV2``：批次按 catalog.published_index_run_id
@@ -426,14 +432,18 @@ class RagService:
                 top_k=top_k,
                 session=session,
                 document_type=document_type,
+                document_ids=document_ids,
             )
 
-        hits = searchDocumentChunks(
-            query_emb,
-            securityLevel=security_level,
-            clearanceLevels=clearance_levels,
-            topK=top_k,
-        )
+        searchKwargs: dict[str, Any] = {
+            "securityLevel": security_level,
+            "clearanceLevels": clearance_levels,
+            "topK": top_k,
+        }
+        # 语料口径仅在显式传入时下推（None 不进 kwargs ⇒ v1 调用形态逐字不变）
+        if document_ids is not None:
+            searchKwargs["documentIds"] = document_ids
+        hits = searchDocumentChunks(query_emb, **searchKwargs)
         if not hits:
             return []
 
@@ -504,6 +514,7 @@ class RagService:
         top_k: int,
         session: AsyncSession | None,
         document_type: str | None,
+        document_ids: list[str] | None = None,
     ) -> list[dict]:
         """v2 检索路径（DOCUMENT_VECTOR_COLLECTION=v2，批 3b Task 4）。
 
@@ -519,12 +530,14 @@ class RagService:
           （cutover 期观察「指针滞后/过期批次占窗口」的信号）；
         - 输出比 v1 多 ``index_run_id`` 一个溯源字段（纯增量，便于排查）。
         """
-        hits = searchDocumentChunksV2(
-            query_emb,
-            securityLevel=security_level,
-            clearanceLevels=clearance_levels,
-            topK=top_k,
-        )
+        v2SearchKwargs: dict[str, Any] = {
+            "securityLevel": security_level,
+            "clearanceLevels": clearance_levels,
+            "topK": top_k,
+        }
+        if document_ids is not None:
+            v2SearchKwargs["documentIds"] = document_ids
+        hits = searchDocumentChunksV2(query_emb, **v2SearchKwargs)
         if not hits:
             return []
 

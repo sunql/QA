@@ -603,6 +603,25 @@ seed 重播 **55 篇全齐**（golden 全 55 篇、corpus 文件无缺失）⇒ 
    `DOC-784B23A7F7A5`（采购与供应商控制程序.pdf，0.5147）占据。提高 HNSW `ef`（64→256→1024）
    结果不变 ⇒ 非近似误差，是集合内容差异。**v2 态天然免疫**（指针 fail-closed 丢弃指针 NULL 的非语料文档）。
 
+**⚠️ 基线的环境前提（跨环境对差必读）**：`run-20261201T061314Z.json` 是在
+**集合内仅含 55 篇语料**时取的。共享 dev 环境的 v1 集合混有 21 篇非语料文档
+⇒ **共享集合口径的 run 与基线不可直接比较**（v1 态对照必然低于基线）。
+⇒ **语料口径开关 `run_eval --corpus-only`**（批 3b Task 7 修复轮 1）：把检索范围
+**在 Milvus 侧**限定在 golden 语料集合内（`document_id in [...]`）——
+**不是命中后过滤**（命中后过滤时非语料文档已占满 top-K，语料文档被挤出窗口 ⇒
+指标依旧漂移）。开启后 **v1 与 v2 都精确复现基线五项**（实测 hit3=0.9877 /
+hit5=1.0 / mrr=0.9839 / page=1.0 / negrej=1.0）。
+
+- 口径只改**检索范围**，不改指标定义、不改 `thresholds.json`、不改退出码语义
+  （0 通过 / 1 门槛未过 / 2 语料缺失 / 3 基础设施失败 / 4 生产拒绝）；
+- 每次归档新增 **`corpusOnly`** 标记 ⇒ **跨环境对差先比这一项**（口径不同的两次
+  run 不可直接比较）；
+- 默认**关闭**（保持既有门槛语义与退出码语义不变）⇒ 生产检索路径逐字不变
+  （`document_ids` 缺省 ⇒ expr 与现状一致）；
+- 实现：`milvus_document_search._documentIdsExpr`（白名单校验防 expr 注入）+
+  `_combineExprs`（与密级 expr 正交合并）+ `rag_service.searchDocuments(document_ids=)`
+  透传 + `run_eval --corpus-only` 开关。**只用于评估侧**，生产检索不传。
+
 ### 已知挂账（后续批次）
 
 - worker 894 行顶格（`_executePipeline`/快照装载迁出瘦身下批做）；document_index_service

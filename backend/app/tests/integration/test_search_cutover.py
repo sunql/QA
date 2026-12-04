@@ -97,12 +97,16 @@ class _V2SearchStub:
         securityLevel: str | None = None,
         clearanceLevels: list[str] | None = None,
         topK: int = 5,
+        documentIds: list[str] | None = None,
     ) -> list[dict[str, Any]]:
-        self.calls.append({
+        call: dict[str, Any] = {
             "securityLevel": securityLevel,
             "clearanceLevels": clearanceLevels,
             "topK": topK,
-        })
+        }
+        if documentIds is not None:
+            call["documentIds"] = documentIds
+        self.calls.append(call)
         return list(self.hits[:topK])
 
 
@@ -135,12 +139,17 @@ class _V1SearchStub:
         clearanceLevels: list[str] | None = None,
         topK: int = 5,
         consistencyLevel: str | None = None,
+        documentIds: list[str] | None = None,
     ) -> list[dict[str, Any]]:
-        self.calls.append({
+        call: dict[str, Any] = {
             "securityLevel": securityLevel,
             "clearanceLevels": clearanceLevels,
             "topK": topK,
-        })
+        }
+        # 与 v1 调用形态对齐：None 不进 kwargs（语料口径仅显式传入时下推）
+        if documentIds is not None:
+            call["documentIds"] = documentIds
+        self.calls.append(call)
         return list(self.hits[:topK])
 
 

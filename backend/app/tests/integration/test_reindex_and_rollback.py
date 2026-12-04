@@ -217,6 +217,7 @@ def stubV2Search(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
         securityLevel: str | None = None,
         clearanceLevels: list[str] | None = None,
         topK: int = 5,
+        documentIds: list[str] | None = None,
     ) -> list[dict[str, Any]]:
         return list(holder["hits"][:topK])
 

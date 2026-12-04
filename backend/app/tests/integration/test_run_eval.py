@@ -601,3 +601,229 @@ async def test_purge_corpus_refuses_production(
         (await dbSession.execute(select(DocumentCatalog.document_id))).scalars().all()
     )
     assert remaining == {"DOC-EVAL-R1"}
+
+
+# ---------------------------------------------------------------------------
+# 语料口径（--corpus-only）——批 3b Task 7 修复轮 1
+#
+# 背景：共享 dev 环境的 Milvus document_embeddings 集合混着历史冒烟/其它业务
+# 文档（本机实测 21 篇非语料文档、1297 行），它们**抢占 top-K 窗口** ⇒ 同一份
+# golden 语料在不同环境跑出不同指标 ⇒ 跨环境对差被误判为回归。
+#
+# 修法：检索范围在 **Milvus 侧**限定（document_id in [...]），不是命中后过滤。
+# 本段钉住：① 口径开关确实把语料集合传给检索层 ② 默认口径不变（不传 = None）
+# ③ thresholds.json 不变 ④ 退出码语义不变（0/1/2/3/4）。
+# ---------------------------------------------------------------------------
+
+
+async def test_run_eval_corpus_only_passes_corpus_scope_to_search(
+    dbSession: AsyncSession, tmp_path: Path
+) -> None:
+    """语料口径开启 ⇒ 检索层收到**语料 document_id 集合**（业务编号）。"""
+    # Arrange
+    await _insertCatalog(dbSession, "DOC-EVAL-T1")
+    await _insertCatalog(dbSession, "DOC-EVAL-T2")
+    goldenPath = _writeJson(tmp_path / "golden.json", _golden([_positive("c1"), _negative("n1")]))
+    thresholdsPath = _writeJson(tmp_path / "thresholds.json", {})
+    records: dict[str, Any] = {}
+
+    # Act
+    exitCode = await runMain(
+        [
+            "--run",
+            "--corpus-only",
+            "--golden",
+            str(goldenPath),
+            "--thresholds",
+            str(thresholdsPath),
+            "--results-dir",
+            str(tmp_path / "results"),
+        ],
+        searchFn=_fakeHitSearch(records),
+    )
+
+    # Assert
+    assert exitCode == EXIT_OK
+    assert [call["document_ids"] for call in records["calls"]] == [
+        ["DOC-EVAL-T1", "DOC-EVAL-T2"]
+    ] * len(records["calls"]), "语料口径应把 golden 语料业务编号集合传给检索层"
+
+    # 归档记录口径标记（跨环境对差必须先比这一项）
+    archived = json.loads(
+        next((tmp_path / "results").glob("run-*.json")).read_text(encoding="utf-8")
+    )
+    assert archived["corpusOnly"] is True
+
+
+async def test_run_eval_default_scope_is_unrestricted(
+    dbSession: AsyncSession, tmp_path: Path
+) -> None:
+    """默认（不传 ``--corpus-only``）⇒ 检索层收到 None（生产检索口径零变化）。"""
+    # Arrange
+    await _insertCatalog(dbSession, "DOC-EVAL-T1")
+    await _insertCatalog(dbSession, "DOC-EVAL-T2")
+    goldenPath = _writeJson(tmp_path / "golden.json", _golden([_positive("c1"), _negative("n1")]))
+    thresholdsPath = _writeJson(tmp_path / "thresholds.json", {})
+    records: dict[str, Any] = {}
+
+    # Act
+    exitCode = await runMain(
+        [
+            "--run",
+            "--golden",
+            str(goldenPath),
+            "--thresholds",
+            str(thresholdsPath),
+            "--results-dir",
+            str(tmp_path / "results"),
+        ],
+        searchFn=_fakeHitSearch(records),
+    )
+
+    # Assert
+    assert exitCode == EXIT_OK
+    assert [call["document_ids"] for call in records["calls"]] == [None] * len(
+        records["calls"]
+    ), "默认口径不应限定检索范围（生产检索行为零变化）"
+
+    archived = json.loads(
+        next((tmp_path / "results").glob("run-*.json")).read_text(encoding="utf-8")
+    )
+    assert archived["corpusOnly"] is False
+
+
+async def test_run_eval_corpus_only_keeps_threshold_and_exit_code_semantics(
+    dbSession: AsyncSession, tmp_path: Path
+) -> None:
+    """语料口径**不改变**门槛判定与退出码语义（0 通过 / 1 门槛未过）。
+
+    口径只改「检索范围」，不改指标定义、不改 thresholds.json ⇒ 门槛未过的用例
+    在两种口径下都应退出 1。
+    """
+    # Arrange
+    await _insertCatalog(dbSession, "DOC-EVAL-T1")
+    await _insertCatalog(dbSession, "DOC-EVAL-T2")
+    goldenPath = _writeJson(tmp_path / "golden.json", _golden([_positive("c1"), _negative("n1")]))
+    # 极高门槛 ⇒ 必不达标
+    thresholdsPath = _writeJson(
+        tmp_path / "thresholds.json",
+        {"hitAt3": 1.0, "hitAt5": 1.0, "mrr": 1.0, "pageHitRate": 1.0, "negativeRejectRate": 1.0},
+    )
+
+    # Act
+    exitCode = await runMain(
+        [
+            "--run",
+            "--corpus-only",
+            "--golden",
+            str(goldenPath),
+            "--thresholds",
+            str(thresholdsPath),
+            "--results-dir",
+            str(tmp_path / "results"),
+        ],
+        searchFn=_missSearch(),
+    )
+
+    # Assert：门槛未过 ⇒ 退出码 1（与口径无关）
+    assert exitCode == EXIT_THRESHOLD
+    assert await _countRuns(dbSession) == 1
+
+
+async def test_run_eval_corpus_only_missing_corpus_still_exits_2(
+    dbSession: AsyncSession, tmp_path: Path
+) -> None:
+    """语料口径**不改变**「语料缺失 ⇒ 退出码 2」语义（且不落行）。"""
+    # Arrange：golden 引用未入库的文档
+    goldenPath = _writeJson(
+        tmp_path / "golden.json",
+        _golden([_positive("c1")], documents=["DOC-EVAL-MISSING"]),
+    )
+    thresholdsPath = _writeJson(tmp_path / "thresholds.json", {})
+
+    # Act
+    exitCode = await runMain(
+        [
+            "--run",
+            "--corpus-only",
+            "--golden",
+            str(goldenPath),
+            "--thresholds",
+            str(thresholdsPath),
+            "--results-dir",
+            str(tmp_path / "results"),
+        ],
+        searchFn=_fakeHitSearch({}),
+    )
+
+    # Assert
+    assert exitCode == EXIT_MISSING_CORPUS
+    assert await _countRuns(dbSession) == 0
+
+
+async def test_run_eval_corpus_only_infra_failure_still_exits_3(
+    dbSession: AsyncSession, tmp_path: Path
+) -> None:
+    """语料口径**不改变**「检索连续失败 ⇒ 退出码 3」语义（且不落行）。"""
+    # Arrange
+    await _insertCatalog(dbSession, "DOC-EVAL-T1")
+    await _insertCatalog(dbSession, "DOC-EVAL-T2")
+    goldenPath = _writeJson(tmp_path / "golden.json", _golden([_positive("c1"), _negative("n1")]))
+    thresholdsPath = _writeJson(tmp_path / "thresholds.json", {})
+    calls = {"count": 0}
+
+    async def alwaysFail(query: str, **kwargs: Any) -> list[dict]:
+        calls["count"] += 1
+        raise RuntimeError("milvus down")
+
+    # Act
+    exitCode = await runMain(
+        [
+            "--run",
+            "--corpus-only",
+            "--golden",
+            str(goldenPath),
+            "--thresholds",
+            str(thresholdsPath),
+            "--results-dir",
+            str(tmp_path / "results"),
+        ],
+        searchFn=alwaysFail,
+    )
+
+    # Assert
+    assert exitCode == EXIT_INFRA
+    assert calls["count"] == 2
+    assert await _countRuns(dbSession) == 0
+    assert not list((tmp_path / "results").glob("run-*.json"))
+
+
+async def test_run_eval_corpus_only_refuses_production(
+    dbSession: AsyncSession, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """语料口径**不改变**「生产拒绝 ⇒ 退出码 4」语义。"""
+    # Arrange
+    await _insertCatalog(dbSession, "DOC-EVAL-T1")
+    await _insertCatalog(dbSession, "DOC-EVAL-T2")
+    goldenPath = _writeJson(tmp_path / "golden.json", _golden([_positive("c1"), _negative("n1")]))
+    thresholdsPath = _writeJson(tmp_path / "thresholds.json", {})
+    monkeypatch.setenv("APP_ENV", "production")
+
+    # Act
+    exitCode = await runMain(
+        [
+            "--run",
+            "--corpus-only",
+            "--golden",
+            str(goldenPath),
+            "--thresholds",
+            str(thresholdsPath),
+            "--results-dir",
+            str(tmp_path / "results"),
+        ],
+        searchFn=_fakeHitSearch({}),
+    )
+
+    # Assert
+    assert exitCode == EXIT_PROD_REFUSED
+    assert await _countRuns(dbSession) == 0

@@ -616,6 +616,12 @@ hit5=1.0 / mrr=0.9839 / page=1.0 / negrej=1.0）。
   （0 通过 / 1 门槛未过 / 2 语料缺失 / 3 基础设施失败 / 4 生产拒绝）；
 - 每次归档新增 **`corpusOnly`** 标记 ⇒ **跨环境对差先比这一项**（口径不同的两次
   run 不可直接比较）；
+- 终审修复轮补齐 provenance：归档再加 **`gitDirty`**（`git status --porcelain`
+  非空即 true）与 **`vectorCollection`**（`DOCUMENT_VECTOR_COLLECTION` 现值）
+  ⇒ **跨环境对差先比 gitDirty / vectorCollection / corpusOnly 三项**。
+  缘起：230907Z/230918Z 两档是脏树跑的（gitSha 不含 corpusOnly 功能代码）；
+  干净树重跑（`run-20261204T011829Z` v1 / `run-20261204T011846Z` v2）五项逐项
+  相等基线、gitDirty=false；
 - 默认**关闭**（保持既有门槛语义与退出码语义不变）⇒ 生产检索路径逐字不变
   （`document_ids` 缺省 ⇒ expr 与现状一致）；
 - 实现：`milvus_document_search._documentIdsExpr`（白名单校验防 expr 注入）+

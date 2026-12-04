@@ -132,6 +132,14 @@ REINDEX 只跑 INDEX 不重解析、可回退上一 VERIFIED 批次——**红�
   | v1 无口径（环境污染对照） | 0.987654 | 0.987654 | 0.976680 | 1.0 | 0.75 | ❌ 三项低于基线 |
 
   归档：`run-20261203T230907Z.json`（v1+口径）、`run-20261203T230918Z.json`（v2+口径），两者 `corpusOnly=true`。⇒ **口径开关让 v1 与 v2 都精确复现基线**；口径只改检索范围，**不改指标定义 / 不改 `thresholds.json` / 不改退出码语义**（0/1/2/3/4），开关**默认关闭** ⇒ 生产检索路径逐字不变。
+- **终审修复轮：I-1 provenance 闭合 + 干净树重跑**：230907Z/230918Z 两档是**脏树**跑的（gitSha=95b86941 不含 corpusOnly 功能代码）⇒ 归档新增 **`gitDirty`**（`git status --porcelain` 非空即 true，取证失败 fail-closed 按脏）与 **`vectorCollection`**（`DOCUMENT_VECTOR_COLLECTION` 现值）两字段（`run_eval.py`）。干净树（HEAD=581979cc）重跑两次验收：
+
+  | 口径 | gitDirty | vectorCollection | hit@3 | hit@5 | mrr | page | negrej | vs 基线 |
+  |---|---|---|---|---|---|---|---|---|
+  | `run-20261204T011829Z.json`（v1+口径） | **false** | v1 | 0.987654 | 1.0 | 0.983951 | 1.0 | 1.0 | ✅ 逐项相等 |
+  | `run-20261204T011846Z.json`（v2+口径） | **false** | v2 | 0.987654 | 1.0 | 0.983951 | 1.0 | 1.0 | ✅ 逐项相等 |
+
+  旧档不删（保留作「脏树档」反面教材）；**跨环境对差先比 `gitDirty` / `vectorCollection` / `corpusOnly` 三项**。
 - **v1 对照（切换前行为基线）**：hit@3=0.987654 / pageHitRate=1.0 与基线一致；**hit@5=0.987654**（−1 例）/ **mrr=0.974486~0.976680** / **negativeRejectRate=0.75**（1 例负样本 top score 越过 0.5 阈值）低于基线。**四重实证归因为环境污染、非代码回归**（详见 §6 表 + task-7-report §5）：base commit 同集合状态**逐字节相同**的 v1 数字 / v1 路径代码**逐字等价**（rag_service v1 体仅差尾部空行、密级 expr 抽成共享 `_securityExpr` 语义同、v1 切分器重构后 400/400 相同）/ **语料口径下 v1 精确复现基线五项**（限定 `document_id in [55 篇]`）/ 基线在本地 `retrieval_eval_run` 表**无对应行**且本机历史行 negrej 恒 0.75 ⇒ 基线为「集合仅含语料」口径。**共享 v1 集合混有 21 篇非语料文档 / 1297 行**（`SAMPLE-EVAL-*`、`DOC-784B23A7F7A5` 等）抢占 top-10：负样本 n-003 的 top1 被 `DOC-784B23A7F7A5`（采购与供应商控制程序.pdf，0.5147）占据；提高 HNSW `ef`（64→256→1024）结果不变 ⇒ 非近似误差，是集合内容差异。**v2 态天然免疫**（指针 fail-closed 丢弃指针 NULL 的非语料文档）。
 
 ## 9. 关联

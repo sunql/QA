@@ -54,25 +54,36 @@
 
 ### 4.1 同步链文档的版本行为是「粗粒度记录」
 
-**限制陈述**：同步链文档的版本行为粗粒度记录（复用 MAX(id)），历史版本定位**仅对
-Worker 路径（按代际建行）成立**；同步链文档的历史版定位需另批让同步链按代际建行并各写
-`source_key`。
+**限制陈述**：同步链文档的版本行为粗粒度记录（复用**该 catalog 作用域内** `MAX(id)`
+的版本行，从不为本次摄入的代际建行），历史版本定位**仅对 Worker 路径（按代际建行）
+成立**；同步链文档的历史版定位需另批让同步链按代际建行并各写 `source_key`。
 
-**根因**：`document_sync_index_service.ensureSyncVersion`（`:131-179`）在同步链（同步上传 /
-手动向量化）上**从不按文件代际建版本行**——它永远复用 `MAX(document_version.id)` 那一行：
+**根因**：`document_sync_index_service.ensureSyncVersion`（`:97-180`，其中复用块
+`:132-159`）在同步链（同步上传 / 手动向量化）上**从不为「当前这次摄入的文件代际」建
+版本行**——它复用该 **catalog 作用域**内 `MAX(document_version.id)` 的那一行：
 
 ```python
-latest = select(DocumentVersion).where(catalog_id == catalog.id)
-         .order_by(DocumentVersion.id.desc()).limit(1)      # ← 复用，不新建
+latest = (select(DocumentVersion)
+          .where(DocumentVersion.catalog_id == catalog.id)   # ← catalog 作用域内
+          .order_by(DocumentVersion.id.desc()).limit(1)      # ← 该作用域内 id 最大
+          .scalars().first())
 if latest is not None:
-    ... return latest.id                                    # ← 直接返回旧行
+    ... return latest.id                                    # ← 复用，不为本次内容建行
 ```
 
-⇒ 同步链文档的版本行 `source_key` **常指向第一代对象** ⇒ `/source?versionId=` 对这类文档
-只能解析到**粗粒度一行**（不是真正的「当时那一版」）。
+⇒ **被复用的那一行的 `source_key` 反映的是「那一行当初被创建时」的对象**，而不是
+「同步链本次摄入的这一代」：
 
-**影响面**：仅「按当时版本取源件」的**精度**受影响——字节能取到（第一代原件），但取到的
-**不一定是引用当时那一版**。引用侧（`versionId` 字段本身）与 ACL 语义不受影响。
+- 只有同步链写过版本行的 catalog ⇒ 那一行是 `version_no=1` ⇒ `source_key` 指向**最早**
+  一代的对象；
+- catalog 里另有 Worker 路径写的版本行 ⇒ `MAX(id)` 取到**最新**那一行 ⇒ `source_key`
+  指向**最新**一代的对象。
+
+⇒ 两种情形下**同步链本次摄入的代际都没有自己的版本行** ⇒ `/source?versionId=` 对这类
+文档只能定位到「**被复用的那一行**」的对象，**不保证**是引用当时那一代。
+
+**影响面**：仅「按当时版本取源件」的**精度**受影响——字节能取到，但取到的**不一定是
+引用当时那一版**。引用侧（`versionId` 字段本身）与 ACL 语义不受影响。
 
 **为什么现在不修**：修它要改同步链的版本建行策略（按代际建行 + 各写 `source_key`），
 会牵动「版本行 sha256 与内容哈希脱钩守卫」「发布链 CAS」「`published_version_id` 指针」
@@ -104,7 +115,7 @@ return RedirectResponse(
 | `backend/app/services/messages_zh.py` | `MSG_DOCUMENT_SOURCE_VERSION_NOT_FOUND` |
 | `backend/app/api/v1/document_versions.py` | `_loadVersionForCatalog` 改为**委托**服务层（归属规则去重） |
 | `backend/app/tests/integration/test_citation_version_anchor.py` | Task 1 的 5 个**引用侧**用例（未动） |
-| `backend/app/tests/integration/test_citation_version_anchor_source.py` | Task 2 的 10 个**源件侧**用例（**新建**，为 Task 3 腾出 800 行上限空间） |
+| `backend/app/tests/integration/test_citation_version_anchor_source.py` | Task 2 的 12 个**源件侧**用例（**新建**，为 Task 3 腾出 800 行上限空间） |
 | `Harness/wiki/document-pipeline.md` | 「交付 3 尾项」节补 §4 的两条限制说明 |
 
 ## 6. Task 4 硬验收项（交接）

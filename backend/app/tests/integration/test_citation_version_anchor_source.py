@@ -45,6 +45,16 @@ class _FakeMinioVersions:
 
     与 ``test_document_source_api`` 的替身同款语义（读不到 ⇒
     ``NoSuchKey: not found``），但**不共享实例**（两个文件各自独立）。
+
+    ⚠️ **含 ``://`` 的键抛「非法对象名」而非「不存在」**（复刻**真实** MinIO
+    行为）：真实 MinIO 对 ``sync://DOC-1`` 这类伪键抛
+    ``XMinioInvalidObjectName: Object name contains unsupported characters``
+    ——它**不是** NoSuchKey ⇒ ``_isNotFound`` 不匹配 ⇒ 服务层会把它当
+    「基础设施故障」冒泡（⇒ **503**）。
+
+    若替身对**任何**未知键都抛 NoSuchKey，伪键路径在测试里就「照样 404」⇒
+    **假存储掩盖真实漏洞**（删掉服务层的伪键判定也全绿）。⇒ 本替身必须
+    区分「非法对象名」与「对象不存在」两种错。
     """
 
     def __init__(self) -> None:
@@ -60,6 +70,12 @@ class _FakeMinioVersions:
     def get_object(self, bucket: str, objectName: str):
         if self.getError is not None:
             raise self.getError
+        if "://" in objectName:
+            # 真实 MinIO：伪键（sync://…）⇒ 非法对象名（**不是** NoSuchKey）
+            raise RuntimeError(
+                "XMinioInvalidObjectName: Object name contains "
+                "unsupported characters"
+            )
         if (bucket, objectName) not in self.objects:
             raise RuntimeError("NoSuchKey: not found")
         outer = self
@@ -287,8 +303,15 @@ async def test_versions_api_rejects_cross_catalog_version_id(
     审查 F3：API 层 ``document_versions._loadVersionForCatalog`` 已改为
     **委托**服务层 ``resolveVersionForCatalog``（归属判定只有一份实现）。
     本用例从**另一个端点**（``GET /{catalogId}/versions/{versionId}/runs``）
-    验证同一条规则仍生效 ⇒ 若有人把 API 层改回自带一份实现并放松约束，
-    这里会红。
+    验证同一条规则仍生效。
+
+    ⚠️ **本用例守的是「规则本身」，不是「实现形态」**：把 API 层改回修复前
+    的自带实现（**含** catalog 约束）⇒ 本用例**仍绿**（两条实现语义等价）；
+    真正能打红的是「自带实现且**放松了 catalog 约束**」⇒ 此时跨目录
+    versionId 会被放行（200）⇒ 用例红。
+
+    ⇒ 「实现形态去重」靠**代码审查**保证（不是测试能保证的）；本用例保证
+    **行为**不因实现形态改变而放松。
     """
     mine = await _seedCatalogWithVersions(
         dbSession, fakeVersionStorage, documentId="DOC-OWN-MINE"
@@ -362,12 +385,48 @@ async def test_source_with_unknown_version_id_is_404(
     assert resp.status_code == 404, resp.text
 
 
+def test_objectNameFromSourceKey_rejects_pseudo_keys() -> None:
+    """**纯函数**护栏：伪键（``sync://…``）判为不可解析 ⇒ None。
+
+    ⚠️ 审查 F1：端点路径的伪键用例**曾被假存储掩盖**——假 MinIO 对**任何**
+    未知键都抛 ``NoSuchKey: not found`` ⇒ 伪键在测试里「照样 404」；
+    而**真实** MinIO 对 ``sync://DOC-1`` 抛
+    ``XMinioInvalidObjectName``（**不是** NoSuchKey）⇒ 若服务层不显式
+    拦伪键，真实环境会产出 **503**（错语义）而不是 404。
+
+    ⇒ 本用例**直接断言纯函数的判定**（不依赖任何存储替身行为）⇒ 删掉服务层
+    的伪键判定时**必红**。端点路径的护栏见下一条用例（替身已改成对含
+    ``://`` 的键抛「非法对象名」）。
+    """
+    from app.services.document_source_service import objectNameFromSourceKey
+
+    # 伪键（同步链兜底写法的伪键）⇒ 不可解析
+    assert objectNameFromSourceKey("sync://DOC-1") is None
+    assert objectNameFromSourceKey("s3://bucket/sources/a/b/c.md") == (
+        "sources/a/b/c.md"
+    )
+    # 裸对象名（可解析形态）⇒ 解析出对象名
+    assert objectNameFromSourceKey("sources/a/b/c.md") == "sources/a/b/c.md"
+    # 空值 ⇒ 不可解析
+    assert objectNameFromSourceKey(None) is None
+    assert objectNameFromSourceKey("") is None
+
+
 async def test_source_with_version_missing_source_key_is_404(
     client: Any,
     dbSession: AsyncSession,
     fakeVersionStorage: _FakeMinioVersions,
 ) -> None:
-    """版本行缺 source_key（伪键）⇒ 404（读不出字节 ⇒ 「没有源件」）。"""
+    """版本行缺 source_key（伪键）⇒ **404**（不是 503）。
+
+    ⚠️ 这里必须是 **404** 而非 503：伪键背后没有真实对象 ⇒「该版本没有
+    源件」；若把它当「基础设施故障」冒泡 ⇒ 503 ⇒ 客户端会把「这个版本
+    没文件」误判成「存储故障，请重试」⇒ 处置动作完全不同（三档语义）。
+
+    护栏有效性依赖本文件的假 MinIO 对含 ``://`` 的键抛
+    ``XMinioInvalidObjectName``（真实 MinIO 行为）⇒ 服务层若不拦伪键，
+    这里会拿到 **503** ⇒ 用例必红。
+    """
     seeded = await _seedCatalogWithVersions(
         dbSession,
         fakeVersionStorage,
@@ -497,7 +556,15 @@ async def test_source_with_version_id_denied_for_l3_document(
     dbSession: AsyncSession,
     fakeVersionStorage: _FakeMinioVersions,
 ) -> None:
-    """L3 文档 ⇒ 403，且**不泄露**该版本是否存在（密级闸先于版本解析）。"""
+    """L3 文档 + **存在的** versionId ⇒ 403，且**不泄露该版本的字节**。
+
+    ⚠️ 审查 F2：迁移到独立文件时**丢了一条断言**——「端点返 403 但泄露了
+    请求版本的字节」这一场景无测试捕获（「未知 versionId」用例覆盖不到：
+    那里请求的版本根本不存在 ⇒ 本就没有字节可泄露）。
+
+    ⇒ 这里补回 ``_V1_BYTES not in resp.text``：**403 必须是空响应体**
+    （密级闸拦下 ⇒ 一个字节都不回）。
+    """
     seeded = await _seedCatalogWithVersions(
         dbSession,
         fakeVersionStorage,
@@ -511,6 +578,9 @@ async def test_source_with_version_id_denied_for_l3_document(
     )
 
     assert resp.status_code == 403, resp.text
+    # 403 ⇒ **一个字节都不回**（请求的版本真实存在，其字节不得泄露）
+    assert _V1_BYTES.decode("utf-8") not in resp.text
+    assert _V1_BYTES not in resp.content
 
 
 async def test_source_with_l3_document_and_unknown_version_id_is_403(

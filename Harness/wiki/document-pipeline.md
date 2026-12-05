@@ -927,6 +927,32 @@ job 仍 SUCCEEDED。到期后由 Worker 空闲轮（60s 节流）的 `promoteDue
 ⇒ ≤60s 自动登记 `INDEX_ONLY` job → SUCCEEDED → v2 PUBLISHED、v1 SUPERSEDED、BRAVO 检索第 1 命中、
 ALPHA 不再命中；A5（v2 + corpus-only）逐项等于基线。
 
+## 多证据 / 撤回语义（批 5a，2026-12-06）
+
+**模型**：`:Contract {key: document_id}` -[`EVIDENCED_BY` {documentId, versionId, pageNumber,
+blockIds, evidenceHash, 文档维度属性}]-> `:Fact {key: factKey, name, factType, clauseType,
+amount, date, counterparty, evidenceCount}`。
+
+- **事实节点跨文档共享**：同一业务事实只有一个 Fact 节点，多份文档各挂一条证据边。
+- **事实键** `{contractScope}#{clauseNo}`：合同编号规范化（小写、去空白/`_`、`/`→`-`、保留连字符）
+  → 无编号回落 `cp-{counterparty+类型 短哈希}` → 再无回落 `doc-{document_id}`（退化为文档私有，语义安全）；
+  无 clauseNo 用候选 id 作 `o{id}`（同文档不同条款不同键）。
+- **证据边按 (documentId, versionId) 唯一**：同文档多版本各留证据；旧版候选晚确认不会回写新版锚点。
+- **证据边携带文档维度属性**（title/clauseType/amount/date/counterparty）⇒ GRAPH 路引用内容与锚点同源，
+  跨密级不会把高密级文档的标题/金额带到低密级引用里。
+- **撤回**：删文档 ⇒ 先 `deleteEvidenceByDocument`（删该文档全部版本证据边、逐边 −1，归零删 Fact）
+  **再** `deleteContractNodes`（顺序红线：DETACH 先删边会让计数永不回减）。撤回幂等。
+- **发布补偿**：commit/中途失败只删本次新增的那条证据边（按 documentId+versionId 探测/删除），
+  预存在的边绝不删；事实属性 `ON CREATE SET`（后续发布不改写既有事实）。
+- **GRAPH 路检索**：读 `listFacts`（事实 + 证据列表）；ACL **逐证据**判定（catalog 缺失/密级越界/
+  `ai_context_enabled` 非 True ⇒ 丢弃该证据），事实无任何可访问证据 ⇒ 不产出（fail-closed，无「取第一条」回落）；
+  引用 `sourceRef.object="Fact"`、record_key=事实键、document_id/page 取选中的可访问证据。
+- **明确不做**：事实自动仲裁/合并（冲突只 warning）、合同级共享事实、事实版本、双向检索、图谱批次表
+  （`graphBatchId` 未写）。
+
+**冒烟实证（2026-12-06）**：两份同合同号（HT-2026-1205-001）合同 PDF → 各自抽取并复核 2.3 条款 ⇒
+图里 **1 个 Fact + 2 条证据边（count=2，A/B 两文档）**；删 A ⇒ count=1 仅剩 B、事实保留；删 B ⇒ 事实删除。
+
 ## 明确不做 / 后续
 
 Milvus 工步/缺陷/检验片段与问答闭环（2b-iii-c）、发布确认与业务生效日期校验、LLM 辅助版式/字段

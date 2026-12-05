@@ -12,8 +12,9 @@
 3. **JOIN 附带**：命中类所参与的 JOIN 也进证据（两端都在本域切片内）。
 4. **上限**：`topK` 限制本路返回的**证据条数**（超出按得分截断）。
 5. **发布面不可用 ⇒ 显式降级**（`DEGRADED` + 原因），**绝不假装是发布读**。
-6. **条款事实（批 4a Task 6）**：有 session 时直读图内 Clause 节点，
-   产出 `kind=CLAUSE` / `source=LIVE` 证据（ACL fail-closed）。
+6. **条款事实（批 4a Task 6 → 批 5a Task 5）**：有 session 时直读图内
+   `Fact` 节点及其证据列表，产出 `kind=CLAUSE` / `source=LIVE` 证据
+   （逐证据 ACL fail-closed；引用锚点取自证据边的 documentId/page）。
 
 前 5 条是**纯函数**（不吃 DB、不吃 session）⇒ 可直接单测；第 6 条是加成的
 图侧事实，只在编排层传了 session 时尝试，失败只是少一类证据（不改变其余行为）。
@@ -108,15 +109,31 @@ def _evidence(
     )
 
 
-async def _listClauseNodesSafe() -> list[dict[str, Any]]:
-    """读 Clause 节点（Neo4j 同步驱动放线程池；失败 warning 后返回空）。"""
+async def _listFactsSafe() -> list[dict[str, Any]]:
+    """读事实节点及其证据列表（Neo4j 同步驱动放线程池；失败 warning 后返回空）。"""
     try:
-        return await asyncio.to_thread(neo4j.listClauseNodes)
+        return await asyncio.to_thread(neo4j.listFacts)
     except Exception as exc:  # noqa: BLE001 - 条款证据是加成，图挂不得带崩路由
         logger.warning(
             "GRAPH 路条款证据读取失败（Neo4j 不可用），跳过：%s", exc, exc_info=True
         )
         return []
+
+
+def _evidencedDocumentIds(facts: list[dict[str, Any]]) -> list[str]:
+    """事实证据里出现过的 documentId 全集（ACL 判定所需的 catalog 行）。"""
+    documentIds: set[str] = set()
+    for fact in facts:
+        evidences = fact.get("evidences")
+        if not isinstance(evidences, list):
+            continue
+        for evidence in evidences:
+            if not isinstance(evidence, Mapping):
+                continue
+            documentId = textOrNone(evidence.get("documentId"))
+            if documentId:
+                documentIds.add(documentId)
+    return sorted(documentIds)
 
 
 async def _loadCatalogLevels(
@@ -139,13 +156,13 @@ async def _loadCatalogLevels(
 async def _appendClauseEvidence(
     inp: RouteInput, evidence: list[KnowledgeEvidenceRead]
 ) -> None:
-    """把图里的 Clause 事实追加到本条路证据（受剩余 topK 预算约束）。
+    """把图里的事实证据追加到本条路证据（受剩余 topK 预算约束）。
 
     ``session`` 必须是可执行查询的会话才继续：unit 作用域的 facade 用例传的是
     占位对象（不碰库）⇒ 这里先判 ``execute`` 能力，**避免为了读图而先连 Neo4j**
     （unit 作用域没有测试图实例隔离，不该有任何图侧连接）。
 
-    **entity_filter fail-closed**：Clause 节点没有实体键，无法按请求侧实体收窄；
+    **entity_filter fail-closed**：事实节点没有实体键，无法按请求侧实体收窄；
     只要 ``entity_filter is not None``（含空元组 = 收窄到空）就跳过条款证据，
     绝不做「忽略收窄、返回任意匹配文档条款」的 fail-open。
     """
@@ -154,22 +171,20 @@ async def _appendClauseEvidence(
     remaining = inp.top_k - len(evidence)
     if remaining <= 0 or not hasattr(inp.session, "execute"):
         return
-    nodes = await _listClauseNodesSafe()
-    if not nodes:
+    facts = await _listFactsSafe()
+    if not facts:
         return
-    documentIds = sorted(
-        {str(node["documentId"]) for node in nodes if node.get("documentId")}
-    )
+    documentIds = _evidencedDocumentIds(facts)
     if not documentIds:
         return
     catalogRows = await _loadCatalogLevels(inp.session, documentIds)
     evidence.extend(
         buildClauseEvidence(
-            nodes,
-            catalogRows,
-            inp.question,
-            inp.scope.max_security_level,
-            remaining,
+            facts,
+            catalogRows=catalogRows,
+            question=inp.question,
+            maxLevel=inp.scope.max_security_level,
+            topK=remaining,
         )
     )
 

@@ -1,27 +1,29 @@
-"""GRAPH 路的**条款事实证据**（批 4a Task 6：引用锚点 ↔ 图谱桥接）。
+"""GRAPH 路的**条款事实证据**（批 4a Task 6 → 批 5a Task 5：事实 + 证据聚合）。
 
 背景
 ----
-Task 5 把人工确认的条款发布成 ``Clause`` 节点（锚点属性
-``documentId/versionId/pageNumber/blockIds/...``）。但它此前只存在图里，
-GRAPH 召回路只读**发布快照**的本体条目 ⇒ 条款事实进不了检索结果。
-
-本模块把 Clause 节点转成 ``KnowledgeEvidenceRead``：
+批 5a 把业务事实建模为**跨文档共享**的 ``Fact`` 节点，多份文档各挂一条
+``EVIDENCED_BY`` 证据边（边属性承载 documentId/versionId/pageNumber/blockIds/
+evidenceHash）。本模块把「事实 + 证据列表」转成 ``KnowledgeEvidenceRead``：
 
 - ``kind="CLAUSE"``、``source=LIVE``（图侧事实**不是**发布面读，不挂
   releaseId / releaseVersion —— 不编版本号）；
-- ``sourceRef`` 回填图侧定位（object=Clause / recordKey / documentId / page）
-  ⇒ 引用可反查图节点，图上属性直达页码/块锚点；
-- **ACL fail-closed**：catalog 行缺失 / 密级未知 / 高于本次口径 ⇒ 丢弃该条
-  （宁可不给，也不放行）。
+- ``sourceRef`` 回填图侧定位（object=Clause / recordKey=事实键 /
+  documentId+page **取自证据边**）⇒ 引用可反查事实节点并定位到具体文档页码；
+- **ACL fail-closed、按证据逐条判定**：一个事实可能有多条证据（不同文档、
+  不同密级）。只有**满足访问条件**的证据才能作为引用锚点；全部不可访问 ⇒
+  整条事实不产出（绝不回落到「第一条证据」）。
+- 同一事实的多条可访问证据 ⇒ 按 ``(documentId, versionId)`` 取最小者作锚点
+  （确定性），snippet 只计**可访问**证据数（不泄露隐藏文档的存在）。
 
-``buildClauseEvidence`` 是**纯函数**（节点与 catalog 行都由调用方传入）⇒
+``buildClauseEvidence`` 是**纯函数**（事实与 catalog 行都由调用方传入）⇒
 可直接单测，不依赖 DB / Neo4j。
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any
 
 from app.domain.knowledge_schemas import (
@@ -50,12 +52,25 @@ EVIDENCE_KIND_CLAUSE = "CLAUSE"
 SOURCE_OBJECT_CLAUSE = "Clause"
 
 
+@dataclass(frozen=True, slots=True)
+class _ClauseCandidate:
+    """一条待产出证据：事实 + 选中的（可访问）证据边。"""
+
+    fact: Mapping[str, Any]
+    key: str
+    evidence: Mapping[str, Any]
+    documentId: str
+    level: str
+    matchedTexts: tuple[str, ...]
+    accessibleCount: int
+
+
 def _accessByDocument(
     catalogRows: Sequence[Sequence[Any]],
 ) -> dict[str, str]:
     """catalog 行 -> {documentId: 密级}（ACL + AI 上下文双闸，fail-closed）。
 
-    以下任一情况不入表（= 该文档的条款证据不可见）：
+    以下任一情况不入表（= 该文档的证据不可见）：
 
     - catalog 行缺失；
     - 密级为空 / 未知（不在 ``L1``-``L3``）；
@@ -82,84 +97,118 @@ def _accessByDocument(
     return access
 
 
-def _clauseTerms(node: Mapping[str, Any]) -> tuple[TermSpec, ...]:
+def _accessibleEvidence(
+    fact: Mapping[str, Any],
+    access: Mapping[str, str],
+    maxLevel: str,
+) -> list[tuple[Mapping[str, Any], str, str]]:
+    """事实的证据中通过 ACL 的那些：``(证据边, documentId, 密级)``（确定性排序）。"""
+    evidences = fact.get("evidences")
+    if not isinstance(evidences, Sequence) or isinstance(evidences, (str, bytes)):
+        return []
+    accessible: list[tuple[Mapping[str, Any], str, str]] = []
+    for evidence in evidences:
+        if not isinstance(evidence, Mapping):
+            continue
+        documentId = textOrNone(evidence.get("documentId"))
+        if not documentId:
+            continue
+        level = access.get(documentId)
+        if level is None:
+            continue
+        if narrowSecurityLevel(level, maxLevel) != level:
+            continue
+        accessible.append((evidence, documentId, level))
+    accessible.sort(key=lambda item: (item[1], str(item[0].get("versionId"))))
+    return accessible
+
+
+def _clauseTerms(fact: Mapping[str, Any]) -> tuple[TermSpec, ...]:
     """可匹配词项：name（必选）+ clauseType / counterparty（非空才加）。"""
     terms: list[TermSpec] = []
-    name = textOrNone(node.get("name"))
+    name = textOrNone(fact.get("name"))
     if name:
         terms.append(TermSpec(name, WEIGHT_NAME))
-    clauseType = textOrNone(node.get("clauseType"))
+    clauseType = textOrNone(fact.get("clauseType"))
     if clauseType:
         terms.append(TermSpec(clauseType, WEIGHT_ALIAS))
-    counterparty = textOrNone(node.get("counterparty"))
+    counterparty = textOrNone(fact.get("counterparty"))
     if counterparty:
         terms.append(TermSpec(counterparty, WEIGHT_ALIAS))
     return tuple(terms)
 
 
 def _clauseSnippet(
-    node: Mapping[str, Any], matchedTexts: tuple[str, ...]
+    fact: Mapping[str, Any],
+    matchedTexts: tuple[str, ...],
+    accessibleCount: int,
 ) -> str | None:
-    """短摘要：优先锚点属性（类型/金额/相对方），否则回落到命中词。"""
+    """短摘要：优先事实属性（类型/金额/相对方），否则回落到命中词。
+
+    ``accessibleCount > 1`` 时追加「证据 N 份」——**只计可访问证据**，
+    避免通过条数泄露不可访问文档的存在。
+    """
     parts: list[str] = []
-    clauseType = textOrNone(node.get("clauseType"))
+    clauseType = textOrNone(fact.get("clauseType"))
     if clauseType:
         parts.append(f"条款类型 {clauseType}")
-    amount = textOrNone(node.get("amount"))
+    amount = textOrNone(fact.get("amount"))
     if amount:
         parts.append(f"金额 {amount}")
-    counterparty = textOrNone(node.get("counterparty"))
+    counterparty = textOrNone(fact.get("counterparty"))
     if counterparty:
         parts.append(f"相对方 {counterparty}")
     if parts:
-        return clipText(" / ".join(parts))
-    if matchedTexts:
-        return clipText("命中：" + "、".join(matchedTexts))
-    return None
+        snippet = " / ".join(parts)
+    elif matchedTexts:
+        snippet = "命中：" + "、".join(matchedTexts)
+    else:
+        snippet = ""
+    if accessibleCount > 1:
+        snippet = f"{snippet} / 证据 {accessibleCount} 份" if snippet else f"证据 {accessibleCount} 份"
+    return clipText(snippet) if snippet else None
 
 
 def _pageOrNone(value: Any) -> int | None:
     return value if isinstance(value, int) and not isinstance(value, bool) else None
 
 
-def _buildEvidence(
-    node: Mapping[str, Any],
-    *,
-    key: str,
-    documentId: str,
-    level: str,
-    matchedTexts: tuple[str, ...],
-) -> KnowledgeEvidenceRead:
+def _buildEvidence(candidate: _ClauseCandidate) -> KnowledgeEvidenceRead:
     return KnowledgeEvidenceRead(
         channel=KNOWLEDGE_CHANNEL_GRAPH,
         kind=EVIDENCE_KIND_CLAUSE,
-        ref=key,
-        title=textOrNone(node.get("name")) or key,
-        snippet=_clauseSnippet(node, matchedTexts),
+        ref=candidate.key,
+        title=textOrNone(candidate.fact.get("name")) or candidate.key,
+        snippet=_clauseSnippet(
+            candidate.fact,
+            candidate.matchedTexts,
+            candidate.accessibleCount,
+        ),
         release_id=None,
         release_version=None,
         source=KNOWLEDGE_SOURCE_LIVE,
-        security=KnowledgeEvidenceSecurity(level=level),
+        security=KnowledgeEvidenceSecurity(level=candidate.level),
         source_ref=KnowledgeEvidenceSourceRef(
             object=SOURCE_OBJECT_CLAUSE,
-            record_key=key,
-            document_id=documentId,
-            page=_pageOrNone(node.get("pageNumber")),
+            record_key=candidate.key,
+            document_id=candidate.documentId,
+            page=_pageOrNone(candidate.evidence.get("pageNumber")),
         ),
     )
 
 
 def buildClauseEvidence(
-    nodes: Sequence[Mapping[str, Any]],
+    facts: Sequence[Mapping[str, Any]],
+    *,
     catalogRows: Sequence[Sequence[Any]],
     question: str,
     maxLevel: str,
     topK: int,
 ) -> tuple[KnowledgeEvidenceRead, ...]:
-    """把 Clause 节点转成 GRAPH 证据（含 ACL 过滤与打分排序）。
+    """把「事实 + 证据列表」转成 GRAPH 证据（含逐证据 ACL 与打分排序）。
 
     Args:
-        nodes: ``neo4j_client.listClauseNodes`` 的返回行。
+        facts: ``neo4j_client.listFacts`` 的返回行（每行含 ``evidences`` 列表）。
         catalogRows: ``(document_id, security_level, ai_context_enabled)`` 行
             （密级 + AI 上下文双闸依据）。
         question: 用户问题（原文）。
@@ -167,50 +216,48 @@ def buildClauseEvidence(
         topK: 本条路剩余证据预算（≤ 0 ⇒ 不产出）。
 
     Returns:
-        证据元组；无命中/全部被 ACL 丢弃 ⇒ 空元组。
+        证据元组；无命中/所有事实都没有可访问证据 ⇒ 空元组。
     """
     remaining = max(0, int(topK))
     if remaining == 0:
         return ()
     access = _accessByDocument(catalogRows)
-    scored: list[
-        tuple[int, str, tuple[Mapping[str, Any], str, str, tuple[str, ...]]]
-    ] = []
-    for node in nodes:
-        if not isinstance(node, Mapping):
+    scored: list[tuple[int, str, _ClauseCandidate]] = []
+    for fact in facts:
+        if not isinstance(fact, Mapping):
             continue
-        key = textOrNone(node.get("key"))
-        documentId = textOrNone(node.get("documentId"))
-        if not key or not documentId:
+        key = textOrNone(fact.get("key"))
+        if not key:
             continue
-        level = access.get(documentId)
-        if level is None:
+        accessible = _accessibleEvidence(fact, access, maxLevel)
+        if not accessible:
             continue
-        if narrowSecurityLevel(level, maxLevel) != level:
-            continue
-        matched = matchTerms(question, _clauseTerms(node))
+        matched = matchTerms(question, _clauseTerms(fact))
         if not matched:
             continue
-        score = sum(item.weight for item in matched)
-        matchedTexts = tuple(item.text for item in matched)
-        # 带**校验后的** documentId（strip 过）进证据，避免「按 strip 授权、
-        # 按原始值报告」的口径分裂。
-        scored.append((score, key, (node, documentId, level, matchedTexts)))
-
-    evidence: list[KnowledgeEvidenceRead] = []
-    for _score, key, (node, documentId, level, matchedTexts) in sortScored(scored):
-        if len(evidence) >= remaining:
-            break
-        evidence.append(
-            _buildEvidence(
-                node,
-                key=key,
-                documentId=documentId,
-                level=level,
-                matchedTexts=matchedTexts,
+        evidence, documentId, level = accessible[0]
+        scored.append(
+            (
+                sum(item.weight for item in matched),
+                key,
+                _ClauseCandidate(
+                    fact=fact,
+                    key=key,
+                    evidence=evidence,
+                    documentId=documentId,
+                    level=level,
+                    matchedTexts=tuple(item.text for item in matched),
+                    accessibleCount=len(accessible),
+                ),
             )
         )
-    return tuple(evidence)
+
+    evidenceRows: list[KnowledgeEvidenceRead] = []
+    for _score, _key, candidate in sortScored(scored):
+        if len(evidenceRows) >= remaining:
+            break
+        evidenceRows.append(_buildEvidence(candidate))
+    return tuple(evidenceRows)
 
 
 __all__ = [

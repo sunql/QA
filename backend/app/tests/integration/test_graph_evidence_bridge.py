@@ -1,20 +1,22 @@
-"""引用锚点 ↔ 图谱桥接 + 删文档撤证据（批 4a Task 6 / 批 5a T4）。
+"""引用锚点 ↔ 图谱桥接 + 删文档撤证据（批 4a Task 6 / 批 5a T4·T5）。
 
-真实 PG + 真实测试 Neo4j。钉住四件事：
+真实 PG + 真实测试 Neo4j。钉住五件事：
 
-1. **条款事实进入 GRAPH 路**：``listClauseNodes`` 读得到 Clause 节点，
+1. **条款事实进入 GRAPH 路**：``listFacts`` 读得到事实节点及其**证据列表**，
    ``buildClauseEvidence`` 产出 ``kind="CLAUSE"`` / ``source=LIVE`` 的证据，
-   ``sourceRef`` 带图侧键（object/recordKey/documentId/page）；
-2. **ACL fail-closed**：文档密级高于本次口径 ⇒ 该文档条款证据丢弃；
-   catalog 缺失/密级未知同样丢弃（不编、不放行）；
-3. **删文档撤证据（批 5a T4）**：删文档先撤回该文档的 ``EVIDENCED_BY``
+   ``sourceRef`` 的 documentId/page **取自证据边**（不再是 Clause 节点属性）；
+2. **多证据聚合**：同一事实的多条证据（不同文档）⇒ 取**可访问**的那条作为
+   引用锚点；一条不可访问（密级/开关）不影响另一条；全部不可访问 ⇒ 整条
+   事实不产出（fail-closed，绝不回落到「第一条证据」）；
+3. **ACL fail-closed**：文档密级高于本次口径 ⇒ 该证据丢弃；catalog 缺失/
+   密级未知同样丢弃（不编、不放行）；
+4. **删文档撤证据（批 5a T4）**：删文档先撤回该文档的 ``EVIDENCED_BY``
    证据边、再删 Contract 锚点；证据步骤失败 ⇒ 仍 204，审计带
-   ``_graphDeleteFailed``。文档私有 Clause 节点的清理已随模型移除
-   （原语留待 T5 收口）；
-4. **Neo4j 不可用**：路由 / 删文档均不失败（warning 后跳过），其余行为不变。
+   ``_graphDeleteFailed``；
+5. **Neo4j 不可用**：路由 / 删文档均不失败（warning 后跳过），其余行为不变。
 
-⚠️ 键位：Clause 节点的 ``documentId`` 是**业务编号**（与 catalog.document_id
-同源），不是 catalog 自增 id。
+⚠️ ``Fact`` 节点不在 ``BusinessEntity`` 主 label 下 ⇒ 清场必须单独
+DETACH DELETE，否则事实跨用例残留（evidenceCount 虚高）。
 """
 
 from __future__ import annotations
@@ -41,7 +43,10 @@ from app.tests._knowledge_manifest import sampleManifest
 
 _DOC_TYPE = "CONTRACT"
 _CLAUSE_QUESTION = "付款条款"
-_KEY_MAIN = "DOC-BRIDGE-MAIN:5.2"
+_FACT_KEY = "ht-bridge-main#5.2"
+
+#: Fact 不是 BusinessEntity 子节点 ⇒ 清场必须单独 DETACH DELETE。
+_CLEAR_FACTS_CQL = "MATCH (f:Fact) DETACH DELETE f"
 
 
 # ---------------------------------------------------------------------------
@@ -70,36 +75,45 @@ async def _seedCatalog(
         return catalog.id
 
 
-def _seedClauseNode(
-    documentId: str,
+def _seedFact(
+    factKey: str,
     *,
-    key: str | None = None,
     name: str = "付款条款",
     clauseType: str = "payment",
     amount: str = "人民币 100 万元",
     counterparty: str = "测试供应商",
-    pageNumber: int = 3,
+    evidences: list[tuple[str, int, int, list[str]]],
 ) -> str:
-    """走既有写路径造 Clause 节点（锚点属性与 Task 5 发布口径一致）。"""
-    clauseKey = key or f"{documentId}:5.2"
-    neo4j.upsertBusinessEntityNode(
-        label="Clause",
-        key=clauseKey,
-        code=clauseKey,
+    """造事实节点 + 各文档证据边。
+
+    Args:
+        evidences: ``(documentId, versionId, pageNumber, blockIds)`` 列表。
+    """
+    neo4j.upsertFactNode(
+        factKey,
         name=name,
-        source="contract_clause_candidate",
+        factType="clause",
         properties={
-            "documentId": documentId,
-            "versionId": 7,
-            "pageNumber": pageNumber,
-            "blockIds": ["b_3_0007"],
             "clauseType": clauseType,
             "amount": amount,
-            "date": "2026-01-01",
             "counterparty": counterparty,
         },
     )
-    return clauseKey
+    for documentId, versionId, pageNumber, blockIds in evidences:
+        neo4j.linkFactEvidence(
+            factKey,
+            documentId=documentId,
+            documentLabel="Contract",
+            documentKey=documentId,
+            evidence={
+                "documentId": documentId,
+                "versionId": versionId,
+                "pageNumber": pageNumber,
+                "blockIds": blockIds,
+                "evidenceHash": "a" * 64,
+            },
+        )
+    return factKey
 
 
 def _release() -> ResolvedRelease:
@@ -138,10 +152,16 @@ def _routeInput(
 
 
 @pytest.fixture(autouse=True)
-def _cleanBusinessGraph() -> Any:
-    """每用例前后清空业务子图（只碰 BusinessEntity，不动本体图）。"""
-    neo4j.deleteBusinessGraph()
+def _cleanGraph() -> Any:
+    """每用例前后清空事实节点与业务子图（只碰 BusinessEntity/Fact，不动本体图）。"""
+    _clearFactGraph()
     yield
+    _clearFactGraph()
+
+
+def _clearFactGraph() -> None:
+    with neo4j.getDriver().session() as session:
+        session.run(_CLEAR_FACTS_CQL)
     neo4j.deleteBusinessGraph()
 
 
@@ -165,25 +185,31 @@ def _stubMilvus(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 # ---------------------------------------------------------------------------
-# 1. 条款证据 + sourceRef
+# 1. 事实证据 + sourceRef（锚点取自证据边）
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.integration
-async def test_listClauseNodes_and_buildClauseEvidence_carry_graph_source_ref(
+async def test_listFacts_and_buildClauseEvidence_carry_evidence_source_ref(
     client: Any, factory: Any
 ) -> None:
-    """图里有 Clause ⇒ 证据带图侧键（object=Clause / recordKey / documentId / page）。"""
+    """图里有事实+证据 ⇒ 证据带证据边的 documentId/page（object=Clause / recordKey）。"""
     documentId = "DOC-BRIDGE-MAIN"
     await _seedCatalog(factory, documentId=documentId, securityLevel="L1")
-    key = _seedClauseNode(documentId, key=_KEY_MAIN)
+    key = _seedFact(
+        _FACT_KEY, evidences=[(documentId, 7, 3, ["b_3_0007"])]
+    )
 
-    nodes = neo4j.listClauseNodes()
-    assert [node["key"] for node in nodes] == [key]
-    assert nodes[0]["pageNumber"] == 3
+    facts = neo4j.listFacts()
+    assert [fact["key"] for fact in facts] == [key]
+    assert facts[0]["evidences"][0]["pageNumber"] == 3
 
     [evidence] = buildClauseEvidence(
-        nodes, [(documentId, "L1", True)], _CLAUSE_QUESTION, "L1", 8
+        facts,
+        catalogRows=[(documentId, "L1", True)],
+        question=_CLAUSE_QUESTION,
+        maxLevel="L1",
+        topK=8,
     )
     assert evidence.kind == "CLAUSE"
     assert evidence.ref == key
@@ -204,13 +230,158 @@ async def test_listClauseNodes_and_buildClauseEvidence_carry_graph_source_ref(
 
 
 @pytest.mark.integration
+async def test_clause_evidence_exposes_evidence_list(client: Any) -> None:
+    """事实证据：证据里的 documentId/pageNumber 来自证据边（不再是节点属性）。"""
+    neo4j.deleteBusinessGraph()
+    try:
+        neo4j.upsertBusinessEntityNode(
+            label="Contract", key="DOC-F1", code="DOC-F1", name="f1.pdf",
+            source="document_catalog",
+        )
+        neo4j.upsertFactNode(
+            "cp-x#2.3", name="逾期违约金", factType="clause",
+            properties={"clauseType": "penalty", "counterparty": "苏州精密"},
+        )
+        neo4j.linkFactEvidence(
+            "cp-x#2.3", documentId="DOC-F1", documentLabel="Contract",
+            documentKey="DOC-F1",
+            evidence={"documentId": "DOC-F1", "versionId": 7, "pageNumber": 3,
+                      "blockIds": ["b_1_0002"], "evidenceHash": "a" * 64},
+        )
+        facts = neo4j.listFacts()
+        rows = buildClauseEvidence(
+            facts,
+            catalogRows=[("DOC-F1", "L1", True)],
+            question="逾期违约金", maxLevel="L1", topK=5,
+        )
+        assert rows and rows[0].source_ref is not None
+        assert rows[0].source_ref.record_key == "cp-x#2.3"
+        assert rows[0].source_ref.document_id == "DOC-F1"
+        assert rows[0].source_ref.page == 3
+    finally:
+        neo4j.deleteBusinessGraph()
+
+
+@pytest.mark.integration
+async def test_clause_evidence_uses_accessible_evidence_when_other_is_restricted(
+    client: Any, factory: Any
+) -> None:
+    """同一事实两条证据（不同密级文档）⇒ 锚点取**可访问**的那条。"""
+    await _seedCatalog(factory, documentId="DOC-BRIDGE-OPEN", securityLevel="L1")
+    await _seedCatalog(factory, documentId="DOC-BRIDGE-SECRET", securityLevel="L3")
+    key = _seedFact(
+        _FACT_KEY,
+        evidences=[
+            ("DOC-BRIDGE-OPEN", 7, 3, ["b_3_0007"]),
+            ("DOC-BRIDGE-SECRET", 8, 9, ["b_9_0001"]),
+        ],
+    )
+
+    facts = neo4j.listFacts()
+    rows = buildClauseEvidence(
+        facts,
+        catalogRows=[
+            ("DOC-BRIDGE-OPEN", "L1", True),
+            ("DOC-BRIDGE-SECRET", "L3", True),
+        ],
+        question=_CLAUSE_QUESTION,
+        maxLevel="L1",
+        topK=8,
+    )
+
+    assert len(rows) == 1
+    assert rows[0].ref == key
+    assert rows[0].source_ref is not None
+    assert rows[0].source_ref.document_id == "DOC-BRIDGE-OPEN"
+    assert rows[0].source_ref.page == 3
+
+
+@pytest.mark.integration
+async def test_clause_evidence_dropped_when_no_evidence_is_accessible(
+    client: Any, factory: Any
+) -> None:
+    """事实全部证据都不可访问 ⇒ 整条事实不产出（绝不回落到第一条证据）。"""
+    await _seedCatalog(factory, documentId="DOC-BRIDGE-SECRET", securityLevel="L3")
+    _seedFact(
+        _FACT_KEY, evidences=[("DOC-BRIDGE-SECRET", 7, 9, ["b_9_0001"])]
+    )
+
+    facts = neo4j.listFacts()
+    rows = buildClauseEvidence(
+        facts,
+        catalogRows=[("DOC-BRIDGE-SECRET", "L3", True)],
+        question=_CLAUSE_QUESTION,
+        maxLevel="L1",
+        topK=8,
+    )
+
+    assert rows == ()
+
+
+@pytest.mark.integration
+async def test_clause_evidence_dropped_when_all_evidence_documents_lack_catalog_rows(
+    client: Any, factory: Any
+) -> None:
+    """证据文档均无 catalog 行 ⇒ fail-closed（密级无从判定）。"""
+    _seedFact(
+        _FACT_KEY, evidences=[("DOC-BRIDGE-NO-CATALOG", 7, 1, ["b_1_0001"])]
+    )
+
+    facts = neo4j.listFacts()
+    rows = buildClauseEvidence(
+        facts,
+        catalogRows=[],
+        question=_CLAUSE_QUESTION,
+        maxLevel="L1",
+        topK=8,
+    )
+
+    assert rows == ()
+
+
+@pytest.mark.integration
+async def test_clause_evidence_counts_only_accessible_evidences(
+    client: Any, factory: Any
+) -> None:
+    """snippet 的「证据 N 份」只计**可访问**证据（不泄露隐藏文档存在）。"""
+    await _seedCatalog(factory, documentId="DOC-BRIDGE-A", securityLevel="L1")
+    await _seedCatalog(factory, documentId="DOC-BRIDGE-B", securityLevel="L1")
+    await _seedCatalog(factory, documentId="DOC-BRIDGE-HIDDEN", securityLevel="L3")
+    _seedFact(
+        _FACT_KEY,
+        evidences=[
+            ("DOC-BRIDGE-A", 7, 2, ["b_2_0001"]),
+            ("DOC-BRIDGE-B", 7, 4, ["b_4_0001"]),
+            ("DOC-BRIDGE-HIDDEN", 7, 8, ["b_8_0001"]),
+        ],
+    )
+
+    facts = neo4j.listFacts()
+    [row] = buildClauseEvidence(
+        facts,
+        catalogRows=[
+            ("DOC-BRIDGE-A", "L1", True),
+            ("DOC-BRIDGE-B", "L1", True),
+            ("DOC-BRIDGE-HIDDEN", "L3", True),
+        ],
+        question=_CLAUSE_QUESTION,
+        maxLevel="L1",
+        topK=8,
+    )
+
+    assert "证据 2 份" in (row.snippet or ""), "只计可访问证据，不能泄露隐藏证据"
+    assert row.source_ref is not None
+    assert row.source_ref.document_id == "DOC-BRIDGE-A", "同分取 documentId 最小者（确定）"
+
+
+@pytest.mark.integration
 async def test_graph_route_emits_clause_evidence_end_to_end(
     client: Any, factory: Any
 ) -> None:
-    """``runGraphRoute``（真 session）⇒ GRAPH 路真的带回条款证据。"""
+    """``runGraphRoute``（真 session）⇒ GRAPH 路真的带回事实证据。"""
     documentId = "DOC-BRIDGE-ROUTE"
     await _seedCatalog(factory, documentId=documentId, securityLevel="L1")
-    key = _seedClauseNode(documentId, key=f"{documentId}:5.2")
+    key = _seedFact(_FACT_KEY, evidences=[(documentId, 7, 3, ["b_3_0007"])])
 
     async with factory() as session:
         outcome = await runGraphRoute(_routeInput(session))
@@ -219,6 +390,7 @@ async def test_graph_route_emits_clause_evidence_end_to_end(
     assert [item.ref for item in clauseEvidence] == [key]
     assert clauseEvidence[0].source_ref is not None
     assert clauseEvidence[0].source_ref.record_key == key
+    assert clauseEvidence[0].source_ref.document_id == documentId
 
 
 @pytest.mark.integration
@@ -228,15 +400,15 @@ async def test_graph_route_without_session_never_reads_graph(
     """纯函数路径（session=None）**确实不调用** Neo4j 读函数（输出空不足以证明）。"""
     documentId = "DOC-BRIDGE-NOSESSION"
     await _seedCatalog(factory, documentId=documentId, securityLevel="L1")
-    _seedClauseNode(documentId, key=f"{documentId}:5.2")
+    _seedFact(_FACT_KEY, evidences=[(documentId, 7, 3, ["b_3_0007"])])
 
     calls: list[int] = []
 
-    def spyListClauseNodes(limit: int = 500) -> list[dict[str, Any]]:
+    def spyListFacts(limit: int = 500) -> list[dict[str, Any]]:
         calls.append(limit)
         return []
 
-    monkeypatch.setattr(neo4j, "listClauseNodes", spyListClauseNodes)
+    monkeypatch.setattr(neo4j, "listFacts", spyListFacts)
 
     outcome = await runGraphRoute(_routeInput(None))
 
@@ -246,7 +418,7 @@ async def test_graph_route_without_session_never_reads_graph(
 
 
 # ---------------------------------------------------------------------------
-# 2. ACL（fail-closed）
+# 2. ACL（fail-closed，按证据的 documentId 逐条判定）
 # ---------------------------------------------------------------------------
 
 
@@ -254,10 +426,10 @@ async def test_graph_route_without_session_never_reads_graph(
 async def test_clause_evidence_drops_document_above_scope(
     client: Any, factory: Any
 ) -> None:
-    """L3 文档的条款在 maxSecurityLevel=L1 下不返回。"""
+    """L3 文档的证据在 maxSecurityLevel=L1 下不返回。"""
     documentId = "DOC-BRIDGE-SECRET"
     await _seedCatalog(factory, documentId=documentId, securityLevel="L3")
-    _seedClauseNode(documentId, key=f"{documentId}:5.2")
+    _seedFact(_FACT_KEY, evidences=[(documentId, 7, 9, ["b_9_0001"])])
 
     async with factory() as session:
         outcome = await runGraphRoute(_routeInput(session, maxLevel="L1"))
@@ -272,7 +444,7 @@ async def test_clause_evidence_kept_for_document_within_scope(
     """同一 L3 文档在 maxSecurityLevel=L3 下返回（对照：不是永远丢掉）。"""
     documentId = "DOC-BRIDGE-SECRET-OK"
     await _seedCatalog(factory, documentId=documentId, securityLevel="L3")
-    key = _seedClauseNode(documentId, key=f"{documentId}:5.2")
+    key = _seedFact(_FACT_KEY, evidences=[(documentId, 7, 9, ["b_9_0001"])])
 
     async with factory() as session:
         outcome = await runGraphRoute(_routeInput(session, maxLevel="L3"))
@@ -284,9 +456,10 @@ async def test_clause_evidence_kept_for_document_within_scope(
 async def test_clause_evidence_drops_when_catalog_row_missing(
     client: Any, factory: Any
 ) -> None:
-    """图里有 Clause 但 catalog 无行（密级无从判定）⇒ fail-closed 丢弃。"""
-    documentId = "DOC-BRIDGE-NO-CATALOG"
-    _seedClauseNode(documentId, key=f"{documentId}:5.2")
+    """图里有事实+证据但 catalog 无行（密级无从判定）⇒ fail-closed 丢弃。"""
+    _seedFact(
+        _FACT_KEY, evidences=[("DOC-BRIDGE-NO-CATALOG", 7, 1, ["b_1_0001"])]
+    )
 
     async with factory() as session:
         outcome = await runGraphRoute(_routeInput(session))
@@ -303,7 +476,7 @@ async def test_clause_evidence_drops_when_ai_context_disabled(
     await _seedCatalog(
         factory, documentId=documentId, securityLevel="L1", aiContextEnabled=False
     )
-    _seedClauseNode(documentId, key=f"{documentId}:5.2")
+    _seedFact(_FACT_KEY, evidences=[(documentId, 7, 3, ["b_3_0007"])])
 
     async with factory() as session:
         outcome = await runGraphRoute(_routeInput(session, maxLevel="L1"))
@@ -320,7 +493,7 @@ async def test_clause_evidence_kept_when_ai_context_enabled(
     await _seedCatalog(
         factory, documentId=documentId, securityLevel="L1", aiContextEnabled=True
     )
-    key = _seedClauseNode(documentId, key=f"{documentId}:5.2")
+    key = _seedFact(_FACT_KEY, evidences=[(documentId, 7, 3, ["b_3_0007"])])
 
     async with factory() as session:
         outcome = await runGraphRoute(_routeInput(session, maxLevel="L1"))
@@ -334,17 +507,27 @@ async def test_clause_evidence_drops_when_level_null_or_unknown(
 ) -> None:
     """catalog 密级 NULL / 未知值 ⇒ fail-closed 丢弃（构造证据之前）。"""
     documentId = "DOC-BRIDGE-BAD-LEVEL"
-    key = _seedClauseNode(documentId, key=f"{documentId}:5.2")
-    node = neo4j.getBusinessEntityNode("Clause", key)
-    assert node is not None
+    _seedFact(_FACT_KEY, evidences=[(documentId, 7, 3, ["b_3_0007"])])
+    facts = neo4j.listFacts()
+    assert facts
 
     assert (
-        buildClauseEvidence([node], [(documentId, None, True)], _CLAUSE_QUESTION, "L3", 8)
+        buildClauseEvidence(
+            facts,
+            catalogRows=[(documentId, None, True)],
+            question=_CLAUSE_QUESTION,
+            maxLevel="L3",
+            topK=8,
+        )
         == ()
     )
     assert (
         buildClauseEvidence(
-            [node], [(documentId, "L9", True)], _CLAUSE_QUESTION, "L3", 8
+            facts,
+            catalogRows=[(documentId, "L9", True)],
+            question=_CLAUSE_QUESTION,
+            maxLevel="L3",
+            topK=8,
         )
         == ()
     )
@@ -486,20 +669,20 @@ async def test_entity_filter_skips_clause_evidence_and_graph_read(
 ) -> None:
     """I-C1：entity_filter 非 None（含空元组）⇒ 不读图、不返回条款证据。
 
-    Clause 节点没有实体键，无法按 filter 收窄 ⇒ 必须 fail-closed 跳过，
+    事实节点没有实体键，无法按 filter 收窄 ⇒ 必须 fail-closed 跳过，
     不得「忽略收窄、返回任意匹配文档的条款」（空交集 fail-open）。
     """
     documentId = "DOC-BRIDGE-FILTERED"
     await _seedCatalog(factory, documentId=documentId, securityLevel="L1")
-    _seedClauseNode(documentId, key=f"{documentId}:v7:5.2")
+    _seedFact(_FACT_KEY, evidences=[(documentId, 7, 3, ["b_3_0007"])])
 
     calls: list[int] = []
 
-    def spyListClauseNodes(limit: int = 500) -> list[dict[str, Any]]:
+    def spyListFacts(limit: int = 500) -> list[dict[str, Any]]:
         calls.append(limit)
         return []
 
-    monkeypatch.setattr(neo4j, "listClauseNodes", spyListClauseNodes)
+    monkeypatch.setattr(neo4j, "listFacts", spyListFacts)
 
     async with factory() as session:
         outcome = await runGraphRoute(_routeInput(session, entityFilter=entityFilter))

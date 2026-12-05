@@ -57,11 +57,12 @@ contract_clause_candidate
   id                BigIntPk
   catalog_id        BigIntFk → document_catalog（RESTRICT）
   version_id        BigIntFk → document_version（RESTRICT）——抽取当时版本
-  status            CHECK IN ('CANDIDATE','NEEDS_EVIDENCE','ACCEPTED','REJECTED')
+  status            CHECK IN ('CANDIDATE','NEEDS_EVIDENCE','ACCEPTED','REJECTED','MERGED')
   clause_no         String(64) NULL      -- 条款号（如 5.2）
   clause_type       String(32)           -- obligation/penalty/payment/date/other
   title             String(255)
   content           Text                 -- 条款正文
+  content_hash      String(64)           -- sha256 hex（幂等键成员）
   amount            String(64) NULL      -- 金额（抽取原文）
   effective_date    String(32) NULL      -- 日期（抽取原文）
   counterparty      String(255) NULL     -- 供应商（抽取原文，与 BusinessEntity key 对照）
@@ -70,9 +71,13 @@ contract_clause_candidate
   confidence        Float NULL           -- LLM 置信
   llm_model         String(64)           -- 抽取模型
   evidence_refs     JSONB                -- 非空约束（照 G3/G4：引用当时版本的证据）
-  reviewed_by       String(64) NULL      -- 四眼
+  extracted_by      String(64) NULL      -- 抽取触发人（四眼对照；NULL ⇒ Task 5 必须显式拒绝复核缺省）
+  reviewed_by       String(64) NULL      -- 四眼：reviewed_by != extracted_by
   reviewed_time     DateTime NULL
-  UNIQUE(version_id, clause_no, content_hash?)  -- 幂等（同版本重抽取不重复）
+  -- 幂等（同版本重抽取不重复）。clause_no 可空 ⇒ 用**表达式唯一索引**
+  -- (version_id, COALESCE(clause_no,''), content_hash)：普通 UNIQUE 会把
+  -- NULL 当互不相等，幂等失效（先例：0166 uq_discovery_profile_scope）。
+  UNIQUE INDEX (version_id, COALESCE(clause_no,''), content_hash)
 ```
 
 ## 影响面

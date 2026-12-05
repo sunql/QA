@@ -106,6 +106,21 @@ async def _loadJobs(factory, catalogId: int) -> list[DocumentProcessingJob]:
         )
 
 
+async def _addJob(
+    factory, catalogId: int, *, state: str, kind: str = "INDEX_ONLY", stage: str = "INDEX"
+) -> int:
+    """直接种一条任务行（指定终态/活动态）。"""
+    async with factory() as session:
+        job = DocumentProcessingJob(
+            catalog_id=catalogId, kind=kind, stage=stage, state=state,
+            next_run_at=_utcnow(),
+        )
+        session.add(job)
+        await session.commit()
+        await session.refresh(job)
+        return job.id
+
+
 async def test_due_pending_version_gets_index_only_job(sessionFactory):
     catalogId, _ = await _seed(sessionFactory, effectiveAt=_todayUtc())
     jobIds = await promoteDueVersions(sessionFactory, now=_utcnow())
@@ -193,3 +208,30 @@ async def test_promote_never_raises_when_session_factory_fails():
         raise RuntimeError("db down")
 
     assert await promoteDueVersions(brokenFactory, now=_utcnow()) == []
+
+
+@pytest.mark.parametrize(
+    ("kind", "stage"), [("INDEX_ONLY", "INDEX"), ("FULL", "PARSE")]
+)
+async def test_latest_failed_job_blocks_promotion(sessionFactory, kind, stage):
+    """最新任务 FAILED（任意 kind）⇒ 停止自动促进，等人工 RETRY/REINDEX。"""
+    catalogId, _ = await _seed(sessionFactory, effectiveAt=_todayUtc())
+    await _addJob(sessionFactory, catalogId, state="FAILED", kind=kind, stage=stage)
+    assert await promoteDueVersions(sessionFactory, now=_utcnow()) == []
+
+
+async def test_retried_active_job_blocks_promotion(sessionFactory):
+    """用户已 RETRY（该行变 QUEUED/活动）⇒ 活动条件继续阻断，不重复登记。"""
+    catalogId, _ = await _seed(sessionFactory, effectiveAt=_todayUtc())
+    await _addJob(sessionFactory, catalogId, state="QUEUED")
+    assert await promoteDueVersions(sessionFactory, now=_utcnow()) == []
+
+
+async def test_latest_succeeded_job_does_not_block_promotion(sessionFactory):
+    """最新任务 SUCCEEDED（上次仅延后未发布）⇒ 正常续期路径仍应促进。"""
+    catalogId, _ = await _seed(sessionFactory, effectiveAt=_todayUtc())
+    await _addJob(sessionFactory, catalogId, state="SUCCEEDED")
+    jobIds = await promoteDueVersions(sessionFactory, now=_utcnow())
+    assert len(jobIds) == 1
+    jobs = await _loadJobs(sessionFactory, catalogId)
+    assert [job.kind for job in jobs if job.state == "QUEUED"] == ["INDEX_ONLY"]

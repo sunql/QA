@@ -96,6 +96,39 @@ async def _isStillDue(session: AsyncSession, versionId: int, today: date) -> boo
     return row is not None
 
 
+async def _isPromotionBlocked(session: AsyncSession, catalogId: int) -> bool:
+    """有活动任务，或该 catalog **最新**任务为 FAILED ⇒ 阻断自动促进。
+
+    FAILED 表示本版本确定性失败（如 embedding/Milvus 故障）：按设计要求
+    停止自动重促，等用户 RETRY/REINDEX（RETRY 后该行变活动态，仍被阻断；
+    再次 FAILED ⇒ 又停止），避免每 60s 以 ``attempt=0`` 重启无限重试风暴。
+    """
+    latestState = (
+        await session.execute(
+            select(DocumentProcessingJob.state)
+            .where(DocumentProcessingJob.catalog_id == catalogId)
+            .order_by(DocumentProcessingJob.id.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    if latestState == "FAILED":
+        logger.debug(
+            "到期促进：最新任务 FAILED，等待人工 RETRY，跳过 catalog=%s", catalogId
+        )
+        return True
+    hasActiveJob = (
+        await session.execute(
+            select(DocumentProcessingJob.id)
+            .where(
+                DocumentProcessingJob.catalog_id == catalogId,
+                DocumentProcessingJob.state.in_(ACTIVE_JOB_STATES),
+            )
+            .limit(1)
+        )
+    ).first()
+    return hasActiveJob is not None
+
+
 async def _enqueueIfEligible(
     session_factory: async_sessionmaker[AsyncSession],
     versionId: int,
@@ -117,17 +150,7 @@ async def _enqueueIfEligible(
                     .limit(1)
                 )
             ).first()
-            hasActiveJob = (
-                await session.execute(
-                    select(DocumentProcessingJob.id)
-                    .where(
-                        DocumentProcessingJob.catalog_id == catalogId,
-                        DocumentProcessingJob.state.in_(ACTIVE_JOB_STATES),
-                    )
-                    .limit(1)
-                )
-            ).first()
-            if hasReadyRun is None or hasActiveJob is not None:
+            if hasReadyRun is None or await _isPromotionBlocked(session, catalogId):
                 return None
             job = DocumentProcessingJob(
                 catalog_id=catalogId,

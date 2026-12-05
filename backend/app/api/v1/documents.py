@@ -365,6 +365,7 @@ async def previewDocument(
 async def listDocumentImages(
     documentKey: str,
     versionId: int | None = Query(default=None, alias="versionId"),
+    parseRunId: int | None = Query(default=None, alias="parseRunId"),
     blockIds: str | None = Query(default=None, alias="blockIds"),
     _user=Depends(getCurrentUser),
     session: AsyncSession = Depends(getDb),
@@ -377,10 +378,12 @@ async def listDocumentImages(
 
     - ``versionId`` 缺省 ⇒ 目录当前发布版本（无发布版本 ⇒ 404）；
     - ``versionId`` 显式给出 ⇒ 强制 ``catalog_id`` 归属（跨文档 ⇒ 404）；
+    - ``parseRunId`` 缺省 ⇒ 该版本**最新** parse_run（重解析后旧行不串入）；
+      显式给出 ⇒ 只看指定 run（历史引用/排障用）；
     - ``blockIds`` 逗号分隔，只返回块链命中的行（未命中 ⇒ 空数组）；
-      缺省 ⇒ 该版本全部图片对象。
+      缺省 ⇒ 该版本（最新 run）全部图片对象。
     """
-    from sqlalchemy import select
+    from sqlalchemy import func, select
 
     from app.domain.document_image_models import DocumentImageObject
 
@@ -389,6 +392,16 @@ async def listDocumentImages(
     stmt = select(DocumentImageObject).where(
         DocumentImageObject.version_id == version.id
     )
+    if parseRunId is not None:
+        stmt = stmt.where(DocumentImageObject.parse_run_id == parseRunId)
+    else:
+        # 同一版本可被重解析多次：默认只取最新 run 的行，避免旧图残留。
+        latestRunId = (
+            select(func.max(DocumentImageObject.parse_run_id))
+            .where(DocumentImageObject.version_id == version.id)
+            .scalar_subquery()
+        )
+        stmt = stmt.where(DocumentImageObject.parse_run_id == latestRunId)
     if blockIds is not None:
         # 显式传空串（blockIds=）⇒ 明确要求过滤 ⇒ 空数组；缺省才返回全部
         wanted = [block for block in blockIds.split(",") if block]

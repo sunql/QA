@@ -47,6 +47,61 @@ def test_pptx_images_and_notes_extracted():
     assert "这是备注" in blocks[0].text
 
 
+def test_pptx_broken_shape_is_skipped_without_dropping_whole_file(monkeypatch):
+    """单个坏图形（外链/未知格式）只跳过该图，其余图片照常提取。
+
+    ``shape.image`` 对外链图片抛 ``ValueError("no embedded image")``；
+    python-pptx 不认识的格式在 ``image.ext`` 抛 ``ValueError``。异常若逃出
+    ``extractPptxImages`` 会让整份 PPTX 的图片全部丢失。
+    """
+    import pptx
+
+    png = b"\x89PNG\r\n\x1a\nfake-png-bytes"
+
+    class _LinkedPicture:
+        shape_type = 13
+
+        @property
+        def image(self):
+            raise ValueError("no embedded image")
+
+    class _GoodImage:
+        blob = png
+        ext = "png"
+
+    class _GoodPicture:
+        shape_type = 13
+        image = _GoodImage()
+
+    class _UnknownFormatImage:
+        blob = png
+
+        @property
+        def ext(self):
+            raise ValueError("unsupported image format: EMF")
+
+    class _UnknownFormatPicture:
+        shape_type = 13
+        image = _UnknownFormatImage()
+
+    class _Slide:
+        shapes = [_LinkedPicture(), _GoodPicture(), _UnknownFormatPicture()]
+
+    class _Presentation:
+        def __init__(self, _stream):
+            self.slides = [_Slide()]
+
+    monkeypatch.setattr(pptx, "Presentation", _Presentation)
+
+    images = extractPptxImages(b"fake-pptx")
+
+    assert len(images) == 1, "坏图不得拖垮整份 PPTX 的其它图片"
+    assert images[0].imageBytes == png
+    assert images[0].pageNumber == 1
+    # 三个形状都是图片形状 ⇒ 好图占据第 2 个序号（坏图占位但不产对象）
+    assert images[0].objectOrdinal == 2
+
+
 def test_standalone_image_document_collects_single_object():
     from PIL import Image
     buffer = io.BytesIO()

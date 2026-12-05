@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import io
+import time
 import uuid
 
 import pytest
@@ -171,6 +172,61 @@ async def test_failed_sha_is_cached_and_not_retried(monkeypatch):
     assert {p.ocrSkipReason for p in result.placements} == {"ocr_failed"}
 
 
+async def test_deadline_exceeded_skips_all_without_ocr(ocrStub):
+    """同步路径总预算到期 ⇒ 剩余图片全部 SKIPPED(budget)，OCR 零调用。"""
+    objects = [
+        svc.ImageObject(1, i, None, _png(color=(i, i, i)), "image/png", "pptx")
+        for i in range(1, 4)
+    ]
+    result = await svc.processImages(
+        images=objects, settings=_Settings(),
+        deadlineMonotonic=time.monotonic() - 1,
+    )
+    assert ocrStub == [], "预算到期后不得再调用 OCR"
+    assert [p.ocrStatus for p in result.placements] == ["SKIPPED"] * 3
+    assert {p.ocrSkipReason for p in result.placements} == {"budget"}
+
+
+async def test_future_deadline_does_not_skip(ocrStub):
+    """正常 deadline（未来）⇒ 照常 OCR。"""
+    result = await svc.processImages(
+        images=[svc.ImageObject(1, 1, None, _png(), "image/png", "pptx")],
+        settings=_Settings(),
+        deadlineMonotonic=time.monotonic() + 60,
+    )
+    assert len(ocrStub) == 1
+    assert result.placements[0].ocrStatus == "DONE"
+
+
+async def test_total_image_bytes_cap_skips_remaining_without_storage(monkeypatch):
+    """总量上限：超限图片不存媒体、不 OCR，只落 SKIPPED(budget) 证据行。"""
+    stored: list[str] = []
+    calls: list[bytes] = []
+
+    async def _fakeOcr(imageBytes, **_kwargs):
+        calls.append(imageBytes)
+        return "识别文字"
+
+    monkeypatch.setattr(svc, "ocrImage", _fakeOcr)
+    monkeypatch.setattr(
+        svc, "putSourceObject",
+        lambda key, data, mime: stored.append(key) or key,
+    )
+    first = _png(color=(1, 1, 1))
+    second = _png(color=(2, 2, 2))
+    monkeypatch.setattr(svc, "MAX_TOTAL_IMAGE_BYTES", len(first) + 1)
+    objects = [
+        svc.ImageObject(1, 1, None, first, "image/png", "pptx"),
+        svc.ImageObject(1, 2, None, second, "image/png", "pptx"),
+    ]
+    result = await svc.processImages(images=objects, settings=_Settings())
+    assert [p.ocrStatus for p in result.placements] == ["DONE", "SKIPPED"]
+    assert result.placements[1].ocrSkipReason == "budget"
+    assert result.placements[1].mediaKey is None
+    assert len(stored) == 1, "超限图片不得写入媒体存储"
+    assert len(calls) == 1, "超限图片不得调用 OCR"
+
+
 async def test_storage_failure_keeps_row_without_media_key(ocrStub, monkeypatch):
     import hashlib
 
@@ -257,14 +313,47 @@ class _NoEngineSettings:
 
 
 async def test_image_doc_without_engine_raises_actionable(monkeypatch):
-    """独立图片 + 无 OCR 引擎 ⇒ ImageDocWithoutTextError（ValueError 子类）。"""
+    """独立图片 + 无 OCR 引擎 ⇒ 明确提示配置 PARSE_ENGINE_URL。"""
 
     monkeypatch.setattr(svc, "putSourceObject", lambda key, data, mime: key)
 
-    with pytest.raises(svc.ImageDocWithoutTextError, match="OCR 引擎"):
+    with pytest.raises(svc.ImageDocWithoutTextError, match="请配置 OCR 引擎"):
         await svc.runImagePipelineForDocument(
             content=_png(), mimeType="image/png", filename="scan.png",
             sidecarImages=[], blocks=[], settings=_NoEngineSettings(),
+        )
+
+
+async def test_image_doc_engine_unavailable_message(monkeypatch):
+    """引擎已配置但不可达/冷启动超时 ⇒ 提示「稍后重试」，不是「配置引擎」。"""
+    from app.services.parse_engine_client import EngineUnavailableError
+
+    async def _down(imageBytes, **_kwargs):
+        raise EngineUnavailableError("connection refused")
+
+    monkeypatch.setattr(svc, "ocrImage", _down)
+    monkeypatch.setattr(svc, "putSourceObject", lambda key, data, mime: key)
+
+    with pytest.raises(svc.ImageDocWithoutTextError, match="不可达|首次加载超时"):
+        await svc.runImagePipelineForDocument(
+            content=_png(), mimeType="image/png", filename="scan.png",
+            sidecarImages=[], blocks=[], settings=_Settings(),
+        )
+
+
+async def test_image_doc_ocr_empty_text_message(monkeypatch):
+    """OCR 跑成功但返回空串 ⇒ 「未能识别到文字」，不误导为未配置引擎。"""
+
+    async def _empty(imageBytes, **_kwargs):
+        return ""
+
+    monkeypatch.setattr(svc, "ocrImage", _empty)
+    monkeypatch.setattr(svc, "putSourceObject", lambda key, data, mime: key)
+
+    with pytest.raises(svc.ImageDocWithoutTextError, match="未能从图片中识别到文字"):
+        await svc.runImagePipelineForDocument(
+            content=_png(), mimeType="image/png", filename="scan.png",
+            sidecarImages=[], blocks=[], settings=_Settings(),
         )
 
 

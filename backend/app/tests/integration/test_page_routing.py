@@ -422,6 +422,42 @@ async def test_scanned_pdf_with_only_image_objects_does_not_raise(
 
 
 @pytest.mark.asyncio
+async def test_image_only_page_is_not_marked_failed_in_per_page(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """有图片对象但无文本块的页 ⇒ perPage 记 engine_ocr / chars=0（M3）。"""
+
+    _enableRouting(monkeypatch)
+    content = _makePdf([None])
+
+    async def imagesButNoText(
+        pdfBytes: bytes, pagesNeedingOcr: list[int], engine: str, dpi: int, **kwargs: Any
+    ) -> EnginePageResult:
+        return EnginePageResult(
+            blocks=[],
+            perPage=[{"page": 1, "sourceMethod": "failed", "chars": 0, "ms": 20000}],
+            engine="docling",
+            images=[
+                {
+                    "page": 1,
+                    "bbox": [0.1, 0.2, 0.3, 0.4],
+                    "label": "image",
+                    "image_b64": "ZmFrZS1wbmc=",
+                }
+            ],
+        )
+
+    monkeypatch.setattr(parse_engine_client, "parsePages", imagesButNoText)
+
+    routed = await parsePdfRouted(content, "application/pdf", "scan.pdf")
+
+    assert routed.blocks == []
+    assert routed.perPage == [
+        {"page": 1, "sourceMethod": "engine_ocr", "chars": 0, "ms": 20000}
+    ]
+
+
+@pytest.mark.asyncio
 async def test_scanned_pdf_without_images_still_raises(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

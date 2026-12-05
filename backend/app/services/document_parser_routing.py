@@ -313,6 +313,17 @@ def _mergeRoutedResult(
     交给上层图片管线产块（批 4b T7 冒烟缺陷修复）。
     """
 
+    # 有图片对象的页：即使没有文本块也不标 failed —— 该页的「内容」是图片，
+    # 由图片管线产块（批 4b；标 failed 会让页面证据与实际情况矛盾）。
+    imagePages: set[int] = set()
+    for image in engineImages or []:
+        if not isinstance(image, dict):
+            continue
+        try:
+            imagePages.add(int(image.get("page")))
+        except (TypeError, ValueError):
+            continue
+
     blocks: list[TextBlock] = []
     perPage: list[dict] = []
     for pageNo in consideredPages:
@@ -340,6 +351,19 @@ def _mergeRoutedResult(
                     "chars": int(
                         entry.get("chars") or sum(len(b.text) for b in engineBlocks)
                     ),
+                    "ms": int(entry.get("ms") or 0),
+                }
+            )
+            continue
+
+        if pageNo in imagePages:
+            # 有图无文：页面实际交付了图片对象（后续 OCR/证据走图片管线），
+            # 记 engine_ocr + chars=0，而不是 failed（M3）。
+            perPage.append(
+                {
+                    "page": pageNo,
+                    "sourceMethod": SOURCE_METHOD_ENGINE_OCR,
+                    "chars": 0,
                     "ms": int(entry.get("ms") or 0),
                 }
             )

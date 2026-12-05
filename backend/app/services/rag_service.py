@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import logging
+import time
 import uuid
 from datetime import date, datetime, timezone
 from typing import Annotated, Any
@@ -203,6 +204,7 @@ class RagService:
         #     管线自身失败只 warning（服务内处置）；但独立图片文档有图无文
         #     （通常是未配置 OCR 引擎）⇒ 明确可行动 422，而不是「内容为空」。
         from app.services.image_evidence_service import (
+            SYNC_IMAGE_BUDGET_S,
             ImageDocWithoutTextError,
             runImagePipelineForDocument,
         )
@@ -212,6 +214,7 @@ class RagService:
                 content=content, mimeType=mime_type, filename=filename,
                 sidecarImages=[], blocks=blocks,
                 settings=getSettings(), documentId=document_id,
+                deadlineMonotonic=time.monotonic() + SYNC_IMAGE_BUDGET_S,
             )
         except ImageDocWithoutTextError as exc:
             raise RagError(str(exc)) from exc

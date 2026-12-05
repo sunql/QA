@@ -48,6 +48,9 @@ class DocumentImageObject(Base, TimestampMixin):
             ["parse_run_id"], ["document_parse_run.id"],
             name="fk_document_image_parse_run", ondelete="RESTRICT",
         ),
+        # 0194：块链查询 / 按 run 清理与最新 run 子查询。
+        sa.Index("ix_document_image_version_block", "version_id", "block_id"),
+        sa.Index("ix_document_image_parse_run", "parse_run_id"),
     )
 
     id: Mapped[int] = mapped_column(BigIntPk, primary_key=True, autoincrement=True)
@@ -56,7 +59,12 @@ class DocumentImageObject(Base, TimestampMixin):
     #: 产出的图片块（OCR 文本非空时非空；可空因为 SKIPPED 行不产块）
     block_id: Mapped[str | None] = mapped_column(sa.String(32), nullable=True)
     page_number: Mapped[int] = mapped_column(sa.Integer, nullable=False)
-    object_ordinal: Mapped[int] = mapped_column(sa.Integer, nullable=False)
+    #: 图片在页面内的序号：PDF 为文档级全局序号、PPTX 为页内序号；
+    #: 位置键恒为 ``(page_number, object_ordinal)``（见 uq_document_image_placement）。
+    object_ordinal: Mapped[int] = mapped_column(
+        sa.Integer, nullable=False,
+        comment="PDF 为文档级全局序号、PPTX 为页内序号；位置键 =(page, ordinal)",
+    )
     source_kind: Mapped[str] = mapped_column(sa.String(16), nullable=False)
     bbox: Mapped[list | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
     media_key: Mapped[str | None] = mapped_column(sa.String(512), nullable=True)

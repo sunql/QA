@@ -6,13 +6,14 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { DOCUMENT_UPLOAD_ACCEPT, DOCUMENT_UPLOAD_HINT } from "./uploadAccept";
+import { DOCUMENT_UPLOAD_ACCEPT, DOCUMENT_UPLOAD_HINT } from "../utils/uploadAccept";
 
 const accepted = DOCUMENT_UPLOAD_ACCEPT.split(",");
 
 describe("DOCUMENT_UPLOAD_ACCEPT", () => {
   it("包含后端解析器支持的**全部**格式", () => {
-    // 后端 parse_document 的分支：txt/md/markdown、pdf、docx、pptx、xlsx、xls
+    // 后端 parse_document 的分支：txt/md/markdown、pdf、docx、pptx、
+    // xlsx、xls，以及批 4b 起支持的独立图片文档 png/jpg/jpeg
     for (const extension of [
       ".pdf",
       ".docx",
@@ -22,8 +23,20 @@ describe("DOCUMENT_UPLOAD_ACCEPT", () => {
       ".txt",
       ".md",
       ".markdown",
+      ".png",
+      ".jpg",
+      ".jpeg",
     ]) {
       expect(accepted, `后端支持 ${extension}，前端必须能选`).toContain(extension);
+    }
+  });
+
+  it("包含图片后缀（批 4b 后端图片管线已支持，防白名单漂移）", () => {
+    for (const imageExtension of [".png", ".jpg", ".jpeg"]) {
+      expect(
+        accepted,
+        `后端图片管线支持 ${imageExtension}，前端必须能选`,
+      ).toContain(imageExtension);
     }
   });
 
@@ -35,7 +48,7 @@ describe("DOCUMENT_UPLOAD_ACCEPT", () => {
   });
 
   it("不包含后端解析不了的类型（否则必然 422）", () => {
-    for (const unsupported of [".csv", ".html", ".htm", ".svg", ".png", ".jpg"]) {
+    for (const unsupported of [".csv", ".html", ".htm", ".svg"]) {
       expect(accepted).not.toContain(unsupported);
     }
   });
@@ -44,5 +57,6 @@ describe("DOCUMENT_UPLOAD_ACCEPT", () => {
     expect(DOCUMENT_UPLOAD_HINT).toContain("Excel");
     expect(DOCUMENT_UPLOAD_HINT).toContain("PPT");
     expect(DOCUMENT_UPLOAD_HINT).toContain("Word");
+    expect(DOCUMENT_UPLOAD_HINT).toContain("图片");
   });
 });

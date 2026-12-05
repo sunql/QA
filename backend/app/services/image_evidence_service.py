@@ -3,11 +3,25 @@ from __future__ import annotations
 
 import base64
 import logging
+import time
 from dataclasses import dataclass, field
 
-from app.infrastructure.object_storage import putSourceObject  # noqa: F401 —— T4 落盘/测试 monkeypatch 用
-from app.services.document_parser import TextBlock  # noqa: F401 —— T4 产块/测试 monkeypatch 用
-from app.services.parse_engine_client import (  # noqa: F401 —— T4 OCR/测试 monkeypatch 用
+from app.domain.document_image_models import (
+    IMAGE_OCR_DONE,
+    IMAGE_OCR_FAILED,
+    IMAGE_OCR_SKIPPED,
+    IMAGE_SKIP_BUDGET,
+    IMAGE_SKIP_ENGINE_UNAVAILABLE,
+    IMAGE_SKIP_FAILED,
+    IMAGE_SKIP_NO_ENGINE,
+    IMAGE_SKIP_TOO_SMALL,
+    IMAGE_SOURCE_IMAGE_DOC,
+    IMAGE_SOURCE_PDF_PAGE,
+    IMAGE_SOURCE_PPTX,
+)
+from app.infrastructure.object_storage import putSourceObject
+from app.services.document_parser import TextBlock
+from app.services.parse_engine_client import (
     EngineUnavailableError,
     OcrImageError,
     ocrImage,
@@ -15,16 +29,22 @@ from app.services.parse_engine_client import (  # noqa: F401 —— T4 OCR/测�
 
 logger = logging.getLogger(__name__)
 
-IMAGE_SOURCE_PPTX = "pptx"
-IMAGE_SOURCE_PDF_PAGE = "pdf_page"
-IMAGE_SOURCE_IMAGE_DOC = "image_doc"
 _PNG_MIME = "image/png"
 _JPEG_MIME = "image/jpeg"
 
 #: 独立图片文档「有图无文」时的可行动错误（同步 422 / Worker ValueError）。
-IMAGE_DOC_NO_TEXT_MESSAGE = (
+#: 按 placements 的状态选择：未配置引擎 / 引擎不可达 / 识别不到文字。
+IMAGE_DOC_NO_ENGINE_MESSAGE = (
     "图片文档未提取到文本：请配置 OCR 引擎（PARSE_ENGINE_URL）后重试"
 )
+IMAGE_DOC_ENGINE_UNAVAILABLE_MESSAGE = (
+    "图片文档 OCR 引擎不可达或首次加载超时，请稍后重试"
+)
+IMAGE_DOC_UNRECOGNIZED_MESSAGE = "未能从图片中识别到文字"
+
+#: 同步上传路径的图片总预算（秒）：逐张 OCR 单图 20s × 50 张可能撞 nginx
+#: 300s ⇒ 超时后剩余图片只落证据行（SKIPPED budget），不再调用 OCR。
+SYNC_IMAGE_BUDGET_S = 120.0
 
 
 class ImageDocWithoutTextError(ValueError):
@@ -45,6 +65,35 @@ class ImageObject:
     sourceKind: str
 
 
+def _tryExtractShapeImage(
+    shape, pageNumber: int, ordinal: int,
+) -> tuple[bool, ImageObject | None]:
+    """单个 shape 取图：返回 ``(是否图片形状, 图片对象/None)``。
+
+    外链图片的 ``shape.image`` 会抛 ``ValueError("no embedded image")``；
+    python-pptx 不认识的格式（如 EMF）在 ``image.ext`` 抛 ``ValueError``。
+    坏图形只跳过该图，**不得**让异常逃出而丢弃整份 PPTX 的图片。
+    """
+    try:
+        if not hasattr(shape, "image"):
+            return False, None
+        image = shape.image
+        blob = image.blob
+        ext = (image.ext or "png").lower()
+    except (ValueError, OSError, KeyError) as exc:
+        logger.warning(
+            "PPTX 图形取图失败，跳过该图（page=%s, ordinal=%s）：%r",
+            pageNumber, ordinal, exc,
+        )
+        # 有 image 属性但读不出来（外链/未知格式）⇒ 仍算图片形状、占序号。
+        return True, None
+    return True, ImageObject(
+        pageNumber=pageNumber, objectOrdinal=ordinal, bbox=None,
+        imageBytes=blob, mime=f"image/{'jpeg' if ext in ('jpg', 'jpeg') else ext}",
+        sourceKind=IMAGE_SOURCE_PPTX,
+    )
+
+
 def extractPptxImages(content: bytes) -> list[ImageObject]:
     """PPTX 图片 shape → ImageObject（按 shape 顺序；备注由 _parsePptx 产文本块）。"""
     import io
@@ -58,16 +107,14 @@ def extractPptxImages(content: bytes) -> list[ImageObject]:
         for shape in slide.shapes:
             if getattr(shape, "shape_type", None) is None:
                 continue
-            if not hasattr(shape, "image"):
+            isImage, imageObject = _tryExtractShapeImage(
+                shape, slideIndex, ordinal + 1
+            )
+            if not isImage:
                 continue
             ordinal += 1
-            blob = shape.image.blob
-            ext = (shape.image.ext or "png").lower()
-            objects.append(ImageObject(
-                pageNumber=slideIndex, objectOrdinal=ordinal, bbox=None,
-                imageBytes=blob, mime=f"image/{'jpeg' if ext in ('jpg', 'jpeg') else ext}",
-                sourceKind=IMAGE_SOURCE_PPTX,
-            ))
+            if imageObject is not None:
+                objects.append(imageObject)
     return objects
 
 
@@ -126,6 +173,10 @@ def collectImages(
 
 #: 单文档 OCR 调用上限：超出的图片只落证据行，不产 OCR 块。
 MAX_OCR_IMAGES_PER_DOC = 50
+#: 单文档图片放置总量上限（去重后）：防止内存 / MinIO 被超大文档撑爆。
+#: 超限的剩余 placements 记 ``SKIPPED(budget)``，不存媒体、不 OCR。
+MAX_IMAGES_PER_DOC = 200
+MAX_TOTAL_IMAGE_BYTES = 50 * 1024 * 1024
 #: 最小边像素；低于此尺寸视为图标/装饰，不送 OCR。
 MIN_IMAGE_EDGE_PX = 64
 _OCR_PREFIX = "[OCR] "
@@ -207,33 +258,37 @@ def _cachedOcr(state: _OcrState, sha: str) -> tuple[str, str | None, str | None]
         return None
     text = cached[1]
     if text is None:
-        return "FAILED", "ocr_failed", None
-    return "DONE", None, text
+        return IMAGE_OCR_FAILED, IMAGE_SKIP_FAILED, None
+    return IMAGE_OCR_DONE, None, text
 
 
 async def _resolveOcr(
     obj: ImageObject, sha: str, dims: tuple[int, int] | None,
-    settings, state: _OcrState,
+    settings, state: _OcrState, *, deadlineMonotonic: float | None = None,
 ) -> tuple[str, str | None, str | None]:
     """单图 OCR 决策：返回 (status, skipReason, text)。
 
-    顺序：尺寸 → sha 缓存 → 熔断 → 预算 → 调用。缓存先于熔断，
-    保证「先成功、后连接失败」时同 sha 重复放置仍能拿到既有结论。
+    顺序：引擎配置 → 总预算 → 尺寸 → sha 缓存 → 熔断 → 预算 → 调用。
+    缓存先于熔断，保证「先成功、后连接失败」时同 sha 重复放置仍能拿到
+    既有结论。总预算（同步路径）到期后剩余图片直接 ``SKIPPED(budget)``，
+    不调用 OCR（媒体仍已存储）。
 
     失败语义分层：``OcrImageError``（单图 4xx/坏 payload）仅该图 FAILED
     并继续；基类连接级失败才置 ``engineDown`` 熔断剩余。
     """
     if not state.engineConfigured:
-        return "SKIPPED", "no_engine", None
+        return IMAGE_OCR_SKIPPED, IMAGE_SKIP_NO_ENGINE, None
+    if deadlineMonotonic is not None and time.monotonic() >= deadlineMonotonic:
+        return IMAGE_OCR_SKIPPED, IMAGE_SKIP_BUDGET, None
     if dims is not None and min(dims) < MIN_IMAGE_EDGE_PX:
-        return "SKIPPED", "too_small", None
+        return IMAGE_OCR_SKIPPED, IMAGE_SKIP_TOO_SMALL, None
     cached = _cachedOcr(state, sha)
     if cached is not None:
         return cached
     if state.engineDown:
-        return "SKIPPED", "engine_unavailable", None
+        return IMAGE_OCR_SKIPPED, IMAGE_SKIP_ENGINE_UNAVAILABLE, None
     if state.ocrCalls >= MAX_OCR_IMAGES_PER_DOC:
-        return "SKIPPED", "budget", None
+        return IMAGE_OCR_SKIPPED, IMAGE_SKIP_BUDGET, None
     state.ocrCalls += 1
     try:
         text = await ocrImage(
@@ -241,20 +296,20 @@ async def _resolveOcr(
             timeoutS=settings.parsePageTimeoutS,
         )
         state.bySha[sha] = (True, text)
-        return "DONE", None, text
+        return IMAGE_OCR_DONE, None, text
     except OcrImageError as exc:
         # 必须排在 EngineUnavailableError 之前：OcrImageError 是它的子类。
         state.bySha[sha] = (True, None)
         logger.warning("图片 OCR 失败（sha=%s）：%r", sha, exc)
-        return "FAILED", "ocr_failed", None
+        return IMAGE_OCR_FAILED, IMAGE_SKIP_FAILED, None
     except EngineUnavailableError as exc:
         state.engineDown = True
         logger.warning("图片 OCR 引擎不可达，熔断剩余图片：%r", exc)
-        return "SKIPPED", "engine_unavailable", None
+        return IMAGE_OCR_SKIPPED, IMAGE_SKIP_ENGINE_UNAVAILABLE, None
     except Exception as exc:  # noqa: BLE001 —— OCR 失败不毁文档
         state.bySha[sha] = (True, None)
         logger.warning("图片 OCR 异常（sha=%s）：%r", sha, exc)
-        return "FAILED", "ocr_failed", None
+        return IMAGE_OCR_FAILED, IMAGE_SKIP_FAILED, None
 
 
 def _imageBlock(obj: ImageObject, text: str, sha: str) -> TextBlock:
@@ -293,25 +348,64 @@ def _dedupePlacements(images: list[ImageObject]) -> list[ImageObject]:
     return unique
 
 
-async def processImages(*, images: list[ImageObject], settings) -> ImageProcessingResult:
-    """去重 OCR + 预算 + 存储 + 产块；不落表（落表在 persistImageObjects）。"""
+async def processImages(
+    *, images: list[ImageObject], settings,
+    deadlineMonotonic: float | None = None,
+) -> ImageProcessingResult:
+    """去重 OCR + 预算 + 存储 + 产块；不落表（落表在 persistImageObjects）。
+
+    ``deadlineMonotonic``：绝对单调时钟截止点（调用方用
+    ``time.monotonic() + SYNC_IMAGE_BUDGET_S`` 计算）。到期后剩余图片只落
+    证据行（``SKIPPED(budget)``，媒体仍存储），不再调用 OCR。Worker 异步
+    路径传 ``None``（不设总时限）。
+    """
     blocks: list = []
     placements: list[ImagePlacement] = []
     state = _OcrState(engineConfigured=bool(getattr(settings, "parseEngineUrl", "")))
+    processedCount = 0
+    totalBytes = 0
+    limitWarned = False
 
     for obj in _dedupePlacements(images):
         sha = _sha256(obj.imageBytes)
+        # 总量上限：超限的剩余图片不存媒体、不 OCR（只留证据行）。
+        if (
+            processedCount >= MAX_IMAGES_PER_DOC
+            or totalBytes + len(obj.imageBytes) > MAX_TOTAL_IMAGE_BYTES
+        ):
+            if not limitWarned:
+                logger.warning(
+                    "图片总量超上限（count=%s / %s, bytes=%s / %s），"
+                    "剩余图片仅记 SKIPPED(budget)",
+                    processedCount, MAX_IMAGES_PER_DOC,
+                    totalBytes, MAX_TOTAL_IMAGE_BYTES,
+                )
+                limitWarned = True
+            placements.append(ImagePlacement(
+                pageNumber=obj.pageNumber, objectOrdinal=obj.objectOrdinal,
+                sourceKind=obj.sourceKind, bbox=obj.bbox, mediaKey=None,
+                mediaSha256=sha, mediaSize=len(obj.imageBytes),
+                mediaMime=obj.mime, ocrText=None,
+                ocrStatus=IMAGE_OCR_SKIPPED, ocrSkipReason=IMAGE_SKIP_BUDGET,
+            ))
+            continue
+
+        processedCount += 1
+        totalBytes += len(obj.imageBytes)
         dims = _edgeSize(obj.imageBytes)
         mediaKey = _storeMedia(obj.imageBytes, obj.mime, sha)
-        status, reason, text = await _resolveOcr(obj, sha, dims, settings, state)
+        status, reason, text = await _resolveOcr(
+            obj, sha, dims, settings, state,
+            deadlineMonotonic=deadlineMonotonic,
+        )
 
-        if status == "DONE" and text:
+        if status == IMAGE_OCR_DONE and text:
             blocks.append(_imageBlock(obj, text, sha))
         placements.append(ImagePlacement(
             pageNumber=obj.pageNumber, objectOrdinal=obj.objectOrdinal,
             sourceKind=obj.sourceKind, bbox=obj.bbox, mediaKey=mediaKey,
             mediaSha256=sha, mediaSize=len(obj.imageBytes), mediaMime=obj.mime,
-            ocrText=text if status == "DONE" else None,
+            ocrText=text if status == IMAGE_OCR_DONE else None,
             ocrStatus=status, ocrSkipReason=reason,
         ))
     return ImageProcessingResult(blocks=blocks, placements=placements)
@@ -331,10 +425,28 @@ def imageDocWithoutExtractedText(images: list, blocks: list) -> bool:
     )
 
 
+def imageDocFailureMessage(placements: list) -> str:
+    """按 placements 的跳过原因选择可行动错误（同步 422 / Worker ValueError 共用）。
+
+    优先级：未配置引擎（配置缺失重试无用）→ 引擎不可达/冷启动超时 →
+    已跑但没识别到文字（DONE 空文本 / too_small / budget）。
+    """
+    skippedReasons = {
+        placement.ocrSkipReason
+        for placement in placements
+        if getattr(placement, "ocrStatus", None) == IMAGE_OCR_SKIPPED
+    }
+    if IMAGE_SKIP_NO_ENGINE in skippedReasons:
+        return IMAGE_DOC_NO_ENGINE_MESSAGE
+    if IMAGE_SKIP_ENGINE_UNAVAILABLE in skippedReasons:
+        return IMAGE_DOC_ENGINE_UNAVAILABLE_MESSAGE
+    return IMAGE_DOC_UNRECOGNIZED_MESSAGE
+
+
 async def collectAndProcessImages(
     *, content: bytes, mimeType: str, filename: str,
     sidecarImages: list[dict], blocks: list, settings,
-    documentId: str | None = None,
+    documentId: str | None = None, deadlineMonotonic: float | None = None,
 ) -> tuple[list, list, list]:
     """文档级图片管线：collect + process + 块合并；失败只 warning，不阻塞。
 
@@ -352,7 +464,10 @@ async def collectAndProcessImages(
             content=content, mimeType=mimeType, filename=filename,
             sidecarImages=sidecarImages,
         )
-        imageResult = await processImages(images=imageObjects, settings=settings)
+        imageResult = await processImages(
+            images=imageObjects, settings=settings,
+            deadlineMonotonic=deadlineMonotonic,
+        )
         mergedBlocks = [*mergedBlocks, *imageResult.blocks]
         imagePlacements = imageResult.placements
     except Exception:  # noqa: BLE001 —— 图片链路失败不阻塞主流程
@@ -366,22 +481,24 @@ async def collectAndProcessImages(
 async def runImagePipelineForDocument(
     *, content: bytes, mimeType: str, filename: str,
     sidecarImages: list[dict], blocks: list, settings,
-    documentId: str | None = None,
+    documentId: str | None = None, deadlineMonotonic: float | None = None,
 ) -> tuple[list, list]:
     """Worker / 同步路径共用的文档级接缝：并入图片块，返回 ``(blocks, placements)``。
 
     管线自身失败只 warning（不阻塞有文字文档）；但**独立图片文档有图无文**
-    ⇒ 抛 :class:`ImageDocWithoutTextError`（ValueError 子类）。这是对「图片
-    链路失败不阻塞 job」的明确偏离：配置缺失重试也不会好，必须显式暴露。
+    ⇒ 抛 :class:`ImageDocWithoutTextError`（ValueError 子类），message 由
+    :func:`imageDocFailureMessage` 按 placements 状态选择。这是对「图片链路
+    失败不阻塞 job」的明确偏离：配置缺失重试也不会好，必须显式暴露。
     """
 
     imageObjects, mergedBlocks, placements = await collectAndProcessImages(
         content=content, mimeType=mimeType, filename=filename,
         sidecarImages=sidecarImages, blocks=blocks,
         settings=settings, documentId=documentId,
+        deadlineMonotonic=deadlineMonotonic,
     )
     if imageDocWithoutExtractedText(imageObjects, mergedBlocks):
-        raise ImageDocWithoutTextError(IMAGE_DOC_NO_TEXT_MESSAGE)
+        raise ImageDocWithoutTextError(imageDocFailureMessage(placements))
     return mergedBlocks, placements
 
 

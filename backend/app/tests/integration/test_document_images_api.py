@@ -210,3 +210,75 @@ async def test_images_l3_document_forbidden(factory, client):
         headers=LOW_CLEARANCE,
     )
     assert resp.status_code == 403, resp.text
+
+
+async def test_image_file_l3_document_forbidden(factory, client):
+    """低密级用户直接取 L3 图片原图 ⇒ 403（文件端点与列表端点同口径）。"""
+    documentId, _, _, imageId = await _seed(
+        factory, blockId="b_1_0001", securityLevel="L3"
+    )
+    resp = await client.get(
+        f"/api/v1/documents/{documentId}/images/{imageId}/file",
+        headers=LOW_CLEARANCE,
+    )
+    assert resp.status_code == 403, resp.text
+
+
+async def test_list_images_defaults_to_latest_parse_run(factory, client):
+    """同版本重解析后，默认只返回最新 run 的图片行；parseRunId 可回看旧 run。"""
+    suffix = uuid.uuid4().hex[:8]
+    async with factory() as s:
+        catalog = DocumentCatalog(
+            document_id=f"DOC-LATEST-{suffix}",
+            document_name="x.pdf",
+            document_type="OTHER",
+            security_level="L1",
+        )
+        s.add(catalog)
+        await s.flush()
+        version = DocumentVersion(
+            catalog_id=catalog.id,
+            version_no=1,
+            version_label="v1.0",
+            source_key="s3://x.pdf",
+            sha256=uuid.uuid4().hex + uuid.uuid4().hex[:32],
+            mime_type="application/pdf",
+            file_size=1,
+            created_by="seed",
+            status="PUBLISHED",
+        )
+        s.add(version)
+        await s.flush()
+        oldRun = DocumentParseRun(
+            version_id=version.id, run_no=1, parser_name="text-blocks",
+            parser_config_hash="h", schema_version=1, quality_status="READY",
+        )
+        newRun = DocumentParseRun(
+            version_id=version.id, run_no=2, parser_name="text-blocks",
+            parser_config_hash="h", schema_version=1, quality_status="READY",
+        )
+        s.add_all([oldRun, newRun])
+        await s.flush()
+        for run, ocrText in ((oldRun, "旧run图片"), (newRun, "新run图片")):
+            s.add(DocumentImageObject(
+                version_id=version.id, parse_run_id=run.id, block_id=None,
+                page_number=1, object_ordinal=1, source_kind="pdf_page",
+                media_key="media/x.png", media_sha256="e" * 64, media_size=10,
+                media_mime="image/png", ocr_text=ocrText, ocr_status="DONE",
+            ))
+        await s.commit()
+        documentId, versionId, oldRunId = catalog.document_id, version.id, oldRun.id
+
+    resp = await client.get(
+        f"/api/v1/documents/{documentId}/images?versionId={versionId}",
+        headers=ADMIN,
+    )
+    assert resp.status_code == 200, resp.text
+    assert [row["ocrText"] for row in resp.json()["images"]] == ["新run图片"]
+
+    respOld = await client.get(
+        f"/api/v1/documents/{documentId}/images?versionId={versionId}&parseRunId={oldRunId}",
+        headers=ADMIN,
+    )
+    assert respOld.status_code == 200, respOld.text
+    assert [row["ocrText"] for row in respOld.json()["images"]] == ["旧run图片"]

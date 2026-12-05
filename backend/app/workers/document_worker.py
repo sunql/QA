@@ -558,6 +558,7 @@ async def _executePipeline(
         content=content, mimeType=snapshot["mime_type"], filename=filename,
         sidecarImages=list(getattr(routed, "images", []) or []),
         blocks=blocks, settings=getSettings(), documentId=snapshot["document_id"],
+        deadlineMonotonic=None,  # 异步 Worker 不设总时限（逐张仍有单图 timeout）
     )
 
     if not blocks:

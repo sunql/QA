@@ -432,10 +432,10 @@ _FACT_KEY_MAX = 96
 
 
 def _normalizeFactScope(value: str | None) -> str | None:
-    """规范化合同编号/对方：小写、去空白与 `_`/`/`、保留连字符、截断。"""
+    """规范化合同编号/对方：小写、去空白与 `_`、`/`→`-`、保留连字符、截断。"""
     if not isinstance(value, str):
         return None
-    normalized = re.sub(r"[\s_/]+", "", value.strip().lower())  # 连字符保留
+    normalized = re.sub(r"[\s_]+", "", value.strip().lower()).replace("/", "-")  # 连字符保留
     return normalized[:64] or None
 
 

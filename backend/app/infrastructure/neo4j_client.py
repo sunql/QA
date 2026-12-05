@@ -1345,7 +1345,13 @@ def deleteEvidenceByDocument(documentId: str) -> int:
 
 
 def listFacts(limit: int = 500) -> list[dict]:
-    """读事实节点及其证据列表（每行 = 一个事实 + evidence 列表）。"""
+    """读事实节点及其证据列表（每行 = 一个事实 + evidence 列表）。
+
+    每条证据边除文档维度锚点（documentId/versionId/pageNumber/blockIds/
+    evidenceHash）外，还带回**文档维度的内容属性**（title/clauseType/amount/
+    date/counterparty）——供 GRAPH 路按可访问证据取标题/摘要，避免跨密级
+    泄漏首个发布文档的属性。旧边没有这些属性时为 None（读取侧回落事实节点）。
+    """
     _assertFactLabel(_FACT_LABEL)
     _assertFactRelation(_EVIDENCE_REL)
     bounded = max(1, min(int(limit), _MAX_FACT_LIST_LIMIT))
@@ -1355,7 +1361,10 @@ def listFacts(limit: int = 500) -> list[dict]:
         OPTIONAL MATCH (d)-[e:{_EVIDENCE_REL}]->(f)
         WITH f, [ev IN collect({{documentId: e.documentId, versionId: e.versionId,
                                  pageNumber: e.pageNumber, blockIds: e.blockIds,
-                                 evidenceHash: e.evidenceHash}})
+                                 evidenceHash: e.evidenceHash,
+                                 title: e.title, clauseType: e.clauseType,
+                                 amount: e.amount, date: e.date,
+                                 counterparty: e.counterparty}})
                  WHERE ev.documentId IS NOT NULL] AS evidences
         RETURN f.key AS key, f.name AS name, f.factType AS factType,
                f.clauseType AS clauseType, f.amount AS amount,

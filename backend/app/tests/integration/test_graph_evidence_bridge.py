@@ -79,20 +79,24 @@ def _seedFact(
     factKey: str,
     *,
     name: str = "付款条款",
+    factType: str = "clause",
     clauseType: str = "payment",
     amount: str = "人民币 100 万元",
     counterparty: str = "测试供应商",
     evidences: list[tuple[str, int, int, list[str]]],
+    evidenceAttrs: dict[str, dict[str, Any]] | None = None,
 ) -> str:
     """造事实节点 + 各文档证据边。
 
     Args:
-        evidences: ``(documentId, versionId, pageNumber, blockIds)`` 列表。
+        evidences: ``(documentId, versionId, pageNumber, blockIds)`` 列表
+            （按给定顺序写入证据边）。
+        evidenceAttrs: ``{documentId: 文档维度属性}``，如 ``title/clauseType``。
     """
     neo4j.upsertFactNode(
         factKey,
         name=name,
-        factType="clause",
+        factType=factType,
         properties={
             "clauseType": clauseType,
             "amount": amount,
@@ -100,6 +104,7 @@ def _seedFact(
         },
     )
     for documentId, versionId, pageNumber, blockIds in evidences:
+        extra = (evidenceAttrs or {}).get(documentId, {})
         neo4j.linkFactEvidence(
             factKey,
             documentId=documentId,
@@ -111,6 +116,7 @@ def _seedFact(
                 "pageNumber": pageNumber,
                 "blockIds": blockIds,
                 "evidenceHash": "a" * 64,
+                **extra,
             },
         )
     return factKey
@@ -193,7 +199,7 @@ def _stubMilvus(monkeypatch: pytest.MonkeyPatch) -> None:
 async def test_listFacts_and_buildClauseEvidence_carry_evidence_source_ref(
     client: Any, factory: Any
 ) -> None:
-    """图里有事实+证据 ⇒ 证据带证据边的 documentId/page（object=Clause / recordKey）。"""
+    """图里有事实+证据 ⇒ 证据带证据边的 documentId/page（object=Fact / recordKey）。"""
     documentId = "DOC-BRIDGE-MAIN"
     await _seedCatalog(factory, documentId=documentId, securityLevel="L1")
     key = _seedFact(
@@ -223,7 +229,7 @@ async def test_listFacts_and_buildClauseEvidence_carry_evidence_source_ref(
 
     sourceRef = evidence.source_ref
     assert sourceRef is not None
-    assert sourceRef.object == "Clause"
+    assert sourceRef.object == "Fact"
     assert sourceRef.record_key == key
     assert sourceRef.document_id == documentId
     assert sourceRef.page == 3
@@ -263,17 +269,22 @@ async def test_clause_evidence_exposes_evidence_list(client: Any) -> None:
 
 
 @pytest.mark.integration
-async def test_clause_evidence_uses_accessible_evidence_when_other_is_restricted(
+async def test_clause_evidence_picks_accessible_evidence_even_when_restricted_sorts_first(
     client: Any, factory: Any
 ) -> None:
-    """同一事实两条证据（不同密级文档）⇒ 锚点取**可访问**的那条。"""
-    await _seedCatalog(factory, documentId="DOC-BRIDGE-OPEN", securityLevel="L1")
-    await _seedCatalog(factory, documentId="DOC-BRIDGE-SECRET", securityLevel="L3")
+    """变异敏感：受限文档字典序在前且先插入 ⇒ 仍必须越过它取可访问证据。
+
+    如果实现退化为「取排序后的第一条、不按证据 ACL 过滤」，这里会选中
+    ``DOC-ASECRET`` 并把它写进引用/响应（红）。
+    """
+    # 受限 DOC-ASECRET 字典序在前，且**先插入**；可访问 DOC-ZOPEN 在后。
+    await _seedCatalog(factory, documentId="DOC-ASECRET", securityLevel="L3")
+    await _seedCatalog(factory, documentId="DOC-ZOPEN", securityLevel="L1")
     key = _seedFact(
         _FACT_KEY,
         evidences=[
-            ("DOC-BRIDGE-OPEN", 7, 3, ["b_3_0007"]),
-            ("DOC-BRIDGE-SECRET", 8, 9, ["b_9_0001"]),
+            ("DOC-ASECRET", 8, 9, ["b_9_0001"]),
+            ("DOC-ZOPEN", 7, 3, ["b_3_0007"]),
         ],
     )
 
@@ -281,8 +292,8 @@ async def test_clause_evidence_uses_accessible_evidence_when_other_is_restricted
     rows = buildClauseEvidence(
         facts,
         catalogRows=[
-            ("DOC-BRIDGE-OPEN", "L1", True),
-            ("DOC-BRIDGE-SECRET", "L3", True),
+            ("DOC-ASECRET", "L3", True),
+            ("DOC-ZOPEN", "L1", True),
         ],
         question=_CLAUSE_QUESTION,
         maxLevel="L1",
@@ -292,8 +303,11 @@ async def test_clause_evidence_uses_accessible_evidence_when_other_is_restricted
     assert len(rows) == 1
     assert rows[0].ref == key
     assert rows[0].source_ref is not None
-    assert rows[0].source_ref.document_id == "DOC-BRIDGE-OPEN"
-    assert rows[0].source_ref.page == 3
+    assert rows[0].source_ref.document_id == "DOC-ZOPEN"
+    assert rows[0].source_ref.page == 3, "page 必须取自可访问证据，不能是受限证据的 9"
+    assert "DOC-ASECRET" not in rows[0].model_dump_json(), (
+        "受限文档的任何标识都不得出现在响应里"
+    )
 
 
 @pytest.mark.integration
@@ -372,6 +386,139 @@ async def test_clause_evidence_counts_only_accessible_evidences(
     assert "证据 2 份" in (row.snippet or ""), "只计可访问证据，不能泄露隐藏证据"
     assert row.source_ref is not None
     assert row.source_ref.document_id == "DOC-BRIDGE-A", "同分取 documentId 最小者（确定）"
+
+
+@pytest.mark.integration
+async def test_clause_evidence_count_dedupes_documents_across_versions(
+    client: Any, factory: Any
+) -> None:
+    """同文档多版本 ⇒ 「证据 N 份」按**去重文档数**计（不虚增）。"""
+    await _seedCatalog(factory, documentId="DOC-BRIDGE-M", securityLevel="L1")
+    await _seedCatalog(factory, documentId="DOC-BRIDGE-N", securityLevel="L1")
+    _seedFact(
+        _FACT_KEY,
+        evidences=[
+            ("DOC-BRIDGE-M", 7, 2, ["b_2_0001"]),
+            ("DOC-BRIDGE-M", 8, 4, ["b_4_0001"]),
+            ("DOC-BRIDGE-N", 7, 3, ["b_3_0001"]),
+        ],
+    )
+
+    facts = neo4j.listFacts()
+    [row] = buildClauseEvidence(
+        facts,
+        catalogRows=[
+            ("DOC-BRIDGE-M", "L1", True),
+            ("DOC-BRIDGE-N", "L1", True),
+        ],
+        question=_CLAUSE_QUESTION,
+        maxLevel="L1",
+        topK=8,
+    )
+
+    assert "证据 2 份" in (row.snippet or ""), "3 条边但只有 2 份文档 ⇒ 2 份"
+
+
+@pytest.mark.integration
+async def test_clause_evidence_skips_non_clause_facts(
+    client: Any, factory: Any
+) -> None:
+    """非 clause 事实（如合同级）不产出 CLAUSE 证据。"""
+    documentId = "DOC-BRIDGE-NON-CLAUSE"
+    await _seedCatalog(factory, documentId=documentId, securityLevel="L1")
+    _seedFact(
+        _FACT_KEY,
+        factType="contract",
+        evidences=[(documentId, 7, 1, ["b_1_0001"])],
+    )
+
+    facts = neo4j.listFacts()
+    rows = buildClauseEvidence(
+        facts,
+        catalogRows=[(documentId, "L1", True)],
+        question=_CLAUSE_QUESTION,
+        maxLevel="L1",
+        topK=8,
+    )
+
+    assert rows == ()
+
+
+@pytest.mark.integration
+async def test_clause_evidence_truncates_at_top_k(
+    client: Any, factory: Any
+) -> None:
+    """> topK 个命中事实 ⇒ 只返回 topK 条。"""
+    documentId = "DOC-BRIDGE-TOPK"
+    await _seedCatalog(factory, documentId=documentId, securityLevel="L1")
+    for factKey in ("ht-a#1", "ht-b#1", "ht-c#1"):
+        _seedFact(
+            factKey,
+            name="付款条款",
+            evidences=[(documentId, 7, 1, ["b_1_0001"])],
+        )
+
+    facts = neo4j.listFacts()
+    rows = buildClauseEvidence(
+        facts,
+        catalogRows=[(documentId, "L1", True)],
+        question=_CLAUSE_QUESTION,
+        maxLevel="L1",
+        topK=2,
+    )
+
+    assert len(rows) == 2
+
+
+@pytest.mark.integration
+async def test_clause_evidence_title_and_snippet_come_from_selected_evidence(
+    client: Any, factory: Any
+) -> None:
+    """跨密级：L3 先建事实，L1 证据的引用标题/摘要必须取 L1 证据边，不泄漏 L3。"""
+    await _seedCatalog(factory, documentId="DOC-EL3", securityLevel="L3")
+    await _seedCatalog(factory, documentId="DOC-EL1", securityLevel="L1")
+    # 问题命中事实节点名（= L3 首个发布文档的标题）；L1 证据标题不同。
+    question = "付款条款（L3 原件）"
+    _seedFact(
+        _FACT_KEY,
+        name="付款条款（L3 原件）",
+        evidences=[
+            ("DOC-EL3", 7, 9, ["b_9_0001"]),
+            ("DOC-EL1", 7, 3, ["b_3_0007"]),
+        ],
+        evidenceAttrs={
+            "DOC-EL3": {
+                "title": "付款条款（L3 原件）",
+                "clauseType": "penalty",
+                "amount": "L3 金额",
+                "counterparty": "L3 对方",
+            },
+            "DOC-EL1": {
+                "title": "付款条款（L1 副本）",
+                "clauseType": "payment",
+                "amount": "L1 金额",
+                "counterparty": "L1 对方",
+            },
+        },
+    )
+
+    facts = neo4j.listFacts()
+    [row] = buildClauseEvidence(
+        facts,
+        catalogRows=[("DOC-EL3", "L3", True), ("DOC-EL1", "L1", True)],
+        question=question,
+        maxLevel="L1",
+        topK=8,
+    )
+
+    assert row.title == "付款条款（L1 副本）", "标题必须与锚点同源（L1 证据边）"
+    assert "L1 金额" in (row.snippet or "")
+    assert "L3 金额" not in (row.snippet or "")
+    serialized = row.model_dump_json()
+    assert "L3 原件" not in serialized, "不得泄漏首个发布（L3）文档的标题"
+    assert "L3 金额" not in serialized
+    assert row.source_ref is not None
+    assert row.source_ref.document_id == "DOC-EL1"
 
 
 @pytest.mark.integration

@@ -207,6 +207,14 @@ def _writeFactGraph(payload: FactGraphPayload) -> FactGraphWriteResult:
                 "pageNumber": payload.pageNumber,
                 "blockIds": payload.blockIds,
                 "evidenceHash": payload.evidenceHash,
+                # 文档维度的内容属性：引用内容必须与锚点同源（跨密级不泄漏
+                # 首个发布文档的 title/金额/相对方）。旧边没有这些键 ⇒ 读取侧
+                # 回落事实节点。
+                "title": payload.title,
+                "clauseType": payload.clauseType,
+                "amount": payload.amount,
+                "date": payload.date,
+                "counterparty": payload.counterparty,
             },
         )
     except Exception:

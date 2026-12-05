@@ -8,13 +8,15 @@ evidenceHash）。本模块把「事实 + 证据列表」转成 ``KnowledgeEvide
 
 - ``kind="CLAUSE"``、``source=LIVE``（图侧事实**不是**发布面读，不挂
   releaseId / releaseVersion —— 不编版本号）；
-- ``sourceRef`` 回填图侧定位（object=Clause / recordKey=事实键 /
+- ``sourceRef`` 回填图侧定位（object=Fact / recordKey=事实键 /
   documentId+page **取自证据边**）⇒ 引用可反查事实节点并定位到具体文档页码；
 - **ACL fail-closed、按证据逐条判定**：一个事实可能有多条证据（不同文档、
   不同密级）。只有**满足访问条件**的证据才能作为引用锚点；全部不可访问 ⇒
   整条事实不产出（绝不回落到「第一条证据」）。
-- 同一事实的多条可访问证据 ⇒ 按 ``(documentId, versionId)`` 取最小者作锚点
-  （确定性），snippet 只计**可访问**证据数（不泄露隐藏文档的存在）。
+- 同一事实的多条可访问证据 ⇒ 按 ``(documentId, versionId 数值)`` 取最小者
+  作锚点（确定性）。**title/snippet 等文档属性也从这条被选中的证据边取**
+  （旧边缺失时回落事实节点）⇒ 引用内容与锚点同源，不跨密级泄漏首个发布
+  文档的内容。snippet「证据 N 份」按**去重后的可访问文档数**计。
 
 ``buildClauseEvidence`` 是**纯函数**（事实与 catalog 行都由调用方传入）⇒
 可直接单测，不依赖 DB / Neo4j。
@@ -48,8 +50,13 @@ from app.services.knowledge.permission import narrowSecurityLevel
 #: 证据种类（GRAPH 路条款事实）。
 EVIDENCE_KIND_CLAUSE = "CLAUSE"
 
-#: sourceRef.object 固定值（图节点 label）。
-SOURCE_OBJECT_CLAUSE = "Clause"
+#: 事实类型：只有条款事实才产出 CLAUSE 证据（其他事实类型不进此路）。
+FACT_TYPE_CLAUSE = "clause"
+
+#: sourceRef.object 固定值（**事实**节点的真实 label）。
+SOURCE_OBJECT_FACT = "Fact"
+#: 兼容旧常量名（调用方/测试可继续引用；值已改为真实 label）。
+SOURCE_OBJECT_CLAUSE = SOURCE_OBJECT_FACT
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,7 +69,7 @@ class _ClauseCandidate:
     documentId: str
     level: str
     matchedTexts: tuple[str, ...]
-    accessibleCount: int
+    accessibleDocumentCount: int
 
 
 def _accessByDocument(
@@ -97,6 +104,14 @@ def _accessByDocument(
     return access
 
 
+def _versionOrder(value: Any) -> int:
+    """版本号排序键（数值比较；非数值兜底 0 ⇒ 排序仍确定）。"""
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return 0
+
+
 def _accessibleEvidence(
     fact: Mapping[str, Any],
     access: Mapping[str, str],
@@ -119,8 +134,17 @@ def _accessibleEvidence(
         if narrowSecurityLevel(level, maxLevel) != level:
             continue
         accessible.append((evidence, documentId, level))
-    accessible.sort(key=lambda item: (item[1], str(item[0].get("versionId"))))
+    accessible.sort(
+        key=lambda item: (item[1], _versionOrder(item[0].get("versionId")))
+    )
     return accessible
+
+
+def _documentField(
+    fact: Mapping[str, Any], evidence: Mapping[str, Any], field: str
+) -> str | None:
+    """文档维度字段：优先选中的证据边（与锚点同源），旧边缺失时回落事实节点。"""
+    return textOrNone(evidence.get(field)) or textOrNone(fact.get(field))
 
 
 def _clauseTerms(fact: Mapping[str, Any]) -> tuple[TermSpec, ...]:
@@ -140,22 +164,26 @@ def _clauseTerms(fact: Mapping[str, Any]) -> tuple[TermSpec, ...]:
 
 def _clauseSnippet(
     fact: Mapping[str, Any],
+    evidence: Mapping[str, Any],
     matchedTexts: tuple[str, ...],
-    accessibleCount: int,
+    accessibleDocumentCount: int,
 ) -> str | None:
-    """短摘要：优先事实属性（类型/金额/相对方），否则回落到命中词。
+    """短摘要：优先**选中证据边**的文档属性（类型/金额/相对方），否则命中词。
 
-    ``accessibleCount > 1`` 时追加「证据 N 份」——**只计可访问证据**，
-    避免通过条数泄露不可访问文档的存在。
+    文档属性随证据边走（与锚点同源）⇒ 跨密级时摘要不会泄漏首个发布文档的
+    内容；旧边无这些属性时回落事实节点。
+
+    ``accessibleDocumentCount > 1`` 时追加「证据 N 份」——按**去重后的可访问
+    文档数**计（同文档多版本不虚增），且不泄露不可访问文档的存在。
     """
     parts: list[str] = []
-    clauseType = textOrNone(fact.get("clauseType"))
+    clauseType = _documentField(fact, evidence, "clauseType")
     if clauseType:
         parts.append(f"条款类型 {clauseType}")
-    amount = textOrNone(fact.get("amount"))
+    amount = _documentField(fact, evidence, "amount")
     if amount:
         parts.append(f"金额 {amount}")
-    counterparty = textOrNone(fact.get("counterparty"))
+    counterparty = _documentField(fact, evidence, "counterparty")
     if counterparty:
         parts.append(f"相对方 {counterparty}")
     if parts:
@@ -164,8 +192,9 @@ def _clauseSnippet(
         snippet = "命中：" + "、".join(matchedTexts)
     else:
         snippet = ""
-    if accessibleCount > 1:
-        snippet = f"{snippet} / 证据 {accessibleCount} 份" if snippet else f"证据 {accessibleCount} 份"
+    if accessibleDocumentCount > 1:
+        suffix = f"证据 {accessibleDocumentCount} 份"
+        snippet = f"{snippet} / {suffix}" if snippet else suffix
     return clipText(snippet) if snippet else None
 
 
@@ -174,22 +203,29 @@ def _pageOrNone(value: Any) -> int | None:
 
 
 def _buildEvidence(candidate: _ClauseCandidate) -> KnowledgeEvidenceRead:
+    # 证据边的 title 优先（与锚点同源）；旧边无 title ⇒ 回落事实节点 name。
+    title = (
+        textOrNone(candidate.evidence.get("title"))
+        or textOrNone(candidate.fact.get("name"))
+        or candidate.key
+    )
     return KnowledgeEvidenceRead(
         channel=KNOWLEDGE_CHANNEL_GRAPH,
         kind=EVIDENCE_KIND_CLAUSE,
         ref=candidate.key,
-        title=textOrNone(candidate.fact.get("name")) or candidate.key,
+        title=title,
         snippet=_clauseSnippet(
             candidate.fact,
+            candidate.evidence,
             candidate.matchedTexts,
-            candidate.accessibleCount,
+            candidate.accessibleDocumentCount,
         ),
         release_id=None,
         release_version=None,
         source=KNOWLEDGE_SOURCE_LIVE,
         security=KnowledgeEvidenceSecurity(level=candidate.level),
         source_ref=KnowledgeEvidenceSourceRef(
-            object=SOURCE_OBJECT_CLAUSE,
+            object=SOURCE_OBJECT_FACT,
             record_key=candidate.key,
             document_id=candidate.documentId,
             page=_pageOrNone(candidate.evidence.get("pageNumber")),
@@ -226,6 +262,8 @@ def buildClauseEvidence(
     for fact in facts:
         if not isinstance(fact, Mapping):
             continue
+        if textOrNone(fact.get("factType")) != FACT_TYPE_CLAUSE:
+            continue
         key = textOrNone(fact.get("key"))
         if not key:
             continue
@@ -247,7 +285,9 @@ def buildClauseEvidence(
                     documentId=documentId,
                     level=level,
                     matchedTexts=tuple(item.text for item in matched),
-                    accessibleCount=len(accessible),
+                    accessibleDocumentCount=len(
+                        {item[1] for item in accessible}
+                    ),
                 ),
             )
         )
@@ -262,6 +302,8 @@ def buildClauseEvidence(
 
 __all__ = [
     "EVIDENCE_KIND_CLAUSE",
+    "FACT_TYPE_CLAUSE",
     "SOURCE_OBJECT_CLAUSE",
+    "SOURCE_OBJECT_FACT",
     "buildClauseEvidence",
 ]

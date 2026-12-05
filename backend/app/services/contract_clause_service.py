@@ -147,14 +147,17 @@ _FACT_KEY_MAX = 96
 
 
 def _normalizeFactScope(value: str | None) -> str | None:
-    """规范化合同编号/对方：小写、去空白与下划线/斜杠、截断。
+    """规范化合同编号/对方：小写、去空白与下划线、斜杠视作连字符、截断。
 
     连字符**保留**：合同编号 ``HT-2026-1205-001`` 的规范化形态即
     ``ht-2026-1205-001``（设计稿事实键示例；单测钉住）。
+    下划线是纯噪声（直接去掉）；斜杠是数字/日期分隔符，统一成连字符
+    （``HT_2026/1205-001`` ⇒ ``ht2026-1205-001``）。
     """
     if not isinstance(value, str):
         return None
-    normalized = re.sub(r"[\s_/]+", "", value.strip().lower())
+    normalized = re.sub(r"\s+", "", value.strip().lower())
+    normalized = normalized.replace("_", "").replace("/", "-")
     return normalized[:64] or None
 
 
@@ -165,12 +168,17 @@ def buildFactKey(
     documentType: str,
     documentId: str,
     clauseNo: str | None,
+    clauseOrdinal: int | str | None = None,
 ) -> str:
-    """事实键：``{contractScope}#{clauseNo}``。
+    """事实键：``{contractScope}#{clausePart}``。
 
     ``contractScope`` 三级回落：① 规范化合同编号 → ② ``{counterparty}+{documentType}``
-    的短哈希（跨文档稳定）→ ③ ``doc:{document_id}``（退化为文档私有，语义安全）。
-    ``clauseNo`` 缺失 ⇒ 用文档私有作用域（跨文档无法识别同一事实）。
+    的短哈希（跨文档稳定）→ ③ ``doc-{document_id}``（退化为文档私有，语义安全）。
+
+    ``clausePart``：有 ``clauseNo`` ⇒ 规范化条款号；无条款号但有
+    ``clauseOrdinal``（同文档内序号，如候选 ``id``）⇒ ``o{ordinal}`` 且强制文档
+    私有作用域（同文档不同条款不同键、跨文档不共享）；两者都无 ⇒ ``x`` 兜底
+    （此时所有未编号条款塌成一个文档私有键）。
     """
     scope = _normalizeFactScope(contractNo)
     if scope is None and counterparty:
@@ -184,10 +192,17 @@ def buildFactKey(
     if scope is None:
         scope = documentScope
     clausePart = _normalizeFactScope(clauseNo)
+    if clausePart is None and clauseOrdinal is not None:
+        # 无条款号但有文档内序号 ⇒ 同文档不同条款不塌成一个事实键；
+        # 序号跨文档不可比 ⇒ 强制文档私有作用域。
+        scope = documentScope
+        clausePart = f"o{clauseOrdinal}"
     if clausePart is None:
-        # 无条款号 ⇒ 无法跨文档识别同一事实 ⇒ 强制文档私有
+        # 无条款号也无序号 ⇒ 文档私有兜底（跨文档无法识别同一事实）。
         scope = documentScope
         clausePart = "x"
+    # 截断上限 96：document scope 可能挤掉 clause 段（极端 documentId 长度）；
+    # 这是不变式保护而非精度保证，不要改成哈希（会破坏可读性与键稳定性）。
     return f"{scope}#{clausePart}"[:_FACT_KEY_MAX]
 
 

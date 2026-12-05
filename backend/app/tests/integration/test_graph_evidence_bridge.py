@@ -1,4 +1,4 @@
-"""引用锚点 ↔ 图谱桥接 + 删文档清 Clause（批 4a Task 6）。
+"""引用锚点 ↔ 图谱桥接 + 删文档撤证据（批 4a Task 6 / 批 5a T4）。
 
 真实 PG + 真实测试 Neo4j。钉住四件事：
 
@@ -7,8 +7,10 @@
    ``sourceRef`` 带图侧键（object/recordKey/documentId/page）；
 2. **ACL fail-closed**：文档密级高于本次口径 ⇒ 该文档条款证据丢弃；
    catalog 缺失/密级未知同样丢弃（不编、不放行）；
-3. **删文档清 Clause**：该文档 Clause 节点 + HAS_CLAUSE 边零残留，
-   另一文档的节点/边不受影响；
+3. **删文档撤证据（批 5a T4）**：删文档先撤回该文档的 ``EVIDENCED_BY``
+   证据边、再删 Contract 锚点；证据步骤失败 ⇒ 仍 204，审计带
+   ``_graphDeleteFailed``。文档私有 Clause 节点的清理已随模型移除
+   （原语留待 T5 收口）；
 4. **Neo4j 不可用**：路由 / 删文档均不失败（warning 后跳过），其余行为不变。
 
 ⚠️ 键位：Clause 节点的 ``documentId`` 是**业务编号**（与 catalog.document_id
@@ -98,41 +100,6 @@ def _seedClauseNode(
         },
     )
     return clauseKey
-
-
-def _seedContractClauseEdge(documentId: str, clauseKey: str) -> None:
-    """Contract 节点 + Contract-[HAS_CLAUSE]->Clause 边。"""
-    neo4j.upsertBusinessEntityNode(
-        label="Contract",
-        key=documentId,
-        code=documentId,
-        name=documentId,
-        source="document_catalog",
-    )
-    neo4j.linkBusinessRelation(
-        relType="HAS_CLAUSE",
-        fromLabel="Contract",
-        fromKey=documentId,
-        toLabel="Clause",
-        toKey=clauseKey,
-        properties={"evidenceHash": "h" * 64, "versionId": 7},
-    )
-
-
-def _clauseNodes() -> list[dict[str, Any]]:
-    return [
-        node
-        for node in neo4j.getBusinessGraphSnapshot()["nodes"]
-        if node["entityType"] == "Clause"
-    ]
-
-
-def _hasClauseEdges() -> list[dict[str, Any]]:
-    return [
-        edge
-        for edge in neo4j.getBusinessGraphSnapshot()["edges"]
-        if edge["relType"] == "HAS_CLAUSE"
-    ]
 
 
 def _release() -> ResolvedRelease:
@@ -384,71 +351,46 @@ async def test_clause_evidence_drops_when_level_null_or_unknown(
 
 
 # ---------------------------------------------------------------------------
-# 3. 删文档清 Clause
+# 3. 删文档撤证据（批 5a T4；文档私有 Clause 清理已移除）
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.integration
-async def test_delete_document_clears_its_clause_nodes_and_edges(
-    client: Any, factory: Any
-) -> None:
-    """删 A ⇒ A 的 Clause 节点 + HAS_CLAUSE 边零残留；B 的保留。"""
-    targetDocId = "DOC-BRIDGE-DEL-TARGET"
-    keptDocId = "DOC-BRIDGE-DEL-KEEP"
-    targetCatalogId = await _seedCatalog(factory, documentId=targetDocId)
-    await _seedCatalog(factory, documentId=keptDocId)
-
-    targetKey = f"{targetDocId}:5.2"
-    keptKey = f"{keptDocId}:5.2"
-    _seedClauseNode(targetDocId, key=targetKey)
-    _seedContractClauseEdge(targetDocId, targetKey)
-    _seedClauseNode(keptDocId, key=keptKey)
-    _seedContractClauseEdge(keptDocId, keptKey)
-
-    assert {node["key"] for node in _clauseNodes()} == {targetKey, keptKey}
-
-    response = await client.delete(f"/api/v1/documents/{targetCatalogId}")
-    assert response.status_code == 204, response.text
-
-    assert {node["key"] for node in _clauseNodes()} == {keptKey}, (
-        "目标文档的 Clause 节点必须清，他人文档不得误删"
-    )
-    assert {edge["toKey"] for edge in _hasClauseEdges()} == {keptKey}, (
-        "目标文档的 HAS_CLAUSE 边必须清，他人文档不得误删"
-    )
-
-
-@pytest.mark.integration
-async def test_clause_cleanup_failure_is_audited_but_does_not_block_delete(
+async def test_evidence_withdraw_failure_is_audited_but_does_not_block_delete(
     client: Any,
     factory: Any,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Contract 清理成功 + Clause 清理抛错 ⇒ 仍 204，审计带 `_graphDeleteFailed`。
+    """证据撤回步骤抛错 ⇒ 仍 204，审计带 `_graphDeleteFailed`。
 
-    显式区分于「Neo4j 整体不可用」用例（那个在 Contract 步骤就失败）——
-    本用例证明**后一步**失败同样被兜住并留痕。
+    删文档顺序是「先撤 EVIDENCED_BY 证据边、再删 Contract 锚点」——先撤证据
+    才能让事实 ``evidenceCount`` 回减。本用例证明**第一步**失败被兜住并留痕，
+    且不会假装成功继续去删锚点。
+
+    （原「删文档清 Clause 节点」用例随批 5a T4 移除：文档私有 Clause 不再
+    产生；新语义下的证据撤回正向用例见
+    ``test_delete_document_relations.py::test_delete_document_withdraws_only_its_fact_evidence``。）
     """
-    documentId = "DOC-BRIDGE-CLAUSE-CLEAN-FAIL"
-    clauseKey = f"{documentId}:5.2"
+    documentId = "DOC-BRIDGE-EVIDENCE-WITHDRAW-FAIL"
     catalogId = await _seedCatalog(factory, documentId=documentId)
-    _seedClauseNode(documentId, key=clauseKey)
-    _seedContractClauseEdge(documentId, clauseKey)
-
-    def failDeleteClauseNodes(_documentId: str) -> int:
-        raise RuntimeError("clause cleanup failed")
-
-    monkeypatch.setattr(
-        neo4j, "deleteClauseNodesByDocumentId", failDeleteClauseNodes
+    neo4j.upsertBusinessEntityNode(
+        label="Contract",
+        key=documentId,
+        code=documentId,
+        name=documentId,
+        source="document_catalog",
     )
+
+    def failWithdraw(_documentId: str) -> int:
+        raise RuntimeError("evidence withdraw failed")
+
+    monkeypatch.setattr(neo4j, "deleteEvidenceByDocument", failWithdraw)
 
     response = await client.delete(f"/api/v1/documents/{catalogId}")
     assert response.status_code == 204, response.text
 
-    # Contract 步骤确实成功了（对照组：不是整条图侧清理没跑）
-    assert neo4j.getBusinessEntityNode("Contract", documentId) is None
-    # Clause 步骤失败 ⇒ 节点残留（失败被兜住，不是假装成功）
-    assert neo4j.getBusinessEntityNode("Clause", clauseKey) is not None
+    # 第一步就失败 ⇒ Contract 锚点仍在（没有继续往下删，失败不是假装成功）
+    assert neo4j.getBusinessEntityNode("Contract", documentId) is not None
 
     async with factory() as session:
         rows = (
@@ -467,7 +409,7 @@ async def test_clause_cleanup_failure_is_audited_but_does_not_block_delete(
     assert rows, "删除必须写审计"
     assert rows[-1].before_json is not None
     assert rows[-1].before_json.get("_graphDeleteFailed") is True, (
-        "Clause 清理失败必须落审计标记（可观测）"
+        "证据撤回失败必须落审计标记（可观测）"
     )
 
 

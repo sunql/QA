@@ -317,10 +317,25 @@ class GraphRelationService:
         """删除某文档在图里的全部 Clause 证据节点（连带 HAS_CLAUSE 边）。
 
         按 Clause 节点的 ``documentId`` **属性**反查（业务编号，与 Contract
-        key 同源）⇒ 只清该文档发布的条款，不误删他人文档。试点期事实节点
-        为文档私有（共指语义另批）。返回删除节点数（0 = 幂等）。
+        key 同源）⇒ 只清该文档发布的条款，不误删他人文档。批 5a 起入图改为
+        Fact + 证据边，文档私有 Clause 节点不再产生；本方法保留待 T5 清理
+        （既有历史图可能仍有节点）。返回删除节点数（0 = 幂等）。
         """
         return neo4j.deleteClauseNodesByDocumentId(documentId)
+
+    def deleteEvidenceByDocument(self, documentId: str) -> int:
+        """撤回一份文档的图谱证据（删该文档全部版本的 EVIDENCED_BY 边）。
+
+        事实按 ``evidenceCount`` 存活：逐边 −1，归零才删事实节点 ⇒ 撤一份
+        文档不影响其他文档对同一事实的证据（批 5a 多证据语义）。幂等：重复
+        撤回无副作用、计数不为负。返回被删除的事实节点数（0 = 事实仍有
+        其他证据），与 ``neo4j.deleteEvidenceByDocument`` 口径一致。
+
+        ⚠️ 删文档时**必须先调用本方法、再删 Contract 锚点节点**：Contract
+        的 ``DETACH DELETE`` 会把该文档的剩余证据边一起删掉，若先删锚点，
+        边已不存在 ⇒ 事实计数永不回减、空事实无法回收。
+        """
+        return neo4j.deleteEvidenceByDocument(documentId)
 
     def resetGraph(self) -> int:
         """清空业务子图（保留本体图）。返回删除节点数。"""

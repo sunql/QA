@@ -55,6 +55,8 @@ from app.domain.schemas import (
     DocEntityRelationUpdate,
     DocQaRequest,
     DocumentCreate,
+    DocumentImageListRead,
+    DocumentImageObjectRead,
     DocumentRead,
     DocumentUpdate,
 )
@@ -353,6 +355,159 @@ async def previewDocument(
             "Cache-Control": "private, no-store",
         },
     )
+
+
+@router.get(
+    "/{documentKey}/images",
+    response_model=DocumentImageListRead,
+    summary="文档图片对象（引用卡片「含图」；documentKey 可为自增 id 或业务编号 DOC-xxx）",
+)
+async def listDocumentImages(
+    documentKey: str,
+    versionId: int | None = Query(default=None, alias="versionId"),
+    blockIds: str | None = Query(default=None, alias="blockIds"),
+    _user=Depends(getCurrentUser),
+    session: AsyncSession = Depends(getDb),
+    service: DocumentService = Depends(getDocumentService),
+) -> DocumentImageListRead:
+    """按版本（+ 可选块链）取图片对象。
+
+    ACL 与 ``/source`` 完全同口径（``_resolveDocument`` 已做密级闸）：
+    图片原图可能含未脱敏信息，**不允许**绕开目录权限直查本表。
+
+    - ``versionId`` 缺省 ⇒ 目录当前发布版本（无发布版本 ⇒ 404）；
+    - ``versionId`` 显式给出 ⇒ 强制 ``catalog_id`` 归属（跨文档 ⇒ 404）；
+    - ``blockIds`` 逗号分隔，只返回块链命中的行（未命中 ⇒ 空数组）；
+      缺省 ⇒ 该版本全部图片对象。
+    """
+    from sqlalchemy import select
+
+    from app.domain.document_image_models import DocumentImageObject
+
+    catalog = await _resolveDocument(session, documentKey, service, _user)
+    version = await _resolveImageVersion(session, catalog, versionId)
+    wanted = [block for block in (blockIds or "").split(",") if block]
+    stmt = select(DocumentImageObject).where(
+        DocumentImageObject.version_id == version.id
+    )
+    if wanted:
+        stmt = stmt.where(DocumentImageObject.block_id.in_(wanted))
+    rows = (
+        (await session.execute(stmt.order_by(DocumentImageObject.id)))
+        .scalars()
+        .all()
+    )
+    return DocumentImageListRead(
+        images=[
+            DocumentImageObjectRead(
+                id=row.id,
+                page_number=row.page_number,
+                source_kind=row.source_kind,
+                bbox=row.bbox,
+                ocr_text=row.ocr_text,
+                media_url=(
+                    f"/api/v1/documents/{documentKey}/images/{row.id}/file"
+                    if row.media_key
+                    else None
+                ),
+            )
+            for row in rows
+        ]
+    )
+
+
+async def _resolveImageVersion(
+    session: AsyncSession, catalog: Any, versionId: int | None
+) -> Any:
+    """图片对象所属版本：缺省 ⇒ 目录发布指针；显式 ⇒ 强制 catalog 归属。
+
+    与 ``_loadSourceByVersion`` 同口径：``versionId`` 即使存在，只要不属于
+    ``catalog`` 就当作不存在（404）——不泄露他人版本行。
+    """
+    from sqlalchemy import select
+
+    from app.domain.document_pipeline_models import DocumentVersion
+    from app.domain.exceptions import NotFoundError
+
+    if versionId is None:
+        if catalog.published_version_id is None:
+            raise NotFoundError(f"文档 {catalog.document_id} 没有发布版本")
+        version = await session.get(DocumentVersion, catalog.published_version_id)
+    else:
+        version = (
+            (
+                await session.execute(
+                    select(DocumentVersion).where(
+                        DocumentVersion.id == versionId,
+                        DocumentVersion.catalog_id == catalog.id,
+                    )
+                )
+            )
+            .scalars()
+            .first()
+        )
+    if version is None:
+        raise NotFoundError(f"版本 {versionId} 不属于该文档或不存在")
+    return version
+
+
+@router.get(
+    "/{documentKey}/images/{imageId}/file",
+    summary="图片对象原图（Bearer 保护；前端 fetch→blob 打开）",
+    response_class=Response,
+)
+async def downloadDocumentImage(
+    documentKey: str,
+    imageId: int,
+    _user=Depends(getCurrentUser),
+    session: AsyncSession = Depends(getDb),
+    service: DocumentService = Depends(getDocumentService),
+) -> Response:
+    """返回图片对象原图字节。
+
+    ACL 先行（同 ``/source``），并**双重校验**图片行属于本文档的版本：
+    仅靠自增 ``imageId`` 可枚举他人图片 ⇒ 必须再按 ``catalog_id`` 归属解析版本。
+
+    错误语义：403 无密级权限；404 图片行不存在 / 不属于该文档 / 无字节指针；
+    503 对象存储不可用。
+    """
+    from app.domain.document_image_models import DocumentImageObject
+    from app.domain.exceptions import NotFoundError
+    from app.infrastructure.object_storage import ObjectStorageError, getSourceObject
+
+    catalog = await _resolveDocument(session, documentKey, service, _user)
+    row = await session.get(DocumentImageObject, imageId)
+    if row is None:
+        raise NotFoundError(f"图片对象 {imageId} 不存在")
+    # 传 row.version_id ⇒ 解析同时校验 catalog 归属（跨文档版本 ⇒ 404）
+    version = await _resolveImageVersion(session, catalog, row.version_id)
+    if version.id != row.version_id or row.media_key is None:
+        raise NotFoundError(f"图片对象 {imageId} 不存在")
+    try:
+        content = getSourceObject(row.media_key)
+    except ObjectStorageError as exc:
+        logger.exception(
+            "图片对象读取失败: document_key=%s image_id=%s", documentKey, imageId
+        )
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="图片存储不可用",
+        ) from exc
+    return Response(
+        content=content,
+        media_type=_imageMediaType(row.media_mime),
+        headers={
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+def _imageMediaType(mediaMime: str | None) -> str:
+    """只信 ``image/*``；其余一律 ``application/octet-stream``（防内容嗅探执行）。"""
+    if mediaMime and mediaMime.lower().startswith("image/"):
+        return mediaMime
+    return "application/octet-stream"
 
 
 @router.post(

@@ -10,6 +10,7 @@ import { API_BASE_URL } from "../config";
 import { authHeaders } from "./authHeaders";
 import type {
   DocumentCreate,
+  DocumentImageObject,
   DocumentRead,
   DocumentUpdate,
   DocEntityRelationCreate,
@@ -163,6 +164,44 @@ export async function vectorizeDocument(
 ): Promise<{ documentId: string; chunks: number; replaced: boolean }> {
   const res = await httpClient.post(`${BASE}/${id}/vectorize`);
   return res.data;
+}
+
+// ---------------------------------------------------------------------------
+// 图片对象（批 4b T6：引用卡片「含图」）
+// ---------------------------------------------------------------------------
+
+/**
+ * 按版本（+ 可选块链）取图片对象。
+ *
+ * 后端 ACL 与 `/source` 同口径（无密级权限 ⇒ 403）；`versionId` 缺省 =
+ * 当前发布版本。`blockIds` 未命中 ⇒ 空数组。
+ */
+export async function fetchDocumentImages(
+  documentKey: string,
+  versionId?: number,
+  blockIds?: string[],
+): Promise<DocumentImageObject[]> {
+  const res = await httpClient.get<{ images: DocumentImageObject[] }>(
+    `${BASE}/${documentKey}/images`,
+    {
+      params: {
+        ...(versionId !== undefined ? { versionId } : {}),
+        ...(blockIds?.length ? { blockIds: blockIds.join(",") } : {}),
+      },
+    },
+  );
+  return res.data.images;
+}
+
+/**
+ * 取原图并转成可打开的 object URL。
+ *
+ * ⚠️ 图片端点要 Bearer ⇒ 不能裸 `<img src={mediaUrl}>` / `window.open(mediaUrl)`
+ * （浏览器不会带 Authorization 头）。必须经 httpClient 取 blob。
+ */
+export async function fetchImageBlob(url: string): Promise<string> {
+  const res = await httpClient.get(url, { responseType: "blob" });
+  return URL.createObjectURL(res.data as Blob);
 }
 
 // ---------------------------------------------------------------------------

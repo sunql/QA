@@ -1,0 +1,75 @@
+"""批 4b T3：PPTX 图片/备注、独立图片文档、上传魔数。"""
+from __future__ import annotations
+
+import io
+
+import pytest
+from fastapi import HTTPException
+
+from app.services.document_receive import assertMagicBytes
+from app.services.image_evidence_service import (
+    IMAGE_SOURCE_IMAGE_DOC,
+    IMAGE_SOURCE_PPTX,
+    collectImages,
+    extractPptxImages,
+)
+
+
+def _pptxWithImage() -> bytes:
+    from PIL import Image
+    from pptx import Presentation
+    from pptx.util import Inches
+
+    prs = Presentation()
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    buffer = io.BytesIO()
+    Image.new("RGB", (120, 80), (200, 30, 30)).save(buffer, format="PNG")
+    buffer.seek(0)
+    slide.shapes.add_picture(buffer, Inches(1), Inches(1), Inches(2), Inches(1))
+    slide.notes_slide.notes_text_frame.text = "这是备注：检查扭矩"
+    out = io.BytesIO()
+    prs.save(out)
+    return out.getvalue()
+
+
+def test_pptx_images_and_notes_extracted():
+    images = extractPptxImages(_pptxWithImage())
+    assert len(images) == 1
+    assert images[0].sourceKind == IMAGE_SOURCE_PPTX
+    assert images[0].pageNumber == 1
+    assert images[0].mime == "image/png"
+
+    # 备注走文本块（由 _parsePptx 产出）
+    from app.tests.docx_adapter_probe import parsePptxForTest
+    blocks = parsePptxForTest(_pptxWithImage())
+    assert any("这是备注" in b.text for b in blocks)
+
+
+def test_standalone_image_document_collects_single_object():
+    from PIL import Image
+    buffer = io.BytesIO()
+    Image.new("RGB", (100, 100), (0, 0, 0)).save(buffer, format="JPEG")
+    images = collectImages(
+        content=buffer.getvalue(), mimeType="image/jpeg",
+        filename="scan.jpg", sidecarImages=[],
+    )
+    assert len(images) == 1
+    assert images[0].sourceKind == IMAGE_SOURCE_IMAGE_DOC
+    assert images[0].pageNumber == 1
+
+
+def test_sidecar_images_are_decoded_and_marked_pdf():
+    images = collectImages(
+        content=b"%PDF-1.4", mimeType="application/pdf", filename="a.pdf",
+        sidecarImages=[{"page": 3, "bbox": [0.1, 0.2, 0.3, 0.4], "label": "chart",
+                        "image_b64": "aGVsbG8="}],
+    )
+    assert len(images) == 1
+    assert (images[0].pageNumber, images[0].sourceKind) == (3, "pdf_page")
+    assert images[0].imageBytes == b"hello"
+
+
+def test_forged_image_suffix_rejected():
+    with pytest.raises(HTTPException) as excInfo:
+        assertMagicBytes(b"not-an-image", "image/png")
+    assert excInfo.value.status_code == 400

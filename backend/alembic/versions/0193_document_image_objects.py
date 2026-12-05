@@ -53,6 +53,11 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    """回滚。
+
+    ⚠️ 一旦存量 ``document_block`` 已有 ``block_type='image'`` 行，重建三值
+    CHECK 会失败；数据破坏性回滚需先清理 image 块（本批 T1 尚无写入方）。
+    """
     op.drop_constraint("ck_document_block_type", "document_block", type_="check")
     op.create_check_constraint(
         "ck_document_block_type", "document_block",

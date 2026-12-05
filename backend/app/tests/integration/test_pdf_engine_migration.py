@@ -5,7 +5,8 @@
    服务端默认 false）与 `table_data`（JSONB 可空），`document_parse_run` 多出
    `engine`（可空）——后续任务全部经 ORM 列消费；
 2. `ck_document_block_type` 由 `IN ('text')` 扩为
-   `IN ('text','table','table_row')`：`table` / `table_row` 可落库，`image` 仍被拒；
+   `IN ('text','table','table_row')`：`table` / `table_row` 可落库，非法值
+   （如 `bogus`）仍被拒；`image` 自 0193 起合法，本用例不再拿它当负例；
 3. **round-trip 的降级侧**：降级回 0178 后 CHECK 恢复旧值，`table` 重新被拒
    ——证明 drop+重建是同名替换，不是叠加了第二个约束。
 
@@ -156,7 +157,7 @@ async def _insertRun(
 
 @pytest.mark.asyncio
 async def test_0179_upgrade_adds_columns_and_extends_block_type(client, dbSession) -> None:
-    """round-trip 后：三列存在且契约正确；table/table_row 可落库，image 仍被拒。"""
+    """round-trip 后：三列存在且契约正确；table/table_row 可落库，非法值仍被拒。"""
     url = resolveTestDatabaseUrl()
     _roundTripMigration(url)
 
@@ -235,13 +236,13 @@ async def test_0179_upgrade_adds_columns_and_extends_block_type(client, dbSessio
     )
     assert boilerplate is False
 
-    # Assert 5：非枚举值（image）仍被 CHECK 拒绝
+    # Assert 5：非枚举值（bogus）仍被 CHECK 拒绝（image 自 0193 起合法）
     with pytest.raises(IntegrityError, match="ck_document_block_type"):
         await dbSession.execute(
             text(
                 "INSERT INTO document_block "
                 "(parse_run_id, block_no, block_id, block_type, text, original_text) "
-                "VALUES (:run_id, 3, 'b-003', 'image', 't', 't')"
+                "VALUES (:run_id, 3, 'b-003', 'bogus', 't', 't')"
             ),
             {"run_id": runId},
         )

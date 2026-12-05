@@ -3,7 +3,8 @@
 **不变量（本测试存在的理由）**：
 1. 降级到 0176 再升级 head 后，两张表存在且为空（纯新建、零回填）；
 2. `document_parse_run` 的 `quality_status` CHECK 生效；
-3. `document_block` 的 `block_type` / `review_status` CHECK 生效；
+3. `document_block` 的 `block_type` / `review_status` CHECK 生效（`image` 自
+   0193 起合法，非法值如 `bogus` 仍被拒）；
 4. UNIQUE 索引与 FK 真的由迁移建出（ORM 与迁移双向一致的 DB 侧证据）。
 
 **真的跑 alembic**（与 `test_document_version_migration.py` 同款理由）：
@@ -211,7 +212,7 @@ async def test_migration_check_constraints_enforced(client, dbSession) -> None:
             text(
                 "INSERT INTO document_block "
                 "(parse_run_id, block_no, block_id, block_type, text, original_text) "
-                "VALUES (:run_id, 1, 'b-001', 'image', 't', 't')"
+                "VALUES (:run_id, 1, 'b-001', 'bogus', 't', 't')"
             ),
             {"run_id": runId},
         )

@@ -288,6 +288,7 @@ async def _insertRun(
     parseRunId: int | None,
     runNo: int,
     expectedCount: int,
+    state: str = "WRITTEN",
 ) -> int:
     from app.config import getSettings
 
@@ -300,7 +301,7 @@ async def _insertRun(
             chunk_profile="stub-profile",
             expected_count=expectedCount,
             written_count=expectedCount,
-            state="WRITTEN",
+            state=state,
         )
         session.add(run)
         await session.commit()
@@ -947,3 +948,225 @@ async def test_rollback_unknown_catalog_returns_404(
     """F4：回退端点对不存在的 catalog ⇒ 404（ACL/存在性先行，admin 亦然）。"""
     resp = await client.post(_ROLLBACK_PATH.format(catalogId=999999999), headers=ADMIN, json={})
     assert resp.status_code == 404, resp.text
+
+
+# ---------------------------------------------------------------------------
+# 终审修复（Critical 1）：回退不得选中「待生效版本的延后批次」
+# ---------------------------------------------------------------------------
+
+
+async def _addDeferredPendingBatch(
+    dbSession: AsyncSession,
+    *,
+    catalogId: int,
+    parseRunId: int,
+    runNo: int,
+) -> tuple[int, int]:
+    """加一个「未来生效 PENDING 版本 + 其 deferred VERIFIED 批次」，返回 (versionId, runId)。"""
+    import uuid
+    from datetime import UTC, datetime, timedelta
+
+    from app.domain.document_pipeline_models import VERSION_STATUS_PENDING
+
+    future = datetime.now(UTC).date() + timedelta(days=10)
+    version = DocumentVersion(
+        catalog_id=catalogId,
+        version_no=2,
+        version_label="v2.0",
+        source_key=f"s3://{_BUCKET}/pending/{uuid.uuid4().hex}.txt",
+        sha256="b" * 64,
+        mime_type=_TXT_MIME,
+        file_size=1,
+        effective_at=future,
+        status=VERSION_STATUS_PENDING,
+    )
+    dbSession.add(version)
+    await dbSession.flush()
+    versionId = version.id
+    await dbSession.commit()
+    runId = await _insertRun(
+        versionId=versionId,
+        parseRunId=parseRunId,
+        runNo=runNo,
+        expectedCount=1,
+        state=INDEX_RUN_STATE_VERIFIED,
+    )
+    return versionId, runId
+
+
+@pytest.mark.asyncio
+async def test_rollback_default_skips_pending_version_deferred_batch(
+    client: AsyncClient,
+    dbSession: AsyncSession,
+    asyncEnabled: None,
+    stubV2: _V2Stub,
+) -> None:
+    """缺省回退：旧版本指针外 VERIFIED A 与 PENDING 未来版本的 deferred B（id 更大）并存 ⇒ 选 A。"""
+    receipt = await _upload(client, key="rollback-skip-pending")
+    assert await _runWorker() == "succeeded"
+    catalog, versionA, runPointer = await _loadChain(dbSession, receipt["id"])
+    assert await _pointerOf(catalog.id) == runPointer.id
+
+    # A：旧版本（PUBLISHED）指针外的 VERIFIED 批次
+    runA = await _insertRun(
+        versionId=versionA.id,
+        parseRunId=runPointer.parse_run_id,
+        runNo=2,
+        expectedCount=1,
+        state=INDEX_RUN_STATE_VERIFIED,
+    )
+    # B：未来生效 PENDING 版本的 deferred 批次（id 更大，缺省查询若不过滤会选中它）
+    _versionB, runB = await _addDeferredPendingBatch(
+        dbSession,
+        catalogId=catalog.id,
+        parseRunId=runPointer.parse_run_id,
+        runNo=1,
+    )
+    assert runPointer.id < runA < runB, "前提：B 的 id 最大"
+
+    resp = await client.post(
+        _ROLLBACK_PATH.format(catalogId=catalog.id), headers=ADMIN, json={}
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["toIndexRunId"] == runA, "必须跳过待生效版本的延后批次"
+    assert await _pointerOf(catalog.id) == runA
+
+    # 显式指定 B ⇒ 409（该批次属于待生效版本，不可回退）
+    resp = await client.post(
+        _ROLLBACK_PATH.format(catalogId=catalog.id),
+        headers=ADMIN,
+        json={"targetIndexRunId": runB},
+    )
+    assert resp.status_code == 409, resp.text
+    assert await _pointerOf(catalog.id) == runA, "拒绝不得移动指针"
+
+
+@pytest.mark.asyncio
+async def test_rollback_default_409_when_only_pending_deferred_batch_exists(
+    client: AsyncClient,
+    dbSession: AsyncSession,
+    asyncEnabled: None,
+    stubV2: _V2Stub,
+) -> None:
+    """仅有 PENDING 未来版本的 deferred 批次（指针外无其他 VERIFIED）⇒ 缺省回退 409。"""
+    receipt = await _upload(client, key="rollback-only-pending")
+    assert await _runWorker() == "succeeded"
+    catalog, _versionA, runPointer = await _loadChain(dbSession, receipt["id"])
+    assert await _pointerOf(catalog.id) == runPointer.id
+
+    _versionB, runB = await _addDeferredPendingBatch(
+        dbSession,
+        catalogId=catalog.id,
+        parseRunId=runPointer.parse_run_id,
+        runNo=1,
+    )
+    assert runB > runPointer.id
+
+    resp = await client.post(
+        _ROLLBACK_PATH.format(catalogId=catalog.id), headers=ADMIN, json={}
+    )
+    assert resp.status_code == 409, resp.text
+    assert await _pointerOf(catalog.id) == runPointer.id
+
+
+# ---------------------------------------------------------------------------
+# 终审修复（Minor）：首次发布即未来生效 E2E
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_first_publish_future_effective_defers_then_publishes(
+    client: AsyncClient,
+    dbSession: AsyncSession,
+    asyncEnabled: None,
+    stubV2: _V2Stub,
+    stubV1: _V1Recorder,
+    stubV2Search: dict[str, Any],
+    v2Mode: None,
+) -> None:
+    """无已发布版本（指针 NULL）+ 未来 PENDING 首次上传 ⇒ 延后 → 改期 → 促进发布 → 检索可见。"""
+    from datetime import UTC, datetime, timedelta
+
+    from app.domain.document_pipeline_models import (
+        VERSION_STATUS_PENDING,
+        VERSION_STATUS_PUBLISHED,
+    )
+    from app.services.document_version_promotion_service import promoteDueVersions
+
+    todayUtc = datetime.now(UTC).date()
+    future = todayUtc + timedelta(days=10)
+    resp = await client.post(
+        _PATH,
+        files={"file": ("未来公告.txt", b"future-bytes", _TXT_MIME)},
+        data={
+            "documentType": "SOP",
+            "processingMode": "INDEX",
+            "effectiveDate": future.isoformat(),
+        },
+        headers={"Idempotency-Key": "first-future-effective"},
+    )
+    assert resp.status_code == 202, resp.text
+    catalogId = resp.json()["id"]
+
+    assert await _runWorker() == "succeeded"
+
+    # 延后：v1 空、指针 NULL、版本仍 PENDING、run VERIFIED
+    assert stubV1.inserts == [], "未到期首次发布不得写 v1"
+    assert await _pointerOf(catalogId) is None, "首次发布延后 ⇒ v2 指针保持 NULL（fail-closed）"
+    async with dbModule.getSessionFactory()() as session:
+        version = (
+            await session.execute(
+                select(DocumentVersion).where(DocumentVersion.catalog_id == catalogId)
+            )
+        ).scalars().one()
+        versionId = version.id
+        assert version.status == VERSION_STATUS_PENDING
+        run = (
+            await session.execute(
+                select(DocumentIndexRun)
+                .where(DocumentIndexRun.version_id == versionId)
+                .order_by(DocumentIndexRun.run_no.desc())
+                .limit(1)
+            )
+        ).scalars().one()
+        assert run.state == INDEX_RUN_STATE_VERIFIED
+
+    # 改期到今天（模拟时间流逝）→ 空闲轮促进登记 INDEX_ONLY
+    async with dbModule.getSessionFactory()() as session:
+        version = await session.get(DocumentVersion, versionId)
+        assert version is not None
+        version.effective_at = todayUtc
+        await session.commit()
+    jobIds = await promoteDueVersions(
+        dbModule.getSessionFactory(), now=datetime.now(UTC)
+    )
+    assert len(jobIds) == 1
+
+    assert await _runWorker() == "succeeded"
+
+    # 发布成功：v1 写入、指针前进、版本 PUBLISHED
+    assert len(stubV1.inserts) == 1, "到期后 INDEX_ONLY 补写 v1"
+    pointer = await _pointerOf(catalogId)
+    assert pointer is not None
+    async with dbModule.getSessionFactory()() as session:
+        version = await session.get(DocumentVersion, versionId)
+        assert version is not None and version.status == VERSION_STATUS_PUBLISHED
+        catalog = await session.get(DocumentCatalog, catalogId)
+        assert catalog is not None
+        documentId = catalog.document_id
+
+    # 检索可见（v2 开关态：只返回当前指针批次）
+    stubV2Search["hits"] = [
+        {
+            "document_id": documentId,
+            "chunk_id": "chunk-0",
+            "chunk_text": "未来公告正文",
+            "chunk_sequence": 0,
+            "distance": 0.2,
+            "page_number": 1,
+            "index_run_id": pointer,
+        }
+    ]
+    hits = await _searchV2()
+    assert [h["index_run_id"] for h in hits] == [pointer]
+

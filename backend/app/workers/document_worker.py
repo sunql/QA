@@ -661,13 +661,16 @@ async def _executePipeline(
         catalogId=catalogId,
     )
 
-    # 4.6) 批 4a：发布链完成后触发 LLM 条款抽取（幂等守卫在服务内）。
-    #      守卫包装器吞全部异常 ⇒ 抽取失败绝不阻塞已经成功的发布管线。
-    from app.services.contract_clause_service import (
-        runContractClauseExtractionGuarded,
-    )
+    # 4.6) 批 4a：**本次真的发布**后才触发 LLM 条款抽取（幂等守卫在服务内）。
+    #      延后发布时指针未切，服务内会按 NOT_PUBLISHED 跳过；提前调用只是
+    #      白白浪费一次 LLM 判定。守卫包装器吞全部异常 ⇒ 抽取失败绝不阻塞
+    #      已经成功的发布管线。
+    if gateResult["publishDue"]:
+        from app.services.contract_clause_service import (
+            runContractClauseExtractionGuarded,
+        )
 
-    await runContractClauseExtractionGuarded(session_factory, catalogId=catalogId)
+        await runContractClauseExtractionGuarded(session_factory, catalogId=catalogId)
 
     return PipelineResult(
         pageCount=pageCount,

@@ -33,6 +33,10 @@ ACTIVE_JOB_STATES: tuple[str, ...] = ("QUEUED", "LEASED", "RUNNING")
 #: 空闲轮促进的最小间隔（秒）。
 PROMOTE_INTERVAL_SECONDS = 60.0
 
+#: 单轮最多登记的候选数：候选量大时避免长时间占用空闲轮（剩余候选下一轮
+#: 继续；两轮之间隔 ``PROMOTE_INTERVAL_SECONDS``）。
+PROMOTE_BATCH_LIMIT = 50
+
 _lastPromoteAt: float = 0.0
 
 
@@ -43,7 +47,10 @@ def resetPromotionThrottle() -> None:
 
 
 def _dueCandidatesStmt(today: date):
-    """到期候选：PENDING + effective_at ≤ today + 该 catalog 的最新版本行。"""
+    """到期候选：PENDING + effective_at ≤ today + 该 catalog 的最新版本行。
+
+    最多取 :data:`PROMOTE_BATCH_LIMIT` 行，剩余由下一轮空闲轮继续。
+    """
     newest = aliased(DocumentVersion)
     return (
         select(DocumentVersion.id, DocumentVersion.catalog_id)
@@ -59,6 +66,7 @@ def _dueCandidatesStmt(today: date):
                 .scalar_subquery()
             ),
         )
+        .limit(PROMOTE_BATCH_LIMIT)
     )
 
 

@@ -6,6 +6,7 @@ from datetime import date
 from app.services.document_version_publish_gate import (
     gatedVersionPublish,
     isVersionPublishDue,
+    shouldDeferPublish,
 )
 
 TODAY = date(2026, 12, 5)
@@ -35,6 +36,26 @@ def _pendingSnapshot(effectiveAt: date | None) -> dict:
         "version_mime_type": "text/plain",
         "version_file_size": 3,
     }
+
+
+def test_defer_only_for_pending_future_version() -> None:
+    """只有 PENDING + 未来才延后；非 PENDING 版本不受 effective_at 闸门约束。"""
+    future = date(2026, 12, 20)
+    assert shouldDeferPublish(_pendingSnapshot(future), today=TODAY) is True
+    assert shouldDeferPublish(_pendingSnapshot(TODAY), today=TODAY) is False
+    assert shouldDeferPublish(_pendingSnapshot(None), today=TODAY) is False
+
+
+def test_published_future_version_is_not_deferred() -> None:
+    """PUBLISHED + 未来（legacy 同步/ARCHIVE_ONLY 可达）⇒ 不延后，照常写 v1/切指针。"""
+    snapshot = {**_pendingSnapshot(date(2026, 12, 20)), "version_status": "PUBLISHED"}
+    assert shouldDeferPublish(snapshot, today=TODAY) is False
+
+
+def test_no_version_row_future_effective_is_not_deferred() -> None:
+    """无版本行（存量目录）⇒ 不延后（effective_at 来自版本行，缺失即无闸门）。"""
+    snapshot = {**_pendingSnapshot(date(2026, 12, 20)), "version_status": None}
+    assert shouldDeferPublish(snapshot, today=TODAY) is False
 
 
 def test_gated_version_publish_returns_none_when_not_due() -> None:

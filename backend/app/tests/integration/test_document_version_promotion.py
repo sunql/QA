@@ -201,6 +201,19 @@ async def test_throttled_scan_skips_within_interval_and_resumes_after_reset(
     ) == 1
 
 
+async def test_promote_caps_candidates_per_round(sessionFactory, monkeypatch):
+    """单轮最多登记 ``PROMOTE_BATCH_LIMIT`` 个候选（剩余下一轮继续）。"""
+    from app.services import document_version_promotion_service as promotion
+
+    monkeypatch.setattr(promotion, "PROMOTE_BATCH_LIMIT", 2)
+    for _ in range(3):
+        await _seed(sessionFactory, effectiveAt=_todayUtc())
+
+    jobIds = await promoteDueVersions(sessionFactory, now=_utcnow())
+
+    assert len(jobIds) == 2
+
+
 async def test_promote_never_raises_when_session_factory_fails():
     """会话工厂故障 ⇒ warning 后返回空表，绝不向 Worker 主循环抛。"""
 

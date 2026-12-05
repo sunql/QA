@@ -40,7 +40,10 @@ from app.domain.document_index_models import (
     INDEX_RUN_STATE_WRITTEN,
     DocumentIndexRun,
 )
-from app.domain.document_pipeline_models import DocumentVersion
+from app.domain.document_pipeline_models import (
+    VERSION_STATUS_PENDING,
+    DocumentVersion,
+)
 from app.domain.models import DocumentCatalog
 
 logger = logging.getLogger(__name__)
@@ -427,11 +430,13 @@ async def rollbackToVerifiedRun(
     """回退到 VERIFIED 批次（设计 T6）：指针 CAS 切到目标 run，目标保持 VERIFIED。
 
     - ``targetIndexRunId=None``（缺省）= **上一 VERIFIED 批次**：当前指针之外
-      的最近一个 VERIFIED 批次（按 run id 倒序）；
+      的最近一个 VERIFIED 批次（按 run id 倒序），**排除待生效（PENDING）版本
+      的批次**；
     - 显式指定目标时须为该目录（经 version 归属）的 **VERIFIED** 批次；
       **RETIRED 批次不可复活**（保留窗口外的批次 v2 数据已按 run 删除，
-      指过去只能得到空结果——明确 409，不做静默降级）；其余非 VERIFIED 状态
-      同样拒绝；
+      指过去只能得到空结果——明确 409，不做静默降级）；**PENDING 版本批次
+      同样拒绝**（延后批次尚未生效，切过去会让未来内容提前可检索且版本/索引
+      指针不一致）；其余非 VERIFIED 状态同样拒绝；
     - **不自动删新批次**：回退后原指针批次仍 VERIFIED 在保留窗口内，可再切回；
     - 指针 CAS 只认当前指针值：并发发布先动指针 ⇒ ConflictError（可重试）。
 
@@ -487,7 +492,12 @@ async def _resolveRollbackTarget(
     currentPointer: int | None,
     targetIndexRunId: int | None,
 ) -> int:
-    """解析回退目标：缺省 = 指针外最近 VERIFIED；显式 = 校验归属与状态。"""
+    """解析回退目标：缺省 = 指针外最近 VERIFIED；显式 = 校验归属与状态。
+
+    **两条路径都排除 PENDING 版本的批次**：未来生效的版本其 run 已 VERIFIED
+    但指针未切（延后发布）；把它当回退目标会让未来内容提前可检索，且
+    ``published_version_id`` 仍指旧版本 ⇒ 闸门绕过 + 版本/索引指针不一致。
+    """
 
     from app.domain.exceptions import ConflictError, NotFoundError
 
@@ -501,6 +511,7 @@ async def _resolveRollbackTarget(
                 )
                 .where(
                     DocumentVersion.catalog_id == catalogId,
+                    DocumentVersion.status != VERSION_STATUS_PENDING,
                     DocumentIndexRun.state == INDEX_RUN_STATE_VERIFIED,
                     DocumentIndexRun.id != currentPointer,
                 )
@@ -516,7 +527,11 @@ async def _resolveRollbackTarget(
 
     row = (
         await session.execute(
-            select(DocumentIndexRun, DocumentVersion.catalog_id)
+            select(
+                DocumentIndexRun,
+                DocumentVersion.catalog_id,
+                DocumentVersion.status,
+            )
             .join(
                 DocumentVersion,
                 DocumentIndexRun.version_id == DocumentVersion.id,
@@ -529,6 +544,10 @@ async def _resolveRollbackTarget(
             f"回退目标批次不存在或不属于该文档：indexRunId={targetIndexRunId}"
         )
     targetRun = row[0]
+    if row[2] == VERSION_STATUS_PENDING:
+        raise ConflictError(
+            f"回退目标批次属于待生效版本，不可回退：indexRunId={targetIndexRunId}"
+        )
     if targetRun.state == INDEX_RUN_STATE_RETIRED:
         # 保留窗口外 ⇒ v2 数据已按 run 删除：复活只会得到空批次，明确拒绝
         raise ConflictError(

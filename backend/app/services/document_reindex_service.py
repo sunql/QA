@@ -122,6 +122,15 @@ async def _executeIndexOnlyPipeline(
         parseRunId=parseRun.id,
         catalogId=catalogId,
     )
+    # 到期由 INDEX_ONLY 补发布：此前全量管线在延后时调用过抽取会被服务内
+    # NOT_PUBLISHED 跳过 ⇒ 这里必须在**真正发布**后补一次（CONTRACT/幂等
+    # 守卫都在服务内；延后时不浪费 LLM 调用）。
+    if gateResult["publishDue"]:
+        from app.services.contract_clause_service import (
+            runContractClauseExtractionGuarded,
+        )
+
+        await runContractClauseExtractionGuarded(session_factory, catalogId=catalogId)
     return PipelineResult(
         pageCount=parseRun.page_count,
         publish=gatedVersionPublish(

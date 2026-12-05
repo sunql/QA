@@ -17,6 +17,8 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.domain.document_pipeline_models import VERSION_STATUS_PENDING
+
 logger = logging.getLogger(__name__)
 
 
@@ -28,6 +30,19 @@ def todayUtc() -> date:
 def isVersionPublishDue(effectiveAt: date | None, *, today: date) -> bool:
     """``effective_at`` 为空或 ≤ today ⇒ 可发布。"""
     return effectiveAt is None or effectiveAt <= today
+
+
+def shouldDeferPublish(snapshot: dict[str, Any], *, today: date) -> bool:
+    """是否延后发布：仅「版本仍 PENDING」且「未到生效时间」同时成立。
+
+    ``effective_at`` 是**待生效版本**的闸门，不适用于已在服务的版本：legacy
+    同步上传 / ``ARCHIVE_ONLY`` 可产生 ``PUBLISHED + 未来 effective_at`` 的版本，
+    若对它也延后，REINDEX 会永久停在「v1 不写、指针不切」（promote 只认
+    PENDING，永远不会再驱动它）。无版本行的存量目录同样不延后。
+    """
+    return snapshot.get("version_status") == VERSION_STATUS_PENDING and (
+        not isVersionPublishDue(snapshot.get("version_effective_at"), today=today)
+    )
 
 
 def gatedVersionPublish(
@@ -62,8 +77,14 @@ async def runGatedIndexAndPublish(
 ) -> dict[str, Any]:
     """索引 + 发布链（完整管线与 INDEX_ONLY 管线共用）。
 
-    未到期：``writeV1=False``（v1 集合保持旧版）+ ``deferPointer=True``（run 仍
-    VERIFIED，指针不动）。绝不抛（与既有发布链同失败面）。
+    仅当 ``shouldDeferPublish``（版本 PENDING 且未到生效时间）时延后：
+    ``writeV1=False``（v1 集合保持旧版）+ ``deferPointer=True``（run 仍
+    VERIFIED，指针不动）。返回值 ``publishDue`` = **本次是否真的发布**（写 v1
+    + 可切指针），非 PENDING 版本（PUBLISHED / 无版本行）即使 ``effective_at``
+    在未来也照常发布。
+
+    **可抛**：v1 写失败按既有语义向上抛（Worker 退避 / 内联路径同失败面）；
+    发布链自身仍绝不抛。
     """
     from app.services.document_index_publish_service import verifyAndPublishIndexRun
     from app.services.document_index_service import (
@@ -71,9 +92,7 @@ async def runGatedIndexAndPublish(
         runIndexForVersion,
     )
 
-    publishDue = isVersionPublishDue(
-        snapshot.get("version_effective_at"), today=todayUtc()
-    )
+    publishDue = not shouldDeferPublish(snapshot, today=todayUtc())
     indexResult = await runIndexForVersion(
         session_factory,
         jobId=jobId,

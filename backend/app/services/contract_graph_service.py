@@ -2,7 +2,8 @@
 
 设计（spec §证据节点模型）：
 
-- **Clause 节点**：``key = {document_id}:{clause_no or candidate.id}``；
+- **Clause 节点**：``key = {document_id}:v{version_id}:{clause_no or candidate.id}``
+  （**含版本**：同文档同条款多版本 = 多节点，旧版本复核不得覆盖新版本锚点）；
   属性 ``documentId/versionId/pageNumber/blockIds/clauseType/amount/date/
   counterparty`` ⇒ 图内属性直达追溯（不靠跨库 join）；
 - **事实关系**：``Contract—[HAS_CLAUSE {evidenceHash, versionId}]→Clause``；

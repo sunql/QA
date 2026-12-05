@@ -791,7 +791,7 @@ FK 挂 catalog/version（RESTRICT）⇒ `deleteDocument` 删除序含候选（�
 - 四眼：`reviewed_by != extracted_by`；`extracted_by` 为 NULL ⇒ 一律拒绝复核。
 - ACCEPT 顺序：**先写图 → 再 commit DB**；图写失败 ⇒ DB 不变；commit 失败 ⇒ best-effort 补偿
   删除**本次新建**的 Clause（预存在节点不删——幂等重确认不得误删既有证据）。
-- Clause key=`{document_id}:{clause_no or candidate.id}`；边属性 `{evidenceHash, versionId}`。
+- Clause key=`{document_id}:v{version_id}:{clause_no or candidate.id}`（含版本：多版本=多节点）；边属性 `{evidenceHash, versionId}`。
 
 ### 引用桥接（T6）
 
@@ -812,10 +812,12 @@ Neo4j/DB 异常 ⇒ warning 跳过，路由不失败；总条目不超 topK。
 真实栈（重建 backend/worker/frontend 镜像 + 迁移 0192）+ 2 页中文采购合同 PDF（供应商/金额/8 条条款）：
 - 上传 → job SUCCEEDED、index_run VERIFIED（version 86 / parse_run 71）→ **17 条候选**（deepseek-flash，
   页码/块链/证据齐全）；
-- ACCEPT 条款 2.3 ⇒ Neo4j `Clause{key=HT-...:2.3}` 属性 versionId=86/pageNumber=1/blockIds/counterparty，
+- ACCEPT 条款 2.3 ⇒ Neo4j `Clause{key=HT-...:v86:2.3}`（版本化 key）属性 versionId=86/pageNumber=1/blockIds/counterparty，
   `Contract-[HAS_CLAUSE]->Clause` 边在；邻接 API 返回该 Clause 节点；
 - REJECT ⇒ REJECTED 且不入图；终态再决策 409；四眼与匿名 401/403 由集成测试覆盖；
 - 删文档 ⇒ catalog 行、候选行、关联行 0；Neo4j Clause/Contract/出边 0。
+- 终审修复后复跑（第二份合同 HT-...-002）：四眼真实生效——上传者自审 **422**、另一 admin 复核 ACCEPT
+  成功；Clause key 版本化为 `HT-2026-1205-002:v87:2.3`；删除后 PG/Neo4j 零残留。
 - A5（v2 + `--corpus-only`）：0.9877 / 1.0 / 0.9839 / 1.0 / 1.0 —— **逐项等于基线**，零退步。
 
 ### 已知挂账（批 4b / 后续）

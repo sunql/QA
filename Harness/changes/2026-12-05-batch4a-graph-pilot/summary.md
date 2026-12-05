@@ -30,7 +30,7 @@
 | 2 | 本体 Contract/Clause 类种子（幂等 + syncMissingGraph） | done 审查通过 | `c4249af5` |
 | 3 | 候选表 ORM + 迁移 0192（五态/证据非空/幂等键/四眼列） | done 审查通过 | `327113bf`（+ 设计稿回写 `d045ab8e`） |
 | 4 | LLM 条款抽取管线（锚点校验/幂等/失败不阻塞/Token 记账） | done 审查通过（修复轮 1） | `4d1044ee` + `570bbb78` |
-| 5 | 复核 API + 发布入图（Clause 锚点属性 + HAS_CLAUSE） | done 审查通过（修复轮 1+2） | `e64ab25f` + `508c6633` + `8c714919` |
+| 5 | 复核 API + 发布入图（Clause 锚点属性 + HAS_CLAUSE） | done 审查通过（修复轮 1+2；终审修复 `4a8f3404`） | `e64ab25f` + `508c6633` + `8c714919` + `4a8f3404` |
 | 6 | 引用锚点↔图谱桥接 + 删文档清 Clause | done 审查通过（修复轮 1） | `790153f5` + `d9980fc4` |
 | 7 | 前端候选复核面 | done 审查通过 | `f5cb55ae` |
 | 8 | 端到端验证 + 收口 | done | 本 commit |
@@ -67,7 +67,7 @@ FK RESTRICT 挂 catalog/version；`deleteDocument` 删除序含候选。
 - 四眼：`reviewed_by != extracted_by`；`extracted_by is None` ⇒ 拒绝。
 - ACCEPT：先写图（Contract upsert → Clause MERGE → HAS_CLAUSE）→ commit DB；图写失败 DB 不变；
   commit 失败只补偿**本次新建**节点（`wasPreExisting` 保护幂等重确认），中途失败同样回滚。
-- Clause key=`{document_id}:{clause_no or candidate.id}`；属性含 versionId/pageNumber/blockIds 等。
+- Clause key=`{document_id}:v{version_id}:{clause_no or candidate.id}`（**含版本**：多版本=多节点，旧版本复核不覆盖新版本锚点）；属性含 versionId/pageNumber/blockIds 等。
 
 ### 3.5 桥接（T6）
 
@@ -83,7 +83,9 @@ GRAPH 路条款证据：`listClauseNodes`（白名单 label，LIMIT 1..1000）�
 
 ## 4. 已知设计限制
 
-- 条款事实节点**文档私有**（跨版本合并/共指另批）；Clause key 不含 version_id。
+- 条款事实节点**文档私有**（跨版本合并/共指另批）；Clause key 含 version_id（多版本=多节点）。
+- GRAPH 条款证据：`entity_filter` 非空（含空交集）时整体跳过（Clause 节点无实体键，fail-closed）；
+  条款事实未做域切片（文档无域标签，跨域可见性依赖密级 + ai_context_enabled 闸）。
 - `listClauseNodes` 无 ORDER BY（试点小集；规模上来需按域收窄/分页）。
 - 邻接/遍历 API 节点 DTO 未暴露节点属性（图内属性已在 Neo4j；API 直达另批加性扩展）。
 - 零候选重索引会再次调用 LLM（未做负缓存，试点已知成本）。
@@ -112,7 +114,7 @@ GRAPH 路条款证据：`listClauseNodes`（白名单 label，LIMIT 1..1000）�
 
 | 套件 | 结果 |
 |---|---|
-| 批 4a 6 个新集成文件（extract/review/bridge/delete/ontology seed/migration） | **74 passed** |
+| 批 4a 6 个新集成文件（extract/review/bridge/delete/ontology seed/migration） | **86 passed**（终审修复后） |
 | 相邻回归（catalog/worker/versions/index_run/search_cutover/route_auth/citation） | **106 passed + 2 既有基线红**（`test_create_get_roundtrip` / `test_list_filter_by_security_level`） |
 | 前端全量 | **295 files / 2907 tests passed**；`tsc --noEmit` 0 |
 | ruff（本批改动 27 个 py 文件） | 31 项全为既有文件 import/type 债；**新文件 0 问题**（净新增 0） |
@@ -130,7 +132,11 @@ recreate 三容器 + `alembic upgrade head`（0192）。新建冒烟管理员账
    blockIds/clauseType=penalty/counterparty；`Contract-[HAS_CLAUSE]->Clause` 边在；邻接 API 返回该 Clause；
 4. REJECT ⇒ REJECTED 不入图；终态再决策 409；
 5. 删文档 ⇒ catalog/候选/关联行 0；Neo4j Clause/Contract/出边 0；
-6. **A5（v2 + `--corpus-only`）**：hit@3 0.9877 / hit@5 1.0 / MRR 0.9839 / pageHit 1.0 /
+6. **终审修复后复跑**（镜像重建）：条款 key 已版本化 `HT-2026-1205-002:v87:2.3`
+   （属性 versionId=87/pageNumber=1/blockIds）；**四眼真实生效**——上传者自审 422、
+   复核人（另一 admin）ACCEPT 成功；删文档 ⇒ PG 候选/catalog 0、Neo4j 节点/边 0。
+   本轮模型返回 8 条（completion 770 tokens，非 maxTokens 截断 ⇒ 模型输出方差，人工复核兜底）。
+7. **A5（v2 + `--corpus-only`）**：hit@3 0.9877 / hit@5 1.0 / MRR 0.9839 / pageHit 1.0 /
    negativeReject 1.0 —— **逐项等于基线**，零退步。
 
 ## 9. 关联

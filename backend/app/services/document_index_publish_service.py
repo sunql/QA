@@ -97,6 +97,7 @@ async def verifyAndPublishIndexRun(
     *,
     indexRunId: int,
     catalogId: int,
+    deferPointer: bool = False,
 ) -> dict[str, Any]:
     """发布编排（批 3b）：对账验证 → VERIFIED → 指针 CAS → 保留 2 清理。
 
@@ -113,13 +114,19 @@ async def verifyAndPublishIndexRun(
     ``published=False``，指针不动。
 
     本函数**绝不向调用方抛**（Worker 在 v1 写成功后调用，发布链异常不得回灌
-    v1 热路径）；返回 ``{"state", "published", "retired"}``（意外异常时
-    ``state`` 为 ``None``）。
+    v1 热路径）；返回 ``{"state", "published", "retired", "deferred"}``（意外
+    异常时 ``state`` 为 ``None``）。
+
+    ``deferPointer=True``（生效时间闸门，未到期版本）：对账通过后 run 仍晋升
+    VERIFIED，但**不执行指针 CAS** ⇒ ``published=False``、``deferred=True``。
     """
 
     try:
         return await _verifyAndPublishInner(
-            session_factory, indexRunId=indexRunId, catalogId=catalogId
+            session_factory,
+            indexRunId=indexRunId,
+            catalogId=catalogId,
+            deferPointer=deferPointer,
         )
     except Exception as exc:  # noqa: BLE001 —— 发布链绝不注入 v1 热路径
         logger.warning(
@@ -129,7 +136,7 @@ async def verifyAndPublishIndexRun(
             catalogId,
             exc,
         )
-        return {"state": None, "published": False, "retired": []}
+        return {"state": None, "published": False, "retired": [], "deferred": False}
 
 
 async def _verifyAndPublishInner(
@@ -137,6 +144,7 @@ async def _verifyAndPublishInner(
     *,
     indexRunId: int,
     catalogId: int,
+    deferPointer: bool = False,
 ) -> dict[str, Any]:
     """发布编排主体（守卫形态见 ``verifyAndPublishIndexRun`` docstring）。"""
 
@@ -161,10 +169,16 @@ async def _verifyAndPublishInner(
             "state": INDEX_RUN_STATE_FAILED,
             "published": False,
             "retired": [],
+            "deferred": False,
         }
     if run.state not in (INDEX_RUN_STATE_WRITTEN, INDEX_RUN_STATE_VERIFIED):
         # PENDING/WRITING（记账未落定）/ RETIRED（已清）/ FAILED：不发布
-        return {"state": run.state, "published": False, "retired": []}
+        return {
+            "state": run.state,
+            "published": False,
+            "retired": [],
+            "deferred": False,
+        }
     if run.state == INDEX_RUN_STATE_WRITTEN:
         isVerified = await _reconcileForPublish(
             session_factory,
@@ -176,14 +190,23 @@ async def _verifyAndPublishInner(
                 "state": INDEX_RUN_STATE_WRITTEN,
                 "published": False,
                 "retired": [],
+                "deferred": False,
             }
-    published, state = await _promoteAndSwitchPointer(
-        session_factory, indexRunId=indexRunId, catalogId=catalogId
+    published, state, deferred = await _promoteAndSwitchPointer(
+        session_factory,
+        indexRunId=indexRunId,
+        catalogId=catalogId,
+        deferPointer=deferPointer,
     )
     retired = await _retireExcessVerifiedRuns(
         session_factory, versionId=run.version_id, catalogId=catalogId
     )
-    return {"state": state, "published": published, "retired": retired}
+    return {
+        "state": state,
+        "published": published,
+        "retired": retired,
+        "deferred": deferred,
+    }
 
 
 async def _reconcileForPublish(
@@ -272,34 +295,41 @@ async def _promoteAndSwitchPointer(
     *,
     indexRunId: int,
     catalogId: int,
-) -> tuple[bool, str]:
+    deferPointer: bool = False,
+) -> tuple[bool, str, bool]:
     """同事务：VERIFIED 落定 + 指针 CAS（``_PUBLISH_POINTER_SQL``）。
 
     CAS 0 行 = 指针已被更新批次占用或目录已切其他版本 ⇒ 本批次只 VERIFIED
     不发布（``published=False``），指针保持不动（旧任务晚到不回滚新批次）。
+
+    ``deferPointer=True``（未到生效时间）⇒ 只晋升 VERIFIED，**不执行 CAS**，
+    返回 ``(False, VERIFIED, True)``——版本指针由 ``finishJob`` 的
+    ``versionPublish=None`` 一并跳过。
     """
 
     async with session_factory() as session:
         run = await session.get(DocumentIndexRun, indexRunId)
         if run is None:
-            return False, INDEX_RUN_STATE_WRITTEN
+            return False, INDEX_RUN_STATE_WRITTEN, False
         if run.state == INDEX_RUN_STATE_WRITTEN:
             # 修复轮 1（F4）：对账通过 ⇒ VERIFIED 晋升时清 error_code——
             # 此前对账失败留下的失败码在 VERIFIED 行上是矛盾账面。
             run.state = INDEX_RUN_STATE_VERIFIED
             run.error_code = None
-        flipped = (
-            await session.execute(
-                _PUBLISH_POINTER_SQL,
-                {
-                    "run_id": indexRunId,
-                    "catalog_id": catalogId,
-                    "version_id": run.version_id,
-                },
-            )
-        ).first()
+        flipped = None
+        if not deferPointer:
+            flipped = (
+                await session.execute(
+                    _PUBLISH_POINTER_SQL,
+                    {
+                        "run_id": indexRunId,
+                        "catalog_id": catalogId,
+                        "version_id": run.version_id,
+                    },
+                )
+            ).first()
         await session.commit()
-    return flipped is not None, INDEX_RUN_STATE_VERIFIED
+    return flipped is not None, INDEX_RUN_STATE_VERIFIED, deferPointer
 
 
 async def _retireExcessVerifiedRuns(

@@ -76,17 +76,15 @@ async def _executeIndexOnlyPipeline(
     ``_persistParseRun`` 的落库口径逐字段互逆）。
     """
 
-    from app.services.document_index_publish_service import verifyAndPublishIndexRun
-    from app.services.document_index_service import (
-        V2_STATUS_WRITTEN,
-        runIndexForVersion,
+    from app.services.document_version_publish_gate import (
+        gatedVersionPublish,
+        runGatedIndexAndPublish,
     )
     from app.services.rag_service import _getEmbeddingService
     from app.workers.document_worker import (
         JobLeaseLost,
         PipelineResult,
         _assertLeaseHeld,
-        _buildVersionPublish,
         _loadCatalogSnapshot,
     )
 
@@ -113,23 +111,20 @@ async def _executeIndexOnlyPipeline(
     if not await _assertLeaseHeld(session_factory, jobId=jobId, leaseToken=leaseToken):
         raise JobLeaseLost(f"job={jobId} embedding 期间租约失效，跳过 Milvus 写入")
 
-    # v1 删旧写新 + v2 影子写（parseRunId = 目标 run：溯源沿用，不新建）
-    indexResult = await runIndexForVersion(
+    # v1 删旧写新 + v2 影子写 + 发布链（未到生效时间 ⇒ 跳过 v1 且不切指针）
+    # parseRunId = 目标 run：溯源沿用，不新建。
+    await runGatedIndexAndPublish(
         session_factory,
         jobId=jobId,
         snapshot=snapshot,
         chunks=chunks,
         embeddings=embeddings,
         parseRunId=parseRun.id,
+        catalogId=catalogId,
     )
-    # 发布链：WRITTEN ⇒ 对账 → VERIFIED → 指针 CAS → 保留 2 清理（全守卫不抛）
-    if indexResult["v2Status"] == V2_STATUS_WRITTEN:
-        await verifyAndPublishIndexRun(
-            session_factory,
-            indexRunId=indexResult["indexRunId"],
-            catalogId=catalogId,
-        )
-    return PipelineResult(pageCount=parseRun.page_count, publish=_buildVersionPublish(snapshot))
+    return PipelineResult(
+        pageCount=parseRun.page_count, publish=gatedVersionPublish(snapshot)
+    )
 
 
 async def _latestReadyParseRun(

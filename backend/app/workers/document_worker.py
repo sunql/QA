@@ -523,14 +523,16 @@ async def _executePipeline(
 
     from app.services.chunk_splitter import parseConfigHash, split_by_paragraphs
     from app.services.document_boilerplate import markBoilerplate
-    from app.services.document_index_publish_service import verifyAndPublishIndexRun
-    from app.services.document_index_service import V2_STATUS_WRITTEN, runIndexForVersion
     from app.services.document_parser import parsePdfRouted
     from app.services.document_source_service import (
         filenameFromStorageUrl,
         readSourceBytes,
     )
     from app.services.document_table_blocks import expandTableRows
+    from app.services.document_version_publish_gate import (
+        gatedVersionPublish,
+        runGatedIndexAndPublish,
+    )
     from app.services.rag_service import _getEmbeddingService
 
     snapshot = await _loadCatalogSnapshot(session_factory, catalogId)
@@ -644,26 +646,17 @@ async def _executePipeline(
     ):
         raise JobLeaseLost(f"job={jobId} embedding 期间租约失效，跳过 Milvus 写入")
 
-    # 4) v1 删旧写新 + v2 影子写（编排进 document_index_service，批 3a）：
-    #    v1 契约逐字段不变（旧口径 chunk_id、先删后写）；v2 失败只落
-    #    index_run FAILED + warning，不阻塞 v1。
-    indexResult = await runIndexForVersion(
+    # 4) v1 删旧写新 + v2 影子写 + 发布链（编排见
+    #    document_version_publish_gate）：未到生效时间 ⇒ 跳过 v1 且不切指针。
+    await runGatedIndexAndPublish(
         session_factory,
         jobId=jobId,
         snapshot=snapshot,
         chunks=chunks,
         embeddings=embeddings,
         parseRunId=parseRunId,
+        catalogId=catalogId,
     )
-
-    # 4.5) 批 3b 发布链：WRITTEN ⇒ 对账验证 → VERIFIED → 指针 CAS 切换 →
-    #     保留 2 清理（编排全守卫，绝不抛 ⇒ 不阻塞 v1 / job）。
-    if indexResult["v2Status"] == V2_STATUS_WRITTEN:
-        await verifyAndPublishIndexRun(
-            session_factory,
-            indexRunId=indexResult["indexRunId"],
-            catalogId=catalogId,
-        )
 
     # 4.6) 批 4a：发布链完成后触发 LLM 条款抽取（幂等守卫在服务内）。
     #      守卫包装器吞全部异常 ⇒ 抽取失败绝不阻塞已经成功的发布管线。
@@ -674,7 +667,7 @@ async def _executePipeline(
     await runContractClauseExtractionGuarded(session_factory, catalogId=catalogId)
 
     return PipelineResult(
-        pageCount=pageCount, publish=_buildVersionPublish(snapshot)
+        pageCount=pageCount, publish=gatedVersionPublish(snapshot)
     )
 
 

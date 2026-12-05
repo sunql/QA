@@ -1529,3 +1529,118 @@ async def test_worker_image_pipeline_merges_block_and_persists_row(
         getSettings.cache_clear()
 
 
+
+
+# ---------------------------------------------------------------------------
+# 生效时间闸门（交付 3 缺项）：未到期版本不写 v1、不切指针
+# ---------------------------------------------------------------------------
+
+
+def _stubV2Reconciled(monkeypatch: pytest.MonkeyPatch) -> None:
+    """让 v2 对账通过：按 limit 返回等量可读行（计数 == expected_count）。"""
+    import app.infrastructure.milvus_client as milvusModule
+
+    def _rows(expr, *, outputFields=None, limit=10, **kwargs):
+        return [{"document_id": "DOC-X", "page_number": 1}] * int(limit)
+
+    monkeypatch.setattr(milvusModule, "queryDocumentChunksV2", _rows)
+
+
+async def _seedDeferredCatalog(
+    sessionFactory: async_sessionmaker[AsyncSession], *, effectiveAt
+) -> tuple[int, int, int]:
+    """catalog + PUBLISHED v1（指针已设）+ PENDING v2（effectiveAt 指定）+ QUEUED job。"""
+    from app.domain.document_pipeline_models import (
+        VERSION_STATUS_PENDING,
+        VERSION_STATUS_PUBLISHED,
+    )
+
+    catalogId = await _seedCatalog(
+        sessionFactory, storageUrl="s3://qa-knowledge-sources/a.txt", contentHash="a" * 64
+    )
+    oldVersionId = await _seedVersion(
+        sessionFactory, catalogId, versionNo=1, label="v1.0",
+        sourceKey="s3://qa-knowledge-sources/a.txt",
+        status=VERSION_STATUS_PUBLISHED, sha256="a" * 64,
+    )
+    await _setPublishedPointer(sessionFactory, catalogId, oldVersionId)
+    newVersionId = await _seedVersion(
+        sessionFactory, catalogId, versionNo=2, label="v2.0",
+        sourceKey="s3://qa-knowledge-sources/b.txt",
+        status=VERSION_STATUS_PENDING, sha256="b" * 64, effectiveAt=effectiveAt,
+    )
+    await _addJob(sessionFactory, catalogId)
+    return catalogId, oldVersionId, newVersionId
+
+
+async def test_future_effective_version_defers_publish(
+    sessionFactory: async_sessionmaker[AsyncSession], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """未到期：job SUCCEEDED、v1 未写、run VERIFIED、两个指针都不动、版本仍 PENDING。"""
+    from datetime import date, timedelta
+
+    import app.infrastructure.milvus_client as milvusModule
+    from app.domain.document_index_models import DocumentIndexRun
+    from app.domain.document_pipeline_models import (
+        VERSION_STATUS_PENDING,
+        DocumentVersion,
+    )
+
+    catalogId, oldVersionId, newVersionId = await _seedDeferredCatalog(
+        sessionFactory, effectiveAt=date.today() + timedelta(days=10)
+    )
+    v1Writes: list[int] = []
+    _stubPipelineDeps(monkeypatch, [])
+    monkeypatch.setattr(
+        milvusModule, "insertDocumentChunks", lambda records: v1Writes.append(len(records))
+    )
+    _stubV2Reconciled(monkeypatch)
+
+    assert await runOnce(sessionFactory, workerId="worker-defer") == "succeeded"
+
+    assert v1Writes == [], "未到期版本不得写 v1（旧版必须继续服务）"
+    catalog = await _loadCatalog(sessionFactory, catalogId)
+    assert catalog.published_version_id == oldVersionId
+    assert catalog.published_index_run_id is None, "v2 指针不得提前切换"
+    async with sessionFactory() as session:
+        newVersion = await session.get(DocumentVersion, newVersionId)
+        assert newVersion is not None and newVersion.status == VERSION_STATUS_PENDING
+        run = (
+            await session.execute(
+                select(DocumentIndexRun).where(DocumentIndexRun.version_id == newVersionId)
+            )
+        ).scalars().one()
+        assert run.state == "VERIFIED", "索引仍应完成并验证"
+
+
+async def test_past_effective_version_publishes_as_before(
+    sessionFactory: async_sessionmaker[AsyncSession], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """到期/过去/空：与现状逐字一致（v1 写 + 版本切换 + 指针前进）。"""
+    from datetime import date, timedelta
+
+    import app.infrastructure.milvus_client as milvusModule
+    from app.domain.document_pipeline_models import (
+        VERSION_STATUS_PUBLISHED,
+        DocumentVersion,
+    )
+
+    catalogId, _oldVersionId, newVersionId = await _seedDeferredCatalog(
+        sessionFactory, effectiveAt=date.today() - timedelta(days=1)
+    )
+    v1Writes: list[int] = []
+    _stubPipelineDeps(monkeypatch, [])
+    monkeypatch.setattr(
+        milvusModule, "insertDocumentChunks", lambda records: v1Writes.append(len(records))
+    )
+    _stubV2Reconciled(monkeypatch)
+
+    assert await runOnce(sessionFactory, workerId="worker-due") == "succeeded"
+
+    assert len(v1Writes) == 1
+    catalog = await _loadCatalog(sessionFactory, catalogId)
+    assert catalog.published_version_id == newVersionId
+    assert catalog.published_index_run_id is not None
+    async with sessionFactory() as session:
+        newVersion = await session.get(DocumentVersion, newVersionId)
+        assert newVersion is not None and newVersion.status == VERSION_STATUS_PUBLISHED

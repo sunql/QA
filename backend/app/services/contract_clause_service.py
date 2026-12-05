@@ -52,7 +52,7 @@ from app.domain.contract_clause_models import (
     ContractClauseCandidate,
 )
 from app.domain.document_index_models import DocumentIndexRun
-from app.domain.document_pipeline_models import DocumentBlock
+from app.domain.document_pipeline_models import DocumentBlock, DocumentVersion
 from app.domain.exceptions import (
     ConflictError,
     LlmClientError,
@@ -89,9 +89,20 @@ SKIP_NOT_CONTRACT = "NOT_CONTRACT"
 SKIP_NOT_PUBLISHED = "NOT_PUBLISHED"
 SKIP_NO_PARSE_RUN = "NO_PARSE_RUN"
 SKIP_ALREADY_EXTRACTED = "ALREADY_EXTRACTED"
+SKIP_PROMPT_TOO_LARGE = "PROMPT_TOO_LARGE"
+SKIP_AI_CONTEXT_DISABLED = "AI_CONTEXT_DISABLED"
 
 #: 文档类型精确判定（字典表是运行时 SSOT，本试点按字符串精确判定）。
 _DOCUMENT_TYPE_CONTRACT = "CONTRACT"
+
+#: 抽取 prompt 的硬上限（用户可触发抽取 ⇒ 必须有界，防无限花费/超长 prompt）。
+MAX_PROMPT_BLOCKS = 120
+MAX_PROMPT_CHARS = 60_000
+#: 粗估 token（中文/JSON 混合，约 3 字符 ≈ 1 token；只用于「超限提前跳过」，
+#: 精确计量仍以 provider 返回的 usage 为准）。
+PROMPT_CHARS_PER_TOKEN = 3
+#: 单次抽取的输出上限（条款 JSON 不应无限长）。
+EXTRACTION_MAX_TOKENS = 2048
 
 #: Token 记账口径（purpose 进 session_token_usage；session_id 为确定性合成值）。
 PURPOSE_CONTRACT_CLAUSE = "contract_clause_extract"
@@ -105,6 +116,10 @@ MSG_NO_MODEL = "没有可用的模型配置，无法抽取合同条款"
 MSG_CLIENT_UNAVAILABLE = "模型配置 {model} 未就绪（缺少 API Key 或密文不可用）"
 MSG_BAD_RESPONSE = "模型回复无法解析为条款 JSON：{detail}"
 MSG_GUARDED_FAILURE = "合同条款抽取失败（catalog=%s），不阻塞发布管线：%s"
+MSG_PROMPT_TOO_LARGE = (
+    "条款抽取 prompt 超限（catalog=%s，blocks=%d，chars=%d），跳过以免无限花费"
+)
+MSG_MODEL_UNAVAILABLE = "模型配置 {model} 不可用（全部 active 配置均缺少可用客户端）"
 
 #: 复核（Task 5）：决策词表 + 四眼/终态/缺列的显式文案。
 REVIEW_DECISION_ACCEPT = "ACCEPT"
@@ -135,6 +150,8 @@ class _ExtractTarget:
     documentId: str
     versionId: int
     parseRunId: int
+    #: 抽取触发人（四眼判定输入）：优先显式入参，否则版本行 created_by，再回落 system。
+    extractedBy: str
 
 
 def _result(*, extracted: int = 0, rejected: int = 0, skipped: str | None = None) -> dict[str, Any]:
@@ -155,15 +172,19 @@ class ContractClauseService:
         catalogId: int,
         llmClient: BaseLlmClient | None = None,
         modelId: int | None = None,
-        extractedBy: str = DEFAULT_EXTRACTED_BY,
+        extractedBy: str | None = None,
     ) -> dict[str, Any]:
         """对一份已发布合同抽取条款候选（返回 ``{extracted, rejected, skipped}``）。
 
         ``llmClient``：测试/脚本注入；``None`` ⇒ 按配置创建（无 key 时抛
         ``LlmClientError``）。``modelId``：显式钉模型（给了就只用它）。
+        ``extractedBy``：显式触发人（测试/脚本）；``None`` ⇒ 取版本行
+        ``document_version.created_by``，再回落 ``system:document-worker``。
         """
         async with session_factory() as session:
-            target, reason = await self._resolveTarget(session, catalogId)
+            target, reason = await self._resolveTarget(
+                session, catalogId, extractedBy=extractedBy
+            )
             if target is None:
                 return _result(skipped=reason)
             if await self._hasCandidates(session, target.versionId):
@@ -172,8 +193,28 @@ class ContractClauseService:
             facts = buildClauseBlockFacts(blocks)
             if not facts:
                 return _result(skipped=SKIP_NO_PARSE_RUN)
-            config = await self._resolveConfig(session, modelId)
-            client = llmClient or self._createClient(config)
+            if _promptTooLarge(facts):
+                logger.warning(
+                    MSG_PROMPT_TOO_LARGE,
+                    target.catalogId,
+                    len(facts),
+                    _promptChars(facts),
+                )
+                return _result(skipped=SKIP_PROMPT_TOO_LARGE)
+            config, client = await self._resolveModelAndClient(
+                session, modelId, llmClient=llmClient
+            )
+            estimatedTokens = _estimatePromptTokens(facts)
+            maxInputTokens = config.max_input_tokens
+            if maxInputTokens is not None and estimatedTokens > int(maxInputTokens):
+                logger.warning(
+                    "条款抽取 prompt 估算 token 超模型上限（catalog=%s，"
+                    "estimated=%d，max_input_tokens=%s），跳过",
+                    target.catalogId,
+                    estimatedTokens,
+                    maxInputTokens,
+                )
+                return _result(skipped=SKIP_PROMPT_TOO_LARGE)
             response = await self._complete(client, config, facts)
             cost = _costOf(config, response.promptTokens, response.completionTokens)
             await self._usage.recordUsage(
@@ -194,20 +235,23 @@ class ContractClauseService:
                 target,
                 batch,
                 llmModel=llmModel,
-                extractedBy=extractedBy,
+                extractedBy=target.extractedBy,
             )
             return _result(extracted=extracted, rejected=rejected)
 
     # ------------------------------------------------------------ 前置守卫
 
     async def _resolveTarget(
-        self, session: AsyncSession, catalogId: int
+        self, session: AsyncSession, catalogId: int, *, extractedBy: str | None = None
     ) -> tuple[_ExtractTarget | None, str | None]:
         catalog = await session.get(DocumentCatalog, catalogId)
         if catalog is None:
             raise NotFoundError(MSG_CATALOG_NOT_FOUND.format(catalogId=catalogId))
         if catalog.document_type != _DOCUMENT_TYPE_CONTRACT:
             return None, SKIP_NOT_CONTRACT
+        # 数据出境闸：运营关掉 AI 上下文的文档不参与任何 LLM 注入/抽取。
+        if catalog.ai_context_enabled is not True:
+            return None, SKIP_AI_CONTEXT_DISABLED
         if catalog.published_index_run_id is None:
             return None, SKIP_NOT_PUBLISHED
         indexRun = await session.get(DocumentIndexRun, catalog.published_index_run_id)
@@ -220,12 +264,16 @@ class ContractClauseService:
             return None, SKIP_NOT_PUBLISHED
         if indexRun.version_id is None or indexRun.parse_run_id is None:
             return None, SKIP_NO_PARSE_RUN
+        # 四眼输入：上传/换版人记录在 document_version.created_by（catalog 无此列）。
+        version = await session.get(DocumentVersion, indexRun.version_id)
+        versionCreator = getattr(version, "created_by", None) if version else None
         return (
             _ExtractTarget(
                 catalogId=catalog.id,
                 documentId=catalog.document_id,
                 versionId=indexRun.version_id,
                 parseRunId=indexRun.parse_run_id,
+                extractedBy=extractedBy or versionCreator or DEFAULT_EXTRACTED_BY,
             ),
             None,
         )
@@ -255,15 +303,38 @@ class ContractClauseService:
 
     # ------------------------------------------------------------ LLM
 
-    async def _resolveConfig(self, session: AsyncSession, modelId: int | None) -> LlmConfig:
+    async def _resolveModelAndClient(
+        self,
+        session: AsyncSession,
+        modelId: int | None,
+        *,
+        llmClient: BaseLlmClient | None = None,
+    ) -> tuple[LlmConfig, BaseLlmClient]:
+        """按 id 升序取第一个**客户端可创建**的 active 配置（跳过无 key 者）。
+
+        旧实现取 id 最小的 active 配置后直接创建——若它缺 API Key 就抛错、被
+        守卫吞成 warning ⇒ 页面永远空。现在逐个尝试，只有全部不可用才报错。
+        """
         statement = select(LlmConfig).where(LlmConfig.is_active.is_(True))
         if modelId is not None:
             statement = statement.where(LlmConfig.id == modelId)
-        statement = statement.order_by(LlmConfig.id)
-        config = (await session.execute(statement.limit(1))).scalars().first()
-        if config is None:
+        configs = (
+            await session.execute(statement.order_by(LlmConfig.id))
+        ).scalars().all()
+        if not configs:
             raise NoAvailableModelError(MSG_NO_MODEL)
-        return config
+        if llmClient is not None:
+            return configs[0], llmClient
+        for config in configs:
+            try:
+                return config, self._createClient(config)
+            except LlmClientError as exc:
+                logger.warning(
+                    "条款抽取模型配置不可用，尝试下一个（config=%s）：%s",
+                    config.id,
+                    exc,
+                )
+        raise LlmClientError(MSG_MODEL_UNAVAILABLE.format(model=modelId or "all"))
 
     def _createClient(self, config: LlmConfig) -> BaseLlmClient:
         client: Any = None
@@ -288,6 +359,7 @@ class ContractClauseService:
                 messages,
                 model=config.model_name,
                 temperature=getattr(config, "temperature", None),
+                maxTokens=EXTRACTION_MAX_TOKENS,
             )
         except LlmClientError:
             raise
@@ -388,6 +460,21 @@ def _contentHash(clauseNo: str | None, content: str) -> str:
     return hashlib.sha256(f"{clauseNo or ''}\n{content}".encode()).hexdigest()
 
 
+def _promptChars(facts: Sequence[Any]) -> int:
+    """prompt 中块文本总字符数（有界性判定用；不含 system/包装开销）。"""
+    return sum(len(str(fact.get("text") or "")) for fact in facts)
+
+
+def _promptTooLarge(facts: Sequence[Any]) -> bool:
+    """块数或总字符数超硬上限 ⇒ 跳过抽取（不调 LLM）。"""
+    return len(facts) > MAX_PROMPT_BLOCKS or _promptChars(facts) > MAX_PROMPT_CHARS
+
+
+def _estimatePromptTokens(facts: Sequence[Any]) -> int:
+    """粗估 prompt token 数（chars/3；只用于与配置上限比较，非计量口径）。"""
+    return _promptChars(facts) // PROMPT_CHARS_PER_TOKEN
+
+
 def _costOf(config: LlmConfig, promptTokens: int, completionTokens: int) -> Decimal:
     inputPrice = Decimal(str(config.cost_per_1k_input or 0))
     outputPrice = Decimal(str(config.cost_per_1k_output or 0))
@@ -408,7 +495,7 @@ async def extractContractClauses(
     catalogId: int,
     llmClient: BaseLlmClient | None = None,
     modelId: int | None = None,
-    extractedBy: str = DEFAULT_EXTRACTED_BY,
+    extractedBy: str | None = None,
 ) -> dict[str, Any]:
     """模块级入口（等价于新建 ``ContractClauseService`` 后调用同名方法）。"""
     return await ContractClauseService().extractContractClauses(
@@ -426,7 +513,7 @@ async def runContractClauseExtractionGuarded(
     catalogId: int,
     llmClient: BaseLlmClient | None = None,
     modelId: int | None = None,
-    extractedBy: str = DEFAULT_EXTRACTED_BY,
+    extractedBy: str | None = None,
 ) -> dict[str, Any] | None:
     """Worker 守卫包装器：吞**全部**异常记 warning 返回 None。
 
@@ -565,16 +652,14 @@ async def reviewContractClauseCandidate(
     _assertDecidable(candidate, decision)
     cleanedNote = _normalizeDecisionNote(note)
     beforeStatus = candidate.status
-    writeResult: ClauseGraphWriteResult | None = None
+    newStatus = (
+        CANDIDATE_STATUS_ACCEPTED
+        if decision == REVIEW_DECISION_ACCEPT
+        else CANDIDATE_STATUS_REJECTED
+    )
 
-    if decision == REVIEW_DECISION_ACCEPT:
-        writeResult = await _publishCandidate(session, candidate)
-        candidate.status = CANDIDATE_STATUS_ACCEPTED
-    else:
-        candidate.status = CANDIDATE_STATUS_REJECTED
-    candidate.reviewed_by = reviewerId
-    candidate.reviewed_time = datetime.now(UTC)
-
+    # 审计放在**图写之前**：图写之后的任何异常只需处理 commit（已带补偿），
+    # 不会出现「图里有 Clause、审计/DB 未提交」的孤儿。
     await _audit.record(
         session,
         entity_type=AUDIT_ENTITY_CANDIDATE,
@@ -584,11 +669,18 @@ async def reviewContractClauseCandidate(
         actor_departments=reviewerDepartments,
         before={"status": beforeStatus},
         after={
-            "status": candidate.status,
+            "status": newStatus,
             "reviewedBy": reviewerId,
             "decisionNote": cleanedNote,
         },
     )
+    candidate.status = newStatus
+    candidate.reviewed_by = reviewerId
+    candidate.reviewed_time = datetime.now(UTC)
+
+    writeResult: ClauseGraphWriteResult | None = None
+    if decision == REVIEW_DECISION_ACCEPT:
+        writeResult = await _publishCandidate(session, candidate)
     await _commitReviewOrCompensate(session, writeResult)
     await session.refresh(candidate)
     return candidate

@@ -56,9 +56,15 @@ class ClauseGraphWriteResult:
     wasPreExisting: bool
 
 
-def clauseGraphKey(documentId: str, clauseNo: str | None, candidateId: int) -> str:
-    """Clause 节点 key：同文档同条款重复发布 ⇒ 同 key（MERGE 幂等）。"""
-    return f"{documentId}:{clauseNo or candidateId}"
+def clauseGraphKey(
+    documentId: str, versionId: int, clauseNo: str | None, candidateId: int
+) -> str:
+    """Clause 节点 key：``{document_id}:v{version_id}:{clause_no or candidate.id}``。
+
+    带版本段（设计稿「同文档同条款多版本 = 多节点（版本区分）」）——
+    否则新版本复核会把旧版本的证据节点覆盖成新锚点，旧版本事实被篡改。
+    """
+    return f"{documentId}:v{versionId}:{clauseNo or candidateId}"
 
 
 def buildClauseGraphPayload(
@@ -71,7 +77,9 @@ def buildClauseGraphPayload(
     return ClauseGraphPayload(
         documentId=documentId,
         documentName=documentName,
-        key=clauseGraphKey(documentId, candidate.clause_no, candidate.id),
+        key=clauseGraphKey(
+            documentId, candidate.version_id, candidate.clause_no, candidate.id
+        ),
         title=candidate.title,
         versionId=candidate.version_id,
         pageNumber=candidate.page_number,

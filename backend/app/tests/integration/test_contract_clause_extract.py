@@ -38,6 +38,8 @@ from app.domain.models import DocumentCatalog, LlmConfig, SessionTokenUsage
 from app.infrastructure import database as dbModule
 from app.infrastructure.llm.base_client import LlmMessage, LlmResponse
 from app.services.contract_clause_service import (
+    EXTRACTION_MAX_TOKENS,
+    MAX_PROMPT_BLOCKS,
     ContractClauseService,
     extractContractClauses,
     runContractClauseExtractionGuarded,
@@ -185,14 +187,21 @@ def _stubWorkerPipeline(monkeypatch: pytest.MonkeyPatch, *, indexRunId: int) -> 
     return order
 
 
-async def _seedLlmConfig(factory: Any) -> int:
+async def _seedLlmConfig(
+    factory: Any,
+    *,
+    modelName: str = _MODEL_NAME,
+    isActive: bool = True,
+    maxInputTokens: int = 8000,
+) -> int:
     async with factory() as session:
         config = LlmConfig(
-            model_name=_MODEL_NAME,
+            model_name=modelName,
             provider="openai",
             cost_per_1k_input=Decimal("0.003"),
             cost_per_1k_output=Decimal("0.006"),
-            is_active=True,
+            is_active=isActive,
+            max_input_tokens=maxInputTokens,
         )
         session.add(config)
         await session.commit()
@@ -207,6 +216,8 @@ async def _seedDocument(
     published: bool = True,
     withParseRun: bool = True,
     blocks: list[tuple[str, int | None, str]] | None = None,
+    aiContextEnabled: bool = True,
+    versionCreatedBy: str | None = None,
 ) -> SimpleNamespace:
     """直插 catalog/version/parse_run/blocks/index_run（真实 PG）。"""
     blockSpecs = blocks or [
@@ -218,6 +229,7 @@ async def _seedDocument(
             document_id=documentId,
             document_name=f"{documentId}.pdf",
             document_type=documentType,
+            ai_context_enabled=aiContextEnabled,
         )
         session.add(catalog)
         await session.flush()
@@ -228,6 +240,7 @@ async def _seedDocument(
             version_label="v1.0",
             source_key=f"s3://qa-knowledge-sources/{documentId}.pdf",
             status="PUBLISHED",
+            created_by=versionCreatedBy,
         )
         session.add(version)
         await session.flush()
@@ -593,6 +606,9 @@ async def test_successful_extraction_persists_full_anchored_candidate(client: An
     assert row.confidence == pytest.approx(0.9)
     assert row.llm_model == _MODEL_NAME
     assert row.extracted_by == "user:reviewer-trigger"
+    assert fake.kwargs[0]["maxTokens"] == EXTRACTION_MAX_TOKENS, (
+        "抽取必须显式限制输出 token（防用户触发的无限花费）"
+    )
     assert len(row.content_hash) == 64
     int(row.content_hash, 16)  # 合法 SHA-256 hex
     assert row.evidence_refs == [
@@ -704,3 +720,163 @@ async def test_llm_error_raises_in_service_but_not_in_worker_guard(client: Any, 
             await session.execute(select(func.count()).select_from(ContractClauseCandidate))
         ).scalar_one()
     assert count == 0
+
+
+# ---------------------------------------------------------------------------
+# 终审修复：四眼来源 / AI 上下文闸 / prompt 有界 / 模型可用性
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.integration
+async def test_extracted_by_comes_from_version_creator(client: Any, factory: Any) -> None:
+    """I-1：extracted_by = 抽取版本行的 document_version.created_by。"""
+    doc = await _seedDocument(factory, versionCreatedBy="alice")
+    modelId = await _seedLlmConfig(factory)
+    fake = _FakeLlm(_response(_clause()))
+
+    await extractContractClauses(
+        factory, catalogId=doc.catalogId, llmClient=fake, modelId=modelId
+    )
+
+    [row] = await _candidates(factory, doc.versionId)
+    assert row.extracted_by == "alice", "四眼输入必须取真实上传人，否则永远等于 system"
+
+
+@pytest.mark.integration
+async def test_extracted_by_falls_back_to_system(client: Any, factory: Any) -> None:
+    """I-1：版本无 created_by ⇒ 回落 system:document-worker。"""
+    doc = await _seedDocument(factory)
+    modelId = await _seedLlmConfig(factory)
+    fake = _FakeLlm(_response(_clause()))
+
+    await extractContractClauses(
+        factory, catalogId=doc.catalogId, llmClient=fake, modelId=modelId
+    )
+
+    [row] = await _candidates(factory, doc.versionId)
+    assert row.extracted_by == "system:document-worker"
+
+
+@pytest.mark.integration
+async def test_ai_context_disabled_skips_without_llm_call(
+    client: Any, factory: Any
+) -> None:
+    """I-6：ai_context_enabled=False ⇒ 不调 LLM（数据出境闸）。"""
+    doc = await _seedDocument(factory, aiContextEnabled=False)
+    modelId = await _seedLlmConfig(factory)
+    fake = _FakeLlm(_response(_clause()))
+
+    result = await extractContractClauses(
+        factory, catalogId=doc.catalogId, llmClient=fake, modelId=modelId
+    )
+
+    assert result == {"extracted": 0, "rejected": 0, "skipped": "AI_CONTEXT_DISABLED"}
+    assert fake.calls == []
+    assert await _candidates(factory, doc.versionId) == []
+
+
+@pytest.mark.integration
+async def test_too_many_blocks_skips_without_llm_call(client: Any, factory: Any) -> None:
+    """I-4：块数超 MAX_PROMPT_BLOCKS ⇒ skipped=PROMPT_TOO_LARGE，0 次调用。"""
+    blocks = [
+        (f"b_1_{index:04d}", 1, f"第{index}条 内容。")
+        for index in range(MAX_PROMPT_BLOCKS + 1)
+    ]
+    doc = await _seedDocument(factory, blocks=blocks)
+    modelId = await _seedLlmConfig(factory)
+    fake = _FakeLlm(_response(_clause()))
+
+    result = await extractContractClauses(
+        factory, catalogId=doc.catalogId, llmClient=fake, modelId=modelId
+    )
+
+    assert result == {"extracted": 0, "rejected": 0, "skipped": "PROMPT_TOO_LARGE"}
+    assert fake.calls == []
+
+
+@pytest.mark.integration
+async def test_too_many_prompt_chars_skips_without_llm_call(
+    client: Any, factory: Any
+) -> None:
+    """I-4：总字符超 MAX_PROMPT_CHARS ⇒ skipped=PROMPT_TOO_LARGE，0 次调用。"""
+    # 每块 4000 字（buildClauseBlockFacts 的单块截断上限）× 20 = 80000 > 60000
+    blocks = [
+        (f"b_1_{index:04d}", 1, "x" * 4000) for index in range(20)
+    ]
+    doc = await _seedDocument(factory, blocks=blocks)
+    modelId = await _seedLlmConfig(factory)
+    fake = _FakeLlm(_response(_clause()))
+
+    result = await extractContractClauses(
+        factory, catalogId=doc.catalogId, llmClient=fake, modelId=modelId
+    )
+
+    assert result == {"extracted": 0, "rejected": 0, "skipped": "PROMPT_TOO_LARGE"}
+    assert fake.calls == []
+
+
+@pytest.mark.integration
+async def test_prompt_estimate_over_model_max_input_skips(
+    client: Any, factory: Any
+) -> None:
+    """I-4：估算 token 超 LlmConfig.max_input_tokens ⇒ 跳过，0 次调用。"""
+    doc = await _seedDocument(
+        factory, blocks=[("b_1_0001", 1, "x" * 300)]
+    )
+    modelId = await _seedLlmConfig(factory, maxInputTokens=10)
+    fake = _FakeLlm(_response(_clause()))
+
+    result = await extractContractClauses(
+        factory, catalogId=doc.catalogId, llmClient=fake, modelId=modelId
+    )
+
+    assert result == {"extracted": 0, "rejected": 0, "skipped": "PROMPT_TOO_LARGE"}
+    assert fake.calls == []
+
+
+@pytest.mark.integration
+async def test_unavailable_lower_id_config_falls_through_to_next(
+    client: Any, factory: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """I-5：id 小的配置无 key ⇒ 继续尝试 id 大的可用配置。"""
+    doc = await _seedDocument(factory)
+    badId = await _seedLlmConfig(factory, modelName="contract-bad-model")
+    await _seedLlmConfig(factory, modelName="contract-good-model")
+    fake = _FakeLlm(_response(_clause()), modelName="contract-good-model")
+
+    def fakeCreate(self: Any, config: Any) -> Any:
+        if config.id == badId:
+            raise LlmClientError("no key")
+        return fake
+
+    monkeypatch.setattr(ContractClauseService, "_createClient", fakeCreate)
+
+    result = await extractContractClauses(
+        factory, catalogId=doc.catalogId, modelId=None
+    )
+
+    assert result == {"extracted": 1, "rejected": 0, "skipped": None}
+    assert fake.calls, "必须落到可用配置，而不是静默空页"
+
+
+@pytest.mark.integration
+async def test_all_configs_unavailable_raises_and_guard_swallows(
+    client: Any, factory: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """I-5：全部 active 配置不可用 ⇒ 服务抛 LlmClientError，守卫吞成 None。"""
+    doc = await _seedDocument(factory)
+    await _seedLlmConfig(factory, modelName="contract-unavailable-1")
+    await _seedLlmConfig(factory, modelName="contract-unavailable-2")
+
+    def fakeCreate(self: Any, config: Any) -> Any:
+        raise LlmClientError("no key")
+
+    monkeypatch.setattr(ContractClauseService, "_createClient", fakeCreate)
+
+    with pytest.raises(LlmClientError):
+        await extractContractClauses(factory, catalogId=doc.catalogId)
+
+    guarded = await runContractClauseExtractionGuarded(
+        factory, catalogId=doc.catalogId
+    )
+    assert guarded is None, "守卫仍须吞异常（发布管线不因抽取失败而死）"

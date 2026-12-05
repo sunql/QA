@@ -144,7 +144,13 @@ async def _appendClauseEvidence(
     ``session`` 必须是可执行查询的会话才继续：unit 作用域的 facade 用例传的是
     占位对象（不碰库）⇒ 这里先判 ``execute`` 能力，**避免为了读图而先连 Neo4j**
     （unit 作用域没有测试图实例隔离，不该有任何图侧连接）。
+
+    **entity_filter fail-closed**：Clause 节点没有实体键，无法按请求侧实体收窄；
+    只要 ``entity_filter is not None``（含空元组 = 收窄到空）就跳过条款证据，
+    绝不做「忽略收窄、返回任意匹配文档条款」的 fail-open。
     """
+    if inp.entity_filter is not None:
+        return
     remaining = inp.top_k - len(evidence)
     if remaining <= 0 or not hasattr(inp.session, "execute"):
         return

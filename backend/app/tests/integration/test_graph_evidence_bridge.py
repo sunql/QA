@@ -147,7 +147,11 @@ def _release() -> ResolvedRelease:
 
 
 def _routeInput(
-    session: Any, *, question: str = _CLAUSE_QUESTION, maxLevel: str = "L1"
+    session: Any,
+    *,
+    question: str = _CLAUSE_QUESTION,
+    maxLevel: str = "L1",
+    entityFilter: tuple[str, ...] | None = None,
 ) -> RouteInput:
     return RouteInput(
         question=question,
@@ -162,6 +166,7 @@ def _routeInput(
         ),
         top_k=8,
         session=session,
+        entity_filter=entityFilter,
     )
 
 
@@ -525,3 +530,37 @@ async def test_delete_document_survives_neo4j_unavailable(
 
     async with factory() as session:
         assert await session.get(DocumentCatalog, catalogId) is None
+
+
+# ---------------------------------------------------------------------------
+# C-1：entity_filter 收窄 ⇒ 条款证据 fail-closed
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("entityFilter", [(), ("SUPPLIER",)])
+async def test_entity_filter_skips_clause_evidence_and_graph_read(
+    client: Any, factory: Any, monkeypatch: pytest.MonkeyPatch, entityFilter: tuple[str, ...]
+) -> None:
+    """I-C1：entity_filter 非 None（含空元组）⇒ 不读图、不返回条款证据。
+
+    Clause 节点没有实体键，无法按 filter 收窄 ⇒ 必须 fail-closed 跳过，
+    不得「忽略收窄、返回任意匹配文档的条款」（空交集 fail-open）。
+    """
+    documentId = "DOC-BRIDGE-FILTERED"
+    await _seedCatalog(factory, documentId=documentId, securityLevel="L1")
+    _seedClauseNode(documentId, key=f"{documentId}:v7:5.2")
+
+    calls: list[int] = []
+
+    def spyListClauseNodes(limit: int = 500) -> list[dict[str, Any]]:
+        calls.append(limit)
+        return []
+
+    monkeypatch.setattr(neo4j, "listClauseNodes", spyListClauseNodes)
+
+    async with factory() as session:
+        outcome = await runGraphRoute(_routeInput(session, entityFilter=entityFilter))
+
+    assert [item for item in outcome.evidence if item.kind == "CLAUSE"] == []
+    assert calls == [], "entity_filter 非 None 时不得触发图读取"

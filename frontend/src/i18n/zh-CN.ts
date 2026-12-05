@@ -198,7 +198,8 @@ export const zhCN = {
     procurementChase: "催货单",
     workflowInstances: "工作流实例",
     workflowApprovals: "待办审批",
-    workflowDefinitions: "工作流定义"
+    workflowDefinitions: "工作流定义",
+    contractClauses: "合同条款复核"
   }
 },
   retrievalEval: {
@@ -4025,6 +4026,31 @@ export const zhCN = {
     rollbackExplain: "回滚会以该历史快照为内容**新建一个副本版本**，不会复用旧版本号。",
     newVersion: "新版本号",
     rollbackVersionHint: "给这次回滚副本起一个新版本号，便于在版本历史中识别"
+  },
+  contractClauses: {
+    title: "合同条款候选复核",
+    forbidden: "合同条款候选属于治理数据，仅管理员可查看与复核。",
+    loadFailed: "加载条款候选失败",
+    allStatuses: "全部状态",
+    clauseNo: "条款号",
+    clauseTitle: "标题",
+    clauseType: "类型",
+    pageNumber: "页码",
+    pageLabel: "第 {page} 页",
+    confidence: "置信度",
+    status: "状态",
+    reviewedBy: "复核人",
+    source: "原始文档",
+    openSource: "原文",
+    actions: "操作",
+    accept: "确认",
+    reject: "拒绝",
+    acceptTitle: "确认条款候选",
+    rejectTitle: "拒绝条款候选",
+    submitAccept: "确认条款",
+    submitReject: "拒绝条款",
+    notePlaceholder: "可选：填写复核备注（仅记入审计）",
+    reviewed: "复核结果已保存"
   },
   discoveryReview: {
     title: "发现评审（G5 签收）",

@@ -76,6 +76,7 @@ import WorkflowDefinitionsPage from "./pages/WorkflowDefinitionsPage";
 import DocumentsPage from "./pages/DocumentsPage";
 import DictionaryConfigPage from "./pages/DictionaryConfigPage";
 import WorkInstructionReviewPage from "./pages/WorkInstructionReviewPage";
+import ContractClauseReviewPage from "./pages/ContractClauseReviewPage";
 import RetrievalEvalPage from "./pages/RetrievalEvalPage";
 import OntologyPropertyAdminPage from "./pages/OntologyPropertyAdminPage";
 import { setMessageApi } from "./api/client";
@@ -189,6 +190,8 @@ export default function App() {
           path="documents/workbook-review/:catalogId"
           element={<WorkInstructionReviewPage />}
         />
+        {/* 批 4a：合同条款候选复核（admin-only 列表 + 确认/拒绝）。 */}
+        <Route path="contract-clauses" element={<ContractClauseReviewPage />} />
         <Route path="retrieval-evals" element={<RetrievalEvalPage />} />
         <Route path="ontology-properties" element={<OntologyPropertyAdminPage />} />
         <Route path="semantic-release" element={<SemanticReleasePage />} />

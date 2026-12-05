@@ -152,7 +152,9 @@ class _OcrState:
     engineConfigured: bool
     engineDown: bool = False
     ocrCalls: int = 0
-    bySha: dict[str, str | None] = field(default_factory=dict)
+    #: sha → (attempted, text)。attempted=True 保证「exactly once」：
+    #: text None = 失败（重复放置直接 FAILED，不再调用）；"" = 成功但无文本。
+    bySha: dict[str, tuple[bool, str | None]] = field(default_factory=dict)
 
 
 def _sha256(data: bytes) -> str:
@@ -169,7 +171,8 @@ def _edgeSize(data: bytes) -> tuple[int, int] | None:
     try:
         with Image.open(io.BytesIO(data)) as image:
             return image.size
-    except Exception:  # noqa: BLE001 —— 坏图按跳过处理
+    except Exception as exc:  # noqa: BLE001 —— 坏图无法测尺寸，调用方仍尝试 OCR
+        logger.warning("图片尺寸解析失败（将仍尝试 OCR）：%r", exc)
         return None
 
 
@@ -184,22 +187,38 @@ def _storeMedia(data: bytes, mime: str, sha: str) -> str | None:
         return None
 
 
+def _cachedOcr(state: _OcrState, sha: str) -> tuple[str, str | None, str | None] | None:
+    """已尝试过的 sha 直接复用结论（成功/空文本/失败），保证 exactly once。"""
+    cached = state.bySha.get(sha)
+    if cached is None:
+        return None
+    text = cached[1]
+    if text is None:
+        return "FAILED", "ocr_failed", None
+    return "DONE", None, text
+
+
 async def _resolveOcr(
     obj: ImageObject, sha: str, dims: tuple[int, int] | None,
     settings, state: _OcrState,
 ) -> tuple[str, str | None, str | None]:
     """单图 OCR 决策：返回 (status, skipReason, text)。
 
-    失败语义分层：引擎级不可达 ⇒ 熔断剩余；单图失败 ⇒ 仅该图 FAILED。
+    顺序：尺寸 → sha 缓存 → 熔断 → 预算 → 调用。缓存先于熔断，
+    保证「先成功、后连接失败」时同 sha 重复放置仍能拿到既有结论。
+
+    失败语义分层：``OcrImageError``（单图 4xx/坏 payload）仅该图 FAILED
+    并继续；基类连接级失败才置 ``engineDown`` 熔断剩余。
     """
     if not state.engineConfigured:
         return "SKIPPED", "no_engine", None
     if dims is not None and min(dims) < MIN_IMAGE_EDGE_PX:
         return "SKIPPED", "too_small", None
+    cached = _cachedOcr(state, sha)
+    if cached is not None:
+        return cached
     if state.engineDown:
         return "SKIPPED", "engine_unavailable", None
-    if sha in state.bySha:
-        return "DONE", None, state.bySha[sha]
     if state.ocrCalls >= MAX_OCR_IMAGES_PER_DOC:
         return "SKIPPED", "budget", None
     state.ocrCalls += 1
@@ -208,16 +227,19 @@ async def _resolveOcr(
             obj.imageBytes, url=settings.parseEngineUrl,
             timeoutS=settings.parsePageTimeoutS,
         )
-        state.bySha[sha] = text
+        state.bySha[sha] = (True, text)
         return "DONE", None, text
+    except OcrImageError as exc:
+        # 必须排在 EngineUnavailableError 之前：OcrImageError 是它的子类。
+        state.bySha[sha] = (True, None)
+        logger.warning("图片 OCR 失败（sha=%s）：%r", sha, exc)
+        return "FAILED", "ocr_failed", None
     except EngineUnavailableError as exc:
         state.engineDown = True
         logger.warning("图片 OCR 引擎不可达，熔断剩余图片：%r", exc)
         return "SKIPPED", "engine_unavailable", None
-    except OcrImageError as exc:
-        logger.warning("图片 OCR 失败（sha=%s）：%r", sha, exc)
-        return "FAILED", "ocr_failed", None
     except Exception as exc:  # noqa: BLE001 —— OCR 失败不毁文档
+        state.bySha[sha] = (True, None)
         logger.warning("图片 OCR 异常（sha=%s）：%r", sha, exc)
         return "FAILED", "ocr_failed", None
 
@@ -238,13 +260,33 @@ def _imageBlock(obj: ImageObject, text: str, sha: str) -> TextBlock:
     )
 
 
+def _dedupePlacements(images: list[ImageObject]) -> list[ImageObject]:
+    """按 (pageNumber, objectOrdinal) 去重：重复放置只保留第一份。
+
+    提前丢弃可避免落表时撞 ``uq_document_image_placement`` 整批回滚。
+    """
+    seen: set[tuple[int, int]] = set()
+    unique: list[ImageObject] = []
+    for obj in images:
+        key = (obj.pageNumber, obj.objectOrdinal)
+        if key in seen:
+            logger.warning(
+                "重复图片放置已忽略（page=%s, ordinal=%s）",
+                obj.pageNumber, obj.objectOrdinal,
+            )
+            continue
+        seen.add(key)
+        unique.append(obj)
+    return unique
+
+
 async def processImages(*, images: list[ImageObject], settings) -> ImageProcessingResult:
     """去重 OCR + 预算 + 存储 + 产块；不落表（落表在 persistImageObjects）。"""
     blocks: list = []
     placements: list[ImagePlacement] = []
     state = _OcrState(engineConfigured=bool(getattr(settings, "parseEngineUrl", "")))
 
-    for obj in images:
+    for obj in _dedupePlacements(images):
         sha = _sha256(obj.imageBytes)
         dims = _edgeSize(obj.imageBytes)
         mediaKey = _storeMedia(obj.imageBytes, obj.mime, sha)

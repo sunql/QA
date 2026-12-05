@@ -83,7 +83,10 @@ async def test_budget_caps_ocr_calls(ocrStub, monkeypatch):
 async def test_engine_unavailable_circuit_breaks(monkeypatch):
     from app.services.parse_engine_client import EngineUnavailableError
 
-    async def _down(*_a, **_k):
+    calls: list[bytes] = []
+
+    async def _down(imageBytes, **_k):
+        calls.append(imageBytes)
         raise EngineUnavailableError("down")
 
     monkeypatch.setattr(svc, "ocrImage", _down)
@@ -91,9 +94,110 @@ async def test_engine_unavailable_circuit_breaks(monkeypatch):
     objects = [svc.ImageObject(1, i, None, _png(color=(i, i, i)), "image/png", "pptx")
                for i in range(1, 4)]
     result = await svc.processImages(images=objects, settings=_Settings())
+    assert len(calls) == 1  # 熔断后剩余图片不再尝试
     assert len(result.blocks) == 0
     assert {p.ocrStatus for p in result.placements} == {"SKIPPED"}
     assert {p.ocrSkipReason for p in result.placements} == {"engine_unavailable"}
+
+
+async def test_single_image_ocr_error_does_not_circuit(monkeypatch):
+    from app.services.parse_engine_client import OcrImageError
+
+    calls: list[bytes] = []
+
+    async def _ocr(imageBytes, **_k):
+        calls.append(imageBytes)
+        if len(calls) == 2:
+            raise OcrImageError("bad image")
+        return "识别文字"
+
+    monkeypatch.setattr(svc, "ocrImage", _ocr)
+    monkeypatch.setattr(svc, "putSourceObject", lambda key, data, mime: key)
+    objects = [svc.ImageObject(1, i, None, _png(color=(i, i, i)), "image/png", "pptx")
+               for i in range(1, 4)]
+    result = await svc.processImages(images=objects, settings=_Settings())
+    assert len(calls) == 3  # 单图失败不熔断，第 3 张仍 OCR
+    assert [p.ocrStatus for p in result.placements] == ["DONE", "FAILED", "DONE"]
+    assert result.placements[1].ocrSkipReason == "ocr_failed"
+    assert len(result.blocks) == 2
+
+
+async def test_cached_sha_beats_engine_down(monkeypatch):
+    from app.services.parse_engine_client import EngineUnavailableError
+
+    calls: list[bytes] = []
+    shared = _png(color=(1, 1, 1))
+    other = _png(color=(2, 2, 2))
+
+    async def _ocr(imageBytes, **_k):
+        calls.append(imageBytes)
+        if len(calls) == 2:
+            raise EngineUnavailableError("down")
+        return "缓存文字"
+
+    monkeypatch.setattr(svc, "ocrImage", _ocr)
+    monkeypatch.setattr(svc, "putSourceObject", lambda key, data, mime: key)
+    objects = [
+        svc.ImageObject(1, 1, None, shared, "image/png", "pptx"),
+        svc.ImageObject(1, 2, None, other, "image/png", "pptx"),
+        svc.ImageObject(2, 1, None, shared, "image/png", "pptx"),
+    ]
+    result = await svc.processImages(images=objects, settings=_Settings())
+    assert len(calls) == 2
+    assert [p.ocrStatus for p in result.placements] == ["DONE", "SKIPPED", "DONE"]
+    assert result.placements[2].ocrSkipReason is None
+    assert len(result.blocks) == 2
+
+
+async def test_failed_sha_is_cached_and_not_retried(monkeypatch):
+    from app.services.parse_engine_client import OcrImageError
+
+    calls: list[bytes] = []
+
+    async def _ocr(imageBytes, **_k):
+        calls.append(imageBytes)
+        raise OcrImageError("bad image")
+
+    monkeypatch.setattr(svc, "ocrImage", _ocr)
+    monkeypatch.setattr(svc, "putSourceObject", lambda key, data, mime: key)
+    png = _png()
+    objects = [
+        svc.ImageObject(1, 1, None, png, "image/png", "pptx"),
+        svc.ImageObject(2, 1, None, png, "image/png", "pptx"),
+    ]
+    result = await svc.processImages(images=objects, settings=_Settings())
+    assert len(calls) == 1  # 失败 sha 也 exactly once
+    assert [p.ocrStatus for p in result.placements] == ["FAILED", "FAILED"]
+    assert {p.ocrSkipReason for p in result.placements} == {"ocr_failed"}
+
+
+async def test_storage_failure_keeps_row_without_media_key(ocrStub, monkeypatch):
+    import hashlib
+
+    def _boom(key, data, mime):
+        raise RuntimeError("s3 down")
+
+    monkeypatch.setattr(svc, "putSourceObject", _boom)
+    png = _png()
+    result = await svc.processImages(
+        images=[svc.ImageObject(1, 1, None, png, "image/png", "pptx")],
+        settings=_Settings(),
+    )
+    placement = result.placements[0]
+    assert placement.mediaKey is None
+    assert placement.mediaSha256 == hashlib.sha256(png).hexdigest()
+    assert len(result.blocks) == 1  # OCR 与证据行不受存储失败影响
+
+
+async def test_duplicate_placement_key_kept_once(ocrStub):
+    png = _png()
+    duplicate = svc.ImageObject(1, 1, None, png, "image/png", "pptx")
+    result = await svc.processImages(
+        images=[duplicate, duplicate], settings=_Settings(),
+    )
+    assert len(result.placements) == 1
+    assert len(result.blocks) == 1
+    assert len(ocrStub) == 1
 
 
 async def test_persist_links_block_id_by_locator(client, factory):

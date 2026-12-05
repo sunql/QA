@@ -53,3 +53,12 @@ BUSINESS_RELATION_TYPES = frozenset(
         "HAS_CLAUSE",
     }
 )
+
+# 事实节点 label（批 5a）：**业务事实**，跨文档共享（同一事实多份文档 ⇒ 同一节点）。
+# 与业务实体（BUSINESS_ENTITY_LABELS）**物理分离**：事实不是供应商/合同目录那类实体。
+FACT_LABELS = frozenset({"Fact"})
+
+# 事实证据关系（批 5a）：(:Contract 文档锚点)-[EVIDENCED_BY]->(:Fact)
+# 证据边承载**文档维度**锚点（documentId/versionId/pageNumber/blockIds/evidenceHash）⇒
+# 撤回一份文档 = 删该文档的证据边，事实节点与其他证据保留。
+FACT_RELATION_TYPES = frozenset({"EVIDENCED_BY"})

@@ -19,6 +19,8 @@ from app.domain.enums import ClassRelationType
 from app.domain.graph_allowlist import (
     BUSINESS_ENTITY_LABELS,
     BUSINESS_RELATION_TYPES,
+    FACT_LABELS,
+    FACT_RELATION_TYPES,
 )
 
 logger = logging.getLogger(__name__)
@@ -1144,3 +1146,150 @@ def getBusinessNode(label: str, key: str) -> dict[str, Any] | None:
     with driver.session() as session:
         records = list(session.run(cql, key=key))
         return dict(records[0]) if records else None
+
+
+# =============================================================================
+# Fact graph operations（批 5a：多证据 / 撤回语义）
+# =============================================================================
+#
+# 模型：(:Contract {key: document_id})-[EVIDENCED_BY {documentId, versionId,
+#       pageNumber, blockIds, evidenceHash}]->(:Fact {key: factKey, ...})。
+# 事实节点跨文档共享；证据边承载文档锚点 ⇒ 撤回一份文档只删该文档的证据边。
+# label / 关系类型走 domain 白名单（CQL 不可参数化）。
+
+_FACT_LABEL = "Fact"
+_EVIDENCE_REL = "EVIDENCED_BY"
+_MAX_FACT_LIST_LIMIT = 500
+
+
+def _assertFactLabel(label: str) -> None:
+    """事实节点 label 白名单校验（CQL 拼接前置防御）。"""
+    if label not in FACT_LABELS:
+        raise ValueError(f"label {label!r} not in FACT_LABELS")
+
+
+def _assertFactRelation(relType: str) -> None:
+    """事实证据关系类型白名单校验（CQL 拼接前置防御）。"""
+    if relType not in FACT_RELATION_TYPES:
+        raise ValueError(f"relation {relType!r} not in FACT_RELATION_TYPES")
+
+
+def upsertFactNode(
+    factKey: str, *, name: str | None, factType: str,
+    properties: dict[str, Any] | None = None,
+) -> None:
+    """按 factKey 幂等 upsert 事实节点（MERGE）。属性为 None 时行为与既有节点一致。"""
+    _assertFactLabel(_FACT_LABEL)
+    driver = getDriver()
+    cql = f"""
+        MERGE (f:{_FACT_LABEL} {{key: $key}})
+        SET f.name = $name, f.factType = $factType, f += $props
+        RETURN f
+    """
+    with driver.session() as session:
+        session.run(cql, key=factKey, name=name, factType=factType, props=properties or {})
+
+
+def linkFactEvidence(
+    factKey: str, *, documentId: str, documentLabel: str, documentKey: str,
+    evidence: dict[str, Any],
+) -> None:
+    """写证据边（文档 → 事实）并把事实的 ``evidenceCount`` +1。
+
+    边属性承载文档维度锚点（documentId/versionId/pageNumber/blockIds/evidenceHash）。
+    计数用「边新建才 +1」语义（MERGE ... ON CREATE SET f.evidenceCount = ...）⇒
+    重复写同一条证据不重复计数。
+    """
+    _assertFactLabel(_FACT_LABEL)
+    _assertFactRelation(_EVIDENCE_REL)
+    _assertBusinessLabel(documentLabel)
+    driver = getDriver()
+    cql = f"""
+        MERGE (d:BusinessEntity:{documentLabel} {{key: $documentKey}})
+        MERGE (f:{_FACT_LABEL} {{key: $factKey}})
+        MERGE (d)-[e:{_EVIDENCE_REL}]->(f)
+        ON CREATE SET f.evidenceCount = coalesce(f.evidenceCount, 0) + 1
+        SET e += $evidence, e.documentId = $documentId
+        RETURN f
+    """
+    with driver.session() as session:
+        session.run(
+            cql, factKey=factKey, documentKey=documentKey, documentId=documentId,
+            evidence=evidence or {},
+        )
+
+
+def deleteEvidenceByDocument(documentId: str) -> int:
+    """撤回一份文档的证据：删该文档的 EVIDENCED_BY 边，事实计数 −1，归零删事实。
+
+    幂等：重复调用不再改变计数（不会变负）。
+    """
+    _assertFactLabel(_FACT_LABEL)
+    _assertFactRelation(_EVIDENCE_REL)
+    if not isinstance(documentId, str) or not documentId.strip():
+        raise ValueError("documentId must be a non-empty string")
+    driver = getDriver()
+    cql = f"""
+        MATCH (d)-[e:{_EVIDENCE_REL}]->(f:{_FACT_LABEL})
+        WHERE e.documentId = $documentId
+        WITH d, e, f, count(e) AS removed
+        DELETE e
+        SET f.evidenceCount = coalesce(f.evidenceCount, 0) - removed
+        WITH f
+        WHERE coalesce(f.evidenceCount, 0) <= 0
+        DETACH DELETE f
+        RETURN count(f) AS deletedFacts
+    """
+    with driver.session() as session:
+        record = session.run(cql, documentId=documentId).single()
+        return int(record["deletedFacts"]) if record else 0
+
+
+def listFacts(limit: int = 500) -> list[dict]:
+    """读事实节点及其证据列表（每行 = 一个事实 + evidence 列表）。"""
+    _assertFactLabel(_FACT_LABEL)
+    _assertFactRelation(_EVIDENCE_REL)
+    bounded = max(1, min(int(limit), _MAX_FACT_LIST_LIMIT))
+    driver = getDriver()
+    cql = f"""
+        MATCH (f:{_FACT_LABEL})
+        OPTIONAL MATCH (d)-[e:{_EVIDENCE_REL}]->(f)
+        WITH f, collect({{documentId: e.documentId, versionId: e.versionId,
+                         pageNumber: e.pageNumber, blockIds: e.blockIds,
+                         evidenceHash: e.evidenceHash}}) AS evidences
+        RETURN f.key AS key, f.name AS name, f.factType AS factType,
+               f.clauseType AS clauseType, f.amount AS amount,
+               f.date AS date, f.counterparty AS counterparty,
+               f.evidenceCount AS evidenceCount, evidences
+        LIMIT $limit
+    """
+    with driver.session() as session:
+        return [dict(record) for record in session.run(cql, limit=bounded)]
+
+
+def deleteFactNode(factKey: str) -> int:
+    """删除单个事实节点（DETACH DELETE，连带其证据边）；返回删除数（补偿用）。"""
+    _assertFactLabel(_FACT_LABEL)
+    driver = getDriver()
+    cql = f"""
+        MATCH (f:{_FACT_LABEL} {{key: $key}})
+        DETACH DELETE f
+        RETURN count(f) AS deleted
+    """
+    with driver.session() as session:
+        record = session.run(cql, key=factKey).single()
+        return int(record["deleted"]) if record else 0
+
+
+def getFactNode(factKey: str) -> dict | None:
+    """按 factKey 读事实节点属性（None = 不存在）。"""
+    _assertFactLabel(_FACT_LABEL)
+    driver = getDriver()
+    cql = f"""
+        MATCH (f:{_FACT_LABEL} {{key: $key}})
+        RETURN f.key AS key, f.name AS name, f.factType AS factType,
+               f.evidenceCount AS evidenceCount
+    """
+    with driver.session() as session:
+        record = session.run(cql, key=factKey).single()
+        return dict(record) if record else None

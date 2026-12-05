@@ -30,14 +30,15 @@ pytestmark = pytest.mark.integration
 _CLEAR_FACTS_CQL = "MATCH (f:Fact) DETACH DELETE f"
 
 
-def _evidence(documentId: str) -> dict:
+def _evidence(documentId: str, versionId: str | None = None) -> dict:
     """构造一条完整证据（含全部必填文档维度锚点）。"""
+    resolvedVersion = versionId or f"{documentId}-v1"
     return {
         "documentId": documentId,
-        "versionId": f"{documentId}-v1",
+        "versionId": resolvedVersion,
         "pageNumber": 1,
         "blockIds": [f"{documentId}-block-1"],
-        "evidenceHash": f"{documentId}-hash",
+        "evidenceHash": f"{documentId}-hash-{resolvedVersion}",
     }
 
 
@@ -96,6 +97,122 @@ def test_same_document_published_twice_counts_once() -> None:
     assert len(facts) == 1
     assert facts[0]["evidenceCount"] == 1
     assert len(facts[0]["evidences"]) == 1
+
+
+def test_same_document_different_versions_get_separate_evidence() -> None:
+    """证据边按 (documentId, versionId) 唯一：同文档多版本各自一条、count 各 +1。"""
+    factKey = "fact:versions"
+    neo4j.upsertFactNode(factKey, name="多版本事实", factType="CLAUSE")
+    for versionId in ("v1", "v2"):
+        neo4j.linkFactEvidence(
+            factKey,
+            documentId="doc-v",
+            documentLabel="Contract",
+            documentKey="doc-v",
+            evidence=_evidence("doc-v", versionId=versionId),
+        )
+
+    facts = neo4j.listFacts()
+    assert len(facts) == 1
+    assert facts[0]["evidenceCount"] == 2
+    assert {ev["versionId"] for ev in facts[0]["evidences"]} == {"v1", "v2"}
+
+
+def test_v2_first_then_v1_keeps_both_anchors() -> None:
+    """顺序无关：v2 先确认、v1 后确认不得把 v2 锚点回写成 v1。"""
+    factKey = "fact:version-order"
+    neo4j.upsertFactNode(factKey, name="顺序事实", factType="CLAUSE")
+    for versionId in ("v2", "v1"):
+        neo4j.linkFactEvidence(
+            factKey,
+            documentId="doc-order",
+            documentLabel="Contract",
+            documentKey="doc-order",
+            evidence=_evidence("doc-order", versionId=versionId),
+        )
+
+    facts = neo4j.listFacts()
+    assert facts[0]["evidenceCount"] == 2
+    assert {ev["versionId"] for ev in facts[0]["evidences"]} == {"v2", "v1"}
+    v2Evidence = neo4j.getFactEvidence(
+        factKey, documentId="doc-order", versionId="v2"
+    )
+    assert v2Evidence is not None
+    assert v2Evidence["versionId"] == "v2"
+
+
+def test_get_fact_evidence_returns_edge_or_none() -> None:
+    factKey = "fact:probe"
+    neo4j.upsertFactNode(factKey, name="探测事实", factType="CLAUSE")
+    neo4j.linkFactEvidence(
+        factKey,
+        documentId="doc-probe",
+        documentLabel="Contract",
+        documentKey="doc-probe",
+        evidence=_evidence("doc-probe", versionId="v1"),
+    )
+
+    found = neo4j.getFactEvidence(factKey, documentId="doc-probe", versionId="v1")
+    assert found is not None
+    assert found["documentId"] == "doc-probe"
+    assert found["evidenceHash"] == "doc-probe-hash-v1"
+    assert (
+        neo4j.getFactEvidence(factKey, documentId="doc-probe", versionId="v2")
+        is None
+    )
+
+
+def test_delete_fact_evidence_keeps_sibling_then_deletes_fact_when_empty() -> None:
+    _seedSharedFact()
+
+    assert (
+        neo4j.deleteFactEvidence(
+            "fact:shared", documentId="doc-a", versionId="doc-a-v1"
+        )
+        == 0
+    )
+    facts = neo4j.listFacts()
+    assert len(facts) == 1
+    assert facts[0]["evidenceCount"] == 1
+    assert {ev["documentId"] for ev in facts[0]["evidences"]} == {"doc-b"}
+
+    assert (
+        neo4j.deleteFactEvidence(
+            "fact:shared", documentId="doc-b", versionId="doc-b-v1"
+        )
+        == 1
+    )
+    assert neo4j.getFactNode("fact:shared") is None
+
+
+def test_delete_fact_evidence_is_idempotent() -> None:
+    _seedSharedFact()
+
+    neo4j.deleteFactEvidence("fact:shared", documentId="doc-a", versionId="doc-a-v1")
+    # 第二次删同一条边：无副作用、不抛、计数不变负
+    assert (
+        neo4j.deleteFactEvidence(
+            "fact:shared", documentId="doc-a", versionId="doc-a-v1"
+        )
+        == 0
+    )
+    facts = neo4j.listFacts()
+    assert facts[0]["evidenceCount"] == 1
+
+
+def test_upsert_fact_node_does_not_overwrite_existing_properties() -> None:
+    """后续候选不得改写既有事实的 name/属性（ON CREATE SET）。"""
+    neo4j.upsertFactNode(
+        "fact:stable", name="原名", factType="CLAUSE", properties={"amount": "100"}
+    )
+    neo4j.upsertFactNode(
+        "fact:stable", name="新名", factType="CLAUSE", properties={"amount": "200"}
+    )
+
+    node = neo4j.getFactNode("fact:stable")
+    assert node is not None
+    assert node["name"] == "原名"
+    assert node["amount"] == "100"
 
 
 def test_two_documents_same_fact_share_one_node() -> None:

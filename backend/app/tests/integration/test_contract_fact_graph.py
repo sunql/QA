@@ -1,6 +1,8 @@
 """批 5a T3：两文档同事实 ⇒ 1 个 Fact 节点 + 2 条证据边（真实 Neo4j 测试实例）。"""
 from __future__ import annotations
 
+import os
+
 import pytest
 
 from app.infrastructure import neo4j_client as neo4j
@@ -36,6 +38,15 @@ def _clearGraph() -> None:
         session.run(_CLEAR_FACTS_CQL)
 
 
+@pytest.fixture(scope="module", autouse=True)
+def requireNeo4j():
+    """未配置测试实例或不可达时跳过整个文件（照 T1 集成测试形态）。"""
+    if not os.environ.get("TEST_NEO4J_URI"):
+        pytest.skip("TEST_NEO4J_URI 未配置，跳过事实图集成测试")
+    if not neo4j.isNeo4jAvailable():
+        pytest.skip("Neo4j 不可达，跳过事实图集成测试")
+
+
 @pytest.fixture(autouse=True)
 def _cleanGraph():
     _clearGraph()
@@ -69,6 +80,20 @@ async def test_repeated_publish_same_document_does_not_double_count():
     await publishFactToGraph(payload)
     facts = neo4j.listFacts()
     assert len(facts) == 1 and facts[0]["evidenceCount"] == 1
+
+
+async def test_missing_clause_no_uses_candidate_ordinal():
+    """无条款号的同文档两候选 ⇒ 不同 factKey（证明 clauseOrdinal=candidate.id 已传入）。"""
+    a = buildFactGraphPayload(
+        _Candidate(id=101, clause_no=None), documentId="DOC-A", documentName="a",
+        documentType="CONTRACT",
+    )
+    b = buildFactGraphPayload(
+        _Candidate(id=102, clause_no=None), documentId="DOC-A", documentName="a",
+        documentType="CONTRACT",
+    )
+    assert a.factKey != b.factKey
+    assert a.factKey.startswith("doc-"), "无条款号 ⇒ 强制文档私有作用域"
 
 
 async def test_fact_key_differs_across_contracts():

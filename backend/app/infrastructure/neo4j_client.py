@@ -1154,7 +1154,8 @@ def getBusinessNode(label: str, key: str) -> dict[str, Any] | None:
 #
 # 模型：(:Contract {key: document_id})-[EVIDENCED_BY {documentId, versionId,
 #       pageNumber, blockIds, evidenceHash}]->(:Fact {key: factKey, ...})。
-# 事实节点跨文档共享；证据边承载文档锚点 ⇒ 撤回一份文档只删该文档的证据边。
+# 事实节点跨文档共享；证据边按 (documentId, versionId) 唯一（同文档多版本各自
+# 留证据）；证据边承载文档锚点 ⇒ 撤回一份文档只删该文档的证据边。
 # label / 关系类型走 domain 白名单（CQL 不可参数化）。
 
 _FACT_LABEL = "Fact"
@@ -1215,12 +1216,17 @@ def upsertFactNode(
     factKey: str, *, name: str | None, factType: str,
     properties: dict[str, Any] | None = None,
 ) -> None:
-    """按 factKey 幂等 upsert 事实节点（MERGE）。属性为 None 时行为与既有节点一致。"""
+    """按 factKey 幂等创建事实节点（MERGE + ``ON CREATE SET``）。
+
+    属性只在**首次创建**时写入：后续发布的候选不得改写既有事实的
+    name/factType/clauseType/amount/date/counterparty（事实是跨文档共享的
+    稳定业务语义；冲突只观测、不仲裁）。属性为 None 时行为与既有节点一致。
+    """
     _assertFactLabel(_FACT_LABEL)
     driver = getDriver()
     cql = f"""
         MERGE (f:{_FACT_LABEL} {{key: $key}})
-        SET f.name = $name, f.factType = $factType, f += $props
+        ON CREATE SET f.name = $name, f.factType = $factType, f += $props
         RETURN f
     """
     with driver.session() as session:
@@ -1233,28 +1239,83 @@ def linkFactEvidence(
 ) -> None:
     """写证据边（文档 → 事实）并把事实的 ``evidenceCount`` +1。
 
-    边属性承载文档维度锚点（documentId/versionId/pageNumber/blockIds/evidenceHash）。
-    计数用「边新建才 +1」语义（MERGE ... ON CREATE SET f.evidenceCount = ...）⇒
-    重复写同一条证据不重复计数。
+    证据边按 **(documentId, versionId)** 唯一（同文档多版本各自留证据；
+    旧版候选晚确认不会回写新版锚点）。边属性承载文档维度锚点
+    （documentId/versionId/pageNumber/blockIds/evidenceHash）。计数用
+    「边新建才 +1」语义 ⇒ 同文档同版本重复发布不重复计数。
     """
     _assertFactLabel(_FACT_LABEL)
     _assertFactRelation(_EVIDENCE_REL)
     _assertBusinessLabel(documentLabel)
     _validateEvidenceKeys(evidence)
+    versionId = evidence["versionId"]
     driver = getDriver()
     cql = f"""
         MERGE (d:BusinessEntity:{documentLabel} {{key: $documentKey}})
         MERGE (f:{_FACT_LABEL} {{key: $factKey}})
-        MERGE (d)-[e:{_EVIDENCE_REL}]->(f)
+        MERGE (d)-[e:{_EVIDENCE_REL} {{documentId: $documentId, versionId: $versionId}}]->(f)
         ON CREATE SET f.evidenceCount = coalesce(f.evidenceCount, 0) + 1
-        SET e += $evidence, e.documentId = $documentId
+        SET e += $evidence, e.documentId = $documentId, e.versionId = $versionId
         RETURN f
     """
     with driver.session() as session:
         session.run(
             cql, factKey=factKey, documentKey=documentKey, documentId=documentId,
-            evidence=evidence or {},
+            versionId=versionId, evidence=evidence or {},
         )
+
+
+def getFactEvidence(
+    factKey: str, *, documentId: str, versionId: int | str
+) -> dict | None:
+    """读单条证据边属性（None = 该 (文档, 版本) 尚未给此事实作证）。
+
+    用于写前探测「本次是否新增证据边」，供精确补偿决策。
+    """
+    _assertFactLabel(_FACT_LABEL)
+    _assertFactRelation(_EVIDENCE_REL)
+    driver = getDriver()
+    cql = f"""
+        MATCH (d)-[e:{_EVIDENCE_REL} {{documentId: $documentId, versionId: $versionId}}]->(f:{_FACT_LABEL} {{key: $factKey}})
+        RETURN e.documentId AS documentId, e.versionId AS versionId,
+               e.pageNumber AS pageNumber, e.blockIds AS blockIds,
+               e.evidenceHash AS evidenceHash
+    """
+    with driver.session() as session:
+        record = session.run(
+            cql, factKey=factKey, documentId=documentId, versionId=versionId
+        ).single()
+        return dict(record) if record else None
+
+
+def deleteFactEvidence(
+    factKey: str, *, documentId: str, versionId: int | str
+) -> int:
+    """删单条证据边 + 事实计数 −1；归零删事实（``deleteEvidenceByDocument`` 的单边版）。
+
+    幂等：边不存在 ⇒ 无副作用、不抛、计数不变负。返回被删除的**事实节点数**
+    （0 = 事实仍有其他证据；1 = 计数归零、事实已删），与
+    ``deleteEvidenceByDocument`` 的返回口径一致。
+    """
+    _assertFactLabel(_FACT_LABEL)
+    _assertFactRelation(_EVIDENCE_REL)
+    driver = getDriver()
+    cql = f"""
+        MATCH (d)-[e:{_EVIDENCE_REL} {{documentId: $documentId, versionId: $versionId}}]->(f:{_FACT_LABEL} {{key: $factKey}})
+        WITH f, collect(e) AS removedEdges
+        WITH f, removedEdges, size(removedEdges) AS removed
+        FOREACH (edge IN removedEdges | DELETE edge)
+        SET f.evidenceCount = coalesce(f.evidenceCount, 0) - removed
+        WITH f
+        WHERE coalesce(f.evidenceCount, 0) <= 0
+        DETACH DELETE f
+        RETURN count(DISTINCT f) AS deletedFacts
+    """
+    with driver.session() as session:
+        record = session.run(
+            cql, factKey=factKey, documentId=documentId, versionId=versionId
+        ).single()
+        return int(record["deletedFacts"]) if record else 0
 
 
 def deleteEvidenceByDocument(documentId: str) -> int:
@@ -1327,6 +1388,8 @@ def getFactNode(factKey: str) -> dict | None:
     cql = f"""
         MATCH (f:{_FACT_LABEL} {{key: $key}})
         RETURN f.key AS key, f.name AS name, f.factType AS factType,
+               f.clauseType AS clauseType, f.amount AS amount,
+               f.date AS date, f.counterparty AS counterparty,
                f.evidenceCount AS evidenceCount
     """
     with driver.session() as session:

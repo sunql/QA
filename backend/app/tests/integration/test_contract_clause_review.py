@@ -84,6 +84,7 @@ async def _seedCandidate(
     extractedBy: str | None = _EXTRACTOR,
     title: str = "付款条款",
     content: str = "买方应在验收后 30 日内支付货款。",
+    amount: str = "人民币 100 万元",
 ) -> SimpleNamespace:
     """直插一行候选（证据非空 / 锚点齐全；无合同编号 ⇒ 回落 counterparty 键）。"""
     contentHash = hashlib.sha256(f"{clauseNo or ''}\n{content}\n{status}".encode()).hexdigest()
@@ -97,7 +98,7 @@ async def _seedCandidate(
             title=title,
             content=content,
             content_hash=contentHash,
-            amount="人民币 100 万元",
+            amount=amount,
             effective_date="2026-01-01",
             counterparty=_COUNTERPARTY,
             page_number=3,
@@ -552,6 +553,59 @@ async def test_commit_failure_never_deletes_preexisting_accepted_fact(
 
 
 @pytest.mark.integration
+async def test_commit_failure_after_second_document_rolls_back_only_new_evidence(
+    client: Any, factory: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """I1-a：DOC-A 已入图 → DOC-B 同事实 commit 失败 ⇒ 只撤 B 边，A 边/事实与属性不动。"""
+    docA = await _seedDocument(factory, documentId="DOC-CLAUSE-A")
+    docB = await _seedDocument(factory, documentId="DOC-CLAUSE-B")
+    candidateA = await _seedCandidate(factory, docA)
+    candidateB = await _seedCandidate(
+        factory,
+        docB,
+        title="保密条款",
+        content="双方对合同内容保密。",
+        amount="人民币 200 万元",
+    )
+    key = _factKey(docA, candidateA.id)
+    assert key == _factKey(docB, candidateB.id), "两文档必须指向同一事实"
+
+    acceptedA = await client.post(
+        f"{_BASE}/{candidateA.id}/review",
+        json={"decision": "ACCEPT"},
+        headers=ADMIN,
+    )
+    assert acceptedA.status_code == 200
+
+    async def failCommit(session: Any) -> None:
+        raise InternalInvariantError("simulated commit failure")
+
+    monkeypatch.setattr(clauseServiceModule, "_commitReviewedCandidate", failCommit)
+
+    failedB = await client.post(
+        f"{_BASE}/{candidateB.id}/review",
+        json={"decision": "ACCEPT"},
+        headers=ADMIN,
+    )
+    assert failedB.status_code == 500
+    monkeypatch.undo()
+
+    facts = _facts()
+    assert len(facts) == 1
+    fact = facts[0]
+    assert fact["key"] == key
+    assert fact["evidenceCount"] == 1, "DOC-B 新增证据边必须被精确回滚"
+    assert {ev["documentId"] for ev in fact["evidences"]} == {docA.documentId}
+    assert fact["name"] == "付款条款", "既有事实属性不得被 DOC-B 改写"
+    assert fact["amount"] == "人民币 100 万元"
+
+    async with factory() as session:
+        row = await session.get(ContractClauseCandidate, candidateB.id)
+        assert row is not None
+        assert row.status == "CANDIDATE"
+
+
+@pytest.mark.integration
 async def test_link_failure_compensates_new_fact(
     client: Any, factory: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -587,7 +641,22 @@ async def test_link_failure_keeps_preexisting_fact(
     doc = await _seedDocument(factory)
     candidate = await _seedCandidate(factory, doc)
     key = _factKey(doc, candidate.id)
-    neo4j.upsertFactNode(key, name="既有条款", factType="clause")
+    neo4j.upsertFactNode(
+        key, name="既有条款", factType="clause", properties={"amount": "旧金额"}
+    )
+    neo4j.linkFactEvidence(
+        key,
+        documentId="DOC-CLAUSE-OTHER",
+        documentLabel="Contract",
+        documentKey="DOC-CLAUSE-OTHER",
+        evidence={
+            "documentId": "DOC-CLAUSE-OTHER",
+            "versionId": 7,
+            "pageNumber": 1,
+            "blockIds": ["b_other"],
+            "evidenceHash": "other-hash",
+        },
+    )
 
     def failLink(*args: Any, **kwargs: Any) -> None:
         raise InternalInvariantError("simulated link failure")
@@ -603,6 +672,12 @@ async def test_link_failure_keeps_preexisting_fact(
     node = neo4j.getFactNode(key)
     assert node is not None, "写前已存在的 Fact 不得被补偿删除"
     assert node["factType"] == "clause"
+    assert node["name"] == "既有条款", "既有事实属性不得被本次候选改写"
+    assert node["amount"] == "旧金额"
+    facts = _facts()
+    assert len(facts) == 1
+    assert facts[0]["evidenceCount"] == 1, "既有兄弟证据边必须保留"
+    assert [ev["documentId"] for ev in facts[0]["evidences"]] == ["DOC-CLAUSE-OTHER"]
     async with factory() as session:
         row = await session.get(ContractClauseCandidate, candidate.id)
         assert row is not None
@@ -643,10 +718,10 @@ async def test_audit_failure_leaves_no_fact_node(
 
 
 @pytest.mark.integration
-async def test_two_versions_share_one_fact_latest_evidence(
+async def test_two_versions_share_one_fact_with_separate_evidence(
     client: Any, factory: Any
 ) -> None:
-    """同文档同条款不同版本 ⇒ 事实跨版本共享，证据边更新为最新版本锚点。"""
+    """同文档同条款不同版本 ⇒ 事实跨版本共享，证据边按 (文档, 版本) 各留一条。"""
     doc = await _seedDocument(factory)
     async with factory() as session:
         version2 = DocumentVersion(
@@ -682,7 +757,6 @@ async def test_two_versions_share_one_fact_latest_evidence(
     assert len(facts) == 1, "事实键与版本无关 ⇒ 同文档多版本共享一个 Fact"
     fact = facts[0]
     assert fact["key"] == _factKey(doc, candidateV1.id)
-    assert fact["evidenceCount"] == 1, "证据边按文档聚合 ⇒ 同文档只一条"
-    [evidence] = fact["evidences"]
-    assert evidence["documentId"] == doc.documentId
-    assert evidence["versionId"] == version2Id, "重复发布更新为最新版本锚点"
+    assert fact["evidenceCount"] == 2, "证据边按 (documentId, versionId) 唯一 ⇒ 两版本各一条"
+    assert {ev["versionId"] for ev in fact["evidences"]} == {doc.versionId, version2Id}
+    assert {ev["documentId"] for ev in fact["evidences"]} == {doc.documentId}

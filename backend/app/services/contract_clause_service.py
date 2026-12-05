@@ -76,6 +76,7 @@ from app.services.contract_graph_service import (
     FactGraphWriteResult,
     buildFactGraphPayload,
     publishFactToGraph,
+    removeFactEvidenceFromGraph,
     removeFactFromGraph,
 )
 from app.services.token_usage_service import (
@@ -658,12 +659,30 @@ async def _publishCandidate(
         raise
 
 
-async def _compensatePublishedFact(factKey: str) -> None:
-    """best-effort 删刚写的事实节点（连证据边）；失败只记 warning。"""
-    try:
-        await removeFactFromGraph(factKey)
-    except Exception as exc:  # noqa: BLE001 - 补偿边界：绝不覆盖原始 commit 异常
-        logger.warning(MSG_COMPENSATION_FAILED, factKey, exc, exc_info=True)
+async def _compensatePublishedFact(writeResult: FactGraphWriteResult) -> None:
+    """commit 失败后的精确补偿：只撤本次新增的证据边 / 事实，预存在的一概不动。
+
+    - 证据边本次新增 ⇒ 删该边（计数 −1）；
+    - 事实也是本次新建 ⇒ 删事实节点（连带证据边）。
+    """
+    if not writeResult.evidenceWasPreExisting:
+        try:
+            await removeFactEvidenceFromGraph(
+                writeResult.factKey,
+                documentId=writeResult.documentId,
+                versionId=writeResult.versionId,
+            )
+        except Exception as exc:  # noqa: BLE001 - 补偿边界：不覆盖原始 commit 异常
+            logger.warning(
+                MSG_COMPENSATION_FAILED, writeResult.factKey, exc, exc_info=True
+            )
+    if not writeResult.wasPreExisting:
+        try:
+            await removeFactFromGraph(writeResult.factKey)
+        except Exception as exc:  # noqa: BLE001 - 补偿边界：不覆盖原始 commit 异常
+            logger.warning(
+                MSG_COMPENSATION_FAILED, writeResult.factKey, exc, exc_info=True
+            )
 
 
 async def _commitReviewedCandidate(session: AsyncSession) -> None:
@@ -676,8 +695,8 @@ async def _commitReviewOrCompensate(
 ) -> None:
     """commit 复核事务；失败 ⇒ rollback DB + 仅补偿**本次新建**的事实。
 
-    ``writeResult.wasPreExisting=True``（上次已成功发布）时不得删除——
-    否则会把已 ACCEPTED 的既有事实误删（反向违反「只有 ACCEPTED 入图」）。
+    ``writeResult.evidenceWasPreExisting / wasPreExisting`` 为 True 的部分绝不
+    删除（上次已成功发布）——只精确回滚本次新增的证据边/事实。
     """
     try:
         await _commitReviewedCandidate(session)
@@ -686,8 +705,8 @@ async def _commitReviewOrCompensate(
             await session.rollback()
         except Exception as exc:  # noqa: BLE001 - 回滚失败不得覆盖原始 commit 异常
             logger.warning("条款复核 rollback 失败：%s", exc, exc_info=True)
-        if writeResult is not None and not writeResult.wasPreExisting:
-            await _compensatePublishedFact(writeResult.factKey)
+        if writeResult is not None:
+            await _compensatePublishedFact(writeResult)
         raise
 
 

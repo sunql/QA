@@ -32,6 +32,12 @@ FACT_TYPE_CLAUSE = "clause"
 CONTRACT_LABEL = "Contract"
 DOCUMENT_SOURCE = "document_catalog"
 MSG_GRAPH_COMPENSATION_FAILED = "条款事实图写入失败后补偿删除失败（key=%s）：%s"
+MSG_FACT_ATTRIBUTE_CONFLICT = (
+    "事实属性冲突（不仲裁，保留本次证据）：key=%s field=%s existing=%r incoming=%r"
+)
+
+#: 写前与既有事实比较的冲突字段（金额/日期/对方/条款类型）。
+_CONFLICT_FIELDS = ("clauseType", "amount", "date", "counterparty")
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,8 +64,12 @@ class FactGraphWriteResult:
     """一次图写入的结果快照（补偿决策依据）。"""
 
     factKey: str
+    documentId: str
+    versionId: int
     #: 写入前事实节点是否已存在（True = 上次已成功发布；补偿绝不能删它）
     wasPreExisting: bool
+    #: 写入前该 (documentId, versionId) 的证据边是否已存在（True ⇒ 补偿绝不能删它）
+    evidenceWasPreExisting: bool
 
 
 def buildFactGraphPayload(
@@ -96,15 +106,77 @@ def buildFactGraphPayload(
     )
 
 
+def _warnOnFactConflict(payload: FactGraphPayload, existing: dict[str, Any]) -> None:
+    """既有事实与本次候选属性冲突 ⇒ warning（不仲裁、不阻止入图）。"""
+    for field in _CONFLICT_FIELDS:
+        existingValue = existing.get(field)
+        incomingValue = getattr(payload, field)
+        if (
+            existingValue is not None
+            and incomingValue is not None
+            and existingValue != incomingValue
+        ):
+            logger.warning(
+                MSG_FACT_ATTRIBUTE_CONFLICT,
+                payload.factKey,
+                field,
+                existingValue,
+                incomingValue,
+            )
+
+
+def _compensateFailedFactWrite(
+    payload: FactGraphPayload,
+    *,
+    wasPreExisting: bool,
+    evidenceWasPreExisting: bool,
+) -> None:
+    """图写中途失败：只回滚**本次新增**的边/事实，预存在的一概不动。
+
+    - 事实本次新建 ⇒ 删事实（连带本次证据边）；
+    - 事实预存在但证据边本次新增 ⇒ 只删这条边（计数 −1）；
+    - 两者都预存在 ⇒ 无补偿。
+    """
+    if not wasPreExisting:
+        try:
+            neo4j.deleteFactNode(payload.factKey)
+        except Exception as exc:  # noqa: BLE001 - 补偿边界：绝不覆盖原始异常
+            logger.warning(
+                MSG_GRAPH_COMPENSATION_FAILED, payload.factKey, exc, exc_info=True
+            )
+        return
+    if not evidenceWasPreExisting:
+        try:
+            neo4j.deleteFactEvidence(
+                payload.factKey,
+                documentId=payload.documentId,
+                versionId=payload.versionId,
+            )
+        except Exception as exc:  # noqa: BLE001 - 补偿边界：绝不覆盖原始异常
+            logger.warning(
+                MSG_GRAPH_COMPENSATION_FAILED, payload.factKey, exc, exc_info=True
+            )
+
+
 def _writeFactGraph(payload: FactGraphPayload) -> FactGraphWriteResult:
     """Contract 锚点 → Fact 节点 → EVIDENCED_BY 证据边。
 
-    中途失败（Fact MERGE 之后）⇒ 若事实节点是本次新建，best-effort 删除
-    （连带证据边），避免「图里有未 ACCEPTED 的孤儿事实」。
+    写前探测事实与证据边是否已存在（补偿决策依据）。中途失败 ⇒ 精确回滚
+    本次新增的证据边 / 事实，预存在的边与事实属性一律不动。
     """
     neo4j.ensureFactKeyConstraint()  # 幂等；内部失败只 warning，不阻断图写
-    wasPreExisting = neo4j.getFactNode(payload.factKey) is not None
-    factUpserted = False
+    existingFact = neo4j.getFactNode(payload.factKey)
+    wasPreExisting = existingFact is not None
+    evidenceWasPreExisting = (
+        neo4j.getFactEvidence(
+            payload.factKey,
+            documentId=payload.documentId,
+            versionId=payload.versionId,
+        )
+        is not None
+    )
+    if existingFact is not None:
+        _warnOnFactConflict(payload, existingFact)
     try:
         neo4j.upsertBusinessEntityNode(
             label=CONTRACT_LABEL,
@@ -124,7 +196,6 @@ def _writeFactGraph(payload: FactGraphPayload) -> FactGraphWriteResult:
                 "counterparty": payload.counterparty,
             },
         )
-        factUpserted = True
         neo4j.linkFactEvidence(
             payload.factKey,
             documentId=payload.documentId,
@@ -139,20 +210,19 @@ def _writeFactGraph(payload: FactGraphPayload) -> FactGraphWriteResult:
             },
         )
     except Exception:
-        if factUpserted and not wasPreExisting:
-            _deleteFactQuietly(payload.factKey)
+        _compensateFailedFactWrite(
+            payload,
+            wasPreExisting=wasPreExisting,
+            evidenceWasPreExisting=evidenceWasPreExisting,
+        )
         raise
     return FactGraphWriteResult(
-        factKey=payload.factKey, wasPreExisting=wasPreExisting
+        factKey=payload.factKey,
+        documentId=payload.documentId,
+        versionId=payload.versionId,
+        wasPreExisting=wasPreExisting,
+        evidenceWasPreExisting=evidenceWasPreExisting,
     )
-
-
-def _deleteFactQuietly(factKey: str) -> None:
-    """best-effort 删除本次新建事实（连边）；失败只 warning（原始异常继续抛）。"""
-    try:
-        neo4j.deleteFactNode(factKey)
-    except Exception as exc:  # noqa: BLE001 - 补偿边界：绝不覆盖原始写图异常
-        logger.warning(MSG_GRAPH_COMPENSATION_FAILED, factKey, exc, exc_info=True)
 
 
 async def publishFactToGraph(payload: FactGraphPayload) -> FactGraphWriteResult:
@@ -161,10 +231,26 @@ async def publishFactToGraph(payload: FactGraphPayload) -> FactGraphWriteResult:
 
 
 async def removeFactFromGraph(factKey: str) -> int:
-    """删除单个事实节点（DETACH DELETE 连带证据边），返回删除数。
+    """删除单个事实节点（DETACH DELETE 连带证据边），返回删除的事实数。
 
-    用于「图已写、DB commit 失败」的 best-effort 补偿：保证红线
-    「只有 ACCEPTED 入图」不被半成功破坏。Contract 节点是文档级节点，
-    **不在此回滚**（删文档清理负责）。
+    用于「事实也是本次新建、图已写、DB commit 失败」的 best-effort 补偿：
+    保证红线「只有 ACCEPTED 入图」不被半成功破坏。Contract 节点是文档级
+    锚点，**不在此回滚**（删文档清理负责）。
     """
     return await asyncio.to_thread(neo4j.deleteFactNode, factKey)
+
+
+async def removeFactEvidenceFromGraph(
+    factKey: str, *, documentId: str, versionId: int
+) -> int:
+    """删除单条证据边（事实计数 −1、归零删事实），返回删除的事实数。
+
+    用于「事实预存在、仅本次新增证据边且 commit 失败」的精确补偿：
+    只撤本次边，既有事实与其他文档证据不动。
+    """
+    return await asyncio.to_thread(
+        neo4j.deleteFactEvidence,
+        factKey,
+        documentId=documentId,
+        versionId=versionId,
+    )

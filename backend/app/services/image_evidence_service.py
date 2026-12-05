@@ -58,6 +58,22 @@ def extractPptxImages(content: bytes) -> list[ImageObject]:
     return objects
 
 
+def _sidecarPageNumber(value: object) -> int:
+    """sidecar ``page`` 安全解析；畸形/非正数回落 1（坏元数据不毁文档）。"""
+    try:
+        page = int(value)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return 1
+    return page if page >= 1 else 1
+
+
+def _imageMimeFor(mimeType: str, filename: str) -> str:
+    """独立图片 mime：精确类型优先；否则按扩展名派生（JPEG 后缀不能标成 PNG）。"""
+    if mimeType in (_PNG_MIME, _JPEG_MIME):
+        return mimeType
+    return _JPEG_MIME if filename.lower().endswith((".jpg", ".jpeg")) else _PNG_MIME
+
+
 def collectImages(
     *, content: bytes, mimeType: str, filename: str,
     sidecarImages: list[dict],
@@ -66,6 +82,9 @@ def collectImages(
     if mimeType == "application/pdf" or filename.lower().endswith(".pdf"):
         objects: list[ImageObject] = []
         for ordinal, item in enumerate(sidecarImages or [], start=1):
+            if not isinstance(item, dict):
+                logger.warning("sidecar image 条目非 dict，跳过 ordinal=%s", ordinal)
+                continue
             try:
                 raw = base64.b64decode(item.get("image_b64") or "", validate=True)
             except Exception:  # noqa: BLE001 —— 坏条目跳过，不毁文档
@@ -74,7 +93,7 @@ def collectImages(
             if not raw:
                 continue
             objects.append(ImageObject(
-                pageNumber=int(item.get("page") or 1),
+                pageNumber=_sidecarPageNumber(item.get("page")),
                 objectOrdinal=ordinal, bbox=item.get("bbox"),
                 imageBytes=raw, mime=_PNG_MIME,
                 sourceKind=IMAGE_SOURCE_PDF_PAGE,
@@ -86,7 +105,7 @@ def collectImages(
     if mimeType in (_PNG_MIME, _JPEG_MIME) or filename.lower().endswith((".png", ".jpg", ".jpeg")):
         return [ImageObject(
             pageNumber=1, objectOrdinal=1, bbox=None, imageBytes=content,
-            mime=mimeType if mimeType in (_PNG_MIME, _JPEG_MIME) else _PNG_MIME,
+            mime=_imageMimeFor(mimeType, filename),
             sourceKind=IMAGE_SOURCE_IMAGE_DOC,
         )]
     return []

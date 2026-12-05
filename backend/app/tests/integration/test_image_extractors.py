@@ -39,10 +39,12 @@ def test_pptx_images_and_notes_extracted():
     assert images[0].pageNumber == 1
     assert images[0].mime == "image/png"
 
-    # 备注走文本块（由 _parsePptx 产出）
+    # 备注走文本块（由 _parsePptx 产出）；图片 shape 不进文本层
     from app.tests.docx_adapter_probe import parsePptxForTest
     blocks = parsePptxForTest(_pptxWithImage())
-    assert any("这是备注" in b.text for b in blocks)
+    assert len(blocks) == 1
+    assert blocks[0].text.startswith("[备注]")
+    assert "这是备注" in blocks[0].text
 
 
 def test_standalone_image_document_collects_single_object():
@@ -58,6 +60,18 @@ def test_standalone_image_document_collects_single_object():
     assert images[0].pageNumber == 1
 
 
+def test_standalone_jpeg_with_generic_mime_derives_jpeg_by_suffix():
+    from PIL import Image
+    buffer = io.BytesIO()
+    Image.new("RGB", (100, 100), (0, 0, 0)).save(buffer, format="JPEG")
+    images = collectImages(
+        content=buffer.getvalue(), mimeType="application/octet-stream",
+        filename="scan.jpg", sidecarImages=[],
+    )
+    assert len(images) == 1
+    assert images[0].mime == "image/jpeg"
+
+
 def test_sidecar_images_are_decoded_and_marked_pdf():
     images = collectImages(
         content=b"%PDF-1.4", mimeType="application/pdf", filename="a.pdf",
@@ -67,6 +81,19 @@ def test_sidecar_images_are_decoded_and_marked_pdf():
     assert len(images) == 1
     assert (images[0].pageNumber, images[0].sourceKind) == (3, "pdf_page")
     assert images[0].imageBytes == b"hello"
+
+
+def test_malformed_sidecar_entries_are_skipped_without_crashing():
+    images = collectImages(
+        content=b"%PDF-1.4", mimeType="application/pdf", filename="a.pdf",
+        sidecarImages=[
+            None,  # 非 dict 条目
+            {"page": "not-a-number", "image_b64": "aGVsbG8="},  # 畸形页号
+            {"page": -5, "image_b64": "aGVsbG8="},  # 非正页号
+        ],
+    )
+    assert [i.pageNumber for i in images] == [1, 1]
+    assert [i.imageBytes for i in images] == [b"hello", b"hello"]
 
 
 def test_forged_image_suffix_rejected():

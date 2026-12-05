@@ -1,0 +1,195 @@
+"""到期促进：到期 PENDING 版本 → 登记 INDEX_ONLY 任务（真实 PG）。"""
+
+from __future__ import annotations
+
+import uuid
+from collections.abc import Iterator
+from datetime import UTC, date, datetime, timedelta
+
+import pytest
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from app.domain.document_pipeline_models import (
+    PARSE_STATUS_READY,
+    VERSION_STATUS_PENDING,
+    VERSION_STATUS_PUBLISHED,
+    DocumentParseRun,
+    DocumentProcessingJob,
+    DocumentVersion,
+)
+from app.domain.models import DocumentCatalog
+from app.services.document_version_promotion_service import (
+    promoteDueVersions,
+    promoteDueVersionsThrottled,
+    resetPromotionThrottle,
+)
+from app.tests import _pg_support
+
+pytestmark = pytest.mark.integration
+
+
+@pytest.fixture(autouse=True)
+def _resetThrottle() -> Iterator[None]:
+    """模块级节流状态跨用例共享 ⇒ 每例前后复位（防顺序依赖）。"""
+    resetPromotionThrottle()
+    yield
+    resetPromotionThrottle()
+
+
+@pytest.fixture()
+async def sessionFactory(pg_engine) -> async_sessionmaker[AsyncSession]:
+    """真实 PG 会话工厂（与 test_document_worker.py 同款；进出 TRUNCATE 全库）。"""
+    await _pg_support._truncateAll(pg_engine)
+    factory = async_sessionmaker(
+        pg_engine, class_=AsyncSession, expire_on_commit=False, autoflush=False
+    )
+    yield factory
+    await _pg_support._truncateAll(pg_engine)
+
+
+def _utcnow() -> datetime:
+    return datetime.now(UTC)
+
+
+def _todayUtc() -> date:
+    """与生产时钟口径一致（``datetime.now(UTC).date()``），避免本地日期漂移。"""
+    return _utcnow().date()
+
+
+async def _seed(
+    factory: async_sessionmaker[AsyncSession],
+    *,
+    effectiveAt: date | None,
+    status: str = VERSION_STATUS_PENDING,
+    withReadyRun: bool = True,
+    withActiveJob: bool = False,
+) -> tuple[int, int]:
+    async with factory() as session:
+        catalog = DocumentCatalog(
+            document_id=f"DOC-{uuid.uuid4().hex[:12].upper()}",
+            document_name="x.txt", document_type="OTHER", status="ACTIVE",
+            security_level="L1",
+        )
+        session.add(catalog)
+        await session.flush()
+        version = DocumentVersion(
+            catalog_id=catalog.id, version_no=1, version_label="v1.0",
+            source_key="s3://x", sha256="a" * 64, mime_type="text/plain",
+            file_size=1, effective_at=effectiveAt, status=status,
+        )
+        session.add(version)
+        await session.flush()
+        if withReadyRun:
+            session.add(DocumentParseRun(
+                version_id=version.id, run_no=1, parser_name="text-blocks",
+                parser_config_hash="h", schema_version=1,
+                quality_status=PARSE_STATUS_READY,
+            ))
+        if withActiveJob:
+            session.add(DocumentProcessingJob(
+                catalog_id=catalog.id, kind="FULL", stage="PARSE",
+                state="QUEUED", next_run_at=_utcnow(),
+            ))
+        await session.commit()
+        return catalog.id, version.id
+
+
+async def _loadJobs(factory, catalogId: int) -> list[DocumentProcessingJob]:
+    async with factory() as session:
+        return list(
+            (await session.execute(
+                select(DocumentProcessingJob).where(
+                    DocumentProcessingJob.catalog_id == catalogId
+                )
+            )).scalars().all()
+        )
+
+
+async def test_due_pending_version_gets_index_only_job(sessionFactory):
+    catalogId, _ = await _seed(sessionFactory, effectiveAt=_todayUtc())
+    jobIds = await promoteDueVersions(sessionFactory, now=_utcnow())
+    assert len(jobIds) == 1
+    jobs = await _loadJobs(sessionFactory, catalogId)
+    assert len(jobs) == 1
+    assert jobs[0].kind == "INDEX_ONLY"
+    assert jobs[0].stage == "INDEX"
+    assert jobs[0].state == "QUEUED"
+
+
+async def test_promotion_is_idempotent_while_job_active(sessionFactory):
+    await _seed(sessionFactory, effectiveAt=_todayUtc())
+    assert len(await promoteDueVersions(sessionFactory, now=_utcnow())) == 1
+    assert await promoteDueVersions(sessionFactory, now=_utcnow()) == []
+
+
+async def test_future_version_not_promoted(sessionFactory):
+    await _seed(sessionFactory, effectiveAt=_todayUtc() + timedelta(days=7))
+    assert await promoteDueVersions(sessionFactory, now=_utcnow()) == []
+
+
+async def test_null_effective_version_not_promoted(sessionFactory):
+    await _seed(sessionFactory, effectiveAt=None)
+    assert await promoteDueVersions(sessionFactory, now=_utcnow()) == []
+
+
+async def test_published_version_not_promoted(sessionFactory):
+    await _seed(
+        sessionFactory, effectiveAt=_todayUtc(), status=VERSION_STATUS_PUBLISHED
+    )
+    assert await promoteDueVersions(sessionFactory, now=_utcnow()) == []
+
+
+async def test_no_ready_parse_run_not_promoted(sessionFactory):
+    await _seed(sessionFactory, effectiveAt=_todayUtc(), withReadyRun=False)
+    assert await promoteDueVersions(sessionFactory, now=_utcnow()) == []
+
+
+async def test_existing_active_job_blocks_promotion(sessionFactory):
+    await _seed(sessionFactory, effectiveAt=_todayUtc(), withActiveJob=True)
+    assert await promoteDueVersions(sessionFactory, now=_utcnow()) == []
+
+
+async def test_superseded_older_pending_version_not_promoted(sessionFactory):
+    """同 catalog 存在更新的版本行时，旧 PENDING 不促进。
+
+    注：DB 部分唯一索引 ``uq_document_version_active_catalog`` 禁止同 catalog
+    两行 PENDING，因此「更新的版本行」用 PUBLISHED 表示（谓词只约束 PENDING）。
+    这仍精确覆盖「只有最新版本才可促进」的相关子查询。
+    """
+    catalogId, _oldVersionId = await _seed(sessionFactory, effectiveAt=_todayUtc())
+    async with sessionFactory() as session:
+        session.add(DocumentVersion(
+            catalog_id=catalogId, version_no=2, version_label="v2.0",
+            source_key="s3://y", sha256="b" * 64, mime_type="text/plain",
+            file_size=1, effective_at=_todayUtc() + timedelta(days=30),
+            status=VERSION_STATUS_PUBLISHED,
+        ))
+        await session.commit()
+    assert await promoteDueVersions(sessionFactory, now=_utcnow()) == []
+
+
+async def test_throttled_scan_skips_within_interval_and_resumes_after_reset(
+    sessionFactory,
+):
+    """节流窗口内不再扫描；``resetPromotionThrottle`` 后恢复（Worker 空闲轮语义）。"""
+    await _seed(sessionFactory, effectiveAt=_todayUtc())
+    assert len(
+        await promoteDueVersionsThrottled(sessionFactory, now=_utcnow())
+    ) == 1
+    # 窗口内新增候选也不可见（未扫描）。
+    await _seed(sessionFactory, effectiveAt=_todayUtc())
+    assert await promoteDueVersionsThrottled(sessionFactory, now=_utcnow()) == []
+    resetPromotionThrottle()
+    assert len(
+        await promoteDueVersionsThrottled(sessionFactory, now=_utcnow())
+    ) == 1
+
+
+async def test_promote_never_raises_when_session_factory_fails():
+    """会话工厂故障 ⇒ warning 后返回空表，绝不向 Worker 主循环抛。"""
+
+    def brokenFactory():
+        raise RuntimeError("db down")
+
+    assert await promoteDueVersions(brokenFactory, now=_utcnow()) == []

@@ -691,6 +691,11 @@ async def runOnce(
         # 立即提交租约：长耗时执行期间不得持有事务与行锁。
         await session.commit()
     if claimed is None:
+        from app.services.document_version_promotion_service import (
+            promoteDueVersionsThrottled,
+        )
+
+        await promoteDueVersionsThrottled(session_factory, now=now)
         return "idle"
 
     jobId = claimed["id"]

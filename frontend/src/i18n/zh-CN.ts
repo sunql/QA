@@ -3935,6 +3935,12 @@ export const zhCN = {
     versionBadge: "v{versionId}",
     versionBadgeTitle: "引用来自历史版本 v{versionId}，点击查看该版本原文"
   },
+  documents: {
+    citation: {
+      hasImage: "含图",
+      openImage: "打开原图"
+    }
+  },
   document: {
     viewSource: "原文",
     preview: "预览",

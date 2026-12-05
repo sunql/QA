@@ -205,12 +205,14 @@ class DocumentVersion(Base, TimestampMixin):
 PARSE_STATUS_PENDING = "PENDING"
 PARSE_STATUS_READY = "READY"
 PARSE_STATUS_FAILED = "FAILED"
-#: 块类型（CHECK 与迁移 0179 逐字一致）：text = 普通文本；table = 表格结构块
-#: （`table_data` 存行列/表头）；table_row = 表格行级化文本块（供向量检索）。
+#: 块类型（CHECK 与迁移 0193 逐字一致）：text = 普通文本；table = 表格结构块
+#: （`table_data` 存行列/表头）；table_row = 表格行级化文本块（供向量检索）；
+#: image = 图片 OCR 文本块（批 4b，0193 扩值）。
 BLOCK_TYPE_TEXT = "text"
 BLOCK_TYPE_TABLE = "table"
 BLOCK_TYPE_TABLE_ROW = "table_row"
-BLOCK_TYPE_CHECK = "block_type IN ('text','table','table_row')"
+BLOCK_TYPE_IMAGE = "image"
+BLOCK_TYPE_CHECK = "block_type IN ('text','table','table_row','image')"
 #: 复核状态机常量（CHECK 与迁移 0177 逐字一致）
 REVIEW_STATUS_AUTO = "AUTO"
 REVIEW_STATUS_CONFIRMED = "CONFIRMED"

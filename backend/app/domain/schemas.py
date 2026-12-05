@@ -3210,6 +3210,27 @@ class DocumentRead(CamelModel):
     updated_time: datetime
 
 
+class DocumentImageObjectRead(CamelModel):
+    """文档图片对象（批 4b T6）：引用卡片「含图」用。
+
+    ``media_url`` 仅在图片字节可用（``media_key`` 非空）时给出——前端不能裸
+    ``<img src>``（端点要 Bearer），要走 :func:`fetchImageBlob` 取 blob。
+    """
+
+    id: int
+    page_number: int
+    source_kind: str
+    bbox: list[float] | None = None
+    ocr_text: str | None = None
+    media_url: str | None = None
+
+
+class DocumentImageListRead(CamelModel):
+    """版本内的图片对象列表（``id`` 升序，顺序稳定便于前端取首页图）。"""
+
+    images: list[DocumentImageObjectRead] = Field(default_factory=list)
+
+
 class DocumentJobCreate(CamelModel):
     """文档处理任务操作请求（批 0 + 批 3b Task 5）。
 

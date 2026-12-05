@@ -63,6 +63,8 @@ MAGIC_BYTES: dict[str, bytes] = {
     XLSX_MIME: b"PK\x03\x04",
     XLSM_MIME: b"PK\x03\x04",
     PPTX_MIME: b"PK\x03\x04",
+    "image/png": b"\x89PNG\r\n\x1a\n",
+    "image/jpeg": b"\xff\xd8\xff",
 }
 
 #: 需要做「解压预算」校验的 zip 容器类型（与上面 PK 魔数同源）。

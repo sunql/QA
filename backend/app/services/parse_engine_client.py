@@ -55,7 +55,7 @@ class OcrImageError(EngineUnavailableError):
 class EnginePageResult:
     """重映射后的 /parse 结果（``page`` 一律是原 PDF 页号）。"""
 
-    __slots__ = ("blocks", "engine", "perPage", "warnings")
+    __slots__ = ("blocks", "engine", "images", "perPage", "warnings")
 
     def __init__(
         self,
@@ -64,11 +64,14 @@ class EnginePageResult:
         perPage: list[dict],
         engine: str,
         warnings: tuple[str, ...] = (),
+        images: list[dict] | None = None,
     ) -> None:
         self.blocks = blocks
         self.perPage = perPage
         self.engine = engine
         self.warnings = warnings
+        #: sidecar 提取的图片（``page`` 已重映射回原 PDF 页号；旧 sidecar 无 ⇒ 空）
+        self.images = images or []
 
     def __repr__(self) -> str:  # pragma: no cover —— 排障友好
         return (
@@ -134,6 +137,61 @@ def _remapPerPage(entry: object, subsetToOriginal: dict[int, int]) -> dict:
             f"sidecar perPage page {subsetPage!r} is not in the requested subset"
         ) from exc
     return {**entry, "page": originalPage}
+
+
+def _normalizeImageBbox(value: object) -> list[float] | None:
+    """图片 bbox 归一：非 4 元素/非数值 ⇒ ``None``（畸形 bbox 不毁整档）。
+
+    ``persistParseRun`` 会对非空 bbox 做 ``float()``；若原样透传 ``"x"`` 这类
+    值，落盘会抛错并把整份文档判失败——这里提前丢弃畸形 bbox（warning）。
+    """
+
+    if value is None:
+        return None
+    if not isinstance(value, (list, tuple)) or len(value) != 4:
+        logger.warning("sidecar images[] bbox is not a 4-element array，set None")
+        return None
+    try:
+        return [float(item) for item in value]
+    except (TypeError, ValueError):
+        logger.warning("sidecar images[] bbox has non-numeric value，set None")
+        return None
+
+
+def _remapImageEntry(
+    entry: object, subsetToOriginal: dict[int, int]
+) -> dict | None:
+    """sidecar 图片条目 → 原页号；非法条目丢弃（warning，不毁整档）。
+
+    校验口径：``page`` 必须是 int（bool 显式排除）且属于本次请求的子集页；
+    ``image_b64`` 必须是非空 str（T4 的 ``collectImages`` 才可安全解码）。
+    ``bbox`` 畸形（非 4 元素/非数值）⇒ 置 ``None`` 而非丢弃整条。
+    旧 sidecar 无 ``images`` 字段 ⇒ 调用方得到空列表（向后兼容）。
+    """
+
+    if not isinstance(entry, dict):
+        logger.warning("sidecar images[] entry is not an object, dropped")
+        return None
+    subsetPage = entry.get("page")
+    if isinstance(subsetPage, bool) or not isinstance(subsetPage, int):
+        logger.warning("sidecar images[] page is not an int（%r），dropped", subsetPage)
+        return None
+    imageB64 = entry.get("image_b64")
+    if not isinstance(imageB64, str) or not imageB64:
+        logger.warning("sidecar images[] image_b64 is not a non-empty str，dropped")
+        return None
+    originalPage = subsetToOriginal.get(subsetPage)
+    if originalPage is None:
+        logger.warning(
+            "sidecar images[] page %s is not in the requested subset，dropped",
+            subsetPage,
+        )
+        return None
+    return {
+        **entry,
+        "page": originalPage,
+        "bbox": _normalizeImageBbox(entry.get("bbox")),
+    }
 
 
 def computeReadTimeoutS(*, pageTimeoutS: float, docTimeoutS: float) -> float:
@@ -251,6 +309,16 @@ async def parsePages(
             )
     perPage.sort(key=lambda entry: entry["page"])
 
+    # 批 4b：图片对象（旧 sidecar 无该字段 ⇒ 空列表，逐项校验后重映射原页号）。
+    rawImages = payload.get("images") or []
+    if not isinstance(rawImages, list):
+        raise EngineUnavailableError("sidecar payload images is not a list")
+    images = [
+        mapped
+        for entry in rawImages
+        if (mapped := _remapImageEntry(entry, subsetToOriginal)) is not None
+    ]
+
     rawWarnings = payload.get("warnings") or []
     warnings = tuple(str(item) for item in rawWarnings) if isinstance(rawWarnings, list) else ()
     return EnginePageResult(
@@ -258,6 +326,7 @@ async def parsePages(
         perPage=perPage,
         engine=str(payload.get("engine") or engine),
         warnings=warnings,
+        images=images,
     )
 
 

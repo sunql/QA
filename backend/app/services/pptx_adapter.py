@@ -84,7 +84,8 @@ def _parsePptx(content: bytes) -> list[TextBlock]:
     ``table_data={header, rows}``；**行级化不在适配器做**，由 Worker 的
     ``expandTableRows`` 统一展开（与 DOCX/XLSX 同一边界）。
 
-    备注：不取（``slide.notes_slide`` 不读 —— 设计稿「需要时提取」推后续）。
+    备注（批 4b）：有备注页且备注文本非空 ⇒ 该页追加一个 ``[备注] …`` 文本块
+    （设计稿「需要时提取」落地；备注常含操作要点/检查项）。
     """
     try:
         import io
@@ -159,4 +160,16 @@ def _parsePptx(content: bytes) -> list[TextBlock]:
                 )
             )
             paragraphNo += 1
+        if getattr(slide, "has_notes_slide", False):
+            notesFrame = slide.notes_slide.notes_text_frame
+            notesText = (notesFrame.text or "").strip() if notesFrame else ""
+            if notesText:
+                blocks.append(
+                    _pptxBlock(
+                        f"[备注] {notesText}", pageNumber=slideIndex,
+                        sectionName=sectionName, sectionPath=sectionPath,
+                        paragraphNo=paragraphNo,
+                    )
+                )
+                paragraphNo += 1
     return blocks

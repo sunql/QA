@@ -18,6 +18,8 @@ HTTP contract
         {"blocks": [{"type": "text" | "table", "text": ..., "page": 1,
                      "sectionName": ..., "tableData": {...} | null,
                      "bbox": [x0,y0,x1,y1] | null}],
+         "images": [{"page": 1, "bbox": [x0,y0,x1,y1], "label": "image" | "chart",
+                     "image_b64": "<base64 PNG>"}],
          "perPage": [{"page": 1, "sourceMethod": "engine_ocr" | "failed",
                       "chars": 123, "ms": 456}],
          "engine": "docling", "ms": 789, "warnings": ["..."]}
@@ -256,6 +258,7 @@ def parse(request: ParseRequest) -> dict:
 
     return {
         "blocks": result.blocks,
+        "images": result.images,
         "perPage": result.perPage,
         "engine": request.engine,
         "ms": result.ms,

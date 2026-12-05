@@ -830,13 +830,76 @@ Neo4j/DB 异常 ⇒ warning 跳过，路由不失败；总条目不超 topK。
 - 零候选重索引会再次调用 LLM（试点已知成本；未做负缓存）。
 - 并发同 `clauseGraphKey` 的发布/补偿竞态（既有类问题，SELECT FOR UPDATE 只锁同一候选行）。
 
+## 交付 4 批 4b：多模态（PPT 图片 / OCR 通用化 / 扫描页图片对象，2026-12-05）
+
+**闭环**：图片对象（PPTX 图片 / PDF image·chart 版面块 / 独立 png·jpeg）→ 去重/尺寸过滤/预算 →
+sidecar `/ocr-image` → 文本块 `document_block(block_type='image')` → 既有切块/向量/发布链 ⇒
+QA 引用带页号与 blockIds；引用卡片可显示「含图」并打开原图。
+
+### 统一管线（T3/T4）
+
+- 三个提取器只产 `ImageObject`（frozen）：`extractPptxImages`、sidecar `images`、独立图片整图。
+- `image_evidence_service`：同 sha256 只 OCR 一次（失败也缓存，不重复计费）；短边 <64px ⇒
+  `SKIPPED(too_small)`；每文档 ≤50 张（`MAX_OCR_IMAGES_PER_DOC`）；sidecar 连接级失败 ⇒ 熔断剩余
+  `engine_unavailable`；单图失败 ⇒ `FAILED(ocr_failed)` 继续；存储失败 ⇒ `media_key=NULL` + warning。
+- 文本块 `[OCR] …`，locator 带 `imageSourceKind/imageOrdinal/imageSha256` + page/bbox。
+- 失败不阻塞管线：图片链路/落表任何异常只 warning（有文字的文档照常入库）。
+
+### 数据模型（迁移 0193）
+
+`document_image_object`（version/parse_run RESTRICT；page/ordinal/source_kind/bbox/media_*/
+ocr_text/ocr_status/ocr_skip_reason；`UNIQUE(parse_run_id,page_number,object_ordinal)`）；
+`document_block.block_type` CHECK 扩值 `'image'`。删除文档清 DB 行，**MinIO `media/` 对象保留**
+（内容寻址共享）。
+
+### sidecar 契约（T2）
+
+`/parse` 响应新增可选 `images:[{page,bbox,label,image_b64}]`：paddle 把 image/chart 版面块按 bbox
+裁剪为 PNG（每页 ≤30、单图 ≤2MB）；docling 本批返回空数组；旧后端忽略该字段。`pageParseFn` 可返回
+`(blocks, images)`，common 兼容裸 list（既有 fake 测试不变）。
+
+### 纯图 PDF（T5 冒烟修复）
+
+无文字层且 sidecar 只返回图片对象的 PDF：`parsePdfRouted` 不再因「零文本块」抛错，返回空 blocks +
+images 交给图片管线；回退路径（sidecar 不可达/无图片）仍抛。
+
+### 只读端点 + 前端（T6）
+
+`GET /documents/{key}/images?versionId=&blockIds=`（ACL 同 `/source`；跨文档 versionId 404；
+空 blockIds ⇒ []）；`GET /documents/{key}/images/{id}/file`（Bearer，归属校验，503 存储不可用）。
+前端 `fetchImageBlob` 归一为 base-relative（`httpClient.baseURL=/api/v1` 下不能传绝对路径），
+引用卡片命中图片块显示「含图」+ 打开原图。
+
+### 批 4b 冒烟实证（2026-12-05，真栈）
+
+重建 backend/frontend/parse-engine 镜像 + 迁移 0193：
+- 含图 PPTX（图片 + 备注）⇒ `source_kind=pptx`、OCR `DONE`、图片块 + `[备注]` 文本块；检索
+  「PPE ZONE」命中图片 OCR 文本（page=1）；
+- 独立 PNG（同步上传）⇒ `source_kind=image_doc`、OCR `DONE`、块 `b_1_0001`、v2 已发布（指针 68），
+  检索第 1 命中即该图；
+- 无文字层扫描 PDF ⇒ sidecar OCR 产文本块（`SCANNED INSPECTION REPORT` / `Result PASS`）；
+- 图表页 PDF ⇒ `source_kind=pdf_page` 图片对象落表（图内无字 ⇒ ocr_text 空、无块，按设计）；
+- 图片端点：列表返回 `{images:[…]}`、`/file` 200 `image/png` 4091B（PIL 640×360）；
+- 删除 5 份冒烟文档 ⇒ docimage 行/catalog 0；MinIO 媒体对象仍在（实测 `stat_object` 通过）。
+- **A5（v2 + `--corpus-only`）**：0.9877 / 1.0 / 0.9839 / 1.0 / 1.0 —— 逐项等于基线。
+
+### 已知挂账（后续）
+
+- sidecar 冷启动：容器启动后首个 `/ocr-image` 可能超过 `PARSE_PAGE_TIMEOUT_S`（amd64 模拟下实测
+  20s 不够）⇒ 该图 `SKIPPED(engine_unavailable)`；建议 sidecar 增加 OCR 预热或部署文档提示。
+- 扫描页是否产图片对象取决于布局模型标签（纯文字扫描页会被识别为 text 并直接 OCR，不产 image 对象）。
+- `image/*` 只做前缀校验（未白名单化）；引用卡片逐条请求图片（未批量）。
+- 同步路径 PDF 不走 sidecar（既有架构）⇒ 扫描页图片对象仅 Worker 路径产生。
+- 手动向量化路径未接图片管线（重建索引不会重跑图片对象）。
+
 ## 明确不做 / 后续
 
 Milvus 工步/缺陷/检验片段与问答闭环（2b-iii-c）、发布确认与业务生效日期校验、LLM 辅助版式/字段
 识别、OFD/印章/邮件（盲区 ★）、完整复核工作台（批量队列/多文档/权限分级）、BIFF8 原生绘图提取器、
 大表行段切块、CANDIDATE 自动过期、MinerU 第三候选、B4 样板去重（批 3 后）、复核门控主链
 （2b/3 演进）、v1 集合下线与双读迁移收尾（批 3c/后续——v1/v2 双写维持至 v2 观察期结束，v1 删除
-不在本批）。批 4a 已交付 C1 合同条款抽取试点；批 4b 承接多模态（PPT 图片/OCR 通用化/扫描页图片）。
+不在本批）。批 4a 已交付 C1 合同条款抽取试点；批 4b 已交付多模态（PPT 图片/OCR 通用化/扫描页图片）；
+视觉 LLM 图片描述、以图搜图、图片内表格结构化、音视频仍不做。
 
 ## 关联
 

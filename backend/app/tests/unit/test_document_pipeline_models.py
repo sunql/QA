@@ -201,8 +201,8 @@ def test_document_block_unique_constraints() -> None:
 # 批 2b-i（0179）：块样板标记/表格结构 + run 引擎维度
 # ---------------------------------------------------------------------------
 
-#: block_type 枚举（与迁移 0179 的 ck_document_block_type 同串，逐字钉住）
-_BLOCK_TYPE_ENUM = "block_type IN ('text','table','table_row')"
+#: block_type 枚举（与迁移 0193 的 ck_document_block_type 同串，逐字钉住）
+_BLOCK_TYPE_ENUM = "block_type IN ('text','table','table_row','image')"
 
 
 def test_document_block_engine_columns_exist() -> None:
@@ -230,7 +230,7 @@ def test_block_type_check_includes_table_types() -> None:
     # 逐字钉住（子串断言发现不了枚举被截断，如漏掉 table_row）
     assert str(_checkByName(DocumentBlock,
                             "ck_document_block_type").sqltext) == _BLOCK_TYPE_ENUM, (
-        "block_type CHECK 枚举串与迁移 0179 契约不一致（ORM 侧）"
+        "block_type CHECK 枚举串与迁移 0193 契约不一致（ORM 侧）"
     )
 
 

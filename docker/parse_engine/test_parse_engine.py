@@ -114,7 +114,8 @@ def test_parse_contract_shape_for_docling(monkeypatch):
 
     assert response.status_code == 200, response.text
     body = response.json()
-    assert set(body) == {"blocks", "perPage", "engine", "ms", "warnings"}
+    assert set(body) == {"blocks", "images", "perPage", "engine", "ms", "warnings"}
+    assert body["images"] == []
     assert body["engine"] == "docling"
     assert isinstance(body["ms"], int) and body["ms"] >= 0
     assert body["warnings"] == []
@@ -720,6 +721,152 @@ def test_convert_xls_oversized_encoded_body_is_413(monkeypatch):
     response = client.post("/convert-xls", json={"xls_b64": _b64(b"x" * 8)})
 
     assert response.status_code == 413
+
+
+def test_parse_collects_images_from_tuple_returning_page_fn(monkeypatch):
+    """契约：``pageParseFn`` 可返回 ``(blocks, images)``（批 4b），images 一并返回。"""
+
+    def pageFn(pageBytes, page, dpi):
+        del pageBytes, dpi
+        blocks = [common.textBlock(f"page {page}", page)]
+        images = [
+            {
+                "page": page,
+                "bbox": [0.1, 0.2, 0.5, 0.6],
+                "label": "image",
+                "image_b64": "aGVsbG8=",
+            }
+        ]
+        return blocks, images
+
+    _installFake(monkeypatch, pageFn)
+
+    response = client.post(
+        "/parse",
+        json={"pdf_b64": _b64(_makePdf(2)), "engine": "paddle"},
+    )
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert [image["page"] for image in body["images"]] == [1, 2]
+    assert body["images"][0]["label"] == "image"
+
+
+def test_image_only_page_is_not_failed(monkeypatch):
+    """扫描页可能只有图片、无文本块；有 images 就不算 failed（批 4b）。"""
+
+    def pageFn(pageBytes, page, dpi):
+        del pageBytes, dpi
+        return [], [{"page": page, "bbox": [0.0, 0.0, 1.0, 1.0],
+                     "label": "image", "image_b64": "aGVsbG8="}]
+
+    _installFake(monkeypatch, pageFn)
+
+    response = client.post(
+        "/parse",
+        json={"pdf_b64": _b64(_makePdf(1)), "engine": "paddle"},
+    )
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["perPage"][0]["sourceMethod"] == "engine_ocr"
+    assert len(body["images"]) == 1
+
+
+def test_crop_image_blocks_returns_png_for_each_image_bbox(monkeypatch):
+    import numpy as np
+    from engines import paddle_engine
+    from PIL import Image
+
+    page = np.full((200, 100, 3), 255, dtype=np.uint8)
+    blocks = [
+        {"label": "image", "bbox": [10, 20, 60, 80], "content": ""},
+        {"label": "chart", "bbox": [50, 50, 90, 150], "content": ""},
+        {"label": "text", "bbox": [0, 0, 10, 10], "content": "x"},
+    ]
+    images = paddle_engine._cropImageBlocks(page, blocks, width=100, height=200)
+    assert len(images) == 2
+    decoded = Image.open(io.BytesIO(base64.b64decode(images[0]["image_b64"])))
+    assert decoded.size == (50, 60)
+    assert images[0]["label"] == "image"
+
+
+def test_crop_image_blocks_caps_images_per_page():
+    import numpy as np
+    from engines import paddle_engine
+
+    many = [{"label": "image", "bbox": [0, 0, 10, 10], "content": ""}] * 40
+    images = paddle_engine._cropImageBlocks(
+        np.full((100, 100, 3), 255, dtype=np.uint8),
+        many,
+        width=100,
+        height=100,
+    )
+    assert len(images) == paddle_engine.MAX_PAGE_IMAGES
+
+
+def test_crop_image_blocks_skips_png_over_byte_limit(monkeypatch):
+    """超过 ``MAX_IMAGE_BYTES`` 的裁剪不进入响应（批 4b 单张上限）。"""
+    import numpy as np
+    from engines import paddle_engine
+
+    monkeypatch.setattr(paddle_engine, "MAX_IMAGE_BYTES", 1)
+    images = paddle_engine._cropImageBlocks(
+        np.full((100, 100, 3), 255, dtype=np.uint8),
+        [{"label": "image", "bbox": [0, 0, 50, 50], "content": ""}],
+        width=100,
+        height=100,
+    )
+    assert images == []
+
+
+def test_parse_page_crops_images_and_returns_tuple(monkeypatch):
+    """接线用例：``_parsePage`` 必须实际调用 ``_cropImageBlocks``（删接线即红）。"""
+    import numpy as np
+    from engines import paddle_engine
+
+    page = np.full((100, 200, 3), 255, dtype=np.uint8)
+    parsing = [
+        {"label": "image", "bbox": [10, 20, 60, 80], "content": ""},
+        {"label": "chart", "bbox": [50, 50, 90, 150], "content": ""},
+        {"label": "text", "bbox": [0, 0, 10, 10], "content": "正文"},
+    ]
+
+    class FakePipeline:
+        def predict(self, *, input, use_table_orientation_classify):
+            del input, use_table_orientation_classify
+            return [{"parsing_res_list": parsing, "width": 200, "height": 100}]
+
+    monkeypatch.setattr(paddle_engine, "_renderPage", lambda pageBytes, dpi: page)
+    monkeypatch.setattr(
+        paddle_engine, "_getPipeline", lambda lang, tables: FakePipeline()
+    )
+
+    blocks, images = paddle_engine._parsePage(b"x", 3, 72, "ch", True)
+
+    # 2) image/chart 不进入文本块。
+    assert [block["type"] for block in blocks] == ["text"]
+    assert blocks[0]["text"] == "正文"
+
+    # 3) 两条裁剪、页号回填、bbox 归一化（x0,y0,x1,y1）、PNG 编码。
+    assert len(images) == 2
+    assert all(image["page"] == 3 for image in images)
+    assert images[0]["label"] == "image"
+    assert images[0]["bbox"] == [0.05, 0.2, 0.3, 0.8]
+    assert images[1]["label"] == "chart"
+    assert images[1]["bbox"] == [0.25, 0.5, 0.45, 1.0]
+    for image in images:
+        assert base64.b64decode(image["image_b64"]).startswith(b"\x89PNG\r\n\x1a\n")
+
+
+def test_docling_parse_page_annotation_is_tuple():
+    """契约一致：docling ``_parsePage`` 也声明返回 ``(blocks, images)``。"""
+    import typing
+
+    from engines import docling_engine
+
+    hints = typing.get_type_hints(docling_engine._parsePage)
+    assert hints["return"] == tuple[list[dict], list[dict]]
 
 
 def test_adapter_exception_marks_page_failed(monkeypatch):

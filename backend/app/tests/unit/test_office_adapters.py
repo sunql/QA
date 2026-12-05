@@ -503,19 +503,28 @@ async def test_pptx_table_only_slide_keeps_page_number() -> None:
 
 
 @pytest.mark.asyncio
-async def test_pptx_notes_not_extracted() -> None:
-    """演讲者备注不取（设计稿「需要时提取」推后续批次）。"""
+async def test_pptx_notes_extracted() -> None:
+    """演讲者备注作为独立文本块提取（批 4b）：页号/章节继承、段号递增。"""
     content = _makePptx(
         [
-            {
-                "title": "公开内容",
-                "texts": ["对外要点"],
-                "notes": "演讲者备注：内部机密",
-            }
+            {"title": "第一页", "texts": ["对外要点"], "notes": "备注甲：内部机密"},
+            {"title": "第二页", "texts": ["后续内容"], "notes": "备注乙：检查扭矩"},
         ]
     )
     blocks = await parse_document(content, PPTX_MIME, "t.pptx")
-    assert all("内部机密" not in b.text for b in blocks)
+    notes = [b for b in blocks if b.text.startswith("[备注]")]
+    assert len(notes) == 2
+    assert notes[0].text == "[备注] 备注甲：内部机密"
+    assert notes[0].page_number == 1
+    assert notes[0].section_name == "第一页"
+    assert notes[0].section_path == ["第一页"]
+    assert notes[1].text == "[备注] 备注乙：检查扭矩"
+    assert notes[1].page_number == 2
+    assert notes[1].section_name == "第二页"
+    assert notes[1].section_path == ["第二页"]
+    paragraphNos = [b.paragraph_no for b in blocks]
+    assert paragraphNos == sorted(paragraphNos)
+    assert [b.paragraph_no for b in notes] == [3, 6]
 
 
 @pytest.mark.asyncio

@@ -549,6 +549,18 @@ async def _executePipeline(
     blocks = markBoilerplate(routed.blocks)
     # B2：table 块保留结构 + 展开行级化文本块（供向量检索）。
     blocks = expandTableRows(blocks)
+
+    # 批 4b：图片对象管线（图片块须在空块检查前并入）。有图无文 ⇒
+    # ImageDocWithoutTextError（ValueError 子类）显式暴露，不阻塞有文字文档。
+    from app.services.image_evidence_service import runImagePipelineForDocument
+
+    blocks, imagePlacements = await runImagePipelineForDocument(
+        content=content, mimeType=snapshot["mime_type"], filename=filename,
+        sidecarImages=list(getattr(routed, "images", []) or []),
+        blocks=blocks, settings=getSettings(), documentId=snapshot["document_id"],
+        deadlineMonotonic=None,  # 异步 Worker 不设总时限（逐张仍有单图 timeout）
+    )
+
     if not blocks:
         raise ValueError(f"文档解析结果为空：{filename}")
     for warning in routed.warnings:
@@ -573,6 +585,21 @@ async def _executePipeline(
             perPage=routed.perPage,
         )
         parseRunId = parseRun.id
+        # 批 4b：图片对象落表（块行已就绪，按 locator 回填 block_id）。
+        # 失败只 warning：图片证据可重建，不得阻塞既有索引链。
+        if imagePlacements and snapshot["version_id"] is not None:
+            from app.services.image_evidence_service import persistImageObjects
+
+            try:
+                await persistImageObjects(
+                    session_factory, parseRunId=parseRun.id,
+                    versionId=snapshot["version_id"], placements=imagePlacements,
+                )
+            except Exception:  # noqa: BLE001 —— 落表失败不阻塞索引
+                logger.warning(
+                    "图片对象落表失败（文档继续）：parseRunId=%s versionId=%s",
+                    parseRun.id, snapshot["version_id"], exc_info=True,
+                )
         # 批 2b-iii-a：Excel 绘图/媒体证据（编排逻辑在 graphic_persistence）。
         await persistSpreadsheetGraphics(
             session_factory, versionId=snapshot["version_id"],

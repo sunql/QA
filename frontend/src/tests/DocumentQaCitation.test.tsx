@@ -5,6 +5,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const docApi = vi.hoisted(() => ({
   fetchDocumentSource: vi.fn(),
+  // 引用卡片会按 blockIds 查图片对象（批 4b T6）——默认无图，不影响本文件断言
+  fetchDocumentImages: vi.fn().mockResolvedValue([]),
+  fetchImageBlob: vi.fn(),
   searchDocumentsQa: vi.fn(),
 }));
 vi.mock("../api/document", () => docApi);

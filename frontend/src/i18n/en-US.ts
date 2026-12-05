@@ -3932,6 +3932,12 @@ export const enUS = {
     versionBadge: "v{versionId}",
     versionBadgeTitle: "Citation is pinned to historical version v{versionId}; click to view that version"
   },
+  documents: {
+    citation: {
+      hasImage: "Contains image",
+      openImage: "Open image"
+    }
+  },
   document: {
     viewSource: "Source",
     preview: "Preview",

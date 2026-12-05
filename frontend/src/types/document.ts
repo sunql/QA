@@ -209,6 +209,20 @@ export interface DocQaCitation {
   blockIds?: string[];
 }
 
+/** 文档图片对象（批 4b T6）：引用卡片「含图」用。
+ *
+ * ``mediaUrl`` 仅在图片字节可用时非 null；它要 Bearer 保护 ⇒ 不能裸用作
+ * ``<img src>``，前端走 `fetchImageBlob` 取 blob 再打开。
+ */
+export interface DocumentImageObject {
+  id: number;
+  pageNumber: number;
+  sourceKind: string;
+  bbox: number[] | null;
+  ocrText: string | null;
+  mediaUrl: string | null;
+}
+
 export type DocQaSseEvent =
   | { kind: "meta"; intent: "doc_qa" }
   | { kind: "citations"; citations: DocQaCitation[] }

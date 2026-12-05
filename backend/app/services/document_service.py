@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser
 from app.domain.contract_clause_models import ContractClauseCandidate
+from app.domain.document_image_models import DocumentImageObject
 from app.domain.document_pipeline_models import (
     DocumentBlock,
     DocumentIndexRun,
@@ -586,6 +587,15 @@ class DocumentService:
         await session.execute(
             delete(DocumentIndexRun).where(
                 DocumentIndexRun.version_id.in_(versionIds)
+            )
+        )
+        # 批 4b（0193）：图片对象表以 **RESTRICT FK** 挂 version/parse_run。
+        # 不先清 ⇒ 删 parse_run/version 抛 FK 违规恒 500（Milvus 向量已销毁 ⇒
+        # 半删除态）。⚠️ `version_id` 与 `catalog.id` 是不同序列 ⇒ 用
+        # versionIds 子查询圈出待删版本，不能拿 entity.id 直比（0177/0188 同款坑）。
+        await session.execute(
+            delete(DocumentImageObject).where(
+                DocumentImageObject.version_id.in_(versionIds)
             )
         )
         await session.execute(

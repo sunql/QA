@@ -18,9 +18,11 @@
  * | pptx | python-pptx |
  * | xlsx | openpyxl |
  * | xls | xlrd |
+ * | png / jpg / jpeg | 独立图片文档（OCR 产图块） |
  *
  * **不包含**：`doc` / `ppt`（旧 OLE2 二进制，解析器显式拒绝并要求另存为新格式）、
- * csv / html / 图片（解析器不支持 ⇒ 入库必然 422）。
+ * csv / html（解析器不支持 ⇒ 入库必然 422）。
+ * 图片自批 4b 起由后端图片管线（OCR + 原图端点）支持，不再排除。
  */
 export const DOCUMENT_UPLOAD_ACCEPT = [
   ".pdf",
@@ -31,7 +33,11 @@ export const DOCUMENT_UPLOAD_ACCEPT = [
   ".txt",
   ".md",
   ".markdown",
+  ".png",
+  ".jpg",
+  ".jpeg",
 ].join(",");
 
 /** 给用户看的人话提示（与上面的白名单同源，避免文案与控件不一致）。 */
-export const DOCUMENT_UPLOAD_HINT = "PDF / Word(docx) / PPT(pptx) / Excel(xlsx·xls) / TXT / Markdown";
+export const DOCUMENT_UPLOAD_HINT =
+  "PDF / Word(docx) / PPT(pptx) / Excel(xlsx·xls) / TXT / Markdown / 图片(png·jpg·jpeg)";

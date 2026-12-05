@@ -83,6 +83,8 @@ class EngineResult:
     """What every engine adapter returns; ``main.py`` serializes it verbatim."""
 
     blocks: list[dict] = field(default_factory=list)
+    #: 批 4b：paddle 裁剪出的 image/chart 图片（``{"page", "bbox", "label", "image_b64"}``）。
+    images: list[dict] = field(default_factory=list)
     perPage: list[dict] = field(default_factory=list)
     ms: int = 0
     warnings: list[str] = field(default_factory=list)
@@ -281,7 +283,8 @@ def splitPdfPages(
     return pages, pageCount
 
 
-PageParseFn = Callable[[bytes, int, int], list[dict]]
+#: A page adapter returns ``blocks`` (legacy) or ``(blocks, images)`` (batch 4b).
+PageParseFn = Callable[[bytes, int, int], list[dict] | tuple[list[dict], list[dict]]]
 WarmupFn = Callable[[], None]
 
 
@@ -299,7 +302,9 @@ def parsePagesWithBudget(
     """Run ``pageParseFn`` once per page under the sidecar budget rules.
 
     ``pageParseFn`` receives ``(singlePagePdfBytes, pageNumber, dpi)`` and
-    returns a list of unified blocks for that page (empty ⇒ ``failed``).
+    returns a list of unified blocks for that page (empty ⇒ ``failed``).  A
+    batch-4b adapter may instead return ``(blocks, images)``; both shapes are
+    accepted so existing adapters keep working unchanged.
 
     ``warmupFn`` (optional) runs once *before* the page loop so model loading
     is charged to the document total (600s) but NOT to the first page's 20s
@@ -334,6 +339,7 @@ def parsePagesWithBudget(
 
     deadline = started + settings.doc_timeout_s
     blocks: list[dict] = []
+    images: list[dict] = []
     perPage: list[dict] = []
     wedged = False
 
@@ -358,7 +364,7 @@ def parsePagesWithBudget(
             timeout = min(settings.page_timeout_s, remaining)
             pageStart = time.monotonic()
             try:
-                pageBlocks = pool.submit(pageParseFn, pageBytes, pageNo, dpi).result(
+                pageOutput = pool.submit(pageParseFn, pageBytes, pageNo, dpi).result(
                     timeout=timeout
                 )
             except FuturesTimeoutError:
@@ -377,11 +383,18 @@ def parsePagesWithBudget(
                 continue
 
             elapsed = int((time.monotonic() - pageStart) * 1000)
-            if not pageBlocks:
+            if isinstance(pageOutput, tuple):
+                pageBlocks, pageImages = pageOutput
+            else:
+                pageBlocks, pageImages = pageOutput, []
+            # A scanned page can be image-only: no text blocks but cropped
+            # images is a valid result, not a failed page (batch 4b).
+            if not pageBlocks and not pageImages:
                 warnings.append(f"page {pageNo} produced no blocks")
                 perPage.append(_failedPage(pageNo, elapsed))
                 continue
 
+            images.extend(pageImages)
             blocks.extend(pageBlocks)
             chars = sum(len(str(block.get("text") or "")) for block in pageBlocks)
             perPage.append(
@@ -399,6 +412,7 @@ def parsePagesWithBudget(
 
     return EngineResult(
         blocks=blocks,
+        images=images,
         perPage=perPage,
         ms=int((time.monotonic() - started) * 1000),
         warnings=warnings,

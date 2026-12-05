@@ -132,6 +132,11 @@ async def parse_document(content: bytes, mime_type: str, filename: str) -> list[
             f"Legacy .ppt (binary) is not supported. Please re-save as .pptx: {filename}"
         )
 
+    # 图片文档（批 4b）：没有文本层；OCR 文本由 image_evidence_service 产块。
+    # 这里返回空列表，不等于「解析失败」——图片管线会单独提取图对象。
+    if mime_type in ("image/png", "image/jpeg") or ext in ("png", "jpg", "jpeg"):
+        return []
+
     # Excel 双格式分叉：
     # - xlsx（OOXML 包）→ openpyxl
     # - xls  （OLE2 二进制）→ xlrd 2.x（**只读 .xls**，2.x 已不再支持 xlsx）

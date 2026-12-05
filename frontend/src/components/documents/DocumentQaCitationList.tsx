@@ -1,7 +1,12 @@
-import { Card, Tag, Typography } from "antd";
+import { useEffect, useState } from "react";
+import { Button, Card, Tag, Typography } from "antd";
 import { useTranslation } from "../../i18n";
-import { fetchDocumentSource } from "../../api/document";
-import type { DocQaCitation } from "../../types/document";
+import {
+  fetchDocumentImages,
+  fetchDocumentSource,
+  fetchImageBlob,
+} from "../../api/document";
+import type { DocQaCitation, DocumentImageObject } from "../../types/document";
 
 const { Paragraph } = Typography;
 
@@ -25,6 +30,87 @@ function buildLocationSubtitle(
     parts.push(citation.sectionName);
   }
   return parts.length > 0 ? parts.join(" · ") : null;
+}
+
+interface CitationImageBadgeProps {
+  documentId: string;
+  versionId?: number | null;
+  blockIds?: string[];
+}
+
+/** 按块链拉取命中图片；失败 / 无块链 ⇒ 空数组（「含图」是增强信息）。 */
+function useCitationImages(
+  documentId: string,
+  versionId: number | null | undefined,
+  wanted: string,
+): DocumentImageObject[] {
+  const [images, setImages] = useState<DocumentImageObject[]>([]);
+
+  useEffect(() => {
+    if (!documentId || !wanted) {
+      setImages([]);
+      return;
+    }
+    let cancelled = false;
+    void fetchDocumentImages(documentId, versionId ?? undefined, wanted.split(","))
+      .then((rows) => {
+        if (cancelled) return;
+        // 空结果且当前也为空 ⇒ 复用原引用（React 按 Object.is 跳过更新）
+        setImages((prev) => (rows.length === 0 && prev.length === 0 ? prev : rows));
+      })
+      .catch(() => {
+        // 失败降级为「不显示含图」；具体错误由 httpClient 拦截器处理
+        if (!cancelled) setImages((prev) => (prev.length === 0 ? prev : []));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [documentId, versionId, wanted]);
+
+  return images;
+}
+
+/**
+ * 引用块链命中图片对象 ⇒ 显示「含图」徽标并可打开原图。
+ *
+ * 原图端点要 Bearer ⇒ 走 `fetchImageBlob` 取 blob 再打开（不能裸 URL）。
+ */
+function CitationImageBadge({
+  documentId,
+  versionId,
+  blockIds,
+}: CitationImageBadgeProps) {
+  const { t } = useTranslation();
+  // 逗号串作依赖：父级每次渲染重建 blockIds 数组也不会触发重复请求
+  const wanted = (blockIds ?? []).join(",");
+  const images = useCitationImages(documentId, versionId, wanted);
+
+  if (images.length === 0) return null;
+  const firstImage = images[0];
+
+  const openImage = async (): Promise<void> => {
+    if (!firstImage.mediaUrl) return;
+    try {
+      const url = await fetchImageBlob(firstImage.mediaUrl);
+      window.open(url, "_blank", "noopener");
+      window.setTimeout(() => URL.revokeObjectURL(url), BLOB_REVOKE_DELAY_MS);
+    } catch {
+      // 错误已由 httpClient 拦截器提示
+    }
+  };
+
+  return (
+    <span className="doc-qa-citation-images" data-testid="doc-qa-citation-images">
+      <Tag color="blue" style={{ marginInlineStart: 4 }}>
+        {t("documents.citation.hasImage")} · {firstImage.pageNumber}
+      </Tag>
+      {firstImage.mediaUrl !== null && (
+        <Button size="small" onClick={() => void openImage()}>
+          {t("documents.citation.openImage")}
+        </Button>
+      )}
+    </span>
+  );
 }
 
 export function DocumentQaCitationList({ citations }: Props) {
@@ -100,6 +186,11 @@ export function DocumentQaCitationList({ citations }: Props) {
             style={{ marginBottom: 8 }}
             data-citation-id={c.id}
           >
+            <CitationImageBadge
+              documentId={c.document_id}
+              versionId={c.versionId}
+              blockIds={c.blockIds}
+            />
             {location !== null && (
               <div
                 className="doc-qa-citation-location"

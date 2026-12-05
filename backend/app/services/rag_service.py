@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import logging
+import time
 import uuid
 from datetime import date, datetime, timezone
 from typing import Annotated, Any
@@ -197,6 +198,27 @@ class RagService:
         else:
             blocks = list(parsed_blocks)
 
+        # 1.1 批 4b：图片对象管线（PPTX 图片 / 独立图片文档；同步路径 PDF
+        #     不走 sidecar ⇒ 无扫描页图片对象，与既有架构一致）。
+        #     图片块须在空块检查前并入：纯图片文档的 parse 返回 []。
+        #     管线自身失败只 warning（服务内处置）；但独立图片文档有图无文
+        #     （通常是未配置 OCR 引擎）⇒ 明确可行动 422，而不是「内容为空」。
+        from app.services.image_evidence_service import (
+            SYNC_IMAGE_BUDGET_S,
+            ImageDocWithoutTextError,
+            runImagePipelineForDocument,
+        )
+
+        try:
+            blocks, imagePlacements = await runImagePipelineForDocument(
+                content=content, mimeType=mime_type, filename=filename,
+                sidecarImages=[], blocks=blocks,
+                settings=getSettings(), documentId=document_id,
+                deadlineMonotonic=time.monotonic() + SYNC_IMAGE_BUDGET_S,
+            )
+        except ImageDocWithoutTextError as exc:
+            raise RagError(str(exc)) from exc
+
         if not blocks:
             raise RagError("文档内容为空，无法入库")
 
@@ -345,6 +367,7 @@ class RagService:
                 createdBy=getattr(actor, "userId", None),
             ),
             origin="SYNC",
+            imagePlacements=imagePlacements,
         )
 
         logger.info(

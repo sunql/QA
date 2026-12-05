@@ -74,6 +74,7 @@ from app.services.contract_clause_prompt import (
 from app.services.contract_graph_service import (
     buildClauseGraphPayload,
     publishClauseToGraph,
+    removeClauseFromGraph,
 )
 from app.services.token_usage_service import (
     COST_SOURCE_MEASURED,
@@ -120,6 +121,7 @@ MSG_FOUR_EYES_MISSING_EXTRACTOR = "候选缺少抽取触发人（extracted_by）
 MSG_FOUR_EYES_SAME_ACTOR = "四眼：复核人不得是抽取触发人"
 MSG_TERMINAL_STATE = "候选已处于终态 {status}，不可再决策"
 MSG_NOTE_TOO_LONG = "决策备注过长：{length} > {limit}"
+MSG_COMPENSATION_FAILED = "条款入图补偿失败（key=%s），图内可能残留未 ACCEPTED 的 Clause：%s"
 
 _audit = AuditService()
 
@@ -478,8 +480,11 @@ def _assertDecidable(candidate: ContractClauseCandidate, decision: str) -> None:
         raise ConflictError(MSG_TERMINAL_STATE.format(status=status))
 
 
-async def _publishCandidate(session: AsyncSession, candidate: ContractClauseCandidate) -> None:
-    """先写图（fail-closed）：图写失败 ⇒ 回滚并抛出，DB 保持未决策。"""
+async def _publishCandidate(session: AsyncSession, candidate: ContractClauseCandidate) -> str:
+    """先写图（fail-closed）：图写失败 ⇒ 回滚并抛出，DB 保持未决策。
+
+    返回本次写入的 Clause key（供 commit 失败时精确补偿）。
+    """
     catalog = await session.get(DocumentCatalog, candidate.catalog_id)
     if catalog is None:
         raise NotFoundError(MSG_CATALOG_NOT_FOUND.format(catalogId=candidate.catalog_id))
@@ -493,6 +498,20 @@ async def _publishCandidate(session: AsyncSession, candidate: ContractClauseCand
     except Exception:
         await session.rollback()
         raise
+    return payload.key
+
+
+async def _compensatePublishedClause(graphKey: str) -> None:
+    """best-effort 删刚写的 Clause 节点；失败只记 warning（原始异常继续抛）。"""
+    try:
+        await removeClauseFromGraph(graphKey)
+    except Exception as exc:  # noqa: BLE001 - 补偿边界：绝不覆盖原始 commit 异常
+        logger.warning(MSG_COMPENSATION_FAILED, graphKey, exc, exc_info=True)
+
+
+async def _commitReviewedCandidate(session: AsyncSession) -> None:
+    """复核事务提交点（抽成函数：测试可注入 commit 失败以覆盖补偿路径）。"""
+    await session.commit()
 
 
 async def reviewContractClauseCandidate(
@@ -524,9 +543,10 @@ async def reviewContractClauseCandidate(
     _assertDecidable(candidate, decision)
     cleanedNote = _normalizeDecisionNote(note)
     beforeStatus = candidate.status
+    publishedKey: str | None = None
 
     if decision == REVIEW_DECISION_ACCEPT:
-        await _publishCandidate(session, candidate)
+        publishedKey = await _publishCandidate(session, candidate)
         candidate.status = CANDIDATE_STATUS_ACCEPTED
     else:
         candidate.status = CANDIDATE_STATUS_REJECTED
@@ -547,6 +567,17 @@ async def reviewContractClauseCandidate(
             "decisionNote": cleanedNote,
         },
     )
-    await session.commit()
+    try:
+        await _commitReviewedCandidate(session)
+    except Exception:
+        # 红线「只有 ACCEPTED 入图」：commit 失败 ⇒ 回滚 DB 并删掉刚写的 Clause。
+        # Contract 节点是文档级节点，不在此回滚（Task 6 删文档清理负责）。
+        try:
+            await session.rollback()
+        except Exception as exc:  # noqa: BLE001 - 回滚失败不得覆盖原始 commit 异常
+            logger.warning("条款复核 rollback 失败：%s", exc, exc_info=True)
+        if publishedKey is not None:
+            await _compensatePublishedClause(publishedKey)
+        raise
     await session.refresh(candidate)
     return candidate

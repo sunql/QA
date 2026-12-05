@@ -117,3 +117,13 @@ async def publishClauseToGraph(payload: ClauseGraphPayload) -> None:
     图写不进去，确认就不算成立）。
     """
     await asyncio.to_thread(_writeClauseGraph, payload)
+
+
+async def removeClauseFromGraph(key: str) -> int:
+    """删除单个 Clause 节点（DETACH DELETE 连带 HAS_CLAUSE 边），返回删除数。
+
+    用于「图已写、DB commit 失败」的 best-effort 补偿：保证红线
+    「只有 ACCEPTED 入图」不被半成功破坏。Contract 节点是文档级节点，
+    **不在此回滚**（Task 6 的删文档清理负责）。
+    """
+    return await asyncio.to_thread(neo4j.deleteBusinessEntityNode, "Clause", key)

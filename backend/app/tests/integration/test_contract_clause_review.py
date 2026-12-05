@@ -21,8 +21,10 @@ from typing import Any
 
 import pytest
 
+import app.services.contract_clause_service as clauseServiceModule
 from app.domain.contract_clause_models import ContractClauseCandidate
 from app.domain.document_pipeline_models import DocumentVersion
+from app.domain.exceptions import InternalInvariantError
 from app.domain.models import DocumentCatalog
 from app.infrastructure import database as dbModule
 from app.infrastructure import neo4j_client as neo4j
@@ -388,3 +390,63 @@ async def test_unknown_candidate_is_404(client: Any, factory: Any) -> None:
         headers=ADMIN,
     )
     assert response.status_code == 404
+
+
+# ---------------------------------------------------------------------------
+# 7. commit 失败 ⇒ 图补偿（红线：只有 ACCEPTED 入图）
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.integration
+async def test_commit_failure_compensates_clause_and_can_retry(
+    client: Any, factory: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """图写成功 + DB commit 失败 ⇒ 删 Clause/边，DB 保持 CANDIDATE；重试成功。"""
+    doc = await _seedDocument(factory)
+    candidate = await _seedCandidate(factory, doc)
+    originalCommit = clauseServiceModule._commitReviewedCandidate
+    calls = {"count": 0}
+
+    async def failFirstCommit(session: Any) -> None:
+        calls["count"] += 1
+        if calls["count"] == 1:
+            raise InternalInvariantError("simulated commit failure")
+        await originalCommit(session)
+
+    monkeypatch.setattr(
+        clauseServiceModule, "_commitReviewedCandidate", failFirstCommit
+    )
+
+    response = await client.post(
+        f"{_BASE}/{candidate.id}/review",
+        json={"decision": "ACCEPT"},
+        headers=ADMIN,
+    )
+    assert response.status_code == 500, "commit 失败必须显式失败，不得假成功"
+    assert calls["count"] == 1
+
+    async with factory() as session:
+        row = await session.get(ContractClauseCandidate, candidate.id)
+        assert row is not None
+        assert row.status == "CANDIDATE", "DB 不得停留在 ACCEPTED"
+        assert row.reviewed_by is None
+        assert row.reviewed_time is None
+
+    key = f"{doc.documentId}:5.2"
+    assert neo4j.getBusinessEntityNode("Clause", key) is None, "补偿必须删掉 Clause 节点"
+    assert _hasClauseEdges() == [], "DETACH DELETE 必须连带删掉 HAS_CLAUSE 边"
+    assert neo4j.getBusinessEntityNode("Contract", doc.documentId) is not None, (
+        "Contract 是文档级节点，补偿不删"
+    )
+
+    # 补偿不破坏幂等：同一候选重试 ACCEPT 仍应成功。
+    monkeypatch.undo()
+    retry = await client.post(
+        f"{_BASE}/{candidate.id}/review",
+        json={"decision": "ACCEPT"},
+        headers=ADMIN,
+    )
+    assert retry.status_code == 200
+    assert retry.json()["status"] == "ACCEPTED"
+    assert neo4j.getBusinessEntityNode("Clause", key) is not None
+    assert len(_hasClauseEdges()) == 1

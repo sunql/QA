@@ -121,14 +121,19 @@ async def _listClauseNodesSafe() -> list[dict[str, Any]]:
 
 async def _loadCatalogLevels(
     session: Any, documentIds: list[str]
-) -> list[tuple[str, str | None]]:
-    """读条款所属文档的密级（ACL fail-closed 依据）。"""
+) -> list[tuple[str, str | None, bool | None]]:
+    """读条款所属文档的密级 + AI 上下文开关（ACL fail-closed 双闸依据）。"""
     rows = await session.execute(
-        select(DocumentCatalog.document_id, DocumentCatalog.security_level).where(
-            DocumentCatalog.document_id.in_(documentIds)
-        )
+        select(
+            DocumentCatalog.document_id,
+            DocumentCatalog.security_level,
+            DocumentCatalog.ai_context_enabled,
+        ).where(DocumentCatalog.document_id.in_(documentIds))
     )
-    return [(str(documentId), level) for documentId, level in rows.all()]
+    return [
+        (str(documentId), level, aiEnabled)
+        for documentId, level, aiEnabled in rows.all()
+    ]
 
 
 async def _appendClauseEvidence(

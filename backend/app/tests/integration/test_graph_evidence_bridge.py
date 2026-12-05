@@ -21,12 +21,13 @@ import logging
 from typing import Any
 
 import pytest
+from sqlalchemy import select
 
 from app.domain.knowledge_schemas import (
     KNOWLEDGE_ROUTE_EMPTY,
     KNOWLEDGE_SOURCE_LIVE,
 )
-from app.domain.models import DocumentCatalog
+from app.domain.models import AuditLog, DocumentCatalog
 from app.infrastructure import database as dbModule
 from app.infrastructure import neo4j_client as neo4j
 from app.services.knowledge.clause_evidence import buildClauseEvidence
@@ -47,7 +48,11 @@ _KEY_MAIN = "DOC-BRIDGE-MAIN:5.2"
 
 
 async def _seedCatalog(
-    factory: Any, *, documentId: str, securityLevel: str = "L1"
+    factory: Any,
+    *,
+    documentId: str,
+    securityLevel: str = "L1",
+    aiContextEnabled: bool = True,
 ) -> int:
     """直插一条 document_catalog 行（真实 PG），返回 catalog 自增 id。"""
     async with factory() as session:
@@ -56,6 +61,7 @@ async def _seedCatalog(
             document_name=f"{documentId}.pdf",
             document_type=_DOC_TYPE,
             security_level=securityLevel,
+            ai_context_enabled=aiContextEnabled,
         )
         session.add(catalog)
         await session.commit()
@@ -205,7 +211,7 @@ async def test_listClauseNodes_and_buildClauseEvidence_carry_graph_source_ref(
     assert nodes[0]["pageNumber"] == 3
 
     [evidence] = buildClauseEvidence(
-        nodes, [(documentId, "L1")], _CLAUSE_QUESTION, "L1", 8
+        nodes, [(documentId, "L1", True)], _CLAUSE_QUESTION, "L1", 8
     )
     assert evidence.kind == "CLAUSE"
     assert evidence.ref == key
@@ -245,15 +251,24 @@ async def test_graph_route_emits_clause_evidence_end_to_end(
 
 @pytest.mark.integration
 async def test_graph_route_without_session_never_reads_graph(
-    client: Any, factory: Any
+    client: Any, factory: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """纯函数路径（session=None）不查图 ⇒ 既有单测行为逐字不变。"""
+    """纯函数路径（session=None）**确实不调用** Neo4j 读函数（输出空不足以证明）。"""
     documentId = "DOC-BRIDGE-NOSESSION"
     await _seedCatalog(factory, documentId=documentId, securityLevel="L1")
     _seedClauseNode(documentId, key=f"{documentId}:5.2")
 
+    calls: list[int] = []
+
+    def spyListClauseNodes(limit: int = 500) -> list[dict[str, Any]]:
+        calls.append(limit)
+        return []
+
+    monkeypatch.setattr(neo4j, "listClauseNodes", spyListClauseNodes)
+
     outcome = await runGraphRoute(_routeInput(None))
 
+    assert calls == [], "session=None 的纯函数路径不得触发任何图读取"
     assert outcome.evidence == ()
     assert outcome.status == KNOWLEDGE_ROUTE_EMPTY
 
@@ -307,6 +322,62 @@ async def test_clause_evidence_drops_when_catalog_row_missing(
     assert [item for item in outcome.evidence if item.kind == "CLAUSE"] == []
 
 
+@pytest.mark.integration
+async def test_clause_evidence_drops_when_ai_context_disabled(
+    client: Any, factory: Any
+) -> None:
+    """运营关掉 AI 上下文的文档（即使 L1）⇒ GRAPH 路也不得漏出条款。"""
+    documentId = "DOC-BRIDGE-AI-OFF"
+    await _seedCatalog(
+        factory, documentId=documentId, securityLevel="L1", aiContextEnabled=False
+    )
+    _seedClauseNode(documentId, key=f"{documentId}:5.2")
+
+    async with factory() as session:
+        outcome = await runGraphRoute(_routeInput(session, maxLevel="L1"))
+
+    assert [item for item in outcome.evidence if item.kind == "CLAUSE"] == []
+
+
+@pytest.mark.integration
+async def test_clause_evidence_kept_when_ai_context_enabled(
+    client: Any, factory: Any
+) -> None:
+    """对照：ai_context_enabled=True 的 L1 文档正常返回。"""
+    documentId = "DOC-BRIDGE-AI-ON"
+    await _seedCatalog(
+        factory, documentId=documentId, securityLevel="L1", aiContextEnabled=True
+    )
+    key = _seedClauseNode(documentId, key=f"{documentId}:5.2")
+
+    async with factory() as session:
+        outcome = await runGraphRoute(_routeInput(session, maxLevel="L1"))
+
+    assert [item.ref for item in outcome.evidence if item.kind == "CLAUSE"] == [key]
+
+
+@pytest.mark.integration
+async def test_clause_evidence_drops_when_level_null_or_unknown(
+    client: Any, factory: Any
+) -> None:
+    """catalog 密级 NULL / 未知值 ⇒ fail-closed 丢弃（构造证据之前）。"""
+    documentId = "DOC-BRIDGE-BAD-LEVEL"
+    key = _seedClauseNode(documentId, key=f"{documentId}:5.2")
+    node = neo4j.getBusinessEntityNode("Clause", key)
+    assert node is not None
+
+    assert (
+        buildClauseEvidence([node], [(documentId, None, True)], _CLAUSE_QUESTION, "L3", 8)
+        == ()
+    )
+    assert (
+        buildClauseEvidence(
+            [node], [(documentId, "L9", True)], _CLAUSE_QUESTION, "L3", 8
+        )
+        == ()
+    )
+
+
 # ---------------------------------------------------------------------------
 # 3. 删文档清 Clause
 # ---------------------------------------------------------------------------
@@ -339,6 +410,59 @@ async def test_delete_document_clears_its_clause_nodes_and_edges(
     )
     assert {edge["toKey"] for edge in _hasClauseEdges()} == {keptKey}, (
         "目标文档的 HAS_CLAUSE 边必须清，他人文档不得误删"
+    )
+
+
+@pytest.mark.integration
+async def test_clause_cleanup_failure_is_audited_but_does_not_block_delete(
+    client: Any,
+    factory: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Contract 清理成功 + Clause 清理抛错 ⇒ 仍 204，审计带 `_graphDeleteFailed`。
+
+    显式区分于「Neo4j 整体不可用」用例（那个在 Contract 步骤就失败）——
+    本用例证明**后一步**失败同样被兜住并留痕。
+    """
+    documentId = "DOC-BRIDGE-CLAUSE-CLEAN-FAIL"
+    clauseKey = f"{documentId}:5.2"
+    catalogId = await _seedCatalog(factory, documentId=documentId)
+    _seedClauseNode(documentId, key=clauseKey)
+    _seedContractClauseEdge(documentId, clauseKey)
+
+    def failDeleteClauseNodes(_documentId: str) -> int:
+        raise RuntimeError("clause cleanup failed")
+
+    monkeypatch.setattr(
+        neo4j, "deleteClauseNodesByDocumentId", failDeleteClauseNodes
+    )
+
+    response = await client.delete(f"/api/v1/documents/{catalogId}")
+    assert response.status_code == 204, response.text
+
+    # Contract 步骤确实成功了（对照组：不是整条图侧清理没跑）
+    assert neo4j.getBusinessEntityNode("Contract", documentId) is None
+    # Clause 步骤失败 ⇒ 节点残留（失败被兜住，不是假装成功）
+    assert neo4j.getBusinessEntityNode("Clause", clauseKey) is not None
+
+    async with factory() as session:
+        rows = (
+            (
+                await session.execute(
+                    select(AuditLog).where(
+                        AuditLog.entity_type == "document_catalog",
+                        AuditLog.entity_id == catalogId,
+                        AuditLog.action == "DELETE",
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+    assert rows, "删除必须写审计"
+    assert rows[-1].before_json is not None
+    assert rows[-1].before_json.get("_graphDeleteFailed") is True, (
+        "Clause 清理失败必须落审计标记（可观测）"
     )
 
 

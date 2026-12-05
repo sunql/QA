@@ -50,15 +50,36 @@ EVIDENCE_KIND_CLAUSE = "CLAUSE"
 SOURCE_OBJECT_CLAUSE = "Clause"
 
 
-def _levelByDocument(
+def _accessByDocument(
     catalogRows: Sequence[Sequence[Any]],
 ) -> dict[str, str]:
-    """catalog 行 -> {documentId: 密级}（未知/空密级一律不入表 = fail-closed）。"""
-    return {
-        str(row[0]): row[1]
-        for row in catalogRows
-        if row[0] is not None and row[1] in KNOWLEDGE_SECURITY_LEVELS
-    }
+    """catalog 行 -> {documentId: 密级}（ACL + AI 上下文双闸，fail-closed）。
+
+    以下任一情况不入表（= 该文档的条款证据不可见）：
+
+    - catalog 行缺失；
+    - 密级为空 / 未知（不在 ``L1``-``L3``）；
+    - ``ai_context_enabled`` **不是显式 True**（NULL / 缺失与关闭同义）——
+      与既有文档检索路径（``document_search``）丢弃运营关闭 AI 上下文的文档
+      同一口径。
+
+    Args:
+        catalogRows: ``(document_id, security_level, ai_context_enabled)`` 行。
+
+    Returns:
+        documentId -> 密级（仅通过双闸的文档）。
+    """
+    access: dict[str, str] = {}
+    for row in catalogRows:
+        documentId = row[0] if len(row) > 0 else None
+        level = row[1] if len(row) > 1 else None
+        aiEnabled = row[2] if len(row) > 2 else None
+        if documentId is None or level not in KNOWLEDGE_SECURITY_LEVELS:
+            continue
+        if aiEnabled is not True:
+            continue
+        access[str(documentId)] = level
+    return access
 
 
 def _clauseTerms(node: Mapping[str, Any]) -> tuple[TermSpec, ...]:
@@ -139,7 +160,8 @@ def buildClauseEvidence(
 
     Args:
         nodes: ``neo4j_client.listClauseNodes`` 的返回行。
-        catalogRows: ``(document_id, security_level)`` 行（ACL 依据）。
+        catalogRows: ``(document_id, security_level, ai_context_enabled)`` 行
+            （密级 + AI 上下文双闸依据）。
         question: 用户问题（原文）。
         maxLevel: 本次权限口径的最高密级。
         topK: 本条路剩余证据预算（≤ 0 ⇒ 不产出）。
@@ -150,8 +172,10 @@ def buildClauseEvidence(
     remaining = max(0, int(topK))
     if remaining == 0:
         return ()
-    levels = _levelByDocument(catalogRows)
-    scored: list[tuple[int, str, tuple[Mapping[str, Any], str, tuple[str, ...]]]] = []
+    access = _accessByDocument(catalogRows)
+    scored: list[
+        tuple[int, str, tuple[Mapping[str, Any], str, str, tuple[str, ...]]]
+    ] = []
     for node in nodes:
         if not isinstance(node, Mapping):
             continue
@@ -159,7 +183,7 @@ def buildClauseEvidence(
         documentId = textOrNone(node.get("documentId"))
         if not key or not documentId:
             continue
-        level = levels.get(documentId)
+        level = access.get(documentId)
         if level is None:
             continue
         if narrowSecurityLevel(level, maxLevel) != level:
@@ -169,17 +193,19 @@ def buildClauseEvidence(
             continue
         score = sum(item.weight for item in matched)
         matchedTexts = tuple(item.text for item in matched)
-        scored.append((score, key, (node, level, matchedTexts)))
+        # 带**校验后的** documentId（strip 过）进证据，避免「按 strip 授权、
+        # 按原始值报告」的口径分裂。
+        scored.append((score, key, (node, documentId, level, matchedTexts)))
 
     evidence: list[KnowledgeEvidenceRead] = []
-    for _score, key, (node, level, matchedTexts) in sortScored(scored):
+    for _score, key, (node, documentId, level, matchedTexts) in sortScored(scored):
         if len(evidence) >= remaining:
             break
         evidence.append(
             _buildEvidence(
                 node,
                 key=key,
-                documentId=str(node.get("documentId")),
+                documentId=documentId,
                 level=level,
                 matchedTexts=matchedTexts,
             )

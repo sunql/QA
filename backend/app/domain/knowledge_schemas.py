@@ -259,8 +259,9 @@ class KnowledgeEntityHintRead(CamelModel):
 class KnowledgeEvidenceRead(CamelModel):
     """一条引用（证据）。
 
-    `release_id` / `release_version` 为空 ⇒ 这条引用不是出自发布面
-    （本批知识路径**不产生**这种引用 ⇒ `source` 恒为 `RELEASE`）。
+    `release_id` / `release_version` 为空 ⇒ 这条引用不是出自发布面。
+    本批已有一类这样的证据：GRAPH 路的**条款事实证据**直读图内 Clause 节点
+    （批 4a Task 6）⇒ `source=LIVE`、不挂发布版本；其余知识路径仍为 `RELEASE`。
 
     **M2-1 契约补全（加性可选字段，旧调用方零破坏）**：
     - `evidenceId`：**内容确定**（对除自身外的全部字段做 canonical JSON SHA-256，

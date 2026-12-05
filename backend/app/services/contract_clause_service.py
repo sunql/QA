@@ -72,6 +72,7 @@ from app.services.contract_clause_prompt import (
     parseClauseResponse,
 )
 from app.services.contract_graph_service import (
+    ClauseGraphWriteResult,
     buildClauseGraphPayload,
     publishClauseToGraph,
     removeClauseFromGraph,
@@ -480,10 +481,12 @@ def _assertDecidable(candidate: ContractClauseCandidate, decision: str) -> None:
         raise ConflictError(MSG_TERMINAL_STATE.format(status=status))
 
 
-async def _publishCandidate(session: AsyncSession, candidate: ContractClauseCandidate) -> str:
+async def _publishCandidate(
+    session: AsyncSession, candidate: ContractClauseCandidate
+) -> ClauseGraphWriteResult:
     """先写图（fail-closed）：图写失败 ⇒ 回滚并抛出，DB 保持未决策。
 
-    返回本次写入的 Clause key（供 commit 失败时精确补偿）。
+    返回写入快照（key + wasPreExisting），供 commit 失败时精确补偿。
     """
     catalog = await session.get(DocumentCatalog, candidate.catalog_id)
     if catalog is None:
@@ -494,11 +497,10 @@ async def _publishCandidate(session: AsyncSession, candidate: ContractClauseCand
         documentName=catalog.document_name,
     )
     try:
-        await publishClauseToGraph(payload)
+        return await publishClauseToGraph(payload)
     except Exception:
         await session.rollback()
         raise
-    return payload.key
 
 
 async def _compensatePublishedClause(graphKey: str) -> None:
@@ -512,6 +514,26 @@ async def _compensatePublishedClause(graphKey: str) -> None:
 async def _commitReviewedCandidate(session: AsyncSession) -> None:
     """复核事务提交点（抽成函数：测试可注入 commit 失败以覆盖补偿路径）。"""
     await session.commit()
+
+
+async def _commitReviewOrCompensate(
+    session: AsyncSession, writeResult: ClauseGraphWriteResult | None
+) -> None:
+    """commit 复核事务；失败 ⇒ rollback DB + 仅补偿**本次新建**的 Clause。
+
+    ``writeResult.wasPreExisting=True``（上次已成功发布）时不得删除——
+    否则会把已 ACCEPTED 的既有节点误删（反向违反「只有 ACCEPTED 入图」）。
+    """
+    try:
+        await _commitReviewedCandidate(session)
+    except Exception:
+        try:
+            await session.rollback()
+        except Exception as exc:  # noqa: BLE001 - 回滚失败不得覆盖原始 commit 异常
+            logger.warning("条款复核 rollback 失败：%s", exc, exc_info=True)
+        if writeResult is not None and not writeResult.wasPreExisting:
+            await _compensatePublishedClause(writeResult.key)
+        raise
 
 
 async def reviewContractClauseCandidate(
@@ -543,10 +565,10 @@ async def reviewContractClauseCandidate(
     _assertDecidable(candidate, decision)
     cleanedNote = _normalizeDecisionNote(note)
     beforeStatus = candidate.status
-    publishedKey: str | None = None
+    writeResult: ClauseGraphWriteResult | None = None
 
     if decision == REVIEW_DECISION_ACCEPT:
-        publishedKey = await _publishCandidate(session, candidate)
+        writeResult = await _publishCandidate(session, candidate)
         candidate.status = CANDIDATE_STATUS_ACCEPTED
     else:
         candidate.status = CANDIDATE_STATUS_REJECTED
@@ -567,17 +589,6 @@ async def reviewContractClauseCandidate(
             "decisionNote": cleanedNote,
         },
     )
-    try:
-        await _commitReviewedCandidate(session)
-    except Exception:
-        # 红线「只有 ACCEPTED 入图」：commit 失败 ⇒ 回滚 DB 并删掉刚写的 Clause。
-        # Contract 节点是文档级节点，不在此回滚（Task 6 删文档清理负责）。
-        try:
-            await session.rollback()
-        except Exception as exc:  # noqa: BLE001 - 回滚失败不得覆盖原始 commit 异常
-            logger.warning("条款复核 rollback 失败：%s", exc, exc_info=True)
-        if publishedKey is not None:
-            await _compensatePublishedClause(publishedKey)
-        raise
+    await _commitReviewOrCompensate(session, writeResult)
     await session.refresh(candidate)
     return candidate

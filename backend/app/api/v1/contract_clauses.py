@@ -15,6 +15,8 @@
 from __future__ import annotations
 
 # ruff: noqa: B008 -- 全仓 API 层统一使用 FastAPI 的 Depends 默认参数写法。
+from typing import Literal
+
 from fastapi import APIRouter, Depends, Path, Query, Response
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -33,6 +35,11 @@ router = APIRouter(prefix="/contract-clauses")
 #: 列表单页上限（防一次拉爆）。
 _MAX_PAGE = 200
 
+#: 候选五态（与 ORM/迁移 0192 CHECK 一致）；非枚举值 ⇒ 422，不静默返回空页。
+ClauseCandidateStatus = Literal[
+    "CANDIDATE", "NEEDS_EVIDENCE", "ACCEPTED", "REJECTED", "MERGED"
+]
+
 
 def _noStore(response: Response) -> None:
     """候选是未确认结论，不进浏览器与代理缓存。"""
@@ -46,7 +53,9 @@ def _candidateRead(row: ContractClauseCandidate) -> ContractClauseCandidateRead:
 @router.get("", response_model=ContractClauseCandidatePage)
 async def listContractClauses(
     response: Response,
-    status: str | None = Query(default=None, description="CANDIDATE / NEEDS_EVIDENCE / …"),
+    status: ClauseCandidateStatus | None = Query(
+        default=None, description="CANDIDATE / NEEDS_EVIDENCE / ACCEPTED / REJECTED / MERGED"
+    ),
     catalogId: int | None = Query(default=None, ge=1),
     versionId: int | None = Query(default=None, ge=1),
     limit: int = Query(default=50, ge=1, le=_MAX_PAGE),

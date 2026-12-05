@@ -16,13 +16,17 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from dataclasses import dataclass
 from typing import Any
 
 from app.domain.contract_clause_models import ContractClauseCandidate
 from app.infrastructure import neo4j_client as neo4j
 
+logger = logging.getLogger(__name__)
+
 SOURCE_CONTRACT_CLAUSE = "contract_clause_candidate"
+MSG_GRAPH_COMPENSATION_FAILED = "条款图写入失败后补偿删除失败（key=%s）：%s"
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,6 +45,15 @@ class ClauseGraphPayload:
     date: str | None
     counterparty: str | None
     evidenceHash: str
+
+
+@dataclass(frozen=True, slots=True)
+class ClauseGraphWriteResult:
+    """一次图写入的结果快照（补偿决策依据）。"""
+
+    key: str
+    #: 写入前节点是否已存在（True = 上次已成功发布；补偿绝不能删它）
+    wasPreExisting: bool
 
 
 def clauseGraphKey(documentId: str, clauseNo: str | None, candidateId: int) -> str:
@@ -71,52 +84,75 @@ def buildClauseGraphPayload(
     )
 
 
-def _writeClauseGraph(payload: ClauseGraphPayload) -> None:
-    """同步写入（供 ``asyncio.to_thread``）：Contract upsert → Clause MERGE → 边。"""
-    neo4j.upsertBusinessEntityNode(
-        label="Contract",
-        key=payload.documentId,
-        code=payload.documentId,
-        name=payload.documentName,
-        source="document_catalog",
-    )
-    neo4j.upsertBusinessEntityNode(
-        label="Clause",
-        key=payload.key,
-        code=payload.key,
-        name=payload.title,
-        source=SOURCE_CONTRACT_CLAUSE,
-        properties={
-            "documentId": payload.documentId,
-            "versionId": payload.versionId,
-            "pageNumber": payload.pageNumber,
-            "blockIds": payload.blockIds,
-            "clauseType": payload.clauseType,
-            "amount": payload.amount,
-            "date": payload.date,
-            "counterparty": payload.counterparty,
-        },
-    )
-    neo4j.linkBusinessRelation(
-        relType="HAS_CLAUSE",
-        fromLabel="Contract",
-        fromKey=payload.documentId,
-        toLabel="Clause",
-        toKey=payload.key,
-        properties={
-            "evidenceHash": payload.evidenceHash,
-            "versionId": payload.versionId,
-        },
-    )
+def _deleteClauseQuietly(key: str) -> None:
+    """best-effort 删除 Clause（连边）；失败只 warning（原始异常继续抛）。"""
+    try:
+        neo4j.deleteBusinessEntityNode("Clause", key)
+    except Exception as exc:  # noqa: BLE001 - 补偿边界：绝不覆盖原始写图异常
+        logger.warning(MSG_GRAPH_COMPENSATION_FAILED, key, exc, exc_info=True)
 
 
-async def publishClauseToGraph(payload: ClauseGraphPayload) -> None:
+def _writeClauseGraph(payload: ClauseGraphPayload) -> ClauseGraphWriteResult:
+    """同步写入（供 ``asyncio.to_thread``）：探测 → Contract → Clause → 边。
+
+    中途失败（Clause MERGE 之后）⇒ 若节点不是写前已存在的，best-effort 删除
+    本次刚写的 Clause（连带 HAS_CLAUSE 边），避免「图里有未 ACCEPTED 的孤儿」。
+    写前已存在（上次已成功发布）⇒ **绝不删除**。
+    """
+    wasPreExisting = neo4j.getBusinessEntityNode("Clause", payload.key) is not None
+    clauseUpserted = False
+    try:
+        neo4j.upsertBusinessEntityNode(
+            label="Contract",
+            key=payload.documentId,
+            code=payload.documentId,
+            name=payload.documentName,
+            source="document_catalog",
+        )
+        neo4j.upsertBusinessEntityNode(
+            label="Clause",
+            key=payload.key,
+            code=payload.key,
+            name=payload.title,
+            source=SOURCE_CONTRACT_CLAUSE,
+            properties={
+                "documentId": payload.documentId,
+                "versionId": payload.versionId,
+                "pageNumber": payload.pageNumber,
+                "blockIds": payload.blockIds,
+                "clauseType": payload.clauseType,
+                "amount": payload.amount,
+                "date": payload.date,
+                "counterparty": payload.counterparty,
+            },
+        )
+        clauseUpserted = True
+        neo4j.linkBusinessRelation(
+            relType="HAS_CLAUSE",
+            fromLabel="Contract",
+            fromKey=payload.documentId,
+            toLabel="Clause",
+            toKey=payload.key,
+            properties={
+                "evidenceHash": payload.evidenceHash,
+                "versionId": payload.versionId,
+            },
+        )
+    except Exception:
+        if clauseUpserted and not wasPreExisting:
+            _deleteClauseQuietly(payload.key)
+        raise
+    return ClauseGraphWriteResult(key=payload.key, wasPreExisting=wasPreExisting)
+
+
+async def publishClauseToGraph(payload: ClauseGraphPayload) -> ClauseGraphWriteResult:
     """异步入口：Neo4j 同步驱动放线程池执行。
 
     失败向上抛（不吞）——调用方据此保持 DB「未决策」状态（fail-closed：
-    图写不进去，确认就不算成立）。
+    图写不进去，确认就不算成立）。成功返回写入快照（含 ``wasPreExisting``），
+    供 commit 失败时决定是否补偿。
     """
-    await asyncio.to_thread(_writeClauseGraph, payload)
+    return await asyncio.to_thread(_writeClauseGraph, payload)
 
 
 async def removeClauseFromGraph(key: str) -> int:

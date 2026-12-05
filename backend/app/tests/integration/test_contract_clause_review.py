@@ -184,6 +184,9 @@ async def test_list_candidates_admin_only_and_filterable(
     forbidden = await client.get(_BASE, headers=VIEWER)
     assert forbidden.status_code == 403
 
+    invalidStatus = await client.get(_BASE, params={"status": "NOT_A_STATUS"}, headers=ADMIN)
+    assert invalidStatus.status_code == 422, "非五态 status ⇒ 422，不得静默空页"
+
 
 # ---------------------------------------------------------------------------
 # 2. 确认 ⇒ 入图
@@ -343,6 +346,47 @@ async def test_terminal_rejected_cannot_be_accepted(
 
 
 @pytest.mark.integration
+async def test_needs_evidence_can_be_accepted(client: Any, factory: Any) -> None:
+    """NEEDS_EVIDENCE → ACCEPT 成功入图（非终态可决策）。"""
+    doc = await _seedDocument(factory)
+    candidate = await _seedCandidate(factory, doc, status="NEEDS_EVIDENCE")
+
+    response = await client.post(
+        f"{_BASE}/{candidate.id}/review",
+        json={"decision": "ACCEPT"},
+        headers=ADMIN,
+    )
+    assert response.status_code == 200
+    assert response.json()["status"] == "ACCEPTED"
+    assert neo4j.getBusinessEntityNode("Clause", f"{doc.documentId}:5.2") is not None
+
+
+@pytest.mark.integration
+async def test_rejected_reject_is_conflict(client: Any, factory: Any) -> None:
+    """REJECTED 再 REJECT 同样 409（终态任何决策都不可逆）。"""
+    doc = await _seedDocument(factory)
+    candidate = await _seedCandidate(factory, doc, status="REJECTED")
+
+    response = await client.post(
+        f"{_BASE}/{candidate.id}/review",
+        json={"decision": "REJECT"},
+        headers=ADMIN,
+    )
+    assert response.status_code == 409
+
+
+@pytest.mark.integration
+async def test_unauthenticated_request_is_401(client: Any, factory: Any) -> None:
+    """无 X-User-Id/Roles 头且无效 Bearer ⇒ 401（身份无法确认）。
+
+    ⚠️ 纯无头请求在 stub 模式会兜底成 anonymous(admin，DEFAULT_STUB_ROLES)，
+    因此用「无效 Bearer + 无 stub 头」表达真正的匿名请求。
+    """
+    response = await client.get(_BASE, headers={"Authorization": "Bearer not-a-jwt"})
+    assert response.status_code == 401
+
+
+@pytest.mark.integration
 async def test_accepted_cannot_be_rejected(client: Any, factory: Any) -> None:
     """ACCEPTED 后 REJECT ⇒ 409（终态不可逆）。"""
     doc = await _seedDocument(factory)
@@ -450,3 +494,104 @@ async def test_commit_failure_compensates_clause_and_can_retry(
     assert retry.json()["status"] == "ACCEPTED"
     assert neo4j.getBusinessEntityNode("Clause", key) is not None
     assert len(_hasClauseEdges()) == 1
+
+
+@pytest.mark.integration
+async def test_commit_failure_never_deletes_preexisting_accepted_clause(
+    client: Any, factory: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """已 ACCEPTED 再 ACCEPT + commit 失败 ⇒ 既有 Clause/边必须保留（不得误删）。"""
+    doc = await _seedDocument(factory)
+    candidate = await _seedCandidate(factory, doc)
+    key = f"{doc.documentId}:5.2"
+    first = await client.post(
+        f"{_BASE}/{candidate.id}/review",
+        json={"decision": "ACCEPT"},
+        headers=ADMIN,
+    )
+    assert first.status_code == 200
+    assert neo4j.getBusinessEntityNode("Clause", key) is not None
+
+    originalCommit = clauseServiceModule._commitReviewedCandidate
+
+    async def failCommit(session: Any) -> None:
+        raise InternalInvariantError("simulated commit failure")
+
+    monkeypatch.setattr(clauseServiceModule, "_commitReviewedCandidate", failCommit)
+
+    second = await client.post(
+        f"{_BASE}/{candidate.id}/review",
+        json={"decision": "ACCEPT"},
+        headers=ADMIN,
+    )
+    assert second.status_code == 500
+
+    monkeypatch.setattr(clauseServiceModule, "_commitReviewedCandidate", originalCommit)
+
+    assert neo4j.getBusinessEntityNode("Clause", key) is not None, (
+        "补偿不得删除写前已存在的 Clause（上次已 ACCEPTED 入图）"
+    )
+    assert len(_hasClauseEdges()) == 1
+    async with factory() as session:
+        row = await session.get(ContractClauseCandidate, candidate.id)
+        assert row is not None
+        assert row.status == "ACCEPTED", "DB 仍是第一次成功确认的状态"
+
+
+@pytest.mark.integration
+async def test_link_failure_compensates_new_clause(
+    client: Any, factory: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Clause MERGE 后 link 失败 ⇒ 删除本次新建 Clause，DB 保持 CANDIDATE。"""
+    doc = await _seedDocument(factory)
+    candidate = await _seedCandidate(factory, doc)
+    key = f"{doc.documentId}:5.2"
+
+    def failLink(*args: Any, **kwargs: Any) -> None:
+        raise InternalInvariantError("simulated link failure")
+
+    monkeypatch.setattr(neo4j, "linkBusinessRelation", failLink)
+
+    response = await client.post(
+        f"{_BASE}/{candidate.id}/review",
+        json={"decision": "ACCEPT"},
+        headers=ADMIN,
+    )
+    assert response.status_code == 500
+    assert neo4j.getBusinessEntityNode("Clause", key) is None, "中途失败必须回滚刚写的 Clause"
+    assert _hasClauseEdges() == []
+    async with factory() as session:
+        row = await session.get(ContractClauseCandidate, candidate.id)
+        assert row is not None
+        assert row.status == "CANDIDATE"
+
+
+@pytest.mark.integration
+async def test_link_failure_keeps_preexisting_clause(
+    client: Any, factory: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """写前已存在 Clause 节点 + link 失败 ⇒ 节点保留（不得误删既有节点）。"""
+    doc = await _seedDocument(factory)
+    candidate = await _seedCandidate(factory, doc)
+    key = f"{doc.documentId}:5.2"
+    neo4j.upsertBusinessEntityNode(
+        label="Clause", key=key, code=key, name="既有条款", source="test_seed"
+    )
+
+    def failLink(*args: Any, **kwargs: Any) -> None:
+        raise InternalInvariantError("simulated link failure")
+
+    monkeypatch.setattr(neo4j, "linkBusinessRelation", failLink)
+
+    response = await client.post(
+        f"{_BASE}/{candidate.id}/review",
+        json={"decision": "ACCEPT"},
+        headers=ADMIN,
+    )
+    assert response.status_code == 500
+    node = neo4j.getBusinessEntityNode("Clause", key)
+    assert node is not None, "写前已存在的 Clause 不得被补偿删除"
+    async with factory() as session:
+        row = await session.get(ContractClauseCandidate, candidate.id)
+        assert row is not None
+        assert row.status == "CANDIDATE"

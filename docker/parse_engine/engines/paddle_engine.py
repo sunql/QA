@@ -27,8 +27,16 @@ from engines.common import (
     textBlock,
 )
 
-# Labels that carry no text we can persist; images and charts are skipped.
-_SKIP_LABELS = {"image", "chart"}
+# Labels that carry no text we can persist; images and charts are cropped out
+# as image objects instead (batch 4b).
+_IMAGE_LABELS = {"image", "chart"}
+_SKIP_LABELS = _IMAGE_LABELS
+
+#: 每页最多裁剪的图片数（防止图表密集页把响应撑爆）。
+MAX_PAGE_IMAGES = 30
+#: 单张裁剪 PNG 的字节上限；超限的块跳过（不截图）。
+MAX_IMAGE_BYTES = 2 * 1024 * 1024
+
 _TABLE_LABEL = "table"
 _SECTION_LABELS = {"doc_title", "paragraph_title"}
 
@@ -163,14 +171,66 @@ def _blockField(block, name: str, default=None):
     return value if value is not None else default
 
 
+def _cropImageBlocks(
+    pageBgr, blocks: list[dict], *, width: float, height: float
+) -> list[dict]:
+    """裁剪 image/chart 版面块为 PNG（批 4b）。
+
+    ``pageBgr`` 是 ``_renderPage`` 返回的 BGR numpy 数组。bbox 是渲染像素坐标，
+    clamp 到页内并归一化到 ``0..1``；每页最多 :data:`MAX_PAGE_IMAGES` 张、
+    单张编码后不超过 :data:`MAX_IMAGE_BYTES`。``page`` 由调用方回填。
+    """
+    import base64
+    import io
+
+    from PIL import Image
+
+    crops: list[dict] = []
+    if width <= 0 or height <= 0:
+        return crops
+    maxX = min(float(width), float(pageBgr.shape[1]))
+    maxY = min(float(height), float(pageBgr.shape[0]))
+    rgb = pageBgr[:, :, ::-1]
+    for block in blocks:
+        if len(crops) >= MAX_PAGE_IMAGES:
+            break
+        label = str(_blockField(block, "label", "") or "")
+        if label not in _IMAGE_LABELS:
+            continue
+        bbox = _blockField(block, "bbox", None)
+        # ``bbox`` may be a numpy array; never rely on its truthiness.
+        if bbox is None or len(bbox) != 4:
+            continue
+        x0, y0, x1, y1 = (float(v) for v in bbox)
+        left, right = sorted((max(0.0, min(maxX, x0)), max(0.0, min(maxX, x1))))
+        top, bottom = sorted((max(0.0, min(maxY, y0)), max(0.0, min(maxY, y1))))
+        if right - left < 2 or bottom - top < 2:
+            continue
+        crop = Image.fromarray(rgb[int(top):int(bottom), int(left):int(right)])
+        buffer = io.BytesIO()
+        crop.save(buffer, format="PNG")
+        data = buffer.getvalue()
+        if len(data) > MAX_IMAGE_BYTES:
+            continue
+        crops.append(
+            {
+                "page": None,  # filled in by the caller
+                "bbox": [left / width, top / height, right / width, bottom / height],
+                "label": label,
+                "image_b64": base64.b64encode(data).decode("ascii"),
+            }
+        )
+    return crops
+
+
 def _parsePage(
     pageBytes: bytes, page: int, dpi: int, lang: str, tables: bool
-) -> list[dict]:
+) -> tuple[list[dict], list[dict]]:
     image = _renderPage(pageBytes, dpi)
     pipeline = _getPipeline(lang, tables)
     outputs = pipeline.predict(input=image, use_table_orientation_classify=False)
     if not outputs:
-        return []
+        return [], []
 
     result = outputs[0]
     try:
@@ -180,9 +240,14 @@ def _parsePage(
     width = float(getattr(result, "width", 0) or image.shape[1])
     height = float(getattr(result, "height", 0) or image.shape[0])
 
+    rawBlocks = list(parsing)
+    images = _cropImageBlocks(image, rawBlocks, width=width, height=height)
+    for item in images:
+        item["page"] = page
+
     blocks: list[dict] = []
     section: str | None = None
-    for block in parsing:
+    for block in rawBlocks:
         label = str(_blockField(block, "label", "") or "")
         if label in _SKIP_LABELS:
             continue
@@ -233,7 +298,7 @@ def _parsePage(
             )
         )
 
-    return blocks
+    return blocks, images
 
 
 def parse(

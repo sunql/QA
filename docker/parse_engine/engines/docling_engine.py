@@ -128,7 +128,9 @@ def _tableText(tableData: dict) -> str:
     return "\n".join(lines)
 
 
-def _parsePage(pageBytes: bytes, page: int, dpi: int, tables: bool) -> list[dict]:
+def _parsePage(
+    pageBytes: bytes, page: int, dpi: int, tables: bool
+) -> tuple[list[dict], list[dict]]:
     from docling.datamodel.base_models import DocumentStream
     from docling_core.types.doc import DocItemLabel, TableItem, TextItem
 
@@ -171,7 +173,8 @@ def _parsePage(pageBytes: bytes, page: int, dpi: int, tables: bool) -> list[dict
             )
         # PictureItem and other floating items carry no text; skip them.
 
-    return blocks
+    # Docling does not crop images; return the tuple shape for contract parity.
+    return blocks, []
 
 
 def parse(

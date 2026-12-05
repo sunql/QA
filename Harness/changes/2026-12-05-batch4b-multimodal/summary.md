@@ -5,7 +5,7 @@
 - **Phase**：交付 4 批 4b —— 多模态（PPT 图片 / OCR 通用化 / 扫描页图片对象）
 - **状态**：**done**（7 任务收口；真栈冒烟 + A5 回归回填）
 - **关联变更**：[批 4a 图谱试点](../2026-12-05-batch4a-graph-pilot/summary.md)（交付 4 第一批）
-- **迁移版本**：**0193**（`document_image_object` + `block_type` 扩 `image`）
+- **迁移版本**：**0193**（`document_image_object` + `block_type` 扩 `image`）+ **0194**（图片查询索引）
 - **设计稿**：`docs/superpowers/specs/2026-12-05-batch4b-multimodal-design.md`
 - **计划**：`docs/superpowers/plans/2026-12-05-batch4b-multimodal.md`
 - **分支**：`feat/batch4b-multimodal`
@@ -30,6 +30,7 @@ MinIO 媒体不随文档删除；同步与 Worker 同服务逐字一致。
 | 3 | 提取器：PPTX 图片/备注、独立图片、png/jpeg 魔数 | done 审查通过（修复轮 1） | `ba47d54a` + `1a5069bc` |
 | 4 | 通用图片证据服务（去重/预算/熔断/OCR/存储/产块/落表） | done 审查通过（修复轮 1） | `4ed0bd26` + `fd1c3c75` |
 | 5 | Worker + 同步路径接入 | done 审查通过（修复轮 2） | `21ed993e` + `f419f6a9` + `33409847` |
+| — | **终审修复波**（I1-I5 + 7 Minor：单图容错/上传白名单/同步总预算/错误语义/文档级上限/索引） | done 复审 CLEARED | `739399fb` |
 | 6 | 图片只读端点 + 前端「含图」 | done 审查通过（修复轮 1） | `03d72c2a` + `4e43cf15` |
 | 7 | 端到端验证 + 收口 | done | 本 commit |
 
@@ -71,10 +72,12 @@ Worker：parse → boilerplate → expandTableRows → 图片管线（blocks 并
 ## 4. 已知限制
 
 - sidecar 冷启动：首个 `/ocr-image` 可能超 `PARSE_PAGE_TIMEOUT_S`（amd64 模拟实测 20s 不够）⇒
-  `SKIPPED(engine_unavailable)`；生产原生 amd64 通常更快，建议加 OCR 预热/部署提示。
+  `SKIPPED(engine_unavailable)`；图片文档会得到「引擎不可达/首次加载超时」的可行动错误（终审 I4 拆分）。
+  生产原生 amd64 通常更快，仍建议 OCR 预热/部署提示。
 - 扫描页是否产图片对象取决于布局标签（纯文字扫描页 ⇒ text 块直接 OCR，不产 image 对象）。
 - `image/*` 仅前缀校验；引用卡片逐条请求；同步路径 PDF 不走 sidecar（既有架构）；
-  手动向量化未接图片管线。
+  手动向量化未接图片管线；与 `graphic_persistence` 的 OCR 预算实现尚未合并（M6）；A5 归档 `gitDirty=true`
+  仅因两个未跟踪用户文档（代码树干净）。
 
 ## 5. 影响面
 
@@ -99,14 +102,14 @@ Worker：parse → boilerplate → expandTableRows → 图片管线（blocks 并
 | 套件 | 结果 |
 |---|---|
 | 批 4b 新增集成（迁移/提取/服务/接线/端点） | 全部通过（各任务报告逐项） |
-| 批 4b 回归（catalog/worker/versions + 新文件） | **114 passed + 2 既有基线红** |
-| 前端全量 | **296 files / 2911 tests passed**；`tsc --noEmit` 0 |
+| 批 4b 回归（catalog/worker/versions + 新文件） | **114 passed + 2 既有基线红**；终审后定向 **78 + 4** |
+| 前端全量 | **296 files / 2912 tests passed**；`tsc --noEmit` 0 |
 | sidecar 测试 | **48 passed**（基线 41 + 新增 7） |
 | ruff（本批改动文件） | 新文件 0；改动既有文件与 base 逐项相同（净新增 0） |
 
 ## 8. 部署验证（真栈冒烟，2026-12-05）
 
-重建 backend/frontend/parse-engine 镜像 + `qa-backend:offline` 重打 + 迁移 0193：
+重建 backend/frontend/parse-engine 镜像 + `qa-backend:offline` 重打 + 迁移 0193/0194（终审修复后再次重建并用 PNG 复验）：
 含图 PPTX（OCR DONE + 图片块 + 备注块 + 检索命中）、独立 PNG（image_doc DONE + 块 + v2 发布 +
 检索第 1 命中）、无文字扫描 PDF（sidecar OCR 文本块）、图表页 PDF（pdf_page 图片对象落表）；
 图片端点列表/原图 200；删除 5 份文档后 DB 行 0、MinIO 媒体 `stat_object` 仍通过。

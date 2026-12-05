@@ -281,7 +281,7 @@ git commit -m "feat(graph): 事实节点白名单 + Neo4j 事实读写原语（�
 **Interfaces:**
 - Produces:
   - `contract_clause_models` 新列 `contract_no: Mapped[str | None]`（String(64)）
-  - `contract_clause_service.buildFactKey(*, contractNo: str | None, counterparty: str | None, documentType: str, documentId: str, clauseNo: str | None) -> str`（纯函数，三级回落）
+  - `contract_clause_service.buildFactKey(*, contractNo: str | None, counterparty: str | None, documentType: str, documentId: str, clauseNo: str | None, clauseOrdinal: int | str | None = None) -> str`（纯函数，三级回落）
   - `contract_clause_prompt.ClauseDraft.contractNo: str | None`
   - 抽取 prompt 输出字段 `contractNo`（可空字符串，≤64 字符）
 - Consumes: 无（Task 1 的原语在 Task 3 用）。
@@ -461,9 +461,9 @@ def buildFactKey(
         scope = f"doc-{_normalizeFactScope(documentId) or 'unknown'}"
     clausePart = _normalizeFactScope(clauseNo)
     if clausePart is None:
-        # 无条款号 ⇒ 无法跨文档识别同一事实 ⇒ 强制文档私有
+        # 无条款号 ⇒ 无法跨文档识别同一事实 ⇒ 强制文档私有；用 ordinal 区分同文档不同条款
         scope = f"doc-{_normalizeFactScope(documentId) or 'unknown'}"
-        clausePart = "x"
+        clausePart = f"o{clauseOrdinal}" if clauseOrdinal is not None else "x"
     return f"{scope}#{clausePart}"[:_FACT_KEY_MAX]
 ```
 

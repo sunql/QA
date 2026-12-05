@@ -1,0 +1,29 @@
+{
+  "runAt": "2026-12-05T12:30:55.297773+00:00",
+  "goldenVersion": 1,
+  "gitSha": "33409847f6c4f646869d9a034a80f9b4efc1ae85",
+  "gitDirty": true,
+  "engine": null,
+  "vectorCollection": "v2",
+  "corpusOnly": true,
+  "caseCount": 85,
+  "corpusDocCount": 55,
+  "durationMs": 4464,
+  "metrics": {
+    "hitAt3": 0.9876543209876543,
+    "hitAt5": 1.0,
+    "mrr": 0.9839506172839506,
+    "pageHitRate": 1.0,
+    "negativeRejectRate": 1.0,
+    "sampleCount": 81
+  },
+  "thresholds": {
+    "hitAt3": 0.933,
+    "hitAt5": 0.933,
+    "mrr": 0.9182,
+    "pageHitRate": 0.95,
+    "negativeRejectRate": 0.7125
+  },
+  "passed": true,
+  "failures": null
+}

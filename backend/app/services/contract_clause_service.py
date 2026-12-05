@@ -73,10 +73,10 @@ from app.services.contract_clause_prompt import (
     parseClauseResponse,
 )
 from app.services.contract_graph_service import (
-    ClauseGraphWriteResult,
-    buildClauseGraphPayload,
-    publishClauseToGraph,
-    removeClauseFromGraph,
+    FactGraphWriteResult,
+    buildFactGraphPayload,
+    publishFactToGraph,
+    removeFactFromGraph,
 )
 from app.services.token_usage_service import (
     COST_SOURCE_MEASURED,
@@ -138,7 +138,7 @@ MSG_FOUR_EYES_MISSING_EXTRACTOR = "候选缺少抽取触发人（extracted_by）
 MSG_FOUR_EYES_SAME_ACTOR = "四眼：复核人不得是抽取触发人"
 MSG_TERMINAL_STATE = "候选已处于终态 {status}，不可再决策"
 MSG_NOTE_TOO_LONG = "决策备注过长：{length} > {limit}"
-MSG_COMPENSATION_FAILED = "条款入图补偿失败（key=%s），图内可能残留未 ACCEPTED 的 Clause：%s"
+MSG_COMPENSATION_FAILED = "条款入图补偿失败（key=%s），图内可能残留未 ACCEPTED 的事实：%s"
 
 _audit = AuditService()
 
@@ -637,32 +637,33 @@ def _assertDecidable(candidate: ContractClauseCandidate, decision: str) -> None:
 
 async def _publishCandidate(
     session: AsyncSession, candidate: ContractClauseCandidate
-) -> ClauseGraphWriteResult:
+) -> FactGraphWriteResult:
     """先写图（fail-closed）：图写失败 ⇒ 回滚并抛出，DB 保持未决策。
 
-    返回写入快照（key + wasPreExisting），供 commit 失败时精确补偿。
+    返回写入快照（factKey + wasPreExisting），供 commit 失败时精确补偿。
     """
     catalog = await session.get(DocumentCatalog, candidate.catalog_id)
     if catalog is None:
         raise NotFoundError(MSG_CATALOG_NOT_FOUND.format(catalogId=candidate.catalog_id))
-    payload = buildClauseGraphPayload(
+    payload = buildFactGraphPayload(
         candidate,
         documentId=catalog.document_id,
         documentName=catalog.document_name,
+        documentType=catalog.document_type,
     )
     try:
-        return await publishClauseToGraph(payload)
+        return await publishFactToGraph(payload)
     except Exception:
         await session.rollback()
         raise
 
 
-async def _compensatePublishedClause(graphKey: str) -> None:
-    """best-effort 删刚写的 Clause 节点；失败只记 warning（原始异常继续抛）。"""
+async def _compensatePublishedFact(factKey: str) -> None:
+    """best-effort 删刚写的事实节点（连证据边）；失败只记 warning。"""
     try:
-        await removeClauseFromGraph(graphKey)
+        await removeFactFromGraph(factKey)
     except Exception as exc:  # noqa: BLE001 - 补偿边界：绝不覆盖原始 commit 异常
-        logger.warning(MSG_COMPENSATION_FAILED, graphKey, exc, exc_info=True)
+        logger.warning(MSG_COMPENSATION_FAILED, factKey, exc, exc_info=True)
 
 
 async def _commitReviewedCandidate(session: AsyncSession) -> None:
@@ -671,12 +672,12 @@ async def _commitReviewedCandidate(session: AsyncSession) -> None:
 
 
 async def _commitReviewOrCompensate(
-    session: AsyncSession, writeResult: ClauseGraphWriteResult | None
+    session: AsyncSession, writeResult: FactGraphWriteResult | None
 ) -> None:
-    """commit 复核事务；失败 ⇒ rollback DB + 仅补偿**本次新建**的 Clause。
+    """commit 复核事务；失败 ⇒ rollback DB + 仅补偿**本次新建**的事实。
 
     ``writeResult.wasPreExisting=True``（上次已成功发布）时不得删除——
-    否则会把已 ACCEPTED 的既有节点误删（反向违反「只有 ACCEPTED 入图」）。
+    否则会把已 ACCEPTED 的既有事实误删（反向违反「只有 ACCEPTED 入图」）。
     """
     try:
         await _commitReviewedCandidate(session)
@@ -686,7 +687,7 @@ async def _commitReviewOrCompensate(
         except Exception as exc:  # noqa: BLE001 - 回滚失败不得覆盖原始 commit 异常
             logger.warning("条款复核 rollback 失败：%s", exc, exc_info=True)
         if writeResult is not None and not writeResult.wasPreExisting:
-            await _compensatePublishedClause(writeResult.key)
+            await _compensatePublishedFact(writeResult.factKey)
         raise
 
 
@@ -726,7 +727,7 @@ async def reviewContractClauseCandidate(
     )
 
     # 审计放在**图写之前**：图写之后的任何异常只需处理 commit（已带补偿），
-    # 不会出现「图里有 Clause、审计/DB 未提交」的孤儿。
+    # 不会出现「图里有事实、审计/DB 未提交」的孤儿。
     await _audit.record(
         session,
         entity_type=AUDIT_ENTITY_CANDIDATE,
@@ -745,7 +746,7 @@ async def reviewContractClauseCandidate(
     candidate.reviewed_by = reviewerId
     candidate.reviewed_time = datetime.now(UTC)
 
-    writeResult: ClauseGraphWriteResult | None = None
+    writeResult: FactGraphWriteResult | None = None
     if decision == REVIEW_DECISION_ACCEPT:
         writeResult = await _publishCandidate(session, candidate)
     await _commitReviewOrCompensate(session, writeResult)

@@ -1,17 +1,20 @@
-"""合同条款证据入图编排（批 4a Task 5）。
+"""合同条款事实入图编排（批 5a Task 3）。
 
-设计（spec §证据节点模型）：
+设计（spec §模型）：
 
-- **Clause 节点**：``key = {document_id}:v{version_id}:{clause_no or candidate.id}``
-  （**含版本**：同文档同条款多版本 = 多节点，旧版本复核不得覆盖新版本锚点）；
-  属性 ``documentId/versionId/pageNumber/blockIds/clauseType/amount/date/
-  counterparty`` ⇒ 图内属性直达追溯（不靠跨库 join）；
-- **事实关系**：``Contract—[HAS_CLAUSE {evidenceHash, versionId}]→Clause``；
-- **只有 ACCEPTED 入图**（REJECTED / NEEDS_EVIDENCE 永不入图）；MERGE 幂等。
+```
+(:Contract {key: document_id})                     # 文档级锚点
+    -[:EVIDENCED_BY {documentId, versionId, pageNumber, blockIds, evidenceHash}]->
+(:Fact {key: fact_key, factType, name, clauseType, amount, date, counterparty})
+```
 
-写路径复用既有白名单设施（``upsertBusinessEntityNode`` /
-``linkBusinessRelation``），不自造 Neo4j 客户端。同步驱动调用统一走
-``asyncio.to_thread``，不阻塞事件循环。
+- **事实节点跨文档共享**：``fact_key`` 是业务语义键（Task 2 ``buildFactKey``），
+  与文档无关 ⇒ 多份文档指向同一 Fact；
+- **证据边承载文档维度锚点**；同一文档重复发布 MERGE 同一条边（不重复计数）；
+- **只有 ACCEPTED 入图**（REJECTED / NEEDS_EVIDENCE 永不入图）。
+
+写路径复用 Task 1 原语（``upsertFactNode`` / ``linkFactEvidence`` /
+``deleteFactNode``）。同步驱动调用统一走 ``asyncio.to_thread``，不阻塞事件循环。
 """
 
 from __future__ import annotations
@@ -21,22 +24,23 @@ import logging
 from dataclasses import dataclass
 from typing import Any
 
-from app.domain.contract_clause_models import ContractClauseCandidate
 from app.infrastructure import neo4j_client as neo4j
 
 logger = logging.getLogger(__name__)
 
-SOURCE_CONTRACT_CLAUSE = "contract_clause_candidate"
-MSG_GRAPH_COMPENSATION_FAILED = "条款图写入失败后补偿删除失败（key=%s）：%s"
+FACT_TYPE_CLAUSE = "clause"
+CONTRACT_LABEL = "Contract"
+DOCUMENT_SOURCE = "document_catalog"
+MSG_GRAPH_COMPENSATION_FAILED = "条款事实图写入失败后补偿删除失败（key=%s）：%s"
 
 
 @dataclass(frozen=True, slots=True)
-class ClauseGraphPayload:
-    """入图所需的最小不可变快照（跨线程传递安全，不触碰 ORM 对象）。"""
+class FactGraphPayload:
+    """入图快照：事实节点（共享）+ 该文档的证据边（文档维度锚点）。"""
 
+    factKey: str
     documentId: str
     documentName: str | None
-    key: str
     title: str
     versionId: int
     pageNumber: int | None
@@ -46,41 +50,40 @@ class ClauseGraphPayload:
     date: str | None
     counterparty: str | None
     evidenceHash: str
+    factType: str = FACT_TYPE_CLAUSE
 
 
 @dataclass(frozen=True, slots=True)
-class ClauseGraphWriteResult:
+class FactGraphWriteResult:
     """一次图写入的结果快照（补偿决策依据）。"""
 
-    key: str
-    #: 写入前节点是否已存在（True = 上次已成功发布；补偿绝不能删它）
+    factKey: str
+    #: 写入前事实节点是否已存在（True = 上次已成功发布；补偿绝不能删它）
     wasPreExisting: bool
 
 
-def clauseGraphKey(
-    documentId: str, versionId: int, clauseNo: str | None, candidateId: int
-) -> str:
-    """Clause 节点 key：``{document_id}:v{version_id}:{clause_no or candidate.id}``。
+def buildFactGraphPayload(
+    candidate: Any, *, documentId: str, documentName: str | None, documentType: str
+) -> FactGraphPayload:
+    """候选 → 事实入图快照（事实键由 Task 2 的 ``buildFactKey`` 计算）。
 
-    带版本段（设计稿「同文档同条款多版本 = 多节点（版本区分）」）——
-    否则新版本复核会把旧版本的证据节点覆盖成新锚点，旧版本事实被篡改。
+    ``clauseOrdinal=candidate.id`` 是硬要求：无条款号时同文档不同条款不得
+    塌成同一个事实键（跨文档不共享，语义安全兜底）。
     """
-    return f"{documentId}:v{versionId}:{clauseNo or candidateId}"
+    from app.services.contract_clause_service import buildFactKey
 
-
-def buildClauseGraphPayload(
-    candidate: ContractClauseCandidate,
-    *,
-    documentId: str,
-    documentName: str | None,
-) -> ClauseGraphPayload:
-    """把候选行转成不可变入图快照。"""
-    return ClauseGraphPayload(
+    factKey = buildFactKey(
+        contractNo=getattr(candidate, "contract_no", None),
+        counterparty=getattr(candidate, "counterparty", None),
+        documentType=documentType,
+        documentId=documentId,
+        clauseNo=getattr(candidate, "clause_no", None),
+        clauseOrdinal=getattr(candidate, "id", None),
+    )
+    return FactGraphPayload(
+        factKey=factKey,
         documentId=documentId,
         documentName=documentName,
-        key=clauseGraphKey(
-            documentId, candidate.version_id, candidate.clause_no, candidate.id
-        ),
         title=candidate.title,
         versionId=candidate.version_id,
         pageNumber=candidate.page_number,
@@ -93,82 +96,75 @@ def buildClauseGraphPayload(
     )
 
 
-def _deleteClauseQuietly(key: str) -> None:
-    """best-effort 删除 Clause（连边）；失败只 warning（原始异常继续抛）。"""
-    try:
-        neo4j.deleteBusinessEntityNode("Clause", key)
-    except Exception as exc:  # noqa: BLE001 - 补偿边界：绝不覆盖原始写图异常
-        logger.warning(MSG_GRAPH_COMPENSATION_FAILED, key, exc, exc_info=True)
+def _writeFactGraph(payload: FactGraphPayload) -> FactGraphWriteResult:
+    """Contract 锚点 → Fact 节点 → EVIDENCED_BY 证据边。
 
-
-def _writeClauseGraph(payload: ClauseGraphPayload) -> ClauseGraphWriteResult:
-    """同步写入（供 ``asyncio.to_thread``）：探测 → Contract → Clause → 边。
-
-    中途失败（Clause MERGE 之后）⇒ 若节点不是写前已存在的，best-effort 删除
-    本次刚写的 Clause（连带 HAS_CLAUSE 边），避免「图里有未 ACCEPTED 的孤儿」。
-    写前已存在（上次已成功发布）⇒ **绝不删除**。
+    中途失败（Fact MERGE 之后）⇒ 若事实节点是本次新建，best-effort 删除
+    （连带证据边），避免「图里有未 ACCEPTED 的孤儿事实」。
     """
-    wasPreExisting = neo4j.getBusinessEntityNode("Clause", payload.key) is not None
-    clauseUpserted = False
+    neo4j.ensureFactKeyConstraint()  # 幂等；内部失败只 warning，不阻断图写
+    wasPreExisting = neo4j.getFactNode(payload.factKey) is not None
+    factUpserted = False
     try:
         neo4j.upsertBusinessEntityNode(
-            label="Contract",
+            label=CONTRACT_LABEL,
             key=payload.documentId,
             code=payload.documentId,
             name=payload.documentName,
-            source="document_catalog",
+            source=DOCUMENT_SOURCE,
         )
-        neo4j.upsertBusinessEntityNode(
-            label="Clause",
-            key=payload.key,
-            code=payload.key,
+        neo4j.upsertFactNode(
+            payload.factKey,
             name=payload.title,
-            source=SOURCE_CONTRACT_CLAUSE,
+            factType=payload.factType,
             properties={
-                "documentId": payload.documentId,
-                "versionId": payload.versionId,
-                "pageNumber": payload.pageNumber,
-                "blockIds": payload.blockIds,
                 "clauseType": payload.clauseType,
                 "amount": payload.amount,
                 "date": payload.date,
                 "counterparty": payload.counterparty,
             },
         )
-        clauseUpserted = True
-        neo4j.linkBusinessRelation(
-            relType="HAS_CLAUSE",
-            fromLabel="Contract",
-            fromKey=payload.documentId,
-            toLabel="Clause",
-            toKey=payload.key,
-            properties={
-                "evidenceHash": payload.evidenceHash,
+        factUpserted = True
+        neo4j.linkFactEvidence(
+            payload.factKey,
+            documentId=payload.documentId,
+            documentLabel=CONTRACT_LABEL,
+            documentKey=payload.documentId,
+            evidence={
+                "documentId": payload.documentId,
                 "versionId": payload.versionId,
+                "pageNumber": payload.pageNumber,
+                "blockIds": payload.blockIds,
+                "evidenceHash": payload.evidenceHash,
             },
         )
     except Exception:
-        if clauseUpserted and not wasPreExisting:
-            _deleteClauseQuietly(payload.key)
+        if factUpserted and not wasPreExisting:
+            _deleteFactQuietly(payload.factKey)
         raise
-    return ClauseGraphWriteResult(key=payload.key, wasPreExisting=wasPreExisting)
+    return FactGraphWriteResult(
+        factKey=payload.factKey, wasPreExisting=wasPreExisting
+    )
 
 
-async def publishClauseToGraph(payload: ClauseGraphPayload) -> ClauseGraphWriteResult:
-    """异步入口：Neo4j 同步驱动放线程池执行。
-
-    失败向上抛（不吞）——调用方据此保持 DB「未决策」状态（fail-closed：
-    图写不进去，确认就不算成立）。成功返回写入快照（含 ``wasPreExisting``），
-    供 commit 失败时决定是否补偿。
-    """
-    return await asyncio.to_thread(_writeClauseGraph, payload)
+def _deleteFactQuietly(factKey: str) -> None:
+    """best-effort 删除本次新建事实（连边）；失败只 warning（原始异常继续抛）。"""
+    try:
+        neo4j.deleteFactNode(factKey)
+    except Exception as exc:  # noqa: BLE001 - 补偿边界：绝不覆盖原始写图异常
+        logger.warning(MSG_GRAPH_COMPENSATION_FAILED, factKey, exc, exc_info=True)
 
 
-async def removeClauseFromGraph(key: str) -> int:
-    """删除单个 Clause 节点（DETACH DELETE 连带 HAS_CLAUSE 边），返回删除数。
+async def publishFactToGraph(payload: FactGraphPayload) -> FactGraphWriteResult:
+    """异步入口（同步驱动放线程池）。失败向上抛 ⇒ 复核 fail-closed。"""
+    return await asyncio.to_thread(_writeFactGraph, payload)
+
+
+async def removeFactFromGraph(factKey: str) -> int:
+    """删除单个事实节点（DETACH DELETE 连带证据边），返回删除数。
 
     用于「图已写、DB commit 失败」的 best-effort 补偿：保证红线
     「只有 ACCEPTED 入图」不被半成功破坏。Contract 节点是文档级节点，
-    **不在此回滚**（Task 6 的删文档清理负责）。
+    **不在此回滚**（删文档清理负责）。
     """
-    return await asyncio.to_thread(neo4j.deleteBusinessEntityNode, "Clause", key)
+    return await asyncio.to_thread(neo4j.deleteFactNode, factKey)

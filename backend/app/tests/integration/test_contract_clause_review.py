@@ -1,13 +1,13 @@
-"""合同条款候选复核 API + 发布入图（批 4a Task 5）。
+"""合同条款候选复核 API + 事实入图（批 4a Task 5 / 批 5a Task 3）。
 
 真实 PG + 真实测试 Neo4j。钉住六件事：
 
 1. **列表**：admin 可见（camelCase 字段/分页/filter），viewer 403；
-2. **确认 ⇒ 入图**：status=ACCEPTED + Clause 节点（锚点属性直达）+ Contract 节点
-   + ``Contract-[HAS_CLAUSE]->Clause`` 边（evidenceHash/versionId）；
-3. **拒绝 ⇒ 不入图**：status=REJECTED，图内零 Clause / 零 HAS_CLAUSE；
+2. **确认 ⇒ 入图**：status=ACCEPTED + Fact 节点（业务事实属性）+ Contract 锚点
+   + ``Contract-[EVIDENCED_BY]->Fact`` 证据边（文档维度锚点）；
+3. **拒绝 ⇒ 不入图**：status=REJECTED，图内零 Fact / 零证据边；
 4. **四眼**：reviewer == extracted_by 或 extracted_by 为 NULL ⇒ 拒绝，DB 不变、图不写；
-5. **幂等 / 终态**：连续 ACCEPT 两次 ⇒ 节点/边各 1；REJECTED 后再 ACCEPT ⇒ 409；
+5. **幂等 / 终态**：连续 ACCEPT 两次 ⇒ 事实/证据边各 1；REJECTED 后再 ACCEPT ⇒ 409；
 6. **非法 decision** ⇒ 422（pydantic Literal）。
 
 ⚠️ 本文件不联网调 LLM；候选行全部 ORM 直插。
@@ -33,6 +33,10 @@ _BASE = "/api/v1/contract-clauses"
 ADMIN = {"X-User-Id": "cc-review-admin", "X-User-Roles": "admin"}
 VIEWER = {"X-User-Id": "cc-review-viewer", "X-User-Roles": "viewer"}
 _EXTRACTOR = "cc-review-extractor"
+_COUNTERPARTY = "测试供应商"
+
+#: Fact 节点不在 BusinessEntity 主 label 下 ⇒ deleteBusinessGraph 清不到。
+_CLEAR_FACTS_CQL = "MATCH (f:Fact) DETACH DELETE f"
 
 
 # ---------------------------------------------------------------------------
@@ -81,7 +85,7 @@ async def _seedCandidate(
     title: str = "付款条款",
     content: str = "买方应在验收后 30 日内支付货款。",
 ) -> SimpleNamespace:
-    """直插一行候选（证据非空 / 锚点齐全）。"""
+    """直插一行候选（证据非空 / 锚点齐全；无合同编号 ⇒ 回落 counterparty 键）。"""
     contentHash = hashlib.sha256(f"{clauseNo or ''}\n{content}\n{status}".encode()).hexdigest()
     async with factory() as session:
         candidate = ContractClauseCandidate(
@@ -95,7 +99,7 @@ async def _seedCandidate(
             content_hash=contentHash,
             amount="人民币 100 万元",
             effective_date="2026-01-01",
-            counterparty="测试供应商",
+            counterparty=_COUNTERPARTY,
             page_number=3,
             block_ids=["b_3_0007"],
             confidence=0.9,
@@ -116,33 +120,36 @@ async def _seedCandidate(
         return SimpleNamespace(id=candidate.id, contentHash=contentHash)
 
 
-def _clauseKey(doc: SimpleNamespace, clauseNo: str = "5.2") -> str:
-    """Clause key 契约：``{document_id}:v{version_id}:{clause_no}``（版本区分）。"""
-    return f"{doc.documentId}:v{doc.versionId}:{clauseNo}"
+def _factKey(doc: SimpleNamespace, candidateId: int, clauseNo: str = "5.2") -> str:
+    """按候选实际输入重算事实键（T2 buildFactKey 的同一口径）。"""
+    return clauseServiceModule.buildFactKey(
+        contractNo=None,
+        counterparty=_COUNTERPARTY,
+        documentType="CONTRACT",
+        documentId=doc.documentId,
+        clauseNo=clauseNo,
+        clauseOrdinal=candidateId,
+    )
 
 
-def _clauseNodes() -> list[dict[str, Any]]:
-    return [
-        node
-        for node in neo4j.getBusinessGraphSnapshot()["nodes"]
-        if node["entityType"] == "Clause"
-    ]
+def _facts() -> list[dict[str, Any]]:
+    """读事实节点 + 证据聚合（真实 Neo4j）。"""
+    return neo4j.listFacts()
 
 
-def _hasClauseEdges() -> list[dict[str, Any]]:
-    return [
-        edge
-        for edge in neo4j.getBusinessGraphSnapshot()["edges"]
-        if edge["relType"] == "HAS_CLAUSE"
-    ]
+def _clearFactGraph() -> None:
+    """清空 Fact 节点（连证据边）与 BusinessEntity 业务子图。"""
+    neo4j.deleteBusinessGraph()
+    with neo4j.getDriver().session() as session:
+        session.run(_CLEAR_FACTS_CQL)
 
 
 @pytest.fixture(autouse=True)
 def _cleanBusinessGraph() -> Any:
-    """每用例前后清空业务子图（只碰 BusinessEntity，不动本体图）。"""
-    neo4j.deleteBusinessGraph()
+    """每用例前后清空事实与业务子图（只碰测试实例）。"""
+    _clearFactGraph()
     yield
-    neo4j.deleteBusinessGraph()
+    _clearFactGraph()
 
 
 @pytest.fixture
@@ -199,10 +206,10 @@ async def test_list_candidates_admin_only_and_filterable(
 
 
 @pytest.mark.integration
-async def test_accept_publishes_clause_node_with_anchor_properties(
+async def test_accept_publishes_fact_node_with_evidence_edge(
     client: Any, factory: Any
 ) -> None:
-    """ACCEPT ⇒ ACCEPTED + Clause 节点（锚点属性）+ Contract 节点 + HAS_CLAUSE 边。"""
+    """ACCEPT ⇒ ACCEPTED + Fact 节点（业务属性）+ Contract 锚点 + 证据边（文档锚点）。"""
     doc = await _seedDocument(factory)
     candidate = await _seedCandidate(factory, doc)
 
@@ -217,29 +224,27 @@ async def test_accept_publishes_clause_node_with_anchor_properties(
     assert body["reviewedBy"] == ADMIN["X-User-Id"]
     assert body["reviewedTime"] is not None
 
-    key = _clauseKey(doc)
-    node = neo4j.getBusinessEntityNode("Clause", key)
-    assert node is not None, "ACCEPTED 必须入图"
-    assert node["entityType"] == "Clause"
-    assert node["name"] == "付款条款"
-    assert node["code"] == key
-    assert node["documentId"] == doc.documentId
-    assert node["versionId"] == doc.versionId
-    assert node["pageNumber"] == 3
-    assert node["blockIds"] == ["b_3_0007"]
-    assert node["clauseType"] == "payment"
-    assert node["amount"] == "人民币 100 万元"
-    assert node["date"] == "2026-01-01"
-    assert node["counterparty"] == "测试供应商"
+    facts = _facts()
+    assert len(facts) == 1, "ACCEPTED 必须入图"
+    fact = facts[0]
+    assert fact["key"] == _factKey(doc, candidate.id)
+    assert fact["name"] == "付款条款"
+    assert fact["factType"] == "clause"
+    assert fact["clauseType"] == "payment"
+    assert fact["amount"] == "人民币 100 万元"
+    assert fact["date"] == "2026-01-01"
+    assert fact["counterparty"] == _COUNTERPARTY
+    assert fact["evidenceCount"] == 1
+
+    [evidence] = fact["evidences"]
+    assert evidence["documentId"] == doc.documentId
+    assert evidence["versionId"] == doc.versionId
+    assert evidence["pageNumber"] == 3
+    assert evidence["blockIds"] == ["b_3_0007"]
+    assert evidence["evidenceHash"] == candidate.contentHash
 
     contract = neo4j.getBusinessEntityNode("Contract", doc.documentId)
-    assert contract is not None, "入图前必须先 upsert Contract 节点"
-
-    [edge] = _hasClauseEdges()
-    assert edge["fromKey"] == doc.documentId
-    assert edge["toKey"] == key
-    assert edge["properties"]["evidenceHash"] == candidate.contentHash
-    assert edge["properties"]["versionId"] == doc.versionId
+    assert contract is not None, "入图前必须先 upsert Contract 锚点"
 
 
 # ---------------------------------------------------------------------------
@@ -251,7 +256,7 @@ async def test_accept_publishes_clause_node_with_anchor_properties(
 async def test_reject_updates_db_but_never_publishes(
     client: Any, factory: Any
 ) -> None:
-    """REJECT ⇒ REJECTED，图内零 Clause / 零 HAS_CLAUSE / 零 Contract。"""
+    """REJECT ⇒ REJECTED，图内零 Fact / 零证据边 / 零 Contract。"""
     doc = await _seedDocument(factory)
     candidate = await _seedCandidate(factory, doc)
 
@@ -263,8 +268,7 @@ async def test_reject_updates_db_but_never_publishes(
     assert response.status_code == 200
     assert response.json()["status"] == "REJECTED"
 
-    assert _clauseNodes() == []
-    assert _hasClauseEdges() == []
+    assert _facts() == []
     assert neo4j.getBusinessEntityNode("Contract", doc.documentId) is None
 
 
@@ -291,7 +295,7 @@ async def test_four_eyes_blocks_self_review(client: Any, factory: Any) -> None:
         assert row is not None
         assert row.status == "CANDIDATE"
         assert row.reviewed_by is None
-    assert _clauseNodes() == []
+    assert _facts() == []
 
 
 @pytest.mark.integration
@@ -306,7 +310,7 @@ async def test_four_eyes_blocks_null_extractor(client: Any, factory: Any) -> Non
         headers=ADMIN,
     )
     assert response.status_code == 422
-    assert _clauseNodes() == []
+    assert _facts() == []
 
 
 # ---------------------------------------------------------------------------
@@ -316,7 +320,7 @@ async def test_four_eyes_blocks_null_extractor(client: Any, factory: Any) -> Non
 
 @pytest.mark.integration
 async def test_repeated_accept_is_idempotent(client: Any, factory: Any) -> None:
-    """同一候选连续 ACCEPT 两次 ⇒ Clause 节点 / HAS_CLAUSE 边各 1。"""
+    """同一候选连续 ACCEPT 两次 ⇒ Fact 节点 1 个、证据边 1 条（不重复计数）。"""
     doc = await _seedDocument(factory)
     candidate = await _seedCandidate(factory, doc)
 
@@ -329,8 +333,10 @@ async def test_repeated_accept_is_idempotent(client: Any, factory: Any) -> None:
         assert response.status_code == 200
         assert response.json()["status"] == "ACCEPTED"
 
-    assert len(_clauseNodes()) == 1
-    assert len(_hasClauseEdges()) == 1
+    facts = _facts()
+    assert len(facts) == 1
+    assert facts[0]["evidenceCount"] == 1
+    assert len(facts[0]["evidences"]) == 1
 
 
 @pytest.mark.integration
@@ -347,7 +353,7 @@ async def test_terminal_rejected_cannot_be_accepted(
         headers=ADMIN,
     )
     assert response.status_code == 409
-    assert _clauseNodes() == []
+    assert _facts() == []
 
 
 @pytest.mark.integration
@@ -363,7 +369,7 @@ async def test_needs_evidence_can_be_accepted(client: Any, factory: Any) -> None
     )
     assert response.status_code == 200
     assert response.json()["status"] == "ACCEPTED"
-    assert neo4j.getBusinessEntityNode("Clause", _clauseKey(doc)) is not None
+    assert neo4j.getFactNode(_factKey(doc, candidate.id)) is not None
 
 
 @pytest.mark.integration
@@ -447,10 +453,10 @@ async def test_unknown_candidate_is_404(client: Any, factory: Any) -> None:
 
 
 @pytest.mark.integration
-async def test_commit_failure_compensates_clause_and_can_retry(
+async def test_commit_failure_compensates_fact_and_can_retry(
     client: Any, factory: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """图写成功 + DB commit 失败 ⇒ 删 Clause/边，DB 保持 CANDIDATE；重试成功。"""
+    """图写成功 + DB commit 失败 ⇒ 删事实（连证据边），DB 保持 CANDIDATE；重试成功。"""
     doc = await _seedDocument(factory)
     candidate = await _seedCandidate(factory, doc)
     originalCommit = clauseServiceModule._commitReviewedCandidate
@@ -481,11 +487,11 @@ async def test_commit_failure_compensates_clause_and_can_retry(
         assert row.reviewed_by is None
         assert row.reviewed_time is None
 
-    key = _clauseKey(doc)
-    assert neo4j.getBusinessEntityNode("Clause", key) is None, "补偿必须删掉 Clause 节点"
-    assert _hasClauseEdges() == [], "DETACH DELETE 必须连带删掉 HAS_CLAUSE 边"
+    key = _factKey(doc, candidate.id)
+    assert neo4j.getFactNode(key) is None, "补偿必须删掉本次新建的 Fact 节点"
+    assert _facts() == [], "DETACH DELETE 必须连带删掉证据边"
     assert neo4j.getBusinessEntityNode("Contract", doc.documentId) is not None, (
-        "Contract 是文档级节点，补偿不删"
+        "Contract 是文档级锚点，补偿不删"
     )
 
     # 补偿不破坏幂等：同一候选重试 ACCEPT 仍应成功。
@@ -497,25 +503,26 @@ async def test_commit_failure_compensates_clause_and_can_retry(
     )
     assert retry.status_code == 200
     assert retry.json()["status"] == "ACCEPTED"
-    assert neo4j.getBusinessEntityNode("Clause", key) is not None
-    assert len(_hasClauseEdges()) == 1
+    assert neo4j.getFactNode(key) is not None
+    facts = _facts()
+    assert len(facts) == 1 and facts[0]["evidenceCount"] == 1
 
 
 @pytest.mark.integration
-async def test_commit_failure_never_deletes_preexisting_accepted_clause(
+async def test_commit_failure_never_deletes_preexisting_accepted_fact(
     client: Any, factory: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """已 ACCEPTED 再 ACCEPT + commit 失败 ⇒ 既有 Clause/边必须保留（不得误删）。"""
+    """已 ACCEPTED 再 ACCEPT + commit 失败 ⇒ 既有 Fact/证据边必须保留（不得误删）。"""
     doc = await _seedDocument(factory)
     candidate = await _seedCandidate(factory, doc)
-    key = _clauseKey(doc)
+    key = _factKey(doc, candidate.id)
     first = await client.post(
         f"{_BASE}/{candidate.id}/review",
         json={"decision": "ACCEPT"},
         headers=ADMIN,
     )
     assert first.status_code == 200
-    assert neo4j.getBusinessEntityNode("Clause", key) is not None
+    assert neo4j.getFactNode(key) is not None
 
     originalCommit = clauseServiceModule._commitReviewedCandidate
 
@@ -533,10 +540,11 @@ async def test_commit_failure_never_deletes_preexisting_accepted_clause(
 
     monkeypatch.setattr(clauseServiceModule, "_commitReviewedCandidate", originalCommit)
 
-    assert neo4j.getBusinessEntityNode("Clause", key) is not None, (
-        "补偿不得删除写前已存在的 Clause（上次已 ACCEPTED 入图）"
+    assert neo4j.getFactNode(key) is not None, (
+        "补偿不得删除写前已存在的 Fact（上次已 ACCEPTED 入图）"
     )
-    assert len(_hasClauseEdges()) == 1
+    facts = _facts()
+    assert len(facts) == 1 and facts[0]["evidenceCount"] == 1
     async with factory() as session:
         row = await session.get(ContractClauseCandidate, candidate.id)
         assert row is not None
@@ -544,18 +552,18 @@ async def test_commit_failure_never_deletes_preexisting_accepted_clause(
 
 
 @pytest.mark.integration
-async def test_link_failure_compensates_new_clause(
+async def test_link_failure_compensates_new_fact(
     client: Any, factory: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Clause MERGE 后 link 失败 ⇒ 删除本次新建 Clause，DB 保持 CANDIDATE。"""
+    """Fact MERGE 后证据边失败 ⇒ 删除本次新建 Fact，DB 保持 CANDIDATE。"""
     doc = await _seedDocument(factory)
     candidate = await _seedCandidate(factory, doc)
-    key = _clauseKey(doc)
+    key = _factKey(doc, candidate.id)
 
     def failLink(*args: Any, **kwargs: Any) -> None:
         raise InternalInvariantError("simulated link failure")
 
-    monkeypatch.setattr(neo4j, "linkBusinessRelation", failLink)
+    monkeypatch.setattr(neo4j, "linkFactEvidence", failLink)
 
     response = await client.post(
         f"{_BASE}/{candidate.id}/review",
@@ -563,8 +571,8 @@ async def test_link_failure_compensates_new_clause(
         headers=ADMIN,
     )
     assert response.status_code == 500
-    assert neo4j.getBusinessEntityNode("Clause", key) is None, "中途失败必须回滚刚写的 Clause"
-    assert _hasClauseEdges() == []
+    assert neo4j.getFactNode(key) is None, "中途失败必须回滚刚写的 Fact"
+    assert _facts() == []
     async with factory() as session:
         row = await session.get(ContractClauseCandidate, candidate.id)
         assert row is not None
@@ -572,21 +580,19 @@ async def test_link_failure_compensates_new_clause(
 
 
 @pytest.mark.integration
-async def test_link_failure_keeps_preexisting_clause(
+async def test_link_failure_keeps_preexisting_fact(
     client: Any, factory: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """写前已存在 Clause 节点 + link 失败 ⇒ 节点保留（不得误删既有节点）。"""
+    """写前已存在 Fact 节点 + 证据边失败 ⇒ 节点保留（不得误删既有事实）。"""
     doc = await _seedDocument(factory)
     candidate = await _seedCandidate(factory, doc)
-    key = _clauseKey(doc)
-    neo4j.upsertBusinessEntityNode(
-        label="Clause", key=key, code=key, name="既有条款", source="test_seed"
-    )
+    key = _factKey(doc, candidate.id)
+    neo4j.upsertFactNode(key, name="既有条款", factType="clause")
 
     def failLink(*args: Any, **kwargs: Any) -> None:
         raise InternalInvariantError("simulated link failure")
 
-    monkeypatch.setattr(neo4j, "linkBusinessRelation", failLink)
+    monkeypatch.setattr(neo4j, "linkFactEvidence", failLink)
 
     response = await client.post(
         f"{_BASE}/{candidate.id}/review",
@@ -594,8 +600,9 @@ async def test_link_failure_keeps_preexisting_clause(
         headers=ADMIN,
     )
     assert response.status_code == 500
-    node = neo4j.getBusinessEntityNode("Clause", key)
-    assert node is not None, "写前已存在的 Clause 不得被补偿删除"
+    node = neo4j.getFactNode(key)
+    assert node is not None, "写前已存在的 Fact 不得被补偿删除"
+    assert node["factType"] == "clause"
     async with factory() as session:
         row = await session.get(ContractClauseCandidate, candidate.id)
         assert row is not None
@@ -603,15 +610,15 @@ async def test_link_failure_keeps_preexisting_clause(
 
 
 # ---------------------------------------------------------------------------
-# 8. 终审修复：audit 先于图写 + 版本化 key
+# 8. 终审修复：audit 先于图写 + 事实键跨版本共享
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.integration
-async def test_audit_failure_leaves_no_clause_node(
+async def test_audit_failure_leaves_no_fact_node(
     client: Any, factory: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """I-2：audit 抛错 ⇒ API 失败、DB 原状态、图无 Clause/边（audit 在图写之前）。"""
+    """I-2：audit 抛错 ⇒ API 失败、DB 原状态、图无 Fact/证据边（audit 在图写之前）。"""
     doc = await _seedDocument(factory)
     candidate = await _seedCandidate(factory, doc)
 
@@ -631,15 +638,15 @@ async def test_audit_failure_leaves_no_clause_node(
         assert row is not None
         assert row.status == "CANDIDATE"
         assert row.reviewed_by is None
-    assert neo4j.getBusinessEntityNode("Clause", _clauseKey(doc)) is None
-    assert _hasClauseEdges() == []
+    assert neo4j.getFactNode(_factKey(doc, candidate.id)) is None
+    assert _facts() == []
 
 
 @pytest.mark.integration
-async def test_two_versions_create_independent_clause_nodes(
+async def test_two_versions_share_one_fact_latest_evidence(
     client: Any, factory: Any
 ) -> None:
-    """I-3：同文档同条款不同版本 ⇒ 两个独立 Clause 节点（旧版本锚点不被覆盖）。"""
+    """同文档同条款不同版本 ⇒ 事实跨版本共享，证据边更新为最新版本锚点。"""
     doc = await _seedDocument(factory)
     async with factory() as session:
         version2 = DocumentVersion(
@@ -671,12 +678,11 @@ async def test_two_versions_create_independent_clause_nodes(
         )
         assert response.status_code == 200
 
-    keyV1 = _clauseKey(doc)
-    keyV2 = f"{doc.documentId}:v{version2Id}:5.2"
-    assert keyV1 != keyV2
-    assert neo4j.getBusinessEntityNode("Clause", keyV1) is not None
-    assert neo4j.getBusinessEntityNode("Clause", keyV2) is not None
-    assert neo4j.getBusinessEntityNode("Clause", f"{doc.documentId}:5.2") is None, (
-        "不得再产生无版本段的旧格式 key"
-    )
-    assert len([node for node in _clauseNodes() if node["entityType"] == "Clause"]) == 2
+    facts = _facts()
+    assert len(facts) == 1, "事实键与版本无关 ⇒ 同文档多版本共享一个 Fact"
+    fact = facts[0]
+    assert fact["key"] == _factKey(doc, candidateV1.id)
+    assert fact["evidenceCount"] == 1, "证据边按文档聚合 ⇒ 同文档只一条"
+    [evidence] = fact["evidences"]
+    assert evidence["documentId"] == doc.documentId
+    assert evidence["versionId"] == version2Id, "重复发布更新为最新版本锚点"

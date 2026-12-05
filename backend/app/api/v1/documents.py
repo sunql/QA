@@ -386,11 +386,14 @@ async def listDocumentImages(
 
     catalog = await _resolveDocument(session, documentKey, service, _user)
     version = await _resolveImageVersion(session, catalog, versionId)
-    wanted = [block for block in (blockIds or "").split(",") if block]
     stmt = select(DocumentImageObject).where(
         DocumentImageObject.version_id == version.id
     )
-    if wanted:
+    if blockIds is not None:
+        # 显式传空串（blockIds=）⇒ 明确要求过滤 ⇒ 空数组；缺省才返回全部
+        wanted = [block for block in blockIds.split(",") if block]
+        if not wanted:
+            return DocumentImageListRead(images=[])
         stmt = stmt.where(DocumentImageObject.block_id.in_(wanted))
     rows = (
         (await session.execute(stmt.order_by(DocumentImageObject.id)))
@@ -398,21 +401,23 @@ async def listDocumentImages(
         .all()
     )
     return DocumentImageListRead(
-        images=[
-            DocumentImageObjectRead(
-                id=row.id,
-                page_number=row.page_number,
-                source_kind=row.source_kind,
-                bbox=row.bbox,
-                ocr_text=row.ocr_text,
-                media_url=(
-                    f"/api/v1/documents/{documentKey}/images/{row.id}/file"
-                    if row.media_key
-                    else None
-                ),
-            )
-            for row in rows
-        ]
+        images=[_imageObjectRead(row, documentKey) for row in rows]
+    )
+
+
+def _imageObjectRead(row: Any, documentKey: str) -> DocumentImageObjectRead:
+    """图片对象行 ⇒ DTO（``media_url`` 仅在字节指针非空时给出）。"""
+    return DocumentImageObjectRead(
+        id=row.id,
+        page_number=row.page_number,
+        source_kind=row.source_kind,
+        bbox=row.bbox,
+        ocr_text=row.ocr_text,
+        media_url=(
+            f"/api/v1/documents/{documentKey}/images/{row.id}/file"
+            if row.media_key
+            else None
+        ),
     )
 
 
@@ -480,8 +485,8 @@ async def downloadDocumentImage(
     if row is None:
         raise NotFoundError(f"图片对象 {imageId} 不存在")
     # 传 row.version_id ⇒ 解析同时校验 catalog 归属（跨文档版本 ⇒ 404）
-    version = await _resolveImageVersion(session, catalog, row.version_id)
-    if version.id != row.version_id or row.media_key is None:
+    await _resolveImageVersion(session, catalog, row.version_id)
+    if row.media_key is None:
         raise NotFoundError(f"图片对象 {imageId} 不存在")
     try:
         content = getSourceObject(row.media_key)

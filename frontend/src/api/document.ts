@@ -194,13 +194,32 @@ export async function fetchDocumentImages(
 }
 
 /**
+ * 把后端给的绝对路径（``/api/v1/documents/...``）归一成 httpClient 的
+ * base-relative 路径。
+ *
+ * ⚠️ httpClient 的 baseURL 已是 ``/api/v1``；axios 会把 ``/api/v1/...`` 当
+ * 根相对路径再拼一次 ⇒ 实际请求 ``/api/v1/api/v1/documents/...``（必 404）。
+ */
+function toBaseRelativeUrl(url: string): string {
+  const base = API_BASE_URL.replace(/\/+$/, "");
+  if (base && (url === base || url.startsWith(`${base}/`))) {
+    return url.slice(base.length) || "/";
+  }
+  // 后端 media_url 契约固定 /api/v1 前缀（VITE_API_BASE_URL 配成完整域名时同理）
+  if (url.startsWith("/api/v1/")) return url.slice("/api/v1".length);
+  return url;
+}
+
+/**
  * 取原图并转成可打开的 object URL。
  *
  * ⚠️ 图片端点要 Bearer ⇒ 不能裸 `<img src={mediaUrl}>` / `window.open(mediaUrl)`
  * （浏览器不会带 Authorization 头）。必须经 httpClient 取 blob。
  */
 export async function fetchImageBlob(url: string): Promise<string> {
-  const res = await httpClient.get(url, { responseType: "blob" });
+  const res = await httpClient.get(toBaseRelativeUrl(url), {
+    responseType: "blob",
+  });
   return URL.createObjectURL(res.data as Blob);
 }
 

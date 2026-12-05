@@ -23,6 +23,8 @@ import {
   uploadDocument,
   searchDocuments,
   searchDocumentsQa,
+  fetchDocumentImages,
+  fetchImageBlob,
 } from "../api/document";
 import { useAuthStore } from "../stores/authStore";
 import { DEFAULT_TENANT_ID } from "../config";
@@ -423,5 +425,41 @@ describe("api/document 关联修改", () => {
       relationType: "SPEC",
     });
     expect(row.entityKey).toBe("到货及时率");
+  });
+});
+
+describe("api/document 图片对象（批 4b T6）", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("fetchDocumentImages 带 versionId/blockIds 请求 /documents/:key/images", async () => {
+    httpMock.get.mockResolvedValue({ data: { images: [] } });
+
+    const rows = await fetchDocumentImages("D1", 7, ["b_1", "b_2"]);
+
+    expect(httpMock.get).toHaveBeenCalledWith("/documents/D1/images", {
+      params: { versionId: 7, blockIds: "b_1,b_2" },
+    });
+    expect(rows).toEqual([]);
+  });
+
+  it("fetchImageBlob 归一掉 /api/v1 前缀（httpClient 已带 baseURL，避免双前缀）", async () => {
+    const blob = new Blob(["x"], { type: "image/png" });
+    httpMock.get.mockResolvedValue({ data: blob });
+    Object.defineProperty(URL, "createObjectURL", {
+      value: vi.fn(() => "blob:mock-image"),
+      configurable: true,
+      writable: true,
+    });
+
+    const url = await fetchImageBlob("/api/v1/documents/D1/images/1/file");
+
+    expect(httpMock.get).toHaveBeenCalledWith("/documents/D1/images/1/file", {
+      responseType: "blob",
+    });
+    expect(url).toBe("blob:mock-image");
+
+    Reflect.deleteProperty(URL, "createObjectURL");
   });
 });

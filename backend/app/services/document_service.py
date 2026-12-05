@@ -16,6 +16,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser
+from app.domain.contract_clause_models import ContractClauseCandidate
 from app.domain.document_pipeline_models import (
     DocumentBlock,
     DocumentIndexRun,
@@ -414,7 +415,7 @@ class DocumentService:
         self, session: AsyncSession, id: int, actor: CurrentUser
     ) -> None:
         """删除文档：DB 行 + 关联（CASCADE）**+ Milvus 向量 chunk（v1 + v2 影子）**
-        **+ 文档-实体关联行 + Neo4j 业务图孤儿**。
+        **+ 文档-实体关联行 + Neo4j 业务图孤儿 + 抽取候选行（批 4a）**。
 
         ⚠️ 向量必须一起删：只删 DB 行会让已删除文档的 chunk 继续被 RAG 检索到
         （知识泄漏 + 检索结果指向不存在的文档）。Milvus 不可用时**不阻断删除**
@@ -593,6 +594,16 @@ class DocumentService:
         await session.execute(
             delete(DocumentParseRun).where(
                 DocumentParseRun.version_id.in_(versionIds)
+            )
+        )
+        # 批 4a（0192）：抽取候选表以 **RESTRICT FK** 同时挂 catalog/version
+        # （证据链不悬空）。不先清 ⇒ 删 version 行抛 FK 违规恒 500（Milvus
+        # 向量已销毁 ⇒ 半删除态）。按 **catalog_id** 删最稳：两把 FK 都是
+        # RESTRICT，且 catalog.id 直接可得（versionIds 是子查询；同 0177/0188
+        # 的「version_id 与 catalog.id 是不同序列」坑，勿拿 entity.id 比 version_id）。
+        await session.execute(
+            delete(ContractClauseCandidate).where(
+                ContractClauseCandidate.catalog_id == entity.id
             )
         )
         # 版本行连带删（含历史版本）。⚠️ MinIO 源对象**不动**：内容寻址全局共享，

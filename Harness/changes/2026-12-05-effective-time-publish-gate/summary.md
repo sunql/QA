@@ -26,6 +26,7 @@ V0.1 设计稿 §2「新版本验证完成且满足生效时间后才替换当�
 | 2 | `promoteDueVersions` 到期促进 + runOnce 空闲轮接线 | done 审查通过（修复轮 1） | `60badf26` + `4b86ba35` + `24239cde` |
 | 3 | `/processing` 加 `publishState`/`effectiveAt` | done 审查通过（修复轮 1） | `8291ec0f` + `f6d3b811` |
 | 4 | 端到端验证 + A5 + 文档收口 | done | 本 commit |
+| — | **终审修复波**（回退排除延后批次 / 非 PENDING 不延后 / 到期补条款抽取 / 促进批量上限） | done 复审 CLEARED | `87bd4236` |
 
 ## 3. 关键实现
 
@@ -34,6 +35,8 @@ V0.1 设计稿 §2「新版本验证完成且满足生效时间后才替换当�
 - `effective_at` 为空或 ≤ 今天（UTC）⇒ 索引完成即发布（现状逐字不变）。
 - 未来生效 ⇒ 解析 + v2 影子写 + 对账照常（run VERIFIED）；**不写 v1**、不切 v2 指针、不切版本指针/
   投影；版本保持 PENDING；job 仍 SUCCEEDED。
+- 只有 **PENDING 且未到期** 才延后：`PUBLISHED + 未来 effective_at`（legacy 同步上传 / ARCHIVE_ONLY 可达）
+  REINDEX 时照常写 v1/切指针（版本指针由 `_buildVersionPublish` 非 PENDING 守卫保持不动）。
 
 ### 3.2 为什么跳过 v1
 
@@ -51,6 +54,9 @@ v1 集合按 `document_id` 删旧写新、无版本维度（`_writeV1`）；若�
 | `document_version_promotion_service.py` | `promoteDueVersions`：PENDING + 到期 + catalog 最新版本 + 有 READY parse_run + 无活动任务 + 最新 job 非 FAILED ⇒ 登记 `INDEX_ONLY/INDEX/QUEUED`；`promoteDueVersionsThrottled` 60s；绝不抛 |
 | `runOnce` 空闲分支 | 调用节流促进 |
 | `GET /processing` | 加性 `publishState`（PUBLISHED / AWAITING_EFFECTIVE）+ `effectiveAt` |
+| 回退端点 | `_resolveRollbackTarget` 两条路径都排除 **PENDING 版本**的延后批次（显式指定 ⇒ 409），防提前曝光/版本-索引不一致 |
+| 条款抽取 | 全量管线仅 `publishDue` 时抽取；INDEX_ONLY 发布后补抽取（延后时 0 次，到期发布后 1 次） |
+| 促进批量 | `PROMOTE_BATCH_LIMIT=50`，剩余候选下轮继续 |
 
 ### 3.4 FAILED 语义（防重试风暴）
 
@@ -66,7 +72,11 @@ v1 集合按 `document_id` 删旧写新、无版本维度（`_writeV1`）；若�
 - 到期不重新对账/再验证（复用既有发布链）。
 - 首次发布即未来生效 ⇒ 指针保持 NULL（v2 fail-closed），到期后才可见。
 - 促进节流为模块级 60s；多 Worker 实例下每个实例各自节流（候选查询幂等 + 活动任务唯一索引兜底）。
-- `IntegrityError` 约束名判别在 asyncpg 下取 `exc.orig.__cause__` 才可靠（当前分支惰性但安全，见下）。
+- `IntegrityError` 约束名判别在 asyncpg 下取 `exc.orig.__cause__` 才可靠（当前分支惰性但安全）。
+- **UTC 日期语义**：`effective_at` 按 UTC 日界生效（北京时间 08:00 当天才到期）；运维/业务需知悉 +8h 后果。
+- `document_worker.py` 终审后 **恰好 800 行**（上限边缘，无余量）；`promoteDueVersions` 批量截断无 ORDER BY（每轮最多 50，剩余下轮）。
+- 延后版本仍会 stamp `vectorized_at`，文档列表 UI 会显示「已向量化」而不轮询 `/processing`（`publishState` 目前仅 API 可观测，前端消费另批）。
+- legacy 手动「向量化」路径不 gate：对未来的 PENDING 版本点击手动向量化可提前写 v1/v2（既有边界，runbook 提示）。
 
 ## 5. 影响面
 
@@ -93,7 +103,7 @@ v1 集合按 `document_id` 删旧写新、无版本维度（`_writeV1`）；若�
 | Worker（含 3 个闸门用例 + 延后 INDEX_ONLY） | 29→ 全绿 |
 | 促进 | 47 passed（含跨 catalog 变异判别、FAILED/RETRY/SUCCEEDED、漂移守卫） |
 | `/processing` | 5 passed + 回归 21 |
-| 批内回归（8 文件） | **123 passed + 2 既有基线红** |
+| 批内回归（8 文件） | **123 passed + 2 既有基线红**；终审修复后 5 文件 **82 passed（含 real_milvus）** |
 | ruff（改动文件） | 新文件 0；既有 B008 9 处（document_jobs.py 既有债） |
 | worker 行数 | **797 / 800** |
 

@@ -911,8 +911,16 @@ job 仍 SUCCEEDED。到期后由 Worker 空闲轮（60s 节流）的 `promoteDue
 `verifyAndPublishIndexRun(deferPointer=)` 默认参数保持既有行为；`GET /documents/{id}/processing`
 加性返回 `publishState`（`PUBLISHED` / `AWAITING_EFFECTIVE`）与 `effectiveAt`。
 
-**边界**：同步上传（legacy `ensureSyncVersion`）不 gate（A5/脚本依赖即时发布）；effective 为日期粒度；
+**回退保护**：`_resolveRollbackTarget` 缺省与显式两条路径都排除 **PENDING 版本**的延后批次（显式指定 ⇒ 409），
+否则「指针外最新 VERIFIED」会选中未生效批次 ⇒ 提前曝光且 `published_version_id`/索引指针不一致。
+**抽取时序**：全量管线只在 `publishDue` 时跑条款抽取；到期由 INDEX_ONLY 发布后补跑（延后期间 0 次 LLM 调用）。
+
+**边界**：同步上传（legacy `ensureSyncVersion`）不 gate（A5/脚本依赖即时发布）；effective 为日期粒度（UTC 日界，
+北京时间 08:00 到期）；
 到期不重新对账（复用既有发布链）；首次发布即未来生效 ⇒ 指针保持 NULL（v2 fail-closed），到期后才可见。
+
+**已知边界**：`document_worker.py` 800 行（上限边缘）；促进每轮最多 50 个候选；延后版本仍 stamp
+`vectorized_at`（列表 UI 暂不展示待生效，`publishState` 目前 API 可观测）。
 
 **冒烟实证（2026-12-05）**：上传 v1（ALPHA）→ 发布；换版 v2（BRAVO，effective +7d）⇒ job SUCCEEDED、
 版本 PENDING、指针仍指 v1、`processing=AWAITING_EFFECTIVE`、BRAVO 检索不到；改 `effective_at` 为今天

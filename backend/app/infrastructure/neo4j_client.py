@@ -710,25 +710,64 @@ def getNodeRelationships(label: str, unifiedId: str) -> list[dict[str, Any]]:
 
 
 def upsertBusinessEntityNode(
-    label: str, key: str, code: str, name: str | None, source: str
+    label: str,
+    key: str,
+    code: str,
+    name: str | None,
+    source: str,
+    properties: dict[str, Any] | None = None,
 ) -> None:
     """按 key 幂等创建/更新业务实体节点（BusinessEntity + 具体类型双 label）。
 
     - key：实体唯一键（entity_mapping 的 enterprise_key 字符串化 / Contract 的 document_id）
     - code：业务编码（SUP000001 / RM-STEEL-001 / PO202608001 …）
     - source：来源标记（entity_mapping | sheet16_demo | document_catalog），便于溯源
+    - properties：可选节点附加属性（批 4a Clause 锚点：versionId/pageNumber/…）。
+      ``None``（默认）⇒ 行为与历史调用方完全一致；值为 ``None`` 的属性按
+      Cypher 语义等同于删除该属性（空锚点不落脏值）。
+    """
+    _assertBusinessLabel(label)
+    driver = getDriver()
+    baseCql = f"""
+        MERGE (b:BusinessEntity:{label} {{key: $key}})
+        SET b.code = $code, b.name = $name, b.entityType = $label, b.source = $source
+    """
+    cql = (
+        baseCql + "\n        RETURN b"
+        if properties is None
+        else baseCql + ", b += $props\n        RETURN b"
+    )
+    params: dict[str, Any] = {
+        "key": key,
+        "code": code,
+        "name": name,
+        "label": label,
+        "source": source,
+    }
+    if properties is not None:
+        params["props"] = properties
+    with driver.session() as session:
+        session.run(cql, **params)
+
+
+def getBusinessEntityNode(label: str, key: str) -> dict[str, Any] | None:
+    """按 label + key 读取业务实体节点全部属性（不存在返回 ``None``）。
+
+    label 走 ``BUSINESS_ENTITY_LABELS`` 白名单（CQL 标签不可参数化）。
+    返回 dict 含 key/code/name/entityType/source 及全部附加属性，供测试与
+    后续图遍历（批 4a Task 6）读取用户级证据锚点。
     """
     _assertBusinessLabel(label)
     driver = getDriver()
     cql = f"""
-        MERGE (b:BusinessEntity:{label} {{key: $key}})
-        SET b.code = $code, b.name = $name, b.entityType = $label, b.source = $source
-        RETURN b
+        MATCH (b:BusinessEntity:{label} {{key: $key}})
+        RETURN properties(b) AS props
     """
     with driver.session() as session:
-        session.run(
-            cql, key=key, code=code, name=name, label=label, source=source
-        )
+        record = session.run(cql, key=key).single()
+    if record is None:
+        return None
+    return dict(record["props"])
 
 
 def linkBusinessRelation(
@@ -931,7 +970,8 @@ def getBusinessGraphSnapshot() -> dict[str, Any]:
         MATCH (a:BusinessEntity)-[r]->(b:BusinessEntity)
         RETURN a.key AS fromKey, a.entityType AS fromType,
                type(r) AS relType,
-               b.key AS toKey, b.entityType AS toType
+               b.key AS toKey, b.entityType AS toType,
+               properties(r) AS properties
         ORDER BY type(r), a.key
     """
     with driver.session() as session:

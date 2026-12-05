@@ -28,6 +28,8 @@ BUSINESS_ENTITY_LABELS = frozenset(
         "Receipt",  # 原 GoodsReceipt
         "IncomingInspection",
         "Contract",  # 由文档目录提供
+        # 批 4a 合同条款试点：条款证据节点（只 ACCEPTED 入图）
+        "Clause",
         # 删除：Material / GoodsReceipt / NCR（Phase 4.4 NCR 不入图）
     }
 )
@@ -47,5 +49,7 @@ BUSINESS_RELATION_TYPES = frozenset(
         "INSPECTED_BY",
         "SIGNED",
         "PLACES",
+        # 批 4a 合同条款试点：Contract—[HAS_CLAUSE]->Clause（证据锚点边）
+        "HAS_CLAUSE",
     }
 )

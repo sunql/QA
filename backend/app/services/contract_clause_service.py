@@ -37,16 +37,24 @@ import hashlib
 import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.domain.contract_clause_models import ContractClauseCandidate
+from app.domain.contract_clause_models import (
+    CANDIDATE_STATUS_ACCEPTED,
+    CANDIDATE_STATUS_CANDIDATE,
+    CANDIDATE_STATUS_NEEDS_EVIDENCE,
+    CANDIDATE_STATUS_REJECTED,
+    ContractClauseCandidate,
+)
 from app.domain.document_index_models import DocumentIndexRun
 from app.domain.document_pipeline_models import DocumentBlock
 from app.domain.exceptions import (
+    ConflictError,
     LlmClientError,
     NoAvailableModelError,
     NotFoundError,
@@ -55,12 +63,17 @@ from app.domain.exceptions import (
 from app.domain.models import DocumentCatalog, LlmConfig
 from app.infrastructure.llm.base_client import BaseLlmClient
 from app.infrastructure.llm.factory import createClient
+from app.services.audit_service import AuditService
 from app.services.contract_clause_prompt import (
     ClauseFormatError,
     ParsedClauseBatch,
     buildClauseBlockFacts,
     buildClauseMessages,
     parseClauseResponse,
+)
+from app.services.contract_graph_service import (
+    buildClauseGraphPayload,
+    publishClauseToGraph,
 )
 from app.services.token_usage_service import (
     COST_SOURCE_MEASURED,
@@ -90,6 +103,25 @@ MSG_NO_MODEL = "没有可用的模型配置，无法抽取合同条款"
 MSG_CLIENT_UNAVAILABLE = "模型配置 {model} 未就绪（缺少 API Key 或密文不可用）"
 MSG_BAD_RESPONSE = "模型回复无法解析为条款 JSON：{detail}"
 MSG_GUARDED_FAILURE = "合同条款抽取失败（catalog=%s），不阻塞发布管线：%s"
+
+#: 复核（Task 5）：决策词表 + 四眼/终态/缺列的显式文案。
+REVIEW_DECISION_ACCEPT = "ACCEPT"
+REVIEW_DECISION_REJECT = "REJECT"
+AUDIT_ENTITY_CANDIDATE = "CONTRACT_CLAUSE_CANDIDATE"
+#: 审计动作只能用既有 DB 白名单（0192 无 REVIEW 动作；ACCEPT/REJECT 语义对应）。
+AUDIT_ACTION_BY_DECISION = {
+    REVIEW_DECISION_ACCEPT: "APPROVE",
+    REVIEW_DECISION_REJECT: "REJECT",
+}
+MAX_DECISION_NOTE_LENGTH = 2000
+MSG_DECISION_INVALID = "非法复核决策：{decision}"
+MSG_CANDIDATE_NOT_FOUND = "条款候选 {candidateId} 不存在"
+MSG_FOUR_EYES_MISSING_EXTRACTOR = "候选缺少抽取触发人（extracted_by），四眼复核不可执行"
+MSG_FOUR_EYES_SAME_ACTOR = "四眼：复核人不得是抽取触发人"
+MSG_TERMINAL_STATE = "候选已处于终态 {status}，不可再决策"
+MSG_NOTE_TOO_LONG = "决策备注过长：{length} > {limit}"
+
+_audit = AuditService()
 
 
 @dataclass(frozen=True, slots=True)
@@ -409,3 +441,112 @@ async def runContractClauseExtractionGuarded(
     except Exception as exc:  # noqa: BLE001 - 守卫边界：失败只观测不传播
         logger.warning(MSG_GUARDED_FAILURE, catalogId, exc, exc_info=True)
         return None
+
+
+# ---------------------------------------------------------------------------
+# 复核 + 发布入图（批 4a Task 5）
+# ---------------------------------------------------------------------------
+
+
+def _normalizeDecisionNote(note: str | None) -> str | None:
+    if note is None:
+        return None
+    cleaned = note.strip()
+    if not cleaned:
+        return None
+    if len(cleaned) > MAX_DECISION_NOTE_LENGTH:
+        raise ValidationError(
+            MSG_NOTE_TOO_LONG.format(length=len(cleaned), limit=MAX_DECISION_NOTE_LENGTH)
+        )
+    return cleaned
+
+
+def _assertFourEyes(candidate: ContractClauseCandidate, reviewerId: str) -> None:
+    """四眼：抽取触发人缺失或与复核人相同 ⇒ 422（NULL 会让 SQL 比较失效）。"""
+    if not candidate.extracted_by:
+        raise ValidationError(MSG_FOUR_EYES_MISSING_EXTRACTOR)
+    if candidate.extracted_by == reviewerId:
+        raise ValidationError(MSG_FOUR_EYES_SAME_ACTOR)
+
+
+def _assertDecidable(candidate: ContractClauseCandidate, decision: str) -> None:
+    """终态不可逆：REJECTED/MERGED 任何决策 409；ACCEPTED 仅允许重复 ACCEPT。"""
+    status = candidate.status
+    if status == CANDIDATE_STATUS_ACCEPTED and decision == REVIEW_DECISION_ACCEPT:
+        return  # 幂等重发布
+    if status not in (CANDIDATE_STATUS_CANDIDATE, CANDIDATE_STATUS_NEEDS_EVIDENCE):
+        raise ConflictError(MSG_TERMINAL_STATE.format(status=status))
+
+
+async def _publishCandidate(session: AsyncSession, candidate: ContractClauseCandidate) -> None:
+    """先写图（fail-closed）：图写失败 ⇒ 回滚并抛出，DB 保持未决策。"""
+    catalog = await session.get(DocumentCatalog, candidate.catalog_id)
+    if catalog is None:
+        raise NotFoundError(MSG_CATALOG_NOT_FOUND.format(catalogId=candidate.catalog_id))
+    payload = buildClauseGraphPayload(
+        candidate,
+        documentId=catalog.document_id,
+        documentName=catalog.document_name,
+    )
+    try:
+        await publishClauseToGraph(payload)
+    except Exception:
+        await session.rollback()
+        raise
+
+
+async def reviewContractClauseCandidate(
+    session: AsyncSession,
+    *,
+    candidateId: int,
+    decision: str,
+    reviewerId: str,
+    note: str | None = None,
+    reviewerDepartments: Sequence[str] | None = None,
+) -> ContractClauseCandidate:
+    """复核候选：ACCEPT ⇒ 先入图再落状态；REJECT ⇒ 只更 DB。
+
+    事务边界由调用方 session 持有；本函数 commit 且 refresh 后返回。
+    """
+    if decision not in AUDIT_ACTION_BY_DECISION:
+        raise ValidationError(MSG_DECISION_INVALID.format(decision=decision))
+    candidate = (
+        await session.execute(
+            select(ContractClauseCandidate)
+            .where(ContractClauseCandidate.id == candidateId)
+            .with_for_update()
+        )
+    ).scalar_one_or_none()
+    if candidate is None:
+        raise NotFoundError(MSG_CANDIDATE_NOT_FOUND.format(candidateId=candidateId))
+
+    _assertFourEyes(candidate, reviewerId)
+    _assertDecidable(candidate, decision)
+    cleanedNote = _normalizeDecisionNote(note)
+    beforeStatus = candidate.status
+
+    if decision == REVIEW_DECISION_ACCEPT:
+        await _publishCandidate(session, candidate)
+        candidate.status = CANDIDATE_STATUS_ACCEPTED
+    else:
+        candidate.status = CANDIDATE_STATUS_REJECTED
+    candidate.reviewed_by = reviewerId
+    candidate.reviewed_time = datetime.now(UTC)
+
+    await _audit.record(
+        session,
+        entity_type=AUDIT_ENTITY_CANDIDATE,
+        entity_id=candidate.id,
+        action=AUDIT_ACTION_BY_DECISION[decision],
+        actor=reviewerId,
+        actor_departments=reviewerDepartments,
+        before={"status": beforeStatus},
+        after={
+            "status": candidate.status,
+            "reviewedBy": reviewerId,
+            "decisionNote": cleanedNote,
+        },
+    )
+    await session.commit()
+    await session.refresh(candidate)
+    return candidate

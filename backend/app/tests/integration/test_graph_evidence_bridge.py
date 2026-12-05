@@ -1,0 +1,403 @@
+"""引用锚点 ↔ 图谱桥接 + 删文档清 Clause（批 4a Task 6）。
+
+真实 PG + 真实测试 Neo4j。钉住四件事：
+
+1. **条款事实进入 GRAPH 路**：``listClauseNodes`` 读得到 Clause 节点，
+   ``buildClauseEvidence`` 产出 ``kind="CLAUSE"`` / ``source=LIVE`` 的证据，
+   ``sourceRef`` 带图侧键（object/recordKey/documentId/page）；
+2. **ACL fail-closed**：文档密级高于本次口径 ⇒ 该文档条款证据丢弃；
+   catalog 缺失/密级未知同样丢弃（不编、不放行）；
+3. **删文档清 Clause**：该文档 Clause 节点 + HAS_CLAUSE 边零残留，
+   另一文档的节点/边不受影响；
+4. **Neo4j 不可用**：路由 / 删文档均不失败（warning 后跳过），其余行为不变。
+
+⚠️ 键位：Clause 节点的 ``documentId`` 是**业务编号**（与 catalog.document_id
+同源），不是 catalog 自增 id。
+"""
+
+from __future__ import annotations
+
+import logging
+from typing import Any
+
+import pytest
+
+from app.domain.knowledge_schemas import (
+    KNOWLEDGE_ROUTE_EMPTY,
+    KNOWLEDGE_SOURCE_LIVE,
+)
+from app.domain.models import DocumentCatalog
+from app.infrastructure import database as dbModule
+from app.infrastructure import neo4j_client as neo4j
+from app.services.knowledge.clause_evidence import buildClauseEvidence
+from app.services.knowledge.graph_route import runGraphRoute
+from app.services.knowledge.permission import KnowledgeScope
+from app.services.knowledge.release_context import ResolvedRelease
+from app.services.knowledge.route_input import RouteInput
+from app.tests._knowledge_manifest import sampleManifest
+
+_DOC_TYPE = "CONTRACT"
+_CLAUSE_QUESTION = "付款条款"
+_KEY_MAIN = "DOC-BRIDGE-MAIN:5.2"
+
+
+# ---------------------------------------------------------------------------
+# 造数 / 图断言辅助
+# ---------------------------------------------------------------------------
+
+
+async def _seedCatalog(
+    factory: Any, *, documentId: str, securityLevel: str = "L1"
+) -> int:
+    """直插一条 document_catalog 行（真实 PG），返回 catalog 自增 id。"""
+    async with factory() as session:
+        catalog = DocumentCatalog(
+            document_id=documentId,
+            document_name=f"{documentId}.pdf",
+            document_type=_DOC_TYPE,
+            security_level=securityLevel,
+        )
+        session.add(catalog)
+        await session.commit()
+        return catalog.id
+
+
+def _seedClauseNode(
+    documentId: str,
+    *,
+    key: str | None = None,
+    name: str = "付款条款",
+    clauseType: str = "payment",
+    amount: str = "人民币 100 万元",
+    counterparty: str = "测试供应商",
+    pageNumber: int = 3,
+) -> str:
+    """走既有写路径造 Clause 节点（锚点属性与 Task 5 发布口径一致）。"""
+    clauseKey = key or f"{documentId}:5.2"
+    neo4j.upsertBusinessEntityNode(
+        label="Clause",
+        key=clauseKey,
+        code=clauseKey,
+        name=name,
+        source="contract_clause_candidate",
+        properties={
+            "documentId": documentId,
+            "versionId": 7,
+            "pageNumber": pageNumber,
+            "blockIds": ["b_3_0007"],
+            "clauseType": clauseType,
+            "amount": amount,
+            "date": "2026-01-01",
+            "counterparty": counterparty,
+        },
+    )
+    return clauseKey
+
+
+def _seedContractClauseEdge(documentId: str, clauseKey: str) -> None:
+    """Contract 节点 + Contract-[HAS_CLAUSE]->Clause 边。"""
+    neo4j.upsertBusinessEntityNode(
+        label="Contract",
+        key=documentId,
+        code=documentId,
+        name=documentId,
+        source="document_catalog",
+    )
+    neo4j.linkBusinessRelation(
+        relType="HAS_CLAUSE",
+        fromLabel="Contract",
+        fromKey=documentId,
+        toLabel="Clause",
+        toKey=clauseKey,
+        properties={"evidenceHash": "h" * 64, "versionId": 7},
+    )
+
+
+def _clauseNodes() -> list[dict[str, Any]]:
+    return [
+        node
+        for node in neo4j.getBusinessGraphSnapshot()["nodes"]
+        if node["entityType"] == "Clause"
+    ]
+
+
+def _hasClauseEdges() -> list[dict[str, Any]]:
+    return [
+        edge
+        for edge in neo4j.getBusinessGraphSnapshot()["edges"]
+        if edge["relType"] == "HAS_CLAUSE"
+    ]
+
+
+def _release() -> ResolvedRelease:
+    return ResolvedRelease(
+        manifest=sampleManifest(),
+        release_id=7,
+        version="2026.11.16-1",
+        manifest_hash="a" * 64,
+        degraded=False,
+        reason=None,
+    )
+
+
+def _routeInput(
+    session: Any, *, question: str = _CLAUSE_QUESTION, maxLevel: str = "L1"
+) -> RouteInput:
+    return RouteInput(
+        question=question,
+        domain_code="PROCUREMENT",
+        release=_release(),
+        scope=KnowledgeScope(
+            domain_codes=("PROCUREMENT",),
+            org_codes=("PROCUREMENT_ORG",),
+            entity_types=("SUPPLIER",),
+            max_security_level=maxLevel,
+            is_admin=False,
+        ),
+        top_k=8,
+        session=session,
+    )
+
+
+@pytest.fixture(autouse=True)
+def _cleanBusinessGraph() -> Any:
+    """每用例前后清空业务子图（只碰 BusinessEntity，不动本体图）。"""
+    neo4j.deleteBusinessGraph()
+    yield
+    neo4j.deleteBusinessGraph()
+
+
+@pytest.fixture
+def factory(client: Any) -> Any:
+    """真实 PG 会话工厂（client 夹具负责 TRUNCATE + 引擎替换）。"""
+    return dbModule.getSessionFactory()
+
+
+@pytest.fixture(autouse=True)
+def _stubMilvus(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Milvus 打桩成 no-op：本文件只测图桥接与删除，不测向量。"""
+    import app.infrastructure.milvus_client as milvusModule
+
+    monkeypatch.setattr(milvusModule, "deleteDocumentChunks", lambda _docId: None)
+    monkeypatch.setattr(milvusModule, "queryDocumentChunks", lambda _docId: [])
+    monkeypatch.setattr(milvusModule, "queryDocumentChunksV2", lambda *_a, **_k: [])
+    monkeypatch.setattr(
+        milvusModule, "deleteDocumentChunksV2ByRun", lambda _runId: None
+    )
+
+
+# ---------------------------------------------------------------------------
+# 1. 条款证据 + sourceRef
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.integration
+async def test_listClauseNodes_and_buildClauseEvidence_carry_graph_source_ref(
+    client: Any, factory: Any
+) -> None:
+    """图里有 Clause ⇒ 证据带图侧键（object=Clause / recordKey / documentId / page）。"""
+    documentId = "DOC-BRIDGE-MAIN"
+    await _seedCatalog(factory, documentId=documentId, securityLevel="L1")
+    key = _seedClauseNode(documentId, key=_KEY_MAIN)
+
+    nodes = neo4j.listClauseNodes()
+    assert [node["key"] for node in nodes] == [key]
+    assert nodes[0]["pageNumber"] == 3
+
+    [evidence] = buildClauseEvidence(
+        nodes, [(documentId, "L1")], _CLAUSE_QUESTION, "L1", 8
+    )
+    assert evidence.kind == "CLAUSE"
+    assert evidence.ref == key
+    assert evidence.title == "付款条款"
+    assert evidence.source == KNOWLEDGE_SOURCE_LIVE
+    assert evidence.release_id is None, "图侧事实不是发布面读，不许挂发布版本"
+    assert evidence.release_version is None
+    assert evidence.security is not None
+    assert evidence.security.level == "L1"
+    assert "payment" in (evidence.snippet or "")
+
+    sourceRef = evidence.source_ref
+    assert sourceRef is not None
+    assert sourceRef.object == "Clause"
+    assert sourceRef.record_key == key
+    assert sourceRef.document_id == documentId
+    assert sourceRef.page == 3
+
+
+@pytest.mark.integration
+async def test_graph_route_emits_clause_evidence_end_to_end(
+    client: Any, factory: Any
+) -> None:
+    """``runGraphRoute``（真 session）⇒ GRAPH 路真的带回条款证据。"""
+    documentId = "DOC-BRIDGE-ROUTE"
+    await _seedCatalog(factory, documentId=documentId, securityLevel="L1")
+    key = _seedClauseNode(documentId, key=f"{documentId}:5.2")
+
+    async with factory() as session:
+        outcome = await runGraphRoute(_routeInput(session))
+
+    clauseEvidence = [item for item in outcome.evidence if item.kind == "CLAUSE"]
+    assert [item.ref for item in clauseEvidence] == [key]
+    assert clauseEvidence[0].source_ref is not None
+    assert clauseEvidence[0].source_ref.record_key == key
+
+
+@pytest.mark.integration
+async def test_graph_route_without_session_never_reads_graph(
+    client: Any, factory: Any
+) -> None:
+    """纯函数路径（session=None）不查图 ⇒ 既有单测行为逐字不变。"""
+    documentId = "DOC-BRIDGE-NOSESSION"
+    await _seedCatalog(factory, documentId=documentId, securityLevel="L1")
+    _seedClauseNode(documentId, key=f"{documentId}:5.2")
+
+    outcome = await runGraphRoute(_routeInput(None))
+
+    assert outcome.evidence == ()
+    assert outcome.status == KNOWLEDGE_ROUTE_EMPTY
+
+
+# ---------------------------------------------------------------------------
+# 2. ACL（fail-closed）
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.integration
+async def test_clause_evidence_drops_document_above_scope(
+    client: Any, factory: Any
+) -> None:
+    """L3 文档的条款在 maxSecurityLevel=L1 下不返回。"""
+    documentId = "DOC-BRIDGE-SECRET"
+    await _seedCatalog(factory, documentId=documentId, securityLevel="L3")
+    _seedClauseNode(documentId, key=f"{documentId}:5.2")
+
+    async with factory() as session:
+        outcome = await runGraphRoute(_routeInput(session, maxLevel="L1"))
+
+    assert [item for item in outcome.evidence if item.kind == "CLAUSE"] == []
+
+
+@pytest.mark.integration
+async def test_clause_evidence_kept_for_document_within_scope(
+    client: Any, factory: Any
+) -> None:
+    """同一 L3 文档在 maxSecurityLevel=L3 下返回（对照：不是永远丢掉）。"""
+    documentId = "DOC-BRIDGE-SECRET-OK"
+    await _seedCatalog(factory, documentId=documentId, securityLevel="L3")
+    key = _seedClauseNode(documentId, key=f"{documentId}:5.2")
+
+    async with factory() as session:
+        outcome = await runGraphRoute(_routeInput(session, maxLevel="L3"))
+
+    assert [item.ref for item in outcome.evidence if item.kind == "CLAUSE"] == [key]
+
+
+@pytest.mark.integration
+async def test_clause_evidence_drops_when_catalog_row_missing(
+    client: Any, factory: Any
+) -> None:
+    """图里有 Clause 但 catalog 无行（密级无从判定）⇒ fail-closed 丢弃。"""
+    documentId = "DOC-BRIDGE-NO-CATALOG"
+    _seedClauseNode(documentId, key=f"{documentId}:5.2")
+
+    async with factory() as session:
+        outcome = await runGraphRoute(_routeInput(session))
+
+    assert [item for item in outcome.evidence if item.kind == "CLAUSE"] == []
+
+
+# ---------------------------------------------------------------------------
+# 3. 删文档清 Clause
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.integration
+async def test_delete_document_clears_its_clause_nodes_and_edges(
+    client: Any, factory: Any
+) -> None:
+    """删 A ⇒ A 的 Clause 节点 + HAS_CLAUSE 边零残留；B 的保留。"""
+    targetDocId = "DOC-BRIDGE-DEL-TARGET"
+    keptDocId = "DOC-BRIDGE-DEL-KEEP"
+    targetCatalogId = await _seedCatalog(factory, documentId=targetDocId)
+    await _seedCatalog(factory, documentId=keptDocId)
+
+    targetKey = f"{targetDocId}:5.2"
+    keptKey = f"{keptDocId}:5.2"
+    _seedClauseNode(targetDocId, key=targetKey)
+    _seedContractClauseEdge(targetDocId, targetKey)
+    _seedClauseNode(keptDocId, key=keptKey)
+    _seedContractClauseEdge(keptDocId, keptKey)
+
+    assert {node["key"] for node in _clauseNodes()} == {targetKey, keptKey}
+
+    response = await client.delete(f"/api/v1/documents/{targetCatalogId}")
+    assert response.status_code == 204, response.text
+
+    assert {node["key"] for node in _clauseNodes()} == {keptKey}, (
+        "目标文档的 Clause 节点必须清，他人文档不得误删"
+    )
+    assert {edge["toKey"] for edge in _hasClauseEdges()} == {keptKey}, (
+        "目标文档的 HAS_CLAUSE 边必须清，他人文档不得误删"
+    )
+
+
+# ---------------------------------------------------------------------------
+# 4. Neo4j 不可用 ⇒ 不失败
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.integration
+async def test_graph_route_survives_neo4j_unavailable(
+    client: Any,
+    factory: Any,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Neo4j 抛错 ⇒ 条款证据跳过 + warning，路由仍正常返回。"""
+    await _seedCatalog(factory, documentId="DOC-BRIDGE-DOWN")
+
+    def brokenDriver() -> Any:
+        raise RuntimeError("neo4j down")
+
+    async with factory() as session:
+        with pytest.MonkeyPatch.context() as scopedPatch:
+            scopedPatch.setattr(neo4j, "getDriver", brokenDriver)
+            with caplog.at_level(
+                logging.WARNING, logger="app.services.knowledge.graph_route"
+            ):
+                outcome = await runGraphRoute(
+                    _routeInput(session, question="今天天气怎么样")
+                )
+
+    assert outcome.status == KNOWLEDGE_ROUTE_EMPTY
+    assert [item for item in outcome.evidence if item.kind == "CLAUSE"] == []
+    assert any(
+        "条款" in record.getMessage() for record in caplog.records
+    ), "图侧失败必须记 warning（可观测），而不是静默吞掉"
+
+
+@pytest.mark.integration
+async def test_delete_document_survives_neo4j_unavailable(
+    client: Any,
+    factory: Any,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """删文档时 Neo4j 抛错 ⇒ 仍 204 + warning（主流程不被图库拖垮）。"""
+    documentId = "DOC-BRIDGE-DEL-DOWN"
+    catalogId = await _seedCatalog(factory, documentId=documentId)
+
+    def brokenDriver() -> Any:
+        raise RuntimeError("neo4j down")
+
+    with pytest.MonkeyPatch.context() as scopedPatch:
+        scopedPatch.setattr(neo4j, "getDriver", brokenDriver)
+        with caplog.at_level(logging.WARNING, logger="app.services.document_service"):
+            response = await client.delete(f"/api/v1/documents/{catalogId}")
+
+    assert response.status_code == 204, response.text
+    assert any(
+        "Neo4j" in record.getMessage() for record in caplog.records
+    ), "图侧失败必须记 warning（可观测）"
+
+    async with factory() as session:
+        assert await session.get(DocumentCatalog, catalogId) is None

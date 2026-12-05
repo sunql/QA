@@ -313,6 +313,15 @@ class GraphRelationService:
         """
         return neo4j.deleteBusinessEntityNode("Contract", documentId)
 
+    def deleteClauseNodes(self, documentId: str) -> int:
+        """删除某文档在图里的全部 Clause 证据节点（连带 HAS_CLAUSE 边）。
+
+        按 Clause 节点的 ``documentId`` **属性**反查（业务编号，与 Contract
+        key 同源）⇒ 只清该文档发布的条款，不误删他人文档。试点期事实节点
+        为文档私有（共指语义另批）。返回删除节点数（0 = 幂等）。
+        """
+        return neo4j.deleteClauseNodesByDocumentId(documentId)
+
     def resetGraph(self) -> int:
         """清空业务子图（保留本体图）。返回删除节点数。"""
         return neo4j.deleteBusinessGraph()

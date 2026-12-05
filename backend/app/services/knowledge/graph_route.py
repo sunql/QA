@@ -12,14 +12,21 @@
 3. **JOIN 附带**：命中类所参与的 JOIN 也进证据（两端都在本域切片内）。
 4. **上限**：`topK` 限制本路返回的**证据条数**（超出按得分截断）。
 5. **发布面不可用 ⇒ 显式降级**（`DEGRADED` + 原因），**绝不假装是发布读**。
+6. **条款事实（批 4a Task 6）**：有 session 时直读图内 Clause 节点，
+   产出 `kind=CLAUSE` / `source=LIVE` 证据（ACL fail-closed）。
 
-本模块是**纯函数**（不吃 DB、不吃 session）⇒ 可直接单测。
+前 5 条是**纯函数**（不吃 DB、不吃 session）⇒ 可直接单测；第 6 条是加成的
+图侧事实，只在编排层传了 session 时尝试，失败只是少一类证据（不改变其余行为）。
 """
 
 from __future__ import annotations
 
+import asyncio
+import logging
 from collections.abc import Mapping
 from typing import Any
+
+from sqlalchemy import select
 
 from app.domain.knowledge_schemas import (
     KNOWLEDGE_CHANNEL_GRAPH,
@@ -30,6 +37,9 @@ from app.domain.knowledge_schemas import (
     KnowledgeEvidenceRead,
     KnowledgeEvidenceSourceRef,
 )
+from app.domain.models import DocumentCatalog
+from app.infrastructure import neo4j_client as neo4j
+from app.services.knowledge.clause_evidence import buildClauseEvidence
 from app.services.knowledge.domain_slice import DomainSlice, sliceManifestByDomain
 from app.services.knowledge.matching import (
     classTerms,
@@ -43,6 +53,8 @@ from app.services.knowledge.messages import MSG_RELEASE_UNAVAILABLE
 from app.services.knowledge.release_context import ResolvedRelease
 from app.services.knowledge.route_input import RouteInput
 from app.services.knowledge.route_outcome import RouteOutcome
+
+logger = logging.getLogger(__name__)
 
 #: 证据种类。
 EVIDENCE_KIND_CLASS = "CLASS"
@@ -93,6 +105,61 @@ def _evidence(
             object=objectName,
             record_key=ref,
         ),
+    )
+
+
+async def _listClauseNodesSafe() -> list[dict[str, Any]]:
+    """读 Clause 节点（Neo4j 同步驱动放线程池；失败 warning 后返回空）。"""
+    try:
+        return await asyncio.to_thread(neo4j.listClauseNodes)
+    except Exception as exc:  # noqa: BLE001 - 条款证据是加成，图挂不得带崩路由
+        logger.warning(
+            "GRAPH 路条款证据读取失败（Neo4j 不可用），跳过：%s", exc, exc_info=True
+        )
+        return []
+
+
+async def _loadCatalogLevels(
+    session: Any, documentIds: list[str]
+) -> list[tuple[str, str | None]]:
+    """读条款所属文档的密级（ACL fail-closed 依据）。"""
+    rows = await session.execute(
+        select(DocumentCatalog.document_id, DocumentCatalog.security_level).where(
+            DocumentCatalog.document_id.in_(documentIds)
+        )
+    )
+    return [(str(documentId), level) for documentId, level in rows.all()]
+
+
+async def _appendClauseEvidence(
+    inp: RouteInput, evidence: list[KnowledgeEvidenceRead]
+) -> None:
+    """把图里的 Clause 事实追加到本条路证据（受剩余 topK 预算约束）。
+
+    ``session`` 必须是可执行查询的会话才继续：unit 作用域的 facade 用例传的是
+    占位对象（不碰库）⇒ 这里先判 ``execute`` 能力，**避免为了读图而先连 Neo4j**
+    （unit 作用域没有测试图实例隔离，不该有任何图侧连接）。
+    """
+    remaining = inp.top_k - len(evidence)
+    if remaining <= 0 or not hasattr(inp.session, "execute"):
+        return
+    nodes = await _listClauseNodesSafe()
+    if not nodes:
+        return
+    documentIds = sorted(
+        {str(node["documentId"]) for node in nodes if node.get("documentId")}
+    )
+    if not documentIds:
+        return
+    catalogRows = await _loadCatalogLevels(inp.session, documentIds)
+    evidence.extend(
+        buildClauseEvidence(
+            nodes,
+            catalogRows,
+            inp.question,
+            inp.scope.max_security_level,
+            remaining,
+        )
     )
 
 
@@ -190,6 +257,15 @@ async def runGraphRoute(inp: RouteInput) -> RouteOutcome:
                 release=release,
             )
         )
+
+    # 批 4a Task 6：条款事实证据（图侧直读，source=LIVE）。
+    # 只有拿到 DB session 才尝试（纯函数路径跳过）；任何失败都只是「少一类
+    # 加成证据」，既有四路行为逐字不变。
+    if inp.session is not None:
+        try:
+            await _appendClauseEvidence(inp, evidence)
+        except Exception as exc:  # noqa: BLE001 - 条款证据是加成，失败不得带崩路由
+            logger.warning("GRAPH 路条款证据装配失败，跳过：%s", exc, exc_info=True)
 
     status = KNOWLEDGE_ROUTE_OK if evidence else KNOWLEDGE_ROUTE_EMPTY
     return RouteOutcome(channel=KNOWLEDGE_CHANNEL_GRAPH, status=status, evidence=tuple(evidence))

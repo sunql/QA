@@ -750,6 +750,58 @@ def upsertBusinessEntityNode(
         session.run(cql, **params)
 
 
+#: 批 4a 合同条款证据节点 label（BUSINESS_ENTITY_LABELS 白名单内）。
+_CLAUSE_LABEL = "Clause"
+
+#: 条款节点单次读取上限（防无界全表扫描拖垮图库）。
+_MAX_CLAUSE_LIST_LIMIT = 1_000
+
+
+def listClauseNodes(limit: int = 500) -> list[dict[str, Any]]:
+    """读取 Clause 证据节点及其锚点属性（批 4a Task 6：GRAPH 路条款证据）。
+
+    只读；label 固定为白名单内的 ``Clause``，``limit`` 参数化并夹在
+    ``1.._MAX_CLAUSE_LIST_LIMIT``（防无界返回）。返回每行的属性子集
+    （key/name/code/documentId/versionId/pageNumber/blockIds/clauseType/
+    amount/date/counterparty）——正是引用回溯所需的图侧锚点。
+    """
+    _assertBusinessLabel(_CLAUSE_LABEL)
+    bounded = max(1, min(int(limit), _MAX_CLAUSE_LIST_LIMIT))
+    driver = getDriver()
+    cql = f"""
+        MATCH (c:BusinessEntity:{_CLAUSE_LABEL})
+        RETURN c.key AS key, c.name AS name, c.code AS code,
+               c.documentId AS documentId, c.versionId AS versionId,
+               c.pageNumber AS pageNumber, c.blockIds AS blockIds,
+               c.clauseType AS clauseType, c.amount AS amount,
+               c.date AS date, c.counterparty AS counterparty
+        LIMIT $limit
+    """
+    with driver.session() as session:
+        return [dict(record) for record in session.run(cql, limit=bounded)]
+
+
+def deleteClauseNodesByDocumentId(documentId: str) -> int:
+    """按 ``documentId`` 属性删除该文档的全部 Clause 节点（DETACH DELETE）。
+
+    ``documentId`` 是**业务编号**（与 Contract 节点 key 同源），不是 catalog
+    自增 id。DETACH DELETE 连带 ``Contract-[HAS_CLAUSE]->Clause`` 边 ⇒
+    删文档后证据节点/关系零残留。返回被删除节点数（0 = 幂等）。
+    """
+    _assertBusinessLabel(_CLAUSE_LABEL)
+    if not isinstance(documentId, str) or not documentId.strip():
+        raise ValueError("documentId must be a non-empty string")
+    driver = getDriver()
+    cql = f"""
+        MATCH (c:BusinessEntity:{_CLAUSE_LABEL} {{documentId: $documentId}})
+        DETACH DELETE c
+        RETURN count(c) AS deleted
+    """
+    with driver.session() as session:
+        [record] = session.run(cql, documentId=documentId)
+        return int(record["deleted"])
+
+
 def getBusinessEntityNode(label: str, key: str) -> dict[str, Any] | None:
     """按 label + key 读取业务实体节点全部属性（不存在返回 ``None``）。
 

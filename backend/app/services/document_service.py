@@ -122,13 +122,18 @@ def _deleteV2ShadowChunks(documentId: str) -> None:
 
 
 async def _deleteGraphContracts(documentId: str) -> None:
-    """删除该文档在 Neo4j 业务图中的 Contract 节点（连带其 SIGNED 等边）。
+    """删除该文档在 Neo4j 业务图的 Contract 节点与其 Clause 证据节点。
 
     图侧写路径复用既有实现（不新造客户端、不绕白名单）：
-    ``GraphRelationService.deleteContractNodes`` → ``neo4j_client``
-    ``deleteBusinessEntityNode``（label 走 ``BUSINESS_ENTITY_LABELS`` 白名单）。
 
-    Contract 节点的 key == 文档业务编号 ⇒ 按 key 精确删除，不误删他人文档。
+    - ``GraphRelationService.deleteContractNodes`` → ``neo4j_client``
+      ``deleteBusinessEntityNode``（label 走 ``BUSINESS_ENTITY_LABELS`` 白名单）；
+    - ``GraphRelationService.deleteClauseNodes`` → ``deleteClauseNodesByDocumentId``
+      （批 4a Task 6：按 Clause 的 ``documentId`` 属性清条款证据，连带
+      HAS_CLAUSE 边 ⇒ 删文档后证据节点/关系零残留）。
+
+    Contract 节点的 key / Clause 的 documentId 属性 == 文档业务编号 ⇒ 精确
+    删除，不误删他人文档。
 
     Neo4j 驱动是同步 API ⇒ 用 ``asyncio.to_thread`` 包装，避免阻塞事件循环
     （照 graph_traversal_service 的同款约定）。
@@ -163,6 +168,7 @@ async def _deleteGraphContracts(documentId: str) -> None:
 
     service = GraphRelationService()
     await asyncio.to_thread(service.deleteContractNodes, documentId)
+    await asyncio.to_thread(service.deleteClauseNodes, documentId)
 
 # document_catalog 上两把「唯一锁」的约束名，用于在 IntegrityError 里区分**哪把
 # 被撞了**。直接读 ``str(exc.orig)``：PG 唯一违例消息会带

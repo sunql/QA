@@ -22,12 +22,15 @@ from typing import Any
 import pytest
 
 import app.services.contract_clause_service as clauseServiceModule
+import app.services.contract_graph_service as clauseGraphModule
 from app.domain.contract_clause_models import ContractClauseCandidate
 from app.domain.document_pipeline_models import DocumentVersion
 from app.domain.exceptions import InternalInvariantError
 from app.domain.models import DocumentCatalog
 from app.infrastructure import database as dbModule
 from app.infrastructure import neo4j_client as neo4j
+from app.services.contract_graph_service import FactGraphWriteResult
+from app.services.knowledge.clause_evidence import buildClauseEvidence
 
 _BASE = "/api/v1/contract-clauses"
 ADMIN = {"X-User-Id": "cc-review-admin", "X-User-Roles": "admin"}
@@ -85,8 +88,13 @@ async def _seedCandidate(
     title: str = "付款条款",
     content: str = "买方应在验收后 30 日内支付货款。",
     amount: str = "人民币 100 万元",
+    contractNo: str | None = None,
 ) -> SimpleNamespace:
-    """直插一行候选（证据非空 / 锚点齐全；无合同编号 ⇒ 回落 counterparty 键）。"""
+    """直插一行候选（证据非空 / 锚点齐全）。
+
+    缺合同编号 ⇒ 事实键退化为文档私有（终审裁决 I2：不再按 counterparty
+    跨文档共享，防同供应商多份独立合同误并）。
+    """
     contentHash = hashlib.sha256(f"{clauseNo or ''}\n{content}\n{status}".encode()).hexdigest()
     async with factory() as session:
         candidate = ContractClauseCandidate(
@@ -101,6 +109,7 @@ async def _seedCandidate(
             amount=amount,
             effective_date="2026-01-01",
             counterparty=_COUNTERPARTY,
+            contract_no=contractNo,
             page_number=3,
             block_ids=["b_3_0007"],
             confidence=0.9,
@@ -121,10 +130,15 @@ async def _seedCandidate(
         return SimpleNamespace(id=candidate.id, contentHash=contentHash)
 
 
-def _factKey(doc: SimpleNamespace, candidateId: int, clauseNo: str = "5.2") -> str:
+def _factKey(
+    doc: SimpleNamespace,
+    candidateId: int,
+    clauseNo: str = "5.2",
+    contractNo: str | None = None,
+) -> str:
     """按候选实际输入重算事实键（T2 buildFactKey 的同一口径）。"""
     return clauseServiceModule.buildFactKey(
-        contractNo=None,
+        contractNo=contractNo,
         counterparty=_COUNTERPARTY,
         documentType="CONTRACT",
         documentId=doc.documentId,
@@ -136,6 +150,17 @@ def _factKey(doc: SimpleNamespace, candidateId: int, clauseNo: str = "5.2") -> s
 def _facts() -> list[dict[str, Any]]:
     """读事实节点 + 证据聚合（真实 Neo4j）。"""
     return neo4j.listFacts()
+
+
+def _evidenceEdge(documentId: str, versionId: int) -> dict[str, Any]:
+    """构造一条完整证据边（补偿/兄弟证据用例用）。"""
+    return {
+        "documentId": documentId,
+        "versionId": versionId,
+        "pageNumber": 1,
+        "blockIds": [f"b_{documentId}"],
+        "evidenceHash": f"hash-{documentId}-{versionId}",
+    }
 
 
 def _clearFactGraph() -> None:
@@ -243,6 +268,26 @@ async def test_accept_publishes_fact_node_with_evidence_edge(
     assert evidence["pageNumber"] == 3
     assert evidence["blockIds"] == ["b_3_0007"]
     assert evidence["evidenceHash"] == candidate.contentHash
+    # I3：T3 写边 → T5 读路径的边属性契约（文档维度内容属性必须落边）。
+    assert evidence["title"] == "付款条款"
+    assert evidence["clauseType"] == "payment"
+    assert evidence["amount"] == "人民币 100 万元"
+    assert evidence["date"] == "2026-01-01"
+    assert evidence["counterparty"] == _COUNTERPARTY
+
+    # I3：listFacts → buildClauseEvidence 组合断言（真实图写 + 真实读路径）。
+    [row] = buildClauseEvidence(
+        facts,
+        catalogRows=[(doc.documentId, "L1", True)],
+        question="付款条款",
+        maxLevel="L1",
+        topK=8,
+    )
+    assert row.title == "付款条款"
+    assert "人民币 100 万元" in (row.snippet or ""), "边上的 amount 必须进入摘要"
+    assert row.source_ref is not None
+    assert row.source_ref.document_id == doc.documentId
+    assert row.source_ref.page == 3
 
     contract = neo4j.getBusinessEntityNode("Contract", doc.documentId)
     assert contract is not None, "入图前必须先 upsert Contract 锚点"
@@ -559,16 +604,21 @@ async def test_commit_failure_after_second_document_rolls_back_only_new_evidence
     """I1-a：DOC-A 已入图 → DOC-B 同事实 commit 失败 ⇒ 只撤 B 边，A 边/事实与属性不动。"""
     docA = await _seedDocument(factory, documentId="DOC-CLAUSE-A")
     docB = await _seedDocument(factory, documentId="DOC-CLAUSE-B")
-    candidateA = await _seedCandidate(factory, docA)
+    # 缺合同编号 ⇒ 文档私有键（I2），跨文档共享必须靠同一合同编号。
+    contractNo = "HT-REVIEW-SHARED"
+    candidateA = await _seedCandidate(factory, docA, contractNo=contractNo)
     candidateB = await _seedCandidate(
         factory,
         docB,
         title="保密条款",
         content="双方对合同内容保密。",
         amount="人民币 200 万元",
+        contractNo=contractNo,
     )
-    key = _factKey(docA, candidateA.id)
-    assert key == _factKey(docB, candidateB.id), "两文档必须指向同一事实"
+    key = _factKey(docA, candidateA.id, contractNo=contractNo)
+    assert key == _factKey(docB, candidateB.id, contractNo=contractNo), (
+        "同合同编号的两文档必须指向同一事实"
+    )
 
     acceptedA = await client.post(
         f"{_BASE}/{candidateA.id}/review",
@@ -603,6 +653,72 @@ async def test_commit_failure_after_second_document_rolls_back_only_new_evidence
         row = await session.get(ContractClauseCandidate, candidateB.id)
         assert row is not None
         assert row.status == "CANDIDATE"
+
+
+@pytest.mark.integration
+async def test_commit_compensation_stale_snapshot_keeps_sibling_evidence(
+    client: Any,
+) -> None:
+    """I1：stale 快照（flags 声称 fact/边均本次新建）但图里已有兄弟边。
+
+    若按 ``wasPreExisting=False`` 无条件删事实，会连带删掉并发提交的兄弟
+    证据。补偿后必须：事实仍在、兄弟边仍在、仅本次边消失。
+    """
+    key = "ht-stale-snapshot#2.3"
+    neo4j.upsertFactNode(key, name="共享事实", factType="clause")
+    neo4j.linkFactEvidence(
+        key, documentId="DOC-SIBLING", documentLabel="Contract",
+        documentKey="DOC-SIBLING", evidence=_evidenceEdge("DOC-SIBLING", 7),
+    )
+    neo4j.linkFactEvidence(
+        key, documentId="DOC-THIS", documentLabel="Contract",
+        documentKey="DOC-THIS", evidence=_evidenceEdge("DOC-THIS", 7),
+    )
+
+    stale = FactGraphWriteResult(
+        factKey=key,
+        documentId="DOC-THIS",
+        versionId=7,
+        wasPreExisting=False,
+        evidenceWasPreExisting=False,
+    )
+    await clauseServiceModule._compensatePublishedFact(stale)
+
+    facts = _facts()
+    assert len(facts) == 1 and facts[0]["key"] == key
+    assert facts[0]["evidenceCount"] == 1, "只删本次边"
+    assert {ev["documentId"] for ev in facts[0]["evidences"]} == {"DOC-SIBLING"}, (
+        "并发提交的兄弟证据必须保留"
+    )
+
+
+@pytest.mark.integration
+async def test_mid_write_compensation_stale_snapshot_keeps_sibling_evidence(
+    client: Any,
+) -> None:
+    """I1：写图中途失败的补偿同样不得按 stale 快照无条件删事实。"""
+    key = "ht-stale-midwrite#2.3"
+    neo4j.upsertFactNode(key, name="共享事实", factType="clause")
+    neo4j.linkFactEvidence(
+        key, documentId="DOC-SIBLING", documentLabel="Contract",
+        documentKey="DOC-SIBLING", evidence=_evidenceEdge("DOC-SIBLING", 7),
+    )
+    neo4j.linkFactEvidence(
+        key, documentId="DOC-THIS", documentLabel="Contract",
+        documentKey="DOC-THIS", evidence=_evidenceEdge("DOC-THIS", 7),
+    )
+
+    payload = SimpleNamespace(
+        factKey=key, documentId="DOC-THIS", versionId=7
+    )
+    clauseGraphModule._compensateFailedFactWrite(
+        payload, wasPreExisting=False, evidenceWasPreExisting=False
+    )
+
+    facts = _facts()
+    assert len(facts) == 1 and facts[0]["key"] == key
+    assert facts[0]["evidenceCount"] == 1
+    assert {ev["documentId"] for ev in facts[0]["evidences"]} == {"DOC-SIBLING"}
 
 
 @pytest.mark.integration

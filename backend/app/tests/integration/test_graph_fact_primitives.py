@@ -7,7 +7,7 @@
 - 撤回最后一份 ⇒ 事实节点删除；
 - 重复撤回同一文档 ⇒ 幂等、计数不为负、不抛；
 - 非法 documentLabel ⇒ 白名单 ValueError；
-- 无证据事实 ⇒ listFacts 返回空证据列表（不产幽灵行）；
+- 无证据事实 ⇒ listFacts **跳过**（不返回零证据幽灵事实）；L1 只读检索口径；
 - ensureFactKeyConstraint 幂等且不抛。
 
 连接目标由 integration/conftest.py 的 `isolateNeo4jEnv` 钉到 `TEST_NEO4J_URI`
@@ -277,17 +277,16 @@ def test_illegal_document_label_is_rejected_before_driver() -> None:
             evidence=_evidence("doc-evil"),
         )
 
-    facts = neo4j.listFacts()
-    assert len(facts) == 1
-    assert facts[0]["evidences"] == []
+    # 节点仍在图里，但没有证据 ⇒ listFacts 不返回幽灵事实。
+    assert neo4j.getFactNode("fact:evil") is not None
+    assert neo4j.listFacts() == []
 
 
-def test_list_facts_returns_empty_evidence_for_fact_without_edges() -> None:
+def test_list_facts_skips_fact_without_edges() -> None:
     neo4j.upsertFactNode("fact:solo", name="孤立事实", factType="CLAUSE")
 
-    facts = neo4j.listFacts()
-    assert len(facts) == 1
-    assert facts[0]["evidences"] == []
+    assert neo4j.listFacts() == [], "零证据事实不得进入检索"
+    assert neo4j.getFactNode("fact:solo") is not None, "跳过 ≠ 删除"
 
 
 def test_ensure_fact_key_constraint_is_idempotent() -> None:

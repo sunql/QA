@@ -15,8 +15,14 @@ evidenceHash）。本模块把「事实 + 证据列表」转成 ``KnowledgeEvide
   整条事实不产出（绝不回落到「第一条证据」）。
 - 同一事实的多条可访问证据 ⇒ 按 ``(documentId, versionId 数值)`` 取最小者
   作锚点（确定性）。**title/snippet 等文档属性也从这条被选中的证据边取**
-  （旧边缺失时回落事实节点）⇒ 引用内容与锚点同源，不跨密级泄漏首个发布
-  文档的内容。snippet「证据 N 份」按**去重后的可访问文档数**计。
+  ⇒ 引用内容与锚点同源，不跨密级泄漏首个发布文档的内容。
+
+  **回落规则（安全关键）**：只有整条边**没有任何文档内容属性**
+  （title/clauseType/amount/date/counterparty 全缺，即批 5a 之前写入的真
+  legacy 边）时才回落事实节点；只要边带有任一内容属性（T3 起会写 title/
+  clauseType），逐字段缺失即视为「该文档没有此信息」⇒ 取 None，**绝不**用
+  可能来自其他密级文档的事实属性补位。snippet「证据 N 份」按**去重后的
+  可访问文档数**计。
 
 ``buildClauseEvidence`` 是**纯函数**（事实与 catalog 行都由调用方传入）⇒
 可直接单测，不依赖 DB / Neo4j。
@@ -57,6 +63,17 @@ FACT_TYPE_CLAUSE = "clause"
 SOURCE_OBJECT_FACT = "Fact"
 #: 兼容旧常量名（调用方/测试可继续引用；值已改为真实 label）。
 SOURCE_OBJECT_CLAUSE = SOURCE_OBJECT_FACT
+
+#: 证据边上承载的**文档维度内容属性**。整条边这些属性全缺 ⇒ 视为 T3 之前
+#: 写入的真 legacy 边，读取时才允许回落事实节点；只要有一个存在，逐字段
+#: 缺失就返回 None（防跨密级回落泄漏）。
+_DOCUMENT_CONTENT_FIELDS = (
+    "title",
+    "clauseType",
+    "amount",
+    "date",
+    "counterparty",
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -140,11 +157,29 @@ def _accessibleEvidence(
     return accessible
 
 
+def _isLegacyEvidence(evidence: Mapping[str, Any]) -> bool:
+    """整条边没有任何文档内容属性 ⇒ T3 之前写入的真 legacy 边。
+
+    这类边的文档属性只存在于事实节点（首建文档），回落是唯一可用的读法；
+    只要边上有任一内容属性（T3 起写 title/clauseType），就说明这是新边，
+    逐字段缺失应视为「该文档没有此信息」，不得回落事实节点。
+    """
+    return all(
+        textOrNone(evidence.get(field)) is None
+        for field in _DOCUMENT_CONTENT_FIELDS
+    )
+
+
 def _documentField(
     fact: Mapping[str, Any], evidence: Mapping[str, Any], field: str
 ) -> str | None:
-    """文档维度字段：优先选中的证据边（与锚点同源），旧边缺失时回落事实节点。"""
-    return textOrNone(evidence.get(field)) or textOrNone(fact.get(field))
+    """文档维度字段：取选中证据边；仅真 legacy 边（全缺内容属性）回落事实。"""
+    value = textOrNone(evidence.get(field))
+    if value is not None:
+        return value
+    if _isLegacyEvidence(evidence):
+        return textOrNone(fact.get(field))
+    return None
 
 
 def _clauseTerms(fact: Mapping[str, Any]) -> tuple[TermSpec, ...]:
@@ -171,7 +206,7 @@ def _clauseSnippet(
     """短摘要：优先**选中证据边**的文档属性（类型/金额/相对方），否则命中词。
 
     文档属性随证据边走（与锚点同源）⇒ 跨密级时摘要不会泄漏首个发布文档的
-    内容；旧边无这些属性时回落事实节点。
+    内容。逐字段缺失 ⇒ 不显示；只有真 legacy 边（全缺内容属性）才回落事实。
 
     ``accessibleDocumentCount > 1`` 时追加「证据 N 份」——按**去重后的可访问
     文档数**计（同文档多版本不虚增），且不泄露不可访问文档的存在。
@@ -203,12 +238,11 @@ def _pageOrNone(value: Any) -> int | None:
 
 
 def _buildEvidence(candidate: _ClauseCandidate) -> KnowledgeEvidenceRead:
-    # 证据边的 title 优先（与锚点同源）；旧边无 title ⇒ 回落事实节点 name。
-    title = (
-        textOrNone(candidate.evidence.get("title"))
-        or textOrNone(candidate.fact.get("name"))
-        or candidate.key
-    )
+    # 证据边的 title 优先（与锚点同源）；仅真 legacy 边才回落事实节点 name。
+    title = textOrNone(candidate.evidence.get("title"))
+    if title is None and _isLegacyEvidence(candidate.evidence):
+        title = textOrNone(candidate.fact.get("name"))
+    title = title or candidate.key
     return KnowledgeEvidenceRead(
         channel=KNOWLEDGE_CHANNEL_GRAPH,
         kind=EVIDENCE_KIND_CLAUSE,

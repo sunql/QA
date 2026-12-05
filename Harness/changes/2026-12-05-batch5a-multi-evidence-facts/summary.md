@@ -23,7 +23,7 @@ V0.1 设计稿 §5「业务事实可用独立节点挂多个证据，带文档�
 | Task | 内容 | 状态 | Commit |
 |---|---|---|---|
 | 1 | 图谱白名单 + 事实读写原语（证据边/计数/撤回） | done 审查通过（修复轮 1） | `697e0f63` + `17079a33` |
-| 2 | `contract_no` 列（0195）+ 事实键三级回落 + 抽取字段 | done 审查通过（修复轮 1） | `f53d3668` + `b795af0c` |
+| 2 | `contract_no` 列（0195）+ 事实键回落 + 抽取字段（终审去 cp 回落） | done 审查通过（修复轮 1） | `f53d3668` + `b795af0c` |
 | 3 | 入图改造（Fact + EVIDENCED_BY） | done 审查通过（修复轮 1） | `e0381e16` + `08e75307` |
 | 4 | 撤回语义（先撤证据再删锚点） | done 审查通过（Approved） | `bcbbc7de` |
 | 5 | GRAPH 路事实+证据聚合（逐证据 ACL） | done 审查通过（修复轮 1） | `c8465d76` + `6e67a8bb` |
@@ -44,22 +44,26 @@ name, clauseType, amount, date, counterparty, evidenceCount)`。
 
 ### 3.2 事实键
 
-`{contractScope}#{clauseNo}`；scope 三级回落：规范合同编号（小写/去空白与 `_`/`/`→`-`/保留连字符）
-→ `cp-{sha256(counterparty|documentType)[:16]}` → `doc-{document_id}`。无 clauseNo ⇒ 文档私有 +
-`o{candidate.id}`（同文档不同条款不同键）。最差退化为文档私有（语义安全）。
+`{contractScope}#{clauseNo}`；scope 两级回落：规范合同编号（小写/去空白与 `_`/`/`→`-`/保留连字符）
+→ `doc-{document_id}`（文档私有）。**不再**用 `cp-{sha256(counterparty|documentType)}` 作跨文档回落
+（同供应商多份独立合同会被误并；缺合同编号直接文档私有）。无 clauseNo ⇒ 文档私有 +
+`o{candidate.id}`（同文档不同条款不同键）。
 
 ### 3.3 撤回与补偿
 
 - 删文档：**先** `deleteEvidenceByDocument`（删该文档全部版本证据边、逐边 −1、归零删 Fact）**再**
   `deleteContractNodes`（顺序红线）。
 - 发布补偿：commit/中途失败只删本次新增的边（`getFactEvidence`/`deleteFactEvidence`），预存在边绝不删；
-  事实本次新建才删事实。
+  事实本次新建时也**必须实时复查 `evidenceCount`**，仅在无任何证据时删事实——写前快照可能 stale，
+  并发文档提交的兄弟证据不得被连带删除。
 
 ### 3.4 GRAPH 路
 
 读 `listFacts` → `matchTerms` 打分 → **逐证据 ACL**（catalog 缺失/密级越界/`ai_context_enabled` 非 True
 ⇒ 丢弃）→ 事实无任何可访问证据则不产出（fail-closed）→ `sourceRef.object="Fact"`、recordKey=事实键、
-documentId/page 取选中可访问证据；title/snippet 取该证据边属性（防跨密级泄漏）；`factType=="clause"` 过滤。
+documentId/page 取选中可访问证据；title/snippet 取该证据边属性（防跨密级泄漏；仅**整条边无任何
+文档内容属性**的真 legacy 边才回落事实节点，逐字段缺失一律不回落地隐藏文档的值）；
+`factType=="clause"` 过滤。
 
 ## 4. 已知限制
 
@@ -84,7 +88,7 @@ documentId/page 取选中可访问证据；title/snippet 取该证据边属性�
 ## 6. 硬验收项
 
 - 两文档同事实 ⇒ 1 Fact + 2 证据边；同文档同版本重复发布不重复计数
-- 事实键三级回落 + 无条款号用 ordinal 区分
+- 事实键两级回落（合同编号 / 文档私有）+ 无条款号用 ordinal 区分
 - 撤一份 ⇒ 只删该文档证据、事实与兄弟证据保留；撤最后一份 ⇒ 事实删除；幂等不为负
 - 发布补偿只回滚本次边/事实；既有事实属性不被改写
 - GRAPH 路逐证据 ACL fail-closed；引用锚点/标题取可访问证据；隐藏文档 id 不泄漏

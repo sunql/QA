@@ -4,7 +4,7 @@
 
 **Goal:** 把「合同条款事实」从**文档私有节点**改为**共享事实节点 + 文档维度证据边**，实现设计稿 §5/§7 的「多份文档证明同一事实、撤回一份只移除对应证据」。
 
-**Architecture:** 新增 `Fact` label（业务事实，key = 业务语义键）与 `EVIDENCED_BY` 关系（文档 → 事实，携带 documentId/versionId/pageNumber/blockIds/evidenceHash）；事实节点带 `evidenceCount`；撤文档 = 删该文档的证据边（计数 −1，归零才删事实节点）。抽取管线扩一个 `contract_no` 字段作为跨文档稳定标识（缺则回落，最终退化为文档私有）。
+**Architecture:** 新增 `Fact` label（业务事实，key = 业务语义键）与 `EVIDENCED_BY` 关系（文档 → 事实，携带 documentId/versionId/pageNumber/blockIds/evidenceHash）；事实节点带 `evidenceCount`；撤文档 = 删该文档的证据边（计数 −1，归零才删事实节点）。抽取管线扩一个 `contract_no` 字段作为跨文档稳定标识（缺则直接文档私有；**不**按 counterparty 跨文档回落）。
 
 **Tech Stack:** FastAPI + SQLAlchemy 2 async + Alembic（迁移 0195）+ Neo4j（bolt）+ 真实 PG 测试。
 
@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - **生产图谱无存量 `Clause` 节点**（批 4a 未部署）⇒ 模型可干净重构，**不做存量图谱迁移**；本地冒烟节点可手工清理。
-- **事实键**：`fact_key = f"{contractScope}#{clauseNo}"`；`contractScope` 三级回落：① 规范化合同编号 → ② `{counterparty}+{document_type}` 哈希前缀 → ③ `doc:{document_id}`（退化为文档私有，语义安全）。
+- **事实键**：`fact_key = f"{contractScope}#{clauseNo}"`；`contractScope` 两级：① 规范化合同编号 → ② `doc-{document_id}`（文档私有，语义安全）。**不**用 counterparty 作跨文档回落（同供应商多份独立合同会误并）。
 - **证据边属性**：`documentId / versionId / pageNumber / blockIds / evidenceHash`（文档维度锚点全在边上，**节点上不再放文档维度属性**）。
 - **事实节点属性**：`factType / name / clauseType / amount / date / counterparty / evidenceCount`（业务维度 + 计数）。
 - **撤回**：删该文档证据边 ⇒ `evidenceCount −1`；归零 ⇒ 删事实节点。**幂等**（重复撤不使计数变负）。
@@ -281,7 +281,7 @@ git commit -m "feat(graph): 事实节点白名单 + Neo4j 事实读写原语（�
 **Interfaces:**
 - Produces:
   - `contract_clause_models` 新列 `contract_no: Mapped[str | None]`（String(64)）
-  - `contract_clause_service.buildFactKey(*, contractNo: str | None, counterparty: str | None, documentType: str, documentId: str, clauseNo: str | None, clauseOrdinal: int | str | None = None) -> str`（纯函数，三级回落）
+  - `contract_clause_service.buildFactKey(*, contractNo: str | None, counterparty: str | None, documentType: str, documentId: str, clauseNo: str | None, clauseOrdinal: int | str | None = None) -> str`（纯函数，两级回落；counterparty/documentType 仅保留签名兼容）
   - `contract_clause_prompt.ClauseDraft.contractNo: str | None`
   - 抽取 prompt 输出字段 `contractNo`（可空字符串，≤64 字符）
 - Consumes: 无（Task 1 的原语在 Task 3 用）。
@@ -290,7 +290,7 @@ git commit -m "feat(graph): 事实节点白名单 + Neo4j 事实读写原语（�
 
 ```python
 # backend/app/tests/integration/test_contract_clause_contract_no.py
-"""批 5a T2：contract_no 列 + 事实键三级回落（真实 PG）。"""
+"""批 5a T2：contract_no 列 + 事实键回落（真实 PG）。"""
 from __future__ import annotations
 
 import uuid
@@ -320,18 +320,18 @@ def test_fact_key_normalizes_contract_number() -> None:
     assert a == b
 
 
-def test_fact_key_falls_back_to_counterparty_then_document() -> None:
-    withoutNo = buildFactKey(
+def test_fact_key_falls_back_to_document_only() -> None:
+    # 缺合同编号 ⇒ 文档私有（有/无 counterparty 都一样）
+    withCounterparty = buildFactKey(
         contractNo=None, counterparty="苏州精密部件有限公司",
         documentType="CONTRACT", documentId="DOC-A", clauseNo="2.3",
     )
-    # 回落键**不含** document_id ⇒ 跨文档可共享
-    assert "doc-a" not in withoutNo.lower()
-    withoutBoth = buildFactKey(
+    withoutCounterparty = buildFactKey(
         contractNo=None, counterparty=None,
         documentType="CONTRACT", documentId="DOC-A", clauseNo="2.3",
     )
-    assert "doc-a" in withoutBoth.lower()
+    assert "doc-a" in withCounterparty.lower()
+    assert withCounterparty == withoutCounterparty
 
 
 def test_fact_key_without_clause_no_is_document_private() -> None:
@@ -445,18 +445,11 @@ def buildFactKey(
 ) -> str:
     """事实键：``{contractScope}#{clauseNo}``。
 
-    ``contractScope`` 三级回落：① 规范化合同编号 → ② ``{counterparty}+{documentType}``
-    的短哈希（跨文档稳定）→ ③ ``doc:{document_id}``（退化为文档私有，语义安全）。
+    ``contractScope`` 两级：① 规范化合同编号 → ② ``doc-{document_id}``
+    （文档私有，语义安全）。counterparty 不参与（防同供应商多份独立合同误并）。
     ``clauseNo`` 缺失 ⇒ 用文档私有作用域（跨文档无法识别同一事实）。
     """
     scope = _normalizeFactScope(contractNo)
-    if scope is None and counterparty:
-        counterpart = _normalizeFactScope(counterparty)
-        if counterpart:
-            digest = hashlib.sha256(
-                f"{counterpart}|{documentType}".encode()
-            ).hexdigest()[:16]
-            scope = f"cp-{digest}"
     if scope is None:
         scope = f"doc-{_normalizeFactScope(documentId) or 'unknown'}"
     clausePart = _normalizeFactScope(clauseNo)
@@ -469,7 +462,7 @@ def buildFactKey(
 
 prompt（`contract_clause_prompt.py`）：`_SYSTEM_PROMPT` 字段清单加 `contractNo（可空字符串，合同编号）`；`ClauseDraft` 加 `contractNo: str | None`；`_optionalText(item, "contractNo", CONTRACT_NO_MAX)` 解析（`CONTRACT_NO_MAX = 64`）；`parseClauseResponse` 组装 draft 时带上。
 
-service（`contract_clause_service.py`）：`_buildCandidate` 落库加 `contract_no=draft.contractNo`；`_extractTarget` 解析出 `documentType`（`target.documentType`）供事实键用（若无该字段，从 catalog 查 `document_type`）。
+service（`contract_clause_service.py`）：`_buildCandidate` 落库加 `contract_no=draft.contractNo`；发布入图时从 catalog 查 `document_type` 传给 `buildFactGraphPayload`（`_ExtractTarget` 不再缓存 `documentType`）。
 
 - [ ] **Step 4: GREEN + 迁移实跑**
 
@@ -487,7 +480,7 @@ git add backend/alembic/versions/0195_contract_clause_contract_no.py \
   backend/app/domain/contract_clause_models.py backend/app/domain/contract_clause_schemas.py \
   backend/app/services/contract_clause_prompt.py backend/app/services/contract_clause_service.py \
   backend/app/tests/integration/test_contract_clause_contract_no.py
-git commit -m "feat(contract): 合同编号字段 + 事实键三级回落（迁移 0195）"
+git commit -m "feat(contract): 合同编号字段 + 事实键回落（迁移 0195）"
 ```
 
 ---
@@ -876,11 +869,11 @@ async def test_clause_evidence_exposes_evidence_list(client):
             source="document_catalog",
         )
         neo4j.upsertFactNode(
-            "cp-x#2.3", name="逾期违约金", factType="clause",
+            "legacy-fixed-key#2.3", name="逾期违约金", factType="clause",
             properties={"clauseType": "penalty", "counterparty": "苏州精密"},
         )
         neo4j.linkFactEvidence(
-            "cp-x#2.3", documentId="DOC-F1", documentLabel="Contract",
+            "legacy-fixed-key#2.3", documentId="DOC-F1", documentLabel="Contract",
             documentKey="DOC-F1",
             evidence={"documentId": "DOC-F1", "versionId": 7, "pageNumber": 3,
                       "blockIds": ["b_1_0002"], "evidenceHash": "a" * 64},
@@ -892,7 +885,7 @@ async def test_clause_evidence_exposes_evidence_list(client):
             question="逾期违约金", maxLevel="L1", topK=5,
         )
         assert rows and rows[0].source_ref is not None
-        assert rows[0].source_ref.record_key == "cp-x#2.3"
+        assert rows[0].source_ref.record_key == "legacy-fixed-key#2.3"
         assert rows[0].source_ref.document_id == "DOC-F1"
         assert rows[0].source_ref.page == 3
     finally:
@@ -998,7 +991,7 @@ git commit -m "docs(graph): 批 5a 收口——多证据/撤回语义验证回�
 
 ## 验证清单
 
-- [ ] 事实键三级回落（合同编号 / counterparty 哈希 / 文档私有）；条款号缺失 ⇒ 文档私有
+- [ ] 事实键两级回落（合同编号 / 文档私有）；缺合同编号即使 counterparty 相同也不跨文档共享；条款号缺失 ⇒ 文档私有
 - [ ] 两文档同事实 ⇒ 1 Fact + 2 证据边 + `evidenceCount=2`
 - [ ] 重复发布同文档 ⇒ 计数不增
 - [ ] 撤一份 ⇒ 该边消失、计数 1、事实与另一份证据保留
@@ -1014,7 +1007,7 @@ git commit -m "docs(graph): 批 5a 收口——多证据/撤回语义验证回�
 1. **生产无存量 Clause 节点** ⇒ 直接重构模型，不要写存量图谱迁移脚本（本地冒烟节点可清）。
 2. **`evidenceCount` 只在证据边新建时 +1**（`ON CREATE SET`）⇒ 重复发布不重复计数；撤边必须同一条 Cypher 内 `−1` 且归零删事实（否则中间态会留下空事实）。
 3. **文档维度锚点只在边上**（documentId/versionId/pageNumber/blockIds/evidenceHash）；节点上放业务维度属性 + 计数。检索侧改读边。
-4. **事实键回落必须安全**：最差退化成今天的文档私有行为（语义安全），不要因为缺合同编号就丢弃条款。
+4. **事实键回落必须安全**：缺合同编号 ⇒ 直接文档私有（语义安全），不要因为缺合同编号就丢弃条款；也不要用 counterparty 跨文档共享。
 5. **事实键不得用条款文本哈希做唯一键**（不同合同的同款模板条款会误并）⇒ 文本哈希只做冲突告警。
 6. **旧 `listClauseNodes` / `deleteClauseNodesByDocumentId` / `HAS_CLAUSE` 白名单**：随模型重构移除或保留但不再调用（白名单项删除要同步 `semantic_release_design_checks` 的 GRF-001 校验口径）。
 7. **测试环境**：跑 pytest 前先 `pgrep -fl pytest`；同库并发 TRUNCATE 会制造幻影失败。

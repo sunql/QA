@@ -949,9 +949,13 @@ def linkBusinessRelations(
 
 
 def deleteBusinessGraph() -> int:
-    """清空业务实体子图（含全部边）。本体节点（Class/Property/Metric）不受影响。
+    """清空业务实体子图（含全部边）**与 Fact 事实节点**。本体节点不受影响。
 
-    供 seed 重放与测试隔离使用；BusinessEntity 主 label 保证删除范围封闭。
+    供 seed 重放、运维重置与测试隔离使用；BusinessEntity 主 label 保证删除
+    范围封闭。``Fact`` 不在 ``BusinessEntity`` 主 label 下 ⇒ 必须单独
+    ``MATCH (f:Fact) DETACH DELETE``，否则重置后留下无锚点的幽灵事实。
+
+    返回被删除的 BusinessEntity 节点数（Fact 不计入该返回值）。
     """
     driver = getDriver()
     cql = """
@@ -959,8 +963,14 @@ def deleteBusinessGraph() -> int:
         DETACH DELETE b
         RETURN count(b) AS deleted
     """
+    cqlFacts = f"""
+        MATCH (f:{_FACT_LABEL})
+        DETACH DELETE f
+        RETURN count(f) AS deleted
+    """
     with driver.session() as session:
         [record] = session.run(cql)
+        session.run(cqlFacts)
         return int(record["deleted"])
 
 
@@ -1350,7 +1360,11 @@ def listFacts(limit: int = 500) -> list[dict]:
     每条证据边除文档维度锚点（documentId/versionId/pageNumber/blockIds/
     evidenceHash）外，还带回**文档维度的内容属性**（title/clauseType/amount/
     date/counterparty）——供 GRAPH 路按可访问证据取标题/摘要，避免跨密级
-    泄漏首个发布文档的属性。旧边没有这些属性时为 None（读取侧回落事实节点）。
+    泄漏首个发布文档的属性。旧边没有这些属性时为 None（读取侧仅对真 legacy
+    边回落事实节点）。
+
+    只返回**至少有一条证据**的事实（``evidenceCount > 0``），零证据的幽灵
+    事实不得进入检索；``ORDER BY f.key`` 保证结果确定。
     """
     _assertFactLabel(_FACT_LABEL)
     _assertFactRelation(_EVIDENCE_REL)
@@ -1358,6 +1372,7 @@ def listFacts(limit: int = 500) -> list[dict]:
     driver = getDriver()
     cql = f"""
         MATCH (f:{_FACT_LABEL})
+        WHERE f.evidenceCount > 0
         OPTIONAL MATCH (d)-[e:{_EVIDENCE_REL}]->(f)
         WITH f, [ev IN collect({{documentId: e.documentId, versionId: e.versionId,
                                  pageNumber: e.pageNumber, blockIds: e.blockIds,
@@ -1370,6 +1385,7 @@ def listFacts(limit: int = 500) -> list[dict]:
                f.clauseType AS clauseType, f.amount AS amount,
                f.date AS date, f.counterparty AS counterparty,
                f.evidenceCount AS evidenceCount, evidences
+        ORDER BY f.key
         LIMIT $limit
     """
     with driver.session() as session:

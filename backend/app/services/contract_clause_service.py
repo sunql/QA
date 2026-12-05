@@ -77,7 +77,7 @@ from app.services.contract_graph_service import (
     buildFactGraphPayload,
     publishFactToGraph,
     removeFactEvidenceFromGraph,
-    removeFactFromGraph,
+    removeFactIfNoEvidenceFromGraph,
 )
 from app.services.token_usage_service import (
     COST_SOURCE_MEASURED,
@@ -173,8 +173,15 @@ def buildFactKey(
 ) -> str:
     """事实键：``{contractScope}#{clausePart}``。
 
-    ``contractScope`` 三级回落：① 规范化合同编号 → ② ``{counterparty}+{documentType}``
-    的短哈希（跨文档稳定）→ ③ ``doc-{document_id}``（退化为文档私有，语义安全）。
+    ``contractScope`` 两级：① 规范化合同编号 → ② ``doc-{document_id}``
+    （缺合同编号 ⇒ 直接文档私有，语义安全）。
+
+    **不再**用 ``counterparty+documentType`` 作跨文档回落：同一供应商可能
+    有多份独立合同，同号条款会被误并为同一事实。宁可失去跨文档共享，
+    也不冒跨合同误并的风险。
+
+    ``counterparty`` / ``documentType`` 仍保留在签名中（调用方与测试按固定
+    关键字传参；本函数不再读取）。
 
     ``clausePart``：有 ``clauseNo`` ⇒ 规范化条款号；无条款号但有
     ``clauseOrdinal``（同文档内序号，如候选 ``id``）⇒ ``o{ordinal}`` 且强制文档
@@ -182,13 +189,6 @@ def buildFactKey(
     （此时所有未编号条款塌成一个文档私有键）。
     """
     scope = _normalizeFactScope(contractNo)
-    if scope is None and counterparty:
-        counterpart = _normalizeFactScope(counterparty)
-        if counterpart:
-            digest = hashlib.sha256(
-                f"{counterpart}|{documentType}".encode()
-            ).hexdigest()[:16]
-            scope = f"cp-{digest}"
     documentScope = f"doc-{_normalizeFactScope(documentId) or 'unknown'}"
     if scope is None:
         scope = documentScope
@@ -213,7 +213,6 @@ class _ExtractTarget:
 
     catalogId: int
     documentId: str
-    documentType: str
     versionId: int
     parseRunId: int
     #: 抽取触发人（四眼判定输入）：优先显式入参，否则版本行 created_by，再回落 system。
@@ -337,7 +336,6 @@ class ContractClauseService:
             _ExtractTarget(
                 catalogId=catalog.id,
                 documentId=catalog.document_id,
-                documentType=catalog.document_type,
                 versionId=indexRun.version_id,
                 parseRunId=indexRun.parse_run_id,
                 extractedBy=extractedBy or versionCreator or DEFAULT_EXTRACTED_BY,
@@ -662,8 +660,12 @@ async def _publishCandidate(
 async def _compensatePublishedFact(writeResult: FactGraphWriteResult) -> None:
     """commit 失败后的精确补偿：只撤本次新增的证据边 / 事实，预存在的一概不动。
 
-    - 证据边本次新增 ⇒ 删该边（计数 −1）；
-    - 事实也是本次新建 ⇒ 删事实节点（连带证据边）。
+    - 证据边本次新增 ⇒ 删该边（``deleteFactEvidence`` 在计数归零时自动删事实）；
+    - 事实本次新建 ⇒ **实时复查计数**后仅在无任何证据时删事实。
+
+    ⚠️ 不按 ``wasPreExisting=False`` 无条件删事实：写前探测与 commit 之间，
+    另一份文档可能已给同一事实加上兄弟证据并提交——无条件删事实会连带删掉
+    兄弟边（其候选已 ACCEPTED 但图里失去证据）。
     """
     if not writeResult.evidenceWasPreExisting:
         try:
@@ -678,7 +680,7 @@ async def _compensatePublishedFact(writeResult: FactGraphWriteResult) -> None:
             )
     if not writeResult.wasPreExisting:
         try:
-            await removeFactFromGraph(writeResult.factKey)
+            await removeFactIfNoEvidenceFromGraph(writeResult.factKey)
         except Exception as exc:  # noqa: BLE001 - 补偿边界：不覆盖原始 commit 异常
             logger.warning(
                 MSG_COMPENSATION_FAILED, writeResult.factKey, exc, exc_info=True

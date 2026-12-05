@@ -245,11 +245,11 @@ async def test_clause_evidence_exposes_evidence_list(client: Any) -> None:
             source="document_catalog",
         )
         neo4j.upsertFactNode(
-            "cp-x#2.3", name="逾期违约金", factType="clause",
+            "legacy-fixed-key#2.3", name="逾期违约金", factType="clause",
             properties={"clauseType": "penalty", "counterparty": "苏州精密"},
         )
         neo4j.linkFactEvidence(
-            "cp-x#2.3", documentId="DOC-F1", documentLabel="Contract",
+            "legacy-fixed-key#2.3", documentId="DOC-F1", documentLabel="Contract",
             documentKey="DOC-F1",
             evidence={"documentId": "DOC-F1", "versionId": 7, "pageNumber": 3,
                       "blockIds": ["b_1_0002"], "evidenceHash": "a" * 64},
@@ -261,7 +261,7 @@ async def test_clause_evidence_exposes_evidence_list(client: Any) -> None:
             question="逾期违约金", maxLevel="L1", topK=5,
         )
         assert rows and rows[0].source_ref is not None
-        assert rows[0].source_ref.record_key == "cp-x#2.3"
+        assert rows[0].source_ref.record_key == "legacy-fixed-key#2.3"
         assert rows[0].source_ref.document_id == "DOC-F1"
         assert rows[0].source_ref.page == 3
     finally:
@@ -519,6 +519,82 @@ async def test_clause_evidence_title_and_snippet_come_from_selected_evidence(
     assert "L3 金额" not in serialized
     assert row.source_ref is not None
     assert row.source_ref.document_id == "DOC-EL1"
+
+
+@pytest.mark.integration
+async def test_field_missing_on_new_evidence_never_falls_back_to_hidden_fact(
+    client: Any, factory: Any
+) -> None:
+    """C1：L3 首建事实带金额/对方，L1 证据边**缺 amount** ⇒ 引用不得回落事实。
+
+    T3 写边时抽取字段为 None 会丢属性 ⇒ 边缺字段。若逐字段回落事实节点，
+    L1 引用摘要里会出现 L3 首建文档的金额/对方（跨密级泄漏）。
+    """
+    await _seedCatalog(factory, documentId="DOC-C1-L3", securityLevel="L3")
+    await _seedCatalog(factory, documentId="DOC-C1-L1", securityLevel="L1")
+    _seedFact(
+        _FACT_KEY,
+        name="付款条款",
+        amount="L3 金额",
+        counterparty="L3 对方",
+        evidences=[
+            ("DOC-C1-L3", 7, 9, ["b_9_0001"]),
+            ("DOC-C1-L1", 7, 3, ["b_3_0007"]),
+        ],
+        # L1 新边：有 title/clauseType（证明不是 legacy 边），但缺 amount/对方。
+        evidenceAttrs={
+            "DOC-C1-L1": {"title": "付款条款（L1 副本）", "clauseType": "payment"}
+        },
+    )
+
+    facts = neo4j.listFacts()
+    [row] = buildClauseEvidence(
+        facts,
+        catalogRows=[("DOC-C1-L3", "L3", True), ("DOC-C1-L1", "L1", True)],
+        question=_CLAUSE_QUESTION,
+        maxLevel="L1",
+        topK=8,
+    )
+
+    snippet = row.snippet or ""
+    assert "payment" in snippet, "边上的 clauseType 仍应展示"
+    assert "L3 金额" not in snippet, "边缺 amount ⇒ 显示为无，不回落隐藏文档"
+    assert "L3 对方" not in snippet, "边缺 counterparty ⇒ 同样不得回落"
+    serialized = row.model_dump_json()
+    assert "L3 金额" not in serialized
+    assert "L3 对方" not in serialized
+    assert row.title == "付款条款（L1 副本）"
+
+
+@pytest.mark.integration
+async def test_legacy_evidence_without_any_document_attributes_falls_back_to_fact(
+    client: Any, factory: Any
+) -> None:
+    """真 legacy 边（整条边无任何文档内容属性）仍回落事实节点（兼容旧数据）。"""
+    documentId = "DOC-C1-LEGACY"
+    await _seedCatalog(factory, documentId=documentId, securityLevel="L1")
+    _seedFact(
+        _FACT_KEY,
+        name="付款条款",
+        clauseType="payment",
+        amount="历史金额",
+        counterparty="历史对方",
+        evidences=[(documentId, 7, 2, ["b_2_0001"])],
+        # 不传 evidenceAttrs ⇒ 边无任何文档内容属性 = legacy 边。
+    )
+
+    facts = neo4j.listFacts()
+    [row] = buildClauseEvidence(
+        facts,
+        catalogRows=[(documentId, "L1", True)],
+        question=_CLAUSE_QUESTION,
+        maxLevel="L1",
+        topK=8,
+    )
+
+    assert row.title == "付款条款", "legacy 边无 title ⇒ 回落事实 name"
+    assert "历史金额" in (row.snippet or "")
+    assert "历史对方" in (row.snippet or "")
 
 
 @pytest.mark.integration

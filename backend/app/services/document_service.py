@@ -140,7 +140,9 @@ async def _deleteGraphContracts(documentId: str) -> None:
 
     Contract 节点的 key / 证据边的 documentId == 文档业务编号 ⇒ 精确删除，
     不误删他人文档。文档私有 Clause 节点批 5a 起不再产生（原
-    ``deleteClauseNodes`` 调用已移除，历史节点由 T5 收口）。
+    ``deleteClauseNodes`` 调用已移除）。历史 Clause 节点**不会被自动重建
+    为事实**；如需重新入图，必须重新走「候选复核 → ACCEPTED 发布」以生成
+    事实节点与证据边（不存在 seedGraphRelations 之类的旁路重建）。
 
     Neo4j 驱动是同步 API ⇒ 用 ``asyncio.to_thread`` 包装，避免阻塞事件循环
     （照 graph_traversal_service 的同款约定）。

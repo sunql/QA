@@ -48,6 +48,23 @@ def test_list_facts_filters_phantom_evidence() -> None:
     assert "WHERE ev.documentId IS NOT NULL" in src
 
 
+def test_list_facts_skips_zero_evidence_and_orders_deterministically() -> None:
+    src = inspect.getsource(neo4j.listFacts)
+    assert "WHERE f.evidenceCount > 0" in src, "零证据幽灵事实不得进入检索"
+    assert "ORDER BY f.key" in src, "结果必须确定（LIMIT 切片不抖动）"
+
+
+def test_delete_business_graph_also_clears_fact_nodes() -> None:
+    """运维重置/seed 重放必须一并清 Fact，否则留下无锚点幽灵事实。"""
+    src = inspect.getsource(neo4j.deleteBusinessGraph)
+    assert "MATCH (b:BusinessEntity)" in src
+    assert "MATCH (f:{_FACT_LABEL})" in src
+    assert "DETACH DELETE f" in src
+    # 删除范围仍封闭：不碰本体 label
+    for ontologyLabel in ("Class", "Property", "Metric"):
+        assert f":{ontologyLabel}" not in src
+
+
 def test_delete_evidence_counts_distinct_facts() -> None:
     # 一个 documentId 可能挂多个锚点；删除计数按事实去重。
     src = inspect.getsource(neo4j.deleteEvidenceByDocument)

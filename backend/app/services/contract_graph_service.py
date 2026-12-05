@@ -125,6 +125,26 @@ def _warnOnFactConflict(payload: FactGraphPayload, existing: dict[str, Any]) -> 
             )
 
 
+def _deleteFactIfNoEvidence(factKey: str) -> bool:
+    """删事实**仅当实时计数已归零**（或无节点）。返回是否真的删了节点。
+
+    stale 快照的竞态防护：写前探测 ``wasPreExisting=False`` 之后，另一份文档
+    可能已给同一事实加上兄弟证据并提交；此时无条件删事实会连带删掉兄弟边
+    （其候选 ACCEPTED 但图里已无证据）。因此删事实前必须实时复查计数。
+    """
+    live = neo4j.getFactNode(factKey)
+    if live is None:
+        return False
+    if int(live.get("evidenceCount") or 0) > 0:
+        return False
+    return neo4j.deleteFactNode(factKey) > 0
+
+
+async def removeFactIfNoEvidenceFromGraph(factKey: str) -> bool:
+    """异步入口：仅当事实已无任何证据时删除节点（补偿用）。"""
+    return await asyncio.to_thread(_deleteFactIfNoEvidence, factKey)
+
+
 def _compensateFailedFactWrite(
     payload: FactGraphPayload,
     *,
@@ -133,18 +153,12 @@ def _compensateFailedFactWrite(
 ) -> None:
     """图写中途失败：只回滚**本次新增**的边/事实，预存在的一概不动。
 
-    - 事实本次新建 ⇒ 删事实（连带本次证据边）；
-    - 事实预存在但证据边本次新增 ⇒ 只删这条边（计数 −1）；
+    - 证据边本次新增 ⇒ 删这条边（``deleteFactEvidence`` 在计数归零时自动删
+      事实）；
+    - 事实本次新建 ⇒ **实时复查计数**，仅在已无任何证据时删事实；
+      并发写入的兄弟证据（stale 快照）必须保留；
     - 两者都预存在 ⇒ 无补偿。
     """
-    if not wasPreExisting:
-        try:
-            neo4j.deleteFactNode(payload.factKey)
-        except Exception as exc:  # noqa: BLE001 - 补偿边界：绝不覆盖原始异常
-            logger.warning(
-                MSG_GRAPH_COMPENSATION_FAILED, payload.factKey, exc, exc_info=True
-            )
-        return
     if not evidenceWasPreExisting:
         try:
             neo4j.deleteFactEvidence(
@@ -152,6 +166,13 @@ def _compensateFailedFactWrite(
                 documentId=payload.documentId,
                 versionId=payload.versionId,
             )
+        except Exception as exc:  # noqa: BLE001 - 补偿边界：绝不覆盖原始异常
+            logger.warning(
+                MSG_GRAPH_COMPENSATION_FAILED, payload.factKey, exc, exc_info=True
+            )
+    if not wasPreExisting:
+        try:
+            _deleteFactIfNoEvidence(payload.factKey)
         except Exception as exc:  # noqa: BLE001 - 补偿边界：绝不覆盖原始异常
             logger.warning(
                 MSG_GRAPH_COMPENSATION_FAILED, payload.factKey, exc, exc_info=True
@@ -208,8 +229,9 @@ def _writeFactGraph(payload: FactGraphPayload) -> FactGraphWriteResult:
                 "blockIds": payload.blockIds,
                 "evidenceHash": payload.evidenceHash,
                 # 文档维度的内容属性：引用内容必须与锚点同源（跨密级不泄漏
-                # 首个发布文档的 title/金额/相对方）。旧边没有这些键 ⇒ 读取侧
-                # 回落事实节点。
+                # 首个发布文档的 title/金额/相对方）。读取侧只对整条边全缺
+                # 内容属性的真 legacy 边回落事实节点；本路径每字段都应写入
+                # （None 在 Cypher SET += 中会丢属性 ⇒ 读侧按「该文档无此项」处理）。
                 "title": payload.title,
                 "clauseType": payload.clauseType,
                 "amount": payload.amount,

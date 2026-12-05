@@ -364,16 +364,19 @@ class TestSeedGraphRelations:
 
 
 class TestGraphLifecycle:
-    def test_delete_business_graph_only_targets_business_entity(
+    def test_delete_business_graph_clears_business_entities_and_facts(
         self, mockNeo4j
     ) -> None:
         neo4j_module.deleteBusinessGraph()
-        cql = _allQueries(mockNeo4j)[0][0]
-        assert "MATCH (b:BusinessEntity)" in cql
-        assert "DETACH DELETE b" in cql
+        queries = [cql for cql, _ in _allQueries(mockNeo4j)]
+        assert any("MATCH (b:BusinessEntity)" in c and "DETACH DELETE b" in c for c in queries)
+        assert any(
+            "MATCH (f:Fact)" in c and "DETACH DELETE f" in c for c in queries
+        )
         # 不含本体 label（删除范围封闭）
-        for ontologyLabel in ("Class", "Property", "Metric"):
-            assert f":{ontologyLabel}" not in cql
+        for cql in queries:
+            for ontologyLabel in ("Class", "Property", "Metric"):
+                assert f":{ontologyLabel}" not in cql
 
     def test_count_queries_isolated(self, mockNeo4j) -> None:
         neo4j_module.countBusinessNodes()

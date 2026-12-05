@@ -1,4 +1,9 @@
-"""批 5a T2：contract_no 列 + 事实键三级回落（真实 PG）。"""
+"""批 5a T2：contract_no 列 + 事实键回落（真实 PG）。
+
+事实键只允许**两级**：规范化合同编号 → ``doc-{document_id}``（文档私有）。
+缺合同编号时**不再**用 counterparty 作跨文档回落 —— 同供应商多份独立合同
+会被误并为同一事实（终审裁决 I2）。
+"""
 
 from __future__ import annotations
 
@@ -36,14 +41,21 @@ def test_fact_key_normalizes_separators_but_keeps_hyphens() -> None:
     assert a.startswith("ht2026-1205-001#")
 
 
-def test_fact_key_counterparty_scope_shared_across_documents() -> None:
+def test_fact_key_same_counterparty_without_contract_no_stays_document_private() -> None:
+    """终审裁决 I2：缺合同编号 ⇒ 直接文档私有，不按 counterparty 跨文档共享。
+
+    同一供应商可能有多份独立合同；若按对方回落，同号条款会被误并为同一事实。
+    宁可失去跨文档共享，也不冒跨合同误并风险。
+    """
     a = buildFactKey(contractNo=None, counterparty="苏州精密部件有限公司",
                      documentType="CONTRACT", documentId="DOC-A", clauseNo="2.3")
     b = buildFactKey(contractNo=None, counterparty="苏州精密部件有限公司",
                      documentType="CONTRACT", documentId="DOC-B", clauseNo="2.3")
-    assert a == b, "同对方 + 同文档类型 ⇒ 二级回落键跨文档稳定"
-    assert a.startswith("cp-")
-    # 无条款号 ⇒ 无法识别同一事实 ⇒ 强制文档私有（即使有 counterparty）
+    assert a != b, "同 counterparty、不同文档、无合同编号 ⇒ 必须不同 factKey"
+    assert a.startswith("doc-") and b.startswith("doc-")
+    assert "cp-" not in a and "cp-" not in b
+    assert "doc-a" in a.lower() and "doc-b" in b.lower()
+    # 无条款号 ⇒ 同样文档私有（即使有 counterparty）
     aNoClause = buildFactKey(contractNo=None, counterparty="苏州精密部件有限公司",
                              documentType="CONTRACT", documentId="DOC-A", clauseNo=None)
     bNoClause = buildFactKey(contractNo=None, counterparty="苏州精密部件有限公司",
@@ -71,18 +83,19 @@ def test_fact_key_ordinal_is_document_private() -> None:
     assert "doc-a" in a and "doc-b" in b
 
 
-def test_fact_key_falls_back_to_counterparty_then_document() -> None:
-    withoutNo = buildFactKey(
+def test_fact_key_falls_back_to_document_only() -> None:
+    """无合同编号 ⇒ 文档私有（有/无 counterparty 都一样）。"""
+    withCounterparty = buildFactKey(
         contractNo=None, counterparty="苏州精密部件有限公司",
         documentType="CONTRACT", documentId="DOC-A", clauseNo="2.3",
     )
-    # 回落键**不含** document_id ⇒ 跨文档可共享
-    assert "doc-a" not in withoutNo.lower()
-    withoutBoth = buildFactKey(
+    withoutCounterparty = buildFactKey(
         contractNo=None, counterparty=None,
         documentType="CONTRACT", documentId="DOC-A", clauseNo="2.3",
     )
-    assert "doc-a" in withoutBoth.lower()
+    assert "doc-a" in withCounterparty.lower()
+    assert "doc-a" in withoutCounterparty.lower()
+    assert withCounterparty == withoutCounterparty, "counterparty 不参与事实键"
 
 
 def test_fact_key_without_clause_no_is_document_private() -> None:

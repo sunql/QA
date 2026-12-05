@@ -935,15 +935,18 @@ amount, date, counterparty, evidenceCount}`。
 
 - **事实节点跨文档共享**：同一业务事实只有一个 Fact 节点，多份文档各挂一条证据边。
 - **事实键** `{contractScope}#{clauseNo}`：合同编号规范化（小写、去空白/`_`、`/`→`-`、保留连字符）
-  → 无编号回落 `cp-{counterparty+类型 短哈希}` → 再无回落 `doc-{document_id}`（退化为文档私有，语义安全）；
-  无 clauseNo 用候选 id 作 `o{id}`（同文档不同条款不同键）。
+  → 无编号直接 `doc-{document_id}`（文档私有，语义安全）。**不**按 counterparty 跨文档共享
+  （同供应商多份独立合同会误并）；无 clauseNo 用候选 id 作 `o{id}`（同文档不同条款不同键）。
 - **证据边按 (documentId, versionId) 唯一**：同文档多版本各留证据；旧版候选晚确认不会回写新版锚点。
 - **证据边携带文档维度属性**（title/clauseType/amount/date/counterparty）⇒ GRAPH 路引用内容与锚点同源，
-  跨密级不会把高密级文档的标题/金额带到低密级引用里。
+  跨密级不会把高密级文档的标题/金额带到低密级引用里；逐字段缺失不回落地隐藏文档（仅整条边全缺
+  内容属性的真 legacy 边才回落事实节点）。
 - **撤回**：删文档 ⇒ 先 `deleteEvidenceByDocument`（删该文档全部版本证据边、逐边 −1，归零删 Fact）
   **再** `deleteContractNodes`（顺序红线：DETACH 先删边会让计数永不回减）。撤回幂等。
 - **发布补偿**：commit/中途失败只删本次新增的那条证据边（按 documentId+versionId 探测/删除），
-  预存在的边绝不删；事实属性 `ON CREATE SET`（后续发布不改写既有事实）。
+  预存在的边绝不删；事实属性 `ON CREATE SET`（后续发布不改写既有事实）。事实本次新建也须实时复查
+  `evidenceCount`，无证据才删（防 stale 快照误删并发兄弟证据）。
+- **listFacts 口径**：只返回 `evidenceCount > 0` 的事实（零证据幽灵事实不进检索），`ORDER BY key` 确定。
 - **GRAPH 路检索**：读 `listFacts`（事实 + 证据列表）；ACL **逐证据**判定（catalog 缺失/密级越界/
   `ai_context_enabled` 非 True ⇒ 丢弃该证据），事实无任何可访问证据 ⇒ 不产出（fail-closed，无「取第一条」回落）；
   引用 `sourceRef.object="Fact"`、record_key=事实键、document_id/page 取选中的可访问证据。

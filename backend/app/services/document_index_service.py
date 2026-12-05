@@ -71,10 +71,14 @@ async def runIndexForVersion(
     chunks: list[Any],
     embeddings: list[Any],
     parseRunId: int | None = None,
+    writeV1: bool = True,
 ) -> dict[str, Any]:
     """v1 删旧写新（契约不变）+ v2 影子写（按 index_run 批次记账）。
 
     ``snapshot`` 需含 document_id/version_id/effective_date/security_level；``chunks``/``embeddings`` 逐位对齐（v2 复用该向量）；``parseRunId=None``（无版本行）⇒ 跳过 v2。返回 ``{"indexRunId", "writtenCount", "v2Status"}``，``writtenCount`` 是 v2 写入条数（对账分子；SKIPPED/FAILED 为 0）。
+
+    ``writeV1=False``（生效时间闸门，未到期版本）⇒ 跳过 v1 删旧写新（v1 集合
+    无版本维度，提前写会立刻替换在服务旧版）；v2 影子写与记账照常。
     """
 
     versionId = snapshot.get("version_id")
@@ -91,7 +95,8 @@ async def runIndexForVersion(
         hasVersion = indexRunId is not None
 
     try:
-        _writeV1(snapshot=snapshot, chunks=chunks, embeddings=embeddings)
+        if writeV1:
+            _writeV1(snapshot=snapshot, chunks=chunks, embeddings=embeddings)
     except Exception:
         if indexRunId is not None:
             await markIndexRunFailed(

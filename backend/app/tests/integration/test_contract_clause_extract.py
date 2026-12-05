@@ -153,14 +153,26 @@ def _stubWorkerPipeline(monkeypatch: pytest.MonkeyPatch, *, indexRunId: int) -> 
     async def fakeRunIndex(*args: Any, **kwargs: Any) -> dict[str, Any]:
         return {"v2Status": "WRITTEN", "indexRunId": indexRunId}
 
-    async def fakePublish(session_factory: Any, *, indexRunId: int, catalogId: int) -> dict[str, Any]:
+    async def fakePublish(
+        session_factory: Any,
+        *,
+        indexRunId: int,
+        catalogId: int,
+        deferPointer: bool = False,
+    ) -> dict[str, Any]:
         order.append("publish")
         async with session_factory() as session:
             catalog = await session.get(DocumentCatalog, catalogId)
             assert catalog is not None
-            catalog.published_index_run_id = indexRunId
+            if not deferPointer:
+                catalog.published_index_run_id = indexRunId
             await session.commit()
-        return {"status": "VERIFIED"}
+        return {
+            "state": "VERIFIED",
+            "published": not deferPointer,
+            "retired": [],
+            "deferred": deferPointer,
+        }
 
     async def fakePersistParseRun(*args: Any, **kwargs: Any) -> SimpleNamespace:
         return SimpleNamespace(id=999)

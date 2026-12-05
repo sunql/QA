@@ -347,7 +347,9 @@ async def test_publish_chain_written_to_verified_and_pointer_switch(
         indexRunId=indexRun.id,
         catalogId=catalog.id,
     )
-    assert result == {"state": "VERIFIED", "published": True, "retired": []}
+    assert result == {
+        "state": "VERIFIED", "published": True, "retired": [], "deferred": False,
+    }
     assert await _pointerOf(catalog.id) == indexRun.id
 
 
@@ -387,7 +389,9 @@ async def test_reconcile_mismatch_keeps_written_and_pointer_untouched(
         indexRunId=indexRun.id,
         catalogId=catalog.id,
     )
-    assert result == {"state": "VERIFIED", "published": True, "retired": []}
+    assert result == {
+        "state": "VERIFIED", "published": True, "retired": [], "deferred": False,
+    }
     assert await _pointerOf(catalog.id) == indexRun.id
     assert await _runState(indexRun.id) == (INDEX_RUN_STATE_VERIFIED, None)
 
@@ -421,7 +425,9 @@ async def test_retention_keeps_two_verified_runs(
     result2 = await verifyAndPublishIndexRun(
         dbModule.getSessionFactory(), indexRunId=run2, catalogId=catalog.id
     )
-    assert result2 == {"state": "VERIFIED", "published": True, "retired": []}
+    assert result2 == {
+        "state": "VERIFIED", "published": True, "retired": [], "deferred": False,
+    }
     assert stubV2.deletedRunIds == []  # 两批在窗口内，无人被清
 
     run3 = await _insertRun(
@@ -434,7 +440,9 @@ async def test_retention_keeps_two_verified_runs(
     result3 = await verifyAndPublishIndexRun(
         dbModule.getSessionFactory(), indexRunId=run3, catalogId=catalog.id
     )
-    assert result3 == {"state": "VERIFIED", "published": True, "retired": [run1.id]}
+    assert result3 == {
+        "state": "VERIFIED", "published": True, "retired": [run1.id], "deferred": False,
+    }
     assert stubV2.deletedRunIds == [run1.id]  # deleteByRun 打桩断言
     assert (await _runState(run1.id))[0] == INDEX_RUN_STATE_RETIRED
     assert (await _runState(run2))[0] == INDEX_RUN_STATE_VERIFIED
@@ -524,7 +532,9 @@ async def test_sentinel_run_is_rejected_from_publish_chain(
     result = await verifyAndPublishIndexRun(
         dbModule.getSessionFactory(), indexRunId=sentinelId, catalogId=catalog.id
     )
-    assert result == {"state": "FAILED", "published": False, "retired": []}
+    assert result == {
+        "state": "FAILED", "published": False, "retired": [], "deferred": False,
+    }
     state, errorCode = await _runState(sentinelId)
     assert (state, errorCode) == (
         INDEX_RUN_STATE_FAILED,
@@ -739,7 +749,9 @@ async def test_reconcile_query_error_keeps_written(
         indexRunId=indexRun.id,
         catalogId=catalog.id,
     )
-    assert result == {"state": "VERIFIED", "published": True, "retired": []}
+    assert result == {
+        "state": "VERIFIED", "published": True, "retired": [], "deferred": False,
+    }
     assert await _runState(indexRun.id) == (INDEX_RUN_STATE_VERIFIED, None)
 
 
@@ -786,7 +798,9 @@ async def test_retire_delete_failure_does_not_block_pointer(
         dbModule.getSessionFactory(), indexRunId=run3, catalogId=catalog.id
     )
     # 清理失败不改发布结果：run1 RETIRED（清理标记）+ 指针前进到 run3
-    assert result3 == {"state": "VERIFIED", "published": True, "retired": [run1.id]}
+    assert result3 == {
+        "state": "VERIFIED", "published": True, "retired": [run1.id], "deferred": False,
+    }
     assert (await _runState(run1.id))[0] == INDEX_RUN_STATE_RETIRED
     assert await _pointerOf(catalog.id) == run3
     # 失败的删除调用不计入成功记录（未删净，可按 run 补删）

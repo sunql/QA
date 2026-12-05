@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import asyncio
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -52,6 +52,16 @@ async def sessionFactory(
     )
     yield factory
     await _pg_support._truncateAll(pg_engine)
+
+
+@pytest.fixture(autouse=True)
+def _resetPromotionThrottle() -> Iterator[None]:
+    """模块级节流状态跨用例共享 ⇒ 前后复位（断言失败也不泄漏到后续用例）。"""
+    from app.services.document_version_promotion_service import resetPromotionThrottle
+
+    resetPromotionThrottle()
+    yield
+    resetPromotionThrottle()
 
 
 def _utcnow() -> datetime:
@@ -1529,3 +1539,414 @@ async def test_worker_image_pipeline_merges_block_and_persists_row(
         getSettings.cache_clear()
 
 
+
+
+# ---------------------------------------------------------------------------
+# 生效时间闸门（交付 3 缺项）：未到期版本不写 v1、不切指针
+# ---------------------------------------------------------------------------
+
+
+def _stubV2Reconciled(monkeypatch: pytest.MonkeyPatch) -> None:
+    """让 v2 对账通过：按 limit 返回等量可读行（计数 == expected_count）。"""
+    import app.infrastructure.milvus_client as milvusModule
+
+    def _rows(expr, *, outputFields=None, limit=10, **kwargs):
+        return [{"document_id": "DOC-X", "page_number": 1}] * int(limit)
+
+    monkeypatch.setattr(milvusModule, "queryDocumentChunksV2", _rows)
+
+
+def _stubClauseExtraction(monkeypatch: pytest.MonkeyPatch) -> list[int]:
+    """记录条款抽取调用（catalogId 列表）；调用点在函数内惰性 import。"""
+    import app.services.contract_clause_service as clauseModule
+
+    calls: list[int] = []
+
+    async def _fake(sessionFactory, *, catalogId, **kwargs):
+        calls.append(catalogId)
+        return None
+
+    monkeypatch.setattr(clauseModule, "runContractClauseExtractionGuarded", _fake)
+    return calls
+
+
+async def _seedDeferredCatalog(
+    sessionFactory: async_sessionmaker[AsyncSession], *, effectiveAt
+) -> tuple[int, int, int]:
+    """catalog + PUBLISHED v1（指针已设）+ PENDING v2（effectiveAt 指定）+ QUEUED job。"""
+    from app.domain.document_pipeline_models import (
+        VERSION_STATUS_PENDING,
+        VERSION_STATUS_PUBLISHED,
+    )
+
+    catalogId = await _seedCatalog(
+        sessionFactory, storageUrl="s3://qa-knowledge-sources/a.txt", contentHash="a" * 64
+    )
+    oldVersionId = await _seedVersion(
+        sessionFactory, catalogId, versionNo=1, label="v1.0",
+        sourceKey="s3://qa-knowledge-sources/a.txt",
+        status=VERSION_STATUS_PUBLISHED, sha256="a" * 64,
+    )
+    await _setPublishedPointer(sessionFactory, catalogId, oldVersionId)
+    newVersionId = await _seedVersion(
+        sessionFactory, catalogId, versionNo=2, label="v2.0",
+        sourceKey="s3://qa-knowledge-sources/b.txt",
+        status=VERSION_STATUS_PENDING, sha256="b" * 64, effectiveAt=effectiveAt,
+    )
+    await _addJob(sessionFactory, catalogId)
+    return catalogId, oldVersionId, newVersionId
+
+
+async def _seedIndexOnlyCatalog(
+    sessionFactory: async_sessionmaker[AsyncSession], *, effectiveAt
+) -> tuple[int, int, int]:
+    """catalog + PUBLISHED v1（指针已设）+ PENDING v2（effectiveAt）+ READY
+    parse_run + QUEUED ``INDEX_ONLY`` job（到期补发布路径的块源）。"""
+    from app.domain.document_pipeline_models import (
+        VERSION_STATUS_PENDING,
+        VERSION_STATUS_PUBLISHED,
+    )
+    from app.services.document_parser import TextBlock
+
+    catalogId = await _seedCatalog(
+        sessionFactory, storageUrl="s3://qa-knowledge-sources/a.txt", contentHash="a" * 64
+    )
+    oldVersionId = await _seedVersion(
+        sessionFactory, catalogId, versionNo=1, label="v1.0",
+        sourceKey="s3://qa-knowledge-sources/a.txt",
+        status=VERSION_STATUS_PUBLISHED, sha256="a" * 64,
+    )
+    await _setPublishedPointer(sessionFactory, catalogId, oldVersionId)
+    newVersionId = await _seedVersion(
+        sessionFactory, catalogId, versionNo=2, label="v2.0",
+        sourceKey="s3://qa-knowledge-sources/b.txt",
+        status=VERSION_STATUS_PENDING, sha256="b" * 64,
+        effectiveAt=effectiveAt,
+    )
+    await _persistParseRun(
+        sessionFactory,
+        versionId=newVersionId,
+        blocks=[TextBlock("供应商公告", 1, None, 1)],
+        pageCount=1,
+        parserConfigHash="x" * 64,
+    )
+    async with sessionFactory() as session:
+        session.add(
+            DocumentProcessingJob(
+                catalog_id=catalogId,
+                stage="INDEX",
+                kind="INDEX_ONLY",
+                state="QUEUED",
+                attempt=0,
+                priority=0,
+                next_run_at=_utcnow(),
+            )
+        )
+        await session.commit()
+    return catalogId, oldVersionId, newVersionId
+
+
+async def test_future_effective_version_defers_publish(
+    sessionFactory: async_sessionmaker[AsyncSession], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """未到期：job SUCCEEDED、v1 未写、run VERIFIED、两个指针都不动、版本仍 PENDING。"""
+    from datetime import date, timedelta
+
+    import app.infrastructure.milvus_client as milvusModule
+    from app.domain.document_index_models import DocumentIndexRun
+    from app.domain.document_pipeline_models import (
+        VERSION_STATUS_PENDING,
+        DocumentVersion,
+    )
+
+    catalogId, oldVersionId, newVersionId = await _seedDeferredCatalog(
+        sessionFactory, effectiveAt=date.today() + timedelta(days=10)
+    )
+    v1Writes: list[int] = []
+    _stubPipelineDeps(monkeypatch, [])
+    monkeypatch.setattr(
+        milvusModule, "insertDocumentChunks", lambda records: v1Writes.append(len(records))
+    )
+    _stubV2Reconciled(monkeypatch)
+    clauseCalls = _stubClauseExtraction(monkeypatch)
+
+    assert await runOnce(sessionFactory, workerId="worker-defer") == "succeeded"
+
+    assert v1Writes == [], "未到期版本不得写 v1（旧版必须继续服务）"
+    assert clauseCalls == [], "延后发布不得提前触发条款抽取（只是浪费 LLM 调用）"
+    catalog = await _loadCatalog(sessionFactory, catalogId)
+    assert catalog.published_version_id == oldVersionId
+    assert catalog.published_index_run_id is None, "v2 指针不得提前切换"
+    async with sessionFactory() as session:
+        newVersion = await session.get(DocumentVersion, newVersionId)
+        assert newVersion is not None and newVersion.status == VERSION_STATUS_PENDING
+        run = (
+            await session.execute(
+                select(DocumentIndexRun).where(DocumentIndexRun.version_id == newVersionId)
+            )
+        ).scalars().one()
+        assert run.state == "VERIFIED", "索引仍应完成并验证"
+
+
+async def test_past_effective_version_publishes_as_before(
+    sessionFactory: async_sessionmaker[AsyncSession], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """到期/过去/空：与现状逐字一致（v1 写 + 版本切换 + 指针前进）。"""
+    from datetime import date, timedelta
+
+    import app.infrastructure.milvus_client as milvusModule
+    from app.domain.document_pipeline_models import (
+        VERSION_STATUS_PUBLISHED,
+        DocumentVersion,
+    )
+
+    catalogId, _oldVersionId, newVersionId = await _seedDeferredCatalog(
+        sessionFactory, effectiveAt=date.today() - timedelta(days=1)
+    )
+    v1Writes: list[int] = []
+    _stubPipelineDeps(monkeypatch, [])
+    monkeypatch.setattr(
+        milvusModule, "insertDocumentChunks", lambda records: v1Writes.append(len(records))
+    )
+    _stubV2Reconciled(monkeypatch)
+    clauseCalls = _stubClauseExtraction(monkeypatch)
+
+    assert await runOnce(sessionFactory, workerId="worker-due") == "succeeded"
+
+    assert len(v1Writes) == 1
+    assert clauseCalls == [catalogId], "到期发布后应触发一次条款抽取"
+    catalog = await _loadCatalog(sessionFactory, catalogId)
+    assert catalog.published_version_id == newVersionId
+    assert catalog.published_index_run_id is not None
+    async with sessionFactory() as session:
+        newVersion = await session.get(DocumentVersion, newVersionId)
+        assert newVersion is not None and newVersion.status == VERSION_STATUS_PUBLISHED
+
+
+async def test_future_effective_index_only_defers_publish(
+    sessionFactory: async_sessionmaker[AsyncSession], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """延后 INDEX_ONLY（Task 2 消费路径）：未到期 ⇒ v1 不写、指针/版本不动。"""
+    from datetime import date, timedelta
+
+    import app.infrastructure.milvus_client as milvusModule
+    from app.domain.document_index_models import DocumentIndexRun
+    from app.domain.document_pipeline_models import (
+        VERSION_STATUS_PENDING,
+        DocumentVersion,
+    )
+
+    catalogId, oldVersionId, newVersionId = await _seedIndexOnlyCatalog(
+        sessionFactory, effectiveAt=date.today() + timedelta(days=10)
+    )
+
+    v1Writes: list[int] = []
+    _stubPipelineDeps(monkeypatch, [])
+    monkeypatch.setattr(
+        milvusModule, "insertDocumentChunks", lambda records: v1Writes.append(len(records))
+    )
+    _stubV2Reconciled(monkeypatch)
+    clauseCalls = _stubClauseExtraction(monkeypatch)
+
+    assert await runOnce(sessionFactory, workerId="worker-index-only-defer") == "succeeded"
+
+    assert v1Writes == [], "未到期版本不得写 v1"
+    assert clauseCalls == [], "INDEX_ONLY 延后时同样不得触发条款抽取"
+    catalog = await _loadCatalog(sessionFactory, catalogId)
+    assert catalog.published_version_id == oldVersionId
+    assert catalog.published_index_run_id is None
+    async with sessionFactory() as session:
+        newVersion = await session.get(DocumentVersion, newVersionId)
+        assert newVersion is not None and newVersion.status == VERSION_STATUS_PENDING
+        run = (
+            await session.execute(
+                select(DocumentIndexRun).where(DocumentIndexRun.version_id == newVersionId)
+            )
+        ).scalars().one()
+        assert run.state == "VERIFIED", "索引仍应完成并验证"
+
+
+async def test_due_index_only_runs_clause_extraction(
+    sessionFactory: async_sessionmaker[AsyncSession], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """INDEX_ONLY 真正发布（publishDue=True）⇒ 发布后补一次条款抽取。
+
+    这是延后版本到期的主路径：全量管线第一次延后时抽取被跳过，到期由
+    INDEX_ONLY 补发布 ⇒ 必须在这里补抽，否则合同条款候选恒为 0。
+    """
+    import app.infrastructure.milvus_client as milvusModule
+    from app.domain.document_pipeline_models import (
+        VERSION_STATUS_PUBLISHED,
+        DocumentVersion,
+    )
+
+    todayUtc = datetime.now(UTC).date()
+    catalogId, _oldVersionId, newVersionId = await _seedIndexOnlyCatalog(
+        sessionFactory, effectiveAt=todayUtc
+    )
+    v1Writes: list[int] = []
+    _stubPipelineDeps(monkeypatch, [])
+    monkeypatch.setattr(
+        milvusModule, "insertDocumentChunks", lambda records: v1Writes.append(len(records))
+    )
+    _stubV2Reconciled(monkeypatch)
+    clauseCalls = _stubClauseExtraction(monkeypatch)
+
+    assert await runOnce(sessionFactory, workerId="worker-index-only-due") == "succeeded"
+
+    assert len(v1Writes) == 1, "到期 INDEX_ONLY 必须补写 v1"
+    assert clauseCalls == [catalogId], "到期补发布后应触发一次条款抽取"
+    catalog = await _loadCatalog(sessionFactory, catalogId)
+    assert catalog.published_version_id == newVersionId
+    async with sessionFactory() as session:
+        version = await session.get(DocumentVersion, newVersionId)
+        assert version is not None and version.status == VERSION_STATUS_PUBLISHED
+
+
+async def test_published_future_effective_version_still_publishes(
+    sessionFactory: async_sessionmaker[AsyncSession], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """PUBLISHED + 未来 effective_at（legacy/ARCHIVE_ONLY 可达）⇒ 不延后。
+
+    闸门只针对 PENDING 待生效版本；否则该版本被 REINDEX 时会永久停在
+    「v1 不写、指针不切」（promote 只认 PENDING）。版本本身非 PENDING ⇒
+    finishJob 不切版本（``PipelineResult.publish is None``），但 v1 与 v2 指针照常前进。
+    """
+    from datetime import timedelta
+
+    import app.infrastructure.milvus_client as milvusModule
+    from app.domain.document_index_models import DocumentIndexRun
+    from app.domain.document_pipeline_models import (
+        VERSION_STATUS_PUBLISHED,
+        DocumentVersion,
+    )
+
+    future = datetime.now(UTC).date() + timedelta(days=10)
+    catalogId = await _seedCatalog(
+        sessionFactory, storageUrl="s3://qa-knowledge-sources/a.txt", contentHash="a" * 64
+    )
+    versionId = await _seedVersion(
+        sessionFactory, catalogId, versionNo=1, label="v1.0",
+        sourceKey="s3://qa-knowledge-sources/a.txt",
+        status=VERSION_STATUS_PUBLISHED, sha256="a" * 64,
+        effectiveAt=future,
+    )
+    await _addJob(sessionFactory, catalogId)
+    claimed = await _claimOnce(sessionFactory, _utcnow())
+    assert claimed is not None
+
+    v1Writes: list[int] = []
+    _stubPipelineDeps(monkeypatch, [])
+    monkeypatch.setattr(
+        milvusModule, "insertDocumentChunks", lambda records: v1Writes.append(len(records))
+    )
+    _stubV2Reconciled(monkeypatch)
+
+    result = await document_worker._executePipeline(
+        sessionFactory,
+        catalogId=catalogId,
+        jobId=claimed["id"],
+        leaseToken=claimed["lease_token"],
+    )
+
+    assert v1Writes == [1], "PUBLISHED 版本即使 effective_at 在未来也必须写 v1"
+    assert result.publish is None, "非 PENDING 版本不做版本切换"
+    catalog = await _loadCatalog(sessionFactory, catalogId)
+    assert catalog.published_index_run_id is not None, "v2 指针照常前进"
+    async with sessionFactory() as session:
+        version = await session.get(DocumentVersion, versionId)
+        assert version is not None and version.status == VERSION_STATUS_PUBLISHED
+        run = (
+            await session.execute(
+                select(DocumentIndexRun).where(DocumentIndexRun.version_id == versionId)
+            )
+        ).scalars().one()
+        assert run.state == "VERIFIED"
+
+
+async def test_due_version_promoted_then_published_by_index_only_job(
+    sessionFactory: async_sessionmaker[AsyncSession], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """延后 → 改期到今天 → 促进登记 INDEX_ONLY → runOnce 消费 → 版本/指针切换 + v1 补写。"""
+    from datetime import timedelta
+
+    import app.infrastructure.milvus_client as milvusModule
+    from app.domain.document_pipeline_models import (
+        VERSION_STATUS_PUBLISHED,
+        VERSION_STATUS_SUPERSEDED,
+        DocumentVersion,
+    )
+    from app.services.document_version_promotion_service import promoteDueVersions
+
+    # 与生产/促进服务同一时钟口径（UTC），避免本地日期漂移。
+    todayUtc = datetime.now(UTC).date()
+    catalogId, oldVersionId, newVersionId = await _seedDeferredCatalog(
+        sessionFactory, effectiveAt=todayUtc + timedelta(days=10)
+    )
+    v1Writes: list[int] = []
+    _stubPipelineDeps(monkeypatch, [])
+    monkeypatch.setattr(
+        milvusModule, "insertDocumentChunks", lambda records: v1Writes.append(len(records))
+    )
+    _stubV2Reconciled(monkeypatch)
+
+    assert await runOnce(sessionFactory, workerId="worker-e2e-1") == "succeeded"
+    assert v1Writes == []
+
+    # 到期：把 effective_at 改成今天（模拟时间流逝）
+    async with sessionFactory() as session:
+        version = await session.get(DocumentVersion, newVersionId)
+        assert version is not None
+        version.effective_at = todayUtc
+        await session.commit()
+
+    jobIds = await promoteDueVersions(sessionFactory, now=_utcnow())
+    assert len(jobIds) == 1
+
+    assert await runOnce(sessionFactory, workerId="worker-e2e-2") == "succeeded"
+    assert len(v1Writes) == 1, "到期后 INDEX_ONLY 补写 v1"
+
+    catalog = await _loadCatalog(sessionFactory, catalogId)
+    assert catalog.published_version_id == newVersionId
+    assert catalog.published_index_run_id is not None
+    async with sessionFactory() as session:
+        newVersion = await session.get(DocumentVersion, newVersionId)
+        oldVersion = await session.get(DocumentVersion, oldVersionId)
+        assert newVersion is not None and newVersion.status == VERSION_STATUS_PUBLISHED
+        assert oldVersion is not None and oldVersion.status == VERSION_STATUS_SUPERSEDED
+
+
+async def test_idle_run_once_promotes_due_version(
+    sessionFactory: async_sessionmaker[AsyncSession],
+) -> None:
+    """空闲轮（生产唯一接线点）：到期 PENDING 版本被登记为 INDEX_ONLY 任务。"""
+    from app.services.document_parser import TextBlock
+
+    catalogId = await _seedCatalog(
+        sessionFactory, storageUrl="s3://qa-knowledge-sources/a.txt"
+    )
+    versionId = await _seedVersion(
+        sessionFactory, catalogId, versionNo=1, label="v1.0",
+        sourceKey="s3://qa-knowledge-sources/a.txt",
+        status="PENDING", sha256="a" * 64,
+        effectiveAt=datetime.now(UTC).date(),
+    )
+    await _persistParseRun(
+        sessionFactory, versionId=versionId,
+        blocks=[TextBlock("正文", 1, None, 1)], pageCount=1,
+        parserConfigHash="x" * 64,
+    )
+
+    assert await runOnce(sessionFactory, workerId="worker-promote") == "idle"
+
+    async with sessionFactory() as session:
+        jobs = (
+            await session.execute(
+                select(DocumentProcessingJob).where(
+                    DocumentProcessingJob.catalog_id == catalogId
+                )
+            )
+        ).scalars().all()
+    assert len(jobs) == 1
+    assert jobs[0].kind == "INDEX_ONLY"
+    assert jobs[0].state == "QUEUED"

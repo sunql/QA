@@ -892,6 +892,41 @@ images 交给图片管线；回退路径（sidecar 不可达/无图片）仍抛�
 - 同步路径 PDF 不走 sidecar（既有架构）⇒ 扫描页图片对象仅 Worker 路径产生。
 - 手动向量化路径未接图片管线（重建索引不会重跑图片对象）。
 
+## 生效时间闸门（交付 3 缺项，2026-12-05）
+
+**语义**：`document_version.effective_at` 为空或 ≤ 今天（UTC）⇒ 索引完成即发布（现状不变）；
+未来生效版本 ⇒ 解析与 v2 索引照常完成并 VERIFIED，但**不替换在服务版本**。
+
+「三不切」：① **不写 v1**（v1 集合按 document_id 删旧写新、无版本维度，提前写会立刻替换旧版）；
+② 不切 `published_index_run_id`；③ 不切 `published_version_id`/不刷 catalog 投影。版本保持 PENDING，
+job 仍 SUCCEEDED。到期后由 Worker 空闲轮（60s 节流）的 `promoteDueVersions` 登记一个
+`INDEX_ONLY` 任务，既有 INDEX_ONLY 链路补写 v1 + v2 + 发布 + 切版本——**唯一写路径，不新造发布事务**。
+
+**候选条件**（全部满足才促进）：PENDING + `effective_at` 非空且 ≤ 今天 + 是该 catalog **最新版本**
++ 有 READY parse_run + 无活动任务 + **该 catalog 最新一条任务不是 FAILED**。最后一条是防重试风暴：
+任务 3 次失败进入 FAILED 后停止自动促进，需人工 RETRY（RETRY 变 QUEUED 后活动条件继续挡住，成功后恢复）。
+
+**实现**：`app/services/document_version_publish_gate.py`（`isVersionPublishDue` /
+`gatedVersionPublish` / `runGatedIndexAndPublish`，到期判定只算一次）；`runIndexForVersion(writeV1=)`、
+`verifyAndPublishIndexRun(deferPointer=)` 默认参数保持既有行为；`GET /documents/{id}/processing`
+加性返回 `publishState`（`PUBLISHED` / `AWAITING_EFFECTIVE`）与 `effectiveAt`。
+
+**回退保护**：`_resolveRollbackTarget` 缺省与显式两条路径都排除 **PENDING 版本**的延后批次（显式指定 ⇒ 409），
+否则「指针外最新 VERIFIED」会选中未生效批次 ⇒ 提前曝光且 `published_version_id`/索引指针不一致。
+**抽取时序**：全量管线只在 `publishDue` 时跑条款抽取；到期由 INDEX_ONLY 发布后补跑（延后期间 0 次 LLM 调用）。
+
+**边界**：同步上传（legacy `ensureSyncVersion`）不 gate（A5/脚本依赖即时发布）；effective 为日期粒度（UTC 日界，
+北京时间 08:00 到期）；
+到期不重新对账（复用既有发布链）；首次发布即未来生效 ⇒ 指针保持 NULL（v2 fail-closed），到期后才可见。
+
+**已知边界**：`document_worker.py` 800 行（上限边缘）；促进每轮最多 50 个候选；延后版本仍 stamp
+`vectorized_at`（列表 UI 暂不展示待生效，`publishState` 目前 API 可观测）。
+
+**冒烟实证（2026-12-05）**：上传 v1（ALPHA）→ 发布；换版 v2（BRAVO，effective +7d）⇒ job SUCCEEDED、
+版本 PENDING、指针仍指 v1、`processing=AWAITING_EFFECTIVE`、BRAVO 检索不到；改 `effective_at` 为今天
+⇒ ≤60s 自动登记 `INDEX_ONLY` job → SUCCEEDED → v2 PUBLISHED、v1 SUPERSEDED、BRAVO 检索第 1 命中、
+ALPHA 不再命中；A5（v2 + corpus-only）逐项等于基线。
+
 ## 明确不做 / 后续
 
 Milvus 工步/缺陷/检验片段与问答闭环（2b-iii-c）、发布确认与业务生效日期校验、LLM 辅助版式/字段

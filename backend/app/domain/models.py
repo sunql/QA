@@ -2983,6 +2983,11 @@ from app.domain.copilot_scenario_models import CopilotScenario  # noqa: F401,E40
 # 漏 import ⇒ 被误报成 `extra_table`（drift）或被 autogenerate 提议 DROP。
 from app.domain import document_pipeline_models as _document_pipeline_models  # noqa: E402,F401
 
+# 批 4a 图谱试点（0192）：`contract_clause_candidate`——抽取候选域。
+# 同理由——**Schema drift 校验与 alembic autogenerate 都靠 Base.metadata 看见这些表**，
+# 漏 import ⇒ 被误报成 `extra_table`（drift）或被 autogenerate 提议 DROP。
+from app.domain import contract_clause_models as _contract_clause_models  # noqa: E402,F401
+
 # 通用字典配置（0187）：`system_dictionary` / `system_dictionary_item`。
 # 同理由——**Schema drift 校验与 alembic autogenerate 都靠 Base.metadata 看见这些表**，
 # 漏 import ⇒ 被误报成 `extra_table`（drift）或被 autogenerate 提议 DROP。

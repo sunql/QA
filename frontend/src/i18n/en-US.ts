@@ -197,7 +197,8 @@ export const enUS = {
     procurementChase: "Chase Orders",
     workflowInstances: "Workflow Instances",
     workflowApprovals: "My Approvals",
-    workflowDefinitions: "Workflow Definitions"
+    workflowDefinitions: "Workflow Definitions",
+    contractClauses: "Contract Clause Review"
   }
 },
   retrievalEval: {
@@ -4022,6 +4023,31 @@ export const enUS = {
     rollbackExplain: "Rollback creates a NEW copy from that historical snapshot; the old version number is not reused.",
     newVersion: "New version",
     rollbackVersionHint: "Give this rollback copy a new version so it is identifiable in history"
+  },
+  contractClauses: {
+    title: "Contract Clause Candidate Review",
+    forbidden: "Contract clause candidates are governance data; admins only.",
+    loadFailed: "Failed to load clause candidates",
+    allStatuses: "All statuses",
+    clauseNo: "Clause No.",
+    clauseTitle: "Title",
+    clauseType: "Type",
+    pageNumber: "Page",
+    pageLabel: "Page {page}",
+    confidence: "Confidence",
+    status: "Status",
+    reviewedBy: "Reviewed by",
+    source: "Source",
+    openSource: "Open",
+    actions: "Actions",
+    accept: "Accept",
+    reject: "Reject",
+    acceptTitle: "Accept clause candidate",
+    rejectTitle: "Reject clause candidate",
+    submitAccept: "Accept clause",
+    submitReject: "Reject clause",
+    notePlaceholder: "Optional: review note (audit only)",
+    reviewed: "Decision saved"
   },
   discoveryReview: {
     title: "Discovery Review (G5 sign-off)",

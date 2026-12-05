@@ -566,6 +566,7 @@ def createApp() -> FastAPI:
         branding,
         business_object,
         chat,
+        contract_clauses,
         data_domains,
         data_lineage,
         data_quality,
@@ -710,6 +711,13 @@ def createApp() -> FastAPI:
         supplier_risk.router,
         prefix="/api/v1/supplier-risk",
         tags=["supplier-risk"],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
+    )
+    # 合同条款候选复核 API（批 4a Task 5）：候选列表 + 确认/拒绝入图。
+    app.include_router(
+        contract_clauses.router,
+        prefix="/api/v1",
+        tags=["contract-clauses"],
         dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
     )
     # ⚠️ 顺序：document_jobs 在 documents **之前**注册——它的路径带

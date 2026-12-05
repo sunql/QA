@@ -66,6 +66,19 @@ os.environ["MILVUS_DB_NAME"] = os.environ.get("MILVUS_TEST_DB_NAME", "qa_test")
 # ⚠️ 这**不改**代码里的默认值（KPI_SYNC_ENABLED 默认 on，见
 # kpi_metric_switches.isKpiSyncEnabled）——只是测试环境的显式覆盖。
 os.environ["KPI_SYNC_ENABLED"] = "false"
+# 删文档时清业务图孤儿（Contract 节点 + SIGNED 边，批 4a Task 1）在测试环境
+# **默认关闭**：deleteDocument 现在会写 Neo4j，而 unit/ 与 services/ 作用域
+# **没有 Neo4j 隔离夹具** ⇒ 被测代码连的是 app 侧配置（settings.neo4jUri 默认
+# = bolt://localhost:7687 = 本机生产实例）⇒ 不关就有「拿生产图谱当靶子删」的
+# 风险（2026-10-03 事故同款：夹具连测试实例、被测代码连生产）。
+# 与 KPI_SYNC_ENABLED / MILVUS_DB_NAME 同款隔离思路：测试环境统一用 env 杀闸
+# 关掉；**要验图清理本身的用例自己打开**（integration/ 作用域用 per-test
+# monkeypatch 打开，见 app/tests/integration/conftest.py）。
+# ⚠️ 这**不改**代码里的默认值（生产默认开）——只是测试环境的显式覆盖。
+# ⚠️ 必须**调用时**读 env：getSettings 是 lru_cache，其 Settings 对象在本文件
+# 写 env 之前就固化了 ⇒ 走 Settings 读不到这里的覆盖值（见
+# app/services/document_service.py::_graphCleanupEnabled 的注释）。
+os.environ["DOCUMENT_GRAPH_CLEANUP_ENABLED"] = "false"
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker  # noqa: E402
 

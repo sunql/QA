@@ -23,6 +23,7 @@ from app.api.v1 import (
     audit,
     business_object,
     chat,
+    contract_clauses,
     data_domains,
     data_lineage,
     data_quality,
@@ -244,6 +245,13 @@ def buildTestApp(testFactory: Any) -> FastAPI:
         supplier_risk.router,
         prefix="/api/v1/supplier-risk",
         tags=["supplier-risk"],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
+    )
+    # 合同条款候选复核 API：与 main.py 同位置、同 prefix/tags/依赖。
+    testApp.include_router(
+        contract_clauses.router,
+        prefix="/api/v1",
+        tags=["contract-clauses"],
         dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
     )
     # ⚠️ 顺序必须与 main.py 一致：document_jobs 在 documents 之前注册

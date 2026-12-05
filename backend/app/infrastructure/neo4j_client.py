@@ -710,25 +710,116 @@ def getNodeRelationships(label: str, unifiedId: str) -> list[dict[str, Any]]:
 
 
 def upsertBusinessEntityNode(
-    label: str, key: str, code: str, name: str | None, source: str
+    label: str,
+    key: str,
+    code: str,
+    name: str | None,
+    source: str,
+    properties: dict[str, Any] | None = None,
 ) -> None:
     """按 key 幂等创建/更新业务实体节点（BusinessEntity + 具体类型双 label）。
 
     - key：实体唯一键（entity_mapping 的 enterprise_key 字符串化 / Contract 的 document_id）
     - code：业务编码（SUP000001 / RM-STEEL-001 / PO202608001 …）
     - source：来源标记（entity_mapping | sheet16_demo | document_catalog），便于溯源
+    - properties：可选节点附加属性（批 4a Clause 锚点：versionId/pageNumber/…）。
+      ``None``（默认）⇒ 行为与历史调用方完全一致；值为 ``None`` 的属性按
+      Cypher 语义等同于删除该属性（空锚点不落脏值）。
+    """
+    _assertBusinessLabel(label)
+    driver = getDriver()
+    baseCql = f"""
+        MERGE (b:BusinessEntity:{label} {{key: $key}})
+        SET b.code = $code, b.name = $name, b.entityType = $label, b.source = $source
+    """
+    cql = (
+        baseCql + "\n        RETURN b"
+        if properties is None
+        else baseCql + ", b += $props\n        RETURN b"
+    )
+    params: dict[str, Any] = {
+        "key": key,
+        "code": code,
+        "name": name,
+        "label": label,
+        "source": source,
+    }
+    if properties is not None:
+        params["props"] = properties
+    with driver.session() as session:
+        session.run(cql, **params)
+
+
+#: 批 4a 合同条款证据节点 label（BUSINESS_ENTITY_LABELS 白名单内）。
+_CLAUSE_LABEL = "Clause"
+
+#: 条款节点单次读取上限（防无界全表扫描拖垮图库）。
+_MAX_CLAUSE_LIST_LIMIT = 1_000
+
+
+def listClauseNodes(limit: int = 500) -> list[dict[str, Any]]:
+    """读取 Clause 证据节点及其锚点属性（批 4a Task 6：GRAPH 路条款证据）。
+
+    只读；label 固定为白名单内的 ``Clause``，``limit`` 参数化并夹在
+    ``1.._MAX_CLAUSE_LIST_LIMIT``（防无界返回）。返回每行的属性子集
+    （key/name/code/documentId/versionId/pageNumber/blockIds/clauseType/
+    amount/date/counterparty）——正是引用回溯所需的图侧锚点。
+    """
+    _assertBusinessLabel(_CLAUSE_LABEL)
+    bounded = max(1, min(int(limit), _MAX_CLAUSE_LIST_LIMIT))
+    driver = getDriver()
+    cql = f"""
+        MATCH (c:BusinessEntity:{_CLAUSE_LABEL})
+        RETURN c.key AS key, c.name AS name, c.code AS code,
+               c.documentId AS documentId, c.versionId AS versionId,
+               c.pageNumber AS pageNumber, c.blockIds AS blockIds,
+               c.clauseType AS clauseType, c.amount AS amount,
+               c.date AS date, c.counterparty AS counterparty
+        LIMIT $limit
+    """
+    with driver.session() as session:
+        return [dict(record) for record in session.run(cql, limit=bounded)]
+
+
+def deleteClauseNodesByDocumentId(documentId: str) -> int:
+    """按 ``documentId`` 属性删除该文档的全部 Clause 节点（DETACH DELETE）。
+
+    ``documentId`` 是**业务编号**（与 Contract 节点 key 同源），不是 catalog
+    自增 id。DETACH DELETE 连带 ``Contract-[HAS_CLAUSE]->Clause`` 边 ⇒
+    删文档后证据节点/关系零残留。返回被删除节点数（0 = 幂等）。
+    """
+    _assertBusinessLabel(_CLAUSE_LABEL)
+    if not isinstance(documentId, str) or not documentId.strip():
+        raise ValueError("documentId must be a non-empty string")
+    driver = getDriver()
+    cql = f"""
+        MATCH (c:BusinessEntity:{_CLAUSE_LABEL} {{documentId: $documentId}})
+        DETACH DELETE c
+        RETURN count(c) AS deleted
+    """
+    with driver.session() as session:
+        [record] = session.run(cql, documentId=documentId)
+        return int(record["deleted"])
+
+
+def getBusinessEntityNode(label: str, key: str) -> dict[str, Any] | None:
+    """按 label + key 读取业务实体节点全部属性（不存在返回 ``None``）。
+
+    label 走 ``BUSINESS_ENTITY_LABELS`` 白名单（CQL 标签不可参数化）。
+    返回 dict 含 key/code/name/entityType/source 及全部附加属性，供测试与
+    后续图遍历（批 4a Task 6）读取用户级证据锚点。
     """
     _assertBusinessLabel(label)
     driver = getDriver()
     cql = f"""
-        MERGE (b:BusinessEntity:{label} {{key: $key}})
-        SET b.code = $code, b.name = $name, b.entityType = $label, b.source = $source
-        RETURN b
+        MATCH (b:BusinessEntity:{label} {{key: $key}})
+        RETURN properties(b) AS props
     """
     with driver.session() as session:
-        session.run(
-            cql, key=key, code=code, name=name, label=label, source=source
-        )
+        record = session.run(cql, key=key).single()
+    if record is None:
+        return None
+    return dict(record["props"])
 
 
 def linkBusinessRelation(
@@ -871,6 +962,29 @@ def deleteBusinessGraph() -> int:
         return int(record["deleted"])
 
 
+def deleteBusinessEntityNode(label: str, key: str) -> int:
+    """按 label + key 删除业务实体节点（**DETACH DELETE** ⇒ 连带其全部关系）。
+
+    label 走 ``BUSINESS_ENTITY_LABELS`` 白名单（CQL 标签不可参数化，防注入）——
+    与 ``upsertBusinessEntityNode`` / ``linkBusinessRelation`` 同一套白名单。
+
+    用途：删文档时清该文档在业务子图里的 Contract 节点（连带其 SIGNED 边），
+    避免留下「文档已删、图里还有合同」的孤儿（批 4a Task 1）。
+
+    返回被删除的节点数（0 = 图里本就没有该节点，幂等）。
+    """
+    _assertBusinessLabel(label)
+    driver = getDriver()
+    cql = f"""
+        MATCH (b:BusinessEntity:{label} {{key: $key}})
+        DETACH DELETE b
+        RETURN count(b) AS deleted
+    """
+    with driver.session() as session:
+        [record] = session.run(cql, key=key)
+        return int(record["deleted"])
+
+
 def countBusinessNodes() -> int:
     """业务实体节点总数（含 Contract 等文档实体）。"""
     driver = getDriver()
@@ -908,7 +1022,8 @@ def getBusinessGraphSnapshot() -> dict[str, Any]:
         MATCH (a:BusinessEntity)-[r]->(b:BusinessEntity)
         RETURN a.key AS fromKey, a.entityType AS fromType,
                type(r) AS relType,
-               b.key AS toKey, b.entityType AS toType
+               b.key AS toKey, b.entityType AS toType,
+               properties(r) AS properties
         ORDER BY type(r), a.key
     """
     with driver.session() as session:

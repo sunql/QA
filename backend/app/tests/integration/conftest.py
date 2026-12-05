@@ -50,6 +50,18 @@ def isolateNeo4jEnv() -> None:
     installTestNeo4jEnv()
 
 
+@pytest.fixture(autouse=True)
+def enableGraphCleanup(monkeypatch: pytest.MonkeyPatch) -> None:
+    """本作用域**打开**「删文档 ⇒ 清业务图孤儿」的开关（根 conftest 默认关）。
+
+    与 `isolateNeo4jEnv`（会话级把 app 侧 URI 钉到测试实例）配套：只有当
+    被测代码连的确实是**测试实例**时，写图才安全 ⇒ 这里才允许打开。
+    per-test monkeypatch ⇒ 只在本作用域的用例期间生效，退出即还原
+    （根 conftest 的「关」是进程级的兜底）。
+    """
+    monkeypatch.setenv("DOCUMENT_GRAPH_CLEANUP_ENABLED", "1")
+
+
 @pytest.fixture()
 async def client() -> AsyncIterator[AsyncClient]:
     """完整 API 链路客户端：真实 PG（覆盖根 conftest 的 sqlite 内存库 client）。"""

@@ -148,6 +148,8 @@ class ContractClauseCandidate(Base, TimestampMixin):
     effective_date: Mapped[str | None] = mapped_column(sa.String(32), nullable=True)
     #: 供应商（抽取原文，与 BusinessEntity key 对照）
     counterparty: Mapped[str | None] = mapped_column(sa.String(255), nullable=True)
+    #: 合同编号（抽取所得；批 5a：跨文档识别同一事实的稳定标识；可空）
+    contract_no: Mapped[str | None] = mapped_column(sa.String(64), nullable=True)
     #: 页码锚点（NULL = 无页概念/未定位）
     page_number: Mapped[int | None] = mapped_column(sa.Integer, nullable=True)
     #: 锚点 block id 数组（JSON 数组；空数组允许 = 尚未定位块）

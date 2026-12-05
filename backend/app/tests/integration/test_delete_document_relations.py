@@ -24,6 +24,7 @@ Neo4j Contract 节点的 ``key`` 同为业务编号 ⇒ 两处都必须用业务
 from __future__ import annotations
 
 import logging
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -33,6 +34,10 @@ from app.domain.enums import DocEntityRelationType
 from app.domain.models import DocumentCatalog, DocumentEntityRelation
 from app.infrastructure import database as dbModule
 from app.infrastructure import neo4j_client as neo4j
+from app.services.contract_graph_service import (
+    buildFactGraphPayload,
+    publishFactToGraph,
+)
 
 _DOC_TYPE = "CONTRACT"
 
@@ -100,6 +105,36 @@ def _seedGraphContract(documentId: str, *, supplierKey: str) -> None:
     )
 
 
+async def _publishSharedFact(documentId: str) -> None:
+    """经真实事实入图路径发布一条「同合同号 + 同条款」的条款事实。
+
+    两份文档的候选快照相同（除文档编号）⇒ ``buildFactKey`` 产出**同一个**
+    fact_key ⇒ 图里 1 个 Fact 节点、每条文档各 1 条证据边。
+    """
+    candidate = SimpleNamespace(
+        id=1,
+        version_id=10,
+        clause_no="2.3",
+        clause_type="penalty",
+        title="违约金",
+        content="逾期违约金 0.5%",
+        amount=None,
+        effective_date=None,
+        counterparty="苏州精密部件有限公司",
+        page_number=1,
+        block_ids=["b_1_0001"],
+        content_hash="a" * 64,
+        contract_no="HT-2026-1205-001",
+    )
+    payload = buildFactGraphPayload(
+        candidate,
+        documentId=documentId,
+        documentName=f"{documentId}.pdf",
+        documentType=_DOC_TYPE,
+    )
+    await publishFactToGraph(payload)
+
+
 def _contractNodeKeys() -> set[str]:
     """图里当前全部 Contract 节点的 key 集合。"""
     return {
@@ -118,12 +153,19 @@ def _signedEdgeTargets() -> set[str]:
     }
 
 
+def _clearFactGraph() -> None:
+    """Fact 不在 ``BusinessEntity`` 主 label 下 ⇒ 清场须单独 DETACH DELETE。"""
+    with neo4j.getDriver().session() as session:
+        session.run("MATCH (f:Fact) DETACH DELETE f")
+    neo4j.deleteBusinessGraph()
+
+
 @pytest.fixture(autouse=True)
 async def _cleanBusinessGraph() -> Any:
-    """每用例前后清空业务子图（只碰 BusinessEntity，不动本体图）。"""
-    neo4j.deleteBusinessGraph()
+    """每用例前后清空业务子图 + 事实节点（不动本体图）。"""
+    _clearFactGraph()
     yield
-    neo4j.deleteBusinessGraph()
+    _clearFactGraph()
 
 
 @pytest.fixture
@@ -254,6 +296,43 @@ async def test_delete_document_does_not_touch_other_documents(
     async with factory() as session:
         assert await session.get(DocumentCatalog, deletedCatalogId) is None
         assert await session.get(DocumentCatalog, keptCatalogId) is not None
+
+
+@pytest.mark.integration
+async def test_delete_document_withdraws_only_its_fact_evidence(
+    client: Any, factory: Any
+) -> None:
+    """删 A ⇒ 只撤 A 的证据（事实计数 −1、事实与 B 证据保留）；删 B ⇒ 事实消失。
+
+    **顺序红线**：删除路径必须先 ``deleteEvidenceByDocument`` 再删 Contract
+    锚点（DETACH DELETE）。顺序错时 Contract 节点先消失 ⇒ 证据边被连带删除
+    而计数不回减 ⇒ 删 A 后 ``evidenceCount`` 仍为 2，本用例在此处失败。
+    """
+    docA = "DOC-DEL-FACT-A"
+    docB = "DOC-DEL-FACT-B"
+    catalogA = await _seedCatalog(factory, documentId=docA)
+    catalogB = await _seedCatalog(factory, documentId=docB)
+    await _publishSharedFact(docA)
+    await _publishSharedFact(docB)
+
+    facts = neo4j.listFacts()
+    assert len(facts) == 1, "两文档同事实 ⇒ 图里只应有 1 个 Fact 节点"
+    assert facts[0]["evidenceCount"] == 2
+
+    resp = await client.delete(f"/api/v1/documents/{catalogA}")
+    assert resp.status_code == 204, resp.text
+
+    facts = neo4j.listFacts()
+    assert len(facts) == 1, "B 仍证明该事实 ⇒ 删 A 后事实必须存活"
+    assert facts[0]["evidenceCount"] == 1, (
+        "A 的证据边必须让计数 −1（顺序错则边被 DETACH 连带删掉、计数仍是 2）"
+    )
+    assert {ev["documentId"] for ev in facts[0]["evidences"]} == {docB}
+
+    resp = await client.delete(f"/api/v1/documents/{catalogB}")
+    assert resp.status_code == 204, resp.text
+
+    assert neo4j.listFacts() == [], "最后一份证据被撤 ⇒ 事实节点须删除"
 
 
 @pytest.mark.integration

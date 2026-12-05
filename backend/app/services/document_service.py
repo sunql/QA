@@ -123,18 +123,26 @@ def _deleteV2ShadowChunks(documentId: str) -> None:
 
 
 async def _deleteGraphContracts(documentId: str) -> None:
-    """删除该文档在 Neo4j 业务图的 Contract 节点与其 Clause 证据节点。
+    """删除该文档在 Neo4j 业务图的证据边与 Contract 锚点节点。
 
     图侧写路径复用既有实现（不新造客户端、不绕白名单）：
 
+    - ``GraphRelationService.deleteEvidenceByDocument`` → 撤回该文档**全部版本**
+      的 ``EVIDENCED_BY`` 边（逐边让事实 ``evidenceCount`` −1，归零删事实）⇒
+      其他文档对同一事实的证据与事实节点本身保留（批 5a 多证据语义）；
     - ``GraphRelationService.deleteContractNodes`` → ``neo4j_client``
-      ``deleteBusinessEntityNode``（label 走 ``BUSINESS_ENTITY_LABELS`` 白名单）；
-    - ``GraphRelationService.deleteClauseNodes`` → ``deleteClauseNodesByDocumentId``
-      （批 4a Task 6：按 Clause 的 ``documentId`` 属性清条款证据，连带
-      HAS_CLAUSE 边 ⇒ 删文档后证据节点/关系零残留）。
+      ``deleteBusinessEntityNode``（label 走 ``BUSINESS_ENTITY_LABELS`` 白名单）。
 
-    Contract 节点的 key / Clause 的 documentId 属性 == 文档业务编号 ⇒ 精确
-    删除，不误删他人文档。
+    ‼️ **顺序是红线**：先撤证据、再删 Contract 锚点。Contract 节点用
+    ``DETACH DELETE`` 删除，会连带清掉其上残余边；若先删锚点，证据边已随
+    节点消失 ⇒ 事实计数永不回减、空事实无法回收（测试
+    ``test_delete_document_withdraws_only_its_fact_evidence`` 锁定）。
+
+    Contract 节点的 key / 证据边的 documentId == 文档业务编号 ⇒ 精确删除，
+    不误删他人文档。文档私有 Clause 节点批 5a 起不再产生（原
+    ``deleteClauseNodes`` 调用已移除）。历史 Clause 节点**不会被自动重建
+    为事实**；如需重新入图，必须重新走「候选复核 → ACCEPTED 发布」以生成
+    事实节点与证据边（不存在 seedGraphRelations 之类的旁路重建）。
 
     Neo4j 驱动是同步 API ⇒ 用 ``asyncio.to_thread`` 包装，避免阻塞事件循环
     （照 graph_traversal_service 的同款约定）。
@@ -168,8 +176,9 @@ async def _deleteGraphContracts(documentId: str) -> None:
     from app.services.graph_relation_service import GraphRelationService
 
     service = GraphRelationService()
+    # 顺序红线：证据边必须先于 Contract 锚点删除（见 docstring）。
+    await asyncio.to_thread(service.deleteEvidenceByDocument, documentId)
     await asyncio.to_thread(service.deleteContractNodes, documentId)
-    await asyncio.to_thread(service.deleteClauseNodes, documentId)
 
 # document_catalog 上两把「唯一锁」的约束名，用于在 IntegrityError 里区分**哪把
 # 被撞了**。直接读 ``str(exc.orig)``：PG 唯一违例消息会带

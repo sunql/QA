@@ -94,6 +94,7 @@ def _clause(**overrides: Any) -> dict[str, Any]:
         "amount": "人民币 100 万元",
         "effectiveDate": "2026-01-01",
         "counterparty": "测试供应商",
+        "contractNo": "HT-2026-1205-001",
         "confidence": 0.9,
         "blockIds": ["b_1_0001"],
         "pageNumber": 1,
@@ -612,6 +613,7 @@ async def test_successful_extraction_persists_full_anchored_candidate(client: An
     assert row.amount == "人民币 100 万元"
     assert row.effective_date == "2026-01-01"
     assert row.counterparty == "测试供应商"
+    assert row.contract_no == "HT-2026-1205-001"
     assert row.version_id == doc.versionId
     assert row.page_number == 1
     assert row.block_ids == ["b_1_0001"]
@@ -632,6 +634,24 @@ async def test_successful_extraction_persists_full_anchored_candidate(client: An
             "blockIds": ["b_1_0001"],
         }
     ]
+
+
+@pytest.mark.integration
+async def test_missing_contract_no_lands_as_null(client: Any, factory: Any) -> None:
+    """LLM 未返回 contractNo（老 prompt / 合同无编号）⇒ 落库 NULL，不猜。"""
+    doc = await _seedDocument(factory)
+    modelId = await _seedLlmConfig(factory)
+    clause = _clause()
+    del clause["contractNo"]
+    fake = _FakeLlm(_response(clause))
+
+    result = await extractContractClauses(
+        factory, catalogId=doc.catalogId, llmClient=fake, modelId=modelId
+    )
+
+    assert result == {"extracted": 1, "rejected": 0, "skipped": None}
+    [row] = await _candidates(factory, doc.versionId)
+    assert row.contract_no is None
 
 
 @pytest.mark.integration

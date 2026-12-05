@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import asyncio
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -52,6 +52,16 @@ async def sessionFactory(
     )
     yield factory
     await _pg_support._truncateAll(pg_engine)
+
+
+@pytest.fixture(autouse=True)
+def _resetPromotionThrottle() -> Iterator[None]:
+    """模块级节流状态跨用例共享 ⇒ 前后复位（断言失败也不泄漏到后续用例）。"""
+    from app.services.document_version_promotion_service import resetPromotionThrottle
+
+    resetPromotionThrottle()
+    yield
+    resetPromotionThrottle()
 
 
 def _utcnow() -> datetime:
@@ -1779,9 +1789,7 @@ async def test_idle_run_once_promotes_due_version(
 ) -> None:
     """空闲轮（生产唯一接线点）：到期 PENDING 版本被登记为 INDEX_ONLY 任务。"""
     from app.services.document_parser import TextBlock
-    from app.services.document_version_promotion_service import resetPromotionThrottle
 
-    resetPromotionThrottle()
     catalogId = await _seedCatalog(
         sessionFactory, storageUrl="s3://qa-knowledge-sources/a.txt"
     )
@@ -1810,4 +1818,3 @@ async def test_idle_run_once_promotes_due_version(
     assert len(jobs) == 1
     assert jobs[0].kind == "INDEX_ONLY"
     assert jobs[0].state == "QUEUED"
-    resetPromotionThrottle()

@@ -235,3 +235,41 @@ async def test_latest_succeeded_job_does_not_block_promotion(sessionFactory):
     assert len(jobIds) == 1
     jobs = await _loadJobs(sessionFactory, catalogId)
     assert [job.kind for job in jobs if job.state == "QUEUED"] == ["INDEX_ONLY"]
+
+
+async def test_newest_version_is_scoped_per_catalog_not_global_max(sessionFactory):
+    """「最新版本」必须是**同 catalog** 最新，而非全局最大 id（aliased 相关性）。
+
+    变异检测：若子查询退化为同表自引用（相关条件恒真 ⇒ 全局 max），
+    catalog B（未来生效、id 更大）会成为全局最新 ⇒ 到期 A 不被促进（返回 0）。
+    """
+    catalogA, _versionA = await _seed(sessionFactory, effectiveAt=_todayUtc())
+    catalogB, versionB = await _seed(
+        sessionFactory, effectiveAt=_todayUtc() + timedelta(days=30)
+    )
+    # 前提：B 的行 id 更大（成为全局最大）；TRUNCATE RESTART IDENTITY 保证。
+    async with sessionFactory() as session:
+        versions = (
+            await session.execute(
+                select(DocumentVersion.catalog_id, DocumentVersion.id).order_by(
+                    DocumentVersion.id
+                )
+            )
+        ).all()
+    assert versions[-1] == (catalogB, versionB)
+
+    jobIds = await promoteDueVersions(sessionFactory, now=_utcnow())
+    assert len(jobIds) == 1, "只应促进到期的 catalog A"
+    jobsA = await _loadJobs(sessionFactory, catalogA)
+    assert len(jobsA) == 1
+    assert jobsA[0].catalog_id == catalogA
+    assert jobsA[0].kind == "INDEX_ONLY"
+    assert await _loadJobs(sessionFactory, catalogB) == []
+
+
+def test_active_job_states_matches_api_constant():
+    """漂移守卫：服务层复制的活动态常量必须与 API 层逐字同值（仅测试比较）。"""
+    from app.api.v1 import document_jobs
+    from app.services import document_version_promotion_service as promotion
+
+    assert promotion.ACTIVE_JOB_STATES == document_jobs.ACTIVE_JOB_STATES

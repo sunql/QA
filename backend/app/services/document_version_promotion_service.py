@@ -81,15 +81,26 @@ async def promoteDueVersions(
     return created
 
 
-async def _isStillDue(session: AsyncSession, versionId: int, today: date) -> bool:
-    """事务内复核候选条件（防扫描后版本被删除/取代）。"""
+async def _isStillDue(
+    session: AsyncSession, versionId: int, catalogId: int, today: date
+) -> bool:
+    """事务内复核候选条件（防扫描后版本被删除/取代/被更新版本顶替）。"""
+    newest = aliased(DocumentVersion)
     row = (
         await session.execute(
             select(DocumentVersion.id).where(
                 DocumentVersion.id == versionId,
+                DocumentVersion.catalog_id == catalogId,
                 DocumentVersion.status == VERSION_STATUS_PENDING,
                 DocumentVersion.effective_at.is_not(None),
                 DocumentVersion.effective_at <= today,
+                DocumentVersion.id == (
+                    select(newest.id)
+                    .where(newest.catalog_id == DocumentVersion.catalog_id)
+                    .order_by(newest.id.desc())
+                    .limit(1)
+                    .scalar_subquery()
+                ),
             )
         )
     ).first()
@@ -138,7 +149,7 @@ async def _enqueueIfEligible(
     """单候选复核 + 登记。条件不满足或并发冲突 ⇒ ``None``。"""
     try:
         async with session_factory() as session:
-            if not await _isStillDue(session, versionId, now.date()):
+            if not await _isStillDue(session, versionId, catalogId, now.date()):
                 return None
             hasReadyRun = (
                 await session.execute(
@@ -168,9 +179,16 @@ async def _enqueueIfEligible(
                 jobId, catalogId, versionId,
             )
             return jobId
-    except IntegrityError:
-        # 并发：另一执行者已登记活动任务（uq_document_job_active_catalog）
-        logger.info("到期促进：并发已有活动任务，跳过 catalog=%s", catalogId)
+    except IntegrityError as exc:
+        # 只预期并发撞活动任务唯一索引；其他约束异常也要 warning 而非静默。
+        constraint = getattr(exc.orig, "constraint_name", None)
+        if constraint == "uq_document_job_active_catalog":
+            logger.info("到期促进：并发已有活动任务，跳过 catalog=%s", catalogId)
+        else:
+            logger.warning(
+                "到期促进：非预期 IntegrityError（constraint=%s）catalog=%s err=%r",
+                constraint, catalogId, exc,
+            )
         return None
     except Exception as exc:  # noqa: BLE001 —— 单候选失败不影响其他
         logger.warning("到期促进登记失败：version=%s err=%r", versionId, exc)

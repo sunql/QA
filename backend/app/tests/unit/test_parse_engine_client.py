@@ -12,6 +12,7 @@ from __future__ import annotations
 import base64
 import io
 import json
+import logging
 
 import httpx
 import pytest
@@ -157,6 +158,138 @@ def test_parse_pages_synthesizes_failed_for_missing_per_page_entry() -> None:
     assert result.perPage[0]["sourceMethod"] == "engine_ocr"
     assert result.perPage[1]["sourceMethod"] == "failed"
     assert result.perPage[1]["chars"] == 0
+
+
+# ---------------------------------------------------------------------------
+# 批 4b：/parse ``images`` 字段（旧 sidecar 无字段；坏条目丢弃不炸）
+# ---------------------------------------------------------------------------
+
+
+def test_parse_pages_missing_images_field_yields_empty_list() -> None:
+    """旧 sidecar 无 ``images`` 字段 ⇒ 空列表（向后兼容，不 KeyError）。"""
+
+    pdf = _makePdf(["甲"])
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "blocks": [],
+                "perPage": [],
+                "engine": "docling",
+                "ms": 1,
+                "warnings": [],
+            },
+        )
+
+    result = _run(
+        parsePages(
+            pdf,
+            [1],
+            "docling",
+            150,
+            url="http://parse-engine:8100",
+            pageTimeoutS=20,
+            docTimeoutS=600,
+            transport=httpx.MockTransport(handler),
+        )
+    )
+
+    assert result.images == []
+
+
+def test_parse_pages_images_not_list_raises_engine_unavailable() -> None:
+    """``images`` 非 list ⇒ 协议形状非法 ⇒ EngineUnavailableError。"""
+
+    pdf = _makePdf(["甲"])
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "blocks": [],
+                "perPage": [],
+                "images": "oops",
+                "engine": "docling",
+                "ms": 1,
+                "warnings": [],
+            },
+        )
+
+    with pytest.raises(EngineUnavailableError, match="images"):
+        _run(
+            parsePages(
+                pdf,
+                [1],
+                "docling",
+                150,
+                url="http://parse-engine:8100",
+                pageTimeoutS=20,
+                docTimeoutS=600,
+                transport=httpx.MockTransport(handler),
+            )
+        )
+
+
+def test_parse_pages_images_remap_and_drop_malformed(caplog) -> None:
+    """子集页→原页 remap；坏条目丢弃 + warning；畸形 bbox 置 None。"""
+
+    pdf = _makePdf(["一", "二", "三", "四", "五"])
+    b64 = base64.b64encode(b"fake-png").decode("ascii")
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "blocks": [],
+                "perPage": [],
+                "images": [
+                    # 合法：子集页 1/2 → 原页 2/5；bbox 归一为 float
+                    {"page": 1, "bbox": [0.1, 0.2, 0.3, 0.4], "image_b64": b64},
+                    {"page": 2, "bbox": None, "image_b64": b64},
+                    # 合法但 bbox 畸形 ⇒ 整条保留、bbox 置 None
+                    {"page": 1, "bbox": [0.1, 0.2], "image_b64": b64},
+                    {"page": 1, "bbox": ["x", 0, 0, 0], "image_b64": b64},
+                    # 非法条目 ⇒ 丢弃
+                    "not-a-dict",
+                    {"page": "1", "image_b64": b64},
+                    {"page": True, "image_b64": b64},
+                    {"page": 9, "image_b64": b64},
+                    {"page": 1, "image_b64": 123},
+                    {"page": 1, "image_b64": ""},
+                ],
+                "engine": "docling",
+                "ms": 1,
+                "warnings": [],
+            },
+        )
+
+    with caplog.at_level(logging.WARNING):
+        result = _run(
+            parsePages(
+                pdf,
+                [2, 5],
+                "docling",
+                150,
+                url="http://parse-engine:8100",
+                pageTimeoutS=20,
+                docTimeoutS=600,
+                transport=httpx.MockTransport(handler),
+            )
+        )
+
+    assert [image["page"] for image in result.images] == [2, 5, 2, 2]
+    assert result.images[0]["bbox"] == [0.1, 0.2, 0.3, 0.4]
+    assert result.images[1]["bbox"] is None
+    assert result.images[2]["bbox"] is None
+    assert result.images[3]["bbox"] is None
+
+    messages = [record.message for record in caplog.records]
+    assert any("not an object" in message for message in messages)
+    assert any("not an int" in message for message in messages)
+    assert any("not in the requested subset" in message for message in messages)
+    assert any("image_b64" in message for message in messages)
+    assert any("bbox" in message for message in messages)
 
 
 # ---------------------------------------------------------------------------

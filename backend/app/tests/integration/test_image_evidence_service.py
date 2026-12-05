@@ -244,3 +244,42 @@ async def test_persist_links_block_id_by_locator(client, factory):
         from app.domain.document_image_models import DocumentImageObject
         row = (await s.execute(select(DocumentImageObject))).scalars().one()
         assert row.block_id == "b_1_0001"
+
+
+# ---------------------------------------------------------------------------
+# 批 4b T5 复审：有图无文的可行动错误（未配置 OCR 引擎）
+# ---------------------------------------------------------------------------
+
+
+class _NoEngineSettings:
+    parseEngineUrl = ""
+    parsePageTimeoutS = 20.0
+
+
+async def test_image_doc_without_engine_raises_actionable(monkeypatch):
+    """独立图片 + 无 OCR 引擎 ⇒ ImageDocWithoutTextError（ValueError 子类）。"""
+
+    monkeypatch.setattr(svc, "putSourceObject", lambda key, data, mime: key)
+
+    with pytest.raises(svc.ImageDocWithoutTextError, match="OCR 引擎"):
+        await svc.runImagePipelineForDocument(
+            content=_png(), mimeType="image/png", filename="scan.png",
+            sidecarImages=[], blocks=[], settings=_NoEngineSettings(),
+        )
+
+
+async def test_image_doc_with_text_blocks_does_not_raise(monkeypatch):
+    """含文字文档即使图片 OCR SKIPPED 也照常通过（只对纯图片文档报错）。"""
+
+    from app.services.document_parser import TextBlock
+
+    monkeypatch.setattr(svc, "putSourceObject", lambda key, data, mime: key)
+
+    blocks, placements = await svc.runImagePipelineForDocument(
+        content=_png(), mimeType="image/png", filename="scan.png",
+        sidecarImages=[], blocks=[TextBlock("正文", 1, None, 1)],
+        settings=_NoEngineSettings(),
+    )
+    assert [block.text for block in blocks] == ["正文"]
+    assert len(placements) == 1
+    assert placements[0].ocrStatus == "SKIPPED"

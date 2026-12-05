@@ -21,6 +21,19 @@ IMAGE_SOURCE_IMAGE_DOC = "image_doc"
 _PNG_MIME = "image/png"
 _JPEG_MIME = "image/jpeg"
 
+#: 独立图片文档「有图无文」时的可行动错误（同步 422 / Worker ValueError）。
+IMAGE_DOC_NO_TEXT_MESSAGE = (
+    "图片文档未提取到文本：请配置 OCR 引擎（PARSE_ENGINE_URL）后重试"
+)
+
+
+class ImageDocWithoutTextError(ValueError):
+    """独立图片文档有图无文（通常未配置 OCR 引擎）。
+
+    继承 ``ValueError``：Worker 侧沿用既有失败语义（job 失败 + 可行动
+    message）；同步侧显式转 ``RagError``（422）。
+    """
+
 
 @dataclass(frozen=True)
 class ImageObject:
@@ -302,6 +315,74 @@ async def processImages(*, images: list[ImageObject], settings) -> ImageProcessi
             ocrStatus=status, ocrSkipReason=reason,
         ))
     return ImageProcessingResult(blocks=blocks, placements=placements)
+
+
+def imageDocWithoutExtractedText(images: list, blocks: list) -> bool:
+    """存在 ``image_doc`` 图片对象但零文本块 ⇒ 需要可行动错误。
+
+    仅独立图片文档触发：含文字的 PPT/PDF 即使图片 OCR SKIPPED 也照常成功
+    （它们的图片来源不是 ``image_doc``，且文字块非空）。
+    """
+    if blocks:
+        return False
+    return any(
+        getattr(image, "sourceKind", None) == IMAGE_SOURCE_IMAGE_DOC
+        for image in images
+    )
+
+
+async def collectAndProcessImages(
+    *, content: bytes, mimeType: str, filename: str,
+    sidecarImages: list[dict], blocks: list, settings,
+    documentId: str | None = None,
+) -> tuple[list, list, list]:
+    """文档级图片管线：collect + process + 块合并；失败只 warning，不阻塞。
+
+    返回 ``(imageObjects, mergedBlocks, placements)``。调用方须在空块检查
+    **之前**调用（纯图片文档 parse 返回 ``[]`` ⇒ 图片块是唯一内容）。
+    「有图无文」的判定留给调用方（``imageDocWithoutExtractedText``），因为
+    同步路径映射 RagError(422)、Worker 映射 ValueError。
+    媒体写入是内容寻址（同 sha ⇒ 同 key）：随后即使报错也无需回滚、无膨胀。
+    """
+    imageObjects: list = []
+    imagePlacements: list = []
+    mergedBlocks = list(blocks)
+    try:
+        imageObjects = collectImages(
+            content=content, mimeType=mimeType, filename=filename,
+            sidecarImages=sidecarImages,
+        )
+        imageResult = await processImages(images=imageObjects, settings=settings)
+        mergedBlocks = [*mergedBlocks, *imageResult.blocks]
+        imagePlacements = imageResult.placements
+    except Exception:  # noqa: BLE001 —— 图片链路失败不阻塞主流程
+        logger.warning(
+            "图片对象管线失败（文档继续）：documentId=%s filename=%s",
+            documentId, filename, exc_info=True,
+        )
+    return imageObjects, mergedBlocks, imagePlacements
+
+
+async def runImagePipelineForDocument(
+    *, content: bytes, mimeType: str, filename: str,
+    sidecarImages: list[dict], blocks: list, settings,
+    documentId: str | None = None,
+) -> tuple[list, list]:
+    """Worker / 同步路径共用的文档级接缝：并入图片块，返回 ``(blocks, placements)``。
+
+    管线自身失败只 warning（不阻塞有文字文档）；但**独立图片文档有图无文**
+    ⇒ 抛 :class:`ImageDocWithoutTextError`（ValueError 子类）。这是对「图片
+    链路失败不阻塞 job」的明确偏离：配置缺失重试也不会好，必须显式暴露。
+    """
+
+    imageObjects, mergedBlocks, placements = await collectAndProcessImages(
+        content=content, mimeType=mimeType, filename=filename,
+        sidecarImages=sidecarImages, blocks=blocks,
+        settings=settings, documentId=documentId,
+    )
+    if imageDocWithoutExtractedText(imageObjects, mergedBlocks):
+        raise ImageDocWithoutTextError(IMAGE_DOC_NO_TEXT_MESSAGE)
+    return mergedBlocks, placements
 
 
 async def persistImageObjects(session_factory, *, parseRunId: int,

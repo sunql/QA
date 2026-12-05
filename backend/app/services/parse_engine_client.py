@@ -139,6 +139,25 @@ def _remapPerPage(entry: object, subsetToOriginal: dict[int, int]) -> dict:
     return {**entry, "page": originalPage}
 
 
+def _normalizeImageBbox(value: object) -> list[float] | None:
+    """图片 bbox 归一：非 4 元素/非数值 ⇒ ``None``（畸形 bbox 不毁整档）。
+
+    ``persistParseRun`` 会对非空 bbox 做 ``float()``；若原样透传 ``"x"`` 这类
+    值，落盘会抛错并把整份文档判失败——这里提前丢弃畸形 bbox（warning）。
+    """
+
+    if value is None:
+        return None
+    if not isinstance(value, (list, tuple)) or len(value) != 4:
+        logger.warning("sidecar images[] bbox is not a 4-element array，set None")
+        return None
+    try:
+        return [float(item) for item in value]
+    except (TypeError, ValueError):
+        logger.warning("sidecar images[] bbox has non-numeric value，set None")
+        return None
+
+
 def _remapImageEntry(
     entry: object, subsetToOriginal: dict[int, int]
 ) -> dict | None:
@@ -146,6 +165,7 @@ def _remapImageEntry(
 
     校验口径：``page`` 必须是 int（bool 显式排除）且属于本次请求的子集页；
     ``image_b64`` 必须是非空 str（T4 的 ``collectImages`` 才可安全解码）。
+    ``bbox`` 畸形（非 4 元素/非数值）⇒ 置 ``None`` 而非丢弃整条。
     旧 sidecar 无 ``images`` 字段 ⇒ 调用方得到空列表（向后兼容）。
     """
 
@@ -167,7 +187,11 @@ def _remapImageEntry(
             subsetPage,
         )
         return None
-    return {**entry, "page": originalPage}
+    return {
+        **entry,
+        "page": originalPage,
+        "bbox": _normalizeImageBbox(entry.get("bbox")),
+    }
 
 
 def computeReadTimeoutS(*, pageTimeoutS: float, docTimeoutS: float) -> float:

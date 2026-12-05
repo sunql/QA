@@ -1466,3 +1466,66 @@ async def test_worker_image_pipeline_failure_does_not_fail_document(
     assert result == "succeeded"
     assert calls["n"] == 1, "Worker 必须驱动图片管线（否则本用例是假绿）"
     assert (await _loadJob(sessionFactory, jobId)).state == "SUCCEEDED"
+
+
+async def test_worker_image_pipeline_merges_block_and_persists_row(
+    sessionFactory: async_sessionmaker[AsyncSession],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """成功路径：图片块并入 blocks 且 ``document_image_object`` 行回填 block_id。
+
+    删除「块并入」或「persistImageObjects」任一处都会让本用例变红
+    （与上一条失败不阻塞用例互补）。
+    """
+
+    import io
+
+    from PIL import Image
+
+    from app.config import getSettings
+    from app.domain.document_image_models import DocumentImageObject
+    from app.services import image_evidence_service as imageModule
+    from app.services.document_parser import TextBlock
+
+    monkeypatch.setenv("PARSE_ENGINE_URL", "http://parse-engine:8100")
+    getSettings.cache_clear()
+    try:
+        catalogId, versionId = await _seedVersionedCatalog(sessionFactory)
+        await _addJob(sessionFactory, catalogId)
+        _stubPipelineDeps(monkeypatch, [], blocks=[TextBlock("正文", 1, None, 1)])
+
+        buffer = io.BytesIO()
+        Image.new("RGB", (120, 80), (1, 2, 3)).save(buffer, format="PNG")
+        imageObject = imageModule.ImageObject(
+            1, 1, None, buffer.getvalue(), "image/png", "image_doc"
+        )
+        monkeypatch.setattr(
+            imageModule, "collectImages", lambda **_kwargs: [imageObject]
+        )
+
+        async def _fakeOcr(imageBytes, **_kwargs):
+            return "图片文字"
+
+        monkeypatch.setattr(imageModule, "ocrImage", _fakeOcr)
+        monkeypatch.setattr(
+            imageModule, "putSourceObject", lambda key, data, mime: key
+        )
+
+        assert await runOnce(sessionFactory, workerId="worker-image-ok") == "succeeded"
+
+        runs = await _loadRuns(sessionFactory, versionId)
+        rows = await _loadBlocks(sessionFactory, runs[0].id)
+        imageRows = [row for row in rows if row.block_type == "image"]
+        assert len(imageRows) == 1
+        assert "图片文字" in imageRows[0].text
+
+        async with sessionFactory() as session:
+            images = (
+                await session.execute(select(DocumentImageObject))
+            ).scalars().all()
+        assert len(images) == 1
+        assert images[0].block_id == imageRows[0].block_id
+    finally:
+        getSettings.cache_clear()
+
+

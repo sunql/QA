@@ -738,13 +738,103 @@ versionId 拒绝（版本解析 WHERE 带 `id` + `catalog_id` 归属硬约束，
 - **v2 下 LLM prompt 每 chunk +~76 字符**（新增锚点字段进 `format_chunks_json`；控量需白名单裁字段，另批）。
 - `documents.py` 1113 行 / `schemas.py` 30 条基线 lint 债（既有债，非本批引入）。
 
+## 交付 4 批 4a：图谱试点（供应商—合同—条款，2026-12-05）
+
+**闭环**：合同发布链完成 → Worker 自动触达 LLM 按块抽取条款 → 候选落表（五态）→ 人工复核
+（admin + 四眼）→ **仅 ACCEPTED 入图** → `Contract-[HAS_CLAUSE]->Clause`，Clause 节点属性
+直接含 `versionId/pageNumber/blockIds/clauseType/amount/date/counterparty` ⇒ 追溯终点在图内，
+不靠跨库 join。
+
+### 删除语义修复（既有缺陷，T1）
+
+- 删文档补清 `document_entity_relation`（按**业务编号** `document_id`，**不是** catalog 自增 PK；
+  两者是不同序列，拿错会误删他人关联行——有专门键位碰撞测试）。
+- 补清 Neo4j 业务图孤儿：`Contract`（key=document_id，DETACH DELETE 连带 SIGNED 边）+ 批 4a 起
+  增清 `Clause`（按节点属性 `documentId`）。
+- 失败语义与 Milvus 同款：Neo4j 不可用 ⇒ warning + 审计 `_graphDeleteFailed`，不阻塞 DB 删除。
+- ⚠️ 测试环境隔离：`DOCUMENT_GRAPH_CLEANUP_ENABLED` 默认开（生产）；根 conftest 置 false
+  （unit/services 无 Neo4j 隔离夹具，会打本机 7687）；integration per-test 置 1（URI 已钉测试实例）。
+  开关**调用时读 env**（`getSettings` 是 lru_cache，conftest 覆盖读不到）。
+
+### 本体种子（T2）
+
+`backend/scripts/seed_contract_ontology.py`：Contract / Clause 两类 + Clause 8 属性
+（clause_no/clause_type/title/content/amount/effective_date/counterparty/page_number）。
+走 `OntologyService.createClass/createProperty`（audit + id_mapping）⇒ `syncMissingGraph` 补图；
+按 `class_name` / `(class_id, property_name)` 幂等；`sync_embedding=False`（避免逐条向量同步抢 flush 令牌）。
+两各类均不设 `source_table`（事实来自文档抽取，不进 NL2SQL 渲染）。
+
+### 候选域（T3，迁移 0192）
+
+`contract_clause_candidate`：五态 `CANDIDATE/NEEDS_EVIDENCE/ACCEPTED/REJECTED/MERGED`；
+`evidence_refs` 非空 CHECK（0166 口径）；`confidence` [0,1]；`block_ids` JSONB 数组；
+`extracted_by`（四眼对照）+ `reviewed_by/reviewed_time`；幂等表达式唯一索引
+`(version_id, COALESCE(clause_no,''), content_hash)`——普通 UNIQUE 会把 NULL 当互不相等。
+FK 挂 catalog/version（RESTRICT）⇒ `deleteDocument` 删除序含候选（先候选后版本）。
+
+### LLM 抽取（T4）
+
+- 触发：`_executePipeline` 在 `verifyAndPublishIndexRun` 之后调 `runContractClauseExtractionGuarded`；
+  **失败只 warning，不阻塞管线**；仅 `document_type == "CONTRACT"` 且指针非空且该版本无候选才调 LLM。
+- prompt 纯函数模块 `contract_clause_prompt.py`（块文本 `wrapUntrusted(DOCUMENT_CONTEXT)`）；
+  后端校验锚点：`blockIds` 非空 ⊆ 输入块集合；有页码块要求 pageNumber 命中；**全无页码块（DOCX/XLSX）**
+  ⇒ 接受锚点、`pageNumber=NULL`、强制 `NEEDS_EVIDENCE`（缺页不是幻觉）。
+- 低置信/缺置信 ⇒ NEEDS_EVIDENCE（阈值 0.6）；幻觉锚点整条丢弃（rejected）。
+- **Token 记账红线**：`TokenUsageService.recordUsage(purpose="contract_clause_extract")` 在解析响应
+  **之前**提交（钱先记账）；`session_id=contract-extract:{catalogId}`。
+
+### 复核 API + 入图（T5）
+
+- `GET /api/v1/contract-clauses`（admin，`{rows,total}`，limit/offset）；`POST /{id}/review`
+  `{decision: ACCEPT|REJECT, note?}`（admin）。
+- 状态机：仅 CANDIDATE/NEEDS_EVIDENCE 可决策；ACCEPTED 再 ACCEPT 幂等；终态不可逆（409）。
+- 四眼：`reviewed_by != extracted_by`；`extracted_by` 为 NULL ⇒ 一律拒绝复核。
+- ACCEPT 顺序：**先写图 → 再 commit DB**；图写失败 ⇒ DB 不变；commit 失败 ⇒ best-effort 补偿
+  删除**本次新建**的 Clause（预存在节点不删——幂等重确认不得误删既有证据）。
+- Clause key=`{document_id}:{clause_no or candidate.id}`；边属性 `{evidenceHash, versionId}`。
+
+### 引用桥接（T6）
+
+GRAPH 路新增条款证据：`listClauseNodes`（白名单 label，LIMIT 夹 1..1000）→ `matchTerms` 打分 →
+**ACL + `ai_context_enabled` 双闸 fail-closed**（catalog 行缺失/密级未知/超范围/AI 上下文关闭 ⇒ 丢弃）→
+`kind="CLAUSE"`、`source=LIVE`、`sourceRef(object="Clause", recordKey=节点 key, documentId, page)`。
+Neo4j/DB 异常 ⇒ warning 跳过，路由不失败；总条目不超 topK。
+
+### 前端（T7）
+
+`/contract-clauses` 复核页：列表（条款号/标题/类型/页码/置信/状态）+ 状态过滤 + 分页模板
+（`useTablePagination({serverTotal})`）+ 确认/拒绝（仅 admin）；原文按钮用
+`fetchDocumentSource(evidenceRefs[0].documentId, "inline", versionId)` 直调 `/source?versionId=`
+（**不用 `/preview`**——302 丢 query）。菜单挂 `section.foundation`，i18n 双语。
+
+### 批 4a 冒烟实证（2026-12-05）
+
+真实栈（重建 backend/worker/frontend 镜像 + 迁移 0192）+ 2 页中文采购合同 PDF（供应商/金额/8 条条款）：
+- 上传 → job SUCCEEDED、index_run VERIFIED（version 86 / parse_run 71）→ **17 条候选**（deepseek-flash，
+  页码/块链/证据齐全）；
+- ACCEPT 条款 2.3 ⇒ Neo4j `Clause{key=HT-...:2.3}` 属性 versionId=86/pageNumber=1/blockIds/counterparty，
+  `Contract-[HAS_CLAUSE]->Clause` 边在；邻接 API 返回该 Clause 节点；
+- REJECT ⇒ REJECTED 且不入图；终态再决策 409；四眼与匿名 401/403 由集成测试覆盖；
+- 删文档 ⇒ catalog 行、候选行、关联行 0；Neo4j Clause/Contract/出边 0。
+- A5（v2 + `--corpus-only`）：0.9877 / 1.0 / 0.9839 / 1.0 / 1.0 —— **逐项等于基线**，零退步。
+
+### 已知挂账（批 4b / 后续）
+
+- PPT 图片提取 / OCR 通用化 / PDF 扫描页图片对象（批 4b）。
+- 音视频（排除）。
+- 跨版本条款合并/共指（事实节点文档私有）。
+- `listClauseNodes` 无 ORDER BY（试点小集；规模上来需按域收窄/分页）。
+- 邻接/遍历 API 节点 DTO 未暴露图节点属性（图内属性已在 Neo4j；如需 API 直达另批加性扩展）。
+- 零候选重索引会再次调用 LLM（试点已知成本；未做负缓存）。
+- 并发同 `clauseGraphKey` 的发布/补偿竞态（既有类问题，SELECT FOR UPDATE 只锁同一候选行）。
+
 ## 明确不做 / 后续
 
 Milvus 工步/缺陷/检验片段与问答闭环（2b-iii-c）、发布确认与业务生效日期校验、LLM 辅助版式/字段
 识别、OFD/印章/邮件（盲区 ★）、完整复核工作台（批量队列/多文档/权限分级）、BIFF8 原生绘图提取器、
-大表行段切块、CANDIDATE 自动过期、MinerU 第三候选、B4 样板去重（批 3 后）、C1 合同要素抽取
-（批 4 前置）、复核门控主链（2b/3 演进）、v1 集合下线与双读迁移收尾（批 3c/后续——v1/v2 双写
-维持至 v2 观察期结束，v1 删除不在本批）。
+大表行段切块、CANDIDATE 自动过期、MinerU 第三候选、B4 样板去重（批 3 后）、复核门控主链
+（2b/3 演进）、v1 集合下线与双读迁移收尾（批 3c/后续——v1/v2 双写维持至 v2 观察期结束，v1 删除
+不在本批）。批 4a 已交付 C1 合同条款抽取试点；批 4b 承接多模态（PPT 图片/OCR 通用化/扫描页图片）。
 
 ## 关联
 

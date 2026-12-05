@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import base64
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from app.infrastructure.object_storage import putSourceObject  # noqa: F401 —— T4 落盘/测试 monkeypatch 用
 from app.services.document_parser import TextBlock  # noqa: F401 —— T4 产块/测试 monkeypatch 用
@@ -109,3 +109,192 @@ def collectImages(
             sourceKind=IMAGE_SOURCE_IMAGE_DOC,
         )]
     return []
+
+
+#: 单文档 OCR 调用上限：超出的图片只落证据行，不产 OCR 块。
+MAX_OCR_IMAGES_PER_DOC = 50
+#: 最小边像素；低于此尺寸视为图标/装饰，不送 OCR。
+MIN_IMAGE_EDGE_PX = 64
+_OCR_PREFIX = "[OCR] "
+_MEDIA_PREFIX = "media"
+_MIME_EXT = {"image/png": "png", "image/jpeg": "jpg"}
+
+
+@dataclass(frozen=True)
+class ImagePlacement:
+    """一张图片放置的待落库快照（一次 processImages 产出一行）。"""
+
+    pageNumber: int
+    objectOrdinal: int
+    sourceKind: str
+    bbox: list[float] | None
+    mediaKey: str | None
+    mediaSha256: str
+    mediaSize: int
+    mediaMime: str
+    ocrText: str | None
+    ocrStatus: str
+    ocrSkipReason: str | None
+
+
+@dataclass(frozen=True)
+class ImageProcessingResult:
+    """processImages 产物：待落盘文本块 + 待落表放置行。"""
+
+    blocks: list = field(default_factory=list)       # TextBlock
+    placements: list = field(default_factory=list)   # ImagePlacement
+
+
+@dataclass
+class _OcrState:
+    """单次 processImages 内的去重/预算/熔断状态（局部，不外泄）。"""
+
+    engineConfigured: bool
+    engineDown: bool = False
+    ocrCalls: int = 0
+    bySha: dict[str, str | None] = field(default_factory=dict)
+
+
+def _sha256(data: bytes) -> str:
+    import hashlib
+
+    return hashlib.sha256(data).hexdigest()
+
+
+def _edgeSize(data: bytes) -> tuple[int, int] | None:
+    import io
+
+    from PIL import Image
+
+    try:
+        with Image.open(io.BytesIO(data)) as image:
+            return image.size
+    except Exception:  # noqa: BLE001 —— 坏图按跳过处理
+        return None
+
+
+def _storeMedia(data: bytes, mime: str, sha: str) -> str | None:
+    ext = _MIME_EXT.get(mime, "bin")
+    key = f"{_MEDIA_PREFIX}/{sha}.{ext}"
+    try:
+        putSourceObject(key, data, mime)
+        return key
+    except Exception as exc:  # noqa: BLE001 —— 存储失败不毁证据
+        logger.warning("图片对象存储失败（sha=%s）：%r", sha, exc)
+        return None
+
+
+async def _resolveOcr(
+    obj: ImageObject, sha: str, dims: tuple[int, int] | None,
+    settings, state: _OcrState,
+) -> tuple[str, str | None, str | None]:
+    """单图 OCR 决策：返回 (status, skipReason, text)。
+
+    失败语义分层：引擎级不可达 ⇒ 熔断剩余；单图失败 ⇒ 仅该图 FAILED。
+    """
+    if not state.engineConfigured:
+        return "SKIPPED", "no_engine", None
+    if dims is not None and min(dims) < MIN_IMAGE_EDGE_PX:
+        return "SKIPPED", "too_small", None
+    if state.engineDown:
+        return "SKIPPED", "engine_unavailable", None
+    if sha in state.bySha:
+        return "DONE", None, state.bySha[sha]
+    if state.ocrCalls >= MAX_OCR_IMAGES_PER_DOC:
+        return "SKIPPED", "budget", None
+    state.ocrCalls += 1
+    try:
+        text = await ocrImage(
+            obj.imageBytes, url=settings.parseEngineUrl,
+            timeoutS=settings.parsePageTimeoutS,
+        )
+        state.bySha[sha] = text
+        return "DONE", None, text
+    except EngineUnavailableError as exc:
+        state.engineDown = True
+        logger.warning("图片 OCR 引擎不可达，熔断剩余图片：%r", exc)
+        return "SKIPPED", "engine_unavailable", None
+    except OcrImageError as exc:
+        logger.warning("图片 OCR 失败（sha=%s）：%r", sha, exc)
+        return "FAILED", "ocr_failed", None
+    except Exception as exc:  # noqa: BLE001 —— OCR 失败不毁文档
+        logger.warning("图片 OCR 异常（sha=%s）：%r", sha, exc)
+        return "FAILED", "ocr_failed", None
+
+
+def _imageBlock(obj: ImageObject, text: str, sha: str) -> TextBlock:
+    return TextBlock(
+        text=_OCR_PREFIX + text,
+        page_number=obj.pageNumber,
+        section_name=None,
+        paragraph_no=None,
+        block_type="image",
+        bbox=tuple(obj.bbox) if obj.bbox else None,
+        locator={
+            "imageSourceKind": obj.sourceKind,
+            "imageOrdinal": obj.objectOrdinal,
+            "imageSha256": sha,
+        },
+    )
+
+
+async def processImages(*, images: list[ImageObject], settings) -> ImageProcessingResult:
+    """去重 OCR + 预算 + 存储 + 产块；不落表（落表在 persistImageObjects）。"""
+    blocks: list = []
+    placements: list[ImagePlacement] = []
+    state = _OcrState(engineConfigured=bool(getattr(settings, "parseEngineUrl", "")))
+
+    for obj in images:
+        sha = _sha256(obj.imageBytes)
+        dims = _edgeSize(obj.imageBytes)
+        mediaKey = _storeMedia(obj.imageBytes, obj.mime, sha)
+        status, reason, text = await _resolveOcr(obj, sha, dims, settings, state)
+
+        if status == "DONE" and text:
+            blocks.append(_imageBlock(obj, text, sha))
+        placements.append(ImagePlacement(
+            pageNumber=obj.pageNumber, objectOrdinal=obj.objectOrdinal,
+            sourceKind=obj.sourceKind, bbox=obj.bbox, mediaKey=mediaKey,
+            mediaSha256=sha, mediaSize=len(obj.imageBytes), mediaMime=obj.mime,
+            ocrText=text if status == "DONE" else None,
+            ocrStatus=status, ocrSkipReason=reason,
+        ))
+    return ImageProcessingResult(blocks=blocks, placements=placements)
+
+
+async def persistImageObjects(session_factory, *, parseRunId: int,
+                              versionId: int, placements: list[ImagePlacement]) -> int:
+    """落表；按 (page, imageOrdinal) 从块 locator 回填 block_id。"""
+    from sqlalchemy import select
+
+    from app.domain.document_image_models import DocumentImageObject
+    from app.domain.document_pipeline_models import DocumentBlock
+
+    if not placements:
+        return 0
+    async with session_factory() as session:
+        rows = (await session.execute(
+            select(DocumentBlock.block_id, DocumentBlock.locator).where(
+                DocumentBlock.parse_run_id == parseRunId,
+                DocumentBlock.block_type == "image",
+            )
+        )).all()
+        blockByPlacement = {}
+        for blockId, locator in rows:
+            if not isinstance(locator, dict):
+                continue
+            key = (locator.get("page"), locator.get("imageOrdinal"))
+            blockByPlacement[key] = blockId
+        for item in placements:
+            session.add(DocumentImageObject(
+                version_id=versionId, parse_run_id=parseRunId,
+                block_id=blockByPlacement.get((item.pageNumber, item.objectOrdinal)),
+                page_number=item.pageNumber, object_ordinal=item.objectOrdinal,
+                source_kind=item.sourceKind, bbox=item.bbox,
+                media_key=item.mediaKey, media_sha256=item.mediaSha256,
+                media_size=item.mediaSize, media_mime=item.mediaMime,
+                ocr_text=item.ocrText, ocr_status=item.ocrStatus,
+                ocr_skip_reason=item.ocrSkipReason,
+            ))
+        await session.commit()
+        return len(placements)

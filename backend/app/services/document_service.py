@@ -6,7 +6,9 @@ document_id 业务唯一；storage_url / content_hash 可选（文件上传后�
 
 from __future__ import annotations
 
+import asyncio
 import logging
+import os
 
 from fastapi import HTTPException, status
 from sqlalchemy import delete, func, select, update
@@ -59,6 +61,25 @@ _MAX_LIMIT = 1000
 #: 的 chunk 数远低于该值，单次 query 即可取全 run 清单）
 _V2_SHADOW_QUERY_LIMIT = 16384
 
+#: 删文档时清业务图孤儿（Contract 节点 + SIGNED 边）的开关（env 杀闸）。
+#: 默认开 = 生产行为（文档没了，图里不能留着合同节点 = 悬空引用）。
+#:
+#: ⚠️ **调用时**读 env（不走 ``getSettings``）：``getSettings`` 是 ``lru_cache``，
+#: 其 Settings 对象在测试 conftest 写 env **之前**就固化了 ⇒ 走 Settings 读不到
+#: conftest 的覆盖值（实测：``KPI_SYNC_ENABLED=false`` 在设了
+#: ``TEST_DATABASE_URL`` 时永远读不到）。照 ``chat_document_context._flagOn``
+#: 的同款做法。
+_GRAPH_CLEANUP_ENV = "DOCUMENT_GRAPH_CLEANUP_ENABLED"
+
+
+def _graphCleanupEnabled() -> bool:
+    """图侧清理开关（``DOCUMENT_GRAPH_CLEANUP_ENABLED``，默认开）。"""
+    return os.environ.get(_GRAPH_CLEANUP_ENV, "1").strip().lower() not in {
+        "0",
+        "false",
+        "no",
+    }
+
 
 def _deleteV2ShadowChunks(documentId: str) -> None:
     """删除该文档在 v2 影子集合的全部记录（按 index_run 逐批清，批 3b Task 6）。
@@ -97,6 +118,50 @@ def _deleteV2ShadowChunks(documentId: str) -> None:
     )
     for runId in runIds:
         deleteDocumentChunksV2ByRun(runId)
+
+
+async def _deleteGraphContracts(documentId: str) -> None:
+    """删除该文档在 Neo4j 业务图中的 Contract 节点（连带其 SIGNED 等边）。
+
+    图侧写路径复用既有实现（不新造客户端、不绕白名单）：
+    ``GraphRelationService.deleteContractNodes`` → ``neo4j_client``
+    ``deleteBusinessEntityNode``（label 走 ``BUSINESS_ENTITY_LABELS`` 白名单）。
+
+    Contract 节点的 key == 文档业务编号 ⇒ 按 key 精确删除，不误删他人文档。
+
+    Neo4j 驱动是同步 API ⇒ 用 ``asyncio.to_thread`` 包装，避免阻塞事件循环
+    （照 graph_traversal_service 的同款约定）。
+
+    **开关** ``DOCUMENT_GRAPH_CLEANUP_ENABLED``（默认开 = 生产行为）：
+    关闭 ⇒ 完全不碰 Neo4j（直接返回）。
+
+    ⚠️ 为什么读 ``os.environ`` 而不用 ``getSettings()``：**``getSettings`` 是
+    ``lru_cache``**，其 Settings 对象在 ``app/tests/conftest.py`` 写 env **之前**
+    就被固化（实测：``KPI_SYNC_ENABLED=false`` 在设了 ``TEST_DATABASE_URL`` 时
+    永远读不到）。同理 Neo4j URI 隔离也靠 env + ``getSettings.cache_clear()``
+    才生效 ⇒ 本开关必须**调用时**读 env 才可靠（照 chat_document_context 的
+    ``_flagOn`` 同款做法）。
+
+    ⚠️ **为什么需要这个开关**：unit/ 与 services/ 作用域没有 Neo4j 隔离夹具
+    ⇒ 被测代码连的是 **app 侧配置**（``settings.neo4jUri`` 默认 =
+    ``bolt://localhost:7687`` = 本机生产实例）。而 ``deleteDocument`` 现在会
+    写图 ⇒ 不关就有「拿生产图谱当靶子删」的风险（2026-10-03 事故同款：
+    夹具连测试实例、被测代码连生产）。integration/ 作用域用 per-test
+    monkeypatch 打开（那里 app 侧 URI 已钉到测试实例，见 isolateNeo4jEnv）。
+
+    失败由调用方兜住（warning 不阻塞 DB 删除）——本函数不吞异常。
+    """
+    if not _graphCleanupEnabled():
+        logger.debug(
+            "图侧清理开关关闭，跳过 Neo4j Contract 节点清理（document_id=%s）",
+            documentId,
+        )
+        return
+
+    from app.services.graph_relation_service import GraphRelationService
+
+    service = GraphRelationService()
+    await asyncio.to_thread(service.deleteContractNodes, documentId)
 
 # document_catalog 上两把「唯一锁」的约束名，用于在 IntegrityError 里区分**哪把
 # 被撞了**。直接读 ``str(exc.orig)``：PG 唯一违例消息会带
@@ -348,12 +413,19 @@ class DocumentService:
     async def deleteDocument(
         self, session: AsyncSession, id: int, actor: CurrentUser
     ) -> None:
-        """删除文档：DB 行 + 关联（CASCADE）**+ Milvus 向量 chunk（v1 + v2 影子）**。
+        """删除文档：DB 行 + 关联（CASCADE）**+ Milvus 向量 chunk（v1 + v2 影子）**
+        **+ 文档-实体关联行 + Neo4j 业务图孤儿**。
 
         ⚠️ 向量必须一起删：只删 DB 行会让已删除文档的 chunk 继续被 RAG 检索到
         （知识泄漏 + 检索结果指向不存在的文档）。Milvus 不可用时**不阻断删除**
         （元数据是权威），但会记 ERROR 日志与审计标记 `vectorsDeleteFailed`。
         v2 影子按该文档全部 index_run 清（含 DB 无行的哨兵 run，批 3b Task 6）。
+
+        ⚠️ 图侧孤儿同清（批 4a Task 1，既有缺陷修复）：删文档后图里若还留着
+        该文档的 Contract 节点（key=document_id）与其 SIGNED 边，检索/推理会
+        引用到已不存在的合同。Neo4j 不可用时**不阻断删除**（与 Milvus 同款
+        影子侧失败语义：影子失败不毁主流程），记 warning + 审计标记
+        `graphDeleteFailed`。
         """
         entity = await self.getDocument(session, id)
         before_state = _entity_to_dict(entity)
@@ -371,6 +443,20 @@ class DocumentService:
                 "删除文档时清理 Milvus 向量失败（document_id=%s，向量可能残留）",
                 entity.document_id,
             )
+        # 批 4a Task 1：图侧孤儿清理。与 Milvus 同款语义 —— **先清影子侧**：
+        # 若后续 DB 删除失败，落差是「元数据在、图节点没了」（可重放
+        # seedGraphRelations 重建），反之则是「元数据没了、图里还有合同」
+        # （孤儿不可自动回收）。Neo4j 失败只 warning，不阻塞 DB 删除。
+        graphDeleteFailed = False
+        try:
+            await _deleteGraphContracts(entity.document_id)
+        except Exception:  # noqa: BLE001 - 图库不可用不阻断元数据删除
+            graphDeleteFailed = True
+            logger.warning(
+                "删除文档时清理 Neo4j 业务图节点失败（document_id=%s，图谱可能残留孤儿节点）",
+                entity.document_id,
+                exc_info=True,
+            )
         await _audit.record(
             session,
             entity_type="document_catalog",
@@ -379,12 +465,15 @@ class DocumentService:
             actor=actor.userId,
             actor_departments=actor.departments,
             before=(
-                {**before_state, "_vectorsDeleteFailed": True}
-                if vectorsDeleteFailed
-                else before_state
+                {
+                    **before_state,
+                    **({"_vectorsDeleteFailed": True} if vectorsDeleteFailed else {}),
+                    **({"_graphDeleteFailed": True} if graphDeleteFailed else {}),
+                }
             ),
             # DELETE 审计契约要求 after=None（test_document_audit 钉住）；
-            # 向量清理失败标记挂在 before 的 `_vectorsDeleteFailed` 上，不破坏契约。
+            # 向量/图谱清理失败标记挂在 before 的 `_vectorsDeleteFailed` /
+            # `_graphDeleteFailed` 上，不破坏契约。
         )
         # ⚠️ 必须先清发布指针再删版本行：`document_catalog.published_version_id`
         # → `document_version.id` 的 FK 是 **NO ACTION**（0176）。catalog 指针仍
@@ -407,6 +496,19 @@ class DocumentService:
         await session.execute(
             delete(DocumentProcessingJob).where(
                 DocumentProcessingJob.catalog_id == entity.id
+            )
+        )
+        # 批 4a Task 1：清文档-实体关联行（既有缺陷）。⚠️
+        # `document_entity_relation.document_id` 存的是**业务编号**（DOC-xxx，
+        # String(50)）—— 不是 `document_catalog.id`（自增 PK）⇒ 必须用
+        # `entity.document_id` 比，拿 catalog.id 比会一行都删不掉。
+        # 该表 0164 已去掉 entity_type 外键、无 FK 级联 ⇒ 删 catalog 不会带走
+        # 关联行 ⇒ 不显式清就留下「文档已删、关联行还在」的孤儿（后续证据节点
+        # 会按关联行反查文档 ⇒ 指向不存在的文档）。位置在版本行删除**之前**
+        # （与既有删除序一致：子表先于父表）。
+        await session.execute(
+            delete(DocumentEntityRelation).where(
+                DocumentEntityRelation.document_id == entity.document_id
             )
         )
         # 批 2a：解析产物级联删。⚠️ `version_id` 是 `document_version` 的 PK（与

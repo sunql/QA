@@ -871,6 +871,29 @@ def deleteBusinessGraph() -> int:
         return int(record["deleted"])
 
 
+def deleteBusinessEntityNode(label: str, key: str) -> int:
+    """按 label + key 删除业务实体节点（**DETACH DELETE** ⇒ 连带其全部关系）。
+
+    label 走 ``BUSINESS_ENTITY_LABELS`` 白名单（CQL 标签不可参数化，防注入）——
+    与 ``upsertBusinessEntityNode`` / ``linkBusinessRelation`` 同一套白名单。
+
+    用途：删文档时清该文档在业务子图里的 Contract 节点（连带其 SIGNED 边），
+    避免留下「文档已删、图里还有合同」的孤儿（批 4a Task 1）。
+
+    返回被删除的节点数（0 = 图里本就没有该节点，幂等）。
+    """
+    _assertBusinessLabel(label)
+    driver = getDriver()
+    cql = f"""
+        MATCH (b:BusinessEntity:{label} {{key: $key}})
+        DETACH DELETE b
+        RETURN count(b) AS deleted
+    """
+    with driver.session() as session:
+        [record] = session.run(cql, key=key)
+        return int(record["deleted"])
+
+
 def countBusinessNodes() -> int:
     """业务实体节点总数（含 Contract 等文档实体）。"""
     driver = getDriver()

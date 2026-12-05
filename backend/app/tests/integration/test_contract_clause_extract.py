@@ -1,0 +1,450 @@
+"""LLM 条款抽取管线（批 4a Task 4）：真实 PG + 注入假 LLM 客户端。
+
+钉住七件事：
+
+1. **只抽 CONTRACT**：非合同文档 ⇒ ``skipped=NOT_CONTRACT``，一次 LLM 都不调；
+2. **只抽已发布版本**：``published_index_run_id`` 为空 ⇒ ``skipped=NOT_PUBLISHED``；
+3. **幂等**：同版本重跑 ⇒ ``skipped=ALREADY_EXTRACTED``、候选数不变、LLM 只调一次；
+4. **锚点幻觉拒绝**：blockIds 不在输入块集合 / pageNumber 与所引块页码不符 ⇒
+   该条 rejected 且不落表，合法条目照常落表；
+5. **字段齐全**：pageNumber / blockIds / versionId / evidence_refs / llm_model /
+   extracted_by / status / content_hash；
+6. **Token 记账**：成功与「回复解析失败」两种路径都写 ``session_token_usage``
+   （purpose=contract_clause_extract，token/cost 与响应一致）；
+7. **失败不阻塞管线**：守卫包装器吞异常返回 None；服务直调抛领域异常。
+
+⚠️ 本文件不联网：所有 LLM 都由 ``_FakeLlm`` 注入。
+"""
+
+from __future__ import annotations
+
+import json
+from decimal import Decimal
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+from sqlalchemy import func, select
+
+from app.domain.contract_clause_models import ContractClauseCandidate
+from app.domain.document_index_models import DocumentIndexRun
+from app.domain.document_pipeline_models import (
+    DocumentBlock,
+    DocumentParseRun,
+    DocumentVersion,
+)
+from app.domain.exceptions import LlmClientError, ValidationError
+from app.domain.models import DocumentCatalog, LlmConfig, SessionTokenUsage
+from app.infrastructure import database as dbModule
+from app.infrastructure.llm.base_client import LlmMessage, LlmResponse
+from app.services.contract_clause_service import (
+    extractContractClauses,
+    runContractClauseExtractionGuarded,
+)
+
+_MODEL_NAME = "contract-fake-model"
+_PROMPT_TOKENS = 100
+_COMPLETION_TOKENS = 20
+# 0.003/1k input + 0.006/1k output ⇒ 100*0.003/1000 + 20*0.006/1000
+_EXPECTED_COST = Decimal("0.000420")
+
+
+class _FakeLlm:
+    """记录调用次数的最小 LLM 替身（可注入异常）。"""
+
+    def __init__(
+        self,
+        content: str,
+        *,
+        error: Exception | None = None,
+        modelName: str = _MODEL_NAME,
+    ) -> None:
+        self.content = content
+        self.error = error
+        self.modelName = modelName
+        self.calls: list[list[LlmMessage]] = []
+        self.kwargs: list[dict[str, Any]] = []
+
+    async def complete(self, messages: list[LlmMessage], **kwargs: Any) -> LlmResponse:
+        self.calls.append(messages)
+        self.kwargs.append(kwargs)
+        if self.error is not None:
+            raise self.error
+        return LlmResponse(
+            content=self.content,
+            modelName=self.modelName,
+            promptTokens=_PROMPT_TOKENS,
+            completionTokens=_COMPLETION_TOKENS,
+            totalTokens=_PROMPT_TOKENS + _COMPLETION_TOKENS,
+        )
+
+
+def _clause(**overrides: Any) -> dict[str, Any]:
+    clause: dict[str, Any] = {
+        "clauseNo": "5.2",
+        "clauseType": "payment",
+        "title": "付款条款",
+        "content": "买方应在验收后 30 日内支付货款。",
+        "amount": "人民币 100 万元",
+        "effectiveDate": "2026-01-01",
+        "counterparty": "测试供应商",
+        "confidence": 0.9,
+        "blockIds": ["b_1_0001"],
+        "pageNumber": 1,
+    }
+    clause.update(overrides)
+    return clause
+
+
+def _response(*clauses: dict[str, Any]) -> str:
+    return json.dumps({"clauses": list(clauses)}, ensure_ascii=False)
+
+
+async def _seedLlmConfig(factory: Any) -> int:
+    async with factory() as session:
+        config = LlmConfig(
+            model_name=_MODEL_NAME,
+            provider="openai",
+            cost_per_1k_input=Decimal("0.003"),
+            cost_per_1k_output=Decimal("0.006"),
+            is_active=True,
+        )
+        session.add(config)
+        await session.commit()
+        return config.id
+
+
+async def _seedDocument(
+    factory: Any,
+    *,
+    documentId: str = "DOC-CLAUSE-EXTRACT",
+    documentType: str = "CONTRACT",
+    published: bool = True,
+    withParseRun: bool = True,
+    blocks: list[tuple[str, int, str]] | None = None,
+) -> SimpleNamespace:
+    """直插 catalog/version/parse_run/blocks/index_run（真实 PG）。"""
+    blockSpecs = blocks or [
+        ("b_1_0001", 1, "5.2 买方应在验收后 30 日内支付货款。"),
+        ("b_1_0002", 2, "6.1 卖方应在合同签署后交付全部货物。"),
+    ]
+    async with factory() as session:
+        catalog = DocumentCatalog(
+            document_id=documentId,
+            document_name=f"{documentId}.pdf",
+            document_type=documentType,
+        )
+        session.add(catalog)
+        await session.flush()
+
+        version = DocumentVersion(
+            catalog_id=catalog.id,
+            version_no=1,
+            version_label="v1.0",
+            source_key=f"s3://qa-knowledge-sources/{documentId}.pdf",
+            status="PUBLISHED",
+        )
+        session.add(version)
+        await session.flush()
+
+        parseRun = DocumentParseRun(
+            version_id=version.id,
+            run_no=1,
+            parser_name="contract-clause-test",
+            parser_config_hash="contract-clause-test-hash",
+            quality_status="READY",
+            block_count=len(blockSpecs),
+        )
+        session.add(parseRun)
+        await session.flush()
+
+        session.add_all(
+            [
+                DocumentBlock(
+                    parse_run_id=parseRun.id,
+                    block_no=position,
+                    block_id=blockId,
+                    block_type="text",
+                    text=text,
+                    original_text=text,
+                    locator={"page": page, "paragraphNo": position},
+                )
+                for position, (blockId, page, text) in enumerate(blockSpecs, start=1)
+            ]
+        )
+
+        indexRun = DocumentIndexRun(
+            version_id=version.id,
+            parse_run_id=parseRun.id if withParseRun else None,
+            run_no=1,
+            model_id="contract-clause-test",
+            chunk_profile="contract-clause-test",
+            expected_count=1,
+            written_count=1,
+            state="VERIFIED",
+        )
+        session.add(indexRun)
+        await session.flush()
+
+        if published:
+            catalog.published_index_run_id = indexRun.id
+
+        await session.commit()
+        return SimpleNamespace(
+            catalogId=catalog.id,
+            versionId=version.id,
+            parseRunId=parseRun.id,
+            indexRunId=indexRun.id,
+            documentId=documentId,
+        )
+
+
+@pytest.fixture
+def factory(client: Any) -> Any:
+    """真实 PG（client 夹具负责 TRUNCATE + 引擎替换）。"""
+    return dbModule.getSessionFactory()
+
+
+async def _candidates(factory: Any, versionId: int) -> list[ContractClauseCandidate]:
+    async with factory() as session:
+        return list(
+            (
+                await session.execute(
+                    select(ContractClauseCandidate)
+                    .where(ContractClauseCandidate.version_id == versionId)
+                    .order_by(ContractClauseCandidate.id)
+                )
+            )
+            .scalars()
+            .all()
+        )
+
+
+# ---------------------------------------------------------------------------
+# 前置守卫
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.integration
+async def test_non_contract_document_is_skipped_without_llm_call(client: Any, factory: Any) -> None:
+    """非 CONTRACT ⇒ skipped=NOT_CONTRACT，LLM 调用 0 次。"""
+    doc = await _seedDocument(factory, documentType="SOP")
+    modelId = await _seedLlmConfig(factory)
+    fake = _FakeLlm(_response(_clause()))
+
+    result = await extractContractClauses(factory, catalogId=doc.catalogId, llmClient=fake, modelId=modelId)
+
+    assert result == {"extracted": 0, "rejected": 0, "skipped": "NOT_CONTRACT"}
+    assert fake.calls == []
+    assert await _candidates(factory, doc.versionId) == []
+
+
+@pytest.mark.integration
+async def test_unpublished_document_is_skipped(client: Any, factory: Any) -> None:
+    """published_index_run_id 为空 ⇒ skipped=NOT_PUBLISHED，LLM 调用 0 次。"""
+    doc = await _seedDocument(factory, published=False)
+    modelId = await _seedLlmConfig(factory)
+    fake = _FakeLlm(_response(_clause()))
+
+    result = await extractContractClauses(factory, catalogId=doc.catalogId, llmClient=fake, modelId=modelId)
+
+    assert result == {"extracted": 0, "rejected": 0, "skipped": "NOT_PUBLISHED"}
+    assert fake.calls == []
+    assert await _candidates(factory, doc.versionId) == []
+
+
+# ---------------------------------------------------------------------------
+# 幂等
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.integration
+async def test_same_version_rerun_is_idempotent(client: Any, factory: Any) -> None:
+    """同版本重跑 ⇒ ALREADY_EXTRACTED、候选数不变、LLM 仍只调一次。"""
+    doc = await _seedDocument(factory)
+    modelId = await _seedLlmConfig(factory)
+    fake = _FakeLlm(_response(_clause()))
+
+    first = await extractContractClauses(factory, catalogId=doc.catalogId, llmClient=fake, modelId=modelId)
+    assert first == {"extracted": 1, "rejected": 0, "skipped": None}
+    countAfterFirst = len(await _candidates(factory, doc.versionId))
+
+    second = await extractContractClauses(factory, catalogId=doc.catalogId, llmClient=fake, modelId=modelId)
+
+    assert second == {"extracted": 0, "rejected": 0, "skipped": "ALREADY_EXTRACTED"}
+    assert len(fake.calls) == 1, "同版本已抽过 ⇒ 绝不重复调模型（钱）"
+    assert len(await _candidates(factory, doc.versionId)) == countAfterFirst
+
+
+# ---------------------------------------------------------------------------
+# 锚点校验
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.integration
+async def test_hallucinated_and_mismatched_anchors_are_rejected(client: Any, factory: Any) -> None:
+    """幻觉 blockIds / 页码不符 ⇒ 该条 rejected 不落表；合法条照常落表。"""
+    doc = await _seedDocument(factory)
+    modelId = await _seedLlmConfig(factory)
+    valid = _clause(clauseNo="5.2", blockIds=["b_1_0001"], pageNumber=1)
+    hallucinated = _clause(clauseNo="9.9", blockIds=["b_9_9999"], pageNumber=1)
+    mismatched = _clause(clauseNo="7.1", blockIds=["b_1_0002"], pageNumber=1)
+    fake = _FakeLlm(_response(valid, hallucinated, mismatched))
+
+    result = await extractContractClauses(factory, catalogId=doc.catalogId, llmClient=fake, modelId=modelId)
+
+    assert result == {"extracted": 1, "rejected": 2, "skipped": None}
+    rows = await _candidates(factory, doc.versionId)
+    assert [row.clause_no for row in rows] == ["5.2"], "只允许锚点合法的条目落表"
+    assert rows[0].block_ids == ["b_1_0001"]
+    assert rows[0].page_number == 1
+
+
+# ---------------------------------------------------------------------------
+# 落表字段 + 低置信
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.integration
+async def test_successful_extraction_persists_full_anchored_candidate(client: Any, factory: Any) -> None:
+    """成功抽取 ⇒ 候选字段齐全（锚点/证据/模型/抽取人/状态/hash）。"""
+    doc = await _seedDocument(factory)
+    modelId = await _seedLlmConfig(factory)
+    fake = _FakeLlm(_response(_clause()))
+
+    result = await extractContractClauses(
+        factory,
+        catalogId=doc.catalogId,
+        llmClient=fake,
+        modelId=modelId,
+        extractedBy="user:reviewer-trigger",
+    )
+
+    assert result == {"extracted": 1, "rejected": 0, "skipped": None}
+    [row] = await _candidates(factory, doc.versionId)
+
+    assert row.status == "CANDIDATE"
+    assert row.clause_no == "5.2"
+    assert row.clause_type == "payment"
+    assert row.title == "付款条款"
+    assert row.content
+    assert row.amount == "人民币 100 万元"
+    assert row.effective_date == "2026-01-01"
+    assert row.counterparty == "测试供应商"
+    assert row.version_id == doc.versionId
+    assert row.page_number == 1
+    assert row.block_ids == ["b_1_0001"]
+    assert row.confidence == pytest.approx(0.9)
+    assert row.llm_model == _MODEL_NAME
+    assert row.extracted_by == "user:reviewer-trigger"
+    assert len(row.content_hash) == 64
+    int(row.content_hash, 16)  # 合法 SHA-256 hex
+    assert row.evidence_refs == [
+        {
+            "documentId": doc.documentId,
+            "versionId": doc.versionId,
+            "parseRunId": doc.parseRunId,
+            "pageNumber": 1,
+            "blockIds": ["b_1_0001"],
+        }
+    ]
+
+
+@pytest.mark.integration
+async def test_low_confidence_clause_lands_as_needs_evidence(client: Any, factory: Any) -> None:
+    """低置信（低于阈值）但锚点合法 ⇒ 落 NEEDS_EVIDENCE，不丢弃。"""
+    doc = await _seedDocument(factory)
+    modelId = await _seedLlmConfig(factory)
+    fake = _FakeLlm(_response(_clause(confidence=0.2)))
+
+    result = await extractContractClauses(factory, catalogId=doc.catalogId, llmClient=fake, modelId=modelId)
+
+    assert result == {"extracted": 1, "rejected": 0, "skipped": None}
+    [row] = await _candidates(factory, doc.versionId)
+    assert row.status == "NEEDS_EVIDENCE"
+    assert row.confidence == pytest.approx(0.2)
+    assert row.evidence_refs, "证据非空约束必须满足"
+
+
+# ---------------------------------------------------------------------------
+# Token 记账
+# ---------------------------------------------------------------------------
+
+
+async def _usageRows(factory: Any, catalogId: int) -> list[SessionTokenUsage]:
+    async with factory() as session:
+        return list(
+            (
+                await session.execute(
+                    select(SessionTokenUsage).where(
+                        SessionTokenUsage.session_id == f"contract-extract:{catalogId}",
+                        SessionTokenUsage.purpose == "contract_clause_extract",
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+
+
+@pytest.mark.integration
+async def test_token_usage_recorded_for_successful_call(client: Any, factory: Any) -> None:
+    """成功调用 ⇒ session_token_usage 有 purpose=contract_clause_extract 的行。"""
+    doc = await _seedDocument(factory)
+    modelId = await _seedLlmConfig(factory)
+    fake = _FakeLlm(_response(_clause()))
+
+    await extractContractClauses(factory, catalogId=doc.catalogId, llmClient=fake, modelId=modelId)
+
+    [usage] = await _usageRows(factory, doc.catalogId)
+    assert usage.session_id == f"contract-extract:{doc.catalogId}"
+    assert usage.model_config_id == modelId
+    assert usage.model_name == _MODEL_NAME
+    assert usage.prompt_tokens == _PROMPT_TOKENS
+    assert usage.completion_tokens == _COMPLETION_TOKENS
+    assert usage.total_tokens == _PROMPT_TOKENS + _COMPLETION_TOKENS
+    assert Decimal(usage.cost) == _EXPECTED_COST
+    assert usage.cost_source == "measured"
+
+
+@pytest.mark.integration
+async def test_token_usage_recorded_even_when_response_is_unparseable(client: Any, factory: Any) -> None:
+    """回复整批坏 ⇒ 抛 ValidationError，但钱已花 ⇒ 仍必须先记账。"""
+    doc = await _seedDocument(factory)
+    modelId = await _seedLlmConfig(factory)
+    fake = _FakeLlm("这不是 JSON")
+
+    with pytest.raises(ValidationError):
+        await extractContractClauses(factory, catalogId=doc.catalogId, llmClient=fake, modelId=modelId)
+
+    [usage] = await _usageRows(factory, doc.catalogId)
+    assert usage.prompt_tokens == _PROMPT_TOKENS
+    assert usage.completion_tokens == _COMPLETION_TOKENS
+    assert await _candidates(factory, doc.versionId) == []
+
+
+# ---------------------------------------------------------------------------
+# 失败语义
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.integration
+async def test_llm_error_raises_in_service_but_not_in_worker_guard(client: Any, factory: Any) -> None:
+    """服务直调抛领域异常；Worker 守卫包装器吞异常返回 None（管线不死）。"""
+    doc = await _seedDocument(factory)
+    modelId = await _seedLlmConfig(factory)
+    fake = _FakeLlm(_response(), error=RuntimeError("provider down"))
+
+    with pytest.raises(LlmClientError):
+        await extractContractClauses(factory, catalogId=doc.catalogId, llmClient=fake, modelId=modelId)
+
+    guarded = await runContractClauseExtractionGuarded(
+        factory, catalogId=doc.catalogId, llmClient=fake, modelId=modelId
+    )
+    assert guarded is None, "守卫包装器必须吞异常（发布管线不因抽取失败而死）"
+    # 失败路径不产生候选
+    async with factory() as session:
+        count = (
+            await session.execute(select(func.count()).select_from(ContractClauseCandidate))
+        ).scalar_one()
+    assert count == 0

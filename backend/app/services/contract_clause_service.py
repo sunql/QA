@@ -1,0 +1,406 @@
+"""合同条款抽取编排（批 4a Task 4）：发布链完成 → LLM 按块抽取 → 候选落表。
+
+输入 = 已发布文档（``document_catalog.published_index_run_id`` 非空且指向
+VERIFIED index_run）的**当前块文本**；输出 = ``contract_clause_candidate`` 行
+（CANDIDATE / NEEDS_EVIDENCE）+ 一次 LLM 的 Token 记账。
+
+## 与纯函数的分工
+
+- ``contract_clause_prompt``：块事实整理（有界）、prompt 构造、锚点逐条校验；
+- 本模块：解析模型配置 → 调一次 LLM → **先记账再解析** → 落表。
+
+## 四条纪律
+
+1. **钱先记账**：LLM 返回后立刻写 ``session_token_usage`` 并提交，再去解析。
+   解析失败时钱已经花了 —— 不记账等于账实不符。
+2. **幂等**：同版本已有任意状态候选 ⇒ 不调 LLM，返回 ``ALREADY_EXTRACTED``。
+3. **失败不吞**：本模块把 LLM 异常翻译成领域异常后**继续抛**（便于测试与手动
+   触发看到错误）；Worker 侧用 :func:`runContractClauseExtractionGuarded`
+   吞异常记 warning，发布管线绝不因抽取失败而死。
+4. **锚点以输入块为准**：``blockIds`` 必须非空且 ⊆ 输入块集合，``pageNumber``
+   必须等于所引块之一的页码（纯函数已丢弃幻觉条目）。
+
+## 前置守卫（顺序即优先级）
+
+非 CONTRACT ⇒ ``NOT_CONTRACT``；未发布 ⇒ ``NOT_PUBLISHED``；索引批次无版本/
+解析 run（哨兵）或没有可用块 ⇒ ``NO_PARSE_RUN``；已有候选 ⇒ ``ALREADY_EXTRACTED``。
+"""
+
+from __future__ import annotations
+
+import hashlib
+import logging
+from collections.abc import Sequence
+from dataclasses import dataclass
+from decimal import Decimal
+from typing import Any
+
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from app.domain.contract_clause_models import ContractClauseCandidate
+from app.domain.document_index_models import DocumentIndexRun
+from app.domain.document_pipeline_models import DocumentBlock
+from app.domain.exceptions import (
+    LlmClientError,
+    NoAvailableModelError,
+    NotFoundError,
+    ValidationError,
+)
+from app.domain.models import DocumentCatalog, LlmConfig
+from app.infrastructure.llm.base_client import BaseLlmClient
+from app.infrastructure.llm.factory import createClient
+from app.services.contract_clause_prompt import (
+    ClauseFormatError,
+    ParsedClauseBatch,
+    buildClauseBlockFacts,
+    buildClauseMessages,
+    parseClauseResponse,
+)
+from app.services.token_usage_service import (
+    COST_SOURCE_MEASURED,
+    TokenUsageService,
+)
+
+logger = logging.getLogger(__name__)
+
+#: 跳过原因（对外返回 ``skipped`` 字段的取值词表）。
+SKIP_NOT_CONTRACT = "NOT_CONTRACT"
+SKIP_NOT_PUBLISHED = "NOT_PUBLISHED"
+SKIP_NO_PARSE_RUN = "NO_PARSE_RUN"
+SKIP_ALREADY_EXTRACTED = "ALREADY_EXTRACTED"
+
+#: 文档类型精确判定（字典表是运行时 SSOT，本试点按字符串精确判定）。
+_DOCUMENT_TYPE_CONTRACT = "CONTRACT"
+
+#: Token 记账口径（purpose 进 session_token_usage；session_id 为确定性合成值）。
+PURPOSE_CONTRACT_CLAUSE = "contract_clause_extract"
+_SESSION_ID_PREFIX = "contract-extract:"
+DEFAULT_EXTRACTED_BY = "system:document-worker"
+
+_THOUSAND = Decimal("1000")
+
+MSG_CATALOG_NOT_FOUND = "文档目录 {catalogId} 不存在"
+MSG_NO_MODEL = "没有可用的模型配置，无法抽取合同条款"
+MSG_CLIENT_UNAVAILABLE = "模型配置 {model} 未就绪（缺少 API Key 或密文不可用）"
+MSG_BAD_RESPONSE = "模型回复无法解析为条款 JSON：{detail}"
+MSG_GUARDED_FAILURE = "合同条款抽取失败（catalog=%s），不阻塞发布管线：%s"
+
+
+@dataclass(frozen=True, slots=True)
+class _ExtractTarget:
+    """抽取目标的不可变快照（commit 后仍可安全读取）。"""
+
+    catalogId: int
+    documentId: str
+    versionId: int
+    parseRunId: int
+
+
+def _result(*, extracted: int = 0, rejected: int = 0, skipped: str | None = None) -> dict[str, Any]:
+    return {"extracted": extracted, "rejected": rejected, "skipped": skipped}
+
+
+class ContractClauseService:
+    """条款抽取编排（IO 层）。"""
+
+    def __init__(self, *, llmFactory=createClient) -> None:
+        self._llmFactory = llmFactory
+        self._usage = TokenUsageService()
+
+    async def extractContractClauses(
+        self,
+        session_factory: async_sessionmaker[AsyncSession],
+        *,
+        catalogId: int,
+        llmClient: BaseLlmClient | None = None,
+        modelId: int | None = None,
+        extractedBy: str = DEFAULT_EXTRACTED_BY,
+    ) -> dict[str, Any]:
+        """对一份已发布合同抽取条款候选（返回 ``{extracted, rejected, skipped}``）。
+
+        ``llmClient``：测试/脚本注入；``None`` ⇒ 按配置创建（无 key 时抛
+        ``LlmClientError``）。``modelId``：显式钉模型（给了就只用它）。
+        """
+        async with session_factory() as session:
+            target, reason = await self._resolveTarget(session, catalogId)
+            if target is None:
+                return _result(skipped=reason)
+            if await self._hasCandidates(session, target.versionId):
+                return _result(skipped=SKIP_ALREADY_EXTRACTED)
+            blocks = await self._loadBlocks(session, target.parseRunId)
+            facts = buildClauseBlockFacts(blocks)
+            if not facts:
+                return _result(skipped=SKIP_NO_PARSE_RUN)
+            config = await self._resolveConfig(session, modelId)
+            client = llmClient or self._createClient(config)
+            response = await self._complete(client, config, facts)
+            cost = _costOf(config, response.promptTokens, response.completionTokens)
+            await self._usage.recordUsage(
+                session,
+                sessionId=f"{_SESSION_ID_PREFIX}{catalogId}",
+                modelConfigId=config.id,
+                modelName=response.modelName or config.model_name,
+                promptTokens=response.promptTokens,
+                completionTokens=response.completionTokens,
+                cost=cost,
+                purpose=PURPOSE_CONTRACT_CLAUSE,
+                cost_source=COST_SOURCE_MEASURED,
+            )
+            batch = self._parse(response.content, facts)
+            llmModel = response.modelName or config.model_name
+            extracted, rejected = await self._persist(
+                session,
+                target,
+                batch,
+                llmModel=llmModel,
+                extractedBy=extractedBy,
+            )
+            return _result(extracted=extracted, rejected=rejected)
+
+    # ------------------------------------------------------------ 前置守卫
+
+    async def _resolveTarget(
+        self, session: AsyncSession, catalogId: int
+    ) -> tuple[_ExtractTarget | None, str | None]:
+        catalog = await session.get(DocumentCatalog, catalogId)
+        if catalog is None:
+            raise NotFoundError(MSG_CATALOG_NOT_FOUND.format(catalogId=catalogId))
+        if catalog.document_type != _DOCUMENT_TYPE_CONTRACT:
+            return None, SKIP_NOT_CONTRACT
+        if catalog.published_index_run_id is None:
+            return None, SKIP_NOT_PUBLISHED
+        indexRun = await session.get(DocumentIndexRun, catalog.published_index_run_id)
+        if indexRun is None:
+            logger.warning(
+                "catalog %s 的 published_index_run_id=%s 指向不存在的批次",
+                catalogId,
+                catalog.published_index_run_id,
+            )
+            return None, SKIP_NOT_PUBLISHED
+        if indexRun.version_id is None or indexRun.parse_run_id is None:
+            return None, SKIP_NO_PARSE_RUN
+        return (
+            _ExtractTarget(
+                catalogId=catalog.id,
+                documentId=catalog.document_id,
+                versionId=indexRun.version_id,
+                parseRunId=indexRun.parse_run_id,
+            ),
+            None,
+        )
+
+    async def _hasCandidates(self, session: AsyncSession, versionId: int) -> bool:
+        count = (
+            await session.execute(
+                select(func.count())
+                .select_from(ContractClauseCandidate)
+                .where(ContractClauseCandidate.version_id == versionId)
+            )
+        ).scalar_one()
+        return int(count or 0) > 0
+
+    async def _loadBlocks(self, session: AsyncSession, parseRunId: int) -> Sequence[DocumentBlock]:
+        return list(
+            (
+                await session.execute(
+                    select(DocumentBlock)
+                    .where(DocumentBlock.parse_run_id == parseRunId)
+                    .order_by(DocumentBlock.block_no)
+                )
+            )
+            .scalars()
+            .all()
+        )
+
+    # ------------------------------------------------------------ LLM
+
+    async def _resolveConfig(self, session: AsyncSession, modelId: int | None) -> LlmConfig:
+        statement = select(LlmConfig).where(LlmConfig.is_active.is_(True))
+        if modelId is not None:
+            statement = statement.where(LlmConfig.id == modelId)
+        statement = statement.order_by(LlmConfig.id)
+        config = (await session.execute(statement.limit(1))).scalars().first()
+        if config is None:
+            raise NoAvailableModelError(MSG_NO_MODEL)
+        return config
+
+    def _createClient(self, config: LlmConfig) -> BaseLlmClient:
+        client: Any = None
+        try:
+            client = self._llmFactory(config)
+        except Exception as exc:  # noqa: BLE001 - 密文/配置异常统一翻译
+            logger.error("条款抽取模型客户端创建失败（config=%s）: %s", config.id, exc)
+            raise LlmClientError(MSG_CLIENT_UNAVAILABLE.format(model=config.model_name)) from exc
+        if client is None:
+            raise LlmClientError(MSG_CLIENT_UNAVAILABLE.format(model=config.model_name))
+        return client
+
+    async def _complete(
+        self,
+        client: BaseLlmClient,
+        config: LlmConfig,
+        facts: Sequence[Any],
+    ) -> Any:
+        messages = buildClauseMessages(facts)
+        try:
+            return await client.complete(
+                messages,
+                model=config.model_name,
+                temperature=getattr(config, "temperature", None),
+            )
+        except LlmClientError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - 外部服务异常统一翻译
+            logger.error("条款抽取 LLM 调用失败（config=%s）: %s", config.id, exc, exc_info=True)
+            raise LlmClientError(f"条款抽取调用模型失败：{config.model_name}") from exc
+
+    def _parse(self, content: str, facts: Sequence[Any]) -> ParsedClauseBatch:
+        try:
+            return parseClauseResponse(content, blocks=facts)
+        except ClauseFormatError as exc:
+            raise ValidationError(MSG_BAD_RESPONSE.format(detail=str(exc))) from exc
+
+    # ------------------------------------------------------------ 落表
+
+    async def _persist(
+        self,
+        session: AsyncSession,
+        target: _ExtractTarget,
+        batch: ParsedClauseBatch,
+        *,
+        llmModel: str,
+        extractedBy: str,
+    ) -> tuple[int, int]:
+        rows: list[ContractClauseCandidate] = []
+        seen: set[tuple[str, str]] = set()
+        duplicateRejected = 0
+        for draft in batch.candidates:
+            contentHash = _contentHash(draft.clauseNo, draft.content)
+            key = (draft.clauseNo or "", contentHash)
+            if key in seen:
+                duplicateRejected += 1
+                logger.warning("条款抽取批次内重复候选被丢弃：clause_no=%s", draft.clauseNo)
+                continue
+            seen.add(key)
+            rows.append(
+                _buildCandidate(
+                    target,
+                    draft,
+                    contentHash=contentHash,
+                    llmModel=llmModel,
+                    extractedBy=extractedBy,
+                )
+            )
+        session.add_all(rows)
+        await session.commit()
+        if batch.rejected or duplicateRejected:
+            logger.warning(
+                "条款抽取丢弃 %d 条（catalog=%s）：%s",
+                len(batch.rejected) + duplicateRejected,
+                target.catalogId,
+                "；".join(list(batch.rejected)[:5]),
+            )
+        return len(rows), len(batch.rejected) + duplicateRejected
+
+
+def _buildCandidate(
+    target: _ExtractTarget,
+    draft: Any,
+    *,
+    contentHash: str,
+    llmModel: str,
+    extractedBy: str,
+) -> ContractClauseCandidate:
+    """把已通过锚点校验的 draft 转成 ORM 行（证据来自后端校验过的锚点）。"""
+    blockIds = list(draft.blockIds)
+    return ContractClauseCandidate(
+        catalog_id=target.catalogId,
+        version_id=target.versionId,
+        status=draft.status,
+        clause_no=draft.clauseNo,
+        clause_type=draft.clauseType,
+        title=draft.title,
+        content=draft.content,
+        content_hash=contentHash,
+        amount=draft.amount,
+        effective_date=draft.effectiveDate,
+        counterparty=draft.counterparty,
+        page_number=draft.pageNumber,
+        block_ids=blockIds,
+        confidence=draft.confidence,
+        llm_model=llmModel,
+        evidence_refs=[
+            {
+                "documentId": target.documentId,
+                "versionId": target.versionId,
+                "parseRunId": target.parseRunId,
+                "pageNumber": draft.pageNumber,
+                "blockIds": blockIds,
+            }
+        ],
+        extracted_by=extractedBy,
+    )
+
+
+def _contentHash(clauseNo: str | None, content: str) -> str:
+    """```sha256(clause_no + "\\n" + content)``（幂等唯一键成员）。"""
+    return hashlib.sha256(f"{clauseNo or ''}\n{content}".encode()).hexdigest()
+
+
+def _costOf(config: LlmConfig, promptTokens: int, completionTokens: int) -> Decimal:
+    inputPrice = Decimal(str(config.cost_per_1k_input or 0))
+    outputPrice = Decimal(str(config.cost_per_1k_output or 0))
+    return (
+        Decimal(int(promptTokens or 0)) / _THOUSAND * inputPrice
+        + Decimal(int(completionTokens or 0)) / _THOUSAND * outputPrice
+    )
+
+
+# ---------------------------------------------------------------------------
+# 公共入口
+# ---------------------------------------------------------------------------
+
+
+async def extractContractClauses(
+    session_factory: async_sessionmaker[AsyncSession],
+    *,
+    catalogId: int,
+    llmClient: BaseLlmClient | None = None,
+    modelId: int | None = None,
+    extractedBy: str = DEFAULT_EXTRACTED_BY,
+) -> dict[str, Any]:
+    """模块级入口（等价于新建 ``ContractClauseService`` 后调用同名方法）。"""
+    return await ContractClauseService().extractContractClauses(
+        session_factory,
+        catalogId=catalogId,
+        llmClient=llmClient,
+        modelId=modelId,
+        extractedBy=extractedBy,
+    )
+
+
+async def runContractClauseExtractionGuarded(
+    session_factory: async_sessionmaker[AsyncSession],
+    *,
+    catalogId: int,
+    llmClient: BaseLlmClient | None = None,
+    modelId: int | None = None,
+    extractedBy: str = DEFAULT_EXTRACTED_BY,
+) -> dict[str, Any] | None:
+    """Worker 守卫包装器：吞**全部**异常记 warning 返回 None。
+
+    发布管线是主流程，条款抽取是增值步骤 —— 抽取失败绝不能把成功发布的 job
+    带成 FAILED。``CancelledError`` 继承 ``BaseException``，不会被这里吞掉。
+    """
+    try:
+        return await extractContractClauses(
+            session_factory,
+            catalogId=catalogId,
+            llmClient=llmClient,
+            modelId=modelId,
+            extractedBy=extractedBy,
+        )
+    except Exception as exc:  # noqa: BLE001 - 守卫边界：失败只观测不传播
+        logger.warning(MSG_GUARDED_FAILURE, catalogId, exc, exc_info=True)
+        return None

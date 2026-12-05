@@ -927,7 +927,7 @@ def buildClauseEvidence(
 要点：
 - 访问闸门沿用既有实现（catalog 行缺失/密级超范围/``ai_context_enabled`` 非 True ⇒ 丢弃）——**按证据里的 documentId 逐条判定**（一个事实的多条证据可能跨不同密级文档 ⇒ 取满足访问条件的那条作为引用锚点）。
 - 打分：事实名 + clauseType + counterparty 走既有 `matchTerms`。
-- `source_ref`：object="Clause"（事实类型）、record_key=factKey、document_id=证据的 documentId、page=证据的 pageNumber。
+- `source_ref`：object="Fact"、record_key=factKey、document_id=证据的 documentId、page=证据的 pageNumber。
 
 `graph_route.py`：`_listClauseNodesSafe` → `_listFactsSafe`（调 `neo4j.listFacts`）；`_appendClauseEvidence` 传事实列表。
 

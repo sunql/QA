@@ -35,7 +35,8 @@
 (:Fact {key: fact_key, factType, name, clauseType, amount, date, counterparty, evidenceCount})
 ```
 
-- **证据边** `EVIDENCED_BY` 承载**文档维度**的锚点（documentId/versionId/pageNumber/blockIds/evidenceHash）。
+- **证据边** `EVIDENCED_BY` 承载**文档维度**的锚点（documentId/versionId/pageNumber/blockIds/evidenceHash）；
+  边身份 = **(documentId, versionId)**：同文档不同版本各自留证据，旧版候选晚确认不会把锚点回写成旧版。
 - **事实节点** `Fact` 承载**业务事实**的稳定属性 + `evidenceCount`（证据条数）。
 - 事实键 `fact_key`：**业务语义键**，与文档无关 ⇒ 不同文档指向同一事实节点。
 
@@ -70,8 +71,10 @@
 
 ## 撤回语义
 
-- 撤一份文档 ⇒ `MATCH ()-[e:EVIDENCED_BY]->(f:Fact) WHERE e.documentId = $docId` ⇒ 删**该文档的证据边**
-  ⇒ `f.evidenceCount - 1`；`evidenceCount` 归零 ⇒ 删除事实节点（否则留空事实）。
+- 撤一份文档 ⇒ `MATCH ()-[e:EVIDENCED_BY]->(f:Fact) WHERE e.documentId = $docId` ⇒ 删**该文档全部版本证据边**
+  ⇒ 逐边 `f.evidenceCount - 1`；归零 ⇒ 删除事实节点（否则留空事实）。
+- **发布补偿**：commit/中途失败只删**本次新增的那条证据边**（按 documentId+versionId 探测/删除）；
+  预存在的边绝不删；事实属性 `ON CREATE SET`（后续发布不改写既有事实）。
 - 实现须**幂等**：删同一文档两次 ⇒ 第二次无副作用（`evidenceCount` 不得变负）。
 - 边删除与计数更新必须在**同一 Cypher** 内完成（避免中间态）。
 

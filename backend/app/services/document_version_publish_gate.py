@@ -15,6 +15,8 @@ import logging
 from datetime import UTC, date, datetime
 from typing import Any
 
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
 logger = logging.getLogger(__name__)
 
 
@@ -28,17 +30,28 @@ def isVersionPublishDue(effectiveAt: date | None, *, today: date) -> bool:
     return effectiveAt is None or effectiveAt <= today
 
 
-def gatedVersionPublish(snapshot: dict[str, Any]) -> dict[str, Any] | None:
-    """快照 → 版本切换参数；未到期或非 PENDING ⇒ ``None``。"""
+def gatedVersionPublish(
+    snapshot: dict[str, Any], *, publishDue: bool | None = None
+) -> dict[str, Any] | None:
+    """快照 → 版本切换参数；未到期或非 PENDING ⇒ ``None``。
+
+    ``publishDue`` 显式传入时**不再重算时钟**——Worker 必须复用
+    ``runGatedIndexAndPublish`` 的判定，否则跨 UTC 午夜会出现「v1/指针未切但
+    版本已切」的不一致（到期判定算两次）。``None`` ⇒ 现算（保持其它调用方）。
+    """
     from app.workers.document_worker import _buildVersionPublish
 
-    if not isVersionPublishDue(snapshot.get("version_effective_at"), today=todayUtc()):
+    if publishDue is None:
+        publishDue = isVersionPublishDue(
+            snapshot.get("version_effective_at"), today=todayUtc()
+        )
+    if not publishDue:
         return None
     return _buildVersionPublish(snapshot)
 
 
 async def runGatedIndexAndPublish(
-    session_factory: Any,
+    session_factory: async_sessionmaker[AsyncSession],
     *,
     jobId: int,
     snapshot: dict[str, Any],

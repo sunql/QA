@@ -50,3 +50,18 @@ def test_gated_version_publish_returns_publish_dict_when_due() -> None:
     past = date.today() - timedelta(days=1)
     result = gatedVersionPublish(_pendingSnapshot(past))
     assert result is not None and result["version_id"] == 7
+
+
+def test_gated_version_publish_explicit_not_due_overrides_clock() -> None:
+    """显式 publishDue=False ⇒ 即使 effective_at 是今天也返回 None（只算一次）。"""
+    today = date.today()
+    assert gatedVersionPublish(_pendingSnapshot(today), publishDue=False) is None
+
+
+def test_gated_version_publish_explicit_due_overrides_clock() -> None:
+    """显式 publishDue=True ⇒ 即使 effective_at 在未来也返回发布参数。"""
+    from datetime import timedelta
+
+    future = date.today() + timedelta(days=10)
+    result = gatedVersionPublish(_pendingSnapshot(future), publishDue=True)
+    assert result is not None and result["version_id"] == 7

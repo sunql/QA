@@ -648,7 +648,7 @@ async def _executePipeline(
 
     # 4) v1 删旧写新 + v2 影子写 + 发布链（编排见
     #    document_version_publish_gate）：未到生效时间 ⇒ 跳过 v1 且不切指针。
-    await runGatedIndexAndPublish(
+    gateResult = await runGatedIndexAndPublish(
         session_factory,
         jobId=jobId,
         snapshot=snapshot,
@@ -667,7 +667,8 @@ async def _executePipeline(
     await runContractClauseExtractionGuarded(session_factory, catalogId=catalogId)
 
     return PipelineResult(
-        pageCount=pageCount, publish=gatedVersionPublish(snapshot)
+        pageCount=pageCount,
+        publish=gatedVersionPublish(snapshot, publishDue=gateResult["publishDue"]),
     )
 
 

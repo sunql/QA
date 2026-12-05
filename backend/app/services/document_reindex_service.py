@@ -113,7 +113,7 @@ async def _executeIndexOnlyPipeline(
 
     # v1 删旧写新 + v2 影子写 + 发布链（未到生效时间 ⇒ 跳过 v1 且不切指针）
     # parseRunId = 目标 run：溯源沿用，不新建。
-    await runGatedIndexAndPublish(
+    gateResult = await runGatedIndexAndPublish(
         session_factory,
         jobId=jobId,
         snapshot=snapshot,
@@ -123,7 +123,10 @@ async def _executeIndexOnlyPipeline(
         catalogId=catalogId,
     )
     return PipelineResult(
-        pageCount=parseRun.page_count, publish=gatedVersionPublish(snapshot)
+        pageCount=parseRun.page_count,
+        publish=gatedVersionPublish(
+            snapshot, publishDue=gateResult["publishDue"]
+        ),
     )
 
 

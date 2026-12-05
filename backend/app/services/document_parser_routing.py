@@ -309,6 +309,8 @@ def _mergeRoutedResult(
 
     合并顺序固定为原页号升序 ⇒ 同一页内 chunk 的 page_number 恒定；
     任一无文字页既无引擎块又无 ``engine_ocr`` 证据 ⇒ ``failed``（不冒充）。
+    ``blocks`` 为空但 ``engineImages`` 非空（纯扫描页）⇒ **不抛**：图片对象
+    交给上层图片管线产块（批 4b T7 冒烟缺陷修复）。
     """
 
     blocks: list[TextBlock] = []
@@ -352,10 +354,13 @@ def _mergeRoutedResult(
             }
         )
 
-    if not blocks:
+    if not blocks and not engineImages:
+        # 无文字层且 sidecar 未给出任何图片对象 ⇒ 没有可救的内容（真·空文档）。
         raise DocumentParserError(
             "PDF 解析完成但未提取到任何文本，可能为扫描件或图片型 PDF"
         )
+    # 批 4b：纯扫描 PDF（blocks=[]）但 sidecar 返回 image/chart 对象 ⇒ 不抛：
+    # 交给 Worker 图片管线产块（与「有文字但图片 OCR SKIPPED」同一语义）。
     return RoutedParseResult(
         blocks=blocks,
         perPage=perPage,

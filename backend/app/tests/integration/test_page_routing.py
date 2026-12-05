@@ -373,3 +373,75 @@ async def test_all_engine_pages_failed_raises_like_current_parser(
 
     with pytest.raises(DocumentParserError):
         await parsePdfRouted(content, "application/pdf", "scan.pdf")
+
+
+# ---------------------------------------------------------------------------
+# 7. 批 4b T7：纯图扫描 PDF（blocks=[] + sidecar images 非空）交给图片管线
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_scanned_pdf_with_only_image_objects_does_not_raise(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """无文字层 + sidecar 只回 image/chart 对象 ⇒ 不抛，图片留给 Worker 产块。
+
+    这是 T7 端到端冒烟的真实缺陷：若在此处抛 ``DocumentParserError``，扫描页
+    图片对象永远到不了图片管线（G8 无法入库）。
+    """
+
+    _enableRouting(monkeypatch)
+    content = _makePdf([None])
+
+    async def imagesOnly(
+        pdfBytes: bytes, pagesNeedingOcr: list[int], engine: str, dpi: int, **kwargs: Any
+    ) -> EnginePageResult:
+        return EnginePageResult(
+            blocks=[],
+            perPage=[{"page": 1, "sourceMethod": "engine_ocr", "chars": 0, "ms": 10}],
+            engine="docling",
+            images=[
+                {
+                    "page": 1,
+                    "bbox": [0.1, 0.2, 0.3, 0.4],
+                    "label": "image",
+                    "image_b64": "ZmFrZS1wbmc=",
+                }
+            ],
+        )
+
+    monkeypatch.setattr(parse_engine_client, "parsePages", imagesOnly)
+
+    routed = await parsePdfRouted(content, "application/pdf", "scan.pdf")
+
+    assert routed.blocks == []
+    assert len(routed.images) == 1
+    assert routed.images[0]["page"] == 1
+    assert routed.engineUsed == "docling"
+    assert routed.fallbackUsed is False
+
+
+@pytest.mark.asyncio
+async def test_scanned_pdf_without_images_still_raises(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """blocks=[] 且 images=[] ⇒ 没有图片可救，保持既有解析错误语义。"""
+
+    _enableRouting(monkeypatch)
+    content = _makePdf([None])
+
+    async def noTextNoImages(
+        pdfBytes: bytes, pagesNeedingOcr: list[int], engine: str, dpi: int, **kwargs: Any
+    ) -> EnginePageResult:
+        return EnginePageResult(
+            blocks=[],
+            perPage=[{"page": 1, "sourceMethod": "failed", "chars": 0, "ms": 20000}],
+            engine="docling",
+            images=[],
+            warnings=("page 1 timed out",),
+        )
+
+    monkeypatch.setattr(parse_engine_client, "parsePages", noTextNoImages)
+
+    with pytest.raises(DocumentParserError):
+        await parsePdfRouted(content, "application/pdf", "scan.pdf")

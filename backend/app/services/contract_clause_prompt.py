@@ -35,7 +35,7 @@ from app.security.prompt_sanitizer import UntrustedLabel, wrapUntrusted
 from app.services.llm_json_fence import stripJsonFence
 
 #: prompt 契约版本（随 system prompt / 输出结构变化 +1）。
-PROMPT_VERSION = "contract-clause-v1"
+PROMPT_VERSION = "contract-clause-v2"
 
 #: 条款类型词表（与设计稿 §数据模型一致；非法类型 ⇒ 该条丢弃）。
 CLAUSE_TYPES = frozenset({"obligation", "penalty", "payment", "date", "other"})
@@ -52,6 +52,7 @@ TITLE_MAX = 255
 AMOUNT_MAX = 64
 DATE_MAX = 32
 COUNTERPARTY_MAX = 255
+CONTRACT_NO_MAX = 64
 
 _SYSTEM_PROMPT = (
     "你是采购合同条款抽取助手。根据 <document_context> 中按块切分的合同文本抽取条款。\n"
@@ -64,7 +65,8 @@ _SYSTEM_PROMPT = (
     "条款字段：clauseNo（可空字符串）、clauseType（"
     + " / ".join(sorted(CLAUSE_TYPES))
     + "）、title（非空）、content（条款原文，非空）、amount（可空）、"
-    "effectiveDate（可空）、counterparty（可空）、confidence（0~1）、"
+    "effectiveDate（可空）、counterparty（可空）、contractNo（可空字符串，合同编号）、"
+    "confidence（0~1）、"
     "blockIds（非空数组）、pageNumber（整数；若所引块都没有页码则可省略/为 null）。\n"
     "文本里没有的条款不要编造；无法定位到块的条款不要输出。"
 )
@@ -85,6 +87,8 @@ class ClauseDraft:
     amount: str | None
     effectiveDate: str | None
     counterparty: str | None
+    #: 合同编号（可空；批 5a 事实键主标识）
+    contractNo: str | None
     #: None = 所引块全部无页码（DOCX/XLSX；强制 NEEDS_EVIDENCE）
     pageNumber: int | None
     blockIds: tuple[str, ...]
@@ -239,6 +243,9 @@ def _parseClause(item: Mapping[str, Any], index: Mapping[str, int | None]) -> tu
     counterparty, reason = _optionalText(item, "counterparty", COUNTERPARTY_MAX)
     if reason:
         return None, reason
+    contractNo, reason = _optionalText(item, "contractNo", CONTRACT_NO_MAX)
+    if reason:
+        return None, reason
     blockIds, pageNumber, reason = _parseAnchor(item, index)
     if reason:
         return None, reason
@@ -255,6 +262,7 @@ def _parseClause(item: Mapping[str, Any], index: Mapping[str, int | None]) -> tu
             amount=amount,
             effectiveDate=effectiveDate,
             counterparty=counterparty,
+            contractNo=contractNo,
             pageNumber=pageNumber,
             blockIds=blockIds,
             confidence=confidence,

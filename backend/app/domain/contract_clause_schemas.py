@@ -34,6 +34,7 @@ class ContractClauseCandidateRead(CamelModel):
     amount: str | None
     effective_date: str | None
     counterparty: str | None
+    contract_no: str | None
     page_number: int | None
     block_ids: list[Any]
     confidence: float | None

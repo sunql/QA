@@ -35,6 +35,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -141,6 +142,54 @@ MSG_COMPENSATION_FAILED = "条款入图补偿失败（key=%s），图内可能�
 
 _audit = AuditService()
 
+#: 事实键长度上限（Neo4j 属性键可短，留足余量）。
+_FACT_KEY_MAX = 96
+
+
+def _normalizeFactScope(value: str | None) -> str | None:
+    """规范化合同编号/对方：小写、去空白与下划线/斜杠、截断。
+
+    连字符**保留**：合同编号 ``HT-2026-1205-001`` 的规范化形态即
+    ``ht-2026-1205-001``（设计稿事实键示例；单测钉住）。
+    """
+    if not isinstance(value, str):
+        return None
+    normalized = re.sub(r"[\s_/]+", "", value.strip().lower())
+    return normalized[:64] or None
+
+
+def buildFactKey(
+    *,
+    contractNo: str | None,
+    counterparty: str | None,
+    documentType: str,
+    documentId: str,
+    clauseNo: str | None,
+) -> str:
+    """事实键：``{contractScope}#{clauseNo}``。
+
+    ``contractScope`` 三级回落：① 规范化合同编号 → ② ``{counterparty}+{documentType}``
+    的短哈希（跨文档稳定）→ ③ ``doc:{document_id}``（退化为文档私有，语义安全）。
+    ``clauseNo`` 缺失 ⇒ 用文档私有作用域（跨文档无法识别同一事实）。
+    """
+    scope = _normalizeFactScope(contractNo)
+    if scope is None and counterparty:
+        counterpart = _normalizeFactScope(counterparty)
+        if counterpart:
+            digest = hashlib.sha256(
+                f"{counterpart}|{documentType}".encode()
+            ).hexdigest()[:16]
+            scope = f"cp-{digest}"
+    documentScope = f"doc-{_normalizeFactScope(documentId) or 'unknown'}"
+    if scope is None:
+        scope = documentScope
+    clausePart = _normalizeFactScope(clauseNo)
+    if clausePart is None:
+        # 无条款号 ⇒ 无法跨文档识别同一事实 ⇒ 强制文档私有
+        scope = documentScope
+        clausePart = "x"
+    return f"{scope}#{clausePart}"[:_FACT_KEY_MAX]
+
 
 @dataclass(frozen=True, slots=True)
 class _ExtractTarget:
@@ -148,6 +197,7 @@ class _ExtractTarget:
 
     catalogId: int
     documentId: str
+    documentType: str
     versionId: int
     parseRunId: int
     #: 抽取触发人（四眼判定输入）：优先显式入参，否则版本行 created_by，再回落 system。
@@ -271,6 +321,7 @@ class ContractClauseService:
             _ExtractTarget(
                 catalogId=catalog.id,
                 documentId=catalog.document_id,
+                documentType=catalog.document_type,
                 versionId=indexRun.version_id,
                 parseRunId=indexRun.parse_run_id,
                 extractedBy=extractedBy or versionCreator or DEFAULT_EXTRACTED_BY,
@@ -438,6 +489,7 @@ def _buildCandidate(
         amount=draft.amount,
         effective_date=draft.effectiveDate,
         counterparty=draft.counterparty,
+        contract_no=draft.contractNo,
         page_number=draft.pageNumber,
         block_ids=blockIds,
         confidence=draft.confidence,

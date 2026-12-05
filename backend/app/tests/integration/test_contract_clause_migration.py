@@ -51,6 +51,7 @@ _EXPECTED_COLUMNS: dict[str, tuple[type, Any, bool]] = {
     "amount": (sa.String, 64, True),
     "effective_date": (sa.String, 32, True),
     "counterparty": (sa.String, 255, True),
+    "contract_no": (sa.String, 64, True),
     "page_number": (sa.Integer, None, True),
     "block_ids": (postgresql.JSONB, None, False),
     "confidence": (sa.Float, None, True),

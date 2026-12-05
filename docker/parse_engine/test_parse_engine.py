@@ -791,28 +791,82 @@ def test_crop_image_blocks_returns_png_for_each_image_bbox(monkeypatch):
     assert images[0]["label"] == "image"
 
 
-def test_parse_page_caps_images_per_page(monkeypatch):
+def test_crop_image_blocks_caps_images_per_page():
+    import numpy as np
     from engines import paddle_engine
+
     many = [{"label": "image", "bbox": [0, 0, 10, 10], "content": ""}] * 40
     images = paddle_engine._cropImageBlocks(
-        __import__("numpy").full((100, 100, 3), 255, dtype="uint8"), many,
-        width=100, height=100,
+        np.full((100, 100, 3), 255, dtype=np.uint8),
+        many,
+        width=100,
+        height=100,
     )
     assert len(images) == paddle_engine.MAX_PAGE_IMAGES
 
 
 def test_crop_image_blocks_skips_png_over_byte_limit(monkeypatch):
     """超过 ``MAX_IMAGE_BYTES`` 的裁剪不进入响应（批 4b 单张上限）。"""
+    import numpy as np
     from engines import paddle_engine
 
     monkeypatch.setattr(paddle_engine, "MAX_IMAGE_BYTES", 1)
     images = paddle_engine._cropImageBlocks(
-        __import__("numpy").full((100, 100, 3), 255, dtype="uint8"),
+        np.full((100, 100, 3), 255, dtype=np.uint8),
         [{"label": "image", "bbox": [0, 0, 50, 50], "content": ""}],
         width=100,
         height=100,
     )
     assert images == []
+
+
+def test_parse_page_crops_images_and_returns_tuple(monkeypatch):
+    """接线用例：``_parsePage`` 必须实际调用 ``_cropImageBlocks``（删接线即红）。"""
+    import numpy as np
+    from engines import paddle_engine
+
+    page = np.full((100, 200, 3), 255, dtype=np.uint8)
+    parsing = [
+        {"label": "image", "bbox": [10, 20, 60, 80], "content": ""},
+        {"label": "chart", "bbox": [50, 50, 90, 150], "content": ""},
+        {"label": "text", "bbox": [0, 0, 10, 10], "content": "正文"},
+    ]
+
+    class FakePipeline:
+        def predict(self, *, input, use_table_orientation_classify):
+            del input, use_table_orientation_classify
+            return [{"parsing_res_list": parsing, "width": 200, "height": 100}]
+
+    monkeypatch.setattr(paddle_engine, "_renderPage", lambda pageBytes, dpi: page)
+    monkeypatch.setattr(
+        paddle_engine, "_getPipeline", lambda lang, tables: FakePipeline()
+    )
+
+    blocks, images = paddle_engine._parsePage(b"x", 3, 72, "ch", True)
+
+    # 2) image/chart 不进入文本块。
+    assert [block["type"] for block in blocks] == ["text"]
+    assert blocks[0]["text"] == "正文"
+
+    # 3) 两条裁剪、页号回填、bbox 归一化（x0,y0,x1,y1）、PNG 编码。
+    assert len(images) == 2
+    assert all(image["page"] == 3 for image in images)
+    assert images[0]["label"] == "image"
+    assert images[0]["bbox"] == [0.05, 0.2, 0.3, 0.8]
+    assert images[1]["label"] == "chart"
+    assert images[1]["bbox"] == [0.25, 0.5, 0.45, 1.0]
+    for image in images:
+        assert base64.b64decode(image["image_b64"]).startswith(b"\x89PNG\r\n\x1a\n")
+
+
+def test_docling_parse_page_annotation_is_tuple():
+    """契约一致：docling ``_parsePage`` 也声明返回 ``(blocks, images)``。"""
+    import typing
+
+    from engines import docling_engine
+
+    hints = typing.get_type_hints(docling_engine._parsePage)
+    assert hints["return"] == tuple[list[dict], list[dict]]
 
 
 def test_adapter_exception_marks_page_failed(monkeypatch):

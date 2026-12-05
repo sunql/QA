@@ -323,6 +323,7 @@ async def runSyncChainForCatalog(
     securityLevel: str,
     version: SyncVersionMeta | None = None,
     origin: str = "SYNC",
+    imagePlacements: list[Any] | None = None,
 ) -> dict[str, Any]:
     """同步路径真链总入口：版本行 → parse_run+blocks → v2 真链写 → 发布链。
 
@@ -350,6 +351,20 @@ async def runSyncChainForCatalog(
         parseRunId = await persistSyncParseRun(
             sessionFactory, versionId=versionId, blocks=blocks
         )
+        # 批 4b：图片对象落表（块行已就绪，按 locator 回填 block_id）。
+        # 失败只 warning：图片证据可重建，不得阻塞 v1/v2 索引链。
+        if imagePlacements:
+            from app.services.image_evidence_service import persistImageObjects
+
+            try:
+                await persistImageObjects(
+                    sessionFactory, parseRunId=parseRunId,
+                    versionId=versionId, placements=imagePlacements,
+                )
+            except Exception:  # noqa: BLE001 —— 落表失败不阻塞索引
+                logger.warning(
+                    "同步路径图片对象落表失败（文档继续）", exc_info=True
+                )
         return await runSyncIndexChain(
             sessionFactory,
             documentId=documentId,

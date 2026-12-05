@@ -197,6 +197,29 @@ class RagService:
         else:
             blocks = list(parsed_blocks)
 
+        # 1.1 批 4b：图片对象管线（PPTX 图片 / 独立图片文档；同步路径 PDF
+        #     不走 sidecar ⇒ 无扫描页图片对象，与既有架构一致）。
+        #     图片块须在空块检查前并入：纯图片文档的 parse 返回 []。
+        #     整段失败只 warning，不阻塞既有入库流程。
+        from app.services.image_evidence_service import (
+            collectImages,
+            processImages,
+        )
+
+        imagePlacements: list = []
+        try:
+            imageObjects = collectImages(
+                content=content, mimeType=mime_type, filename=filename,
+                sidecarImages=[],
+            )
+            imageResult = await processImages(
+                images=imageObjects, settings=getSettings(),
+            )
+            blocks = [*blocks, *imageResult.blocks]
+            imagePlacements = imageResult.placements
+        except Exception:  # noqa: BLE001 —— 图片链路失败不阻塞同步入库
+            logger.warning("同步路径图片管线失败（文档继续）", exc_info=True)
+
         if not blocks:
             raise RagError("文档内容为空，无法入库")
 
@@ -345,6 +368,7 @@ class RagService:
                 createdBy=getattr(actor, "userId", None),
             ),
             origin="SYNC",
+            imagePlacements=imagePlacements,
         )
 
         logger.info(

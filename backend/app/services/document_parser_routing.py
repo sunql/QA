@@ -22,7 +22,7 @@ import 路径不变（``from app.services.document_parser import parsePdfRouted`
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from app.services import document_parser
 from app.services.document_parser import (
@@ -58,6 +58,8 @@ class RoutedParseResult:
     - ``engineUsed``：写入 ``document_parse_run.engine`` 的三态之一
       （``parseEngineName`` / ``tesseract_fallback`` / ``None``）
     - ``fallbackUsed``：True = sidecar 不可达、已降级 pytesseract
+    - ``images``：sidecar 提取的图片（``page`` 已重映射回原 PDF 页号）；
+      非路由路径为空列表（旧 sidecar 无该字段同样为空）
     """
 
     blocks: list[TextBlock]
@@ -65,6 +67,7 @@ class RoutedParseResult:
     engineUsed: str | None
     fallbackUsed: bool
     warnings: tuple[str, ...] = ()
+    images: list[dict] = field(default_factory=list)
 
 
 def _isPdf(mime_type: str, filename: str) -> bool:
@@ -288,6 +291,7 @@ async def parsePdfRouted(
         enginePerPage=enginePerPage,
         engineUsed=engineUsed,
         warnings=allWarnings,
+        engineImages=engineResult.images,
     )
 
 
@@ -299,6 +303,7 @@ def _mergeRoutedResult(
     enginePerPage: dict[object, dict],
     engineUsed: str,
     warnings: tuple[str, ...],
+    engineImages: list[dict] | None = None,
 ) -> RoutedParseResult:
     """按页合并文字层 + 引擎块，并产出逐页 sourceMethod。
 
@@ -357,6 +362,7 @@ def _mergeRoutedResult(
         engineUsed=engineUsed,
         fallbackUsed=False,
         warnings=warnings,
+        images=list(engineImages or []),
     )
 
 

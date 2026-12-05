@@ -1431,3 +1431,38 @@ async def test_pipeline_persists_boilerplate_and_table_dual_representation(
     bodyRows = [row for row in rows if row.text == "正文一"]
     assert bodyRows[0].block_type == BLOCK_TYPE_TEXT
     assert "pdfRegion" not in bodyRows[0].locator
+
+
+# ---------------------------------------------------------------------------
+# 批 4b（Task 5）：图片管线接入 Worker（失败不阻塞主流程）
+# ---------------------------------------------------------------------------
+
+
+async def test_worker_image_pipeline_failure_does_not_fail_document(
+    sessionFactory: async_sessionmaker[AsyncSession],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """图片管线炸了 ⇒ 文档仍 SUCCEEDED（不阻塞主流程）。
+
+    同时断言 ``collectImages`` 确实被调用一次：否则「管线根本未接入」也会
+    让本用例误绿（测试没有驱动到被测代码）。
+    """
+
+    from app.services import image_evidence_service as imageModule
+
+    catalogId, _versionId = await _seedVersionedCatalog(sessionFactory)
+    jobId = await _addJob(sessionFactory, catalogId)
+    _stubPipelineDeps(monkeypatch, [])
+
+    calls = {"n": 0}
+
+    def _boom(**_kwargs):
+        calls["n"] += 1
+        raise RuntimeError("image pipeline exploded")
+
+    monkeypatch.setattr(imageModule, "collectImages", _boom)
+    result = await runOnce(sessionFactory, workerId="worker-image-down")
+
+    assert result == "succeeded"
+    assert calls["n"] == 1, "Worker 必须驱动图片管线（否则本用例是假绿）"
+    assert (await _loadJob(sessionFactory, jobId)).state == "SUCCEEDED"

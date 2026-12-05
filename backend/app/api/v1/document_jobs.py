@@ -51,6 +51,10 @@ from app.services.document_reindex_service import (
     JOB_KIND_INDEX_ONLY,
 )
 from app.services.document_service import DocumentService
+from app.services.document_version_publish_gate import (
+    isVersionPublishDue,
+    todayUtc,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -61,6 +65,27 @@ router = APIRouter()
 #: （迁移 0175）。**必须与索引谓词逐字一致**（守卫测试见
 #: ``app/tests/unit/test_document_pipeline_models.py``）。
 ACTIVE_JOB_STATES: tuple[str, ...] = ("QUEUED", "LEASED", "RUNNING")
+
+#: 发布态（processing 响应的加性字段 ``publishState``）：活动版本待生效 /
+#: 已生效（含无版本行、已发布、PENDING 但 ``effective_at`` 已到）。
+PUBLISH_STATE_PUBLISHED = "PUBLISHED"
+PUBLISH_STATE_AWAITING_EFFECTIVE = "AWAITING_EFFECTIVE"
+
+
+def _derivePublishState(version: DocumentVersion | None) -> str:
+    """活动版本 → 发布态。
+
+    仅当活动版本是 PENDING 且 ``effective_at`` 未到 ⇒ ``AWAITING_EFFECTIVE``；
+    其余一律 ``PUBLISHED``（无版本行、已发布、到期未处理的 PENDING 都不算
+    「待生效」——后者的发布由到期促进任务推进）。
+    """
+    if (
+        version is not None
+        and version.status == VERSION_STATUS_PENDING
+        and not isVersionPublishDue(version.effective_at, today=todayUtc())
+    ):
+        return PUBLISH_STATE_AWAITING_EFFECTIVE
+    return PUBLISH_STATE_PUBLISHED
 
 
 async def _findActiveJob(
@@ -237,6 +262,7 @@ async def getDocumentProcessing(
         )
     ).scalars().first()
     canSeeDiagnostics = "admin" in (user.roles or [])
+    effectiveAt = version.effective_at if version is not None else None
     return {
         "catalogId": catalogId,
         "jobId": job.id,
@@ -247,6 +273,9 @@ async def getDocumentProcessing(
         "durationMs": job.duration_ms,
         "versionNo": version.version_no if version else None,
         "versionLabel": version.version_label if version else None,
+        # 加性字段（旧前端忽略）：活动版本待生效时可观测。
+        "publishState": _derivePublishState(version),
+        "effectiveAt": effectiveAt.isoformat() if effectiveAt else None,
         "errorCode": job.error_code if canSeeDiagnostics else None,
         "errorMessage": job.error_message if canSeeDiagnostics else None,
     }

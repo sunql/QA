@@ -3,8 +3,18 @@ from __future__ import annotations
 
 import inspect
 
+import pytest
+
 from app.domain import graph_allowlist
 from app.infrastructure import neo4j_client as neo4j
+
+_EVIDENCE = {
+    "documentId": "doc-1",
+    "versionId": "v1",
+    "pageNumber": 1,
+    "blockIds": ["b1"],
+    "evidenceHash": "hash-1",
+}
 
 
 def test_fact_allowlists_are_separate_from_business_entities() -> None:
@@ -30,3 +40,39 @@ def test_fact_primitives_exist_and_are_parameterized() -> None:
 def test_list_facts_limit_is_bounded() -> None:
     src = inspect.getsource(neo4j.listFacts)
     assert "LIMIT $limit" in src
+
+
+def test_list_facts_filters_phantom_evidence() -> None:
+    # OPTIONAL MATCH 未命中时 collect 会产出一条全 null map ⇒ 必须过滤掉。
+    src = inspect.getsource(neo4j.listFacts)
+    assert "WHERE ev.documentId IS NOT NULL" in src
+
+
+def test_delete_evidence_counts_distinct_facts() -> None:
+    # 一个 documentId 可能挂多个锚点；删除计数按事实去重。
+    src = inspect.getsource(neo4j.deleteEvidenceByDocument)
+    assert "count(DISTINCT f)" in src
+
+
+def test_link_fact_evidence_rejects_unknown_document_label() -> None:
+    # 白名单断言在访问 driver 之前抛错（防 CQL label 注入）。
+    with pytest.raises(ValueError, match="Invalid business entity label"):
+        neo4j.linkFactEvidence(
+            "fact:1", documentId="doc-1", documentLabel="Evil",
+            documentKey="doc-1", evidence=_EVIDENCE,
+        )
+
+
+def test_link_fact_evidence_rejects_missing_anchor_keys() -> None:
+    # 缺任一锚点 ⇒ T5 会拿到 null 引用，写前拒绝。
+    with pytest.raises(ValueError, match="evidence missing required keys"):
+        neo4j.linkFactEvidence(
+            "fact:1", documentId="doc-1", documentLabel="Contract",
+            documentKey="doc-1", evidence={"documentId": "doc-1"},
+        )
+
+
+def test_ensure_fact_key_constraint_is_idempotent_schema_op() -> None:
+    src = inspect.getsource(neo4j.ensureFactKeyConstraint)
+    assert "IF NOT EXISTS" in src
+    assert "REQUIRE f.key IS UNIQUE" in src

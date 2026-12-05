@@ -1161,6 +1161,15 @@ _FACT_LABEL = "Fact"
 _EVIDENCE_REL = "EVIDENCED_BY"
 _MAX_FACT_LIST_LIMIT = 500
 
+#: 证据边必含的文档维度锚点（缺一即拒绝写入，防 T5 拿到 null 引用）。
+_REQUIRED_EVIDENCE_KEYS = (
+    "documentId",
+    "versionId",
+    "pageNumber",
+    "blockIds",
+    "evidenceHash",
+)
+
 
 def _assertFactLabel(label: str) -> None:
     """事实节点 label 白名单校验（CQL 拼接前置防御）。"""
@@ -1172,6 +1181,34 @@ def _assertFactRelation(relType: str) -> None:
     """事实证据关系类型白名单校验（CQL 拼接前置防御）。"""
     if relType not in FACT_RELATION_TYPES:
         raise ValueError(f"relation {relType!r} not in FACT_RELATION_TYPES")
+
+
+def _validateEvidenceKeys(evidence: dict[str, Any]) -> None:
+    """证据必须携带全部文档维度锚点（缺失 ⇒ 引用无法回溯，拒绝写入）。"""
+    if not isinstance(evidence, dict):
+        raise ValueError("evidence must be a dict")
+    missing = [key for key in _REQUIRED_EVIDENCE_KEYS if key not in evidence]
+    if missing:
+        raise ValueError(f"evidence missing required keys: {missing}")
+
+
+def ensureFactKeyConstraint() -> None:
+    """确保 Fact(key) 唯一约束存在（幂等，schema 级操作）。
+
+    ``IF NOT EXISTS`` ⇒ 重复调用无副作用。建约束失败（如权限/旧版本）只记
+    warning，不阻断入图写路径（T3 调用；图写入本身仍可用 MERGE 保持幂等）。
+    """
+    _assertFactLabel(_FACT_LABEL)
+    driver = getDriver()
+    cql = (
+        f"CREATE CONSTRAINT fact_key_unique IF NOT EXISTS "
+        f"FOR (f:{_FACT_LABEL}) REQUIRE f.key IS UNIQUE"
+    )
+    try:
+        with driver.session() as session:
+            session.run(cql)
+    except Exception as exc:  # noqa: BLE001 - 约束创建失败不得阻断图写
+        logger.warning("Fact(key) 唯一约束创建失败（继续）：%s", exc)
 
 
 def upsertFactNode(
@@ -1203,6 +1240,7 @@ def linkFactEvidence(
     _assertFactLabel(_FACT_LABEL)
     _assertFactRelation(_EVIDENCE_REL)
     _assertBusinessLabel(documentLabel)
+    _validateEvidenceKeys(evidence)
     driver = getDriver()
     cql = f"""
         MERGE (d:BusinessEntity:{documentLabel} {{key: $documentKey}})
@@ -1238,7 +1276,7 @@ def deleteEvidenceByDocument(documentId: str) -> int:
         WITH f
         WHERE coalesce(f.evidenceCount, 0) <= 0
         DETACH DELETE f
-        RETURN count(f) AS deletedFacts
+        RETURN count(DISTINCT f) AS deletedFacts
     """
     with driver.session() as session:
         record = session.run(cql, documentId=documentId).single()
@@ -1254,9 +1292,10 @@ def listFacts(limit: int = 500) -> list[dict]:
     cql = f"""
         MATCH (f:{_FACT_LABEL})
         OPTIONAL MATCH (d)-[e:{_EVIDENCE_REL}]->(f)
-        WITH f, collect({{documentId: e.documentId, versionId: e.versionId,
-                         pageNumber: e.pageNumber, blockIds: e.blockIds,
-                         evidenceHash: e.evidenceHash}}) AS evidences
+        WITH f, [ev IN collect({{documentId: e.documentId, versionId: e.versionId,
+                                 pageNumber: e.pageNumber, blockIds: e.blockIds,
+                                 evidenceHash: e.evidenceHash}})
+                 WHERE ev.documentId IS NOT NULL] AS evidences
         RETURN f.key AS key, f.name AS name, f.factType AS factType,
                f.clauseType AS clauseType, f.amount AS amount,
                f.date AS date, f.counterparty AS counterparty,

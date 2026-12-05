@@ -38,9 +38,13 @@ from app.domain.models import DocumentCatalog, LlmConfig, SessionTokenUsage
 from app.infrastructure import database as dbModule
 from app.infrastructure.llm.base_client import LlmMessage, LlmResponse
 from app.services.contract_clause_service import (
+    ContractClauseService,
     extractContractClauses,
     runContractClauseExtractionGuarded,
 )
+from app.services.document_parser import TextBlock
+from app.services.document_parser_routing import RoutedParseResult
+from app.workers import document_worker
 
 _MODEL_NAME = "contract-fake-model"
 _PROMPT_TOKENS = 100
@@ -100,6 +104,87 @@ def _response(*clauses: dict[str, Any]) -> str:
     return json.dumps({"clauses": list(clauses)}, ensure_ascii=False)
 
 
+class _WorkerFakeLlm(_FakeLlm):
+    """Worker 钩子用替身：调用时先跑 ``onComplete``（用于断言调用顺序）。"""
+
+    def __init__(self, content: str, *, onComplete: Any = None) -> None:
+        super().__init__(content)
+        self._onComplete = onComplete
+
+    async def complete(self, messages: list[LlmMessage], **kwargs: Any) -> LlmResponse:
+        if self._onComplete is not None:
+            await self._onComplete()
+        return await super().complete(messages, **kwargs)
+
+
+def _stubWorkerPipeline(monkeypatch: pytest.MonkeyPatch, *, indexRunId: int) -> list[str]:
+    """打桩 ``_executePipeline`` 的外部世界，只保留发布 → 抽取的顺序可观测。"""
+    import app.services.document_index_publish_service as publishModule
+    import app.services.document_index_service as indexModule
+    import app.services.document_source_service as sourceModule
+    import app.services.rag_service as ragModule
+
+    order: list[str] = []
+
+    async def fakeReadSource(storageUrl: str | None) -> bytes:
+        return b"contract"
+
+    async def fakeParse(content: bytes, mime: str, filename: str) -> RoutedParseResult:
+        return RoutedParseResult(
+            blocks=[
+                TextBlock(
+                    text="5.2 买方应在验收后 30 日内支付货款。",
+                    page_number=1,
+                    section_name=None,
+                    paragraph_no=1,
+                )
+            ],
+            perPage=[],
+            engineUsed=None,
+            fallbackUsed=False,
+        )
+
+    class _FixedEmbedding:
+        async def generateEmbedding(self, text: str) -> list[float]:
+            return [0.1, 0.2]
+
+    async def fakeRunIndex(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        return {"v2Status": "WRITTEN", "indexRunId": indexRunId}
+
+    async def fakePublish(session_factory: Any, *, indexRunId: int, catalogId: int) -> dict[str, Any]:
+        order.append("publish")
+        async with session_factory() as session:
+            catalog = await session.get(DocumentCatalog, catalogId)
+            assert catalog is not None
+            catalog.published_index_run_id = indexRunId
+            await session.commit()
+        return {"status": "VERIFIED"}
+
+    async def fakePersistParseRun(*args: Any, **kwargs: Any) -> SimpleNamespace:
+        return SimpleNamespace(id=999)
+
+    async def noop(*args: Any, **kwargs: Any) -> None:
+        return None
+
+    async def fakeAdvance(*args: Any, **kwargs: Any) -> bool:
+        return True
+
+    async def fakeLease(*args: Any, **kwargs: Any) -> bool:
+        return True
+
+    monkeypatch.setattr(sourceModule, "readSourceBytes", fakeReadSource)
+    monkeypatch.setattr("app.services.document_parser.parsePdfRouted", fakeParse)
+    monkeypatch.setattr(ragModule, "_getEmbeddingService", lambda: _FixedEmbedding())
+    monkeypatch.setattr(indexModule, "runIndexForVersion", fakeRunIndex)
+    monkeypatch.setattr(publishModule, "verifyAndPublishIndexRun", fakePublish)
+    monkeypatch.setattr(document_worker, "_persistParseRun", fakePersistParseRun)
+    monkeypatch.setattr(document_worker, "persistSpreadsheetGraphics", noop)
+    monkeypatch.setattr(document_worker, "runWorkbookAssociation", noop)
+    monkeypatch.setattr(document_worker, "advanceJobStage", fakeAdvance)
+    monkeypatch.setattr(document_worker, "_assertLeaseHeld", fakeLease)
+    return order
+
+
 async def _seedLlmConfig(factory: Any) -> int:
     async with factory() as session:
         config = LlmConfig(
@@ -121,7 +206,7 @@ async def _seedDocument(
     documentType: str = "CONTRACT",
     published: bool = True,
     withParseRun: bool = True,
-    blocks: list[tuple[str, int, str]] | None = None,
+    blocks: list[tuple[str, int | None, str]] | None = None,
 ) -> SimpleNamespace:
     """直插 catalog/version/parse_run/blocks/index_run（真实 PG）。"""
     blockSpecs = blocks or [
@@ -253,6 +338,19 @@ async def test_unpublished_document_is_skipped(client: Any, factory: Any) -> Non
     assert await _candidates(factory, doc.versionId) == []
 
 
+@pytest.mark.integration
+async def test_sentinel_index_run_is_skipped_as_no_parse_run(client: Any, factory: Any) -> None:
+    """索引批次 parse_run 为哨兵（NULL）⇒ skipped=NO_PARSE_RUN，LLM 0 次。"""
+    doc = await _seedDocument(factory, withParseRun=False)
+    modelId = await _seedLlmConfig(factory)
+    fake = _FakeLlm(_response(_clause()))
+
+    result = await extractContractClauses(factory, catalogId=doc.catalogId, llmClient=fake, modelId=modelId)
+
+    assert result == {"extracted": 0, "rejected": 0, "skipped": "NO_PARSE_RUN"}
+    assert fake.calls == []
+
+
 # ---------------------------------------------------------------------------
 # 幂等
 # ---------------------------------------------------------------------------
@@ -298,6 +396,164 @@ async def test_hallucinated_and_mismatched_anchors_are_rejected(client: Any, fac
     assert [row.clause_no for row in rows] == ["5.2"], "只允许锚点合法的条目落表"
     assert rows[0].block_ids == ["b_1_0001"]
     assert rows[0].page_number == 1
+
+
+@pytest.mark.integration
+async def test_no_page_blocks_land_with_null_page_and_needs_evidence(client: Any, factory: Any) -> None:
+    """DOCX/XLSX 形态（所引块全无页码）⇒ 接受锚点、page_number NULL、待核对。
+
+    LLM 即便自报 pageNumber=1，后端也必须以输入块为准落 NULL（页码不可信）。
+    """
+    doc = await _seedDocument(factory, blocks=[("b_docx_0001", None, "5.2 买方应在验收后 30 日内支付货款。")])
+    modelId = await _seedLlmConfig(factory)
+    fake = _FakeLlm(_response(_clause(blockIds=["b_docx_0001"], pageNumber=1)))
+
+    result = await extractContractClauses(factory, catalogId=doc.catalogId, llmClient=fake, modelId=modelId)
+
+    assert result == {"extracted": 1, "rejected": 0, "skipped": None}
+    [row] = await _candidates(factory, doc.versionId)
+    assert row.page_number is None, "所引块全无页码 ⇒ 不得采信 LLM 自报页码"
+    assert row.status == "NEEDS_EVIDENCE", "锚点不完整（缺页）⇒ 强制人工核对"
+    assert row.block_ids == ["b_docx_0001"]
+    assert row.evidence_refs[0]["pageNumber"] is None
+
+
+@pytest.mark.integration
+async def test_page_bearing_blocks_still_reject_forged_page(client: Any, factory: Any) -> None:
+    """回归：所引块**有**页码时，伪造页码仍 rejected（缺页放行不得放宽有页校验）。"""
+    doc = await _seedDocument(factory)
+    modelId = await _seedLlmConfig(factory)
+    fake = _FakeLlm(_response(_clause(blockIds=["b_1_0001"], pageNumber=2)))
+
+    result = await extractContractClauses(factory, catalogId=doc.catalogId, llmClient=fake, modelId=modelId)
+
+    assert result == {"extracted": 0, "rejected": 1, "skipped": None}
+    assert await _candidates(factory, doc.versionId) == []
+
+
+@pytest.mark.integration
+async def test_non_object_clause_element_is_rejected_not_batch_failure(client: Any, factory: Any) -> None:
+    """clauses 中非对象元素 ⇒ 只丢该条（不再是整批 ClauseFormatError）。"""
+    doc = await _seedDocument(factory)
+    modelId = await _seedLlmConfig(factory)
+    fake = _FakeLlm(json.dumps({"clauses": ["oops", _clause()]}, ensure_ascii=False))
+
+    result = await extractContractClauses(factory, catalogId=doc.catalogId, llmClient=fake, modelId=modelId)
+
+    assert result == {"extracted": 1, "rejected": 1, "skipped": None}
+    rows = await _candidates(factory, doc.versionId)
+    assert [row.clause_no for row in rows] == ["5.2"]
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("clauseType", [["payment"], {"kind": "payment"}])
+async def test_non_string_clause_type_is_rejected_not_type_error(
+    client: Any, factory: Any, clauseType: Any
+) -> None:
+    """非字符串 clauseType（list/dict 不可哈希）⇒ 该条 rejected，不得裸露 TypeError。"""
+    doc = await _seedDocument(factory)
+    modelId = await _seedLlmConfig(factory)
+    fake = _FakeLlm(_response(_clause(clauseType=clauseType), _clause(clauseNo="6.1")))
+
+    result = await extractContractClauses(factory, catalogId=doc.catalogId, llmClient=fake, modelId=modelId)
+
+    assert result == {"extracted": 1, "rejected": 1, "skipped": None}
+    rows = await _candidates(factory, doc.versionId)
+    assert [row.clause_no for row in rows] == ["6.1"]
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("confidence", [None, 1.5, "0.9"])
+async def test_invalid_confidence_lands_as_needs_evidence_without_out_of_range_value(
+    client: Any, factory: Any, confidence: Any
+) -> None:
+    """confidence 缺失/越界/非数字 ⇒ NEEDS_EVIDENCE 且落库值不越界（None）。"""
+    doc = await _seedDocument(factory)
+    modelId = await _seedLlmConfig(factory)
+    fake = _FakeLlm(_response(_clause(confidence=confidence)))
+
+    result = await extractContractClauses(factory, catalogId=doc.catalogId, llmClient=fake, modelId=modelId)
+
+    assert result == {"extracted": 1, "rejected": 0, "skipped": None}
+    [row] = await _candidates(factory, doc.versionId)
+    assert row.status == "NEEDS_EVIDENCE"
+    assert row.confidence is None, "越界/非数字值不得落库（DB CHECK 只允许 [0,1]）"
+
+
+@pytest.mark.integration
+async def test_missing_confidence_key_lands_as_needs_evidence(client: Any, factory: Any) -> None:
+    """confidence 键缺失（不是 null）⇒ 同样 NEEDS_EVIDENCE。"""
+    doc = await _seedDocument(factory)
+    modelId = await _seedLlmConfig(factory)
+    clause = _clause()
+    del clause["confidence"]
+    fake = _FakeLlm(_response(clause))
+
+    result = await extractContractClauses(factory, catalogId=doc.catalogId, llmClient=fake, modelId=modelId)
+
+    assert result == {"extracted": 1, "rejected": 0, "skipped": None}
+    [row] = await _candidates(factory, doc.versionId)
+    assert row.status == "NEEDS_EVIDENCE"
+    assert row.confidence is None
+
+
+# ---------------------------------------------------------------------------
+# Worker 钩子：发布之后才抽取
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.integration
+async def test_worker_hook_runs_extraction_after_publish_for_contract(
+    client: Any, factory: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """CONTRACT + 已发布 ⇒ 抽取恰一次，且发生在发布**之后**。"""
+    doc = await _seedDocument(factory, published=False, documentType="CONTRACT")
+    await _seedLlmConfig(factory)
+    order = _stubWorkerPipeline(monkeypatch, indexRunId=doc.indexRunId)
+
+    async def assertPublishedThenRecord() -> None:
+        async with factory() as session:
+            catalog = await session.get(DocumentCatalog, doc.catalogId)
+            assert catalog is not None
+            assert catalog.published_index_run_id == doc.indexRunId, (
+                "钩子必须在发布链把指针写入之后才执行（否则本断言失败）"
+            )
+        order.append("extract")
+
+    fake = _WorkerFakeLlm(_response(_clause()), onComplete=assertPublishedThenRecord)
+    monkeypatch.setattr(ContractClauseService, "_createClient", lambda self, config: fake)
+
+    await document_worker._executePipeline(
+        factory, catalogId=doc.catalogId, jobId=1, leaseToken="lease-token"
+    )
+
+    assert order == ["publish", "extract"], "顺序必须是先发布、后抽取"
+    assert len(fake.calls) == 1
+    assert len(await _candidates(factory, doc.versionId)) == 1
+
+
+@pytest.mark.integration
+async def test_worker_hook_does_not_extract_non_contract_document(
+    client: Any, factory: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """非 CONTRACT 即便已发布 ⇒ 抽取 0 次（钩子被调用但服务内跳过）。"""
+    doc = await _seedDocument(factory, published=False, documentType="SOP")
+    await _seedLlmConfig(factory)
+    order = _stubWorkerPipeline(monkeypatch, indexRunId=doc.indexRunId)
+
+    async def recordExtract() -> None:
+        order.append("extract")
+
+    fake = _WorkerFakeLlm(_response(_clause()), onComplete=recordExtract)
+    monkeypatch.setattr(ContractClauseService, "_createClient", lambda self, config: fake)
+
+    await document_worker._executePipeline(
+        factory, catalogId=doc.catalogId, jobId=1, leaseToken="lease-token"
+    )
+
+    assert order == ["publish"]
+    assert fake.calls == []
+    assert await _candidates(factory, doc.versionId) == []
 
 
 # ---------------------------------------------------------------------------

@@ -65,7 +65,7 @@ _SYSTEM_PROMPT = (
     + " / ".join(sorted(CLAUSE_TYPES))
     + "）、title（非空）、content（条款原文，非空）、amount（可空）、"
     "effectiveDate（可空）、counterparty（可空）、confidence（0~1）、"
-    "blockIds（非空数组）、pageNumber（整数）。\n"
+    "blockIds（非空数组）、pageNumber（整数；若所引块都没有页码则可省略/为 null）。\n"
     "文本里没有的条款不要编造；无法定位到块的条款不要输出。"
 )
 
@@ -85,7 +85,8 @@ class ClauseDraft:
     amount: str | None
     effectiveDate: str | None
     counterparty: str | None
-    pageNumber: int
+    #: None = 所引块全部无页码（DOCX/XLSX；强制 NEEDS_EVIDENCE）
+    pageNumber: int | None
     blockIds: tuple[str, ...]
     confidence: float | None
     status: str
@@ -174,6 +175,9 @@ def parseClauseResponse(content: str, *, blocks: Sequence[Mapping[str, Any]]) ->
     candidates: list[ClauseDraft] = []
     rejected: list[str] = []
     for position, item in enumerate(clausesRaw):
+        if not isinstance(item, Mapping):
+            rejected.append(f"clauses[{position}]：元素必须是对象")
+            continue
         draft, reason = _parseClause(item, index)
         if draft is None:
             clauseNo = item.get("clauseNo")
@@ -195,12 +199,10 @@ def _loadBody(content: str) -> Mapping[str, Any]:
 
 
 def _requireList(body: Mapping[str, Any], key: str) -> list[Any]:
+    """只校验顶层是数组；元素级非法由调用方逐条 rejected（不整批失败）。"""
     value = body.get(key)
     if not isinstance(value, list):
         raise ClauseFormatError(f"字段 {key} 必须是数组")
-    for item in value:
-        if not isinstance(item, dict):
-            raise ClauseFormatError(f"字段 {key} 的元素必须是对象")
     return value
 
 
@@ -216,7 +218,8 @@ def _blockPageIndex(blocks: Sequence[Mapping[str, Any]]) -> dict[str, int | None
 
 def _parseClause(item: Mapping[str, Any], index: Mapping[str, int | None]) -> tuple[ClauseDraft | None, str]:
     clauseType = item.get("clauseType")
-    if clauseType not in CLAUSE_TYPES:
+    # 先 isinstance 再查集合：list/dict 不可哈希，避免 unhashable TypeError。
+    if not isinstance(clauseType, str) or clauseType not in CLAUSE_TYPES:
         return None, f"条款类型非法：{clauseType!r}"
     title, reason = _requiredText(item, "title", TITLE_MAX)
     if reason:
@@ -240,6 +243,9 @@ def _parseClause(item: Mapping[str, Any], index: Mapping[str, int | None]) -> tu
     if reason:
         return None, reason
     confidence, status = _parseConfidence(item.get("confidence"))
+    if pageNumber is None:
+        # 所引块全部无页码（DOCX/XLSX）：锚点不完整，强制人工核对。
+        status = CANDIDATE_STATUS_NEEDS_EVIDENCE
     return (
         ClauseDraft(
             clauseNo=clauseNo,
@@ -284,7 +290,14 @@ def _optionalText(item: Mapping[str, Any], key: str, maxLength: int) -> tuple[st
 
 def _parseAnchor(
     item: Mapping[str, Any], index: Mapping[str, int | None]
-) -> tuple[tuple[str, ...], int, str]:
+) -> tuple[tuple[str, ...], int | None, str]:
+    """校验锚点。
+
+    - ``blockIds`` 必须非空且 ⊆ 输入块集合（硬性，幻觉即拒）；
+    - 所引块**全部无页码** ⇒ 接受，``pageNumber=None``（证据是「缺页」而非
+      幻觉；调用方强制 NEEDS_EVIDENCE）；
+    - 所引块**有**页码（含混合）⇒ 候选必须给整数且命中所引块页码之一。
+    """
     raw = item.get("blockIds")
     if not isinstance(raw, list) or not raw:
         return (), 0, "blockIds 必须是非空数组"
@@ -293,11 +306,13 @@ def _parseAnchor(
         if not isinstance(blockId, str) or blockId not in index:
             return (), 0, f"blockId 不在输入块内：{blockId!r}"
         blockIds.append(blockId)
+    knownPages = {index[blockId] for blockId in blockIds if index[blockId] is not None}
+    if not knownPages:
+        return tuple(blockIds), None, ""
     pageNumber = item.get("pageNumber")
     if isinstance(pageNumber, bool) or not isinstance(pageNumber, int):
         return (), 0, f"pageNumber 必须是整数：{pageNumber!r}"
-    pages = {index[blockId] for blockId in blockIds}
-    if pageNumber not in pages:
+    if pageNumber not in knownPages:
         return (), 0, f"pageNumber 与所引块页码不符：{pageNumber}"
     return tuple(blockIds), pageNumber, ""
 

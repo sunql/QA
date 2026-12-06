@@ -229,7 +229,7 @@ documents/{catalogId}/{versionId}/{parseRunId}/
   `flush()` 之后、`commit()` 之前取到局部变量（`document_parse_persistence.py:97-102`
   已在提交前保存 `runId/runNo`，同法保存 `createdTime`），避免在异步会话里隐式懒加载。
 
-**体积上限**：`parse.json` 含全文，但有硬守卫 `ARTIFACT_MAX_BYTES = 64 MiB`。
+**体积上限**：`parse.json` 含全文，但有硬守卫 `MAX_ARTIFACT_BYTES = 64 MiB`（与「实施切分」表一致）。
 超过上限时**不写、不截断**：截断会让产物谎称完整；此时 run 仍 READY，产物列为 NULL，
 日志 ERROR（`artifact skipped: too_large`），coverage 照常落库。上传 50 MB 边界与
 `PARSE_MAX_PAGES`（`document_parser_routing.py:226-234`）是间接上限，64 MiB 是兜底护栏。

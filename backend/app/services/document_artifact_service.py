@@ -1,8 +1,9 @@
-"""解析产物清单 / coverage / 标准化 JSON（批 5b，纯函数，无 I/O）。
+"""解析产物清单 / coverage / 标准化 JSON + 产物落盘（批 5b）。
 
-本模块只做**纯计算**：给定块字典与逐页证据，产出确定性 JSON 字节、coverage 统计
-与清单/条目哈希校验。对象存储读写与 DB 落列在 ``document_parse_persistence``、
-``app/api/v1/document_artifacts.py``、``document_artifact_rebuild``。
+本模块是**解析产物服务**：给定块字典与逐页证据，产出确定性 JSON 字节、coverage
+统计与清单/条目哈希校验（纯计算），并在 ``persistParseArtifacts`` 里编排**写对象
+存储**（唯一的 I/O 出口）。DB 落列仍由 ``document_parse_persistence`` 在**同一事务**
+内完成（本模块不碰 DB）。
 
 **权威关系**：PG ``document_block`` 仍是生效内容与检索/重建的唯一权威；本模块产出
 的 MinIO 产物是**解析时点的不可变快照**（审计 / 导出 / 灾备 / 校验）。快照的
@@ -12,14 +13,20 @@
 **确定性**：``canonicalJsonBytes`` 固定 ``sort_keys=True`` + 紧凑分隔符 + UTF-8；
 ``generatedAt`` / ``computedAt`` 由调用方传 DB 时间（``run.created_time``），**不用
 墙钟** ⇒ 同输入重建得到逐字节相同的 JSON 与相同 ``artifact_hash``。
+
+**源件回验**：在 ``document_source_service.verifySourceHash``（源件完整性域），
+本模块只消费其结论（``source.verified``）。
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import logging
+from dataclasses import dataclass
 from typing import Any
 
+from app.infrastructure.object_storage import ObjectStorageError
 from app.services.document_parse_source_methods import (
     SOURCE_METHOD_ENGINE_OCR,
     SOURCE_METHOD_FAILED,
@@ -28,10 +35,15 @@ from app.services.document_parse_source_methods import (
     SOURCE_METHODS,
 )
 
+logger = logging.getLogger(__name__)
+
 #: 清单 / 标准化输出的格式标识与 schema 版本（与设计稿 §4 示例一致）
 ARTIFACT_FORMAT_MANIFEST = "qa-parse-artifact/v1"
 ARTIFACT_FORMAT_STANDARDIZED = "qa-parse-standardized/v1"
 ARTIFACT_SCHEMA_VERSION = 1
+
+#: 解析器名（与 ``document_parse_run.parser_name`` 同值 ⇒ 清单与运行行自洽）
+ARTIFACT_PARSER_NAME = "text-blocks"
 
 #: 清单文件名、条目名与角色
 ARTIFACT_MANIFEST_NAME = "manifest.json"
@@ -491,3 +503,270 @@ def verifyArtifactEntry(entry: dict[str, Any], content: bytes) -> None:
             f"条目哈希不符：path={entry.get('path')!r} "
             f"expected={expected} actual={actual}"
         )
+
+
+def buildStandardizedBlocks(
+    *,
+    rows: list[dict[str, Any]],
+    perPage: list[dict[str, Any]] | None,
+) -> list[dict[str, Any]]:
+    """块行字段 → 标准化块字典（``parse.json`` 的 ``blocks``）。
+
+    **同源保证**：``rows`` 由落库层按**同一份字段**构造（见
+    ``document_parse_persistence``），因此产物里的 ``type`` / ``originalText``
+    与块行逐条相等 —— 产物是块行的快照，不是另写一套 JSON。
+
+    ``sourceMethod`` 按**同页**逐页证据推导（无证据 ⇒ ``unknown`` /
+    ``derived``，**不伪造**）。
+    """
+    perPageByPage = indexPerPage(perPage)
+    return [
+        buildStandardizedBlock(
+            blockId=row["block_id"],
+            order=row["block_no"],
+            blockType=row["block_type"],
+            sectionPath=row["section_path"],
+            locator=row["locator"],
+            originalText=row["original_text"],
+            sourceMethod=resolveBlockSourceMethod(
+                blockType=row["block_type"],
+                page=(row["locator"] or {}).get("page"),
+                perPageByPage=perPageByPage,
+            ),
+            tableData=row["table_data"],
+            isBoilerplate=bool(row["is_boilerplate"]),
+        )
+        for row in rows
+    ]
+
+
+@dataclass(frozen=True)
+class ArtifactContext:
+    """一次产物落盘的**全部输入**（不可变 ⇒ 编排层不依赖调用方后续改动）。"""
+
+    catalogId: int
+    versionId: int
+    parseRunId: int
+    runNo: int
+    blocks: list[dict[str, Any]]
+    perPage: list[dict[str, Any]] | None
+    totalPageCount: int | None
+    pageLimitTruncated: bool
+    parserConfigHash: str
+    engine: str | None
+    sourceKey: str | None
+    sourceSha256: str | None
+    sourceVerified: bool | None
+    generatedAt: str | None
+
+
+async def persistParseArtifacts(
+    session_factory: Any = None,
+    *,
+    catalogId: int,
+    versionId: int,
+    parseRunId: int,
+    runNo: int,
+    blocks: list[dict[str, Any]],
+    perPage: list[dict[str, Any]] | None,
+    totalPageCount: int | None,
+    pageLimitTruncated: bool,
+    parserConfigHash: str,
+    engine: str | None,
+    sourceKey: str | None,
+    sourceSha256: str | None,
+    sourceVerified: bool | None = None,
+    generatedAt: str | None = None,
+) -> dict[str, Any]:
+    """写 ``manifest.json`` + ``parse.json``；返回三列取值（**写失败不抛**）。
+
+    ``generatedAt`` 必须是 DB 时间（``run.created_time``）⇒ 重建产物逐字节
+    相同、``artifact_hash`` 稳定（设计 §D2）。传 ``generatedAt`` 或
+    ``session_factory`` 之一；都无 ⇒ ``ValueError``（不落墙钟时间戳）。
+    """
+    return await _persistArtifactPair(
+        session_factory,
+        context=ArtifactContext(
+            catalogId=catalogId,
+            versionId=versionId,
+            parseRunId=parseRunId,
+            runNo=runNo,
+            blocks=blocks,
+            perPage=perPage,
+            totalPageCount=totalPageCount,
+            pageLimitTruncated=pageLimitTruncated,
+            parserConfigHash=parserConfigHash,
+            engine=engine,
+            sourceKey=sourceKey,
+            sourceSha256=sourceSha256,
+            sourceVerified=sourceVerified,
+            generatedAt=generatedAt,
+        ),
+    )
+
+
+async def _persistArtifactPair(
+    session_factory: Any, *, context: ArtifactContext
+) -> dict[str, Any]:
+    """落盘编排：造载荷 → 写两个对象 → 返回三列取值。
+
+    返回 ``{"artifactKey", "artifactHash", "coverage", "skipped"}``：
+
+    - 写成功 ⇒ ``artifactKey`` / ``artifactHash`` 非空、``coverage`` 为 dict、
+      ``skipped`` 为 None；
+    - 写失败（对象存储不可用 / 超上限 / 序列化异常）⇒ 三者皆 None、
+      ``skipped`` 为原因串。
+
+    **降级语义**（设计 §D4）：写产物失败**不得**让解析失败 —— 调用方据此把
+    run 仍置 READY、产物列留 NULL；检索与重建只依赖块行，不受影响。
+    """
+    timestamp = await _resolveGeneratedAt(session_factory, context=context)
+    try:
+        payloads = _buildArtifactPayloads(context=context, generatedAt=timestamp)
+    except ArtifactError as exc:
+        logger.warning("artifact skipped: %s", exc)
+        return _skippedArtifacts(exc)
+
+    manifestKey, standardizedKey = _artifactKeys(context)
+    try:
+        _putArtifactObjects(
+            manifestKey=manifestKey,
+            manifestBytes=payloads["manifestBytes"],
+            standardizedKey=standardizedKey,
+            standardizedBytes=payloads["standardizedBytes"],
+        )
+    except ObjectStorageError as exc:
+        logger.warning("artifact write failed (degraded to NULL columns): %s", exc)
+        return _skippedArtifacts(exc)
+
+    return {
+        "artifactKey": manifestKey,
+        "artifactHash": sha256Hex(payloads["manifestBytes"]),
+        "coverage": payloads["coverage"],
+        "skipped": None,
+    }
+
+
+async def _resolveGeneratedAt(
+    session_factory: Any, *, context: ArtifactContext
+) -> str:
+    """解析产物时间戳：显式 ``generatedAt`` ⇒ 回查 DB ⇒ 都没有则报错。
+
+    宁可显式报错，也不落一个墙钟时间戳 —— 那会让重建产物哈希漂移、
+    破坏 §D2 的确定性。
+    """
+    if context.generatedAt is not None:
+        return context.generatedAt
+    if session_factory is not None:
+        createdAt = await _loadRunCreatedAt(
+            session_factory, parseRunId=context.parseRunId
+        )
+        if createdAt is not None:
+            return createdAt
+    raise ValueError(
+        "persistParseArtifacts 需要 generatedAt 或 session_factory 之一"
+        "（产物时间戳必须取 DB 时间，否则重建哈希漂移）"
+    )
+
+
+def _artifactKeys(context: ArtifactContext) -> tuple[str, str]:
+    """两个产物对象的对象键（清单键、标准化键）。"""
+    keyArgs = {
+        "catalogId": context.catalogId,
+        "versionId": context.versionId,
+        "parseRunId": context.parseRunId,
+    }
+    return (
+        artifactObjectKey(name=ARTIFACT_MANIFEST_NAME, **keyArgs),
+        artifactObjectKey(name=ARTIFACT_STANDARDIZED_NAME, **keyArgs),
+    )
+
+
+async def _loadRunCreatedAt(session_factory: Any, *, parseRunId: int) -> str | None:
+    """回查 run 行的 ``created_time``（DB 时间）⇒ 产物时间戳的第二个取法。"""
+    from sqlalchemy import select
+
+    from app.domain.document_pipeline_models import DocumentParseRun
+
+    async with session_factory() as session:
+        run = (
+            await session.execute(
+                select(DocumentParseRun).where(DocumentParseRun.id == parseRunId)
+            )
+        ).scalars().first()
+        if run is None:
+            return None
+        return run.created_time.isoformat()
+
+
+def _buildArtifactPayloads(
+    *, context: ArtifactContext, generatedAt: str
+) -> dict[str, Any]:
+    """构造并序列化两个产物载荷（``parse.json`` 字节 + ``manifest.json`` 字节）。
+
+    序列化失败 ⇒ ``ArtifactError``（由调用方降级为三列 NULL）。
+    """
+    standardized = buildStandardizedPayload(
+        catalogId=context.catalogId,
+        versionId=context.versionId,
+        parseRunId=context.parseRunId,
+        parserName=ARTIFACT_PARSER_NAME,
+        parserConfigHash=context.parserConfigHash,
+        engine=context.engine,
+        pages=context.perPage or [],
+        blocks=context.blocks,
+    )
+    coverage = buildCoverage(
+        blocks=standardized["blocks"],
+        perPage=context.perPage or None,
+        totalPageCount=context.totalPageCount,
+        pageLimitTruncated=context.pageLimitTruncated,
+        computedAt=generatedAt,
+    )
+    standardizedBytes = serializeArtifact(standardized)
+    manifest = buildManifest(
+        catalogId=context.catalogId,
+        versionId=context.versionId,
+        parseRunId=context.parseRunId,
+        runNo=context.runNo,
+        generatedAt=generatedAt,
+        parserName=ARTIFACT_PARSER_NAME,
+        parserConfigHash=context.parserConfigHash,
+        engine=context.engine,
+        sourceKey=context.sourceKey,
+        sourceSha256=context.sourceSha256,
+        sourceVerified=context.sourceVerified,
+        blockCount=len(standardized["blocks"]),
+        pageCount=context.totalPageCount,
+        coverage=coverage,
+        standardizedBytes=standardizedBytes,
+    )
+    return {
+        "standardizedBytes": standardizedBytes,
+        "manifestBytes": serializeArtifact(manifest),
+        "coverage": coverage,
+    }
+
+
+def _putArtifactObjects(
+    *,
+    manifestKey: str,
+    manifestBytes: bytes,
+    standardizedKey: str,
+    standardizedBytes: bytes,
+) -> None:
+    """写两个对象到内容寻址桶；失败 ⇒ ``ObjectStorageError``（由调用方降级）。"""
+    from app.infrastructure.object_storage import putSourceObject
+
+    putSourceObject(manifestKey, manifestBytes, ARTIFACT_MEDIA_TYPE_JSON)
+    putSourceObject(standardizedKey, standardizedBytes, ARTIFACT_MEDIA_TYPE_JSON)
+
+
+def _skippedArtifacts(reason: Exception) -> dict[str, Any]:
+    """产物写失败的返回形状：三列皆 None + 原因串（调用方据此降级）。"""
+    return {
+        "artifactKey": None,
+        "artifactHash": None,
+        "coverage": None,
+        "skipped": str(reason),
+    }

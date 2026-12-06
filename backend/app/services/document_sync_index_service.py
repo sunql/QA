@@ -185,12 +185,19 @@ async def persistSyncParseRun(
     *,
     versionId: int,
     blocks: list[Any],
+    catalogId: int | None = None,
+    sourceKey: str | None = None,
+    sourceSha256: str | None = None,
 ) -> int:
     """落真链 ``document_parse_run`` + ``document_block``；返回 parse_run_id。
 
     落块口径与 Worker **同一份实现**（``document_parse_persistence``，批 3b
     Task 8 提取）——块行是版本化切分 ``block_ids`` 证据链的载体，「照抄第二份」
     迟早漂移。``page_count`` 取块内最大页码（同 Worker 口径）。
+
+    **批 5b**：``catalogId`` 给了才写产物（manifest.json / parse.json）并回填三列
+    （设计 §D4）；同步路径**不重读原件字节**⇒ ``source.verified`` 记 null
+    （不冒充已验证），``source.sha256`` 记版本行登记值。
     """
 
     from app.services.chunk_splitter import parseConfigHash
@@ -210,6 +217,11 @@ async def persistSyncParseRun(
         blocks=blocks,
         pageCount=pageCount,
         parserConfigHash=parseConfigHash(),
+        catalogId=catalogId,
+        sourceKey=sourceKey,
+        sourceSha256=sourceSha256,
+        # 同步路径不在持久化时重读原件字节 ⇒ 无从回验 ⇒ null（设计 §D4）。
+        sourceVerified=None,
     )
     return run.id
 
@@ -348,8 +360,17 @@ async def runSyncChainForCatalog(
                 "published": False,
             }
         sessionFactory = dbModule.getSessionFactory()
+        # 批 5b：产物清单的落盘上下文。⚠️ 原件元信息取**版本行真身**
+        # （``ensureSyncVersion`` 可能复用既有版本行，其 source_key/sha256 与
+        # 入参 meta 未必相同 ⇒ 读行才是准的）。
+        versionRow = await session.get(DocumentVersion, versionId)
         parseRunId = await persistSyncParseRun(
-            sessionFactory, versionId=versionId, blocks=blocks
+            sessionFactory,
+            versionId=versionId,
+            blocks=blocks,
+            catalogId=catalog.id,
+            sourceKey=versionRow.source_key if versionRow else None,
+            sourceSha256=versionRow.sha256 if versionRow else None,
         )
         # 批 4b：图片对象落表（块行已就绪，按 locator 回填 block_id）。
         # 失败只 warning：图片证据可重建，不得阻塞 v1/v2 索引链。

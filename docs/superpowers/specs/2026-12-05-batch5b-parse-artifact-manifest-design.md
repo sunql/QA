@@ -243,6 +243,7 @@ documents/{catalogId}/{versionId}/{parseRunId}/
 {
   "source": "per_page_summary",
   "pageCount": 6,
+  "blocksMaxPage": 6,
   "pagesDelivered": 6,
   "pagesWithText": 5,
   "pagesTextLayer": 4,
@@ -267,6 +268,8 @@ documents/{catalogId}/{versionId}/{parseRunId}/
    - `source = "per_page_summary"`；`pageCount` = `totalPageCount`（见下）或
      `len(per_page_summary)`；
    - `pagesTextLayer/pagesEngineOcr/pagesFallback/pagesFailed` = 按 `sourceMethod` 计数；
+     **未知 `sourceMethod` 归入 `pagesFailed`**（既不冒充已交付也不冒充成功）⇒
+     四态之和恒等于逐页证据条数；
    - `imageOnlyPages` = `engine_ocr` 且 `chars=0` 的页数（图片页有内容但无文本，
      `document_parser_routing.py:359-370`）；
    - `pagesWithText` = `chars > 0` 的页数；
@@ -274,22 +277,29 @@ documents/{catalogId}/{versionId}/{parseRunId}/
      `engine_ocr`，所以算已交付）；`pageCoverage = pagesDelivered / pageCount`，
      保留 4 位小数；`pageCount=0` 时为 `null`。
 2. **无 `per_page_summary`（非 PDF / 同步路径 / 旧 run）**：
-   - `source = "blocks"`；`pageCount` = 块 `locator.page` 的最大值（没有则 `null`）；
+   - `source = "blocks"`；`pageCount` = `totalPageCount`（**已知时优先**，见下），
+     未知时回落块 `locator.page` 的最大值（没有则 `null`）；
+   - `blocksMaxPage` = 块 `locator.page` 的最大值（两条分支都产出）：它只是**下界**
+     （块可能来自被截断的子集），**单列成字段**以免被误当物理页数；
    - `pagesWithText` = 有非空文本块的**不同页数**；`pagesDelivered` 同值；
    - `pageCoverage` 在 `pageCount` 已知时 = `pagesWithText / pageCount`，否则 `null`。
    - 局限必须诚实：没有逐页证据时**看不到空白页**，所以这是**下界**；`pagesTextLayer`
      等来源计数一律为 `0`，不冒充。
+   - **`pageLimitTruncated` 照实透传**（不因本档没有逐页证据而吞掉）：截断是**运行级**
+     事实，与本档是否有逐页证据无关。
 3. **降级路径的语义**：`tesseract_fallback` 是**整档**降级，`per_page_summary` 会把所有
    考虑页都标成 `tesseract_fallback`（含原本有文字层的页，见
    `document_parser_routing.py:420-438`）。因此 `pagesTextLayer` 在降级时为 0，
    `pagesFallback=pageCount`；这是「本次运行走了降级」，不是「每页都用 tesseract」。
    该口径写进 UI 文案，避免误读。
 4. **页数截断**：`RoutedParseResult` 增加带默认值的 `totalPageCount: int | None` 与
-   `pageLimitTruncated: bool`（在 `document_parser_routing.py:225-234` 已知
-   `totalPages` 与是否超 `maxPages`；其余构造点用默认值，不影响既有测试）。
-   coverage 的 `pageCount` 优先取 `totalPageCount`，`pageLimitTruncated` 原样记录。
+   `pageLimitTruncated: bool`（在 `document_parser_routing.py` 已知 `totalPages` 与
+   是否超 `maxPages`；其余构造点用默认值，不影响既有测试）。
+   coverage 的 `pageCount` 优先取 `totalPageCount`，`pageLimitTruncated` 原样记录
+   —— **两条 coverage 分支都如此**（逐页分支与 blocks 分支）。
    理由：现状 `run.page_count` 是「块内最大页码」（`document_worker.py:573-575`），
    截断时物理页数不可得，不能在 coverage 里继续用一个会误导的数字。
+   `totalPageCount` 传物理总页数（**截断前的**页数），不是被截断后的考虑页数。
 5. **块统计**：`blockCount` = 块行数；`blockTypeCounts` 按四类枚举；`emptyTextBlocks`
    （`text.strip()` 为空）；`boilerplateBlocks`（`is_boilerplate=True`）；
    `tableBlocks`（`table_data` 非空）。

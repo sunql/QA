@@ -25,6 +25,12 @@ import logging
 from dataclasses import dataclass, field
 
 from app.services import document_parser
+from app.services.document_parse_source_methods import (
+    SOURCE_METHOD_ENGINE_OCR,
+    SOURCE_METHOD_FAILED,
+    SOURCE_METHOD_TESSERACT_FALLBACK,
+    SOURCE_METHOD_TEXT_LAYER,
+)
 from app.services.document_parser import (
     DocumentParserError,
     TextBlock,
@@ -35,14 +41,9 @@ from app.services.document_parser import (
 logger = logging.getLogger(__name__)
 
 # --- sourceMethod 四态 ------------------------------------------------------
-#: 文字层页直接抽取（零引擎调用）
-SOURCE_METHOD_TEXT_LAYER = "text_layer"
-#: 无文字层页由 sidecar OCR 产出
-SOURCE_METHOD_ENGINE_OCR = "engine_ocr"
-#: 单页超时/空块（明示失败，不冒充）
-SOURCE_METHOD_FAILED = "failed"
-#: sidecar 整体不可达 ⇒ 整档降级现有 pytesseract 路径
-SOURCE_METHOD_TESSERACT_FALLBACK = "tesseract_fallback"
+# 四态字面量集中在 ``document_parse_source_methods``（生产侧与产物侧共用一份），
+# 上面的 import 已把四个名字重新绑定到本模块 ⇒ 既有
+# ``from ...document_parser_routing import SOURCE_METHOD_*`` 的调用路径不变。
 
 #: 逐页文字层门限：与现状整档判定一致 —— **0 字符**才视为无文字层
 #: （现行 ``total_chars == 0`` 才触发 OCR）。非空即有文字层，零引擎调用。

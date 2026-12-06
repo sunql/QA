@@ -181,6 +181,82 @@ def test_coverage_page_count_unknown_yields_null_ratio() -> None:
     assert coverage["pageCoverage"] is None
 
 
+def test_coverage_blocks_branch_passes_through_truncation_and_total_pages() -> None:
+    """blocks 分支也必须透传页数上限截断标志与物理总页数。
+
+    早期版本在 blocks 分支硬编码 ``pageLimitTruncated=False``，并把「块内最大
+    页码」当 ``pageCount`` ⇒ 截断文档的 coverage 会谎称「没截断、只有 1 页」。
+    """
+    coverage = buildCoverage(
+        blocks=[_block(page=1)],
+        perPage=[],
+        totalPageCount=400,
+        pageLimitTruncated=True,
+        computedAt="2026-12-05T10:00:00+00:00",
+    )
+    assert coverage["source"] == "blocks"
+    assert coverage["pageLimitTruncated"] is True, "截断是运行级事实，不得被吞"
+    assert coverage["pageCount"] == 400, "物理总页数优先于块内最大页码"
+    assert coverage["blocksMaxPage"] == 1, "块内最大页码单列，仅为下界"
+    assert coverage["pageCoverage"] == 0.0025
+
+
+def test_coverage_blocks_branch_reports_blocks_max_page_as_lower_bound() -> None:
+    """无物理页数 ⇒ pageCount 回落块内最大页码，并在 blocksMaxPage 单列说明。"""
+    coverage = buildCoverage(
+        blocks=[_block(order=1, page=1), _block(order=2, page=3)],
+        perPage=None,
+        totalPageCount=None,
+        pageLimitTruncated=False,
+        computedAt="2026-12-05T10:00:00+00:00",
+    )
+    assert coverage["pageCount"] == 3
+    assert coverage["blocksMaxPage"] == 3
+
+
+def test_coverage_per_page_with_truncated_flag_keeps_flag() -> None:
+    """有逐页证据 + 截断 ⇒ coverage.pageLimitTruncated 原样为 True。"""
+    perPage = [
+        {"page": page, "sourceMethod": "text_layer", "chars": 10, "ms": 0}
+        for page in range(1, 4)
+    ]
+    coverage = buildCoverage(
+        blocks=[_block(page=3)],
+        perPage=perPage,
+        totalPageCount=400,
+        pageLimitTruncated=True,
+        computedAt="2026-12-05T10:00:00+00:00",
+    )
+    assert coverage["source"] == "per_page_summary"
+    assert coverage["pageLimitTruncated"] is True
+    assert coverage["pageCount"] == 400
+    assert coverage["blocksMaxPage"] == 3
+
+
+def test_coverage_unknown_source_method_counts_as_failed() -> None:
+    """未知来源归入 failed ⇒ 四态之和 == 页数（不出现「哪一态都不算」的页）。"""
+    perPage = [
+        {"page": 1, "sourceMethod": "text_layer", "chars": 10, "ms": 0},
+        {"page": 2, "sourceMethod": "brand_new_engine", "chars": 5, "ms": 0},
+    ]
+    coverage = buildCoverage(
+        blocks=[_block(page=1)],
+        perPage=perPage,
+        totalPageCount=2,
+        pageLimitTruncated=False,
+        computedAt="2026-12-05T10:00:00+00:00",
+    )
+    assert coverage["pagesFailed"] == 1
+    fourStates = (
+        coverage["pagesTextLayer"]
+        + coverage["pagesEngineOcr"]
+        + coverage["pagesFallback"]
+        + coverage["pagesFailed"]
+    )
+    assert fourStates == 2, "四态之和必须等于页数"
+    assert coverage["pagesDelivered"] == 1, "未知来源不冒充已交付"
+
+
 def test_coverage_block_statistics() -> None:
     blocks = [
         _block(order=1, blockType="text", text="正文"),

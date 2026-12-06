@@ -20,6 +20,14 @@ import hashlib
 import json
 from typing import Any
 
+from app.services.document_parse_source_methods import (
+    SOURCE_METHOD_ENGINE_OCR,
+    SOURCE_METHOD_FAILED,
+    SOURCE_METHOD_TESSERACT_FALLBACK,
+    SOURCE_METHOD_TEXT_LAYER,
+    SOURCE_METHODS,
+)
+
 #: 清单 / 标准化输出的格式标识与 schema 版本（与设计稿 §4 示例一致）
 ARTIFACT_FORMAT_MANIFEST = "qa-parse-artifact/v1"
 ARTIFACT_FORMAT_STANDARDIZED = "qa-parse-standardized/v1"
@@ -40,11 +48,7 @@ ARTIFACT_KEY_PREFIX = "documents"
 #: 块类型四态（与 ck_document_block_type 一致）
 BLOCK_TYPES: tuple[str, ...] = ("text", "table", "table_row", "image")
 
-#: sourceMethod 取值（与 document_parser_routing 四态一致 + 派生值）
-SOURCE_METHOD_TEXT_LAYER = "text_layer"
-SOURCE_METHOD_ENGINE_OCR = "engine_ocr"
-SOURCE_METHOD_FAILED = "failed"
-SOURCE_METHOD_TESSERACT_FALLBACK = "tesseract_fallback"
+#: 产物侧的派生取值（不是逐页四态的一部分，只用于块级 sourceMethod）
 SOURCE_METHOD_IMAGE_OCR = "image_ocr"
 SOURCE_METHOD_DERIVED = "derived"
 SOURCE_METHOD_UNKNOWN = "unknown"
@@ -264,6 +268,7 @@ def _perPageCoverage(
     *,
     totalPageCount: int | None,
     pageLimitTruncated: bool,
+    blocksMaxPage: int | None,
 ) -> dict[str, Any]:
     """有逐页证据（PDF 路由路径）的 coverage 口径。"""
     counts = {
@@ -276,7 +281,10 @@ def _perPageCoverage(
     imageOnlyPages = 0
     for entry in perPage:
         method = str(entry.get("sourceMethod") or "")
-        counts[method] = counts.get(method, 0) + 1
+        if method not in SOURCE_METHODS:
+            # 未知来源既不冒充已交付也不冒充成功 ⇒ 归入 failed（四态之和 == 页数）
+            method = SOURCE_METHOD_FAILED
+        counts[method] += 1
         chars = int(entry.get("chars") or 0)
         if chars > 0:
             pagesWithText += 1
@@ -291,6 +299,7 @@ def _perPageCoverage(
     return {
         "source": COVERAGE_SOURCE_PER_PAGE,
         "pageCount": pageCount,
+        "blocksMaxPage": blocksMaxPage,
         "pagesDelivered": pagesDelivered,
         "pagesWithText": pagesWithText,
         "pagesTextLayer": counts[SOURCE_METHOD_TEXT_LAYER],
@@ -316,18 +325,32 @@ def _blockPages(blocks: list[dict[str, Any]], *, requireText: bool) -> set[Any]:
     return pages
 
 
-def _blocksOnlyCoverage(blocks: list[dict[str, Any]]) -> dict[str, Any]:
+def _blocksOnlyCoverage(
+    blocks: list[dict[str, Any]],
+    *,
+    totalPageCount: int | None,
+    pageLimitTruncated: bool,
+    blocksMaxPage: int | None,
+) -> dict[str, Any]:
     """无逐页证据（非 PDF / 同步路径 / 旧 run）的 coverage 口径。
 
     **下界**：看不到空白页 ⇒ ``pagesWithText`` 是已交付页数的下界；来源计数一律 0，
     不冒充。
+
+    **页数**：物理总页数已知（``totalPageCount``）⇒ 用它；未知 ⇒ 回落块内最大页码，
+    而块内最大页码**只是下界**（块可能来自被截断的子集）⇒ 另列 ``blocksMaxPage``
+    字段说明，不让读者把它误当物理页数。
+
+    **截断标志**：透传调用方的 ``pageLimitTruncated`` —— 截断是**运行级**事实，
+    与本档是否有逐页证据无关；本分支早期版本硬编码 ``False`` 会把「页数上限截断」
+    悄悄吞掉（块内最大页码冒充物理页数）。
     """
-    allPages = _blockPages(blocks, requireText=False)
     textPages = _blockPages(blocks, requireText=True)
-    pageCount = max(allPages) if allPages else None
+    pageCount = totalPageCount if totalPageCount is not None else blocksMaxPage
     return {
         "source": COVERAGE_SOURCE_BLOCKS,
         "pageCount": pageCount,
+        "blocksMaxPage": blocksMaxPage,
         "pagesDelivered": len(textPages),
         "pagesWithText": len(textPages),
         "pagesTextLayer": 0,
@@ -336,7 +359,7 @@ def _blocksOnlyCoverage(blocks: list[dict[str, Any]]) -> dict[str, Any]:
         "pagesFailed": 0,
         "imageOnlyPages": 0,
         "pageCoverage": _ratio(len(textPages), pageCount),
-        "pageLimitTruncated": False,
+        "pageLimitTruncated": bool(pageLimitTruncated),
     }
 
 
@@ -348,15 +371,29 @@ def buildCoverage(
     pageLimitTruncated: bool,
     computedAt: str,
 ) -> dict[str, Any]:
-    """解析覆盖统计（解析时点算一次，复核不重算）。"""
+    """解析覆盖统计（解析时点算一次，复核不重算）。
+
+    ``pageCount`` 口径：有逐页证据 ⇒ 物理总页数（``totalPageCount``）优先，
+    未知则用逐页证据条数；无逐页证据 ⇒ 物理总页数优先，未知才回落块内最大页码。
+    两条分支都另列 ``blocksMaxPage``（块内最大页码，**仅下界**），避免读者把
+    「块覆盖到的最后一页」误当物理页数。
+    """
+    allBlockPages = _blockPages(blocks, requireText=False)
+    blocksMaxPage = max(allBlockPages) if allBlockPages else None
     pagePart = (
         _perPageCoverage(
             perPage,
             totalPageCount=totalPageCount,
             pageLimitTruncated=pageLimitTruncated,
+            blocksMaxPage=blocksMaxPage,
         )
         if perPage
-        else _blocksOnlyCoverage(blocks)
+        else _blocksOnlyCoverage(
+            blocks,
+            totalPageCount=totalPageCount,
+            pageLimitTruncated=pageLimitTruncated,
+            blocksMaxPage=blocksMaxPage,
+        )
     )
     return {**pagePart, **_blockStats(blocks), "computedAt": computedAt}
 

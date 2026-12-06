@@ -16,6 +16,13 @@
   POST .../{versionId:int}/blocks/{blockId}/review
        块复核（CONFIRM/CORRECT，CAS 修订链 + 同事务审计，admin-only）
 
+批 5b T4（解析产物读取，**子 router 收录**在本 router 下 ⇒ 注册顺序不变）：
+
+  GET  .../{versionId:int}/artifacts[/{name}]
+       产物读取（清单 / 清单内登记条目；哈希不符 ⇒ 409，未登记名 ⇒ 400）
+       实现见 ``document_artifacts.py``；共享的定位件在
+       ``document_versions_lookup.py``。
+
 批 2a 的版本归属校验：``versionId`` 查不到或 ``version.catalog_id != catalogId``
 一律 404（不泄露跨目录版本）；GET 走密级 ACL，POST 走 ``requireAdmin``。
 
@@ -60,12 +67,18 @@ from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.v1.document_artifacts import router as artifactRouter
 from app.api.v1.document_jobs import _findActiveJob
+from app.api.v1.document_versions_lookup import (
+    loadVersionForCatalog as _loadVersionForCatalog,
+)
+from app.api.v1.document_versions_lookup import (
+    resolveParseRun as _resolveParseRun,
+)
 from app.api.v1.documents import getDocumentService
 from app.config import getSettings
 from app.dependencies import CurrentUser, getCurrentUser, getDb, requireAdmin
 from app.domain.document_pipeline_models import (
-    PARSE_STATUS_READY,
     REVIEW_STATUS_CONFIRMED,
     REVIEW_STATUS_CORRECTED,
     VERSION_STATUS_PENDING,
@@ -82,6 +95,7 @@ from app.infrastructure.object_storage import (
     ObjectStorageError,
     deleteSourceObject,
 )
+from app.services.document_artifact_read_service import deriveArtifactStatus
 from app.services.document_receive import ReceivedSource, receiveUploadedSource
 from app.services.document_service import DocumentService
 from app.services.document_service import _audit as documentAudit
@@ -90,6 +104,10 @@ from app.services.messages_zh import MSG_DOCUMENT_SOURCE_STORE_FAILED
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
+
+# 批 5b T4：产物读取端点作为**子 router** 收录在本 router 下 ⇒
+# ``main.py`` / ``_testapp.py`` 的注册顺序与前缀都不动（避免两处装配漂移）。
+router.include_router(artifactRouter)
 
 _MSG_ASYNC_DISABLED = "异步上传暂未启用，请使用 POST /documents/upload"
 _MSG_ACTIVE_JOB = "已有处理中的任务，请等待当前版本处理完成"
@@ -101,8 +119,8 @@ _VERSION_LABEL_MAX_LEN = 20
 _DEFAULT_BLOCK_LIMIT = 20
 _MAX_BLOCK_LIMIT = 100
 
-_MSG_VERSION_NOT_FOUND = "版本不存在"
-_MSG_RUN_NOT_FOUND = "解析运行不存在"
+#: 「版本不存在」/「解析运行不存在」两条文案已随定位件迁到
+#: ``document_versions_lookup``（批 5b T4）——本模块不再重复定义。
 _MSG_BLOCK_NOT_FOUND = "解析块不存在"
 _MSG_BLOCK_CAS_CONFLICT = "块已被他人修订，请刷新后重试"
 _MSG_CORRECTED_TEXT_REQUIRED = "correctedText 不能为空"
@@ -213,7 +231,12 @@ def _versionToDict(version: DocumentVersion) -> dict:
 
 
 def _runToDict(run: DocumentParseRun) -> dict:
-    """解析运行行 → camelCase 响应（GET runs / GET blocks 的 run 字段同源）。"""
+    """解析运行行 → camelCase 响应（GET runs / GET blocks 的 run 字段同源）。
+
+    **批 5b T4 产物四字段**：`artifactKey` / `artifactHash` 是运行行上的指针
+    与清单字节哈希；`artifactStatus` 是派生字段（**只看 DB 列**，不读对象
+    存储 ⇒ 对象存储抖动不会让列表失真）；`coverage` 是解析时点覆盖统计。
+    """
     return {
         "id": run.id,
         "runNo": run.run_no,
@@ -226,6 +249,12 @@ def _runToDict(run: DocumentParseRun) -> dict:
         "createdAt": (
             run.created_time.isoformat() if run.created_time else None
         ),
+        "artifactKey": run.artifact_key,
+        "artifactHash": run.artifact_hash,
+        "artifactStatus": deriveArtifactStatus(
+            artifactKey=run.artifact_key, artifactHash=run.artifact_hash
+        ),
+        "coverage": run.coverage,
     }
 
 
@@ -242,62 +271,6 @@ def _blockToDict(block: DocumentBlock) -> dict:
         "revision": block.revision,
         "reviewStatus": block.review_status,
     }
-
-
-async def _loadVersionForCatalog(
-    session: AsyncSession, catalogId: int, versionId: int
-) -> DocumentVersion:
-    """取版本行并校验归属：查不到或属于别的 catalog ⇒ 404（不泄露跨目录版本）。
-
-    **归属规则单一事实源**在服务层 ``document_source_service
-    .resolveVersionForCatalog``（WHERE 同时带 ``id`` + ``catalog_id``）——
-    本函数只做「None ⇒ 404」的 HTTP 语义包装，不重复实现归属判定
-    （两份实现会漂移：服务层改了约束、这里没改 ⇒ 越权窗口）。
-    """
-    from app.services.document_source_service import resolveVersionForCatalog
-
-    version = await resolveVersionForCatalog(session, catalogId, versionId)
-    if version is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=_MSG_VERSION_NOT_FOUND,
-        )
-    return version
-
-
-async def _resolveParseRun(
-    session: AsyncSession, versionId: int, runId: int | None
-) -> DocumentParseRun:
-    """解析目标 run：显式 runId 优先（任意状态）；否则该版本最新 READY run。
-
-    runId 必须属于该版本（跨版本引用按不存在处理）；既无 READY 又未指定 ⇒ 404。
-    """
-    if runId is not None:
-        run = await session.get(DocumentParseRun, runId)
-        if run is None or run.version_id != versionId:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail=_MSG_RUN_NOT_FOUND,
-            )
-        return run
-
-    run = (
-        await session.execute(
-            select(DocumentParseRun)
-            .where(
-                DocumentParseRun.version_id == versionId,
-                DocumentParseRun.quality_status == PARSE_STATUS_READY,
-            )
-            .order_by(DocumentParseRun.run_no.desc())
-            .limit(1)
-        )
-    ).scalars().first()
-    if run is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=_MSG_RUN_NOT_FOUND,
-        )
-    return run
 
 
 @router.get(

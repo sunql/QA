@@ -136,17 +136,25 @@ export function isHighlightableDocument(name: string): boolean {
   return HIGHLIGHTABLE_EXTENSIONS.has(name.slice(dot + 1).toLowerCase());
 }
 
-/** 引用块 id → 预览 HTML 的 `blk-*` 锚点；PDF/图片端点返回空数组。 */
+/**
+ * 引用块 id → 预览 HTML 的 `blk-*` 锚点；PDF/图片端点返回空数组。
+ *
+ * `silentErrors: true` ⇒ 失败不弹全局错误 toast（引用点击是**增强路径**，
+ * 组件会在失败时静默降级为整篇预览，不打断用户）。
+ * 无块链 ⇒ 不发生请求（空 `blockIds` 的锚点查询无意义）。
+ */
 export async function fetchDocumentPreviewAnchors(
   key: number | string,
   versionId: number | undefined,
   blockIds: string[],
 ): Promise<PreviewAnchor[]> {
+  if (blockIds.length === 0) return [];
   const res = await httpClient.get<PreviewAnchor[]>(`${BASE}/${key}/preview/anchor`, {
     params: {
       ...(versionId !== undefined ? { versionId } : {}),
       blockIds: blockIds.join(","),
     },
+    silentErrors: true,
   });
   return res.data;
 }

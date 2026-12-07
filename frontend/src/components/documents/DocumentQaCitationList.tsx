@@ -148,7 +148,12 @@ export function DocumentQaCitationList({ citations }: Props) {
       }
       const query = new URLSearchParams({ documentKey: citation.document_id });
       if (citation.versionId != null) query.set("versionId", String(citation.versionId));
-      window.open(`/preview?${query.toString()}${hash}`, "_blank");
+      const previewUrl = `/preview?${query.toString()}${hash}`;
+      const opened = window.open(previewUrl, "_blank");
+      if (!opened) {
+        // 弹窗被拦 ⇒ 当前窗口导航（hash 仍有效，用户仍能落到锚点）
+        window.location.assign(previewUrl);
+      }
       return;
     }
     try {

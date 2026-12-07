@@ -84,6 +84,25 @@ describe("DocumentQaCitationList 引用点击分流", () => {
     expect(docApi.fetchDocumentPreviewAnchors).not.toHaveBeenCalled();
   });
 
+  it("弹窗被拦截 ⇒ 当前窗口导航到 preview（hash 保留）", async () => {
+    docApi.fetchDocumentPreviewAnchors.mockResolvedValue([
+      { blockId: "b_1_0002", anchorId: "blk-0002", page: 3, sectionName: null, paragraphNo: null, textExcerpt: "x" },
+    ]);
+    vi.mocked(window.open).mockReturnValue(null);
+    // jsdom 的 location.assign 不可 spy（non-configurable）⇒ 临时替换 location
+    const assign = vi.fn();
+    const originalLocation = window.location;
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: { ...originalLocation, assign },
+    });
+    render(<DocumentQaCitationList citations={[citation()]} />);
+    fireEvent.click(screen.getByRole("link", { name: "打开原文：合同.docx" }));
+    await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+    expect(assign).toHaveBeenCalledWith("/preview?documentKey=DOC-A&versionId=7#blk-0002");
+    Object.defineProperty(window, "location", { configurable: true, value: originalLocation });
+  });
+
   it("锚点请求失败 ⇒ 静默降级为整篇 preview（不打断用户）", async () => {
     docApi.fetchDocumentPreviewAnchors.mockRejectedValue(new Error("boom"));
     render(<DocumentQaCitationList citations={[citation()]} />);

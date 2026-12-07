@@ -993,6 +993,28 @@ hash 64 位、coverage 为 object）；`GET .../runs` ⇒ PRESENT + coverage；`
 CLI verify ⇒ 通过（exit 0）；删文档 ⇒ MinIO `documents/363/` 由 2 个对象变 0、DB run/catalog 归零。
 A5（v2 + corpus-only）逐项等于基线。
 
+## 页内高亮 / REGRAPH（批 5d，2026-12-07）
+
+**页内高亮（按格式分档）**：Office（docx/xlsx/xls/pptx）与 TEXT/MD 渲染 HTML 时给块/行加
+`id="blk-{n}"`；锚点端点 `GET /documents/{key}/preview/anchor?versionId=&blockIds=`（ACL 同 `/source`，
+未知 id 忽略）返回 `{blockId, anchorId, page, sectionName, paragraphNo, textExcerpt}`；
+引用卡片点击分流：锚点端点非空 ⇒ 打开 `/preview?versionId=…#blk-…`（可带 hash 的 URL，非 blob）；
+空/失败 ⇒ 静默降级走 blob 原件（`silentErrors` 不弹 toast）。**PDF/图片/HTML 仍是 302 开原件
+或空锚点**（服务端无 PDF 渲染器，HTML 消毒嵌入 iframe 无 blk id）——不做区域高亮。
+
+**REGRAPH**：`POST /api/v1/documents/{catalogId}/graph/rebuild`（admin）从**当前发布版本**的
+**ACCEPTED 条款候选**重放图谱写入（Contract 锚点 + Fact + EVIDENCED_BY 证据边），**复用批 5a
+入图函数**（`publishFactToGraph`）⇒ 幂等（MERGE 命中、计数不增）；Neo4j 预检不可达 ⇒ 503；
+逐条失败 ⇒ skipped + warning 返回 200。无迁移。验收口径：不同条款号 ⇒ 各自 1 个 Fact
+（2 ACCEPTED 条款 = 2 Fact + 2 边）；同条款跨文档共享才是 1 Fact + N 边。
+
+**批 5a 遗留清理（T6）**：`listClauseNodes` / `deleteClauseNodesByDocumentId` / `deleteClauseNodes` /
+`HAS_CLAUSE` 白名单项全删（**Clause label 保留**以不破 GRF-001）；`test_agent_tool_layer_contract` 的
+DOCUMENT_ENTITY_LABELS 补 Clause（测试侧既有红修复，正确归类 DWD）。
+
+**冒烟实证（2026-12-07）**：端到端集成 3 用例（docx 真解析 → 锚点端点/预览 HTML；REGRAPH 幂等恢复；
+删文档撤回）+ T1 60 绿 + T2 51 绿 + T3 7 绿 + T6 93 绿。
+
 ## 明确不做 / 后续
 
 Milvus 工步/缺陷/检验片段与问答闭环（2b-iii-c）、发布确认与业务生效日期校验、LLM 辅助版式/字段

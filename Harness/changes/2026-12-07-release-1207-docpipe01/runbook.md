@@ -204,8 +204,17 @@ docker exec qa-postgres sh -c \
 
 ### 3.4 历史任务时间戳回填（5c 看板历史窗口；幂等）
 
+> ⚠️ 此刻现役 backend 容器还是旧镜像（recreate 在 3.6）——`qa_compose exec backend` 会报
+> `No module named scripts.backfill_job_timestamps`。**用新镜像 docker run 执行**（与 3.3 同款参数）；
+> 或等 3.6 recreate 后改用 `qa_compose exec backend python -m scripts.backfill_job_timestamps`。
+
 ```bash
-qa_compose exec backend python -m scripts.backfill_job_timestamps
+docker run --rm --network qa-system_default \
+  --env-file /opt/qa-system/docker/.env \
+  --security-opt seccomp=unconfined \
+  -v /opt/qa-system/docker/certs:/etc/qa-certs:ro \
+  qa-system-backend:amd64-1207-docpipe01 python -m scripts.backfill_job_timestamps
+# 预期：回填历史终态行 finished_at = updated_time；重复执行幂等（0 行也正常）
 ```
 
 ### 3.5 起新容器 + 重建旧容器

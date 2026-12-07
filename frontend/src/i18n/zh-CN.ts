@@ -4056,6 +4056,12 @@ export const zhCN = {
       openImage: "打开原图"
     }
   },
+  documentPreviewPage: {
+    title: "文档预览",
+    frameTitle: "文档预览内容",
+    missingKey: "缺少文档标识，无法打开预览",
+    loadFailed: "预览加载失败，请改用「原文」查看",
+  },
   document: {
     viewSource: "原文",
     preview: "预览",

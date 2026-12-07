@@ -4053,6 +4053,12 @@ export const enUS = {
       openImage: "Open image"
     }
   },
+  documentPreviewPage: {
+    title: "Document preview",
+    frameTitle: "Document preview content",
+    missingKey: "Missing document identifier; preview cannot be opened",
+    loadFailed: "Preview failed to load; use Source instead",
+  },
   document: {
     viewSource: "Source",
     preview: "Preview",

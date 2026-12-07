@@ -25,6 +25,8 @@ import {
   searchDocumentsQa,
   fetchDocumentImages,
   fetchImageBlob,
+  fetchDocumentPreviewAnchors,
+  fetchDocumentPreviewHtml,
 } from "../api/document";
 import { useAuthStore } from "../stores/authStore";
 import { DEFAULT_TENANT_ID } from "../config";
@@ -442,6 +444,36 @@ describe("api/document 图片对象（批 4b T6）", () => {
       params: { versionId: 7, blockIds: "b_1,b_2" },
     });
     expect(rows).toEqual([]);
+  });
+
+  it("fetchDocumentPreviewAnchors 带 versionId + blockIds", async () => {
+    httpMock.get.mockResolvedValue({ data: [] });
+    await fetchDocumentPreviewAnchors("DOC-A", 7, ["b_1_0002", "b_1_0003"]);
+    expect(httpMock.get).toHaveBeenCalledWith("/documents/DOC-A/preview/anchor", {
+      params: { versionId: 7, blockIds: "b_1_0002,b_1_0003" },
+    });
+  });
+
+  it("fetchDocumentPreviewAnchors versionId 缺省时不传该参数", async () => {
+    httpMock.get.mockResolvedValue({ data: [] });
+    await fetchDocumentPreviewAnchors("DOC-A", undefined, ["b_1"]);
+    expect(httpMock.get).toHaveBeenCalledWith("/documents/DOC-A/preview/anchor", {
+      params: { blockIds: "b_1" },
+    });
+  });
+
+  it("fetchDocumentPreviewHtml 请求 html=1 并返回字符串", async () => {
+    httpMock.get.mockResolvedValue({
+      data: '<html><body><p id="blk-0001">x</p></body></html>',
+      headers: { "content-type": "text/html; charset=utf-8" },
+    });
+    const html = await fetchDocumentPreviewHtml("DOC-A", 7);
+    expect(httpMock.get).toHaveBeenCalledWith("/documents/DOC-A/preview", {
+      params: { html: 1, versionId: 7 },
+      responseType: "text",
+      silentErrors: true,
+    });
+    expect(html).toContain('id="blk-0001"');
   });
 
   it("fetchImageBlob 归一掉 /api/v1 前缀（httpClient 已带 baseURL，避免双前缀）", async () => {

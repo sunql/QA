@@ -48,7 +48,7 @@
 **2026-12-07 构建与自检记录**：三镜像 buildx amd64 构建完成；backend 业务层自检（迁移 0190–0198 共 9 条 / contract_regraph_service / backfill CLI / ops_dashboard_service / `import app.main`）全过；前端 bundle = **`index-ueN40Ei8.js`**（关键文案自检过）；parse-engine 复用现役镜像（bace67904733，paddle 3.3.1 + /models 权重在）。
 ⚠️ parse-engine tar **2.4G**（内含 OCR 模型权重）——scp 与生产磁盘（Phase 0 停下条件）按此量级预估；Phase 4 前端探针的 bundle 文件名按 `index-ueN40Ei8.js` 断言。
 
-> `document-worker` **不单独出镜像**：compose 引用 `qa-backend:offline`（与生产 backend 引用名一致），Phase 2 把 backend 镜像 `docker tag` 成该名即覆盖。
+> `document-worker` 与 **`agent-orchestration-worker`** 均**不单独出镜像**：compose 引用 `qa-backend:offline`（与生产 backend 引用名一致），Phase 2 把 backend 镜像 `docker tag` 成该名即**同时覆盖三个引用者**；load 脚本会用 `docker-compose config` 复核 worker 实际引用名，不同则自动补 tag。
 > `parse-engine` **复用现役镜像**：`docker/parse_engine` 自 2026-12-05（a2f04318）后零变化，现役 `qa-parse-engine:latest`（bace67904733，amd64，含 /models 权重）即为本版内容 —— `docker tag` 打上发版 tag，不重建。
 > 若 buildx 元数据黑洞复现（3a 期间实证），走本地 registry 构建路径。
 
@@ -70,117 +70,67 @@ docker run --rm --platform linux/amd64 qa-system-frontend:amd64-1207-docpipe01 s
 
 ---
 
-## 2. Phase 0 生产预检（只读，⛔ 有停下条件）
+## 2. Phase 0 生产预检（只读，⛔ 有停下条件；脚本自动判定）
 
 ```bash
-# 包装函数（每个新会话先定义）
-qa_compose() {
-  docker-compose -p qa-system \
-    --env-file /opt/qa-system/docker/.env \
-    -f /opt/qa-system/docker/docker-compose.centos7.yml "$@"
-}
-
-qa_compose config --quiet && echo COMPOSE_OK            # 配置+env 插值
-qa_compose config | grep 'image:'                       # v1 无 --images，看镜像引用名
-qa_compose ps                                           # 基线；mysql-demo Exit 1 忽略
-
-# ① compose 入口核对（与包装函数路径冲突 ⇒ 以实测为准并回写本技能）
-docker inspect qa-backend --format '{{index .Config.Labels "com.docker.compose.project.config_files"}}'
-
-# ② 现役镜像与容器
-docker images --format '{{.Repository}}:{{.Tag}} {{.ID}} {{.CreatedAt}}' | grep -E 'qa-backend|qa-system_frontend|qa-parse-engine'
-docker ps --format '{{.Names}}\t{{.Image}}\t{{.Status}}'
-
-# ③ 迁移基线（用户 2026-12-07 确认生产已在 0174；实测复核）
-docker exec qa-postgres sh -c \
-  'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "select version_num from alembic_version"'
-echo "PRE_VER=0174"
-
-# ④ health ×2 + 磁盘
-curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8000/api/v1/health
-df -h /opt | tail -1
-
-# ⑤ compose 文件中确认【尚无】document-worker / parse-engine 服务段（本批要合入）：
-grep -n 'document-worker\|parse-engine' /opt/qa-system/docker/docker-compose.centos7.yml
+bash /tmp/release-1207-scripts/preflight_1207_docpipe01.sh
 ```
 
-**停下条件**：health 非 200；alembic **不是 0174**（若为 0172 ⇒ 1127 未发版，停下对账；若 ≥0175 ⇒ 本批部分已发，停下对账）；磁盘 < 20G（24 条迁移 + 双镜像 + pg_dump 需要余量）；`config --quiet` 报错。
+脚本内容（只读，exit 1 = 停）：compose `config --quiet`；镜像引用名清单；compose 入口 label 核对；**alembic 必须 = 0174**（0172 ⇒ 1127 未发版对账；≥0175 ⇒ 本批已部分发过，对账）；health 必须 200；/opt 可用 ≥ 20G；容器基线清单；**compose 尚不含两个新服务段**（已含 = setup 脚本跑过，勿重复）；`.env` 必含 MINIO 两键（document-worker 硬依赖）。
+
+> 包装函数（手工命令时用）：
+> ```bash
+> qa_compose() { docker-compose -p qa-system --env-file /opt/qa-system/docker/.env -f /opt/qa-system/docker/docker-compose.centos7.yml "$@"; }
+> ```
 
 ---
 
 ## 3. Phase 1 回滚锚点（三者齐备才准进 Phase 2）
 
 ```bash
-# ① 镜像锚 tag（引用名自带 tag，不能再拼一层）
-docker tag qa-backend:offline    qa-backend:pre-1207-docpipe01
-docker tag qa-system_frontend    qa-system_frontend:pre-1207-docpipe01
-# parse-engine 为新增容器，无 pre 锚（回滚 = stop + 删服务段）
-
-# ② pg_dump（本区间含存量数据回填迁移 0175/0176/0190 ⇒ 必做）
-mkdir -p /opt/qa-system/backups
-docker exec qa-postgres sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' \
-  > /opt/qa-system/backups/pg_pre_1207-docpipe01_$(date +%Y%m%d_%H%M).sql
-ls -la /opt/qa-system/backups/ | grep pg_pre_1207    # 0 字节 ⇒ 重跑
-
-# ③ 记录 PRE_VER（Phase 0 ③ 已实测 = 0174）
-echo "PRE_VER=0174"
+bash /tmp/release-1207-scripts/anchor_1207_docpipe01.sh
 ```
+
+脚本内容：`docker tag` pre 锚 ×2（`qa-backend:pre-1207-docpipe01` / `qa-system_frontend:pre-1207-docpipe01`；parse-engine 新增容器无 pre 锚）→ `pg_dump` → `/opt/qa-system/backups/pg_pre_1207-docpipe01_<时间戳>.sql`（0 字节自动退出）→ 锚点后复核 alembic 仍 = 0174。
 
 ---
 
 ## 4. Phase 2 传输与加载
 
+开发机传输（**三个 tar + scripts 目录一起**）：
+
 ```bash
-# 开发机：scp 三个 tar.gz 到生产 /tmp
-# 生产机：先比 sha256（与 §1 表逐字节一致，不一致 ⇒ 停下重传）
-sha256sum /tmp/qa-*-amd64-1207-docpipe01.tar.gz
+scp /tmp/qa-backend-amd64-1207-docpipe01.tar.gz \
+    /tmp/qa-frontend-amd64-1207-docpipe01.tar.gz \
+    /tmp/qa-parse-engine-amd64-1207-docpipe01.tar.gz \
+    <user>@<生产机>:/tmp/
+scp -r Harness/changes/2026-12-07-release-1207-docpipe01/scripts \
+    <user>@<生产机>:/tmp/release-1207-scripts
+```
 
-docker load -i /tmp/qa-backend-amd64-1207-docpipe01.tar.gz
-docker load -i /tmp/qa-frontend-amd64-1207-docpipe01.tar.gz
-docker load -i /tmp/qa-parse-engine-amd64-1207-docpipe01.tar.gz
+生产机加载（sha256 校验不过自动退出；backend 一份 tag 覆盖 backend/编排 worker/document-worker 三个引用者）：
 
-# tag 成 compose 引用名（⚠️ backend 同时覆盖 document-worker 的引用名）
-docker tag qa-system-backend:amd64-1207-docpipe01  qa-backend:offline
-docker tag qa-system-frontend:amd64-1207-docpipe01 qa-system_frontend
-docker tag qa-parse-engine:amd64-1207-docpipe01    qa-parse-engine:latest
-
-docker images --format '{{.Repository}}:{{.Tag}} {{.ID}}' | grep -E 'qa-backend:offline|qa-system_frontend|qa-parse-engine:latest'
-# 三个 Image ID 与 §1 一致（backend 与 document-worker 共用同一 Image）
+```bash
+bash /tmp/release-1207-scripts/load_images_1207_docpipe01.sh
+# 末尾 Image ID 应为 45acd7411a88 / 9a619539461a / bace67904733
 ```
 
 ---
 
 ## 5. Phase 3 切换（顺序硬约束：compose 文件 → .env → 预迁移 → sidecar → backend+worker → document-worker → frontend）
 
-### 3.1 compose 文件升级（合入两个新服务段）
+### 3.1+3.2 compose 合入两服务段 + .env 追加（一个脚本完成，幂等、失败自动还原备份）
 
 ```bash
-cp /opt/qa-system/docker/docker-compose.centos7.yml \
-   /opt/qa-system/docker/docker-compose.centos7.yml.bak_$(date +%Y%m%d_%H%M)
+bash /tmp/release-1207-scripts/setup_1207_docpipe01.sh
 ```
 
-从开发机仓库 `docker/docker-compose.yml` 提取 **`document-worker:`** 与 **`parse-engine:`** 两个服务段，追加到生产 compose 的 services: 下，**逐项对齐生产三件套**（新容器不继承 backend 的 seccomp/证书/env_file，缺一项报错都不直白）：
-
-- `document-worker` 段：`profiles: [document]`、`image: qa-backend:offline`、`command: ["python", "-m", "app.workers.document_worker"]`、`security_opt: [seccomp=unconfined]`、`env_file: [.env]`、MINIO 三键显式注入（`MINIO_ENDPOINT: qa-objects:9000` + `${MINIO_ROOT_USER}`/`${MINIO_ROOT_PASSWORD}`）——**漏 MINIO 键 ⇒ 每个任务在 readSourceBytes 必失败重试至 FAILED**；并比照 backend 服务段补 **PG SSL 证书挂载**（生产专属）。
-- `parse-engine` 段：`profiles: [parse-engine]`、`image: qa-parse-engine:latest`、`security_opt: [seccomp=unconfined]`（torch/paddle 建线程必需）、timeout 环境变量按仓库默认。
-
-```bash
-qa_compose config --quiet && echo COMPOSE_OK          # 合并后复验
-qa_compose config | grep -E 'document-worker|parse-engine'   # 两段就位
-```
-
-### 3.2 .env 追加（先改 .env 后 recreate，顺序反了=改了没生效；禁改 SECRET_KEY/口令类）
-
-```bash
-cp /opt/qa-system/docker/.env /opt/qa-system/docker/.env.bak_$(date +%Y%m%d_%H%M)
-cat >> /opt/qa-system/docker/.env <<'EOF'
-
-# ===== 1207-docpipe01：文档异步管线（批 0 起）=====
-DOCUMENT_ASYNC_ENABLED=true
-PARSE_ENGINE_URL=http://parse-engine:8100
-# DOCUMENT_VECTOR_COLLECTION 不设 = 保持 v1（存量检索逐字节不变；v2 切换走门控 Phase 5）
-EOF
-```
+脚本内容（免手工编辑）：
+- 生成两个服务段并 **awk 插入到 compose 第一个顶层键（volumes:/networks:）之前**（仍在 services: 内），随后 `config --quiet` 校验，失败还原备份；
+- `document-worker` 段按**生产三件套**生成：`image: qa-backend:offline` + `seccomp=unconfined` + `env_file: [.env]` + **certs 挂载** `/opt/qa-system/docker/certs:/etc/qa-certs:ro`（`.env` 的 `SSL_CERT_FILE` 指向此处）+ fonts 挂载 + MINIO 三键显式注入（漏了 ⇒ 任务在 readSourceBytes 必失败至 FAILED）；**不设 depends_on**（纯轮询进程，healthy 条件反增失败面）；
+- `parse-engine` 段：`image: qa-parse-engine:latest` + seccomp 放开 + 超时预算 env + healthcheck；**有意不挂 env_file**（无鉴权服务不接秘密，与仓库口径一致）；
+- `.env` 备份后幂等追加 `DOCUMENT_ASYNC_ENABLED=true` + `PARSE_ENGINE_URL=http://parse-engine:8100`；**守卫**：若发现 `DOCUMENT_VECTOR_COLLECTION` 已存在则报警（本批口径 = 不设/保持 v1）；
+- 结尾打印 Phase 3.3 起的下一条命令。
 
 ### 3.3 显式预迁移（用【新镜像】跑，0174 → 0198）
 

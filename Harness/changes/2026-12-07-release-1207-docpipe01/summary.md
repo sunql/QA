@@ -31,6 +31,17 @@
 - [ ] Phase 4 验收探针结果：
 - [ ] Phase 5/6 执行日期与门槛核对：
 
+## 交付脚本（`scripts/`，生产 /tmp/release-1207-scripts/）
+
+| 脚本 | 对应 Phase | 说明 |
+|---|---|---|
+| `preflight_1207_docpipe01.sh` | Phase 0 | 只读预检，停下条件自动判定（exit 1=停） |
+| `anchor_1207_docpipe01.sh` | Phase 1 | pre tag ×2 + pg_dump + PRE_VER 复核 |
+| `load_images_1207_docpipe01.sh` | Phase 2 | sha256 硬校验 → load → tag（backend 一份 tag 覆盖 backend/编排worker/document-worker 三引用者，worker 引用名以 config 实测自动补 tag） |
+| `setup_1207_docpipe01.sh` | Phase 3.1+3.2 | compose 合入两服务段（awk 插入 + config 校验 + 失败还原）+ .env 幂等追加两键 + DOCUMENT_VECTOR_COLLECTION 守卫 |
+
+Phase 3.3 起（预迁移/回填/容器切换）为免编辑的粘贴命令，保留在 runbook。
+
 ## 关联
 
 - runbook：`runbook.md`（本目录，SSOT）

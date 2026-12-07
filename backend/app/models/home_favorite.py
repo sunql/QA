@@ -15,16 +15,18 @@ alembic autogenerate 都靠 ``Base.metadata`` 看见这张表，漏 import ⇒ �
 
 另附 ``parse_role_codes`` / ``join_role_codes`` 两个纯函数：逗号串 ↔ 列表互转，
 供 ``data_source.visible_roles``（同 ``menu_config.roles`` 的存储口径）使用。
+函数本体在 ``app/domain/role_codes.py``（DTO 层 / service 层也要用，放这里会
+形成 ``app.domain.schemas`` ↔ ``app.models.*`` 的环）⇒ 这里 re-export 保持
+``app.models.home_favorite.parse_role_codes`` 的引用路径可用。
 """
 
 from __future__ import annotations
-
-from collections.abc import Sequence
 
 import sqlalchemy as sa
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.domain.models import Base, BigIntPk, TimestampMixin
+from app.domain.role_codes import join_role_codes, parse_role_codes
 
 __all__ = [
     "UserMenuFavorite",
@@ -49,20 +51,3 @@ class UserMenuFavorite(Base, TimestampMixin):
 
     def __repr__(self) -> str:  # pragma: no cover
         return f"<UserMenuFavorite user_id={self.user_id!r} menu_code={self.menu_code!r}>"
-
-
-def parse_role_codes(value: str | None) -> list[str]:
-    """逗号分隔角色码 → 去空白列表（空 ⇒ []）。"""
-    if not value:
-        return []
-    return [part.strip() for part in value.split(",") if part.strip()]
-
-
-def join_role_codes(codes: Sequence[str] | None) -> str | None:
-    """角色码列表 → 逗号分隔串（空/None ⇒ None，即「全员可见」）。"""
-    if not codes:
-        return None
-    parts = [code.strip() for code in codes if code and code.strip()]
-    if not parts:
-        return None
-    return ",".join(parts)

@@ -62,6 +62,7 @@ from app.domain.export_limits import (
     MAX_EXPORT_IMAGE_BYTES,
 )
 from app.domain.id_mapping import BUSINESS_OBJECT_MAX_LENGTH, EXTERNAL_ID_MAX_LENGTH
+from app.domain.role_codes import parse_role_codes
 from typing import Annotated, Any, Literal, Mapping
 from pydantic import BeforeValidator
 
@@ -1635,6 +1636,26 @@ class OntologySearchResult(CamelModel):
 # ===== DataSource (Phase 3) =====
 
 
+def _normalizeRoleCodesShared(v: object) -> object:
+    """``visible_roles`` 归一：逗号串 → 列表；``None`` / 已是 list 原样放行。
+
+    为什么需要这道归一（**读路径会炸**）：ORM 列 ``data_source.visible_roles``
+    是**逗号串**（VARCHAR(512)，与 ``menu_config.roles`` 同构），而 DTO 声明的是
+    ``list[str]``。读路径 ``DataSourceRead.model_validate(orm)`` 拿到的就是那个
+    字符串 ⇒ pydantic v2 不接受 ``str → list`` ⇒ 一旦有行非 NULL，数据源
+    列表/详情接口就 500（``Input should be a valid list``）。
+
+    写路径方向相反：JSON 进来的是数组，落库要逗号串 ⇒ 由 service 层用
+    ``join_role_codes`` 转（见 ``datasource_service.create/update``）。
+
+    ``mode="before"`` 让读（字符串）与写（数组）走同一道校验；
+    ``None`` 语义不变（= 全员可见）。
+    """
+    if isinstance(v, str):
+        return parse_role_codes(v)
+    return v
+
+
 class DataSourceCreate(CamelModel):
     name: str = Field(..., min_length=1, max_length=100, description=MSG_SCHEMA_DATASOURCE_NAME)
     type: DataSourceType = Field(..., description="mysql | postgresql | oracle")
@@ -1652,6 +1673,11 @@ class DataSourceCreate(CamelModel):
         default=None,
         description="可见角色码列表；None/空 = 全员可见；admin 恒可见全部",
     )
+
+    @field_validator("visible_roles", mode="before")
+    @classmethod
+    def _normalizeVisibleRoles(cls, v):
+        return _normalizeRoleCodesShared(v)
 
 
 class DataSourceUpdate(CamelModel):
@@ -1671,6 +1697,11 @@ class DataSourceUpdate(CamelModel):
         description="可见角色码列表；None/空 = 全员可见；admin 恒可见全部",
     )
 
+    @field_validator("visible_roles", mode="before")
+    @classmethod
+    def _normalizeVisibleRoles(cls, v):
+        return _normalizeRoleCodesShared(v)
+
 
 class DataSourceRead(CamelModel):
     id: int
@@ -1688,6 +1719,12 @@ class DataSourceRead(CamelModel):
         default=None,
         description="可见角色码列表；None/空 = 全员可见；admin 恒可见全部",
     )
+
+    @field_validator("visible_roles", mode="before")
+    @classmethod
+    def _normalizeVisibleRoles(cls, v):
+        return _normalizeRoleCodesShared(v)
+
     created_by: str | None = None
     created_time: datetime | None = None
     updated_time: datetime | None = None

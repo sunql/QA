@@ -8,12 +8,18 @@
 2. ``data_source.visible_roles``：逗号分隔角色码；**NULL = 全员可见**
    （存量行零改动，向后兼容）。admin 恒看全部（应用层短路，不受本列限制）。
 
-``downgrade()``：drop 表 → drop 列（顺序与 upgrade 相反）。
+``downgrade()``：drop 列 → drop 索引 → drop 表（顺序与 upgrade 相反）。
 
 ⚠️ **时间戳 NOT NULL**：`TimestampMixin` 侧 ``created_time`` / ``updated_time``
 是 ``nullable=False``（DDL 侧另加 ``server_default now()``，照 0192 惯例）。
 若这里写 ``nullable=True`` ⇒ ``alembic check`` 会报
 ``modify_nullable(user_menu_favorite.created_time)``（ORM⇄迁移不对称 ⇒ drift）。
+
+⚠️ **PK 不显式命名**：与近 18 张新表（0172/0175/0176/0177/0178/0182/0183/
+0185/0187/0188…）一致，用无名 ``sa.PrimaryKeyConstraint("id")`` ⇒ PG 用默认名
+``user_menu_favorite_pkey``。ORM 侧 ``mapped_column(primary_key=True)`` 同样无名 ⇒
+两侧天然对称（**不要**写成 ``name="pk_user_menu_favorite"``：那是「DB 有名 /
+ORM 无名」的单侧声明，正是本仓最忌讳的形态）。
 
 Revision ID: 0199；down_revision: "0198"（`alembic heads` 已核实 = 0198 head）。
 """
@@ -54,7 +60,8 @@ def upgrade() -> None:
             nullable=False,
             server_default=sa_text("now()"),
         ),
-        sa.PrimaryKeyConstraint("id", name="pk_user_menu_favorite"),
+        # PK 不显式命名（见 docstring）：与 ORM 侧无名 PK 对称
+        sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("user_id", "menu_code", name="uq_user_menu_favorite"),
     )
     op.create_index(

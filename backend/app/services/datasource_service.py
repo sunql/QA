@@ -24,6 +24,7 @@ from app.domain.exceptions import (
     ValidationError,
 )
 from app.domain.models import DataSource, KpiCatalog
+from app.domain.role_codes import join_role_codes
 from app.domain.schemas import (
     DataSourceCreate,
     DataSourceTestRequest,
@@ -101,6 +102,8 @@ class DataSourceService:
             is_default=dto.is_default,
             created_by=createdBy,
             oracle_version=oracleVersion,
+            # 可见角色：DTO 是 list[str]，列是逗号串 ⇒ 必须转（不转会被静默丢弃）
+            visible_roles=join_role_codes(dto.visible_roles),
         )
         session.add(ds)
         await session.flush()
@@ -166,6 +169,11 @@ class DataSourceService:
         for field, value in updates.items():
             if value is None and field != "description":
                 continue
+            if field == "visible_roles":
+                # DTO 是 list[str]，列是逗号串 ⇒ 必须转，否则把 list 塞进 VARCHAR
+                # ⇒ flush 时 asyncpg DataError ⇒ 500。空数组 ⇒ None ⇒ 存 NULL
+                # （= 全员可见）。
+                value = join_role_codes(value)
             setattr(ds, field, value)
 
         if dto.is_default is True:
@@ -392,4 +400,7 @@ def _datasourceToDict(ds: DataSource) -> dict:
         "isDefault": ds.is_default,
         "createdBy": ds.created_by,
         "oracleVersion": ds.oracle_version,
+        # 可见角色属访问控制字段 ⇒ 必须进审计快照，否则「谁把数据源改成只对
+        # 某角色可见」在审计日志里不可见。存的是**库里原样**的逗号串。
+        "visibleRoles": ds.visible_roles,
     }

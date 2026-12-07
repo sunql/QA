@@ -1,7 +1,13 @@
 """批 6：迁移 0199 + 收藏表 ORM + visible_roles 字段（单测）。
 
-对称性守卫：ORM 侧声明的约束名 / 索引名 / 列类型必须与迁移 0199 **逐字一致**
-（本仓 schema drift 已知坑：单侧漏声明 ⇒ drift 误报 / autogenerate 提议 DROP）。
+⚠️ **覆盖度说明（别误读）**：本文件断言的是 **ORM 侧**的声明 —— 表名、约束名、
+索引名、列类型/长度/可空性、DTO 字段是否存在，以及两个纯函数的行为。
+**不**直接读迁移文件、**不**连库比对。
+
+迁移侧的对称性由另外两处守住：
+- `alembic check`（ORM ⇄ 真实库，含 0199 建出的表与列）；
+- `app/tests/unit/test_orm_schema_ssot.py` —— 把 `ix_user_menu_favorite_user`
+  与 `uq_user_menu_favorite` 登记进仓内 SSOT 清单，逐条与**真实库**比对列序。
 """
 
 from __future__ import annotations
@@ -58,13 +64,84 @@ def test_datasource_dtos_expose_visible_roles() -> None:
         assert "visible_roles" in dto.model_fields, dto.__name__
 
 
+def test_datasource_read_normalizes_orm_comma_string() -> None:
+    """读路径：ORM 列是逗号串 ⇒ DTO 必须归一成数组（否则 pydantic 报 list_type ⇒ 500）。"""
+    ds = DataSource(
+        id=1,
+        name="x",
+        type="postgresql",
+        host="h",
+        port=5432,
+        database_name="d",
+        username="u",
+        password_encrypted="p",
+        is_active=True,
+        is_default=False,
+        visible_roles="admin,user",
+    )
+    read = DataSourceRead.model_validate(ds)
+    assert read.visible_roles == ["admin", "user"]
+    assert read.model_dump(by_alias=True)["visibleRoles"] == ["admin", "user"]
+
+
+def test_datasource_read_keeps_none_as_none() -> None:
+    """NULL（= 全员可见）必须原样保留为 None。"""
+    ds = DataSource(
+        id=2,
+        name="y",
+        type="postgresql",
+        host="h",
+        port=5432,
+        database_name="d",
+        username="u",
+        password_encrypted="p",
+        is_active=True,
+        is_default=False,
+        visible_roles=None,
+    )
+    assert DataSourceRead.model_validate(ds).visible_roles is None
+
+
+def test_datasource_create_accepts_camel_case_array() -> None:
+    """写路径：JSON 进来的是 camelCase 数组 ⇒ 直接落成 list，不做拆分。"""
+    dto = DataSourceCreate.model_validate(
+        {
+            "name": "z",
+            "type": "postgresql",
+            "host": "h",
+            "port": 5432,
+            "databaseName": "d",
+            "username": "u",
+            "password": "p",
+            "visibleRoles": ["admin", "user"],
+        }
+    )
+    assert dto.visible_roles == ["admin", "user"]
+
+
 def test_parse_role_codes_splits_and_trims() -> None:
     assert parse_role_codes("admin, user ,") == ["admin", "user"]
     assert parse_role_codes("") == []
     assert parse_role_codes(None) == []
 
 
+def test_parse_role_codes_drops_blank_segments() -> None:
+    """只有空段/空白 ⇒ []（不是 ['']）。"""
+    assert parse_role_codes(" , , ") == []
+    assert parse_role_codes("   ") == []
+
+
 def test_join_role_codes_returns_none_for_empty() -> None:
     assert join_role_codes([]) is None
     assert join_role_codes(None) is None
     assert join_role_codes(["admin", "user"]) == "admin,user"
+
+
+def test_join_role_codes_treats_blank_items_as_empty() -> None:
+    """全是空白项 ⇒ None（即「全员可见」，落库 NULL）。"""
+    assert join_role_codes(["", "  "]) is None
+
+
+def test_join_role_codes_keeps_duplicates() -> None:
+    """不去重（当前语义：照调用方原样落库，不悄悄改语义）。"""
+    assert join_role_codes(["a", "a"]) == "a,a"

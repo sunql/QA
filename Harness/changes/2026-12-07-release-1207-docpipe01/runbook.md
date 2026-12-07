@@ -187,8 +187,14 @@ bash /tmp/release-1207-scripts/append_env_1207_docpipe01.sh
 ### 3.3 显式预迁移（用【新镜像】跑，0174 → 0198）
 
 ```bash
+# ⚠️ 临时容器同样必须对齐三件套（2026-11-23 实证雷）：CentOS7 内核 3.10 无 clone3，
+#    Docker 19.03 默认 seccomp 对未知 syscall 返回 EPERM ⇒ 第一个线程就
+#    can't start new thread。必须 --security-opt seccomp=unconfined；
+#    certs 挂载给 asyncpg SSL 用（.env 的 SSL_CERT_FILE 指向 /etc/qa-certs）。
 docker run --rm --network qa-system_default \
   --env-file /opt/qa-system/docker/.env \
+  --security-opt seccomp=unconfined \
+  -v /opt/qa-system/docker/certs:/etc/qa-certs:ro \
   qa-system-backend:amd64-1207-docpipe01 alembic upgrade head 2>&1 | tee /tmp/alembic_1207.log
 grep -c 'Running upgrade' /tmp/alembic_1207.log       # 预期 24
 docker exec qa-postgres sh -c \

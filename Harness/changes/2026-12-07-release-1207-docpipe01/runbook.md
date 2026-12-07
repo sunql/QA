@@ -324,14 +324,14 @@ qa_compose up -d --no-build --no-deps --force-recreate backend document-worker
 # 记录 v1 行数（回滚兜底 = 全量重建的对照基准）
 qa_compose exec backend python -c "
 from pymilvus import connections, utility, Collection
-connections.connect(host='milvus', port='19530')
+connections.connect(host='milvus-standalone', port='19530')
 c = Collection('document_embeddings'); c.flush()
 print('v1 num_entities =', c.num_entities)"        # 名字以 list_collections 实测为准
 
 # drop（不可逆 ⛔）
 qa_compose exec backend python -c "
 from pymilvus import connections, utility
-connections.connect(host='milvus', port='19530')
+connections.connect(host='milvus-standalone', port='19530')
 utility.drop_collection('document_embeddings')
 print(utility.list_collections())"
 # 后续冒烟：问答检索正常（v2 唯一底座）

@@ -15,7 +15,6 @@
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 from urllib.parse import unquote
@@ -108,7 +107,7 @@ def buildSourceFile(catalog: DocumentCatalog, content: bytes) -> SourceFile:
 
 
 class SourceHashMismatchError(ValueError):
-    """原件哈希与版本行登记的 sha256 不一致（源对象被替换 / 版本行脱钩）。
+    """原件**字节**哈希与版本行登记的 sha256 不一致（原件被替换 / 版本行脱钩）。
 
     解析必须失败：**不落 run、不写产物** —— 产物是对「这份原件」的证明，证明错了
     比没有更糟（设计 §D4）。错误消息以 ``SOURCE_HASH_MISMATCH`` 开头，便于按
@@ -116,51 +115,35 @@ class SourceHashMismatchError(ValueError):
     """
 
 
-#: 内容寻址源键里的哈希段（``sources/<hash[:2]>/<hash>/<name>``）
-_CONTENT_ADDRESSED_SOURCE_RE = re.compile(r"/sources/[0-9a-f]{2}/([0-9a-f]{64})/")
-
-
-def sourceHashFromKey(sourceKey: str | None) -> str | None:
-    """内容寻址源键里的原件哈希（``sources/<hash[:2]>/<hash>/<name>``）。
-
-    非内容寻址（历史目录 / ``sync://`` 伪键 / 裸 URL）⇒ None ⇒ **无可回验的
-    独立基准**（此时 ``source.verified`` 记 null，不冒充已验证）。
-    """
-    if not sourceKey:
-        return None
-    match = _CONTENT_ADDRESSED_SOURCE_RE.search(sourceKey)
-    return match.group(1) if match else None
-
-
-def verifySourceHash(
+def verifySourceBytes(
     *,
-    sourceKey: str | None,
+    content: bytes,
     expectedSha256: str | None,
 ) -> bool | None:
-    """回验原件哈希（内容寻址源）；不一致 ⇒ ``SourceHashMismatchError``。
+    """回验**原件字节**的 SHA-256 与版本行登记值一致；不一致 ⇒ 抛错。
 
-    判定：**原件对象键内嵌的内容哈希**（内容寻址 ⇒ 键即原件哈希，独立于 DB 行）
-    ↔ **版本行登记的 ``sha256``**：不符 ⇒ 版本行指向了另一个原件（脱钩），
-    产物会伪证「这份原件」。
+    判定：**实读字节的哈希** ↔ **版本行登记的 ``sha256``**。这是**真校验**：
+    对象被以任何方式替换（不只是改键名）都会被抓到。
 
-    返回 True = 已回验且一致；None = 无可比对的期望（非内容寻址源 / 版本行无
-    哈希）⇒ 调用方记 ``source.verified = null``（**不冒充已验证**；设计 §D2 规定
-    该字段只取 true / null，绝不写 false）。
+    返回 True = 已回验且一致；None = 无可比对的期望（版本行无 sha256）⇒ 调用方
+    记 ``source.verified = null``（**不冒充已验证**；设计 §D2 规定该字段只取
+    true / null，绝不写 false）。
 
     失败 ⇒ job 失败、**不落 run、不写产物**（调用方必须在落 run **之前**调它）。
 
-    ⚠️ **只比对登记值，不重读字节**：原件是内容寻址的，键内哈希即其字节哈希；
-    解析期再读一遍原件只为重算哈希 = 一次无谓的 IO，且把「校验」与「读源」
-    两个关注点耦在一起（读源失败 ≠ 校验失败）。字节级完整性由产物自身的哈希链
-    （``artifact_hash`` → 条目 ``sha256``）承担。
+    ⚠️ **零额外 IO**：调用方已把原件字节读进内存（``readSourceBytes``）⇒ 本函数
+    只做一次哈希，不重读对象存储。
     """
-    baseline = sourceHashFromKey(sourceKey)
-    if baseline is None or expectedSha256 is None:
+    if not expectedSha256:
         return None
-    if baseline != expectedSha256:
+    from app.infrastructure.object_storage import hashContent
+
+    actual = hashContent(content)
+    if actual != expectedSha256:
         raise SourceHashMismatchError(
-            "SOURCE_HASH_MISMATCH: 版本行 sha256="
-            f"{expectedSha256} 与原件对象键哈希={baseline} 不一致"
+            "SOURCE_HASH_MISMATCH: 原件字节与版本元数据 sha256 不一致"
+            "（原件可能被替换），已中止解析："
+            f"expected={expectedSha256} actual={actual}"
         )
     return True
 

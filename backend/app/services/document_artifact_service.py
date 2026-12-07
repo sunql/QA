@@ -14,7 +14,7 @@
 ``generatedAt`` / ``computedAt`` 由调用方传 DB 时间（``run.created_time``），**不用
 墙钟** ⇒ 同输入重建得到逐字节相同的 JSON 与相同 ``artifact_hash``。
 
-**源件回验**：在 ``document_source_service.verifySourceHash``（源件完整性域），
+**源件回验**：在 ``document_source_service.verifySourceBytes``（源件完整性域），
 本模块只消费其结论（``source.verified``）。
 """
 

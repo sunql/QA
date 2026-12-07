@@ -14,8 +14,9 @@
    清单里登记的 ``parse.json`` 哈希与实际字节一致。
 4. **写失败降级**：写对象抛 ``ObjectStorageError`` ⇒ 三列留 NULL、run 仍
    ``READY``（检索只依赖块行，产物写失败不得让解析失败）、日志有 warning。
-5. **源哈希不符 ⇒ 解析失败**：原件字节与版本行登记的 sha256 不符 ⇒ 抛
-   ``SourceHashMismatchError``，**不落 run、不写产物**（证据链不指向错误原件）。
+5. **源哈希不符 ⇒ 解析失败**：**原件字节**的 SHA-256 与版本行登记的 sha256 不符
+   ⇒ 抛 ``SourceHashMismatchError``，**不落 run、不写产物**（证据链不指向错误原件）。
+   口径是**真校验字节**（不是「键与版本行自洽」）—— 对象被以任何方式替换都抓得到。
 
 ⚠️ **对象存储依赖**：本文件走 ``object_storage.putSourceObject``（桶
 ``qa-knowledge-sources``）。**有 MinIO 就走真的**（本地开发）；CI 的 integration
@@ -364,27 +365,22 @@ async def test_source_hash_mismatch_fails_parse_without_run(
     assert runs == [], "源哈希不符 ⇒ 不得留下任何 parse_run 行"
 
 
-def test_verify_source_hash_is_tri_state() -> None:
-    """回验结论只有 true / null（设计 §D2：``source.verified`` 绝不写 false）。"""
+def test_verify_source_bytes_is_two_state() -> None:
+    """回验结论只有 true / null（设计 §D2：``source.verified`` 绝不写 false）。
 
-    from app.services.document_source_service import verifySourceHash
+    批 5b：校验对象从「对象键内嵌哈希」改为**实读字节的 SHA-256** ⇒ 键名被改写
+    也能抓到（真校验）。键比对已退化为字节比对。
+    """
 
-    contentHash = hashlib.sha256(b"hello world").hexdigest()
-    sourceKey = _contentAddressedKey(contentHash)
+    from app.services.document_source_service import verifySourceBytes
+
+    content = b"hello world"
+    contentHash = hashlib.sha256(content).hexdigest()
 
     # 一致 ⇒ True
-    assert (
-        verifySourceHash(sourceKey=sourceKey, expectedSha256=contentHash) is True
-    )
-    # 脱钩 ⇒ 抛错
+    assert verifySourceBytes(content=content, expectedSha256=contentHash) is True
+    # 字节与登记值不符 ⇒ 抛错（原件可能被替换）
     with pytest.raises(ValueError, match="SOURCE_HASH_MISMATCH"):
-        verifySourceHash(sourceKey=sourceKey, expectedSha256="d" * 64)
-    # 无可比对的期望（非内容寻址源 / 版本行无哈希）⇒ null（不冒充已验证）
-    assert (
-        verifySourceHash(
-            sourceKey="s3://qa-knowledge-sources/sources/plain.txt",
-            expectedSha256=contentHash,
-        )
-        is None
-    )
-    assert verifySourceHash(sourceKey=sourceKey, expectedSha256=None) is None
+        verifySourceBytes(content=content, expectedSha256="d" * 64)
+    # 无可比对的期望（版本行无 sha256）⇒ null（不冒充已验证）
+    assert verifySourceBytes(content=content, expectedSha256=None) is None

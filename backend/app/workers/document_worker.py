@@ -479,7 +479,7 @@ async def _executePipeline(
     from app.services.document_source_service import (
         filenameFromStorageUrl,
         readSourceBytes,
-        verifySourceHash,
+        verifySourceBytes,
     )
     from app.services.document_table_blocks import expandTableRows
     from app.services.document_version_publish_gate import (
@@ -489,16 +489,16 @@ async def _executePipeline(
     from app.services.rag_service import _getEmbeddingService
 
     snapshot = await loadCatalogSnapshot(session_factory, catalogId)
-    # 批 5b：原件哈希回验 —— 版本行登记的 sha256 必须与原件对象键内嵌的内容
-    # 哈希一致；脱钩 ⇒ 解析失败、**不落 run、不写产物**（产物会伪证「这份
-    # 原件」）。放在读源**之前**：回验是纯元数据比对，不该为它读一遍原件。
-    sourceVerified = verifySourceHash(
-        sourceKey=snapshot["source_url"],
-        expectedSha256=snapshot["version_sha256"],
-    )
     content = await readSourceBytes(snapshot["source_url"])
     if content is None:
         raise ValueError(f"源文件缺失或不可读（catalog_id={catalogId}）")
+    # 批 5b：原件哈希回验 —— **实读字节**的 SHA-256 必须与版本行登记的 sha256
+    # 一致；不一致 ⇒ 解析失败、**不落 run、不写产物**（产物会伪证「这份原件」）。
+    # 放在读源**之后**（字节已在内存 ⇒ 零额外 IO），且在任何落盘动作**之前**。
+    sourceVerified = verifySourceBytes(
+        content=content,
+        expectedSha256=snapshot["version_sha256"],
+    )
     filename = filenameFromStorageUrl(
         snapshot["source_url"] or "", snapshot["document_name"]
     )

@@ -31,7 +31,7 @@ done
 WHERE="document_id NOT LIKE 'DOC-WIKI%'"
 [ "$INCLUDE_WIKI" -eq 1 ] && WHERE="1=1"
 docker exec qa-postgres sh -c "psql -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\" -t -A -F'|' -c \
-  \"select id, document_id, coalesce(title,'') from document_catalog where $WHERE order by id\"" > /tmp/delete-targets.txt
+  \"select id, document_id, coalesce(document_name,'') from document_catalog where $WHERE order by id\"" > /tmp/delete-targets.txt
 
 TOTAL=$(wc -l < /tmp/delete-targets.txt | tr -d ' ')
 echo "[delete] 目标 $TOTAL 篇（排除 wiki=$([ "$INCLUDE_WIKI" -eq 0 ] && echo yes || echo no)）"

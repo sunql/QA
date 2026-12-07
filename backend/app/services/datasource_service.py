@@ -24,7 +24,7 @@ from app.domain.exceptions import (
     ValidationError,
 )
 from app.domain.models import DataSource, KpiCatalog
-from app.domain.role_codes import join_role_codes
+from app.domain.role_codes import join_role_codes, parse_role_codes
 from app.domain.schemas import (
     DataSourceCreate,
     DataSourceTestRequest,
@@ -387,6 +387,11 @@ async def _promoteNextDefault(session: AsyncSession) -> None:
 
 def _datasourceToDict(ds: DataSource) -> dict:
     """将 DataSource 模型实例转换为字典（审计用，不含密码）。"""
+    # 可见角色与 API 契约**同型同义**：NULL ⇒ None（= 全员可见）；非 NULL ⇒
+    # 逗号串解析出的数组（与 ``DataSourceRead`` 的 before-validator 逐字一致）。
+    visibleRoles = (
+        parse_role_codes(ds.visible_roles) if ds.visible_roles is not None else None
+    )
     return {
         "id": ds.id,
         "name": ds.name,
@@ -401,6 +406,10 @@ def _datasourceToDict(ds: DataSource) -> dict:
         "createdBy": ds.created_by,
         "oracleVersion": ds.oracle_version,
         # 可见角色属访问控制字段 ⇒ 必须进审计快照，否则「谁把数据源改成只对
-        # 某角色可见」在审计日志里不可见。存的是**库里原样**的逗号串。
-        "visibleRoles": ds.visible_roles,
+        # 某角色可见」在审计日志里不可见。
+        # ⚠️ **存数组，不存逗号串**（2026-12-08 批 6 T3 收口）：API 契约里
+        # ``visibleRoles`` 是 list[str] ⇒ 审计快照用**同名键 + 同型**，
+        # 否则同名键跨契约异型（审计里是 str、API 里是 list），读审计的人
+        # 得先猜这一层是不是逗号串。
+        "visibleRoles": visibleRoles,
     }

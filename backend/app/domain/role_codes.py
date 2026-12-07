@@ -21,8 +21,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-
 __all__ = [
     "join_role_codes",
     "parse_role_codes",
@@ -40,12 +38,27 @@ def parse_role_codes(value: str | None) -> list[str]:
     return [part.strip() for part in value.split(",") if part.strip()]
 
 
-def join_role_codes(codes: Sequence[str] | None) -> str | None:
+def join_role_codes(codes: list[str] | tuple[str, ...] | None) -> str | None:
     """角色码列表 → 逗号分隔串（空/None ⇒ None，即「全员可见」）。
 
     - ``None`` / ``[]`` / ``["", "  "]`` ⇒ ``None``（写库即 NULL = 全员可见）
     - ``["admin", "user"]`` ⇒ ``"admin,user"``
+
+    ⚠️ **不接受 ``str``**（2026-12-08 批 6 T3 收口）：``str`` 本身是
+    ``Sequence[str]`` ⇒ 旧注解 ``Sequence[str] | None`` 在静态检查里放行了
+    ``join_role_codes("admin")``，运行时按**字符**迭代 ⇒ 得到 ``"a,d,m,i,n"``
+    （凭空造出 5 个不存在的角色码）。现在：
+    - 注解收紧为 ``list[str] | tuple[str, ...] | None`` ⇒ 静态即报错；
+    - 运行时再挡一道 ``TypeError`` ⇒ 动态调用（跨层传参）也 fail-fast，
+      而不是静默落库一串垃圾角色码。
+
+    要把逗号串变成列表请显式调 :func:`parse_role_codes`（方向明确，不含糊）。
     """
+    if isinstance(codes, str):
+        raise TypeError(
+            "join_role_codes 只接受 list/tuple；收到 str 会按字符迭代"
+            "（'admin' → 'a,d,m,i,n'）。请显式传列表，或先用 parse_role_codes() 解析逗号串。"
+        )
     if not codes:
         return None
     parts = [code.strip() for code in codes if code and code.strip()]

@@ -370,15 +370,13 @@ _MAX_ANCHOR_TEXT_EXCERPT = 80
 _MAX_ANCHOR_BLOCK_IDS = 50
 
 
-def _anchorRead(block: Any) -> DocumentPreviewAnchorRead:
-    from app.services.document_preview_renderer import anchorIdForBlock
-
+def _anchorRead(block: Any, anchorId: str) -> DocumentPreviewAnchorRead:
     locator = block.locator or {}
     text = block.text or ""
     excerpt = text[:_MAX_ANCHOR_TEXT_EXCERPT] + ("…" if len(text) > _MAX_ANCHOR_TEXT_EXCERPT else "")
     return DocumentPreviewAnchorRead(
         block_id=block.block_id,
-        anchor_id=anchorIdForBlock(block.block_no),
+        anchor_id=anchorId,
         page=locator.get("page"),
         section_name=locator.get("sectionName"),
         paragraph_no=locator.get("paragraphNo") if locator.get("paragraphNo") is not None else block.block_no,
@@ -389,7 +387,7 @@ def _anchorRead(block: Any) -> DocumentPreviewAnchorRead:
 @router.get(
     "/{documentKey}/preview/anchor",
     response_model=list[DocumentPreviewAnchorRead],
-    summary="引用锚点：blockId → 渲染 HTML 的 blk-*（PDF/图片返回空数组）",
+    summary="引用锚点：blockId → 渲染 HTML 的 blk-*（PDF/图片/HTML 返回空数组）",
 )
 async def getPreviewAnchors(
     documentKey: str,
@@ -401,8 +399,14 @@ async def getPreviewAnchors(
 ) -> list[DocumentPreviewAnchorRead]:
     """ACL 与 ``/source`` 同口径；未知 blockIds 直接忽略（不泄露他人块存在性）。
 
-    只对服务端渲染 HTML 的类别返回锚点：PDF / IMAGE 无渲染器 ⇒ 空数组，
-    前端据此维持「打开原件 + 页号提示」。
+    只对服务端渲染**并带 ``blk-*`` 锚点**的类别返回锚点：TEXT / MARKDOWN /
+    OFFICE 有锚点；PDF / IMAGE 走原件直出、HTML 是消毒后原样嵌入（渲染器都
+    不加 ``blk-*``）⇒ 一律空数组，前端据此降级为「打开原件 + 页号提示」。
+
+    ⚠️ 与 ``/preview`` 的 200/404 差异：无发布版本时 ``/preview`` 仍可读
+    ``catalog.storage_url`` 的当前版（200），而本端点按版本定位
+    （``_resolveImageVersion``）⇒ 无发布版本直接 404 —— 两者语义不同，
+    不是 bug。
     """
     from sqlalchemy import select
 
@@ -411,14 +415,20 @@ async def getPreviewAnchors(
         DocumentBlock,
         DocumentParseRun,
     )
-    from app.services.document_preview_kinds import KIND_IMAGE, KIND_PDF, kindFor
+    from app.services.document_preview_kinds import (
+        KIND_HTML,
+        KIND_IMAGE,
+        KIND_PDF,
+        kindFor,
+    )
+    from app.services.document_preview_renderer import anchorIdForBlock
     from app.services.document_source_service import filenameFromSourceKey
 
     catalog = await _resolveDocument(session, documentKey, service, _user)
     version = await _resolveImageVersion(session, catalog, versionId)
     filename = filenameFromSourceKey(version.source_key, catalog.document_name)
     kind = kindFor(version.mime_type or catalog.mime_type, filename)
-    if kind in (KIND_PDF, KIND_IMAGE):
+    if kind in (KIND_PDF, KIND_IMAGE, KIND_HTML):
         return []
 
     wanted = [blockId for blockId in blockIds.split(",") if blockId]
@@ -454,7 +464,7 @@ async def getPreviewAnchors(
             .order_by(DocumentBlock.block_no.asc())
         )
     ).scalars().all()
-    return [_anchorRead(block) for block in rows]
+    return [_anchorRead(block, anchorIdForBlock(block.block_no)) for block in rows]
 
 
 @router.get(

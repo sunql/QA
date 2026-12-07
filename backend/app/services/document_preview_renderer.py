@@ -90,6 +90,8 @@ iframe{width:100%;height:70vh;border:1px solid #e5e6eb;border-radius:6px}
 
 #: 预览渲染的规模上限（防止 19MB Excel / 十万行表把响应撑爆）。
 #: 超限时截断并**明示**「已截断」——静默截断会让用户以为数据只有这些。
+#: ⚠️ 行锚点是否产出依赖「截断与否」，须与 ``office_adapters._MAX_EXCEL_ROWS_PER_SHEET``
+#: 保持数值一致（当前同为 2000）。改动其一必须同步另一处，否则块号会错位。
 MAX_PREVIEW_ROWS = 2000
 MAX_PREVIEW_COLS = 50
 
@@ -440,39 +442,6 @@ def _renderXls(content: bytes) -> PreviewResult:
                 cols=sheet.ncols,
                 truncated=truncated,
                 anchorId=sheetAnchor,
-            )
-        )
-    return PreviewResult(html=_shell("文档预览", _sheetsDocument(sheets)))
-
-
-def _renderXls(content: bytes) -> PreviewResult:
-    """**老式 .xls（OLE2 二进制）** → 每个 sheet 一张表（走 xlrd 2.x）。
-
-    ⚠️ 这个分支是必需的不是可选的：`.xls` 是**二进制**，若不单独渲染而落到
-    文本兜底，字节会被当 UTF-8 解码 ⇒ **页面上全是乱码**（2026-11-22 实测：
-    用户上传 19MB 的 .xls，预览乱码）。
-    """
-    import xlrd
-
-    workbook = xlrd.open_workbook(file_contents=content)
-    sheets: list[_Sheet] = []
-    for index, sheet in enumerate(workbook.sheets(), start=1):
-        rows: list[str] = []
-        visibleRows = min(sheet.nrows, MAX_PREVIEW_ROWS)
-        for rowIndex in range(visibleRows):
-            cells = "".join(
-                f"<td>{escapeHtml(_xlsCellText(sheet.cell_value(rowIndex, colIndex)))}</td>"
-                for colIndex in range(min(sheet.ncols, MAX_PREVIEW_COLS))
-            )
-            rows.append(f"<tr>{cells}</tr>")
-        sheets.append(
-            _Sheet(
-                index=index,
-                name=sheet.name,
-                tableHtml=("<table>" + "".join(rows) + "</table>") if rows else "",
-                rows=sheet.nrows,
-                cols=sheet.ncols,
-                truncated=sheet.nrows > MAX_PREVIEW_ROWS,
             )
         )
     return PreviewResult(html=_shell("文档预览", _sheetsDocument(sheets)))

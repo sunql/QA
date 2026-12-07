@@ -325,6 +325,67 @@ async def test_preview_anchor_is_403_for_l3_and_404_for_cross_document_version(
     assert forbidden.status_code == 403, forbidden.text
 
 
+async def test_preview_anchor_returns_empty_for_html_document(
+    client: AsyncClient, dbSession: Any, fakeMinio: _FakeMinio
+) -> None:
+    """HTML 是消毒后原样嵌入（无 `blk-*`）⇒ 端点必须返回空数组（前端降级）。"""
+    from docx import Document
+
+    from app.domain.models import DocumentCatalog
+
+    document = Document()
+    document.add_paragraph("可解析占位")
+    buffer = io.BytesIO()
+    document.save(buffer)
+    parseable = buffer.getvalue()
+    created = await _createDocument(
+        client, dbSession, fakeMinio, content=b"<p>hi</p>",
+        filename="page.html", mime="text/html",
+    )
+    catalog = await dbSession.get(DocumentCatalog, created["id"])
+    version = await _seedVersionRunBlocks(
+        dbSession, catalog, parseable, filename="page.html", mime="text/html"
+    )
+
+    resp = await client.get(
+        f"/api/v1/documents/{created['id']}/preview/anchor",
+        params={"versionId": version.id, "blockIds": "b_1_0001"},
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json() == []
+
+
+async def test_preview_pdf_redirect_preserves_version_id(
+    client: AsyncClient, dbSession: Any, fakeMinio: _FakeMinio
+) -> None:
+    """PDF 302 到 /source 时必须带 versionId（历史引用按版本打开原件）。"""
+    from docx import Document
+
+    from app.domain.models import DocumentCatalog
+
+    document = Document()
+    document.add_paragraph("可解析占位")
+    buffer = io.BytesIO()
+    document.save(buffer)
+    parseable = buffer.getvalue()
+    created = await _createDocument(
+        client, dbSession, fakeMinio, content=b"%PDF-1.4 x",
+        filename="a.pdf", mime="application/pdf",
+    )
+    catalog = await dbSession.get(DocumentCatalog, created["id"])
+    version = await _seedVersionRunBlocks(
+        dbSession, catalog, parseable, filename="a.pdf", mime="application/pdf"
+    )
+
+    resp = await client.get(
+        f"/api/v1/documents/{created['id']}/preview",
+        params={"versionId": version.id},
+        follow_redirects=False,
+    )
+    assert resp.status_code == 302, resp.text
+    assert f"?versionId={version.id}" in resp.headers["location"]
+
+
 async def test_source_returns_original_bytes(client: AsyncClient, dbSession: Any, fakeMinio: _FakeMinio) -> None:
     """正常路径：字节、Content-Type、中文文件名都正确。"""
     body = b"%PDF-1.7 hello world"

@@ -303,3 +303,14 @@ def test_pptx_block_anchors_follow_parser_block_order() -> None:
     parsed = _parsePptx(content)
     expected = [anchorIdForBlock(block.paragraph_no) for block in parsed]
     assert _renderedAnchorIds(rendered.html) == expected
+
+
+def test_xls_renderer_actually_emits_block_anchors() -> None:
+    """防回归：`_renderXls` 曾在文件中被重复定义，后定义覆盖带锚点版本。"""
+    import inspect
+
+    from app.services.document_preview_renderer import _renderXls
+
+    source = inspect.getsource(_renderXls)
+    assert "anchorIdForBlock" in source
+    assert "rowAnchors" in source

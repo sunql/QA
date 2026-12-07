@@ -85,7 +85,9 @@ ERROR_CODE_PIPELINE = "DOCUMENT_PIPELINE_FAILED"
 _CLAIM_SQL = text(
     """
 UPDATE document_processing_job
-SET state = 'LEASED', lease_token = :token, lease_until = :until
+SET state = 'LEASED', lease_token = :token, lease_until = :until,
+    first_started_at = COALESCE(first_started_at, :now),
+    attempt_started_at = :now
 WHERE id = (
   SELECT id FROM document_processing_job
   WHERE (state = 'QUEUED' AND next_run_at <= :now)
@@ -105,6 +107,11 @@ async def claimNextJob(session: AsyncSession, *, now: datetime) -> dict | None:
     可领取 = ``QUEUED`` 且已到 ``next_run_at`` **或** ``LEASED`` 但租约已过期
     （后者支撑崩溃/超时的任务回收）。返回领取快照（含新 ``lease_token``）；
     **调用方负责立即 commit** —— 租约落库后长耗时执行在事务外进行。
+
+    **看板时间戳（批 5c / 0197）**：领取时落两列 ——
+    ``first_started_at = COALESCE(first_started_at, :now)``（**首次**领取，
+    跨重试保留 ⇒ 看板算队列等待）；``attempt_started_at = :now``（当前
+    attempt 起点，每次领取刷新 ⇒ 看板算本轮阶段耗时）。
 
     注：job 表无 owner 列（迁移 0175 未建），`workerId` 不落库 —— 领取快照里
     有 ``lease_token`` 已足以按令牌守卫；worker 身份只用于进程日志上下文。
@@ -157,7 +164,8 @@ _SUCCEED_SQL = text(
     """
 UPDATE document_processing_job
 SET state = 'SUCCEEDED', stage = 'INDEX', lease_token = NULL, lease_until = NULL,
-    page_count = :pages, duration_ms = :duration, error_code = NULL, error_message = NULL
+    page_count = :pages, duration_ms = :duration, error_code = NULL, error_message = NULL,
+    finished_at = CAST(:now AS timestamptz)
 WHERE id = :id AND lease_token = :token AND state = 'LEASED'
 RETURNING catalog_id
 """
@@ -173,6 +181,10 @@ SET attempt = attempt + 1,
         ELSE CAST(:now AS timestamptz) + make_interval(
             secs => (:retry_base * power(2, attempt + 1))::double precision
         )
+    END,
+    finished_at = CASE
+        WHEN attempt + 1 >= :max_attempts THEN CAST(:now AS timestamptz)
+        ELSE NULL
     END,
     error_code = :code, error_message = :message,
     lease_token = NULL, lease_until = NULL
@@ -303,6 +315,11 @@ async def finishJob(
       0 行即整体空转（并发/迟到执行者不得覆盖别人的发布）。
     - 失败：``attempt + 1`` → ``attempt >= MAX_ATTEMPTS`` 置 FAILED，否则回 QUEUED
       并按 ``60s × 2^attempt`` 推 ``next_run_at``。
+
+    **看板时间戳（批 5c / 0197）**：成功 ⇒ ``finished_at = :now``（看板窗口的
+    锚点）；失败达上限（FAILED 终态）⇒ 同样落 ``finished_at``；失败回队
+    （未终态）⇒ ``finished_at`` **保持空**（否则看板把还在排队的任务误计成
+    终态事件）。``attempt_started_at`` 在两条路径上都**保留**（下次领取刷新）。
     """
 
     if ok:
@@ -314,6 +331,7 @@ async def finishJob(
                     "duration": durationMs,
                     "id": jobId,
                     "token": leaseToken,
+                    "now": now,
                 },
             )
         ).first()

@@ -139,6 +139,12 @@ async def _retryFailedJob(session: AsyncSession, catalogId: int) -> dict:
     即回 FAILED，退避阶梯（计划的全局约束）永久失效。归零后每一次人工重试
     都重新获得完整的 3 次退避阶梯。
 
+    **看板时间戳（批 5c / 0197）**：新一轮 attempt ⇒ ``finished_at`` 与
+    ``attempt_started_at`` 置空（前者是上一轮的终态锚点，留着会把还在排队的
+    任务算进上一轮窗口；后者是上一轮 attempt 的起点，由下一次领取重落）；
+    ``first_started_at`` **保留**（看板要的是「累计首次等待」，人工重试不该
+    抹掉历史起点）。
+
     无 FAILED 行 ⇒ 404（无任务可重试）。
     """
     latestFailedId = (
@@ -164,6 +170,11 @@ async def _retryFailedJob(session: AsyncSession, catalogId: int) -> dict:
                     error_message=None,
                     lease_token=None,
                     lease_until=None,
+                    # 批 5c（0197）：新一轮 attempt ⇒ 清掉上一轮的 attempt 起点与
+                    # 终态时间（否则看板把「还在排队」的任务算进上一轮终态窗口）；
+                    # ``first_started_at`` **保留**（看板要的是累计首次等待）。
+                    attempt_started_at=None,
+                    finished_at=None,
                 )
                 .returning(DocumentProcessingJob.id)
                 .execution_options(synchronize_session=False)

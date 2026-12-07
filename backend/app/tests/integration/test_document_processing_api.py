@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import asyncio
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from httpx import AsyncClient, Response
@@ -68,6 +68,9 @@ async def _seedJob(
     durationMs: int | None = None,
     errorCode: str | None = None,
     errorMessage: str | None = None,
+    firstStartedAt: datetime | None = None,
+    attemptStartedAt: datetime | None = None,
+    finishedAt: datetime | None = None,
 ) -> int:
     job = DocumentProcessingJob(
         catalog_id=catalogId,
@@ -80,6 +83,9 @@ async def _seedJob(
         duration_ms=durationMs,
         error_code=errorCode,
         error_message=errorMessage,
+        first_started_at=firstStartedAt,
+        attempt_started_at=attemptStartedAt,
+        finished_at=finishedAt,
     )
     db.add(job)
     await db.commit()
@@ -701,3 +707,49 @@ async def test_processing_version_fields_are_null_without_version_row(
     assert "versionNo" in body and "versionLabel" in body
     assert body["versionNo"] is None
     assert body["versionLabel"] is None
+
+
+async def test_retry_resets_job_timestamps_for_new_round(
+    client: AsyncClient, dbSession: AsyncSession, catalogId: int
+) -> None:
+    """RETRY ⇒ 新一轮 attempt：``finished_at`` / ``attempt_started_at`` 清空，
+    ``first_started_at`` 保留。
+
+    - ``finished_at``：上一轮已终态 ⇒ 清空，否则看板会把「新一轮排队中」的
+      任务算进上一轮的终态窗口（双重计数）。
+    - ``attempt_started_at``：当前 attempt 的起点 ⇒ 清空，由**下一次领取**
+      重新落（新一轮从零算，不沿用上一轮的起点）。
+    - ``first_started_at``：首次领取时间 ⇒ **保留**（看板要的是「累计首次
+      等待」，人工重试不应抹掉历史起点）。
+    """
+
+    firstAt = _utcnow() - timedelta(minutes=30)
+    jobId = await _seedJob(
+        dbSession,
+        catalogId,
+        state="FAILED",
+        attempt=3,
+        errorCode="DOCUMENT_PIPELINE_FAILED",
+        errorMessage="parse boom",
+        firstStartedAt=firstAt,
+        attemptStartedAt=_utcnow() - timedelta(minutes=5),
+        finishedAt=_utcnow() - timedelta(minutes=1),
+    )
+
+    resp = await client.post(
+        f"/api/v1/documents/{catalogId}/jobs",
+        headers=ADMIN,
+        json={"kind": "RETRY", "idempotencyKey": "r-times"},
+    )
+    assert resp.status_code == 202, resp.text
+
+    job = await _loadJob(dbSession, jobId)
+    assert job.state == "QUEUED"
+    assert job.attempt == 0, "attempt 必须归零（新一轮 attempt 从零算）"
+    assert job.finished_at is None, "RETRY 必须清空 finished_at（新一轮未终态）"
+    assert job.attempt_started_at is None, (
+        "RETRY 必须清空 attempt_started_at（下一轮领取重新落）"
+    )
+    assert job.first_started_at == firstAt, (
+        "RETRY 不得抹掉 first_started_at（累计首次等待）"
+    )

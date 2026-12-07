@@ -84,8 +84,14 @@ async def _seedJob(
     leaseUntil: datetime | None = None,
     nextRunAt: datetime | None = None,
     priority: int = 0,
+    firstStartedAt: datetime | None = None,
+    attemptStartedAt: datetime | None = None,
+    finishedAt: datetime | None = None,
 ) -> tuple[int, int]:
-    """建一个 catalog + 一个 job，返回 ``(jobId, catalogId)``。"""
+    """建一个 catalog + 一个 job，返回 ``(jobId, catalogId)``。
+
+    三个时间戳（批 5c / 0197）可预置 ⇒ 便于构造「已跑过一轮」的历史行。
+    """
 
     async with factory() as session:
         catalog = DocumentCatalog(
@@ -107,6 +113,9 @@ async def _seedJob(
             next_run_at=nextRunAt or _utcnow(),
             lease_token=leaseToken,
             lease_until=leaseUntil,
+            first_started_at=firstStartedAt,
+            attempt_started_at=attemptStartedAt,
+            finished_at=finishedAt,
         )
         session.add(job)
         await session.commit()
@@ -1957,3 +1966,153 @@ async def test_idle_run_once_promotes_due_version(
     assert len(jobs) == 1
     assert jobs[0].kind == "INDEX_ONLY"
     assert jobs[0].state == "QUEUED"
+
+
+# ---------------------------------------------------------------------------
+# 批 5c（0197）：看板观测时间戳的写入方
+# ---------------------------------------------------------------------------
+
+
+async def test_claim_stamps_first_and_attempt_started_at(
+    sessionFactory: async_sessionmaker[AsyncSession],
+) -> None:
+    """领取 ⇒ ``first_started_at`` 与 ``attempt_started_at`` 落时间戳。
+
+    看板的两项观测全靠这两列：**首次**领取时间算队列等待，当前 attempt
+    的开始时间算阶段耗时。缺任一列 ⇒ 看板窗口恒空。
+    """
+
+    jobId, _ = await _seedJob(sessionFactory)
+    now = _utcnow()
+
+    claimed = await _claimOnce(sessionFactory, now)
+    assert claimed is not None
+
+    persisted = await _loadJob(sessionFactory, jobId)
+    assert persisted.state == "LEASED"
+    assert persisted.first_started_at is not None, "领取必须落 first_started_at"
+    assert persisted.attempt_started_at is not None, "领取必须落 attempt_started_at"
+    assert persisted.finished_at is None, "领取阶段无终态时间"
+
+
+async def test_claim_preserves_first_started_at_and_refreshes_attempt_started_at(
+    sessionFactory: async_sessionmaker[AsyncSession],
+) -> None:
+    """再次领取（重试轮）⇒ ``first_started_at`` 保留、``attempt_started_at`` 刷新。
+
+    语义：**首次**领取时间跨重试保留（看板算「累计等待」），
+    **当前** attempt 的开始时间每次领取刷新（看板算「本轮阶段耗时」）。
+    """
+
+    firstAt = _utcnow() - timedelta(minutes=10)
+    jobId, _ = await _seedJob(sessionFactory, firstStartedAt=firstAt)
+    now = _utcnow()
+
+    claimed = await _claimOnce(sessionFactory, now)
+    assert claimed is not None
+
+    persisted = await _loadJob(sessionFactory, jobId)
+    assert persisted.first_started_at is not None
+    assert persisted.first_started_at == firstAt, (
+        "首次领取时间必须跨重试保留（COALESCE），不得被后续领取覆盖"
+    )
+    assert persisted.attempt_started_at is not None
+    assert persisted.attempt_started_at != firstAt, (
+        "当前 attempt 的开始时间必须刷新为本次领取时刻"
+    )
+
+
+async def test_success_stamps_finished_at_and_keeps_attempt_started_at(
+    sessionFactory: async_sessionmaker[AsyncSession],
+) -> None:
+    """成功 ⇒ ``finished_at`` 落终态时间，``attempt_started_at`` 保留。"""
+
+    jobId, _ = await _seedJob(sessionFactory)
+    now = _utcnow()
+    claimed = await _claimOnce(sessionFactory, now)
+    assert claimed is not None
+    token = claimed["lease_token"]
+
+    finishedNow = _utcnow()
+    async with sessionFactory() as session:
+        accepted = await finishJob(
+            session,
+            jobId=jobId,
+            leaseToken=token,
+            ok=True,
+            now=finishedNow,
+            pageCount=2,
+            durationMs=12,
+        )
+    assert accepted is True
+
+    persisted = await _loadJob(sessionFactory, jobId)
+    assert persisted.state == "SUCCEEDED"
+    assert persisted.finished_at is not None, "成功必须落 finished_at（看板窗口锚点）"
+    assert persisted.attempt_started_at is not None, "终态不得抹掉 attempt_started_at"
+    assert persisted.first_started_at is not None
+
+
+async def test_failure_below_limit_keeps_finished_at_empty(
+    sessionFactory: async_sessionmaker[AsyncSession],
+) -> None:
+    """失败回队（未达上限）⇒ ``finished_at`` **保持空**（未终态）。
+
+    看板窗口按 ``finished_at`` 落窗 ⇒ 回队的任务**不算**终态事件，
+    若这里落时间会把「还在排队」的任务误计成已完成。
+    """
+
+    jobId, _ = await _seedJob(sessionFactory, attempt=0)
+    now = _utcnow()
+    claimed = await _claimOnce(sessionFactory, now)
+    assert claimed is not None
+    token = claimed["lease_token"]
+
+    async with sessionFactory() as session:
+        accepted = await finishJob(
+            session,
+            jobId=jobId,
+            leaseToken=token,
+            ok=False,
+            now=_utcnow(),
+            errorCode="DOCUMENT_PIPELINE_FAILED",
+            errorMessage="boom",
+        )
+    assert accepted is True
+
+    persisted = await _loadJob(sessionFactory, jobId)
+    assert persisted.state == "QUEUED", "未达上限 ⇒ 回队"
+    assert persisted.finished_at is None, (
+        "未终态 ⇒ finished_at 必须为空（看板窗口只认终态事件）"
+    )
+    assert persisted.attempt_started_at is not None, (
+        "attempt_started_at 必须保留（下次领取刷新，而非清空）"
+    )
+
+
+async def test_failure_at_limit_stamps_finished_at(
+    sessionFactory: async_sessionmaker[AsyncSession],
+) -> None:
+    """失败达上限（FAILED 终态）⇒ ``finished_at`` 非空。"""
+
+    jobId, _ = await _seedJob(sessionFactory, attempt=2)
+    now = _utcnow()
+    claimed = await _claimOnce(sessionFactory, now)
+    assert claimed is not None
+    token = claimed["lease_token"]
+
+    async with sessionFactory() as session:
+        accepted = await finishJob(
+            session,
+            jobId=jobId,
+            leaseToken=token,
+            ok=False,
+            now=_utcnow(),
+            errorCode="DOCUMENT_PIPELINE_FAILED",
+            errorMessage="boom",
+        )
+    assert accepted is True
+
+    persisted = await _loadJob(sessionFactory, jobId)
+    assert persisted.state == "FAILED", "attempt=2 再失败 ⇒ 达上限终态"
+    assert persisted.finished_at is not None, "终态 FAILED 必须落 finished_at"

@@ -211,7 +211,7 @@ def upgrade() -> None:
         sa.Column("menu_code", sa.String(length=64), nullable=False),
         sa.Column("created_time", sa.DateTime(timezone=True), nullable=True),
         sa.Column("updated_time", sa.DateTime(timezone=True), nullable=True),
-        sa.PrimaryKeyConstraint("id", name="pk_user_menu_favorite"),
+        sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("user_id", "menu_code", name="uq_user_menu_favorite"),
     )
     op.create_index(

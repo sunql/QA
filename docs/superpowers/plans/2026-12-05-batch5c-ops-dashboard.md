@@ -119,7 +119,54 @@ git commit -m "feat(ops): 批 5c T1 —— 任务时间列与看板索引（迁�
 
 ---
 
-### Task 2: 指标聚合服务（纯函数 + 查询层 + 缓存）
+### Task 2: Worker 写任务时间戳（三列的写入方）
+
+**Files:**
+- Modify: `backend/app/workers/document_worker.py`（领取 SQL / 成功 SQL / 失败 SQL / RETRY 回队 SQL）
+- Modify: `backend/app/api/v1/document_jobs.py`（`_retryFailedJob` 的 RETRY 回队 SQL）
+- Test: `backend/app/tests/integration/test_document_worker.py`（追加）、`backend/app/tests/integration/test_document_jobs_api.py`（追加）
+
+**Interfaces:**
+- Consumes: Task 1 的三列 `first_started_at` / `attempt_started_at` / `finished_at`。
+- Produces: 三列被真实写入（否则看板窗口恒空）。
+
+- [ ] **Step 1: 写失败测试**
+
+在 `app/tests/integration/test_document_worker.py` 追加：
+1. 领取任务后（`claimNextJob`）⇒ `first_started_at` 与 `attempt_started_at` 非空；
+2. `finishJob(ok=True)` 后 ⇒ `finished_at` 非空、`attempt_started_at` 保留；
+3. 失败回队（`ok=False`，未达上限）⇒ `finished_at` **为空**（未终态）、`attempt_started_at` 保留 ⇒ 下次领取刷新；
+4. 失败达上限（FAILED）⇒ `finished_at` 非空；
+5. `POST /documents/{id}/jobs` kind=RETRY ⇒ 该行 `finished_at` 清空（新一轮 attempt）、`attempt` 归零。
+
+- [ ] **Step 2: RED**
+
+Run: `TEST_DATABASE_URL=...qa_metadata_test_sdd TEST_NEO4J_URI=bolt://localhost:7688 .venv/bin/python -m pytest app/tests/integration/test_document_worker.py -q -p no:randomly`
+Expected: 新用例 FAIL（三列恒 NULL）。
+
+- [ ] **Step 3: 实现**
+
+`app/workers/document_worker.py`：
+- 领取 SQL（`:88` 附近）：`SET state='LEASED', lease_token=:token, lease_until=:until, first_started_at = COALESCE(first_started_at, :now), attempt_started_at = :now`
+- 成功 SQL（`:158`）：追加 `finished_at = :now`
+- 失败 SQL（`:168`）：`finished_at = CASE WHEN attempt + 1 >= :max_attempts THEN :now ELSE NULL END`（未终态 ⇒ 保持空）
+- `app/api/v1/document_jobs.py` `_retryFailedJob` 的回队 SQL：追加 `finished_at = NULL, attempt_started_at = NULL`（新一轮 attempt 从零算；`first_started_at` 保留 ⇒ 累计首次等待）
+
+- [ ] **Step 4: GREEN**
+
+Run: 同 Step 2 命令 + `app/tests/integration/test_document_jobs_api.py`
+Expected: 全绿（既有 worker 用例零回归）。
+
+- [ ] **Step 5: 提交**
+
+```bash
+git add backend/app/workers/document_worker.py backend/app/api/v1/document_jobs.py         backend/app/tests/integration/test_document_worker.py backend/app/tests/integration/test_document_jobs_api.py
+git commit -m "feat(ops): 批 5c T2 —— Worker 写任务时间戳（首次领取/终态/RETRY 重置）"
+```
+
+---
+
+### Task 3: 指标聚合服务（纯函数 + 查询层 + 缓存）
 
 **Files:**
 - Create: `backend/app/services/ops_dashboard_service.py`
@@ -253,7 +300,7 @@ git commit -m "feat(ops): 批 5c T2 —— 看板指标聚合（比例/分位/�
 
 ---
 
-### Task 3: 只读端点 + DTO + 双注册
+### Task 4: 只读端点 + DTO + 双注册
 
 **Files:**
 - Create: `backend/app/domain/ops_dashboard_schemas.py`
@@ -375,7 +422,7 @@ git commit -m "feat(ops): 批 5c T3 —— 看板只读端点（admin/缓存/双
 
 ---
 
-### Task 4: 前端 API client + 类型
+### Task 5: 前端 API client + 类型
 
 **Files:**
 - Create: `frontend/src/api/opsDashboard.ts`
@@ -411,7 +458,7 @@ describe("opsDashboard api", () => {
 
 ---
 
-### Task 5: 前端看板页（路由/菜单/i18n/轮询/分页）
+### Task 6: 前端看板页（路由/菜单/i18n/轮询/分页）
 
 **Files:**
 - Create: `frontend/src/pages/OpsDashboardPage.tsx`
@@ -484,7 +531,7 @@ git commit -m "feat(ops-ui): 批 5c T5 —— 运行看板页（队列/耗时/�
 
 ---
 
-### Task 6: 端到端验证 + A5 + 文档收口
+### Task 7: 端到端验证 + A5 + 文档收口
 
 **Files:**
 - 验证无代码；Modify: `Harness/changes/2026-12-05-batch5c-ops-dashboard/summary.md`（Create）、`Harness/wiki/document-pipeline.md`、MEMORY

@@ -185,7 +185,8 @@ def _artifactError(
     """错误响应（``detail`` + 可选 ``artifactStatus``）。
 
     ``artifactStatus`` 只在「状态本身就是结论」时给出（404 ⇒ MISSING、
-    409 ⇒ HASH_MISMATCH）；400（条目名不合法）与 503（存储故障）不带。
+    409 ⇒ HASH_MISMATCH）；400（条目名不合法）、503（存储故障）与
+    409（**体积超限**）不带 —— 超限不是「状态结论」，只是拒读。
     """
     content: dict[str, Any] = {"detail": detail}
     if artifactStatus is not None:

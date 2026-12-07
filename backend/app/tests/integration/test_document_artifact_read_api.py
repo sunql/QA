@@ -42,15 +42,29 @@ VIEWER = {"X-User-Id": "art-viewer", "X-User-Roles": "viewer"}
 
 
 @pytest.fixture(autouse=True)
-def cleanupArtifacts() -> AsyncIterator[list[str]]:
-    """收集本用例写过的产物对象键，结束逐个删（真 MinIO ⇒ 不留垃圾）。"""
-    written: list[str] = []
-    yield written
-    from app.infrastructure.object_storage import deleteSourceObject
+def cleanupArtifacts() -> AsyncIterator[list[int]]:
+    """收集本用例写过的产物**目录 id**，结束按前缀删（真 MinIO ⇒ 不留垃圾）。
 
-    for objectName in written:
+    ⚠️ 按**前缀**删而非按对象键：测试库每次 TRUNCATE 重置序列 ⇒ 不同用例的
+    catalog/version/run id 相同 ⇒ 产物对象键跨用例重复 ⇒ 只删自己那两个键会
+    留下别的用例的同键对象（哈希与 DB 不符的假红）。
+    """
+    written: list[int] = []
+    yield written
+    from app.infrastructure.object_storage import deleteObjectsByPrefix
+
+    for catalogId in written:
         with contextlib.suppress(Exception):  # 清理尽力而为
-            deleteSourceObject(objectName)
+            deleteObjectsByPrefix(f"documents/{catalogId}/")
+
+
+def _randomCatalogId() -> int:
+    """随机 catalog id（显式指定 ⇒ 产物对象键跨用例天然唯一）。
+
+    ⚠️ 测试库每次 TRUNCATE 重置序列 ⇒ 自增 id 会重复 ⇒ 产物对象键
+    （documents/{catalog}/…）跨用例相同 ⇒ MinIO 残留互相污染。显式 id 消除该问题。
+    """
+    return 900_000_000 + int(uuid.uuid4().hex[:9], 16)
 
 
 async def _seedCatalogAndVersion(
@@ -63,6 +77,7 @@ async def _seedCatalogAndVersion(
 
     contentHash = hashlib.sha256(uuid.uuid4().hex.encode()).hexdigest()
     catalog = DocumentCatalog(
+        id=_randomCatalogId(),
         document_id=f"DOC-ART-{uuid.uuid4().hex[:10].upper()}",
         document_name="artifact-sample.txt",
         document_type="OTHER",
@@ -76,6 +91,12 @@ async def _seedCatalogAndVersion(
     )
     db.add(catalog)
     await db.flush()
+    # ⚠️ 测试库每次 TRUNCATE 重置序列 ⇒ 不同用例的 catalog id 相同 ⇒ 产物对象
+    # 键（documents/{catalog}/…）跨用例重复 ⇒ 上个用例残留的对象会让本次的
+    # 哈希校验失败（假红）。每个用例造完 catalog 即清该目录前缀。
+    from app.infrastructure.object_storage import deleteObjectsByPrefix
+
+    deleteObjectsByPrefix(f"documents/{catalog.id}/")
     version = DocumentVersion(
         catalog_id=catalog.id,
         version_no=1,
@@ -92,7 +113,7 @@ async def _seedCatalogAndVersion(
 
 
 async def _persistRun(
-    *, catalogId: int, versionId: int, cleanup: list[str]
+    *, catalogId: int, versionId: int, cleanup: list[int]
 ) -> DocumentParseRun:
     """走 T3 的落盘路径造一次解析运行（写块行 + 产物 + 三列）。"""
     from app.infrastructure import database as dbModule
@@ -114,8 +135,7 @@ async def _persistRun(
         totalPageCount=2,
     )
     assert run is not None
-    cleanup.append(run.artifact_key)
-    cleanup.append(run.artifact_key.replace("manifest.json", "parse.json"))
+    cleanup.append(catalogId)
     return run
 
 
@@ -143,7 +163,7 @@ async def _legacyRun(db: AsyncSession, *, versionId: int) -> int:
 
 
 async def test_runs_list_exposes_artifact_columns(
-    client: AsyncClient, dbSession: AsyncSession, cleanupArtifacts: list[str]
+    client: AsyncClient, dbSession: AsyncSession, cleanupArtifacts: list[int]
 ) -> None:
     """``GET /runs`` 每行含 artifactKey/artifactHash/artifactStatus/coverage。"""
     from app.infrastructure.object_storage import getSourceObject
@@ -197,7 +217,7 @@ async def test_runs_list_marks_legacy_run_as_missing(
 
 
 async def test_read_manifest_artifact(
-    client: AsyncClient, dbSession: AsyncSession, cleanupArtifacts: list[str]
+    client: AsyncClient, dbSession: AsyncSession, cleanupArtifacts: list[int]
 ) -> None:
     """``GET .../artifacts/manifest.json`` ⇒ 200 + 清单本体。"""
     catalogId, versionId = await _seedCatalogAndVersion(dbSession)
@@ -217,7 +237,7 @@ async def test_read_manifest_artifact(
 
 
 async def test_manifest_response_bytes_match_artifact_hash(
-    client: AsyncClient, dbSession: AsyncSession, cleanupArtifacts: list[str]
+    client: AsyncClient, dbSession: AsyncSession, cleanupArtifacts: list[int]
 ) -> None:
     """**哈希即承诺**：下载到的字节按 ``artifact_hash`` 复算必须相等。
 
@@ -246,7 +266,7 @@ async def test_manifest_response_bytes_match_artifact_hash(
 
 
 async def test_read_standardized_artifact(
-    client: AsyncClient, dbSession: AsyncSession, cleanupArtifacts: list[str]
+    client: AsyncClient, dbSession: AsyncSession, cleanupArtifacts: list[int]
 ) -> None:
     """``GET .../artifacts/parse.json`` ⇒ 200 + ``blocks``（标准化输出）。"""
     catalogId, versionId = await _seedCatalogAndVersion(dbSession)
@@ -265,7 +285,7 @@ async def test_read_standardized_artifact(
 
 
 async def test_read_artifact_without_name_returns_manifest(
-    client: AsyncClient, dbSession: AsyncSession, cleanupArtifacts: list[str]
+    client: AsyncClient, dbSession: AsyncSession, cleanupArtifacts: list[int]
 ) -> None:
     """``GET .../artifacts``（不带 name）⇒ 清单本体（默认 manifest.json）。"""
     catalogId, versionId = await _seedCatalogAndVersion(dbSession)
@@ -280,7 +300,7 @@ async def test_read_artifact_without_name_returns_manifest(
 
 
 async def test_read_artifact_of_historical_run_by_run_id(
-    client: AsyncClient, dbSession: AsyncSession, cleanupArtifacts: list[str]
+    client: AsyncClient, dbSession: AsyncSession, cleanupArtifacts: list[int]
 ) -> None:
     """``?runId=`` 显式指定历史 run ⇒ 读那次 run 的产物（不是最新一次）。"""
     catalogId, versionId = await _seedCatalogAndVersion(dbSession)
@@ -310,7 +330,7 @@ async def test_read_artifact_of_historical_run_by_run_id(
 
 
 async def test_unregistered_and_traversal_names_are_rejected(
-    client: AsyncClient, dbSession: AsyncSession, cleanupArtifacts: list[str]
+    client: AsyncClient, dbSession: AsyncSession, cleanupArtifacts: list[int]
 ) -> None:
     """未登记名 / ``..`` ⇒ 400 或 404，且**不得**返回任何产物字节。"""
     catalogId, versionId = await _seedCatalogAndVersion(dbSession)
@@ -337,7 +357,7 @@ async def test_unregistered_and_traversal_names_are_rejected(
 
 
 async def test_tampered_manifest_bytes_return_409(
-    client: AsyncClient, dbSession: AsyncSession, cleanupArtifacts: list[str]
+    client: AsyncClient, dbSession: AsyncSession, cleanupArtifacts: list[int]
 ) -> None:
     """同 key 换成不同字节 ⇒ 409（不返回可疑字节）。"""
     from app.infrastructure.object_storage import putSourceObject
@@ -362,7 +382,7 @@ async def test_tampered_manifest_bytes_return_409(
 
 
 async def test_tampered_standardized_bytes_return_409(
-    client: AsyncClient, dbSession: AsyncSession, cleanupArtifacts: list[str]
+    client: AsyncClient, dbSession: AsyncSession, cleanupArtifacts: list[int]
 ) -> None:
     """条目字节被篡改 ⇒ 409（清单本身仍可读）。"""
     from app.infrastructure.object_storage import putSourceObject
@@ -385,7 +405,7 @@ async def test_tampered_standardized_bytes_return_409(
 
 
 async def test_missing_manifest_object_returns_404_missing(
-    client: AsyncClient, dbSession: AsyncSession, cleanupArtifacts: list[str]
+    client: AsyncClient, dbSession: AsyncSession, cleanupArtifacts: list[int]
 ) -> None:
     """对象被删（运行行仍登记指针）⇒ 404 + ``artifactStatus='MISSING'``。"""
     from app.infrastructure.object_storage import deleteSourceObject
@@ -411,7 +431,7 @@ async def test_missing_manifest_object_returns_404_missing(
 
 
 async def test_cross_catalog_version_returns_404(
-    client: AsyncClient, dbSession: AsyncSession, cleanupArtifacts: list[str]
+    client: AsyncClient, dbSession: AsyncSession, cleanupArtifacts: list[int]
 ) -> None:
     """跨 catalog 的 versionId ⇒ 404（不泄露产物）。"""
     catalogId, versionId = await _seedCatalogAndVersion(dbSession)
@@ -454,7 +474,7 @@ async def test_missing_catalog_returns_404(
 
 
 async def test_low_clearance_user_gets_403(
-    client: AsyncClient, dbSession: AsyncSession, cleanupArtifacts: list[str]
+    client: AsyncClient, dbSession: AsyncSession, cleanupArtifacts: list[int]
 ) -> None:
     """非 admin 且无密级权限 ⇒ 403（产物与块行同敏感级）。"""
     catalogId, versionId = await _seedCatalogAndVersion(

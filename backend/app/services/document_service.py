@@ -474,6 +474,24 @@ class DocumentService:
                 entity.document_id,
                 exc_info=True,
             )
+        # 批 5b T5：解析产物对象回收（MinIO `documents/{catalog}/{version}/{run}/`）。
+        # 与 Milvus / Neo4j 同款影子侧语义：失败只 warning + 审计标记
+        # `_artifactsDeleteFailed`，**不阻塞** DB 删除（产物可按需重建，CLI rebuild）。
+        artifactsDeleteFailed = False
+        try:
+            from app.infrastructure import database as dbModule
+            from app.services.document_artifact_cleanup import deleteParseArtifacts
+
+            await deleteParseArtifacts(
+                dbModule.getSessionFactory(), catalogId=entity.id
+            )
+        except Exception:  # noqa: BLE001 - 对象存储不可用不阻断元数据删除
+            artifactsDeleteFailed = True
+            logger.warning(
+                "删除文档时回收解析产物失败（document_id=%s，MinIO 可能残留产物）",
+                entity.document_id,
+                exc_info=True,
+            )
         await _audit.record(
             session,
             entity_type="document_catalog",
@@ -486,11 +504,16 @@ class DocumentService:
                     **before_state,
                     **({"_vectorsDeleteFailed": True} if vectorsDeleteFailed else {}),
                     **({"_graphDeleteFailed": True} if graphDeleteFailed else {}),
+                    **(
+                        {"_artifactsDeleteFailed": True}
+                        if artifactsDeleteFailed
+                        else {}
+                    ),
                 }
             ),
             # DELETE 审计契约要求 after=None（test_document_audit 钉住）；
-            # 向量/图谱清理失败标记挂在 before 的 `_vectorsDeleteFailed` /
-            # `_graphDeleteFailed` 上，不破坏契约。
+            # 向量/图谱/产物清理失败标记挂在 before 的 `_vectorsDeleteFailed` /
+            # `_graphDeleteFailed` / `_artifactsDeleteFailed` 上，不破坏契约。
         )
         # ⚠️ 必须先清发布指针再删版本行：`document_catalog.published_version_id`
         # → `document_version.id` 的 FK 是 **NO ACTION**（0176）。catalog 指针仍

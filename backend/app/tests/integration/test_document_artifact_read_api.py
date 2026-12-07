@@ -356,6 +356,30 @@ async def test_unregistered_and_traversal_names_are_rejected(
 # ---------------------------------------------------------------------------
 
 
+async def test_oversized_artifact_is_refused_without_reading(
+    client: AsyncClient, dbSession: AsyncSession, cleanupArtifacts: list[int]
+) -> None:
+    """超大对象 ⇒ 409（且**不整份读入内存**：先按 content-length 拒读）。"""
+    from app.infrastructure.object_storage import putSourceObject
+    from app.services.document_artifact_service import MAX_ARTIFACT_BYTES
+
+    catalogId, versionId = await _seedCatalogAndVersion(dbSession)
+    run = await _persistRun(
+        catalogId=catalogId, versionId=versionId, cleanup=cleanupArtifacts
+    )
+
+    # 把清单换成超大对象（用同一键 ⇒ 覆盖原对象）
+    putSourceObject(
+        run.artifact_key, b"x" * (MAX_ARTIFACT_BYTES + 1024), "application/json"
+    )
+
+    resp = await client.get(
+        f"{_PATH}/{catalogId}/versions/{versionId}/artifacts/manifest.json",
+        headers=ADMIN,
+    )
+    assert resp.status_code == 409, resp.text
+
+
 async def test_tampered_manifest_bytes_return_409(
     client: AsyncClient, dbSession: AsyncSession, cleanupArtifacts: list[int]
 ) -> None:

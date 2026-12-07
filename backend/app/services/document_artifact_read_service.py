@@ -22,7 +22,7 @@ from __future__ import annotations
 
 from typing import Any, NamedTuple
 
-from app.infrastructure.object_storage import getSourceObject
+from app.infrastructure.object_storage import getSourceObject, statObjectSize
 from app.services.document_artifact_service import (
     MAX_ARTIFACT_BYTES,
     ArtifactHashMismatchError,
@@ -112,6 +112,13 @@ def readArtifactBytes(objectKey: str) -> bytes:
         ArtifactTooLargeError: 读到的字节超过体积上限（拒读，不截断）。
         ObjectStorageError: 对象不存在或对象存储故障。
     """
+    size = statObjectSize(objectKey)
+    if size is not None and size > MAX_ARTIFACT_BYTES:
+        # 先按 content-length 拒读 ⇒ 超大对象**不整份进内存**（原实现是先读后判，
+        # 内存守卫形同虚设）。
+        raise ArtifactTooLargeError(
+            f"产物超上限：{size} > {MAX_ARTIFACT_BYTES}（拒读，不截断）"
+        )
     content = getSourceObject(objectKey)
     if len(content) > MAX_ARTIFACT_BYTES:
         raise ArtifactTooLargeError(

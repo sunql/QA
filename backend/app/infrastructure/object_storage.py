@@ -300,6 +300,25 @@ def deleteObjectsByPrefix(prefix: str, bucket: str = DEFAULT_BUCKET) -> int:
     return deleted
 
 
+def statObjectSize(
+    objectName: str, bucket: str = DEFAULT_BUCKET
+) -> int | None:
+    """对象字节数（content-length）；**对象不存在 ⇒ None**；存储故障 ⇒ 抛。
+
+    用于「先判体积、后读内容」：避免被换成超大对象时整份进内存。
+    """
+    client = _getClient()
+    try:
+        stat = client.stat_object(bucket, objectName)
+    except Exception as e:
+        if _isNoSuchBucketError(e):
+            return None
+        if _isNotFoundError(e):
+            return None
+        raise ObjectStorageError(f"对象读取失败 {objectName}: {e}") from e
+    return int(stat.size)
+
+
 def getSourceObject(objectName: str, bucket: str = DEFAULT_BUCKET) -> bytes:
     """读回源文件。
 

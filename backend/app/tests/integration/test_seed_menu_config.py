@@ -231,6 +231,10 @@ async def test_seed_paths_aligned_with_frontend_routes(
         "/retrieval-evals",
         # 字典配置页（2026-12-02 通用分页+文档类型字典批次 Task 6）
         "/dictionaries",
+        # 批 5c：运行看板页（admin-only 只读聚合，App.tsx 真实路由）
+        "/ops-dashboard",
+        # 批 4a 合同条款复核页（seed 早已发项，本清单此前漏同步 ⇒ 本用例红基线）
+        "/contract-clauses",
     }
 
     svc = MenuConfigService(dbSession)

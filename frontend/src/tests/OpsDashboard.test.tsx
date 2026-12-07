@@ -11,14 +11,18 @@
  * 形态照 `ContractClauseReview.test.tsx`：mock api 模块 + I18nextProvider +
  * ConfigProvider（antd Table/Select 依赖 locale 上下文）。
  */
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { ConfigProvider } from "antd";
 import zhCN from "antd/locale/zh_CN";
 import { I18nextProvider } from "react-i18next";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "../i18n/i18n";
 import { enUS as enUSResources, zhCN as zhCNResources } from "../i18n";
 import OpsDashboardPage from "../pages/OpsDashboardPage";
+import {
+  OPS_POLL_INTERVAL_MS,
+  useOpsDashboardPolling,
+} from "../components/ops/useOpsDashboardPolling";
 import type { OpsDashboardSummary } from "../types/opsDashboard";
 
 const api = vi.hoisted(() => ({
@@ -123,6 +127,44 @@ describe("opsDashboard i18n", () => {
   });
 });
 
+describe("useOpsDashboardPolling（setTimeout 链）", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("响应 pending 时不再发起第二次请求，完成后才排下一次", async () => {
+    let resolveFirst!: () => void;
+    const load = vi.fn(
+      () => new Promise<void>((resolve) => {
+        resolveFirst = resolve;
+      }),
+    );
+
+    renderHook(() => useOpsDashboardPolling(load));
+
+    // 首个 tick 在挂载时立即发起（load 同步被调用）。
+    expect(load).toHaveBeenCalledTimes(1);
+
+    // 请求未完成时推进两个轮询间隔：setTimeout 链尚未排下一次 ⇒ 仍只有 1 次。
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(OPS_POLL_INTERVAL_MS * 2);
+    });
+    expect(load).toHaveBeenCalledTimes(1);
+
+    // 首个请求完成后才排下一次；再推进一个间隔 ⇒ 第 2 次。
+    await act(async () => {
+      resolveFirst();
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(OPS_POLL_INTERVAL_MS);
+    });
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe("OpsDashboardPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -191,6 +233,26 @@ describe("OpsDashboardPage", () => {
     renderPage();
 
     await waitFor(() => expect(screen.getByText("需要管理员权限")).toBeTruthy());
+  });
+
+  it("全零汇总 ⇒ 页面级真空态（不再渲染概览卡）", async () => {
+    api.fetchOpsDashboardSummary.mockResolvedValue(
+      makeSummary({
+        severity: { queue: "unknown", failure: "unknown", recall: "unknown" },
+        queue: {
+          active: 0,
+          byState: {},
+          oldestQueuedSeconds: null,
+          byStage: [],
+          waitByStageKind: [],
+        },
+      }),
+    );
+
+    renderPage();
+
+    await waitFor(() => expect(screen.getByTestId("ops-empty")).toBeTruthy());
+    expect(screen.queryByTestId("ops-queue-active")).toBeNull();
   });
 
   it("比例/分位为 null 显示「—」，recall=null 显示空态", async () => {

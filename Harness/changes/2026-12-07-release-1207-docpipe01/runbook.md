@@ -252,12 +252,12 @@ docker logs qa-document-worker --tail 20 2>&1 | tail -5
 ### 后端探针
 
 ```bash
-# 新路由注册（401=已注册且 auth 生效；404=未注册 ⛔）
+# 新路由注册（403=已注册且 auth 闸生效【本系统匿名拒绝码为 403 非 401】；404=未注册 ⛔）
 curl -s -o /dev/null -w 'upload-async %{http_code}\n'  -X POST http://localhost:8000/api/v1/documents/upload-async
 curl -s -o /dev/null -w 'ops-dashboard %{http_code}\n' http://localhost:8000/api/v1/ops-dashboard/summary
 curl -s -o /dev/null -w 'graph-rebuild %{http_code}\n' -X POST http://localhost:8000/api/v1/documents/999999/graph/rebuild
 curl -s -o /dev/null -w 'preview-anchor %{http_code}\n' "http://localhost:8000/api/v1/documents/999999/preview/anchor?blockIds=blk-1"
-# 预期四条均 401（admin 闸在登录后才判 403）
+# 预期四条均 403（匿名被 auth 闸拒；admin 闸在登录后才判 403 与 401 区分无意义，404 才是未注册）
 
 # 新表
 docker exec qa-postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\dt" ' | \

@@ -12,7 +12,10 @@ qa_compose() {
   docker-compose -p qa-system --env-file "$DOCKER_DIR/.env" -f "$COMPOSE" "$@"
 }
 
-# ① 生成两个服务段
+# Docker 19.03 不支持 extra_hosts 的 host-gateway 关键字（20.10+ 才有）⇒ 用真实网关 IP
+HOST_GW=$(docker network inspect qa-system_default --format '{{(index .IPAM.Config 0).Gateway}}' 2>/dev/null || echo '172.18.0.1')
+
+# ① 生成两个服务段（extra_hosts 占位符 __HOST_GW__ 由下方 sed 换成真实网关 IP）
 cat > "$BLOCKS" <<'EOF'
 
   # ===== document-worker（1207-docpipe01 新增：异步文档处理 Worker，与 backend 同镜像）=====
@@ -37,7 +40,7 @@ cat > "$BLOCKS" <<'EOF'
       - /opt/qa-system/docker/certs:/etc/qa-certs:ro
       - ./fonts:/app/fonts:ro,z
     extra_hosts:
-      - "host.docker.internal:host-gateway"
+      - "host.docker.internal:__HOST_GW__"
 
   # ===== parse-engine（1207-docpipe01 新增：PDF/OCR sidecar，独立镜像）=====
   # 有意不挂 env_file：无鉴权服务不接秘密（与仓库 compose 同口径）。
@@ -63,6 +66,7 @@ cat > "$BLOCKS" <<'EOF'
       retries: 5
       start_period: 30s
 EOF
+sed -i "s/__HOST_GW__/${HOST_GW}/" "$BLOCKS"
 
 # ② 备份 + 合入（紧贴 services: 键之后插入 —— 顶层 version:/networks: 等任何布局都合法）
 if grep -q '^  document-worker:' "$COMPOSE" && grep -q '^  parse-engine:' "$COMPOSE"; then

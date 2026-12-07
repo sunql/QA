@@ -37,7 +37,6 @@ from app.domain.models import DocumentCatalog
 from app.infrastructure.database import getSessionFactory
 from app.infrastructure.object_storage import ObjectStorageError, getSourceObject
 from app.services.document_artifact_service import (
-    ARTIFACT_MANIFEST_NAME,
     artifactObjectKey,
     artifactPrefix,
     persistParseArtifacts,

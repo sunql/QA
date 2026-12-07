@@ -41,11 +41,15 @@
 
 | 文件 | 镜像（→ 生产引用名 §4） | Image ID | 大小 | sha256（tar.gz） |
 |---|---|---|---|---|
-| `/tmp/qa-backend-amd64-1207-docpipe01.tar.gz` | `qa-system-backend:amd64-1207-docpipe01` | 构建后回填 | | |
-| `/tmp/qa-frontend-amd64-1207-docpipe01.tar.gz` | `qa-system-frontend:amd64-1207-docpipe01` | 构建后回填 | | |
-| `/tmp/qa-parse-engine-amd64-1207-docpipe01.tar.gz` | `qa-parse-engine:amd64-1207-docpipe01` | 构建后回填 | | |
+| `/tmp/qa-backend-amd64-1207-docpipe01.tar.gz` | `qa-system-backend:amd64-1207-docpipe01` | `45acd7411a88` | 545M | `b421f039f39d36fcb60fabb2dcf1604c4aae70fcd68400f33b2ac34b32eef46a` |
+| `/tmp/qa-frontend-amd64-1207-docpipe01.tar.gz` | `qa-system-frontend:amd64-1207-docpipe01` | `9a619539461a` | 26M | `2df48d6d98dced08d360ff52c47647460577eb5c0f31f1c6bb722cedab484f4d` |
+| `/tmp/qa-parse-engine-amd64-1207-docpipe01.tar.gz` | `qa-parse-engine:amd64-1207-docpipe01` | `bace67904733` | 2.4G | `179eb53dcd8be433b81ccc0f28ccb9a2af69c47bca62656569aee38fcab5e47e` |
+
+**2026-12-07 构建与自检记录**：三镜像 buildx amd64 构建完成；backend 业务层自检（迁移 0190–0198 共 9 条 / contract_regraph_service / backfill CLI / ops_dashboard_service / `import app.main`）全过；前端 bundle = **`index-ueN40Ei8.js`**（关键文案自检过）；parse-engine 复用现役镜像（bace67904733，paddle 3.3.1 + /models 权重在）。
+⚠️ parse-engine tar **2.4G**（内含 OCR 模型权重）——scp 与生产磁盘（Phase 0 停下条件）按此量级预估；Phase 4 前端探针的 bundle 文件名按 `index-ueN40Ei8.js` 断言。
 
 > `document-worker` **不单独出镜像**：compose 引用 `qa-backend:offline`（与生产 backend 引用名一致），Phase 2 把 backend 镜像 `docker tag` 成该名即覆盖。
+> `parse-engine` **复用现役镜像**：`docker/parse_engine` 自 2026-12-05（a2f04318）后零变化，现役 `qa-parse-engine:latest`（bace67904733，amd64，含 /models 权重）即为本版内容 —— `docker tag` 打上发版 tag，不重建。
 > 若 buildx 元数据黑洞复现（3a 期间实证），走本地 registry 构建路径。
 
 镜像内容自证（开发机构建后执行）：
@@ -57,7 +61,8 @@ docker run --rm --platform linux/amd64 --entrypoint sh qa-system-backend:amd64-1
   ls /app/scripts/backfill_document_embeddings_v2.py      # 3a 回填 CLI 在
   python -c "import app.main" && echo import-ok'
 docker run --rm --platform linux/amd64 --entrypoint sh qa-parse-engine:amd64-1207-docpipe01 -c '
-  ls /app | head; echo sidecar-ok'
+  ls /models | grep -E "docling|paddlex" | head -3        # OCR/版面权重在
+  python -c "import paddleocr, paddle; print(\"paddle-ok\", paddle.__version__)"   # paddle 3.3.1'
 docker run --rm --platform linux/amd64 qa-system-frontend:amd64-1207-docpipe01 sh -c '
   grep -c "运行看板" /usr/share/nginx/html/assets/index-*.js   # ≥1
   grep -c "催货单" /usr/share/nginx/html/assets/index-*.js'    # ≥1（1128 功能不回归）

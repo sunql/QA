@@ -166,7 +166,64 @@ git commit -m "feat(ops): 批 5c T2 —— Worker 写任务时间戳（首次领
 
 ---
 
-### Task 3: 指标聚合服务（纯函数 + 查询层 + 缓存）
+### Task 3: 索引补强（0198）+ 历史终态时间戳回填
+
+**Files:**
+- Create: `backend/alembic/versions/0198_ops_dashboard_indexes.py`
+- Modify: `backend/app/domain/document_pipeline_models.py`（`DocumentProcessingJob.__table_args__` 补部分索引）
+- Create: `backend/scripts/backfill_job_timestamps.py`
+- Test: `backend/app/tests/integration/test_document_pipeline_models.py`（追加）
+
+**Interfaces:**
+- Consumes: Task 1 的三列；Task 2 的写入方。
+- Produces:
+  - 迁移 **0198**：`ix_document_job_finished_at` 改为**部分索引** `WHERE finished_at IS NOT NULL`；补跨表索引
+    `ix_document_parse_run_created_at(document_parse_run.created_time)`、
+    `ix_document_index_run_created_at(document_index_run.created_time)`（看板的 parse/index 耗时查询要扫这两表）。
+  - 回填脚本 `python -m scripts.backfill_job_timestamps`：把**历史终态**行
+    （`state IN ('SUCCEEDED','FAILED')` 且 `finished_at IS NULL`）的 `finished_at` 设为 `updated_time`，
+    并把 `first_started_at`/`attempt_started_at` 置 NULL（历史行没有可靠取值 ⇒ 不冒充）；
+    可重复执行（幂等）；输出受影响行数。
+
+- [ ] **Step 1: 写失败测试**
+
+在 `app/tests/integration/test_document_pipeline_models.py` 追加：
+1. `ix_document_job_finished_at` 是**部分索引**（inspector 的 `dialect_options` 含 `postgresql_where`，
+   或直接查 `pg_indexes.indexdef` 含 `WHERE`）；新列**无 server_default**（`cols[name].get("default") is None`）；
+2. 两条跨表索引存在（`pg_indexes` 查 `document_parse_run` / `document_index_run`）；
+3. 回填脚本幂等：造一行 `state='SUCCEEDED'` 且 `finished_at IS NULL` ⇒ 跑脚本后 `finished_at == updated_time`；
+   再跑一次行数不变。
+
+- [ ] **Step 2: RED**
+
+Run: `TEST_DATABASE_URL=...qa_metadata_test_sdd .venv/bin/python -m pytest app/tests/integration/test_document_pipeline_models.py -q -p no:randomly`
+Expected: 新断言 FAIL（部分索引/跨表索引/回填脚本不存在）。
+
+- [ ] **Step 3: 实现**
+
+- 迁移 0198（down_revision 0197）：删普通索引 `ix_document_job_finished_at` → 建**部分索引**
+  `... ON document_processing_job (finished_at) WHERE finished_at IS NOT NULL`；另建两条跨表索引；
+  ORM `__table_args__` 同步（部分索引用 `sa.Index(..., postgresql_where=sa.text("finished_at IS NOT NULL"))`）。
+- 回填脚本 `backend/scripts/backfill_job_timestamps.py`：连接 DB（读 `DATABASE_URL`），
+  `UPDATE document_processing_job SET finished_at = updated_time WHERE state IN ('SUCCEEDED','FAILED') AND finished_at IS NULL`，
+  再 `UPDATE ... SET first_started_at = NULL, attempt_started_at = NULL WHERE first_started_at IS NULL`（无操作，幂等）；
+  打印受影响行数；`--dry-run` 可只统计不写。
+
+- [ ] **Step 4: GREEN**
+
+Run: 同 Step 2 命令 + `alembic upgrade head`（两库）+ `alembic check`（零新增）
+Expected: 全绿。
+
+- [ ] **Step 5: 提交**
+
+```bash
+git add backend/alembic/versions/0198_ops_dashboard_indexes.py         backend/app/domain/document_pipeline_models.py backend/scripts/backfill_job_timestamps.py         backend/app/tests/integration/test_document_pipeline_models.py
+git commit -m "feat(ops): 批 5c T3 —— 部分/跨表索引（0198）+ 历史终态时间戳回填脚本"
+```
+
+---
+
+### Task 4: 指标聚合服务（纯函数 + 查询层 + 缓存）
 
 **Files:**
 - Create: `backend/app/services/ops_dashboard_service.py`
@@ -300,7 +357,7 @@ git commit -m "feat(ops): 批 5c T2 —— 看板指标聚合（比例/分位/�
 
 ---
 
-### Task 4: 只读端点 + DTO + 双注册
+### Task 5: 只读端点 + DTO + 双注册
 
 **Files:**
 - Create: `backend/app/domain/ops_dashboard_schemas.py`
@@ -422,7 +479,7 @@ git commit -m "feat(ops): 批 5c T3 —— 看板只读端点（admin/缓存/双
 
 ---
 
-### Task 5: 前端 API client + 类型
+### Task 6: 前端 API client + 类型
 
 **Files:**
 - Create: `frontend/src/api/opsDashboard.ts`
@@ -458,7 +515,7 @@ describe("opsDashboard api", () => {
 
 ---
 
-### Task 6: 前端看板页（路由/菜单/i18n/轮询/分页）
+### Task 7: 前端看板页（路由/菜单/i18n/轮询/分页）
 
 **Files:**
 - Create: `frontend/src/pages/OpsDashboardPage.tsx`
@@ -531,7 +588,7 @@ git commit -m "feat(ops-ui): 批 5c T5 —— 运行看板页（队列/耗时/�
 
 ---
 
-### Task 7: 端到端验证 + A5 + 文档收口
+### Task 8: 端到端验证 + A5 + 文档收口
 
 **Files:**
 - 验证无代码；Modify: `Harness/changes/2026-12-05-batch5c-ops-dashboard/summary.md`（Create）、`Harness/wiki/document-pipeline.md`、MEMORY

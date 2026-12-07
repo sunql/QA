@@ -594,6 +594,7 @@ def createApp() -> FastAPI:
         messages,
         model_config,
         ontology,
+        ops_dashboard,
         organizations,
         procurement_bindings,
         retrieval_eval,
@@ -742,6 +743,13 @@ def createApp() -> FastAPI:
         retrieval_eval.router,
         prefix="/api/v1/retrieval-evals",
         tags=["retrieval-evals"],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
+    )
+    # 运行看板只读 API（批 5c）：与 retrieval_eval 紧邻注册（_testapp.py 顺序一致）。
+    app.include_router(
+        ops_dashboard.router,
+        prefix="/api/v1",
+        tags=["ops-dashboard"],
         dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
     )
     app.include_router(

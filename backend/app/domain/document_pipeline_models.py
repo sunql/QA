@@ -91,6 +91,28 @@ class DocumentProcessingJob(Base, TimestampMixin):
         ),
         # Worker 领取扫描：按 state + 到期时间取下一批
         sa.Index("ix_document_job_claim", "state", "next_run_at"),
+        # ── 批 5c（0197）：运行看板索引 ──────────────────────────────
+        # 看板的六块查询都按「时间窗口 + 分组维度」打在 job 表上，故建 6 条索引。
+        # ORM 与迁移 0197 必须**逐条对称**（名 + 列序）：漏任一侧 ⇒
+        # drift 误报 / autogenerate 提议 DROP（本仓已知坑）。
+        # 终态时间：看板窗口按 `finished_at` 落窗（半开区间 [since, until)）。
+        # ⚠️ **部分索引**（0198）：只覆盖有终态时间的行，谓词文本与迁移 0198
+        # **逐字一致**（本仓 schema drift 已知坑）。
+        sa.Index(
+            "ix_document_job_finished_at",
+            "finished_at",
+            postgresql_where=sa.text("finished_at IS NOT NULL"),
+        ),
+        # 首次领取时间：队列等待 = `first_started_at - created_time`
+        sa.Index("ix_document_job_first_started_at", "first_started_at"),
+        # 当前 attempt 开始时间：阶段耗时基准（parse/index/jobTotal）
+        sa.Index("ix_document_job_attempt_started_at", "attempt_started_at"),
+        # 分组维度：按 stage + kind 拆分队列/失败率/耗时
+        sa.Index("ix_document_job_state_stage", "state", "stage"),
+        sa.Index("ix_document_job_kind_stage", "kind", "stage"),
+        # 入队时间（列名沿用仓内 TimestampMixin 的 `created_time`；
+        # 索引名按看板口径叫 created_at）：看板「最老排队时长」扫描
+        sa.Index("ix_document_job_created_at", "created_time"),
         sa.ForeignKeyConstraint(
             ["catalog_id"],
             ["document_catalog.id"],
@@ -132,6 +154,20 @@ class DocumentProcessingJob(Base, TimestampMixin):
     page_count: Mapped[int | None] = mapped_column(sa.Integer, nullable=True)
     #: 处理耗时毫秒（观测用）
     duration_ms: Mapped[int | None] = mapped_column(sa.Integer, nullable=True)
+    # ── 批 5c（0197）：运行看板观测时间戳 ────────────────────────────
+    #: 首次被 Worker 领取的时间（看板：队列等待 = first_started_at - created_time）。
+    #: 历史行没有该值 ⇒ 留空，看板以 dataNotes 计数，**不用 0 冒充**。
+    first_started_at: Mapped[datetime | None] = mapped_column(
+        sa.DateTime(timezone=True), nullable=True
+    )
+    #: 当前 attempt 的开始时间（看板：阶段耗时基准 = 阶段结束 - attempt_started_at）
+    attempt_started_at: Mapped[datetime | None] = mapped_column(
+        sa.DateTime(timezone=True), nullable=True
+    )
+    #: 终态时间（SUCCEEDED / 终态 FAILED；看板窗口按它落）
+    finished_at: Mapped[datetime | None] = mapped_column(
+        sa.DateTime(timezone=True), nullable=True
+    )
 
 
 #: 版本状态机常量（CHECK 与迁移 0176 逐字一致）。
@@ -230,6 +266,9 @@ class DocumentParseRun(Base, TimestampMixin):
 
     __table_args__ = (
         sa.Index("uq_document_parse_run_no", "version_id", "run_no", unique=True),
+        # 批 5c（0198）：看板 parse 耗时查询按 created_time 扫时间窗。
+        # ORM 与迁移 0198 双向一致（本仓 schema drift 已知坑）。
+        sa.Index("ix_document_parse_run_created_at", "created_time"),
         sa.CheckConstraint(
             "quality_status IN ('PENDING','READY','FAILED')",
             name="ck_document_parse_run_status",

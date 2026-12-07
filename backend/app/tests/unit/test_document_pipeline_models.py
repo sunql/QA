@@ -69,11 +69,63 @@ def test_intent_columns_and_unique_constraint() -> None:
     )
 
 
+def test_job_columns_exact_set() -> None:
+    """job 表列集合**逐字钉住**（fail-fast：列名拼写错误在 ORM 元数据阶段暴露）。
+
+    批 5c T1（0197）加了三个时间戳列；本断言同时挡住「加了列忘了同步」
+    与「列名拼错」两类漂移。DB 侧的同一份契约在
+    `app/tests/integration/test_document_pipeline_models.py`（真实 PG）。
+    """
+    cols = {c.name for c in DocumentProcessingJob.__table__.columns}
+    assert cols == {
+        "id", "catalog_id", "stage", "kind", "state", "attempt", "priority",
+        "next_run_at", "lease_until", "lease_token",
+        "error_code", "error_message", "page_count", "duration_ms",
+        "first_started_at", "attempt_started_at", "finished_at",
+        "created_time", "updated_time",
+    }
+
+
+def test_job_time_columns_nullable() -> None:
+    """0197 的三个时间戳列必须可空（历史行没有取值 ⇒ 落空，不是默认 0）。"""
+    cols = _columns(DocumentProcessingJob)
+    for name in ("first_started_at", "attempt_started_at", "finished_at"):
+        assert cols[name].nullable is True, f"{name} 必须可空"
+        assert cols[name].type.__class__.__name__ == "DateTime"
+        assert cols[name].type.timezone is True, f"{name} 必须是 timestamptz"
+
+
+def test_job_dashboard_indexes_declared() -> None:
+    """批 5c 的六个看板索引必须在 ORM 侧声明（名 + 列序逐条比对）。
+
+    ORM 与迁移 0197 必须**双向一致**：漏一侧 ⇒ drift 误报 / autogenerate 提议 DROP。
+    """
+    expected = {
+        "ix_document_job_finished_at": ("finished_at",),
+        "ix_document_job_first_started_at": ("first_started_at",),
+        "ix_document_job_attempt_started_at": ("attempt_started_at",),
+        "ix_document_job_state_stage": ("state", "stage"),
+        "ix_document_job_kind_stage": ("kind", "stage"),
+        "ix_document_job_created_at": ("created_time",),
+    }
+    declared = {
+        index.name: tuple(c.name for c in index.columns)
+        for index in DocumentProcessingJob.__table__.indexes
+    }
+    for name, columns in expected.items():
+        assert name in declared, f"ORM 缺看板索引 {name}"
+        assert declared[name] == columns, (
+            f"{name} 列序与契约不一致：{declared[name]} != {columns}"
+        )
+
+
 def test_job_partial_unique_index_one_active_per_catalog() -> None:
     cols = _columns(DocumentProcessingJob)
     for name in ("catalog_id", "stage", "state", "attempt", "priority",
                  "next_run_at", "lease_until", "lease_token",
-                 "error_code", "error_message", "page_count", "duration_ms"):
+                 "error_code", "error_message", "page_count", "duration_ms",
+                 # 批 5c T1（0197）：看板观测时间戳
+                 "first_started_at", "attempt_started_at", "finished_at"):
         assert name in cols, f"缺字段 {name}"
     # 按名取（仓内口径 test_orm_schema_ssot.py：dialect_options，而非 getattr）；
     # 未来新增第二个部分唯一索引不会静默换对象

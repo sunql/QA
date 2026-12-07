@@ -160,6 +160,7 @@ export const zhCN = {
     localImport: "本地数据初始化",
     documents: "文档中心",
     dictionaryConfig: "字典配置",
+    opsDashboard: "运行看板",
     retrievalEval: "检索评估",
     usage: "用量看板",
     graph: "Neo4j 图库",
@@ -240,6 +241,120 @@ export const zhCN = {
       mrr: "MRR",
       pageHitRate: "页命中率",
       negativeRejectRate: "负例拒绝率"
+    }
+  },
+  opsDashboard: {
+    title: "运行看板",
+    windowLabel: "统计窗口",
+    window24h: "24 小时",
+    window72h: "72 小时",
+    window7d: "7 天",
+    window30d: "30 天",
+    lastUpdated: "数据时间：{time}",
+    forbidden: "需要管理员权限",
+    loadFailed: "运行数据加载失败",
+    empty: "窗口内无处理任务",
+    noRecall: "暂无检索评测快照",
+    severitySections: {
+      queue: "队列",
+      failure: "失败",
+      recall: "召回"
+    },
+    severityLevels: {
+      ok: "正常",
+      warn: "警告",
+      error: "异常",
+      unknown: "未知"
+    },
+    sections: {
+      queue: "队列",
+      timing: "阶段耗时",
+      failure: "失败",
+      review: "复核",
+      evidence: "可用证据",
+      recall: "有效召回"
+    },
+    queue: {
+      active: "活动任务",
+      queued: "排队",
+      leased: "已领取",
+      running: "执行中",
+      oldestWait: "最老排队",
+      stage: "阶段",
+      kind: "任务类型"
+    },
+    timing: {
+      metric: "指标",
+      queueWait: "队列等待",
+      parse: "解析",
+      index: "索引",
+      jobTotal: "任务执行",
+      endToEnd: "端到端",
+      samples: "样本",
+      avg: "平均",
+      p50: "P50",
+      p95: "P95",
+      max: "最大"
+    },
+    failure: {
+      byStage: "按阶段失败率",
+      byErrorCode: "错误码明细",
+      stage: "阶段",
+      kind: "任务类型",
+      succeeded: "成功",
+      failed: "失败",
+      total: "总数",
+      failureRate: "失败率",
+      errorCode: "错误码",
+      count: "次数",
+      runLevelParse: "解析运行级诊断",
+      runLevelIndex: "索引运行级诊断"
+    },
+    review: {
+      item: "对象",
+      blocks: "解析块",
+      clauseCandidates: "条款候选",
+      graphicRelations: "图文关系",
+      graphicEvidence: "图形证据",
+      workbookIssues: "作业问题",
+      reviewed: "已复核",
+      total: "总数",
+      rate: "复核率",
+      acceptanceRate: "接受率"
+    },
+    evidence: {
+      documents: "文档级",
+      clauses: "条款级",
+      applicable: "适用文档",
+      withAccepted: "有已接受条款",
+      aiReady: "可检索",
+      accepted: "已接受",
+      reviewed: "已复核",
+      rate: "覆盖率"
+    },
+    recall: {
+      hitAt3: "命中@3",
+      hitAt5: "命中@5",
+      mrr: "MRR",
+      pageHitRate: "页命中率",
+      negativeRejectRate: "负例拒绝率",
+      sampleCount: "样本数",
+      runAt: "评测时间",
+      engine: "评测引擎",
+      caseCount: "用例数",
+      fresh: "正常",
+      stale: "已过期",
+      passed: "达标",
+      notPassed: "未达标",
+      viewEval: "查看评测详情"
+    },
+    notes: {
+      title: "数据缺口",
+      LEGACY_QUEUE_WAIT_MISSING: "部分历史任务缺少领取时间，队列等待样本不完整（{count} 条）",
+      NO_PUBLISHED_PARSE_RUN: "窗口内无已发布解析运行（{count} 条）",
+      CONTRACT_DOCS_WITHOUT_CANDIDATES: "合同文档尚无条款候选（{count} 篇）",
+      NO_RECALL_RUN: "暂无检索评测快照（{count}）",
+      RECALL_SNAPSHOT_STALE: "检索评测快照已过期（{count} 份）"
     }
   },
   rbac: {

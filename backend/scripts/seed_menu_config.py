@@ -118,6 +118,8 @@ ITEMS: list[dict[str, Any]] = [
     {"parent": "section.foundation", "code": "item.dictionaryConfig", "label_key": "menu.item.dictionaryConfig", "icon_code": "database", "sort_order": 425, "path": "/dictionaries"},
     # 批 4a 图谱试点：合同条款候选复核（admin-only 列表 + 确认/拒绝入图）
     {"parent": "section.foundation", "code": "item.contractClauses", "label_key": "menu.item.contractClauses", "icon_code": "file", "sort_order": 426, "path": "/contract-clauses"},
+    # 批 5c：运行看板（只读聚合：队列/阶段耗时/失败/复核/证据/召回）
+    {"parent": "section.foundation", "code": "item.opsDashboard", "label_key": "menu.item.opsDashboard", "icon_code": "dashboard", "sort_order": 435, "path": "/ops-dashboard"},
     {"parent": "section.foundation", "code": "item.usage", "label_key": "menu.item.usage", "icon_code": "dashboard", "sort_order": 430, "path": "/usage"},
     {"parent": "section.foundation", "code": "item.graph", "label_key": "menu.item.graph", "icon_code": "apartment", "sort_order": 440, "path": "/graph"},
     {"parent": "section.foundation", "code": "item.vectors", "label_key": "menu.item.vectors", "icon_code": "heart", "sort_order": 450, "path": "/vectors"},

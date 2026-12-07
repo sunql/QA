@@ -54,6 +54,9 @@ class DocumentIndexRun(Base, TimestampMixin):
         # ⚠️ **UNIQUE**（不是普通索引）：同版本内 run_no 唯一（幂等重跑的
         # DB 层兜底）。ORM 与迁移 0188 必须双向一致（本仓 schema drift 已知坑）。
         sa.Index("uq_document_index_run_no", "version_id", "run_no", unique=True),
+        # 批 5c（0198）：看板 index 耗时查询按 created_time 扫时间窗。
+        # ORM 与迁移 0198 双向一致（本仓 schema drift 已知坑）。
+        sa.Index("ix_document_index_run_created_at", "created_time"),
         sa.CheckConstraint(INDEX_RUN_STATE_CHECK, name="ck_document_index_run_state"),
         sa.ForeignKeyConstraint(
             ["version_id"],

@@ -1648,6 +1648,10 @@ class DataSourceCreate(CamelModel):
     is_default: bool = False
     # Oracle 版本，用于确定 SQL 分页语法；None 表示由系统自动判断（默认 12c 及以上用 FETCH FIRST）
     oracle_version: str | None = Field(default=None, description=MSG_SCHEMA_DATASOURCE_ORACLE_VERSION_FULL)
+    visible_roles: list[str] | None = Field(
+        default=None,
+        description="可见角色码列表；None/空 = 全员可见；admin 恒可见全部",
+    )
 
 
 class DataSourceUpdate(CamelModel):
@@ -1662,6 +1666,10 @@ class DataSourceUpdate(CamelModel):
     is_active: bool | None = None
     is_default: bool | None = None
     oracle_version: str | None = Field(default=None, description=MSG_SCHEMA_DATASOURCE_ORACLE_VERSION)
+    visible_roles: list[str] | None = Field(
+        default=None,
+        description="可见角色码列表；None/空 = 全员可见；admin 恒可见全部",
+    )
 
 
 class DataSourceRead(CamelModel):
@@ -1676,6 +1684,10 @@ class DataSourceRead(CamelModel):
     is_active: bool
     is_default: bool
     oracle_version: str | None = Field(default=None, description=MSG_SCHEMA_DATASOURCE_ORACLE_VERSION)
+    visible_roles: list[str] | None = Field(
+        default=None,
+        description="可见角色码列表；None/空 = 全员可见；admin 恒可见全部",
+    )
     created_by: str | None = None
     created_time: datetime | None = None
     updated_time: datetime | None = None

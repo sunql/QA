@@ -3231,6 +3231,17 @@ class DocumentImageListRead(CamelModel):
     images: list[DocumentImageObjectRead] = Field(default_factory=list)
 
 
+class DocumentPreviewAnchorRead(CamelModel):
+    """引用块 → 预览 HTML 锚点（PDF/图片永远返回空数组）。"""
+
+    block_id: str
+    anchor_id: str
+    page: int | None = None
+    section_name: str | None = None
+    paragraph_no: int | None = None
+    text_excerpt: str
+
+
 class DocumentJobCreate(CamelModel):
     """文档处理任务操作请求（批 0 + 批 3b Task 5）。
 

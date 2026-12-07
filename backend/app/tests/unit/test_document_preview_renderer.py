@@ -11,8 +11,10 @@
 from __future__ import annotations
 
 import io
+import re
 
 from app.services.document_preview_renderer import (
+    anchorIdForBlock,
     renderHtml,
     renderMarkdown,
     renderOffice,
@@ -59,7 +61,7 @@ def test_officeDocxKeepsHeadingsAndTables() -> None:
 
     result = renderOffice(buffer.getvalue(), "a.docx")
 
-    assert "<h1>第一章</h1>" in result.html
+    assert re.search(r'<h1 id="blk-0001">第一章</h1>', result.html) is not None
     assert "正文段落" in result.html
     assert "<table>" in result.html
     assert "表头" in result.html
@@ -221,3 +223,83 @@ def test_sheetNavigationIsCssOnlyNoScript() -> None:
 
     assert ":target" in result.html
     assert "<script" not in result.html
+
+
+def _renderedAnchorIds(html: str) -> list[str]:
+    return re.findall(r'id="(blk-\d{4,})"', html)
+
+
+def test_text_and_markdown_anchors_follow_parser_paragraph_order() -> None:
+    """TEXT/MD 的段落块必须与 `_parsePlainText` 的 paragraph_no 对齐。"""
+    from app.services.document_parser import _parsePlainText
+
+    content = "第一段\n\n第二段"
+    for render, _filename in ((renderText, "a.txt"), (renderMarkdown, "a.md")):
+        rendered = render(content.encode("utf-8"))
+        expected = [anchorIdForBlock(block.paragraph_no) for block in _parsePlainText(content)]
+        assert _renderedAnchorIds(rendered.html) == expected
+
+
+def test_docx_block_anchors_follow_parser_block_order() -> None:
+    """渲染块的 id 必须与 `_parseDocx` 的块顺序逐一对齐（否则引用定位会错）。"""
+    from docx import Document
+
+    from app.services.office_adapters import _parseDocx
+
+    document = Document()
+    document.add_heading("第一章", level=1)   # block 1
+    document.add_paragraph("正文段落")        # block 2
+    table = document.add_table(rows=2, cols=2)
+    table.rows[0].cells[0].text = "表头"      # block 3（表格）
+    table.rows[1].cells[0].text = "数据"
+    buffer = io.BytesIO()
+    document.save(buffer)
+    content = buffer.getvalue()
+
+    rendered = renderOffice(content, "a.docx")
+    parsed = _parseDocx(content)
+    expected = [anchorIdForBlock(block.paragraph_no) for block in parsed]
+    assert _renderedAnchorIds(rendered.html) == expected
+
+
+def test_xlsx_block_anchors_follow_parser_block_order() -> None:
+    from openpyxl import Workbook
+
+    from app.services.office_adapters import _parseXlsx
+
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "报价"
+    sheet.append(["供应商", "价格"])
+    sheet.append(["B024", 12.5])
+    second = workbook.create_sheet("历史价")
+    second.append(["2025", "10.5"])
+    buffer = io.BytesIO()
+    workbook.save(buffer)
+    content = buffer.getvalue()
+
+    rendered = renderOffice(content, "a.xlsx")
+    parsed = _parseXlsx(content)
+    expected = [anchorIdForBlock(block.paragraph_no) for block in parsed]
+    assert _renderedAnchorIds(rendered.html) == expected
+
+
+def test_pptx_block_anchors_follow_parser_block_order() -> None:
+    from pptx import Presentation
+    from pptx.util import Inches
+
+    from app.services.pptx_adapter import _parsePptx
+
+    presentation = Presentation()
+    slide = presentation.slides.add_slide(presentation.slide_layouts[1])
+    slide.shapes.title.text = "封面标题"
+    box = slide.shapes.add_textbox(Inches(1), Inches(2), Inches(4), Inches(1))
+    box.text_frame.text = "要点一"
+    buffer = io.BytesIO()
+    presentation.save(buffer)
+    content = buffer.getvalue()
+
+    rendered = renderOffice(content, "a.pptx")
+    parsed = _parsePptx(content)
+    expected = [anchorIdForBlock(block.paragraph_no) for block in parsed]
+    assert _renderedAnchorIds(rendered.html) == expected

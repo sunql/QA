@@ -57,6 +57,7 @@ from app.domain.schemas import (
     DocumentCreate,
     DocumentImageListRead,
     DocumentImageObjectRead,
+    DocumentPreviewAnchorRead,
     DocumentRead,
     DocumentUpdate,
 )
@@ -271,6 +272,8 @@ def _sourceFileResponse(source: Any, disposition: str) -> Response:
 )
 async def previewDocument(
     documentKey: str,
+    versionId: int | None = Query(default=None, alias="versionId"),
+    htmlOnly: bool = Query(default=False, alias="html"),
     _user=Depends(getCurrentUser),
     session: AsyncSession = Depends(getDb),
     service: DocumentService = Depends(getDocumentService),
@@ -280,6 +283,10 @@ async def previewDocument(
     分派规则见 ``services/document_preview_renderer``：TEXT / MARKDOWN /
     HTML / OFFICE 服务端渲染；**PDF 与图片走原件直出**（浏览器原生查看器，
     保真 100%、零服务端成本）—— 故这两种返回 302 指到 ``/source``。
+
+    ``versionId``：缺省 = 当前版；显式 = 取该版本原件（归属强制，跨文档 404）。
+    ``html=1``：强制 OFFICE 跳过 LibreOffice→PDF 分支，直接服务端 HTML
+    （页内高亮需要 HTML 内的 ``blk-*`` 锚点，PDF 没有）。
 
     安全：ACL 先行（复用 getDocument 的密级闸）；用户 HTML 经消毒 +
     iframe sandbox；响应带 CSP + nosniff。
@@ -291,34 +298,36 @@ async def previewDocument(
         KIND_PDF,
     )
     from app.services.document_preview_renderer import renderPreview
-    from app.services.document_source_service import (
-        contentDisposition,
-        loadSourceFile,
-    )
+    from app.services.document_source_service import contentDisposition
 
     catalog = await _resolveDocument(session, documentKey, service, _user)
     try:
-        source = await loadSourceFile(session, catalog)
+        source = await _loadSourceByVersion(session, catalog, versionId)
     except ObjectStorageError as exc:
-        logger.exception("文档预览读取失败: document_key=%s", documentKey)
+        logger.exception("文档预览读取失败: document_key=%s version_id=%s", documentKey, versionId)
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=MSG_DOCUMENT_SOURCE_UNAVAILABLE,
         ) from exc
     if source is None:
+        detail = (
+            MSG_DOCUMENT_SOURCE_VERSION_NOT_FOUND.format(id=documentKey)
+            if versionId is not None
+            else MSG_DOCUMENT_SOURCE_NOT_FOUND.format(id=documentKey)
+        )
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=MSG_DOCUMENT_SOURCE_NOT_FOUND.format(id=documentKey),
+            detail=detail,
         )
 
     if source.previewKind in (KIND_PDF, KIND_IMAGE):
         # 原件直出：浏览器原生 PDF 查看器 / 图片查看器（保真最好）
-        return RedirectResponse(
-            url=f"/api/v1/documents/{documentKey}/source",
-            status_code=status.HTTP_302_FOUND,
-        )
+        target = f"/api/v1/documents/{documentKey}/source"
+        if versionId is not None:
+            target += f"?versionId={versionId}"
+        return RedirectResponse(url=target, status_code=status.HTTP_302_FOUND)
 
-    if source.previewKind == KIND_OFFICE:
+    if source.previewKind == KIND_OFFICE and not htmlOnly:
         # Office 先尝试**转 PDF**（保真：列宽/合并/配色/条件格式都不丢）；
         # 转换不可用（未装 LibreOffice / 超时 / 坏文件）⇒ 退回 HTML 渲染。
         pdf = await _officePdf(catalog, source.content, source.filename)
@@ -355,6 +364,97 @@ async def previewDocument(
             "Cache-Control": "private, no-store",
         },
     )
+
+
+_MAX_ANCHOR_TEXT_EXCERPT = 80
+_MAX_ANCHOR_BLOCK_IDS = 50
+
+
+def _anchorRead(block: Any) -> DocumentPreviewAnchorRead:
+    from app.services.document_preview_renderer import anchorIdForBlock
+
+    locator = block.locator or {}
+    text = block.text or ""
+    excerpt = text[:_MAX_ANCHOR_TEXT_EXCERPT] + ("…" if len(text) > _MAX_ANCHOR_TEXT_EXCERPT else "")
+    return DocumentPreviewAnchorRead(
+        block_id=block.block_id,
+        anchor_id=anchorIdForBlock(block.block_no),
+        page=locator.get("page"),
+        section_name=locator.get("sectionName"),
+        paragraph_no=locator.get("paragraphNo") if locator.get("paragraphNo") is not None else block.block_no,
+        text_excerpt=excerpt,
+    )
+
+
+@router.get(
+    "/{documentKey}/preview/anchor",
+    response_model=list[DocumentPreviewAnchorRead],
+    summary="引用锚点：blockId → 渲染 HTML 的 blk-*（PDF/图片返回空数组）",
+)
+async def getPreviewAnchors(
+    documentKey: str,
+    versionId: int | None = Query(default=None, alias="versionId"),
+    blockIds: str = Query(default="", alias="blockIds", max_length=2000),
+    _user=Depends(getCurrentUser),
+    session: AsyncSession = Depends(getDb),
+    service: DocumentService = Depends(getDocumentService),
+) -> list[DocumentPreviewAnchorRead]:
+    """ACL 与 ``/source`` 同口径；未知 blockIds 直接忽略（不泄露他人块存在性）。
+
+    只对服务端渲染 HTML 的类别返回锚点：PDF / IMAGE 无渲染器 ⇒ 空数组，
+    前端据此维持「打开原件 + 页号提示」。
+    """
+    from sqlalchemy import select
+
+    from app.domain.document_pipeline_models import (
+        PARSE_STATUS_READY,
+        DocumentBlock,
+        DocumentParseRun,
+    )
+    from app.services.document_preview_kinds import KIND_IMAGE, KIND_PDF, kindFor
+    from app.services.document_source_service import filenameFromSourceKey
+
+    catalog = await _resolveDocument(session, documentKey, service, _user)
+    version = await _resolveImageVersion(session, catalog, versionId)
+    filename = filenameFromSourceKey(version.source_key, catalog.document_name)
+    kind = kindFor(version.mime_type or catalog.mime_type, filename)
+    if kind in (KIND_PDF, KIND_IMAGE):
+        return []
+
+    wanted = [blockId for blockId in blockIds.split(",") if blockId]
+    if not wanted:
+        return []
+    if len(wanted) > _MAX_ANCHOR_BLOCK_IDS:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"blockIds 最多 {_MAX_ANCHOR_BLOCK_IDS} 个",
+        )
+
+    run = (
+        await session.execute(
+            select(DocumentParseRun)
+            .where(
+                DocumentParseRun.version_id == version.id,
+                DocumentParseRun.quality_status == PARSE_STATUS_READY,
+            )
+            .order_by(DocumentParseRun.run_no.desc())
+            .limit(1)
+        )
+    ).scalars().first()
+    if run is None:
+        return []
+
+    rows = (
+        await session.execute(
+            select(DocumentBlock)
+            .where(
+                DocumentBlock.parse_run_id == run.id,
+                DocumentBlock.block_id.in_(wanted),
+            )
+            .order_by(DocumentBlock.block_no.asc())
+        )
+    ).scalars().all()
+    return [_anchorRead(block) for block in rows]
 
 
 @router.get(

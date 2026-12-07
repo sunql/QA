@@ -70,34 +70,65 @@ docker run --rm --platform linux/amd64 qa-system-frontend:amd64-1207-docpipe01 s
 
 ---
 
-## 2. Phase 0 生产预检（只读，⛔ 有停下条件；脚本自动判定）
+## 2. Phase 0 生产预检（只读，⛔ 有停下条件；逐条手工执行）
 
 ```bash
-bash /tmp/release-1207-scripts/preflight_1207_docpipe01.sh
+# 包装函数（每个新会话先定义）
+qa_compose() {
+  docker-compose -p qa-system \
+    --env-file /opt/qa-system/docker/.env \
+    -f /opt/qa-system/docker/docker-compose.centos7.yml "$@"
+}
+
+qa_compose config --quiet && echo COMPOSE_OK            # 配置+env 插值
+qa_compose config | grep 'image:'                       # v1 无 --images，看镜像引用名（确认 backend/编排worker 引用名）
+qa_compose ps                                           # 基线；mysql-demo Exit 1 忽略
+
+# ① compose 入口核对（与包装函数路径冲突 ⇒ 以实测为准并回写本技能）
+docker inspect qa-backend --format '{{index .Config.Labels "com.docker.compose.project.config_files"}}'
+
+# ② 迁移基线（用户 2026-12-07 确认生产已在 0174；实测复核）
+docker exec qa-postgres sh -c \
+  'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "select version_num from alembic_version"'
+echo "PRE_VER=0174"
+
+# ③ health + 磁盘
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8000/api/v1/health
+df -h /opt | tail -1                                    # 可用 < 20G = 停（parse-engine tar 2.4G）
+
+# ④ compose 文件中确认【尚无】两个新服务段（已含 = setup 脚本跑过，勿重复）：
+grep -n 'document-worker\|parse-engine' /opt/qa-system/docker/docker-compose.centos7.yml || echo 'OK: 两段尚不存在'
+# ⑤ .env MINIO 键存在性（document-worker 硬依赖）：
+grep -E '^MINIO_ROOT_(USER|PASSWORD)=' /opt/qa-system/docker/.env || echo '⛔ 缺 MINIO 键'
 ```
 
-脚本内容（只读，exit 1 = 停）：compose `config --quiet`；镜像引用名清单；compose 入口 label 核对；**alembic 必须 = 0174**（0172 ⇒ 1127 未发版对账；≥0175 ⇒ 本批已部分发过，对账）；health 必须 200；/opt 可用 ≥ 20G；容器基线清单；**compose 尚不含两个新服务段**（已含 = setup 脚本跑过，勿重复）；`.env` 必含 MINIO 两键（document-worker 硬依赖）。
-
-> 包装函数（手工命令时用）：
-> ```bash
-> qa_compose() { docker-compose -p qa-system --env-file /opt/qa-system/docker/.env -f /opt/qa-system/docker/docker-compose.centos7.yml "$@"; }
-> ```
+**停下条件**：health 非 200；alembic **不是 0174**（若为 0172 ⇒ 1127 未发版，停下对账；若 ≥0175 ⇒ 本批部分已发，停下对账）；磁盘 < 20G；`config --quiet` 报错。
 
 ---
 
 ## 3. Phase 1 回滚锚点（三者齐备才准进 Phase 2）
 
 ```bash
-bash /tmp/release-1207-scripts/anchor_1207_docpipe01.sh
-```
+# ① 镜像锚 tag（引用名自带 tag，不能再拼一层）
+docker tag qa-backend:offline    qa-backend:pre-1207-docpipe01
+docker tag qa-system_frontend    qa-system_frontend:pre-1207-docpipe01
+# parse-engine 为新增容器，无 pre 锚（回滚 = stop + 删服务段）
 
-脚本内容：`docker tag` pre 锚 ×2（`qa-backend:pre-1207-docpipe01` / `qa-system_frontend:pre-1207-docpipe01`；parse-engine 新增容器无 pre 锚）→ `pg_dump` → `/opt/qa-system/backups/pg_pre_1207-docpipe01_<时间戳>.sql`（0 字节自动退出）→ 锚点后复核 alembic 仍 = 0174。
+# ② pg_dump（本区间含存量数据回填迁移 0175/0176/0190 ⇒ 必做）
+mkdir -p /opt/qa-system/backups
+docker exec qa-postgres sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' \
+  > /opt/qa-system/backups/pg_pre_1207-docpipe01_$(date +%Y%m%d_%H%M).sql
+ls -la /opt/qa-system/backups/ | grep pg_pre_1207    # 0 字节 ⇒ 重跑
+
+# ③ 记录 PRE_VER（Phase 0 ② 已实测 = 0174）
+echo "PRE_VER=0174"
+```
 
 ---
 
-## 4. Phase 2 传输与加载
+## 4. Phase 2 传输与加载（手工逐步）
 
-开发机传输（**三个 tar + scripts 目录一起**）：
+开发机传输（**三个 tar + scripts 目录**）：
 
 ```bash
 scp /tmp/qa-backend-amd64-1207-docpipe01.tar.gz \
@@ -108,29 +139,50 @@ scp -r Harness/changes/2026-12-07-release-1207-docpipe01/scripts \
     <user>@<生产机>:/tmp/release-1207-scripts
 ```
 
-生产机加载（sha256 校验不过自动退出；backend 一份 tag 覆盖 backend/编排 worker/document-worker 三个引用者）：
+生产机（先比 sha256，与 §1 表逐字节一致，不一致 ⇒ 停下重传）：
 
 ```bash
-bash /tmp/release-1207-scripts/load_images_1207_docpipe01.sh
-# 末尾 Image ID 应为 45acd7411a88 / 9a619539461a / bace67904733
+sha256sum /tmp/qa-backend-amd64-1207-docpipe01.tar.gz \
+          /tmp/qa-frontend-amd64-1207-docpipe01.tar.gz \
+          /tmp/qa-parse-engine-amd64-1207-docpipe01.tar.gz
+
+docker load -i /tmp/qa-backend-amd64-1207-docpipe01.tar.gz
+docker load -i /tmp/qa-frontend-amd64-1207-docpipe01.tar.gz
+docker load -i /tmp/qa-parse-engine-amd64-1207-docpipe01.tar.gz
+
+# tag 成 compose 引用名（backend 一份 tag 同时覆盖 backend / 编排worker / document-worker 三个引用者）
+docker tag qa-system-backend:amd64-1207-docpipe01  qa-backend:offline
+docker tag qa-system-frontend:amd64-1207-docpipe01 qa-system_frontend
+docker tag qa-parse-engine:amd64-1207-docpipe01    qa-parse-engine:latest
+# ⚠️ 若 Phase 0 `config | grep image:` 显示编排 worker 引用名不是 qa-backend:offline，
+#    按实测引用名补一条 docker tag（以 config 输出为准）
+
+docker images --format '{{.Repository}}:{{.Tag}} {{.ID}}' | grep -E 'qa-backend:offline|qa-system_frontend:|qa-parse-engine:latest'
+# 三个 Image ID 应为 45acd7411a88 / 9a619539461a / bace67904733
 ```
 
 ---
 
 ## 5. Phase 3 切换（顺序硬约束：compose 文件 → .env → 预迁移 → sidecar → backend+worker → document-worker → frontend）
 
-### 3.1+3.2 compose 合入两服务段 + .env 追加（一个脚本完成，幂等、失败自动还原备份）
+### 3.1 compose 合入两服务段（脚本，幂等、失败自动还原备份）
 
 ```bash
-bash /tmp/release-1207-scripts/setup_1207_docpipe01.sh
+bash /tmp/release-1207-scripts/merge_compose_1207_docpipe01.sh
 ```
 
-脚本内容（免手工编辑）：
+脚本内容：
 - 生成两个服务段并 **awk 插入到 compose 第一个顶层键（volumes:/networks:）之前**（仍在 services: 内），随后 `config --quiet` 校验，失败还原备份；
 - `document-worker` 段按**生产三件套**生成：`image: qa-backend:offline` + `seccomp=unconfined` + `env_file: [.env]` + **certs 挂载** `/opt/qa-system/docker/certs:/etc/qa-certs:ro`（`.env` 的 `SSL_CERT_FILE` 指向此处）+ fonts 挂载 + MINIO 三键显式注入（漏了 ⇒ 任务在 readSourceBytes 必失败至 FAILED）；**不设 depends_on**（纯轮询进程，healthy 条件反增失败面）；
-- `parse-engine` 段：`image: qa-parse-engine:latest` + seccomp 放开 + 超时预算 env + healthcheck；**有意不挂 env_file**（无鉴权服务不接秘密，与仓库口径一致）；
-- `.env` 备份后幂等追加 `DOCUMENT_ASYNC_ENABLED=true` + `PARSE_ENGINE_URL=http://parse-engine:8100`；**守卫**：若发现 `DOCUMENT_VECTOR_COLLECTION` 已存在则报警（本批口径 = 不设/保持 v1）；
-- 结尾打印 Phase 3.3 起的下一条命令。
+- `parse-engine` 段：`image: qa-parse-engine:latest` + seccomp 放开 + 超时预算 env + healthcheck；**有意不挂 env_file**（无鉴权服务不接秘密，与仓库口径一致）。
+
+### 3.2 .env 追加（脚本，幂等；先改 .env 后 recreate，顺序反了=改了没生效）
+
+```bash
+bash /tmp/release-1207-scripts/append_env_1207_docpipe01.sh
+```
+
+脚本内容：备份 `.env` → 追加 `DOCUMENT_ASYNC_ENABLED=true` + `PARSE_ENGINE_URL=http://parse-engine:8100`（已存在则跳过并回显现值）；**守卫**：发现 `DOCUMENT_VECTOR_COLLECTION` 已存在则报警（本批口径 = 不设/保持 v1）。
 
 ### 3.3 显式预迁移（用【新镜像】跑，0174 → 0198）
 

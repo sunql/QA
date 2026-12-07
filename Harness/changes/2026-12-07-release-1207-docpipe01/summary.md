@@ -24,12 +24,15 @@
 
 ## 执行记录（上机后回填）
 
-- [ ] Phase 0 预检结果：
-- [ ] Phase 1 锚点（pre tag / pg_dump 文件名 / PRE_VER）：
-- [ ] Phase 2 镜像 sha256：
-- [ ] Phase 3 预迁移耗时与 Running upgrade 条数：
-- [ ] Phase 4 验收探针结果：
-- [ ] Phase 5/6 执行日期与门槛核对：
+- [x] Phase 0 预检：alembic=0174 ✅（2026-12-07 用户实测确认）
+- [x] Phase 1 锚点：pre tag ×2 + pg_dump ✅
+- [x] Phase 2 镜像：sha256 比对一致 + load + tag ✅
+- [x] Phase 3：compose 合并（一次插入点修复后通过）+ .env 两键 + 预迁移（补三件套 seccomp/certs 后 24 条 upgrade 成功 → 0198）+ sidecar/document-worker 起容器 ✅
+- [x] Phase 4 探针：四条新路由 403（本系统匿名拒绝码；404 才是未注册）✅；Milvus 集合清单 = 仅 document_embeddings（v1 未动红线 ✅，v2 懒创建未现）；**v1 num_entities = 4040（Phase 6 对照基准）**
+- [x] Phase 5 预演（2026-12-07）：backfill --dry-run ⇒ scanned=103 / wouldBackfill=0 / **103 篇全部 reason=no_parse_run**（v1 时代解析，无新格式 parse_run）⇒ **回填通道对存量全部不适用；v1 暂不切**。切换前置 = 存量 103 篇逐一补解析/重新上传 → 回填 → 对照 4040 → 切 v2 → 稳定 24h → Phase 6 五门槛
+- [ ] 存量 103 篇补解析（人工重传 或 立项补解析通道）：
+- [ ] Phase 5 实跑回填 + 切 v2：
+- [ ] Phase 6 drop v1（五门槛）：
 
 ## 交付脚本（`scripts/`，生产 /tmp/release-1207-scripts/）
 

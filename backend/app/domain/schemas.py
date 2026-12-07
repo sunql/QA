@@ -3242,6 +3242,14 @@ class DocumentPreviewAnchorRead(CamelModel):
     text_excerpt: str
 
 
+class DocumentGraphRebuildRead(CamelModel):
+    """REGRAPH 回执：同文档同发布版本重复调用计数不增（幂等 MERGE）。"""
+
+    rebuilt_facts: int
+    rebuilt_edges: int
+    skipped: int
+
+
 class DocumentJobCreate(CamelModel):
     """文档处理任务操作请求（批 0 + 批 3b Task 5）。
 

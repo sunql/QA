@@ -24,6 +24,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import logging
 from collections.abc import AsyncIterator
@@ -44,7 +45,7 @@ from fastapi import (
 from fastapi.responses import RedirectResponse, Response, StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.dependencies import getCurrentUser, getDb
+from app.dependencies import getCurrentUser, getDb, requireAdmin
 from app.domain.enums import DocumentStatus
 from app.domain.exceptions import DomainError
 from app.domain.schemas import (
@@ -55,6 +56,7 @@ from app.domain.schemas import (
     DocEntityRelationUpdate,
     DocQaRequest,
     DocumentCreate,
+    DocumentGraphRebuildRead,
     DocumentImageListRead,
     DocumentImageObjectRead,
     DocumentPreviewAnchorRead,
@@ -465,6 +467,42 @@ async def getPreviewAnchors(
         )
     ).scalars().all()
     return [_anchorRead(block, anchorIdForBlock(block.block_no)) for block in rows]
+
+
+@router.post(
+    "/{catalogId:int}/graph/rebuild",
+    response_model=DocumentGraphRebuildRead,
+    summary="REGRAPH：按当前发布版本 ACCEPTED 条款候选重建图谱证据（admin）",
+)
+async def rebuildDocumentGraph(
+    catalogId: int,
+    admin=Depends(requireAdmin),
+    session: AsyncSession = Depends(getDb),
+    service: DocumentService = Depends(getDocumentService),
+) -> DocumentGraphRebuildRead:
+    """幂等管理动作：Contract 锚点 + Fact + EVIDENCED_BY 证据边。
+
+    - **admin-only**（``requireAdmin`` ⇒ 403）；
+    - ACL 同 ``/source``（``_resolveDocument`` 密级闸 ⇒ 403 / 404）；
+    - 只重建该文档当前发布版本的 ACCEPTED 候选，不动其它文档/本体图/业务实体图；
+    - Neo4j 不可达 ⇒ 503，且**不写任何图**（预检在任何写之前）；
+    - 单条失败由服务层跳过并计入 ``skipped``，其余继续。
+    """
+    from app.infrastructure import neo4j_client as neo4j
+    from app.services.contract_regraph_service import rebuildDocumentFacts
+
+    catalog = await _resolveDocument(session, str(catalogId), service, admin)
+    if not await asyncio.to_thread(neo4j.isNeo4jAvailable):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="图谱服务不可用，未执行重建",
+        )
+    result = await rebuildDocumentFacts(session, catalog)
+    return DocumentGraphRebuildRead(
+        rebuilt_facts=result.rebuilt_facts,
+        rebuilt_edges=result.rebuilt_edges,
+        skipped=result.skipped,
+    )
 
 
 @router.get(

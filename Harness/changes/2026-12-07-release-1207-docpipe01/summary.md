@@ -34,6 +34,8 @@
 - [x] **v2 已切换**（`DOCUMENT_VECTOR_COLLECTION=v2` 注入确认）——检索跑在 v2 上
 - [x] 部署面三修复（发版过程实录）：① qa-ollama 不在 qa-system_default 网络 ⇒ `docker network connect` 接入（worker/backend 双向解析通）；② provider id=4（qa-ollama）系首次真实消费——document-worker 是第一个调用方；③ 「网络异常，请稍后重试」= 同步 /vectorize 超 axios 30s 被前端掐断的已知误报（backend 实际在跑）
 - [x] **v2 下老「向量化」按钮（同步 /vectorize）失效**（只写 v1，fail-closed 不可见）——重导唯一进路 = 新管线（上传→复核 ACCEPT→发布）；前端按钮迁移到 jobs 异步入口 = 设计稿 §3 既有要求，挂账另批
+- [x] 首批重导验证：**118（pptx）全链 PUBLISHED = v2 生产闭环**；117（docx）失败根因 = embedding DNS 时代（RETRY 已受理）；119（xlsx）INDEX 段长任务正常推进中（qa-ollama 修复后 embedding 200 OK）
+- [ ] **挂账：INDEX 段长任务无过程续租**——`_assertLeaseHeld`/`finishJob` 只校验 lease_token+LEASED 不看过期时间（单 worker 无害；多 worker 部署为双跑隐患，租约续期硬化另批）
 - [ ] 99 篇存量重导（新管线全流程，最小批次起步）：
 - [ ] wiki 3 篇从 wiki 导出后重传（顺产生产首验 Excel 适配器 + 作业指导书契约表）：
 - [ ] Phase 6 drop v1（五门槛：重导完成 + v2 对照 + 稳定 24h + 不回退决策；v1 基线 = 87）

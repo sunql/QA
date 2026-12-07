@@ -25,6 +25,9 @@ import {
   searchDocumentsQa,
   fetchDocumentImages,
   fetchImageBlob,
+  fetchDocumentPreviewAnchors,
+  fetchDocumentPreviewHtml,
+  isHighlightableDocument,
 } from "../api/document";
 import { useAuthStore } from "../stores/authStore";
 import { DEFAULT_TENANT_ID } from "../config";
@@ -444,6 +447,45 @@ describe("api/document 图片对象（批 4b T6）", () => {
     expect(rows).toEqual([]);
   });
 
+  it("fetchDocumentPreviewAnchors 带 versionId + blockIds", async () => {
+    httpMock.get.mockResolvedValue({ data: [] });
+    await fetchDocumentPreviewAnchors("DOC-A", 7, ["b_1_0002", "b_1_0003"]);
+    expect(httpMock.get).toHaveBeenCalledWith("/documents/DOC-A/preview/anchor", {
+      params: { versionId: 7, blockIds: "b_1_0002,b_1_0003" },
+      // 失败不弹全局 toast：组件负责静默降级为整篇预览
+      silentErrors: true,
+    });
+  });
+
+  it("fetchDocumentPreviewAnchors versionId 缺省时不传该参数", async () => {
+    httpMock.get.mockResolvedValue({ data: [] });
+    await fetchDocumentPreviewAnchors("DOC-A", undefined, ["b_1"]);
+    expect(httpMock.get).toHaveBeenCalledWith("/documents/DOC-A/preview/anchor", {
+      params: { blockIds: "b_1" },
+      silentErrors: true,
+    });
+  });
+
+  it("fetchDocumentPreviewAnchors 空 blockIds ⇒ 不发请求直接返回空数组", async () => {
+    const rows = await fetchDocumentPreviewAnchors("DOC-A", 7, []);
+    expect(rows).toEqual([]);
+    expect(httpMock.get).not.toHaveBeenCalled();
+  });
+
+  it("fetchDocumentPreviewHtml 请求 html=1 并返回字符串", async () => {
+    httpMock.get.mockResolvedValue({
+      data: '<html><body><p id="blk-0001">x</p></body></html>',
+      headers: { "content-type": "text/html; charset=utf-8" },
+    });
+    const html = await fetchDocumentPreviewHtml("DOC-A", 7);
+    expect(httpMock.get).toHaveBeenCalledWith("/documents/DOC-A/preview", {
+      params: { html: 1, versionId: 7 },
+      responseType: "text",
+      silentErrors: true,
+    });
+    expect(html).toContain('id="blk-0001"');
+  });
+
   it("fetchImageBlob 归一掉 /api/v1 前缀（httpClient 已带 baseURL，避免双前缀）", async () => {
     const blob = new Blob(["x"], { type: "image/png" });
     httpMock.get.mockResolvedValue({ data: blob });
@@ -461,5 +503,30 @@ describe("api/document 图片对象（批 4b T6）", () => {
     expect(url).toBe("blob:mock-image");
 
     Reflect.deleteProperty(URL, "createObjectURL");
+  });
+
+  // 格式分档对齐后端 document_preview_kinds.py：OFFICE/TEXT/MARKDOWN/HTML 可高亮。
+  // `.doc`/`.ppt`（旧二进制）刻意排除：renderOffice 对它们返回 unsupported
+  // 提示页（不注入 blk-* 锚点），查锚点只会白跑一次。
+  it("isHighlightableDocument 按真实扩展集判定（大小写不敏感）", () => {
+    for (const name of [
+      "a.docx", "a.xlsx", "a.xls", "a.pptx",
+      "a.txt", "a.text", "a.csv", "a.md", "a.markdown",
+      "a.html", "a.htm", "a.svg",
+    ]) {
+      expect(isHighlightableDocument(name)).toBe(true);
+    }
+    expect(isHighlightableDocument("A.DOCX")).toBe(true);
+  });
+
+  it("isHighlightableDocument 对 PDF/图片/旧 Office/无扩展名 ⇒ false", () => {
+    for (const name of [
+      "a.pdf", "a.png", "a.jpg", "a.jpeg", "a.gif", "a.webp",
+      // T1 renderOffice 不渲染旧二进制格式 ⇒ 无锚点
+      "a.doc", "a.ppt",
+      "noext", "",
+    ]) {
+      expect(isHighlightableDocument(name)).toBe(false);
+    }
   });
 });

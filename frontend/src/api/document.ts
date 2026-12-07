@@ -109,6 +109,76 @@ export async function fetchDocumentSource(
   return { url, filename, revoke: () => URL.revokeObjectURL(url) };
 }
 
+// ---------------------------------------------------------------------------
+// 预览锚点 / 可高亮判定（批 5d T2）
+// ---------------------------------------------------------------------------
+
+/** 引用块 id → 预览 HTML 的 `blk-*` 锚点（T1 锚点端点契约）。 */
+export interface PreviewAnchor {
+  blockId: string;
+  anchorId: string;
+  page: number | null;
+  sectionName: string | null;
+  paragraphNo: number | null;
+  textExcerpt: string;
+}
+
+/** 服务端会渲染成 HTML、可带块锚点的格式（PDF/图片不走此路径）。 */
+const HIGHLIGHTABLE_EXTENSIONS = new Set([
+  "docx", "xlsx", "xls", "pptx",
+  "txt", "text", "csv", "md", "markdown", "html", "htm", "svg",
+]);
+
+/** 服务端会渲染成 HTML 的格式 ⇒ 才值得查锚点；PDF/图片直接走原件。 */
+export function isHighlightableDocument(name: string): boolean {
+  const dot = name.lastIndexOf(".");
+  if (dot < 0) return false;
+  return HIGHLIGHTABLE_EXTENSIONS.has(name.slice(dot + 1).toLowerCase());
+}
+
+/**
+ * 引用块 id → 预览 HTML 的 `blk-*` 锚点；PDF/图片端点返回空数组。
+ *
+ * `silentErrors: true` ⇒ 失败不弹全局错误 toast（引用点击是**增强路径**，
+ * 组件会在失败时静默降级为整篇预览，不打断用户）。
+ * 无块链 ⇒ 不发生请求（空 `blockIds` 的锚点查询无意义）。
+ */
+export async function fetchDocumentPreviewAnchors(
+  key: number | string,
+  versionId: number | undefined,
+  blockIds: string[],
+): Promise<PreviewAnchor[]> {
+  if (blockIds.length === 0) return [];
+  const res = await httpClient.get<PreviewAnchor[]>(`${BASE}/${key}/preview/anchor`, {
+    params: {
+      ...(versionId !== undefined ? { versionId } : {}),
+      blockIds: blockIds.join(","),
+    },
+    silentErrors: true,
+  });
+  return res.data;
+}
+
+/**
+ * 取回服务端渲染的预览 HTML（Bearer 走 httpClient）。
+ *
+ * `html=1` 强制 OFFICE 走服务端 HTML（跳过 LibreOffice→PDF 转换）；
+ * 只对 `isHighlightableDocument` 为真的格式调用（PDF 会 302，不在此路径）。
+ */
+export async function fetchDocumentPreviewHtml(
+  key: number | string,
+  versionId?: number,
+): Promise<string> {
+  const res = await httpClient.get<string>(`${BASE}/${key}/preview`, {
+    params: { html: 1, ...(versionId !== undefined ? { versionId } : {}) },
+    responseType: "text",
+    silentErrors: true,
+  });
+  const contentType =
+    typeof res.headers["content-type"] === "string" ? res.headers["content-type"] : "";
+  return contentType.includes("text/html") ? res.data : "";
+}
+
 /**
  * 预览：取回渲染好的 HTML 并**带鉴权**返回可打开的 URL。
  *

@@ -3,8 +3,10 @@ import { Button, Card, Tag, Typography } from "antd";
 import { useTranslation } from "../../i18n";
 import {
   fetchDocumentImages,
+  fetchDocumentPreviewAnchors,
   fetchDocumentSource,
   fetchImageBlob,
+  isHighlightableDocument,
 } from "../../api/document";
 import type { DocQaCitation, DocumentImageObject } from "../../types/document";
 
@@ -116,16 +118,44 @@ function CitationImageBadge({
 export function DocumentQaCitationList({ citations }: Props) {
   const { t } = useTranslation();
 
-  /** 打开引用源件（新窗口 inline）。
+  /** 打开引用源件（新窗口）。
    *
-   * ⚠️ 必须直调 ``/source``（Task 2 硬验收项）：``/preview`` 对 PDF/图片 302 到
-   * ``/source`` 时会**丢弃 query 参数** ⇒ 给 /preview 加 versionId 会静默返回当前版
-   * （不报错、版本错）。⇒ 统一走 fetchDocumentSource（打 ``/source``、带鉴权）。
+   * 批 5d T2 分流（T1 设计裁决）：
+   * - 可高亮格式（Office/TXT/MD/HTML）⇒ 打开前端 ``/preview`` 页（同源、可带
+   *   ``#blk-*`` hash；blob URL 带 hash 会被浏览器丢弃）。
+   * - PDF/图片 ⇒ 维持 ``/source`` 取 blob 再开原件。
    *
-   * ⚠️ 也不能 window.open 裸路径：source 端点要 Bearer（裸 URL 会被后端判
-   * 「请先登录」，见 fetchDocumentSource 注释）⇒ 与全仓「取 blob 再开」同一形态。
+   * ⚠️ PDF/图片不能走 ``/preview``：后端对它们 302 到 ``/source`` 时会**丢弃
+   * query 参数** ⇒ versionId 静默失效（不报错、版本错）。⇒ 这条分支必须直调
+   * ``fetchDocumentSource``（打 ``/source``、带鉴权）。
+   *
+   * ⚠️ 也不能 window.open 裸 source 路径：source 端点要 Bearer（裸 URL 会被
+   * 后端判「请先登录」）⇒ 与全仓「取 blob 再开」同一形态。
    */
   const openCitationSource = async (citation: DocQaCitation): Promise<void> => {
+    if (isHighlightableDocument(citation.document_name)) {
+      // 锚点失败/为空 ⇒ 降级为整篇预览（不打断用户）
+      let hash = "";
+      try {
+        const anchors = await fetchDocumentPreviewAnchors(
+          citation.document_id,
+          citation.versionId ?? undefined,
+          citation.blockIds ?? [],
+        );
+        if (anchors.length > 0) hash = `#${anchors[0].anchorId}`;
+      } catch {
+        // 错误已由 httpClient 拦截器处理；整篇预览照常可看
+      }
+      const query = new URLSearchParams({ documentKey: citation.document_id });
+      if (citation.versionId != null) query.set("versionId", String(citation.versionId));
+      const previewUrl = `/preview?${query.toString()}${hash}`;
+      const opened = window.open(previewUrl, "_blank");
+      if (!opened) {
+        // 弹窗被拦 ⇒ 当前窗口导航（hash 仍有效，用户仍能落到锚点）
+        window.location.assign(previewUrl);
+      }
+      return;
+    }
     try {
       // versionId 非 null ⇒ 按引用当时版本取；null/undefined ⇒ 当前版（现状行为）
       const { url, filename, revoke } = await fetchDocumentSource(

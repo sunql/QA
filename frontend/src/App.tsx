@@ -75,6 +75,7 @@ import OntologyDiscoveryPage from "./pages/OntologyDiscoveryPage";
 import WorkflowApprovalsPage from "./pages/WorkflowApprovalsPage";
 import WorkflowDefinitionsPage from "./pages/WorkflowDefinitionsPage";
 import DocumentsPage from "./pages/DocumentsPage";
+import DocumentPreviewPage from "./pages/DocumentPreviewPage";
 import DictionaryConfigPage from "./pages/DictionaryConfigPage";
 import WorkInstructionReviewPage from "./pages/WorkInstructionReviewPage";
 import ContractClauseReviewPage from "./pages/ContractClauseReviewPage";
@@ -186,6 +187,8 @@ export default function App() {
         <Route path="workflow/approvals" element={<WorkflowApprovalsPage />} />
         <Route path="workflow/definitions" element={<WorkflowDefinitionsPage />} />
         <Route path="documents" element={<DocumentsPage />} />
+        {/* 批 5d：引用点击分流后的可高亮预览页（iframe + #blk-* 定位）。 */}
+        <Route path="preview" element={<DocumentPreviewPage />} />
         {/* 字典配置页（2026-12-02 通用分页 + 文档类型字典批次 Task 6）。 */}
         <Route path="dictionaries" element={<DictionaryConfigPage />} />
         {/* 批 2b-iii-b：作业指导书复核页（按 catalogId 深链，入口在文档目录行）。 */}

@@ -93,3 +93,33 @@ def test_ensure_fact_key_constraint_is_idempotent_schema_op() -> None:
     src = inspect.getsource(neo4j.ensureFactKeyConstraint)
     assert "IF NOT EXISTS" in src
     assert "REQUIRE f.key IS UNIQUE" in src
+
+
+def test_legacy_clause_relation_removed_but_clause_label_kept_for_grf001() -> None:
+    """批 5d T6：HAS_CLAUSE 关系可删；Clause label 必须留（GRF-001 校验口径）。"""
+    from app.services.semantic_release_design_checks import (
+        RESULT_PASS,
+        _graphCheck,
+    )
+
+    assert "HAS_CLAUSE" not in graph_allowlist.BUSINESS_RELATION_TYPES
+    assert "Clause" in graph_allowlist.BUSINESS_ENTITY_LABELS
+
+    check = _graphCheck(
+        {
+            "classes": [],
+            "businessObjects": [
+                {"code": "ContractClause", "graphLabel": "Clause"},
+            ],
+        }
+    )
+    assert check.code == "GRF-001"
+    assert check.result == RESULT_PASS, check.detail
+
+
+def test_legacy_clause_primitives_are_gone() -> None:
+    from app.services.graph_relation_service import GraphRelationService
+
+    assert not hasattr(neo4j, "listClauseNodes")
+    assert not hasattr(neo4j, "deleteClauseNodesByDocumentId")
+    assert not hasattr(GraphRelationService, "deleteClauseNodes")

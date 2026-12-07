@@ -5,6 +5,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const docApi = vi.hoisted(() => ({
   fetchDocumentSource: vi.fn(),
+  // 批 5d T2：点击分流要先判格式；既有用例都断言 /source 路径 ⇒ 一律 false（不看扩展名）
+  fetchDocumentPreviewAnchors: vi.fn().mockResolvedValue([]),
+  isHighlightableDocument: () => false,
   // 引用卡片会按 blockIds 查图片对象（批 4b T6）——默认无图，不影响本文件断言
   fetchDocumentImages: vi.fn().mockResolvedValue([]),
   fetchImageBlob: vi.fn(),

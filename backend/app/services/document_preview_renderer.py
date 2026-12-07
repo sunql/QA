@@ -90,6 +90,8 @@ iframe{width:100%;height:70vh;border:1px solid #e5e6eb;border-radius:6px}
 
 #: 预览渲染的规模上限（防止 19MB Excel / 十万行表把响应撑爆）。
 #: 超限时截断并**明示**「已截断」——静默截断会让用户以为数据只有这些。
+#: ⚠️ 行锚点是否产出依赖「截断与否」，须与 ``office_adapters._MAX_EXCEL_ROWS_PER_SHEET``
+#: 保持数值一致（当前同为 2000）。改动其一必须同步另一处，否则块号会错位。
 MAX_PREVIEW_ROWS = 2000
 MAX_PREVIEW_COLS = 50
 
@@ -104,6 +106,18 @@ class PreviewResult:
     html: str
     #: True = 需要前端改用原件字节（PDF/IMAGE 走这条路）
     useSourceBytes: bool = False
+
+
+_BLOCK_ANCHOR_PREFIX = "blk-"
+
+
+def anchorIdForBlock(blockNo: int) -> str:
+    """解析块号 → 渲染 HTML 的锚点 id（4 位零填充，如 ``blk-0007``）。
+
+    与 ``document_parse_persistence._buildBlockRows`` 的 ``block_no`` 同源；
+    渲染器必须按各适配器的块顺序枚举，否则「有 id 但指向错块」比无 id 更糟。
+    """
+    return f"{_BLOCK_ANCHOR_PREFIX}{blockNo:04d}"
 
 
 def _shell(title: str, bodyHtml: str) -> str:
@@ -121,21 +135,36 @@ def _shell(title: str, bodyHtml: str) -> str:
 
 
 def renderText(content: bytes) -> PreviewResult:
-    """纯文本 → ``<pre>``（转义，保行）。"""
+    """纯文本 → ``<pre>``；每个空行分段带 ``blk-*``（与 ``_parsePlainText`` 同源）。"""
+    from app.services.document_parser import _splitParagraphs
     from app.services.text_encoding import decodeText
 
     # 编码探测：国内 Windows 导出的 txt 常是 GBK/GB18030，
     # 一律按 UTF-8 解码会乱码（2026-11-22 实测）
     text = decodeText(content)
-    return PreviewResult(html=_shell("文档预览", f"<pre>{escapeHtml(text)}</pre>"))
+    paragraphs = _splitParagraphs(text)
+    if not paragraphs:
+        body = "<pre></pre>"
+    else:
+        body = "<pre>" + "\n\n".join(
+            f"<span id=\"{anchorIdForBlock(index)}\">{escapeHtml(paragraph)}</span>"
+            for index, paragraph in enumerate(paragraphs, start=1)
+        ) + "</pre>"
+    return PreviewResult(html=_shell("文档预览", body))
 
 
 def renderMarkdown(content: bytes) -> PreviewResult:
-    """Markdown → 渲染 + 消毒。"""
+    """Markdown → 消毒后渲染；每个空行分段带 ``blk-*``。"""
+    from app.services.document_parser import _splitParagraphs
     from app.services.text_encoding import decodeText
 
     text = decodeText(content)
-    body = f"<div class=\"md\">{sanitizeMarkdown(text)}</div>"
+    paragraphs = _splitParagraphs(text)
+    parts = "".join(
+        f"<div id=\"{anchorIdForBlock(index)}\">{sanitizeMarkdown(paragraph)}</div>"
+        for index, paragraph in enumerate(paragraphs, start=1)
+    )
+    body = f"<div class=\"md\">{parts}</div>"
     return PreviewResult(html=_shell("文档预览", body))
 
 
@@ -176,26 +205,44 @@ def renderImage(content: bytes, filename: str) -> PreviewResult:
 
 
 def _renderDocx(content: bytes) -> PreviewResult:
-    """docx → 标题层级 + 段落 + 表格。"""
+    """docx → 标题 + 段落 + 表格；每块带 ``blk-*`` 锚点。"""
     import io
 
     from docx import Document
+    from docx.table import Table
+    from docx.text.paragraph import Paragraph
+
+    from app.services.office_adapters import _headingLevel
 
     document = Document(io.BytesIO(content))
     parts: list[str] = []
-    for paragraph in document.paragraphs:
-        text = paragraph.text.strip()
-        if not text:
-            continue
-        style = (paragraph.style.name or "") if paragraph.style else ""
-        if style.startswith("Heading"):
-            digits = "".join(ch for ch in style if ch.isdigit())
-            level = min(int(digits or "1"), 6)
-            parts.append(f"<h{level}>{escapeHtml(text)}</h{level}>")
-        else:
-            parts.append(f"<p>{escapeHtml(text)}</p>")
-    for table in document.tables:
-        parts.append(_renderTable(table))
+    blockNo = 0
+    for element in document.element.body:
+        if element.tag.endswith("}p"):
+            paragraph = Paragraph(element, document)
+            text = paragraph.text.strip()
+            if not text:
+                continue
+            blockNo += 1
+            anchor = anchorIdForBlock(blockNo)
+            level = _headingLevel(paragraph)
+            if level is not None:
+                parts.append(f"<h{level} id=\"{anchor}\">{escapeHtml(text)}</h{level}>")
+            else:
+                parts.append(f"<p id=\"{anchor}\">{escapeHtml(text)}</p>")
+        elif element.tag.endswith("}tbl"):
+            table = Table(element, document)
+            rows = [
+                [(cell.text or "").strip() for cell in row.cells]
+                for row in table.rows
+            ]
+            if not any(any(cell for cell in row) for row in rows):
+                continue
+            blockNo += 1
+            parts.append(
+                f"<div class=\"blk-table\" id=\"{anchorIdForBlock(blockNo)}\">"
+                f"{_renderTable(table)}</div>"
+            )
     return PreviewResult(html=_shell("文档预览", "".join(parts)))
 
 
@@ -217,6 +264,33 @@ def _truncatedNote() -> str:
     )
 
 
+def _rowIsEmpty(row: Any) -> bool:
+    return not any(value is not None and str(value).strip() for value in row)
+
+
+def _trimEmptyRows(rows: list[Any]) -> list[Any]:
+    """去掉首尾全空行（与适配器 ``_trimmedGrid`` 的行裁剪同口径）。"""
+    start = 0
+    while start < len(rows) and _rowIsEmpty(rows[start]):
+        start += 1
+    end = len(rows)
+    while end > start and _rowIsEmpty(rows[end - 1]):
+        end -= 1
+    return rows[start:end]
+
+
+def _gridHtml(rows: list[Any], rowAnchors: list[str | None]) -> str:
+    parts: list[str] = []
+    for row, anchor in zip(rows, rowAnchors, strict=True):
+        anchorAttr = f" id=\"{anchor}\"" if anchor else ""
+        cells = "".join(
+            f"<td>{escapeHtml('' if value is None else str(value))}</td>"
+            for value in row[:MAX_PREVIEW_COLS]
+        )
+        parts.append(f"<tr{anchorAttr}>{cells}</tr>")
+    return "<table>" + "".join(parts) + "</table>" if parts else ""
+
+
 @dataclass(frozen=True)
 class _Sheet:
     """一个待渲染的工作表。"""
@@ -227,15 +301,21 @@ class _Sheet:
     rows: int
     cols: int
     truncated: bool
+    anchorId: str = ""
 
 
 def _sheetSection(sheet: _Sheet) -> str:
-    """单个 sheet → ``<section id="sheet-N">``（:target 锚点）。"""
+    """单个 sheet → ``<section id="sheet-N">``，内部再给整表块一个 ``blk-*``。"""
     truncated = _truncatedNote() if sheet.truncated else ""
+    blockOpen = (
+        f"<div class=\"sheet-block\" id=\"{sheet.anchorId}\">"
+        if sheet.anchorId
+        else "<div class=\"sheet-block\">"
+    )
     return (
         f"<section class=\"sheet\" id=\"sheet-{sheet.index}\">"
         f"<div class=\"sheet-name\">{escapeHtml(sheet.name)}</div>"
-        f"{truncated}{sheet.tableHtml}</section>"
+        f"{truncated}{blockOpen}{sheet.tableHtml}</div></section>"
     )
 
 
@@ -269,44 +349,57 @@ def _sheetsDocument(sheets: list[_Sheet]) -> str:
 
 
 def _renderXlsx(content: bytes) -> PreviewResult:
-    """xlsx → 每个 sheet 一张表（带目录导航，见 ``_sheetsDocument``）。"""
+    """xlsx → 每个 sheet 一张表；整表块 + 每个非空数据行各一个 ``blk-*``。"""
     import io
 
     from openpyxl import load_workbook
 
     workbook = load_workbook(io.BytesIO(content), data_only=True, read_only=True)
     sheets: list[_Sheet] = []
+    blockNo = 0
     for index, sheet in enumerate(workbook.worksheets, start=1):
-        rows: list[str] = []
+        rawRows: list[Any] = []
         truncated = False
-        rowCount = 0
-        colCount = 0
-        for rowIndex, row in enumerate(sheet.iter_rows(values_only=True)):
-            if rowIndex >= MAX_PREVIEW_ROWS:
+        started = False
+        for row in sheet.iter_rows(values_only=True):
+            if not started:
+                if _rowIsEmpty(row):
+                    continue  # 先丢掉前导空行（与适配器 _trimmedGrid 同口径）
+                started = True
+            if len(rawRows) >= MAX_PREVIEW_ROWS:
                 truncated = True
                 break
-            rowCount += 1
-            colCount = max(colCount, len(row))
-            cells = "".join(
-                f"<td>{escapeHtml('' if value is None else str(value))}</td>"
-                for value in row[:MAX_PREVIEW_COLS]
-            )
-            rows.append(f"<tr>{cells}</tr>")
+            rawRows.append(row)
+        rows = _trimEmptyRows(rawRows) if rawRows else []
+        if not rows:
+            sheets.append(_Sheet(index=index, name=sheet.title, tableHtml="", rows=0, cols=0, truncated=False))
+            continue
+        blockNo += 1
+        sheetAnchor = anchorIdForBlock(blockNo)
+        rowAnchors: list[str | None] = [None] * len(rows)
+        if not truncated:
+            for rowIndex, row in enumerate(rows[1:], start=1):
+                if _rowIsEmpty(row):
+                    continue
+                blockNo += 1
+                rowAnchors[rowIndex] = anchorIdForBlock(blockNo)
+        width = max((len(row) for row in rows), default=1)
         sheets.append(
             _Sheet(
                 index=index,
                 name=sheet.title,
-                tableHtml=("<table>" + "".join(rows) + "</table>") if rows else "",
-                rows=rowCount,
-                cols=colCount,
+                tableHtml=_gridHtml(rows, rowAnchors),
+                rows=len(rows),
+                cols=width,
                 truncated=truncated,
+                anchorId=sheetAnchor,
             )
         )
     return PreviewResult(html=_shell("文档预览", _sheetsDocument(sheets)))
 
 
 def _renderXls(content: bytes) -> PreviewResult:
-    """**老式 .xls（OLE2 二进制）** → 每个 sheet 一张表（走 xlrd 2.x）。
+    """**老式 .xls（OLE2 二进制）** → 与 xlsx 相同的整表块 + 非空数据行锚点。
 
     ⚠️ 这个分支是必需的不是可选的：`.xls` 是**二进制**，若不单独渲染而落到
     文本兜底，字节会被当 UTF-8 解码 ⇒ **页面上全是乱码**（2026-11-22 实测：
@@ -316,23 +409,39 @@ def _renderXls(content: bytes) -> PreviewResult:
 
     workbook = xlrd.open_workbook(file_contents=content)
     sheets: list[_Sheet] = []
+    blockNo = 0
     for index, sheet in enumerate(workbook.sheets(), start=1):
-        rows: list[str] = []
-        visibleRows = min(sheet.nrows, MAX_PREVIEW_ROWS)
-        for rowIndex in range(visibleRows):
-            cells = "".join(
-                f"<td>{escapeHtml(_xlsCellText(sheet.cell_value(rowIndex, colIndex)))}</td>"
+        allRows = [
+            [
+                _xlsCellText(sheet.cell_value(rowIndex, colIndex))
                 for colIndex in range(min(sheet.ncols, MAX_PREVIEW_COLS))
-            )
-            rows.append(f"<tr>{cells}</tr>")
+            ]
+            for rowIndex in range(sheet.nrows)
+        ]
+        allRows = _trimEmptyRows(allRows) if allRows else []
+        truncated = len(allRows) > MAX_PREVIEW_ROWS
+        rows = allRows[:MAX_PREVIEW_ROWS]
+        if not rows:
+            sheets.append(_Sheet(index=index, name=sheet.name, tableHtml="", rows=0, cols=0, truncated=False))
+            continue
+        blockNo += 1
+        sheetAnchor = anchorIdForBlock(blockNo)
+        rowAnchors: list[str | None] = [None] * len(rows)
+        if not truncated:
+            for rowIndex, row in enumerate(rows[1:], start=1):
+                if _rowIsEmpty(row):
+                    continue
+                blockNo += 1
+                rowAnchors[rowIndex] = anchorIdForBlock(blockNo)
         sheets.append(
             _Sheet(
                 index=index,
                 name=sheet.name,
-                tableHtml=("<table>" + "".join(rows) + "</table>") if rows else "",
+                tableHtml=_gridHtml(rows, rowAnchors),
                 rows=sheet.nrows,
                 cols=sheet.ncols,
-                truncated=sheet.nrows > MAX_PREVIEW_ROWS,
+                truncated=truncated,
+                anchorId=sheetAnchor,
             )
         )
     return PreviewResult(html=_shell("文档预览", _sheetsDocument(sheets)))
@@ -348,27 +457,65 @@ def _xlsCellText(value: Any) -> str:
 
 
 def _renderPptx(content: bytes) -> PreviewResult:
-    """pptx → 每页一个块（标题 + 文本要点）。"""
+    """pptx → 每页标题/正文/表格/备注，块顺序与 ``_parsePptx`` 一致。"""
     import io
 
     from pptx import Presentation
 
     presentation = Presentation(io.BytesIO(content))
     parts: list[str] = []
+    blockNo = 0
     for index, slide in enumerate(presentation.slides, start=1):
-        blocks: list[str] = [f"<div class=\"slide\">"]
-        blocks.append(f"<div class=\"slide-title\">第 {index} 页</div>")
+        blocks: list[str] = ["<div class=\"slide\">", f"<div class=\"slide-title\">第 {index} 页</div>"]
+        titleShape = slide.shapes.title
+        titleText = (titleShape.text_frame.text or "").strip() if titleShape is not None and getattr(titleShape, "has_text_frame", False) else ""
+        bodyParts: list[str] = []
+        tableShapes: list[Any] = []
         for shape in slide.shapes:
+            if getattr(shape, "has_table", False):
+                tableShapes.append(shape)
+                continue
             if not getattr(shape, "has_text_frame", False):
                 continue
             text = (shape.text_frame.text or "").strip()
             if not text:
                 continue
-            isTitle = shape == slide.shapes.title
-            if isTitle:
-                blocks.append(f"<div class=\"slide-title\">{escapeHtml(text)}</div>")
-            else:
-                blocks.append(f"<div class=\"slide-text\">{escapeHtml(text)}</div>")
+            if titleShape is not None and getattr(shape, "shape_id", None) == getattr(titleShape, "shape_id", None):
+                continue
+            bodyParts.append(text)
+        if not titleText and bodyParts:
+            titleText = bodyParts.pop(0)
+        if titleText:
+            blockNo += 1
+            blocks.append(f"<div class=\"slide-title\" id=\"{anchorIdForBlock(blockNo)}\">{escapeHtml(titleText)}</div>")
+        if bodyParts:
+            blockNo += 1
+            blocks.append(
+                f"<div class=\"slide-text\" id=\"{anchorIdForBlock(blockNo)}\">"
+                f"{escapeHtml(chr(10).join(bodyParts))}</div>"
+            )
+        for shape in tableShapes:
+            rows = [
+                [(cell.text or "").strip() for cell in row.cells]
+                for row in shape.table.rows
+            ]
+            rows = [row for row in rows if any(row)]
+            if not rows:
+                continue
+            blockNo += 1
+            blocks.append(
+                f"<div class=\"blk-table\" id=\"{anchorIdForBlock(blockNo)}\">"
+                f"{_gridHtml(rows, [None] * len(rows))}</div>"
+            )
+        if getattr(slide, "has_notes_slide", False):
+            notesFrame = slide.notes_slide.notes_text_frame
+            notesText = (notesFrame.text or "").strip() if notesFrame else ""
+            if notesText:
+                blockNo += 1
+                blocks.append(
+                    f"<div class=\"slide-text\" id=\"{anchorIdForBlock(blockNo)}\">"
+                    f"{escapeHtml(f'[备注] {notesText}')}</div>"
+                )
         blocks.append("</div>")
         parts.append("".join(blocks))
     return PreviewResult(html=_shell("文档预览", "".join(parts)))

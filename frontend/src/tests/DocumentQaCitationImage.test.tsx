@@ -4,6 +4,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // ---- 模块 mock：图片只读 API（不真发 HTTP）----
 const docApi = vi.hoisted(() => ({
   fetchDocumentSource: vi.fn(),
+  // 批 5d T2：含图用例不关心点击分流 ⇒ 恒走 /source 现状
+  fetchDocumentPreviewAnchors: vi.fn().mockResolvedValue([]),
+  isHighlightableDocument: () => false,
   fetchDocumentImages: vi.fn(),
   fetchImageBlob: vi.fn(),
 }));

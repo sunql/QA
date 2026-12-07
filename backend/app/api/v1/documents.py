@@ -24,6 +24,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import logging
 from collections.abc import AsyncIterator
@@ -44,7 +45,7 @@ from fastapi import (
 from fastapi.responses import RedirectResponse, Response, StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.dependencies import getCurrentUser, getDb
+from app.dependencies import getCurrentUser, getDb, requireAdmin
 from app.domain.enums import DocumentStatus
 from app.domain.exceptions import DomainError
 from app.domain.schemas import (
@@ -55,8 +56,10 @@ from app.domain.schemas import (
     DocEntityRelationUpdate,
     DocQaRequest,
     DocumentCreate,
+    DocumentGraphRebuildRead,
     DocumentImageListRead,
     DocumentImageObjectRead,
+    DocumentPreviewAnchorRead,
     DocumentRead,
     DocumentUpdate,
 )
@@ -271,6 +274,8 @@ def _sourceFileResponse(source: Any, disposition: str) -> Response:
 )
 async def previewDocument(
     documentKey: str,
+    versionId: int | None = Query(default=None, alias="versionId"),
+    htmlOnly: bool = Query(default=False, alias="html"),
     _user=Depends(getCurrentUser),
     session: AsyncSession = Depends(getDb),
     service: DocumentService = Depends(getDocumentService),
@@ -280,6 +285,10 @@ async def previewDocument(
     分派规则见 ``services/document_preview_renderer``：TEXT / MARKDOWN /
     HTML / OFFICE 服务端渲染；**PDF 与图片走原件直出**（浏览器原生查看器，
     保真 100%、零服务端成本）—— 故这两种返回 302 指到 ``/source``。
+
+    ``versionId``：缺省 = 当前版；显式 = 取该版本原件（归属强制，跨文档 404）。
+    ``html=1``：强制 OFFICE 跳过 LibreOffice→PDF 分支，直接服务端 HTML
+    （页内高亮需要 HTML 内的 ``blk-*`` 锚点，PDF 没有）。
 
     安全：ACL 先行（复用 getDocument 的密级闸）；用户 HTML 经消毒 +
     iframe sandbox；响应带 CSP + nosniff。
@@ -291,34 +300,36 @@ async def previewDocument(
         KIND_PDF,
     )
     from app.services.document_preview_renderer import renderPreview
-    from app.services.document_source_service import (
-        contentDisposition,
-        loadSourceFile,
-    )
+    from app.services.document_source_service import contentDisposition
 
     catalog = await _resolveDocument(session, documentKey, service, _user)
     try:
-        source = await loadSourceFile(session, catalog)
+        source = await _loadSourceByVersion(session, catalog, versionId)
     except ObjectStorageError as exc:
-        logger.exception("文档预览读取失败: document_key=%s", documentKey)
+        logger.exception("文档预览读取失败: document_key=%s version_id=%s", documentKey, versionId)
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=MSG_DOCUMENT_SOURCE_UNAVAILABLE,
         ) from exc
     if source is None:
+        detail = (
+            MSG_DOCUMENT_SOURCE_VERSION_NOT_FOUND.format(id=documentKey)
+            if versionId is not None
+            else MSG_DOCUMENT_SOURCE_NOT_FOUND.format(id=documentKey)
+        )
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=MSG_DOCUMENT_SOURCE_NOT_FOUND.format(id=documentKey),
+            detail=detail,
         )
 
     if source.previewKind in (KIND_PDF, KIND_IMAGE):
         # 原件直出：浏览器原生 PDF 查看器 / 图片查看器（保真最好）
-        return RedirectResponse(
-            url=f"/api/v1/documents/{documentKey}/source",
-            status_code=status.HTTP_302_FOUND,
-        )
+        target = f"/api/v1/documents/{documentKey}/source"
+        if versionId is not None:
+            target += f"?versionId={versionId}"
+        return RedirectResponse(url=target, status_code=status.HTTP_302_FOUND)
 
-    if source.previewKind == KIND_OFFICE:
+    if source.previewKind == KIND_OFFICE and not htmlOnly:
         # Office 先尝试**转 PDF**（保真：列宽/合并/配色/条件格式都不丢）；
         # 转换不可用（未装 LibreOffice / 超时 / 坏文件）⇒ 退回 HTML 渲染。
         pdf = await _officePdf(catalog, source.content, source.filename)
@@ -354,6 +365,143 @@ async def previewDocument(
             "X-Content-Type-Options": "nosniff",
             "Cache-Control": "private, no-store",
         },
+    )
+
+
+_MAX_ANCHOR_TEXT_EXCERPT = 80
+_MAX_ANCHOR_BLOCK_IDS = 50
+
+
+def _anchorRead(block: Any, anchorId: str) -> DocumentPreviewAnchorRead:
+    locator = block.locator or {}
+    text = block.text or ""
+    excerpt = text[:_MAX_ANCHOR_TEXT_EXCERPT] + ("…" if len(text) > _MAX_ANCHOR_TEXT_EXCERPT else "")
+    return DocumentPreviewAnchorRead(
+        block_id=block.block_id,
+        anchor_id=anchorId,
+        page=locator.get("page"),
+        section_name=locator.get("sectionName"),
+        paragraph_no=locator.get("paragraphNo") if locator.get("paragraphNo") is not None else block.block_no,
+        text_excerpt=excerpt,
+    )
+
+
+@router.get(
+    "/{documentKey}/preview/anchor",
+    response_model=list[DocumentPreviewAnchorRead],
+    summary="引用锚点：blockId → 渲染 HTML 的 blk-*（PDF/图片/HTML 返回空数组）",
+)
+async def getPreviewAnchors(
+    documentKey: str,
+    versionId: int | None = Query(default=None, alias="versionId"),
+    blockIds: str = Query(default="", alias="blockIds", max_length=2000),
+    _user=Depends(getCurrentUser),
+    session: AsyncSession = Depends(getDb),
+    service: DocumentService = Depends(getDocumentService),
+) -> list[DocumentPreviewAnchorRead]:
+    """ACL 与 ``/source`` 同口径；未知 blockIds 直接忽略（不泄露他人块存在性）。
+
+    只对服务端渲染**并带 ``blk-*`` 锚点**的类别返回锚点：TEXT / MARKDOWN /
+    OFFICE 有锚点；PDF / IMAGE 走原件直出、HTML 是消毒后原样嵌入（渲染器都
+    不加 ``blk-*``）⇒ 一律空数组，前端据此降级为「打开原件 + 页号提示」。
+
+    ⚠️ 与 ``/preview`` 的 200/404 差异：无发布版本时 ``/preview`` 仍可读
+    ``catalog.storage_url`` 的当前版（200），而本端点按版本定位
+    （``_resolveImageVersion``）⇒ 无发布版本直接 404 —— 两者语义不同，
+    不是 bug。
+    """
+    from sqlalchemy import select
+
+    from app.domain.document_pipeline_models import (
+        PARSE_STATUS_READY,
+        DocumentBlock,
+        DocumentParseRun,
+    )
+    from app.services.document_preview_kinds import (
+        KIND_HTML,
+        KIND_IMAGE,
+        KIND_PDF,
+        kindFor,
+    )
+    from app.services.document_preview_renderer import anchorIdForBlock
+    from app.services.document_source_service import filenameFromSourceKey
+
+    catalog = await _resolveDocument(session, documentKey, service, _user)
+    version = await _resolveImageVersion(session, catalog, versionId)
+    filename = filenameFromSourceKey(version.source_key, catalog.document_name)
+    kind = kindFor(version.mime_type or catalog.mime_type, filename)
+    if kind in (KIND_PDF, KIND_IMAGE, KIND_HTML):
+        return []
+
+    wanted = [blockId for blockId in blockIds.split(",") if blockId]
+    if not wanted:
+        return []
+    if len(wanted) > _MAX_ANCHOR_BLOCK_IDS:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"blockIds 最多 {_MAX_ANCHOR_BLOCK_IDS} 个",
+        )
+
+    run = (
+        await session.execute(
+            select(DocumentParseRun)
+            .where(
+                DocumentParseRun.version_id == version.id,
+                DocumentParseRun.quality_status == PARSE_STATUS_READY,
+            )
+            .order_by(DocumentParseRun.run_no.desc())
+            .limit(1)
+        )
+    ).scalars().first()
+    if run is None:
+        return []
+
+    rows = (
+        await session.execute(
+            select(DocumentBlock)
+            .where(
+                DocumentBlock.parse_run_id == run.id,
+                DocumentBlock.block_id.in_(wanted),
+            )
+            .order_by(DocumentBlock.block_no.asc())
+        )
+    ).scalars().all()
+    return [_anchorRead(block, anchorIdForBlock(block.block_no)) for block in rows]
+
+
+@router.post(
+    "/{catalogId:int}/graph/rebuild",
+    response_model=DocumentGraphRebuildRead,
+    summary="REGRAPH：按当前发布版本 ACCEPTED 条款候选重建图谱证据（admin）",
+)
+async def rebuildDocumentGraph(
+    catalogId: int,
+    admin=Depends(requireAdmin),
+    session: AsyncSession = Depends(getDb),
+    service: DocumentService = Depends(getDocumentService),
+) -> DocumentGraphRebuildRead:
+    """幂等管理动作：Contract 锚点 + Fact + EVIDENCED_BY 证据边。
+
+    - **admin-only**（``requireAdmin`` ⇒ 403）；
+    - ACL 同 ``/source``（``_resolveDocument`` 密级闸 ⇒ 403 / 404）；
+    - 只重建该文档当前发布版本的 ACCEPTED 候选，不动其它文档/本体图/业务实体图；
+    - Neo4j 不可达 ⇒ 503，且**不写任何图**（预检在任何写之前）；
+    - 单条失败由服务层跳过并计入 ``skipped``，其余继续。
+    """
+    from app.infrastructure import neo4j_client as neo4j
+    from app.services.contract_regraph_service import rebuildDocumentFacts
+
+    catalog = await _resolveDocument(session, str(catalogId), service, admin)
+    if not await asyncio.to_thread(neo4j.isNeo4jAvailable):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="图谱服务不可用，未执行重建",
+        )
+    result = await rebuildDocumentFacts(session, catalog)
+    return DocumentGraphRebuildRead(
+        rebuilt_facts=result.rebuilt_facts,
+        rebuilt_edges=result.rebuilt_edges,
+        skipped=result.skipped,
     )
 
 

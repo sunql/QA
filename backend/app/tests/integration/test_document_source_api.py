@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import hashlib
+import io
 from types import SimpleNamespace
 from typing import Any, Iterator
 from unittest.mock import patch
@@ -20,6 +21,8 @@ from httpx import AsyncClient
 
 from app.domain.enums import DocumentSecurityLevel
 from app.services.document_preview_kinds import kindFor
+
+pytestmark = pytest.mark.integration
 
 _CLIENT = "app.infrastructure.object_storage._getClient"
 _SOURCE_PATH = "/api/v1/documents/{id}/source"
@@ -143,6 +146,244 @@ async def _createDocument(
         "previewKind": row.preview_kind,
         "vectorizedAt": None,
     }
+
+
+async def _seedVersionRunBlocks(
+    dbSession: Any, catalog: Any, content: bytes, *, filename: str, mime: str,
+    versionNo: int = 1,
+) -> Any:
+    """造「版本行 + READY parse_run + 解析块」，并挂到 catalog 发布指针。"""
+    from app.domain.document_pipeline_models import (
+        DocumentBlock,
+        DocumentParseRun,
+        DocumentVersion,
+    )
+    from app.services.document_parse_persistence import _buildBlockRows
+    from app.services.document_preview_kinds import kindFor
+    from app.services.office_adapters import _parseDocx
+
+    version = DocumentVersion(
+        catalog_id=catalog.id,
+        version_no=versionNo,
+        version_label=f"v{versionNo}.0",
+        source_key=catalog.storage_url,
+        sha256=hashlib.sha256(content).hexdigest(),
+        mime_type=mime,
+        file_size=len(content),
+        created_by="seed",
+        status="PUBLISHED",
+    )
+    dbSession.add(version)
+    await dbSession.flush()
+    run = DocumentParseRun(
+        version_id=version.id,
+        run_no=versionNo,
+        parser_name="docx",
+        parser_config_hash="seed-hash",
+        schema_version=1,
+        quality_status="READY",
+    )
+    dbSession.add(run)
+    await dbSession.flush()
+    for row in _buildBlockRows(_parseDocx(content), runNo=versionNo):
+        dbSession.add(DocumentBlock(parse_run_id=run.id, **row))
+    catalog.published_version_id = version.id
+    catalog.preview_kind = kindFor(mime, filename)
+    await dbSession.commit()
+    await dbSession.refresh(catalog)
+    return version
+
+
+async def test_preview_html_contains_block_anchors(
+    client: AsyncClient, dbSession: Any, fakeMinio: _FakeMinio
+) -> None:
+    from docx import Document
+
+    document = Document()
+    document.add_heading("第一章", level=1)
+    document.add_paragraph("正文段落")
+    buffer = io.BytesIO()
+    document.save(buffer)
+    content = buffer.getvalue()
+    created = await _createDocument(
+        client, dbSession, fakeMinio, content=content,
+        filename="合同.docx",
+        mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    )
+    from app.domain.models import DocumentCatalog
+    catalog = await dbSession.get(DocumentCatalog, created["id"])
+    await _seedVersionRunBlocks(dbSession, catalog, content, filename="合同.docx", mime=catalog.mime_type)
+
+    resp = await client.get(
+        f"/api/v1/documents/{created['id']}/preview",
+        params={"html": "1", "versionId": catalog.published_version_id},
+    )
+    assert resp.status_code == 200
+    assert 'id="blk-0001"' in resp.text
+    assert 'id="blk-0002"' in resp.text
+
+
+async def test_preview_anchor_maps_block_id_to_html_anchor(
+    client: AsyncClient, dbSession: Any, fakeMinio: _FakeMinio
+) -> None:
+    from docx import Document
+
+    from app.domain.models import DocumentCatalog
+
+    document = Document()
+    document.add_heading("第一章", level=1)
+    document.add_paragraph("正文段落")
+    buffer = io.BytesIO()
+    document.save(buffer)
+    content = buffer.getvalue()
+    created = await _createDocument(
+        client, dbSession, fakeMinio, content=content,
+        filename="合同.docx",
+        mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    )
+    catalog = await dbSession.get(DocumentCatalog, created["id"])
+    version = await _seedVersionRunBlocks(
+        dbSession, catalog, content, filename="合同.docx", mime=catalog.mime_type
+    )
+
+    resp = await client.get(
+        f"/api/v1/documents/{created['id']}/preview/anchor",
+        params={"versionId": version.id, "blockIds": "b_1_0001,b_1_0002"},
+    )
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert [item["anchorId"] for item in body] == ["blk-0001", "blk-0002"]
+    assert body[1]["sectionName"] == "第一章"
+    assert body[1]["paragraphNo"] == 2
+
+
+async def test_preview_anchor_ignores_unknown_block_ids(
+    client: AsyncClient, dbSession: Any, fakeMinio: _FakeMinio
+) -> None:
+    from docx import Document
+
+    from app.domain.models import DocumentCatalog
+
+    document = Document()
+    document.add_paragraph("正文")
+    buffer = io.BytesIO()
+    document.save(buffer)
+    content = buffer.getvalue()
+    created = await _createDocument(
+        client, dbSession, fakeMinio, content=content, filename="a.docx",
+        mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    )
+    catalog = await dbSession.get(DocumentCatalog, created["id"])
+    version = await _seedVersionRunBlocks(dbSession, catalog, content, filename="a.docx", mime=catalog.mime_type)
+
+    resp = await client.get(
+        f"/api/v1/documents/{created['id']}/preview/anchor",
+        params={"versionId": version.id, "blockIds": "b_1_9999"},
+    )
+    assert resp.status_code == 200
+    assert resp.json() == []
+
+
+async def test_preview_anchor_is_403_for_l3_and_404_for_cross_document_version(
+    client: AsyncClient, dbSession: Any, fakeMinio: _FakeMinio
+) -> None:
+    from docx import Document
+
+    from app.domain.models import DocumentCatalog
+
+    document = Document()
+    document.add_paragraph("机密正文")
+    buffer = io.BytesIO()
+    document.save(buffer)
+    content = buffer.getvalue()
+    secret = await _createDocument(
+        client, dbSession, fakeMinio, content=content, filename="secret.docx",
+        mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        securityLevel="L3",
+    )
+    secretCatalog = await dbSession.get(DocumentCatalog, secret["id"])
+    secretVersion = await _seedVersionRunBlocks(
+        dbSession, secretCatalog, content, filename="secret.docx", mime=secretCatalog.mime_type
+    )
+
+    mined = await _createDocument(
+        client, dbSession, fakeMinio, content=b"other docx placeholder", filename="other.docx",
+        mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    )
+    denied = await client.get(
+        f"/api/v1/documents/{mined['id']}/preview/anchor",
+        params={"versionId": secretVersion.id, "blockIds": "b_1_0001"},
+    )
+    assert denied.status_code == 404, denied.text
+
+    lowClearance = {"X-User-Id": "viewer", "X-User-Roles": "user"}
+    forbidden = await client.get(
+        f"/api/v1/documents/{secret['id']}/preview/anchor",
+        params={"versionId": secretVersion.id, "blockIds": "b_1_0001"},
+        headers=lowClearance,
+    )
+    assert forbidden.status_code == 403, forbidden.text
+
+
+async def test_preview_anchor_returns_empty_for_html_document(
+    client: AsyncClient, dbSession: Any, fakeMinio: _FakeMinio
+) -> None:
+    """HTML 是消毒后原样嵌入（无 `blk-*`）⇒ 端点必须返回空数组（前端降级）。"""
+    from docx import Document
+
+    from app.domain.models import DocumentCatalog
+
+    document = Document()
+    document.add_paragraph("可解析占位")
+    buffer = io.BytesIO()
+    document.save(buffer)
+    parseable = buffer.getvalue()
+    created = await _createDocument(
+        client, dbSession, fakeMinio, content=b"<p>hi</p>",
+        filename="page.html", mime="text/html",
+    )
+    catalog = await dbSession.get(DocumentCatalog, created["id"])
+    version = await _seedVersionRunBlocks(
+        dbSession, catalog, parseable, filename="page.html", mime="text/html"
+    )
+
+    resp = await client.get(
+        f"/api/v1/documents/{created['id']}/preview/anchor",
+        params={"versionId": version.id, "blockIds": "b_1_0001"},
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json() == []
+
+
+async def test_preview_pdf_redirect_preserves_version_id(
+    client: AsyncClient, dbSession: Any, fakeMinio: _FakeMinio
+) -> None:
+    """PDF 302 到 /source 时必须带 versionId（历史引用按版本打开原件）。"""
+    from docx import Document
+
+    from app.domain.models import DocumentCatalog
+
+    document = Document()
+    document.add_paragraph("可解析占位")
+    buffer = io.BytesIO()
+    document.save(buffer)
+    parseable = buffer.getvalue()
+    created = await _createDocument(
+        client, dbSession, fakeMinio, content=b"%PDF-1.4 x",
+        filename="a.pdf", mime="application/pdf",
+    )
+    catalog = await dbSession.get(DocumentCatalog, created["id"])
+    version = await _seedVersionRunBlocks(
+        dbSession, catalog, parseable, filename="a.pdf", mime="application/pdf"
+    )
+
+    resp = await client.get(
+        f"/api/v1/documents/{created['id']}/preview",
+        params={"versionId": version.id},
+        follow_redirects=False,
+    )
+    assert resp.status_code == 302, resp.text
+    assert f"?versionId={version.id}" in resp.headers["location"]
 
 
 async def test_source_returns_original_bytes(client: AsyncClient, dbSession: Any, fakeMinio: _FakeMinio) -> None:

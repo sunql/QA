@@ -7,10 +7,35 @@
 规则（逐字照抄原实现）：表名 ``.upper()``；``owner`` 存在时额外登记
 ``OWNER.TABLE`` 限定名；两侧大小写不敏感；``source_table`` 为空 ⇒ 不匹配。
 
+⚠️ **口径边界（2026-12-08 T2 审查发现，勿误读「唯一实现」为「全局同口径」）**：
+
+1. **owner 行作用域仍不对称**——本模块只管「给定一组 schema 行怎么匹配表名」，
+   **不管「取哪些 schema 行」**：
+   - 召回过滤 ``recall_datasource_filter.loadDatasourceTableSet`` 取该 datasource 的
+     **全部** owner 行取并集；
+   - 漂移检测 ``schema_introspection_service.getCached(..., owner=None)`` 对 Oracle
+     返回**连接用户那一个 owner** 的缓存行。
+
+   ⇒ Oracle 一源多 owner（生产实证：OUTLN 3 表 / THBI 110 表 / ZJTH 1680 表）时，
+   同一张表在两侧的口径不同：首页归属数与漂移「缺表」数会长期互斥。
+   **T3 裁决：归属按多 owner 行并集**（与召回过滤对齐）；漂移检测的 owner 作用域
+   另立一批修。**不要**为了让两边数字对上而把归属收窄到单 owner。
+
+2. **与 ``kpi_datasource_suggestion_service.buildTableIndex`` 刻意不同**——
+   那份只登记**裸名**（无 ``OWNER.TABLE`` 限定名）、兼容 camelCase 的 ``tableName`` 键、
+   脏值跳过。它是 KPI 建议的另一种口径，**不要**收敛到本模块（会改变 KPI 建议结果）。
+
+3. **脏值口径**（T3 起）：``schema_cache.schema_data`` 是无类型 JSONB，历史行可能含
+   非 dict 条目 / 非 str 列名。本模块对非 dict 表行与非 dict 列元素抛
+   ``AttributeError``（沿用旧漂移实现行为）；T3 遍历**所有可见数据源**的缓存行 ⇒
+   一条脏行即首页 500，**T3 必须在调用前逐行过滤**（与
+   ``kpi_datasource_suggestion_service`` 的「跳过脏值」约定对齐）。
+
 **纯函数层**：只依赖 ``collections.abc`` / ``typing`` / ``dataclasses``，
-**不得 import 任何 ``app.*`` 模块** —— ``app.domain.schemas`` 与
-``app.domain.models`` 之间已有 re-export 关系，纯函数层再引入 app 依赖
-容易成环（import 环 ⇒ 启动期崩）。
+**不得 import 任何 ``app.*`` 模块** —— ``app.domain.models`` 末尾 re-export
+``app.models.*``，而 ``app.models.menu_config`` / ``rbac`` / ``system_config`` /
+``home_favorite`` 又 import 回 ``app.domain.models``；``app.domain.schemas``
+若反向 import ``app.models.*`` 即成环（import 环 ⇒ 启动期崩）。
 """
 
 from __future__ import annotations

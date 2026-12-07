@@ -64,20 +64,25 @@ cat > "$BLOCKS" <<'EOF'
       start_period: 30s
 EOF
 
-# ② 备份 + 合入（插入到第一个顶层非 services 键之前 = 仍在 services: 内）
+# ② 备份 + 合入（紧贴 services: 键之后插入 —— 顶层 version:/networks: 等任何布局都合法）
 if grep -q '^  document-worker:' "$COMPOSE" && grep -q '^  parse-engine:' "$COMPOSE"; then
   echo "[merge] 两段已存在，跳过"
   exit 0
 fi
 
+if ! grep -q '^services:' "$COMPOSE"; then
+  echo "[merge] ⛔ compose 里找不到顶层 services: 键 —— 停，人工检查文件结构"
+  exit 1
+fi
+
 cp "$COMPOSE" "$COMPOSE.bak_$TS"
 echo "[merge] 备份：$COMPOSE.bak_$TS"
 
-awk -v blocks="$(cat "$BLOCKS")" 'BEGIN{inserted=0}
-  inserted==0 && /^[A-Za-z]/ && $0 !~ /^services:/ { printf "%s\n", blocks; inserted=1 }
+awk -v blocksfile="$BLOCKS" 'BEGIN{inserted=0}
+  inserted==0 && /^services:/ { print; while ((getline line < blocksfile) > 0) print line; inserted=1; next }
   { print }
-  END { if (inserted==0) printf "%s\n", blocks }
-' "$COMPOSE" > "$COMPOSE.new"
+  END { if (inserted==0) exit 1 }
+' "$COMPOSE" > "$COMPOSE.new" || { echo "[merge] ⛔ 未找到 services: 插入点"; rm -f "$COMPOSE.new"; exit 1; }
 
 mv "$COMPOSE.new" "$COMPOSE"
 

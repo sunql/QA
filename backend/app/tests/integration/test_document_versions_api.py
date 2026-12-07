@@ -873,7 +873,9 @@ async def test_change_version_worker_publishes_atomically(
     # --- Worker 执行（解析/embedding/Milvus 打桩，读源入参可观测） ---
     async def spyReadSource(url: str | None) -> bytes:
         readCalls.append(url or "")
-        return b"stub-bytes"
+        # 字节必须与**被处理版本**（v2 = newBody）的 sha256 自洽
+        # （批 5b：Worker 校验原件字节哈希）
+        return newBody
 
     async def fakeParse(
         content: bytes, mime: str, filename: str
@@ -986,7 +988,8 @@ async def test_retry_after_failed_change_version_completes_residual_pending(
         catalogId,
         versionNo=2,
         label="v2.0",
-        sha="b" * 64,
+        # sha 必须与 Worker 读到的源字节自洽（批 5b 字节哈希回验）
+        sha=_sha(b"stub-bytes"),
         status=VERSION_STATUS_PENDING,
     )
     # _seedVersion 生成随机 source_key ⇒ 改写成可断言的 fileB 键（≠ v1 的键）。
@@ -1119,7 +1122,7 @@ async def test_reindex_creates_new_parse_run_with_supersedes_chain(
     from app.workers import document_worker
 
     catalogId, versionId = await _seedCatalog(
-        dbSession, publishedSha="e" * 64, publishedLabel="v1.0"
+        dbSession, publishedSha=_sha(b"stub-bytes"), publishedLabel="v1.0"
     )
     assert versionId is not None, "落盘前提：活动版本非空"
 

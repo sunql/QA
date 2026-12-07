@@ -6,6 +6,9 @@
 
 from __future__ import annotations
 
+import importlib.util
+from pathlib import Path
+
 import sqlalchemy as sa
 
 from app.api.v1.document_jobs import ACTIVE_JOB_STATES
@@ -176,7 +179,8 @@ def test_document_parse_run_fields_exist() -> None:
         "id", "version_id", "run_no", "parser_name", "parser_config_hash",
         "schema_version", "block_count", "page_count", "quality_status",
         "supersedes_id", "error_code", "error_message", "engine",
-        "per_page_summary", "created_time", "updated_time",
+        "per_page_summary", "artifact_key", "artifact_hash", "coverage",
+        "created_time", "updated_time",
     }
 
 
@@ -489,4 +493,108 @@ def test_workbook_issue_restrict_fks() -> None:
     _assertRestrictFk(WorkbookIssue, "fk_workbook_issue_version", "document_version")
     _assertRestrictFk(WorkbookIssue, "fk_workbook_issue_parse_run", "document_parse_run")
     _assertRestrictFk(WorkbookIssue, "fk_workbook_issue_block", "document_block")
+
+
+# ---------------------------------------------------------------------------
+# 批 5b（0196）：产物清单指针 + coverage
+# ---------------------------------------------------------------------------
+
+#: 与迁移 0196 逐字一致的三个 CHECK（子串断言发现不了被截断/被改写）
+_ARTIFACT_PAIR_CHECK = "(artifact_key IS NULL) = (artifact_hash IS NULL)"
+_ARTIFACT_HASH_CHECK = "artifact_hash IS NULL OR artifact_hash ~ '^[0-9a-f]{64}$'"
+_COVERAGE_CHECK = "coverage IS NULL OR jsonb_typeof(coverage) = 'object'"
+
+#: 迁移 0196 的模块名（用 importlib 按路径加载：alembic/versions 不是包）
+_ARTIFACT_MIGRATION_STEM = "0196_document_parse_artifact_manifest"
+_MIGRATIONS_DIR = Path(__file__).resolve().parents[3] / "alembic" / "versions"
+
+
+def _loadArtifactMigration():
+    """按路径加载迁移 0196 模块（alembic/versions 不是包 ⇒ 不能 import）。"""
+    path = _MIGRATIONS_DIR / f"{_ARTIFACT_MIGRATION_STEM}.py"
+    assert path.exists(), f"迁移文件不存在：{path}"
+    spec = importlib.util.spec_from_file_location(
+        f"_mig_{_ARTIFACT_MIGRATION_STEM}", path
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _migrationArtifactChecks() -> dict[str, str]:
+    """录下迁移 `upgrade()` 实际发给 `alembic.op` 的三个 CHECK（名 → SQL 文本）。"""
+    module = _loadArtifactMigration()
+    calls: list[tuple] = []
+
+    class _FakeOp:
+        def create_check_constraint(self, name, tableName, sqltext, **kwargs):
+            calls.append((name, tableName, str(sqltext)))
+
+        def __getattr__(self, name):
+            def _unexpected(*args, **kwargs):
+                calls.append((name, *args))
+
+            return _unexpected
+
+    original = module.op
+    module.op = _FakeOp()
+    try:
+        module.upgrade()
+    finally:
+        module.op = original
+    return {
+        name: sqltext
+        for name, _table, sqltext in calls
+        if name.startswith("ck_document_parse_run_artifact")
+        or name == "ck_document_parse_run_coverage"
+    }
+
+
+def test_document_parse_run_artifact_columns_contract() -> None:
+    """0196：三列可空 + 长度 + coverage 的 none_as_null 仓库规则。"""
+    cols = _columns(DocumentParseRun)
+    assert cols["artifact_key"].nullable is True
+    assert cols["artifact_key"].type.__class__.__name__ == "String"
+    assert cols["artifact_key"].type.length == 512
+    assert cols["artifact_hash"].nullable is True
+    assert cols["artifact_hash"].type.length == 64
+    assert cols["coverage"].nullable is True
+    assert cols["coverage"].type.__class__.__name__ == "JSONB"
+    assert cols["coverage"].type.none_as_null is True
+
+
+def test_document_parse_run_artifact_check_constraints() -> None:
+    """三个 CHECK 与迁移 0196 逐字一致（防 schema drift）。"""
+    assert str(
+        _checkByName(DocumentParseRun, "ck_document_parse_run_artifact_pair").sqltext
+    ) == _ARTIFACT_PAIR_CHECK
+    assert str(
+        _checkByName(DocumentParseRun, "ck_document_parse_run_artifact_hash").sqltext
+    ) == _ARTIFACT_HASH_CHECK
+    assert str(
+        _checkByName(DocumentParseRun, "ck_document_parse_run_coverage").sqltext
+    ) == _COVERAGE_CHECK
+
+
+def test_document_parse_run_artifact_checks_match_migration() -> None:
+    """ORM 侧 CHECK ⇄ **迁移 0196 实际发出的** CHECK 逐字一致。
+
+    为什么单测兜这一层（`alembic check` 兜不住）：alembic 比 CHECK 约束**只比名
+    不比式** ⇒ 改了迁移侧（或 ORM 侧）的表达式，`alembic check` 依然报
+    「No new upgrade operations detected」= 假绿。本仓先例见
+    `test_discovery_models.py::test_迁移check表达式与orm逐字一致`。
+
+    少了这一层，测试文件里硬写的第三份常量就只是「和 ORM 比」⇒ 迁移侧单方面
+    漂移时无人报警。
+    """
+    migrationChecks = _migrationArtifactChecks()
+    assert set(migrationChecks) == {
+        "ck_document_parse_run_artifact_pair",
+        "ck_document_parse_run_artifact_hash",
+        "ck_document_parse_run_coverage",
+    }, "迁移 0196 必须建出三个 CHECK 约束"
+    for name, expression in migrationChecks.items():
+        assert str(_checkByName(DocumentParseRun, name).sqltext) == expression, (
+            f"CHECK 表达式 ORM ⇄ 迁移 0196 不一致：{name}"
+        )
 

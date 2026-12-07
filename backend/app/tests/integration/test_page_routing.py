@@ -14,7 +14,6 @@
 
 from __future__ import annotations
 
-import io
 from pathlib import Path
 from typing import Any
 
@@ -29,6 +28,7 @@ from app.services.document_parser import (
     parsePdfRouted,
 )
 from app.services.parse_engine_client import EnginePageResult, EngineUnavailableError
+from app.tests._pdf_support import makePdf
 
 _CORPUS_DIR = Path(__file__).resolve().parents[3] / "scripts" / "eval" / "corpus"
 
@@ -46,23 +46,8 @@ def _clearSettings() -> None:
 # 夹具：合成 PDF（None = 无文字层空白页，模拟扫描页）
 # ---------------------------------------------------------------------------
 
-
-def _makePdf(pageTexts: list[str | None]) -> bytes:
-    from reportlab.lib.pagesizes import A4
-    from reportlab.pdfbase import pdfmetrics
-    from reportlab.pdfbase.cidfonts import UnicodeCIDFont
-    from reportlab.pdfgen import canvas
-
-    pdfmetrics.registerFont(UnicodeCIDFont("STSong-Light"))
-    buf = io.BytesIO()
-    c = canvas.Canvas(buf, pagesize=A4)
-    for text in pageTexts:
-        if text is not None:
-            c.setFont("STSong-Light", 14)
-            c.drawString(72, 720, text)
-        c.showPage()
-    c.save()
-    return buf.getvalue()
+#: 共享夹具（``app/tests/_pdf_support.py``）—— reportlab 造多页 PDF 的唯一实现
+_makePdf = makePdf
 
 
 def _enableRouting(monkeypatch: pytest.MonkeyPatch, engine: str = "docling") -> None:

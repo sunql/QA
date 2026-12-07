@@ -30,6 +30,7 @@ from app.domain.document_pipeline_models import (
     DocumentParseRun,
 )
 from app.services.chunk_splitter import split_by_paragraphs
+from app.services.document_catalog_snapshot import loadCatalogSnapshot
 from app.services.document_parser import TextBlock
 
 logger = logging.getLogger(__name__)
@@ -85,10 +86,9 @@ async def _executeIndexOnlyPipeline(
         JobLeaseLost,
         PipelineResult,
         _assertLeaseHeld,
-        _loadCatalogSnapshot,
     )
 
-    snapshot = await _loadCatalogSnapshot(session_factory, catalogId)
+    snapshot = await loadCatalogSnapshot(session_factory, catalogId)
     versionId = snapshot["version_id"]
     if versionId is None:
         raise ValueError(f"INDEX_ONLY 重建需要版本行（存量目录请走完整 REINDEX）：catalog_id={catalogId}")

@@ -64,6 +64,13 @@ def _resetPromotionThrottle() -> Iterator[None]:
     resetPromotionThrottle()
 
 
+def _sha(data: bytes) -> str:
+    """字节 SHA-256（与 Worker 的原件字节回验同口径）。"""
+    import hashlib
+
+    return hashlib.sha256(data).hexdigest()
+
+
 def _utcnow() -> datetime:
     return datetime.now(UTC)
 
@@ -721,7 +728,7 @@ async def test_pipeline_reads_pending_version_source_over_published(
         label="v1.0",
         sourceKey=oldSource,
         status=VERSION_STATUS_PUBLISHED,
-        sha256="a" * 64,
+        sha256=_sha(b"hello world"),
     )
     await _setPublishedPointer(sessionFactory, catalogId, publishedId)
     pendingId = await _seedVersion(
@@ -731,7 +738,7 @@ async def test_pipeline_reads_pending_version_source_over_published(
         label="v2.0",
         sourceKey=newSource,
         status=VERSION_STATUS_PENDING,
-        sha256="b" * 64,
+        sha256=_sha(b"hello world"),
     )
     jobId = await _addJob(sessionFactory, catalogId)
     claimed = await _claimOnce(sessionFactory, _utcnow())
@@ -813,7 +820,7 @@ async def test_finish_job_publish_cas_is_noop_for_already_published_version(
         label="v2.0",
         sourceKey=versionSource,
         status=VERSION_STATUS_PUBLISHED,
-        sha256="d" * 64,
+        sha256=_sha(b"hello world"),
         mimeType="text/plain",
         fileSize=999,
     )
@@ -873,7 +880,7 @@ async def _seedVersionedCatalog(
     sessionFactory: async_sessionmaker[AsyncSession],
     *,
     sourceUrl: str = "s3://qa-knowledge-sources/sources/persist.docx",
-    sha256: str = "a" * 64,
+    sha256: str | None = None,
 ) -> tuple[int, int]:
     """建「目录 + PUBLISHED 版本 + 发布指针」，返回 ``(catalogId, versionId)``。
 
@@ -1585,13 +1592,13 @@ async def _seedDeferredCatalog(
     oldVersionId = await _seedVersion(
         sessionFactory, catalogId, versionNo=1, label="v1.0",
         sourceKey="s3://qa-knowledge-sources/a.txt",
-        status=VERSION_STATUS_PUBLISHED, sha256="a" * 64,
+        status=VERSION_STATUS_PUBLISHED, sha256=_sha(b"hello world"),
     )
     await _setPublishedPointer(sessionFactory, catalogId, oldVersionId)
     newVersionId = await _seedVersion(
         sessionFactory, catalogId, versionNo=2, label="v2.0",
         sourceKey="s3://qa-knowledge-sources/b.txt",
-        status=VERSION_STATUS_PENDING, sha256="b" * 64, effectiveAt=effectiveAt,
+        status=VERSION_STATUS_PENDING, sha256=_sha(b"hello world"), effectiveAt=effectiveAt,
     )
     await _addJob(sessionFactory, catalogId)
     return catalogId, oldVersionId, newVersionId
@@ -1614,13 +1621,13 @@ async def _seedIndexOnlyCatalog(
     oldVersionId = await _seedVersion(
         sessionFactory, catalogId, versionNo=1, label="v1.0",
         sourceKey="s3://qa-knowledge-sources/a.txt",
-        status=VERSION_STATUS_PUBLISHED, sha256="a" * 64,
+        status=VERSION_STATUS_PUBLISHED, sha256=_sha(b"hello world"),
     )
     await _setPublishedPointer(sessionFactory, catalogId, oldVersionId)
     newVersionId = await _seedVersion(
         sessionFactory, catalogId, versionNo=2, label="v2.0",
         sourceKey="s3://qa-knowledge-sources/b.txt",
-        status=VERSION_STATUS_PENDING, sha256="b" * 64,
+        status=VERSION_STATUS_PENDING, sha256=_sha(b"hello world"),
         effectiveAt=effectiveAt,
     )
     await _persistParseRun(
@@ -1828,7 +1835,7 @@ async def test_published_future_effective_version_still_publishes(
     versionId = await _seedVersion(
         sessionFactory, catalogId, versionNo=1, label="v1.0",
         sourceKey="s3://qa-knowledge-sources/a.txt",
-        status=VERSION_STATUS_PUBLISHED, sha256="a" * 64,
+        status=VERSION_STATUS_PUBLISHED, sha256=_sha(b"hello world"),
         effectiveAt=future,
     )
     await _addJob(sessionFactory, catalogId)
@@ -1928,7 +1935,7 @@ async def test_idle_run_once_promotes_due_version(
     versionId = await _seedVersion(
         sessionFactory, catalogId, versionNo=1, label="v1.0",
         sourceKey="s3://qa-knowledge-sources/a.txt",
-        status="PENDING", sha256="a" * 64,
+        status="PENDING", sha256=_sha(b"hello world"),
         effectiveAt=datetime.now(UTC).date(),
     )
     await _persistParseRun(

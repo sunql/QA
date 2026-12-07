@@ -956,6 +956,43 @@ amount, date, counterparty, evidenceCount}`。
 **冒烟实证（2026-12-06）**：两份同合同号（HT-2026-1205-001）合同 PDF → 各自抽取并复核 2.3 条款 ⇒
 图里 **1 个 Fact + 2 条证据边（count=2，A/B 两文档）**；删 A ⇒ count=1 仅剩 B、事实保留；删 B ⇒ 事实删除。
 
+## 解析产物清单 / coverage（批 5b，2026-12-07）
+
+**目标**（V0.1 §4/§5）：解析产物（结构化 JSON 快照 + 产物清单）落 MinIO，`document_parse_run`
+记录 `artifact_key/artifact_hash/coverage` ⇒ 每次解析运行有**可校验、可下载、可对账**的产物，
+复核只改块行、**不重写快照**（快照取不可变 `original_text` ⇒ 哈希稳定）。
+
+**模型**：`documents/{catalogId}/{versionId}/{parseRunId}/{manifest.json, parse.json}`（**文档私有**的
+派生数据 ⇒ 删文档必须回收）。`manifest.json` 是清单（条目 + 各自哈希 + coverage + parser/source 元信息）；
+`parse.json` 是标准化快照（块级 `blockId/type/order/sectionPath/clauseNumber/text/originalText/
+sourceMethod/locator/tableData`）。
+
+**不变量**：
+- **哈希即承诺**：读端点返回**被校验过的那份原始字节** ⇒ 下载后按 `artifact_hash` 复算必然成立；
+  读取前先查 content-length ⇒ 超大对象**不进内存**（>64MB ⇒ 409）。
+- **块行仍是权威**：产物是快照；检索/引用读 PG 块行；产物写失败**降级**（三列 NULL、run 仍 READY、
+  warning），不影响解析与检索。
+- **源哈希回验**：Worker 解析前用**已读字节**的 SHA-256 比对版本行 sha256 ⇒ 不符即中止
+  （原件可能被替换）⇒ 不落 run、不写产物；同步链沿用既有「脱钩即跳过」语义。
+- **删除回收**：删文档 ⇒ 先撤证据/图/向量，再按 run 前缀回收产物对象（失败只 warning +
+  审计 `_artifactsDeleteFailed`，不阻塞 DB 删除）。
+- **重建逐字节一致**：CLI `rebuild` 复用落盘层同源的 `buildStandardizedBlocks` + `generatedAt` 取
+  `run.created_time` ⇒ 产物哈希不漂移。
+
+**读取面**：`GET /documents/{catalogId}/versions/{versionId}/runs` 每行带 `artifactKey/artifactHash/
+artifactStatus(PRESENT|MISSING)/coverage`；`GET .../artifacts[/{name}]` 返回清单或登记条目
+（`?runId=` 可读历史 run；未登记名/`..` ⇒ 400；篡改 ⇒ 409；跨 catalog ⇒ 404）。
+
+**CLI**（`python -m scripts.parse_artifact_admin rebuild|verify|prune --catalog-id <id>`）：
+rebuild 重建产物（哈希稳定 + 回填三列）、verify 校验清单/条目哈希（不符 ⇒ 非零退出）、prune 只删
+**FAILED** run 的产物（READY/PENDING 保留）。
+
+**冒烟实证（2026-12-07）**：上传合同 ⇒ run 三列齐备（`artifact_key=documents/363/114/98/manifest.json`、
+hash 64 位、coverage 为 object）；`GET .../runs` ⇒ PRESENT + coverage；`GET .../artifacts/manifest.json`
+⇒ 200 且**下载字节的 sha256 == artifact_hash**（哈希即承诺）；`parse.json` 含块级 `originalText`；
+CLI verify ⇒ 通过（exit 0）；删文档 ⇒ MinIO `documents/363/` 由 2 个对象变 0、DB run/catalog 归零。
+A5（v2 + corpus-only）逐项等于基线。
+
 ## 明确不做 / 后续
 
 Milvus 工步/缺陷/检验片段与问答闭环（2b-iii-c）、发布确认与业务生效日期校验、LLM 辅助版式/字段

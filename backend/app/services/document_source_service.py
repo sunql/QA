@@ -106,6 +106,48 @@ def buildSourceFile(catalog: DocumentCatalog, content: bytes) -> SourceFile:
     )
 
 
+class SourceHashMismatchError(ValueError):
+    """原件**字节**哈希与版本行登记的 sha256 不一致（原件被替换 / 版本行脱钩）。
+
+    解析必须失败：**不落 run、不写产物** —— 产物是对「这份原件」的证明，证明错了
+    比没有更糟（设计 §D4）。错误消息以 ``SOURCE_HASH_MISMATCH`` 开头，便于按
+    前缀检索。
+    """
+
+
+def verifySourceBytes(
+    *,
+    content: bytes,
+    expectedSha256: str | None,
+) -> bool | None:
+    """回验**原件字节**的 SHA-256 与版本行登记值一致；不一致 ⇒ 抛错。
+
+    判定：**实读字节的哈希** ↔ **版本行登记的 ``sha256``**。这是**真校验**：
+    对象被以任何方式替换（不只是改键名）都会被抓到。
+
+    返回 True = 已回验且一致；None = 无可比对的期望（版本行无 sha256）⇒ 调用方
+    记 ``source.verified = null``（**不冒充已验证**；设计 §D2 规定该字段只取
+    true / null，绝不写 false）。
+
+    失败 ⇒ job 失败、**不落 run、不写产物**（调用方必须在落 run **之前**调它）。
+
+    ⚠️ **零额外 IO**：调用方已把原件字节读进内存（``readSourceBytes``）⇒ 本函数
+    只做一次哈希，不重读对象存储。
+    """
+    if not expectedSha256:
+        return None
+    from app.infrastructure.object_storage import hashContent
+
+    actual = hashContent(content)
+    if actual != expectedSha256:
+        raise SourceHashMismatchError(
+            "SOURCE_HASH_MISMATCH: 原件字节与版本元数据 sha256 不一致"
+            "（原件可能被替换），已中止解析："
+            f"expected={expectedSha256} actual={actual}"
+        )
+    return True
+
+
 async def readSourceBytes(storageUrl: str | None) -> bytes | None:
     """读回源文件字节；对象不存在 ⇒ None（正常未命中）；存储故障 ⇒ 抛。"""
     if not storageUrl:

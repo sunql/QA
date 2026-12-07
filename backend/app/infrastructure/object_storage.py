@@ -211,6 +211,114 @@ def deleteSourceObject(
         raise ObjectStorageError(f"源文件删除失败 {objectName}: {e}") from e
 
 
+def _isNotFoundError(error: Exception) -> bool:
+    """「对象不存在」判定（不同 SDK 的错误码/文案不同）。"""
+    text = str(error).lower()
+    return "no such key" in text or "not found" in text or "nosuchkey" in text
+
+
+def _isNoSuchBucketError(error: Exception) -> bool:
+    """「桶不存在」判定（列举路径上等价于「前缀下没有任何对象」）。"""
+    return "nosuchbucket" in str(error).lower() or "no such bucket" in str(error).lower()
+
+
+def listObjectsByPrefix(prefix: str, bucket: str = DEFAULT_BUCKET) -> list[str]:
+    """列出前缀下的全部对象名（递归列举）。
+
+    ⚠️ **前缀按字符串前缀匹配**：``documents/1/2`` 会连带命中
+    ``documents/1/20/...`` ⇒ 调用方必须传**带尾斜杠**的前缀
+    （``documents/1/2/``）。
+
+    桶不存在 ⇒ 返回空列表（等价于「该前缀下没有任何对象」）。
+
+    Raises:
+        ObjectStorageError: 配置缺失或列举失败
+    """
+    client = _getClient()
+    try:
+        return [
+            obj.object_name
+            for obj in client.list_objects(bucket, prefix=prefix, recursive=True)
+        ]
+    except ObjectStorageError:
+        raise
+    except Exception as e:
+        if _isNoSuchBucketError(e):
+            return []
+        raise ObjectStorageError(f"对象列举失败 {prefix}: {e}") from e
+
+
+def getSourceObjectOrNone(
+    objectName: str, bucket: str = DEFAULT_BUCKET
+) -> bytes | None:
+    """读回源文件；**对象不存在 ⇒ None**，存储故障 ⇒ 抛 ``ObjectStorageError``。
+
+    与 :func:`getSourceObject` 的区别：后者把「对象不存在」也报成
+    ``ObjectStorageError``；本函数把「不存在」与「基础设施故障」分开 ——
+    对账/校验路径需要前者当正常未命中、后者必须冒泡（不能把「MinIO 挂了」
+    误报成「文件没了」）。
+    """
+    try:
+        return getSourceObject(objectName, bucket)
+    except ObjectStorageError as exc:
+        if _isNotFoundError(exc):
+            return None
+        raise
+
+
+def deleteObjectsByPrefix(prefix: str, bucket: str = DEFAULT_BUCKET) -> int:
+    """按前缀删除对象，返回**删除数**。
+
+    ⚠️ 前缀按字符串前缀匹配 ⇒ 调用方必须传带尾斜杠的前缀
+    （``documents/1/2/``），否则会连带删掉 ``documents/1/20/...``。
+
+    「桶/对象不存在」不是错误（删 0 个即返回 0）；**存储故障抛
+    ``ObjectStorageError``**（调用方据此决定是否降级）。
+
+    Raises:
+        ObjectStorageError: 配置缺失、列举失败或删除失败
+    """
+    client = _getClient()
+    try:
+        names = [
+            obj.object_name
+            for obj in client.list_objects(bucket, prefix=prefix, recursive=True)
+        ]
+    except ObjectStorageError:
+        raise
+    except Exception as e:
+        if _isNoSuchBucketError(e):
+            return 0
+        raise ObjectStorageError(f"对象列举失败 {prefix}: {e}") from e
+    deleted = 0
+    for name in names:
+        try:
+            client.remove_object(bucket, name)
+            deleted += 1
+        except Exception as e:
+            raise ObjectStorageError(f"对象删除失败 {name}: {e}") from e
+    return deleted
+
+
+def statObjectSize(
+    objectName: str, bucket: str = DEFAULT_BUCKET
+) -> int | None:
+    """对象字节数（content-length）；**对象不存在 ⇒ None**；存储故障 ⇒ 抛。
+
+    用于「先判体积、后读内容」：避免被换成超大对象时整份进内存。
+    """
+    client = _getClient()
+    try:
+        stat = client.stat_object(bucket, objectName)
+    except Exception as e:
+        if _isNoSuchBucketError(e):
+            return None
+        if _isNotFoundError(e):
+            return None
+        raise ObjectStorageError(f"对象读取失败 {objectName}: {e}") from e
+    return int(stat.size)
+
+
 def getSourceObject(objectName: str, bucket: str = DEFAULT_BUCKET) -> bytes:
     """读回源文件。
 

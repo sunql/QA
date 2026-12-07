@@ -254,6 +254,11 @@ _RUN_KEYS = {
     "qualityStatus",
     "supersedesId",
     "createdAt",
+    # 批 5b T4：产物三列 + 派生状态 + coverage（设计 §D6）
+    "artifactKey",
+    "artifactHash",
+    "artifactStatus",
+    "coverage",
 }
 
 
@@ -435,6 +440,11 @@ async def test_get_runs_desc_with_supersedes_and_created_at(
         assert set(row) == _RUN_KEYS
         assert row["createdAt"]
         assert row["parserName"] == "docx-text"
+        # 批 5b T4：存量 run 三列皆 NULL ⇒ 状态 MISSING（UI 不再靠猜）
+        assert row["artifactKey"] is None
+        assert row["artifactHash"] is None
+        assert row["artifactStatus"] == "MISSING"
+        assert row["coverage"] is None
     assert rows[0]["id"] == run2
     assert rows[0]["supersedesId"] == run1
     assert rows[1]["supersedesId"] is None

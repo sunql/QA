@@ -234,6 +234,20 @@ class DocumentParseRun(Base, TimestampMixin):
             "quality_status IN ('PENDING','READY','FAILED')",
             name="ck_document_parse_run_status",
         ),
+        # 批 5b（0196）：产物清单指针成对 + 哈希形态 + coverage 必须是对象。
+        # ⚠️ SQL 文本与迁移 0196 **逐字一致**（本仓 schema drift 已知坑）。
+        sa.CheckConstraint(
+            "(artifact_key IS NULL) = (artifact_hash IS NULL)",
+            name="ck_document_parse_run_artifact_pair",
+        ),
+        sa.CheckConstraint(
+            "artifact_hash IS NULL OR artifact_hash ~ '^[0-9a-f]{64}$'",
+            name="ck_document_parse_run_artifact_hash",
+        ),
+        sa.CheckConstraint(
+            "coverage IS NULL OR jsonb_typeof(coverage) = 'object'",
+            name="ck_document_parse_run_coverage",
+        ),
         sa.ForeignKeyConstraint(
             ["version_id"],
             ["document_version.id"],
@@ -267,6 +281,16 @@ class DocumentParseRun(Base, TimestampMixin):
     #: 对决统计区分「路由目标」与「引擎实际调用」；现状路径为 SQL NULL。
     #: ⚠️ 可空 JSONB 必须 `none_as_null=True`（仓库规则，见 table_data 注释）。
     per_page_summary: Mapped[list | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
+    #: 批 5b：产物清单对象键（`documents/{catalogId}/{versionId}/{parseRunId}/manifest.json`）；
+    #: NULL = 旧 run 或产物写入失败。
+    artifact_key: Mapped[str | None] = mapped_column(sa.String(512), nullable=True)
+    #: 批 5b：`manifest.json` 存储字节的 SHA-256（小写十六进制）；与 artifact_key 同生同灭。
+    artifact_hash: Mapped[str | None] = mapped_column(sa.String(64), nullable=True)
+    #: 批 5b：解析覆盖统计（解析时点算一次，复核不重算）。
+    #: ⚠️ 可空 JSONB 必须 `none_as_null=True`（仓库规则，见 table_data 注释）。
+    coverage: Mapped[dict | None] = mapped_column(
         JSONB(none_as_null=True), nullable=True
     )
 

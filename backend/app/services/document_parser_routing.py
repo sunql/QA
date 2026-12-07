@@ -25,6 +25,12 @@ import logging
 from dataclasses import dataclass, field
 
 from app.services import document_parser
+from app.services.document_parse_source_methods import (
+    SOURCE_METHOD_ENGINE_OCR,
+    SOURCE_METHOD_FAILED,
+    SOURCE_METHOD_TESSERACT_FALLBACK,
+    SOURCE_METHOD_TEXT_LAYER,
+)
 from app.services.document_parser import (
     DocumentParserError,
     TextBlock,
@@ -35,14 +41,9 @@ from app.services.document_parser import (
 logger = logging.getLogger(__name__)
 
 # --- sourceMethod 四态 ------------------------------------------------------
-#: 文字层页直接抽取（零引擎调用）
-SOURCE_METHOD_TEXT_LAYER = "text_layer"
-#: 无文字层页由 sidecar OCR 产出
-SOURCE_METHOD_ENGINE_OCR = "engine_ocr"
-#: 单页超时/空块（明示失败，不冒充）
-SOURCE_METHOD_FAILED = "failed"
-#: sidecar 整体不可达 ⇒ 整档降级现有 pytesseract 路径
-SOURCE_METHOD_TESSERACT_FALLBACK = "tesseract_fallback"
+# 四态字面量集中在 ``document_parse_source_methods``（生产侧与产物侧共用一份），
+# 上面的 import 已把四个名字重新绑定到本模块 ⇒ 既有
+# ``from ...document_parser_routing import SOURCE_METHOD_*`` 的调用路径不变。
 
 #: 逐页文字层门限：与现状整档判定一致 —— **0 字符**才视为无文字层
 #: （现行 ``total_chars == 0`` 才触发 OCR）。非空即有文字层，零引擎调用。
@@ -60,6 +61,8 @@ class RoutedParseResult:
     - ``fallbackUsed``：True = sidecar 不可达、已降级 pytesseract
     - ``images``：sidecar 提取的图片（``page`` 已重映射回原 PDF 页号）；
       非路由路径为空列表（旧 sidecar 无该字段同样为空）
+    - ``totalPageCount``：物理总页数（批 5b；None = 现状路径/非 PDF 无从得知）
+    - ``pageLimitTruncated``：页数上限截断（批 5b；coverage 不得用块内最大页码冒充）
     """
 
     blocks: list[TextBlock]
@@ -68,6 +71,8 @@ class RoutedParseResult:
     fallbackUsed: bool
     warnings: tuple[str, ...] = ()
     images: list[dict] = field(default_factory=list)
+    totalPageCount: int | None = None
+    pageLimitTruncated: bool = False
 
 
 def _isPdf(mime_type: str, filename: str) -> bool:
@@ -224,8 +229,9 @@ async def parsePdfRouted(
 
     totalPages = len(pageBlocks)
     maxPages = int(effectiveSettings.parseMaxPages)  # type: ignore[attr-defined]
+    pageLimitTruncated = totalPages > maxPages
     warnings: list[str] = []
-    if totalPages > maxPages:
+    if pageLimitTruncated:
         warnings.append(
             f"page limit {maxPages} exceeded: {totalPages} pages truncated to {maxPages}"
         )
@@ -244,6 +250,8 @@ async def parsePdfRouted(
             enginePerPage={},
             engineUsed=engineUsed,
             warnings=tuple(warnings),
+            totalPageCount=totalPages,
+            pageLimitTruncated=pageLimitTruncated,
         )
 
     from app.services import parse_engine_client
@@ -269,6 +277,8 @@ async def parsePdfRouted(
             pageBlocks=pageBlocks,
             consideredPages=consideredPages,
             warnings=warnings,
+            totalPageCount=totalPages,
+            pageLimitTruncated=pageLimitTruncated,
         )
 
     engineBlocksByPage: dict[int, list[TextBlock]] = {}
@@ -292,6 +302,8 @@ async def parsePdfRouted(
         engineUsed=engineUsed,
         warnings=allWarnings,
         engineImages=engineResult.images,
+        totalPageCount=totalPages,
+        pageLimitTruncated=pageLimitTruncated,
     )
 
 
@@ -304,6 +316,8 @@ def _mergeRoutedResult(
     engineUsed: str,
     warnings: tuple[str, ...],
     engineImages: list[dict] | None = None,
+    totalPageCount: int | None = None,
+    pageLimitTruncated: bool = False,
 ) -> RoutedParseResult:
     """按页合并文字层 + 引擎块，并产出逐页 sourceMethod。
 
@@ -392,6 +406,8 @@ def _mergeRoutedResult(
         fallbackUsed=False,
         warnings=warnings,
         images=list(engineImages or []),
+        totalPageCount=totalPageCount,
+        pageLimitTruncated=pageLimitTruncated,
     )
 
 
@@ -403,6 +419,8 @@ async def _fallbackToTesseract(
     pageBlocks: dict[int, list[TextBlock]],
     consideredPages: range,
     warnings: list[str],
+    totalPageCount: int | None = None,
+    pageLimitTruncated: bool = False,
 ) -> RoutedParseResult:
     """sidecar 不可达 ⇒ 复用现有 ``parse_document`` 的整档 pytesseract 路径。
 
@@ -447,4 +465,6 @@ async def _fallbackToTesseract(
         engineUsed=SOURCE_METHOD_TESSERACT_FALLBACK,
         fallbackUsed=True,
         warnings=tuple(warnings),
+        totalPageCount=totalPageCount,
+        pageLimitTruncated=pageLimitTruncated,
     )

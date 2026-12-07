@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import io
 import zipfile
 
@@ -13,6 +14,7 @@ from app.services.document_parser import (
     UnsupportedFileTypeError,
     parse_document,
 )
+from app.tests._pdf_support import makePdf
 
 
 class TestPlainText:
@@ -121,42 +123,16 @@ class TestTextBlockImmutability:
 
     def test_textblock_is_frozen(self) -> None:
         block = TextBlock(text="x", page_number=None, section_name=None, paragraph_no=1)
-        with pytest.raises(Exception):
+        with pytest.raises(dataclasses.FrozenInstanceError):
             block.text = "y"  # type: ignore[misc]
 
 
 # ---------- 测试夹具：构最小 PDF / DOCX ----------
 
 
-def _makePdf(pageTexts: list[str]) -> bytes:
-    """用 reportlab 生成多页 PDF（每页一行文字）。
-
-    不用手搓 PDF 字节：xref 偏移量极易写错，而且写错之后 pypdf 读到的是
-    **0 页**而非报错 —— 测试会以「空结果」的形式静默通过。reportlab 是
-    pyproject.toml 里已声明的正式依赖。
-
-    ⚠️ **必须显式指定 CJK 字体。** reportlab 默认的 Helvetica 编不了中文，
-    它不报错，而是把每个汉字替换成一个豆腐块 —— pypdf 抽出来是 `■■■■■`。
-    于是「夹具画中文、断言比中文」两个动作互相矛盾，任何 `_parsePdf` 实现
-    都过不了这条用例，而失败信息还完全指向不到字体上。
-    `STSong-Light` 是 reportlab 自带的 CID 字体，不需要额外依赖或字体文件。
-    """
-    from reportlab.lib.pagesizes import A4
-    from reportlab.pdfbase import pdfmetrics
-    from reportlab.pdfbase.cidfonts import UnicodeCIDFont
-    from reportlab.pdfgen import canvas
-
-    pdfmetrics.registerFont(UnicodeCIDFont("STSong-Light"))
-
-    buf = io.BytesIO()
-    c = canvas.Canvas(buf, pagesize=A4)
-    for text in pageTexts:
-        # 每页都要重设：showPage() 会重置字体状态，只在循环外设一次不够。
-        c.setFont("STSong-Light", 14)
-        c.drawString(72, 720, text)
-        c.showPage()
-    c.save()
-    return buf.getvalue()
+#: 共享夹具（``app/tests/_pdf_support.py``）—— reportlab 造多页 PDF 的唯一实现
+#: （该模块的 docstring 说明了「为何必须显式指定 CJK 字体」等坑）
+_makePdf = makePdf
 
 
 def _makeDocx(paragraphs: list[str], headingIndexes: set[int] | None = None) -> bytes:
@@ -284,8 +260,8 @@ def _makePdfWithTable(rows: list[list[str]]) -> bytes:
 
     纯文本 PDF 由 ``_makePdf`` 覆盖；这里专门覆盖"页内有表格"的分支。
     """
-    from reportlab.lib.pagesizes import A4
     from reportlab.lib import colors
+    from reportlab.lib.pagesizes import A4
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.cidfonts import UnicodeCIDFont
     from reportlab.platypus import SimpleDocTemplate, Table, TableStyle

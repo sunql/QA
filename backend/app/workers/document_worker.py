@@ -38,14 +38,12 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import case, select, text
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.config import getSettings
-from app.domain.document_pipeline_models import (
-    ACTIVE_VERSION_STATES,
-    VERSION_STATUS_PENDING,
-)
+from app.domain.document_pipeline_models import VERSION_STATUS_PENDING
+from app.services.document_catalog_snapshot import loadCatalogSnapshot
 from app.services.document_reindex_service import executeDocumentJobPipeline
 from app.services.document_version_promotion_service import (
     promoteDueVersionsThrottled,
@@ -390,67 +388,6 @@ async def _assertLeaseHeld(
     )
 
 
-async def _loadCatalogSnapshot(
-    session_factory: async_sessionmaker[AsyncSession], catalogId: int
-) -> dict[str, Any]:
-    """只读加载 catalog + 活动版本字段快照（会话关闭后仍可用；不改实体）。
-
-    活动版本 = ``PENDING`` / ``PUBLISHED`` 中**优先 PENDING**的行：迁移 0176
-    的部分唯一索引只约束 PENDING ⇒ 换版期间旧 PUBLISHED 与新 PENDING 并存，
-    而 PENDING 才是本次正在索引的版本。没有版本行的存量目录 ⇒ 版本键全
-    ``None``，``source_url`` 回落 ``catalog.storage_url``（旧行为不变）。
-    """
-
-    from app.domain.document_pipeline_models import DocumentVersion
-    from app.domain.models import DocumentCatalog
-
-    async with session_factory() as session:
-        catalog = await session.get(DocumentCatalog, catalogId)
-        if catalog is None:
-            raise ValueError(f"catalog 行不存在：id={catalogId}")
-        version = (
-            await session.execute(
-                select(DocumentVersion)
-                .where(
-                    DocumentVersion.catalog_id == catalogId,
-                    DocumentVersion.status.in_(ACTIVE_VERSION_STATES),
-                )
-                # PENDING（正在索引/待发布）优先于 PUBLISHED（仍在服务）；
-                # 同 catalog 至多一个 PENDING（部分唯一索引）⇒ 结果确定。
-                .order_by(
-                    case((DocumentVersion.status == VERSION_STATUS_PENDING, 0), else_=1)
-                )
-                .limit(1)
-            )
-        ).scalars().first()
-        return {
-            "storage_url": catalog.storage_url,
-            "document_id": catalog.document_id,
-            "document_name": catalog.document_name,
-            "mime_type": catalog.mime_type or "application/octet-stream",
-            "effective_date": (
-                catalog.effective_date.isoformat() if catalog.effective_date else ""
-            ),
-            "security_level": str(
-                getattr(catalog.security_level, "value", catalog.security_level)
-            ),
-            # --- 批 1（Task 5）：活动版本（读源 + 发布切换的参数来源） ---
-            "version_id": version.id if version else None,
-            "version_status": version.status if version else None,
-            "version_label": version.version_label if version else None,
-            #: 读源指针：活动版本原件；无版本行回落 storage_url。
-            "source_url": (
-                version.source_key
-                if version and version.source_key
-                else catalog.storage_url
-            ),
-            "version_sha256": version.sha256 if version else None,
-            "version_effective_at": version.effective_at if version else None,
-            "version_mime_type": version.mime_type if version else None,
-            "version_file_size": version.file_size if version else None,
-        }
-
-
 def _buildVersionPublish(snapshot: dict[str, Any]) -> dict[str, Any] | None:
     """快照 → 发布切换参数；非 PENDING 版本 ⇒ ``None``（跳过切换）。
 
@@ -483,6 +420,12 @@ async def _persistParseRun(
     parserConfigHash: str,
     engine: str | None = None,
     perPage: list[dict] | None = None,
+    catalogId: int | None = None,
+    sourceKey: str | None = None,
+    sourceSha256: str | None = None,
+    totalPageCount: int | None = None,
+    pageLimitTruncated: bool = False,
+    sourceVerified: bool | None = None,
 ) -> Any:
     """同版本内追加一次解析运行：run 行 + 分批块行（supersedes 审计链）。
 
@@ -505,6 +448,12 @@ async def _persistParseRun(
         parserConfigHash=parserConfigHash,
         engine=engine,
         perPage=perPage,
+        catalogId=catalogId,
+        sourceKey=sourceKey,
+        sourceSha256=sourceSha256,
+        totalPageCount=totalPageCount,
+        pageLimitTruncated=pageLimitTruncated,
+        sourceVerified=sourceVerified,
     )
 
 
@@ -530,6 +479,7 @@ async def _executePipeline(
     from app.services.document_source_service import (
         filenameFromStorageUrl,
         readSourceBytes,
+        verifySourceBytes,
     )
     from app.services.document_table_blocks import expandTableRows
     from app.services.document_version_publish_gate import (
@@ -538,10 +488,17 @@ async def _executePipeline(
     )
     from app.services.rag_service import _getEmbeddingService
 
-    snapshot = await _loadCatalogSnapshot(session_factory, catalogId)
+    snapshot = await loadCatalogSnapshot(session_factory, catalogId)
     content = await readSourceBytes(snapshot["source_url"])
     if content is None:
         raise ValueError(f"源文件缺失或不可读（catalog_id={catalogId}）")
+    # 批 5b：原件哈希回验 —— **实读字节**的 SHA-256 必须与版本行登记的 sha256
+    # 一致；不一致 ⇒ 解析失败、**不落 run、不写产物**（产物会伪证「这份原件」）。
+    # 放在读源**之后**（字节已在内存 ⇒ 零额外 IO），且在任何落盘动作**之前**。
+    sourceVerified = verifySourceBytes(
+        content=content,
+        expectedSha256=snapshot["version_sha256"],
+    )
     filename = filenameFromStorageUrl(
         snapshot["source_url"] or "", snapshot["document_name"]
     )
@@ -588,6 +545,13 @@ async def _executePipeline(
             parserConfigHash=parseConfigHash(),
             engine=routed.engineUsed,
             perPage=routed.perPage,
+            # 批 5b：产物三列（manifest.json / parse.json）的落盘上下文。
+            catalogId=catalogId,
+            sourceKey=snapshot["source_url"],
+            sourceSha256=snapshot["version_sha256"],
+            totalPageCount=routed.totalPageCount,
+            pageLimitTruncated=routed.pageLimitTruncated,
+            sourceVerified=sourceVerified,
         )
         parseRunId = parseRun.id
         # 批 4b：图片对象落表（块行已就绪，按 locator 回填 block_id）。

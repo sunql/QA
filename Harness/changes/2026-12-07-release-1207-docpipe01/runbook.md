@@ -263,11 +263,11 @@ curl -s -o /dev/null -w 'preview-anchor %{http_code}\n' "http://localhost:8000/a
 docker exec qa-postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\dt" ' | \
   grep -E 'document_version|document_parse_run|document_upload_intent|document_index_run|contract_clause_candidate|document_image_object'
 
-# 存量红线：v1 集合仍在、未被动过
-docker exec qa-milvus sh -c 'psql 2>/dev/null' 2>/dev/null; \
-  qa_compose exec backend python -c "
+# 存量红线：v1 集合仍在、未被动过（Milvus 主机名以 backend 容器 env 为准，勿写死）
+docker exec qa-backend sh -c 'env | grep -i milvus'          # 取 MILVUS_URI 里的主机名（预期 milvus-standalone）
+qa_compose exec backend python -c "
 from pymilvus import connections, utility
-connections.connect(host='milvus', port='19530')
+connections.connect(host='milvus-standalone', port='19530')
 print([c for c in utility.list_collections() if 'document' in c])"
 # 预期含 document_embeddings（v1，未动）与 document_embeddings_v2（空底座或新建）
 ```

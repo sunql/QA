@@ -30,7 +30,6 @@ from app.services.recall_datasource_filter import _tableKeys
 from app.services.schema_data_sanitize import sanitizeSchemaData
 from app.services.schema_table_index import buildSchemaTableIndex
 
-
 # ---------------------------------------------------------------------------
 # 可见数据源判定（brief 骨架逐字保留）
 # ---------------------------------------------------------------------------

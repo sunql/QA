@@ -138,6 +138,9 @@ async def collectOntologyAssets(
     """
     ids = sorted({int(value) for value in datasourceIds})
     sources = await _loadDatasourceNames(session, ids)
+    # 已删除的数据源不出行（FK 约束下它的缓存行 / KPI 行也不存在 ⇒ 计数恒 0，
+    # 只会在首页留一行空名字的数据源）。
+    ids = [datasourceId for datasourceId in ids if datasourceId in sources]
     classes = await _loadValidClasses(session)
     indexes = _buildDatasourceIndexes(await _loadSchemaRows(session, ids))
     classIdsByDatasource = {

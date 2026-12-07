@@ -139,8 +139,8 @@ async def _deleteGraphContracts(documentId: str) -> None:
     ``test_delete_document_withdraws_only_its_fact_evidence`` 锁定）。
 
     Contract 节点的 key / 证据边的 documentId == 文档业务编号 ⇒ 精确删除，
-    不误删他人文档。文档私有 Clause 节点批 5a 起不再产生（原
-    ``deleteClauseNodes`` 调用已移除）。历史 Clause 节点**不会被自动重建
+    不误删他人文档。文档私有 Clause 节点批 5a 起不再产生；批 5d 已删除遗留的
+    ``deleteClauseNodes`` / ``listClauseNodes`` 原语。历史 Clause 节点**不会被自动重建
     为事实**；如需重新入图，必须重新走「候选复核 → ACCEPTED 发布」以生成
     事实节点与证据边（不存在 seedGraphRelations 之类的旁路重建）。
 

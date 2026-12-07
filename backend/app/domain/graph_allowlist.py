@@ -49,8 +49,6 @@ BUSINESS_RELATION_TYPES = frozenset(
         "INSPECTED_BY",
         "SIGNED",
         "PLACES",
-        # 批 4a 合同条款试点：Contract—[HAS_CLAUSE]->Clause（证据锚点边）
-        "HAS_CLAUSE",
     }
 )
 

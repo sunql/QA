@@ -44,7 +44,9 @@ cd backend
 uv sync
 uv run alembic upgrade head
 uv run uvicorn app.main:app --reload --port 8000
-uv run pytest --cov=app --cov-fail-under=80
+
+# 测试（⚠️ 只跑定向用例；全量 unit 套件在本地会挂死，CI 侧有分片机制）
+uv run pytest app/tests/unit/test_<你的文件>.py -v --cov=app --cov-fail-under=80
 
 # 前端
 cd frontend

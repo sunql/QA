@@ -1,8 +1,10 @@
 """解析产物对象清理（批 5b T5）。
 
-产物对象键：``documents/{catalogId}/{versionId}/{parseRunId}/...``（内容寻址，
-**不随文档级联删除**——与 MinIO ``sources/`` 源对象同姿态：可被其它引用共享）。
-本模块负责在**删文档**时按 run 前缀回收，避免 MinIO 里留下孤儿产物。
+产物对象键：``documents/{catalogId}/{versionId}/{parseRunId}/...``——按 **文档私有**
+的派生数据寻址（**不是**内容寻址：同一份原件的两次解析产生不同键）。
+
+设计 §D7：产物是文档私有的派生数据 ⇒ **删文档必须回收**（否则 MinIO 里留下孤儿
+对象，且 DB 行已删 ⇒ 无从对账）。本模块负责按 run 前缀回收。
 
 失败语义（与 Milvus / Neo4j 同款影子侧语义）：对象存储不可用 ⇒ 抛错，由调用方
 降级为 warning + 审计标记 ``_artifactsDeleteFailed``，**不阻塞 DB 删除**。
@@ -51,9 +53,9 @@ async def deleteParseArtifacts(
     deleted = 0
     for versionId, parseRunId in rows:
         deleted += deleteObjectsByPrefix(
-            artifactPrefix(
-                catalogId=catalogId, versionId=versionId, parseRunId=parseRunId
-            )
+            # ⚠️ 必须带尾斜杠：否则 `documents/1/2/1` 会连带删
+            # `documents/1/2/10/...`（其它 run 的产物 ⇒ 数据丢失）。
+            f"{artifactPrefix(catalogId=catalogId, versionId=versionId, parseRunId=parseRunId)}/"
         )
     return deleted
 

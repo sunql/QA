@@ -22,13 +22,14 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import hashlib
 import sys
 from typing import Any
 
 from sqlalchemy import select
 
 from app.domain.document_pipeline_models import (
-    PARSE_STATUS_READY,
+    PARSE_STATUS_FAILED,
     DocumentBlock,
     DocumentParseRun,
     DocumentVersion,
@@ -39,6 +40,7 @@ from app.infrastructure.object_storage import ObjectStorageError, getSourceObjec
 from app.services.document_artifact_service import (
     artifactObjectKey,
     artifactPrefix,
+    buildStandardizedBlocks,
     persistParseArtifacts,
     resolveArtifactEntry,
     verifyManifest,
@@ -79,7 +81,13 @@ async def _runsOf(
     return list((await session.execute(stmt)).all())
 
 
-async def _blocksOf(session: Any, parseRunId: int) -> list[dict[str, Any]]:
+async def _blockRowsOf(session: Any, parseRunId: int) -> list[dict[str, Any]]:
+    """块行 → ``buildStandardizedBlocks`` 的输入形状（**与落盘层同源**）。
+
+    ⚠️ 必须复用落盘层同一份构造（`document_parse_persistence` 的 rows 形状）
+    ⇒ 重建产物才**逐字节相同**（`artifact_hash` 稳定）。自造块结构会让
+    重建结果与原产物不一致 ⇒ DB 哈希陈旧 ⇒ verify 失败、读端点 409。
+    """
     rows = (
         (
             await session.execute(
@@ -93,15 +101,14 @@ async def _blocksOf(session: Any, parseRunId: int) -> list[dict[str, Any]]:
     )
     return [
         {
-            "blockId": row.block_id,
-            "order": row.block_no,
-            "blockType": row.block_type,
-            "text": row.original_text,
-            "originalText": row.original_text,
-            "sectionPath": row.section_path,
+            "block_id": row.block_id,
+            "block_no": row.block_no,
+            "block_type": row.block_type,
+            "section_path": row.section_path,
             "locator": row.locator or {},
-            "tableData": row.table_data,
-            "isBoilerplate": bool(row.is_boilerplate),
+            "original_text": row.original_text,
+            "table_data": row.table_data,
+            "is_boilerplate": bool(row.is_boilerplate),
         }
         for row in rows
     ]
@@ -113,7 +120,11 @@ async def _rebuild(session_factory: Any, *, catalogId: int, versionId: int | Non
         runs = await _runsOf(session, catalogId=catalogId, versionId=versionId)
         for runVersionId, parseRunId, runNo in runs:
             run = await session.get(DocumentParseRun, parseRunId)
-            blocks = await _blocksOf(session, parseRunId)
+            version = await session.get(DocumentVersion, runVersionId)
+            rows = await _blockRowsOf(session, parseRunId)
+            blocks = buildStandardizedBlocks(
+                rows=rows, perPage=run.per_page_summary
+            )
             result = await persistParseArtifacts(
                 session_factory,
                 catalogId=catalogId,
@@ -126,16 +137,25 @@ async def _rebuild(session_factory: Any, *, catalogId: int, versionId: int | Non
                 pageLimitTruncated=False,
                 parserConfigHash=run.parser_config_hash,
                 engine=run.engine,
-                sourceKey=None,
-                sourceSha256=None,
+                sourceKey=version.source_key if version else None,
+                sourceSha256=version.sha256 if version else None,
                 sourceVerified=None,
                 generatedAt=run.created_time.isoformat(),
             )
             if result.get("skipped"):
                 failures += 1
                 print(f"run {parseRunId}: 重建失败（{result['skipped']}）")
-            else:
-                print(f"run {parseRunId}: 已重建 {result['artifactKey']}")
+                continue
+            # 回填三列（`persistParseArtifacts` 只写对象；列回填在落盘层的事务里）
+            async with session_factory() as writeSession:
+                target = await writeSession.get(DocumentParseRun, parseRunId)
+                if target is not None:
+                    target.artifact_key = result["artifactKey"]
+                    target.artifact_hash = result["artifactHash"]
+                    if isinstance(result.get("coverage"), dict):
+                        target.coverage = result["coverage"]
+                    await writeSession.commit()
+            print(f"run {parseRunId}: 已重建 {result['artifactKey']}")
     return failures
 
 
@@ -154,10 +174,12 @@ async def _verify(session_factory: Any, *, catalogId: int, versionId: int | None
                 failures += 1
                 print(f"run {parseRunId}: 读取失败（{exc}）")
                 continue
+            runFailed = False
             try:
                 manifest = verifyManifest(content, run.artifact_hash)
             except Exception as exc:  # noqa: BLE001 - 校验失败即不一致
                 failures += 1
+                runFailed = True
                 print(f"run {parseRunId}: 清单校验失败（{exc}）")
                 continue
             for entry in manifest.get("artifacts", []):
@@ -172,13 +194,17 @@ async def _verify(session_factory: Any, *, catalogId: int, versionId: int | None
                     resolveArtifactEntry(manifest, entry.get("path", ""))
                 except Exception as exc:  # noqa: BLE001 - 条目缺失/不登记即不一致
                     failures += 1
+                    runFailed = True
                     print(f"run {parseRunId}: 条目异常（{exc}）")
                     continue
                 expected = entry.get("sha256")
-                if expected and expected != __import__("hashlib").sha256(entryBytes).hexdigest():
+                if expected and expected != hashlib.sha256(entryBytes).hexdigest():
                     failures += 1
+                    runFailed = True
                     print(f"run {parseRunId}: 条目哈希不符（{key}）")
-            print(f"run {parseRunId}: 校验通过")
+                    continue
+            if not runFailed:
+                print(f"run {parseRunId}: 校验通过")
     return failures
 
 
@@ -190,13 +216,14 @@ async def _prune(session_factory: Any, *, catalogId: int, versionId: int | None)
         runs = await _runsOf(session, catalogId=catalogId, versionId=versionId)
         for runVersionId, parseRunId, _runNo in runs:
             run = await session.get(DocumentParseRun, parseRunId)
-            if run.quality_status == PARSE_STATUS_READY:
+            # 只删 **FAILED**（PENDING 是解析进行中，删它会与解析竞态）
+            if run.quality_status != PARSE_STATUS_FAILED:
                 continue
             try:
                 deleted = deleteObjectsByPrefix(
-                    artifactPrefix(
-                        catalogId=catalogId, versionId=runVersionId, parseRunId=parseRunId
-                    )
+                    # ⚠️ 必须带尾斜杠：否则 `documents/1/2/1` 会连带删
+                    # `documents/1/2/10/...`（其它 run 的产物）。
+                    f"{artifactPrefix(catalogId=catalogId, versionId=runVersionId, parseRunId=parseRunId)}/"
                 )
                 print(f"run {parseRunId}: 已删除 {deleted} 个对象（状态 {run.quality_status}）")
             except ObjectStorageError as exc:

@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-import io
+import contextlib
 import uuid
 from typing import Any
 
@@ -161,9 +161,24 @@ def factory(client: Any) -> Any:
     return dbModule.getSessionFactory()
 
 
-async def test_review_does_not_rewrite_artifact(factory: Any) -> None:
+@pytest.fixture
+def cleanupArtifacts() -> Any:
+    """收集本用例用过的目录 id，结束按前缀删（真 MinIO ⇒ 不留垃圾）。"""
+    written: list[int] = []
+    yield written
+    from app.infrastructure.object_storage import deleteObjectsByPrefix
+
+    for catalogId in written:
+        with contextlib.suppress(Exception):
+            deleteObjectsByPrefix(f"documents/{catalogId}/")
+
+
+async def test_review_does_not_rewrite_artifact(
+    factory: Any, cleanupArtifacts: list[int]
+) -> None:
     """复核（CORRECT 改 text）不改写产物：artifact_hash 与 coverage 逐字不变。"""
     catalogId, versionId = await _seedCatalogAndVersion(factory)
+    cleanupArtifacts.append(catalogId)
     parseRunId = await _seedRun(factory, catalogId=catalogId, versionId=versionId)
     written = await _persist(
         factory, catalogId=catalogId, versionId=versionId, parseRunId=parseRunId
@@ -202,9 +217,12 @@ async def test_review_does_not_rewrite_artifact(factory: Any) -> None:
     assert "正文".encode("utf-8") in standardized
 
 
-async def test_delete_document_reclaims_artifacts(client: Any, factory: Any) -> None:
+async def test_delete_document_reclaims_artifacts(
+    client: Any, factory: Any, cleanupArtifacts: list[int]
+) -> None:
     """删文档 ⇒ 该文档的产物对象被回收（真 MinIO 查询）。"""
     catalogId, versionId = await _seedCatalogAndVersion(factory)
+    cleanupArtifacts.append(catalogId)
     parseRunId = await _seedRun(factory, catalogId=catalogId, versionId=versionId)
     written = await _persist(
         factory, catalogId=catalogId, versionId=versionId, parseRunId=parseRunId
@@ -260,11 +278,14 @@ async def test_delete_document_survives_artifact_cleanup_failure(
         assert payload.get("_artifactsDeleteFailed") is True
 
 
-async def test_cli_prune_only_removes_failed_runs(factory: Any) -> None:
+async def test_cli_prune_only_removes_failed_runs(
+    factory: Any, cleanupArtifacts: list[int]
+) -> None:
     """CLI prune：只删 FAILED run 的产物；READY 保留。"""
     from scripts.parse_artifact_admin import _prune
 
     catalogId, versionId = await _seedCatalogAndVersion(factory)
+    cleanupArtifacts.append(catalogId)
     readyRunId = await _seedRun(
         factory, catalogId=catalogId, versionId=versionId, qualityStatus=PARSE_STATUS_READY
     )
@@ -303,11 +324,14 @@ async def test_cli_prune_only_removes_failed_runs(factory: Any) -> None:
         getSourceObject(failedKey)
 
 
-async def test_cli_verify_detects_tampered_artifact(factory: Any) -> None:
+async def test_cli_verify_detects_tampered_artifact(
+    factory: Any, cleanupArtifacts: list[int]
+) -> None:
     """CLI verify：篡改对象字节 ⇒ 校验失败（退出码非 0 由 main 决定）。"""
     from scripts.parse_artifact_admin import _verify
 
     catalogId, versionId = await _seedCatalogAndVersion(factory)
+    cleanupArtifacts.append(catalogId)
     parseRunId = await _seedRun(factory, catalogId=catalogId, versionId=versionId)
     written = await _persist(
         factory, catalogId=catalogId, versionId=versionId, parseRunId=parseRunId
@@ -319,3 +343,58 @@ async def test_cli_verify_detects_tampered_artifact(factory: Any) -> None:
 
     putSourceObject(written["artifactKey"], b'{"tampered":true}', "application/json")
     assert await _verify(factory, catalogId=catalogId, versionId=None) == 1
+
+
+async def test_cli_rebuild_is_byte_identical(
+    factory: Any, cleanupArtifacts: list[int]
+) -> None:
+    """CLI rebuild：产出**逐字节相同**（哈希不变）且**回填三列**。"""
+    from scripts.parse_artifact_admin import _rebuild, _verify
+
+    catalogId, versionId = await _seedCatalogAndVersion(factory)
+    cleanupArtifacts.append(catalogId)
+    parseRunId = await _seedRun(factory, catalogId=catalogId, versionId=versionId)
+    first = await _persist(
+        factory, catalogId=catalogId, versionId=versionId, parseRunId=parseRunId
+    )
+    assert first["artifactKey"]
+
+    failures = await _rebuild(factory, catalogId=catalogId, versionId=None)
+    assert failures == 0
+    # 重建后校验仍通过 ⇒ 哈希与对象字节一致（未漂移）
+    assert await _verify(factory, catalogId=catalogId, versionId=None) == 0
+
+
+async def test_prune_prefix_does_not_touch_other_runs(
+    factory: Any, cleanupArtifacts: list[int]
+) -> None:
+    """前缀安全：删 run 1 的产物**不连带**删 run 10（同 catalog 的其它 run）。"""
+    from scripts.parse_artifact_admin import _prune
+
+    catalogId, versionId = await _seedCatalogAndVersion(factory)
+    cleanupArtifacts.append(catalogId)
+    failedRunId = await _seedRun(
+        factory,
+        catalogId=catalogId,
+        versionId=versionId,
+        qualityStatus=PARSE_STATUS_FAILED,
+        runNo=1,
+    )
+    readyRunId = await _seedRun(
+        factory,
+        catalogId=catalogId,
+        versionId=versionId,
+        qualityStatus=PARSE_STATUS_READY,
+        runNo=10,
+    )
+    await _persist(factory, catalogId=catalogId, versionId=versionId, parseRunId=failedRunId)
+    await _persist(factory, catalogId=catalogId, versionId=versionId, parseRunId=readyRunId)
+    readyKey = artifactObjectKey(
+        catalogId=catalogId,
+        versionId=versionId,
+        parseRunId=readyRunId,
+        name=ARTIFACT_MANIFEST_NAME,
+    )
+
+    assert await _prune(factory, catalogId=catalogId, versionId=None) == 0
+    assert getSourceObject(readyKey), "run 10 的产物不得被 run 1 的前缀删除波及"

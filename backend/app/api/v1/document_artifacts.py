@@ -12,9 +12,13 @@
 1. ACL（密级闸）⇒ 403；目录不存在 ⇒ 404；
 2. 版本归属（``version.catalog_id == catalogId``）⇒ 404；
 3. run 三列：``artifact_key`` 为空 ⇒ 404 + ``artifactStatus=MISSING``；
-4. 读清单字节 ⇒ ``verifyManifest(bytes, artifact_hash)``；不符 ⇒ **409**；
+4. 读清单字节（**体积上限守卫**：超 ``MAX_ARTIFACT_BYTES`` ⇒ 409）⇒
+   ``verifyManifest(bytes, artifact_hash)``；不符 ⇒ **409**；
 5. ``name`` 走**允许列表**（``resolveArtifactEntry``）：未登记 / ``..`` ⇒ **400**；
-6. 读条目字节 ⇒ ``verifyArtifactEntry``；不符 ⇒ **409**。
+6. 读条目字节（同样有体积上限守卫）⇒ ``verifyArtifactEntry``；不符 ⇒ **409**。
+
+**返回的是被校验过的那份原始字节**（不重序列化）⇒ 审计方按 ``artifact_hash``
+复算下载到的字节必然成立（「哈希即承诺」）。
 
 **权威关系**（设计 §D6）：返回的是**解析时点的不可变快照**（审计 / 导出 /
 灾备）；**生效内容与检索仍以 PG 块行为准** —— 复核只改块行、不重写快照。
@@ -44,6 +48,8 @@ from app.services.document_artifact_read_service import (
     ARTIFACT_STATUS_MISSING,
     ArtifactHashMismatchError,
     ArtifactNameNotAllowedError,
+    ArtifactTooLargeError,
+    isObjectNotFound,
     readVerifiedEntry,
     readVerifiedManifest,
     resolveArtifactEntry,
@@ -60,6 +66,7 @@ _MSG_ARTIFACT_NOT_FOUND = "产物对象不存在"
 _MSG_ARTIFACT_HASH_MISMATCH = "产物哈希校验失败（对象可能已被篡改）"
 _MSG_ARTIFACT_NAME_NOT_ALLOWED = "产物名不在清单允许列表内"
 _MSG_ARTIFACT_STORAGE_FAILED = "对象存储暂不可用"
+_MSG_ARTIFACT_TOO_LARGE = "产物超过体积上限，拒绝读取"
 
 
 @router.get(
@@ -99,7 +106,7 @@ async def readDocumentArtifact(
 
 
 async def _serveArtifact(*, run: DocumentParseRun, name: str) -> Response:
-    """产物读取编排：清单校验 → 允许列表 → 条目校验 → 返回内容。"""
+    """产物读取编排：清单校验 → 允许列表 → 条目校验 → 返回**原始字节**。"""
     artifactKey = run.artifact_key
     artifactHash = run.artifact_hash
     if not artifactKey or not artifactHash:
@@ -108,7 +115,7 @@ async def _serveArtifact(*, run: DocumentParseRun, name: str) -> Response:
         )
 
     try:
-        manifest = readVerifiedManifest(
+        verified = readVerifiedManifest(
             artifactKey=artifactKey, artifactHash=artifactHash
         )
     except ArtifactHashMismatchError:
@@ -120,14 +127,19 @@ async def _serveArtifact(*, run: DocumentParseRun, name: str) -> Response:
             _MSG_ARTIFACT_HASH_MISMATCH,
             artifactStatus=ARTIFACT_STATUS_HASH_MISMATCH,
         )
+    except ArtifactTooLargeError:
+        logger.warning("产物清单超体积上限（拒读）：runId=%s key=%s", run.id, artifactKey)
+        return _artifactError(409, _MSG_ARTIFACT_TOO_LARGE)
     except ObjectStorageError as exc:
         return _storageError(exc, run=run, artifactKey=artifactKey)
 
     if name == ARTIFACT_MANIFEST_NAME:
-        return JSONResponse(content=manifest)
+        # 回**被校验过的那份字节**（不重序列化）：审计方按 artifact_hash 复算
+        # 下载到的字节必须成立 ⇒ 「哈希即承诺」。
+        return Response(content=verified.content, media_type="application/json")
 
     try:
-        entry = resolveArtifactEntry(manifest, name)
+        entry = resolveArtifactEntry(verified.manifest, name)
     except ArtifactNameNotAllowedError:
         return _artifactError(400, _MSG_ARTIFACT_NAME_NOT_ALLOWED)
 
@@ -142,6 +154,11 @@ async def _serveArtifact(*, run: DocumentParseRun, name: str) -> Response:
             _MSG_ARTIFACT_HASH_MISMATCH,
             artifactStatus=ARTIFACT_STATUS_HASH_MISMATCH,
         )
+    except ArtifactTooLargeError:
+        logger.warning(
+            "产物条目超体积上限（拒读）：runId=%s path=%s", run.id, entry.get("path")
+        )
+        return _artifactError(409, _MSG_ARTIFACT_TOO_LARGE)
     except ObjectStorageError as exc:
         return _storageError(exc, run=run, artifactKey=artifactKey)
 
@@ -153,9 +170,7 @@ def _storageError(
     exc: ObjectStorageError, *, run: DocumentParseRun, artifactKey: str
 ) -> Response:
     """对象存储故障分流：**不存在 ⇒ 404**（正常未命中）；其余 ⇒ 503。"""
-    from app.services.document_source_service import _isNotFound
-
-    if _isNotFound(exc):
+    if isObjectNotFound(exc):
         logger.info("产物对象不存在：runId=%s key=%s", run.id, artifactKey)
         return _artifactError(
             404, _MSG_ARTIFACT_NOT_FOUND, artifactStatus=ARTIFACT_STATUS_MISSING

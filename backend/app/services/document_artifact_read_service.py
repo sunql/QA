@@ -20,20 +20,37 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, NamedTuple
 
 from app.infrastructure.object_storage import getSourceObject
 from app.services.document_artifact_service import (
+    MAX_ARTIFACT_BYTES,
     ArtifactHashMismatchError,
     ArtifactNameNotAllowedError,
+    ArtifactTooLargeError,
     resolveArtifactEntry,
     verifyArtifactEntry,
     verifyManifest,
 )
 
-#: 产物状态三态（列表与读取端点共用）
+class VerifiedManifest(NamedTuple):
+    """**已校验**的清单：原始字节 + 解析结果。
+
+    ``content`` 是被 ``verifyManifest`` 校验过的那份字节 —— 读取端点必须
+    **原样回它**（重序列化会破坏「哈希即承诺」：审计方按 ``artifact_hash``
+    复算下载到的字节必须成立）。
+    """
+
+    content: bytes
+    manifest: dict[str, Any]
+
+
+#: 产物状态取值词表（**列表侧只有两态**）：
+#: ``PRESENT``（产物已登记、对象键可寻址）/ ``MISSING``（无产物：旧 run 或写盘失败）。
 ARTIFACT_STATUS_PRESENT = "PRESENT"
 ARTIFACT_STATUS_MISSING = "MISSING"
+#: ``HASH_MISMATCH`` **仅**由产物读取端点的 409 表达（列表侧不读对象存储 ⇒
+#: 永远得不到字节，也就谈不上一致性；见 ``deriveArtifactStatus``）。
 ARTIFACT_STATUS_HASH_MISMATCH = "HASH_MISMATCH"
 
 __all__ = [
@@ -42,8 +59,11 @@ __all__ = [
     "ARTIFACT_STATUS_PRESENT",
     "ArtifactHashMismatchError",
     "ArtifactNameNotAllowedError",
+    "ArtifactTooLargeError",
+    "VerifiedManifest",
     "deriveArtifactStatus",
     "entryObjectKey",
+    "isObjectNotFound",
     "readArtifactBytes",
     "readVerifiedEntry",
     "readVerifiedManifest",
@@ -56,33 +76,67 @@ def deriveArtifactStatus(
 ) -> str:
     """DB 列派生产物状态（**不读对象存储**）。
 
-    ``artifact_key`` 与 ``artifact_hash`` 成对（DB CHECK 保证）⇒ 缺任一即视为
-    「无产物」（旧 run 或写盘失败），状态 ``MISSING``；两列都在 ⇒ ``PRESENT``
-    （清单已登记、字节级校验留给读取端点）。
+    **取值词表（唯一口径）**：``PRESENT`` | ``MISSING``。
+
+    - ``artifact_key`` 与 ``artifact_hash`` 成对（DB CHECK 保证）⇒ 缺任一即视为
+      「无产物」（旧 run 或写盘失败）⇒ ``MISSING``；
+    - 两列都在 ⇒ ``PRESENT``（产物**已登记、对象键可寻址**）。
+
+    ⚠️ **列表侧只有这两态**：本函数**不读对象存储** ⇒ 既不会因 MinIO 抖动把整列
+    误报成 ``MISSING``，也拿不到字节 ⇒ 无法判定一致性。``HASH_MISMATCH``
+    **只**由产物读取端点在字节校验失败时以 409 表达（``ARTIFACT_STATUS_HASH_MISMATCH``）。
     """
     if not artifactKey or not artifactHash:
         return ARTIFACT_STATUS_MISSING
     return ARTIFACT_STATUS_PRESENT
 
 
+def isObjectNotFound(error: Exception) -> bool:
+    """对象存储的「不存在」判定（不同 SDK 的错误码/文案不同）。
+
+    本模块**自判**（不跨模块 import 私有 `_isNotFound`）：仓内已有两处同款
+    实现，本任务内收敛到这一处即可，不去改动别的模块。
+    """
+    text = str(error).lower()
+    return "no such key" in text or "not found" in text or "nosuchkey" in text
+
+
 def readArtifactBytes(objectKey: str) -> bytes:
-    """读产物对象字节（薄封装：便于打桩与错误归一）。
+    """读产物对象字节（薄封装：便于打桩与错误归一）+ **体积上限守卫**。
+
+    **上限**：读到的字节超过 ``MAX_ARTIFACT_BYTES``（与写面同一个常量）⇒
+    抛 ``ArtifactTooLargeError`` ⇒ 读取端点 409 拒读。理由：对象可能被换成
+    超大内容，**不设上限就整份进内存**（且会被原样回给调用方）。
 
     Raises:
+        ArtifactTooLargeError: 读到的字节超过体积上限（拒读，不截断）。
         ObjectStorageError: 对象不存在或对象存储故障。
     """
-    return getSourceObject(objectKey)
+    content = getSourceObject(objectKey)
+    if len(content) > MAX_ARTIFACT_BYTES:
+        raise ArtifactTooLargeError(
+            f"产物超上限：{len(content)} > {MAX_ARTIFACT_BYTES}（拒读，不截断）"
+        )
+    return content
 
 
-def readVerifiedManifest(*, artifactKey: str, artifactHash: str) -> dict[str, Any]:
-    """读清单字节 + 校验哈希 + 解析 JSON。
+def readVerifiedManifest(
+    *, artifactKey: str, artifactHash: str
+) -> "VerifiedManifest":
+    """读清单字节 + 校验哈希 + 解析 JSON，返回**原始字节 + 解析结果**。
+
+    ⚠️ 必须把**原始字节**带回给调用方：读取端点要回的就是这份被校验过的字节
+    （重序列化会破坏「哈希即承诺」——审计方按 ``artifact_hash`` 复算下载到的
+    字节必须成立）。
 
     Raises:
         ArtifactHashMismatchError: 字节哈希与登记值不符 / 不是合法 JSON。
+        ArtifactTooLargeError: 字节超过体积上限。
         ObjectStorageError: 对象不存在或对象存储故障。
     """
     manifestBytes = readArtifactBytes(artifactKey)
-    return verifyManifest(manifestBytes, artifactHash)
+    manifest = verifyManifest(manifestBytes, artifactHash)
+    return VerifiedManifest(content=manifestBytes, manifest=manifest)
 
 
 def entryObjectKey(*, manifestKey: str, entryPath: str) -> str:

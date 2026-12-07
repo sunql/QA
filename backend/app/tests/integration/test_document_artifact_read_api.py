@@ -216,6 +216,35 @@ async def test_read_manifest_artifact(
     assert [entry["path"] for entry in body["artifacts"]] == ["parse.json"]
 
 
+async def test_manifest_response_bytes_match_artifact_hash(
+    client: AsyncClient, dbSession: AsyncSession, cleanupArtifacts: list[str]
+) -> None:
+    """**哈希即承诺**：下载到的字节按 ``artifact_hash`` 复算必须相等。
+
+    端点必须回**被校验过的那份原始字节**（重序列化会破坏这条承诺：审计方
+    按 ``artifact_hash`` 复算下载内容会不成立）。
+    """
+    from app.infrastructure.object_storage import getSourceObject
+
+    catalogId, versionId = await _seedCatalogAndVersion(dbSession)
+    run = await _persistRun(
+        catalogId=catalogId, versionId=versionId, cleanup=cleanupArtifacts
+    )
+
+    resp = await client.get(
+        f"{_PATH}/{catalogId}/versions/{versionId}/artifacts/manifest.json",
+        headers=ADMIN,
+    )
+
+    assert resp.status_code == 200, resp.text
+    assert hashlib.sha256(resp.content).hexdigest() == run.artifact_hash, (
+        "下载到的字节必须就是被校验过的那份（哈希即承诺）"
+    )
+    assert resp.content == getSourceObject(run.artifact_key), (
+        "响应字节必须与对象存储里的对象逐字节相等（不是重新序列化的结果）"
+    )
+
+
 async def test_read_standardized_artifact(
     client: AsyncClient, dbSession: AsyncSession, cleanupArtifacts: list[str]
 ) -> None:

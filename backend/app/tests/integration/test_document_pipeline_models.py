@@ -15,6 +15,8 @@ unit 层（`app/tests/unit/test_document_pipeline_models.py`）守的是「ORM �
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 import sqlalchemy as sa
 
 from app.domain.document_pipeline_models import DocumentProcessingJob
@@ -91,3 +93,117 @@ async def test_job_orm_columns_match_db(client) -> None:
         f"DB 列集合与契约不一致（多：{sorted(dbColumns - _EXPECTED_COLUMNS)}；"
         f"少：{sorted(_EXPECTED_COLUMNS - dbColumns)}）"
     )
+
+
+async def _queryIndexDefs() -> dict[tuple[str, str], str]:
+    """读真实 PG 的 ``pg_indexes.indexdef``（索引的**完整** DDL 文本）。
+
+    ``inspector.get_indexes`` 的 ``dialect_options`` 在不同 SQLAlchemy 版本里
+    对部分索引谓词的暴露不稳定；``pg_indexes`` 是权威文本，直接查它。
+    只看本任务涉及的三张表（静态白名单，不拼用户输入）。
+    """
+    async with dbModule.getSessionFactory()() as session:
+        rows = (
+            await session.execute(
+                sa.text(
+                    "SELECT tablename, indexname, indexdef FROM pg_indexes "
+                    "WHERE schemaname = 'public' AND tablename IN "
+                    "('document_processing_job', 'document_parse_run', "
+                    "'document_index_run')"
+                )
+            )
+        ).all()
+    return {(row[0], row[1]): row[2] for row in rows}
+
+
+async def test_job_finished_at_index_is_partial_and_time_columns_have_no_default(
+    client,
+) -> None:
+    """0198：`ix_document_job_finished_at` 是**部分索引**；三个时间列无 server_default。
+
+    部分索引只覆盖 `finished_at IS NOT NULL` 的终态行（看板窗口只会查这些行），
+    比全表索引小得多。历史行动态回填后索引仍被维护（索引定义与数据无关）。
+    新列必须**没有** DB 侧默认值（否则历史行会被冒充成 0/now，看板口径失真）。
+    """
+    columns, _ = await _inspectJobTable()
+    colsByName = {c["name"]: c for c in columns}
+    for name in _TIME_COLUMNS:
+        assert colsByName[name].get("default") is None, (
+            f"{name} 不允许有 server_default（历史行必须保持 NULL）"
+        )
+
+    defs = await _queryIndexDefs()
+    indexdef = defs[("document_processing_job", "ix_document_job_finished_at")]
+    assert "WHERE" in indexdef.upper(), (
+        f"ix_document_job_finished_at 必须是部分索引（0198）；实际：{indexdef}"
+    )
+    assert "finished_at IS NOT NULL" in indexdef, (
+        f"部分索引谓词必须是 finished_at IS NOT NULL；实际：{indexdef}"
+    )
+
+
+async def test_dashboard_run_tables_have_created_at_indexes(client) -> None:
+    """0198：两条跨表 `created_time` 索引存在（parse/index 耗时查询要扫这两表）。"""
+    defs = await _queryIndexDefs()
+    expected = {
+        ("document_parse_run", "ix_document_parse_run_created_at"),
+        ("document_index_run", "ix_document_index_run_created_at"),
+    }
+    missing = sorted(expected - set(defs))
+    assert missing == [], f"DB 缺跨表 created_time 索引：{missing}"
+
+
+async def test_backfill_job_timestamps_is_idempotent(client, dbSession) -> None:
+    """回填脚本：历史终态行 ``finished_at = updated_time``；重复执行行数归零。"""
+    from app.domain.models import DocumentCatalog
+    from scripts.backfill_job_timestamps import backfillJobTimestamps
+
+    now = datetime.now(UTC)
+    catalog = DocumentCatalog(
+        document_id="DOC-BACKFILL-5C-T3",
+        document_name="批 5c T3 回填测试",
+        document_type="SOP",
+    )
+    dbSession.add(catalog)
+    await dbSession.flush()
+    job = DocumentProcessingJob(
+        catalog_id=catalog.id,
+        stage="PARSE",
+        kind="FULL",
+        state="SUCCEEDED",
+        attempt=0,
+        priority=0,
+        next_run_at=now,
+    )
+    dbSession.add(job)
+    await dbSession.commit()
+    jobId = job.id
+
+    async def _readTimes() -> tuple[datetime | None, datetime]:
+        row = (
+            await dbSession.execute(
+                sa.select(
+                    DocumentProcessingJob.finished_at,
+                    DocumentProcessingJob.updated_time,
+                ).where(DocumentProcessingJob.id == jobId)
+            )
+        ).one()
+        return row[0], row[1]
+
+    # --dry-run 只统计不写
+    assert await backfillJobTimestamps(dbSession, dry_run=True) == 1
+    finishBefore, _ = await _readTimes()
+    assert finishBefore is None, "dry-run 不允许写库"
+
+    # 首次落库：finished_at == updated_time
+    assert await backfillJobTimestamps(dbSession, dry_run=False) == 1
+    finishAfter, updatedAfter = await _readTimes()
+    assert finishAfter == updatedAfter, (
+        f"回填值必须等于 updated_time：finished_at={finishAfter} "
+        f"updated_time={updatedAfter}"
+    )
+
+    # 幂等：再跑行数归零，值不变
+    assert await backfillJobTimestamps(dbSession, dry_run=False) == 0
+    finishAgain, _ = await _readTimes()
+    assert finishAgain == finishAfter, "重复执行不得改写既有 finished_at"

@@ -159,6 +159,7 @@ export const enUS = {
     localImport: "Local Data Initialization",
     documents: "Document Center",
     dictionaryConfig: "Dictionaries",
+    opsDashboard: "Operations Dashboard",
     retrievalEval: "Retrieval Eval",
     usage: "Usage Dashboard",
     graph: "Neo4j Graph DB",
@@ -239,6 +240,120 @@ export const enUS = {
       mrr: "MRR",
       pageHitRate: "Page Hit Rate",
       negativeRejectRate: "Negative Reject Rate"
+    }
+  },
+  opsDashboard: {
+    title: "Operations Dashboard",
+    windowLabel: "Window",
+    window24h: "24 hours",
+    window72h: "72 hours",
+    window7d: "7 days",
+    window30d: "30 days",
+    lastUpdated: "Data time: {time}",
+    forbidden: "Administrator permission required",
+    loadFailed: "Failed to load operations data",
+    empty: "No processing tasks in this window",
+    noRecall: "No retrieval eval snapshot yet",
+    severitySections: {
+      queue: "Queue",
+      failure: "Failures",
+      recall: "Recall"
+    },
+    severityLevels: {
+      ok: "OK",
+      warn: "Warning",
+      error: "Error",
+      unknown: "Unknown"
+    },
+    sections: {
+      queue: "Queue",
+      timing: "Stage Timing",
+      failure: "Failures",
+      review: "Review",
+      evidence: "Available Evidence",
+      recall: "Effective Recall"
+    },
+    queue: {
+      active: "Active Jobs",
+      queued: "Queued",
+      leased: "Leased",
+      running: "Running",
+      oldestWait: "Oldest Wait",
+      stage: "Stage",
+      kind: "Kind"
+    },
+    timing: {
+      metric: "Metric",
+      queueWait: "Queue Wait",
+      parse: "Parse",
+      index: "Index",
+      jobTotal: "Job Execution",
+      endToEnd: "End to End",
+      samples: "Samples",
+      avg: "Avg",
+      p50: "P50",
+      p95: "P95",
+      max: "Max"
+    },
+    failure: {
+      byStage: "Failure Rate by Stage",
+      byErrorCode: "Error Code Breakdown",
+      stage: "Stage",
+      kind: "Kind",
+      succeeded: "Succeeded",
+      failed: "Failed",
+      total: "Total",
+      failureRate: "Failure Rate",
+      errorCode: "Error Code",
+      count: "Count",
+      runLevelParse: "Parse Run Diagnostics",
+      runLevelIndex: "Index Run Diagnostics"
+    },
+    review: {
+      item: "Item",
+      blocks: "Parse Blocks",
+      clauseCandidates: "Clause Candidates",
+      graphicRelations: "Graphic Relations",
+      graphicEvidence: "Graphic Evidence",
+      workbookIssues: "Workbook Issues",
+      reviewed: "Reviewed",
+      total: "Total",
+      rate: "Review Rate",
+      acceptanceRate: "Acceptance Rate"
+    },
+    evidence: {
+      documents: "Documents",
+      clauses: "Clauses",
+      applicable: "Applicable Docs",
+      withAccepted: "With Accepted",
+      aiReady: "AI Ready",
+      accepted: "Accepted",
+      reviewed: "Reviewed",
+      rate: "Coverage Rate"
+    },
+    recall: {
+      hitAt3: "Hit@3",
+      hitAt5: "Hit@5",
+      mrr: "MRR",
+      pageHitRate: "Page Hit Rate",
+      negativeRejectRate: "Negative Reject Rate",
+      sampleCount: "Sample Count",
+      runAt: "Eval Time",
+      engine: "Engine",
+      caseCount: "Cases",
+      fresh: "Fresh",
+      stale: "Stale",
+      passed: "Passed",
+      notPassed: "Not Passed",
+      viewEval: "View Eval Details"
+    },
+    notes: {
+      title: "Data Gaps",
+      LEGACY_QUEUE_WAIT_MISSING: "Some historical tasks lack a start timestamp; queue-wait samples are incomplete ({count})",
+      NO_PUBLISHED_PARSE_RUN: "No published parse run in this window ({count})",
+      CONTRACT_DOCS_WITHOUT_CANDIDATES: "Contract documents without clause candidates ({count})",
+      NO_RECALL_RUN: "No retrieval eval snapshot yet ({count})",
+      RECALL_SNAPSHOT_STALE: "Retrieval eval snapshot is stale ({count})"
     }
   },
   rbac: {

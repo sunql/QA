@@ -27,6 +27,7 @@ import LineagePage from "./pages/LineagePage";
 import EntityMappingPage from "./pages/EntityMappingPage";
 import UsagePage from "./pages/UsagePage";
 import ServiceStatusPage from "./pages/ServiceStatusPage";
+import OpsDashboardPage from "./pages/OpsDashboardPage";
 import Neo4jGraphPage from "./pages/Neo4jGraphPage";
 import MilvusVectorsPage from "./pages/MilvusVectorsPage";
 import Supplier360Page from "./pages/Supplier360Page";
@@ -140,6 +141,8 @@ export default function App() {
         <Route path="kpi-governance" element={<KpiGovernancePage />} />
         <Route path="features" element={<FeatureCatalogPage />} />
         <Route path="usage" element={<UsagePage />} />
+        {/* 批 5c：运行看板（队列/耗时/失败/复核/证据/召回，admin-only 端点）。 */}
+        <Route path="ops-dashboard" element={<OpsDashboardPage />} />
         <Route path="status" element={<ServiceStatusPage />} />
         <Route path="graph" element={<Neo4jGraphPage />} />
         <Route path="vectors" element={<MilvusVectorsPage />} />

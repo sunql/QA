@@ -22,6 +22,7 @@ export const PAGE_LAYOUTS: Readonly<Record<string, PageLayoutMode>> = {
   "/admin/wiki-graph": "canvas",
   "/status": "dashboard",
   "/usage": "dashboard",
+  "/ops-dashboard": "dashboard",
   "/models": "form",
   "/embeddings": "form",
   "/admin/system-config": "form",

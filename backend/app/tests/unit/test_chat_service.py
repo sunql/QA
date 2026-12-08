@@ -1135,6 +1135,27 @@ class TestChatService:
         for system in sqlSystems:
             assert "SELECT SUM(QTY) FROM ZJTH.PRECEIPT" in system
 
+    async def test_execution_retry_keeps_document_context(self, monkeypatch) -> None:
+        """批 4 Task 4.1：回灌重试的 SQL prompt 仍带本轮计划阶段的文档依据块。"""
+        from app.services import chat_service as chatServiceModule
+
+        async def fakeDoc(session, user, subQuestion, question, *, entityKeys=None):
+            return "供应商评分规则：A 级优先"
+
+        monkeypatch.setattr(chatServiceModule, "_documentContextForPlan", fakeDoc)
+        adapter = _FlakyAdapter([{"NAME": "A", "QTY": Decimal(10)}], failTimes=1)
+        service, llm, _, _ = _buildService(adapter=adapter)
+
+        await service.processMessage(_dto("各供应商的收货数量汇总"), _FakeSession())
+
+        sqlSystems = [
+            c[0][1] for c in llm.calls if any("生成 SQL 时必须" in content for _, content in c)
+        ]
+        assert len(sqlSystems) == 2  # 首次 + 重试
+        for system in sqlSystems:
+            assert "### 文档依据" in system
+            assert "供应商评分规则：A 级优先" in system
+
     async def test_few_shot_truncates_overlong_sql(self) -> None:
         """1-2：过长的历史 SQL 示例被截断，避免无界放大输入 token。"""
         longSql = "SELECT " + "A," * 200 + "X FROM ZJTH.PRECEIPT"  # > 400 字符

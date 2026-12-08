@@ -391,6 +391,8 @@ class MultiStepMixin:
                     # 主问题作 scopeQuestion（多步显式传入，单步调用方不传）：供计划阶段的
                     # 「主问题 ∪ 子问题」并集判定沿用
                     scope_question=dto.question,
+                    # 批 4 Task 4.1：重试沿用本步首次生成的文档依据（口径一致）。
+                    documentContext=outcome.documentContext,
                 )
                 # P2 D16：重试生成的那条 SQL 就是本步**实际执行**的 SQL ⇒ 口径载体
                 # 是它（重试可能换版）⇒ 本步产物与运行记录都要按它记。

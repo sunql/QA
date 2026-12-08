@@ -580,6 +580,10 @@ class _SqlOutcome:
     # 那个钉住（否则会话永远钉着一版用不了的快照 = 死钉）。
     # 本轮压根没钉 ⇒ False（否则会误清既有钉住）。
     pinInvalidated: bool = False
+    # 批 4 Task 4.1：本轮计划阶段与 SQL 阶段共用的文档依据原文。回灌重试
+    # （`_runQueryWithRetry`）必须沿用它，否则重试那一次 prompt 丢掉文档口径
+    # ⇒ 与本轮首次生成不一致（同 session/pinnedReleaseId 的一致性契约）。
+    documentContext: str | None = None
 
 
 @dataclass(frozen=True)

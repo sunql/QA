@@ -75,6 +75,7 @@ class UsageMixin:
         question: str | None = None,
         prior_state: str | None = None,
         scope_question: str | None = None,
+        documentContext: str | None = None,
     ) -> tuple[list[dict], str, tuple[int, int], Any | None]:
         """执行 SQL；执行报错时回灌错误重试一轮（1-3）。
 
@@ -99,6 +100,10 @@ class UsageMixin:
         「前序步骤结果」约束（如第二步引用的「这三个供应商」），生成的 SQL 重新对齐成
         整个复合问题。单步场景三个参数都不传（保持旧行为）：question=None → 用
         dto.question、priorState=None、scopeQuestion=None。
+
+        documentContext（批 4 Task 4.1）：本轮计划/SQL 阶段共用的文档依据原文。
+        与 question/prior_state/scope_question/session/pinnedReleaseId 同属「重试
+        必须与首次生成一致」的集合 —— 漏传 ⇒ 重试 prompt 丢掉文档口径。
 
         重试**生成**成功但重试执行仍失败、以及重试**生成自己**失败，这两种情形下重试
         那次调用的 token 都由异常携带交回调用方（见 `_attachRetryGenTokens`），避免
@@ -132,6 +137,10 @@ class UsageMixin:
                     # 确定地直读（directOnly），不许中途换成快照口径。
                     pinnedReleaseId=outcome.semanticReleaseId,
                     directOnly=outcome.semanticReleaseId is None,
+                    # 批 4 Task 4.1：文档依据与 session/pinnedReleaseId 同属
+                    # 「与首次生成保持一致」的集合 —— 漏传 ⇒ 重试那一次 SQL
+                    # 阶段 prompt 丢掉文档口径，与本轮首次生成不一致。
+                    documentContext=documentContext,
                 )
             except Exception as genErr:
                 # 重试生成本身失败：抛原始执行错误（异常类型与消息不变，行为与旧实现

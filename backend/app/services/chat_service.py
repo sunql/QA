@@ -799,7 +799,9 @@ class ChatService(
             return featureResponse
         try:
             data, finalSql, retryTokens, retryResult = await self._runQueryWithRetry(
-                session, dto, pc, outcome
+                session, dto, pc, outcome,
+                # 重试必须沿用本轮首次生成的文档依据（口径一致）。
+                documentContext=outcome.documentContext,
             )
             # P2 D16：重试生成的那条 SQL 就是本轮**实际执行**的 SQL ⇒ 口径载体是它，
             # 不是首次生成那一版（重试可能换版：钉住的那一版被删 ⇒ 降级直读）。
@@ -1293,8 +1295,8 @@ class ChatService(
         kpi_contract_block = await self._collectKpiContractBlock(session, question)
 
         # P2：SQL/计划阶段可选注入口径（**独立开关** CHAT_DOC_CONTEXT_SQL，默认关）。
-        # 只在计划阶段注入：它决定选类/聚合/分组，口径在这里最有用；
-        # SQL 阶段沿用计划结果，不重复注入（省 token，也避免两处口径不一致）。
+        # 计划阶段与 SQL 阶段共用同一份 `planDocumentContext`（SQL 阶段注入由
+        # 该开关独立控制）；回灌重试也必须沿用同一份（见 `_runQueryWithRetry`）。
         # 按本体对象定位文档（G2）：召回的类/属性/指标 ⇒ entityKeys。
         # 用原始问题（`question` 在此处可能已被 wrapUntrusted 包裹），子问题优先。
         entityKeys = await self._buildEntityKeysFromRecall(
@@ -1380,6 +1382,8 @@ class ChatService(
                 # 编排层不许自己推导：「有钉住 id 且结果 id 为空 ⇒ 失效」这种近似
                 # 会在 kill switch 关闭时误判 ⇒ 把所有会话的钉住静默抹掉。
                 pinInvalidated=getattr(planResult, "pinInvalidated", False),
+                # 回灌重试沿用同一份文档依据（不可回答路径不会重试，仍按一致填）。
+                documentContext=planDocumentContext,
             )
         # 口径载体 = **SQL 阶段**：真正要执行的 SQL 是在 SQL 阶段那套 schema 文本
         # 下生成的 ⇒ 记账必须记它，而不是计划阶段那一版。
@@ -1402,6 +1406,8 @@ class ChatService(
                 getattr(planResult, "pinInvalidated", False)
                 or getattr(sqlResult, "pinInvalidated", False)
             ),
+            # 回灌重试沿用同一份文档依据（与首次 SQL 生成一致）。
+            documentContext=planDocumentContext,
         )
 
     def _tryRefineDirect(

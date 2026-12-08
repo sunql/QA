@@ -90,7 +90,8 @@ async def test_generate_sql_defaults_document_context_to_none(monkeypatch) -> No
         _llmConfig(), maxRetries=0,
     )
 
-    assert captured.get("documentContext") is None
+    # 必须确认调用真的发生（空 dict 时 `.get(...) is None` 会假通过）。
+    assert "documentContext" in captured and captured["documentContext"] is None
 
 
 def test_sql_system_prompt_includes_document_block() -> None:

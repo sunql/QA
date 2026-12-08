@@ -27,6 +27,29 @@ from scripts.oracle_conn import OracleConnParams, loadOracleConnParams
 _FAKE_HOST = "192.0.2.70"
 
 
+@pytest.fixture(autouse=True)
+def _validFernetKey(monkeypatch) -> None:
+    """本文件要真做加解密（``encryptApiKey`` / ``decryptApiKey``）⇒ 需要**合法**的 Fernet key。
+
+    ⚠️ 为什么不能依赖环境：CI 环境预设的 ``SECRET_KEY`` 可能是**无效占位符**，而根
+    conftest 的 ``os.environ.setdefault("SECRET_KEY", _TEST_FERNET)`` 在 env 已设时
+    **不生效** ⇒ 解密直接抛 ``ConfigError: SECRET_KEY 不是合法的 Fernet 密钥``
+    （既有红 ``test_datasource_service_probe.py`` 6 条即此因）。
+    ⇒ 本文件**自备**合法 key（不碰全局 conftest ⇒ 不影响其它测试的既有行为）。
+    """
+    from cryptography.fernet import Fernet
+
+    from app.config import getSettings
+    from app.infrastructure.security.crypto import resetFernet
+
+    monkeypatch.setenv("SECRET_KEY", Fernet.generate_key().decode())
+    getSettings.cache_clear()
+    resetFernet()
+    yield
+    getSettings.cache_clear()
+    resetFernet()
+
+
 async def _seedDataSource(dbSession: AsyncSession, datasourceId: int = 9101) -> None:
     from app.domain.models import DataSource
     from app.infrastructure.security.crypto import encryptApiKey

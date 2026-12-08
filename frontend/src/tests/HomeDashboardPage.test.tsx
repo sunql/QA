@@ -262,6 +262,15 @@ describe("HomeDashboardPage", () => {
     expect(screen.getByTestId("home-ontology-assets-card")).toHaveTextContent(
       "全库合计",
     );
+    // 口径锁（批 6 T3 复审定稿）：合计行取 assets.totals（全库口径），**不是**各行相加
+    // —— fixture 中 Σrows.propertyCount = 2600+1300 = 3900 ≠ totals.propertyCount = 4213；
+    // 若实现误改成「各行相加」，下面第二条断言立刻红。
+    expect(screen.getByTestId("home-ontology-assets-card")).toHaveTextContent(
+      "4,213",
+    );
+    expect(
+      screen.queryByText("3,900"),
+    ).not.toBeInTheDocument();
   });
 
   it("收藏为空 ⇒ 空态文案（不是错误）", async () => {

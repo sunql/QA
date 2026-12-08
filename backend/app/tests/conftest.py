@@ -87,6 +87,42 @@ from app.infrastructure import database as dbModule  # noqa: E402
 from app.infrastructure.security import crypto  # noqa: E402
 
 
+@pytest.fixture(scope="session", autouse=True)
+def forbidRealOracleConnections() -> Iterator[None]:
+    """**全仓测试不得发起任何真实 Oracle 连接**（最后一道防线）。
+
+    2026-12-08 事故：集成测试的数据源 payload 写了**生产主机 + 生产账号 + 假口令**，
+    而 create/update 的内部版本探测（``_probeServerVersion``）会**真连一次**
+    ⇒ 每个用例一次失败登录 ⇒ 28 次 ⇒ 触发 Oracle 默认 10 次策略 ⇒ **生产账号锁死**，
+    业务全线 ORA-28000。
+
+    为什么在 conftest 而不是各测试文件里 monkeypatch ``build_adapter``：
+    ``business_db_pool`` 是**模块级** ``import oracledb``，属性查找发生在调用时 ⇒
+    在这里 patch ``oracledb.connect`` / ``oracledb.connect_async`` **全局生效**，
+    覆盖所有连接路径（``business_db_pool.get_adapter`` → ``_OracleAdapter``、
+    ``schema_introspection_service``、``chat_service``、各 evaluator…）。
+    逐文件 patch ``datasource_service.build_adapter`` 只能挡住一条路 ——
+    ``from ... import build_adapter`` 产生的是**独立绑定**，patch 模块属性对它无效。
+
+    作用域说明：session 级 ``MonkeyPatch.context()`` 先设，function 级 monkeypatch
+    后设后撤 ⇒ 需要模拟 Oracle 的用例（如 ``test_datasource_pool`` 用自己的
+    ``connect_async`` fake）仍然优先，行为不变。
+    """
+    import oracledb
+
+    def _refuse(*args: object, **kwargs: object) -> None:
+        raise AssertionError(
+            "测试不得发起真实 Oracle 连接（守卫：app/tests/conftest.py::"
+            "forbidRealOracleConnections）。若本用例需要 Oracle，请像 "
+            "test_datasource_pool.py 那样 monkeypatch oracledb.connect_async。"
+        )
+
+    with pytest.MonkeyPatch.context() as monkey:
+        monkey.setattr(oracledb, "connect", _refuse)
+        monkey.setattr(oracledb, "connect_async", _refuse)
+        yield
+
+
 @pytest.fixture(scope="session")
 def eventLoop() -> Iterator[asyncio.AbstractEventLoop]:
     """会话级事件循环。"""

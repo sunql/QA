@@ -13,39 +13,61 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
-import oracledb
+from scripts.oracle_conn import openOracleConn
 
-from app.infrastructure.database import getSessionFactory
-from scripts.oracle_conn import loadOracleConnParams
-
-#: 数据源 id（Oracle THBI）。用 --datasource-id 覆盖。
-DEFAULT_DATASOURCE_ID = 1
+#: 数据源名（默认按名字查，避免「id=1 未必是那条 Oracle 行」）。用 --datasource-id 覆盖。
+DEFAULT_DATASOURCE_NAME = "THBI Oracle"
 
 
 def _datasourceIdFromArgs() -> int:
+    """--datasource-id 覆盖；否则按**名字**查（0 条/多条都报错，不猜）。"""
     if "--datasource-id" in sys.argv:
-        return int(sys.argv[sys.argv.index("--datasource-id") + 1])
-    return DEFAULT_DATASOURCE_ID
+        idx = sys.argv.index("--datasource-id")
+        if idx + 1 >= len(sys.argv):
+            sys.exit("--datasource-id 需要一个值")
+        try:
+            return int(sys.argv[idx + 1])
+        except ValueError:
+            sys.exit(f"--datasource-id 必须是整数，收到 {sys.argv[idx + 1]!r}")
+    return _datasourceIdByName(DEFAULT_DATASOURCE_NAME)
 
 
-async def _openConn():
+def _datasourceIdByName(name: str) -> int:
+    from sqlalchemy import select
+
+    from app.domain.models import DataSource
+    from app.infrastructure.database import getSessionFactory
+
+    async def _query() -> list[int]:
+        factory = getSessionFactory()
+        try:
+            async with factory() as session:
+                rows = (
+                    await session.execute(
+                        select(DataSource.id).where(DataSource.name == name)
+                    )
+                ).scalars().all()
+                return list(rows)
+        finally:
+            from app.infrastructure.database import disposeEngine
+            await disposeEngine()
+
+    ids = asyncio.run(_query())
+    if not ids:
+        sys.exit(f"找不到名为 {name!r} 的数据源（用 --datasource-id 显式指定）")
+    if len(ids) > 1:
+        sys.exit(f"名为 {name!r} 的数据源有 {len(ids)} 条：{ids}；用 --datasource-id 指定")
+    return ids[0]
+
+
+def _connect():
     """连接参数**从 data_source 行取**（含解密后的口令）。
 
     刻意不再硬编码账号、也不从 env 读口令：口令在库里是 Fernet 密文，解密即当前
     生效值 ⇒ 账号轮换后自动跟上；写死账号 + 手工 export 旧口令 = 用错口令连生产库
     ⇒ 连续失败登录锁死账号（2026-12-08 事故形态）。
     """
-    factory = getSessionFactory()
-    async with factory() as session:
-        params = await loadOracleConnParams(session, _datasourceIdFromArgs())
-    return oracledb.connect(
-        user=params.username, password=params.password, dsn=params.dsn
-    )
-
-
-def _connect():
-    """同步入口（脚本主体是同步代码，这里用 asyncio.run 跑一次取参数）。"""
-    return asyncio.run(_openConn())
+    return asyncio.run(openOracleConn(_datasourceIdFromArgs()))
 
 TABLES = ["YPRECEIPT", "YPRECEIPTD", "PRECEIPT", "PRECEIPTD"]
 

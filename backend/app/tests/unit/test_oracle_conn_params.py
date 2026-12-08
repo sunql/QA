@@ -64,3 +64,60 @@ async def test_load_params_raises_when_row_missing(dbSession: AsyncSession) -> N
     """数据源不存在 ⇒ 明确报错（而不是连到某个默认主机）。"""
     with pytest.raises(LookupError):
         await loadOracleConnParams(dbSession, 999999)
+
+
+async def test_load_params_rejects_non_oracle_datasource(dbSession: AsyncSession) -> None:
+    """类型不是 oracle ⇒ 明确报错（拿 PG 的参数去连 Oracle = 一次无意义失败登录）。"""
+    from app.domain.models import DataSource
+    from app.infrastructure.security.crypto import encryptApiKey
+
+    dbSession.add(DataSource(
+        id=9102, name="pg-probe", type="postgresql", host="127.0.0.1", port=5432,
+        database_name="qa", username="u", password_encrypted=encryptApiKey("p"),
+        is_active=True, is_default=False,
+    ))
+    await dbSession.flush()
+
+    with pytest.raises(ValueError, match="不是 oracle"):
+        await loadOracleConnParams(dbSession, 9102)
+
+
+async def test_load_params_rejects_inactive_datasource(dbSession: AsyncSession) -> None:
+    """停用源不应被发起登录。"""
+    from app.domain.models import DataSource
+    from app.infrastructure.security.crypto import encryptApiKey
+
+    dbSession.add(DataSource(
+        id=9103, name="inactive-probe", type="oracle", host=_FAKE_HOST, port=1521,
+        database_name="X3V71ORA", username="probe-user",
+        password_encrypted=encryptApiKey("probe-pw"), is_active=False, is_default=False,
+    ))
+    await dbSession.flush()
+
+    with pytest.raises(ValueError, match="已停用"):
+        await loadOracleConnParams(dbSession, 9103)
+
+
+async def test_load_params_rejects_empty_password(dbSession: AsyncSession) -> None:
+    """空口令必须在连接前 fail-fast —— 空口令登录 = 一次真实失败登录 = 计入锁号计数。"""
+    from app.domain.models import DataSource
+
+    dbSession.add(DataSource(
+        id=9104, name="nopw-probe", type="oracle", host=_FAKE_HOST, port=1521,
+        database_name="X3V71ORA", username="probe-user",
+        password_encrypted="", is_active=True, is_default=False,
+    ))
+    await dbSession.flush()
+
+    with pytest.raises(ValueError, match="口令为空"):
+        await loadOracleConnParams(dbSession, 9104)
+
+
+def test_params_repr_never_exposes_password() -> None:
+    """repr 不得含明文口令（一句 logger.error("params=%s") 就会把它写进日志）。"""
+    params = OracleConnParams(
+        host=_FAKE_HOST, port=1521, serviceName="X3V71ORA",
+        username="probe-user", password="super-secret-pw",
+    )
+    assert "super-secret-pw" not in repr(params)
+    assert "probe-user" in repr(params)

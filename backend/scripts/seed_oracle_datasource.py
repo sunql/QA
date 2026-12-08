@@ -120,11 +120,25 @@ def run() -> None:
     # 2) POST 或 PUT
     if existing:
         ds_id = existing["id"]
-        # ⚠️ 更新**只传 password**：账号/主机/端口以库里的既有行为准，
+        # ⚠️ 更新**只传 password + 当前版本**：账号/主机/端口以库里的既有行为准，
         # 绝不用脚本里的默认值覆盖（账号轮换后覆盖 = 定时撞库炸弹）。
-        print(f"[seed_oracle_datasource] 已存在 id={ds_id}，仅更新密码")
+        # ⚠️ 必须回填 ``oracleVersion``：服务层 update() 的探测条件是
+        # ``not userSetVersion and (connChanged or ds.oracle_version is None)``
+        # ⇒ 不传版本且库里的版本为空 ⇒ 会拿 env 口令**真连一次生产库**
+        # （若 env 口令陈旧 = 一次真实失败登录 = 计入锁号计数）。
+        payload = {"password": password}
+        currentVersion = existing.get("oracleVersion")
+        if currentVersion:
+            payload["oracleVersion"] = currentVersion
+        else:
+            print(
+                "[seed_oracle_datasource] ⚠️ 该数据源没有 oracleVersion，"
+                "更新会触发一次真实连接探测（确认口令为当前值再执行）"
+            )
+        print(f"[seed_oracle_datasource] 已存在 id={ds_id}，仅更新密码"
+              f"{' + 版本' if currentVersion else ''}")
         status, ds = _curl(
-            "PUT", f"{BACKEND_BASE_URL}/api/v1/datasources/{ds_id}", {"password": password}
+            "PUT", f"{BACKEND_BASE_URL}/api/v1/datasources/{ds_id}", payload
         )
     else:
         print("[seed_oracle_datasource] 不存在，创建")

@@ -223,13 +223,19 @@ describe("DatasourcePage", () => {
   // ---- 缓存 Schema 进度弹窗（异步 job + 轮询） ----
 
   it("缓存 Schema：打开进度弹窗并按轮询推进", async () => {
+    const successSpy = vi.spyOn(message, "success").mockReturnValue(1 as unknown as ReturnType<typeof message.success>);
     const user = userEvent.setup();
     api.startIntrospectJob.mockResolvedValue({
       jobId: "j1", status: "running", total: 200, completed: 0,
     });
+    // ⚠️ 第二次之后的轮询一律返回 succeeded（mockImplementation 兜底，不是 Once 链）：
+    // Once 链对「轮询次数恰好 = 2」脆弱 —— CI 时序下多一次/少一次调用 ⇒ succeeded 错位
+    // ⇒ toast 永不出现 ⇒ 多长的 timeout 都救不了（3 个 CI run 实证）。
     api.getIntrospectJob
       .mockResolvedValueOnce({ jobId: "j1", status: "running", total: 200, completed: 100 })
-      .mockResolvedValueOnce({ jobId: "j1", status: "succeeded", total: 200, completed: 200 });
+      .mockImplementation(async () => ({
+        jobId: "j1", status: "succeeded", total: 200, completed: 200,
+      }));
 
     renderPage();
     await user.click(await screen.findByRole("button", { name: /缓存 Schema/i }));
@@ -239,19 +245,16 @@ describe("DatasourcePage", () => {
     // 轮询首次返回 {completed:100,total:200} ⇒ 页面必须显示真实进度数值 100/200
     // （只断言“正在缓存 schema”证明不了进度被渲染）。
     expect(await screen.findByText(/100\/200/)).toBeInTheDocument();
-    // 成功后自动关闭 + 成功提示（轮询间隔 1.5s，真实计时器下需放宽 waitFor 超时）。
-    // antd Modal 关闭后仍保留（隐藏的）DOM，故断言「不可见 / 已移除」而非 queryByText 为 null。
-    await waitFor(
-      () => {
-        const progress = screen.queryByText(/正在缓存 schema/);
-        if (progress) expect(progress).not.toBeVisible();
-      },
-      { timeout: 12000 },
+    // ⚠️ 断言用 vi.waitFor **等**成功事件，而不是与 1.5s 真实轮询竞速：
+    // - 不能 findByText 追「缓存成功」toast：antd message 默认 3s 后自动卸载，CI 时序下
+    //   等到时可能已卸载（结构性 flaky）；
+    // - 上面那层「弹窗隐藏」waitFor 是空转的：poll#1 后「正在缓存 schema」已被进度数字
+    //   替换 ⇒ queryByText 为 null ⇒ 立即通过（不证明弹窗关闭）。
+    // spy message.success 与同文件 message.error 范式一致（:448）。
+    await vi.waitFor(
+      () => expect(successSpy).toHaveBeenCalledWith(expect.stringMatching(/缓存成功/)),
+      { timeout: 10000 },
     );
-    // ⚠️ 轮询间隔 1.5s（真实计时器）⇒ 成功提示最早也要 ~1.5s 后才出现；
-    // findByText 默认 timeout 只有 1s ⇒ CI 机器慢时必红（本地绿、CI 红的 flaky）。
-    // 上面的 waitFor 已经放宽到 12s，最后这一处同样要放宽。
-    expect(await screen.findByText(/缓存成功/, undefined, { timeout: 10000 })).toBeInTheDocument();
   });
 
   it("缓存 Schema：total 尚未统计时显示「正在统计表数量」，不渲染 0/0", async () => {

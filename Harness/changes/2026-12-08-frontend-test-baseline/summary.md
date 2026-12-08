@@ -32,7 +32,7 @@ FAIL src/tests/menuI18n.test.ts > zh-CN 与 en-US 的 menu.item 键集完全一�
 | ① | **默认首页从 `/chat` 改成 `/home`**（`App.tsx:122` 的 index 路由 `<Navigate to="/home" replace />`，用户 2026-12-08 明确要求）⇒ 两条路由断言仍期望 `/chat` | **改测试不改代码**：断言与用例名同步到 `/home` |
 | ② | zh-CN 的 `menu.item` 段有 `home: "首页"`，**en-US 段缺 `home` 键** ⇒ `menuI18n.test.ts` 的双语键集对等断言红 | en-US 的 `item:` 段补 `home: "Home"` |
 | ③ | `test_seed_menu_config.py` 的**前端路由清单**没同步 `/home`（seed 侧 `item.home` 早就有该 path）⇒ 守卫报 `Mismatch: extra={'/home'}` | 守卫清单补 `"/home"` |
-| ④ | `DatasourcePage.test.tsx` 的「缓存成功」`findByText` 用**默认 1s timeout**，而轮询间隔是 **1.5s**（真实计时器）⇒ CI 机器慢时必红（本地绿、CI 红的 flaky） | 该处 timeout 放宽到 10s（同文件上一处 `waitFor` 已是 12s） |
+| ④ | `DatasourcePage.test.tsx` 轮询用例与**真实 1.5s 计时器竞速**：Once mock 链对「恰好 2 次轮询」脆弱（CI 时序下错位 ⇒ succeeded 永不到达）+ antd toast 3s 自动卸载 ⇒ CI 3 个 run 连红（1s/10s timeout 都救不了） | 改**确定性**：mock 链尾用 `mockImplementation` 兜底返回 succeeded（多余轮询无害）+ 断言改 `vi.waitFor` 等 `message.success` spy 调用（同文件 message.error 范式），不再追 toast DOM |
 
 ③④ 是首页改动（①②）的**同源遗留**（CI 实测暴露），一并修净 ⇒ 本 PR 是「首页 /home 改动的遗留收口」。
 
@@ -53,7 +53,7 @@ FAIL src/tests/menuI18n.test.ts > zh-CN 与 en-US 的 menu.item 键集完全一�
 | `frontend/src/tests/App.test.tsx` | 两条用例的期望值 `/chat` → `/home`；用例名与注释同步（注明「默认首页改为 /home」是有意变更） |
 | `frontend/src/i18n/en-US.ts` | `item:` 段补 `home: "Home"`（补在 `chat` 之前，与 zh 侧顺序一致） |
 | `backend/app/tests/integration/test_seed_menu_config.py` | 前端路由清单补 `"/home"` |
-| `frontend/src/tests/DatasourcePage.test.tsx` | 「缓存成功」断言 timeout 1s → 10s（轮询间隔 1.5s ⇒ CI 慢必红的 flaky；**断言内容未变**） |
+| `frontend/src/tests/DatasourcePage.test.tsx` | 轮询 mock 改确定性兜底 + 断言改 `vi.waitFor`(message.success spy)，不再与真实计时器竞速 |
 
 ⚠️ 注意区分：`menu.item.home`（菜单项文案，本次补的键）与 `menu.home`（对象段，en-US 早已存在）**是两个不同位置**，不要补错段。
 

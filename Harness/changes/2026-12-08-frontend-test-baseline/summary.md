@@ -31,6 +31,10 @@ FAIL src/tests/menuI18n.test.ts > zh-CN 与 en-US 的 menu.item 键集完全一�
 |---|---|---|
 | ① | **默认首页从 `/chat` 改成 `/home`**（`App.tsx:122` 的 index 路由 `<Navigate to="/home" replace />`，用户 2026-12-08 明确要求）⇒ 两条路由断言仍期望 `/chat` | **改测试不改代码**：断言与用例名同步到 `/home` |
 | ② | zh-CN 的 `menu.item` 段有 `home: "首页"`，**en-US 段缺 `home` 键** ⇒ `menuI18n.test.ts` 的双语键集对等断言红 | en-US 的 `item:` 段补 `home: "Home"` |
+| ③ | `test_seed_menu_config.py` 的**前端路由清单**没同步 `/home`（seed 侧 `item.home` 早就有该 path）⇒ 守卫报 `Mismatch: extra={'/home'}` | 守卫清单补 `"/home"` |
+| ④ | `DatasourcePage.test.tsx` 的「缓存成功」`findByText` 用**默认 1s timeout**，而轮询间隔是 **1.5s**（真实计时器）⇒ CI 机器慢时必红（本地绿、CI 红的 flaky） | 该处 timeout 放宽到 10s（同文件上一处 `waitFor` 已是 12s） |
+
+③④ 是首页改动（①②）的**同源遗留**（CI 实测暴露），一并修净 ⇒ 本 PR 是「首页 /home 改动的遗留收口」。
 
 **取舍**：候选方案是「把默认首页改回 `/chat`」—— ❌ 否决：改回首页是**用户明确要求的产品变更**，为了让测试绿而回退产品行为是本末倒置。另一候选是「跳过/删除这两条断言」—— ❌ 否决：断言仍有价值（默认落点是需要被守住的契约），只是期望值过时。
 
@@ -48,6 +52,8 @@ FAIL src/tests/menuI18n.test.ts > zh-CN 与 en-US 的 menu.item 键集完全一�
 |---|---|
 | `frontend/src/tests/App.test.tsx` | 两条用例的期望值 `/chat` → `/home`；用例名与注释同步（注明「默认首页改为 /home」是有意变更） |
 | `frontend/src/i18n/en-US.ts` | `item:` 段补 `home: "Home"`（补在 `chat` 之前，与 zh 侧顺序一致） |
+| `backend/app/tests/integration/test_seed_menu_config.py` | 前端路由清单补 `"/home"` |
+| `frontend/src/tests/DatasourcePage.test.tsx` | 「缓存成功」断言 timeout 1s → 10s（轮询间隔 1.5s ⇒ CI 慢必红的 flaky；**断言内容未变**） |
 
 ⚠️ 注意区分：`menu.item.home`（菜单项文案，本次补的键）与 `menu.home`（对象段，en-US 早已存在）**是两个不同位置**，不要补错段。
 
@@ -55,15 +61,17 @@ FAIL src/tests/menuI18n.test.ts > zh-CN 与 en-US 的 menu.item 键集完全一�
 
 ```
 npx vitest run src/tests/App.test.tsx src/tests/menuI18n.test.ts   →  2 files / 78 tests passed
-npx vitest run（全量）                                                →  306 files / 2976 tests passed
-npx tsc -b                                                             →  无错误
+npx vitest run src/tests/DatasourcePage.test.tsx                   →  1 file / 22 tests passed
+npx vitest run（全量）                                              →  306 files / 2976 tests passed
+uv run pytest app/tests/integration/test_seed_menu_config.py       →  7 passed
+npx tsc -b                                                          →  无错误
 ```
 
-（改前：全量 3 failed / 2973 passed）
+（改前：前端全量 3 failed / 2973 passed；后端 `test_seed_menu_config` 在 CI 报 `Mismatch: extra={'/home'}`）
 
 ## 7. 安全审查
 
-**不触发** `security-reviewer`：本批只改 1 个测试文件的断言 + 1 处 i18n 文案，无认证/密钥/用户输入/外部 API/文件操作面。
+**不触发** `security-reviewer`：本批只改测试断言/期望值（前端路由断言、轮询 timeout、后端守卫的路由清单）+ 1 处 i18n 文案，无认证/密钥/用户输入/外部 API/文件操作面，不改任何生产代码路径。
 
 ## 8. 部署验证
 

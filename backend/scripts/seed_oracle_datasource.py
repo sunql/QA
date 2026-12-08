@@ -31,18 +31,27 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 BACKEND_BASE_URL = os.environ.get("QA_BACKEND_URL", "http://localhost:8000")
 DATASOURCE_NAME = "THBI Oracle"
+#: 只含**不会因账号轮换而失效**的字段。
+#: ⚠️ 连接参数（host/port/service/username）刻意**不放这里**：
+#: 幂等 PUT 若带全量 payload，会把已存在的账号覆盖回写死值（2026-12-08 事故：
+#: 生产账号被改回脚本里的旧账号 ⇒ 每次查询都用错口令撞库）。更新路径只传
+#: password ⇒ 账号/主机永远以库里的既有行为准。
 DATASOURCE_PAYLOAD = {
     "name": DATASOURCE_NAME,
     "type": "oracle",
-    "host": "192.168.205.70",
-    "port": 1521,
-    "databaseName": "X3V71ORA",   # Oracle service_name（_OracleAdapter 走 service_name）
-    "username": "ZJTH",
     "description": "THBI 业务库 Oracle 数据源（schema=THBI，由 SQL 查询引用 THBI.*）",
     "isActive": True,
     "isDefault": False,
     # Oracle 19c 默认支持 FETCH FIRST；写死避免自动探测往返业务库
     "oracleVersion": "19c",
+}
+
+#: **首次创建**时需要的连接参数（env 注入，不硬编码在仓里）。
+_CREATE_ONLY_ENV = {
+    "host": "ORACLE_HOST",
+    "port": "ORACLE_PORT",
+    "databaseName": "ORACLE_SERVICE",
+    "username": "ORACLE_USERNAME",
 }
 
 
@@ -80,9 +89,27 @@ def _curl(method: str, url: str, body: dict | None = None) -> tuple[int, dict]:
     return status, payload
 
 
+def _createOnlyParamsFromEnv() -> dict:
+    """首次创建时的连接参数（env 注入）。缺任一项即退出，不猜。"""
+    out: dict = {}
+    missing: list[str] = []
+    for field, envName in _CREATE_ONLY_ENV.items():
+        value = os.environ.get(envName)
+        if not value:
+            missing.append(f"{field}({envName})")
+            continue
+        out[field] = int(value) if field == "port" else value
+    if missing:
+        sys.exit(
+            "[seed_oracle_datasource] 首次创建缺少连接参数环境变量："
+            + ", ".join(missing)
+            + "。已存在的同名数据源只需 ORACLE_ZJTH_PASSWORD。"
+        )
+    return out
+
+
 def run() -> None:
     password = _passwordFromEnv()
-    payload = {**DATASOURCE_PAYLOAD, "password": password}
 
     # 1) 幂等查重
     status, items = _curl("GET", f"{BACKEND_BASE_URL}/api/v1/datasources")
@@ -93,10 +120,19 @@ def run() -> None:
     # 2) POST 或 PUT
     if existing:
         ds_id = existing["id"]
-        print(f"[seed_oracle_datasource] 已存在 id={ds_id}，更新密码/版本")
-        status, ds = _curl("PUT", f"{BACKEND_BASE_URL}/api/v1/datasources/{ds_id}", payload)
+        # ⚠️ 更新**只传 password**：账号/主机/端口以库里的既有行为准，
+        # 绝不用脚本里的默认值覆盖（账号轮换后覆盖 = 定时撞库炸弹）。
+        print(f"[seed_oracle_datasource] 已存在 id={ds_id}，仅更新密码")
+        status, ds = _curl(
+            "PUT", f"{BACKEND_BASE_URL}/api/v1/datasources/{ds_id}", {"password": password}
+        )
     else:
         print("[seed_oracle_datasource] 不存在，创建")
+        payload = {
+            **DATASOURCE_PAYLOAD,
+            **_createOnlyParamsFromEnv(),
+            "password": password,
+        }
         status, ds = _curl("POST", f"{BACKEND_BASE_URL}/api/v1/datasources", payload)
 
     if status not in (200, 201):

@@ -10,13 +10,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.domain.enums import DataSourceType
-
-
 CREATE_PAYLOAD = {
     "name": "ZJTH-Oracle",
     "type": "oracle",
-    "host": "192.168.205.70",
+    "host": "192.0.2.70",
     "port": 1521,
     "databaseName": "X3V71ORA",
     "username": "ZJTH",
@@ -42,6 +39,34 @@ def _make_payload(name: str = "ds", **overrides) -> dict:
     }
     payload.update(overrides)
     return payload
+
+
+@pytest.fixture(autouse=True)
+def _neverRealOracle(monkeypatch) -> None:
+    """本文件的所有用例**一律不真连**任何 Oracle。
+
+    2026-12-08 事故：create/update 的内部版本探测（`_probeServerVersion`）会真连
+    一次数据源主机。测试 payload 若写了真实生产主机 + 假口令 ⇒ 每用例一次失败
+    登录 ⇒ 连续 10 次把**生产账号**锁死（Oracle 默认策略）⇒ 业务全线 ORA-28000。
+
+    这里用 autouse fixture 把 ``build_adapter`` 整体替换掉 ⇒ 即使将来有人再把
+    payload 的主机改回真实地址，也**连不出去**（第二道保险；第一道是 AST 守卫
+    ``test_no_production_host_in_tests.py`` 禁止测试引用生产主机）。
+    """
+    class _FakeAdapter:
+        async def test(self) -> tuple[bool, str, object | None]:
+            return True, "连接成功", ("19", "0", "0.0.0.0")
+
+        async def execute_read_only(self, sql: str, **kwargs):
+            return []
+
+        async def dispose(self) -> None:
+            pass
+
+    monkeypatch.setattr(
+        "app.services.datasource_service.build_adapter",
+        lambda *a, **kw: _FakeAdapter(),
+    )
 
 
 class TestDataSourceCrud:
@@ -215,7 +240,7 @@ class TestConnectionEndpoint:
             "/api/v1/datasources/test",
             json={
                 "type": "oracle",
-                "host": "192.168.205.70",
+                "host": "192.0.2.70",
                 "port": 1521,
                 "databaseName": "X3V71ORA",
                 "username": "ZJTH",

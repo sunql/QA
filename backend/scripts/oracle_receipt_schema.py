@@ -6,20 +6,50 @@
   PRECEIPT    收货单表
   PRECEIPTD   收货单明细表
 """
-import os
+import asyncio
+import pathlib
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import oracledb
 
-DSN = "192.168.205.70:1521/X3V71ORA"
-USER = "ZJTH"
-# 口令不硬编码：经环境变量注入（可由应用 SECRET_KEY 解密 data_source.password_encrypted 取得）
-PWD = os.environ.get("ORACLE_PASSWORD")
-if not PWD:
-    raise SystemExit("缺少 ORACLE_PASSWORD 环境变量（ZJTH 业务库口令，勿硬编码于脚本）")
+from app.infrastructure.database import getSessionFactory
+from scripts.oracle_conn import loadOracleConnParams
+
+#: 数据源 id（Oracle THBI）。用 --datasource-id 覆盖。
+DEFAULT_DATASOURCE_ID = 1
+
+
+def _datasourceIdFromArgs() -> int:
+    if "--datasource-id" in sys.argv:
+        return int(sys.argv[sys.argv.index("--datasource-id") + 1])
+    return DEFAULT_DATASOURCE_ID
+
+
+async def _openConn():
+    """连接参数**从 data_source 行取**（含解密后的口令）。
+
+    刻意不再硬编码账号、也不从 env 读口令：口令在库里是 Fernet 密文，解密即当前
+    生效值 ⇒ 账号轮换后自动跟上；写死账号 + 手工 export 旧口令 = 用错口令连生产库
+    ⇒ 连续失败登录锁死账号（2026-12-08 事故形态）。
+    """
+    factory = getSessionFactory()
+    async with factory() as session:
+        params = await loadOracleConnParams(session, _datasourceIdFromArgs())
+    return oracledb.connect(
+        user=params.username, password=params.password, dsn=params.dsn
+    )
+
+
+def _connect():
+    """同步入口（脚本主体是同步代码，这里用 asyncio.run 跑一次取参数）。"""
+    return asyncio.run(_openConn())
 
 TABLES = ["YPRECEIPT", "YPRECEIPTD", "PRECEIPT", "PRECEIPTD"]
 
-conn = oracledb.connect(user=USER, password=PWD, dsn=DSN)
+conn = _connect()
 cur = conn.cursor()
 
 out = open("/tmp/receipt_schema.txt", "w", encoding="utf-8")

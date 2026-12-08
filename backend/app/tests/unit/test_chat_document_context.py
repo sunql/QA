@@ -105,7 +105,7 @@ async def test_buildDegradesWhenRetrievalFails(monkeypatch) -> None:
 async def test_buildFormatsEvidenceWhenEnabled(monkeypatch) -> None:
     monkeypatch.setenv(docContext.FLAG_ENV, "1")
 
-    async def _ok(session, user, *, query, topK):
+    async def _ok(session, user, *, query, topK, entityKeys=None):
         return [_evidence("采购询价管理制度", "不少于三家", "DOC-7DF4")]
 
     monkeypatch.setattr(
@@ -185,6 +185,58 @@ async def test_buildForSqlReturnsNoneWhenSqlFlagOff(monkeypatch) -> None:
     )
 
     assert result is None
+
+
+@pytest.mark.asyncio
+async def test_buildForwardsEntityKeysToSearch(monkeypatch) -> None:
+    """G2：本体对象键必须原样传给文档检索（否则关联过滤不生效）。"""
+    monkeypatch.setenv(docContext.FLAG_SQL_ENV, "1")
+    captured: dict = {}
+
+    async def _ok(session, user, *, query, topK, entityKeys=None):
+        captured["entityKeys"] = entityKeys
+        return [_evidence("采购询价管理制度", "不少于三家", "DOC-7DF4")]
+
+    monkeypatch.setattr(
+        "app.services.knowledge.document_search.searchProcurementDocuments", _ok
+    )
+
+    result = await docContext.buildDocumentContext(
+        session=None,
+        user=SimpleNamespace(),
+        question="询价几家",
+        forSql=True,
+        entityKeys=["ONTOLOGY_CLASS:DIM_SUPPLIER"],
+    )
+
+    assert result is not None
+    assert captured["entityKeys"] == ["ONTOLOGY_CLASS:DIM_SUPPLIER"]
+
+
+@pytest.mark.asyncio
+async def test_buildPassesNoFilterWhenEntityKeysEmpty(monkeypatch) -> None:
+    """空列表 ⇒ None（不做对象过滤，行为与未接线逐字一致）。"""
+    monkeypatch.setenv(docContext.FLAG_SQL_ENV, "1")
+    captured: dict = {}
+
+    async def _ok(session, user, *, query, topK, entityKeys=None):
+        captured["entityKeys"] = entityKeys
+        return [_evidence("采购询价管理制度", "不少于三家", "DOC-7DF4")]
+
+    monkeypatch.setattr(
+        "app.services.knowledge.document_search.searchProcurementDocuments", _ok
+    )
+
+    result = await docContext.buildDocumentContext(
+        session=None,
+        user=SimpleNamespace(),
+        question="询价几家",
+        forSql=True,
+        entityKeys=[],
+    )
+
+    assert result is not None
+    assert captured["entityKeys"] is None
 
 
 def test_planPromptCarriesDocumentContext() -> None:

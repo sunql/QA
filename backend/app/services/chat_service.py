@@ -400,6 +400,8 @@ async def _documentContextForPlan(
     user: CurrentUser | None,
     sub_question: str | None,
     question: str,
+    *,
+    entityKeys: list[str] | None = None,
 ) -> str | None:
     """P2：计划阶段口径注入（**失败隔离**：增强项不许打挂问答）。"""
     if user is None:
@@ -408,7 +410,11 @@ async def _documentContextForPlan(
         from app.services.chat_document_context import buildDocumentContext
 
         return await buildDocumentContext(
-            session, user, sub_question or question, forSql=True
+            session,
+            user,
+            sub_question or question,
+            forSql=True,
+            entityKeys=entityKeys,
         )
     except Exception:  # noqa: BLE001 —— 文档口径是增强项
         logger.warning("文档口径注入失败（忽略，不影响 SQL 生成）", exc_info=True)
@@ -1289,8 +1295,13 @@ class ChatService(
         # P2：SQL/计划阶段可选注入口径（**独立开关** CHAT_DOC_CONTEXT_SQL，默认关）。
         # 只在计划阶段注入：它决定选类/聚合/分组，口径在这里最有用；
         # SQL 阶段沿用计划结果，不重复注入（省 token，也避免两处口径不一致）。
+        # 按本体对象定位文档（G2）：召回的类/属性/指标 ⇒ entityKeys。
+        # 用原始问题（`question` 在此处可能已被 wrapUntrusted 包裹），子问题优先。
+        entityKeys = await self._buildEntityKeysFromRecall(
+            session, pc, sub_question or dto.question,
+        )
         planDocumentContext = await _documentContextForPlan(
-            session, user, sub_question, dto.question
+            session, user, sub_question, dto.question, entityKeys=entityKeys
         )
         (planResult, sqlResult), sqlConfig, (wastedPt, wastedCt) = await self._callWithFallback(
             session, dto.sessionId, pc.configs, pc.selected, "nl2sql",
@@ -1618,6 +1629,71 @@ class ChatService(
                 for hit in hits
             )
         return scored
+
+    async def _buildEntityKeysFromRecall(
+        self,
+        session: AsyncSession,
+        pc: _PipelineContext,
+        question: str,
+    ) -> list[str]:
+        """召回的本体对象 ⇒ entityKeys（"TYPE:KEY" 大写形态）。
+
+        类名直接取自 ``pc.classes``（原始 ``OntologyClass``）；property / metric
+        的按需召回只有 id，按 id 反查名称后再拼键。
+
+        只在计划阶段文档注入开关打开时构造：``entityKeys`` 的唯一消费方是
+        ``_documentContextForPlan``（``forSql=True``），开关关时构造纯属白花
+        embedding + Milvus 检索。失败隔离：任何异常 ⇒ warning + 空列表，
+        不阻断问答（增强项，同 ``_documentContextForPlan`` 语义）。
+        """
+        from app.services.chat_document_context import chatDocContextSqlEnabled
+        from app.services.knowledge_entity_keys import entityKeysFromRecall
+
+        if not chatDocContextSqlEnabled():
+            return []
+        try:
+            # pc.classes 是原始 OntologyClass 对象（class_name 非空约束在 DB 侧）。
+            classNames = [
+                str(c.class_name or "").strip()
+                for c in pc.classes
+                if c.class_name
+            ]
+            scoredExtra = await self._recallExtraOntologyScores(
+                session, question, {"property", "metric"},
+            )
+            metricIds = [s.id for s in scoredExtra if s.type == "metric"]
+            propIds = [s.id for s in scoredExtra if s.type == "property"]
+
+            metricNames: list[str] = []
+            if metricIds:
+                rows = (await session.execute(
+                    select(OntologyMetric.metric_name).where(
+                        OntologyMetric.id.in_(metricIds)
+                    )
+                )).scalars().all()
+                metricNames = [str(n) for n in rows if n]
+
+            propKeys: list[str] = []
+            if propIds:
+                from app.domain.models import OntologyProperty
+
+                rows = (await session.execute(
+                    select(OntologyClass.class_name, OntologyProperty.property_name)
+                    .join(OntologyProperty, OntologyProperty.class_id == OntologyClass.id)
+                    .where(OntologyProperty.id.in_(propIds))
+                )).all()
+                propKeys = [
+                    f"{className}.{propertyName}"
+                    for className, propertyName in rows
+                    if className and propertyName
+                ]
+
+            return entityKeysFromRecall(classNames, metricNames, propKeys)
+        except Exception:
+            logger.warning(
+                "entityKeys 构造失败（忽略，不影响问答）: %s", question, exc_info=True
+            )
+            return []
 
     async def _getWikiExtraRecallTopK(self, session: AsyncSession) -> int:
         """读 WIKI_LINK_EXTRA_RECALL_TOPK；缺失或非法 → 默认 10。"""

@@ -1430,6 +1430,9 @@ class Test多步口径传递:
                     plan=SimpleNamespace(isUnanswerable=False, selectedClasses=[]),
                     promptTokens=1, completionTokens=1, wasted=(0, 0), cachedTokens=None,
                     sqlConfig=None, semanticReleaseId=_RELEASE_A,
+                    # 批 4 Task 4.1：_executeDataStep 会把 outcome 的文档依据透传给
+                    # 回灌重试 ⇒ 生产 `_SqlOutcome` 有此字段，stub 必须同步。
+                    documentContext=None,
                 )
 
             async def _runQueryWithRetry(self, *args, **kwargs):
@@ -1497,6 +1500,8 @@ class Test多步口径传递:
                     plan=SimpleNamespace(isUnanswerable=True, selectedClasses=[]),
                     promptTokens=1, completionTokens=1, wasted=(0, 0), cachedTokens=None,
                     sqlConfig=None, semanticReleaseId=None, pinInvalidated=True,
+                    # 批 4 Task 4.1：与生产 `_SqlOutcome` 字段同步（本分支不读，仍补齐）。
+                    documentContext=None,
                 )
 
             async def _runQueryWithRetry(self, *args, **kwargs):

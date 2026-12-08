@@ -245,8 +245,59 @@
 }
 
 .navItemRow {
+  position: relative;
   margin: 0;
   padding: 0;
+}
+
+/* 有收藏按钮的行给右侧留出空间，避免文字与 ☆ 重叠。 */
+.navItemRowWithFavorite .navItem {
+  padding-inline-end: 40px;
+}
+
+/* 收藏 ☆：默认透明，行 hover / 行内键盘焦点时显现；已收藏常显。
+ * 用 opacity 而不是 display/visibility —— 元素仍在 Tab 序里，键盘可达。 */
+.navItemFavorite {
+  position: absolute;
+  inset-inline-end: 6px;
+  top: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  transform: translateY(-50%);
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--nav-text);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  transition:
+    opacity var(--motion-fast) var(--motion-easing),
+    color var(--motion-fast) var(--motion-easing);
+}
+
+.navItemRow:hover .navItemFavorite,
+.navItemRow:focus-within .navItemFavorite,
+.navItemFavorite:focus-visible {
+  opacity: 1;
+}
+
+.navItemFavorite:hover,
+.navItemFavoriteActive {
+  color: var(--nav-text-active);
+  opacity: 1;
+}
+
+/* 触屏没有 hover 态：常显 ☆，否则用户看不到收藏入口。 */
+@media (hover: none) {
+  .navItemFavorite {
+    opacity: 1;
+  }
 }
 
 .navItem {

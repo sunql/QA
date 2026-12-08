@@ -11,6 +11,8 @@ interface NavGroupProps {
   section: MenuSection;
   expanded: boolean;
   activeItemCode: string | null;
+  favoriteCodes?: readonly string[];
+  onToggleFavorite?: (code: string) => void;
   onToggle: (sectionCode: string) => void;
   onNavigate: (path: string) => void;
 }
@@ -23,6 +25,8 @@ export default function NavGroup({
   section,
   expanded,
   activeItemCode,
+  favoriteCodes = [],
+  onToggleFavorite,
   onToggle,
   onNavigate,
 }: NavGroupProps) {
@@ -65,6 +69,8 @@ export default function NavGroup({
               item={child}
               isActive={isItemActive(child, activeItemCode)}
               onNavigate={onNavigate}
+              isFavorite={favoriteCodes.includes(child.code)}
+              onToggleFavorite={onToggleFavorite}
             />
           ))}
         </ul>

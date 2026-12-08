@@ -9,7 +9,7 @@ import { Card } from "antd";
 import { useTranslation } from "../../i18n";
 import styles from "../../pages/HomeDashboardPage.module.css";
 import type { HomeApprovals } from "../../types/home";
-import { formatDueLabel } from "./homeFormat";
+import { formatDueLabel, renderHomeText } from "./homeFormat";
 
 interface HomeApprovalsCardProps {
   approvals: HomeApprovals;
@@ -41,7 +41,7 @@ export default function HomeApprovalsCard({
                     {item.title}
                   </a>
                   <span className={styles.approvalDue}>
-                    {formatDueLabel(item.dueAt)}
+                    {renderHomeText(formatDueLabel(item.dueAt), t)}
                   </span>
                 </li>
               ))}

@@ -14,7 +14,6 @@ import { Button, Col, Row, message } from "antd";
 import {
   fetchHomeCopilotCards,
   fetchHomeOverview,
-  saveHomeFavorites,
 } from "../api/home";
 import HomeApprovalsCard from "../components/home/HomeApprovalsCard";
 import HomeCopilotCards from "../components/home/HomeCopilotCards";
@@ -23,6 +22,7 @@ import HomeGreetingBar from "../components/home/HomeGreetingBar";
 import HomeMetricsRow from "../components/home/HomeMetricsRow";
 import HomeOntologyAssetsCard from "../components/home/HomeOntologyAssetsCard";
 import HomeRecentQuestionsCard from "../components/home/HomeRecentQuestionsCard";
+import { useHomeFavorites } from "../hooks/useHomeFavorites";
 import { useMenuConfig } from "../hooks/useMenuConfig";
 import { useTranslation } from "../i18n";
 import { flattenMenuItems } from "../navigation/navigationAdapter";
@@ -43,6 +43,14 @@ export default function HomeDashboardPage(): JSX.Element {
 
   const [overview, setOverview] = useState<HomeOverview | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  // 收藏与侧栏 ☆ 共用同一 store：overview 的首份快照作为初始值注入，
+  // 任一处的切换都会同步两处（T9）。
+  const {
+    codes: favoriteCodes,
+    loaded: favoritesLoaded,
+    setCodes: setFavoriteCodes,
+    toggle: toggleFavorite,
+  } = useHomeFavorites();
   const [cards, setCards] = useState<HomeCopilotCard[]>([]);
   const [cardsLoading, setCardsLoading] = useState(true);
   const [cardsError, setCardsError] = useState<string | null>(null);
@@ -60,6 +68,12 @@ export default function HomeDashboardPage(): JSX.Element {
   useEffect(() => {
     void loadOverview();
   }, [loadOverview]);
+
+  // overview 是首页收藏的权威首份快照（与 GET /home/favorites 同口径）：
+  // 成功后注入共享 store；后续切换只更新 store，不回写 overview。
+  useEffect(() => {
+    if (overview) setFavoriteCodes(overview.favorites);
+  }, [overview, setFavoriteCodes]);
 
   useEffect(() => {
     let cancelled = false;
@@ -86,22 +100,15 @@ export default function HomeDashboardPage(): JSX.Element {
 
   const handleToggleFavorite = useCallback(
     async (code: string): Promise<void> => {
-      const current = overview?.favorites ?? [];
-      const next = current.includes(code)
-        ? current.filter((item) => item !== code)
-        : [...current, code];
       try {
-        const saved = await saveHomeFavorites(next);
-        setOverview((previous) =>
-          previous ? { ...previous, favorites: saved } : previous,
-        );
+        await toggleFavorite(code);
       } catch (error) {
         message.error(
           `${t("home.favorites.saveError")} ${toErrorMessage(error)}`,
         );
       }
     },
-    [overview, t],
+    [toggleFavorite, t],
   );
 
   if (loadError) {
@@ -128,7 +135,7 @@ export default function HomeDashboardPage(): JSX.Element {
       <Row gutter={[16, 16]}>
         <Col xs={24} lg={12}>
           <HomeFavoritesCard
-            codes={overview.favorites}
+            codes={favoritesLoaded ? favoriteCodes : overview.favorites}
             menuItems={menuItems}
             onToggle={(code) => void handleToggleFavorite(code)}
           />

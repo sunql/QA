@@ -6,7 +6,7 @@ import { Card, Tag } from "antd";
 import { useTranslation } from "../../i18n";
 import styles from "../../pages/HomeDashboardPage.module.css";
 import type { HomeRecentQuestion } from "../../types/home";
-import { formatRelativeTime } from "./homeFormat";
+import { formatRelativeTime, renderHomeText } from "./homeFormat";
 
 const SOURCE_LABEL_KEYS: Readonly<Record<string, string>> = {
   CHAT: "home.recent.source.chat",
@@ -44,7 +44,7 @@ export default function HomeRecentQuestionsCard({
                 </a>
                 <div className={styles.recentMeta}>
                   <Tag>{sourceLabel(item.source)}</Tag>
-                  <span>{formatRelativeTime(item.askedAt)}</span>
+                  <span>{renderHomeText(formatRelativeTime(item.askedAt), t)}</span>
                 </div>
               </li>
             ))}

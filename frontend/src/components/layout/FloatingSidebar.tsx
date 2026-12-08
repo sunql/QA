@@ -28,6 +28,8 @@ interface FloatingSidebarProps {
   error: string | null;
   activeSection: MenuSection | null;
   activeItem: MenuItem | null;
+  favoriteCodes?: readonly string[];
+  onToggleFavorite?: (code: string) => void;
   onRetry: () => void;
   onNavigate: (path: string) => void;
 }
@@ -40,6 +42,8 @@ export default function FloatingSidebar({
   error,
   activeSection,
   activeItem,
+  favoriteCodes,
+  onToggleFavorite,
   onRetry,
   onNavigate,
 }: FloatingSidebarProps) {
@@ -204,6 +208,8 @@ export default function FloatingSidebar({
     error,
     activeItemCode,
     expandedCodes,
+    favoriteCodes,
+    onToggleFavorite,
     onToggleSection: handleToggleSection,
     onNavigate: handleNavigate,
     onRetry,

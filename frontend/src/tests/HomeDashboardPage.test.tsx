@@ -11,6 +11,7 @@ import zhCN from "antd/locale/zh_CN";
 
 import type { HomeCopilotCard, HomeOverview } from "../types/home";
 import type { MenuSection } from "../types/menuConfig";
+import { useHomeFavoritesStore } from "../stores/homeFavoritesStore";
 
 const homeApiMock = vi.hoisted(() => ({
   fetchHomeOverview: vi.fn(),
@@ -195,6 +196,8 @@ async function waitForDashboard(): Promise<void> {
 describe("HomeDashboardPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // 收藏 store 是模块级共享状态：每个用例从干净状态开始，避免串用例。
+    useHomeFavoritesStore.getState().reset();
     menuHookMock.useMenuConfig.mockReturnValue({
       config: null,
       sections: SECTIONS,

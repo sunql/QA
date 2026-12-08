@@ -1654,6 +1654,8 @@ export const enUS = {
       username: "Username",
       isDefault: "Default",
       status: "Status",
+      visibleRoles: "Visible roles",
+      everyone: "Everyone",
       actions: "Actions",
       default: "Default"
     },
@@ -1673,7 +1675,8 @@ export const enUS = {
       username: "Username",
       password: "Password",
       passwordKeep: "Password (leave blank to keep unchanged)",
-      description: "Description"
+      description: "Description",
+      visibleRoles: "Visible roles"
     },
     placeholders: {
       name: "e.g. ZJTH-Oracle / RuoYi-MySQL",
@@ -1682,8 +1685,10 @@ export const enUS = {
       oracleVersion: "Leave blank for 12c+ (FETCH FIRST)",
       password: "Connection password",
       passwordKeep: "Leave blank to keep unchanged",
-      description: "Optional"
+      description: "Optional",
+      visibleRoles: "Leave empty for everyone"
     },
+    visibleRolesHint: "Leave empty to make it visible to everyone; when set, only the selected roles can see it (admins always see every data source).",
     tooltips: {
       oracleVersion: "Determines pagination syntax: 11g and below use ROWNUM, 12c and above use FETCH FIRST. Defaults to 12c+ if not selected."
     },
@@ -4319,6 +4324,16 @@ export const enUS = {
       addFavorite: "Add favorite",
       removeFavorite: "Remove {name} from favorites",
       saveError: "Failed to save favorites. Please retry.",
+    },
+    format: {
+      unknown: "—",
+      today: "Today",
+      yesterday: "Yesterday",
+      daysAgo: "{n} days ago",
+      noDueDate: "No deadline",
+      dueInDays: "{n} days left",
+      dueToday: "Due today",
+      overdueDays: "Overdue by {n} days",
     },
     approvals: {
       empty: "No pending approvals",

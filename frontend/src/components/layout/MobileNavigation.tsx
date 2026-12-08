@@ -16,6 +16,8 @@ interface MobileNavigationProps {
   error: string | null;
   activeSection: MenuSection | null;
   activeItem: MenuItem | null;
+  favoriteCodes?: readonly string[];
+  onToggleFavorite?: (code: string) => void;
   onRetry: () => void;
   onNavigate: (path: string) => void;
 }
@@ -26,6 +28,8 @@ export default function MobileNavigation({
   error,
   activeSection,
   activeItem,
+  favoriteCodes,
+  onToggleFavorite,
   onRetry,
   onNavigate,
 }: MobileNavigationProps) {
@@ -77,6 +81,8 @@ export default function MobileNavigation({
           error={error}
           activeItemCode={activeItem?.code ?? null}
           expandedCodes={expandedCodes}
+          favoriteCodes={favoriteCodes}
+          onToggleFavorite={onToggleFavorite}
           onToggleSection={handleToggleSection}
           onNavigate={onNavigate}
           onRetry={onRetry}

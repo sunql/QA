@@ -1657,6 +1657,8 @@ export const zhCN = {
       username: "用户名",
       isDefault: "默认",
       status: "状态",
+      visibleRoles: "可见角色",
+      everyone: "全员可见",
       actions: "操作",
       default: "默认"
     },
@@ -1676,7 +1678,8 @@ export const zhCN = {
       username: "用户名",
       password: "密码",
       passwordKeep: "密码（留空表示不修改）",
-      description: "描述"
+      description: "描述",
+      visibleRoles: "可见角色"
     },
     placeholders: {
       name: "如 ZJTH-Oracle / RuoYi-MySQL",
@@ -1685,8 +1688,10 @@ export const zhCN = {
       oracleVersion: "不选默认 12c+（FETCH FIRST）",
       password: "连接密码",
       passwordKeep: "留空表示不修改",
-      description: "可选"
+      description: "可选",
+      visibleRoles: "不选 = 全员可见"
     },
+    visibleRolesHint: "留空表示全员可见；配置后仅所选角色可见（管理员始终可见全部数据源）。",
     tooltips: {
       oracleVersion: "决定分页语法：11g 及以下用 ROWNUM，12c 及以上用 FETCH FIRST。不选默认按 12c+ 处理。"
     },
@@ -4323,6 +4328,16 @@ export const zhCN = {
       addFavorite: "添加常用功能",
       removeFavorite: "取消收藏 {name}",
       saveError: "收藏保存失败，请重试。",
+    },
+    format: {
+      unknown: "—",
+      today: "今天",
+      yesterday: "昨天",
+      daysAgo: "{n} 天前",
+      noDueDate: "无期限",
+      dueInDays: "剩 {n} 天",
+      dueToday: "今天到期",
+      overdueDays: "已逾期 {n} 天",
     },
     approvals: {
       empty: "暂无待办",

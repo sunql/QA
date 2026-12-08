@@ -15,6 +15,8 @@ export interface SecondaryNavProps {
   error: string | null;
   activeItemCode: string | null;
   expandedCodes: readonly string[];
+  favoriteCodes?: readonly string[];
+  onToggleFavorite?: (code: string) => void;
   onToggleSection: (sectionCode: string) => void;
   onNavigate: (path: string) => void;
   onRetry: () => void;
@@ -27,6 +29,8 @@ export default function SecondaryNav({
   error,
   activeItemCode,
   expandedCodes,
+  favoriteCodes,
+  onToggleFavorite,
   onToggleSection,
   onNavigate,
   onRetry,
@@ -71,6 +75,8 @@ export default function SecondaryNav({
               section={section}
               expanded={expandedCodes.includes(section.code)}
               activeItemCode={activeItemCode}
+              favoriteCodes={favoriteCodes}
+              onToggleFavorite={onToggleFavorite}
               onToggle={onToggleSection}
               onNavigate={onNavigate}
             />

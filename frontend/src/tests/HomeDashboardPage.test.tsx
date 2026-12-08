@@ -296,6 +296,21 @@ describe("HomeDashboardPage", () => {
     const card = screen.getByTestId("home-approvals-card");
     expect(card).toHaveTextContent("需使用正式账号查看");
     expect(card).not.toHaveTextContent("暂无待办");
+    // 指标卡与待办块联动降级：待办数显示「—」，不用 0 冒充（终审 MINOR-4）。
+    expect(screen.getByTestId("home-metrics-row")).toHaveTextContent("—");
+  });
+
+  it("Copilot scope=ALL ⇒ 显示「全部数据」范围标签（终审 MINOR-3）", async () => {
+    homeApiMock.fetchHomeCopilotCards.mockResolvedValue({
+      cards: [makeCopilotCard({ scope: "ALL", scopeLabel: "全部数据" })],
+    });
+    renderPage();
+    await waitForDashboard();
+    await waitFor(() => {
+      expect(screen.getByTestId("home-copilot-cards")).toHaveTextContent(
+        "全部数据",
+      );
+    });
   });
 
   it("Copilot scope=NONE ⇒ 引导文案，不渲染空表", async () => {

@@ -169,6 +169,11 @@
   可见范围」本身；若产品要「已可见 / 总量」两栏需补字段。
 - **T8 测试覆盖缺口三条**（审查 MINOR-5，当前未补）：`approvals.available=true & items=[]`、
   copilot 卡 `scope=ALL` 的页面渲染、收藏保存失败的页面回退。
+- **催货单受益人归属字段缺失（终审 IMPORTANT-2 挂账）**：催货单仅 admin 可建
+  （`procurement_chase.py` 的 `Depends(requireAdmin)`）⇒ `created_by` 恒为 admin ⇒ 到货跟踪卡
+  的生产现状是「普通用户恒 `scope=NONE`、admin 恒 `ALL`」。`MY_CHASE_DRAFTS` 分支逻辑已用
+  直接造归属行的测试验证并**保留**，等催货单「受益人归属模型」（新增 `owner_user_id` /
+  `assignee` 等受益字段）另批落地后自然生效。
 
 ## 7. 影响面
 
@@ -189,6 +194,9 @@
 5. 待办：只返回 `matchesHolder` 命中的任务；未实名 ⇒ `available=false` 降级不报错。
 6. 近期提问：不含其他用户（Copilot 与 chat 两源都验）；`user_id IS NULL` 公共区可见。
 7. 到货跟踪卡：采购员 `scope=MY_CHASE_DRAFTS`、admin `scope=ALL`、无催货单 `NONE`（不查库）。
+   ⚠️ **分支逻辑已测（归属行直接造数），生产生效待归属模型**：催货单仅 admin 可建 ⇒
+   `created_by` 恒为 admin ⇒ 普通用户生产现状恒 `NONE`；`MY_CHASE_DRAFTS` 分支保留至
+   催货单受益人字段（`owner_user_id` / `assignee`）另批落地。
 8. 质量问题两类分别断言（DQ 违规数 / `workbook_issue` OPEN 数）。
 9. 前端：侧栏 ☆ 可收藏；首页 7 块渲染；空态不报错；`/` 跳 `/home`。
 10. 回归：ops-dashboard / chat / documents / procurement copilot 不回归。

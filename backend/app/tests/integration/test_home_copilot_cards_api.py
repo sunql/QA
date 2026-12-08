@@ -183,6 +183,9 @@ async def test_copilot_cards_uses_own_chase_drafts_scope(
     card = response.json()["cards"][0]
     assert card["scope"] == "MY_CHASE_DRAFTS"
     assert card["scopeLabel"] == "我的催货单范围"
+    # 合计取 scoped bySupplier 聚合（该行 notArrivedOrders=3），**不是**全量 summary 的 7；
+    # 合计到达率不可得 ⇒ None。
+    assert card["total"] == {"overdueCount": 3, "arrivalRate": None}
     assert stubLoader["kwargs"]["supplierKeys"] == ("Q1630",)
 
 

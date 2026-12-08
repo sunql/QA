@@ -30,7 +30,8 @@
   也取它）。**不得**把「未归属 + 各行之和」当合计：同名物理表跨数据源时（生产实证 THBI / ZJTH
   都有 `PRECEIPT`）同一个类被多行各记一次 ⇒ `Σrows` 可 **≥** `totals`。也**不得**用三者之差
   反推任何不可见数据源的信息。
-- 未归属桶 KPI = 全库 KPI − Σ(所有存在数据源的 KPI)（落进去的是 `datasource_id IS NULL` 那一组）。
+- 未归属桶 KPI = 全库 KPI − Σ(所有存在 ds 的 KPI)（含 `datasource_id IS NULL` 组与
+  指向已删数据源的存量组）。
 
 ### ⚠️ 到货跟踪卡：`arrivalRate` 是百分数
 
@@ -41,6 +42,12 @@
 - `ALL`：admin（全量，不加供应商过滤）；
 - `MY_CHASE_DRAFTS`：普通用户且有催货单（`created_by = 本人` 的供应商集合 → `supplierKeys`）；
 - `NONE`：普通用户无催货单 ⇒ **不查数据源**，卡片显示引导文案。
+
+> ⚠️ **生产现状（2026-12-08 终审发现）**：催货单仅 admin 可建（`procurement_chase.py`
+> 的 `Depends(requireAdmin)`）⇒ `procurement_chase_draft.created_by` 恒为 admin ⇒ 非 admin
+> 用户没有归属行，生产上恒 `scope=NONE`；admin 恒 `ALL`。`MY_CHASE_DRAFTS` 分支逻辑本身
+> 正确（已用直接造归属行的测试验证），**保留**至催货单「受益人归属模型」（`owner_user_id`
+> / `assignee` 等受益字段）另批落地后自然生效。
 
 ### ⚠️ 收藏：默认组 + 哨兵清空
 

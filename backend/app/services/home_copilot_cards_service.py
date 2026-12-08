@@ -125,26 +125,44 @@ def mapOverviewToCard(
     ``summary.notArrivedOrders`` → ``total.overdueCount``；
     ``bySupplier[].supplierCode/supplierName/orderArrivalRate/notArrivedOrders``
     → ``summary[].supplierCode/supplierName/arrivalRate/overdueCount``。
+
+    ⚠️ **合计口径按 scope 分流**（2026-12-08 终审 IMPORTANT-3）：``summary`` SQL
+    **不接受 supplierKeys**，恒为全量；只有 ``bySupplier`` 应用了供应商过滤。
+
+    - ``scope == ALL``（admin）⇒ 合计直接取全量 ``summary``（与展示范围一致）；
+    - ``scope == MY_CHASE_DRAFTS``（我的催货单范围）⇒ 合计**必须**由 ``bySupplier``
+      聚合（``overdueCount = Σ notArrivedOrders``），否则「我的范围」标题下会显示
+      **全公司**数字（跨范围泄露 + 误导）。
+      ``arrivalRate`` 置 ``None``：各行到达率的分母（订单数）未下发，按平均/加权
+      都不可得 ⇒ 不臆造一个伪合计率（仓规：分母 0 / 不可得 ⇒ None，前端显示「—」）。
     """
     rawSummary = overview.get("summary", {}) or {}
+    supplierSummaries = [
+        {
+            "supplierCode": str(item.get("supplierCode") or ""),
+            "supplierName": item.get("supplierName"),
+            "arrivalRate": item.get("orderArrivalRate"),
+            "overdueCount": int(item.get("notArrivedOrders", 0) or 0),
+        }
+        for item in (overview.get("bySupplier", []) or [])
+    ]
+    if scope == SCOPE_MY_CHASE_DRAFTS:
+        total = {
+            "overdueCount": sum(item["overdueCount"] for item in supplierSummaries),
+            "arrivalRate": None,
+        }
+    else:
+        total = {
+            "overdueCount": int(rawSummary.get("notArrivedOrders", 0) or 0),
+            "arrivalRate": rawSummary.get("orderArrivalRate"),
+        }
     card: dict[str, Any] = {
         "type": CARD_TYPE_DELIVERY_TRACKING,
         "title": CARD_TITLE_DELIVERY_TRACKING,
         "scope": scope,
         "scopeLabel": SCOPE_LABELS.get(scope, scope),
-        "summary": [
-            {
-                "supplierCode": str(item.get("supplierCode") or ""),
-                "supplierName": item.get("supplierName"),
-                "arrivalRate": item.get("orderArrivalRate"),
-                "overdueCount": int(item.get("notArrivedOrders", 0) or 0),
-            }
-            for item in (overview.get("bySupplier", []) or [])
-        ],
-        "total": {
-            "overdueCount": int(rawSummary.get("notArrivedOrders", 0) or 0),
-            "arrivalRate": rawSummary.get("orderArrivalRate"),
-        },
+        "summary": supplierSummaries,
+        "total": total,
         "asOf": asOf,
         "error": None,
     }
@@ -192,17 +210,18 @@ async def collectDeliveryTrackingCard(
         card = mapOverviewToCard({}, scope=scope, asOf=asOf)
         card["error"] = f"数据源不可用：{str(exc)[:200]}"
         return card
+    card = mapOverviewToCard(overview, scope=scope, asOf=asOf)
     _warnOnSupplierKeyMismatch(
-        overview,
+        card,
         scope=scope,
         supplierKeys=tuple(scopeInfo["supplierKeys"]),
         userId=userId,
     )
-    return mapOverviewToCard(overview, scope=scope, asOf=asOf)
+    return card
 
 
 def _warnOnSupplierKeyMismatch(
-    overview: Mapping[str, Any],
+    card: Mapping[str, Any],
     *,
     scope: str,
     supplierKeys: tuple[str, ...],
@@ -210,17 +229,16 @@ def _warnOnSupplierKeyMismatch(
 ) -> None:
     """催货单供应商码与到货跟踪的 ``SUPPLIER_CODE`` 疑失配 ⇒ 记 warning（只加日志）。
 
-    当 ``scope == MY_CHASE_DRAFTS``（确实传了供应商过滤）却查回 ``totalOrders == 0``
-    且 ``bySupplier`` 为空时，多半是 ``procurement_chase_draft.supplier_code`` 与
-    到货跟踪数据源的 ``SUPPLIER_CODE`` 编码体系不一致（非「该用户真的没有到货单」）。
+    判定用**聚合后**的 ``card.total.overdueCount == 0``（scoped 场景才有意义）：
+    旧实现看全量 ``summary.totalOrders``，它不受 supplierKeys 过滤 ⇒ 只要全库有单
+    就几乎永不触发，失配线索实际失效。``total`` 在 ``MY_CHASE_DRAFTS`` 下由
+    ``bySupplier`` 聚合而来 ⇒ 为 0 说明过滤后确实没有未到货订单，值得排障。
     不改变卡片返回值，只为排障留下可检索的线索。
     """
     if scope != SCOPE_MY_CHASE_DRAFTS or not supplierKeys:
         return
-    summary = overview.get("summary", {}) or {}
-    totalOrders = int(summary.get("totalOrders", 0) or 0)
-    bySupplier = overview.get("bySupplier", []) or []
-    if totalOrders == 0 and not bySupplier:
+    total = card.get("total", {}) or {}
+    if int(total.get("overdueCount", 0) or 0) == 0:
         logger.warning(
             "催货单供应商码与到货跟踪 SUPPLIER_CODE 可能失配（用户=%s，供应商码=%s）",
             userId,

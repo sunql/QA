@@ -11,10 +11,13 @@ import MetricCard from "../common/MetricCard";
 
 interface HomeMetricsRowProps {
   metrics: HomeMetrics;
+  /** 待办块是否可用（`approvals.available`）；false ⇒ 待办数显示「—」而非 0。 */
+  approvalsAvailable: boolean;
 }
 
 export default function HomeMetricsRow({
   metrics,
+  approvalsAvailable,
 }: HomeMetricsRowProps): JSX.Element {
   const { t } = useTranslation();
 
@@ -27,9 +30,15 @@ export default function HomeMetricsRow({
     },
     {
       key: "pendingApproval",
-      value: metrics.pendingApprovalCount,
+      // 待办块降级（未实名 / DB 失败）⇒ 指标卡与待办块联动，显示「—」而非 0
+      // （0 会被误读成「确实没有待办」）。2026-12-08 终审 MINOR-4。
+      value: approvalsAvailable ? metrics.pendingApprovalCount : "—",
       label: t("home.metrics.pendingApproval"),
-      status: metrics.pendingApprovalCount > 0 ? ("warning" as const) : ("success" as const),
+      status: !approvalsAvailable
+        ? ("offline" as const)
+        : metrics.pendingApprovalCount > 0
+          ? ("warning" as const)
+          : ("success" as const),
     },
     {
       key: "qualityIssues",

@@ -131,6 +131,42 @@ class TestDataSourceVisibleRoles:
         assert resp.json()["visibleRoles"] is None
         assert await _readColumn(dbSession, dsId) is None
 
+    async def test_update_with_explicit_null_clears_to_null(self, client, dbSession) -> None:
+        """显式 ``null``（前端「清空选择」同款 payload）⇒ 库列变 NULL（全员可见）。
+
+        2026-12-08 终审 IMPORTANT-1：update 循环曾把显式 null 当成「不修改」跳过，
+        前端永远恢复不了「全员可见」。``exclude_unset`` 仍区分「未传」（不更新）。
+        """
+        created = await client.post(
+            "/api/v1/datasources",
+            json=_make_payload("DS-VR-NULL-UPDATE", visibleRoles=["admin"]),
+        )
+        dsId = created.json()["id"]
+        assert await _readColumn(dbSession, dsId) == "admin"
+
+        resp = await client.put(
+            f"/api/v1/datasources/{dsId}",
+            json={"visibleRoles": None},
+        )
+        assert resp.status_code == 200, resp.text
+        assert resp.json()["visibleRoles"] is None
+        assert await _readColumn(dbSession, dsId) is None
+
+    async def test_update_without_visible_roles_keeps_existing(self, client, dbSession) -> None:
+        """不传该字段 ⇒ 存量值不变（``exclude_unset`` 语义，防豁免集扩大误伤）。"""
+        created = await client.post(
+            "/api/v1/datasources",
+            json=_make_payload("DS-VR-KEEP-UPDATE", visibleRoles=["admin"]),
+        )
+        dsId = created.json()["id"]
+
+        resp = await client.put(
+            f"/api/v1/datasources/{dsId}",
+            json={"description": "只改描述"},
+        )
+        assert resp.status_code == 200, resp.text
+        assert await _readColumn(dbSession, dsId) == "admin"
+
     async def test_create_without_visible_roles_stores_null(self, client, dbSession) -> None:
         """不传该字段 ⇒ NULL（存量行零改动，向后兼容）。"""
         created = await client.post(

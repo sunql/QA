@@ -104,18 +104,18 @@
                                     // 「不绑定任何存在数据源」的类，且各行之和可能 > 合计
                                     // （同名物理表跨 ds 时一类被多行计）⇒ 展示用 totals
   },
-  "approvals": {                   // 待办明细（最多 5 条）
+  "approvals": {                   // 待办块（最多 5 条明细）
     "items": [
       { "id": 12, "title": "合同审批 A-102", "dueAt": "2026-12-09T10:00:00Z",
         "linkUrl": "/workflow/approvals", "type": "APPROVAL" }
-    ]
+    ],
+    "total": 5,                    // 命中待办总数（items 只截取前 5 条）
+    "available": true              // false = 用户未实名 / 待办块降级，不是「没有待办」
   },
-  "recentQuestions": {
-    "items": [
-      { "source": "COPILOT", "question": "某供应商逾期交货怎样扣款？",
-        "conversationId": "...", "linkUrl": "/procurement/copilot", "askedAt": "..." }
-    ]
-  },
+  "recentQuestions": [             // 裸数组（按 askedAt 倒序）
+    { "source": "COPILOT", "question": "某供应商逾期交货怎样扣款？",
+      "conversationId": "...", "linkUrl": "/procurement/copilot", "askedAt": "..." }
+  ],
   "ontologyAssets": {
     "datasourceCount": 8,          // 可见数据源数
     "rows": [
@@ -205,6 +205,12 @@ admin    → 不传 supplierKeys = 全量（scope = "ALL"）
 - 复用 `GET /procurement/delivery-tracking/overview` 的既有查询路径（零 LLM）
 - **用户没有任何催货单 ⇒ scope = "NONE"，卡片显示「你还没有催货单，暂无可展示的到货跟踪数据」**（不是空表格）
 - 该端点单独失败 ⇒ 前端只降级此卡（显示「数据源不可用」），其余六块不受影响
+
+> ⚠️ **生产现状（2026-12-08 终审发现）**：催货单**仅 admin 可建**（`procurement_chase.py`
+> 的 `Depends(requireAdmin)`）⇒ `procurement_chase_draft.created_by` 恒为 admin ⇒ 非 admin
+> 用户没有归属行 ⇒ `scope=NONE`；admin 恒 `ALL`。`MY_CHASE_DRAFTS` 分支逻辑本身正确并已
+> 用「直接造归属行」的测试验证，**保留该分支**（等催货单「受益人归属模型」另批落地后自然生效）。
+> **挂账**：催货单受益人字段（`owner_user_id` / `assignee`）另批。
 
 ### 2.3 收藏接口
 
@@ -333,6 +339,9 @@ admin    → 不传 supplierKeys = 全量（scope = "ALL"）
 5. 待办：只返回 `matchesHolder` 命中的任务（非 admin 不得看到他人待办）
 6. 近期提问：不含其他用户的提问（Copilot 与 chat 两源都验）
 7. 到货跟踪卡：采购员 scope=MY_CHASE_DRAFTS、admin scope=ALL；采购员结果 ⊆ admin 结果
+   ⚠️ **生产现状（2026-12-08 终审）**：催货单仅 admin 可建 ⇒ `created_by` 恒为 admin ⇒ 普通
+   用户恒为 `NONE`。`MY_CHASE_DRAFTS` 分支逻辑已测（直接造归属行），生产生效待催货单
+   「受益人归属模型」（`owner_user_id` / `assignee`）另批落地
 8. 质量问题两类分别断言（DQ 违规数 / workbook_issue OPEN 数）
 9. 前端：侧栏 ☆ 可收藏；首页 7 块渲染；空态不报错；`/` 跳 `/home`
 10. 回归：ops-dashboard / chat / documents / procurement copilot 不回归

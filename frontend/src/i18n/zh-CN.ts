@@ -4298,9 +4298,6 @@ export const zhCN = {
     duplicateCode: "编码已存在（同类型下编码必须唯一）",
   },
   home: {
-    skeleton: {
-      placeholder: "首页内容建设中（T8 会替换本占位页）",
-    },
     loading: "正在加载首页…",
     loadError: "首页加载失败，请重试",
     greeting: {

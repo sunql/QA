@@ -166,8 +166,15 @@ class DataSourceService:
             for field in ("type", "host", "port", "database_name", "username")
         )
 
+        # 显式 null 语义（2026-12-08 终审 IMPORTANT-1）：
+        # `exclude_unset=True` 已区分「未传字段」与「显式传 null」，未传的根本不进
+        # `updates`；进了循环的 None 都是用户**主动清空**。`description` 清空即置 NULL；
+        # `visible_roles` 清空必须写回 NULL（= 全员可见），否则前端「恢复全员可见」永远
+        # 生效不了（`join_role_codes(None)` 也返回 None）。其余字段的 None 仍视为
+        # 「不修改」（如 password 走独立分支、连接参数不允许清空）。
+        NULLABLE_FIELDS = ("description", "visible_roles")
         for field, value in updates.items():
-            if value is None and field != "description":
+            if value is None and field not in NULLABLE_FIELDS:
                 continue
             if field == "visible_roles":
                 # DTO 是 list[str]，列是逗号串 ⇒ 必须转，否则把 list 塞进 VARCHAR

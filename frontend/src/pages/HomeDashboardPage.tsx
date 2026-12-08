@@ -70,7 +70,9 @@ export default function HomeDashboardPage(): JSX.Element {
   }, [loadOverview]);
 
   // overview 是首页收藏的权威首份快照（与 GET /home/favorites 同口径）：
-  // 成功后注入共享 store；后续切换只更新 store，不回写 overview。
+  // 成功后尝试注入共享 store。store 的 setCodes **只接受首份快照**——若已有本地
+  // 状态（ensureLoaded 已完成 / 用户刚切换过 / 正在拉取），这次注入会被忽略，
+  // 不会用 overview 的旧快照覆盖用户的本地操作（2026-12-08 终审 IMPORTANT-4）。
   useEffect(() => {
     if (overview) setFavoriteCodes(overview.favorites);
   }, [overview, setFavoriteCodes]);
@@ -131,7 +133,10 @@ export default function HomeDashboardPage(): JSX.Element {
   return (
     <div className={styles.page}>
       <HomeGreetingBar greeting={overview.greeting} />
-      <HomeMetricsRow metrics={overview.metrics} />
+      <HomeMetricsRow
+        metrics={overview.metrics}
+        approvalsAvailable={overview.approvals.available}
+      />
       <Row gutter={[16, 16]}>
         <Col xs={24} lg={12}>
           <HomeFavoritesCard

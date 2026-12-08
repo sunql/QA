@@ -2,7 +2,8 @@
  *
  * 独立降级：`loading` ⇒ 骨架屏；`error` ⇒ 整卡「数据源不可用」；
  * 单卡 `error` ⇒ 只降级该卡；`scope === "NONE"` ⇒ 引导文案，不渲染空表；
- * `scope === "MY_CHASE_DRAFTS"` ⇒ 数据 + 「我的催货单范围」标签。
+ * `scope === "ALL"` ⇒ 数据 + 「全部数据」标签；`scope === "MY_CHASE_DRAFTS"` ⇒ 数据 +
+ * 「我的催货单范围」标签（两种范围都显式标注，避免用户误读合计口径）。
  *
  * 到货率 `arrivalRate` 已是百分数（82.5 = 82.5%）⇒ 直接交给 formatPercent，
  * 不得再 ×100。
@@ -16,6 +17,7 @@ import styles from "../../pages/HomeDashboardPage.module.css";
 import type { HomeCopilotCard, HomeCopilotSupplier } from "../../types/home";
 import { formatCount, formatPercent } from "./homeFormat";
 
+const SCOPE_ALL = "ALL";
 const SCOPE_MY_CHASE_DRAFTS = "MY_CHASE_DRAFTS";
 const SCOPE_NONE = "NONE";
 
@@ -105,7 +107,8 @@ export default function HomeCopilotCards({
             title={
               <span className={styles.ontologyHeader}>
                 <span>{card.title}</span>
-                {card.scope === SCOPE_MY_CHASE_DRAFTS && (
+                {(card.scope === SCOPE_ALL ||
+                  card.scope === SCOPE_MY_CHASE_DRAFTS) && (
                   <Tag color="blue">
                     {card.scopeLabel || t("home.copilot.scopeTag")}
                   </Tag>

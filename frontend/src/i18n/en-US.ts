@@ -4294,9 +4294,6 @@ export const enUS = {
     duplicateCode: "Code already exists (must be unique within the type)",
   },
   home: {
-    skeleton: {
-      placeholder: "Home dashboard under construction (T8 will replace this stub)",
-    },
     loading: "Loading dashboard…",
     loadError: "Failed to load the dashboard. Please retry.",
     greeting: {

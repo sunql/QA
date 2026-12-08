@@ -21,7 +21,8 @@ import type { StatusBadgeStatus } from "./StatusBadge";
 type MetricStatus = StatusBadgeStatus;
 
 interface MetricCardProps {
-  value: number;
+  /** 数字按千分位格式化；字符串原样展示（如降级态「—」，避免用 0 冒充）。 */
+  value: number | string;
   label: ReactNode;
   unit?: ReactNode;
   /** 顶部渐变光带颜色对应的语义状态，默认 success（青色） */
@@ -66,7 +67,7 @@ export default function MetricCard({
         </div>
       )}
       <p className={styles.metricCardNumber}>
-        {formatNumber(value, format)}
+        {typeof value === "number" ? formatNumber(value, format) : value}
         {unit && <span className={styles.metricCardUnit}>{unit}</span>}
       </p>
       <div className={styles.metricCardLabel}>{label}</div>

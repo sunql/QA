@@ -84,7 +84,9 @@ def test_overview_is_mapped_to_card_fields() -> None:
     assert card["scopeLabel"] == "我的催货单范围"
     assert card["asOf"] == "2026-12-08"
     assert card["error"] is None
-    assert card["total"] == {"overdueCount": 7, "arrivalRate": 82.5}
+    # scoped 合计 = Σ bySupplier.notArrivedOrders（3 + 0），**不是**全量 summary 的 7；
+    # 各行到达率的分母不可得 ⇒ 合计率置 None（前端「—」），不臆造平均值。
+    assert card["total"] == {"overdueCount": 3, "arrivalRate": None}
     assert card["summary"] == [
         {
             "supplierCode": "Q1630",
@@ -99,6 +101,20 @@ def test_overview_is_mapped_to_card_fields() -> None:
             "overdueCount": 0,
         },
     ]
+
+
+def test_all_scope_total_uses_global_summary() -> None:
+    """ALL（admin）⇒ 合计仍取全量 summary（展示范围本就是全量）。"""
+    overview = {
+        "summary": {
+            "orderArrivalRate": 82.5,
+            "notArrivedOrders": 7,
+            "totalOrders": 40,
+        },
+        "bySupplier": [{"supplierCode": "Q1630", "notArrivedOrders": 3}],
+    }
+    card = mapOverviewToCard(overview, scope=SCOPE_ALL, asOf="2026-12-08")
+    assert card["total"] == {"overdueCount": 7, "arrivalRate": 82.5}
 
 
 def test_empty_overview_maps_to_empty_card() -> None:
@@ -148,7 +164,11 @@ async def test_no_warning_when_supplier_keys_have_orders(
         return ["S1"]
 
     async def _overview(*args, **kwargs):
-        return {"summary": {"totalOrders": 3}, "bySupplier": [{"supplierCode": "S1"}]}
+        # 聚合后未到货订单 > 0 ⇒ 有实际数据，不应误报失配。
+        return {
+            "summary": {"totalOrders": 3},
+            "bySupplier": [{"supplierCode": "S1", "notArrivedOrders": 3}],
+        }
 
     monkeypatch.setattr(service, "resolveMySupplierCodes", _codes)
     monkeypatch.setattr(service, "loadDeliveryTrackingOverview", _overview)

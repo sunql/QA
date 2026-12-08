@@ -119,7 +119,8 @@ export const enUS = {
   expandSidebar: "Expand sidebar",
   primaryNav: "Primary navigation",
   secondaryNav: "Secondary navigation",
-  breadcrumb: "Breadcrumb"
+  breadcrumb: "Breadcrumb",
+  homeShortcut: "Home shortcut",
 },
   menu: {
   section: {

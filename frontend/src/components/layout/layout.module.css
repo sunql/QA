@@ -481,6 +481,36 @@
   text-overflow: ellipsis;
 }
 
+/* 面包屑一级：可点击跳该类首页（批 6 用户需求） */
+.breadcrumbLink {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-text-tertiary);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.breadcrumbLink:hover {
+  color: var(--color-primary, #2563eb);
+  text-decoration: underline;
+}
+
+/* 顶栏首页快捷入口（铃铛旁） */
+.homeShortcut {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-secondary, #475569);
+}
+
+.homeShortcut:hover {
+  color: var(--color-primary, #2563eb);
+}
+
 /* === 工作区 === */
 .pageWorkspace {
   display: flex;

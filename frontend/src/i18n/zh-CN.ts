@@ -120,7 +120,8 @@ export const zhCN = {
   expandSidebar: "展开侧边栏",
   primaryNav: "一级导航",
   secondaryNav: "二级导航",
-  breadcrumb: "面包屑"
+  breadcrumb: "面包屑",
+  homeShortcut: "首页快捷入口",
 },
   menu: {
   section: {

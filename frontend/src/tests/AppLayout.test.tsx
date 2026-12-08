@@ -525,3 +525,66 @@ describe("AppLayout 响应式导航", () => {
     );
   });
 });
+
+// 顶栏面包屑一级可点击 + 铃铛旁首页快捷入口（批 6 用户需求）。
+describe("AppLayout 顶栏导航", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    useThemeStore.setState({ isDark: false });
+    useLayoutStore.setState({ sidebarMode: "auto" });
+  });
+
+  function renderLayoutWithMenu() {
+    (fetchMenuConfig as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      version: "1",
+      sections: [
+        {
+          code: "section.procurement",
+          labelKey: "menu.section.procurement",
+          iconCode: null,
+          sortOrder: 100,
+          permissionCode: null,
+          roles: [],
+          path: null,
+          children: [
+            {
+              code: "item.procurementCopilot",
+              labelKey: "menu.item.procurementCopilot",
+              iconCode: null,
+              sortOrder: 110,
+              permissionCode: null,
+              roles: [],
+              path: "/procurement/copilot",
+            },
+          ],
+        },
+      ],
+    });
+    return render(
+      <ThemedRoot>
+        <MemoryRouter initialEntries={["/procurement/copilot"]}>
+          <Routes>
+            <Route element={<AppLayout />}>
+              <Route path="/procurement/copilot" element={<div>Copilot 页</div>} />
+              <Route path="/home" element={<div>首页</div>} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </ThemedRoot>
+    );
+  }
+
+  it("面包屑一级渲染为可点击链接（跳该类首个可见子页）", async () => {
+    renderLayoutWithMenu();
+    const link = await screen.findByTestId("breadcrumb-section-link");
+    expect(link.tagName).toBe("BUTTON");
+    expect(link).toHaveTextContent("采购协同");
+  });
+
+  it("铃铛旁有首页快捷入口", async () => {
+    renderLayoutWithMenu();
+    const shortcut = await screen.findByTestId("topbar-home-shortcut");
+    expect(shortcut).toBeInTheDocument();
+    expect(shortcut.getAttribute("aria-label")).toBe("首页快捷入口");
+  });
+});

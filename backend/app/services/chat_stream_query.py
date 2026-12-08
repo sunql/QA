@@ -333,7 +333,9 @@ class StreamQueryMixin:
 
         try:
             data, finalSql, retryTokens, retryResult = await self._runQueryWithRetry(
-                session, dto, pc, outcome
+                session, dto, pc, outcome,
+                # 批 4 Task 4.1：重试必须沿用本轮首次生成的文档依据（口径一致）。
+                documentContext=outcome.documentContext,
             )
             # P2 D16：重试生成的那条 SQL 就是本轮**实际执行**的 SQL ⇒ 口径载体是它
             # （与非流式同口径）。

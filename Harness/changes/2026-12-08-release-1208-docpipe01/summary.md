@@ -3,9 +3,9 @@
 - **日期**：2026-12-08
 - **作者**：Claude
 - **Phase**：文档管线切流（批 0–5d + 批 6 + #188/#189）
-- **状态**：in-review（方案与镜像就绪，待用户在生产宿主机逐条执行 runbook）
+- **状态**：in-review（方案与镜像就绪；⚠️ 生产基线实测 0198 ⇒ 1207 已部分执行，Phase 0 对账段决定各节动作）
 - **关联变更**：[2026-12-07-release-1207-docpipe01](../2026-12-07-release-1207-docpipe01/summary.md)（predecessor，**未执行**，被本版取代）
-- **迁移版本**：0175–0199（25 条，PRE_VER=0174）
+- **迁移版本**：**0199 一条（纯增量）**；⚠️ 基线修正：生产实测已 0198 ⇒ **1207 迁移段已执行** ⇒ 本次 = 补发 0199 + 换新镜像（含 #172/#188/#189/批6 UX）；回滚边界 PRE_VER=0198
 - **MEMORY**：[qa-system-document-pipeline-batch0](../../../.claude/projects/-Users-sunql-Prejectcode-th-MyWiki-wiki-aicode-qa-system/memory/qa-system-document-pipeline-batch0.md) 等 `qa-system-document-*` / `qa-system-batch*` / `qa-system-zjth-account-lock-external`
 
 ## 与 1207 的差异（为什么重出方案）

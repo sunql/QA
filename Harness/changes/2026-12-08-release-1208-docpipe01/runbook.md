@@ -8,7 +8,9 @@
 - **部署日期**：2026-12-08（开发机产出镜像与本文档，**宿主机逐条执行**）
 - **本次动**：**backend + agent-orchestration-worker + frontend 三个容器重建** + **新增两个容器**：
   `qa-document-worker`（异步处理 Worker，与 backend 同镜像）+ `qa-parse-engine`（PDF/OCR sidecar，复用现役镜像）
-- **迁移**：**`0174 → 0199`**（25 条：0175–0199；**全部有 downgrade**；其中 0175/0176/0190 等含存量数据回填 ⇒ **pg_dump 必做**）；**回滚边界 PRE_VER = `0174`**（用户 2026-12-07 实测确认）
+- **迁移**：**`0198 → 0199`（仅 1 条，纯增量：`user_menu_favorite` 表 + `data_source.visible_roles` 可空列，无数据回填）**。
+  ⚠️ **基线修正（2026-12-08 实测）**：生产 alembic 已是 **0198** ⇒ **1207 方案的迁移段已被执行**（0175–0198 全跑完）。
+  本次 = **补发 0199 + 换新镜像**（新镜像 = 1207 内容 + #172/#188/#189/批6 UX）。回滚边界 **PRE_VER = `0198`**（2026-12-08 实测）。
 - **硬约束**：
   1. **显式预迁移**（新 ORM 读新列：parse_run artifact 三列、job 时间列、发布指针、`user_menu_favorite` ⇒ 列/表不存在时文档/首页模块整体 500）——迁移失败与镜像起不来两个失败面分开；
   2. sidecar 激活需要**两键同时**：`DOCUMENT_ASYNC_ENABLED=true` **且** `PARSE_ENGINE_URL=http://parse-engine:8100`；
@@ -19,18 +21,18 @@
 
 ## 0. 一句话说清这次改了什么
 
-| # | 内容 | 影响面 |
-|---|---|---|
-| 1 | **文档管线批 0/1/2a**：上传异步化（`/upload-async` 202/201 + 幂等 + Worker 租约）、版本表、解析落盘 | 后端 + 前端 + 迁移 0175/0176/0177 |
-| 2 | **格式引擎 2b**：PDF（Paddle sidecar 逐页路由）、DOCX/XLSX/PPTX 适配器、作业指导书四契约表 | 后端 + **新容器 parse-engine** + 迁移 0179–0186 |
-| 3 | **版本化向量 3a/3b**：`document_embeddings_v2` 底座 + 发布指针 + 检索切换开关（本次**不切**） | 后端 + 迁移 0187–0191 |
-| 4 | **图谱 4a + 多模态 4b**：条款候选五态、Fact 入图试点、图片对象/OCR 通用化 | 后端 + 迁移 0192–0194 |
-| 5 | **多证据 5a + 产物清单 5b**：跨文档共享 Fact、EVIDENCED_BY 边、artifact_key/hash/coverage | 后端 + 迁移 0195/0196 |
-| 6 | **运行看板 5c**：六块指标（队列/耗时/失败率/复核率/证据/召回）+ admin 页 + 任务时间列 | 后端 + 前端 + 迁移 0197/0198 |
-| 7 | **页内高亮/REGRAPH 5d + 生效时间闸 + 历史引用锚定**：引用点击 `/preview#blk` 高亮、未来 effective 三不切 | 后端 + 前端 |
-| 8 | **批 6 默认首页**：`/home` 7 块聚合 + 侧栏收藏 + 数据源可见角色（迁移 **0199**：`user_menu_favorite` 表 + `data_source.visible_roles` 可空列，纯增量） | 后端 + 前端 + 迁移 0199 |
-| 9 | **#188 ZJTH 事故修复**：测试/脚本禁连生产 Oracle（conftest 全局禁令 + AST 守卫）+ seed 脚本去账号覆盖 | 后端（测试/脚本面，不改变生产行为） |
-| 10 | **#172 Wiki 链接管理可用性 + #189 前端既有红**：默认首页断言 / i18n 键集 / 轮询确定性 | 前端 + 测试 |
+| #   | 内容                                                                                                                    | 影响面                                      |
+| --- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| 1   | **文档管线批 0/1/2a**：上传异步化（`/upload-async` 202/201 + 幂等 + Worker 租约）、版本表、解析落盘                                             | 后端 + 前端 + 迁移 0175/0176/0177              |
+| 2   | **格式引擎 2b**：PDF（Paddle sidecar 逐页路由）、DOCX/XLSX/PPTX 适配器、作业指导书四契约表                                                     | 后端 + **新容器 parse-engine** + 迁移 0179–0186 |
+| 3   | **版本化向量 3a/3b**：`document_embeddings_v2` 底座 + 发布指针 + 检索切换开关（本次**不切**）                                                 | 后端 + 迁移 0187–0191                        |
+| 4   | **图谱 4a + 多模态 4b**：条款候选五态、Fact 入图试点、图片对象/OCR 通用化                                                                      | 后端 + 迁移 0192–0194                        |
+| 5   | **多证据 5a + 产物清单 5b**：跨文档共享 Fact、EVIDENCED_BY 边、artifact_key/hash/coverage                                             | 后端 + 迁移 0195/0196                        |
+| 6   | **运行看板 5c**：六块指标（队列/耗时/失败率/复核率/证据/召回）+ admin 页 + 任务时间列                                                                | 后端 + 前端 + 迁移 0197/0198                   |
+| 7   | **页内高亮/REGRAPH 5d + 生效时间闸 + 历史引用锚定**：引用点击 `/preview#blk` 高亮、未来 effective 三不切                                          | 后端 + 前端                                  |
+| 8   | **批 6 默认首页**：`/home` 7 块聚合 + 侧栏收藏 + 数据源可见角色（迁移 **0199**：`user_menu_favorite` 表 + `data_source.visible_roles` 可空列，纯增量） | 后端 + 前端 + 迁移 0199                        |
+| 9   | **#188 ZJTH 事故修复**：测试/脚本禁连生产 Oracle（conftest 全局禁令 + AST 守卫）+ seed 脚本去账号覆盖                                             | 后端（测试/脚本面，不改变生产行为）                       |
+| 10  | **#172 Wiki 链接管理可用性 + #189 前端既有红**：默认首页断言 / i18n 键集 / 轮询确定性                                                           | 前端 + 测试                                  |
 
 **迁移分组**（25 条，逐条有 downgrade）：0175–0178 管线底座与评估表；0179–0186 格式引擎与作业指导书；0187–0191 字典与索引运行；0192–0194 图谱与图片；0195–0196 factKey 与产物清单；0197–0198 看板时间列与索引；**0199 首页收藏表与数据源可见角色（纯增量，无回填）**。
 
@@ -109,7 +111,28 @@ grep -n 'document-worker\|parse-engine' /opt/qa-system/docker/docker-compose.cen
 grep -E '^MINIO_ROOT_(USER|PASSWORD)=' /opt/qa-system/docker/.env || echo '⛔ 缺 MINIO 键'
 ```
 
-**停下条件**：health 非 200；alembic **不是 0174**（若为 0172 ⇒ 1128 未发版，停下对账；若 ≥0175 ⇒ 本批部分已发，停下对账）；磁盘 < 20G；`config --quiet` 报错。
+**停下条件**：health 非 200；alembic **不是 0198**（实测已确认 = 0198；若为 0174 ⇒ 1207 迁移段未跑，改按 1207 全窗口执行；若为 0199 ⇒ 0199 已发，只需换镜像）；磁盘 < 20G；`config --quiet` 报错。
+
+### 2.1 ★ 1207 执行程度对账（0198 基线专属；决定本 runbook 各段的实际动作）
+
+```bash
+# ① 现役容器镜像对账（1207 的 backend = 45acd7411a88 @ 15376bab）
+docker inspect qa-backend qa-agent-orchestration-worker --format '{{.Name}} {{.Image}}'
+docker images --format '{{.Repository}}:{{.Tag}} {{.ID}}' | grep -E 'qa-backend:offline|qa-system_frontend:|qa-parse-engine|qa-document-worker'
+
+# ② 两个新容器是否已存在/在跑
+docker ps -a --format '{{.Names}}\t{{.Status}}\t{{.Image}}' | grep -E 'document-worker|parse-engine'
+
+# ③ compose 是否已含两服务段、.env 开关是否已设
+grep -n 'document-worker\|parse-engine' /opt/qa-system/docker/docker-compose.centos7.yml || echo 'compose 未合段'
+grep -E '^DOCUMENT_ASYNC_ENABLED=|^PARSE_ENGINE_URL=' /opt/qa-system/docker/.env || echo '.env 两键未设'
+```
+
+**判读**：
+- 镜像 = `45acd7411a88`（1207 backend）⇒ 1207 已发版 ⇒ 本 runbook 按「**容器/开关已就位，只换新镜像 + 补 0199**」执行（§5 全部脚本幂等，重跑无害）；
+- `document-worker` / `parse-engine` 不存在 ⇒ §5.1 / §5.5①③ 照跑；已存在 ⇒ 脚本幂等跳过、recreate 换镜像；
+- `.env` 两键已设 ⇒ §5.2 幂等跳过；未设 ⇒ 照跑；
+- **同批还需核对**：`document_processing_job` 是否已有真实任务在跑（`select state,count(*) from document_processing_job group by 1`）⇒ 1207 已上线运行的实证。
 
 ---
 
@@ -203,7 +226,7 @@ docker run --rm --network qa-system_default \
   --security-opt seccomp=unconfined \
   -v /opt/qa-system/docker/certs:/etc/qa-certs:ro \
   qa-system-backend:amd64-1208-docpipe01 alembic upgrade head 2>&1 | tee /tmp/alembic_1208.log
-grep -c 'Running upgrade' /tmp/alembic_1208.log       # 预期 25
+grep -c 'Running upgrade' /tmp/alembic_1208.log       # 预期 1（仅 0199；若输出 0 且版本已 0199 = 已发过，无害）
 docker exec qa-postgres sh -c \
   'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "select version_num from alembic_version"'
 # 期望 0199；任何一条 Running upgrade 报错 ⇒ 停：按 deploy-verify 撞名流程处理，禁止 IF NOT EXISTS
@@ -358,12 +381,12 @@ print(utility.list_collections())"
 # ① 停 backend（保留 frontend 服务旧请求）
 qa_compose stop backend
 
-# ② 用【新镜像】降库到 PRE_VER=0174（回滚边界在迁移之前 ⇒ 先降库再换镜像）
+# ② 用【新镜像】降库到 PRE_VER=0198（仅回 0199 一条）
 docker run --rm --network qa-system_default \
   --env-file /opt/qa-system/docker/.env \
-  qa-system-backend:amd64-1208-docpipe01 alembic downgrade 0174
+  qa-system-backend:amd64-1208-docpipe01 alembic downgrade 0198
 docker exec qa-postgres sh -c \
-  'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "select version_num from alembic_version"'   # = 0174
+  'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "select version_num from alembic_version"'   # = 0198
 
 # ③ 换回旧镜像
 docker tag qa-backend:pre-1208-docpipe01   qa-backend:offline
@@ -375,11 +398,10 @@ qa_compose --profile parse-engine stop parse-engine
 # ④ .env 还原（移除两新键；不还原也无害——旧代码不读）
 ```
 
-**⚠️ 回滚代价声明（必须知情）**：downgrade 到 0174 会 **drop 0175–0199 建的新表与新列**
-（document_version / document_parse_run / document_index_run / contract_clause_candidate /
-`user_menu_favorite` / `data_source.visible_roles` 等）⇒ **发版窗口内新上传的文档目录行与解析产物、
-用户收藏配置全部丢失**（MinIO 原件仍在，可重传恢复；完整恢复源 = Phase 1 pg_dump）。
-旧催货单/采购数据不受影响（0174 及之前）。
+**⚠️ 回滚代价声明（必须知情）**：downgrade 到 0198 仅 **drop `user_menu_favorite` 表 +
+`data_source.visible_roles` 列** ⇒ 丢失 = 用户收藏配置 + 数据源可见角色配置（重配即可），**文档/版本/解析产物全不动**（0175–0198 的表保留）。
+极端情况需回到 0174（1207 全回滚）时，代价 = drop 0175–0199 全部新表 ⇒ 发版窗口内新上传的文档目录行与解析产物丢失
+（MinIO 原件仍在；完整恢复源 = 1207 发版时的 pg_dump 或本次 pg_dump）——该路径需单独评审，不在本 runbook 标准回滚内。
 
 ### 前端单独回滚（不动库）
 

@@ -87,6 +87,7 @@ async def _fakeBindings(_session: Any) -> tuple[Any, Any]:
             "SUPPLIER_CODE": "SUPPLIER_CODE",
             "ITEM_CODE": "ITEM_CODE",
             "EXP_RCV_DATE": "EXP_RCV_DATE",
+            "BUYER_CODE": "BUYER_CODE",
         },
     )
     receipt = ResolvedBinding(
@@ -189,3 +190,29 @@ async def test_overview_passes_supplier_filter_to_sql(fakeAdapter: _FakeAdapter)
     )
 
     assert any("'B125'" in sql for sql in fakeAdapter.sqls)
+
+
+@pytest.mark.asyncio
+async def test_overview_passes_buyer_filter_to_both_sqls(fakeAdapter: _FakeAdapter) -> None:
+    """采购员工号过滤同时进 summary + bySupplier 两条 SQL（同口径）。"""
+    await mod.loadDeliveryTrackingOverview(
+        None,  # type: ignore[arg-type]
+        buyerCodes=("b12345",),
+        today=date(2026, 11, 26),
+    )
+
+    assert len(fakeAdapter.sqls) == 2
+    assert all(
+        "UPPER(O.BUYER_CODE) IN ('B12345')" in sql for sql in fakeAdapter.sqls
+    )
+
+
+@pytest.mark.asyncio
+async def test_overview_omits_buyer_filter_by_default(fakeAdapter: _FakeAdapter) -> None:
+    """不传 buyerCodes ⇒ 两条 SQL 都不带谓词（分析页既有行为不变）。"""
+    await mod.loadDeliveryTrackingOverview(
+        None,  # type: ignore[arg-type]
+        today=date(2026, 11, 26),
+    )
+
+    assert all("BUYER_CODE" not in sql for sql in fakeAdapter.sqls)

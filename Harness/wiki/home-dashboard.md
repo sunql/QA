@@ -17,7 +17,7 @@
 | 近期提问 | Copilot（`created_by` 严格隔离）+ chat/doc_qa（`user_id=本人` **或** `IS NULL` 公共区）；两源合并倒序取前 8 |
 | 本体资产 | 每可见数据源一行 + `unbound` 桶 + `totals` 合计（三者口径见下） |
 | 收藏 | 用户自选菜单叶码 + 可见性过滤 + 默认组回落 + 哨兵清空 |
-| 常用智能体卡 | 到货跟踪；范围按催货单归属（`supplierKeys`），admin 全量，无催货单不查库 |
+| 常用智能体卡 | 到货跟踪；非 admin 按采购员工号归属（`BUYER_CODE = users.username` → `buyerCodes`），admin 全量，username 为空不查库 |
 
 ### ⚠️ 本体资产：三者不可相加当合计
 
@@ -37,17 +37,19 @@
 
 既有 `orderArrivalRate` 已经是 `82.5` 这类**百分数**（不是 `0.825`）⇒ 卡片 `arrivalRate`
 直传直显，前端**不要再 ×100**（否则显示 8250%）。`overdueCount ← notArrivedOrders`。
-`scope` 三态：
+`scope` 三态（2026-12-08 改定：按采购员工号归属，取代原催货单归属）：
 
-- `ALL`：admin（全量，不加供应商过滤）；
-- `MY_CHASE_DRAFTS`：普通用户且有催货单（`created_by = 本人` 的供应商集合 → `supplierKeys`）；
-- `NONE`：普通用户无催货单 ⇒ **不查数据源**，卡片显示引导文案。
+- `ALL`：admin（全量，不加采购员过滤）；
+- `MY_ORDERS`：非 admin（`buyerCodes=(username,)`，`users.username` 即采购员工号
+  `DWD_PURCHASE_ORDER_DTL.BUYER_CODE`；SQL 两侧 `UPPER()` 折叠大小写）；
+- `NONE`：非 admin 且 username 为空（理论不可达）⇒ **不查数据源**，卡片显示引导文案。
 
-> ⚠️ **生产现状（2026-12-08 终审发现）**：催货单仅 admin 可建（`procurement_chase.py`
-> 的 `Depends(requireAdmin)`）⇒ `procurement_chase_draft.created_by` 恒为 admin ⇒ 非 admin
-> 用户没有归属行，生产上恒 `scope=NONE`；admin 恒 `ALL`。`MY_CHASE_DRAFTS` 分支逻辑本身
-> 正确（已用直接造归属行的测试验证），**保留**至催货单「受益人归属模型」（`owner_user_id`
-> / `assignee` 等受益字段）另批落地后自然生效。
+> ✅ **生产现状（2026-12-08 闭环）**：原方案依赖催货单 `created_by`，而催货单仅 admin
+> 可建 ⇒ 普通用户恒 `NONE`。本批改按订单数据的采购员归属列过滤，非 admin 真正看到
+> 自己的采购订单范围；admin 恒 `ALL`。`summary` 与 `bySupplier` **同过滤** ⇒ scoped 卡
+> 合计直接取已过滤 summary。催货单受益人字段（`owner_user_id` / `assignee`）不再是前置。
+> ⚠️ 方言事实：业务库现役 Oracle 不支持 `= ANY(:array)`，只读适配器也不接收绑定参数 ⇒
+> 过滤用既有转义字面量 `IN` 构造（与 `supplierKeys` 同一条安全路径）。
 
 ### ⚠️ 收藏：默认组 + 哨兵清空
 
@@ -94,7 +96,7 @@
 
 ## 明确不做 / 挂账
 
-- 通用行级权限框架（本批只做数据源级 `visible_roles` + 到货跟踪催货单归属两处）。
+- 通用行级权限框架（本批只做数据源级 `visible_roles` + 到货跟踪采购员工号归属两处）。
 - `/sessions/chat-history` 既有端点的隔离修复（隐私，另批；首页只用带过滤查询）。
 - 待办扩展到催货单 / 条款复核 / 作业指导书（缺归属语义）。
 - 首页问答输入框 / 可拖拽 / 个性化布局（YAGNI）。

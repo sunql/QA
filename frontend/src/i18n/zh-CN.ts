@@ -4350,8 +4350,8 @@ export const zhCN = {
     copilot: {
       none: "暂无可展示的智能体数据",
       unavailable: "数据源不可用",
-      noChaseDrafts: "你还没有催货单，暂无可展示的到货跟踪数据",
-      scopeTag: "我的催货单范围",
+      noOrders: "你还没有采购订单数据，暂无可展示的到货跟踪数据",
+      scopeTag: "我的采购订单范围",
       asOf: "数据截至 {date}",
       totalRow: "合计",
       columns: {

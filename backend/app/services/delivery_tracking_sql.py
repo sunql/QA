@@ -103,6 +103,29 @@ def _andClauses(*clauses: str | None) -> str:
     return "".join(f" AND {clause}" for clause in clauses if clause)
 
 
+def _buyerPredicate(
+    order: ResolvedBinding, buyerCodes: Iterable[str]
+) -> str | None:
+    """采购员工号过滤：`UPPER(O.<BUYER_CODE>) IN ('X',...)`；无码 ⇒ None。
+
+    ⚠️ **方言取舍**：设计稿原句 `UPPER(O.BUYER_CODE) = ANY(:buyerCodes)` 是
+    PostgreSQL 专有形态，业务库现役 Oracle 不支持；且只读适配器
+    `execute_read_only(sql)` **不接收绑定参数**。⇒ 沿用仓库既有的转义字面量
+    IN 构造（`escapeLiteral`，与 `supplierKeys` 同一条路径）：值在 Python 侧
+    折叠大写、列在 SQL 侧 `UPPER()`，两侧大小写对齐（Oracle 惯例大写，
+    username 可能小写）。空集合 ⇒ 不加谓词（既有行为逐字节不变）。
+    """
+    values: list[str] = []
+    for code in buyerCodes:
+        if not isinstance(code, str) or not code.strip():
+            raise ValidationError(f"采购员工号必须是非空字符串，收到 {code!r}")
+        values.append(code.strip().upper())
+    if not values:
+        return None
+    literals = ",".join("'" + escapeLiteral(value) + "'" for value in values)
+    return f"UPPER(O.{order.column('BUYER_CODE')}) IN ({literals})"
+
+
 def _dirtyCondition(order: ResolvedBinding) -> str:
     """行级 `OPEN_QTY >= 1e6` ⇒ 源侧录入错误条目（spec 4.4）。
 
@@ -180,8 +203,17 @@ def _statesSelect(alias: str) -> str:
     )
 
 
-def _orderAggregate(order: ResolvedBinding, receipt: ResolvedBinding, window: DeliveryTrackingWindow) -> str:
-    """订单级派生表：按 PO_NO 聚合，脏行不计入任何统计但单列 `DIRTY_LINES`。"""
+def _orderAggregate(
+    order: ResolvedBinding,
+    receipt: ResolvedBinding,
+    window: DeliveryTrackingWindow,
+    extraFilter: str = "",
+) -> str:
+    """订单级派生表：按 PO_NO 聚合，脏行不计入任何统计但单列 `DIRTY_LINES`。
+
+    `extraFilter` 是已渲染的可选谓词串（以 ` AND ...` 开头）；空串 ⇒ 输出与
+    旧实现逐字节一致。
+    """
     poNo = order.column("PO_NO")
     poLine = order.column("PO_LINE_NO")
     qtyExpr = f"O.{order.column('PO_QTY')}"
@@ -191,7 +223,7 @@ def _orderAggregate(order: ResolvedBinding, receipt: ResolvedBinding, window: De
   FROM {order.qualifiedTable()} O
   LEFT JOIN {_receiptAggregate(order, receipt, window)} R
     ON R.PO_NO = O.{poNo} AND R.PO_LINE_NO = O.{poLine}
-  WHERE {_windowPredicate(order, window)}
+  WHERE {_windowPredicate(order, window)}{extraFilter}
   GROUP BY O.{poNo}"""
 
 
@@ -224,6 +256,7 @@ def buildDeliveryTrackingSummarySql(
     order: ResolvedBinding,
     receipt: ResolvedBinding,
     window: DeliveryTrackingWindow,
+    buyerCodes: tuple[str, ...] = (),
     dialect: str = "oracle",
 ) -> str:
     """窗口级汇总：总行数 / 订单数 / 订购量 / 已收量 / 订单三态 / 脏行数。
@@ -232,8 +265,13 @@ def buildDeliveryTrackingSummarySql(
     「部分行已到」误判。脏行（欠交量 ≥ 1e6）不计入 `TOTAL_LINES`
     与三态/量级率，只在 `EXCLUDED_ROWS` 显式计数（spec 4.4）。
     别名是 Task 4 `_assembleSummary` 的取值契约。
+
+    `buyerCodes` 非空 ⇒ 订单行按采购员工号过滤（首页卡 scoped 场景）；空 ⇒
+    无谓词，输出逐字节不变。**必须**与 `buildDeliveryTrackingBySupplierSql`
+    的同名过滤一起用（否则 scoped 卡的合计会取到全量口径）。
     """
     _dialectName(dialect)
+    buyerFilter = _andClauses(_buyerPredicate(order, buyerCodes))
     return f"""
 SELECT
   SUM(CASE WHEN T.LINE_COUNT > 0 THEN T.LINE_COUNT ELSE 0 END) AS TOTAL_LINES,
@@ -242,7 +280,7 @@ SELECT
   SUM(T.RECEIVED_QTY) AS RECEIVED_QTY,
 {_statesSelect("T")},
   SUM(T.DIRTY_LINES) AS EXCLUDED_ROWS
-FROM ({_orderAggregate(order, receipt, window)}
+FROM ({_orderAggregate(order, receipt, window, buyerFilter)}
 ) T""".strip()
 
 
@@ -252,16 +290,21 @@ def buildDeliveryTrackingBySupplierSql(
     receipt: ResolvedBinding,
     window: DeliveryTrackingWindow,
     supplierKeys: tuple[str, ...] = (),
+    buyerCodes: tuple[str, ...] = (),
     limit: int = 50,
     dialect: str = "oracle",
 ) -> str:
     """供应商分组：每家的订单数 / 三态 / 到货量 / 脏行数（按未到货订单数降序）。
 
     脏行口径同 `buildDeliveryTrackingSummarySql`：不计入三态与量级率，
-    只在 `EXCLUDED_ROWS` 显式计数（spec 4.4）。
+    只在 `EXCLUDED_ROWS` 显式计数（spec 4.4）。`buyerCodes` 与 summary
+    同过滤（scoped 卡的供应商行也必须收敛到本人的订单范围）。
     """
     supplierCode = order.column("SUPPLIER_CODE")
-    supplierFilter = _andClauses(_inClause("O", supplierCode, supplierKeys))
+    supplierFilter = _andClauses(
+        _inClause("O", supplierCode, supplierKeys),
+        _buyerPredicate(order, buyerCodes),
+    )
     tail = _rowLimit(limit, dialect)
     erpNameSelect = (
         "" if _erpSupplierNameColumn(order) is None else "\n  MAX(S.ERP_SUPPLIER_NAME) AS ERP_SUPPLIER_NAME,"

@@ -1,17 +1,15 @@
-"""首页常用智能体卡（批 6 T6）—— 到货跟踪，数据范围按催货单归属。
+"""首页常用智能体卡（批 6 T6；2026-12-08 改为按采购员归属）。
 
-⚠️ **为什么范围只能挂在催货单上**：现有采购查询（``loadDeliveryTrackingOverview``
-→ THBI Oracle）**无行级权限**（SQL 里没有 actor / departments 维度）
-⇒ 若直接给普通用户展示全量到货数据 = 越权。
-⇒ 本服务用唯一带归属的业务数据（``procurement_chase_draft.created_by``）
-推导供应商集合，作为 ``supplierKeys`` 传入既有查询路径：
+⚠️ **范围口径（用户裁决 2026-12-08）**：按订单数据的采购员归属列
+``DWD_PURCHASE_ORDER_DTL.BUYER_CODE``（采购员工号）过滤 —— 不再依赖催货单
+``created_by``（催货单仅 admin 可建 ⇒ 生产上普通用户恒 ``NONE``，不可达）。
+身份映射方案 A：``users.username`` 即员工号，直接匹配，无映射表。
 
 ```
-当前用户 → SELECT DISTINCT supplier_code FROM procurement_chase_draft
-               WHERE created_by = :userId
-        → 作为 supplierKeys 传入 loadDeliveryTrackingOverview()
-admin    → supplierKeys=() = 全量（scope = "ALL"）
-无催货单（非 admin） → scope = "NONE"，**不查 Oracle**
+admin    → 不过滤（scope = "ALL"）—— 近全部数据
+非 admin → buyerCodes = (user.userId,)（CURRENT username = 员工号）
+           传入 loadDeliveryTrackingOverview()（scope = "MY_ORDERS"）
+username 为空（理论不可达） → scope = "NONE"，**不查 Oracle**
 ```
 
 **降级**：数据源不可用 ⇒ 该卡返回 ``error`` 文案，其余首页块不受影响
@@ -29,40 +27,37 @@ admin    → supplierKeys=() = 全量（scope = "ALL"）
 from __future__ import annotations
 
 import logging
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from datetime import date
 from typing import Any
 
 import sqlalchemy as sa
-from sqlalchemy import select
 
-from app.domain.procurement_chase_models import ProcurementChaseDraft
 from app.services.delivery_tracking_overview import loadDeliveryTrackingOverview
 
 logger = logging.getLogger(__name__)
 
 __all__ = [
     "SCOPE_ALL",
-    "SCOPE_MY_CHASE_DRAFTS",
+    "SCOPE_MY_ORDERS",
     "SCOPE_NONE",
     "collectDeliveryTrackingCard",
     "mapOverviewToCard",
     "resolveCardScope",
-    "resolveMySupplierCodes",
 ]
 
 #: 全量范围（admin）。
 SCOPE_ALL = "ALL"
-#: 我的催货单范围（普通用户且有催货单）。
-SCOPE_MY_CHASE_DRAFTS = "MY_CHASE_DRAFTS"
-#: 无范围（普通用户且没有催货单）⇒ **不查数据源**。
+#: 我的采购订单范围（非 admin，按员工号 = username 过滤）。
+SCOPE_MY_ORDERS = "MY_ORDERS"
+#: 无范围（非 admin 且 username 为空，理论不可达）⇒ **不查数据源**。
 SCOPE_NONE = "NONE"
 
 #: scope → 前端展示文案。
 SCOPE_LABELS: dict[str, str] = {
     SCOPE_ALL: "全部数据",
-    SCOPE_MY_CHASE_DRAFTS: "我的催货单范围",
-    SCOPE_NONE: "暂无催货单",
+    SCOPE_MY_ORDERS: "我的采购订单范围",
+    SCOPE_NONE: "暂无采购订单数据",
 }
 
 #: 卡片类型标记。
@@ -74,42 +69,22 @@ CARD_TITLE_DELIVERY_TRACKING = "到货跟踪"
 def resolveCardScope(
     *,
     isAdmin: bool,
-    supplierCodes: Sequence[str],
+    username: str,
 ) -> dict[str, Any]:
     """范围解析（纯函数，可单测）。
 
-    - admin ⇒ ``ALL``（不加供应商过滤）；
-    - 有催货单 ⇒ ``MY_CHASE_DRAFTS``（按供应商过滤）；
-    - 无催货单 ⇒ ``NONE``（不查数据源）。
+    - admin ⇒ ``ALL``（不加采购员过滤）；
+    - 非 admin 且 username 非空 ⇒ ``MY_ORDERS``（按员工号过滤）；
+    - 非 admin 且 username 为空 ⇒ ``NONE``（不查数据源，理论兜底）。
 
-    :returns: ``{"scope": str, "supplierKeys": tuple[str, ...]}``
+    :returns: ``{"scope": str, "buyerCodes": tuple[str, ...]}``
     """
     if isAdmin:
-        return {"scope": SCOPE_ALL, "supplierKeys": ()}
-    codes = tuple(dict.fromkeys(code for code in supplierCodes if code))
-    if not codes:
-        return {"scope": SCOPE_NONE, "supplierKeys": ()}
-    return {"scope": SCOPE_MY_CHASE_DRAFTS, "supplierKeys": codes}
-
-
-async def resolveMySupplierCodes(
-    session: sa.AsyncSession,
-    *,
-    userId: str,
-) -> list[str]:
-    """该用户催货单里的 ``supplier_code`` 去重列表。
-
-    ⚠️ ``created_by`` 存的是**用户名**（与 ``CurrentUser.userId`` 同口径），
-    不是 DB 主键。
-    """
-    rows = (
-        await session.execute(
-            select(ProcurementChaseDraft.supplier_code)
-            .where(ProcurementChaseDraft.created_by == userId)
-            .distinct()
-        )
-    ).all()
-    return [row.supplier_code for row in rows if row.supplier_code]
+        return {"scope": SCOPE_ALL, "buyerCodes": ()}
+    employeeNo = str(username or "").strip()
+    if not employeeNo:
+        return {"scope": SCOPE_NONE, "buyerCodes": ()}
+    return {"scope": SCOPE_MY_ORDERS, "buyerCodes": (employeeNo,)}
 
 
 def mapOverviewToCard(
@@ -126,15 +101,10 @@ def mapOverviewToCard(
     ``bySupplier[].supplierCode/supplierName/orderArrivalRate/notArrivedOrders``
     → ``summary[].supplierCode/supplierName/arrivalRate/overdueCount``。
 
-    ⚠️ **合计口径按 scope 分流**（2026-12-08 终审 IMPORTANT-3）：``summary`` SQL
-    **不接受 supplierKeys**，恒为全量；只有 ``bySupplier`` 应用了供应商过滤。
-
-    - ``scope == ALL``（admin）⇒ 合计直接取全量 ``summary``（与展示范围一致）；
-    - ``scope == MY_CHASE_DRAFTS``（我的催货单范围）⇒ 合计**必须**由 ``bySupplier``
-      聚合（``overdueCount = Σ notArrivedOrders``），否则「我的范围」标题下会显示
-      **全公司**数字（跨范围泄露 + 误导）。
-      ``arrivalRate`` 置 ``None``：各行到达率的分母（订单数）未下发，按平均/加权
-      都不可得 ⇒ 不臆造一个伪合计率（仓规：分母 0 / 不可得 ⇒ None，前端显示「—」）。
+    ⚠️ **合计口径（2026-12-08 简化）**：``summary`` 与 ``bySupplier`` 两条 SQL
+    现在**同过滤**（``buyerCodes`` 一并传入）⇒ ``summary`` 本身就是展示范围
+    内的全量口径，``total`` 直接取 ``summary`` 即可，无需再用 ``bySupplier``
+    聚合绕路（批 6 终审 IMPORTANT-3 的老问题已由 SQL 层根治）。
     """
     rawSummary = overview.get("summary", {}) or {}
     supplierSummaries = [
@@ -146,23 +116,16 @@ def mapOverviewToCard(
         }
         for item in (overview.get("bySupplier", []) or [])
     ]
-    if scope == SCOPE_MY_CHASE_DRAFTS:
-        total = {
-            "overdueCount": sum(item["overdueCount"] for item in supplierSummaries),
-            "arrivalRate": None,
-        }
-    else:
-        total = {
-            "overdueCount": int(rawSummary.get("notArrivedOrders", 0) or 0),
-            "arrivalRate": rawSummary.get("orderArrivalRate"),
-        }
     card: dict[str, Any] = {
         "type": CARD_TYPE_DELIVERY_TRACKING,
         "title": CARD_TITLE_DELIVERY_TRACKING,
         "scope": scope,
         "scopeLabel": SCOPE_LABELS.get(scope, scope),
         "summary": supplierSummaries,
-        "total": total,
+        "total": {
+            "overdueCount": int(rawSummary.get("notArrivedOrders", 0) or 0),
+            "arrivalRate": rawSummary.get("orderArrivalRate"),
+        },
         "asOf": asOf,
         "error": None,
     }
@@ -179,26 +142,23 @@ async def collectDeliveryTrackingCard(
 ) -> dict[str, Any]:
     """到货跟踪卡（scope 决定是否查数据源）。
 
-    :param userId: 当前用户名（催货单归属口径）。
+    :param userId: 当前用户名 —— 方案 A 下即采购员工号（``BUYER_CODE``）。
     :param isAdmin: 是否 admin（admin ⇒ 全量范围）。
     :param anchorDay: 企业月度结算周期锚点日（默认 24）。
     :param today: 窗口基准日（默认今天；测试可注入）。
     """
-    supplierCodes = (
-        [] if isAdmin else await resolveMySupplierCodes(session, userId=userId)
-    )
-    scopeInfo = resolveCardScope(isAdmin=isAdmin, supplierCodes=supplierCodes)
+    scopeInfo = resolveCardScope(isAdmin=isAdmin, username=userId)
     scope = str(scopeInfo["scope"])
     asOf = (today or date.today()).isoformat()
     if scope == SCOPE_NONE:
-        # 无催货单 ⇒ **不查数据源**（不打 Oracle / THBI）。
+        # username 为空（理论不可达）⇒ **不查数据源**（不打 Oracle / THBI）。
         return mapOverviewToCard({}, scope=scope, asOf=asOf)
     try:
         overview = await loadDeliveryTrackingOverview(
             session,
             anchorDay=anchorDay,
             periodIndex=0,
-            supplierKeys=tuple(scopeInfo["supplierKeys"]),
+            buyerCodes=tuple(scopeInfo["buyerCodes"]),
             today=today,
         )
     except Exception as exc:  # noqa: BLE001 —— 智能体卡失败只降级该卡，不阻塞首页
@@ -211,36 +171,35 @@ async def collectDeliveryTrackingCard(
         card["error"] = f"数据源不可用：{str(exc)[:200]}"
         return card
     card = mapOverviewToCard(overview, scope=scope, asOf=asOf)
-    _warnOnSupplierKeyMismatch(
-        card,
+    _warnOnBuyerCodeMismatch(
+        overview,
         scope=scope,
-        supplierKeys=tuple(scopeInfo["supplierKeys"]),
+        buyerCodes=tuple(scopeInfo["buyerCodes"]),
         userId=userId,
     )
     return card
 
 
-def _warnOnSupplierKeyMismatch(
-    card: Mapping[str, Any],
+def _warnOnBuyerCodeMismatch(
+    overview: Mapping[str, Any],
     *,
     scope: str,
-    supplierKeys: tuple[str, ...],
+    buyerCodes: tuple[str, ...],
     userId: str,
 ) -> None:
-    """催货单供应商码与到货跟踪的 ``SUPPLIER_CODE`` 疑失配 ⇒ 记 warning（只加日志）。
+    """员工号与订单 ``BUYER_CODE`` 疑失配 ⇒ 记 warning（只加日志）。
 
-    判定用**聚合后**的 ``card.total.overdueCount == 0``（scoped 场景才有意义）：
-    旧实现看全量 ``summary.totalOrders``，它不受 supplierKeys 过滤 ⇒ 只要全库有单
-    就几乎永不触发，失配线索实际失效。``total`` 在 ``MY_CHASE_DRAFTS`` 下由
-    ``bySupplier`` 聚合而来 ⇒ 为 0 说明过滤后确实没有未到货订单，值得排障。
-    不改变卡片返回值，只为排障留下可检索的线索。
+    判定用**已过滤的** ``summary.totalOrders == 0``：summary 与 bySupplier 同
+    过滤后仍 0 单，说明该员工号在窗口内没有任何采购订单，值得排障（可能
+    员工号大小写 / 编码口径不一致）。不改变卡片返回值，只为排障留线索。
     """
-    if scope != SCOPE_MY_CHASE_DRAFTS or not supplierKeys:
+    if scope != SCOPE_MY_ORDERS or not buyerCodes:
         return
-    total = card.get("total", {}) or {}
-    if int(total.get("overdueCount", 0) or 0) == 0:
+    summary = overview.get("summary", {}) or {}
+    totalOrders = int(summary.get("totalOrders", 0) or 0)
+    if totalOrders == 0:
         logger.warning(
-            "催货单供应商码与到货跟踪 SUPPLIER_CODE 可能失配（用户=%s，供应商码=%s）",
+            "采购员工号与订单 BUYER_CODE 可能失配（用户=%s，采购员=%s）",
             userId,
-            supplierKeys,
+            buyerCodes,
         )

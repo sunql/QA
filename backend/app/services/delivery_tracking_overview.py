@@ -55,6 +55,7 @@ async def loadDeliveryTrackingOverview(
     anchorDay: int = DEFAULT_ANCHOR_DAY,
     periodIndex: int = 0,
     supplierKeys: tuple[str, ...] = (),
+    buyerCodes: tuple[str, ...] = (),
     today: date | None = None,
 ) -> dict[str, Any]:
     """本期到货达成概览：窗口汇总 + 供应商分组（Top N，按未到货订单数降序）。
@@ -62,6 +63,8 @@ async def loadDeliveryTrackingOverview(
     :param anchorDay: 结算周期锚点日（默认 24，企业月度周期）。
     :param periodIndex: 周期期序（0=本期，-1=上期）。
     :param supplierKeys: 供应商编码过滤（空 = 全部）。
+    :param buyerCodes: 采购员工号过滤（空 = 全部；非空时 summary 与 bySupplier
+        **同过滤**，scoped 卡片的合计才与展示范围一致）。
     :returns: ``{"window": {...}, "summary": {...}, "bySupplier": [...]}``
     """
     window = resolveWindow(
@@ -76,7 +79,11 @@ async def loadDeliveryTrackingOverview(
 
     summaryRows = await adapter.execute_read_only(
         buildDeliveryTrackingSummarySql(
-            order=order, receipt=receipt, window=window, dialect=dialect
+            order=order,
+            receipt=receipt,
+            window=window,
+            buyerCodes=buyerCodes,
+            dialect=dialect,
         )
     )
     supplierRows = await adapter.execute_read_only(
@@ -85,6 +92,7 @@ async def loadDeliveryTrackingOverview(
             receipt=receipt,
             window=window,
             supplierKeys=supplierKeys,
+            buyerCodes=buyerCodes,
             limit=OVERVIEW_SUPPLIER_LIMIT,
             dialect=dialect,
         )

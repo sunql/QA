@@ -31,6 +31,32 @@ async def _createDatasource(client, name: str) -> int:
     return resp.json()["id"]
 
 
+@pytest.fixture(autouse=True)
+def _noProbeOnCreate(monkeypatch) -> None:
+    """POST /datasources 内部的 ``_probeServerVersion`` 会**真调一次** ``oracledb.connect``。
+
+    本文件的 payload host 是假的 ⇒ 基线上探测静默失败（best-effort 吞掉）没人看见；
+    conftest 的全局 Oracle 禁令（2026-12-08 撞库事故防线）会**拦下这次尝试**并计数
+    ⇒ teardown 断言报错。⇒ 与 test_datasource_api.py 同款：patch 掉 build_adapter，
+    从源头消除这次连接尝试（job 侧本文件已单独 patch ``_adapterProvider``）。
+    """
+
+    class _FakeAdapter:
+        async def test(self) -> tuple[bool, str, object | None]:
+            return True, "连接成功", ("19", "0", "0.0.0.0")
+
+        async def execute_read_only(self, sql: str, **kwargs):
+            return []
+
+        async def dispose(self) -> None:
+            pass
+
+    monkeypatch.setattr(
+        "app.services.datasource_service.build_adapter",
+        lambda *a, **kw: _FakeAdapter(),
+    )
+
+
 @pytest.mark.asyncio
 async def test_run_job_success_writes_cache(monkeypatch, client) -> None:
     """成功路径：job 变 succeeded，schema 缓存可读。"""

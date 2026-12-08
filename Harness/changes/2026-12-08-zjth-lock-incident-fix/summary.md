@@ -94,6 +94,13 @@
 | `backend/app/tests/integration/test_datasource_api.py` | 16 | 既有 CRUD 契约（主机/账号改假值后仍全绿） |
 | `backend/app/tests/integration/test_datasource_schema_api.py` | 8 | 既有 schema 内省契约 |
 
+**守卫实战首功（CI 归因中发现）**：merge-gate 判「净新增 8 条」⇒ 追因发现
+`test_schema_introspect_job_{api,endpoints}.py` 的 payload POST 会触发 service 层
+``_probeServerVersion`` 真调一次 ``oracledb.connect``（host 是假的 ⇒ 基线上静默失败
+没人看见；全局禁令拦下、事后计数器让它在 teardown 显形）⇒ **正是「测试试图连库却
+无信号」被防线抓住的实证**。处置：两个文件补 autouse fixture patch
+``datasource_service.build_adapter``（与 test_datasource_api.py 同款）⇒ 8/8 干净通过。
+
 **实测**：
 
 ```

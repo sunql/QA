@@ -12,21 +12,47 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
+
 import app.api.v1.datasource as datasource_module
 from app.services.schema_introspection_service import SchemaIntrospectionService
 
 CREATE_PAYLOAD = {
-    "name": "ZJTH-Oracle",
+    "name": "probe-oracle",
     "type": "oracle",
-    "host": "192.168.205.70",
+    "host": "192.0.2.70",
     "port": 1521,
     "databaseName": "X3V71ORA",
-    "username": "ZJTH",
+    "username": "PROBE_OWNER",
     "password": "secret",
     "description": "Sage X3 Oracle",
     "isActive": True,
     "isDefault": False,
 }
+
+
+@pytest.fixture(autouse=True)
+def _neverRealOracle(monkeypatch) -> None:
+    """本文件的所有用例**一律不真连**任何 Oracle（2026-12-08 事故的第二道保险）。
+
+    create 的内部版本探测会真连一次数据源主机；payload 若写真实生产主机 + 假口令
+    ⇒ 每用例一次失败登录 ⇒ 连续 10 次锁死**生产账号**。第一道保险是 AST 守卫
+    （``test_no_production_host_in_tests.py`` 禁止测试引用生产主机）。
+    """
+    class _FakeAdapter:
+        async def test(self) -> tuple[bool, str, object | None]:
+            return True, "连接成功", ("19", "0", "0.0.0.0")
+
+        async def execute_read_only(self, sql: str) -> list[dict]:
+            return []
+
+        async def dispose(self) -> None:
+            pass
+
+    monkeypatch.setattr(
+        "app.services.datasource_service.build_adapter",
+        lambda *a, **kw: _FakeAdapter(),
+    )
 
 
 class _FakeSchemaAdapter:

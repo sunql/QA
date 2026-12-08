@@ -6,18 +6,25 @@
   PPRICFICH   供应商价格（记录）
   PPRICLIST   供应商价格明细
 """
-import os
+import pathlib
+import sys
 
-import oracledb
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
-DSN = "192.168.205.70:1521/X3V71ORA"
-USER = "ZJTH"
-# 口令不硬编码：经环境变量注入（可由应用 SECRET_KEY 解密 data_source.password_encrypted 取得）
-PWD = os.environ.get("ORACLE_PASSWORD")
-if not PWD:
-    raise SystemExit("缺少 ORACLE_PASSWORD 环境变量（ZJTH 业务库口令，勿硬编码于脚本）")
+from scripts.oracle_conn import openOracleConnByName
 
-conn = oracledb.connect(user=USER, password=PWD, dsn=DSN)
+
+def _connect():
+    """连接参数**从 data_source 行取**（含解密后的口令）。
+
+    刻意不再硬编码账号、也不从 env 读口令：口令在库里是 Fernet 密文，解密即当前
+    生效值 ⇒ 账号轮换后自动跟上；写死账号 + 手工 export 旧口令 = 用错口令连生产库
+    ⇒ 连续失败登录锁死账号（2026-12-08 事故形态）。
+    """
+    return openOracleConnByName()
+
+conn = _connect()
 cur = conn.cursor()
 
 # 1) 先模糊查找可能的表名，确认实际存在

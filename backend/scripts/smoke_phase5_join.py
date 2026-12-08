@@ -17,7 +17,7 @@
 用法（SECRET_KEY 取 docker/.env，用于解密 data_source 口令）：
     SECRET_KEY=$(grep '^SECRET_KEY=' docker/.env | cut -d= -f2) \\
         backend/.venv/bin/python backend/scripts/smoke_phase5_join.py
-（需 infra 已启动、Oracle 192.168.205.70 可达）
+（需 infra 已启动、生产 Oracle 可达）
 """
 
 from __future__ import annotations

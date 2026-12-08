@@ -15,14 +15,13 @@ from __future__ import annotations
 import asyncio
 import os
 from collections.abc import AsyncIterator, Iterator
+from pathlib import Path
 from typing import Any
 
+import dotenv
 import pytest
 from cryptography.fernet import Fernet
 from httpx import ASGITransport, AsyncClient
-from pathlib import Path
-
-import dotenv
 
 # 优先从 .env 加载真实 PG URL（覆盖后续 sqlite setdefault）
 # .env 在 backend/，conftest.py 在 backend/app/tests/，需 parents[2]
@@ -85,6 +84,79 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker  # noqa: E40
 from app.config import getSettings  # noqa: E402
 from app.infrastructure import database as dbModule  # noqa: E402
 from app.infrastructure.security import crypto  # noqa: E402
+
+#: 本次测试期间「试图发起真实 Oracle 连接」的次数（被禁令拦下）。
+_FORBIDDEN_ORACLE_ATTEMPTS = {"count": 0}
+
+
+@pytest.fixture(autouse=True)
+def assertNoForbiddenOracleAttempt() -> Iterator[None]:
+    """测试**结束后**断言没有发生过真实 Oracle 连接尝试。
+
+    ⚠️ 为什么还需要这一层（禁令已经掐断连接）：
+    下游是 best-effort 降级 —— ``business_db_pool._OracleAdapter.test()`` 与
+    ``datasource_service._probeServerVersion`` 都 ``except Exception`` 把失败吞成
+    warning ⇒ 「测试试图连生产库」**不留任何红灯信号**，而这正是 2026-12-08 事故的
+    第 2 条根因（探测静默失败 ⇒ 测试照常全绿）。⇒ 禁令负责**物理阻断**，
+    本 fixture 负责**留下信号**（teardown 阶段 pytest.fail ⇒ CI 变红）。
+    """
+    _FORBIDDEN_ORACLE_ATTEMPTS["count"] = 0
+    yield
+    attempts = _FORBIDDEN_ORACLE_ATTEMPTS["count"]
+    if attempts:
+        _FORBIDDEN_ORACLE_ATTEMPTS["count"] = 0
+        pytest.fail(
+            f"测试期间发起了 {attempts} 次真实 Oracle 连接尝试"
+            "（已被 conftest 禁令阻断）。生产数据源不得出现在测试里。"
+        )
+
+
+@pytest.fixture(scope="session", autouse=True)
+def forbidRealOracleConnections() -> Iterator[None]:
+    """**全仓测试不得发起任何真实 Oracle 连接**（最后一道防线）。
+
+    2026-12-08 事故：集成测试的数据源 payload 写了**生产主机 + 生产账号 + 假口令**，
+    而 create/update 的内部版本探测（``_probeServerVersion``）会**真连一次**
+    ⇒ 每个用例一次失败登录 ⇒ 28 次 ⇒ 触发 Oracle 默认 10 次策略 ⇒ **生产账号锁死**，
+    业务全线 ORA-28000。
+
+    为什么在 conftest 而不是各测试文件里 monkeypatch ``build_adapter``：
+    ``business_db_pool`` 是**模块级** ``import oracledb``，属性查找发生在调用时 ⇒
+    在这里 patch ``oracledb.connect`` / ``oracledb.connect_async`` **全局生效**，
+    覆盖所有连接路径（``business_db_pool.get_adapter`` → ``_OracleAdapter``、
+    ``schema_introspection_service``、``chat_service``、各 evaluator…）。
+    逐文件 patch ``datasource_service.build_adapter`` 只能挡住一条路 ——
+    ``from ... import build_adapter`` 产生的是**独立绑定**，patch 模块属性对它无效。
+
+    作用域说明：session 级 ``MonkeyPatch.context()`` 先设，function 级 monkeypatch
+    后设后撤 ⇒ 需要模拟 Oracle 的用例（如 ``test_datasource_pool`` 用自己的
+    ``connect_async`` fake）仍然优先，行为不变。
+    """
+    import oracledb
+
+    class RealOracleConnectionForbidden(AssertionError):
+        """测试试图发起真实 Oracle 连接。
+
+        ⚠️ 必须是**专属异常类型**（而不是裸 AssertionError）：下游
+        ``except Exception`` 会把裸 AssertionError 一起吞掉（business_db_pool 的
+        ``_OracleAdapter.test()``、``datasource_service._probeServerVersion`` 都是
+        best-effort 降级）⇒ 禁令和守卫之间会留一道缝：「测试想连生产库」这件事
+        不留任何红灯信号 —— 而这正是 2026-12-08 事故的第 2 条根因
+        （探测静默失败 ⇒ 测试照常全绿）。专属类型让下游可以（并且应该）重新抛出。
+        """
+
+    def _refuse(*args: object, **kwargs: object) -> None:
+        _FORBIDDEN_ORACLE_ATTEMPTS["count"] += 1
+        raise RealOracleConnectionForbidden(
+            "测试不得发起真实 Oracle 连接（守卫：app/tests/conftest.py::"
+            "forbidRealOracleConnections）。若本用例需要 Oracle，请像 "
+            "test_datasource_pool.py 那样 monkeypatch oracledb.connect_async。"
+        )
+
+    with pytest.MonkeyPatch.context() as monkey:
+        monkey.setattr(oracledb, "connect", _refuse)
+        monkey.setattr(oracledb, "connect_async", _refuse)
+        yield
 
 
 @pytest.fixture(scope="session")

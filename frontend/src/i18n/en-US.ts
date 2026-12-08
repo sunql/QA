@@ -4292,10 +4292,13 @@ export const enUS = {
     skeleton: {
       placeholder: "Home dashboard under construction (T8 will replace this stub)",
     },
+    loading: "Loading dashboard…",
+    loadError: "Failed to load the dashboard. Please retry.",
     greeting: {
       morning: "Good morning, {name}",
       afternoon: "Good afternoon, {name}",
       evening: "Good evening, {name}",
+      dateLabel: "Today is {date}",
     },
     sections: {
       favorites: "Favorites",
@@ -4314,6 +4317,8 @@ export const enUS = {
     favorites: {
       empty: "No favorites yet — click ☆ in the sidebar to add",
       addFavorite: "Add favorite",
+      removeFavorite: "Remove {name} from favorites",
+      saveError: "Failed to save favorites. Please retry.",
     },
     approvals: {
       empty: "No pending approvals",
@@ -4321,13 +4326,39 @@ export const enUS = {
     },
     recent: {
       empty: "No questions yet",
+      source: {
+        chat: "Chat",
+        copilot: "Procurement Copilot",
+      },
     },
     copilot: {
       none: "No agent data to show yet",
       unavailable: "Data source unavailable",
+      noChaseDrafts: "You have no chase drafts yet, so there is no delivery tracking data to show.",
+      scopeTag: "My chase draft scope",
+      asOf: "Data as of {date}",
+      totalRow: "Total",
+      columns: {
+        supplier: "Supplier",
+        arrivalRate: "Arrival rate",
+        overdueCount: "Overdue",
+      },
     },
     ontology: {
       empty: "No accessible data sources",
+      unbound: "Unbound (not linked to any data source)",
+      totals: "All data sources total",
+      datasourceCount: "{count} visible data sources",
+      sumNote: "Row totals may differ from the overall total: classes can be counted more than once when the same physical table appears in multiple data sources.",
+      columns: {
+        datasource: "Data source",
+        ontologyClass: "Ontology",
+        property: "Properties",
+        metric: "Metrics",
+        kpi: "KPIs",
+        join: "Joins",
+        relation: "Relations",
+      },
     },
   },
 } as const;

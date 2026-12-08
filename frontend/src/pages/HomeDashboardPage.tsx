@@ -1,15 +1,153 @@
-/**
- * 默认首页（工作台）—— 批 6 T7 空壳（T8 替换为完整页面）。
- * 路由 `/home`；`<Route index>` 已指到这里（登录后的落地页）。
+/** 默认首页（工作台）—— 登录后的落地页（`/home`，`<Route index>` 指到这里）。
+ *
+ * 数据编排（≤200 行）：
+ * - `overview` 一次拉齐问候 / 指标 / 待办 / 近期提问 / 本体资产 / 收藏；
+ *   失败 ⇒ 整页错误态 + 重试（不白屏）。
+ * - `copilot-cards` 独立请求、独立降级：该端点失败只影响该卡。
+ * - 收藏 ⭐ 切换走 `PUT /home/favorites`（全量覆盖），成功后用返回码列表
+ *   替换本地状态（不可变更新）；失败保留原状态并提示。
+ * - 菜单项来自 `useMenuConfig`（与侧栏同一来源），展平为全部可见叶菜单。
  */
-import { useTranslation } from "../i18n";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Button, Col, Row, message } from "antd";
 
-export default function HomeDashboardPage() {
+import {
+  fetchHomeCopilotCards,
+  fetchHomeOverview,
+  saveHomeFavorites,
+} from "../api/home";
+import HomeApprovalsCard from "../components/home/HomeApprovalsCard";
+import HomeCopilotCards from "../components/home/HomeCopilotCards";
+import HomeFavoritesCard from "../components/home/HomeFavoritesCard";
+import HomeGreetingBar from "../components/home/HomeGreetingBar";
+import HomeMetricsRow from "../components/home/HomeMetricsRow";
+import HomeOntologyAssetsCard from "../components/home/HomeOntologyAssetsCard";
+import HomeRecentQuestionsCard from "../components/home/HomeRecentQuestionsCard";
+import { useMenuConfig } from "../hooks/useMenuConfig";
+import { useTranslation } from "../i18n";
+import { flattenMenuItems } from "../navigation/navigationAdapter";
+import type { HomeCopilotCard, HomeOverview } from "../types/home";
+import styles from "./HomeDashboardPage.module.css";
+
+function toErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+export default function HomeDashboardPage(): JSX.Element {
   const { t } = useTranslation();
+  const menu = useMenuConfig();
+  const menuItems = useMemo(
+    () => flattenMenuItems(menu.sections),
+    [menu.sections],
+  );
+
+  const [overview, setOverview] = useState<HomeOverview | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [cards, setCards] = useState<HomeCopilotCard[]>([]);
+  const [cardsLoading, setCardsLoading] = useState(true);
+  const [cardsError, setCardsError] = useState<string | null>(null);
+
+  const loadOverview = useCallback(async (): Promise<void> => {
+    try {
+      const result = await fetchHomeOverview();
+      setOverview(result);
+      setLoadError(null);
+    } catch (error) {
+      setLoadError(toErrorMessage(error));
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadOverview();
+  }, [loadOverview]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setCardsLoading(true);
+
+    fetchHomeCopilotCards()
+      .then((result) => {
+        if (cancelled) return;
+        setCards(result.cards);
+        setCardsError(null);
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        setCardsError(toErrorMessage(error));
+      })
+      .finally(() => {
+        if (!cancelled) setCardsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleToggleFavorite = useCallback(
+    async (code: string): Promise<void> => {
+      const current = overview?.favorites ?? [];
+      const next = current.includes(code)
+        ? current.filter((item) => item !== code)
+        : [...current, code];
+      try {
+        const saved = await saveHomeFavorites(next);
+        setOverview((previous) =>
+          previous ? { ...previous, favorites: saved } : previous,
+        );
+      } catch (error) {
+        message.error(
+          `${t("home.favorites.saveError")} ${toErrorMessage(error)}`,
+        );
+      }
+    },
+    [overview, t],
+  );
+
+  if (loadError) {
+    return (
+      <div className={styles.errorBox} data-testid="home-load-error">
+        <p>{t("home.loadError")}</p>
+        <Button onClick={() => void loadOverview()}>{t("common.retry")}</Button>
+      </div>
+    );
+  }
+
+  if (!overview) {
+    return (
+      <div className={styles.loadingBox} data-testid="home-loading">
+        {t("home.loading")}
+      </div>
+    );
+  }
+
   return (
-    <div>
-      <h1>{t("menu.item.home")}</h1>
-      <p>{t("home.skeleton.placeholder")}</p>
+    <div className={styles.page}>
+      <HomeGreetingBar greeting={overview.greeting} />
+      <HomeMetricsRow metrics={overview.metrics} />
+      <Row gutter={[16, 16]}>
+        <Col xs={24} lg={12}>
+          <HomeFavoritesCard
+            codes={overview.favorites}
+            menuItems={menuItems}
+            onToggle={(code) => void handleToggleFavorite(code)}
+          />
+        </Col>
+        <Col xs={24} lg={12}>
+          <HomeApprovalsCard approvals={overview.approvals} />
+        </Col>
+        <Col xs={24} lg={12}>
+          <HomeRecentQuestionsCard items={overview.recentQuestions} />
+        </Col>
+        <Col xs={24} lg={12}>
+          <HomeCopilotCards
+            cards={cards}
+            loading={cardsLoading}
+            error={cardsError}
+          />
+        </Col>
+      </Row>
+      <HomeOntologyAssetsCard assets={overview.ontologyAssets} />
     </div>
   );
 }

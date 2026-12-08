@@ -4296,10 +4296,13 @@ export const zhCN = {
     skeleton: {
       placeholder: "首页内容建设中（T8 会替换本占位页）",
     },
+    loading: "正在加载首页…",
+    loadError: "首页加载失败，请重试",
     greeting: {
       morning: "早上好，{name}",
       afternoon: "下午好，{name}",
       evening: "晚上好，{name}",
+      dateLabel: "今天是 {date}",
     },
     sections: {
       favorites: "常用功能",
@@ -4318,6 +4321,8 @@ export const zhCN = {
     favorites: {
       empty: "还没有收藏常用功能，去侧边栏点 ☆ 添加",
       addFavorite: "添加常用功能",
+      removeFavorite: "取消收藏 {name}",
+      saveError: "收藏保存失败，请重试。",
     },
     approvals: {
       empty: "暂无待办",
@@ -4325,13 +4330,39 @@ export const zhCN = {
     },
     recent: {
       empty: "暂无提问记录",
+      source: {
+        chat: "问答",
+        copilot: "采购 Copilot",
+      },
     },
     copilot: {
       none: "暂无可展示的智能体数据",
       unavailable: "数据源不可用",
+      noChaseDrafts: "你还没有催货单，暂无可展示的到货跟踪数据",
+      scopeTag: "我的催货单范围",
+      asOf: "数据截至 {date}",
+      totalRow: "合计",
+      columns: {
+        supplier: "供应商",
+        arrivalRate: "到货率",
+        overdueCount: "逾期单数",
+      },
     },
     ontology: {
       empty: "暂无可访问的数据源",
+      unbound: "未归属（不绑定任何数据源）",
+      totals: "全库合计",
+      datasourceCount: "可见数据源 {count} 个",
+      sumNote: "各行之和与合计可能不等：同名物理表跨数据源时会重复计入。",
+      columns: {
+        datasource: "数据源",
+        ontologyClass: "本体",
+        property: "属性",
+        metric: "指标",
+        kpi: "KPI",
+        join: "关联",
+        relation: "语义关系",
+      },
     },
   },
 } as const;

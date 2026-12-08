@@ -1,0 +1,176 @@
+/* 默认首页（工作台）布局与卡片内元素样式（批 6 T8）。
+ *
+ * 颜色统一引用主题 CSS 变量（`theme/cssVariables.ts` 为单色源），
+ * 在变量未就绪时给 fallback。组件只共享本页 module 的类，不各自建样式文件。
+ */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+}
+
+.loadingBox,
+.errorBox {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 32px 24px;
+  border-radius: var(--border-radius-lg, 8px);
+  background: var(--color-bg-container, #ffffff);
+  border: 1px solid var(--color-border, #e2e8f0);
+  color: var(--color-text-secondary, #475569);
+}
+
+.errorBox {
+  border-color: rgba(245, 108, 108, 0.35);
+}
+
+/* === 问候条 === */
+.greetingBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 8px 0 4px;
+}
+
+.greetingName {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.3;
+  color: var(--color-text, #0f172a);
+}
+
+.greetingMeta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: var(--color-text-tertiary, #64748b);
+  font-size: 13px;
+}
+
+/* === 卡片内元素 === */
+.emptyText {
+  margin: 0;
+  padding: 12px 0;
+  color: var(--color-text-tertiary, #64748b);
+  font-size: 13px;
+}
+
+.favoriteList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.favoriteItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--color-text, #0f172a);
+}
+
+.starButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-primary, #2563eb);
+  cursor: pointer;
+  line-height: 1;
+}
+
+.starButton:hover {
+  background: var(--color-primary-bg, rgba(37, 99, 235, 0.08));
+}
+
+.approvalList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.approvalItem {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.approvalTitle {
+  color: var(--color-text, #0f172a);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.approvalDue {
+  flex: none;
+  color: var(--color-text-tertiary, #64748b);
+  font-size: 12px;
+}
+
+.recentList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.recentItem {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.recentQuestion {
+  margin: 0;
+  color: var(--color-text, #0f172a);
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recentMeta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text-tertiary, #64748b);
+  font-size: 12px;
+}
+
+.ontologyHeader {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ontologyNote {
+  margin: 8px 0 0;
+  color: var(--color-text-tertiary, #64748b);
+  font-size: 12px;
+}
+
+.copilotCard + .copilotCard {
+  margin-top: 12px;
+}

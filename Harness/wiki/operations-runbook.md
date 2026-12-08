@@ -588,6 +588,29 @@ pass KPI 暂失 Tier A（degraded 注入，不阻断，但口径不完整）。
 详细实测与四个选项对比见
 `Harness/changes/2026-11-27-schema-cache-table-limit/analysis.md`。
 
+## 测试 / 脚本不得直连生产 Oracle（2026-12-08 撞库事故后入册）
+
+**事故**：2026-12-08 08:22–08:29 生产 Oracle 账号 `ZJTH` 被连续 28 次错误口令登录
+⇒ 触发 Oracle 默认 10 次失败锁定 ⇒ 账号锁死 ⇒ 业务全线 `ORA-28000`。
+根因是**集成测试的数据源 payload 写了生产主机 + 生产账号 + 假口令**，而 create/update
+的内部版本探测（`_probeServerVersion`）每次会**真连一次**（失败只 warning ⇒ 测试全绿，无信号）。
+
+### 三条硬约束
+
+| # | 约束 | 落地位置 |
+|---|---|---|
+| 1 | **测试不得发起任何真实 Oracle 连接** | `backend/app/tests/conftest.py` 的 session 级 autouse fixture 禁 `oracledb.connect*`；事后还有计数断言（被禁令拦下 ⇒ 用例结束时仍报红） |
+| 2 | **源码不得写死生产主机 / 生产账号** | AST 守卫 `app/tests/unit/test_no_production_host_in_tests.py`（生产主机与账号两份显式白名单，条目须写理由） |
+| 3 | **诊断/seed 脚本的连接参数只能从 `data_source` 行取** | `backend/scripts/oracle_conn.py`（Fernet 解密口令 ⇒ 账号轮换后自动跟上，不存在陈旧口令） |
+
+### 运维注意
+
+- ⚠️ **不要在生产点管理页的「测试连接」** —— 那是一次**真登录**；口令错就计入 Oracle 锁号计数。
+- ⚠️ **口令轮换后必须重启后端**：`business_db_pool.get_adapter` 按 datasourceId 缓存 adapter（含解密后的口令），不重启就一直用旧口令 ⇒ 每次查询都是一次失败登录。
+- ⚠️ **口令轮换必须走应用层写入**（`password_encrypted` 是 Fernet 密文，SQL 明文塞会写坏密文）。
+- ⚠️ 测试 payload 里的 Oracle 用户名必须是**合法 schema owner**（大写 + 白名单），
+  `schema_introspection_service._oracleOwner` 会校验 —— 用 `probe-user` 这类会被 422 拒。
+
 ## 日志
 
 - 后端日志级别由 `LOG_LEVEL` 控制。

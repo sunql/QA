@@ -140,6 +140,23 @@ def _isProductionAccount(value: str) -> bool:
     return value.strip().upper() in _PRODUCTION_ACCOUNTS
 
 
+def _targetName(target: ast.AST) -> str | None:
+    """赋值目标的"名字"（供 schema/owner 豁免判断）。
+
+    - ``ast.Name`` → 变量名（``USER``）
+    - ``ast.Attribute`` → 属性名（``self.username`` ⇒ ``username``）
+    - ``ast.Subscript`` → 下标里的字符串键（``cfg["username"]`` ⇒ ``username``）
+    """
+    if isinstance(target, ast.Name):
+        return target.id
+    if isinstance(target, ast.Attribute):
+        return target.attr
+    if isinstance(target, ast.Subscript):
+        keys = _stringValues(target.slice)
+        return keys[0] if keys else None
+    return None
+
+
 def _findAccountViolations(tree: ast.AST) -> list[str]:
     """返回**作为账号使用**的生产账号字面量。
 
@@ -171,14 +188,28 @@ def _findAccountViolations(tree: ast.AST) -> list[str]:
                 for element in _stringValues(keyword.value):
                     if _isProductionAccount(element):
                         hits.append(element)
+            # 位置参数第 1 位通常是 user（oracledb.connect(user, password, dsn=)）
+            funcName = getattr(node.func, "attr", None) or getattr(node.func, "id", None)
+            if funcName == "connect" and node.args:
+                for element in _stringValues(node.args[0]):
+                    if _isProductionAccount(element):
+                        hits.append(element)
         # (2) 变量赋值：USER = "ZJTH"（变量名不含 schema/owner ⇒ 是账号）
         elif isinstance(node, ast.Assign):
             for target in node.targets:
-                if not isinstance(target, ast.Name):
+                name = _targetName(target)
+                if name is None:
                     continue
-                name = target.id.lower()
-                if any(hint in name for hint in _SCHEMA_NAME_HINTS):
+                if any(hint in name.lower() for hint in _SCHEMA_NAME_HINTS):
                     continue
+                for element in _stringValues(node.value):
+                    if _isProductionAccount(element):
+                        hits.append(element)
+        elif isinstance(node, ast.AnnAssign):
+            name = _targetName(node.target)
+            if name is not None and not any(
+                hint in name.lower() for hint in _SCHEMA_NAME_HINTS
+            ):
                 for element in _stringValues(node.value):
                     if _isProductionAccount(element):
                         hits.append(element)
@@ -194,6 +225,12 @@ def _stringValues(node: ast.AST) -> list[str]:
         out: list[str] = []
         for element in node.elts:
             out.extend(_stringValues(element))
+        return out
+    if isinstance(node, ast.JoinedStr):
+        out = []
+        for part in node.values:
+            if isinstance(part, ast.Constant) and isinstance(part.value, str):
+                out.append(part.value)
         return out
     return []
 
@@ -255,6 +292,19 @@ def test_no_script_hardcodes_production_account() -> None:
     )
 
 
+def test_production_host_constant_is_not_drifted() -> None:
+    """守卫用的生产 IP 常量必须是**独立 oracle** 断言，不能自指。
+
+    若自检用例直接拿 ``_PRODUCTION_HOST`` 造违规样本，则把常量改成别的 IP 时
+    自检照样全绿 ⇒ 守卫静默失效（复审实测：12 项变异里唯一逃逸的就是常量本身）。
+    ⇒ 这里用**字面量**独立断言。
+    ⚠️ 本文件按文件名被排除在自扫描之外 ⇒ 字面量不会自命中。
+    """
+    assert _PRODUCTION_HOST == "192.168.205.70"
+    assert "ZJTH" in _PRODUCTION_ACCOUNTS
+    assert "THBI" in _PRODUCTION_ACCOUNTS
+
+
 def test_guard_actually_detects_violations() -> None:
     """守卫自身必须能抓到各种书写形态（防空集假绿）。
 
@@ -279,6 +329,11 @@ def test_guard_actually_detects_violations() -> None:
         f'D = {{"username": "{acct}"}}',
         f'D = {{"username": ("{acct}",)}}',
         'USER = "zjth"',
+        f'USER: str = "{acct}"',                       # AnnAssign
+        f'self.username = "{acct}"',                    # 属性赋值
+        f'cfg["username"] = "{acct}"',                  # 下标赋值
+        f'USER = f"{acct}"',                            # f-string
+        f'oracledb.connect("{acct}", pw, dsn=dsn)',      # 位置参数
     ]
     for form in accountForms:
         tree = ast.parse(form)

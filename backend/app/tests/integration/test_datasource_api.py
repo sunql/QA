@@ -11,12 +11,12 @@ from types import SimpleNamespace
 import pytest
 
 CREATE_PAYLOAD = {
-    "name": "ZJTH-Oracle",
+    "name": "probe-oracle",
     "type": "oracle",
     "host": "192.0.2.70",
     "port": 1521,
     "databaseName": "X3V71ORA",
-    "username": "ZJTH",
+    "username": "PROBE_OWNER",
     "password": "secret",
     "description": "Sage X3 Oracle",
     "isActive": True,
@@ -74,7 +74,7 @@ class TestDataSourceCrud:
         resp = await client.post("/api/v1/datasources", json=CREATE_PAYLOAD)
         assert resp.status_code == 201, resp.text
         body = resp.json()
-        assert body["name"] == "ZJTH-Oracle"
+        assert body["name"] == "probe-oracle"
         assert body["type"] == "oracle"
         assert body["databaseName"] == "X3V71ORA"
         assert body["isActive"] is True
@@ -96,7 +96,7 @@ class TestDataSourceCrud:
         assert resp.status_code == 200
         items = resp.json()
         assert len(items) == 1
-        assert items[0]["name"] == "ZJTH-Oracle"
+        assert items[0]["name"] == "probe-oracle"
 
     async def test_list_active_only_excludes_inactive(self, client) -> None:
         create = await client.post("/api/v1/datasources", json=_make_payload(isActive=False))
@@ -243,7 +243,7 @@ class TestConnectionEndpoint:
                 "host": "192.0.2.70",
                 "port": 1521,
                 "databaseName": "X3V71ORA",
-                "username": "ZJTH",
+                "username": "PROBE_OWNER",
                 "password": "secret",
             },
         )

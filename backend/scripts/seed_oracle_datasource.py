@@ -131,9 +131,14 @@ def run() -> None:
         if currentVersion:
             payload["oracleVersion"] = currentVersion
         else:
-            print(
-                "[seed_oracle_datasource] ⚠️ 该数据源没有 oracleVersion，"
-                "更新会触发一次真实连接探测（确认口令为当前值再执行）"
+            # ⚠️ 直接退出，不更新：没有版本 ⇒ 服务层 update() 会触发一次**真实连接
+            # 探测**（拿 env 口令连生产库）。若 env 口令陈旧 ⇒ 那是一次真实失败
+            # 登录 ⇒ 计入 Oracle 锁号计数（2026-12-08 事故形态）。要更新请先在管理页
+            # 填好版本，或确认口令为当前值后手工带上 oracleVersion 调用本脚本。
+            sys.exit(
+                "[seed_oracle_datasource] 该数据源没有 oracleVersion，"
+                "更新会触发一次真实连接探测（可能是一次失败登录）⇒ 已中止。"
+                "请先在管理页补齐版本，或确认口令为当前值再执行。"
             )
         print(f"[seed_oracle_datasource] 已存在 id={ds_id}，仅更新密码"
               f"{' + 版本' if currentVersion else ''}")

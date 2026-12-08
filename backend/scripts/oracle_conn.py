@@ -18,6 +18,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import sys
 from dataclasses import dataclass, field
 
 from sqlalchemy import select
@@ -112,3 +114,63 @@ async def openOracleConn(datasourceId: int):
     return oracledb.connect(
         user=params.username, password=params.password, dsn=params.dsn
     )
+
+
+#: 诊断脚本默认按**名字**找数据源（写死 id=1 是错的：id=1 未必是那条 Oracle 行）。
+DEFAULT_DATASOURCE_NAME = "THBI Oracle"
+
+
+def resolveDatasourceId(name: str) -> int:
+    """按名字查数据源 id（同步；需在事件循环里用 ``asyncio.run`` 包装）。
+
+    0 条 / 多条都报错退出 —— 不猜。``--datasource-id`` 可显式覆盖。
+    """
+    from sqlalchemy import select
+
+    from app.domain.models import DataSource
+    from app.infrastructure.database import disposeEngine, getSessionFactory
+
+    async def _query() -> list[int]:
+        factory = getSessionFactory()
+        try:
+            async with factory() as session:
+                rows = (
+                    await session.execute(
+                        select(DataSource.id).where(DataSource.name == name)
+                    )
+                ).scalars().all()
+                return list(rows)
+        finally:
+            await disposeEngine()
+
+    ids = asyncio.run(_query())
+    if not ids:
+        raise LookupError(f"找不到名为 {name!r} 的数据源（用 --datasource-id 显式指定）")
+    if len(ids) > 1:
+        raise LookupError(
+            f"名为 {name!r} 的数据源有 {len(ids)} 条：{ids}；用 --datasource-id 指定"
+        )
+    return ids[0]
+
+
+def datasourceIdFromArgs(defaultName: str = DEFAULT_DATASOURCE_NAME) -> int:
+    """``--datasource-id N`` 显式指定；否则按默认名字查。"""
+    if "--datasource-id" in sys.argv:
+        idx = sys.argv.index("--datasource-id")
+        if idx + 1 >= len(sys.argv):
+            sys.exit("--datasource-id 需要一个值")
+        try:
+            return int(sys.argv[idx + 1])
+        except ValueError:
+            sys.exit(f"--datasource-id 必须是整数，收到 {sys.argv[idx + 1]!r}")
+    return resolveDatasourceId(defaultName)
+
+
+def openOracleConnByName(defaultName: str = DEFAULT_DATASOURCE_NAME):
+    """按名字（或 ``--datasource-id``）建 Oracle 连接（同步入口）。
+
+    诊断脚本的共用入口：取参数 + 建连接 + 释放 PG 引擎，三件事收在一处，
+    避免各脚本各抄一份（DRY），也避免 PG 引擎泄漏（``getSessionFactory`` 是
+    进程级单例，``asyncio.run`` 结束后不 dispose 会留 ``ResourceWarning``）。
+    """
+    return asyncio.run(openOracleConn(datasourceIdFromArgs(defaultName)))

@@ -18,12 +18,12 @@ import app.api.v1.datasource as datasource_module
 from app.services.schema_introspection_service import SchemaIntrospectionService
 
 CREATE_PAYLOAD = {
-    "name": "ZJTH-Oracle",
+    "name": "probe-oracle",
     "type": "oracle",
     "host": "192.0.2.70",
     "port": 1521,
     "databaseName": "X3V71ORA",
-    "username": "ZJTH",
+    "username": "PROBE_OWNER",
     "password": "secret",
     "description": "Sage X3 Oracle",
     "isActive": True,

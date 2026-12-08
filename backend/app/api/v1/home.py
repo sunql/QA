@@ -1,4 +1,4 @@
-"""默认首页端点（批 6 T4）。
+"""默认首页端点（批 6 T4 / T5 收藏 / T6 常用智能体卡）。
 
 鉴权：登录即可（非 admin-only —— 这是每个人的工作台）。
 """
@@ -8,11 +8,25 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser, getCurrentUser
-from app.domain.home_schemas import HomeOverview
-from app.infrastructure.database import getSessionFactory
+from app.domain.home_schemas import (
+    HomeCopilotCards,
+    HomeFavorites,
+    HomeFavoritesUpdate,
+    HomeOverview,
+)
+from app.infrastructure.database import getDb, getSessionFactory
+from app.models.rbac import ADMIN_ROLE_CODE
+from app.services.home_copilot_cards_service import collectDeliveryTrackingCard
+from app.services.home_dashboard_aggregate import clearHomeDashboardCache
 from app.services.home_dashboard_service import collectHomeOverview
+from app.services.home_favorites_service import (
+    collectFavoriteCodes,
+    replaceFavorites,
+)
+from app.services.menu_visibility import resolveVisibleMenuCodes
 
 router = APIRouter(prefix="/home", tags=["home"])
 
@@ -32,3 +46,50 @@ async def readHomeOverview(
     """
     overview = await collectHomeOverview(getSessionFactory(), user=_user)
     return HomeOverview.model_validate(overview)
+
+
+@router.get("/favorites", response_model=HomeFavorites)
+async def readHomeFavorites(
+    _user: CurrentUser = Depends(getCurrentUser),
+    session: AsyncSession = Depends(getDb),
+) -> HomeFavorites:
+    """我的收藏菜单码（存量为空 ⇒ 默认组 ∩ 该用户可见的菜单）。"""
+    codes = await collectFavoriteCodes(session, user=_user)
+    return HomeFavorites(codes=codes)
+
+
+@router.put("/favorites", response_model=HomeFavorites)
+async def writeHomeFavorites(
+    payload: HomeFavoritesUpdate,
+    _user: CurrentUser = Depends(getCurrentUser),
+    session: AsyncSession = Depends(getDb),
+) -> HomeFavorites:
+    """全量覆盖我的收藏（幂等；不可见 / 不存在的菜单码忽略并记 warning）。
+
+    ⚠️ 写入后清空首页缓存（30s TTL）⇒ 收藏变更立即反映到 ``/home/overview``
+    的收藏块，而不是等 TTL 自然过期。
+    """
+    visibleCodes = await resolveVisibleMenuCodes(session, user=_user)
+    codes = await replaceFavorites(
+        session, userId=_user.userId, codes=payload.codes, visibleCodes=visibleCodes
+    )
+    clearHomeDashboardCache()
+    return HomeFavorites(codes=codes)
+
+
+@router.get("/copilot-cards", response_model=HomeCopilotCards)
+async def readHomeCopilotCards(
+    _user: CurrentUser = Depends(getCurrentUser),
+    session: AsyncSession = Depends(getDb),
+) -> HomeCopilotCards:
+    """常用智能体卡（到货跟踪；数据范围按催货单归属，admin 全量）。
+
+    降级：数据源不可用 ⇒ 该卡 ``error`` 非空（前端只降级此卡），不影响其余
+    首页块（设计稿 §5）。
+    """
+    card = await collectDeliveryTrackingCard(
+        session,
+        userId=_user.userId,
+        isAdmin=ADMIN_ROLE_CODE in (_user.roles or ()),
+    )
+    return HomeCopilotCards(cards=[card])

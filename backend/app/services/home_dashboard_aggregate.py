@@ -12,6 +12,7 @@ test_home_dashboard_service_is_slim_after_split`` **硬断言**该文件 ≤ 400
 
 ```
 home_dashboard_aggregate  →  home_dashboard_service  →  home_dashboard_assets_service
+                         →  home_favorites_service  →  menu_visibility
 ```
 
 ``home_dashboard_service`` 侧用 PEP 562 的模块级 ``__getattr__`` **惰性**
@@ -45,6 +46,7 @@ from app.services.home_dashboard_service import (
     collectRecentQuestions,
     resolveVisibleDatasourceIds,
 )
+from app.services.home_favorites_service import collectFavoriteCodes
 
 if TYPE_CHECKING:
     from app.dependencies import CurrentUser
@@ -65,8 +67,6 @@ HOME_CACHE_TTL_SECONDS = 30.0
 RECENT_QUESTION_LIMIT = 8
 #: 首页待办条数上限。
 PENDING_APPROVAL_LIMIT = 5
-#: 收藏占位（T5 落地真实收藏表 / 端点后替换）。T4 阶段首页**恒为空列表**。
-FAVORITES_PLACEHOLDER: tuple[str, ...] = ()
 
 #: 缓存项 = (过期时刻的 monotonic 秒, 载荷)。
 _cache: dict[tuple[str, str, tuple[str, ...]], tuple[float, dict[str, Any]]] = {}
@@ -166,6 +166,7 @@ async def _collectHomeOverviewUncached(
         recent = await collectRecentQuestions(
             session, userId=user.userId, limit=RECENT_QUESTION_LIMIT
         )
+        favorites = await _collectFavoritesSafely(session, user=user)
         displayName = await _resolveDisplayName(session, user=user)
     finally:
         # 只读事务：显式回滚，绝不留下悬挂事务占住连接 / 锁。
@@ -179,6 +180,7 @@ async def _collectHomeOverviewUncached(
         approvals=approvals,
         recent=recent,
         assets=assets,
+        favorites=favorites,
     )
 
 
@@ -213,6 +215,29 @@ async def _collectApprovalsSafely(
         return {"items": [], "total": 0, "available": False}
 
 
+async def _collectFavoritesSafely(
+    session: AsyncSession,
+    *,
+    user: CurrentUser,
+) -> list[str]:
+    """收藏块（**降级**：失败不拖垮整页）。
+
+    批 6 T5 起收藏块读**真实**收藏表（``user_menu_favorite``），不再返回占位
+    空列表。可见性口径与 ``GET /api/v1/menu-config`` 共用
+    ``app.services.menu_visibility.resolveVisibleMenuCodes``。
+
+    ⚠️ 收藏块失败（菜单表不可读 / 授权查询异常）⇒ 降级为**空列表**，
+    其余五块照常返回（与待办块同一降级策略）。
+    """
+    try:
+        return await collectFavoriteCodes(session, user=user)
+    except Exception:
+        logger.warning(
+            "首页收藏块聚合失败，降级为空列表（用户=%s）", user.userId, exc_info=True
+        )
+        return []
+
+
 async def _resolveDisplayName(session: AsyncSession, *, user: CurrentUser) -> str:
     """显示名（``users.display_name``）；查不到 ⇒ 回落到 ``userId``。
 
@@ -244,6 +269,7 @@ def _assembleHomeOverview(
     approvals: Mapping[str, Any],
     recent: Sequence[Mapping[str, Any]],
     assets: Mapping[str, Any],
+    favorites: Sequence[str],
 ) -> dict[str, Any]:
     """拼装首页六块（dict；端点层再用 ``HomeOverview`` 校验）。
 
@@ -279,5 +305,5 @@ def _assembleHomeOverview(
             "unbound": dict(assets.get("unbound", {})),
             "totals": dict(totals),
         },
-        "favorites": list(FAVORITES_PLACEHOLDER),
+        "favorites": list(favorites),
     }

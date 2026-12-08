@@ -18,6 +18,8 @@ from __future__ import annotations
 
 from datetime import datetime
 
+from pydantic import Field
+
 from app.domain.schemas import CamelModel
 
 
@@ -112,9 +114,68 @@ class HomeOntologyAssets(CamelModel):
 
 
 class HomeFavorites(CamelModel):
-    """收藏菜单码集合（T5 落地；T4 阶段 overview 内嵌空列表占位）。"""
+    """收藏菜单码集合（T5 落地：真实收藏表 + 可见性过滤）。
+
+    ⚠️ 语义：存量为空 ⇒ 返回**默认组 ∩ 该用户可见的菜单**
+    （默认组 = ``item.home`` / ``item.chat`` / ``item.documents`` /
+    ``item.opsDashboard``，见 ``app.services.home_favorites_service``）。
+    """
 
     codes: list[str]
+
+
+class HomeFavoritesUpdate(CamelModel):
+    """收藏全量覆盖请求体（PUT）。
+
+    ⚠️ 不可见 / 不存在的菜单码**不报错**：service 层静默忽略（记 warning），
+    避免侧栏 ☆ 交互带着已下架的菜单码回来时整页报错。
+    """
+
+    codes: list[str] = Field(default_factory=list)
+
+
+class HomeCopilotSupplier(CamelModel):
+    """到货跟踪卡 · 单个供应商行。
+
+    ⚠️ 字段映射：``arrivalRate`` ← 既有结构的 ``orderArrivalRate``；
+    ``overdueCount`` ← ``notArrivedOrders``（**未到货订单数**，不是行数）。
+    """
+
+    supplier_code: str
+    supplier_name: str | None = None
+    arrival_rate: float | None = None
+    overdue_count: int = 0
+
+
+class HomeCopilotTotals(CamelModel):
+    """到货跟踪卡 · 合计（``arrivalRate`` ← ``orderArrivalRate``）。"""
+
+    overdue_count: int = 0
+    arrival_rate: float | None = None
+
+
+class HomeCopilotCard(CamelModel):
+    """常用智能体卡（当前只有到货跟踪一张）。
+
+    ⚠️ ``scope`` 三态：``ALL``（admin 全量）/ ``MY_CHASE_DRAFTS``（按催货单
+    归属）/ ``NONE``（无催货单 ⇒ **不查数据源**，卡片为空但有值）。
+    ``error`` 非空 = 该卡降级（「数据源不可用」），其余首页块不受影响。
+    """
+
+    type: str
+    title: str
+    scope: str
+    scope_label: str
+    summary: list[HomeCopilotSupplier] = Field(default_factory=list)
+    total: HomeCopilotTotals = Field(default_factory=HomeCopilotTotals)
+    as_of: str
+    error: str | None = None
+
+
+class HomeCopilotCards(CamelModel):
+    """常用智能体卡列表（裸 DTO，无信封）。"""
+
+    cards: list[HomeCopilotCard] = Field(default_factory=list)
 
 
 class HomeOverview(CamelModel):

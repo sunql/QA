@@ -42,6 +42,7 @@ from app.api.v1 import (
     feature_rules,
     graph,
     graph_traversal,
+    home,
     kpi_catalog,
     kpi_diagnose,
     local_import,
@@ -282,6 +283,13 @@ def buildTestApp(testFactory: Any) -> FastAPI:
         ops_dashboard.router,
         prefix="/api/v1",
         tags=["ops-dashboard"],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
+    )
+    # 默认首页（工作台）只读 API（批 6 T4）：与 main.py 同位置、同 prefix/tags/依赖。
+    testApp.include_router(
+        home.router,
+        prefix="/api/v1",
+        tags=["home"],
         dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
     )
     testApp.include_router(

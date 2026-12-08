@@ -12,6 +12,16 @@
 （保持 brief 约定的 ``app.services.home_dashboard_service.collectOntologyAssets``
 引用路径可用）。本体资产的两条裁决（脏值过滤 / 多 owner 并集）与三条易读错的
 口径（未归属桶 / 合计行 / KPI 派生）写在 assets 模块的 docstring 里。
+
+⚠️ **「一次请求同快照」的聚合入口也已拆出**（批 6 T4）：
+``app.services.home_dashboard_aggregate``（``collectHomeOverview`` /
+``clearHomeDashboardCache``）。本模块体量被
+``app/tests/unit/test_home_dashboard_service.py::
+test_home_dashboard_service_is_slim_after_split`` **硬断言 ≤ 400 行**
+⇒ 编排层必须另起模块。本模块用 PEP 562 的模块级 ``__getattr__`` **惰性**
+re-export 那两个符号 ⇒ brief 约定的
+``from app.services.home_dashboard_service import collectHomeOverview`` 仍可用，
+且不产生 import 环（见 ``home_dashboard_aggregate`` 模块 docstring 的依赖方向）。
 """
 
 from __future__ import annotations
@@ -48,6 +58,29 @@ __all__ = [
     "isDatasourceVisible",
     "resolveVisibleDatasourceIds",
 ]
+# ⚠️ ``collectHomeOverview`` / ``clearHomeDashboardCache`` **不在** ``__all__`` 里：
+# 它们由下面的 PEP 562 ``__getattr__`` **惰性**提供 ⇒ 静态分析看不见 ⇒ 写进
+# ``__all__`` 会被 ruff F822 判为「未定义」。显式 import 仍然可用：
+# ``from app.services.home_dashboard_service import collectHomeOverview``。
+
+#: 经 PEP 562 惰性 re-export 的编排层符号（实现见
+#: ``app.services.home_dashboard_aggregate``）。
+_LAZY_REEXPORTS = frozenset({"clearHomeDashboardCache", "collectHomeOverview"})
+
+
+def __getattr__(name: str) -> Any:
+    """惰性 re-export 编排层符号（PEP 562）。
+
+    ⚠️ **为什么不用普通 import**：``home_dashboard_aggregate`` 依赖本模块的
+    ``collectXxx`` 系列 ⇒ 本模块若在导入期直接 import 聚合模块 ⇒ 循环导入
+    （且导入顺序不同会有不同的失败形态）。惰性属性访问把解析推迟到**首次访问**
+    —— 那时本模块早已加载完毕 ⇒ 单向依赖，无环。
+    """
+    if name in _LAZY_REEXPORTS:
+        from app.services import home_dashboard_aggregate
+
+        return getattr(home_dashboard_aggregate, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 #: 前端路由常量（首页卡片点进去的落点）。
 CHAT_LINK_URL = "/chat"

@@ -32,6 +32,7 @@ from app.api.v1 import (
     datasource,
     dictionaries,
     document_jobs,
+    document_relations_review,
     document_versions,
     documents,
     embedding_provider,
@@ -254,6 +255,13 @@ def buildTestApp(testFactory: Any) -> FastAPI:
         contract_clauses.router,
         prefix="/api/v1",
         tags=["contract-clauses"],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
+    )
+    # 文档↔本体自动关联待复核 API：与 main.py 同位置、同 prefix/tags/依赖。
+    testApp.include_router(
+        document_relations_review.router,
+        prefix="/api/v1",
+        tags=["document-relations-review"],
         dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
     )
     # ⚠️ 顺序必须与 main.py 一致：document_jobs 在 documents 之前注册

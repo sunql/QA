@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from fastapi import Depends, Header, HTTPException, Request, status
 from jwt import ExpiredSignatureError, InvalidTokenError
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.config import Settings, getSettings
 from app.domain.exceptions import PermissionDeniedError
@@ -451,3 +451,10 @@ async def mustChangePasswordGuard(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={"code": "MUST_CHANGE_PASSWORD", "message": "必须先修改密码"},
         )
+
+
+def getSessionFactoryDep() -> async_sessionmaker[AsyncSession]:
+    """批处理型端点用的会话工厂（createRelation 自带 commit ⇒ 需独立 session）。"""
+    from app.infrastructure.database import getSessionFactory
+
+    return getSessionFactory()

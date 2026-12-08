@@ -79,6 +79,7 @@ import DocumentPreviewPage from "./pages/DocumentPreviewPage";
 import DictionaryConfigPage from "./pages/DictionaryConfigPage";
 import WorkInstructionReviewPage from "./pages/WorkInstructionReviewPage";
 import ContractClauseReviewPage from "./pages/ContractClauseReviewPage";
+import DocumentRelationReviewPage from "./pages/DocumentRelationReviewPage";
 import RetrievalEvalPage from "./pages/RetrievalEvalPage";
 import OntologyPropertyAdminPage from "./pages/OntologyPropertyAdminPage";
 import HomeDashboardPage from "./pages/HomeDashboardPage";
@@ -200,6 +201,11 @@ export default function App() {
         />
         {/* 批 4a：合同条款候选复核（admin-only 列表 + 确认/拒绝）。 */}
         <Route path="contract-clauses" element={<ContractClauseReviewPage />} />
+        {/* 批 1 Task 1.3：文档↔本体自动关联待复核（admin-only）。 */}
+        <Route
+          path="admin/document-relations-review"
+          element={<DocumentRelationReviewPage />}
+        />
         <Route path="retrieval-evals" element={<RetrievalEvalPage />} />
         <Route path="ontology-properties" element={<OntologyPropertyAdminPage />} />
         <Route path="semantic-release" element={<SemanticReleasePage />} />

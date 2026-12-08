@@ -201,7 +201,8 @@ export const enUS = {
     workflowInstances: "Workflow Instances",
     workflowApprovals: "My Approvals",
     workflowDefinitions: "Workflow Definitions",
-    contractClauses: "Contract Clause Review"
+    contractClauses: "Contract Clause Review",
+    documentRelationReview: "Document Relation Review"
   }
 },
   retrievalEval: {
@@ -4182,6 +4183,23 @@ export const enUS = {
     submitReject: "Reject clause",
     notePlaceholder: "Optional: review note (audit only)",
     reviewed: "Decision saved"
+  },
+  documentRelationReview: {
+    title: "Document Relation Review",
+    forbidden: "Document relation candidates are governance data; admins only.",
+    loadFailed: "Failed to load pending relation candidates",
+    allStatuses: "All statuses",
+    documentId: "Document",
+    entityType: "Entity type",
+    entityKey: "Entity",
+    relationType: "Relation type",
+    confidence: "Confidence",
+    reason: "Reason",
+    status: "Status",
+    actions: "Actions",
+    accept: "Accept",
+    reject: "Reject",
+    reviewed: "Review saved"
   },
   discoveryReview: {
     title: "Discovery Review (G5 sign-off)",

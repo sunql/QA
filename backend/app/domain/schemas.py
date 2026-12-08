@@ -3372,6 +3372,30 @@ class DocEntityRelationRead(CamelModel):
     relation_type: DocEntityRelationType
 
 
+class DocEntityRelationCandidateRead(CamelModel):
+    """待复核关联候选响应（0200）。
+
+    ``entity_type`` 用 str 而非注册表校验类型：候选择优来自 LLM 抽取，
+    读面不应因业务对象注册表未 warmUp 或历史数据而 500。
+    """
+    id: int
+    document_id: str
+    entity_type: str
+    entity_key: str
+    relation_type: str
+    confidence: float
+    reason: str | None = None
+    status: str
+    extracted_by: str | None = None
+    reviewed_by: str | None = None
+    reviewed_time: datetime | None = None
+
+
+class CandidateReviewRequest(CamelModel):
+    """复核决策：accept=True 转正，False 否决。"""
+    accept: bool
+
+
 def _normalizeDataLayer(value: str | None) -> str | None:
     """data_layer 边界归一化：strip + upper，空串 → None 通配。
 

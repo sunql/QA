@@ -14,6 +14,7 @@ from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.dependencies import CurrentUser
 from app.domain.enums import ChartType, IntentType
 from app.domain.models import SessionQueryState
 from app.domain.multi_step_plan import (
@@ -300,6 +301,7 @@ class MultiStepMixin:
         *,
         pinned_release_id: int | None = None,
         direct_only: bool = False,
+        user: CurrentUser | None = None,
     ) -> _StepRun:
         """执行单个数据步骤（两阶段生成 → 执行 + 回灌重试），失败隔离为步骤错误行。
 
@@ -352,6 +354,8 @@ class MultiStepMixin:
                     # P2 D16：本轮已定的那一版发布（各数据步同一口径）。
                     pinned_release_id=pinned_release_id,
                     direct_only=direct_only,
+                    # 文档依据（G2）需要用户身份；多步各数据步同样透传。
+                    user=user,
                 )
             except Exception as exc:
                 logger.warning(
@@ -644,6 +648,7 @@ class MultiStepMixin:
         semanticState: InheritedState | None = None,
         priorSnapshot: dict | None = None,
         userId: int | None = None,  # P0-3
+        user: CurrentUser | None = None,
     ) -> ChatResponse:
         """顺序执行每个子步骤，最后调用 StepAggregator 汇总，返回完整多步响应。
 
@@ -873,6 +878,7 @@ class MultiStepMixin:
                     # P2 D16：本轮已定的口径往下传 ⇒ 各数据步同一版发布。
                     pinned_release_id=round_release_id,
                     direct_only=round_direct,
+                    user=user,
                 )
             except Exception as exc:  # noqa: BLE001 - 步骤级隔离：单步硬失败不阻断后续步
                 logger.warning("多步步骤硬失败，隔离该步骤: step=%d", index, exc_info=True)

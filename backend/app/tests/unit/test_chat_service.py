@@ -1156,6 +1156,55 @@ class TestChatService:
             assert "### 文档依据" in system
             assert "供应商评分规则：A 级优先" in system
 
+    async def test_non_stream_paths_receive_user_for_document_context(
+        self, monkeypatch
+    ) -> None:
+        """I1：非流式主路径必须把 user 透传到计划/答案阶段（不 monkeypatch
+        `_documentContextForPlan`，走真实构建链，只替换检索层）。"""
+        monkeypatch.setenv("CHAT_DOC_CONTEXT_SQL", "1")
+        monkeypatch.setenv("CHAT_DOC_CONTEXT", "1")
+
+        async def fakeSearch(session, user, *, query, topK, entityKeys=None):
+            return [
+                SimpleNamespace(
+                    title="采购询价管理制度",
+                    snippet="供应商评分 A 级优先",
+                    ref="DOC-1",
+                )
+            ]
+
+        monkeypatch.setattr(
+            "app.services.knowledge.document_search.searchProcurementDocuments",
+            fakeSearch,
+        )
+        service, llm, _, _ = _buildService()
+        user = CurrentUser(userId="u1", roles=("user",), dbUserId=1)
+
+        await service.processMessage(
+            _dto("各供应商的收货数量汇总"), _FakeSession(), user=user
+        )
+
+        planSystem = next(
+            c[0][1] for c in llm.calls
+            if any("解析为查询计划" in content for _, content in c)
+        )
+        assert "供应商评分 A 级优先" in planSystem
+
+        answerUser = llm.calls[-1][1][1]
+        assert "供应商评分 A 级优先" in answerUser
+
+    async def test_non_stream_no_document_context_without_user(self) -> None:
+        """未传 user ⇒ 非流式路径不构造文档依据（与改动前一致）。"""
+        service, llm, _, _ = _buildService()
+
+        await service.processMessage(_dto("各供应商的收货数量汇总"), _FakeSession())
+
+        planSystem = next(
+            c[0][1] for c in llm.calls
+            if any("解析为查询计划" in content for _, content in c)
+        )
+        assert "### 文档依据" not in planSystem
+
     async def test_few_shot_truncates_overlong_sql(self) -> None:
         """1-2：过长的历史 SQL 示例被截断，避免无界放大输入 token。"""
         longSql = "SELECT " + "A," * 200 + "X FROM ZJTH.PRECEIPT"  # > 400 字符

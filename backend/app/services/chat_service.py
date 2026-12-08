@@ -702,6 +702,7 @@ class ChatService(
                         semanticState=inherited,
                         priorSnapshot=prior_snapshot,
                         userId=user.dbUserId if user is not None else None,
+                        user=user,
                     )
             # L1.5（2026-08-17 真实回归）：并列复合问题（无显式分步信号但语义多步，
             # 如"查询3月份采购订单数量、Top 10物料占比、Top 10物料在4月份的订单数量"）
@@ -722,6 +723,7 @@ class ChatService(
                         semanticState=inherited,
                         priorSnapshot=prior_snapshot,
                         userId=user.dbUserId if user is not None else None,
+                        user=user,
                     )
 
         # B（feat-follow-up-cascade）：FOLLOW_UP 且上一轮是多步 → LLM 改写回完整
@@ -737,10 +739,13 @@ class ChatService(
                     semanticState=inherited,
                     priorSnapshot=prior_snapshot,
                     userId=user.dbUserId if user is not None else None,
+                    user=user,
                 )
 
         try:
-            outcome = await self._planAndGenerateSql(session, dto, pc, result.intent, state)
+            outcome = await self._planAndGenerateSql(
+                session, dto, pc, result.intent, state, user=user,
+            )
             if outcome.sql is None and self._isFollowUpRetryCandidate(
                 dto.question, result.intent, state,
             ):
@@ -758,9 +763,10 @@ class ChatService(
                         semanticState=inherited,
                         priorSnapshot=prior_snapshot,
                         userId=user.dbUserId if user is not None else None,
+                        user=user,
                     )
                 outcome = await self._planAndGenerateSql(
-                    session, dto, pc, IntentType.FOLLOW_UP, state
+                    session, dto, pc, IntentType.FOLLOW_UP, state, user=user,
                 )
                 if outcome.sql is not None:
                     # 重试成功：意图如实升级为追问（IntentResult 是 frozen dataclass，
@@ -834,6 +840,7 @@ class ChatService(
                         semanticState=None,  # 异常回退，无 semanticState
                         priorSnapshot=prior_snapshot,
                         userId=user.dbUserId if user is not None else None,
+                        user=user,
                     )
             raise
         self._spawnEmbedding(dto, finalSql)
@@ -841,7 +848,7 @@ class ChatService(
             session, dto, pc, data, result.chartType, outcome.plan
         )
         answerResp, answerConfig, wastedAnswer = await self._generateAnswer(
-            session, dto, pc, data, finalSql,
+            session, dto, pc, data, finalSql, user=user,
         )
         # L2 歧义示警（feat-nl2sql-share-denominator-guard）：全组占比恒 100% 不可
         # 数学判错（也可能是组内明细 ≤ N），在答案前追加核对提示——violations 已在

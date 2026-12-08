@@ -315,12 +315,23 @@ class UsageMixin:
 
     async def _generateAnswer(
         self, session: AsyncSession, dto: ChatRequest, pc: _PipelineContext,
-        data: list[dict], sql: str,
+        data: list[dict], sql: str, *, user: object | None = None,
     ) -> tuple[Any, LlmConfig, tuple[int, int]]:
-        """自然语言回答（失败时降级到最便宜可用模型重试一次）；用户明确选模型时跳过降级。"""
+        """自然语言回答（失败时降级到最便宜可用模型重试一次）；用户明确选模型时跳过降级。
+
+        ``user`` 非空且答案阶段开关打开时注入「文档依据」，与流式路径
+        （``chat_stream_query`` 的 ``buildDocumentContext``）同口径。
+        """
         # Task 2：阈值在持 session 的 async 调用方现读（await 不能写进 lambda，
         # 故在构造 lambda 前先算好再捕获）。
         full_data_threshold = await loadFullDataThreshold(session)
+        from app.services.chat_document_context import buildDocumentContext
+
+        documentContext = (
+            await buildDocumentContext(session, user, dto.question)
+            if user is not None
+            else None
+        )
         answerResp, answerConfig, wasted = await self._callWithFallback(
             session, dto.sessionId, pc.configs, pc.selected, "answer",
             lambda cfg: self._llmFactory(cfg).complete(
@@ -331,6 +342,7 @@ class UsageMixin:
                         content=self._buildAnswerPrompt(
                             dto.question, sql, data, history=pc.contextPrompt,
                             full_data_threshold=full_data_threshold,
+                            documentContext=documentContext,
                         ),
                     ),
                 ],

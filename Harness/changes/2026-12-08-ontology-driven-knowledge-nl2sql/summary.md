@@ -20,7 +20,7 @@
 2. 问答召回命中本体对象（类 / 指标 / 属性）后，文档检索**只命中与这些对象关联的文档**，而不是全库语义 topK。
 3. 本体类的 `description`、指标的 `filter_expression` / `time_grain` / `time_column` 进入 SQL 生成语境，减少「同名指标口径靠猜」。
 4. 文档依据可进入 **SQL 生成阶段**（不只是答案阶段），且首次生成与回灌重试使用同一份依据。
-5. **两个注入开关都关（默认）时，问答 prompt 逐字不变**（可回滚、可灰度）。
+5. **两个注入开关都关（默认）时，文档依据路径不注入任何块**（可回滚、可灰度）。注意：G4（本体类 `description` / 指标三字段）**没有开关**，生产本体有数据时 schema/契约块会变化，因此不能表述为「prompt 逐字不变」。
 
 ## 2. 设计评审
 
@@ -46,7 +46,7 @@
 | 方案 | 取舍 |
 |---|---|
 | 一个总开关同时控制答案/计划/SQL 阶段 | 简单，但「答案阶段低风险、SQL 阶段会改数」无法分开灰度 |
-| **两个独立开关（采用）**：`CHAT_DOC_CONTEXT`（答案）、`CHAT_DOC_CONTEXT_SQL`（计划/SQL） | 可以先开答案阶段观察，再开 SQL 阶段；默认都关，关闭时 prompt 逐字不变 |
+| **两个独立开关（采用）**：`CHAT_DOC_CONTEXT`（答案）、`CHAT_DOC_CONTEXT_SQL`（计划/SQL） | 可以先开答案阶段观察，再开 SQL 阶段；默认都关，关闭时文档依据路径无文档块（G4 无开关，见 §1） |
 
 ## 3. 数据模型变更
 
@@ -141,14 +141,14 @@ DTO（CamelModel，camelCase JSON）：
 | `unit/test_document_relation_extraction_prompt.py` | 8 passed（合法解析 / 非法类型与越界 confidence 丢弃 / 畸形回复 / 阈值） |
 | `unit/test_knowledge_entity_keys.py` | 9 passed（格式 / 大写 / 去重保序 / 空名 / 无点丢弃） |
 | `unit/test_nl2sql_schema_class_description.py` | 3 passed（有描述渲染 / 无描述不出空行 / 同转义） |
-| `unit/test_sql_stage_document_context.py` | 4 passed（SQL 阶段透传 / 默认 None / prompt 含块 / **无块时逐字不变**） |
+| `unit/test_sql_stage_document_context.py` | 4 passed（SQL 阶段透传 / 默认 None / prompt 含块 / **无块时文档依据路径不变**） |
 | `integration/test_entity_keys_from_recall.py` | 4 passed（真实 PG 名称反查 / 开关关为空 / 召回失败降级 / **PascalCase 真实名交集非空**） |
 | **合计** | **42 passed** |
 | 前端 `documentRelationReview.test.tsx` | 3 passed（列表渲染 / 接受调用 / >=0.85 绿色高亮） |
 
 覆盖率（新增纯函数模块，定向用例实测）：`knowledge_entity_keys.py` **100%**、`document_relation_extraction_prompt.py` **92%**、`chat_document_context.py` **100%**。抽取 service 的函数体主要经 ASGITransport 的 API 链路执行，pytest-cov 行覆盖统计偏低（约 61%，`reviewRelationCandidate` 明明被 200/ACCEPTED 断言覆盖却计为未执行）——属统计口径问题，分支行为由上述 9 个集成用例真库覆盖。
 
-关键红线用例：`test_sql_system_prompt_unchanged_without_document_context` 与 P1 的 `test_chat_document_context` 系列断言「开关关 => 注入块为空串 / prompt 逐字不变」。
+关键红线用例：`test_sql_system_prompt_unchanged_without_document_context` 与 P1 的 `test_chat_document_context` 系列断言「开关关 => 文档依据块为空串 / 文档依据路径不变」。（G4 的 schema/契约块没有开关，不在该红线内。）
 
 补充跑开关/红线相关单测：`test_chat_document_context` / `test_sql_stage_document_context` / `test_chat_service` / `test_chat_service_stream` / `test_chat_usage_retry_session` / `test_nl2sql_schema_class_description` / `test_kpi_contract_block` 共 228 passed、**7 failed**。7 个失败已用 merge-base（`9ebdc8b3`，临时库 `qa_metadata_test_basecheck`）逐条复跑，**同样 7 个全红** => 既有基线红，非本批引入（`test_class_filter_logs_successful_pruning` 在 MEMORY 亦有登记；其余为 `_buildAnswerPrompt` / 流式错误文案断言，对应代码本批未改）。
 

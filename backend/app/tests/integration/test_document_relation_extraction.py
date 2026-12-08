@@ -2,23 +2,30 @@
 
 from __future__ import annotations
 
+import asyncio
+
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
+from app.domain.document_index_models import DocumentIndexRun
 from app.domain.document_pipeline_models import (
     DocumentBlock,
     DocumentEntityRelationCandidate,
     DocumentParseRun,
     DocumentVersion,
 )
+from app.domain.exceptions import ConflictError, LlmClientError
 from app.domain.models import (
     DocumentCatalog,
     DocumentEntityRelation,
     LlmConfig,
     OntologyClass,
     OntologyMetric,
+    OntologyProperty,
+    SessionTokenUsage,
 )
+from app.models.system_config import SystemConfig
 
 AUTH = {"X-User-Id": "admin", "X-User-Roles": "admin"}
 
@@ -430,3 +437,348 @@ async def test_extraction_skips_unpublished_catalog(
     assert (
         await dbSession.execute(select(DocumentEntityRelationCandidate))
     ).scalars().all() == []
+
+
+# ---------------------------------------------------------------------------
+# C1：别名映射（中文合同 → 规范名）
+# ---------------------------------------------------------------------------
+
+
+async def test_alias_is_mapped_back_to_canonical_names(
+    client: AsyncClient, dbSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """LLM 输出 class_alias / property_alias ⇒ 落库必须是规范名。"""
+    import app.services.document_relation_extraction_service as serviceModule
+
+    fake = _FakeClient(
+        '{"relations": ['
+        '{"entityType": "ONTOLOGY_CLASS", "entityKey": "供应商", '
+        '"relationType": "CONTRACT", "confidence": 0.95, "reason": "围绕供应商"}, '
+        '{"entityType": "ONTOLOGY_PROPERTY", "entityKey": "供应商.交付天数", '
+        '"relationType": "SPEC", "confidence": 0.95, "reason": "约定交付天数"}]}'
+    )
+    monkeypatch.setattr(
+        serviceModule, "createClient", lambda *args, **kwargs: fake
+    )
+    await _seedPublishedCatalog(dbSession, catalogId=10)
+    # autouse 夹具已种 header 类 Supplier ⇒ 复用并补别名（不能重复 INSERT）。
+    supplier = (
+        await dbSession.execute(
+            select(OntologyClass).where(OntologyClass.class_name == "Supplier")
+        )
+    ).scalar_one()
+    supplier.class_alias = "供应商"
+    dbSession.add(
+        OntologyProperty(
+            class_id=supplier.id,
+            property_name="delivery_days",
+            property_alias="交付天数",
+            data_type="int",
+        )
+    )
+    await dbSession.commit()
+
+    resp = await client.post(
+        "/api/v1/document-relations-review/extract?catalogId=10",
+        headers=AUTH,
+        json={},
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["auto"] == 2
+
+    rels = (
+        await dbSession.execute(
+            select(DocumentEntityRelation).where(
+                DocumentEntityRelation.document_id == "DOC-T10"
+            )
+        )
+    ).scalars().all()
+    assert {r.entity_key for r in rels} == {
+        "Supplier", "Supplier.delivery_days",
+    }
+
+    # prompt 必须带词表（证明模型有依据选择别名）。
+    joined = "\n".join(message.content for message in fake.calls[0])
+    assert "Supplier（供应商）" in joined
+
+
+async def test_unknown_alias_like_token_is_dropped(
+    client: AsyncClient, dbSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """别名也不是万能通行证：词表外的「像别名」的词同样丢弃。"""
+    import app.services.document_relation_extraction_service as serviceModule
+
+    monkeypatch.setattr(
+        serviceModule,
+        "createClient",
+        lambda *args, **kwargs: _FakeClient(
+            '{"relations": [{"entityType": "ONTOLOGY_CLASS", '
+            '"entityKey": "供应商伙伴", "relationType": "CONTRACT", '
+            '"confidence": 0.99, "reason": "编造"}]}'
+        ),
+    )
+    await _seedPublishedCatalog(dbSession, catalogId=11)
+    supplier = (
+        await dbSession.execute(
+            select(OntologyClass).where(OntologyClass.class_name == "Supplier")
+        )
+    ).scalar_one()
+    supplier.class_alias = "供应商"
+    await dbSession.commit()
+
+    resp = await client.post(
+        "/api/v1/document-relations-review/extract?catalogId=11",
+        headers=AUTH,
+        json={},
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json() == {"auto": 0, "pending": 0, "skipped": 0}
+    assert (
+        await dbSession.execute(
+            select(DocumentEntityRelation).where(
+                DocumentEntityRelation.document_id == "DOC-T11"
+            )
+        )
+    ).scalars().all() == []
+
+
+# ---------------------------------------------------------------------------
+# C2：总开关 + Token 计量
+# ---------------------------------------------------------------------------
+
+
+async def test_switch_off_skips_llm_entirely(
+    client: AsyncClient, dbSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """总开关关闭 ⇒ 不调 LLM、零计数。"""
+    import app.services.document_relation_extraction_service as serviceModule
+
+    fake = _FakeClient()
+    monkeypatch.setattr(
+        serviceModule, "createClient", lambda *args, **kwargs: fake
+    )
+    await _seedPublishedCatalog(dbSession, catalogId=12)
+    dbSession.add(
+        SystemConfig(key="DOCUMENT_RELATION_EXTRACT_ENABLED", value="false")
+    )
+    await dbSession.commit()
+
+    resp = await client.post(
+        "/api/v1/document-relations-review/extract?catalogId=12",
+        headers=AUTH,
+        json={},
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json() == {"auto": 0, "pending": 0, "skipped": 0}
+    assert fake.calls == []
+
+
+async def test_extraction_records_token_usage(
+    client: AsyncClient, dbSession
+) -> None:
+    """每次 LLM 调用必须落 session_token_usage（核心约束 #3）。"""
+    await _seedPublishedCatalog(dbSession, catalogId=13)
+    resp = await client.post(
+        "/api/v1/document-relations-review/extract?catalogId=13",
+        headers=AUTH,
+        json={},
+    )
+    assert resp.status_code == 200, resp.text
+
+    usages = (
+        await dbSession.execute(
+            select(SessionTokenUsage).where(
+                SessionTokenUsage.purpose == "document_relation_extract"
+            )
+        )
+    ).scalars().all()
+    assert len(usages) == 1
+    assert usages[0].session_id == "document-relation-extract:13"
+    assert usages[0].prompt_tokens == 10
+    assert usages[0].completion_tokens == 20
+
+
+# ---------------------------------------------------------------------------
+# I3：发布批次指针优先（published_index_run_id）
+# ---------------------------------------------------------------------------
+
+
+async def test_blocks_come_from_published_index_run_pointer(
+    client: AsyncClient, dbSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """有批次指针 ⇒ 取指针 run 的块，而不是同版本另一个更新的 READY run。"""
+    import app.services.document_relation_extraction_service as serviceModule
+
+    fake = _FakeClient()
+    monkeypatch.setattr(
+        serviceModule, "createClient", lambda *args, **kwargs: fake
+    )
+    await _seedPublishedCatalog(dbSession, catalogId=14)
+    versionId = (
+        await dbSession.execute(
+            select(DocumentParseRun.version_id).where(DocumentParseRun.run_no == 1)
+        )
+    ).scalar_one()
+
+    pointerRun = DocumentParseRun(
+        version_id=versionId,
+        run_no=2,
+        parser_name="test-parser",
+        parser_config_hash="cfg-pointer",
+        quality_status="READY",
+    )
+    decoyRun = DocumentParseRun(
+        version_id=versionId,
+        run_no=3,
+        parser_name="test-parser",
+        parser_config_hash="cfg-decoy",
+        quality_status="READY",
+    )
+    dbSession.add_all([pointerRun, decoyRun])
+    await dbSession.flush()
+    dbSession.add_all([
+        DocumentBlock(
+            parse_run_id=pointerRun.id,
+            block_no=1,
+            block_id="b_pointer_1",
+            block_type="text",
+            text="POINTER-RUN-TEXT",
+            original_text="POINTER-RUN-TEXT",
+        ),
+        DocumentBlock(
+            parse_run_id=decoyRun.id,
+            block_no=1,
+            block_id="b_decoy_1",
+            block_type="text",
+            text="DECOY-NEWER-RUN-TEXT",
+            original_text="DECOY-NEWER-RUN-TEXT",
+        ),
+    ])
+    indexRun = DocumentIndexRun(
+        version_id=versionId,
+        parse_run_id=pointerRun.id,
+        run_no=1,
+        model_id="test-model",
+        chunk_profile="test-profile",
+        state="VERIFIED",
+    )
+    dbSession.add(indexRun)
+    await dbSession.flush()
+    catalog = await dbSession.get(DocumentCatalog, 14)
+    catalog.published_index_run_id = indexRun.id
+    await dbSession.commit()
+
+    resp = await client.post(
+        "/api/v1/document-relations-review/extract?catalogId=14",
+        headers=AUTH,
+        json={},
+    )
+    assert resp.status_code == 200, resp.text
+
+    joined = "\n".join(message.content for message in fake.calls[0])
+    assert "POINTER-RUN-TEXT" in joined
+    assert "DECOY-NEWER-RUN-TEXT" not in joined
+
+
+# ---------------------------------------------------------------------------
+# 其它：空块、手动端点 503、复核并发
+# ---------------------------------------------------------------------------
+
+
+async def test_empty_blocks_skip_without_llm(
+    client: AsyncClient, dbSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """没有可用块 ⇒ 直接返回，不调 LLM（防模型凭空编造）。"""
+    import app.services.document_relation_extraction_service as serviceModule
+
+    fake = _FakeClient()
+    monkeypatch.setattr(
+        serviceModule, "createClient", lambda *args, **kwargs: fake
+    )
+    await _seedPublishedCatalog(dbSession, catalogId=15)
+    await dbSession.execute(delete(DocumentBlock))
+    await dbSession.commit()
+
+    resp = await client.post(
+        "/api/v1/document-relations-review/extract?catalogId=15",
+        headers=AUTH,
+        json={},
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json() == {"auto": 0, "pending": 0, "skipped": 0}
+    assert fake.calls == []
+
+
+class _RaisingClient:
+    async def complete(self, *args, **kwargs):
+        raise LlmClientError("provider 503")
+
+
+async def test_manual_endpoint_returns_503_when_llm_fails(
+    client: AsyncClient, dbSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """手动端点：LLM 调用失败 ⇒ 503（worker 侧仍由守卫吞掉）。"""
+    import app.services.document_relation_extraction_service as serviceModule
+
+    monkeypatch.setattr(
+        serviceModule, "createClient", lambda *args, **kwargs: _RaisingClient()
+    )
+    await _seedPublishedCatalog(dbSession, catalogId=16)
+
+    resp = await client.post(
+        "/api/v1/document-relations-review/extract?catalogId=16",
+        headers=AUTH,
+        json={},
+    )
+    assert resp.status_code == 503, resp.text
+
+
+async def test_concurrent_accept_writes_relation_once(
+    client: AsyncClient, dbSession
+) -> None:
+    """并发复核：CAS 先抢状态，只有一个复核者能写生效关联。"""
+    from app.infrastructure import database as dbModule
+    from app.services.document_relation_extraction_service import (
+        reviewRelationCandidate,
+    )
+
+    await _seedPublishedCatalog(dbSession, catalogId=17)
+    candidate = DocumentEntityRelationCandidate(
+        document_id="DOC-T17",
+        entity_type="ONTOLOGY_CLASS",
+        entity_key="DIM_SUPPLIER",
+        relation_type="CONTRACT",
+        confidence=0.6,
+        status="PENDING",
+    )
+    dbSession.add(candidate)
+    await dbSession.commit()
+    candidateId = candidate.id
+
+    factory = dbModule.getSessionFactory()
+
+    async def review() -> object:
+        async with factory() as session:
+            return await reviewRelationCandidate(
+                session,
+                candidateId=candidateId,
+                accept=True,
+                reviewerId="admin",
+            )
+
+    results = await asyncio.gather(review(), review(), return_exceptions=True)
+    successes = [r for r in results if not isinstance(r, Exception)]
+    conflicts = [r for r in results if isinstance(r, ConflictError)]
+
+    assert len(successes) == 1
+    assert len(conflicts) == 1
+
+    async with factory() as checkSession:
+        rels = (
+            await checkSession.execute(
+                select(DocumentEntityRelation).where(
+                    DocumentEntityRelation.document_id == "DOC-T17"
+                )
+            )
+        ).scalars().all()
+    assert len(rels) == 1

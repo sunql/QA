@@ -1821,6 +1821,8 @@ class ChatService(
             session=session,
             pinnedReleaseId=planReleaseId,
             directOnly=directOnly or planReleaseId is None,
+            # 批 4 Task 4.1：文档依据进 SQL 生成阶段（与计划阶段同一份）。
+            documentContext=documentContext,
         )
         return planResult, sqlResult
 

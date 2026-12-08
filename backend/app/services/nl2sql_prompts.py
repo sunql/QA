@@ -486,6 +486,7 @@ def _buildSystemPrompt(
     fewShot: str | None = None,
     prior_cte: str | None = None,
     timeScopeFact: str | None = None,
+    documentContext: str | None = None,
 ) -> str:
     safePrefix = _safeSchemaPrefix(schemaPrefix)
     schemaPart = schemaText if schemaText else "（当前没有可用表结构，请判断问题并直接说明无法回答）"
@@ -520,6 +521,15 @@ def _buildSystemPrompt(
             "</query_plan>\n\n"
         )
     fewShotPart = _renderFewShotPart(fewShot)
+    # 批 4 Task 4.1：文档依据透传进 SQL 阶段（与计划阶段同款包裹）。
+    # 仅 documentContext 非空时追加 ⇒ 两开关都关（默认）时 prompt 逐字不变。
+    documentPart = ""
+    if documentContext:
+        documentPart = (
+            "\n### 文档依据（口径/规则来源；不得据此改写查询结果数值）\n"
+            + wrapUntrusted(UntrustedLabel.DOCUMENT_CONTEXT, documentContext)
+            + "\n"
+        )
     # 方言附加规则从 10 号开始动态编号，避免出现跳号
     extraRules: list[str] = []
     if dialect.identifierRule:
@@ -545,6 +555,7 @@ def _buildSystemPrompt(
         f"{statePart}"
         f"{priorCtePart}"
         f"{fewShotPart}"
+        f"{documentPart}"
         "可用的数据表结构（来自企业本体元数据）：\n"
         f"{schemaPart}\n\n"
         f"{planPart}"

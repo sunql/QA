@@ -472,12 +472,14 @@ class Nl2SqlService:
         fewShot: str | None = None,
         prior_cte: str | None = None,
         timeScopeFact: str | None = None,
+        documentContext: str | None = None,
     ) -> str:
         """SQL 生成阶段 System Prompt。"""
         return _buildSystemPrompt(
             schemaText, dialect, schemaPrefix,
             context=context, priorState=priorState, plan=plan, fewShot=fewShot,
             prior_cte=prior_cte, timeScopeFact=timeScopeFact,
+            documentContext=documentContext,
         )
 
     def _buildUserPrompt(
@@ -720,6 +722,7 @@ class Nl2SqlService:
         session: AsyncSession | None = None,
         pinnedReleaseId: int | None = None,
         directOnly: bool = False,
+        documentContext: str | None = None,
     ) -> SqlResult:
         """生成 SQL。最多 maxRetries+1 次尝试；失败注入错误重试。
 
@@ -802,6 +805,7 @@ class Nl2SqlService:
                 schemaText, dialect, schemaPrefix,
                 context=context, priorState=priorState, plan=plan, fewShot=fewShot,
                 prior_cte=prior_cte, timeScopeFact=timeScopeFact,
+                documentContext=documentContext,
             )
             userPrompt = _buildUserPrompt(question, errors, executionError, scopeQuestion=scopeQuestion)
             response = await completeWithTransientRetry(

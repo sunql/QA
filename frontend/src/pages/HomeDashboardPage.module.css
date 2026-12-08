@@ -96,6 +96,28 @@
   background: var(--color-primary-bg, rgba(37, 99, 235, 0.08));
 }
 
+/* 菜单项文字：可点击导航（与侧栏同一套跳转语义） */
+.favoriteLink {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-primary, #2563eb);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.favoriteLink:hover {
+  text-decoration: underline;
+}
+
+/* 菜单项不可见（无 path）⇒ 纯文本，无假链接 */
+.favoriteText {
+  font-size: 14px;
+  color: var(--color-text-secondary, #475569);
+}
+
 .approvalList {
   margin: 0;
   padding: 0;

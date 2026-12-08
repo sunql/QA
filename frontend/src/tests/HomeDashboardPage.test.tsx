@@ -6,6 +6,7 @@
  */
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { App, ConfigProvider } from "antd";
 import zhCN from "antd/locale/zh_CN";
 
@@ -179,11 +180,13 @@ function makeCopilotCard(
 
 function renderPage(): void {
   render(
-    <ConfigProvider locale={zhCN}>
-      <App>
-        <HomeDashboardPage />
-      </App>
-    </ConfigProvider>,
+    <MemoryRouter>
+      <ConfigProvider locale={zhCN}>
+        <App>
+          <HomeDashboardPage />
+        </App>
+      </ConfigProvider>
+    </MemoryRouter>,
   );
 }
 
@@ -226,6 +229,10 @@ describe("HomeDashboardPage", () => {
     expect(screen.getByTestId("home-favorites-card")).toHaveTextContent(
       "AIChatService",
     );
+    // 常用功能：**菜单项文字可点击导航**（批 6 用户反馈「无法导航，就是几个字」修复）
+    const chatLink = screen.getByTestId("home-favorite-link-item.chat");
+    expect(chatLink.tagName).toBe("BUTTON");
+    expect(chatLink).toHaveTextContent("AIChatService");
     expect(screen.getByTestId("home-favorites-card")).toHaveTextContent(
       "文档中心",
     );

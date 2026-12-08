@@ -2,9 +2,14 @@
  *
  * 空收藏是合法状态（后端读路径可能回落默认组；若用户显式清空则返回 []），
  * 显示引导文案而不是错误。新增收藏由侧栏交互负责（T9）。
+ *
+ * ⚠️ **菜单项文字可点击导航**（批 6 用户反馈修复）：此前只渲染成 `<span>`，
+ * 「常用功能」看起来是几个字却点不动 ⇒ 白色��户反馈「无法导航」。
+ * 现在文字用 `useNavigate` 跳该菜单项的 `path`（与侧栏同一套跳转）。
  */
 import { StarFilled } from "@ant-design/icons";
 import { Card } from "antd";
+import { useNavigate } from "react-router-dom";
 
 import { useTranslation } from "../../i18n";
 import styles from "../../pages/HomeDashboardPage.module.css";
@@ -22,9 +27,13 @@ export default function HomeFavoritesCard({
   onToggle,
 }: HomeFavoritesCardProps): JSX.Element {
   const { t } = useTranslation();
+  const nav = useNavigate();
+
+  const itemFor = (code: string): MenuItem | undefined =>
+    menuItems.find((candidate) => candidate.code === code);
 
   const labelFor = (code: string): string => {
-    const item = menuItems.find((candidate) => candidate.code === code);
+    const item = itemFor(code);
     return item ? t(item.labelKey) : code;
   };
 
@@ -37,6 +46,8 @@ export default function HomeFavoritesCard({
           <ul className={styles.favoriteList}>
             {codes.map((code) => {
               const label = labelFor(code);
+              const item = itemFor(code);
+              const targetPath = item?.path ?? null;
               return (
                 <li key={code} className={styles.favoriteItem}>
                   <button
@@ -50,7 +61,19 @@ export default function HomeFavoritesCard({
                   >
                     <StarFilled aria-hidden />
                   </button>
-                  <span>{label}</span>
+                  {targetPath ? (
+                    <button
+                      type="button"
+                      className={styles.favoriteLink}
+                      data-testid={`home-favorite-link-${code}`}
+                      onClick={() => nav(targetPath)}
+                    >
+                      {label}
+                    </button>
+                  ) : (
+                    // 菜单项不可见（无 path）⇒ 退化为纯文本，不给假链接
+                    <span className={styles.favoriteText}>{label}</span>
+                  )}
                 </li>
               );
             })}

@@ -186,6 +186,7 @@ async def test_seed_paths_aligned_with_frontend_routes(
     # 前端路由清单（App.tsx 当前实际路径；与 seed ITEMS 一一对应——
     # dataQualityGenerate 已下沉为 DataQualityPage 的 tab，seed 不再发该项）
     frontend_routes = {
+        "/home",  # 默认首页（2026-12-08 改为 /home；seed 侧 item.home 早已有该 path）
         "/chat", "/agents/run", "/agents",
         "/supplier-360", "/supplier-risk",
         "/ontology", "/data-quality",

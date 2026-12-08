@@ -61,6 +61,12 @@ store 初始值 = 前端兜底常量 ⇒ **首屏零闪烁**（先渲染兜底�
 - `useTranslation`（`src/i18n`）返回的 `locale` 此前被谎报成 `"zh-CN"`；
   已修正为 `"zh-CN" | "en-US"`，否则「按语言取英文名」写不出来（TS 判永不相等）。
 - 品牌名**不在 i18n 字典里** —— 它是配置项不是翻译项；`appLayout.brand` 已删除。
+- **菜单 i18n 双语键集必须完全对等**：`src/tests/menuI18n.test.ts` 断言 `menu.item`
+  的 zh-CN 与 en-US 键集一致 ⇒ **新增菜单项时必须两边同时加**，否则该守卫红
+  （2026-12-08 曾因 zh 侧多了 `home` 而红）。
+- **默认首页是 `/home`**（`App.tsx` 的 index 路由 `<Navigate to="/home" replace />`）：
+  改默认落点时**要同步** `src/tests/App.test.tsx` 的两条路由断言
+  （默认重定向 / 未知路径兜底）—— 否则测试会以「expected '/home' to be '/chat'」的形式红。
 
 ## Phase 9 增量：数据质量评估报告 UI
 

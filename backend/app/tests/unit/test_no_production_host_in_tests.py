@@ -125,9 +125,7 @@ def _findHostViolations(tree: ast.AST) -> list[str]:
     """
     hits: list[str] = []
     for const in _stringConstants(tree):
-        if any(token == _PRODUCTION_HOST for token in _IP_TOKEN.findall(const)):
-            hits.append(const)
-        elif _PRODUCTION_HOST_PREFIX in const:
+        if any(token == _PRODUCTION_HOST for token in _IP_TOKEN.findall(const)) or _PRODUCTION_HOST_PREFIX in const:
             hits.append(const)
     return hits
 
@@ -280,7 +278,7 @@ def test_guard_actually_detects_violations() -> None:
         f'DataSource(username="{acct}")',
         f'D = {{"username": "{acct}"}}',
         f'D = {{"username": ("{acct}",)}}',
-        f'USER = "zjth"',
+        'USER = "zjth"',
     ]
     for form in accountForms:
         tree = ast.parse(form)

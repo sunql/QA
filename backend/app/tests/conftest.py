@@ -15,14 +15,13 @@ from __future__ import annotations
 import asyncio
 import os
 from collections.abc import AsyncIterator, Iterator
+from pathlib import Path
 from typing import Any
 
+import dotenv
 import pytest
 from cryptography.fernet import Fernet
 from httpx import ASGITransport, AsyncClient
-from pathlib import Path
-
-import dotenv
 
 # 优先从 .env 加载真实 PG URL（覆盖后续 sqlite setdefault）
 # .env 在 backend/，conftest.py 在 backend/app/tests/，需 parents[2]

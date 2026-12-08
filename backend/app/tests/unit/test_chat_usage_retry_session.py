@@ -84,3 +84,25 @@ async def test_回灌重试必须把session传给generateSql() -> None:
         "回灌重试必须带上 session，否则那一轮拿不到语义快照 ⇒ "
         "首次生成与重试用的是两份不同的 schema 口径"
     )
+
+
+async def test_回灌重试必须沿用documentContext() -> None:
+    """批 4 Task 4.1：重试生成必须沿用本轮首次的文档依据（口径一致）。"""
+    spy = _SpyNl2sql()
+    harness = _Harness(spy)
+    dto = SimpleNamespace(question="问题", sessionId="s-1")
+    outcome = _SqlOutcome(
+        plan=None, sql="SELECT 1 FROM T", sqlConfig=None,
+        documentContext="供应商评分规则：A 级优先",
+    )
+
+    with pytest.raises(RuntimeError):
+        await harness._runQueryWithRetry(
+            None, dto, _pipelineContext(), outcome,
+            documentContext=outcome.documentContext,
+        )
+
+    assert spy.calls, "回灌重试应当发生（首次执行失败 ⇒ 触发一轮重试）"
+    assert spy.calls[0].get("documentContext") == "供应商评分规则：A 级优先", (
+        "回灌重试必须带上本轮首次生成的文档依据，否则重试 prompt 丢掉文档口径"
+    )

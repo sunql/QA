@@ -547,6 +547,26 @@ class TestStreamingPipeline:
         # 重试额外消耗已审计（nl2sql 重试记录在 chart 之前）
         assert [r["purpose"] for r in tokenUsage.records] == ["nl2sql", "nl2sql", "chart", "answer"]
 
+    async def test_retry_keeps_document_context(self, monkeypatch) -> None:
+        """批 4 Task 4.1（流式）：回灌重试的 SQL prompt 仍带计划阶段文档依据。"""
+        from app.services import chat_service as chatServiceModule
+
+        async def fakeDoc(session, user, subQuestion, question, *, entityKeys=None):
+            return "供应商评分规则：A 级优先"
+
+        monkeypatch.setattr(chatServiceModule, "_documentContextForPlan", fakeDoc)
+        llm = _RecordingStreamLlm()
+        adapter = _FlakyAdapter(_ROWS, failTimes=1)
+        service, _, _, _ = _buildStreamService(adapter=adapter, llm=llm)
+
+        await _collect(service, _dto("各供应商的收货数量汇总"))
+
+        sqlSystems = [p for p in llm.systemPrompts if "生成 SQL 时必须" in p]
+        assert len(sqlSystems) == 2, "首次 + 回灌重试"
+        for system in sqlSystems:
+            assert "### 文档依据" in system
+            assert "供应商评分规则：A 级优先" in system
+
     async def test_stream_answer_includes_recent_history(self) -> None:
         """1-5（流式）：回答流阶段 user prompt 注入最近对话历史。"""
         dto = _dto("本月销量")

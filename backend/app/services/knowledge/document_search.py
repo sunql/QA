@@ -194,7 +194,9 @@ async def searchProcurementDocuments(
         ).scalars().all()
         for row in relationRows:
             relationsByDoc.setdefault(row.document_id, set()).add(
-                (str(row.entity_type).upper(), str(row.entity_key))
+                # 两侧大写：请求侧（filterDocumentHits）归一为大写，本体真实名是
+                # PascalCase/中文（如 ``Supplier``）；不归一 ⇒ 集合交集恒空。
+                (str(row.entity_type).upper(), str(row.entity_key).upper())
             )
 
     # AI 上下文开关（0165，**人工**）：运营关掉的文档不参与检索。

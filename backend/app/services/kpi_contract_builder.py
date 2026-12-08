@@ -106,6 +106,9 @@ class ContractEntry:
     metric_type: str | None = None
     agg_function: str | None = None
     aggregation_order: str | None = None
+    filter_expression: str | None = None
+    time_grain: str | None = None
+    time_column: str | None = None
     grain_keys: tuple[str, ...] = ()
     source_classes: tuple[SourceClassRef, ...] = ()
     allowed_sql_shape: str | None = None
@@ -174,6 +177,12 @@ def renderContractEntry(entry: ContractEntry) -> str:
         lines.append(f"  - 聚合函数：{_clipField(entry.agg_function)}")
     if entry.aggregation_order:
         lines.append(f"  - 聚合阶：{_clipField(entry.aggregation_order)}")
+    if entry.filter_expression:
+        lines.append(f"  - 固定过滤条件：{_clipField(entry.filter_expression)}")
+    if entry.time_grain:
+        lines.append(f"  - 时间粒度：{_clipField(entry.time_grain)}")
+    if entry.time_column:
+        lines.append(f"  - 时间列：{_clipField(entry.time_column)}")
     if entry.allowed_sql_shape and entry.forbidden_sql_shape:
         lines.append(
             f"  - **允许且仅允许的 SQL 形态：{entry.allowed_sql_shape}**；"
@@ -441,6 +450,9 @@ async def _buildEntry(
         metric_type=metric.metric_type,
         agg_function=metric.agg_function,
         aggregation_order=metric.aggregation_order,
+        filter_expression=metric.filter_expression,
+        time_grain=metric.time_grain,
+        time_column=metric.time_column,
         grain_keys=tuple(metric.grain_keys or ()),
         source_classes=sourceClasses,
         allowed_sql_shape=allowed,

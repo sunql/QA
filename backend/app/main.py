@@ -575,6 +575,7 @@ def createApp() -> FastAPI:
         datasource,
         dictionaries,
         document_jobs,
+        document_relations_review,
         document_versions,
         documents,
         embedding_provider,
@@ -720,6 +721,13 @@ def createApp() -> FastAPI:
         contract_clauses.router,
         prefix="/api/v1",
         tags=["contract-clauses"],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
+    )
+    # 文档↔本体自动关联待复核 API（批 1 Task 1.3）。
+    app.include_router(
+        document_relations_review.router,
+        prefix="/api/v1",
+        tags=["document-relations-review"],
         dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
     )
     # ⚠️ 顺序：document_jobs 在 documents **之前**注册——它的路径带

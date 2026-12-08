@@ -90,8 +90,12 @@ async def buildDocumentContext(
     *,
     topK: int = MAX_DOCUMENTS,
     forSql: bool = False,
+    entityKeys: list[str] | None = None,
 ) -> str | None:
     """按问题检索文档并格式化；开关关 / 无人身份 / 无命中 ⇒ None。
+
+    ``entityKeys``：本体召回对象（``"TYPE:KEY"``）⇒ 文档检索只命中与这些对象
+    关联的文档（见 ``searchProcurementDocuments``）；None/空 ⇒ 不做对象过滤。
 
     **异常一律降级为 None**：文档检索是增强项，失败不能把问答整条打挂
     （与 RAG 路的"失败不阻断"口径一致）。
@@ -103,7 +107,7 @@ async def buildDocumentContext(
         from app.services.knowledge.document_search import searchProcurementDocuments
 
         evidence = await searchProcurementDocuments(
-            session, user, query=question, topK=topK
+            session, user, query=question, topK=topK, entityKeys=entityKeys or None,
         )
     except Exception:  # noqa: BLE001 —— 增强失败不阻断问答
         logger.warning("文档依据检索失败（忽略，不影响回答）", exc_info=True)

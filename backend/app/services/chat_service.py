@@ -400,6 +400,8 @@ async def _documentContextForPlan(
     user: CurrentUser | None,
     sub_question: str | None,
     question: str,
+    *,
+    entityKeys: list[str] | None = None,
 ) -> str | None:
     """P2：计划阶段口径注入（**失败隔离**：增强项不许打挂问答）。"""
     if user is None:
@@ -408,7 +410,11 @@ async def _documentContextForPlan(
         from app.services.chat_document_context import buildDocumentContext
 
         return await buildDocumentContext(
-            session, user, sub_question or question, forSql=True
+            session,
+            user,
+            sub_question or question,
+            forSql=True,
+            entityKeys=entityKeys,
         )
     except Exception:  # noqa: BLE001 —— 文档口径是增强项
         logger.warning("文档口径注入失败（忽略，不影响 SQL 生成）", exc_info=True)
@@ -696,6 +702,7 @@ class ChatService(
                         semanticState=inherited,
                         priorSnapshot=prior_snapshot,
                         userId=user.dbUserId if user is not None else None,
+                        user=user,
                     )
             # L1.5（2026-08-17 真实回归）：并列复合问题（无显式分步信号但语义多步，
             # 如"查询3月份采购订单数量、Top 10物料占比、Top 10物料在4月份的订单数量"）
@@ -716,6 +723,7 @@ class ChatService(
                         semanticState=inherited,
                         priorSnapshot=prior_snapshot,
                         userId=user.dbUserId if user is not None else None,
+                        user=user,
                     )
 
         # B（feat-follow-up-cascade）：FOLLOW_UP 且上一轮是多步 → LLM 改写回完整
@@ -731,10 +739,13 @@ class ChatService(
                     semanticState=inherited,
                     priorSnapshot=prior_snapshot,
                     userId=user.dbUserId if user is not None else None,
+                    user=user,
                 )
 
         try:
-            outcome = await self._planAndGenerateSql(session, dto, pc, result.intent, state)
+            outcome = await self._planAndGenerateSql(
+                session, dto, pc, result.intent, state, user=user,
+            )
             if outcome.sql is None and self._isFollowUpRetryCandidate(
                 dto.question, result.intent, state,
             ):
@@ -752,9 +763,10 @@ class ChatService(
                         semanticState=inherited,
                         priorSnapshot=prior_snapshot,
                         userId=user.dbUserId if user is not None else None,
+                        user=user,
                     )
                 outcome = await self._planAndGenerateSql(
-                    session, dto, pc, IntentType.FOLLOW_UP, state
+                    session, dto, pc, IntentType.FOLLOW_UP, state, user=user,
                 )
                 if outcome.sql is not None:
                     # 重试成功：意图如实升级为追问（IntentResult 是 frozen dataclass，
@@ -793,7 +805,9 @@ class ChatService(
             return featureResponse
         try:
             data, finalSql, retryTokens, retryResult = await self._runQueryWithRetry(
-                session, dto, pc, outcome
+                session, dto, pc, outcome,
+                # 重试必须沿用本轮首次生成的文档依据（口径一致）。
+                documentContext=outcome.documentContext,
             )
             # P2 D16：重试生成的那条 SQL 就是本轮**实际执行**的 SQL ⇒ 口径载体是它，
             # 不是首次生成那一版（重试可能换版：钉住的那一版被删 ⇒ 降级直读）。
@@ -826,6 +840,7 @@ class ChatService(
                         semanticState=None,  # 异常回退，无 semanticState
                         priorSnapshot=prior_snapshot,
                         userId=user.dbUserId if user is not None else None,
+                        user=user,
                     )
             raise
         self._spawnEmbedding(dto, finalSql)
@@ -833,7 +848,7 @@ class ChatService(
             session, dto, pc, data, result.chartType, outcome.plan
         )
         answerResp, answerConfig, wastedAnswer = await self._generateAnswer(
-            session, dto, pc, data, finalSql,
+            session, dto, pc, data, finalSql, user=user,
         )
         # L2 歧义示警（feat-nl2sql-share-denominator-guard）：全组占比恒 100% 不可
         # 数学判错（也可能是组内明细 ≤ N），在答案前追加核对提示——violations 已在
@@ -1287,10 +1302,15 @@ class ChatService(
         kpi_contract_block = await self._collectKpiContractBlock(session, question)
 
         # P2：SQL/计划阶段可选注入口径（**独立开关** CHAT_DOC_CONTEXT_SQL，默认关）。
-        # 只在计划阶段注入：它决定选类/聚合/分组，口径在这里最有用；
-        # SQL 阶段沿用计划结果，不重复注入（省 token，也避免两处口径不一致）。
+        # 计划阶段与 SQL 阶段共用同一份 `planDocumentContext`（SQL 阶段注入由
+        # 该开关独立控制）；回灌重试也必须沿用同一份（见 `_runQueryWithRetry`）。
+        # 按本体对象定位文档（G2）：召回的类/属性/指标 ⇒ entityKeys。
+        # 用原始问题（`question` 在此处可能已被 wrapUntrusted 包裹），子问题优先。
+        entityKeys = await self._buildEntityKeysFromRecall(
+            session, pc, sub_question or dto.question,
+        )
         planDocumentContext = await _documentContextForPlan(
-            session, user, sub_question, dto.question
+            session, user, sub_question, dto.question, entityKeys=entityKeys
         )
         (planResult, sqlResult), sqlConfig, (wastedPt, wastedCt) = await self._callWithFallback(
             session, dto.sessionId, pc.configs, pc.selected, "nl2sql",
@@ -1369,6 +1389,8 @@ class ChatService(
                 # 编排层不许自己推导：「有钉住 id 且结果 id 为空 ⇒ 失效」这种近似
                 # 会在 kill switch 关闭时误判 ⇒ 把所有会话的钉住静默抹掉。
                 pinInvalidated=getattr(planResult, "pinInvalidated", False),
+                # 回灌重试沿用同一份文档依据（不可回答路径不会重试，仍按一致填）。
+                documentContext=planDocumentContext,
             )
         # 口径载体 = **SQL 阶段**：真正要执行的 SQL 是在 SQL 阶段那套 schema 文本
         # 下生成的 ⇒ 记账必须记它，而不是计划阶段那一版。
@@ -1391,6 +1413,8 @@ class ChatService(
                 getattr(planResult, "pinInvalidated", False)
                 or getattr(sqlResult, "pinInvalidated", False)
             ),
+            # 回灌重试沿用同一份文档依据（与首次 SQL 生成一致）。
+            documentContext=planDocumentContext,
         )
 
     def _tryRefineDirect(
@@ -1619,6 +1643,71 @@ class ChatService(
             )
         return scored
 
+    async def _buildEntityKeysFromRecall(
+        self,
+        session: AsyncSession,
+        pc: _PipelineContext,
+        question: str,
+    ) -> list[str]:
+        """召回的本体对象 ⇒ entityKeys（"TYPE:KEY" 大写形态）。
+
+        类名直接取自 ``pc.classes``（原始 ``OntologyClass``）；property / metric
+        的按需召回只有 id，按 id 反查名称后再拼键。
+
+        只在计划阶段文档注入开关打开时构造：``entityKeys`` 的唯一消费方是
+        ``_documentContextForPlan``（``forSql=True``），开关关时构造纯属白花
+        embedding + Milvus 检索。失败隔离：任何异常 ⇒ warning + 空列表，
+        不阻断问答（增强项，同 ``_documentContextForPlan`` 语义）。
+        """
+        from app.services.chat_document_context import chatDocContextSqlEnabled
+        from app.services.knowledge_entity_keys import entityKeysFromRecall
+
+        if not chatDocContextSqlEnabled():
+            return []
+        try:
+            # pc.classes 是原始 OntologyClass 对象（class_name 非空约束在 DB 侧）。
+            classNames = [
+                str(c.class_name or "").strip()
+                for c in pc.classes
+                if c.class_name
+            ]
+            scoredExtra = await self._recallExtraOntologyScores(
+                session, question, {"property", "metric"},
+            )
+            metricIds = [s.id for s in scoredExtra if s.type == "metric"]
+            propIds = [s.id for s in scoredExtra if s.type == "property"]
+
+            metricNames: list[str] = []
+            if metricIds:
+                rows = (await session.execute(
+                    select(OntologyMetric.metric_name).where(
+                        OntologyMetric.id.in_(metricIds)
+                    )
+                )).scalars().all()
+                metricNames = [str(n) for n in rows if n]
+
+            propKeys: list[str] = []
+            if propIds:
+                from app.domain.models import OntologyProperty
+
+                rows = (await session.execute(
+                    select(OntologyClass.class_name, OntologyProperty.property_name)
+                    .join(OntologyProperty, OntologyProperty.class_id == OntologyClass.id)
+                    .where(OntologyProperty.id.in_(propIds))
+                )).all()
+                propKeys = [
+                    f"{className}.{propertyName}"
+                    for className, propertyName in rows
+                    if className and propertyName
+                ]
+
+            return entityKeysFromRecall(classNames, metricNames, propKeys)
+        except Exception:
+            logger.warning(
+                "entityKeys 构造失败（忽略，不影响问答）: %s", question, exc_info=True
+            )
+            return []
+
     async def _getWikiExtraRecallTopK(self, session: AsyncSession) -> int:
         """读 WIKI_LINK_EXTRA_RECALL_TOPK；缺失或非法 → 默认 10。"""
         try:
@@ -1745,6 +1834,8 @@ class ChatService(
             session=session,
             pinnedReleaseId=planReleaseId,
             directOnly=directOnly or planReleaseId is None,
+            # 批 4 Task 4.1：文档依据进 SQL 生成阶段（与计划阶段同一份）。
+            documentContext=documentContext,
         )
         return planResult, sqlResult
 

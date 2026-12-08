@@ -630,6 +630,10 @@ class _ChatStub:
     async def _collectKpiContractBlock(self, session, question) -> str:
         return ""
 
+    async def _buildEntityKeysFromRecall(self, session, pc, question) -> list[str]:
+        # 默认关（CHAT_DOC_CONTEXT_SQL 未开）⇒ 空列表；本文件只测钉住信号透传。
+        return []
+
     async def _callWithFallback(self, session, sessionId, configs, selected, purpose, fn, forced=None):
         return await fn(selected), selected, (0, 0)
 
@@ -1426,6 +1430,9 @@ class Test多步口径传递:
                     plan=SimpleNamespace(isUnanswerable=False, selectedClasses=[]),
                     promptTokens=1, completionTokens=1, wasted=(0, 0), cachedTokens=None,
                     sqlConfig=None, semanticReleaseId=_RELEASE_A,
+                    # 批 4 Task 4.1：_executeDataStep 会把 outcome 的文档依据透传给
+                    # 回灌重试 ⇒ 生产 `_SqlOutcome` 有此字段，stub 必须同步。
+                    documentContext=None,
                 )
 
             async def _runQueryWithRetry(self, *args, **kwargs):
@@ -1493,6 +1500,8 @@ class Test多步口径传递:
                     plan=SimpleNamespace(isUnanswerable=True, selectedClasses=[]),
                     promptTokens=1, completionTokens=1, wasted=(0, 0), cachedTokens=None,
                     sqlConfig=None, semanticReleaseId=None, pinInvalidated=True,
+                    # 批 4 Task 4.1：与生产 `_SqlOutcome` 字段同步（本分支不读，仍补齐）。
+                    documentContext=None,
                 )
 
             async def _runQueryWithRetry(self, *args, **kwargs):

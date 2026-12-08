@@ -202,7 +202,8 @@ export const zhCN = {
     workflowInstances: "工作流实例",
     workflowApprovals: "待办审批",
     workflowDefinitions: "工作流定义",
-    contractClauses: "合同条款复核"
+    contractClauses: "合同条款复核",
+    documentRelationReview: "文档关联复核"
   }
 },
   retrievalEval: {
@@ -4184,6 +4185,23 @@ export const zhCN = {
     submitAccept: "确认条款",
     submitReject: "拒绝条款",
     notePlaceholder: "可选：填写复核备注（仅记入审计）",
+    reviewed: "复核结果已保存"
+  },
+  documentRelationReview: {
+    title: "文档关联待复核",
+    forbidden: "文档关联候选属于治理数据，仅管理员可查看与复核。",
+    loadFailed: "加载待复核关联失败",
+    allStatuses: "全部状态",
+    documentId: "文档",
+    entityType: "对象类型",
+    entityKey: "对象",
+    relationType: "关系类型",
+    confidence: "置信度",
+    reason: "理由",
+    status: "状态",
+    actions: "操作",
+    accept: "接受",
+    reject: "否决",
     reviewed: "复核结果已保存"
   },
   discoveryReview: {

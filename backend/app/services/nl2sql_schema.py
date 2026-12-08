@@ -346,6 +346,10 @@ def buildSchemaText(
         if cls.source_table in islandTables:
             header += f"  [{_ISLAND_MARKER}]"
         blocks.append(header)
+        # G4：类级 description（管理员维护的业务口径）与属性说明同一转义标准，
+        # 紧跟类头渲染，让 LLM 在列清单之前先读到类的语义边界。
+        if cls.description:
+            blocks.append(f"  说明: {_sanitizeSchemaField(cls.description)}")
         blocks.append("  Columns:")
         # A4：按 `property_name` 排序渲染，键与语义编译器共享（`propertyNameSortKey`）。
         # 直读侧的原顺序是 ORM `selectin` 的**物理行序**（`relationship` 无

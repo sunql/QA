@@ -654,6 +654,14 @@ async def _executePipeline(
 
         await runContractClauseExtractionGuarded(session_factory, catalogId=catalogId)
 
+        # 批 1 Task 1.3：发布后抽取「文档讲哪些本体对象」（按置信度自动转正/待复核）。
+        # 同样只在本轮真正发布后触发；守卫包装器吞异常，绝不阻塞发布管线。
+        from app.services.document_relation_extraction_service import (
+            runRelationExtractionGuarded,
+        )
+
+        await runRelationExtractionGuarded(session_factory, catalogId=catalogId)
+
     return PipelineResult(
         pageCount=pageCount,
         publish=gatedVersionPublish(snapshot, publishDue=gateResult["publishDue"]),

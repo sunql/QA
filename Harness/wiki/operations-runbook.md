@@ -859,3 +859,58 @@ fi
 3. **`curl /api/v1/admin/system-config`** 看 system_config 当前值与启动期值是否一致
 4. **50 并发复现**（`python3 -c "import asyncio, aiohttp..."` 见 `feat-chat-concurrency/summary.md`）
 5. **不要先调 LLM_CONCURRENCY_LIMIT** — 当前不是 LLM 闸问题，先看 DB pool / fallback 是否抛错
+
+## 文档知识增强 NL2SQL（2026-12-08，批 1–4）
+
+**变更**：[2026-12-08-ontology-driven-knowledge-nl2sql](../changes/2026-12-08-ontology-driven-knowledge-nl2sql/summary.md)
+
+回答问题时可选注入「与命中本体对象关联的文档口径」。两个开关**默认都关**；都关时**文档依据路径不注入任何块**（可随时回滚）。注意：G4（本体类 `description` / 指标 `filter_expression` / `time_grain` / `time_column`）**没有开关**，生产本体有数据时 schema/契约块会变化，因此不能表述为「prompt 逐字不变」。开关用 `os.environ` 读取，改完必须重启后端容器才生效。
+
+| 开关 | 阶段 | 影响 | 默认 |
+|---|---|---|---|
+| `CHAT_DOC_CONTEXT` | 答案阶段（解释 / 校验查询结果） | 把文档依据拼进答案 prompt；不改 SQL | 关 |
+| `CHAT_DOC_CONTEXT_SQL` | 计划 + SQL 生成阶段 | 文档口径可影响生成的 SQL（还会触发按召回对象过滤文档） | 关 |
+
+### 灰度顺序（必须按序）
+
+1. **两个都关**发版，确认问答行为与现状一致（红线：文档依据路径不变——prompt 中无 `<document_context>` 文档块；G4 无开关，见上）。
+2. 只开答案阶段：`CHAT_DOC_CONTEXT=1`，观察引用是否合理、是否出现「文档称 X / 数据为 Y」的冲突提示。
+3. 再开 SQL 阶段：`CHAT_DOC_CONTEXT_SQL=1`。此时才会构造 `entityKeys`（召回类/指标/属性 → 名称反查）并只检索关联文档。
+4. 回滚：把对应开关改回 `0` 并重启后端容器；不需要回滚迁移（0200 纯新增）。
+
+注入有界：最多 3 篇、总字符 <=1200、单片段 <=400（`chat_document_context.py` 的命名常量）。
+
+### 自动关联：怎么看
+
+文档**真正发布后**由 Worker 自动抽取「这篇文档讲哪些本体对象」；`confidence >= 0.85` 直接写生效关联表 `document_entity_relation`，低置信进 `document_entity_relation_candidate`。
+
+- **复核页（admin）**：`/admin/document-relations-review`，侧边栏「文档关联复核」（`section.foundation`，sort 427）。默认筛 `PENDING`，可切 ACCEPTED / REJECTED；>0.85 绿色、<0.85 橙色；接受 = 写生效关联并转正，否决 = 只置 REJECTED。
+- **API**：`GET /api/v1/document-relations-review?status=PENDING`；`POST /api/v1/document-relations-review/{id}/review`（body `{"accept": true|false}`）；`POST /api/v1/document-relations-review/extract?catalogId=` 手动补跑（LLM 不可用 503）。全部 admin-only。
+- **查生效关联**：
+  ```bash
+  docker exec -it qa-postgres psql -U qa_user -d qa_metadata -c \
+    "SELECT document_id, entity_type, entity_key, relation_type FROM document_entity_relation ORDER BY document_id;"
+  ```
+- **看待复核**：上面页面，或
+  ```sql
+  SELECT id, document_id, entity_type, entity_key, confidence, reason, status
+  FROM document_entity_relation_candidate ORDER BY id DESC;
+  ```
+- **日志**：Worker 抽取失败只记 warning，不阻塞发布：`docker logs qa-worker 2>&1 | grep "关联抽取失败"`。
+
+### 自动关联：怎么关 / 怎么回退
+
+本批**没有全局抽取总开关**（抽取挂在发布后，异常已吞；候选行不参与检索，风险有界）。按需：
+
+1. **单文档关闭**：把该文档的 `ai_context_enabled` 关掉（文档 AI 上下文开关）。效果：Worker 跳过抽取、文档检索也排除该文档。
+2. **删除已生效的关联**：`DELETE /api/v1/documents/relations/{relationId}`（先 `GET /api/v1/documents/relations` 查 id）。删除后该文档不再被对象过滤命中。
+3. **清掉待复核**：复核页逐条 REJECTED（终态不可逆）；被否决的三元组后续仍可再次进入候选。
+4. **紧急停用整条增强**：把两个 `CHAT_DOC_*` 开关置 0（注入停止）；抽取本身要停只能回退镜像 / 关文档 AI 上下文。
+
+### 无判据 / 关联为空时的行为
+
+- LLM 抽不出关系、或全部被白名单逐条丢弃 => `{auto: 0, pending: 0, skipped: 0}`，**发布照常成功**，不报错。
+- 召回没有命中对象、或命中对象没有任何生效关联 => 文档检索 `kept: []` => `buildDocumentContext` 返回 `None` => **不注入空块**，prompt 与开关关时一致。
+- 开关关 / 无人身份 / 检索异常 => 一律降级为不注入（增强项失败不阻断问答）。
+- 手动抽取时 LLM 不可用 => 503；Worker 自动抽取时同样情况 => warning + 跳过。
+- 复核候选不存在 => 404；已 ACCEPTED / REJECTED 再复核 => 409（终态不可逆）。

@@ -20,10 +20,15 @@ from __future__ import annotations
 from datetime import date, datetime
 
 import sqlalchemy as sa
+from sqlalchemy import DateTime, Float, String, Text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.domain.models import Base, BigIntFk, BigIntPk, TimestampMixin
+
+#: document_entity_relation_candidate（0200）CHECK 约束（迁移侧同字面量，SSOT 在此）
+DOC_REL_CANDIDATE_STATUS_CHECK = "status IN ('PENDING','ACCEPTED','REJECTED')"
+DOC_REL_CANDIDATE_CONFIDENCE_CHECK = "confidence >= 0 AND confidence <= 1"
 
 
 class DocumentUploadIntent(Base, TimestampMixin):
@@ -862,4 +867,50 @@ def __getattr__(name: str):
         f"module {__name__!r} has no attribute {name!r}"
         f"（index run 相关名仅白名单 {sorted(_INDEX_MODEL_EXPORTS)} 可经此兼容路径取，"
         "新代码请直连 app.domain.document_index_models）"
+    )
+
+
+# ---------------------------------------------------------------------------
+# 0200：document_entity_relation_candidate —— 文档↔本体自动关联的待复核队列
+# ---------------------------------------------------------------------------
+
+class DocumentEntityRelationCandidate(Base, TimestampMixin):
+    """文档↔本体自动关联的待复核队列（低置信分流）。
+
+    与 ``document_entity_relation``（生效关联）同构但独立：低置信候选**不参与**
+    检索定位，人工 ACCEPT 后才转正（写生效表 + 本行置 ACCEPTED）。
+    """
+
+    __tablename__ = "document_entity_relation_candidate"
+
+    __table_args__ = (
+        sa.Index(
+            "uq_doc_rel_candidate_pending",
+            "document_id", "entity_type", "entity_key",
+            unique=True,
+            postgresql_where=sa.text("status = 'PENDING'"),
+        ),
+        sa.Index("ix_doc_rel_candidate_status", "status"),
+        sa.CheckConstraint(
+            DOC_REL_CANDIDATE_STATUS_CHECK, name="ck_doc_rel_candidate_status"
+        ),
+        sa.CheckConstraint(
+            DOC_REL_CANDIDATE_CONFIDENCE_CHECK, name="ck_doc_rel_candidate_confidence"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(BigIntPk, primary_key=True, autoincrement=True)
+    document_id: Mapped[str] = mapped_column(String(50), nullable=False)
+    entity_type: Mapped[str] = mapped_column(String(20), nullable=False)
+    entity_key: Mapped[str] = mapped_column(String(100), nullable=False)
+    relation_type: Mapped[str] = mapped_column(
+        String(30), nullable=False, default="OTHER"
+    )
+    confidence: Mapped[float] = mapped_column(Float, nullable=False)
+    reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="PENDING")
+    extracted_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    reviewed_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    reviewed_time: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
     )

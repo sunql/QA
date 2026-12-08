@@ -124,6 +124,8 @@ ITEMS: list[dict[str, Any]] = [
     {"parent": "section.foundation", "code": "item.dictionaryConfig", "label_key": "menu.item.dictionaryConfig", "icon_code": "database", "sort_order": 425, "path": "/dictionaries"},
     # 批 4a 图谱试点：合同条款候选复核（admin-only 列表 + 确认/拒绝入图）
     {"parent": "section.foundation", "code": "item.contractClauses", "label_key": "menu.item.contractClauses", "icon_code": "file", "sort_order": 426, "path": "/contract-clauses"},
+    # 批 1 Task 1.3：文档↔本体自动关联待复核（admin-only 确认/否决）
+    {"parent": "section.foundation", "code": "item.documentRelationReview", "label_key": "menu.item.documentRelationReview", "icon_code": "link", "sort_order": 427, "path": "/admin/document-relations-review"},
     # 批 5c：运行看板（只读聚合：队列/阶段耗时/失败/复核/证据/召回）
     {"parent": "section.foundation", "code": "item.opsDashboard", "label_key": "menu.item.opsDashboard", "icon_code": "dashboard", "sort_order": 435, "path": "/ops-dashboard"},
     {"parent": "section.foundation", "code": "item.usage", "label_key": "menu.item.usage", "icon_code": "dashboard", "sort_order": 430, "path": "/usage"},

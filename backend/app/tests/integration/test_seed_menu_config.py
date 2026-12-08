@@ -236,6 +236,8 @@ async def test_seed_paths_aligned_with_frontend_routes(
         "/ops-dashboard",
         # 批 4a 合同条款复核页（seed 早已发项，本清单此前漏同步 ⇒ 本用例红基线）
         "/contract-clauses",
+        # 批 1 Task 1.3：文档↔本体自动关联待复核（admin-only）
+        "/admin/document-relations-review",
     }
 
     svc = MenuConfigService(dbSession)

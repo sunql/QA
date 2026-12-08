@@ -40,3 +40,39 @@ async def test_confidence_range_check(dbSession) -> None:
     with pytest.raises(IntegrityError):
         await dbSession.commit()
     await dbSession.rollback()
+
+
+async def test_pending_unique_dedupes_same_triple(dbSession) -> None:
+    """部分唯一索引核心不变量：同三元组第二条 PENDING 必须撞索引去重。"""
+    dbSession.add(DocumentEntityRelationCandidate(
+        document_id="DOC-2", entity_type="ONTOLOGY_CLASS", entity_key="DIM_SUPPLIER",
+        relation_type="OTHER", confidence=0.4, status="PENDING",
+    ))
+    await dbSession.commit()
+    dbSession.add(DocumentEntityRelationCandidate(
+        document_id="DOC-2", entity_type="ONTOLOGY_CLASS", entity_key="DIM_SUPPLIER",
+        relation_type="OTHER", confidence=0.5, status="PENDING",
+    ))
+    with pytest.raises(IntegrityError):
+        await dbSession.commit()
+    await dbSession.rollback()
+
+
+async def test_rejected_row_does_not_block_new_pending(dbSession) -> None:
+    """部分索引只约束 PENDING：已有 REJECTED 行，再插同三元组 PENDING 应成功。"""
+    dbSession.add(DocumentEntityRelationCandidate(
+        document_id="DOC-3", entity_type="ONTOLOGY_CLASS", entity_key="DIM_SUPPLIER",
+        relation_type="OTHER", confidence=0.3, status="REJECTED",
+    ))
+    await dbSession.commit()
+    dbSession.add(DocumentEntityRelationCandidate(
+        document_id="DOC-3", entity_type="ONTOLOGY_CLASS", entity_key="DIM_SUPPLIER",
+        relation_type="OTHER", confidence=0.6, status="PENDING",
+    ))
+    await dbSession.commit()
+    rows = (await dbSession.execute(text(
+        "select status from document_entity_relation_candidate "
+        "where document_id = 'DOC-3' order by status"
+    ))).all()
+    assert [r[0] for r in rows] == ["PENDING", "REJECTED"]
+    await dbSession.rollback()

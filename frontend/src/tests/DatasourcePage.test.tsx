@@ -251,7 +251,7 @@ describe("DatasourcePage", () => {
     // ⚠️ 轮询间隔 1.5s（真实计时器）⇒ 成功提示最早也要 ~1.5s 后才出现；
     // findByText 默认 timeout 只有 1s ⇒ CI 机器慢时必红（本地绿、CI 红的 flaky）。
     // 上面的 waitFor 已经放宽到 12s，最后这一处同样要放宽。
-    expect(await screen.findByText(/缓存成功/, { timeout: 10000 })).toBeInTheDocument();
+    expect(await screen.findByText(/缓存成功/, undefined, { timeout: 10000 })).toBeInTheDocument();
   });
 
   it("缓存 Schema：total 尚未统计时显示「正在统计表数量」，不渲染 0/0", async () => {

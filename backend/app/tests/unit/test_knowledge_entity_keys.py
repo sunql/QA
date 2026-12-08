@@ -58,5 +58,15 @@ def test_entity_keys_skip_blank_names() -> None:
     assert out == ["ONTOLOGY_CLASS:DIM_PO"]
 
 
+def test_property_keys_without_dot_are_dropped() -> None:
+    """无点原始键没有 ``TYPE:`` 前缀 ⇒ 丢弃（不产出违反不变量的裸字符串）。"""
+    out = entityKeysFromRecall(
+        classNames=[],
+        metricNames=[],
+        propertyKeys=["DIM_PO.QTY", "NO_DOT", "", "  "],
+    )
+    assert out == ["ONTOLOGY_PROPERTY:DIM_PO.QTY"]
+
+
 def test_empty_inputs_yield_empty_list() -> None:
     assert entityKeysFromRecall([], [], []) == []

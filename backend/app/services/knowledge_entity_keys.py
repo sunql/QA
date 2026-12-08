@@ -26,15 +26,19 @@ def propertyEntityKey(className: str, propertyName: str) -> str:
 
 
 def _propertyKeys(rawKeys: Iterable[str]) -> list[str]:
-    """``"DIM_PO.QTY"`` → 属性键；无点的原始键按大写形态保留（空名丢弃）。"""
+    """``"DIM_PO.QTY"`` → 属性键；无点/空名原始键一律**丢弃**。
+
+    不变式：本模块产出的每个键都必须是 ``"TYPE:KEY"`` 形态。无点原始键没有
+    前缀，会被 ``filterDocumentHits`` 静默忽略（且可能伪命中其他类型），
+    故不产出，而非原样透传。
+    """
     out: list[str] = []
     for raw in rawKeys:
-        if "." in raw:
-            className, propertyName = raw.split(".", 1)
-            if _normalize(className) and _normalize(propertyName):
-                out.append(propertyEntityKey(className, propertyName))
-        elif _normalize(raw):
-            out.append(_normalize(raw))
+        if "." not in raw:
+            continue
+        className, propertyName = raw.split(".", 1)
+        if _normalize(className) and _normalize(propertyName):
+            out.append(propertyEntityKey(className, propertyName))
     return out
 
 

@@ -403,10 +403,10 @@ def test_approval_title_skips_blank_subject_id() -> None:
     assert title == "CONTRACT · M1"
 
 
-def test_approval_title_prefers_capability_code_over_bare_subject() -> None:
-    """无矩阵码、无定义体名字 ⇒ 用能力码（比裸被审对象更可读）。"""
+def test_approval_title_combined_form_prefers_capability_and_matrix_code() -> None:
+    """组合式优先于 definition_json 的 name（三者皆非空 ⇒ 拼 capability·subject·matrix）。"""
     assert (
-        _approvalTitle(_task(matrixCode=None), _definition()) == "contract.approve"
+        _approvalTitle(_task(matrixCode="M1"), _definition()) == "contract.approve · CONTRACT CN-2024-001 · M1"
     )
 
 

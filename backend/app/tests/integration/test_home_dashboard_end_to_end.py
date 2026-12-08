@@ -13,8 +13,9 @@
 3. **近期提问隔离**：他人 ``session_message`` 不进 overview；``user_id IS NULL``
    的存量行进 overview（设计的「公共区」口径）。
 4. **三端点齐活**：``/home/overview`` + ``/home/copilot-cards`` +
-   ``/home/favorites`` 各 200 且结构齐（无催货单 ⇒ copilot 卡 scope =
-   ``NONE``（非 admin）/``ALL``（admin），本用例用非 admin ⇒ ``NONE``）。
+   ``/home/favorites`` 各 200 且结构齐（非 admin ⇒ copilot 卡 scope =
+   ``MY_ORDERS``、``buyerCodes=(username,)``；admin ⇒ ``ALL``。本用例用非 admin）。
+   ⚠️ 到货跟踪 loader 用桩（测试库无 THBI 绑定，真调会降级为 error）。
 
 ⚠️ 夹具链（``app/tests/integration/conftest.py``）：``client`` = 真实 PG +
 每测试 TRUNCATE 全库 + 完整 ASGI 链路；``dbSession`` = 同一引擎的造数会话。
@@ -278,8 +279,23 @@ async def test_recent_questions_isolate_other_users_and_include_public(
 # ---------------------------------------------------------------------------
 
 
-async def test_three_home_endpoints_are_registered_and_shaped(client) -> None:
-    """三个首页端点均 200 且结构齐；无催货单 ⇒ copilot 卡 scope ∈ {NONE, ALL}。"""
+async def test_three_home_endpoints_are_registered_and_shaped(
+    client, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """三个首页端点均 200 且结构齐；非 admin ⇒ copilot 卡 scope = MY_ORDERS。"""
+    calls: dict[str, object] = {}
+
+    async def _fakeOverview(session, **kwargs):
+        calls.update(kwargs)
+        return {
+            "summary": {"totalOrders": 2, "notArrivedOrders": 1, "orderArrivalRate": 50.0},
+            "bySupplier": [],
+        }
+
+    monkeypatch.setattr(
+        "app.services.home_copilot_cards_service.loadDeliveryTrackingOverview",
+        _fakeOverview,
+    )
     overview = await client.get("/api/v1/home/overview", headers=USER)
     assert overview.status_code == 200, overview.text
     body = overview.json()
@@ -301,8 +317,10 @@ async def test_three_home_endpoints_are_registered_and_shaped(client) -> None:
     assert len(cardList) == 1
     card = cardList[0]
     assert card["type"] == "DELIVERY_TRACKING"
-    # 无催货单（非 admin）⇒ NONE；admin 会是 ALL —— 本用例只断言二者之一。
-    assert card["scope"] in {"NONE", "ALL"}
+    # 非 admin ⇒ MY_ORDERS，buyerCodes = (username,)（username 即采购员工号）。
+    assert card["scope"] == "MY_ORDERS"
+    assert card["scopeLabel"] == "我的采购订单范围"
+    assert calls["buyerCodes"] == (USER_ID,)
     assert card["scopeLabel"]
     assert isinstance(card["summary"], list)
     assert set(card["total"]) == {"overdueCount", "arrivalRate"}

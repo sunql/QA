@@ -17,7 +17,7 @@
 （问候 / 指标卡 / 待办 / 近期提问 / 本体资产 / 收藏），并并行拉「常用智能体卡」
 （到货跟踪，慢卡独立 loading）。配套：侧栏 ☆ 收藏（用户自选 + 服务端持久化）、
 数据源可见角色配置 UI。核心诉求是「每个人的工作台只显示这个人有权看的数据」——
-本批只落实两处具体口径（数据源 `visible_roles` + 到货跟踪按催货单归属），不铺通用行级权限框架。
+本批只落实两处具体口径（数据源 `visible_roles` + 到货跟踪按采购员工号归属），不铺通用行级权限框架。
 
 ## 2. 批次任务台账
 
@@ -27,7 +27,7 @@
 | 2 | T2 | `buildSchemaTableIndex` 提取为共享纯函数（漂移检测复用；零 `app.*` 依赖） | done，审查 Approved（docstring 补 owner 作用域不对称 / 与 KPI 建议口径刻意不同 / 脏值口径） | `a2f8a9af` `c61a8edf` |
 | 3 | T3 | 首页聚合 service + 只读 SQL（可见数据源判定 / 本体资产归属 / 文档 / 质量 / 提问 / 待办）+ **2 轮修复** | done，第 2 轮复审 **Approved**（修复轮 1 `0bad3b9c`：真·未归属 / 数组参数 / 审批标题 / 资产模块拆分；修复轮 2 `4a9cbb12`：等式组 / `matrix_code` 标题 / 增量断言） | `66926c8f` → `37f3de6c` → `0bad3b9c` → `4a9cbb12` |
 | 4 | T4 | `/home/overview` 端点 + CamelModel DTO + 双注册（`main.py` / `_testapp.py`）+ 同快照聚合 + 30s 缓存 | done，审查 Approved | `1097a29b` |
-| 5 | T5+T6 | 收藏 service/端点（可见性提取复用）+ 常用智能体卡（催货单归属范围 → `supplierKeys`） | done，审查 Approved | `8c21a029` |
+| 5 | T5+T6 | 收藏 service/端点（可见性提取复用）+ 常用智能体卡（原催货单归属范围 → `supplierKeys`；2026-12-08 改为采购员工号归属 `buyerCodes`） | done，审查 Approved | `8c21a029` |
 | 6 | T7 | 前端 API client / 类型 / `/home` 路由落地 / 空壳页 / 菜单种子 / i18n | done（代理返回损坏，控制者接手补完并提交） | `1e9dc1ea` |
 | 7 | T8 | 首页页面 + 7 块内容组件 + `homeFormat` 格式化纯函数 + 定向测试 | done，审查 Approved（加固：合计断言取 `totals`，防「各行相加」回归） | `3947a377` `7a1f599d` |
 | 8 | T9 | 侧栏 ☆ 收藏（zustand 共享 store）+ 数据源可见角色配置 UI；`homeFormat` i18n 化 | done（并入整批终审） | `28aff099` |
@@ -82,9 +82,16 @@
 
 ### 3.4 常用智能体卡（`home_copilot_cards_service`）
 
-- 范围只能挂催货单：`procurement_chase_draft.created_by` → `DISTINCT supplier_code` →
-  既有 `loadDeliveryTrackingOverview(supplierKeys=...)`。admin ⇒ `scope=ALL`；
-  普通用户无催货单 ⇒ `scope=NONE` **不查数据源**；有 ⇒ `MY_CHASE_DRAFTS`。
+- **范围口径（2026-12-08 改定）**：按订单数据的采购员归属列
+  `DWD_PURCHASE_ORDER_DTL.BUYER_CODE`（采购员工号）过滤；身份映射方案 A
+  （`users.username` 即员工号）。admin ⇒ `scope=ALL`（全量）；非 admin ⇒
+  `scope=MY_ORDERS`、`buyerCodes=(user.userId,)`；username 为空（理论不可达）⇒
+  `scope=NONE` **不查数据源**。原 `MY_CHASE_DRAFTS`（催货单 `created_by` 归属）
+  分支与 `resolveMySupplierCodes` 已删除。
+- SQL 层：`delivery_tracking_sql` 的窗口汇总 + 供应商分组两条 SQL 各加可选
+  `buyerCodes` 过滤（**同过滤**）；空 tuple ⇒ 无谓词（既有调用方逐字节不变）。
+  scoped 卡合计直接取**已过滤的** `summary`（终审的 `bySupplier` 聚合绕路不再需要）；
+  失配告警改用 `summary.totalOrders`。
 - 映射：`arrivalRate ← orderArrivalRate`（**百分数直显**，如 82.5 表示 82.5%）；
   `overdueCount ← notArrivedOrders`。
 
@@ -108,9 +115,10 @@
    「关键裁决」）。理由：常用入口因人而异，纯前端 localStorage 换设备即丢。
 2. **数据源按角色过滤（`visible_roles`，NULL=全员，admin 恒全部）** —— **用户已定**。
    理由：本体资产 / 文档 / 指标都挂在数据源上，数据源级可见性是成本最低、语义最稳的权限粒度。
-3. **到货跟踪按催货单归属过滤** —— **用户已定**。理由：既有采购查询无 actor/部门维度
-   （无行级权限），唯一带归属的业务数据是 `procurement_chase_draft.created_by` ⇒ 用供应商集合
-   作为 `supplierKeys` 收口，避免普通用户看全量。
+3. **到货跟踪按采购员工号归属过滤** —— **用户已定**（2026-12-08 改定：原「按催货单
+   `created_by` 归属」方案作废 —— 催货单仅 admin 可建，生产上普通用户恒 `scope=NONE`）。
+   归属列 = `DWD_PURCHASE_ORDER_DTL.BUYER_CODE`（采购员工号），身份映射方案 A
+   （`users.username` 即员工号，直接匹配，无映射表）。admin 恒全量。
 4. **质量问题两类分列** —— **用户已定**。理由：数据质量违规与作业指导书待复核是两类不同
    处置动作，合计会掩盖待办来源。
 5. **近期提问 = Copilot + 补过滤的 chat（存量 NULL = 公共区）** —— **用户已定**。理由：
@@ -147,12 +155,13 @@
 
 ## 6. 已知限制 / 挂账
 
-- **用户裁决（2026-12-08，终审后）**：① **催货单按采购员控范围 = 要做**——受益人归属模型
-  （owner_user_id/assignee）立项，落地后 `MY_CHASE_DRAFTS` 自然生效（采购员看自己，admin 看全部）；
+- **用户裁决（2026-12-08，终审后）**：① **采购员控范围 = 要做**，归属列确定为
+  `DWD_PURCHASE_ORDER_DTL.BUYER_CODE`（员工号），映射方案 A（`users.username` 即员工号）
+  —— **已落地**（`feat/purchaser-scoped-delivery`），`MY_CHASE_DRAFTS` 分支删除、改 `MY_ORDERS`；
   ② 「存量 NULL = 公共区」隐私语义**接受**；③ 生产**先不部署**（0199 迁移与 seed 顺延下次发版窗口）。
 - **`/sessions/chat-history` 既有端点仍不隔离**（会列出所有人的最后一问；隐私风险）——
   本批只在新首页用带过滤查询，既有端点**另立批次**修（设计稿 §八）。
-- **通用行级权限框架未铺**：本批只做 `visible_roles`（数据源级）+ 催货单归属（到货跟踪）两处具体口径。
+- **通用行级权限框架未铺**：本批只做 `visible_roles`（数据源级）+ 采购员工号归属（到货跟踪）两处具体口径。
 - **`/menu-config` admin 空 section 不再渲染（需产品确认）**：T5 把两条路径统一为
   `resolveVisibleMenuCodes`（返回可见叶码集合并**总是**传 `allowed_codes`）⇒ `list_sections` 的
   `allowed_codes is None` 分支事实上不再被该端点走到，无可见子项的一级类对 admin 也不展示。
@@ -172,11 +181,13 @@
   可见范围」本身；若产品要「已可见 / 总量」两栏需补字段。
 - **T8 测试覆盖缺口三条**（审查 MINOR-5，当前未补）：`approvals.available=true & items=[]`、
   copilot 卡 `scope=ALL` 的页面渲染、收藏保存失败的页面回退。
-- **催货单受益人归属字段缺失（终审 IMPORTANT-2 挂账）**：催货单仅 admin 可建
-  （`procurement_chase.py` 的 `Depends(requireAdmin)`）⇒ `created_by` 恒为 admin ⇒ 到货跟踪卡
-  的生产现状是「普通用户恒 `scope=NONE`、admin 恒 `ALL`」。`MY_CHASE_DRAFTS` 分支逻辑已用
-  直接造归属行的测试验证并**保留**，等催货单「受益人归属模型」（新增 `owner_user_id` /
-  `assignee` 等受益字段）另批落地后自然生效。
+- **催货单受益人归属字段缺失（终审 IMPORTANT-2 挂账）→ 已闭环（2026-12-08）**：到货跟踪卡
+  改用订单数据的 `DWD_PURCHASE_ORDER_DTL.BUYER_CODE`（采购员工号）归属，不再依赖催货单
+  `created_by` ⇒ 普通用户在生产的 `scope=NONE` 问题解决。催货单自身是否补受益人字段
+  （`owner_user_id` / `assignee`）不再是本卡前置条件。
+  ⚠️ 实施偏差：业务库现役 Oracle 不支持 `= ANY(:array)`，且只读适配器
+  `execute_read_only(sql)` 不接收绑定参数 ⇒ 过滤沿用既有的转义字面量 `IN` 构造
+  （值侧大写 + 列侧 `UPPER()`），与 `supplierKeys` 同一条安全路径。
 
 ## 7. 影响面
 
@@ -196,10 +207,10 @@
 4. 本体资产：与直查 SQL 逐项相等（本体 / 属性 / 指标 / KPI / 关联 / 语义关系 + 未归属 + 合计）。
 5. 待办：只返回 `matchesHolder` 命中的任务；未实名 ⇒ `available=false` 降级不报错。
 6. 近期提问：不含其他用户（Copilot 与 chat 两源都验）；`user_id IS NULL` 公共区可见。
-7. 到货跟踪卡：采购员 `scope=MY_CHASE_DRAFTS`、admin `scope=ALL`、无催货单 `NONE`（不查库）。
-   ⚠️ **分支逻辑已测（归属行直接造数），生产生效待归属模型**：催货单仅 admin 可建 ⇒
-   `created_by` 恒为 admin ⇒ 普通用户生产现状恒 `NONE`；`MY_CHASE_DRAFTS` 分支保留至
-   催货单受益人字段（`owner_user_id` / `assignee`）另批落地。
+7. 到货跟踪卡：采购员 `scope=MY_ORDERS`（`buyerCodes=(username,)`）、admin `scope=ALL`、
+   username 为空（理论不可达）`NONE`（不查库）。scoped 合计取**过滤后** summary。
+   ✅ 2026-12-08 已按 `DWD_PURCHASE_ORDER_DTL.BUYER_CODE` 落地，原 `MY_CHASE_DRAFTS`
+   催货单归属分支与挂账一并删除/闭环。
 8. 质量问题两类分别断言（DQ 违规数 / `workbook_issue` OPEN 数）。
 9. 前端：侧栏 ☆ 可收藏；首页 7 块渲染；空态不报错；`/` 跳 `/home`。
 10. 回归：ops-dashboard / chat / documents / procurement copilot 不回归。

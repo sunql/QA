@@ -157,8 +157,9 @@ class HomeCopilotTotals(CamelModel):
 class HomeCopilotCard(CamelModel):
     """常用智能体卡（当前只有到货跟踪一张）。
 
-    ⚠️ ``scope`` 三态：``ALL``（admin 全量）/ ``MY_CHASE_DRAFTS``（按催货单
-    归属）/ ``NONE``（无催货单 ⇒ **不查数据源**，卡片为空但有值）。
+    ⚠️ ``scope`` 三态：``ALL``（admin 全量）/ ``MY_ORDERS``（按采购员工号
+    归属，``users.username`` = ``BUYER_CODE``）/ ``NONE``（username 为空 ⇒
+    **不查数据源**，卡片为空但有值）。
     ``error`` 非空 = 该卡降级（「数据源不可用」），其余首页块不受影响。
     """
 

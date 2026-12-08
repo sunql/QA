@@ -37,6 +37,7 @@ def _orderBinding() -> ResolvedBinding:
             "SUPPLIER_CODE": "SUPPLIER_CODE",
             "ITEM_CODE": "ITEM_CODE",
             "EXP_RCV_DATE": "EXP_RCV_DATE",
+            "BUYER_CODE": "BUYER_CODE",
         },
     )
 
@@ -278,6 +279,7 @@ def _renamedBindings() -> tuple[ResolvedBinding, ResolvedBinding]:
             "SUPPLIER_CODE": "SUP_X",
             "ITEM_CODE": "ITEM_X",
             "EXP_RCV_DATE": "EXP_X",
+            "BUYER_CODE": "BUYER_X",
         },
     )
     receipt = ResolvedBinding(
@@ -515,6 +517,73 @@ def test_by_supplier_sql_omits_filter_when_no_codes() -> None:
 
     assert "SUPPLIER_CODE IN (" not in sql
     assert "ORDER_DATE >= DATE '2025-11-25'" in sql
+
+
+def test_summary_sql_filters_buyer_codes() -> None:
+    """汇总 SQL 接受采购员工号过滤（scoped 卡的合计不能再是全量口径）。"""
+    from app.services.delivery_tracking_query import buildDeliveryTrackingSummarySql
+
+    sql = buildDeliveryTrackingSummarySql(
+        order=_orderBinding(),
+        receipt=_receiptBinding(),
+        window=resolveWindow(today=date(2026, 11, 25), monthsBack=12),
+        buyerCodes=("b12345",),
+    )
+
+    # 列名来自绑定、两侧折叠大小写（Oracle 惯例大写，username 可能小写）。
+    assert "UPPER(O.BUYER_CODE) IN ('B12345')" in sql
+    assert "ORDER_DATE >= DATE '2025-11-25'" in sql
+
+
+def test_by_supplier_sql_filters_buyer_codes() -> None:
+    """分组 SQL 与汇总**同过滤**（供应商行也必须收敛到本人订单范围）。"""
+    from app.services.delivery_tracking_query import buildDeliveryTrackingBySupplierSql
+
+    sql = buildDeliveryTrackingBySupplierSql(
+        order=_orderBinding(),
+        receipt=_receiptBinding(),
+        window=resolveWindow(today=date(2026, 11, 25), monthsBack=12),
+        supplierKeys=("B125",),
+        buyerCodes=("B12345", "c9"),
+    )
+
+    assert "UPPER(O.BUYER_CODE) IN ('B12345','C9')" in sql
+    assert "O.SUPPLIER_CODE IN ('B125')" in sql
+
+
+def test_buyer_filter_omitted_when_no_codes() -> None:
+    """空 buyerCodes ⇒ 两条 SQL 都不带谓词（既有行为逐字节不变）。"""
+    from app.services.delivery_tracking_query import (
+        buildDeliveryTrackingBySupplierSql,
+        buildDeliveryTrackingSummarySql,
+    )
+
+    window = resolveWindow(today=date(2026, 11, 25), monthsBack=12)
+    summarySql = buildDeliveryTrackingSummarySql(
+        order=_orderBinding(), receipt=_receiptBinding(), window=window
+    )
+    supplierSql = buildDeliveryTrackingBySupplierSql(
+        order=_orderBinding(), receipt=_receiptBinding(), window=window
+    )
+
+    assert "BUYER_CODE" not in summarySql
+    assert "BUYER_CODE" not in supplierSql
+
+
+def test_buyer_filter_remembered_binding_name_not_hardcoded() -> None:
+    """物理列名只来自绑定（本体属性名 BUYER_CODE → BUYER_X）。"""
+    from app.services.delivery_tracking_query import buildDeliveryTrackingSummarySql
+
+    order, receipt = _renamedBindings()
+    sql = buildDeliveryTrackingSummarySql(
+        order=order,
+        receipt=receipt,
+        window=resolveWindow(today=date(2026, 11, 25), monthsBack=12),
+        buyerCodes=("B12345",),
+    )
+
+    assert "UPPER(O.BUYER_X) IN ('B12345')" in sql
+    assert "UPPER(O.BUYER_CODE)" not in sql
 
 
 def test_by_order_sql_paginates_orders_not_lines() -> None:

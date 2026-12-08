@@ -160,8 +160,8 @@ function makeCopilotCard(
   return {
     type: "DELIVERY_TRACKING",
     title: "到货跟踪",
-    scope: "MY_CHASE_DRAFTS",
-    scopeLabel: "我的催货单范围",
+    scope: "MY_ORDERS",
+    scopeLabel: "我的采购订单范围",
     summary: [
       {
         supplierCode: "S001",
@@ -248,7 +248,7 @@ describe("HomeDashboardPage", () => {
       );
     });
     expect(screen.getByTestId("home-copilot-cards")).toHaveTextContent(
-      "我的催货单范围",
+      "我的采购订单范围",
     );
     expect(screen.getByTestId("home-copilot-cards")).toHaveTextContent(
       "82.5%",
@@ -321,11 +321,11 @@ describe("HomeDashboardPage", () => {
     await waitForDashboard();
     await waitFor(() => {
       expect(screen.getByTestId("home-copilot-guidance")).toHaveTextContent(
-        "你还没有催货单",
+        "你还没有采购订单数据",
       );
     });
     expect(
-      screen.queryByText("我的催货单范围"),
+      screen.queryByText("我的采购订单范围"),
     ).not.toBeInTheDocument();
   });
 

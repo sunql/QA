@@ -83,7 +83,7 @@ async def readHomeCopilotCards(
     _user: CurrentUser = Depends(getCurrentUser),
     session: AsyncSession = Depends(getDb),
 ) -> HomeCopilotCards:
-    """常用智能体卡（到货跟踪；数据范围按催货单归属，admin 全量）。
+    """常用智能体卡（到货跟踪；非 admin 按采购员工号过滤，admin 全量）。
 
     降级：数据源不可用 ⇒ 该卡 ``error`` 非空（前端只降级此卡），不影响其余
     首页块（设计稿 §5）。

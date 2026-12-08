@@ -4346,8 +4346,8 @@ export const enUS = {
     copilot: {
       none: "No agent data to show yet",
       unavailable: "Data source unavailable",
-      noChaseDrafts: "You have no chase drafts yet, so there is no delivery tracking data to show.",
-      scopeTag: "My chase draft scope",
+      noOrders: "You have no purchase order data yet, so there is no delivery tracking data to show.",
+      scopeTag: "My purchase order scope",
       asOf: "Data as of {date}",
       totalRow: "Total",
       columns: {

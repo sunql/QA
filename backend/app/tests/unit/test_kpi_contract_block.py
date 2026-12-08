@@ -89,6 +89,30 @@ def test_render_entry_includes_governance_five_tuple() -> None:
         assert expected in text
 
 
+def test_render_entry_includes_metric_filter_and_time_fields() -> None:
+    """指标契约补三字段：固定过滤条件 / 时间粒度 / 时间列（有值时渲染）。"""
+    entry = ContractEntry(
+        kpi_code="KPI_A",
+        kpi_name="指标A",
+        verdict="pass",
+        filter_expression="STATUS = 'ACTIVE'",
+        time_grain="MONTH",
+        time_column="ORDER_DATE",
+    )
+    text = renderContractEntry(entry)
+    assert "固定过滤条件：STATUS = 'ACTIVE'" in text
+    assert "时间粒度：MONTH" in text
+    assert "时间列：ORDER_DATE" in text
+
+
+def test_render_entry_omits_metric_filter_and_time_fields_when_absent() -> None:
+    entry = ContractEntry(kpi_code="KPI_A", kpi_name="指标A", verdict="pass")
+    text = renderContractEntry(entry)
+    assert "固定过滤条件" not in text
+    assert "时间粒度" not in text
+    assert "时间列" not in text
+
+
 def test_render_entry_marks_unknown_verdict() -> None:
     entry = ContractEntry(
         kpi_code="KPI_A", kpi_name="指标A", verdict="unknown"

@@ -100,6 +100,7 @@ export interface HomeOverview {
 export interface HomeCopilotSupplier {
   supplierCode: string;
   supplierName: string | null;
+  /** 到货率，**百分数**（82.5 = 82.5%）—— 展示时直接用，不得再 ×100。 */
   arrivalRate: number | null;
   overdueCount: number;
 }
@@ -107,6 +108,7 @@ export interface HomeCopilotSupplier {
 /** 到货跟踪卡的合计行。 */
 export interface HomeCopilotTotals {
   overdueCount: number;
+  /** 到货率，**百分数**（82.5 = 82.5%）—— 展示时直接用，不得再 ×100。 */
   arrivalRate: number | null;
 }
 

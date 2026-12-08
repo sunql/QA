@@ -185,8 +185,10 @@
     { "type": "DELIVERY_TRACKING", "title": "到货跟踪", "scope": "MY_CHASE_DRAFTS",
       "scopeLabel": "我的催货单范围",
       "summary": [ { "supplierCode": "S001", "supplierName": "某供应商",
-                     "arrivalRate": 0.82, "overdueCount": 3 } ],
-      "total": { "overdueCount": 3, "arrivalRate": 0.82 },
+                     "arrivalRate": 82.5, "overdueCount": 3 } ],
+      "total": { "overdueCount": 3, "arrivalRate": 82.5 },
+      // ⚠️ arrivalRate 是**百分数**（82.5 = 82.5%），与既有 loader `_rate` 口径一致
+      //    —— 前端**直接展示**，**不得再 ×100**（否则显示 8250%）
       "asOf": "2026-12-07", "error": null }
   ]
 }
@@ -313,7 +315,10 @@ admin    → 不传 supplierKeys = 全量（scope = "ALL"）
 | THBI 不可达 | 同上（到货跟踪依赖 Oracle） |
 | 用户无催货单 | 卡片显示引导文案，不显示空表 |
 | 用户未实名（`isRealIdentity=false`） | 待办块降级为「需使用正式账号查看待办」，不 403 |
+| **待办块异常（任何异常，含 DB 级）** | 该块降级为 `available=false`，**其余块照常返回**（SAVEPOINT 隔离，事务不被 abort） |
+| **收藏块异常（控制器裁决，2026-12-08）** | 该块降级为空列表，其余块照常 —— 裁决理由：首页「收藏为空」远好于整页 500；菜单/授权基础设施故障不应拖垮整页 |
 | 收藏菜单码非法/不可见 | 忽略该码并记 warning（不 400 打断前端） |
+| **PUT 空收藏数组** | 写入哨兵行（`__cleared__`）⇒ 读路径返回 `[]`（用户显式清空，**不**回落默认组）；从未设置过 ⇒ 回落默认组 |
 | schema_cache 为空 | 该数据源各计数为 0；类计入「未归属」桶 |
 | Redis/缓存不可用 | 退化为无缓存直查（不报错） |
 

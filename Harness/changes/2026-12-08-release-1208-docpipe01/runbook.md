@@ -52,11 +52,11 @@
 
 | 文件 | 镜像（→ 生产引用名 §4） | Image ID | 大小 | sha256（tar.gz） |
 |---|---|---|---|---|
-| `/tmp/qa-backend-amd64-1208-docpipe01.tar.gz` | `qa-system-backend:amd64-1208-docpipe01` | `3e56475107b7` | 486M | `1eb76f8f3b2eca3d0b0728b7ae966a6b5f271acdfd94e6f16fec70f68b7936d0` |
-| `/tmp/qa-frontend-amd64-1208-docpipe01.tar.gz` | `qa-system-frontend:amd64-1208-docpipe01`（`VITE_API_BASE_URL=` 空 ⇒ 同源） | `5a4280ea08b0` | 26M | `3d58b20714c08af965fe0238de602f178588adbb0ff224e4c5224992fd375319` |
+| `/tmp/qa-backend-amd64-1208-docpipe01.tar.gz` | `qa-system-backend:amd64-1208-docpipe01` | `a73bf5351cd0` | 486M | `c1c8ae3e3961d01fb6c49774ce080800ce5b70f5985b182c70aad1d72b43cf2f` |
+| `/tmp/qa-frontend-amd64-1208-docpipe01.tar.gz` | `qa-system-frontend:amd64-1208-docpipe01`（`VITE_API_BASE_URL=` 空 ⇒ 同源） | `19894e0c46a8` | 26M | `1a0b312425899d540a6f230f9abf9d1ab9cd52aab5f30ac267835995c0ee1dbd` |
 | `/tmp/qa-parse-engine-amd64-1208-docpipe01.tar.gz` | `qa-parse-engine:amd64-1208-docpipe01`（复用现役 bace67904733，`docker/parse_engine` 自 a2f04318 零变更） | `bace67904733` | 2.4G | `517eb6025c99a0b5400e1f67d58b00db717c19d3e5eb25e3a80de0a8e61ddf80` |
 
-**2026-12-08 构建与自检记录**：backend/frontend buildx amd64 构建完成（基础层复用，业务层快速重建）；镜像内容自证全过 —— `0199-in-image` / `5d-regraph-ok` / `home-ok` / `zjth-guard-ok` / `import-ok`；前端 bundle = **`index-CIOKZLG2.js`**（运行看板=1、首页=2、催货单=3 文案计数过）。⚠️ Phase 4 前端探针的 bundle 断言按 `index-CIOKZLG2.js`（容器内 grep 按文案计数，bundle 名仅记录用）。
+**2026-12-08 构建与自检记录（第二轮，构建源 = `f82218e6`）**：⚠️ 首轮镜像基于 `d29935bc`，其后其它会话向 main 推入两个批 6 UX 修复（`07556fcc` 常用功能卡菜单项文字可点击导航、`e1239e4e` 顶栏面包屑一级可点击 + 首页快捷入口）⇒ **首轮镜像作废、重建**。镜像内容自证全过 —— `0199-in-image` / `zjth-guard-ok` / `home-ok` / `import-ok` + **`首页快捷入口=1`**（实证 UX 修复在镜像内）；前端 bundle = **`index-Cxd_cNvG.js`**（运行看板=1、催货单=3）。⚠️ Phase 4 前端探针的 bundle 断言按文案计数（bundle 名仅记录用）。
 
 > `document-worker` 与 **`agent-orchestration-worker`** 均**不单独出镜像**：compose 引用 `qa-backend:offline`（与生产 backend 引用名一致），Phase 2 把 backend 镜像 `docker tag` 成该名即**同时覆盖三个引用者**；load 脚本会用 `docker-compose config` 复核 worker 实际引用名，不同则自动补 tag。
 > `parse-engine` **复用现役镜像**（本批零变更）：`docker tag` 打上发版 tag，不重建。⚠️ tar **2.4G**（内含 OCR 模型权重）——scp 与生产磁盘（Phase 0 停下条件）按此量级预估。
@@ -151,7 +151,7 @@ docker exec qa-postgres sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' \
 ls -la /opt/qa-system/backups/ | grep pg_pre_1208    # 0 字节 ⇒ 重跑
 
 # ③ 记录 PRE_VER（Phase 0 ② 已实测 = 0174）
-echo "PRE_VER=0174"
+echo "PRE_VER=0198"
 ```
 
 ---
@@ -176,9 +176,9 @@ sha256sum /tmp/qa-backend-amd64-1208-docpipe01.tar.gz \
           /tmp/qa-frontend-amd64-1208-docpipe01.tar.gz \
           /tmp/qa-parse-engine-amd64-1208-docpipe01.tar.gz
 
-docker load -i /tmp/qa-backend-amd64-1208-docpipe01.tar.gz
-docker load -i /tmp/qa-frontend-amd64-1208-docpipe01.tar.gz
-docker load -i /tmp/qa-parse-engine-amd64-1208-docpipe01.tar.gz
+docker load -i qa-backend-amd64-1208-docpipe01.tar.gz
+docker load -i qa-frontend-amd64-1208-docpipe01.tar.gz
+docker load -i qa-parse-engine-amd64-1208-docpipe01.tar.gz
 
 # tag 成 compose 引用名（backend 一份 tag 同时覆盖 backend / 编排worker / document-worker 三个引用者）
 docker tag qa-system-backend:amd64-1208-docpipe01  qa-backend:offline

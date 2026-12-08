@@ -8,9 +8,13 @@
    ``QUALITY_COUNTS_SQL``）—— 没有绑定参数 ⇒ 没有 asyncpg 的参数类型推断风险，
    且 SQL 形态一眼可读；
 2. **带参数 / 带列表参数**的查询用 SQLAlchemy Core ``select()`` 构造器：
-   - 列表参数一律用 ``in_()``（SQLAlchemy 展开成多个绑定参数）⇒ **不用**
-     ``= ANY(:param)``：asyncpg 对「``text()`` 里没有类型信息的数组参数」没有
-     可靠的类型推断，容易在运行期报绑定错误；
+   - **列表参数一律用「单个数组绑定参数」**（``sa.literal(ids, type_=ARRAY(BigInteger))``
+     + ``== any_(...)``）⇒ **不用** ``in_(ids)``：``in_()`` 把列表**展开成 N 个
+     占位符**，而 ``selectClassSetCounts`` 里有 6 处展开 ⇒ 参数数 = 6N ⇒ asyncpg
+     单查询参数上限 32767 ⇒ **类数 > 5461 时首页聚合直接 500**（真实规模化悬崖）。
+     数组参数只有 1 个占位符 ⇒ 参数数与类数**无关**；
+   - 数组参数**必须带显式类型**（``ARRAY(BigInteger)``）—— ``text()`` 里没有类型
+     信息的数组参数 asyncpg 推断不可靠；这里用 Core 的带类型绑定，不走 ``text()``；
    - ``LIMIT`` 用 ``.limit(n)``（带类型）⇒ 不用 ``LIMIT :limit``（裸文本无类型）。
 
 ⚠️ **本体归属口径**（批 6 T3 裁决 2）：归属统计取该 datasource 的**全部**
@@ -24,8 +28,10 @@ from collections.abc import Sequence
 
 import sqlalchemy as sa
 from sqlalchemy import Select, func, select
+from sqlalchemy.dialects import postgresql
 
 from app.domain.models import (
+    DataSource,
     DocumentCatalog,
     KpiCatalog,
     OntologyClass,
@@ -102,31 +108,47 @@ def selectValidOntologyClasses() -> Select:
     )
 
 
+def bindIdArray(classIds: Sequence[int]) -> sa.sql.elements.BindParameter:
+    """类 id 集合 ⇒ **单个** ``bigint[]`` 绑定参数（占位符数与类数无关）。
+
+    ⚠️ **为什么不用 ``in_(ids)``**：``in_()`` 把列表展开成 N 个占位符；本模块的
+    ``selectClassSetCounts`` 有 6 处类集合条件 ⇒ 参数数 = 6N ⇒ asyncpg 单查询
+    参数上限 32767 ⇒ **类数 > 5461 时首页聚合 500**（真实规模化悬崖）。
+    数组参数只有 1 个占位符 ⇒ 上限与类数无关。
+
+    显式类型（``ARRAY(BigInteger)``）是 asyncpg 能把 Python ``list[int]`` 绑成
+    ``bigint[]`` 的前提。
+    """
+    return sa.literal(list(classIds), type_=postgresql.ARRAY(sa.BigInteger))
+
+
 def selectClassSetCounts(classIds: Sequence[int]) -> Select:
     """一个类集合上的四项计数（属性 / 指标 / 关联 / 语义关系）。
 
     用四个标量子查询合成一行 ⇒ 每个类集合只发一条 SQL（不 N+1）。
-    ⚠️ ``in_([])`` 会被 SQLAlchemy 渲染成恒假表达式（计数 0）—— 但调用方
-    （service）仍在空集合时直接短路，不发这条 SQL。
+    类集合以**单个数组参数**传入（见 :func:`bindIdArray`）⇒ 参数数与类数无关。
+
+    ⚠️ 空集合：``= ANY('{}')`` 恒假 ⇒ 四项计数都是 0（正确语义）；调用方
+    （service）另有一层短路，不为空集合发这条 SQL。
     """
-    ids = list(classIds)
+    ids = bindIdArray(classIds)
     return select(
         select(func.count())
         .select_from(OntologyProperty)
-        .where(OntologyProperty.class_id.in_(ids))
+        .where(OntologyProperty.class_id == sa.sql.expression.any_(ids))
         .scalar_subquery()
         .label("property_count"),
         select(func.count())
         .select_from(OntologyMetric)
-        .where(OntologyMetric.target_class_id.in_(ids))
+        .where(OntologyMetric.target_class_id == sa.sql.expression.any_(ids))
         .scalar_subquery()
         .label("metric_count"),
         select(func.count())
         .select_from(OntologyJoin)
         .where(
             sa.or_(
-                OntologyJoin.source_class_id.in_(ids),
-                OntologyJoin.target_class_id.in_(ids),
+                OntologyJoin.source_class_id == sa.sql.expression.any_(ids),
+                OntologyJoin.target_class_id == sa.sql.expression.any_(ids),
             )
         )
         .scalar_subquery()
@@ -135,13 +157,27 @@ def selectClassSetCounts(classIds: Sequence[int]) -> Select:
         .select_from(OntologyRelation)
         .where(
             sa.or_(
-                OntologyRelation.source_class_id.in_(ids),
-                OntologyRelation.target_class_id.in_(ids),
+                OntologyRelation.source_class_id == sa.sql.expression.any_(ids),
+                OntologyRelation.target_class_id == sa.sql.expression.any_(ids),
             )
         )
         .scalar_subquery()
         .label("relation_count"),
     )
+
+
+def selectDatasourceRows() -> Select:
+    """**全部**数据源行（id / name / is_active），默认源置顶。
+
+    一次查询同时供三处使用：
+    - 各可见数据源行的名称与 ``is_active`` 兜底（MINOR-4）；
+    - 「未归属桶」口径所需的**全部存在的数据源**（含停用源 —— IMPORTANT-1）。
+    """
+    return select(
+        DataSource.id,
+        DataSource.name,
+        DataSource.is_active,
+    ).order_by(DataSource.is_default.desc(), DataSource.id)
 
 
 def selectKpiCountsByDatasource() -> Select:

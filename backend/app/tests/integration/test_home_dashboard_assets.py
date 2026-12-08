@@ -40,9 +40,7 @@ from app.services.home_dashboard_service import (
     collectRecentQuestions,
     resolveVisibleDatasourceIds,
 )
-
-UTC = UTC
-
+from app.services.home_dashboard_sql import selectClassSetCounts
 
 # ---------------------------------------------------------------------------
 # 造数辅助
@@ -152,26 +150,138 @@ async def test_collects_assets_per_datasource_and_unbound(
 
 
 @pytest.mark.asyncio
-async def test_unbound_bucket_and_totals_cover_all_valid_classes(
+async def test_unbound_bucket_excludes_entities_of_other_datasources(
     dbSession: AsyncSession,
 ) -> None:
-    """各行 classCount 之和 + 未归属桶 == 合计行（类口径必须自洽）。"""
-    ds = await _seedDatasource(dbSession, name="home-total-ds")
-    await _seedSchemaCache(
-        dbSession,
-        datasourceId=ds.id,
-        schemaName="",
-        schemaData=[_table("T_TOTAL")],
+    """未归属桶 = 全部有效类 − ∪(所有**存在**数据源的 C(ds))。
+
+    ⇒ 绑定在**不可见**数据源 / **停用**数据源上的类**不进**未归属桶
+    （未归属桶对所有用户口径一致，且不含不可见数据源的计数）。
+    """
+    # 基线（种子已写入若干本体类 ⇒ 断言一律用**增量**，不写死绝对值）。
+    baseline = await collectOntologyAssets(dbSession, datasourceIds=[])
+
+    visible = await _seedDatasource(dbSession, name="home-scope-visible")
+    invisible = await _seedDatasource(dbSession, name="home-scope-invisible")
+    inactive = await _seedDatasource(
+        dbSession, name="home-scope-inactive", isActive=False
     )
-    await _seedClass(dbSession, className="HomeBoundClass", sourceTable="t_total")
-    await _seedClass(dbSession, className="HomeOrphanClass", sourceTable=None)
+    for datasource, table in (
+        (visible, "HOME_SCOPE_VISIBLE"),
+        (invisible, "HOME_SCOPE_INVISIBLE"),
+        (inactive, "HOME_SCOPE_INACTIVE"),
+    ):
+        await _seedSchemaCache(
+            dbSession,
+            datasourceId=datasource.id,
+            schemaName="",
+            schemaData=[_table(table)],
+        )
+    await _seedClass(
+        dbSession, className="HomeScopeVisible", sourceTable="home_scope_visible"
+    )
+    await _seedClass(
+        dbSession, className="HomeScopeInvisible", sourceTable="home_scope_invisible"
+    )
+    await _seedClass(
+        dbSession, className="HomeScopeInactive", sourceTable="home_scope_inactive"
+    )
+    await _seedClass(dbSession, className="HomeScopeOrphan", sourceTable=None)
     await dbSession.commit()
 
-    assets = await collectOntologyAssets(dbSession, datasourceIds=[ds.id])
+    assets = await collectOntologyAssets(dbSession, datasourceIds=[visible.id])
 
+    rows = assets["rows"]
+    assert [row["datasourceId"] for row in rows] == [visible.id]
+    assert rows[0]["classCount"] == 1
+    # 未归属桶只装「没绑到任何存在数据源」的类（增量 = 1：source_table 为空那个）。
+    assert assets["unbound"]["classCount"] - baseline["unbound"]["classCount"] == 1
+    assert assets["totals"]["classCount"] - baseline["totals"]["classCount"] == 4
+    # 差值 = 不可见 / 停用数据源的实体数（2）⇒ 三者**不能**相加当合计。
+    rowSum = sum(row["classCount"] for row in rows)
+    assert rowSum + assets["unbound"]["classCount"] <= assets["totals"]["classCount"]
+    assert assets["totals"]["classCount"] - (
+        rowSum + assets["unbound"]["classCount"]
+    ) == 2
+
+
+@pytest.mark.asyncio
+async def test_same_physical_table_in_two_datasources_is_counted_per_row(
+    dbSession: AsyncSession,
+) -> None:
+    """两个可见数据源有**同名物理表** ⇒ 同一个类在**两行各记一次**。
+
+    ⚠️ 这是「各行之和」与「合计行」**不可相加**的原因（生产实证：THBI / ZJTH
+    都有 ``PRECEIPT``）：``Σrows.classCount`` 可以 **>** ``totals.classCount``。
+    未归属桶仍是「真·未归属」（该类已绑定 ⇒ 不进未归属桶）。
+    """
+    baseline = await collectOntologyAssets(dbSession, datasourceIds=[])
+
+    first = await _seedDatasource(dbSession, name="home-same-table-1")
+    second = await _seedDatasource(dbSession, name="home-same-table-2")
+    for datasource in (first, second):
+        await _seedSchemaCache(
+            dbSession,
+            datasourceId=datasource.id,
+            schemaName="",
+            schemaData=[_table("HOME_SAME_TABLE")],
+        )
+    await _seedClass(
+        dbSession, className="HomeSameTableClass", sourceTable="home_same_table"
+    )
+    await dbSession.commit()
+
+    assets = await collectOntologyAssets(dbSession, datasourceIds=[first.id, second.id])
+
+    assert [row["classCount"] for row in assets["rows"]] == [1, 1]
+    # 已绑定 ⇒ 不进未归属桶（增量 0）。
+    assert assets["unbound"]["classCount"] - baseline["unbound"]["classCount"] == 0
+    # 全库只多了一个类。
+    assert assets["totals"]["classCount"] - baseline["totals"]["classCount"] == 1
+    # ⚠️ 各行之和（增量 2）**大于**合计行（增量 1）—— 同一个类在两行各记一次。
+    # ⇒ 「各行之和 / 未归属 / 合计」三者**不可相加**当合计（T8 须标注口径）。
     rowSum = sum(row["classCount"] for row in assets["rows"])
-    assert rowSum + assets["unbound"]["classCount"] == assets["totals"]["classCount"]
-    assert assets["unbound"]["classCount"] >= 1  # source_table 为空的类进未归属桶
+    assert rowSum == 2
+    assert rowSum - (assets["totals"]["classCount"] - baseline["totals"]["classCount"]) == 1
+
+
+@pytest.mark.asyncio
+async def test_inactive_datasource_id_does_not_produce_a_row(
+    dbSession: AsyncSession,
+) -> None:
+    """MINOR-4：函数内再兜一层 ``is_active`` ⇒ 传入停用源 id 时该源**不出行**。"""
+    active = await _seedDatasource(dbSession, name="home-active-ds")
+    inactive = await _seedDatasource(
+        dbSession, name="home-passed-inactive", isActive=False
+    )
+    await dbSession.commit()
+
+    assets = await collectOntologyAssets(
+        dbSession, datasourceIds=[active.id, inactive.id]
+    )
+
+    assert [row["datasourceId"] for row in assets["rows"]] == [active.id]
+
+
+@pytest.mark.asyncio
+async def test_class_set_counts_bind_parameter_count_is_class_count_independent(
+    dbSession: AsyncSession,
+) -> None:
+    """IMPORTANT-2：类 id 集合用**单个数组参数** ⇒ 6000 个 id 也不炸。
+
+    旧实现用 ``in_(ids)``（展开成 N 个占位符 × 6 处 ⇒ 6N 个参数）⇒ asyncpg
+    单查询参数上限 32767 ⇒ 类数 > 5461 时首页聚合 500。
+    """
+    fakeIds = list(range(1, 6001))
+    statement = selectClassSetCounts(fakeIds)
+    # 一个占位符 ⇒ 参数数与类数无关。
+    assert len(statement.compile().params) == 1
+
+    row = (await dbSession.execute(statement)).one()
+    assert int(row.property_count) == 0
+    assert int(row.metric_count) == 0
+    assert int(row.join_count) == 0
+    assert int(row.relation_count) == 0
 
 
 @pytest.mark.asyncio

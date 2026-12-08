@@ -7,13 +7,17 @@
   C3 ``menu_config_service`` 收敛到 ``parse_role_codes``；
   C4 审计快照 ``visibleRoles`` 存 list；
   C5 ``withConnectOverride`` 复制 ``visible_roles``；
-  C6 ``recall_datasource_filter._tableKeys`` 收敛到共享索引。
+  C6 ``recall_datasource_filter._tableKeys`` 收敛到共享索引；
+- 第 1 轮修复：审批标题多级兜底（IMPORTANT-4）、本体资产模块拆分后的
+  re-export 契约（MINOR-5）、数组参数占位符数与类数无关（IMPORTANT-2）。
 
 ⚠️ 本仓 unit/ 作用域**统一走真实 PostgreSQL**（``app/tests/unit/conftest.py``），
 本文件虽然只测纯函数，仍会经过该夹具链（TRUNCATE + seed）。
 """
 
 from __future__ import annotations
+
+from types import SimpleNamespace
 
 import pytest
 
@@ -25,7 +29,10 @@ from app.models.home_favorite import (
 )
 from app.services.datasource_service import _datasourceToDict
 from app.services.discovery_snapshot_service import ConnectOverride, withConnectOverride
-from app.services.home_dashboard_service import isDatasourceVisible
+from app.services.home_dashboard_service import (
+    _approvalTitle,
+    isDatasourceVisible,
+)
 from app.services.recall_datasource_filter import _tableKeys
 from app.services.schema_data_sanitize import sanitizeSchemaData
 from app.services.schema_table_index import buildSchemaTableIndex
@@ -325,3 +332,88 @@ def test_table_keys_match_shared_index() -> None:
 def test_table_keys_skips_dirty_entries_instead_of_raising() -> None:
     """脏 JSONB 行不再让召回链炸（此前 ⇒ AttributeError ⇒ 500）。"""
     assert _tableKeys(["bad", 42, {"table_name": 7}, {"table_name": "T1"}]) == {"T1"}
+
+
+# ---------------------------------------------------------------------------
+# 第 1 轮修复：审批标题多级兜底（IMPORTANT-4）
+# ---------------------------------------------------------------------------
+
+
+def _task(subjectType: str = "CONTRACT", subjectId: str = "CN-2024-001") -> SimpleNamespace:
+    return SimpleNamespace(subject_type=subjectType, subject_id=subjectId)
+
+
+def _definition(
+    definitionJson: dict | None = None,
+    capabilityCode: str = "contract.approve",
+    domainCode: str = "procurement",
+) -> SimpleNamespace:
+    return SimpleNamespace(
+        definition_json=definitionJson or {},
+        capability_code=capabilityCode,
+        domain_code=domainCode,
+    )
+
+
+def test_approval_title_prefers_definition_json_name() -> None:
+    """第 1 级：定义体显式给了名字就用它。"""
+    title = _approvalTitle(
+        _task(), _definition({"name": "合同审批 A-102"})
+    )
+    assert title == "合同审批 A-102"
+
+
+def test_approval_title_falls_back_to_subject_identifier() -> None:
+    """第 2 级：被审对象标识（subject_type + subject_id）—— 用户能认出来的那一级。"""
+    title = _approvalTitle(_task("CONTRACT", "CN-2024-001"), _definition())
+    assert title == "CONTRACT CN-2024-001"
+    # 不同待办 ⇒ 标题不同（不能全落同一个兜底文案）。
+    other = _approvalTitle(_task("CONTRACT", "CN-2024-002"), _definition())
+    assert title != other
+
+
+def test_approval_title_skips_blank_subject_id() -> None:
+    """subject_id 为空 ⇒ 只用 subject_type（不拼出多余空格）。"""
+    assert _approvalTitle(_task("CONTRACT", "  "), _definition()) == "CONTRACT"
+
+
+def test_approval_title_falls_back_to_capability_code() -> None:
+    """第 3 级：定义体的能力码 / 域码。"""
+    assert _approvalTitle(_task("", ""), _definition()) == "contract.approve"
+    assert (
+        _approvalTitle(_task("", ""), _definition(capabilityCode=""))
+        == "procurement"
+    )
+
+
+def test_approval_title_final_fallback() -> None:
+    """第 4 级：字面兜底。"""
+    definition = SimpleNamespace(
+        definition_json=None, capability_code=None, domain_code=None
+    )
+    assert _approvalTitle(_task("", ""), definition) == "待办审批"
+
+
+# ---------------------------------------------------------------------------
+# 第 1 轮修复：模块拆分后的契约（MINOR-5）
+# ---------------------------------------------------------------------------
+
+
+def test_collect_ontology_assets_reexport_keeps_brief_import_path() -> None:
+    """brief 约定的 ``home_dashboard_service.collectOntologyAssets`` 必须仍可用。"""
+    from app.services.home_dashboard_assets_service import (
+        collectOntologyAssets as fromAssetsModule,
+    )
+    from app.services.home_dashboard_service import collectOntologyAssets
+
+    assert collectOntologyAssets is fromAssetsModule
+
+
+def test_home_dashboard_service_is_slim_after_split() -> None:
+    """拆分后编排层不再超过 400 行（仓内文件体量宜 200–400）。"""
+    from pathlib import Path
+
+    import app.services.home_dashboard_service as module
+
+    path = Path(module.__file__)
+    assert len(path.read_text().splitlines()) <= 400

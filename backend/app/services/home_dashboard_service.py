@@ -58,7 +58,8 @@ SOURCE_CHAT = "CHAT"
 SOURCE_COPILOT = "COPILOT"
 #: 审批待办类型标记。
 APPROVAL_ITEM_TYPE = "APPROVAL"
-#: 审批标题兜底（``WorkflowDefinition`` **没有** ``name`` 列 ⇒ 常态走兜底）。
+#: 审批标题的**最后**兜底（前面还有 definition_json.name / capability_code /
+#: 被审对象 + matrix_code 几级 —— 见 ``_approvalTitle``）。
 DEFAULT_APPROVAL_TITLE = "待办审批"
 
 
@@ -252,33 +253,60 @@ def _approvalItem(task: Any, instance: Any, definition: Any) -> dict[str, Any]:
 
 
 def _approvalTitle(task: Any, definition: Any) -> str:
-    """审批标题（**多级兜底，每级都能区分不同待办**）。
+    """审批标题（**多级兜底**；组合式标题逐条可区分）。
 
     ⚠️ ``WorkflowDefinition`` **没有** ``name`` 列（真实列：``domain_code`` /
     ``capability_code`` / ``version`` / ``definition_json`` / ``status`` /
     ``created_by``）⇒ 线上定义体多半也没有 ``name`` ⇒ 单一兜底文案会让
-    **每条待办标题都一样**（用户分不出是哪一条）。故按下列顺序取值：
+    **每条待办标题都一样**（用户分不出是哪一条）。
 
-    1. ``definition_json["name"]``（定义体显式给了名字就用它）；
-    2. **被审对象标识** ``subject_type`` + ``subject_id``（``approval_task`` 的
-       「开放对象」列 ⇒ 如 ``CONTRACT CN-2024-001``）—— 这才是用户能认出来的
-       那一级，且**不同待办必然不同**；
-    3. ``definition.capability_code``（再退到 ``domain_code``）；
-    4. 字面兜底 ``"待办审批"``。
+    ⚠️ **「被审对象标识」不足以逐条区分**（第 2 轮修复 IMPORTANT-2）：
+    ``workflow_approval_service._createRoundTasks`` 建任务时把
+    ``subject_id`` 写死成 ``str(instance.id)``、``subject_type`` 取矩阵项
+    （默认 ``"workflow_instance"``）⇒ **同一实例**的多条矩阵任务
+    ``subject_type`` / ``subject_id`` **完全一样** ⇒ 只拿它们当标题必然重复。
+    真正**逐条唯一**的标识是 ``approval_task.matrix_code``
+    （唯一约束 ``uq_approval_task_matrix = (instance_id, matrix_code)``）。
+
+    取值顺序：
+
+    1. **组合式**（``capability_code`` / 被审对象 / ``matrix_code`` **三者皆非空**才拼）：
+       ``f"{capability_code} · {subject_type} {subject_id} · {matrix_code}"``
+       —— 这是**最像人话**且**逐条唯一**的一级；
+    2. ``definition_json["name"]``；
+    3. ``definition.capability_code``（再退 ``domain_code``）；
+    4. 被审对象 + ``matrix_code`` / 单个 ``matrix_code``（保住区分度）；
+    5. 字面兜底 ``"待办审批"``。
+
+    ⚠️ **区分度的准确表述**：**跨实例**的待办标题必然不同；**同一实例内**
+    只有带上 ``matrix_code`` 才唯一（没有它就分不出同一实例的第 2、第 3 条）。
     """
+    matrixCode = _text(getattr(task, "matrix_code", None))
+    capabilityCode = _text(getattr(definition, "capability_code", None))
+    subject = _subjectLabel(task)
+    if matrixCode and capabilityCode and subject:
+        return f"{capabilityCode} · {subject} · {matrixCode}"
     definitionJson = getattr(definition, "definition_json", None)
     if isinstance(definitionJson, Mapping):
         rawName = definitionJson.get("name")
-        if isinstance(rawName, str) and rawName.strip():
-            return rawName.strip()
-    subject = _subjectLabel(task)
-    if subject:
-        return subject
-    for attribute in ("capability_code", "domain_code"):
-        value = getattr(definition, attribute, None)
-        if isinstance(value, str) and value.strip():
-            return value.strip()
+        name = _text(rawName)
+        if name:
+            return name
+    if capabilityCode:
+        return capabilityCode
+    if matrixCode and subject:
+        return f"{subject} · {matrixCode}"
+    if matrixCode:
+        return matrixCode
     return DEFAULT_APPROVAL_TITLE
+
+
+def _text(value: Any) -> str | None:
+    """字符串化并去空白；非 str / 空 ⇒ None（避免拼出 ``None`` / 空串）。"""
+    if not isinstance(value, str):
+        return None
+    stripped = value.strip()
+    return stripped or None
 
 
 def _subjectLabel(task: Any) -> str | None:
@@ -287,11 +315,7 @@ def _subjectLabel(task: Any) -> str | None:
     ⚠️ 只用**非空**的部分拼（``subject_id`` 可能是空串）⇒ 拼不出东西返回 None
     （交由上一级兜底）。
     """
-    subjectType = getattr(task, "subject_type", None)
-    subjectId = getattr(task, "subject_id", None)
-    parts = [
-        part.strip()
-        for part in (subjectType, subjectId)
-        if isinstance(part, str) and part.strip()
-    ]
+    subjectType = _text(getattr(task, "subject_type", None))
+    subjectId = _text(getattr(task, "subject_id", None))
+    parts = [part for part in (subjectType, subjectId) if part]
     return " ".join(parts) if parts else None

@@ -197,12 +197,13 @@ async def test_unbound_bucket_excludes_entities_of_other_datasources(
     # 未归属桶只装「没绑到任何存在数据源」的类（增量 = 1：source_table 为空那个）。
     assert assets["unbound"]["classCount"] - baseline["unbound"]["classCount"] == 1
     assert assets["totals"]["classCount"] - baseline["totals"]["classCount"] == 4
-    # 差值 = 不可见 / 停用数据源的实体数（2）⇒ 三者**不能**相加当合计。
+    # 增量口径（**不依赖种子的绝对状态**）：不可见 / 停用数据源带走的实体数 = 2。
     rowSum = sum(row["classCount"] for row in rows)
-    assert rowSum + assets["unbound"]["classCount"] <= assets["totals"]["classCount"]
-    assert assets["totals"]["classCount"] - (
-        rowSum + assets["unbound"]["classCount"]
-    ) == 2
+    deltaTotals = assets["totals"]["classCount"] - baseline["totals"]["classCount"]
+    deltaUnbound = (
+        assets["unbound"]["classCount"] - baseline["unbound"]["classCount"]
+    )
+    assert deltaTotals - (rowSum + deltaUnbound) == 2
 
 
 @pytest.mark.asyncio
@@ -272,7 +273,9 @@ async def test_class_set_counts_bind_parameter_count_is_class_count_independent(
     旧实现用 ``in_(ids)``（展开成 N 个占位符 × 6 处 ⇒ 6N 个参数）⇒ asyncpg
     单查询参数上限 32767 ⇒ 类数 > 5461 时首页聚合 500。
     """
-    fakeIds = list(range(1, 6001))
+    # ⚠️ 用**高位 id 区间**（10^12 起）：class id 是 serial（实际 < 10^6）⇒ 绝无可能
+    # 与种子行相撞 ⇒ 计数恒 0 的断言**不依赖种子的绝对状态**。
+    fakeIds = list(range(10**12, 10**12 + 6001))
     statement = selectClassSetCounts(fakeIds)
     # 一个占位符 ⇒ 参数数与类数无关。
     assert len(statement.compile().params) == 1

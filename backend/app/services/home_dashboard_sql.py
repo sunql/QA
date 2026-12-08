@@ -8,11 +8,15 @@
    ``QUALITY_COUNTS_SQL``）—— 没有绑定参数 ⇒ 没有 asyncpg 的参数类型推断风险，
    且 SQL 形态一眼可读；
 2. **带参数 / 带列表参数**的查询用 SQLAlchemy Core ``select()`` 构造器：
-   - **列表参数一律用「单个数组绑定参数」**（``sa.literal(ids, type_=ARRAY(BigInteger))``
-     + ``== any_(...)``）⇒ **不用** ``in_(ids)``：``in_()`` 把列表**展开成 N 个
-     占位符**，而 ``selectClassSetCounts`` 里有 6 处展开 ⇒ 参数数 = 6N ⇒ asyncpg
-     单查询参数上限 32767 ⇒ **类数 > 5461 时首页聚合直接 500**（真实规模化悬崖）。
+   - **可能超千的集合（类 id）用「单个数组绑定参数」**（:func:`bindIdArray`：
+     ``sa.literal(ids, type_=ARRAY(BigInteger))`` + ``== any_(...)``）⇒ **不用**
+     ``in_(ids)``：``in_()`` 把列表**展开成 N 个占位符**，而
+     ``selectClassSetCounts`` 里有 6 处展开 ⇒ 参数数 = 6N ⇒ asyncpg 单查询参数
+     上限 32767 ⇒ **类数 > 5461 时首页聚合直接 500**（真实规模化悬崖）。
      数组参数只有 1 个占位符 ⇒ 参数数与类数**无关**；
+   - **长度受限的小集合（密级 / channel / 数据源 id 等）仍用 ``in_()``** ——
+     展开成 N 个占位符没有上限风险（取值域是闭集：密级 4 档、渠道 2–3 个、
+     数据源个位数），可读性也更好；
    - 数组参数**必须带显式类型**（``ARRAY(BigInteger)``）—— ``text()`` 里没有类型
      信息的数组参数 asyncpg 推断不可靠；这里用 Core 的带类型绑定，不走 ``text()``；
    - ``LIMIT`` 用 ``.limit(n)``（带类型）⇒ 不用 ``LIMIT :limit``（裸文本无类型）。

@@ -339,13 +339,21 @@ def test_table_keys_skips_dirty_entries_instead_of_raising() -> None:
 # ---------------------------------------------------------------------------
 
 
-def _task(subjectType: str = "CONTRACT", subjectId: str = "CN-2024-001") -> SimpleNamespace:
-    return SimpleNamespace(subject_type=subjectType, subject_id=subjectId)
+def _task(
+    subjectType: str = "CONTRACT",
+    subjectId: str = "CN-2024-001",
+    matrixCode: str | None = "M1",
+) -> SimpleNamespace:
+    return SimpleNamespace(
+        subject_type=subjectType,
+        subject_id=subjectId,
+        matrix_code=matrixCode,
+    )
 
 
 def _definition(
     definitionJson: dict | None = None,
-    capabilityCode: str = "contract.approve",
+    capabilityCode: str | None = "contract.approve",
     domainCode: str = "procurement",
 ) -> SimpleNamespace:
     return SimpleNamespace(
@@ -355,43 +363,65 @@ def _definition(
     )
 
 
-def test_approval_title_prefers_definition_json_name() -> None:
-    """第 1 级：定义体显式给了名字就用它。"""
+def test_approval_title_composes_capability_subject_and_matrix_code() -> None:
+    """第 1 级（组合式）：能力码 · 被审对象 · 矩阵码（三者皆非空才拼）。"""
+    title = _approvalTitle(_task(), _definition())
+    assert title == "contract.approve · CONTRACT CN-2024-001 · M1"
+
+
+def test_approval_title_same_instance_different_matrix_codes_differ() -> None:
+    """同一实例的两条矩阵任务 ⇒ subject 完全相同 ⇒ **必须靠 matrix_code 区分**。
+
+    （``workflow_approval_service._createRoundTasks`` 把 ``subject_id`` 写死成
+    ``str(instance.id)`` ⇒ 只拿被审对象当标题必然重复。）
+    """
+    first = _approvalTitle(_task("workflow_instance", "123", "M1"), _definition())
+    second = _approvalTitle(_task("workflow_instance", "123", "M2"), _definition())
+    assert first != second
+    assert first.endswith("M1")
+    assert second.endswith("M2")
+
+
+def test_approval_title_uses_definition_json_name_when_matrix_missing() -> None:
+    """``matrix_code`` 缺失 ⇒ 退回定义体名字。"""
     title = _approvalTitle(
-        _task(), _definition({"name": "合同审批 A-102"})
+        _task(matrixCode=None), _definition({"name": "合同审批 A-102"})
     )
     assert title == "合同审批 A-102"
 
 
-def test_approval_title_falls_back_to_subject_identifier() -> None:
-    """第 2 级：被审对象标识（subject_type + subject_id）—— 用户能认出来的那一级。"""
-    title = _approvalTitle(_task("CONTRACT", "CN-2024-001"), _definition())
-    assert title == "CONTRACT CN-2024-001"
-    # 不同待办 ⇒ 标题不同（不能全落同一个兜底文案）。
-    other = _approvalTitle(_task("CONTRACT", "CN-2024-002"), _definition())
-    assert title != other
+def test_approval_title_falls_back_to_capability_code() -> None:
+    """既无矩阵码又无定义体名字 ⇒ 用能力码。"""
+    assert _approvalTitle(_task(matrixCode=None), _definition()) == "contract.approve"
 
 
 def test_approval_title_skips_blank_subject_id() -> None:
     """subject_id 为空 ⇒ 只用 subject_type（不拼出多余空格）。"""
-    assert _approvalTitle(_task("CONTRACT", "  "), _definition()) == "CONTRACT"
-
-
-def test_approval_title_falls_back_to_capability_code() -> None:
-    """第 3 级：定义体的能力码 / 域码。"""
-    assert _approvalTitle(_task("", ""), _definition()) == "contract.approve"
-    assert (
-        _approvalTitle(_task("", ""), _definition(capabilityCode=""))
-        == "procurement"
+    title = _approvalTitle(
+        _task("CONTRACT", "  ", matrixCode="M1"), _definition(capabilityCode=None)
     )
+    assert title == "CONTRACT · M1"
+
+
+def test_approval_title_prefers_capability_code_over_bare_subject() -> None:
+    """无矩阵码、无定义体名字 ⇒ 用能力码（比裸被审对象更可读）。"""
+    assert (
+        _approvalTitle(_task(matrixCode=None), _definition()) == "contract.approve"
+    )
+
+
+def test_approval_title_keeps_matrix_code_when_capability_missing() -> None:
+    """能力码缺失但矩阵码在 ⇒ 仍保住逐条区分度。"""
+    title = _approvalTitle(_task(), _definition(capabilityCode=None))
+    assert title == "CONTRACT CN-2024-001 · M1"
 
 
 def test_approval_title_final_fallback() -> None:
-    """第 4 级：字面兜底。"""
+    """全空 ⇒ 字面兜底。"""
     definition = SimpleNamespace(
         definition_json=None, capability_code=None, domain_code=None
     )
-    assert _approvalTitle(_task("", ""), definition) == "待办审批"
+    assert _approvalTitle(_task("", "", matrixCode=None), definition) == "待办审批"
 
 
 # ---------------------------------------------------------------------------

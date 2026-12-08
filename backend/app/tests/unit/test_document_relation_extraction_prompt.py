@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import pytest
+
 from app.services.document_relation_extraction_prompt import (
     AUTO_RELATION_THRESHOLD,
-    JudgmentFormatError,  # noqa: F401 —— 保持异常类型在公开导入面（规格契约）
+    JudgmentFormatError,
     parseExtractionReply,
 )
 
@@ -57,6 +59,14 @@ def test_drops_invalid_relation_type() -> None:
 def test_empty_or_missing_relations_returns_empty() -> None:
     assert parseExtractionReply({"relations": []}) == []
     assert parseExtractionReply({}) == []
+
+
+def test_malformed_reply_raises_format_error() -> None:
+    """relations 显式非数组（字符串/None）⇒ 整批 JudgmentFormatError。"""
+    with pytest.raises(JudgmentFormatError):
+        parseExtractionReply({"relations": "x"})
+    with pytest.raises(JudgmentFormatError):
+        parseExtractionReply({"relations": None})
 
 
 def test_threshold_value() -> None:

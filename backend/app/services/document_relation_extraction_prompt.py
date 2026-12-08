@@ -49,11 +49,19 @@ def extractionMessages(title: str, blocks: Sequence[str]) -> list[dict[str, str]
 
 
 def parseExtractionReply(raw: Mapping[str, Any]) -> list[dict[str, Any]]:
-    """逐条校验；非法**丢弃该条**（不整批失败），全部非法 ⇒ 空列表。"""
-    relations = raw.get("relations")
-    if relations is None:
+    """逐条校验；非法**丢弃该条**（不整批失败），全部非法 ⇒ 空列表。
+
+    整批异常边界（``JudgmentFormatError``）：
+    - 顶层非 JSON 对象（非 Mapping）⇒ raise；
+    - 显式 ``relations`` 键但值不是数组（含 None/字符串）⇒ raise；
+    - ``relations`` **键缺失** ⇒ 返回空列表（视为模型没报任何关联）。
+    """
+    if not isinstance(raw, Mapping):
+        raise JudgmentFormatError("LLM 回复必须是 JSON 对象")
+    if "relations" not in raw:
         # 回复缺失 relations 字段 ⇒ 视为「没有任何合法关联」，返回空列表。
         return []
+    relations = raw["relations"]
     if not isinstance(relations, list):
         raise JudgmentFormatError("relations 必须是数组")
 

@@ -192,4 +192,37 @@ async def collectDeliveryTrackingCard(
         card = mapOverviewToCard({}, scope=scope, asOf=asOf)
         card["error"] = f"数据源不可用：{str(exc)[:200]}"
         return card
+    _warnOnSupplierKeyMismatch(
+        overview,
+        scope=scope,
+        supplierKeys=tuple(scopeInfo["supplierKeys"]),
+        userId=userId,
+    )
     return mapOverviewToCard(overview, scope=scope, asOf=asOf)
+
+
+def _warnOnSupplierKeyMismatch(
+    overview: Mapping[str, Any],
+    *,
+    scope: str,
+    supplierKeys: tuple[str, ...],
+    userId: str,
+) -> None:
+    """催货单供应商码与到货跟踪的 ``SUPPLIER_CODE`` 疑失配 ⇒ 记 warning（只加日志）。
+
+    当 ``scope == MY_CHASE_DRAFTS``（确实传了供应商过滤）却查回 ``totalOrders == 0``
+    且 ``bySupplier`` 为空时，多半是 ``procurement_chase_draft.supplier_code`` 与
+    到货跟踪数据源的 ``SUPPLIER_CODE`` 编码体系不一致（非「该用户真的没有到货单」）。
+    不改变卡片返回值，只为排障留下可检索的线索。
+    """
+    if scope != SCOPE_MY_CHASE_DRAFTS or not supplierKeys:
+        return
+    summary = overview.get("summary", {}) or {}
+    totalOrders = int(summary.get("totalOrders", 0) or 0)
+    bySupplier = overview.get("bySupplier", []) or []
+    if totalOrders == 0 and not bySupplier:
+        logger.warning(
+            "催货单供应商码与到货跟踪 SUPPLIER_CODE 可能失配（用户=%s，供应商码=%s）",
+            userId,
+            supplierKeys,
+        )

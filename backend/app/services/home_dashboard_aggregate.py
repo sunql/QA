@@ -37,6 +37,7 @@ from typing import TYPE_CHECKING, Any
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.models.rbac import ADMIN_ROLE_CODE
 from app.services.document_clearance import buildClearanceFilter
 from app.services.home_dashboard_service import (
     collectDocumentCount,
@@ -58,6 +59,7 @@ __all__ = [
     "PENDING_APPROVAL_LIMIT",
     "RECENT_QUESTION_LIMIT",
     "clearHomeDashboardCache",
+    "clearHomeDashboardCacheForUser",
     "collectHomeOverview",
 ]
 
@@ -70,6 +72,8 @@ PENDING_APPROVAL_LIMIT = 5
 
 #: 缓存项 = (过期时刻的 monotonic 秒, 载荷)。
 _cache: dict[tuple[str, str, tuple[str, ...]], tuple[float, dict[str, Any]]] = {}
+#: 缓存 key 的代际计数器：清用户缓存时自增 ⇒ 在途聚合的旧结果不写回。
+_cacheGenerations: dict[tuple[str, str, tuple[str, ...]], int] = {}
 _cacheLock: asyncio.Lock | None = None
 _cacheLockLoop: asyncio.AbstractEventLoop | None = None
 
@@ -89,8 +93,32 @@ def _getCacheLock() -> asyncio.Lock:
 
 
 def clearHomeDashboardCache() -> None:
-    """清空首页缓存（测试与配置变更后使用）。"""
+    """清空**全部**首页缓存（测试 / 全局配置变更用）。
+
+    ⚠️ 生产路径（收藏 PUT）**不要**用这个全量版：那会把所有用户的条目都清掉
+    （无谓击穿）。按用户精确清理见 ``clearHomeDashboardCacheForUser``。
+    """
     _cache.clear()
+    _cacheGenerations.clear()
+
+
+def clearHomeDashboardCacheForUser(user: CurrentUser) -> None:
+    """清掉某用户（**含其全部角色指纹**）的首页缓存，并推进代际。
+
+    ⚠️ **多 key**：``_cacheKey`` 含角色指纹 ⇒ 角色变化会产生多个条目 ⇒ 按
+    ``(tenantId, userId)`` 前缀一次清全，不能只清当前角色的那一个。
+
+    ⚠️ **代际防「写回旧数据」**：在途聚合可能已经读完库、尚未写回缓存 ⇒ 单靠
+    删除会让旧快照在清除后被写回。这里对每个**已登记**的 key 自增代际，写回前
+    比对（见 ``collectHomeOverview``）⇒ 失配则丢弃在途结果。
+    """
+    prefix = (user.tenantId, user.userId)
+    for key in tuple(_cacheGenerations):
+        if key[:2] == prefix:
+            _cacheGenerations[key] += 1
+    for key in tuple(_cache):
+        if key[:2] == prefix:
+            del _cache[key]
 
 
 def _cacheKey(user: CurrentUser) -> tuple[str, str, tuple[str, ...]]:
@@ -119,6 +147,8 @@ async def collectHomeOverview(
     ``Depends(getDb)`` 的请求级会话（后者已开隐式事务 ⇒ SET 报错 / 快照失效）。
     """
     key = _cacheKey(user)
+    # 登记代际（即使当前无条目）：否则在途聚合期间发生清空时无从自增。
+    generation = _cacheGenerations.setdefault(key, 0)
     cached = _cache.get(key)
     if cached is not None and cached[0] > time.monotonic():
         return copy.deepcopy(cached[1])
@@ -128,6 +158,9 @@ async def collectHomeOverview(
             return copy.deepcopy(cached[1])
         async with session_factory() as session:
             overview = await _collectHomeOverviewUncached(session, user=user)
+        # 代际失配 ⇒ 聚合期间该用户缓存被清过（PUT 收藏等）⇒ 不写回旧快照。
+        if _cacheGenerations.get(key, 0) != generation:
+            return overview
         _cache[key] = (
             time.monotonic() + HOME_CACHE_TTL_SECONDS,
             copy.deepcopy(overview),
@@ -155,7 +188,7 @@ async def _collectHomeOverviewUncached(
         datasourceIds = await resolveVisibleDatasourceIds(
             session,
             roleCodes=user.roles or (),
-            isAdmin="admin" in (user.roles or ()),
+            isAdmin=ADMIN_ROLE_CODE in (user.roles or ()),
         )
         assets = await collectOntologyAssets(session, datasourceIds=datasourceIds)
         documentCount = await collectDocumentCount(
@@ -197,15 +230,21 @@ async def _collectApprovalsSafely(
     ⚠️ 为什么单独兜底：设计稿 §5「overview 端点失败 ⇒ 整页错误态」，但
     **单块**失败不应把整页打成 500 —— 待办是唯一一块**跨用户读**（依赖审批
     服务的 holder 匹配）⇒ 最可能单独出错 ⇒ 降级 + warning，其余五块照常返回。
+
+    ⚠️ **必须包 savepoint**（``begin_nested``）：DB 级异常（``DBAPIError``）会让
+    PG 把**整个 REPEATABLE READ 事务**置为 aborted ⇒ 即使这里 catch 掉，后续
+    块在同 session 上执行仍会抛 ``InFailedSqlTransactionError`` ⇒ 整页 500。
+    SAVEPOINT 只回滚本块（READ ONLY 事务内允许）⇒ 外层事务仍可用。
     """
     try:
-        return await collectPendingApprovals(
-            session,
-            actor=user.userId,
-            roles=user.roles or (),
-            isRealIdentity=user.isRealIdentity,
-            limit=PENDING_APPROVAL_LIMIT,
-        )
+        async with session.begin_nested():
+            return await collectPendingApprovals(
+                session,
+                actor=user.userId,
+                roles=user.roles or (),
+                isRealIdentity=user.isRealIdentity,
+                limit=PENDING_APPROVAL_LIMIT,
+            )
     except Exception:
         logger.warning(
             "首页待办块聚合失败，降级为「不可用」（用户=%s）",
@@ -228,9 +267,17 @@ async def _collectFavoritesSafely(
 
     ⚠️ 收藏块失败（菜单表不可读 / 授权查询异常）⇒ 降级为**空列表**，
     其余五块照常返回（与待办块同一降级策略）。
+
+    ⚠️ **控制器裁决（批 6 T4+T5 复审 IMPORTANT-2）**：保留收藏块降级 ——
+    首页显示「收藏为空」远好于整页 500。设计稿 §5 的降级表已由控制者同步
+    更新（本批**不改** ``docs/``）。
+
+    ⚠️ 与待办块同款：用 ``begin_nested`` SAVEPOINT 隔离 DB 级异常，避免
+    aborted 事务污染后续块（见 ``_collectApprovalsSafely`` 的说明）。
     """
     try:
-        return await collectFavoriteCodes(session, user=user)
+        async with session.begin_nested():
+            return await collectFavoriteCodes(session, user=user)
     except Exception:
         logger.warning(
             "首页收藏块聚合失败，降级为空列表（用户=%s）", user.userId, exc_info=True

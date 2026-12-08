@@ -20,7 +20,7 @@ from app.domain.home_schemas import (
 from app.infrastructure.database import getDb, getSessionFactory
 from app.models.rbac import ADMIN_ROLE_CODE
 from app.services.home_copilot_cards_service import collectDeliveryTrackingCard
-from app.services.home_dashboard_aggregate import clearHomeDashboardCache
+from app.services.home_dashboard_aggregate import clearHomeDashboardCacheForUser
 from app.services.home_dashboard_service import collectHomeOverview
 from app.services.home_favorites_service import (
     collectFavoriteCodes,
@@ -66,14 +66,15 @@ async def writeHomeFavorites(
 ) -> HomeFavorites:
     """全量覆盖我的收藏（幂等；不可见 / 不存在的菜单码忽略并记 warning）。
 
-    ⚠️ 写入后清空首页缓存（30s TTL）⇒ 收藏变更立即反映到 ``/home/overview``
-    的收藏块，而不是等 TTL 自然过期。
+    ⚠️ 写入后清空**该用户**的首页缓存（30s TTL）⇒ 收藏变更立即反映到
+    ``/home/overview`` 的收藏块，而不是等 TTL 自然过期。按用户精确清理
+    （``clearHomeDashboardCacheForUser``）避免误伤其他用户的条目。
     """
     visibleCodes = await resolveVisibleMenuCodes(session, user=_user)
     codes = await replaceFavorites(
         session, userId=_user.userId, codes=payload.codes, visibleCodes=visibleCodes
     )
-    clearHomeDashboardCache()
+    clearHomeDashboardCacheForUser(_user)
     return HomeFavorites(codes=codes)
 
 

@@ -11,10 +11,15 @@
 from __future__ import annotations
 
 import pytest
+from sqlalchemy import text
 
 from app.services.home_dashboard_service import clearHomeDashboardCache
 
 pytestmark = pytest.mark.integration
+
+#: 一定不存在的表 ⇒ 执行即抛 ``ProgrammingError``（DBAPIError 子类）并把当前
+#: PG 事务置为 aborted（这正是 savepoint 要隔离的场景）。
+_INVALID_SQL = "SELECT * FROM __home_dashboard_no_such_table__"
 
 #: stub 头（测试环境默认 AUTH_MODE=stub ⇒ stub 头可解析身份）。
 USER = {"X-User-Id": "home-user", "X-User-Roles": "user"}
@@ -109,6 +114,53 @@ async def test_home_overview_degrades_when_approvals_block_fails(
     # 其余五块照常返回。
     assert body["metrics"]["documentCount"] >= 0
     assert "ontologyAssets" in body
+
+
+async def test_home_overview_survives_approvals_db_error(
+    client, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """待办块触发 **DB 级**异常 ⇒ SAVEPOINT 回滚，其余块仍返回、整页 200。
+
+    ⚠️ 每个用例都走真实 REPEATABLE READ 事务：若降级块不包 ``begin_nested``，
+    PG 会把整个事务置为 aborted ⇒ 紧接着的块抛 ``InFailedSqlTransactionError``
+    ⇒ 整页 500。这里用非法 SQL（``ProgrammingError``）复现该场景。
+    """
+
+    async def _dbBoom(session, **kwargs):
+        await session.execute(text(_INVALID_SQL))
+
+    monkeypatch.setattr(
+        "app.services.home_dashboard_aggregate.collectPendingApprovals", _dbBoom
+    )
+    response = await client.get("/api/v1/home/overview", headers=USER)
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["approvals"] == {"items": [], "total": 0, "available": False}
+    # 后续块（含收藏 / 近期提问）仍正常返回 ⇒ 事务没被 aborted。
+    assert isinstance(body["favorites"], list)
+    assert isinstance(body["recentQuestions"], list)
+    assert body["greeting"]["displayName"]
+
+
+async def test_home_overview_survives_favorites_db_error(
+    client, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """收藏块触发 DB 级异常 ⇒ 降级为空列表，其余块仍返回、整页 200。"""
+
+    async def _dbBoom(session, *, user):
+        await session.execute(text(_INVALID_SQL))
+        return []
+
+    monkeypatch.setattr(
+        "app.services.home_dashboard_aggregate.collectFavoriteCodes", _dbBoom
+    )
+    response = await client.get("/api/v1/home/overview", headers=USER)
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["favorites"] == []
+    # 收藏块之后的显示名查询仍能执行 ⇒ savepoint 隔离生效。
+    assert body["greeting"]["displayName"]
+    assert isinstance(body["recentQuestions"], list)
 
 
 async def test_home_overview_serves_second_request_from_cache(

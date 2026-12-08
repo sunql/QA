@@ -22,7 +22,10 @@ from app.infrastructure import database as dbModule
 from app.models.home_favorite import UserMenuFavorite
 from app.models.menu_config import MenuConfig
 from app.services.home_dashboard_aggregate import clearHomeDashboardCache
-from app.services.home_favorites_service import DEFAULT_FAVORITE_CODES
+from app.services.home_favorites_service import (
+    DEFAULT_FAVORITE_CODES,
+    MENU_CODE_CLEARED_SENTINEL,
+)
 from app.services.menu_visibility import resolveVisibleMenuCodes
 
 pytestmark = pytest.mark.integration
@@ -154,13 +157,84 @@ async def test_replace_favorites_is_idempotent(client, dbSession: AsyncSession) 
     assert sorted(row.menu_code for row in stored) == ["item.chat", "item.documents"]
 
 
-async def test_put_empty_codes_returns_default_group(client) -> None:
-    """PUT 空数组 ⇒ 生效结果是默认组 ∩ 可见（与 GET 同口径：空 ⇒ 默认组）。"""
+async def test_get_with_no_stored_rows_falls_back_to_default_group(
+    client, dbSession: AsyncSession
+) -> None:
+    """**从未设置过**（库里一行都没有）⇒ GET 仍回落默认组 ∩ 可见菜单。"""
+    neverUser = {"X-User-Id": "fav-never-user", "X-User-Roles": "user"}
+    rows = (
+        await dbSession.execute(
+            select(UserMenuFavorite).where(
+                UserMenuFavorite.user_id == neverUser["X-User-Id"]
+            )
+        )
+    ).all()
+    assert rows == []
+
+    response = await client.get("/api/v1/home/favorites", headers=neverUser)
+    assert response.status_code == 200, response.text
     visible = await _menuConfigCodes(client)
     expected = [code for code in DEFAULT_FAVORITE_CODES if code in visible]
+    assert response.json()["codes"] == expected
+
+
+async def test_put_empty_codes_clears_favorites(
+    client, dbSession: AsyncSession
+) -> None:
+    """PUT [] ⇒ 用户显式清空：PUT 与 GET 都返回 ``[]``（不再回弹默认组）。"""
     put = await client.put("/api/v1/home/favorites", headers=USER, json={"codes": []})
     assert put.status_code == 200, put.text
-    assert put.json()["codes"] == expected
+    assert put.json()["codes"] == []
+
+    get = await client.get("/api/v1/home/favorites", headers=USER)
+    assert get.status_code == 200, get.text
+    assert get.json()["codes"] == []
+
+    stored = (
+        await dbSession.execute(
+            select(UserMenuFavorite.menu_code).where(
+                UserMenuFavorite.user_id == "fav-user"
+            )
+        )
+    ).all()
+    assert [row.menu_code for row in stored] == [MENU_CODE_CLEARED_SENTINEL]
+
+
+async def test_put_non_empty_after_clear_replaces_sentinel(
+    client, dbSession: AsyncSession
+) -> None:
+    """PUT [] 清空后再 PUT 非空 ⇒ 正常写入、哨兵行被清掉。"""
+    await client.put("/api/v1/home/favorites", headers=USER, json={"codes": []})
+
+    put = await client.put(
+        "/api/v1/home/favorites", headers=USER, json={"codes": ["item.chat"]}
+    )
+    assert put.status_code == 200, put.text
+    assert put.json()["codes"] == ["item.chat"]
+
+    stored = (
+        await dbSession.execute(
+            select(UserMenuFavorite.menu_code).where(
+                UserMenuFavorite.user_id == "fav-user"
+            )
+        )
+    ).all()
+    assert [row.menu_code for row in stored] == ["item.chat"]
+    assert MENU_CODE_CLEARED_SENTINEL not in {row.menu_code for row in stored}
+
+    get = await client.get("/api/v1/home/favorites", headers=USER)
+    assert get.status_code == 200, get.text
+    assert get.json()["codes"] == ["item.chat"]
+
+
+async def test_cleared_favorites_reflect_in_overview(client) -> None:
+    """显式清空后首页汇总的收藏块也返回空列表（读路径同口径）。"""
+    put = await client.put("/api/v1/home/favorites", headers=USER, json={"codes": []})
+    assert put.status_code == 200, put.text
+
+    resp = await client.get("/api/v1/home/overview", headers=USER)
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["favorites"] == []
 
 
 async def test_visible_codes_match_menu_config_endpoint(

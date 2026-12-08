@@ -6,6 +6,11 @@
 
 from __future__ import annotations
 
+import logging
+
+import pytest
+
+from app.services import home_copilot_cards_service as service
 from app.services.home_copilot_cards_service import (
     SCOPE_ALL,
     SCOPE_MY_CHASE_DRAFTS,
@@ -104,3 +109,51 @@ def test_empty_overview_maps_to_empty_card() -> None:
     assert card["summary"] == []
     assert card["total"] == {"overdueCount": 0, "arrivalRate": None}
     assert card["error"] is None
+
+
+# ---------------------------------------------------------------------------
+# 供应商码失配告警（T6 复审 MINOR-3；只加日志，不改卡片载荷）
+# ---------------------------------------------------------------------------
+
+
+async def test_warns_when_supplier_keys_return_no_orders(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """有催货单供应商码但到货跟踪查回 0 单 ⇒ 记失配 warning。"""
+
+    async def _codes(*args, **kwargs):
+        return ["S1"]
+
+    async def _overview(*args, **kwargs):
+        return {"summary": {"totalOrders": 0}, "bySupplier": []}
+
+    monkeypatch.setattr(service, "resolveMySupplierCodes", _codes)
+    monkeypatch.setattr(service, "loadDeliveryTrackingOverview", _overview)
+
+    with caplog.at_level(logging.WARNING):
+        card = await service.collectDeliveryTrackingCard(
+            None, userId="u1", isAdmin=False
+        )
+
+    assert card["scope"] == SCOPE_MY_CHASE_DRAFTS
+    assert "可能失配" in caplog.text
+
+
+async def test_no_warning_when_supplier_keys_have_orders(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """查回有订单 ⇒ 不误报失配。"""
+
+    async def _codes(*args, **kwargs):
+        return ["S1"]
+
+    async def _overview(*args, **kwargs):
+        return {"summary": {"totalOrders": 3}, "bySupplier": [{"supplierCode": "S1"}]}
+
+    monkeypatch.setattr(service, "resolveMySupplierCodes", _codes)
+    monkeypatch.setattr(service, "loadDeliveryTrackingOverview", _overview)
+
+    with caplog.at_level(logging.WARNING):
+        await service.collectDeliveryTrackingCard(None, userId="u1", isAdmin=False)
+
+    assert "可能失配" not in caplog.text

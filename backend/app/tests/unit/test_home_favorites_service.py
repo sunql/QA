@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from app.services.home_favorites_service import (
     DEFAULT_FAVORITE_CODES,
+    MENU_CODE_CLEARED_SENTINEL,
     resolveEffectiveFavorites,
 )
 
@@ -56,3 +57,25 @@ def test_default_group_constant_is_frozen_tuple() -> None:
         "item.documents",
         "item.opsDashboard",
     )
+
+
+def test_cleared_sentinel_yields_empty_not_default_group() -> None:
+    """读到哨兵 ⇒ 用户显式清空 ⇒ ``[]``（**不再**回落默认组）。"""
+    visible = {"item.home", "item.chat", "item.documents", "item.opsDashboard"}
+    assert resolveEffectiveFavorites([MENU_CODE_CLEARED_SENTINEL], visible) == []
+
+
+def test_cleared_sentinel_wins_over_other_stored_rows() -> None:
+    """哨兵存在即视为清空（防御历史脏数据 / 并发写入残留）。"""
+    visible = {"item.chat", "item.documents"}
+    assert (
+        resolveEffectiveFavorites(
+            [MENU_CODE_CLEARED_SENTINEL, "item.chat"], visible
+        )
+        == []
+    )
+
+
+def test_cleared_sentinel_constant_is_stable() -> None:
+    """哨兵值 = 前端/存量不可见的内部约定（改名会让已清空用户回弹默认组）。"""
+    assert MENU_CODE_CLEARED_SENTINEL == "__cleared__"

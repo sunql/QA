@@ -58,13 +58,13 @@ async def resolveVisibleMenuCodes(
     :returns: 可见叶码集合（``path`` 非空 且 ``visible=True``）。
     """
     svc = MenuConfigService(session)
+    visibleLeaf = await svc.leaf_codes(only_visible=True)
+    if user.dbUserId is None or ADMIN_ROLE_CODE in (user.roles or ()):
+        # admin / stub 回退：不过滤（此分支不需要 allLeaf，省一次查询）。
+        return set(visibleLeaf)
     # 授权合集的「候选宇宙」= 全部叶码（含不可见项）—— 与提取前一致：
     # 不可见项的授权不参与展示，但也不该让 computeEffective 报「未知菜单码」。
     allLeaf = await svc.leaf_codes(only_visible=False)
-    visibleLeaf = await svc.leaf_codes(only_visible=True)
-    if user.dbUserId is None or ADMIN_ROLE_CODE in (user.roles or ()):
-        # admin / stub 回退：不过滤。
-        return set(visibleLeaf)
     effective = await PermissionService().computeEffective(
         session, user.dbUserId, all_menu_codes=allLeaf
     )

@@ -9,19 +9,41 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
+from sqlalchemy.exc import DBAPIError
 
 from app.dependencies import CurrentUser
 from app.services import home_dashboard_aggregate as service
 
 
+class _FakeNested:
+    """假 savepoint 上下文（异常原样向上抛，由调用方 catch）。"""
+
+    def __init__(self, session: _FakeSession) -> None:
+        self._session = session
+
+    async def __aenter__(self) -> _FakeSession:
+        return self._session
+
+    async def __aexit__(self, *excInfo: Any) -> bool:
+        return False
+
+
 class _FakeSession:
-    """假会话（只支持 async context manager —— 编排层只 ``async with`` 它）。"""
+    """假会话（支持 async context manager + ``begin_nested`` savepoint）。"""
 
     async def __aenter__(self) -> _FakeSession:
         return self
 
     async def __aexit__(self, *excInfo: Any) -> bool:
         return False
+
+    def begin_nested(self) -> _FakeNested:
+        return _FakeNested(self)
+
+
+def _dbApiError(message: str) -> DBAPIError:
+    """构造真实 ``DBAPIError``（测 DB 级异常，而非纯 Python 异常）。"""
+    return DBAPIError("SELECT 1", {}, Exception(message))
 
 
 def _fakeFactory() -> _FakeSession:
@@ -149,13 +171,17 @@ async def test_collectHomeOverview_serves_different_users_separately(
 # ---------------------------------------------------------------------------
 
 
-async def test_approvalsBlock_degrades_on_unexpected_error(
+async def test_approvalsBlock_degrades_on_dbapi_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """待办块抛**任何**异常 ⇒ 降级为「不可用」，不向上抛。"""
+    """待办块抛**DB 级**异常 ⇒ 降级为「不可用」，不向上抛。
+
+    ⚠️ 必须用 ``DBAPIError``（不是 ``RuntimeError``）：只有前者会让 PG 把事务
+    置为 aborted ⇒ 才能验证 savepoint 隔离真的生效。
+    """
 
     async def _boom(*args: Any, **kwargs: Any) -> dict[str, Any]:
-        raise RuntimeError("审批服务不可用")
+        raise _dbApiError("审批服务不可用")
 
     monkeypatch.setattr(service, "collectPendingApprovals", _boom)
 
@@ -180,3 +206,80 @@ async def test_approvalsBlock_passes_through_normal_result(
         _FakeSession(), user=_user("alice")
     )
     assert result == payload
+
+
+# ---------------------------------------------------------------------------
+# 收藏块降级
+# ---------------------------------------------------------------------------
+
+
+async def test_favoritesBlock_degrades_on_dbapi_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """收藏块抛 DB 级异常 ⇒ 降级为空列表，不向上抛。"""
+
+    async def _boom(*args: Any, **kwargs: Any) -> list[str]:
+        raise _dbApiError("菜单表不可读")
+
+    monkeypatch.setattr(service, "collectFavoriteCodes", _boom)
+
+    result = await service._collectFavoritesSafely(_FakeSession(), user=_user("alice"))
+    assert result == []
+
+
+async def test_favoritesBlock_passes_through_normal_result(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """正常路径原样透传。"""
+
+    async def _fake(*args: Any, **kwargs: Any) -> list[str]:
+        return ["item.chat"]
+
+    monkeypatch.setattr(service, "collectFavoriteCodes", _fake)
+
+    result = await service._collectFavoritesSafely(_FakeSession(), user=_user("alice"))
+    assert result == ["item.chat"]
+
+
+# ---------------------------------------------------------------------------
+# 按用户精确清缓存 + 代际（防在途聚合写回旧数据）
+# ---------------------------------------------------------------------------
+
+
+async def test_clear_cache_for_user_only_clears_that_user(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """按用户清缓存不误伤其他用户（含该用户全部角色指纹）。"""
+
+    async def _fakeUncached(session: Any, *, user: CurrentUser) -> dict[str, Any]:
+        return {"greeting": {"displayName": user.userId, "roleCodes": [], "date": "2026-12-08"}}
+
+    monkeypatch.setattr(service, "_collectHomeOverviewUncached", _fakeUncached)
+    service.clearHomeDashboardCache()
+
+    await service.collectHomeOverview(_fakeFactory, user=_user("alice", ("user",)))
+    await service.collectHomeOverview(_fakeFactory, user=_user("alice", ("admin",)))
+    await service.collectHomeOverview(_fakeFactory, user=_user("bob"))
+
+    service.clearHomeDashboardCacheForUser(_user("alice", ("user",)))
+
+    assert service._cacheKey(_user("alice", ("user",))) not in service._cache
+    assert service._cacheKey(_user("alice", ("admin",))) not in service._cache
+    assert service._cacheKey(_user("bob")) in service._cache
+
+
+async def test_clear_cache_for_user_discards_in_flight_stale_write(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """聚合途中清空该用户缓存 ⇒ 在途的旧结果**不**写回（代际失配）。"""
+
+    async def _clearDuringCollect(session: Any, *, user: CurrentUser) -> dict[str, Any]:
+        service.clearHomeDashboardCacheForUser(user)  # 模拟 PUT 收藏并发清缓存
+        return {"greeting": {"displayName": user.userId, "roleCodes": [], "date": "2026-12-08"}}
+
+    monkeypatch.setattr(service, "_collectHomeOverviewUncached", _clearDuringCollect)
+    service.clearHomeDashboardCache()
+
+    await service.collectHomeOverview(_fakeFactory, user=_user("alice"))
+
+    assert service._cacheKey(_user("alice")) not in service._cache

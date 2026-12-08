@@ -99,7 +99,10 @@
     "documentVisibleOf": 128,       // 分母口径（可见总量）
     "pendingApprovalCount": 3,     // 流程待办
     "qualityIssueCount": 12,       // 质量问题合计（两类之和）
-    "ontologyAssetTotal": 64       // 本体资产（未归属 + 各数据源）
+    "ontologyAssetTotal": 64       // 本体资产 = **全局合计**（totals.classCount）
+                                    // ⚠️ **不是**「未归属 + 各数据源」：未归属桶只含
+                                    // 「不绑定任何存在数据源」的类，且各行之和可能 > 合计
+                                    // （同名物理表跨 ds 时一类被多行计）⇒ 展示用 totals
   },
   "approvals": {                   // 待办明细（最多 5 条）
     "items": [

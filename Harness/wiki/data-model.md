@@ -1168,3 +1168,43 @@ V0.3 §3.2 的 10 个采购本体对象逐条核对后，补齐动作落 **0158*
 > `backend/app/services/dictionary_service.py`、`backend/app/api/v1/dictionaries.py`、
 > `backend/alembic/versions/0187_system_dictionary.py`、`frontend/src/types/document.ts`、
 > `frontend/src/hooks/useDictionaryItems.ts`。
+
+
+## 增量：文档↔本体自动关联候选表（2026-12-08，迁移 0200）
+
+**变更**：[2026-12-08-ontology-driven-knowledge-nl2sql](../changes/2026-12-08-ontology-driven-knowledge-nl2sql/summary.md) · **迁移**：`0200_doc_entity_relation_candidate.py`（down_revision 0199）
+
+`document_entity_relation_candidate` 是**低置信自动关联的待复核队列**：文档发布后由 LLM 抽取「这篇文档讲哪些本体对象」，`confidence >= 0.85` 直接写生效表 `document_entity_relation`，其余进入本表等 admin 复核。候选行**不参与**检索定位；ACCEPT 后才转正。
+
+| 列 | 类型 | 约束 / 说明 |
+|---|---|---|
+| `id` | BigInteger PK autoincrement | |
+| `document_id` | String(50) NOT NULL | **业务编号**（不是 `document_catalog` 自增 PK） |
+| `entity_type` | String(20) NOT NULL | `ONTOLOGY_CLASS` / `ONTOLOGY_METRIC` / `ONTOLOGY_PROPERTY` |
+| `entity_key` | String(100) NOT NULL | 本体真实名称：类名 / 指标名 / `类名.属性名` |
+| `relation_type` | String(30) NOT NULL default `OTHER` | |
+| `confidence` | Float NOT NULL | `ck_doc_rel_candidate_confidence`：`0 <= confidence <= 1` |
+| `reason` | Text NULL | 抽取理由 |
+| `status` | String(20) NOT NULL default `PENDING` | `ck_doc_rel_candidate_status`：`PENDING / ACCEPTED / REJECTED` |
+| `extracted_by` / `reviewed_by` | String(64) NULL | 抽取方（`document-worker` 或 admin userId）/ 复核人 |
+| `reviewed_time` | timestamptz NULL | 复核时间 |
+| `created_time` / `updated_time` | timestamptz NOT NULL default `now()` | `TimestampMixin` |
+
+索引：
+
+- `uq_doc_rel_candidate_pending`：`(document_id, entity_type, entity_key)` **部分唯一索引**，`WHERE status = 'PENDING'` —— 只对待复核去重；同一三元组被 REJECTED 后可以再次进入候选（行为见 `test_rejected_row_does_not_block_new_pending`）。
+- `ix_doc_rel_candidate_status`：`(status)` —— 复核页按状态过滤。
+
+**「与本体按名弱关联」口径**（重要）：
+
+- 本表**不建**到 `business_object` / Neo4j 节点的外键。`entity_key` 是抽取时的本体真实名称，写入前经**白名单逐条校验**（必须命中当前 PG 本体镜像里的类名 / 指标名 / `类名.属性名`）；不在白名单的整条丢弃。名字是关联的唯一锚点。
+- 本体改名后旧关联**不会自动重写**（弱关联代价）；需要时人工重新抽取 / 复核。
+- 状态机 `PENDING -> ACCEPTED | REJECTED` **终态不可逆**；复核用行锁 + 条件 UPDATE（CAS）防并发双花。ACCEPT 先按 `(document_id, entity_type, entity_key, relation_type)` 查重，缺才 `createRelation` 写生效表，再置终态；并发下撞唯一约束按幂等接受。
+- Worker 挂点在**真正发布后**（`publishDue`），守卫版吞全部异常只记 warning —— 抽取失败绝不阻塞已成功的发布管线。
+- 检索侧消费的是生效表，且 `document_search` 对 `entity_type` 与 `entity_key` **两侧都归一为大写**再与请求侧 `TYPE:KEY` 求交集（本体真实名是 PascalCase / 中文；不归一 ⇒ 交集恒空、静默失效——C-1 踩坑）。
+
+> 事实源：`backend/app/domain/document_pipeline_models.py`（`DocumentEntityRelationCandidate`）、
+> `backend/alembic/versions/0200_doc_entity_relation_candidate.py`、
+> `backend/app/services/document_relation_extraction_service.py`、
+> `backend/app/services/document_relation_extraction_prompt.py`（`AUTO_RELATION_THRESHOLD`）、
+> `backend/app/services/knowledge/document_search.py`、`backend/app/workers/document_worker.py`。

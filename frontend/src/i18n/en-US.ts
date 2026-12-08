@@ -134,6 +134,7 @@ export const enUS = {
     procurement: "Procurement",
   },
   item: {
+    home: "Home",
     chat: "AIChatService",
     agentRuntime: "Agent Runtime",
     agentOrchestration: "Orchestration Profiles",

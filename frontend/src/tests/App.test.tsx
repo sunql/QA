@@ -108,9 +108,10 @@ describe("App 路由", () => {
     await waitFor(() => expect(document.title).toBe("泰鸿智云 · 数据智能"));
   });
 
-  it("默认重定向到 /chat (AIChatService)", async () => {
-    // feat-user-onboarding (2026-09-20)：登录后默认页从 /models 改为 /chat
-    // （admin 经常切模型配置；普通用户进入即用 AIChatService）。
+  it("默认重定向到 /home（首页）", async () => {
+    // feat-user-onboarding (2026-09-20)：登录后默认页从 /models 改为 /chat；
+    // 2026-12-08 起默认首页改为 /home（用户明确要求，App.tsx:122 的 index 路由
+    // 指向 <Navigate to="/home" replace />）⇒ 断言同步到 /home。
     render(
       <ConfigProvider locale={zhCN}>
         <MemoryRouter initialEntries={["/"]}>
@@ -122,12 +123,12 @@ describe("App 路由", () => {
 
     // AppLayout 标题存在（setup.ts 修复后 useTranslation 走真实 i18next，返回中文）
     expect(screen.getByText(DEFAULT_BRAND_NAME)).toBeInTheDocument();
-    // 默认导航跳到了 /chat（不再是 /models）
+    // 默认导航跳到了 /home（不再是 /models / /chat）
     const probe = await screen.findByTestId("probe-path");
-    expect(probe.textContent).toBe("/chat");
+    expect(probe.textContent).toBe("/home");
   });
 
-  it("未知路径兜底重定向到 /（已登录最终落 /chat）", async () => {
+  it("未知路径兜底重定向到 /（已登录最终落 /home）", async () => {
     // fix/login-401-white-screen：没有 * 兜底路由时未知路径（如旧的 /auth/login）
     // 一律白屏无提示。
     render(
@@ -139,7 +140,7 @@ describe("App 路由", () => {
       </ConfigProvider>
     );
     const probe = await screen.findByTestId("probe-path");
-    expect(probe.textContent).toBe("/chat");
+    expect(probe.textContent).toBe("/home");
   });
 
   it("未知路径兜底（未登录经 RequireAuth 落 /login）", async () => {

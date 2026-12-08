@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser
 from app.domain.exceptions import ConflictError, NotFoundError, ValidationError
+from app.domain.role_codes import parse_role_codes
 from app.models.menu_config import MenuConfig
 from app.schemas.menu_config import (
     MenuConfigCreate,
@@ -96,7 +97,7 @@ class MenuConfigService:
                     icon_code=srow.icon_code,
                     sort_order=srow.sort_order,
                     permission_code=srow.permission_code,
-                    roles=_split_roles(srow.roles),
+                    roles=parse_role_codes(srow.roles),
                     path=None,
                     children=[_to_item(child) for child in kids],
                 )
@@ -183,12 +184,6 @@ class MenuConfigService:
         return roots
 
 
-def _split_roles(raw: str | None) -> list[str]:
-    if not raw:
-        return []
-    return [r.strip() for r in raw.split(",") if r.strip()]
-
-
 def _to_item(row: MenuConfig) -> MenuItemRead:
     return MenuItemRead(
         code=row.code,
@@ -196,7 +191,7 @@ def _to_item(row: MenuConfig) -> MenuItemRead:
         icon_code=row.icon_code,
         sort_order=row.sort_order,
         permission_code=row.permission_code,
-        roles=_split_roles(row.roles),
+        roles=parse_role_codes(row.roles),
         path=row.path,
     )
 

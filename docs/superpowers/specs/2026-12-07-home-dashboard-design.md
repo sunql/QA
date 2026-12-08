@@ -99,20 +99,23 @@
     "documentVisibleOf": 128,       // 分母口径（可见总量）
     "pendingApprovalCount": 3,     // 流程待办
     "qualityIssueCount": 12,       // 质量问题合计（两类之和）
-    "ontologyAssetTotal": 64       // 本体资产（未归属 + 各数据源）
+    "ontologyAssetTotal": 64       // 本体资产 = **全局合计**（totals.classCount）
+                                    // ⚠️ **不是**「未归属 + 各数据源」：未归属桶只含
+                                    // 「不绑定任何存在数据源」的类，且各行之和可能 > 合计
+                                    // （同名物理表跨 ds 时一类被多行计）⇒ 展示用 totals
   },
-  "approvals": {                   // 待办明细（最多 5 条）
+  "approvals": {                   // 待办块（最多 5 条明细）
     "items": [
       { "id": 12, "title": "合同审批 A-102", "dueAt": "2026-12-09T10:00:00Z",
         "linkUrl": "/workflow/approvals", "type": "APPROVAL" }
-    ]
+    ],
+    "total": 5,                    // 命中待办总数（items 只截取前 5 条）
+    "available": true              // false = 用户未实名 / 待办块降级，不是「没有待办」
   },
-  "recentQuestions": {
-    "items": [
-      { "source": "COPILOT", "question": "某供应商逾期交货怎样扣款？",
-        "conversationId": "...", "linkUrl": "/procurement/copilot", "askedAt": "..." }
-    ]
-  },
+  "recentQuestions": [             // 裸数组（按 askedAt 倒序）
+    { "source": "COPILOT", "question": "某供应商逾期交货怎样扣款？",
+      "conversationId": "...", "linkUrl": "/procurement/copilot", "askedAt": "..." }
+  ],
   "ontologyAssets": {
     "datasourceCount": 8,          // 可见数据源数
     "rows": [
@@ -182,8 +185,10 @@
     { "type": "DELIVERY_TRACKING", "title": "到货跟踪", "scope": "MY_CHASE_DRAFTS",
       "scopeLabel": "我的催货单范围",
       "summary": [ { "supplierCode": "S001", "supplierName": "某供应商",
-                     "arrivalRate": 0.82, "overdueCount": 3 } ],
-      "total": { "overdueCount": 3, "arrivalRate": 0.82 },
+                     "arrivalRate": 82.5, "overdueCount": 3 } ],
+      "total": { "overdueCount": 3, "arrivalRate": 82.5 },
+      // ⚠️ arrivalRate 是**百分数**（82.5 = 82.5%），与既有 loader `_rate` 口径一致
+      //    —— 前端**直接展示**，**不得再 ×100**（否则显示 8250%）
       "asOf": "2026-12-07", "error": null }
   ]
 }
@@ -200,6 +205,12 @@ admin    → 不传 supplierKeys = 全量（scope = "ALL"）
 - 复用 `GET /procurement/delivery-tracking/overview` 的既有查询路径（零 LLM）
 - **用户没有任何催货单 ⇒ scope = "NONE"，卡片显示「你还没有催货单，暂无可展示的到货跟踪数据」**（不是空表格）
 - 该端点单独失败 ⇒ 前端只降级此卡（显示「数据源不可用」），其余六块不受影响
+
+> ⚠️ **生产现状（2026-12-08 终审发现）**：催货单**仅 admin 可建**（`procurement_chase.py`
+> 的 `Depends(requireAdmin)`）⇒ `procurement_chase_draft.created_by` 恒为 admin ⇒ 非 admin
+> 用户没有归属行 ⇒ `scope=NONE`；admin 恒 `ALL`。`MY_CHASE_DRAFTS` 分支逻辑本身正确并已
+> 用「直接造归属行」的测试验证，**保留该分支**（等催货单「受益人归属模型」另批落地后自然生效）。
+> **挂账**：催货单受益人字段（`owner_user_id` / `assignee`）另批。
 
 ### 2.3 收藏接口
 
@@ -310,7 +321,10 @@ admin    → 不传 supplierKeys = 全量（scope = "ALL"）
 | THBI 不可达 | 同上（到货跟踪依赖 Oracle） |
 | 用户无催货单 | 卡片显示引导文案，不显示空表 |
 | 用户未实名（`isRealIdentity=false`） | 待办块降级为「需使用正式账号查看待办」，不 403 |
+| **待办块异常（任何异常，含 DB 级）** | 该块降级为 `available=false`，**其余块照常返回**（SAVEPOINT 隔离，事务不被 abort） |
+| **收藏块异常（控制器裁决，2026-12-08）** | 该块降级为空列表，其余块照常 —— 裁决理由：首页「收藏为空」远好于整页 500；菜单/授权基础设施故障不应拖垮整页 |
 | 收藏菜单码非法/不可见 | 忽略该码并记 warning（不 400 打断前端） |
+| **PUT 空收藏数组** | 写入哨兵行（`__cleared__`）⇒ 读路径返回 `[]`（用户显式清空，**不**回落默认组）；从未设置过 ⇒ 回落默认组 |
 | schema_cache 为空 | 该数据源各计数为 0；类计入「未归属」桶 |
 | Redis/缓存不可用 | 退化为无缓存直查（不报错） |
 
@@ -325,6 +339,9 @@ admin    → 不传 supplierKeys = 全量（scope = "ALL"）
 5. 待办：只返回 `matchesHolder` 命中的任务（非 admin 不得看到他人待办）
 6. 近期提问：不含其他用户的提问（Copilot 与 chat 两源都验）
 7. 到货跟踪卡：采购员 scope=MY_CHASE_DRAFTS、admin scope=ALL；采购员结果 ⊆ admin 结果
+   ⚠️ **生产现状（2026-12-08 终审）**：催货单仅 admin 可建 ⇒ `created_by` 恒为 admin ⇒ 普通
+   用户恒为 `NONE`。`MY_CHASE_DRAFTS` 分支逻辑已测（直接造归属行），生产生效待催货单
+   「受益人归属模型」（`owner_user_id` / `assignee`）另批落地
 8. 质量问题两类分别断言（DQ 违规数 / workbook_issue OPEN 数）
 9. 前端：侧栏 ☆ 可收藏；首页 7 块渲染；空态不报错；`/` 跳 `/home`
 10. 回归：ops-dashboard / chat / documents / procurement copilot 不回归

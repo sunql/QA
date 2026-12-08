@@ -1,14 +1,14 @@
 """ORM 必须声明迁移建过的一切索引（否则 drift 报 extra_index，autogenerate 提议 DROP）。
 
 2026-11-02 实测：真实库上有 33 个索引「迁移建了、ORM 没声明」，被 drift 判成
-`extra_index` warning（刷了几个月启动日志）。本文件把这 33 条钉死。
+`extra_index` warning（刷了几个月启动日志）。本文件把这 35 条钉死。
 
-33 = 32 个 `Index` + 1 个 `UniqueConstraint`：
+35 = 33 个 `Index` + 2 个 `UniqueConstraint`：
 
-- `uq_metric_source_triple` 在 DB 里是**约束支撑**的唯一索引
-  （`pg_constraint.conindid` 命中），ORM 侧声明为 `UniqueConstraint`，
-  它的名字**不在** `table.indexes` 里 ⇒ 单独断言，不进 `_REQUIRED_INDEXES`。
-- 其余 32 条是普通 `Index`（含 3 条 partial unique）。
+- `uq_metric_source_triple` / `uq_user_menu_favorite` 在 DB 里是**约束支撑**的唯一
+  索引（`pg_constraint.conindid` 命中），ORM 侧声明为 `UniqueConstraint`，
+  它们的名字**不在** `table.indexes` 里 ⇒ 单独断言，不进 `_REQUIRED_INDEXES`。
+- 其余 33 条是普通 `Index`（含 3 条 partial unique）。
 
 比较规则与 drift 工具一致（`app/infrastructure/schema_drift.py`）：
 索引**先按名字配对**，名字相同才比**有序列元组**；任一侧是表达式
@@ -24,7 +24,7 @@ from app.domain.models import Base
 from app.infrastructure import schema_drift as _drift
 from app.tests._pg_support import resolveTestDatabaseUrl
 
-# 表 → ORM 必须声明的 Index 名（32 条）
+# 表 → ORM 必须声明的 Index 名（33 条）
 _REQUIRED_INDEXES: dict[str, tuple[str, ...]] = {
     "agent_definition": ("ix_agent_definition_owner", "ix_agent_definition_status"),
     "agent_schedule": ("ix_agent_schedule_agent",),
@@ -64,11 +64,16 @@ _REQUIRED_INDEXES: dict[str, tuple[str, ...]] = {
     "wiki_import_task": ("ix_wiki_import_task_created",),
     "wiki_page": ("ix_wiki_page_category_id",),
     "wiki_token_usage": ("ix_wiki_token_usage_compile_task",),
+    # 批 6 默认首页（0199）：收藏表按 user_id 查（列集合 = 用户收藏列表）
+    "user_menu_favorite": ("ix_user_menu_favorite_user",),
 }
 
 # 表 → ORM 必须声明的 UniqueConstraint 名（DB 侧是约束支撑的唯一索引）
 _REQUIRED_UNIQUE_CONSTRAINTS: dict[str, tuple[str, ...]] = {
     "ontology_metric_source": ("uq_metric_source_triple",),
+    # 批 6 默认首页（0199）：(user_id, menu_code) 幂等去重 —— 同款形态
+    # （ORM 侧声明为 UniqueConstraint ⇒ 名字**不在** `table.indexes` 里）
+    "user_menu_favorite": ("uq_user_menu_favorite",),
 }
 
 # partial unique：必须带 postgresql_where，否则语义从「局部唯一」变成「全局唯一」
@@ -94,7 +99,7 @@ def _indexOf(tableName: str, indexName: str):
 
 
 def test_required_indexes_are_declared_in_orm() -> None:
-    """32 条 Index 必须逐条出现在 ORM 的 `table.indexes` 里。"""
+    """33 条 Index 必须逐条出现在 ORM 的 `table.indexes` 里。"""
     missing: list[str] = []
     for tableName, indexNames in _REQUIRED_INDEXES.items():
         table = Base.metadata.tables.get(tableName)

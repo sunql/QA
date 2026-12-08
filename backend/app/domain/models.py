@@ -1029,6 +1029,9 @@ class DataSource(Base, TimestampMixin):
     created_by: Mapped[str | None] = mapped_column(String(50), nullable=True)
     # Oracle 版本用于 NL2SQL 分页语法判断；11g 用 ROWNUM，12c+ 用 FETCH FIRST
     oracle_version: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    #: 可见角色（逗号分隔角色码）。**NULL/空 = 全员可见**（向后兼容存量）；
+    #: admin 恒看全部（判定时短路，不受本列限制）。
+    visible_roles: Mapped[str | None] = mapped_column(String(512), nullable=True)
 
     __table_args__ = (
         UniqueConstraint("name", name="uq_datasource_name"),
@@ -3002,3 +3005,13 @@ from app.domain import contract_clause_models as _contract_clause_models  # noqa
 # 「partially initialized module」。import 模块（不取名）时 CPython 走
 # sys.modules 回退 ⇒ 两种 import 顺序都成立。
 from app.models import dictionary_models as _dictionary_models  # noqa: E402,F401
+
+# 批 6 默认首页（0199）：`user_menu_favorite`——用户收藏的菜单项。
+# 同理由——**Schema drift 校验与 alembic autogenerate 都靠 Base.metadata 看见这张表**，
+# 漏 import ⇒ 被误报成 `extra_table`（drift）或被 autogenerate 提议 DROP。
+#
+# ⚠️ 同样 import **模块**而不是类名：`app/models/home_favorite.py` 反过来
+# `from app.domain.models import Base, ...` ⇒ 环上取名会撞
+# 「partially initialized module」。import 模块（不取名）时 CPython 走
+# sys.modules 回退 ⇒ 两种 import 顺序都成立。
+from app.models import home_favorite as _home_favorite  # noqa: E402,F401

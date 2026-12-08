@@ -174,6 +174,10 @@ def withConnectOverride(
         is_default=datasource.is_default,
         created_by=datasource.created_by,
         oracle_version=datasource.oracle_version,
+        # 可见角色必须一起复制（2026-12-08 批 6 T3 收口）：漏拷 ⇒ 复制体的
+        # visible_roles 恒 None = 「全员可见」⇒ **fail-open 方向**（任何拿
+        # 复制体做可见性判定的地方都会静默丢掉限制）。
+        visible_roles=datasource.visible_roles,
     )
 
 

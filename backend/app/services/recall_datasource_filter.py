@@ -11,6 +11,11 @@ main_data_supplier → ORA-00942）。本模块用 schema_cache（每数据源�
   真实表的查询打死。
 表名归一与 schema_introspection_service._validateOntologyAgainstSchema 同口径：
 裸表名 + owner 限定名并集、.upper() 大小写不敏感、空 source_table 保留。
+（口径实现已收敛到共享纯函数 ``schema_table_index.buildSchemaTableIndex``，
+批 6 T3 C6；本模块不再自带一份重复实现。）
+
+⚠️ **口径差异留痕**：共享实现对「非 str 的 owner」比旧实现**更严**（不登记限定名）
+—— 见 ``_tableKeys`` 的 docstring。
 """
 
 from __future__ import annotations
@@ -23,6 +28,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.models import DataSource, SchemaCache
 from app.services.datasource_service import ensureDatasourceActive
+from app.services.schema_data_sanitize import sanitizeSchemaData
+from app.services.schema_table_index import buildSchemaTableIndex
 
 # NOTE: brief 原文写 `from loguru import logger`，但本仓依赖清单无 loguru，
 # 全仓日志口径为标准库 logging（对齐 schema_introspection_service），故改用
@@ -30,18 +37,25 @@ from app.services.datasource_service import ensureDatasourceActive
 logger = logging.getLogger(__name__)
 
 
-def _tableKeys(schemaData: list[dict[str, Any]]) -> set[str]:
-    """schema_data → 可匹配表名集合（裸名 + owner 限定名，全大写）。"""
-    keys: set[str] = set()
-    for table in schemaData:
-        name = table.get("table_name")
-        if not name:
-            continue
-        keys.add(name.upper())
-        owner = table.get("owner")
-        if owner:
-            keys.add(f"{owner}.{name}".upper())
-    return keys
+def _tableKeys(schemaData: Any) -> set[str]:
+    """schema_data → 可匹配表名集合（裸名 + owner 限定名，全大写）。
+
+    ⚠️ **收敛到共享实现**（2026-12-08 批 6 T3 C6）：此前这里是仓内**第四份**
+    逐字重复的表名匹配实现（漂移检测 / 首页归属 / KPI 建议各一份）⇒ 匹配规则
+    一旦分叉，召回过滤与首页归属就会各说各话。
+
+    ⚠️ **与旧实现的两处行为差异（都是「更严」方向，不是「更松」）**：
+
+    1. **脏值跳过**：非 dict 表条目 / 非 dict 列元素 / 非 str 表名先经
+       ``sanitizeSchemaData`` **跳过** ⇒ 召回过滤不再因一条脏 JSONB 行抛
+       ``AttributeError``（此前 ⇒ 整条召回链 500）。与全仓「脏值跳过」约定一致。
+    2. **非 str 的 ``owner`` 不再生成限定名**：旧实现对任何 truthy 的 ``owner``
+       都拼 ``f"{owner}.{name}"``（``owner`` 是数字也会拼出 ``"7.T1"`` 这种
+       凭空造出来的限定名）⇒ 新实现只认 str 的 owner，其余视为「无 owner」。
+       ⇒ 限定名集合只会**变小**（不会凭空多出可冒名命中的名字）。
+    """
+    index = buildSchemaTableIndex(sanitizeSchemaData(schemaData))
+    return set(index.bareNames) | set(index.qualifiedNames)
 
 
 async def loadDatasourceTableSet(

@@ -62,6 +62,7 @@ from app.domain.export_limits import (
     MAX_EXPORT_IMAGE_BYTES,
 )
 from app.domain.id_mapping import BUSINESS_OBJECT_MAX_LENGTH, EXTERNAL_ID_MAX_LENGTH
+from app.domain.role_codes import parse_role_codes
 from typing import Annotated, Any, Literal, Mapping
 from pydantic import BeforeValidator
 
@@ -1635,6 +1636,46 @@ class OntologySearchResult(CamelModel):
 # ===== DataSource (Phase 3) =====
 
 
+def _normalizeRoleCodesShared(v: object) -> object:
+    """``visible_roles`` 归一（**读路径专用**）：逗号串 → 列表；``None`` / 已是 list 原样放行。
+
+    为什么需要这道归一（**读路径会炸**）：ORM 列 ``data_source.visible_roles``
+    是**逗号串**（VARCHAR(512)，与 ``menu_config.roles`` 同构），而 DTO 声明的是
+    ``list[str]``。读路径 ``DataSourceRead.model_validate(orm)`` 拿到的就是那个
+    字符串 ⇒ pydantic v2 不接受 ``str → list`` ⇒ 一旦有行非 NULL，数据源
+    列表/详情接口就 500（``Input should be a valid list``）。
+
+    ⚠️ **只用于读路径**（``DataSourceRead``）。写路径（``DataSourceCreate`` /
+    ``DataSourceUpdate``）**只收数组** —— 收逗号串会让 OpenAPI 声明的
+    ``array`` 与实际接受的 ``string`` 不一致，且 ``""`` 会被 split 成 ``[]``
+    ⇒ 落库 NULL = **全员可见**（静默放大权限）。写路径见 ``_rejectRoleCodesString``。
+
+    写路径方向相反：JSON 进来的是数组，落库要逗号串 ⇒ 由 service 层用
+    ``join_role_codes`` 转（见 ``datasource_service.create/update``）。
+    """
+    if isinstance(v, str):
+        return parse_role_codes(v)
+    return v
+
+
+def _rejectRoleCodesString(v: object) -> object:
+    """写路径守卫：``visibleRoles`` **只接受数组**，收到逗号串直接报错。
+
+    为什么不给写路径也做 str→list 归一（2026-12-08 批 6 T3 收口）：
+    - OpenAPI 声明的是 ``array`` ⇒ 收 string 属于**契约外输入**；
+    - 归一会让 ``""`` 变成 ``[]`` ⇒ 落库 NULL ⇒ **全员可见** —— 一个拼写错误
+      直接放大成权限放大（静默、且方向危险）。
+
+    ⇒ 明确 422 + 清晰文案，把「逗号串」的用法挡在边界上。
+    """
+    if isinstance(v, str):
+        raise ValueError(
+            "visibleRoles 必须是角色码数组（如 [\"admin\", \"buyer\"]），"
+            "不接受逗号分隔字符串"
+        )
+    return v
+
+
 class DataSourceCreate(CamelModel):
     name: str = Field(..., min_length=1, max_length=100, description=MSG_SCHEMA_DATASOURCE_NAME)
     type: DataSourceType = Field(..., description="mysql | postgresql | oracle")
@@ -1648,6 +1689,15 @@ class DataSourceCreate(CamelModel):
     is_default: bool = False
     # Oracle 版本，用于确定 SQL 分页语法；None 表示由系统自动判断（默认 12c 及以上用 FETCH FIRST）
     oracle_version: str | None = Field(default=None, description=MSG_SCHEMA_DATASOURCE_ORACLE_VERSION_FULL)
+    visible_roles: list[str] | None = Field(
+        default=None,
+        description="可见角色码列表；None/空 = 全员可见；admin 恒可见全部",
+    )
+
+    @field_validator("visible_roles", mode="before")
+    @classmethod
+    def _rejectVisibleRolesString(cls, v):
+        return _rejectRoleCodesString(v)
 
 
 class DataSourceUpdate(CamelModel):
@@ -1662,6 +1712,15 @@ class DataSourceUpdate(CamelModel):
     is_active: bool | None = None
     is_default: bool | None = None
     oracle_version: str | None = Field(default=None, description=MSG_SCHEMA_DATASOURCE_ORACLE_VERSION)
+    visible_roles: list[str] | None = Field(
+        default=None,
+        description="可见角色码列表；None/空 = 全员可见；admin 恒可见全部",
+    )
+
+    @field_validator("visible_roles", mode="before")
+    @classmethod
+    def _rejectVisibleRolesString(cls, v):
+        return _rejectRoleCodesString(v)
 
 
 class DataSourceRead(CamelModel):
@@ -1676,6 +1735,16 @@ class DataSourceRead(CamelModel):
     is_active: bool
     is_default: bool
     oracle_version: str | None = Field(default=None, description=MSG_SCHEMA_DATASOURCE_ORACLE_VERSION)
+    visible_roles: list[str] | None = Field(
+        default=None,
+        description="可见角色码列表；None/空 = 全员可见；admin 恒可见全部",
+    )
+
+    @field_validator("visible_roles", mode="before")
+    @classmethod
+    def _normalizeVisibleRoles(cls, v):
+        return _normalizeRoleCodesShared(v)
+
     created_by: str | None = None
     created_time: datetime | None = None
     updated_time: datetime | None = None

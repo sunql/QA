@@ -18,6 +18,8 @@ export interface DataSource {
   isDefault: boolean;
   // 后端存储任意版本字符串（如 "11g"/"12c"/"19c"），前端表单仅提供 11g / 12c+ 两选项
   oracleVersion: string | null;
+  // 可见角色码；null / 空数组 = 全员可见（后端存 NULL 时下发 null）
+  visibleRoles?: string[] | null;
   createdBy: string | null;
   createdTime: string;
   updatedTime: string;
@@ -36,6 +38,8 @@ export interface DataSourceCreate {
   isActive?: boolean;
   isDefault?: boolean;
   oracleVersion?: string | null;
+  // 空数组 = 全员可见（提交层转 null）；null = 不修改/全员可见
+  visibleRoles?: string[] | null;
 }
 
 // 更新数据源（部分字段，password 可选）
@@ -51,6 +55,8 @@ export interface DataSourceUpdate {
   isActive?: boolean;
   isDefault?: boolean;
   oracleVersion?: string | null;
+  // 空数组 = 恢复全员可见（提交层转 null）
+  visibleRoles?: string[] | null;
 }
 
 // 连接测试请求

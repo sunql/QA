@@ -1654,6 +1654,8 @@ export const enUS = {
       username: "Username",
       isDefault: "Default",
       status: "Status",
+      visibleRoles: "Visible roles",
+      everyone: "Everyone",
       actions: "Actions",
       default: "Default"
     },
@@ -1673,7 +1675,8 @@ export const enUS = {
       username: "Username",
       password: "Password",
       passwordKeep: "Password (leave blank to keep unchanged)",
-      description: "Description"
+      description: "Description",
+      visibleRoles: "Visible roles"
     },
     placeholders: {
       name: "e.g. ZJTH-Oracle / RuoYi-MySQL",
@@ -1682,8 +1685,10 @@ export const enUS = {
       oracleVersion: "Leave blank for 12c+ (FETCH FIRST)",
       password: "Connection password",
       passwordKeep: "Leave blank to keep unchanged",
-      description: "Optional"
+      description: "Optional",
+      visibleRoles: "Leave empty for everyone"
     },
+    visibleRolesHint: "Leave empty to make it visible to everyone; when set, only the selected roles can see it (admins always see every data source).",
     tooltips: {
       oracleVersion: "Determines pagination syntax: 11g and below use ROWNUM, 12c and above use FETCH FIRST. Defaults to 12c+ if not selected."
     },
@@ -4287,5 +4292,85 @@ export const enUS = {
     updated: "Updated",
     deleted: "Deleted",
     duplicateCode: "Code already exists (must be unique within the type)",
+  },
+  home: {
+    loading: "Loading dashboard…",
+    loadError: "Failed to load the dashboard. Please retry.",
+    greeting: {
+      morning: "Good morning, {name}",
+      afternoon: "Good afternoon, {name}",
+      evening: "Good evening, {name}",
+      dateLabel: "Today is {date}",
+    },
+    sections: {
+      favorites: "Favorites",
+      approvals: "Approvals",
+      recentQuestions: "Recent Questions",
+      copilot: "Common Agents",
+      ontologyAssets: "Ontology Assets",
+    },
+    metrics: {
+      documentCount: "Documents",
+      pendingApproval: "Pending My Approval",
+      qualityIssues: "Quality Issues",
+      ontologyAssets: "Ontology Assets",
+      datasourceCount: "Data Sources",
+    },
+    favorites: {
+      empty: "No favorites yet — click ☆ in the sidebar to add",
+      addFavorite: "Add favorite",
+      removeFavorite: "Remove {name} from favorites",
+      saveError: "Failed to save favorites. Please retry.",
+    },
+    format: {
+      unknown: "—",
+      today: "Today",
+      yesterday: "Yesterday",
+      daysAgo: "{n} days ago",
+      noDueDate: "No deadline",
+      dueInDays: "{n} days left",
+      dueToday: "Due today",
+      overdueDays: "Overdue by {n} days",
+    },
+    approvals: {
+      empty: "No pending approvals",
+      unavailable: "Approval data is unavailable (a verified account is required)",
+    },
+    recent: {
+      empty: "No questions yet",
+      source: {
+        chat: "Chat",
+        copilot: "Procurement Copilot",
+      },
+    },
+    copilot: {
+      none: "No agent data to show yet",
+      unavailable: "Data source unavailable",
+      noChaseDrafts: "You have no chase drafts yet, so there is no delivery tracking data to show.",
+      scopeTag: "My chase draft scope",
+      asOf: "Data as of {date}",
+      totalRow: "Total",
+      columns: {
+        supplier: "Supplier",
+        arrivalRate: "Arrival rate",
+        overdueCount: "Overdue",
+      },
+    },
+    ontology: {
+      empty: "No accessible data sources",
+      unbound: "Unbound (not linked to any data source)",
+      totals: "All data sources total",
+      datasourceCount: "{count} visible data sources",
+      sumNote: "Row totals may differ from the overall total: classes can be counted more than once when the same physical table appears in multiple data sources.",
+      columns: {
+        datasource: "Data source",
+        ontologyClass: "Ontology",
+        property: "Properties",
+        metric: "Metrics",
+        kpi: "KPIs",
+        join: "Joins",
+        relation: "Relations",
+      },
+    },
   },
 } as const;

@@ -24,6 +24,7 @@ from app.domain.exceptions import (
     ValidationError,
 )
 from app.domain.models import DataSource, KpiCatalog
+from app.domain.role_codes import join_role_codes, parse_role_codes
 from app.domain.schemas import (
     DataSourceCreate,
     DataSourceTestRequest,
@@ -101,6 +102,8 @@ class DataSourceService:
             is_default=dto.is_default,
             created_by=createdBy,
             oracle_version=oracleVersion,
+            # 可见角色：DTO 是 list[str]，列是逗号串 ⇒ 必须转（不转会被静默丢弃）
+            visible_roles=join_role_codes(dto.visible_roles),
         )
         session.add(ds)
         await session.flush()
@@ -163,9 +166,21 @@ class DataSourceService:
             for field in ("type", "host", "port", "database_name", "username")
         )
 
+        # 显式 null 语义（2026-12-08 终审 IMPORTANT-1）：
+        # `exclude_unset=True` 已区分「未传字段」与「显式传 null」，未传的根本不进
+        # `updates`；进了循环的 None 都是用户**主动清空**。`description` 清空即置 NULL；
+        # `visible_roles` 清空必须写回 NULL（= 全员可见），否则前端「恢复全员可见」永远
+        # 生效不了（`join_role_codes(None)` 也返回 None）。其余字段的 None 仍视为
+        # 「不修改」（如 password 走独立分支、连接参数不允许清空）。
+        NULLABLE_FIELDS = ("description", "visible_roles")
         for field, value in updates.items():
-            if value is None and field != "description":
+            if value is None and field not in NULLABLE_FIELDS:
                 continue
+            if field == "visible_roles":
+                # DTO 是 list[str]，列是逗号串 ⇒ 必须转，否则把 list 塞进 VARCHAR
+                # ⇒ flush 时 asyncpg DataError ⇒ 500。空数组 ⇒ None ⇒ 存 NULL
+                # （= 全员可见）。
+                value = join_role_codes(value)
             setattr(ds, field, value)
 
         if dto.is_default is True:
@@ -379,6 +394,11 @@ async def _promoteNextDefault(session: AsyncSession) -> None:
 
 def _datasourceToDict(ds: DataSource) -> dict:
     """将 DataSource 模型实例转换为字典（审计用，不含密码）。"""
+    # 可见角色与 API 契约**同型同义**：NULL ⇒ None（= 全员可见）；非 NULL ⇒
+    # 逗号串解析出的数组（与 ``DataSourceRead`` 的 before-validator 逐字一致）。
+    visibleRoles = (
+        parse_role_codes(ds.visible_roles) if ds.visible_roles is not None else None
+    )
     return {
         "id": ds.id,
         "name": ds.name,
@@ -392,4 +412,11 @@ def _datasourceToDict(ds: DataSource) -> dict:
         "isDefault": ds.is_default,
         "createdBy": ds.created_by,
         "oracleVersion": ds.oracle_version,
+        # 可见角色属访问控制字段 ⇒ 必须进审计快照，否则「谁把数据源改成只对
+        # 某角色可见」在审计日志里不可见。
+        # ⚠️ **存数组，不存逗号串**（2026-12-08 批 6 T3 收口）：API 契约里
+        # ``visibleRoles`` 是 list[str] ⇒ 审计快照用**同名键 + 同型**，
+        # 否则同名键跨契约异型（审计里是 str、API 里是 list），读审计的人
+        # 得先猜这一层是不是逗号串。
+        "visibleRoles": visibleRoles,
     }

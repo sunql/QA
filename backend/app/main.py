@@ -587,6 +587,7 @@ def createApp() -> FastAPI:
         feature_rules,
         graph,
         graph_traversal,
+        home,
         kpi_catalog,
         kpi_diagnose,
         local_import,
@@ -750,6 +751,14 @@ def createApp() -> FastAPI:
         ops_dashboard.router,
         prefix="/api/v1",
         tags=["ops-dashboard"],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
+    )
+    # 默认首页（工作台）只读 API（批 6 T4）：与 ops_dashboard 紧邻注册
+    # （_testapp.py 顺序一致）。
+    app.include_router(
+        home.router,
+        prefix="/api/v1",
+        tags=["home"],
         dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
     )
     app.include_router(

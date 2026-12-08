@@ -48,6 +48,7 @@ from app.services.messages_zh import (
     MSG_DATASOURCE_TYPE_NOT_SUPPORTED,
     MSG_DATASOURCE_USERNAME_INVALID_ORACLE_OWNER,
 )
+from app.services.schema_table_index import buildSchemaTableIndex
 
 logger = logging.getLogger(__name__)
 
@@ -799,23 +800,12 @@ def _validateOntologyAgainstSchema(
     无 source_column 的属性自动忽略。报告中的表/列名保留本体作者原文（不因归一化改写）。
 
     返回新报告，不改变任何入参；schemaData/classes 为空时报告无漂移。
-    """
-    bareNames: set[str] = set()
-    qualifiedNames: set[str] = set()
-    columnsByTable: dict[str, set[str]] = {}
-    for table in schemaData:
-        name = table.get("table_name")
-        if not name:
-            continue
-        bareNames.add(name.upper())
-        owner = table.get("owner")
-        if owner:
-            qualifiedNames.add(f"{owner}.{name}".upper())
-        columnsByTable[name.upper()] = {
-            c["column_name"].upper() for c in table.get("columns", []) if c.get("column_name")
-        }
 
-    schemaTables = bareNames | qualifiedNames
+    表名/列名匹配规则集中在 ``app.services.schema_table_index``（批 6 T2 提取），
+    与「本体→数据源归属」共用同一实现，避免两处口径分叉。
+    """
+    tableIndex = buildSchemaTableIndex(schemaData)
+
     missingTables: list[str] = []
     missingColumns: list[MissingColumnRead] = []
     checkedTables = 0
@@ -824,11 +814,11 @@ def _validateOntologyAgainstSchema(
         if not table:
             continue
         checkedTables += 1
-        if table.upper() not in schemaTables:
+        if not tableIndex.matches(table):
             if table not in missingTables:
                 missingTables.append(table)
             continue
-        knownColumns = columnsByTable.get(table.rsplit(".", 1)[-1].upper(), set())
+        knownColumns = tableIndex.columnsByTable.get(table.rsplit(".", 1)[-1].upper(), frozenset())
         for prop in cls.properties:
             column = prop.source_column
             if column and column.upper() not in knownColumns:

@@ -135,6 +135,7 @@ export const zhCN = {
     procurement: "采购协同",
   },
   item: {
+    home: "首页",
     chat: "AIChatService",
     agentRuntime: "Agent 运行时",
     agentOrchestration: "编排配置",
@@ -1656,6 +1657,8 @@ export const zhCN = {
       username: "用户名",
       isDefault: "默认",
       status: "状态",
+      visibleRoles: "可见角色",
+      everyone: "全员可见",
       actions: "操作",
       default: "默认"
     },
@@ -1675,7 +1678,8 @@ export const zhCN = {
       username: "用户名",
       password: "密码",
       passwordKeep: "密码（留空表示不修改）",
-      description: "描述"
+      description: "描述",
+      visibleRoles: "可见角色"
     },
     placeholders: {
       name: "如 ZJTH-Oracle / RuoYi-MySQL",
@@ -1684,8 +1688,10 @@ export const zhCN = {
       oracleVersion: "不选默认 12c+（FETCH FIRST）",
       password: "连接密码",
       passwordKeep: "留空表示不修改",
-      description: "可选"
+      description: "可选",
+      visibleRoles: "不选 = 全员可见"
     },
+    visibleRolesHint: "留空表示全员可见；配置后仅所选角色可见（管理员始终可见全部数据源）。",
     tooltips: {
       oracleVersion: "决定分页语法：11g 及以下用 ROWNUM，12c 及以上用 FETCH FIRST。不选默认按 12c+ 处理。"
     },
@@ -4290,5 +4296,85 @@ export const zhCN = {
     updated: "更新成功",
     deleted: "删除成功",
     duplicateCode: "编码已存在（同类型下编码必须唯一）",
+  },
+  home: {
+    loading: "正在加载首页…",
+    loadError: "首页加载失败，请重试",
+    greeting: {
+      morning: "早上好，{name}",
+      afternoon: "下午好，{name}",
+      evening: "晚上好，{name}",
+      dateLabel: "今天是 {date}",
+    },
+    sections: {
+      favorites: "常用功能",
+      approvals: "流程待办",
+      recentQuestions: "近期提问",
+      copilot: "常用智能体",
+      ontologyAssets: "本体资产",
+    },
+    metrics: {
+      documentCount: "文档总数",
+      pendingApproval: "待我审批",
+      qualityIssues: "质量问题",
+      ontologyAssets: "本体资产",
+      datasourceCount: "数据源",
+    },
+    favorites: {
+      empty: "还没有收藏常用功能，去侧边栏点 ☆ 添加",
+      addFavorite: "添加常用功能",
+      removeFavorite: "取消收藏 {name}",
+      saveError: "收藏保存失败，请重试。",
+    },
+    format: {
+      unknown: "—",
+      today: "今天",
+      yesterday: "昨天",
+      daysAgo: "{n} 天前",
+      noDueDate: "无期限",
+      dueInDays: "剩 {n} 天",
+      dueToday: "今天到期",
+      overdueDays: "已逾期 {n} 天",
+    },
+    approvals: {
+      empty: "暂无待办",
+      unavailable: "待办数据暂不可用（需使用正式账号查看）",
+    },
+    recent: {
+      empty: "暂无提问记录",
+      source: {
+        chat: "问答",
+        copilot: "采购 Copilot",
+      },
+    },
+    copilot: {
+      none: "暂无可展示的智能体数据",
+      unavailable: "数据源不可用",
+      noChaseDrafts: "你还没有催货单，暂无可展示的到货跟踪数据",
+      scopeTag: "我的催货单范围",
+      asOf: "数据截至 {date}",
+      totalRow: "合计",
+      columns: {
+        supplier: "供应商",
+        arrivalRate: "到货率",
+        overdueCount: "逾期单数",
+      },
+    },
+    ontology: {
+      empty: "暂无可访问的数据源",
+      unbound: "未归属（不绑定任何数据源）",
+      totals: "全库合计",
+      datasourceCount: "可见数据源 {count} 个",
+      sumNote: "各行之和与合计可能不等：同名物理表跨数据源时会重复计入。",
+      columns: {
+        datasource: "数据源",
+        ontologyClass: "本体",
+        property: "属性",
+        metric: "指标",
+        kpi: "KPI",
+        join: "关联",
+        relation: "语义关系",
+      },
+    },
   },
 } as const;

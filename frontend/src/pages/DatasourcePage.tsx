@@ -53,6 +53,7 @@ import {
 } from "../types/datasource";
 import { useTranslation } from "../i18n";
 import ImportWizard from "../components/localImport/ImportWizard";
+import VisibleRolesSelect from "../components/datasource/VisibleRolesSelect";
 
 const { Title } = Typography;
 
@@ -83,6 +84,8 @@ interface FormValues {
   isActive: boolean;
   isDefault: boolean;
   oracleVersion: string | null;
+  // 空数组 = 全员可见（提交层转 null）
+  visibleRoles: string[];
 }
 
 const EMPTY_FORM: FormValues = {
@@ -97,6 +100,7 @@ const EMPTY_FORM: FormValues = {
   isActive: true,
   isDefault: false,
   oracleVersion: null,
+  visibleRoles: [],
 };
 
 // 连接测试所需的表单字段
@@ -226,6 +230,7 @@ export default function DatasourcePage() {
       isActive: record.isActive,
       isDefault: record.isDefault,
       oracleVersion: record.oracleVersion ?? null,
+      visibleRoles: record.visibleRoles ?? [],
     });
     setModalOpen(true);
   };
@@ -276,10 +281,14 @@ export default function DatasourcePage() {
   const handleSubmit = async () => {
     try {
       const values = await form.validateFields();
+      // 空数组 = 全员可见：后端约定提交 null（而非空数组）。
+      const visibleRoles =
+        values.visibleRoles.length > 0 ? values.visibleRoles : null;
       if (editing) {
         const payload: DataSourceUpdate = {
           ...values,
           description: values.description || null,
+          visibleRoles,
         };
         // 编辑时不传空密码（留空表示不修改）
         if (!values.password) {
@@ -292,6 +301,7 @@ export default function DatasourcePage() {
           ...values,
           password: values.password ?? "",
           description: values.description || null,
+          visibleRoles,
         };
         await createDataSource(payload);
         void message.success(t("toast.created"));
@@ -389,6 +399,21 @@ export default function DatasourcePage() {
     },
     { title: t("forms.datasource.columns.username"), dataIndex: "username", width: 90, ellipsis: true },
     {
+      title: t("forms.datasource.columns.visibleRoles"),
+      dataIndex: "visibleRoles",
+      width: 150,
+      render: (roles: string[] | null | undefined) =>
+        roles && roles.length > 0 ? (
+          roles.map((code) => (
+            <Tag key={code} color="blue">
+              {code}
+            </Tag>
+          ))
+        ) : (
+          <Tag>{t("forms.datasource.columns.everyone")}</Tag>
+        ),
+    },
+    {
       title: t("forms.datasource.columns.isDefault"),
       dataIndex: "isDefault",
       width: 80,
@@ -479,7 +504,7 @@ export default function DatasourcePage() {
         dataSource={sources}
         columns={columns}
         pagination={{ pageSize: 10 }}
-        scroll={{ x: 1210 }}
+        scroll={{ x: 1360 }}
       />
 
       <Modal
@@ -590,6 +615,7 @@ export default function DatasourcePage() {
           <Form.Item name="description" label={t("forms.datasource.labels.description")}>
             <Input.TextArea rows={2} placeholder={t("forms.datasource.placeholders.description")} />
           </Form.Item>
+          <VisibleRolesSelect />
           <Space size="large">
             <Form.Item name="isActive" label={t("common.enabled")} valuePropName="checked">
               <Switch />

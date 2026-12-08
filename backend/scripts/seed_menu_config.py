@@ -111,6 +111,12 @@ ITEMS: list[dict[str, Any]] = [
     # 且已发布定义不可改（只能停用 + 新建版本）—— 改审批矩阵 = 改「谁批」。
     {"parent": "section.bizConfig", "code": "item.workflowDefinitions", "label_key": "menu.item.workflowDefinitions", "icon_code": "workflow", "sort_order": 379, "path": "/workflow/definitions"},
     # Foundation
+    # 批 6：默认首页（工作台：常用功能/待办/资产/文档/提问/质量/智能体）。
+    # ⚠️ icon_code 必须是前端 ICON_REGISTRY 里注册过的码（renderIcon 对未知码
+    # 返回 null ⇒ 图标静默消失）；"home" 未注册 ⇒ 用 "appstore"（宫格＝工作台语义）。
+    # sort_order 434：brief 写的 425 已被 item.dictionaryConfig 占用、设计稿写的
+    # 430 已被 item.usage 占用 ⇒ 取紧邻 item.opsDashboard(435) 之前的空闲档位。
+    {"parent": "section.foundation", "code": "item.home", "label_key": "menu.item.home", "icon_code": "appstore", "sort_order": 434, "path": "/home"},
     {"parent": "section.foundation", "code": "item.datasource", "label_key": "menu.item.datasource", "icon_code": "database", "sort_order": 410, "path": "/datasource"},
     # feat-local-import-evolution：本地数据初始化独立入口页 /local-import（复用 ImportWizard）
     {"parent": "section.foundation", "code": "item.localImport", "label_key": "menu.item.localImport", "icon_code": "import", "sort_order": 415, "path": "/local-import"},

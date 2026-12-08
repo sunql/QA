@@ -1,4 +1,9 @@
-/** 二级菜单叶子项。激活态用 aria-current="page"（而不是只靠颜色）。 */
+/** 二级菜单叶子项。激活态用 aria-current="page"（而不是只靠颜色）。
+ *
+ * 收藏 ☆（批 6 T9）：`onToggleFavorite` 为可选 props —— 不传则不渲染收藏按钮，
+ * 既有调用方零改动。两个按钮是同一 `<li>` 内的**兄弟节点**（不是嵌套），
+ * Tab 依次到达「菜单项 → 收藏」，键盘可达。
+ */
 import { useTranslation } from "../../i18n";
 import type { MenuItem } from "../../types/menuConfig";
 import { renderIcon } from "../common/menuIcons";
@@ -8,16 +13,32 @@ interface NavItemProps {
   item: MenuItem;
   isActive: boolean;
   onNavigate: (path: string) => void;
+  isFavorite?: boolean;
+  onToggleFavorite?: (code: string) => void;
 }
 
-export default function NavItem({ item, isActive, onNavigate }: NavItemProps) {
+export default function NavItem({
+  item,
+  isActive,
+  onNavigate,
+  isFavorite = false,
+  onToggleFavorite,
+}: NavItemProps) {
   const { t } = useTranslation();
   const handleClick = (): void => {
     if (item.path) onNavigate(item.path);
   };
 
+  const favoriteLabel = isFavorite
+    ? t("home.favorites.removeFavorite", { name: t(item.labelKey) })
+    : t("home.favorites.addFavorite");
+
   return (
-    <li className={styles.navItemRow}>
+    <li
+      className={`${styles.navItemRow} ${
+        onToggleFavorite ? styles.navItemRowWithFavorite : ""
+      }`}
+    >
       <button
         type="button"
         className={`${styles.navItem} ${isActive ? styles.navItemActive : ""}`}
@@ -32,6 +53,23 @@ export default function NavItem({ item, isActive, onNavigate }: NavItemProps) {
         )}
         <span className={styles.navItemLabel}>{t(item.labelKey)}</span>
       </button>
+      {onToggleFavorite ? (
+        <button
+          type="button"
+          className={`${styles.navItemFavorite} ${
+            isFavorite ? styles.navItemFavoriteActive : ""
+          }`}
+          aria-label={favoriteLabel}
+          aria-pressed={isFavorite}
+          data-nav-favorite={item.code}
+          onClick={(event) => {
+            event.stopPropagation();
+            onToggleFavorite(item.code);
+          }}
+        >
+          {isFavorite ? "★" : "☆"}
+        </button>
+      ) : null}
     </li>
   );
 }

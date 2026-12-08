@@ -40,6 +40,10 @@ const api = vi.hoisted(() => ({
 
 vi.mock("../api/datasource", () => api);
 
+// 表单内「可见角色」子组件会拉角色列表；本文件不测该字段，返回空避免真实网络。
+const rolesApi = vi.hoisted(() => ({ listRoles: vi.fn() }));
+vi.mock("../api/roles", () => rolesApi);
+
 // 与 DatasourcePage 的 POLL_INTERVAL_MS 对齐：等 2 个轮询周期（1.5s × 2）再加余量。
 const TWO_POLL_CYCLES_MS = 3_500;
 
@@ -59,6 +63,7 @@ describe("DatasourcePage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     api.listDataSources.mockResolvedValue([mockDataSource]);
+    rolesApi.listRoles.mockResolvedValue([]);
     api.startIntrospectJob.mockReset();
     api.getIntrospectJob.mockReset();
   });

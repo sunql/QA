@@ -26,9 +26,8 @@ from app.schemas.menu_config import (
     MenuConfigUpdate,
     MenuRowRead,
 )
-from app.models.rbac import ADMIN_ROLE_CODE
 from app.services.menu_config_service import MenuAdminService, MenuConfigService
-from app.services.permission_service import PermissionService
+from app.services.menu_visibility import resolveVisibleMenuCodes
 
 router = APIRouter(tags=["menu-config"])
 
@@ -47,17 +46,15 @@ async def getMenuConfig(
         - admin 角色 / stub 回退用户（dbUserId=None）：不过滤，返回全部可见菜单
           （与 Phase D 前行为一致，保持 dev/test 打开即用）。
 
+    ⚠️ **判定已提取到** ``app.services.menu_visibility.resolveVisibleMenuCodes``
+    （批 6 T5）：本端点与首页收藏（``/api/v1/home/favorites``）**共用同一份
+    可见性口径** ⇒ 授权变更后两侧不会漂移。
+
     返回顶层 envelope：`{version, sections: [...]}`，sections 中每个
     一级类含 `children` 数组（叶子项）。
     """
     svc = MenuConfigService(session)
-    allowed: frozenset[str] | None = None
-    if user.dbUserId is not None and ADMIN_ROLE_CODE not in (user.roles or ()):
-        all_leaf = await svc.leaf_codes(only_visible=False)
-        eff = await PermissionService().computeEffective(
-            session, user.dbUserId, all_menu_codes=all_leaf
-        )
-        allowed = frozenset(eff.menu_codes)
+    allowed = frozenset(await resolveVisibleMenuCodes(session, user=user))
     return await svc.list_sections(allowed_codes=allowed)
 
 

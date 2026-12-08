@@ -50,6 +50,7 @@
 - [kpi-metric-technical-form](../wiki/kpi-metric-technical-form.md) - **指标技术形态治理**（口径权威链 `kpi_catalog`→`ontology_metric`→`ontology_metric_source` + 双轨制 + 三层对账 + Tier A/B/C + 现状陷阱 T1–T7）
 - [chat-service-assessment](../wiki/chat-service-assessment.md) - Chat 服务 SSOT 评估（§2.4 LOW / §15 残差 SSOT）
 - [frontend](../wiki/frontend.md) - 前端架构（Vite + React + SSE）
+- [home-dashboard](../wiki/home-dashboard.md) - 默认首页（工作台）：7 块口径（本体资产三者不可相加 / arrivalRate 百分数 / 收藏哨兵）/ 数据源可见角色 / 降级语义
 - [frontend-theme](../wiki/frontend-theme.md) - 前端主题与 ECharts token 双轨
 - [supplier-receipt-workflow](../wiki/supplier-receipt-workflow.md) - 供应商收货工作流
 - [audit-log-system](../wiki/audit-log-system.md) - 审计日志系统

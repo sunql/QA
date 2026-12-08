@@ -4288,4 +4288,46 @@ export const enUS = {
     deleted: "Deleted",
     duplicateCode: "Code already exists (must be unique within the type)",
   },
+  home: {
+    skeleton: {
+      placeholder: "Home dashboard under construction (T8 will replace this stub)",
+    },
+    greeting: {
+      morning: "Good morning, {name}",
+      afternoon: "Good afternoon, {name}",
+      evening: "Good evening, {name}",
+    },
+    sections: {
+      favorites: "Favorites",
+      approvals: "Approvals",
+      recentQuestions: "Recent Questions",
+      copilot: "Common Agents",
+      ontologyAssets: "Ontology Assets",
+    },
+    metrics: {
+      documentCount: "Documents",
+      pendingApproval: "Pending My Approval",
+      qualityIssues: "Quality Issues",
+      ontologyAssets: "Ontology Assets",
+      datasourceCount: "Data Sources",
+    },
+    favorites: {
+      empty: "No favorites yet — click ☆ in the sidebar to add",
+      addFavorite: "Add favorite",
+    },
+    approvals: {
+      empty: "No pending approvals",
+      unavailable: "Approval data is unavailable (a verified account is required)",
+    },
+    recent: {
+      empty: "No questions yet",
+    },
+    copilot: {
+      none: "No agent data to show yet",
+      unavailable: "Data source unavailable",
+    },
+    ontology: {
+      empty: "No accessible data sources",
+    },
+  },
 } as const;

@@ -81,6 +81,7 @@ import WorkInstructionReviewPage from "./pages/WorkInstructionReviewPage";
 import ContractClauseReviewPage from "./pages/ContractClauseReviewPage";
 import RetrievalEvalPage from "./pages/RetrievalEvalPage";
 import OntologyPropertyAdminPage from "./pages/OntologyPropertyAdminPage";
+import HomeDashboardPage from "./pages/HomeDashboardPage";
 import { setMessageApi } from "./api/client";
 import { useRestoreUser } from "./hooks/useRestoreUser";
 import { useBrandingStore } from "./stores/brandingStore";
@@ -118,9 +119,10 @@ export default function App() {
       {/* 受保护路由：所有 AppLayout 子路由都被 RequireAuth 守卫 */}
       <Route element={<RequireAuth />}>
         <Route element={<AppLayout />}>
-          <Route index element={<Navigate to="/chat" replace />} />
+          <Route index element={<Navigate to="/home" replace />} />
         <Route path="models" element={<ModelConfigPage />} />
         <Route path="embeddings" element={<EmbeddingProvidersPage />} />
+        <Route path="home" element={<HomeDashboardPage />} />
         <Route path="chat" element={<ChatPage />} />
         <Route path="ontology" element={<OntologyPage />} />
         <Route path="datasource" element={<DatasourcePage />} />

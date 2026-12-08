@@ -135,6 +135,7 @@ export const zhCN = {
     procurement: "采购协同",
   },
   item: {
+    home: "首页",
     chat: "AIChatService",
     agentRuntime: "Agent 运行时",
     agentOrchestration: "编排配置",
@@ -4290,5 +4291,47 @@ export const zhCN = {
     updated: "更新成功",
     deleted: "删除成功",
     duplicateCode: "编码已存在（同类型下编码必须唯一）",
+  },
+  home: {
+    skeleton: {
+      placeholder: "首页内容建设中（T8 会替换本占位页）",
+    },
+    greeting: {
+      morning: "早上好，{name}",
+      afternoon: "下午好，{name}",
+      evening: "晚上好，{name}",
+    },
+    sections: {
+      favorites: "常用功能",
+      approvals: "流程待办",
+      recentQuestions: "近期提问",
+      copilot: "常用智能体",
+      ontologyAssets: "本体资产",
+    },
+    metrics: {
+      documentCount: "文档总数",
+      pendingApproval: "待我审批",
+      qualityIssues: "质量问题",
+      ontologyAssets: "本体资产",
+      datasourceCount: "数据源",
+    },
+    favorites: {
+      empty: "还没有收藏常用功能，去侧边栏点 ☆ 添加",
+      addFavorite: "添加常用功能",
+    },
+    approvals: {
+      empty: "暂无待办",
+      unavailable: "待办数据暂不可用（需使用正式账号查看）",
+    },
+    recent: {
+      empty: "暂无提问记录",
+    },
+    copilot: {
+      none: "暂无可展示的智能体数据",
+      unavailable: "数据源不可用",
+    },
+    ontology: {
+      empty: "暂无可访问的数据源",
+    },
   },
 } as const;

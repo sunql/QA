@@ -18,15 +18,16 @@ import logging
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.domain.document_index_models import DocumentIndexRun
 from app.domain.document_pipeline_models import (
+    PARSE_STATUS_READY,
     DocumentBlock,
     DocumentEntityRelationCandidate,
     DocumentParseRun,
-    DocumentVersion,
 )
 from app.domain.exceptions import (
     ConflictError,
@@ -38,6 +39,7 @@ from app.domain.exceptions import (
 from app.domain.models import (
     DocumentCatalog,
     DocumentEntityRelation,
+    LlmConfig,
     OntologyClass,
     OntologyMetric,
     OntologyProperty,
@@ -63,6 +65,7 @@ MSG_CANDIDATE_TERMINAL = "关联候选已处于终态 status={status}，不可�
 MSG_STATUS_INVALID = "候选状态非法：{status}（仅 PENDING / ACCEPTED / REJECTED）"
 MSG_BAD_RESPONSE = "关联抽取回复不合法：{detail}"
 MSG_LLM_CALL_FAILED = "关联抽取调用模型失败：{detail}"
+MSG_MODEL_CONFIG_UNUSABLE = "模型配置不可用（config=%s）：%s"
 
 CANDIDATE_STATUS_PENDING = "PENDING"
 CANDIDATE_STATUS_ACCEPTED = "ACCEPTED"
@@ -106,6 +109,63 @@ def _passesWhitelist(
     return False
 
 
+async def _resolveLlmClient(
+    sessionFactory: async_sessionmaker[AsyncSession],
+) -> BaseLlmClient | None:
+    """优先用 DB 里 active 的 ``LlmConfig``（Model Config 页落的加密 key）。
+
+    仓库常规部署把凭据放在 ``LlmConfig``，``createClient(None)`` 只认环境变量
+    ``OPENAI_API_KEY`` —— 只用后者会让 worker 挂点在生产静默失效。逐条尝试
+    active 配置（对齐 ``contract_clause_service._resolveModelAndClient``），
+    全部不可用再回落 ``createClient(None)``（本地/测试注入路径）。
+    """
+    async with sessionFactory() as session:
+        configs = (
+            await session.execute(
+                select(LlmConfig)
+                .where(LlmConfig.is_active.is_(True))
+                .order_by(LlmConfig.id)
+            )
+        ).scalars().all()
+    for config in configs:
+        try:
+            client = createClient(config)
+        except Exception as exc:  # noqa: BLE001 - 单条配置坏 ⇒ 尝试下一条
+            logger.warning(MSG_MODEL_CONFIG_UNUSABLE, config.id, exc)
+            continue
+        if client is not None:
+            return client
+    return createClient(None)
+
+
+async def _resolvePublishedParseRun(
+    session: AsyncSession, catalog: DocumentCatalog
+) -> DocumentParseRun | None:
+    """定位「发布版本」对应的**单一** parse run（防跨 run 混块）。
+
+    发布批次指针优先（``published_index_run_id``）；存量目录没有批次指针时，
+    回落到该发布版本**最新**的 READY run —— 同一版本重试/REINDEX 会留下多个
+    READY run，按 version_id 直接 join 会把新旧 run 的块混在一起。
+    """
+    if catalog.published_index_run_id is not None:
+        indexRun = await session.get(
+            DocumentIndexRun, catalog.published_index_run_id
+        )
+        if indexRun is not None and indexRun.parse_run_id:
+            return await session.get(DocumentParseRun, indexRun.parse_run_id)
+    return (
+        await session.execute(
+            select(DocumentParseRun)
+            .where(
+                DocumentParseRun.version_id == catalog.published_version_id,
+                DocumentParseRun.quality_status == PARSE_STATUS_READY,
+            )
+            .order_by(DocumentParseRun.id.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+
+
 async def _loadExtractionContext(
     session: AsyncSession, catalogId: int
 ) -> tuple[DocumentCatalog | None, list[str], set[str], set[str], set[str], set[tuple[str, str]]]:
@@ -126,26 +186,20 @@ async def _loadExtractionContext(
     if catalog.published_version_id is None or catalog.ai_context_enabled is not True:
         return catalog, blocks, classNames, metricNames, propKeys, existing
 
-    # 块取数键路径：document_block → document_parse_run → document_version，
-    # 只取**发布版本**的块（避免把未发布草稿的内容当证据）。
-    blocks = list(
-        (
-            await session.execute(
-                select(DocumentBlock.text)
-                .join(
-                    DocumentParseRun,
-                    DocumentParseRun.id == DocumentBlock.parse_run_id,
+    # 块只取**发布批次指向的单一 parse run**（对齐条款抽取）：同一版本重试/
+    # REINDEX 会留多个 READY run，按 version_id join 会跨 run 且可能只取旧 run。
+    parseRun = await _resolvePublishedParseRun(session, catalog)
+    if parseRun is not None:
+        blocks = list(
+            (
+                await session.execute(
+                    select(DocumentBlock.text)
+                    .where(DocumentBlock.parse_run_id == parseRun.id)
+                    .order_by(DocumentBlock.block_no)
+                    .limit(MAX_BLOCKS)
                 )
-                .join(
-                    DocumentVersion,
-                    DocumentVersion.id == DocumentParseRun.version_id,
-                )
-                .where(DocumentVersion.id == catalog.published_version_id)
-                .order_by(DocumentBlock.id)
-                .limit(MAX_BLOCKS)
-            )
-        ).scalars().all()
-    )
+            ).scalars().all()
+        )
     classNames = set(
         (
             await session.execute(
@@ -287,7 +341,7 @@ async def extractAndRouteRelations(
 ) -> dict[str, int]:
     """对一篇已发布文档抽取「讲哪些本体对象」并按置信度分流。"""
     if llmClient is None:
-        llmClient = createClient(None)
+        llmClient = await _resolveLlmClient(sessionFactory)
     if llmClient is None:
         raise LLMUnavailableError(MSG_CLIENT_UNAVAILABLE)
 
@@ -362,14 +416,9 @@ async def runRelationExtractionGuarded(
 ) -> dict[str, int] | None:
     """worker 守卫版：吞全部异常记 warning 返回 None（发布是主流程，抽取是增值）。"""
     try:
-        llmClient = createClient(None)
-        if llmClient is None:
-            logger.warning("关联抽取跳过：LLM 客户端不可用 catalogId=%s", catalogId)
-            return None
         return await extractAndRouteRelations(
             sessionFactory,
             catalogId=catalogId,
-            llmClient=llmClient,
             extractedBy="document-worker",
         )
     except Exception as exc:  # noqa: BLE001 - 守卫边界：失败只观测不传播
@@ -453,9 +502,28 @@ async def reviewRelationCandidate(
                     "候选 %s 转正时关联已存在，按幂等接受处理", candidateId
                 )
 
-    candidate.status = newStatus
-    candidate.reviewed_by = reviewerId
-    candidate.reviewed_time = datetime.now(UTC)
+    # CAS 终态保护：上面的 ``with_for_update`` 行锁会被 createRelation 的
+    # 内部 commit 释放 ⇒ 并发复核可能互相覆盖。用「仅 PENDING 才更新」的
+    # 条件 UPDATE 作为唯一裁决点；rowcount=0 ⇒ 另一个复核者已先落终态。
+    result = await session.execute(
+        update(DocumentEntityRelationCandidate)
+        .where(
+            DocumentEntityRelationCandidate.id == candidateId,
+            DocumentEntityRelationCandidate.status == CANDIDATE_STATUS_PENDING,
+        )
+        .values(
+            status=newStatus,
+            reviewed_by=reviewerId,
+            reviewed_time=datetime.now(UTC),
+        )
+        .execution_options(synchronize_session=False)
+    )
+    if result.rowcount != 1:
+        await session.rollback()
+        current = await session.get(DocumentEntityRelationCandidate, candidateId)
+        status = current.status if current is not None else "UNKNOWN"
+        raise ConflictError(MSG_CANDIDATE_TERMINAL.format(status=status))
+
     await session.commit()
     await session.refresh(candidate)
     return candidate

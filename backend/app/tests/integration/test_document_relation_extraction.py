@@ -15,6 +15,7 @@ from app.domain.document_pipeline_models import (
 from app.domain.models import (
     DocumentCatalog,
     DocumentEntityRelation,
+    LlmConfig,
     OntologyClass,
     OntologyMetric,
 )
@@ -22,20 +23,30 @@ from app.domain.models import (
 AUTH = {"X-User-Id": "admin", "X-User-Roles": "admin"}
 
 
+_DEFAULT_CONTENT = (
+    '{"relations": ['
+    '{"entityType": "ONTOLOGY_CLASS", "entityKey": "DIM_SUPPLIER", '
+    '"relationType": "CONTRACT", "confidence": 0.95, "reason": "围绕供应商"}, '
+    '{"entityType": "ONTOLOGY_METRIC", "entityKey": "到货及时率", '
+    '"relationType": "SOP", "confidence": 0.60, "reason": "提到口径"}]}'
+)
+
+
 class _FakeClient:
-    """假 LLM：返回固定抽取结果（一条高置信 + 一条低置信）。"""
+    """假 LLM：默认返回一条高置信 + 一条低置信；可注入自定义回复。"""
+
+    def __init__(self, content: str = _DEFAULT_CONTENT) -> None:
+        self._content = content
+        self.calls = []
 
     async def complete(
         self, messages, *, model=None, temperature=None, maxTokens=None, **kwargs
     ):
         from app.infrastructure.llm.base_client import LlmResponse
 
+        self.calls.append(messages)
         return LlmResponse(
-            content='{"relations": ['
-            '{"entityType": "ONTOLOGY_CLASS", "entityKey": "DIM_SUPPLIER", '
-            '"relationType": "CONTRACT", "confidence": 0.95, "reason": "围绕供应商"}, '
-            '{"entityType": "ONTOLOGY_METRIC", "entityKey": "到货及时率", '
-            '"relationType": "SOP", "confidence": 0.60, "reason": "提到口径"}]}',
+            content=self._content,
             modelName="fake",
             promptTokens=10,
             completionTokens=20,
@@ -193,6 +204,16 @@ async def test_extraction_skips_when_already_related(
     assert resp.status_code == 200, resp.text
     assert resp.json()["skipped"] >= 1
 
+    # 待复核行也不得被重复插入（部分唯一索引 uq_doc_rel_candidate_pending）。
+    candidates = (
+        await dbSession.execute(
+            select(DocumentEntityRelationCandidate).where(
+                DocumentEntityRelationCandidate.document_id == "DOC-T3"
+            )
+        )
+    ).scalars().all()
+    assert len(candidates) == 1
+
 
 async def test_reject_marks_terminal_and_blocks_rereview(
     client: AsyncClient, dbSession
@@ -233,6 +254,157 @@ async def test_reject_marks_terminal_and_blocks_rereview(
         json={"accept": True},
     )
     assert again.status_code == 409, again.text
+
+
+async def test_non_whitelisted_key_is_dropped(
+    client: AsyncClient, dbSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """白名单负例：LLM 编造的类名即使高置信也不得落库（auto/pending 均为 0）。"""
+    import app.services.document_relation_extraction_service as serviceModule
+
+    monkeypatch.setattr(
+        serviceModule,
+        "createClient",
+        lambda *args, **kwargs: _FakeClient(
+            '{"relations": [{"entityType": "ONTOLOGY_CLASS", '
+            '"entityKey": "NOT_A_CLASS", "relationType": "CONTRACT", '
+            '"confidence": 0.99, "reason": "编造"}]}'
+        ),
+    )
+    await _seedPublishedCatalog(dbSession, catalogId=6)
+
+    resp = await client.post(
+        "/api/v1/document-relations-review/extract?catalogId=6",
+        headers=AUTH,
+        json={},
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json() == {"auto": 0, "pending": 0, "skipped": 0}
+
+    assert (
+        await dbSession.execute(
+            select(DocumentEntityRelation).where(
+                DocumentEntityRelation.document_id == "DOC-T6"
+            )
+        )
+    ).scalars().all() == []
+    assert (
+        await dbSession.execute(
+            select(DocumentEntityRelationCandidate).where(
+                DocumentEntityRelationCandidate.document_id == "DOC-T6"
+            )
+        )
+    ).scalars().all() == []
+
+
+async def test_resolves_client_from_active_db_model_config(
+    client: AsyncClient, dbSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """I1：凭据在 DB LlmConfig（生产常规部署）时也必须能解析出客户端。"""
+    import app.services.document_relation_extraction_service as serviceModule
+
+    seenConfigs: list[object] = []
+
+    def fakeCreate(config=None, **kwargs):
+        seenConfigs.append(config)
+        return _FakeClient()
+
+    monkeypatch.setattr(serviceModule, "createClient", fakeCreate)
+    await _seedPublishedCatalog(dbSession, catalogId=9)
+    dbSession.add(
+        LlmConfig(
+            model_name="relation-test-model",
+            provider="OPENAI",
+            api_key_encrypted="encrypted-key",
+            is_active=True,
+        )
+    )
+    await dbSession.commit()
+
+    resp = await client.post(
+        "/api/v1/document-relations-review/extract?catalogId=9",
+        headers=AUTH,
+        json={},
+    )
+    assert resp.status_code == 200, resp.text
+    # 首个 createClient 调用必须拿的是 DB 行，而不是 None（环境变量兜底）。
+    assert seenConfigs and seenConfigs[0] is not None
+    assert getattr(seenConfigs[0], "model_name", None) == "relation-test-model"
+
+
+async def test_blocks_come_from_latest_ready_parse_run(
+    client: AsyncClient, dbSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """同一 version 有多个 READY run ⇒ 只喂**最新 run** 的块，不跨 run 混块。"""
+    import app.services.document_relation_extraction_service as serviceModule
+
+    fake = _FakeClient()
+    monkeypatch.setattr(
+        serviceModule, "createClient", lambda *args, **kwargs: fake
+    )
+    await _seedPublishedCatalog(dbSession, catalogId=8)
+
+    # 追加一次重试 run（run_no=2），块文本与首个 run 完全不同。
+    versionId = (
+        await dbSession.execute(
+            select(DocumentParseRun.version_id).where(DocumentParseRun.run_no == 1)
+        )
+    ).scalar_one()
+    retryRun = DocumentParseRun(
+        version_id=versionId,
+        run_no=2,
+        parser_name="test-parser",
+        parser_config_hash="cfg-hash-2",
+        quality_status="READY",
+    )
+    dbSession.add(retryRun)
+    await dbSession.flush()
+    dbSession.add(
+        DocumentBlock(
+            parse_run_id=retryRun.id,
+            block_no=1,
+            block_id="b_2_0001",
+            block_type="text",
+            text="NEWEST-RUN-ONLY-TEXT",
+            original_text="NEWEST-RUN-ONLY-TEXT",
+        )
+    )
+    await dbSession.commit()
+
+    resp = await client.post(
+        "/api/v1/document-relations-review/extract?catalogId=8",
+        headers=AUTH,
+        json={},
+    )
+    assert resp.status_code == 200, resp.text
+
+    joined = "\n".join(message.content for message in fake.calls[0])
+    assert "NEWEST-RUN-ONLY-TEXT" in joined
+    assert "本文件围绕 DIM_SUPPLIER" not in joined  # 旧 run 的块不得混入
+
+
+async def test_extraction_skips_ai_context_disabled(
+    client: AsyncClient, dbSession
+) -> None:
+    """AI 上下文关闭 ⇒ 抽取跳过（数据出境闸）。"""
+    await _seedPublishedCatalog(dbSession, catalogId=7)
+    catalog = await dbSession.get(DocumentCatalog, 7)
+    catalog.ai_context_enabled = False
+    await dbSession.commit()
+
+    resp = await client.post(
+        "/api/v1/document-relations-review/extract?catalogId=7",
+        headers=AUTH,
+        json={},
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json() == {"auto": 0, "pending": 0, "skipped": 0}
+    assert (
+        await dbSession.execute(select(DocumentEntityRelation))
+    ).scalars().all() == []
+    assert (
+        await dbSession.execute(select(DocumentEntityRelationCandidate))
+    ).scalars().all() == []
 
 
 async def test_extraction_skips_unpublished_catalog(

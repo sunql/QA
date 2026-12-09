@@ -173,7 +173,11 @@ def normalizeGrantSet(grants: Iterable[str | None]) -> tuple[frozenset[str], boo
 ### 6.2 SQL 表抽取（`extractReferencedTables(sql, dialect) -> frozenset[str]`）
 
 - `sqlglot.parse_one(sql, read=dialect)` → `find_all(exp.Table)`；
-- **排除** CTE 名：`with` 别名集合从 `exp.CTE.alias` 收集，同名 `exp.Table` 跳过；
+- **排除** CTE 名（**作用域 + 引号感知**）：只跳过在该位置**确实可见**的 CTE 引用
+  —— 非递归 CTE 在自身 body 内不可见（同名引用是真实表）；CTE body 内可见「更早
+  定义的别名」（`WITH RECURSIVE` 另含自身），主查询可见全部别名；未引号标识符按
+  方言折叠（PG/MySQL→小写、Oracle→大写），带引号保留原样。**无法证明是 CTE 的
+  引用一律保留**（宁可误拒不可漏放；空集不得由误排产生 ⇒ 授权绕过）；
 - 三段式 `db.schema.table` 取 `schema.table` 两段参与归一（`db` 段不参与，因 Oracle 无跨库）；
 - 解析失败（方言不支持）⇒ **fail-closed**：抛 `TableAclUnavailable`（不得放行）；
 - 方言映射：`data_source.type` → sqlglot `read`（oracle/mysql/postgres 已有 `nl2sql_dialects.py` 可参考）。

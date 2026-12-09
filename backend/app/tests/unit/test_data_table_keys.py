@@ -79,6 +79,24 @@ def test_normalize_matches_schema_table_index_key_shape() -> None:
             f"限定名 {qualifiedName!r} 归一后 {normalized!r} 不在裸名 key 集合中"
         )
 
+    # 反向：由原始 schema 行经归一得到的裸名集合，必须与索引的裸名 key 集合相等
+    # （spec §6.1「key 集合互相包含」）。缺这一向只钉住「索引 → 归一」，钉不住
+    # 「schema_data 里有、索引却没登记」的偏移。
+    normalizedFromRows = {
+        name
+        for row in schemaData
+        if (name := normalizeTableName(row.get("table_name"))) is not None
+    }
+    assert normalizedFromRows == index.bareNames
+
+    for row in schemaData:
+        owner = row.get("owner")
+        tableName = row.get("table_name")
+        if not owner or not tableName:
+            continue
+        # owner 限定名与裸名归一后必须一致（限定名只影响索引 key，不改变表身份）
+        assert normalizeTableName(f"{owner}.{tableName}") == normalizeTableName(tableName)
+
 
 # ---------------------------------------------------------------------------
 # normalizeGrantSet
@@ -117,6 +135,61 @@ def test_normalize_grant_set_skips_dirty_values() -> None:
 def test_extract_referenced_tables_excludes_cte_and_alias() -> None:
     sql = "WITH x AS (SELECT * FROM PORDER) SELECT * FROM x JOIN BPSUPPLIER s ON s.id = x.sid"
     assert extractReferencedTables(sql, 'oracle') == frozenset({'PORDER', 'BPSUPPLIER'})
+
+
+# --- CTE 作用域 / 引号感知（授权绕过回归：真实表绝不能被误排成空集） ---
+
+
+def test_extract_keeps_real_table_in_non_recursive_cte_self_reference() -> None:
+    """PG 非递归 CTE 在自身 body 内不可见 ⇒ 内层同名引用是**真实表**。
+
+    若按全局别名排除，两处同名节点都会被跳过 ⇒ 空集 ⇒ 守卫 ``referenced ⊆ granted``
+    恒真 ⇒ 未授权读取真实表被放行。这是本组用例存在的理由。
+    """
+    sql = (
+        "WITH menu_config AS (SELECT count(*) AS c FROM menu_config) "
+        "SELECT * FROM menu_config"
+    )
+    assert extractReferencedTables(sql, 'postgres') == frozenset({'MENU_CONFIG'})
+
+
+def test_extract_keeps_real_table_when_quoted_cte_case_differs() -> None:
+    """带引号 ``"MENU_CONFIG"`` 与未引号 ``menu_config`` 在 PG 上不同名。
+
+    CTE 名是大写（带引号），外层未引号引用折叠成小写 ⇒ 后者解析到真实表。
+    """
+    sql = 'WITH "MENU_CONFIG" AS (SELECT 1 AS id) SELECT count(*) FROM menu_config'
+    assert extractReferencedTables(sql, 'postgres') == frozenset({'MENU_CONFIG'})
+
+
+def test_extract_excludes_cte_matching_quoted_lower_case_alias() -> None:
+    """对照用例：带引号的小写 CTE 名与未引号引用**确实**同名 ⇒ 应排除。"""
+    sql = 'WITH "menu_config" AS (SELECT 1 AS id) SELECT count(*) FROM menu_config'
+    assert extractReferencedTables(sql, 'postgres') == frozenset()
+
+
+def test_extract_handles_multi_cte_order_and_nesting() -> None:
+    """多 CTE：后定义的 body 可见先定义的别名；主查询可见全部别名。"""
+    sql = (
+        "WITH a AS (SELECT * FROM PORDER), "
+        "b AS (SELECT * FROM a JOIN BPSUPPLIER s ON s.id = a.id) "
+        "SELECT * FROM b JOIN COMPONENT c ON c.id = b.id"
+    )
+    assert extractReferencedTables(sql, 'postgres') == frozenset(
+        {'PORDER', 'BPSUPPLIER', 'COMPONENT'}
+    )
+
+
+def test_extract_shadowing_cte_keeps_real_table_in_its_body() -> None:
+    """CTE 遮蔽真实表：body 内的引用是真表，外层的同名引用才是 CTE。"""
+    sql = "WITH PORDER AS (SELECT * FROM PORDERQ) SELECT * FROM PORDER"
+    assert extractReferencedTables(sql, 'postgres') == frozenset({'PORDERQ'})
+
+
+def test_extract_recursive_cte_self_reference_is_cte_not_table() -> None:
+    """``WITH RECURSIVE`` 的自身引用是 CTE（可见），不应产出真实表。"""
+    sql = "WITH RECURSIVE x AS (SELECT 1 AS n UNION ALL SELECT n + 1 FROM x) SELECT * FROM x"
+    assert extractReferencedTables(sql, 'postgres') == frozenset()
 
 
 def test_extract_referenced_tables_parses_three_part() -> None:

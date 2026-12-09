@@ -8,9 +8,17 @@
 ``extractReferencedTables`` 是执行层表级守卫（Task 3）的输入：
 
 - ``sqlglot.parse_one(sql, read=dialect)`` → ``find_all(exp.Table)``；
-- **CTE 别名排除**：``WITH x AS (...)`` 里的 ``x`` 不是表，从 ``exp.CTE.alias``
-  收集后跳过**无 schema/catalog 限定**的同名 ``exp.Table``（带限定的同名节点
-  仍是真实表，不得误排）；
+- **CTE 别名排除（作用域 + 引号感知）**：只跳过**在该位置确实可见**的 CTE 引用。
+  ⚠️ 绝不全局收集别名后按 ``.upper()`` 一刀切 —— 那会把「同名真实表」也排掉：
+  - ``WITH menu_config AS (SELECT * FROM menu_config) SELECT * FROM menu_config``：
+    PG 非递归 CTE 在其自身 body 内**不可见** ⇒ body 内的 ``menu_config`` 是真实表，
+    外层才是 CTE；全局排除会返回空集 ⇒ 守卫误放行（授权绕过）。
+  - ``WITH "MENU_CONFIG" AS (...) SELECT * FROM menu_config``：PG 未加引号标识符
+    折叠为小写，与带引号的大写 CTE 不同名 ⇒ 外层引用是真实表。
+  - 规则：CTE body 内可见 = 外层可见 ∪ 本条 WITH 中**更早**定义的别名（递归
+    ``WITH RECURSIVE`` 额外含自身）；主查询可见 = 外层可见 ∪ 全部别名。比较按
+    方言折叠（PG/MySQL 未引号→小写、Oracle→大写；带引号保留原样）。
+  - **保守兜底**：无法证明是 CTE 引用的一律**保留**在抽取集合（宁可误拒，不可漏放）。
 - **三段式** ``db.schema.table`` 取 ``schema.table`` 两段参与归一（``db`` 段不参与，
   因 Oracle 无跨库；归一取最后一段，故结果为裸表名）；
 - **解析失败 / 方言不支持 ⇒ fail-closed**：抛 ``TableAclUnavailable``。绝不返回
@@ -88,6 +96,95 @@ def _sqlglotRead(dialect: str) -> str:
     return read
 
 
+def _foldUnquoted(name: str, read: str) -> str:
+    """未加引号标识符按方言折叠成 DB 实际解析的名字。
+
+    PG/MySQL：未引号标识符折叠为小写；Oracle：折叠为大写。带引号标识符保留原样
+    （见 ``_identifierKey``），因此 ``"MENU_CONFIG"`` 与未引号 ``menu_config``
+    在 PG 上是**不同**的名字（前者是 CTE，后者是真实表）。
+    """
+    return name.upper() if read == "oracle" else name.lower()
+
+
+def _identifierKey(identifier: exp.Expression | None, read: str) -> str | None:
+    """标识符 → 大小写/引号感知的比较键；非 Identifier 返回 None（保守保留）。"""
+    if not isinstance(identifier, exp.Identifier):
+        return None
+    if identifier.quoted:
+        return identifier.name
+    return _foldUnquoted(identifier.name, read)
+
+
+def _cteAliasKey(cte: exp.CTE, read: str) -> str | None:
+    alias = cte.args.get("alias")
+    return _identifierKey(getattr(alias, "this", None), read)
+
+
+def _recordTable(
+    table: exp.Table,
+    visibleCteKeys: frozenset[str],
+    read: str,
+    referenced: set[str],
+) -> None:
+    """记录一个 ``exp.Table``；只有**证明确属可见 CTE 引用**时才排除。
+
+    带 schema/catalog 限定的引用不可能是 CTE（CTE 名不可限定）⇒ 一定是真实表。
+    无限定但无法证明是 CTE（引号/大小写不匹配、别名不在当前作用域）⇒ 保守保留。
+    """
+    name = table.name
+    if not name:
+        return
+    if not table.db and not table.catalog:
+        key = _identifierKey(table.this, read)
+        if key is not None and key in visibleCteKeys:
+            return  # 该位置可见的 CTE 引用，不是真实表
+    rawName = f"{table.db}.{name}" if table.db else name
+    normalized = normalizeTableName(rawName)
+    if normalized is not None:
+        referenced.add(normalized)
+
+
+def _collectReferenced(
+    node: exp.Expression,
+    visibleCteKeys: frozenset[str],
+    read: str,
+    referenced: set[str],
+) -> None:
+    """按作用域递归遍历 AST，收集真实表引用。
+
+    CTE 可见性规则（与 PG/Oracle/MySQL 一致）：
+    - CTE **body** 内：外层可见 + 本 WITH 中**更早**定义的别名；
+      ``WITH RECURSIVE`` 额外含自身（否则非递归 CTE 在自身 body 内不可见，
+      同名引用是真实表 —— 这正是必须按作用域排除的原因）；
+    - **主查询**内：外层可见 + 本 WITH 的全部别名；
+    - 子查询/嵌套查询继承所在作用域的可见集。
+    """
+    withNode = node.args.get("with_") or node.args.get("with")
+    if isinstance(withNode, exp.With):
+        ctes = [item for item in withNode.expressions if isinstance(item, exp.CTE)]
+        isRecursive = bool(withNode.args.get("recursive"))
+        earlierKeys: set[str] = set()
+        for cte in ctes:
+            bodyVisible = visibleCteKeys | earlierKeys
+            aliasKey = _cteAliasKey(cte, read)
+            if isRecursive and aliasKey is not None:
+                bodyVisible = bodyVisible | {aliasKey}
+            _collectReferenced(cte.this, frozenset(bodyVisible), read, referenced)
+            if aliasKey is not None:
+                earlierKeys.add(aliasKey)
+        mainVisible = frozenset(visibleCteKeys | earlierKeys)
+        for child in node.iter_expressions():
+            if child is withNode:
+                continue
+            _collectReferenced(child, mainVisible, read, referenced)
+        return
+    if isinstance(node, exp.Table):
+        _recordTable(node, visibleCteKeys, read, referenced)
+        return
+    for child in node.iter_expressions():
+        _collectReferenced(child, visibleCteKeys, read, referenced)
+
+
 def extractReferencedTables(sql: str, dialect: str) -> frozenset[str]:
     """抽取 SQL 引用的业务表（归一后的裸名大写集合）。
 
@@ -107,22 +204,6 @@ def extractReferencedTables(sql: str, dialect: str) -> frozenset[str]:
             f"SQL 无法按 {read} 方言解析，拒绝表权限判定（fail-closed）"
         ) from exc
 
-    cteNames = {
-        cte.alias.upper()
-        for cte in expression.find_all(exp.CTE)
-        if cte.alias
-    }
-
     referenced: set[str] = set()
-    for table in expression.find_all(exp.Table):
-        name = table.name
-        if not name:
-            continue
-        # 无 schema/catalog 限定且与 CTE 别名同名 ⇒ 这是对 CTE 的引用，不是表。
-        if not table.db and not table.catalog and name.upper() in cteNames:
-            continue
-        rawName = f"{table.db}.{name}" if table.db else name
-        normalized = normalizeTableName(rawName)
-        if normalized is not None:
-            referenced.add(normalized)
+    _collectReferenced(expression, frozenset(), read, referenced)
     return frozenset(referenced)

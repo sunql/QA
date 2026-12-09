@@ -12,6 +12,17 @@ frontend/dist/
 frontend/node_modules/
 frontend/coverage/
 
+# ===== backend 侧的 node_modules（2026-12-09 加）=====
+# backend/package.json 有一个 @deepseek-ai/dsh 依赖 ⇒ `npm i` 会在
+# backend/node_modules 生成 343M。它是 **未跟踪**目录（.gitignore 挡），
+# 但照样进 build context ⇒ Dockerfile.backend 的 `COPY backend/ ./`
+# 把它烤进 /app/node_modules ⇒ 镜像凭空多 343M（1727M → 2144M 实测）。
+# ⚠️ 为什么之前没暴露：历史发版都在**干净 worktree** 里构建（那里没有这个
+#    未跟踪目录）。在**主仓工作区**构建就会中招 ⇒ 体积暴涨 + 镜像里塞进
+#    一份无关的 Node 依赖树。
+backend/node_modules/
+node_modules/
+
 # ===== git / IDE =====
 .git/
 .idea/

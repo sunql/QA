@@ -147,6 +147,29 @@ class PermissionDeniedError(DomainError):
     """
 
 
+class TableAccessDenied(PermissionDeniedError):
+    """SQL 引用了未授权的业务表（表级数据权限，spec §15）。
+
+    继承 ``PermissionDeniedError`` ⇒ ``statusForError`` 恒映射 **403**。
+    ``details`` 携带 ``code=TABLE_ACCESS_DENIED`` / ``datasourceId`` / 表名列表，
+    便于前端按错误码分流与排障；**不含** SQL 原文（避免把查询内容回显给无权方）。
+    """
+
+    def __init__(
+        self, message: str, *, datasourceId: int, tables: list[str]
+    ) -> None:
+        self.datasourceId = datasourceId
+        self.tables = tuple(tables)
+        super().__init__(
+            message,
+            details={
+                "code": "TABLE_ACCESS_DENIED",
+                "datasourceId": datasourceId,
+                "tables": list(self.tables),
+            },
+        )
+
+
 class AuthFailedError(DomainError):
     """登录 / 认证失败（feat-user-auth，2026-09-20）。
 

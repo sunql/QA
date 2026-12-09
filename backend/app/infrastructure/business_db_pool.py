@@ -442,6 +442,23 @@ def _recordEvidenceAfterSuccess(func):
     return wrapper
 
 
+async def _assertTableAccessPreflight(datasourceId: int | None, sql: str) -> None:
+    """执行层表级 ACL 唯一接线点（spec §7.4）。
+
+    **本地 import**（而非模块顶）：``data_access_guard`` → ``datasource_service``
+    → ``business_db_pool`` 是现存的导入环，顶层 import 会在部分加载顺序下炸。
+    运行时两者均已就绪，无环风险。
+
+    守卫自身按 ``RequestScope`` 判定：system 直接返回（不建元数据库会话），
+    scope 缺失 ⇒ ``TableAclUnavailable``（503 fail-closed），user 才读库校验。
+    """
+    from app.services.data_access_guard import assertTablesAllowed
+
+    await assertTablesAllowed(
+        session=None, datasourceId=datasourceId, sql=sql
+    )
+
+
 def _effectiveRowLimit(maxRows: int | None) -> int:
     """显式 maxRows 与 QUERY_ROW_LIMIT 取更小正数；都为 0/None ⇒ 不限行。"""
     configured = getSettings().queryRowLimit
@@ -559,6 +576,8 @@ class _SqlaAdapter:
     async def execute_read_only(
         self, sql: str, *, maxRows: int | None = None
     ) -> list[dict[str, Any]]:
+        # 唯一安全边界：执行任何业务 SQL 前先做表级 ACL（fail-closed）。
+        await _assertTableAccessPreflight(self.datasourceId, sql)
         _assert_read_only(sql)
         # limit <= 0 视为取消行数上限。注意：不能依赖 fetchmany(None)=全部行——
         # 该假设仅对 asyncpg 成立，aiomysql 的 fetchmany(None) 按 cursor.arraysize（默认 1）
@@ -639,6 +658,8 @@ class _OracleAdapter:
     async def execute_read_only(
         self, sql: str, *, maxRows: int | None = None
     ) -> list[dict[str, Any]]:
+        # 唯一安全边界：执行任何业务 SQL 前先做表级 ACL（fail-closed）。
+        await _assertTableAccessPreflight(self.datasourceId, sql)
         _assert_read_only(sql)
         # 执行前兜底：剥离语句尾部 `;`（Oracle 拒收 ⇒ ORA-00933）。对无尾分号的 SQL 是 no-op。
         sql = _strip_trailing_semicolon(sql)

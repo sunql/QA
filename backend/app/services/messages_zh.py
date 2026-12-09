@@ -361,6 +361,17 @@ MSG_DATASOURCE_INACTIVE = "数据源 {id} 已停用，不可用于查询；请�
 # L0 数据源可见性（2026-12-09 批 P0，设计 §8.2/§15）：不可见 ⇒ 403。
 # 刻意**不回显** visible_roles 等内部状态（防枚举侧信道，与 acl_service 同口径）。
 MSG_DATASOURCE_ACCESS_DENIED = "无权访问该数据源：当前账号的角色不在该数据源的可见角色范围内。"
+# 表级数据权限（2026-12-09 批 P2，设计 §7/§15）：执行层守卫文案。
+MSG_TABLE_ACCESS_DENIED = (
+    "无权访问数据源 {datasourceId} 中的表：{tables}。"
+    "请联系管理员授予对应表的访问权限。"
+)
+MSG_TABLE_ACL_UNAVAILABLE = (
+    "表级权限判定不可用（{reason}），已拒绝执行（fail-closed）。"
+)
+MSG_TABLE_ACL_SCOPE_MISSING = (
+    "当前执行缺少数据访问身份（RequestScope），已拒绝执行（fail-closed）。"
+)
 MSG_DATASOURCE_TYPE_UNKNOWN = (
     "数据源「{name}」的类型「{type}」无法识别，已拒绝生成 SQL。"
     "请编辑该数据源重新保存（支持：mysql / postgresql / oracle），或联系管理员修正。"

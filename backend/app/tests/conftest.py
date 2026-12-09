@@ -90,6 +90,33 @@ _FORBIDDEN_ORACLE_ATTEMPTS = {"count": 0}
 
 
 @pytest.fixture(autouse=True)
+def _defaultSystemRequestScope() -> Iterator[None]:
+    """测试默认给出**显式 system** ``RequestScope``（P2 执行层守卫兼容方案）。
+
+    为什么需要：``execute_read_only`` 的两个实现体现在首行调
+    ``assertTablesAllowed``；既有大量 SQL 路径测试（``_SqlaAdapter`` /
+    ``_OracleAdapter`` 真实类、KPI Tier A、evidence hook 等）**没有用户身份**
+    ⇒ 守卫会按设计 fail-closed（scope 缺失 ⇒ 503）把无关用例全部打红。
+
+    兼容方案是**测试入口显式声明 system**（spec §7.1「测试：fixture 显式 set，
+    禁止默认值放行」）——而不是在生产路径放行：生产代码的默认值是 ``None``
+    （见 ``request_scope.py``），HTTP/作业入口必须自行 set。想验证 fail-closed
+    的用例在用例内 ``setScope(None)`` 即可；想验证 user 语义的用例显式
+    ``RequestScope(scope_kind="user", ...)``。
+
+    ⚠️ 测作用域原语本身的模块（``test_request_scope.py``）用同名 fixture
+    覆盖本 fixture，以保留 ContextVar 的真实默认值（None）。
+    """
+    from app.infrastructure.request_scope import RequestScope, resetScope, setScope
+
+    token = setScope(RequestScope(scope_kind="system"))
+    try:
+        yield
+    finally:
+        resetScope(token)
+
+
+@pytest.fixture(autouse=True)
 def assertNoForbiddenOracleAttempt() -> Iterator[None]:
     """测试**结束后**断言没有发生过真实 Oracle 连接尝试。
 

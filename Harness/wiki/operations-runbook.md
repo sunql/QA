@@ -864,12 +864,15 @@ fi
 
 **变更**：[2026-12-08-ontology-driven-knowledge-nl2sql](../changes/2026-12-08-ontology-driven-knowledge-nl2sql/summary.md)
 
-回答问题时可选注入「与命中本体对象关联的文档口径」。两个开关**默认都关**；都关时**文档依据路径不注入任何块**（可随时回滚）。注意：G4（本体类 `description` / 指标 `filter_expression` / `time_grain` / `time_column`）**没有开关**，生产本体有数据时 schema/契约块会变化，因此不能表述为「prompt 逐字不变」。开关用 `os.environ` 读取，改完必须重启后端容器才生效。
+回答问题时可选注入「与命中本体对象关联的文档口径」。两个注入开关**默认都关**；都关时**文档依据路径不注入任何块**（可随时回滚）。注意：G4（本体类 `description` / 指标 `filter_expression` / `time_grain` / `time_column`）**没有开关**，生产本体有数据时 schema/契约块会变化，因此不能表述为「prompt 逐字不变」。
 
-| 开关 | 阶段 | 影响 | 默认 |
-|---|---|---|---|
-| `CHAT_DOC_CONTEXT` | 答案阶段（解释 / 校验查询结果） | 把文档依据拼进答案 prompt；不改 SQL | 关 |
-| `CHAT_DOC_CONTEXT_SQL` | 计划 + SQL 生成阶段 | 文档口径可影响生成的 SQL（还会触发按召回对象过滤文档） | 关 |
+| 开关 | 读取来源 | 阶段 | 影响 | 默认 |
+|---|---|---|---|---|
+| `CHAT_DOC_CONTEXT` | **环境变量** | 答案阶段（解释 / 校验查询结果） | 把文档依据拼进答案 prompt；不改 SQL | 关 |
+| `CHAT_DOC_CONTEXT_SQL` | **环境变量** | 计划 + SQL 生成阶段 | 文档口径可影响生成的 SQL（还会触发按召回对象过滤文档） | 关 |
+| `DOCUMENT_RELATION_EXTRACT_ENABLED` | **`system_config` 表** | 解析发布后 | 自动关联抽取总开关；关时不调 LLM | 开（行缺失即开） |
+
+前两个用 `os.environ` 读取 ⇒ 改完必须**重启后端容器**才生效；第三个读 DB ⇒ 改完**无需重启**。
 
 ### 灰度顺序（必须按序）
 
@@ -900,12 +903,21 @@ fi
 
 ### 自动关联：怎么关 / 怎么回退
 
-本批**没有全局抽取总开关**（抽取挂在发布后，异常已吞；候选行不参与检索，风险有界）。按需：
+抽取**有一个总开关**：`DOCUMENT_RELATION_EXTRACT_ENABLED`，但它**读 `system_config` 表**（不是环境变量）。行缺失 ⇒ 默认开；值归一后 `!= "false"` 即开 ⇒ **只有字面量 `"false"` 才关**（`"0"` / `"off"` 会被当作开启）。关时**不解析模型、不调 LLM**，直接返回零计数。
+
+```sql
+-- 关闭自动抽取（改完无需重启，下次抽取即生效）
+INSERT INTO system_config (key, value, description, updated_time)
+VALUES ('DOCUMENT_RELATION_EXTRACT_ENABLED', 'false', '本体关联自动抽取总开关', now())
+ON CONFLICT (key) DO UPDATE SET value = 'false', updated_time = now();
+```
+
+其余按需手段：
 
 1. **单文档关闭**：把该文档的 `ai_context_enabled` 关掉（文档 AI 上下文开关）。效果：Worker 跳过抽取、文档检索也排除该文档。
 2. **删除已生效的关联**：`DELETE /api/v1/documents/relations/{relationId}`（先 `GET /api/v1/documents/relations` 查 id）。删除后该文档不再被对象过滤命中。
 3. **清掉待复核**：复核页逐条 REJECTED（终态不可逆）；被否决的三元组后续仍可再次进入候选。
-4. **紧急停用整条增强**：把两个 `CHAT_DOC_*` 开关置 0（注入停止）；抽取本身要停只能回退镜像 / 关文档 AI 上下文。
+4. **紧急停用整条增强**：把两个 `CHAT_DOC_*` 环境开关置 0 并重启后端容器（注入停止）；抽取本身用上面的 `system_config` 开关停。
 
 ### 无判据 / 关联为空时的行为
 

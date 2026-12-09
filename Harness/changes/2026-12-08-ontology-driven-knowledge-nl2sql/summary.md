@@ -92,10 +92,13 @@ DTO（CamelModel，camelCase JSON）：
 
 **状态机**：`PENDING -> ACCEPTED | REJECTED`，终态不可逆（CAS 条件更新 `WHERE status='PENDING'`；并发复核只有一方成功，另一方 409）。
 
-**环境开关契约**（不属于 HTTP API，但影响问答契约）：
+**开关契约**（不属于 HTTP API，但影响问答契约）：
 
-- `CHAT_DOC_CONTEXT`：答案阶段文档注入，默认关。
-- `CHAT_DOC_CONTEXT_SQL`：计划/SQL 阶段文档注入，默认关、独立灰度。
+- `CHAT_DOC_CONTEXT`（**环境变量**，`os.environ` 读取）：答案阶段文档注入，默认关。
+- `CHAT_DOC_CONTEXT_SQL`（**环境变量**，`os.environ` 读取）：计划/SQL 阶段文档注入，默认关、独立灰度。
+- `DOCUMENT_RELATION_EXTRACT_ENABLED`（**`system_config` 表行**，key 名同名）：自动关联抽取总开关，**读表不是读环境变量**；行缺失 ⇒ 默认开（fail-open，与 wiki 注入同款）；值归一后 `!= "false"` 即开 ⇒ 只有字面量 `"false"` 才关。关时**不解析模型、不调 LLM**，直接返回零计数。
+
+⚠️ 前两个开关读 `os.environ` ⇒ 改完必须**重启后端容器**才生效（`docker compose up -d --force-recreate backend`）；第三个读 DB ⇒ 改完**无需重启**（下次抽取即读新值）。
 
 ## 5. 实现要点
 

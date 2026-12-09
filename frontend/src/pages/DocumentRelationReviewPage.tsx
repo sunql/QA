@@ -48,6 +48,10 @@ const HTTP_FORBIDDEN = 403;
 
 const EM_DASH = "—";
 
+/** 各列固定宽度合计（160+150+260+170+110+320+130+170）⇒ 容器窄时横向滚动，
+ *  不让「对象」列被 reason 长文本挤成竖排单字符。 */
+const TABLE_SCROLL_X = 1470;
+
 function formatConfidence(value: number): string {
   return value.toFixed(2);
 }
@@ -119,7 +123,9 @@ export default function DocumentRelationReviewPage() {
     {
       title: t("documentRelationReview.entityKey"),
       dataIndex: "entityKey",
-      render: (value: string) => <Text>{value}</Text>,
+      width: 260,
+      ellipsis: true,
+      render: (value: string) => <Text title={value}>{value}</Text>,
     },
     {
       title: t("documentRelationReview.relationType"),
@@ -139,7 +145,11 @@ export default function DocumentRelationReviewPage() {
     {
       title: t("documentRelationReview.reason"),
       dataIndex: "reason",
-      render: (value: string | null) => value ?? EM_DASH,
+      width: 320,
+      ellipsis: true,
+      render: (value: string | null) => (
+        <span title={value ?? undefined}>{value ?? EM_DASH}</span>
+      ),
     },
     {
       title: t("documentRelationReview.status"),
@@ -223,6 +233,7 @@ export default function DocumentRelationReviewPage() {
         dataSource={rows}
         columns={columns}
         pagination={pagination}
+        scroll={{ x: TABLE_SCROLL_X }}
       />
     </div>
   );

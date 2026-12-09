@@ -225,6 +225,21 @@ def test_extract_referenced_tables_accepts_datasource_type_names() -> None:
     assert extractReferencedTables(sql, 'mysql') == frozenset({'PORDER'})
 
 
+def test_extract_function_sourced_table_fails_closed() -> None:
+    """``dblink(...)`` / ``TABLE(func)`` 是函数式表源，sqlglot 仍给出空表名。
+
+    函数内部可能读取任意真实表 ⇒ 无法证明授权 ⊆ 引用，必须 fail-closed。
+    此前静默跳过会让引用集合为空 ⇒ 守卫恒放行（越权）。
+    """
+    for sql in (
+        "SELECT * FROM dblink('conn', 'select * from PORDER') AS t(a int)",
+        "SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY())",
+        "SELECT * FROM TABLE(dblink('conn', 'select * from PORDER'))",
+    ):
+        with pytest.raises(TableAclUnavailable):
+            extractReferencedTables(sql, 'oracle')
+
+
 def test_extract_referenced_tables_unknown_dialect_fails_closed() -> None:
     with pytest.raises(TableAclUnavailable):
         extractReferencedTables("SELECT * FROM PORDER", 'db2')

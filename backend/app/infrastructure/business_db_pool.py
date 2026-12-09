@@ -658,8 +658,6 @@ class _OracleAdapter:
     async def execute_read_only(
         self, sql: str, *, maxRows: int | None = None
     ) -> list[dict[str, Any]]:
-        # 唯一安全边界：执行任何业务 SQL 前先做表级 ACL（fail-closed）。
-        await _assertTableAccessPreflight(self.datasourceId, sql)
         _assert_read_only(sql)
         # 执行前兜底：剥离语句尾部 `;`（Oracle 拒收 ⇒ ORA-00933）。对无尾分号的 SQL 是 no-op。
         sql = _strip_trailing_semicolon(sql)
@@ -669,6 +667,12 @@ class _OracleAdapter:
         # 执行前兜底：裸 ORDER BY ... DESC 补 NULLS LAST（Oracle DESC 默认 NULLS FIRST，
         # 跨年对比时仅部分年份有数据的行会排到最前）；对已显式写 NULLS 的 SQL 是 no-op。
         sql = _inject_nulls_last(sql)
+        # 唯一安全边界：在**规整后**的 SQL 上抽取引用表。
+        # ⚠️ 顺序不可颠倒（复审 HIGH）：数字开头别名（`AS 2025采购量`，跨年对比
+        # 查询常用）会让 sqlglot 按 oracle 方言解析失败 ⇒ 守卫会误判 503；而三个
+        # 规整函数只改别名/排序/尾分号，**不改变表名引用**，故抽取结果与原始 SQL
+        # 一致，但解析成功率是规整后的更高。
+        await _assertTableAccessPreflight(self.datasourceId, sql)
         # limit <= 0 视为取消行数上限：
         # 注意 oracledb 的 cursor.fetchmany(None) 实际按 cursor.arraysize（默认 100）截行，
         # 不会返回全部剩余行；要真"无限制"必须显式循环 fetchmany 直到耗尽。

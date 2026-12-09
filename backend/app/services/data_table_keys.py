@@ -130,10 +130,17 @@ def _recordTable(
 
     带 schema/catalog 限定的引用不可能是 CTE（CTE 名不可限定）⇒ 一定是真实表。
     无限定但无法证明是 CTE（引号/大小写不匹配、别名不在当前作用域）⇒ 保守保留。
+
+    ⚠️ **空表名 ⇒ fail-closed**（复审 HIGH）：``dblink(...)`` / ``TABLE(func)``
+    这类函数式表源在 sqlglot 里也是 ``exp.Table`` 但 ``name == ""`` ⇒ 无法证明
+    它引用了哪些真实表（函数内部可能读任意表）。此前静默跳过 ⇒ 引用集合为空
+    ⇒ 守卫 ``referenced ⊆ granted`` 恒真 ⇒ 放行越权。宁可误拒，不可漏放。
     """
     name = table.name
     if not name:
-        return
+        raise TableAclUnavailable(
+            "SQL 含无法解析的表引用（函数式/空表名），拒绝表权限判定（fail-closed）"
+        )
     if not table.db and not table.catalog:
         key = _identifierKey(table.this, read)
         if key is not None and key in visibleCteKeys:

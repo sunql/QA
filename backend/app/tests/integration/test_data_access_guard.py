@@ -77,10 +77,11 @@ async def _mkDataSource(
     *,
     tableAclEnabled: bool,
     visibleRoles: str | None = None,
+    dsType: DataSourceType = DataSourceType.POSTGRESQL,
 ) -> DataSource:
     ds = DataSource(
         name=_unique("guard-ds"),
-        type=DataSourceType.POSTGRESQL,
+        type=dsType,
         host="localhost",
         port=5432,
         database_name="qa_metadata_test",
@@ -382,3 +383,86 @@ async def test_execute_read_only_allows_authorized_table_end_to_end(
     finally:
         await business_db_pool.dispose_adapter(ds.id)
     assert rows and "c" in rows[0]
+
+
+# ---------------------------------------------------------------------------
+# Oracle 规整顺序回归（复审 HIGH）：守卫必须在**规整后**的 SQL 上抽取表
+# ---------------------------------------------------------------------------
+
+
+class _FakeOracleCursor:
+    def __init__(self, rows: list) -> None:
+        self._rows = rows
+        self._offset = 0
+        self.description: list[tuple[str]] = [("N",)]
+        self.executed: list[str] = []
+
+    async def execute(self, sql: str) -> None:
+        self.executed.append(sql)
+        self._offset = 0
+
+    async def fetchmany(self, limit: int) -> list:
+        # 必须按 offset 前进：QUERY_ROW_LIMIT=0 时适配器按批循环取，直到空批。
+        batch = self._rows[self._offset : self._offset + limit]
+        self._offset += len(batch)
+        return batch
+
+    def close(self) -> None:
+        return None
+
+
+class _FakeOracleConnection:
+    def __init__(self, rows: list) -> None:
+        self._cursor = _FakeOracleCursor(rows)
+        self.closed = False
+
+    def cursor(self) -> _FakeOracleCursor:
+        return self._cursor
+
+    async def close(self) -> None:
+        self.closed = True
+
+
+async def test_oracle_adapter_regularizes_before_guard_extracts_tables(
+    dbSession: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """数字开头别名（跨年对比常见）在规整前无法被 sqlglot 解析。
+
+    若守卫先于 ``_quote_digit_leading_identifiers`` 运行 ⇒ 误判 503；
+    本用例钉住「规整 → 守卫抽取 → 执行」的顺序：SQL 正常执行且引用表被正确判定。
+    """
+    ds = await _mkDataSource(
+        dbSession, tableAclEnabled=True, dsType=DataSourceType.ORACLE
+    )
+    user, role, _ = await _mkUser(dbSession, roleCode=_unique("analyst"))
+    assert role is not None
+    _grantTables(
+        dbSession, ds, subjectType="ROLE", subjectId=role.id, tables=["PORDERQ"]
+    )
+    await dbSession.commit()
+
+    fakeConn = _FakeOracleConnection([(1,)])
+
+    async def _fakeConnectAsync(**kwargs: Any) -> _FakeOracleConnection:
+        return fakeConn
+
+    monkeypatch.setattr(
+        business_db_pool.oracledb, "connect_async", _fakeConnectAsync
+    )
+    adapter = business_db_pool._OracleAdapter("h", 1521, "svc", "u", "p")
+    adapter.datasourceId = ds.id
+    sql = (
+        "SELECT ITMREF_0, SUM(QTYUOM_0) AS 2025采购量 FROM ZJTH.PORDERQ "
+        "GROUP BY ITMREF_0 ORDER BY ITMREF_0"
+    )
+
+    with _scope(
+        RequestScope(scope_kind="user", user_id=user.id, role_codes=("analyst",))
+    ):
+        rows = await adapter.execute_read_only(sql)
+
+    executed = fakeConn._cursor.executed
+    assert rows == [{"n": 1}]
+    # 守卫放行（未抛 TableAclUnavailable），且真正执行的是**规整后**的 SQL
+    assert any('"2025采购量"' in statement for statement in executed), executed
+    assert any("FROM ZJTH.PORDERQ" in statement for statement in executed), executed

@@ -1032,6 +1032,11 @@ class DataSource(Base, TimestampMixin):
     #: 可见角色（逗号分隔角色码）。**NULL/空 = 全员可见**（向后兼容存量）；
     #: admin 恒看全部（判定时短路，不受本列限制）。
     visible_roles: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    #: 表级数据权限开关（0201）。false（默认）⇒ 完全现行行为；true ⇒ fail-closed，
+    #: 无授权行的用户不能查该源任何表。灰度用，关掉即回滚（无需发版）。
+    table_acl_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=sa.false()
+    )
 
     __table_args__ = (
         UniqueConstraint("name", name="uq_datasource_name"),
@@ -1041,6 +1046,54 @@ class DataSource(Base, TimestampMixin):
 
     def __repr__(self) -> str:
         return f"<DataSource id={self.id} name={self.name} type={self.type}>"
+
+
+class DataPermissionGrant(Base, TimestampMixin):
+    """数据权限授予（多态主体，与 ``PermissionGrant`` 同构）。
+
+    粒度：主体 → 数据源 → 表。``subject_id`` 为对应主体表 PK（无物理 FK，
+    多态引用，service 层校验合法性 —— 与 ``permission_grant`` 同惯例）。
+    ``table_name`` 存**归一后**的大写裸名（见 ``services/data_table_keys.py``）；
+    NULL 表示该数据源**全表**授权。
+
+    ⚠️ PG 的普通 UNIQUE 把 NULL 视为互不相等 ⇒ ``(subject, ds, NULL)`` 可重复
+    插入。故用部分唯一索引 ``uq_data_permission_scope_null`` 补齐全表授权的幂等。
+    """
+
+    __tablename__ = "data_permission_grant"
+
+    id: Mapped[int] = mapped_column(BigIntPk, primary_key=True, autoincrement=True)
+    subject_type: Mapped[str] = mapped_column(String(16), nullable=False)
+    subject_id: Mapped[int] = mapped_column(BigIntFk, nullable=False)
+    datasource_id: Mapped[int] = mapped_column(
+        BigIntFk, ForeignKey("data_source.id", ondelete="CASCADE"), nullable=False
+    )
+    table_name: Mapped[str | None] = mapped_column(String(128), nullable=True)
+
+    __table_args__ = (
+        UniqueConstraint(
+            "subject_type", "subject_id", "datasource_id", "table_name",
+            name="uq_data_permission_scope",
+        ),
+        Index(
+            "uq_data_permission_scope_null",
+            "subject_type", "subject_id", "datasource_id",
+            unique=True,
+            postgresql_where=sa_text("table_name IS NULL"),
+        ),
+        CheckConstraint(
+            "subject_type IN ('USER', 'ROLE', 'ORGANIZATION')",
+            name="ck_data_permission_subject_type",
+        ),
+        Index("ix_data_permission_ds", "datasource_id"),
+    )
+
+    def __repr__(self) -> str:  # pragma: no cover
+        return (
+            f"<DataPermissionGrant id={self.id} "
+            f"{self.subject_type}:{self.subject_id} ds={self.datasource_id} "
+            f"table={self.table_name!r}>"
+        )
 
 
 # =============================================================================

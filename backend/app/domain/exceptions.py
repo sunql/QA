@@ -98,6 +98,15 @@ class DataSourceError(DomainError):
     """数据源连接或执行失败。"""
 
 
+class TableAclUnavailable(DomainError):
+    """表级 ACL 判定不可用 ⇒ **fail-closed**（映射 503，绝不静默放行）。
+
+    两类来源：读授权失败（元数据库不可用/查询出错）、SQL 方言解析失败
+    （``sqlglot`` 不认识该方言或 SQL 本身无法解析）。解析失败时**不得**
+    返回空表集 —— 空集在守卫语义里等于「没有引用任何表」⇒ 放行越权。
+    """
+
+
 class OntologyError(DomainError):
     """本体操作失败。"""
 
@@ -246,6 +255,9 @@ def statusForError(exc: DomainError) -> int:
         return 401
     if isinstance(exc, PermissionDeniedError):
         return 403
+    if isinstance(exc, TableAclUnavailable):
+        # 授权读取/方言解析失败 ⇒ fail-closed（spec §15：503 TABLE_ACL_UNAVAILABLE）
+        return 503
     if isinstance(exc, LLMUnavailableError):
         return 503
     if isinstance(exc, InternalInvariantError):

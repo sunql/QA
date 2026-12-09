@@ -50,6 +50,7 @@ qa_compose() {
 | compose 网络（回滚 downgrade 用） | `qa-system_default` |
 | worker 拓扑 | **与 backend 同镜像，切换时随 backend 一起 recreate**（2026-11-23 起在跑；旧 runbook「生产无 worker」已过时）。依据见 [[2026-11-23-copilot-prod-fixes]] runbook：「发版后 worker 不会自动换镜像（`image:` 是显式引用），换 backend 镜像时要一并 `--force-recreate agent-orchestration-worker`」 |
 | psql 惯用法（凭据走容器 env，不写明文） | `docker exec qa-postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "…"'` |
+| **生产传输落地目录** | **`/home/qa-system/docker-rpms/`**（2026-12-09 用户指定）——scp 的**目标目录**；镜像 tar 在此落地后再 `docker load -i`。⚠️ 与其它路径区分：compose / .env / certs 在 `/opt/qa-system/docker/`；PG 备份在 `/opt/qa-system/backups/`；**镜像 tar 只落 `/home/qa-system/docker-rpms/`**。开发机本地副本路径不限（`/tmp` 亦可），runbook 里写生产目标路径时一律用这个目录，不要再写 `/tmp/` |
 | 备份目录与命名 | `/opt/qa-system/backups/pg_pre_<标识>_$(date +%Y%m%d_%H%M).sql`（plain SQL，`docker exec qa-postgres sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"'` 导出；0 字节⇒重跑） |
 | 切换命令 | `qa_compose up -d --no-build --no-deps --force-recreate <svc>`；**v1 禁止 `--remove-orphans`** |
 | .env 纪律 | 禁改 `SECRET_KEY`/口令类；仅允许追加/修改 `ENABLE_*` 行；**先改 .env 后 recreate（顺序反了=改了没生效，restart 无效）**；改前备份 `.env.bak_时间戳` |
@@ -67,7 +68,7 @@ qa_compose() {
    docker tag qa-system_frontend  qa-system_frontend:pre-<标识>
    ```
    + pg_dump + 记录 PRE_VER（= 回滚 downgrade 边界）；三者齐备才准进 Phase 2
-4. **Phase 2 传输**：scp/加载后**先比 sha256** → `docker load -i` → `docker tag` 成上表引用名 → `docker images` 核对 Image ID 与 §1 一致
+4. **Phase 2 传输**：scp 到 **`/home/qa-system/docker-rpms/`**（生产落地目录，见固定值表）→ **先比 sha256** → `docker load -i` → `docker tag` 成上表引用名 → `docker images` 核对 Image ID 与 §1 一致
 5. **Phase 3 切换**：先后端再前端，不碰数据容器；**worker 随 backend 一并切换**（见下方 §worker 同步铁律）；`docker logs -f qa-backend | grep -E "Running upgrade|…|Application startup complete|ERROR|blocking"`；迁移版本复核；按需 seed（`qa_compose exec backend python -m scripts.seed_*`，幂等）；.env 开关走「先改后 recreate」铁律并验证 404→401/403
 6. **Phase 4 验收探针**：后端（logs / alembic 版本 / health / 新路由 401/403=已注册、404=未注册 / 新表 `\dt`）+ 前端（bundle 文件名与文案 grep 计数）+ 浏览器端到端（硬刷新）；**探针按本批特性定制，不是固定清单**
 7. **回滚**（写死在方案里，不是事后现想）：`qa_compose stop backend` → 用**新镜像**降库（`docker run --rm --network qa-system_default -v /opt/qa-system/docker/.env:/app/.env:ro qa-system-backend:amd64-<标识> alembic downgrade <PRE_VER>`）→ 复核版本 → `docker tag …:pre-<标识> …` 换回 → recreate；前端可单独回滚（不动库）；替代：保库只回前端

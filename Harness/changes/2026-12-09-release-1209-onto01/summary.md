@@ -22,10 +22,13 @@
 
 ## 2. 交付物
 
-| 文件 | 镜像 | Image ID | 大小 | sha256 |
-|---|---|---|---|---|
-| `/tmp/qa-backend-amd64-1209-onto01.tar.gz` | `qa-system-backend:amd64-1209-onto01` | `638ee2165050` | 486M | `0c7b18339fca8c207e3572d44467762c30f55c8808012cb6452a9b7ea1fdb935` |
-| `/tmp/qa-frontend-amd64-1209-onto01.tar.gz` | `qa-system-frontend:amd64-1209-onto01` | `db3a6737f13f` | 26M | `c14df343561a74145fe1b5ef50dbc2b5be2c3fd73578952b3a56b1235705b2f3` |
+| 文件 | 生产落地路径 | 镜像 | Image ID | 大小 | sha256 |
+|---|---|---|---|---|---|
+| `qa-backend-amd64-1209-onto01.tar.gz` | **`/home/qa-system/docker-rpms/`** | `qa-system-backend:amd64-1209-onto01` | `638ee2165050` | 486M | `0c7b18339fca8c207e3572d44467762c30f55c8808012cb6452a9b7ea1fdb935` |
+| `qa-frontend-amd64-1209-onto01.tar.gz` | **`/home/qa-system/docker-rpms/`** | `qa-system-frontend:amd64-1209-onto01` | `db3a6737f13f` | 26M | `c14df343561a74145fe1b5ef50dbc2b5be2c3fd73578952b3a56b1235705b2f3` |
+
+> **生产传输落地目录**：`/home/qa-system/docker-rpms/`（2026-12-09 用户指定，已写入 thdeploy 技能的固定值表）。
+> 与其它路径区分：compose / `.env` / certs 在 `/opt/qa-system/docker/`；PG 备份在 `/opt/qa-system/backups/`。
 
 前端 bundle：`index-D9qgiQmX.js`（`document-relations-review` ×2 / `文档关联复核` ×1 / `运行看板` ×1）。
 

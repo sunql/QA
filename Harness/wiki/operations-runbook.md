@@ -26,11 +26,35 @@ docker compose -f docker/docker-compose.yml --env-file docker/.env up -d
 主仓还会积累本地 artifact（`backend/.env`、`.pytest_cache/`、`.coverage`、
 `.DS_Store`），worktree 天然没有这些。
 
+**2026-12-09 实测补充（1209-onto01 发版）**：在**主仓**构建 amd64 镜像，
+`backend/node_modules/`（343M 未跟踪目录，`backend/package.json` 有
+`@deepseek-ai/dsh` 依赖 ⇒ npm i 生成）被 `COPY backend/ ./` 烤进镜像 ⇒
+后端镜像 **2144M**（上版 1727M，而代码只 +3842 行）。
+`.dockerignore` 已补 `backend/node_modules/` + `node_modules/`（重建后 488M），
+但**根治手段仍是干净 worktree 构建**（worktree 里根本没有这个未跟踪目录）。
+
+**判别方法**：构建后比 `docker image inspect <img> --format '{{.Size}}'`，
+体积增量与代码量不相称 ⇒ 进镜像看顶层目录：
+`docker run --rm --entrypoint sh <img> -c 'du -sh /app; ls /app'`。
+
 ```bash
 git worktree prune
 git worktree add --detach /private/tmp/qa-deploy-$(date +%Y%m%d) origin/main
 cp <主仓>/docker/.env /private/tmp/qa-deploy-.../docker/.env   # gitignored，必须拷
 ```
+
+### 生产镜像传输落地目录（2026-12-09 用户指定）
+
+生产端接收镜像 tar 的目录固定为 **`/home/qa-system/docker-rpms/`**。
+
+| 路径 | 放什么 |
+|---|---|
+| **`/home/qa-system/docker-rpms/`** | **镜像 tar**（`docker load -i` 的输入）+ 交付脚本 |
+| `/opt/qa-system/docker/` | compose 文件、`.env`、certs（**不要**把镜像 tar 放这儿） |
+| `/opt/qa-system/backups/` | PG 备份 `pg_pre_<标识>_<时间戳>.sql` |
+
+写生产发版方案时，Phase 2 传输段一律写这个目录，不要写 `/tmp/`。
+（`/tmp` 只放临时工作文件，如 alembic 日志、PRE_VER 记录。）
 
 ### 标准部署步骤
 

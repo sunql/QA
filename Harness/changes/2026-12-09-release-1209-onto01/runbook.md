@@ -36,10 +36,10 @@
 
 ## 1. 交付物（开发机已产出，发版前自证）
 
-| 文件 | 镜像（→ 生产引用名） | Image ID | 大小 | sha256（tar.gz） |
-|---|---|---|---|---|
-| `/tmp/qa-backend-amd64-1209-onto01.tar.gz` | `qa-system-backend:amd64-1209-onto01` → tag 成 `qa-backend:offline` | `638ee2165050` | 486M | `0c7b18339fca8c207e3572d44467762c30f55c8808012cb6452a9b7ea1fdb935` |
-| `/tmp/qa-frontend-amd64-1209-onto01.tar.gz` | `qa-system-frontend:amd64-1209-onto01` → tag 成 `qa-system_frontend` | `db3a6737f13f` | 26M | `c14df343561a74145fe1b5ef50dbc2b5be2c3fd73578952b3a56b1235705b2f3` |
+| 文件（开发机） | 生产落地路径 | 镜像（→ 生产引用名） | Image ID | 大小 | sha256（tar.gz） |
+|---|---|---|---|---|---|
+| `qa-backend-amd64-1209-onto01.tar.gz` | `/home/qa-system/docker-rpms/` | `qa-system-backend:amd64-1209-onto01` → tag 成 `qa-backend:offline` | `638ee2165050` | 486M | `0c7b18339fca8c207e3572d44467762c30f55c8808012cb6452a9b7ea1fdb935` |
+| `qa-frontend-amd64-1209-onto01.tar.gz` | `/home/qa-system/docker-rpms/` | `qa-system-frontend:amd64-1209-onto01` → tag 成 `qa-system_frontend` | `db3a6737f13f` | 26M | `c14df343561a74145fe1b5ef50dbc2b5be2c3fd73578952b3a56b1235705b2f3` |
 
 **镜像内容自证（已执行，全过）**：
 
@@ -155,19 +155,25 @@ echo "PRE_VER=0199" | tee /tmp/qa-1209-onto01-prever.txt
 ## 4. Phase 2 传输
 
 ```bash
-# ① 传输（宿主机执行；在开发机执行 scp 更快）
-scp /tmp/qa-backend-amd64-1209-onto01.tar.gz  root@<生产IP>:/tmp/
-scp /tmp/qa-frontend-amd64-1209-onto01.tar.gz root@<生产IP>:/tmp/
+# ① 传输到生产镜像落地目录（开发机执行 scp 更快）
+DEST=/home/qa-system/docker-rpms
+ssh root@<生产IP> "mkdir -p $DEST"
+scp /tmp/qa-backend-amd64-1209-onto01.tar.gz  root@<生产IP>:$DEST/
+scp /tmp/qa-frontend-amd64-1209-onto01.tar.gz root@<生产IP>:$DEST/
+# 附交付脚本（抽取冒烟，Phase 4 用）
+scp Harness/changes/2026-12-09-release-1209-onto01/scripts/probe_relation_extraction_1209_onto01.sh \
+  root@<生产IP>:$DEST/
 
 # ② 先比 sha256（不一致 ⇒ 停下重传，不要 load）
-sha256sum /tmp/qa-backend-amd64-1209-onto01.tar.gz
+cd $DEST
+sha256sum qa-backend-amd64-1209-onto01.tar.gz
 # 期望 0c7b18339fca8c207e3572d44467762c30f55c8808012cb6452a9b7ea1fdb935
-sha256sum /tmp/qa-frontend-amd64-1209-onto01.tar.gz
+sha256sum qa-frontend-amd64-1209-onto01.tar.gz
 # 期望 c14df343561a74145fe1b5ef50dbc2b5be2c3fd73578952b3a56b1235705b2f3
 
 # ③ load
-docker load -i /tmp/qa-backend-amd64-1209-onto01.tar.gz
-docker load -i /tmp/qa-frontend-amd64-1209-onto01.tar.gz
+docker load -i $DEST/qa-backend-amd64-1209-onto01.tar.gz
+docker load -i $DEST/qa-frontend-amd64-1209-onto01.tar.gz
 
 # ④ tag 成 compose 引用名（一份 backend 镜像同时覆盖 backend + 两个 worker）
 docker tag qa-system-backend:amd64-1209-onto01 qa-backend:offline
@@ -318,7 +324,7 @@ docker exec qa-frontend sh -c 'ls /usr/share/nginx/html/assets/ | grep index-.*\
 ```bash
 # 脚本版（自动挑文档 + 登录 + 打印两张表；口令只从环境变量来）
 ADMIN_USER=admin ADMIN_PASSWORD='<口令>' \
-  bash /tmp/release-1209-onto01-scripts/probe_relation_extraction_1209_onto01.sh
+  bash /home/qa-system/docker-rpms/probe_relation_extraction_1209_onto01.sh
 
 # 等价的手工版
 curl -s -X POST "http://localhost:8000/api/v1/document-relations-review/extract?catalogId=<已发布且 ai_context_enabled 的 catalogId>" \

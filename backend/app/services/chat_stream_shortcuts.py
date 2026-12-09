@@ -44,11 +44,13 @@ class StreamShortcutMixin:
         yield StreamEvent(EVENT_DONE, {"tokensUsed": 0, "cost": 0.0, "modelName": None})
 
     async def _streamClarify(
-        self, dto: ChatRequest, session: AsyncSession
+        self, dto: ChatRequest, session: AsyncSession,
+        user: CurrentUser | None = None,
     ) -> AsyncIterator[StreamEvent]:
         """CLARIFY 的 SSE 形式：整段概念解释，token 事件 + done（不涉及 SQL）。"""
         pc = await self._buildPipelineContext(
             session, dto, needFewShot=False, needSamples=False, needDrift=False,
+            user=user,
         )
         resp = await self._handleClarify(session, dto, pc)
         affinityPayload = (

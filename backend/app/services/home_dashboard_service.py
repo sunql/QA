@@ -34,7 +34,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.exceptions import PermissionDeniedError
-from app.domain.role_codes import parse_role_codes
+from app.services.datasource_service import isDatasourceVisible
 from app.services.home_dashboard_assets_service import (
     ATTRIBUTION_SCHEMA_MATCH,
     collectOntologyAssets,
@@ -94,26 +94,6 @@ APPROVAL_ITEM_TYPE = "APPROVAL"
 #: 审批标题的**最后**兜底（前面还有 definition_json.name / capability_code /
 #: 被审对象 + matrix_code 几级 —— 见 ``_approvalTitle``）。
 DEFAULT_APPROVAL_TITLE = "待办审批"
-
-
-def isDatasourceVisible(
-    visibleRoles: str | None,
-    *,
-    roleCodes: Sequence[str],
-    isAdmin: bool,
-) -> bool:
-    """数据源对该用户是否可见（纯函数）。
-
-    - admin 恒可见全部（短路，不受 ``visible_roles`` 限制）；
-    - ``visible_roles`` 为 NULL/空 ⇒ 全员可见（向后兼容存量）；
-    - 否则用户任一角色命中即可见。
-    """
-    if isAdmin:
-        return True
-    codes = parse_role_codes(visibleRoles)
-    if not codes:
-        return True
-    return bool(set(codes) & set(roleCodes))
 
 
 async def resolveVisibleDatasourceIds(

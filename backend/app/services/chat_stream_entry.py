@@ -287,7 +287,7 @@ class StreamEntryMixin:
                     yield event
                 return
             if result.intent == IntentType.CLARIFY:
-                async for event in self._streamClarify(dto, session):
+                async for event in self._streamClarify(dto, session, user=user):
                     yield event
                 return
             # #207 审查 HIGH 修复：拦截类意图在流式路径同样路由（token + done 卡片对象），

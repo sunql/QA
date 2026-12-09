@@ -86,6 +86,7 @@ class StreamQueryMixin:
             needFewShot=intent != IntentType.CLARIFY,
             needSamples=intent != IntentType.CLARIFY,
             needDrift=intent != IntentType.CLARIFY,
+            user=user,
         )
         # 4-1（feat-token-cache）：cache hit multiplier 入口一次性读，透传到
         # 整条流式流水线的 _costFor / _costForSql 调用。与 chat_service 同口径。

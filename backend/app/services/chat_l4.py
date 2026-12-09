@@ -25,7 +25,7 @@ from app.services.chat_constants import (
     ROUTING_LAYER_L4,
     USAGE_PURPOSE_L4_AGENT_LOOP,
 )
-from app.services.datasource_service import ensureDatasourceActive
+from app.services.datasource_service import assertDatasourceVisible, ensureDatasourceActive
 from app.services.step_query_planner import StepQueryPlanner
 
 logger = logging.getLogger(__name__)
@@ -99,12 +99,21 @@ class L4Mixin:
         llm_client, llm_config = resolved
         try:
             ds = await self._datasource.get(session, dto.datasourceId)
+            # L0 可见性（2026-12-09 批 P0，设计 §8.2）：L4 的 agent loop 会真的跑 SQL
+            # 探表 ⇒ **不可见的数据源绝不能进 agent loop**。判定先于停用检查（不可见的
+            # 源连「已停用」都不该回显）。
+            if user is not None:
+                assertDatasourceVisible(ds, user)
             # C 方案：停用源在此拒绝；下方 except 会落回 L2/L3 主链并再次抛出
             # ⇒ 409 最终对用户可见（L4 降级路径不吞停用源错误）。
             ensureDatasourceActive(ds)
             result = await self._callAgentLoop(session, dto, user, llm_client, llm_config, ds)
         except Exception:
-            # L4 异常不阻断：log warning + 降级 L2/L3（与 L1 同模式）
+            # L4 异常不阻断：log warning + 降级 L2/L3（与 L1 同模式）。
+            # ⚠️ 可见性 403 也走这条降级（与停用源 409 同款）：L4 已**在进 agent
+            # loop 之前**被拦下 ⇒ 一次 SQL 都没跑；降级到 L2/L3 后
+            # ``_buildPipelineContext`` 会再次抛出同一个 403 ⇒ 用户最终仍看到 403，
+            # 且 SSE 流仍以 error 事件收尾（不破坏「流必须以 error 事件结束」的契约）。
             logger.warning("L4 agent loop failed, falling back to L2/L3", exc_info=True)
             return None
         return await self._recordL4Usage(session, dto, llm_config, result)

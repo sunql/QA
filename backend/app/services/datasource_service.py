@@ -5,11 +5,13 @@
 - 密码 Fernet 加密存储，读 DTO 永不返回
 - 默认数据源排他性（同一时刻仅一个 is_default=True）
 - 连接参数变更时释放缓存的业务库适配器
+- **L0 可见性判定的单一来源**（``isDatasourceVisible`` / ``assertDatasourceVisible``）
 """
 
 from __future__ import annotations
 
 import logging
+from collections.abc import Sequence
 
 from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
@@ -21,6 +23,7 @@ from app.domain.exceptions import (
     ConflictError,
     DataSourceInactiveError,
     NotFoundError,
+    PermissionDeniedError,
     ValidationError,
 )
 from app.domain.models import DataSource, KpiCatalog
@@ -33,8 +36,10 @@ from app.domain.schemas import (
 )
 from app.infrastructure.business_db_pool import build_adapter, dispose_adapter
 from app.infrastructure.security.crypto import decryptApiKey, encryptApiKey
+from app.models.rbac import ADMIN_ROLE_CODE
 from app.services.audit_service import AuditService
 from app.services.messages_zh import (
+    MSG_DATASOURCE_ACCESS_DENIED,
     MSG_DATASOURCE_CONNECT_FAILED,
     MSG_DATASOURCE_HAS_KPI_BINDINGS,
     MSG_DATASOURCE_HOST_ALLOWLIST_DETAIL,
@@ -61,6 +66,62 @@ def ensureDatasourceActive(ds: DataSource) -> None:
     # ⚠️ 只拦**显式 False**：DB 列 nullable=False default=True ⇒ 生产行不可能是
     # None；is_active=None 只出现在内存构造对象（测试桩/种子）⇒ 拦它会把
     # 「未落库」误判成「已停用」⇒ 整条 QUERY 管线测试假数据全炸。
+
+
+def isDatasourceVisible(
+    visibleRoles: str | None,
+    roleCodes: Sequence[str],
+    *,
+    isAdmin: bool,
+) -> bool:
+    """数据源对该用户是否可见（**L0 可见性判定的单一来源**）。
+
+    口径（与 ``app.domain.role_codes.parse_role_codes`` 严格同源）：
+    - ``isAdmin`` ⇒ 恒可见（超管旁路，与菜单权限一致）；
+    - ``visible_roles`` 为 NULL/空/仅空白 ⇒ **全员可见**（向后兼容存量行）；
+    - 否则用户角色码与可见角色码**任一相交** ⇒ 可见。
+
+    ⚠️ **角色码大小写敏感**（``"buyer"`` ≠ ``"Buyer"``）：``parse_role_codes``
+    只去空白、不做大小写归一 ⇒ 判定口径与解析口径必须一致（仓内既有断言
+    ``test_home_dashboard_service.py::test_role_match_is_case_sensitive`` 钉住）。
+
+    ⚠️ 首页统计也调本函数 ⇒ 不会出现「首页说不可见、查询却能跑」的两套口径
+    （设计 §8.2「判定规则单一来源」）。
+    """
+    if isAdmin:
+        return True
+    codes = parse_role_codes(visibleRoles)
+    if not codes:
+        return True
+    return bool(set(codes) & set(roleCodes))
+
+
+def assertDatasourceVisible(ds: DataSource, user: CurrentUser) -> None:
+    """断言该用户可见该数据源；不可见 ⇒ ``PermissionDeniedError``（403）。
+
+    与 ``ensureDatasourceActive`` **职责分离**：
+    - 停用（``is_active=false``）⇒ 409 ``DataSourceInactiveError``（资源自身状态）；
+    - 不可见（角色不命中 ``visible_roles``）⇒ 403 ``PermissionDeniedError``。
+
+    两者互不替代：停用源**仍要可见**才谈得上「停用」，而不可见的源即使启用
+    也不许访问。消费入口（chat 会话创建等）在拿到数据源后依次调用两个守卫。
+
+    错误体带 ``details.code = "DATASOURCE_ACCESS_DENIED"``（设计 §15），
+    便于前端按错误码分流；**不回显** ``visible_roles`` 等内部状态（防枚举侧信道）。
+    """
+    if isDatasourceVisible(
+        ds.visible_roles,
+        user.roles,
+        isAdmin=ADMIN_ROLE_CODE in (user.roles or ()),
+    ):
+        return
+    logger.info(
+        "数据源可见性拒绝 ds=%s actor=%s", ds.id, user.userId,
+    )
+    raise PermissionDeniedError(
+        MSG_DATASOURCE_ACCESS_DENIED,
+        details={"code": "DATASOURCE_ACCESS_DENIED"},
+    )
 
 
 class DataSourceService:
@@ -121,13 +182,36 @@ class DataSourceService:
         logger.info("创建数据源 id=%s name=%s type=%s", ds.id, ds.name, ds.type)
         return ds
 
-    async def list(self, session: AsyncSession, *, activeOnly: bool = False) -> list[DataSource]:
-        """列出数据源，默认源置顶。"""
+    async def list(
+        self,
+        session: AsyncSession,
+        *,
+        activeOnly: bool = False,
+        roleCodes: Sequence[str] | None = None,
+        isAdmin: bool = False,
+    ) -> list[DataSource]:
+        """列出数据源，默认源置顶。
+
+        ⚠️ **可见性过滤只在 ``roleCodes`` 显式传入时生效**：
+        - ``roleCodes=None`` ⇒ **不过滤**（系统/内部调用方：研究侧挑默认源等，
+          那里没有用户身份上下文）；
+        - ``roleCodes`` 传入 ⇒ 按 ``isDatasourceVisible`` 过滤（``admin`` 恒可见）。
+
+        HTTP 列表端点**必须**显式传入当前用户的 ``roleCodes``（见
+        ``app/api/v1/datasource.py::listDataSources``）⇒ L0 可见性在服务端生效
+        （设计 §8.2「列表过滤」）。
+        """
         stmt = select(DataSource).order_by(DataSource.is_default.desc(), DataSource.id)
         if activeOnly:
             stmt = stmt.where(DataSource.is_active.is_(True))
         result = await session.execute(stmt)
-        return list(result.scalars().all())
+        rows = list(result.scalars().all())
+        if roleCodes is None:
+            return rows
+        return [
+            ds for ds in rows
+            if isDatasourceVisible(ds.visible_roles, roleCodes, isAdmin=isAdmin)
+        ]
 
     async def get(self, session: AsyncSession, datasourceId: int) -> DataSource:
         """按 id 获取，不存在抛 NotFoundError。"""

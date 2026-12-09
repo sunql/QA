@@ -110,7 +110,11 @@ from app.services.time_scope_renderer import (
     prepareTimeParameterizedFormula,
 )
 from app.services.data_summary import summarize_data
-from app.services.datasource_service import DataSourceService, ensureDatasourceActive
+from app.services.datasource_service import (
+    DataSourceService,
+    assertDatasourceVisible,
+    ensureDatasourceActive,
+)
 from app.services.kpi_contract_builder import buildKpiContractBlock
 from app.services.kpi_semantic_match_service import KpiMatchResult, KpiSemanticMatchService
 from app.services.embedding_service import EmbeddingService
@@ -667,6 +671,7 @@ class ChatService(
             needFewShot=result.intent != IntentType.CLARIFY,
             needSamples=result.intent != IntentType.CLARIFY,
             needDrift=result.intent != IntentType.CLARIFY,
+            user=user,
         )
         if result.intent == IntentType.CLARIFY:
             return await self._handleClarify(session, dto, pc)
@@ -1029,6 +1034,7 @@ class ChatService(
     async def _buildPipelineContext(
         self, session: AsyncSession, dto: ChatRequest, *,
         needFewShot: bool = True, needSamples: bool = True, needDrift: bool = True,
+        user: CurrentUser | None = None,
     ) -> _PipelineContext:
         """加载一轮查询的共享上下文：数据源/本体/模型配置/历史，各加载一次。
 
@@ -1036,8 +1042,18 @@ class ChatService(
         needFewShot=False 时跳过 few-shot 检索（CLARIFY 不消费它，省一次 embedding 调用）。
         needSamples=False 时跳过值域采样（CLARIFY 只做概念解释，不生成 WHERE）。
         needDrift=False 时跳过漂移校验（CLARIFY 不生成 SQL，无需表漂移告警）。
+
+        ``user`` 用于 **L0 数据源可见性**（2026-12-09 批 P0，设计 §8.2
+        「入口守卫」）：数据源对当前角色不可见 ⇒ 403 ``DATASOURCE_ACCESS_DENIED``。
+        ``user=None``（无 HTTP 身份上下文的内部调用 / 测试）⇒ 跳过判定（系统域）。
         """
         ds = await self._datasource.get(session, dto.datasourceId)
+        # L0 可见性（2026-12-09 批 P0，设计 §8.2「入口守卫」）：停用 ≠ 不可见 ——
+        # 停用是资源自身状态（409），不可见是**授权**判定（403）⇒ 两个守卫各司其职、
+        # 互不替代（可见的停用源仍须 409）。判定**先于**其余两个守卫：不可见的数据源
+        # 连「类型脏值」/「已停用」都不该回显（防存在性与状态侧信道，同 acl_service 口径）。
+        if user is not None:
+            assertDatasourceVisible(ds, user)
         # fail fast（2026-10-02）：type 脏值（手工改库/seed）此前会静默回退 Oracle
         # 方言生成 SQL，执行必错。API DTO 的枚举校验只挡创建/更新入口，这里是
         # 消费边界的最后关口 —— 在任何 LLM 调用之前拒绝。

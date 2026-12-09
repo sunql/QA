@@ -47,6 +47,7 @@ from app.domain.schemas import (
     SchemaIntrospectResponse,
 )
 from app.infrastructure.rate_limit import limiter
+from app.models.rbac import ADMIN_ROLE_CODE
 from app.services.datasource_service import DataSourceService
 from app.services.ontology_service import OntologyService
 from app.services.schema_introspect_job import (
@@ -70,8 +71,25 @@ _INTROSPECT_LIMIT = "10/minute"
 async def listDataSources(
     activeOnly: bool = Query(default=False, description=MSG_PARAM_ACTIVE_ONLY_DATASOURCES),
     session: AsyncSession = Depends(getDb),
+    currentUser: CurrentUser = Depends(getCurrentUser),
 ) -> list[DataSourceRead]:
-    dataSources = await _service.list(session, activeOnly=activeOnly)
+    """列出数据源（**按当前用户的可见角色过滤**，设计 §8.2「列表过滤」）。
+
+    ⚠️ **管理面取舍**：本端点同时服务「管理页配置 ``visible_roles``」与
+    「业务下拉选源」两个用途。``admin`` 恒可见全部 ⇒ 管理员配置权限不受影响；
+    普通用户只看到自己角色可见的数据源（这正是 L0 的目的：首页统计与查询
+    入口用同一套口径，不会出现「首页说不可见、查询却能跑」）。
+
+    ⚠️ stub 模式（计划陷阱 #9）：``getCurrentUser`` 在 stub 头命中 DB 用户时
+    加载的是 **DB roles**（不是头里的字符串）⇒ 这里必须用
+    ``currentUser.roles``，**不能**直接读 ``X-User-Roles`` 头。
+    """
+    dataSources = await _service.list(
+        session,
+        activeOnly=activeOnly,
+        roleCodes=currentUser.roles,
+        isAdmin=ADMIN_ROLE_CODE in (currentUser.roles or ()),
+    )
     return [DataSourceRead.model_validate(ds) for ds in dataSources]
 
 

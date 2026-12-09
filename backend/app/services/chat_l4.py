@@ -163,6 +163,11 @@ class L4Mixin:
             sessionId=dto.sessionId,
             # P3d D29：钉住会话选定的语义发布（None = 直读治理表）
             pinnedReleaseId=sessionPinnedReleaseId,
+            # 工具层 ACL 身份（spec §9.2）：userId 必须是 dbUserId（int），
+            # 不是 user.userId 字符串；datasourceId 即本会话选定的源。
+            userId=user.dbUserId if user is not None else None,
+            roles=tuple(user.roles or ()) if user is not None else (),
+            datasourceId=dto.datasourceId,
         )
 
     async def _recordL4Usage(

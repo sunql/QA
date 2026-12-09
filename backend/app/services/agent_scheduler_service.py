@@ -346,10 +346,23 @@ class AgentSchedulerService:
 
         actor = f"scheduler:{schedule_id}"
         started_at = now
+        # 作业进程没有请求级身份（agent_schedule 无 user_id 列）⇒ spec §7.1
+        # 要求显式声明 system 豁免；否则工具里的 execute_read_only 会因
+        # scope 缺失 fail-closed（503）。只覆盖本次 run，退出即还原。
+        from app.infrastructure.request_scope import (
+            RequestScope,
+            resetScope,
+            setScope,
+        )
+
+        scopeToken = setScope(RequestScope(scope_kind="system"))
         try:
-            run = await self._runtime.run(
-                session, agent_code, input_text, actor=actor,
-            )
+            try:
+                run = await self._runtime.run(
+                    session, agent_code, input_text, actor=actor,
+                )
+            finally:
+                resetScope(scopeToken)
             status = "success"
             answer = run.answer
             error = None

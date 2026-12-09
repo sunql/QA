@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 from app import __version__
 from app.config import getSettings
-from app.dependencies import mustChangePasswordGuard, requireAdmin
+from app.dependencies import getDataAccessScope, mustChangePasswordGuard, requireAdmin
 from app.domain.error_messages import MSG_API_DESCRIPTION
 from app.domain.exceptions import DomainError, statusForError
 from app.domain.schemas import ErrorResponse, HealthResponse
@@ -617,60 +617,60 @@ def createApp() -> FastAPI:
         wiki_import,
     )
 
-    app.include_router(model_config.router, prefix="/api/v1/models", tags=["models"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)])
+    app.include_router(model_config.router, prefix="/api/v1/models", tags=["models"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
     app.include_router(
         embedding_provider.router,
         prefix="/api/v1/embedding-providers",
         tags=["embedding-providers"],
-        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
     )
-    app.include_router(session.router, prefix="/api/v1/sessions", tags=["sessions"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)])
-    app.include_router(ontology.router, prefix="/api/v1", tags=["ontology"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)])
-    app.include_router(evidences.router, prefix="/api/v1", tags=["evidences"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)])
-    app.include_router(id_mapping.router, prefix="/api/v1", tags=["id-mapping"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)])
+    app.include_router(session.router, prefix="/api/v1/sessions", tags=["sessions"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
+    app.include_router(ontology.router, prefix="/api/v1", tags=["ontology"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
+    app.include_router(evidences.router, prefix="/api/v1", tags=["evidences"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
+    app.include_router(id_mapping.router, prefix="/api/v1", tags=["id-mapping"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
     app.include_router(
-        term_dictionary.router, prefix="/api/v1", tags=["term-dictionary"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)]
+        term_dictionary.router, prefix="/api/v1", tags=["term-dictionary"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)]
     )
     app.include_router(
         procurement_bindings.router,
         prefix="/api/v1",
         tags=["procurement-bindings"],
-        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
     )
-    app.include_router(datasource.router, prefix="/api/v1/datasources", tags=["datasources"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)])
-    app.include_router(local_import.router, prefix="/api/v1/datasources", tags=["datasources"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)])
+    app.include_router(datasource.router, prefix="/api/v1/datasources", tags=["datasources"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
+    app.include_router(local_import.router, prefix="/api/v1/datasources", tags=["datasources"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
     app.include_router(
         dictionaries.router,
         prefix="/api/v1/dictionaries",
         tags=["dictionaries"],
-        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
     )
     app.include_router(
-        data_quality.router, prefix="/api/v1/data-quality/rules", tags=["data-quality"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)]
+        data_quality.router, prefix="/api/v1/data-quality/rules", tags=["data-quality"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)]
     )
     app.include_router(
         data_quality_rule_params.router,
         prefix="/api/v1",
         tags=["dq-rule-params"],
-        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
     )
     app.include_router(
         data_quality.scores_router,
         prefix="/api/v1/data-quality/scores",
         tags=["data-quality"],
-        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
     )
     app.include_router(
         data_quality_generate.router,
         prefix="/api/v1/data-quality/rules/generate",
         tags=["data-quality-generate"],
-        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
     )
     app.include_router(
         evaluation_report.router,
         prefix="/api/v1/data-quality/reports",
         tags=["data-quality"],
-        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
     )
     # 公开的 share/{token} 解析：与 authRouter 同样模式（不带 mustChangePasswordGuard），
     # 详见 app/api/v1/evaluation_report_share_resolve.py 头部注释。
@@ -683,83 +683,83 @@ def createApp() -> FastAPI:
         tags=["data-quality"],
     )
     app.include_router(
-        data_lineage.router, prefix="/api/v1/lineage/edges", tags=["lineage"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)]
+        data_lineage.router, prefix="/api/v1/lineage/edges", tags=["lineage"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)]
     )
     app.include_router(
         entity_mapping.router,
         prefix="/api/v1/entity-mappings",
         tags=["entity-mapping"],
-        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
     )
     app.include_router(
-        kpi_catalog.router, prefix="/api/v1/kpi-catalog", tags=["kpi-catalog"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)]
+        kpi_catalog.router, prefix="/api/v1/kpi-catalog", tags=["kpi-catalog"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)]
     )
     app.include_router(
-        business_object.router, prefix="/api/v1", tags=["business-object"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)]
+        business_object.router, prefix="/api/v1", tags=["business-object"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)]
     )
     app.include_router(
-        data_domains.router, prefix="/api/v1/data-domains", tags=["data-domain"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)]
+        data_domains.router, prefix="/api/v1/data-domains", tags=["data-domain"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)]
     )
-    app.include_router(features.router, prefix="/api/v1/features", tags=["features"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)])
+    app.include_router(features.router, prefix="/api/v1/features", tags=["features"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
     app.include_router(
         supplier_360.router,
         prefix="/api/v1/supplier-360",
         tags=["supplier-360"],
-        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
     )
     app.include_router(
-        reports.router, prefix="/api/v1", tags=["reports"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)]
+        reports.router, prefix="/api/v1", tags=["reports"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)]
     )
     app.include_router(
         supplier_risk.router,
         prefix="/api/v1/supplier-risk",
         tags=["supplier-risk"],
-        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
     )
     # 合同条款候选复核 API（批 4a Task 5）：候选列表 + 确认/拒绝入图。
     app.include_router(
         contract_clauses.router,
         prefix="/api/v1",
         tags=["contract-clauses"],
-        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
     )
     # 文档↔本体自动关联待复核 API（批 1 Task 1.3）。
     app.include_router(
         document_relations_review.router,
         prefix="/api/v1",
         tags=["document-relations-review"],
-        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
     )
     # ⚠️ 顺序：document_jobs 在 documents **之前**注册——它的路径带
     # `{catalogId:int}` 约束，比 documents 的 `{documentKey}`（str）更精确，
     # 先注册可保证 int 路由优先匹配（当前两条路径的字面量不重叠，
     # 但这是防御性顺序，_testapp.py 必须与此处保持一致）。
     app.include_router(
-        document_jobs.router, prefix="/api/v1/documents", tags=["documents"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)]
+        document_jobs.router, prefix="/api/v1/documents", tags=["documents"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)]
     )
     # document_versions 与 document_jobs 同为 `{catalogId:int}` 路径，必须早于
     # documents 的 `{documentKey}`（str）注册（_testapp.py 顺序保持一致）。
     app.include_router(
-        document_versions.router, prefix="/api/v1/documents", tags=["documents"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)]
+        document_versions.router, prefix="/api/v1/documents", tags=["documents"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)]
     )
     # 作业指导书复核 API：同为 `{catalogId:int}` 路径，必须早于 documents 的
     # `{documentKey}`（与 _testapp.py 顺序一致）。
     app.include_router(
-        workbook_review.router, prefix="/api/v1/documents", tags=["documents"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)]
+        workbook_review.router, prefix="/api/v1/documents", tags=["documents"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)]
     )
     # A5 检索评估只读 API：与 document_versions 紧邻注册（_testapp.py 顺序一致）。
     app.include_router(
         retrieval_eval.router,
         prefix="/api/v1/retrieval-evals",
         tags=["retrieval-evals"],
-        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
     )
     # 运行看板只读 API（批 5c）：与 retrieval_eval 紧邻注册（_testapp.py 顺序一致）。
     app.include_router(
         ops_dashboard.router,
         prefix="/api/v1",
         tags=["ops-dashboard"],
-        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
     )
     # 默认首页（工作台）只读 API（批 6 T4）：与 ops_dashboard 紧邻注册
     # （_testapp.py 顺序一致）。
@@ -767,16 +767,16 @@ def createApp() -> FastAPI:
         home.router,
         prefix="/api/v1",
         tags=["home"],
-        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
     )
     app.include_router(
-        documents.router, prefix="/api/v1/documents", tags=["documents"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)]
+        documents.router, prefix="/api/v1/documents", tags=["documents"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)]
     )
-    app.include_router(agents.router, prefix="/api/v1/agents", tags=["agents"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)])
+    app.include_router(agents.router, prefix="/api/v1/agents", tags=["agents"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
     app.include_router(
-        agent_runtime.router, prefix="/api/v1/agents", tags=["agents"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)]
+        agent_runtime.router, prefix="/api/v1/agents", tags=["agents"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)]
     )
-    app.include_router(agent_tools.router, tags=["agent-tools"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)])
+    app.include_router(agent_tools.router, tags=["agent-tools"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
     # 通用 Agent 编排（Task 3）：feature flag 关闭时整组路由不注册（404），
     # 且模块级 import 也必须留在条件内，避免未启用的子系统被加载。
     if settings.enableAgentOrchestration:
@@ -786,7 +786,7 @@ def createApp() -> FastAPI:
             agent_orchestrations.router,
             prefix="/api/v1/agent-orchestrations",
             tags=["agent-orchestrations"],
-            dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
+            dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
         )
         # Task 7：run 生命周期（create/list/get/steps/resume/cancel）
         from app.api.v1 import agent_runs
@@ -795,7 +795,7 @@ def createApp() -> FastAPI:
             agent_runs.router,
             prefix="/api/v1/agent-runs",
             tags=["agent-runs"],
-            dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
+            dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
         )
         # I3-a 采购 Copilot 入口（设计稿 §8.4）：创建的就是一次 agent-run，
         # 所以与 run 生命周期同开关——编排关闭时这个面整体不存在（404）。
@@ -805,7 +805,7 @@ def createApp() -> FastAPI:
             procurement_copilot.router,
             prefix="/api/v1/procurement",
             tags=["procurement-copilot"],
-            dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
+            dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
         )
     # 语义发布只读 API（P1b / D9）：开关关闭时整组不注册（404），
     # import 也留在条件内；整组挂 requireAdmin —— 草稿/归档版本与 created_by/note
@@ -820,6 +820,7 @@ def createApp() -> FastAPI:
             dependencies=[
                 Depends(mustChangePasswordGuard),
                 Depends(rateLimitDep),
+                Depends(getDataAccessScope),
                 Depends(requireAdmin),
             ],
         )
@@ -834,7 +835,7 @@ def createApp() -> FastAPI:
         ontology_discovery.router,
         prefix="/api/v1/ontology-discovery",
         tags=["ontology-discovery"],
-        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
     )
     # 知识服务 Facade（P4 D32）：跨域通用知识查询 + 采购薄别名。
     # 开关关闭时整组不注册（404）⇒ 未部署时对外完全不存在。
@@ -846,37 +847,37 @@ def createApp() -> FastAPI:
             knowledge_facade.router,
             prefix="/api/v1/semantic/knowledge",
             tags=["semantic-knowledge"],
-            dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
+            dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
         )
         app.include_router(
             procurement_knowledge.router,
             prefix="/api/v1/procurement/knowledge",
             tags=["procurement-knowledge"],
-            dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
+            dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
         )
         app.include_router(
             procurement_knowledge_entities.router,
             prefix="/api/v1/procurement/knowledge",
             tags=["procurement-knowledge"],
-            dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
+            dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
         )
         app.include_router(
             procurement_knowledge_graph.router,
             prefix="/api/v1/procurement/knowledge",
             tags=["procurement-knowledge"],
-            dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
+            dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
         )
         app.include_router(
             procurement_knowledge_documents.router,
             prefix="/api/v1/procurement/knowledge",
             tags=["procurement-knowledge"],
-            dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
+            dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
         )
         app.include_router(
             procurement_agents.router,
             prefix="/api/v1/procurement",
             tags=["procurement-agents"],
-            dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
+            dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
         )
     # P5 工作流 / 审批（L 级独立立项）：开关关闭时整组不注册（404）⇒
     # 「没开 = 没有这个面」；import 也留在条件内（未启用的子系统不加载）。
@@ -887,13 +888,13 @@ def createApp() -> FastAPI:
             workflow.router,
             prefix="/api/v1/workflow",
             tags=["workflow"],
-            dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
+            dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
         )
         app.include_router(
             procurement_rfqs.router,
             prefix="/api/v1/procurement/rfqs",
             tags=["procurement-rfqs"],
-            dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
+            dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
         )
     # 催货单（feat/delivery-chase-closed-loop）：到货跟踪的业务闭环 ——
     # 未到货行 → 按供应商创建催货单 → validate → approve → send（经命令端口）。
@@ -904,9 +905,9 @@ def createApp() -> FastAPI:
         procurement_chase.router,
         prefix="/api/v1/procurement/chase",
         tags=["procurement-chase"],
-        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
     )
-    app.include_router(feature_rules.router, tags=["feature-rules"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)])
+    app.include_router(feature_rules.router, tags=["feature-rules"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
     # 待到货场景轻量统计（欢迎态业务现状卡；只读，登录即可）
     from app.api.v1 import procurement_analytics
 
@@ -914,18 +915,18 @@ def createApp() -> FastAPI:
         procurement_analytics.router,
         prefix="/api/v1/procurement",
         tags=["procurement-analytics"],
-        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
     )
-    app.include_router(audit.router, prefix="/api/v1/audit", tags=["audit"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)])
+    app.include_router(audit.router, prefix="/api/v1/audit", tags=["audit"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
     # auth.router 和 authRouter.router 不加 guard：白名单路径 /auth/me、/auth/change-password、/auth/logout 需无条件放行
     app.include_router(auth.router, prefix="/api/v1/auth", tags=["auth"], dependencies=[Depends(rateLimitDep)])
-    app.include_router(wiki_import.router, prefix="/api/v1", tags=["wiki"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)])
-    app.include_router(wiki.router, prefix="/api/v1", tags=["wiki"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)])
-    app.include_router(chat.router, prefix="/api/v1/chat", tags=["chat"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)])
-    app.include_router(research.router, prefix="/api/v1", tags=["research"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)])
-    app.include_router(users.router, tags=["users"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)])
-    app.include_router(roles.router, tags=["roles"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)])
-    app.include_router(organizations.router, tags=["organizations"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)])
+    app.include_router(wiki_import.router, prefix="/api/v1", tags=["wiki"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
+    app.include_router(wiki.router, prefix="/api/v1", tags=["wiki"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
+    app.include_router(chat.router, prefix="/api/v1/chat", tags=["chat"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
+    app.include_router(research.router, prefix="/api/v1", tags=["research"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
+    app.include_router(users.router, tags=["users"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
+    app.include_router(roles.router, tags=["roles"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
+    app.include_router(organizations.router, tags=["organizations"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
     # 认证端点（feat-user-auth）：login/me/logout/me-password/password-policy
     from app.api.v1 import auth as authRouter
 
@@ -940,32 +941,32 @@ def createApp() -> FastAPI:
         branding.router, prefix="/api/v1", tags=["branding"], dependencies=[Depends(rateLimitDep)]
     )
     app.include_router(
-        menu_config.router, prefix="/api/v1/menu-config", tags=["menu-config"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)]
+        menu_config.router, prefix="/api/v1/menu-config", tags=["menu-config"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)]
     )
     app.include_router(
-        messages.router, prefix="/api/v1/messages", tags=["messages"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)]
+        messages.router, prefix="/api/v1/messages", tags=["messages"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)]
     )
-    app.include_router(system.router, prefix="/api/v1/system", tags=["system"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)])
+    app.include_router(system.router, prefix="/api/v1/system", tags=["system"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
     app.include_router(
         system_config.router,
         prefix="/api/v1/admin/system-config",
         tags=["system-config"],
-        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
     )
     # KPI 诊断（P0 D2）：router 自带 /api/v1/admin/kpi 前缀；admin 校验在端点内。
     app.include_router(
         kpi_diagnose.router,
-        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
     )
-    app.include_router(graph.router, prefix="/api/v1/system", tags=["system"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)])
+    app.include_router(graph.router, prefix="/api/v1/system", tags=["system"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
     app.include_router(
-        graph_traversal.router, prefix="/api/v1/graph", tags=["graph"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)]
+        graph_traversal.router, prefix="/api/v1/graph", tags=["graph"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)]
     )
-    app.include_router(vectors.router, prefix="/api/v1/system", tags=["system"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)])
-    app.include_router(wiki_compile.router, prefix="/api/v1", tags=["wiki"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)])
-    app.include_router(wiki_graph.router, prefix="/api/v1", tags=["wiki"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)])
+    app.include_router(vectors.router, prefix="/api/v1/system", tags=["system"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
+    app.include_router(wiki_compile.router, prefix="/api/v1", tags=["wiki"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
+    app.include_router(wiki_graph.router, prefix="/api/v1", tags=["wiki"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
     from app.api.v1.admin_wiki_links import router as admin_wiki_links_router
-    app.include_router(admin_wiki_links_router, dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep)])
+    app.include_router(admin_wiki_links_router, dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
 
     # 健康检查。**必须注册在下方 MCP 挂载之前**：MCP 用 `Mount("")` 挂到 ASGI 树
     # 末端，而 Starlette 按注册顺序匹配 —— catch-all Mount 之后注册的路由永远不会

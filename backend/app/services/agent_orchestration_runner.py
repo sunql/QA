@@ -120,17 +120,69 @@ class AgentOrchestrationRunner:
 
     async def runClaimed(self, runId: int, workerId: str) -> None:
         """执行一个已 claim 的 run；租约丢失是控制流，不是错误。"""
+        # 作业进程没有请求级身份：按 run 记录的 created_by 还原用户，显式 set
+        # ``RequestScope``（spec §7.1）。否则工具里的 ``execute_read_only`` 会因
+        # scope 缺失 fail-closed（503）。退出（含异常）一律 reset。
+        from app.infrastructure.request_scope import resetScope
+
+        scopeToken = await self._installRunScope(runId)
         logger.info("编排 Runner 开始处理 run %s（worker=%s）", runId, workerId)
         try:
-            await self._drive(runId, workerId)
-        except RunFinished:
-            logger.info("run %s 本轮结束（已暂停或到达终态）", runId)
-        except LeaseLostError as error:
-            await self._onLeaseLost(runId, workerId, error)
-        except OrchestrationPauseError as error:
-            await self._onPause(runId, workerId, error)
-        except Exception as error:
-            await self._onUnexpected(runId, workerId, error)
+            try:
+                await self._drive(runId, workerId)
+            except RunFinished:
+                logger.info("run %s 本轮结束（已暂停或到达终态）", runId)
+            except LeaseLostError as error:
+                await self._onLeaseLost(runId, workerId, error)
+            except OrchestrationPauseError as error:
+                await self._onPause(runId, workerId, error)
+            except Exception as error:
+                await self._onUnexpected(runId, workerId, error)
+        finally:
+            resetScope(scopeToken)
+
+    async def _installRunScope(self, runId: int) -> Any:
+        """把 run 的 created_by 还原成 ``RequestScope``（用户放到 user 作用域）。
+
+        - created_by 能还原到 enabled 用户（``dbUserId``）⇒ ``scope_kind="user"``；
+        - 查不到（stub id / 已删用户 / 读库失败）⇒ 无用户后台作业显式
+          ``scope_kind="system"``（spec §7.1），并留 warning 供排障。
+        """
+        from app.dependencies import buildCurrentUserForUserId
+        from app.infrastructure.request_scope import RequestScope, setScope
+
+        try:
+            run = await self._reader.loadRun(runId)
+        except Exception:
+            logger.warning("run %s 读记录失败，按 system 作用域执行", runId, exc_info=True)
+            return setScope(RequestScope(scope_kind="system"))
+        if run is None:
+            return setScope(RequestScope(scope_kind="system"))
+        try:
+            async with self._sessionFactory() as session:
+                user = await buildCurrentUserForUserId(session, run.created_by)
+        except Exception:
+            logger.warning(
+                "run %s created_by=%r 身份还原失败，按 system 作用域执行",
+                runId,
+                run.created_by,
+                exc_info=True,
+            )
+            user = None
+        if user is not None and user.dbUserId is not None:
+            return setScope(
+                RequestScope(
+                    scope_kind="user",
+                    user_id=user.dbUserId,
+                    role_codes=tuple(user.roles or ()),
+                )
+            )
+        logger.warning(
+            "run %s created_by=%r 无法还原用户身份，按无用户后台作业使用 system 作用域",
+            runId,
+            run.created_by,
+        )
+        return setScope(RequestScope(scope_kind="system"))
 
     # ------------------------------------------------------------------
     # 驱动循环

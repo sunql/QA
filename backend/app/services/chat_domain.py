@@ -326,6 +326,10 @@ class DomainCommandMixin:
         # H9：工具 handler（supplier_risk）需要「工厂 + 真实 config」才能调 LLM 并按
         # config 单价计价。只传工厂时 handler 内部拿不到 config，只能降级模板。
         resolved = await self._resolveChatLlmClient(session, dto)
+        # 工具层身份（spec §9.2）：supplier_360/risk 不跑业务 SQL，但采购类工具
+        # 会走 adapter（执行层守卫按 adapter 自持的 datasourceId 判定）。把 run
+        # 选定的数据源与用户身份一并透传，避免工具回退到「默认活跃源」而查错源。
+        selectedDatasource = await self._datasource.get(session, dto.datasourceId)
         try:
             run = await self._agentRuntime.run(
                 session,
@@ -335,6 +339,8 @@ class DomainCommandMixin:
                 llm_config=resolved[1] if resolved is not None else None,
                 # 真实调用方身份透传为 actor（归属审计；安全审查 HIGH#1 修复）
                 actor=actor,
+                user=user,
+                datasource=selectedDatasource,
             )
         except NotFoundError:
             run_status = AUDIT_RUN_STATUS_FAILED

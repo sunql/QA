@@ -691,6 +691,9 @@ async def _dispatchSingleTool(
     executed_sqls: list[str] | None = None,
     trace_steps: list[dict] | None = None,
     pinned_release_id: int | None = None,
+    userId: int | None = None,
+    roles: tuple[str, ...] = (),
+    datasourceId: int | None = None,
 ) -> Any:  # ToolMessage
     """处理单个 tool_call → ToolMessage。
 
@@ -699,6 +702,11 @@ async def _dispatchSingleTool(
 
     ``trace_steps``：执行轨迹收集器（调用方持有）。每次工具执行后追加一条
     摘要（参数 / 计数 / 耗时 / 成败），供事后「执行轨迹卡」落库与回放。
+
+    身份（spec §9.2）：``userId`` = 元数据库 users.id（int，ACL 口径），
+    ``roles`` = 角色 code，``datasourceId`` = 本 run 选定的数据源；透传给
+    ``dispatch_tool_call`` 供读工具过滤候选表。``execute_sql`` 走业务库 adapter
+    （执行层守卫按 adapter 自持的 datasourceId 判定），故这里不重复传身份。
     """
     import json
 
@@ -732,7 +740,12 @@ async def _dispatchSingleTool(
             )
     else:
         result = await dispatch_tool_call(
-            tc_adapter, session=session, pinnedReleaseId=pinned_release_id
+            tc_adapter,
+            session=session,
+            pinnedReleaseId=pinned_release_id,
+            userId=userId,
+            roles=roles,
+            datasourceId=datasourceId,
         )
         isError = bool(getattr(result, "is_error", False))
         content = result.content
@@ -794,6 +807,9 @@ async def run_agent_loop(
     cost_per_1k_output: float = 0.0,
     sessionId: str | None = None,
     pinnedReleaseId: int | None = None,
+    userId: int | None = None,
+    roles: tuple[str, ...] = (),
+    datasourceId: int | None = None,
 ) -> AgentLoopResult:
     """LLM 驱动的 agent loop（纯 Python async while 实现）。
 
@@ -815,7 +831,11 @@ async def run_agent_loop(
     _logLoopStart(user_id, question)
     startedAt = time.monotonic()
 
-    state = _initLoopState(question)
+    # 身份（spec §9.2）：user_id 字符串只用于审计日志；ACL 判定用 userId（dbUserId）。
+    # datasourceId 是本 run 选定的数据源（读工具按「用户 × 数据源」过滤候选表）。
+    state = _initLoopState(
+        question, userId=userId, roles=roles, datasourceId=datasourceId
+    )
     # 探针归因字段：runId 串起逐轮 profile / 工具结果行 / loop_end 汇总
     state["run_id"] = uuid.uuid4().hex[:12]
     state["session_id"] = sessionId
@@ -951,8 +971,18 @@ def _logLoopEnd(*, user_id: int, terminated_reason: str, iterations: int, total_
     )
 
 
-def _initLoopState(question: str) -> dict:
-    """初始化 loop 状态。L1 防御：question 用 <user_question> 包裹。"""
+def _initLoopState(
+    question: str,
+    *,
+    userId: int | None = None,
+    roles: tuple[str, ...] = (),
+    datasourceId: int | None = None,
+) -> dict:
+    """初始化 loop 状态。L1 防御：question 用 <user_question> 包裹。
+
+    ``userId`` / ``roles`` / ``datasourceId``：工具层 ACL 身份（spec §9.2）。
+    显式进 state 而不是当隐式 ContextVar 推断——调用链只有一条，易审计。
+    """
     safeQuestion = wrapUntrusted(UntrustedLabel.USER_QUESTION, question)
     try:
         from langchain_core.messages import HumanMessage
@@ -975,6 +1005,9 @@ def _initLoopState(question: str) -> dict:
         "completion_tokens": 0,
         "tool_calls_made": [],
         "executed_sqls": [],
+        "acl_user_id": userId,
+        "acl_roles": tuple(roles or ()),
+        "acl_datasource_id": datasourceId,
         # 执行轨迹逐步累积（tuple：每步拼接新元组，不原地改历史）
         "trace_steps": (),
         "terminated_reason": "max_iterations",
@@ -1044,6 +1077,9 @@ async def _executePendingToolCalls(*, state: dict, session, executor) -> None:
                 executed_sqls=state["executed_sqls"],
                 trace_steps=traceSteps,
                 pinned_release_id=state.get("pinned_release_id"),
+                userId=state.get("acl_user_id"),
+                roles=state.get("acl_roles") or (),
+                datasourceId=state.get("acl_datasource_id"),
             )
             state["messages"].append(tm)
     finally:

@@ -801,10 +801,10 @@ async def test_dispatch_tool_call_routes_describe_table():
 
 @pytest.mark.asyncio
 async def test_dispatch_tool_call_routes_sample_rows():
-    """dispatch_tool_call 正确路由 sample_rows"""
+    """dispatch_tool_call 正确路由 sample_rows（元数据库自有表，过 §5.4 边界）。"""
     session = _FakeAsyncSession({
-        "source_table = 'THBI.PO_HEADER'": [
-            _FakeClassRow(id=10, source_table="THBI.PO_HEADER"),
+        "source_table = 'menu_config'": [
+            _FakeClassRow(id=10, source_table="menu_config"),
         ],
     })
 
@@ -817,7 +817,7 @@ async def test_dispatch_tool_call_routes_sample_rows():
 
     session.execute = fake_execute  # type: ignore
 
-    tc = ToolCall(id="t4", name="sample_rows", args={"table_name": "THBI.PO_HEADER", "limit": 5})
+    tc = ToolCall(id="t4", name="sample_rows", args={"table_name": "menu_config", "limit": 5})
     result = await dispatch_tool_call(tc, session=session)
     assert result.name == "sample_rows"
     assert result.tool_call_id == "t4"

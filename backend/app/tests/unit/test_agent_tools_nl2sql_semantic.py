@@ -294,7 +294,10 @@ async def test_dispatchSingleTool_透传_state_里的钉住(monkeypatch) -> None
 
     captured: list[int | None] = []
 
-    async def fakeDispatch(tc_adapter, *, session, pinnedReleaseId=None):
+    async def fakeDispatch(
+        tc_adapter, *, session, pinnedReleaseId=None, **identity
+    ):
+        # identity = userId/roles/datasourceId（spec §9.2 身份线程化）
         captured.append(pinnedReleaseId)
         return SimpleNamespace(is_error=False, content="{}")
 

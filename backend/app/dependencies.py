@@ -22,6 +22,7 @@ from app.domain.error_messages import (
     MSG_TOKEN_REVOKED,
 )
 from app.infrastructure.database import getDb
+from app.infrastructure.request_scope import RequestScope, resetScope, setScope
 from app.services.jwt_codec import decode_jwt
 
 logger = logging.getLogger(__name__)
@@ -377,6 +378,40 @@ def getSettingsDep() -> Settings:
 async def getSessionDep(session: AsyncSession = Depends(getDb)) -> AsyncIterator[AsyncSession]:
     """FastAPI 依赖：注入数据库会话。"""
     yield session
+
+
+async def getDataAccessScope(
+    user: CurrentUser = Depends(getCurrentUser),
+) -> AsyncIterator[None]:
+    """FastAPI 依赖：把当前用户写成 ``RequestScope``（spec §7.1，执行层守卫的唯一身份源）。
+
+    - ``scope_kind`` **恒为 ``user``**：HTTP 请求绝不自动豁免为 ``system``；
+    - ``user_id = user.dbUserId``（int）——不是 ``userId`` 字符串：表授权以
+      主体表 PK 对齐，字符串可伪造且无法与 ``data_permission_grant`` 比对；
+    - ``datasource_id=None``：路由层拿不到「本次执行选定的源」的通用解析，
+      适配器自持的 ``datasourceId`` 才是权威（守卫按它读授权、做 L0）；
+    - 请求结束 ``reset`` 回上一个作用域（与 ``mcp_auth`` 的 Token 范式同构）。
+
+    未认证 / stub 匿名用户的 ``dbUserId`` 可能为 None：作用域**不因此降级为
+    system** —— 守卫会在 ``table_acl_enabled=true`` 时 fail-closed
+    （503），这是设计接受的安全默认。
+
+    ⚠️ 必须是 **async generator**：同步生成器依赖由 FastAPI 丢进线程池，
+    ``setScope`` 在线程 A 建 Token，``resetScope`` 在事件循环 Context B 执行
+    ⇒ ``Token was created in a different Context``（实测）。async 依赖与
+    endpoint 同一 task ⇒ ContextVar 正确传播/还原。
+    """
+    token = setScope(
+        RequestScope(
+            scope_kind="user",
+            user_id=user.dbUserId,
+            role_codes=tuple(user.roles or ()),
+        )
+    )
+    try:
+        yield
+    finally:
+        resetScope(token)
 
 
 async def getAdminOnlyActor(

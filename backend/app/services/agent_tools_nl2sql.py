@@ -19,16 +19,25 @@ from __future__ import annotations
 import json
 import logging
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Any
 
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.exceptions import SqlSafetyError
-from app.domain.models import OntologyClass, OntologyJoin, OntologyProperty
+from app.domain.models import (
+    Base,
+    DataSource,
+    OntologyClass,
+    OntologyJoin,
+    OntologyProperty,
+)
 from app.infrastructure.business_db_pool import _assert_read_only
 from app.infrastructure.llm.base_client import ToolCall
 from app.services.agent_tools_semantic_gate import ToolOntologyView, loadToolOntology
+from app.services.data_permission_service import getDataPermissionService
+from app.services.data_table_keys import extractReferencedTables, normalizeTableName
 
 log = logging.getLogger(__name__)
 
@@ -94,22 +103,150 @@ class ToolResult:
 
 
 # =============================================================================
+# 元数据库边界（spec §5.4）—— 只允许查平台自有表
+# =============================================================================
+
+class MetadataTableNotAllowed(Exception):
+    """元数据库路径引用了业务表（本地 seed 副本 / 数据源登记表）。"""
+
+    def __init__(self, tables: frozenset[str]) -> None:
+        self.tables = tuple(sorted(tables))
+        super().__init__(
+            "元数据库 Agent 工具只允许查询平台自有表；拒绝: "
+            + ", ".join(self.tables)
+        )
+
+
+@lru_cache(maxsize=1)
+def metadataOwnTables() -> frozenset[str]:
+    """元数据库自有表 = ORM 建模的平台表（全大写）。
+
+    本地 seed 的 ``PORDER`` / ``BPSUPPLIER`` 等业务表副本不是 ORM 模型
+    ⇒ 天然不在白名单；新增平台表只要进 ``Base.metadata`` 即自动获批。
+    """
+    return frozenset(name.upper() for name in Base.metadata.tables)
+
+
+def assertMetadataTableAllowed(sql: str) -> None:
+    """校验 SQL 只引用元数据库自有表；否则抛 ``MetadataTableNotAllowed``。
+
+    元数据库（qa_metadata）是平台自有数据（本体/治理/文档索引）；业务数据
+    一律走业务库 adapter（那里有 §7 的执行层表级守卫）。元数据库是 PG，方言
+    固定 ``postgres``；解析失败 ⇒ ``TableAclUnavailable`` 原样上抛（fail-closed）。
+    """
+    referenced = extractReferencedTables(sql, "postgres")
+    denied = referenced - metadataOwnTables()
+    if denied:
+        raise MetadataTableNotAllowed(denied)
+
+
+#: 需要按用户授权过滤的读工具（体验层；执行层守卫仍是边界）。
+_FILTERED_READ_TOOLS = frozenset(
+    {"list_tables", "describe_table", "sample_rows", "list_joins"}
+)
+
+
+def _tableAllowed(
+    sourceTable: str, allowedTables: frozenset[str] | None
+) -> bool:
+    """表名（可带 owner 前缀）是否落在归一后的授权集；None = 不启用过滤。"""
+    if allowedTables is None:
+        return True
+    normalized = normalizeTableName(sourceTable)
+    return normalized is not None and normalized in allowedTables
+
+
+async def _resolveAllowedTables(
+    session: AsyncSession,
+    *,
+    userId: int | None,
+    roles: tuple[str, ...],
+    datasourceId: int | None,
+) -> frozenset[str] | None:
+    """用户在该数据源上的有效授权表集；``None`` = 不过滤。
+
+    - 无身份 / 无数据源 ⇒ 无法判定，交给执行层守卫（这里不误伤）；
+    - admin 旁路；``table_acl_enabled=false`` ⇒ 与上线前一致不校验表；
+    - 有授权行且全表授权 ⇒ 不过滤；否则返回归一后的裸表名集合。
+
+    ⚠️ 这是**体验层**（候选表清单不泄漏无权表名）；越权执行仍由
+    ``execute_read_only`` 里的 ``assertTablesAllowed`` 兜底。
+    """
+    if userId is None or datasourceId is None:
+        return None
+    if "admin" in (roles or ()):
+        return None
+    ds = await session.get(DataSource, datasourceId)
+    if ds is None or not ds.table_acl_enabled:
+        return None
+    access = await getDataPermissionService().resolveEffective(
+        session, user_id=userId, datasource_id=datasourceId
+    )
+    return None if access.fullAccess else access.tables
+
+
+def _accessDeniedResult(
+    tool_call_id: str, name: str, table_name: str
+) -> ToolResult:
+    normalized = normalizeTableName(table_name)
+    return ToolResult(
+        tool_call_id=tool_call_id,
+        name=name,
+        content=json.dumps(
+            {
+                "error": "TABLE_ACCESS_DENIED",
+                "tables": [normalized] if normalized else [],
+            },
+            ensure_ascii=False,
+        ),
+        is_error=True,
+    )
+
+
+def _metadataBoundaryResult(
+    tool_call_id: str, name: str, sql: str
+) -> ToolResult | None:
+    """元数据库边界拒绝结果；放行返回 None。"""
+    try:
+        assertMetadataTableAllowed(sql)
+    except MetadataTableNotAllowed as exc:
+        return ToolResult(
+            tool_call_id=tool_call_id,
+            name=name,
+            content=json.dumps(
+                {
+                    "error": "TABLE_NOT_IN_DATASOURCE",
+                    "tables": list(exc.tables),
+                },
+                ensure_ascii=False,
+            ),
+            is_error=True,
+        )
+    return None
+
+
+# =============================================================================
 # 5 个 handler
 # =============================================================================
 
 
 async def handle_list_tables(
-    *, session: AsyncSession, pinnedReleaseId: int | None = None
+    *,
+    session: AsyncSession,
+    pinnedReleaseId: int | None = None,
+    allowedTables: frozenset[str] | None = None,
 ) -> ToolResult:
     """列出 ontology 全部表（schema.table 格式，仅未软删除）。
 
     钉住了发布（P3c D27 冻结进 run 的 `semantic_release_id`）⇒ 读那一版快照；
     没钉住/钉不住 ⇒ 直读治理表（与现状逐字一致）。
+
+    ``allowedTables`` 非 None ⇒ 只返回该用户在该数据源被授权的表（体验层）。
     """
     try:
         view = await loadToolOntology(session, pinnedReleaseId=pinnedReleaseId)
         if view is not None:
-            return _listTablesFromView(view)
+            return _listTablesFromView(view, allowedTables=allowedTables)
         stmt = (
             select(OntologyClass.source_table)
             .where(OntologyClass.valid_to.is_(None))
@@ -119,6 +256,8 @@ async def handle_list_tables(
         result = await session.execute(stmt)
         # 同一 source_table 可能对应多个 ontology_class：去重保序
         tables = list(dict.fromkeys(row[0] for row in result.fetchall()))
+        if allowedTables is not None:
+            tables = [t for t in tables if _tableAllowed(t, allowedTables)]
         return ToolResult(
             tool_call_id="",
             name="list_tables",
@@ -129,9 +268,18 @@ async def handle_list_tables(
 
 
 async def handle_describe_table(
-    *, session: AsyncSession, table_name: str, pinnedReleaseId: int | None = None
+    *,
+    session: AsyncSession,
+    table_name: str,
+    pinnedReleaseId: int | None = None,
+    allowedTables: frozenset[str] | None = None,
 ) -> ToolResult:
-    """返回指定表的列定义（property 行 + 类型 + 是否 PK/FK）。钉住语义同 list_tables。"""
+    """返回指定表的列定义（property 行 + 类型 + 是否 PK/FK）。钉住语义同 list_tables。
+
+    ``allowedTables`` 非 None 且未命中 ⇒ ``TABLE_ACCESS_DENIED``（is_error）。
+    """
+    if allowedTables is not None and not _tableAllowed(table_name, allowedTables):
+        return _accessDeniedResult("", "describe_table", table_name)
     try:
         view = await loadToolOntology(session, pinnedReleaseId=pinnedReleaseId)
         if view is not None:
@@ -221,9 +369,19 @@ def _describeColumns(props: list[Any], tableById: dict[int, str]) -> list[list[s
 
 
 async def handle_sample_rows(
-    *, session: AsyncSession, table_name: str, limit: int = 5
+    *,
+    session: AsyncSession,
+    table_name: str,
+    limit: int = 5,
+    allowedTables: frozenset[str] | None = None,
 ) -> ToolResult:
-    """返回表前 N 行数据（直接 SQL 查询）。"""
+    """返回表前 N 行数据（直接 SQL 查询）。
+
+    ⚠️ 元数据库边界（``TABLE_NOT_IN_DATASOURCE``）在 dispatcher 层校验；
+    本 handler 只做授权过滤（``allowedTables``）。
+    """
+    if allowedTables is not None and not _tableAllowed(table_name, allowedTables):
+        return _accessDeniedResult("", "sample_rows", table_name)
     try:
         # 先确认表存在（通过 ontology_class）
         clsStmt = select(OntologyClass).where(
@@ -297,17 +455,21 @@ async def handle_list_joins(
     session: AsyncSession,
     tables: list[str] | str | None = None,
     pinnedReleaseId: int | None = None,
+    allowedTables: frozenset[str] | None = None,
 ) -> ToolResult:
     """列出 join 关系，渲染成 ``TABLE.COL -> TABLE.COL`` 文本边。钉住语义同 list_tables。
 
     - class_id 批量解析成表名；端点不可解析（软删类等）的边跳过；
     - 反向重复边（A→B 与 B→A 同列）去重，同表对不同列的多条边保留；
-    - ``tables`` 非空时只保留任一端命中的边（大小写不敏感，支持裸表名）。
+    - ``tables`` 非空时只保留任一端命中的边（大小写不敏感，支持裸表名）；
+    - ``allowedTables`` 非 None ⇒ 两条端点都需在授权集内（否则边会泄漏表名）。
     """
     try:
         view = await loadToolOntology(session, pinnedReleaseId=pinnedReleaseId)
         if view is not None:
-            return _listJoinsFromView(view, tables=tables)
+            return _listJoinsFromView(
+                view, tables=tables, allowedTables=allowedTables
+            )
         stmt = select(OntologyJoin).order_by(OntologyJoin.id)
         result = await session.execute(stmt)
         joins = list(result.scalars().all())
@@ -316,7 +478,9 @@ async def handle_list_joins(
             {j.source_class_id for j in joins} | {j.target_class_id for j in joins}
         )
         tableById = await _loadClassTables(session, classIds)
-        edges, skipped = _renderJoinEdges(joins, tableById, tables)
+        edges, skipped = _renderJoinEdges(
+            joins, tableById, tables, allowedTables=allowedTables
+        )
         if skipped:
             log.info("list_joins: 跳过 %d 条端点不可解析的边", skipped)
         return ToolResult(
@@ -334,6 +498,8 @@ def _renderJoinEdges(
     joins: list[Any],
     tableById: dict[int, str],
     tables: list[str] | str | None,
+    *,
+    allowedTables: frozenset[str] | None = None,
 ) -> tuple[list[str], int]:
     """join 渲染管线（直读与快照**共用**：ORM Join 与 SnapshotJoin 字段对齐）。
 
@@ -359,6 +525,12 @@ def _renderJoinEdges(
             (targetTable.upper(), targetCols),
         ]))
         if key in seen:
+            continue
+        # 授权过滤放在去重之后：两条端点都无权 ⇒ 整条边不出现（否则会泄漏另一表名）
+        if not (
+            _tableAllowed(sourceTable, allowedTables)
+            and _tableAllowed(targetTable, allowedTables)
+        ):
             continue
         seen.add(key)
         if wanted and not (
@@ -426,7 +598,11 @@ async def _loadClassTables(
 # =============================================================================
 
 
-def _listTablesFromView(view: ToolOntologyView) -> ToolResult:
+def _listTablesFromView(
+    view: ToolOntologyView,
+    *,
+    allowedTables: frozenset[str] | None = None,
+) -> ToolResult:
     """list_tables 的快照分支：按 source_table 排序 + 去重（直读口径）。"""
     tables = list(
         dict.fromkeys(
@@ -437,6 +613,8 @@ def _listTablesFromView(view: ToolOntologyView) -> ToolResult:
             )
         )
     )
+    if allowedTables is not None:
+        tables = [t for t in tables if _tableAllowed(t, allowedTables)]
     return ToolResult(
         tool_call_id="",
         name="list_tables",
@@ -483,12 +661,18 @@ def _describeTableFromView(
 
 
 def _listJoinsFromView(
-    view: ToolOntologyView, *, tables: list[str] | str | None
+    view: ToolOntologyView,
+    *,
+    tables: list[str] | str | None,
+    allowedTables: frozenset[str] | None = None,
 ) -> ToolResult:
     """list_joins 的快照分支：**同一条渲染管线**（_renderJoinEdges）。"""
     tableById = _tableByIdFromView(view)
     edges, _ = _renderJoinEdges(
-        sorted(view.joins, key=lambda j: j.id), tableById, tables
+        sorted(view.joins, key=lambda j: j.id),
+        tableById,
+        tables,
+        allowedTables=allowedTables,
     )
     return ToolResult(
         tool_call_id="",
@@ -535,19 +719,42 @@ async def dispatch_tool_call(
     *,
     session: AsyncSession,
     pinnedReleaseId: int | None = None,
+    userId: int | None = None,
+    roles: tuple[str, ...] = (),
+    datasourceId: int | None = None,
 ) -> ToolResult:
     """根据 tool_call.name 路由到对应 handler。
 
     所有 handler 共享同一个 AsyncSession（来自调用方注入）。
     `pinnedReleaseId` = 编排 run 创建时冻结的语义发布 id（P3c D27）⇒
     本体读工具改读那一版快照（D29）；不传 = 直读治理表（与现状一致）。
-    SQL Guard 错误（SqlSafetyError）在 handle_execute_sql / handle_sample_rows 内部捕获。
+
+    身份（spec §9.2）显式线程化：``userId`` 是元数据库 users.id（int，ACL 口径），
+    ``roles`` 是角色 code（admin 旁路），``datasourceId`` 是本 run 选定的数据源。
+    4 个读工具据此过滤候选表；**执行层守卫仍是安全边界**。
+
+    元数据库边界（spec §5.4）：``sample_rows`` / ``execute_sql`` 只允许引用
+    平台自有表，seed 的业务表副本 ⇒ ``TABLE_NOT_IN_DATASOURCE``（is_error）。
     """
     name = tool_call.name
     args = tool_call.args
 
     try:
-        content_obj = await _routeToolContent(name, args, session, pinnedReleaseId)
+        allowedTables = None
+        if name in _FILTERED_READ_TOOLS:
+            allowedTables = await _resolveAllowedTables(
+                session,
+                userId=userId,
+                roles=roles,
+                datasourceId=datasourceId,
+            )
+        content_obj = await _routeToolContent(
+            name,
+            args,
+            session,
+            pinnedReleaseId,
+            allowedTables=allowedTables,
+        )
         if content_obj is None:
             return ToolResult(
                 tool_call_id=tool_call.id,
@@ -578,25 +785,51 @@ async def _routeToolContent(
     args: dict,
     session: AsyncSession,
     pinnedReleaseId: int | None,
+    *,
+    allowedTables: frozenset[str] | None = None,
 ) -> ToolResult | None:
-    """按工具名路由到 handler；未知工具 ⇒ None（调用方回 UNKNOWN_TOOL）。"""
+    """按工具名路由到 handler；未知工具 ⇒ None（调用方回 UNKNOWN_TOOL）。
+
+    ``sample_rows`` / ``execute_sql`` 先过元数据库边界（§5.4）；其余读工具
+    把授权集下传做体验层过滤。
+    """
     if name == "list_tables":
-        return await handle_list_tables(session=session, pinnedReleaseId=pinnedReleaseId)
+        return await handle_list_tables(
+            session=session,
+            pinnedReleaseId=pinnedReleaseId,
+            allowedTables=allowedTables,
+        )
     if name == "describe_table":
         return await handle_describe_table(
-            session=session, table_name=args["table_name"], pinnedReleaseId=pinnedReleaseId
-        )
-    if name == "sample_rows":
-        return await handle_sample_rows(
             session=session,
             table_name=args["table_name"],
+            pinnedReleaseId=pinnedReleaseId,
+            allowedTables=allowedTables,
+        )
+    if name == "sample_rows":
+        table_name = args["table_name"]
+        rejected = _metadataBoundaryResult(
+            "", "sample_rows", f"SELECT * FROM {table_name}"
+        )
+        if rejected is not None:
+            return rejected
+        return await handle_sample_rows(
+            session=session,
+            table_name=table_name,
             limit=args.get("limit", 5),
+            allowedTables=allowedTables,
         )
     if name == "execute_sql":
+        rejected = _metadataBoundaryResult("", "execute_sql", args["sql"])
+        if rejected is not None:
+            return rejected
         return await handle_execute_sql(session=session, sql=args["sql"])
     if name == "list_joins":
         return await handle_list_joins(
-            session=session, tables=args.get("tables"), pinnedReleaseId=pinnedReleaseId
+            session=session,
+            tables=args.get("tables"),
+            pinnedReleaseId=pinnedReleaseId,
+            allowedTables=allowedTables,
         )
     return None
 

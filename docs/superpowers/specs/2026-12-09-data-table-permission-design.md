@@ -57,6 +57,7 @@ Milvus/文档知识库的权限（文档走 `document_clearance`，两套互不�
 | **表名归一** | 复用 `buildSchemaTableIndex`（裸名 ∪ owner 限定名，`.upper()`） | 与召回过滤/漂移检测同口径，防分叉 |
 | **SQL 表抽取** | `sqlglot`：`exp.Table` 取表、排除 CTE 定义与别名、三段式取后两段归一 | 手写切词必错 |
 | **admin** | `roles` 含 `admin` ⇒ 全量旁路（与菜单权限一致） | — |
+| **授权主体** | **三主体全支持**（USER / ROLE / ORGANIZATION），语义与菜单权限**完全同构**：三主体对同一 (数据源, 表) 取**并集** ⇒ 用户经任一维度授权即可访问 | `GrantSubjectType`（`domain/enums.py:452-459`）；`permission_service.py:5-8`；三套共享写入助手 `api/v1/rbac_grant.py:19` |
 | **未绑定本体类（`source_table IS NULL`）** | 召回保留、执行层不受影响（无物理表），**不得**因权限过滤而误杀 | 现网存在 `source_table` 为 NULL 的类 |
 
 ## 4. 威胁模型（明确防什么、不防什么）
@@ -366,7 +367,16 @@ GET    /api/v1/data-permissions/effective?datasourceId=                  any   �
 PATCH  /api/v1/datasources/{id}/table-acl                                admin  body {enabled:bool}（开关）
 ```
 
-- 写路径：主体合法性校验（`USER`/`ROLE`/`ORGANIZATION` 存在）、表名归一后存储、
+- **主体维度三套写入**（与菜单权限同构）：沿用 `api/v1/rbac_grant.py:19` 的共享助手范式，
+  提供 `PUT /data-permissions/users/{id}`、`/roles/{id}`、`/organizations/{id}`
+  （**set-replace** 语义：整组替换该主体在该数据源下的授权表集合）
+  + `GET /data-permissions`（按 subjectType/subjectId 查询，admin）
+  + `DELETE /data-permissions/{id}`（单条撤销，admin）
+  + `GET /data-permissions/effective?datasourceId=`（当前用户的并集结果，any）；
+- **并集语义的后果（必须写进 UI 与文档）**：ROLE 授了表 A、USER 授了表 B ⇒
+  该角色成员**同时**可见 A 与 B（**不是**「用户授权覆盖角色」）⇒ 授权矩阵**按主体分组展示**，
+  否则管理员会误判覆盖关系；
+- 写路径：主体合法性校验（`USER`/`ROLE`/`ORGANIZATION` 存在）、表名归一后存储，
   若 `table_acl_enabled=true` 且 `tableName` 不在该源 `schema_cache` ⇒ 400（防拼写错）；
 - 审计：`AuditService` 记录 ACTION=GRANT/REVOKE（与 `permission_grant_updated` 同构）；
 - 授权表候选：复用 `GET /datasources/{id}/schema` 的 `schema_cache` 响应（不新开端点）；
@@ -376,7 +386,8 @@ PATCH  /api/v1/datasources/{id}/table-acl                                admin  
 
 | 改动 | 说明 |
 |---|---|
-| 数据源编辑页 | 新增「表权限」Tab：开关 + 授权矩阵（主体选择 → 表多选，来自 `/schema`） |
+| 数据源编辑页 | 新增「表权限」Tab：开关 + 授权矩阵（**按主体分组**：角色 / 用户 / 组织三组，各自表多选，候选来自 `/schema`）；
+| 授权矩阵展示 | **并集语义提示**：同一人经多主体授权时取并集，UI 需标明「角色授权 + 用户例外 = 并集」，避免误以为用户授权覆盖角色 |
 | 数据源下拉 | 由服务端过滤（§8.1），前端不再自行过滤（保留防御性显示） |
 | 功能入口 | 按 `/data-permissions/effective` 隐藏不可达功能（§10 产品决策） |
 | 类型 | `types/dataPermission.ts` |

@@ -98,6 +98,14 @@
 
 ## 五、验收证据（本地实测）
 
+### 发版前收尾批（Task 9，2026-12-10）
+
+- `test_l0_entry_guards.py` 24 passed（8 入口 × deny/pass + 默认源过滤 + KPI NULL 跳过 + user=None 回归）
+- `test_data_permission_feature_access.py` 9 passed（fullAccess / 部分授权 missingTables / 类未绑定 / 开关关 / 404 / 身份不可解析 / 与 /effective 口径一致）
+- 前端 FeatureAccessGating + DataPermission 测试通过、tsc 干净
+- 合并后统一复跑：**118 passed**（两新套件 + 既有 ACL 套件，无夹具争用）
+- 审查：Spec ✅ / Approved（无 Critical/Important；4 Minor 均为已声明取舍）
+
 ### 端到端 8 项（新增 `backend/app/tests/integration/test_table_acl_end_to_end.py`）
 
 命令（真实 PG 5433 / `qa_metadata_test` + 真实执行漏斗 + 真实 HTTP）：
@@ -190,7 +198,15 @@ ruff check app/tests/integration/test_table_acl_end_to_end.py ⇒ All checks pas
    存量调度 `user_id` 全为 NULL ⇒ 部署后首次执行被**跳过**（定时任务静默停跑）。
    运维须按 deploy-prod.md 的核查/补救步骤手动补 `agent_schedule.user_id`；
    新建调度默认落创建者，无此问题；
-5. 确定性功能对受限用户的体验：执行层 403 + 前端待按 `effective` 隐藏入口（后续项）。
+5. 确定性功能对受限用户的体验：**已闭环**（发版前收尾批 Task 9，`16a69c09`+`94282162`）——
+   前端按 `GET /data-permissions/feature-access` 隐藏入口（copilot chips / 待到货页 /
+   催货页；请求失败 fail-open 放行，执行层 403 兜底）；L0 入口守卫扩面至 8 个数据源入口
+   （research / local_import / procurement_analytics / data_quality×2 /
+   ontology_discovery 注册+快照 / chat L1 KPI 按 `kpi.datasource_id`）。
+   残余：`data_quality` 的**无 datasourceId** 路径（`GET /rules` 全量、
+   `POST /scores/compute` 全量计算）在入口层不判可见性（L3 执行层仍兜底）；
+   `data_quality_rule_params` / `procurement_bindings` 只读端点按 Task 1 裁定后置；
+   前端 `THBI_DATASOURCE_ID=1` 是后端硬规则的镜像常量（放开数据源选择时须同步）。
 
 ## 八、测试环境
 

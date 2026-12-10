@@ -158,6 +158,10 @@ class AgentOrchestrationRunner:
             await self._onPause(runId, workerId, error)
         except LeaseLostError as error:
             await self._onLeaseLost(runId, workerId, error)
+        except Exception as error:
+            # 装 scope 阶段的其它异常（如 DB 抖动）⇒ 与 _drive 阶段同一条路径：
+            # 基础设施错误不落状态，交给租约过期重试。
+            await self._onUnexpected(runId, workerId, error)
         finally:
             if scopeToken is not None:
                 resetScope(scopeToken)
@@ -177,12 +181,15 @@ class AgentOrchestrationRunner:
         """
         try:
             run = await self._reader.loadRun(runId)
-        except Exception as exc:
-            logger.warning("run %s 读记录失败，暂停而不是放行", runId, exc_info=True)
-            raise OrchestrationPauseError(
-                PauseCode.INFRASTRUCTURE_ERROR.value,
-                f"run {runId} 记录读取失败，无法确认执行身份",
-            ) from exc
+        except Exception:
+            # 基础设施故障（DB 抖动）⇒ **不写任何状态**：沿用既有约定
+            # （``_onUnexpected`` 对基础设施错误也是「不写终态，交给租约过期后的
+            # 新 worker 重试」）。写成 PAUSED 会把一次瞬时抖动固化成暂停态。
+            # ⚠️ 这里**不能**回落 system 作用域（那会跳过 L0+L1 表 ACL）。
+            logger.warning(
+                "run %s 读记录失败，交由租约过期重试（不放行）", runId, exc_info=True
+            )
+            raise
         if run is None:
             # run 已不存在 ⇒ 与 _drive 的语义一致（租约丢失），不是暂停。
             raise LeaseLostError(LOST_RUN_MISSING)

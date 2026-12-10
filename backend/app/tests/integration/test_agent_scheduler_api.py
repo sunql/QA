@@ -113,6 +113,22 @@ async def _warmToolRegistry(dbSession) -> None:
     agent_binding_cache.invalidate()
 
 
+async def _seedScheduleOwner(dbSession: AsyncSession, username: str) -> int:
+    """建一个真实 DB 用户，返回其 id —— 调度需要**可还原的执行身份**（0202）。
+
+    0202 之后：调度行没有 ``user_id``（或指向的用户不存在）⇒ 该次执行被
+    **跳过**（不放行：system 作用域会跳过 L0+L1 全部守卫）。所以凡是要
+    真正跑起来的调度用例，都得给它一个能还原的身份。
+    """
+    from app.domain.models import User
+
+    user = User(username=username, display_name=username)
+    dbSession.add(user)
+    await dbSession.commit()
+    await dbSession.refresh(user)
+    return user.id
+
+
 async def _seedAgent(dbSession: AsyncSession, code: str, *, status: AgentStatus = AgentStatus.ACTIVE) -> None:
     """用 AgentRegistryService 注册一个 Agent，owner=procurement（非 admin 部门）。
 
@@ -303,6 +319,7 @@ class TestAgentScheduleDispatch:
             await dbSession.execute(select(AgentSchedule).where(AgentSchedule.id == sid))
         ).scalar_one()
         row.next_run_at = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        row.user_id = await _seedScheduleOwner(dbSession, "sched-owner-run")
         await dbSession.commit()
 
         log = await svc.runSchedule(dbSession, row, datetime.now(timezone.utc))
@@ -337,6 +354,8 @@ class TestAgentScheduleDispatch:
             await dbSession.execute(select(AgentSchedule).where(AgentSchedule.id == sid))
         ).scalar_one()
         row.next_run_at = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        # 给一个**可还原**的身份，否则跳过发生在 DRAFT 检查之前，测的就不是 DRAFT 了
+        row.user_id = await _seedScheduleOwner(dbSession, "sched-owner-draft")
         await dbSession.commit()
 
         log = await svc.runSchedule(dbSession, row, datetime.now(timezone.utc))
@@ -399,6 +418,7 @@ class TestAgentScheduleDispatch:
             await dbSession.execute(select(AgentSchedule).where(AgentSchedule.id == created.id))
         ).scalar_one()
         row.next_run_at = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        row.user_id = await _seedScheduleOwner(dbSession, "sched-owner-2")
         await dbSession.commit()
         await svc.runSchedule(dbSession, row, datetime.now(timezone.utc))
 
@@ -444,6 +464,7 @@ class TestAgentScheduleOrchestrationIsolation:
             await dbSession.execute(select(AgentSchedule).where(AgentSchedule.id == sid))
         ).scalar_one()
         row.next_run_at = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        row.user_id = await _seedScheduleOwner(dbSession, "sched-owner-1")
         await dbSession.commit()
 
         log = await AgentSchedulerService().runSchedule(

@@ -73,6 +73,21 @@ CREDENTIAL_COLUMN_MARKERS: tuple[re.Pattern[str], ...] = (
 )
 
 
+#: **含用户内容 / 授权配置的平台表** —— 没有凭据列，但同样**不得**让 Agent 读。
+#:
+#: - ``SESSION_MESSAGE``：用户会话正文（对话内容）
+#: - ``AUDIT_LOG``：审计流水
+#: - ``DATA_PERMISSION_GRANT``：表级授权表本身（授权配置不该从 Agent 侧被读走）
+#:
+#: ⚠️ 这一组**没有凭据列**，所以不会被 ``CREDENTIAL_COLUMN_MARKERS`` 反查覆盖
+#: ⇒ 靠本清单显式登记；新增同类表时须一并加进来。
+SENSITIVE_OWN_TABLES: frozenset[str] = frozenset({
+    "SESSION_MESSAGE",
+    "AUDIT_LOG",
+    "DATA_PERMISSION_GRANT",
+})
+
+
 class MetadataTableNotAllowed(Exception):
     """元数据库边界拒绝：引用了不可查的表，或 SQL 无法解析（fail-closed）。
 
@@ -91,7 +106,7 @@ class MetadataTableNotAllowed(Exception):
 
 
 def metadataOwnTables() -> frozenset[str]:
-    """元数据库**可被 Agent 查询**的表 = ORM 平台表（全大写）− 含凭据的表。
+    """元数据库**可被 Agent 查询**的表 = ORM 平台表 − 含凭据的表 − 含敏感内容的表。
 
     本地 seed 的 ``PORDER`` / ``BPSUPPLIER`` 等业务表副本不是 ORM 模型
     ⇒ 天然不在白名单；新增平台表只要进 ``Base.metadata`` 即自动获批
@@ -104,6 +119,7 @@ def metadataOwnTables() -> frozenset[str]:
     return (
         frozenset(name.upper() for name in Base.metadata.tables)
         - CREDENTIAL_OWN_TABLES
+        - SENSITIVE_OWN_TABLES
     )
 
 

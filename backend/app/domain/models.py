@@ -2157,6 +2157,16 @@ class AgentSchedule(Base, TimestampMixin):
     next_run_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    #: **执行身份**（数据表权限分支 0202）：定时作业以该用户身份执行 ⇒
+    #: 表级 ACL（L1）与数据源可见性（L0）对定时任务同样生效。
+    #: NULL = 没有可还原的身份 ⇒ 调度器**跳过**该次执行并告警
+    #: （不放行：system 作用域会跳过 L0+L1 全部守卫）。
+    #: 用户被删 ⇒ ON DELETE SET NULL ⇒ 同样落到「跳过」。
+    user_id: Mapped[int | None] = mapped_column(
+        BigIntFk,
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
 
     __table_args__ = (
         Index("ix_agent_schedule_next_run", "is_active", "next_run_at"),

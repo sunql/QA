@@ -311,6 +311,35 @@ async def buildCurrentUserForUserId(
     )
 
 
+async def buildCurrentUserForDbUserId(
+    session: AsyncSession, dbUserId: int | None
+) -> CurrentUser | None:
+    """按 **users.id**（int）还原完整的 CurrentUser；查无此人/未启用 ⇒ None。
+
+    与 :func:`buildCurrentUserForUserId`（按 username）的区别：调度表
+    ``agent_schedule.user_id`` 存的是**主键**（0202 迁移）⇒ 需要按 id 还原。
+
+    用途：定时作业以「调度所属用户」的身份执行（数据表权限分支 0202）——
+    身份不可还原时调用方必须 fail-closed（跳过该次执行），**不得**回落
+    system 作用域（那会跳过 L0 + L1 全部守卫）。
+    """
+    if dbUserId is None:
+        return None
+    row = (
+        await session.execute(select(User).where(User.id == dbUserId))
+    ).scalar_one_or_none()
+    if row is None or not row.enabled:
+        return None
+    roles, departments = await _loadDbRolesAndOrgs(session, row.id)
+    return CurrentUser(
+        userId=row.username,
+        tenantId="default",
+        roles=roles,
+        departments=departments,
+        dbUserId=row.id,
+    )
+
+
 async def _loadDbRolesAndOrgs(
     session: AsyncSession, user_id: int
 ) -> tuple[tuple[str, ...], tuple[str, ...]]:

@@ -432,6 +432,10 @@ CREDENTIAL_TABLES: tuple[str, ...] = (
     "evaluation_report_share",
     "document_processing_job",
     "system_config",
+    # 含用户内容 / 授权配置（无凭据列，但同样不得让 Agent 读）
+    "session_message",
+    "audit_log",
+    "data_permission_grant",
 )
 
 

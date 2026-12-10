@@ -214,6 +214,14 @@ def _metadataBoundaryResult(
     try:
         assertMetadataTableAllowed(sql)
     except MetadataTableNotAllowed as exc:
+        # 拒绝必须留服务端痕迹（LLM 侧只看到统一的结构化错误码，
+        # 运营看不到「谁在哪条 SQL 上被挡下」）。
+        log.warning(
+            "元数据库边界拒绝：tool=%s reason=%s tables=%s",
+            name,
+            exc.reason,
+            list(exc.tables),
+        )
         return ToolResult(
             tool_call_id=tool_call_id,
             name=name,
@@ -743,8 +751,13 @@ async def dispatch_tool_call(
     本体读工具改读那一版快照（D29）；不传 = 直读治理表（与现状一致）。
 
     身份（spec §9.2）显式线程化：``userId`` 是元数据库 users.id（int，ACL 口径），
-    ``roles`` 是角色 code（admin 旁路），``datasourceId`` 是本 run 选定的数据源。
-    4 个读工具据此过滤候选表；**执行层守卫仍是安全边界**。
+    ``datasourceId`` 是本 run 选定的数据源。4 个读工具据此过滤候选表；
+    **执行层守卫仍是安全边界**。
+
+    ⚠️ ``roles`` 形参**保留在签名里只为接口契约**（调用方按既定签名传参），
+    但**不参与授权判定**：admin 旁路统一由 ``resolveEffective`` 依据 **DB 里
+    join 出来的角色码**决定（``fullAccess``）—— 信任调用方传进来的角色元组
+    等于信任一份可伪造的输入。
 
     元数据库边界（spec §5.4）：``sample_rows`` / ``execute_sql`` 只允许引用
     平台自有表，seed 的业务表副本 ⇒ ``TABLE_NOT_IN_DATASOURCE``（is_error）。

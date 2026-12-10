@@ -3702,6 +3702,13 @@ class AgentScheduleCreate(CamelModel):
         default_factory=dict,
         description=MSG_SCHEMA_SCHEDULE_INPUT,
     )
+    user_id: int | None = Field(
+        default=None,
+        description=(
+            "执行身份（users.id）：定时作业以该用户身份执行 ⇒ 表级 ACL 对定时任务"
+            "同样生效；不传 = 创建者本人（0202）"
+        ),
+    )
 
 
 class AgentScheduleRead(CamelModel):
@@ -3714,6 +3721,8 @@ class AgentScheduleRead(CamelModel):
     is_active: bool
     last_run_at: datetime | None = None
     next_run_at: datetime | None = None
+    #: 执行身份（users.id）；None = 没有可还原身份 ⇒ 该调度会被跳过（0202）
+    user_id: int | None = None
     created_time: datetime
     updated_time: datetime
 

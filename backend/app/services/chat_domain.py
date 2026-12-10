@@ -9,18 +9,12 @@ from __future__ import annotations
 
 import logging
 from collections.abc import AsyncIterator
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser
 from app.domain.enums import IntentType
-from app.domain.exceptions import (
-    ConflictError,
-    NotFoundError,
-    PermissionDeniedError,
-    ValidationError,
-)
 from app.domain.error_messages import (
     MSG_AGENT_NOT_FOUND_BY_CODE,
     MSG_AGENT_RUN_FAILED,
@@ -28,6 +22,12 @@ from app.domain.error_messages import (
     MSG_DATASOURCE_NOT_FOUND_BY_ID,
     MSG_GRAPH_TRAVERSAL_NOT_FOUND,
     MSG_SCHEMA_CHAT_SUPPLIER_KEY_MISSING,
+)
+from app.domain.exceptions import (
+    ConflictError,
+    NotFoundError,
+    PermissionDeniedError,
+    ValidationError,
 )
 from app.domain.schemas import (
     ChatRequest,
@@ -40,9 +40,9 @@ from app.domain.schemas import (
 from app.infrastructure.llm.base_client import LlmMessage
 from app.services.chat_constants import (
     AGENT_RUN_ERROR_AGENT_NOT_FOUND,
-    AGENT_RUN_ERROR_DATASOURCE_NOT_FOUND,
     AGENT_RUN_ERROR_AGENT_NOT_RUNNABLE,
     AGENT_RUN_ERROR_BAD_INPUT,
+    AGENT_RUN_ERROR_DATASOURCE_NOT_FOUND,
     AGENT_RUN_ERROR_PERMISSION_DENIED,
     AGENT_RUN_ERROR_UNEXPECTED,
     AUDIT_ACTION_CREATE,
@@ -53,9 +53,10 @@ from app.services.chat_constants import (
     USAGE_PURPOSE_CLARIFY,
     USAGE_PURPOSE_SUPPLIER_RISK,
 )
-from app.services.chat_helpers import _PipelineContext, _audit
+from app.services.chat_helpers import _audit, _PipelineContext
 from app.services.graph_traversal_service import resolveChatMaxHops
 from app.services.intent_service import IntentResult
+from app.services.kpi_catalog_service import KpiCatalogService
 from app.services.messages_zh import (
     MSG_CLASS_ALIAS_SUFFIX,
     MSG_CLASS_CREATED,
@@ -76,7 +77,6 @@ from app.services.messages_zh import (
     MSG_SUPPLIER_360_NOT_FOUND,
     MSG_SUPPLIER_RISK_NOT_FOUND,
 )
-from app.services.kpi_catalog_service import KpiCatalogService
 from app.services.stream_events import EVENT_DONE, EVENT_TOKEN, StreamEvent
 from app.services.supplier_360_service import Supplier360Service
 from app.services.supplier_risk_service import SupplierRiskService, buildRiskAnswer
@@ -320,7 +320,7 @@ class DomainCommandMixin:
                 intent=result.intent.value,
             )
         # audit-on-finish：finally 确保成功/失败都记录审计（Task 10）
-        started_at = datetime.now(timezone.utc)
+        started_at = datetime.now(UTC)
         actor = user.userId if user is not None else "chat"
         actor_departments = user.departments if user is not None else None
         run_status = AUDIT_RUN_STATUS_SUCCESS
@@ -356,7 +356,7 @@ class DomainCommandMixin:
             )
         except NotFoundError:
             run_status = AUDIT_RUN_STATUS_FAILED
-            finished_at = datetime.now(timezone.utc)
+            finished_at = datetime.now(UTC)
             await _audit.record(
                 session,
                 entity_type=AUDIT_ENTITY_AGENT_RUN_LOG,
@@ -391,7 +391,7 @@ class DomainCommandMixin:
             )
         except PermissionDeniedError as exc:
             run_status = AUDIT_RUN_STATUS_FAILED
-            finished_at = datetime.now(timezone.utc)
+            finished_at = datetime.now(UTC)
             await _audit.record(
                 session,
                 entity_type=AUDIT_ENTITY_AGENT_RUN_LOG,
@@ -416,7 +416,7 @@ class DomainCommandMixin:
             )
         except ConflictError as exc:
             run_status = AUDIT_RUN_STATUS_FAILED
-            finished_at = datetime.now(timezone.utc)
+            finished_at = datetime.now(UTC)
             await _audit.record(
                 session,
                 entity_type=AUDIT_ENTITY_AGENT_RUN_LOG,
@@ -442,7 +442,7 @@ class DomainCommandMixin:
             )
         except ValidationError as exc:
             run_status = AUDIT_RUN_STATUS_FAILED
-            finished_at = datetime.now(timezone.utc)
+            finished_at = datetime.now(UTC)
             await _audit.record(
                 session,
                 entity_type=AUDIT_ENTITY_AGENT_RUN_LOG,
@@ -466,7 +466,7 @@ class DomainCommandMixin:
             )
         except Exception:  # noqa: BLE001 - Agent 执行降级，不阻断 chat 主链路
             run_status = AUDIT_RUN_STATUS_FAILED
-            finished_at = datetime.now(timezone.utc)
+            finished_at = datetime.now(UTC)
             await _audit.record(
                 session,
                 entity_type=AUDIT_ENTITY_AGENT_RUN_LOG,
@@ -496,7 +496,7 @@ class DomainCommandMixin:
             # audit-on-finish：finally 确保成功/失败都记录审计（Task 10）
             # 注意：FAILED 分支已在 except 块中记录；此处仅处理 SUCCESS 路径
             if run is not None and run_status == AUDIT_RUN_STATUS_SUCCESS:
-                finished_at = datetime.now(timezone.utc)
+                finished_at = datetime.now(UTC)
                 await _audit.record(
                     session,
                     entity_type=AUDIT_ENTITY_AGENT_RUN_LOG,

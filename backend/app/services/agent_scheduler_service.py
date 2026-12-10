@@ -16,14 +16,15 @@ cron 表达式的定时调度：CRUD + 到期执行。PG ``agent_schedule`` 表�
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+import logging
+from datetime import UTC, datetime, timezone
 from decimal import Decimal
 
 from croniter import croniter
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.dependencies import CurrentUser
+from app.dependencies import CurrentUser, buildCurrentUserForDbUserId
 from app.domain.error_messages import (
     MSG_AGENT_RUN_BAD_INPUT,
     MSG_SCHEDULE_INVALID_CRON,
@@ -58,9 +59,46 @@ def _scheduleToRead(schedule: AgentSchedule, agent_code: str) -> AgentScheduleRe
         is_active=schedule.is_active,
         last_run_at=schedule.last_run_at,
         next_run_at=schedule.next_run_at,
+        user_id=schedule.user_id,
         created_time=schedule.created_time,
         updated_time=schedule.updated_time,
     )
+
+
+logger = logging.getLogger(__name__)
+
+
+async def _recordSkippedRun(
+    session: AsyncSession,
+    *,
+    schedule: AgentSchedule,
+    agent_code: str,
+    actor: str,
+    started_at: datetime,
+    reason: str,
+) -> AgentRunLogRead:
+    """写一条 ``status="error"`` 的运行日志（本次执行被跳过），不执行 Agent。
+
+    调度「身份不可还原」时用：宁可留下可见的失败痕迹，也不静默成功，
+    更不能在无授权身份下访问业务数据。
+    """
+    log = AgentRunLog(
+        schedule_id=schedule.id,
+        agent_code=agent_code,
+        status="error",
+        answer=None,
+        error=reason[:_MAX_ERROR_LEN],
+        tokens_used=0,
+        cost=Decimal("0"),
+        actor=actor,
+        started_at=started_at,
+        finished_at=datetime.now(UTC),
+    )
+    session.add(log)
+    schedule.last_run_at = started_at
+    await session.commit()
+    await session.refresh(log)
+    return _logToRead(log)
 
 
 def _logToRead(log: AgentRunLog) -> AgentRunLogRead:
@@ -89,6 +127,7 @@ def _scheduleToDict(schedule: AgentSchedule) -> dict:
         "is_active": schedule.is_active,
         "last_run_at": schedule.last_run_at.isoformat() if schedule.last_run_at else None,
         "next_run_at": schedule.next_run_at.isoformat() if schedule.next_run_at else None,
+        "user_id": schedule.user_id,
     }
 
 
@@ -145,12 +184,22 @@ class AgentSchedulerService:
         now = datetime.now(timezone.utc)
         next_run_at = self.computeNextRun(dto.cron_expression, now)
 
+        # 执行身份（0202）：默认 = 创建者本人；显式传了 user_id 则用该用户
+        # （须能还原成启用用户，否则创建即失败 —— 免得建出一个永远被跳过的调度）。
+        scheduleUserId = dto.user_id if dto.user_id is not None else actor.dbUserId
+        if scheduleUserId is not None:
+            owner = await buildCurrentUserForDbUserId(session, scheduleUserId)
+            if owner is None:
+                raise ValidationError(
+                    f"执行身份不可用：user_id={scheduleUserId} 不是启用用户"
+                )
         schedule = AgentSchedule(
             agent_id=entity.id,
             cron_expression=dto.cron_expression,
             params=dict(dto.params or {}),
             is_active=True,
             next_run_at=next_run_at,
+            user_id=scheduleUserId,
         )
         session.add(schedule)
         await session.flush()
@@ -346,20 +395,55 @@ class AgentSchedulerService:
 
         actor = f"scheduler:{schedule_id}"
         started_at = now
-        # 作业进程没有请求级身份（agent_schedule 无 user_id 列）⇒ spec §7.1
-        # 要求显式声明 system 豁免；否则工具里的 execute_read_only 会因
-        # scope 缺失 fail-closed（503）。只覆盖本次 run，退出即还原。
+        # **执行身份**（数据表权限分支 0202）：定时作业以 ``agent_schedule.user_id``
+        # 对应的用户身份执行 ⇒ L0（数据源可见性）+ L1（表级 ACL）对定时任务
+        # 同样生效。旧实现固定用 system 作用域 ⇒ 执行层守卫立即返回 ⇒ 两条
+        # 守卫全跳过，而调度作业没有身份还会回退到「默认活跃业务源」去查数据
+        # （复审 I2）。
+        #
+        # ⚠️ 身份**还原不出来 ⇒ 跳过该次执行**（不回落 system）：宁可停跑，
+        # 也不在无授权身份下读业务数据。
         from app.infrastructure.request_scope import (
             RequestScope,
             resetScope,
             setScope,
         )
 
-        scopeToken = setScope(RequestScope(scope_kind="system"))
+        scopeUser = await buildCurrentUserForDbUserId(session, schedule.user_id)
+        if scopeUser is None or scopeUser.dbUserId is None:
+            logger.warning(
+                "调度 %s（agent=%s）无可还原的执行身份（user_id=%r）⇒ 跳过本次执行",
+                schedule_id,
+                agent_code,
+                schedule.user_id,
+            )
+            return await _recordSkippedRun(
+                session,
+                schedule=schedule,
+                agent_code=agent_code,
+                actor=actor,
+                started_at=started_at,
+                reason=(
+                    f"执行身份不可还原（user_id={schedule.user_id!r}）："
+                    "该调度将跳过本次执行，不在无授权身份下访问业务数据"
+                ),
+            )
+
+        scopeToken = setScope(
+            RequestScope(
+                scope_kind="user",
+                user_id=scopeUser.dbUserId,
+                role_codes=tuple(scopeUser.roles or ()),
+            )
+        )
         try:
             try:
                 run = await self._runtime.run(
-                    session, agent_code, input_text, actor=actor,
+                    session,
+                    agent_code,
+                    input_text,
+                    actor=actor,
+                    user=scopeUser,
                 )
             finally:
                 resetScope(scopeToken)

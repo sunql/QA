@@ -64,6 +64,7 @@ from app.services.multi_step_retry import ERROR_KIND_PERMANENT
 from app.services.nl2sql_service import _readFloatConfig
 from app.services.recall_datasource_filter import (
     applyDatasourceRecallFilter,
+    applyTableAclRecallFilter,
     isRecallDatasourceScoped,
 )
 from app.services.step_query_planner import StepPlanResult, StepQueryPlanner
@@ -329,7 +330,7 @@ class MultiStepMixin:
             # 每步独立召回：完整多步问法与子问题语义不同，共享召回（pc.classes）
             # 可能缺当前步骤需要的类（如步骤问"物料"但召回只命中供应商相关表）。
             # 合并策略：步骤召回 ∪ 共享召回（保跨步骤 JOIN 连通），步骤召回在前。
-            pc = await self._recallForStep(session, pc, step_plan)
+            pc = await self._recallForStep(session, pc, step_plan, user=user)
             # ★ NEW: sub-question 改写 hook（feat-qwen-multistep-uplift）
             # 仅 Qwen 系列 + 命中对比/对照/地点模式时改写；其他模型 / 无匹配 → 原样透传。
             try:
@@ -523,6 +524,8 @@ class MultiStepMixin:
 
     async def _recallForStep(
         self, session: AsyncSession, pc: _PipelineContext, step_plan: StepPlan,
+        *,
+        user: CurrentUser | None = None,
     ) -> _PipelineContext:
         """步骤级召回：用 sub_question 重新召回类，与共享召回合并。
 
@@ -531,7 +534,8 @@ class MultiStepMixin:
         （相关性更高），共享召回殿后（保跨步骤 JOIN 连通所需的中间类）。
         召回失败时降级沿用共享 pc.classes，不阻断步骤执行。
 
-        步骤召回的候选集先按数据源过滤（2026-11-19），与共享召回同口径。
+        步骤召回的候选集先按数据源过滤（2026-11-19），与共享召回同口径；
+        再按用户有效授权表集过滤（P4 纵深第二层，不是安全边界）。
         """
         try:
             all_classes = await self._ontology.listClasses(session)
@@ -539,8 +543,13 @@ class MultiStepMixin:
             # 已过滤，此处重新全局取类若不过滤，别源登记的物理表会随步骤召回混进
             # schema（生产事故 main_data_supplier → ORA-00942）；关键词锚定让这条
             # 路径按问句字面确定性命中，比向量路径更易复现 ⇒ 必须同口径过滤。
+            datasourceId = getattr(pc.ds, "id", None)
             all_classes, ds_disclosure = await applyDatasourceRecallFilter(
-                session, all_classes, datasourceId=getattr(pc.ds, "id", None),
+                session, all_classes, datasourceId=datasourceId,
+            )
+            all_classes, _ = await applyTableAclRecallFilter(
+                session, all_classes, datasourceId=datasourceId,
+                userId=user.dbUserId if user is not None else None,
             )
             step_classes, _ = await self._selectRelevantClasses(
                 session, step_plan.sub_question, all_classes,

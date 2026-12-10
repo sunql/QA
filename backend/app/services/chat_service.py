@@ -159,6 +159,7 @@ from app.services.llm_retry_policy import (
 from app.services.nl2sql_service import Nl2SqlService, SqlResult, _readFloatConfig, _safeSchemaPrefix, _sanitizeContext
 from app.services.recall_datasource_filter import (
     applyDatasourceRecallFilter,
+    applyTableAclRecallFilter,
     isRecallDatasourceScoped,
 )
 from app.security.prompt_sanitizer import (
@@ -1069,6 +1070,13 @@ class ChatService(
             session, await self._ontology.listClasses(session),
             datasourceId=dto.datasourceId,
         )
+        # 纵深第二层（P4）：按用户有效授权表集收敛候选类（不是安全边界，
+        # 越权执行仍由执行层守卫兜底）。身份取 dbUserId（int 主键）——
+        # stub/匿名身份可能为 None ⇒ acl_unavailable（不静默放行）。
+        allClasses, aclDisclosure = await applyTableAclRecallFilter(
+            session, allClasses, datasourceId=dto.datasourceId,
+            userId=user.dbUserId if user is not None else None,
+        )
         # 显式多步时（带"第一步/第二步"标号）：用第一步子问题做召回，
         # 避免完整多步问法传给 Milvus 匹配到错误的表（如报价单而非收货单）。
         recall_question = dto.question
@@ -1080,7 +1088,9 @@ class ChatService(
             session, recall_question, allClasses,
             isDatasourceScoped=isRecallDatasourceScoped(dsDisclosure),
         )
-        recallInfo = recallInfo.model_copy(update=dsDisclosure)
+        recallInfo = recallInfo.model_copy(
+            update={**dsDisclosure, **aclDisclosure}
+        )
         joins = await self._ontology.listJoins(session)
         ctx = await self._buildRoutingContext(session, dto.sessionId)
         configs = await self._listModelConfigs(session)

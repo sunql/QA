@@ -9,6 +9,13 @@ main_data_supplier → ORA-00942）。本模块用 schema_cache（每数据源�
 - datasourceId=None：不过滤（披露 no_datasource）；
 - 缓存缺失/空/读失败：不过滤 fail-open（披露 no_cache）——目录缺失不把
   真实表的查询打死。
+自 2026-12-09（P4 数据表权限）起，本模块另承载**召回层按授权表过滤**（纵深
+第二层，``applyTableAclRecallFilter``）：用 ``data_permission_service`` 解析的
+用户有效授权表集（三主体并集）收敛本体类候选集，避免把无权访问的**表名**
+（``source_table``）暴露给 LLM / 召回诊断。⚠️ **本层不是安全边界**：越权执行
+仍由执行层 ``data_access_guard.assertTablesAllowed`` 兜底；本层 fail-open +
+三态披露（``no_datasource`` / ``acl_disabled`` / ``acl_unavailable``）。
+
 表名归一与 schema_introspection_service._validateOntologyAgainstSchema 同口径：
 裸表名 + owner 限定名并集、.upper() 大小写不敏感、空 source_table 保留。
 （口径实现已收敛到共享纯函数 ``schema_table_index.buildSchemaTableIndex``，
@@ -27,6 +34,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.models import DataSource, SchemaCache
+from app.services.data_permission_service import getDataPermissionService
+from app.services.data_table_keys import normalizeTableName
 from app.services.datasource_service import ensureDatasourceActive
 from app.services.schema_data_sanitize import sanitizeSchemaData
 from app.services.schema_table_index import buildSchemaTableIndex
@@ -35,6 +44,11 @@ from app.services.schema_table_index import buildSchemaTableIndex
 # 全仓日志口径为标准库 logging（对齐 schema_introspection_service），故改用
 # stdlib logger；调用点（warning/ exc_info / %s 惰性格式化）语义不变。
 logger = logging.getLogger(__name__)
+
+#: 表级权限召回过滤的跳过原因（wire 取值与 datasourceFilterSkipped 同风格）。
+TABLE_ACL_SKIP_NO_DATASOURCE = "no_datasource"
+TABLE_ACL_SKIP_ACL_DISABLED = "acl_disabled"
+TABLE_ACL_SKIP_ACL_UNAVAILABLE = "acl_unavailable"
 
 
 def _tableKeys(schemaData: Any) -> set[str]:
@@ -93,6 +107,148 @@ async def loadDatasourceTableSet(
         )
         return None
     return keys
+
+
+def filterClassesByAuthorizedTables(
+    classes: list[Any],
+    allowedTables: frozenset[str] | None,
+    *,
+    fullAccess: bool,
+) -> tuple[list[Any], list[str]]:
+    """按授权表集过滤本体类，返回 (保留类, 被滤 source_table 原文列表)。
+
+    ⚠️ **本层是纵深第二层，不是安全边界**：越权执行由执行层守卫
+    (``data_access_guard.assertTablesAllowed``，接在 ``execute_read_only``
+    实现体首行)兜底。这里只是提前把用户无权访问的**表名**收敛掉，避免泄漏给
+    LLM / 前端召回诊断 —— 「过滤后仍在候选集里」**不等于**「已授权」。
+
+    规则：
+    - ``fullAccess=True`` ⇒ 全部放行（三主体并集里的全表授权，服务层已判好）；
+    - ``allowedTables is None`` 且 ``fullAccess=False`` ⇒ 授权集**取不到**、
+      无法判定 ⇒ 本函数不误杀（保留全部类），但**调用方必须**走
+      ``acl_unavailable`` 披露档，不得把这当成静默全放行（披露责任在调用方）；
+    - 否则按 ``normalizeTableName``（裸名 .upper()、去 owner 前缀）判定：
+      命中授权集 ⇒ 保留；未命中 ⇒ 滤掉并记原文；``source_table`` 为空/脏 ⇒
+      无法判定，保留（不误杀）。
+
+    返回新列表，不改动入参。
+    """
+    if fullAccess or allowedTables is None:
+        return list(classes), []
+    kept: list[Any] = []
+    dropped: list[str] = []
+    for cls in classes:
+        sourceTable = cls.source_table
+        normalized = normalizeTableName(sourceTable)
+        if normalized is None:
+            kept.append(cls)  # 空/脏 source_table：无法判定，不误杀
+        elif normalized in allowedTables:
+            kept.append(cls)
+        else:
+            dropped.append(sourceTable)
+    return kept, dropped
+
+
+async def _loadDatasourceForTableAcl(
+    session: AsyncSession | None, datasourceId: int
+) -> DataSource | None:
+    """读数据源行（判定 ``table_acl_enabled``）；读不到一律返回 None。
+
+    ``None`` 由调用方统一按 ``acl_unavailable`` 披露（fail-open + 留痕）：
+    数据源行不存在 / 读库失败 / session 无 ``.get``（单测假会话）都属「无法判定」，
+    不能静默当成全放行。存在的源其 ``table_acl_enabled`` 由调用方判定。
+    """
+    getSessionGet = getattr(session, "get", None) if session is not None else None
+    if getSessionGet is None:
+        logger.warning(
+            "召回表 ACL 过滤：session 无 get，无法读取开关 ⇒ acl_unavailable "
+            "datasourceId=%s",
+            datasourceId,
+        )
+        return None
+    try:
+        ds = await getSessionGet(DataSource, datasourceId)
+    except Exception:
+        logger.warning(
+            "召回表 ACL 过滤：读取数据源失败 ⇒ acl_unavailable datasourceId=%s",
+            datasourceId, exc_info=True,
+        )
+        return None
+    if ds is None:
+        logger.warning(
+            "召回表 ACL 过滤：数据源行不存在 ⇒ acl_unavailable datasourceId=%s",
+            datasourceId,
+        )
+    return ds
+
+
+async def applyTableAclRecallFilter(
+    session: AsyncSession | None,
+    classes: list[Any],
+    *,
+    datasourceId: int | None,
+    userId: int | None,
+) -> tuple[list[Any], dict[str, Any]]:
+    """按用户有效授权表集过滤候选类（纵深第二层）+ 三态披露。
+
+    返回 (过滤后的候选类, ClassRecallInfo 披露字段 dict)，dict 恒含
+    ``tableAclFiltered`` / ``tableAclSkipped`` 两键，调用方用
+    ``recallInfo.model_copy(update=...)`` 与 ``datasourceFilterSkipped`` 同法合并。
+
+    三态（fail-open + 披露；fail-closed 只在执行层）：
+    - ``datasourceId=None`` ⇒ ``no_datasource``（无 ACL 域，无业务执行可能）；
+    - ``table_acl_enabled=false`` ⇒ ``acl_disabled``（与上线前一致，不过滤）；
+    - 授权集取不到（数据源行不存在 / 读库失败 / 身份缺失且开关打开）⇒
+      ``acl_unavailable``：**跳过过滤但必须披露**，不得静默全放行。
+
+    ``userId`` 是元数据库 ``users.id``（不是字符串用户名）。身份在开关判定
+    **之后**才被需要：开关关闭时身份缺失只是 ``acl_disabled``。
+    """
+    disclosure: dict[str, Any] = {"tableAclFiltered": 0, "tableAclSkipped": None}
+    if datasourceId is None:
+        disclosure["tableAclSkipped"] = TABLE_ACL_SKIP_NO_DATASOURCE
+        return list(classes), disclosure
+
+    ds = await _loadDatasourceForTableAcl(session, datasourceId)
+    if ds is None:
+        disclosure["tableAclSkipped"] = TABLE_ACL_SKIP_ACL_UNAVAILABLE
+        return list(classes), disclosure
+    if not ds.table_acl_enabled:
+        disclosure["tableAclSkipped"] = TABLE_ACL_SKIP_ACL_DISABLED
+        return list(classes), disclosure
+    if userId is None:
+        logger.warning(
+            "召回表 ACL 过滤：数据源开了开关但身份缺失 ⇒ acl_unavailable "
+            "datasourceId=%s",
+            datasourceId,
+        )
+        disclosure["tableAclSkipped"] = TABLE_ACL_SKIP_ACL_UNAVAILABLE
+        return list(classes), disclosure
+
+    try:
+        access = await getDataPermissionService().resolveEffective(
+            session, user_id=userId, datasource_id=datasourceId
+        )
+    except Exception:
+        logger.warning(
+            "召回表 ACL 过滤：解析授权集失败 ⇒ acl_unavailable "
+            "userId=%s datasourceId=%s",
+            userId, datasourceId, exc_info=True,
+        )
+        disclosure["tableAclSkipped"] = TABLE_ACL_SKIP_ACL_UNAVAILABLE
+        return list(classes), disclosure
+
+    kept, dropped = filterClassesByAuthorizedTables(
+        classes, access.tables, fullAccess=access.fullAccess,
+    )
+    if dropped:
+        logger.warning(
+            "召回候选表 ACL 过滤 dropped=%d total=%d droppedTables=%s "
+            "userId=%s datasourceId=%s",
+            len(dropped), len(classes), dropped[:10], userId, datasourceId,
+        )
+    disclosure["tableAclFiltered"] = len(dropped)
+    return kept, disclosure
 
 
 def filterClassesByDatasource(

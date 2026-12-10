@@ -21,6 +21,7 @@ from app.services.chat_helpers import _clipText
 from app.services.intent_service import IntentResult
 from app.services.recall_datasource_filter import (
     applyDatasourceRecallFilter,
+    applyTableAclRecallFilter,
     isRecallDatasourceScoped,
 )
 from app.services.recall_keyword_anchor import (
@@ -317,11 +318,18 @@ class RecallMixin:
             else await self._ontology.listClasses(session),
             datasourceId=datasourceId,
         )
+        # 纵深第二层（P4）：按用户有效授权表集收敛候选类（不是安全边界，
+        # 越权执行仍由执行层守卫兜底）；三态披露合并进 recallInfo。
+        allClasses, aclDisclosure = await applyTableAclRecallFilter(
+            session, allClasses, datasourceId=datasourceId, userId=userId,
+        )
         classes, recallInfo = await self._selectRelevantClasses(
             session, question, allClasses, view=view,
             isDatasourceScoped=isRecallDatasourceScoped(dsDisclosure),
         )
-        recallInfo = recallInfo.model_copy(update=dsDisclosure)
+        recallInfo = recallInfo.model_copy(
+            update={**dsDisclosure, **aclDisclosure}
+        )
         return ClassifyAndRecallResult(
             intentResult=result, classes=classes, recallInfo=recallInfo, state=state
         )

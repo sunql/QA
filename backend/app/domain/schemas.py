@@ -2287,6 +2287,10 @@ class ClassRecallInfo(CamelModel):
     datasourceFiltered/datasourceFilterSkipped/anchoredCount：见
     Harness/changes/2026-11-19-recall-datasource-filter-anchor/design.md。
     详见 Harness/wiki/nl2sql-engine.md「类召回窗口与规模化风险」。
+    tableAclFiltered/tableAclSkipped（2026-12-09 P4 纵深第二层）：按用户有效
+    授权表集过滤本体类后的披露 —— 被滤类数 / 跳过原因（no_datasource |
+    acl_disabled | acl_unavailable）。⚠️ 本层**不是安全边界**：越权执行由执行层
+    守卫兜底，披露只解释候选集是否被收窄。
     """
 
     mode: str
@@ -2298,6 +2302,10 @@ class ClassRecallInfo(CamelModel):
     datasourceFiltered: int = 0
     datasourceFilterSkipped: str | None = None
     anchoredCount: int = 0
+    # 2026-12-09 表级权限（P4）召回层过滤披露：被授权表集滤掉的类数 / 跳过原因
+    # (no_datasource|acl_disabled|acl_unavailable)。默认值 = 未启用，wire 向后兼容。
+    tableAclFiltered: int = 0
+    tableAclSkipped: str | None = None
 
 
 class HypothesisRead(CamelModel):

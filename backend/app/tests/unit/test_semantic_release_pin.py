@@ -1420,7 +1420,7 @@ class Test多步口径传递:
         seen: list[dict] = []
 
         class _Stub:
-            async def _recallForStep(self, session, pc, step_plan):
+            async def _recallForStep(self, session, pc, step_plan, **kwargs):
                 return pc
 
             async def _planAndGenerateSql(self, *args, **kwargs):
@@ -1490,7 +1490,7 @@ class Test多步口径传递:
         from app.services.chat_multistep import MultiStepMixin
 
         class _Stub:
-            async def _recallForStep(self, session, pc, step_plan):
+            async def _recallForStep(self, session, pc, step_plan, **kwargs):
                 return pc
 
             async def _planAndGenerateSql(self, *args, **kwargs):

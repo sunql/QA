@@ -43,7 +43,10 @@ from app.infrastructure.business_db_pool import get_adapter
 from app.services.datasource_service import DataSourceService, ensureDatasourceActive
 from app.services.nl2sql_dialects import checkSqlDialect
 from app.services.nl2sql_service import Nl2SqlService, _safeSchemaPrefix
-from app.services.recall_datasource_filter import applyDatasourceRecallFilter
+from app.services.recall_datasource_filter import (
+    applyDatasourceRecallFilter,
+    applyTableAclRecallFilter,
+)
 from app.services.research_agent_ports import (
     EVENT_ERROR,
     EVENT_STEP_CHART,
@@ -388,6 +391,13 @@ async def generateStepSql(
             session,
             await deps.ontology.listClasses(session),
             datasourceId=deps.datasourceId,
+        )
+        # 纵深第二层（P4）：按用户有效授权表集收敛候选类（不是安全边界，
+        # 越权执行仍由执行层守卫兜底）。研究轮次的身份落在 run state 的
+        # ``userId``（元数据库 users.id；缺失 ⇒ acl_unavailable，不静默放行）。
+        allClasses, _ = await applyTableAclRecallFilter(
+            session, allClasses, datasourceId=deps.datasourceId,
+            userId=state.get("userId"),
         )
         classes = selectClassesForTables(allClasses, eslClasses(state))
         result = await deps.nl2sql.generateSql(

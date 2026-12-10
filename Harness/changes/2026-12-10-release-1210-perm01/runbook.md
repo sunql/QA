@@ -56,8 +56,17 @@ docker run --rm --platform linux/amd64 qa-system-frontend:amd64-1210-perm01 \
 
 | 交付物 | Image ID | sha256 | bundle 名 |
 |---|---|---|---|
-| qa-backend-1210-perm01.tar.gz | 构建后回填 | 构建后回填 | — |
-| qa-frontend-1210-perm01.tar.gz | 构建后回填 | 构建后回填 | 构建后回填（`index-*.js`） |
+| qa-backend-1210-perm01.tar.gz（486M） | `07f05e4048f0` | `6c99a8ec6a2f…a345d68e` | — |
+| qa-frontend-1210-perm01.tar.gz（26M） | `8f2c23eb1cfa` | `87cb1a5fe8bb…c725c62aa7` | `index-BZsC761Y.js` |
+
+完整 sha256（传输后逐字节核对用）：
+
+```
+6c99a8ec6a2f4b2441dc6eca7acfdd7796a4d92615c6cb254097a373a345d68e  qa-backend-1210-perm01.tar.gz
+87cb1a5fe8bb9f13345459f88ea64df1d6610095511cd013887d7ec725c62aa7  qa-frontend-1210-perm01.tar.gz
+```
+
+本机持久副本：`~/qa-release-artifacts/1210-perm01/`。
 
 ## Phase 0 生产预检（只读；每项带停下条件）
 

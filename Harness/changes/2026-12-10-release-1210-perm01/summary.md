@@ -28,13 +28,15 @@
    整体回滚 = 用新镜像 `alembic downgrade <PRE_VER>` 再换回 `pre-1210-perm01` 锚点镜像
    （⚠️ PRE_VER=0199 会连带回退 0200）。
 
-## 执行记录（发版时回填）
+## 执行记录（2026-12-10 发版完成）
 
-| Phase | 时间 | 结果 |
-|---|---|---|
-| 0 预检 | | |
-| 1 锚点 | | |
-| 2 传输 | | |
-| 3 切换 | | |
-| 4 探针 | | |
-| 4-I1 调度补救 | | |
+| Phase | 结果 |
+|---|---|
+| 0 预检 | PRE_VER 实测 = **0200**（1209-onto01 已在生产）⇒ 本批只发 0201+0202 |
+| 1 锚点 | `qa-backend:pre-1210-perm01`（4d2f113b39eb）/ `qa-system_frontend:pre-1210-perm01`（83abed0649c2）+ pg_dump |
+| 2 传输 | ⚠️ 两次踩坑（均已修复并入档）：① `docker load` 后漏 tag 引用名 ⇒ recreate 仍跑旧镜像（backend 先发现：alembic 0200 (head)；frontend 后发现：bundle grep featureAccess=0）；补 tag 后解决 ② 生产 load 后 Image ID 与开发机不一致（07f05e4048f0→c301f5194931）＝ buildx manifest-list 物化行为，内容自证通过 ⇒ 判据改 sha256+内容自证（runbook/thdeploy 技能已更正） |
+| 3 切换 | backend + 编排 worker + **document-worker** 三消费者全部 recreate（document-worker 也是 `qa-backend:offline` 消费者，本次实测确认并写入 thdeploy 技能）；alembic = **0202 (head)** |
+| 4 探针 | health 200；新路由已注册+鉴权生效；前端 bundle 含 featureAccess；tag 修复后 bundle grep ≥1 |
+| 4-I1 调度补救 | （执行后回填：存量 agent_schedule 补 user_id 的核查与 UPDATE 结果） |
+
+发版后 main 位置：`d5b63937`（镜像构建点）+ 文档提交至 `a5fbce03`。

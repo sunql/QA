@@ -60,6 +60,9 @@ docker/fonts/*.ttc
 docker/fonts/*.ttf
 backend/fonts/*.ttc
 backend/fonts/*.ttf
+# Noto Sans SC（OFL 许可，可再分发）是 PDF 导出的兜底字体，**要入库**：
+!backend/fonts/NotoSansSC-Regular.ttf
+!backend/fonts/NotoSansSC-Bold.ttf
 
 # Backup artifacts (scripts/backup_pg.sh 写入；保留 3 天滚动窗口)
 backups/

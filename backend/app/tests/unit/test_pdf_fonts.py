@@ -115,3 +115,31 @@ def test_ttc_collection_loads_subfont_zero(monkeypatch, tmp_path):
 
     assert module.ensureCjkFont() == module._FAMILY
     assert _drawPdf(tmp_path / "ttc.pdf", module._FAMILY).startswith(b"%PDF-1.")
+
+
+def test_noto_fallback_font_is_used_when_msyh_absent(monkeypatch, tmp_path: Path):
+    """仓库自带的 Noto Sans SC（OFL，可再分发）是无 msyh 环境的兜底字体。
+
+    2026-12-10 生产实测：容器内 /app/fonts 不存在（centos7 compose 无挂载）⇒
+    回落 STSong-Light（CID，不嵌字形）⇒ 中文在浏览器/手机查看器里显示方框。
+    Noto 入库后镜像内 /app/fonts 恒有文件 ⇒ 永远不再落到 CID 回退。
+    """
+    import shutil
+
+    fontDir = tmp_path / "fonts"
+    fontDir.mkdir()
+    notoRegular = Path(__file__).resolve().parents[3] / "fonts" / "NotoSansSC-Regular.ttf"
+    notoBold = Path(__file__).resolve().parents[3] / "fonts" / "NotoSansSC-Bold.ttf"
+    if not (notoRegular.is_file() and notoBold.is_file()):
+        pytest.fail("仓库缺少 Noto 字体文件（backend/fonts/）——本次修复的主体没提交？")
+    shutil.copy(notoRegular, fontDir / "NotoSansSC-Regular.ttf")
+    shutil.copy(notoBold, fontDir / "NotoSansSC-Bold.ttf")
+
+    module = _reload(monkeypatch)
+    monkeypatch.setattr(module, "_DEFAULT_DIRS", (str(fontDir),))
+
+    family = module.ensureCjkFont()
+    assert family == module._NOTO_FAMILY
+    pdfmetrics.getFont(f"{module._NOTO_FAMILY}-Bold")  # 粗体也要注册成功
+    pdf_bytes = _drawPdf(tmp_path / "out.pdf", family)
+    assert b"FontFile2" in pdf_bytes  # TrueType 字形已嵌入（不是 CID 裸引用）

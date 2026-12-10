@@ -29,7 +29,7 @@ from fastapi import (
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.dependencies import CurrentUser, getCurrentUser, getDb
+from app.dependencies import CurrentUser, getCurrentUser, getDb, requireAdmin
 from app.domain.error_messages import (
     MSG_DATASOURCE_SCHEMA_NOT_CACHED,
     MSG_PARAM_ACTIVE_ONLY_DATASOURCES,
@@ -48,6 +48,8 @@ from app.domain.schemas import (
 )
 from app.infrastructure.rate_limit import limiter
 from app.models.rbac import ADMIN_ROLE_CODE
+from app.schemas.data_permission import TableAclPayload
+from app.services.data_permission_grant_service import commitGrantWrite, setTableAclEnabled
 from app.services.datasource_service import DataSourceService
 from app.services.ontology_service import OntologyService
 from app.services.schema_introspect_job import (
@@ -136,6 +138,28 @@ async def deleteDataSource(
     currentUser: CurrentUser = Depends(getCurrentUser),
 ) -> Response:
     await _service.delete(session, datasourceId, actor=currentUser)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.patch("/{datasourceId}/table-acl", status_code=status.HTTP_204_NO_CONTENT)
+async def setDatasourceTableAcl(
+    datasourceId: int,
+    dto: TableAclPayload,
+    session: AsyncSession = Depends(getDb),
+    _admin: CurrentUser = Depends(requireAdmin),
+) -> Response:
+    """打开/关闭该数据源的表级权限开关（``table_acl_enabled``）。
+
+    - 关闭 ⇒ 回到上线前行为（不限表）；
+    - 打开 ⇒ fail-closed（无授权行的用户查不了该源的表）。
+
+    **停用数据源也允许改开关** —— 停用源必须仍可被治理（管理面不得调用
+    ``ensureDatasourceActive``）。写后清空有效授权缓存（60s TTL 必须立即失效）。
+    """
+    await setTableAclEnabled(
+        session, datasourceId=datasourceId, enabled=dto.enabled, actor=_admin.userId
+    )
+    await commitGrantWrite(session)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

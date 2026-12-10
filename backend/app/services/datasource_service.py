@@ -476,6 +476,15 @@ async def _promoteNextDefault(session: AsyncSession) -> None:
         logger.info("提升数据源 id=%s 为默认", nextDs.id)
 
 
+def datasourceAuditSnapshot(ds: DataSource) -> dict:
+    """数据源的审计快照（**公开**入口；跨模块引用私有名会漂移）。
+
+    同一 ``entity_type="data_source"`` 的审计行必须同型（before/after 都是本快照）
+    ⇒ 读审计的人看到的 diff 口径一致。
+    """
+    return _datasourceToDict(ds)
+
+
 def _datasourceToDict(ds: DataSource) -> dict:
     """将 DataSource 模型实例转换为字典（审计用，不含密码）。"""
     # 可见角色与 API 契约**同型同义**：NULL ⇒ None（= 全员可见）；非 NULL ⇒
@@ -496,6 +505,9 @@ def _datasourceToDict(ds: DataSource) -> dict:
         "isDefault": ds.is_default,
         "createdBy": ds.created_by,
         "oracleVersion": ds.oracle_version,
+        # 表级权限开关（2026-12-09 批 P5）：进快照 ⇒ 审计里看得见
+        # 「谁把哪个数据源的表级权限打开/关掉」。
+        "tableAclEnabled": ds.table_acl_enabled,
         # 可见角色属访问控制字段 ⇒ 必须进审计快照，否则「谁把数据源改成只对
         # 某角色可见」在审计日志里不可见。
         # ⚠️ **存数组，不存逗号串**（2026-12-08 批 6 T3 收口）：API 契约里

@@ -569,6 +569,7 @@ def createApp() -> FastAPI:
         contract_clauses,
         data_domains,
         data_lineage,
+        data_permission,
         data_quality,
         data_quality_generate,
         data_quality_rule_params,
@@ -927,6 +928,8 @@ def createApp() -> FastAPI:
     app.include_router(users.router, tags=["users"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
     app.include_router(roles.router, tags=["roles"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
     app.include_router(organizations.router, tags=["organizations"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
+    # 表级数据权限管理面（feat-data-table-permission P5）：三主体 set-replace + 有效集。
+    app.include_router(data_permission.router, tags=["data-permissions"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
     # 认证端点（feat-user-auth）：login/me/logout/me-password/password-policy
     from app.api.v1 import auth as authRouter
 

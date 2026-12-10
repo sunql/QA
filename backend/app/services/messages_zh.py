@@ -372,6 +372,17 @@ MSG_TABLE_ACL_UNAVAILABLE = (
 MSG_TABLE_ACL_SCOPE_MISSING = (
     "当前执行缺少数据访问身份（RequestScope），已拒绝执行（fail-closed）。"
 )
+# 表级数据权限管理面（2026-12-09 批 P5，设计 §7/§15）：授权写接口文案。
+# 表名非法 / 不存在 ⇒ 400（fail-closed：宁可不授权，也不要授一张不存在的表）。
+MSG_DATA_PERM_INVALID_TABLE = "表名非法：{table}"
+MSG_DATA_PERM_TABLE_NOT_FOUND = (
+    "表 {table} 不在数据源 {datasourceId} 的 schema 缓存中，无法授权。"
+)
+MSG_DATA_PERM_SCHEMA_CACHE_EMPTY = (
+    "数据源 {datasourceId} 尚无 schema 缓存，表名无法校验，已拒绝授权（fail-closed）。"
+)
+MSG_DATA_PERM_SUBJECT_NOT_FOUND = "{subjectType} 主体不存在：id={subjectId}"
+MSG_DATA_PERM_GRANT_NOT_FOUND = "数据表授权记录不存在：id={id}"
 MSG_DATASOURCE_TYPE_UNKNOWN = (
     "数据源「{name}」的类型「{type}」无法识别，已拒绝生成 SQL。"
     "请编辑该数据源重新保存（支持：mysql / postgresql / oracle），或联系管理员修正。"

@@ -25,6 +25,7 @@ from app.domain.error_messages import (
     MSG_AGENT_NOT_FOUND_BY_CODE,
     MSG_AGENT_RUN_FAILED,
     MSG_AGENT_RUN_MISSING_CODE,
+    MSG_DATASOURCE_NOT_FOUND_BY_ID,
     MSG_GRAPH_TRAVERSAL_NOT_FOUND,
     MSG_SCHEMA_CHAT_SUPPLIER_KEY_MISSING,
 )
@@ -39,6 +40,7 @@ from app.domain.schemas import (
 from app.infrastructure.llm.base_client import LlmMessage
 from app.services.chat_constants import (
     AGENT_RUN_ERROR_AGENT_NOT_FOUND,
+    AGENT_RUN_ERROR_DATASOURCE_NOT_FOUND,
     AGENT_RUN_ERROR_AGENT_NOT_RUNNABLE,
     AGENT_RUN_ERROR_BAD_INPUT,
     AGENT_RUN_ERROR_PERMISSION_DENIED,
@@ -329,8 +331,18 @@ class DomainCommandMixin:
         # 工具层身份（spec §9.2）：supplier_360/risk 不跑业务 SQL，但采购类工具
         # 会走 adapter（执行层守卫按 adapter 自持的 datasourceId 判定）。把 run
         # 选定的数据源与用户身份一并透传，避免工具回退到「默认活跃源」而查错源。
-        selectedDatasource = await self._datasource.get(session, dto.datasourceId)
+        #
+        # ⚠️ 查询放在 ``try`` **之内**：``DataSourceService.get`` 对未知 id 抛
+        # ``NotFoundError``，放在 try 之外会绕过下面的 except 分支 ⇒ 领域异常
+        # 逃逸给用户 + 审计行缺失（违反本方法 docstring 声明的「失败语义：
+        # 不向用户抛领域异常，全部转友好 answer + agent_run=None」）。
+        missingSubject = ""
         try:
+            try:
+                selectedDatasource = await self._datasource.get(session, dto.datasourceId)
+            except NotFoundError:
+                missingSubject = "datasource"
+                raise
             run = await self._agentRuntime.run(
                 session,
                 agent_code,
@@ -357,11 +369,22 @@ class DomainCommandMixin:
                     "status": run_status,
                     "startedAt": started_at.isoformat(),
                     "finishedAt": finished_at.isoformat(),
-                    "error": AGENT_RUN_ERROR_AGENT_NOT_FOUND,
+                    "error": (
+                        AGENT_RUN_ERROR_DATASOURCE_NOT_FOUND
+                        if missingSubject == "datasource"
+                        else AGENT_RUN_ERROR_AGENT_NOT_FOUND
+                    ),
                 },
             )
             # FAILED 分支不经 persist：审计必须自行提交，否则请求结束随事务回滚丢失
             await session.commit()
+            if missingSubject == "datasource":
+                return ChatResponse(
+                    answer=MSG_DATASOURCE_NOT_FOUND_BY_ID.format(
+                        datasourceId=dto.datasourceId
+                    ),
+                    intent=result.intent.value,
+                )
             return ChatResponse(
                 answer=MSG_AGENT_NOT_FOUND_BY_CODE.format(code=agent_code),
                 intent=result.intent.value,

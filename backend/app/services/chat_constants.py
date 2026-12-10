@@ -93,6 +93,10 @@ AUDIT_RUN_STATUS_FAILED = "FAILED"
 
 # 错误分类（chat_domain._emitAgentRunAuditAfter 5 处）
 AGENT_RUN_ERROR_AGENT_NOT_FOUND = "AGENT_NOT_FOUND"
+#: 会话选定的数据源不存在（stale datasourceId / 数据源被删）。
+#: 与「agent 不存在」分开记：两者的处置路径不同（前者是请求参数失效，
+#: 后者是 agent 未注册），审计上要能区分（复审 I5）。
+AGENT_RUN_ERROR_DATASOURCE_NOT_FOUND = "DATASOURCE_NOT_FOUND"
 AGENT_RUN_ERROR_PERMISSION_DENIED = "PERMISSION_DENIED"
 AGENT_RUN_ERROR_AGENT_NOT_RUNNABLE = "AGENT_NOT_RUNNABLE"
 AGENT_RUN_ERROR_BAD_INPUT = "BAD_INPUT"

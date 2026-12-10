@@ -67,6 +67,11 @@ class PauseCode(StrEnum):
     PLANNER_OUTPUT_INVALID = "PLANNER_OUTPUT_INVALID"
     AGENT_UNAVAILABLE = "AGENT_UNAVAILABLE"
     INFRASTRUCTURE_ERROR = "INFRASTRUCTURE_ERROR"
+    #: run 的发起人身份无法还原（用户已删 / stub id / 授权已撤销）。
+    #: ⚠️ **不再回落 system 作用域**：system 会直接跳过 L0 + L1 表 ACL
+    #: ⇒ 授权已撤销的在途 run 仍能读该数据源全部表。改为暂停，等操作员以
+    #: 合法身份恢复（2026-12-09 复审 I4 判定 ⇒ 用户裁决）。
+    IDENTITY_UNRESTORABLE = "IDENTITY_UNRESTORABLE"
 
 
 @dataclass(frozen=True)

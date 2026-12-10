@@ -27,11 +27,18 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.config import getSettings
+
+# F7：这两个 import 原先放在函数体内、且在 try 之外 ⇒ ImportError 会带着
+# 「run 仍处 leased 态、scope 未 reset」逃逸整个 runClaimed。提到模块级
+# （app.dependencies 只依赖 config/domain/database/request_scope/jwt_codec，
+# 与本模块无循环依赖）。
+from app.dependencies import buildCurrentUserForUserId
 from app.domain.agent_orchestration_models import (
     AgentOrchestrationRun,
     AgentOrchestrationStep,
 )
 from app.infrastructure.database import getSessionFactory
+from app.infrastructure.request_scope import RequestScope, resetScope, setScope
 from app.services.agent_orchestration_metering import MeteredLlmFactory
 from app.services.agent_orchestration_planner import (
     ASK_USER,
@@ -100,12 +107,17 @@ class AgentOrchestrationRunner:
         settings: Any | None = None,
         meteredFactory: Any | None = None,
         clock: Any | None = None,
+        identityResolver: Any | None = None,
     ) -> None:
         self._sessionFactory = sessionFactory or getSessionFactory()
         self._store = store or AgentOrchestrationStore()
         self._planner = planner or AgentOrchestrationPlanner()
         self._settings = settings or getSettings()
         self._reader = reader or AgentOrchestrationRunReader(self._sessionFactory)
+        # 身份还原器（可注入）：把 run 的 created_by 还原成用户。
+        # 默认走 ``buildCurrentUserForUserId``（读 DB）；注入点让单测能钉住
+        # 「身份可还原 ⇒ user 作用域 / 不可还原 ⇒ 暂停」这条控制流。
+        self._identityResolver = identityResolver or buildCurrentUserForUserId
         self._executor = executor or AgentOrchestrationToolExecutor(
             executionGuard=ToolCallGuard(self._store),
             toolRegistry=agent_tool_config_registry,
@@ -123,11 +135,14 @@ class AgentOrchestrationRunner:
         # 作业进程没有请求级身份：按 run 记录的 created_by 还原用户，显式 set
         # ``RequestScope``（spec §7.1）。否则工具里的 ``execute_read_only`` 会因
         # scope 缺失 fail-closed（503）。退出（含异常）一律 reset。
-        from app.infrastructure.request_scope import resetScope
-
-        scopeToken = await self._installRunScope(runId)
-        logger.info("编排 Runner 开始处理 run %s（worker=%s）", runId, workerId)
+        #
+        # ⚠️ 装 scope 本身也在 try 之内：身份不可还原时它抛
+        # ``OrchestrationPauseError``（见 ``_installRunScope``），必须能被
+        # 下面的 except 捕获并落成暂停态，而不是带着 leased 的 run 逃逸。
+        scopeToken: Any = None
         try:
+            scopeToken = await self._installRunScope(runId)
+            logger.info("编排 Runner 开始处理 run %s（worker=%s）", runId, workerId)
             try:
                 await self._drive(runId, workerId)
             except RunFinished:
@@ -138,32 +153,45 @@ class AgentOrchestrationRunner:
                 await self._onPause(runId, workerId, error)
             except Exception as error:
                 await self._onUnexpected(runId, workerId, error)
+        except OrchestrationPauseError as error:
+            # 装 scope 阶段就判定不可继续（身份不可还原 / 基础设施故障）。
+            await self._onPause(runId, workerId, error)
+        except LeaseLostError as error:
+            await self._onLeaseLost(runId, workerId, error)
         finally:
-            resetScope(scopeToken)
+            if scopeToken is not None:
+                resetScope(scopeToken)
 
     async def _installRunScope(self, runId: int) -> Any:
         """把 run 的 created_by 还原成 ``RequestScope``（用户放到 user 作用域）。
 
         - created_by 能还原到 enabled 用户（``dbUserId``）⇒ ``scope_kind="user"``；
-        - 查不到（stub id / 已删用户 / 读库失败）⇒ 无用户后台作业显式
-          ``scope_kind="system"``（spec §7.1），并留 warning 供排障。
-        """
-        from app.dependencies import buildCurrentUserForUserId
-        from app.infrastructure.request_scope import RequestScope, setScope
+        - **还原不出来 ⇒ 抛 ``OrchestrationPauseError(IDENTITY_UNRESTORABLE)``**：
+          run 进入暂停态，等操作员以合法身份恢复，**不执行任何业务 SQL**。
 
+        ⚠️ 旧实现在此处回落 ``scope_kind="system"``（spec §7.1 原文），但
+        system 作用域让 ``assertTablesAllowed`` **立即返回** ⇒ L0（数据源可见性）
+        与 L1（表级 ACL）**全部跳过** ⇒ 发起人已被删除 / 授权已被撤销的在途 run
+        仍能读该数据源的全部表。复审 I4 判定为计划强制项，2026-12-09 由用户
+        裁决改为「暂停，不放行」。
+        """
         try:
             run = await self._reader.loadRun(runId)
-        except Exception:
-            logger.warning("run %s 读记录失败，按 system 作用域执行", runId, exc_info=True)
-            return setScope(RequestScope(scope_kind="system"))
+        except Exception as exc:
+            logger.warning("run %s 读记录失败，暂停而不是放行", runId, exc_info=True)
+            raise OrchestrationPauseError(
+                PauseCode.INFRASTRUCTURE_ERROR.value,
+                f"run {runId} 记录读取失败，无法确认执行身份",
+            ) from exc
         if run is None:
-            return setScope(RequestScope(scope_kind="system"))
+            # run 已不存在 ⇒ 与 _drive 的语义一致（租约丢失），不是暂停。
+            raise LeaseLostError(LOST_RUN_MISSING)
         try:
             async with self._sessionFactory() as session:
-                user = await buildCurrentUserForUserId(session, run.created_by)
+                user = await self._identityResolver(session, run.created_by)
         except Exception:
             logger.warning(
-                "run %s created_by=%r 身份还原失败，按 system 作用域执行",
+                "run %s created_by=%r 身份还原失败，暂停而不是放行",
                 runId,
                 run.created_by,
                 exc_info=True,
@@ -178,11 +206,15 @@ class AgentOrchestrationRunner:
                 )
             )
         logger.warning(
-            "run %s created_by=%r 无法还原用户身份，按无用户后台作业使用 system 作用域",
+            "run %s created_by=%r 无法还原用户身份，暂停 run（不回落 system 作用域）",
             runId,
             run.created_by,
         )
-        return setScope(RequestScope(scope_kind="system"))
+        raise OrchestrationPauseError(
+            PauseCode.IDENTITY_UNRESTORABLE.value,
+            f"run {runId} 的发起人身份无法还原，已暂停以免越权执行",
+            {"created_by": run.created_by},
+        )
 
     # ------------------------------------------------------------------
     # 驱动循环

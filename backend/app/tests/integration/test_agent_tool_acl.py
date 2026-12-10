@@ -416,3 +416,267 @@ async def test_procurement_tool_uses_run_datasource_id(
     )
     assert captured["dsId"] == ds.id
     assert result.data["datasourceId"] == ds.id
+
+
+# ---------------------------------------------------------------------------
+# 7. 元数据库边界加固（F2 / F8）：含凭据的表 + 解析失败
+# ---------------------------------------------------------------------------
+
+#: 含凭据的平台表（口令哈希 / 会话令牌 / 加密口令 / API Key / 分享令牌 / 租约令牌）。
+CREDENTIAL_TABLES: tuple[str, ...] = (
+    "users",
+    "user_sessions",
+    "data_source",
+    "embedding_provider",
+    "llm_config",
+    "evaluation_report_share",
+    "document_processing_job",
+    "system_config",
+)
+
+
+@pytest.mark.parametrize("table", CREDENTIAL_TABLES)
+async def test_metadata_boundary_rejects_credential_tables(
+    dbSession: AsyncSession, table: str
+) -> None:
+    """含凭据的平台表 ⇒ 拒绝。
+
+    平台自有 ≠ 可让 Agent 读：``users`` 存口令哈希、``data_source`` 存加密
+    业务库口令、``embedding_provider`` / ``llm_config`` 存加密 API Key ⇒
+    ``SELECT * FROM users`` 等于把凭据摘要喂给 LLM（复审 I2）。
+    """
+    result = await dispatch_tool_call(
+        ToolCall(
+            id=f"cred-{table}",
+            name="execute_sql",
+            args={"sql": f"SELECT * FROM {table}"},
+        ),
+        session=dbSession,
+    )
+    assert result.is_error
+    body = json.loads(result.content)
+    assert body["error"] == "TABLE_NOT_IN_DATASOURCE"
+    assert body["tables"] == [table.upper()]
+
+
+async def test_credential_deny_list_covers_every_credential_column_table() -> None:
+    """守卫：任何含凭据列的表都必须进 deny-list ⇒ 新表加凭据列时本测试红。
+
+    这是「清单不会悄悄过期」的保证：deny-list 是手写的，探测器是按列名特征
+    机械反查 ORM 元数据的，两者对不上就是漏网。
+    """
+    from app.domain.models import Base
+    from app.services.agent_tool_metadata_boundary import (
+        CREDENTIAL_COLUMN_MARKERS,
+        CREDENTIAL_OWN_TABLES,
+    )
+
+    offending: set[str] = set()
+    for name, table in Base.metadata.tables.items():
+        for column in table.columns:
+            if any(marker.search(column.name) for marker in CREDENTIAL_COLUMN_MARKERS):
+                offending.add(name.upper())
+                break
+
+    assert offending, "探测器失灵：ORM 里已经没有任何凭据列了（正则需要更新）"
+    assert offending <= CREDENTIAL_OWN_TABLES, (
+        f"这些表含凭据列但不在 deny-list 里：{sorted(offending - CREDENTIAL_OWN_TABLES)}"
+    )
+
+
+async def test_metadata_boundary_parse_failure_is_structured_rejection(
+    dbSession: AsyncSession,
+) -> None:
+    """SQL 无法解析 ⇒ 结构化 ``TABLE_NOT_IN_DATASOURCE``（fail-closed，绝不放行）。
+
+    解析不出来 ⇒ 不可能证明它只引用了白名单表 ⇒ 按拒绝处理，且错误码形态与
+    「表不在白名单」完全一致（LLM 侧只需认一个码）。
+    """
+    result = await dispatch_tool_call(
+        ToolCall(
+            id="parse-fail-1",
+            name="execute_sql",
+            args={"sql": "SELECT * FROM ((("},
+        ),
+        session=dbSession,
+    )
+    assert result.is_error
+    body = json.loads(result.content)
+    assert body["error"] == "TABLE_NOT_IN_DATASOURCE"
+
+
+# ---------------------------------------------------------------------------
+# 8. sample_rows 的 limit 归一（F6）
+# ---------------------------------------------------------------------------
+
+
+async def test_normalize_sample_rows_limit_bounds_llm_input() -> None:
+    """LLM 给的 ``limit`` 必须归一成有界 int —— 原样插进 SQL 等于执行 LLM 字符串。"""
+    from app.services.agent_tool_sample_query import (
+        SAMPLE_ROWS_DEFAULT_LIMIT,
+        SAMPLE_ROWS_MAX_LIMIT,
+        normalizeSampleRowsLimit,
+    )
+
+    assert normalizeSampleRowsLimit(7) == 7
+    assert normalizeSampleRowsLimit("7") == 7
+    assert normalizeSampleRowsLimit(None) == SAMPLE_ROWS_DEFAULT_LIMIT
+    assert normalizeSampleRowsLimit("abc") == SAMPLE_ROWS_DEFAULT_LIMIT
+    assert normalizeSampleRowsLimit("5; DROP TABLE x") == SAMPLE_ROWS_DEFAULT_LIMIT
+    assert normalizeSampleRowsLimit(0) == SAMPLE_ROWS_DEFAULT_LIMIT
+    assert normalizeSampleRowsLimit(-3) == SAMPLE_ROWS_DEFAULT_LIMIT
+    assert normalizeSampleRowsLimit(True) == SAMPLE_ROWS_DEFAULT_LIMIT
+    assert normalizeSampleRowsLimit(10**9) == SAMPLE_ROWS_MAX_LIMIT
+
+
+async def test_sample_rows_boundary_and_execution_use_the_same_sql(
+    dbSession: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """边界校验的 SQL 与执行的 SQL 必须是同一份 ⇒ ``limit`` 夹带不了表名。
+
+    旧实现校验的是 ``SELECT * FROM {table}``，执行的却是
+    ``SELECT * FROM {table} FETCH FIRST {limit} ROWS ONLY`` ⇒ ``limit`` 在
+    校验范围之外（复审 I6）。
+    """
+    from app.services.agent_tool_sample_query import (
+        SAMPLE_ROWS_DEFAULT_LIMIT,
+        buildSampleRowsSql,
+    )
+
+    checked: list[str] = []
+    original = agent_tools_nl2sql.assertMetadataTableAllowed
+
+    def spy(sql: str) -> None:
+        checked.append(sql)
+        return original(sql)
+
+    monkeypatch.setattr(agent_tools_nl2sql, "assertMetadataTableAllowed", spy)
+    _seedClass(dbSession, "menu_config")
+    await dbSession.commit()
+
+    result = await dispatch_tool_call(
+        ToolCall(
+            id="limit-1",
+            name="sample_rows",
+            args={"table_name": "menu_config", "limit": "5; DROP TABLE x"},
+        ),
+        session=dbSession,
+    )
+    assert not result.is_error, result.content
+    # 归一后的 SQL：limit 回落默认值，且**只有这一份**被校验
+    assert checked == [buildSampleRowsSql("menu_config", SAMPLE_ROWS_DEFAULT_LIMIT)]
+    assert "DROP" not in checked[0].upper()
+    body = json.loads(result.content)
+    assert body["limit"] == SAMPLE_ROWS_DEFAULT_LIMIT
+
+
+# ---------------------------------------------------------------------------
+# 9. 身份缺失 ⇒ 拒绝一切（F3）
+# ---------------------------------------------------------------------------
+
+
+async def test_agent_list_tables_denies_all_when_identity_missing(
+    dbSession: AsyncSession,
+) -> None:
+    """数据源开了表 ACL 但调用方身份缺失 ⇒ 拒绝一切表（fail-closed）。
+
+    旧实现回落成「不过滤」⇒ stub 匿名请求能拿到全量本体表名（复审 I3）。
+    """
+    ds = await _mkDataSource(dbSession, tableAclEnabled=True)
+    _seedClass(dbSession, "ORDER_HEADER")
+    await dbSession.commit()
+
+    result = await dispatch_tool_call(
+        ToolCall(id="no-id-1", name="list_tables", args={}),
+        session=dbSession,
+        userId=None,
+        roles=(),
+        datasourceId=ds.id,
+    )
+    assert not result.is_error
+    assert json.loads(result.content)["tables"] == []
+
+
+async def test_agent_list_tables_unfiltered_when_identity_missing_and_acl_off(
+    dbSession: AsyncSession,
+) -> None:
+    """``table_acl_enabled=false`` ⇒ 不过滤（与上线前一致），身份缺失不改变这点。"""
+    ds = await _mkDataSource(dbSession, tableAclEnabled=False)
+    _seedClass(dbSession, "ORDER_HEADER")
+    await dbSession.commit()
+
+    result = await dispatch_tool_call(
+        ToolCall(id="no-id-2", name="list_tables", args={}),
+        session=dbSession,
+        userId=None,
+        roles=(),
+        datasourceId=ds.id,
+    )
+    tables = json.loads(result.content)["tables"]
+    assert "ORDER_HEADER" in tables
+
+
+# ---------------------------------------------------------------------------
+# 10. 活路径归属：execute_sql 走业务 adapter，不是元数据库边界（复审 I1）
+# ---------------------------------------------------------------------------
+
+
+async def test_live_execute_sql_path_uses_business_adapter(
+    dbSession: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """活路径（``_dispatchSingleTool`` → ``execute_sql``）走**业务 adapter**。
+
+    复审 I1 查明：``dispatch_tool_call`` 里的元数据库边界在生产**不可达** ——
+    ``_dispatchSingleTool`` 先拦截 ``execute_sql`` 改走业务 adapter。⇒ 活路径上
+    的表级边界是 **Task 3 的执行层守卫**（``business_db_pool.execute_read_only``
+    首行的 ``_assertTableAccessPreflight``），不是元数据库白名单。
+
+    本用例把这条归属钉死：业务 SQL **不得**经过元数据库边界。
+    """
+    executed: list[str] = []
+
+    class _FakeExecutor:
+        async def execute_read_only(self, sql: str, **_kwargs: Any) -> list[dict]:
+            executed.append(sql)
+            return [{"a": 1}]
+
+    async def _mustNotReachMetadataBoundary(*_args: Any, **_kwargs: Any) -> Any:
+        raise AssertionError("活路径不应进入 dispatch_tool_call（那是元数据库 API 面）")
+
+    monkeypatch.setattr(
+        agent_runtime_service, "dispatch_tool_call", _mustNotReachMetadataBoundary
+    )
+
+    message = await _dispatchSingleTool(
+        tc=ToolCall(
+            id="live-1",
+            name="execute_sql",
+            args={"sql": "SELECT * FROM PORDER"},
+        ),
+        session=dbSession,
+        executor=_FakeExecutor(),
+        datasourceId=1,
+    )
+
+    assert executed == ["SELECT * FROM PORDER"]
+    assert not getattr(message, "is_error", False)
+
+
+async def test_live_business_adapter_carries_the_run_datasource_id(
+    dbSession: AsyncSession,
+) -> None:
+    """业务 adapter 必须自持 run 的 datasourceId —— 执行层守卫据此判定授权集。
+
+    守卫在 adapter 上按 ``adapter.datasourceId`` 取授权集（Task 3）⇒ 传错 id
+    等于查错源的授权集（计划陷阱 4）。这里钉住 ``get_adapter`` 的绑定关系。
+    """
+    from app.infrastructure.business_db_pool import get_adapter
+
+    ds = await _mkDataSource(dbSession, tableAclEnabled=True)
+    adapter = get_adapter(ds.id, ds)
+    try:
+        assert adapter.datasourceId == ds.id
+    finally:
+        from app.infrastructure.business_db_pool import dispose_adapter
+
+        await dispose_adapter(ds.id)

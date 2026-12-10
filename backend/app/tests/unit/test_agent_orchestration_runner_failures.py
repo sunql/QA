@@ -339,3 +339,65 @@ async def test_failed_lease_renewal_stops_before_planning() -> None:
     assert store.run.status == "RUNNING"
 
 
+
+
+# ---------------------------------------------------------------------------
+# 8. 身份不可还原 ⇒ 暂停（复审 I4 修复）
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_identity_unrestorable_pauses_instead_of_system_scope() -> None:
+    """发起人身份还原不出来 ⇒ 暂停（IDENTITY_UNRESTORABLE），不回落 system 作用域。
+
+    旧实现在此回落 ``scope_kind="system"`` ⇒ ``assertTablesAllowed`` 立即返回
+    ⇒ L0（数据源可见性）与 L1（表级 ACL）全部跳过 ⇒ 授权已撤销的在途 run
+    仍能读该数据源的全部表（复审 I4，2026-12-09 用户裁决改为暂停）。
+    """
+
+    async def unresolvable(session, createdBy):  # noqa: ARG001
+        return None
+
+    runner, store, planner, executor, _ = buildRunner(
+        identityResolver=unresolvable,
+    )
+
+    await driveRunner(runner)
+
+    assert store.run.status == "PAUSED"
+    assert store.run.pause_code == "IDENTITY_UNRESTORABLE"
+    # 关键断言：暂停前**没有执行任何工具**（没有业务 SQL 被打出去）
+    assert planner.calls == []
+    assert executor.invocations == []
+    assert "getOrCreatePlanStep" not in store.calls
+
+
+@pytest.mark.asyncio
+async def test_restorable_identity_installs_user_scope() -> None:
+    """身份可还原 ⇒ user 作用域（scope_kind=user + dbUserId），ACL 照常生效。"""
+    from types import SimpleNamespace
+
+    from app.infrastructure.request_scope import currentScope
+
+    seen: list[object] = []
+
+    async def resolvable(session, createdBy):  # noqa: ARG001
+        return SimpleNamespace(dbUserId=7, roles=("analyst",))
+
+    runner, store, _planner, _executor, _ = buildRunner(
+        identityResolver=resolvable,
+    )
+    original = store.assertExecutionAllowed
+
+    async def spy(session, run, leaseOwner, now):  # noqa: ARG001
+        seen.append(currentScope())
+        return await original(session, run, leaseOwner, now)
+
+    store.assertExecutionAllowed = spy  # type: ignore[method-assign]
+
+    await driveRunner(runner)
+
+    assert seen, "驱动器没有进入执行阶段"
+    scope = seen[0]
+    assert scope.scope_kind == "user"
+    assert scope.user_id == 7

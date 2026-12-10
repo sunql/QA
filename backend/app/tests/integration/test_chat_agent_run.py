@@ -796,3 +796,30 @@ class TestChatOrchestrationIsolation:
         assert runnerCalls == []
         assert creationCalls == []
         assert await orchestrationRunCount(dbSession) == 0
+
+
+@pytest.mark.asyncio
+async def test_chat_agent_run_unknown_datasource_friendly(
+    client: AsyncClient, dbSession: AsyncSession
+) -> None:
+    """会话选定的数据源不存在 ⇒ 200 + 友好 answer（不抛领域异常）+ 审计落库。
+
+    复审 I5：Task 4 把 ``self._datasource.get(...)`` 加在了 ``try`` **之外** ⇒
+    未知 id 的 ``NotFoundError`` 会逃逸出方法、跳过审计分支、违反本路径
+    docstring 声明的「失败语义：全部转友好 answer + agent_run=None」。
+    """
+    await _seedAgent(dbSession, "SUPPLIER_RISK_AGENT")
+    resp = await client.post(
+        "/api/v1/chat",
+        headers=AUTH_HEADERS,
+        json={
+            "sessionId": "test-agent-run-unknown-ds",
+            "question": "用 SUPPLIER_RISK_AGENT 帮我看看",
+            "datasourceId": 999999,
+        },
+    )
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["intent"] == "agent_run"
+    assert body["agentRun"] is None
+    assert "数据源不存在" in body["answer"]

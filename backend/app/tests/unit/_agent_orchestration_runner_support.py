@@ -357,6 +357,17 @@ def applyPlanAction(step: FakeStep, action: Any) -> None:
         raise AssertionError(f"unknown action {action!r}")
 
 
+async def fakeIdentityResolver(session: Any, createdBy: Any) -> Any:
+    """身份还原器的默认替身：把 ``created_by`` 还原成一个有 ``dbUserId`` 的用户。
+
+    真实实现是 ``app.dependencies.buildCurrentUserForUserId``（读 DB）。单测里
+    没有 DB ⇒ 会落到「身份不可还原 ⇒ 暂停」分支（复审 I4 修复后的新行为），
+    于是所有编排用例都会变成暂停态。注入这个替身让用例继续走正常路径；
+    「不可还原 ⇒ 暂停」由专门用例单独钉住。
+    """
+    return SimpleNamespace(dbUserId=1, roles=("agent-operator",))
+
+
 class FakeReader:
     def __init__(self, store: FakeStore, *, hasModelConfig: bool = True) -> None:
         self.store = store
@@ -491,6 +502,7 @@ def buildRunner(
     prepareErrors: list[Exception] | None = None,
     invokeErrors: list[Exception] | None = None,
     hasModelConfig: bool = True,
+    identityResolver: Any | None = None,
 ) -> tuple[
     AgentOrchestrationRunner,
     FakeStore,
@@ -521,6 +533,7 @@ def buildRunner(
         ),
         meteredFactory=FakeMeteringFactory,  # type: ignore[arg-type]
         clock=lambda: NOW,
+        identityResolver=identityResolver or fakeIdentityResolver,
     )
     return runner, store, planner, executor, FakeMeteringFactory
 

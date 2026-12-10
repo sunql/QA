@@ -382,6 +382,8 @@ MSG_SCHEMA_AGENT_POLICY_DATA_LAYER = "数据层（空表示跨层通用）"
 MSG_SCHEMA_AGENT_POLICY_NOTES = "策略备注"
 
 MSG_AGENT_NOT_FOUND_BY_CODE = "Agent 不存在：code={code}"
+#: 会话选定的数据源不存在（stale datasourceId / 数据源已被删除）。
+MSG_DATASOURCE_NOT_FOUND_BY_ID = "数据源不存在：id={datasourceId}"
 MSG_AGENT_POLICY_NOT_FOUND = "Agent 访问策略不存在：id={id}"
 MSG_AGENT_DUPLICATE_CODE = "Agent 编码已存在：{code}"
 MSG_AGENT_POLICY_DUPLICATE = (

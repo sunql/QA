@@ -19,7 +19,6 @@ from __future__ import annotations
 import json
 import logging
 from dataclasses import dataclass
-from functools import lru_cache
 from typing import Any
 
 from sqlalchemy import select, text
@@ -27,7 +26,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.exceptions import SqlSafetyError
 from app.domain.models import (
-    Base,
     DataSource,
     OntologyClass,
     OntologyJoin,
@@ -35,9 +33,18 @@ from app.domain.models import (
 )
 from app.infrastructure.business_db_pool import _assert_read_only
 from app.infrastructure.llm.base_client import ToolCall
+from app.services.agent_tool_metadata_boundary import (
+    MetadataTableNotAllowed,
+    assertMetadataTableAllowed,
+)
+from app.services.agent_tool_sample_query import (
+    SAMPLE_ROWS_DEFAULT_LIMIT,
+    buildSampleRowsSql,
+    normalizeSampleRowsLimit,
+)
 from app.services.agent_tools_semantic_gate import ToolOntologyView, loadToolOntology
 from app.services.data_permission_service import getDataPermissionService
-from app.services.data_table_keys import extractReferencedTables, normalizeTableName
+from app.services.data_table_keys import normalizeTableName
 
 log = logging.getLogger(__name__)
 
@@ -104,41 +111,11 @@ class ToolResult:
 
 # =============================================================================
 # 元数据库边界（spec §5.4）—— 只允许查平台自有表
+#
+# ⚠️ 实现已迁到 ``app/services/agent_tool_metadata_boundary.py``（唯一事实源）：
+# 含凭据的平台表（users / data_source / llm_config …）**不在**白名单内，
+# 且解析失败也收敛成同一种结构化拒绝（F8）。
 # =============================================================================
-
-class MetadataTableNotAllowed(Exception):
-    """元数据库路径引用了业务表（本地 seed 副本 / 数据源登记表）。"""
-
-    def __init__(self, tables: frozenset[str]) -> None:
-        self.tables = tuple(sorted(tables))
-        super().__init__(
-            "元数据库 Agent 工具只允许查询平台自有表；拒绝: "
-            + ", ".join(self.tables)
-        )
-
-
-@lru_cache(maxsize=1)
-def metadataOwnTables() -> frozenset[str]:
-    """元数据库自有表 = ORM 建模的平台表（全大写）。
-
-    本地 seed 的 ``PORDER`` / ``BPSUPPLIER`` 等业务表副本不是 ORM 模型
-    ⇒ 天然不在白名单；新增平台表只要进 ``Base.metadata`` 即自动获批。
-    """
-    return frozenset(name.upper() for name in Base.metadata.tables)
-
-
-def assertMetadataTableAllowed(sql: str) -> None:
-    """校验 SQL 只引用元数据库自有表；否则抛 ``MetadataTableNotAllowed``。
-
-    元数据库（qa_metadata）是平台自有数据（本体/治理/文档索引）；业务数据
-    一律走业务库 adapter（那里有 §7 的执行层表级守卫）。元数据库是 PG，方言
-    固定 ``postgres``；解析失败 ⇒ ``TableAclUnavailable`` 原样上抛（fail-closed）。
-    """
-    referenced = extractReferencedTables(sql, "postgres")
-    denied = referenced - metadataOwnTables()
-    if denied:
-        raise MetadataTableNotAllowed(denied)
-
 
 #: 需要按用户授权过滤的读工具（体验层；执行层守卫仍是边界）。
 _FILTERED_READ_TOOLS = frozenset(
@@ -163,22 +140,44 @@ async def _resolveAllowedTables(
     roles: tuple[str, ...],
     datasourceId: int | None,
 ) -> frozenset[str] | None:
-    """用户在该数据源上的有效授权表集；``None`` = 不过滤。
+    """用户在该数据源上的有效授权表集。
 
-    - 无身份 / 无数据源 ⇒ 无法判定，交给执行层守卫（这里不误伤）；
-    - admin 旁路；``table_acl_enabled=false`` ⇒ 与上线前一致不校验表；
-    - 有授权行且全表授权 ⇒ 不过滤；否则返回归一后的裸表名集合。
+    ⚠️ **返回值是三态，别混**（复审 I3 修正）：
+
+    - ``None`` = **不启用过滤** —— 该数据源 ``table_acl_enabled=false``
+      （与上线前一致），或**根本没有数据源**（无 ACL 域，也没有业务 SQL
+      可执行：执行层同样拿不到数据源）。
+    - ``frozenset()`` = **拒绝一切** —— 该数据源开了表 ACL，但调用方身份
+      缺失（stub 匿名 / 身份未贯通）⇒ 无法判定授权 ⇒ **fail-closed**。
+      旧实现在这里回落成「不过滤」，等于把全量本体表名交给未认证调用方。
+    - 非空集合 = 归一后的授权表名。
+
+    - 有授权行且全表授权 ⇒ 不过滤（``None``）；否则返回归一后的裸表名集合。
+    - **admin 旁路不在这里判** —— 由 ``resolveEffective`` 依据 **DB 里 join
+      出来的角色码**决定（``fullAccess``）。``roles`` 形参只保留在签名里
+      （接口契约），不参与授权判定：信任调用方传进来的角色元组等于信任
+      一份可伪造的输入。
+    - 数据源行不存在 ⇒ 同样按「拒绝一切」处理（拿不到开关状态 ⇒ 不放行）。
 
     ⚠️ 这是**体验层**（候选表清单不泄漏无权表名）；越权执行仍由
     ``execute_read_only`` 里的 ``assertTablesAllowed`` 兜底。
     """
-    if userId is None or datasourceId is None:
-        return None
-    if "admin" in (roles or ()):
+    del roles  # 只保留在签名里（接口契约），不参与授权判定 —— 见 docstring
+    if datasourceId is None:
+        log.warning("未选定数据源：表 ACL 过滤未生效（无 ACL 域）")
         return None
     ds = await session.get(DataSource, datasourceId)
-    if ds is None or not ds.table_acl_enabled:
+    if ds is None:
+        log.warning("数据源 %s 不存在：拒绝一切表（fail-closed）", datasourceId)
+        return frozenset()
+    if not ds.table_acl_enabled:
         return None
+    if userId is None:
+        log.warning(
+            "数据源 %s 开启了表 ACL 但调用方身份缺失：拒绝一切表（fail-closed）",
+            datasourceId,
+        )
+        return frozenset()
     access = await getDataPermissionService().resolveEffective(
         session, user_id=userId, datasource_id=datasourceId
     )
@@ -206,7 +205,12 @@ def _accessDeniedResult(
 def _metadataBoundaryResult(
     tool_call_id: str, name: str, sql: str
 ) -> ToolResult | None:
-    """元数据库边界拒绝结果；放行返回 None。"""
+    """元数据库边界拒绝结果；放行返回 None。
+
+    ⚠️ **所有**边界拒绝（表不在白名单 / SQL 无法解析）都走这一个结构化错误码
+    ``TABLE_NOT_IN_DATASOURCE``（F8）：LLM 侧看到的形态一致，且解析失败同样
+    是**拒绝**（fail-closed），绝不回落成放行。
+    """
     try:
         assertMetadataTableAllowed(sql)
     except MetadataTableNotAllowed as exc:
@@ -372,13 +376,18 @@ async def handle_sample_rows(
     *,
     session: AsyncSession,
     table_name: str,
-    limit: int = 5,
+    limit: int = SAMPLE_ROWS_DEFAULT_LIMIT,
     allowedTables: frozenset[str] | None = None,
+    sql: str | None = None,
 ) -> ToolResult:
     """返回表前 N 行数据（直接 SQL 查询）。
 
     ⚠️ 元数据库边界（``TABLE_NOT_IN_DATASOURCE``）在 dispatcher 层校验；
     本 handler 只做授权过滤（``allowedTables``）。
+
+    ``sql`` 由 dispatcher 传入（= 边界校验过的那一份，见 F6）；直接调用本
+    handler 时按同一构造函数重新生成（``buildSampleRowsSql``），保证
+    "校验的"与"执行的"永远是同一份字符串。
     """
     if allowedTables is not None and not _tableAllowed(table_name, allowedTables):
         return _accessDeniedResult("", "sample_rows", table_name)
@@ -400,16 +409,20 @@ async def handle_sample_rows(
                 is_error=True,
             )
 
-        # SQL Guard 校验
-        sql = f'SELECT * FROM {table_name} FETCH FIRST {limit} ROWS ONLY'
-        _assert_read_only(sql)
+        # SQL Guard 校验（校验的正是将执行的那一份）
+        effectiveSql = sql or buildSampleRowsSql(table_name, normalizeSampleRowsLimit(limit))
+        _assert_read_only(effectiveSql)
 
-        result = await session.execute(text(sql))
+        result = await session.execute(text(effectiveSql))
         rows = [dict(row._mapping) for row in result.fetchall()]
         return ToolResult(
             tool_call_id="",
             name="sample_rows",
-            content=json.dumps({"rows": rows, "limit": limit}, ensure_ascii=False, default=str),
+            content=json.dumps(
+                {"rows": rows, "limit": normalizeSampleRowsLimit(limit)},
+                ensure_ascii=False,
+                default=str,
+            ),
         )
     except SqlSafetyError as exc:
         return ToolResult(
@@ -808,16 +821,19 @@ async def _routeToolContent(
         )
     if name == "sample_rows":
         table_name = args["table_name"]
-        rejected = _metadataBoundaryResult(
-            "", "sample_rows", f"SELECT * FROM {table_name}"
-        )
+        # F6：``limit`` 来自 LLM 入参 ⇒ 先归一成有界 int；且**边界校验的 SQL
+        # 与执行的 SQL 必须是同一份**（构造一次，两处使用）。
+        limit = normalizeSampleRowsLimit(args.get("limit", SAMPLE_ROWS_DEFAULT_LIMIT))
+        sql = buildSampleRowsSql(table_name, limit)
+        rejected = _metadataBoundaryResult("", "sample_rows", sql)
         if rejected is not None:
             return rejected
         return await handle_sample_rows(
             session=session,
             table_name=table_name,
-            limit=args.get("limit", 5),
+            limit=limit,
             allowedTables=allowedTables,
+            sql=sql,
         )
     if name == "execute_sql":
         rejected = _metadataBoundaryResult("", "execute_sql", args["sql"])

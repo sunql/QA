@@ -45,7 +45,9 @@
 
 - 内容：历史会话侧栏**首访默认展开**（`51e80930`，三态读取区分「未设置」与「显式收起」；
   用户上次手动收起的保持收起）。`d5b63937..51e80930` 仅此一提交，纯前端修复。
-- 镜像：`qa-system-frontend:amd64-1210-perm01b` → tar `qa-frontend-1210-perm01b.tar.gz`
-  （本机 `~/qa-release-artifacts/1210-perm01/`）。
+- 镜像：`qa-system-frontend:amd64-1210-perm01b` → tar `qa-frontend-1210-perm01b.tar.gz`（26M）
+  （本机 `~/qa-release-artifacts/1210-perm01/`）；bundle = **`index-DqDoSNGU.js`**；
+  sha256 = `fd212c75d3d5dc8167da923f5758cd83324a79ef198308061fef12104c765cb9`。
+  生产验收：bundle 文件名变为 `index-DqDoSNGU.js`（≠ 上一版 `index-BZsC761Y.js`）即新包生效。
 - 生产三步（都是本次踩过的）：sha256 比对 → `docker load` → **`docker tag … qa-system_frontend`（勿漏）**
   → `qa_compose up -d --no-build --no-deps --force-recreate frontend` → bundle 文件名复验。

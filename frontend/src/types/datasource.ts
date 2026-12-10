@@ -20,6 +20,9 @@ export interface DataSource {
   oracleVersion: string | null;
   // 可见角色码；null / 空数组 = 全员可见（后端存 NULL 时下发 null）
   visibleRoles?: string[] | null;
+  // 表级权限开关（数据表权限批 0201）：true ⇒ 按 data_permission_grant 过滤
+  // 可选：老缓存响应 / 既有测试 fixture 未带该字段，消费侧用 ?? false 兜底
+  tableAclEnabled?: boolean;
   createdBy: string | null;
   createdTime: string;
   updatedTime: string;

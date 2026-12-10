@@ -2333,6 +2333,31 @@ export const enUS = {
     layer: "Data Layer",
     tableCount: "Tables",
     unknownTables: "Tables with unrecognized prefix: {{count}}"
+  },
+  tableAcl: {
+    action: "Table Permissions",
+    title: "Table Permissions — {{name}}",
+    unionHint: "Grants from roles, users and organizations are UNIONED: access is allowed if any subject grants it; a user grant never overrides a role grant.",
+    switchLabel: "Filter tables by grants (when on, unauthorized users cannot query tables of this datasource)",
+    switchSuccess: "Table ACL switch updated",
+    saveSuccess: "Grants saved (effective immediately)",
+    deleteSuccess: "Table grants of this subject cleared",
+    fullAccess: "Full access",
+    clearGrant: "Clear grants",
+    columns: {
+      subject: "Subject",
+      scope: "Granted tables"
+    },
+    labels: {},
+    placeholders: {
+      subject: "Select a subject",
+      tables: "Select tables (multiple)"
+    },
+    groups: {
+      role: "Roles",
+      user: "Users",
+      organization: "Organizations"
+    }
   }
 },
   featureRules: {

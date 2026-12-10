@@ -2335,6 +2335,31 @@ export const zhCN = {
     layer: "数据层",
     tableCount: "表数量",
     unknownTables: "未识别前缀的表：{{count}}"
+  },
+  tableAcl: {
+    action: "表权限",
+    title: "表权限 — {{name}}",
+    unionHint: "三类主体（角色 / 用户 / 组织）的授权取并集：任一主体授权即可访问；用户授权不会覆盖角色授权。",
+    switchLabel: "按授权表过滤（开启后未授权用户查不了该数据源的表）",
+    switchSuccess: "表级权限开关已更新",
+    saveSuccess: "授权已保存（立即生效）",
+    deleteSuccess: "该主体的表级授权已清空",
+    fullAccess: "全表授权",
+    clearGrant: "清空授权",
+    columns: {
+      subject: "主体",
+      scope: "授权范围"
+    },
+    labels: {},
+    placeholders: {
+      subject: "选择主体",
+      tables: "选择表（可多选）"
+    },
+    groups: {
+      role: "角色",
+      user: "用户",
+      organization: "组织"
+    }
   }
 },
   featureRules: {

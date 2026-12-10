@@ -1739,6 +1739,10 @@ class DataSourceRead(CamelModel):
         default=None,
         description="可见角色码列表；None/空 = 全员可见；admin 恒可见全部",
     )
+    table_acl_enabled: bool = Field(
+        default=False,
+        description="表级权限开关（0201）；true ⇒ 按 data_permission_grant 过滤",
+    )
 
     @field_validator("visible_roles", mode="before")
     @classmethod

@@ -54,6 +54,7 @@ import {
 import { useTranslation } from "../i18n";
 import ImportWizard from "../components/localImport/ImportWizard";
 import VisibleRolesSelect from "../components/datasource/VisibleRolesSelect";
+import TableAclPanel from "../components/datasource/TableAclPanel";
 
 const { Title } = Typography;
 
@@ -117,6 +118,7 @@ export default function DatasourcePage() {
   const [introspectingId, setIntrospectingId] = useState<number | null>(null);
   // 数据层分布弹窗（方案 2）：cache-only 只读，未缓存时展示引导提示
   const [layersRecord, setLayersRecord] = useState<DataSource | null>(null);
+  const [aclRecord, setAclRecord] = useState<DataSource | null>(null);
   const [layersData, setLayersData] = useState<DataSourceLayersRead | null>(null);
   const [layersLoading, setLayersLoading] = useState(false);
   // 缓存 Schema 异步 job：进度弹窗 + 轮询
@@ -365,6 +367,10 @@ export default function DatasourcePage() {
       void handleShowLayers(record);
       return;
     }
+    if (key === "tableAcl") {
+      setAclRecord(record);
+      return;
+    }
     if (key === "edit") {
       openEdit(record);
       return;
@@ -454,6 +460,7 @@ export default function DatasourcePage() {
             menu={{
               items: [
                 { key: "layers", label: t("datasource.layers.action") },
+                { key: "tableAcl", label: t("datasource.tableAcl.action") },
                 { key: "edit", label: t("common.edit") },
                 { key: "delete", label: t("common.delete"), danger: true },
               ],
@@ -626,6 +633,14 @@ export default function DatasourcePage() {
           </Space>
         </Form>
       </Modal>
+
+      {aclRecord !== null && (
+        <TableAclPanel
+          datasource={aclRecord}
+          open
+          onClose={() => setAclRecord(null)}
+        />
+      )}
 
       <Modal
         title={t("datasource.layers.title", { name: layersRecord?.name ?? "" })}

@@ -40,3 +40,12 @@
 | 4-I1 调度补救 | （执行后回填：存量 agent_schedule 补 user_id 的核查与 UPDATE 结果） |
 
 发版后 main 位置：`d5b63937`（镜像构建点）+ 文档提交至 `a5fbce03`。
+
+## 追加修复包 — 1210-perm01b（前端单发）
+
+- 内容：历史会话侧栏**首访默认展开**（`51e80930`，三态读取区分「未设置」与「显式收起」；
+  用户上次手动收起的保持收起）。`d5b63937..51e80930` 仅此一提交，纯前端修复。
+- 镜像：`qa-system-frontend:amd64-1210-perm01b` → tar `qa-frontend-1210-perm01b.tar.gz`
+  （本机 `~/qa-release-artifacts/1210-perm01/`）。
+- 生产三步（都是本次踩过的）：sha256 比对 → `docker load` → **`docker tag … qa-system_frontend`（勿漏）**
+  → `qa_compose up -d --no-build --no-deps --force-recreate frontend` → bundle 文件名复验。

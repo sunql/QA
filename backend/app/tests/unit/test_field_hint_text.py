@@ -18,15 +18,17 @@ def test_empty_hints_produce_no_text():
     assert composeFieldHintText({"missingLabels": [], "missingUnits": []}) == ""
 
 
-def test_both_kinds():
+def test_both_kinds_renders_as_governance_section():
+    """治理提示 = 「治理优化」独立章节（2026-12-10 用户需求：对话/PDF 都成节）。"""
     text = composeFieldHintText(
         {"missingLabels": ["a"], "missingUnits": ["b"]},
         columnLabels={"b": "收货数量"},
     )
-    assert text.startswith("\n\n")
-    assert messages_zh.MSG_FIELD_HINT_TITLE in text
+    assert text.startswith("\n\n### 治理优化\n")
     assert "a" in text
     assert "收货数量" in text
+    # 旧标题不得残留
+    assert "字段治理提示" not in text
 
 
 def test_truncates_after_eight():

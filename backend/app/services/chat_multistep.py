@@ -769,7 +769,7 @@ class MultiStepMixin:
                 )
                 # Think_Hide（feat-think-hide）：汇总答案按系统参数剥离 <think> 思维链
                 agg_content = await applyThinkPolicy(session, agg_resp[0].content)
-                # 字段治理提示（chat 输出中文化）：汇总各数据步的 hints/labels 追加
+                # 「治理优化」章节（chat 输出中文化 2026-12-10 升级）：汇总各数据步的 hints/labels 追加
                 # 到正文末尾；随后直接落库 ⇒ 落库文本与前端所见一致。
                 stepHints, stepLabels = hintsFromSteps(completed)
                 agg_content = appendFieldHints(

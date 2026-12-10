@@ -106,7 +106,7 @@ class TestAnswerFieldHints:
         answer = resp.json()["answer"]
 
         assert answer.endswith(
-            "\n\n字段治理提示\n"
+            "\n\n### 治理优化\n"
             "以下字段缺少中文含义，请在「本体 → 属性管理」补充别名：NAME\n"
             "以下数值字段未定义单位，请在本体属性中补充「单位」：收货数量"
         )

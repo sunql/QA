@@ -948,7 +948,10 @@ MSG_KPI_GATE_METRIC_DEGRADED = "本体指标技术形态降级（结构化口径
 MSG_KPI_GATE_METRIC_LINKED_MISMATCH = "关联 KPI 口径对账不通过：{items}"
 
 # --- 字段治理提示（2026-11-01，chat 输出中文化） -------------------------------
-MSG_FIELD_HINT_TITLE = "字段治理提示"
+#: 治理提示的**章节标题**（2026-12-10 用户需求）：以 markdown 三级标题渲染，
+#: 对话端成节、PDF 导出走 H3、研究报告存档同构 —— 不再是裸文本行。
+MSG_FIELD_HINT_TITLE = "治理优化"
+MSG_FIELD_HINT_HEADING = "### 治理优化"
 MSG_FIELD_HINT_MISSING_LABEL = "以下字段缺少中文含义，请在「本体 → 属性管理」补充别名：{fields}"
 MSG_FIELD_HINT_MISSING_UNIT = "以下数值字段未定义单位，请在本体属性中补充「单位」：{fields}"
 MSG_FIELD_HINT_TRUNCATED = " 等 {count} 个"

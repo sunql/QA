@@ -1,4 +1,4 @@
-"""字段治理提示：`fieldHints` → 回答末尾文案（纯函数，零 IO）。
+"""字段治理提示 → 「治理优化」章节（`fieldHints` → 回答末尾 markdown 标题节，纯函数零 IO）。
 
 **为什么放正文而不是结构化提示条**（已确认的决策）：追加进最终回答并随消息落库，
 PDF 导出 / 历史回放 / 研究报告天然继承，不需要每个消费端各写一套 UI。
@@ -13,9 +13,9 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from app.services.messages_zh import (
+    MSG_FIELD_HINT_HEADING,
     MSG_FIELD_HINT_MISSING_LABEL,
     MSG_FIELD_HINT_MISSING_UNIT,
-    MSG_FIELD_HINT_TITLE,
     MSG_FIELD_HINT_TRUNCATED,
 )
 
@@ -70,7 +70,7 @@ def composeFieldHintText(
     units = _fieldsOf(hints, "missingUnits")
     if not labels and not units:
         return ""
-    lines = [MSG_FIELD_HINT_TITLE]
+    lines = [MSG_FIELD_HINT_HEADING]
     if labels:
         lines.append(
             MSG_FIELD_HINT_MISSING_LABEL.format(

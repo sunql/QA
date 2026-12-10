@@ -872,7 +872,7 @@ class ChatService(
             answerText = f"{shareWarning}\n\n{answerText}"
         if denominatorWarning:
             answerText = f"{denominatorWarning}\n\n{answerText}"
-        # 字段治理提示（chat 输出中文化）：缺中文名 / 缺单位追加到正文末尾，
+        # 「治理优化」章节（chat 输出中文化 2026-12-10 升级）：缺中文名 / 缺单位追加到正文末尾，
         # 随消息落库 ⇒ PDF 导出、历史回放、研究报告天然继承。无提示时逐字不变。
         answerText = appendFieldHints(
             answerText,

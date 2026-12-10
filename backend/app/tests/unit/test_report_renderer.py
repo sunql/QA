@@ -56,7 +56,7 @@ def test_render_markdown_appends_field_hints():
         ],
     }
     markdown = renderMarkdown(payload)
-    assert "字段治理提示" in markdown
+    assert "### 治理优化" in markdown
     # 提示必须收尾（不是夹在正文中间）
     lastLine = [line for line in markdown.splitlines() if line.strip()][-1]
     assert lastLine.startswith("以下字段缺少中文含义")
@@ -87,7 +87,7 @@ def test_render_markdown_hint_uses_label_from_chart_block():
             }
         ],
     }
-    hintText = renderMarkdown(payload).split("字段治理提示", 1)[1]
+    hintText = renderMarkdown(payload).split("治理优化", 1)[1]
     assert "收货数量" in hintText
     assert "补充别名：a" not in hintText
 
@@ -124,7 +124,7 @@ def test_render_markdown_hint_uses_label_from_table_block():
             }
         ],
     }
-    hintText = renderMarkdown(payload).split("字段治理提示", 1)[1]
+    hintText = renderMarkdown(payload).split("治理优化", 1)[1]
     assert "收货数量" in hintText
     assert "补充别名：a" not in hintText
 

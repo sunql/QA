@@ -70,6 +70,7 @@ from app.domain.discovery_schemas import (
 )
 from app.infrastructure.rate_limit import enforceRouteLimit
 from app.services.audit_service import AuditService
+from app.services.datasource_entry_guard import guardDatasourceEntry
 from app.services.discovery_candidate_review import DiscoveryCandidateReviewService
 from app.services.discovery_diff_service import computeOntologyDiff
 from app.services.discovery_evaluation_service import DiscoveryEvaluationService
@@ -140,6 +141,9 @@ async def createDiscoverySource(
     """登记发现源（引用既有数据源，**不新建连接**）。"""
 
     _noStore(response)
+    # L0 入口守卫：`datasource_id` 是授权根 ⇒ 引用前先判定可见性（403）。
+    # 端点本身有 requireAdmin 外闸（admin 恒可见），此处是纵深与未来门禁调整的兜底。
+    await guardDatasourceEntry(session, payload.datasource_id, admin)
     source = await _service.registerSource(
         session,
         name=payload.name,
@@ -301,6 +305,10 @@ async def captureDiscoverySnapshot(
     enforceRouteLimit(request, _CAPTURE_LIMIT, _CAPTURE_LIMIT_SCOPE)
 
     _noStore(response)
+    # L0 入口守卫：快照会读 ``discovery_source.datasource_id`` 的 schema（授权根）
+    # ⇒ 采集前先判定该数据源可见性（403）；不可见源一次 introspection 都不跑。
+    source = await _service.getSource(session, sourceId)
+    await guardDatasourceEntry(session, source.datasource_id, admin)
     result = await _service.captureSnapshot(
         session, sourceId=sourceId, createdBy=admin.userId
     )

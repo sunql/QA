@@ -28,6 +28,7 @@ from app.services.data_quality_rule_generate_service import (
     DataQualityRuleGenerateService,
 )
 from app.services.data_quality_rule_llm_service import parsePropertyDescriptions
+from app.services.datasource_entry_guard import guardDatasourceEntry
 
 router = APIRouter(prefix="", tags=["data-quality-generate"])
 
@@ -51,6 +52,8 @@ async def previewRules(
 
     返回该类可推导的全部规则建议（NEW/EXISTS 状态），以及因 schema 映射问题被阻断的属性列表。
     """
+    # L0 入口守卫：预览会读该数据源的 schema ⇒ 不可见在此拒绝（403）。
+    await guardDatasourceEntry(session, payload.datasource_id, user)
     return await DataQualityRuleGenerateService().preview(
         session, classId=payload.class_id, datasourceId=payload.datasource_id,
     )

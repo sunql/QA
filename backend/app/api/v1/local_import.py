@@ -16,6 +16,7 @@ from app.domain.schemas import (
     ImportPreviewRequest,
     ImportPreviewResponse,
 )
+from app.services.datasource_entry_guard import guardDatasourceEntry
 from app.services.local_import_service import LocalImportService
 
 router = APIRouter(dependencies=[Depends(getCurrentUser)])
@@ -35,9 +36,12 @@ def getLocalImportService(request: Request) -> LocalImportService:
 async def importPreview(
     datasourceId: int,
     payload: ImportPreviewRequest,
+    user: CurrentUser = Depends(getCurrentUser),
     session: AsyncSession = Depends(getDb),
     service: LocalImportService = Depends(getLocalImportService),
 ) -> ImportPreviewResponse:
+    # L0 入口守卫：预览会读该数据源的 schema ⇒ 不可见在此拒绝（403），不进 service。
+    await guardDatasourceEntry(session, datasourceId, user)
     return await service.build_preview(
         session,
         datasourceId,
@@ -56,6 +60,8 @@ async def importExecute(
     session: AsyncSession = Depends(getDb),
     service: LocalImportService = Depends(getLocalImportService),
 ) -> ImportExecuteResponse:
+    # L0 入口守卫：执行会读 schema + 写本体 ⇒ 不可见在此拒绝（403），不进 service。
+    await guardDatasourceEntry(session, datasourceId, user)
     return await service.execute_import(
         session, datasourceId, payload, created_by=user.userId, actor=user
     )

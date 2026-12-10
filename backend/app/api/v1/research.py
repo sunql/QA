@@ -81,7 +81,9 @@ from app.domain.research_schemas import (
 )
 from app.infrastructure.database import getSessionFactory
 from app.infrastructure.llm.factory import createClient
+from app.models.rbac import ADMIN_ROLE_CODE
 from app.services.chart_service import ChartService
+from app.services.datasource_entry_guard import guardDatasourceVisible
 from app.services.datasource_service import DataSourceService, ensureDatasourceActive
 from app.services.enterprise_semantic_layer import EnterpriseSemanticLayer
 from app.services.kpi_match_cache import get_kpi_match_cache
@@ -119,18 +121,19 @@ from app.services.research_session_service import (
     _coerceJsonSafe,
 )
 from app.services.research_sql_runner import ResearchSqlRunner
-from app.services.session_claim import (
-    _MSG_RESEARCH_SESSION_NOT_FOUND,
-    assert_research_claim_invariant,
-    assert_research_session_ownership,
-)
-from app.services.research_task_service import (    TASK_KIND_RESUME,
+from app.services.research_task_service import (
+    TASK_KIND_RESUME,
     TASK_KIND_TURN,
     TASK_STATUS_DONE,
     TASK_STATUS_FAILED,
     claimTask,
     enqueueTask,
     finishTask,
+)
+from app.services.session_claim import (
+    _MSG_RESEARCH_SESSION_NOT_FOUND,
+    assert_research_claim_invariant,
+    assert_research_session_ownership,
 )
 from app.services.step_query_planner import StepQueryPlanner
 from app.services.token_usage_service import TokenUsageService
@@ -338,8 +341,9 @@ async def createSession(
     user: CurrentUser = Depends(_requireResearchUser),
     db: AsyncSession = Depends(getDb),
 ) -> ResearchSessionRead:
-    # 先解析数据源与模型再建行：解析失败（无可用源 / id 不存在 / 模型已停用）不留半成品会话
-    ds = await _resolveDatasource(db, payload.datasourceId)
+    # 先解析数据源与模型再建行：解析失败（无可用源 / id 不存在 / 不可见 / 模型已停用）
+    # 不留半成品会话
+    ds = await _resolveDatasource(db, payload.datasourceId, user)
     modelId = await _resolveModelId(db, payload.modelId)
     row = await _sessionService.createSession(
         db,
@@ -353,20 +357,36 @@ async def createSession(
     return _sessionRead(row)
 
 
-async def _resolveDatasource(db: AsyncSession, datasourceId: int | None) -> DataSource:
+async def _resolveDatasource(
+    db: AsyncSession, datasourceId: int | None, user: CurrentUser | None = None
+) -> DataSource:
     """解析研究会话的业务数据源（Task 13e）。
 
     - 显式 `datasourceId` → `DataSourceService.get`（不存在 → 404 NotFoundError）；
-    - 缺省 → **默认数据源**：`list(activeOnly=True)` 首元素（排序为 `is_default.desc(), id`）；
+      不可见 → 403（L0 入口守卫，先于停用判定）；停用 → 409；
+    - 缺省 → **默认数据源**：`list(activeOnly=True)` 首元素（排序为 `is_default.desc(), id`），
+      列表按当前用户的角色过滤（默认源对用户不可见 ⇒ 自动落到下一个可见源）；
     - 空列表 → `ValidationError`（显式报错，**绝不**静默回落到应用元数据库会话 ——
       研究侧的执行业务 SQL 必须有业务库连接，这正是本特性此前的根因）。
+
+    ``user=None`` ⇒ 系统域内部调用（无 HTTP 身份上下文）：跳过可见性判定、
+    列表不过滤（与 ``DataSourceService.list`` 的 ``roleCodes=None`` 同口径）。
     """
     service = DataSourceService()
     if datasourceId is not None:
         ds = await service.get(db, datasourceId)
+        guardDatasourceVisible(ds, user)
         ensureDatasourceActive(ds)  # C 方案：停用源在会话创建前拒绝（409）
         return ds
-    sources = await service.list(db, activeOnly=True)
+    if user is None:
+        sources = await service.list(db, activeOnly=True)
+    else:
+        sources = await service.list(
+            db,
+            activeOnly=True,
+            roleCodes=user.roles,
+            isAdmin=ADMIN_ROLE_CODE in (user.roles or ()),
+        )
     if not sources:
         raise ValidationError(MSG_DATASOURCE_NONE_AVAILABLE)
     return sources[0]

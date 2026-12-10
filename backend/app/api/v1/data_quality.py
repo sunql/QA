@@ -41,6 +41,7 @@ from app.domain.schemas import (
 from app.services.data_quality_evaluator import DataQualityEvaluatorDispatcher
 from app.services.data_quality_score_service import DataQualityScoreService
 from app.services.data_quality_service import DataQualityRuleService, ruleToRead
+from app.services.datasource_entry_guard import guardDatasourceEntry
 
 router = APIRouter(dependencies=[Depends(getCurrentUser)])
 scores_router = APIRouter(dependencies=[Depends(getCurrentUser)])
@@ -74,9 +75,13 @@ async def listDataQualityRules(
         default=None, alias="enabled"
     ),
     sourceClassId: int | None = Query(default=None, alias="sourceClassId"),
+    user: CurrentUser = Depends(getCurrentUser),
     session: AsyncSession = Depends(getDb),
     service: DataQualityRuleService = Depends(getDataQualityRuleService),
 ) -> list[DataQualityRuleRead]:
+    # L0 入口守卫：按数据源过滤规则列表 ⇒ 不可见源在此拒绝（403）。
+    if datasourceId is not None:
+        await guardDatasourceEntry(session, datasourceId, user)
     rules = await service.listRules(
         session,
         ruleType=ruleType,
@@ -205,6 +210,9 @@ async def computeDataQualityScores(
     Body 缺省 = 全量计算（旧行为，向向后兼容）。
     三条件 AND 组合；scope 命中 0 条规则时返回空响应、不写库、不写 GLOBAL。
     """
+    # L0 入口守卫：按数据源评分 ⇒ 不可见源在此拒绝（403）。
+    if payload.datasource_id is not None:
+        await guardDatasourceEntry(session, payload.datasource_id, user)
     return await service.computeScores(
         session,
         actor=user.userId,

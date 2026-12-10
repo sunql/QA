@@ -27,6 +27,7 @@ from app.services.agent_tools_procurement import (
     _loadActiveDatasource,
     pendingDeliveryHandler,
 )
+from app.services.datasource_entry_guard import guardDatasourceVisible
 from app.services.delivery_tracking_overview import (
     DEFAULT_ANCHOR_DAY,
     loadDeliveryTrackingOverview,
@@ -153,6 +154,8 @@ async def listPendingDeliverySites(
     order, _ = await resolvePendingDeliveryBindings(session)
     facility = await resolveFacilityBinding(session)
     ds = await _loadActiveDatasource(session, order.datasourceId)
+    # L0 入口守卫：不可见的数据源连「基地字典」都不读取（403 先于停用 409）。
+    guardDatasourceVisible(ds, currentUser)
     _ensureActiveAnalytics(ds)
     adapter = _adapterFor(order.datasourceId, ds)
     fcy = facility.column("FCY_0")
@@ -263,6 +266,8 @@ async def listPendingDeliveryLines(
     )
     try:
         ds = await _loadActiveDatasource(session, order.datasourceId)
+        # L0 入口守卫：不可见的源不跑明细/计数 SQL（403 先于停用 409）。
+        guardDatasourceVisible(ds, currentUser)
         _ensureActiveAnalytics(ds)
         adapter = _adapterFor(order.datasourceId, ds)
         dialect = _PendingDialect.fromAdapter(adapter).name

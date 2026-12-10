@@ -45,6 +45,7 @@ from app.services.chat_constants import (
     USAGE_PURPOSE_ANSWER_STREAM_FAILED,
     USAGE_PURPOSE_FALLBACK_ANSWER,
 )
+from app.services.datasource_entry_guard import guardDatasourceEntry
 from app.services.kpi_execution_service import (
     REASON_EXECUTION_ERROR,
     REASON_EXECUTION_SOURCE_UNKNOWN,
@@ -375,6 +376,20 @@ class L1L4PreambleMixin:
         async with session.begin_nested():
             await get_kpi_match_cache().ensureFresh(session)
 
+    async def _guardKpiDatasource(
+        self, kpi: Any | None, session: AsyncSession, user: CurrentUser | None
+    ) -> None:
+        """L0 入口守卫：按 **KPI 行**的 ``datasource_id`` 判定可见性（#5）。
+
+        KPI Tier A/B 执行的是 KPI 自身绑定的数据源（**不是** ``dto.datasourceId``，
+        后者只用于 mismatch 提示）⇒ 守卫必须按 ``kpi.datasource_id`` 加载数据源。
+        ``kpi`` 缺失 / ``datasource_id`` 为 NULL（未绑定数据源、无执行面）/
+        ``user=None``（系统域内部调用）⇒ 跳过。
+        """
+        if user is None or kpi is None or kpi.datasource_id is None:
+            return
+        await guardDatasourceEntry(session, kpi.datasource_id, user)
+
     async def _routeKpi(
         self, question: str, session: AsyncSession
     ) -> KpiMatchRoute:
@@ -652,6 +667,10 @@ class L1L4PreambleMixin:
                     match.code, exc_info=True,
                 )
             else:
+                # L0（#5）：按 KPI 行的数据源判定；放在 else（不在 try）⇒ 403 不被
+                # 「降级到 L4」的容错分支吞掉。先于任何 Tier 分支（含 Tier C 的
+                # 口径说明）⇒ 不可见源连指标定义都不回显。
+                await self._guardKpiDatasource(kpi, session, user)
                 if plan.tier == TIER_B:
                     # L4 不注入契约块：Tier B 必须交给主 NL2SQL 流水线。
                     await self._recordKpiRuntime(

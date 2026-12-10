@@ -87,7 +87,10 @@ async def _seedPendingBindingsWithoutFacility(dbSession: AsyncSession) -> None:
 
 
 async def _fakeLoadDatasource(session, datasourceId):
-    return SimpleNamespace(id=datasourceId, name="THBI", is_active=True)
+    # `visible_roles=None`：L0 入口守卫（Task 9a）会读该属性 ⇒ 全员可见。
+    return SimpleNamespace(
+        id=datasourceId, name="THBI", is_active=True, visible_roles=None
+    )
 
 
 class _EmptyAnalyticsAdapter:

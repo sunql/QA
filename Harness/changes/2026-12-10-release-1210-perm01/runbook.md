@@ -131,12 +131,21 @@ docker logs -f qa-backend 2>&1 | grep -E "Running upgrade|Application startup co
 # ② 迁移版本复核
 docker exec qa-backend sh -c 'alembic current 2>/dev/null | tail -1'   # 必须 0202 (head)
 
-# ③ worker 同步（铁律：落后 ⇒ restart 循环 ⇒ 编排 run 永 QUEUED ⇒ 前端假超时）
-docker tag qa-backend:offline <worker 的 compose 派生引用名>            # ← Phase 0 config | grep 'image:' 的实测值
+# ③ 【引用 qa-backend:offline 的全部服务】同步换镜像（2026-12-10 生产实测：三个——
+#    backend / agent-orchestration-worker / **document-worker**）。漏任何一个 = 旧代码跑新库
+#    （迁移链不认 0202 ⇒ Can't locate revision 起不来；或旧 warmUp 校验炸 restart 循环
+#    ⇒ 编排 run 永 QUEUED ⇒ 前端假超时）。offline 引用名只有一个：docker tag 一次
+#    ⇒ 都指向新镜像，但容器不会自动换，必须逐个 --force-recreate：
+qa_compose up -d --no-build --no-deps --force-recreate agent-orchestration-worker document-worker
+#    编排 worker 另有 compose 派生引用名（v1 规则 <project>_<service>）：
+docker tag qa-system-backend:amd64-1210-perm01 qa-system_agent-orchestration-worker
 qa_compose up -d --no-build --no-deps --force-recreate agent-orchestration-worker
-docker inspect qa-backend qa-agent-orchestration-worker --format '{{.Name}} {{.Image}}'  # 两 Image ID 必须相同
 
-# ④ 前端
+# ④ 终验：跑后端代码的容器 Image ID 必须全部相同（= 07f05e4048f0）
+docker inspect qa-backend qa-agent-orchestration-worker qa-document-worker \
+  --format '{{.Name}} {{.Image}}'
+
+# ⑤ 前端
 qa_compose up -d --no-build --no-deps --force-recreate frontend
 
 # ⑤ .env：本批无需任何改动（ACL 是 per-源列，无 ENABLE_* 开关）
@@ -197,7 +206,8 @@ docker run --rm --network qa-system_default \
 docker exec qa-postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "select version_num from alembic_version"'
 docker tag qa-backend:pre-1210-perm01 qa-backend:offline
 docker tag qa-system_frontend:pre-1210-perm01 qa-system_frontend
-qa_compose up -d --no-build --no-deps --force-recreate backend agent-orchestration-worker frontend
+docker tag qa-backend:pre-1210-perm01 qa-system_agent-orchestration-worker   # 派生名回指，防悬空
+qa_compose up -d --no-build --no-deps --force-recreate backend agent-orchestration-worker document-worker frontend
 # 数据回滚（如需）：psql -f /opt/qa-system/backups/pg_pre_1210-perm01_*.sql
 ```
 

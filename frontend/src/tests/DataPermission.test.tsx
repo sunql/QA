@@ -6,14 +6,12 @@
  * 3. 保存某主体的授权 ⇒ 调用对应 `replace*Grants`，payload 里 `fullAccess`
  *    与 `tables` 的区分正确（全表授权 vs 清空 ≠ 全表）。
  */
-import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
+import { describe, expect, it, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { ConfigProvider } from "antd";
 import zhCN from "antd/locale/zh_CN";
 import { I18nextProvider } from "react-i18next";
 import { i18n } from "../i18n";
-
-const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
 const { listGrants, setTableAcl, replaceRoleGrants, replaceUserGrants } = vi.hoisted(
   () => ({
@@ -116,10 +114,6 @@ describe("TableAclPanel（数据表权限面板）", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     listGrants.mockResolvedValue([]);
-  });
-
-  afterEach(() => {
-    consoleSpy.mockRestore();
   });
 
   it("按主体分组渲染三组 + 并集提示文案", async () => {

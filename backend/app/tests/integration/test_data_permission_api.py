@@ -396,11 +396,13 @@ class TestTableGrantsWrite:
             await dbSession.execute(
                 text(
                     "SELECT entity_type, action, actor FROM audit_log "
-                    "WHERE entity_type = 'data_permission_grant'"
+                    "WHERE entity_type = 'data_permission_grant' "
+                    "ORDER BY id"
                 )
             )
         ).all()
         assert rows, "写路径必须落 audit_log"
+        # PG 不保证无 ORDER BY 的行序 ⇒ 断言前显式排序（复审 M6）
         assert rows[-1].actor == ADMIN_HEADERS["X-User-Id"]
 
 

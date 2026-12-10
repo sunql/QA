@@ -117,7 +117,21 @@ scp /tmp/qa-backend-1210-perm01.tar.gz /tmp/qa-frontend-1210-perm01.tar.gz \
 sha256sum /home/qa-system/docker-rpms/qa-*-1210-perm01.tar.gz
 docker load -i /home/qa-system/docker-rpms/qa-backend-1210-perm01.tar.gz
 docker load -i /home/qa-system/docker-rpms/qa-frontend-1210-perm01.tar.gz
-docker images --format '{{.Repository}}:{{.Tag}} {{.ID}}' | grep 1210-perm01   # ID 与 §1 一致
+
+# ⚠️ **load 后必须立即 tag 成 compose 引用名**（2026-12-10 实战两次踩坑：backend 与
+#    frontend 都漏了这一步 ⇒ recreate 仍跑旧镜像 ⇒ alembic 0200 (head) /
+#    bundle grep featureAccess = 0）。load 只落镜像，**不会**改 compose 引用名的指向；
+#    引用名（qa-backend:offline / qa-system_frontend）还指着旧镜像。
+docker tag qa-system-backend:amd64-1210-perm01 qa-backend:offline
+docker tag qa-system-frontend:amd64-1210-perm01 qa-system_frontend
+
+# 内容自证（⚠️ 生产判据：**不要**用 Image ID 比对——buildx manifest-list 形态的镜像经
+#    load 物化到老 Docker（19.03）后 config ID 会变（实测本机 07f05e4048f0 → 生产
+#    c301f5194931），内容不变。sha256 比对 + 下面的内容自证才是有效判据）：
+docker run --rm --entrypoint sh qa-system-backend:amd64-1210-perm01 \
+  -c 'ls /app/alembic/versions/ | grep -E "020[12]" && grep -l IDENTITY_UNRESTORABLE /app/app/services/agent_orchestration_types.py'
+docker run --rm --entrypoint sh qa-system-frontend:amd64-1210-perm01 \
+  -c "grep -c featureAccess /usr/share/nginx/html/assets/index-*.js"   # ≥1
 ```
 
 ## Phase 3 切换（先后端再前端；worker 随 backend 一并 recreate）
@@ -141,7 +155,9 @@ qa_compose up -d --no-build --no-deps --force-recreate agent-orchestration-worke
 docker tag qa-system-backend:amd64-1210-perm01 qa-system_agent-orchestration-worker
 qa_compose up -d --no-build --no-deps --force-recreate agent-orchestration-worker
 
-# ④ 终验：跑后端代码的容器 Image ID 必须全部相同（= 07f05e4048f0）
+# ④ 终验：三个容器 Image ID 必须**互相相同**（判据是"相同"，不是"等于本机某值"——
+#    load 物化后 config ID 与本机不同，见 Phase 2 注）；再加内容自证双保险：
+#    docker exec qa-backend sh -c 'grep -l IDENTITY_UNRESTORABLE /app/app/services/agent_orchestration_types.py'
 docker inspect qa-backend qa-agent-orchestration-worker qa-document-worker \
   --format '{{.Name}} {{.Image}}'
 

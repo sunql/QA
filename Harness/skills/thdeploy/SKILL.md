@@ -49,6 +49,8 @@ qa_compose() {
 | backend 镜像引用名（compose 实际引用） | `qa-backend:offline`（编排 worker 另有 compose 派生名 `qa-system_agent-orchestration-worker`，v1 规则 `<project>_<service>`） |
 | frontend 镜像引用名（compose 实际引用） | `qa-system_frontend` |
 | compose 网络（回滚 downgrade 用） | `qa-system_default` |
+| **load 后必 tag 的引用名** | `docker tag qa-system-backend:amd64-<标识> qa-backend:offline` + `docker tag qa-system-frontend:amd64-<标识> qa-system_frontend`（⚠️ `docker load` **不会**改 compose 引用名指向——漏 tag = recreate 仍跑旧镜像。2026-12-10 发版 backend/frontend 双双踩坑） |
+| **生产镜像内容判据** | ⚠️ **不要**用「Image ID 与开发机一致」判断——buildx manifest-list 镜像经 load 物化到老 Docker（19.03）后 config ID 会变（2026-12-10 实测 07f05e4048f0 → c301f5194931，内容不变）。有效判据 = tar sha256 比对 + 容器/镜像内**内容自证**（迁移文件、代码标记 grep、bundle 文件名） |
 | worker 拓扑 | **与 backend 同镜像，切换时随 backend 一起 recreate**（2026-11-23 起在跑；旧 runbook「生产无 worker」已过时）。依据见 [[2026-11-23-copilot-prod-fixes]] runbook：「发版后 worker 不会自动换镜像（`image:` 是显式引用），换 backend 镜像时要一并 `--force-recreate agent-orchestration-worker`」 |
 | psql 惯用法（凭据走容器 env，不写明文） | `docker exec qa-postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "…"'` |
 | **生产传输落地目录** | **`/home/qa-system/docker-rpms/`**（2026-12-09 用户指定）——scp 的**目标目录**；镜像 tar 在此落地后再 `docker load -i`。⚠️ 与其它路径区分：compose / .env / certs 在 `/opt/qa-system/docker/`；PG 备份在 `/opt/qa-system/backups/`；**镜像 tar 只落 `/home/qa-system/docker-rpms/`**。开发机本地副本路径不限（`/tmp` 亦可），runbook 里写生产目标路径时一律用这个目录，不要再写 `/tmp/` |
@@ -159,6 +161,8 @@ docker images --format '{{.Repository}}:{{.Tag}} {{.CreatedAt}}' | grep amd64 | 
 - "改了 .env restart 一下就行" → env 只在 create 时注入，必须 force-recreate
 - `--remove-orphans` / 现场 build → 禁用，用 `--no-build --no-deps --force-recreate`
 - 「只重建 backend，worker 回头再说」→ **全部消费者（backend/编排 worker/document-worker）必须同步换镜像**（落后 ⇒ restart 循环 ⇒ 编排 run 永 QUEUED ⇒ 前端报「超时」，而 DB/网络/SQL 全部正常 ⇒ 极难自查）。见 §worker 同步铁律
+- 「`docker load` 完就 recreate」→ **load 后必须先 tag 成引用名**（offline / qa-system_frontend），否则 recreate 拿的还是旧镜像（2026-12-10 双踩）
+- 「Image ID 对不上 ⇒ tar 坏了」→ 先 sha256 比对 tar；sha256 一致则 ID 差异是 load 物化行为，用内容自证判真伪
 - 「前端报超时 ⇒ 一定是慢查询/缺索引」→ 先查 worker 状态与编排 run 状态；2026-11-27 的「到货跟踪全超时」根因是 worker 落后，**不是** SQL 慢（实测聚合仅 2~3 秒）
 
 ## 相关

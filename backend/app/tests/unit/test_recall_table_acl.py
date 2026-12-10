@@ -335,3 +335,25 @@ def test_class_recall_info_table_acl_fields_default_and_serialize() -> None:
     ).model_dump(by_alias=True)
     assert payload["tableAclFiltered"] == 2
     assert payload["tableAclSkipped"] == "acl_unavailable"
+
+
+async def test_zero_grants_filters_all_table_bearing_classes(
+    dbSession: AsyncSession,
+) -> None:
+    """开关开 + 有身份 + **零授权行** ⇒ 所有带表类被滤光、空 source_table 类保留。
+
+    这是「全滤」与「不启用过滤」最容易混淆的一档：fullAccess=False 且授权集
+    为空 ⇒ 候选集只剩无法判定的类（复审 M3 —— 回归时最容易悄悄翻转的边界）。
+    """
+    ds = await _mkDataSource(dbSession, tableAclEnabled=True)
+    user, _ = await _mkUser(dbSession, roleCode=_unique("analyst"))
+    classes = [
+        _cls("A", "A_TABLE"),
+        _cls("B", "THBI.B_TABLE"),
+        _cls("NO_TABLE", ""),
+    ]
+    kept, disclosure = await applyTableAclRecallFilter(
+        dbSession, classes, datasourceId=ds.id, userId=user.id,
+    )
+    assert [c.class_name for c in kept] == ["NO_TABLE"]
+    assert disclosure == {"tableAclFiltered": 2, "tableAclSkipped": None}

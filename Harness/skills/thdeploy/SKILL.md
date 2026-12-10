@@ -45,7 +45,8 @@ qa_compose() {
 | 项 | 固定值 |
 |---|---|
 | backend / worker / frontend / PG 容器名 | `qa-backend` / `qa-agent-orchestration-worker` / `qa-frontend` / `qa-postgres` |
-| backend 镜像引用名（compose 实际引用） | `qa-backend:offline` |
+| **backend 镜像的全部消费者**（2026-12-10 生产实测：三个） | `qa-backend` + `qa-agent-orchestration-worker` + **`qa-document-worker`**（后两个都引用 `qa-backend:offline` ⇒ 换镜像时**三个都要 recreate**） |
+| backend 镜像引用名（compose 实际引用） | `qa-backend:offline`（编排 worker 另有 compose 派生名 `qa-system_agent-orchestration-worker`，v1 规则 `<project>_<service>`） |
 | frontend 镜像引用名（compose 实际引用） | `qa-system_frontend` |
 | compose 网络（回滚 downgrade 用） | `qa-system_default` |
 | worker 拓扑 | **与 backend 同镜像，切换时随 backend 一起 recreate**（2026-11-23 起在跑；旧 runbook「生产无 worker」已过时）。依据见 [[2026-11-23-copilot-prod-fixes]] runbook：「发版后 worker 不会自动换镜像（`image:` 是显式引用），换 backend 镜像时要一并 `--force-recreate agent-orchestration-worker`」 |
@@ -55,7 +56,7 @@ qa_compose() {
 | 切换命令 | `qa_compose up -d --no-build --no-deps --force-recreate <svc>`；**v1 禁止 `--remove-orphans`** |
 | .env 纪律 | 禁改 `SECRET_KEY`/口令类；仅允许追加/修改 `ENABLE_*` 行；**先改 .env 后 recreate（顺序反了=改了没生效，restart 无效）**；改前备份 `.env.bak_时间戳` |
 | compose 入口权威来源 | 从现役容器 label 读：`docker inspect qa-backend --format '{{index .Config.Labels "com.docker.compose.project.config_files"}}'`（不要靠 ls 猜） |
-| **worker 与 backend 同镜像** | 两者跑同一份代码（本地：同一 tag；生产：compose 里 worker 只 `build:` 无 `image:`，镜像名由 compose 派生）。**换 backend 镜像必须同步 worker**，否则 worker 跑旧代码 ⇒ 启动 `warmUp` 时 `handler_ref 不在 BUILTIN 白名单` ⇒ ValueError ⇒ **restart 循环** ⇒ 编排 run 永远 QUEUED ⇒ 前端等结果 ⇒ **报「超时」**（2026-11-27 本地实证：到货跟踪全部超时，根因就是 worker 落后 backend 两个版本） |
+| **backend 镜像的消费者同步铁律** | 生产跑后端代码的容器有三个：`qa-backend` / `qa-agent-orchestration-worker` / **`qa-document-worker`**（后两个都引用 `qa-backend:offline`）。**换 backend 镜像必须三个一起 recreate**（`docker tag` 改的是引用名，容器不会自动换）——漏掉任何一个 = 旧代码 + 新库：迁移链不认新 head ⇒ `Can't locate revision` 起不来；或旧 `warmUp` 校验 `handler_ref 不在 BUILTIN 白名单` ⇒ ValueError ⇒ **restart 循环** ⇒ 编排 run 永远 QUEUED ⇒ 前端报「超时」（2026-11-27 本地实证；2026-12-10 生产发版实测确认 document-worker 也是消费者）。查全消费者：`qa_compose config | grep -B 12 'image: qa-backend:offline'` |
 
 ## 方案结构（Phase 0–8，照 2026-11-22 runbook 逐节写）
 
@@ -157,7 +158,7 @@ docker images --format '{{.Repository}}:{{.Tag}} {{.CreatedAt}}' | grep amd64 | 
 - "worker 不用动" → 与 backend 同镜像，必须一起 recreate
 - "改了 .env restart 一下就行" → env 只在 create 时注入，必须 force-recreate
 - `--remove-orphans` / 现场 build → 禁用，用 `--no-build --no-deps --force-recreate`
-- 「只重建 backend，worker 回头再说」→ **worker 必须同步换镜像**（落后 ⇒ restart 循环 ⇒ 编排 run 永 QUEUED ⇒ 前端报「超时」，而 DB/网络/SQL 全部正常 ⇒ 极难自查）。见 §worker 同步铁律
+- 「只重建 backend，worker 回头再说」→ **全部消费者（backend/编排 worker/document-worker）必须同步换镜像**（落后 ⇒ restart 循环 ⇒ 编排 run 永 QUEUED ⇒ 前端报「超时」，而 DB/网络/SQL 全部正常 ⇒ 极难自查）。见 §worker 同步铁律
 - 「前端报超时 ⇒ 一定是慢查询/缺索引」→ 先查 worker 状态与编排 run 状态；2026-11-27 的「到货跟踪全超时」根因是 worker 落后，**不是** SQL 慢（实测聚合仅 2~3 秒）
 
 ## 相关

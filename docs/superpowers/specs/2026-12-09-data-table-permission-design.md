@@ -196,9 +196,15 @@ deny-list 时测试红（清单不会悄悄过期）。
 
 `agent_schedule` 原无 `user_id` ⇒ 定时作业以 `scope_kind="system"` 执行 ⇒
 `assertTablesAllowed` 立即返回 ⇒ L0 + L1 全部跳过。0202 增加
-`agent_schedule.user_id BIGINT NULL`（FK→`users.id` ON DELETE SET NULL），并按
-`agent_definition.owner`（username）回填能解析到启用用户的存量调度；解析不到的
-保持 NULL ⇒ 首次执行被**跳过**并留失败痕迹（见 §7.1 / §15）。
+`agent_schedule.user_id BIGINT NULL`（FK→`users.id` ON DELETE SET NULL）。
+
+⚠️ **回填前提更正（终审 I1）**：迁移内的存量回填按
+`agent_definition.owner` 解析用户，但 `owner` 实际存的是**组织/部门 code**
+（创建时取 `actor.departments[0]`），不是 username ⇒ 生产回填匹配不到行 ⇒
+**存量调度的 `user_id` 全为 NULL ⇒ 部署后这些定时任务被跳过**
+（fail-closed：error 运行日志 + 告警，不放行）。org→user 无单一事实源，
+迁移内无法修复 ⇒ 由运维在部署后手动补 `user_id`（runbook 有核查与补救步骤）。
+新建调度无此问题：`createSchedule` 默认落创建者。
 
 ## 6. 表名归一与 SQL 表抽取（共享纯函数）
 

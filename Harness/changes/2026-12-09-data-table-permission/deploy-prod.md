@@ -141,11 +141,36 @@ qa_compose up -d --no-build --no-deps --force-recreate frontend
 docker ps --format '{{.Names}}\t{{.Status}}' | grep qa-frontend
 ```
 
-**无需 seed**：0202 的回填在迁移内完成；若需补 `agent_schedule.user_id` 由运维按用户补齐
-（解析不到启用用户的存量调度会在首次执行被跳过，不是本次发版失败）。
+**⚠️ 存量调度必须人工补执行身份（终审 I1 —— 迁移回填在生产不生效）**：
 
-**.env 纪律**：本批**不需要改任何 `ENABLE_*` 开关**（两个 ACL 开关默认关）。
-若确需改：先备份 `.env.bak_时间戳` → 改 → `--force-recreate`（restart 不生效）。
+`agent_definition.owner` 存的是**组织/部门 code**（取自 `actor.departments[0]`），
+**不是** username ⇒ 0202 迁移内的回填 SQL（`JOIN users u ON u.username = a.owner`）
+在生产**匹配不到行** ⇒ **所有存量 `agent_schedule` 行的 `user_id` 为 NULL**。
+这些调度**不会被迁移修好**；部署后它们首次执行会被**跳过**（写 error 运行日志，
+不是本次发版失败，但定时任务会静默停跑）。
+
+部署后核查 + 补救（缺一不可）：
+
+```bash
+# 核查：列出未补身份的存量调度
+docker exec qa-postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc \
+  "SELECT id, agent_id FROM agent_schedule WHERE user_id IS NULL AND is_active"'
+```
+
+对每个**需要继续跑**的调度，指定执行身份（该用户将决定 L0 可见性与 L1 表 ACL）：
+
+```sql
+UPDATE agent_schedule SET user_id = <users.id> WHERE id = <调度id>;
+```
+
+（users.id 按 `SELECT id, username FROM users WHERE username = '<责任人>'` 查。）
+不补救 ⇒ 该调度保持停跑（fail-closed 方向，无安全风险，纯可用性损失）。
+
+**.env 纪律**：本批**不需要改任何环境开关**。本批的开关是**每个数据源一列**
+（`data_source.table_acl_enabled`，0201 加列，默认 `false` ⇒ 上线零行为变化），
+通过 `PATCH /api/v1/datasources/{id}/table-acl`（admin）灰度；**不存在**
+`ENABLE_*` 环境开关。若确需改 `.env` 其他项：先备份 `.env.bak_时间戳` → 改 →
+`--force-recreate`（restart 不生效）。
 
 ## 6. Phase 4 验收探针（按本批特性定制）
 

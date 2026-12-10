@@ -185,8 +185,11 @@ ruff check app/tests/integration/test_table_acl_end_to_end.py ⇒ All checks pas
 1. `scope.datasource_id` 未贯通 ⇒ 执行层「作用域/执行源一致性」交叉校验当前惰性（follow-up）；
 2. 多进程撤销最坏 60s（无 Redis pub/sub 广播）；
 3. 表名归一抹掉 schema/owner ⇒ 多 schema 同名表无法区分；
-4. 存量调度若 `agent_definition.owner` 解析不到启用用户，0202 回填为 NULL ⇒
-   首次执行被跳过（需运维补齐 `agent_schedule.user_id` 后恢复）；
+4. **存量调度必须人工补执行身份（终审 I1）**：`agent_definition.owner` 实为
+   组织/部门 code（非 username）⇒ 0202 迁移内回填在生产**匹配不到行** ⇒
+   存量调度 `user_id` 全为 NULL ⇒ 部署后首次执行被**跳过**（定时任务静默停跑）。
+   运维须按 deploy-prod.md 的核查/补救步骤手动补 `agent_schedule.user_id`；
+   新建调度默认落创建者，无此问题；
 5. 确定性功能对受限用户的体验：执行层 403 + 前端待按 `effective` 隐藏入口（后续项）。
 
 ## 八、测试环境

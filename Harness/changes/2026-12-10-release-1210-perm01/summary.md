@@ -37,7 +37,7 @@
 | 2 传输 | ⚠️ 两次踩坑（均已修复并入档）：① `docker load` 后漏 tag 引用名 ⇒ recreate 仍跑旧镜像（backend 先发现：alembic 0200 (head)；frontend 后发现：bundle grep featureAccess=0）；补 tag 后解决 ② 生产 load 后 Image ID 与开发机不一致（07f05e4048f0→c301f5194931）＝ buildx manifest-list 物化行为，内容自证通过 ⇒ 判据改 sha256+内容自证（runbook/thdeploy 技能已更正） |
 | 3 切换 | backend + 编排 worker + **document-worker** 三消费者全部 recreate（document-worker 也是 `qa-backend:offline` 消费者，本次实测确认并写入 thdeploy 技能）；alembic = **0202 (head)** |
 | 4 探针 | health 200；新路由已注册+鉴权生效；前端 bundle 含 featureAccess；tag 修复后 bundle grep ≥1 |
-| 4-I1 调度补救 | （执行后回填：存量 agent_schedule 补 user_id 的核查与 UPDATE 结果） |
+| 4-I1 调度补救 | ✅ **2026-12-10 用户实测：0 行**（`agent_schedule` 无 `user_id IS NULL AND is_active` 的启用行）⇒ 无需补救。将来新建调度默认落创建者，此步骤对新调度不适用 |
 
 发版后 main 位置：`d5b63937`（镜像构建点）+ 文档提交至 `a5fbce03`。
 

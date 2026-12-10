@@ -86,13 +86,23 @@ export function writeLastChannel(channel: ChatChannel): void {
   }
 }
 
-export function readHistoryPanelOpen(): boolean {
+/**
+ * 历史面板展开状态，**三态**：
+ * - `true` / `false`：用户显式切换过 ⇒ 尊重其选择（false = 上次手动收起，保持收起）；
+ * - `null`：从未设置 / 值是垃圾 / storage 不可用 ⇒ 首访语义，由 store 决定默认值
+ *   （2026-12-10 起默认**展开**——用户反馈「进入时默认不打开历史对话」，
+ *   旧实现把「没存过」和「存过 false」混为一谈 ⇒ 首访永远收起）。
+ */
+export function readHistoryPanelOpen(): boolean | null {
   const ls = safeStorage();
-  if (!ls) return false;
+  if (!ls) return null;
   try {
-    return ls.getItem(KEY_HISTORY_PANEL_OPEN) === "true";
+    const raw = ls.getItem(KEY_HISTORY_PANEL_OPEN);
+    if (raw === "true") return true;
+    if (raw === "false") return false;
+    return null;
   } catch {
-    return false;
+    return null;
   }
 }
 

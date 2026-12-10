@@ -564,7 +564,8 @@ export const useChatStore = create<ChatState>()((set, get) => ({
   sessions: [],
   sessionsLoading: false,
   sessionsError: null,
-  historyPanelOpen: readHistoryPanelOpen(),
+  // 首访（未设置）默认展开；显式存过的 false（用户上次手动收起）保持收起
+  historyPanelOpen: readHistoryPanelOpen() ?? true,
   channel: bootChannel,
 
   enterChannel: async (channel) => {

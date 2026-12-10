@@ -84,14 +84,22 @@ describe("persistChatUiState（按渠道分键）", () => {
     expect(readLastChannel()).toBeNull();
   });
 
-  it("historyPanelOpen 往返 true/false", () => {
-    expect(readHistoryPanelOpen()).toBe(false);
+  it("historyPanelOpen 三态：没存过 = null（首访默认展开由 store 决定）", () => {
+    expect(readHistoryPanelOpen()).toBeNull();
+  });
 
+  it("historyPanelOpen 往返 true/false，显式存过的 false 保持收起", () => {
     writeHistoryPanelOpen(true);
     expect(readHistoryPanelOpen()).toBe(true);
 
     writeHistoryPanelOpen(false);
     expect(readHistoryPanelOpen()).toBe(false);
+  });
+
+  it("historyPanelOpen 垃圾值按 null（未设置）处理，不误判成收起", () => {
+    window.localStorage.setItem("qa:chat:historyPanelOpen", "yes");
+
+    expect(readHistoryPanelOpen()).toBeNull();
   });
 
   // 这不是「验证类型一致」的断言（联合类型就是从这个数组派生的，改不了），
@@ -111,7 +119,7 @@ describe("persistChatUiState（按渠道分键）", () => {
 
     expect(readLastSessionId("chat")).toBeNull();
     expect(readLastChannel()).toBeNull();
-    expect(readHistoryPanelOpen()).toBe(false);
+    expect(readHistoryPanelOpen()).toBeNull();
     expect(() => writeLastSessionId("chat", "chat-1")).not.toThrow();
     expect(() => writeHistoryPanelOpen(true)).not.toThrow();
     expect(() => writeLastChannel("chat")).not.toThrow();

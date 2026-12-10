@@ -66,6 +66,9 @@ def chartSteps(steps: Sequence[Any] | None) -> list[dict[str, Any]]:
                     "stepIndex": index,
                     "chartType": _field(step, "chart_type", "chartType"),
                     "chartOption": _field(step, "chart_option", "chartOption"),
+                    # 图下方的「数据表」（UI chat.visual.dataTable 同源负载）；
+                    # 图型步骤才附带，TABLE/KPI 为 None（表已在 chartOption 里）。
+                    "tableOption": _field(step, "table_option", "tableOption"),
                 }
             )
     return sorted(out, key=lambda item: item["stepIndex"])

@@ -497,7 +497,21 @@ class SessionHistoryService:
             # 2026-10-31（分节插图）：多步回答按分节块排版，图按步骤归属。
             report_sections=reportSections,
             step_charts=self._stepChartsFor(asst.steps_snapshot) if reportSections else (),
+            # 顶层「数据表」（单步消息 UI 折叠面板同源）：取 1 元素快照的 tableOption
+            table_option=self._topTableOption(asst.steps_snapshot),
         )
+
+    @staticmethod
+    def _topTableOption(steps: object) -> dict | None:
+        """单步消息的顶层「数据表」负载（steps_snapshot[0].tableOption）。
+
+        多步消息不走这里（分节路径由 ``_stepChartsFor`` 逐步携带）；
+        TABLE/KPI 不附表（表已在 chartOption）⇒ None。
+        """
+        if not isinstance(steps, list) or len(steps) != 1 or not isinstance(steps[0], dict):
+            return None
+        tableOption = steps[0].get("tableOption")
+        return tableOption if isinstance(tableOption, dict) else None
 
     @staticmethod
     def _sectionsFor(content: str, steps: object) -> list[dict] | None:
@@ -518,6 +532,7 @@ class SessionHistoryService:
                 step_index=item["stepIndex"],
                 chart_type=item["chartType"],
                 chart_option=item["chartOption"],
+                table_option=item.get("tableOption"),
             )
             for item in chartSteps(steps if isinstance(steps, list) else None)
         )

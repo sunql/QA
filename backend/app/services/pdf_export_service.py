@@ -79,6 +79,9 @@ class ExportStepChart:
     step_index: int
     chart_type: str | None
     chart_option: dict | None = None
+    #: 图下方的「数据表」负载（步骤快照 ``tableOption``；UI 折叠面板同源）。
+    #: 2026-12-10 用户反馈：导出缺这块 ⇒ 现按原生表格排在图之后。
+    table_option: dict | None = None
     chart_image: bytes | None = None
 
 
@@ -100,6 +103,9 @@ class ChatExportTurn:
     # 0105：前端离屏渲出的 PNG 原始字节（不含 data: 前缀）。仅 ECharts 类 kind 有；
     # table/kpi 不走图片，故为 None 时那两类照样出图。
     chart_image: bytes | None = None
+    #: 顶层图下方的「数据表」（UI chat.visual.dataTable 同源；单轮消息取
+    #: steps_snapshot[0].tableOption）。2026-12-10 用户反馈：导出缺这块。
+    table_option: dict | None = None
     model_name: str | None = None
     tokens_used: int | None = None
     cost: Decimal | None = None
@@ -269,6 +275,12 @@ class ChatExportPdfBuilder:
         if turn.chart_type:
             flowables.append(Spacer(1, 4))
             flowables.extend(self._chart_flowables(turn))
+        # 顶层「数据表」（单轮消息 UI 折叠面板同源）：
+        if isinstance(turn.table_option, dict):
+            dataTableFlowables = self._table_from_chart_option(turn.table_option)
+            if dataTableFlowables:
+                flowables.append(Paragraph("<b>数据表</b>", self._styles["chart_caption"]))
+                flowables.extend(dataTableFlowables)
         flowables.extend(self._turnFooter_flowables(turn))
         return [KeepTogether(flowables)]
 
@@ -322,12 +334,22 @@ class ChatExportPdfBuilder:
         children = self._chart_flowables_for(
             chart.chart_type, chart.chart_option, chart.chart_image
         )
+        # 「数据表」（图下方的折叠明细表，UI ``chat.visual.dataTable`` 同源负载）：
+        # 图之后按原生表格排出（截断说明复用 _table_from_chart_option）。table/kpi
+        # 的表已在 chartOption 里，tableOption 通常为 None ⇒ 不重复画。
+        dataTableFlowables: list = []
+        if isinstance(chart.table_option, dict):
+            dataTableFlowables = self._table_from_chart_option(chart.table_option)
+            if dataTableFlowables:
+                dataTableFlowables.insert(
+                    0, Paragraph("<b>数据表</b>", self._styles["chart_caption"])
+                )
         # 小标题与**位图**必须同页：图恰好落在页底时，标题会孤零零悬在页尾、
         # 图跑到次页。只对单张位图成组 —— 原生表格可能跨页，包进 KeepTogether
         # 会让 reportlab 抛 LayoutError（整份导出变 500）。
         if caption is not None and len(children) == 1 and isinstance(children[0], PdfImage):
-            return [KeepTogether([caption, children[0]])]
-        return ([caption] if caption is not None else []) + children
+            return [KeepTogether([caption, children[0]])] + dataTableFlowables
+        return ([caption] if caption is not None else []) + children + dataTableFlowables
 
     def _question_flowables(self, idx: int, turn: ChatExportTurn) -> list[Any]:
         user_time = turn.user_time.strftime("%Y-%m-%d %H:%M:%S") if turn.user_time else "—"

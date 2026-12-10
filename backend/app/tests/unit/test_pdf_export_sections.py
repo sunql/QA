@@ -311,3 +311,100 @@ class TestExportSchemaLimits:
     def test_rejects_oversized_image_payload(self) -> None:
         with pytest.raises(ValidationError):
             ChatExportChartImage(message_id=1, image_png="x" * (MAX_EXPORT_IMAGE_BYTES * 2))
+
+
+class TestDataTableUnderChart:
+    """图下方的「数据表」（tableOption）必须进 PDF（2026-12-10 用户反馈）。
+
+    聊天 UI 的每个图步骤下都有「数据表」折叠面板（chat.visual.dataTable），
+    数据源是步骤快照的 ``tableOption``；导出此前只画图（PNG）+ 文字，
+    数据表整块缺失。
+    """
+
+    def _turn(self, tableOption: dict | None) -> ChatExportTurn:
+        return ChatExportTurn(
+            user_content="q",
+            user_time=_T,
+            assistant_content="分析报告",
+            assistant_time=_T,
+            message_id=1,
+            report_sections=[
+                {"kind": "text", "content": "## 分析报告"},
+                {
+                    "kind": "chart",
+                    "stepIndex": 0,
+                    "title": "按供应商汇总",
+                },
+                {"kind": "text", "content": "### 结论"},
+            ],
+            step_charts=(
+                ExportStepChart(
+                    step_index=0,
+                    chart_type="hbar",
+                    chart_option={"xAxis": {"data": ["B125"]}},
+                    table_option=tableOption,
+                ),
+            ),
+        )
+
+    def test_table_option_is_rendered_as_native_table_after_chart(self) -> None:
+        builder = ChatExportPdfBuilder()
+        turn = self._turn({
+            "columns": ["supplier_code", "monthly_purchase_amt"],
+            "rows": [{"supplier_code": "B125", "monthly_purchase_amt": 341000}],
+        })
+        story = builder._build_story(ChatExportPayload(
+            title="t", session_id="s", generated_at=_T, turns=[turn],
+        ))
+        tables = [f for f in story if isinstance(f, Table)]
+        assert tables, "图下的「数据表」必须以原生 Table 渲染"
+        cells = [str(c) for t_ in tables for row in t_._cellvalues for c in row]
+        assert any("B125" in c for c in cells), "数据行内容必须进表"
+        texts = [f.text for f in story if isinstance(f, Paragraph)]
+        assert any("数据表" in t for t in texts), "数据表标题（与 UI 折叠面板同名）必须有"
+
+    def test_no_table_option_renders_without_table(self) -> None:
+        builder = ChatExportPdfBuilder()
+        turn = self._turn(None)
+        story = builder._build_story(ChatExportPayload(
+            title="t", session_id="s", generated_at=_T, turns=[turn],
+        ))
+        # 占位框本身也是 Table ⇒ 负例断言「无数据表标题、无数据行」，而非无 Table
+        texts = [f.text for f in story if isinstance(f, Paragraph)]
+        assert not any("数据表" in t for t in texts)
+        cells = [str(c) for t_ in story if isinstance(t_, Table) for row in t_._cellvalues for c in row]
+        assert not any("B125" in c for c in cells)
+
+
+def test_single_turn_top_level_table_option_is_rendered() -> None:
+    """单轮消息：顶层图 + 数据表（UI 折叠面板同源）都必须进 PDF。"""
+    builder = ChatExportPdfBuilder()
+    turn = ChatExportTurn(
+        user_content="q",
+        user_time=_T,
+        assistant_content="答",
+        assistant_time=_T,
+        message_id=1,
+        chart_type="hbar",
+        chart_option={"xAxis": {"data": ["B125"]}},
+        table_option={
+            "columns": ["supplier_code"],
+            "rows": [{"supplier_code": "B125"}],
+        },
+    )
+    story = builder._build_story(ChatExportPayload(
+        title="t", session_id="s", generated_at=_T, turns=[turn],
+    ))
+
+    def _walk(flowables):
+        for f in flowables:
+            if hasattr(f, "_content"):
+                yield from _walk(f._content)
+            else:
+                yield f
+
+    flat = list(_walk(story))
+    texts = [f.text for f in flat if isinstance(f, Paragraph)]
+    assert any("数据表" in t for t in texts)
+    cells = [str(c) for f in flat if isinstance(f, Table) for row in f._cellvalues for c in row]
+    assert any("B125" in c for c in cells)

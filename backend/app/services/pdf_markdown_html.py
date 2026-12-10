@@ -23,6 +23,10 @@ _BLOCK_TAGS = {"h1", "h2", "h3", "h4", "h5", "h6", "p", "ul", "ol", "blockquote"
 # 的内联标签有限，仅放行 <b>/<i>/<br/>；<font> 仅放行 color/face 属性；其它
 # 标签（含 <a href>）一律剥除，避免钓鱼或误导链接。
 _WHITELIST_INLINE_TAGS = {"b", "i", "br", "font"}
+#: markdown 的 ``**加粗**`` / ``*斜体*`` 产出 <strong>/<em>（非白名单）；直接剥除
+# 会**连内容一起吞**（2026-12-10 用户反馈：导出报告里加粗的关键数字整段消失，
+# "共得到 ，采购总额合计（约…）"式残句）⇒ 映射为 reportlab 支持的 <b>/<i>。
+_INLINE_TAG_REMAP = {"strong": "b", "em": "i"}
 _WHITELIST_FONT_ATTRS = {"color", "face"}
 _BLOCK_TAGS_ALLOWED = {"h1", "h2", "h3", "h4", "h5", "h6", "p", "ul", "ol", "li",
                        "blockquote", "pre", "code", "table", "thead", "tbody", "tr",
@@ -43,15 +47,19 @@ def sanitizeInlineHtml(htmlStr: str) -> str:
             self._skip_depth = 0  # 处于非白名单标签内时 1+
 
         def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-            if self._skip_depth > 0:
+            if self._skip_depth > 0 and (
                 # 嵌套在剥除标签内的子标签也剥除
-                if tag in _BLOCK_TAGS_ALLOWED or tag in _WHITELIST_INLINE_TAGS or tag not in (
-                    _WHITELIST_INLINE_TAGS | _BLOCK_TAGS_ALLOWED
-                ):
-                    self._skip_depth += 1
-                    return
+                tag in _BLOCK_TAGS_ALLOWED
+                or tag in _WHITELIST_INLINE_TAGS
+                or tag not in (_WHITELIST_INLINE_TAGS | _BLOCK_TAGS_ALLOWED)
+            ):
+                self._skip_depth += 1
+                return
             if tag == "br":
                 self.out.append("<br/>")
+                return
+            if tag in _INLINE_TAG_REMAP:
+                self.out.append(f"<{_INLINE_TAG_REMAP[tag]}>")
                 return
             if tag in _BLOCK_TAGS_ALLOWED:
                 self.out.append(f"<{tag}>")
@@ -75,6 +83,9 @@ def sanitizeInlineHtml(htmlStr: str) -> str:
                 self._skip_depth += 1
 
         def handle_endtag(self, tag: str) -> None:
+            if tag in _INLINE_TAG_REMAP:
+                self.out.append(f"</{_INLINE_TAG_REMAP[tag]}>")
+                return
             if tag in _BLOCK_TAGS_ALLOWED:
                 # 配对简单约定：未配对的 end tag 一律忽略
                 # （HTMLParser 不会自动平衡）
@@ -88,10 +99,9 @@ def sanitizeInlineHtml(htmlStr: str) -> str:
                 elif tag == "i":
                     self.out.append("</i>")
                 return
-            if tag not in (_WHITELIST_INLINE_TAGS | _BLOCK_TAGS_ALLOWED):
-                # 关闭剥除标签 — 仅在跳过栈非空时弹出
-                if self._skip_depth > 0:
-                    self._skip_depth -= 1
+            # 关闭剥除标签 — 仅在跳过栈非空时弹出
+            if tag not in (_WHITELIST_INLINE_TAGS | _BLOCK_TAGS_ALLOWED) and self._skip_depth > 0:
+                self._skip_depth -= 1
 
         def handle_data(self, data: str) -> None:
             if self._skip_depth == 0:

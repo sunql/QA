@@ -21,7 +21,7 @@
 | 2 | schema 注入 = 表清单，`filterSchema(schema_data)` | ❌ schema 文本从**本体类**渲染，签名是 `renderSchemaText(classes: list[Any])` | `semantic_schema_gate.py:100` |
 | 3 | 拦截点 = schema 注入 + SQL Guard + 执行（三处） | ⚠️ 不完整：**69 处** `execute_read_only` 是**业务库**统一漏斗；但通用 Agent 工具的 2 处 `session.execute(text(...))` 打的是**元数据库 PG**，不构成业务表越权（详见 §5.4 / §9.1 复核修正） | `business_db_pool.py:476/559/639`；`agent_tools_nl2sql.py:249/275`；`agent_runtime_service.py:111` |
 | 4 | `handle_execute_sql` 受 schema 过滤约束 | ❌ 工具层**完全没有 user / datasourceId**，`dispatch_tool_call(session, pinnedReleaseId)` 无身份；`handle_list_tables` 返回全本体表 ⇒ Agent 能看到无权访问的表名 | `agent_tools_nl2sql.py:534-541`、`:101-133` |
-| 4b | （复核新增）业务数据只在业务库 | ❌ **元数据库 PG 里存在业务表副本**：`scripts/seed_data_quality_realdata.py` 在 `qa_metadata.public` 建 `PORDER`(19 行)/`BPSUPPLIER`/`PORDERQ` ⇒ 本地 Agent `execute_sql` 可直查业务表，不经业务库路由 | `scripts/seed_data_quality_realdata.py:1-14,102`；实测 `qa_metadata.public.PORDER` |
+| 4b | （复核新增）业务数据只在业务库 | ⚠️ **历史上** `scripts/seed_data_quality_realdata.py` 在 `qa_metadata.public` 建过 `PORDER`(19 行)/`BPSUPPLIER`/`PORDERQ` ⇒ 本地 Agent `execute_sql` 可直查业务表。**实施期已物理迁到独立库 `qa_business`（§5.5.1）**，元数据库 public 不再含业务表 | `scripts/seed_data_quality_realdata.py:1-14,102`；现行 `BUSINESS_DB = "qa_business"` |
 | 5 | 表名可从 SQL 里直接比对 | ⚠️ 需处理 CTE / 别名 / 三段式 / 引号；**归一必须复用** `buildSchemaTableIndex`（仓内曾 4 份重复实现，已收敛） | `schema_table_index.py`；`recall_datasource_filter.py:31-57` 的口径说明 |
 | 6 | 需新增 `GET /datasources/{id}/tables` | ⚠️ 已有 `GET /{id}/schema`(`datasource.py:143`) 与 `/{id}/schemas`(`:221`)，过滤现有响应即可 | — |
 
@@ -69,10 +69,11 @@ Milvus/文档知识库的权限（文档走 `document_clearance`，两套互不�
 应用层之外直连业务库（网络层职责）；LLM 幻觉（幻觉到禁表会被执行层拒绝，
 这是纵深第二层要减少的噪音而非安全依赖）。
 
-## 5. 数据模型（迁移 `0201`）
+## 5. 数据模型（迁移 `0201` + `0202`）
 
-> ⚠️ **迁移号说明（2026-12-09 复核修正）**：仓库已有 `0200_doc_entity_relation_candidate.py`
-> （当前 head），本设计改用 **`0201`**。实施前以 `alembic heads` 实测为准。
+> ⚠️ **迁移号说明（2026-12-10 实施期回填）**：仓库已有 `0200_doc_entity_relation_candidate.py`。
+> 本特性实际使用 **`0201`（授权表 + 表 ACL 开关）** 与 **`0202`（调度补执行身份）**，
+> head = `0202`（`alembic heads` 实测）。实施前以 `alembic heads` 为准。
 
 ### 5.1 新表 `data_permission_grant`
 
@@ -126,13 +127,15 @@ NULL/空 = 全员可见（向后兼容），**但从此在服务端生效**（§
 
 | 数据边 | 载体 | 内容 |
 |---|---|---|
-| **元数据库 PG**（`qa_metadata`） | `app/infrastructure/database.py` 的 `getSessionFactory()` | 本体、菜单、权限、**以及本地 seed 的业务表副本** |
+| **元数据库 PG**（`qa_metadata`） | `app/infrastructure/database.py` 的 `getSessionFactory()` | 本体、菜单、权限（**历史上**还有本地 seed 的业务表副本，实施期已迁到 `qa_business`） |
 | **业务库**（生产 Oracle THBI / 其他） | `app/infrastructure/business_db_pool.py` 的 adapter | 生产真实业务表 |
 
-⚠️ **元数据库 PG 里存在业务表**：`scripts/seed_data_quality_realdata.py` 在
+⚠️ **元数据库 PG 里曾存在业务表**：`scripts/seed_data_quality_realdata.py` 原先在
 `qa_metadata` 的 `public` schema 建了 Sage X3 风格的 `PORDER`（19 行）/ `BPSUPPLIER` /
 `PORDERQ` 并灌数据（用于数据质量真实验证）。这些表在 `data_source` 里有**独立的
 Oracle 连接配置** ⇒ **同一份业务语义数据在两个库各有一份，走完全不同的连接路径**。
+**实施期已物理迁走**（独立业务库 `qa_business`，见 §5.5.1）；本节的越权面在
+迁移后不再存在于元数据库 public，但 Agent 元数据库边界的拒绝逻辑仍保留。
 
 **对本设计的三条影响**：
 
@@ -140,19 +143,62 @@ Oracle 连接配置** ⇒ **同一份业务语义数据在两个库各有一份�
    Agent 的 `execute_sql`（`agent_tools_nl2sql.py:275`，走元数据库 session）
    **能直接查到 `PORDER`** —— 生产无此问题（业务表只在 Oracle），但**开发/测试环境
    是真实的越权面**：本地开发者的 Agent 读到 seed 的业务数据，不经任何数据源路由。
-2. **决策（建议）**：把本地 seed 的业务表迁到 `business` schema（该脚本已支持
-   `business` schema，只是 `:102` 处改用了 `public`），与元数据库 public 隔离；
-   同时在 Agent 读工具上加一条**显式拒绝**：目标表不在 `schema_cache` 登记集合内 ⇒
-   `is_error` + `{"error":"TABLE_NOT_IN_DATASOURCE"}`。
-   ⇒ 元数据库路径只允许查**元数据库自有表**（本体/治理/文档索引），
+2. **决策（已实施，见 §5.5.1 / §5.5.2）**：把本地 seed 的业务表迁到**独立业务库
+   `qa_business`**（同实例不同库；`business` schema + 库级 search_path），元数据库
+   `public` 彻底不再含业务表。同时在 Agent 读工具上加一条**显式拒绝**：目标表不在
+   **ORM 平台表白名单**内 ⇒ `is_error` + `{"error":"TABLE_NOT_IN_DATASOURCE"}`
+   （白名单 = `Base.metadata` − 含凭据表 − 含用户内容表，见 §5.5.3）。
+   ⇒ 元数据库路径只允许查**平台自有表**（本体/治理/文档索引，且凭据/用户内容表被拒），
    业务数据一律走业务库 adapter（那里有 §7.4 的表级守卫 + L0）。
 3. **元数据库路径不需要表级权限**（它是平台自有数据），但**需要 §8 的 L0**：
    数据源可见性仍应在入口层强制（用户在会话里选了不可见的数据源 ⇒ 拒绝），
    与"表在哪个库"无关。
 
-**验收项**：新增测试——Agent `execute_sql` 查 `PORDER`（元数据库副本）⇒
-`TABLE_NOT_IN_DATASOURCE` 拒绝；查 `menu_config` ⇒ 允许（平台自有表）。
-本地 seed 脚本改为 `business` schema 后，`PORDER` 不再出现在元数据库 public。
+**验收项**：新增测试——Agent `execute_sql` 查 seed 业务表 ⇒
+`TABLE_NOT_IN_DATASOURCE` 拒绝；查 `menu_config` ⇒ 允许（平台自有表）；
+含凭据表（`users` 等）⇒ 拒绝。
+
+### 5.5 实施期裁决（2026-12-10 回填）
+
+#### 5.5.1 seed 业务表**物理迁到独立库 `qa_business`**（不是同库 schema）
+
+原方案建议「迁到同库 `business` schema」。**实施改为独立业务库**：本机 PG 上
+`CREATE DATABASE qa_business`（与元数据库同实例、不同库），业务表建在
+`qa_business.business` schema，并 `ALTER DATABASE qa_business SET search_path =
+business, public` —— evaluator 用**不带前缀**的表名即可解析到业务表。
+元数据库 `qa_metadata.public` 从此**彻底没有** `PORDER` / `BPSUPPLIER` / `PORDERQ`。
+脚本：`backend/scripts/seed_data_quality_realdata.py`。
+
+#### 5.5.2 元数据库边界只约束 `dispatch_tool_call` **API 面**
+
+⚠️ **边界的作用面**（复审 F1）：`agent_tool_metadata_boundary` 只拦
+`agent_tools_nl2sql.dispatch_tool_call`（直接调用 / 未来 API 调用）。
+**生产活路径** `agent_runtime_service._dispatchSingleTool` 的 `execute_sql` 被
+**先拦截**，改走业务库 adapter（`executor.execute_read_only`）⇒ 活路径上的
+表级边界是 §7 的执行层守卫，**不是**元数据库白名单。白名单只是 API 面的第二道闸。
+
+#### 5.5.3 白名单 = ORM 平台表 − 含凭据表 − 含用户内容表
+
+平台自有 ≠ 可让 Agent 读。白名单 `metadataOwnTables()` =
+`Base.metadata` 全表 − `CREDENTIAL_OWN_TABLES` − `SENSITIVE_OWN_TABLES`：
+
+- **含凭据的表**：`users`（口令哈希）、`user_sessions`（jti）、`data_source`
+  （加密业务库口令）、`embedding_provider` / `llm_config`（加密 API Key）、
+  `evaluation_report_share`（分享令牌）、`document_processing_job`（租约令牌）、
+  `system_config`（自由键值）；
+- **含用户内容 / 授权配置的表**：`session_message`（会话正文）、`audit_log`
+  （审计流水）、`data_permission_grant`（授权配置本身）。
+
+守卫测试用 `CREDENTIAL_COLUMN_MARKERS` 反查 ORM 列名特征 ⇒ 新表加凭据列却未进
+deny-list 时测试红（清单不会悄悄过期）。
+
+#### 5.5.4 调度补执行身份：`agent_schedule.user_id`（**0202**）
+
+`agent_schedule` 原无 `user_id` ⇒ 定时作业以 `scope_kind="system"` 执行 ⇒
+`assertTablesAllowed` 立即返回 ⇒ L0 + L1 全部跳过。0202 增加
+`agent_schedule.user_id BIGINT NULL`（FK→`users.id` ON DELETE SET NULL），并按
+`agent_definition.owner`（username）回填能解析到启用用户的存量调度；解析不到的
+保持 NULL ⇒ 首次执行被**跳过**并留失败痕迹（见 §7.1 / §15）。
 
 ## 6. 表名归一与 SQL 表抽取（共享纯函数）
 
@@ -198,24 +244,33 @@ class RequestScope:
 _currentScope: ContextVar[RequestScope | None] = ContextVar("requestScope", default=None)
 ```
 
-- **HTTP**：FastAPI 依赖（挂在所有需要数据访问的路由族）set；请求结束 reset（照
-  `mcp_auth.py` 的 Token set/reset 范式）。
-- **作业进程**（`agent-orchestration-worker`、document-worker）：任务开始时用
-  run 记录的 `user_id` 显式 set；**无用户的后台任务显式 `scopeKind="system"`**。
+- **HTTP**：FastAPI 依赖 `getDataAccessScope`（挂在所有需要数据访问的路由族）set；
+  请求结束 reset（照 `mcp_auth.py` 的 Token set/reset 范式）；`scope_kind` 恒为
+  `user`，`user_id = user.dbUserId`（int）。
+- **编排 runner**（`agent-orchestration-worker`）：任务开始时用 run 记录的
+  `created_by` 还原身份。**还原不出来 ⇒ `OrchestrationPauseError(IDENTITY_UNRESTORABLE)`，
+  run 进入暂停态，等操作员以合法身份恢复，不执行任何业务 SQL**；
+  **不再回落 `scope_kind="system"`**（旧写法会跳过 L0 + L1 全部守卫）。
+- **定时调度**（`agent_scheduler_service`）：用 `agent_schedule.user_id`（0202）
+  还原身份；**不可还原 ⇒ 跳过本次执行并落失败痕迹（不回落 system、不放行）**。
+- **真正无用户的后台任务**（如 ops dashboard 的内部运维 SQL）才显式
+  `scopeKind="system"`，且调用点必须进豁免清单并被单测钉住。
 - **测试**：fixture 显式 set，禁止默认值放行。
 
 ### 7.2 守卫（`app/services/data_access_guard.py`，新）
 
 ```python
 async def assertTablesAllowed(
-    *, session: AsyncSession, datasourceId: int | None, sql: str
+    *, session: AsyncSession | None = None, datasourceId: int | None, sql: str
 ) -> None:
-    """执行前校验。scope=system ⇒ 直接返回（显式豁免）。
+    """执行前校验。scope=None ⇒ TableAclUnavailable（503，绝不推断为 system）。
+    scope=system ⇒ 直接返回（显式豁免，不建元数据库会话）。
     scope=user ⇒ 读 data_source.table_acl_enabled：
       false ⇒ 仅 L0（§8）不校验表；
       true  ⇒ 取用户在该源的有效授权集（§7.3），引用表 ⊆ 授权集，
                否则 raise TableAccessDenied(table, datasourceId)。
-    任一环节读失败 ⇒ raise TableAclUnavailable（fail-closed）。"""
+    session=None ⇒ 守卫自开短会话；任一环节读失败 / 方言解析失败
+    ⇒ raise TableAclUnavailable（503 fail-closed）。"""
 ```
 
 ### 7.3 授权解析（`DataPermissionService.resolveEffective`）
@@ -271,9 +326,12 @@ async def assertTablesAllowed(
    使任何新入口漏接时仍被拦（纵深第三层）。
 
 **系统域例外（显式）**：`scopeKind="system"` 的调用点**同时跳过 L0 与表校验**——
-这包括 schema 内省、漂移检测、ops dashboard、无用户的定时作业。豁免只能由内部代码
-显式设置（§7.1），HTTP 请求一律 `user`；豁免清单以常量集中声明并由单测钉住，
-新增系统调用点必须显式加入清单（否则守卫 fail-closed）。
+这包括 schema 内省、漂移检测、ops dashboard 等**平台内部**运维 SQL。豁免只能由
+内部代码显式设置（§7.1），HTTP 请求一律 `user`；豁免清单以常量集中声明并由单测
+钉住，新增系统调用点必须显式加入清单（否则守卫 fail-closed）。
+
+⚠️ **定时作业不再属于系统域例外**：调度必须有执行身份（`agent_schedule.user_id`，
+0202）；身份不可还原 ⇒ 跳过（§7.1 / §15）。编排 runner 同理 ⇒ 暂停。
 
 > **判定规则单一来源**：`isDatasourceVisible()` 纯函数，首页统计改调它，
 > 避免"首页说不可见、查询却能跑"的两套口径。
@@ -315,20 +373,40 @@ async def assertTablesAllowed(
    返回前按授权表集过滤（授权 = 该用户 × 该 run 的数据源）。未授权表不出现在候选里
    （体验层），执行层守卫兜底（边界）。**注：这些工具读的是元数据库的本体类，
    授权判定需要经 §5.4 的「本体类 → 物理表」映射后再比对**。
+
+   ⚠️ **解析器是三态**（`_resolveAllowedTables`，复审 I3）：
+
+   | 返回值 | 含义 |
+   |---|---|
+   | `None` | **不启用过滤**：数据源 `table_acl_enabled=false`，或根本没有数据源（无 ACL 域） |
+   | `frozenset()`（空集） | **拒绝一切**：开关开但调用方身份缺失 / 数据源行不存在 ⇒ 无法判定 ⇒ fail-closed |
+   | 非空集合 | 归一后的授权表名 |
+
+   旧实现把「身份缺失」回落成「不过滤」= 把全量本体表名交给未认证调用方；现行实现
+   拒绝一切。`roles` 只保留在签名里，**不参与授权判定**（信任调用方角色元组等于
+   信任可伪造输入）。
 3. **`agent_tools_procurement.py`**：不改执行路径（走 adapter ⇒ 已被 §7.4 覆盖），
    只核对 datasourceId 传递正确；工具返回的表清单同样按授权过滤。
 4. **工具调用失败语义**：授权拒绝返回 `is_error=True` +
    `{"error":"TABLE_ACCESS_DENIED","tables":[...]}`，LLM 可据此改写查询（不会 500）。
+5. **`limit` 归一 + 边界校验串 = 执行串**（复审 I6）：`sample_rows` 的 `limit` 必须经
+   `normalizeSampleRowsLimit`（默认 5、上限 100；非数字 / ≤0 / bool / 注入串一律回落
+   默认）后拼进 `buildSampleRowsSql`；元数据库边界校验的 SQL **必须与真正执行的 SQL
+   是同一份** —— 旧实现校验 `SELECT * FROM {table}`、执行却多拼 `FETCH FIRST {limit} ROWS
+   ONLY` ⇒ `limit` 在边界外可夹带表名。现实现只构造、校验、执行同一份 SQL。
+6. **活路径归属**（复审 I1）：生产 `execute_sql` 不经过 `dispatch_tool_call`（元数据库
+   API 面），而是 `_dispatchSingleTool` → 业务 adapter；活路径的表级边界是 §7 执行层守卫。
 
 ### 9.3 实施清单（Agent 层）
 
 | 项 | 动作 |
 |---|---|
 | `_dispatchSingleTool` 签名 | 加 `userId` / `roles` / `datasourceId`（来源：Agent run 记录） |
-| `dispatch_tool_call` 签名 | 同上；下传 handlers |
-| 4 个读工具 handler | 返回前按授权过滤表清单 |
+| `dispatch_tool_call` 签名 | 同上；下传 handlers；元数据库边界只约束本 API 面 |
+| 4 个读工具 handler | 返回前按授权过滤表清单（三态解析：None / 空集 / 集合） |
 | `agent_tools_procurement.py` | 核对 `_adapterFor(dsId, ds)` 的 dsId 与 run 记录一致（9 个 `get_adapter` 调用点逐一核） |
-| 豁免清单常量 | 新增系统调用点须显式加入（§7.1） |
+| `sample_rows` | `limit` 归一（默认 5 / 上限 100）；边界校验 SQL = 执行 SQL |
+| 豁免清单常量 | 新增系统调用点须显式加入（§7.1）；定时作业/编排 runner 不在豁免内 |
 
 ## 10. 确定性 SQL 路径（自动覆盖 + 例外清单）
 
@@ -360,6 +438,10 @@ def filterClassesByAuthorizedTables(
 - **披露**：`recallInfo` 增加 `tableAclFiltered` / `tableAclSkipped`（`no_datasource` /
   `acl_disabled` / `acl_unavailable`），沿用三态披露范式，杜绝静默丢召回；
 - 该层**未命中不得视为安全**（§7 才是边界），文档与注释必须写明。
+- 体验层有两套三态，别混：**召回层**是披露档（`no_datasource` / `acl_disabled` /
+  `acl_unavailable`，fail-open + 留痕）；**Agent 读工具解析器**是
+  `None`（不启用过滤）/ `frozenset()`（拒绝一切）/ 非空集合（授权集），身份缺失时
+  **拒绝一切**而不是回落不过滤（§9.2）。两者 fail-closed 的最终边界仍是执行层守卫。
 
 ## 12. API 设计
 
@@ -415,6 +497,9 @@ PATCH  /api/v1/datasources/{id}/table-acl                                admin  
 | 源 `table_acl_enabled=false` | 不校验表（仅 L0），行为与上线前一致 |
 | admin | 旁路 |
 | Agent 工具被拒 | `is_error=True` + 错误体（不中断 run，LLM 可改写） |
+| **编排 runner 身份不可还原** | **暂停 run（`IDENTITY_UNRESTORABLE`）**，不执行任何业务 SQL；操作员以合法身份恢复 |
+| **定时调度身份不可还原**（`agent_schedule.user_id` 为 NULL / 用户被删 / 未启用） | **跳过本次执行**并落失败痕迹（`_recordSkippedRun`）；**不回落 system、不放行** |
+| Agent 元数据库路径引用非白名单表 / 含凭据表 / 解析失败 | `is_error=True` + `TABLE_NOT_IN_DATASOURCE`（API 面；活路径边界是执行层守卫） |
 
 ## 16. 测试策略与验收
 
@@ -432,21 +517,33 @@ PATCH  /api/v1/datasources/{id}/table-acl                                admin  
 5. 三主体授权并集：仅 ROLE 授权即可查询；
 6. L0：未授权数据源 ⇒ 列表不含 + 会话创建 403；
 7. 元数据库断开 ⇒ 503（fail-closed）且不放过；
-8. 缓存失效：撤销授权后 ≤60s 生效（多进程语义钉住）；
-9. **元数据库边界（§5.4）**：Agent `execute_sql` 查 `PORDER`（元数据库副本）⇒
-   `TABLE_NOT_IN_DATASOURCE` 拒绝；查 `menu_config` ⇒ 允许（平台自有表）；
+8. **撤销授权 ≤60s**：写路径 `commitGrantWrite` → `clearCache()` 后**立即**拒绝
+   （同进程无 sleep 断言）；TTL 60s 只是多进程兜底（多进程语义钉住）；
+9. **元数据库边界（§5.4 / §5.5）**：Agent `execute_sql` 查 seed 业务表 ⇒
+   `TABLE_NOT_IN_DATASOURCE` 拒绝；查 `menu_config` ⇒ 允许；含凭据表（`users` 等）
+   也拒绝；
 10. **Agent 工具层身份贯通（§9）**：`list_tables` 对受限用户不返回未授权表；
     `agent_tools_procurement` 的 adapter datasourceId 与 run 记录一致（否则守卫查错源）。
+
+> 上述 8 项的端到端实现见
+> `backend/app/tests/integration/test_table_acl_end_to_end.py`（真实 PG + 真实执行漏斗 +
+> 真实 HTTP 入口；业务库用测试库自身作 PG 替身）。
 
 **回归**：A5 基准（`--run`）不退步（权限全开形态下与基线一致）；现有 NL2SQL/Agent/Copilot
 测试套件全绿。
 
 ## 17. 迁移与灰度
 
-- 迁移 `0201`：新表 + `table_acl_enabled` 列，**默认 false** ⇒ 上线零行为变化；
+- 迁移 **`0201`**：新表 `data_permission_grant` + `data_source.table_acl_enabled` 列，
+  **默认 false** ⇒ 上线零行为变化；
+- 迁移 **`0202`**：`agent_schedule.user_id`（FK→users，ON DELETE SET NULL）+ 存量回填；
+  可逆（downgrade 删列），但回填是数据写入 ⇒ 发版前必须 `pg_dump`；
 - 灰度顺序：① 上线（零影响）→ ② L0 强制（可见性收紧，需先核对存量 `visible_roles`）
   → ③ 单个数据源开 `table_acl_enabled` 并配置授权（先内部账号验证）→ ④ 逐个源推开；
-- 回滚：关开关（立即生效，无需发版）；L0 若需回滚 ⇒ 按角色放宽 `visible_roles`。
+- 回滚：**关开关**（`PATCH /datasources/{id}/table-acl {enabled:false}`，立即生效，
+  无需发版）是第一线；L0 若需回滚 ⇒ 按角色放宽 `visible_roles`；
+  整体回滚 ⇒ 先 `alembic downgrade <发版前版本>`（0202→0201→…）再换回旧镜像
+  （旧镜像起不来 0202 库）。
 
 ## 18. 风险与挂账
 

@@ -31,8 +31,6 @@ from app.domain.error_messages import (
     MSG_EXPORT_SESSION_EMPTY,
     MSG_HISTORY_DELETE_NOT_FOUND,
     MSG_HISTORY_EXPORT_CONTENT_DISPOSITION,
-    MSG_HISTORY_EXPORT_FILENAME,
-    MSG_HISTORY_EXPORT_MESSAGE_FILENAME,
     MSG_HISTORY_LISTING_LIMIT,
     MSG_HISTORY_LISTING_OFFSET,
     MSG_HISTORY_MESSAGES_BEFORE_ID,
@@ -54,6 +52,7 @@ from app.domain.schemas import (
 from app.infrastructure.database import getDb
 from app.infrastructure.rate_limit import limiter, rateLimitValue
 from app.services.chart_image_validation import attachChartImages, resolveChartImages
+from app.services.export_filename import nextExportFilename
 from app.services.pdf_export_service import ChatExportPdfBuilder
 from app.services.session_history_service import SessionHistoryService
 from app.services.token_usage_service import TokenUsageService
@@ -278,13 +277,12 @@ async def exportSessionPdf(
     builder = ChatExportPdfBuilder()
     pdf_bytes = builder.build(payload)
 
-    filename_template = (
-        MSG_HISTORY_EXPORT_MESSAGE_FILENAME if body.message_id is not None else MSG_HISTORY_EXPORT_FILENAME
-    )
-    filename = filename_template.format(
-        sessionId=sessionId if body.message_id is None else f"{sessionId}",
-        messageId=body.message_id,
-    )
+    # 文件名 = 年月日-4 位流水（每天从 0001 起，0203 计数表原子取号）——
+    # 不再用会话 ID（用户需求 2026-12-10：可读 + 不泄漏内部标识）。
+    filename = await nextExportFilename(session)
+    # 取号是本端点唯一的写；caller 负责 commit（仓库惯例），否则 RETURNING 的
+    # 行随事务回滚，流水会重复。
+    await session.commit()
     disposition = MSG_HISTORY_EXPORT_CONTENT_DISPOSITION.format(filename=filename)
     return Response(
         content=pdf_bytes,

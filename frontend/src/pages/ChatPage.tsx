@@ -19,14 +19,6 @@ function errorMessageOf(error: unknown): string {
   return error instanceof Error ? error.message : "";
 }
 
-// 安全审查 MEDIUM-5：防止文件名注入路径分隔符 / 控制字符。
-// sessionId 走 FastAPI path 校验（String(64)），理论上仅 ASCII；
-// 但 chatStore 可能从 localStorage / 历史回放载入历史 id，保守 sanitize。
-function safeFilenamePart(input: string): string {
-  // 只保留 ASCII 字母数字 + 短横线下划线，其它替换为下划线；截断到 64 字符
-  return input.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 64) || "unknown";
-}
-
 export default function ChatPage() {
   const { t } = useTranslation();
   const messages = useChatStore((s) => s.messages);
@@ -126,11 +118,17 @@ export default function ChatPage() {
         // 屏幕上。截图是**尽力而为**：collectExportCharts 内部任何失败都只少几张图，
         // 缺图由后端回落占位框，不会让导出失败。
         const charts = await collectExportCharts(currentSessionId, dbMessageId);
-        const blob = await exportSessionPdf(currentSessionId, { messageId: dbMessageId, charts });
-        const filename = dbMessageId
-          ? `qa-message-${dbMessageId}.pdf`
-          : `qa-session-${safeFilenamePart(currentSessionId)}.pdf`;
-        downloadBlob(blob, filename);
+        // 文件名由后端下发（年月日-4 位流水，每天从 0001 起，2026-12-10）；
+        // 头解析不到时兜底按日期命名，绝不用会话 ID。
+        const { blob, filename } = await exportSessionPdf(currentSessionId, {
+          messageId: dbMessageId,
+          charts,
+        });
+        const fallback = `qa-export-${new Date()
+          .toISOString()
+          .slice(0, 10)
+          .replace(/-/g, "")}.pdf`;
+        downloadBlob(blob, filename ?? fallback);
       } catch (error) {
         const text = errorMessageOf(error) || t("errors.unknownError");
         void message.error(t("chat.exportPdf.failed", { message: text }));

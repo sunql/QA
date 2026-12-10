@@ -230,8 +230,8 @@ class ChatExportPdfBuilder:
     def _build_story(self, payload: ChatExportPayload) -> list:
         story: list[Any] = []
         story.append(Paragraph(payload.title, self._styles["title"]))
+        # 会话 ID 不进 PDF（用户需求 2026-12-10：内部标识不外泄，文件名同理）
         meta_text = (
-            f"会话 ID: {payload.session_id}    "
             f"导出时间: {payload.generated_at.strftime('%Y-%m-%d %H:%M:%S')}    "
             f"问答轮数: {len(payload.turns)}"
         )

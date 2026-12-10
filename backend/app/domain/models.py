@@ -1096,6 +1096,23 @@ class DataPermissionGrant(Base, TimestampMixin):
         )
 
 
+class PdfExportSeq(Base):
+    """PDF 导出文件名的每日流水计数（0203）。
+
+    一行 = 一天（``seq_date`` 主键），``last_seq`` = 当天已发出的最大流水号。
+    导出端点用 ``INSERT .. ON CONFLICT DO UPDATE .. RETURNING`` 原子取号，
+    天然实现「每天从 0001 起」（新日期 = 新行 = 从 1 开始）。
+    """
+
+    __tablename__ = "pdf_export_seq"
+
+    seq_date: Mapped[date] = mapped_column(sa.Date, primary_key=True)
+    last_seq: Mapped[int] = mapped_column(sa.Integer, nullable=False, server_default=sa.text("0"))
+
+    def __repr__(self) -> str:  # pragma: no cover
+        return f"<PdfExportSeq date={self.seq_date} last_seq={self.last_seq}>"
+
+
 # =============================================================================
 # Phase 5: Session Context
 # =============================================================================

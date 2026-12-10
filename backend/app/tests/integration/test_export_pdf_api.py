@@ -13,6 +13,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime
 
 from app.domain.models import SessionMessage, SessionTokenUsage
@@ -89,7 +90,9 @@ class TestExportPdfApi:
         assert resp.status_code == 200
         assert resp.headers["content-type"].startswith("application/pdf")
         assert "attachment" in resp.headers["content-disposition"]
-        assert sid in resp.headers["content-disposition"]
+        # 2026-12-10：文件名改年月日-流水，会话 ID 不再出现在文件名里
+        assert re.search(r"\d{8}-\d{4}\.pdf", resp.headers["content-disposition"])
+        assert sid not in resp.headers["content-disposition"]
         body = resp.content
         assert body.startswith(b"%PDF-1.")
         # 中文已 CID 编码写入 PDF stream，无法直接 grep bytes；至少确保 PDF > 1KB
@@ -172,12 +175,48 @@ class TestExportPdfApi:
         assert len(resp.content) > 2048
 
     async def test_export_uses_session_message_id_for_filename(self, client, dbSession) -> None:
-        """下载文件名包含 sessionId（与模板 qa-session-{sessionId}.pdf 一致）。"""
+        """文件名改为年月日-流水（2026-12-10 用户需求）：不再含 sessionId/messageId。
+
+        单条消息导出与全会话导出同一名规则；本用例钉住「messageId 分支也不回显
+        内部 id」（与 2026-12-10 全量分支的断言同口径）。
+        """
         sid = "s-pdf-name"
+        seeded = await _seedMessage(
+            dbSession, sessionId=sid, role="user", content="x",
+            createdAt=datetime(2026, 1, 1, 10, 0, tzinfo=UTC),
+        )
+        resp = await client.post(
+            f"/api/v1/sessions/{sid}/export.pdf",
+            json={"messageId": seeded.id},
+        )
+        assert resp.status_code == 200
+        disposition = resp.headers["content-disposition"]
+        assert re.search(r"\d{8}-\d{4}\.pdf", disposition), disposition
+        assert sid not in disposition
+        # 旧模板（qa-session-{sid}.pdf / qa-message-{id}.pdf）不得残留
+        assert f"qa-session-{sid}.pdf" not in disposition
+        assert "qa-message-" not in disposition
+    async def test_export_filename_is_date_plus_daily_seq(self, client, dbSession) -> None:
+        """文件名 = 年月日-4 位流水（每天从 0001 起），不再用会话 ID（用户需求 3）。
+
+        连续导出两次 ⇒ 流水递增（0001 → 0002）；会话 ID 不得出现在文件名里
+        （不泄漏内部标识，也满足用户对文件名的可读性要求）。
+        """
+        sid = "s-pdf-name-seq"
         await _seedMessage(
             dbSession, sessionId=sid, role="user", content="x",
             createdAt=datetime(2026, 1, 1, 10, 0, tzinfo=UTC),
         )
-        resp = await client.post(f"/api/v1/sessions/{sid}/export.pdf", json={})
-        assert resp.status_code == 200
-        assert f"qa-session-{sid}.pdf" in resp.headers["content-disposition"]
+        resp1 = await client.post(f"/api/v1/sessions/{sid}/export.pdf", json={})
+        resp2 = await client.post(f"/api/v1/sessions/{sid}/export.pdf", json={})
+        assert resp1.status_code == resp2.status_code == 200
+        name1 = resp1.headers["content-disposition"]
+        name2 = resp2.headers["content-disposition"]
+        pattern = r"\d{8}-\d{4}\.pdf"
+        assert re.search(pattern, name1), name1
+        assert re.search(pattern, name2), name2
+        assert sid not in name1 and sid not in name2
+        # 流水递增
+        seq1 = re.search(r"(\d{4})\.pdf", name1).group(1)
+        seq2 = re.search(r"(\d{4})\.pdf", name2).group(1)
+        assert int(seq2) == int(seq1) + 1

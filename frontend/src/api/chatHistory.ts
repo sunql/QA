@@ -83,10 +83,24 @@ export interface ExportSessionPayload {
 //
 // 0105：GET → POST。图没法塞进 GET，而留两个入口会变成两条会漂移的路径
 // （一条带图一条不带）。`charts` 省略时后端行为与旧 GET 完全一致。
+/** 导出结果：blob + 后端下发的文件名（Content-Disposition）。 */
+export interface ExportSessionResult {
+  blob: Blob;
+  /** 后端生成的文件名（年月日-4 位流水，2026-12-10）；解析不到时为 null。 */
+  filename: string | null;
+}
+
+/** 从 Content-Disposition 提取 filename（后端名恒为 ASCII：年月日-NNNN.pdf）。 */
+export function parseExportFilename(disposition: string | undefined): string | null {
+  if (!disposition) return null;
+  const match = /filename="([^"]+)"/.exec(disposition);
+  return match?.[1] ?? null;
+}
+
 export async function exportSessionPdf(
   sessionId: string,
   payload: ExportSessionPayload = {},
-): Promise<Blob> {
+): Promise<ExportSessionResult> {
   const res = await axios.post<Blob>(
     `${httpClient.defaults.baseURL ?? ""}${BASE}/${sessionId}/export.pdf`,
     payload,
@@ -96,5 +110,10 @@ export async function exportSessionPdf(
       timeout: httpClient.defaults.timeout,
     },
   );
-  return res.data;
+  return {
+    blob: res.data,
+    filename: parseExportFilename(
+      res.headers["content-disposition"] as string | undefined,
+    ),
+  };
 }

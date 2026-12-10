@@ -85,10 +85,13 @@ describe("api/chatHistory", () => {
     const axiosMock = await import("axios");
     const spy = vi.spyOn(axiosMock.default, "post").mockResolvedValue({
       data: new Blob(["pdf-content"], { type: "application/pdf" }),
+      headers: { "content-disposition": 'attachment; filename="20261210-0001.pdf"' },
     } as never);
 
-    const blob = await exportSessionPdf("s-1");
-    expect(blob).toBeInstanceOf(Blob);
+    const result = await exportSessionPdf("s-1");
+    expect(result.blob).toBeInstanceOf(Blob);
+    // 2026-12-10：文件名由后端下发（年月日-流水），从 Content-Disposition 解析
+    expect(result.filename).toBe("20261210-0001.pdf");
     expect(spy).toHaveBeenCalledWith(
       "/api/v1/sessions/s-1/export.pdf",
       {},
@@ -102,6 +105,7 @@ describe("api/chatHistory", () => {
     const axiosMock = await import("axios");
     const spy = vi.spyOn(axiosMock.default, "post").mockResolvedValue({
       data: new Blob(["pdf"]),
+      headers: { "content-disposition": 'attachment; filename="20261210-0001.pdf"' },
     } as never);
 
     await exportSessionPdf("s-1", { messageId: 42 });
@@ -124,6 +128,7 @@ describe("api/chatHistory", () => {
     const axiosMock = await import("axios");
     const spy = vi.spyOn(axiosMock.default, "post").mockResolvedValue({
       data: new Blob(["pdf"]),
+      headers: { "content-disposition": 'attachment; filename="20261210-0001.pdf"' },
     } as never);
 
     await exportSessionPdf("s-1");
@@ -143,6 +148,7 @@ describe("api/chatHistory", () => {
     const axiosMock = await import("axios");
     const spy = vi.spyOn(axiosMock.default, "post").mockResolvedValue({
       data: new Blob(["pdf"]),
+      headers: { "content-disposition": 'attachment; filename="20261210-0001.pdf"' },
     } as never);
 
     await exportSessionPdf("s-1");
@@ -156,6 +162,7 @@ describe("api/chatHistory", () => {
     const axiosMock = await import("axios");
     const spy = vi.spyOn(axiosMock.default, "post").mockResolvedValue({
       data: new Blob(["pdf"]),
+      headers: { "content-disposition": 'attachment; filename="20261210-0001.pdf"' },
     } as never);
     const charts = [{ messageId: 7, imagePng: "data:image/png;base64,AA==" }];
 
@@ -168,5 +175,14 @@ describe("api/chatHistory", () => {
     );
 
     spy.mockRestore();
+  });
+
+  it("parseExportFilename 从 Content-Disposition 提取文件名（缺头返回 null）", async () => {
+    const { parseExportFilename } = await import("../api/chatHistory");
+    expect(parseExportFilename('attachment; filename="20261210-0007.pdf"')).toBe(
+      "20261210-0007.pdf",
+    );
+    expect(parseExportFilename(undefined)).toBeNull();
+    expect(parseExportFilename("attachment")).toBeNull();
   });
 });

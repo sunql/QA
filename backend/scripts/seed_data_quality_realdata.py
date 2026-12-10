@@ -3,15 +3,25 @@
 目的：
 - 当前环境没有 MySQL demo 数据（docker-compose mysql-demo 空库）；
 - 把"业务对象"用真实 PostgreSQL + 真实表 + 真实 SQL 验证：
-  1. 建一个 `business` schema
-  2. 在里面建 3 张 Sage X3 / WMS 风格的真实业务表：PORDER / BPSUPPLIER / PORDERQ
+  1. 建一个**独立业务库** `qa_business`（与元数据库同实例、不同库）
+  2. 在它的 `business` schema 里建 3 张 Sage X3 / WMS 风格的真实业务表：
+     PORDER / BPSUPPLIER / PORDERQ
   3. 灌入真实风格数据（含故意制造的不合规样本：NULL、重复、引用不存在）
-  4. 在 metadata public schema 创建 1 个 DataSource 指向当前 PG
-  5. 注册 5 条 DQ rule（覆盖 5 个 rule_type）
-  6. 跑 HTTP POST /scores/compute 真实落库 + GET /scores 验证
+  4. 清理元数据库 public 里的历史遗留业务表副本（一次性迁移）
+  5. 在 metadata public schema 创建 1 个 DataSource **指向业务库**
+  6. 注册 5 条 DQ rule（覆盖 5 个 rule_type）
+  7. 跑 HTTP POST /scores/compute 真实落库 + GET /scores 验证
 - 整个链路走真实 PG、真实 HTTP、真实 SQL、真实聚合（不调任何 mock adapter）。
 
-幂等：每次跑都会先 DROP business schema 再建；DataSource 用 name 查重。
+⚠️ **业务表不进元数据库**（数据表权限分支 P1b / 设计 §5.4）：旧版把三张表建在
+元数据库的 public schema 里 ⇒ 平台自己的 Agent 元数据库路径能读到业务数据副本。
+现在业务表在独立库 ``qa_business``，元数据库 public 彻底干净。
+
+⚠️ **不带 schema 前缀的表名解析**靠库级 search_path
+（``ALTER DATABASE qa_business SET search_path = business, public``）——
+DQ evaluator 的 ``validate_identifier`` 正则禁止 ``.``，写不出 schema 前缀。
+
+幂等：每次跑都会先 DROP 业务库再重建；DataSource 用 name 查重。
 """
 from __future__ import annotations
 
@@ -25,7 +35,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from sqlalchemy import text  # noqa: E402
+from sqlalchemy.engine import make_url  # noqa: E402
+from sqlalchemy.ext.asyncio import create_async_engine  # noqa: E402
 
+from app.config import getSettings  # noqa: E402
 from app.infrastructure.database import getSessionFactory  # noqa: E402
 from app.infrastructure.security.crypto import encryptApiKey  # noqa: E402
 
@@ -98,14 +111,112 @@ RULES_SEED: list[dict] = [
 
 # 真实数据验证要求业务表能被 evaluator 通过简单表名访问。
 # 当前环境只有 1 个 PG 实例（无 MySQL demo 数据），evaluator SQL 拼接为 FROM "PORDER"
-# 不带 schema 前缀（且 identifier regex 不允许 . 字符），所以表必须放在默认 search_path
-# 中。drop 旧 business schema 并改用 public。
-BUSINESS_SCHEMA = "public"
+# 不带 schema 前缀（且 identifier regex 不允许 . 字符）⇒ 表必须能被**不带前缀**
+# 解析到。
+#
+# 落地形态（数据表权限分支 P1b / 设计 §5.4）：业务表放**独立业务库**
+# ``qa_business`` 的 ``business`` schema，元数据库（qa_metadata）的 public
+# schema 彻底不含业务表副本 —— 平台自己的 Agent 元数据库路径因此读不到业务数据。
+# 不带前缀的解析靠**库级 search_path**：
+#   ALTER DATABASE qa_business SET search_path = business, public
+# ⇒ 任何连到该库的连接（含 evaluator 通过 DataSource 建的连接）都能用
+# ``FROM "PORDER"`` 命中 business."PORDER"。
+BUSINESS_DB = "qa_business"
+BUSINESS_SCHEMA = "business"
 
 
-async def _seedBusinessSchema(session) -> None:
-    """在 metadata DB 同一个 PG 实例上建业务表 + 数据。
+def _dbUrl(dbName: str) -> str:
+    """把元数据库 DSN 的库名换成指定库（同实例）—— 业务库/维护库都走它。
 
+    DSN 从 ``getSettings().databaseUrl`` 取（会加载 backend/.env），
+    **不**直接读 ``os.environ``：脚本直接运行时环境里往往没有 DATABASE_URL。
+    """
+    base = getSettings().databaseUrl
+    if not base:
+        raise RuntimeError("DATABASE_URL 未配置（无法定位 PG 实例）")
+    return make_url(base).set(database=dbName).render_as_string(hide_password=False)
+
+
+async def _seedBusinessDatabase() -> None:
+    """重建**独立业务库** ``qa_business``（与元数据库同实例、不同库）。
+
+    为什么不用「同库的 business schema」：业务表必须能被 evaluator 用**不带
+    schema 前缀**的表名访问（DQ evaluator 的 ``validate_identifier`` 正则是
+    ``^[A-Za-z_][A-Za-z0-9_]*$``，**禁止** ``.``）⇒ 只能靠 **库级 search_path**
+    解析。把库本身独立出来，元数据库的 public schema 就彻底没有业务表了。
+
+    ⚠️ ``CREATE``/``DROP DATABASE`` **不能在事务里跑**（PG 限制）⇒ 用
+    AUTOCOMMIT 连接（普通 session 会在隐式事务里失败）。
+    """
+    adminEngine = create_async_engine(
+        _dbUrl("postgres"), isolation_level="AUTOCOMMIT"
+    )
+    try:
+        async with adminEngine.connect() as conn:
+            await conn.execute(
+                text(f'DROP DATABASE IF EXISTS "{BUSINESS_DB}" WITH (FORCE)')
+            )
+            await conn.execute(text(f'CREATE DATABASE "{BUSINESS_DB}"'))
+            # 库级 search_path：之后**任何**连到该库的连接（含 evaluator 通过
+            # DataSource 建的连接）都能用不带前缀的表名解析到 business schema。
+            await conn.execute(
+                text(
+                    f'ALTER DATABASE "{BUSINESS_DB}" '
+                    f'SET search_path = {BUSINESS_SCHEMA}, public'
+                )
+            )
+    finally:
+        await adminEngine.dispose()
+
+
+async def _cleanupLegacyMetadataTables(session) -> None:
+    """清理**元数据库** public schema 里的历史遗留业务表副本（一次性迁移）。
+
+    旧版脚本把 PORDER / BPSUPPLIER / PORDERQ 建在了元数据库的 public schema 里
+    ⇒ 平台自己的 Agent 元数据库路径能读到业务数据副本（数据表权限设计 §5.4）。
+    业务表搬到独立库后，这里把遗留副本删掉（表名逐字枚举，不做通配 DROP）。
+    """
+    for t in ("PORDER", "BPSUPPLIER", "PORDERQ"):
+        await session.execute(text(f'DROP TABLE IF EXISTS "{t}" CASCADE'))
+    await session.commit()
+
+
+async def _businessCounts() -> dict[str, int | None]:
+    """在**业务库**上统计行数与缺陷数（验收用）。"""
+    engine = create_async_engine(_dbUrl(BUSINESS_DB))
+    try:
+        async with engine.connect() as conn:
+
+            async def count(sql: str) -> int | None:
+                return (await conn.execute(text(sql))).scalar()
+
+            return {
+                "porder": await count('SELECT COUNT(*) FROM "PORDER"'),
+                "bpsupplier": await count('SELECT COUNT(*) FROM "BPSUPPLIER"'),
+                "porderq": await count('SELECT COUNT(*) FROM "PORDERQ"'),
+                "nullQty": await count(
+                    'SELECT COUNT(*) FROM "PORDER" WHERE "ORDERQTY" IS NULL'
+                ),
+                "zeroQty": await count(
+                    'SELECT COUNT(*) FROM "PORDER" WHERE "ORDERQTY" = 0'
+                ),
+                "invalidBps": await count(
+                    'SELECT COUNT(*) FROM "PORDER" p '
+                    'WHERE NOT EXISTS (SELECT 1 FROM "BPSUPPLIER" s '
+                    'WHERE s."BPSNUM" = p."BPSNUM")'
+                ),
+            }
+    finally:
+        await engine.dispose()
+
+
+async def _seedBusinessTables(conn) -> None:
+    """在业务库 qa_business 的 business schema 里建 3 张表 + 灌数据。
+
+    ⚠️ 本函数**不**用元数据库会话：连接的是业务库，靠**库级 search_path** 把
+    不带前缀的表名解析到 ``business``（与 evaluator 的解析口径完全一致）。
+
+    数据故意制造缺陷以触发 FAIL / 完整性告警（分布与旧版逐字一致）：
     数据故意制造缺陷以触发 FAIL / 完整性告警：
     - PORDER 共 20 行，3 行 ORDERQTY = NULL（15% NULL → COMPLETENESS FAIL < 95%）
     - 1 行 ORDERQTY = 0（合理性 FAIL）
@@ -113,14 +224,16 @@ async def _seedBusinessSchema(session) -> None:
     - 5 行 PONUM 在 PORDERQ 不存在（一致性 FAIL < 80%）
     - 3 行 BPSNUM 在 BPSUPPLIER 不存在（引用 FAIL < 90%）
     """
+    # 业务 schema 先建好（之后的 DDL/DML 不带前缀 ⇒ 由库级 search_path 落进它）
+    await conn.execute(text(f'CREATE SCHEMA IF NOT EXISTS "{BUSINESS_SCHEMA}"'))
     # 仅删除我们要建的 3 张业务表（不能 DROP SCHEMA public）
     for t in ("PORDER", "BPSUPPLIER", "PORDERQ"):
-        await session.execute(text(f"DROP TABLE IF EXISTS {t} CASCADE"))
+        await conn.execute(text(f"DROP TABLE IF EXISTS {t} CASCADE"))
 
     # BPSUPPLIER：5 条供应商
     # 注意：evaluator SQL 走 FROM "BPSUPPLIER" 双引号访问（case-sensitive）。
     # 这里必须用双引号建表/列才能匹配。
-    await session.execute(
+    await conn.execute(
         text(f'''
         CREATE TABLE "BPSUPPLIER" (
             "BPSNUM" VARCHAR(20) PRIMARY KEY,
@@ -130,7 +243,7 @@ async def _seedBusinessSchema(session) -> None:
     ''')
     )
     for i in range(1, 6):
-        await session.execute(
+        await conn.execute(
             text(
                 'INSERT INTO "BPSUPPLIER" ("BPSNUM", "BPSNAM", "STATUS") '
                 "VALUES (:n, :name, 'A')"
@@ -139,7 +252,7 @@ async def _seedBusinessSchema(session) -> None:
         )
 
     # PORDER：20 行（含缺陷）
-    await session.execute(
+    await conn.execute(
         text(f'''
         CREATE TABLE "PORDER" (
             "ROW_ID" BIGSERIAL PRIMARY KEY,
@@ -153,7 +266,7 @@ async def _seedBusinessSchema(session) -> None:
     )
     # 正常 9 行
     for i in range(1, 10):
-        await session.execute(
+        await conn.execute(
             text(
                 'INSERT INTO "PORDER" ("PONUM", "BPSNUM", "ORDERQTY", "ORDERDATE", "STATUS") '
                 "VALUES (:p, :b, :q, CURRENT_DATE, 'OPEN')"
@@ -161,7 +274,7 @@ async def _seedBusinessSchema(session) -> None:
             {"p": f"PO{i:05d}", "b": f"BPS{i % 5 + 1:04d}", "q": 100 + i},
         )
     # 1 行重复 PONUM（PO00002 再插一次，触发唯一性 FAIL）
-    await session.execute(
+    await conn.execute(
         text(
             'INSERT INTO "PORDER" ("PONUM", "BPSNUM", "ORDERQTY", "ORDERDATE", "STATUS") '
             "VALUES ('PO00002', 'BPS0001', 50, CURRENT_DATE, 'OPEN')"
@@ -169,7 +282,7 @@ async def _seedBusinessSchema(session) -> None:
     )
     # 3 行 ORDERQTY = NULL（完整性 FAIL）
     for i in range(11, 14):
-        await session.execute(
+        await conn.execute(
             text(
                 'INSERT INTO "PORDER" ("PONUM", "BPSNUM", "ORDERQTY", "ORDERDATE", "STATUS") '
                 "VALUES (:p, :b, NULL, CURRENT_DATE, 'OPEN')"
@@ -177,7 +290,7 @@ async def _seedBusinessSchema(session) -> None:
             {"p": f"PO{i:05d}", "b": f"BPS{(i % 5) + 1:04d}"},
         )
     # 1 行 ORDERQTY = 0（合理性 FAIL）
-    await session.execute(
+    await conn.execute(
         text(
             'INSERT INTO "PORDER" ("PONUM", "BPSNUM", "ORDERQTY", "ORDERDATE", "STATUS") '
             "VALUES ('PO00014', 'BPS0001', 0, CURRENT_DATE, 'OPEN')"
@@ -185,7 +298,7 @@ async def _seedBusinessSchema(session) -> None:
     )
     # 5 行 BPSNUM 在 BPSUPPLIER 不存在（引用 FAIL）
     for i in range(15, 20):
-        await session.execute(
+        await conn.execute(
             text(
                 'INSERT INTO "PORDER" ("PONUM", "BPSNUM", "ORDERQTY", "ORDERDATE", "STATUS") '
                 "VALUES (:p, :b, :q, CURRENT_DATE, 'OPEN')"
@@ -194,7 +307,7 @@ async def _seedBusinessSchema(session) -> None:
         )
 
     # PORDERQ：15 行（10 个正常 + 5 个不在 PORDER）→ 一致性 FAIL
-    await session.execute(
+    await conn.execute(
         text(f'''
         CREATE TABLE "PORDERQ" (
             "PONUM" VARCHAR(20),
@@ -205,7 +318,7 @@ async def _seedBusinessSchema(session) -> None:
     ''')
     )
     for i in range(1, 11):
-        await session.execute(
+        await conn.execute(
             text(
                 'INSERT INTO "PORDERQ" ("PONUM", "LINNUM", "ITMREF", "QTY") '
                 "VALUES (:p, :l, :it, :q)"
@@ -220,7 +333,7 @@ async def _seedBusinessSchema(session) -> None:
     # PO00011（NULL QTY 行）不出现 → 一致性失败 1
     # 4 个额外假 PONUM → 一致性失败 4
     for i in range(100, 104):
-        await session.execute(
+        await conn.execute(
             text(
                 'INSERT INTO "PORDERQ" ("PONUM", "LINNUM", "ITMREF", "QTY") '
                 "VALUES (:p, :l, :it, :q)"
@@ -230,14 +343,17 @@ async def _seedBusinessSchema(session) -> None:
 
 
 async def _seedDatasource(session) -> int:
-    """在 data_source 表建一个指向当前 PG 实例的 DataSource。"""
-    db_url = os.environ.get("DATABASE_URL", "")
-    # 用 SQLAlchemy 解析不便，直接 hardcode 5433 测试实例
-    host = "localhost"
-    port = 5433
-    user = "qa_user"
-    password = "qa_pg_dev_2026"
-    database = "qa_metadata_test"
+    """在 data_source 表建一个指向**业务库**的 DataSource。
+
+    主机 / 端口 / 账号从 ``DATABASE_URL`` 解析（不再 hardcode），库名固定为
+    ``BUSINESS_DB`` —— 业务表在那里，不在元数据库里。
+    """
+    url = make_url(getSettings().databaseUrl)
+    host = url.host or "localhost"
+    port = url.port or 5432
+    user = url.username or "qa_user"
+    password = url.password or ""
+    database = BUSINESS_DB
     # 查重
     existing = (
         await session.execute(
@@ -247,8 +363,22 @@ async def _seedDatasource(session) -> int:
     ).first()
     if existing:
         ds_id = existing[0]
+        # ⚠️ 既有行也要把连接信息刷成业务库 —— 旧行指的是 qa_metadata_test
+        # （那里根本没有这三张表 ⇒ DQ 链路是断的）。
         await session.execute(
-            text("UPDATE data_source SET is_active=true WHERE id=:id"), {"id": ds_id}
+            text(
+                "UPDATE data_source SET is_active=true, host=:h, port=:p, "
+                "database_name=:db, username=:u, password_encrypted=:pw "
+                "WHERE id=:id"
+            ),
+            {
+                "id": ds_id,
+                "h": host,
+                "p": port,
+                "db": database,
+                "u": user,
+                "pw": encryptApiKey(password),
+            },
         )
         await session.commit()
         return ds_id
@@ -261,7 +391,7 @@ async def _seedDatasource(session) -> int:
                 description, is_active, is_default, created_time, updated_time
             ) VALUES (
                 :name, 'postgresql', :host, :port, :db, :user, :pw,
-                'Phase 1.3 真实数据验证用（同实例 business schema）', true, false,
+                'Phase 1.3 真实数据验证用（同实例独立业务库 qa_business.business）', true, false,
                 CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
             ) RETURNING id
             """
@@ -335,56 +465,53 @@ async def _seedRules(session, ds_id: int) -> list[int]:
 async def main() -> None:
     factory = getSessionFactory()
     async with factory() as session:
-        # 1. 建业务库 + 灌数据
-        print("[1/3] 重建 business schema + 灌真实数据 ...")
-        await _seedBusinessSchema(session)
-        await session.commit()
-        # 验数据量
-        n = (
-            await session.execute(text('SELECT COUNT(*) FROM "PORDER"'))
-        ).scalar()
-        print(f"  PORDER 行数: {n}")
-        n = (
-            await session.execute(text('SELECT COUNT(*) FROM "BPSUPPLIER"'))
-        ).scalar()
-        print(f"  BPSUPPLIER 行数: {n}")
-        n = (
-            await session.execute(text('SELECT COUNT(*) FROM "PORDERQ"'))
-        ).scalar()
-        print(f"  PORDERQ 行数: {n}")
-        # 验数据缺陷
-        null_qty = (
-            await session.execute(
-                text('SELECT COUNT(*) FROM "PORDER" WHERE "ORDERQTY" IS NULL')
-            )
-        ).scalar()
-        zero_qty = (
-            await session.execute(
-                text('SELECT COUNT(*) FROM "PORDER" WHERE "ORDERQTY" = 0')
-            )
-        ).scalar()
-        invalid_bps = (
-            await session.execute(
-                text(
-                    'SELECT COUNT(*) FROM "PORDER" p '
-                    'WHERE NOT EXISTS (SELECT 1 FROM "BPSUPPLIER" s '
-                    'WHERE s."BPSNUM" = p."BPSNUM")'
-                )
-            )
-        ).scalar()
-        print(f"  故意制造的缺陷：NULL QTY={null_qty}, ZERO QTY={zero_qty}, "
-              f"无效供应商引用={invalid_bps}")
+        # 1. 建业务库 + 灌数据（业务表**不**进元数据库）
+        print(f"[1/4] 重建独立业务库 {BUSINESS_DB}.{BUSINESS_SCHEMA} + 灌真实数据 ...")
+        await _seedBusinessDatabase()
+        engine = create_async_engine(_dbUrl(BUSINESS_DB))
+        try:
+            async with engine.begin() as conn:
+                await _seedBusinessTables(conn)
+        finally:
+            await engine.dispose()
+        # 一次性清理：元数据库 public 里的历史遗留业务表副本
+        await _cleanupLegacyMetadataTables(session)
+        # 验数据量 + 缺陷（在业务库上验）
+        counts = await _businessCounts()
+        print(f"  PORDER 行数: {counts['porder']}")
+        print(f"  BPSUPPLIER 行数: {counts['bpsupplier']}")
+        print(f"  PORDERQ 行数: {counts['porderq']}")
+        print(f"  故意制造的缺陷：NULL QTY={counts['nullQty']}, "
+              f"ZERO QTY={counts['zeroQty']}, "
+              f"无效供应商引用={counts['invalidBps']}")
 
-        # 2. 建 DataSource
-        print("[2/3] 注册 DataSource ...")
+        # 2. 建 DataSource（指向业务库）
+        print("[2/4] 注册 DataSource ...")
         ds_id = await _seedDatasource(session)
         print(f"  data_source.id = {ds_id}")
 
         # 3. 建 5 条 DQ rule
-        print("[3/3] 写入 5 条 DQ rule ...")
+        print("[3/4] 写入 5 条 DQ rule ...")
         ids = await _seedRules(session, ds_id)
         for rid, r in zip(ids, RULES_SEED):
             print(f"  rule.id={rid} code={r['rule_code']} type={r['rule_type']}")
+
+        # 4. 收口确认：元数据库 public 必须没有业务表
+        print("[4/4] 校验元数据库 public 无业务表 ...")
+        leftover = (
+            await session.execute(
+                text(
+                    "SELECT COUNT(*) FROM information_schema.tables "
+                    "WHERE table_schema = 'public' "
+                    "AND table_name IN ('PORDER', 'BPSUPPLIER', 'PORDERQ')"
+                )
+            )
+        ).scalar()
+        if leftover:
+            raise RuntimeError(
+                f"元数据库 public 仍有 {leftover} 张业务表副本（隔离失败）"
+            )
+        print("  ✅ 元数据库 public 无 PORDER/BPSUPPLIER/PORDERQ")
 
     print("\n✅ 真实数据种子完成。下一步：")
     print("   1. 启动 backend（uv run app/main.py 或 docker compose up -d backend）")

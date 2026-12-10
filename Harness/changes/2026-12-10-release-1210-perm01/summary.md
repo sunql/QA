@@ -1,0 +1,40 @@
+# 发版 summary — 1210-perm01（数据表权限）
+
+- **镜像**：`main@d5b63937` 构建，`qa-system-backend:amd64-1210-perm01` +
+  `qa-system-frontend:amd64-1210-perm01`（linux/amd64）
+- **迁移**：0201（授权表 + per-源 ACL 开关，纯新增可逆）→ 0202（调度执行身份列 + 回填）
+- **特性内容**：见 `Harness/changes/2026-12-09-data-table-permission/summary.md`（SSOT）
+- **runbook**：`runbook.md`（同目录）；本文件只记发版级差异与执行记录
+
+## 与历史批次的关系
+
+- 若生产现役 = 0199（1208-docpipe01）：本批连发 0200（本体知识增强 NL2SQL，开关默认关）
+  + 0201 + 0202。0200 的验证手册见
+  `Harness/changes/2026-12-08-ontology-driven-knowledge-nl2sql/verification.md`。
+- 若生产现役 = 0200（1209-onto01 已发）：只发 0201 + 0202。
+- Phase 0 读 `alembic current` 后在此回填实测值：**PRE_VER = ___**
+
+## 本批发版专属注意事项
+
+1. **⚠️ 部署后必做（I1）**：存量 `agent_schedule.user_id` 补执行身份——迁移内回填在生产
+   匹配 0 行（owner=组织 code）⇒ 定时任务停跑直到人工补齐。步骤在 runbook §Phase 4-I1。
+2. **worker 同步铁律**：backend 换镜像必须 `--force-recreate agent-orchestration-worker`，
+   且两个容器 Image ID 必须相同（否则 restart 循环 ⇒ 编排 run 永 QUEUED ⇒ 前端假超时）。
+3. **上线零行为变化**：ACL 开关是 per-数据源列（默认 false），无 `ENABLE_*` 环境开关，
+   `.env` 不动。灰度四步见 `Harness/changes/2026-12-09-data-table-permission/deploy-prod.md`。
+4. **前端可见变化**：数据源页行下拉多「表权限」项；采购三页在 ACL 开启且未授权时隐藏入口
+   （开关未开的数据源一切如常）。
+5. **回滚**：第一线 = 关开关（`PATCH table-acl {enabled:false}`，立即生效无需发版）；
+   整体回滚 = 用新镜像 `alembic downgrade <PRE_VER>` 再换回 `pre-1210-perm01` 锚点镜像
+   （⚠️ PRE_VER=0199 会连带回退 0200）。
+
+## 执行记录（发版时回填）
+
+| Phase | 时间 | 结果 |
+|---|---|---|
+| 0 预检 | | |
+| 1 锚点 | | |
+| 2 传输 | | |
+| 3 切换 | | |
+| 4 探针 | | |
+| 4-I1 调度补救 | | |

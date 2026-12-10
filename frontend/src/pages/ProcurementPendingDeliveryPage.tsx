@@ -12,6 +12,7 @@ import {
   Card,
   DatePicker,
   InputNumber,
+  Result,
   Select,
   Space,
   Table,
@@ -24,6 +25,8 @@ import { ReloadOutlined, SearchOutlined } from "@ant-design/icons";
 import { useTranslation } from "../i18n";
 import { useTablePagination } from "../utils/useTablePagination";
 import { listPendingDeliverySites } from "../api/procurementCopilot";
+import { THBI_DATASOURCE_ID } from "../api/dataPermission";
+import { useFeatureAccess } from "../hooks/useFeatureAccess";
 import { searchMappings } from "../api/entityMapping";
 import {
   listPendingDeliveryLines,
@@ -40,6 +43,9 @@ interface Option {
 
 const EMPTY_OPTIONS: Option[] = [];
 
+/** 本页对应的确定性功能码（后端 `FEATURE_REQUIRED_CLASSES` 的键）。 */
+const PENDING_DELIVERY_FEATURE = "pending_delivery";
+
 function fmtQty(value: number | undefined): string {
   if (value === undefined || value === null) return "-";
   return new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 3 }).format(value);
@@ -47,6 +53,11 @@ function fmtQty(value: number | undefined): string {
 
 export default function ProcurementPendingDeliveryPage() {
   const { t } = useTranslation();
+  // 表级可用性（fail-open：加载中/接口失败先放行，执行层 403 兜底）。
+  const featureAccess = useFeatureAccess(THBI_DATASOURCE_ID);
+  const pendingDeliveryAllowed = featureAccess.isAllowed(PENDING_DELIVERY_FEATURE);
+  // 可用性未决或已判定不可用 ⇒ 不拉任何数据（避免「点进去才 403」）。
+  const canLoad = !featureAccess.loading && pendingDeliveryAllowed;
 
   const [monthsBack, setMonthsBack] = useState(12);
   const [dateRange, setDateRange] = useState<[Dayjs, Dayjs] | null>(null);
@@ -64,6 +75,7 @@ export default function ProcurementPendingDeliveryPage() {
   const { pagination, setPage, state } = useTablePagination({ serverTotal: total });
 
   useEffect(() => {
+    if (!canLoad) return;
     listPendingDeliverySites()
       .then((list) =>
         setSiteOptions(
@@ -71,7 +83,7 @@ export default function ProcurementPendingDeliveryPage() {
         ),
       )
       .catch(() => setSiteOptions(EMPTY_OPTIONS));
-  }, []);
+  }, [canLoad]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -104,8 +116,9 @@ export default function ProcurementPendingDeliveryPage() {
   ]);
 
   useEffect(() => {
+    if (!canLoad) return;
     void load();
-  }, [load]);
+  }, [load, canLoad]);
 
   const reset = useCallback(() => {
     setMonthsBack(12);
@@ -185,6 +198,18 @@ export default function ProcurementPendingDeliveryPage() {
     ],
     [t],
   );
+
+  if (!pendingDeliveryAllowed) {
+    return (
+      <div style={{ padding: 24 }} data-testid="feature-access-denied">
+        <Result
+          status="403"
+          title={t("procurement.featureAccess.deniedTitle")}
+          subTitle={t("procurement.featureAccess.deniedDescription")}
+        />
+      </div>
+    );
+  }
 
   return (
     <div style={{ padding: 24 }}>

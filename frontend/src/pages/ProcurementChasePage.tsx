@@ -11,6 +11,7 @@ import {
   Form,
   Input,
   Modal,
+  Result,
   Space,
   Table,
   Tag,
@@ -19,6 +20,8 @@ import {
 import type { ColumnsType } from "antd/es/table";
 import { useTranslation } from "react-i18next";
 import { useAuthStore } from "../stores/authStore";
+import { THBI_DATASOURCE_ID } from "../api/dataPermission";
+import { useFeatureAccess } from "../hooks/useFeatureAccess";
 import {
   decideChase,
   downloadChaseDraft,
@@ -58,6 +61,9 @@ const DECISION_COLOR: Record<string, string> = {
 interface CreateFormValues {
   note: string;
 }
+
+/** 本页对应的确定性功能码（后端 `FEATURE_REQUIRED_CLASSES` 的键）。 */
+const PROCUREMENT_CHASE_FEATURE = "procurement_chase";
 
 /**
  * 展示口径（**列表与详情共用同一组函数** ⇒ 口径由结构保证，不靠人工对齐）。
@@ -103,6 +109,10 @@ export default function ProcurementChasePage() {
   const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const isAdmin = (user?.roles ?? []).includes("admin");
+  // 表级可用性（fail-open：加载中/接口失败先放行，执行层 403 兜底）。
+  const featureAccess = useFeatureAccess(THBI_DATASOURCE_ID);
+  const chaseAllowed = featureAccess.isAllowed(PROCUREMENT_CHASE_FEATURE);
+  const canLoad = !featureAccess.loading && chaseAllowed;
   const [drafts, setDrafts] = useState<ChaseDraft[]>([]);
   const [loading, setLoading] = useState(false);
   const [detail, setDetail] = useState<ChaseDraftDetail | null>(null);
@@ -124,8 +134,9 @@ export default function ProcurementChasePage() {
   }, []);
 
   useEffect(() => {
+    if (!canLoad) return;
     void reload();
-  }, [reload]);
+  }, [reload, canLoad]);
 
   const openDetail = useCallback(
     async (chaseDraftId: string) => {
@@ -228,6 +239,18 @@ export default function ProcurementChasePage() {
   const dirtyLineCount = detail
     ? detail.lines.filter((line) => line.isDirty).length
     : 0;
+
+  if (!chaseAllowed) {
+    return (
+      <div style={{ padding: 24 }} data-testid="feature-access-denied">
+        <Result
+          status="403"
+          title={t("procurement.featureAccess.deniedTitle")}
+          subTitle={t("procurement.featureAccess.deniedDescription")}
+        />
+      </div>
+    );
+  }
 
   return (
     <div>

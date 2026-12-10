@@ -6,6 +6,7 @@
   PUT    /organizations/{organizationId}  set-replace 组织 …
   GET    ""?datasourceId=             列出该数据源上的全部授权行（矩阵视图）
   GET    /effective?datasourceId=     当前登录用户的有效授权集（任何登录用户）
+  GET    /feature-access?datasourceId= 确定性功能可用性（任何登录用户，返回自己）
   DELETE /{grantId}                   删除单条授权行
 
 ## 授权口径
@@ -24,16 +25,22 @@ set-replace 的作用域是 (主体, 数据源) 三元组，写用户授权不�
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Query, Response, status
+from pydantic import Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser, getCurrentUser, getDb, requireAdmin
 from app.domain.enums import GrantSubjectType
 from app.domain.exceptions import NotFoundError
 from app.domain.models import DataPermissionGrant, DataSource
+from app.domain.schemas import CamelModel
 from app.schemas.data_permission import (
     DataPermissionGrantRead,
     EffectiveTableAccessRead,
     TableGrantsPayload,
+)
+from app.services.data_permission_feature_access import (
+    FEATURE_REQUIRED_CLASSES,
+    computeFeatureAccess,
 )
 from app.services.data_permission_grant_service import (
     commitGrantWrite,
@@ -45,6 +52,20 @@ from app.services.data_permission_service import getDataPermissionService
 from app.services.messages_zh import MSG_DATASOURCE_NOT_FOUND
 
 router = APIRouter(prefix="/api/v1/data-permissions", tags=["data-permissions"])
+
+
+class FeatureAccessItemRead(CamelModel):
+    """单个确定性功能的可用性（``missingTables`` 为归一后的大写裸表名）。"""
+
+    code: str
+    allowed: bool
+    missing_tables: list[str] = Field(default_factory=list)
+
+
+class FeatureAccessRead(CamelModel):
+    """当前用户在该数据源上的确定性功能可用性清单。"""
+
+    features: list[FeatureAccessItemRead]
 
 
 async def _requireDatasource(session: AsyncSession, datasourceId: int) -> DataSource:
@@ -167,6 +188,47 @@ async def getEffectiveTableAccess(
     return EffectiveTableAccessRead(
         full_access=access.fullAccess,
         tables=sorted(access.tables),
+    )
+
+
+@router.get("/feature-access", response_model=FeatureAccessRead)
+async def getFeatureAccess(
+    datasourceId: int = Query(..., description="数据源 id"),
+    currentUser: CurrentUser = Depends(getCurrentUser),
+    session: AsyncSession = Depends(getDb),
+) -> FeatureAccessRead:
+    """当前登录用户在该数据源上的确定性功能可用性（任何登录用户）。
+
+    spec §10/§13：功能入口按「所需表是否在有效授权集内」隐藏，而不是让用户点进
+    去收 403。物理表由后端本体绑定解析（前端硬编码必漂移），见
+    ``data_permission_feature_access``。
+
+    - 数据源未启用表级权限开关 ⇒ **全 allowed**（与开关上线前一致）；
+    - 身份不可解析（无 DB 用户）⇒ 空授权集（fail-closed；类未绑定仍 allowed）；
+    - 与 ``GET /effective`` 共用同一份 ``resolveEffective``（口径不漂移）。
+    """
+    datasource = await _requireDatasource(session, datasourceId)
+    if not datasource.table_acl_enabled:
+        allAllowed = [
+            FeatureAccessItemRead(code=code, allowed=True, missing_tables=[])
+            for code in FEATURE_REQUIRED_CLASSES
+        ]
+        return FeatureAccessRead(features=allAllowed)
+
+    results = await computeFeatureAccess(
+        session,
+        user_id=currentUser.dbUserId,
+        datasource_id=datasourceId,
+    )
+    return FeatureAccessRead(
+        features=[
+            FeatureAccessItemRead(
+                code=result.code,
+                allowed=result.allowed,
+                missing_tables=list(result.missingTables),
+            )
+            for result in results
+        ]
     )
 
 

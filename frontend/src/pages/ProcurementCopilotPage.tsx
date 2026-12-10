@@ -49,6 +49,8 @@ import {
   type TraceState,
 } from "../components/copilot/copilotTurnModel";
 import { getAgentCatalog, type AgentCatalogEntry } from "../api/procurementKnowledge";
+import { THBI_DATASOURCE_ID } from "../api/dataPermission";
+import { useFeatureAccess } from "../hooks/useFeatureAccess";
 import { listModels } from "../api/modelConfig";
 import {
   listCopilotScenarios,
@@ -120,6 +122,9 @@ export default function ProcurementCopilotPage() {
   const { t } = useTranslation();
   const nav = useNavigate();
   const [scenarioConfigs, setScenarioConfigs] = useState<CopilotScenario[]>([]);
+  // 确定性功能的表级可用性（后端按本体绑定计算）：不可用 ⇒ 场景卡片不渲染，
+  // 而不是让用户点进去收 403（spec §10/§13）。
+  const { isAllowed } = useFeatureAccess(THBI_DATASOURCE_ID);
   /** 自由对话用的通用 Agent 目录（只列 runnable）。 */
   const [scenarios, setScenarios] = useState<AgentCatalogEntry[]>([]);
   const [models, setModels] = useState<ModelConfig[]>([]);
@@ -144,6 +149,12 @@ export default function ProcurementCopilotPage() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(true);
   const abortRef = useRef<AbortController | null>(null);
+
+  /** 可渲染的场景卡片：delivery_tracking / pending_delivery 无授权时隐藏。 */
+  const visibleScenarioConfigs = useMemo(
+    () => scenarioConfigs.filter((scenario) => isAllowed(scenario.scenarioCode)),
+    [scenarioConfigs, isAllowed],
+  );
 
   const loadOptions = useCallback(async () => {
     setLoadError(null);
@@ -621,7 +632,7 @@ export default function ProcurementCopilotPage() {
       </Space>
       {view.kind === "home" ? (
         <CopilotScenarioCards
-          scenarios={scenarioConfigs}
+          scenarios={visibleScenarioConfigs}
           onEnterScenario={enterScenario}
           onEnterFree={enterFree}
         />

@@ -12,6 +12,13 @@ import { httpClient } from "./client";
 const BASE = "/data-permissions";
 const DATASOURCE_BASE = "/datasources";
 
+/**
+ * 采购确定性功能（到货跟踪 / 待到货 / 催货单）的物理表绑定在运行期由**后端**
+ * 本体绑定解析，数据源是硬规则 THBI（后端 `THBI_DATASOURCE_ID = 1`，见
+ * `services/ontology_binding_resolver.py`）。前端只传该 id，表清单不落前端。
+ */
+export const THBI_DATASOURCE_ID = 1;
+
 /** 授权主体类型：用户 / 角色 / 组织（三主体并集）。 */
 export type PermissionSubjectType = "USER" | "ROLE" | "ORGANIZATION";
 
@@ -30,6 +37,20 @@ export interface DataPermissionGrantRead {
 export interface EffectiveTableAccess {
   fullAccess: boolean;
   tables: string[];
+}
+
+/** 单个确定性功能的可用性（后端按本体绑定解析所需表后计算）。 */
+export interface FeatureAccessItem {
+  /** 功能码，与页面入口一致（如 `delivery_tracking`）。 */
+  code: string;
+  allowed: boolean;
+  /** 未授权的必需表（归一后大写裸表名）；allowed=true 时为空。 */
+  missingTables: string[];
+}
+
+/** 当前用户在该数据源上的确定性功能可用性清单。 */
+export interface FeatureAccessRead {
+  features: FeatureAccessItem[];
 }
 
 /** set-replace 请求体。
@@ -87,6 +108,16 @@ export async function getEffectiveAccess(
   datasourceId: number,
 ): Promise<EffectiveTableAccess> {
   const res = await httpClient.get<EffectiveTableAccess>(`${BASE}/effective`, {
+    params: { datasourceId },
+  });
+  return res.data;
+}
+
+/** 读取当前登录用户在该数据源上的确定性功能可用性（任何登录用户可读）。 */
+export async function getFeatureAccess(
+  datasourceId: number,
+): Promise<FeatureAccessRead> {
+  const res = await httpClient.get<FeatureAccessRead>(`${BASE}/feature-access`, {
     params: { datasourceId },
   });
   return res.data;

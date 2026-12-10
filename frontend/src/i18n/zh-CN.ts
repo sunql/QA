@@ -4049,6 +4049,10 @@ export const zhCN = {
     traceFailed: "轨迹加载失败",
     tokens: "Tokens"
   },
+  featureAccess: {
+    deniedTitle: "无权访问该功能",
+    deniedDescription: "当前账号缺少该功能所需数据表的权限，请联系管理员授权。"
+  },
 },
   pendingDelivery: {
     title: "待到货明细",

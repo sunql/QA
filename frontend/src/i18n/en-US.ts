@@ -4046,6 +4046,10 @@ export const enUS = {
     traceFailed: "Failed to load trace",
     tokens: "Tokens"
   },
+  featureAccess: {
+    deniedTitle: "Access denied",
+    deniedDescription: "Your account lacks access to the tables required by this feature. Contact an administrator for a grant."
+  },
 },
   pendingDelivery: {
     title: "Pending delivery lines",

@@ -4,10 +4,18 @@
 浏览器内置查看器 / 手机端都能直接显示中文。缺字体文件时会回落 reportlab 内置的
 `STSong-Light`（CID 字体，不嵌字形，部分阅读器显示方框）—— 导出不会失败。
 
-## 为什么字体文件不在仓库里
+## 为什么微软雅黑不在仓库里
 
 微软雅黑不可再分发，**不要提交到 git**（`.gitignore` 已按 `docker/fonts/*.ttc` /
-`*.ttf` 屏蔽）。由运维在每台部署机上自备。
+`*.ttf` 屏蔽）。
+
+## 2026-12-10 起：镜像自带 Noto 兜底
+
+**Noto Sans SC**（OFL 许可可再分发）已入库 `backend/fonts/` 并随镜像落到
+`/app/fonts` ⇒ 不放本目录任何文件也能正常导出中文（生产 compose 无挂载，直接用
+镜像内的；本地 compose 有挂载 ⇒ 本目录里的 Noto 副本遮蔽镜像内容，两处必须一致，
+见仓库 `backend/fonts/`）。本目录的 `msyh.ttc` / `msyhbd.ttc` 仍是**可选的优先项**：
+放了就优先用雅黑，不放走 Noto。改动字体探测顺序见 `backend/app/services/pdf_fonts.py`。
 
 ## 放置
 

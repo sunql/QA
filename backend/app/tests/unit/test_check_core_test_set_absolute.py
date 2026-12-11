@@ -28,8 +28,6 @@ import importlib.util
 import sys
 from pathlib import Path
 
-import pytest
-
 _REPO_ROOT = Path(__file__).resolve().parents[4]  # 仓库根
 _SCRIPT_PATH = _REPO_ROOT / ".github" / "scripts" / "check_core_test_set.py"
 

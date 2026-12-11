@@ -109,12 +109,15 @@ def _sqliteUsageInFile(path: Path) -> list[str]:
                 factoryNames.append(func.attr)
             if any(_isEngineFactory(name) for name in factoryNames if name):
                 for arg in node.args:
-                    if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
-                        if _isSqliteDsn(arg.value):
-                            findings.append(
-                                f"{relPath}:{node.lineno}: "
-                                f"{_rootName(func)}({arg.value!r}) 建 sqlite 库"
-                            )
+                    if (
+                        isinstance(arg, ast.Constant)
+                        and isinstance(arg.value, str)
+                        and _isSqliteDsn(arg.value)
+                    ):
+                        findings.append(
+                            f"{relPath}:{node.lineno}: "
+                            f"{_rootName(func)}({arg.value!r}) 建 sqlite 库"
+                        )
     return findings
 
 

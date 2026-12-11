@@ -27,6 +27,7 @@ from httpx import AsyncClient
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import getSettings
 from app.domain.exceptions import ValidationError
 from app.domain.models import LlmConfig
 from app.domain.wiki_learning_models import (
@@ -1221,6 +1222,8 @@ async def test_stage_endpoints_require_auth(
         client, dbSession, content=_RULE_CONTENT, structure=_RULE_STRUCTURE
     )
     monkeypatch.setenv("AUTH_STUB_ENABLED", "0")
+    # ⚠️ getSettings() 是 lru_cache ⇒ 必须清缓存，否则 setenv 不生效（假绿）
+    getSettings.cache_clear()
 
     assert (await client.get(f"{_PAGES}/{pageId}/rule")).status_code == 403
     assert (await client.get(f"{_PAGES}/{pageId}/workflow")).status_code == 403

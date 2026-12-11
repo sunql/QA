@@ -27,6 +27,7 @@ from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import getSettings
 from app.domain.exceptions import LlmClientError
 from app.domain.models import LlmConfig
 from app.domain.wiki_learning_models import KnowledgeConflict, WikiTokenUsage
@@ -574,6 +575,8 @@ async def test_conflict_routes_require_auth(
 ) -> None:
     """关掉 stub auth（模拟生产）→ 未认证的检测/处置必须 403。"""
     monkeypatch.setenv("AUTH_STUB_ENABLED", "0")
+    # ⚠️ getSettings() 是 lru_cache ⇒ 必须清缓存，否则 setenv 不生效（假绿）
+    getSettings.cache_clear()
 
     assert (
         await client.post(f"{_PAGES}/ANY/conflicts/detect", json={})

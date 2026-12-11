@@ -16,6 +16,8 @@ from decimal import Decimal
 
 import pytest
 
+from app.config import getSettings
+
 ADMIN_HEADERS = {"X-User-Id": "test-admin", "X-User-Roles": "admin"}
 
 
@@ -94,6 +96,9 @@ class TestKpiCatalogSearchApi:
     ) -> None:
         """关掉 stub auth（模拟生产）→ 未认证的搜索 403（同 wiki requires_auth 惯例）。"""
         monkeypatch.setenv("AUTH_STUB_ENABLED", "0")
+        # ⚠️ getSettings() 是 lru_cache：client fixture 已把 settings 灌满缓存
+        # ⇒ 不清缓存的话 setenv 完全不生效，匿名请求仍 200（鉴权断言假绿）。
+        getSettings.cache_clear()
         resp = await client.get("/api/v1/kpi-catalog/search?q=准时")
         assert resp.status_code in (401, 403)
 

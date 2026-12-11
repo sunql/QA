@@ -150,9 +150,12 @@ class AgentOrchestrationRun(Base, TimestampMixin):
             name="ck_agent_orchestration_run_status",
         ),
         CheckConstraint(
+            # ⚠️ 必须与迁移 0204 逐字一致（含 IDENTITY_UNRESTORABLE——0202 引入
+            # 该暂停码时漏了约束，导致 runner 写暂停态触发 CheckViolation ⇒
+            # run 卡 RUNNING ⇒ 租约过期重试 ⇒ 无限崩溃循环）
             "pause_code IN ('NEEDS_INPUT','AMBIGUOUS','PERMISSION_DENIED',"
             "'BUDGET_EXHAUSTED','TOOL_FAILED','PLANNER_OUTPUT_INVALID',"
-            "'AGENT_UNAVAILABLE','INFRASTRUCTURE_ERROR')",
+            "'AGENT_UNAVAILABLE','INFRASTRUCTURE_ERROR','IDENTITY_UNRESTORABLE')",
             name="ck_agent_orchestration_run_pause_code",
         ),
         CheckConstraint(

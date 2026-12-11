@@ -479,7 +479,10 @@ class TestStreamingPipeline:
         tokenContents = [d["content"] for t, d in events if t == EVENT_TOKEN]
         assert tokenContents == ["查询完成，"]
         assert types[-1] == EVENT_ERROR
-        assert "中断" in events[-1][1]["error"]
+        # ⚠️ 2026-12-11：用户可见文案已统一收敛到 MSG_LLM_GENERIC（不泄漏内部
+        # 细节，见 error_classification.py 的 ErrorType→文案映射）；"中断"这一
+        # 具体成因改由 errorType 表达（下一行）。
+        assert events[-1][1]["error"] == "AI 服务异常，请稍后重试"
         assert events[-1][1]["errorType"] == "llm"  # 4-1：回答流中断属 LLM 失败
         assert len(session.added) == 2  # 4-4：出错轮也持久化消息
         # 已产出 token 后中断：不降级，但记一条失败标记审计行（answer_stream_failed）
@@ -602,7 +605,8 @@ class TestStreamingPipeline:
         session = _FakeSession()
         events = await _collect(service, _dto("各供应商的收货数量汇总"), session=session)
         assert events[-1][0] == EVENT_ERROR
-        assert "超时" in events[-1][1]["error"]
+        # 同上一处：超时也收敛为通用文案，成因由 errorType 表达
+        assert events[-1][1]["error"] == "AI 服务异常，请稍后重试"
         assert events[-1][1]["errorType"] == "llm"  # 4-1：块间超时即 LLM 挂起
         # 主模型未产出 token 时超时 → 与 LlmClientError 同等降级；无备选则上抛为 error 事件
         assert llm.streamCalls == 1

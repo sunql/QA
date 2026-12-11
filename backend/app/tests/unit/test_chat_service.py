@@ -12,6 +12,7 @@ integration/test_chat_service_state.py（【迁移：真实 PG】第三批）。
 from __future__ import annotations
 
 import asyncio
+import html
 import logging
 from decimal import Decimal
 from types import SimpleNamespace
@@ -177,6 +178,17 @@ class _FakeSession:
 
     async def refresh(self, entity: object) -> None:
         pass
+
+    def begin_nested(self):
+        """嵌套事务（savepoint）。
+
+        2026-12-11（P0-06 17 红普查）：流式落库路径改用 ``session.begin_nested()``
+        做 savepoint 隔离 ⇒ 假会话必须支持，否则整个流式用例报 AttributeError
+        而非测出行为差异。这里返回一个空上下文管理器（无实际回滚语义）。
+        """
+        import contextlib
+
+        return contextlib.nullcontext()
 
 
 class _FakeDatasourceService:
@@ -1055,7 +1067,8 @@ class TestChatService:
         classes = self._classes(1, 2)
         ontology = _FakeOntologyService(classes, searchHits=[SimpleNamespace(id=2)])
         service, _, _, _ = _buildService(ontology=ontology)
-        with caplog.at_level(logging.INFO, logger="app.services.chat_service"):
+        # 该日志点已随召回逻辑迁到 chat_recall（2026-11 拆分），故不限定 logger
+        with caplog.at_level(logging.INFO):
             result, recall = await service._selectRelevantClasses(_FakeSession(), "收货数量", classes)
         assert [c.id for c in result] == [2]
         assert "本体类裁剪完成 pruned=1 total=2 hits=1" in caplog.text
@@ -1762,7 +1775,10 @@ class TestBuildAnswerPrompt:
             [],
         )
         assert "查询结果" in prompt
-        assert "\"total\": 0" in prompt
+        # ⚠️ 2026-12-11（P0-06 17 红普查）：data_summary 走 wrapUntrusted ⇒
+        # sanitizeForLlmPrompt 会把引号转义为 &quot;（**有意的** prompt 注入防御）。
+        # 断言前先还原实体，钉住"JSON 语义在、只是被转义"这个契约。
+        assert "\"total\": 0" in html.unescape(prompt)
         assert "未命中" in prompt
         assert "可能" in prompt
 
@@ -1786,6 +1802,8 @@ class TestBuildAnswerPrompt:
         prompt = ChatService._buildAnswerPrompt(
             "问题", "SELECT *", [{"供应商": "A", "数量": 1}, {"供应商": "B", "数量": 2}],
         )
+        # data_summary 经 wrapUntrusted 转义（防注入）⇒ 解析前先还原实体
+        prompt = html.unescape(prompt)
         # 摘要段以 `查询结果摘要（共` 开头
         assert "查询结果摘要（共 2 行）" in prompt
         # 摘要 JSON 段含 total / columns / column_types —— 用 raw_decode 处理嵌套 {}
@@ -1803,6 +1821,7 @@ class TestBuildAnswerPrompt:
             "问题", "SELECT *",
             [{"数量": 10}, {"数量": 20}, {"数量": 30}],
         )
+        prompt = html.unescape(prompt)  # data_summary 经 wrapUntrusted 转义
         braceIdx = prompt.index("{", prompt.index("查询结果摘要（共"))
         summaryObj, _ = json.JSONDecoder().raw_decode(prompt[braceIdx:])
         stats = summaryObj["numeric_stats"]["数量"]
@@ -1838,6 +1857,7 @@ class TestBuildAnswerPrompt:
             "问题", "SELECT *", rows,
         )
         assert "数据已截断" not in prompt
+        prompt = html.unescape(prompt)  # data_summary 经 wrapUntrusted 转义
         # 摘要必须含全部 27 行（不是 5 + 5）
         braceIdx = prompt.index("{", prompt.index("查询结果摘要（共"))
         summaryObj, _ = json.JSONDecoder().raw_decode(prompt[braceIdx:])

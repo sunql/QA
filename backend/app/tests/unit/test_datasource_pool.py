@@ -334,9 +334,11 @@ class TestOracleAdapterExecute:
         sql = "SELECT t.2025采购量 FROM (SELECT SUM(QTY) AS 2025采购量 FROM T) t"
         await adapter.execute_read_only(sql)
         # 库侧只读兜底（fix-sql-guard-db-side-readonly 批）：第一步先
-        # ALTER SESSION SET READ ONLY（Oracle 12c+ 会话级只读），再原 SQL。
+        # SET TRANSACTION READ ONLY（**事务级**只读）——2026-11 `ee70bf1d` 有意从
+        # `ALTER SESSION SET READ ONLY` 切换：受限 instance 上会话级只读会抛
+        # ORA-02248（invalid option）；事务级只读随事务结束释放，语义更窄也更安全。
         assert conn.executed == [
-            "ALTER SESSION SET READ ONLY",
+            "SET TRANSACTION READ ONLY",
             'SELECT t."2025采购量" FROM (SELECT SUM(QTY) AS "2025采购量" FROM T) t',
         ]
 
@@ -355,9 +357,10 @@ class TestOracleAdapterExecute:
             "WHERE ROWNUM <= 10"
         )
         await adapter.execute_read_only(sql)
-        # 库侧只读兜底（fix-sql-guard-db-side-readonly 批）：前置 ALTER SESSION SET READ ONLY
+        # 库侧只读兜底（fix-sql-guard-db-side-readonly 批）：前置 SET TRANSACTION READ ONLY
+        # （2026-11 ee70bf1d 由会话级改为事务级，见上一用例注释）
         assert conn.executed == [
-            "ALTER SESSION SET READ ONLY",
+            "SET TRANSACTION READ ONLY",
             "SELECT * FROM (SELECT ITMREF_0, SUM(QTYUOM_0) AS TOTAL_QTY_2025 "
             "FROM ZJTH.PORDERQ GROUP BY ITMREF_0 ORDER BY TOTAL_QTY_2025 DESC NULLS LAST) "
             "WHERE ROWNUM <= 10",

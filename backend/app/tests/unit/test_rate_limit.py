@@ -13,13 +13,18 @@ from __future__ import annotations
 import os
 
 import pytest
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from httpx import ASGITransport, AsyncClient
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 
 from app.config import getSettings
-from app.infrastructure.rate_limit import limiter, rateLimitExceededHandler
+from app.infrastructure.rate_limit import (
+    enforceRouteLimit,
+    limiter,
+    rateLimitDep,
+    rateLimitExceededHandler,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -42,12 +47,33 @@ def _rateLimitedApp(limit: str) -> FastAPI:
     app.add_exception_handler(RateLimitExceeded, rateLimitExceededHandler)
     app.add_middleware(SlowAPIMiddleware)
 
-    @app.get("/probe")
-    @limiter.limit(limit)
+    # ⚠️ 2026-12-11（P0-06 17 红普查）：slowapi 0.1.10 的 ``@limiter.limit`` 装饰器
+    # wrapper 在 endpoint 返回后**无条件**求值 ``request.state.view_rate_limit``
+    # 作为 ``_inject_headers`` 的实参（即使 headers_enabled=False / _auto_check=False）。
+    # 本仓 ``_auto_check=False`` ⇒ 该属性从不被 slowapi 设置。
+    # **生产不受影响**：生产每个 @limiter.limit 路由都同时挂了 ``rateLimitDep``，
+    # 它会在 endpoint 之前兜底设置该属性（见 rate_limit.rateLimitDep）。
+    # 这里的探针应用是裸的（无依赖），故用极轻 middleware 复现同一前置条件，
+    # 让本套件聚焦「限流行为」而不是 slowapi 内部 state 管理。
+    @app.middleware("http")
+    async def _seedViewRateLimit(request, call_next):
+        if not hasattr(request.state, "view_rate_limit"):
+            request.state.view_rate_limit = None
+        return await call_next(request)
+
+    # ⚠️ 2026-12-11：本仓 limiter._auto_check=False（见 rate_limit.py 注释）⇒
+    # slowapi 的装饰器/中间件自检**全部跳过**；唯一执行路径是 rateLimitDep。
+    # 因此探针路由必须挂上它（与生产 75 个路由同款），否则本套件测不到任何限流。
+    # 路由级限额用**生产的真实形态** enforceRouteLimit（端点内显式执行）：
+    # `@limiter.limit` 把限额登记在 `module.func` 键上，而本仓唯一执行路径
+    # rateLimitDep 按 URL 路径查 `_route_limits` ⇒ 装饰器限额**永远命不中**
+    # （见 rate_limit.enforceRouteLimit docstring 的「键空间错配」）。
+    @app.get("/probe", dependencies=[Depends(rateLimitDep)])
     async def probe(request: Request) -> dict:
+        enforceRouteLimit(request, limit, "probe")
         return {"ok": True}
 
-    @app.get("/plain")
+    @app.get("/plain", dependencies=[Depends(rateLimitDep)])
     async def plain() -> dict:
         return {"ok": True}
 

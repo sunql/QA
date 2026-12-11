@@ -230,6 +230,16 @@ async def rateLimitDep(
     # None 时 _extract_user_key 返回 "anonymous"
     request.state.user = _user
 
+    # ⚠️ **必须兜底设置 view_rate_limit**（2026-12-11，P0-06 17 红普查发现）：
+    # slowapi 0.1.10 的 ``@limiter.limit`` 装饰器 wrapper 在 endpoint 返回后
+    # **无条件**求值 ``request.state.view_rate_limit`` 作为 ``_inject_headers``
+    # 的实参（即使 ``headers_enabled=False``，参数求值发生在短路判断之前）
+    # ⇒ KeyError ⇒ 500。本仓 ``_auto_check=False``（见下方）⇒ slowapi 内部
+    # 从不设置该属性 ⇒ 凡挂了 ``@limiter.limit`` 的路由在**未超限**时全部 500。
+    # 这里在显式检查路径上兜底（None 对 ``_inject_headers`` 是安全的短路值）。
+    if not hasattr(request.state, "view_rate_limit"):
+        request.state.view_rate_limit = None
+
     if not limiter.enabled:
         return
     try:

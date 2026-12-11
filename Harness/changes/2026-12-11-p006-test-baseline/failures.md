@@ -95,7 +95,33 @@ KPI 缓存、LLM 工具调用）**至今零回归保护**，而本次 D1/D2 两�
 - 或者：判定成本高于收益时，**明确记录「这 10 个文件已废弃」**并删除（避免
   "看起来有测试、实际没人跑"的假象）。二者都比现状好。
 
-## 4. B-1 / B-2 / B-3（待 integration 名单 + T2/T3/T4）
+## 4. B-1 / B-2 / B-3（integration 普查结论）
+
+**普查方法**：backend/app/tests/integration 按 `ci_shard` 路径哈希分 4 片，
+每片一个独立测试库 `qa_metadata_test_p006s{0..3}`（已迁移到 0204）。
+⚠️ 两处**方法论纠错**（见 §5-5、§5-6）：只设 `TEST_DATABASE_URL` 不设
+`DATABASE_URL` 会让依赖 app 会话工厂 / alembic 链的用例指向 dev 库 ⇒ 伪失败；
+4 片并行会**抢同一个 Milvus** ⇒ 5 分钟超时崩溃。
+
+### 已确认的真实失败（用正确 env 复跑逐条验证）
+
+| 类别 | 文件 | 数量 | 现象 | 处置 |
+|---|---|---|---|---|
+| **B-2**（假定空表 vs seed 5 类 ERP） | `test_knowledge_compiler_reconcile.py` | 3 | `reconcile 不得改动 PG 业务数据 assert 6 == 1`（期望 1 实得 6 = 5 个 seed ERP 类 + 1） | **T3**：改相对断言（记基线行数比差值），不是清库 |
+| **B-3**（Milvus 向量残留） | `test_ontology_reconcile_sync.py` | 8 | `assert 7 == 2` / `assert 5 == 0` —— 与 11-19 归因的**数字逐字吻合**（种子 5 + 自建 2） | **T4**：独立 collection 命名空间 + setup 只清自己前缀 |
+| **B-1**（模型/召回降级连锁） | `test_multistep_global_filter.py` | 3 | `服务内部错误` + `assert 'query' == 'multi_step'`（多步降级成单查） | **T2**：mock/真实分离 |
+| **陈旧夹具**（schema 约束演进） | `test_chat_l1_routing.py`、`test_evidence_metric_result.py` | 6 | `NotNullViolationError: null value in column "business_object.header_class_id"` —— 该列现已 NOT NULL，测试造数据不带它 | 修夹具（补 header_class_id） |
+| **伪失败**（普查 harness 缺 `DATABASE_URL`） | `test_alembic_0098/0099/0102/0104/0132`、`test_backfill_kpi_id_mapping.py` | ~10 | 复跑（两个 env 都指测试库）**全部通过** | 已排除，不修 |
+| **并行争用**（4 片共用 Milvus） | shard0 / shard2 | — | 5 分钟 pytest 超时取证栈落在 `pymilvus wait_for_creating_index` | 普查方法论：**Milvus 相关用例必须串行** |
+
+### 待 T2 定位的 B-1 影响面
+
+`embeddingClient` 只在 5 个测试文件里出现（`app/tests/_orchestration_support.py`、
+`test_embedding_provider_factory.py`、`app/tests/integration/conftest.py`、
+`test_agent_orchestration_acceptance.py`、`test_semantic_release_api.py`）⇒
+多数已在 conftest 统一 mock；真正连端点的集中在**多步/召回链路**那几个。
+
+## 4.1 补充：并行争用的教训（写入 T4 的验收）
 
 - **B-1**：本地 embedding（11434）/ oMLX（507）不在线 ⇒ 依赖向量化的用例报
   「Embedding 调用失败: Connection error」⇒ 召回走降级路径 ⇒ 断言连锁失败。
@@ -118,3 +144,9 @@ KPI 缓存、LLM 工具调用）**至今零回归保护**，而本次 D1/D2 两�
    pytest，与后续测试抢同一个 TRUNCATE 库 ⇒ 假失败。⇒ 派发长跑任务要记录 PID，
    回收时先杀孤儿。
 4. **全量普查不要与其它测试并发**（TRUNCATE 争用）。
+5. **隔离库要同时设 `TEST_DATABASE_URL` 和 `DATABASE_URL`**：只设前者时，
+   依赖 app 会话工厂 / alembic 链 / backfill 脚本的用例会指向 dev 库 ⇒ 伪失败
+   （本次误判了约 10 个）。CI 侧两者都设，本地普查必须照抄。
+6. **Milvus 相关用例不能并行**：Milvus 是全局共享资源（collection 不按测试库隔离），
+   4 片并行 ⇒ 建索引互等 ⇒ 5 分钟超时崩溃（shard0/shard2 复现）。⇒ Milvus 用例
+   必须串行，或先做命名空间隔离（T4）才谈并行。

@@ -101,7 +101,13 @@ def _sqliteUsageInFile(path: Path) -> list[str]:
                         f"{relPath}:{node.lineno}: {root}.{func.attr}(…) 调用"
                     )
             # ③ `create_engine("sqlite://…")` —— 传 sqlite DSN 给建库函数
-            if _isEngineFactory(_rootName(func)):
+            #    限定名（`sqlalchemy.create_engine(...)`）时**属性名**才是函数名
+            #    ⇒ 根名与属性名都要判（`sqlalchemy.create_engine` 的根名是
+            #    "sqlalchemy"，判根名会漏）。
+            factoryNames = [_rootName(func)]
+            if isinstance(func, ast.Attribute):
+                factoryNames.append(func.attr)
+            if any(_isEngineFactory(name) for name in factoryNames if name):
                 for arg in node.args:
                     if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
                         if _isSqliteDsn(arg.value):
@@ -175,6 +181,11 @@ def test_scanner_detects_real_sqlite_usage(tmp_path: Path) -> None:
             "\n"
             "buildSessionFactory('sqlite:///x.db')\n"
         ),
+        # ⚠️ 限定名调用（`sqlalchemy.create_engine`）⇒ 根名是模块名
+        "bad_qualified.py": (
+            "import sqlalchemy\n"
+            "sqlalchemy.create_engine('sqlite:///:memory:')\n"
+        ),
         "ok_docstring.py": '"""禁止 sqlite 内存库：真实 PG only。"""\n',
         "ok_negative.py": (
             "def test_rejects():\n"
@@ -203,8 +214,9 @@ def test_scanner_detects_real_sqlite_usage(tmp_path: Path) -> None:
         "bad_engine.py",
         "bad_async_engine.py",
         "bad_session_factory.py",
+        "bad_qualified.py",
     }, findings
-    assert len(findings) >= 5, findings
+    assert len(findings) >= 6, findings
 
 
 if __name__ == "__main__":

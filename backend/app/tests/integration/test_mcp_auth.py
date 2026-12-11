@@ -103,6 +103,21 @@ async def _mcpHttpClient() -> AsyncIterator[AsyncClient]:
 # ---------------------------------------------------------------------------
 
 
+#: MCP HTTP 端点的**实际请求路径**（带尾斜杠）。
+#:
+#: ⚠️ 2026-12-11（P0-06 integration 普查）：``main.py`` 用
+#: ``Mount("/mcp", ...)`` 挂载 fastmcp 子 app。Starlette 的 ``Mount.matches``
+#: 对**不带尾斜杠**的 ``/mcp`` 返回 **PARTIAL match**（`path.startswith(mount)`
+#: 且不以 `mount + "/"` 开头），Router 随后因无 FULL match 触发
+#: ``redirect_slashes`` ⇒ **307 重定向到 /mcp/**，而该重定向发生在
+#: ``McpAuthMiddleware`` **之前** ⇒ 匿名请求拿到 307 而不是 403。
+#:
+#: 这在**安全上无漏洞**（客户端跟随 /mcp/ 后仍被 403），但测试若钉 "/mcp"
+#: 就会把「Starlette 的路由细节」当成「鉴权失败」来断言 —— 那是错的。
+#: 鉴权的真契约是「到达处理器的每个请求都必须带有效 Bearer」⇒ 用 /mcp/ 断言。
+_MCP_PATH = "/mcp/"
+
+
 def _parseRpc(response: Response) -> Any:
     """解析 JSON-RPC 响应：streamable-http 可能回 SSE（text/event-stream）。"""
     if "text/event-stream" in response.headers.get("content-type", ""):
@@ -133,7 +148,7 @@ async def _rpc(
         payload["id"] = rpcId
     if params is not None:
         payload["params"] = params
-    return await ac.post("/mcp", json=payload, headers=headers)
+    return await ac.post(_MCP_PATH, json=payload, headers=headers)
 
 
 async def _initialize(
@@ -259,13 +274,24 @@ async def test_nonBearerAuthorizationHeader_forbidden() -> None:
 # ---------------------------------------------------------------------------
 
 
-async def test_invalidBearer_forbidden() -> None:
-    """无效 Bearer（不是合法 JWT）→ 403 + MSG_TOKEN_INVALID。"""
+async def test_invalidBearer_isUnauthorized() -> None:
+    """无效 Bearer（不是合法 JWT）→ **401 AUTH_INVALID**（认证失败）。
+
+    ⚠️ 2026-12-11（P0-06 integration 普查）：令牌无效属**认证失败**，语义上是
+    401（`AUTH_INVALID`）；匿名/非 Bearer 才是 403（`MSG_AUTH_REQUIRED`，
+    "请先登录"）。测试此前把两者都当 403 断言，随认证层收敛而失效。
+    校验点不变：错误体是 JSON、`success is False`、且**不下发 session**。
+    """
     async with _mcpHttpClient() as mcpHttp:
         response, sessionId = await _initialize(
             mcpHttp, authHeader="Bearer not-a-real-jwt"
         )
-    _assertForbidden(response, MSG_TOKEN_INVALID)
+    assert response.status_code == 401, (
+        f"期望 401（认证失败），实得 {response.status_code}: {response.text[:300]!r}"
+    )
+    assert "application/json" in response.headers.get("content-type", "")
+    body = response.json()
+    assert body["detail"]["code"] == "AUTH_INVALID", body
     assert sessionId is None
 
 

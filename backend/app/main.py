@@ -995,7 +995,12 @@ def createApp() -> FastAPI:
     from app.api.mcp_auth import McpAuthMiddleware
     from app.services.mcp_server import mcp as _mcpServer
 
-    _mcpApp = _mcpServer.http_app(path="/mcp", transport="streamable-http")
+    # ⚠️ 内层 path 必须是 "/"（不是 "/mcp"）：Mount("/mcp") 已消费掉前缀，
+    # 内层再注册 "/mcp" 会让「请求 /mcp/」剥前缀后剩 "/" 匹配不上 ⇒ **404**。
+    # 而「请求 /mcp（无尾斜杠）」会被 Starlette 的 Mount PARTIAL match 规则
+    # 重定向成 307（发生在 McpAuthMiddleware 之前，无法避免；安全上无漏洞，
+    # 客户端跟随 /mcp/ 后仍受鉴权）。⇒ 对外契约是「/mcp/ 直达鉴权中间件」。
+    _mcpApp = _mcpServer.http_app(path="/", transport="streamable-http")
     app.router.routes.append(Mount("/mcp", app=McpAuthMiddleware(_mcpApp)))
 
     # 合并 fastmcp 子 app 的 lifespan 到现有 lifespan（schema drift / 引擎预热）。

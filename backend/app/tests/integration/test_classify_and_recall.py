@@ -138,6 +138,12 @@ def _datasource() -> DataSource:
     )
 
 
+# 会话状态的三元 scope（userId, datasourceId, sessionId）里的 userId。
+# 写侧无 userId ⇒ is_stub=True ⇒ 读侧排除 ⇒ 上一轮状态读不回来（见
+# test_reclassify_with_prior_state 的注释）。
+_TEST_USER_ID = 7
+
+
 def _dto(question: str) -> ChatRequest:
     return ChatRequest(sessionId="a7-session", question=question, datasourceId=1)
 
@@ -229,6 +235,7 @@ class TestClassifyAndRecallIntegration:
         classified = await service.classifyAndRecall(
             dbSession, "按数量降序排序",
             sessionId="a7-prior", needRecall=False,
+            userId=_TEST_USER_ID,
         )
         assert classified.intentResult.intent is IntentType.REFINE
         assert classified.state is not None
@@ -244,6 +251,11 @@ async def service_saveState(session) -> None:
         "a7-prior",
         question="各供应商的收货数量汇总",
         plan=None, sql=None, resultColumns=[],
+        # ⚠️ 必须带 userId：`_saveQueryState` 在 userId 为空时写 is_stub=True，
+        # 而 `_loadQueryState` 无条件排除 stub 行 ⇒ 读回 None ⇒ 重分类退化成
+        # 普通 QUERY，本用例的 REFINE 断言永远不成立（S4 根因，
+        # 与 test_chat_follow_up_cascade 同源）。
+        userId=_TEST_USER_ID,
     )
     # 验证建好（防止无 DB 时悬空）
     from sqlalchemy import select

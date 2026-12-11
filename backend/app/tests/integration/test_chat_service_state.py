@@ -907,9 +907,13 @@ class TestQueryState:
             "解析为查询计划" not in m[0][1] and "生成 SQL 时必须" not in m[0][1]
             for m in llm.calls
         )
-        # 执行的 SQL 被直接改写（追加 ORDER BY；P1-1 sqlglot AST 化后
-        # ASC 默认带 NULLS LAST，与 DESC 的 _inject_nulls_last 行为一致）
-        assert adapter.executedSql == "SELECT NAME, SUM(QTY) FROM PRECEIPT GROUP BY NAME ORDER BY QTY ASC NULLS LAST"
+        # 执行的 SQL 被直接改写（追加 ORDER BY）。
+        # ⚠️ Oracle/PG 的 ASC **默认即 NULLS LAST** ⇒ 显式 NULLS 子句与方言
+        # 默认一致时按 sqlglot 惯例省略（`nl2sql_refine._nullsFirst`：显式设
+        # 方言默认值 ⇒ 序列化时不输出 NULLS 子句）。这是 2026-10-30 方言化
+        # 改写（`a1c0004d`）引入的**有意**行为；本断言原写在 2026-10-17
+        # （方言化之前），故期望值已陈旧。
+        assert adapter.executedSql == "SELECT NAME, SUM(QTY) FROM PRECEIPT GROUP BY NAME ORDER BY QTY ASC"
         # SQL 阶段零 LLM 消耗：usage 仅 chart + answer，tokensUsed 为 2 次调用 × 15
         assert [r["purpose"] for r in tokenUsage.records] == ["chart", "answer"]
         assert response.tokensUsed == 30

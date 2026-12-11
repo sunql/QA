@@ -634,6 +634,14 @@ async def test_worker_pipeline_persists_xlsx_graphic_evidence(
             )
         ).scalars().all()
     assert len(rows) == 1
-    assert rows[0].media_key == fakeMinio.putCalls[0]["objectName"]
+    # ⚠️ 不能用 `putCalls[0]`：批 5b 解析产物落地后，上传/解析链路还会写
+    # manifest.json / parse.json，媒体对象**不再**是第一次写入
+    # （2026-12-11 integration 普查实证）。按对象名前缀挑出媒体那一次。
+    mediaCalls = [
+        c for c in fakeMinio.putCalls
+        if str(c["objectName"]).startswith("media/")
+    ]
+    assert len(mediaCalls) == 1, f"媒体对象应只写一次：{fakeMinio.putCalls}"
+    assert rows[0].media_key == mediaCalls[0]["objectName"]
     assert rows[0].source_type == "native_xlsx"
     assert rows[0].page_coords["page"] == 1

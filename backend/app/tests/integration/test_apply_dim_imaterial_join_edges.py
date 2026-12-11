@@ -18,7 +18,7 @@ import pytest
 
 import app.services.ontology_service as ontology_service_module
 from app.dependencies import CurrentUser
-from app.domain.models import OntologyClass, OntologyJoin, OntologyProperty
+from app.domain.models import IdMapping, OntologyClass, OntologyJoin, OntologyProperty
 from app.services.acl_service import ADMIN_ROLE
 from app.services.ontology_service import OntologyService
 from scripts.apply_dim_imaterial_join_edges import (
@@ -85,6 +85,16 @@ async def _seedClasses(session, *, omit: str | None = None) -> dict[str, int]:
                 )
             )
         ids[name] = cls.id
+        # M0 Unified ID：`createJoin` 入图前经 id_mapping 解析 unified_id，
+        # 解析不到就**静默跳过** linkClassJoin。本用例为造数直写 ORM（绕过
+        # createClass）⇒ 必须补映射，否则 fake Neo4j 收不到边。
+        session.add(
+            IdMapping(
+                unified_id=f"obj:CLASS:{cls.id}",
+                business_object="CLASS",
+                external_id=str(cls.id),
+            )
+        )
     await session.commit()
     return ids
 
@@ -108,9 +118,13 @@ class TestApplyDimImaterialJoinEdges:
         assert summary["missing"] == []
         keys = await _joinKeys(dbSession)
         for e in EDGES:
+            # ⚠️ 源列**逐边取**：EDGES 里 DWD_PURCHASE_ORDER_DTL /
+            # DWD_GOODS_RECEIPT_DTL 用 ITEM_COLUMN，其余用 MATERIAL_COLUMN
+            # （同一语义、不同物理列名）。写死 MATERIAL_COLUMN 会让这两条边
+            # 永远对不上（2026-12-11 integration 普查实证）。
             assert (
                 ids[e["sourceClass"]],
-                (MATERIAL_COLUMN,),
+                (e["sourceColumn"],),
                 ids[e["targetClass"]],
                 (DIM_CODE_COLUMN,),
             ) in keys

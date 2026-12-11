@@ -134,13 +134,31 @@ async def test_l1_feature_calc_path_records_evidence(
         DataSource,
         FeatureDefinition,
         KpiCatalog,
+        OntologyClass,
     )
     from app.services.chat_service import ChatService
 
     sqlText = "SELECT 42 AS total"
 
     # Arrange：business_object / data_source / feature_definition / kpi_catalog
-    dbSession.add(BusinessObject(code="BO_HOOK", name="钩子测试对象"))
+    # 0133 起 business_object.header_class_id NOT NULL + 唯一索引 ⇒ 必须给
+    # 一个**测试自有**的 header 类（不能复用 conftest 补种的 Supplier/Receipt
+    # 等 ⇒ 会撞 uq_business_object_header_class），也不能放宽 DB 约束。
+    headerClass = OntologyClass(
+        class_name="EvidenceHookHeader",
+        source_table="t_evidence_hook_header",
+        created_by="test",
+    )
+    dbSession.add(headerClass)
+    await dbSession.flush()
+    dbSession.add(
+        BusinessObject(
+            code="BO_HOOK",
+            name="钩子测试对象",
+            header_class_id=headerClass.id,
+            primary_domain_id="PROCUREMENT",
+        )
+    )
     ds = DataSource(
         name="evidence-hook-self",
         type="POSTGRESQL",

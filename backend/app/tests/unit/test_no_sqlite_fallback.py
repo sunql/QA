@@ -41,22 +41,23 @@ _BACKEND_ROOT = Path(__file__).resolve().parents[3]  # backend/
 #: 会被判成「sqlite 模块被导入」的模块名。
 _SQLITE_MODULES = frozenset({"sqlite3", "aiosqlite", "pysqlite3"})
 
-#: 会**建库**的调用名（传 sqlite:// DSN 给它们 ⇒ 真违规）。
-_ENGINE_FACTORIES = frozenset({
-    "create_engine",
-    "create_async_engine",
-    "create_engine_from_config",
-    "create_async_engine_from_config",
-    "engine_from_config",
-    "engine_from_config_async",
-    "make_engine",
-    "make_async_engine",
-    "sessionmaker",
-    "async_sessionmaker",
-    "create_session_factory",
-    "build_session_factory",
-    "connect",
-})
+#: 会**建库**的调用名特征（传 sqlite:// DSN 给它们 ⇒ 真违规）。
+#:
+#: 用**模式**而不是穷举名字：本仓的建库入口既有 snake_case
+#: （``create_async_engine``）也有 camelCase（``buildSessionFactory``，
+#: 见 ``scripts/db_snapshot_guard.py``）⇒ 穷举必漏。
+#:
+#: 刻意**不含** ``db`` 之类宽泛片段：``db_snapshot_guard.pgDump(...)`` 这类
+#: 「拿 DSN 传给外部命令」的调用不是建库（而且反向用例正要用它）。
+def _isEngineFactory(name: str) -> bool:
+    """这个函数名看起来是「建库/建会话」的入口吗？"""
+    lowered = name.lower()
+    return (
+        "engine" in lowered
+        or "sessionfactory" in lowered
+        or "sessionmaker" in lowered
+        or lowered.endswith("connect")
+    )
 
 
 def _sqliteUsageInTree(root: Path) -> list[str]:
@@ -100,7 +101,7 @@ def _sqliteUsageInFile(path: Path) -> list[str]:
                         f"{relPath}:{node.lineno}: {root}.{func.attr}(…) 调用"
                     )
             # ③ `create_engine("sqlite://…")` —— 传 sqlite DSN 给建库函数
-            if _rootName(func) in _ENGINE_FACTORIES:
+            if _isEngineFactory(_rootName(func)):
                 for arg in node.args:
                     if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
                         if _isSqliteDsn(arg.value):
@@ -166,11 +167,24 @@ def test_scanner_detects_real_sqlite_usage(tmp_path: Path) -> None:
             "from sqlalchemy.ext.asyncio import create_async_engine\n"
             "create_async_engine('sqlite+aiosqlite:///:memory:')\n"
         ),
+        # ⚠️ 本仓自己的 camelCase 建库入口（scripts/db_snapshot_guard.buildSessionFactory）
+        # ⇒ 穷举函数名必漏 ⇒ 判据必须是**模式**
+        "bad_session_factory.py": (
+            "def buildSessionFactory(databaseUrl: str):\n"
+            "    return create_async_engine(databaseUrl)\n"
+            "\n"
+            "buildSessionFactory('sqlite:///x.db')\n"
+        ),
         "ok_docstring.py": '"""禁止 sqlite 内存库：真实 PG only。"""\n',
         "ok_negative.py": (
             "def test_rejects():\n"
             "    with pytest.raises(SystemExit):\n"
             "        pg_dump('sqlite:///x.db', 't', path)\n"
+        ),
+        # ⚠️ 「拿 DSN 传给外部命令」不是建库 ⇒ 不该被误伤
+        "ok_pg_dump_module.py": (
+            "import db_snapshot_guard\n"
+            "db_snapshot_guard.pgDump('sqlite:///x.db', 't', path)\n"
         ),
         "ok_other_import.py": "import json\n",
         "ok_other_dsn.py": (
@@ -188,8 +202,9 @@ def test_scanner_detects_real_sqlite_usage(tmp_path: Path) -> None:
         "bad_connect.py",
         "bad_engine.py",
         "bad_async_engine.py",
+        "bad_session_factory.py",
     }, findings
-    assert len(findings) >= 4, findings
+    assert len(findings) >= 5, findings
 
 
 if __name__ == "__main__":

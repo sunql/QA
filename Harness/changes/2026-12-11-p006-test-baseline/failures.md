@@ -444,3 +444,73 @@ PR 侧 unit shard3 真的跑了 ⇒ 有 20 条失败 ⇒ 「净新增 20」⇒ �
 
 ⇒ 切 `absolute` 之前必须有一轮**所有分片都跑完**（无 cancelled）的 CI run 作为
 证据。本地全绿 ≠ CI 全绿（CI 有 MinIO / SECRET_KEY / Python 3.13 等环境差异）。
+
+## 11. 自审：改动有没有削弱守卫 / 掩盖真缺陷（2026-12-12）
+
+评审 agent 撞 429（额度上限）⇒ 自审四个风险点。**结论：发现并修掉了 3 处
+「改窄了覆盖面但没补配套」的缺口**。
+
+### 11.1 CHECK 约束守卫收窄 ⇒ 补表级配套守卫
+
+**问题**：把 `_readDbConstraints` 改成「只比对 ORM 建模了的表」后，**无 ORM 模型的
+表**这一类漂移就从守卫视野里消失了 —— 而这类表的真正风险是 alembic 提议
+**DROP 整张表**（实测 `alembic check` 报 `remove_table`），不是 DROP 某个约束。
+
+**且本仓的 `alembic check` 不是 CI 闸门**（还报着别的差异：remove_fk /
+modify_nullable / …）⇒ 表级漂移**没有别的自动化防线** ⇒ 「移出视野」=
+「没人管」。
+
+**补法**（`5579f29d`）：同文件加配套守卫
+`test_every_db_table_has_an_orm_model_or_is_explicitly_exempt` ——
+DB 每张表都要有 ORM 模型，或在显式豁免名单里（`_MIGRATION_LOCAL_TABLES`：
+0158 的 journal —— 迁移自带、降级自删、刻意不建 ORM 模型）；反向也查。
+**变异反证已实测**：真造一张无 ORM 模型的表 ⇒ 守卫转红并报出表名。
+
+### 11.2 sqlite 守卫从穷举函数名改模式判定（两处漏判）
+
+**问题**：初版用穷举函数名列表 ⇒ 漏了两种真实形态：
+① **本仓自己的 camelCase 建库入口**（`scripts/db_snapshot_guard.buildSessionFactory`
+   —— 仓内命名约定是 camelCase，穷举必漏）；
+② **限定名调用**（`sqlalchemy.create_engine(...)` ⇒ 根名是模块名「sqlalchemy」，
+   判根名会漏）。
+
+**补法**（`8751b5af` / `d0a8c422`）：改为**模式判定**（函数名含 engine /
+sessionfactory / sessionmaker / 或以 connect 结尾），且**限定名调用时根名与属性名
+都要判**。配套反证用例各加一个正样本。
+
+⚠️ 刻意**不含** `db` 之类宽泛片段：`db_snapshot_guard.pgDump(...)` 是「拿 DSN
+传给外部命令」而非建库（反向用例正要用它）。
+
+### 11.3 `table_acl_enabled` 的 DTO 改动不影响 ACL 判定
+
+**自审问题**：把 None 读作 False，会不会掩盖「ACL 已开」的真状态？
+
+**核实**：全部 ACL 判定点都**直接读 ORM 属性**，不经过 DTO：
+`app/services/data_access_guard.py:173`、`app/api/v1/data_permission.py:180,211`、
+`app/services/agent_tools_nl2sql.py:173`、
+`app/services/recall_datasource_filter.py:216`。
+DB 侧该列是 `NOT NULL DEFAULT false`（0201）⇒ 库里的行永远不是 NULL。
+⇒ DTO 改动只影响**读 API 的响应组装**，不触碰任何 fail-closed 判定。**无安全回归**。
+
+### 11.4 六处「陈旧期望」逐条核实（改断言而不是改产品）
+
+| 断言 | 核实方式 | 结论 |
+|---|---|---|
+| PauseCode + `IDENTITY_UNRESTORABLE` | `psql` 读 DB CHECK 约束 | DB 有 9 个码，枚举有 9 个 ⇒ 断言缺 1 个，成立 |
+| compose profile 白名单 | `git log -S` | `e047cd74` 建 document-worker、`f3b40053` 加 profile 门控、`fa10adbd` 建 parse-engine ⇒ 三个都是有意新增 |
+| centos overlay + `backend` | `git show af0ccc9a` | 字体 `:ro,z` SELinux relabel ⇒ 有意新增 |
+| `chartSteps` + `tableOption` | `git log -S` | `8913892b`（PDF 导出补「数据表」）⇒ 有意新增 |
+| `business_command.payload_hash` | 迁移 `0160` 的 `op.add_column` | 有意追加；守卫只读 `create_table` ⇒ 漏了追加 |
+| Oracle/PG 的 ASC 不输出 NULLS | 跑 `rewriteOrderBy` | 实测输出 `ORDER BY QTY ASC`（无 NULLS 子句）⇒ 与 `a1c0004d` 的提交说明一致 |
+
+⇒ **六处都是「产品有意变更、断言没跟上」**，改断言正确。
+
+### 11.5 本地全量 integration 跑不完整 ≠ 回归（环境原因）
+
+本地串行跑全量 integration 在 60% 卡住（faulthandler 300s 超时）。定位到
+`test_milvus_document_fields.py`（索引 ~2585）—— **同一文件单独跑 103 秒全绿**。
+⇒ 是**与本地栈共用同一 Milvus** 的 flush 配额争用（本地栈的
+backend / document-worker 也在写同一个 Milvus）⇒ 环境原因，非本次改动引入。
+
+⇒ **本地全量 integration 不是可靠信号**（CI 每分片独占一个 Milvus ⇒ 无争用）；
+本批的验证依据是「改动文件逐个定向跑 + unit shard3 全量 2864 passed」。

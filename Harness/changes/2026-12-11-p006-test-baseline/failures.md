@@ -501,7 +501,7 @@ DB 侧该列是 `NOT NULL DEFAULT false`（0201）⇒ 库里的行永远不是 N
 | centos overlay + `backend` | `git show af0ccc9a` | 字体 `:ro,z` SELinux relabel ⇒ 有意新增 |
 | `chartSteps` + `tableOption` | `git log -S` | `8913892b`（PDF 导出补「数据表」）⇒ 有意新增 |
 | `business_command.payload_hash` | 迁移 `0160` 的 `op.add_column` | 有意追加；守卫只读 `create_table` ⇒ 漏了追加 |
-| Oracle/PG 的 ASC 不输出 NULLS | 跑 `rewriteOrderBy` | 实测输出 `ORDER BY QTY ASC`（无 NULLS 子句）⇒ 与 `a1c0004d` 的提交说明一致 |
+| Oracle/PG 的 ASC 不输出 NULLS | 跑 `rewriteOrderBy` + 查 sqlglot 方言行为 | 实测输出 `ORDER BY QTY ASC`（无 NULLS 子句）⇒ 与 `a1c0004d` 的提交说明一致。**语义等价性也核实过**：Oracle 的 ASC 默认就是 NULLS LAST ⇒ 省略子句与写 `ASC NULLS LAST` 语义相同（sqlglot 30.22.0 对 oracle 方言渲染 `ORDER BY a ASC`，不带 NULLS 子句）⇒ 不是「静默改了排序语义」 |
 
 ⇒ **六处都是「产品有意变更、断言没跟上」**，改断言正确。
 

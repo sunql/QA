@@ -75,6 +75,12 @@ async def test_reconcile_real_pg_empty_diff_zero_writes_audit(
     svc = KnowledgeCompilerService()
     summary = await svc.reconcile(dbSession)
 
+    # ⚠️ 不得写成纯自证（baseline 与被测的 pg_counts 同源于 _countPg）：
+    # 先钉住基线**非空**——否则 _countPg 若退化成恒空 dict，两边都空也能通过，
+    # 「三库一致」的空表假绿就回来了。
+    assert any(count > 0 for count in baseline.values()), (
+        f"测试库基线全为 0 ⇒ _countPg 可能已退化成恒空（自证假绿）：{baseline}"
+    )
     assert summary.pg_counts == baseline
     assert summary.isConsistent is True
     assert summary.warnings == ()

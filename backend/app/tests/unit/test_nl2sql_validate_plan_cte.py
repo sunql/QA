@@ -1,10 +1,11 @@
 """validatePlan CTE formula acceptance tests (Task 2.2 TDD).
 
-Run: pytest backend/tests/unit/test_nl2sql_validate_plan_cte.py -v
+Run: pytest backend/app/tests/unit/test_nl2sql_validate_plan_cte.py -v
 """
 
-import pytest
 from unittest.mock import MagicMock
+
+import pytest
 
 from app.domain.query_plan import Aggregation, QueryPlan
 from app.services.nl2sql_service import Nl2SqlService

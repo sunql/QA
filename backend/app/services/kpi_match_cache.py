@@ -169,10 +169,19 @@ class KpiMatchCache:
         # 别名在 ontology_metric 上（KpiCatalog 没有 metric_alias 列）⇒ 必须外连接。
         # **必须是 outer**：种子/引导 KPI 的 metric_id 为 NULL，内连接会把它们整批
         # 漏出缓存，语义匹配直接瘫痪。
+        # ⚠️ **必须有 ORDER BY**：`_by_keyword` 的插入序 = 行序，而行序直接决定
+        # `findByAnyKeyword` 的**输出序** ⇒ 决定歧义澄清时"首选哪个 KPI"。
+        # 无 ORDER BY 时 PG 返回序是任意的（顺序扫描/index scan/页分裂都可能变）⇒
+        # 同一问题在不同运行/不同机器上可能命中不同的首选 KPI。
+        # 2026-12-11（P0-06 失败面普查）：测试 `test_kpi_match_cache.py` 钉的
+        # "插入序"其实钉的是**实现事故**（PG 恰好按插入序返回），报警点真的会响。
+        # ORDER BY id 把"插入序"变成**契约**（id 随插入序递增，TRUNCATE RESTART
+        # IDENTITY 后依然如此）⇒ 断言从"钉事故"升级为"钉契约"。
         stmt = (
             select(KpiCatalog, OntologyMetric.metric_alias)
             .outerjoin(OntologyMetric, OntologyMetric.id == KpiCatalog.metric_id)
             .where(KpiCatalog.status == KpiStatus.PUBLISHED.value)
+            .order_by(KpiCatalog.id)
         )
         if not _hasPendingKpiChanges(session):
             stmt = stmt.execution_options(populate_existing=True)

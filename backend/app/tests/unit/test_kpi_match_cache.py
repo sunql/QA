@@ -551,3 +551,44 @@ class TestMetricAlias:
 
         cache.onKpiChanged("KPI_P1_EVICT", kpiId=kpi.id)
         assert cache.metricAliasOf("KPI_P1_EVICT") is None
+
+
+# ---------------------------------------------------------------------------
+# warmUp 的收录口径（并入自 2026-09 孤儿测试树 backend/tests/unit/）
+# ---------------------------------------------------------------------------
+
+
+class TestWarmUpScope:
+    """`warmUp` 只收录 PUBLISHED；`getAll` 只回 PUBLISHED 的行。
+
+    这两条断言来自 2026-09 的孤儿测试树 `backend/tests/unit/test_kpi_match_cache.py`
+    （原实现用 FakeSession，无真实 DB 依赖）。本文件用真实 DB 复现同一口径 ——
+    FakeSession 版本随孤儿树并入本仓时已被 `_hasPendingKpiChanges` 的
+    `session.new` 读取淘汰（假 session 没有该属性）。
+    """
+
+    async def test_deprecated_kpis_are_never_indexed(
+        self, dbSession: AsyncSession
+    ) -> None:
+        """DEPRECATED（已停用）同样不入索引 —— 与 DRAFT 同口径。"""
+        specs: tuple[_KpiSpec, ...] = (
+            _KpiSpec("KPI_LIVE", ["准时交付率"]),
+            _KpiSpec("KPI_OLD", ["准时交付率"], status=KpiStatus.DEPRECATED),
+        )
+        cache = await _warmUp(dbSession, specs)
+        assert cache.hasCode("KPI_LIVE") is True
+        assert cache.hasCode("KPI_OLD") is False
+        assert _codes(cache.findByAnyKeyword(["准时交付率"])) == ["KPI_LIVE"]
+
+    async def test_getAll_returns_only_active(self, dbSession: AsyncSession) -> None:
+        """`getAll()` 只回 PUBLISHED 的 KPI（DRAFT / DEPRECATED 不在其中）。"""
+        specs: tuple[_KpiSpec, ...] = (
+            _KpiSpec("KPI_LIVE", ["准时交付率"]),
+            _KpiSpec("KPI_WIP", ["准时交付率"], status=KpiStatus.DRAFT),
+            _KpiSpec("KPI_OLD", ["准时交付率"], status=KpiStatus.DEPRECATED),
+        )
+        cache = await _warmUp(dbSession, specs)
+        codes = {kpi.kpi_code for kpi in cache.getAll()}
+        assert "KPI_LIVE" in codes
+        assert "KPI_WIP" not in codes
+        assert "KPI_OLD" not in codes

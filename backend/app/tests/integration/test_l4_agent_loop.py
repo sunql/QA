@@ -6,11 +6,12 @@
 
 from __future__ import annotations
 
-import pytest
 from unittest.mock import AsyncMock, MagicMock
 
+import pytest
+
 from app.infrastructure.llm.base_client import ToolCall
-from app.services.agent_runtime_service import AgentRuntimeService, AgentLoopResult
+from app.services.agent_runtime_service import AgentLoopResult, AgentRuntimeService
 
 
 @pytest.fixture
@@ -23,7 +24,7 @@ def mock_llm():
 @pytest.fixture
 def mock_executor():
     """Mock SQL executor。"""
-    from unittest.mock import MagicMock, AsyncMock
+    from unittest.mock import AsyncMock, MagicMock
     executor = MagicMock()
     executor.execute_read_only = AsyncMock(return_value=[{"x": 1}])
     return executor
@@ -32,7 +33,7 @@ def mock_executor():
 @pytest.fixture
 def mock_ontology():
     """Mock Ontology 服务。"""
-    from unittest.mock import MagicMock, AsyncMock
+    from unittest.mock import AsyncMock, MagicMock
     ontology = MagicMock()
     ontology.listTables = AsyncMock(return_value=["THBI.PO_HEADER"])
     ontology.describeTable = AsyncMock(return_value=[{"name": "id"}])
@@ -64,7 +65,6 @@ async def test_agent_loop_converges_in_max_iterations(
         call_count = complete_with_tools_side_effect.call_count
         complete_with_tools_side_effect.call_count += 1
 
-        from unittest.mock import MagicMock
         from app.infrastructure.llm.base_client import LlmResponseWithTools
 
         if call_count == 0:
@@ -211,11 +211,16 @@ async def test_agent_loop_cost_cap(
     expensive.call_count = 0
     mock_llm.complete_with_tools = AsyncMock(side_effect=expensive)
 
+    # ⚠️ 单价必须显式传（2026-11 重构后成本单价由调用方从真实 model config 传入，
+    # 默认 0 ⇒ total_cost 恒 0 ⇒ 永远撞不到 cost_cap ⇒ 本用例会误判成
+    # max_iterations）。这里按 1M token ≈ 0.75 USD/call 的口径给单价。
     result: AgentLoopResult = await service.run_agent_loop(
         session=MagicMock(),
         user_id=1,
         question="Q",
         cost_budget_usd=0.3,
+        cost_per_1k_input=0.0005,
+        cost_per_1k_output=0.00025,
         llm_client=mock_llm,
         executor=mock_executor,
         ontology=mock_ontology,

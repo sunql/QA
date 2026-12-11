@@ -1,10 +1,11 @@
 # Test module for ChainedStep data model and render_prior_cte utility.
-# Run with: pytest backend/tests/unit/test_chained_step_plan.py -v
+# Run with: pytest app/tests/unit/test_chained_step_plan.py -v
 
-import pytest
 from dataclasses import FrozenInstanceError
 
-from backend.app.domain.chained_step_plan import ChainedStep, render_prior_cte
+import pytest
+
+from app.domain.chained_step_plan import ChainedStep, render_prior_cte
 
 
 class TestChainedStepImmutable:
@@ -95,10 +96,16 @@ class TestRenderPriorCte:
             ),
         )
         rendered = render_prior_cte(steps, current_index=1)
-        assert "WITH ratio_cte AS" in rendered
-        assert "ratio_cte" not in rendered.split("region_cte")[0].split("WITH")[-1] or True  # ratio_cte appears before region_cte
+        # 渲染结果是 **WITH-less** 片段：`render_prior_cte` 的 docstring 明说
+        # 「The fragment deliberately has no leading ``WITH``: the consumer
+        # (``Nl2SqlService.generateSql``) adds exactly one when splicing」——
+        # 自带 WITH 被判为缺陷（拼接后会变成 WITH ... WITH）。
+        assert rendered == (
+            "ratio_cte AS (received_qualified_qty / NULLIF(purchase_qty, 0) AS ratio)"
+        )
+        assert "WITH" not in rendered
         # 第二步不应注入自身
-        assert "region_cte" not in rendered.split("WITH")[1].split("ratio_cte")[0]  # ratio_cte section doesn't mention region_cte
+        assert "region_cte" not in rendered
 
     def test_chained_step_render_first_step(self):
         """第一步没有 prior_cte，返回空字符串。"""
@@ -126,7 +133,8 @@ class TestRenderPriorCte:
             ChainedStep("s2", 2, "step 2", "3 AS s2_val", ("s1",), "s2_cte"),
         )
         rendered = render_prior_cte(steps, current_index=2)
-        rendered_inner = rendered.split("WITH")[1] if "WITH" in rendered else rendered
+        # 实现已改为 **WITH-less** 片段（消费者自己拼一个 WITH）⇒ 不再拆 "WITH"
+        assert not rendered.lstrip().upper().startswith("WITH")
         # s0_cte 和 s1_cte 都应出现
         assert "s0_cte" in rendered
         assert "s1_cte" in rendered

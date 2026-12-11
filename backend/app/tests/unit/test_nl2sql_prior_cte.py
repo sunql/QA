@@ -12,7 +12,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.domain.exceptions import Nl2SqlError, SqlSafetyError
+from app.domain.exceptions import Nl2SqlError
 from app.domain.models import OntologyClass, OntologyProperty
 from app.services.nl2sql_service import Nl2SqlService
 
@@ -25,7 +25,9 @@ def _buildClass(
 
 
 def _llmConfig() -> SimpleNamespace:
-    return SimpleNamespace(model_name="test-model")
+    # `temperature` 是 ModelConfig 的真实列：nl2sql_service 读 `modelConfig.temperature`
+    # （缺省回落到 0.0）。假 config 必须带上该属性，否则在构造 prompt 时抛 AttributeError。
+    return SimpleNamespace(model_name="test-model", temperature=0.0)
 
 
 class _Resp:
@@ -55,14 +57,16 @@ class TestGenerateSqlPriorCte:
     async def test_generate_sql_injects_prior_cte(self) -> None:
         """prior_cte 拼装到最终 SQL：WITH prior_cte_subquery AS (...) SELECT ... FROM prior_cte_subquery。
 
-        prior_cte 格式为 render_prior_cte() 输出（chained_step_plan.py），即完整 WITH 子句。
+        prior_cte 格式为 render_prior_cte() 输出（chained_step_plan.py），即 **WITH-less**
+        片段（前导 `WITH` 由 generateSql 补唯一一个 —— 见 `_assertPriorCteSafe` docstring：
+        「契约 = WITH-less 片段（前导 WITH 由本方法补）」）。
         """
         fake = _FakeLlm(["```sql\nSELECT supplier_id, AVG(ratio) AS completion_rate FROM po_ratio GROUP BY supplier_id\n```"])
         service = Nl2SqlService()
         cls = _buildClass("PO_RATIO", "po_ratio", props=[{"property_name": "supplier_id", "data_type": "STRING", "source_column": "supplier_id"}])
 
-        # render_prior_cte() 输出格式：完整的 WITH ... AS (...) 子句
-        prior_cte = "WITH po_ratio AS (SELECT supplier_id, received_qty / NULLIF(purchase_qty, 0) AS ratio FROM po_lines WHERE received_qty > 0)"
+        # render_prior_cte() 输出格式：WITH-less 的 `alias AS (...)` 片段
+        prior_cte = "po_ratio AS (SELECT supplier_id, received_qty / NULLIF(purchase_qty, 0) AS ratio FROM po_lines WHERE received_qty > 0)"
         result = await service.generateSql(
             question="各供应商 PO 完成率",
             classes=[cls],
@@ -74,9 +78,31 @@ class TestGenerateSqlPriorCte:
 
         sql = result.sql.upper()
         assert sql.startswith("WITH "), f"SQL 应以 WITH 开头，实际: {result.sql}"
+        # 只能有**一个** WITH（自带 WITH 会被 `_assertPriorCteSafe` 拒绝，见 M8）
+        assert not sql.startswith("WITH WITH"), f"SQL 不应出现双 WITH，实际: {result.sql}"
         assert "PO_RATIO" in sql, f"SQL 应包含 prior_cte 别名 PO_RATIO，实际: {result.sql}"
         # 最终 SQL 必须引用 prior_cte 的 alias
         assert "FROM PO_RATIO" in sql or "JOIN PO_RATIO" in sql, f"SQL 应引用 prior_cte 别名，实际: {result.sql}"
+
+    async def test_generate_sql_rejects_prior_cte_with_leading_with(self) -> None:
+        """自带前导 `WITH` 的 prior_cte 必须被立即拒绝（否则拼成 `WITH WITH`，见 M8）。
+
+        `_assertPriorCteSafe` docstring：「契约 = WITH-less 片段（前导 WITH 由本方法补），
+        故先拒绝自带 WITH 的入参」。
+        """
+        fake = _FakeLlm(["```sql\nSELECT 1 FROM DUAL\n```"])
+        service = Nl2SqlService()
+        cls = _buildClass("PO_RATIO", "po_ratio")
+
+        with pytest.raises(Nl2SqlError):
+            await service.generateSql(
+                question="各供应商 PO 完成率",
+                classes=[cls],
+                llmClient=fake,
+                modelConfig=_llmConfig(),
+                prior_cte="WITH po_ratio AS (SELECT supplier_id FROM po_lines)",
+                maxRetries=0,
+            )
 
     async def test_generate_sql_without_prior_cte(self) -> None:
         """无 prior_cte 时 SQL 不带 prior_cte 内容（单步场景行为不变）。"""
@@ -140,8 +166,8 @@ class TestGenerateSqlPriorCte:
         service = Nl2SqlService()
         cls = _buildClass("PO_RATIO", "po_ratio")
 
-        # render_prior_cte() 输出格式：完整的 WITH ... AS (...) 子句
-        prior_cte = "WITH po_ratio AS (SELECT supplier_id, ratio FROM po_lines WHERE ratio > 0)"
+        # render_prior_cte() 输出格式：WITH-less 的 `alias AS (...)` 片段
+        prior_cte = "po_ratio AS (SELECT supplier_id, ratio FROM po_lines WHERE ratio > 0)"
         await service.generateSql(
             question="区域 PO 完成率",
             classes=[cls],
@@ -153,7 +179,7 @@ class TestGenerateSqlPriorCte:
 
         # prior_cte 作为数据注入到 system prompt（不在 prompt 中则当前步无法引用前序 CTE）
         system_content = fake.calls[0][0][1]
-        assert "po_ratio" in system_content, f"prior_cte 应注入到 prompt，实际 system prompt 不含 CTE 别名"
+        assert "po_ratio" in system_content, "prior_cte 应注入到 prompt，实际 system prompt 不含 CTE 别名"
 
     async def test_generate_sql_prior_cte_isolation_without_prior_cte(self) -> None:
         """无 prior_cte 时不注入前序状态段落（避免误导单步场景的 LLM）。"""

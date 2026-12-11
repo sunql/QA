@@ -1,11 +1,13 @@
 """formula_parser CTE + additional aggregate function tests (Phase 2.2 TDD).
 
-Run: pytest backend/tests/unit/test_formula_parser_cte.py -v
+Run: pytest backend/app/tests/unit/test_formula_parser_cte.py -v
 """
+
+import dataclasses
 
 import pytest
 
-from app.services.formula_parser import parseFormula, ParsedFormula
+from app.services.formula_parser import ParsedFormula, parseFormula
 
 
 class TestSimpleAggregateBackwardCompatibility:
@@ -142,5 +144,5 @@ class TestParsedFormulaDataclass:
 
     def test_is_frozen(self):
         result = parseFormula("AVG(col)")
-        with pytest.raises(Exception):  # dataclasses.FrozenInstanceError
+        with pytest.raises(dataclasses.FrozenInstanceError):
             result.aggregate_functions = ()

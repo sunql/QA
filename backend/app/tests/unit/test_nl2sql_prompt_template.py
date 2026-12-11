@@ -1,12 +1,12 @@
 """Prompt template rule 4 CTE/ratio tests (Task 2.3 TDD).
 
-Run: pytest backend/tests/unit/test_nl2sql_prompt_template.py -v
+Run: pytest backend/app/tests/unit/test_nl2sql_prompt_template.py -v
 """
 
 import pytest
 
-from app.services.nl2sql_service import Nl2SqlService, DataSourceType
 from app.services.nl2sql_dialects import DialectRegistry
+from app.services.nl2sql_service import DataSourceType, Nl2SqlService
 
 
 class TestPromptRule4CteRatio:

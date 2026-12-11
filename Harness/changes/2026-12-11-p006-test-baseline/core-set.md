@@ -272,3 +272,22 @@ backend/.venv/bin/python .github/scripts/check_core_test_set.py \
 
 ⚠️ **不要在它跑完前再推**：连推 ⇒ `concurrency.cancel-in-progress` 取消上一轮
 ⇒ 分片变 cancelled ⇒ 既造不出可信基线，又让闸门 fail-closed。
+
+## 8. 切 `absolute` 的可行性核算（2026-12-12）
+
+`absolute` 模式下会判红的**全部**失败面：
+
+| 来源 | 是否计入 | 说明 |
+|---|---|---|
+| **4 个 unit 分片的全部失败** | ✅ 计入 | `core: true` 的 job ⇒ 该 job 的失败**全部**属核心（不分文件） |
+| **34 个 core integration 套件的失败** | ✅ 计入 | 非核心分片里只认这 34 个文件 |
+| 其余 integration 文件的失败 | ❌ 不计入 | 分片里非核心文件的失败不算核心失败 |
+| **22 条 MinIO 环境红** | ❌ 不计入 | 两个文件（`test_document_artifact_read_api` / `_lifecycle`）**不在**核心 34 里 ⇒ 无论白名单与否都不影响 `absolute` |
+| **6 条 SECRET_KEY 环境红** | ⚠️ 计入但被豁免 | 在 `test_datasource_service_probe.py`（unit ⇒ 核心）⇒ **必须靠白名单剔除**（`applyFlakeExemptions` 对称豁免，base 为空只看本次 run） |
+
+⇒ `absolute` 可行的充要条件：
+1. **4 个 unit 分片全绿**（除 6 条白名单环境红）；
+2. **34 个 core integration 套件零红**。
+
+⇒ 这也是为什么本批把 unit shard3 的 14 条红清完是**必要前置**：unit 分片属核心，
+那条分片红 ⇒ `absolute` 必红。

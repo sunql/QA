@@ -346,3 +346,58 @@ NULLS LAST ⇒ 与方言默认一致时省略 NULLS 子句是**有意**的（`a1
 CI 80 条失败里，落在核心 34 套件的只有 **5 条**（全在 `test_mcp_auth.py`，
 已在批 2 修掉）。⇒ 核心集合的 CI 失败面本来就是窄的；`absolute` 模式切过去的
 主要障碍是 **unit 分片**（17 红已修完，待 CI 复核），不是 integration。
+
+## 9. 第四轮：unit shard3 的 14 条红（2026-12-12）
+
+CI run `48801447974` 的 unit shard3 红 20 条：6 条是已登记的 SECRET_KEY 环境红
+（白名单覆盖），另 **14 条**此前**从未被任何提交覆盖**——因为该分片在基线 run
+`48745289314` 里是 **cancelled**（失败集合为空）⇒ 「净新增 0」的假结论掩盖了它们。
+
+### 9.1 唯一的真产品缺陷
+
+**`DataSourceRead.table_acl_enabled` 会 500**。
+
+- **现象**：`ValidationError: table_acl_enabled / Input should be a valid boolean
+  (input_value=None)`。
+- **根因**：SQLAlchemy 的列默认值在 **flush 时**才落到实例上 ⇒ 内存里刚 new
+  出来（尚未 flush）的 `DataSource` 实例上 `table_acl_enabled` 是 **None**；
+  而 pydantic 的 `Field(default=False)` 只在属性**缺失**时生效，属性**存在且为
+  None** 直接报校验错。
+- **修法**：加 `before` validator 把 None 读作 False。DB 侧该列是
+  `NOT NULL DEFAULT false`（0201）⇒ 库里的行永远不是 NULL ⇒「读到 None」只可能
+  来自未 flush 的内存对象 ⇒ 按 DB 默认读作 False 与库口径一致。
+  **不是**猜成 True——那会让 ACL 意外收紧（fail-open 变 fail-closed 的方向错）。
+- **真实库读路径不受影响**（该列非 NULL，refresh 后是 False）。
+
+### 9.2 两条守卫误报（假红）
+
+| 守卫 | 误报原因 | 修法 |
+|---|---|---|
+| `test_no_sqlite_fallback` | `grep -r "sqlite" app/tests/` **判词** ⇒ 把「散文里声明禁令」（"禁止 sqlite 内存库"）和「反向用例」（`dialect="sqlite"`、断言 sqlite DSN 被拒）也判红 | 改 **AST 判定**真实语法节点里的 sqlite 用法（`import sqlite3` / `sqlite3.connect` / `create_engine("sqlite://")`）⇒ 散文与反向用例免疫，真违规照样抓住。配套**变异反证**用例 |
+| `test_orm_check_constraints` | 把「迁移自带、降级自删、**无 ORM 模型**」的本地表（0158 的 journal）算进比对 ⇒ 该表的约束永远「ORM 没声明」 | 只比对 **ORM 建模了的表**。守卫的立论是「ORM 没声明 ⇒ alembic 提议 DROP 约束」，但对无 ORM 模型的表 alembic 提议的是 **DROP 整张表** ⇒ 属**表级**漂移（`alembic check` 的 `remove_table` 一项），不在本守卫职责内 |
+
+⇒ 与 `test_procurement_scope_ruling._MIGRATION_LOCAL_TABLES` 是同一豁免概念。
+
+### 9.3 陈旧期望 / schema 演进（产品行为正确，改断言）
+
+| 用例 | 原因 |
+|---|---|
+| `test_agent_orchestration_schemas`（PauseCode 集合） | 0202/0204 起新增 `IDENTITY_UNRESTORABLE`（DB 约束已含）⇒ 枚举断言补该码 |
+| `test_agent_orchestration_menu_seed`（compose profile） | `document-worker`（`f3b40053`）、`parse-engine`（`fa10adbd`）是有意新增的 profile 门控服务 ⇒「恰好一个」改为「每个服务恰好挂一个 profile + 服务集合是已知白名单」（守住原断言的本意：防运维启动命令含义漂移） |
+| `test_compose_centos_overlay` | `backend` 因字体 SELinux relabel 进入 overlay（`af0ccc9a`）⇒ 白名单两服务 → 三服务 |
+| `test_dependencies`（stub disabled） | **假绿**：① 直接调 `getCurrentUser()` 时 Header 形参是 wrapper 对象（真值、无 `.lower()`）⇒ 抛 AttributeError 走不到闸门；② `getSettings()` 是 `lru_cache`，`setenv` 后不清缓存 ⇒ 闸门不触发。⇒ 显式传 `header=None` + `cache_clear()` |
+| `test_report_sections`（chartSteps） | `chartSteps` 自 PDF 导出补「数据表」（`8913892b`）起多带 `tableOption` 键 ⇒ 期望补该键 |
+| `test_workflow_models`（命令表列集合 / 迁移列集合与 ORM 一致） | `business_command.payload_hash` 由 0160 的 `add_column` 追加 ⇒ 守卫此前只读 `create_table` 声明的列，漏了追加 ⇒ 补登记追加来源 |
+
+### 9.4 本轮的两个通用教训
+
+1. **「cancelled 的分片」会掩盖真实失败**：基线 run 的 shard3 被取消 ⇒ 失败集合
+   为空 ⇒ 净新增对差得 0 ⇒ 14 条真实红被当成「没有新增」。⇒ 判基线可用性时，
+   **cancelled 分片不算「无失败」**，只算「该分片无基线」。
+2. **守卫的判据必须落到「它要防的那件事」**：sqlite 守卫要防的是「建 sqlite 库」
+   （不是「提到 sqlite 这个词」）；CHECK 守卫要防的是「ORM 少声明约束」
+   （不是「DB 有约束而 ORM 那张表压根不存在」）。判据一落到词面/存在性上，
+   就会持续假红 ⇒ 人开始习惯性忽略守卫 ⇒ 守卫失去价值。
+
+⇒ 与 §7 的 S6（mock 点失效）同源：**断言打到哪儿**比**断言值对不对**更先决定
+这条用例有没有价值。

@@ -43,6 +43,19 @@ _MIGRATION_STEMS = (
     "0151_approval_outbox",
 )
 
+#: 后续迁移对本组表**追加**的列（``op.add_column``）。
+#:
+#: ⚠️ 0150 建 ``business_command`` 时还没有 ``payload_hash``；它由 M5-1
+#: （``0160_procurement_rfq_draft``）以 ``op.add_column`` 追加（同 key 异 payload
+#: ⇒ 409 的幂等语义）。
+#:
+#: 本守卫的「迁移列集合与 ORM 一致」断言此前只读 ``_MIGRATION_STEMS`` 里
+#: ``create_table`` 声明的列 ⇒ 漏掉了这次追加 ⇒ 断言把 ORM 的合法列判成
+#: 「多出来的列」。⇒ 显式登记追加来源。
+_ADDITIVE_MIGRATION_COLUMNS: dict[str, tuple[str, ...]] = {
+    "0160_procurement_rfq_draft": ("business_command", "payload_hash"),
+}
+
 _EXPECTED_TABLES_BY_MIGRATION = {
     "0149_workflow_definition": ["workflow_definition", "workflow_instance"],
     "0150_workflow_step_command": ["workflow_step", "business_command"],
@@ -272,6 +285,8 @@ def test_命令表列集合():
         "instance_id",
         "step_id",
         "command_type",
+        # M5-1（迁移 0160）：幂等语义 payload hash（同 key 异 payload ⇒ 409）
+        "payload_hash",
         "idempotency_key",
         "status",
         "payload",
@@ -610,11 +625,19 @@ def test_迁移check表达式与orm逐字一致():
 
 
 def test_迁移列集合与orm一致():
-    """列名集合逐字比对 ⇒ 迁移少建/多建一列都会被抓住。"""
+    """列名集合逐字比对 ⇒ 迁移少建/多建一列都会被抓住。
+
+    含后续迁移的 ``add_column`` 追加列（见 ``_ADDITIVE_MIGRATION_COLUMNS``）：
+    只比 ``create_table`` 声明的列会把「后来追加的合法列」误判成漂移。
+    """
 
     migrationColumns = {
         tableName: set(payload["columns"]) for tableName, payload in _allMigrationTables().items()
     }
+    for _stem, additions in _ADDITIVE_MIGRATION_COLUMNS.items():
+        tableName, columnName = additions
+        assert tableName in migrationColumns, f"{tableName} 不在 P5 迁移建的表里"
+        migrationColumns[tableName].add(columnName)
     for model in _ALL_MODELS:
         table = model.__table__
         assert set(table.columns.keys()) == migrationColumns[table.name], table.name

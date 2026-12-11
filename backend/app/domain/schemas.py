@@ -1749,6 +1749,23 @@ class DataSourceRead(CamelModel):
     def _normalizeVisibleRoles(cls, v):
         return _normalizeRoleCodesShared(v)
 
+    @field_validator("table_acl_enabled", mode="before")
+    @classmethod
+    def _defaultTableAclEnabled(cls, v):
+        """ORM 属性为 None ⇒ 按 DB 的 ``NOT NULL DEFAULT false`` 读作 False。
+
+        ⚠️ 为什么需要：SQLAlchemy 的列默认值在 **flush 时**才落到实例上 ⇒
+        内存里刚 new 出来（尚未 flush）的 ``DataSource`` 实例上，
+        ``table_acl_enabled`` 是 **None**（不是 False）。而 pydantic 的
+        ``Field(default=False)`` 只在属性**缺失**时生效，属性**存在且为 None**
+        会直接报 ``bool_type`` 校验错 ⇒ 读路径 500。
+
+        DB 侧该列是 ``NOT NULL DEFAULT false``（0201 迁移）⇒ 库里的行永远不是
+        NULL ⇒ 「读到 None」只可能来自未 flush 的内存对象 ⇒ 按 DB 默认读作
+        False 与库口径完全一致（不是把 None 猜成 True —— 那会让 ACL 意外收紧）。
+        """
+        return False if v is None else v
+
     created_by: str | None = None
     created_time: datetime | None = None
     updated_time: datetime | None = None

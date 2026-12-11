@@ -145,9 +145,27 @@ def _renderExpression(constraint: CheckConstraint) -> str:
 
 
 async def _readDbConstraints(conn: AsyncConnection) -> dict[tuple[str, str], str]:
-    """DB 侧全部命名 CHECK 约束：(表名, 约束名) → `pg_get_constraintdef` 规范形式。"""
+    """DB 侧全部命名 CHECK 约束：(表名, 约束名) → `pg_get_constraintdef` 规范形式。
+
+    ⚠️ **只比对 ORM 建模了的表**（`Base.metadata.tables`）。
+
+    理由：本守卫的立论是「DB 有约束、ORM 没声明 ⇒ alembic autogenerate 会提议
+    **DROP 该约束**」。但对**根本没有 ORM 模型**的表（迁移自带、降级自删的本地
+    表，如 0158 的 `procurement_object_reconciliation_journal`），alembic 提议的
+    是 **DROP 整张表**（`remove_table`）—— 约束声明与否与那个提议无关
+    ⇒ 把这类表算进来会把「守卫要防的漂移」和「迁移自带的临时表」混为一谈。
+
+    这类表的正确归属是**表级**漂移（`alembic check` 的 `remove_table` 一项），
+    不在本守卫职责内。与 ``test_procurement_scope_ruling.py`` 的
+    ``_MIGRATION_LOCAL_TABLES`` 豁免同一类对象、同一理由。
+    """
     rows = (await conn.execute(_DB_CONSTRAINTS_SQL)).all()
-    return {(row[0], row[1]): row[2] for row in rows}
+    ormTables = set(Base.metadata.tables)
+    return {
+        (row[0], row[1]): row[2]
+        for row in rows
+        if row[0] in ormTables
+    }
 
 
 async def _renderOrmConstraints(

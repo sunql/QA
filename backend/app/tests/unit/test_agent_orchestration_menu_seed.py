@@ -36,6 +36,14 @@ WORKER_PROFILE = "agent-orchestration"
 WORKER_COMMAND = ["python", "-m", "app.workers.agent_orchestration_worker"]
 WORKER_MODULE = "app.workers.agent_orchestration_worker"
 
+#: compose 里所有 profile 门控的服务 → 各自的 profile 名（**白名单**）。
+#: 新增门控服务必须在此登记（运维手册/发版 runbook 同步）。
+EXPECTED_PROFILED_SERVICES = {
+    "agent-orchestration-worker": "agent-orchestration",
+    "document-worker": "document",
+    "parse-engine": "parse-engine",
+}
+
 #: 编排菜单的 code / path（与 seed 脚本的 ITEMS 一一对应）。
 ORCHESTRATION_MENU_CODES = {"item.agentOrchestration", "item.agentTasks"}
 ORCHESTRATION_MENU_PATHS = {"/agent-orchestrations", "/agent-tasks"}
@@ -102,16 +110,33 @@ def _profiledServices(compose: dict) -> dict:
 # 1. 纯 YAML 层面的部署契约
 # ----------------------------------------------------------------------
 def test_base_compose_defines_exactly_one_profiled_service(baseCompose):
-    """整个 compose 里只允许有一个 profile 门控的服务（就是编排 Worker）。
+    """每个 profile 门控的服务都**恰好挂一个** profile，且 profile 集合已知。
 
-    「恰好一个」比「至少一个」强：多出来的门控服务会让运维的启动命令含义漂移。
+    ⚠️ 本断言 2026-12-12 更新过：原断言是「整个 compose 只允许有一个被
+    profile 门控的服务（就是编排 Worker）」。此后**有意**新增了两个同样
+    profile 门控的服务：
+      - `document-worker`（`f3b40053`，批 0 上传异步化）
+      - `parse-engine`（`fa10adbd`，解析引擎 sidecar）
+    ⇒ 「只有一个门控服务」已不成立。
+
+    但原断言的**本意**（防运维启动命令含义漂移）仍然必须守住，改写成
+    两条更强、也更贴本意的契约：
+      1. 每个被门控的服务**只挂一个** profile（挂两个 ⇒ `--profile X` 的
+         含义随另一条命令漂移）；
+      2. 门控服务与 profile 名的对应关系是**已知白名单**（新增门控服务必须
+         在此登记，否则运维手册与本仓漂移）。
     """
     profiled = _profiledServices(baseCompose)
-    assert set(profiled) == {WORKER_SERVICE}, (
-        f"带 profiles 的服务集合应为 {{{WORKER_SERVICE}}}，实际 {sorted(profiled)}"
+    assert set(profiled) == set(EXPECTED_PROFILED_SERVICES), (
+        f"带 profiles 的服务集合应为 {sorted(EXPECTED_PROFILED_SERVICES)}，"
+        f"实际 {sorted(profiled)}"
     )
+    for service, profile in EXPECTED_PROFILED_SERVICES.items():
+        assert profiled[service]["profiles"] == [profile], (
+            f"{service} 的 profiles 应恰好是 [{profile!r}]，"
+            f"实际 {profiled[service]['profiles']}"
+        )
     assert WORKER_PROFILE in profiled[WORKER_SERVICE]["profiles"]
-    assert profiled[WORKER_SERVICE]["profiles"] == [WORKER_PROFILE]
 
 
 def test_worker_command_runs_worker_module(baseCompose):

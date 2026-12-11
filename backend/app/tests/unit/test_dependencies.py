@@ -179,13 +179,34 @@ async def test_stub_disabled_raises_permission_denied(
 ) -> None:
     """AUTH_STUB_ENABLED=0 → 拒绝任何 stub 头（生产环境兜底）。
 
-    注：直接调 getCurrentUser 时 Header 参数是 wrapper 对象（没值），但
-    走到 os.environ 检查前不会解析；只要环境变量切到 0 即触发。
+    ⚠️ 两个必须显式处理的前提（2026-12-12 修）：
+
+    1. **必须显式传 header 参数**：直接调 `getCurrentUser()` 时，FastAPI 的
+       `Header(default=None, ...)` 形参拿到的是 **wrapper 对象**（真值、无
+       `.lower()`）⇒ `authorization.lower()` 抛 AttributeError，压根走不到
+       stub 闸门。生产里 FastAPI 会把缺省头解析成 `None`，所以这是**测试调用
+       形态**的问题，不是产品缺陷 ⇒ 显式传 `authorization=None` 等。
+    2. **必须清 getSettings 缓存**：`getSettings()` 是 `lru_cache`d，
+       `monkeypatch.setenv` 之后不清缓存 ⇒ `authStubEnabled` 仍是旧值 ⇒
+       闸门不触发（本用例会**假绿**，与 S3 同类）。
     """
+    from app.config import getSettings
+
     monkeypatch.setenv("AUTH_STUB_ENABLED", "0")
-    with pytest.raises(PermissionDeniedError) as excInfo:
-        await getCurrentUser()
-    assert "Stub auth 未启用" in str(excInfo.value)
+    getSettings.cache_clear()
+    try:
+        with pytest.raises(PermissionDeniedError) as excInfo:
+            await getCurrentUser(
+                authorization=None,
+                xUserId=None,
+                xTenantId=None,
+                xUserRoles=None,
+                xUserDepartments=None,
+                session=None,
+            )
+        assert "Stub auth 未启用" in str(excInfo.value)
+    finally:
+        getSettings.cache_clear()
 
 
 async def test_stub_enabled_by_default(monkeypatch: pytest.MonkeyPatch) -> None:

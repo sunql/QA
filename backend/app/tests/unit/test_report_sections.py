@@ -139,8 +139,19 @@ def test_chart_steps_keeps_only_steps_that_have_a_chart() -> None:
     ]
 
     assert chartSteps(steps) == [
-        {"stepIndex": 0, "chartType": "bar", "chartOption": {"series": []}},
-        {"stepIndex": 2, "chartType": "bar", "chartOption": {"series": []}},
+        {
+            "stepIndex": 0,
+            "chartType": "bar",
+            "chartOption": {"series": []},
+            # 图下方的「数据表」负载（PDF 导出补齐，8913892b）⇒ 键恒在
+            "tableOption": None,
+        },
+        {
+            "stepIndex": 2,
+            "chartType": "bar",
+            "chartOption": {"series": []},
+            "tableOption": None,
+        },
     ]
 
 
@@ -157,7 +168,12 @@ def test_chart_steps_supports_snake_case_objects() -> None:
     )
 
     assert chartSteps([step]) == [
-        {"stepIndex": 3, "chartType": "kpi", "chartOption": {"kpi": {"label": "x"}}}
+        {
+            "stepIndex": 3,
+            "chartType": "kpi",
+            "chartOption": {"kpi": {"label": "x"}},
+            "tableOption": None,
+        }
     ]
 
 

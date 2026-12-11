@@ -336,6 +336,10 @@ def test_shared_contract_enums_match_database_whitelists():
         "NEEDS_INPUT", "AMBIGUOUS", "PERMISSION_DENIED", "BUDGET_EXHAUSTED",
         "TOOL_FAILED", "PLANNER_OUTPUT_INVALID", "AGENT_UNAVAILABLE",
         "INFRASTRUCTURE_ERROR",
+        # 0202 起新增：run 发起人身份无法还原 ⇒ 暂停（不再回落 system 作用域，
+        # 否则授权已撤销的在途 run 仍能读该源全部表）。DB CHECK 约束同步于
+        # 迁移 0204（0202 已上生产不能改）。
+        "IDENTITY_UNRESTORABLE",
     }
 
 

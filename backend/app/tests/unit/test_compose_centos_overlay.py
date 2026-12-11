@@ -205,5 +205,12 @@ def test_overlay_volumes_match_base_minus_bind_mounts(overlay, base_compose):
 
 
 def test_overlay_does_not_touch_other_services(overlay):
-    """overlay 只允许改 ollama 与 mysql-demo，其余服务一律不得出现。"""
-    assert set(overlay["services"]) == {"ollama", "mysql-demo"}
+    """overlay 只允许改白名单里的服务，其余服务一律不得出现。
+
+    ⚠️ 2026-12-12 更新：`backend` 进入白名单 —— 基础 compose 给 backend 挂了
+    `./fonts:/app/fonts:ro`（微软雅黑），CentOS 的 SELinux 默认不让容器读普通
+    标签的宿主目录，overlay 用 `!override` + `:z` relabel 才能让生产读到字体
+    （否则 PDF 导出中文乱码，见 docker/fonts/README.md）。
+    ⇒ overlay 现在改三个服务：ollama / mysql-demo / backend。
+    """
+    assert set(overlay["services"]) == {"ollama", "mysql-demo", "backend"}

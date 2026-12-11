@@ -2,116 +2,168 @@
 
 This test enforces the project's "real PostgreSQL only" rule (CLAUDE.md core constraint #7
 + Harness/rules/测试规范.md).
+
+**为什么用 AST 而不是 grep（2026-12-12 改）**
+---------------------------------------------
+原实现是 ``grep -r "sqlite" app/tests/`` + 逐行判词 ⇒ 把两类**与违规无关**的
+出现也判成红：
+
+1. **散文**（docstring / 注释里写「禁止 sqlite 内存库」）—— 恰恰是在**声明**
+   禁令的那句话；
+2. **反向用例**（``dialect="sqlite"``、``_pgDump("sqlite:///x.db", …)``）——
+   断言的正是「sqlite 会被拒绝」。
+
+⇒ 守卫长期在 main 上红，且每新增一个提到该词的文档/用例就再红一次（假红比
+假绿更贵：它会让人开始习惯性地忽略这条守卫）。
+
+改为 **AST 判定**：只看**真实语法节点**里的 sqlite 用法
+（``import sqlite3`` / ``sqlite3.connect(...)`` / 传给
+``create_engine`` 的 ``sqlite://`` DSN / ``aiosqlite`` 导入）⇒ 散文与反向
+用例天然免疫，真违规（真的建了 sqlite 库）照样被抓住。
+
+⇒ 遵循本仓既有纪律「守卫用 AST，不用正则扫字面量」
+（见 memory ``qa-system-source-guard-ast-not-regex``）。
+
+⚠️ **非空集自检**：AST 扫描器本身必须被验证能抓到真违规 ⇒
+``test_scanner_detects_real_sqlite_usage`` 用临时文件做**变异反证**
+（真造一个 sqlite 连接点 ⇒ 扫描器必须报出来）。
 """
 
 from __future__ import annotations
 
-import subprocess
+import ast
 import sys
+from pathlib import Path
+
+_TESTS_ROOT = Path(__file__).resolve().parents[2]  # backend/app/tests
+_BACKEND_ROOT = Path(__file__).resolve().parents[3]  # backend/
+
+#: 会被判成「sqlite 模块被导入」的模块名。
+_SQLITE_MODULES = frozenset({"sqlite3", "aiosqlite", "pysqlite3"})
+
+#: 会**建库**的调用名（传 sqlite:// DSN 给它们 ⇒ 真违规）。
+_ENGINE_FACTORIES = frozenset({
+    "create_engine",
+    "create_async_engine",
+    "create_engine_from_config",
+    "create_async_engine_from_config",
+    "engine_from_config",
+    "engine_from_config_async",
+    "make_engine",
+    "make_async_engine",
+    "sessionmaker",
+    "async_sessionmaker",
+    "create_session_factory",
+    "build_session_factory",
+    "connect",
+})
 
 
-# Files that are allowed to mention sqlite (only in comments/docstrings, never in code).
-# These files document the prohibition — they never implement a sqlite fallback.
-ALLOWED_FILES: set[str] = {
-    # Unit conftest: documents the override, sqlite never appears in actual code here
-    "app/tests/unit/conftest.py",
-    # Seed tests: docstrings mention sqlite prohibition
-    "app/tests/unit/test_seed_missing_business_objects.py",
-    "app/tests/unit/test_audit_worker.py",
-    # Support files: document the PG-only rule
-    "app/tests/_pg_support.py",
-    "app/tests/_testapp.py",
-    "app/tests/services/conftest.py",
-    # Integration conftest: docstrings reference root conftest's sqlite (which is being removed)
-    "app/tests/integration/conftest.py",
-    # Root conftest: docstring states "禁止 sqlite" (actual code is gone)
-    "app/tests/conftest.py",
-    # Integration tests: docstrings state the sqlite prohibition
-    "app/tests/integration/test_ontology_governance_integration.py",
-    "app/tests/integration/test_seed_missing_business_objects.py",
-    "app/tests/integration/test_seed_kpi_semantic_index.py",
-    "app/tests/integration/test_seed_kpi_catalog.py",
-    "app/tests/integration/test_seed_entity_mapping.py",
-    "app/tests/integration/test_evaluation_report_service.py",
-    "app/tests/integration/test_agent_tool_binding_validation.py",
-    "app/tests/integration/test_kpi_catalog_api.py",
-}
-
-# conftest files that MUST have zero sqlite code (no allowed mention — any sqlite = must remove).
-CONFTEST_FILES_MUST_BE_CLEAN: set[str] = {
-    "app/tests/conftest.py",
-    "app/tests/integration/conftest.py",
-}
+def _sqliteUsageInTree(root: Path) -> list[str]:
+    """扫 ``root`` 下所有 .py，返回真实 sqlite 用法（每条一行描述）。"""
+    findings: list[str] = []
+    for path in sorted(root.rglob("*.py")):
+        findings.extend(_sqliteUsageInFile(path))
+    return findings
 
 
-def test_no_sqlite_in_fixtures():
-    """Fail fast if any sqlite code path creeps into test fixtures.
-
-    This is the audit finding: test fixtures had a SQLite fallback path that lets
-    tests pass without a real DB, hiding integration failures. The fix removes that
-    fallback; this gate test prevents regression.
-    """
-    tests_dir = "app/tests"
-
+def _sqliteUsageInFile(path: Path) -> list[str]:
+    """单个文件里的真实 sqlite 用法（AST 判定，散文与反向用例免疫）。"""
     try:
-        out = subprocess.check_output(
-            ["grep", "-r", "sqlite", tests_dir],
-            text=True,
-        )
-    except subprocess.CalledProcessError as e:
-        if e.returncode == 1:
-            out = ""
-        else:
-            raise
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    except SyntaxError:
+        # 语法错误由别的守卫（pytest 收集期）负责；本守卫不重复报。
+        return []
 
-    out = out.replace("\\", "/")
+    findings: list[str] = []
+    relPath = _displayPath(path)
 
-    lines = out.splitlines()
-    code_leaks: list[str] = []
+    for node in ast.walk(tree):
+        # ① `import sqlite3` / `from sqlite3 import …` / `import aiosqlite`
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                root = alias.name.split(".")[0]
+                if root in _SQLITE_MODULES:
+                    findings.append(f"{relPath}:{node.lineno}: import {alias.name}")
+        elif isinstance(node, ast.ImportFrom):
+            if (node.module or "").split(".")[0] in _SQLITE_MODULES:
+                findings.append(
+                    f"{relPath}:{node.lineno}: from {node.module} import …"
+                )
+        # ② `sqlite3.connect("…")` —— 直接建连接
+        elif isinstance(node, ast.Call):
+            func = node.func
+            if isinstance(func, ast.Attribute):
+                root = _rootName(func.value)
+                if root in _SQLITE_MODULES and func.attr in ("connect", "Connection"):
+                    findings.append(
+                        f"{relPath}:{node.lineno}: {root}.{func.attr}(…) 调用"
+                    )
+            # ③ `create_engine("sqlite://…")` —— 传 sqlite DSN 给建库函数
+            if _rootName(func) in _ENGINE_FACTORIES:
+                for arg in node.args:
+                    if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
+                        if arg.value.startswith("sqlite:"):
+                            findings.append(
+                                f"{relPath}:{node.lineno}: "
+                                f"{_rootName(func)}({arg.value!r}) 建 sqlite 库"
+                            )
+    return findings
 
-    for line in lines:
-        # Skip binary files
-        if ".pyc" in line:
-            continue
-        # Skip this very test file
-        if "test_no_sqlite_fallback.py" in line:
-            continue
-        # Extract just the filename from "path/to/file.py:content"
-        colon_idx = line.find(":")
-        if colon_idx == -1:
-            continue
-        filename = line[:colon_idx]
-        content = line[colon_idx + 1:]
 
-        # Skip pure comment lines (sqlite appears only in the comment, not in code)
-        stripped = content.lstrip()
-        if stripped.startswith("#"):
-            continue
+def _rootName(node: ast.AST) -> str:
+    """取表达式的根标识符名（``a.b.c`` → ``a``；非名字表达式 → ""）。"""
+    current = node
+    while isinstance(current, ast.Attribute):
+        current = current.value
+    if isinstance(current, ast.Name):
+        return current.id
+    return ""
 
-        # conftest files that must be completely clean: check FIRST, before ALLOWED_FILES.
-        # Only flag sqlite in actual code (import, assignment, function call), not in docstrings.
-        if filename in CONFTEST_FILES_MUST_BE_CLEAN:
-            # Flag only if sqlite appears as a module identifier or in string literals
-            # (not just in docstring prose explaining the prohibition)
-            if (
-                "import sqlite" in content
-                or "sqlite" in content and ("=" in content or "(" in content or "[" in content)
-            ):
-                code_leaks.append(line)
-            continue
 
-        # Allowed-doc files: sqlite may appear only in comments/docstrings, never in code.
-        # We trust the prohibition is documented correctly in these files.
-        if filename in ALLOWED_FILES:
-            continue
+def _displayPath(path: Path) -> str:
+    """报告用的路径：仓内路径显示为 ``app/tests/…``；仓外（临时目录）显示绝对路径。"""
+    try:
+        return path.relative_to(_BACKEND_ROOT).as_posix()
+    except ValueError:
+        return path.as_posix()
 
-        # Any other file: assume the worst — flag it for manual review
-        code_leaks.append(f"[review needed] {line}")
 
-    assert not code_leaks, (
-        f"禁止 SQLite 代码路径出现在 app/tests/ 中:\n"
-        + "\n".join(f"  {l}" for l in code_leaks)
+def test_no_sqlite_in_fixtures() -> None:
+    """真实 PG only：测试夹具不得建 sqlite 库（散文与反向用例不误伤）。"""
+    findings = _sqliteUsageInTree(_TESTS_ROOT)
+    assert not findings, (
+        "禁止 SQLite 代码路径出现在 app/tests/ 中:\n"
+        + "\n".join(f"  {f}" for f in findings)
     )
+
+
+def test_scanner_detects_real_sqlite_usage(tmp_path: Path) -> None:
+    """**变异反证**：扫描器必须能抓到真违规（否则上面那条是空集恒真）。
+
+    三个正样本：``import sqlite3`` / ``sqlite3.connect(…)`` /
+    ``create_engine("sqlite://…")``；三个负样本：散文、反向用例（断言
+    sqlite 被拒）、非 sqlite 的 import。
+    """
+    samples = {
+        "bad_import.py": "import sqlite3\n",
+        "bad_connect.py": "import sqlite3\nsqlite3.connect(':memory:')\n",
+        "bad_engine.py": "from sqlalchemy import create_engine\ncreate_engine('sqlite:///:memory:')\n",
+        "ok_docstring.py": '"""禁止 sqlite 内存库：真实 PG only。"""\n',
+        "ok_negative.py": (
+            "def test_rejects():\n"
+            "    with pytest.raises(SystemExit):\n"
+            "        pg_dump('sqlite:///x.db', 't', path)\n"
+        ),
+        "ok_other_import.py": "import json\n",
+    }
+    for name, content in samples.items():
+        (tmp_path / name).write_text(content, encoding="utf-8")
+
+    findings = _sqliteUsageInTree(tmp_path)
+    foundFiles = {Path(f.split(":")[0]).name for f in findings}
+    assert foundFiles == {"bad_import.py", "bad_connect.py", "bad_engine.py"}, findings
+    assert len(findings) >= 3, findings
 
 
 if __name__ == "__main__":

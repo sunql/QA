@@ -147,6 +147,10 @@ KPI 缓存、LLM 工具调用）**至今零回归保护**，而本次 D1/D2 两�
 5. **隔离库要同时设 `TEST_DATABASE_URL` 和 `DATABASE_URL`**：只设前者时，
    依赖 app 会话工厂 / alembic 链 / backfill 脚本的用例会指向 dev 库 ⇒ 伪失败
    （本次误判了约 10 个）。CI 侧两者都设，本地普查必须照抄。
-6. **Milvus 相关用例不能并行**：Milvus 是全局共享资源（collection 不按测试库隔离），
+6. **跑长任务时不要切换 `/model`**：正在运行的 subagent 会带着**旧的模型名**发请求
+   ⇒ API 返回 `400 The supported API model names are ..., but you passed ...` ⇒ agent
+   直接死亡（本次 T2/T3/T4 与 T5 两个 agent 因此各死一次）。切模型前先等长任务结束，
+   或切完再派新任务。
+7. **Milvus 相关用例不能并行**：Milvus 是全局共享资源（collection 不按测试库隔离），
    4 片并行 ⇒ 建索引互等 ⇒ 5 分钟超时崩溃（shard0/shard2 复现）。⇒ Milvus 用例
    必须串行，或先做命名空间隔离（T4）才谈并行。

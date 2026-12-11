@@ -150,6 +150,16 @@ _CI_SURFACE_PATTERNS = (
     # 从 workflow 里反查引用到的 compose ⇒ 新增一份 compose 也会被要求入清单。
     r"^docker/docker-compose[\w.-]*\.ya?ml$",
     r"^backend/app/tests/(?:_pg_support|_neo4j_support|_testapp|milvus_isolation)\.py$",
+    # ⚠️ **含 import 期钩子的模块**（2026-12-11，P0-06 17 红）：
+    # 它们在收集前就会执行（PEP 562 模块级 ``__getattr__`` 懒加载导出 /
+    # 模块级常量计算）⇒ 改它们会改变「收集前行为」⇒ 失败集合不再可比。
+    # 精确到文件（不是目录）：只有改这三个才需仲裁，日常服务/领域 PR 不受影响。
+    #   · document_parser / document_pipeline_models：拆文件后的懒加载兼容层
+    #     （`from document_parser import _parseDocx` 等仍可用）
+    #   · dictionary_seed：模块级 `len(DOCUMENT_TYPE_ITEMS)` 常量
+    r"^backend/app/services/document_parser\.py$",
+    r"^backend/app/domain/document_pipeline_models\.py$",
+    r"^backend/app/domain/dictionary_seed\.py$",
     r"^backend/app/utils/ci_(?:shard|failure_set|text|gh|surface|head|pytest_log|judge|report|flakes|conftest_chain)\.py$",
     # ⚠️ **字节码夹带**（第二十三轮评审 C-1）：`.gitignore` 只影响普通 `git add`，
     # `git add -f` 可强制跟踪 `__pycache__/` 下的 `.pyc`；`PYTHONDONTWRITEBYTECODE=1`

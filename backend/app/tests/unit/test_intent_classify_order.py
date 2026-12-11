@@ -26,10 +26,19 @@ def test_short_followup_compare_returns_refine(service: IntentService):
     assert result.intent.value in ("refine", "follow_up"), f"got {result.intent}"
 
 
-def test_short_followup_aggregate_returns_refine(service: IntentService):
-    """hasPriorState=True + '汇总' -> REFINE。"""
+def test_short_aggregate_with_prior_state_returns_clarify(service: IntentService):
+    """hasPriorState=True + '汇总' -> CLARIFY（F5 后的**有意**行为）。
+
+    ⚠️ 2026-12-11（P0-06 17 红普查发现本用例陈旧）：F5 已把「汇总/按月/分组」
+    等**动作词**从短追问词表移出（它们本身就是合法查询开头，见
+    intent_service.py step 8 注释）。移出后「汇总」不再命中 step 8，走 step 9
+    的长度兜底 ⇒ 有历史时 CLARIFY（"消息太短，不足以重写 SQL，请用户补全意图"），
+    无历史时 CHITCHAT。这两条都是有意的防「盲猜 SQL」设计。
+    """
     result = service.classifyResult("汇总", hasPriorState=True)
-    assert result.intent.value in ("refine", "follow_up"), f"got {result.intent}"
+    assert result.intent.value == "clarify", f"got {result.intent}"
+    # 无历史同样是兜底（CHITCHAT 而非生成猜测 SQL）
+    assert service.classifyResult("汇总", hasPriorState=False).intent.value == "chitchat"
 
 
 def test_greeting_prefix_stripped_then_query(service: IntentService):

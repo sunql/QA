@@ -158,6 +158,11 @@ async def _readDbConstraints(conn: AsyncConnection) -> dict[tuple[str, str], str
     这类表的正确归属是**表级**漂移（`alembic check` 的 `remove_table` 一项），
     不在本守卫职责内。与 ``test_procurement_scope_ruling.py`` 的
     ``_MIGRATION_LOCAL_TABLES`` 豁免同一类对象、同一理由。
+
+    ⇒ 表级那一半由**同文件的配套守卫**
+    ``test_every_db_table_has_an_orm_model_or_is_explicitly_exempt`` 接手
+    （否则「移出视野」就等于「没人管」—— 本仓的 ``alembic check`` 目前还报着
+    别的差异 ⇒ 没有当 CI 闸门 ⇒ 表级漂移没有别的自动化防线）。
     """
     rows = (await conn.execute(_DB_CONSTRAINTS_SQL)).all()
     ormTables = set(Base.metadata.tables)

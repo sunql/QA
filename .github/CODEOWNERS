@@ -34,6 +34,12 @@ backend/app/utils/ci_conftest_chain.py  @sunql
 # ---- 已知抖动白名单**数据文件**（它直接决定「哪些失败用例不作判据」⇒ 改它 = 改判据）----
 .github/ci-known-flaky-tests.json    @sunql
 
+# ---- 核心测试集合（P0-06 T5：它决定哪些 job / 集成套件属于「核心」⇒ 改它 = 改判据面）----
+.github/ci-core-test-set.json        @sunql
+
+# ---- 核心集合的检查脚本（闸门执行 .github/scripts/ 下的脚本 ⇒ 改它 = 改判定）----
+/.github/scripts/                    @sunql
+
 # ---- **前端 CI 定义**（2026-11-07 安全评审 CRITICAL-1）----
 # `ci.yml` 的 `Frontend / typecheck + coverage` 是**非分片** job
 # ⇒ 它失败时只产出**不透明**的失败 ID（`job:<job 名>`）⇒ 前端的失败**照样进**对差

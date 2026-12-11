@@ -1,0 +1,139 @@
+# P0-06 T5：核心测试集合与 main 直推门禁
+
+> 裁决（2026-12-11）：核心集合 = backend unit 分片全集 + integration 的 ACL/导出/守卫套件 +
+> frontend 全量；main 直推也要过门禁裁决；环境红可白名单，代码缺陷不得白名单。
+
+## 1. 核心集合是什么
+
+机器可读定义：`.github/ci-core-test-set.json`（v1）。
+
+| 范围 | 是否核心 | 说明 |
+|---|---|---|
+| `Frontend / typecheck + coverage` | 是 | frontend 全量（typecheck + coverage） |
+| `Backend / unit shard 0..3` | 是 | unit 全部分片 |
+| `Backend / integration shard 0..3` | 否（整 job） | 仅 `coreIntegrationTests` 里列出的 34 个 ACL / 导出 / 守卫套件属核心；分片号只是 CI 的切分方式 |
+
+`coreIntegrationTests` 的选取规则（这是清单，不是通配）：
+- **ACL / 数据权限**：`test_data_permission_*`、`*_acl*`、`*_clearance*`、`test_data_access_guard`、
+  `test_datasource_visible_roles`、`test_metadata_business_isolation`；
+- **导出**：`*_export*`；
+- **守卫 / 写门 / 路由鉴权 / 身份**：`test_session_guard_api`、`test_l0_entry_guards`、
+  `test_agent_scheduler_identity`、`*_guard`、`*_write_gate`、`*_route_auth`、`test_mcp_auth`。
+
+新增/删除核心套件必须改这份 JSON 并走 CODEOWNER 复核（列表里有 `/.github/ci-core-test-set.json`）。
+
+## 2. 「核心集合零红」的可执行语义
+
+本仓 main 的 CI 基线**本身带既有红**（unit 分片有历史失败），合并判据是
+`Harness/rules/测试规范.md` 的「失败集合对差」：**净新增为空才合并**。
+⇒ 核心集合的「零红」落地为两条，而不是「绝对零失败」：
+
+1. **净新增失败为 0**（由 `app.utils.ci_failure_set` 的 failure-set-diff 判；
+   核心集合是它判据的子集，所以核心集合的净新增失败必然被拦）。
+   - 已知环境红从对差里剔除（`.github/ci-known-flaky-tests.json`），
+     但白名单**不能**掩盖不可用 job / 覆盖不等价 / CI 相关面改动。
+2. **核心集合不得被静默缩小**（由 `.github/scripts/check_core_test_set.py` 判）：
+   - 定义里的每一个 job 必须出现在被裁决的 CI run 里；
+   - 反过来，CI run 里新出现的 job 必须在定义里分类（否则闸门红，防止新 job 逃出核心集合）；
+   - 每个 core job 必须跑完（conclusion ∈ {success, failure}）；
+   - `coreIntegrationTests` 里的每个文件必须存在。
+   任一不满足 ⇒ 闸门红。
+
+### 2.1 零红模式（`policy.zeroRedMode`）
+
+| 模式 | 行为 | 当前 |
+|---|---|---|
+| `no-net-new-red-against-baseline` | 核心集合的净新增失败 = 0（由 failure-set-diff 判） + 核心集合不得缺失/不可用 | **默认（已启用）** |
+| `absolute` | 核心集合内**任何**失败 ⇒ 红；白名单环境红除外 | **机制已实现，未启用** |
+
+> 为什么默认不用 `absolute`：今天 main 的 core unit 分片上有 17 条既有失败
+> （shard0 10 / shard1 6 / shard2 1，2026-12-11 run `48745289314`），其中没有一条是
+> P0-06 T5 的代码面。绝对零红会让**所有 PR 和 main 直推立刻永久变红**，且本批不负责
+> 修这些代码缺陷。修完这些既有红后，把 `.github/ci-core-test-set.json` 的
+> `policy.zeroRedMode` 改成 `"absolute"` 即启用（`check_core_test_set.py` 会拉日志、
+> 按核心范围挑失败、再用 `.github/ci-known-flaky-tests.json` 剔除环境红）。
+
+## 3. main 直推裁决
+
+`merge-gate.yml` 仍是 `workflow_run` 触发（不能加 `push:` 触发器 —— PR 会用自己分支上的
+闸门文件并伪造同名 success check）。job 级条件放行两种被裁决对象：
+
+```
+event == 'pull_request' ||
+(event == 'push' && head_branch == 'main')
+```
+
+基线选择（两侧都用「main 的 push run」，同一完成标记协议）：
+
+| 被裁决对象 | 基线 | 时间窗 |
+|---|---|---|
+| PR | PR 的 CI 事件派发**之前**最新完成的 main push run | `created_at <= 判据 run 的 created_at` |
+| main 直推 | **本次 push run 之前**最近完成的 main push run | `created_at < 判据 run 的 created_at`，且 `id != 判据 run` |
+
+其它条件（jq 侧独立复核，不只靠查询串）：`event == "push"`、`head_branch == "main"`、
+`status == "completed"`、`conclusion != "cancelled"`、`head_repository == 本仓库`（大小写不敏感）。
+
+**无基线处理**：
+- **首次 main 直推**（确实没有任何更早完成的 main push run）⇒ **跳过对差**，落一个
+  `neutral` check，标题明写「无基线可比 ⇒ 跳过，不是通过」。服务端 `neutral` 不是
+  success，不会被误读成通过。
+- **拉取失败 / jq 缺失 / created_at 为空** ⇒ `failure`（fail-closed），
+  不能把「判不出来」降级成「没有基线」。
+- **有上一次 run 但不可用**（job 被取消 / 缺完成标记 / pytest 没跑完）⇒ 工具退出码 2
+  ⇒ `failure`（fail-closed，不是 neutral）。neutral 仅留给「确实没有更早的 run」。
+
+呈现：main 直推没有 PR check 可挂，闸门把同名 check 落到被判 run 的 `head_sha` 上
+（`merge-gate / failure-set-diff`），结论红 ⇒ admin 可见；push 本身已经发生，
+闸门不阻止 push，只阻止「下一次 PR 合并」并留报告。
+
+⚠️ 工具复用的是同一份 `ci_failure_set`：其中「run 已过期（PR 推了新 commit）」的
+措辞是 PR 形状的；对 main 直推，它的含义是**本次 run 之后 main 又推进了** ⇒ 该 run
+不再代表 main 当前 head ⇒ 同样 fail-closed（用最新那次 main push 的 run 重新裁决）。
+main 直推若改了 CI 相关面（`.github/**`、conftest、分片工具等），工具判退出码 6
+（须人工确认）—— 这是既有安全性质，不是回归。
+
+## 4. 已知环境红白名单（`.github/ci-known-flaky-tests.json`）
+
+当前登记 **6 条**，全部是 `app/tests/unit/test_datasource_service_probe.py` 里调用
+`DataSourceService.create`（⇒ `encryptApiKey`）的用例：
+
+- `TestCreateFillsProbedVersion::{test_empty_version_filled_by_probe,
+  test_user_declared_version_wins, test_probe_failure_does_not_block_create}`
+- `TestUpdateRefillsProbedVersion::{test_conn_changed_and_empty_version_refilled,
+  test_existing_version_not_overwritten_when_params_unchanged,
+  test_explicit_update_version_wins_over_probe}`（`_seed` 调 create）
+
+证据：`backend/app/tests/conftest.py` 用 `os.environ.setdefault("SECRET_KEY", …)`；
+CI 预设了无效占位符时 setdefault 不生效 ⇒ `ConfigError: SECRET_KEY 不是合法的 Fernet 密钥`
+（memory: `qa-system-ci-invalid-secret-key`，2026-12-08 实测 6 条红）。
+修复是 conftest 全局改造（无条件覆盖 + `cache_clear()` + `resetFernet()`），
+**不在 P0-06 T5 的代码面**；登记为环境红并 180 天老化复核。
+
+**明确不登记（代码/夹具缺陷，按规则不得白名单）**：
+- `test_multistep_global_filter.py` 的 3 条（曾被 T1 台账标为 B-1）：
+  2026-12-11 CI run `48745289314` 的 traceback 显示
+  `AttributeError: '_GlobalFilterLlm' object has no attribute 'completeStream'`
+  ⇒ 流式改造后测试替身没跟上，属**代码/夹具缺陷**，三次 main run 均稳定复现。
+- B-2/B-3 的结构性错配、schema 演进导致的陈旧夹具
+  （`test_knowledge_compiler_reconcile.py`、`test_ontology_reconcile_sync.py`、
+  `test_chat_l1_routing.py`、`test_evidence_metric_result.py` 等）⇒ 同样不得白名单。
+
+## 5. 改动与验证
+
+改 `.github/**` 会触发 merge-gate 的「CI 相关面」守卫（退出码 6，须人工仲裁）；
+本批的 main 直推会因此显示红 —— 这是设计行为，不是回归。
+
+本地验证（不跑 pytest）：
+```bash
+# YAML 解析 + 复刻 workflow 契约守卫
+backend/.venv/bin/python -c "import yaml; yaml.safe_load(open('.github/workflows/merge-gate.yml'))"
+
+# 白名单必须能被工具自己的加载器解析
+cd backend && .venv/bin/python -c "from app.utils.ci_flakes import loadFlakeWhitelist, defaultWhitelistPath; print(len(loadFlakeWhitelist(defaultWhitelistPath())))"
+
+# 核心集合检查器（对真实 run 跑；cancelled 的 core job 会让它红 —— 预期）
+.venv/bin/python .github/scripts/check_core_test_set.py --repo sunql/QA --run <run-id>
+
+# 对差工具对 main push 两个 run 的可执行性
+.venv/bin/python -m app.utils.ci_failure_set --repo sunql/QA --base-run <prev-main-run> --pr-run <this-main-run>
+```

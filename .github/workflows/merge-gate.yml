@@ -3,6 +3,14 @@
 # main 分支保护把 check `merge-gate / failure-set-diff` 设为必需
 # ⇒ 净新增失败非 0 / 存在不可用 job 的 PR 无法合并。
 #
+# 2026-12-11（P0-06 T5）：**main 直推也过裁决**（admin 直推也应见红）。
+# - PR 侧规则不变（基线 = PR CI 事件派发之前最新完成的 main push run）；
+# - main push 侧基线 = **本次 push run 之前**最近完成的 main push run
+#   （同完成标记协议、同仓库、event=push、head_branch=main、排除本次 run）；
+# - 首次 main push 没有「上一次」⇒ 跳过对差并落 neutral check（**不是通过**）；
+# - 两侧共用同一个 `ci_failure_set` 工具与报告格式。
+# - 核心测试集合定义见 `.github/ci-core-test-set.json`（由 check_core_test_set.py 校验）。
+#
 # 安全性质（威胁模型见测试规范）：
 # - workflow_run 语义保证本文件与工具代码**始终取自默认分支** ⇒ PR 无法篡改闸门本身；
 # - 故意**不传 --allow-ci-changes**：PR 改了 CI 相关面 ⇒ 退出码 6 ⇒ failure。
@@ -44,8 +52,14 @@ jobs:
     # 名字是 `<workflow 名> / <job id>` ⇒ 改名必须同步改
     # `backend/app/utils/ci_judge.py::GATE_JOB_NAME`
     # （守卫：`test_ci_merge_gate_workflow.py::test_gate_job_name_constant_matches_the_workflow`）。
-    # 只对「CI 的 pull_request run」出裁决；main 的 push run 是未来的基线，不裁决。
-    if: github.event.workflow_run.event == 'pull_request'
+    # 2026-12-11（P0-06 T5）：**PR 与 main 直推都裁决**。
+    # main push run 既是未来 PR 的基线，也是本次的**被裁决对象**——基线是更早
+    # 完成的那次，不是同一个 run。非 main 分支的 push 不触发 CI（ci.yml 只跑
+    # main），这里再限定一次事件/分支，避免未来 ci.yml 扩触发面时误判。
+    if: >-
+      github.event.workflow_run.event == 'pull_request' ||
+      (github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
     # 收敛等待最长 30 分钟 + 工具跑 ~5 分钟
     timeout-minutes: 45
@@ -88,6 +102,11 @@ jobs:
           PR_RUN_ID: ${{ github.event.workflow_run.id }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
           PR_RUN_CREATED_AT: ${{ github.event.workflow_run.created_at }}
+          # 2026-12-11（P0-06 T5）：被裁决对象的类型。
+          # `PR_RUN_*` 名字沿用历史（PR 侧契约守卫钉住），但 main 直推时
+          # 它表示**本次 main push run**。
+          RUN_EVENT: ${{ github.event.workflow_run.event }}
+          RUN_BRANCH: ${{ github.event.workflow_run.head_branch }}
         run: |
           # 本步骤在 GitHub 默认 shell `bash -e` 下运行。**第一条铁律**：
           # 凡「预期可能失败」的命令一律 `|| 兜底` —— 直接写
@@ -145,45 +164,123 @@ jobs:
           #   = 「不晚于 PR 事件派发的最新一次 main push run」。
           # ⚠️ `--paginate --slurp` 取**全部**页：PR 可能比较旧 ⇒ 目标基线
           #   可能在第一页之外 ⇒ 只取一页会漏 ⇒ 过滤后为空 ⇒ 误判「没有基线」。
+          # ---- 2026-12-11（P0-06 T5）：判定对象与基线规则 ----
+          # 被裁决对象：
+          # - PR：event=pull_request（规则不变）；
+          # - main 直推：event=push 且 head_branch=main（本批新增）。
+          # 基线（两侧共用「main 的 push run」）：
+          # - PR：**PR 的 CI 事件派发之前**（created_at <= 判据 run 的 created_at）；
+          # - main 直推：**本次 push run 之前**（created_at < 判据 run 的 created_at），
+          #   并显式排除判据 run 自身（它也是 event=push / head_branch=main）。
+          #   用严格 `<` 而不是 `<=`：同一秒内的两次 push 分不清先后（工具侧
+          #   `ci_gh._considerMainRun` 对同秒不同 sha 会 fail-closed）⇒ 不猜。
+          JUDGED_RUN_ID="${PR_RUN_ID}"
+          if [ "${RUN_EVENT}" = "push" ] && [ "${RUN_BRANCH}" = "main" ]; then
+            JUDGED_KIND="main push"
+            BASE_STRICT="1"
+          else
+            JUDGED_KIND="pull request"
+            BASE_STRICT="0"
+          fi
+          echo "judged_kind=${JUDGED_KIND}"
+
           BASE_RUN_ID=""
+          NO_BASELINE_KIND=""
           if [ -z "${PR_RUN_CREATED_AT}" ]; then
-            # 拿不到 PR run 的事件派发时间 ⇒ 算不出「派发之前」⇒ 判不出基线 ⇒ fail-closed。
+            # 拿不到判据 run 的事件派发时间 ⇒ 算不出「之前」⇒ 判不出基线 ⇒ fail-closed。
             # ⚠️ 空字符串会让 jq 的 `.created_at <= ""` **恒真**
             # ⇒ 基线退化成「main 上最新的 run」⇒ 又变回系统性假拦。
+            NO_BASELINE_KIND="error"
             echo "PR_RUN_CREATED_AT 为空 ⇒ 无法限定基线时间窗（fail-closed）"
           elif command -v jq >/dev/null 2>&1; then
-            gh api \
+            if gh api \
               "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?branch=main&event=push&status=completed&per_page=100" \
-              --paginate --slurp > /tmp/main_push_runs.json || echo "[]" > /tmp/main_push_runs.json
-            # ⚠️ 2026-11-07 安全评审 MEDIUM-3 / 代码评审 LOW-3：jq 侧**独立复核**
-            #   `head_branch` / `head_repository` / `status`（不能只靠查询串）：
-            #   `runs?branch=main` 匹配的是 `head_branch`、**不区分事件**
-            #   ⇒ 一个**名叫 main 的 fork 分支**也会命中 ⇒ 基线可能变成攻击者自己的代码。
-            #   ⇒ 仓库名比较用**大小写不敏感**（GitHub 的仓库名大小写不敏感，
-            #   实测 API 侧会原样返回 `Sunql/QA` 这类形态 ⇒ 严格相等会把**合法基线**
-            #   判成不可信 ⇒ 闸门对所有 PR 死锁）。
-            BASE_RUN_ID="$(jq -r --arg cutoff "${PR_RUN_CREATED_AT}" --arg repo "${GITHUB_REPOSITORY}" \
-              '[.[] | .workflow_runs[] | select(.event == "push" and .head_branch == "main" and .status == "completed" and .conclusion != "cancelled" and ((.head_repository.full_name // "") | ascii_downcase) == ($repo | ascii_downcase) and .created_at <= $cutoff)][0].id // empty' \
-              /tmp/main_push_runs.json)" || BASE_RUN_ID=""
+              --paginate --slurp > /tmp/main_push_runs.json; then
+              # ⚠️ 2026-11-07 安全评审 MEDIUM-3 / 代码评审 LOW-3：jq 侧**独立复核**
+              #   `head_branch` / `head_repository` / `status`（不能只靠查询串）：
+              #   `runs?branch=main` 匹配的是 `head_branch`、**不区分事件**
+              #   ⇒ 一个**名叫 main 的 fork 分支**也会命中 ⇒ 基线可能变成攻击者自己的代码。
+              #   ⇒ 仓库名比较用**大小写不敏感**（GitHub 的仓库名大小写不敏感，
+              #   实测 API 侧会原样返回 `Sunql/QA` 这类形态 ⇒ 严格相等会把**合法基线**
+              #   判成不可信 ⇒ 闸门对所有 PR 死锁）。
+              # ⚠️ `.id` 比较用 tostring：API 里是数字、env 里是字符串。
+              BASE_RUN_ID="$(jq -r --arg cutoff "${PR_RUN_CREATED_AT}" \
+                --arg repo "${GITHUB_REPOSITORY}" \
+                --arg judged "${JUDGED_RUN_ID}" \
+                --arg strict "${BASE_STRICT}" \
+                '[.[] | .workflow_runs[] | select(
+                    .event == "push" and
+                    .head_branch == "main" and
+                    .status == "completed" and
+                    .conclusion != "cancelled" and
+                    ((.head_repository.full_name // "") | ascii_downcase) == ($repo | ascii_downcase) and
+                    ((.id | tostring) != $judged) and
+                    (($strict == "1" and (.created_at < $cutoff)) or
+                     ($strict != "1" and (.created_at <= $cutoff)))
+                  )] | sort_by(.created_at) | reverse | .[0].id // empty' \
+                /tmp/main_push_runs.json)" || BASE_RUN_ID=""
+            else
+              # 拉取失败 ≠「没有基线」⇒ fail-closed；不能被误当成首次 main 直推而放行。
+              NO_BASELINE_KIND="error"
+              echo "main push run 列表拉取失败（fail-closed）"
+            fi
+          else
+            NO_BASELINE_KIND="error"
+            echo "jq 缺失 ⇒ 判不出基线（fail-closed）"
           fi
-          if [ -z "${BASE_RUN_ID}" ]; then
+          if [ -z "${BASE_RUN_ID}" ] && [ -z "${NO_BASELINE_KIND}" ]; then
+            if [ "${RUN_EVENT}" = "push" ] && [ "${RUN_BRANCH}" = "main" ]; then
+              # 首次 main 直推裁决：确实没有「上一次 main push run」。
+              NO_BASELINE_KIND="first-main-push"
+            else
+              NO_BASELINE_KIND="error"
+            fi
+          fi
+
+          code=0
+          report=""
+          if [ "${NO_BASELINE_KIND}" = "first-main-push" ]; then
+            # ⚠️ 明确跳过并记录，**不得当成通过** ⇒ 下面的 conclusion=neutral。
+            report="$(printf '本次 main push（run %s）之前没有已完成的 main push run ⇒ 无基线可比：跳过对差，但**不是通过**。下一次 main push 起纳入裁决。' "${JUDGED_RUN_ID}")"
+            code=0
+          elif [ -n "${NO_BASELINE_KIND}" ]; then
             # ⚠️ 用 printf 的**格式串**而不是把时间戳拼进双引号字符串（引号/反斜杠
             #   一旦出现在值里就会破坏字符串边界）⇒ 报告文本不会因为取值而变形。
-            report="$(printf '找不到在 PR CI 事件派发（%s）之前完成的 main CI run ⇒ 无基线可比（fail-closed）。等 main 的 push run 完成后再试。' "${PR_RUN_CREATED_AT}")"
+            report="$(printf '找不到可用的 main push 基线（判据 run 的 created_at=%s）⇒ fail-closed：本次不判「可合并」。等 main 的 push run 完成后再试。' "${PR_RUN_CREATED_AT}")"
             code=3
           else
-            code=0
             report="$(cd backend && python3 -m app.utils.ci_failure_set \
               --repo "${GITHUB_REPOSITORY}" \
-              --base-run "${BASE_RUN_ID}" --pr-run "${PR_RUN_ID}" \
+              --base-run "${BASE_RUN_ID}" --pr-run "${JUDGED_RUN_ID}" \
               --gate-title-file /tmp/gate_title.txt 2>&1)" || code=$?
           fi
           echo "tool_exit_code=${code}"
 
-          case "${code}" in
-            0) conclusion="success"; title="净新增 0 ⇒ 可合并" ;;
-            *) conclusion="failure"; title="退出码 ${code} ⇒ 不可合并（净新增 / 不可用 job / 待人工确认）" ;;
-          esac
+          # ---- 核心测试集合（P0-06 T5）----
+          # 定义：`.github/ci-core-test-set.json`（backend unit 全分片 +
+          # ACL/导出/守卫 integration 套件 + frontend 全量）。
+          # 本检查补 failure-set-diff 看不到的那件事：**核心集合被静默缩小**
+          # （核心 job 缺失 / 没跑完 / 核心套件文件被删改）。净新增失败仍由上面判。
+          CORE_CODE=0
+          CORE_REPORT="$(python3 .github/scripts/check_core_test_set.py \
+            --repo "${GITHUB_REPOSITORY}" \
+            --run "${JUDGED_RUN_ID}" \
+            --core-set .github/ci-core-test-set.json 2>&1)" || CORE_CODE=$?
+          echo "core_check_exit_code=${CORE_CODE}"
+          if [ "${code}" -eq 0 ] && [ "${CORE_CODE}" -ne 0 ]; then
+            code="${CORE_CODE}"
+          fi
+
+          if [ "${NO_BASELINE_KIND}" = "first-main-push" ] && [ "${CORE_CODE}" -eq 0 ]; then
+            # 首次 main 直推：无对差可做。**neutral 不是通过** ⇒ 不能落 success。
+            conclusion="neutral"
+            title="无基线可比（首次 main push 裁决）⇒ 跳过，不是通过"
+            code=0
+          elif [ "${code}" -eq 0 ]; then
+            conclusion="success"; title="净新增 0 ⇒ 可合并"
+          else
+            conclusion="failure"; title="退出码 ${code} ⇒ 不可通过（净新增 / 不可用 job / 核心集合缺失 / 待人工确认）"
+          fi
 
           # ⚠️ **已知抖动豁免必须出现在标题里**（对称豁免的代价：PR 侧确定性弄红
           # 白名单用例也不拦 ⇒ 唯一的提示若只躺在 summary 正文里，GitHub UI 上
@@ -194,8 +291,10 @@ jobs:
           # （加缩进、换前缀、把标题挪到会被截断的尾部）就静默失效
           # ⇒ 豁免提示从标题里消失 ⇒ **真相被盖住**且无人察觉。
           # 工具没写这个文件（退出码非 0 / 没豁免）⇒ 沿用上面的标题。
+          # ⚠️ 只有 conclusion=success 时才采用：工具退出码 0 但**核心集合检查失败**
+          # 时，工具标题会写着「可合并」⇒ 不得用它盖住核心集合的红。
           TOOL_TITLE=""
-          if [ -f /tmp/gate_title.txt ]; then
+          if [ -f /tmp/gate_title.txt ] && [ "${conclusion}" = "success" ]; then
             TOOL_TITLE="$(cat /tmp/gate_title.txt || true)"
           fi
           if [ -n "${TOOL_TITLE}" ]; then
@@ -212,7 +311,10 @@ jobs:
           #   ::test_merge_gate_summary_window_is_wider_than_the_report_cap
           # `|| true` 压住两处 -e/pipefail 雷：报告超窗口字节时 printf 收 SIGPIPE
           # （退出码 141）会被 pipefail 判失败 ⇒ 又被 -e 杀掉整步（同上，check 不落库）。
-          printf '%s' "${report}" | head -c 30000 > /tmp/gate_report.txt || true
+          # ⚠️ 核心集合报告很短（按 job / 文件计数，不列失败明细）⇒ 不会把工具报告
+          # 挤出 30000 字节窗口。
+          printf '%s\n\n===== 核心测试集合 =====\n%s\n' "${report}" "${CORE_REPORT}" \
+            | head -c 30000 > /tmp/gate_report.txt || true
           jq -n \
             --arg name "${CHECK_NAME}" \
             --arg sha "${HEAD_SHA}" \

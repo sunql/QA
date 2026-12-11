@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "updated": "2026-12-11",
+  "description": "P0-06 T5 核心测试集合。核心集合 = backend unit 全部分片 + 下列 ACL/导出/守卫 integration 套件 + frontend 全量（裁决：2026-12-11）。本文件被 merge-gate 读取，改动 = 改判据，必须 CODEOWNER 复核。",
+  "policy": {
+    "zeroRed": true,
+    "zeroRedMode": "no-net-new-red-against-baseline",
+    "allowedZeroRedModes": [
+      "no-net-new-red-against-baseline",
+      "absolute"
+    ],
+    "rationale": "本仓 main 基线本身带既有红，合并判据是「失败集合对差」（Harness/rules/测试规范.md「CI 合并判据」）。no-net-new-red-against-baseline = 相对基线不得出现净新增失败（当前默认；绝对零红会立刻拦死全部合并，因为 main 的 core unit 分片有 17 条既有代码缺陷红，见 Harness/changes/2026-12-11-p006-test-baseline/core-set.md）。absolute = 核心集合内任何失败（白名单环境红除外）都红 —— 机制已实现，修完既有红后把本字段改成 absolute 即启用。",
+    "exemptions": ".github/ci-known-flaky-tests.json",
+    "enforcedBy": [
+      "merge-gate / failure-set-diff（净新增失败 / 不可用 job / 覆盖不等价）",
+      "check_core_test_set.py（核心 job 与核心套件不得缺失，核心 job 必须跑完；absolute 模式下再加核心失败即红）"
+    ]
+  },
+  "jobs": [
+    {
+      "name": "Frontend / typecheck + coverage",
+      "core": true,
+      "scope": "whole-job",
+      "note": "frontend 全量（typecheck + coverage）属核心"
+    },
+    {
+      "name": "Backend / unit shard 0",
+      "core": true,
+      "scope": "whole-job",
+      "note": "unit 全部分片属核心"
+    },
+    {
+      "name": "Backend / unit shard 1",
+      "core": true,
+      "scope": "whole-job",
+      "note": "unit 全部分片属核心"
+    },
+    {
+      "name": "Backend / unit shard 2",
+      "core": true,
+      "scope": "whole-job",
+      "note": "unit 全部分片属核心"
+    },
+    {
+      "name": "Backend / unit shard 3",
+      "core": true,
+      "scope": "whole-job",
+      "note": "unit 全部分片属核心"
+    },
+    {
+      "name": "Backend / integration shard 0",
+      "core": false,
+      "scope": "only-coreIntegrationTests",
+      "note": "仅 coreIntegrationTests 里的套件属核心；分片号是 CI 的切分方式，不是核心边界"
+    },
+    {
+      "name": "Backend / integration shard 1",
+      "core": false,
+      "scope": "only-coreIntegrationTests",
+      "note": "仅 coreIntegrationTests 里的套件属核心"
+    },
+    {
+      "name": "Backend / integration shard 2",
+      "core": false,
+      "scope": "only-coreIntegrationTests",
+      "note": "仅 coreIntegrationTests 里的套件属核心"
+    },
+    {
+      "name": "Backend / integration shard 3",
+      "core": false,
+      "scope": "only-coreIntegrationTests",
+      "note": "仅 coreIntegrationTests 里的套件属核心"
+    }
+  ],
+  "coreIntegrationTests": [
+    "app/tests/integration/test_data_permission_api.py",
+    "app/tests/integration/test_data_permission_feature_access.py",
+    "app/tests/integration/test_data_permission_migration.py",
+    "app/tests/integration/test_table_acl_end_to_end.py",
+    "app/tests/integration/test_agent_tool_acl.py",
+    "app/tests/integration/test_agent_runs_api_read_acl.py",
+    "app/tests/integration/test_evidence_acl.py",
+    "app/tests/integration/test_governance_extension_acl_api.py",
+    "app/tests/integration/test_id_mapping_admin_acl.py",
+    "app/tests/integration/test_l3_acl_migration.py",
+    "app/tests/integration/test_data_access_guard.py",
+    "app/tests/integration/test_user_clearance.py",
+    "app/tests/integration/test_documents_clearance.py",
+    "app/tests/integration/test_rag_clearance.py",
+    "app/tests/integration/test_datasource_visible_roles.py",
+    "app/tests/integration/test_metadata_business_isolation.py",
+    "app/tests/integration/test_export_pdf_api.py",
+    "app/tests/integration/test_evaluation_report_export.py",
+    "app/tests/integration/test_session_export_charts.py",
+    "app/tests/integration/test_audit_export_api.py",
+    "app/tests/integration/test_procurement_chase_export_api.py",
+    "app/tests/integration/test_session_guard_api.py",
+    "app/tests/integration/test_l0_entry_guards.py",
+    "app/tests/integration/test_agent_scheduler_identity.py",
+    "app/tests/integration/test_route_auth_guard.py",
+    "app/tests/integration/test_governance_write_route_auth.py",
+    "app/tests/integration/test_agent_orchestration_route_auth.py",
+    "app/tests/integration/test_semantic_release_route_auth.py",
+    "app/tests/integration/test_chat_domain_write_gate.py",
+    "app/tests/integration/test_ontology_class_property_write_gate.py",
+    "app/tests/integration/test_ontology_metric_write_gate.py",
+    "app/tests/integration/test_term_dictionary_write_gate.py",
+    "app/tests/integration/test_datasource_delete_kpi_guard.py",
+    "app/tests/integration/test_mcp_auth.py"
+  ]
+}

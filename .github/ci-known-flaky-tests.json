@@ -1,3 +1,34 @@
 {
-  "entries": []
+  "entries": [
+    {
+      "nodeId": "app/tests/unit/test_datasource_service_probe.py::TestCreateFillsProbedVersion::test_empty_version_filled_by_probe",
+      "reason": "环境红（非代码缺陷）：CI 环境预设的 SECRET_KEY 是无效占位符，DataSourceService.create 走 encryptApiKey 时抛 ConfigError。根因见 backend/app/tests/conftest.py 的 os.environ.setdefault：env 已被设置时兜底不生效（2026-12-08 memory: qa-system-ci-invalid-secret-key）。全局修复（无条件覆盖 + cache_clear + resetFernet）属独立 conftest 改造批次，不在 P0-06 T5 的代码面。",
+      "since": "2026-12-11"
+    },
+    {
+      "nodeId": "app/tests/unit/test_datasource_service_probe.py::TestCreateFillsProbedVersion::test_user_declared_version_wins",
+      "reason": "环境红（非代码缺陷）：CI 环境预设的 SECRET_KEY 是无效占位符，DataSourceService.create 走 encryptApiKey 时抛 ConfigError。根因见 backend/app/tests/conftest.py 的 os.environ.setdefault：env 已被设置时兜底不生效（2026-12-08 memory: qa-system-ci-invalid-secret-key）。",
+      "since": "2026-12-11"
+    },
+    {
+      "nodeId": "app/tests/unit/test_datasource_service_probe.py::TestCreateFillsProbedVersion::test_probe_failure_does_not_block_create",
+      "reason": "环境红（非代码缺陷）：CI 环境预设的 SECRET_KEY 是无效占位符，DataSourceService.create 走 encryptApiKey 时抛 ConfigError。根因见 backend/app/tests/conftest.py 的 os.environ.setdefault：env 已被设置时兜底不生效（2026-12-08 memory: qa-system-ci-invalid-secret-key）。",
+      "since": "2026-12-11"
+    },
+    {
+      "nodeId": "app/tests/unit/test_datasource_service_probe.py::TestUpdateRefillsProbedVersion::test_conn_changed_and_empty_version_refilled",
+      "reason": "环境红（非代码缺陷）：本用例的 _seed 调用 DataSourceService.create ⇒ encryptApiKey；CI 环境预设的 SECRET_KEY 是无效占位符 ⇒ ConfigError。根因见 backend/app/tests/conftest.py 的 os.environ.setdefault：env 已被设置时兜底不生效（2026-12-08 memory: qa-system-ci-invalid-secret-key）。",
+      "since": "2026-12-11"
+    },
+    {
+      "nodeId": "app/tests/unit/test_datasource_service_probe.py::TestUpdateRefillsProbedVersion::test_existing_version_not_overwritten_when_params_unchanged",
+      "reason": "环境红（非代码缺陷）：本用例的 _seed 调用 DataSourceService.create ⇒ encryptApiKey；CI 环境预设的 SECRET_KEY 是无效占位符 ⇒ ConfigError。根因见 backend/app/tests/conftest.py 的 os.environ.setdefault：env 已被设置时兜底不生效（2026-12-08 memory: qa-system-ci-invalid-secret-key）。",
+      "since": "2026-12-11"
+    },
+    {
+      "nodeId": "app/tests/unit/test_datasource_service_probe.py::TestUpdateRefillsProbedVersion::test_explicit_update_version_wins_over_probe",
+      "reason": "环境红（非代码缺陷）：本用例的 _seed 调用 DataSourceService.create ⇒ encryptApiKey；CI 环境预设的 SECRET_KEY 是无效占位符 ⇒ ConfigError。根因见 backend/app/tests/conftest.py 的 os.environ.setdefault：env 已被设置时兜底不生效（2026-12-08 memory: qa-system-ci-invalid-secret-key）。",
+      "since": "2026-12-11"
+    }
+  ]
 }

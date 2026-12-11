@@ -1,0 +1,120 @@
+# P0-06 T1 失败面台账（2026-12-11）
+
+> 方法：本地真实 PG（5433/qa_metadata_test + 4 个隔离库 p006s0..3）+ Neo4j 7688；
+> 分片用仓内 `app/utils/ci_shard`（路径稳定哈希，与 CI 同款）；
+> 失败归因判据 = 日志现象 + 涉及模块（**不用 git stash 做基线**——共享 stash 栈不可靠）。
+
+## 0. 结论摘要
+
+| 类别 | 数量 | 状态 |
+|---|---|---|
+| **D1 编排 pause_code 约束漏同步** | 15 用例 | ✅ **已修**（迁移 0204，`0652b4df`） |
+| **D2 编排集成测试身份夹具缺失** | 15 用例 | ✅ **已修**（`e2b63fd5`） |
+| **D3 孤儿测试树 `backend/tests/`（10 文件）** | 10 文件 | ⏳ **待处置**（本文件 §3，最高价值发现） |
+| **B-1 模型服务不在线** | 抽样确认 | ⏳ 待 T2 |
+| **B-2 结构性错配（假定空表）** | 待 integration 名单 | ⏳ 待 T3 |
+| **B-3 残留（Milvus/向量）** | 待 integration 名单 | ⏳ 待 T4 |
+
+## 1. D1（生产级缺陷，已修）
+
+**现象**：15 个编排集成用例红（6 failed + 9 errors）；runner 写暂停态时
+`asyncpg.exceptions.CheckViolationError: new row for relation
+"agent_orchestration_run" violates check constraint "ck_agent_orchestration_run_pause_code"`
+⇒ run 永远卡 RUNNING ⇒ 租约过期被新 worker 领起 ⇒ 再崩 ⇒ **无限重试循环**。
+
+**根因**：0202 给 `PauseCode` 加了 `IDENTITY_UNRESTORABLE`（编排身份不可还原 ⇒
+暂停 run），**没同步进 0135 建的 `pause_code` CHECK 约束**（8 个旧码）。
+
+**修法**：迁移 **0204** 放宽约束（0202 已上生产不能改）+ ORM `CheckConstraint`
+同步 + downgrade 先清该码的行。生产需随下一批发 0204。
+
+**教训**：Python 枚举加值必须同步 DB CHECK 约束——PG 约束是最后一道网，它替我们
+抓到了这个潜伏在生产里的缺陷。⇒ 进代码评审清单。
+
+## 2. D2（测试夹具，已修）
+
+**现象**：同上 15 个用例；修复 D1 后变成 `pause_code == 'IDENTITY_UNRESTORABLE'`
+而非业务码（如 AMBIGUOUS）。
+
+**根因**：0202 起编排 runner 必须能还原 run.created_by 的身份，**还原不出 ⇒ 暂停**。
+集成测试造的 run 用桩身份（`created_by="tester"` / 请求头 `acceptance-*`），
+库里无对应 users 行 ⇒ runner 一开始就暂停 ⇒ 业务断言走不到。
+
+**修法（不动生产语义）**：新增 `app/tests/_orchestration_identity_support.ensureUser`，
+在测试库里补真实 users 行。**角色与部门必须一起补**——桩认证（`getCurrentUser`）
+在**请求头命中 DB 用户**时改用 **DB 里的 roles/departments**（请求头被丢弃）⇒
+只建用户会把 admin 降级（审计 API 403）、owner ACL 也判不过（profile 创建 403）。
+
+**验证**：编排集成 7 套件 51 passed。
+
+## 3. D3 孤儿测试树（待处置，**最高价值发现**）
+
+`backend/tests/` 下有 **10 个测试文件**（2026-09-29 的旧位置，从未迁移）：
+
+```
+backend/tests/unit/  test_chained_step_plan / test_formula_parser_cte /
+                    test_kpi_match_cache / test_llm_client_tool_calling /
+                    test_nl2sql_prior_cte / test_nl2sql_prompt_template /
+                    test_nl2sql_validate_plan_cte / test_oracle_adapter_keys
+backend/tests/integration/  test_chat_l4_agent / test_l4_agent_loop
+```
+
+**问题**：
+1. **CI 不跑**：ci.yml 只扫 `app/tests/unit` 与 `app/tests/integration`；
+2. **常规 pytest 也不跑**：`testpaths = ["app/tests"]`；
+3. **import 是仓库根相对**（`from backend.app.domain...`）⇒ 只能在仓库根跑，
+   从 `backend/` 跑直接 ImportError；
+4. **8 个是唯一副本**（`test_kpi_match_cache` / `test_llm_client_tool_calling` 在
+   主树有同名副本，其余 8 个没有）⇒ 被测模块
+   （chained_step_plan / formula_parser_cte / nl2sql CTE 三件套 / oracle adapter keys）
+   **至今零回归保护**。
+
+**实测（从仓库根跑）**：45 passed / 6 failed（第一批）+ 29 passed / 14 failed（第二批）
+⇒ **20 个用例与当前代码漂移**，两种可能：① 陈旧期望（代码有意改过，测试没跟）；
+② ** unnoticed 回归**（代码改了没人发现）。逐条判定不能批量迁移。
+
+| 失败用例 | 现象 | 判定（逐条实测） |
+|---|---|---|
+| `test_chained_step_prior_cte_render` | 期望 `WITH ratio_cte AS` | **陈旧期望**：实现已**有意**改为 WITH-less 片段（`chained_step_plan.render_prior_cte` docstring 明写"消费者自己拼一个 WITH"） |
+| `test_oracle_adapter_returns_lowercase_keys` | `TableAclUnavailable: 缺少数据访问身份（RequestScope）` | **陈旧夹具**：数据表权限批次后 Oracle adapter 走表 ACL 守卫（fail-closed），测试未设 scope ⇒ 须补 `setScope(system)` |
+| `test_generate_sql_*`（4 个 prior_cte） | `Nl2SqlError: 无法生成有效的查询 SQL` | **陈旧夹具**：根因是 `SimpleNamespace` 假 model config 缺 `temperature`（代码改从 ModelConfig 读） |
+| `test_kpi_match_cache`（3 个） | `_FakeSession has no attribute 'new'` | **陈旧夹具**：假 session 缺 SQLAlchemy `new()` |
+| `test_kpi_match_cache`（1 个 `DID NOT RAISE RuntimeError`） | 期望 hasCode 未 warmUp 时抛错 | **陈旧期望**：实现已**有意**改为返回 False 降级（`kpi_match_cache.hasCode` docstring 明写"降级到 LLM 流水线，不阻断用户"） |
+| `test_llm_client_tool_calling` | `SimpleNamespace has no attribute temperature` | **陈旧夹具**：同上（假 model config 缺字段） |
+
+⇒ **20 个失败全部是「夹具/期望漂移」，无隐藏回归**。但结论不是「可以无视」——
+它们覆盖的模块（CTE 链式、formula parser、prior CTE 注入、Oracle adapter 键、
+KPI 缓存、LLM 工具调用）**至今零回归保护**，而本次 D1/D2 两个缺陷正好是
+「语义变了但没人发现」的同类。⇒ 建议迁移（修夹具）而不是删除。
+
+**处置建议（待裁决）**：
+- 把 10 个文件迁进 `backend/app/tests/{unit,integration}/` + import 改 `app.*`
+  ⇒ 重新纳入 CI 分片；
+- 迁入前逐个判定那 20 个失败：是**改期望**（陈旧）还是**改代码**（回归）——
+  这一步需要人判断，不能机械迁移；
+- 或者：判定成本高于收益时，**明确记录「这 10 个文件已废弃」**并删除（避免
+  "看起来有测试、实际没人跑"的假象）。二者都比现状好。
+
+## 4. B-1 / B-2 / B-3（待 integration 名单 + T2/T3/T4）
+
+- **B-1**：本地 embedding（11434）/ oMLX（507）不在线 ⇒ 依赖向量化的用例报
+  「Embedding 调用失败: Connection error」⇒ 召回走降级路径 ⇒ 断言连锁失败。
+  → T2（mock/真实分离）
+- **B-2**：用例假定 `ontology_class` 为空，而测试库已 seed ERP 采购类 ⇒ 期望
+  0/2/1 实得更多。→ T3（相对断言）
+- **B-3**：Milvus 向量残留 ⇒ 期望条数实得更多。→ T4（命名空间隔离）
+
+（integration 4 分片名单收尾后回填本节。）
+
+## 5. 执行纪律（本次踩到的坑，进 T2）
+
+1. **空参数 ⇒ pytest 回落到 testpaths 收全树**（CI 明令禁止的假绿陷阱）：
+   zsh 没有 `mapfile` ⇒ 传参数组为空 ⇒ pytest 收了整个 `app/tests`（10242 用例）
+   ⇒ 又慢又可能假绿。⇒ 本地跑分片用 `tr '\0' '\n' | xargs`（或显式 bash）。
+2. **本地跑全量 unit 不可行**：10242 用例，4 片并行在本机（+docker 栈）8 分钟只
+   3% ⇒ 全量约 4 小时。CI 单片 14 分钟是**独占 runner** 的数。⇒ 普查靶心放
+   integration；unit 侧用采样 + CI 兜底。
+3. **子 agent 死后留孤儿进程**：T1 agent 死后留下一个跑了 55 分钟 CPU 的全量
+   pytest，与后续测试抢同一个 TRUNCATE 库 ⇒ 假失败。⇒ 派发长跑任务要记录 PID，
+   回收时先杀孤儿。
+4. **全量普查不要与其它测试并发**（TRUNCATE 争用）。

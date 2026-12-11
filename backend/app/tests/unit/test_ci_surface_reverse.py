@@ -138,6 +138,27 @@ def test_every_compose_file_used_by_the_workflows_is_a_ci_surface() -> None:
     assert not missing, f"这些 compose 文件不在 CI 相关面里：{missing}"
 
 
+def test_every_gate_script_is_a_ci_surface() -> None:
+    """`.github/scripts/` 下的**每一个**闸门脚本必须在 CI 相关面里。
+
+    ⚠️ 为什么它影响**判据**：这些脚本是 merge-gate 执行的判定逻辑
+    （`check_core_test_set.py` 判「核心 job 跑完了吗 / 核心套件被缩小了吗 /
+    absolute 模式下核心有失败吗」）⇒ 改它 = 改「可合并」的判据 ⇒ 可以悄悄
+    把判据改软（例如去掉「核心 job 没跑完」的检查 ⇒ cancelled 的分片也能判绿）。
+
+    ⇒ 这条守卫与「守卫用例本身也在 CI 相关面里」同族（改守卫 = 解除守卫）。
+    """
+    scriptFiles = {
+        path.relative_to(_REPO_ROOT).as_posix()
+        for path in (_REPO_ROOT / ".github" / "scripts").rglob("*.py")
+    }
+    assert scriptFiles, "一个闸门脚本都没扫到（目录没了？）"
+
+    missing = _missingCiSurfacePaths(scriptFiles)
+
+    assert not missing, f"这些闸门脚本不在 CI 相关面里：{missing}"
+
+
 def test_the_pytest_config_scanner_is_not_vacuous(tmp_path: Path) -> None:
     """反查守卫**自己**不能是假绿 ⇒ 造一个嵌套 pytest 配置 ⇒ 断言扫描器找得到。
 

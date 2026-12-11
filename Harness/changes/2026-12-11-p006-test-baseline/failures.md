@@ -198,3 +198,111 @@ KPI 缓存、LLM 工具调用）**至今零回归保护**，而本次 D1/D2 两�
 | 3 | ontology_api(4)+unified_id(1)+business_object_registry(3)+chat_follow_up_cascade(8) | ✅ `0a8fabe1` |
 | 4 | 3 处鉴权假绿（getSettings 缓存） | ✅ `5caf372f` |
 | 5 | 其余 9 文件 ~16 个 | 🔄 进行中 |
+
+## 7. 第二轮：八个「陈旧夹具」根因（2026-12-11 续）
+
+前五批修的是「断言值漂移」；这一轮八个文件全是**夹具本身过期**，即**测试打不到
+它以为在打的那段代码**。这类红最危险：断言失败不等于产品坏了，但也绝不能靠
+改断言掩盖——要先证明「mock 点仍然命中真实调用路径」。
+
+### 7.1 S6 mock 点指向 DEPRECATED 别名（Milvus 三集合重构遗留）
+
+**现象**：`test_import_execute_batches_embedding_sync` 报「导入后应整批补齐 2 类 +
+3 属性共 5 条向量，实际 0」。
+
+**根因**：Milvus 批 3b 三集合重构后，服务端调 `listEmbeddingsAcross3Collections()` /
+`insertEmbeddingsDual()`；测试 mock 的是 `listAllEmbeddings` / `insertEmbeddings`
+——这两个在 `milvus_client.py` 里已是 **DEPRECATED 别名**（后者直接转发到前者）。
+⇒ **mock 点永不命中**，真实 Milvus 被读、`insertCalls` 恒为空。
+
+**修法**：mock 改为**服务端真实调用点**（`insertEmbeddingsDual` /
+`listEmbeddingsAcross3Collections`），并改用 `monkeypatch.setattr`（作用域自动还原，
+不再手写 `try/finally: del`）。
+
+**教训**：**别名/转发函数不能作为 mock 点**——转发会让 mock 静默失效，表现为
+「断言恒 0」而非「报错」。⇒ mock 前先 `grep` 消费方的**实际调用名**。
+
+### 7.2 S7 统一 ID 映射缺失（M0 Unified ID 重构遗留）
+
+**现象**：`test_apply_isolated_join_edges::test_all_edges_created` 报
+`assert 0 == 6`（fake Neo4j 一条边都没收到）。
+
+**根因**：`createJoin` 入图前要经 `IdMappingService.resolveByExternal("CLASS", id)`
+解析 `unified_id`，解析不到就**静默跳过** `linkClassJoin`。测试直接 ORM 落类
+（绕过 `createClass`）⇒ `id_mapping` 表无对应行 ⇒ 图边永不产生。
+
+**修法**：seed 时一并写 `IdMapping` 行（`buildUnifiedId("CLASS", str(id))`）。
+
+**教训**：M0 之后**任何直接 ORM 落本体对象的测试**都必须补 `id_mapping`，否则
+图谱侧静默无副作用——**PG 断言会绿，图断言会红**，而图断言往往才是被测契约。
+
+### 7.3 S8 空计划被「方案B 半空计划闸门」拒绝
+
+**现象**：`test_chat_semantic_routing_stream_done_carries_card` 只有 `error` 帧、
+没有 `done` 帧（`assert 0 == 1`）。
+
+**根因**：文件的 `_NoopLlm` 假 LLM 返回 `{"target":"x","selectedClasses":[],...}`；
+2026-09-27「方案B 半空计划闸门」把「只有 target、其余全空」判为 `PLAN_EMPTY`
+⇒ 计划阶段重试耗尽 ⇒ 抛 `Nl2SqlError` ⇒ **流式链路**产出 error 帧。
+非流式链路被 `except Nl2SqlError` 吞成 200 ⇒ 同一个红只在流式用例暴露。
+
+**修法**：假 LLM 改为返回**非空计划**（`selectedClasses:["Supplier"]`，取 conftest
+补种的 header 类）。
+
+**教训**：**「非流式绿、流式红」= 假 LLM 契约过期**，不是流式实现有 bug——
+流式把非流式被吞掉的异常如实暴露出来。⇒ 两端契约要一起看。
+
+### 7.4 S9 召回降级把 Nl2SqlError 改写成 200
+
+**现象**：`test_receiptdetail_qty_alias::..._rejected_without_alias` 期望
+400 + 两条「不属于选定的任何类」，实得 **200** + 「向量检索未返回相关本体类」。
+
+**根因**：embedding 端点不在线 ⇒ 召回降级（`mode=fallback`）⇒
+`chat_service` 的 `except Nl2SqlError` 分支**改写**成「向量未命中」的友好回答
+（200）⇒ 计划校验失败的真实原因**被降级文案吞掉**。
+
+**修法**：测试注入 `searchByKeyword` 假桩（返回本地类命中）⇒ 召回不进降级路径
+⇒ 计划校验错误如实冒泡为 400。
+
+**教训**：断言「错误消息/错误码」的用例，**必须先把召回钉在真实路径上**，
+否则被降级分支改写。这是**断言强度问题**：用例想验的东西压根没跑到。
+
+### 7.5 S10 对象存储写入次数不再恒为 1
+
+**现象**：`test_rag_ingest_provenance` 报 `assert 3 == 1`（`put_object` 调了 3 次）。
+
+**根因**：批 5b 解析产物清单落地后，上传链路除源文件外还写
+`manifest.json` / `parse.json`。
+
+**修法**：按**对象名**挑出源文件那一次（`endswith("provenance.md")`），断言其字节
+等于原始内容。
+
+### 7.6 S11 跨端契约漂移（多步 LLM 预算）
+
+**现象**：`test_chat_hypothesis` 报 `assert 9 == 8`（LLM 总调用数比期望多 1）。
+
+**根因**：多步链路新增了「全局过滤提取器」一次 LLM 调用 ⇒ 基线由 7 变 8。
+用例的期望值是**写死的历史数字**。
+
+**修法**：期望值 9 = 基线 8 + 假设 1，并在注释里写清单（拆步 1 + 全局过滤 1 +
+2 数据步 ×(计划+SQL) 4 + 图表分类 1 + 汇总 1 + 假设 1）。**先打印实际调用序列
+核对清单**，再改数字——否则就是把回归一起改绿。
+
+### 7.7 S12 计数类断言必须相对基线（复现 S1，但换了一批文件）
+
+`test_ontology_class_versioning::...list_classes...` 期望 `len(current) == 1`
+实得 6（5 个 conftest 补种 header 类 + 1 个自建）⇒ 改为**筛出自己那个类**
+再断言「只出现一次」——保留了原回归点（更新不产生新行），又不受 seed 影响。
+
+### 7.8 这一轮的通用结论
+
+**8 个红里 0 个是产品缺陷，8 个是夹具过期。** 但这不是「白干」：
+
+- 前两类（S6/S7）会让**断言恒 0 / 恒空**，看起来像产品坏了，实际是测试没打到
+  目标代码——**假红**；
+- S9 会让**断言的 400 变成 200**，被测契约（计划校验报错）压根没跑到——**假绿**；
+- S3（getSettings 缓存）此前也是假绿。
+
+⇒ **失败分类必须落到「这条断言有没有真的跑到它想验的代码」这一层**，
+不能只看「产品行为对不对」。⇒ 进 `check_core_test_set.py` 的后续审查清单。
+

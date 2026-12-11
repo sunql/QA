@@ -44,17 +44,19 @@ B-2 结构性错配 / B-3 残留）消除或有明确的归属处置。
 
 ## 2.4 状态
 
-> **⏸ 暂停点（2026-12-11 暂停）**：恢复时按下述状态继续——
-> ① **孤儿树迁移（半程）**：10 个文件已 `git mv` 进 `app/tests/{unit,integration}/`
->    （git status 显示 `R` 重命名），import 已改；夹具修复**未完成**、**未提交**。
->    恢复时：先 `git status` 看现状 ⇒ 继续修夹具 ⇒ 跑绿 ⇒ 提交。
-> ② **integration 普查**：4 分片跑到 ~10% 后被暂停（输出在 `/tmp/p006_i{0..3}.txt`，
->    未收尾、无失败清单）。恢复时用同一套命令重跑（分片清单在 `/tmp/shard_i{0..3}.list`，
->    4 个隔离库 `qa_metadata_test_p006s0..3` 已迁移到 0204，可直接复用）。
+> **⏸ 暂停点（2026-12-11 暂停）已恢复**：孤儿树迁移完成并提交（`bbc2546c`）：
+> 9 个文件迁入 `app/tests/{unit,integration}/` + import 改为 `app.*` + 20 个陈旧夹具
+> 逐条修复 + 丢弃 1 个已被主树覆盖的陈旧副本（test_chat_l4_agent.py）；
+> 顺带修一个真非确定性缺陷（KpiMatchCache.warmUp 缺 ORDER BY ⇒ 匹配序漂）。
+> **验证**：迁移文件 + 相关回归 117 passed；ruff 全清。
+>
+> ② **integration 普查**：恢复后重启 4 分片（输出 `/tmp/p006_i{0..3}.txt`，
+>    分片清单 `/tmp/shard_i{0..3}.list`，4 个隔离库 `qa_metadata_test_p006s0..3`
+>    已迁移到 0204，可直接复用）。
 > ③ unit 普查**不做**（本地 4 小时不可行，见 failures.md §5-2）⇒ 靶心是 integration。
 >
 > **已完成的提交**：`0652b4df`（迁移 0204 修 D1）、`e2b63fd5`（修 D2 身份夹具）、
-> `63db339a`（failures.md 台账 + 20 个孤儿失败的逐条判定）。
+> `63db339a`（failures.md 台账）、`bbc2546c`（孤儿树迁移 + KPI 顺序确定性）。
 
 - T1 首轮（编排簇）已完成并修复两个缺陷 ⇒ 见 §2.3
 - 全量普查（backend 全套件）运行中 ⇒ 结果写入本目录 `failures.md`

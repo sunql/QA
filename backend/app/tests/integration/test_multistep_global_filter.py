@@ -1,20 +1,30 @@
 """多步全局过滤继承集成测试（feat-multistep-global-filter，A+B 落地）。"""
 from __future__ import annotations
+
 import json
 from decimal import Decimal
+
+from app.dependencies import CurrentUser
 from app.domain.enums import DataSourceType
 from app.domain.exceptions import NotFoundError
 from app.domain.models import DataSource, LlmConfig, OntologyClass
 from app.domain.query_plan import QueryPlan
 from app.domain.schemas import ChatRequest
+from app.infrastructure.llm.base_client import StreamChunk
 from app.services.chat_service import ChatService
 from app.services.stream_events import EVENT_DONE, EVENT_ERROR
-
 
 _MULTI_STEP_QUESTION = (
     "第一步，查询3月份供货量最多的三家供应商（外购+内贸+境内）；"
     "第二步，看一下这三家供应商各自供货量前三的物料分别是什么；"
     "第三步，分析一下这三家供货商最少的物料是什么"
+)
+
+# 追问级联用例需要「上一轮状态可读」：_saveQueryState 在 userId 为空时写
+# is_stub=True，而 _loadQueryState 无条件排除 stub 行 ⇒ 必须带一个明确的
+# userId 并让 processMessage(user=...) 传同一个值（F1 scope 语义）。
+_TEST_USER = CurrentUser(
+    userId="p006-multistep-test", roles=(), departments=(), dbUserId=7
 )
 
 _GLOBAL_FILTERS_JSON = json.dumps({
@@ -88,6 +98,28 @@ class _GlobalFilterLlm:
             sql = self.sqlByStep[min(sql_idx, len(self.sqlByStep) - 1)]
             return _Resp(f"```sql\n{sql}\n```")
         return _Resp("查询完成。")
+
+    async def completeStream(self, messages, **kwargs):
+        """流式契约：单步回答走 completeStream（与真实 client 同口径）。
+
+        此前假客户端只实现 complete，流式追问路径触发 AttributeError 后被外层
+        吞成「服务内部错误」⇒ 用例红在误导性的断言上（P0-06 T2）。
+        """
+        resp = await self.complete(messages, **kwargs)
+        yield StreamChunk(
+            content=resp.content,
+            isDone=False,
+            promptTokens=0,
+            completionTokens=0,
+            modelName=resp.modelName,
+        )
+        yield StreamChunk(
+            content="",
+            isDone=True,
+            promptTokens=resp.promptTokens,
+            completionTokens=resp.completionTokens,
+            modelName=resp.modelName,
+        )
 
 
 class _CFallbackLlm(_GlobalFilterLlm):
@@ -326,12 +358,13 @@ class TestMultistepGlobalFilterStreaming:
             plan=QueryPlan(target="t"),
             sql="SELECT 1 FROM DUAL",
             resultColumns=["C"],
+            userId=_TEST_USER.dbUserId,
             datasourceId=_dto("x").datasourceId,
         )
 
         events = [
             ev async for ev in service.processMessageStream(
-                _dto("4月份呢？"), dbSession,
+                _dto("4月份呢？"), dbSession, user=_TEST_USER,
             )
         ]
 
@@ -356,9 +389,13 @@ class TestMultistepGlobalFilterCascadeFallback:
             plan=QueryPlan(target="t"),
             sql="SELECT 1 FROM DUAL",
             resultColumns=["C"],
+            userId=_TEST_USER.dbUserId,
+            datasourceId=_dto("x").datasourceId,
         )
 
-        resp = await service.processMessage(_dto("火星人口"), dbSession)
+        resp = await service.processMessage(
+            _dto("火星人口"), dbSession, user=_TEST_USER,
+        )
 
         assert resp.intent == "multi_step"
         planCalls = [c for c in llm.calls if "解析为查询计划" in c[0][1]]
@@ -387,12 +424,13 @@ class TestMultistepGlobalFilterCascadeFallback:
             plan=QueryPlan(target="t"),
             sql="SELECT 1 FROM DUAL",
             resultColumns=["C"],
+            userId=_TEST_USER.dbUserId,
             datasourceId=_dto("x").datasourceId,
         )
 
         events = [
             ev async for ev in service.processMessageStream(
-                _dto("火星人口"), dbSession,
+                _dto("火星人口"), dbSession, user=_TEST_USER,
             )
         ]
 

@@ -97,6 +97,9 @@ faulthandler_timeout = 300
 markers = [
     "integration: marks integration tests (require external services)",
     "e2e: marks end-to-end tests",
+    # P0-06 T2：真正需要真实 embedding/LLM 服务的用例。挂 realModelEndpoint
+    # 夹具探活，服务离线时 skip（reason 点名端点），不制造误导性断言红。
+    "real_model: requires a live embedding/LLM service (skipped when offline)",
 ]
 
 [tool.coverage.run]

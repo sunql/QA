@@ -19,11 +19,14 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
+from sqlalchemy import select
 
 import app.services.ontology_service as ontology_service_module
 from app.dependencies import CurrentUser
 from app.domain.enums import ClassRelationType
+from app.domain.models import OntologyClass
 from app.domain.schemas import (
+    IdMappingCreate,
     OntologyClassCreate,
     OntologyJoinCreate,
     OntologyPropertyCreate,
@@ -34,7 +37,6 @@ from app.services.acl_service import ADMIN_ROLE
 from app.services.id_mapping_service import IdMappingService
 from app.services.ontology_service import OntologyService
 
-
 _ADMIN = CurrentUser(userId="t-admin", roles=(ADMIN_ROLE,), departments=())
 
 
@@ -44,10 +46,53 @@ async def _uid(dbSession, businessObject: str, pgId: int) -> str:
     图侧集合（getClassIds / getJoinPairs / getRelationTriples）返回的都是
     unified_id 字符串，喂假替身时必须用同一类型 —— 早期版本这里给的是 PG int，
     两边异类做差集恒等于全集，测试因此「假绿」放过了真实缺陷。
+
+    集成 conftest 每用例补种 5 个 ERP header 类，且它们的 id_mapping 尚未注册
+    （seed 直插 ontology_class）⇒ 这里按生产对账的同款路径补注册，才能把基线
+    类当作「外部存储侧已存在」的实体隔离出去。
     """
-    row = await IdMappingService().resolveByExternal(dbSession, businessObject, str(pgId))
-    assert row is not None, f"{businessObject}:{pgId} 未注册 unified_id"
+    svc = IdMappingService()
+    row = await svc.resolveByExternal(dbSession, businessObject, str(pgId))
+    if row is None:
+        row = await svc.register(
+            dbSession,
+            IdMappingCreate(business_object=businessObject, external_id=str(pgId)),
+            pg_table="ontology_class" if businessObject == "CLASS" else "ontology_property",
+            pg_id=str(pgId),
+        )
     return row.unified_id
+
+
+async def _baselineClassIds(dbSession, ownPgIds: set[int]) -> list[int]:
+    """测试库既有基线本体类 id（排除本用例自建的两个类）。
+
+    这些行由集成 conftest 补种，属于**共享基座**：外部存储侧必须把它们当作
+    「别人的数据」预先视为已存在，对账才会只处理本用例自己的实体。这就是
+    collection 命名空间隔离在「共享 PG 基线 + 假外部存储」下的等价做法 ——
+    清理只碰自己的实体，绝不删别人的行。
+    """
+    rows = (
+        await dbSession.execute(
+            select(OntologyClass.id).where(~OntologyClass.id.in_(ownPgIds))
+        )
+    ).scalars().all()
+    return [int(pgId) for pgId in rows]
+
+
+async def _baselineMilvusRows(dbSession, ownPgIds: set[int]) -> list[dict[str, Any]]:
+    """基线类在假 Milvus 中的「已存在」行（type=class，按 PG id 对齐）。"""
+    return [
+        {"ontology_id": pgId, "type": "class"}
+        for pgId in await _baselineClassIds(dbSession, ownPgIds)
+    ]
+
+
+async def _baselineGraphClassUids(dbSession, ownPgIds: set[int]) -> set[str]:
+    """基线类在假 Neo4j 中的「已存在」unified_id 集合。"""
+    return {
+        await _uid(dbSession, "CLASS", pgId)
+        for pgId in await _baselineClassIds(dbSession, ownPgIds)
+    }
 
 
 class _FakeEmbedding:
@@ -293,13 +338,17 @@ class TestEmbeddingSyncCoversProperties:
         """类与属性向量都缺 → 两类都补；属性向量文本含 名称+别名+描述。"""
         service = OntologyService()
         ids = await _seedGraph(dbSession, service)
-        milvus = _FakeMilvus()
+        baselineRows = await _baselineMilvusRows(
+            dbSession, {ids["classA"], ids["classB"]}
+        )
+        milvus = _FakeMilvus(existing=baselineRows)
         embedding = _FakeEmbedding()
         _installFakes(monkeypatch, milvus, _FakeNeo4j(), embedding)
 
         result = await service.syncMissingClassEmbeddings(dbSession)
 
-        assert result["totalClasses"] == 2
+        # 基线类已在（假）Milvus 中 ⇒ 计数相对基线比较，缺口只含本用例的实体
+        assert result["totalClasses"] == len(baselineRows) + 2
         assert result["missingCount"] == 2
         # syncedCount = 类 + 属性总同步条数
         assert result["syncedCount"] == 3
@@ -323,6 +372,9 @@ class TestEmbeddingSyncCoversProperties:
         service = OntologyService()
         ids = await _seedGraph(dbSession, service)
         existing = [
+            *await _baselineMilvusRows(
+                dbSession, {ids["classA"], ids["classB"]}
+            ),
             {"ontology_id": ids["classA"], "type": "class"},
             {"ontology_id": ids["classB"], "type": "class"},
             {"ontology_id": ids["prop"], "type": "property"},
@@ -342,7 +394,11 @@ class TestEmbeddingSyncCoversProperties:
         """属性向量生成失败不中断：类照常补齐，失败聚合进 propertyFailures。"""
         service = OntologyService()
         ids = await _seedGraph(dbSession, service)
-        milvus = _FakeMilvus()
+        milvus = _FakeMilvus(
+            existing=await _baselineMilvusRows(
+                dbSession, {ids["classA"], ids["classB"]}
+            )
+        )
         embedding = _FakeEmbedding(failOn=("RCP_AMT",))
         _installFakes(monkeypatch, milvus, _FakeNeo4j(), embedding)
 
@@ -501,7 +557,7 @@ class TestSyncMissingIncludesMetrics:
         _installFakes(monkeypatch, milvus, _FakeNeo4j(), embedding)
 
         # 先种 2 个 metric（首次同步走 _syncMetricEmbeddingBestEffort 后台任务）
-        m1 = await service.createMetric(
+        await service.createMetric(
             dbSession,
             OntologyMetricCreate(
                 metric_name="metric_a",
@@ -512,7 +568,7 @@ class TestSyncMissingIncludesMetrics:
             actor=_ADMIN.userId,
             actor_departments=None,
         )
-        m2 = await service.createMetric(
+        await service.createMetric(
             dbSession,
             OntologyMetricCreate(
                 metric_name="metric_b",
@@ -574,12 +630,17 @@ class TestGraphSyncMissing:
         uidA = await _uid(dbSession, "CLASS", ids["classA"])
         uidB = await _uid(dbSession, "CLASS", ids["classB"])
         uidProp = await _uid(dbSession, "PROPERTY", ids["prop"])
-        neo4j = _FakeNeo4j()
+        # 基线类已在（假）Neo4j 中 ⇒ 图缺口只含本用例自建实体
+        neo4j = _FakeNeo4j(
+            classIds=await _baselineGraphClassUids(
+                dbSession, {ids["classA"], ids["classB"]}
+            )
+        )
         _installFakes(monkeypatch, _FakeMilvus(), neo4j)
 
         result = await service.syncMissingGraph(dbSession)
 
-        assert result["totalClasses"] == 2
+        assert result["totalClasses"] == len(neo4j.classIds) + 2
         assert result["missingClassCount"] == 2
         assert result["syncedClassCount"] == 2
         assert result["missingPropertyCount"] == 1
@@ -614,7 +675,13 @@ class TestGraphSyncMissing:
         uidB = await _uid(dbSession, "CLASS", ids["classB"])
         uidProp = await _uid(dbSession, "PROPERTY", ids["prop"])
         neo4j = _FakeNeo4j(
-            classIds={uidA, uidB},
+            classIds={
+                uidA,
+                uidB,
+                *await _baselineGraphClassUids(
+                    dbSession, {ids["classA"], ids["classB"]}
+                ),
+            },
             propertyIds={uidProp},
             joinPairs={(uidA, uidB)},
             relationTriples={(uidA, uidB, "SUPPLIES")},
@@ -635,7 +702,11 @@ class TestGraphSyncMissing:
         """单条语义关系入图失败不中断其余补齐，聚合进 failures。"""
         service = OntologyService()
         ids = await _seedGraph(dbSession, service)
-        neo4j = _FakeNeo4j()
+        neo4j = _FakeNeo4j(
+            classIds=await _baselineGraphClassUids(
+                dbSession, {ids["classA"], ids["classB"]}
+            )
+        )
 
         def _boom(*args: Any, **kw: Any) -> None:
             raise RuntimeError("neo4j 不可达")
@@ -663,8 +734,11 @@ class TestReconcileEndpoints:
         import app.api.v1.ontology as ontology_api
 
         service = ontology_service_module.OntologyService()
-        await _seedGraph(dbSession, service)
-        _installFakes(monkeypatch, _FakeMilvus(), _FakeNeo4j())
+        ids = await _seedGraph(dbSession, service)
+        baselineRows = await _baselineMilvusRows(
+            dbSession, {ids["classA"], ids["classB"]}
+        )
+        _installFakes(monkeypatch, _FakeMilvus(existing=baselineRows), _FakeNeo4j())
         monkeypatch.setattr(
             ontology_api._ontologyService, "_embedding", _FakeEmbedding()
         )
@@ -672,7 +746,7 @@ class TestReconcileEndpoints:
         resp = await client.post("/api/v1/ontology/embeddings/sync-missing")
         assert resp.status_code == 200
         body = resp.json()
-        assert body["totalClasses"] == 2
+        assert body["totalClasses"] == len(baselineRows) + 2
         assert body["totalProperties"] == 1
         assert body["syncedPropertyCount"] == 1
 
@@ -681,8 +755,16 @@ class TestReconcileEndpoints:
     ) -> None:
         """API 层：graph/sync-missing 走完整链路返回对账摘要。"""
         service = ontology_service_module.OntologyService()
-        await _seedGraph(dbSession, service)
-        _installFakes(monkeypatch, _FakeMilvus(), _FakeNeo4j())
+        ids = await _seedGraph(dbSession, service)
+        _installFakes(
+            monkeypatch,
+            _FakeMilvus(),
+            _FakeNeo4j(
+                classIds=await _baselineGraphClassUids(
+                    dbSession, {ids["classA"], ids["classB"]}
+                )
+            ),
+        )
 
         resp = await client.post("/api/v1/ontology/graph/sync-missing")
         assert resp.status_code == 200

@@ -17,7 +17,7 @@ from decimal import Decimal
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domain.models import KpiCatalog, KpiStatus
+from app.domain.models import KpiCatalog, KpiStatus, OntologyClass
 from app.services.kpi_match_cache import kpi_match_cache
 
 # ---------------------------------------------------------------------------
@@ -88,6 +88,21 @@ class _ScalarAdapter:
         return self._rows
 
 
+async def _headerClassId(dbSession: AsyncSession) -> int:
+    """造一个专用 header 本体类，供 business_object.header_class_id（NOT NULL）使用。
+
+    不能复用 conftest 补种的 5 个 ERP header 类：`uq_business_object_header_class`
+    要求一个本体类只能被一个 BO 作 header，而 seedBusinessObjects 已把它们占满。
+    """
+    header = OntologyClass(
+        class_name="P006L1CardHeader",
+        created_by="seed-test-header",
+    )
+    dbSession.add(header)
+    await dbSession.flush()
+    return header.id
+
+
 async def _seedKpiWithFeature(
     dbSession: AsyncSession,
     *,
@@ -102,7 +117,14 @@ async def _seedKpiWithFeature(
     """
     from app.domain.models import BusinessObject, FeatureDefinition
 
-    dbSession.add(BusinessObject(code="BO_L1_CARD", name="L1 卡片测试对象"))
+    dbSession.add(
+        BusinessObject(
+            code="BO_L1_CARD",
+            name="L1 卡片测试对象",
+            header_class_id=await _headerClassId(dbSession),
+            primary_domain_id="PROCUREMENT",
+        )
+    )
     await dbSession.flush()
     dbSession.add(
         FeatureDefinition(
@@ -311,9 +333,8 @@ class TestL1KpiCard:
         """
         from sqlalchemy import select
 
-        from app.domain.models import SessionMessage
-
         import app.api.v1.chat as chat_module
+        from app.domain.models import SessionMessage
 
         await _seedDatasource(dbSession)
         await _seedKpiWithFeature(dbSession, kpi_code="KPI_SUPPLIER_ODT", unit="%")

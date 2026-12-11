@@ -50,6 +50,23 @@ async def _loadMetricResultEvidences(dbSession: AsyncSession) -> list:
     return list(result.scalars().all())
 
 
+async def _headerClassId(dbSession: AsyncSession) -> int:
+    """造一个专用 header 本体类，供 business_object.header_class_id（NOT NULL）使用。
+
+    不能复用 conftest 补种的 5 个 ERP header 类：`uq_business_object_header_class`
+    要求一个本体类只能被一个 BO 作 header，而 seedBusinessObjects 已把它们占满。
+    """
+    from app.domain.models import OntologyClass
+
+    header = OntologyClass(
+        class_name="P006MetricResultHeader",
+        created_by="seed-test-header",
+    )
+    dbSession.add(header)
+    await dbSession.flush()
+    return header.id
+
+
 async def _seedL1HookKpi(dbSession: AsyncSession, *, kpiCode: str):
     """Arrange：business_object / data_source / feature_definition / kpi_catalog。
 
@@ -65,7 +82,14 @@ async def _seedL1HookKpi(dbSession: AsyncSession, *, kpiCode: str):
 
     sqlText = "SELECT 42 AS total"
 
-    dbSession.add(BusinessObject(code="BO_MR", name="MR 测试对象"))
+    dbSession.add(
+        BusinessObject(
+            code="BO_MR",
+            name="MR 测试对象",
+            header_class_id=await _headerClassId(dbSession),
+            primary_domain_id="PROCUREMENT",
+        )
+    )
     ds = DataSource(
         name="metric-result-self",
         type="POSTGRESQL",

@@ -44,26 +44,38 @@ async def _ontologyClassCount(dbSession: AsyncSession) -> int:
     ).scalar_one()
 
 
+async def _baselinePgCounts(dbSession: AsyncSession) -> dict[str, int]:
+    """读测试库既有基线行数（集成 conftest 每用例补种 5 个 ERP header 类）。
+
+    对账用例不假定空表：以基线为参照比差值，才既兼容种子数据又保留
+    「reconcile 不得改动 PG 业务数据」的断言意图。
+    """
+    return dict(await KnowledgeCompilerService._countPg(dbSession))
+
+
 @pytest.mark.asyncio
 async def test_reconcile_real_pg_empty_diff_zero_writes_audit(
     dbSession: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """空测试库 + 三库一致 → diff=0、isConsistent、audit 落一行。"""
+    """三库一致（含种子基线）→ diff=0、isConsistent、audit 落一行。"""
+    baseline = await _baselinePgCounts(dbSession)
     await _fakeExternalCounts(
         monkeypatch,
-        {"class": 0, "property": 0, "metric": 0},
-        {"class": 0, "property": 0, "metric": 0},
+        {
+            "class": baseline["class"],
+            "property": baseline["property"],
+            "metric": baseline["metric"],
+        },
+        {
+            "class": baseline["class"],
+            "property": baseline["property"],
+            "metric": baseline["metric"],
+        },
     )
     svc = KnowledgeCompilerService()
     summary = await svc.reconcile(dbSession)
 
-    assert summary.pg_counts == {
-        "class": 0,
-        "property": 0,
-        "metric": 0,
-        "kpi_published": 0,
-        "kpi_total": 0,
-    }
+    assert summary.pg_counts == baseline
     assert summary.isConsistent is True
     assert summary.warnings == ()
 
@@ -84,20 +96,29 @@ async def test_reconcile_real_pg_empty_diff_zero_writes_audit(
 async def test_reconcile_detects_mismatch_against_real_pg(
     dbSession: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """PG 真库有 2 行 class、fake Neo4j 只有 1 → warning + isConsistent=False。"""
+    """PG 基线 + 2 行 class、fake Neo4j 只有基线 → warning + isConsistent=False。"""
+    baseline = await _baselinePgCounts(dbSession)
     dbSession.add(OntologyClass(class_name="供应商"))
     dbSession.add(OntologyClass(class_name="物料"))
     await dbSession.commit()
 
     await _fakeExternalCounts(
         monkeypatch,
-        {"class": 1, "property": 0, "metric": 0},
-        {"class": 2, "property": 0, "metric": 0},
+        {
+            "class": baseline["class"],
+            "property": baseline["property"],
+            "metric": baseline["metric"],
+        },
+        {
+            "class": baseline["class"] + 2,
+            "property": baseline["property"],
+            "metric": baseline["metric"],
+        },
     )
     svc = KnowledgeCompilerService()
     summary = await svc.reconcile(dbSession)
 
-    assert summary.pg_counts["class"] == 2
+    assert summary.pg_counts["class"] == baseline["class"] + 2
     assert summary.isConsistent is False
     assert any("class" in w for w in summary.warnings)
 
@@ -107,9 +128,11 @@ async def test_reconcile_is_read_only_on_pg(
     dbSession: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """只读巡检：reconcile 前后业务行数不变（audit_log 除外）。"""
+    baseline = await _ontologyClassCount(dbSession)
     dbSession.add(OntologyClass(class_name="供应商"))
     await dbSession.commit()
     before = await _ontologyClassCount(dbSession)
+    assert before == baseline + 1
 
     await _fakeExternalCounts(
         monkeypatch,
@@ -122,7 +145,7 @@ async def test_reconcile_is_read_only_on_pg(
 
     await dbSession.rollback()
     after = await _ontologyClassCount(dbSession)
-    assert before == after == 1, "reconcile 不得改动 PG 业务数据"
+    assert before == after, "reconcile 不得改动 PG 业务数据"
     # 幂等重跑：两次结果一致（不产生漂移）
     assert first.pg_counts == second.pg_counts
     assert first.isConsistent == second.isConsistent

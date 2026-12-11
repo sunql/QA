@@ -46,12 +46,25 @@
 | `no-net-new-red-against-baseline` | 核心集合的净新增失败 = 0（由 failure-set-diff 判） + 核心集合不得缺失/不可用 | **默认（已启用）** |
 | `absolute` | 核心集合内**任何**失败 ⇒ 红；白名单环境红除外 | **机制已实现，未启用** |
 
-> 为什么默认不用 `absolute`：今天 main 的 core unit 分片上有 17 条既有失败
-> （shard0 10 / shard1 6 / shard2 1，2026-12-11 run `48745289314`），其中没有一条是
-> P0-06 T5 的代码面。绝对零红会让**所有 PR 和 main 直推立刻永久变红**，且本批不负责
-> 修这些代码缺陷。修完这些既有红后，把 `.github/ci-core-test-set.json` 的
-> `policy.zeroRedMode` 改成 `"absolute"` 即启用（`check_core_test_set.py` 会拉日志、
-> 按核心范围挑失败、再用 `.github/ci-known-flaky-tests.json` 剔除环境红）。
+> 为什么默认不用 `absolute`：main 的 core unit 分片原有 17 条既有失败
+> （shard0 10 / shard1 6 / shard2 1，2026-12-11 run `48745289314`）。
+> **✅ 2026-12-11 已全部修完**（见下方 17 红处置表）；修完后可把
+> `.github/ci-core-test-set.json` 的 `policy.zeroRedMode` 改成 `"absolute"` 启用
+> （`check_core_test_set.py` 会拉日志、按核心范围挑失败、再用
+> `.github/ci-known-flaky-tests.json` 剔除环境红）。
+
+### 2.2 17 红处置表（2026-12-11）
+
+| 组 | 数 | 根因 | 修法 |
+|---|---:|---|---|
+| `test_rate_limit` | 4 | **潜在生产缺陷**：slowapi 0.1.10 的 `@limiter.limit` wrapper 无条件求值 `request.state.view_rate_limit`，而本仓 `_auto_check=False` 让它从不被设置 ⇒ 未超限请求 KeyError ⇒ **500** | 生产：`rateLimitDep` 兜底设置（生产 75 路由免疫）；测试：改用生产形态（依赖 + enforceRouteLimit） |
+| `test_datasource_pool` | 2 | 陈旧期望：只读语句已由 `ALTER SESSION` 改 `SET TRANSACTION READ ONLY`（`ee70bf1d`，受限 instance 抛 ORA-02248） | 更新期望 |
+| `test_chat_service` | 5 | 4×`data_summary` 引号被 `wrapUntrusted` 转义（**有意的**注入防御）；1×日志点迁到 `chat_recall` | `html.unescape` 断言；caplog 放宽 |
+| `test_chat_service_stream` | 2 | 假 session 缺 `begin_nested`；错误文案统一收敛到 `MSG_LLM_GENERIC`（不泄漏内部细节） | 补 `begin_nested`；断言改用通用文案 + errorType |
+| `test_intent_classify_order` | 1 | F5 已把「汇总」等动作词移出短追问词表（**有意**：它们是合法查询开头）⇒ 走长度兜底 CLARIFY | 期望改写并注明 |
+| `test_ci_conftest_chain` | 1 | 传递闭包 3 个文件含 import 期钩子（PEP 562 懒加载层/模块级常量）但不在 CI 面 | **精确到文件**加入 `_CI_SURFACE_PATTERNS` |
+
+**净收益**：1 个真生产缺陷（限流 500）+ 16 处「代码已演进、测试未跟上」的覆盖修复。
 
 ## 3. main 直推裁决
 

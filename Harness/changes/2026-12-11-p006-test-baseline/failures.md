@@ -401,3 +401,46 @@ CI run `48801447974` 的 unit shard3 红 20 条：6 条是已登记的 SECRET_KE
 
 ⇒ 与 §7 的 S6（mock 点失效）同源：**断言打到哪儿**比**断言值对不对**更先决定
 这条用例有没有价值。
+
+## 10. merge-gate 的真实阻塞不是「红」，是「cancelled」（2026-12-12）
+
+CI run `48801447974` 的 merge-gate 判 `退出码 2`（`UNUSABLE_JOBS`）。本地复跑
+`app.utils.ci_failure_set --base-run 48745289314 --pr-run 48801447974` 复现同一结论：
+
+```
+结论：不可合并（UNUSABLE_JOBS）
+净新增 14 条 / 净丢失 38 条
+原因：存在不可用 job（失败集合不可信 ⇒ 必须复跑后重新对差）：
+  Backend / unit shard 3 (基线, job=149847281115): cancelled
+  Backend / unit shard 1 (PR, job=150040244099): cancelled
+  Backend / unit shard 2 (PR, job=150040244479): cancelled
+```
+
+### 10.1 「净新增 14 条」是**取消**造成的假象，不是真红
+
+基线侧 unit shard3 **cancelled**（失败集合为空）⇒ 对差时它这一侧的「失败」是 0；
+PR 侧 unit shard3 真的跑了 ⇒ 有 20 条失败 ⇒ 「净新增 20」⇒ 对差报 14。
+**但这 20 条本轮已全部修完**（批 8，unit shard3 本地 2864 passed / 0 failed）。
+
+⇒ **cancelled 的分片既不能当「无失败」，也不能当「有失败」**——它根本不可用。
+
+### 10.2 根因：`concurrency.cancel-in-progress: true`
+
+`ci.yml` 的 job 级 concurrency 在新 push 到来时取消上一轮 run ⇒ **被取消的 job
+没有完成标记、失败集合为空**。本轮连推了多次 ⇒ 基线 run 与 PR run 各有 2–3 个
+分片被取消 ⇒ 闸门按设计 fail-closed（退出码 2）。
+
+⇒ 这与 §9.3 是同一件事的两面：**取消的分片既掩盖真实红（§9.3），又制造假净新增
+（§10.1）**。两个方向都指向同一条纪律：
+
+> **一次推完，等它跑完，再推下一次。**
+> 连续 push ⇒ 被取消的分片 ⇒ 闸门 fail-closed（退出码 2）或假「净新增 0」。
+
+### 10.3 切 `absolute` 的最后一步因此是「推一轮干净的」
+
+`absolute` 模式判的是「核心集合内**任何**失败 ⇒ 红」。核心集合包含 unit 全部分片
+⇒ 分片被取消 ⇒ 该 job 无失败集合 ⇒ 核心 job 未跑完 ⇒ `check_core_test_set.py`
+判红（core job 必须 conclusion ∈ {success, failure}）。
+
+⇒ 切 `absolute` 之前必须有一轮**所有分片都跑完**（无 cancelled）的 CI run 作为
+证据。本地全绿 ≠ CI 全绿（CI 有 MinIO / SECRET_KEY / Python 3.13 等环境差异）。

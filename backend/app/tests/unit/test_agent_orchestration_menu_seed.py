@@ -115,7 +115,8 @@ def test_base_compose_defines_exactly_one_profiled_service(baseCompose):
     ⚠️ 本断言 2026-12-12 更新过：原断言是「整个 compose 只允许有一个被
     profile 门控的服务（就是编排 Worker）」。此后**有意**新增了两个同样
     profile 门控的服务：
-      - `document-worker`（`f3b40053`，批 0 上传异步化）
+      - `document-worker`（`e047cd74` 建服务 + `f3b40053` 加 profile 门控，
+        批 0 上传异步化）
       - `parse-engine`（`fa10adbd`，解析引擎 sidecar）
     ⇒ 「只有一个门控服务」已不成立。
 

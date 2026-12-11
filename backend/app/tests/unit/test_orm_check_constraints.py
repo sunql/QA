@@ -292,3 +292,73 @@ async def test_check_constraint_expressions_match_db() -> None:
         if ormDefinition != dbDefinition:
             mismatches.append(f"{tableName}.{name}:\n  ORM={ormDefinition}\n  DB ={dbDefinition}")
     assert mismatches == [], f"CHECK 约束表达式与 DB 不一致: {mismatches}"
+
+
+# ---------------------------------------------------------------------------
+# 表级漂移（CHECK 守卫的**配套**：无 ORM 模型的表 ⇒ alembic 提议 DROP 整表）
+# ---------------------------------------------------------------------------
+
+#: 迁移自带、**降级时自删**、**刻意不建 ORM 模型**的本地表。
+#:
+#: 0158 的 ``procurement_object_reconciliation_journal`` 属此类：它只为记录
+#: 本迁移「实际改了什么」，降级末尾自删 ⇒ 建 ORM 模型反而会让降级后
+#: 「ORM 有、DB 没有」变成新的漂移。
+#:
+#: 与 ``test_procurement_scope_ruling.py`` 的 ``_MIGRATION_LOCAL_TABLES``
+#: 同一豁免概念、同一理由。
+_MIGRATION_LOCAL_TABLES = frozenset({"procurement_object_reconciliation_journal"})
+
+#: alembic 自己的版本表（不是业务表，永远没有 ORM 模型）。
+_ALEMBIC_TABLES = frozenset({"alembic_version"})
+
+_DB_TABLES_SQL = text(
+    "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename"
+)
+
+
+async def test_every_db_table_has_an_orm_model_or_is_explicitly_exempt() -> None:
+    """DB 上的**每一张**表都要有 ORM 模型（或在显式豁免名单里）。
+
+    ⚠️ 为什么需要（2026-12-12 配套补齐）：CHECK 约束守卫改成「只比对 ORM 建模了
+    的表」之后，**无 ORM 模型的表**这一类漂移就从它的视野里移出去了 ——
+    而这类表的真正风险是 **alembic 会提议 DROP 整张表**
+    （`alembic check` 的 ``remove_table``），不是 DROP 某个约束。
+
+    ⇒ 把表级漂移**落到它自己的守卫上**：新增迁移建了表却没建 ORM 模型 ⇒
+    本用例立刻红 ⇒ 不会等到某次 autogenerate 把它悄悄删掉。
+
+    与 ``alembic check`` 的关系：本仓的 ``alembic check`` 目前还报着别的差异
+    （remove_fk / modify_nullable / …）⇒ 它没有当 CI 闸门 ⇒ 表级漂移**没有**
+    别的自动化防线 ⇒ 本用例是这一类的唯一防线。
+    """
+    engine = await _pg_support._newEngine()
+    try:
+        async with engine.connect() as conn:
+            await _assertDbAtHead(conn)
+            rows = (await conn.execute(_DB_TABLES_SQL)).all()
+    finally:
+        await engine.dispose()
+
+    dbTables = {row[0] for row in rows}
+    assert dbTables, "没读到任何表（查询写错了？）"
+
+    ormTables = set(Base.metadata.tables)
+    exempt = _ALEMBIC_TABLES | _MIGRATION_LOCAL_TABLES
+
+    missingModels = sorted(
+        tableName
+        for tableName in dbTables - ormTables
+        if tableName not in exempt
+    )
+    assert not missingModels, (
+        f"这些表在 DB 里但没有 ORM 模型（alembic 会提议 remove_table）: {missingModels}；"
+        f"若确实该是迁移自带表，加进 _MIGRATION_LOCAL_TABLES 并写明理由"
+    )
+
+    # 反向：ORM 建模了但 DB 没有 ⇒ 也是漂移（迁移漏建 / 被手工删了）
+    missingTables = sorted(
+        tableName
+        for tableName in ormTables - dbTables
+        if tableName not in exempt
+    )
+    assert not missingTables, f"ORM 建模了但 DB 里没有这张表: {missingTables}"

@@ -46,6 +46,7 @@ from app.services.agent_orchestration_store import AgentOrchestrationStore
 from app.services.agent_tool_types import ToolResult
 from app.tests import _pg_support
 from app.workers.agent_orchestration_worker import AgentOrchestrationWorker
+from app.tests._orchestration_identity_support import ensureUser, ensureUsers
 
 ADMIN_HEADERS = {
     "X-User-Id": "acceptance-admin",
@@ -130,6 +131,30 @@ async def client(
     resetEmbeddingClientCache()
     try:
         async for apiClient in _pg_support.pgApiClient():
+            # 编排 runner 要还原 run.created_by 的身份（0202 起：还原不出 ⇒ 暂停
+            # run）。这里的请求头用户是桩身份 ⇒ 必须先在 users 表里真实存在，
+            # 否则 runner 一开始就 IDENTITY_UNRESTORABLE 暂停，业务断言走不到。
+            async with dbModule.getSessionFactory()() as session:
+                await ensureUsers(
+                    session,
+                    ("acceptance-owner", "acceptance-outsider"),
+                    roleCodes=("analyst",),
+                    departmentCodes=("procurement",),
+                )
+                await ensureUser(
+                    session,
+                    "acceptance-owner",
+                    roleCodes=("analyst",),
+                    departmentCodes=("procurement",),
+                )
+                # admin 是**另一个**角色、另一个部门：桩认证命中 DB 用户后用
+                # DB 角色/部门覆盖请求头 ⇒ admin 用户必须真的有 admin 角色。
+                await ensureUser(
+                    session,
+                    "acceptance-admin",
+                    roleCodes=("admin",),
+                    departmentCodes=("IT",),
+                )
             yield apiClient
     finally:
         getSettings.cache_clear()

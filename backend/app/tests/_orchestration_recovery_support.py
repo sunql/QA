@@ -34,6 +34,7 @@ from app.domain.agent_orchestration_models import (
 )
 from app.domain.exceptions import ValidationError
 from app.domain.models import AgentDefinition, AgentToolConfig, LlmConfig
+from app.tests._orchestration_identity_support import ensureUsers
 from app.infrastructure.llm.base_client import (
     BaseLlmClient,
     LlmMessage,
@@ -253,6 +254,10 @@ async def seedRun(
     factory: async_sessionmaker[AsyncSession],
 ) -> tuple[AgentOrchestrationRun, LlmConfig]:
     async with factory() as session:
+        # 编排 runner 要还原 run.created_by 的身份（0202 起：还原不出 ⇒ 暂停 run）。
+        # "tester" 是桩身份 ⇒ 必须在 users 表里真实存在且 enabled，否则 runner
+        # 一开始就 IDENTITY_UNRESTORABLE 暂停，业务断言走不到。
+        await ensureUsers(session, ("tester",))
         config = LlmConfig(
             model_name="fake-model",
             provider="openai",

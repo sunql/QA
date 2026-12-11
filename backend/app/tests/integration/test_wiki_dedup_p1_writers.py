@@ -170,6 +170,11 @@ async def test_upload_duplicate_content_rejected_before_writes(
         assert first.status_code == 201, first.text
         first_doc_id = first.json()["document_id"]
         assert mock_insert.call_count == 1
+        # 批 5b 起同步上传会写解析产物（manifest.json / parse.json），所以
+        # 首次上传的对象写入次数 > 1（源文件 + 产物）。关键不变量是**第二次
+        # 上传增量必须为 0**（不落孤儿对象/向量），而不是总次数 == 1。
+        writes_after_first = fakeMinio.put_object.call_count
+        assert writes_after_first >= 1
 
         second = await client.post(
             f"{_BASE}/documents/upload",
@@ -183,6 +188,6 @@ async def test_upload_duplicate_content_rejected_before_writes(
     assert first_doc_id in body["error"]
     assert _UQ_DOCUMENT_CONTENT_HASH in body["error"]
 
-    # 第二次上传不落任何孤儿：MinIO 只写了一次、Milvus 只写了一次
-    assert fakeMinio.put_object.call_count == 1
+    # 第二次上传不落任何孤儿：MinIO 对象写入增量为 0、Milvus 仍只写了首次那一次
+    assert fakeMinio.put_object.call_count == writes_after_first
     assert mock_insert.call_count == 1

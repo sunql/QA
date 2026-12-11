@@ -543,8 +543,11 @@ class TestDataQualityRuleMultiFilters:
 
         ds_id = await _createTestDatasource(client)
 
-        # 建两个 active 本体类（valid_to=NULL）
-        supplier = OntologyClass(class_name="Supplier", source_table="ODS_BPSUPPLIER")
+        # 建两个 active 本体类（valid_to=NULL）。
+        # ⚠️ 类名必须避开 conftest seed 的 header 类（Supplier/ItemMaster/
+        # PurchaseOrder/Receipt/IncomingInspection）：同 (class_name, version)
+        # 会撞 uq_ontology_class_name_version（seed 行是 FK 目标不可删）。
+        supplier = OntologyClass(class_name="DqSupplierForFilter", source_table="ODS_BPSUPPLIER")
         customer = OntologyClass(class_name="Customer", source_table="ODS_BPCUSTOMER")
         dbSession.add_all([supplier, customer])
         await dbSession.flush()
@@ -578,8 +581,11 @@ class TestDataQualityRuleMultiFilters:
         """GET /rules/options 的 classOptions 包含 active 本体类。"""
         from app.domain.models import OntologyClass
 
-        # 一个 active、一个墓碑（valid_to 非 NULL）
-        alive = OntologyClass(class_name="Supplier", source_table="ODS_BPSUPPLIER")
+        # 一个 active、一个墓碑（valid_to 非 NULL）。
+        # ⚠️ 类名避开 conftest seed 的 header 类（Supplier 等会被 seed 成 FK
+        # 目标；同名同版本撞 uq_ontology_class_name_version）。断言也钉在
+        # 本用例自建的类名上，避免 seed 行让「Supplier 在列表里」假绿。
+        alive = OntologyClass(class_name="DqOptionsSupplier", source_table="ODS_BPSUPPLIER")
         tomb = OntologyClass(
             class_name="OldClass", source_table="X",
             valid_to=__import__("datetime").datetime.now(__import__("datetime").timezone.utc),
@@ -590,6 +596,6 @@ class TestDataQualityRuleMultiFilters:
         resp = await client.get("/api/v1/data-quality/rules/options")
         assert resp.status_code == 200
         names = [c["className"] for c in resp.json()["classOptions"]]
-        assert "Supplier" in names
+        assert "DqOptionsSupplier" in names
         # 墓碑类不在下拉里
         assert "OldClass" not in names

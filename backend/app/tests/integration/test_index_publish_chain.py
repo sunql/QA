@@ -170,15 +170,22 @@ class _V2Stub:
 
 
 @pytest.fixture()
-def stubV2(monkeypatch: pytest.MonkeyPatch) -> _V2Stub:
+def stubV2(monkeypatch: pytest.MonkeyPatch, fakeMinio: _FakeMinio) -> _V2Stub:
     """打桩 Milvus v2 三函数 + 读源/embedding + 关闭对账重试退避。"""
     import app.infrastructure.milvus_client as milvusModule
     import app.services.document_index_publish_service as publishModule
     import app.services.document_source_service as sourceModule
     import app.services.rag_service as ragModule
 
-    async def fakeReadSource(storageUrl: str | None) -> bytes:
-        return b"announcement-bytes"
+    async def fakeReadSource(storageUrl: str | None) -> bytes | None:
+        # 必须返回**该 storageUrl 实际归档的字节**：Worker 在读源后用
+        # ``verifySourceBytes`` 回验 ``document_version.sha256``（批 5b）。
+        # 旧实现恒返 b"announcement-bytes"，只有首次上传（同字节）才碰巧过；
+        # 换版 B / 未来生效等不同内容的用例会被 sha256 校验判 FAILED。
+        if not storageUrl:
+            return None
+        objectName = sourceModule.objectNameFromStorageUrl(storageUrl)
+        return fakeMinio.objects.get((_BUCKET, objectName)) if objectName else None
 
     class _FixedEmbedding:
         async def generateEmbedding(self, text: str) -> list[float]:

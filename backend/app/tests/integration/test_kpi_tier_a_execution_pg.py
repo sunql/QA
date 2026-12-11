@@ -12,11 +12,27 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.enums import DataSourceType
 from app.domain.models import DataSource
+from app.infrastructure import business_db_pool
 from app.infrastructure.business_db_pool import dispose_adapter, get_adapter
 from app.infrastructure.security.crypto import encryptApiKey
 from app.tests._pg_support import resolveTestDatabaseUrl
 
 pytestmark = pytest.mark.asyncio
+
+
+@pytest.fixture(autouse=True)
+async def _resetBusinessDbPools():
+    """每用例前后释放 adapter 缓存（TRUNCATE 清不掉进程内 ``_adapters``）。
+
+    ``_adapters`` 以 ``datasourceId`` 为键；TRUNCATE RESTART IDENTITY 后本用例
+    新建的数据源会复用 id=1，若同进程更早的用例在 id=1 上缓存过 **Oracle**
+    adapter，``get_adapter`` 会直接返回它 ⇒ 真实 Oracle 连接尝试 ⇒ 触发
+    ``assertNoForbiddenOracleAttempt``（用例单独跑绿、整仓跑红）。
+    与 ``test_kpi_tier_a_chat_api.py`` 同一处置。
+    """
+    await business_db_pool.reset_pool()
+    yield
+    await business_db_pool.reset_pool()
 
 
 async def _seedSelfDatasource(dbSession: AsyncSession) -> DataSource:

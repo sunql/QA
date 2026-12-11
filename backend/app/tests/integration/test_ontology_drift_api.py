@@ -47,6 +47,24 @@ def _datasource() -> DataSource:
     )
 
 
+def _baselineTable(name: str) -> dict:
+    """conftest seed 的 header 本体类引用的表（无属性 ⇒ 列集合可为空）。
+
+    漂移端点 ``GET /datasources/{id}/ontology-drift`` 扫**全量**本体类，而
+    conftest 每个集成用例都会 seed Supplier/ItemMaster/PurchaseOrder/Receipt/
+    IncomingInspection（FK 目标，不可删）。把它们的 source_table 也放进缓存
+    才能让「本用例自己的类干净」这一前提成立；否则 seed 泄漏会让 hasDrift
+    恒为 True、checkedTables 多算。IncomingInspection 无 source_table，不参与。
+    """
+    return {
+        "table_name": name,
+        "owner": "ZJTH",
+        "columns": [],
+        "primary_keys": [],
+        "foreign_keys": [],
+    }
+
+
 def _cacheSchema() -> list[dict]:
     """缓存中实际存在的表：PRECEIPT（NAME/QTY）、PRECEIPTD（仅 PTHNUM_0）。"""
     return [
@@ -69,7 +87,28 @@ def _cacheSchema() -> list[dict]:
             "primary_keys": ["PTHNUM_0"],
             "foreign_keys": [],
         },
+        # seed 基线的 source_table（BPSUPPLIER/ITMMASTER/PORDER）；Receipt 复用
+        # 上面的 PRECEIPT，IncomingInspection 无 source_table。
+        _baselineTable("BPSUPPLIER"),
+        _baselineTable("ITMMASTER"),
+        _baselineTable("PORDER"),
     ]
+
+
+async def _checkedTableCount(session) -> int:
+    """端点会校验的本体类数（有 source_table 且未软删除）——基线相对断言用。"""
+    from sqlalchemy import func
+
+    return (
+        await session.execute(
+            select(func.count())
+            .select_from(OntologyClass)
+            .where(
+                OntologyClass.source_table.isnot(None),
+                OntologyClass.valid_to.is_(None),
+            )
+        )
+    ).scalar_one()
 
 
 async def _persist(session, ds: DataSource) -> DataSource:
@@ -139,7 +178,8 @@ class TestOntologyDriftApi:
 
         assert body["hasDrift"] is True
         assert body["schemaCached"] is True
-        assert body["checkedTables"] == 3
+        # 端点扫全量本体：本用例 3 类 + seed 基线（有 source_table 的 4 类）。
+        assert body["checkedTables"] == await _checkedTableCount(dbSession)
         assert "ZJTH.OLD_PRECEIPT" in body["missingTables"]
         assert body["missingColumns"] == [{"table": "ZJTH.PRECEIPTD", "column": "GONE_COL"}]
 
@@ -174,7 +214,8 @@ class TestOntologyDriftApi:
         assert body["schemaCached"] is True
         assert body["missingTables"] == []
         assert body["missingColumns"] == []
-        assert body["checkedTables"] == 1
+        # 本用例 1 类 + seed 基线（有 source_table 的 4 类）。
+        assert body["checkedTables"] == await _checkedTableCount(dbSession)
 
     async def test_without_cache_reports_no_drift(self, client, dbSession) -> None:
         ds = await _persist(dbSession, _datasource())

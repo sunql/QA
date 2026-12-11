@@ -24,7 +24,7 @@ import pytest
 
 import app.services.ontology_service as ontology_service_module
 from app.dependencies import CurrentUser
-from app.domain.models import OntologyClass, OntologyJoin, OntologyProperty
+from app.domain.models import IdMapping, OntologyClass, OntologyJoin, OntologyProperty
 from app.services.acl_service import ADMIN_ROLE
 from app.services.ontology_service import OntologyService, makeJoinKey
 from scripts.apply_supplier_join_edges import (
@@ -75,6 +75,24 @@ def _fakeNeo4j(monkeypatch):
     return fake
 
 
+async def _mintClassMapping(session, classId: int) -> None:
+    """给 ORM 直插的本体类补 IdMapping（Unified ID）。
+
+    ``OntologyService.createJoin`` 的 Neo4j 入图走
+    ``IdMappingService.resolveByExternal(session, "CLASS", str(classId))``；
+    解析不到 unified_id 就**跳过**图边（只落 PG，best-effort）。生产类由
+    ``createClass`` 自动建映射，而本用例为造数直写 ORM ⇒ 必须补映射，
+    否则 ``linkClassJoin`` 永不调用，「走 service 会入图」的前提不成立。
+    """
+    session.add(
+        IdMapping(
+            unified_id=f"obj:CLASS:{classId}",
+            business_object="CLASS",
+            external_id=str(classId),
+        )
+    )
+
+
 async def _seedClasses(session, factNames: list[str] | None = None) -> dict[str, int]:
     """落 DIM_SUPPLIER（含 BPSNUM_0）+ 全部/部分事实表类（含 SUPPLIER_CODE）。"""
     now = datetime.now(timezone.utc)
@@ -89,6 +107,7 @@ async def _seedClasses(session, factNames: list[str] | None = None) -> dict[str,
     )
     session.add(dim)
     await session.flush()
+    await _mintClassMapping(session, dim.id)
     session.add(
         OntologyProperty(
             class_id=dim.id,
@@ -110,6 +129,7 @@ async def _seedClasses(session, factNames: list[str] | None = None) -> dict[str,
         )
         session.add(cls)
         await session.flush()
+        await _mintClassMapping(session, cls.id)
         session.add(
             OntologyProperty(
                 class_id=cls.id,

@@ -151,8 +151,12 @@ class TestSeedEntityMapping:
         await seedEntityMappings(dbSession)
         resp = await client.get("/api/v1/entity-mappings")
         assert resp.status_code == 200
-        rows = resp.json()
+        # fix-entity-mapping-page-pagination（2026-10-24）起响应是
+        # {rows, total} 信封（生产 35 万行需要 total 渲染分页），不再是裸 list。
+        body = resp.json()
+        rows = body["rows"]
         assert len(rows) == EXPECTED_TOTAL
+        assert body["total"] == EXPECTED_TOTAL
         # 抽查：10 条物料 × ERP，每条的 enterpriseCode 满足 RM-STEEL 前缀
         material_erp = [
             r

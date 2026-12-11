@@ -27,6 +27,23 @@ import pytest
 _BUCKET = "qa-knowledge-sources"
 
 
+async def _adminClearanceHeaders(dbSession) -> dict[str, str]:
+    """建 DB admin 用户并返回 stub 头，用于读取 L2/L3 文档。
+
+    密级闸 ``buildClearanceFilter`` 对 **anonymous**（``dbUserId=None``，即无
+    ``X-User-Id`` 的默认 stub 用户）只给 ``["L0","L1"]`` ⇒ 详情 403、列表按
+    ``securityLevel=L3`` 过滤为空。这是接口的**合法**要求，不是缺陷。
+    走 stub 头 ``X-User-Id=<username>`` 而非 JWT：``getCurrentUser`` 会按
+    username 反查 users 表并加载 DB 角色；admin ⇒ ``CLEARANCE_ALL``。
+    """
+    from app.tests.integration.test_model_config_rbac import _createUserWithRole
+
+    user = await _createUserWithRole(
+        dbSession, "doc-catalog-clearance-admin", role_code="admin"
+    )
+    return {"X-User-Id": user.username}
+
+
 class _FakeSourceStorage:
     """最小对象存储替身：只实现本用例断言源对象留存所需的桶/对象操作。
 
@@ -71,7 +88,9 @@ class TestDocumentCatalogApi:
         assert resp.status_code == 200
         assert resp.json() == []
 
-    async def test_create_get_roundtrip(self, client) -> None:
+    async def test_create_get_roundtrip(self, client, dbSession) -> None:
+        # L2 文档的详情读取需要全密级身份（anonymous 只有 L0/L1 ⇒ 403）。
+        headers = await _adminClearanceHeaders(dbSession)
         # CREATE
         payload = {
             "documentId": "DOC-2026-001",
@@ -81,7 +100,7 @@ class TestDocumentCatalogApi:
             "owner": "采购部",
             "securityLevel": "L2",
         }
-        resp = await client.post("/api/v1/documents", json=payload)
+        resp = await client.post("/api/v1/documents", json=payload, headers=headers)
         assert resp.status_code == 201, resp.text
         body = resp.json()
         assert body["documentId"] == "DOC-2026-001"
@@ -93,7 +112,7 @@ class TestDocumentCatalogApi:
         doc_id = body["id"]
 
         # GET
-        detail = await client.get(f"/api/v1/documents/{doc_id}")
+        detail = await client.get(f"/api/v1/documents/{doc_id}", headers=headers)
         assert detail.status_code == 200
         assert detail.json()["id"] == doc_id
         assert detail.json()["documentName"] == "供应商框架协议"
@@ -132,16 +151,19 @@ class TestDocumentCatalogApi:
         assert len(data) == 1
         assert data[0]["documentId"] == "DOC-8D"
 
-    async def test_list_filter_by_security_level(self, client) -> None:
-        await client.post("/api/v1/documents", json={
+    async def test_list_filter_by_security_level(self, client, dbSession) -> None:
+        # L3 不在 anonymous 的可访问密级（L0/L1）内，列表会按密级闸剔除 ⇒
+        # 用全密级 admin 身份，才能验证 securityLevel 过滤本身。
+        headers = await _adminClearanceHeaders(dbSession)
+        await client.post("/api/v1/documents", headers=headers, json={
             "documentId": "DOC-L1", "documentName": "L1文档", "documentType": "CONTRACT",
             "securityLevel": "L1",
         })
-        await client.post("/api/v1/documents", json={
+        await client.post("/api/v1/documents", headers=headers, json={
             "documentId": "DOC-L3", "documentName": "L3文档", "documentType": "CONTRACT",
             "securityLevel": "L3",
         })
-        resp = await client.get("/api/v1/documents?securityLevel=L3")
+        resp = await client.get("/api/v1/documents?securityLevel=L3", headers=headers)
         assert resp.status_code == 200
         data = resp.json()
         assert len(data) == 1

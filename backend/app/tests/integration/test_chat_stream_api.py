@@ -13,6 +13,11 @@ from __future__ import annotations
 import json
 
 from app.infrastructure.llm.base_client import StreamChunk
+from app.services.messages_zh import (
+    MSG_FIELD_HINT_HEADING,
+    MSG_FIELD_HINT_MISSING_LABEL,
+    MSG_FIELD_HINT_MISSING_UNIT,
+)
 from app.services.stream_events import (
     EVENT_CHART,
     EVENT_CLASS_RECALL,
@@ -30,11 +35,14 @@ from app.tests.integration.test_chat_api import _FakeAdapter, _RouterFor, _seed,
 
 # `_seed` 的 NAME / QTY 都没有别名、QTY 没有单位 ⇒ 回答末尾的提示是确定性的
 # （Task 6：字段治理提示随正文下发并入落库文本）。
+# 文案 SSOT 在 messages_zh（标题现已改为「### 治理优化」章节）；这里用常量拼装，
+# 避免散落硬编码在文案改版后再次漂移（本断言曾因标题改名而假红）。
 _BODY_ANSWER = "查询完成，共 2 条记录。"
 _HINT_SUFFIX = (
-    "\n\n字段治理提示\n"
-    "以下字段缺少中文含义，请在「本体 → 属性管理」补充别名：NAME、QTY\n"
-    "以下数值字段未定义单位，请在本体属性中补充「单位」：QTY"
+    f"\n\n{MSG_FIELD_HINT_HEADING}\n"
+    + MSG_FIELD_HINT_MISSING_LABEL.format(fields="NAME、QTY")
+    + "\n"
+    + MSG_FIELD_HINT_MISSING_UNIT.format(fields="QTY")
 )
 
 

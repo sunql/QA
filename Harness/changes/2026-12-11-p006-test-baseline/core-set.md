@@ -66,6 +66,25 @@
 
 **净收益**：1 个真生产缺陷（限流 500）+ 16 处「代码已演进、测试未跟上」的覆盖修复。
 
+### 2.3 切 `absolute` 的前置流程（2026-12-11 用户批准）
+
+**现在不切**，按以下顺序：
+
+1. **push 本次改动 → CI 跑一轮 main push run**
+   - 17 红是否在 CI 转绿（本地绿 ≠ CI 绿：rate_limit 的验证依赖
+     `RATE_LIMIT_ENABLED=false`，而生产默认 true；CI 有 MinIO/SECRET_KEY 环境差异）
+2. **确认 exit 6 的仲裁方式**：本次改了 `.github/**` ⇒ 下次 PR/直推会报
+   「CI surface changed」要求人工仲裁（**设计行为**）。必须先仲裁通过一次，
+   否则闸门判据本身处在变更中，无法判断 absolute 是否真的工作。
+3. **确认 integration 核心 34 套件在 CI 零红**
+   - 本次修的是 unit 侧 17 红；integration 侧只修了 B-2/B-3。普查时还看到
+     `test_apply_*_join_edges` / `test_chat_agent_run` 等失败——**是否属核心 34
+     套件、是否已在 CI 绿，尚未确认**。
+4. 全绿后才把 `.github/ci-core-test-set.json` 的 `policy.zeroRedMode` 改为
+   `"absolute"`。
+
+> 原则：不在「闸门自身正在变更」的窗口里切判据模式 —— 两种红混在一起无法归因。
+
 ## 3. main 直推裁决
 
 `merge-gate.yml` 仍是 `workflow_run` 触发（不能加 `push:` 触发器 —— PR 会用自己分支上的

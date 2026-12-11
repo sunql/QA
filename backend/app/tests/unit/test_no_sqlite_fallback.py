@@ -103,12 +103,23 @@ def _sqliteUsageInFile(path: Path) -> list[str]:
             if _rootName(func) in _ENGINE_FACTORIES:
                 for arg in node.args:
                     if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
-                        if arg.value.startswith("sqlite:"):
+                        if _isSqliteDsn(arg.value):
                             findings.append(
                                 f"{relPath}:{node.lineno}: "
                                 f"{_rootName(func)}({arg.value!r}) 建 sqlite 库"
                             )
     return findings
+
+
+def _isSqliteDsn(value: str) -> bool:
+    """DSN 是否指向 sqlite。
+
+    ⚠️ 认两种形态（SQLAlchemy 的 ``dialect+driver://`` 写法）：
+    ``sqlite://…`` 与 ``sqlite+aiosqlite://…`` ⇒ 只判 ``sqlite:`` 前缀会漏掉
+    后者（SQLAlchemy 的 async sqlite 驱动都是这个形态）。
+    """
+    lowered = value.lower()
+    return lowered.startswith("sqlite:") or lowered.startswith("sqlite+")
 
 
 def _rootName(node: ast.AST) -> str:
@@ -149,6 +160,12 @@ def test_scanner_detects_real_sqlite_usage(tmp_path: Path) -> None:
         "bad_import.py": "import sqlite3\n",
         "bad_connect.py": "import sqlite3\nsqlite3.connect(':memory:')\n",
         "bad_engine.py": "from sqlalchemy import create_engine\ncreate_engine('sqlite:///:memory:')\n",
+        # ⚠️ SQLAlchemy 的 dialect+driver 形态（async sqlite 都是这个写法）
+        # ⇒ 只判 `sqlite:` 前缀会漏
+        "bad_async_engine.py": (
+            "from sqlalchemy.ext.asyncio import create_async_engine\n"
+            "create_async_engine('sqlite+aiosqlite:///:memory:')\n"
+        ),
         "ok_docstring.py": '"""禁止 sqlite 内存库：真实 PG only。"""\n',
         "ok_negative.py": (
             "def test_rejects():\n"
@@ -156,14 +173,23 @@ def test_scanner_detects_real_sqlite_usage(tmp_path: Path) -> None:
             "        pg_dump('sqlite:///x.db', 't', path)\n"
         ),
         "ok_other_import.py": "import json\n",
+        "ok_other_dsn.py": (
+            "from sqlalchemy.ext.asyncio import create_async_engine\n"
+            "create_async_engine('postgresql+asyncpg://x')\n"
+        ),
     }
     for name, content in samples.items():
         (tmp_path / name).write_text(content, encoding="utf-8")
 
     findings = _sqliteUsageInTree(tmp_path)
     foundFiles = {Path(f.split(":")[0]).name for f in findings}
-    assert foundFiles == {"bad_import.py", "bad_connect.py", "bad_engine.py"}, findings
-    assert len(findings) >= 3, findings
+    assert foundFiles == {
+        "bad_import.py",
+        "bad_connect.py",
+        "bad_engine.py",
+        "bad_async_engine.py",
+    }, findings
+    assert len(findings) >= 4, findings
 
 
 if __name__ == "__main__":

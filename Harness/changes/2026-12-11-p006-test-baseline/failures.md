@@ -197,7 +197,9 @@ KPI 缓存、LLM 工具调用）**至今零回归保护**，而本次 D1/D2 两�
 | 2 | mcp_auth(5) + main.py 内层 path | ✅ `aaaa9b67` |
 | 3 | ontology_api(4)+unified_id(1)+business_object_registry(3)+chat_follow_up_cascade(8) | ✅ `0a8fabe1` |
 | 4 | 3 处鉴权假绿（getSettings 缓存） | ✅ `5caf372f` |
-| 5 | 其余 9 文件 ~16 个 | 🔄 进行中 |
+| 5 | unit 17 红 + CI-only 5 红 | ✅ `444034f5` / `4b2255dc` |
+| 6 | 第二轮 8 个陈旧夹具（S6–S12） | ✅ `e3b4448e` |
+| 7 | CI run 48801447974 的 5 个剩余红 | ✅ `effaac08` |
 
 ## 7. 第二轮：八个「陈旧夹具」根因（2026-12-11 续）
 
@@ -306,3 +308,41 @@ KPI 缓存、LLM 工具调用）**至今零回归保护**，而本次 D1/D2 两�
 ⇒ **失败分类必须落到「这条断言有没有真的跑到它想验的代码」这一层**，
 不能只看「产品行为对不对」。⇒ 进 `check_core_test_set.py` 的后续审查清单。
 
+
+## 8. 第三轮：与 CI run 逐条对账（2026-12-12）
+
+CI run `48801447974`（head=`444034f5`）的 4 个 integration 分片共 **80 条失败**。
+逐条对账（本地复跑真实 PG + Neo4j 7688 复核）结论：
+
+| 归类 | 条数 | 处置 |
+|---|---|---|
+| **已由本批前几批提交修掉**（mcp_auth / chat_stream_api / document_catalog_api / index_publish_chain / ontology_drift_api / reindex_and_rollback / seed_entity_mapping / wiki_dedup / ontology_unified_id / chat_follow_up_cascade / kpi_tier_a / document_type_dictionary / sync_index_chain / wiki_* / kpi_catalog / business_object_registry / data_quality / ontology_api / apply_supplier_join_edges / local_import / chat_agent_run / chat_hypothesis / ontology_class_versioning / rag_ingest_provenance / receiptdetail_qty_alias / apply_isolated_join_edges） | 60 | 本批 6/7 两轮提交（`e3b4448e` / `effaac08`）已收口 |
+| **MinIO 环境红**（`test_document_artifact_read_api` 15 + `test_document_artifact_lifecycle` 7） | 22 | 白名单 `.github/ci-known-flaky-tests.json` 已登记（CI 无 `MINIO_ENDPOINT`；本地带 MinIO 时全绿） |
+| **本轮新修**（下表） | 5 | `effaac08` |
+
+### 8.1 本轮新修的 5 条
+
+| 文件 | 根因 | 类别 |
+|---|---|---|
+| `test_apply_dim_imaterial_join_edges` | 源列写死 `MATERIAL_COLUMN`，但 EDGES 里两条 DTL 边用 `ITEM_COLUMN`；且缺 `IdMapping` ⇒ Neo4j 入图断言不成立 | S7 + 陈旧断言 |
+| `test_classify_and_recall` | `_saveQueryState` 不带 `userId` ⇒ 写 `is_stub=True` ⇒ 读侧排除 ⇒ 状态读不回来 ⇒ REFINE 退化成 QUERY | S4 |
+| `test_chat_service_state` | Oracle/PG 的 ASC 默认即 NULLS LAST，方言化改写（`a1c0004d`，2026-10-30）按方言默认值**省略** NULLS 子句；断言写于 2026-10-17（方言化之前） | 陈旧期望（**生产正确**） |
+| `test_evidence_sql_hook` | `business_object.header_class_id` 自 0133 起 NOT NULL + 唯一索引 ⇒ 必须给测试自有的 header 类 | schema 演进 |
+| `test_graphic_persistence` | 批 5b 解析产物落地后 `put_object` 不再「第一次就是媒体对象」⇒ 按 `media/` 前缀挑 | S10 |
+
+### 8.2 一条重要区分：产品缺陷 vs 陈旧期望
+
+`test_chat_service_state` 这条**不能按「红了就改断言」处理**——先判定生产行为
+对不对，再决定改哪边。核对 `nl2sql_refine._nullsFirst`：Oracle/PG 的 ASC 默认
+NULLS LAST ⇒ 与方言默认一致时省略 NULLS 子句是**有意**的（`a1c0004d` 的提交
+说明明写「ORDER BY 改写保留方言语法：Oracle/PG DESC 不输出 NULLS LAST」）。
+⇒ **改断言，不改代码**。
+
+⇒ **判别顺序固定为：① 查实现的意图注释/提交说明 → ② 生产行为对 ⇒ 改断言；
+③ 生产行为错 ⇒ 改代码 + 补回归测试。** 不能倒过来。
+
+### 8.3 核心 34 套件在 CI 的失败面
+
+CI 80 条失败里，落在核心 34 套件的只有 **5 条**（全在 `test_mcp_auth.py`，
+已在批 2 修掉）。⇒ 核心集合的 CI 失败面本来就是窄的；`absolute` 模式切过去的
+主要障碍是 **unit 分片**（17 红已修完，待 CI 复核），不是 integration。

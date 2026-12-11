@@ -256,3 +256,14 @@ backend/.venv/bin/python .github/scripts/check_core_test_set.py \
 
 ⇒ **切 `absolute` 的两个前提已满足**：① 判据本身有覆盖且被变异反证钉住；
 ② 闸门脚本改动受仲裁保护。剩下的前提是「一轮所有分片都跑完的 CI run」。
+
+## 7. 第一轮「干净的」CI run（2026-12-12）
+
+**推送**：`444034f5..6f27564e`（22 个提交，**一次推完**，不连推）。
+**CI run**：`48901810464`。
+
+这一轮是切 `absolute` 的**必要前提**（§2.4）：所有分片都跑完（无 cancelled）
+⇒ 这一轮本身可作为下一次推送的**基线**（有完成标记 ⇒ 失败集合可信）。
+
+⚠️ **不要在它跑完前再推**：连推 ⇒ `concurrency.cancel-in-progress` 取消上一轮
+⇒ 分片变 cancelled ⇒ 既造不出可信基线，又让闸门 fail-closed。

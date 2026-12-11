@@ -832,7 +832,10 @@ def test_print_banner_and_summary(
     cliModule._printSummary(summary, "qa_metadata")
     out = capsys.readouterr().out
     assert "正在写正式库 qa_metadata" in out
-    assert "备份：/tmp" not in out  # 用的是 tmp_path 而不是硬编码 /tmp
+    # ⚠️ 不得断言「不含 /tmp」：pytest 的 tmp_path 在 Linux 就是 /tmp/pytest-of-runner/...
+    # （本地 macOS 是 /private/var/folders/...）⇒ 那种写法 CI-only 红。
+    # 真正的契约是「输出的备份路径 == 调用方传入的 dump 路径」。
+    assert f"备份：{dump}" in out
     assert "created=1 updated=1 degraded=1 skipped=1" in out
     assert "未绑定数据源的 KPI（1 条" in out
     assert "回退为 DRAFT" in out and "G" in out
@@ -944,9 +947,13 @@ async def test_run_reports_connection_refused_without_traceback() -> None:
 async def test_run_reports_bad_password_without_leaking_it() -> None:
     """FIX-I4：错误口令（asyncpg InvalidPassword）⇒ SystemExit 且口令被打码。"""
     badPassword = "definitely-wrong-password"
-    dsn = resolveTestDatabaseUrl()
-    assert "qa_pg_dev_2026" in dsn
-    args = _cliArgs(database_url=dsn.replace("qa_pg_dev_2026", badPassword))
+    # ⚠️ 不得假定测试库口令是某个字面量（CI 与本地凭据不同：CI 是 5434/不同口令）
+    # ⇒ 从 DSN 解析真实口令再替换。
+    from sqlalchemy.engine import make_url
+
+    url = make_url(resolveTestDatabaseUrl())
+    badDsn = url.set(password=badPassword).render_as_string(hide_password=False)
+    args = _cliArgs(database_url=badDsn)
     with pytest.raises(SystemExit, match="连接目标库失败") as excinfo:
         await cliModule._run(args)
     assert badPassword not in str(excinfo.value)

@@ -37,6 +37,14 @@ backend/app/utils/ci_conftest_chain.py  @sunql
 # ---- 核心测试集合（P0-06 T5：它决定哪些 job / 集成套件属于「核心」⇒ 改它 = 改判据面）----
 .github/ci-core-test-set.json        @sunql
 
+# ---- 含 import 期钩子的模块（2026-12-11，P0-06 17 红）----
+# 它们在收集前就会执行；已加入 ci_surface._CI_SURFACE_PATTERNS ⇒ 守卫
+# `test_ci_codeowners.py::test_every_ci_surface_file_in_the_pre_collection_closure_has_a_codeowner`
+# 要求 CI 面的每个文件都必须有 owner（两者是配对的：入 CI 面 ⇒ 必须有 owner）。
+backend/app/services/document_parser.py           @sunql
+backend/app/domain/document_pipeline_models.py    @sunql
+backend/app/domain/dictionary_seed.py             @sunql
+
 # ---- 核心集合的检查脚本（闸门执行 .github/scripts/ 下的脚本 ⇒ 改它 = 改判定）----
 /.github/scripts/                    @sunql
 

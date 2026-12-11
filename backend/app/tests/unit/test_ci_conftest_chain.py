@@ -1414,7 +1414,10 @@ def test_analyzer_primitives_not_swapped_in_process() -> None:
     from pathlib import Path
 
     assert ast.parse.__module__ == "ast"
-    assert Path.read_text.__module__ == "pathlib"
+    # ⚠️ Python 3.13 起 pathlib 拆出私有实现模块 `pathlib._local`
+    # （`Path.read_text.__module__` 变成 "pathlib._local"）⇒ 按**模块根名**
+    # 判定，否则 CI（3.13）红、本地（3.12）绿。
+    assert Path.read_text.__module__.split(".")[0] == "pathlib"
     assert ast.walk.__module__ == "ast"
 
 
@@ -1471,7 +1474,12 @@ def test_analyzer_primitives_not_swapped_in_fresh_interpreter() -> None:
         timeout=60,
     )
     assert proc.returncode == 0, f"子进程失败：{proc.stderr}"
-    assert proc.stdout.split() == ["ast", "pathlib", "ast"], proc.stdout
+    # 同 in-process：3.13 起是 pathlib._local ⇒ 按根名比较
+    assert [part.split(".")[0] for part in proc.stdout.split()] == [
+        "ast",
+        "pathlib",
+        "ast",
+    ], proc.stdout
 
 
 # ============================================================================

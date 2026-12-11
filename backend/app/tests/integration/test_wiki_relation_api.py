@@ -250,13 +250,16 @@ async def test_discover_matches_class_alias(
 ) -> None:
     """实体名命中的是别名时，落库的 downstreamId 仍是规范 class_name。"""
     modelId = await _seedModel(dbSession)
-    await _seedClass(dbSession, className="Supplier", alias="供应商")
+    # 不能再用 "Supplier"：conftest 每个用例都补种了 header 类 "Supplier"，
+    # 同名 version=1 会撞 uq_ontology_class_name_version。换一个规范名，
+    # 别名为「供应商」，断言的仍是「别名 → 规范 class_name」这一语义。
+    await _seedClass(dbSession, className="SupplierAlias", alias="供应商")
     sourceId = await _createPage(client, title="采购管理办法", content="供应商须合规。")
 
     with patch(_INVOKER_CLIENT, return_value=_FakeLlmClient(_ENTITIES_JSON)):
         body = await _discover(client, sourceId, modelId=modelId)
 
-    assert [c["downstreamId"] for c in body["candidates"]] == ["Supplier"]
+    assert [c["downstreamId"] for c in body["candidates"]] == ["SupplierAlias"]
 
 
 async def test_discover_skips_soft_deleted_class(
@@ -595,10 +598,18 @@ async def test_relation_routes_require_auth(
     client: AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """关掉 stub auth（模拟生产）→ 未认证的发现/审核必须 403。"""
-    monkeypatch.setenv("AUTH_STUB_ENABLED", "0")
+    from app.config import getSettings
 
-    assert (
-        await client.post(f"{_PAGES}/ANY/relations/discover", json={})
-    ).status_code == 403
-    assert (await client.post(f"{_RELATIONS}/1/confirm")).status_code == 403
-    assert (await client.post(f"{_RELATIONS}/1/reject")).status_code == 403
+    monkeypatch.setenv("AUTH_STUB_ENABLED", "0")
+    # getSettings() 是 lru_cache 单例：夹具在 monkeypatch 之前已构造过 Settings，
+    # 不清缓存这次切换不会生效（否则请求仍按 stub 开启放行）。
+    getSettings.cache_clear()
+    try:
+        assert (
+            await client.post(f"{_PAGES}/ANY/relations/discover", json={})
+        ).status_code == 403
+        assert (await client.post(f"{_RELATIONS}/1/confirm")).status_code == 403
+        assert (await client.post(f"{_RELATIONS}/1/reject")).status_code == 403
+    finally:
+        # monkeypatch 复原 env 后，缓存的「关闭态」Settings 不能再留给后续用例
+        getSettings.cache_clear()

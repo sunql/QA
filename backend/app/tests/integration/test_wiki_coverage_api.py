@@ -152,6 +152,16 @@ async def _link(
     return entity.id
 
 
+async def _baselineClassIds(dbSession: AsyncSession) -> set[int]:
+    """conftest 每用例补种的 5 个 header 本体类 id（刷新会把它们也铺进网格）。
+
+    这些类是 business_object.header_class_id 的 FK 目标，**不能删** ⇒ 用例的
+    期望值必须以它们为基线做相对断言，而不是假定「库里只有我建的那 1 个类」。
+    """
+    rows = (await dbSession.execute(select(OntologyClass.id))).scalars().all()
+    return set(int(i) for i in rows)
+
+
 async def _refresh(client: AsyncClient) -> dict:
     resp = await client.post(f"{_COVERAGE}/refresh")
     assert resp.status_code == 200, resp.text
@@ -207,6 +217,7 @@ async def test_refresh_builds_full_grid(
 ) -> None:
     """一个已标域的类 × 全部维度 → 一个完整网格，且初始全红。"""
     # Arrange
+    baseline = await _baselineClassIds(dbSession)
     classId = await _seedClass(dbSession, className="供应商")
     await _assign(client, classId, "PROCUREMENT")
 
@@ -214,10 +225,13 @@ async def test_refresh_builds_full_grid(
     result = await _refresh(client)
 
     # Assert
-    assert result["cellCount"] == _DIMENSIONS
-    assert result["classCount"] == 1
-    assert result["unmappedClassCount"] == 0
-    cells = await _cells(client)
+    assert result["cellCount"] == (len(baseline) + 1) * _DIMENSIONS
+    assert result["classCount"] == len(baseline) + 1
+    # 基线 header 类没有域标注 ⇒ 全部计入未标域；本用例的类已标域
+    assert result["unmappedClassCount"] == len(baseline)
+    cells = [
+        cell for cell in await _cells(client) if cell["ontologyClassId"] not in baseline
+    ]
     assert len(cells) == _DIMENSIONS
     # 一条知识都没有 → 每一格都是 MISSING（宁可先全红，也不要假绿）
     assert {cell["coverageStatus"] for cell in cells} == {"MISSING"}
@@ -230,11 +244,13 @@ async def test_refresh_uses_unassigned_sentinel(
     client: AsyncClient, dbSession: AsyncSession
 ) -> None:
     """没标业务域的类落在 UNASSIGNED 桶里，并被单独计数。"""
+    baseline = await _baselineClassIds(dbSession)
     await _seedClass(dbSession, className="供应商")
 
     result = await _refresh(client)
 
-    assert result["unmappedClassCount"] == 1
+    # 基线 header 类同样未标域，一并计入
+    assert result["unmappedClassCount"] == len(baseline) + 1
     assert {cell["domain"] for cell in await _cells(client)} == {DOMAIN_UNASSIGNED}
 
 
@@ -242,31 +258,50 @@ async def test_refresh_is_idempotent(
     client: AsyncClient, dbSession: AsyncSession
 ) -> None:
     """重复刷新不重复建格（唯一键 + UPSERT），也不虚增计数。"""
+    baseline = await _baselineClassIds(dbSession)
     classId = await _seedClass(dbSession, className="供应商")
     await _assign(client, classId, "PROCUREMENT")
+    expectedCells = (len(baseline) + 1) * _DIMENSIONS
 
     first = await _refresh(client)
     second = await _refresh(client)
     third = await _refresh(client)
 
-    assert first["cellCount"] == second["cellCount"] == third["cellCount"]
+    assert (
+        first["cellCount"]
+        == second["cellCount"]
+        == third["cellCount"]
+        == expectedCells
+    )
     assert second["removedCount"] == 0
-    assert len(await _cells(client)) == _DIMENSIONS
+    assert len(await _cells(client)) == expectedCells
     rows = (await dbSession.execute(select(CoverageCell))).scalars().all()
-    assert len(rows) == _DIMENSIONS
+    assert len(rows) == expectedCells
 
 
-async def test_refresh_with_no_classes_yields_empty_matrix(
-    client: AsyncClient,
+async def test_refresh_with_only_seeded_classes_yields_their_cells(
+    client: AsyncClient, dbSession: AsyncSession
 ) -> None:
-    """一个本体类都没有时刷新不炸，返回空网格。"""
+    """没有用例自建类时，刷新只铺 conftest 补种的 header 类，而不是空网格。
+
+    conftest 每用例都补种 5 个 header 本体类，且它们是
+    ``business_object.header_class_id`` 的 FK 目标、不能删 ⇒ 「库里一个类都没有」
+    的初始态已无法表达。这里改为断言：刷新只覆盖基线类，每格都归属于它们。
+    """
+    baseline = await _baselineClassIds(dbSession)
+
     result = await _refresh(client)
 
-    assert result["cellCount"] == 0
-    assert result["classCount"] == 0
-    assert result["unmappedClassCount"] == 0
+    expectedCells = len(baseline) * _DIMENSIONS
+    assert result["cellCount"] == expectedCells
+    assert result["classCount"] == len(baseline)
+    # 基线 header 类没有域标注 ⇒ 全部计入未标域
+    assert result["unmappedClassCount"] == len(baseline)
     assert result["removedCount"] == 0
-    assert await _cells(client) == []
+    cells = await _cells(client)
+    assert len(cells) == expectedCells
+    assert {cell["ontologyClassId"] for cell in cells} == baseline
+    assert {cell["domain"] for cell in cells} == {DOMAIN_UNASSIGNED}
 
 
 # ---------------------------------------------------------------------------
@@ -367,14 +402,18 @@ async def test_duplicate_class_names_resolve_to_single_cell(
     client: AsyncClient, dbSession: AsyncSession
 ) -> None:
     """同名类多版本行只出一格（取最早一行），与关系发现的类目录口径一致。"""
+    baseline = await _baselineClassIds(dbSession)
     firstId = await _seedClass(dbSession, className="供应商")
     await _seedClass(dbSession, className="供应商", version=2)
     await _assign(client, firstId, "PROCUREMENT")
 
     result = await _refresh(client)
 
-    assert result["classCount"] == 1
-    cells = await _cells(client)
+    # 同名的两行只算一个类
+    assert result["classCount"] == len(baseline) + 1
+    cells = [
+        cell for cell in await _cells(client) if cell["ontologyClassId"] not in baseline
+    ]
     assert len(cells) == _DIMENSIONS
     assert {cell["ontologyClassId"] for cell in cells} == {firstId}
 
@@ -473,6 +512,7 @@ async def test_dimension_change_moves_page_between_cells(
     client: AsyncClient, dbSession: AsyncSession
 ) -> None:
     """维度改了 → 知识从旧格移到新格，旧格自愈回 MISSING。"""
+    baseline = await _baselineClassIds(dbSession)
     classId = await _seedClass(dbSession, className="供应商")
     await _assign(client, classId, "PROCUREMENT")
     pageId = await _createPage(
@@ -502,7 +542,8 @@ async def test_dimension_change_moves_page_between_cells(
             client, className="供应商", dimension="OBJECT", domain="PROCUREMENT"
         )
     )["coverageStatus"] == "MISSING"
-    assert len(await _cells(client)) == _DIMENSIONS
+    # 格子总数不变：旧格是被 UPSERT 改写的，不是新插入一行
+    assert len(await _cells(client)) == (len(baseline) + 1) * _DIMENSIONS
 
 
 # ---------------------------------------------------------------------------
@@ -514,10 +555,11 @@ async def test_soft_deleted_class_cells_are_removed(
     client: AsyncClient, dbSession: AsyncSession
 ) -> None:
     """类下线（valid_to 落章）后重刷，它的格全部消失。"""
+    baseline = await _baselineClassIds(dbSession)
     classId = await _seedClass(dbSession, className="供应商")
     await _assign(client, classId, "PROCUREMENT")
     await _refresh(client)
-    assert len(await _cells(client)) == _DIMENSIONS
+    assert len(await _cells(client)) == (len(baseline) + 1) * _DIMENSIONS
 
     # Act：软删这个类
     entity = (
@@ -528,20 +570,27 @@ async def test_soft_deleted_class_cells_are_removed(
 
     result = await _refresh(client)
 
-    # Assert：网格空了，且报告清理了几行（自愈，不是静默留脏）
-    assert result["cellCount"] == 0
+    # Assert：本类的格全部消失（基线类仍在），且报告清理了几行（自愈，不是静默留脏）
+    assert result["cellCount"] == len(baseline) * _DIMENSIONS
     assert result["removedCount"] == _DIMENSIONS
-    assert await _cells(client) == []
+    remaining = await _cells(client)
+    assert [cell for cell in remaining if cell["ontologyClassId"] not in baseline] == []
+    assert {cell["ontologyClassId"] for cell in remaining} == baseline
 
 
 async def test_removing_domain_mapping_returns_cells_to_unassigned(
     client: AsyncClient, dbSession: AsyncSession
 ) -> None:
     """摘掉域标注 → 下一轮格回到 UNASSIGNED，旧域格消失。"""
+    baseline = await _baselineClassIds(dbSession)
     classId = await _seedClass(dbSession, className="供应商")
     await _assign(client, classId, "PROCUREMENT")
     await _refresh(client)
-    assert {cell["domain"] for cell in await _cells(client)} == {"PROCUREMENT"}
+    assert {
+        cell["domain"]
+        for cell in await _cells(client)
+        if cell["ontologyClassId"] == classId
+    } == {"PROCUREMENT"}
 
     # Act
     resp = await client.delete(
@@ -554,21 +603,25 @@ async def test_removing_domain_mapping_returns_cells_to_unassigned(
     # Assert：域格被清理，哨兵格顶上
     assert result["removedCount"] == _DIMENSIONS
     assert {cell["domain"] for cell in await _cells(client)} == {DOMAIN_UNASSIGNED}
-    assert len(await _cells(client)) == _DIMENSIONS
+    assert len(await _cells(client)) == (len(baseline) + 1) * _DIMENSIONS
 
 
 async def test_class_with_two_domains_gets_two_cells(
     client: AsyncClient, dbSession: AsyncSession
 ) -> None:
     """一个类可挂在多个域上（「供应商」既是采购也是质量），各出一格。"""
+    baseline = await _baselineClassIds(dbSession)
     classId = await _seedClass(dbSession, className="供应商")
     await _assign(client, classId, "PROCUREMENT")
     await _assign(client, classId, "QUALITY")
 
     result = await _refresh(client)
 
-    assert result["cellCount"] == _DIMENSIONS * 2
-    assert {cell["domain"] for cell in await _cells(client)} == {
+    # 基线类各 1 个域 + 本类 2 个域
+    assert result["cellCount"] == (len(baseline) + 2) * _DIMENSIONS
+    cells = [cell for cell in await _cells(client) if cell["ontologyClassId"] == classId]
+    assert len(cells) == _DIMENSIONS * 2
+    assert {cell["domain"] for cell in cells} == {
         "PROCUREMENT",
         "QUALITY",
     }
@@ -583,6 +636,7 @@ async def test_list_cells_filters(
     client: AsyncClient, dbSession: AsyncSession
 ) -> None:
     """按域/维度/状态过滤矩阵。"""
+    baseline = await _baselineClassIds(dbSession)
     procurementId = await _seedClass(dbSession, className="供应商")
     qualityId = await _seedClass(dbSession, className="检验批")
     await _assign(client, procurementId, "PROCUREMENT")
@@ -599,11 +653,16 @@ async def test_list_cells_filters(
 
     byDimension = await _cells(client, dimension="OBJECT")
     assert {cell["dimension"] for cell in byDimension} == {"OBJECT"}
-    assert len(byDimension) == 2
+    # 基线类也各有 OBJECT 格，只数本用例造的两个类
+    assert len(
+        [cell for cell in byDimension if cell["ontologyClassId"] not in baseline]
+    ) == 2
 
     byStatus = await _cells(client, coverageStatus="COMPLETE")
     assert [
-        (cell["className"], cell["dimension"]) for cell in byStatus
+        (cell["className"], cell["dimension"])
+        for cell in byStatus
+        if cell["ontologyClassId"] not in baseline
     ] == [("供应商", "OBJECT")]
 
 
@@ -616,6 +675,7 @@ async def test_overview_reports_summary_gaps_and_unlinked(
     client: AsyncClient, dbSession: AsyncSession
 ) -> None:
     """看板一次取齐三块：汇总 / 缺口 / 孤儿条目。"""
+    baseline = await _baselineClassIds(dbSession)
     classId = await _seedClass(dbSession, className="供应商")
     await _assign(client, classId, "PROCUREMENT")
     pageId = await _createPage(
@@ -628,11 +688,12 @@ async def test_overview_reports_summary_gaps_and_unlinked(
     assert resp.status_code == 200, resp.text
     body = resp.json()
 
-    # 汇总：一格绿，其余全红；已标域故未分配格数为 0
-    assert body["summary"]["totalCells"] == _DIMENSIONS
+    # 汇总：一格绿，其余全红；基线 header 类未标域，各贡献一组未分配格
+    totalCells = (len(baseline) + 1) * _DIMENSIONS
+    assert body["summary"]["totalCells"] == totalCells
     assert body["summary"]["byStatus"]["COMPLETE"] == 1
-    assert body["summary"]["byStatus"]["MISSING"] == _DIMENSIONS - 1
-    assert body["summary"]["unassignedCells"] == 0
+    assert body["summary"]["byStatus"]["MISSING"] == totalCells - 1
+    assert body["summary"]["unassignedCells"] == len(baseline) * _DIMENSIONS
 
     # 缺口：只有红的那些格，且不含已绿的那一格
     assert len(body["gaps"]) == _DIMENSIONS - 1
@@ -653,17 +714,19 @@ async def test_gaps_exclude_unassigned_by_default(
     几十个未标域的类各自产出「维度数」条缺口，能把待办列表整个淹掉；
     它们由 ``unmappedCells`` 单独汇报，界面上再给一个开关放进来。
     """
+    baseline = await _baselineClassIds(dbSession)
     await _seedClass(dbSession, className="供应商")
     await _refresh(client)
 
+    expectedUnassigned = (len(baseline) + 1) * _DIMENSIONS
     defaultBody = (await client.get(f"{_COVERAGE}/overview")).json()
     assert defaultBody["gaps"] == []
-    assert defaultBody["summary"]["unassignedCells"] == _DIMENSIONS
+    assert defaultBody["summary"]["unassignedCells"] == expectedUnassigned
 
     included = (
         await client.get(f"{_COVERAGE}/overview", params={"includeUnassigned": "true"})
     ).json()
-    assert len(included["gaps"]) == _DIMENSIONS
+    assert len(included["gaps"]) == expectedUnassigned
     assert {gap["domain"] for gap in included["gaps"]} == {DOMAIN_UNASSIGNED}
 
 
@@ -688,6 +751,7 @@ async def test_gaps_put_missing_before_partial(
 
 async def test_gap_limit_bounds(client: AsyncClient, dbSession: AsyncSession) -> None:
     """gapLimit 生效，且越界值被 FastAPI 挡在 422（不是静默截断）。"""
+    baseline = await _baselineClassIds(dbSession)
     classId = await _seedClass(dbSession, className="供应商")
     await _assign(client, classId, "PROCUREMENT")
     await _refresh(client)
@@ -697,7 +761,7 @@ async def test_gap_limit_bounds(client: AsyncClient, dbSession: AsyncSession) ->
     ).json()
     assert len(limited["gaps"]) == 3
     # limit 只截清单，不动汇总
-    assert limited["summary"]["totalCells"] == _DIMENSIONS
+    assert limited["summary"]["totalCells"] == (len(baseline) + 1) * _DIMENSIONS
 
     tooBig = await client.get(f"{_COVERAGE}/overview", params={"gapLimit": 5000})
     assert tooBig.status_code == 422
@@ -891,22 +955,30 @@ async def test_coverage_requires_auth(
     client: AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """认证关闭时整组覆盖度接口 403（router 级依赖，同 wiki 其他路由）。"""
-    monkeypatch.setenv("AUTH_STUB_ENABLED", "0")
+    from app.config import getSettings
 
-    assert (await client.get(_COVERAGE)).status_code == 403
-    assert (await client.get(f"{_COVERAGE}/overview")).status_code == 403
-    assert (await client.get(f"{_COVERAGE}/domains")).status_code == 403
-    assert (await client.get(f"{_COVERAGE}/mappings")).status_code == 403
-    assert (await client.post(f"{_COVERAGE}/refresh")).status_code == 403
-    assert (
-        await client.post(
-            f"{_COVERAGE}/mappings",
-            json={"ontologyClassId": 1, "domain": "PROCUREMENT"},
-        )
-    ).status_code == 403
-    assert (
-        await client.delete(
-            f"{_COVERAGE}/mappings",
-            params={"ontologyClassId": 1, "domain": "PROCUREMENT"},
-        )
-    ).status_code == 403
+    monkeypatch.setenv("AUTH_STUB_ENABLED", "0")
+    # getSettings() 是 lru_cache 单例：夹具在 monkeypatch 之前已构造过 Settings，
+    # 不清缓存这次切换不会生效（否则请求仍按 stub 开启放行）。
+    getSettings.cache_clear()
+    try:
+        assert (await client.get(_COVERAGE)).status_code == 403
+        assert (await client.get(f"{_COVERAGE}/overview")).status_code == 403
+        assert (await client.get(f"{_COVERAGE}/domains")).status_code == 403
+        assert (await client.get(f"{_COVERAGE}/mappings")).status_code == 403
+        assert (await client.post(f"{_COVERAGE}/refresh")).status_code == 403
+        assert (
+            await client.post(
+                f"{_COVERAGE}/mappings",
+                json={"ontologyClassId": 1, "domain": "PROCUREMENT"},
+            )
+        ).status_code == 403
+        assert (
+            await client.delete(
+                f"{_COVERAGE}/mappings",
+                params={"ontologyClassId": 1, "domain": "PROCUREMENT"},
+            )
+        ).status_code == 403
+    finally:
+        # monkeypatch 复原 env 后，缓存的「关闭态」Settings 不能再留给后续用例
+        getSettings.cache_clear()

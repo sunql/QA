@@ -217,3 +217,42 @@ cd backend && .venv/bin/python -c "from app.utils.ci_flakes import loadFlakeWhit
 # 对差工具对 main push 两个 run 的可执行性
 .venv/bin/python -m app.utils.ci_failure_set --repo sunql/QA --base-run <prev-main-run> --pr-run <this-main-run>
 ```
+
+## 6. 切 `absolute` 前的判据自检（2026-12-12 补）
+
+`absolute` 模式此前**零覆盖**：
+
+- `check_core_test_set.py` 在 `.github/scripts/` 下 ⇒ 不在 `app/tests/` 里 ⇒
+  pytest 根本不收集它；
+- `ci_surface._CI_SURFACE_PATTERNS` 只覆盖 `.github/workflows/` ⇒ 改这个脚本
+  **不触发**「CI 相关面」仲裁 ⇒ 可以悄悄把判据改软（例如去掉「核心 job 没跑完」
+  的检查 ⇒ cancelled 的分片也能判绿）。
+
+⇒ 两处补齐（`ad3c69c0`）：
+
+1. **新增 `backend/app/tests/unit/test_check_core_test_set_absolute.py`**（5 条）：
+   - 核心 job（`core: true`）的失败**全部**计入核心；
+   - 非核心 integration 分片**只**认 `coreIntegrationTests` 里声明的文件；
+   - 白名单环境红被剔除（否则 22 条 MinIO 环境红会让 `absolute` 永久红）；
+   - 不可用 job（cancelled）的失败集合不参与；
+   - 端到端判红（核心有失败 ⇒ 判红）。
+   **变异反证已实测**：把「非核心分片按 `coreIntegrationTests` 过滤」那段删掉
+   ⇒ 对应用例转红 ⇒ 断言不是空集恒真。
+2. **`.github/scripts/` 整个目录进 CI 相关面** + 反向守卫「该目录下每个脚本
+   都必须在 CI 相关面里」⇒ 改闸门脚本必须人工仲裁。
+
+### 6.1 本地实证（对真实 run 跑闸门）
+
+```bash
+# 默认模式
+backend/.venv/bin/python .github/scripts/check_core_test_set.py \
+  --repo sunql/QA --run 48801447974 --core-set .github/ci-core-test-set.json
+# ⇒ FAILED：核心 job 没跑完：unit shard 1 / 2（cancelled）
+
+# absolute 模式（同一 run，临时把 zeroRedMode 改成 absolute）
+⇒ 同样 FAILED（cancelled 的检查先命中）⇒ absolute 的失败提取路径未被触发
+  ⇒ 该路径的覆盖靠 §6 的单测保证（变异反证）
+```
+
+⇒ **切 `absolute` 的两个前提已满足**：① 判据本身有覆盖且被变异反证钉住；
+② 闸门脚本改动受仲裁保护。剩下的前提是「一轮所有分片都跑完的 CI run」。

@@ -103,10 +103,12 @@ class TestUpdateKeepsOwnedData:
         cls, prop = await _createClassWithProperty(dbSession, service)
         await service.updateClass(dbSession, cls.id, OntologyClassUpdate(class_alias="收货单v2"), actor=_ADMIN)
         current = await service.listClasses(dbSession)
-        assert len(current) == 1
-        assert current[0].id == cls.id  # 不产生新行
-        assert current[0].class_alias == "收货单v2"
-        assert [p.property_name for p in current[0].properties] == ["STATUS"]
+        # integration conftest 会补种 5 个 header 类 ⇒ 绝对值不可断言；
+        # 断言「本类只出现一次」= 更新不产生新行（回归点不变）。
+        mine = [c for c in current if c.id == cls.id]
+        assert len(mine) == 1
+        assert mine[0].class_alias == "收货单v2"
+        assert [p.property_name for p in mine[0].properties] == ["STATUS"]
 
     async def test_update_keeps_child_parent_reference(
         self, dbSession, service: OntologyService, _neutralizeNeo4j

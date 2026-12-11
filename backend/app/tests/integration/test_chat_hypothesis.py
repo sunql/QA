@@ -332,8 +332,9 @@ class TestHypothesisGetApi:
 class _MultiStepHypothesisLlm(_HypothesisLlm):
     """多步链路假设测试：拆步 LLM 返回 2 数据步计划，其余分支同父类。
 
-    多步基线 LLM 调用 = 拆步 1 + 2 数据步 × (plan+SQL) 2×2 + 汇总回答 1 = 6；
-    假设触发时 +1 = 7（与 test_chat_multi_step 的 fake 分支标记同源）。
+    多步基线 LLM 调用 = 拆步 1 + 全局过滤提取器 1 + 2 数据步 × (plan+SQL) 2×2
+    + 图表语义分类器 1 + 汇总回答 1 = 8；假设触发时 +1 = 9
+    （与 test_chat_multi_step 的 fake 分支标记同源）。
     """
 
     async def complete(self, messages: list, **kwargs) -> object:
@@ -378,7 +379,7 @@ class TestHypothesisMultiStepPath:
     async def test_multistep_trigger_persists_and_counts(
         self, client: AsyncClient, dbSession: AsyncSession, monkeypatch,
     ) -> None:
-        """多步触发：假设落库 + 响应携带 + LLM = 多步基线 6 + 假设 1 = 7。"""
+        """多步触发：假设落库 + 响应携带 + LLM = 多步基线 8 + 假设 1 = 9。"""
         config, ds = await _seed(dbSession)
         llm = _MultiStepHypothesisLlm()
         _installFakesWithLlm(monkeypatch, config, llm)
@@ -402,12 +403,13 @@ class TestHypothesisMultiStepPath:
         assert len(rows) == 2
         assert rows[0].turn_question == question
 
-        # LLM 预算：多步基线 7（拆步1 + 全局过滤提取器1 + 2数据步×2 + 汇总1）+ 假设 1 = 8
+        # LLM 预算：多步基线 8（拆步1 + 全局过滤提取器1 + 2数据步×(计划+SQL)4
+        # + 图表语义分类器1 + 汇总1）+ 假设 1 = 9
         hypothesisCalls = [
             c for c in llm.calls if any("可能原因假设" in m[1] for m in c)
         ]
         assert len(hypothesisCalls) == 1, "假设阶段必须恰好调用一次 LLM"
-        assert len(llm.calls) == 8, f"LLM 总调用={len(llm.calls)}，期望多步基线 7 + 假设 1"
+        assert len(llm.calls) == 9, f"LLM 总调用={len(llm.calls)}，期望多步基线 8 + 假设 1"
 
 
 def _installFakesWithLlm(monkeypatch, config: LlmConfig, llm: _HypothesisLlm) -> None:

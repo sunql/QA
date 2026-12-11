@@ -110,8 +110,19 @@ async def test_import_preview_returns_proposed_classes(client) -> None:
     assert len(body["proposedJoins"]) == 1
 
 
+async def _tableCounts(dbSession) -> tuple[int, int, int]:
+    """本体三张表的当前行数（= 基线；conftest 的 header 类种子让绝对值不可断言）。"""
+    return (
+        await dbSession.scalar(select(func.count()).select_from(OntologyClass)),
+        await dbSession.scalar(select(func.count()).select_from(OntologyProperty)),
+        await dbSession.scalar(select(func.count()).select_from(OntologyJoin)),
+    )
+
+
 async def test_import_execute_creates_class_property_join(client, dbSession) -> None:
     _useFakeSchema(client)
+    # conftest 每用例补种 5 个 header 本体类（FK 目标，不可删）⇒ 计数相对基线
+    baselineClasses, baselineProps, baselineJoins = await _tableCounts(dbSession)
     ds_id = await _create_datasource(client)
 
     preview = await client.post(
@@ -137,12 +148,14 @@ async def test_import_execute_creates_class_property_join(client, dbSession) -> 
     assert result["createdProperties"] == 3
     assert result["createdJoins"] == 1
 
+    # ⚠️ 2026-12-11（P0-06 integration 普查）：conftest 每用例补种 5 个 header
+    # 本体类（FK 目标，不可删）⇒ **表级计数必须相对基线**，不能写绝对值。
     classCount = await dbSession.scalar(select(func.count()).select_from(OntologyClass))
     propCount = await dbSession.scalar(select(func.count()).select_from(OntologyProperty))
     joinCount = await dbSession.scalar(select(func.count()).select_from(OntologyJoin))
-    assert classCount == 2
-    assert propCount == 3
-    assert joinCount == 1
+    assert classCount == baselineClasses + 2
+    assert propCount == baselineProps + 3
+    assert joinCount == baselineJoins + 1
 
 
 async def test_import_preview_missing_datasource_returns_404(client) -> None:
@@ -374,6 +387,7 @@ async def test_import_preview_marks_live_class_name_collision_as_blocking(client
 
 async def test_import_execute_respects_is_selected(client, dbSession) -> None:
     _useFakeSchema(client)
+    baselineClasses, _, _ = await _tableCounts(dbSession)
     ds_id = await _create_datasource(client)
 
     preview = await client.post(
@@ -402,7 +416,7 @@ async def test_import_execute_respects_is_selected(client, dbSession) -> None:
     assert result["createdProperties"] == 2
 
     classCount = await dbSession.scalar(select(func.count()).select_from(OntologyClass))
-    assert classCount == 1
+    assert classCount == baselineClasses + 1
 
 
 async def test_import_preview_passes_schema_owner_to_introspection(client) -> None:
@@ -443,7 +457,9 @@ def _waitFor(check, timeout: float = 10.0):
     return _run()
 
 
-async def test_import_execute_batches_embedding_sync(client, dbSession) -> None:
+async def test_import_execute_batches_embedding_sync(
+    client, dbSession, monkeypatch
+) -> None:
     import app.api.v1.ontology as ontology_api
     import app.services.ontology_service as ontology_module
     from app.services.ontology_service import OntologyService
@@ -455,11 +471,29 @@ async def test_import_execute_batches_embedding_sync(client, dbSession) -> None:
         return [0.1] * 1024
 
     monkey_target = ontology_api._embeddingService
-    monkey_target.generateEmbedding = fakeGenerateEmbedding
+    monkeypatch.setattr(monkey_target, "generateEmbedding", fakeGenerateEmbedding)
 
     insertCalls: list[list[dict]] = []
-    ontology_module.milvus.insertEmbeddings = lambda rows: insertCalls.append(rows)
-    ontology_module.milvus.listAllEmbeddings = lambda: []
+    # ⚠️ 服务端走「三集合重构」后的新接口（`insertEmbeddingsDual` /
+    # `listEmbeddingsAcross3Collections`）。mock 旧的 `insertEmbeddings` /
+    # `listAllEmbeddings`（DEPRECATED 别名）⇒ mock 点永不命中 ⇒ insertCalls
+    # 恒为空、断言报「实际 0」（2026-12-11 integration 普查实证）。
+    monkeypatch.setattr(
+        ontology_module.milvus,
+        "insertEmbeddingsDual",
+        lambda rows: insertCalls.append(rows),
+    )
+    # ⚠️ 基线（conftest 补种的 5 个 header 类）在真实 Milvus 里可能已有向量；
+    # 这里把它们 mock 成「已有」⇒ 待补齐的只剩本用例自建的 2 类 + 3 属性，
+    # 否则断言「恰好 5 条」会被 seed 撑大（2026-12-11 integration 普查）。
+    baselineClassIds = (
+        await dbSession.execute(select(OntologyClass.id))
+    ).scalars().all()
+    monkeypatch.setattr(
+        ontology_module.milvus,
+        "listEmbeddingsAcross3Collections",
+        lambda: [{"ontology_id": int(i), "type": "class"} for i in baselineClassIds],
+    )
 
     # 注入共享 embedding service 的 OntologyService，避免测试连真实 LLM
     service = LocalImportService(
@@ -469,40 +503,37 @@ async def test_import_execute_batches_embedding_sync(client, dbSession) -> None:
     client._transport.app.state.localImportService = service
     ds_id = await _create_datasource(client)
 
-    try:
-        preview = await client.post(
-            f"/api/v1/datasources/{ds_id}/import-preview",
-            json={"rules": {}},
-        )
-        assert preview.status_code == 200, preview.text
-        body = preview.json()
+    preview = await client.post(
+        f"/api/v1/datasources/{ds_id}/import-preview",
+        json={"rules": {}},
+    )
+    assert preview.status_code == 200, preview.text
+    body = preview.json()
 
-        # 不传 syncEmbeddings → 默认 True（自动补齐）
-        resp = await client.post(
-            f"/api/v1/datasources/{ds_id}/import",
-            json={
-                "confirmedClasses": body["proposedClasses"],
-                "confirmedJoins": body["proposedJoins"],
-                "conflictResolutions": [],
-            },
-        )
-        assert resp.status_code == 200, resp.text
-        result = resp.json()
-        assert result["success"] is True
-        assert result["createdClasses"] == 2
+    # 不传 syncEmbeddings → 默认 True（自动补齐）
+    resp = await client.post(
+        f"/api/v1/datasources/{ds_id}/import",
+        json={
+            "confirmedClasses": body["proposedClasses"],
+            "confirmedJoins": body["proposedJoins"],
+            "conflictResolutions": [],
+        },
+    )
+    assert resp.status_code == 200, resp.text
+    result = resp.json()
+    assert result["success"] is True
+    assert result["createdClasses"] == 2
 
-        # 整批补齐在后台落地：2 个类 + 全部属性向量、恰好一次整批 insert（单次 flush）。
-        # 2026-09-18 起对账扩展为类+属性双覆盖（此前只补类，属性缺口只能靠 backfill 脚本）。
-        def rows() -> list[dict]:
-            return [r for call in insertCalls for r in call]
+    # 整批补齐在后台落地：2 个类 + 全部属性向量、恰好一次整批 insert（单次 flush）。
+    # 2026-09-18 起对账扩展为类+属性双覆盖（此前只补类，属性缺口只能靠 backfill 脚本）。
+    def rows() -> list[dict]:
+        return [r for call in insertCalls for r in call]
 
-        assert await _waitFor(lambda: len(rows()) == 5), (
-            f"导入后应整批补齐 2 类 + 3 属性共 5 条向量，实际 {len(rows())}"
-        )
-        assert len(insertCalls) == 1, "5 条向量应合并为一次整批 insert"
-        assert {r["type"] for r in rows()} == {"class", "property"}
-        assert sum(1 for r in rows() if r["type"] == "class") == 2
-        assert sum(1 for r in rows() if r["type"] == "property") == 3
-        assert len(texts) == 5
-    finally:
-        del monkey_target.generateEmbedding
+    assert await _waitFor(lambda: len(rows()) == 5), (
+        f"导入后应整批补齐 2 类 + 3 属性共 5 条向量，实际 {len(rows())}"
+    )
+    assert len(insertCalls) == 1, "5 条向量应合并为一次整批 insert"
+    assert {r["type"] for r in rows()} == {"class", "property"}
+    assert sum(1 for r in rows() if r["type"] == "class") == 2
+    assert sum(1 for r in rows() if r["type"] == "property") == 3
+    assert len(texts) == 5

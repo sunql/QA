@@ -75,8 +75,8 @@ class _FakeAdapter:
         return ROWS
 
 
-async def _seed(session, *, withQtyAlias: bool) -> tuple[LlmConfig, DataSource]:
-    """写入模型配置、数据源与 ReceiptDetail 本体类，返回 (config, ds)。
+async def _seed(session, *, withQtyAlias: bool) -> tuple[LlmConfig, DataSource, OntologyClass]:
+    """写入模型配置、数据源与 ReceiptDetail 本体类，返回 (config, ds, cls)。
 
     withQtyAlias=True：库存数量带业务别名 ["收货数量", "入库数量"]（修复后）。
     withQtyAlias=False：不带别名（修复前，复现原始报错）。
@@ -119,7 +119,8 @@ async def _seed(session, *, withQtyAlias: bool) -> tuple[LlmConfig, DataSource]:
     await session.commit()
     await session.refresh(config)
     await session.refresh(ds)
-    return config, ds
+    await session.refresh(cls)
+    return config, ds, cls
 
 
 class _RouterFor:
@@ -142,14 +143,37 @@ class _StubEmbeddingService:
         return None
 
 
-def _installFakes(monkeypatch, config: LlmConfig) -> None:
-    """用 fake 替换 ChatService 的模型路由 / LLM 工厂 / 适配器 / embedding。"""
+class _HitStub:
+    """向量命中桩：召回层只读 ``.id`` / ``.score``（见 chat_recall 命中解析）。"""
+
+    def __init__(self, classId: int) -> None:
+        self.id = classId
+        self.score = 0.9
+
+
+def _installFakes(monkeypatch, config: LlmConfig, receiptDetailClass) -> None:
+    """用 fake 替换 ChatService 的模型路由 / LLM 工厂 / 适配器 / embedding / 召回。"""
     import app.api.v1.chat as chat_module
 
     monkeypatch.setattr(chat_module._service, "_modelRouter", _RouterFor(config))
     monkeypatch.setattr(chat_module._service, "_llmFactory", lambda c: _PipelineLlm())
     monkeypatch.setattr(chat_module._service, "_adapterProvider", lambda dsId, ds: _FakeAdapter())
     monkeypatch.setattr(chat_module._service, "_embedding", _StubEmbeddingService())
+
+    # 召回必须命中真实本地类。否则（embedding 不可达 ⇒ 降级 reason=search_error）
+    # recall.mode 变 fallback，chat_service 会把「计划校验失败」的 Nl2SqlError
+    # 统一改写成「向量检索未返回相关本体类」的 200 友好回答 —— 本用例预期的
+    # 400 + 两条报错就永远到不了（2026-12-11 integration 普查实证）。
+    async def fakeSearchByKeyword(
+        query, *, topK=5, typeFilter=None, classOntologyIds=None, registryFilter=None
+    ) -> list:
+        if typeFilter not in (None, "class"):
+            return []
+        return [_HitStub(receiptDetailClass.id)]
+
+    monkeypatch.setattr(
+        chat_module._service._ontology, "searchByKeyword", fakeSearchByKeyword
+    )
 
 
 def _chat_payload(question: str, datasourceId: int) -> dict:
@@ -164,8 +188,8 @@ class TestReceiptDetailQtyAlias:
         self, client, dbSession, monkeypatch
     ) -> None:
         """别名存在时：plan 引用「收货数量」→ 校验通过，完整链路返回 200。"""
-        config, ds = await _seed(dbSession, withQtyAlias=True)
-        _installFakes(monkeypatch, config)
+        config, ds, cls = await _seed(dbSession, withQtyAlias=True)
+        _installFakes(monkeypatch, config, cls)
 
         resp = await client.post("/api/v1/chat", json=_chat_payload(_QUESTION, ds.id))
 
@@ -178,8 +202,8 @@ class TestReceiptDetailQtyAlias:
         self, client, dbSession, monkeypatch
     ) -> None:
         """别名缺失时：复现原始报错（400 + 两条确切消息），防回归。"""
-        config, ds = await _seed(dbSession, withQtyAlias=False)
-        _installFakes(monkeypatch, config)
+        config, ds, cls = await _seed(dbSession, withQtyAlias=False)
+        _installFakes(monkeypatch, config, cls)
 
         resp = await client.post("/api/v1/chat", json=_chat_payload(_QUESTION, ds.id))
 

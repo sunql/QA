@@ -62,11 +62,16 @@ class TestRagUploadProvenance:
                 files=files,
             )
 
-        # Assert 1：源文件真的写进了对象存储，且写的是原始字节
+        # Assert 1：源文件真的写进了对象存储，且写的是原始字节。
+        # 上传链路除源文件外还会写解析产物（manifest.json / parse.json，批 5b）
+        # ⇒ 不能断言「put_object 恰好 1 次」；按对象名挑出源文件那一次。
         assert resp.status_code == 201, resp.text
-        assert fakeMinio.put_object.call_count == 1
-        putArgs = fakeMinio.put_object.call_args
-        written = _writtenBytes(putArgs)
+        sourceCalls = [
+            c for c in fakeMinio.put_object.call_args_list
+            if str(c.args[1]).endswith("provenance.md")
+        ]
+        assert len(sourceCalls) == 1, "源文件应恰好写入对象存储一次"
+        written = _writtenBytes(sourceCalls[0])
         assert written is not None, "put_object 没收到文件内容流"
         assert written == content, "写入对象存储的不是原始字节"
 

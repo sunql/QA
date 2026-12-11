@@ -40,8 +40,12 @@ def ensureMilvusTestDatabase() -> None:
     ensureIsolatedDatabaseForTest()
 
 
+# ⚠️ 显式声明依赖 `ensureMilvusTestDatabase`：两个 autouse fixture **无依赖关系**时
+# pytest 不保证执行顺序 ⇒ v2 集合的 ensure 若先跑，`_connect()` 会撞
+# `database not found[qa_ci]`（2026-12-11 CI 上 16 个 ERROR 的根因）。
+# 建库必须先于任何 Milvus 连接。
 @pytest.fixture(scope="module", autouse=True)
-def ensureMilvusDocumentV2Collection() -> None:
+def ensureMilvusDocumentV2Collection(ensureMilvusTestDatabase) -> None:
     """确保 v2 集合存在（批 3a Task 4 起，v2 契约测试的前置）。
 
     `dropDocumentCollectionsForTest` 对 v2 只 drop 不重建（终点态只保证 v1），

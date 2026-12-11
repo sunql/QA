@@ -23,7 +23,8 @@ import pytest
 
 import app.services.ontology_service as ontology_service_module
 from app.dependencies import CurrentUser
-from app.domain.models import OntologyClass, OntologyJoin, OntologyProperty
+from app.domain.id_mapping import buildUnifiedId
+from app.domain.models import IdMapping, OntologyClass, OntologyJoin, OntologyProperty
 from app.services.acl_service import ADMIN_ROLE
 from app.services.ontology_service import OntologyService
 from scripts.apply_isolated_join_edges import EDGES, apply
@@ -87,6 +88,19 @@ async def _seedClasses(session, *, omit: str | None = None) -> dict[str, int]:
                 )
             )
         ids[name] = cls.id
+        # M0 Unified ID 重构后 `createJoin` 经 id_mapping 解析 unified_id 才入图
+        # （resolveByExternal 为 None ⇒ 静默跳过 linkClassJoin）。
+        # 本测试直接 ORM 落类（绕过 createClass），必须一并补 id_mapping，
+        # 否则 fake Neo4j 永远收不到边（2026-12-11 integration 普查）。
+        session.add(
+            IdMapping(
+                unified_id=buildUnifiedId("CLASS", str(cls.id)),
+                business_object="CLASS",
+                external_id=str(cls.id),
+                pg_table="ontology_class",
+                pg_id=str(cls.id),
+            )
+        )
     await session.commit()
     return ids
 

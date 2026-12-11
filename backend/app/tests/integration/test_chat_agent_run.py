@@ -223,8 +223,13 @@ class _NoopLlm:
         if "图表类型" in user:
             _Resp.content = '{"title":{"text":"t"},"series":[{"type":"bar","data":[1]}]}'
         elif "解析为查询计划" in system:
+            # ⚠️ 计划**不能全空**：2026-09-27「方案B 半空计划闸门」把
+            # 「只有 target、其余字段全空」判为 PLAN_EMPTY ⇒ 重试耗尽 ⇒
+            # 计划阶段抛 Nl2SqlError ⇒ 流式链路产出 error 帧（无 done 帧）。
+            # 旧 fake（selectedClasses: []）在闸门落地前能过，现已过时。
+            # selectedClasses 取召回窗口里的真实类（conftest 补种的 header 类）。
             _Resp.content = (
-                '{"target":"x","selectedClasses":[],'
+                '{"target":"x","selectedClasses":["Supplier"],'
                 '"selectedProperties":[],"groupBy":[]}'
             )
         elif "生成 SQL 时必须" in system:

@@ -154,3 +154,47 @@ KPI 缓存、LLM 工具调用）**至今零回归保护**，而本次 D1/D2 两�
 7. **Milvus 相关用例不能并行**：Milvus 是全局共享资源（collection 不按测试库隔离），
    4 片并行 ⇒ 建索引互等 ⇒ 5 分钟超时崩溃（shard0/shard2 复现）。⇒ Milvus 用例
    必须串行，或先做命名空间隔离（T4）才谈并行。
+
+
+## 6. integration 既有红清理（2026-12-11 续，用户裁决「继续清」）
+
+判据：**net-new 已能挡新增**，但 `absolute` 要求核心集合零红 ⇒ 需清既有红。
+清理按「同一根因批量修」而非逐条，根因分类如下（复用性最高）。
+
+### 6.1 五类根因（按出现频率）
+
+| 类别 | 症状 | 修法 | 出现 |
+|---|---|---|---|
+| **S1 seed 基线** | `assert 48 == 8` / `assert 6 == 1` / `assert 2 == 20` | 断言相对基线（先读 id/count），列表断言过滤基线行 | wiki_coverage(14)、wiki_relation(2)、ontology_api(2)、ontology_drift(2)、seed_entity_mapping(1) |
+| **S2 类名冲突** | `Key (class_name, version)=(Supplier, 1) already exists` / `422` | 测试类改用非 seed 名称（如 `SupplierProfile`） | ontology_api(2)、ontology_unified_id(1)、data_quality_api(2) |
+| **S3 `getSettings` lru_cache** | 鉴权测试匿名请求 200（期望 403） | `monkeypatch.setenv(...)` 后 **必须** `getSettings.cache_clear()` | kpi_catalog、wiki_structure、wiki_conflict（**假绿**，比红更危险） |
+| **S4 follow-up state 作用域** | `assert 'query' == 'multi_step'`（降级成单查） | `_saveQueryState(userId=None)` 写 `is_stub=True` ⇒ `_loadQueryState` 排除 ⇒ 必须传真实 `userId`/`user` | chat_follow_up_cascade(8)、multistep_global_filter(3) |
+| **S5 陈旧契约** | 错误码 403→401、文案追加「治理优化」、只读语句 ALTER SESSION→SET TRANSACTION、pathlib→pathlib._local、L4 cost 单价改调用方传入 | 按**当前**行为更新断言；无法断言则报告 | mcp_auth(1)、chat_stream(2)、datasource_pool(2)、ci_conftest_chain(2)、chat_service_stream(2) |
+
+### 6.2 平台/环境差异（CI-only，本地必绿）
+
+| 差异 | 影响 | 修法 |
+|---|---|---|
+| Python 3.13 拆 `pathlib._local` | `__module__` 断言 | 按模块根名 `split(".")[0]` |
+| Linux `tmp_path` 在 `/tmp` | 「不含 /tmp」断言 | 断言「路径 == 传入的 dump」 |
+| CI 凭据 ≠ 本地凭据 | 密码字面量断言 | 从 DSN 解析真实口令 |
+| CI 无 MinIO / 无 live model | artifact 测试、发布链路 | 环境红白名单（`ci-known-flaky-tests.json`） |
+
+### 6.3 执行纪律（本轮踩到的）
+
+1. **同一测试库不能并发跑**：两个 pytest ⇒ PG 死锁（本会话踩了 3 次）。
+   派 agent 与自己做验证必须**串行**，或各用独立库（`qa_metadata_test_<suffix>`）。
+2. **CI concurrency `cancel-in-progress: true`**：连续 push 会取消上一次 run
+   ⇒ 拿不到可信结果。**一次推完，等它跑完再推下一次**。
+3. **job 日志要 `gh api ... --allow-escape-sequences`**：`gh run view --log` 慢，
+   `gh api repos/<o>/<r>/actions/jobs/<job_id>/logs` 加该 flag 才落盘。
+
+### 6.4 进度
+
+| 批 | 内容 | 状态 |
+|---|---|---|
+| 1 | wiki_coverage(14) + wiki_relation(2) | ✅ `9a9c5b09` |
+| 2 | mcp_auth(5) + main.py 内层 path | ✅ `aaaa9b67` |
+| 3 | ontology_api(4)+unified_id(1)+business_object_registry(3)+chat_follow_up_cascade(8) | ✅ `0a8fabe1` |
+| 4 | 3 处鉴权假绿（getSettings 缓存） | ✅ `5caf372f` |
+| 5 | 其余 9 文件 ~16 个 | 🔄 进行中 |

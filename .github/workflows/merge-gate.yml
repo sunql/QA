@@ -186,6 +186,12 @@ jobs:
 
           BASE_RUN_ID=""
           NO_BASELINE_KIND=""
+          # ⚠️ 用来区分**真正的首次 main 直推**与「有历史 run 但没有一个可用」：
+          # 只有前者才可以落 neutral（跳过）；后者必须 fail-closed（failure）。
+          # 不能只凭「过滤后为空」就判「首次」—— 历史 run 可能全被
+          # ci.yml 的 cancel-in-progress 取消 / 都没有完成标记 ⇒ 没有一个能当基线
+          # ⇒ 若判成「首次」就落 neutral，等于给一个没有裁决过的 push 放行。
+          TOTAL_MAIN_PUSH_RUNS=""
           if [ -z "${PR_RUN_CREATED_AT}" ]; then
             # 拿不到判据 run 的事件派发时间 ⇒ 算不出「之前」⇒ 判不出基线 ⇒ fail-closed。
             # ⚠️ 空字符串会让 jq 的 `.created_at <= ""` **恒真**
@@ -219,6 +225,19 @@ jobs:
                      ($strict != "1" and (.created_at <= $cutoff)))
                   )] | sort_by(.created_at) | reverse | .[0].id // empty' \
                 /tmp/main_push_runs.json)" || BASE_RUN_ID=""
+              # 「历史上有没有别的 main push run」= 不限 status/conclusion/时间窗，
+              # 只看同仓库、event=push、head_branch=main，并排除本次 run。
+              # 数量 > 0 但没有可用基线 ⇒ 不是首次 ⇒ 下面的分支落 fail-closed。
+              TOTAL_MAIN_PUSH_RUNS="$(jq -r \
+                --arg repo "${GITHUB_REPOSITORY}" \
+                --arg judged "${JUDGED_RUN_ID}" \
+                '[.[] | .workflow_runs[] | select(
+                    .event == "push" and
+                    .head_branch == "main" and
+                    ((.head_repository.full_name // "") | ascii_downcase) == ($repo | ascii_downcase) and
+                    ((.id | tostring) != $judged)
+                  )] | length' \
+                /tmp/main_push_runs.json)" || { TOTAL_MAIN_PUSH_RUNS=""; NO_BASELINE_KIND="error"; }
             else
               # 拉取失败 ≠「没有基线」⇒ fail-closed；不能被误当成首次 main 直推而放行。
               NO_BASELINE_KIND="error"
@@ -229,10 +248,13 @@ jobs:
             echo "jq 缺失 ⇒ 判不出基线（fail-closed）"
           fi
           if [ -z "${BASE_RUN_ID}" ] && [ -z "${NO_BASELINE_KIND}" ]; then
-            if [ "${RUN_EVENT}" = "push" ] && [ "${RUN_BRANCH}" = "main" ]; then
-              # 首次 main 直推裁决：确实没有「上一次 main push run」。
+            if [ "${RUN_EVENT}" = "push" ] && [ "${RUN_BRANCH}" = "main" ] \
+              && [ "${TOTAL_MAIN_PUSH_RUNS}" = "0" ]; then
+              # **真·首次** main 直推：历史上确实一次 main push run 都没有。
               NO_BASELINE_KIND="first-main-push"
             else
+              # 有历史 run 但一个都不能当基线（全被取消 / 完成标记不可用）
+              # ⇒ 不能判成「首次」⇒ fail-closed。
               NO_BASELINE_KIND="error"
             fi
           fi

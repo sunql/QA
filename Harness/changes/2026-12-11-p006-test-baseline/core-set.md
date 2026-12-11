@@ -74,11 +74,15 @@ event == 'pull_request' ||
 `status == "completed"`、`conclusion != "cancelled"`、`head_repository == 本仓库`（大小写不敏感）。
 
 **无基线处理**：
-- **首次 main 直推**（确实没有任何更早完成的 main push run）⇒ **跳过对差**，落一个
+- **首次 main 直推**（历史上确实一次其他 main push run 都没有：README 之外的判定变量
+  `TOTAL_MAIN_PUSH_RUNS == 0`，排除本次 run）⇒ **跳过对差**，落一个
   `neutral` check，标题明写「无基线可比 ⇒ 跳过，不是通过」。服务端 `neutral` 不是
   success，不会被误读成通过。
 - **拉取失败 / jq 缺失 / created_at 为空** ⇒ `failure`（fail-closed），
   不能把「判不出来」降级成「没有基线」。
+- **有历史 run 但一个都不能当基线**（全被 cancel-in-progress 取消 / 缺完成标记 /
+  pytest 没跑完）⇒ `failure`（fail-closed，**不是** neutral）。判定用独立计数区分
+  「真·首次」与「历史 run 不可用」，否则「过滤后为空」会被误判成首次而放行。
 - **有上一次 run 但不可用**（job 被取消 / 缺完成标记 / pytest 没跑完）⇒ 工具退出码 2
   ⇒ `failure`（fail-closed，不是 neutral）。neutral 仅留给「确实没有更早的 run」。
 
@@ -94,7 +98,11 @@ main 直推若改了 CI 相关面（`.github/**`、conftest、分片工具等）
 
 ## 4. 已知环境红白名单（`.github/ci-known-flaky-tests.json`）
 
-当前登记 **6 条**，全部是 `app/tests/unit/test_datasource_service_probe.py` 里调用
+当前登记 **28 条**（6 条 SECRET_KEY + 22 条 MinIO），全部有确证的环境根因。
+
+### 4.1 SECRET_KEY 无效占位符（6 条）
+
+`app/tests/unit/test_datasource_service_probe.py` 里调用
 `DataSourceService.create`（⇒ `encryptApiKey`）的用例：
 
 - `TestCreateFillsProbedVersion::{test_empty_version_filled_by_probe,
@@ -108,6 +116,18 @@ CI 预设了无效占位符时 setdefault 不生效 ⇒ `ConfigError: SECRET_KEY
 （memory: `qa-system-ci-invalid-secret-key`，2026-12-08 实测 6 条红）。
 修复是 conftest 全局改造（无条件覆盖 + `cache_clear()` + `resetFernet()`），
 **不在 P0-06 T5 的代码面**；登记为环境红并 180 天老化复核。
+
+### 4.2 CI 未提供 MinIO（22 条）
+
+`app/tests/integration/test_document_artifact_read_api.py`（15 条）与
+`test_document_artifact_lifecycle.py`（7 条）的对象存储套件。
+
+证据：2026-12-11 run `48745289314` 的 integration 日志里同根因出现 **85 次**
+`app.infrastructure.object_storage.ObjectStorageError: MINIO_ENDPOINT 未配置`
+（ci.yml 的 integration job 只设了 `MINIO_ROOT_USER/PASSWORD`，没有 `MINIO_ENDPOINT`，
+也没有可用的 MinIO 端点）⇒ 用例在 CI 上**结构上不可能通过**，不是代码回归；
+本地带 MinIO 时通过。修复属 CI 环境配置（补 `MINIO_ENDPOINT` + 服务），不在本批代码面。
+登记用途：给 main 直推的新对差机制降噪（否则这 22 条会随分片轮转反复成为「净新增」）。
 
 **明确不登记（代码/夹具缺陷，按规则不得白名单）**：
 - `test_multistep_global_filter.py` 的 3 条（曾被 T1 台账标为 B-1）：

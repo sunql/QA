@@ -302,7 +302,10 @@ def _renderReport(
     lines.append("")
     lines.append("结果：" + ("OK" if not failures else "FAILED"))
     for failure in failures:
-        lines.append(f"  - {failure}")
+        # ⚠️ absolute 模式的 `failureId` 来自 pytest 日志（PR 作者可控）
+        # ⇒ 与 `ci_report` 同一纪律：进报告前必须净化，否则可用 ANSI/OSC
+        # 转义序列改写/擦除 check 摘要里的结论行。
+        lines.append(f"  - {sanitizeForReport(failure)}")
     return "\n".join(lines)
 
 

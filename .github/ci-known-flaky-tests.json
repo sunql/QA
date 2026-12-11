@@ -1,17 +1,127 @@
 {
   "entries": [
     {
+      "nodeId": "app/tests/integration/test_document_artifact_lifecycle.py::test_cli_prune_only_removes_failed_runs",
+      "reason": "环境红（非代码缺陷）：CI integration 环境未提供 MinIO ⇒ app.infrastructure.object_storage 抛 ObjectStorageError: MINIO_ENDPOINT 未配置（2026-12-11 run 48745289314 实测 85 次）；对象存储套件在本地带 MinIO 时通过。修复属 CI 环境配置（MINIO_ENDPOINT + 服务），不在 P0-06 T5 代码面。",
+      "since": "2026-12-11"
+    },
+    {
+      "nodeId": "app/tests/integration/test_document_artifact_lifecycle.py::test_cli_rebuild_is_byte_identical",
+      "reason": "环境红（非代码缺陷）：CI integration 环境未提供 MinIO ⇒ app.infrastructure.object_storage 抛 ObjectStorageError: MINIO_ENDPOINT 未配置（2026-12-11 run 48745289314 实测 85 次）；对象存储套件在本地带 MinIO 时通过。修复属 CI 环境配置（MINIO_ENDPOINT + 服务），不在 P0-06 T5 代码面。",
+      "since": "2026-12-11"
+    },
+    {
+      "nodeId": "app/tests/integration/test_document_artifact_lifecycle.py::test_cli_verify_detects_tampered_artifact",
+      "reason": "环境红（非代码缺陷）：CI integration 环境未提供 MinIO ⇒ app.infrastructure.object_storage 抛 ObjectStorageError: MINIO_ENDPOINT 未配置（2026-12-11 run 48745289314 实测 85 次）；对象存储套件在本地带 MinIO 时通过。修复属 CI 环境配置（MINIO_ENDPOINT + 服务），不在 P0-06 T5 代码面。",
+      "since": "2026-12-11"
+    },
+    {
+      "nodeId": "app/tests/integration/test_document_artifact_lifecycle.py::test_delete_document_reclaims_artifacts",
+      "reason": "环境红（非代码缺陷）：CI integration 环境未提供 MinIO ⇒ app.infrastructure.object_storage 抛 ObjectStorageError: MINIO_ENDPOINT 未配置（2026-12-11 run 48745289314 实测 85 次）；对象存储套件在本地带 MinIO 时通过。修复属 CI 环境配置（MINIO_ENDPOINT + 服务），不在 P0-06 T5 代码面。",
+      "since": "2026-12-11"
+    },
+    {
+      "nodeId": "app/tests/integration/test_document_artifact_lifecycle.py::test_delete_document_survives_artifact_cleanup_failure",
+      "reason": "环境红（非代码缺陷）：CI integration 环境未提供 MinIO ⇒ app.infrastructure.object_storage 抛 ObjectStorageError: MINIO_ENDPOINT 未配置（2026-12-11 run 48745289314 实测 85 次）；对象存储套件在本地带 MinIO 时通过。修复属 CI 环境配置（MINIO_ENDPOINT + 服务），不在 P0-06 T5 代码面。",
+      "since": "2026-12-11"
+    },
+    {
+      "nodeId": "app/tests/integration/test_document_artifact_lifecycle.py::test_prune_prefix_does_not_touch_other_runs",
+      "reason": "环境红（非代码缺陷）：CI integration 环境未提供 MinIO ⇒ app.infrastructure.object_storage 抛 ObjectStorageError: MINIO_ENDPOINT 未配置（2026-12-11 run 48745289314 实测 85 次）；对象存储套件在本地带 MinIO 时通过。修复属 CI 环境配置（MINIO_ENDPOINT + 服务），不在 P0-06 T5 代码面。",
+      "since": "2026-12-11"
+    },
+    {
+      "nodeId": "app/tests/integration/test_document_artifact_lifecycle.py::test_review_does_not_rewrite_artifact",
+      "reason": "环境红（非代码缺陷）：CI integration 环境未提供 MinIO ⇒ app.infrastructure.object_storage 抛 ObjectStorageError: MINIO_ENDPOINT 未配置（2026-12-11 run 48745289314 实测 85 次）；对象存储套件在本地带 MinIO 时通过。修复属 CI 环境配置（MINIO_ENDPOINT + 服务），不在 P0-06 T5 代码面。",
+      "since": "2026-12-11"
+    },
+    {
+      "nodeId": "app/tests/integration/test_document_artifact_read_api.py::test_cross_catalog_version_returns_404",
+      "reason": "环境红（非代码缺陷）：CI integration 环境未提供 MinIO ⇒ app.infrastructure.object_storage 抛 ObjectStorageError: MINIO_ENDPOINT 未配置（2026-12-11 run 48745289314 实测 85 次）；对象存储套件在本地带 MinIO 时通过。修复属 CI 环境配置（MINIO_ENDPOINT + 服务），不在 P0-06 T5 代码面。",
+      "since": "2026-12-11"
+    },
+    {
+      "nodeId": "app/tests/integration/test_document_artifact_read_api.py::test_legacy_run_artifact_returns_404_missing",
+      "reason": "环境红（非代码缺陷）：CI integration 环境未提供 MinIO ⇒ app.infrastructure.object_storage 抛 ObjectStorageError: MINIO_ENDPOINT 未配置（2026-12-11 run 48745289314 实测 85 次）；对象存储套件在本地带 MinIO 时通过。修复属 CI 环境配置（MINIO_ENDPOINT + 服务），不在 P0-06 T5 代码面。",
+      "since": "2026-12-11"
+    },
+    {
+      "nodeId": "app/tests/integration/test_document_artifact_read_api.py::test_low_clearance_user_gets_403",
+      "reason": "环境红（非代码缺陷）：CI integration 环境未提供 MinIO ⇒ app.infrastructure.object_storage 抛 ObjectStorageError: MINIO_ENDPOINT 未配置（2026-12-11 run 48745289314 实测 85 次）；对象存储套件在本地带 MinIO 时通过。修复属 CI 环境配置（MINIO_ENDPOINT + 服务），不在 P0-06 T5 代码面。",
+      "since": "2026-12-11"
+    },
+    {
+      "nodeId": "app/tests/integration/test_document_artifact_read_api.py::test_manifest_response_bytes_match_artifact_hash",
+      "reason": "环境红（非代码缺陷）：CI integration 环境未提供 MinIO ⇒ app.infrastructure.object_storage 抛 ObjectStorageError: MINIO_ENDPOINT 未配置（2026-12-11 run 48745289314 实测 85 次）；对象存储套件在本地带 MinIO 时通过。修复属 CI 环境配置（MINIO_ENDPOINT + 服务），不在 P0-06 T5 代码面。",
+      "since": "2026-12-11"
+    },
+    {
+      "nodeId": "app/tests/integration/test_document_artifact_read_api.py::test_missing_manifest_object_returns_404_missing",
+      "reason": "环境红（非代码缺陷）：CI integration 环境未提供 MinIO ⇒ app.infrastructure.object_storage 抛 ObjectStorageError: MINIO_ENDPOINT 未配置（2026-12-11 run 48745289314 实测 85 次）；对象存储套件在本地带 MinIO 时通过。修复属 CI 环境配置（MINIO_ENDPOINT + 服务），不在 P0-06 T5 代码面。",
+      "since": "2026-12-11"
+    },
+    {
+      "nodeId": "app/tests/integration/test_document_artifact_read_api.py::test_oversized_artifact_is_refused_without_reading",
+      "reason": "环境红（非代码缺陷）：CI integration 环境未提供 MinIO ⇒ app.infrastructure.object_storage 抛 ObjectStorageError: MINIO_ENDPOINT 未配置（2026-12-11 run 48745289314 实测 85 次）；对象存储套件在本地带 MinIO 时通过。修复属 CI 环境配置（MINIO_ENDPOINT + 服务），不在 P0-06 T5 代码面。",
+      "since": "2026-12-11"
+    },
+    {
+      "nodeId": "app/tests/integration/test_document_artifact_read_api.py::test_read_artifact_of_historical_run_by_run_id",
+      "reason": "环境红（非代码缺陷）：CI integration 环境未提供 MinIO ⇒ app.infrastructure.object_storage 抛 ObjectStorageError: MINIO_ENDPOINT 未配置（2026-12-11 run 48745289314 实测 85 次）；对象存储套件在本地带 MinIO 时通过。修复属 CI 环境配置（MINIO_ENDPOINT + 服务），不在 P0-06 T5 代码面。",
+      "since": "2026-12-11"
+    },
+    {
+      "nodeId": "app/tests/integration/test_document_artifact_read_api.py::test_read_artifact_without_name_returns_manifest",
+      "reason": "环境红（非代码缺陷）：CI integration 环境未提供 MinIO ⇒ app.infrastructure.object_storage 抛 ObjectStorageError: MINIO_ENDPOINT 未配置（2026-12-11 run 48745289314 实测 85 次）；对象存储套件在本地带 MinIO 时通过。修复属 CI 环境配置（MINIO_ENDPOINT + 服务），不在 P0-06 T5 代码面。",
+      "since": "2026-12-11"
+    },
+    {
+      "nodeId": "app/tests/integration/test_document_artifact_read_api.py::test_read_manifest_artifact",
+      "reason": "环境红（非代码缺陷）：CI integration 环境未提供 MinIO ⇒ app.infrastructure.object_storage 抛 ObjectStorageError: MINIO_ENDPOINT 未配置（2026-12-11 run 48745289314 实测 85 次）；对象存储套件在本地带 MinIO 时通过。修复属 CI 环境配置（MINIO_ENDPOINT + 服务），不在 P0-06 T5 代码面。",
+      "since": "2026-12-11"
+    },
+    {
+      "nodeId": "app/tests/integration/test_document_artifact_read_api.py::test_read_standardized_artifact",
+      "reason": "环境红（非代码缺陷）：CI integration 环境未提供 MinIO ⇒ app.infrastructure.object_storage 抛 ObjectStorageError: MINIO_ENDPOINT 未配置（2026-12-11 run 48745289314 实测 85 次）；对象存储套件在本地带 MinIO 时通过。修复属 CI 环境配置（MINIO_ENDPOINT + 服务），不在 P0-06 T5 代码面。",
+      "since": "2026-12-11"
+    },
+    {
+      "nodeId": "app/tests/integration/test_document_artifact_read_api.py::test_runs_list_exposes_artifact_columns",
+      "reason": "环境红（非代码缺陷）：CI integration 环境未提供 MinIO ⇒ app.infrastructure.object_storage 抛 ObjectStorageError: MINIO_ENDPOINT 未配置（2026-12-11 run 48745289314 实测 85 次）；对象存储套件在本地带 MinIO 时通过。修复属 CI 环境配置（MINIO_ENDPOINT + 服务），不在 P0-06 T5 代码面。",
+      "since": "2026-12-11"
+    },
+    {
+      "nodeId": "app/tests/integration/test_document_artifact_read_api.py::test_runs_list_marks_legacy_run_as_missing",
+      "reason": "环境红（非代码缺陷）：CI integration 环境未提供 MinIO ⇒ app.infrastructure.object_storage 抛 ObjectStorageError: MINIO_ENDPOINT 未配置（2026-12-11 run 48745289314 实测 85 次）；对象存储套件在本地带 MinIO 时通过。修复属 CI 环境配置（MINIO_ENDPOINT + 服务），不在 P0-06 T5 代码面。",
+      "since": "2026-12-11"
+    },
+    {
+      "nodeId": "app/tests/integration/test_document_artifact_read_api.py::test_tampered_manifest_bytes_return_409",
+      "reason": "环境红（非代码缺陷）：CI integration 环境未提供 MinIO ⇒ app.infrastructure.object_storage 抛 ObjectStorageError: MINIO_ENDPOINT 未配置（2026-12-11 run 48745289314 实测 85 次）；对象存储套件在本地带 MinIO 时通过。修复属 CI 环境配置（MINIO_ENDPOINT + 服务），不在 P0-06 T5 代码面。",
+      "since": "2026-12-11"
+    },
+    {
+      "nodeId": "app/tests/integration/test_document_artifact_read_api.py::test_tampered_standardized_bytes_return_409",
+      "reason": "环境红（非代码缺陷）：CI integration 环境未提供 MinIO ⇒ app.infrastructure.object_storage 抛 ObjectStorageError: MINIO_ENDPOINT 未配置（2026-12-11 run 48745289314 实测 85 次）；对象存储套件在本地带 MinIO 时通过。修复属 CI 环境配置（MINIO_ENDPOINT + 服务），不在 P0-06 T5 代码面。",
+      "since": "2026-12-11"
+    },
+    {
+      "nodeId": "app/tests/integration/test_document_artifact_read_api.py::test_unregistered_and_traversal_names_are_rejected",
+      "reason": "环境红（非代码缺陷）：CI integration 环境未提供 MinIO ⇒ app.infrastructure.object_storage 抛 ObjectStorageError: MINIO_ENDPOINT 未配置（2026-12-11 run 48745289314 实测 85 次）；对象存储套件在本地带 MinIO 时通过。修复属 CI 环境配置（MINIO_ENDPOINT + 服务），不在 P0-06 T5 代码面。",
+      "since": "2026-12-11"
+    },
+    {
       "nodeId": "app/tests/unit/test_datasource_service_probe.py::TestCreateFillsProbedVersion::test_empty_version_filled_by_probe",
       "reason": "环境红（非代码缺陷）：CI 环境预设的 SECRET_KEY 是无效占位符，DataSourceService.create 走 encryptApiKey 时抛 ConfigError。根因见 backend/app/tests/conftest.py 的 os.environ.setdefault：env 已被设置时兜底不生效（2026-12-08 memory: qa-system-ci-invalid-secret-key）。全局修复（无条件覆盖 + cache_clear + resetFernet）属独立 conftest 改造批次，不在 P0-06 T5 的代码面。",
       "since": "2026-12-11"
     },
     {
-      "nodeId": "app/tests/unit/test_datasource_service_probe.py::TestCreateFillsProbedVersion::test_user_declared_version_wins",
+      "nodeId": "app/tests/unit/test_datasource_service_probe.py::TestCreateFillsProbedVersion::test_probe_failure_does_not_block_create",
       "reason": "环境红（非代码缺陷）：CI 环境预设的 SECRET_KEY 是无效占位符，DataSourceService.create 走 encryptApiKey 时抛 ConfigError。根因见 backend/app/tests/conftest.py 的 os.environ.setdefault：env 已被设置时兜底不生效（2026-12-08 memory: qa-system-ci-invalid-secret-key）。",
       "since": "2026-12-11"
     },
     {
-      "nodeId": "app/tests/unit/test_datasource_service_probe.py::TestCreateFillsProbedVersion::test_probe_failure_does_not_block_create",
+      "nodeId": "app/tests/unit/test_datasource_service_probe.py::TestCreateFillsProbedVersion::test_user_declared_version_wins",
       "reason": "环境红（非代码缺陷）：CI 环境预设的 SECRET_KEY 是无效占位符，DataSourceService.create 走 encryptApiKey 时抛 ConfigError。根因见 backend/app/tests/conftest.py 的 os.environ.setdefault：env 已被设置时兜底不生效（2026-12-08 memory: qa-system-ci-invalid-secret-key）。",
       "since": "2026-12-11"
     },

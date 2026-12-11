@@ -140,11 +140,12 @@ async def testCreateClass_neo4j_receives_unified_id(
 ) -> None:
     """Neo4j MERGE 调用传入 unified_id 而非整数 id。"""
     _neo4j_calls.clear()
+    # 不能用 "Supplier"：conftest 已 seed 同名 header 类 ⇒ 创建会 422
     response = await client.post(
         "/api/v1/ontology/classes",
-        json={"className": "Supplier", "sourceTable": "t_supplier"},
+        json={"className": "SupplierUnified", "sourceTable": "t_supplier_unified"},
     )
-    assert response.status_code == 201
+    assert response.status_code == 201, response.text
     class_id = response.json()["id"]
     expected_uid = f"obj:CLASS:{class_id}"
 

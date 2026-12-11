@@ -165,10 +165,25 @@ async def _drainVectorSyncTasks(timeout: float = 30.0) -> None:
         await asyncio.wait(pending, timeout=1.0)
 
 
-async def testListClassesEmpty(client: AsyncClient) -> None:
+async def testListClassesReturnsSeedBaseline(client: AsyncClient) -> None:
+    """列表以 conftest 的 header 类基线为准，而不是空表。
+
+    B-2：conftest 每测试种入 5 个 header 本体类（Supplier / ItemMaster /
+    PurchaseOrder / Receipt / IncomingInspection），它们是 business_object 的
+    FK 目标，不可删。故断言「基线类都在、本用例未建的自有类不在」，而不是 `== []`。
+    """
     response = await client.get("/api/v1/ontology/classes")
     assert response.status_code == 200
-    assert response.json() == []
+    names = {row["className"] for row in response.json()}
+    assert {
+        "Supplier",
+        "ItemMaster",
+        "PurchaseOrder",
+        "Receipt",
+        "IncomingInspection",
+    } <= names
+    # 本用例没有创建任何类 ⇒ 测试专用类不应出现
+    assert "Customer" not in names
 
 
 async def testCreateClass(client: AsyncClient) -> None:
@@ -329,10 +344,12 @@ async def testGetClassNotFound(client: AsyncClient) -> None:
 
 
 async def testUpdateClass(client: AsyncClient) -> None:
+    # 不能用 "Supplier"：conftest 已 seed 同名 header 类 ⇒ 创建会 422（非本用例目的）
     create = await client.post(
         "/api/v1/ontology/classes",
-        json={"className": "Supplier", "sourceTable": "t_supplier"},
+        json={"className": "SupplierProfile", "sourceTable": "t_supplier_profile"},
     )
+    assert create.status_code == 201, create.text
     supplierId = create.json()["id"]
     response = await client.put(
         f"/api/v1/ontology/classes/{supplierId}",
@@ -343,7 +360,7 @@ async def testUpdateClass(client: AsyncClient) -> None:
     data = response.json()
     assert data["classAlias"] == "供应商"
     assert data["description"] == "供应商主数据"
-    assert data["className"] == "Supplier"  # 未修改字段保持不变
+    assert data["className"] == "SupplierProfile"  # 未修改字段保持不变
 
 
 async def testDeleteClass(client: AsyncClient) -> None:
@@ -854,10 +871,12 @@ async def testSyncEmbeddingSuccess(client: AsyncClient) -> None:
 
 
 async def testUpdateClassSyncsNeo4j(client: AsyncClient) -> None:
+    # 不能用 "Supplier"：conftest 已 seed 同名 header 类 ⇒ 创建会 422
     create = await client.post(
         "/api/v1/ontology/classes",
-        json={"className": "Supplier", "sourceTable": "t_supplier"},
+        json={"className": "SupplierGraphSync", "sourceTable": "t_supplier_graph_sync"},
     )
+    assert create.status_code == 201, create.text
     supplierId = create.json()["id"]
     _neo4j_called.clear()
     await client.put(
@@ -1513,12 +1532,22 @@ async def testSyncMissingEmbeddings(
         lambda: [{"ontology_id": idA, "type": "class", "id": 1}],
     )
 
+    # B-2/B-3：conftest seed 了 5 个 header 类，它们同样没有向量 ⇒ 缺口数
+    # 必须以「当前存活类总数 - 1（仅 idA 有向量）」为基线，而不是恒等于自建类数。
+    listing = await client.get("/api/v1/ontology/classes")
+    assert listing.status_code == 200
+    expectedMissing = len(listing.json()) - 1
+    assert expectedMissing >= 2  # 至少 A 之外的 b + 基线类
+
     inserted.clear()
     resp = await client.post("/api/v1/ontology/embeddings/sync-missing")
     assert resp.status_code == 200
     data = resp.json()
-    assert data["missingCount"] == 1
-    assert data["syncedCount"] == 1
+    assert data["missingCount"] == expectedMissing
+    assert data["syncedCount"] == expectedMissing
     assert data["failedCount"] == 0
-    assert len(inserted) == 1
-    assert inserted[0]["ontology_id"] == idB
+    insertedIds = {row["ontology_id"] for row in inserted}
+    assert len(insertedIds) == expectedMissing
+    # B 缺向量 ⇒ 必须补；A 已有向量 ⇒ 不得重写
+    assert idB in insertedIds
+    assert idA not in insertedIds

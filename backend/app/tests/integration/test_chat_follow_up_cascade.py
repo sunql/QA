@@ -15,9 +15,11 @@ from __future__ import annotations
 
 import json
 from decimal import Decimal
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.dependencies import CurrentUser
 from app.domain.enums import DataSourceType, IntentType
 from app.domain.exceptions import NotFoundError
 from app.domain.models import (
@@ -30,6 +32,13 @@ from app.domain.models import (
 from app.domain.query_plan import QueryPlan
 from app.domain.schemas import ChatRequest
 from app.services.chat_service import ChatService
+
+# 追问级联用例需要「上一轮状态可读」：_saveQueryState 在 userId 为空时写
+# is_stub=True，而 _loadQueryState 无条件排除 stub 行 ⇒ 必须带一个明确的
+# userId 并让 processMessage(user=...) 传同一个值（F1 scope 语义）。
+_TEST_USER = CurrentUser(
+    userId="p006-follow-up-test", roles=(), departments=(), dbUserId=7
+)
 
 
 class _Resp:
@@ -237,6 +246,7 @@ async def _seedMultiStepState(service: ChatService, session: AsyncSession) -> No
         plan=QueryPlan(target="t", selectedClasses=("PRECEIPT",)),
         sql="SELECT NAME, SUM(QTY) FROM PRECEIPT GROUP BY NAME",
         resultColumns=["NAME", "TOTAL_QTY"],
+        userId=_TEST_USER.dbUserId,
     )
 
 
@@ -249,7 +259,7 @@ class TestFollowUpMultiStepRerun:
         )
         await _seedMultiStepState(service, dbSession)
 
-        resp = await service.processMessage(_dto("4月份呢？"), dbSession)
+        resp = await service.processMessage(_dto("4月份呢？"), dbSession, user=_TEST_USER)
 
         assert resp.intent == "multi_step"
         # 改写被调用一次，且 prompt 同时携带上一轮完整问题与追问
@@ -294,9 +304,10 @@ class TestFollowUpMultiStepRerun:
             plan=QueryPlan(target="t", selectedClasses=("PRECEIPT",)),
             sql="SELECT NAME, SUM(QTY) FROM PRECEIPT GROUP BY NAME",
             resultColumns=["NAME", "TOTAL_QTY"],
+            userId=_TEST_USER.dbUserId,
         )
 
-        resp = await service.processMessage(_dto("4月份呢？"), dbSession)
+        resp = await service.processMessage(_dto("4月份呢？"), dbSession, user=_TEST_USER)
 
         assert resp.intent == IntentType.FOLLOW_UP.value
         assert not any("问题改写器" in c[0][1] for c in llm.calls)
@@ -306,7 +317,7 @@ class TestFollowUpMultiStepRerun:
         service, llm, _, _ = _buildService(llm=_CascadeLlm(rewritten=None))
         await _seedMultiStepState(service, dbSession)
 
-        resp = await service.processMessage(_dto("4月份呢？"), dbSession)
+        resp = await service.processMessage(_dto("4月份呢？"), dbSession, user=_TEST_USER)
 
         # 退回单轮 FOLLOW_UP 注入并成功出 SQL（改写器被调用但解析失败）
         assert resp.intent == IntentType.FOLLOW_UP.value
@@ -328,7 +339,7 @@ class TestFollowUpMultiStepRerun:
         )
         await _seedMultiStepState(service, dbSession)
 
-        resp = await service.processMessage(_dto("3月份呢？"), dbSession)
+        resp = await service.processMessage(_dto("3月份呢？"), dbSession, user=_TEST_USER)
 
         # 重跑上一轮多步问题（两个数据步都执行 SQL），而非退回单轮
         assert resp.intent == "multi_step"
@@ -360,9 +371,10 @@ class TestUnanswerableFollowUpRetry:
             plan=QueryPlan(target="t", selectedClasses=("PRECEIPT",)),
             sql="SELECT NAME, SUM(QTY) FROM PRECEIPT GROUP BY NAME",
             resultColumns=["NAME", "TOTAL_QTY"],
+            userId=_TEST_USER.dbUserId,
         )
 
-        resp = await service.processMessage(_dto("火星库存"), dbSession)
+        resp = await service.processMessage(_dto("火星库存"), dbSession, user=_TEST_USER)
 
         assert resp.intent == IntentType.FOLLOW_UP.value
         assert "抱歉" not in resp.answer
@@ -384,9 +396,10 @@ class TestUnanswerableFollowUpRetry:
             plan=None,
             sql=None,
             resultColumns=[],
+            userId=_TEST_USER.dbUserId,
         )
 
-        resp = await service.processMessage(_dto("火星库存"), dbSession)
+        resp = await service.processMessage(_dto("火星库存"), dbSession, user=_TEST_USER)
 
         assert "抱歉" in resp.answer
         planCalls = [c for c in llm.calls if "解析为查询计划" in c[0][1]]
@@ -404,10 +417,12 @@ class TestUnanswerableFollowUpRetry:
             plan=QueryPlan(target="t", selectedClasses=("PRECEIPT",)),
             sql="SELECT NAME, SUM(QTY) FROM PRECEIPT GROUP BY NAME",
             resultColumns=["NAME", "TOTAL_QTY"],
+            userId=_TEST_USER.dbUserId,
         )
 
         resp = await service.processMessage(
-            _dto("帮我详细分析一下火星殖民地的各供应商库存分布情况"), dbSession
+            _dto("帮我详细分析一下火星殖民地的各供应商库存分布情况"), dbSession,
+            user=_TEST_USER,
         )
 
         assert "抱歉" in resp.answer
@@ -439,7 +454,7 @@ class TestCascadeEdges:
         service, _, _, _ = _buildService(llm=llm)
         await _seedMultiStepState(service, dbSession)
 
-        resp = await service.processMessage(_dto("火星人口"), dbSession)
+        resp = await service.processMessage(_dto("火星人口"), dbSession, user=_TEST_USER)
 
         assert resp.intent == "multi_step"
         rewriteCalls = [c for c in llm.calls if "问题改写器" in c[0][1]]
@@ -473,7 +488,7 @@ class TestCascadeEdges:
         service, _, tokenUsage, _ = _buildService(llm=llm)
         await _seedMultiStepState(service, dbSession)
 
-        resp = await service.processMessage(_dto("火星人口"), dbSession)
+        resp = await service.processMessage(_dto("火星人口"), dbSession, user=_TEST_USER)
 
         assert resp.intent == "multi_step"
         planCalls = [c for c in llm.calls if "解析为查询计划" in c[0][1]]
@@ -512,9 +527,10 @@ class TestCascadeEdges:
             plan=QueryPlan(target="t", selectedClasses=("PRECEIPT",)),
             sql="SELECT NAME, SUM(QTY) FROM PRECEIPT GROUP BY NAME",
             resultColumns=["NAME", "TOTAL_QTY"],
+            userId=_TEST_USER.dbUserId,
         )
 
-        resp = await service.processMessage(_dto("火星库存"), dbSession)
+        resp = await service.processMessage(_dto("火星库存"), dbSession, user=_TEST_USER)
 
         assert "抱歉" in resp.answer
         # 仅 2 次计划调用：首次不可回答 + C 升级追问仍不可回答

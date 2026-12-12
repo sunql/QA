@@ -15,6 +15,7 @@ from typing import Any
 
 from pymilvus import Collection, DataType, FieldSchema, utility
 
+from app.infrastructure.milvus_timeouts import flushTimeoutSeconds
 from app.infrastructure.milvus_client import (
     VALID_EMBEDDING_TYPES,
     _connAlias,
@@ -194,7 +195,7 @@ def _insertIntoNewCollection(name: str, records: list[dict[str, Any]]) -> None:
         [r.get("external_id") or "" for r in records],  # external_id: kpi=kpi_code；本体行缺省 ""
     ]
     collection.insert(data)
-    collection.flush()
+    collection.flush(timeout=flushTimeoutSeconds())
     logger.info("Dual-write: inserted %d embeddings into %s", len(records), name)
 
 
@@ -226,7 +227,7 @@ def deleteByOntologyIdDual(ontologyId: int, type: str) -> None:
     }[type]
     new_collection = name_to_ensure()
     new_collection.delete(f"ontology_id == {ontologyId}")
-    new_collection.flush()
+    new_collection.flush(timeout=flushTimeoutSeconds())
     logger.info(
         "Deleted Milvus records for ontology_id=%d type=%s",
         ontologyId, type,

@@ -36,6 +36,7 @@ from typing import Any, Sequence
 
 from pymilvus import Collection, DataType, FieldSchema
 
+from app.infrastructure.milvus_timeouts import flushTimeoutSeconds
 from app.domain.registry_filter import RegistryFilter
 from app.infrastructure.milvus_client import (
     VALID_EMBEDDING_TYPES,
@@ -406,7 +407,7 @@ def insertRegistryV2(records: list[dict[str, Any]]) -> None:
             [int(r.get("release_id") or 0) for r in rows],
         ]
         collection.insert(data)
-        collection.flush()
+        collection.flush(timeout=flushTimeoutSeconds())
         logger.info(
             "Registry v2: inserted %d embeddings into %s",
             len(rows),
@@ -433,7 +434,7 @@ def deleteRegistryV2(ontologyId: int, type_: str) -> None:
 
     collection = Collection(name, using=_connAlias())
     collection.delete(f"ontology_id == {int(ontologyId)}")
-    collection.flush()
+    collection.flush(timeout=flushTimeoutSeconds())
     try:
         collection.release()
         collection.load()

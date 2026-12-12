@@ -25,6 +25,7 @@ from typing import Any
 
 from pymilvus import Collection, DataType, FieldSchema
 
+from app.infrastructure.milvus_timeouts import flushTimeoutSeconds
 from app.domain.schemas import DOCUMENT_ID_RE
 from app.infrastructure.milvus_client import (
     _DIM,
@@ -181,7 +182,7 @@ def insertDocumentChunks(records: list[dict[str, Any]]) -> None:
         [r["embedding"] for r in records],
     ]
     collection.insert(data)
-    collection.flush()
+    collection.flush(timeout=flushTimeoutSeconds())
     logger.info("Inserted %d document chunks into Milvus", len(records))
 
 
@@ -268,7 +269,7 @@ def deleteDocumentChunks(documentId: str) -> None:
     validateDocumentId(documentId)
     collection = ensureDocumentCollection()
     collection.delete(f'document_id == "{documentId}"')
-    collection.flush()
+    collection.flush(timeout=flushTimeoutSeconds())
     logger.info("Deleted Milvus document chunks for document_id=%s", documentId)
 
 
@@ -409,7 +410,7 @@ def insertDocumentChunksV2(records: list[dict[str, Any]]) -> int:
         [r["embedding"] for r in records],
     ]
     collection.insert(data)
-    collection.flush()
+    collection.flush(timeout=flushTimeoutSeconds())
     logger.info("Inserted %d document chunks into Milvus (v2)", len(records))
     return len(records)
 
@@ -445,7 +446,7 @@ def deleteDocumentChunksV2ByRun(indexRunId: int) -> None:
     """
     collection = ensureDocumentCollectionV2()
     collection.delete(f"index_run_id == {int(indexRunId)}")
-    collection.flush()
+    collection.flush(timeout=flushTimeoutSeconds())
     logger.info("Deleted Milvus v2 document chunks for index_run_id=%s", indexRunId)
 
 

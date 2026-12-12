@@ -25,6 +25,7 @@ from pymilvus import (
     utility,
 )
 
+from app.infrastructure.milvus_timeouts import flushTimeoutSeconds
 from app.config import getSettings
 from app.domain.error_messages import (
     MSG_PARAM_MILVUS_DATASOURCE_ID,
@@ -318,7 +319,7 @@ def insertQueryEmbedding(
         [datasourceId if datasourceId is not None else 0],
         [embedding],
     ])
-    collection.flush()
+    collection.flush(timeout=flushTimeoutSeconds())
     logger.info("Inserted query embedding session=%s", sessionId)
 
 
@@ -400,7 +401,7 @@ def insertWikiPageChunks(records: list[dict[str, Any]]) -> None:
         [r["embedding"] for r in records],
     ]
     collection.insert(data)
-    collection.flush()
+    collection.flush(timeout=flushTimeoutSeconds())
     logger.info("Inserted %d wiki page chunks into Milvus", len(records))
 
 
@@ -475,7 +476,7 @@ def deleteWikiPageChunks(pageId: str) -> None:
     """
     collection = ensureWikiPageCollection()
     collection.delete(f'page_id == "{pageId}"')
-    collection.flush()
+    collection.flush(timeout=flushTimeoutSeconds())
     logger.info("Deleted Milvus wiki page chunks for page_id=%s", pageId)
 
 

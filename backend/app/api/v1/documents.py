@@ -1390,6 +1390,14 @@ async def docQa(
     await assertSessionOwnership(
         session, dto.session_id, _user, claim=True, statusCode=422
     )
+    # P0-08 C05：续问历史会话前复核会话已绑定的数据源权限（失权 ⇒ 422/503）。
+    # 文档问答通常无数据源绑定 ⇒ 该调用只做权威版本健康检查；文档引用的撤销
+    # 在历史回放时按当前文档状态隔离（见 session_access_revalidation）。
+    from app.services.session_access_revalidation import revalidateSessionReadAccess
+
+    await revalidateSessionReadAccess(
+        session, sessionId=dto.session_id, userId=_user.dbUserId
+    )
 
     # 加载可用模型
     from app.services.model_config_service import ModelConfigService

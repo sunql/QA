@@ -52,6 +52,12 @@ async def listHypotheses(
     流式路径假设不进 SSE 帧，前端在答案流结束后调本端点取「可能原因」。
     """
     await assertSessionOwnership(session, sessionId, _user)
+    # P0-08 C05：分析假设同样派生自数据，撤权后不可再取。
+    from app.services.session_access_revalidation import revalidateSessionReadAccess
+
+    await revalidateSessionReadAccess(
+        session, sessionId=sessionId, userId=_user.dbUserId
+    )
     rows = await listSessionHypotheses(session, sessionId, limit)
     return [HypothesisRead.model_validate(r) for r in rows]
 
@@ -72,6 +78,12 @@ async def chat(
     sessionId」等于「用别人的上下文提问」。全新会话没有消息行，守卫 fail-open 放行。
     """
     await assertSessionOwnership(session, dto.sessionId, _user, claim=True)
+    # P0-08 C05：续问前复核会话已绑定的数据源权限（撤权后不得靠所有权继续）。
+    from app.services.session_access_revalidation import revalidateSessionReadAccess
+
+    await revalidateSessionReadAccess(
+        session, sessionId=dto.sessionId, userId=_user.dbUserId
+    )
     return await _service.processMessage(dto, session, user=_user)
 
 
@@ -97,6 +109,13 @@ async def chatStream(
     # 归属守卫必须在这里（流开始之前）：进了 eventSource 就没有 HTTP 状态码可回了。
     # 与 POST /chat 同一条理由：不加守卫就能继承别人会话的追问锚点。
     await assertSessionOwnership(session, dto.sessionId, _user, claim=True)
+    # P0-08 C05：流式续问同样在**首个数据帧之前**复核数据权限；
+    # 失权/权威不可用在这里返回 HTTP 状态码（进了 eventSource 就只能发 error 帧）。
+    from app.services.session_access_revalidation import revalidateSessionReadAccess
+
+    await revalidateSessionReadAccess(
+        session, sessionId=dto.sessionId, userId=_user.dbUserId
+    )
 
     async def eventSource() -> AsyncIterator[str]:
         async for event in _service.processMessageStream(dto, session, user=_user):
@@ -232,6 +251,12 @@ async def resumeMultiStep(
     if run is None:
         raise NotFoundError(f"multi-step run {runId} 不存在")
     await assertSessionOwnership(session, str(run.session_id), _user, claim=True)
+    # P0-08 C05：续跑历史多步任务前复核会话数据权限（撤权后不得继续）。
+    from app.services.session_access_revalidation import revalidateSessionReadAccess
+
+    await revalidateSessionReadAccess(
+        session, sessionId=str(run.session_id), userId=_user.dbUserId
+    )
 
     if run.datasource_id is None:
         # ChatRequest.datasourceId 是必填 int；缺了它只能 500，不如显式 409。

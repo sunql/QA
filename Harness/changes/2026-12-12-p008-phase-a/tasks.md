@@ -8,12 +8,15 @@
 | T04 隔离与回填 | 完成（预演+台账；未执行生产回填） | 迁移 0205 三表；`session_ownership_backfill_service` 分类（personal/organization/public/unknown/conflict）、只读 dry-run、批次条件更新；CLI `scripts/session_ownership_backfill.py` | `rollback.md`；`verification.md §回填演练`；`evidence/p008_dryrun.json` | 生产回填由运维包另行批准执行 |
 | T05 公共示例和新写约束 | 完成 | `public_example_service`：独立 sessionId + 脱敏副本 + `is_public` 登记；写入口只经守卫认领；管理员访问「有明确归属且自己不在其中」的会话写 `SESSION_ACCESS` 审计 | C04/C06；`test_p0_08_acceptance.py` | 组织归属自动分配需成员授权，登记为待决 |
 | T06 验证读写与副作用 | 完成 | 甲/乙三渠道读删导出用量假设/流式；测试替身记录模型调用、消息、费用、附件、PDF 流水前后差 | `test_p0_08_acceptance.py::test_t06_*`、C02 | — |
-| T07 验证撤权与恢复 | 部分完成（按任务书保留待办） | 权威读取：撤权后执行层表 ACL 立即拒绝（复用既有 `test_table_acl_end_to_end` 替身）；跨进程复验 / 历史回放二次授权依赖 P0-07 | `test_c05_revoked_permission_denies_authoritative_read`；`verification.md` C05 | P0-07 就绪后复验历史回放/导出引用重授权 |
+| T07 验证撤权与恢复 | 完成（P0-07 就绪后闭环） | 历史回放 / 续问 / 导出 / 证据 / 费用读面接入 `sensitive_access_gate.revalidateSessionDataAccess`（失权 403、权威不可用 503）；无法确定影响范围时按消息隔离（历史 SQL 无法归因 / 所需表失权 / 引用文档失权）；恢复授权后再次可见 | `test_p0_08_c05.py`（7 条）；`test_c05_revoked_permission_denies_authoritative_read`；`verification.md` §2 C05 | 安全复核：C05 二次授权与隔离口径 |
 | T08 回退回填批次 | 完成（演练） | `rollback` 按批次：插入型删登记行、更新型恢复原归属；版本变化进 conflict；回退后仍使用严格守卫 | `verification.md §回填演练`；`evidence/p008_apply.json`、`evidence/p008_rollback.json` | 生产批次回退在运维包执行 |
 
 ## 未决 / 交接
 
-- **C05 完整体**：历史消息正文/引用的二次授权裁剪依赖 P0-07 版本复核；本包只钉住权威读取。
+- **C05 已闭环**（P0-07 就绪后）：历史回放 / 续问 / 导出 / 证据按当前权限复核；
+  无法确定影响范围时隔离相关回答。残余边界见 `verification.md §6`：
+  会话级「任一表授权」闸 + 消息级失权表隔离，**未**逐字重扫保留授权内
+  历史正文的聚合数值（新查询已由执行层拒绝）。
 - **组织归属**：分类与台账已实现，但「成员授权 → 指定归属者」需组织 ACL 决策；`apply` 默认跳过 organization。
 - **相似问法集合**：按命中 sessionId 回查归属已收紧；Milvus 集合本身仍无 `user_id` 字段，长期方案是在写入时落 user_id（需 Milvus schema 变更，另包）。
 - **管理员审计量**：仅对登记表归属他人的会话写 `SESSION_ACCESS`，避免对存量无主会话产生海量审计。

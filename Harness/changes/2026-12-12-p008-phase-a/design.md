@@ -99,5 +99,8 @@ session_ownership（登记表）  ∪  session_message.user_id（服务端写入
   （P0-01 / P0-07 地盘）。C05 仅调用既有权威读取做验证。
 - 不改 chat 消息写入点（`_storeSessionMessages`）的 user_id 生成逻辑；
   新会话归属由入口守卫原子认领。
-- 历史回放 / 导出引用的**二次授权**依赖 P0-07 版本复核，本包不做内容裁剪；
-  作为待办交接（C05 partial）。
+- 历史回放 / 续问 / 导出 / 证据的**二次授权**复用 P0-07 的
+  `sensitive_access_gate.revalidateSessionDataAccess`（见
+  `services/session_access_revalidation.py`）：失权 ⇒ 403、权威不可用 ⇒ 503；
+  无法确定影响范围时按消息隔离相关回答（不整段放行）。C05 已闭环；
+  残余边界（保留授权内历史正文不逐字重扫）见 `verification.md §6`。

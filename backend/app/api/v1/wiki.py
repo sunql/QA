@@ -1391,6 +1391,12 @@ async def wikiChat(
     # ownership 守卫（P0-08 统一口径）：历史无主 / 冲突 / 他人 → 422；
     # 全新会话由服务端原子认领后才能写入。守卫在加载模型与启动流之前执行。
     await assertSessionOwnership(db, dto.session_id, _user, claim=True, statusCode=422)
+    # P0-08 C05：续问历史会话前复核会话已绑定的数据源权限（失权 ⇒ 422/503）。
+    from app.services.session_access_revalidation import revalidateSessionReadAccess
+
+    await revalidateSessionReadAccess(
+        db, sessionId=dto.session_id, userId=_user.dbUserId
+    )
 
     configs = await ModelConfigService().list(db, activeOnly=True)
     svc = WikiQaService()

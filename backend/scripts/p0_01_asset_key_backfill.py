@@ -285,30 +285,43 @@ async def _applyPlan(session, plan: Plan) -> dict[str, int]:
 
 
 async def _shadowCompare(session, plan: Plan) -> dict[str, object]:
-    """新旧口径逐条对照（**不写**）：差异逐项列出，供人工复核。"""
+    """新旧口径逐条对照（**不写**）：差异逐项列出，供人工复核。
+
+    对照口径（迁移**后**的稳态）：
+
+    - ``resolved``（唯一匹配）⇒ 旧放行、新放行 —— **无差异**；
+    - ``zero_match`` / ``multi_match`` / ``already_claimed`` ⇒ 旧裸名口径**放行**，
+      新口径落待认领台账、**不放行** —— 这是**收紧**（「歧义不扩权」的直接证据）。
+
+    ⚠️ 旧口径对同名表是「裸名命中即放行」，因此多匹配行在旧口径下同样放行；
+    把这些行登记为 ``tightened`` 才是任务书 §T04「新旧差异逐项解释」要求的证据。
+    """
     from sqlalchemy import select
 
     from app.domain.models import DataPermissionAssetGrant
-    from app.services.data_permission_asset_service import resolveEffectiveAssets
 
     differences: list[dict[str, object]] = []
     for row in plan.rows:
-        if row.resolution != "resolved":
-            continue
-        # 旧口径：裸名在授权集内即放行；新口径：结构化键命中才放行。
-        oldAllowed = True  # 旧口径下裸名授权对同名表一律放行（歧义也放行 ⇒ 漏权）
+        # 旧口径：裸名授权对同名表一律放行（歧义也放行 ⇒ 漏权）。
+        # 新口径：只有唯一匹配（resolved）才写入授权 ⇒ 其余一律不放行。
         newAllowed = row.resolution == "resolved"
-        if oldAllowed != newAllowed:
-            differences.append(
-                {
-                    "datasourceId": row.datasourceId,
-                    "subjectType": row.subjectType,
-                    "subjectId": row.subjectId,
-                    "legacyName": row.legacyName,
-                    "owner": row.owner,
-                    "note": "旧口径放行、新口径拒绝（歧义消歧后收紧）",
-                }
-            )
+        if newAllowed:
+            continue  # 唯一匹配：新旧一致放行，不算差异
+        differences.append(
+            {
+                "datasourceId": row.datasourceId,
+                "subjectType": row.subjectType,
+                "subjectId": row.subjectId,
+                "legacyName": row.legacyName,
+                "resolution": row.resolution,
+                "candidates": list(row.candidates),
+                "oldAllowed": True,
+                "newAllowed": False,
+                "note": "旧口径放行、新口径拒绝（"
+                + ("零匹配：目录无此对象" if row.resolution == "zero_match" else "多匹配：歧义不扩权")
+                + "）",
+            }
+        )
     existingAssets = (
         (
             await session.execute(select(DataPermissionAssetGrant))
@@ -320,6 +333,7 @@ async def _shadowCompare(session, plan: Plan) -> dict[str, object]:
         "plannedResolved": plan.resolvedCount,
         "plannedPending": plan.pendingCount,
         "existingAssetGrants": len(existingAssets),
+        "differenceCount": len(differences),
         "differences": differences,
     }
 

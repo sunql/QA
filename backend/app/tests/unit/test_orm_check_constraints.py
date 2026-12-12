@@ -312,7 +312,17 @@ async def test_check_constraint_expressions_match_db() -> None:
 #:
 #: 与 ``test_procurement_scope_ruling.py`` 的 ``_MIGRATION_LOCAL_TABLES``
 #: 同一豁免概念、同一理由。
+#:
+#: ⚠️ **绑定到具体迁移**（2026-12-12 评审）：豁免名册若是「裸集合」，它会
+#: 在 0158 之后继续存在 ⇒ 迁移若被删除/改名，表会**静默豁免**下去
+#: ⇒ 「删掉豁免名册里那张表」这条漂移就再也没人抓。
+#: ⇒ 每条豁免都必须写明它来自哪个迁移；迁移消失时本守卫会因
+#: 「ORM 建模了但 DB 没有」反向断言而红。
 _MIGRATION_LOCAL_TABLES = frozenset({"procurement_object_reconciliation_journal"})
+#: 豁免 ↔ 迁移的绑定（防止豁免名册在迁移消失后静默存活）。
+_MIGRATION_LOCAL_TABLE_SOURCES = {
+    "procurement_object_reconciliation_journal": "0158_procurement_object_reconciliation",
+}
 
 #: alembic 自己的版本表（不是业务表，永远没有 ORM 模型）。
 _ALEMBIC_TABLES = frozenset({"alembic_version"})
@@ -351,6 +361,31 @@ async def _readAllDbTables(engine: Any) -> set[str]:
     return {row[0] for row in rows}
 
 
+def _assertExemptionsStillBoundToLiveMigrations() -> None:
+    """每条表级豁免都必须挂在**一个仍然存在的迁移**上。
+
+    ⚠️ 为什么要这条（2026-12-12 评审）：豁免名册若是「裸集合」，它会在
+    来源迁移被删除/改名之后**静默存活** ⇒ 那张表从此不再被任何守卫看着
+    ⇒ 「迁移没了、表还在」的漂移永远抓不到。
+    ⇒ 断言「豁免 ⇒ 来源迁移文件仍在仓内」⇒ 迁移一消失，本守卫立刻红，
+    逼着人重新决定「这张表该建 ORM 模型，还是该从豁免名册里删掉」。
+    """
+    migrationsDir = _BACKEND_ROOT / "alembic" / "versions"
+    liveStems = {path.stem for path in migrationsDir.glob("*.py")}
+    dangling = sorted(
+        f"{tableName}（来源迁移 {stem} 已不存在）"
+        for tableName, stem in _MIGRATION_LOCAL_TABLE_SOURCES.items()
+        if stem not in liveStems
+    )
+    assert not dangling, (
+        f"这些表级豁免的来源迁移已不存在 ⇒ 豁免变成了无人认领的空白: {dangling}"
+    )
+    # 名册与绑定表必须一一对应（多写/漏写都会让上面的断言失去意义）
+    assert set(_MIGRATION_LOCAL_TABLE_SOURCES) == set(_MIGRATION_LOCAL_TABLES), (
+        "豁免名册与「豁免 ↔ 来源迁移」绑定表不一致"
+    )
+
+
 async def test_every_db_table_has_an_orm_model_or_is_explicitly_exempt() -> None:
     """DB 上的**每一张**表都要有 ORM 模型（或在显式豁免名单里）。
 
@@ -379,6 +414,13 @@ async def test_every_db_table_has_an_orm_model_or_is_explicitly_exempt() -> None
 
     ormTables = set(Base.metadata.tables)
     exempt = _ALEMBIC_TABLES | _MIGRATION_LOCAL_TABLES
+
+    # ⚠️ 豁免名册必须**跟着迁移一起消失**（2026-12-12 评审）：
+    # 若 0158 被删除/改名，journal 表的豁免就变成了「无人认领的空白」——
+    # 此时它会落到上面的 `missingModels` 里被判红（好）；
+    # 但如果迁移消失、**表也还在**（降级未跑干净），豁免仍会盖住它 ⇒
+    # ⇒ 显式断言「每条豁免都还挂在一个存在的迁移上」。
+    _assertExemptionsStillBoundToLiveMigrations()
 
     missingModels = sorted(
         tableName

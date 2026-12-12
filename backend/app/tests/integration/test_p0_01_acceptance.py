@@ -612,6 +612,69 @@ async def test_c03_row_predicate_rejects_free_sql_fragment(
     assert access.rowPredicates.get(key, ()) == ()
 
 
+async def test_c03_unbindable_row_predicate_denies_asset(
+    dbSession: AsyncSession,
+) -> None:
+    """C03 补充：**谓词声明了却绑不上** ⇒ 整条授权不生效（fail-closed）。
+
+    典型场景：授权行的 ``row_predicate`` 是 ``source=SELF``（值应取当前主体
+    用户名），但解析时拿不到 ``username``（例如调度 run 的作用域只带了
+    user_id + role_codes）。
+
+    ⚠️ 此前实现是「丢弃谓词、保留授权」⇒ 用户**能看到整张表**而不是只看本人行
+    —— 这是 fail-open，比直接拒绝危险得多。任务书原则「歧义不扩权」：
+    绑不上就不授权（2026-12-12 复审发现并修）。
+    """
+    ds = await _mkDatasource(
+        dbSession,
+        name=_unique("c03c-ds"),
+        dsType=DataSourceType.ORACLE,
+        database="THBI",
+        username="APPUSER",
+    )
+    user, role, _ = await _mkUser(dbSession, roleCode=_unique("c03c-role"))
+    assert role is not None
+    await _grantAsset(
+        dbSession,
+        datasourceId=ds.id,
+        subjectType=GrantSubjectType.ROLE.value,
+        subjectId=role.id,
+        owner="PURCHASE",
+        name="ORDER_DETAIL",
+        database="THBI",
+        rowPredicate={
+            "column": "BUYER_CODE",
+            "operator": "EQ",
+            "values": ["BUYER_A"],
+            "source": "SELF",
+        },
+    )
+    key = _assetKey(
+        datasourceId=ds.id, owner="PURCHASE", name="ORDER_DETAIL", database="THBI"
+    )
+
+    # ① 缺 username（调度作用域）⇒ 该资产**不授权**
+    unresolved = await resolveEffectiveAssets(
+        dbSession,
+        user_id=user.id,
+        datasource_id=ds.id,
+        username="",
+    )
+    assert key not in unresolved.assets, (
+        "谓词绑不上时必须拒绝该资产 —— 否则退化成「无行限制的全表读」"
+    )
+
+    # ② 有 username ⇒ 正常授权且带谓词（对照组，证明不是把所有授权都砍掉）
+    resolved = await resolveEffectiveAssets(
+        dbSession,
+        user_id=user.id,
+        datasource_id=ds.id,
+        username="BUYER_A",
+    )
+    assert key in resolved.assets
+    assert [p.values for p in resolved.rowPredicates.get(key, ())] == [("BUYER_A",)]
+
+
 # ---------------------------------------------------------------------------
 # C04：授权表再关联未授权表 → 拒绝整条查询
 # ---------------------------------------------------------------------------

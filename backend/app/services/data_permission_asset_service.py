@@ -211,10 +211,21 @@ def _mergeAssetGrants(
             fullAccess = True
             continue
         key = row.asset_key
-        assets.add(key)
         predicate = _parseRowPredicate(row.row_predicate, username=username)
         if predicate is not None:
             rowPredicates.setdefault(key, []).append(predicate)
+        elif _hasRowPredicatePayload(row.row_predicate):
+            # ⚠️ **声明了行谓词却绑不上**（典型：``source=SELF`` 但拿不到
+            # ``username`` —— 例如调度 run 作用域只带 user_id+role_codes）
+            # ⇒ **整条授权不生效**，而不是「丢弃谓词、保留全表读」。
+            # 丢弃谓词会让用户看到整张表而非本人行 = fail-open，
+            # 比直接拒绝危险得多。原则：歧义不扩权（任务书 T04/T06）。
+            logger.warning(
+                "资产授权行谓词无法绑定 ⇒ 按 fail-closed 跳过该授权 key=%s",
+                key,
+            )
+            continue
+        assets.add(key)
         columns = _parseAllowedColumns(row.allowed_columns)
         if columns is not None:
             allowedColumns.setdefault(key, set()).update(columns)
@@ -237,6 +248,22 @@ def _mergeAssetGrants(
         },
         maskedColumns={key: dict(masks) for key, masks in maskedColumns.items()},
     )
+
+
+def _hasRowPredicatePayload(raw: Any) -> bool:
+    """授权行是否**声明**了行谓词（哪怕内容非法）。
+
+    区分三种情况，别把「没写谓词」误判成「写了但绑不上」：
+
+    - ``None`` / 空 dict ⇒ 没声明 ⇒ 该资产按无行限制授权（合法）；
+    - 非空但也非 dict ⇒ 脏值，按「声明了但不可解析」处理 ⇒ 拒绝（fail-closed）；
+    - 非空 dict ⇒ 声明了 ⇒ 交给 ``_parseRowPredicate`` 判定能否绑定。
+    """
+    if raw is None:
+        return False
+    if isinstance(raw, dict):
+        return bool(raw)
+    return True
 
 
 def _parseRowPredicate(

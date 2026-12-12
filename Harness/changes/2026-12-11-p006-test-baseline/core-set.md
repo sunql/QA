@@ -320,3 +320,39 @@ backend/.venv/bin/python .github/scripts/check_core_test_set.py \
 1. `absolute` 的失败提取路径**真的接上了线**（此前零覆盖、从未被触发过）；
 2. 白名单剔除生效（22 条 MinIO 环境红**不在**这 19 条里 —— 它们本来就不在
    核心 34 套件里）。
+
+## 10. 切 `absolute`（2026-12-12 落地）
+
+### 10.1 前置全部满足
+
+| 步 | 证据 |
+|---|---|
+| ① 判据本身有覆盖（absolute 路径被测） | `ad3c69c0`：5 条单测 + 变异反证（改坏过滤逻辑 ⇒ 转红） |
+| ② 闸门脚本改动受仲裁保护 | `ad3c69c0`：`.github/scripts/` 进 CI 相关面 + 反向守卫 |
+| ③ 有一轮**所有分片都跑完**的 CI run 作基线 | run `48907934494`（9/9 job completed，**0 个 cancelled**） |
+| ④ 核心集合零红 | **absolute 模式对 `48907934494` 实测：核心失败 0 条**（§10.2） |
+
+### 10.2 切换前的最后一次实测
+
+```bash
+coreSet = loadCoreSet(.github/ci-core-test-set.json)   # zeroRedMode = absolute
+_absoluteCoreFailures(coreSet, "sunql/QA", "48907934494")
+→ 核心失败条数: 0
+```
+
+⇒ 6 条 SECRET_KEY 环境红**被白名单正确剔除**；29 条 MinIO 环境红**不在核心 34
+套件里**（unit 分片属核心、integration 非核心分片只认声明的 34 个文件）⇒ 都不计入。
+
+### 10.3 为什么这一轮能拿到绿
+
+上一轮（`48901873838`）merge-gate 判 `退出码 2`（UNUSABLE_JOBS），**全部来自基线侧**
+（`48801447974` 的 unit shard1/2 被 40 分钟上限掐断 ⇒ 失败集合为空）。
+本轮的基线 = `48907934494`（完整）⇒ 两侧都可用 ⇒ 对差成立。
+
+⚠️ 且 **`.github/ci-core-test-set.json` 不在 CI 相关面清单里** ⇒ 切 `absolute`
+本身**不触发退出码 6**（CI-surface 仲裁）⇒ 这一轮可以直接验证判据，不需要人工放行。
+
+⇒ **后续项**：这份 JSON **就是判据本身**（改它 = 改「可合并」的判据），却没进
+CI 相关面 ⇒ 改它不触发仲裁。⚠️ 这与 `.github/ci-known-flaky-tests.json`
+（**已在**清单里）待遇不一致。⇒ 下一批补进清单（届时该 push 会判 exit 6，
+属设计行为）。

@@ -4,16 +4,16 @@
   "description": "P0-06 T5 核心测试集合。核心集合 = backend unit 全部分片 + 下列 ACL/导出/守卫 integration 套件 + frontend 全量（裁决：2026-12-11）。本文件被 merge-gate 读取，改动 = 改判据，必须 CODEOWNER 复核。",
   "policy": {
     "zeroRed": true,
-    "zeroRedMode": "no-net-new-red-against-baseline",
+    "zeroRedMode": "absolute",
     "allowedZeroRedModes": [
       "no-net-new-red-against-baseline",
       "absolute"
     ],
-    "rationale": "本仓 main 基线本身带既有红，合并判据是「失败集合对差」（Harness/rules/测试规范.md「CI 合并判据」）。no-net-new-red-against-baseline = 相对基线不得出现净新增失败（当前默认；绝对零红会立刻拦死全部合并，因为 main 的 core unit 分片有 17 条既有代码缺陷红，见 Harness/changes/2026-12-11-p006-test-baseline/core-set.md）。absolute = 核心集合内任何失败（白名单环境红除外）都红 —— 机制已实现，修完既有红后把本字段改成 absolute 即启用。",
+    "rationale": "核心集合（backend unit 全部分片 + 34 个 ACL/导出/守卫 integration 套件 + frontend 全量）内**任何**失败 ⇒ 闸门红；只有登记在 `.github/ci-known-flaky-tests.json` 的环境红豁免。2026-12-12 起启用：此前 main 基线带的既有红已全部清完（逐条对账台账见 Harness/changes/2026-12-11-p006-test-baseline/failures.md）。「相对基线不得新增」已无意义 —— 基线自身会漂移，且 **cancelled 的分片失败集合为空** ⇒ 对差不成立（2026-12-12 两轮实证：基线 run 48801447974 的 unit shard1/2 被 40 分钟上限掐断 ⇒ 闸门恒判 UNUSABLE_JOBS）。⇒ 判据从「不新增」升级为「零红」。",
     "exemptions": ".github/ci-known-flaky-tests.json",
     "enforcedBy": [
-      "merge-gate / failure-set-diff（净新增失败 / 不可用 job / 覆盖不等价）",
-      "check_core_test_set.py（核心 job 与核心套件不得缺失，核心 job 必须跑完；absolute 模式下再加核心失败即红）"
+      "merge-gate / failure-set-diff（覆盖等价 / job 可用性 / 净丢失；**净新增失败不再是判据** —— absolute 模式下由核心集合检查器直接判)",
+      "check_core_test_set.py（核心 job 与核心套件不得缺失，核心 job 必须跑完；absolute 模式下核心集合内任何失败即红，白名单环境红除外）"
     ]
   },
   "jobs": [

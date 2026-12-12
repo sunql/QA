@@ -593,3 +593,24 @@ unit 套件在 CI 上 >40 分钟
 ⇒ 纪律（§10 + §13 合看）：
 1. **一次推完，等它跑完**（别为了补文档再推）；
 2. **给足 job 上限**（cancelled = 没有判据，比红更糟）。
+
+### 13.2 unit 套件为什么在 CI 上要 45 分钟（根因，2026-12-12）
+
+`backend/app/tests/unit/conftest.py` 有**两个 autouse 夹具**，**每个用例**都要付：
+
+| 夹具 | 每个用例做的事 |
+|---|---|
+| `seedEngine` | `_truncateAll(engine)` —— **TRUNCATE 全库**（RESTART IDENTITY CASCADE） |
+| `warmBusinessObjectRegistry` | `seedDataDomains` + `seedLayerRules` + `seedHeaderOntologyClasses` + `seedBusinessObjects` + **3 次 registry warmUp**（各一次 SELECT 全量） |
+| `warmFeatureRuleRegistry` | `seedFeatureRules` + 1 次 warmUp |
+
+⇒ 10242 个用例 × (1 次全库 TRUNCATE + 4~5 次 seed + 4 次全量 SELECT) ⇒
+CI 上单分片 ~2500 个用例 ⇒ **~45 分钟**。
+
+⇒ **根治方向**（属独立工作，本批不做，风险高）：
+- 把「TRUNCATE + seed」从 autouse 改成**按需**（只有真正读库的用例才需要）；
+- 或用**模板库 + 每用例只重置改动过的表**（代替全库 TRUNCATE）；
+- registry warmUp 改成**惰性 + 按失效事件**（多数用例根本不碰 registry）。
+
+⚠️ 动 autouse 夹具会影响**所有** unit 用例的隔离语义 ⇒ 必须逐用例回归，
+不能在 P0-06 里顺手做。本批只把上限提到 90 分钟（保证判据不丢）。

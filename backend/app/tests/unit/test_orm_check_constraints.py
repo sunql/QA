@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from typing import Any
 
 from sqlalchemy import CheckConstraint, text
 from sqlalchemy.dialects import postgresql
@@ -320,6 +321,35 @@ _DB_TABLES_SQL = text(
     "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename"
 )
 
+#: **只有带主键的表**才算「alembic 管理的表」（本仓约定：每张迁移建的表都有
+#: ``id … PRIMARY KEY``）。
+#:
+#: ⚠️ 为什么加这一层（2026-12-12 评审发现）：其它测试会在**同一个 public
+#: schema** 里临时建表（如 ``test_table_acl_end_to_end`` 的 ``bpsupplier``、
+#: ``test_metadata_business_isolation`` 的业务表副本）⇒ 本地 unit 与
+#: integration 共用一个库（``qa_metadata_test``）时，那些表会出现在
+#: ``pg_tables`` 里 ⇒ 表级守卫会把「测试自建的临时表」误判成「迁移建了表却没
+#: 建 ORM 模型」。
+#:
+#: ⇒ 判据收紧为「**alembic 风格的表**（有主键）」：测试自建的临时表没有主键
+#: ⇒ 自动豁免；迁移建的表必有主键 ⇒ 仍被覆盖。
+#: （CI 里 unit 与 integration 各用独立的 Postgres 服务 ⇒ 本就无此问题。）
+_DB_TABLES_WITH_PK_SQL = text(
+    "SELECT c.relname FROM pg_class c "
+    "JOIN pg_namespace n ON n.oid = c.relnamespace "
+    "WHERE n.nspname = 'public' AND c.relkind = 'r' "
+    "AND EXISTS (SELECT 1 FROM pg_constraint k "
+    "WHERE k.conrelid = c.oid AND k.contype = 'p') "
+    "ORDER BY c.relname"
+)
+
+
+async def _readAllDbTables(engine: Any) -> set[str]:
+    """public schema 里的**全部**表（含测试自建的临时表）。"""
+    async with engine.connect() as conn:
+        rows = (await conn.execute(_DB_TABLES_SQL)).all()
+    return {row[0] for row in rows}
+
 
 async def test_every_db_table_has_an_orm_model_or_is_explicitly_exempt() -> None:
     """DB 上的**每一张**表都要有 ORM 模型（或在显式豁免名单里）。
@@ -340,7 +370,7 @@ async def test_every_db_table_has_an_orm_model_or_is_explicitly_exempt() -> None
     try:
         async with engine.connect() as conn:
             await _assertDbAtHead(conn)
-            rows = (await conn.execute(_DB_TABLES_SQL)).all()
+            rows = (await conn.execute(_DB_TABLES_WITH_PK_SQL)).all()
     finally:
         await engine.dispose()
 
@@ -361,9 +391,13 @@ async def test_every_db_table_has_an_orm_model_or_is_explicitly_exempt() -> None
     )
 
     # 反向：ORM 建模了但 DB 没有 ⇒ 也是漂移（迁移漏建 / 被手工删了）
+    # ⚠️ 这里用**全部** public 表（不是「有主键的」）：ORM 表都有主键 ⇒
+    # 「有主键」子集与全集对 ORM 表的差集是同一件事 ⇒ 用全集更严。
+    allRows = await _readAllDbTables(engine)
+    allDbTables = allRows
     missingTables = sorted(
         tableName
-        for tableName in ormTables - dbTables
+        for tableName in ormTables - allDbTables
         if tableName not in exempt
     )
     assert not missingTables, f"ORM 建模了但 DB 里没有这张表: {missingTables}"

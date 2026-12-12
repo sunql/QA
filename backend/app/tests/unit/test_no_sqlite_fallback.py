@@ -49,6 +49,10 @@ _SQLITE_MODULES = frozenset({"sqlite3", "aiosqlite", "pysqlite3"})
 #:
 #: 刻意**不含** ``db`` 之类宽泛片段：``db_snapshot_guard.pgDump(...)`` 这类
 #: 「拿 DSN 传给外部命令」的调用不是建库（而且反向用例正要用它）。
+#:
+#: ⚠️ 但**要含** ``session``（2026-12-12 评审发现）：``sqlalchemy.orm.Session``
+#: 是**真建库入口**（``Session("sqlite:///:memory:")``）⇒ 只认
+#: ``sessionfactory``/``sessionmaker`` 会漏它。
 def _isEngineFactory(name: str) -> bool:
     """这个函数名看起来是「建库/建会话」的入口吗？"""
     lowered = name.lower()
@@ -56,6 +60,7 @@ def _isEngineFactory(name: str) -> bool:
         "engine" in lowered
         or "sessionfactory" in lowered
         or "sessionmaker" in lowered
+        or lowered == "session"  # sqlalchemy.orm.Session(...)
         or lowered.endswith("connect")
     )
 
@@ -78,6 +83,12 @@ def _sqliteUsageInFile(path: Path) -> list[str]:
 
     findings: list[str] = []
     relPath = _displayPath(path)
+
+    # ⚠️ **DSN 存在变量里**（2026-12-12 评审发现）：最常见的写法是
+    #   ``SQLITE_URL = "sqlite:///:memory:"`` 然后 ``create_engine(SQLITE_URL)``
+    # ⇒ 字面量不在调用的实参里 ⇒ 只看 Call 的实参会漏。
+    # ⇒ 先扫出「被赋成 sqlite DSN 的名字」，再在调用点按名字回查。
+    sqliteDsnNames = _sqliteDsnAssignedNames(tree)
 
     for node in ast.walk(tree):
         # ① `import sqlite3` / `from sqlite3 import …` / `import aiosqlite`
@@ -108,17 +119,61 @@ def _sqliteUsageInFile(path: Path) -> list[str]:
             if isinstance(func, ast.Attribute):
                 factoryNames.append(func.attr)
             if any(_isEngineFactory(name) for name in factoryNames if name):
-                for arg in node.args:
-                    if (
-                        isinstance(arg, ast.Constant)
-                        and isinstance(arg.value, str)
-                        and _isSqliteDsn(arg.value)
-                    ):
+                # ⚠️ **位置参数与关键字参数都要看**（2026-12-12 评审发现）：
+                # SQLAlchemy 的第一个形参就叫 ``url`` ⇒
+                # ``create_engine(url="sqlite://…")`` 是最自然的写法，
+                # 只扫 ``node.args`` 会整个漏掉。
+                candidates = list(node.args) + [kw.value for kw in node.keywords]
+                for arg in candidates:
+                    literal = _staticStringOf(arg)
+                    if literal is not None and _isSqliteDsn(literal):
                         findings.append(
                             f"{relPath}:{node.lineno}: "
-                            f"{_rootName(func)}({arg.value!r}) 建 sqlite 库"
+                            f"{_rootName(func)}({literal!r}) 建 sqlite 库"
+                        )
+                    elif isinstance(arg, ast.Name) and arg.id in sqliteDsnNames:
+                        findings.append(
+                            f"{relPath}:{node.lineno}: "
+                            f"{_rootName(func)}({arg.id}) 建 sqlite 库"
                         )
     return findings
+
+
+def _staticStringOf(node: ast.AST) -> str | None:
+    """取节点里的**静态字符串**（普通字面量，或 f-string 的静态片段）。
+
+    ⚠️ f-string（``f"sqlite:///{path}"``）的静态片段足以判前缀 ⇒ 不必放弃。
+    返回 None 表示「不是可静态判定的字符串」。
+    """
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return node.value
+    if isinstance(node, ast.JoinedStr):
+        return "".join(
+            part.value
+            for part in node.values
+            if isinstance(part, ast.Constant) and isinstance(part.value, str)
+        )
+    return None
+
+
+def _sqliteDsnAssignedNames(tree: ast.AST) -> set[str]:
+    """被赋成 sqlite DSN 的变量名。
+
+    覆盖 ``X = "sqlite://…"`` 与 ``X = f"sqlite:///{path}"``（f-string 的
+    静态部分以 ``sqlite:`` 开头即可判定）。
+    """
+    names: set[str] = set()
+    for node in ast.walk(tree):
+        if not isinstance(node, (ast.Assign, ast.AnnAssign)):
+            continue
+        literal = _staticStringOf(node.value)
+        if literal is None or not _isSqliteDsn(literal):
+            continue
+        targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+        for target in targets:
+            if isinstance(target, ast.Name):
+                names.add(target.id)
+    return names
 
 
 def _isSqliteDsn(value: str) -> bool:
@@ -189,6 +244,34 @@ def test_scanner_detects_real_sqlite_usage(tmp_path: Path) -> None:
             "import sqlalchemy\n"
             "sqlalchemy.create_engine('sqlite:///:memory:')\n"
         ),
+        # ⚠️ **关键字参数**（2026-12-12 评审发现）：SQLAlchemy 第一个形参就叫
+        # `url` ⇒ `create_engine(url="sqlite://…")` 是最自然的写法
+        "bad_kwarg.py": (
+            "from sqlalchemy import create_engine\n"
+            "create_engine(url='sqlite:///:memory:')\n"
+        ),
+        # ⚠️ **DSN 存在变量里**（评审发现）：仓内 DB 入口本身就是
+        # `buildSessionFactory(databaseUrl)` 这种「收 URL 参数」的形状
+        "bad_variable_dsn.py": (
+            "from sqlalchemy import create_engine\n"
+            "SQLITE_URL = 'sqlite:///:memory:'\n"
+            "create_engine(SQLITE_URL)\n"
+        ),
+        # ⚠️ **f-string** DSN（路径是变量）
+        "bad_fstring_dsn.py": (
+            "from sqlalchemy import create_engine\n"
+            "create_engine(f'sqlite:///{path}')\n"
+        ),
+        # ⚠️ **sqlalchemy.orm.Session** 也是真建库入口
+        "bad_orm_session.py": (
+            "from sqlalchemy.orm import Session\n"
+            "Session('sqlite:///:memory:')\n"
+        ),
+        # ⚠️ **sessionmaker(bind=…)**
+        "bad_sessionmaker.py": (
+            "from sqlalchemy.orm import sessionmaker\n"
+            "sessionmaker(bind='sqlite:///:memory:')\n"
+        ),
         "ok_docstring.py": '"""禁止 sqlite 内存库：真实 PG only。"""\n',
         "ok_negative.py": (
             "def test_rejects():\n"
@@ -205,6 +288,12 @@ def test_scanner_detects_real_sqlite_usage(tmp_path: Path) -> None:
             "from sqlalchemy.ext.asyncio import create_async_engine\n"
             "create_async_engine('postgresql+asyncpg://x')\n"
         ),
+        # ⚠️ 「非 sqlite 的变量 DSN」不该被误伤
+        "ok_pg_variable.py": (
+            "from sqlalchemy import create_engine\n"
+            "PG_URL = 'postgresql+asyncpg://x'\n"
+            "create_engine(PG_URL)\n"
+        ),
     }
     for name, content in samples.items():
         (tmp_path / name).write_text(content, encoding="utf-8")
@@ -218,8 +307,13 @@ def test_scanner_detects_real_sqlite_usage(tmp_path: Path) -> None:
         "bad_async_engine.py",
         "bad_session_factory.py",
         "bad_qualified.py",
+        "bad_kwarg.py",
+        "bad_variable_dsn.py",
+        "bad_fstring_dsn.py",
+        "bad_orm_session.py",
+        "bad_sessionmaker.py",
     }, findings
-    assert len(findings) >= 6, findings
+    assert len(findings) >= 11, findings
 
 
 if __name__ == "__main__":

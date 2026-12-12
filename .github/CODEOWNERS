@@ -198,6 +198,10 @@ backend/app/tests/unit/test_ci_surface_reverse.py @sunql
 backend/app/tests/unit/test_ci_surface_frontend_reverse.py @sunql
 backend/app/tests/unit/test_ci_shard.py           @sunql
 backend/app/tests/unit/test_ci_head.py            @sunql
+# ⚠️ 必须带 `test_ci_` 前缀才能同时进「CI 相关面」清单与本文件：
+# 它是 absolute 模式**唯一**的覆盖证明（删软断言 ⇒ absolute 变成没接线的开关，
+# 且没人复核）⇒ 与其它守卫用例同族。
+backend/app/tests/unit/test_ci_check_core_test_set_absolute.py @sunql
 backend/app/tests/unit/test_ci_report.py          @sunql
 backend/app/tests/unit/test_ci_flakes.py          @sunql
 backend/app/tests/unit/test_ci_codeowners.py      @sunql

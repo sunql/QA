@@ -36,6 +36,7 @@ from app.domain.error_messages import (
 from app.domain.exceptions import SqlSafetyError
 from app.domain.models import DataSource
 from app.infrastructure.security.crypto import decryptApiKey
+from app.services.data_query_rewrite import applyColumnMasks
 from app.services.evidence_record_service import scheduleSqlQueryEvidence
 
 logger = logging.getLogger(__name__)
@@ -442,19 +443,24 @@ def _recordEvidenceAfterSuccess(func):
     return wrapper
 
 
-async def _assertTableAccessPreflight(datasourceId: int | None, sql: str) -> None:
-    """执行层表级 ACL 唯一接线点（spec §7.4）。
+async def _assertTableAccessPreflight(
+    datasourceId: int | None, sql: str
+) -> Any:
+    """执行层数据权限唯一接线点（spec §7.4 / P0-01 §T06）。
 
     **本地 import**（而非模块顶）：``data_access_guard`` → ``datasource_service``
     → ``business_db_pool`` 是现存的导入环，顶层 import 会在部分加载顺序下炸。
     运行时两者均已就绪，无环风险。
 
-    守卫自身按 ``RequestScope`` 判定：system 直接返回（不建元数据库会话），
-    scope 缺失 ⇒ ``TableAclUnavailable``（503 fail-closed），user 才读库校验。
+    守卫自身按 ``RequestScope`` 判定：system / 开关关闭 / legacy 口径 ⇒ 返回
+    **原 SQL**（零回归）；asset 口径 ⇒ 返回注入行谓词、展开星号后的最终 SQL
+    与结果层脱敏列。
+
+    返回 ``data_access_guard.AuthorizedQuery``（延迟导入，故注解为 ``Any``）。
     """
     from app.services.data_access_guard import assertTablesAllowed
 
-    await assertTablesAllowed(
+    return await assertTablesAllowed(
         session=None, datasourceId=datasourceId, sql=sql
     )
 
@@ -576,8 +582,11 @@ class _SqlaAdapter:
     async def execute_read_only(
         self, sql: str, *, maxRows: int | None = None
     ) -> list[dict[str, Any]]:
-        # 唯一安全边界：执行任何业务 SQL 前先做表级 ACL（fail-closed）。
-        await _assertTableAccessPreflight(self.datasourceId, sql)
+        # 唯一安全边界：执行任何业务 SQL 前先做表级/行/列权限判定（fail-closed）。
+        # 返回值是**最终执行 SQL**（asset 口径可能注入行谓词/展开星号/限列；
+        # legacy/开关关闭/system ⇒ 与入参逐字节一致）。
+        authorized = await _assertTableAccessPreflight(self.datasourceId, sql)
+        sql = authorized.sql
         _assert_read_only(sql)
         # limit <= 0 视为取消行数上限。注意：不能依赖 fetchmany(None)=全部行——
         # 该假设仅对 asyncpg 成立，aiomysql 的 fetchmany(None) 按 cursor.arraysize（默认 1）
@@ -610,7 +619,9 @@ class _SqlaAdapter:
                     rows = mappings.all() if limit <= 0 else mappings.fetchmany(limit)
                     return [dict(r) for r in rows]
 
-        return await asyncio.wait_for(_run(), timeout)
+        rows = await asyncio.wait_for(_run(), timeout)
+        # 结果层脱敏（空集 ⇒ 原样返回，不改行对象）。
+        return applyColumnMasks(rows, authorized.maskedColumns)
 
     async def dispose(self) -> None:
         if self._engine is not None:
@@ -672,7 +683,8 @@ class _OracleAdapter:
         # 查询常用）会让 sqlglot 按 oracle 方言解析失败 ⇒ 守卫会误判 503；而三个
         # 规整函数只改别名/排序/尾分号，**不改变表名引用**，故抽取结果与原始 SQL
         # 一致，但解析成功率是规整后的更高。
-        await _assertTableAccessPreflight(self.datasourceId, sql)
+        authorized = await _assertTableAccessPreflight(self.datasourceId, sql)
+        sql = authorized.sql
         # limit <= 0 视为取消行数上限：
         # 注意 oracledb 的 cursor.fetchmany(None) 实际按 cursor.arraysize（默认 100）截行，
         # 不会返回全部剩余行；要真"无限制"必须显式循环 fetchmany 直到耗尽。
@@ -741,7 +753,9 @@ class _OracleAdapter:
             finally:
                 await conn.close()
 
-        return await asyncio.wait_for(_run(), timeout)
+        rows = await asyncio.wait_for(_run(), timeout)
+        # 结果层脱敏（空集 ⇒ 原样返回，不改行对象）。
+        return applyColumnMasks(rows, authorized.maskedColumns)
 
     async def dispose(self) -> None:
         # oracledb 原生连接无连接池，无需释放

@@ -23,11 +23,19 @@
   因 Oracle 无跨库；归一取最后一段，故结果为裸表名）；
 - **解析失败 / 方言不支持 ⇒ fail-closed**：抛 ``TableAclUnavailable``。绝不返回
   空集 —— 空集在守卫语义里等于「没有引用任何表」⇒ 放行越权。
+
+## owner 感知的引用（P0-01 §T04 新增）
+
+``extractReferencedRefs`` 在同一套 CTE 作用域判定之上**额外保留 owner/schema
+限定**（``OWNER.TABLE`` 的 ``OWNER``）⇒ 结构化资产键（``data_asset_key``）得以
+区分「同名的不同 owner 表」。裸名投影 ``extractReferencedTables`` 与旧行为
+**逐字一致**（同一套遍历 ⇒ 不可能漂移）。
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterable
+from dataclasses import dataclass
 
 from sqlglot import exp, parse_one
 from sqlglot.errors import SqlglotError
@@ -44,6 +52,26 @@ _DIALECT_READS: dict[str, str] = {
 }
 
 _QUOTE_PAIRS: dict[str, str] = {'"': '"', "`": "`", "[": "]"}
+
+
+@dataclass(frozen=True)
+class TableRef:
+    """SQL 里的一次真实表引用（**已按方言折叠**，保留 owner/schema 限定）。
+
+    Attributes:
+        name: 表名 —— 已按方言折叠成「数据库实际解析出的名字」
+            （未加引号 ⇒ PG/MySQL 小写、Oracle 大写；加引号 ⇒ 原样）。
+        owner: schema/owner 限定（同样已折叠）；无限定 ⇒ ``None``。
+        catalog: 三段式的首段（``db.schema.table`` 的 ``db``）；无 ⇒ ``None``。
+        rawName: 表名的原始拼写（诊断用）。
+        rawOwner: owner 的原始拼写（诊断用）。
+    """
+
+    name: str
+    owner: str | None = None
+    catalog: str | None = None
+    rawName: str = ""
+    rawOwner: str | None = None
 
 
 def _unquote(segment: str) -> str:
@@ -73,7 +101,7 @@ def normalizeTableName(raw: str | None) -> str | None:
 def normalizeGrantSet(grants: Iterable[str | None]) -> tuple[frozenset[str], bool]:
     """授权行 → ``(表名集合, 是否全表)``。
 
-    ``None``（即 ``table_name IS NULL``）出现一次即 ``full_access=True``；此时表名
+    ``None``（即 ``table_name IS NULL``）出现一次即 ``fullAccess=True``；此时表名
     集合恒为空集（全表覆盖一切，再枚举表名无意义）。空集且无 ``None`` ⇒
     ``(frozenset(), False)``，语义是「该主体在该源没有任何表权限」——这是
     ``table_acl_enabled=true`` 时的 fail-closed 起点，**不是**全开。
@@ -99,7 +127,7 @@ def _sqlglotRead(dialect: str) -> str:
 def _foldUnquoted(name: str, read: str) -> str:
     """未加引号标识符按方言折叠成 DB 实际解析的名字。
 
-    PG/MySQL：未引号标识符折叠为小写；Oracle：折叠为大写。带引号标识符保留原样
+    PG/MySQL：未加引号标识符折叠为小写；Oracle：折叠为大写。带引号标识符保留原样
     （见 ``_identifierKey``），因此 ``"MENU_CONFIG"`` 与未引号 ``menu_config``
     在 PG 上是**不同**的名字（前者是 CTE，后者是真实表）。
     """
@@ -125,6 +153,7 @@ def _recordTable(
     visibleCteKeys: frozenset[str],
     read: str,
     referenced: set[str],
+    refs: set[TableRef] | None = None,
 ) -> None:
     """记录一个 ``exp.Table``；只有**证明确属可见 CTE 引用**时才排除。
 
@@ -149,6 +178,20 @@ def _recordTable(
     normalized = normalizeTableName(rawName)
     if normalized is not None:
         referenced.add(normalized)
+    if refs is not None:
+        # 引用侧按方言折叠（未加引号 ⇒ PG/MySQL 小写、Oracle 大写；加引号 ⇒ 原样）。
+        # 折叠后即「数据库实际解析出的名字」⇒ 与目录（字面拼写）逐字可比。
+        nameKey = _identifierKey(table.this, read) or name
+        ownerKey = _identifierKey(table.args.get("db"), read) if table.db else None
+        refs.add(
+            TableRef(
+                name=nameKey,
+                owner=ownerKey,
+                catalog=_unquote(table.catalog) if table.catalog else None,
+                rawName=name,
+                rawOwner=_unquote(table.db) if table.db else None,
+            )
+        )
 
 
 def _collectReferenced(
@@ -156,6 +199,7 @@ def _collectReferenced(
     visibleCteKeys: frozenset[str],
     read: str,
     referenced: set[str],
+    refs: set[TableRef] | None = None,
 ) -> None:
     """按作用域递归遍历 AST，收集真实表引用。
 
@@ -176,20 +220,32 @@ def _collectReferenced(
             aliasKey = _cteAliasKey(cte, read)
             if isRecursive and aliasKey is not None:
                 bodyVisible = bodyVisible | {aliasKey}
-            _collectReferenced(cte.this, frozenset(bodyVisible), read, referenced)
+            _collectReferenced(cte.this, frozenset(bodyVisible), read, referenced, refs)
             if aliasKey is not None:
                 earlierKeys.add(aliasKey)
         mainVisible = frozenset(visibleCteKeys | earlierKeys)
         for child in node.iter_expressions():
             if child is withNode:
                 continue
-            _collectReferenced(child, mainVisible, read, referenced)
+            _collectReferenced(child, mainVisible, read, referenced, refs)
         return
     if isinstance(node, exp.Table):
-        _recordTable(node, visibleCteKeys, read, referenced)
+        _recordTable(node, visibleCteKeys, read, referenced, refs)
         return
     for child in node.iter_expressions():
-        _collectReferenced(child, visibleCteKeys, read, referenced)
+        _collectReferenced(child, visibleCteKeys, read, referenced, refs)
+
+
+def _parseSql(sql: str, dialect: str) -> tuple[exp.Expression, str]:
+    """解析 SQL → (AST, 方言)。解析失败 ⇒ fail-closed 抛 ``TableAclUnavailable``。"""
+    read = _sqlglotRead(dialect)
+    try:
+        expression = parse_one(sql, read=read)
+    except SqlglotError as exc:
+        raise TableAclUnavailable(
+            f"SQL 无法按 {read} 方言解析，拒绝表权限判定（fail-closed）"
+        ) from exc
+    return expression, read
 
 
 def extractReferencedTables(sql: str, dialect: str) -> frozenset[str]:
@@ -203,14 +259,23 @@ def extractReferencedTables(sql: str, dialect: str) -> frozenset[str]:
     Raises:
         TableAclUnavailable: 方言不支持或 SQL 无法解析（fail-closed，不得放行）。
     """
-    read = _sqlglotRead(dialect)
-    try:
-        expression = parse_one(sql, read=read)
-    except SqlglotError as exc:
-        raise TableAclUnavailable(
-            f"SQL 无法按 {read} 方言解析，拒绝表权限判定（fail-closed）"
-        ) from exc
-
+    expression, read = _parseSql(sql, dialect)
     referenced: set[str] = set()
     _collectReferenced(expression, frozenset(), read, referenced)
     return frozenset(referenced)
+
+
+def extractReferencedRefs(sql: str, dialect: str) -> frozenset[TableRef]:
+    """抽取 SQL 引用的**真实表**（保留 owner/schema 限定）。
+
+    与 ``extractReferencedTables`` **共用同一套 CTE 作用域遍历** ⇒ 两者不可能
+    漂移；差别只在「是否保留 owner 限定」。
+
+    Raises:
+        TableAclUnavailable: 方言不支持或 SQL 无法解析（fail-closed）。
+    """
+    expression, read = _parseSql(sql, dialect)
+    referenced: set[str] = set()
+    refs: set[TableRef] = set()
+    _collectReferenced(expression, frozenset(), read, referenced, refs)
+    return frozenset(refs)

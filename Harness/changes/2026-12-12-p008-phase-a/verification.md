@@ -51,6 +51,8 @@ TEST_DATABASE_URL=...qa_metadata_test_p008 TEST_NEO4J_URI=bolt://localhost:7688 
 |---|---|---|
 | `test_session_api` / `test_chat_history_api` / `test_doc_qa_api` / `test_wiki_api` / `test_chat_api` / `test_chat_stream_api` / `test_citation_version_anchor` / `test_model_config_api` / `test_chat_hypothesis` | **129 passed** in 232.63s（最终实现下复跑 232.55s） | 0 |
 | 上述 + `test_session_guard_api` / `test_evidence_acl` / 两个 home dashboard（实现微调后复跑） | **104 passed** in 99.59s；最终实现下 **121 passed** in 124.92s（含 acceptance 17 条） | 0 |
+| 其余受影响套件：`test_chat_hypothesis` / `test_citation_version_anchor` / `test_doc_qa_api` / `test_wiki_api` / `test_chat_api` / `test_chat_stream_api`（最终实现） | **81 passed** in 199.38s | 0 |
+| **最终实现下合计（121 + 81，互不重叠）** | **202 passed / 0 failed / 0 skipped** | 0 |
 
 ## 4. 回填 / 回退演练（测试库合成数据）
 

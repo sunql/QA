@@ -81,6 +81,20 @@ class StreamQueryMixin:
         semanticState（B5 HIGH-1）：A7 通道 1 抽取的语义快照，用于多步追问链路。
         """
         _stream_t0 = _t0 if _t0 is not None else time.monotonic()
+        # P0-07 T05：流式查询在**发送任何受保护数据之前**做一次权威复核
+        # （撤权后新请求不得沿用旧授权；权威库不可用 ⇒ 受控 503；异常由上层
+        # 转成结构化 error 事件）。开关关闭 / 无身份 / 无数据源 ⇒ 仅版本健康检查。
+        if (
+            user is not None
+            and getattr(user, "dbUserId", None) is not None
+            and getattr(dto, "datasourceId", None) is not None
+        ):
+            from app.services.sensitive_access_gate import assertSensitiveAccessCurrent
+
+            await assertSensitiveAccessCurrent(
+                datasourceId=dto.datasourceId,
+                userId=user.dbUserId,
+            )
         pc = await self._buildPipelineContext(
             session, dto,
             needFewShot=intent != IntentType.CLARIFY,

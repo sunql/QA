@@ -499,9 +499,13 @@ def _pendingCacheKey(
     minOverdueDays: int | None,
     limit: int,
     today: date,
+    policyVersion: int = 0,
 ) -> str:
     payload = {
         "ds": datasourceId,
+        # P0-07 T04：业务结果缓存必须绑定权限版本 —— 撤权后旧版本的结果
+        # 不得被复用（历史版本不可重用）。
+        "policyVersion": int(policyVersion),
         "months": monthsBack,
         "from": filters.dateFrom,
         "to": filters.dateTo,
@@ -645,6 +649,10 @@ async def _loadPendingDeliveryData(
 
     命中 ⇒ 不再查库（省 DB 与工具执行成本）；未命中 ⇒ 查询 → MDM 补名 → 写缓存。
     """
+    from app.services.policy_version_service import readVersion
+
+    # 权威版本读取失败 ⇒ 抛错（fail-closed），不读旧版本缓存。
+    policyVersion = await readVersion(session, datasourceId=datasourceId)
     cacheKey = _pendingCacheKey(
         datasourceId=datasourceId,
         monthsBack=monthsBack,
@@ -652,6 +660,7 @@ async def _loadPendingDeliveryData(
         minOverdueDays=minOverdueDays,
         limit=limit,
         today=today,
+        policyVersion=policyVersion,
     )
     hit = _PENDING_RESULT_CACHE.get(cacheKey)
     now = datetime.now()

@@ -273,8 +273,14 @@ async def _assertLegacyMode(
             )
         )
     try:
+        # P0-07 T05/T08：**执行边界不享有 5s 缓存宽限** —— 每次执行都从权威
+        # 授权行读取（authoritative=True），撤权提交后下一次执行立即拒绝。
+        # 版本绑定缓存仍服务非执行读面（召回过滤 / 功能预检 / 有效权限查询）。
         effective = await getDataPermissionService().resolveEffective(
-            session, user_id=scope.user_id, datasource_id=ds.id
+            session,
+            user_id=scope.user_id,
+            datasource_id=ds.id,
+            authoritative=True,
         )
     except DomainError:
         raise

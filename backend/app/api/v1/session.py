@@ -272,6 +272,13 @@ async def exportSessionPdf(
     变化（detail 也照旧不回显 id）。
     """
     await assertSessionOwnership(session, sessionId, _user)
+    # P0-07 T05：导出是**不可撤回的敏感交付** ⇒ 生成前从权威源复核会话涉及的
+    # 数据源权限（撤权后不得再导出）。权威库不可用 ⇒ 503 受控拒绝。
+    from app.services.sensitive_access_gate import revalidateSessionDataAccess
+
+    await revalidateSessionDataAccess(
+        session, sessionId=sessionId, userId=_user.dbUserId
+    )
     svc = SessionHistoryService()
     try:
         payload = await svc.buildExportPayload(

@@ -67,7 +67,13 @@ def _businessObjectCallsWithout(tree: ast.AST) -> list[tuple[int, str]]:
 
 
 def _testFiles() -> list[Path]:
-    return sorted(_TESTS_ROOT.rglob("test_*.py"))
+    """扫**全部** .py（含 helper 文件，如 `_semantic_rows.py`）。
+
+    ⚠️ 不只扫 ``test_*.py``：造数的 helper 也会直接构造 ORM 对象
+    （``_semantic_rows.makeBusinessObject`` 就是）⇒ 漏掉 helper 就漏掉了
+    一整条造数路径。
+    """
+    return sorted(_TESTS_ROOT.rglob("*.py"))
 
 
 def test_scanner_finds_a_business_object_without_header_class_id(tmp_path: Path) -> None:

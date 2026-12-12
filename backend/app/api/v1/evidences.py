@@ -57,6 +57,13 @@ async def _assertSessionOwnership(
         user,
         detail=MSG_EVIDENCE_SESSION_NOT_OWNED,
     )
+    # P0-08 C05：证据（SQL 原文 / 结果哈希）派生自数据 ⇒ 撤权后不可再取。
+    # 失权 ⇒ 403（TableAccessDenied）；权威库不可用 ⇒ 503（TableAclUnavailable）。
+    from app.services.session_access_revalidation import revalidateSessionReadAccess
+
+    await revalidateSessionReadAccess(
+        session, sessionId=sessionId, userId=user.dbUserId
+    )
 
 
 # ⚠️ 路由顺序：by-session 必须先于 /{evidence_id}（wiki search endpoint 教训）

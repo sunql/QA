@@ -378,8 +378,9 @@ async def test_c05_revoked_permission_denies_authoritative_read(
 ) -> None:
     """甲保留所有权，但撤销数据权限后权威读取（执行层 ACL）必须拒绝。
 
-    P0-07（版本复核）未就绪 ⇒ 本用例只钉住权威读取；历史回放 / 导出引用的
-    二次授权保留待办（见 Harness/changes/2026-12-12-p008-phase-a/verification.md）。
+    P0-07 就绪后的**完整体**（历史回放 / 续问 / 导出 / 证据二次授权 + 无法
+    确定影响范围的隔离）见 ``test_p0_08_c05.py``；本用例保留执行层权威读取的
+    最小锚点。
     """
     from app.tests.integration.test_table_acl_end_to_end import (
         _ADMIN_HEADERS,

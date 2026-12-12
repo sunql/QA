@@ -36,7 +36,8 @@ TEST_DATABASE_URL=...qa_metadata_test_p008 TEST_NEO4J_URI=bolt://localhost:7688 
 | C03 | `test_c03_usage_or_state_only_session_is_isolated` | PASS | 仅有费用/查询状态的会话同样 403（不能靠 sessionId 读成本/上下文） |
 | C04 | `test_c04_new_session_bound_to_current_user_then_isolated` | PASS | 新会话登记 `alice/claim`、消息 `user_id=alice`；乙访问 403 且消息数不增 |
 | C04 | `test_c04_concurrent_claim_yields_single_owner` | PASS | 两个认领调用 → 唯一归属者（`ON CONFLICT DO NOTHING`） |
-| C05 | `test_c05_revoked_permission_denies_authoritative_read` | **PARTIAL** | 撤权后执行层表 ACL 立即 `TableAccessDenied`；**历史回放/导出引用二次授权依赖 P0-07，保留待办** |
+| C05 | `test_c05_revoked_permission_denies_authoritative_read` | PASS | 撤权后执行层表 ACL 立即 `TableAccessDenied`（最小锚点） |
+| C05 | `test_p0_08_c05.py`（7 条） | **PASS** | P0-07 就绪后闭环：历史回放 / 续问 / 导出 / 证据 / 费用的二次授权 + 无法确定影响范围的消息级隔离（详见 §2b） |
 | C06 | `test_c06_public_example_is_redacted_and_source_unreachable` | PASS | 新 sessionId、citations/chart/query_state 不复制、URL/源 id 脱敏；乙可读副本、原件 403 |
 | T06 | `test_t06_reject_paths_have_no_side_effects` | PASS | 消息 / 用量 / 查询状态 / 证据 / PDF 流水前后差全 0 |
 | T04 | `test_t04_dry_run_is_read_only_and_classes_are_exclusive` | PASS | 预演不写库；`total == 各互斥类别之和` |
@@ -44,6 +45,40 @@ TEST_DATABASE_URL=...qa_metadata_test_p008 TEST_NEO4J_URI=bolt://localhost:7688 
 | T08 | `test_t08_rollback_restores_and_flags_manual_revision` | PASS | 未修订行撤销；期间人工修订行标 conflict、不覆盖 |
 | 搜索 | `test_suggest_filters_foreign_and_untagged_hits` | PASS | 仅返回本人会话命中；他人/无主命中被剔除，响应不含 sessionId |
 | 列表 | `test_usage_and_history_lists_filter_by_owner` | PASS | chat-history 与 `/sessions` 仅返回本人会话，无主会话不出现 |
+
+## 2b. C05 二次授权（P0-07 就绪后闭环）
+
+环境：`qa_metadata_test_p008c05`（PG localhost:5433，迁移 **0207**）+ Neo4j
+`bolt://localhost:7688`。命令从 `backend/` 运行：
+
+```bash
+TEST_DATABASE_URL=...qa_metadata_test_p008c05 TEST_NEO4J_URI=bolt://localhost:7688 \
+.venv/bin/python -m pytest -vv -p no:randomly app/tests/integration/test_p0_08_c05.py
+```
+
+结果：**7 passed / 0 failed / 0 skipped**，退出码 **0**（14.59s）。
+
+实现接点（`app/services/session_access_revalidation.py`）：
+
+- `revalidateSessionReadAccess` = P0-07 `revalidateSessionDataAccess` 的薄封装
+  （会话查询状态绑定的数据源逐个 authoritative 重算；失权 403、权威不可用 503）。
+- `isolateUnverifiableHistory`：无法确定影响范围时**隔离相关回答**（只重写
+  响应对象，不动历史行）：历史 SQL 无法归因到唯一数据源 / 所需表失权 /
+  引用文档归档·失密级·关闭 AI 上下文·删除 ⇒ 中性占位替换正文与引用负载。
+
+| C05 子要求 | 用例节点 | 实测 | 说明 |
+|---|---|---|---|
+| 1 历史回放 | `test_c05_owner_with_grant_sees_history_and_continues` | PASS | 本人 + 授权：历史正文可见；续问 `/chat` 200；导出 200 |
+| 2 导出 | 同上 + `test_c05_revocation_...` | PASS | 导出前逐源复核（沿用 P0-07 T05，覆盖会话维度） |
+| 3 续问 | `test_c05_revocation_denies_history_continue_export_usage_evidence` | PASS | 撤权后 `/chat` 与 `/chat/stream` 均 403；流式在首帧之前（无 `event:`） |
+| 3 拒绝非空 | 同上 | PASS | 历史回放 **403**（`details.code=TABLE_ACCESS_DENIED`），不是 200+空 |
+| 4 引用/证据 | 同上 | PASS | `/evidences/by-session` 403；`/usage`、`/usage/list` 403 |
+| 4 恢复 | `test_c05_regrant_restores_access` | PASS | 重新授权后历史正文再次可见（非永久锁死） |
+| 4 权威不可用 | `test_c05_authority_unavailable_returns_503` | PASS | `readVersion` 故障 ⇒ 历史回放 / 导出 503，**不放行** |
+| 5 无法确定范围 | `test_c05_undeterminable_scope_isolates_sql_answer` | PASS | 带 SQL 但无数据源绑定 ⇒ 该条回答隔离（正文占位、sql null） |
+| 5 表级失权 | `test_c05_revoked_table_isolates_only_affected_answer` | PASS | 已授权表回答保留；失权表回答隔离 |
+| 5 文档失权 | `test_c05_revoked_document_citation_is_isolated` | PASS | L3 引用对默认密级用户 ⇒ 回答与引用一并隔离 |
+| 无泄漏 | `_assert_no_content_leak`（用于拒绝路径） | PASS | 拒绝响应不含正文 / 引用 / 附件地址 / 费用 / 令牌数 / SQL 列名 |
 
 ## 3. 回归（受影响的既有套件）
 
@@ -96,6 +131,6 @@ DATABASE_URL=...qa_metadata_test_p008 alembic current           # 0205 (head)
 | 项 | 原因 | 关联 |
 |---|---|---|
 | 生产回填 apply | 任务书明确不在本包范围（生产回填需运维批准） | T04/T07/T08 交接 |
-| 历史回放/导出引用的二次授权 | P0-07 版本复核未就绪 | **C05 保留待办** |
-| 跨进程撤权复验 | 授权缓存 60s 多进程语义属 P0-07 范围 | C05 |
+| 保留授权内历史正文的逐字重扫 | 会话级闸只判「该源仍有任一授权」；失权**具体表**的回答按消息隔离，但同一数据源仍保留授权时，历史正文里的聚合数值不逐字重算（新查询已由执行层拒绝）。属已知边界，见 `tasks.md` | C05 残余 |
+| 跨进程撤权复验 | P0-07 已交付跨进程传播（T01/T06）；C05 复用其入口，不重复量化 | 已闭环 |
 | Milvus 集合写入 user_id | 需 Milvus schema 变更，另包 | 搜索面长期方案 |

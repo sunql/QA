@@ -157,6 +157,12 @@ async def getSessionUsage(
     拿到一个 sessionId 就能读到别人每会话的 token / 成本 / 模型明细，属同一条洞的对称端点。
     """
     await assertSessionOwnership(session, sessionId, _user)
+    # P0-08 C05：撤权后不得靠会话所有权继续读取失权会话的费用台账。
+    from app.services.session_access_revalidation import revalidateSessionReadAccess
+
+    await revalidateSessionReadAccess(
+        session, sessionId=sessionId, userId=_user.dbUserId
+    )
     svc = TokenUsageService()
     return await svc.summarize(session, sessionId)
 
@@ -169,6 +175,12 @@ async def getSessionUsageList(
 ) -> list[SessionTokenUsageRead]:
     """单会话用量流水（明细行）。归属口径同 `GET /{sessionId}/usage`。"""
     await assertSessionOwnership(session, sessionId, _user)
+    # P0-08 C05：费用明细同属「失权后不可再取」。
+    from app.services.session_access_revalidation import revalidateSessionReadAccess
+
+    await revalidateSessionReadAccess(
+        session, sessionId=sessionId, userId=_user.dbUserId
+    )
     svc = TokenUsageService()
     usages = await svc.getUsageBySession(session, sessionId)
     return [SessionTokenUsageRead.model_validate(u) for u in usages]
@@ -197,9 +209,23 @@ async def getSessionMessages(
     覆盖面见 ``session_guard``。
     """
     await assertSessionOwnership(session, sessionId, _user)
+    # P0-08 C05：历史回放要按**当前**数据权限二次授权（不是靠会话所有权）。
+    # 权威复核在加载正文之前：失权 ⇒ 403；权威库不可用 ⇒ 503。
+    from app.services.session_access_revalidation import (
+        isolateUnverifiableHistory,
+        revalidateSessionReadAccess,
+    )
+
+    await revalidateSessionReadAccess(
+        session, sessionId=sessionId, userId=_user.dbUserId
+    )
     svc = SessionHistoryService()
-    return await svc.loadFullMessages(
+    response = await svc.loadFullMessages(
         session, sessionId, limit=limit, beforeId=before_id, tail=tail
+    )
+    # 无法确定影响范围（历史 SQL 无法归因 / 引用的文档失权）⇒ 隔离相关回答。
+    return await isolateUnverifiableHistory(
+        session, sessionId=sessionId, user=_user, response=response
     )
 
 

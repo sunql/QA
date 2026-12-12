@@ -35,3 +35,12 @@
 
 - rebase 后保留两个原提交：`c832c2df`（契约+资产键）、`3fbf2f32`（矩阵+CLI）。
 - 收尾提交：见 `git log --oneline 0c367bcc..feat/p001-phase-a`。
+
+## 复审（主会话，2026-12-12）
+
+| 项 | 结论 |
+|---|---|
+| 独立复跑 4 个测试文件 | 42 passed（14 + 9 + 11 + 8），逐文件跑，退出码 0 |
+| 红线（`business_db_pool` 未接线） | 属实：T06 只到改写层，执行层未接 ⇒ **不能宣称行/列/脱敏已生效** |
+| **发现的 fail-open 缺陷** | ✅ 已修（`9e6a680c`）：行谓词声明了却绑不上（`source=SELF` 缺 `username`）时，原实现丢弃谓词、保留授权 ⇒ **全表读**。改为拒绝整条授权（歧义不扩权），TDD 实证 RED→GREEN，验收 15 passed |
+| 给 P0-07 的交接 | `design.md` §6：版本号在 `PermissionDecision.policyVersion`（纯函数重算，**无持久化计数器**）；`AccessRequest.expectedPolicyVersion` 定义了但**全仓从未读取**；跨进程通知未实现 |

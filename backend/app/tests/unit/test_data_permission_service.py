@@ -8,7 +8,9 @@
 - ``table_name IS NULL`` ⇒ fullAccess。
 - 无授权行且非 admin ⇒ 空集 + fullAccess=False（``table_acl_enabled=true`` 的
   fail-closed 起点，**不是**全开）。
-- 进程内缓存 ``(user_id, datasource_id)``，TTL 60s（注入时钟钉住过期）。
+- 进程内缓存 ``(user_id, datasource_id)`` **绑定策略版本** + 短 TTL（P0-07）：
+  版本不变时 TTL 内命中；直接写库不会推进版本（写路径才推进），因此本文件用
+  注入时钟钉住 TTL 边界；生产默认 TTL 远小于 5s。
 """
 
 from __future__ import annotations
@@ -204,7 +206,11 @@ async def test_resolve_effective_no_grants_is_empty_not_full(
 
 
 async def test_resolve_effective_ttl_cache_and_expiry(db_session: AsyncSession) -> None:
-    """首次解析后 60s 内命中缓存；过期后重新读库看到新增授权。"""
+    """版本不变时 TTL 内命中缓存；过期后重新读库看到新增授权。
+
+    直接写库（绕过授权写面）不会推进策略版本 ⇒ 本用例可以只验证 TTL 边界；
+    版本驱动的立即失效见 ``test_p0_07_acceptance``。
+    """
     ds = await _mkDataSource(db_session)
     user, role, _ = await _mkUser(db_session, role_code=_unique("acl-role"))
     assert role is not None
@@ -214,7 +220,7 @@ async def test_resolve_effective_ttl_cache_and_expiry(db_session: AsyncSession) 
     await db_session.commit()
 
     clock = _Clock()
-    service = DataPermissionService(ttlSeconds=60.0, clock=clock)
+    service = DataPermissionService(ttlSeconds=2.0, clock=clock)
 
     first = await service.resolveEffective(
         db_session, user_id=user.id, datasource_id=ds.id
@@ -233,7 +239,7 @@ async def test_resolve_effective_ttl_cache_and_expiry(db_session: AsyncSession) 
     assert cached == first
 
     # 越过 TTL ⇒ 重新解析，看到新增表
-    clock.advance(61.0)
+    clock.advance(3.0)
     refreshed = await service.resolveEffective(
         db_session, user_id=user.id, datasource_id=ds.id
     )

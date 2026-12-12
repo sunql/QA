@@ -14,7 +14,7 @@
 6. L0：不可见数据源 ⇒ 列表不含 + 会话创建（chat 入口）403；
 7. 元数据库断开 ⇒ 503（fail-closed，绝不放行）；
 8. 撤销授权经写路径（``commitGrantWrite`` → ``clearCache()``）后**立即**拒绝；
-   TTL 60s 只是多进程兜底。
+   P0-07 起缓存绑定授权版本 + 短 TTL（不再是 60s 窗口）。
 
 ⚠️ 第 7 项的替身说明：测试**不杀**元数据库（会破坏夹具与其它套件）。
 按 brief 允许的"连接失败的会话"替身实现：注入一个 ``execute`` 必抛的
@@ -698,7 +698,7 @@ async def test_metadata_db_unavailable_fails_closed_503(
 async def test_revocation_is_immediate_after_write_path_clear_cache(
     client: AsyncClient, dbSession: AsyncSession
 ) -> None:
-    """[项 8] 写路径撤销后立即生效（刷新缓存），TTL 60s 只是多进程兜底。"""
+    """[项 8] 写路径撤销后立即生效（刷新缓存）；TTL 不再是 60s 旧窗口。"""
     ds = await _mkSelfDatasource(dbSession, tableAclEnabled=True)
     user, role, _ = await _mkUser(dbSession, roleCode=_unique("e2e-analyst"))
     assert role is not None
@@ -729,4 +729,5 @@ async def test_revocation_is_immediate_after_write_path_clear_cache(
             session=dbSession, datasourceId=ds.id, sql="SELECT * FROM BPSUPPLIER"
         )
 
-    assert DEFAULT_CACHE_TTL_SECONDS == 60.0
+    # P0-07 T08：禁止恢复 60s 旧授权窗口；缓存绑定版本 + 短 TTL。
+    assert DEFAULT_CACHE_TTL_SECONDS < 5.0

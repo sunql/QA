@@ -122,7 +122,9 @@ class TestTokenUsageService:
         dbSession.add(SessionMessage(session_id="sess_1", role="user", content="各供应商收货量", question="各供应商收货量"))
         await dbSession.commit()
 
-        sessions = await svc.listSessions(dbSession)
+        # P0-08 起 `listSessions` 默认按归属过滤（无身份 ⇒ 空集）；本用例验的是
+        # **聚合口径**，不是归属 ⇒ 用管理员视角（跨用户，与用量看板 admin 一致）。
+        sessions = await svc.listSessions(dbSession, viewerIsAdmin=True)
 
         assert len(sessions) == 2
         # 按最近活动降序：sess_2 的唯一调用晚于 sess_1 的第二条 -> 但两条 sess_1 在前；
@@ -134,6 +136,13 @@ class TestTokenUsageService:
         assert byId["sess_1"].last_question == "各供应商收货量"
         assert byId["sess_2"].total_requests == 1
         assert byId["sess_2"].last_question is None  # 无关联消息
+
+        # 对照（P0-08）：普通视角下这些会话都无归属（消息行 user_id 为空）
+        # ⇒ 不得出现（fail-closed，不自动认领）。
+        anonymous = await svc.listSessions(dbSession)
+        assert anonymous == [], (
+            f"无归属的用量会话不得出现在普通视角里，实际 {[s.session_id for s in anonymous]}"
+        )
 
     async def test_listSessions_empty_when_no_usage(self, dbSession) -> None:
         svc = TokenUsageService()

@@ -1111,7 +1111,7 @@ class DataPermissionGrant(Base, TimestampMixin):
         )
 
 
-class DataPermissionAssetGrant(Base):
+class DataPermissionAssetGrant(Base, TimestampMixin):
     """**结构化**资产授权（0206；P0-01 统一数据权限）。
 
     粒度：主体 → 数据源 → **资产键**。与 ``DataPermissionGrant``（旧裸名口径）
@@ -1184,7 +1184,7 @@ class DataPermissionAssetGrant(Base):
         )
 
 
-class DataPermissionAssetClaim(Base):
+class DataPermissionAssetClaim(Base, TimestampMixin):
     """**待认领**台账（0206）：旧裸名授权迁移时无法唯一消歧的行。
 
     迁移规则（任务书 §T04）：旧裸名**唯一匹配** ⇒ 直接转成结构化授权；

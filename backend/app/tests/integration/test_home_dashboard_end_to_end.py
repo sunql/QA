@@ -226,14 +226,14 @@ async def test_ontology_asset_counts_match_direct_sql(client, dbSession) -> None
 
 
 # ---------------------------------------------------------------------------
-# 用例 3：近期提问隔离（他人不进来；公共区 NULL 行进来）
+# 用例 3：近期提问隔离（他人与历史无主行都不进来）
 # ---------------------------------------------------------------------------
 
 
-async def test_recent_questions_isolate_other_users_and_include_public(
+async def test_recent_questions_isolate_other_users_and_unowned(
     client, dbSession
 ) -> None:
-    """``session_message`` 归属过滤：他人的提问不可见，``user_id IS NULL`` 公共区可见。"""
+    """``session_message`` 归属过滤：他人提问不可见；历史 NULL 归属同样隔离。"""
     now = datetime.now(UTC)
     dbSession.add_all(
         [
@@ -270,7 +270,8 @@ async def test_recent_questions_isolate_other_users_and_include_public(
     questions = {item["question"] for item in response.json()["recentQuestions"]}
 
     assert "我自己的提问" in questions
-    assert "公共区提问" in questions
+    # P0-08：历史无主（NULL 归属）不自动认领给当前用户
+    assert "公共区提问" not in questions
     assert "别人的隐私提问" not in questions
 
 

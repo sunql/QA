@@ -61,10 +61,21 @@ router = APIRouter(dependencies=[Depends(getCurrentUser)])
 
 
 @router.get("", response_model=list[SessionListItem])
-async def listSessions(session: AsyncSession = Depends(getDb)) -> list[SessionListItem]:
-    """列出所有有 Token 流水的会话（聚合统计 + 最近活动），用于用量看板。"""
+async def listSessions(
+    _user: CurrentUser = Depends(getCurrentUser),
+    session: AsyncSession = Depends(getDb),
+) -> list[SessionListItem]:
+    """列出有 Token 流水的会话（聚合统计 + 最近活动），用于用量看板。
+
+    归属（P0-08）：普通用户只看到**本人拥有**的会话；管理员沿用跨用户视角。
+    过滤发生在聚合查询内（分页/计数之前），不先取全量再裁剪。
+    """
     svc = TokenUsageService()
-    return await svc.listSessions(session)
+    return await svc.listSessions(
+        session,
+        viewerUserId=_user.userId,
+        viewerIsAdmin="admin" in (_user.roles or []),
+    )
 
 
 # 全局用量聚合路由：声明在 /{sessionId}/... 之前，避免被路径参数捕获
@@ -101,6 +112,7 @@ async def getModelUsage(
     response_model=list[ChatSessionListItem],
 )
 async def listChatHistory(
+    _user: CurrentUser = Depends(getCurrentUser),
     session: AsyncSession = Depends(getDb),
     channel: str = Query(
         default="chat",
@@ -119,12 +131,17 @@ async def listChatHistory(
     与 GET /api/v1/sessions（用量视角）解耦：前者按 session_message 聚合，
     后者按 session_token_usage 聚合。
 
-    本期未强制 tenant 过滤（与 /api/v1/chat 行为一致）；多租户部署需在
-    service 层按 tenant_id 过滤，参数预留可在 SessionHistoryService 扩展。
+    归属（P0-08）：普通用户在**分页与计数之前**按 ``user_id`` 过滤，只列本人
+    会话；历史无主（NULL 归属）行不再进入列表。管理员沿用跨用户视角。
     """
     svc = SessionHistoryService()
     return await svc.listChatSessions(
-        session, limit=limit, offset=offset, channel=channel
+        session,
+        limit=limit,
+        offset=offset,
+        channel=channel,
+        viewerUserId=_user.userId,
+        viewerIsAdmin="admin" in (_user.roles or []),
     )
 
 

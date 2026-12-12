@@ -125,6 +125,7 @@ class EmbeddingService:
                 question=h["question"],
                 sql=h.get("sql"),
                 similarity=distanceToSimilarity(h["distance"]),
+                session_id=h.get("session_id"),
             )
             for h in hits
         ]

@@ -1,62 +1,128 @@
-"""会话归属守卫（route 层共享）。
+"""会话归属守卫（route 层共享，P0-08 收紧）。
 
-从 ``chat.py`` 的私有 ``_assertChatSessionOwnership``（v3.1 B6）提升而来：原先只有
-``GET /chat/sessions/{id}/hypotheses`` 一个调用者，于是 ``/chat``、``/chat/stream``
-（追问锚点的写入端）与 ``session.py`` 的三个会话端点全都没有归属校验 —— 任何登录用户
-只要知道/猜到 sessionId，就能读别人的会话、删别人的会话（含成本台账）、并且**继承
-别人会话的服务端追问锚点**。
+事实源见 ``session_ownership_service``：登记表 ∪ ``session_message.user_id``。
+语义（替代旧版 fail-open）：
 
-事实源：``session_message.user_id``（存的是**用户名字符串**，由 chat_service /
-chat_stream / rag_qa_service / wiki 侧写消息时打标），经 ``getSessionOwnerUserIds``
-读取。**按 ``channel=None`` 取任意渠道的并集** —— 被守卫的会话端点服务 chat / doc_qa /
-wiki_qa 三个渠道，只查 "chat" 会让另外两个渠道恒返空集、守卫静默失效（见该函数 docstring）。
+- **admin** 放行 —— 排障需要跨用户视角；当登记表显示该会话属于他人时，
+  以 ``SESSION_ACCESS`` 写一条审计（T05「管理员依批准范围访问并记录审计」）。
+- **公共示例副本**（``session_ownership.is_public``）放行 —— 副本本身就是
+  独立 sessionId + 脱敏内容，不含原件引用。
+- 有记录但**归属者为空**（历史无主）⇒ **拒绝**；不再自动认领给当前访问者。
+- 有记录且存在**多个不同归属者**（冲突 / 混合所有者）⇒ **拒绝**。
+- 归属者唯一且等于当前用户 ⇒ 放行。
+- **完全没有任何记录**（全新会话）⇒ 读取路径放行（不存在即空结果）；
+  写路径（``claim=True``）先原子认领再放行，并发只产生一个归属。
+  认领暴露的归属者不是当前用户 ⇒ 拒绝（另一个并发请求先到）。
 
-语义（与既有 hypotheses 守卫完全一致，不改状态码、不改文案）：
-
-- admin 放行 —— 排障需要跨用户视角；
-- 有归属标记且不含当前用户 → **403**，detail 不回显归属者（防侧信道枚举）；
-- 无归属标记（存量 NULL 行 / 全新会话）→ **fail-open**。
-
-fail-open 的覆盖面是**有限**的，别把它当成「会话已经隔离了」：user_id 是 2026-09-30
-才开始写的（chat 渠道 1032 行里 920 行是 NULL）。守卫保护的是此后所有新会话加上已打标
-的老会话（**三个渠道都算**）；存量未打标会话仍对任何人开放。要真正闭环得先定回填口径
-（属 prod 数据变更，需单独批准）。
-
-仍未纳入归属的对称端点（见变更 summary §「待拍板」）：``GET /sessions/{id}/usage``、
-``/usage/list``（成本台账）、``GET /sessions/chat-history``（会话枚举，仅按 channel 过滤）。
+拒绝统一在加载正文、继承上下文、调用模型、生成文件、删除台账**之前**发生；
+detail 为中性文案，不回显归属者 / 标题 / 费用 / 附件地址。
 """
 
 from __future__ import annotations
+
+import logging
 
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser
-from app.services.evidence_query_service import getSessionOwnerUserIds
+from app.infrastructure.database import getSessionFactory
 from app.services.messages_zh import MSG_SESSION_NOT_OWNED
+from app.services.session_ownership_service import (
+    claimSessionOwnership,
+    loadSessionOwnershipFacts,
+)
+
+logger = logging.getLogger(__name__)
+
+#: 管理员跨用户访问的审计实体类型（AuditLog.entity_type）。
+_AUDIT_ENTITY_SESSION = "session"
+_AUDIT_ACTION_SESSION_ACCESS = "SESSION_ACCESS"
+
+
+def _isAdmin(user: CurrentUser) -> bool:
+    return "admin" in (user.roles or [])
+
+
+async def _auditAdminSessionAccess(
+    sessionId: str, adminUserId: str, ownerUserId: str
+) -> None:
+    """记录管理员跨用户访问。best-effort：审计写失败只记日志，不阻断排障。
+
+    用独立短会话 commit：本函数在请求入口执行，读端点没有后续 commit，
+    复用请求会话会导致审计行随请求结束被回滚。
+    """
+    from app.domain.models import AuditLog
+
+    try:
+        factory = getSessionFactory()
+        async with factory() as ownSession:
+            ownSession.add(
+                AuditLog(
+                    entity_type=_AUDIT_ENTITY_SESSION,
+                    entity_id_str=sessionId,
+                    action=_AUDIT_ACTION_SESSION_ACCESS,
+                    actor=adminUserId,
+                    before_json={"ownerUserId": ownerUserId},
+                    after_json={"adminUserId": adminUserId},
+                )
+            )
+            await ownSession.commit()
+    except Exception:  # noqa: BLE001 - 审计失败不改变授权结论，但必须留痕
+        logger.exception(
+            "管理员会话访问审计写入失败 session=%s admin=%s",
+            sessionId,
+            adminUserId,
+        )
 
 
 async def assertSessionOwnership(
     session: AsyncSession,
     sessionId: str,
     user: CurrentUser,
+    *,
+    claim: bool = False,
+    statusCode: int = status.HTTP_403_FORBIDDEN,
+    detail: str = MSG_SESSION_NOT_OWNED,
 ) -> None:
-    """会话不属于当前用户时抛 403；无归属标记时放行（fail-open）。
+    """会话不属于当前用户时抛指定状态码；历史无主 / 冲突一律拒绝。
 
-    不限渠道取归属者：调用方（``/messages``、``DELETE``、``export.pdf``、``/chat*``）
-    都按 sessionId 操作，不区分渠道。写成只查 "chat" 会让 doc_qa / wiki_qa 会话的
-    读与删完全绕过守卫。
+    Args:
+        claim: 写入口（chat / doc_qa / wiki_qa）传 True。仅当会话完全没有任何
+            记录且登记表无行时执行原子认领；读路径保持只读。
     """
-    if "admin" in (user.roles or []):
+    if not sessionId:
         return
-    owners = await getSessionOwnerUserIds(session, sessionId, channel=None)
-    if owners and user.userId not in owners:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            # 中性文案：本守卫同时服务 messages / delete / export / chat / hypotheses，
-            # 沿用「无权访问该会话的分析假设」会在一半端点上描述错对象（且它已随守卫
-            # 提升而失去「只属 hypotheses」的语境）。与 documents.py / wiki.py 的
-            # 同义守卫共用一句，措辞刻意不区分「不存在」与「不属于你」。
-            detail=MSG_SESSION_NOT_OWNED,
-        )
+    if _isAdmin(user):
+        facts = await loadSessionOwnershipFacts(session, sessionId)
+        # 管理员跨用户访问留痕：有明确归属且管理员不在其中（公共副本除外）。
+        if (
+            not facts.is_public
+            and facts.owners
+            and user.userId not in facts.owners
+        ):
+            ownerRef = facts.registry_owner or sorted(facts.owners)[0]
+            await _auditAdminSessionAccess(sessionId, user.userId, ownerRef)
+        return
 
+    facts = await loadSessionOwnershipFacts(session, sessionId)
+    if facts.is_public:
+        return
+
+    if not facts.has_records and facts.registry_owner is None:
+        if not claim:
+            # 全新/不存在会话：存在空结果语义由 endpoint 自己处理。
+            return
+        owner = await claimSessionOwnership(sessionId, user.userId)
+        if owner != user.userId:
+            raise HTTPException(status_code=statusCode, detail=detail)
+        return
+
+    if facts.isConflicting:
+        # 多归属者：可能是跨渠道复用 sessionId 或历史注入，无法确定影响范围。
+        raise HTTPException(status_code=statusCode, detail=detail)
+    if not facts.owners:
+        # 有记录但无任何归属（历史无主）：隔离，不自动认领。
+        raise HTTPException(status_code=statusCode, detail=detail)
+    if user.userId not in facts.owners:
+        raise HTTPException(status_code=statusCode, detail=detail)

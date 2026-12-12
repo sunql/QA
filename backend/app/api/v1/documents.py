@@ -1380,29 +1380,16 @@ async def docQa(
     流程：ownership 守卫 → 加载 LlmConfigs → RagQaService.answer_stream →
     每个 StreamEvent 走 toSse 序列化。
     """
-    from sqlalchemy import select
-
-    from app.domain.models import SessionMessage
-    from app.services.messages_zh import MSG_SESSION_NOT_OWNED
+    from app.api.v1.session_guard import assertSessionOwnership
     from app.services.rag_qa_service import RagQaService
     from app.services.rag_service import RagError
     from app.services.stream_events import EVENT_ERROR, StreamEvent
 
-    # ownership 守卫：session 不属于当前用户 → 422
-    # 新 sessions 允许（count==0 → 无已有行）；已有行但 user_id 不匹配 → 拒绝
-    if dto.session_id:
-        stmt = (
-            select(SessionMessage.user_id)
-            .where(
-                SessionMessage.session_id == dto.session_id,
-                SessionMessage.channel == "doc_qa",
-            )
-            .limit(1)
-        )
-        result = await session.execute(stmt)
-        existing_user_id = result.scalar()
-        if existing_user_id is not None and existing_user_id != _user.userId:
-            raise HTTPException(status_code=422, detail=MSG_SESSION_NOT_OWNED)
+    # ownership 守卫（P0-08 统一口径）：历史无主 / 冲突 / 他人 → 422；
+    # 全新会话由服务端原子认领后才能写入。守卫在加载模型与启动流之前执行。
+    await assertSessionOwnership(
+        session, dto.session_id, _user, claim=True, statusCode=422
+    )
 
     # 加载可用模型
     from app.services.model_config_service import ModelConfigService

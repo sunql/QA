@@ -10,7 +10,10 @@
 - POST   /api/v1/chat
 - POST   /api/v1/chat/stream
 
-每个端点都做**双向**断言：别人的会话被拦（403），自己的 / 无归属的放行。
+每个端点都做**双向**断言：别人的会话被拦（403），自己的放行。
+P0-08 起，「有记录但无归属」（历史 NULL 行）与「多归属者冲突」同样**拒绝**；
+只有「完全没有任何记录」的全新会话在读取路径上放行（不存在即空结果），
+写路径由服务端原子认领后才允许写入。
 只测「被拦」会漏掉「守卫把自己人也拦了」这种更常见的回归。
 
 读/删/导出三类端点服务 **chat / doc_qa / wiki_qa 三个渠道**，所以每条断言都要在
@@ -96,13 +99,15 @@ class TestMessagesEndpointOwnership:
         assert resp.status_code == 200, resp.text
         assert len(resp.json()["messages"]) == 1
 
-    async def test_untagged_legacy_session_allowed(self, pg_client, db_session) -> None:
-        # 存量行（user_id IS NULL，2026-09-30 之前写的 920 行都是这样）→ fail-open
+    async def test_untagged_legacy_session_blocked(self, pg_client, db_session) -> None:
+        # 存量行（user_id IS NULL，2026-09-30 之前写的 920 行都是这样）→ 隔离；
+        # P0-08 取消了「无主历史 fail-open」兼容：不把未知所有者自动认领给访问者。
         await _seedMessage(db_session, sessionId="s-legacy", owner=None)
 
         resp = await pg_client.get("/api/v1/sessions/s-legacy/messages", headers=BOB)
 
-        assert resp.status_code == 200, resp.text
+        assert resp.status_code == 403, resp.text
+        assert resp.json()["detail"] == MSG_SESSION_NOT_OWNED
 
     async def test_admin_bypasses_guard(self, pg_client, db_session) -> None:
         await _seedMessage(db_session, sessionId="s-alice", owner="alice")
@@ -163,12 +168,14 @@ class TestDeleteEndpointOwnership:
         assert resp.status_code == 204, resp.text
         assert await _countMessages(db_session, "s-alice") == 0
 
-    async def test_untagged_legacy_session_deletable(self, pg_client, db_session) -> None:
+    async def test_untagged_legacy_session_not_deletable(self, pg_client, db_session) -> None:
         await _seedMessage(db_session, sessionId="s-legacy", owner=None)
 
         resp = await pg_client.delete("/api/v1/sessions/s-legacy", headers=BOB)
 
-        assert resp.status_code == 204, resp.text
+        assert resp.status_code == 403, resp.text
+        # 拒绝必须发生在删除台账之前：行必须还在
+        assert await _countMessages(db_session, "s-legacy") == 1
 
     async def test_foreign_doc_qa_session_blocked_and_nothing_deleted(
         self, pg_client, db_session
@@ -217,17 +224,18 @@ class TestExportEndpointOwnership:
 
         assert resp.status_code == 403, resp.text
 
-    async def test_untagged_legacy_session_export_allowed(
+    async def test_untagged_legacy_session_export_blocked(
         self, pg_client, db_session
     ) -> None:
-        # 双向：无归属标记（存量 NULL / 全新会话）必须仍然可导出，否则守卫把自己人也拦了
+        # 无归属标记的**已有记录**（存量 NULL）→ 隔离，不可导出；
+        # 与「全新会话」（无任何记录）区分：后者仍可 404/空语义（见新会话用例）。
         await _seedMessage(db_session, sessionId="s-legacy", owner=None, role="user", content="问题")
 
         resp = await pg_client.post(
             "/api/v1/sessions/s-legacy/export.pdf", json={}, headers=BOB
         )
 
-        assert resp.status_code == 200, resp.text
+        assert resp.status_code == 403, resp.text
 
 
 class TestUsageEndpointOwnership:
@@ -259,13 +267,13 @@ class TestUsageEndpointOwnership:
         assert resp.status_code == 200, resp.text
         assert resp.json()["sessionId"] == "s-alice"
 
-    async def test_untagged_legacy_session_allowed(self, pg_client, db_session) -> None:
-        # 双向：无归属标记（存量 NULL / 全新会话）仍可读，否则守卫把所有人的面板都拦了
+    async def test_untagged_legacy_session_blocked(self, pg_client, db_session) -> None:
+        # 无归属标记的已有记录 → 隔离；费用 / 模型明细不得外泄
         await _seedMessage(db_session, sessionId="s-legacy", owner=None)
 
         resp = await pg_client.get("/api/v1/sessions/s-legacy/usage/list", headers=BOB)
 
-        assert resp.status_code == 200, resp.text
+        assert resp.status_code == 403, resp.text
 
 
 class TestChatWriteEndpointsOwnership:

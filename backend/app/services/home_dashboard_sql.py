@@ -201,8 +201,8 @@ def selectRecentQuestions(userId: str, limit: int) -> Select:
 
     - 问题文本取 ``content``（**不是** ``question``）：chat 的 question/content 都填，
       但 **doc_qa 的 ``question`` 全 NULL** ⇒ 只有 ``content`` 覆盖两个渠道；
-    - 归属：``user_id = :userId`` **或** ``user_id IS NULL``（存量匿名行 = 设计的
-      「公共区」）。
+    - 归属（P0-08）：只取 ``user_id = :userId``。历史无主（``NULL``）行视为
+      归属未明，不再作为「公共区」进入首页 —— 未知所有者不得自动呈现给当前用户。
     """
     return (
         select(
@@ -213,7 +213,7 @@ def selectRecentQuestions(userId: str, limit: int) -> Select:
         .where(
             SessionMessage.role == "user",
             SessionMessage.channel.in_(list(RECENT_QUESTION_CHANNELS)),
-            sa.or_(SessionMessage.user_id == userId, SessionMessage.user_id.is_(None)),
+            SessionMessage.user_id == userId,
         )
         .order_by(SessionMessage.created_time.desc())
         .limit(limit)

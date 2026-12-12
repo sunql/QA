@@ -442,3 +442,35 @@ gate_title=净新增 0 ⇒ 可合并（含 28 条已知抖动豁免）
   这类造数 helper 也会直接构造 ORM 对象 ⇒ 只扫 `test_*.py` 会漏掉一整条造数路径）。
   变异反证：临时去掉 helper 里的 `header_class_id` ⇒ 守卫转红并精确报出
   `_semantic_rows.py:243`。
+
+## 14. 遗留项 3 落地：CI 补 MinIO 服务（2026-12-12）
+
+### 14.1 改动
+
+| 文件 | 内容 |
+|---|---|
+| `.github/workflows/ci.yml` | integration job 增加 **minio service container**（`ghcr.io/sunql/qa-ci-minio:RELEASE.2023-03-20T20-16-18Z`，与「Start isolated Milvus」步骤同款自托管镜像；端口发布宿主 9000；curl 健康检查）+ job env 补 `MINIO_ENDPOINT: 127.0.0.1:9000` |
+| `.github/ci-known-flaky-tests.json` | **28 → 6 条**：移除 22 条 MinIO 环境红（环境已修复，豁免依据消失）；保留 6 条 SECRET_KEY |
+
+### 14.2 关键澄清：与 milvus-minio 无关
+
+compose 起的 `milvus-minio` 是 **Milvus 自己的内部存储**（端口不发布到宿主）；
+新增的 service container 是**应用的对象存储**（对齐生产 `qa-objects` 的角色）。
+两者并存，互不干扰。
+
+### 14.3 验证
+
+- 本地真 MinIO 下 4 个文件 23 用例全绿（artifact_read 15 + artifact_lifecycle 7 + dictionary 2 + sync_index 5 中的前两者）；
+- `dictionary` / `sync_index_chain` 已实证只打桩 embedding/Milvus、不依赖真实
+  embedding ⇒ MinIO 修复后无次生红；
+- 单测 `test_object_storage.test_missing_config_raises` 用 `patch.dict(clear=True)`
+  ⇒ 不受 CI 提供 MINIO_ENDPOINT 影响；
+- 白名单加载器实测解析 6 条通过。
+
+### 14.4 预期的 CI 行为变化
+
+- 29 个对象存储用例**首次真正执行**（15+7+2+5）；若在 CI 上有平台差异失败，
+  将表现为**净新增红**（不再被白名单遮住）⇒ 这是想要的信号；
+- 白名单只剩 6 条 SECRET_KEY（unit shard 3）；
+- 本次 push 改了 `ci.yml` + 白名单 ⇒ 双双属 CI 相关面 ⇒ 闸门 exit 6
+  （需人工仲裁，设计行为）。

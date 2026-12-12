@@ -229,6 +229,30 @@ jobs:
           --health-interval 15s
           --health-timeout 5s
           --health-retries 20
+      # ===== 对象存储（2026-12-12，P0-06 遗留项 3）=====
+      # 此前 CI 不提供 MinIO ⇒ 29 个对象存储用例（artifact_read/lifecycle/
+      # dictionary/sync_index）在 CI 上**从未真正执行**（ObjectStorageError:
+      # MINIO_ENDPOINT 未配置），靠白名单遮住 ⇒ 「环境红」实际是「覆盖空洞」。
+      # ⚠️ 与下方 compose 起的 milvus-minio **无关**（那是 Milvus 自己的内部
+      # 存储，端口不发布到宿主）；本服务是**应用的对象存储**（对齐生产
+      # qa-objects 的角色），端口发布到宿主 9000。
+      # 镜像复用「Start isolated Milvus」步骤同款的 ghcr 自托管镜像
+      # （public，digest 与原 Docker Hub amd64 镜像逐字节同源）⇒ 不依赖
+      # Docker Hub（该 tag 已下架）。
+      # 健康检查用 curl（该镜像内含 curl，docker-compose 的 milvus-minio
+      # healthcheck 同款已实测）。
+      minio:
+        image: ghcr.io/sunql/qa-ci-minio:RELEASE.2023-03-20T20-16-18Z
+        env:
+          MINIO_ROOT_USER: ci-minio-only
+          MINIO_ROOT_PASSWORD: ci-minio-password-only
+        ports:
+          - 9000:9000
+        options: >-
+          --health-cmd "curl -f http://localhost:9000/minio/health/live"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
     env:
       DATABASE_URL: postgresql+asyncpg://qa_user:ci-postgres-only@127.0.0.1:5434/qa_metadata_test
       TEST_DATABASE_URL: postgresql+asyncpg://qa_user:ci-postgres-only@127.0.0.1:5434/qa_metadata_test
@@ -238,6 +262,10 @@ jobs:
       MILVUS_TEST_DB_NAME: qa_ci
       MINIO_ROOT_USER: ci-minio-only
       MINIO_ROOT_PASSWORD: ci-minio-password-only
+      # 应用侧对象存储端点（对齐本地 .env 的 localhost:9000 形态）。
+      # object_storage._getClient 读这三个键 ⇒ 缺 MINIO_ENDPOINT 时所有
+      # 对象存储用例抛 ObjectStorageError（2026-12-12 起提供）。
+      MINIO_ENDPOINT: 127.0.0.1:9000
       PYTHONDONTWRITEBYTECODE: "1"
     defaults:
       run:

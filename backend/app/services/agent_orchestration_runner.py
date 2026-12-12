@@ -210,6 +210,10 @@ class AgentOrchestrationRunner:
                     scope_kind="user",
                     user_id=user.dbUserId,
                     role_codes=tuple(user.roles or ()),
+                    # 行谓词 ``source=SELF`` 按发起人用户名绑定（T06）；缺它则
+                    # 行级隔离对在途/编排 run 失效。
+                    username=user.userId,
+                    application="agent",
                 )
             )
         logger.warning(

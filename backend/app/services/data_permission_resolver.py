@@ -69,12 +69,16 @@ class ResolutionOutcome:
         referencedAssets: 被引用的资产键（规范串）。
         catalogMissing: 目录缺失（⇒ 无法解析引用 ⇒ 拒绝）。
         unresolved: 无法唯一解析的引用（原始表名）。
+        directRefs: 顶层 SQL 引用 → 资产键的映射（``(owner, 名字)`` 已按方言
+            折叠）。执行层据此把「资产键 → 行/列策略」回落到 SQL 里实际出现的
+            引用上；视图展开的基表**不在**其中（不能对视图名注入基表谓词）。
     """
 
     decision: PermissionDecision
     referencedAssets: frozenset[str] = frozenset()
     catalogMissing: bool = False
     unresolved: tuple[str, ...] = ()
+    directRefs: tuple[tuple[tuple[str | None, str], str], ...] = ()
 
 
 @dataclass
@@ -171,8 +175,9 @@ async def resolveAssetDecision(
         database=database,
         catalog=catalog,
     )
+    directRefs: list[tuple[tuple[str | None, str], str]] = []
     for ref in refs:
-        _resolveRef(
+        resolvedKey = _resolveRef(
             ref,
             catalog=catalog,
             dialect=dialect,
@@ -182,6 +187,8 @@ async def resolveAssetDecision(
             context=context,
             depth=0,
         )
+        if resolvedKey is not None:
+            directRefs.append(((ref.owner, ref.name), resolvedKey))
 
     if context.unresolved:
         # 歧义 / 未映射 ⇒ 拒绝（不扩权）。
@@ -224,8 +231,10 @@ async def resolveAssetDecision(
                 for key, columns in access.allowedColumns.items()
                 if key in context.assets
             },
+            # 契约字段是 ``frozenset[str]``（脱敏**列名**）；``ColumnMask`` 的
+            # kind/keepTail 目前尚未被执行层消费 ⇒ 只下发列名，避免形状漂移。
             maskedColumns={
-                key: masks
+                key: frozenset(column.upper() for column in masks)
                 for key, masks in access.maskedColumns.items()
                 if key in context.assets
             },
@@ -236,6 +245,7 @@ async def resolveAssetDecision(
             },
         ),
         referencedAssets=frozenset(context.assets),
+        directRefs=tuple(directRefs),
     )
 
 
@@ -249,15 +259,18 @@ def _resolveRef(
     defaultOwners: tuple[str, ...],
     context: _ResolutionContext,
     depth: int,
-) -> None:
+) -> str | None:
     """一次引用 → 资产键（并递归展开视图基表）。
+
+    Returns:
+        该引用的规范资产键；无法唯一解析 ⇒ ``None``（并记入 ``unresolved``）。
 
     ⚠️ **递归深度上限**：视图依赖成环（视图 A 依赖 B，B 依赖 A）在真实库里
     不会出现，但探针数据可能构造出环 ⇒ 硬上限保护（超限 ⇒ 拒绝）。
     """
     if depth > _MAX_VIEW_DEPTH:
         context.unresolved.append(ref.rawName or ref.name)
-        return
+        return None
 
     # 引用侧已在 ``extractReferencedRefs`` 里按方言折叠 ⇒ 与目录（字面拼写）
     # 逐字可比。owner 已同样折叠。
@@ -268,7 +281,7 @@ def _resolveRef(
     if entry is None:
         # 无法唯一解析 ⇒ 记为未解析（⇒ 拒绝）。**不**按裸名放行。
         context.unresolved.append(ref.rawName or ref.name)
-        return
+        return None
 
     key = canonicalAssetKey(
         AssetKey(
@@ -295,6 +308,7 @@ def _resolveRef(
                 context=context,
                 depth=depth + 1,
             )
+    return key
 
 
 #: 视图展开的最大深度（防环 + 防病态数据）。

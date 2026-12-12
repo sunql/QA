@@ -434,6 +434,12 @@ class AgentSchedulerService:
                 scope_kind="user",
                 user_id=scopeUser.dbUserId,
                 role_codes=tuple(scopeUser.roles or ()),
+                # 行谓词 ``source=SELF`` 的绑定值是**用户名**（员工号）。调度
+                # 作用域此前只带 user_id+role_codes ⇒ SELF 谓词绑不上，退化成
+                # 「无行限制」（修复见 T06：缺 username 仍 fail-closed，但正常
+                # 路径必须带上，否则调度作业永远看不到自己的行）。
+                username=scopeUser.userId,
+                application="scheduler",
             )
         )
         try:

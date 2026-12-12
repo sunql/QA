@@ -138,6 +138,9 @@ async def test_schedule_runs_with_owner_user_scope(
     assert scope is not None
     assert scope.scope_kind == "user"
     assert scope.user_id == user.id
+    # T06 行谓词 source=SELF 的绑定值是**用户名**（员工号），调度作用域必须带上。
+    assert scope.username == "sched-user"
+    assert scope.application == "scheduler"
     # 身份随调用透传（工具层据此做 L0/L1 判定）
     assert runtime.calls[0]["user"] is not None
     assert runtime.calls[0]["user"].dbUserId == user.id

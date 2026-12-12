@@ -91,7 +91,7 @@ class EffectiveAssetAccess:
     assets: frozenset[str] = frozenset()
     rowPredicates: dict[str, tuple[RowPredicate, ...]] = field(default_factory=dict)
     allowedColumns: dict[str, frozenset[str]] = field(default_factory=dict)
-    maskedColumns: dict[str, frozenset[str]] = field(default_factory=dict)
+    maskedColumns: dict[str, dict[str, ColumnMask]] = field(default_factory=dict)
 
     def allowsAsset(self, assetKey: AssetKey) -> bool:
         """该资产是否在有效授权集内。"""

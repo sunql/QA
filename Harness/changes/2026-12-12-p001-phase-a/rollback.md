@@ -87,5 +87,7 @@ UPDATE agent_schedule SET user_id = NULL WHERE id IN (<apply 时更新的 id>);
 - **未覆盖**：本包未实现跨进程版本传播/缓存失效（P0-07）⇒ 若后续引入缓存，回滚还必须清理
   该缓存，否则旧版本结果可能继续生效。
 - **未回滚项**：`RequestScope` 新增字段、契约模块、测试与脚本为纯新增，保留不影响旧口径。
-- **T06 未接线**：回滚只涉及口径开关；`data_query_rewrite.py` 未被生产代码引用，无需回滚。
+- **T06 已接线**：回滚只涉及口径开关 —— 把源切回 `legacy`（或 `table_acl_enabled=false`）后，
+  守卫对 `asset` 策略的改写路径不再进入，`AuthorizedQuery` 返回原 SQL，行为恢复上线前。
+  `data_query_rewrite.py` 本身无需回滚（纯函数，未持久化任何状态）。
 - **生产回填**不在本包执行范围；若生产已回填，回滚口径后仍需保留旧表直到确认不再需要回切。

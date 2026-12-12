@@ -40,9 +40,9 @@ uv run pytest -vv -p no:randomly app/tests/integration/test_p0_01_acceptance.py
 | C06 补充：系统故障映射 503 而非 403 | `test_c06_guard_raises_controlled_error_not_403` | 通过（`TableAclUnavailable`） | 通过 |
 | 折叠口径：引号/方言 | `test_fold_identifier_respects_quoting_and_dialect` | 通过 | 通过 |
 
-> **C03 诚实边界**：用例验证的是「行谓词被正确解析且两人不重叠」，**不是**对真实订单聚合金额/行数的
-> 端到端断言。后者需要业务库 + 行谓词执行层接线（T06），本包**未做**。C03 不得被引用为「金额汇总
-> 已完成隔离」的证明。
+> **C03 执行层证据**：本文件只证明「行谓词被正确解析且两人不重叠」。**真实金额/行数隔离**
+> 由 `test_p0_01_execution_wiring.py` 通过 `business_db_pool.execute_read_only` 对真实
+> PostgreSQL 业务表断言（见 §9）：买家 A 2 行 / 150.00，买家 B 1 行 / 200.00。
 
 ## 2. T04 迁移证据（dry-run → shadow → apply）
 
@@ -174,8 +174,8 @@ uv run pytest -q -p no:randomly app/tests/unit/test_p0_01_query_rewrite.py
 覆盖：谓词进入源关系 WHERE（聚合前）、别名限定、多谓词 AND、非法列名拒绝、`*` 按允许列展开、
 显式/聚合未授权列拒绝、未限制表保留原投影、结果层脱敏返回新行且不改入参。
 
-> 诚实边界：该模块**未被生产代码 import**，未接入 `business_db_pool`；列限制只覆盖 SELECT 投影，
-> WHERE/ORDER/GROUP/HAVING 未纳入。见 `tasks.md` T06。
+> 本批已把该模块接入执行层（`data_access_guard` → `business_db_pool`），并把列检查扩展到
+> WHERE / ORDER BY / GROUP BY / HAVING / JOIN ON 与 `t.*`；真实执行断言见 §9。
 
 ## 7. T01 授权矩阵一致性
 
@@ -194,12 +194,56 @@ uv run pytest -q -p no:randomly app/tests/unit/test_p0_01_access_matrix.py
 
 | 文件 | 结果 | 退出码 |
 |---|---|---|
-| `app/tests/integration/test_p0_01_acceptance.py` | 14 passed / 0 failed / 0 skipped | 0 |
+| `app/tests/integration/test_p0_01_acceptance.py` | 15 passed / 0 failed / 0 skipped | 0 |
 | `app/tests/integration/test_p0_01_cross_entry_matrix.py` | 9 passed / 0 failed / 0 skipped | 0 |
+| `app/tests/integration/test_p0_01_execution_wiring.py` | 12 passed / 0 failed / 0 skipped | 0 |
+| `app/tests/integration/test_table_acl_end_to_end.py` | 9 passed / 0 failed / 0 skipped | 0 |
+| `app/tests/integration/test_agent_scheduler_identity.py` | 4 passed / 0 failed / 0 skipped | 0 |
+| `app/tests/integration/test_l0_entry_guards.py` | 24 passed / 0 failed / 0 skipped | 0 |
+| `app/tests/integration/test_data_access_guard.py` | 13 passed / 0 failed / 0 skipped | 0 |
 | `app/tests/unit/test_p0_01_query_rewrite.py` | 11 passed / 0 failed / 0 skipped | 0 |
 | `app/tests/unit/test_p0_01_access_matrix.py` | 8 passed / 0 failed / 0 skipped | 0 |
-| **合计** | **42 passed / 0 failed / 0 skipped** | 0 |
+| **合计（T01–T08 + 回归）** | **105 passed / 0 failed / 0 skipped** | 0 |
 | `git diff --check` | 无空白错误 | 0 |
 
-**未执行/受阻**：真实业务库执行对照、生产调度身份核对、生产灰度、跨进程版本传播（P0-07）、
-T06 执行层接线。以上均未计为通过。
+**未执行/受阻**：生产调度身份核对、生产灰度、跨进程版本传播（P0-07）。这三项不属于本包执行面。
+真实业务库对照**已完成**（真实 PostgreSQL，见 §9）。
+
+## 9. T06 执行层落地证据（本批收尾）
+
+命令（专用库，单文件串行）：
+
+```bash
+uv run pytest -q -p no:randomly app/tests/integration/test_p0_01_execution_wiring.py
+```
+
+实际结果：**12 passed, 0 failed, 0 skipped；退出码 0**（9.72s）。
+
+夹具：真实 PostgreSQL 测试实例上的独立 schema（`p001_t06_*`）+ 真实表；4 行订单
+（买家 A：100 OPEN + 50 CLOSED；买家 B：200 OPEN；买家 C：999）。A/B 同属供应商 `SUP1`。
+执行路径为真实 `business_db_pool._SqlaAdapter.execute_read_only`（守卫 + 只读事务 + 真实查询）。
+
+| 判据 | 用例 | 实际结果 |
+|---|---|---|
+| 两个采购员同供应商不同订单 ⇒ 金额/总行数 | `test_two_buyers_same_supplier_amounts_and_rowcounts` | A：`cnt=2, total=150.00`；B：`cnt=1, total=200.00`；同属 SUP1 |
+| 禁用列参与聚合 ⇒ 拒绝（含 SUM / GROUP BY） | `test_forbidden_column_in_aggregate_is_rejected` | `SUM(SALARY)`、`GROUP BY SALARY` 均抛 `TableAccessDenied`；`_ensureEngine` 未被调用 ⇒ 底层查询 **0 次** |
+| 星号只展开授权列 | `test_star_expands_only_authorized_columns` | `SELECT *` 返回键仅 `{id, amount}`（SALARY/BUYER_CODE/STATUS 未出现） |
+| WHERE/ORDER/GROUP/HAVING 未授权列拒绝 | `test_unauthorized_columns_in_clauses_are_rejected`（5 参数） | 5/5 抛 `TableAccessDenied` |
+| 原有固定查询过滤不丢 | `test_existing_fixed_filter_is_preserved` | 改写后 SQL 同时含 `SUPPLIER_CODE` / `STATUS` / `BUYER_CODE`；A 在 SUP1+OPEN 仅 `cnt=1, total=100.00`（丢固定过滤会是 2/150，丢行谓词会是 2/300） |
+| `table_acl_enabled=false` 零回归 | `test_acl_disabled_source_is_byte_identical_and_unfiltered` | `AuthorizedQuery.sql == 原 SQL`（逐字节）、`maskedColumns=∅`；结果 `cnt=4, total=1349.00`（完全不受策略影响） |
+| 结果层脱敏 | `test_masked_column_is_masked_in_result_rows` | `SALARY` 全部 `***`，`ID` 原值 |
+| 调度 run 的 SELF 行谓词按发起人用户名生效 | `test_scheduler_scope_username_binds_self_row_predicate` | 调度 `scope.username=SCHED_BUYER`、`application=scheduler`；`resolveEffectiveAssets` 产出谓词值 `("SCHED_BUYER",)` |
+
+补充：`test_agent_scheduler_identity.py::test_schedule_runs_with_owner_user_scope` 新增断言
+`scope.username == "sched-user"`、`scope.application == "scheduler"`（4 passed）。
+
+### 接线不变式（本批新增）
+
+- **唯一安全边界不变**：仍是 `business_db_pool.execute_read_only` 首行 → `assertTablesAllowed`；
+  新增返回 `AuthorizedQuery(sql, maskedColumns)`，适配器执行返回的 SQL 并对结果行脱敏。
+- **零回归顺序**：`system` / `table_acl_enabled=false` / `legacy` 三条路径**不解析、不改写**，
+  返回入参 SQL 原文；只有 `asset` 口径才走 sqlglot 改写。
+- **列检查点**：投影（含聚合/派生）、WHERE、ORDER BY、GROUP BY、HAVING、JOIN ON、`t.*`。
+- **脱敏**：结果层替换为 `***`（空值保持空）；脱敏列被别名/表达式改写 ⇒ 拒绝（无法保证脱敏）。
+- **知识上下文**：未授权列不会进入 SQL/结果（显式引用拒绝、星号裁剪），脱敏列在任何
+  结果消费者（含会话上下文/导出）之前已被替换 ⇒ 禁用字段不进入知识上下文。

@@ -20,7 +20,7 @@
 | `TEST_DATABASE_URL` | `postgresql+asyncpg://qa_user:***@localhost:5433/qa_metadata_test_p001`（凭据不落档） |
 | `TEST_NEO4J_URI` | `bolt://localhost:7688`（独立测试实例） |
 | Alembic | `0206`（本包新增迁移；down_revision `0205`） |
-| 业务库 | **未连接**（本包验收只到判定层，见 `tasks.md` T06） |
+| 业务库 | T06 收尾已用真实 PostgreSQL 业务表执行对照（见 `verification.md` §9）；Oracle 业务库未连接 |
 
 ## 旧行为（改造前）
 

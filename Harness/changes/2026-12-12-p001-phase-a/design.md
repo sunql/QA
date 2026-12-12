@@ -11,15 +11,17 @@
 | `app/services/data_permission_contract.py` | **冻结契约**：`AccessRequest` / `PermissionDecision` / `RowPredicate` / `ColumnMask` / `SubjectRef` / `computePolicyVersion`。 |
 | `app/services/data_permission_asset_service.py` | 结构化授权读面（三主体并集，口径与旧读面一致）+ 行谓词/允许列/脱敏解析（列名白名单，拒绝自由 SQL）。 |
 | `app/services/data_permission_resolver.py` | SQL 引用 → 资产键 → 有效授权 → 判定；计划源≠执行源拒绝；歧义引用拒绝；视图递归展开基表。 |
-| `app/services/data_query_rewrite.py` | （T06 部分）行谓词注入、`*` 按允许列展开、结果层脱敏。**尚未接入执行漏斗**。 |
+| `app/services/data_query_rewrite.py` | （T06）行谓词注入、`*` / `t.*` 按允许列展开、WHERE/ORDER/GROUP/HAVING/JOIN ON 列检查、结果层脱敏列计算。**已接入执行漏斗**。 |
 | `app/infrastructure/request_scope.py`（改） | 扩展 `role_ids` / `organization_ids` / `application` / `username` / `trace_id`。 |
-| `app/services/data_access_guard.py`（改） | 按 `data_source.table_acl_asset_mode` 二选一：`legacy`（默认，存量行为不变）/ `asset`（结构化口径）。 |
+| `app/services/data_access_guard.py`（改） | 按 `data_source.table_acl_asset_mode` 二选一：`legacy`（默认，存量行为不变）/ `asset`（结构化口径）；返回 `AuthorizedQuery`（最终 SQL + 脱敏列）。 |
 | `app/dependencies.py`（改） | HTTP 依赖服务端填充主体主键、入口面、用户名、trace。 |
 
 ### 调用者
 
-- `business_db_pool` 两个 `execute_read_only` 实现体首行调用 `assertTablesAllowed`（**未改**，靠适配器自持 `datasourceId`）。
-- `agent_scheduler_service.runSchedule` 设置 `RequestScope`（仅 `user_id` + `role_codes`）。
+- `business_db_pool` 两个 `execute_read_only` 实现体首行调用 `assertTablesAllowed`，执行其返回的
+  `AuthorizedQuery.sql`，并对结果行应用 `maskedColumns`（T06 接线）。
+- `agent_scheduler_service.runSchedule` / `agent_orchestration_runner._installRunScope` 设置
+  `RequestScope`（`user_id` + `role_codes` + **`username`** + `application`）。
 - 迁移 CLI：`scripts/p0_01_asset_key_backfill.py`、`scripts/p0_01_schedule_identity_audit.py`。
 
 ## 2. 数据变更（迁移 0206）
@@ -55,9 +57,9 @@
 ## 5. 影响边界
 
 - 执行层安全边界仍是 `assertTablesAllowed` 一处；本包没有新增绕过入口。
-- `legacy` 口径下新代码不参与判定 ⇒ 对存量零影响。
+- `legacy` 口径 / `table_acl_enabled=false` / `system` 作用域下新代码**不解析、不改写** ⇒ 对存量零影响。
 - `asset` 口径只影响被显式切换的数据源。
-- 行/列策略的**执行层落地**（T06）尚未接入，见 §6 与 `tasks.md`。
+- 行/列/脱敏策略的**执行层落地**（T06）已接入：守卫返回最终 SQL，适配器执行并脱敏结果。
 
 ## 6. 与 P0-07 的交接（策略版本与缓存接口）
 
@@ -73,6 +75,10 @@
 - 计算口径：`SHA-256(JSON{contract, datasourceId, sorted(assets), sorted(policyFingerprints)})[:16]`。
   `policyFingerprints` 来自 `_policyFingerprints`（行谓词/允许列/脱敏规则），见 `data_permission_resolver.py`。
 - **版本只依赖判定输入**（数据源 + 资产 + 策略），不含时间戳 ⇒ 同一批数据在同一进程内稳定。
+- **T06 执行层接线未改变版本口径**：行/列/脱敏策略在 `_policyFingerprints` 中已纳入；
+  本批只是把它们真正施加到 SQL/结果上，`CONTRACT_VERSION` 无需升版（决策形状未变）。
+  另修正 `PermissionDecision.maskedColumns` 的**取值形状**：统一下发列名 `frozenset[str]`
+  （与契约注解一致），P0-07 缓存键若使用该字段需按列名集合处理。
 
 ### 6.2 原子递增点（当前**未实现**）
 
@@ -99,10 +105,13 @@
 - 跨进程传播、PG `LISTEN/NOTIFY`、撤销广播：**均未实现**。
   本包只保证「同一进程、同一批数据 ⇒ 同一版本」。
 
-### 6.5 P0-07 还必须知道的现状缺口
+### 6.5 P0-07 还必须知道的现状
 
-- **定时任务作用域**只带 `user_id` + `role_codes`，不带 `role_ids` / `organization_ids` / `username`
-  （`agent_scheduler_service.runSchedule`）。结构化读面会按 `user_id` 从 DB 重新 join 角色/组织，
-  所以角色/组织授权仍生效；但**行谓词 `source=SELF` 因缺 `username` 会被静默丢弃**（不施加限制）。
-  若 T06 行谓词接入执行层，必须让调度路径补齐 `username`，否则调度作业行级隔离失效。
+- **定时任务 / 编排 run 作用域**已补 `username`（`agent_scheduler_service.runSchedule`、
+  `agent_orchestration_runner._installRunScope`），`source=SELF` 行谓词按发起人用户名绑定。
+  仍不带 `role_ids` / `organization_ids`：结构化读面按 `user_id` 从 DB 重新 join 角色/组织，
+  角色/组织授权仍生效；若未来改为信任作用域字段，需一并补齐。缺 `username` 时授权行
+  fail-closed（拒绝该资产），不会退化成全表读。
+- **策略生效范围**：行谓词/允许列/脱敏在 `asset` 口径的 `execute_read_only` 内生效；
+  `PermissionDecision.policyVersion` 已把这些策略纳入指纹。
 - **跨进程缓存**不存在；P0-07 引入缓存时必须把 `CONTRACT_VERSION` + `policyVersion` 一起做键。

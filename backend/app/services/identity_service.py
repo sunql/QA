@@ -40,6 +40,7 @@ from app.schemas.rbac import (
     UserUpdate,
 )
 from app.services.outbox_service import OutboxService
+from app.services.policy_version_service import bumpPolicyVersion
 
 logger = logging.getLogger(__name__)
 
@@ -163,12 +164,18 @@ class IdentityService:
             row.display_name = dto.display_name
         if "email" in provided:
             row.email = dto.email or None
+        permissionChanged = False
         if "enabled" in provided and dto.enabled is not None:
             row.enabled = dto.enabled
+            permissionChanged = True
         if "restricted_access" in provided and dto.restricted_access is not None:
             row.restricted_access = dto.restricted_access
+            permissionChanged = True
         row.updated_time = datetime.now(timezone.utc)
         await session.flush()
+        if permissionChanged:
+            # 停用/限制访问直接改变判定结果 ⇒ 同一事务内推进统一版本。
+            await bumpPolicyVersion(session, reason="user:update_access")
         await self._outbox.enqueue(
             session,
             event_type="user_updated",
@@ -192,6 +199,8 @@ class IdentityService:
         await self._delete_subject_grants(session, GrantSubjectType.USER, user_id)
         await session.delete(row)
         await session.flush()
+        # 用户消失 ⇒ 其直授/角色/组织授权全部失效 ⇒ 推进统一版本。
+        await bumpPolicyVersion(session, reason="user:delete")
         await self._outbox.enqueue(
             session,
             event_type="user_deleted",
@@ -235,6 +244,8 @@ class IdentityService:
         await session.execute(delete(UserRole).where(UserRole.user_id == user_id))
         for rid in distinct:
             session.add(UserRole(user_id=user_id, role_id=rid))
+        # 角色成员变化 ⇒ 三主体并集的 ROLE 维度变化 ⇒ 推进统一版本。
+        await bumpPolicyVersion(session, reason="user_role:set-replace")
         await self._outbox.enqueue(
             session,
             event_type="user_role_updated",
@@ -267,6 +278,8 @@ class IdentityService:
         )
         for oid in distinct:
             session.add(UserOrganization(user_id=user_id, organization_id=oid))
+        # 组织调动 ⇒ 三主体并集的 ORGANIZATION 维度变化 ⇒ 推进统一版本。
+        await bumpPolicyVersion(session, reason="user_organization:set-replace")
         await self._outbox.enqueue(
             session,
             event_type="user_org_updated",

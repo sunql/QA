@@ -294,6 +294,15 @@ class DataSourceService:
             before=before_state,
             after=_datasourceToDict(ds),
         )
+        # 可见性 / 判权口径 / 启停都是判定输入 ⇒ 同一事务内推进统一版本（P0-07）。
+        if {"visible_roles", "table_acl_asset_mode", "is_active"} & set(updates):
+            from app.services.policy_version_service import bumpPolicyVersion
+
+            await bumpPolicyVersion(
+                session,
+                datasourceIds=(ds.id,),
+                reason="data_source:update_permission_inputs",
+            )
         await session.commit()
         await session.refresh(ds)
 

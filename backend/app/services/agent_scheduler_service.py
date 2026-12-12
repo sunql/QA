@@ -447,6 +447,11 @@ class AgentSchedulerService:
         )
         try:
             try:
+                # P0-07 T05：调度启动是敏感执行 ⇒ 启动前确认权限版本权威源可用
+                # （不可用 ⇒ 受控拒绝，不跑；失败由下面的 except 记 error 日志）。
+                from app.services.sensitive_access_gate import assertAuthorityAvailable
+
+                await assertAuthorityAvailable()
                 run = await self._runtime.run(
                     session,
                     agent_code,

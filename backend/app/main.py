@@ -478,6 +478,18 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                 "采购场景 Agent 编排 profile seed 失败：对应 Agent 调 Copilot 会 409。"
                 "请在 backend/ 下手动运行 `python -m scripts.seed_procurement_agent_profiles` 后重启。"
             )
+    # P0-07：权限版本监听（跨进程缓存失效）。失败不阻塞启动 —— 降级为
+    # 「每次读权威版本」的安全模式（见 permission_cache_monitor）。
+    try:
+        from app.services.permission_cache_monitor import (
+            getPermissionCacheMonitor,
+        )
+
+        await getPermissionCacheMonitor().start()
+    except Exception:
+        logger.exception(
+            "权限版本监听启动失败：降级为每次权威读取（不影响正确性，延迟略增）"
+        )
     yield
     logger.info("关闭中，释放外部连接...")
     await shutdownCleanup()
@@ -492,6 +504,14 @@ async def shutdownCleanup() -> None:
     """
     from app.api.v1 import chat as chat_module
 
+    try:
+        from app.services.permission_cache_monitor import (
+            getPermissionCacheMonitor,
+        )
+
+        await getPermissionCacheMonitor().stop()
+    except Exception:
+        logger.exception("关闭权限版本监听失败")
     try:
         await chat_module._embeddingService.close()
     except Exception:

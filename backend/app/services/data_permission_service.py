@@ -10,9 +10,15 @@
 ``CurrentUser.roles``（code 字符串）直接当 subject_id 会命中**别人的**授权
 （越权）。
 
-缓存：进程内 ``(user_id, datasource_id)`` → 结果，TTL 60s（spec §7.3）。
-授权变更在多进程下最坏延迟 60s（设计接受，见 spec §18 挂账）；单进程可用
-``clearCache()`` 立即失效。时钟可注入，单测据此钉住过期边界。
+缓存（P0-07 改造）：进程内 ``(user_id, datasource_id)`` → 结果，**绑定策略
+版本** + 短 TTL。命中条件 = 版本未变 且 未过 TTL：
+
+- 版本来源：``permission_cache_monitor`` 的进程内已知版本（LISTEN + 1s 周期
+  核对）；监听不健康时**每次读权威库**（不信任未验证缓存，T04/T08）；
+- 版本变化 ⇒ 缓存立即失效（不依赖 TTL）⇒ 普通失效 ≤ 5s（通知/轮询兜底）；
+- 写路径 ``commitGrantWrite`` 在事务内递增版本并清本进程缓存 ⇒ 单进程立即失效；
+- 权威库不可用 ⇒ ``TableAclUnavailable``（503 受控拒绝），**绝不**用过期允许值。
+- 时钟可注入，单测据此钉住 TTL 边界。
 """
 
 from __future__ import annotations
@@ -25,6 +31,7 @@ from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.enums import GrantSubjectType
+from app.domain.exceptions import TableAclUnavailable
 from app.domain.models import (
     DataPermissionGrant,
     Role,
@@ -33,9 +40,12 @@ from app.domain.models import (
 )
 from app.models.rbac import ADMIN_ROLE_CODE
 from app.services.data_table_keys import normalizeGrantSet
+from app.services.messages_zh import MSG_TABLE_ACL_UNAVAILABLE
+from app.services.policy_version_service import readVersion
 
-#: 授权解析缓存 TTL（秒）。spec §7.3：进程内 60s，写后主动清本进程缓存。
-DEFAULT_CACHE_TTL_SECONDS: float = 60.0
+#: 授权解析缓存 TTL（秒）。**不再是 60s**：版本变化会立即失效，TTL 只是
+#: 「版本通知与周期核对都失效」时的最后一道保守上限（远小于 5s 预算）。
+DEFAULT_CACHE_TTL_SECONDS: float = 2.0
 
 
 @dataclass(frozen=True)
@@ -53,6 +63,8 @@ class EffectiveTableAccess:
 @dataclass(frozen=True)
 class _CacheEntry:
     access: EffectiveTableAccess
+    #: 写入缓存时确认的权威策略版本（``None`` ⇒ 未能确认 ⇒ 不可命中）。
+    policyVersion: int | None
     expiresAt: float
 
 
@@ -74,20 +86,71 @@ class DataPermissionService:
         self._cache.clear()
 
     async def resolveEffective(
-        self, session: AsyncSession, *, user_id: int, datasource_id: int
+        self,
+        session: AsyncSession,
+        *,
+        user_id: int,
+        datasource_id: int,
+        authoritative: bool = False,
     ) -> EffectiveTableAccess:
-        """返回用户在该数据源上的有效表权限（带 TTL 缓存）。"""
+        """返回用户在该数据源上的有效表权限（带版本绑定缓存）。
+
+        Args:
+            authoritative: ``True`` ⇒ **完全绕过缓存**，用当前会话直接读权威
+                授权（敏感操作必须用**新会话**调用本参数，避开旧事务快照）。
+        """
+        if authoritative:
+            return await self._loadEffective(
+                session, user_id=user_id, datasource_id=datasource_id
+            )
+
         now = self._clock()
+        version = await self._currentPolicyVersion(session, datasource_id=datasource_id)
         key = (user_id, datasource_id)
         cached = self._cache.get(key)
-        if cached is not None and cached.expiresAt > now:
+        if (
+            cached is not None
+            and cached.policyVersion == version
+            and cached.expiresAt > now
+        ):
             return cached.access
 
         access = await self._loadEffective(
             session, user_id=user_id, datasource_id=datasource_id
         )
-        self._cache[key] = _CacheEntry(access=access, expiresAt=now + self._ttlSeconds)
+        self._cache[key] = _CacheEntry(
+            access=access,
+            policyVersion=version,
+            expiresAt=now + self._ttlSeconds,
+        )
         return access
+
+    async def _currentPolicyVersion(
+        self, session: AsyncSession, *, datasource_id: int
+    ) -> int:
+        """当前可信的策略版本。
+
+        - 监听器健康 ⇒ 用进程内已知版本（LISTEN/周期核对已保证新鲜）；
+        - 不健康（未启动 / 掉线 / 权威库曾失败）⇒ 用传入会话直接读权威库。
+          读失败 ⇒ ``TableAclUnavailable``（503），**不**回落到过期缓存。
+        """
+        from app.services.permission_cache_monitor import (
+            getPermissionCacheMonitor,
+        )
+
+        monitor = getPermissionCacheMonitor()
+        if monitor.isHealthy():
+            known = monitor.currentVersion()
+            if known is not None:
+                return known
+        try:
+            return await readVersion(session, datasourceId=datasource_id)
+        except TableAclUnavailable:
+            raise
+        except Exception as exc:  # noqa: BLE001 - 权威库不可用 ⇒ fail-closed
+            raise TableAclUnavailable(
+                MSG_TABLE_ACL_UNAVAILABLE.format(reason="读取权限版本失败")
+            ) from exc
 
     async def _loadEffective(
         self, session: AsyncSession, *, user_id: int, datasource_id: int

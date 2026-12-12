@@ -280,6 +280,16 @@ async def _applyPlan(session, plan: Plan) -> dict[str, int]:
             )
         )
         writtenClaims += 1
+    if writtenGrants or writtenClaims:
+        # P0-07 T02：批量维护入口同样推进统一权限版本（与单条写入口一致）。
+        from app.services.policy_version_service import bumpPolicyVersion
+
+        datasourceIds = sorted({row.datasourceId for row in plan.rows})
+        await bumpPolicyVersion(
+            session,
+            datasourceIds=datasourceIds,
+            reason="asset_grant:backfill",
+        )
     await session.commit()
     return {"grants": writtenGrants, "claims": writtenClaims}
 

@@ -29,11 +29,16 @@
 ⇒ 普通 ``ON CONFLICT`` 兜不住全表授权（NULL 不参与普通唯一约束的冲突判定），
 本模块一律**先 DELETE 作用域内旧行、再 INSERT 新行**（同一事务内）。
 
-## 缓存
+## 缓存与版本（P0-07）
 
-``data_permission_service`` 的有效授权集有 60s TTL 进程内缓存。写路径成功后必须
-``getDataPermissionService().clearCache()``（见 ``commitGrantWrite``），否则撤销授权最长
-60s 才生效。缓存是**进程内**的，多进程部署下最坏仍延迟 60s（设计已接受，见 spec §18 挂账）。
+写路径在**同一事务内**调用 ``bumpPolicyVersion``（原子 +1 + 事务性 pg_notify）：
+
+- 事务回滚 ⇒ 版本不推进、通知不广播（C01）；
+- 提交成功 ⇒ 跨进程监听器收到新版本并清缓存（普通失效 ≤ 5s）；
+- ``commitGrantWrite`` 仍然提交后清**本进程**缓存 ⇒ 单进程立即失效。
+
+缓存 key 绑定策略版本（``data_permission_service``），旧版本的缓存条目不可命中，
+历史结果不会被复用。
 """
 
 from __future__ import annotations
@@ -56,6 +61,7 @@ from app.domain.models import (
 from app.services.audit_service import AuditService
 from app.services.data_permission_service import getDataPermissionService
 from app.services.data_table_keys import normalizeTableName
+from app.services.policy_version_service import bumpPolicyVersion
 from app.services.datasource_service import datasourceAuditSnapshot, ensureDatasourceActive
 from app.services.messages_zh import (
     MSG_DATA_PERM_GRANT_NOT_FOUND,
@@ -156,6 +162,12 @@ async def replaceSubjectTableGrants(
             "tables": sorted(name for name in tableNames if name is not None),
         },
     )
+    # 同一事务内递增统一版本 + 事务性 NOTIFY（回滚 ⇒ 不推进、不广播）。
+    await bumpPolicyVersion(
+        session,
+        datasourceIds=(datasourceId,),
+        reason="data_permission_grant:set-replace",
+    )
     logger.info(
         "表级授权 set-replace：subject=%s:%s ds=%s fullAccess=%s tables=%d by %s",
         subjectKind,
@@ -195,6 +207,11 @@ async def deleteGrant(
             "tableName": row.table_name,
         },
     )
+    await bumpPolicyVersion(
+        session,
+        datasourceIds=(row.datasource_id,),
+        reason="data_permission_grant:delete",
+    )
     logger.info(
         "表级授权删除：grant=%s subject=%s:%s ds=%s by %s",
         row.id,
@@ -231,6 +248,12 @@ async def setTableAclEnabled(
         actor=actor,
         before=before,
         after=datasourceAuditSnapshot(datasource),
+    )
+    # 开关本身也是判定输入 ⇒ 必须推进版本，否则其它进程仍按旧开关服务。
+    await bumpPolicyVersion(
+        session,
+        datasourceIds=(datasourceId,),
+        reason="data_source:table_acl_enabled",
     )
     logger.info("表级权限开关变更：ds=%s enabled=%s by %s", datasourceId, enabled, actor)
 

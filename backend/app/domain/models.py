@@ -1242,6 +1242,37 @@ class DataPermissionAssetClaim(Base, TimestampMixin):
         )
 
 
+class PermissionPolicyVersion(Base):
+    """统一权限策略版本（0207；P0-07 权限撤销与缓存）。
+
+    单调递增的**权威版本**，用于跨进程比较「缓存是否已过期」：
+
+    - ``scope_key='global'`` —— 统一权限版本（本批口径；分域优化另行评审）；
+    - ``scope_key='datasource:<id>'`` —— 按源版本行（为后续分域优化预留）。
+
+    版本递增发生在**调用方事务内**（``INSERT .. ON CONFLICT DO UPDATE ..
+    RETURNING``），因此事务回滚不会推进版本；``pg_notify`` 同为事务性，
+    回滚也不会广播。测试夹具 TRUNCATE 全表后种子行会消失 ⇒ 运行时代码把
+    「无行」视为版本 0，并在下一次递增时自愈插入。
+    """
+
+    __tablename__ = "permission_policy_version"
+
+    scope_key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    version: Mapped[int] = mapped_column(
+        BigInteger, nullable=False, default=0, server_default=sa_text("0")
+    )
+    updated_time: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=_utcnow,
+        server_default=sa_text("now()"),
+    )
+
+    def __repr__(self) -> str:  # pragma: no cover
+        return f"<PermissionPolicyVersion scope={self.scope_key!r} v={self.version}>"
+
+
 class PdfExportSeq(Base):
     """PDF 导出文件名的每日流水计数（0203）。
 

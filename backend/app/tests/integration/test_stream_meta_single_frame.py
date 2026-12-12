@@ -62,9 +62,27 @@ async def _seedKpiWithFeature(
     datasource_id: int,
     unit: str | None = None,
 ) -> KpiCatalog:
-    from app.domain.models import BusinessObject, FeatureDefinition
+    from app.domain.models import BusinessObject, FeatureDefinition, OntologyClass
 
-    dbSession.add(BusinessObject(code="BO_L1_STREAM", name="L1 流式测试对象"))
+    # 0133 起 `business_object.header_class_id` NOT NULL + 唯一索引
+    # （`uq_business_object_header_class`）⇒ 必须给一个**测试自有**的 header 类：
+    # 不能复用 conftest 补种的 Supplier/Receipt 等（会撞唯一索引），
+    # 也不能放宽 DB 约束。
+    headerClass = OntologyClass(
+        class_name="L1StreamHeader",
+        source_table="t_l1_stream_header",
+        created_by="test",
+    )
+    dbSession.add(headerClass)
+    await dbSession.flush()
+    dbSession.add(
+        BusinessObject(
+            code="BO_L1_STREAM",
+            name="L1 流式测试对象",
+            header_class_id=headerClass.id,
+            primary_domain_id="PROCUREMENT",
+        )
+    )
     await dbSession.flush()
     KPI_SQL = "SELECT 0.954 AS otd_rate"
     dbSession.add(

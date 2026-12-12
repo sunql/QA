@@ -20,14 +20,21 @@
   授权解析用主体表 PK，字符串可伪造且无法与 ``data_permission_grant`` 对齐。
 - ``role_codes`` 是 **角色 code 字符串**（用于 L0 ``visible_roles`` 判定与
   admin 旁路；表级授权解析仍从 DB 重新 join 角色，不信任这里）。
+- ``role_ids`` 是 **角色主键**（``roles.id``）—— 结构化资产授权的
+  ``subject_id`` 是主体表 PK，用 code 会命中别人的授权（越权）。
+- ``organization_ids`` 是 **组织主键**（``organizations.id``），同上。
 - ``datasource_id`` 是本次执行**选定**的数据源；与 adapter 自持的 id 不一致时
   守卫 fail-closed（防 ``get_adapter`` 传错 id 查错源授权集）。
+- ``application`` 是入口面标识（``chat`` / ``agent`` / ``export`` / …）——
+  P0-01 统一权限契约的一部分（审计与「应用范围」交集判定）。
+- ``username`` 是当前主体的用户名（员工号）—— 行级谓词 ``source=SELF`` 的
+  绑定值（采购员只看自己的订单）。
 """
 
 from __future__ import annotations
 
 from contextvars import ContextVar, Token
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal
 
 ScopeKind = Literal["user", "system"]
@@ -45,12 +52,22 @@ class RequestScope:
             fail-closed）。
         role_codes: 当前用户的角色 code（L0 判定与 admin 旁路用）。
         datasource_id: 本次执行选定的数据源 id（可选；用于与 adapter 交叉校验）。
+        role_ids: 当前用户的角色**主键**（结构化授权解析用）。
+        organization_ids: 当前用户的组织**主键**（结构化授权解析用）。
+        application: 入口面标识。
+        username: 当前主体的用户名（员工号；行级谓词 SELF 绑定值）。
+        trace_id: 链路追踪 id（审计用）。
     """
 
     scope_kind: ScopeKind
     user_id: int | None = None
     role_codes: tuple[str, ...] = ()
     datasource_id: int | None = None
+    role_ids: tuple[int, ...] = field(default=())
+    organization_ids: tuple[int, ...] = field(default=())
+    application: str = ""
+    username: str = ""
+    trace_id: str = ""
 
     def __post_init__(self) -> None:
         if self.scope_kind not in _VALID_SCOPE_KINDS:

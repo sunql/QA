@@ -411,14 +411,20 @@ async def getSessionDep(session: AsyncSession = Depends(getDb)) -> AsyncIterator
 
 async def getDataAccessScope(
     user: CurrentUser = Depends(getCurrentUser),
+    session: AsyncSession = Depends(getDb),
+    request: Request = None,  # type: ignore[assignment]
 ) -> AsyncIterator[None]:
     """FastAPI 依赖：把当前用户写成 ``RequestScope``（spec §7.1，执行层守卫的唯一身份源）。
 
-    - ``scope_kind`` **恒为 ``user``**：HTTP 请求绝不自动豁免为 ``system``；
+    - ``scope_kind`` **恒为 ``user"``：HTTP 请求绝不自动豁免为 ``system``；
     - ``user_id = user.dbUserId``（int）——不是 ``userId`` 字符串：表授权以
       主体表 PK 对齐，字符串可伪造且无法与 ``data_permission_grant`` 比对；
     - ``datasource_id=None``：路由层拿不到「本次执行选定的源」的通用解析，
       适配器自持的 ``datasourceId`` 才是权威（守卫按它读授权、做 L0）；
+    - ``role_ids`` / ``organization_ids``：**主体表主键**（P0-01 结构化授权
+      需要 —— 授权行的 ``subject_id`` 是 PK，用 code 会命中别人的授权）；
+    - ``application``：入口面标识（由请求路径推导，见 ``_applicationFromPath``）；
+    - ``username``：当前主体的用户名（行级谓词 SELF 绑定值）；
     - 请求结束 ``reset`` 回上一个作用域（与 ``mcp_auth`` 的 Token 范式同构）。
 
     未认证 / stub 匿名用户的 ``dbUserId`` 可能为 None：作用域**不因此降级为
@@ -430,17 +436,108 @@ async def getDataAccessScope(
     ⇒ ``Token was created in a different Context``（实测）。async 依赖与
     endpoint 同一 task ⇒ ContextVar 正确传播/还原。
     """
+    roleIds, organizationIds = await _loadSubjectIds(
+        session, user_id=user.dbUserId
+    )
     token = setScope(
         RequestScope(
             scope_kind="user",
             user_id=user.dbUserId,
             role_codes=tuple(user.roles or ()),
+            role_ids=roleIds,
+            organization_ids=organizationIds,
+            application=_applicationFromPath(request),
+            username=user.userId,
+            trace_id=_traceIdOf(request),
         )
     )
     try:
         yield
     finally:
         resetScope(token)
+
+
+async def _loadSubjectIds(
+    session: AsyncSession, *, user_id: int | None
+) -> tuple[tuple[int, ...], tuple[int, ...]]:
+    """加载主体的**角色主键**与**组织主键**（P0-01 结构化授权用）。
+
+    ⚠️ 授权行的 ``subject_id`` 是**主体表 PK**（不是 code）⇒ 用 code 去查会
+    命中别人的授权（越权）。查不到（未认证 / DB 异常）⇒ 返回空元组 ⇒ 该来源的
+    授权**不生效**（保守方向：少授权 ⇒ 拒绝，不是越权）。
+
+    ⚠️ 读失败**不抛异常**：作用域填充失败不应让整个请求 500（身份本身已由
+    ``getCurrentUser`` 解析过）；缺主体 ⇒ 资产口径下少授权 ⇒ 拒绝。
+    """
+    if user_id is None:
+        return (), ()
+    try:
+        roleIds = tuple(
+            (
+                await session.execute(
+                    select(UserRole.role_id).where(UserRole.user_id == user_id)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        organizationIds = tuple(
+            (
+                await session.execute(
+                    select(UserOrganization.organization_id).where(
+                        UserOrganization.user_id == user_id
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+    except Exception:  # noqa: BLE001 - 作用域补充信息缺失不应阻断请求
+        return (), ()
+    return roleIds, organizationIds
+
+
+#: 入口面标识 → 路径前缀（``/api/v1/chat`` ⇒ ``chat``）。
+_APPLICATION_PREFIXES: tuple[tuple[str, str], ...] = (
+    ("/api/v1/chat", "chat"),
+    ("/api/v1/agent", "agent"),
+    ("/api/v1/research", "research"),
+    ("/api/v1/procurement", "procurement"),
+    ("/api/v1/data-quality", "data_quality"),
+    ("/api/v1/datasources", "datasource"),
+    ("/api/v1/evaluation", "evaluation"),
+    ("/api/v1/sessions", "session"),
+    ("/api/v1/kpi", "kpi"),
+    ("/api/v1/features", "feature"),
+    ("/api/v1/documents", "document"),
+    ("/api/v1/ontology", "ontology"),
+    ("/api/v1/local-import", "local_import"),
+)
+
+
+def _applicationFromPath(request: Request | None) -> str:
+    """请求路径 → 入口面标识（契约必填项）。
+
+    匹配不到 ⇒ ``"unknown"``（**不**阻断判定：入口面只用于审计与「应用范围」
+    交集，不参与放行/拒绝的核心判定）。
+    """
+    if request is None:
+        return "unknown"
+    path = request.url.path
+    for prefix, application in _APPLICATION_PREFIXES:
+        if path.startswith(prefix):
+            return application
+    return "unknown"
+
+
+def _traceIdOf(request: Request | None) -> str:
+    """链路追踪 id（审计用；优先 ``X-Trace-Id`` 头，其次 FastAPI 的 request id）。"""
+    if request is None:
+        return ""
+    traceId = request.headers.get("X-Trace-Id", "").strip()
+    if traceId:
+        return traceId
+    return str(getattr(request.state, "request_id", "") or "")
 
 
 async def getAdminOnlyActor(

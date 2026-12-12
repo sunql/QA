@@ -1040,6 +1040,18 @@ class DataSource(Base, TimestampMixin):
     table_acl_enabled: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=sa.false()
     )
+    #: 表级权限的**判���口径**（0206，P0-01 统一数据权限）。
+    #:
+    #: - ``legacy``（默认）⇒ 旧裸名口径（``data_permission_grant``）——
+    #:   存量行为**逐字不变**，零回归风险；
+    #: - ``asset`` ⇒ 结构化资产键口径（``data_permission_asset_grant``）——
+    #:   区分同名的不同 owner 表，并支持行/列策略。
+    #:
+    #: 灰度：按源逐个切换（任务书 §T08）；回滚：切回 ``legacy`` 即恢复旧口径
+    #: （授权数据不动，无需发版）。
+    table_acl_asset_mode: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="legacy", server_default="legacy"
+    )
 
     __table_args__ = (
         UniqueConstraint("name", name="uq_datasource_name"),
@@ -1096,6 +1108,137 @@ class DataPermissionGrant(Base, TimestampMixin):
             f"<DataPermissionGrant id={self.id} "
             f"{self.subject_type}:{self.subject_id} ds={self.datasource_id} "
             f"table={self.table_name!r}>"
+        )
+
+
+class DataPermissionAssetGrant(Base):
+    """**结构化**资产授权（0206；P0-01 统一数据权限）。
+
+    粒度：主体 → 数据源 → **资产键**。与 ``DataPermissionGrant``（旧裸名口径）
+    并存：新口径以本表为准，旧表在迁移完成前继续生效（见
+    ``Harness/changes/2026-12-12-p001-phase-a/``）。
+
+    - ``asset_key``：规范资产键（``v1:类型:库:owner:对象名``，见
+      ``services/data_asset_key.canonicalAssetKey``）。
+      **NULL ⇒ 该主体对该数据源全表授权**（对齐旧表 ``table_name IS NULL``）。
+    - ``owner_name`` / ``object_name`` / ``object_type``：资产键的结构化分片
+      （权威值是 ``asset_key``；分片便于按 owner 直接查询与审计）。
+    - ``row_predicate``：行级谓词（``{"column","operator","values","source"}``）。
+      **只允许列名 + 绑定值**，不允许自由 SQL 片段（否则等于开 SQL 注入面）。
+    - ``allowed_columns`` / ``masked_columns``：列级策略（NULL ⇒ 不限制）。
+    """
+
+    __tablename__ = "data_permission_asset_grant"
+
+    id: Mapped[int] = mapped_column(BigIntPk, primary_key=True, autoincrement=True)
+    subject_type: Mapped[str] = mapped_column(String(16), nullable=False)
+    subject_id: Mapped[int] = mapped_column(BigIntFk, nullable=False)
+    datasource_id: Mapped[int] = mapped_column(
+        BigIntFk, ForeignKey("data_source.id", ondelete="CASCADE"), nullable=False
+    )
+    asset_key: Mapped[str | None] = mapped_column(String(320), nullable=True)
+    object_type: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="UNKNOWN", server_default="UNKNOWN"
+    )
+    owner_name: Mapped[str] = mapped_column(
+        String(128), nullable=False, default="", server_default=""
+    )
+    object_name: Mapped[str] = mapped_column(
+        String(128), nullable=False, default="", server_default=""
+    )
+    row_predicate: Mapped[dict[str, Any] | None] = mapped_column(
+        JSON().with_variant(postgresql.JSONB(), "postgresql"), nullable=True
+    )
+    allowed_columns: Mapped[list[str] | None] = mapped_column(
+        JSON().with_variant(postgresql.JSONB(), "postgresql"), nullable=True
+    )
+    masked_columns: Mapped[list[dict[str, Any]] | None] = mapped_column(
+        JSON().with_variant(postgresql.JSONB(), "postgresql"), nullable=True
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            "subject_type IN ('USER', 'ROLE', 'ORGANIZATION')",
+            name="ck_data_permission_asset_subject_type",
+        ),
+        Index("ix_data_permission_asset_ds", "datasource_id"),
+        Index(
+            "uq_data_permission_asset_scope",
+            "subject_type", "subject_id", "datasource_id", "asset_key",
+            unique=True,
+            postgresql_where=sa_text("asset_key IS NOT NULL"),
+        ),
+        Index(
+            "uq_data_permission_asset_scope_null",
+            "subject_type", "subject_id", "datasource_id",
+            unique=True,
+            postgresql_where=sa_text("asset_key IS NULL"),
+        ),
+    )
+
+    def __repr__(self) -> str:  # pragma: no cover
+        return (
+            f"<DataPermissionAssetGrant id={self.id} "
+            f"{self.subject_type}:{self.subject_id} ds={self.datasource_id} "
+            f"asset={self.asset_key!r}>"
+        )
+
+
+class DataPermissionAssetClaim(Base):
+    """**待认领**台账（0206）：旧裸名授权迁移时无法唯一消歧的行。
+
+    迁移规则（任务书 §T04）：旧裸名**唯一匹配** ⇒ 直接转成结构化授权；
+    **零匹配或多匹配** ⇒ 落本表（``reason`` = ``zero_match`` / ``multi_match``），
+    **不写入授权表** ⇒ 该授权在新口径下不放行（歧义不扩权、未映射受限对象拒绝）。
+
+    责任人认领（``status='claimed'``）后由授权写面显式补一条结构化授权。
+    """
+
+    __tablename__ = "data_permission_asset_claim"
+
+    id: Mapped[int] = mapped_column(BigIntPk, primary_key=True, autoincrement=True)
+    subject_type: Mapped[str] = mapped_column(String(16), nullable=False)
+    subject_id: Mapped[int] = mapped_column(BigIntFk, nullable=False)
+    datasource_id: Mapped[int] = mapped_column(
+        BigIntFk, ForeignKey("data_source.id", ondelete="CASCADE"), nullable=False
+    )
+    legacy_name: Mapped[str] = mapped_column(String(128), nullable=False)
+    reason: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="unknown", server_default="unknown"
+    )
+    candidates: Mapped[list[str] | None] = mapped_column(
+        JSON().with_variant(postgresql.JSONB(), "postgresql"), nullable=True
+    )
+    status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="pending", server_default="pending"
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            "subject_type IN ('USER', 'ROLE', 'ORGANIZATION')",
+            name="ck_data_permission_asset_claim_subject_type",
+        ),
+        CheckConstraint(
+            "status IN ('pending', 'claimed', 'dropped')",
+            name="ck_data_permission_asset_claim_status",
+        ),
+        Index(
+            "ix_data_permission_asset_claim_scope",
+            "datasource_id", "subject_type", "subject_id",
+        ),
+        Index(
+            "uq_data_permission_asset_claim",
+            "subject_type", "subject_id", "datasource_id", "legacy_name",
+            unique=True,
+            postgresql_where=sa_text("status = 'pending'"),
+        ),
+    )
+
+    def __repr__(self) -> str:  # pragma: no cover
+        return (
+            f"<DataPermissionAssetClaim id={self.id} "
+            f"{self.subject_type}:{self.subject_id} ds={self.datasource_id} "
+            f"legacy={self.legacy_name!r} reason={self.reason!r}>"
         )
 
 

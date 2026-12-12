@@ -1,4 +1,4 @@
-"""执行层表级数据权限守卫 —— **唯一安全边界**（spec §7）。
+"""执行层数据权限守卫 —— **唯一安全边界**（spec §7）。
 
 接线位置：``business_db_pool`` 的**两个** ``execute_read_only`` 实现体首行
 （``_SqlaAdapter`` / ``_OracleAdapter``）。69 个调用点因此零改动即被覆盖；
@@ -13,10 +13,19 @@
    a. **L0** 数据源可见性（``visible_roles``）⇒ 不可见抛 ``PermissionDeniedError``
       （403 ``DATASOURCE_ACCESS_DENIED``）；
    b. 源 ``table_acl_enabled=false`` ⇒ 只做 L0，不校验表（与上线前一致）；
-   c. true ⇒ 解析用户有效授权集（三主体并集）；
-      引用的表必须 ⊆ 授权集，否则 ``TableAccessDenied``（403，含表名）；
+   c. true ⇒ 按 ``table_acl_asset_mode`` 选口径：
+      - ``legacy``（默认）⇒ 裸名口径（``data_permission_service.resolveEffective``）；
+      - ``asset`` ⇒ 结构化资产键口径（``data_permission_resolver``）；
+   d. 引用了未授权表 ⇒ ``TableAccessDenied``（403，含表名）；
 4. 元数据库读取失败 / SQL 方言解析失败 ⇒ ``TableAclUnavailable``（503），
    **绝不静默放行**。
+
+## 两种口径的关系
+
+``legacy`` 是**存量行为的逐字复制**（默认）⇒ 新增能力零回归风险；
+``asset`` 是本包（§T04/T05）引入的结构化口径：区分同名的不同 owner 表、
+支持行/列策略。灰度按源逐个切换（``data_source.table_acl_asset_mode``），
+回滚切回 ``legacy`` 即恢复（授权数据不动，无需发版）。
 """
 
 from __future__ import annotations
@@ -35,6 +44,12 @@ from app.domain.exceptions import (
 from app.domain.models import DataSource
 from app.infrastructure.database import getSessionFactory
 from app.infrastructure.request_scope import RequestScope, currentScope
+from app.services.data_permission_contract import (
+    AccessRequest,
+    SubjectRef,
+    isAdminSubject,
+)
+from app.services.data_permission_resolver import resolveAssetDecision
 from app.services.data_permission_service import getDataPermissionService
 from app.services.data_table_keys import extractReferencedTables
 from app.services.datasource_service import assertDatasourceVisible
@@ -48,6 +63,10 @@ logger = logging.getLogger(__name__)
 
 _SYSTEM_SCOPE = "system"
 _USER_SCOPE = "user"
+
+#: 资产口径模式取值。
+ASSET_MODE_LEGACY = "legacy"
+ASSET_MODE_ASSET = "asset"
 
 
 def _scopeUser(scope: RequestScope) -> CurrentUser:
@@ -65,6 +84,25 @@ def _scopeUser(scope: RequestScope) -> CurrentUser:
 def _dialectOf(ds: DataSource) -> str:
     """``DataSource.type``（枚举或原始字符串）→ sqlglot 方言名。"""
     return str(getattr(ds.type, "value", ds.type))
+
+
+def _subjectOf(scope: RequestScope) -> SubjectRef:
+    """``RequestScope`` → 契约主体。
+
+    ⚠️ **角色 id 缺失**：``RequestScope`` 只带角色 **code**（L0 判定与 admin
+    旁路够用），而结构化授权的 ``subject_id`` 是角色**主键** ⇒ 资产口径下
+    角色授权需要主键。取不到主键 ⇒ 该来源的资产授权**不生效**（保守：
+    少授权 ⇒ 拒绝，不是越权）。角色主键由调用方（``dependencies``）填充。
+    """
+    roleIds = getattr(scope, "role_ids", ())
+    organizationIds = getattr(scope, "organization_ids", ())
+    return SubjectRef(
+        userId=scope.user_id,
+        roleCodes=frozenset(scope.role_codes),
+        roleIds=frozenset(roleIds),
+        organizationIds=frozenset(organizationIds),
+        isAdmin="admin" in scope.role_codes,
+    )
 
 
 async def assertTablesAllowed(
@@ -115,9 +153,7 @@ async def assertTablesAllowed(
     if session is None:
         await _assertWithOwnSession(scope, datasourceId=datasourceId, sql=sql)
         return
-    await _assertWithSession(
-        session, scope, datasourceId=datasourceId, sql=sql
-    )
+    await _assertWithSession(session, scope, datasourceId=datasourceId, sql=sql)
 
 
 async def _assertWithOwnSession(
@@ -173,6 +209,28 @@ async def _assertWithSession(
     if not ds.table_acl_enabled:
         return
 
+    # ③ 资产口径 vs 裸名口径
+    if _assetModeOf(ds) == ASSET_MODE_ASSET:
+        await _assertAssetMode(session, scope, ds=ds, sql=sql)
+        return
+
+    await _assertLegacyMode(session, scope, ds=ds, sql=sql)
+
+
+def _assetModeOf(ds: DataSource) -> str:
+    """数据源的判权口径（未知值 ⇒ ``legacy``，保守：存量行为不变）。"""
+    mode = (ds.table_acl_asset_mode or ASSET_MODE_LEGACY).strip().lower()
+    return mode if mode in (ASSET_MODE_LEGACY, ASSET_MODE_ASSET) else ASSET_MODE_LEGACY
+
+
+async def _assertLegacyMode(
+    session: AsyncSession,
+    scope: RequestScope,
+    *,
+    ds: DataSource,
+    sql: str,
+) -> None:
+    """裸名口径（存量行为逐字不变）。"""
     # ③ 开关开启 ⇒ fail-closed：无授权行 = 无表权限
     if scope.user_id is None:
         raise TableAclUnavailable(
@@ -182,7 +240,7 @@ async def _assertWithSession(
         )
     try:
         effective = await getDataPermissionService().resolveEffective(
-            session, user_id=scope.user_id, datasource_id=datasourceId
+            session, user_id=scope.user_id, datasource_id=ds.id
         )
     except DomainError:
         raise
@@ -204,13 +262,95 @@ async def _assertWithSession(
     logger.warning(
         "event=TABLE_ACCESS_DENIED user=%s ds=%s tables=%s",
         scope.user_id,
-        datasourceId,
+        ds.id,
         ",".join(deniedTables),
     )
     raise TableAccessDenied(
         MSG_TABLE_ACCESS_DENIED.format(
-            datasourceId=datasourceId, tables=", ".join(deniedTables)
+            datasourceId=ds.id, tables=", ".join(deniedTables)
         ),
-        datasourceId=datasourceId,
+        datasourceId=ds.id,
         tables=deniedTables,
     )
+
+
+async def _assertAssetMode(
+    session: AsyncSession,
+    scope: RequestScope,
+    *,
+    ds: DataSource,
+    sql: str,
+) -> None:
+    """结构化资产键口径（P0-01 §T03/T05）。
+
+    判定失败 ⇒ 按原因码映射：
+    - ``ERROR_METADATA_UNAVAILABLE`` ⇒ 503（受控错误，**不是** 403）——
+      系统故障必须与「无权限」区分开，否则会被误当成用户问题；
+    - 其余 ⇒ 403（``TableAccessDenied``）。
+    """
+    if scope.user_id is None:
+        raise TableAclUnavailable(
+            MSG_TABLE_ACL_UNAVAILABLE.format(
+                reason="当前身份无 dbUserId，无法解析表授权"
+            )
+        )
+
+    subject = _subjectOf(scope)
+    request = AccessRequest(
+        subject=subject,
+        application=_applicationOf(scope),
+        plannedDatasourceId=scope.datasource_id or ds.id,
+        executionDatasourceId=ds.id,
+        traceId=getattr(scope, "trace_id", "") or "",
+    )
+    try:
+        outcome = await resolveAssetDecision(
+            session,
+            request=request,
+            datasource=ds,
+            sql=sql,
+            subject=subject,
+            username=getattr(scope, "username", "") or "",
+        )
+    except DomainError:
+        raise
+    except Exception as exc:  # noqa: BLE001 - fail-closed
+        raise TableAclUnavailable(
+            MSG_TABLE_ACL_UNAVAILABLE.format(reason="资产权限判定失败")
+        ) from exc
+
+    decision = outcome.decision
+    if decision.allowed:
+        return
+
+    if decision.reasonCode == "ERROR_METADATA_UNAVAILABLE":
+        raise TableAclUnavailable(
+            MSG_TABLE_ACL_UNAVAILABLE.format(reason=decision.reasonDetail)
+        )
+
+    logger.warning(
+        "event=TABLE_ACCESS_DENIED mode=asset user=%s ds=%s reason=%s detail=%s",
+        scope.user_id,
+        ds.id,
+        decision.reasonCode,
+        decision.reasonDetail,
+    )
+    raise TableAccessDenied(
+        MSG_TABLE_ACCESS_DENIED.format(
+            datasourceId=ds.id,
+            tables=decision.reasonDetail or "未授权资产",
+        ),
+        datasourceId=ds.id,
+        tables=tuple(outcome.referencedAssets),
+    )
+
+
+def _applicationOf(scope: RequestScope) -> str:
+    """入口面标识（契约必填项）。取不到 ⇒ ``unknown``（不阻断判定）。"""
+    application = getattr(scope, "application", "") or ""
+    return application.strip() or "unknown"
+
+
+def adminBypassApplies(subject: SubjectRef) -> bool:
+    """admin 旁路判定（契约口径对外别名，供守卫与测试复用）。"""
+    return isAdminSubject(subject)

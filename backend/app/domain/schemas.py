@@ -2511,6 +2511,11 @@ class SimilarQuery(CamelModel):
     question: str = Field(..., description=MSG_SCHEMA_SIMILAR_QUESTION)
     sql: str | None = Field(default=None, description=MSG_SCHEMA_SIMILAR_SQL)
     similarity: float = Field(default=0.0, description=MSG_SCHEMA_SIMILAR_SIMILARITY)
+    # P0-08：命中来源会话 id，仅服务端用于归属过滤，**不参与序列化**
+    # （exclude=True）—— 不把内部 sessionId 暴露给 /suggest 的调用方。
+    session_id: str | None = Field(
+        default=None, exclude=True, repr=False, description="命中来源会话（服务端内部）"
+    )
 
 
 class QuerySuggestResponse(CamelModel):

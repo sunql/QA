@@ -19,7 +19,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import and_, delete, func, select
+from sqlalchemy import and_, delete, false, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.models import SessionMessage, SessionQueryState, SessionTokenUsage
@@ -58,6 +58,8 @@ class SessionHistoryService:
         limit: int = 50,
         offset: int = 0,
         channel: str = "chat",
+        viewerUserId: str | None = None,
+        viewerIsAdmin: bool = False,
     ) -> list[ChatSessionListItem]:
         """列出有消息的会话，按最后活跃时间倒序。
 
@@ -67,6 +69,10 @@ class SessionHistoryService:
         channel 取值 ``chat`` / ``doc_qa`` / ``wiki_qa``，用于按渠道隔离历史面板；
         默认 ``chat`` 保持既有聊天行为不变。controller 边界用 ``Query(pattern=...)``
         拦截非法值。
+
+        **归属（P0-08）**：非 admin 时在 WHERE 中按 ``viewerUserId`` 过滤 ——
+        过滤发生在 GROUP BY / LIMIT / OFFSET **之前**，分页与计数都基于
+        本人集合；历史无主（``user_id IS NULL``）行不进入列表。
 
         limit/offset 在 controller 边界做 1-200/0+ clamp，service 层信任入参。
         """
@@ -79,7 +85,15 @@ class SessionHistoryService:
                 func.count().label("message_count"),
             )
             .where(SessionMessage.channel == channel)
-            .group_by(SessionMessage.session_id)
+        )
+        if not viewerIsAdmin:
+            if viewerUserId is None:
+                # 无身份 ⇒ 空集（不用可被真实用户名撞上的哨兵）。
+                agg = agg.where(false())
+            else:
+                agg = agg.where(SessionMessage.user_id == viewerUserId)
+        agg = (
+            agg.group_by(SessionMessage.session_id)
             .order_by(func.max(SessionMessage.created_time).desc())
             .limit(limit)
             .offset(offset)

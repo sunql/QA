@@ -163,8 +163,9 @@ async def collectRecentQuestions(
 
     每条返回 ``{"source", "question", "askedAt", "conversationId", "linkUrl"}``。
 
-    ⚠️ **归属口径**：chat / doc_qa 取「``user_id`` 是本人 **或** ``user_id IS NULL``」
-    （存量匿名行 = 设计的「公共区」）；Copilot 严格按会话归属人隔离。
+    ⚠️ **归属口径（P0-08 收紧）**：chat / doc_qa 只取 ``user_id`` 是本人的行；
+    历史无主（NULL 归属）行不再作为「公共区」可见 —— 未知所有者不得自动
+    呈现给当前用户。Copilot 严格按会话归属人隔离。
     """
     cap = max(int(limit), 0)
     if cap == 0:

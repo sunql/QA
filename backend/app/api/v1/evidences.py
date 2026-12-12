@@ -19,6 +19,7 @@ from collections.abc import AsyncIterator
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.v1.session_guard import assertSessionOwnership
 from app.dependencies import CurrentUser, getCurrentUser, getDb
 from app.domain.wiki_schemas import (
     EvidenceListOut,
@@ -27,7 +28,6 @@ from app.domain.wiki_schemas import (
 )
 from app.services.evidence_query_service import (
     getEvidenceById,
-    getSessionOwnerUserIds,
     listEvidences,
     listEvidencesBySession,
 )
@@ -44,22 +44,19 @@ async def _evidencesSession() -> AsyncIterator[AsyncSession]:
 async def _assertSessionOwnership(
     session: AsyncSession, sessionId: str, user: CurrentUser
 ) -> None:
-    """session 归属定点校验（R2 H2）。
+    """session 归属定点校验（R2 H2，P0-08 统一到 session_guard）。
 
     - admin 放行（getAdminOnlyActor 同判据："admin" in user.roles）
-    - session 已有归属标记且不属于当前用户 → 403（detail 不回显归属者，
-      防 403 侧信道枚举归属人）
-    - 无标记（存量 NULL 行 / 全新会话）→ 放行（fail-open，wiki_qa 同语义）
+    - 历史无主 / 归属冲突 / 他人 → 403（detail 不回显归属者）
+    - 全新会话（无任何记录）→ 放行（不存在即空结果）
     - actor 由服务端 getCurrentUser 派生，不读任何客户端自报字段
     """
-    if "admin" in (user.roles or []):
-        return
-    owners = await getSessionOwnerUserIds(session, sessionId)
-    if owners and user.userId not in owners:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=MSG_EVIDENCE_SESSION_NOT_OWNED,
-        )
+    await assertSessionOwnership(
+        session,
+        sessionId,
+        user,
+        detail=MSG_EVIDENCE_SESSION_NOT_OWNED,
+    )
 
 
 # ⚠️ 路由顺序：by-session 必须先于 /{evidence_id}（wiki search endpoint 教训）

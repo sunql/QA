@@ -71,7 +71,7 @@ async def chat(
     ``session_query_state`` 里，**不校验归属就会被继承** —— 于是「拿到一个别人的
     sessionId」等于「用别人的上下文提问」。全新会话没有消息行，守卫 fail-open 放行。
     """
-    await assertSessionOwnership(session, dto.sessionId, _user)
+    await assertSessionOwnership(session, dto.sessionId, _user, claim=True)
     return await _service.processMessage(dto, session, user=_user)
 
 
@@ -96,7 +96,7 @@ async def chatStream(
     """
     # 归属守卫必须在这里（流开始之前）：进了 eventSource 就没有 HTTP 状态码可回了。
     # 与 POST /chat 同一条理由：不加守卫就能继承别人会话的追问锚点。
-    await assertSessionOwnership(session, dto.sessionId, _user)
+    await assertSessionOwnership(session, dto.sessionId, _user, claim=True)
 
     async def eventSource() -> AsyncIterator[str]:
         async for event in _service.processMessageStream(dto, session, user=_user):
@@ -122,11 +122,50 @@ async def chatStream(
     )
 
 
+async def _filterSuggestionsByOwnership(
+    suggestions: list, user: CurrentUser, session: AsyncSession
+) -> list:
+    """只保留当前用户拥有的会话命中的相似问法（P0-08 搜索面隔离）。
+
+    历史查询向量集合（Milvus）不存 user_id ⇒ 检索命中可能来自他人会话。
+    命中项在服务端带 ``session_id``（不序列化），据此回查
+    ``session_message.user_id`` 做归属过滤；无归属（历史 NULL）行同样排除，
+    不把未知所有者自动认领给当前用户。
+    """
+    from sqlalchemy import select
+
+    from app.domain.models import SessionMessage
+
+    if "admin" in (user.roles or []):
+        return suggestions
+    sessionIds = {s.session_id for s in suggestions if s.session_id}
+    if not sessionIds:
+        return []
+    owned = set(
+        (
+            await session.execute(
+                select(SessionMessage.session_id).where(
+                    SessionMessage.session_id.in_(sessionIds),
+                    SessionMessage.user_id == user.userId,
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    return [s for s in suggestions if s.session_id in owned]
+
+
 @router.post("/suggest", response_model=QuerySuggestResponse)
-async def suggestQueries(dto: QuerySuggestRequest) -> QuerySuggestResponse:
+async def suggestQueries(
+    dto: QuerySuggestRequest,
+    _user: CurrentUser = Depends(getCurrentUser),
+    session: AsyncSession = Depends(getDb),
+) -> QuerySuggestResponse:
     """基于历史查询向量检索相似问法（供前端输入联想/推荐）。
 
     推荐功能属锦上添花：检索失败时记录日志并返回空建议，避免前端报错。
+    P0-08：命中按会话归属过滤（只返回本人会话里的历史问法，admin 除外）。
     """
     try:
         suggestions = await _embeddingService.searchSimilarQueries(
@@ -135,6 +174,7 @@ async def suggestQueries(dto: QuerySuggestRequest) -> QuerySuggestResponse:
     except DomainError as exc:
         logger.warning("相似问法检索失败，返回空建议: %s", exc.message)
         suggestions = []
+    suggestions = await _filterSuggestionsByOwnership(suggestions, _user, session)
     return QuerySuggestResponse(suggestions=suggestions)
 
 
@@ -191,7 +231,7 @@ async def resumeMultiStep(
     run = await multi_step_persistence.loadRun(session, runId)
     if run is None:
         raise NotFoundError(f"multi-step run {runId} 不存在")
-    await assertSessionOwnership(session, str(run.session_id), _user)
+    await assertSessionOwnership(session, str(run.session_id), _user, claim=True)
 
     if run.datasource_id is None:
         # ChatRequest.datasourceId 是必填 int；缺了它只能 500，不如显式 409。

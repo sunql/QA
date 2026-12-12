@@ -11,7 +11,7 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import and_, func, select
+from sqlalchemy import and_, false, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.models import SessionMessage, SessionTokenUsage
@@ -156,11 +156,20 @@ class TokenUsageService:
             by_model=byModel,
         )
 
-    async def listSessions(self, session: AsyncSession) -> list[SessionListItem]:
-        """列出所有有 Token 流水的会话（聚合统计 + 最近活动），按最近活动降序。
+    async def listSessions(
+        self,
+        session: AsyncSession,
+        *,
+        viewerUserId: str | None = None,
+        viewerIsAdmin: bool = False,
+    ) -> list[SessionListItem]:
+        """列出有 Token 流水的会话（聚合统计 + 最近活动），按最近活动降序。
 
         lastQuestion 取该会话最近一条 user 消息内容预览（无消息则为 None），
         经一次性批量查询避免 N+1。
+
+        **归属（P0-08）**：非 admin 时以 ``session_message.user_id`` 子查询先收敛
+        会话集合 —— 过滤在聚合/排序之前，不先取全量再裁剪；历史无主会话不出现。
         """
         agg = (
             select(
@@ -171,7 +180,17 @@ class TokenUsageService:
                 func.min(SessionTokenUsage.request_time).label("first_request_time"),
                 func.max(SessionTokenUsage.request_time).label("last_request_time"),
             )
-            .group_by(SessionTokenUsage.session_id)
+        )
+        if not viewerIsAdmin:
+            if viewerUserId is None:
+                agg = agg.where(false())
+            else:
+                ownedSessions = select(SessionMessage.session_id).where(
+                    SessionMessage.user_id == viewerUserId
+                )
+                agg = agg.where(SessionTokenUsage.session_id.in_(ownedSessions))
+        agg = (
+            agg.group_by(SessionTokenUsage.session_id)
             .order_by(func.max(SessionTokenUsage.request_time).desc())
         )
         agg_rows = (await session.execute(agg)).all()

@@ -1382,26 +1382,15 @@ async def wikiChat(
     """
     from collections.abc import AsyncIterator
 
+    from app.api.v1.session_guard import assertSessionOwnership
     from app.domain.exceptions import DomainError
-    from app.domain.models import SessionMessage
-    from app.services.messages_zh import MSG_SESSION_NOT_OWNED
     from app.services.model_config_service import ModelConfigService
     from app.services.stream_events import EVENT_ERROR, StreamEvent
     from app.services.wiki_qa_service import WikiQaService
 
-    # ownership 守卫：session 已有 wiki_qa 消息但 user_id 不匹配 → 422
-    # （新 session 无行 → 放行；照 documents.py docQa 同模式）
-    stmt = (
-        select(SessionMessage.user_id)
-        .where(
-            SessionMessage.session_id == dto.session_id,
-            SessionMessage.channel == "wiki_qa",
-        )
-        .limit(1)
-    )
-    existing_user_id = (await db.execute(stmt)).scalar()
-    if existing_user_id is not None and existing_user_id != _user.userId:
-        raise HTTPException(status_code=422, detail=MSG_SESSION_NOT_OWNED)
+    # ownership 守卫（P0-08 统一口径）：历史无主 / 冲突 / 他人 → 422；
+    # 全新会话由服务端原子认领后才能写入。守卫在加载模型与启动流之前执行。
+    await assertSessionOwnership(db, dto.session_id, _user, claim=True, statusCode=422)
 
     configs = await ModelConfigService().list(db, activeOnly=True)
     svc = WikiQaService()

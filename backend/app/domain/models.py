@@ -220,6 +220,9 @@ __all__ = [
     "SessionMessage",
     "SchemaCache",
     "SessionQueryState",
+    "SessionOwnership",
+    "SessionOwnershipBackfillBatch",
+    "SessionOwnershipBackfillItem",
     "DataQualityRule",
     "DataQualityScore",
     "FeatureRule",
@@ -1331,6 +1334,145 @@ class SessionQueryState(Base, TimestampMixin):
         return f"<SessionQueryState session={self.session_id} turn={self.turn_count}>"
 
 
+class SessionOwnership(Base, TimestampMixin):
+    """会话归属登记表（P0-08，0205 迁移）。
+
+    会话归属的**显式登记**，与 ``session_message.user_id`` 互补：
+    - 新会话由写入口原子认领（``INSERT .. ON CONFLICT DO NOTHING``），
+      并发访问同一 sessionId 只会产生一个归属；
+    - 存量历史会话由回填批次登记（``source='backfill'``），支持按批次回退；
+    - 公共示例副本 ``is_public=True``：独立 sessionId + 脱敏内容，不共享原件。
+
+    ``change_version``：每次归属变更 +1。回填/回退都以「读取时的版本 =
+    回退时的版本」作为条件更新依据，期间发生过人工修订的行不会被覆盖。
+
+    读侧优先级：登记表 > ``session_message.user_id`` 并集。二者冲突时按
+    归属冲突拒绝（详见 ``session_ownership_service``）。
+    """
+
+    __tablename__ = "session_ownership"
+
+    session_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    #: claim（写入口认领）/ backfill（批次回填）/ public（公共示例副本）
+    source: Mapped[str] = mapped_column(
+        String(16), nullable=False, server_default="claim"
+    )
+    is_public: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=sa.text("false")
+    )
+    change_version: Mapped[int] = mapped_column(
+        BigInteger, nullable=False, server_default="1"
+    )
+
+    __table_args__ = (
+        Index("ix_session_ownership_user", "user_id"),
+        CheckConstraint(
+            "source IN ('claim','backfill','public')",
+            name="ck_session_ownership_source",
+        ),
+    )
+
+    def __repr__(self) -> str:  # pragma: no cover
+        return (
+            f"<SessionOwnership session={self.session_id} "
+            f"user={self.user_id} source={self.source} public={self.is_public}>"
+        )
+
+
+class SessionOwnershipBackfillBatch(Base):
+    """归属回填批次台账（P0-08 T04/T08）。
+
+    一行 = 一次 dry-run / apply / rollback 运行。``counts`` 记互斥分类计数
+    （personal / organization / public / unknown / conflict）与写入结果。
+    """
+
+    __tablename__ = "session_ownership_backfill_batch"
+
+    id: Mapped[int] = mapped_column(BigIntPk, primary_key=True, autoincrement=True)
+    batch_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    #: dry_run / apply / rollback
+    mode: Mapped[str] = mapped_column(String(16), nullable=False)
+    operator: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    started_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow
+    )
+    finished_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    counts: Mapped[dict[str, Any]] = mapped_column(
+        postgresql.JSONB, nullable=False, server_default=sa.text("'{}'::jsonb")
+    )
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_time: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "batch_id", name="uq_session_ownership_backfill_batch"
+        ),
+        CheckConstraint(
+            "mode IN ('dry_run','apply','rollback')",
+            name="ck_session_ownership_backfill_mode",
+        ),
+    )
+
+    def __repr__(self) -> str:  # pragma: no cover
+        return f"<SessionOwnershipBackfillBatch {self.batch_id} mode={self.mode}>"
+
+
+class SessionOwnershipBackfillItem(Base):
+    """归属回填逐会话明细（P0-08 T04/T08）。
+
+    ``previous_user_id`` / ``change_version_before`` 是**回退依据**；
+    ``assigned_user_id`` / ``change_version_after`` 是本次写入结果。
+    回退时若登记表当前版本 ≠ ``change_version_after`` ⇒ 期间被人工修订，
+    该行标 ``status='conflict'`` 留复核，不覆盖。
+    """
+
+    __tablename__ = "session_ownership_backfill_item"
+
+    id: Mapped[int] = mapped_column(BigIntPk, primary_key=True, autoincrement=True)
+    batch_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    session_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    classification: Mapped[str] = mapped_column(String(16), nullable=False)
+    previous_user_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    assigned_user_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    audit_reference: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    change_version_before: Mapped[int | None] = mapped_column(
+        BigInteger, nullable=True
+    )
+    change_version_after: Mapped[int | None] = mapped_column(
+        BigInteger, nullable=True
+    )
+    #: applied / skipped / reverted / conflict
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    applied_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "batch_id",
+            "session_id",
+            name="uq_session_ownership_backfill_item_batch_session",
+        ),
+        Index("ix_session_ownership_backfill_item_batch", "batch_id"),
+        Index("ix_session_ownership_backfill_item_session", "session_id"),
+        CheckConstraint(
+            "classification IN ('personal','organization','public','unknown','conflict')",
+            name="ck_session_ownership_backfill_classification",
+        ),
+    )
+
+    def __repr__(self) -> str:  # pragma: no cover
+        return (
+            f"<SessionOwnershipBackfillItem {self.batch_id}/{self.session_id} "
+            f"{self.classification}/{self.status}>"
+        )
+
+
 class TermDictionary(Base, TimestampMixin):
     """NL2SQL 术语字典表：用户习惯用语到本体概念的可编辑映射。
 
@@ -1773,7 +1915,7 @@ class AuditLog(Base):
             "'auth.password_changed','user.password_reset',"
             "'APPROVE','REJECT','COMPENSATE','WORKFLOW_SUBMIT',"
             "'WORKFLOW_APPROVAL_REQUESTED','WORKFLOW_TIMEOUT',"
-            "'WORKFLOW_CANCEL')",
+            "'WORKFLOW_CANCEL','SESSION_ACCESS')",
             name="ck_audit_log_action",
         ),
         # DB 实际是 (entity_type, entity_id, created_at DESC) / (actor, created_at DESC)

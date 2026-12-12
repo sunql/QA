@@ -38,12 +38,20 @@ CI run `48801447974` 的 80 条 integration 失败 + 20 条 unit shard3 失败**
 | 已被前几批提交修掉 | 60 | 本地复跑全绿 |
 | **第二轮「陈旧夹具」根因 S6–S12** | 13 | `e3b4448e` + `effaac08` |
 | **第三轮 CI run 剩余 5 条** | 5 | `effaac08` |
-| **第四轮 unit shard3 14 条**（1 真缺陷 + 2 守卫误报 + 6 陈旧期望 + 5 修正） | 14 | `5a44517f` |
+| **第四轮 unit shard3 14 条**（1 DTO 健壮性 + 2 守卫误报 + 6 陈旧期望 + 5 修正） | 14 | `5a44517f` |
 | **absolute 模式判据零覆盖** | — | `ad3c69c0` |
 
-## 2. 找到的真产品缺陷（1 个）
+## 2. 唯一的生产代码改动：DTO 健壮性（1 个）
 
 **`DataSourceRead.table_acl_enabled` 收到 `None` ⇒ pydantic `bool_type` ⇒ 500。**
+
+⚠️ **可达性更正（2026-12-12 代码评审）**：这条**不是生产路径上的 500** ——
+`None` 只可能来自**尚未 flush 的内存 `DataSource` 实例**（SQLAlchemy 的列默认值
+在 flush 时才落到实例上）。生产的唯一构造路径
+（`datasource_service.create`）在 `session.flush()` 之后才返回，且该列
+`NOT NULL` ⇒ **生产永远读不到 `None`**。
+⇒ 准确的说法是：**测试夹具层的 DTO 校验错**（修好了 2 条 unit 红）+ 一处
+防御性加固，不是「生产 500」。
 
 - **根因**：SQLAlchemy 的列默认值在 **flush 时**才落到实例上 ⇒ 未 flush 的内存
   `DataSource` 实例该属性是 `None`；而 pydantic 的 `Field(default=False)` 只在属性
@@ -108,7 +116,8 @@ CI run `48801447974` 的 80 条 integration 失败 + 20 条 unit shard3 失败**
 ## 7. 与发版的关系（T6）
 
 本批**不涉及发版**（只改测试与 CI 判据，无生产代码行为变更 —— 唯一的生产改动是
-`DataSourceRead` 的 None 容错，属修复 500）。最近三次发版 runbook（不重做演练）：
+`DataSourceRead` 的 None 容错 —— **唯一的生产代码改动**；属 DTO 健壮性加固
+（可达性见 §2 的更正：生产路径读不到 `None`）。最近三次发版 runbook（不重做演练）：
 
 | 发版 | runbook | 与本批的关系 |
 |---|---|---|

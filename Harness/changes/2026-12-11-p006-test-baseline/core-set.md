@@ -391,3 +391,21 @@ gate_title=净新增 0 ⇒ 可合并（含 28 条已知抖动豁免）
 | 判据本身 | ✘ 相对基线不新增（基线会漂移 + cancelled 空洞） | ✔ absolute（核心集合零红） |
 
 ⇒ **「一次推完 + 给足上限 + 切 absolute」三者缺一不可。**
+
+## 12. 代码评审发现的门牙缺口（2026-12-12，评审后补）
+
+评审（`code-reviewer`，8 个提交）结论：**0 CRITICAL / 1 HIGH / 4 MEDIUM / 2 LOW**。
+生产改动本身**判定为正确且安全**（独立核实了 0201 迁移的 `NOT NULL DEFAULT false`、
+逐个核对了 5 个 ACL 判定点都直接读 ORM 属性而非走 DTO ⇒ fail-closed 未被削弱）。
+
+但发现了三处「门牙缺口」——本批自己新增的守卫/判据**自己没被保护**：
+
+| 缺口 | 风险 | 修法 |
+|---|---|---|
+| **HIGH**：`test_check_core_test_set_absolute.py` **既不在 CI 相关面、也不在 CODEOWNERS** | 它是 absolute 模式**唯一**的覆盖证明；软化它的断言 ⇒ absolute 变成没接线的开关，且**没人复核**（CI 相关面不报 exit 6 + CODEOWNERS 无条目） | 重命名为 `test_ci_check_core_test_set_absolute.py`（同时命中 `^backend/app/tests/(?:.*/)?test_ci_.*\.py$` 与 CODEOWNERS 约定）+ 补 CODEOWNERS 条目 |
+| **MEDIUM**：AST 版 sqlite 守卫**比它替换掉的 grep 守卫窄** | 漏掉：关键字实参（`create_engine(url=…)`）、DSN 存在变量里（`SQLITE_URL = "sqlite://…"`）、f-string、`sqlalchemy.orm.Session`、`sessionmaker(bind=…)` | 扫 `node.keywords` + 扫「被赋成 sqlite DSN 的变量名」+ f-string 静态片段 + `Session` 进工厂名模式；并把这 6 种形态补进变异反证用例 |
+| **MEDIUM**：新的表级守卫会被**其它套件在共享库里建的临时表**误伤 | 本地 unit 与 integration 共用 `qa_metadata_test` ⇒ `bpsupplier` 等表会被当成「迁移建了表却没建 ORM 模型」 | 判据收紧为「**有主键的表**」（本仓约定：迁移建的表都有 `id … PRIMARY KEY`；测试自建的临时表没有）⇒ 仍覆盖真实漂移（变异反证：造一张带 PK 的表 ⇒ 转红），且不再误伤测试临时表 |
+
+⇒ **元教训**：**新增守卫时，守卫自己也要进「CI 相关面」+ CODEOWNERS**
+（本批自己就违反了它引用的纪律：`ci_surface.py` 的注释写着「改守卫 = 解除守卫
+⇒ 守卫用例本身必须在 CI 相关面里」）。

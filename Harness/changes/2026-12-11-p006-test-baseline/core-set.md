@@ -405,6 +405,8 @@ gate_title=净新增 0 ⇒ 可合并（含 28 条已知抖动豁免）
 | **HIGH**：`test_check_core_test_set_absolute.py` **既不在 CI 相关面、也不在 CODEOWNERS** | 它是 absolute 模式**唯一**的覆盖证明；软化它的断言 ⇒ absolute 变成没接线的开关，且**没人复核**（CI 相关面不报 exit 6 + CODEOWNERS 无条目） | 重命名为 `test_ci_check_core_test_set_absolute.py`（同时命中 `^backend/app/tests/(?:.*/)?test_ci_.*\.py$` 与 CODEOWNERS 约定）+ 补 CODEOWNERS 条目 |
 | **MEDIUM**：AST 版 sqlite 守卫**比它替换掉的 grep 守卫窄** | 漏掉：关键字实参（`create_engine(url=…)`）、DSN 存在变量里（`SQLITE_URL = "sqlite://…"`）、f-string、`sqlalchemy.orm.Session`、`sessionmaker(bind=…)` | 扫 `node.keywords` + 扫「被赋成 sqlite DSN 的变量名」+ f-string 静态片段 + `Session` 进工厂名模式；并把这 6 种形态补进变异反证用例 |
 | **MEDIUM**：新的表级守卫会被**其它套件在共享库里建的临时表**误伤 | 本地 unit 与 integration 共用 `qa_metadata_test` ⇒ `bpsupplier` 等表会被当成「迁移建了表却没建 ORM 模型」 | 判据收紧为「**有主键的表**」（本仓约定：迁移建的表都有 `id … PRIMARY KEY`；测试自建的临时表没有）⇒ 仍覆盖真实漂移（变异反证：造一张带 PK 的表 ⇒ 转红），且不再误伤测试临时表 |
+| **MEDIUM**（评审补充）：表级豁免名册是「裸集合」 | 来源迁移被删除/改名后豁免**静默存活** ⇒ 那张表从此没人看着 | 每条豁免绑定到来源迁移（`_MIGRATION_LOCAL_TABLE_SOURCES`）+ 断言「来源迁移仍在仓内」（变异反证已实测：指向不存在的迁移 ⇒ 转红） |
+| **MEDIUM**（评审补充）：`test_no_sqlite_fallback` / `test_orm_check_constraints` 两个**既有的**承担闸门牙齿的守卫用例**也不在授权面里** | 它们的命名早于「守卫用例一律 `test_ci_` 前缀」的约定 ⇒ 改软它们 = 解除守卫且没人复核 | 用**显式路径**钉进 CI 相关面 + CODEOWNERS（**不改名** —— 大量历史文档引用了这两个文件名，改名会让引用失效） |
 
 ⇒ **元教训**：**新增守卫时，守卫自己也要进「CI 相关面」+ CODEOWNERS**
 （本批自己就违反了它引用的纪律：`ci_surface.py` 的注释写着「改守卫 = 解除守卫

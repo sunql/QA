@@ -514,3 +514,37 @@ backend / document-worker 也在写同一个 Milvus）⇒ 环境原因，非本�
 
 ⇒ **本地全量 integration 不是可靠信号**（CI 每分片独占一个 Milvus ⇒ 无争用）；
 本批的验证依据是「改动文件逐个定向跑 + unit shard3 全量 2864 passed」。
+
+## 12. 本地全量跑法的两条硬纪律（2026-12-12 补充）
+
+本轮跑核心 34 套件时连续踩了两次同一类坑，**都是自己制造的**：
+
+### 12.1 同一测试库不能并发跑（PG 死锁 / 夹具挂死）
+
+第一次：core-34（用 `qa_metadata_test_unit14`）跑着时，我又起了 unit 复验
+（**同一个库**）⇒ 两个进程的 `_truncateAll` 互相等 ⇒ 表现为「某个 async 夹具
+在 setup 里挂死 >5 分钟」⇒ faulthandler 打印栈。
+
+第二次：core-34 自己跑时与 unit 复验撞上。
+
+⇒ **一个测试库一次只跑一个 pytest 进程**；要并行就用**不同的库**
+（本仓已有 `qa_metadata_test_p006s0..3` 这类分片库）。
+
+### 12.2 「夹具里挂死」不等于「被测代码有 bug」
+
+栈显示挂在 `pytest_asyncio` 的 `_async_fixture_wrapper`（**夹具 setup**），
+而不是测试函数体 ⇒ 首判是「环境/并发问题」，不是产品缺陷。
+判别动作：**把该文件单独跑一遍**——`test_agent_tool_acl.py` 单独跑
+**30 passed / 22 秒** ⇒ 证明被测代码没问题，是并发/环境问题。
+
+⇒ 与 §7.8 同一条纪律的延伸：**先确认「这条用例在干净环境里能跑」，
+再讨论它红不红。**
+
+### 12.3 本地全量的第二重环境墙：与本地栈共用 Milvus
+
+§11.5 已记：本地全量 integration 在 60% 卡住（`test_milvus_document_fields.py`，
+同一文件单独跑 103 秒全绿）⇒ 与本地栈（backend / document-worker 也在写同一个
+Milvus）的 flush 配额争用。
+
+⇒ **本地全量 integration 不可作为门禁证据**；CI 每分片独占一个 Milvus ⇒ 无争用。
+本批的验证依据：改动文件定向跑 + unit shard3 全量 + CI 全量。

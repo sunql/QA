@@ -239,6 +239,26 @@ def _dto(question: str):
     return ChatRequest(sessionId="s1", question=question, datasourceId=1)
 
 
+async def _seedDatasourceRow(dbSession) -> None:
+    """预置 id=1 的数据源行（与 ``_datasource()`` 同 id）。
+
+    P0-07 起流式链路在发送前做**权威**权限复核（直接用 DB 会话读数据源行，
+    不享缓存宽限）。本文件的 service 注入的是**假数据源服务**，DB 里没有对应
+    行 ⇒ 复核按 fail-closed 拒绝（数据源不存在）。生产里数据源必然存在，
+    这里补一行让用例跑到它真正要验的多步/全局过滤逻辑上。
+    """
+    if await dbSession.get(DataSource, 1) is not None:
+        return
+    dbSession.add(
+        DataSource(
+            id=1, name="ZJTH", type=DataSourceType.ORACLE,
+            host="h", port=1521, database_name="svc",
+            username="u", password_encrypted="cipher",
+        )
+    )
+    await dbSession.commit()
+
+
 def _build_service(llm):
     adapter = _FakeAdapter([{"SUPPLIER_CODE": "S0", "QTY": Decimal(100)}])
     tokenUsage = _FakeTokenUsage()
@@ -348,6 +368,7 @@ class TestMultistepGlobalFilterStreaming:
         """
         llm = _GlobalFilterLlm()
         service, _, _, _ = _build_service(llm)
+        await _seedDatasourceRow(dbSession)
         # F1：预置行必须带 scope —— 生产路径每个写入点都带，`classifyAndRecall`
         # 按 (user, datasource, session) 过滤；不带 datasource_id 的遗留行读不到了
         # （此前这条用例是**靠这行没带 scope 才走对分支**的，即因错误原因而绿）。
@@ -417,6 +438,7 @@ class TestMultistepGlobalFilterCascadeFallback:
         """流式 C 兜底：与非流式同口径注入（对称缺口的两侧各一例）。"""
         llm = _CFallbackLlm()
         service, _, tokenUsage, _ = _build_service(llm)
+        await _seedDatasourceRow(dbSession)
         # F1：同上，预置行须带 datasource scope，否则读不到「上一轮多步」的状态
         await service._saveQueryState(
             dbSession, "s1",

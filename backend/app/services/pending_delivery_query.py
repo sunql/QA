@@ -652,17 +652,32 @@ async def _loadPendingDeliveryData(
     from app.services.policy_version_service import readVersion
 
     # 权威版本读取失败 ⇒ 抛错（fail-closed），不读旧版本缓存。
-    policyVersion = await readVersion(session, datasourceId=datasourceId)
-    cacheKey = _pendingCacheKey(
-        datasourceId=datasourceId,
-        monthsBack=monthsBack,
-        filters=filters,
-        minOverdueDays=minOverdueDays,
-        limit=limit,
-        today=today,
-        policyVersion=policyVersion,
+    #
+    # ⚠️ ``session is None``（工具被无会话场景调用，例如纯函数式单测）：
+    # 拿不到权威版本就**不能给结果打版本标记** ⇒ 既不读缓存也不写缓存
+    # （``cacheKey=None``），本次直接查库。
+    # 这样做是安全的：执行边界（``execute_read_only`` 首行）本身**每次**都从
+    # 权威授权行复核（P0-07 T05，不享缓存宽限）⇒ 无缓存只是少一层性能优化，
+    # 不会放过已撤销的权限。反过来「把版本当 0 继续用缓存」才是 fail-open。
+    policyVersion = (
+        await readVersion(session, datasourceId=datasourceId)
+        if session is not None
+        else None
     )
-    hit = _PENDING_RESULT_CACHE.get(cacheKey)
+    cacheKey = (
+        _pendingCacheKey(
+            datasourceId=datasourceId,
+            monthsBack=monthsBack,
+            filters=filters,
+            minOverdueDays=minOverdueDays,
+            limit=limit,
+            today=today,
+            policyVersion=policyVersion,
+        )
+        if policyVersion is not None
+        else None
+    )
+    hit = _PENDING_RESULT_CACHE.get(cacheKey) if cacheKey is not None else None
     now = datetime.now()
     if hit is not None and hit[0] > now.timestamp():
         return hit[1]
@@ -676,7 +691,11 @@ async def _loadPendingDeliveryData(
         limit=limit,
     )
     data = await _assemblePendingData(session, summaryRows, supplierRows, lineRows)
-    _PENDING_RESULT_CACHE[cacheKey] = (_cacheTtlSeconds(now) + now.timestamp(), data)
+    if cacheKey is not None:
+        _PENDING_RESULT_CACHE[cacheKey] = (
+            _cacheTtlSeconds(now) + now.timestamp(),
+            data,
+        )
     return data
 
 

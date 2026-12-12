@@ -812,6 +812,19 @@ async def _fakeMdmNames(session, *, entityType, codes):
     return {"502447700001": "不锈钢板SUS304"}
 
 
+class _FakePolicySession:
+    """最小会话桩：只回答「权威权限版本」查询（P0-07 起结果缓存绑定版本）。
+
+    返回 ``scalar_one_or_none() -> None`` ⇒ 版本 0（无行）。
+    ⚠️ 不能再用 ``session=None`` 调 handler：无会话时拿不到权威版本 ⇒ 按
+    fail-closed **既不给结果打版本标记也不缓存**（见 ``_loadPendingDeliveryData``
+    的注释），本文件测的「同日命中缓存」就无从验证。
+    """
+
+    async def execute(self, *_args, **_kwargs):
+        return SimpleNamespace(scalar_one_or_none=lambda: None)
+
+
 class _PendingFakeAdapter:
     def __init__(self, captured: list[str]):
         self.captured = captured
@@ -853,7 +866,7 @@ async def test_pending_delivery_handler_shapes_result(monkeypatch) -> None:
     mod._PENDING_RESULT_CACHE.clear()
 
     result = await mod.pendingDeliveryHandler(
-        None, {"monthsBack": 12}, SimpleNamespace()
+        _FakePolicySession(), {"monthsBack": 12}, SimpleNamespace()
     )
     assert len(captured) == 3, "汇总 + 按供应商 + TOP 行，三段只读 SQL"
     assert result.data["datasourceId"] == 1, "数据源固定 THBI（绑定解析）"
@@ -903,7 +916,9 @@ async def test_pending_delivery_material_name_resolved_via_mdm(monkeypatch) -> N
     mod._PENDING_RESULT_CACHE.clear()
 
     await mod.pendingDeliveryHandler(
-        None, {"monthsBack": 12, "materialKeys": ["不锈钢板"]}, SimpleNamespace()
+        _FakePolicySession(),
+        {"monthsBack": 12, "materialKeys": ["不锈钢板"]},
+        SimpleNamespace(),
     )
     lines_sql = next(sql for sql in captured if "ORDER BY OPEN_QTY DESC" in sql.upper())
     assert "O.ITEM_CODE IN ('AJE0000781')" in lines_sql, "MDM 解析出的编码必须进 IN"
@@ -929,13 +944,19 @@ async def test_pending_delivery_same_day_cache(monkeypatch) -> None:
     )
     mod._PENDING_RESULT_CACHE.clear()
 
-    await mod.pendingDeliveryHandler(None, {"monthsBack": 12}, SimpleNamespace())
+    await mod.pendingDeliveryHandler(
+        _FakePolicySession(), {"monthsBack": 12}, SimpleNamespace()
+    )
     first = calls["count"]
     # 同参数二次调用 ⇒ 命中缓存，不再查库
-    await mod.pendingDeliveryHandler(None, {"monthsBack": 12}, SimpleNamespace())
+    await mod.pendingDeliveryHandler(
+        _FakePolicySession(), {"monthsBack": 12}, SimpleNamespace()
+    )
     assert calls["count"] == first, "同参数同日应命中缓存"
     # 换参数 ⇒ 重新查询
-    await mod.pendingDeliveryHandler(None, {"monthsBack": 6}, SimpleNamespace())
+    await mod.pendingDeliveryHandler(
+        _FakePolicySession(), {"monthsBack": 6}, SimpleNamespace()
+    )
     assert calls["count"] > first
     mod._PENDING_RESULT_CACHE.clear()
 

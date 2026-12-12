@@ -640,3 +640,38 @@ docs 轮（`48920338932`）的 `integration shard 2` 跑了 **79 分钟**（上�
 
 ⚠️ 代价：那一轮的结论作废（白跑），且新 run 仍可能遇到同样的慢 runner。
 ⇒ 根治仍是 §13.2 的「让 unit/integration 套件变快」。
+
+## 14. 统计口径的坑：`ERROR` ≠ `FAILED`（2026-12-12）
+
+**现象**：连续两轮我用 `grep "FAILED app/tests"` 统计失败面 ⇒ 得出「基线与本轮
+完全一致、零真红」的结论。**但那是统计漏了。**
+
+`test_chat_stream_l1_l4.py` 的 2 条**夹具 setup ERROR**
+（`business_object.header_class_id` NOT NULL，0133 schema 演进）在失败集合里
+表现为 **`ERROR`** 而非 `FAILED` ⇒ 只匹配 `FAILED` 的统计**整个漏掉**。
+
+⇒ 用 `FAILED|ERROR` 重算：
+
+| run | FAILED\|ERROR 总数 |
+|---|---|
+| `48914631671`（基线） | 37 |
+| `48928114693` | 37 |
+
+⇒ 集合**完全一致**（净新增 0、净丢失 0）⇒ 那 2 条**不是新红**，但它们让**那两个
+用例什么都没验**（在夹具里就 ERROR 了）。
+
+⇒ **教训**：
+1. **失败面统计必须同时匹配 `FAILED` 与 `ERROR`** —— 夹具 setup 失败是「用例
+   什么都没跑」，比断言失败更隐蔽（它不进 `FAILED` 列表）。
+2. **分片归属要用 CI 的真实算法**：本地 `app/utils/ci_shard.py` 是**路径哈希**，
+   而 CI 的 **integration 分片是 `find | sort` + 下标 mod N**
+   （`ci.yml` 里内联的 bash，只有 **unit** 用 `ci_shard`）⇒ **两者算法不同**，
+   本地算出的分片与 CI 实际归属对不上。⚠️ 且 index-mod-N 意味着
+   **新增/删除/改名任何 integration 文件都会让其后所有文件轮转一位** ⇒
+   两个用**同一个 BO code** 的文件可能因此落进同一分片（同库）⇒ 主键撞车。
+   （`test_chat_stream_l1_l4.py` 与 `test_stream_meta_single_frame.py` 就是
+   这么撞的 —— 已用各自的 BO code 断掉这颗雷。）
+
+⇒ 配套动作：新增 `test_ci_test_fixture_schema_contract.py`（AST 扫全部
+`BusinessObject(...)` ⇒ 缺 `header_class_id` 即报错），把这类「schema 演进 ⇒
+陈旧夹具」从「靠人翻日志」变成「机器拦」。

@@ -145,28 +145,3 @@ async def claimSessionOwnership(
             # 走一次完整重读，而不是在这里猜测归属）。
             raise RuntimeError(f"会话归属登记失败: {sessionId}")
         return row.user_id
-
-
-async def registerExistingMessageOwners(
-    session: AsyncSession, sessionId: str, userId: str
-) -> None:
-    """把已有 ``session_message.user_id`` 明确归属的会话登记进登记表。
-
-    仅当登记表无行、且消息行归属**唯一**时调用；用于新会话首次写入后补登记，
-    让后续回填/回退有稳定的版本锚点。幂等：ON CONFLICT DO NOTHING。
-    """
-    factory = getSessionFactory()
-    async with factory() as ownSession:
-        stmt = (
-            pg_insert(SessionOwnership)
-            .values(
-                session_id=sessionId,
-                user_id=userId,
-                source=SOURCE_CLAIM,
-                is_public=False,
-                change_version=1,
-            )
-            .on_conflict_do_nothing(index_elements=["session_id"])
-        )
-        await ownSession.execute(stmt)
-        await ownSession.commit()

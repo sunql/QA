@@ -95,14 +95,14 @@ async def assertSessionOwnership(
         return
     if _isAdmin(user):
         facts = await loadSessionOwnershipFacts(session, sessionId)
+        # 管理员跨用户访问留痕：有明确归属且管理员不在其中（公共副本除外）。
         if (
-            facts.registry_owner
-            and not facts.is_public
-            and facts.registry_owner != user.userId
+            not facts.is_public
+            and facts.owners
+            and user.userId not in facts.owners
         ):
-            await _auditAdminSessionAccess(
-                sessionId, user.userId, facts.registry_owner
-            )
+            ownerRef = facts.registry_owner or sorted(facts.owners)[0]
+            await _auditAdminSessionAccess(sessionId, user.userId, ownerRef)
         return
 
     facts = await loadSessionOwnershipFacts(session, sessionId)

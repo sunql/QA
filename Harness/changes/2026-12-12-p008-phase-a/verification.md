@@ -49,10 +49,12 @@ TEST_DATABASE_URL=...qa_metadata_test_p008 TEST_NEO4J_URI=bolt://localhost:7688 
 
 | 套件 | 结果 | 退出码 |
 |---|---|---|
-| `test_session_api` / `test_chat_history_api` / `test_doc_qa_api` / `test_wiki_api` / `test_chat_api` / `test_chat_stream_api` / `test_citation_version_anchor` / `test_model_config_api` / `test_chat_hypothesis` | **129 passed** in 232.63s | 0 |
-| 上述 + `test_session_guard_api` / `test_evidence_acl` / 两个 home dashboard（实现微调后复跑） | **104 passed** in 99.59s | 0 |
+| `test_session_api` / `test_chat_history_api` / `test_doc_qa_api` / `test_wiki_api` / `test_chat_api` / `test_chat_stream_api` / `test_citation_version_anchor` / `test_model_config_api` / `test_chat_hypothesis` | **129 passed** in 232.63s（最终实现下复跑 232.55s） | 0 |
+| 上述 + `test_session_guard_api` / `test_evidence_acl` / 两个 home dashboard（实现微调后复跑） | **104 passed** in 99.59s；最终实现下 **121 passed** in 124.92s（含 acceptance 17 条） | 0 |
 
 ## 4. 回填 / 回退演练（测试库合成数据）
+
+以下证据由**最终实现**在干净测试库上重跑（2026-12-12）；批次 id 为一次性演练值。
 
 合成数据：`bf-personal`（唯一归属）、`bf-claimed`（登记表已有归属）、
 `bf-org`（两归属者同属一个组织）、`bf-conflict`（两归属者不同组织）、

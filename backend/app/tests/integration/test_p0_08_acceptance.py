@@ -48,7 +48,6 @@ from app.tests.integration.test_chat_stream_api import _installStreamFakes
 
 ALICE = {"X-User-Id": "alice", "X-User-Roles": "user"}
 BOB = {"X-User-Id": "bob", "X-User-Roles": "user"}
-ADMIN = {}  # 不带 X-User-* → stub 默认角色含 admin
 
 
 async def _seedMessage(

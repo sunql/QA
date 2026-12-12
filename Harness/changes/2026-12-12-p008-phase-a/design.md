@@ -14,7 +14,8 @@ session_ownership（登记表）  ∪  session_message.user_id（服务端写入
   - `is_public`（公共示例副本）；
   - `change_version`（回填/回退的条件更新锚点）。
 - 读侧判定（`api/v1/session_guard.py::assertSessionOwnership`）：
-  1. `admin` → 放行；登记表归属他人时写 `SESSION_ACCESS` 审计（best-effort）。
+  1. `admin` → 放行；会话有明确归属且管理员不在归属者中时写 `SESSION_ACCESS`
+     审计（best-effort；公共副本除外）。
   2. 公共示例副本（`is_public=true`）→ 放行。
   3. **完全没有记录 + 无登记行**：读路径放行（不存在即空结果）；写路径
      `claim=True` 先 `INSERT .. ON CONFLICT DO NOTHING` 原子认领，再放行。

@@ -1,0 +1,119 @@
+{
+  "ownershipRows": [
+    {
+      "sessionIdMasked": "813f75b2ab7c",
+      "source": "public",
+      "isPublic": true,
+      "changeVersion": 1
+    },
+    {
+      "sessionIdMasked": "59411df55b06",
+      "source": "claim",
+      "isPublic": false,
+      "changeVersion": 1
+    }
+  ],
+  "batches": [
+    {
+      "batchId": "c6c363f5-e44b-4a86-ba84-18fc1cf2b1be",
+      "mode": "apply",
+      "counts": {
+        "public": 1,
+        "unknown": 1,
+        "conflict": 1,
+        "personal": 2,
+        "organization": 1
+      },
+      "items": [
+        {
+          "sessionIdMasked": "59411df55b06",
+          "classification": "personal",
+          "status": "skipped"
+        },
+        {
+          "sessionIdMasked": "62a69faa0685",
+          "classification": "conflict",
+          "status": "skipped"
+        },
+        {
+          "sessionIdMasked": "1de8cd1f92e9",
+          "classification": "organization",
+          "status": "skipped"
+        },
+        {
+          "sessionIdMasked": "8485fdc282eb",
+          "classification": "personal",
+          "status": "applied"
+        },
+        {
+          "sessionIdMasked": "813f75b2ab7c",
+          "classification": "public",
+          "status": "skipped"
+        },
+        {
+          "sessionIdMasked": "3dd6dca00a9f",
+          "classification": "unknown",
+          "status": "skipped"
+        }
+      ]
+    },
+    {
+      "batchId": "1821a47e-3683-4dc2-a3bd-d80567519e75",
+      "mode": "apply",
+      "counts": {
+        "public": 1,
+        "unknown": 1,
+        "conflict": 1,
+        "personal": 2,
+        "organization": 1
+      },
+      "items": [
+        {
+          "sessionIdMasked": "59411df55b06",
+          "classification": "personal",
+          "status": "skipped"
+        },
+        {
+          "sessionIdMasked": "62a69faa0685",
+          "classification": "conflict",
+          "status": "skipped"
+        },
+        {
+          "sessionIdMasked": "1de8cd1f92e9",
+          "classification": "organization",
+          "status": "skipped"
+        },
+        {
+          "sessionIdMasked": "8485fdc282eb",
+          "classification": "personal",
+          "status": "skipped"
+        },
+        {
+          "sessionIdMasked": "813f75b2ab7c",
+          "classification": "public",
+          "status": "skipped"
+        },
+        {
+          "sessionIdMasked": "3dd6dca00a9f",
+          "classification": "unknown",
+          "status": "skipped"
+        }
+      ]
+    },
+    {
+      "batchId": "bdc43f37-b1ff-4bb9-a865-58d1b0400060",
+      "mode": "rollback",
+      "counts": {
+        "items": 1,
+        "sourceBatch": 1
+      },
+      "items": [
+        {
+          "sessionIdMasked": "8485fdc282eb",
+          "classification": "personal",
+          "status": "reverted"
+        }
+      ]
+    }
+  ]
+}

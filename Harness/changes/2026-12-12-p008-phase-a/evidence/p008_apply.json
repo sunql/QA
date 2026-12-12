@@ -1,0 +1,13 @@
+{
+  "batchId": "c6c363f5-e44b-4a86-ba84-18fc1cf2b1be",
+  "counts": {
+    "personal": 2,
+    "organization": 1,
+    "public": 1,
+    "unknown": 1,
+    "conflict": 1
+  },
+  "applied": 1,
+  "skipped": 5,
+  "conflict": 0
+}

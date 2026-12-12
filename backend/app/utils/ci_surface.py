@@ -244,6 +244,12 @@ _CI_SURFACE_PATTERNS = (
     # ⇒ 显式钉进 CI 相关面（改名会打断大量历史文档引用 ⇒ 用路径而非改名）。
     r"^backend/app/tests/unit/test_no_sqlite_fallback\.py$",
     r"^backend/app/tests/unit/test_orm_check_constraints\.py$",
+    # ⚠️ **测试夹具的 schema 契约守卫**（2026-12-12）：它拦住「ORM 建
+    # BusinessObject 却没给 header_class_id」这类陈旧夹具 —— 漏掉时用例在
+    # **夹具 setup 里 ERROR**（NotNullViolationError）⇒ 用例什么都没验，
+    # 且在失败集合里表现为 `ERROR`（不是 `FAILED`）⇒ 极易被统计漏掉
+    # （2026-12-12 实测：连续两轮漏计 2 条，误判「没有新红」）。
+    r"^backend/app/tests/unit/test_ci_test_fixture_schema_contract\.py$",
     # ⚠️ 守卫用例的**共享替身**（`_ci_*_support.py`）与守卫用例**同族**：
     # 替身提供「失败集合」「分片划分」等观测对象 ⇒ 改替身就能让守卫**恒绿**
     #   （例如把 `redLogWith` 改成永远返回空失败集合 ⇒ 全部对差用例看到「净新增 0」）

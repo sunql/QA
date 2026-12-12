@@ -11,7 +11,12 @@ Brief-bug correction (Task 9):
 import pytest
 from sqlalchemy import select, text
 
-from app.domain.models import BusinessObject, DocumentEntityRelation, EntityMapping
+from app.domain.models import (
+    BusinessObject,
+    DocumentEntityRelation,
+    EntityMapping,
+    OntologyClass,
+)
 
 COLUMN_TYPE_SQL = (
     "SELECT data_type, character_maximum_length "
@@ -37,7 +42,23 @@ async def supplier_bo(dbSession):
     )).scalar_one_or_none()
     if existing is not None:
         return existing
-    bo = BusinessObject(code="SUPPLIER", name="供应商", description="供应商")
+    # 0133 起 `business_object.header_class_id` NOT NULL + 唯一索引
+    # （`uq_business_object_header_class`）⇒ 必须给一个**测试自有**的 header 类
+    # （不能复用 conftest 补种的 Supplier 等 ⇒ 会撞唯一索引）。
+    headerClass = OntologyClass(
+        class_name="DocRelEntityKeyHeader",
+        source_table="t_doc_rel_entity_key_header",
+        created_by="test",
+    )
+    dbSession.add(headerClass)
+    await dbSession.flush()
+    bo = BusinessObject(
+        code="SUPPLIER",
+        name="供应商",
+        description="供应商",
+        header_class_id=headerClass.id,
+        primary_domain_id="PROCUREMENT",
+    )
     dbSession.add(bo)
     await dbSession.flush()
     return bo

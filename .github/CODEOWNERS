@@ -206,6 +206,7 @@ backend/app/tests/unit/test_ci_check_core_test_set_absolute.py @sunql
 # 它们承担闸门的牙齿（sqlite 夹具守卫 / CHECK 约束守卫）⇒ 改软它们 = 解除守卫。
 backend/app/tests/unit/test_no_sqlite_fallback.py @sunql
 backend/app/tests/unit/test_orm_check_constraints.py @sunql
+backend/app/tests/unit/test_ci_test_fixture_schema_contract.py @sunql
 backend/app/tests/unit/test_ci_report.py          @sunql
 backend/app/tests/unit/test_ci_flakes.py          @sunql
 backend/app/tests/unit/test_ci_codeowners.py      @sunql

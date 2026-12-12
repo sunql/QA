@@ -68,15 +68,39 @@ async def _seedKpiWithFeature(
 
     KPI 固化在特定 datasource，验证跨数据源 mismatch 警告。
     """
-    from app.domain.models import BusinessObject, FeatureDefinition
+    from app.domain.models import BusinessObject, FeatureDefinition, OntologyClass
 
-    dbSession.add(BusinessObject(code="BO_L1_STREAM", name="L1 流式测试对象"))
+    # 0133 起 `business_object.header_class_id` NOT NULL + 唯一索引
+    # （`uq_business_object_header_class`）⇒ 必须给一个**测试自有**的 header 类：
+    # 不能复用 conftest 补种的 Supplier/Receipt 等（会撞唯一索引），
+    # 也不能放宽 DB 约束。
+    #
+    # ⚠️ BO code 用**本文件专属**的 `BO_L1_STREAM_L4`（不是 `BO_L1_STREAM`）：
+    # `test_stream_meta_single_frame.py` 也建 `BO_L1_STREAM`，而 CI 的
+    # integration 分片是「`find | sort` + **下标 mod N**」⇒ **新增/删除/改名
+    # 任何 integration 文件都会让其后所有文件轮转一位** ⇒ 两个文件一旦落进
+    # 同一分片（同库）⇒ BO 主键撞车 ⇒ 变成「另一个红」。用不同 code 断掉这颗雷。
+    headerClass = OntologyClass(
+        class_name="L1StreamL4Header",
+        source_table="t_l1_stream_l4_header",
+        created_by="test",
+    )
+    dbSession.add(headerClass)
+    await dbSession.flush()
+    dbSession.add(
+        BusinessObject(
+            code="BO_L1_STREAM_L4",
+            name="L1 流式测试对象(L4)",
+            header_class_id=headerClass.id,
+            primary_domain_id="PROCUREMENT",
+        )
+    )
     await dbSession.flush()
     KPI_SQL = "SELECT 0.954 AS otd_rate"
     dbSession.add(
         FeatureDefinition(
             feature_name=f"l1-stream-{kpi_code}",
-            entity_type="BO_L1_STREAM",
+            entity_type="BO_L1_STREAM_L4",
             feature_definition=KPI_SQL,
             calculation_logic=KPI_SQL,
             datasource_id=datasource_id,

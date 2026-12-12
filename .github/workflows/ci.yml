@@ -38,14 +38,20 @@ jobs:
   backend-unit:
     name: Backend / unit shard ${{ matrix.shard }}
     runs-on: ubuntu-latest
-    # 单分片实测最坏 14.1 分钟（shard 3，**本地 5 进程并行抢同一个 PG** 的保守值，
-    # CI 里 4 个分片各占一台 runner、各用一个独立库 ⇒ 不会互相拖慢）。
-    # 加上 CI 侧 setup（uv sync + alembic upgrade head + pytest 启动）约 4 分钟
-    # ⇒ 最坏 ~19 分钟；上限给到 40 分钟 ⇒ **余量 2.2 倍**（旧配置只有 1.07 倍）。
-    # 旧配置是「整个套件塞一个 job + 45 分钟上限」，而基线就要 42 分钟 ⇒ 余量仅 7%
-    # ⇒ runner 抖动 10% 就判 cancelled；而 cancelled 的 job 失败集合是**空的**
-    # ⇒ 「失败集合对差」会得出「净新增 0」的**假结论**。
-    timeout-minutes: 40
+    # ⚠️ **上限已从 40 提到 90 分钟**（2026-12-12，P0-06）：
+    # 原注释的「最坏 14.1 分钟」是**本地**测量（本地 5 进程并行抢同一个 PG 的
+    # 保守值），**不代表 CI**。CI 上 4 个分片各占一台 runner、各用一个独立库，
+    # 但每个 runner 的 CPU/IO 比本地机器慢 ⇒ 实测：
+    #   - run 48801447974：unit shard 1 **cancelled**（40 分钟上限）
+    #   - run 48901873838：unit shard 0 / 1 **cancelled**，日志显示分别跑到
+    #     **95% / 98%**（= 差一点点就完了）
+    # ⇒ **cancelled 的 job 失败集合是空的** ⇒ 「失败集合对差」会得出「净新增 0」
+    #   的**假结论**（既掩盖真实红，也让基线不可用 ⇒ 闸门判 UNUSABLE_JOBS）。
+    # ⇒ 上限与 integration 分片对齐（90 分钟）⇒ 余量 ~2 倍。
+    #
+    # 真正的修法是**让套件变快**（拆分慢用例 / 减少 DB round-trip），
+    # 但那是独立工作；本条先保证「不会因为跑不完而失去判据」。
+    timeout-minutes: 90
     strategy:
       # 必须 fail-fast: false：一个分片失败若取消其余分片，被取消分片的失败集合
       # 同样是空的 ⇒ 又一次假「净新增 0」。

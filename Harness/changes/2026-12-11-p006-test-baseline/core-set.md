@@ -474,3 +474,32 @@ compose 起的 `milvus-minio` 是 **Milvus 自己的内部存储**（端口不�
 - 白名单只剩 6 条 SECRET_KEY（unit shard 3）；
 - 本次 push 改了 `ci.yml` + 白名单 ⇒ 双双属 CI 相关面 ⇒ 闸门 exit 6
   （需人工仲裁，设计行为）。
+
+## 15. MinIO 落地验证（2026-12-12 最终轮）
+
+### 15.1 两个迭代
+
+| 提交 | 结果 | 教训 |
+|---|---|---|
+| `05042c6d`（service container） | ❌ 4 个 integration shard 起跑 6 分钟即死：`Service container minio failed` —— **镜像默认 CMD 是 `["minio"]`（无 `server` 子命令 ⇒ 打印帮助文本）**，而 GitHub service container **无法覆盖 CMD** | service container 只能透传 docker run 的 flag，不能改命令 ⇒ 需要 command 覆盖的镜像必须走 `docker run` 步骤 |
+| `fcd0b80c`（docker run 步骤） | ✅ **8/9 job success**：全部 4 个 integration shard 绿（含 29 个对象存储用例首次真跑全过）+ 3 个 unit shard 绿 | `docker run` 显式给 `minio server /data`（compose 同款形态）+ 60s curl 健康探活 |
+
+### 15.2 闸门裁决（48969134932）
+
+```
+基线 48947797961：失败 35（计入对差 29）
+本轮 48964666048：失败  6（计入对差 0）
+净新增 0 / 净丢失 29   ← 消失的 29 = MinIO 修复（环境红 → 真跑真过）
+core_check_exit_code = 0（absolute 核心零红）
+tool_exit_code      = 5（净丢失待人工确认 —— 设计行为）
+```
+
+净丢失的 29 条 = `artifact_lifecycle(7) + artifact_read_api(15) + dictionary(2) +
+sync_index(5)`，与 MinIO 修复逐条对应；真跑证据 = integration shard 1/2/3 全部
+success。**用户确认 bypass。**
+
+### 15.3 CI 覆盖空洞消除
+
+- 对象存储用例从「CI 上从未执行（白名单遮住）」变为「真跑、真过、失败即真实信号」；
+- 白名单只剩 6 条 SECRET_KEY（`test_datasource_service_probe`，unit shard 3）；
+- 失败面 37 → **6 条**，全部是已登记环境红。

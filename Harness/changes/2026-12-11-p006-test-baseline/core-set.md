@@ -411,3 +411,34 @@ gate_title=净新增 0 ⇒ 可合并（含 28 条已知抖动豁免）
 ⇒ **元教训**：**新增守卫时，守卫自己也要进「CI 相关面」+ CODEOWNERS**
 （本批自己就违反了它引用的纪律：`ci_surface.py` 的注释写着「改守卫 = 解除守卫
 ⇒ 守卫用例本身必须在 CI 相关面里」）。
+
+## 13. 最终裁决与收尾（2026-12-12）
+
+### 13.1 最后一轮完整验证（run 48936241795 + gate 48940640464）
+
+| 项 | 结果 |
+|---|---|
+| CI | 9/9 job completed、0 cancelled |
+| 失败面 | 35 条（基线 37）：净新增 0、**净丢失 2** |
+| 净丢失的 2 条 | `test_chat_stream_l1_l4` 的 2 条 —— **正是本批修好的夹具**（本地 7 passed 实证） |
+| `core_check_exit_code` | **0**（absolute 模式核心零红） |
+| `tool_exit_code` | **5**（净丢失待人工确认 —— 设计行为：失败消失必须人工确认不是「藏」） |
+| CI 相关面 | CODEOWNERS / `ci_surface.py` / 新守卫 ⇒ 同样需 owner 复核 |
+
+⇒ **用户已 bypass 确认**（2026-12-12 口头确认「好的」）。
+
+### 13.2 净丢失 = 真修复的判别证据链
+
+闸门要求「失败消失须人工确认不是藏失败」。本批的证据链（供同类场景复用）：
+
+1. **本地定向复跑**：`test_chat_stream_l1_l4.py` 7 passed（真实 PG + Neo4j + Milvus）；
+2. **修的是夹具不是断言**：`BusinessObject` 补 `header_class_id`（0133 NOT NULL），
+   没有改任何断言 ⇒ 用例的验证强度不变；
+3. **修复前后的用例本体逐字相同**（`git diff` 只有夹具段）。
+
+### 13.3 收尾提交
+
+- `0cb60b8f`：夹具契约守卫扩到 helper 文件（`_semantic_rows.makeBusinessObject`
+  这类造数 helper 也会直接构造 ORM 对象 ⇒ 只扫 `test_*.py` 会漏掉一整条造数路径）。
+  变异反证：临时去掉 helper 里的 `header_class_id` ⇒ 守卫转红并精确报出
+  `_semantic_rows.py:243`。

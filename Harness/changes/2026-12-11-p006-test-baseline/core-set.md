@@ -356,3 +356,38 @@ _absoluteCoreFailures(coreSet, "sunql/QA", "48907934494")
 CI 相关面 ⇒ 改它不触发仲裁。⚠️ 这与 `.github/ci-known-flaky-tests.json`
 （**已在**清单里）待遇不一致。⇒ 下一批补进清单（届时该 push 会判 exit 6，
 属设计行为）。
+
+## 11. `absolute` 落地验证（2026-12-12 最终轮）
+
+**CI run `48914631671`（`c350ef7d`）+ merge-gate `48920043893`**：
+
+```
+9/9 job 全部 completed，0 个 cancelled        ← 第一次做到
+Frontend ✅  unit 0/1/2 ✅                    ← unit 侧第一次全绿
+unit 3 ❌ = 6 × SECRET_KEY（白名单）
+int 1/2/3 ❌ = 29 × MinIO（环境红，非核心套件）
+
+tool_exit_code=0
+core_check_exit_code=0
+gate_title=净新增 0 ⇒ 可合并（含 28 条已知抖动豁免）
+
+核心测试集合检查（run 48914631671）
+- 判定模式：absolute
+  （核心集合内任何失败 ⇒ 红；白名单环境红除外）
+- 核心 job：Frontend/unit 0/1/2 = success，unit 3 = failure
+- 结果：OK
+```
+
+⇒ **`absolute` 模式真绿**（不是「机制已实现」而是「已在真实 run 上判过并通过」）。
+
+### 11.1 这一轮为什么第一次能拿到绿
+
+三个条件同时成立（此前从未同时成立过）：
+
+| 条件 | 之前 | 现在 |
+|---|---|---|
+| 本轮所有分片跑完 | ✘ unit 0/1 被 40 分钟上限掐断（95%/98%） | ✔ 上限提到 90 分钟 ⇒ 9/9 completed |
+| 基线 run 完整 | ✘ `48801447974` 的 unit 1/2 被掐断 ⇒ 闸门恒判 UNUSABLE_JOBS | ✔ `48907934494` 9/9 completed |
+| 判据本身 | ✘ 相对基线不新增（基线会漂移 + cancelled 空洞） | ✔ absolute（核心集合零红） |
+
+⇒ **「一次推完 + 给足上限 + 切 absolute」三者缺一不可。**

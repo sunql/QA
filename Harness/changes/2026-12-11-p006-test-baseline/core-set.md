@@ -291,3 +291,32 @@ backend/.venv/bin/python .github/scripts/check_core_test_set.py \
 
 ⇒ 这也是为什么本批把 unit shard3 的 14 条红清完是**必要前置**：unit 分片属核心，
 那条分片红 ⇒ `absolute` 必红。
+
+## 9. `absolute` 模式的判据自检（对真实 run 跑，2026-12-12）
+
+把 `zeroRedMode` 临时改成 `absolute`，对**旧 run** `48801447974` 跑一遍
+`_absoluteCoreFailures`（拉 CI 日志 → 按核心范围挑失败 → 剔除白名单）：
+
+```
+共 19 条核心失败：
+  test_mcp_auth.py × 5                      ← 批 2（aaaa9b67）
+  test_agent_orchestration_menu_seed.py      ← 批 8（5a44517f）
+  test_agent_orchestration_schemas.py        ← 批 8
+  test_compose_centos_overlay.py            ← 批 8
+  test_dependencies.py                       ← 批 8
+  test_home_dashboard_migration.py × 2       ← 批 8
+  test_home_dashboard_service.py             ← 批 8
+  test_no_sqlite_fallback.py                ← 批 8
+  test_orm_check_constraints.py × 2          ← 批 8
+  test_report_sections.py × 2                ← 批 8
+  test_workflow_models.py × 2                ← 批 8
+```
+
+⇒ **19/19 全部是本批已修的**（不是「大概好了」——是逐条对得上的）。
+⇒ 只要新 run（`48901873838`）里这 19 条全转绿，**核心失败数 = 0**
+⇒ `absolute` 模式的闸门就能通过。
+
+⚠️ 同时验证了两件事：
+1. `absolute` 的失败提取路径**真的接上了线**（此前零覆盖、从未被触发过）；
+2. 白名单剔除生效（22 条 MinIO 环境红**不在**这 19 条里 —— 它们本来就不在
+   核心 34 套件里）。

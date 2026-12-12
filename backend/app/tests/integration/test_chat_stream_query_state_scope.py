@@ -219,6 +219,10 @@ class TestStreamQueryStateScope:
         Postgres 的 UNIQUE 约束把 NULL 视作互不相等，所以 `(NULL,NULL,s1)` 与
         `(alice,ds,s1)` 可以合法并存 —— 这是 P0-3 上线前的历史遗留形态。裸
         `scalar_one_or_none()` 命中两行即 `MultipleResultsFound` → 500。
+
+        **P0-08（2026-12-12）行为变更**：这种「有记录但归属不可解析」的会话在
+        业务入口上被**拒绝**（见本文件末尾断言）—— 状态读取层的确定性选择仍然
+        要保住（那是 P0-3 的修复，与本变更正交），但不能再据此放行请求。
         """
         config, ds = await _seed(dbSession)
         user = await _seedUser(dbSession, "alice")
@@ -298,14 +302,18 @@ class TestStreamQueryStateScope:
             f"实际取回 {partial.last_question!r}"
         )
 
-        # 同 session 下的真实请求也不能被这行遗留数据打挂
+        # ⚠️ 同 session 下的真实请求 —— P0-08 起**改为拒绝**（不是 200）。
+        #
+        # 旧断言是「遗留 NULL 行导致请求失败」= 本 PR 要取消的兼容行为：该会话
+        # 有记录但没有任何可解析的归属（`session_message.user_id` 为空、登记表
+        # 无行）⇒ 按 P0-08「不得把历史未知所有者自动指定为当前访问者」必须拒绝，
+        # 否则拿到 sessionId 就能接管别人的历史上下文。
+        # 拒绝发生在流式**首帧之前**（403，不是 error 帧）。
         _installStreamFakes(monkeypatch, config)
         resp = await client.post(
             "/api/v1/chat/stream",
             json={"sessionId": "legacy-sid", "question": _FIRST_QUESTION, "datasourceId": ds.id},
             headers={"X-User-Id": "alice"},
         )
-        assert resp.status_code == 200, resp.text
-        assert _hasDone(resp.text), (
-            f"遗留 NULL 行导致请求失败，事件：{[e for e, _ in _parseFrames(resp.text)]}"
-        )
+        assert resp.status_code in (403, 422), resp.text
+        assert "不属于当前用户" in resp.text or "不存在" in resp.text

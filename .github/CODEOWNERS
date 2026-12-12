@@ -202,6 +202,10 @@ backend/app/tests/unit/test_ci_head.py            @sunql
 # 它是 absolute 模式**唯一**的覆盖证明（删软断言 ⇒ absolute 变成没接线的开关，
 # 且没人复核）⇒ 与其它守卫用例同族。
 backend/app/tests/unit/test_ci_check_core_test_set_absolute.py @sunql
+# ⚠️ 同族但**命名早于** `test_ci_` 前缀约定的两个守卫用例（2026-12-12 补）：
+# 它们承担闸门的牙齿（sqlite 夹具守卫 / CHECK 约束守卫）⇒ 改软它们 = 解除守卫。
+backend/app/tests/unit/test_no_sqlite_fallback.py @sunql
+backend/app/tests/unit/test_orm_check_constraints.py @sunql
 backend/app/tests/unit/test_ci_report.py          @sunql
 backend/app/tests/unit/test_ci_flakes.py          @sunql
 backend/app/tests/unit/test_ci_codeowners.py      @sunql

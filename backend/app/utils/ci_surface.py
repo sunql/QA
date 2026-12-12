@@ -235,6 +235,15 @@ _CI_SURFACE_PATTERNS = (
     # ①「CI 相关面」判定 与 ②CODEOWNERS 反查（后者也只扫 `unit/`）
     # ⇒ **改守卫 = 解除守卫**，而没有人复核。
     r"^backend/app/tests/(?:.*/)?test_ci_.*\.py$",
+    # ⚠️ **两个非 `test_ci_` 前缀的守卫用例**（2026-12-12 补）：
+    # 它们的命名早于「守卫用例一律用 test_ci_ 前缀」的约定，但**承担着闸门的
+    # 牙齿** ⇒ 改软它们（放宽判据、删断言）同样等于「解除守卫」：
+    #   · test_no_sqlite_fallback —— 「测试夹具不得建 sqlite 库」的守卫
+    #   · test_orm_check_constraints —— 「ORM 必须声明 DB 上全部 CHECK 约束
+    #     （名字 + 表达式）+ 表级漂移」的守卫
+    # ⇒ 显式钉进 CI 相关面（改名会打断大量历史文档引用 ⇒ 用路径而非改名）。
+    r"^backend/app/tests/unit/test_no_sqlite_fallback\.py$",
+    r"^backend/app/tests/unit/test_orm_check_constraints\.py$",
     # ⚠️ 守卫用例的**共享替身**（`_ci_*_support.py`）与守卫用例**同族**：
     # 替身提供「失败集合」「分片划分」等观测对象 ⇒ 改替身就能让守卫**恒绿**
     #   （例如把 `redLogWith` 改成永远返回空失败集合 ⇒ 全部对差用例看到「净新增 0」）

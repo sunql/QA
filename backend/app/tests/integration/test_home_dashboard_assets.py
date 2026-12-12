@@ -492,7 +492,7 @@ async def test_collect_quality_issue_counts_splits_two_kinds(
 async def test_collect_recent_questions_merges_chat_and_copilot(
     dbSession: AsyncSession,
 ) -> None:
-    """两源合并；公共区（user_id IS NULL）可见；他人行与 wiki_qa 渠道排除。"""
+    """两源合并；本人行可见；历史无主（user_id IS NULL）与他人行排除。"""
     now = datetime.now(UTC)
     dbSession.add(
         SessionMessage(
@@ -559,7 +559,8 @@ async def test_collect_recent_questions_merges_chat_and_copilot(
 
     questions = {item["question"] for item in items}
     assert "我的问题" in questions
-    assert "公共区问题" in questions
+    # P0-08：历史无主（NULL 归属）不再作为「公共区」呈现
+    assert "公共区问题" not in questions
     assert "催货问题" in questions
     assert "别人的问题" not in questions
     assert "wiki 渠道问题" not in questions

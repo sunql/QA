@@ -8,7 +8,8 @@ chat 行此前恒 NULL，本轮起 chat 落库时经服务端 actor 打标）。
 wiki.py wiki_qa / documents.py docQa 同模式：
 
 - session 已有归属标记（user_id 非空）且不属于当前用户（非 admin）→ 403
-- 无标记行（新会话 / 存量 NULL 行）→ 放行（fail-open，兼容存量）
+- 有记录但无归属（存量 NULL 行）→ 403（P0-08 取消 fail-open，隔离未知所有者）
+- 完全没有任何记录（新会话）→ 放行（不存在即空结果）
 - admin 放行（与 getAdminOnlyActor 同判据："admin" in user.roles）
 - 无 session 维度过滤的列表：携带 session 的证据行收敛为「本人拥有的
   session」∪「无 session 的 claim 挂靠行」（堵批量枚举洞）
@@ -120,15 +121,15 @@ async def test_by_session_admin_bypass(client: AsyncClient, dbSession: AsyncSess
     assert resp.status_code == 200
 
 
-async def test_by_session_legacy_null_owner_fail_open(
+async def test_by_session_legacy_null_owner_blocked(
     client: AsyncClient, dbSession: AsyncSession
 ):
-    """存量会话（行无归属标记）放行 —— 与 wiki.py wiki_qa 守卫同语义。"""
+    """存量无主会话隔离（P0-08）：有记录但无归属 ⇒ 403，不自动认领。"""
     await _seedSessionsAndEvidences(dbSession)
     resp = await client.get(
         f"/api/v1/evidences/by-session/{_SESS_LEGACY}", headers=BOB_HEADERS
     )
-    assert resp.status_code == 200
+    assert resp.status_code == 403
 
 
 async def test_by_session_unknown_session_empty_ok(

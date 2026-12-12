@@ -212,7 +212,13 @@ class AgentOrchestrationRunner:
                     role_codes=tuple(user.roles or ()),
                     # 行谓词 ``source=SELF`` 按发起人用户名绑定（T06）；缺它则
                     # 行级隔离对在途/编排 run 失效。
-                    username=user.userId,
+                    # ⚠️ 用 ``getattr`` 而不是直接取属性：``identityResolver`` 是
+                    # 可注入的，测试替身/旧实现可能只带 ``dbUserId``。直接取属性会
+                    # 抛 AttributeError ⇒ 被外层当成「不变量错误」标记 **FAILED**
+                    # （比受控 PAUSED 更糟，且掩盖真实原因）。
+                    # 缺 username ⇒ 守卫按 fail-closed 拒绝 SELF 行谓词的授权
+                    # （不是放行全表），故这里取空串是安全的。
+                    username=getattr(user, "userId", "") or "",
                     application="agent",
                 )
             )

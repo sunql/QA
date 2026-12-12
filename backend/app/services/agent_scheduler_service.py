@@ -438,7 +438,10 @@ class AgentSchedulerService:
                 # 作用域此前只带 user_id+role_codes ⇒ SELF 谓词绑不上，退化成
                 # 「无行限制」（修复见 T06：缺 username 仍 fail-closed，但正常
                 # 路径必须带上，否则调度作业永远看不到自己的行）。
-                username=scopeUser.userId,
+                # ``getattr`` 兜底：解析器可注入，测试替身可能只带 dbUserId；
+                # 直接取属性会抛 AttributeError ⇒ 被外层当不变量错误。
+                # 缺 username ⇒ 守卫 fail-closed 拒绝 SELF 授权（不是放行）。
+                username=getattr(scopeUser, "userId", "") or "",
                 application="scheduler",
             )
         )

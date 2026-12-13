@@ -47,7 +47,14 @@ if os.environ.get("TEST_DATABASE_URL"):
 # 在导入 app 之前设定测试环境变量
 _TEST_FERNET = Fernet.generate_key().decode()
 os.environ.setdefault("APP_ENV", "test")
-os.environ.setdefault("SECRET_KEY", _TEST_FERNET)
+# SECRET_KEY **无条件覆盖**（不是 setdefault）：CI/本地预设或 `backend/.env`
+# （上面 dotenv 以 override=True 载入）都可能给一个无效 / 非 Fernet 形状的值，
+# setdefault 会把它留下 ⇒ 加密路径 `crypto.getFernet()` 直接抛 ConfigError ⇒
+# 6 条 datasource_service_probe 用例只能在白名单里跑红（2026-12-11 P0-06 遗留）。
+# 测试运行器只用本次进程生成的临时密钥，不读也不改任何真实密钥。
+# ⚠️ 密钥必须在**导入 app 之前**替换，并在导入后清掉 `getSettings` 的 lru_cache
+# 与 `crypto` 的 Fernet 单例（见下方），否则早先固化的 Settings 仍指向旧值。
+os.environ["SECRET_KEY"] = _TEST_FERNET
 os.environ.setdefault("SESSION_BUDGET", "0.1")
 # 限流在测试环境强制关闭，避免影响既有用例；限流专项测试自行临时开启
 os.environ["RATE_LIMIT_ENABLED"] = "false"
@@ -84,6 +91,13 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker  # noqa: E40
 from app.config import getSettings  # noqa: E402
 from app.infrastructure import database as dbModule  # noqa: E402
 from app.infrastructure.security import crypto  # noqa: E402
+
+# 上面的 SECRET_KEY 覆盖发生在进程启动早期：任何在本文件导入期间走过的
+# `getSettings()` 都会把**旧**密钥固化进 lru_cache，`crypto` 也可能已缓存了用
+# 旧密钥构造的 Fernet ⇒ 这里统一清一次。之后每个用例的 `settings` fixture /
+# integration 的 `client` fixture 还会再清（防用例内 monkeypatch 泄漏）。
+getSettings.cache_clear()
+crypto.resetFernet()
 
 #: 本次测试期间「试图发起真实 Oracle 连接」的次数（被禁令拦下）。
 _FORBIDDEN_ORACLE_ATTEMPTS = {"count": 0}

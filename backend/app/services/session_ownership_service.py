@@ -19,6 +19,8 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.models import (
+    AnalysisHypothesis,
+    Nl2sqlWikiTrace,
     SessionMessage,
     SessionOwnership,
     SessionQueryState,
@@ -29,6 +31,8 @@ from app.infrastructure.database import getSessionFactory
 SOURCE_CLAIM = "claim"
 SOURCE_BACKFILL = "backfill"
 SOURCE_PUBLIC = "public"
+#: 用户从可读会话（公共示例 / 本人会话）复制出的个人副本（P0-09 T03）。
+SOURCE_FORK = "fork"
 
 
 @dataclass(frozen=True)
@@ -87,8 +91,19 @@ async def loadSessionOwnershipFacts(
 
 
 async def hasAnySessionRecord(session: AsyncSession, sessionId: str) -> bool:
-    """该 sessionId 在 消息 / 费用 / 查询状态任一表中是否有行。"""
-    for model in (SessionMessage, SessionTokenUsage, SessionQueryState):
+    """该 sessionId 在 消息 / 费用 / 查询状态 / 假设 / Wiki 轨迹任一表中是否有行。
+
+    「有记录」不只算消息正文：费用台账、追问锚点、分析假设、NL2SQL→Wiki 轨迹
+    都是**按 sessionId 暴露的内容**（各自有读端点的口径），仅存在这些行的会话
+    无法解析所有者 ⇒ 视为历史无主（隔离 + 管理员访问审计），而不是 fail-open。
+    """
+    for model in (
+        SessionMessage,
+        SessionTokenUsage,
+        SessionQueryState,
+        AnalysisHypothesis,
+        Nl2sqlWikiTrace,
+    ):
         count = (
             await session.execute(
                 select(func.count())

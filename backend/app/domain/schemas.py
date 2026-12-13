@@ -2663,6 +2663,14 @@ class SessionMessagesResponse(CamelModel):
     )
 
 
+class SessionForkResponse(CamelModel):
+    """复制会话的结果（P0-09 T03）：新会话 id + 源会话 id + 复制的消息条数。"""
+
+    session_id: str
+    source_session_id: str
+    copied_messages: int
+
+
 # 单张位图的字符上限 = base64(解码后字节上限) + data URL 前缀 + 余量。解析阶段先
 # 挡住超大请求体；service 仍按**解码后**字节与像素做权威校验。
 _MAX_EXPORT_IMAGE_PNG_CHARS = (

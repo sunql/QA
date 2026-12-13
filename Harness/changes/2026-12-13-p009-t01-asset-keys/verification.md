@@ -86,3 +86,11 @@ legacy 模式资产键未拒绝、空目录未隔离。
 ```
 ruff check（4 个改动/新增文件） → All checks passed
 ```
+
+## 6. CI 实证（2026-12-13）
+
+- run `49105669860`（PR #190，head `5940180d`）：**9/9 job success**（~55 分钟）。
+- 新增的 `test_p0_09_t01_asset_key_gate.py` 落在 integration **shard 2**，该分片 success。
+- unit shard 0–3 全绿（B1 的无条件 SECRET_KEY 覆盖在干净环境同样成立）。
+- merge-gate：`exit 6 = CI_SURFACE_CHANGED`，**净新增 0 / 净丢失 0**（本 PR 改判据面，
+  属预期的 CODEOWNER 仲裁，不是测试失败）。

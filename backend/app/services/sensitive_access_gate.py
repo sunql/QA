@@ -70,6 +70,7 @@ async def assertSensitiveAccessCurrent(
     datasourceId: int | None,
     userId: int | None,
     requiredTables: frozenset[str] = frozenset(),
+    requiredAssets: frozenset[str] = frozenset(),
     expectedVersion: int | None = None,
 ) -> int:
     """敏感操作前的权威复核。
@@ -77,22 +78,38 @@ async def assertSensitiveAccessCurrent(
     Args:
         datasourceId: 受保护数据源；``None`` ⇒ 只确认权威版本可读。
         userId: ``users.id``；``None`` ⇒ 无法重算 ⇒ 只做版本健康检查。
-        requiredTables: 本次交付依赖的裸表名（大写归一）；空集 ⇒ 只要用户
-            在该源上仍有**任一**授权即可。
-        expectedVersion: 操作开始时记录的版本。**相同且无 requiredTables**
-            时可跳过重算（仅省一次查询，不改变安全性）；不同 ⇒ 强制重算。
+        requiredTables: 本次交付依赖的**裸表名**（大写归一）——**仅 legacy
+            模式**。空集 ⇒ 只要用户在该源上仍有**任一**授权即可。
+        requiredAssets: 本次交付依赖的**完整资产键**（``canonicalAssetKey``
+            规范串）——**仅 asset 模式**（P0-09 T01）。与 ``requiredTables``
+            **不得混用**：口径不符 ⇒ 503（fail-closed，不猜）。
+        expectedVersion: 操作开始时记录的版本。**相同且无任何依赖**时可跳过
+            重算（仅省一次查询，不改变安全性）；不同 ⇒ 强制重算。
 
     Returns:
         复核后的权威版本。
 
     Raises:
-        TableAclUnavailable: 权威库不可用（503）。
+        TableAclUnavailable: 权威库不可用 / 依赖口径与数据源模式不符（503）。
         TableAccessDenied: 授权已失去（403）。
     """
     liveVersion = await readAuthoritativePolicyVersion()
     if datasourceId is None or userId is None:
+        # 声明了依赖却给不出「在哪个源、以谁的身份」核对 ⇒ 不能当作
+        # 「无需复核」放行（fail-closed）。无依赖的健康检查照旧直接返回。
+        if requiredTables or requiredAssets:
+            raise TableAclUnavailable(
+                MSG_TABLE_ACL_UNAVAILABLE.format(
+                    reason="缺少数据源或主体，无法核对交付依赖"
+                )
+            )
         return liveVersion
-    if expectedVersion is not None and liveVersion == expectedVersion and not requiredTables:
+    if (
+        expectedVersion is not None
+        and liveVersion == expectedVersion
+        and not requiredTables
+        and not requiredAssets
+    ):
         return liveVersion
 
     try:
@@ -108,14 +125,28 @@ async def assertSensitiveAccessCurrent(
             # 这里没有「表授权」可复核，仅返回权威版本健康结果。
             if not datasource.table_acl_enabled:
                 return liveVersion
-            if _assetModeOf(datasource) == "asset":
+            if assetModeOf(datasource) == "asset":
+                if requiredTables:
+                    # asset 模式收到裸名 ⇒ 无法区分同名异 owner ⇒ 不能按名字放行。
+                    raise TableAclUnavailable(
+                        MSG_TABLE_ACL_UNAVAILABLE.format(
+                            reason="资产模式不接受裸表名依赖（依赖口径不符）"
+                        )
+                    )
                 await _assertAssetModeStillAllowed(
                     session,
                     datasourceId=datasourceId,
                     userId=userId,
-                    requiredTables=requiredTables,
+                    requiredAssets=requiredAssets,
                 )
                 return liveVersion
+            if requiredAssets:
+                # legacy 模式收到资产键 ⇒ 授权集是裸名，无法逐字段比对。
+                raise TableAclUnavailable(
+                    MSG_TABLE_ACL_UNAVAILABLE.format(
+                        reason="legacy 模式不接受资产键依赖（依赖口径不符）"
+                    )
+                )
             access = await getDataPermissionService().resolveEffective(
                 session,
                 user_id=userId,
@@ -155,27 +186,35 @@ async def _assertAssetModeStillAllowed(
     *,
     datasourceId: int,
     userId: int,
-    requiredTables: frozenset[str],
+    requiredAssets: frozenset[str],
 ) -> None:
-    """资产口径的复核：仍持有（所需）资产授权，否则拒绝。"""
+    """资产口径的复核：仍持有（所需）**完整资产键**，否则拒绝。
+
+    P0-09 T01：不再把授权键解析出 ``name`` 再按裸名比较 —— 那样
+    ``PURCHASE.ORDER_DETAIL`` 与 ``FINANCE.ORDER_DETAIL`` 不可区分，
+    「只授权前者」会连带放行后者的历史结果。
+    """
     assetAccess = await resolveEffectiveAssets(
         session, user_id=userId, datasource_id=datasourceId
     )
     if assetAccess.fullAccess:
         return
-    if requiredTables:
-        allowedNames = {
-            (parsed.name if parsed is not None else "").upper()
-            for parsed in (
-                parseCanonicalAssetKey(key) for key in assetAccess.assets
-            )
-        }
-        missing = sorted(_normalizedTables(requiredTables) - allowedNames)
+    if requiredAssets:
+        _assertCanonicalKeys(requiredAssets)
+        missing = sorted(set(requiredAssets) - assetAccess.assets)
         if missing:
+            # ⚠️ 资产键可解码出库 / schema / 表名 ⇒ 明细只进服务端日志，
+            # 客户端只见中性文案（与 TableAccessDenied 的「不含 SQL 原文」同口径）。
+            logger.warning(
+                "敏感操作依赖的资产已失去授权 ds=%s user=%s keys=%s",
+                datasourceId,
+                userId,
+                missing,
+            )
             raise TableAccessDenied(
-                f"敏感操作依赖的资产已失去授权：{', '.join(missing)}",
+                "敏感操作依赖的资产已失去授权",
                 datasourceId=datasourceId,
-                tables=missing,
+                tables=[],
             )
     elif not assetAccess.assets:
         raise TableAccessDenied(
@@ -183,6 +222,17 @@ async def _assertAssetModeStillAllowed(
             datasourceId=datasourceId,
             tables=[],
         )
+
+
+def _assertCanonicalKeys(keys: frozenset[str]) -> None:
+    """依赖键必须是**已解析的规范串**；脏值 ⇒ 503（不猜、不放行）。"""
+    for key in keys:
+        if parseCanonicalAssetKey(key) is None:
+            raise TableAclUnavailable(
+                MSG_TABLE_ACL_UNAVAILABLE.format(
+                    reason=f"资产依赖键不是规范资产键：{key!r}"
+                )
+            )
 
 
 def _normalizedTables(tables: frozenset[str]) -> set[str]:
@@ -193,7 +243,8 @@ def _normalizedTables(tables: frozenset[str]) -> set[str]:
     }
 
 
-def _assetModeOf(datasource: DataSource) -> str:
+def assetModeOf(datasource: DataSource) -> str:
+    """数据源的授权口径（``legacy`` / ``asset``）；未知值按 legacy（存量行为）。"""
     mode = (datasource.table_acl_asset_mode or "legacy").strip().lower()
     return mode if mode in ("legacy", "asset") else "legacy"
 
@@ -248,6 +299,8 @@ class SensitiveArtifact:
     userId: int
     policyVersion: int
     requiredTables: frozenset[str] = frozenset()
+    #: 完整资产键依赖（asset 模式）；与 ``requiredTables`` 不得混用。
+    requiredAssets: frozenset[str] = frozenset()
     createdAt: datetime = field(default_factory=datetime.now)
     consumed: bool = False
 
@@ -266,6 +319,7 @@ class SensitiveArtifactRegistry:
         datasourceId: int | None = None,
         policyVersion: int = 0,
         requiredTables: frozenset[str] = frozenset(),
+        requiredAssets: frozenset[str] = frozenset(),
     ) -> SensitiveArtifact:
         artifact = SensitiveArtifact(
             artifactKey=artifactKey,
@@ -273,6 +327,7 @@ class SensitiveArtifactRegistry:
             userId=userId,
             policyVersion=int(policyVersion),
             requiredTables=frozenset(requiredTables),
+            requiredAssets=frozenset(requiredAssets),
         )
         self._artifacts[artifactKey] = artifact
         return artifact
@@ -288,6 +343,7 @@ class SensitiveArtifactRegistry:
             datasourceId=artifact.datasourceId,
             userId=artifact.userId,
             requiredTables=artifact.requiredTables,
+            requiredAssets=artifact.requiredAssets,
             expectedVersion=artifact.policyVersion,
         )
         consumed = SensitiveArtifact(
@@ -296,6 +352,7 @@ class SensitiveArtifactRegistry:
             userId=artifact.userId,
             policyVersion=artifact.policyVersion,
             requiredTables=artifact.requiredTables,
+            requiredAssets=artifact.requiredAssets,
             createdAt=artifact.createdAt,
             consumed=True,
         )

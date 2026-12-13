@@ -32,10 +32,16 @@ from app.dependencies import CurrentUser
 from app.domain.exceptions import TableAccessDenied, TableAclUnavailable
 from app.domain.models import DataSource, DocumentCatalog, SessionQueryState
 from app.domain.schemas import ChatMessageRead, SessionMessagesResponse
+from app.services.data_asset_catalog import AssetCatalog
+from app.services.data_permission_resolver import (
+    AssetReferenceUnresolved,
+    resolveReferencedAssets,
+)
 from app.services.data_table_keys import extractReferencedTables
 from app.services.document_clearance import buildClearanceFilter
 from app.services.sensitive_access_gate import (
     assertSensitiveAccessCurrent,
+    assetModeOf,
     revalidateSessionDataAccess,
 )
 
@@ -86,6 +92,9 @@ async def isolateUnverifiableHistory(
         else None
     )
     clearance = await buildClearanceFilter(session, user)
+    # 逐条消息复核时复用同一份资产目录（否则每条带 SQL 的消息都会重新
+    # SELECT 整表 schema_cache + 重建目录；limit 上限 1000 条）。
+    catalogCache: dict[int, AssetCatalog] = {}
 
     isolatedMessages: list[ChatMessageRead] = []
     changed = False
@@ -97,6 +106,7 @@ async def isolateUnverifiableHistory(
             datasource=datasource,
             datasourceCount=len(datasourceIds),
             clearance=clearance,
+            catalogCache=catalogCache,
         )
         if shouldIsolate:
             isolatedMessages.append(_isolateMessage(message))
@@ -117,6 +127,7 @@ async def _shouldIsolate(
     datasource: DataSource | None,
     datasourceCount: int,
     clearance: list[str],
+    catalogCache: dict[int, AssetCatalog] | None = None,
 ) -> bool:
     """单条回答是否必须隔离（True ⇒ 用中性占位替换正文与全部引用负载）。"""
     if message.role != "assistant":
@@ -132,10 +143,28 @@ async def _shouldIsolate(
         if datasource is None or datasourceCount != 1:
             return True
         return await _sqlTablesNoLongerAllowed(
-            message.sql, datasource=datasource, userId=userId
+            session,
+            message.sql,
+            datasource=datasource,
+            userId=userId,
+            catalogCache=catalogCache,
         )
 
-    # 图表 / 明细表 / 多步快照：没有 SQL / 引用可核对来源。
+    # 多步快照（asset 模式）：message.sql 恒为 None，但每一步都带 sql 与
+    # chartOption/tableOption（**真实结果行**）⇒ 只看 message.sql 会整段漏检
+    # 同名异 owner（P0-09 T01 安全复核 HIGH）。逐条按完整资产键复核。
+    if message.steps_snapshot is not None and _requiresAssetVerification(datasource):
+        if datasource is None or datasourceCount != 1:
+            return True
+        return await _stepsSnapshotNoLongerAllowed(
+            session,
+            message.steps_snapshot,
+            datasource=datasource,
+            userId=userId,
+            catalogCache=catalogCache,
+        )
+
+    # 图表 / 明细表 / 多步快照（legacy 模式）：没有 SQL / 引用可核对来源。
     if (
         message.chart_option is not None
         or message.table_option is not None
@@ -148,14 +177,89 @@ async def _shouldIsolate(
     return False
 
 
-async def _sqlTablesNoLongerAllowed(
-    sql: str, *, datasource: DataSource, userId: int
-) -> bool:
-    """历史 SQL 引用的表是否仍全部授权（False ⇒ 可安全保留；True ⇒ 隔离）。
+def _requiresAssetVerification(datasource: DataSource | None) -> bool:
+    """该源是否需要按**完整资产键**逐条复核（asset 模式且表级 ACL 生效）。"""
+    return (
+        datasource is not None
+        and datasource.table_acl_enabled
+        and assetModeOf(datasource) == "asset"
+    )
 
-    解析失败 ⇒ 隔离（不能证明安全）；权威库不可用 ⇒ ``TableAclUnavailable``
-    向上传播（503），**不得**当作放行。
+
+async def _stepsSnapshotNoLongerAllowed(
+    session: AsyncSession,
+    snapshot: list[dict],
+    *,
+    datasource: DataSource,
+    userId: int,
+    catalogCache: dict[int, AssetCatalog] | None = None,
+) -> bool:
+    """多步快照里每一步的 SQL 是否仍被授权（True ⇒ 隔离整条汇总回答）。
+
+    任一可核对 SQL 失权 ⇒ 隔离；快照形状不可信 ⇒ 隔离；有图表/表格载荷却
+    **没有任何**可核对 SQL（无法证明来源）⇒ 隔离。聚合步通常无 SQL 但有
+    图表时，只要同快照里存在可核对的 SQL 且全部通过，就放行（其数据由已
+    核验的步骤推导）。
     """
+    stepSqls: list[str] = []
+    hasPayload = False
+    for entry in snapshot:
+        if not isinstance(entry, dict):
+            return True
+        sql = entry.get("sql")
+        if isinstance(sql, str) and sql.strip():
+            stepSqls.append(sql)
+        if (
+            entry.get("chartOption") is not None
+            or entry.get("tableOption") is not None
+        ):
+            hasPayload = True
+    if not stepSqls:
+        return hasPayload
+    for sql in stepSqls:
+        if await _sqlAssetsNoLongerAllowed(
+            session,
+            sql,
+            datasource=datasource,
+            userId=userId,
+            catalogCache=catalogCache,
+        ):
+            return True
+    return False
+
+
+async def _sqlTablesNoLongerAllowed(
+    session: AsyncSession,
+    sql: str,
+    *,
+    datasource: DataSource,
+    userId: int,
+    catalogCache: dict[int, AssetCatalog] | None = None,
+) -> bool:
+    """历史 SQL 引用的资产是否仍全部授权（False ⇒ 可安全保留；True ⇒ 隔离）。
+
+    按数据源的授权口径分流（P0-09 T01）：
+
+    - **asset 模式**：SQL → 完整资产键（复用判定核心的解析，含视图基表）⇒
+      与有效授权集**逐字段**比对 ⇒ 同名异 owner 不再互相放行；
+    - **legacy 模式**：保持裸名口径（存量行为逐字不变）。
+
+    无法解析 / 目录为空 ⇒ 隔离（不能证明安全）；目录读失败 / 权威库不可用 ⇒
+    ``TableAclUnavailable`` 向上传播（503），**不得**当作放行。
+    """
+    if assetModeOf(datasource) == "asset":
+        # 与执行层同序：**表级 ACL 总开关关闭 ⇒ 不需要（也不应该）做资产复核**。
+        # 少了这一步，`table_acl_enabled=false` + `asset` 的编排会被无谓隔离。
+        if not datasource.table_acl_enabled:
+            return False
+        return await _sqlAssetsNoLongerAllowed(
+            session,
+            sql,
+            datasource=datasource,
+            userId=userId,
+            catalogCache=catalogCache,
+        )
+
     dialect = str(getattr(datasource.type, "value", datasource.type))
     try:
         tables = extractReferencedTables(sql, dialect)
@@ -168,6 +272,37 @@ async def _sqlTablesNoLongerAllowed(
             datasourceId=datasource.id,
             userId=userId,
             requiredTables=tables,
+        )
+    except TableAccessDenied:
+        return True
+    return False
+
+
+async def _sqlAssetsNoLongerAllowed(
+    session: AsyncSession,
+    sql: str,
+    *,
+    datasource: DataSource,
+    userId: int,
+    catalogCache: dict[int, AssetCatalog] | None = None,
+) -> bool:
+    """asset 模式：按完整资产键判断历史 SQL 是否仍被授权（True ⇒ 隔离）。"""
+    try:
+        assets = await resolveReferencedAssets(
+            session,
+            datasource=datasource,
+            sql=sql,
+            catalogCache=catalogCache,
+        )
+    except AssetReferenceUnresolved:
+        return True
+    if not assets:
+        return False
+    try:
+        await assertSensitiveAccessCurrent(
+            datasourceId=datasource.id,
+            userId=userId,
+            requiredAssets=assets,
         )
     except TableAccessDenied:
         return True

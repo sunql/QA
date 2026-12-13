@@ -31,6 +31,7 @@ from dataclasses import dataclass, field
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domain.exceptions import TableAclUnavailable
 from app.domain.models import DataSource
 from app.services.data_asset_catalog import (
     AssetCatalog,
@@ -38,7 +39,7 @@ from app.services.data_asset_catalog import (
     defaultOwnerFor,
     loadDatasourceAssetCatalog,
 )
-from app.services.data_asset_key import AssetKey, canonicalAssetKey, foldIdentifier
+from app.services.data_asset_key import AssetKey, canonicalAssetKey
 from app.services.data_permission_asset_service import (
     EffectiveAssetAccess,
     resolveEffectiveAssets,
@@ -53,11 +54,102 @@ from app.services.data_permission_contract import (
 )
 from app.services.data_table_keys import TableRef, extractReferencedRefs
 from app.services.datasource_service import assertDatasourceVisible
+from app.services.messages_zh import MSG_TABLE_ACL_UNAVAILABLE
 
 logger = logging.getLogger(__name__)
 
 #: 资产键 → 有效授权集合的判定结果类型别名。
 AssetKeySet = frozenset[str]
+
+
+class AssetReferenceUnresolved(Exception):
+    """SQL 引用无法唯一解析成**完整资产键**（P0-09 T01）。
+
+    与 ``TableAclUnavailable``（受控 503）刻意区分：
+
+    - **本异常** = 「这一条结果无法证明安全」：SQL 解析失败 / 引用的对象不在
+      目录里 / 同名跨 owner 无法消歧 / 目录为空 ⇒ 调用方按「无法确定影响范围」
+      **隔离该条结果**（``session_access_revalidation`` 的既有语义）。
+    - ``TableAclUnavailable`` = 目录**读失败**（DB/权限故障）⇒ 整次交付受控拒绝
+      （503），不得把系统故障伪装成「无权限」或「已隔离」。
+
+    Attributes:
+        refs: 无法解析的引用（原始拼写，诊断用；不含业务正文）。
+    """
+
+    def __init__(self, refs: tuple[str, ...] = ()) -> None:
+        self.refs = refs
+        super().__init__(", ".join(refs) if refs else "unresolved asset reference")
+
+
+async def resolveReferencedAssets(
+    session: AsyncSession,
+    *,
+    datasource: DataSource,
+    sql: str,
+    catalogCache: dict[int, AssetCatalog] | None = None,
+) -> frozenset[str]:
+    """SQL → 被引用资产键（规范串）。
+
+    **复用判定核心的同一套解析**（``extractReferencedRefs`` + 目录 +
+    ``_resolveRefs``）⇒ 历史路径与执行路径不可能出现「两边解析口径不同」的漂移。
+
+    ⚠️ 视图基表展开分支与执行判定**同源且同为 no-op**：``AssetCatalog`` 的
+    ``viewDependencies`` 目前没有写入方（内省只产出表/列），所以「授权视图 ⇒
+    基表也要授权」这条性质**尚未生效**（执行路径同样如此，不构成本批新增差异；
+    见 P0-09 T01 verification §残余）。
+
+    Args:
+        catalogCache: 可选的请求级目录缓存（``datasourceId → AssetCatalog``）。
+            历史回放按消息逐条复核时传入同一个 dict，避免每条 SQL 都重新
+            ``SELECT * FROM schema_cache`` 并重建目录。只缓存**成功读到**的目录
+            （读失败直接 503，不需要缓存失败态）。
+
+    Raises:
+        AssetReferenceUnresolved: 目录为空 / SQL 解析失败 / 引用无法唯一解析。
+        TableAclUnavailable: 目录读失败（受控 503）。
+    """
+    dialect = _dialectOf(datasource)
+    database = datasource.database_name or ""
+    catalog = None if catalogCache is None else catalogCache.get(datasource.id)
+    if catalog is None:
+        try:
+            catalog = await loadDatasourceAssetCatalog(
+                session, datasourceId=datasource.id
+            )
+        except Exception as exc:  # noqa: BLE001 - 目录读失败 ⇒ 受控 503
+            logger.warning(
+                "读取资产目录失败 ds=%s", datasource.id, exc_info=True
+            )
+            raise TableAclUnavailable(
+                MSG_TABLE_ACL_UNAVAILABLE.format(reason="资产目录不可读")
+            ) from exc
+        if catalogCache is not None:
+            catalogCache[datasource.id] = catalog
+    if catalog.isEmpty:
+        raise AssetReferenceUnresolved((f"目录为空(ds={datasource.id})",))
+
+    try:
+        refs = extractReferencedRefs(sql, dialect)
+    except TableAclUnavailable as exc:
+        # 解析失败在**执行**路径是 503（不知道要跑什么）；在**回放**路径是
+        # 「这条旧结果无法归因」⇒ 隔离。这里转成可隔离信号，由调用方决定。
+        # ⚠️ 异常文本只带长度标记，不带 SQL 原文（本模块约定不含业务正文）。
+        raise AssetReferenceUnresolved(
+            (f"sql_parse_failed(len={len(sql)})",)
+        ) from exc
+
+    context, _directRefs = _resolveRefs(
+        refs,
+        catalog=catalog,
+        dialect=dialect,
+        database=database,
+        datasourceId=datasource.id,
+        username=datasource.username or "",
+    )
+    if context.unresolved:
+        raise AssetReferenceUnresolved(tuple(sorted(context.unresolved)))
+    return frozenset(context.assets)
 
 
 @dataclass(frozen=True)
@@ -168,27 +260,14 @@ async def resolveAssetDecision(
         )
 
     refs = extractReferencedRefs(sql, dialect)
-    context = _ResolutionContext()
-    defaultOwners = defaultOwnerFor(
-        dialect=dialect,
-        username=datasource.username or "",
-        database=database,
+    context, directRefs = _resolveRefs(
+        refs,
         catalog=catalog,
+        dialect=dialect,
+        database=database,
+        datasourceId=datasource.id,
+        username=datasource.username or "",
     )
-    directRefs: list[tuple[tuple[str | None, str], str]] = []
-    for ref in refs:
-        resolvedKey = _resolveRef(
-            ref,
-            catalog=catalog,
-            dialect=dialect,
-            database=database,
-            datasourceId=datasource.id,
-            defaultOwners=defaultOwners,
-            context=context,
-            depth=0,
-        )
-        if resolvedKey is not None:
-            directRefs.append(((ref.owner, ref.name), resolvedKey))
 
     if context.unresolved:
         # 歧义 / 未映射 ⇒ 拒绝（不扩权）。
@@ -247,6 +326,46 @@ async def resolveAssetDecision(
         referencedAssets=frozenset(context.assets),
         directRefs=tuple(directRefs),
     )
+
+
+def _resolveRefs(
+    refs: list[TableRef],
+    *,
+    catalog: AssetCatalog,
+    dialect: str,
+    database: str,
+    datasourceId: int,
+    username: str,
+) -> tuple[_ResolutionContext, list[tuple[tuple[str | None, str], str]]]:
+    """一批引用 → ``(解析累加器, 顶层引用→资产键映射)``。
+
+    **唯一的一份「怎么把引用解析成资产键」实现**：执行判定
+    （``resolveAssetDecision``）与历史复核（``resolveReferencedAssets``）都调
+    这里 —— 两边只允许在「目录缺失 / 解析失败怎么归类」上不同，不允许在
+    解析口径上不同。
+    """
+    context = _ResolutionContext()
+    defaultOwners = defaultOwnerFor(
+        dialect=dialect,
+        username=username,
+        database=database,
+        catalog=catalog,
+    )
+    directRefs: list[tuple[tuple[str | None, str], str]] = []
+    for ref in refs:
+        resolvedKey = _resolveRef(
+            ref,
+            catalog=catalog,
+            dialect=dialect,
+            database=database,
+            datasourceId=datasourceId,
+            defaultOwners=defaultOwners,
+            context=context,
+            depth=0,
+        )
+        if resolvedKey is not None:
+            directRefs.append(((ref.owner, ref.name), resolvedKey))
+    return context, directRefs
 
 
 def _resolveRef(

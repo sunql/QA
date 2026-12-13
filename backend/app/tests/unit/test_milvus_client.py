@@ -51,7 +51,7 @@ class FakeCollection:
     def delete(self, expr: str) -> None:
         self.deletedExprs.append(expr)
 
-    def flush(self) -> None:
+    def flush(self, *, timeout: float | None = None) -> None:
         pass
 
     def query(self, expr: str, output_fields: list[str], limit: int) -> list[dict]:

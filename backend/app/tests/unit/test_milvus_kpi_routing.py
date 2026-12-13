@@ -27,7 +27,7 @@ class _FakeCollection:
     def delete(self, expr: str) -> None:
         self.deletedExprs.append(expr)
 
-    def flush(self) -> None:
+    def flush(self, *, timeout: float | None = None) -> None:
         pass
 
 

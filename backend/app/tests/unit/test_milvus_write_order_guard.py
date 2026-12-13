@@ -46,7 +46,7 @@ class _FakeCollection:
     def delete(self, expression: str) -> None:
         self.calls.append(f"delete:{expression}")
 
-    def flush(self) -> None:
+    def flush(self, *, timeout: float | None = None) -> None:
         self.calls.append("flush")
 
 

@@ -51,4 +51,8 @@
   变化，需 CODEOWNER 仲裁）** —— 这是设计意图，不是回归。
 - 新增 integration 文件会按 `find|sort` 下标 mod 4 **轮转后续文件的分片**（既有
   已知行为）；本轮新增的 `test_p0_09_t03_public_example.py` 落在 index 330。
+- **闸门读的是 main 的定义，不是 PR 的**：merge-gate workflow checkout
+  `default_branch`（`.github/workflows/merge-gate.yml:76`）⇒ 本轮核心集合检查
+  在 run `49098431083` 上报告「声明 **34** 个文件 / 结果 OK」，即 **41 套件要到
+  合并后才被闸门强制**。这是设计（防 PR 改判据），不是漏配。
 - 三轮同版完整回归（T07）仍需在最终候选 SHA 上执行。

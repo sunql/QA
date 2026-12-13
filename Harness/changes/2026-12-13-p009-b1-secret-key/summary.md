@@ -39,5 +39,6 @@ CI/加密相邻 13 套件全绿：`test_ci_flakes`(39)、`test_ci_gh`(46)、
 - **不输出、不修改任何真实密钥**；测试进程只使用本次运行生成的临时 Fernet。
 - 无效配置的负例仍由 `test_jwt_secret_startup_guard.py` / `test_verify_env_keys.py`
   等既有用例覆盖（它们显式构造无效 env，不依赖进程级默认值）。
-- 该改动影响**所有**单元测试的进程环境，CI 需跑一轮完整 unit（属 T07 三轮回归的
-  范围），本地已用 crypto 相邻 13 套件抽样验证。
+- 该改动影响**所有**单元测试的进程环境 —— **CI 已实证**：run `49098431083`
+  （PR #190，head `1edd73c6`）**unit shard 0–3 全部 success**，其中 shard 3 正是
+  此前唯一带 6 条白名单红的 job（现白名单为空）。

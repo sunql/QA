@@ -205,9 +205,11 @@ class HistoryVisibility:
     session: AsyncSession
     userId: int
     username: str
+    user: CurrentUser
     datasource: DataSource | None
     datasourceCount: int
-    clearance: list[str]
+    #: 文档密级清单（惰性：只有引用型消息才需要查 l3_acl/users）。
+    clearance: list[str] | None = None
     catalogCache: dict[int, AssetCatalog] = field(default_factory=dict)
     # 请求级授权快照：每个数据源只从权威源读一次（READ COMMITTED 下与逐条
     # 复核等价），避免每条消息都新开两个会话（安全审查 M-3 资源放大）。
@@ -227,14 +229,13 @@ class HistoryVisibility:
             if len(datasourceIds) == 1
             else None
         )
-        clearance = await buildClearanceFilter(session, user)
         return cls(
             session=session,
             userId=user.dbUserId,
             username=user.userId,
+            user=user,
             datasource=datasource,
             datasourceCount=len(datasourceIds),
-            clearance=clearance,
         )
 
     async def isVisible(self, message: MessageVisibilityInput) -> bool:
@@ -245,10 +246,15 @@ class HistoryVisibility:
 
         # 文档问答引用：按**当前**文档状态复核（归档 / 密级 / AI 上下文开关）。
         # 与 SQL 同时存在时**两者都要过**（任一无据 ⇒ 隔离）。
-        if message.citations and await _citationsUnverifiable(
-            self.session, message.citations, self.clearance
-        ):
-            return False
+        if message.citations:
+            clearance = self.clearance
+            if clearance is None:
+                clearance = await buildClearanceFilter(self.session, self.user)
+                self.clearance = clearance
+            if await _citationsUnverifiable(
+                self.session, message.citations, clearance
+            ):
+                return False
 
         # SQL 结果：必须能归因到唯一数据源，且所需表仍在授权范围内。
         if message.sql:
@@ -455,7 +461,7 @@ async def stateForPrompt(session: AsyncSession, *, state, user: CurrentUser | No
 
     # 以**最后一条 assistant 消息**为准（多步汇总的消息 sql 恒为 NULL，只看
     # last_sql 会让它的计划 / 继承字段漏过去）；没有消息时退回 last_sql。
-    lastAssistant = (
+    lastAssistantRows = (
         (
             await session.execute(
                 select(SessionMessage)
@@ -471,8 +477,9 @@ async def stateForPrompt(session: AsyncSession, *, state, user: CurrentUser | No
             )
         )
         .scalars()
-        .first()
+        .all()
     )
+    lastAssistant = lastAssistantRows[0] if lastAssistantRows else None
     if lastAssistant is not None:
         lastVisible = await visibility.isVisible(
             MessageVisibilityInput.fromSessionMessage(lastAssistant)

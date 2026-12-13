@@ -105,3 +105,19 @@ HIGH-1 与 code review 的 HIGH 是同一处（证据详情）。全部采纳：
 ruff check（本批新增/改动文件） → All checks passed（chat_service.py 的既有
 历史噪声除外：该文件 180+ 条存量 F401/I001/F821，与本批无关）
 ```
+
+## 6. CI 实证与修复（2026-12-13，run `49116906402`）
+
+- 9/9 job 全部结束：8 success、1 failure（unit shard 0）；integration 四个分片全绿
+  （shard 3 本轮耗时 ~55 分钟，偏慢但通过）。
+- 唯一失败：`app/tests/unit/test_chat_service.py::TestChatService::test_non_stream_paths_receive_user_for_document_context`
+  —— `AttributeError: '_Result' object has no attribute 'first'`。闸门正确判
+  **净新增 1 条**（exit 1 = NEW_FAILURES）。
+- 根因：该用例用**假 session**（`_Result` 只实现 `.scalars().all()`）；T02 新增的
+  `stateForPrompt` 用 `.scalars().first()`，且 `HistoryVisibility.build` 无条件调用
+  `buildClearanceFilter`（内部 `result.first()`）。真实 PG 下两者都正常，假 session 下炸。
+- 修法：
+  1. `stateForPrompt` 改 `.all()` + 取首元素；
+  2. 密级清单改**惰性**（只有引用型消息才查 `l3_acl` / `users`）——同时省掉 SQL-only
+     历史的无谓查询。
+- 本地复跑：`test_chat_service.py` **164 passed**。

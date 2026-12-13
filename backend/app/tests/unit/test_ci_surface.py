@@ -238,6 +238,20 @@ def test_detectCiSurfaceChanges_flags_flake_whitelist_data_file() -> None:
     assert set(flagged) == set(changed)
 
 
+def test_detectCiSurfaceChanges_flags_core_test_set_definition() -> None:
+    """**核心集合定义**属于 CI 相关面（P0-09 T04）。
+
+    `ci-core-test-set.json` 决定「哪些 job / 套件属核心」⇒ 把核心套件从清单里
+    删掉、或把 `zeroRedMode` 改回宽松档，闸门都会变绿 ⇒ 改它 = 改判据。
+    此前只有 CODEOWNERS 有复核人，不在 CI 相关面 ⇒ 不触发人工仲裁。
+    """
+    changed = (".github/ci-core-test-set.json",)
+
+    flagged = ci_surface.detectCiSurfaceChanges(changed)
+
+    assert set(flagged) == set(changed)
+
+
 def test_detectCiSurfaceChanges_flags_guard_test_files() -> None:
     """**守卫用例本身**属于 CI 相关面 ⇒ 改守卫 = 解除守卫。
 

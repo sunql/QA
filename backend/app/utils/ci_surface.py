@@ -213,6 +213,11 @@ _CI_SURFACE_PATTERNS = (
     # 已知抖动白名单**数据文件**：它直接决定「哪些失败用例不作判据」
     # ⇒ 改它 = 改判据 ⇒ 与工具模块同族，必须人工确认。
     r"^\.github/ci-known-flaky-tests\.json$",
+    # ⚠️ **核心集合定义**（2026-12-13，P0-09 T04 复核发现）：`ci-core-test-set.json`
+    # 决定「哪些 job / 套件属核心」⇒ 改它 = 改判据（缩小核心集合就能让闸门变绿）。
+    # 它此前只在 CODEOWNERS 里有复核人、**不在** CI 相关面里 ⇒ 改定义不触发人工
+    # 仲裁。与白名单数据文件同族，进清单。
+    r"^\.github/ci-core-test-set\.json$",
     # ⚠️ **闸门脚本目录**（2026-12-12，P0-06 切 absolute 前补）：
     # `.github/scripts/check_core_test_set.py` 是 merge-gate 执行的**核心集合
     # 判据**（核心 job 是否跑完 / 核心套件是否被缩小 / absolute 模式下核心

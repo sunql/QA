@@ -15,6 +15,8 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+
+import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -37,8 +39,7 @@ from app.domain.schemas import (
     OntologyPropertyUpdate,
 )
 from app.services.chat_context import ContextMixin, _buildInheritedStateFromSnapshot
-from app.services.chat_service import ChatService, _STATE_HISTORY_FIELD_LIMIT_DEFAULT
-
+from app.services.chat_service import _STATE_HISTORY_FIELD_LIMIT_DEFAULT, ChatService
 
 # 测试用查询结果（与 test_chat_service_stream.py 同构，供本文件的 affinity 测试使用）
 _ROWS = [{"NAME": "A", "QTY": Decimal(10)}, {"NAME": "B", "QTY": Decimal(20)}]
@@ -307,6 +308,43 @@ def _buildService(
         adapterProvider=lambda datasourceId, ds: adapter,
     )
     return service, llm, tokenUsage, adapter
+
+
+@pytest.fixture(autouse=True)
+async def _persistDatasourceRow(dbSession: AsyncSession) -> None:
+    """把 fake 数据源（id=1）落一行到真实库。
+
+    P0-09 T02 起「续问上下文」会按当前数据权限过滤 ``session_query_state``
+    （``history_visibility.stateForPrompt``）——它按 **DB 里的数据源行** 判定
+    权限口径。本文件的 ``_datasource()`` 只是服务替身、不落库，缺行会被当成
+    「无法复核 ⇒ 整块摘掉」。这里补一行 ACL 关闭的等价源（与替身字段一致）。
+    """
+    from app.domain.models import DataSource as _DataSource
+
+    dbSession.add(
+        _DataSource(
+            id=1,
+            name="ZJTH",
+            type=DataSourceType.ORACLE,
+            host="h",
+            port=1521,
+            database_name="svc",
+            username="u",
+            password_encrypted="cipher",
+            table_acl_enabled=False,
+        )
+    )
+    await dbSession.commit()
+    # 显式 id 不会推进序列 ⇒ 手动对齐，避免同测试/后续用例的自增插入撞 PK。
+    from sqlalchemy import text as _text
+
+    await dbSession.execute(
+        _text(
+            "SELECT setval(pg_get_serial_sequence('data_source','id'), "
+            "(SELECT max(id) FROM data_source))"
+        )
+    )
+    await dbSession.commit()
 
 
 class TestChatService:

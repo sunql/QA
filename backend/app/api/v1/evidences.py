@@ -31,6 +31,7 @@ from app.services.evidence_query_service import (
     listEvidences,
     listEvidencesBySession,
 )
+from app.services.history_visibility import filterVisibleEvidences
 from app.services.messages_zh import MSG_EVIDENCE_SESSION_NOT_OWNED
 
 router = APIRouter(prefix="/evidences", tags=["evidences"])
@@ -83,9 +84,12 @@ async def listBySession(
 ) -> EvidenceListOut:
     await _assertSessionOwnership(session, sid, _user)
     items, total = await listEvidencesBySession(session, sid, limit, offset)
+    # P0-09 T02：部分撤权时逐条复核 SQL 证据（asset 模式）；total 扣掉本页
+    # 被隐藏的条数（跨页总量可能略高估 —— 会话级证据量级很小）。
+    visible = await filterVisibleEvidences(session, list(items), user=_user)
     return EvidenceListOut(
-        items=[EvidenceRead.model_validate(e) for e in items],
-        total=total,
+        items=[EvidenceRead.model_validate(e) for e in visible],
+        total=max(0, int(total) - (len(items) - len(visible))),
     )
 
 
@@ -107,9 +111,11 @@ async def listEvidence(
         viewerUserId=_user.userId,
         viewerIsAdmin="admin" in (_user.roles or []),
     )
+    # P0-09 T02：同 by-session（批量枚举面同样不得回显失权证据）。
+    visible = await filterVisibleEvidences(session, list(items), user=_user)
     return EvidenceListOut(
-        items=[EvidenceRead.model_validate(e) for e in items],
-        total=total,
+        items=[EvidenceRead.model_validate(e) for e in visible],
+        total=max(0, int(total) - (len(items) - len(visible))),
     )
 
 
@@ -128,4 +134,8 @@ async def getEvidence(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
     if e.session_id is not None:
         await _assertSessionOwnership(session, e.session_id, _user)
+        # P0-09 T02：详情面与列表面同口径 —— 失权证据按「不存在」处理
+        # （404 不回显存在性；会话级复核只挡「全部撤权」）。
+        if not await filterVisibleEvidences(session, [e], user=_user):
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
     return EvidenceRead.model_validate(e)

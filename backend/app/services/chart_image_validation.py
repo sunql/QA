@@ -194,7 +194,9 @@ def attachChartImages(
         return payload
 
     def withImages(turn: ChatExportTurn) -> ChatExportTurn:
-        if turn.message_id is None:
+        if turn.message_id is None or turn.hidden:
+            # 被隔离的轮次不接受前端回传的位图（P0-09 T02）：否则撤权前的旧图
+            # 会被重新画回 PDF，破坏「隐藏轮次完全中性」的保证。
             return turn
         topImage = imagesByKey.get((turn.message_id, None))
         stepCharts = tuple(

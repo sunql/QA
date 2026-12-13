@@ -23,6 +23,12 @@ from app.dependencies import CurrentUser
 from app.domain.models import LlmConfig, SessionMessage
 from app.domain.wiki_schemas import WikiChatRequest
 from app.infrastructure.llm.base_client import BaseLlmClient, LlmMessage
+from app.security.prompt_sanitizer import (
+    UntrustedLabel,
+    renderSecurityPreamble,
+    wrapUntrusted,
+)
+from app.services.history_visibility import HistoryVisibility, MessageVisibilityInput
 from app.services.stream_events import (
     EVENT_QA_CITATIONS,
     EVENT_QA_DONE,
@@ -31,11 +37,6 @@ from app.services.stream_events import (
     StreamEvent,
 )
 from app.services.think_block import ThinkStreamFilter, isThinkHideEnabled
-from app.security.prompt_sanitizer import (
-    UntrustedLabel,
-    renderSecurityPreamble,
-    wrapUntrusted,
-)
 from app.services.wiki_qa_prompt import (
     WIKI_QA_SYSTEM_PROMPT,
     WIKI_QA_USER_TEMPLATE,
@@ -78,8 +79,12 @@ class WikiQaService:
         session_id: str,
         *,
         limit: int = _HISTORY_ROUNDS,
+        user: CurrentUser | None = None,
     ) -> list[dict[str, str]]:
-        """加载上 N 轮 wiki_qa 消息，返回 [{role, content}]，不含 citations。"""
+        """加载上 N 轮 wiki_qa 消息，返回 [{role, content}]，不含 citations。
+
+        P0-09 T02：``user`` 非空时，引用已失权的 assistant 回答不进入续问上下文。
+        """
         stmt = (
             select(SessionMessage)
             .where(
@@ -91,8 +96,21 @@ class WikiQaService:
         )
         result = await session.execute(stmt)
         rows = list(result.scalars().all())
+        visibility = (
+            await HistoryVisibility.build(session, sessionId=session_id, user=user)
+            if user is not None
+            else None
+        )
         out: list[dict[str, str]] = []
         for row in reversed(rows):
+            if (
+                visibility is not None
+                and row.role == "assistant"
+                and not await visibility.isVisible(
+                    MessageVisibilityInput.fromSessionMessage(row)
+                )
+            ):
+                continue
             out.append({"role": row.role, "content": row.content})
             if len(out) >= limit * 2:
                 break
@@ -141,7 +159,7 @@ class WikiQaService:
         零 LLM 调用；有相关 hits → meta + citations + token×N + done。
         """
         # 1. 加载历史
-        history = await self.load_history(session, dto.session_id)
+        history = await self.load_history(session, dto.session_id, user=actor)
         history_block = format_history_block(history)
 
         # 2. 语义检索（embedding 计量在 searchSemantic 内已落 wiki_token_usage）

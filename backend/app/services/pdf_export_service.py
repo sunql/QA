@@ -115,6 +115,10 @@ class ChatExportTurn:
     report_sections: list[dict] | None = None
     # 2026-10-31：分节块引用的步骤图（按 step_index 取）。无分节时为空。
     step_charts: tuple[ExportStepChart, ...] = ()
+    #: P0-09 T02：该轮因数据权限变更被隔离（正文为中性占位、SQL/图/用量已清空）。
+    #: ``attachChartImages`` 必须跳过这类轮次 —— 否则前端回传的旧图会把已撤权
+    #: 的图表重新画回 PDF 里（安全审查 LOW-1）。
+    hidden: bool = False
 
 
 @dataclass(frozen=True)

@@ -145,6 +145,7 @@ async def listChatHistory(
         channel=channel,
         viewerUserId=_user.userId,
         viewerIsAdmin="admin" in (_user.roles or []),
+        user=_user,
     )
 
 
@@ -357,7 +358,7 @@ async def exportSessionPdf(
     svc = SessionHistoryService()
     try:
         payload = await svc.buildExportPayload(
-            session, sessionId, messageId=body.message_id
+            session, sessionId, messageId=body.message_id, user=_user
         )
     except ValueError:
         # 安全审查 HIGH-3：404 detail 不回显 sessionId/messageId，避免枚举攻击

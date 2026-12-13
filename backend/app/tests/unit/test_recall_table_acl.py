@@ -20,9 +20,10 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domain.enums import DataSourceType
+from app.domain.enums import DataSourceType, GrantSubjectType
 from app.domain.exceptions import TableAccessDenied
 from app.domain.models import (
+    DataPermissionAssetGrant,
     DataPermissionGrant,
     DataSource,
     Role,
@@ -32,9 +33,11 @@ from app.domain.models import (
 from app.infrastructure.request_scope import RequestScope, resetScope, setScope
 from app.infrastructure.security.crypto import encryptApiKey
 from app.services.data_access_guard import assertTablesAllowed
+from app.services.data_asset_key import AssetKey, canonicalAssetKey
 from app.services.data_permission_service import getDataPermissionService
 from app.services.recall_datasource_filter import (
     applyTableAclRecallFilter,
+    filterClassesByAssetKeys,
     filterClassesByAuthorizedTables,
 )
 
@@ -68,6 +71,7 @@ async def _mkDataSource(
     session: AsyncSession,
     *,
     tableAclEnabled: bool,
+    assetMode: str = "legacy",
 ) -> DataSource:
     ds = DataSource(
         name=_unique("acl-ds"),
@@ -78,6 +82,7 @@ async def _mkDataSource(
         username="tester",
         password_encrypted=encryptApiKey("secret"),
         table_acl_enabled=tableAclEnabled,
+        table_acl_asset_mode=assetMode,
     )
     session.add(ds)
     await session.commit()
@@ -357,3 +362,92 @@ async def test_zero_grants_filters_all_table_bearing_classes(
     )
     assert [c.class_name for c in kept] == ["NO_TABLE"]
     assert disclosure == {"tableAclFiltered": 2, "tableAclSkipped": None}
+
+
+# ---------------------------------------------------------------------------
+# asset 模式（P0-09 T02 修复：旧实现只读 legacy 授权集 ⇒ asset 源上把候选类全滤掉）
+# ---------------------------------------------------------------------------
+
+
+def _assetKeyOf(*, owner: str, name: str, database: str = "qa_metadata_test") -> str:
+    return canonicalAssetKey(
+        AssetKey(
+            datasourceId=0,
+            database=database,
+            owner=owner,
+            objectType="UNKNOWN",
+            name=name,
+        )
+    )
+
+
+def test_filterClassesByAssetKeys_matches_owner_and_name() -> None:
+    classes = [
+        _cls("A", "PURCHASE.ORDER_DETAIL"),
+        _cls("B", "FINANCE.ORDER_DETAIL"),
+        _cls("C", "ORDER_DETAIL"),          # 无 owner ⇒ 按同名放行（召回层收窄）
+        _cls("D", None),                    # 无法判定 ⇒ 保留
+    ]
+    kept, dropped = filterClassesByAssetKeys(
+        classes,
+        frozenset({_assetKeyOf(owner="PURCHASE", name="ORDER_DETAIL")}),
+    )
+    assert [c.class_name for c in kept] == ["A", "C", "D"]
+    assert dropped == ["FINANCE.ORDER_DETAIL"]
+
+
+async def test_asset_mode_filters_candidates_by_asset_grants(
+    dbSession: AsyncSession,
+) -> None:
+    """asset 源只授权 PURCHASE.ORDER_DETAIL ⇒ FINANCE 同名类被收敛掉。"""
+    ds = await _mkDataSource(dbSession, tableAclEnabled=True, assetMode="asset")
+    user, role = await _mkUser(dbSession, roleCode=_unique("asset-analyst"))
+    dbSession.add(
+        DataPermissionAssetGrant(
+            subject_type=GrantSubjectType.ROLE.value,
+            subject_id=role.id,
+            datasource_id=ds.id,
+            asset_key=_assetKeyOf(owner="PURCHASE", name="ORDER_DETAIL"),
+            object_type="UNKNOWN",
+            owner_name="PURCHASE",
+            object_name="ORDER_DETAIL",
+        )
+    )
+    await dbSession.commit()
+
+    classes = [
+        _cls("A", "PURCHASE.ORDER_DETAIL"),
+        _cls("B", "FINANCE.ORDER_DETAIL"),
+    ]
+    kept, disclosure = await applyTableAclRecallFilter(
+        dbSession, classes, datasourceId=ds.id, userId=user.id,
+    )
+
+    assert [c.class_name for c in kept] == ["A"]
+    assert disclosure["tableAclFiltered"] == 1
+
+
+async def test_asset_mode_full_access_keeps_all(dbSession: AsyncSession) -> None:
+    """asset 全表授权（asset_key IS NULL）⇒ 不收敛候选类。"""
+    ds = await _mkDataSource(dbSession, tableAclEnabled=True, assetMode="asset")
+    user, role = await _mkUser(dbSession, roleCode=_unique("asset-admin"))
+    dbSession.add(
+        DataPermissionAssetGrant(
+            subject_type=GrantSubjectType.ROLE.value,
+            subject_id=role.id,
+            datasource_id=ds.id,
+            asset_key=None,
+            object_type="UNKNOWN",
+            owner_name=None,
+            object_name=None,
+        )
+    )
+    await dbSession.commit()
+
+    classes = [_cls("A", "PURCHASE.ORDER_DETAIL"), _cls("B", "FINANCE.ORDER_DETAIL")]
+    kept, disclosure = await applyTableAclRecallFilter(
+        dbSession, classes, datasourceId=ds.id, userId=user.id,
+    )
+
+    assert [c.class_name for c in kept] == ["A", "B"]
+    assert disclosure["tableAclFiltered"] == 0

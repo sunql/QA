@@ -34,6 +34,7 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser
+from app.services.execution_recorder import beginExecution
 from app.services.chat_constants import (
     ROUTING_LAYER_KPI_CLARIFY,
     ROUTING_LAYER_L1,
@@ -810,6 +811,9 @@ class ChatService(
         featureResponse = await self._tryFeatureResponse(session, dto, pc, outcome, user=user)
         if featureResponse is not None:
             return featureResponse
+        # P1-03.T04：本轮**要跑查询的这一处**建立执行号（重试在
+        # `_runQueryWithRetry` 内部 ⇒ 同一轮复用同一个号；下一轮另起一个号）。
+        beginExecution(datasourceId=pc.ds.id)
         try:
             data, finalSql, retryTokens, retryResult = await self._runQueryWithRetry(
                 session, dto, pc, outcome,

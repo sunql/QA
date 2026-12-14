@@ -33,6 +33,7 @@ from app.domain.multi_step_models import (
 )
 from app.domain.schemas import ChatRequest
 from app.services import multi_step_persistence as persistence
+from app.services.execution_recorder import ExecutionSnapshot, recordExecution
 from app.services.multi_step_compressor import (
     COMPRESS_THRESHOLD,
     compressStepData,
@@ -74,6 +75,11 @@ class MultiStepPersistMixin:
             totalSteps=totalSteps,
         )
         await persistence.createSteps(session, runId=run.id, subQuestions=subQuestions)
+        # P1-03.T04：多步的**执行号 = run id**（T01 契约夹具「多步 run id 预留」）。
+        # 编排层先落 ⇒ 各步骤的证据与最终消息共享同一个号。
+        recordExecution(
+            ExecutionSnapshot(executionId=run.id, datasourceId=datasourceId)
+        )
         return run
 
     async def _beginRunForRequest(

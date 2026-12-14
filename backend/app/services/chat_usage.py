@@ -110,6 +110,10 @@ class UsageMixin:
         「花了钱但失败路径不记账」。
         """
         retry_question = question if question is not None else dto.question
+        # P1-03.T04：**执行号由调用方在「本轮要跑查询的那一处」建立**
+        # （同步单步 / 流式单步各一处；多步由编排层落 run id）。
+        # ★ 这里**不生成**：本函数同时承载**重试** ⇒ 必须在同一轮内复用同一个号
+        # （失败尝试与成功尝试同属一次执行 ⇒ 证据与消息指向同一个执行）。
         try:
             data = await self._runQuery(pc, dto, outcome.sql)
         except Exception as firstErr:

@@ -1,0 +1,18 @@
+{
+  "contract": "ont-01-scope-v1",
+  "description": "ONT-01.T02 冻结样本与键：六对象 + 主附域 + 全权6/限权2/无权0 期望清单（按 code 固定）。",
+  "objects": [
+    {"code": "PO", "name": "采购订单", "primaryDomainId": "PROCUREMENT", "attachedDomainIds": [], "headerClass": "PurchaseOrder"},
+    {"code": "PO_LINE", "name": "采购订单明细", "primaryDomainId": "PROCUREMENT", "attachedDomainIds": [], "headerClass": "PurchaseOrderLine"},
+    {"code": "MATERIAL", "name": "物料", "primaryDomainId": "PROCUREMENT", "attachedDomainIds": [], "headerClass": "ItemMaster"},
+    {"code": "GR", "name": "到货", "primaryDomainId": "PROCUREMENT", "attachedDomainIds": [], "headerClass": "Receipt"},
+    {"code": "SUPPLIER", "name": "供应商", "primaryDomainId": "PROCUREMENT", "attachedDomainIds": ["QUALITY"], "headerClass": "Supplier"},
+    {"code": "NCR", "name": "质量异常", "primaryDomainId": "QUALITY", "attachedDomainIds": [], "headerClass": null}
+  ],
+  "orphanClass": "Ont01OrphanClass",
+  "scopes": {
+    "full": {"codes": ["GR", "MATERIAL", "NCR", "PO", "PO_LINE", "SUPPLIER"], "count": 6},
+    "two": {"codes": ["PO", "PO_LINE"], "count": 2, "note": "仅授权订单、明细；搜索/联想不含供应商"},
+    "none": {"codes": [], "count": 0}
+  }
+}

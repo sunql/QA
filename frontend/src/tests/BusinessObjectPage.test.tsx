@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor, within } from "@testing-library/rea
 import { ConfigProvider } from "antd";
 import zhCN from "antd/locale/zh_CN";
 import { I18nextProvider } from "react-i18next";
+import { MemoryRouter } from "react-router-dom";
 import { i18n } from "../i18n";
 
 const { listClassesMock } = vi.hoisted(() => ({ listClassesMock: vi.fn() }));
@@ -34,9 +35,11 @@ vi.mock("../api/ontology", async (importOriginal) => {
 import BusinessObjectPage from "../pages/BusinessObjectPage";
 
 const wrapper = ({ children }: { children: React.ReactNode }) => (
-  <ConfigProvider locale={zhCN}>
-    <I18nextProvider i18n={i18n}>{children}</I18nextProvider>
-  </ConfigProvider>
+  <MemoryRouter>
+    <ConfigProvider locale={zhCN}>
+      <I18nextProvider i18n={i18n}>{children}</I18nextProvider>
+    </ConfigProvider>
+  </MemoryRouter>
 );
 
 const supplierClass = {

@@ -139,6 +139,15 @@ class _FakeMilvus:
             if not (r.get("ontology_id") == ontologyId and r.get("type") == type)
         ]
 
+    def ensureClassCollection(self) -> None:
+        """对账前 ensure 三核心集合（6edf8468）：测试替身无集合可建，no-op。"""
+
+    def ensurePropertyCollection(self) -> None:
+        """同上。"""
+
+    def ensureMetricCollection(self) -> None:
+        """同上。"""
+
 
 class _FakeNeo4j:
     """假 Neo4j：可预设已存在节点/边，记录全部写入调用。

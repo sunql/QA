@@ -10,7 +10,7 @@ export type BusinessObjectCode = string;
 export interface BusinessObject {
   code: string;
   name: string;
-  headerClassId: number;
+  headerClassId: number | null;
   primaryDomainId: string;
   attachedDomainIds: string[];
   graphLabel?: string | null;
@@ -23,7 +23,7 @@ export interface BusinessObject {
 export interface BusinessObjectCreate {
   code: string;
   name: string;
-  headerClassId: number;
+  headerClassId?: number | null;
   primaryDomainId: string;
   attachedDomainIds?: string[];
   graphLabel?: string | null;
@@ -34,7 +34,7 @@ export interface BusinessObjectCreate {
  *  0133 后 header_class_id NOT NULL：不再允许清空（不传 = 保持原值）。 */
 export interface BusinessObjectUpdate {
   name?: string;
-  headerClassId?: number;
+  headerClassId?: number | null;
   primaryDomainId?: string;
   /** 全量替换语义：不传 = 不动，传数组 = 替换整组附域 */
   attachedDomainIds?: string[];

@@ -3908,7 +3908,7 @@ class BusinessObjectCreate(CamelModel):
     code: BusinessObjectCodeNew = Field(...)
     name: str = Field(..., min_length=1, max_length=100)
     # 0133 起收紧为必填（规则①）：无本体类的 BO 无法参与图谱与问答
-    header_class_id: int = Field(...)
+    header_class_id: int | None = Field(default=None)
     graph_label: str | None = Field(default=None, max_length=100)
     # 规则②：主域必填且唯一（附域经 attachedDomainIds）；必须为已启用的域
     primary_domain_id: DataDomainCodeType = Field(...)
@@ -3936,7 +3936,7 @@ class BusinessObjectRead(CamelModel):
 
     code: BusinessObjectCodeType
     name: str
-    header_class_id: int
+    header_class_id: int | None = None
     primary_domain_id: str
     attached_domain_ids: list[str] = Field(default_factory=list)
     graph_label: str | None = None

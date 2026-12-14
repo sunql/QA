@@ -175,6 +175,8 @@ export default function App() {
         <Route path="admin/wiki-links" element={<WikiLinksPage />} />
         <Route path="admin/wiki-categories" element={<AdminWikiCategoriesPage />} />
         <Route path="business-objects" element={<BusinessObjectPage />} />
+        {/* ONT-01 T04：详情深链（code 编码于 URL；详情组件归 ONT-02 后替换） */}
+        <Route path="business-objects/:code" element={<BusinessObjectPage />} />
         <Route path="data-domains" element={<DataDomainPage />} />
         <Route path="procurement/rfq" element={<ProcurementRfqPage />} />
         <Route path="procurement/chase" element={<ProcurementChasePage />} />

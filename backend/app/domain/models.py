@@ -614,10 +614,12 @@ class BusinessObject(Base, TimestampMixin):
 
     code: Mapped[str] = mapped_column(String(20), primary_key=True)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
-    header_class_id: Mapped[int] = mapped_column(
+    # 0213（ONT-01）：放开可空 —— 未绑类对象（如质量异常 NCR）允许存在，
+    # 目录展示为「待完善」。唯一索引仍在（PG 把 NULL 视为互不相等）。
+    header_class_id: Mapped[int | None] = mapped_column(
         BigIntFk,
         ForeignKey("ontology_class.id", ondelete="RESTRICT"),
-        nullable=False,
+        nullable=True,
     )
     primary_domain_id: Mapped[str] = mapped_column(
         ForeignKey("data_domain.code", ondelete="RESTRICT"),

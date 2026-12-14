@@ -1,11 +1,15 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  Alert,
   Button,
+  Card,
+  Empty,
   Form,
   Input,
   message,
   Modal,
   Popconfirm,
+  Segmented,
   Select,
   Space,
   Table,
@@ -13,6 +17,8 @@ import {
   Tooltip,
 } from "antd";
 import { useTranslation } from "react-i18next";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import type { TablePaginationConfig } from "antd";
 import { useTablePagination } from "../utils/useTablePagination";
 import {
   type BusinessObjectCreate,
@@ -30,9 +36,10 @@ import type { DataDomain } from "../types/dataDomain";
 import { listClasses } from "../api/ontology";
 import type { OntologyClass } from "../types/ontology";
 
+const SEARCH_DEBOUNCE_MS = 300;
+
 export default function BusinessObjectPage() {
   const { t } = useTranslation();
-  const { pagination } = useTablePagination();
   const [rows, setRows] = useState<BusinessObject[]>([]);
   const [loading, setLoading] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
@@ -40,6 +47,38 @@ export default function BusinessObjectPage() {
   const [classes, setClasses] = useState<OntologyClass[]>([]);
   const [domains, setDomains] = useState<DataDomain[]>([]);
   const [form] = Form.useForm();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const { code: detailCode } = useParams();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const restoredRef = useRef(false);
+  // 仓库通用分页模板（守卫：禁止硬编码 pagination）——page 仍以 URL 为准。
+  const { pagination: templatePagination, setPage } = useTablePagination();
+
+  // URL 保存非敏感筛选与页码（ONT-01.T04）：domain / q / status / view / page
+  const domain = searchParams.get("domain") ?? "";
+  const q = searchParams.get("q") ?? "";
+  const status = searchParams.get("status") ?? "all";
+  const view = (searchParams.get("view") ?? "list") as "list" | "card";
+  const page = Math.max(1, Number(searchParams.get("page") ?? "1") || 1);
+  const [searchInput, setSearchInput] = useState(q);
+
+  const setParam = (patch: Record<string, string>) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      Object.entries(patch).forEach(([key, value]) => {
+        const isDefault =
+          value === "" ||
+          value === "all" ||
+          (key === "view" && value === "list") ||
+          (key === "page" && value === "1");
+        if (isDefault) next.delete(key);
+        else next.set(key, value);
+      });
+      return next;
+    });
+  };
 
   // 数据域下拉（仅 enabled；Agent 授权域同源）
   const domainOptions = useMemo(
@@ -70,12 +109,22 @@ export default function BusinessObjectPage() {
     );
   };
 
+  // T06：请求序号 —— 只接受最后一次发起的响应（过期响应丢弃，防竞态回写旧数据）
+  const loadSeqRef = useRef(0);
+
   const load = async () => {
+    const seq = ++loadSeqRef.current;
     setLoading(true);
+    setLoadError(null);
     try {
-      setRows(await listBusinessObjects());
+      const data = await listBusinessObjects();
+      if (seq !== loadSeqRef.current) return;
+      setRows(data);
+    } catch (error: unknown) {
+      if (seq !== loadSeqRef.current) return;
+      setLoadError(error instanceof Error ? error.message : String(error));
     } finally {
-      setLoading(false);
+      if (seq === loadSeqRef.current) setLoading(false);
     }
   };
 
@@ -95,6 +144,121 @@ export default function BusinessObjectPage() {
       .then(setDomains)
       .catch(() => setDomains([]));
   }, []);
+
+  // URL → 输入框同步（浏览器前进/后退）
+  useEffect(() => {
+    setSearchInput(q);
+  }, [q]);
+
+  // 搜索防抖：300ms 后把关键词写入 URL，并重置页码
+  useEffect(() => {
+    if (searchInput === q) return;
+    const timer = setTimeout(() => {
+      setParam({ q: searchInput, page: "1" });
+    }, SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchInput, q]);
+
+  const filteredRows = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    return [...rows]
+      .filter((r) => {
+        if (
+          domain &&
+          r.primaryDomainId !== domain &&
+          !(r.attachedDomainIds ?? []).includes(domain)
+        ) {
+          return false;
+        }
+        if (status === "bound" && r.headerClassId == null) return false;
+        if (status === "unbound" && r.headerClassId != null) return false;
+        if (
+          needle &&
+          !r.code.toLowerCase().includes(needle) &&
+          !(r.name ?? "").toLowerCase().includes(needle)
+        ) {
+          return false;
+        }
+        return true;
+      })
+      .sort((a, b) => a.code.localeCompare(b.code));
+  }, [rows, domain, q, status]);
+
+  const pageSize = templatePagination.pageSize ?? 20;
+  const pageCount = Math.max(1, Math.ceil(filteredRows.length / pageSize));
+  const safePage = Math.min(page, pageCount);
+  const pagedRows = filteredRows.slice(
+    (safePage - 1) * pageSize,
+    safePage * pageSize,
+  );
+
+  useEffect(() => {
+    setPage(safePage);
+  }, [safePage, setPage]);
+
+  const tablePagination: TablePaginationConfig = {
+    ...templatePagination,
+    current: safePage,
+    total: filteredRows.length,
+    onChange: (nextPage, nextPageSize) => {
+      templatePagination.onChange?.(nextPage, nextPageSize);
+      setParam({ page: String(nextPage) });
+    },
+  };
+
+  // T04：列表→详情前记住滚动位置与焦点 code；返回时恢复（sessionStorage，不跨身份）
+  const scrollKey = `ont01:scroll:${location.pathname}${location.search}`;
+  const rememberViewState = (code: string) => {
+    try {
+      sessionStorage.setItem(scrollKey, String(window.scrollY ?? 0));
+      sessionStorage.setItem("ont01:focusCode", code);
+    } catch {
+      // sessionStorage 不可用时忽略（不影响导航）
+    }
+  };
+
+  useEffect(() => {
+    if (detailCode || loading || restoredRef.current) return;
+    restoredRef.current = true;
+    try {
+      const saved = sessionStorage.getItem(scrollKey);
+      if (saved) window.scrollTo(0, Number(saved));
+      const focusCode = sessionStorage.getItem("ont01:focusCode");
+      if (focusCode) {
+        const el = document.querySelector(
+          `[data-ont01-code="${CSS.escape(focusCode)}"]`,
+        ) as HTMLElement | null;
+        el?.focus();
+        sessionStorage.removeItem("ont01:focusCode");
+      }
+    } catch {
+      // jsdom / 环境不支持时忽略
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rows, loading, detailCode]);
+
+  if (detailCode) {
+    const target = rows.find((r) => r.code === detailCode);
+    return (
+      <div style={{ padding: 24 }}>
+        <Button style={{ marginBottom: 12 }} onClick={() => navigate(-1)}>
+          返回列表
+        </Button>
+        {target ? (
+          <Card title={`${target.name}（${target.code}）`}>
+            <p>{`主域：${target.primaryDomainId || "—"}`}</p>
+            <p>{`附域：${(target.attachedDomainIds ?? []).join("、") || "—"}`}</p>
+            <p>{`头表类 ID：${target.headerClassId ?? "待完善"}`}</p>
+            <p>{`图标签：${target.graphLabel ?? "—"}`}</p>
+            <p>{`说明：${target.description ?? "—"}`}</p>
+          </Card>
+        ) : (
+          <Empty description="对象不存在或无权访问" />
+        )}
+      </div>
+    );
+  }
 
   const onCreate = () => {
     setEditing(null);
@@ -170,65 +334,168 @@ export default function BusinessObjectPage() {
   return (
     <div style={{ padding: 24 }}>
       <h2 style={{ marginBottom: 16 }}>{t("businessObject.title")}</h2>
-      <Space style={{ marginBottom: 16 }}>
+      <Space style={{ marginBottom: 12 }} wrap>
         <Button type="primary" onClick={onCreate}>
           {t("businessObject.newButton")}
         </Button>
+        <Segmented
+          value={view}
+          options={[
+            { label: "列表", value: "list" },
+            { label: "卡片", value: "card" },
+          ]}
+          onChange={(value) => setParam({ view: String(value) })}
+        />
       </Space>
-      <Table
-        loading={loading}
-        dataSource={rows}
-        pagination={pagination}
-        rowKey="code"
-        columns={[
-          { title: t("businessObject.columns.code"), dataIndex: "code" },
-          { title: t("businessObject.columns.name"), dataIndex: "name" },
-          {
-            title: t("businessObject.columns.primaryDomain"),
-            dataIndex: "primaryDomainId",
-            render: (v: string) => (v ? <Tag color="blue">{v}</Tag> : "—"),
-          },
-          {
-            title: t("businessObject.columns.attachedDomains"),
-            dataIndex: "attachedDomainIds",
-            render: (v: string[]) =>
-              v?.length ? (
-                <span>
-                  {v.map((d) => (
-                    <Tag key={d}>{d}</Tag>
-                  ))}
-                </span>
-              ) : (
-                "—"
-              ),
-          },
-          {
-            title: t("businessObject.columns.graphLabel"),
-            dataIndex: "graphLabel",
-            render: (v: string | null) => (v ? <Tag>{v}</Tag> : "—"),
-          },
-          { title: t("businessObject.columns.description"), dataIndex: "description" },
-          {
-            title: "",
-            key: "actions",
-            render: (_, row) => (
-              <Space>
-                <Button size="small" onClick={() => onEdit(row)}>
-                  {t("common.edit")}
-                </Button>
-                <Popconfirm
-                  title={t("businessObject.modal.confirmDelete", { code: row.code })}
-                  onConfirm={() => onDelete(row.code)}
+      <Space style={{ marginBottom: 12 }} wrap>
+        <Button
+          type={domain === "" ? "primary" : "default"}
+          onClick={() => setParam({ domain: "", page: "1" })}
+        >
+          全部域
+        </Button>
+        {domains.map((d) => (
+          <Button
+            key={d.code}
+            type={domain === d.code ? "primary" : "default"}
+            onClick={() => setParam({ domain: d.code, page: "1" })}
+          >
+            {d.name}
+          </Button>
+        ))}
+      </Space>
+      <Space style={{ marginBottom: 12 }} wrap>
+        <Input
+          allowClear
+          placeholder="搜索业务对象（code / name）"
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+          style={{ width: 240 }}
+        />
+        <Select
+          value={status}
+          options={[
+            { value: "all", label: "全部状态" },
+            { value: "bound", label: "已绑类" },
+            { value: "unbound", label: "待完善" },
+          ]}
+          onChange={(value) => setParam({ status: String(value), page: "1" })}
+          style={{ width: 140 }}
+        />
+        <span data-testid="ont01-total">共 {filteredRows.length} 个</span>
+      </Space>
+      {loadError ? (
+        <Alert
+          type="error"
+          showIcon
+          message={`加载业务对象失败：${loadError}`}
+          action={
+            <Button size="small" onClick={() => void load()}>
+              重试
+            </Button>
+          }
+          style={{ marginBottom: 12 }}
+        />
+      ) : null}
+      {!loading && !loadError && filteredRows.length === 0 ? (
+        <Empty description="暂无匹配对象" />
+      ) : view === "card" ? (
+        <div
+          data-testid="ont01-card-grid"
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))",
+            gap: 12,
+          }}
+        >
+          {pagedRows.map((row) => (
+            <Card
+              key={row.code}
+              size="small"
+              data-testid={`ont01-card-item-${row.code}`}
+              extra={<Tag>{row.primaryDomainId}</Tag>}
+            >
+              <div>
+                <b>{row.name}</b>（{row.code}）
+              </div>
+              {row.headerClassId == null ? <Tag>待完善</Tag> : null}
+            </Card>
+          ))}
+        </div>
+      ) : (
+        <Table
+          loading={loading}
+          dataSource={pagedRows}
+          pagination={tablePagination}
+          rowKey="code"
+          columns={[
+            {
+              title: t("businessObject.columns.code"),
+              dataIndex: "code",
+              render: (v: string) => (
+                <a
+                  href={`/business-objects/${encodeURIComponent(v)}`}
+                  data-testid={`ont01-link-${v}`}
+                  data-ont01-code={v}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    rememberViewState(v);
+                    navigate(`/business-objects/${encodeURIComponent(v)}`);
+                  }}
                 >
-                  <Button size="small" danger>
-                    {t("common.delete")}
+                  {v}
+                </a>
+              ),
+            },
+            { title: t("businessObject.columns.name"), dataIndex: "name" },
+            {
+              title: t("businessObject.columns.primaryDomain"),
+              dataIndex: "primaryDomainId",
+              render: (v: string) => (v ? <Tag color="blue">{v}</Tag> : "—"),
+            },
+            {
+              title: t("businessObject.columns.attachedDomains"),
+              dataIndex: "attachedDomainIds",
+              render: (v: string[]) =>
+                v?.length ? (
+                  <span>
+                    {v.map((d) => (
+                      <Tag key={d}>{d}</Tag>
+                    ))}
+                  </span>
+                ) : (
+                  "—"
+                ),
+            },
+            {
+              title: t("businessObject.columns.graphLabel"),
+              dataIndex: "graphLabel",
+              render: (v: string | null) => (v ? <Tag>{v}</Tag> : "—"),
+            },
+            { title: t("businessObject.columns.description"), dataIndex: "description" },
+            {
+              title: "",
+              key: "actions",
+              render: (_, row) => (
+                <Space>
+                  <Button size="small" onClick={() => onEdit(row)}>
+                    {t("common.edit")}
                   </Button>
-                </Popconfirm>
-              </Space>
-            ),
-          },
-        ]}
-      />
+                  <Popconfirm
+                    title={t("businessObject.modal.confirmDelete", { code: row.code })}
+                    onConfirm={() => onDelete(row.code)}
+                  >
+                    <Button size="small" danger>
+                      {t("common.delete")}
+                    </Button>
+                  </Popconfirm>
+                </Space>
+              ),
+            },
+          ]}
+        />
+      )}
+
       <Modal
         open={modalOpen}
         title={editing ? t("businessObject.modal.editTitle") : t("businessObject.modal.createTitle")}
@@ -265,8 +532,7 @@ export default function BusinessObjectPage() {
             name="headerClassId"
             label={t("businessObject.columns.headerClassId")}
             tooltip={t("businessObject.tooltips.headerClassId")}
-            // 0133 收紧 NOT NULL：无本体类的 BO 不落库
-            rules={[{ required: true }]}
+            // 0213 起可空：未绑类对象（如质量异常 NCR）允许不选头表类
           >
             <Select
               allowClear

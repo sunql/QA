@@ -833,6 +833,17 @@ MSG_DQ_GEN_RULE_SKIPPED_DUPLICATE = "规则「{rule_code}」已存在，已跳�
 
 MSG_SESSION_NOT_OWNED = "会话不存在或不属于当前用户"
 
+# P0-09 T03：公共示例副本只读。写入/删除/续问必须先复制为个人副本
+# （POST /api/v1/sessions/{sessionId}/fork）—— 否则任何登录用户都能往公共
+# 材料里写内容、甚至删掉它。
+MSG_PUBLIC_EXAMPLE_READ_ONLY = "公共示例为只读副本，请先复制为个人会话再继续"
+
+# 无主会话：管理员可读的唯一依据是「写入访问审计」。审计不可用时 fail-closed。
+MSG_SESSION_AUDIT_UNAVAILABLE = "会话访问审计暂不可用，请稍后重试"
+
+# 复制会话：源会话没有任何消息（不存在 / 已删除 / 只有台账行）⇒ 无可复制内容。
+MSG_SESSION_FORK_SOURCE_EMPTY = "会话不存在或没有可复制的内容"
+
 # v3.1 R2（security H2）：/evidences 归属守卫。detail 不回显归属者（403 侧信道）。
 MSG_EVIDENCE_SESSION_NOT_OWNED = "无权访问该会话的证据记录"
 

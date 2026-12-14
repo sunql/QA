@@ -28,6 +28,14 @@ import os
 #: 非法值回落到默认，不让配置错误把写路径打挂。
 DEFAULT_FLUSH_TIMEOUT_SECONDS = 120.0
 
+#: pymilvus 的 flush 超时消息特征（``grpc_handler._wait_for_flushed`` 抛）：
+#: ``wait for flush timeout, collection: ..., flusht_ts: ...``。
+#:
+#: ⚠️ **超时 ≠ 写失败**：flush 只是「seal 段并等可见」，数据可能**已经落库**。
+#: 写路径据此把它当**状态未知**处理（复查后再决定补不补写），而不是直接判失败
+#: （P0-02 T04 / C04）。
+_FLUSH_TIMEOUT_MARKER = "flush timeout"
+
 
 def flushTimeoutSeconds() -> float:
     """返回 flush 超时（秒）；环境变量非法时回落默认值。"""
@@ -39,3 +47,10 @@ def flushTimeoutSeconds() -> float:
     except ValueError:
         return DEFAULT_FLUSH_TIMEOUT_SECONDS
     return value if value > 0 else DEFAULT_FLUSH_TIMEOUT_SECONDS
+
+
+def isFlushTimeoutError(exc: BaseException) -> bool:
+    """该异常是否为「flush 超时」（⇒ 写状态未知，需复查而非直接判失败）。"""
+    message = str(exc).lower()
+    return _FLUSH_TIMEOUT_MARKER in message
+

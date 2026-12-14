@@ -44,6 +44,7 @@ from app.domain.schemas import (
     DailyUsageTrend,
     GlobalUsageSummary,
     ModelUsageAggregate,
+    SessionForkResponse,
     SessionListItem,
     SessionMessagesResponse,
     SessionTokenUsageRead,
@@ -53,7 +54,9 @@ from app.infrastructure.database import getDb
 from app.infrastructure.rate_limit import limiter, rateLimitValue
 from app.services.chart_image_validation import attachChartImages, resolveChartImages
 from app.services.export_filename import nextExportFilename
+from app.services.messages_zh import MSG_SESSION_FORK_SOURCE_EMPTY
 from app.services.pdf_export_service import ChatExportPdfBuilder
+from app.services.session_fork_service import forkSessionCopy
 from app.services.session_history_service import SessionHistoryService
 from app.services.token_usage_service import TokenUsageService
 
@@ -142,6 +145,7 @@ async def listChatHistory(
         channel=channel,
         viewerUserId=_user.userId,
         viewerIsAdmin="admin" in (_user.roles or []),
+        user=_user,
     )
 
 
@@ -229,6 +233,52 @@ async def getSessionMessages(
     )
 
 
+@router.post("/{sessionId}/fork", response_model=SessionForkResponse)
+@limiter.limit(rateLimitValue)
+async def forkSession(
+    request: Request,
+    sessionId: str,
+    _user: CurrentUser = Depends(getCurrentUser),
+    session: AsyncSession = Depends(getDb),
+) -> SessionForkResponse:
+    """把**当前用户可读**的会话复制成自己的个人副本（P0-09 T03）。
+
+    典型用法：公共示例是只读的，想接着问就先 fork —— 副本归属当前用户，
+    后续续问与删除都落在副本上，公共原件零改动。
+
+    入口授权（顺序即边界）：
+    1. 归属守卫（读口径）—— 他人私有会话 ⇒ 403；公共示例 / 本人会话放行；
+    2. **复制口径比读更严**：仅公共副本或本人会话可复制。管理员能读他人 / 无主
+       会话用于排障，但复制会生成一份自己名下的会话（看起来像本人原生内容，
+       丢失来源可信度）⇒ 管理员非拥有者一律 403；
+    3. 数据权限复核（C05）—— 源会话当前已失权 ⇒ 403 / 权威库不可用 ⇒ 503，
+       不把失权内容复制进一个「新」会话（新 id 不能成为绕过依据）；
+    4. 源会话无消息 ⇒ 404（不留空壳副本）。
+
+    注意：本接口**不改**源会话；复制边界见 ``session_fork_service``。
+    """
+    # copy=True：复制口径（仅公共副本 / 本人独占）由共享守卫统一判定，
+    # 不在路由层另写一套（避免与守卫的读口径漂移）。完全没有任何记录的会话
+    # 交给 service 按「无可复制内容」报 404（与消息读端点同口径）。
+    await assertSessionOwnership(session, sessionId, _user, copy=True)
+    # 复制等同于把内容交付给用户 ⇒ 先按**当前**数据源权限复核（C05 的
+    # revalidate 口径）。注意：这里**不**做逐条消息的「无法归因 ⇒ 隔离」
+    # （isolateUnverifiableHistory）—— 那一步由读端点在**读副本时**执行
+    # （副本不带 session_query_state，读时更易进入隔离分支）；复制本身不删除
+    # 任何原文，消息级一致性问题属 T02「历史内容一致性」范围。
+    from app.services.session_access_revalidation import revalidateSessionReadAccess
+
+    await revalidateSessionReadAccess(
+        session, sessionId=sessionId, userId=_user.dbUserId
+    )
+    result = await forkSessionCopy(
+        session, sourceSessionId=sessionId, ownerUserId=_user.userId
+    )
+    if not result["sessionId"]:
+        raise NotFoundError(message=MSG_SESSION_FORK_SOURCE_EMPTY)
+    return SessionForkResponse.model_validate(result)
+
+
 @router.delete("/{sessionId}", status_code=204)
 async def deleteSessionHistory(
     sessionId: str,
@@ -241,9 +291,9 @@ async def deleteSessionHistory(
 
     归属：**已打标**且不属于当前用户的会话 → 403（三个渠道一并生效）。此前无校验，
     而删的是**三张表**（含成本台账 session_token_usage）—— 拿到 sessionId 就能销毁
-    别人的会话与账目。
+    别人的会话与账目。公共示例副本只读 ⇒ 删除一律拒绝（P0-09 T03）。
     """
-    await assertSessionOwnership(session, sessionId, _user)
+    await assertSessionOwnership(session, sessionId, _user, write=True)
     svc = SessionHistoryService()
     total = await svc.deleteSessionHistory(session, sessionId)
     if total == 0:
@@ -308,7 +358,7 @@ async def exportSessionPdf(
     svc = SessionHistoryService()
     try:
         payload = await svc.buildExportPayload(
-            session, sessionId, messageId=body.message_id
+            session, sessionId, messageId=body.message_id, user=_user
         )
     except ValueError:
         # 安全审查 HIGH-3：404 detail 不回显 sessionId/messageId，避免枚举攻击

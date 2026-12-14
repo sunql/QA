@@ -614,7 +614,9 @@ async def test_shadow_prep_failure_skips_v2_and_v1_still_written(
 
     from sqlalchemy import text as sqlText
 
-    import app.services.document_index_service as svcModule
+    # ⚠️ `_loadSplitSources` 随「开批次段」搬到 ``document_index_run_open``
+    # （P0-02 T03 为守住 ≤800 行红线拆模块）。
+    import app.services.document_index_run_open as svcModule
 
     capture = _stubExternalWorld(monkeypatch)
 
@@ -670,6 +672,8 @@ async def test_worker_v2_bookkeeping_db_failure_is_swallowed(
 
     from sqlalchemy import text as sqlText
 
+    # ⚠️ `_loadSplitSources` 随「开批次段」搬到 ``document_index_run_open``
+    # （P0-02 T03 为守住 ≤800 行红线拆模块）。
     import app.services.document_index_service as svcModule
 
     capture = _stubExternalWorld(monkeypatch)
@@ -1108,6 +1112,8 @@ async def test_sync_upload_v2_bookkeeping_db_failure_is_swallowed(
     （无 FAILED 标记可落）。
     """
 
+    # ⚠️ `_loadSplitSources` 随「开批次段」搬到 ``document_index_run_open``
+    # （P0-02 T03 为守住 ≤800 行红线拆模块）。
     import app.services.document_index_service as svcModule
 
     capture = _stubExternalWorld(monkeypatch)
@@ -1188,6 +1194,19 @@ async def test_opening_new_run_marks_stale_pending_writing_rows_failed(
             )
         )
         # 两种悬挂形态各一行（PENDING / WRITING），run_no 1/2
+        #
+        # ⚠️ **必须把时间戳改老**（P0-02 T03）：清扫只清「比 Worker 租约还老」的
+        # 悬挂行 —— 没有 owner 字段时「够老」是唯一能区分「崩溃留下的死行」与
+        # 「**并发正在写的活行**」的判据（无条件清会误杀健康批次）。
+        from datetime import UTC, datetime, timedelta
+
+        from app.services.document_index_publish_service import (
+            _STALE_SWEEP_MIN_AGE_SECONDS,
+        )
+
+        oldStamp = datetime.now(UTC) - timedelta(
+            seconds=_STALE_SWEEP_MIN_AGE_SECONDS + 60
+        )
         for state, runNo in ((INDEX_RUN_STATE_PENDING, 1), (INDEX_RUN_STATE_WRITING, 2)):
             session.add(
                 DocumentIndexRun(
@@ -1199,8 +1218,23 @@ async def test_opening_new_run_marks_stale_pending_writing_rows_failed(
                     expected_count=0,
                     written_count=0,
                     state=state,
+                    created_time=oldStamp,
+                    updated_time=oldStamp,
                 )
             )
+        # 新鲜的悬挂行（并发写者）⇒ **不得**被清（清扫年龄门槛的目的）
+        session.add(
+            DocumentIndexRun(
+                version_id=version.id,
+                parse_run_id=parseRun.id,
+                run_no=9,
+                model_id="stale-sweep-stub",
+                chunk_profile="stale-sweep-stub",
+                expected_count=0,
+                written_count=0,
+                state=INDEX_RUN_STATE_WRITING,
+            )
+        )
         await session.commit()
         versionId, parseRunId = version.id, parseRun.id
 
@@ -1221,12 +1255,15 @@ async def test_opening_new_run_marks_stale_pending_writing_rows_failed(
             .scalars()
             .all()
         )
-    assert [(r.run_no, r.state) for r in runs] == [
-        (1, INDEX_RUN_STATE_FAILED),
-        (2, INDEX_RUN_STATE_FAILED),
-        (3, INDEX_RUN_STATE_WRITING),
-    ]
-    assert runs[0].error_code == "INDEX_RUN_STALE_SUCCEDDED"
-    assert runs[1].error_code == "INDEX_RUN_STALE_SUCCEDDED"
-    assert runs[2].id == newRunId  # 新 run 正常开启（PENDING→WRITING）
-    assert runs[2].error_code is None
+    # ⚠️ 用 run_no 查表而非顺序列表：新 run 的 run_no 取决于当时的 max
+    # （本用例里最大值是那条「新鲜悬挂行」的 9）⇒ 顺序不稳定。
+    statesByRunNo = {r.run_no: r for r in runs}
+    assert statesByRunNo[1].state == INDEX_RUN_STATE_FAILED
+    assert statesByRunNo[2].state == INDEX_RUN_STATE_FAILED
+    assert statesByRunNo[9].state == INDEX_RUN_STATE_WRITING  # 新鲜悬挂行不被清
+    assert statesByRunNo[9].error_code is None
+    assert statesByRunNo[1].error_code == "INDEX_RUN_STALE_SUCCEDDED"
+    assert statesByRunNo[2].error_code == "INDEX_RUN_STALE_SUCCEDDED"
+    newRun = next(r for r in runs if r.id == newRunId)
+    assert newRun.state == INDEX_RUN_STATE_WRITING  # 新 run 正常开启（PENDING→WRITING）
+    assert newRun.error_code is None

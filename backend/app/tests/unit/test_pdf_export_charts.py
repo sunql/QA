@@ -302,6 +302,21 @@ class TestAttachChartImages:
         assert merged.turns[0].chart_image is None
         assert merged.turns[1].chart_image == png
 
+    def test_ignores_bitmap_for_hidden_turn(self) -> None:
+        """P0-09 T02：被隔离的轮次不接受前端回传的旧图（撤权后不得画回去）。"""
+        png = solidPng(8, 8)
+        payload = ChatExportPayload(
+            session_id="s1",
+            title="t",
+            generated_at=_ASST_TIME,
+            turns=[_turn(message_id=1, hidden=True), _turn(message_id=2)],
+        )
+
+        merged = attachChartImages(payload, {(1, None): png, (2, None): png})
+
+        assert merged.turns[0].chart_image is None
+        assert merged.turns[1].chart_image == png
+
     def test_does_not_mutate_input_payload(self) -> None:
         """不可变：调用方手里那份（未挂图）还要用于其他判断，不能被打洞。"""
         png = solidPng(8, 8)

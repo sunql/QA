@@ -26,6 +26,7 @@ from app.security.prompt_sanitizer import (
     wrapUntrusted,
 )
 from app.services.citation_anchor import buildCitationAnchor
+from app.services.history_visibility import HistoryVisibility, MessageVisibilityInput
 from app.services.rag_qa_prompt import (
     DOC_QA_SYSTEM_PROMPT,
     DOC_QA_USER_TEMPLATE,
@@ -72,11 +73,15 @@ class RagQaService:
         session_id: str,
         *,
         limit: int = _HISTORY_ROUNDS,
+        user: CurrentUser | None = None,
     ) -> list[dict[str, str]]:
         """加载上 N 轮 doc_qa 消息，返回 [{role, content}]，不含 citations。
 
         按 created_time 倒序取最近 N 条；过滤 channel='doc_qa'。
         返回新列表，不修改入参。
+
+        P0-09 T02：``user`` 非空时，引用已失权（文档归档 / 密级 / 关闭
+        AI 上下文）的 assistant 回答不进入续问上下文。
         """
         stmt = (
             select(SessionMessage)
@@ -89,9 +94,22 @@ class RagQaService:
         )
         result = await session.execute(stmt)
         rows = list(result.scalars().all())
+        visibility = (
+            await HistoryVisibility.build(session, sessionId=session_id, user=user)
+            if user is not None
+            else None
+        )
         # 倒序恢复时间正序；只保留 role + content，丢弃 citations
         out: list[dict[str, str]] = []
         for row in reversed(rows):
+            if (
+                visibility is not None
+                and row.role == "assistant"
+                and not await visibility.isVisible(
+                    MessageVisibilityInput.fromSessionMessage(row)
+                )
+            ):
+                continue
             out.append({"role": row.role, "content": row.content})
             if len(out) >= limit * 2:
                 break
@@ -143,7 +161,7 @@ class RagQaService:
         有 chunks → meta + citations + token×N + done，期间调 LLM。
         """
         # 1. 加载历史
-        history = await self.load_history(session, dto.session_id)
+        history = await self.load_history(session, dto.session_id, user=actor)
         history_block = format_history_block(history)
 
         # 2. 检索

@@ -207,16 +207,33 @@ def stubV2(monkeypatch: pytest.MonkeyPatch, fakeMinio: _FakeMinio) -> _V2Stub:
     return stub
 
 
-def _seedRecords(stub: _V2Stub, runId: int, count: int, documentId: str) -> None:
-    """为合成批次预置可读的 v2 记录（对账判据：document_id + page_number）。"""
+def _seedRecords(
+    stub: _V2Stub,
+    runId: int,
+    count: int,
+    documentId: str,
+    *,
+    versionId: int,
+    runNo: int,
+) -> None:
+    """为合成批次预置可读的 v2 记录。
+
+    **字段必须与生产同形**（P0-09 T01/P0-02 T04）：真实 v2 记录带
+    ``chunk_id = v{versionId}r{runNo}s{seq:04d}``（seq 从 1 起）与
+    ``chunk_sequence``；发布链的对账会**逐条比对 chunk_id 集合** ⇒ 替身缺这个
+    字段会让「数量齐但集合不符」的批次被误判（实测：3 条既有用例因此转红）。
+    """
     stub.recordsByRun[runId] = [
         {
-            "vector_id": f"i{runId}s{i:04d}",
+            "vector_id": f"i{runId}s{seq:04d}",
             "index_run_id": runId,
+            "version_id": versionId,
             "document_id": documentId,
-            "page_number": i + 1,
+            "chunk_id": f"v{versionId}r{runNo}s{seq:04d}",
+            "chunk_sequence": seq,
+            "page_number": seq,
         }
-        for i in range(count)
+        for seq in range(1, count + 1)
     ]
 
 
@@ -428,7 +445,9 @@ async def test_retention_keeps_two_verified_runs(
         runNo=2,
         expectedCount=1,
     )
-    _seedRecords(stubV2, run2, 1, documentId)
+    _seedRecords(
+        stubV2, run2, 1, documentId, versionId=version.id, runNo=2
+    )
     result2 = await verifyAndPublishIndexRun(
         dbModule.getSessionFactory(), indexRunId=run2, catalogId=catalog.id
     )
@@ -443,7 +462,9 @@ async def test_retention_keeps_two_verified_runs(
         runNo=3,
         expectedCount=1,
     )
-    _seedRecords(stubV2, run3, 1, documentId)
+    _seedRecords(
+        stubV2, run3, 1, documentId, versionId=version.id, runNo=3
+    )
     result3 = await verifyAndPublishIndexRun(
         dbModule.getSessionFactory(), indexRunId=run3, catalogId=catalog.id
     )
@@ -480,14 +501,18 @@ async def test_cas_rejects_late_arrival_over_newer_pointer(
         runNo=2,
         expectedCount=1,
     )
-    _seedRecords(stubV2, run2, 1, documentId)
+    _seedRecords(
+        stubV2, run2, 1, documentId, versionId=version.id, runNo=2
+    )
     run3 = await _insertRun(
         versionId=version.id,
         parseRunId=run1.parse_run_id,
         runNo=3,
         expectedCount=1,
     )
-    _seedRecords(stubV2, run3, 1, documentId)
+    _seedRecords(
+        stubV2, run3, 1, documentId, versionId=version.id, runNo=3
+    )
 
     # 新批先发布（并发/乱序：run3 先完成发布，指针 = run3）
     result3 = await verifyAndPublishIndexRun(
@@ -534,7 +559,9 @@ async def test_sentinel_run_is_rejected_from_publish_chain(
         runNo=1,
         expectedCount=5,
     )
-    _seedRecords(stubV2, sentinelId, 5, catalog.document_id)  # 数据齐全也不放过
+    _seedRecords(
+        stubV2, sentinelId, 5, catalog.document_id, versionId=0, runNo=1
+    )  # 数据齐全也不放过
 
     result = await verifyAndPublishIndexRun(
         dbModule.getSessionFactory(), indexRunId=sentinelId, catalogId=catalog.id
@@ -786,14 +813,18 @@ async def test_retire_delete_failure_does_not_block_pointer(
         runNo=2,
         expectedCount=1,
     )
-    _seedRecords(stubV2, run2, 1, catalog.document_id)
+    _seedRecords(
+        stubV2, run2, 1, catalog.document_id, versionId=version.id, runNo=2
+    )
     run3 = await _insertRun(
         versionId=version.id,
         parseRunId=run1.parse_run_id,
         runNo=3,
         expectedCount=1,
     )
-    _seedRecords(stubV2, run3, 1, catalog.document_id)
+    _seedRecords(
+        stubV2, run3, 1, catalog.document_id, versionId=version.id, runNo=3
+    )
 
     # run2 先发布（凑满三批 VERIFIED，触发保留窗口清理路径）
     result2 = await verifyAndPublishIndexRun(

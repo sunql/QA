@@ -237,15 +237,31 @@ def stubV2Search(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 
-def _seedRecords(stub: _V2Stub, runId: int, count: int, documentId: str) -> None:
+def _seedRecords(
+    stub: _V2Stub,
+    runId: int,
+    count: int,
+    documentId: str,
+    *,
+    versionId: int,
+    runNo: int,
+) -> None:
+    """预置可读的 v2 记录（字段与生产同形）。
+
+    ⚠️ 必须带 ``chunk_id``（``v{versionId}r{runNo}s{seq:04d}``）：发布链的对账
+    会**逐条比对片段集合**（P0-02 T04 / C03）⇒ 替身缺这个字段会被判「集合不符」。
+    """
     stub.recordsByRun[runId] = [
         {
-            "vector_id": f"i{runId}s{i:04d}",
+            "vector_id": f"i{runId}s{seq:04d}",
             "index_run_id": runId,
+            "version_id": versionId,
             "document_id": documentId,
-            "page_number": i + 1,
+            "chunk_id": f"v{versionId}r{runNo}s{seq:04d}",
+            "chunk_sequence": seq,
+            "page_number": seq,
         }
-        for i in range(count)
+        for seq in range(1, count + 1)
     ]
 
 
@@ -451,14 +467,18 @@ async def test_rollback_to_verified_run_in_retention_window(
         runNo=2,
         expectedCount=1,
     )
-    _seedRecords(stubV2, run2, 1, documentId)
+    _seedRecords(
+        stubV2, run2, 1, documentId, versionId=version.id, runNo=2
+    )
     run3 = await _insertRun(
         versionId=version.id,
         parseRunId=run1.parse_run_id,
         runNo=3,
         expectedCount=1,
     )
-    _seedRecords(stubV2, run3, 1, documentId)
+    _seedRecords(
+        stubV2, run3, 1, documentId, versionId=version.id, runNo=3
+    )
     assert (
         await verifyAndPublishIndexRun(dbModule.getSessionFactory(), indexRunId=run2, catalogId=catalog.id)
     )["published"] is True
@@ -738,14 +758,18 @@ async def _seedThreeBatches(
         runNo=2,
         expectedCount=1,
     )
-    _seedRecords(stubV2, run2, 1, documentId)
+    _seedRecords(
+        stubV2, run2, 1, documentId, versionId=version.id, runNo=2
+    )
     run3 = await _insertRun(
         versionId=version.id,
         parseRunId=run1.parse_run_id,
         runNo=3,
         expectedCount=1,
     )
-    _seedRecords(stubV2, run3, 1, documentId)
+    _seedRecords(
+        stubV2, run3, 1, documentId, versionId=version.id, runNo=3
+    )
     assert (
         await verifyAndPublishIndexRun(dbModule.getSessionFactory(), indexRunId=run2, catalogId=catalog.id)
     )["published"] is True
@@ -915,7 +939,9 @@ async def test_old_version_batch_after_version_switch_stays_unpublished(
         runNo=2,
         expectedCount=1,
     )
-    _seedRecords(stubV2, runA2, 1, catalog.document_id)
+    _seedRecords(
+        stubV2, runA2, 1, catalog.document_id, versionId=versionA.id, runNo=2
+    )
     result = await verifyAndPublishIndexRun(
         dbModule.getSessionFactory(), indexRunId=runA2, catalogId=catalog.id
     )

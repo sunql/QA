@@ -22,11 +22,17 @@ from typing import Any
 from sqlalchemy import and_, delete, false, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.dependencies import CurrentUser
 from app.domain.models import SessionMessage, SessionQueryState, SessionTokenUsage
 from app.domain.schemas import (
     ChatMessageRead,
     ChatSessionListItem,
     SessionMessagesResponse,
+)
+from app.services.history_visibility import (
+    ISOLATED_HISTORY_CONTENT,
+    HistoryVisibility,
+    MessageVisibilityInput,
 )
 from app.services.pdf_export_service import (
     ChatExportPayload,
@@ -60,6 +66,7 @@ class SessionHistoryService:
         channel: str = "chat",
         viewerUserId: str | None = None,
         viewerIsAdmin: bool = False,
+        user: CurrentUser | None = None,
     ) -> list[ChatSessionListItem]:
         """列出有消息的会话，按最后活跃时间倒序。
 
@@ -109,6 +116,13 @@ class SessionHistoryService:
         last_asst_map = await self._buildLastMessageContentMap(
             session, session_ids, role="assistant"
         )
+        # P0-09 T02：列表预览也是内容出口 —— 失权回答的预览与 /messages 同口径
+        # 替换为中性占位（否则「页面看不到、列表摘要看得到」）。
+        hiddenSessions = (
+            await self._hiddenLastAnswerSessions(session, session_ids, user=user)
+            if user is not None
+            else set()
+        )
 
         out: list[ChatSessionListItem] = []
         for r in agg_rows:
@@ -125,11 +139,78 @@ class SessionHistoryService:
                         last_q[:_QUESTION_PREVIEW_LIMIT] if last_q else None
                     ),
                     last_answer_preview=(
-                        last_a[:_ANSWER_PREVIEW_LIMIT] if last_a else None
+                        ISOLATED_HISTORY_CONTENT
+                        if r.session_id in hiddenSessions
+                        else (last_a[:_ANSWER_PREVIEW_LIMIT] if last_a else None)
                     ),
                 )
             )
         return out
+
+    async def _hiddenLastAnswerSessions(
+        self,
+        session: AsyncSession,
+        sessionIds: list[str],
+        *,
+        user: CurrentUser,
+    ) -> set[str]:
+        """这批会话里「最后一条 assistant 消息当前不可见」的 session 集合。"""
+        if not sessionIds:
+            return set()
+        max_id_sub = (
+            select(
+                SessionMessage.session_id.label("sid"),
+                func.max(SessionMessage.id).label("max_id"),
+            )
+            .where(
+                and_(
+                    SessionMessage.role == "assistant",
+                    SessionMessage.session_id.in_(sessionIds),
+                )
+            )
+            .group_by(SessionMessage.session_id)
+            .subquery()
+        )
+        rows = (
+            await session.execute(
+                select(
+                    SessionMessage.id,
+                    SessionMessage.session_id,
+                    SessionMessage.role,
+                    SessionMessage.sql_generated,
+                    SessionMessage.citations,
+                    SessionMessage.chart_option,
+                    SessionMessage.table_option,
+                    SessionMessage.steps_snapshot,
+                ).join(
+                    max_id_sub,
+                    and_(
+                        SessionMessage.session_id == max_id_sub.c.sid,
+                        SessionMessage.id == max_id_sub.c.max_id,
+                    ),
+                )
+            )
+        ).all()
+
+        hidden: set[str] = set()
+        for row in rows:
+            visibility = await HistoryVisibility.build(
+                session, sessionId=row.session_id, user=user
+            )
+            if visibility is None:
+                continue
+            if not await visibility.isVisible(
+                MessageVisibilityInput(
+                    role=row.role,
+                    sql=row.sql_generated,
+                    citations=row.citations,
+                    chart_option=row.chart_option,
+                    table_option=row.table_option,
+                    steps_snapshot=row.steps_snapshot,
+                )
+            ):
+                hidden.add(row.session_id)
+        return hidden
 
     async def _buildLastMessageContentMap(
         self,
@@ -338,6 +419,7 @@ class SessionHistoryService:
         sessionId: str,
         *,
         messageId: int | None = None,
+        user: CurrentUser | None = None,
     ) -> ChatExportPayload | None:
         """构建 PDF 导出的不可变 payload。
 
@@ -359,13 +441,17 @@ class SessionHistoryService:
         PNG 按 messageId 合进 payload（见 ``attachChartImages``）。
         """
         if messageId is not None:
-            return await self._buildSingleTurnPayload(session, sessionId, messageId)
-        return await self._buildFullSessionPayload(session, sessionId)
+            return await self._buildSingleTurnPayload(
+                session, sessionId, messageId, user=user
+            )
+        return await self._buildFullSessionPayload(session, sessionId, user=user)
 
     async def _buildFullSessionPayload(
         self,
         session: AsyncSession,
         sessionId: str,
+        *,
+        user: CurrentUser | None = None,
     ) -> ChatExportPayload | None:
         """加载整 session 消息并按 user/assistant 交错配对。
 
@@ -384,6 +470,10 @@ class SessionHistoryService:
                 SessionMessage.chart_option,
                 # 2026-10-31（分节插图）：最终回答的分节块由 content + 快照现算
                 SessionMessage.steps_snapshot,
+                # P0-09 T02：引用型回答也要过可见性复核（文档失权 ⇒ 隔离）。
+                SessionMessage.citations,
+                # 可见性求值需要（单步图表 / 明细表无法归因时按数据源绑定判断）。
+                SessionMessage.table_option,
             )
             .where(SessionMessage.session_id == sessionId)
             .order_by(SessionMessage.id.asc())
@@ -392,6 +482,9 @@ class SessionHistoryService:
         if not rows:
             return None
 
+        hiddenIds = await self._hiddenAssistantIds(
+            session, sessionId, user=user, rows=rows
+        )
         turn_dict = self._pairMessagesToTurns(rows)
         # 仅取最近 N 轮，超出截断（按 created_time DESC 取，再 reverse 回 ASC）
         if len(turn_dict) > _MAX_TURNS_PER_EXPORT:
@@ -399,8 +492,13 @@ class SessionHistoryService:
         usage_map = await self._fetchUsageMetaByMessage(session, sessionId, [r.id for r in rows])
 
         turns = [
-            self._turnFromRows(user, asst, usage_map.get(asst.id, {}))
-            for user, asst in turn_dict
+            self._turnFromRows(
+                userRow,
+                asst,
+                usage_map.get(asst.id, {}),
+                hidden=asst.id in hiddenIds,
+            )
+            for userRow, asst in turn_dict
         ]
         title = self._deriveTitle(turns)
         return ChatExportPayload(
@@ -415,8 +513,14 @@ class SessionHistoryService:
         session: AsyncSession,
         sessionId: str,
         messageId: int,
+        *,
+        user: CurrentUser | None = None,
     ) -> ChatExportPayload | None:
-        """单条 assistant + 紧邻上一条 user。"""
+        """单条 assistant + 紧邻上一条 user。
+
+        P0-09 T02：目标 assistant 若当前不可见（部分撤权 / 文档失权）⇒
+        ``ValueError``（controller 转 404）——**不**交付一份只有占位正文的 PDF。
+        """
         target_stmt = select(
             SessionMessage.id,
             SessionMessage.role,
@@ -426,6 +530,8 @@ class SessionHistoryService:
             SessionMessage.chart_type,      # 0105：图进导出
             SessionMessage.chart_option,
             SessionMessage.steps_snapshot,  # 2026-10-31：分节插图
+            SessionMessage.citations,       # P0-09 T02：引用型回答可见性
+            SessionMessage.table_option,    # P0-09 T02：可见性求值需要
         ).where(
             and_(
                 SessionMessage.session_id == sessionId,
@@ -436,6 +542,13 @@ class SessionHistoryService:
         if target is None:
             # messageId 不属于该 session，controller 转 404
             raise ValueError(f"message_id {messageId} 不属于 session {sessionId}")
+        if target.role == "assistant":
+            hiddenIds = await self._hiddenAssistantIds(
+                session, sessionId, user=user, rows=[target]
+            )
+            if target.id in hiddenIds:
+                # 内容已不可用 ⇒ 不交付（controller 转 404，detail 不回显内容）。
+                raise ValueError(f"message_id {messageId} 当前不可导出")
         # 单条导出按"该 assistant + 上一条 user"展示；若 messageId 是 user 行，则只取自己
         if target.role == "user":
             asst_row = None
@@ -485,18 +598,45 @@ class SessionHistoryService:
         )
 
     def _turnFromRows(
-        self, user: Any, asst: Any, usage: dict[str, Any]
+        self,
+        userRow: Any,
+        asst: Any,
+        usage: dict[str, Any],
+        *,
+        hidden: bool = False,
     ) -> ChatExportTurn:
         """一组 (user, assistant) 行 → 不可变轮次（含分节块与步骤图）。
 
         分节块用**截断后**的 content 现算：PDF 里印的就是这段文字，分节位置必须与
         实际排版一致（content 超 ``_MAX_CONTENT_BYTES`` 时两者才可能不同）。
+
+        ``hidden=True``（P0-09 T02）：该回答当前不可见 ⇒ 正文替换为中性占位，
+        SQL / 图表 / 分节图 / 数据表 / 用量全部清空 —— 导出的 PDF 与页面看到的
+        可见集合一致（``/messages`` 同一占位文案）。
         """
+        if hidden:
+            return ChatExportTurn(
+                user_content=self._truncate(userRow.content) if userRow is not None else "",
+                user_time=userRow.created_time if userRow is not None else None,
+                assistant_content=ISOLATED_HISTORY_CONTENT,
+                assistant_time=asst.created_time,
+                message_id=asst.id,
+                sql=None,
+                model_name=None,
+                tokens_used=None,
+                cost=None,
+                chart_type=None,
+                chart_option=None,
+                report_sections=None,
+                step_charts=(),
+                table_option=None,
+                hidden=True,
+            )
         assistantContent = self._truncate(asst.content)
         reportSections = self._sectionsFor(assistantContent, asst.steps_snapshot)
         return ChatExportTurn(
-            user_content=self._truncate(user.content) if user is not None else "",
-            user_time=user.created_time if user is not None else None,
+            user_content=self._truncate(userRow.content) if userRow is not None else "",
+            user_time=userRow.created_time if userRow is not None else None,
             assistant_content=assistantContent,
             assistant_time=asst.created_time,
             message_id=asst.id,          # 0105：位图按 id 对轮次
@@ -514,6 +654,43 @@ class SessionHistoryService:
             # 顶层「数据表」（单步消息 UI 折叠面板同源）：取 1 元素快照的 tableOption
             table_option=self._topTableOption(asst.steps_snapshot),
         )
+
+    async def _hiddenAssistantIds(
+        self,
+        session: AsyncSession,
+        sessionId: str,
+        *,
+        user: CurrentUser | None,
+        rows: list[Any],
+    ) -> set[int]:
+        """这批行里当前不可见的 assistant id（P0-09 T02 共用求值器）。
+
+        ``user`` 缺省（内部调用 / 旧调用点）⇒ 不做逐条过滤（与 P0-08 C05 的
+        「无身份不判」同口径）。
+        """
+        if user is None:
+            return set()
+        visibility = await HistoryVisibility.build(
+            session, sessionId=sessionId, user=user
+        )
+        if visibility is None:
+            return set()
+        hidden: set[int] = set()
+        for row in rows:
+            if row.role != "assistant":
+                continue
+            if not await visibility.isVisible(
+                MessageVisibilityInput(
+                    role=row.role,
+                    sql=row.sql_generated,
+                    citations=row.citations,
+                    chart_option=row.chart_option,
+                    table_option=row.table_option,
+                    steps_snapshot=row.steps_snapshot,
+                )
+            ):
+                hidden.add(row.id)
+        return hidden
 
     @staticmethod
     def _topTableOption(steps: object) -> dict | None:

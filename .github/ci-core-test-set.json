@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updated": "2026-12-11",
-  "description": "P0-06 T5 核心测试集合。核心集合 = backend unit 全部分片 + 下列 ACL/导出/守卫 integration 套件 + frontend 全量（裁决：2026-12-11）。本文件被 merge-gate 读取，改动 = 改判据，必须 CODEOWNER 复核。",
+  "updated": "2026-12-13",
+  "description": "P0-06 T5 核心测试集合。核心集合 = backend unit 全部分片 + 下列 ACL/导出/守卫/P0 阶段验收 integration 套件 + frontend 全量（裁决：2026-12-11；2026-12-13 P0-09 T04 补入 6 个 P0 套件 + 公共副本用例）。本文件被 merge-gate 读取，改动 = 改判据，必须 CODEOWNER 复核。",
   "policy": {
     "zeroRed": true,
     "zeroRedMode": "absolute",
@@ -9,10 +9,10 @@
       "no-net-new-red-against-baseline",
       "absolute"
     ],
-    "rationale": "核心集合（backend unit 全部分片 + 34 个 ACL/导出/守卫 integration 套件 + frontend 全量）内**任何**失败 ⇒ 闸门红；只有登记在 `.github/ci-known-flaky-tests.json` 的环境红豁免。2026-12-12 起启用：此前 main 基线带的既有红已全部清完（逐条对账台账见 Harness/changes/2026-12-11-p006-test-baseline/failures.md）。「相对基线不得新增」已无意义 —— 基线自身会漂移，且 **cancelled 的分片失败集合为空** ⇒ 对差不成立（2026-12-12 两轮实证：基线 run 48801447974 的 unit shard1/2 被 40 分钟上限掐断 ⇒ 闸门恒判 UNUSABLE_JOBS）。⇒ 判据从「不新增」升级为「零红」。",
+    "rationale": "核心集合（backend unit 全部分片 + 41 个 ACL/导出/守卫/P0 验收 integration 套件 + frontend 全量）内**任何**失败 ⇒ 闸门红；只有登记在 `.github/ci-known-flaky-tests.json` 的环境红豁免。2026-12-12 起启用：此前 main 基线带的既有红已全部清完（逐条对账台账见 Harness/changes/2026-12-11-p006-test-baseline/failures.md）。「相对基线不得新增」单独判不动 —— 基线自身会漂移，且 **cancelled 的分片失败集合为空** ⇒ 对差不可信（2026-12-12 两轮实证：基线 run 48801447974 的 unit shard1/2 被 40 分钟上限掐断 ⇒ 闸门恒判 UNUSABLE_JOBS）。⇒ 判据升级为「零红」，但 failure-set-diff 的净新增/净丢失判定**仍然生效**（两道闸门串联，后者不作为前者的替代）。",
     "exemptions": ".github/ci-known-flaky-tests.json",
     "enforcedBy": [
-      "merge-gate / failure-set-diff（覆盖等价 / job 可用性 / 净丢失；**净新增失败不再是判据** —— absolute 模式下由核心集合检查器直接判)",
+      "merge-gate / failure-set-diff（覆盖等价 / job 可用性 / **净新增失败** / 净丢失）—— 与 zeroRedMode 无关，始终生效",
       "check_core_test_set.py（核心 job 与核心套件不得缺失，核心 job 必须跑完；absolute 模式下核心集合内任何失败即红，白名单环境红除外）"
     ]
   },
@@ -106,6 +106,13 @@
     "app/tests/integration/test_ontology_metric_write_gate.py",
     "app/tests/integration/test_term_dictionary_write_gate.py",
     "app/tests/integration/test_datasource_delete_kpi_guard.py",
-    "app/tests/integration/test_mcp_auth.py"
+    "app/tests/integration/test_mcp_auth.py",
+    "app/tests/integration/test_p0_01_acceptance.py",
+    "app/tests/integration/test_p0_01_cross_entry_matrix.py",
+    "app/tests/integration/test_p0_01_execution_wiring.py",
+    "app/tests/integration/test_p0_07_acceptance.py",
+    "app/tests/integration/test_p0_08_acceptance.py",
+    "app/tests/integration/test_p0_08_c05.py",
+    "app/tests/integration/test_p0_09_t03_public_example.py"
   ]
 }

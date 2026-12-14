@@ -25,7 +25,6 @@ from typing import Any
 
 from pymilvus import Collection, DataType, FieldSchema
 
-from app.infrastructure.milvus_timeouts import flushTimeoutSeconds
 from app.domain.schemas import DOCUMENT_ID_RE
 from app.infrastructure.milvus_client import (
     _DIM,
@@ -37,6 +36,7 @@ from app.infrastructure.milvus_collections import (
     DOCUMENT_EMBEDDINGS_COLLECTION,
     DOCUMENT_EMBEDDINGS_V2_COLLECTION,
 )
+from app.infrastructure.milvus_timeouts import flushTimeoutSeconds
 
 logger = logging.getLogger(__name__)
 
@@ -413,6 +413,24 @@ def insertDocumentChunksV2(records: list[dict[str, Any]]) -> int:
     collection.flush(timeout=flushTimeoutSeconds())
     logger.info("Inserted %d document chunks into Milvus (v2)", len(records))
     return len(records)
+
+
+def reflushDocumentCollectionV2(*, timeoutSeconds: float = 30.0) -> None:
+    """再 seal 一次 v2 集合（flush 超时后的补救：超时是**可见性**问题）。
+
+    ⚠️ **不重插数据**（P0-02 T04）：重插 = 再一次 delete + insert，在 flush 边界
+    竞态下会产生同一 ``vector_id`` 的两行 ⇒ 新增的「多余片段」检测会让该批次
+    永远对不上账。这里只补「等 seal 完成」。
+
+    失败只 warning（调用方据此按未落库处理）。
+    """
+    collection = ensureDocumentCollectionV2()
+    try:
+        collection.flush(timeout=float(timeoutSeconds))
+    except Exception as exc:  # noqa: BLE001 —— 补 flush 失败不抛给调用方
+        logger.warning(
+            "补 flush 失败（v2 集合）：timeout=%s err=%r", timeoutSeconds, exc
+        )
 
 
 def queryDocumentChunksV2(

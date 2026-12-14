@@ -1528,7 +1528,8 @@ class SessionOwnership(Base, TimestampMixin):
 
     session_id: Mapped[str] = mapped_column(String(64), primary_key=True)
     user_id: Mapped[str] = mapped_column(String(64), nullable=False)
-    #: claim（写入口认领）/ backfill（批次回填）/ public（公共示例副本）
+    #: claim（写入口认领）/ backfill（批次回填）/ public（公共示例副本）/
+    #: fork（用户主动复制出的个人副本，P0-09 T03）
     source: Mapped[str] = mapped_column(
         String(16), nullable=False, server_default="claim"
     )
@@ -1542,7 +1543,7 @@ class SessionOwnership(Base, TimestampMixin):
     __table_args__ = (
         Index("ix_session_ownership_user", "user_id"),
         CheckConstraint(
-            "source IN ('claim','backfill','public')",
+            "source IN ('claim','backfill','public','fork')",
             name="ck_session_ownership_source",
         ),
     )

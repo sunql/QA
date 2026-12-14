@@ -34,11 +34,15 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.models import DataSource, SchemaCache
+from app.infrastructure.request_scope import currentScope
+from app.services.data_asset_key import parseCanonicalAssetKey
+from app.services.data_permission_asset_service import resolveEffectiveAssets
 from app.services.data_permission_service import getDataPermissionService
 from app.services.data_table_keys import normalizeTableName
 from app.services.datasource_service import ensureDatasourceActive
 from app.services.schema_data_sanitize import sanitizeSchemaData
 from app.services.schema_table_index import buildSchemaTableIndex
+from app.services.sensitive_access_gate import assetModeOf
 
 # NOTE: brief 原文写 `from loguru import logger`，但本仓依赖清单无 loguru，
 # 全仓日志口径为标准库 logging（对齐 schema_introspection_service），故改用
@@ -188,6 +192,7 @@ async def applyTableAclRecallFilter(
     *,
     datasourceId: int | None,
     userId: int | None,
+    username: str = "",
 ) -> tuple[list[Any], dict[str, Any]]:
     """按用户有效授权表集过滤候选类（纵深第二层）+ 三态披露。
 
@@ -224,6 +229,40 @@ async def applyTableAclRecallFilter(
         )
         disclosure["tableAclSkipped"] = TABLE_ACL_SKIP_ACL_UNAVAILABLE
         return list(classes), disclosure
+
+    # asset 模式（P0-09 T02 发现）：授权集是完整资产键，legacy 读面恒为空
+    # ⇒ 旧实现会把**所有**候选类滤掉（chat 在 asset 源上直接不可用）。
+    if assetModeOf(ds) == "asset":
+        scope = currentScope()
+        resolvedUsername = username or (scope.username if scope is not None else "")
+        try:
+            assetAccess = await resolveEffectiveAssets(
+                session,
+                user_id=userId,
+                datasource_id=datasourceId,
+                username=resolvedUsername,
+            )
+        except Exception:
+            logger.warning(
+                "召回表 ACL 过滤（asset）：解析资产授权失败 ⇒ acl_unavailable "
+                "userId=%s datasourceId=%s",
+                userId,
+                datasourceId,
+                exc_info=True,
+            )
+            disclosure["tableAclSkipped"] = TABLE_ACL_SKIP_ACL_UNAVAILABLE
+            return list(classes), disclosure
+        if assetAccess.fullAccess:
+            return list(classes), disclosure
+        kept, dropped = filterClassesByAssetKeys(classes, assetAccess.assets)
+        if dropped:
+            logger.warning(
+                "召回候选表 ACL 过滤（asset）dropped=%d total=%d droppedTables=%s "
+                "userId=%s datasourceId=%s",
+                len(dropped), len(classes), dropped[:10], userId, datasourceId,
+            )
+        disclosure["tableAclFiltered"] = len(dropped)
+        return kept, disclosure
 
     try:
         access = await getDataPermissionService().resolveEffective(
@@ -273,6 +312,54 @@ def filterClassesByDatasource(
             kept.append(cls)
         else:
             dropped.append(table)
+    return kept, dropped
+
+
+def filterClassesByAssetKeys(
+    classes: list[Any], assetKeys: frozenset[str]
+) -> tuple[list[Any], list[str]]:
+    """按**完整资产键**集合收敛候选类（仅召回层收窄，**不是**安全边界）。
+
+    匹配口径：类的 ``source_table``（``OWNER.TABLE`` / ``TABLE``）与授权键的
+    ``(owner, name)`` 二元组比较；两侧都 ``.upper()`` —— 授权键是数据库字面
+    拼写（Oracle 大写 / PG 小写），``source_table`` 是业务元数据写法，召回层
+    统一大写比较即可（执行层仍按完整键逐字段判定，不会因此放行）。
+
+    类的 ``source_table`` 没有 owner 段时，只要任一授权键同名即保留；为空 /
+    解析不出段时保留（不能判定，不误杀）。返回新列表，不改动入参。
+    """
+    allowedPairs: set[tuple[str, str]] = set()
+    allowedNames: set[str] = set()
+    for raw in assetKeys:
+        key = parseCanonicalAssetKey(raw)
+        if key is None:
+            continue
+        allowedPairs.add((key.owner.upper(), key.name.upper()))
+        allowedNames.add(key.name.upper())
+
+    kept: list[Any] = []
+    dropped: list[str] = []
+    for cls in classes:
+        table = getattr(cls, "source_table", None)
+        if not table:
+            kept.append(cls)
+            continue
+        segments = [
+            segment.strip().strip('"`[]')
+            for segment in str(table).split(".")
+            if segment.strip()
+        ]
+        if not segments:
+            kept.append(cls)
+            continue
+        name = segments[-1].upper()
+        owner = segments[-2].upper() if len(segments) >= 2 else None
+        if (owner is not None and (owner, name) in allowedPairs) or (
+            owner is None and name in allowedNames
+        ):
+            kept.append(cls)
+        else:
+            dropped.append(str(table))
     return kept, dropped
 
 

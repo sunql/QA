@@ -16,11 +16,11 @@ from typing import Any
 from sqlalchemy import or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.dependencies import CurrentUser
 from app.domain.enums import IntentType
 from app.domain.models import SessionMessage, SessionQueryState
 from app.domain.query_plan import QueryPlan, planToText
 from app.domain.schemas import HistoryMessage
-from app.services.evidence_record_service import currentChatUserId
 from app.services.chat_chart_persist import (
     boundedChartOption,
     boundedTableOption,
@@ -35,6 +35,8 @@ from app.services.chat_helpers import (
     _statePlan,
     streamPersistStateOf,
 )
+from app.services.evidence_record_service import currentChatUserId
+from app.services.history_visibility import HistoryVisibility, MessageVisibilityInput
 from app.utils.json_safe import jsonSafe
 
 logger = logging.getLogger(__name__)
@@ -320,16 +322,24 @@ class ContextMixin:
     # =========================================================================
 
     async def _buildContextPrompt(
-        self, session: AsyncSession, sessionId: str, history: list[HistoryMessage]
+        self,
+        session: AsyncSession,
+        sessionId: str,
+        history: list[HistoryMessage],
+        user: CurrentUser | None = None,
     ) -> str:
         """构建历史上下文文本：优先服务端持久化消息，其次客户端 history。
 
         两者皆为空时返回空串（不注入上下文）。返回新字符串，不改动入参。
 
+        P0-09 T02：``user`` 非空时，服务端历史先过**可见性求值器**
+        （``history_visibility``）—— 部分撤权 / 文档失权 / 无法归因的回答不再
+        进入模型上下文；否则「页面看不到、续问时模型却看得到」就是同一份泄漏。
+
         H3：注入点覆盖 plan/SQL/answer 各阶段，故在源头按「单条上限 + 总预算」收口
         （见 _fitPartsToBudget），避免一条超长答案或长 CTE 逐轮推高每次 prompt 成本。
         """
-        rounds = await self._loadRecentRounds(session, sessionId)
+        rounds = await self._loadRecentRounds(session, sessionId, user=user)
         if not rounds:
             rounds = self._roundsFromClientHistory(history)
         if not rounds:
@@ -483,9 +493,18 @@ class ContextMixin:
             return _STATE_HISTORY_FIELD_LIMIT_DEFAULT
 
     async def _loadRecentRounds(
-        self, session: AsyncSession, sessionId: str
+        self,
+        session: AsyncSession,
+        sessionId: str,
+        *,
+        user: CurrentUser | None = None,
     ) -> list[tuple[str, str, str | None]]:
-        """读取该会话最近 N 轮（user + assistant）消息，按时间正序返回 (role, content, sql)。"""
+        """读取该会话最近 N 轮（user + assistant）消息，按时间正序返回 (role, content, sql)。
+
+        P0-09 T02：``user`` 非空时按当前数据权限逐条过滤 **assistant** 行 ——
+        不可见的回答（整条）不进入上下文，其 SQL 也不再作为「历史 SQL」注入；
+        user 行是本人提问，始终保留（否则对话结构断裂）。
+        """
         result = await session.execute(
             select(SessionMessage)
             .where(SessionMessage.session_id == sessionId)
@@ -494,7 +513,23 @@ class ContextMixin:
         )
         rows = list(result.scalars().all())
         rows.reverse()  # 恢复时间正序：旧 → 新
-        return [(row.role, row.content, row.sql_generated) for row in rows]
+        visibility = (
+            await HistoryVisibility.build(session, sessionId=sessionId, user=user)
+            if user is not None
+            else None
+        )
+        rounds: list[tuple[str, str, str | None]] = []
+        for row in rows:
+            if (
+                visibility is not None
+                and row.role == "assistant"
+                and not await visibility.isVisible(
+                    MessageVisibilityInput.fromSessionMessage(row)
+                )
+            ):
+                continue
+            rounds.append((row.role, row.content, row.sql_generated))
+        return rounds
 
     @staticmethod
     def _roundsFromClientHistory(
@@ -991,9 +1026,12 @@ class ContextMixin:
 
     @staticmethod
     def _buildStatePrompt(
-        state: SessionQueryState, intent: IntentType, field_limit: int,
+        state: Any, intent: IntentType, field_limit: int,
     ) -> str:
         """将上一轮查询状态渲染为结构化上下文文本（REFINE/FOLLOW_UP 注入用）。
+
+        ``state`` 可以是 ORM 实例，也可以是 ``history_visibility.PromptStateView``
+        （P0-09 T02：已按当前数据权限摘掉失权轮次后的只读快照）。
 
         3-4：recent_rounds 渲染"更早查询"小节，支持跨多轮回溯。last_question 与
         recent_rounds 均含未受信用户输入，但整段 priorState 在注入层

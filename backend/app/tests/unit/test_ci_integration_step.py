@@ -145,12 +145,18 @@ def unitRunBody(unitStep: dict) -> str:
 
 
 def test_integration_job_keeps_generous_timeout(integrationJob: dict) -> None:
-    """超时上限必须 ≥ 90 分钟。
+    """超时上限必须 ≥ 120 分钟。
 
     实测最坏分片 49 分 48 秒 ⇒ 60 分钟上限的余量只有 **1.21 倍**
     ⇒ runner 抖动 12% 就判 `cancelled` ⇒ 失败集合为空 ⇒ 假「净新增 0」。
+
+    2026-12-14 再上调到 120 分钟：实测**单个用例挂死 70 分钟**（01:15→02:25
+    无进度）⇒ 90 分钟上限被撞 ⇒ 整轮 cancelled ⇒ 闸门 UNUSABLE_JOBS。
+    配合「每用例 600 s 硬超时」（backend/pyproject.toml 的 ``timeout``），
+    挂死用例会被杀掉并记为失败（带用例名）⇒ 分片继续跑完；120 分钟上限再给
+    「多个用例各自超时」留余量（120 min ÷ 10 min ≈ 12 个）。
     """
-    assert integrationJob["timeout-minutes"] == 90
+    assert integrationJob["timeout-minutes"] == 120
 
 
 def test_integration_job_keeps_fail_fast_disabled(integrationJob: dict) -> None:

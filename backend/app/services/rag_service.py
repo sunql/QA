@@ -97,6 +97,50 @@ def _filterHitsByType(
     ]
 
 
+def _isCatalogVisible(catalog: Any) -> bool:
+    """目录当前是否**可对外提供内容**（P0-02 T06）。
+
+    - ``status`` 必须是 ``ACTIVE``（停用 / 归档 ⇒ 不可检索）；
+    - ``ai_context_enabled`` 必须为真（关闭 AI 上下文 ⇒ 不可用于问答）。
+    """
+    statusValue = str(getattr(catalog.status, "value", catalog.status) or "").upper()
+    if statusValue and statusValue != "ACTIVE":
+        return False
+    return bool(getattr(catalog, "ai_context_enabled", True))
+
+
+def _filterHitsByCatalogVisibility(
+    hits: list[dict],
+    visible_by_id: dict[str, bool],
+) -> tuple[list[dict], int]:
+    """按**目录当前状态**过滤命中（P0-02 T06 治理读路径）。
+
+    「停用」= 把 ``document_catalog.status`` 改成 ``EXPIRED`` / ``ARCHIVED``。
+    此前**停用不影响检索**：RAG v1/v2 都不看 catalog.status ⇒ 已停用的文档
+    仍能被检索到、命中内容照旧返回（state-map §11-13）。
+
+    本函数按「**当前**是否可对外提供」判定：
+    - ``status != ACTIVE`` ⇒ 停用/归档 ⇒ 丢弃；
+    - ``ai_context_enabled == False`` ⇒ 关闭 AI 上下文 ⇒ 丢弃
+      （与引用可见性 ``history_visibility`` 的口径一致）。
+
+    ⚠️ ``visible_by_id`` 里**没有**的 document_id（目录行缺失 / 回填失败）⇒
+    **保持原样**（v1 的既有降级口径：无法核验 ⇒ 不在此层收紧；
+    v2 另有指针 fail-closed 兜底）。
+
+    返回 ``(保留命中, 丢弃条数)``。
+    """
+    kept: list[dict] = []
+    dropped = 0
+    for hit in hits:
+        visible = visible_by_id.get(hit.get("document_id"))
+        if visible is False:
+            dropped += 1
+            continue
+        kept.append(hit)
+    return kept, dropped
+
+
 def _filterHitsByPointer(
     hits: list[dict],
     pointer_by_id: dict[str, int | None],
@@ -482,6 +526,7 @@ class RagService:
         # 同一次 listDocuments 把 document_type 一并取回（类型过滤复用该查询）。
         name_by_id: dict[str, str] = {}
         type_by_id: dict[str, str] = {}
+        visible_by_id: dict[str, bool] = {}
         if session is not None:
             unique_ids = list({h["document_id"] for h in hits if h.get("document_id")})
             try:
@@ -491,6 +536,9 @@ class RagService:
                 name_by_id = {r.document_id: r.document_name for r in rows}
                 type_by_id = {
                     r.document_id: (r.document_type or "") for r in rows
+                }
+                visible_by_id = {
+                    r.document_id: _isCatalogVisible(r) for r in rows
                 }
             except Exception:
                 # 回填失败不应阻塞响应：降级为只有 Milvus 字段
@@ -502,6 +550,12 @@ class RagService:
         # 按 document_type 过滤（字典统一后的类型口径）：
         # Milvus 不存业务维度 ⇒ 命中后按 document_catalog.document_type 过滤。
         # 过滤后不足 top_k 不回填（口径限制，见设计文档 §2.3）。
+        # 目录状态复核（P0-02 T06）：停用/归档/关闭 AI 上下文的文档不再可检索。
+        if visible_by_id:
+            hits, _statusDropped = _filterHitsByCatalogVisibility(
+                hits, visible_by_id
+            )
+
         if document_type and session is not None:
             # type_by_id 为空（回填失败）⇒ 全部丢弃（fail-closed，见 docstring）
             hits = _filterHitsByType(hits, type_by_id, document_type)
@@ -577,6 +631,7 @@ class RagService:
         name_by_id: dict[str, str] = {}
         type_by_id: dict[str, str] = {}
         pointer_by_id: dict[str, int | None] = {}
+        visible_by_id: dict[str, bool] = {}
         if session is None:
             # 无法核验 published 指针 ⇒ fail-closed（与 3a「影子不承担检索」自洽：
             # 宁可空结果，不放过未对账批次的内容）
@@ -598,6 +653,9 @@ class RagService:
             pointer_by_id = {
                 r.document_id: r.published_index_run_id for r in rows
             }
+            visible_by_id = {
+                r.document_id: _isCatalogVisible(r) for r in rows
+            }
         except Exception:
             # 回填失败 ⇒ 指针未知 ⇒ fail-closed（与 v1 的优雅降级不同：v2
             # 的批次对账是放行前提，不是装饰性回填）
@@ -610,6 +668,9 @@ class RagService:
             return []
 
         kept, dropped = _filterHitsByPointer(hits, pointer_by_id)
+        # 目录状态复核（P0-02 T06）：停用/归档/关闭 AI 上下文的文档不再可检索。
+        kept, statusDropped = _filterHitsByCatalogVisibility(kept, visible_by_id)
+        dropped += statusDropped
         if dropped and len(kept) < max(1, top_k // 2):
             logger.warning(
                 "searchDocuments(v2): 批次过滤丢弃过多（kept=%d dropped=%d"

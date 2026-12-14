@@ -119,6 +119,7 @@ from app.services.kpi_contract_builder import buildKpiContractBlock
 from app.services.kpi_semantic_match_service import KpiMatchResult, KpiSemanticMatchService
 from app.services.embedding_service import EmbeddingService
 from app.services.field_hint_text import appendFieldHints, columnLabelsOf, fieldHintsOf
+from app.services.history_visibility import stateForPrompt as _stateForPrompt
 from app.services.intent_service import IntentResult, IntentService
 from app.services.visual_rationale import buildVisualRationale
 from app.domain.error_messages import (
@@ -1117,7 +1118,10 @@ class ChatService(
             # LLMUnavailableError（503）。流式由 processMessageStream 的
             # DomainError 分支转结构化 error 事件。
             raise LLMUnavailableError(MSG_LLM_UNAVAILABLE)
-        contextPrompt = await self._buildContextPrompt(session, dto.sessionId, dto.history)
+        # P0-09 T02：历史上下文按当前数据权限过滤（与 /messages 同一求值器）。
+        contextPrompt = await self._buildContextPrompt(
+            session, dto.sessionId, dto.history, user=user
+        )
         fewShot = await self._buildFewShot(dto, session) if needFewShot else None
         valueSamples = await self._sampleValueDomains(ds, classes) if needSamples else {}
         driftWarning = await self._buildDriftWarning(session, ds, classes) if needDrift else None
@@ -1284,7 +1288,12 @@ class ChatService(
         statePrompt = None
         if state is not None and intent in (IntentType.REFINE, IntentType.FOLLOW_UP):
             fieldLimit = await self._getStateHistoryFieldLimit(session)
-            statePrompt = self._buildStatePrompt(state, intent, fieldLimit)
+            # P0-09 T02：上一轮查询若已失权，其问题/计划/SQL/结果列/历史轮次
+            # 不进入注入（与消息历史同一求值器）；无身份/admin ⇒ 原样。
+            stateForInjection = await _stateForPrompt(session, state=state, user=user)
+            statePrompt = self._buildStatePrompt(
+                stateForInjection, intent, fieldLimit
+            )
         # 前序步骤结果注入：拼到 statePrompt 末尾（与历史状态注入同口径）
         if injection_text:
             statePrompt = (statePrompt + "\n\n" + injection_text) if statePrompt else injection_text

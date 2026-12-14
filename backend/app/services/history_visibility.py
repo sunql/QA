@@ -57,6 +57,10 @@ from app.services.data_permission_service import (
     getDataPermissionService,
 )
 from app.services.data_table_keys import extractReferencedTables
+from app.services.dependency_status import (
+    DEPENDENCY_STATUS_UNKNOWN,
+    deriveDependencyStatus,
+)
 from app.services.document_clearance import buildClearanceFilter
 from app.services.sensitive_access_gate import assetModeOf
 
@@ -66,7 +70,9 @@ __all__ = [
     "HistoryVisibility",
     "ISOLATED_HISTORY_CONTENT",
     "MessageVisibilityInput",
+    "MessageVisibilityVerdict",
     "PromptStateView",
+    "VisibilityCaches",
     "filterVisibleEvidences",
     "isolateUnverifiableHistory",
     "sqlStillAllowed",
@@ -120,6 +126,22 @@ class MessageVisibilityInput:
             table_option=row.table_option,
             steps_snapshot=row.steps_snapshot,
         )
+
+
+@dataclass(frozen=True)
+class MessageVisibilityVerdict:
+    """一条消息的求值结果 + 数据依赖范围状态（P1-03.T02）。
+
+    ``visible`` 与既有 ``isVisible`` 语义**逐字相同**（隔离判定）。
+    ``policyStatus`` 是**新增的标记**（complete / narrowed / unknown），
+    用于把「范围不可知」显式标出来（``unknown`` ⇒ 不可证），
+    不改变任何放行行为。
+    """
+
+    visible: bool
+    #: complete / narrowed / unknown；``None`` = 该消息无可核对的数据依赖。
+    #: 字段名与兄弟投影 ``MessageVisibilityInput`` 及 DTO 一律 snake_case。
+    policy_status: str | None = None
 
 
 async def sqlStillAllowed(
@@ -204,6 +226,26 @@ async def sqlStillAllowed(
 
 
 @dataclass
+class VisibilityCaches:
+    """请求内可**跨会话共享**的快照（P1-03.T02）。
+
+    会话列表路径一次要复核几十个会话，而每个会话的目录 / 授权读取按
+    数据源归键 ⇒ 同一请求内（同一用户）跨会话共享是安全的，也避免
+    「每会话一份缓存」把权威读放大成 N 次（安全审查 M-3）。
+
+    - 目录 / 授权快照：按**数据源 id** 归键；
+    - 当前指纹：按 **(数据源 id, SQL)** 归键 —— 指纹随（用户, 数据源, SQL）
+      而定；用户在同一请求内固定 ⇒ 键里不必带用户，但**必须**带数据源
+      （不同会话可能绑不同数据源）。
+    """
+
+    catalogCache: dict[int, AssetCatalog] = field(default_factory=dict)
+    assetAccessCache: dict[int, EffectiveAssetAccess] = field(default_factory=dict)
+    legacyAccessCache: dict[int, EffectiveTableAccess] = field(default_factory=dict)
+    fingerprintCache: dict[tuple[int, str], str | None] = field(default_factory=dict)
+
+
+@dataclass
 class HistoryVisibility:
     """一次请求内的可见性求值器（数据源 / 目录缓存 / 密级只取一次）。
 
@@ -224,12 +266,24 @@ class HistoryVisibility:
     # 复核等价），避免每条消息都新开两个会话（安全审查 M-3 资源放大）。
     assetAccessCache: dict[int, EffectiveAssetAccess] = field(default_factory=dict)
     legacyAccessCache: dict[int, EffectiveTableAccess] = field(default_factory=dict)
+    #: 请求内「当前指纹」缓存（按 (数据源 id, SQL)，P1-03.T02）：收窄判定与
+    #: 状态标记共用同一份重算结果，避免同一条 SQL 重算两次。
+    fingerprintCache: dict[tuple[int, str], str | None] = field(default_factory=dict)
 
     @classmethod
     async def build(
-        cls, session: AsyncSession, *, sessionId: str, user: CurrentUser
+        cls,
+        session: AsyncSession,
+        *,
+        sessionId: str,
+        user: CurrentUser,
+        sharedCaches: VisibilityCaches | None = None,
     ) -> HistoryVisibility | None:
-        """构造求值器；不可/不必逐条复核时返回 ``None``。"""
+        """构造求值器；不可/不必逐条复核时返回 ``None``。
+
+        ``sharedCaches``：同一请求内复核**多个会话**时传入同一份缓存，
+        让按数据源归键的目录 / 授权 / 指纹快照只读一次（M-3 资源放大）。
+        """
         if user.dbUserId is None or "admin" in (user.roles or []):
             return None
         datasourceIds = await _distinctDatasourceIds(session, sessionId)
@@ -238,6 +292,7 @@ class HistoryVisibility:
             if len(datasourceIds) == 1
             else None
         )
+        caches = sharedCaches or VisibilityCaches()
         return cls(
             session=session,
             userId=user.dbUserId,
@@ -245,10 +300,36 @@ class HistoryVisibility:
             user=user,
             datasource=datasource,
             datasourceCount=len(datasourceIds),
+            catalogCache=caches.catalogCache,
+            assetAccessCache=caches.assetAccessCache,
+            legacyAccessCache=caches.legacyAccessCache,
+            fingerprintCache=caches.fingerprintCache,
         )
 
     async def isVisible(self, message: MessageVisibilityInput) -> bool:
-        """该条消息当前是否可原样展示（True）/ 必须隔离（False）。"""
+        """该条消息当前是否可原样展示（True）/ 必须隔离（False）。
+
+        只判可见性（不产出范围状态）——只关心布尔结果的调用方
+        （续问上下文 / 证据过滤）不必付状态标记的代价；两者共用同一份
+        指纹缓存，结果与 ``evaluate(...).visible`` 逐字相同。
+        """
+        return await self._evaluateVisible(message)
+
+    async def evaluate(self, message: MessageVisibilityInput) -> MessageVisibilityVerdict:
+        """求值 + 依赖范围状态（一次指纹重算，两处共用）。
+
+        ``visible`` 与 ``isVisible`` 逐字相同；``policyStatus`` 是**新增标记**：
+        ``complete``（范围可证且规则未变）/ ``narrowed``（范围已收窄）/
+        ``unknown``（**不可证**）/ ``None``（无可核对的数据依赖）。
+        """
+        visible = await self._evaluateVisible(message)
+        return MessageVisibilityVerdict(
+            visible=visible,
+            policy_status=await self._dependencyStatus(message),
+        )
+
+    async def _evaluateVisible(self, message: MessageVisibilityInput) -> bool:
+        """可见性判定本体（不产出范围状态）。"""
         if message.role != "assistant":
             # user 行只是本人的提问，不是「旧结果」；隔离它会破坏对话结构。
             return True
@@ -276,7 +357,7 @@ class HistoryVisibility:
             # （在更宽策略下算出的）不得继续展示。无法重算（引用解析不出）
             # ⇒ 维持资产级判定结果（本批不改 unknown/narrowed 之外的语义）。
             if message.policy_fingerprint:
-                current = await self._currentFingerprint(message.sql)
+                current = await self._currentFingerprintCached(message.sql)
                 if current is not None and current != message.policy_fingerprint:
                     logger.warning(
                         "event=HISTORY_POLICY_NARROWED user=%s ds=%s "
@@ -334,6 +415,54 @@ class HistoryVisibility:
             assetAccessCache=self.assetAccessCache,
         )
 
+    async def _currentFingerprintCached(self, sql: str) -> str | None:
+        """请求内按 (数据源 id, SQL) 缓存的当前指纹（收窄判定与状态标记共用）。
+
+        键**必须**带数据源 id：同一请求里不同会话可能绑不同数据源，
+        同一段 SQL 在不同数据源下的判定指纹不同。
+        """
+        datasource = self.datasource
+        if datasource is None:
+            return None
+        key = (datasource.id, sql)
+        if key not in self.fingerprintCache:
+            self.fingerprintCache[key] = await self._currentFingerprint(sql)
+        return self.fingerprintCache[key]
+
+    async def _dependencyStatus(self, message: MessageVisibilityInput) -> str | None:
+        """该消息的数据依赖范围状态（P1-03.T02）；无可核对依赖时 ``None``。
+
+        - 有 SQL 且记录了执行时指纹 ⇒ 与当前重算值比对 ⇒ complete / narrowed；
+        - 有 SQL 但**未**记录指纹（存量行 / 无身份路径 / 无数据执行）
+          ⇒ ``unknown``（**不可证**）；
+        - 多步 / 图表 / 明细（顶层无单条 SQL）⇒ 行上至多一条「最后一次执行」的
+          指纹，覆盖不了整条回答 ⇒ ``unknown``（不可证）。
+        """
+        if message.role != "assistant":
+            return None
+        hasDependency = (
+            bool(message.sql)
+            or message.steps_snapshot is not None
+            or message.chart_option is not None
+            or message.table_option is not None
+        )
+        if not hasDependency:
+            return None
+        if not message.sql:
+            return DEPENDENCY_STATUS_UNKNOWN
+        if not message.policy_fingerprint:
+            return DEPENDENCY_STATUS_UNKNOWN
+        if self.datasource is None or self.datasourceCount != 1:
+            # 无法归因到唯一数据源（多源 / 无绑定）⇒ 当前范围算不出来
+            # ⇒ **不可证**。注意不能在此之前调 `_currentFingerprint`
+            #（它要求唯一数据源）。
+            return DEPENDENCY_STATUS_UNKNOWN
+        current = await self._currentFingerprintCached(message.sql)
+        return deriveDependencyStatus(
+            recorded=message.policy_fingerprint,
+            current=current,
+        )
+
     async def _stepsSnapshotNoLongerAllowed(self, snapshot: list[dict]) -> bool:
         """多步快照里每一步的 SQL 是否仍被授权（True ⇒ 隔离整条汇总回答）。"""
         stepSqls: list[str] = []
@@ -374,15 +503,32 @@ async def isolateUnverifiableHistory(
     isolatedMessages: list[ChatMessageRead] = []
     changed = False
     for message in response.messages:
-        if await visibility.isVisible(MessageVisibilityInput.fromChatMessage(message)):
-            isolatedMessages.append(message)
+        verdict = await visibility.evaluate(
+            MessageVisibilityInput.fromChatMessage(message)
+        )
+        if verdict.visible:
+            stamped = _withPolicyStatus(message, verdict.policy_status)
         else:
-            isolatedMessages.append(_isolateMessage(message))
+            stamped = _withPolicyStatus(
+                _isolateMessage(message), verdict.policy_status
+            )
             changed = True
+        if stamped != message:
+            changed = True
+        isolatedMessages.append(stamped)
 
     if not changed:
         return response
     return response.model_copy(update={"messages": isolatedMessages})
+
+
+def _withPolicyStatus(
+    message: ChatMessageRead, status: str | None
+) -> ChatMessageRead:
+    """附加依赖范围状态（不可变约定：生成新对象，不改入参）。"""
+    if status is None or message.policy_status == status:
+        return message
+    return message.model_copy(update={"policy_status": status})
 
 
 def _isolateMessage(message: ChatMessageRead) -> ChatMessageRead:

@@ -67,6 +67,11 @@ from typing import Annotated, Any, Literal, Mapping
 from pydantic import BeforeValidator
 
 from app.services.business_object_registry import businessObjectRegistry
+from app.services.dependency_status import (
+    DEPENDENCY_STATUS_COMPLETE,
+    DEPENDENCY_STATUS_NARROWED,
+    DEPENDENCY_STATUS_UNKNOWN,
+)
 from app.services.data_domain_registry import dataDomainRegistry
 from app.services.layer_rule_registry import layerRuleRegistry
 
@@ -2644,6 +2649,24 @@ class ChatMessageRead(CamelModel):
     policy_fingerprint: str | None = Field(
         default=None,
         description="执行时权限判定指纹（历史回放 J03 判据，前端不消费）",
+    )
+    # P1-03.T02：数据依赖范围状态（complete / narrowed / unknown）。
+    # unknown = 执行时范围不可知或当前范围重算不出 ⇒ **不可证**（显式标记，
+    # 不改变放行行为）；None = 该消息没有可核对的数据依赖。
+    # ⚠️ 本字段描述**数据范围状态**，**不是可见性**——被隔离的消息同样可能
+    # 带 ``complete``（例如因文档引用失权而隔离）。纯服务端判据。
+    # 词汇表用 ``Literal`` 钉住：状态词只能来自 dependency_status 的三个常量，
+    # 拼错在**构造时**就报错，而不是静默序列化出去。
+    policy_status: Literal[
+        DEPENDENCY_STATUS_COMPLETE,
+        DEPENDENCY_STATUS_NARROWED,
+        DEPENDENCY_STATUS_UNKNOWN,
+    ] | None = Field(
+        default=None,
+        description=(
+            "数据依赖范围状态（complete/narrowed/unknown；unknown=不可证；"
+            "≠可见性；前端不消费）"
+        ),
     )
     # 2026-12-04（历史引用锁定版本 + 位置）：doc_qa / wiki_qa 回答的引用 chunks JSON
     # 随行带出，历史回放才能还原引用卡片（此前只活在实时 SSE 帧里，切走再切回整段

@@ -90,6 +90,16 @@ async def forkSessionCopy(
                 query_plan=row.query_plan,
                 steps_snapshot=row.steps_snapshot,
                 agent_trace=row.agent_trace,
+                # P1-03.T02：副本继承**执行时**权限快照（原行没重新执行过，
+                # 快照说的仍是同一批结果当初是在什么范围下算出来的）。
+                # 不继承 ⇒ 副本静默丢掉范围证据（恒为 unknown）。
+                # 注：今天这是**语义正确性**而非行为变更 —— 副本不复制
+                # session_query_state ⇒ 无数据源归因 ⇒ 副本里的数据回答本就
+                # 整条隔离（见 /fork 路由 docstring）；继承快照是为了副本
+                # 归因一旦补上时不丢证据。
+                policy_fingerprint=row.policy_fingerprint,
+                policy_version=row.policy_version,
+                policy_assets=row.policy_assets,
                 created_time=now,
                 updated_time=now,
             )

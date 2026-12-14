@@ -32,6 +32,7 @@ P0-08 C05 把「撤权后不得靠会话所有权继续查看失权内容」落�
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field
 
 from sqlalchemy import select
@@ -48,6 +49,7 @@ from app.services.data_permission_asset_service import (
 )
 from app.services.data_permission_resolver import (
     AssetReferenceUnresolved,
+    computeCurrentFingerprint,
     resolveReferencedAssets,
 )
 from app.services.data_permission_service import (
@@ -57,6 +59,8 @@ from app.services.data_permission_service import (
 from app.services.data_table_keys import extractReferencedTables
 from app.services.document_clearance import buildClearanceFilter
 from app.services.sensitive_access_gate import assetModeOf
+
+logger = logging.getLogger(__name__)
 
 __all__ = [
     "HistoryVisibility",
@@ -89,6 +93,9 @@ class MessageVisibilityInput:
     chart_option: dict | None = None
     table_option: dict | None = None
     steps_snapshot: list[dict] | None = None
+    #: 执行时权限判定指纹（P1-03.T01 / 0209）。NULL = 未知 ⇒ J03 无法判定，
+    #: 维持既有资产级核对语义（决策项，见 dependency-contract summary「未做」）。
+    policy_fingerprint: str | None = None
 
     @classmethod
     def fromChatMessage(cls, message: ChatMessageRead) -> MessageVisibilityInput:
@@ -99,6 +106,7 @@ class MessageVisibilityInput:
             chart_option=message.chart_option,
             table_option=message.table_option,
             steps_snapshot=message.steps_snapshot,
+            policy_fingerprint=message.policy_fingerprint,
         )
 
     @classmethod
@@ -106,6 +114,7 @@ class MessageVisibilityInput:
         return cls(
             role=row.role,
             sql=row.sql_generated,
+            policy_fingerprint=row.policy_fingerprint,
             citations=row.citations,
             chart_option=row.chart_option,
             table_option=row.table_option,
@@ -260,7 +269,25 @@ class HistoryVisibility:
         if message.sql:
             if self.datasource is None or self.datasourceCount != 1:
                 return False
-            return await self._sqlStillAllowed(message.sql)
+            if not await self._sqlStillAllowed(message.sql):
+                return False
+            # J03 消费半边（P1-03.T01 契约）：资产仍被授权 ⇒ 再比对**执行时**
+            # 指纹与当前指纹。不一致 ⇒ 行/列/脱敏范围已收窄 ⇒ 旧聚合值
+            # （在更宽策略下算出的）不得继续展示。无法重算（引用解析不出）
+            # ⇒ 维持资产级判定结果（本批不改 unknown/narrowed 之外的语义）。
+            if message.policy_fingerprint:
+                current = await self._currentFingerprint(message.sql)
+                if current is not None and current != message.policy_fingerprint:
+                    logger.warning(
+                        "event=HISTORY_POLICY_NARROWED user=%s ds=%s "
+                        "recorded=%s current=%s",
+                        self.userId,
+                        self.datasource.id,
+                        message.policy_fingerprint,
+                        current,
+                    )
+                    return False
+            return True
 
         # 多步快照（asset / legacy 两种口径都逐步复核）：顶层 sql=NULL，
         # 每步 SQL 与结果行（chartOption/tableOption）在快照里。
@@ -291,6 +318,20 @@ class HistoryVisibility:
             catalogCache=self.catalogCache,
             assetAccessCache=self.assetAccessCache,
             legacyAccessCache=self.legacyAccessCache,
+        )
+
+    async def _currentFingerprint(self, sql: str) -> str | None:
+        """当前授权下这条 SQL 的判定指纹（与执行守卫同一套输入）。"""
+        datasource = self.datasource
+        assert datasource is not None
+        return await computeCurrentFingerprint(
+            self.session,
+            datasource=datasource,
+            sql=sql,
+            user_id=self.userId,
+            username=self.username,
+            catalogCache=self.catalogCache,
+            assetAccessCache=self.assetAccessCache,
         )
 
     async def _stepsSnapshotNoLongerAllowed(self, snapshot: list[dict]) -> bool:

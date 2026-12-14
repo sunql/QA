@@ -2637,6 +2637,14 @@ class ChatMessageRead(CamelModel):
         default=None,
         description="多步最终回答的分节块（历史回放现算）",
     )
+    # P1-03.T01（0209）：执行时的权限判定指纹（SHA-256[:16]）。NULL = 未知
+    # （存量行 / 无身份路径 / 无数据执行的回答）。历史回放的 J03 消费侧据此与
+    # **当前**指纹比对：不一致 ⇒ 行/列/脱敏已收窄 ⇒ 旧聚合值不得继续展示。
+    # 仅 chat 渠道的数据查询 assistant 行有值；前端不消费（纯服务端判据）。
+    policy_fingerprint: str | None = Field(
+        default=None,
+        description="执行时权限判定指纹（历史回放 J03 判据，前端不消费）",
+    )
     # 2026-12-04（历史引用锁定版本 + 位置）：doc_qa / wiki_qa 回答的引用 chunks JSON
     # 随行带出，历史回放才能还原引用卡片（此前只活在实时 SSE 帧里，切走再切回整段
     # 引用消失）。

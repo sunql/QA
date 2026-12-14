@@ -486,6 +486,62 @@ def _policyFingerprints(
     return frozenset(fingerprints)
 
 
+async def computeCurrentFingerprint(
+    session: AsyncSession,
+    *,
+    datasource: DataSource,
+    sql: str,
+    user_id: int,
+    username: str = "",
+    catalogCache: dict[int, AssetCatalog] | None = None,
+    assetAccessCache: dict[int, EffectiveAssetAccess] | None = None,
+) -> str | None:
+    """**当前**授权下这条 SQL 的判定指纹（J03 消费半边的核心算子）。
+
+    与执行守卫用的判定**同一套输入**（``resolveReferencedAssets`` 的资产集合 +
+    ``resolveEffectiveAssets`` 的行/列/脱敏策略 ⇒ ``computePolicyVersion``）⇒
+    策略未变时与消息上记录的 ``policy_fingerprint`` **逐字节相等**。
+
+    Returns:
+        指纹；SQL 引用无法唯一解析（``AssetReferenceUnresolved``）⇒ ``None``
+        （调用方按「无法判定」处理，不影响既有的授权核对路径）。
+    """
+    try:
+        assets = await resolveReferencedAssets(
+            session,
+            datasource=datasource,
+            sql=sql,
+            catalogCache=catalogCache,
+        )
+    except AssetReferenceUnresolved:
+        return None
+    if not assets:
+        return None
+    access = (
+        None
+        if assetAccessCache is None
+        else assetAccessCache.get(datasource.id)
+    )
+    if access is None:
+        access = await resolveEffectiveAssets(
+            session,
+            user_id=user_id,
+            datasource_id=datasource.id,
+            username=username,
+        )
+        if assetAccessCache is not None:
+            assetAccessCache[datasource.id] = access
+    if access.fullAccess:
+        # 全表授权的判定与守卫侧 fullAccess 分支同形：空资产+空策略
+        return computePolicyVersion(
+            datasourceId=datasource.id, assets=frozenset(), policies=frozenset()
+        )
+    policies = _policyFingerprints(assets, access)
+    return computePolicyVersion(
+        datasourceId=datasource.id, assets=assets, policies=policies
+    )
+
+
 def _dialectOf(ds: DataSource) -> str:
     """``DataSource.type``（枚举或原始字符串）→ sqlglot 方言名。"""
     return str(getattr(ds.type, "value", ds.type))

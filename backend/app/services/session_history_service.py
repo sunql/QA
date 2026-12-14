@@ -179,6 +179,8 @@ class SessionHistoryService:
                     SessionMessage.role,
                     SessionMessage.sql_generated,
                     SessionMessage.citations,
+                # P1-03.T01：执行时权限指纹（J03 消费判据；user 行恒 NULL）。
+                SessionMessage.policy_fingerprint,
                     SessionMessage.chart_option,
                     SessionMessage.table_option,
                     SessionMessage.steps_snapshot,
@@ -303,6 +305,8 @@ class SessionHistoryService:
                 # 该列**仅问答渠道（doc_qa / wiki_qa）的 assistant 行有值**（0047 起写），
                 # chat 行恒 NULL ⇒ 前端按「有 citations 才渲染引用卡片」处理。
                 SessionMessage.citations,
+                # P1-03.T01：执行时权限指纹（J03 消费判据；user 行恒 NULL）。
+                SessionMessage.policy_fingerprint,
             )
             .where(SessionMessage.session_id == sessionId)
             .limit(limit)
@@ -346,6 +350,9 @@ class SessionHistoryService:
                 # 只对**assistant 行**取（与 sql 同口径）：该列按契约仅 doc_qa 的
                 # assistant 行有值，chat 行 / user 行恒 NULL ⇒ 序列化后是 null。
                 citations=r.citations if r.role == "assistant" else None,
+                policy_fingerprint=(
+                    r.policy_fingerprint if r.role == "assistant" else None
+                ),
                 # 2026-10-31：与实时路径调同一个纯函数，回放与屏幕同源。
                 # 只对**多步**消息算：单步消息也落 1 元素快照（回放计划卡用），
                 # 若也算，回放会同时画顶层图与报告块图 —— 同一张图出现两次。
@@ -472,6 +479,8 @@ class SessionHistoryService:
                 SessionMessage.steps_snapshot,
                 # P0-09 T02：引用型回答也要过可见性复核（文档失权 ⇒ 隔离）。
                 SessionMessage.citations,
+                # P1-03.T01：执行时权限指纹（J03 消费判据；user 行恒 NULL）。
+                SessionMessage.policy_fingerprint,
                 # 可见性求值需要（单步图表 / 明细表无法归因时按数据源绑定判断）。
                 SessionMessage.table_option,
             )

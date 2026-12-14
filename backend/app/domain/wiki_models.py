@@ -21,6 +21,7 @@ Pydantic schema 的 alias_generator 负责。
 
 from __future__ import annotations
 
+import uuid
 from datetime import datetime
 from decimal import Decimal
 from typing import Any
@@ -39,7 +40,7 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.dialects import postgresql
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.domain.models import Base, BigIntFk, BigIntPk, TimestampMixin, _utcnow
@@ -363,6 +364,7 @@ class Evidence(Base):
             "session_id",
             postgresql_where=text("session_id IS NOT NULL"),
         ),
+        Index("ix_evidence_execution_id", "execution_id"),
     )
 
     id: Mapped[int] = mapped_column(BigIntPk, primary_key=True, autoincrement=True)
@@ -383,6 +385,13 @@ class Evidence(Base):
     content: Mapped[str | None] = mapped_column(Text, nullable=True)
     payload: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     session_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # P1-03.T03（0210）：**执行号** —— 证据 ↔ 执行 ↔ 回答的连接键。
+    # 证据行在**执行时**落库（business_db_pool 成功后钩子），那时 assistant
+    # 消息行还不存在 ⇒ 拿不到 message_id ⇒ 只能用执行号。
+    # NULL = 未知（存量行 / 无执行）。
+    execution_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), nullable=True
+    )
     created_time: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=_utcnow
     )

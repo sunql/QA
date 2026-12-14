@@ -15,6 +15,7 @@ CHECK 约束约定：本文件里每一条 `CheckConstraint` 都是**迁移已�
 
 from __future__ import annotations
 
+import uuid
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any
@@ -38,7 +39,7 @@ from sqlalchemy import (
 )
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
-from sqlalchemy.dialects.postgresql import ARRAY, JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 from app.domain.enums import (
@@ -1388,11 +1389,23 @@ class SessionMessage(Base, TimestampMixin):
         JSON().with_variant(postgresql.JSONB(), "postgresql"),
         nullable=True,
     )
+    # P1-03.T03（0210）：**执行号** —— 该回答对应的执行标识。
+    # 单步回答 = 执行时自建的 UUID；多步回答 = ``multi_step_run.id``。
+    # 它是「证据 ↔ 回答」的连接键（证据行在**执行时**落库，那时还没有
+    # message_id ⇒ 只能用执行号）。NULL = 未知（存量行 / 无执行）。
+    execution_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), nullable=True
+    )
 
     __table_args__ = (
         Index("idx_session_msg_time", "session_id", "created_time"),
         Index("idx_session_msg_channel_time", "channel", "session_id", "created_time"),
         Index("idx_session_msg_user_channel_time", "user_id", "channel", "created_time"),
+        # 同一执行只落一条 assistant 行 ⇒ 重复投递幂等（T06）。
+        # ⚠️ PG 的 UNIQUE 把 NULL 视为互不相等 ⇒ 存量行（NULL）不受约束影响。
+        UniqueConstraint(
+            "session_id", "execution_id", name="uq_session_message_session_execution"
+        ),
     )
 
     def __repr__(self) -> str:
@@ -1495,6 +1508,16 @@ class SessionQueryState(Base, TimestampMixin):
     # 同表的 last_result_columns / recent_rounds 才是 JSONB。ORM 原声明
     # with_variant(JSONB) ⇒ alembic 报 type change。这里按 DB 实际声明
     # `postgresql.JSON`，零 DDL。
+    # P1-03.T03（0210）：最后一轮的**执行时权限指纹** ⇒ 续问路径
+    # （``stateForPrompt`` 的 last_sql 兜底 / recent_rounds）也能判收窄。
+    # NULL = 未知（存量行 / 无数据执行）。
+    policy_fingerprint: Mapped[str | None] = mapped_column(
+        String(64), nullable=True
+    )
+    # P1-03.T03（0210）：最后一轮的**执行号**（与 session_message.execution_id 同族）。
+    last_execution_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), nullable=True
+    )
     inheritance_snapshot: Mapped[dict[str, Any] | None] = mapped_column(
         postgresql.JSON,
         nullable=True,
@@ -1514,6 +1537,7 @@ class SessionQueryState(Base, TimestampMixin):
     )
 
     __table_args__ = (
+        Index("ix_session_query_state_last_execution_id", "last_execution_id"),
         UniqueConstraint("user_id", "datasource_id", "session_id",
                          name="uq_session_query_state_scope"),
         Index("ix_session_query_state_user_datasource",

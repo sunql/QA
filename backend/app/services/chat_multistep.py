@@ -29,6 +29,7 @@ from app.domain.query_plan import QueryPlan
 from app.domain.schemas import ChatRequest, ChatResponse
 from app.infrastructure.llm.base_client import LlmMessage
 from app.services import multi_step_persistence as persistence
+from app.services.chart_thresholds import loadFullDataThreshold
 from app.services.chat_constants import (
     ROUTING_LAYER_L2,
     USAGE_PURPOSE_ANSWER,
@@ -37,7 +38,6 @@ from app.services.chat_constants import (
     USAGE_PURPOSE_NL2SQL,
     USAGE_PURPOSE_STEP_PLAN,
 )
-from app.services.chart_thresholds import loadFullDataThreshold
 from app.services.chat_context import InheritedState
 from app.services.chat_helpers import (
     _MSG_STEP_UNANSWERABLE,
@@ -59,9 +59,18 @@ from app.services.messages_zh import (
     MSG_MULTI_STEP_DEGRADE_PARTIAL,
     MSG_PLAN_TOO_MANY_STEPS,
 )
-from app.services.multi_step_persist_hooks import _maxInputTokens, runStatusFor
+from app.services.multi_step_persist_hooks import (
+    _maxInputTokens,
+    readPolicyVersionForSteps,
+    runStatusFor,
+    stepDependencyId,
+)
 from app.services.multi_step_retry import ERROR_KIND_PERMANENT
 from app.services.nl2sql_service import _readFloatConfig
+from app.services.policy_decision_recorder import (
+    peekStepDecision,
+    stepDependencyScope,
+)
 from app.services.recall_datasource_filter import (
     applyDatasourceRecallFilter,
     applyTableAclRecallFilter,
@@ -741,6 +750,7 @@ class MultiStepMixin:
         # _hasDataStepResult / _multiStepResponse 的入参）；这里一律用 int。
         completedCount = 0
         anyFailed = False
+        stepDependencies: dict[int, object] = {}
 
         for index, step_plan in enumerate(multiStepPlan.steps):
             if await self._shouldSkipStep(index, startIndex):
@@ -787,6 +797,7 @@ class MultiStepMixin:
                     session, dto.sessionId, agg_config,
                     agg_pt, agg_ct, purpose=USAGE_PURPOSE_ANSWER,
                 )
+                stepPolicyVersion = await readPolicyVersionForSteps(session)
                 await self._storeSessionMessages(
                     session, dto.sessionId, dto.question, agg_content, None,
                     routing_layer=ROUTING_LAYER_L2,
@@ -802,6 +813,8 @@ class MultiStepMixin:
                         stepsByIdx=stepsByIdx,
                         completed=completed,
                         run=run,
+                        stepDependencies=stepDependencies,
+                        policyVersion=stepPolicyVersion,
                     ),
                 )
                 # B5 HIGH-1：计算 inheritance_snapshot（支持下一轮追问链路）。
@@ -883,20 +896,29 @@ class MultiStepMixin:
             # 重试与回灌重试，外层再包一层会让「本步已花掉的用量」在重试间被重复计账
             # 且无新收益；且该 helper 绝大多数失败是**返回** error 行而非抛出（见下方
             # 软失败分支），包一层也覆盖不到。
+            depStepId = stepDependencyId(
+                str(run.id) if run is not None else None,
+                stepsByIdx.get(index),
+                index,
+            )
             try:
-                stepRun = await self._executeDataStep(
-                    session, dto, pc, ctx, step_plan, state,
-                    # P2 D16：本轮已定的口径往下传 ⇒ 各数据步同一版发布。
-                    pinned_release_id=round_release_id,
-                    direct_only=round_direct,
-                    user=user,
-                )
+                with stepDependencyScope(depStepId):
+                    stepRun = await self._executeDataStep(
+                        session, dto, pc, ctx, step_plan, state,
+                        # P2 D16：本轮已定的口径往下传 ⇒ 各数据步同一版发布。
+                        pinned_release_id=round_release_id,
+                        direct_only=round_direct,
+                        user=user,
+                    )
             except Exception as exc:  # noqa: BLE001 - 步骤级隔离：单步硬失败不阻断后续步
                 logger.warning("多步步骤硬失败，隔离该步骤: step=%d", index, exc_info=True)
                 if run is not None:
                     await self._recordHardFailure(session, run, stepsByIdx[index], exc)
                     anyFailed = True
                 continue
+            stepDep = peekStepDecision(depStepId)
+            if stepDep is not None and stepRun.result.sql is not None:
+                stepDependencies[index] = stepDep
             total_tokens += stepRun.tokens
             total_cost += stepRun.cost
             if stepRun.modelName:

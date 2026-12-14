@@ -62,7 +62,13 @@ def recordExecution(snapshot: ExecutionSnapshot) -> None:
 
     覆盖式是刻意的：单步一轮一次查询（重试复用同一个号 ⇒ 失败那次也会被覆盖成
     同一个号，这正是我们要的）；多步由编排层先落 run id，各步骤不会覆盖它。
+
+    ★ 建立新执行号时同时清掉上一步骤/上一轮的权限判定快照（P1-03 V1.2）：
+    避免取消后复用 worker 再发新请求时残留前一执行的步骤依赖（X02）。
     """
+    from app.services.policy_decision_recorder import clearPolicyDecision
+
+    clearPolicyDecision()
     _execution.set(snapshot)
 
 

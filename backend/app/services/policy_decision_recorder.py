@@ -1,4 +1,4 @@
-"""执行时权限判定快照的传递载体（P1-03.T01 依赖契约的写入半边）。
+"""执行时权限判定快照的传递载体（P1-03 依赖契约的写入半边）。
 
 ## 为什么是 ContextVar
 
@@ -11,7 +11,15 @@
 
 ContextVar 在同一请求 task 内天然传播：守卫在判定通过处 ``record``，落库点
 ``peek``（**非破坏性**——同一请求理论上可能落多轮消息，最后一条拿到的都是
-最后一次执行的判定；多步场景多决策的取舍见模块尾注）。
+最后一次执行的判定）。
+
+## 单步 vs 逐步（P1-03 V1.2）
+
+- ``peekPolicyDecision``：**最后一次**判定（旧三列兼容读取；单步消息用它）；
+- **逐步记录**：多步执行用 ``stepDependencyScope(stepId)`` 圈出每一步；该作用域内
+  ``recordPolicyDecision`` 除更新 last 外，还会按 ``stepId`` 记进步骤快照表
+  （同一步重试/重放覆盖同一槽 ⇒ 只留一份有效依赖）。落库由
+  ``chat_helpers.buildStepsSnapshot`` 把每步 dependency 写入 ``steps_snapshot``。
 
 ## 语义
 
@@ -19,12 +27,15 @@ ContextVar 在同一请求 task 内天然传播：守卫在判定通过处 ``rec
   判定被拒的 SQL 根本不会产出回答）；
 - **未知语义**：ContextVar 为空（存量 / system 域 / 闲聊等无数据执行的回答）
   ⇒ 落库三列全 NULL ⇒ 消费侧按「无法判定 J03」处理；
-- ``clear`` 供测试与请求边界复位。
+- ``clear`` 供测试与请求边界复位（``execution_recorder.recordExecution`` 在本轮
+  建号时也会清掉旧步骤快照，避免跨轮/取消任务残留）。
 """
 
 from __future__ import annotations
 
 import contextvars
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 
 
@@ -41,17 +52,41 @@ class PolicyDecisionSnapshot:
 
     datasourceId: int
     fingerprint: str
-    assets: frozenset[str] = field(default=frozenset())
+    assets: frozenset[str] = field(default_factory=frozenset)
 
 
 _currentSnapshot: contextvars.ContextVar[PolicyDecisionSnapshot | None] = (
     contextvars.ContextVar("policy_decision_snapshot", default=None)
 )
+_currentStepId: contextvars.ContextVar[str | None] = contextvars.ContextVar(
+    "policy_decision_step_id", default=None
+)
+_stepSnapshots: contextvars.ContextVar[
+    tuple[tuple[str, PolicyDecisionSnapshot], ...]
+] = contextvars.ContextVar("policy_decision_step_snapshots", default=())
 
 
 def recordPolicyDecision(snapshot: PolicyDecisionSnapshot) -> None:
-    """守卫在 asset 模式判定**通过**处调用（覆盖同请求前一次的判定）。"""
+    """守卫在 asset 模式判定**通过**处调用（覆盖同请求前一次的判定）。
+
+    若当前处于 ``stepDependencyScope``：同步更新该步的快照槽（同 stepId 覆盖）。
+    """
     _currentSnapshot.set(snapshot)
+    stepId = _currentStepId.get()
+    if stepId is None:
+        return
+    existing = _stepSnapshots.get()
+    replaced = False
+    updated: list[tuple[str, PolicyDecisionSnapshot]] = []
+    for sid, snap in existing:
+        if sid == stepId:
+            updated.append((sid, snapshot))
+            replaced = True
+        else:
+            updated.append((sid, snap))
+    if not replaced:
+        updated.append((stepId, snapshot))
+    _stepSnapshots.set(tuple(updated))
 
 
 def peekPolicyDecision() -> PolicyDecisionSnapshot | None:
@@ -60,5 +95,46 @@ def peekPolicyDecision() -> PolicyDecisionSnapshot | None:
 
 
 def clearPolicyDecision() -> None:
-    """测试与请求边界复位。"""
+    """测试与请求边界复位（last + 当前步 + 全部步骤快照）。"""
     _currentSnapshot.set(None)
+    _currentStepId.set(None)
+    _stepSnapshots.set(())
+
+
+@contextmanager
+def stepDependencyScope(stepId: str) -> Iterator[None]:
+    """将块内的权限判定归属到某一步（``stepId`` 必须非空且稳定）。
+
+    进入时先清掉该 stepId 的旧槽（重试/重放只保留本次有效依赖）；退出时恢复
+    外层当前步，但保留已记录的步骤快照供落库读取。
+    """
+    normalized = (stepId or "").strip()
+    if not normalized:
+        raise ValueError("stepDependencyScope 需要非空 stepId")
+    existing = _stepSnapshots.get()
+    _stepSnapshots.set(
+        tuple((sid, snap) for sid, snap in existing if sid != normalized)
+    )
+    token = _currentStepId.set(normalized)
+    try:
+        yield
+    finally:
+        _currentStepId.reset(token)
+
+
+def peekStepDecision(stepId: str) -> PolicyDecisionSnapshot | None:
+    """读取某一步的快照（无 ⇒ None = 该步无数据依赖/未执行）。"""
+    for sid, snap in _stepSnapshots.get():
+        if sid == stepId:
+            return snap
+    return None
+
+
+def peekStepDecisions() -> dict[str, PolicyDecisionSnapshot]:
+    """读取本请求已记录的**全部**步骤快照（stepId → snapshot，不可变视图）。"""
+    return dict(_stepSnapshots.get())
+
+
+def currentStepId() -> str | None:
+    """当前正在记录的 stepId（不在步骤作用域内 ⇒ None）。"""
+    return _currentStepId.get()

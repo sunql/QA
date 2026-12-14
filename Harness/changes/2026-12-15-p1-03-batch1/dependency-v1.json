@@ -1,0 +1,124 @@
+{
+  "contract": "dependency-v1",
+  "version": "v1.2",
+  "description": "P1-03 最小依赖快照契约（V1.2 增量）：逐执行、逐步骤记录执行时数据与权限依赖；单步沿用 session_message 三列，多步写入 steps_snapshot[].dependency（无需新迁移）。",
+  "statusSemantics": {
+    "complete": "该步执行时指纹已记录，且与当前重算指纹逐字相等 ⇒ 范围可证且规则未变",
+    "narrowed": "该步指纹与当前重算不等 ⇒ 行/列/脱敏范围与当时不一致 ⇒ 旧值不得继续展示（不透明哈希，不证方向）",
+    "unknown": "缺失/不可算（存量行、无身份路径、无数据执行、legacy 模式、旧版无 dependency 字段）⇒ 不可证；可见性沿用资产级核对，但状态不得标 complete"
+  },
+  "fieldDictionary": {
+    "executionId": "执行号 UUID（单步=本轮查询；多步=multi_step_run.id；无则 null）",
+    "stepId": "稳定步骤标识（多步=multi_step_step.id；无 DB 行=<runId>:step:<index>；单步=executionId）",
+    "datasourceId": "执行数据源 id（无法归因多源 ⇒ null）",
+    "assets": "该步引用且判定通过的完整资产键列表（规范串）",
+    "fingerprint": "PermissionDecision.policyVersion（SHA-256[:16]；含数据源+资产集合+行/列/脱敏策略）",
+    "policyVersion": "permission_policy_version 单调计数（P0-07；只作缓存失效/诊断，不替代指纹）",
+    "integrity": "complete（数据依赖完整）| incomplete（缺指纹/部分依赖）",
+    "documentVersions": "可选：文档版本/片段引用（P1-03.T05 后置，本批为空数组）",
+    "semanticReleaseId": "可选：语义发布 id（多步汇总可带）",
+    "hasDataDependency": "true=有数据依赖（需按依赖判定）；false=纯闲聊/无数据依赖（policy_status=None）"
+  },
+  "storage": {
+    "singleStep": "session_message.policy_fingerprint / policy_version / policy_assets + execution_id（0209/0210，兼容读取）",
+    "multiStep": "session_message.steps_snapshot[].dependency（JSONB，无新增迁移）；同一步重试覆盖同一 slot ⇒ 仅一份有效依赖",
+    "missing": "dependency 缺失/为 null ⇒ unknown（不默认有权）；旧版单步三列 NULL ⇒ unknown（既有语义）"
+  },
+  "samples": [
+    {
+      "name": "single_step",
+      "sessionId": "s-dep-single",
+      "messageId": 101,
+      "executionId": "8f1a2b3c-1111-4a5b-9c0d-000000000101",
+      "datasourceId": 1,
+      "hasDataDependency": true,
+      "steps": [
+        {
+          "stepId": "8f1a2b3c-1111-4a5b-9c0d-000000000101",
+          "stepIndex": 0,
+          "sql": "SELECT ID FROM ZJTH.PRECEIPT",
+          "datasourceId": 1,
+          "assets": ["v1:UNKNOWN:THBI:PURCHASE:ORDER_DETAIL"],
+          "fingerprint": "3f9a1c2d4e5b6071",
+          "policyVersion": 42,
+          "integrity": "complete",
+          "documentVersions": [],
+          "semanticReleaseId": null
+        }
+      ],
+      "status": "complete"
+    },
+    {
+      "name": "two_step",
+      "sessionId": "s-dep-two",
+      "messageId": 102,
+      "executionId": "8f1a2b3c-2222-4a5b-9c0d-000000000102",
+      "datasourceId": 1,
+      "hasDataDependency": true,
+      "steps": [
+        {
+          "stepId": "11111111-1111-4111-8111-111111111111",
+          "stepIndex": 0,
+          "sql": "SELECT ID, AMOUNT FROM ZJTH.PRECEIPT",
+          "datasourceId": 1,
+          "assets": ["v1:UNKNOWN:THBI:ZJTH:PRECEIPT"],
+          "fingerprint": "aaaa1111bbbb2222",
+          "policyVersion": 43,
+          "integrity": "complete",
+          "documentVersions": [],
+          "semanticReleaseId": null
+        },
+        {
+          "stepId": "22222222-2222-4222-8222-222222222222",
+          "stepIndex": 1,
+          "sql": "SELECT ID FROM ZJTH.PSUPPLIER",
+          "datasourceId": 1,
+          "assets": ["v1:UNKNOWN:THBI:ZJTH:PSUPPLIER"],
+          "fingerprint": "cccc3333dddd4444",
+          "policyVersion": 43,
+          "integrity": "complete",
+          "documentVersions": [],
+          "semanticReleaseId": null
+        }
+      ],
+      "status": "complete",
+      "note": "两步各取各自资产/指纹（不串）；任一步 narrowed ⇒ 整条复合回答隔离（无法拆分），第二步依赖仍在 steps_snapshot 可识别"
+    },
+    {
+      "name": "old_record",
+      "sessionId": "s-dep-old",
+      "messageId": 103,
+      "executionId": null,
+      "datasourceId": 1,
+      "hasDataDependency": true,
+      "steps": [
+        {
+          "stepId": null,
+          "stepIndex": 0,
+          "sql": "SELECT ID FROM ZJTH.PRECEIPT",
+          "datasourceId": null,
+          "assets": null,
+          "fingerprint": null,
+          "policyVersion": null,
+          "integrity": "incomplete",
+          "documentVersions": null,
+          "semanticReleaseId": null
+        }
+      ],
+      "status": "unknown",
+      "unknownCause": "有数据但缺依赖（0209/V1.2 前存量行 / legacy 模式 / 无身份路径）⇒ 不可证；不默认有权，不回填当前指纹",
+      "note": "旧版单步若三列为 NULL 保持可读（既有 P0-09 决策），但 policy_status=unknown 而非 complete"
+    },
+    {
+      "name": "no_data",
+      "sessionId": "s-dep-chat",
+      "messageId": 104,
+      "executionId": null,
+      "datasourceId": null,
+      "hasDataDependency": false,
+      "steps": [],
+      "status": null,
+      "statusNote": "纯闲聊/无数据依赖 ⇒ 无可核对依赖，policy_status=None（区别于有数据缺依赖的 unknown）"
+    }
+  ]
+}

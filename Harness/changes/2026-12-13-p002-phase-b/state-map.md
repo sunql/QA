@@ -153,14 +153,14 @@
 3. **晋升依赖 Worker 空闲**（`document_worker.py:689-691`，≥60s 节流）；最新作业 FAILED 时自动晋升永久阻断，除非手工 RETRY/REINDEX。
 4. **没有后台发布器/全局清扫器**：`verifyAndPublishIndexRun` 只在 worker gate / 同步链被调用；`sweepStaleIndexRuns` 只在同版本新 run 开启前扫（`document_index_service.py:549-552`），不扫 NULL 版本/跨版本孤儿。
 5. **回填止步 WRITTEN**（`document_backfill_service.py:33-79` 不调发布链）⇒ 只回填过的文档在 v2 模式下不可见（v2 检索按指针 fail-closed）。
-6. **对账重试只覆盖计数不齐**；Milvus 查询异常立即返回（`document_index_publish_service.py:236-243`）。失败后无人自动重发。
+6. ~~**对账重试只覆盖计数不齐**~~ → **P0-02 T07 已关闭**：Milvus 查询异常也走退避重试（同 3 次 × 2.5 s）。**残留**：对账失败保持 run `WRITTEN` 带 `error_code`，仍**无人自动再发布**（无后台重发，见 §11-4）。
 7. ~~**index_run 终态写入缺 CAS**~~ → **P0-02 T03 已关闭**：`_completeIndexRun` / `markIndexRunFailed` / `_openIndexRun` 的 PENDING→WRITING 全部改条件更新；清扫的 UPDATE 加状态守卫 + 年龄门槛（不杀并发活写者）；退役的 UPDATE 加状态守卫 + 在 UPDATE 时刻排除指针。
 8. **`run_no` 读后插竞态**：唯一约束兜底，worker/同步按 SKIPPED，回填抛错。
 9. **退役有指针竞态窗口** → **P0-02 T03 已部分关闭**：退役 UPDATE 加状态守卫（只退役 VERIFIED）+ 在 UPDATE 时刻用子查询排除「此刻的指针」；**残留**：Milvus 删除失败仍无重试（只能按 run 手工补删）。
 10. **回退只动 v2 指针**，不同步版本指针/目录投影/版本状态 ⇒ 可产生「v2 指向旧版本、版本指针指向新版本」的不一致。
 11. **同步/手动向量化绕过生效时间闸门**（gate docstring `:5-11` 自述）：复用的 PENDING（未来生效）版本可被发布并提前切版本指针。
 12. **同步路径不刷新目录投影**（`ensureSyncVersion` 只写指针）。
-13. **停用（EXPIRED/ARCHIVED）不收回可见性**：RAG v1/v2 检索不过滤 catalog.status；无常驻清理逻辑。
+13. ~~**停用（EXPIRED/ARCHIVED）不收回可见性**~~ → **P0-02 T06 已关闭**：RAG v1/v2 命中后按 `catalog.status` + `ai_context_enabled` 复核（`rag_service._filterHitsByCatalogVisibility`）⇒ 停用/归档/关闭 AI 上下文的文档不再可检索。**残留**：停用**不**清向量/图/指针（只收回可见性），重新启用后需重索引才有新指针。
 14. **删除跨存储非原子**：先删派生数据再删 DB；失败降级 warning，可能残留向量/图；DB 失败则向量已删且无补偿重建。MinIO 源对象按内容寻址共享，刻意不删。
 15. **v1 无版本维度**：v1 是「按 document_id 删后重插」；v2 检索以指针为权威，NULL/未知 fail-closed。默认仍是 v1。
 16. **哨兵 run 仅防御**：当前生产路径不再产生 `parse_run_id=0/NULL` run；旧行进发布链会被置 FAILED。

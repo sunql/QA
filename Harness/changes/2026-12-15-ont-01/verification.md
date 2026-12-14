@@ -39,3 +39,15 @@ uv run pytest app/tests/integration/test_business_object_api.py ...（10 个业�
 
 alembic downgrade 0212 → exit 0；alembic upgrade head → exit 0（0213 往返）
 ```
+
+
+## T03 / T04（2026-12-15 追加）
+
+```bash
+cd frontend
+npx vitest run src/pages/__tests__/ont_01.test.tsx src/tests/BusinessObjectPage.test.tsx
+# → 2 files passed, 17 tests passed（dom-nav / status filter / debounced search / card-list parity /
+#    URL restore / empty state / error+retry）
+npx tsc -b   # exit 0
+```
+未做：e2e/ont_01.spec.ts（e2e mockApi 未含 business-objects 路由）、滚动/焦点恢复、详情 code 编码。

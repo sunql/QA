@@ -36,6 +36,7 @@ from app.services.chat_helpers import (
     streamPersistStateOf,
 )
 from app.services.evidence_record_service import currentChatUserId
+from app.services.execution_recorder import peekExecution
 from app.services.history_visibility import HistoryVisibility, MessageVisibilityInput
 from app.utils.json_safe import jsonSafe
 
@@ -624,6 +625,10 @@ class ContextMixin:
             agent_trace=jsonSafe(agent_trace) if agent_trace is not None else None,
             user_id=chatUserId,
             **await _policySnapshotColumns(session),
+            # P1-03.T04：执行号（本轮那次执行的标识；无数据执行 ⇒ NULL = 未知）。
+            execution_id=(
+                execution.executionId if (execution := peekExecution()) else None
+            ),
         )
         session.add_all([userMsg, assistantMsg])
         await session.commit()
@@ -770,6 +775,9 @@ class ContextMixin:
         列的语义因此是「**本会话当前钉住的那一版发布（下一轮要用的）**」，
         不是「本轮用过哪一版」—— 后者会让记录声称一个**没用上**的版本。
         """
+        # P1-03.T04：执行时指纹（与 `_policySnapshotColumns` 同款局部 import）。
+        from app.services.policy_decision_recorder import peekPolicyDecision
+
         # P0-3：按三元查 existing（不传新参数时退化为按 session_id 唯一）
         stmt = select(SessionQueryState).where(
             SessionQueryState.session_id == sessionId,
@@ -837,6 +845,18 @@ class ContextMixin:
             existing.last_result_columns = resultColumns
             existing.turn_count = (existing.turn_count or 0) + 1
             existing.inheritance_snapshot = inheritance_snapshot
+            # P1-03.T04：最后一轮的执行时指纹与执行号 ⇒ 续问路径（``stateForPrompt``
+            # 的 last_sql 兜底 / recent_rounds 分支）也能判收窄。
+            # 口径与 ``last_sql`` 一致：**每轮覆写**（本轮没有数据执行 ⇒ NULL
+            # = 未知 ⇒ 续问侧按「不可判」处理，fail-closed）。
+            _execution = peekExecution()
+            _decision = peekPolicyDecision()
+            existing.policy_fingerprint = (
+                _decision.fingerprint if _decision is not None else None
+            )
+            existing.last_execution_id = (
+                _execution.executionId if _execution is not None else None
+            )
             # P0-3：同步 scope 字段
             if userId is not None:
                 existing.user_id = userId
@@ -873,6 +893,17 @@ class ContextMixin:
             datasource_version=datasourceVersion,
             is_stub=userId is None,  # M5
             semantic_release_id=semanticReleaseId,  # P2 D16
+            # P1-03.T04：新建即带本轮的执行时指纹与执行号（口径同更新分支）。
+            policy_fingerprint=(
+                _decision.fingerprint
+                if (_decision := peekPolicyDecision()) is not None
+                else None
+            ),
+            last_execution_id=(
+                _execution.executionId
+                if (_execution := peekExecution()) is not None
+                else None
+            ),
         )
         session.add(state)
         await session.commit()
@@ -978,6 +1009,7 @@ class ContextMixin:
     @staticmethod
     def _inheritedStateToSnapshot(state: InheritedState) -> dict[str, Any]:
         """InheritedState → JSONB-compatible snapshot dict（B5 _saveQueryState 用）。"""
+
         result: dict[str, Any] = {
             "inheritance_confidence": state.inheritance_confidence,
         }

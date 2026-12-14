@@ -24,6 +24,7 @@ import hashlib
 import json
 import logging
 import time
+import uuid
 from contextvars import ContextVar, Token
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -31,6 +32,7 @@ from typing import Any, Awaitable, Callable
 
 from app.domain.wiki_models import Evidence
 from app.infrastructure.database import getSessionFactory
+from app.services.execution_recorder import peekExecution
 
 logger = logging.getLogger(__name__)
 
@@ -111,11 +113,18 @@ def buildSqlEvidencePayload(
 
 
 async def persistSqlQueryEvidence(
-    *, payload: dict[str, Any], sessionId: str | None
+    *,
+    payload: dict[str, Any],
+    sessionId: str | None,
+    executionId: uuid.UUID | None = None,
 ) -> None:
     """落一条 SQL_QUERY 型 evidence（独立会话独立事务，由后台任务调用）。
 
     claim_id 恒为 NULL：蓝图 §5.7 关联由上层填充；本函数不猜 claim。
+
+    ``executionId``（P1-03.T04）：**执行号** —— 数字 ↔ 执行的连接键。
+    在**调用方的 context 里**同步读取（与 ``session_id`` 同款：避免异步链路的
+    context 传播微妙性）⇒ 后台任务只拿到值，不依赖 context。
     """
     factory = getSessionFactory()
     async with factory() as session:
@@ -125,6 +134,7 @@ async def persistSqlQueryEvidence(
                 source_type=SOURCE_TYPE_SQL_QUERY,
                 payload=payload,
                 session_id=sessionId,
+                execution_id=executionId,
             )
         )
         await session.commit()
@@ -152,8 +162,14 @@ def scheduleSqlQueryEvidence(
             datasourceId=datasourceId,
         )
         sessionId = currentChatSessionId()
+        # P1-03.T04：执行号在**此刻**（调用方 context 内）读取。
+        execution = peekExecution()
         task = asyncio.create_task(
-            _persistBestEffort(payload=payload, sessionId=sessionId)
+            _persistBestEffort(
+                payload=payload,
+                sessionId=sessionId,
+                executionId=execution.executionId if execution is not None else None,
+            )
         )
         _PENDING_EVIDENCE_TASKS.add(task)
         task.add_done_callback(_PENDING_EVIDENCE_TASKS.discard)
@@ -165,7 +181,8 @@ async def _persistBestEffort(
     *,
     payload: dict[str, Any],
     sessionId: str | None,
-    persist: Callable[[dict[str, Any]], Awaitable[None]] | None = None,
+    executionId: uuid.UUID | None = None,
+    persist: Callable[..., Awaitable[None]] | None = None,
 ) -> None:
     """后台落库包装：持久化失败仅 warning（best-effort，绝不上抛）。
 
@@ -174,7 +191,9 @@ async def _persistBestEffort(
     """
     persistFn = persist if persist is not None else persistSqlQueryEvidence
     try:
-        await persistFn(payload=payload, sessionId=sessionId)
+        await persistFn(
+            payload=payload, sessionId=sessionId, executionId=executionId
+        )
     except Exception as exc:  # noqa: BLE001 - best-effort 降级路径
         logger.warning(
             "evidence 落库失败 session_id=%s sql=%.120s: %s",
@@ -243,11 +262,17 @@ def buildMetricResultPayload(
 
 
 async def persistMetricResultEvidence(
-    *, payload: dict[str, Any], sessionId: str | None
+    *,
+    payload: dict[str, Any],
+    sessionId: str | None,
+    executionId: uuid.UUID | None = None,
 ) -> None:
     """落一条 METRIC_RESULT 型 evidence（独立会话独立事务，由后台任务调用）。
 
     claim_id 恒为 NULL：蓝图 §5.7 关联由上层填充；本函数不猜 claim。
+
+    ``executionId``（P1-03.T04）：指标结果**也是数字** ⇒ 与 SQL_QUERY 型
+    同样带上执行号（数字 ↔ 执行记录）。
     """
     factory = getSessionFactory()
     async with factory() as session:
@@ -257,6 +282,7 @@ async def persistMetricResultEvidence(
                 source_type=SOURCE_TYPE_METRIC_RESULT,
                 payload=payload,
                 session_id=sessionId,
+                execution_id=executionId,
             )
         )
         await session.commit()

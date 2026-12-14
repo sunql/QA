@@ -656,3 +656,256 @@ async def test_usage_and_history_lists_filter_by_owner(
     usage = await pg_client.get("/api/v1/sessions", headers=BOB)
     assert usage.status_code == 200
     assert {item["sessionId"] for item in usage.json()} == {"s-bob"}
+
+
+# ---------------------------------------------------------------------------
+# V1.2 增量：X01 已登记空会话 / 遗留无主同测；T03 混合归属预览与分页；
+# T06 命中旧记录与无结果路径的副作用计数
+# ---------------------------------------------------------------------------
+
+
+async def test_x01_registered_empty_and_legacy_untagged_not_claimable(
+    pg_client: AsyncClient, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """X01：已登记空会话（无消息）与遗留无主会话同测 —— 不能自动认领。
+
+    - ``s-empty-alice``：登记表已有归属 alice，但消息数为 0（无消息但已有登记）；
+    - ``s-legacy-untagged``：有旧消息但 user_id 为 NULL（从未登记的遗留无主）。
+    乙以这两个 id 写入口（claim=True）都不得认领、不得写入；甲可续问自己的
+    已登记空会话。
+    """
+    config, ds = await _seed(db_session)
+    _installStreamFakes(monkeypatch, config)
+    db_session.add(
+        SessionOwnership(
+            session_id="s-empty-alice",
+            user_id="alice",
+            source="claim",
+            is_public=False,
+            change_version=1,
+        )
+    )
+    await db_session.commit()
+    await _seedMessage(
+        db_session, sessionId="s-legacy-untagged", owner=None, role="user", content="遗留问题"
+    )
+    legacyBefore = await _count(db_session, SessionMessage, "s-legacy-untagged")
+
+    for sid in ("s-empty-alice", "s-legacy-untagged"):
+        resp = await pg_client.post(
+            "/api/v1/chat",
+            json=_chat_payload("各供应商的收货数量汇总", ds.id, sid),
+            headers=BOB,
+        )
+        assert resp.status_code == 403, (sid, resp.text)
+        assert resp.json()["detail"] == MSG_SESSION_NOT_OWNED
+        assert "alice" not in resp.text
+
+    # 登记表：空会话归属保持 alice；遗留无主会话不产生登记行
+    owners = {
+        row.session_id: row.user_id
+        for row in (
+            await db_session.execute(
+                select(SessionOwnership).where(
+                    SessionOwnership.session_id.in_(
+                        ["s-empty-alice", "s-legacy-untagged"]
+                    )
+                )
+            )
+        ).scalars()
+    }
+    assert owners == {"s-empty-alice": "alice"}
+    assert await _count(db_session, SessionMessage, "s-empty-alice") == 0
+    assert await _count(db_session, SessionMessage, "s-legacy-untagged") == legacyBefore
+
+    # 所有者本人可正常续问自己的已登记空会话；消息归属写入本人
+    ok = await pg_client.post(
+        "/api/v1/chat",
+        json=_chat_payload("各供应商的收货数量汇总", ds.id, "s-empty-alice"),
+        headers=ALICE,
+    )
+    assert ok.status_code == 200, ok.text
+    msgOwners = set(
+        (
+            await db_session.execute(
+                select(SessionMessage.user_id).where(
+                    SessionMessage.session_id == "s-empty-alice"
+                )
+            )
+        ).scalars()
+    )
+    assert msgOwners == {"alice"}
+
+
+async def test_t03_mixed_owner_previews_never_show_other_owner_content(
+    pg_client: AsyncClient, db_session: AsyncSession
+) -> None:
+    """T03/C03：混合归属会话的列表预览只使用调用者本人的消息。
+
+    乙后写入的消息（问题与回答）不得通过 chat-history / 用量列表的预览
+    泄露给甲（两列表都按 user_id 过滤会话集合，但预览此前未按 owner 过滤）。
+    """
+    await _seedMessage(
+        db_session, sessionId="s-mixed-preview", owner="alice", role="user", content="alice 的问题"
+    )
+    await _seedMessage(
+        db_session, sessionId="s-mixed-preview", owner="bob", role="user", content="BOB-SECRET-QUESTION"
+    )
+    await _seedMessage(
+        db_session, sessionId="s-mixed-preview", owner="bob", role="assistant", content="BOB-SECRET-ANSWER"
+    )
+    db_session.add(SessionTokenUsage(session_id="s-mixed-preview", model_name="m", total_tokens=7))
+    await db_session.commit()
+
+    history = await pg_client.get("/api/v1/sessions/chat-history", headers=ALICE)
+    assert history.status_code == 200, history.text
+    assert "BOB-SECRET" not in history.text
+    assert "alice 的问题" in history.text
+
+    usage = await pg_client.get("/api/v1/sessions", headers=ALICE)
+    assert usage.status_code == 200, usage.text
+    assert "BOB-SECRET" not in usage.text
+    assert "alice 的问题" in usage.text
+
+
+async def test_t03_chat_history_pagination_filters_before_limit_offset(
+    pg_client: AsyncClient, db_session: AsyncSession
+) -> None:
+    """T03：chat-history 归属过滤在 LIMIT/OFFSET 之前生效（分页总数不串他人）。"""
+    base = datetime(2026, 12, 15, 10, 0, tzinfo=UTC)
+    rows = [
+        ("a1", "alice", 1, "a1 问题"),
+        ("b1", "bob", 2, "b1 问题"),
+        ("a2", "alice", 3, "a2 问题"),
+        ("a3", "alice", 5, "a3 问题"),
+        ("b2", "bob", 6, "b2 问题"),
+        ("a4", "alice", 7, "a4 问题"),
+        ("u1", None, 8, "无主问题"),
+    ]
+    for sid, owner, minute, content in rows:
+        ts = base.replace(minute=minute)
+        db_session.add(
+            SessionMessage(
+                session_id=sid,
+                role="user",
+                content=content,
+                channel="chat",
+                user_id=owner,
+                created_time=ts,
+                updated_time=ts,
+            )
+        )
+    await db_session.commit()
+
+    page1 = await pg_client.get(
+        "/api/v1/sessions/chat-history?limit=2&offset=0", headers=ALICE
+    )
+    page2 = await pg_client.get(
+        "/api/v1/sessions/chat-history?limit=2&offset=2", headers=ALICE
+    )
+    page3 = await pg_client.get(
+        "/api/v1/sessions/chat-history?limit=2&offset=4", headers=ALICE
+    )
+    assert page1.status_code == 200 and page2.status_code == 200 and page3.status_code == 200
+    p1 = [item["sessionId"] for item in page1.json()]
+    p2 = [item["sessionId"] for item in page2.json()]
+    assert p1 == ["a4", "a3"]
+    assert p2 == ["a2", "a1"]
+    assert page3.json() == []
+    assert "无主问题" not in (page1.text + page2.text)
+
+
+async def test_t06_reject_paths_zero_model_sql_file_and_business_writes(
+    pg_client: AsyncClient, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """T06：命中旧记录 + 无结果路径的无权请求 —— 模型 / SQL 业务查询 /
+    文件生成 / 业务写入全部为 0，响应异常且不含正文。本人正常读写仍成功。"""
+    import re
+
+    from sqlalchemy import event as sa_event
+
+    from app.infrastructure import database as dbModule
+    from app.services.chat_service import ChatService
+    from app.services.pdf_export_service import ChatExportPdfBuilder
+
+    config, ds = await _seed(db_session)
+    _installStreamFakes(monkeypatch, config)
+    await _seedMessage(db_session, sessionId="s-alice", owner="alice", role="user", content="上一轮")
+    await _seedMessage(db_session, sessionId="s-legacy", owner=None, role="user", content="无主历史")
+    await db_session.commit()
+
+    modelCalls: list[str] = []
+    originalProcess = ChatService.processMessage
+    originalStream = ChatService.processMessageStream
+
+    async def spyProcess(self, *args, **kwargs):
+        modelCalls.append("chat")
+        return await originalProcess(self, *args, **kwargs)
+
+    def spyStream(self, *args, **kwargs):
+        modelCalls.append("stream")
+        return originalStream(self, *args, **kwargs)
+
+    monkeypatch.setattr(ChatService, "processMessage", spyProcess)
+    monkeypatch.setattr(ChatService, "processMessageStream", spyStream)
+
+    pdfCalls: list[int] = []
+    originalBuild = ChatExportPdfBuilder.build
+
+    def spyBuild(self, *args, **kwargs):
+        pdfCalls.append(1)
+        return originalBuild(self, *args, **kwargs)
+
+    monkeypatch.setattr(ChatExportPdfBuilder, "build", spyBuild)
+
+    engine = dbModule.getEngine()
+    statements: list[str] = []
+
+    def _record(conn, cursor, statement, params, context, executemany):
+        statements.append(" ".join(statement.split()))
+
+    sa_event.listen(engine.sync_engine, "before_cursor_execute", _record)
+    try:
+        cases = [
+            ("s-alice", BOB),
+            ("s-legacy", BOB),
+            ("s-legacy", ALICE),
+        ]
+        for sid, headers in cases:
+            # 命中旧记录（他人 / 遗留无主）的所有读与交付入口
+            for method, url, kw in [
+                ("GET", f"/api/v1/sessions/{sid}/messages", {}),
+                ("GET", f"/api/v1/sessions/{sid}/usage", {}),
+                ("GET", f"/api/v1/sessions/{sid}/usage/list", {}),
+                ("GET", f"/api/v1/evidences/by-session/{sid}", {}),
+                ("POST", f"/api/v1/sessions/{sid}/export.pdf", {"json": {}}),
+                ("POST", "/api/v1/chat", {"json": _chat_payload("各供应商的收货数量汇总", ds.id, sid)}),
+                ("POST", "/api/v1/chat/stream", {"json": _chat_payload("各供应商的收货数量汇总", ds.id, sid)}),
+                ("DELETE", f"/api/v1/sessions/{sid}", {}),
+            ]:
+                resp = await pg_client.request(method, url, headers=headers, **kw)
+                assert resp.status_code in (403, 422), (sid, method, url, resp.status_code)
+                assert "上一轮" not in resp.text and "无主历史" not in resp.text
+        # 无结果路径：不存在的会话（读返回空，不产生副作用）
+        missing = await pg_client.get(
+            "/api/v1/sessions/no-such-session/messages", headers=BOB
+        )
+        assert missing.status_code == 200, missing.text
+        assert missing.json()["messages"] == []
+    finally:
+        sa_event.remove(engine.sync_engine, "before_cursor_execute", _record)
+
+    assert modelCalls == []
+    assert pdfCalls == []
+    writes = [s for s in statements if re.match(r"^(INSERT|UPDATE|DELETE)\b", s.upper())]
+    assert writes == [], writes
+
+    # 本人正常读写仍成功（通知守卫没有误伤合法用户）
+    own = await pg_client.get("/api/v1/sessions/s-alice/messages", headers=ALICE)
+    assert own.status_code == 200, own.text
+    ownChat = await pg_client.post(
+        "/api/v1/chat",
+        json=_chat_payload("各供应商的收货数量汇总", ds.id, "s-alice"),
+        headers=ALICE,
+    )
+    assert ownChat.status_code == 200, ownChat.text

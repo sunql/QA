@@ -112,10 +112,18 @@ class SessionHistoryService:
 
         session_ids = [r.session_id for r in agg_rows]
         last_user_map = await self._buildLastMessageContentMap(
-            session, session_ids, role="user"
+            session,
+            session_ids,
+            role="user",
+            viewerUserId=viewerUserId,
+            viewerIsAdmin=viewerIsAdmin,
         )
         last_asst_map = await self._buildLastMessageContentMap(
-            session, session_ids, role="assistant"
+            session,
+            session_ids,
+            role="assistant",
+            viewerUserId=viewerUserId,
+            viewerIsAdmin=viewerIsAdmin,
         )
         # P0-09 T02：列表预览也是内容出口 —— 失权回答的预览与 /messages 同口径
         # 替换为中性占位（否则「页面看不到、列表摘要看得到」）。
@@ -158,7 +166,7 @@ class SessionHistoryService:
         """这批会话里「最后一条 assistant 消息当前不可见」的 session 集合。"""
         if not sessionIds:
             return set()
-        max_id_sub = (
+        maxIdStmt = (
             select(
                 SessionMessage.session_id.label("sid"),
                 func.max(SessionMessage.id).label("max_id"),
@@ -169,9 +177,12 @@ class SessionHistoryService:
                     SessionMessage.session_id.in_(sessionIds),
                 )
             )
-            .group_by(SessionMessage.session_id)
-            .subquery()
         )
+        # P0-08 T03：非 admin 只看本人最后一条 assistant —— 混合归属会话里
+        # 另一归属者的行不参与可见性判定（与预览按 owner 过滤同口径）。
+        if "admin" not in (user.roles or []):
+            maxIdStmt = maxIdStmt.where(SessionMessage.user_id == user.userId)
+        max_id_sub = maxIdStmt.group_by(SessionMessage.session_id).subquery()
         rows = (
             await session.execute(
                 select(
@@ -231,13 +242,20 @@ class SessionHistoryService:
         sessionIds: list[str],
         *,
         role: str,
+        viewerUserId: str | None = None,
+        viewerIsAdmin: bool = False,
     ) -> dict[str, str]:
         """批量取每个 session 最后一条指定 role 消息的 content。
 
         用 MAX(id) 决胜（id 主键唯一单调，比 MAX(created_time) 更稳——
         后者同时间戳并列会返回多行或丢行）。未命中 role 的 session 不在返回字典里。
+
+        **归属（P0-08 T03）**：非 admin 只取**调用者本人**的消息 —— 混合归属
+        会话里另一归属者的消息不得经列表预览泄露（正文读端点已整体拒绝）。
         """
-        max_id_sub = (
+        if not viewerIsAdmin and viewerUserId is None:
+            return {}
+        maxIdStmt = (
             select(
                 SessionMessage.session_id.label("sid"),
                 func.max(SessionMessage.id).label("max_id"),
@@ -248,8 +266,11 @@ class SessionHistoryService:
                     SessionMessage.session_id.in_(sessionIds),
                 )
             )
-            .group_by(SessionMessage.session_id)
-            .subquery()
+        )
+        if not viewerIsAdmin:
+            maxIdStmt = maxIdStmt.where(SessionMessage.user_id == viewerUserId)
+        max_id_sub = (
+            maxIdStmt.group_by(SessionMessage.session_id).subquery()
         )
         content_q = select(
             SessionMessage.session_id,

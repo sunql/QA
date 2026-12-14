@@ -200,16 +200,19 @@ class TokenUsageService:
 
         session_ids = [r.session_id for r in agg_rows]
         # 每个会话最近一条 user 消息：先取每会话 max(id)，再回连取 content
-        max_id_sub = (
+        maxIdStmt = (
             select(
                 SessionMessage.session_id.label("sid"),
                 func.max(SessionMessage.id).label("mid"),
             )
             .where(SessionMessage.role == "user")
             .where(SessionMessage.session_id.in_(session_ids))
-            .group_by(SessionMessage.session_id)
-            .subquery()
         )
+        # P0-08 T03：混合归属会话的最近提问预览只取调用者本人的消息
+        # （过滤必须在 max(id) 子查询内，否则先取到他人消息 id 再过滤会变 null）。
+        if not viewerIsAdmin:
+            maxIdStmt = maxIdStmt.where(SessionMessage.user_id == viewerUserId)
+        max_id_sub = maxIdStmt.group_by(SessionMessage.session_id).subquery()
         last_msg_q = select(SessionMessage.session_id, SessionMessage.content).join(
             max_id_sub,
             and_(

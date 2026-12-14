@@ -238,6 +238,13 @@ async def test_c05_revocation_denies_history_continue_export_usage_evidence(
     )
     assert evidence.status_code == 403, evidence.text
 
+    # 复制（fork 等同把内容交付给用户）：失权后同样拒绝，且不产生副本
+    fork = await pg_client.post(
+        "/api/v1/sessions/s-c05-revoked/fork", headers=headers
+    )
+    assert fork.status_code == 403, fork.text
+    _assert_no_content_leak(fork.text)
+
 
 def _assert_no_content_leak(text: str) -> None:
     """拒绝响应不得回显正文 / 引用 / 附件地址 / 费用。"""
@@ -290,6 +297,16 @@ async def test_c05_regrant_restores_access(
     )
     assert restored.status_code == 200, restored.text
     assert _SECRET_ANSWER in restored.text
+
+    # 恢复授权后复制入口一并恢复（副本归属本人，源会话不变）
+    fork = await pg_client.post(
+        "/api/v1/sessions/s-c05-regrant/fork", headers=headers
+    )
+    assert fork.status_code == 200, fork.text
+    body = fork.json()
+    assert body["sessionId"] != "s-c05-regrant"
+    assert body["sourceSessionId"] == "s-c05-regrant"
+    assert body["copiedMessages"] == 2
 
 
 # ---------------------------------------------------------------------------

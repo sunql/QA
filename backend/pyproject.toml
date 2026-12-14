@@ -107,10 +107,15 @@ faulthandler_timeout = 300
 # 阈值 600 秒：远高于实测最慢用例（Milvus 往返 ~9 秒；**本地** Milvus 的
 # 集合级 flush 配额 0.1 qps ⇒ 单次 flush 重试可达 ~210 s，故不能取 300）。
 # 只用于抓「真的挂死」的用例：挂死 ⇒ 该用例失败（带用例名）+ 分片继续跑完。
-# ⚠️ ``method=thread``：用线程超时（可杀阻塞在 C 扩展里的调用，如 pymilvus 的
-# grpc 等待）；``signal`` 方法在 Windows/非主线程不生效，且对阻塞的 C 调用无效。
+# ⚠️ ``method=signal``（**不是 thread**）：thread 方法在超时时会**杀掉整个 pytest
+# 进程**（实测：2026-12-14 那一轮 shard 2 在挂死用例处整片终止 ⇒ 剩余 32% 的
+# 用例根本没跑 ⇒ 失败集合依然不完整）。signal 方法只让**当前用例**失败、其余用例
+# 继续跑 ⇒ 分片能跑完、失败集合带用例名。
+# 代价：signal 只能打断 Python 层的阻塞（本仓的挂死点是 asyncio 的 selector 等待
+# ⇒ 覆盖得到）；阻塞在 C 扩展里的调用（如 pymilvus 的 grpc recv）signal 打断不了
+# ⇒ 那类挂死仍由 job 上限兜底（120 分钟）。
 timeout = 600
-timeout_method = "thread"
+timeout_method = "signal"
 markers = [
     "integration: marks integration tests (require external services)",
     "e2e: marks end-to-end tests",

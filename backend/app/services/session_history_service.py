@@ -33,6 +33,7 @@ from app.services.history_visibility import (
     ISOLATED_HISTORY_CONTENT,
     HistoryVisibility,
     MessageVisibilityInput,
+    VisibilityCaches,
 )
 from app.services.pdf_export_service import (
     ChatExportPayload,
@@ -195,9 +196,15 @@ class SessionHistoryService:
         ).all()
 
         hidden: set[str] = set()
+        # P1-03.T02：一次复核几十个会话 ⇒ 目录 / 授权 / 指纹快照按数据源共享，
+        # 避免每会话一份缓存把权威读放大成 N 次（安全审查 M-3）。
+        sharedCaches = VisibilityCaches()
         for row in rows:
             visibility = await HistoryVisibility.build(
-                session, sessionId=row.session_id, user=user
+                session,
+                sessionId=row.session_id,
+                user=user,
+                sharedCaches=sharedCaches,
             )
             if visibility is None:
                 continue
@@ -209,6 +216,10 @@ class SessionHistoryService:
                     chart_option=row.chart_option,
                     table_option=row.table_option,
                     steps_snapshot=row.steps_snapshot,
+                    # P1-03.T02：带上执行时指纹 ⇒ 导出/会话列表与 /messages
+                    # 走**同一条**收窄判定（此前指纹被取到却丢弃 ⇒ 旧聚合值
+                    # 在导出里照出，等于把当前规则当成当时的指纹）。
+                    policy_fingerprint=row.policy_fingerprint,
                 )
             ):
                 hidden.add(row.session_id)
@@ -541,6 +552,8 @@ class SessionHistoryService:
             SessionMessage.steps_snapshot,  # 2026-10-31：分节插图
             SessionMessage.citations,       # P0-09 T02：引用型回答可见性
             SessionMessage.table_option,    # P0-09 T02：可见性求值需要
+            # P1-03.T02：执行时权限指纹（单条导出也要走同一条收窄判定）。
+            SessionMessage.policy_fingerprint,
         ).where(
             and_(
                 SessionMessage.session_id == sessionId,
@@ -696,6 +709,8 @@ class SessionHistoryService:
                     chart_option=row.chart_option,
                     table_option=row.table_option,
                     steps_snapshot=row.steps_snapshot,
+                    # P1-03.T02：同上——导出路径不得丢弃执行时指纹。
+                    policy_fingerprint=row.policy_fingerprint,
                 )
             ):
                 hidden.add(row.id)

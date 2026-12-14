@@ -40,9 +40,12 @@ _TESTS_ROOT = Path(__file__).resolve().parents[2] / "tests"  # backend/app/tests
 #:
 #: ⚠️ 加新条目时**同时**确认该列在 DB 侧是 NOT NULL（读对应迁移），
 #: 否则这条守卫会把合法的宽松夹具判红。
-_REQUIRED_KEYWORDS: tuple[tuple[str, str], ...] = (
-    ("BusinessObject", "header_class_id"),
-)
+#:
+#: 2026-12-15（0213）：ONT-01 放开 ``business_object.header_class_id`` 可空
+#: （未绑类对象样本「质量异常 NCR 无主类」）⇒ 该列不再是 NOT NULL，
+#: 原 ("BusinessObject", "header_class_id") 条目已撤。守卫机制保留供后续
+#: NOT NULL 列演进使用。
+_REQUIRED_KEYWORDS: tuple[tuple[str, str], ...] = ()
 
 
 def _businessObjectCallsWithout(tree: ast.AST) -> list[tuple[int, str]]:
@@ -94,7 +97,16 @@ def test_scanner_finds_a_business_object_without_header_class_id(tmp_path: Path)
         encoding="utf-8",
     )
     tree = ast.parse(sample.read_text(encoding="utf-8"))
-    missing = _businessObjectCallsWithout(tree)
+    # 0213 后默认条目为空：本自测显式注入一条规则验证扫描器仍有效
+    import app.tests.unit.test_ci_test_fixture_schema_contract as mod
+
+    monkey = [(("BusinessObject", "header_class_id"))]
+    saved = mod._REQUIRED_KEYWORDS
+    mod._REQUIRED_KEYWORDS = tuple(monkey)
+    try:
+        missing = _businessObjectCallsWithout(tree)
+    finally:
+        mod._REQUIRED_KEYWORDS = saved
     assert missing == [(4, "header_class_id")], missing
 
 

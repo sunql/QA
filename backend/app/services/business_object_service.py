@@ -221,21 +221,59 @@ class BusinessObjectService:
                     )
                 )
 
-    async def buildRead(
-        self, session: AsyncSession, row: BusinessObject
+    @staticmethod
+    def _toRead(
+        row: BusinessObject, attachedDomainIds: list[str]
     ) -> BusinessObjectRead:
-        """ORM 行 → DTO（附域从关联表装配；list/get/create/update 共用）。"""
+        """ORM 行 + 已装配附域 → DTO（纯函数）。"""
         return BusinessObjectRead(
             code=row.code,
             name=row.name,
             headerClassId=row.header_class_id,
             primaryDomainId=row.primary_domain_id,
-            attachedDomainIds=await self._loadAttachedDomainIds(session, row.code),
+            attachedDomainIds=attachedDomainIds,
             graphLabel=row.graph_label,
             description=row.description,
             createdTime=row.created_time,
             updatedTime=row.updated_time,
         )
+
+    async def buildRead(
+        self, session: AsyncSession, row: BusinessObject
+    ) -> BusinessObjectRead:
+        """单行 ORM → DTO（get/create/update 用；附域从关联表装配）。"""
+        return self._toRead(
+            row, await self._loadAttachedDomainIds(session, row.code)
+        )
+
+    async def listObjectReads(
+        self, session: AsyncSession
+    ) -> list[BusinessObjectRead]:
+        """列表批量装配（ONT-01.T05）：对象 1 条查询 + 附域 1 条批量查询。
+
+        旧实现逐行 ``buildRead`` ⇒ N+1（N=对象数）；此处按 code 集合一次性
+        取附域再分组 ⇒ 同页 10 / 30 对象的 SQL 数相同（固定 2 条）。
+        """
+        rows = await self.listObjects(session)
+        if not rows:
+            return []
+        codes = [r.code for r in rows]
+        domainRows = (
+            await session.execute(
+                select(
+                    BusinessObjectDomain.bo_code,
+                    BusinessObjectDomain.domain_id,
+                )
+                .where(BusinessObjectDomain.bo_code.in_(codes))
+                .order_by(BusinessObjectDomain.bo_code, BusinessObjectDomain.domain_id)
+            )
+        ).all()
+        attachedByCode: dict[str, list[str]] = {code: [] for code in codes}
+        for boCode, domainId in domainRows:
+            attachedByCode.setdefault(boCode, []).append(domainId)
+        return [
+            self._toRead(r, attachedByCode.get(r.code, [])) for r in rows
+        ]
 
     async def deleteObject(
         self, session: AsyncSession, code: str

@@ -41,18 +41,24 @@ def test_create_accepts_valid_code() -> None:
     assert dto.attached_domain_ids == []
 
 
-def test_create_rejects_missing_header_or_domain() -> None:
-    """0133 后 header_class_id / primary_domain_id 必填：缺失 → 拒。"""
+def test_create_rejects_missing_domain_and_allows_null_header() -> None:
+    """0213 起 header_class_id 可空（未绑类对象，ONT-01）；primary_domain_id 仍必填。"""
     with pytest.raises(ValidationError):
         BusinessObjectCreate(code="SUPPLIER", name="X")
     with pytest.raises(ValidationError):
         BusinessObjectCreate(
             code="SUPPLIER", name="X", header_class_id=1
         )
-    with pytest.raises(ValidationError):
-        BusinessObjectCreate(
-            code="SUPPLIER", name="X", primary_domain_id="PROCUREMENT"
-        )
+    # header_class_id 缺省/None 合法
+    dto = BusinessObjectCreate(
+        code="SUPPLIER", name="X", primary_domain_id="PROCUREMENT"
+    )
+    assert dto.header_class_id is None
+    dto2 = BusinessObjectCreate(
+        code="SUPPLIER", name="X", header_class_id=None,
+        primary_domain_id="PROCUREMENT",
+    )
+    assert dto2.header_class_id is None
 
 
 def test_create_rejects_invalid_code() -> None:

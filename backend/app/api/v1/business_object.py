@@ -29,8 +29,8 @@ async def listBusinessObjects(
     session: AsyncSession = Depends(getDb),
     service: BusinessObjectService = Depends(getBusinessObjectService),
 ) -> list[BusinessObjectRead]:
-    rows = await service.listObjects(session)
-    return [await service.buildRead(session, r) for r in rows]
+    # ONT-01.T05：批量装配（1 条对象 + 1 条附域），不再逐行 buildRead（N+1）。
+    return await service.listObjectReads(session)
 
 
 @router.get("/{code}", response_model=BusinessObjectRead)

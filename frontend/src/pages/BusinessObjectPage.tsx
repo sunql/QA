@@ -18,6 +18,8 @@ import {
 } from "antd";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import type { TablePaginationConfig } from "antd";
+import { useTablePagination } from "../utils/useTablePagination";
 import {
   type BusinessObjectCreate,
   type BusinessObject,
@@ -34,7 +36,6 @@ import type { DataDomain } from "../types/dataDomain";
 import { listClasses } from "../api/ontology";
 import type { OntologyClass } from "../types/ontology";
 
-const PAGE_SIZE = 10;
 const SEARCH_DEBOUNCE_MS = 300;
 
 export default function BusinessObjectPage() {
@@ -52,6 +53,8 @@ export default function BusinessObjectPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const restoredRef = useRef(false);
+  // 仓库通用分页模板（守卫：禁止硬编码 pagination）——page 仍以 URL 为准。
+  const { pagination: templatePagination, setPage } = useTablePagination();
 
   // URL 保存非敏感筛选与页码（ONT-01.T04）：domain / q / status / view / page
   const domain = searchParams.get("domain") ?? "";
@@ -182,12 +185,27 @@ export default function BusinessObjectPage() {
       .sort((a, b) => a.code.localeCompare(b.code));
   }, [rows, domain, q, status]);
 
-  const pageCount = Math.max(1, Math.ceil(filteredRows.length / PAGE_SIZE));
+  const pageSize = templatePagination.pageSize ?? 20;
+  const pageCount = Math.max(1, Math.ceil(filteredRows.length / pageSize));
   const safePage = Math.min(page, pageCount);
   const pagedRows = filteredRows.slice(
-    (safePage - 1) * PAGE_SIZE,
-    safePage * PAGE_SIZE,
+    (safePage - 1) * pageSize,
+    safePage * pageSize,
   );
+
+  useEffect(() => {
+    setPage(safePage);
+  }, [safePage, setPage]);
+
+  const tablePagination: TablePaginationConfig = {
+    ...templatePagination,
+    current: safePage,
+    total: filteredRows.length,
+    onChange: (nextPage, nextPageSize) => {
+      templatePagination.onChange?.(nextPage, nextPageSize);
+      setParam({ page: String(nextPage) });
+    },
+  };
 
   // T04：列表→详情前记住滚动位置与焦点 code；返回时恢复（sessionStorage，不跨身份）
   const scrollKey = `ont01:scroll:${location.pathname}${location.search}`;
@@ -408,12 +426,7 @@ export default function BusinessObjectPage() {
         <Table
           loading={loading}
           dataSource={pagedRows}
-          pagination={{
-            current: safePage,
-            pageSize: PAGE_SIZE,
-            total: filteredRows.length,
-            onChange: (p) => setParam({ page: String(p) }),
-          }}
+          pagination={tablePagination}
           rowKey="code"
           columns={[
             {

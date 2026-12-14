@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
   Button,
@@ -102,15 +102,22 @@ export default function BusinessObjectPage() {
     );
   };
 
+  // T06：请求序号 —— 只接受最后一次发起的响应（过期响应丢弃，防竞态回写旧数据）
+  const loadSeqRef = useRef(0);
+
   const load = async () => {
+    const seq = ++loadSeqRef.current;
     setLoading(true);
     setLoadError(null);
     try {
-      setRows(await listBusinessObjects());
+      const data = await listBusinessObjects();
+      if (seq !== loadSeqRef.current) return;
+      setRows(data);
     } catch (error: unknown) {
+      if (seq !== loadSeqRef.current) return;
       setLoadError(error instanceof Error ? error.message : String(error));
     } finally {
-      setLoading(false);
+      if (seq === loadSeqRef.current) setLoading(false);
     }
   };
 

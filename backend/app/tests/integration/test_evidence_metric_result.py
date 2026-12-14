@@ -166,6 +166,9 @@ async def test_l1_match_and_success_records_metric_result(
     assert payload["confidence"] == 0.95
     assert payload["row_count"] == 1
     assert payload["datasource_id"] == datasourceId
+    # P1-03.T04：指标版本 —— 这个数字是在哪一版 KPI 口径下算出来的
+    assert payload["metric_version"] == kpi.version
+    assert payload["metric_revision"] == kpi.revision_count
     expectedHash = hashlib.sha256(
         json.dumps([{"total": 42}], sort_keys=True, default=str).encode()
     ).hexdigest()

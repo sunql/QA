@@ -200,7 +200,26 @@ async def test_success_schedules_metric_result_evidence() -> None:
         "confidence": 0.9,
         "rows": ({"rate": 0.93},),
         "datasourceId": 7,
+        # P1-03.T04：指标版本（不传 ⇒ None = 未知）
+        "metricVersion": None,
+        "metricRevision": None,
     }
+
+
+async def test_success_forwards_metric_version_to_evidence() -> None:
+    """P1-03.T04：指标版本随 METRIC_RESULT 证据下传（数字 ↔ 指标版本）。"""
+    calls: list[dict] = []
+    svc = KpiExecutionService(
+        adapterProvider=lambda _i, _d: _StubAdapter(rows=[{"rate": 0.93}]),
+        evidenceScheduler=lambda **kwargs: calls.append(kwargs),
+    )
+    await svc.execute(
+        formula="SELECT 0.93 AS rate", datasourceId=7, datasource=object(),
+        metricCode="KPI_X", metricName="x", confidence=0.9,
+        metricVersion="v2.0", metricRevision=5,
+    )
+    assert calls[0]["metricVersion"] == "v2.0"
+    assert calls[0]["metricRevision"] == 5
 
 
 async def test_failure_does_not_schedule_evidence() -> None:

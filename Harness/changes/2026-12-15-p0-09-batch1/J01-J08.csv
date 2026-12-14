@@ -1,0 +1,12 @@
+编号,场景,输入与动作,期望,本批测试节点,实测
+J01,同名异 owner,同一数据源两个 Owner 有同名表，初始均授权，之后只保留其一,新查询和历史交付均按完整资产键判断,test_p0_09_t01_asset_key_gate.py::test_history_isolates_same_name_other_owner,PASS（既有）
+J02,部分撤权四入口一致,同一会话两条回答分别依赖不同表，只撤销其中一张,页面/PDF/引用/续问上下文一致，保留仍有权内容,test_p0_09_t02_visible_history.py（4 入口）+ test_p0_09_batch1_recheck.py::test_t02_fork_copies_only_visible_answers,PASS（既有 + 本批新增复制口径）
+J03,范围收窄,表访问仍在，采购员范围缩小或金额列改为不可见,旧汇总/图表/附件不得继续展示受限值,test_p103_dependency_contract.py::test_changed_fingerprint_isolates_old_aggregate + ::test_x01_two_step_narrowed_first_step_isolated_whole_answer,PASS（P1-03 V1.2 逐步依赖 + 指纹收窄）
+J04,文档失权,撤销制度文档访问，结构化数据权限保留,数字可按权限展示，失权条款/摘录/引用不可见,test_p0_09_t02_visible_history.py（引用型回答）+ history_visibility._citationsUnverifiable,PASS（既有）
+J05,导出窗口撤权,在导出生成与交付间撤权，或权威库不可用,不交付文件，明确区分无权与服务异常,test_p0_09_batch1_recheck.py::test_x02_export_revoked_between_build_and_delivery_delivers_no_bytes,PASS（本批新增交付前复核）
+J06,公共示例读写,普通用户读取/复制/续问/修改/删除公共示例,原副本不变，个人副本独立，未授权用户不能访问原件,test_p0_09_t03_public_example.py（13 条）+ test_p0_09_batch1_recheck.py::test_t03_concurrent_forks_are_isolated_from_source,PASS（既有 + 本批并发隔离）
+J07,无主/混合/管理员/治理,分别访问无主、混合归属、管理员与经授权治理人员会话,默认隔离，授权例外可审计，未授权不返回正文,test_p0_09_t03_public_example.py::TestAdminUnownedAudit（9 条）,PASS（既有；治理角色分离为 T05 待决）
+J08,旧消息缺依赖 / 恢复授权,旧消息缺少资产依赖，或策略变化后恢复授权,不确定结果先隔离，恢复后按最新策略重新判定，不复用旧允许缓存,test_p103_dependency_contract.py::test_x03_mixed_old_and_new_dependency_status_unknown + test_p103_t04_execution_link.py,PASS（P1-03 V1.2）
+X01,复制登记故障注入与并发,注入归属登记失败；并发复制,无孤立副本，合法并发各自归属正确,test_p0_09_batch1_recheck.py::test_x01_fork_registration_failure_leaves_no_orphan + ::test_t03_concurrent_forks_are_isolated_from_source,PASS（本批新增：同事务）
+X02,PDF 生成后撤权,构建 PDF 后暂停，撤权再继续,无字节交付；权威服务不可用时受控失败,test_p0_09_batch1_recheck.py::test_x02_export_revoked_between_build_and_delivery_delivers_no_bytes,PASS（本批新增）
+X03,副本生成后再撤权,副本生成后撤权,副本仍能按原依赖复核，不泄露图表或旧摘要,test_p0_09_batch1_recheck.py::test_t02_fork_copies_only_visible_answers（副本继承 policy_fingerprint）+ P0-08 C05 二次授权,PASS（继承执行时指纹 + 读时复核）

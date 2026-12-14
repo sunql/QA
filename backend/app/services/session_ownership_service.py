@@ -132,31 +132,56 @@ async def claimSessionOwnership(
     """
     factory = getSessionFactory()
     async with factory() as ownSession:
-        stmt = (
-            pg_insert(SessionOwnership)
-            .values(
-                session_id=sessionId,
-                user_id=userId,
-                source=source,
-                is_public=isPublic,
-                change_version=1,
-            )
-            .on_conflict_do_nothing(index_elements=["session_id"])
-            .returning(SessionOwnership.session_id)
+        inserted = await claimSessionOwnershipInSession(
+            ownSession,
+            sessionId,
+            userId,
+            source=source,
+            isPublic=isPublic,
         )
-        inserted = (await ownSession.execute(stmt)).scalar_one_or_none()
         await ownSession.commit()
-        if inserted is not None:
-            return userId
-        row = (
-            await ownSession.execute(
-                select(SessionOwnership).where(
-                    SessionOwnership.session_id == sessionId
-                )
-            )
-        ).scalar_one_or_none()
-        if row is None:
-            # 极端竞态：INSERT 未命中但随后读不到行（理论不可达；让调用方
-            # 走一次完整重读，而不是在这里猜测归属）。
-            raise RuntimeError(f"会话归属登记失败: {sessionId}")
-        return row.user_id
+        return inserted
+
+
+async def claimSessionOwnershipInSession(
+    session: AsyncSession,
+    sessionId: str,
+    userId: str,
+    *,
+    source: str = SOURCE_CLAIM,
+    isPublic: bool = False,
+) -> str:
+    """在**调用方事务内**登记归属（调用方负责 commit）——P0-09 T03 原子性。
+
+    复制（fork）这类「写入内容 + 登记归属」必须**同一事务**：此前 fork 先 commit
+    消息行、再用独立短会话登记归属 ⇒ 登记失败时**消息已落库**（孤立副本残留）。
+    本函数让调用方把两条写放进一个事务 ⇒ 失败即整体回滚。
+
+    并发语义与 :func:`claimSessionOwnership` 一致（``ON CONFLICT DO NOTHING`` +
+    回读既有归属）；差别仅在于**不自行 commit**。
+    """
+    stmt = (
+        pg_insert(SessionOwnership)
+        .values(
+            session_id=sessionId,
+            user_id=userId,
+            source=source,
+            is_public=isPublic,
+            change_version=1,
+        )
+        .on_conflict_do_nothing(index_elements=["session_id"])
+        .returning(SessionOwnership.session_id)
+    )
+    inserted = (await session.execute(stmt)).scalar_one_or_none()
+    if inserted is not None:
+        return userId
+    row = (
+        await session.execute(
+            select(SessionOwnership).where(SessionOwnership.session_id == sessionId)
+        )
+    ).scalar_one_or_none()
+    if row is None:
+        # 极端竞态：INSERT 未命中但随后读不到行（理论不可达；让调用方
+        # 走一次完整重读，而不是在这里猜测归属）。
+        raise RuntimeError(f"会话归属登记失败: {sessionId}")
+    return row.user_id

@@ -1396,6 +1396,14 @@ class SessionMessage(Base, TimestampMixin):
     execution_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), nullable=True
     )
+    # P1-03.T04（0212）：**本体发布号**（语义发布 id）—— 该回答的 schema/本体
+    # 文本实际用到的发布（``_SqlOutcome.semanticReleaseId``）。
+    # 注意：``session_query_state.semantic_release_id`` 是「下一轮要钉住的版本」
+    # （每轮覆写）⇒ 不是逐条回答的快照。
+    # NULL = 未知（没走快照 / 降级直读 / 存量行），不回填。
+    semantic_release_id: Mapped[int | None] = mapped_column(
+        BigInteger, nullable=True
+    )
 
     __table_args__ = (
         Index("idx_session_msg_time", "session_id", "created_time"),

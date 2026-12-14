@@ -348,6 +348,49 @@ class KnowledgeClaim(Base):
         return f"<KnowledgeClaim id={self.id} page={self.page_id} type={self.claim_type}>"
 
 
+class ClaimEvidence(Base):
+    """结论 ↔ 证据 的**多对多**绑定（P1-03.T04 第二批）。
+
+    为什么需要这张表：``Evidence.claim_id`` 是**单**外键 ⇒ 一个证据只能挂一个
+    结论 ⇒ 「一条证据供多个结论」结构上做不到。而任务书 T04 的完成判据要求
+    **一个结论可多证据、一条证据可供多个结论** ⇒ 关联必须落在独立表上。
+
+    - ``role``：这条证据与该结论的关系（支持 / 给出数值 / 原文出处）；
+    - 绑定**必须**过校验（见 ``app.services.claim_evidence_service``）：
+      未知引用（结论/证据不存在）与伪造引用（角色与来源类型不相容、
+      跨页出处）一律拒绝；
+    - **兼容双读**：``Evidence.claim_id`` 保留（旧读者仍可用），本表是
+      **权威**的多对多关系；两者不冲突（一个证据的 ``claim_id`` 视为
+      「主结论」，本表是完整关系集）。
+    """
+
+    __tablename__ = "claim_evidence"
+    __table_args__ = (
+        UniqueConstraint(
+            "claim_id", "evidence_id", name="uq_claim_evidence_pair"
+        ),
+        Index("ix_claim_evidence_evidence_id", "evidence_id"),
+        Index("ix_claim_evidence_claim_id", "claim_id"),
+    )
+
+    id: Mapped[int] = mapped_column(BigIntPk, primary_key=True, autoincrement=True)
+    claim_id: Mapped[int] = mapped_column(
+        BigIntFk,
+        ForeignKey("knowledge_claim.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    evidence_id: Mapped[int] = mapped_column(
+        BigIntFk,
+        ForeignKey("evidence.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    #: 关系角色：SUPPORTS / QUANTIFIES / DERIVED_FROM。
+    role: Mapped[str] = mapped_column(String(30), nullable=False)
+    created_time: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow
+    )
+
+
 class Evidence(Base):
     """Claim 的证据出处（M1' 扩展：新增 payload JSONB + session_id）。
 

@@ -34,6 +34,7 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser
+from app.services.execution_recorder import beginExecution
 from app.services.chat_constants import (
     ROUTING_LAYER_KPI_CLARIFY,
     ROUTING_LAYER_L1,
@@ -810,6 +811,9 @@ class ChatService(
         featureResponse = await self._tryFeatureResponse(session, dto, pc, outcome, user=user)
         if featureResponse is not None:
             return featureResponse
+        # P1-03.T04：本轮**要跑查询的这一处**建立执行号（重试在
+        # `_runQueryWithRetry` 内部 ⇒ 同一轮复用同一个号；下一轮另起一个号）。
+        beginExecution(datasourceId=pc.ds.id)
         try:
             data, finalSql, retryTokens, retryResult = await self._runQueryWithRetry(
                 session, dto, pc, outcome,
@@ -913,6 +917,8 @@ class ChatService(
             # 0107：图之外的明细表 + 判断依据同轮落库（回放/导出离线重建）。
             table_option=tableOption,
             visual_rationale=rationale,
+            # P1-03.T04：本体发布号（本轮实际用到的语义发布 id）。
+            semantic_release_id=getattr(outcome, "semanticReleaseId", None),
         )
         # B5：计算本轮继承字段快照（读 semanticState + 上一轮 plan/snapshot）
         prior_snapshot: dict[str, Any] | None = None
@@ -1952,6 +1958,9 @@ class ChatService(
             metricCode=match.code,
             metricName=kpi.kpi_name,
             confidence=match.confidence,
+            # P1-03.T04：指标版本 —— 这个数字是在哪一版 KPI 口径下算出来的。
+            metricVersion=kpi.version,
+            metricRevision=kpi.revision_count,
         )
         if not result.ok:
             logger.warning(
@@ -2133,6 +2142,9 @@ class ChatService(
                 confidence=match.confidence,
                 rows=data,
                 datasourceId=feat.datasource_id,
+                # P1-03.T04：指标版本（KPI 定义的 version + revision_count）。
+                metricVersion=kpi.version,
+                metricRevision=kpi.revision_count,
             )
         return data
 

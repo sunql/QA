@@ -99,6 +99,9 @@ PlannerAction = CallToolAction | AskUserAction | FinishAction
 class PreparedTool:
     tool: AgentTool
     args: dict[str, Any]
+    #: P1-03.T04（0212）：`AgentToolConfig.version` 快照（工具调用版本）。
+    #: 由 ``prepare`` 读取当前配置时带上；replay 一致性检查不比对它。
+    toolVersion: int | None = None
 
 
 @dataclass(frozen=True)

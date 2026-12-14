@@ -310,6 +310,13 @@ class TestPrepareSuccess:
         assert guard.calls[0][2] == "worker-1"
 
     @pytest.mark.asyncio
+    async def test_prepare_captures_tool_config_version(self):
+        """P1-03.T04：prepare 把当前 AgentToolConfig.version 快照进 PreparedTool。"""
+        executor, _, session, _, _, _ = _build()
+        prepared = await _prepare(executor, session)
+        assert prepared.toolVersion == 1
+
+    @pytest.mark.asyncio
     async def test_invoke_is_the_only_handler_call_site(self):
         result = ToolResult(data={"hit": 1}, answer="found")
         handler = AsyncMock(return_value=result)

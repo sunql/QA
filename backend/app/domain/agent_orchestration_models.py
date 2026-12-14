@@ -190,6 +190,9 @@ class AgentOrchestrationStep(Base):
     action: Mapped[str | None] = mapped_column(String(32), nullable=True)
     plan_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
     tool_name: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # P1-03.T04（0212）：工具调用时的 **AgentToolConfig.version 快照**（调用版本）。
+    # NULL = 未知（存量行 / 非 TOOL 步骤）。
+    tool_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
     input_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     output_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     answer: Mapped[str | None] = mapped_column(Text, nullable=True)

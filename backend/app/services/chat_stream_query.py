@@ -20,6 +20,7 @@ from app.domain.models import SessionQueryState
 from app.domain.multi_step_plan import StepResult
 from app.domain.query_plan import QueryPlan
 from app.domain.schemas import AgentSuggestion, ChatRequest, SemanticState
+from app.services.execution_recorder import beginExecution
 from app.services.chart_thresholds import loadFullDataThreshold
 from app.services.chat_constants import (
     ROUTING_LAYER_L2,
@@ -346,6 +347,8 @@ class StreamQueryMixin:
         totalTokens = outcome.promptTokens + outcome.completionTokens + outcome.wasted[0] + outcome.wasted[1]
         totalCost = self._costForSql(outcome, pc.selected, cacheHitMultiplier=cacheHitMultiplier)
 
+        # P1-03.T04：本轮**要跑查询的这一处**建立执行号（与非流式同口径）。
+        beginExecution(datasourceId=pc.ds.id)
         try:
             data, finalSql, retryTokens, retryResult = await self._runQueryWithRetry(
                 session, dto, pc, outcome,
@@ -521,6 +524,8 @@ class StreamQueryMixin:
         await self._storeSessionMessages(
             session, dto.sessionId, dto.question, answer, finalSql,
             routing_layer=ROUTING_LAYER_L2,
+            # P1-03.T04：本体发布号（本轮实际用到的语义发布 id）。
+            semantic_release_id=getattr(outcome, "semanticReleaseId", None),
             latency_ms=int((time.monotonic() - _stream_t0) * 1000),
             token_cost_usd=float(totalCost),
             # 0105：单步流的图进「最终报告」（导出 PDF / 历史回放）。与流式下发的

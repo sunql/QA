@@ -355,7 +355,7 @@ async def test_preview_anchor_is_403_for_l3_and_404_for_cross_document_version(
 ```bash
 cd backend
 pgrep -fl pytest
-TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_sdd' \
+TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_sdd' \
 .venv/bin/python -m pytest \
   app/tests/unit/test_document_preview_renderer.py \
   app/tests/integration/test_document_source_api.py -q -p no:randomly
@@ -851,7 +851,7 @@ async def getPreviewAnchors(
 
 ```bash
 cd backend
-TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_sdd' \
+TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_sdd' \
 .venv/bin/python -m pytest \
   app/tests/unit/test_document_preview_renderer.py \
   app/tests/integration/test_document_source_api.py -q -p no:randomly
@@ -1516,7 +1516,7 @@ async def test_rebuild_without_published_version_is_404(
 ```bash
 cd backend
 pgrep -fl pytest
-TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_sdd' \
+TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_sdd' \
 TEST_NEO4J_URI='bolt://localhost:7688' \
 .venv/bin/python -m pytest app/tests/integration/test_document_graph_rebuild_api.py -q -p no:randomly
 ```
@@ -1685,7 +1685,7 @@ from app.dependencies import getCurrentUser, getDb, requireAdmin
 
 ```bash
 cd backend
-TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_sdd' \
+TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_sdd' \
 TEST_NEO4J_URI='bolt://localhost:7688' \
 .venv/bin/python -m pytest app/tests/integration/test_document_graph_rebuild_api.py -q -p no:randomly
 ```
@@ -1843,7 +1843,7 @@ async def test_office_anchor_and_reebuild_together(client: AsyncClient, dbSessio
 ```bash
 cd backend
 pgrep -fl pytest
-TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_sdd' \
+TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_sdd' \
 TEST_NEO4J_URI='bolt://localhost:7688' \
 .venv/bin/python -m pytest app/tests/integration/test_batch5d_acceptance.py -q -p no:randomly
 ```
@@ -1860,7 +1860,7 @@ Expected: 在 T1/T3 实现前本文件必红（`blk-*` 缺失 / `graph/rebuild` 
 
 ```bash
 cd backend
-TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_sdd' \
+TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_sdd' \
 TEST_NEO4J_URI='bolt://localhost:7688' \
 .venv/bin/python -m pytest app/tests/integration/test_batch5d_acceptance.py -q -p no:randomly
 ```

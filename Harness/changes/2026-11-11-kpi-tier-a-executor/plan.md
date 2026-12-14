@@ -1585,7 +1585,7 @@ def kpiHintFields(hint: PreambleResult | None) -> dict[str, Any]:
 
 ```bash
 cd /private/tmp/qa-kpi-p2/backend
-export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test'
+export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test'
 export TEST_NEO4J_URI='bolt://127.0.0.1:7688'
 export TEST_NEO4J_PASSWORD='qa_neo4j_dev_2026'
 pytest app/tests/integration/test_kpi_tier_a_chat_api.py -q
@@ -1654,7 +1654,7 @@ pytest app/tests/unit/test_kpi_execution_plan.py \
 
 ```bash
 cd /private/tmp/qa-kpi-p2/backend
-export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test'
+export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test'
 export TEST_NEO4J_URI='bolt://127.0.0.1:7688'
 export TEST_NEO4J_PASSWORD='qa_neo4j_dev_2026'
 pytest \

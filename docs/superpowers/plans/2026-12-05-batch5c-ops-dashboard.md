@@ -597,7 +597,7 @@ git commit -m "feat(ops-ui): 批 5c T5 —— 运行看板页（队列/耗时/�
 
 ```bash
 pgrep -fl pytest
-TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_sdd' \
+TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_sdd' \
 .venv/bin/python -m pytest \
   app/tests/unit/test_ops_dashboard_metrics.py \
   app/tests/integration/test_ops_dashboard_api.py \

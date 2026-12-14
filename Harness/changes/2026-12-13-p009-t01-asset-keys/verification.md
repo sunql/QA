@@ -1,6 +1,6 @@
 # P0-09 T01 验证记录
 
-测试库：`postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_p009`
+测试库：`postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_p009`
 （专用 scratch 库），`TEST_NEO4J_URI=bolt://localhost:7688`。每条命令独立进程、串行。
 Oracle 方言（owner 与未加引号标识符均大写 ⇒ 与 `schema_cache` 字面拼写一致）。
 
@@ -94,3 +94,6 @@ ruff check（4 个改动/新增文件） → All checks passed
 - unit shard 0–3 全绿（B1 的无条件 SECRET_KEY 覆盖在干净环境同样成立）。
 - merge-gate：`exit 6 = CI_SURFACE_CHANGED`，**净新增 0 / 净丢失 0**（本 PR 改判据面，
   属预期的 CODEOWNER 仲裁，不是测试失败）。
+
+> 🔒 凭据脱敏（2026-12-14 评审要求）：本文档曾含明文测试库连接串；已替换为占位符。
+> 实际口令见本地 `backend/.env`（不入库）。轮换决策见下一批交付清单。

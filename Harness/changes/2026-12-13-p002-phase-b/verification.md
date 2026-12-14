@@ -1,6 +1,6 @@
 # P0-02 验证记录（T02–T04）
 
-测试库：`postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_p009`
+测试库：`postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_p009`
 （专用 scratch 库），`TEST_NEO4J_URI=bolt://localhost:7688`。每条命令独立进程、串行。
 
 ## 1. T02 夹具（`_p002_support.py`，非测试文件 ⇒ 不进 CI 分片）
@@ -117,3 +117,6 @@ ruff check（6 个生产文件 + 3 个新增/改动测试文件） → All check
 | `app/services/document_index_run_open.py`（新） | 302 |
 | `app/services/document_index_flush_recovery.py`（新） | 158 |
 | `app/services/document_index_publish_service.py` | 772（未越红线；本批前 626） |
+
+> 🔒 凭据脱敏（2026-12-14 评审要求）：本文档曾含明文测试库连接串；已替换为占位符。
+> 实际口令见本地 `backend/.env`（不入库）。轮换决策见下一批交付清单。

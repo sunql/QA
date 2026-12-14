@@ -79,7 +79,7 @@ These bind every task. Repeating them verbatim from the project's rules:
 - **Nesting**: ≤ 4 levels (early returns). (CLAUDE.md)
 - **Immutability**: always create new objects; never mutate in-place. (CLAUDE.md)
 - **Python naming**: `snake_case` (project deviation from PEP 8 — keeps DB column / JSON contract aligned with frontend `camelCase`). (CLAUDE.md)
-- **Test DB**: real PostgreSQL on port **5433** (not 5432), database `qa_metadata_test`, user `qa_user`, password `qa_pg_dev_2026`. **NO sqlite**. (CLAUDE.md)
+- **Test DB**: real PostgreSQL on port **5433** (not 5432), database `qa_metadata_test`, user `qa_user`, password `<REDACTED>`. **NO sqlite**. (CLAUDE.md)
 - **Coverage gate**: `pytest app/tests/ --cov=app --cov-fail-under=80`. (CLAUDE.md)
 - **Commit format**: `<type>: <description>`, **NO `Co-Authored-By:` trailer**. (CLAUDE.md)
 - **SQL safety**: business queries SELECT-only via `_assert_read_only`. (CLAUDE.md)

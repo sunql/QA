@@ -92,18 +92,18 @@
 cd backend
 
 # standalone 运行（幂等，可重复执行）
-DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run python scripts/seed_entity_mapping.py
 # → [seed_entity_mapping] 本次新增 45 条，库内共 45 条（首次）
 # → [seed_entity_mapping] 本次新增 0 条，库内共 45 条（重复）
 
 # 集成测试
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/integration/test_seed_entity_mapping.py -v
 # → 9/9 PASS
 
 # 全量回归 + 覆盖率
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/ --cov=app --cov-fail-under=80 -q
 # → 1315 passed, TOTAL 93.21%
 ```

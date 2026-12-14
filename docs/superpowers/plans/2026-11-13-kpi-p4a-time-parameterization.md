@@ -20,7 +20,7 @@
 - 谓词断言必须**打整段子句**（防 ASC/DESC 式漂移假绿）。
 - 占位符缺失 ⇒ 行为零变化（路由仍 `REASON_EXPLICIT_TIME_SCOPE` → Tier B）。
 - 渲染失败（解析失败/方言不支持）⇒ 返回 `(None, reason)` 走 Tier B 哨兵，绝不把含 `{time_scope}` 原文的 formula 发给数据库。
-- 测试环境：真实 PG `TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test'`、`TEST_NEO4J_URI='bolt://127.0.0.1:7688'`、`TEST_NEO4J_PASSWORD='qa_neo4j_dev_2026'`；**不跑 Milvus/Neo4j 危险套件**；定向 pytest（不跑全量门禁）；停 pytest 用 SIGINT；绝不并发两个 pytest。
+- 测试环境：真实 PG `TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test'`、`TEST_NEO4J_URI='bolt://127.0.0.1:7688'`、`TEST_NEO4J_PASSWORD='qa_neo4j_dev_2026'`；**不跑 Milvus/Neo4j 危险套件**；定向 pytest（不跑全量门禁）；停 pytest 用 SIGINT；绝不并发两个 pytest。
 - 派发 subagent 必须显式写 model；worktree `/private/tmp/qa-kpi-p4a`（分支 `feat/kpi-p4a-time-parameterization`）。
 - 命名：函数/变量 camelCase、常量 UPPER_SNAKE_CASE；不可变（frozen dataclass / 新对象）。
 
@@ -174,7 +174,7 @@ class TestCnNumberToInt:
 
 - [ ] **Step 2: 跑 RED**
 
-Run: `cd /private/tmp/qa-kpi-p4a/backend && export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test' TEST_NEO4J_URI='bolt://127.0.0.1:7688' TEST_NEO4J_PASSWORD='qa_neo4j_dev_2026' && pytest app/tests/unit/test_time_scope_resolver.py -q`
+Run: `cd /private/tmp/qa-kpi-p4a/backend && export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test' TEST_NEO4J_URI='bolt://127.0.0.1:7688' TEST_NEO4J_PASSWORD='qa_neo4j_dev_2026' && pytest app/tests/unit/test_time_scope_resolver.py -q`
 Expected: 新增用例全 FAIL（`ImportError: _cnNumberToInt` / `assert scope is not None`），存量用例全 PASS。
 
 - [ ] **Step 3: GREEN —— resolver 实现**（`time_scope_resolver.py`）：
@@ -1310,7 +1310,7 @@ if __name__ == "__main__":
 
 - [ ] **Step 6: 验证 CLI dry-run（dev 5433，只读）**
 
-Run: `cd /private/tmp/qa-kpi-p4a/backend && python3 scripts/kpi_rewrite_time_scope.py --database-url 'postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5433/qa_metadata'`
+Run: `cd /private/tmp/qa-kpi-p4a/backend && python3 scripts/kpi_rewrite_time_scope.py --database-url 'postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5433/qa_metadata'`
 Expected: 报告 8 条 ESCAPE_HATCH 指标（metric id 2-9）；time_column 缺失的 7 条 `BLOCKED`，metric 5 `SUGGEST`（无写副作用）。
 
 - [ ] **Step 7: Commit**
@@ -1331,7 +1331,7 @@ git commit -m "feat: {time_scope} 存量改写 dry-run 建议（只读脚本 + �
 
 ```bash
 cd /private/tmp/qa-kpi-p4a/backend
-export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test'
+export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test'
 export TEST_NEO4J_URI='bolt://127.0.0.1:7688'
 export TEST_NEO4J_PASSWORD='qa_neo4j_dev_2026'
 pytest app/tests/unit/test_time_scope_resolver.py \

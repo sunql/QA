@@ -135,7 +135,7 @@ unique (agent_id, data_object, data_layer)
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   .venv/bin/alembic upgrade head
 # 期望：0031_agent_registry 应用成功；表 + 索引 + check 约束全部建好
 

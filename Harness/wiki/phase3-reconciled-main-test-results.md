@@ -80,7 +80,7 @@ docker start qa-pg-a1
 cd /tmp/qa-phase3-pr19  # 已建
 
 # 3. 跑全栈（注意 conftest 缺 env 会 fail-fast）
-export TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test
+export TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test
 export TEST_NEO4J_URI=bolt://localhost:7688
 
 # 单套件

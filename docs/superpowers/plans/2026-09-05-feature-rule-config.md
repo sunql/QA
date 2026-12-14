@@ -124,7 +124,7 @@ async def test_feature_rule_tables_exist(dbSession: AsyncSession) -> None:
 
 - [ ] **Step 2: Run test — FAIL (tables don't exist yet)**
 
-Run: `cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test uv run pytest app/tests/integration/test_feature_rule_migration.py -v`
+Run: `cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test uv run pytest app/tests/integration/test_feature_rule_migration.py -v`
 Expected: FAIL with `relation "feature_rule" does not exist`.
 
 - [ ] **Step 3: Add `RuleOperator` enum** (in `backend/app/domain/enums.py`, after `Severity`):
@@ -278,8 +278,8 @@ def downgrade() -> None:
 - [ ] **Step 6: Run migration + re-run test**
 
 ```bash
-cd backend && DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata uv run alembic upgrade head
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+cd backend && DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata uv run alembic upgrade head
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/integration/test_feature_rule_migration.py -v
 ```
 Expected: PASS.
@@ -1471,7 +1471,7 @@ async def test_seed_risk_score_has_3_tiers(dbSession) -> None:
 
 - [ ] **Step 2: Run test — FAIL**
 
-Run: `cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test uv run pytest app/tests/integration/test_seed_feature_rules.py -v`
+Run: `cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test uv run pytest app/tests/integration/test_seed_feature_rules.py -v`
 Expected: FAIL with `ModuleNotFoundError`.
 
 - [ ] **Step 3: Write the seed script** (`backend/scripts/seed_feature_rules.py`):
@@ -1577,7 +1577,7 @@ if __name__ == "__main__":
 
 - [ ] **Step 4: Run test — PASS**
 
-Run: `cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test uv run pytest app/tests/integration/test_seed_feature_rules.py -v`
+Run: `cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test uv run pytest app/tests/integration/test_seed_feature_rules.py -v`
 Expected: 3 tests pass.
 
 - [ ] **Step 5: Wire into lifespan** (modify `backend/app/main.py`, in the existing `async with session_factory()` block in `lifespan`, after line 115):
@@ -1765,7 +1765,7 @@ def _to_contributions(view):
 
 - [ ] **Step 2: Run test — FAIL** (method doesn't exist)
 
-Run: `cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test uv run pytest app/tests/integration/test_feature_rule_supplier_risk_parity.py -v`
+Run: `cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test uv run pytest app/tests/integration/test_feature_rule_supplier_risk_parity.py -v`
 Expected: FAIL with `AttributeError: 'SupplierRiskService' object has no attribute '_decideLevel_via_rules'`.
 
 - [ ] **Step 3: Modify `supplier_risk_service.py`** — replace `_decideLevel` (lines 140-187) with `_decideLevel_via_rules` (keep `_decideLevel` as legacy alias for reference, OR delete it). Add imports for `Decimal` / `InvalidOperation` / `Severity` / `RuleOperator` / `FeatureRuleEvaluator` / `feature_rule_registry`. Reference spec §6.3.
@@ -2823,7 +2823,7 @@ git -c commit.gpgsign=false commit -m "feat(feature-rule-config): route + menu s
 - [ ] **Step 1: Run full backend suite with coverage**
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/ --cov=app --cov-fail-under=80
 ```
 

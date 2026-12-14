@@ -656,7 +656,7 @@ pass KPI 暂失 Tier A（degraded 注入，不阻断，但口径不完整）。
 | 模型调用失败 | 检查 API Key、网络、provider 配置 |
 | Ollama Token 为 0 | 旧版无 eval_count，标记近似 |
 | SQLite 测试自增失败 | 主键须用 BigIntPk（with_variant Integer） |
-| 后端 500 `UndefinedTableError: relation "xxx" does not exist` | DB 落后于 ORM（迁移未应用）。`cd backend && DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata alembic upgrade head` |
+| 后端 500 `UndefinedTableError: relation "xxx" does not exist` | DB 落后于 ORM（迁移未应用）。`cd backend && DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata alembic upgrade head` |
 | 后端 500 `ConnectionRefusedError [Errno 61] Connection refused` | 连了 5432，但 Docker 把宿主 5433 映射到容器 5432（`docker-compose.yml` 注释「避开宿主 5432（被 openmetadata 占用）」）。本机连 PG 全部走 5433 |
 
 ## 迁移与端口映射（2026-08-30 踩坑）
@@ -667,10 +667,10 @@ pass KPI 暂失 Tier A（degraded 注入，不阻断，但口径不完整）。
 
 ```bash
 # 元数据库（开发）
-DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata
+DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata
 
 # 测试库（⚠️ 见下方「测试栈：5434，不是 5433」—— 2026-11-18 起测试走 5434）
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test
 ```
 
 连 5432 = ConnectionRefused；连 5433 = 正常。
@@ -760,7 +760,7 @@ ORM 模型一旦新增表/列，必须有对应迁移文件。DB 与 ORM 不一�
 
 ```bash
 cd backend
-DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata \
+DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata \
   alembic upgrade head
 ```
 

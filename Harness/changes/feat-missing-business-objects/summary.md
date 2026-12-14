@@ -120,24 +120,24 @@
 cd backend
 
 # 真实 seed（幂等，可重复执行；写入 dev 元数据库 qa_metadata + Neo4j 本体图）
-DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata \
+DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata \
   .venv/bin/python seed_ontology.py
 # → 首次：6 个 class created（PQUOTAT id=181 ... PAYMENTD id=186），classes ready: 27
 # → 重复：classes ready: 27（0 新创建，幂等）
 
 # Milvus 确定性收敛（PG 为唯一真源，去重重建）
-DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata \
+DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata \
   .venv/bin/python scripts/backfill_milvus_embeddings.py --cleanup
 # → PG 期望: 27 类 + 888 属性 = 915
 # → Milvus 已收敛（无重复、无缺失、无陈旧）→ 独立复核 915 = 915
 
 # 集成测试（真实 PG 5433）
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   .venv/bin/python -m pytest app/tests/integration/test_seed_missing_business_objects.py -v
 # → 3/3 PASS
 
 # 全量回归 + 覆盖率
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   .venv/bin/python -m pytest app/tests/ --cov=app --cov-fail-under=80 -q
 # → 1327 passed, TOTAL 93.22%
 ```

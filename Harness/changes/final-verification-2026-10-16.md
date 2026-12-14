@@ -38,10 +38,8 @@ python -m pytest app/tests/unit/ -v -m unit --cov=...
 - 不加 coverage（缺插件 + 加了也只是 pre-existing rot baseline）
 - 实际命令：
   ```bash
-  DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test_solo \
-  TEST_DATABASE_URL=... TEST_NEO4J_URI=bolt://localhost:7688 \
-  uv run pytest --override-ini="addopts=" -p no:cacheprovider --no-header -q --tb=line \
-    @/tmp/qa-final-verify/backend/.unit-aichat-list.txt
+  DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test_solo \
+  TEST_DATABASE_URL=... TEST_NEO4J_URI=bolt://localhost:<REDACTED>@/tmp/qa-final-verify/backend/.unit-aichat-list.txt
   ```
 
 ### 结果
@@ -379,15 +377,13 @@ main 长期带 70+ rot，本次 verification 锁定了 P0-P2 的实际回归 foo
 
 ```bash
 # 准备 solo DB（避免 peer TRUNCATE 死锁 + 隔离 pre-existing rot）
-PGPASSWORD=qa_pg_dev_2026 psql -h localhost -p 5434 -U qa_user -d postgres \
+PGPASSWORD=<REDACTED> psql -h localhost -p 5434 -U qa_user -d postgres \
   -c "DROP DATABASE IF EXISTS qa_metadata_test_solo; CREATE DATABASE qa_metadata_test_solo;"
 
 # 跑 aichat-touched 37 文件 + test_chat_api_router.py
-DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test_solo \
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test_solo \
-TEST_NEO4J_URI=bolt://localhost:7688 \
-uv run pytest --override-ini="addopts=" -p no:cacheprovider --no-header -q --tb=no \
-  @/tmp/qa-final-verify/backend/.unit-aichat-list.txt
+DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test_solo \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test_solo \
+TEST_NEO4J_URI=bolt://localhost:<REDACTED>@/tmp/qa-final-verify/backend/.unit-aichat-list.txt
 ```
 
 ### 结论

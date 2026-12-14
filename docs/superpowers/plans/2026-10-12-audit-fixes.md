@@ -21,12 +21,12 @@
 - **TDD 强制**：每个 task 必须先写失败测试 → 跑红 → 写最小实现 → 跑绿 → commit
 - **真实 DB**：测试用 PostgreSQL 5434 端口 `qa_metadata_test`；Neo4j 测试 7688 ≠ 生产 7687
 - **pytest 命令**：`python -m pytest`，**禁** `uv run pytest`
-- **环境变量**：每个 pytest 调用前必须 `TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test TEST_NEO4J_URI=bolt://localhost:7688`
+- **环境变量**：每个 pytest 调用前必须 `TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test TEST_NEO4J_URI=bolt://localhost:7688`
 - **不可变性**：不修改 in-place 数据；返回新对象
 - **SQL 守卫**：所有外部 SQL 走 SQL Guard；生产代码不用 sqlite
 - **文件大小**：200-400 行典型，800 上限；函数 < 50 行；嵌套 ≤ 4
 - **命名**：变量/函数 camelCase；类 PascalCase；常量 UPPER_SNAKE_CASE；ORM/Pydantic 字段 snake_case
-- **DB 凭据**：`qa_user` / `qa_pg_dev_2026`（**禁**硬编码到代码）
+- **DB 凭据**：`qa_user` / `<REDACTED>`（**禁**硬编码到代码）
 - **认证**：`AUTH_MODE=real`；真实 Bearer JWT；admin 账号 `admin` / `Admin@123`
 - **混跑陷阱**：unit + integration + services **不**同进程跑；每个进程前手动 truncate
 - **前端 deploy**：`npm run build` 产物才进镜像；改 .tsx/.ts 不会自动反映到运行 bundle
@@ -119,7 +119,7 @@ class TestValidateEndpointUrl:
 **Step 2 跑红**：
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
 TEST_NEO4J_URI=bolt://localhost:7688 \
   python -m pytest app/tests/unit/test_url_validator.py -v
 ```
@@ -163,10 +163,7 @@ from app.main import createApp
 @pytest.fixture
 async def client(dbSession):
     app = createApp()
-    async with AsyncClient(app=app, base_url="http://test") as ac:
-        yield ac
-
-@pytest.mark.asyncio
+    async with AsyncClient(app=app, base_url="http://test") as ac:<REDACTED>@pytest.mark.asyncio
 async def test_unprivileged_user_cannot_create_model(client, regularUserToken):
     headers = {"Authorization": f"Bearer {regularUserToken}"}
     resp = await client.post("/api/v1/model-configs", json={
@@ -1011,7 +1008,7 @@ git commit -am "[audit-fx-5.4] sync security/auth docs to reflect post-audit sta
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
 TEST_NEO4J_URI=bolt://localhost:7688 \
   python -m pytest app/tests/unit -v
 ```
@@ -1022,7 +1019,7 @@ TEST_NEO4J_URI=bolt://localhost:7688 \
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
 TEST_NEO4J_URI=bolt://localhost:7688 \
   python -m pytest app/tests/integration -v
 ```

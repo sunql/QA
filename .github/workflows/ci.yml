@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # P0-09 手动触发口（2026-12-14）：GitHub 偶发不对 pull_request 派发 run
+  # （PR #191/#192 opened/reopened/synchronize 均无 run，平台状态页全绿）
+  # ⇒ 提供手动 dispatch 兜底；正常情况下不应使用。
+  workflow_dispatch:
 
 permissions:
   contents: read

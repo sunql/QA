@@ -18,11 +18,11 @@
 - **小文件**：200–400 行为宜、≤ 800 行；函数 < 50 行；嵌套 ≤ 4 层。
 - **显式错误处理**：每个层级显式处理错误；UI 层给友好文案，服务端记详细上下文。禁止静默吞错（唯一的例外是 Task 6 的数据源清单钩子，其降级理由已在该处注释说明）。
 - **命名**：前端函数/变量 `camelCase`、类型/组件 `PascalCase`、常量 `UPPER_SNAKE_CASE`；Python ORM/Pydantic 字段 `snake_case`，**接口 JSON 契约 camelCase**（刻意偏离，与前端一致）。
-- **后端测试必须用真实 PostgreSQL**，禁止 sqlite 内存库、禁止直接调 service 绕过 API。测试库：`localhost:5434` / 库 `qa_metadata_test` / 用户 `qa_user` / 口令 `qa_pg_dev_2026`。
+- **后端测试必须用真实 PostgreSQL**，禁止 sqlite 内存库、禁止直接调 service 绕过 API。测试库：`localhost:5434` / 库 `qa_metadata_test` / 用户 `qa_user` / 口令 `<REDACTED>`。
 - **后端集成测试命令（两个环境变量都必须给，缺 `TEST_NEO4J_URI` 是装配期 fail-fast、不是断言失败）：**
 
   ```bash
-  cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test' TEST_NEO4J_URI='bolt://localhost:7688' uv run pytest app/tests/integration/<file> -q
+  cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test' TEST_NEO4J_URI='bolt://localhost:7688' uv run pytest app/tests/integration/<file> -q
   ```
 
 - **后端单测命令（不需要 DB 环境变量）：** `cd backend && uv run pytest app/tests/unit/<file> -q`
@@ -225,7 +225,7 @@ cd backend && uv run pytest app/tests/unit -q -k research
 ```
 
 ```bash
-cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test' TEST_NEO4J_URI='bolt://localhost:7688' uv run pytest app/tests/integration/test_research_api.py app/tests/integration/test_research_stream.py -q
+cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test' TEST_NEO4J_URI='bolt://localhost:7688' uv run pytest app/tests/integration/test_research_api.py app/tests/integration/test_research_stream.py -q
 ```
 
 Expected: PASS。既有测试只钉了 `"三臂是否齐全？"`（本 Task 未改），没有测试钉 `"检测到语义歧义"` / `"验证哪些假设？"`，故零回归是预期结果。**若有红，先读断言再决定，不要改测试去迁就实现。**
@@ -1099,7 +1099,7 @@ async def test_delete_requires_auth(client: AsyncClient) -> None:
 - [ ] **Step 2: 跑测试确认失败**
 
 ```bash
-cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test' TEST_NEO4J_URI='bolt://localhost:7688' uv run pytest app/tests/integration/test_research_api.py -q -k delete
+cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test' TEST_NEO4J_URI='bolt://localhost:7688' uv run pytest app/tests/integration/test_research_api.py -q -k delete
 ```
 
 Expected: FAIL —— `assert 405 == 204`（路由不存在，FastAPI 返回 405 Method Not Allowed）。
@@ -1182,7 +1182,7 @@ async def deleteSession(
 - [ ] **Step 6: 跑测试确认通过**
 
 ```bash
-cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test' TEST_NEO4J_URI='bolt://localhost:7688' uv run pytest app/tests/integration/test_research_api.py -q
+cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test' TEST_NEO4J_URI='bolt://localhost:7688' uv run pytest app/tests/integration/test_research_api.py -q
 ```
 
 Expected: PASS（含 4 个新用例）。**级联断言若红**：说明 DB 层 `ON DELETE CASCADE` 没生效（迁移未跑或 FK 缺失），这是真问题 —— 读 `research_models.py:43-48` 与 `alembic/versions/0111_research_entry_tables.py` 核对，**不要**退化成「在应用层逐表删」来让测试变绿。
@@ -1446,7 +1446,7 @@ async def test_session_read_echoes_datasource_id(
 - [ ] **Step 2: 跑测试确认失败**
 
 ```bash
-cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test' TEST_NEO4J_URI='bolt://localhost:7688' uv run pytest app/tests/integration/test_research_api.py -q -k echoes_datasource
+cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test' TEST_NEO4J_URI='bolt://localhost:7688' uv run pytest app/tests/integration/test_research_api.py -q -k echoes_datasource
 ```
 
 Expected: FAIL —— `KeyError: 'datasourceId'`。
@@ -1470,7 +1470,7 @@ Expected: FAIL —— `KeyError: 'datasourceId'`。
 - [ ] **Step 4: 跑后端测试确认通过**
 
 ```bash
-cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test' TEST_NEO4J_URI='bolt://localhost:7688' uv run pytest app/tests/integration/test_research_api.py -q
+cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test' TEST_NEO4J_URI='bolt://localhost:7688' uv run pytest app/tests/integration/test_research_api.py -q
 ```
 
 Expected: PASS。
@@ -1739,7 +1739,7 @@ git commit -m "feat(research): 新建可选数据源（默认选默认源），�
 - [ ] **Step 1: 后端研究相关集成 + 单测（串行，真实 PG 5434）**
 
 ```bash
-cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test' TEST_NEO4J_URI='bolt://localhost:7688' uv run pytest app/tests/integration/test_research_api.py app/tests/integration/test_research_stream.py -q
+cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test' TEST_NEO4J_URI='bolt://localhost:7688' uv run pytest app/tests/integration/test_research_api.py app/tests/integration/test_research_stream.py -q
 ```
 
 ```bash
@@ -1937,7 +1937,7 @@ async def test_create_session_with_inactive_model_404(
 - [ ] **Step 3: 跑测试确认失败**
 
 ```bash
-cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test' TEST_NEO4J_URI='bolt://localhost:7688' uv run pytest app/tests/integration/test_research_api.py -q -k model
+cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test' TEST_NEO4J_URI='bolt://localhost:7688' uv run pytest app/tests/integration/test_research_api.py -q -k model
 ```
 
 Expected: FAIL —— 现在 `modelId` 是未知字段，`extra="forbid"` 会让请求 422（`assert 422 == 201` 或 `assert 422 == 404`）。
@@ -2039,7 +2039,7 @@ async def _resolveModelId(db: AsyncSession, modelId: int | None) -> int | None:
 - [ ] **Step 5: 跑测试确认通过**
 
 ```bash
-cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test' TEST_NEO4J_URI='bolt://localhost:7688' uv run pytest app/tests/integration/test_research_api.py -q
+cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test' TEST_NEO4J_URI='bolt://localhost:7688' uv run pytest app/tests/integration/test_research_api.py -q
 ```
 
 Expected: PASS。**若报「`llm_config` 缺列」**：那是测试库结构漂移，属基础设施问题 —— 记下来报告，**不要**把 `_resolveModelId` 改成绕过 `ModelConfigService`（那会绕开真实校验路径）。
@@ -2047,7 +2047,7 @@ Expected: PASS。**若报「`llm_config` 缺列」**：那是测试库结构漂�
 - [ ] **Step 6: 跑 `extra="forbid"` 的既有护栏用例**
 
 ```bash
-cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test' TEST_NEO4J_URI='bolt://localhost:7688' uv run pytest app/tests/integration/test_research_api.py -q -k extra_field
+cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test' TEST_NEO4J_URI='bolt://localhost:7688' uv run pytest app/tests/integration/test_research_api.py -q -k extra_field
 ```
 
 Expected: PASS（`test_extra_field_is_422` 用的是别的未知字段，放行 `modelId` 不影响它 —— 若红，说明验的字段就是 `modelId`，需改该用例并说明）。
@@ -2388,7 +2388,7 @@ cd backend && uv run pytest app/tests/unit -q -k research
 ```
 
 ```bash
-cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test' TEST_NEO4J_URI='bolt://localhost:7688' uv run pytest app/tests/integration/test_research_api.py app/tests/integration/test_research_stream.py -q
+cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test' TEST_NEO4J_URI='bolt://localhost:7688' uv run pytest app/tests/integration/test_research_api.py app/tests/integration/test_research_stream.py -q
 ```
 
 Expected: PASS（未指定模型的既有用例走 `preferredModelId=None` 分支，行为逐字不变）。
@@ -2650,13 +2650,13 @@ cd backend && ls app/tests/integration | grep -i research
 ```
 
 ```bash
-cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test' TEST_NEO4J_URI='bolt://localhost:7688' uv run pytest app/tests/integration/test_research_api.py app/tests/integration/test_research_stream.py -q
+cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test' TEST_NEO4J_URI='bolt://localhost:7688' uv run pytest app/tests/integration/test_research_api.py app/tests/integration/test_research_stream.py -q
 ```
 
 ```bash
 # unit 层的 conftest 同样强制 TEST_DATABASE_URL（`app/tests/unit/conftest.py:21`，`_resolveTestDbUrl`），
 # 缺了会在**装配期**报 ~100 个 error（不是断言失败）——极易误判成「测试坏了」。
-cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test' uv run pytest app/tests/unit -q -k research
+cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test' uv run pytest app/tests/unit -q -k research
 ```
 
 Expected: PASS。
@@ -2664,7 +2664,7 @@ Expected: PASS。
 - [ ] **Step 2: 覆盖率（改动模块 ≥ 80%）**
 
 ```bash
-cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test' TEST_NEO4J_URI='bolt://localhost:7688' uv run pytest app/tests/integration/test_research_api.py app/tests/integration/test_research_stream.py --cov=app/api/v1/research --cov=app/services/research_session_service --cov=app/services/research_agent_ports --cov=app/services/research_agent_stages --cov-report=term-missing -q
+cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test' TEST_NEO4J_URI='bolt://localhost:7688' uv run pytest app/tests/integration/test_research_api.py app/tests/integration/test_research_stream.py --cov=app/api/v1/research --cov=app/services/research_session_service --cov=app/services/research_agent_ports --cov=app/services/research_agent_stages --cov-report=term-missing -q
 ```
 
 Expected: 四个模块均 ≥ 80%。**低于 80% 就补测试**，不要调低门槛。

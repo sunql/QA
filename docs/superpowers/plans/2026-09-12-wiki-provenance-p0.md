@@ -13,7 +13,7 @@
 - **测试必须用真实 PostgreSQL + 完整 API 链路，禁止 sqlite**（`Harness/rules/测试规范.md`）。
 - 集成测试需要 `TEST_DATABASE_URL`，缺失时应 fail-fast。
 - 集成测试运行命令：
-  `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest <path> -q`
+  `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest <path> -q`
 - **Alembic 默认打 prod**（`alembic/env.py` 只认 `DATABASE_URL`，默认 5432/prod）；本计划**不产生任何 PG 迁移**。
 - 本计划**包含一次 Milvus 集合重建**。执行前必须复查 `document_embeddings` 仍为空。
 - 文件 200-400 行宜，上限 800；函数 < 50 行；嵌套 ≤ 4 层。
@@ -296,7 +296,7 @@ def _makeDocx(paragraphs: list[str], headingIndexes: set[int] | None = None) -> 
 - [ ] **Step 2: 运行测试确认失败**
 
 ```bash
-cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/unit/test_document_parser.py -q
+cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/unit/test_document_parser.py -q
 ```
 
 Expected: FAIL — `ImportError: cannot import name 'TextBlock' from 'app.services.document_parser'`
@@ -501,7 +501,7 @@ def _parseDocx(content: bytes) -> list[TextBlock]:
 - [ ] **Step 4: 运行测试确认通过**
 
 ```bash
-cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/unit/test_document_parser.py -q
+cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/unit/test_document_parser.py -q
 ```
 
 Expected: PASS（12 个用例）
@@ -658,7 +658,7 @@ class TestChunkToDict:
 - [ ] **Step 2: 运行测试确认失败**
 
 ```bash
-cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/unit/test_chunk_splitter.py -q
+cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/unit/test_chunk_splitter.py -q
 ```
 
 Expected: FAIL — `AttributeError: 'list' object has no attribute 'split'`（旧实现 `text.split("\n")` 收到列表）
@@ -799,7 +799,7 @@ def _make_chunk(blocks: list[TextBlock], seq: int) -> Chunk:
 - [ ] **Step 4: 运行测试确认通过**
 
 ```bash
-cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/unit/test_chunk_splitter.py -q
+cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/unit/test_chunk_splitter.py -q
 ```
 
 Expected: PASS（12 个用例）
@@ -1024,7 +1024,7 @@ def _findChunk(chunkId: str, embedding: list[float]) -> dict | None:
 - [ ] **Step 2: 运行测试确认失败**
 
 ```bash
-cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' \
+cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' \
   .venv/bin/pytest app/tests/integration/test_milvus_document_fields.py -q
 ```
 
@@ -1261,7 +1261,7 @@ if __name__ == "__main__":
 ```bash
 cd backend
 .venv/bin/python scripts/rebuild_document_collection.py
-TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' \
+TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' \
   .venv/bin/pytest app/tests/integration/test_milvus_document_fields.py -q
 ```
 
@@ -1408,7 +1408,7 @@ class TestPutSourceObject:
 - [ ] **Step 2: 运行测试确认失败**
 
 ```bash
-cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/unit/test_object_storage.py -q
+cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/unit/test_object_storage.py -q
 ```
 
 Expected: FAIL — `ModuleNotFoundError: No module named 'app.infrastructure.object_storage'`
@@ -1555,7 +1555,7 @@ def getSourceObject(objectName: str, bucket: str = DEFAULT_BUCKET) -> bytes:
 - [ ] **Step 4: 运行测试确认通过**
 
 ```bash
-cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/unit/test_object_storage.py -q
+cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/unit/test_object_storage.py -q
 ```
 
 Expected: PASS（9 个用例）
@@ -2076,13 +2076,13 @@ class TestRagUploadProvenance:
 - [ ] **Step 2: 运行测试确认失败**
 
 ```bash
-cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/unit/test_rag_service.py -q
+cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/unit/test_rag_service.py -q
 ```
 
 Expected: FAIL — `TypeError: object of type 'list' has no len()` / `AttributeError: 'list' object has no attribute 'strip'`
 
 ```bash
-cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_rag_ingest_provenance.py -q
+cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_rag_ingest_provenance.py -q
 ```
 
 Expected: FAIL — `assert 0 == 1`（`putSourceObject` 尚未被调用，源文件没留存）
@@ -2186,7 +2186,7 @@ Milvus 记录构造补齐定位符：
 - [ ] **Step 4: 运行测试确认通过**
 
 ```bash
-cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/unit/test_rag_service.py app/tests/integration/test_rag_ingest_provenance.py app/tests/integration/test_rag_api.py -q
+cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/unit/test_rag_service.py app/tests/integration/test_rag_ingest_provenance.py app/tests/integration/test_rag_api.py -q
 ```
 
 Expected: PASS（三条都要跑 —— 前两条是本任务的产出，`test_rag_api.py` 是确认 fixture 上移没打断既有用例）
@@ -2412,7 +2412,7 @@ async def test_rejected_upload_stores_nothing(
 - [ ] **Step 2: 运行测试确认失败**
 
 ```bash
-cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' \
+cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' \
   .venv/bin/pytest app/tests/integration/test_wiki_import_catalog.py -q
 ```
 
@@ -2622,7 +2622,7 @@ class WikiCatalogRegistrar:
 - [ ] **Step 7: 运行测试确认通过**
 
 ```bash
-cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' \
+cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' \
   .venv/bin/pytest app/tests/integration/test_wiki_import_catalog.py -q
 ```
 
@@ -2631,7 +2631,7 @@ Expected: PASS（5 个用例）
 - [ ] **Step 8: 回归既有 wiki 导入测试**
 
 ```bash
-cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' \
+cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' \
   .venv/bin/pytest app/tests/ -q -k "wiki_import"
 ```
 

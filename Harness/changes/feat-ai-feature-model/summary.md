@@ -155,7 +155,7 @@ security-reviewer 首轮发现以下问题，已全部修复并补单测：
 
 ```bash
 cd backend
-DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata \
+DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata \
   .venv/bin/alembic upgrade head   # 期望 0027_ai_feature applied
 curl /openapi.json | jq '.paths | keys' | grep features  # 确认路由存在
 curl -X POST localhost:8000/api/v1/features -H 'Content-Type: application/json' \

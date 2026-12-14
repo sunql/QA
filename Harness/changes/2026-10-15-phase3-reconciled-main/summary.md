@@ -167,7 +167,7 @@ P1-4 重写 `_executeMultiStep` 主循环时**删了**整个 P0-3 run-persist �
 ```bash
 docker start qa-pg-a1
 cd /tmp/qa-phase3-pr19/backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
   uv run alembic upgrade head
 # 0124 → 0125 → 0126 → 0127 全 OK
 # version_num: 0124 → 0127
@@ -198,7 +198,7 @@ docker logs qa-backend --tail=20 | grep -E "Application startup|Uvicorn running"
 #    → 14M binary dump
 
 # 2. alembic upgrade 0126（跑 5 个 migration: 0121→0122→0123→0124→0125→0126）
-DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata' \
+DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata' \
   uv run alembic upgrade 0126
 # Running upgrade 0121 -> 0122, l3_acl 表
 # Running upgrade 0122 -> 0123, user.restricted_access 字段
@@ -237,7 +237,7 @@ psql -c "SELECT version_num FROM alembic_version;"
 
 ```bash
 docker start qa-pg-a1
-export TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test
+export TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test
 export TEST_NEO4J_URI=bolt://localhost:7688
 
 cd /tmp/qa-phase3-pr19/backend

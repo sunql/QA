@@ -6,7 +6,7 @@
 
 ## 全局约束
 
-- 全量跑套件用 `TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test
+- 全量跑套件用 `TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test
   TEST_NEO4J_URI=bolt://localhost:7688`（本地 5433，非 5434）
 - **执行体纪律**（memory: unit-suite-not-a-gate）：全量普查跑一次归因可以，实现任务只跑定向
 - 失败归因判据：`git diff HEAD --stat -- <失败文件+被测模块>` 为空 ⇒ 非本批引入

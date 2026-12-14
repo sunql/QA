@@ -211,14 +211,14 @@ for upper_name in sorted(upper):
 cd backend
 
 # 跑新增测试
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/unit/test_formula_parser.py \
   app/tests/unit/test_lineage_extractor.py \
   app/tests/integration/test_lineage_auto_extract_integration.py -v
 # → 43/43 PASS
 
 # 全量回归
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/ -q
 # → 1244/1244 PASS
 ```

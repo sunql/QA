@@ -40,7 +40,7 @@ B3 注入、admin 诊断）统一按 `KPI_MATCH_CONTAINMENT_ENABLED` 灰度开�
 
 ```bash
 cd /private/tmp/qa-kpi-p1/backend
-export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test'
+export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test'
 export TEST_NEO4J_URI='bolt://127.0.0.1:7688'
 export TEST_NEO4J_PASSWORD='qa_neo4j_dev_2026'
 export MILVUS_DB_NAME=qa_test

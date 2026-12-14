@@ -14,7 +14,7 @@
 - File size: ≤ 800 lines, functions ≤ 50 lines, nesting ≤ 4 levels
 - Immutability: create new objects, never mutate
 - Commit format: `<type>: <description>`, NO `Co-Authored-By:` trailer
-- Test DB: `postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test` (port 5433, NOT 5432)
+- Test DB: `postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test` (port 5433, NOT 5432)
 - Backend testing: real PostgreSQL only (NO sqlite)
 - Coverage gate: `pytest app/tests/ --cov=app --cov-fail-under=80`
 - TDD: write failing test first, run, implement minimal, run, commit
@@ -53,7 +53,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 @pytest.mark.asyncio
 async def test_agent_tool_config_table_exists_with_constraints():
     engine = create_async_engine(
-        "postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test"
+        "postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test"
     )
     async with engine.connect() as conn:
         rows = await conn.execute(text("""
@@ -71,14 +71,14 @@ async def test_agent_tool_config_table_exists_with_constraints():
     cfg = Config("backend/alembic.ini")
     cfg.set_main_option(
         "sqlalchemy.url",
-        "postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test",
+        "postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test",
     )
     command.upgrade(cfg, "head")
 ```
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test uv run pytest app/tests/integration/test_agent_tool_config_migration.py -v`
+Run: `cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test uv run pytest app/tests/integration/test_agent_tool_config_migration.py -v`
 Expected: FAIL — relation "agent_tool_config" does not exist
 
 - [ ] **Step 3: Write minimal implementation**
@@ -207,7 +207,7 @@ class AgentToolConfig(Base):
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test uv run pytest app/tests/integration/test_agent_tool_config_migration.py -v`
+Run: `cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test uv run pytest app/tests/integration/test_agent_tool_config_migration.py -v`
 Expected: PASS
 
 - [ ] **Step 5: Commit**
@@ -1373,7 +1373,7 @@ async def test_create_failed_flush_no_audit(session):
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test uv run pytest app/tests/integration/test_agent_tool_config_audit.py -v`
+Run: `cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test uv run pytest app/tests/integration/test_agent_tool_config_audit.py -v`
 Expected: FAIL — service not registered / tables not seeded
 
 - [ ] **Step 3: Ensure test isolation**
@@ -1888,7 +1888,7 @@ async def test_seed_updates_metadata_when_changed(session):
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test uv run pytest app/tests/integration/test_seed_agent_tool_configs.py -v`
+Run: `cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test uv run pytest app/tests/integration/test_seed_agent_tool_configs.py -v`
 Expected: FAIL — module not found
 
 - [ ] **Step 3: Write seed script**

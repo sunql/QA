@@ -95,7 +95,7 @@ Admin 通过 `/admin/tools` UI 管理 `dataObject` / `dataLayers` /
 - `test_agent_scheduler_api.py`：补 `tool_name` 传参 + 自动派生 `data_layers`
 
 ### 覆盖率门槛
-- `cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+- `cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
    uv run pytest app/tests/ --cov=app --cov-fail-under=80`
 
 ### 前端

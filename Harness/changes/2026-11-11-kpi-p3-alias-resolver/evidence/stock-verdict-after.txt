@@ -2,7 +2,7 @@
 
 - Date: 2026-11-12 (Round 2 regeneration; original measurement was 2026-11-12 01:19)
 - Worktree: `/private/tmp/qa-kpi-p3` (branch `feat/kpi-p3-alias-resolver`, base HEAD `61a4b5a0` + Round-2 working tree)
-- DB: `postgresql+asyncpg://qa_user:***@127.0.0.1:5433/qa_metadata` (SELECT only; `transaction_read_only=on`)
+- DB: `postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5433/qa_metadata` (SELECT only; `transaction_read_only=on`)
 - DB schema state: `alembic_version = 0143` + D5 backfill applied（12 行中 11 行写入 time_grain，1 行快照类 noop）
 - Command: `cd /private/tmp/qa-kpi-p3/backend && .venv/bin/python ../.superpowers/sdd/plan/stock-verdict-probe.py`
 - Probe: `.superpowers/sdd/plan/stock-verdict-probe.py` (git-ignored scratch, never staged)
@@ -26,7 +26,7 @@
 
 ```
 === Connection (read-only guard) ===
-DSN                 : postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5433/qa_metadata
+DSN                 : postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5433/qa_metadata
 current_database()  : qa_metadata
 inet_server_addr/port: 172.18.0.2/32:5432
 transaction_read_only: on

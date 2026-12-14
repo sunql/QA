@@ -211,7 +211,7 @@ cd backend
 uv run pytest app/tests/unit/test_agent_vocabulary.py -v
 
 # 后端集成（GET /agents/options + 422 校验）
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/integration/test_agent_options_api.py \
     app/tests/integration/test_agent_registry_api.py -v
 

@@ -51,7 +51,7 @@
 ```bash
 # 后端
 docker exec qa-backend bash -c 'cd /app && \
-  TEST_DATABASE_URL="postgresql+asyncpg://qa_user:qa_pg_dev_2026@postgres:5432/qa_metadata_test" \
+  TEST_DATABASE_URL="postgresql+asyncpg://qa_user:<REDACTED>@postgres:5432/qa_metadata_test" \
   python3 -m pytest app/tests/unit/test_data_quality_score_service.py \
             app/tests/integration/test_data_quality_score_api.py \
             app/tests/integration/test_data_quality_score_audit.py -q'

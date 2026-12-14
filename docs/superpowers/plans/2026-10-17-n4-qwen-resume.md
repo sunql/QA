@@ -889,7 +889,7 @@ class TestCheckpointAnswerRequestModelId:
 
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
-TEST_DATABASE_URL="postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test_solo" \
+TEST_DATABASE_URL="postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test_solo" \
 TEST_NEO4J_URI="bolt://localhost:7688" \
 AUTH_MODE=stub AUTH_STUB_ENABLED=1 \
 uv run pytest app/tests/integration/test_research_checkpoint_model_id.py::TestCheckpointAnswerRequestModelId -xvs 2>&1 | tail -20
@@ -914,7 +914,7 @@ Expected: 1+ failed（model_id 字段还不存在，ValidationError）。
 - [ ] **Step 5: 跑测试确认通过**
 
 ```bash
-TEST_DATABASE_URL="postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test_solo" \
+TEST_DATABASE_URL="postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test_solo" \
 TEST_NEO4J_URI="bolt://localhost:7688" \
 AUTH_MODE=stub AUTH_STUB_ENABLED=1 \
 uv run pytest app/tests/integration/test_research_checkpoint_model_id.py::TestCheckpointAnswerRequestModelId -xvs 2>&1 | tail -10
@@ -1025,7 +1025,7 @@ async def test_resume_turn_without_model_id_keeps_turn_model(dbSession, fakeUser
 - [ ] **Step 4: 跑测试确认失败**
 
 ```bash
-TEST_DATABASE_URL="postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test_solo" \
+TEST_DATABASE_URL="postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test_solo" \
 TEST_NEO4J_URI="bolt://localhost:7688" \
 AUTH_MODE=stub AUTH_STUB_ENABLED=1 \
 uv run pytest app/tests/integration/test_research_resume_model_id.py -xvs 2>&1 | tail -20
@@ -1097,7 +1097,7 @@ async def _audit_resume_model_change(
 - [ ] **Step 6: 跑测试**
 
 ```bash
-TEST_DATABASE_URL="postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test_solo" \
+TEST_DATABASE_URL="postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test_solo" \
 TEST_NEO4J_URI="bolt://localhost:7688" \
 AUTH_MODE=stub AUTH_STUB_ENABLED=1 \
 uv run pytest app/tests/integration/test_research_resume_model_id.py -xvs 2>&1 | tail -10
@@ -1174,7 +1174,7 @@ class TestAnswerCheckpointPassesModelId:
 - [ ] **Step 3: 跑测试确认失败**
 
 ```bash
-TEST_DATABASE_URL="postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test_solo" \
+TEST_DATABASE_URL="postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test_solo" \
 TEST_NEO4J_URI="bolt://localhost:7688" \
 AUTH_MODE=stub AUTH_STUB_ENABLED=1 \
 uv run pytest app/tests/integration/test_research_checkpoint_model_id.py::TestAnswerCheckpointPassesModelId -xvs 2>&1 | tail -15
@@ -1245,7 +1245,7 @@ async def _resumeTurnInBackground(
 - [ ] **Step 6: 跑测试**
 
 ```bash
-TEST_DATABASE_URL="postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test_solo" \
+TEST_DATABASE_URL="postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test_solo" \
 TEST_NEO4J_URI="bolt://localhost:7688" \
 AUTH_MODE=stub AUTH_STUB_ENABLED=1 \
 uv run pytest app/tests/integration/test_research_checkpoint_model_id.py -xvs 2>&1 | tail -10
@@ -1566,7 +1566,7 @@ git log --oneline main..HEAD
 - [ ] **全量后端测试**
 
 ```bash
-TEST_DATABASE_URL="postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test_solo" \
+TEST_DATABASE_URL="postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test_solo" \
 TEST_NEO4J_URI="bolt://localhost:7688" \
 AUTH_MODE=stub AUTH_STUB_ENABLED=1 \
 uv run pytest app/tests/integration/test_chat_resume_model_override.py \

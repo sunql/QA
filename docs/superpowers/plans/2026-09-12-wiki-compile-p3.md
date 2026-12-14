@@ -12,7 +12,7 @@
 
 - 测试只允许**真实 PostgreSQL + 完整 API 链路**；sqlite 一律禁止（`Harness/rules/测试规范.md`）。
 - 集成测试必须带 `TEST_DATABASE_URL`，缺失即 fail-fast；测试库固定 `qa_metadata_test`。
-- 运行命令统一形如：`cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest <path> -q`
+- 运行命令统一形如：`cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest <path> -q`
 - **Alembic 只认 `DATABASE_URL`（默认指向 prod 5432/`qa_metadata`）**：`alembic upgrade head` 打击的是**生产库**；测试库必须显式 `DATABASE_URL=<TEST_DATABASE_URL> alembic upgrade head`。集成测试的 `_ensureSchema` 已做这件事，手工执行时必须自己覆盖。
 - 任何 DDL 前先备份被改的**既有表**，命名 `<table>_<YYYYMMDD>`：本变更备份 `wiki_token_usage_20260912` 与 `knowledge_claim_20260912`。新表无数据可备份。
 - 迁移头：`0060_schema_reconcile`（实测 `alembic heads`）。本变更新迁移为 `0062_wiki_compile_tables`，`down_revision = "0061_wiki_dedup"`。
@@ -507,7 +507,7 @@ async def test_compile_item_mechanism_counts_is_jsonb(dbSession: AsyncSession) -
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_compile_schema.py -q`
+Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_compile_schema.py -q`
 Expected: FAIL with `assert cols, "wiki_compile_task 不存在 —— 迁移 0062 没跑或没写"`（首个测试），其余测试同样因缺列失败。
 
 - [ ] **Step 3: Write minimal implementation**
@@ -738,7 +738,7 @@ def downgrade() -> None:
 ```bash
 cd backend
 # 1) 测试库：必须**显式**覆盖 DATABASE_URL，否则 alembic 会打到 prod
-DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' \
+DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' \
   .venv/bin/alembic upgrade head
 # 2) 生产库（集成测试的 _ensureSchema 也跑测试库，这一步是给运行中的应用用的）
 .venv/bin/alembic upgrade head
@@ -747,7 +747,7 @@ DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_meta
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_compile_schema.py -q`
+Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_compile_schema.py -q`
 Expected: PASS（9 passed）
 
 - [ ] **Step 5: Commit**
@@ -834,7 +834,7 @@ def test_child_relationships_are_not_eager_loaded() -> None:
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_compile_schema.py -q`
+Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_compile_schema.py -q`
 Expected: FAIL with `ImportError: cannot import name 'WikiCompileItem' from 'app.domain.wiki_compile_models'`；`test_child_relationships_are_not_eager_loaded` 也会 FAIL（当前是 `selectin`）。
 
 - [ ] **Step 3: Write minimal implementation**
@@ -1085,14 +1085,14 @@ def _utcnow() -> datetime:
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_compile_schema.py -q`
+Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_compile_schema.py -q`
 Expected: PASS（11 passed）
 
 同时跑一次全库 schema drift，确认没有新增 blocking：
 
 ```bash
 cd backend
-DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' \
+DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' \
   .venv/bin/python -m app.infrastructure.schema_drift --database-url \
   "$DATABASE_URL"
 echo "exit=$?"   # 期望 0（warning 可接受，blocking 必须为 0）
@@ -1257,7 +1257,7 @@ async def test_claims_endpoint_missing_page_is_404(client: AsyncClient) -> None:
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_claim_read_api.py app/tests/integration/test_wiki_batch_delete_api.py -q`
+Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_claim_read_api.py app/tests/integration/test_wiki_batch_delete_api.py -q`
 Expected: FAIL —— `test_claims_endpoint_eager_loads_evidences` 因 `MissingGreenlet`（`evidences` 未被预取，序列化时惰性加载）而 500 / 报错；`test_page_list_does_not_select_child_tables` 在 Task 3 已降级后应 PASS。
 
 - [ ] **Step 3: Write minimal implementation**
@@ -1287,7 +1287,7 @@ Expected: FAIL —— `test_claims_endpoint_eager_loads_evidences` 因 `MissingG
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_claim_read_api.py app/tests/integration/test_wiki_batch_delete_api.py -q`
+Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_claim_read_api.py app/tests/integration/test_wiki_batch_delete_api.py -q`
 Expected: PASS（4 + 原有用例全绿）
 
 - [ ] **Step 5: Commit**
@@ -1445,7 +1445,7 @@ async def test_relation_discovery_skips_llm_when_pending_exists(
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_learning_txn_boundary.py -q`
+Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_learning_txn_boundary.py -q`
 Expected: FAIL —— 前三个 `assert ... == 0` 得到 `1`（机制内部 commit 了）；`test_relation_discovery_skips_llm_when_pending_exists` 的 `second.calls == 0` 失败（得到 `1`）。
 
 - [ ] **Step 3: Write minimal implementation**
@@ -1543,12 +1543,12 @@ async def _hasPendingCandidates(session: AsyncSession, pageId: str) -> bool:
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_learning_txn_boundary.py -q`
+Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_learning_txn_boundary.py -q`
 Expected: PASS（4 passed）
 
 回归既有三个机制的测试（拔 commit 改变了它们的提交时机，端点需自己 commit）：
 
-Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_relation_api.py app/tests/integration/test_wiki_conflict_api.py app/tests/integration/test_wiki_suggestion_api.py -q`
+Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_relation_api.py app/tests/integration/test_wiki_conflict_api.py app/tests/integration/test_wiki_suggestion_api.py -q`
 Expected: 若出现失败，说明端点依赖了机制内部的 commit —— 在对应端点里补 `await db.commit()`（**这是本次修复的正确收尾**：提交该由端点决定）。修完必须全绿。
 
 - [ ] **Step 5: Commit**
@@ -1677,7 +1677,7 @@ async def test_discover_accepts_fallback_model_and_meters_under_task(
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_learning_txn_boundary.py app/tests/integration/test_wiki_relation_api.py -q`
+Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_learning_txn_boundary.py app/tests/integration/test_wiki_relation_api.py -q`
 Expected: FAIL —— `TypeError: record() got an unexpected keyword argument 'compileTaskId'`；`AttributeError: 'LearningLLMInvoker' object has no attribute 'bindCompileTask'`；`fallback_model_id` 被 Pydantic 忽略（默认 DTO 不吃多余字段时 422，不报 422 时该断言仍失败）。
 
 - [ ] **Step 3: Write minimal implementation**
@@ -1788,7 +1788,7 @@ Expected: FAIL —— `TypeError: record() got an unexpected keyword argument 'c
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_learning_txn_boundary.py app/tests/integration/test_wiki_relation_api.py app/tests/integration/test_wiki_conflict_api.py app/tests/integration/test_wiki_suggestion_api.py -q`
+Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_learning_txn_boundary.py app/tests/integration/test_wiki_relation_api.py app/tests/integration/test_wiki_conflict_api.py app/tests/integration/test_wiki_suggestion_api.py -q`
 Expected: PASS
 
 - [ ] **Step 5: Commit**
@@ -2134,7 +2134,7 @@ def selectinload_of_evidences():
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/unit/test_claim_locator.py app/tests/integration/test_wiki_claim_extractor.py -q`
+Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/unit/test_claim_locator.py app/tests/integration/test_wiki_claim_extractor.py -q`
 Expected: FAIL with `ModuleNotFoundError: No module named 'app.services.learning.claim_extractor'`
 
 - [ ] **Step 3: Write minimal implementation**
@@ -2546,7 +2546,7 @@ __all__ = [
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/unit/test_claim_locator.py app/tests/integration/test_wiki_claim_extractor.py -q`
+Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/unit/test_claim_locator.py app/tests/integration/test_wiki_claim_extractor.py -q`
 Expected: PASS（10 + 6 passed）
 
 - [ ] **Step 5: Commit**
@@ -2860,7 +2860,7 @@ async def test_run_task_records_mechanism_counts(dbSession: AsyncSession) -> Non
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_compile_api.py -q`
+Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_compile_api.py -q`
 Expected: FAIL with `ModuleNotFoundError: No module named 'app.services.wiki_compile_service'`
 
 - [ ] **Step 3: Write minimal implementation**
@@ -3368,7 +3368,7 @@ MSG_WIKI_COMPILE_SCOPE_INVALID = "不支持的编译范围：{scope}"
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_compile_api.py -q`
+Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_compile_api.py -q`
 Expected: PASS（8 passed）
 
 > 注：本任务的测试引用 `app.domain.wiki_compile_schemas.WikiCompileCreateRequest`，该 DTO 在 Task 9 交付。若严格按 TDD 顺序实施，请**在 Task 8 Step 3 里顺带创建该文件的最小骨架**（只含 `WikiCompileCreateRequest` 与 `scope` / `page_ids` / `dimension` / `model_id` / `fallback_model_id` 五个字段），Task 9 再补齐读模型与端点。
@@ -3628,7 +3628,7 @@ class _CompileFakeClient:
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_compile_api.py -q -k "api or endpoint or list_and_get or list_items"`
+Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_compile_api.py -q -k "api or endpoint or list_and_get or list_items"`
 Expected: FAIL with `404`（路径未注册）——这条是"新路由没注册进 `_testapp.py`"的典型症状，改动时必须两处同步。
 
 - [ ] **Step 3: Write minimal implementation**
@@ -3892,7 +3892,7 @@ async def listCompileItems(
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_compile_api.py -q`
+Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_compile_api.py -q`
 Expected: PASS（8 + 9 passed）
 
 - [ ] **Step 5: Commit**
@@ -4094,7 +4094,7 @@ async def test_claim_edit_requires_auth(
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_claim_edit_api.py -q`
+Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_claim_edit_api.py -q`
 Expected: FAIL with `404`（`PATCH /wiki/claims/{claimId}` 未注册）
 
 - [ ] **Step 3: Write minimal implementation**
@@ -4232,7 +4232,7 @@ async def updateClaim(
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_claim_edit_api.py app/tests/integration/test_wiki_claim_read_api.py -q`
+Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_claim_edit_api.py app/tests/integration/test_wiki_claim_read_api.py -q`
 Expected: PASS（8 + 4 passed）
 
 - [ ] **Step 5: Commit**
@@ -4340,7 +4340,7 @@ async def test_update_without_authority_field_keeps_value(
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_authority_level_api.py -q`
+Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_authority_level_api.py -q`
 Expected: FAIL —— `test_rejects_levels_outside_whitelist` 全部得到 201（当前零校验）；`test_update_rejects_invalid_level` 得到 200。
 
 - [ ] **Step 3: Write minimal implementation**
@@ -4397,7 +4397,7 @@ MSG_WIKI_AUTHORITY_LEVEL_INVALID = "权威度等级非法，合法值：{levels}
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_authority_level_api.py -q`
+Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_authority_level_api.py -q`
 Expected: PASS（11 passed）
 
 - [ ] **Step 5: Commit**
@@ -4570,7 +4570,7 @@ async def test_discover_reports_dropped_ghosts_field(
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_relation_api.py -q`
+Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_relation_api.py -q`
 Expected: FAIL —— 前三条服务层用例报 `TypeError: cannot unpack non-sequence`（`_persistCandidates` 目前只返回一个 `list`）；`test_discover_reports_dropped_ghosts_field` 报 `KeyError: 'droppedGhosts'`（读模型还没有该字段）。
 
 - [ ] **Step 3: Write minimal implementation**
@@ -4744,7 +4744,7 @@ async def _existingIds(
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_relation_api.py -q`
+Run: `cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_relation_api.py -q`
 Expected: PASS（原有用例 + 2 新增）
 
 - [ ] **Step 5: Commit**
@@ -4796,7 +4796,7 @@ Expected: `No such file or directory`
 跑法（**只允许打测试库**，除非显式加 --allow-non-test-db）：
 
     cd backend
-    DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' \\
+    DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' \\
       .venv/bin/python scripts/wiki_compile_realdata.py
 
 它做的事（对应设计文档 §十 的 P3 验收信号）：
@@ -4987,7 +4987,7 @@ if __name__ == "__main__":
 Run:
 ```bash
 cd backend
-DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' \
+DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' \
   .venv/bin/python scripts/wiki_compile_realdata.py
 ```
 Expected: `全部断言通过。`，退出码 0。把输出**原文**粘进 summary §9。

@@ -18,7 +18,7 @@
 - **事实节点属性**：`factType / name / clauseType / amount / date / counterparty / evidenceCount`（业务维度 + 计数）。
 - **撤回**：删该文档证据边 ⇒ `evidenceCount −1`；归零 ⇒ 删事实节点。**幂等**（重复撤不使计数变负）。
 - **只有 ACCEPTED 入图**（沿用 4a 红线）；事实节点在证据边写入时创建。
-- 真实 PG 测试：`TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_sdd`、`TEST_NEO4J_URI=bolt://localhost:7688`；**串行单进程**；跑任何 pytest 前先 `pgrep -fl pytest`（有别的 pytest 进程就停下报告，不要 kill 别人进程——僵尸 pytest 会 TRUNCATE 同一测试库制造幻影失败）。
+- 真实 PG 测试：`TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_sdd`、`TEST_NEO4J_URI=bolt://localhost:7688`；**串行单进程**；跑任何 pytest 前先 `pgrep -fl pytest`（有别的 pytest 进程就停下报告，不要 kill 别人进程——僵尸 pytest 会 TRUNCATE 同一测试库制造幻影失败）。
 - 迁移版本：**0195**（head 现为 0194；实施前先 `alembic heads` 核实）。
 - 不可变数据；显式错误处理；函数 < 50 行；文件 ≤ 800；`camelCase` 函数 / `UPPER_SNAKE_CASE` 常量 / ORM 字段 snake_case；ruff 只查改动文件（既有债不算）。
 - 基线红不算：catalog 2、reconcile 结构红、`test_orm_check_constraints` 2 红、菜单 2 红、chat 流式 1 红、alembic check 既有 diff、ruff 既有 import 债。
@@ -468,8 +468,8 @@ service（`contract_clause_service.py`）：`_buildCandidate` 落库加 `contrac
 
 ```bash
 .venv/bin/python -m pytest app/tests/integration/test_contract_clause_contract_no.py -q -p no:randomly
-DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_sdd' .venv/bin/alembic upgrade head
-DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_sdd' .venv/bin/alembic check
+DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_sdd' .venv/bin/alembic upgrade head
+DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_sdd' .venv/bin/alembic check
 ```
 Expected: 测试全绿；upgrade 到 0195；check 零新增 diff。
 
@@ -694,7 +694,7 @@ async def publishFactToGraph(payload: FactGraphPayload) -> FactGraphWriteResult:
 - [ ] **Step 4: GREEN + 回归**
 
 ```bash
-TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_sdd' \
+TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_sdd' \
 TEST_NEO4J_URI='bolt://localhost:7688' \
 .venv/bin/python -m pytest app/tests/integration/test_contract_fact_graph.py \
   app/tests/integration/test_contract_clause_review.py -q -p no:randomly
@@ -826,7 +826,7 @@ Expected: `AttributeError: module 'app.infrastructure.neo4j_client' has no attri
 - [ ] **Step 4: GREEN + 回归**
 
 ```bash
-TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_sdd' \
+TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_sdd' \
 TEST_NEO4J_URI='bolt://localhost:7688' \
 .venv/bin/python -m pytest app/tests/integration/test_contract_fact_withdraw.py \
   app/tests/integration/test_delete_document_relations.py -q -p no:randomly
@@ -927,7 +927,7 @@ def buildClauseEvidence(
 - [ ] **Step 4: GREEN + 回归**
 
 ```bash
-TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_sdd' \
+TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_sdd' \
 TEST_NEO4J_URI='bolt://localhost:7688' \
 .venv/bin/python -m pytest app/tests/integration/test_graph_evidence_bridge.py \
   app/tests/unit/test_knowledge_graph_route.py -q -p no:randomly
@@ -953,7 +953,7 @@ git commit -m "feat(graph): GRAPH 路条款证据改为事实+证据聚合（锚
 
 ```bash
 pgrep -fl pytest
-TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_sdd' \
+TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_sdd' \
 TEST_NEO4J_URI='bolt://localhost:7688' \
 .venv/bin/python -m pytest \
   app/tests/unit/test_graph_fact_primitives.py \

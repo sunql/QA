@@ -152,18 +152,18 @@ CHECK : refresh_frequency ∈ 4 值集合
 cd backend
 
 # 应用迁移
-DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run alembic upgrade head
 # → Running upgrade 0019_dq_score -> 0020_data_lineage
 
 # 跑测试
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/unit/test_data_lineage_service.py \
   app/tests/integration/test_data_lineage_api.py -v
 # → 25/25 PASS
 
 # 全量回归
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/ -q
 # → 1171/1171 PASS（既有 + 25 新增）
 ```

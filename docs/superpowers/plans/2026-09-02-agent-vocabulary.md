@@ -18,7 +18,7 @@
 - Agent 元数据层（`data_layers`）与 `LineageLayer`（enums.py:144，7 层血缘）是**两套词汇**，本期不混。
 - **严格 422 拒绝**：新写入值必须 ∈ 词表，否则 Pydantic 422；空字符串拒收；归一化方向 strip+upper（与既有 `_normalizeDataLayer` 对齐）。
 - **不触碰历史不规范行**：读仍继续展示；新写入才校验。
-- 测试数据库：`TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test`。
+- 测试数据库：`TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test`。
 - 覆盖率门槛 80%（既有约定）；后端集成测试必须走真实 PG。
 - Docker 命令需 `dangerouslyDisableSandbox: true`（既有约定）。
 - 后端 Python 偏离 PEP 8：ORM/Pydantic 字段 `snake_case`，函数 `snake_case`（与前端/CLAUDE.md 一致）。
@@ -309,7 +309,7 @@ Expected: 10 passed.
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/unit app/tests/integration/test_agent_registry_api.py -q
 ```
 Expected: all pass (existing seed uses valid vocab).
@@ -378,7 +378,7 @@ async def test_get_options_not_shadowed_by_agent_code_route(client) -> None:
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/integration/test_agent_options_api.py -q
 ```
 Expected: 404 or 405 (route not registered).
@@ -440,7 +440,7 @@ async def getAgentOptions(
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/integration/test_agent_options_api.py -v
 ```
 Expected: 2 passed.
@@ -521,7 +521,7 @@ async def test_list_filter_combined_status_and_layer(client) -> None:
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/integration/test_agent_registry_api.py -q -k "filter_by_data or filter_combined"
 ```
 Expected: 3 FAIL (params ignored, returns full list).
@@ -593,7 +593,7 @@ Note: `dataDomain: str | None = Query(...)` (singular) was the prior signature. 
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/integration/test_agent_registry_api.py -v -k "filter_by_data or filter_combined or filter_by_status_and_domain"
 ```
 Expected: all 4 pass (3 new + 1 existing).
@@ -602,7 +602,7 @@ Expected: all 4 pass (3 new + 1 existing).
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/unit app/tests/integration -q
 ```
 Expected: pass except known pre-existing failures (1 Neo4j graph_reasoning test).
@@ -1128,7 +1128,7 @@ curl -s 'http://localhost:8000/api/v1/agents?dataDomain=PROCUREMENT&dataDomain=Q
 # 期望：返回 data_domains 与任一相交的 Agent
 
 # 清理测试数据
-DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata \
+DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata \
   uv run python -c "
 from app.infrastructure.database import getSessionFactory
 import asyncio
@@ -1160,7 +1160,7 @@ curl -s http://localhost:5173/ | grep -o 'assets/index-[^"]*\.js' | head -1
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/ --cov=app --cov-fail-under=80 -q
 ```
 Expected: ≥ 80% coverage; only known pre-existing failures (1 Neo4j).

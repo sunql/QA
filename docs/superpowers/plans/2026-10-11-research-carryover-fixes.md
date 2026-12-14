@@ -15,7 +15,7 @@
 - **工作区**：新建 worktree `.worktrees/fix-research-carryover`，分支从 `feat-research-report-r3`（`61986a9`）切出（用户 2026-10-11 裁定）。**不得**在 `main` 或 `feat-research-report-r3` 上直接提交 —— r3 冻结在已评审的 `61986a9`。
 - **禁止 `alembic`**：本计划**任何**步骤都不跑 alembic（`alembic upgrade` 在本仓打的是 prod 库）。
 - **测试环境**：每次 pytest 都必须**同时**给两个 env：
-  `TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test` **和** `TEST_NEO4J_URI=bolt://localhost:7688`（缺后者会 fail-fast）。
+  `TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test` **和** `TEST_NEO4J_URI=bolt://localhost:7688`（缺后者会 fail-fast）。
   用 `python -m pytest`，**不要** `uv run pytest`。单元 / 集成 / services 套件**不许同进程混跑**（truncate 互相污染）。
 - **真实数据库**：后端测试一律真 PostgreSQL，禁止 sqlite 内存库。
 - **不可变数据**：新代码不得原地修改入参对象（本计划所有新增函数都是纯函数或返回新对象）。
@@ -87,7 +87,7 @@ def test_no_bare_replan_count_literal_in_consumers() -> None:
 
 Run:
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test TEST_NEO4J_URI=bolt://localhost:7688 python -m pytest app/tests/unit/test_research_replan_count_ssot.py -v
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test TEST_NEO4J_URI=bolt://localhost:7688 python -m pytest app/tests/unit/test_research_replan_count_ssot.py -v
 ```
 Expected: FAIL，报 `research_agent_phases.py 直写了 "replanCount"`（该文件 `:172`/`:200` 命中）。
 
@@ -159,12 +159,12 @@ import 块按字母序插入（`OPT_ABORT_PHASE` 之前无同名冲突；该模�
 
 Run（结构守卫 + replan 行为）：
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test TEST_NEO4J_URI=bolt://localhost:7688 python -m pytest app/tests/unit/test_research_replan_count_ssot.py -v
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test TEST_NEO4J_URI=bolt://localhost:7688 python -m pytest app/tests/unit/test_research_replan_count_ssot.py -v
 ```
 Expected: 1 passed。
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test TEST_NEO4J_URI=bolt://localhost:7688 python -m pytest app/tests/integration/test_research_agent_service.py -v -k "replan or modify"
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test TEST_NEO4J_URI=bolt://localhost:7688 python -m pytest app/tests/integration/test_research_agent_service.py -v -k "replan or modify"
 ```
 Expected: `test_planning_modify_reruns_planner_with_choice`、`test_planning_modify_iterates_then_caps_at_max_replan` 均 PASS（这两条是本任务的**行为**护栏：上限在第 4 次 modify 生效、`replanCount` 随 checkpoint 持久化）。
 
@@ -258,7 +258,7 @@ async def test_hypothesis_metering_records_configured_model_name(dbSession, make
 
 Run:
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test TEST_NEO4J_URI=bolt://localhost:7688 python -m pytest app/tests/integration/test_research_agent_service.py -v -k configured_model_name
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test TEST_NEO4J_URI=bolt://localhost:7688 python -m pytest app/tests/integration/test_research_agent_service.py -v -k configured_model_name
 ```
 Expected: FAIL —— `assert 'gateway-alias' == 'fake-model'`（自报名被回填）。
 
@@ -328,7 +328,7 @@ def meteringModelName(client: Any, metered: Any = None) -> str | None:
 
 Run:
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test TEST_NEO4J_URI=bolt://localhost:7688 python -m pytest app/tests/integration/test_research_agent_service.py -v -k "metered or metering or configured_model_name"
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test TEST_NEO4J_URI=bolt://localhost:7688 python -m pytest app/tests/integration/test_research_agent_service.py -v -k "metered or metering or configured_model_name"
 ```
 Expected: 全 PASS —— 新用例绿，且 `test_hypothesis_llm_call_is_metered`（同为 "fake-model" 的既有用例）、`test_report_llm_calls_are_metered_and_numbers_verbatim`、`test_report_metering_survives_reporter_failure`、`test_metered_client_captures_cached_tokens`、`test_compose_requires_or_meters_client` 一条不红（老 fake 无 `_modelName` ⇒ 走退回自报名分支，口径不变）。
 
@@ -431,7 +431,7 @@ def test_planning_confirm_advances_without_replan() -> None:
 
 Run:
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test TEST_NEO4J_URI=bolt://localhost:7688 python -m pytest app/tests/unit/test_research_resume_decision.py -v
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test TEST_NEO4J_URI=bolt://localhost:7688 python -m pytest app/tests/unit/test_research_resume_decision.py -v
 ```
 Expected: collection ERROR —— `ImportError: cannot import name 'decideResume'`。
 
@@ -481,7 +481,7 @@ def decideResume(checkpoint: Any, action: str, choice: dict[str, Any] | None) ->
 
 Run:
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test TEST_NEO4J_URI=bolt://localhost:7688 python -m pytest app/tests/unit/test_research_resume_decision.py -v
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test TEST_NEO4J_URI=bolt://localhost:7688 python -m pytest app/tests/unit/test_research_resume_decision.py -v
 ```
 Expected: 6 passed（5 个用例，其中上限那条 parametrize 成 2）。
 
@@ -559,7 +559,7 @@ async def test_checkpoint_answer_at_planning_modify_reports_replan_phase(
 - [ ] **Step 7: 跑端点测试确认它红**（此时端点还是旧实现，这是本任务唯一的 RED 证据）
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test TEST_NEO4J_URI=bolt://localhost:7688 python -m pytest app/tests/integration/test_research_api.py -v -k "checkpoint_answer"
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test TEST_NEO4J_URI=bolt://localhost:7688 python -m pytest app/tests/integration/test_research_api.py -v -k "checkpoint_answer"
 ```
 Expected: `test_checkpoint_answer_at_planning_modify_reports_replan_phase` **FAIL**，实际 `nextPhase == "execute"`（旧实现读 `options["resumePhase"]`）；其余两条 `checkpoint_answer` 用例 PASS。
 如果这条新用例此时就 PASS，**停下来**：说明你没测到 `resumeTurn` 走 replan 的那条路（检查 `options` 里是否真的写了 `replanCount: 0` 与 `resumePhase: "execute"`）。
@@ -585,10 +585,10 @@ from app.services.research_agent_phases import decideResume
 - [ ] **Step 10: 跑本任务的全部回归面**
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test TEST_NEO4J_URI=bolt://localhost:7688 python -m pytest app/tests/unit/test_research_resume_decision.py app/tests/unit/test_research_checkpoint_prompt.py -v
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test TEST_NEO4J_URI=bolt://localhost:7688 python -m pytest app/tests/unit/test_research_resume_decision.py app/tests/unit/test_research_checkpoint_prompt.py -v
 ```
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test TEST_NEO4J_URI=bolt://localhost:7688 python -m pytest app/tests/integration/test_research_agent_service.py -v -k "resume or replan or modify or checkpoint"
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test TEST_NEO4J_URI=bolt://localhost:7688 python -m pytest app/tests/integration/test_research_agent_service.py -v -k "resume or replan or modify or checkpoint"
 ```
 Expected: 全 PASS（`test_empty_scope_resume_with_rewritten_question_reruns_esl`、`test_intent_checkpoint_confirm_still_resumes_at_plan`、两条 modify 用例是改写/推进分支的护栏）。
 
@@ -656,7 +656,7 @@ git commit -m "fix(research): 端点与 resumeTurn 共用 decideResume，nextPha
 
 Run:
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test TEST_NEO4J_URI=bolt://localhost:7688 python -m pytest app/tests/unit/test_chart_spec_builder.py -v -k axis_labels
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test TEST_NEO4J_URI=bolt://localhost:7688 python -m pytest app/tests/unit/test_chart_spec_builder.py -v -k axis_labels
 ```
 Expected: FAIL —— `TypeError: buildSpec() got an unexpected keyword argument 'axisLabels'`（或 `AttributeError: 'ChartSpec' object has no attribute 'axisLabels'`）。
 
@@ -854,12 +854,12 @@ async def test_chart_table_payload_keeps_raw_columns_as_keys(fakeReportDepsWithS
 - [ ] **Step 8: 跑本任务的测试面**
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test TEST_NEO4J_URI=bolt://localhost:7688 python -m pytest app/tests/unit/test_chart_renderer.py app/tests/unit/test_chart_spec_builder.py app/tests/unit/test_chart_spec.py app/tests/unit/test_chart_decision.py -v
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test TEST_NEO4J_URI=bolt://localhost:7688 python -m pytest app/tests/unit/test_chart_renderer.py app/tests/unit/test_chart_spec_builder.py app/tests/unit/test_chart_spec.py app/tests/unit/test_chart_decision.py -v
 ```
 Expected: 全 PASS（含两条新回归；`test_chart_spec.py` 若因 `axisLabels` 字段的默认值/哈希而红，按 Step 3 的退路处理）。
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test TEST_NEO4J_URI=bolt://localhost:7688 python -m pytest app/tests/unit/test_report_planner.py -v
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test TEST_NEO4J_URI=bolt://localhost:7688 python -m pytest app/tests/unit/test_report_planner.py -v
 ```
 Expected: 全 PASS，**且 `xfail` 计数从 1 变成 0**（`1 xfailed` 消失 —— 这是本任务的验收信号）。
 
@@ -956,7 +956,7 @@ def test_model_resolution_seam_lives_only_in_new_module() -> None:
 
 Run:
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test TEST_NEO4J_URI=bolt://localhost:7688 python -m pytest app/tests/unit/test_research_agent_ports.py -v -k model_resolution_seam
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test TEST_NEO4J_URI=bolt://localhost:7688 python -m pytest app/tests/unit/test_research_agent_ports.py -v -k model_resolution_seam
 ```
 Expected: FAIL —— `ModuleNotFoundError: No module named 'app.services.research_agent_model_resolution'`。
 
@@ -1030,12 +1030,12 @@ cd backend && wc -l app/services/research_agent_ports.py app/services/research_a
 Expected: `ports.py` ≈ 600（**必须 < 800**），新模块 ≈ 195。
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test TEST_NEO4J_URI=bolt://localhost:7688 python -m pytest app/tests/unit/test_research_agent_ports.py app/tests/unit/test_research_model_selection.py -v
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test TEST_NEO4J_URI=bolt://localhost:7688 python -m pytest app/tests/unit/test_research_agent_ports.py app/tests/unit/test_research_model_selection.py -v
 ```
 Expected: 全 PASS（含 Step 2 的「单一老家」用例；`test_research_model_selection.py` 的 import 已在 Step 5 改指新家，若这里 `ImportError` 说明漏改）。
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test TEST_NEO4J_URI=bolt://localhost:7688 python -m pytest app/tests/integration/test_research_agent_service.py -v
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test TEST_NEO4J_URI=bolt://localhost:7688 python -m pytest app/tests/integration/test_research_agent_service.py -v
 ```
 Expected: 与搬移前**同一套**结果（搬移是行为中性的，出现新红即为搬移错误，须修 import 而不是改逻辑）。
 
@@ -1058,10 +1058,10 @@ git commit -m "refactor(research): 抽出模型解析接缝，ports.py 回到 60
 - [ ] **Step 1: 分进程跑全部研究面测试**（**不许**同进程混跑 unit 与 integration）
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test TEST_NEO4J_URI=bolt://localhost:7688 python -m pytest app/tests/unit/test_research_agent_execution.py app/tests/unit/test_research_agent_ports.py app/tests/unit/test_research_checkpoint_prompt.py app/tests/unit/test_research_event_bus.py app/tests/unit/test_research_finding_aggregator.py app/tests/unit/test_research_hypothesis_adapter.py app/tests/unit/test_research_hypothesis_rewrite.py app/tests/unit/test_research_model_selection.py app/tests/unit/test_research_models.py app/tests/unit/test_research_schema_reflection.py app/tests/unit/test_research_sql_runner.py app/tests/unit/test_seed_menu_research.py app/tests/unit/test_research_replan_count_ssot.py app/tests/unit/test_research_resume_decision.py app/tests/unit/test_report_planner.py app/tests/unit/test_chart_renderer.py app/tests/unit/test_chart_spec_builder.py -v
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test TEST_NEO4J_URI=bolt://localhost:7688 python -m pytest app/tests/unit/test_research_agent_execution.py app/tests/unit/test_research_agent_ports.py app/tests/unit/test_research_checkpoint_prompt.py app/tests/unit/test_research_event_bus.py app/tests/unit/test_research_finding_aggregator.py app/tests/unit/test_research_hypothesis_adapter.py app/tests/unit/test_research_hypothesis_rewrite.py app/tests/unit/test_research_model_selection.py app/tests/unit/test_research_models.py app/tests/unit/test_research_schema_reflection.py app/tests/unit/test_research_sql_runner.py app/tests/unit/test_seed_menu_research.py app/tests/unit/test_research_replan_count_ssot.py app/tests/unit/test_research_resume_decision.py app/tests/unit/test_report_planner.py app/tests/unit/test_chart_renderer.py app/tests/unit/test_chart_spec_builder.py -v
 ```
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test TEST_NEO4J_URI=bolt://localhost:7688 python -m pytest app/tests/integration/test_research_adapters.py app/tests/integration/test_research_agent_service.py app/tests/integration/test_research_api.py app/tests/integration/test_research_hypothesis_rewrite_wiring.py app/tests/integration/test_research_session_service.py app/tests/integration/test_research_sql_runner.py app/tests/integration/test_research_stream.py -v
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test TEST_NEO4J_URI=bolt://localhost:7688 python -m pytest app/tests/integration/test_research_adapters.py app/tests/integration/test_research_agent_service.py app/tests/integration/test_research_api.py app/tests/integration/test_research_hypothesis_rewrite_wiring.py app/tests/integration/test_research_session_service.py app/tests/integration/test_research_sql_runner.py app/tests/integration/test_research_stream.py -v
 ```
 Expected: 与本计划开工前**同一套红/绿**，唯一变化是新增用例全绿、`test_report_planner.py` 的 `1 xfailed` 归零。
 **已知继承债（不是本支引入，必须在报告里点名）**：`test_research_event_bus.py`、`test_research_hypothesis_rewrite_wiring.py`、`test_research_session_service.py` 有 4 处红，其涉及文件在本支 0 次改动，属于 `feat-research-report-analysis` 的旧债（陈旧 frozen code-list / 陈旧 fake double）。判别命令：`git rev-list --count <base>..HEAD -- <file>`。

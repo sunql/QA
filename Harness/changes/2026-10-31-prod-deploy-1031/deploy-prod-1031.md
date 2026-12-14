@@ -95,7 +95,7 @@ Phase 7 验收    见下
 ## 8. 备注
 
 - 本批不带 agent-orchestration worker（生产未启用灰度，与 1030 一致）。
-- 镜像内 `backend/app/tests/**` 含本地测试库口令 `qa_pg_dev_2026`（历史镜像同样存在，
+- 镜像内 `backend/app/tests/**` 含本地测试库口令 `<REDACTED>`（历史镜像同样存在，
   为 dev 凭据、非生产口令），不在本批范围，按安全规则记录一笔。
 - 生产 `term_dictionary` 的 seed 代际与开发库不同（生产 4 行、id 5–8；开发 4 行、id 3–6），
   对比一律按 `term` 名。

@@ -2,7 +2,7 @@
 
 BASE `8055e15`（分支 fix/research-carryover）。本轮 = must-fix (I001) + 4 条补守卫 + 1 条一致性修复。
 所有 pytest 均 `python -m pytest`，unit / integration 分进程，env：
-`TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test`
+`TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test`
 `TEST_NEO4J_URI=bolt://localhost:7688`。
 
 改动文件（5）：

@@ -387,7 +387,7 @@ result = self._intent.classifyResult(dto.question)
 ```bash
 cd backend
 # 定向（解析器 + agent runtime 集成）
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/unit/test_supplier_name_resolver.py \
     app/tests/unit/test_agent_runtime_service.py \
     app/tests/integration/test_agent_runtime_supplier_name.py -v

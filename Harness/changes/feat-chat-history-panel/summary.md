@@ -122,7 +122,7 @@
 ```bash
 # 后端
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5432/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5432/qa_metadata_test \
   uv run pytest app/tests/integration/test_chat_history_api.py app/tests/integration/test_session_api.py -v
 # → 18 passed
 

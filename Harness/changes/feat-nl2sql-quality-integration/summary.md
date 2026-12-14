@@ -127,7 +127,7 @@ evaluated: bool                    # True=已评估, False=未评估
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/unit/test_chat_data_quality_dto.py \
   app/tests/unit/test_get_latest_table_scores.py \
   app/tests/integration/test_chat_data_quality_integration.py -v

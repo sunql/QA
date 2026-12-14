@@ -125,12 +125,12 @@ cd backend
 
 # 无 Alembic 迁移（无新表）；仅需 Neo4j 运行（docker compose qa-neo4j，bolt 7687）
 # 跑过集成测试后必须重跑 seed 恢复业务图：
-TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' \
+TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' \
   .venv/bin/python scripts/seed_graph_relations.py
 # 期望：节点 31，边 47
 
 # 测试
-TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' \
+TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' \
   .venv/bin/pytest app/tests/unit/test_graph_traversal_service.py \
     app/tests/integration/test_graph_traversal_api.py -v
 # 期望：28 passed（Neo4j 可达时）；Neo4j 不可达时集成 10 用例 skip

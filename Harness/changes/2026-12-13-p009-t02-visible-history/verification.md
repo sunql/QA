@@ -1,6 +1,6 @@
 # P0-09 T02 验证记录
 
-测试库：`postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_p009`，
+测试库：`postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_p009`，
 `TEST_NEO4J_URI=bolt://localhost:7688`。每条命令独立进程、串行。
 
 ## 1. 修复前的泄漏路径（如何确认）
@@ -121,3 +121,6 @@ ruff check（本批新增/改动文件） → All checks passed（chat_service.p
   2. 密级清单改**惰性**（只有引用型消息才查 `l3_acl` / `users`）——同时省掉 SQL-only
      历史的无谓查询。
 - 本地复跑：`test_chat_service.py` **164 passed**。
+
+> 🔒 凭据脱敏（2026-12-14 评审要求）：本文档曾含明文测试库连接串；已替换为占位符。
+> 实际口令见本地 `backend/.env`（不入库）。轮换决策见下一批交付清单。

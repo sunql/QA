@@ -58,7 +58,7 @@ AutoComplete 始终返回空；手输 supplier_key 后端 404
 - `sync_entity_mapping_from_thbi.py:225-249` 改为按 `(is_default=true, is_active=true)`
   查询，name 仅入断言日志
 - `_fetchSupplierCodes` / `_fetchMaterialCodes` 全部 `r.get("xxx")` 改小写
-- 同步运行命令：`QUERY_TIMEOUT_SECONDS=600 docker exec -e DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@postgres:5432/qa_metadata' qa-backend python scripts/sync_entity_mapping_from_thbi.py`
+- 同步运行命令：`QUERY_TIMEOUT_SECONDS=600 docker exec -e DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@postgres:5432/qa_metadata' qa-backend python scripts/sync_entity_mapping_from_thbi.py`
 - 容器内仅 cp 单文件 `docker cp .../sync_entity_mapping_from_thbi.py qa-backend:/app/scripts/`（脚本独立于 uvicorn 进程，无需重启）
 
 ## 6. 测试
@@ -79,7 +79,7 @@ AutoComplete 始终返回空；手输 supplier_key 后端 404
 
 ```bash
 # dry-run（修后）
-$ docker exec -e DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@postgres:5432/qa_metadata' \
+$ docker exec -e DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@postgres:5432/qa_metadata' \
     -e QUERY_TIMEOUT_SECONDS=600 \
     qa-backend python scripts/sync_entity_mapping_from_thbi.py --dry-run
 [sync] 使用默认活跃数据源: name='THBI Oracle' id=1 host=192.168.205.70

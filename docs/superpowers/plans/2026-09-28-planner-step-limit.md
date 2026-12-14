@@ -95,7 +95,7 @@ def test_system_prompt_does_not_cap_step_count() -> None:
 
 ```bash
 cd backend
-TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5435/qa_metadata_test' \
+TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5435/qa_metadata_test' \
   uv run pytest app/tests/unit/test_step_query_planner.py -q
 ```
 
@@ -164,7 +164,7 @@ from app.domain.multi_step_plan import (
 
 ```bash
 cd backend
-TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5435/qa_metadata_test' \
+TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5435/qa_metadata_test' \
   uv run pytest app/tests/unit/test_step_query_planner.py -q
 ```
 
@@ -289,7 +289,7 @@ class TestOversizedPlanRejected:
 
 ```bash
 cd backend
-TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5435/qa_metadata_test' \
+TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5435/qa_metadata_test' \
   uv run pytest app/tests/integration/test_chat_multi_step.py::TestOversizedPlanRejected -q
 ```
 
@@ -405,7 +405,7 @@ from app.services.messages_zh import (
 
 ```bash
 cd backend
-TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5435/qa_metadata_test' \
+TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5435/qa_metadata_test' \
   uv run pytest app/tests/integration/test_chat_multi_step.py -q
 ```
 
@@ -463,7 +463,7 @@ git commit -m "feat(planner): 拆步超限在执行缝拒收并给出拆解提�
 
 ```bash
 cd backend
-TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5435/qa_metadata_test' \
+TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5435/qa_metadata_test' \
   uv run pytest app/tests/integration/test_chat_multi_step.py::TestOversizedPlanRejected::test_streaming_oversized_yields_hint_without_step_events -q
 ```
 
@@ -511,7 +511,7 @@ TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5435/qa
 
 ```bash
 cd backend
-TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5435/qa_metadata_test' \
+TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5435/qa_metadata_test' \
   uv run pytest app/tests/integration/test_chat_multi_step.py -q
 ```
 
@@ -540,13 +540,13 @@ git commit -m "feat(planner): 流式路径同口径拒收超限拆步"
 
 ```bash
 cd backend
-COVERAGE_FILE=/tmp/.cov_a6 TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5435/qa_metadata_test' \
+COVERAGE_FILE=/tmp/.cov_a6 TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5435/qa_metadata_test' \
   uv run pytest app/tests/unit -q --cov=app --cov-report=term-missing
 ```
 
 ```bash
 cd backend
-COVERAGE_FILE=/tmp/.cov_a6 TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5435/qa_metadata_test' \
+COVERAGE_FILE=/tmp/.cov_a6 TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5435/qa_metadata_test' \
   uv run pytest app/tests/integration -q --cov=app --cov-append --cov-report=term-missing
 ```
 

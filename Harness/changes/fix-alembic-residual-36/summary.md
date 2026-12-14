@@ -154,7 +154,7 @@ ORM 改用仓库既有惯例 `sa_text("col DESC")`（样板：
 ### 4.3 定向测试
 
 ```
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test \
 python3 -m pytest app/tests/unit/test_orm_check_constraints.py \
   app/tests/unit/test_orm_schema_ssot.py \
   app/tests/unit/test_orm_expression_indexes.py -q

@@ -65,7 +65,7 @@
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/unit/test_graph_traversal_service.py \
     app/tests/integration/test_graph_traversal_api.py \
     app/tests/integration/test_agent_runtime_api.py -v

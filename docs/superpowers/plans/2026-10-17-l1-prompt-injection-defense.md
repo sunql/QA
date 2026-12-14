@@ -6,7 +6,7 @@
 
 **Architecture:** 新增 `app/security/prompt_sanitizer.py`（单文件 ~150 行），暴露 `sanitizeForLlmPrompt` / `wrapUntrusted` / `SECURITY_PREAMBLE_EN` / `SECURITY_PREAMBLE_ZH` 四个公开符号。所有 LLM 入口的"用户控制文本" / "系统控制但含 user data" 段统一走这两个函数。`system prompt` 第一段统一注入 `SECURITY_PREAMBLE_EN + _ZH`。`neutralizeFence` 与 `_sanitizeContext` 公开 API 不破。
 
-**Tech Stack:** Python 3.11、pytest + pytest-asyncio（已有）、无新依赖。Test DB: `postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test_solo`，Neo4j: `bolt://localhost:7688`。
+**Tech Stack:** Python 3.11、pytest + pytest-asyncio（已有）、无新依赖。Test DB: `postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test_solo`，Neo4j: `bolt://localhost:7688`。
 
 ## Global Constraints
 
@@ -19,7 +19,7 @@
 7. **公开 API 不破** — `_sanitizeContext` / `neutralizeFence` 签名保留；旧 `StepQueryPlanner._sanitize` 标 DEPRECATED 不删
 8. **国际化** — system prompt guard 段中英双语
 9. **DB 改动** — 无（无需 migration）
-10. **测试 DB** — `TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test_solo`；Neo4j `TEST_NEO4J_URI=bolt://localhost:7688`
+10. **测试 DB** — `TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test_solo`；Neo4j `TEST_NEO4J_URI=bolt://localhost:7688`
 11. **不覆盖 SQL Guard / Tool 白名单 / XSS / ACL** — 各自有 spec
 
 ---
@@ -202,7 +202,7 @@ def test_wrap_untrusted_only_accepts_predefined_labels() -> None:
 
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test_solo \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test_solo \
 TEST_NEO4J_URI=bolt://localhost:7688 \
 AUTH_MODE=stub AUTH_STUB_ENABLED=1 \
 python -m pytest app/security/test_prompt_sanitizer.py -v
@@ -326,7 +326,7 @@ def renderSecurityPreamble() -> str:
 
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test_solo \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test_solo \
 TEST_NEO4J_URI=bolt://localhost:7688 \
 AUTH_MODE=stub AUTH_STUB_ENABLED=1 \
 python -m pytest app/security/test_prompt_sanitizer.py -v
@@ -338,7 +338,7 @@ python -m pytest app/security/test_prompt_sanitizer.py -v
 
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test_solo \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test_solo \
 TEST_NEO4J_URI=bolt://localhost:7688 \
 AUTH_MODE=stub AUTH_STUB_ENABLED=1 \
 python -m pytest app/security/test_prompt_sanitizer.py --cov=app.security.prompt_sanitizer --cov-report=term-missing
@@ -451,7 +451,7 @@ def test_wiki_rules_block_closing_tag_neutralized() -> None:
 
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test_solo \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test_solo \
 TEST_NEO4J_URI=bolt://localhost:7688 \
 AUTH_MODE=stub AUTH_STUB_ENABLED=1 \
 python -m pytest app/tests/prompts/test_nl2sql_plan_prompt_security.py -v
@@ -514,7 +514,7 @@ from app.security.prompt_sanitizer import UntrustedLabel, renderSecurityPreamble
 
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test_solo \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test_solo \
 TEST_NEO4J_URI=bolt://localhost:7688 \
 AUTH_MODE=stub AUTH_STUB_ENABLED=1 \
 python -m pytest app/tests/prompts/test_nl2sql_plan_prompt_security.py -v
@@ -526,7 +526,7 @@ python -m pytest app/tests/prompts/test_nl2sql_plan_prompt_security.py -v
 
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test_solo \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test_solo \
 TEST_NEO4J_URI=bolt://localhost:7688 \
 AUTH_MODE=stub AUTH_STUB_ENABLED=1 \
 python -m pytest app/tests/prompts/test_nl2sql_prompts.py app/tests/prompts/test_nl2sql_plan_generation.py -v
@@ -632,7 +632,7 @@ def test_double_quote_escaped() -> None:
 
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test_solo \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test_solo \
 TEST_NEO4J_URI=bolt://localhost:7688 \
 AUTH_MODE=stub AUTH_STUB_ENABLED=1 \
 python -m pytest app/tests/unit/test_answer_prompt_security.py -v
@@ -704,7 +704,7 @@ def _buildAnswerPrompt(...) -> str:
 
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test_solo \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test_solo \
 TEST_NEO4J_URI=bolt://localhost:7688 \
 AUTH_MODE=stub AUTH_STUB_ENABLED=1 \
 python -m pytest app/tests/unit/test_answer_prompt_security.py -v
@@ -716,7 +716,7 @@ python -m pytest app/tests/unit/test_answer_prompt_security.py -v
 
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test_solo \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test_solo \
 TEST_NEO4J_URI=bolt://localhost:7688 \
 AUTH_MODE=stub AUTH_STUB_ENABLED=1 \
 python -m pytest app/tests/integration/test_chat_api.py app/tests/integration/test_chat_stream.py -v
@@ -788,7 +788,7 @@ def test_l4_system_prompt_guard_first() -> None:
 
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test_solo \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test_solo \
 TEST_NEO4J_URI=bolt://localhost:7688 \
 AUTH_MODE=stub AUTH_STUB_ENABLED=1 \
 python -m pytest app/tests/unit/test_l4_agent_security.py -v
@@ -833,7 +833,7 @@ _L4_SYSTEM_PROMPT = f"""{renderSecurityPreamble()}
 
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test_solo \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test_solo \
 TEST_NEO4J_URI=bolt://localhost:7688 \
 AUTH_MODE=stub AUTH_STUB_ENABLED=1 \
 python -m pytest app/tests/unit/test_l4_agent_security.py -v
@@ -845,7 +845,7 @@ python -m pytest app/tests/unit/test_l4_agent_security.py -v
 
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test_solo \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test_solo \
 TEST_NEO4J_URI=bolt://localhost:7688 \
 AUTH_MODE=stub AUTH_STUB_ENABLED=1 \
 python -m pytest app/tests/integration/test_chat_agent_run.py app/tests/integration/test_chat_agent_run_audit.py -v
@@ -929,7 +929,7 @@ def test_step_query_planner_sanitize_deprecated() -> None:
 
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test_solo \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test_solo \
 TEST_NEO4J_URI=bolt://localhost:7688 \
 AUTH_MODE=stub AUTH_STUB_ENABLED=1 \
 python -m pytest app/tests/unit/test_multistep_security.py -v
@@ -963,7 +963,7 @@ def _sanitize(self, text: str) -> str:
 
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test_solo \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test_solo \
 TEST_NEO4J_URI=bolt://localhost:7688 \
 AUTH_MODE=stub AUTH_STUB_ENABLED=1 \
 python -m pytest app/tests/unit/test_multistep_security.py -v
@@ -975,7 +975,7 @@ python -m pytest app/tests/unit/test_multistep_security.py -v
 
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test_solo \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test_solo \
 TEST_NEO4J_URI=bolt://localhost:7688 \
 AUTH_MODE=stub AUTH_STUB_ENABLED=1 \
 python -m pytest app/tests/integration/test_chat_multi_step.py -v
@@ -1072,7 +1072,7 @@ def test_hypothesis_system_prompt_has_guard() -> None:
 
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test_solo \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test_solo \
 TEST_NEO4J_URI=bolt://localhost:7688 \
 AUTH_MODE=stub AUTH_STUB_ENABLED=1 \
 python -m pytest app/tests/unit/test_hypothesis_security.py -v
@@ -1117,7 +1117,7 @@ def buildHypothesisMessages(question, dataSummary, drivers) -> list[dict]:
 
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test_solo \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test_solo \
 TEST_NEO4J_URI=bolt://localhost:7688 \
 AUTH_MODE=stub AUTH_STUB_ENABLED=1 \
 python -m pytest app/tests/unit/test_hypothesis_security.py -v
@@ -1129,7 +1129,7 @@ python -m pytest app/tests/unit/test_hypothesis_security.py -v
 
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test_solo \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test_solo \
 TEST_NEO4J_URI=bolt://localhost:7688 \
 AUTH_MODE=stub AUTH_STUB_ENABLED=1 \
 python -m pytest app/tests/integration/test_chat_hypothesis.py -v
@@ -1219,7 +1219,7 @@ def test_wiki_qa_system_prompt_has_guard() -> None:
 
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test_solo \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test_solo \
 TEST_NEO4J_URI=bolt://localhost:7688 \
 AUTH_MODE=stub AUTH_STUB_ENABLED=1 \
 python -m pytest app/tests/unit/test_wiki_qa_security.py -v
@@ -1265,7 +1265,7 @@ def _buildWikiQaUserPrompt(*, question: str, history: str, chunks_json: str) -> 
 
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test_solo \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test_solo \
 TEST_NEO4J_URI=bolt://localhost:7688 \
 AUTH_MODE=stub AUTH_STUB_ENABLED=1 \
 python -m pytest app/tests/unit/test_wiki_qa_security.py -v
@@ -1277,7 +1277,7 @@ python -m pytest app/tests/unit/test_wiki_qa_security.py -v
 
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test_solo \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test_solo \
 TEST_NEO4J_URI=bolt://localhost:7688 \
 AUTH_MODE=stub AUTH_STUB_ENABLED=1 \
 python -m pytest app/tests/integration/test_wiki_qa_service.py -v
@@ -1541,7 +1541,7 @@ class TestPromptInjectionDefense:
 
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test_solo \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test_solo \
 TEST_NEO4J_URI=bolt://localhost:7688 \
 AUTH_MODE=stub AUTH_STUB_ENABLED=1 \
 python -m pytest app/tests/integration/test_prompt_injection_defense.py -v
@@ -1553,7 +1553,7 @@ python -m pytest app/tests/integration/test_prompt_injection_defense.py -v
 
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test_solo \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test_solo \
 TEST_NEO4J_URI=bolt://localhost:7688 \
 AUTH_MODE=stub AUTH_STUB_ENABLED=1 \
 python -m pytest app/tests/integration/test_prompt_injection_defense.py \

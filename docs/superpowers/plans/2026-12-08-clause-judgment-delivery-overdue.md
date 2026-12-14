@@ -36,7 +36,7 @@
 
 ```bash
 # 后端测试库（真实 PG，qa-pg-a1:5434，库名必须 qa_metadata_test*）
-export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test_clausejudgment'
+export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test_clausejudgment'
 export TEST_NEO4J_URI='bolt://127.0.0.1:7688'
 export TEST_NEO4J_PASSWORD='qa_neo4j_dev_2026'
 cd backend && uv run pytest app/tests/unit/test_x.py -q
@@ -323,7 +323,7 @@ JUDGMENT_TARGET_TYPE_CHECK = (
 
 ```bash
 cd backend
-export DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test_clausejudgment'
+export DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test_clausejudgment'
 uv run alembic upgrade head
 uv run pytest app/tests/integration/test_clause_judgment_table.py -q
 uv run alemic check        # 迁移 ⇄ ORM 无漂移
@@ -1661,7 +1661,7 @@ git commit -m "feat: 口径偏差筛选 + 采购 Copilot 卡偏差提示"
 
 ```bash
 cd backend
-export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test_clausejudgment'
+export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test_clausejudgment'
 uv run pytest app/tests/integration/test_wiki_link_admin_api.py \
                app/tests/integration/test_contract_clause_api.py \
                app/tests/unit/test_clause_judgment_prompt.py \

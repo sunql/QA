@@ -14,7 +14,7 @@
 - File size: ≤ 800 lines, functions ≤ 50 lines, nesting ≤ 4 levels
 - Immutability: create new objects, never mutate
 - Commit format: `<type>: <description>`, NO `Co-Authored-By:` trailer
-- Test DB: `postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test` (port 5433, NOT 5432)
+- Test DB: `postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test` (port 5433, NOT 5432)
 - Backend testing: real PostgreSQL only (NO sqlite)
 - Coverage gate: `pytest app/tests/ --cov=app --cov-fail-under=80`
 - TDD: write failing test first, run, implement minimal, run, commit
@@ -119,7 +119,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 @pytest.mark.asyncio
 async def test_business_object_table_exists_with_constraints():
     engine = create_async_engine(
-        "postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test"
+        "postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test"
     )
     async with engine.connect() as conn:
         rows = await conn.execute(text("""
@@ -172,7 +172,7 @@ async def test_business_object_table_exists_with_constraints():
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/integration/test_business_object_migration.py -v
 ```
 Expected: FAIL with `relation "business_object" does not exist`
@@ -275,7 +275,7 @@ class BusinessObject(Base, TimestampMixin):
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/integration/test_business_object_migration.py -v
 ```
 Expected: PASS
@@ -283,7 +283,7 @@ Expected: PASS
 - [ ] **Step 6: Run full regression to confirm no breakage**
 
 ```bash
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/ --cov=app --cov-fail-under=80 -q
 ```
 Expected: All previous tests PASS (migration is linear additive; 0038 → 0037 head)
@@ -321,7 +321,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 @pytest.mark.asyncio
 async def test_incoming_inspection_class_inserted():
     engine = create_async_engine(
-        "postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test"
+        "postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test"
     )
     async with engine.connect() as conn:
         row = (await conn.execute(text("""
@@ -340,7 +340,7 @@ async def test_incoming_inspection_class_inserted():
 async def test_incoming_inspection_is_idempotent():
     """重复运行 0039 不会重复插入（前置检查覆盖）。"""
     engine = create_async_engine(
-        "postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test"
+        "postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test"
     )
     async with engine.connect() as conn:
         rows = (await conn.execute(text("""
@@ -353,7 +353,7 @@ async def test_incoming_inspection_is_idempotent():
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/integration/test_incoming_inspection_class.py -v
 ```
 Expected: FAIL with 0 rows
@@ -406,7 +406,7 @@ def downgrade() -> None:
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/integration/test_incoming_inspection_class.py -v
 ```
 Expected: 2 PASS
@@ -490,7 +490,7 @@ async def test_graph_labels_resolve_to_class_names(db_session):
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/integration/test_seed_business_objects.py -v
 ```
 Expected: ImportError or AttributeError
@@ -629,7 +629,7 @@ __all__ = ["seedBusinessObjects"]
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/integration/test_seed_business_objects.py -v
 ```
 Expected: 4 PASS
@@ -1225,11 +1225,7 @@ from httpx import AsyncClient
 @pytest.fixture
 async def client() -> AsyncClient:
     from app.main import app
-    async with AsyncClient(app=app, base_url="http://test") as c:
-        yield c
-
-
-@pytest.mark.asyncio
+    async with AsyncClient(app=app, base_url="http://test") as c:<REDACTED>@pytest.mark.asyncio
 async def test_list_empty(client: AsyncClient) -> None:
     resp = await client.get("/api/v1/business-objects")
     assert resp.status_code == 200
@@ -1312,7 +1308,7 @@ async def test_delete_returns_204(client: AsyncClient) -> None:
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/integration/test_business_object_api.py -v
 ```
 Expected: 404 (router not mounted)
@@ -1434,7 +1430,7 @@ test_app.include_router(
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/integration/test_business_object_api.py -v
 ```
 Expected: 7 PASS
@@ -1442,7 +1438,7 @@ Expected: 7 PASS
 - [ ] **Step 7: Run full regression**
 
 ```bash
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/ --cov=app --cov-fail-under=80 -q
 ```
 Expected: All PASS (EntityType 还没改，先全绿)
@@ -1519,7 +1515,7 @@ Expected: `ModuleError: cannot import name 'EntityType'`
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/unit/test_business_object_schemas.py app/tests/integration/test_business_object_api.py -v
 ```
 
@@ -1603,7 +1599,7 @@ from app.domain.enums import BusinessObjectCode, DocumentStatus
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/integration/test_supplier_360_api.py \
                 app/tests/integration/test_supplier_name_resolution.py \
                 app/tests/integration/test_document_entity_relation.py -v
@@ -1674,7 +1670,7 @@ query param 类型同步 1 处。
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/ --cov=app --cov-fail-under=80 -q
 ```
 
@@ -1719,11 +1715,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 @pytest.fixture
 async def client() -> AsyncClient:
     from app.main import app
-    async with AsyncClient(app=app, base_url="http://test") as c:
-        yield c
-
-
-@pytest.mark.asyncio
+    async with AsyncClient(app=app, base_url="http://test") as c:<REDACTED>@pytest.mark.asyncio
 async def test_entity_mapping_invalid_entity_type_rejected_by_fk(client: AsyncClient) -> None:
     resp = await client.post(
         "/api/v1/entity-mappings",
@@ -1772,7 +1764,7 @@ async def test_document_entity_relation_invalid_entity_type_rejected(client: Asy
 async def test_db_fk_constraint_exists() -> None:
     """三表 entity_type 列上有 FK 指向 business_object.code."""
     engine = create_async_engine(
-        "postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test"
+        "postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test"
     )
     async with engine.connect() as conn:
         for table in ("entity_mapping", "feature_definition", "document_entity_relation"):
@@ -1790,7 +1782,7 @@ async def test_db_fk_constraint_exists() -> None:
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/integration/test_business_object_entity_type_fk.py -v
 ```
 Expected: 1st three PASS (Pydantic 字面量已拒), 4th FAIL (无 FK 约束)
@@ -1888,7 +1880,7 @@ entity_type: Mapped[str] = mapped_column(
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/integration/test_business_object_entity_type_fk.py -v
 ```
 Expected: 4 PASS
@@ -1896,7 +1888,7 @@ Expected: 4 PASS
 - [ ] **Step 6: Run full regression**
 
 ```bash
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/ --cov=app --cov-fail-under=80 -q
 ```
 Expected: All PASS (FK 是 additive，存量行全部合法)
@@ -2014,7 +2006,7 @@ async def test_unique_index_still_present(db_session) -> None:
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/integration/test_doc_rel_entity_key_migration.py -v
 ```
 Expected: 1st FAIL (列型还是 BIGINT)
@@ -2135,7 +2127,7 @@ entity_key: str | None = Query(default=None, alias="entityKey", min_length=1, ma
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/integration/test_doc_rel_entity_key_migration.py \
                 app/tests/integration/test_document_entity_relation.py -v
 ```
@@ -2144,7 +2136,7 @@ Expected: All PASS
 - [ ] **Step 9: Run full regression**
 
 ```bash
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/ --cov=app --cov-fail-under=80 -q
 ```
 Expected: All PASS
@@ -3008,7 +3000,7 @@ git commit -m "feat(business-object): rename_neo4j_labels.py (one-shot)"
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/ --cov=app --cov-fail-under=80 -q
 ```
 Expected: All PASS; coverage ≥ 80% (基线 93.21% 不退步)

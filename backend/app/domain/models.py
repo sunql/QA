@@ -1372,6 +1372,22 @@ class SessionMessage(Base, TimestampMixin):
         JSON().with_variant(postgresql.JSONB(), "postgresql"),
         nullable=True,
     )
+    # ===== 依赖快照（P1-03.T01，0209）：执行时的权限判定指纹 =====
+    # 三个列**全部可空**：NULL = 未知（存量行 / 无身份路径 / 闲聊等无 SQL 执行的
+    # 回答）⇒ 消费侧按「无法判定 J03」处理。写入点唯一：执行守卫 asset 模式判定
+    # 通过处经 ContextVar 传递，`chat_context._storeSessionMessages` 落库。
+    # fingerprint 口径见 `data_permission_contract.computePolicyVersion`
+    # （数据源 + 资产集合 + 行/列/脱敏策略的 SHA-256[:16]）；policy_version 是
+    # P0-07 的单调计数（`permission_policy_version`），两者**分开保存**——
+    # 版本变化 ⇒ 重算当前指纹再比对，旧指纹不作为放行凭证（任务书 §3.1）。
+    policy_fingerprint: Mapped[str | None] = mapped_column(
+        String(64), nullable=True
+    )
+    policy_version: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    policy_assets: Mapped[list[str] | None] = mapped_column(
+        JSON().with_variant(postgresql.JSONB(), "postgresql"),
+        nullable=True,
+    )
 
     __table_args__ = (
         Index("idx_session_msg_time", "session_id", "created_time"),

@@ -145,7 +145,7 @@
 
 ```bash
 cd backend && PYTHONPATH=$PWD \
-  DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' \
+  DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' \
   <main>/backend/.venv/bin/python scripts/wiki_dedup_realdata.py
 ```
 

@@ -195,8 +195,8 @@ docker compose -f docker/docker-compose.yml up -d postgres
 
 # 3. 迁移（prod + test 都跑；幂等）
 cd backend
-DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata' python -m alembic upgrade head
-DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' python -m alembic upgrade head
+DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata' python -m alembic upgrade head
+DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' python -m alembic upgrade head
 
 # 4. 重建后端镜像（config.py 默认变了）
 docker compose -f docker/docker-compose.yml up -d --build backend

@@ -17,7 +17,7 @@
 - **本地 Milvus(19530)/Neo4j(7687) 测试禁跑**（是生产）：所有涉及向量/图的测试用 fake double / monkeypatch；真 PG 集成测试连 `TEST_DATABASE_URL`。
 - **测试环境变量**（跑 pytest 前必须 export）：
   ```bash
-  export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test'
+  export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test'
   export TEST_NEO4J_URI='bolt://127.0.0.1:7688'
   export TEST_NEO4J_PASSWORD='qa_neo4j_dev_2026'
   ```
@@ -560,7 +560,7 @@ def test_constants() -> None:
 - [ ] **Step 2: 跑 RED**
 ```bash
 cd <worktree>/backend
-export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test'
+export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test'
 pytest app/tests/unit/test_kpi_vector_graph_sync.py -q
 ```
 预期：FAIL（ModuleNotFoundError: kpi_vector_graph_sync）。
@@ -895,7 +895,7 @@ async def test_vector_sync_published_then_draft(
 - [ ] **Step 6: 跑集成 GREEN**
 ```bash
 cd <worktree>/backend
-export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test'
+export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test'
 export TEST_NEO4J_URI='bolt://127.0.0.1:7688'
 export TEST_NEO4J_PASSWORD='qa_neo4j_dev_2026'
 pytest app/tests/integration/test_kpi_graph_sync_integration.py -q
@@ -1038,7 +1038,7 @@ async def test_match_vector_row_true(monkeypatch: pytest.MonkeyPatch) -> None:
 - [ ] **Step 2: 跑 RED**
 ```bash
 cd <worktree>/backend
-export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test'
+export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test'
 pytest app/tests/unit/test_kpi_sync_switches.py -q
 ```
 预期：全部 FAIL（AttributeError: 无 isKpiSyncEnabled / isKpiMatchVectorEnabled）。
@@ -1347,7 +1347,7 @@ async def test_backfill_registers_and_is_idempotent(seedKpis, integrationDbSessi
 - [ ] **Step 2: 跑 RED**
 ```bash
 cd <worktree>/backend
-export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test'
+export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test'
 export TEST_NEO4J_URI='bolt://127.0.0.1:7688'
 export TEST_NEO4J_PASSWORD='qa_neo4j_dev_2026'
 pytest app/tests/integration/test_backfill_kpi_id_mapping.py -q
@@ -1466,7 +1466,7 @@ if __name__ == "__main__":
 - [ ] **Step 5: dry-run 冒烟（只读 dev 5433 不写库；如环境未起则跳过并记录）**
 ```bash
 cd <worktree>/backend
-DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5433/qa_metadata' \
+DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5433/qa_metadata' \
   uv run python scripts/backfill_kpi_id_mapping.py --dry-run
 ```
 预期：打印 12 条左右存量 KPI 的「将注册」行，无写操作。
@@ -1681,7 +1681,7 @@ async def test_sync_missing_graph_covers_metric_and_kpi(
 - [ ] **Step 2: 跑 RED**
 ```bash
 cd <worktree>/backend
-export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test'
+export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test'
 export TEST_NEO4J_URI='bolt://127.0.0.1:7688'
 export TEST_NEO4J_PASSWORD='qa_neo4j_dev_2026'
 pytest app/tests/integration/test_kpi_reconcile_graph.py -q
@@ -2855,7 +2855,7 @@ git commit -m "feat: KPI 目录页 admin 同步入口（页头全量对账 + 行
 - [ ] **Step 1: 后端定向回归（真 PG 5434 + 环境变量 export 同前；只跑定向，禁全量）**
 ```bash
 cd <worktree>/backend
-export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test'
+export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test'
 export TEST_NEO4J_URI='bolt://127.0.0.1:7688'
 export TEST_NEO4J_PASSWORD='qa_neo4j_dev_2026'
 

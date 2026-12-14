@@ -111,7 +111,7 @@
 命令（真实 PG 5433 / `qa_metadata_test` + 真实执行漏斗 + 真实 HTTP）：
 
 ```
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
 TEST_NEO4J_URI=bolt://localhost:7688 \
   backend/.venv/bin/python -m pytest app/tests/integration/test_table_acl_end_to_end.py -q
 ```

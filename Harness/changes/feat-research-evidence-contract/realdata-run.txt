@@ -1,5 +1,5 @@
 === 真实数据验证 2026-10-13T02:37:40Z · git HEAD 17cd1f0 ===
-命令：DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test' .venv/bin/python -m scripts.research_evidence_realdata
+命令：DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test' .venv/bin/python -m scripts.research_evidence_realdata
 退出码：0    stderr：（空）
 
 [guard] 目标库 = qa_metadata_test @ localhost:5434（测试库，写库闸放行）

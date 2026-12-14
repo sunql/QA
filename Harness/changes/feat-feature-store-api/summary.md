@@ -124,7 +124,7 @@ B019 的 SUPPLIER_OTD_3M（供应商3月准时交付率）为 0.80%（...）
 
 ```bash
 cd backend
-DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata \
+DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata \
   .venv/bin/alembic upgrade head   # 无新迁移，确认 0027 仍是 head
 curl "localhost:8000/api/v1/features/SUPPLIER_OTD_3M/values?entity_keys=Q630" # 期望 200 + 值
 # chat 冒烟：问「供应商 Q630 的 3 月准时交付率」-> 响应含特征值而非实时 SQL 执行

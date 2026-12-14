@@ -62,6 +62,8 @@ EXIT_REFUSED = 3
 STATUS_OK = "ok"
 STATUS_NULL = "null_identity"
 STATUS_INVALID = "invalid_user"
+#: 来源冲突：调度已绑定有效 user_id，但 agent.owner 恰好也是另一个 enabled 用户名
+STATUS_CONFLICT = "source_conflict"
 
 
 def _loadLocalEnv() -> None:
@@ -128,9 +130,32 @@ class AuditReport:
         return sum(1 for row in self.rows if row.status == STATUS_INVALID)
 
     @property
+    def conflictCount(self) -> int:
+        return sum(1 for row in self.rows if row.status == STATUS_CONFLICT)
+
+    @property
     def pendingCount(self) -> int:
         """需补录的总数（空值 + 失效）—— 放行门槛：必须为 0。"""
         return self.nullCount + self.invalidCount
+
+    def countsByActive(self) -> dict[str, dict[str, int]]:
+        """按启用状态分组统计（有效/缺失/停用/来源冲突/待补录）。"""
+        out: dict[str, dict[str, int]] = {}
+        for key, flag in (("active", True), ("inactive", False)):
+            subset = [row for row in self.rows if row.isActive is flag]
+            nullCount = sum(1 for row in subset if row.status == STATUS_NULL)
+            invalidCount = sum(1 for row in subset if row.status == STATUS_INVALID)
+            out[key] = {
+                "total": len(subset),
+                "ok": sum(1 for row in subset if row.status == STATUS_OK),
+                "nullIdentity": nullCount,
+                "invalidUser": invalidCount,
+                "sourceConflict": sum(
+                    1 for row in subset if row.status == STATUS_CONFLICT
+                ),
+                "pending": nullCount + invalidCount,
+            }
+        return out
 
 
 async def _audit(session) -> AuditReport:
@@ -149,28 +174,29 @@ async def _audit(session) -> AuditReport:
         )
         .all()
     )
-    enabledUsers = {
-        userId
-        for (userId,) in (
-            await session.execute(select(User.id).where(User.enabled.is_(True)))
-        )
-        .all()
-    }
-    allUserIds = {
-        userId
-        for (userId,) in (await session.execute(select(User.id))).all()
+    userRows = (
+        await session.execute(select(User.id, User.username, User.enabled))
+    ).all()
+    enabledUsers = {userId for userId, _username, enabled in userRows if enabled}
+    allUserIds = {userId for userId, _username, _enabled in userRows}
+    enabledIdByUsername = {
+        username: userId
+        for userId, username, enabled in userRows
+        if enabled and username
     }
 
     results: list[ScheduleRow] = []
     for schedule, agentCode, owner in rows:
         if schedule.user_id is None:
             status = STATUS_NULL
-        elif schedule.user_id not in allUserIds:
-            status = STATUS_INVALID
-        elif schedule.user_id not in enabledUsers:
+        elif schedule.user_id not in allUserIds or schedule.user_id not in enabledUsers:
             status = STATUS_INVALID
         else:
-            status = STATUS_OK
+            ownerUserId = enabledIdByUsername.get((owner or "").strip())
+            if ownerUserId is not None and ownerUserId != schedule.user_id:
+                status = STATUS_CONFLICT
+            else:
+                status = STATUS_OK
         results.append(
             ScheduleRow(
                 scheduleId=schedule.id,
@@ -195,7 +221,7 @@ async def _applyBackfill(session, report: AuditReport) -> dict[str, int]:
     """
     from sqlalchemy import select
 
-    from app.domain.models import AgentDefinition, AgentSchedule, User
+    from app.domain.models import AgentSchedule, User
 
     updated = 0
     unresolved = 0
@@ -254,7 +280,9 @@ async def _run(args: argparse.Namespace) -> int:
             "ok": report.okCount,
             "nullIdentity": report.nullCount,
             "invalidUser": report.invalidCount,
+            "sourceConflict": report.conflictCount,
             "pending": report.pendingCount,
+            "byActive": report.countsByActive(),
         }
         if args.command == "apply":
             counts = await _applyBackfill(session, report)

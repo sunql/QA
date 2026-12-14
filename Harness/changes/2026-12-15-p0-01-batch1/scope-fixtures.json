@@ -1,0 +1,104 @@
+{
+  "contract": "p0-01-scope-v1",
+  "description": "P0-01 T03 目录可见范围契约夹具：全权(6) / 两对象(2) / 无权(0)。对象到数据资产的映射由“头类 sourceTable → 完整资产键”给出；附属域只表归属，不自动授权；未绑类对象仅维护可见、不可查询。",
+  "datasource": {
+    "alias": "fixture-thbi",
+    "type": "oracle",
+    "database": "THBI",
+    "note": "资产键字符串不含 datasourceId（由授权行 datasource_id 列承担），用于夹具比对"
+  },
+  "objects": [
+    {
+      "code": "PO",
+      "name": "采购订单",
+      "primaryDomainId": "PROCUREMENT",
+      "attachedDomainIds": [],
+      "headerClass": "PurchaseOrder",
+      "sourceTable": "PURCHASE.PURCHASE_ORDER",
+      "assetKeys": ["v1:UNKNOWN:THBI:PURCHASE:PURCHASE_ORDER"]
+    },
+    {
+      "code": "PO_LINE",
+      "name": "采购订单明细",
+      "primaryDomainId": "PROCUREMENT",
+      "attachedDomainIds": [],
+      "headerClass": "PurchaseOrderLine",
+      "sourceTable": "PURCHASE.PURCHASE_ORDER_LINES",
+      "assetKeys": ["v1:UNKNOWN:THBI:PURCHASE:PURCHASE_ORDER_LINES"]
+    },
+    {
+      "code": "MATERIAL",
+      "name": "物料",
+      "primaryDomainId": "PROCUREMENT",
+      "attachedDomainIds": [],
+      "headerClass": "ItemMaster",
+      "sourceTable": "PURCHASE.ITEM_MASTER",
+      "assetKeys": ["v1:UNKNOWN:THBI:PURCHASE:ITEM_MASTER"]
+    },
+    {
+      "code": "GR",
+      "name": "到货",
+      "primaryDomainId": "PROCUREMENT",
+      "attachedDomainIds": [],
+      "headerClass": "Receipt",
+      "sourceTable": "PURCHASE.GOODS_RECEIPT",
+      "assetKeys": ["v1:UNKNOWN:THBI:PURCHASE:GOODS_RECEIPT"]
+    },
+    {
+      "code": "SUPPLIER",
+      "name": "供应商",
+      "primaryDomainId": "PROCUREMENT",
+      "attachedDomainIds": ["QUALITY"],
+      "headerClass": "Supplier",
+      "sourceTable": "PURCHASE.SUPPLIER",
+      "assetKeys": ["v1:UNKNOWN:THBI:PURCHASE:SUPPLIER"],
+      "note": "附属域 QUALITY 只表归属；未授权 SUPPLIER 资产时不可见（不能借域扩权）"
+    },
+    {
+      "code": "NCR",
+      "name": "质量异常",
+      "primaryDomainId": "QUALITY",
+      "attachedDomainIds": [],
+      "headerClass": null,
+      "sourceTable": null,
+      "assetKeys": [],
+      "maintenanceOnly": true,
+      "note": "无头类（未绑类）：不可查询；具备维护权限的主体可在目录看到并维护"
+    }
+  ],
+  "scopes": {
+    "full": {
+      "roles": ["admin"],
+      "fullAccess": true,
+      "canMaintain": true,
+      "grantedAssetKeys": [],
+      "expectedVisibleCodes": ["GR", "MATERIAL", "NCR", "PO", "PO_LINE", "SUPPLIER"],
+      "expectedQueryableCodes": ["GR", "MATERIAL", "PO", "PO_LINE", "SUPPLIER"],
+      "expectedCount": 6,
+      "note": "全权（admin 全表 + 维护）：6 个唯一对象；NCR 仅维护可见不可查询"
+    },
+    "two": {
+      "roles": ["user"],
+      "fullAccess": false,
+      "canMaintain": false,
+      "grantedAssetKeys": [
+        "v1:UNKNOWN:THBI:PURCHASE:PURCHASE_ORDER",
+        "v1:UNKNOWN:THBI:PURCHASE:PURCHASE_ORDER_LINES"
+      ],
+      "expectedVisibleCodes": ["PO", "PO_LINE"],
+      "expectedQueryableCodes": ["PO", "PO_LINE"],
+      "expectedCount": 2,
+      "note": "仅授权订单、明细；搜索/联想不含 SUPPLIER（即使其附域 QUALITY 与用户域可见性重合）"
+    },
+    "none": {
+      "roles": ["user"],
+      "fullAccess": false,
+      "canMaintain": false,
+      "grantedAssetKeys": [],
+      "expectedVisibleCodes": [],
+      "expectedQueryableCodes": [],
+      "expectedCount": 0,
+      "note": "无权：目录、搜索、联想、统计均空集"
+    }
+  }
+}

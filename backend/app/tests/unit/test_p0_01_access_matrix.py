@@ -29,7 +29,7 @@ import pytest
 _BACKEND_ROOT = Path(__file__).resolve().parents[3]
 _REPO_ROOT = _BACKEND_ROOT.parent
 _MATRIX_PATH = (
-    _REPO_ROOT / "Harness" / "changes" / "2026-12-12-p001-phase-a" / "access.csv"
+    _REPO_ROOT / "Harness" / "changes" / "2026-12-15-p0-01-batch1" / "access.csv"
 )
 
 #: 矩阵里引用的测试文件（相对 backend/）。
@@ -37,6 +37,11 @@ _TEST_FILES: tuple[str, ...] = (
     "app/tests/integration/test_p0_01_acceptance.py",
     "app/tests/integration/test_table_acl_end_to_end.py",
     "app/tests/integration/test_agent_scheduler_identity.py",
+    "app/tests/integration/test_p0_01_cross_entry_matrix.py",
+    "app/tests/integration/test_session_guard_api.py",
+    "app/tests/integration/test_evaluation_report_export.py",
+    "app/tests/integration/test_procurement_chase_export_api.py",
+    "app/tests/unit/test_p0_01_object_scope_fixtures.py",
 )
 
 #: 「无 datasourceId 的全量路径」标注词（出现即视为已登记）。
@@ -122,7 +127,9 @@ def test_referenced_test_cases_exist(rows: list[dict[str, str]]) -> None:
         if not path.is_file():
             continue
         source = path.read_text(encoding="utf-8")
-        known.update(re.findall(r"^(?:async )?def (test_\w+)", source, re.M))
+        known.update(
+            re.findall(r"^\s*(?:async )?def (test_\w+)", source, re.M)
+        )
 
     missing: list[str] = []
     for row in rows:
@@ -174,5 +181,6 @@ def test_categories_cover_all_declared_families(
         "mcp",
         "research",
         "data_quality",
+        "directory",
     }
     assert required <= categories, f"矩阵缺少入口族：{sorted(required - categories)}"

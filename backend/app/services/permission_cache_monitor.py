@@ -258,7 +258,12 @@ def resetPermissionCacheMonitor() -> None:
 
 
 def _clearDataPermissionCache() -> None:
-    """默认失效回调：清空表级授权进程内缓存（延迟 import 避免环）。"""
+    """默认失效回调：清空表级授权进程内缓存 + 已加载的业务结果缓存（延迟 import 避免环）。"""
+    import sys
+
     from app.services.data_permission_service import getDataPermissionService
 
     getDataPermissionService().clearCache()
+    pending = sys.modules.get("app.services.pending_delivery_query")
+    if pending is not None and hasattr(pending, "clearPendingResultCache"):
+        pending.clearPendingResultCache()

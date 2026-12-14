@@ -17,7 +17,7 @@ import {
   Tooltip,
 } from "antd";
 import { useTranslation } from "react-i18next";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   type BusinessObjectCreate,
   type BusinessObject,
@@ -48,6 +48,10 @@ export default function BusinessObjectPage() {
   const [form] = Form.useForm();
   const [searchParams, setSearchParams] = useSearchParams();
   const [loadError, setLoadError] = useState<string | null>(null);
+  const { code: detailCode } = useParams();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const restoredRef = useRef(false);
 
   // URL 保存非敏感筛选与页码（ONT-01.T04）：domain / q / status / view / page
   const domain = searchParams.get("domain") ?? "";
@@ -184,6 +188,59 @@ export default function BusinessObjectPage() {
     (safePage - 1) * PAGE_SIZE,
     safePage * PAGE_SIZE,
   );
+
+  // T04：列表→详情前记住滚动位置与焦点 code；返回时恢复（sessionStorage，不跨身份）
+  const scrollKey = `ont01:scroll:${location.pathname}${location.search}`;
+  const rememberViewState = (code: string) => {
+    try {
+      sessionStorage.setItem(scrollKey, String(window.scrollY ?? 0));
+      sessionStorage.setItem("ont01:focusCode", code);
+    } catch {
+      // sessionStorage 不可用时忽略（不影响导航）
+    }
+  };
+
+  useEffect(() => {
+    if (detailCode || loading || restoredRef.current) return;
+    restoredRef.current = true;
+    try {
+      const saved = sessionStorage.getItem(scrollKey);
+      if (saved) window.scrollTo(0, Number(saved));
+      const focusCode = sessionStorage.getItem("ont01:focusCode");
+      if (focusCode) {
+        const el = document.querySelector(
+          `[data-ont01-code="${CSS.escape(focusCode)}"]`,
+        ) as HTMLElement | null;
+        el?.focus();
+        sessionStorage.removeItem("ont01:focusCode");
+      }
+    } catch {
+      // jsdom / 环境不支持时忽略
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rows, loading, detailCode]);
+
+  if (detailCode) {
+    const target = rows.find((r) => r.code === detailCode);
+    return (
+      <div style={{ padding: 24 }}>
+        <Button style={{ marginBottom: 12 }} onClick={() => navigate(-1)}>
+          返回列表
+        </Button>
+        {target ? (
+          <Card title={`${target.name}（${target.code}）`}>
+            <p>{`主域：${target.primaryDomainId || "—"}`}</p>
+            <p>{`附域：${(target.attachedDomainIds ?? []).join("、") || "—"}`}</p>
+            <p>{`头表类 ID：${target.headerClassId ?? "待完善"}`}</p>
+            <p>{`图标签：${target.graphLabel ?? "—"}`}</p>
+            <p>{`说明：${target.description ?? "—"}`}</p>
+          </Card>
+        ) : (
+          <Empty description="对象不存在或无权访问" />
+        )}
+      </div>
+    );
+  }
 
   const onCreate = () => {
     setEditing(null);
@@ -359,7 +416,24 @@ export default function BusinessObjectPage() {
           }}
           rowKey="code"
           columns={[
-            { title: t("businessObject.columns.code"), dataIndex: "code" },
+            {
+              title: t("businessObject.columns.code"),
+              dataIndex: "code",
+              render: (v: string) => (
+                <a
+                  href={`/business-objects/${encodeURIComponent(v)}`}
+                  data-testid={`ont01-link-${v}`}
+                  data-ont01-code={v}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    rememberViewState(v);
+                    navigate(`/business-objects/${encodeURIComponent(v)}`);
+                  }}
+                >
+                  {v}
+                </a>
+              ),
+            },
             { title: t("businessObject.columns.name"), dataIndex: "name" },
             {
               title: t("businessObject.columns.primaryDomain"),

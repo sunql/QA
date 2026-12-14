@@ -9,7 +9,7 @@ import { render, screen, fireEvent, waitFor, within } from "@testing-library/rea
 import { ConfigProvider } from "antd";
 import zhCN from "antd/locale/zh_CN";
 import { I18nextProvider } from "react-i18next";
-import { MemoryRouter, useLocation } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { i18n } from "../../i18n";
 
 const api = vi.hoisted(() => ({
@@ -69,7 +69,7 @@ const ROWS = [
 
 function LocationProbe() {
   const loc = useLocation();
-  return <div data-testid="loc">{loc.search}</div>;
+  return <div data-testid="loc">{loc.pathname + loc.search}</div>;
 }
 
 function renderRoute(initialEntry = "/business-objects") {
@@ -77,7 +77,10 @@ function renderRoute(initialEntry = "/business-objects") {
     <MemoryRouter initialEntries={[initialEntry]}>
       <ConfigProvider locale={zhCN}>
         <I18nextProvider i18n={i18n}>
-          <BusinessObjectPage />
+          <Routes>
+            <Route path="/business-objects" element={<BusinessObjectPage />} />
+            <Route path="/business-objects/:code" element={<BusinessObjectPage />} />
+          </Routes>
           <LocationProbe />
         </I18nextProvider>
       </ConfigProvider>
@@ -179,5 +182,24 @@ describe("ONT-01 目录交互（T03/T04）", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /重\s*试/ }));
     await waitFor(() => expect(listCodes().length).toBe(6));
+  });
+
+  it("detail link encodes code and back returns to the same filtered list", async () => {
+    renderRoute("/business-objects?domain=QUALITY");
+    await waitFor(() => expect(listCodes()).toEqual(["NCR", "SUPPLIER"]));
+
+    fireEvent.click(screen.getByTestId("ont01-link-SUPPLIER"));
+    await waitFor(() => {
+      expect(screen.getByTestId("loc").textContent).toContain(
+        "/business-objects/SUPPLIER",
+      );
+    });
+    expect(await screen.findByText(/主域：PROCUREMENT/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /返回列表/ }));
+    await waitFor(() => {
+      expect(screen.getByTestId("loc").textContent).toContain("domain=QUALITY");
+    });
+    await waitFor(() => expect(listCodes()).toEqual(["NCR", "SUPPLIER"]));
   });
 });

@@ -263,21 +263,40 @@ async def test_schedule_metric_handles_empty_rows(evidenceSink):
 async def test_persist_best_effort_routes_custom_persist(evidenceSink):
     captured: list = []
 
-    async def fakePersist(*, payload, sessionId):
-        captured.append((payload, sessionId))
+    async def fakePersist(*, payload, sessionId, executionId=None):
+        captured.append((payload, sessionId, executionId))
 
     await ers._persistBestEffort(
         payload={"k": 1}, sessionId="s1", persist=fakePersist
     )
-    assert captured == [({"k": 1}, "s1")]
+    assert captured == [({"k": 1}, "s1", None)]
 
 
 async def test_persist_best_effort_default_targets_sql_query(evidenceSink, monkeypatch):
     calls: list = []
 
-    async def fakeSqlPersist(*, payload, sessionId):
+    async def fakeSqlPersist(*, payload, sessionId, executionId=None):
         calls.append(sessionId)
 
     monkeypatch.setattr(ers, "persistSqlQueryEvidence", fakeSqlPersist)
     await ers._persistBestEffort(payload={"sql": "SELECT 1"}, sessionId="s2")
     assert calls == ["s2"]
+
+
+async def test_persist_best_effort_forwards_execution_id(evidenceSink, monkeypatch):
+    """P1-03.T04：``executionId`` 必须原样转发给落库函数（证据 ↔ 执行连接键）。"""
+    import uuid
+
+    seen: list = []
+
+    async def fakeSqlPersist(*, payload, sessionId, executionId=None):
+        seen.append(executionId)
+
+    monkeypatch.setattr(ers, "persistSqlQueryEvidence", fakeSqlPersist)
+    executionId = uuid.uuid4()
+    await ers._persistBestEffort(
+        payload={"sql": "SELECT 1"},
+        sessionId="s3",
+        executionId=executionId,
+    )
+    assert seen == [executionId]

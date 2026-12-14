@@ -917,6 +917,8 @@ class ChatService(
             # 0107：图之外的明细表 + 判断依据同轮落库（回放/导出离线重建）。
             table_option=tableOption,
             visual_rationale=rationale,
+            # P1-03.T04：本体发布号（本轮实际用到的语义发布 id）。
+            semantic_release_id=getattr(outcome, "semanticReleaseId", None),
         )
         # B5：计算本轮继承字段快照（读 semanticState + 上一轮 plan/snapshot）
         prior_snapshot: dict[str, Any] | None = None

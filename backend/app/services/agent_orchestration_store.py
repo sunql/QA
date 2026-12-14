@@ -333,6 +333,7 @@ class AgentOrchestrationStore:
         now: datetime,
         toolName: str,
         args: dict,
+        toolVersion: int | None = None,
     ) -> AgentOrchestrationStep:
         """返回本轮唯一的 TOOL 步骤；首次创建时才增加 `tool_call_count`。
 
@@ -360,6 +361,8 @@ class AgentOrchestrationStore:
             kind=StepKind.TOOL.value,
             status=StepStatus.RUNNING.value,
             tool_name=toolName,
+            # P1-03.T04：工具调用版本（AgentToolConfig.version 快照）。
+            tool_version=toolVersion,
             input_json=expectedArgs,
             started_at=now,
         )

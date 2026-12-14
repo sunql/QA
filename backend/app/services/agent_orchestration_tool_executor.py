@@ -92,7 +92,12 @@ class AgentOrchestrationToolExecutor:
         validatedArgs = self._validateArgs(config, toolName, args)
         tool = await self._resolveTool(session, toolName)
         self._enforceAcl(agent, tool)
-        return PreparedTool(tool=tool, args=dict(validatedArgs))
+        return PreparedTool(
+            tool=tool,
+            args=dict(validatedArgs),
+            # P1-03.T04：工具调用版本 = 当前 AgentToolConfig.version 快照。
+            toolVersion=getattr(config, "version", None),
+        )
 
     async def invoke(
         self,

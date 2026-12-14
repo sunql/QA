@@ -792,6 +792,8 @@ class MultiStepMixin:
                     routing_layer=ROUTING_LAYER_L2,
                     latency_ms=int((time.monotonic() - _t0) * 1000),
                     token_cost_usd=float(total_cost),
+                    # P1-03.T04：本体发布号（最后成功数据步用到的语义发布 id）。
+                    semantic_release_id=last_release_id,
                     # 汇总步是纯文字、无图；每步的图已在各自 steps 里落库
                     # （0107 补 rationale：顶层不附图，SUMMARY_TEXT_ONLY 解释为什么）。
                     # 2026-10-31：快照与非流式/流式共用同一构造，防两路漂移。
@@ -1036,6 +1038,8 @@ class MultiStepMixin:
             # 0107：降级收尾同为纯文字，SUMMARY_TEXT_ONLY 解释「为什么这里没有图」。
             table_option=None,
             visual_rationale=summaryTextOnlyRationale().to_dict(),
+            # P1-03.T04：本体发布号（同汇总分支）。
+            semantic_release_id=last_release_id,
         )
         await self._saveQueryState(
             session, dto.sessionId,

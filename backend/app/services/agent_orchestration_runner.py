@@ -622,7 +622,15 @@ class AgentOrchestrationRunner:
         now = self._clock()
         async with self._sessionFactory() as session:
             toolStep = await self._store.getOrCreateToolStep(
-                session, run, planStep, workerId, now, action.toolName, prepared.args
+                session,
+                run,
+                planStep,
+                workerId,
+                now,
+                action.toolName,
+                prepared.args,
+                # P1-03.T04：工具调用版本（prepare 时读取的 config.version 快照）。
+                toolVersion=getattr(prepared, "toolVersion", None),
             )
         metered = MeteredStep(
             self._meteredFactory,

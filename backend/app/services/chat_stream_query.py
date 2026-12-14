@@ -524,6 +524,8 @@ class StreamQueryMixin:
         await self._storeSessionMessages(
             session, dto.sessionId, dto.question, answer, finalSql,
             routing_layer=ROUTING_LAYER_L2,
+            # P1-03.T04：本体发布号（本轮实际用到的语义发布 id）。
+            semantic_release_id=getattr(outcome, "semanticReleaseId", None),
             latency_ms=int((time.monotonic() - _stream_t0) * 1000),
             token_cost_usd=float(totalCost),
             # 0105：单步流的图进「最终报告」（导出 PDF / 历史回放）。与流式下发的

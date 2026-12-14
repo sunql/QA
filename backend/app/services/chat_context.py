@@ -558,6 +558,7 @@ class ContextMixin:
         query_plan: dict | None = None,
         steps_snapshot: list[dict] | None = None,
         agent_trace: dict | None = None,
+        semantic_release_id: int | None = None,
     ) -> None:
         """持久化一轮对话：user + assistant 双写（仅创建新记录，不可变）。
 
@@ -629,6 +630,9 @@ class ContextMixin:
             execution_id=(
                 execution.executionId if (execution := peekExecution()) else None
             ),
+            # P1-03.T04：本体发布号（语义发布 id）—— 该回答用的语义发布。
+            # NULL = 未知（没走快照 / 降级直读 / 存量）。
+            semantic_release_id=semantic_release_id,
         )
         session.add_all([userMsg, assistantMsg])
         await session.commit()

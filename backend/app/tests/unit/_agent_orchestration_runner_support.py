@@ -200,7 +200,8 @@ class FakeStore:
         return step
 
     async def getOrCreateToolStep(
-        self, session, run, planStep, leaseOwner, now, toolName, args
+        self, session, run, planStep, leaseOwner, now, toolName, args,
+        toolVersion: int | None = None,
     ) -> FakeStep:
         self.calls.append("getOrCreateToolStep")
         if self.getToolError is not None:

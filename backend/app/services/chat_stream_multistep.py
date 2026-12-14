@@ -275,6 +275,8 @@ class StreamMultiStepMixin:
                     routing_layer=ROUTING_LAYER_L2,
                     latency_ms=int((time.monotonic() - _ms_t0) * 1000),
                     token_cost_usd=float(total_cost),
+                    # P1-03.T04：本体发布号（最后成功数据步用到的语义发布 id）。
+                    semantic_release_id=last_release_id,
                     # 汇总步是纯文字、无图；每步的图已在各自 steps 里落库
                     # （0107 补 rationale：顶层不附图，SUMMARY_TEXT_ONLY 解释为什么）。
                     # 历史回放计划卡（2026-10-31）：落一份回放快照，刷新/重开

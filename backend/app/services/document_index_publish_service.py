@@ -276,6 +276,12 @@ async def _reconcileForPublish(
                 limit=max(int(expectedCount), 1) + 1,
             )
         except Exception as exc:  # noqa: BLE001 —— 查询异常按对账失败处理
+            # ⚠️ 查询异常**也要退避重试**（P0-02 T07）：Milvus 抖动/超时是**瞬时**
+            # 故障，一次失败就把批次钉成「查询异常」会让本来可发布的批次白等一个
+            # 作业周期（重试语义弱于计数不齐 —— 后者本来就有 3 次退避重查）。
+            if attempt < RECONCILE_ATTEMPTS:
+                await asyncio.sleep(RECONCILE_RETRY_INTERVAL_SECONDS)
+                continue
             await _markReconcileFailed(
                 session_factory,
                 indexRunId=indexRunId,

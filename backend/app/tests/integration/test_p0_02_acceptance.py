@@ -18,6 +18,8 @@
 
 from __future__ import annotations
 
+import uuid
+
 import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
@@ -581,6 +583,38 @@ async def test_c04_flush_timeout_without_data_marks_run_failed(
 # ---------------------------------------------------------------------------
 
 
+async def _mkCatalog(dbSession: AsyncSession) -> DocumentCatalog:
+    """建一个 ACTIVE 目录行（检索与发布链的对照面）。"""
+    catalog = DocumentCatalog(
+        document_id=f"DOC-T07-{uuid.uuid4().hex[:8]}",
+        document_name="t07.txt",
+        document_type="SOP",
+        ai_context_enabled=True,
+        status="ACTIVE",
+    )
+    dbSession.add(catalog)
+    await dbSession.commit()
+    await dbSession.refresh(catalog)
+    return catalog
+
+
+async def _mkVersion(dbSession: AsyncSession, *, catalogId: int):
+    """建一个版本行（发布链的版本守卫需要它）。"""
+    from app.domain.document_pipeline_models import DocumentVersion
+
+    version = DocumentVersion(
+        catalog_id=catalogId,
+        version_no=1,
+        version_label="v1.0",
+        source_key="s3://qa-knowledge-sources/t07.txt",
+        status="PUBLISHED",
+    )
+    dbSession.add(version)
+    await dbSession.commit()
+    await dbSession.refresh(version)
+    return version
+
+
 async def documentIdOf(dbSession: AsyncSession, catalogId: int) -> str:
     """取目录的真实 document_id（替身必须用真值，否则「不可见」是因文档未知）。"""
     catalog = await dbSession.get(DocumentCatalog, catalogId)
@@ -636,6 +670,8 @@ async def _parseRunId(dbSession: AsyncSession, *, versionId: int) -> int:
     parseRun = DocumentParseRun(
         version_id=versionId,
         run_no=1,
+        parser_name="p002-support",
+        parser_config_hash="p002-support-hash",
         quality_status="READY",
     )
     dbSession.add(parseRun)
@@ -660,3 +696,137 @@ def _flushTimeoutError() -> Exception:
     return MilvusException(
         message="wait for flush timeout, collection: document_embeddings_v2, flusht_ts: 1"
     )
+
+
+# ---------------------------------------------------------------------------
+# T06 治理读路径：停用 / 归档的文档不得再被检索到
+# ---------------------------------------------------------------------------
+
+
+async def test_t06_disabled_document_is_not_retrievable(
+    dbSession: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """``status=EXPIRED`` 的文档：检索命中必须被丢弃（P0-02 T06）。
+
+    修复前：RAG v1/v2 都不看 ``document_catalog.status`` ⇒ 已停用的文档
+    仍能被检索到、命中内容照旧返回（state-map §11-13）。
+    """
+    import app.services.rag_service as ragModule
+
+    documentId = f"DOC-T06-{uuid.uuid4().hex[:8]}"
+
+    async def _seed(status: str) -> None:
+        from app.domain.models import DocumentCatalog
+
+        await dbSession.execute(
+            DocumentCatalog.__table__.delete().where(
+                DocumentCatalog.document_id == documentId
+            )
+        )
+        dbSession.add(
+            DocumentCatalog(
+                document_id=documentId,
+                document_name="停用测试.txt",
+                document_type="SOP",
+                ai_context_enabled=True,
+                status=status,
+            )
+        )
+        await dbSession.commit()
+
+    class _FixedEmbedding:
+        async def generateEmbedding(self, text: str) -> list[float]:
+            return [0.1] * 1024
+
+    monkeypatch.setattr(
+        ragModule, "_getEmbeddingService", lambda: _FixedEmbedding()
+    )
+    monkeypatch.setattr(
+        ragModule,
+        "searchDocumentChunks",
+        lambda *_a, **_k: [
+            {
+                "document_id": documentId,
+                "chunk_id": "chunk-0",
+                "chunk_text": "命中正文",
+                "chunk_sequence": 0,
+                "distance": 0.01,
+                "page_number": 1,
+                "paragraph_no": 1,
+                "section_name": "章节",
+            }
+        ],
+    )
+
+    svc = ragModule.RagService()
+
+    await _seed("ACTIVE")
+    activeHits = await svc.searchDocuments("任意查询", session=dbSession)
+    assert [h["document_id"] for h in activeHits] == [documentId], "ACTIVE 应可检索"
+
+    await _seed("EXPIRED")
+    expiredHits = await svc.searchDocuments("任意查询", session=dbSession)
+    assert expiredHits == [], "停用（EXPIRED）的文档不得再被检索到"
+
+    await _seed("ARCHIVED")
+    archivedHits = await svc.searchDocuments("任意查询", session=dbSession)
+    assert archivedHits == [], "归档（ARCHIVED）的文档不得再被检索到"
+
+
+async def test_t07_reconcile_query_error_retries_before_failing(
+    dbSession: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Milvus 查询瞬时异常 ⇒ **退避重试**，不立刻把批次钉死（P0-02 T07）。
+
+    修复前：查询异常立即返回（只计数不齐才重试）⇒ 一次抖动就让本可发布的批次
+    停在 WRITTEN + ``INDEX_V2_PUBLISH_RECONCILE_ERROR``。
+    """
+    import app.infrastructure.milvus_client as milvusModule
+    import app.services.document_index_publish_service as publishModule
+
+    calls = {"n": 0}
+
+    def flakyQuery(expr, *, outputFields, limit=10, **kwargs):
+        calls["n"] += 1
+        if calls["n"] < 3:
+            raise RuntimeError("milvus query transient failure")
+        return [
+            {
+                "document_id": "DOC-T07",
+                "page_number": 1,
+                "chunk_id": f"v{version.id}r1s0001",
+                "chunk_sequence": 1,
+            }
+        ]
+
+    monkeypatch.setattr(milvusModule, "queryDocumentChunksV2", flakyQuery)
+    monkeypatch.setattr(publishModule, "RECONCILE_ATTEMPTS", 3)
+    monkeypatch.setattr(publishModule, "RECONCILE_RETRY_INTERVAL_SECONDS", 0.01)
+
+    from app.domain.document_index_models import DocumentIndexRun
+
+    # 造真实的 catalog → version → parse_run（parse_run_id 有 FK ⇒ 不能瞎填）
+    catalog = await _mkCatalog(dbSession)
+    version = await _mkVersion(dbSession, catalogId=catalog.id)
+    parseRunId = await _parseRunId(dbSession, versionId=version.id)
+    run = DocumentIndexRun(
+        version_id=version.id,
+        parse_run_id=parseRunId,
+        run_no=1,
+        model_id="t07",
+        chunk_profile="t07",
+        expected_count=1,
+        written_count=1,
+        state="WRITTEN",
+    )
+    dbSession.add(run)
+    await dbSession.commit()
+
+    result = await publishModule.verifyAndPublishIndexRun(
+        _factory(), indexRunId=run.id, catalogId=catalog.id
+    )
+
+    # 前两次查询异常 ⇒ 退避重试；第三次正常 ⇒ 对账通过 ⇒ 正常发布
+    assert calls["n"] == 3, f"应退避重试到第三次，实得 {calls['n']} 次"
+    assert result["state"] == "VERIFIED", result
+    assert result["published"] is True

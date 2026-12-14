@@ -29,6 +29,8 @@
 | T03-a | 已被清扫标 FAILED 的批次，迟到的「写完」到达 | 仍是 FAILED（不被改回 WRITTEN） |
 | T03-b | 已 VERIFIED（已发布）的批次，迟到的失败标记到达 | 仍是 VERIFIED（不被改 FAILED） |
 | T03-c | `run_no` 撞车 | 重取号重试成功，产出分片与批次 |
+| T06 | 目录 `status=EXPIRED` / `ARCHIVED` | 命中被丢弃（ACTIVE 仍可检索）—— **RED-before 已验** |
+| T07 | reconcile 查询瞬时异常 | 退避重试到第三次 ⇒ 对账通过 ⇒ 正常发布 —— **RED-before 已验** |
 | C04-a | flush 超时但数据**已落库** | 复查确认 ⇒ 按已写入记账，**不重复插入** |
 | C04-b | flush 超时且数据**未落库** | 补写一次仍不齐 ⇒ FAILED + `INDEX_V2_FLUSH_UNKNOWN`（不冒充成功） |
 

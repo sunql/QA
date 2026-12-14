@@ -483,6 +483,13 @@ async def test_import_execute_batches_embedding_sync(
         "insertEmbeddingsDual",
         lambda rows: insertCalls.append(rows),
     )
+    # 6edf8468：对账入口先 ensure 三核心集合；单测替身下不连真实 Milvus。
+    for ensureName in (
+        "ensureClassCollection",
+        "ensurePropertyCollection",
+        "ensureMetricCollection",
+    ):
+        monkeypatch.setattr(ontology_module.milvus, ensureName, lambda: None)
     # ⚠️ 基线（conftest 补种的 5 个 header 类）在真实 Milvus 里可能已有向量；
     # 这里把它们 mock 成「已有」⇒ 待补齐的只剩本用例自建的 2 类 + 3 属性，
     # 否则断言「恰好 5 条」会被 seed 撑大（2026-12-11 integration 普查）。

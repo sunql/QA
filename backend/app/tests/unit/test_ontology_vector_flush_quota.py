@@ -242,6 +242,13 @@ def _stubReconcileDeps(
         "insertEmbeddingsDual",
         lambda records: inserted.append(list(records)),
     )
+    # 6edf8468：对账入口先 ensure 三核心集合；单元测试无 Milvus 服务，mock 为 no-op。
+    for ensureName in (
+        "ensureClassCollection",
+        "ensurePropertyCollection",
+        "ensureMetricCollection",
+    ):
+        monkeypatch.setattr(ontologyServiceModule.milvus, ensureName, lambda: None)
     return inserted
 
 

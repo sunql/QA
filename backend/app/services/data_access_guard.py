@@ -364,6 +364,23 @@ async def _assertAssetMode(
 
     decision = outcome.decision
     if decision.allowed:
+        # P1-03.T01：判定通过 ⇒ 把**执行时**权限指纹放进 ContextVar，由对话
+        # 落库点随 assistant 行持久化（J03 的判据：历史回放时与当前指纹比对，
+        # 指纹变了说明旧行/列/脱敏范围已收窄 ⇒ 旧聚合值不得继续展示）。
+        # legacy 模式没有结构化判定 ⇒ 不记录（消息三列保持 NULL = 未知）。
+        from app.services.policy_decision_recorder import (
+            PolicyDecisionSnapshot,
+            recordPolicyDecision,
+        )
+
+        recordPolicyDecision(
+            PolicyDecisionSnapshot(
+                datasourceId=ds.id,
+                fingerprint=decision.policyVersion,
+                assets=frozenset(outcome.referencedAssets)
+                or frozenset(decision.allowedAssets),
+            )
+        )
         return _applyAssetPolicies(
             sql=sql,
             dialect=_dialectOf(ds),

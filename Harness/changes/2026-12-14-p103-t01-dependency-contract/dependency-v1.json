@@ -1,0 +1,79 @@
+{
+  "contract": "dependency-v1",
+  "description": "P1-03.T01 最小依赖快照契约：执行时的数据与权限依赖，随 assistant 消息落库（session_message.policy_fingerprint / policy_version / policy_assets，迁移 0209）。消费方 = P0-09 历史可见性（J03：指纹变化 ⇒ 旧行/列/脱敏范围已收窄 ⇒ 旧聚合值不得继续展示）。",
+  "statusSemantics": {
+    "complete": "三列齐备；可按当前指纹比对判定 J03",
+    "unknown": "任一列 NULL（存量行 / 无身份路径 / 无数据执行的回答）⇒ 无法判定 J03；本批不改其放行行为（决策项见 summary「未做」）",
+    "narrowed": "消费侧派生状态：recorded.fingerprint != current.fingerprint 且资产仍被授权 ⇒ 行列/脱敏已收窄 ⇒ 旧值隔离或经授权重算"
+  },
+  "samples": [
+    {
+      "name": "complete",
+      "sessionId": "s-dep-1",
+      "messageId": 101,
+      "executionId": null,
+      "executionIdNote": "P1-03.T03 落地执行号前恒 null（多步 run id 预留）",
+      "datasourceId": 1,
+      "assets": [
+        "v1:UNKNOWN:THBI:PURCHASE:ORDER_DETAIL"
+      ],
+      "rowPredicates": [],
+      "allowedColumns": {},
+      "maskedColumns": {},
+      "fingerprint": "3f9a1c2d4e5b6071",
+      "policyVersion": 42,
+      "documentVersions": [],
+      "semanticReleaseId": null,
+      "status": "complete"
+    },
+    {
+      "name": "unknown",
+      "sessionId": "s-dep-2",
+      "messageId": 202,
+      "executionId": null,
+      "datasourceId": null,
+      "assets": null,
+      "rowPredicates": null,
+      "allowedColumns": null,
+      "maskedColumns": null,
+      "fingerprint": null,
+      "policyVersion": null,
+      "documentVersions": null,
+      "semanticReleaseId": null,
+      "status": "unknown",
+      "unknownCauses": [
+        "存量行（0209 之前写入）",
+        "无身份路径（stub / system 域命令）",
+        "无数据执行的回答（闲聊 / 域命令 / 错误兜底）",
+        "legacy 授权模式（无结构化判定可记）"
+      ]
+    },
+    {
+      "name": "narrowed",
+      "sessionId": "s-dep-3",
+      "messageId": 303,
+      "executionId": null,
+      "datasourceId": 1,
+      "assets": [
+        "v1:UNKNOWN:THBI:PURCHASE:ORDER_DETAIL"
+      ],
+      "rowPredicates": [
+        {"column": "REGION", "operator": "EQ", "source": "SELF"}
+      ],
+      "allowedColumns": {
+        "v1:UNKNOWN:THBI:PURCHASE:ORDER_DETAIL": ["ID", "QTY"]
+      },
+      "maskedColumns": {
+        "v1:UNKNOWN:THBI:PURCHASE:ORDER_DETAIL": [
+          {"column": "AMOUNT", "kind": "FULL", "keepTail": 0}
+        ]
+      },
+      "fingerprint": "9b8765432110fedc",
+      "policyVersion": 43,
+      "documentVersions": [],
+      "semanticReleaseId": 7,
+      "status": "narrowed",
+      "narrowedNote": "消费侧派生：资产仍被授权但当前指纹 != recorded.fingerprint ⇒ AMOUNT 已脱敏 / REGION 已收窄 ⇒ 旧汇总值隔离"
+    }
+  ]
+}

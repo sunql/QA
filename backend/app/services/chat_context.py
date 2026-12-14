@@ -623,6 +623,7 @@ class ContextMixin:
             # 防止未来新增字段把 Decimal/日期带进 JSONB 炸整条 INSERT（PR #78 教训）。
             agent_trace=jsonSafe(agent_trace) if agent_trace is not None else None,
             user_id=chatUserId,
+            **await _policySnapshotColumns(session),
         )
         session.add_all([userMsg, assistantMsg])
         await session.commit()
@@ -1103,3 +1104,29 @@ def _buildInheritedStateFromSnapshot(snap: dict) -> str:
     if not parts:
         return ""
     return "继承字段（上轮查询已确定的维度，本轮默认沿用，可按需调整）：\n" + "\n".join(parts)
+
+
+async def _policySnapshotColumns(session) -> dict[str, object]:
+    """依赖快照三列（P1-03.T01 / 0209）：执行守卫 asset 判定通过处经 ContextVar
+    传入；无快照（存量路径 / 闲聊 / system 域）⇒ 三列 NULL = 未知语义。
+
+    ``policy_version``（P0-07 单调计数）在**落库同事务**内读取——与执行时刻
+    相差毫秒级；期间若恰好发生授权变更，J03 消费侧仍以**指纹**比对为准，
+    版本列仅作诊断。
+    """
+    from app.services.policy_decision_recorder import peekPolicyDecision
+    from app.services.policy_version_service import readVersion
+
+    snapshot = peekPolicyDecision()
+    if snapshot is None:
+        return {}
+    policyVersion: int | None = None
+    try:
+        policyVersion = await readVersion(session)
+    except Exception:  # noqa: BLE001 —— 版本读取失败只降级，不影响指纹落库
+        policyVersion = None
+    return {
+        "policy_fingerprint": snapshot.fingerprint,
+        "policy_version": policyVersion,
+        "policy_assets": sorted(snapshot.assets) or None,
+    }

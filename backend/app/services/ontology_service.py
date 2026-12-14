@@ -196,6 +196,19 @@ def _metricEmbeddingText(metric: OntologyMetric) -> str:
     )
 
 
+def _ensureCoreEmbeddingCollections() -> None:
+    """确保 class/property/metric 三个核心向量集合存在（不存在则建）。
+
+    读路径对这三个集合是「缺失即抛」严格语义（``Collection(name)`` 抛
+    ``SchemaNotReadyException``），而 ``syncMissingClassEmbeddings`` 以全量读
+    开头 ⇒ 集合缺失时若不在读前 ensure，对账入口直接 500，永远走不到写路径
+    的自愈。KPI 集合是可选集合，读路径已有存在性探针，不在此列。
+    """
+    milvus.ensureClassCollection()
+    milvus.ensurePropertyCollection()
+    milvus.ensureMetricCollection()
+
+
 # 自动同步后台任务的强引用集合（create_task 弱引用会被 GC，需持握防丢失）
 _PENDING_SYNC_TASKS: set[asyncio.Task] = set()
 
@@ -2063,7 +2076,10 @@ class OntologyService:
         M0-P0.4 升 3-collection 后 metric 也走同一对账入口，不再靠 backfill 脚本。
         """
         classes = await self.listClasses(session)
-        rows = milvus.listEmbeddingsAcross3Collections()
+        # Milvus 是同步 SDK ⇒ ensure/全量读都移出事件循环。先 ensure 再读：
+        # 集合缺失（新环境 / 被 drop）时读路径严格抛错，不先建集合直接 500。
+        await asyncio.to_thread(_ensureCoreEmbeddingCollections)
+        rows = await asyncio.to_thread(milvus.listEmbeddingsAcross3Collections)
         presentClassIds = {
             r["ontology_id"] for r in rows if r.get("type") == "class"
         }

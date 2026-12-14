@@ -1563,12 +1563,30 @@ async def test_worker_image_pipeline_merges_block_and_persists_row(
 
 
 def _stubV2Reconciled(monkeypatch: pytest.MonkeyPatch) -> None:
-    """让 v2 对账通过：按 limit 返回等量可读行（计数 == expected_count）。"""
+    """让 v2 对账通过：query 返回**实际写入过**的那些行（计数与集合都对得上）。
+
+    ⚠️ 片段集合比对（P0-02 T04 / C03）：发布链除计数外还逐条比对 ``chunk_id``
+    集合 ⇒ 替身必须返回**真实写入过**的行（带生产同形的 chunk_id），否则会被判
+    「集合不符」而拒绝发布。这里把 insert 记录下来、query 原样吐回 —— 与生产
+    「写进去什么就查得到什么」同形。
+    """
+    import re as _re
+
     import app.infrastructure.milvus_client as milvusModule
 
-    def _rows(expr, *, outputFields=None, limit=10, **kwargs):
-        return [{"document_id": "DOC-X", "page_number": 1}] * int(limit)
+    written: dict[int, list[dict]] = {}
 
+    def _insert(records):
+        for record in records:
+            written.setdefault(record["index_run_id"], []).append(dict(record))
+        return len(records)
+
+    def _rows(expr, *, outputFields=None, limit=10, **kwargs):
+        match = _re.search(r"index_run_id == (\d+)", expr)
+        runId = int(match.group(1)) if match else -1
+        return [dict(r) for r in written.get(runId, [])][: int(limit)]
+
+    monkeypatch.setattr(milvusModule, "insertDocumentChunksV2", _insert)
     monkeypatch.setattr(milvusModule, "queryDocumentChunksV2", _rows)
 
 

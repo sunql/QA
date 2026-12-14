@@ -23,21 +23,38 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import and_, or_, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.config import getSettings
 from app.domain.document_index_models import (
     INDEX_RUN_STATE_FAILED,
     INDEX_RUN_STATE_PENDING,
+    INDEX_RUN_STATE_RETIRED,
+    INDEX_RUN_STATE_VERIFIED,
     INDEX_RUN_STATE_WRITING,
     INDEX_RUN_STATE_WRITTEN,
     DocumentIndexRun,
 )
-from app.domain.document_pipeline_models import DocumentBlock
-from app.services.chunk_splitter import SplitSource, VersionedChunk
+from app.infrastructure.milvus_timeouts import isFlushTimeoutError
+from app.services.chunk_splitter import VersionedChunk
+from app.services.document_index_flush_recovery import (
+    WriteVisibility,
+    recoverAfterFlushTimeout,
+)
+from app.services.document_index_run_open import (  # noqa: F401 - 兼容再导出
+    readRunState,
+    splitAndOpenIndexRun,
+)
 
 logger = logging.getLogger(__name__)
+
+#: ``run_no`` 撞车（UNIQUE）时的重取号重试上限（P0-02 T03）。
+_RUN_NO_COLLISION_RETRIES = 3
+
+#: v2 写「flush 超时且复查确认数据未落库」失败码（P0-02 T04）。
+#: 与普通写失败（``ERROR_CODE_V2_SHADOW_WRITE``）区分：前者是**状态未知**
+#: （数据可能稍后才可见），后者是确定的写失败。
+ERROR_CODE_V2_FLUSH_UNKNOWN = "INDEX_V2_FLUSH_UNKNOWN"
 
 #: v2 影子写失败码（index_run.error_code；与 job 级 DOCUMENT_PIPELINE_FAILED 区分）
 ERROR_CODE_V2_SHADOW_WRITE = "INDEX_V2_SHADOW_WRITE_FAILED"
@@ -152,130 +169,6 @@ async def shadowWriteV2Guarded(
 # ---------------------------------------------------------------------------
 
 
-async def splitAndOpenIndexRun(
-    session_factory: async_sessionmaker[AsyncSession],
-    *,
-    versionId: int,
-    parseRunId: int,
-) -> tuple[int, list[VersionedChunk]]:
-    """前置段共享件：DB 块重切 + 落 index_run（split→open 同序两调用单点化）。
-
-    Worker 影子路径（``openShadowRunGuarded`` 包降级）与回填路径（``document_backfill_service.runBackfillV2`` 直接消费，**异常不降级**——回填没有 v1 热路径要保护，前置失败直接上抛、脚本计入 failed）共用本序。跨模块共享件 ⇒ 公开命名（批 3b Task 1）。
-    """
-
-    versionedChunks, runNo = await _splitVersionedChunks(
-        session_factory, versionId=versionId, parseRunId=parseRunId
-    )
-    indexRunId = await _openIndexRun(
-        session_factory,
-        versionId=versionId,
-        parseRunId=parseRunId,
-        runNo=runNo,
-        expectedCount=len(versionedChunks),
-    )
-    return indexRunId, versionedChunks
-
-
-# ---------------------------------------------------------------------------
-# v1（契约原样迁入，不改一字段）
-# ---------------------------------------------------------------------------
-
-
-def buildV1ChunkRecords(
-    *,
-    snapshot: dict[str, Any],
-    chunks: list[Any],
-    embeddings: list[Any],
-) -> list[dict[str, Any]]:
-    """chunk + embedding → Milvus 记录（与 ``vectorize_document_service`` 同形状）。
-
-    ⚠️ v1 契约逐字段不变（批 3a 红线）：chunk_id 仍是旧口径 ``chunk-{seq}``、字段集合 10 键、sequence 从 0 起 —— 检索/A5/密级链消费这份形状，v2 溯源字段不得混入。
-    """
-
-    return [
-        {
-            "document_id": snapshot["document_id"],
-            "chunk_id": chunk.chunk_id,
-            "chunk_text": chunk.text,
-            "chunk_sequence": chunk.sequence,
-            "effective_date": snapshot["effective_date"],
-            "security_level": snapshot["security_level"],
-            "page_number": chunk.metadata.get("page_number"),
-            "section_name": chunk.metadata.get("section_name"),
-            "paragraph_no": chunk.metadata.get("paragraph_no"),
-            "embedding": embedding,
-        }
-        for chunk, embedding in zip(chunks, embeddings, strict=True)
-    ]
-
-
-def _writeV1(
-    *, snapshot: dict[str, Any], chunks: list[Any], embeddings: list[Any]
-) -> int:
-    """v1 写入：幂等先删旧向量再插（同 document_id）。
-
-    删旧是**写入前的最后一步**（紧贴 insert；块构建/查重失败都发生在删除
-    之前 ⇒ 中途失败不会把文档变成搜不到）。终审 M-3 措辞订正：「删旧放在
-    最后」易读成「删除是流程终点」，实义是「删除推迟到 insert 之前」。
-    """
-
-    from app.infrastructure.milvus_client import (
-        deleteDocumentChunks,
-        insertDocumentChunks,
-        queryDocumentChunks,
-    )
-
-    records = buildV1ChunkRecords(
-        snapshot=snapshot, chunks=chunks, embeddings=embeddings
-    )
-    if queryDocumentChunks(snapshot["document_id"]):
-        deleteDocumentChunks(snapshot["document_id"])
-    insertDocumentChunks(records)
-    return len(records)
-
-
-# ---------------------------------------------------------------------------
-# v2 影子写
-# ---------------------------------------------------------------------------
-
-
-async def _loadSplitSources(
-    session_factory: async_sessionmaker[AsyncSession], *, parseRunId: int
-) -> list[SplitSource]:
-    """读 DB 块（order by block_no）映射切分输入；样板块在映射前过滤。
-
-    页码/章节/段号取自落库 locator JSON（``_persistParseRun`` 写入的 ``page``/``sectionName``/``paragraphNo``），与内存块同源同值。
-    """
-
-    async with session_factory() as session:
-        rows = (
-            (
-                await session.execute(
-                    select(DocumentBlock)
-                    .where(DocumentBlock.parse_run_id == parseRunId)
-                    .order_by(DocumentBlock.block_no)
-                )
-            )
-            .scalars()
-            .all()
-        )
-    sources: list[SplitSource] = []
-    for row in rows:
-        if row.is_boilerplate:
-            continue
-        locator = row.locator if isinstance(row.locator, dict) else {}
-        sources.append(
-            SplitSource(
-                block_id=row.block_id or "",
-                text=row.text or "",
-                page_number=locator.get("page"),
-                section_name=locator.get("sectionName"),
-                paragraph_no=locator.get("paragraphNo"),
-            )
-        )
-    return sources
-
-
 async def openShadowRunGuarded(
     session_factory: async_sessionmaker[AsyncSession],
     *,
@@ -305,50 +198,6 @@ async def openShadowRunGuarded(
             exc,
         )
         return None, []
-
-
-async def _latestRunNo(
-    session_factory: async_sessionmaker[AsyncSession], *, versionId: int | None
-) -> int:
-    """该版本最新 index run 的 ``run_no``（无行为 0）。
-
-    ``versionId=None``（哨兵 run，迁移 0189）按 ``version_id IS NULL`` 取全局哨兵序列——UNIQUE 索引对 NULL 天然放行，这里取号只为 chunk_id 可区分，不承担幂等职责。
-    """
-
-    async with session_factory() as session:
-        stmt = (
-            select(DocumentIndexRun.run_no)
-            .order_by(DocumentIndexRun.run_no.desc())
-            .limit(1)
-        )
-        stmt = stmt.where(
-            DocumentIndexRun.version_id.is_(None)
-            if versionId is None
-            else DocumentIndexRun.version_id == versionId
-        )
-        latest = (await session.execute(stmt)).scalar_one_or_none()
-    return latest or 0
-
-
-async def _splitVersionedChunks(
-    session_factory: async_sessionmaker[AsyncSession],
-    *,
-    versionId: int,
-    parseRunId: int,
-) -> tuple[list[VersionedChunk], int]:
-    """DB 块 → 版本化切分；返回（分片, 本次 index run 的 run_no）。
-
-    ``run_no`` = 该版本最新 index run + 1（与 ``_persistParseRun`` 同款追加语义）；chunk_id 新口径 ``v{vid}r{runNo}s{seq:04d}`` 绑定它。
-    """
-
-    from app.services import chunk_splitter
-
-    runNo = await _latestRunNo(session_factory, versionId=versionId) + 1
-    sources = await _loadSplitSources(session_factory, parseRunId=parseRunId)
-    chunks = chunk_splitter.splitIntoVersionedChunks(
-        sources, versionId=versionId, runNo=runNo
-    )
-    return chunks, runNo
 
 
 def _assertChunksAligned(
@@ -515,10 +364,31 @@ async def shadowWriteV2(
     if records is None:
         return 0, V2_STATUS_FAILED
 
+    expectedVectorIds = {str(r["vector_id"]) for r in records}
     try:
         written = insertDocumentChunksV2(records)
     except Exception as exc:  # noqa: BLE001 —— 影子写失败必须与 v1 隔离
-        return await fail(errorCode=ERROR_CODE_V2_SHADOW_WRITE, exc=exc)
+        if not isFlushTimeoutError(exc):
+            return await fail(errorCode=ERROR_CODE_V2_SHADOW_WRITE, exc=exc)
+        # ⚠️ **flush 超时 ≠ 写失败**（P0-02 T04 / C04）：flush 只是 seal 段并等
+        # 可见，数据大概率**已经落库** ⇒ 走「查 → 补 flush → 再查」的恢复路径，
+        # **不重复插入**（重插在 flush 边界竞态下会产生重复行）。
+        outcome = await recoverAfterFlushTimeout(
+            indexRunId=indexRunId, expectedVectorIds=expectedVectorIds
+        )
+        if outcome.visibility is not WriteVisibility.LANDED:
+            return await fail(errorCode=ERROR_CODE_V2_FLUSH_UNKNOWN, exc=exc)
+        await _completeIndexRun(
+            session_factory, indexRunId=indexRunId, writtenCount=len(records),
+        )
+        logger.warning(
+            "v2 写：flush 超时但复查确认数据已落库（按已写入记账，不重复插入）："
+            "indexRunId=%s count=%s note=%s",
+            indexRunId,
+            len(records),
+            outcome.note,
+        )
+        return len(records), V2_STATUS_WRITTEN
 
     if written != len(records):
         return await fail(errorCode=ERROR_CODE_V2_RECONCILE)
@@ -528,57 +398,10 @@ async def shadowWriteV2(
     return written, V2_STATUS_WRITTEN
 
 
+
 # ---------------------------------------------------------------------------
 # index_run 记账
 # ---------------------------------------------------------------------------
-
-
-async def _openIndexRun(
-    session_factory: async_sessionmaker[AsyncSession],
-    *,
-    versionId: int | None,
-    parseRunId: int | None,
-    runNo: int,
-    expectedCount: int,
-) -> int:
-    """落 index_run：PENDING 先提交拿 id，再独立事务置 WRITING（两态可观测）。
-
-    ``versionId/parseRunId`` 传 ``None`` 即内联路径哨兵 run（迁移 0189）。WRITING 落定失败 / PENDING 模糊提交 ⇒ best-effort 标 FAILED 后重抛；id 未知（行未持久化）由调用方降级兜底。
-    """
-
-    if versionId is not None:
-        # 新 run 开启前清扫同版本悬挂行（Worker/内联/回填三路径共经本口；
-        # sweepStaleIndexRuns 实现住发布模块——本文件 800 行红线，文件尾 re-export）
-        await sweepStaleIndexRuns(session_factory, versionId=versionId)
-    runId: int | None = None
-    try:
-        async with session_factory() as session:
-            run = DocumentIndexRun(
-                version_id=versionId, parse_run_id=parseRunId, run_no=runNo,
-                model_id=getSettings().embeddingModel, chunk_profile=_chunkProfile(),
-                expected_count=expectedCount, written_count=0,
-                state=INDEX_RUN_STATE_PENDING,
-            )
-            session.add(run)
-            await session.flush()
-            runId = run.id
-            await session.commit()
-        async with session_factory() as session:
-            run = await session.get(DocumentIndexRun, runId)
-            if run is None:
-                raise RuntimeError(f"index_run PENDING 重查为空：id={runId}")
-            run.state = INDEX_RUN_STATE_WRITING
-            await session.commit()
-        return runId
-    except Exception:
-        if runId is not None:
-            # best-effort：markIndexRunFailed 自身只 warning 不抛（终审修复轮）。
-            await markIndexRunFailed(
-                session_factory,
-                indexRunId=runId,
-                errorCode=ERROR_CODE_V2_PREP_FAILED,
-            )
-        raise
 
 
 async def _completeIndexRun(
@@ -587,16 +410,56 @@ async def _completeIndexRun(
     indexRunId: int,
     writtenCount: int,
 ) -> None:
-    """对账通过 ⇒ WRITTEN + written_count 落值。"""
+    """对账通过 ⇒ WRITTEN + written_count 落值（**CAS：只从非终态推进**）。
+
+    P0-02 T03：状态推进是**条件更新**（``WHERE state IN ('PENDING','WRITING')``）
+    ⇒ 并发写入不会覆盖别人的终态：
+
+    - 被清扫标 FAILED 的悬挂批次，迟到的「写完」不得把它改回 WRITTEN
+      （否则它会重新变成可发布候选）；
+    - 已 VERIFIED（已发布）的批次更不得被改回 WRITTEN。
+
+    0 行受影响 ⇒ 说明状态已被别人推进/终结 ⇒ **不改**（不抛，避免污染调用方）。
+    """
 
     async with session_factory() as session:
-        run = await session.get(DocumentIndexRun, indexRunId)
-        if run is None:
-            logger.warning("index_run 重查为空，无法落 WRITTEN：id=%s", indexRunId)
-            return
-        run.state = INDEX_RUN_STATE_WRITTEN
-        run.written_count = writtenCount
+        affected = (
+            await session.execute(
+                update(DocumentIndexRun)
+                .where(
+                    DocumentIndexRun.id == indexRunId,
+                    or_(
+                        DocumentIndexRun.state.in_(
+                            [INDEX_RUN_STATE_PENDING, INDEX_RUN_STATE_WRITING]
+                        ),
+                        # ⚠️ **只复活被「启发式清扫」误杀的批次**（P0-02 T03）：
+                        # 清扫没有 owner 字段，可能误杀**并发正在写**的健康批次；
+                        # 若其写者随后完成，数据确已落库 ⇒ 允许推进到 WRITTEN。
+                        # 但**真正的失败**（v1/v2 写失败等）必须保持终态 ⇒ 不可复活。
+                        and_(
+                            DocumentIndexRun.state == INDEX_RUN_STATE_FAILED,
+                            DocumentIndexRun.error_code
+                            == ERROR_CODE_INDEX_RUN_STALE,
+                        ),
+                    ),
+                )
+                .values(
+                    state=INDEX_RUN_STATE_WRITTEN,
+                    written_count=writtenCount,
+                )
+            )
+        ).rowcount
         await session.commit()
+    if not affected:
+        async with session_factory() as diagSession:
+            current = await readRunState(diagSession, indexRunId)
+        logger.warning(
+            "index_run 落 WRITTEN 未生效（状态已被并发推进/终结，不覆盖）：id=%s "
+            "currentState=%s currentError=%s",
+            indexRunId,
+            current.state,
+            current.errorCode,
+        )
 
 
 async def markIndexRunFailed(
@@ -604,25 +467,47 @@ async def markIndexRunFailed(
     *,
     indexRunId: int,
     errorCode: str,
-) -> None:
+) -> str | None:
     """终态 FAILED + error_code；**best-effort**：行不存在或 DB 抖动只 warning。
+
+    Returns:
+        生效后的状态（未生效时是「既有的终态」；行不存在/异常时 None）——
+        调用方据此**如实**返回状态（不再无条件宣称 FAILED，P0-02 T03）。
 
     标记动作自身绝不抛（标记失败只 warning）——调用方多在「已有原始异常待重抛 / 影子收尾」的路径上，二次异常会掩盖真相或回灌 v1 热路径。
     """
 
     try:
         async with session_factory() as session:
-            run = await session.get(DocumentIndexRun, indexRunId)
-            if run is None:
+            affected = (
+                await session.execute(
+                    update(DocumentIndexRun)
+                    .where(
+                        DocumentIndexRun.id == indexRunId,
+                        # ⚠️ 已 VERIFIED（**已发布**）/ RETIRED（已清理）是终态：
+                        # 迟到的失败标记不得把它们改回 FAILED —— 否则「指针仍指向
+                        # 该批次、但批次被标失败」的矛盾账面会静默成立
+                        # （P0-02 T03 / state-map §11-7）。
+                        DocumentIndexRun.state.notin_(
+                            [INDEX_RUN_STATE_VERIFIED, INDEX_RUN_STATE_RETIRED]
+                        ),
+                    )
+                    .values(state=INDEX_RUN_STATE_FAILED, error_code=errorCode)
+                )
+            ).rowcount
+            await session.commit()
+            if not affected:
+                current = await readRunState(session, indexRunId)
                 logger.warning(
-                    "index_run 重查为空，无法标记失败：id=%s code=%s",
+                    "index_run 标 FAILED 未生效（已是终态，不覆盖）：id=%s code=%s "
+                    "currentState=%s currentError=%s",
                     indexRunId,
                     errorCode,
+                    current.state,
+                    current.errorCode,
                 )
-                return
-            run.state = INDEX_RUN_STATE_FAILED
-            run.error_code = errorCode
-            await session.commit()
+                return current.state
+            return INDEX_RUN_STATE_FAILED
     except Exception as exc:  # noqa: BLE001 —— 标记失败只 warning，不掩盖原始异常
         logger.warning(
             "index_run 标 FAILED 失败（best-effort）：id=%s code=%s err=%r",
@@ -630,6 +515,74 @@ async def markIndexRunFailed(
             errorCode,
             exc,
         )
+
+
+
+
+
+
+
+def buildV1ChunkRecords(
+    *,
+    snapshot: dict[str, Any],
+    chunks: list[Any],
+    embeddings: list[Any],
+) -> list[dict[str, Any]]:
+    """chunk + embedding → Milvus 记录（与 ``vectorize_document_service`` 同形状）。
+
+    ⚠️ v1 契约逐字段不变（批 3a 红线）：chunk_id 仍是旧口径 ``chunk-{seq}``、字段集合 10 键、sequence 从 0 起 —— 检索/A5/密级链消费这份形状，v2 溯源字段不得混入。
+    """
+
+    return [
+        {
+            "document_id": snapshot["document_id"],
+            "chunk_id": chunk.chunk_id,
+            "chunk_text": chunk.text,
+            "chunk_sequence": chunk.sequence,
+            "effective_date": snapshot["effective_date"],
+            "security_level": snapshot["security_level"],
+            "page_number": chunk.metadata.get("page_number"),
+            "section_name": chunk.metadata.get("section_name"),
+            "paragraph_no": chunk.metadata.get("paragraph_no"),
+            "embedding": embedding,
+        }
+        for chunk, embedding in zip(chunks, embeddings, strict=True)
+    ]
+
+
+def _writeV1(
+    *, snapshot: dict[str, Any], chunks: list[Any], embeddings: list[Any]
+) -> int:
+    """v1 写入：幂等先删旧向量再插（同 document_id）。
+
+    删旧是**写入前的最后一步**（紧贴 insert；块构建/查重失败都发生在删除
+    之前 ⇒ 中途失败不会把文档变成搜不到）。终审 M-3 措辞订正：「删旧放在
+    最后」易读成「删除是流程终点」，实义是「删除推迟到 insert 之前」。
+    """
+
+    from app.infrastructure.milvus_client import (
+        deleteDocumentChunks,
+        insertDocumentChunks,
+        queryDocumentChunks,
+    )
+
+    records = buildV1ChunkRecords(
+        snapshot=snapshot, chunks=chunks, embeddings=embeddings
+    )
+    if queryDocumentChunks(snapshot["document_id"]):
+        deleteDocumentChunks(snapshot["document_id"])
+    insertDocumentChunks(records)
+    return len(records)
+
+
+# ---------------------------------------------------------------------------
+# v2 影子写
+# ---------------------------------------------------------------------------
+
+
+
+
+
 
 
 def _chunkProfile() -> str:
@@ -651,9 +604,11 @@ def _chunkProfile() -> str:
 # `app/services/document_index_publish_service.py`。
 from app.services.document_index_publish_service import (  # noqa: E402, F401
     ERROR_CODE_INDEX_RUN_STALE,
+    ERROR_CODE_PUBLISH_CHUNK_MISMATCH,
     ERROR_CODE_PUBLISH_RECONCILE_ERROR,
     ERROR_CODE_PUBLISH_RECONCILE_MISMATCH,
     ERROR_CODE_PUBLISH_SENTINEL_REJECTED,
+    ERROR_CODE_PUBLISH_SURPLUS_ROWS,
     RECONCILE_ATTEMPTS,
     RECONCILE_RETRY_INTERVAL_SECONDS,
     RETAINED_VERIFIED_RUNS,

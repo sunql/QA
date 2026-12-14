@@ -58,7 +58,7 @@
 | 转换 | 写入者 | 事务边界 | 触发 | 重试/失败 |
 |---|---|---|---|---|
 | 无 → PENDING | `document_index_service.py:555-565` | **自有会话**，`flush` 取 id 后 `commit:565` | 共享核 `splitAndOpenIndexRun`（`:155-176`）：worker / 同步 `openShadowRunGuarded` / 回填 | `run_no` 读后插（`:310-351`）；唯一冲突：worker/同步按 SKIPPED（`:291-307`），回填抛出 |
-| PENDING → WRITING | `document_index_service.py:566-571` | 第二个自有事务 | 同上 | 失败 → best-effort FAILED 后抛出 `:573-581` |
+| PENDING → WRITING | `document_index_service.py`（`_openIndexRun` 第二段） | 第二个自有事务 | 同上 | **P0-02 T03 已改条件更新**（`WHERE state='PENDING'`）；0 行 ⇒ 批次已被终结 ⇒ 中止（不再盲目写回 WRITING） |
 | PENDING/WRITING → FAILED（`INDEX_RUN_STALE_SUCCEDDED`） | `document_index_publish_service.py:594-626` | 自有会话，select+update+commit `:620`；异常吞掉 | 每次 `_openIndexRun` 前（`document_index_service.py:549-552`） | best-effort；不扫 NULL 版本/跨版本孤儿 |
 | 任意 → FAILED（`INDEX_V2_PREP_FAILED`） | `:164-176` → `markIndexRunFailed`（`document_index_service.py:602-632`） | 自有会话 `commit:625`，异常吞 | 哨兵 run 进发布链 | 终态，无重试 |
 | WRITING → FAILED（`INDEX_V1_WRITE_FAILED`） | `document_index_service.py:97-105` | 自有会话 | v1 Milvus 写失败 | 抛给 worker ⇒ 作业退避重试 |
@@ -154,9 +154,9 @@
 4. **没有后台发布器/全局清扫器**：`verifyAndPublishIndexRun` 只在 worker gate / 同步链被调用；`sweepStaleIndexRuns` 只在同版本新 run 开启前扫（`document_index_service.py:549-552`），不扫 NULL 版本/跨版本孤儿。
 5. **回填止步 WRITTEN**（`document_backfill_service.py:33-79` 不调发布链）⇒ 只回填过的文档在 v2 模式下不可见（v2 检索按指针 fail-closed）。
 6. **对账重试只覆盖计数不齐**；Milvus 查询异常立即返回（`document_index_publish_service.py:236-243`）。失败后无人自动重发。
-7. **index_run 终态写入缺 CAS**：`_completeIndexRun` 无条件写 WRITTEN（`:592-599`），`markIndexRunFailed` 无条件写 FAILED（`:613-625`）⇒ 并发重试/清扫/回填可覆盖对方终态。发布是唯一带状态门的路径。
+7. ~~**index_run 终态写入缺 CAS**~~ → **P0-02 T03 已关闭**：`_completeIndexRun` / `markIndexRunFailed` / `_openIndexRun` 的 PENDING→WRITING 全部改条件更新；清扫的 UPDATE 加状态守卫 + 年龄门槛（不杀并发活写者）；退役的 UPDATE 加状态守卫 + 在 UPDATE 时刻排除指针。
 8. **`run_no` 读后插竞态**：唯一约束兜底，worker/同步按 SKIPPED，回填抛错。
-9. **退役有指针竞态窗口**：`_retireExcessVerifiedRuns` 读指针不加锁（`:355-401`）；并发发布/回退可能把指针移到被退役的 run；Milvus 删除失败无重试。
+9. **退役有指针竞态窗口** → **P0-02 T03 已部分关闭**：退役 UPDATE 加状态守卫（只退役 VERIFIED）+ 在 UPDATE 时刻用子查询排除「此刻的指针」；**残留**：Milvus 删除失败仍无重试（只能按 run 手工补删）。
 10. **回退只动 v2 指针**，不同步版本指针/目录投影/版本状态 ⇒ 可产生「v2 指向旧版本、版本指针指向新版本」的不一致。
 11. **同步/手动向量化绕过生效时间闸门**（gate docstring `:5-11` 自述）：复用的 PENDING（未来生效）版本可被发布并提前切版本指针。
 12. **同步路径不刷新目录投影**（`ensureSyncVersion` 只写指针）。

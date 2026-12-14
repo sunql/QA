@@ -28,7 +28,7 @@ import asyncio
 import logging
 from typing import Any
 
-from sqlalchemy import select, text, update
+from sqlalchemy import func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.domain.document_index_models import (
@@ -65,8 +65,18 @@ RECONCILE_RETRY_INTERVAL_SECONDS = 2.5
 #: 每个 catalog/version 保留的 VERIFIED 批次窗口（用户裁决：保留最近 2 批）
 RETAINED_VERIFIED_RUNS = 2
 
-#: 对账抽样输出字段（关键片段可读 = 来源文档 + 页码定位非缺失）
-_RECONCILE_OUTPUT_FIELDS = ["document_id", "page_number"]
+#: 对账抽样输出字段（关键片段可读 = 来源文档 + 页码定位非缺失）。
+#: P0-02 T04：追加 ``chunk_id`` —— 对账要**逐条比对片段集合**（数量相同但
+#: 片段 ID 不符 ⇒ 禁止发布，见 ``ERROR_CODE_PUBLISH_CHUNK_MISMATCH``）。
+_RECONCILE_OUTPUT_FIELDS = ["document_id", "page_number", "chunk_id"]
+
+#: P0-02 T04：片段集合对账失败（**数量齐**但 chunk_id 集合不符 ⇒ 写错了）。
+#: 与数量类失败区分开：「写进去了但写错了」≠「没写全」。
+ERROR_CODE_PUBLISH_CHUNK_MISMATCH = "INDEX_V2_PUBLISH_CHUNK_MISMATCH"
+
+#: P0-02 T04：**多出**片段（实际条数 > expected_count）。与「少写」分开报，
+#: 便于运维区分「写漏了」与「写重了」（重写/并发写导致的重复行）。
+ERROR_CODE_PUBLISH_SURPLUS_ROWS = "INDEX_V2_PUBLISH_SURPLUS_ROWS"
 
 #: 指针切换 CAS（批 1 ``_SYNC_CATALOG_PROJECTION_SQL`` 同形态：谓词不满足
 #: ⇒ 0 行空转）。双守卫：
@@ -163,13 +173,16 @@ async def _verifyAndPublishInner(
         raise ValueError(f"index_run 不存在，无法发布：id={indexRunId}")
     if run.parse_run_id is None or run.parse_run_id == SENTINEL_PARSE_RUN_ID:
         # 防御：哨兵 run 不进发布链（无 DB parse_run 可溯源，对账无意义）
-        await markIndexRunFailed(
+        # ⚠️ ``markIndexRunFailed`` **不覆盖**已 VERIFIED/RETIRED 的终态 ⇒ 这里
+        # 用它返回的**实际**状态，避免「返回 FAILED 而库里还是 VERIFIED」的
+        # 矛盾契约（P0-02 T03）。
+        actualState = await markIndexRunFailed(
             session_factory,
             indexRunId=indexRunId,
             errorCode=ERROR_CODE_PUBLISH_SENTINEL_REJECTED,
         )
         return {
-            "state": INDEX_RUN_STATE_FAILED,
+            "state": actualState or INDEX_RUN_STATE_FAILED,
             "published": False,
             "retired": [],
             "deferred": False,
@@ -187,6 +200,7 @@ async def _verifyAndPublishInner(
             session_factory,
             indexRunId=indexRunId,
             expectedCount=run.expected_count,
+            expectedChunkIds=expectedChunkIdsOfRun(run),
         )
         if not isVerified:
             return {
@@ -212,26 +226,54 @@ async def _verifyAndPublishInner(
     }
 
 
+def expectedChunkIdsOfRun(run: DocumentIndexRun) -> frozenset[str] | None:
+    """本 run **应该**产出的 chunk_id 集合（可推导时）。
+
+    chunk_id 口径见 ``chunk_splitter.splitIntoVersionedChunks``：
+    ``v{versionId}r{runNo}s{seq:04d}``（seq 从 1 起）⇒ **期望集合可由 run 行
+    推导**（``version_id`` + ``run_no`` + ``expected_count``），无需另存。
+
+    哨兵 run（``version_id IS NULL``）推导不出 ⇒ 返回 None（只按数量对账）。
+
+    P0-02 T04 / C03：数量相同但片段 ID 不符 ⇒ **禁止发布**。
+    """
+    if run.version_id is None or run.expected_count <= 0:
+        return None
+    return frozenset(
+        f"v{run.version_id}r{run.run_no}s{seq:04d}"
+        for seq in range(1, int(run.expected_count) + 1)
+    )
+
+
 async def _reconcileForPublish(
     session_factory: async_sessionmaker[AsyncSession],
     *,
     indexRunId: int,
     expectedCount: int,
+    expectedChunkIds: frozenset[str] | None = None,
 ) -> bool:
-    """对账验证：计数 == expected_count 且抽样片段含来源/页码（可重试退避）。
+    """对账验证：计数 == expected_count、片段集合逐条相符、抽样片段可读。
 
     维度由集合 schema 保证（``ensureDocumentCollectionV2`` 建集合即钉 dim），
-    对账只补「写进去了、条数齐、片段可读」三项。
+    对账补「写进去了、条数齐、片段对得上、片段可读」四项。
+
+    **P0-02 T04**：``expectedChunkIds`` 非空时逐条比对 ``chunk_id`` 集合 ——
+    数量相同但 ID 不符（写错了）或多出片段 ⇒ **禁止发布**（C03）。
+    期望集合由调用方从「本 run 的 chunk_id 口径」独立推导（测试侧同样独立推导，
+    两边任一处写错都会被抓到）。
     """
 
     from app.infrastructure.milvus_client import queryDocumentChunksV2
 
+    rows: list[dict[str, Any]] = []
     for attempt in range(1, RECONCILE_ATTEMPTS + 1):
         try:
+            # limit 给 expected_count + 1：多出的片段必须能被看见（否则
+            # 「多一条」会被 limit 截断成「数量齐」⇒ 误判为可发布）。
             rows = queryDocumentChunksV2(
                 f"index_run_id == {int(indexRunId)}",
                 outputFields=_RECONCILE_OUTPUT_FIELDS,
-                limit=max(int(expectedCount), 1),
+                limit=max(int(expectedCount), 1) + 1,
             )
         except Exception as exc:  # noqa: BLE001 —— 查询异常按对账失败处理
             await _markReconcileFailed(
@@ -242,17 +284,58 @@ async def _reconcileForPublish(
             )
             return False
         if _reconcileCountMatches(rows, expectedCount):
-            return True
+            if _chunkSetMatches(rows, expectedChunkIds):
+                return True
+            # 数量齐但片段对不上 ⇒ 集合错配（不是数量不齐）⇒ 明确错误码。
+            await _markReconcileFailed(
+                session_factory,
+                indexRunId=indexRunId,
+                errorCode=ERROR_CODE_PUBLISH_CHUNK_MISMATCH,
+                exc=RuntimeError(
+                    f"chunk_id 集合与预期不符："
+                    f"actual={sorted(_chunkIdsOf(rows))}"
+                    f" expected={sorted(expectedChunkIds or ())}"
+                ),
+            )
+            return False
         if attempt < RECONCILE_ATTEMPTS:
             # Bounded 快照窗口（~5s）内可能读到旧值 ⇒ 退避重查（3a 前车之鉴）
             await asyncio.sleep(RECONCILE_RETRY_INTERVAL_SECONDS)
+    # 多写（> expected）与少写（< expected）分开报码。
+    errorCode = (
+        ERROR_CODE_PUBLISH_SURPLUS_ROWS
+        if len(rows) > int(expectedCount)
+        else ERROR_CODE_PUBLISH_RECONCILE_MISMATCH
+    )
     await _markReconcileFailed(
         session_factory,
         indexRunId=indexRunId,
-        errorCode=ERROR_CODE_PUBLISH_RECONCILE_MISMATCH,
+        errorCode=errorCode,
         exc=RuntimeError(f"count={len(rows)} expected={expectedCount}"),
     )
     return False
+
+
+def _chunkIdsOf(rows: list[dict[str, Any]]) -> set[str]:
+    """取出对账行里的 chunk_id 集合（空串视为缺失）。"""
+    return {
+        str(row.get("chunk_id") or "")
+        for row in rows
+        if str(row.get("chunk_id") or "")
+    }
+
+
+def _chunkSetMatches(
+    rows: list[dict[str, Any]], expectedChunkIds: frozenset[str] | None
+) -> bool:
+    """片段集合是否逐条相符。
+
+    ``expectedChunkIds`` 为 None（调用方未提供期望集合）⇒ **只按数量判**
+    （保持旧调用点的语义；发布链内部调用方会提供期望集合）。
+    """
+    if expectedChunkIds is None:
+        return True
+    return _chunkIdsOf(rows) == set(expectedChunkIds)
 
 
 def _reconcileCountMatches(rows: list[dict[str, Any]], expectedCount: int) -> bool:
@@ -383,12 +466,45 @@ async def _retireExcessVerifiedRuns(
             if runId != pointerId
         ]
         if retireIds:
-            await session.execute(
-                update(DocumentIndexRun)
-                .where(DocumentIndexRun.id.in_(retireIds))
-                .values(state=INDEX_RUN_STATE_RETIRED)
+            # 状态守卫 + **在 UPDATE 时刻**再排除一次指针（P0-02 T05）：
+            # 上面读到的 pointerId 可能已被并发回退/发布改动 ⇒ 用子查询取
+            # 「此刻」的指针值，避免把指针所在批次退役（指针指向已清理批次 ⇒
+            # v2 检索 fail-closed ⇒ 该文档检索不到任何内容）。
+            #
+            # ⚠️ **必须用 RETURNING 拿到「真正被退役」的 id 集合**：守卫可能只
+            # 放行了一部分（并发回退把某批次挪成了指针 ⇒ 它被排除在 UPDATE
+            # 之外）。若删除循环仍按**过滤前**的列表走 ⇒ 会把「没退役但仍
+            # VERIFIED」的批次的向量删掉（指针批次丢数据 ⇒ 检索空）。
+            retiredIds = (
+                (
+                    await session.execute(
+                        update(DocumentIndexRun)
+                        .where(
+                            DocumentIndexRun.id.in_(retireIds),
+                            DocumentIndexRun.state == INDEX_RUN_STATE_VERIFIED,
+                            # `IS DISTINCT FROM`：指针为 NULL 时子查询为 NULL，
+                            # 用 `!=` 会让整条谓词为 NULL ⇒ **一个都退役不掉**。
+                            DocumentIndexRun.id.is_distinct_from(
+                                select(DocumentCatalog.published_index_run_id)
+                                .where(DocumentCatalog.id == catalogId)
+                                .scalar_subquery()
+                            ),
+                        )
+                        .values(state=INDEX_RUN_STATE_RETIRED)
+                        .returning(DocumentIndexRun.id)
+                    )
+                )
+                .scalars()
+                .all()
             )
             await session.commit()
+            if not retiredIds:
+                logger.info(
+                    "v2 批次退役未生效（状态或指针已变）：catalogId=%s ids=%s",
+                    catalogId,
+                    retireIds,
+                )
+            retireIds = [int(runId) for runId in retiredIds]
     for runId in retireIds:
         try:
             deleteDocumentChunksV2ByRun(runId)
@@ -567,6 +683,11 @@ async def _resolveRollbackTarget(
 # ---------------------------------------------------------------------------
 
 
+#: 悬挂清扫的**年龄门槛**（秒）：只清「比 Worker 租约还老」的非终态行。
+#: 取值须 > Worker 租约（``document_worker.LEASE_SECONDS``=600s），否则会把
+#: **并发正在写**的健康批次误杀（P0-02 T03）。
+_STALE_SWEEP_MIN_AGE_SECONDS = 900
+
 #: 同版本遗留 PENDING/WRITING 行被新 run 接替（悬挂清扫终态码）。
 #: ⚠️ 拼写按 brief/计划逐字（「stale, succeeded」——被后继批次接替；
 #: 消费方对账按此串，勿"修正"拼法）。
@@ -601,6 +722,16 @@ async def sweepStaleIndexRuns(
                             DocumentIndexRun.state.in_(
                                 [INDEX_RUN_STATE_PENDING, INDEX_RUN_STATE_WRITING]
                             ),
+                            # ⚠️ **只清「够老」的悬挂行**（P0-02 T03）：清扫是
+                            # **启发式**判断，没有 owner 字段 ⇒ 无法区分「Worker 崩溃
+                            # 留下的死行」与「**并发写者正在写的活行**」。若无条件清，
+                            # 一个并发的健康批次会被误杀（它的写者随后完成却因终态
+                            # CAS 拒绝推进 ⇒ 批次永久丢失 + Milvus 行成孤儿）。
+                            # 门槛取**超过 Worker 租约**（``LEASE_SECONDS``=600s）
+                            # ⇒ 活着的写者其行必在门槛内 ⇒ 不会被清；崩溃的死行
+                            # 超门槛后由下一次开 run 收走。
+                            DocumentIndexRun.updated_time
+                            < func.now() - text(f"interval '{_STALE_SWEEP_MIN_AGE_SECONDS} seconds'"),
                         )
                     )
                 )
@@ -609,15 +740,30 @@ async def sweepStaleIndexRuns(
             )
             if not staleRunIds:
                 return
-            await session.execute(
-                update(DocumentIndexRun)
-                .where(DocumentIndexRun.id.in_(staleRunIds))
-                .values(
-                    state=INDEX_RUN_STATE_FAILED,
-                    error_code=ERROR_CODE_INDEX_RUN_STALE,
+            # 状态守卫：只把**仍是** PENDING/WRITING 的行标 FAILED ⇒ 并发推进到
+            # WRITTEN/VERIFIED 的批次不会被回退（否则会出现「指针指向 FAILED
+            # 批次」的矛盾账面，且该批次不再被退役清理）。
+            affected = (
+                await session.execute(
+                    update(DocumentIndexRun)
+                    .where(
+                        DocumentIndexRun.id.in_(staleRunIds),
+                        DocumentIndexRun.state.in_(
+                            [INDEX_RUN_STATE_PENDING, INDEX_RUN_STATE_WRITING]
+                        ),
+                    )
+                    .values(
+                        state=INDEX_RUN_STATE_FAILED,
+                        error_code=ERROR_CODE_INDEX_RUN_STALE,
+                    )
                 )
-            )
+            ).rowcount
             await session.commit()
+            if not affected:
+                logger.info(
+                    "悬挂 index_run 清扫未生效（状态已被并发推进）：versionId=%s",
+                    versionId,
+                )
     except Exception as exc:  # noqa: BLE001 —— 清扫失败不阻断新 run 开启
         logger.warning(
             "悬挂 index_run 清扫失败（best-effort）：versionId=%s err=%r",

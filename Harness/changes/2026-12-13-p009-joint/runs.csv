@@ -1,0 +1,23 @@
+run_id,attempt,sha,event,job,status,conclusion,started_at,completed_at,notes
+49217254558,1,be7a2247b2d32118f3449ccf342b52d566efee6d,push,Frontend / typecheck + coverage,completed,success,2026-12-14T05:09:18Z,2026-12-14T05:20:34Z,T07 第1轮
+49217254558,1,be7a2247b2d32118f3449ccf342b52d566efee6d,push,Backend / unit shard 0,completed,success,2026-12-14T05:09:18Z,2026-12-14T05:44:21Z,T07 第1轮
+49217254558,1,be7a2247b2d32118f3449ccf342b52d566efee6d,push,Backend / unit shard 1,completed,success,2026-12-14T05:09:18Z,2026-12-14T05:51:45Z,T07 第1轮
+49217254558,1,be7a2247b2d32118f3449ccf342b52d566efee6d,push,Backend / unit shard 2,completed,success,2026-12-14T05:09:18Z,2026-12-14T05:38:54Z,T07 第1轮
+49217254558,1,be7a2247b2d32118f3449ccf342b52d566efee6d,push,Backend / unit shard 3,completed,success,2026-12-14T05:09:18Z,2026-12-14T05:53:38Z,T07 第1轮
+49217254558,1,be7a2247b2d32118f3449ccf342b52d566efee6d,push,Backend / integration shard 0,completed,success,2026-12-14T05:09:18Z,2026-12-14T05:46:25Z,T07 第1轮
+49217254558,1,be7a2247b2d32118f3449ccf342b52d566efee6d,push,Backend / integration shard 1,completed,success,2026-12-14T05:09:18Z,2026-12-14T05:52:15Z,T07 第1轮
+49217254558,1,be7a2247b2d32118f3449ccf342b52d566efee6d,push,Backend / integration shard 2,completed,success,2026-12-14T05:09:18Z,2026-12-14T05:57:06Z,T07 第1轮
+49217254558,1,be7a2247b2d32118f3449ccf342b52d566efee6d,push,Backend / integration shard 3,completed,success,2026-12-14T05:09:18Z,,T07 第1轮（收尾时间见 run updated_at 06:49:45Z）
+49217254558,1,be7a2247b2d32118f3449ccf342b52d566efee6d,push,merge-gate / failure-set-diff,completed,failure,2026-12-14T06:49:45Z,2026-12-14T06:49:45Z,exit 5（净丢失6条=SECRET_KEY环境红被B1修复，预期红非回归；人工确认见pre-merge-checklist.md）
+49217254558,2,be7a2247b2d32118f3449ccf342b52d566efee6d,rerun,ALL 9 JOBS,completed,success,2026-12-14T06:51:00Z,2026-12-14T07:41:00Z,T07 第2轮（全量 rerun）；分片逐行与第1轮同形态（全success）
+49217254558,2,be7a2247b2d32118f3449ccf342b52d566efee6d,rerun,merge-gate / failure-set-diff,completed,failure,,2026-12-14T07:41:00Z,exit 5（同上：同一基线对比 ⇒ 同一预期红）
+49217254558,3,be7a2247b2d32118f3449ccf342b52d566efee6d,rerun,Frontend / typecheck + coverage,completed,success,,2026-12-14T07:33:00Z,T07 第3轮
+49217254558,3,be7a2247b2d32118f3449ccf342b52d566efee6d,rerun,Backend / unit shard 0,completed,success,,2026-12-14T07:28:00Z,T07 第3轮
+49217254558,3,be7a2247b2d32118f3449ccf342b52d566efee6d,rerun,Backend / unit shard 1,completed,success,,2026-12-14T07:30:00Z,T07 第3轮
+49217254558,3,be7a2247b2d32118f3449ccf342b52d566efee6d,rerun,Backend / unit shard 2,completed,success,,2026-12-14T07:26:00Z,T07 第3轮
+49217254558,3,be7a2247b2d32118f3449ccf342b52d566efee6d,rerun,Backend / unit shard 3,completed,success,,2026-12-14T07:31:00Z,T07 第3轮
+49217254558,3,be7a2247b2d32118f3449ccf342b52d566efee6d,rerun,Backend / integration shard 0,completed,success,,2026-12-14T07:33:00Z,T07 第3轮
+49217254558,3,be7a2247b2d32118f3449ccf342b52d566efee6d,rerun,Backend / integration shard 1,completed,success,,2026-12-14T07:29:00Z,T07 第3轮
+49217254558,3,be7a2247b2d32118f3449ccf342b52d566efee6d,rerun,Backend / integration shard 2,completed,success,,2026-12-14T07:27:00Z,T07 第3轮
+49217254558,3,be7a2247b2d32118f3449ccf342b52d566efee6d,rerun,Backend / integration shard 3,completed,success,,2026-12-14T07:41:00Z,T07 第3轮（该分片为关键路径，前两轮 37/43 分钟）
+49217254558,3,be7a2247b2d32118f3449ccf342b52d566efee6d,rerun,merge-gate / failure-set-diff,completed,failure,,2026-12-14T07:41:48Z,exit 5（同上）

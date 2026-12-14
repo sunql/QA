@@ -1956,6 +1956,9 @@ class ChatService(
             metricCode=match.code,
             metricName=kpi.kpi_name,
             confidence=match.confidence,
+            # P1-03.T04：指标版本 —— 这个数字是在哪一版 KPI 口径下算出来的。
+            metricVersion=kpi.version,
+            metricRevision=kpi.revision_count,
         )
         if not result.ok:
             logger.warning(
@@ -2137,6 +2140,9 @@ class ChatService(
                 confidence=match.confidence,
                 rows=data,
                 datasourceId=feat.datasource_id,
+                # P1-03.T04：指标版本（KPI 定义的 version + revision_count）。
+                metricVersion=kpi.version,
+                metricRevision=kpi.revision_count,
             )
         return data
 

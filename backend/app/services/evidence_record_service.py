@@ -246,8 +246,16 @@ def buildMetricResultPayload(
     resultHash: str,
     calcTime: str,
     datasourceId: int | None,
+    metricVersion: str | None = None,
+    metricRevision: int | None = None,
 ) -> dict[str, Any]:
-    """构造 METRIC_RESULT 型 payload（蓝图 §4.12 四要素 + 追溯上下文）。"""
+    """构造 METRIC_RESULT 型 payload（蓝图 §4.12 四要素 + 追溯上下文）。
+
+    ``metricVersion`` / ``metricRevision``（P1-03.T04）：**指标版本** ——
+    KPI 定义的 ``version``（如 ``v1.0``）与 ``revision_count``（每次编辑 +1）
+    ⇒ 这个数字是在**哪一版口径**下算出来的可回溯。旧调用（不传）⇒ None
+    = 未知（不回填、不猜）。
+    """
     return {
         "metric_code": metricCode,
         "metric_name": metricName,
@@ -258,6 +266,8 @@ def buildMetricResultPayload(
         "result_hash": resultHash,
         "calc_time": calcTime,
         "datasource_id": datasourceId,
+        "metric_version": metricVersion,
+        "metric_revision": metricRevision,
     }
 
 
@@ -296,6 +306,8 @@ def scheduleMetricResultEvidence(
     rows: list[dict[str, Any]],
     datasourceId: int | None,
     period: str | None = None,
+    metricVersion: str | None = None,
+    metricRevision: int | None = None,
 ) -> None:
     """L1 KPI 命中且查询成功执行后调用（同步、非阻塞）。
 
@@ -315,6 +327,8 @@ def scheduleMetricResultEvidence(
             resultHash=computeResultHash(rows),
             calcTime=datetime.now(timezone.utc).isoformat(),
             datasourceId=datasourceId,
+            metricVersion=metricVersion,
+            metricRevision=metricRevision,
         )
         sessionId = currentChatSessionId()
         task = asyncio.create_task(

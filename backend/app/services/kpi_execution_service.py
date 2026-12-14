@@ -193,6 +193,8 @@ class KpiExecutionService:
         metricName: str,
         confidence: float,
         rowLimit: int = KPI_RESULT_ROW_LIMIT,
+        metricVersion: str | None = None,
+        metricRevision: int | None = None,
     ) -> KpiExecutionResult:
         try:
             _assert_read_only(formula)  # 执行器侧第一道；adapter 内部还会再验
@@ -256,6 +258,7 @@ class KpiExecutionService:
         self._scheduleEvidence(
             metricCode=metricCode, metricName=metricName, confidence=confidence,
             rows=rows, datasourceId=datasourceId,
+            metricVersion=metricVersion, metricRevision=metricRevision,
         )
         return result
 

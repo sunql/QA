@@ -15,7 +15,7 @@
 以下约束对**每一个** task 生效，不再逐条重复：
 
 - **测试必须用真实 PostgreSQL**，禁止 sqlite 内存库、禁止直接调 service 跳过 API 链路（`Harness/rules/测试规范.md`）。运行前必须 export：
-  - `TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test`
+  - `TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test`
   - `TEST_NEO4J_URI=bolt://localhost:7688`（两者缺一会 fail-fast）
 - **绝对禁止连 5433 端口**（那是生产库 `qa-postgres`）。测试库是 5434 的 `qa_metadata_test`。
 - **禁止直接执行 `alembic upgrade head`** —— 项目 alembic 默认指向生产库。迁移脚本写完只做静态审查 + 在测试库显式指定 URL 应用。
@@ -157,7 +157,7 @@ async def testDuplicateStepIndexRejected(db_session):
 
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
-export TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test
+export TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test
 export TEST_NEO4J_URI=bolt://localhost:7688
 pytest app/tests/integration/test_multi_step_persist_models.py -v
 ```
@@ -366,18 +366,18 @@ def downgrade() -> None:
 **不要**用裸 `alembic upgrade head`。显式指定测试库 URL：
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
-alembic -x db_url=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test upgrade 0114
+alembic -x db_url=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test upgrade 0114
 ```
 若项目的 `env.py` 不支持 `-x db_url`，改用：
 ```bash
-DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test alembic upgrade 0114
+DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test alembic upgrade 0114
 ```
 先 `grep -n "db_url\|DATABASE_URL\|getSettings" alembic/env.py` 确认用哪个。**执行前再确认一次 URL 里是 5434 不是 5433。**
 
 - [ ] **Step 7: 跑测试确认通过**
 
 ```bash
-export TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test
+export TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test
 export TEST_NEO4J_URI=bolt://localhost:7688
 pytest app/tests/integration/test_multi_step_persist_models.py -v
 ```
@@ -539,7 +539,7 @@ async def testResetStepsFromClearsErrorsAndKeepsSucceeded(db_session, sessionKey
 
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
-export TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test
+export TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test
 export TEST_NEO4J_URI=bolt://localhost:7688
 pytest app/tests/integration/test_multi_step_persist_repo.py -v
 ```
@@ -750,7 +750,7 @@ def _sqlHash(sql: str) -> str:
 - [ ] **Step 4: 跑测试确认通过**
 
 ```bash
-export TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test
+export TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test
 export TEST_NEO4J_URI=bolt://localhost:7688
 pytest app/tests/integration/test_multi_step_persist_repo.py -v
 ```
@@ -2311,7 +2311,7 @@ async def testAdoptRunForResumeAlignsShapeAndStart(pg_client, db_session):
 
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
-export TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test
+export TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test
 export TEST_NEO4J_URI=bolt://localhost:7688
 pytest app/tests/integration/test_multi_step_persist_wiring.py -v
 ```
@@ -2956,7 +2956,7 @@ async def testResumeUnknownRunReturns404(pg_client):
 - [ ] **Step 2: 跑测试确认失败**
 
 ```bash
-export TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test
+export TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test
 export TEST_NEO4J_URI=bolt://localhost:7688
 pytest app/tests/integration/test_multi_step_resume_api.py -v
 ```

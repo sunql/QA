@@ -74,7 +74,7 @@
 
 ```bash
 cd backend
-export TEST_DATABASE_URL="postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test"
+export TEST_DATABASE_URL="postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test"
 
 # 单元：data_summary + chat_service + step_aggregator + chart_service
 python -m pytest app/tests/unit/test_data_summary.py \

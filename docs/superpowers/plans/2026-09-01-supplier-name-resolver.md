@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - 测试数据库（每个后端测试命令都要带）：
-  `TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test`
+  `TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test`
 - 不可变数据：不原地修改 dto；用 `model_copy(update={...})` 生成新对象。
 - 命名：Python 侧 snake_case（`resolved_by`、`original_name`）；API 契约 camelCase（CamelModel 自动转换）。
 - 无 Alembic 迁移（`entity_mapping.name` 列已存在）；无前端改动。
@@ -758,7 +758,7 @@ git commit -m "feat(agent-runtime): pre-resolve supplier name to code before arg
 - [ ] **Step 2: 运行确认失败**
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/integration/test_chat_supplier_name.py -q
 # 期望：FAIL（chat 对名字输入返回 supplierKey 缺失引导，而非按名字解析）
 ```
@@ -854,7 +854,7 @@ from app.services.supplier_name_resolver import SupplierNameResolver
 - [ ] **Step 4: 运行确认通过**
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/integration/test_chat_supplier_name.py -q
 # 期望：PASS
 ```
@@ -1207,7 +1207,7 @@ async def test_runtime_numeric_regression(
 - [ ] **Step 3: 运行两个集成测试文件**
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/integration/test_chat_supplier_name.py \
     app/tests/integration/test_agent_runtime_supplier_name.py -v
 # 期望：全部 PASS
@@ -1232,7 +1232,7 @@ git commit -m "test(supplier): name resolution integration coverage for chat and
 - [ ] **Step 1: 全量后端回归 + 覆盖率门槛**
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/ --cov=app --cov-fail-under=80 -q
 # 期望：全部 PASS，覆盖率 ≥ 80%
 ```

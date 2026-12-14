@@ -295,7 +295,7 @@ ORM 谓词原写成 `status IN ('PENDING','RUNNING')`，而迁移 `0074_dq_eval_
 
 ```bash
 cd backend
-TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test' \
+TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test' \
 TEST_NEO4J_URI='bolt://127.0.0.1:7688' \
 TEST_NEO4J_PASSWORD='qa_neo4j_dev_2026' \
 /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/bin/python -m pytest \
@@ -386,9 +386,9 @@ Required test coverage of 80.0% reached. Total coverage: 93.66%
 docker exec qa-pg-a1 psql -U qa_user -d postgres -c "DROP DATABASE IF EXISTS qa_metadata_test_ssot"
 docker exec qa-pg-a1 psql -U qa_user -d postgres -c "CREATE DATABASE qa_metadata_test_ssot"
 cd backend
-DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test_ssot' python3 -m alembic upgrade head
+DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test_ssot' python3 -m alembic upgrade head
 python3 -m app.infrastructure.schema_drift \
-  --database-url 'postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test_ssot' --strict
+  --database-url 'postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test_ssot' --strict
 echo "EXIT=$?"
 ```
 
@@ -443,7 +443,7 @@ Required test coverage of 80.0% reached. Total coverage: 93.66%
 命令：
 
 ```bash
-TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test' \
+TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test' \
 TEST_NEO4J_URI='bolt://127.0.0.1:7688' \
 TEST_NEO4J_PASSWORD='qa_neo4j_dev_2026' \
 python3 -m pytest app/tests/unit/test_domain_model_registration.py \
@@ -487,7 +487,7 @@ python3 -m pytest app/tests/unit/test_domain_model_registration.py \
 
 ```bash
 cd <worktree>/backend
-DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test' \
+DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test' \
 PYTHONPATH=<worktree>/backend \
 /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/bin/python -m alembic check \
   > /tmp/alembic_check_1191.log 2>&1     # → exit 255
@@ -565,7 +565,7 @@ drift 工具**根本看不见**。这解释了为什么 `--strict` 能 exit 0 �
 
 ```bash
 cd backend
-TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test' \
+TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test' \
   python3 scripts/fix_schema_ssot_realdata.py
 ```
 

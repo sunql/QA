@@ -10,7 +10,7 @@
 
 ## Global Constraints
 
-- 后端测试用真实 PostgreSQL `qa_metadata_test`（via `TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test`）；禁用 sqlite mock-only。详见 `Harness/rules/测试规范.md`。
+- 后端测试用真实 PostgreSQL `qa_metadata_test`（via `TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test`）；禁用 sqlite mock-only。详见 `Harness/rules/测试规范.md`。
 - TDD：RED → GREEN → IMPROVE；覆盖率 ≥80%。
 - 用户硬约束「我自己提交」——AI 不执行 `git commit`，仅写代码 + 跑测试 + 报告。
 - bcrypt rounds = 12（`settings.bcryptRounds`，已存在）。
@@ -82,7 +82,7 @@ def test_user_create_password_ok():
 
 - [ ] **Step 2: 跑测试确认失败**
 
-Run: `cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pass@localhost:5433/qa_metadata_test pytest app/tests/integration/test_user_create_password.py -v`
+Run: `cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test pytest app/tests/integration/test_user_create_password.py -v`
 Expected: 3 个 FAIL（`UserCreate.password` 字段不存在）
 
 - [ ] **Step 3: 实现 UserCreate.password**
@@ -171,7 +171,7 @@ async def test_create_user_password_too_weak_raises(dbSession):
 
 - [ ] **Step 2: 跑测试确认失败**
 
-Run: `cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pass@localhost:5433/qa_metadata_test pytest app/tests/integration/test_identity_create_user_password.py -v`
+Run: `cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test pytest app/tests/integration/test_identity_create_user_password.py -v`
 Expected: 2 FAIL（`create_user` 不处理 password）
 
 - [ ] **Step 3: 实现 create_user 写 hash**
@@ -328,7 +328,7 @@ async def test_admin_reset_password_weak_password_rejected(client: AsyncClient, 
 
 - [ ] **Step 2: 跑测试**
 
-Run: `cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pass@localhost:5433/qa_metadata_test pytest app/tests/integration/test_admin_user_password.py -v`
+Run: `cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test pytest app/tests/integration/test_admin_user_password.py -v`
 Expected: 4 passed
 
 - [ ] **Step 3: 不 commit（用户自己提交）**
@@ -749,7 +749,7 @@ Expected: 全绿（含新增 4）
 
 - [ ] **Step 1: 跑后端集成 + 单元测试**
 
-Run: `cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pass@localhost:5433/qa_metadata_test pytest app/tests/ -v --tb=short`
+Run: `cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test pytest app/tests/ -v --tb=short`
 Expected: 全绿，新加 9（3 schema + 2 service + 4 endpoint）通过
 
 - [ ] **Step 2: 跑后端 lint + 类型**

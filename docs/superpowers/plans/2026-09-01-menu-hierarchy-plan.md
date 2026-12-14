@@ -276,7 +276,7 @@ def downgrade() -> None:
 Run:
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run alembic upgrade head
 ```
 
@@ -286,7 +286,7 @@ Expected: 输出包含 `0033_menu_config` 的迁移成功提示。
 
 Run:
 ```bash
-PGPASSWORD=qa_pg_dev_2026 psql -h localhost -p 5433 -U qa_user -d qa_metadata_test \
+PGPASSWORD=<REDACTED> psql -h localhost -p 5433 -U qa_user -d qa_metadata_test \
   -c "\d menu_config"
 ```
 
@@ -659,7 +659,7 @@ async def test_list_sections_section_with_path_raises(pg_session: AsyncSession) 
 Run:
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/integration/test_menu_config_service.py -v
 ```
 Expected: FAIL with `ModuleNotFoundError: No module named 'app.services.menu_config_service'`
@@ -889,7 +889,7 @@ async def test_seed_paths_aligned_with_frontend_routes(
 Run:
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/integration/test_seed_menu_config.py -v
 ```
 Expected: FAIL with `ModuleNotFoundError: No module named 'scripts.seed_menu_config'`
@@ -1109,7 +1109,7 @@ async def test_authenticated_returns_six_sections(
 Run:
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/integration/test_menu_config_api.py -v
 ```
 Expected: FAIL with `ModuleNotFoundError: No module named 'app.api.v1.menu_config'`
@@ -1802,7 +1802,7 @@ git commit -m "feat(menu): AppLayout fetches /menu-config with fallback + openKe
 Run:
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/ --cov=app --cov-fail-under=80 -q
 ```
 Expected: All green; coverage ≥ 80%.
@@ -1822,7 +1822,7 @@ Expected: typecheck 0 errors; build success; test green.
 
 Run:
 ```bash
-DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata \
+DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata \
   uv run alembic upgrade head
 DATABASE_URL=... uv run python scripts/seed_menu_config.py
 

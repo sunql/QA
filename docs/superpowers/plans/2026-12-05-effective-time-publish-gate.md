@@ -17,7 +17,7 @@
 - **到期**：周期任务登记 `kind='INDEX_ONLY'`、`stage='INDEX'`、`state='QUEUED'` 的任务，由既有链路补写 v1 + 发布；**不新造第二条 v1/v2 写路径**。
 - **同步上传路径不 gate**（`document_sync_index_service` 直接 PUBLISHED，A5/脚本依赖即时发布）。
 - **无新迁移、无新表、无新 job 状态**；`job.kind` 沿用既有 `FULL`/`INDEX_ONLY`（`app/services/document_reindex_service.py:38-39`）。
-- 真实 PG 测试：`TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_sdd`、`TEST_NEO4J_URI=bolt://localhost:7688`；**串行单进程**；跑任何 pytest 前先 `pgrep -fl pytest`（有别的 pytest 进程就停下报告，不要 kill 别人进程）。
+- 真实 PG 测试：`TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_sdd`、`TEST_NEO4J_URI=bolt://localhost:7688`；**串行单进程**；跑任何 pytest 前先 `pgrep -fl pytest`（有别的 pytest 进程就停下报告，不要 kill 别人进程）。
 - `app/workers/document_worker.py` 当前 **798 行**（≤800 硬上限）——本批改动必须**净减或持平**（用门模块的薄编排替换内联调用）。
 - 不可变数据；显式错误处理；函数 < 50 行；文件 ≤ 800；`camelCase` 函数 / `UPPER_SNAKE_CASE` 常量 / ORM 字段 snake_case；ruff 只查改动文件（既有债不算）。
 - 基线红不算：catalog 2（`test_create_get_roundtrip` / `test_list_filter_by_security_level`）、`test_orm_check_constraints` 2 红、菜单 2 红、chat 流式 1 红、alembic check 既有 diff、ruff 既有 import 债。
@@ -432,7 +432,7 @@ async def test_past_effective_version_publishes_as_before(
 
 ```bash
 .venv/bin/python -m pytest app/tests/unit/test_document_version_publish_gate.py -q -p no:randomly
-TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_sdd' \
+TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_sdd' \
 TEST_NEO4J_URI='bolt://localhost:7688' \
 .venv/bin/python -m pytest app/tests/integration/test_document_worker.py app/tests/integration/test_document_versions_api.py app/tests/integration/test_document_index_run.py -q -p no:randomly
 wc -l app/workers/document_worker.py
@@ -864,7 +864,7 @@ async def test_due_version_promoted_then_published_by_index_only_job(
 - [ ] **Step 5: GREEN + 回归**
 
 ```bash
-TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_sdd' \
+TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_sdd' \
 TEST_NEO4J_URI='bolt://localhost:7688' \
 .venv/bin/python -m pytest app/tests/integration/test_document_version_promotion.py \
   app/tests/integration/test_document_worker.py -q -p no:randomly
@@ -1024,7 +1024,7 @@ git commit -m "feat(doc-publish): /processing 增加 publishState/effectiveAt（
 
 ```bash
 pgrep -fl pytest
-TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_sdd' \
+TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_sdd' \
 TEST_NEO4J_URI='bolt://localhost:7688' \
 .venv/bin/python -m pytest \
   app/tests/unit/test_document_version_publish_gate.py \

@@ -47,7 +47,7 @@
 | 文件 | 条数 | 首个报错 | 根因 | 修法 |
 |---|---|---|---|---|
 | test_kpi_metric_backfill_plan::test_print_banner_and_summary | 1 | `assert '备份：/tmp' not in out` | **macOS/Linux 差异**：断言「备份路径不含 /tmp」，mac 的 pytest tmp_path 在 `/private/var/folders/` 永不触发；GitHub runner 的 tmp_path 恰在 `/tmp/pytest-of-runner/` 下 | 断言改为「不含 `str(tmp_path 以外的固定 /tmp 路径)`」或对 tmp_path 参数化判断 |
-| test_kpi_metric_backfill_plan::test_run_reports_bad_password_without_leaking_it | 1 | `assert 'qa_pg_dev_2026' in dsn` | **硬编码本地 dev 密码当前置断言**（同 5433 家族 env 契约违规）；CI 的 TEST_DATABASE_URL 密码是 `ci-postgres-only` | 前置断言改为「DSN 含密码段」的结构性检查（如 `':' in dsn.split('@')[0]`），不绑定具体密码 |
+| test_kpi_metric_backfill_plan::test_run_reports_bad_password_without_leaking_it | 1 | `assert '<REDACTED>' in dsn` | **硬编码本地 dev 密码当前置断言**（同 5433 家族 env 契约违规）；CI 的 TEST_DATABASE_URL 密码是 `ci-postgres-only` | 前置断言改为「DSN 含密码段」的结构性检查（如 `':' in dsn.split('@')[0]`），不绑定具体密码 |
 
 ## B 层：断言改自足式（34 条）
 

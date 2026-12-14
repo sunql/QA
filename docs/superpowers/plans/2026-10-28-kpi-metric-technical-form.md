@@ -127,11 +127,11 @@
 
 ```bash
 # 后端单测（不碰库，但 unit conftest 仍需 TEST_DATABASE_URL —— 见 backend/app/tests/unit/conftest.py）
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
   uv run pytest app/tests/unit -q
 
 # 后端集成测试（真 PG 5434）
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
   uv run pytest app/tests/integration -q
 
 # ⚠️ unit 与 integration 必须分两个 pytest session（同 session 撞 seed ⇒ 假红）
@@ -301,7 +301,7 @@ def test_ontology_metric_json_columns_nullable(col_name: str) -> None:
 - [ ] **Step 2: 运行测试确认失败**
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
   uv run pytest app/tests/unit/test_kpi_metric_models.py -q
 ```
 
@@ -491,7 +491,7 @@ class OntologyMetricSource(Base):
 - [ ] **Step 5: 运行测试确认通过**
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
   uv run pytest app/tests/unit/test_kpi_metric_models.py -q
 ```
 
@@ -627,7 +627,7 @@ async def test_new_columns_are_nullable_and_writable(
 - [ ] **Step 2: 运行测试确认失败**
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
   uv run pytest app/tests/integration/test_kpi_metric_schema.py -q
 ```
 
@@ -729,7 +729,7 @@ def downgrade() -> None:
 - [ ] **Step 4: 跑迁移**
 
 ```bash
-cd backend && DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
   uv run alembic upgrade head
 ```
 
@@ -740,7 +740,7 @@ Expected: `Running upgrade 0135 -> 0136, add KPI metric structured columns...`
 此时 `test_metric_source_unique_constraint_exists` 与 `test_metric_source_index_on_class_id` 仍会 FAIL（Task 3 才加）—— **这是预期的**，Step 6 只跑前 5 个用例：
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
   uv run pytest app/tests/integration/test_kpi_metric_schema.py -q \
   -k "not unique_constraint and not index_on_class_id"
 ```
@@ -859,7 +859,7 @@ async def _seedProbeClass(session: AsyncSession) -> int:
 - [ ] **Step 2: 运行测试确认失败**
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
   uv run pytest app/tests/integration/test_kpi_metric_schema.py -q \
   -k "unique_blocks or allows_same_class"
 ```
@@ -913,7 +913,7 @@ def downgrade() -> None:
 - [ ] **Step 4: 跑迁移**
 
 ```bash
-cd backend && DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
   uv run alembic upgrade head
 ```
 
@@ -922,7 +922,7 @@ Expected: `Running upgrade 0136 -> 0137, ...`
 - [ ] **Step 5: 运行全部结构测试**
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
   uv run pytest app/tests/integration/test_kpi_metric_schema.py -q
 ```
 
@@ -1074,7 +1074,7 @@ def test_kpi_catalog_update_match_threshold_range() -> None:
 - [ ] **Step 2: 运行测试确认失败**
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
   uv run pytest app/tests/unit/test_kpi_metric_schemas.py -q
 ```
 
@@ -1235,7 +1235,7 @@ class OntologyMetricRead(CamelModel):
 - [ ] **Step 4: 运行测试确认通过**
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
   uv run pytest app/tests/unit/test_kpi_metric_schemas.py -q
 ```
 
@@ -1330,7 +1330,7 @@ def test_measure_columns_on_none_returns_empty() -> None:
 - [ ] **Step 2: 运行测试确认失败**
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
   uv run pytest app/tests/unit/test_metric_sql_identifier_guard.py -q
 ```
 
@@ -1383,7 +1383,7 @@ def measureColumnIdentifiers(expr: str | None) -> set[str]:
 - [ ] **Step 4: 运行测试确认通过**
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
   uv run pytest app/tests/unit/test_metric_sql_identifier_guard.py -q
 ```
 
@@ -1830,7 +1830,7 @@ def test_result_is_immutable() -> None:
 - [ ] **Step 2: 运行测试确认失败**
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
   uv run pytest app/tests/unit/test_kpi_metric_reconcile.py -q
 ```
 
@@ -2295,7 +2295,7 @@ def reconcileMetric(
 - [ ] **Step 4: 运行测试确认通过**
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
   uv run pytest app/tests/unit/test_kpi_metric_reconcile.py -q
 ```
 
@@ -2483,7 +2483,7 @@ async def _auditCount(session: AsyncSession) -> int:
 - [ ] **Step 2: 运行测试确认失败**
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
   uv run pytest app/tests/unit/test_kpi_metric_audit.py -q
 ```
 
@@ -2669,7 +2669,7 @@ MSG_KPI_GATE_BLOCKED = "发布闸门未通过：{items}"
 - [ ] **Step 6: 运行测试确认通过**
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
   uv run pytest app/tests/unit/test_kpi_metric_audit.py -q
 ```
 
@@ -2857,7 +2857,7 @@ def test_contract_entry_is_immutable() -> None:
 - [ ] **Step 2: 运行测试确认失败**
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
   uv run pytest app/tests/unit/test_kpi_contract_block.py -q
 ```
 
@@ -3215,7 +3215,7 @@ async def _buildEntry(session: AsyncSession, kpiCode: str) -> ContractEntry | No
 - [ ] **Step 4: 运行测试确认通过**
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
   uv run pytest app/tests/unit/test_kpi_contract_block.py -q
 ```
 
@@ -3674,7 +3674,7 @@ async def test_build_contract_block_returns_empty_when_switch_off(
 - [ ] **Step 2: 运行测试确认失败**
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
   uv run pytest app/tests/integration/test_kpi_contract_injection.py -q
 ```
 
@@ -3870,7 +3870,7 @@ from app.services.kpi_contract_builder import buildKpiContractBlock
 - [ ] **Step 9: 运行测试确认通过**
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
   uv run pytest app/tests/integration/test_kpi_contract_injection.py \
   app/tests/integration/test_l1_prompt_injection_redteam.py -q
 ```
@@ -4129,7 +4129,7 @@ async def test_c3_ensure_fresh_is_noop_when_fresh(
 - [ ] **Step 2: 运行测试确认失败**
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
   uv run pytest app/tests/unit/test_kpi_match_cache_dynamic.py -q
 ```
 
@@ -4524,7 +4524,7 @@ Task 9 的集成测试 `backend/app/tests/integration/test_kpi_contract_injectio
 - [ ] **Step 6: 运行测试确认通过**
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
   uv run pytest app/tests/unit/test_kpi_match_cache_dynamic.py \
   app/tests/unit/test_kpi_match_cache.py \
   app/tests/unit/test_kpi_semantic_match_service.py -q
@@ -4801,7 +4801,7 @@ def test_metric_gate_blocks_linked_kpi_mismatch() -> None:
 - [ ] **Step 2: 运行测试确认失败**
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
   uv run pytest app/tests/unit/test_kpi_metric_publish_gate.py -q
 ```
 
@@ -5296,7 +5296,7 @@ async def enforceMetricPublishGate(
 - [ ] **Step 5: 运行纯函数测试确认通过**
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
   uv run pytest app/tests/unit/test_kpi_metric_publish_gate.py -q
 ```
 
@@ -5733,7 +5733,7 @@ async def test_update_kpi_persists_structured_columns(
 **Step 7.6 — 运行落库测试**
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
   uv run pytest app/tests/integration/test_kpi_metric_persistence.py -q
 ```
 
@@ -5795,7 +5795,7 @@ from app.services.kpi_metric_publish_gate import enforceMetricPublishGate
 - [ ] **Step 9: 运行测试确认通过**
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
   uv run pytest app/tests/unit/test_kpi_metric_publish_gate.py \
   app/tests/integration/test_kpi_metric_publish_gate_api.py -q
 ```
@@ -6024,7 +6024,7 @@ async def test_unknown_table_name_yields_no_table_signal(
 - [ ] **Step 2: 运行测试确认失败**
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
   uv run pytest app/tests/integration/test_kpi_datasource_table_join.py -q
 ```
 
@@ -6185,7 +6185,7 @@ class SuggestionContext:
 - [ ] **Step 5: 运行测试确认通过**
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
   uv run pytest app/tests/integration/test_kpi_datasource_table_join.py \
   app/tests/integration/test_kpi_datasource_suggestions.py -q
 ```
@@ -7784,13 +7784,13 @@ def test_preview_and_checklist_mention_every_kpi() -> None:
 
 def test_safe_target_rejects_production_database() -> None:
     with pytest.raises(SystemExit):
-        assertSafeTarget("postgresql+asyncpg://u:p@host:5432/qa_system_prod")
+        assertSafeTarget("postgresql+asyncpg://u:<REDACTED>@host:5432/qa_system_prod")
 
 
 def test_safe_target_accepts_dev_and_test_database() -> None:
-    assert assertSafeTarget("postgresql+asyncpg://u:p@host:5432/qa_metadata") == "qa_metadata"
+    assert assertSafeTarget("postgresql+asyncpg://u:<REDACTED>@host:5432/qa_metadata") == "qa_metadata"
     assert (
-        assertSafeTarget("postgresql+asyncpg://u:p@host:5432/qa_metadata_test")
+        assertSafeTarget("postgresql+asyncpg://u:<REDACTED>@host:5432/qa_metadata_test")
         == "qa_metadata_test"
     )
 ```
@@ -7802,7 +7802,7 @@ def test_safe_target_accepts_dev_and_test_database() -> None:
 - [ ] **Step 2: 运行测试确认失败**
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
   uv run pytest app/tests/unit/test_kpi_metric_backfill_plan.py -q
 ```
 
@@ -8733,7 +8733,7 @@ if __name__ == "__main__":
 - [ ] **Step 4: 运行单测确认通过**
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
   uv run pytest app/tests/unit/test_kpi_metric_backfill_plan.py -q
 ```
 
@@ -9070,7 +9070,7 @@ async def test_column_index_matches_schema_cache(dbSession: AsyncSession) -> Non
 - [ ] **Step 6: 运行集成测试确认失败**
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
   uv run pytest app/tests/integration/test_kpi_metric_backfill_apply.py -q
 ```
 
@@ -9092,7 +9092,7 @@ Expected: 打印 `.../backend/scripts/__init__.py`（该文件**已存在**）�
 - [ ] **Step 8: 运行集成测试确认通过**
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
   uv run pytest app/tests/integration/test_kpi_metric_backfill_apply.py -q
 ```
 
@@ -9252,12 +9252,12 @@ Expected：类映射行数 = A 档(2+2+1+2=7) + B 档(3+2+2+2+1=10) + C 档(0) =
 - [ ] **Step 13: 运行测试确认通过（unit 与 integration 分两个 session）**
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
   uv run pytest app/tests/unit -q
 ```
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
   uv run pytest app/tests/integration/test_kpi_metric_backfill_apply.py -q
 ```
 
@@ -9357,7 +9357,7 @@ from scripts.kpi_metric_realdata_lib import (
 
 def test_database_name_of_plain_dsn() -> None:
     assert (
-        databaseNameOf("postgresql+asyncpg://u:p@localhost:5434/qa_metadata_test")
+        databaseNameOf("postgresql+asyncpg://u:<REDACTED>@localhost:5434/qa_metadata_test")
         == "qa_metadata_test"
     )
 
@@ -9365,14 +9365,14 @@ def test_database_name_of_plain_dsn() -> None:
 def test_database_name_strips_query_and_fragment() -> None:
     assert (
         databaseNameOf(
-            "postgresql+asyncpg://u:p@localhost:5434/qa_metadata_test?ssl=require#x"
+            "postgresql+asyncpg://u:<REDACTED>@localhost:5434/qa_metadata_test?ssl=require#x"
         )
         == "qa_metadata_test"
     )
 
 
 def test_database_name_of_dsn_without_path() -> None:
-    assert databaseNameOf("postgresql+asyncpg://u:p@localhost:5434") == ""
+    assert databaseNameOf("postgresql+asyncpg://u:<REDACTED>@localhost:5434") == ""
 
 
 def test_database_name_of_non_dsn() -> None:
@@ -9393,31 +9393,31 @@ def test_pattern_allows_dev_and_test_only() -> None:
 
 def test_assert_safe_target_accepts_dev_and_test() -> None:
     assert (
-        assertSafeTarget("postgresql+asyncpg://u:p@localhost:5433/qa_metadata")
+        assertSafeTarget("postgresql+asyncpg://u:<REDACTED>@localhost:5433/qa_metadata")
         == "qa_metadata"
     )
     assert (
-        assertSafeTarget("postgresql+asyncpg://u:p@localhost:5434/qa_metadata_test")
+        assertSafeTarget("postgresql+asyncpg://u:<REDACTED>@localhost:5434/qa_metadata_test")
         == "qa_metadata_test"
     )
 
 
 def test_assert_safe_target_rejects_production() -> None:
     with pytest.raises(SystemExit) as exc:
-        assertSafeTarget("postgresql+asyncpg://u:p@prod/qa_metadata_prod")
+        assertSafeTarget("postgresql+asyncpg://u:<REDACTED>@prod/qa_metadata_prod")
     assert "qa_metadata_prod" in str(exc.value)
 
 
 def test_assert_safe_target_rejects_unrelated_database() -> None:
     with pytest.raises(SystemExit):
-        assertSafeTarget("postgresql+asyncpg://u:p@localhost:5432/postgres")
+        assertSafeTarget("postgresql+asyncpg://u:<REDACTED>@localhost:5432/postgres")
 
 
 # ── 口令打码 ─────────────────────────────────────────────────────────
 
 
 def test_mask_dsn_hides_password() -> None:
-    masked = maskDsn("postgresql+asyncpg://qa_user:sup3rsecret@localhost:5434/db")
+    masked = maskDsn("postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/db")
     assert "sup3rsecret" not in masked
     assert "qa_user" in masked
     assert masked.endswith("@localhost:5434/db")
@@ -9433,9 +9433,9 @@ def test_mask_dsn_without_credentials() -> None:
 def test_resolve_database_url_prefers_explicit_override(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("KPI_METRIC_REALDATA_DATABASE_URL", "postgresql+asyncpg://u:p@h:5434/explicit")
-    monkeypatch.setenv("TEST_DATABASE_URL", "postgresql+asyncpg://u:p@h:5434/from_test")
-    monkeypatch.setenv("DATABASE_URL", "postgresql+asyncpg://u:p@h:5434/from_database")
+    monkeypatch.setenv("KPI_METRIC_REALDATA_DATABASE_URL", "postgresql+asyncpg://u:<REDACTED>@h:5434/explicit")
+    monkeypatch.setenv("TEST_DATABASE_URL", "postgresql+asyncpg://u:<REDACTED>@h:5434/from_test")
+    monkeypatch.setenv("DATABASE_URL", "postgresql+asyncpg://u:<REDACTED>@h:5434/from_database")
     dsn, source = resolveDatabaseUrl()
     assert dsn.endswith("/explicit")
     assert source == "KPI_METRIC_REALDATA_DATABASE_URL"
@@ -9445,8 +9445,8 @@ def test_resolve_database_url_prefers_test_over_database(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.delenv("KPI_METRIC_REALDATA_DATABASE_URL", raising=False)
-    monkeypatch.setenv("TEST_DATABASE_URL", "postgresql+asyncpg://u:p@h:5434/from_test")
-    monkeypatch.setenv("DATABASE_URL", "postgresql+asyncpg://u:p@h:5434/from_database")
+    monkeypatch.setenv("TEST_DATABASE_URL", "postgresql+asyncpg://u:<REDACTED>@h:5434/from_test")
+    monkeypatch.setenv("DATABASE_URL", "postgresql+asyncpg://u:<REDACTED>@h:5434/from_database")
     dsn, source = resolveDatabaseUrl()
     assert dsn.endswith("/from_test")
     assert source == "TEST_DATABASE_URL"
@@ -9526,7 +9526,7 @@ def test_check_records_failure_without_raising() -> None:
 - [ ] **Step 2: 运行测试确认失败**
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
   uv run pytest app/tests/unit/test_kpi_metric_realdata_lib.py -q
 ```
 
@@ -9569,7 +9569,7 @@ ALLOWED_DB_PATTERN = re.compile(r"^qa_metadata(_test.*)?$")
 def databaseNameOf(dsn: str) -> str:
     """从 DSN 取库名（去掉查询串 / 参数 / fragment）。
 
-    形如 ``postgresql+asyncpg://user:pwd@host:5434/qa_metadata_test?ssl=require``
+    形如 ``postgresql+asyncpg://user:<REDACTED>@host:5434/qa_metadata_test?ssl=require``
     ⇒ ``qa_metadata_test``；没有路径 ⇒ 空串。
     """
     withoutQuery = dsn.split("?", 1)[0].split("#", 1)[0]
@@ -9605,7 +9605,7 @@ def maskDsn(dsn: str) -> str:
     creds, host = rest.rsplit("@", 1)
     if ":" in creds:
         user, _ = creds.split(":", 1)
-        return f"{scheme}://{user}:***@{host}"
+        return f"{scheme}://{user}:<REDACTED>@{host}"
     return f"{scheme}://***@{host}"
 ```
 
@@ -9711,7 +9711,7 @@ def resolveDatabaseUrl() -> tuple[str, str]:
     port = os.environ.get("PGPORT", "5434")
     user = os.environ.get("PGUSER", "qa_user")
     database = os.environ.get("PGDATABASE", "qa_metadata_test")
-    dsn = f"postgresql+asyncpg://{user}:{password}@{host}:{port}/{database}"
+    dsn = f"postgresql+asyncpg://{user}:<REDACTED>@{host}:{port}/{database}"
     return dsn, "PG* 变量拼装"
 
 
@@ -9807,7 +9807,7 @@ __all__ = [
 - [ ] **Step 5: 运行测试确认通过**
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
   uv run pytest app/tests/unit/test_kpi_metric_realdata_lib.py -q
 ```
 
@@ -10067,7 +10067,7 @@ from app.services.kpi_metric_spec import governanceSpecOf, techniqueOf
 - [ ] **Step 8: 跑既有测试确认改名没破坏任何东西**
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
   uv run pytest app/tests/unit/test_kpi_contract_block.py app/tests/unit/test_kpi_metric_publish_gate.py -q
 ```
 
@@ -10164,11 +10164,11 @@ def _resolveDatabaseUrl(explicit: str | None) -> str:
 ::
 
     # dev 元数据库（真实的 12 条 KPI 在那里）
-    export DATABASE_URL='postgresql+asyncpg://<user>:<pwd>@localhost:5433/qa_metadata'
+    export DATABASE_URL='postgresql+asyncpg://<user>:<REDACTED>@localhost:5433/qa_metadata'
     cd backend && ./.venv/bin/python scripts/kpi_metric_realdata.py
 
     # 隔离测试库
-    export TEST_DATABASE_URL='postgresql+asyncpg://<user>:<pwd>@localhost:5434/qa_metadata_test'
+    export TEST_DATABASE_URL='postgresql+asyncpg://<user>:<REDACTED>@localhost:5434/qa_metadata_test'
     cd backend && ./.venv/bin/python scripts/kpi_metric_realdata.py
 
     # 回填已过业务方审核、允许落库时
@@ -10762,7 +10762,7 @@ if __name__ == "__main__":
 - [ ] **Step 11: 跑脚本（只读模式，dev 元数据库）**
 
 ```bash
-cd backend && DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata' \
+cd backend && DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata' \
   ./.venv/bin/python scripts/kpi_metric_realdata.py
 ```
 
@@ -10784,7 +10784,7 @@ Expected:
 > ⚠️ 仅在**业务方已审核**回填清单（`docs/kpi-metric-backfill-review.md`）后执行。
 
 ```bash
-cd backend && DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata' \
+cd backend && DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata' \
   ./.venv/bin/python scripts/kpi_metric_realdata.py --apply-backfill
 ```
 
@@ -10798,12 +10798,12 @@ Expected:
 - [ ] **Step 13: 跑全量单测（unit 与 integration 分两个 session）**
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
   uv run pytest app/tests/unit -q
 ```
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
   uv run pytest app/tests/integration/test_kpi_metric_backfill_apply.py \
     app/tests/integration/test_kpi_metric_publish_gate_api.py \
     app/tests/integration/test_kpi_metric_persistence.py -q

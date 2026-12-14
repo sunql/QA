@@ -185,7 +185,7 @@ _SUPPLIER_360_RE = re.compile(
 
 **测试结果**：
 ```
-$ DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata \
+$ DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata \
     uv run pytest app/tests/unit/test_supplier_360_service.py \
               app/tests/unit/test_intent_supplier_360.py \
               app/tests/integration/test_supplier_360_api.py \
@@ -243,7 +243,7 @@ Test Files  38 passed (38)
 ```bash
 cd backend
 # 单元 + 集成
-DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata \
+DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata \
   uv run pytest app/tests/unit/test_supplier_360_service.py \
             app/tests/unit/test_intent_supplier_360.py \
             app/tests/integration/test_supplier_360_api.py \

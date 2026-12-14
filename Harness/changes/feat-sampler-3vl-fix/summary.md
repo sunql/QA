@@ -108,7 +108,7 @@ uv run pytest app/tests/unit/test_data_quality_evaluators.py app/tests/unit/test
 ### Dev DB
 
 ```bash
-DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata \
+DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata \
   uv run alembic upgrade head
 # Running upgrade 0074_dq_eval_report_progress -> 0075_dq_sample_error
 ```

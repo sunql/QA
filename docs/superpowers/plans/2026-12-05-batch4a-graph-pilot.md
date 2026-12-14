@@ -21,7 +21,7 @@
 - **只有 ACCEPTED 入图**：REJECTED/NEEDS_EVIDENCE 永不入 Neo4j
 - **追溯终点在图内**：Clause 节点属性直接含 versionId/pageNumber/blockIds（不靠跨库 join）
 - **既有删除语义缺陷先修**：删文档 ⇒ 清 `document_entity_relation` 行 + Neo4j 孤儿（Contract key=document_id / SIGNED 边）
-- **真实 PG + Neo4j 测试实例**：`TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_sdd`、`TEST_NEO4J_URI=bolt://localhost:7688`；**串行单进程**（同库并发 pytest 会 TRUNCATE 撞车）
+- **真实 PG + Neo4j 测试实例**：`TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_sdd`、`TEST_NEO4J_URI=bolt://localhost:7688`；**串行单进程**（同库并发 pytest 会 TRUNCATE 撞车）
 - 不可变数据；显式错误处理；函数 < 50 行；文件 ≤ 800；`camelCase` 函数 / `UPPER_SNAKE_CASE` 常量 / ORM 字段 snake_case；ruff 只查改动文件
 - i18n 双语（前端）；TS strict / 无 `any` / 不用 `.at()`
 - LLM 调用走既有 LLM service 并**记录 token 消耗**（仓库红线）

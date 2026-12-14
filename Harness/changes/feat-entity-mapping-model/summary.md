@@ -174,12 +174,12 @@ CHECK : ck_entity_mapping_match_rule ∈ 3 值集合
 cd backend
 
 # 应用迁移
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run alembic upgrade head
 # → Running upgrade 0020_data_lineage -> 0021_entity_mapping
 
 # 跑集成测试
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/integration/test_entity_mapping_api.py -v
 # → 15/15 PASS
 
@@ -188,7 +188,7 @@ uv run pytest app/tests/unit/test_entity_mapping_service.py -v
 # → 20/20 PASS
 
 # 全量回归 + 覆盖率
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/ --cov=app --cov-fail-under=80 -q
 # → 1306 passed, TOTAL 93.21%
 

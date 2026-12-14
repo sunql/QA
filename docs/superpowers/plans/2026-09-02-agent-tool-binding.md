@@ -17,8 +17,8 @@
 
 > 这些约束对每个 task 隐式生效，reviewer 会逐项核对。复制自 spec + 项目既有规则。
 
-- **测试 DB URL**：`postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test`
-- **生产 DB URL**：`postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata`（与测试同实例不同 DB）
+- **测试 DB URL**：`postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test`
+- **生产 DB URL**：`postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata`（与测试同实例不同 DB）
 - **Backend coverage gate**：`uv run pytest app/tests/ --cov=app --cov-fail-under=80`
 - **Backend 测试**：必须真实 PG + 完整 API 链路 + 真实 DB 对象，禁止 sqlite 内存库
 - **Frontend type-check**：`cd frontend && npx tsc --noEmit`
@@ -88,7 +88,7 @@ async def test_agent_definition_has_tool_name_column():
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/integration/test_agent_tool_binding_migration.py -v
 ```
 
@@ -137,9 +137,9 @@ def downgrade() -> None:
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run alembic upgrade head
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/integration/test_agent_tool_binding_migration.py -v
 ```
 
@@ -171,7 +171,7 @@ tool_name_updated_at: datetime | None = Field(default=None)
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/ --cov=app --cov-fail-under=80 -q
 ```
 
@@ -269,7 +269,7 @@ async def test_seed_is_idempotent():
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/integration/test_seed_agent_tool_bindings.py -v
 ```
 
@@ -330,7 +330,7 @@ async def seed_agent_tool_bindings(session: AsyncSession) -> int:
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/integration/test_seed_agent_tool_bindings.py -v
 ```
 
@@ -358,7 +358,7 @@ async def lifespan(app: FastAPI):
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/ --cov=app --cov-fail-under=80 -q
 ```
 
@@ -369,7 +369,7 @@ Expected: ≥ 80% coverage；既有测试全绿；seed 在既有测试 setup 中
 ```bash
 # 跑一个临时 truncate 制造空 binding 场景
 cd backend
-DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata \
+DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata \
   uv run python -c "
 import asyncio
 from app.infrastructure.database import getSessionFactory
@@ -503,7 +503,7 @@ async def test_invalidate_all(cache):
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/unit/test_agent_binding_cache.py -v
 ```
 
@@ -572,7 +572,7 @@ agent_binding_cache = AgentBindingCache()  # 模块级单例
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/unit/test_agent_binding_cache.py -v
 ```
 
@@ -582,7 +582,7 @@ Expected: PASS (4 tests).
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/ --cov=app --cov-fail-under=80 -q
 ```
 
@@ -762,7 +762,7 @@ async def test_update_tool_to_null_clears_binding():
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/integration/test_agent_tool_binding_validation.py -v
 ```
 
@@ -864,7 +864,7 @@ def _validateToolName(cls, v, info):
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/integration/test_agent_tool_binding_validation.py -v
 ```
 
@@ -874,7 +874,7 @@ Expected: PASS (5 tests).
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/ --cov=app --cov-fail-under=80 -q
 ```
 
@@ -954,7 +954,7 @@ async def test_options_tools_sorted_by_name():
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/integration/test_agent_options_api.py -v
 ```
 
@@ -1006,7 +1006,7 @@ async def getAgentOptions(_user: CurrentUser = Depends(getCurrentUser)):
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/integration/test_agent_options_api.py -v
 ```
 
@@ -1016,7 +1016,7 @@ Expected: PASS (4 tests = 2 既有 + 2 新增).
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/ --cov=app --cov-fail-under=80 -q
 ```
 
@@ -1126,7 +1126,7 @@ async def test_run_409_when_db_binding_missing_dict_fallback_works():
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/integration/test_agent_tool_binding_runtime.py -v
 ```
 
@@ -1237,7 +1237,7 @@ read.runnable = (
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/integration/test_agent_tool_binding_runtime.py -v
 ```
 
@@ -1247,7 +1247,7 @@ Expected: PASS (2 tests).
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/ --cov=app --cov-fail-under=80 -q
 ```
 
@@ -1373,7 +1373,7 @@ async def run(self, session, agent_code, params, *, actor):
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/ --cov=app --cov-fail-under=80 -q
 ```
 
@@ -1394,7 +1394,7 @@ docker compose -f docker/docker-compose.yml up -d --build backend
 sleep 8
 
 # 1. 清空 tool_name 模拟「DB 无 binding」
-DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata \
+DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata \
   uv run python -c "
 import asyncio
 from app.infrastructure.database import getSessionFactory

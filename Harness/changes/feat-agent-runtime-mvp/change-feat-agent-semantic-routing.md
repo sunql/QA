@@ -138,7 +138,7 @@ Agent Runtime 的 AGENT_RUN 意图只有两种触发方式：显式指名（`用
 cd backend
 uv run pytest app/tests/unit/test_agent_routing_service.py \
   app/tests/unit/test_intent_service.py app/tests/unit/test_graph_traversal_service.py -q
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/integration/test_chat_agent_run.py -q
 cd ../frontend
 npx tsc --noEmit && npx vitest run

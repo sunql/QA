@@ -858,7 +858,7 @@ httpx ASGI 传输），不是直接调 service —— 绕过路由层的演示�
 是通的。每个 demo 都带会抛异常的断言，「演示通过」这句话因此有代价。
 
 ```
-DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' \
+DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' \
     .venv/bin/python -m scripts.demo_wiki_e2e
 ```
 

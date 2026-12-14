@@ -222,7 +222,7 @@ Files: 新建 `backend/alembic/versions/0107_session_message_visual_payload.py`�
   - 回放读的是 `session_message` 两列 → ORM 属性名 `table_option`/`visual_rationale`（CamelModel 出 `tableOption`/`visualRationale`）
 - **迁移写法照抄 `0105_session_message_chart.py`**（同型先例：也是给 `session_message` 加呈现负载列）：模块级 `revision: str = "0107"` / `down_revision: str | None = "0106"`；`op.add_column` 用 `postgresql.JSONB(astext_type=sa.Text())`；`downgrade()` **逆序** DROP。docstring 按 0105 的体例写清「触发 / 变更 / 为什么单独两列而非塞进 `chart_option` envelope（决策 5）/ 幂等性 / 两库同步」
 - ⚠️ **绝不要手工跑 `alembic upgrade head`！** 已核实链路：`alembic/env.py` 用 `getSettings().databaseUrl`（**不是** 读 alembic.ini，那里 `sqlalchemy.url` 是空的），而 `app/config.py:31-34` 的默认值是
-  `postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5432/qa_metadata` —— **5432 的 `qa_metadata` 就是生产库**。
+  `postgresql+asyncpg://qa_user:<REDACTED>@localhost:5432/qa_metadata` —— **5432 的 `qa_metadata` 就是生产库**。
   所以「不带 `DATABASE_URL` 手跑 alembic」= 把 0107 直接打到生产。
   测试侧**不需要你动手**：`_pg_support._ensureSchema`（`:52-70`）会先 `env["DATABASE_URL"] = <测试库 URL>` 再在子进程跑 `alembic upgrade head`（幂等，进程内只跑一次）。
   ⇒ **验证迁移只需跑集成测试**，不要执行 alembic CLI。

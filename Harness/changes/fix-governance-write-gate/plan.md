@@ -220,7 +220,7 @@ async def test_property_without_class_is_rejected(client: AsyncClient) -> None:
 
 ```bash
 cd /private/tmp/qa-governance-write-gate/backend
-export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test'
+export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test'
 export TEST_NEO4J_URI='bolt://127.0.0.1:7688'
 export TEST_NEO4J_PASSWORD='qa_neo4j_dev_2026'
 pytest app/tests/integration/test_term_dictionary_write_gate.py -q

@@ -1,6 +1,6 @@
 # P0-09 T03 验证记录
 
-测试库：`postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_p009`
+测试库：`postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_p009`
 （专用 scratch 库，Alembic `upgrade head`；每条命令独立进程、串行执行）。
 `TEST_NEO4J_URI=bolt://localhost:7688`（隔离 Neo4j 实例）。
 
@@ -122,3 +122,6 @@ ruff check（既有大文件）       → 仅存量 B008/E702/F401 等风格项�
 - **T02 交叉**：fork/回放只对 `session_query_state` 的**当前**权限复核；历史消息里
   已固化的失权内容仍属 T02「历史内容一致性」范围（分入口统一可见集合）。
 - **审计写放大**：管理员每次访问非本人会话写一条；如需去重窗口属运维决策（见 summary）。
+
+> 🔒 凭据脱敏（2026-12-14 评审要求）：本文档曾含明文测试库连接串；已替换为占位符。
+> 实际口令见本地 `backend/.env`（不入库）。轮换决策见下一批交付清单。

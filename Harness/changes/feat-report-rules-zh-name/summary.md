@@ -96,7 +96,7 @@ snapshot JSONB 结构新增 2 个字段（向后兼容老 snapshot 无这俩字�
 
 ```bash
 docker exec qa-backend bash -c 'cd /app && \
-  TEST_DATABASE_URL="postgresql+asyncpg://qa_user:qa_pg_dev_2026@postgres:5432/qa_metadata_test" \
+  TEST_DATABASE_URL="postgresql+asyncpg://qa_user:<REDACTED>@postgres:5432/qa_metadata_test" \
   python3 -m pytest app/tests/unit/test_data_quality_evaluator_dispatcher.py \
             app/tests/unit/test_data_quality_evaluator_time_window.py \
             app/tests/unit/test_data_quality_evaluators.py -q'

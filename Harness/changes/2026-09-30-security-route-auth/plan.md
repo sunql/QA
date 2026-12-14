@@ -10,7 +10,7 @@
 
 ## Global Constraints
 
-- 测试环境：`TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test'`（专用容器 `qa-pg-a1`，库名必须是 `qa_metadata_test`）
+- 测试环境：`TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test'`（专用容器 `qa-pg-a1`，库名必须是 `qa_metadata_test`）
 - **单元测试与集成测试必须分进程跑**（`TRUNCATE` 会抹掉 `ontology_class` 等共享表）
 - 不修改 `raw/`；业务查询仅只读 SELECT；不可变数据；显式错误处理
 - 函数 < 50 行；文件 < 800 行；嵌套 ≤ 4 层

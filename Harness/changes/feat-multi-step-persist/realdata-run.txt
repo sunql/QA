@@ -1,7 +1,7 @@
 feat-multi-step-persist 真实数据验证 —— 运行产物
 生成时间: 2026-10-06T09:39:51Z
 脚本: backend/scripts/multi_step_persist_realdata.py
-命令: DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test' .venv/bin/python -m scripts.multi_step_persist_realdata
+命令: DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test' .venv/bin/python -m scripts.multi_step_persist_realdata
 目标: 真实 PostgreSQL qa_metadata_test @ localhost:5434（测试库；写库闸拒绝生产端口 5433）
 ================================================================
 

@@ -34,7 +34,7 @@
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_p009 \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_p009 \
 TEST_NEO4J_URI=bolt://localhost:7688 \
 .venv/bin/python -m pytest app/tests/integration/<suite>.py -q
 ```
@@ -44,3 +44,6 @@ TEST_NEO4J_URI=bolt://localhost:7688 \
 - 发布链（对账 → VERIFIED → 指针 CAS → 保留 2 清理）、回退、悬挂清扫、flush 超时均已存在；
 - 状态机盘点见 `state-map.md`，18 条不变式/缺口；
 - **P0-02 的重点不是重建，而是补 CAS/竞态与故障恢复**（见 tasks.md 的优先级）。
+
+> 🔒 凭据脱敏（2026-12-14 评审要求）：本文档曾含明文测试库连接串；已替换为占位符。
+> 实际口令见本地 `backend/.env`（不入库）。轮换决策见下一批交付清单。

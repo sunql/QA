@@ -70,7 +70,7 @@ Compiler + Registry 作为**唯一发布出口**接在提案之后——保证�
 
 ```bash
 cd /private/tmp/qa-graph-mirror/backend
-export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test'
+export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test'
 export TEST_NEO4J_URI='bolt://127.0.0.1:7688'
 export TEST_NEO4J_PASSWORD='qa_neo4j_dev_2026'
 export MILVUS_DB_NAME=qa_test

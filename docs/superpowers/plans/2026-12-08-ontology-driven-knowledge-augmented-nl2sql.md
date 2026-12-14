@@ -30,7 +30,7 @@
 
 ```bash
 # 后端测试库（真实 PG，qa-pg-a1:5434，库名必须 qa_metadata_test*；共享库已被采购线占用 ⇒ 用独立库）
-export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test_ontonl2sql'
+export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test_ontonl2sql'
 export TEST_NEO4J_URI='bolt://127.0.0.1:7688'
 export TEST_NEO4J_PASSWORD='qa_neo4j_dev_2026'
 cd backend && uv run pytest app/tests/unit/test_x.py -q
@@ -272,7 +272,7 @@ DOC_REL_CANDIDATE_CONFIDENCE_CHECK = "confidence >= 0 AND confidence <= 1"
 
 ```bash
 cd backend
-export DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test_ontonl2sql'
+export DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test_ontonl2sql'
 uv run alembic upgrade head
 uv run pytest app/tests/integration/test_doc_relation_candidate_table.py -q
 uv run alembic check
@@ -1395,7 +1395,7 @@ git commit -m "feat: 待复核关联确认页（admin）+ 菜单"
 
 ```bash
 cd backend
-export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test_ontonl2sql'
+export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test_ontonl2sql'
 export TEST_NEO4J_URI='bolt://127.0.0.1:7688'
 export TEST_NEO4J_PASSWORD='qa_neo4j_dev_2026'
 uv run pytest app/tests/integration/test_doc_relation_candidate_table.py \

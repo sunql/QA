@@ -15,7 +15,7 @@
 - 后端 Python：函数/变量 `camelCase`；类型/组件 `PascalCase`；常量 `UPPER_SNAKE_CASE`；**ORM / Pydantic 字段 `snake_case`**（与 DB 列及 JSON 契约一致，刻意偏离 PEP 8）。
 - 文件 ≤ 800 行；函数 ≤ 50 行；嵌套 ≤ 4 层；不可变（构造新对象，禁止原地改）；显式错误处理。
 - 提交格式 `<type>: <description>`，**无** `Co-Authored-By:` trailer。类型限 feat / fix / refactor / docs / test / chore / perf / ci。
-- 测试库 URL：`postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test`（**5433，不是 5432**）。
+- 测试库 URL：`postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test`（**5433，不是 5432**）。
 - 后端测试必须真实 PG + 完整 API 链路（`_pg_support.pgApiClient`），**禁止 sqlite 内存库 / 直接调 service 当集成测试**。
 - `alembic/env.py` **只读 `DATABASE_URL`**（`TEST_DATABASE_URL` 被静默忽略）⇒ 任何 shell 出去跑 alembic 的地方必须先过库名闸（`_assertTestDb`）。
 - 覆盖门禁：`uv run pytest app/tests/ --cov=app --cov-fail-under=80`。
@@ -608,7 +608,7 @@ async def test_0095_downgrade_removes_table_and_upgrade_restores(
 
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
-TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' \
+TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' \
   uv run pytest app/tests/integration/test_alembic_0095.py -v
 ```
 
@@ -672,7 +672,7 @@ def downgrade() -> None:
 
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
-TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' \
+TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' \
   uv run pytest app/tests/integration/test_alembic_0095.py -v
 ```
 
@@ -682,7 +682,7 @@ TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa
 
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
-DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' \
+DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' \
   uv run alembic heads
 ```
 
@@ -891,7 +891,7 @@ class TestList:
 
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
-TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' \
+TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' \
   uv run pytest app/tests/integration/test_id_mapping_api.py -v
 ```
 
@@ -1110,7 +1110,7 @@ class IdMappingService:
 
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
-TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' \
+TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' \
   uv run pytest app/tests/integration/test_id_mapping_api.py -v
 ```
 
@@ -1281,7 +1281,7 @@ class TestRoutes:
 
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
-TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' \
+TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' \
   uv run pytest app/tests/integration/test_id_mapping_api.py::TestRoutes -v
 ```
 
@@ -1410,7 +1410,7 @@ async def registerIdMapping(
 
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
-TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' \
+TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' \
   uv run pytest app/tests/integration/test_id_mapping_api.py -v
 ```
 
@@ -1420,7 +1420,7 @@ TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa
 
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
-TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' \
+TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' \
   uv run pytest app/tests/integration/test_app_wiring.py -v
 ```
 
@@ -1610,7 +1610,7 @@ class TestBackfill:
 
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
-TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' \
+TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' \
   uv run pytest app/tests/integration/test_backfill_id_mapping.py -v
 ```
 
@@ -1779,7 +1779,7 @@ if __name__ == "__main__":
 
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
-TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' \
+TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' \
   uv run pytest app/tests/integration/test_backfill_id_mapping.py -v
 ```
 
@@ -1808,7 +1808,7 @@ git commit -m "feat(id-mapping): ontology_class → id_mapping 回填脚本（�
 
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
-TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' \
+TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' \
   uv run pytest app/tests/ --cov=app --cov-fail-under=80
 ```
 
@@ -1821,7 +1821,7 @@ TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system
 mkdir -p backups/2026-09-28_m0
-export PGPASSWORD=qa_pg_dev_2026
+export PGPASSWORD=<REDACTED>
 pg_dump -h localhost -p 5433 -U qa_user -d qa_metadata --schema-only \
   > backups/2026-09-28_m0/qa_metadata_schema_before_0095.sql
 psql -h localhost -p 5433 -U qa_user -d qa_metadata \
@@ -1838,9 +1838,9 @@ ls -la backups/2026-09-28_m0/
 
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
-DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata' \
+DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata' \
   uv run alembic upgrade head
-DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata' \
+DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata' \
   uv run alembic current
 ```
 
@@ -1850,9 +1850,9 @@ DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_meta
 
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
-DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata' \
+DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata' \
   uv run python -m scripts.backfill_id_mapping
-export PGPASSWORD=qa_pg_dev_2026
+export PGPASSWORD=<REDACTED>
 psql -h localhost -p 5433 -U qa_user -d qa_metadata -c "
 SELECT
   (SELECT count(*) FROM id_mapping) AS id_mapping_rows,
@@ -1866,9 +1866,9 @@ SELECT
 
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
-DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata' \
+DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata' \
   uv run python -m scripts.backfill_id_mapping
-export PGPASSWORD=qa_pg_dev_2026
+export PGPASSWORD=<REDACTED>
 psql -h localhost -p 5433 -U qa_user -d qa_metadata \
   -c "SELECT count(*) FROM id_mapping;"
 ```
@@ -1880,7 +1880,7 @@ psql -h localhost -p 5433 -U qa_user -d qa_metadata \
 ```bash
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
 uv run python scripts/check_schema_drift.py --database-url \
-  'postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata'
+  'postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata'
 ```
 
 预期：无 blocking 差异（`id_mapping` 在两库都存在且列一致）。若报 drift，先跑测试库 `alembic upgrade head` 再复跑。

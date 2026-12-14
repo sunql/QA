@@ -91,7 +91,7 @@ if (record.samplingError) {
 ```bash
 # 后端
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/integration/ -k "eval or report or violation_sample or sample_service"
 # 108 passed
 

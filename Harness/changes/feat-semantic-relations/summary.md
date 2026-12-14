@@ -127,7 +127,7 @@ cd backend
 .venv/bin/python -m scripts.seed_graph_relations
 # 期望输出：节点 31，边 47；不足 30 条边时脚本 exit(1)
 
-TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' \
+TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' \
   .venv/bin/pytest app/tests/unit/test_graph_relation_service.py \
     app/tests/integration/test_graph_relations_integration.py -v
 # 期望：25 passed（Neo4j 可达时）；Neo4j 不可达时集成 7 用例 skip

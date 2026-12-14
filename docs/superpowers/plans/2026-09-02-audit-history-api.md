@@ -14,7 +14,7 @@
 - File size: <=800 lines, functions <=50 lines, nesting <=4 levels
 - Immutability: create new objects, never mutate
 - Commit format: `<type>: <description>`, NO `Co-Authored-By:` trailer
-- Test DB: `postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test` (port 5433, NOT 5432)
+- Test DB: `postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test` (port 5433, NOT 5432)
 - Backend testing: real PostgreSQL only (no sqlite)
 - Coverage gate: `pytest app/tests/ --cov=app --cov-fail-under=80`
 - TDD: write failing test first, run, implement minimal, run, commit

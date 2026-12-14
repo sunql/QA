@@ -149,7 +149,7 @@ POST /api/v1/chat/multi-step/{runId}/resume
 全部**真实 PostgreSQL（`qa_metadata_test`，端口 5434）+ 完整 API 链路**，禁止 sqlite 内存库。
 按 [[qa-system-mixed-suite-truncate-hazard]] 的约束，unit 层与 integration 层**分进程跑**（integration 先、unit 后）。
 
-后端（`cd backend`，两环境变量必给：`TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test`、`TEST_NEO4J_URI=bolt://localhost:7688`）：
+后端（`cd backend`，两环境变量必给：`TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test`、`TEST_NEO4J_URI=bolt://localhost:7688`）：
 
 ```
 uv run pytest app/tests/integration/test_multi_step_cleanup.py \
@@ -242,7 +242,7 @@ npx vitest run src/tests/chatStore.test.ts src/tests/chatApi.test.ts src/tests/M
 运行产物全文：`Harness/changes/feat-multi-step-persist/realdata-run.txt`。
 
 ```bash
-DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test' \
+DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test' \
     .venv/bin/python -m scripts.multi_step_persist_realdata
 ```
 

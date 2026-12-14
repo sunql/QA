@@ -98,7 +98,7 @@
 
 ```bash
 docker exec \
-  -e DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@postgres:5432/qa_metadata' \
+  -e DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@postgres:5432/qa_metadata' \
   -e QUERY_TIMEOUT_SECONDS=600 \
   qa-backend python scripts/sync_entity_mapping_from_thbi.py [--dry-run]
 ```

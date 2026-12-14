@@ -12,7 +12,7 @@ import sys
 import pytest
 
 _TEST_DSN = (
-    "postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/"
+    "postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/"
     "qa_metadata_test_solo"
 )
 

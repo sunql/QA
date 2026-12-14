@@ -19,7 +19,7 @@
 - **不改** chat 侧任何文件；不改 A1+A2 方言守卫；不改 R1 schema reflection；不动 `raw/`。
 - **不改** 前端（R3-B 已把 ECharts 渲染接好；R4 只让服务端 `echartsOption` 里的标签变中文，前端契约不变）。
 - **不做 alembic 迁移**：字典先放代码内（与 R3 决策一致）。
-- 测试环境：`TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test`、`TEST_NEO4J_URI=bolt://localhost:7688`。
+- 测试环境：`TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test`、`TEST_NEO4J_URI=bolt://localhost:7688`。
 
 ---
 
@@ -92,7 +92,7 @@ R3 交付后，对**真实 e2e 会话**（dev 库 `qa_metadata`，session `4a45e
 
 Run:
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
 TEST_NEO4J_URI=bolt://localhost:7688 \
   uv run pytest app/tests/unit/test_report_planner.py app/tests/unit/test_display_name_resolver.py -q
 ```
@@ -182,7 +182,7 @@ from app.services.report_renderer import (
 
 Run:
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
 TEST_NEO4J_URI=bolt://localhost:7688 \
   uv run pytest app/tests/unit/test_report_planner.py app/tests/unit/test_display_name_resolver.py -q
 ```
@@ -270,7 +270,7 @@ from app.services.display_name_resolver import (
 
 Run:
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
 TEST_NEO4J_URI=bolt://localhost:7688 \
   uv run pytest app/tests/unit/test_display_name_resolver.py -q
 ```
@@ -589,7 +589,7 @@ async def test_stats_bullet_translates_values(fakeReportDepsWithSqlOnly) -> None
 
 Run:
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
 TEST_NEO4J_URI=bolt://localhost:7688 \
   uv run pytest app/tests/unit/test_report_planner.py -q
 ```
@@ -847,7 +847,7 @@ async def _degradedText(ctx: _Context, *, db: Any = None) -> str:
 
 Run:
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
 TEST_NEO4J_URI=bolt://localhost:7688 \
   uv run pytest app/tests/unit/test_report_planner.py -q
 ```
@@ -907,7 +907,7 @@ def test_buildSpec_aliasOverrides_rename_dimension_and_measure_labels() -> None:
 
 Run:
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
 TEST_NEO4J_URI=bolt://localhost:7688 \
   uv run pytest app/tests/unit/test_chart_spec_builder.py -q
 ```
@@ -1112,7 +1112,7 @@ git commit -m "docs(research): [R4-5] 真机回归记录"
 ### Unit（全部改完后一次跑齐）
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
 TEST_NEO4J_URI=bolt://localhost:7688 \
   uv run pytest app/tests/unit -q
 ```
@@ -1122,7 +1122,7 @@ TEST_NEO4J_URI=bolt://localhost:7688 \
 ### Integration
 
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5434/qa_metadata_test \
 TEST_NEO4J_URI=bolt://localhost:7688 \
   uv run pytest app/tests/integration/test_research_agent_service.py app/tests/integration/test_research_api.py -q
 ```

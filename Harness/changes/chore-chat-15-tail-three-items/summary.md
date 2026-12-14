@@ -224,7 +224,7 @@ except Exception as exc:
 ### 6.2 验证
 
 ```bash
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   python -m pytest app/tests/unit/test_openai_client_failure_tokens.py \
                    app/tests/unit/test_llm_retry_policy.py \
                    app/tests/unit/test_kpi_match_cache.py -x -q

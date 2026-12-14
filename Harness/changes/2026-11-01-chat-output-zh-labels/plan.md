@@ -15,7 +15,7 @@
 - 所有命令在 worktree `/private/tmp/qa-chat-output-zh-labels` 内执行；**不要 `cd` 回主仓**。
 - 解释器：`/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/bin/python`；跑本 worktree 代码时 `PYTHONPATH=/private/tmp/qa-chat-output-zh-labels/backend`。
 - 每条 pytest 命令都要同时 export：
-  - `TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test_zhlabels'`
+  - `TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test_zhlabels'`
   - `TEST_NEO4J_URI='bolt://127.0.0.1:7688'`
   - `TEST_NEO4J_PASSWORD='qa_neo4j_dev_2026'`
 - DSN 必须 `postgresql+asyncpg://`；停 pytest 用 SIGINT。
@@ -88,7 +88,7 @@
 - [ ] **Step 1: 创建独立测试库（已存在则跳过）**
 
 ```bash
-PGPASSWORD=qa_pg_dev_2026 psql -h 127.0.0.1 -p 5434 -U qa_user -d postgres \
+PGPASSWORD=<REDACTED> psql -h 127.0.0.1 -p 5434 -U qa_user -d postgres \
   -c 'CREATE DATABASE qa_metadata_test_zhlabels' || echo "数据库已存在，继续"
 ```
 
@@ -96,7 +96,7 @@ PGPASSWORD=qa_pg_dev_2026 psql -h 127.0.0.1 -p 5434 -U qa_user -d postgres \
 
 ```bash
 cd /private/tmp/qa-chat-output-zh-labels/backend
-export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test_zhlabels'
+export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test_zhlabels'
 export TEST_NEO4J_URI='bolt://127.0.0.1:7688'
 export TEST_NEO4J_PASSWORD='qa_neo4j_dev_2026'
 PYTHONPATH=/private/tmp/qa-chat-output-zh-labels/backend \
@@ -343,7 +343,7 @@ async def test_blank_unit_clears_value(client: AsyncClient) -> None:
 - [ ] **Step 8: 运行集成测试**
 
 ```bash
-export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test_zhlabels'
+export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test_zhlabels'
 export TEST_NEO4J_URI='bolt://127.0.0.1:7688'
 export TEST_NEO4J_PASSWORD='qa_neo4j_dev_2026'
 PYTHONPATH=/private/tmp/qa-chat-output-zh-labels/backend \
@@ -780,7 +780,7 @@ class TestMissingFieldHints:
 
 ```bash
 cd /private/tmp/qa-chat-output-zh-labels/backend
-export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test_zhlabels'
+export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test_zhlabels'
 export TEST_NEO4J_URI='bolt://127.0.0.1:7688'
 export TEST_NEO4J_PASSWORD='qa_neo4j_dev_2026'
 PYTHONPATH=/private/tmp/qa-chat-output-zh-labels/backend \
@@ -1821,7 +1821,7 @@ class TestChatFieldLabels:
 
 ```bash
 cd /private/tmp/qa-chat-output-zh-labels/backend
-export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test_zhlabels'
+export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test_zhlabels'
 export TEST_NEO4J_URI='bolt://127.0.0.1:7688'
 export TEST_NEO4J_PASSWORD='qa_neo4j_dev_2026'
 PYTHONPATH=/private/tmp/qa-chat-output-zh-labels/backend \
@@ -2661,7 +2661,7 @@ git commit -m "feat: 前端表头渲染中文字段名"
 
 ```bash
 cd /private/tmp/qa-chat-output-zh-labels/backend
-export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test_zhlabels'
+export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test_zhlabels'
 export TEST_NEO4J_URI='bolt://127.0.0.1:7688'
 export TEST_NEO4J_PASSWORD='qa_neo4j_dev_2026'
 PYTHONPATH=/private/tmp/qa-chat-output-zh-labels/backend \

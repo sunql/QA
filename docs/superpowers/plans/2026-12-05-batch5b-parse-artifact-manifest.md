@@ -17,7 +17,7 @@
 - 可空 JSONB 一律 `JSONB(none_as_null=True)`（仓库规则，见 `document_pipeline_models.py:266-271`）；`artifact_hash` 形态由 `ck_document_parse_run_artifact_hash` 钉死为 `^[0-9a-f]{64}$`。
 - **产物写失败不阻断解析**：对象存储不可用 / 序列化异常 / 超 64 MiB 上限 ⇒ 吞异常、记 ERROR、`artifact_key`/`artifact_hash` 保持 NULL、run 仍 READY；`coverage` 照常落库；检索/重建只依赖块行。
 - **块行是权威**：产物不参与在线检索、切分、向量化、INDEX_ONLY 重建；复核（CORRECT）**不重写**产物、`artifact_hash` 与 `coverage` 不变（快照由不可变 `original_text` 生成）。
-- 测试一律**真实 PostgreSQL**：`TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_sdd`、`TEST_NEO4J_URI=bolt://localhost:7688`；`app/tests/integration/` 下的新文件必须带 `pytestmark = pytest.mark.integration`；**串行单进程**（不加 `-n`）；跑 pytest 前先 `pgrep -fl pytest` 确认没有僵尸进程。
+- 测试一律**真实 PostgreSQL**：`TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_sdd`、`TEST_NEO4J_URI=bolt://localhost:7688`；`app/tests/integration/` 下的新文件必须带 `pytestmark = pytest.mark.integration`；**串行单进程**（不加 `-n`）；跑 pytest 前先 `pgrep -fl pytest` 确认没有僵尸进程。
 - 后端测试必须走真实 PG + 完整 API 链路，禁止 sqlite 内存库、禁止直接调用 service 冒充链路（`Harness/rules/测试规范.md`）。
 - 函数 < 50 行；新建/修改的产物模块文件 ≤ 800 行；`document_service.py`（806 行）与 `document_worker.py`（800 行）已到/超台账，本批只允许**调用点增量 ≤ 20 行**，新逻辑一律放新模块，文件拆分记为后续批次。
 - 命名：函数/变量 `camelCase`、类型 `PascalCase`、常量 `UPPER_SNAKE_CASE`；ORM/Pydantic 字段 `snake_case`（与 DB 列及 JSON 契约一致）；产物 JSON 内部键 `camelCase`（与设计稿 §4 示例一致）。
@@ -415,7 +415,7 @@ uv run pytest app/tests/unit/test_document_pipeline_models.py -q
 Expected: FAIL —— `test_document_parse_run_fields_exist` 报 `assert cols == {...}`（实际集合缺 `artifact_key`/`artifact_hash`/`coverage`）；`test_document_parse_run_artifact_columns_contract` 报 `KeyError: 'artifact_key'`；`test_document_parse_run_artifact_check_constraints` 报 `AssertionError: 缺少 CHECK 约束 ck_document_parse_run_artifact_pair`。
 
 ```bash
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_sdd \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_sdd \
 TEST_NEO4J_URI=bolt://localhost:7688 \
 uv run pytest app/tests/integration/test_document_parse_artifact_migration.py -q
 ```
@@ -521,7 +521,7 @@ def downgrade() -> None:
 cd /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend
 pgrep -fl pytest
 uv run pytest app/tests/unit/test_document_pipeline_models.py -q
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_sdd \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_sdd \
 TEST_NEO4J_URI=bolt://localhost:7688 \
 uv run pytest app/tests/integration/test_document_parse_artifact_migration.py -q
 ```
@@ -531,11 +531,11 @@ Expected: 两个命令都 PASS（unit 全部通过；integration 3 passed）。
 再验 ORM ⇄ 迁移对称（无 drift）：
 
 ```bash
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_sdd \
-DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_sdd \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_sdd \
+DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_sdd \
 uv run alembic upgrade head && uv run alembic check
 uv run python scripts/check_schema_drift.py \
-  --database-url postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_sdd
+  --database-url postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_sdd
 ```
 
 Expected: `alembic check` 报 `No new upgrade operations detected.`；drift 脚本无 ERROR 级条目。
@@ -1627,7 +1627,7 @@ async def test_parse_run_gets_artifact_columns_after_persist(factory, monkeypatc
 
 - [ ] **Step 2: 跑测试确认失败**
 
-Run: `TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_sdd .venv/bin/python -m pytest app/tests/integration/test_document_parse_artifacts.py -q -p no:randomly`
+Run: `TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_sdd .venv/bin/python -m pytest app/tests/integration/test_document_parse_artifacts.py -q -p no:randomly`
 Expected: FAIL（`persistParseRun` 不接受新参数 / 三列为 NULL）。
 
 - [ ] **Step 3: 实现**
@@ -1825,7 +1825,7 @@ git commit -m "feat(parse): 批 5b T5 —— 产物生命周期（复核不重�
 
 ```bash
 pgrep -fl pytest
-TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_sdd' \
+TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_sdd' \
 .venv/bin/python -m pytest \
   app/tests/unit/test_document_artifact_service.py \
   app/tests/integration/test_document_parse_artifacts.py \

@@ -19,7 +19,7 @@
 - **图片链路失败不阻塞文档管线**（与批 0/3a 影子侧同款）：warning + `ocr_status` 落表，job 仍 SUCCEEDED。
 - **MinIO 媒体对象不随文档删除**（内容寻址、可复用；与 `sources/`、`media/` 既有姿态一致）；DB 行随 `deleteDocument` 删除序清理。
 - **同步路径与异步路径同一服务、逐字一致**（批 3b 真链化教训：不能只接 Worker）。
-- 真实 PG 测试：`TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_sdd`、`TEST_NEO4J_URI=bolt://localhost:7688`；**串行单进程**；跑任何 pytest 前先 `pgrep -fl pytest`（有别的 pytest 进程就停下报告，不要 kill 别人进程——僵尸 pytest 会 TRUNCATE 同一测试库制造幻影失败）。
+- 真实 PG 测试：`TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_sdd`、`TEST_NEO4J_URI=bolt://localhost:7688`；**串行单进程**；跑任何 pytest 前先 `pgrep -fl pytest`（有别的 pytest 进程就停下报告，不要 kill 别人进程——僵尸 pytest 会 TRUNCATE 同一测试库制造幻影失败）。
 - 迁移 head 已核实 = **0192** ⇒ 本批 `0193`。
 - 不可变数据；显式错误处理；函数 < 50 行；文件 ≤ 800；`camelCase` 函数 / `UPPER_SNAKE_CASE` 常量 / ORM 字段 snake_case；TS strict / 无 `any` / 不用 `.at()`；i18n 双语。
 - ruff 只查改动文件；基线红不算：catalog 2（`test_create_get_roundtrip` / `test_list_filter_by_security_level`）、`test_orm_check_constraints` 2 红、菜单 2 红、chat 流式 1 红、alembic check 既有 diff、ruff 既有 import 债、reconcile 结构红。
@@ -357,8 +357,8 @@ Expected: PASS（3 passed）。
 
 Run（先记基线、改后比较；测试库需先 upgrade）：
 ```bash
-DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_sdd' .venv/bin/alembic upgrade head
-DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_sdd' .venv/bin/alembic check
+DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_sdd' .venv/bin/alembic upgrade head
+DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_sdd' .venv/bin/alembic check
 ```
 Expected: 与改前基线逐字相同（零新增 diff）。
 
@@ -1703,7 +1703,7 @@ git commit -m "feat(image): 图片只读端点 + 引用卡片「含图」打开�
 
 ```bash
 pgrep -fl pytest
-TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_sdd' \
+TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_sdd' \
 TEST_NEO4J_URI='bolt://localhost:7688' \
 .venv/bin/python -m pytest \
   app/tests/integration/test_document_image_migration.py \

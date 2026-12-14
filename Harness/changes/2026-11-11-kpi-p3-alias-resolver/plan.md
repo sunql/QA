@@ -116,7 +116,7 @@
   ```bash
   docker exec qa-pg-a1 psql -U qa_user -d postgres -c "DROP DATABASE IF EXISTS qa_metadata_test_p3gate"
   docker exec qa-pg-a1 psql -U qa_user -d postgres -c "CREATE DATABASE qa_metadata_test_p3gate"
-  cd backend && DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test_p3gate' uv run alembic upgrade head
+  cd backend && DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test_p3gate' uv run alembic upgrade head
   python3 -m app.infrastructure.schema_drift --database-url '...qa_metadata_test_p3gate' --strict; echo EXIT=$?   # 必须 0
   # downgrade 对称性：alembic downgrade 0142 → 三列消失 → 再 upgrade head
   docker exec qa-pg-a1 psql -U qa_user -d postgres -c "DROP DATABASE IF EXISTS qa_metadata_test_p3gate"

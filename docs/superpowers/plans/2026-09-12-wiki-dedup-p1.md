@@ -15,7 +15,7 @@
 ## Global Constraints
 
 - **真实 PostgreSQL + 完整 API 链路，禁止 sqlite 内存库**（含 `sqlite+aiosqlite:///:memory:`）—— 来自 `Harness/rules/测试规范.md`；集成测试从 HTTP 入口发起，经路由 → 中间件 → service → 真实 PG。
-- **集成测试库固定 `qa_metadata_test`**，通过 `TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test` 注入（端口是 **5433**，不是 5432）—— 来自 `Harness/rules/数据库环境使用规范.md` 与 `Harness/wiki/operations-runbook.md`。
+- **集成测试库固定 `qa_metadata_test`**，通过 `TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test` 注入（端口是 **5433**，不是 5432）—— 来自 `Harness/rules/数据库环境使用规范.md` 与 `Harness/wiki/operations-runbook.md`。
 - **表结构变更直接改 prod `qa_metadata`**，改前必须备份受影响表，命名 `<原表名>_<YYYYMMDD>` → 本次 `wiki_page_20260912` 与 `wiki_import_task_20260912` —— 来自 `数据库环境使用规范.md`（规则不区分轻重，即使只是 `ADD COLUMN`）。
 - **Alembic 只认 `DATABASE_URL`（默认指向 5432/prod）**：传 `TEST_DATABASE_URL` 会被静默忽略并打到 prod。要给测试库跑迁移必须显式 `DATABASE_URL=<test url> alembic upgrade head`。
 - **迁移 head 起点 = `0060_schema_reconcile`**（`alembic/versions/0060_reconcile_menu_index_and_users_legacy_cols.py`）；本计划新增 `0061_wiki_dedup`，`down_revision = "0060_schema_reconcile"`。
@@ -135,7 +135,7 @@ spec §5.4 只说「重复 → 成功但跳过」，没说怎么证明「这是�
 page_id 与改造后算出的不一致，重复项照样入库，而测试全绿。
 
 运行：
-    TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \\
+    TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \\
         .venv/bin/pytest app/tests/unit/test_wiki_page_id.py -q
 """
 
@@ -243,7 +243,7 @@ def test_content_hash_is_not_the_page_id_suffix() -> None:
 - [ ] **Step 2: Run test to verify it fails**
 
 ```bash
-cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/unit/test_wiki_page_id.py -q
+cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/unit/test_wiki_page_id.py -q
 ```
 
 Expected: FAIL —— 收集期即报错：
@@ -338,7 +338,7 @@ def generatePageId(title: str, sourceRef: str = "", content: str = "") -> str:
 - [ ] **Step 4: Run test to verify it passes**
 
 ```bash
-cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/unit/test_wiki_page_id.py -q
+cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/unit/test_wiki_page_id.py -q
 ```
 
 Expected: PASS —— `9 passed`。
@@ -396,7 +396,7 @@ git commit -m "feat(wiki): page_id 改为内容派生 + contentHashOf（P1 去�
 返回「还在」假象的坑（见 seed upsert 的教训），台账计数尤其要用裸 SQL 读。
 
 运行：
-    TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \\
+    TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \\
         .venv/bin/pytest app/tests/integration/test_wiki_dedup_api.py -q
 """
 
@@ -537,7 +537,7 @@ async def test_document_catalog_content_hash_index_is_unique(
 - [ ] **Step 2: Run test to verify it fails**
 
 ```bash
-cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_dedup_api.py -q
+cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_dedup_api.py -q
 ```
 
 Expected: FAIL —— 测试库仍在 `0060_schema_reconcile`（`_pg_support._ensureSchema` 会先跑一次 `upgrade head`，但 0061 文件还不存在），三条都打红：
@@ -662,7 +662,7 @@ def downgrade() -> None:
 - [ ] **Step 4: Run test to verify it passes**
 
 ```bash
-cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_dedup_api.py -q
+cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_dedup_api.py -q
 ```
 
 Expected: PASS —— `4 passed`（`_pg_support._ensureSchema` 已把测试库推到 `0061_wiki_dedup`）。
@@ -670,7 +670,7 @@ Expected: PASS —— `4 passed`（`_pg_support._ensureSchema` 已把测试库�
 再验迁移可逆（同一个库上来回一趟，确认 `downgrade` 不会把库留在坏状态）：
 
 ```bash
-cd backend && DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/alembic downgrade -1 && DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/alembic upgrade head
+cd backend && DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/alembic downgrade -1 && DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/alembic upgrade head
 ```
 
 Expected: `Running downgrade 0061_wiki_dedup -> 0060_schema_reconcile` 后 `Running upgrade 0060_schema_reconcile -> 0061_wiki_dedup`，两次均无异常。
@@ -807,7 +807,7 @@ async def test_patch_content_updates_hash_but_keeps_page_id(
 - [ ] **Step 2: Run test to verify it fails**
 
 ```bash
-cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_dedup_api.py -q -k "content_hash or keeps_page_id"
+cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_dedup_api.py -q -k "content_hash or keeps_page_id"
 ```
 
 Expected: FAIL —— `stored["content_hash"]` 读到 `None`：
@@ -877,7 +877,7 @@ AssertionError: assert None == '5dd995a8688226c1fc01cc593b6bce29b2b1b96fcde0feca
 - [ ] **Step 4: Run test to verify it passes**
 
 ```bash
-cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_dedup_api.py -q
+cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_dedup_api.py -q
 ```
 
 Expected: PASS —— `5 passed`。
@@ -910,7 +910,7 @@ async def test_create_generates_deterministic_page_id(client: AsyncClient) -> No
 跑一遍确认没打坏别处（随机后缀的消失可能被其他套件隐式依赖）：
 
 ```bash
-cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_api.py -q
+cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_api.py -q
 ```
 
 Expected: PASS。
@@ -1076,7 +1076,7 @@ async def test_explicit_page_id_with_same_content_is_skipped(
 - [ ] **Step 2: Run test to verify it fails**
 
 ```bash
-cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_dedup_api.py -q -k "replay or same_title or explicit_page_id"
+cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_dedup_api.py -q -k "replay or same_title or explicit_page_id"
 ```
 
 Expected: FAIL —— 三个层面同时打红：
@@ -1503,7 +1503,7 @@ async def test_execute_all_failed_marks_failed(
 - [ ] **Step 4: Run test to verify it passes**
 
 ```bash
-cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_dedup_api.py -q
+cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_dedup_api.py -q
 ```
 
 Expected: PASS —— `10 passed`。
@@ -1511,7 +1511,7 @@ Expected: PASS —— `10 passed`。
 再跑一遍受影响的既有套件，确认没有别处依赖旧语义：
 
 ```bash
-cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_import_api.py app/tests/integration/test_wiki_api.py -q
+cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_import_api.py app/tests/integration/test_wiki_api.py -q
 ```
 
 Expected: PASS。若有打红项，逐条判定是「测试断言过时」还是「实现有 bug」—— 只有前者可以改测试。
@@ -1605,7 +1605,7 @@ async def test_same_content_different_source_ref_is_two_entries(
 - [ ] **Step 2: Run test to verify it fails**
 
 ```bash
-cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_dedup_api.py -q -k "ledger or source_ref"
+cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_dedup_api.py -q -k "ledger or source_ref"
 ```
 
 Expected: **PASS**（Task 4 已经实现了行为）。这一步刻意是 GREEN —— 它要钉的是**文档**，不是行为。若这里 FAIL，说明 Task 4 的实现与设计不符，回去修实现，不要改这两条测试。
@@ -1642,7 +1642,7 @@ class WikiImportTask(Base):
 - [ ] **Step 4: Run test to verify it passes**
 
 ```bash
-cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_dedup_api.py app/tests/unit/test_wiki_page_id.py -q
+cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_dedup_api.py app/tests/unit/test_wiki_page_id.py -q
 ```
 
 Expected: PASS —— `12 passed`（集成 10 + 纯单测 9 中的重复项除外，实际输出以收集为准）。
@@ -1848,7 +1848,7 @@ git commit -m "feat(frontend): 导入台账展示跳过数（P1：重复 ≠ 失
 （按 source_ref 前缀 ``realdata://`` 精确定位，**不用** TRUNCATE 清整库）。
 
 运行（必须显式指向测试库，否则会写 prod）：
-    cd backend && DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' \\
+    cd backend && DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' \\
         .venv/bin/python scripts/wiki_dedup_realdata.py
 """
 ```
@@ -1868,14 +1868,14 @@ git commit -m "feat(frontend): 导入台账展示跳过数（P1：重复 ≠ 失
 - [ ] 全量后端回归（**注意**：unit + services + integration 不要塞进同一个进程 —— autouse TRUNCATE 会抹掉迁移种子行，混跑必挂；**分目录跑**）：
 
 ```bash
-cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/unit -q
-cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_dedup_api.py app/tests/integration/test_wiki_import_api.py app/tests/integration/test_wiki_api.py app/tests/integration/test_wiki_batch_delete_api.py -q
+cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/unit -q
+cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/integration/test_wiki_dedup_api.py app/tests/integration/test_wiki_import_api.py app/tests/integration/test_wiki_api.py app/tests/integration/test_wiki_batch_delete_api.py -q
 ```
 
 - [ ] 覆盖率门禁：
 
 ```bash
-cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/unit app/tests/integration/test_wiki_dedup_api.py --cov=app --cov-fail-under=80 -q
+cd backend && TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test' .venv/bin/pytest app/tests/unit app/tests/integration/test_wiki_dedup_api.py --cov=app --cov-fail-under=80 -q
 ```
 
 - [ ] 前端：

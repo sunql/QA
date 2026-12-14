@@ -13,7 +13,7 @@
 - 所有 git 操作在 worktree `/private/tmp/qa-report-charts` 内执行；不要 `cd` 回主仓。
 - 共享 stash 栈：禁止裸 `git stash` / `git stash pop`；需要时 `git stash push -u -m "<tag>"` → 记 SHA → `git stash apply <sha>` → 按 tag 找到位置后 drop。
 - 后端测试每条命令都必须同时导出：
-  `TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test'`、
+  `TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test'`、
   `TEST_NEO4J_URI='bolt://127.0.0.1:7688'`、`TEST_NEO4J_PASSWORD='qa_neo4j_dev_2026'`（Bash env 不跨调用）。
 - 停 pytest 用 SIGINT（Ctrl-C），不要 `kill -9`。
 - 不修改 `raw/`；不硬编码任何 secret；不重新生成 SECRET_KEY。
@@ -48,7 +48,7 @@ Expected: 无输出（干净）；`feat/chat-report-charts`。
 Run:
 ```bash
 cd backend
-export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test'
+export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test'
 export TEST_NEO4J_URI='bolt://127.0.0.1:7688'
 export TEST_NEO4J_PASSWORD='qa_neo4j_dev_2026'
 pytest app/tests/unit/test_step_aggregator.py \
@@ -504,7 +504,7 @@ git commit -m "feat: 多步汇总提示词强制分节格式"
 Run:
 ```bash
 cd backend
-export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test'
+export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test'
 export TEST_NEO4J_URI='bolt://127.0.0.1:7688'
 export TEST_NEO4J_PASSWORD='qa_neo4j_dev_2026'
 pytest app/tests/integration/test_chat_multi_step.py::TestMultiStepChatApi::test_explicit_step_request_executes_multi_step \
@@ -631,7 +631,7 @@ git commit -m "feat: 非流式多步响应下发 reportSections 并落回放快�
 Run:
 ```bash
 cd backend
-export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test'
+export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test'
 export TEST_NEO4J_URI='bolt://127.0.0.1:7688'
 export TEST_NEO4J_PASSWORD='qa_neo4j_dev_2026'
 pytest app/tests/integration/test_chat_multi_step.py::TestMultiStepChatStreamApi::test_stream_explicit_step_emits_step_events -q
@@ -786,7 +786,7 @@ git commit -m "feat: 流式多步 done 帧下发 reportSections"
 Run:
 ```bash
 cd backend
-export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test'
+export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test'
 export TEST_NEO4J_URI='bolt://127.0.0.1:7688'
 export TEST_NEO4J_PASSWORD='qa_neo4j_dev_2026'
 pytest app/tests/integration/test_chat_history_api.py::TestChatHistoryMessages::test_messages_computes_report_sections_from_snapshot -q
@@ -1928,7 +1928,7 @@ git commit -m "feat: 多步报告按分块渲染每步图"
 Run:
 ```bash
 cd backend
-export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test'
+export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test'
 export TEST_NEO4J_URI='bolt://127.0.0.1:7688'
 export TEST_NEO4J_PASSWORD='qa_neo4j_dev_2026'
 pytest app/tests/unit/test_report_sections.py \

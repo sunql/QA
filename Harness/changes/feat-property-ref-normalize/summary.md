@@ -66,7 +66,7 @@
 ### 单测
 ```bash
 cd backend
-export TEST_DATABASE_URL="postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test"
+export TEST_DATABASE_URL="postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test"
 python -m pytest app/tests/unit/test_property_ref_normalize.py \
                 app/tests/unit/test_query_plan.py \
                 app/tests/unit/test_query_plan_validation.py \

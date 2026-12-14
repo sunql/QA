@@ -84,7 +84,7 @@ DTO（snake_case + `CamelModel`）：
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   .venv/bin/python -m pytest \
     app/tests/unit/test_data_quality_evaluators.py \
     app/tests/unit/test_data_quality_evaluator_dispatcher.py \

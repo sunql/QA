@@ -176,7 +176,7 @@ DTO（CamelModel，camelCase JSON）：
 
 ```bash
 cd backend
-export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test_ontonl2sql'
+export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test_ontonl2sql'
 export TEST_NEO4J_URI='bolt://127.0.0.1:7688'
 export TEST_NEO4J_PASSWORD='qa_neo4j_dev_2026'
 uv run pytest app/tests/integration/test_doc_relation_candidate_table.py \

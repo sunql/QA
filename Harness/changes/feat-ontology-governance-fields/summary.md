@@ -118,22 +118,22 @@ object_owner VARCHAR(100) # 责任部门/人
 cd backend
 
 # 迁移（dev 元数据库 qa_metadata）
-DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata \
+DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata \
   .venv/bin/python -m alembic upgrade head
 # → 0022_ontology_class_governance 应用，ontology_class + object_type/object_owner 2 列
 
 # 真实 seed（回填治理字段，幂等可重复执行）
-DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata \
+DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata \
   .venv/bin/python seed_ontology.py
 # → 27 类既有行 object_type/object_owner 按 CLASSES 契约回填；重跑幂等（只增不删）
 
 # 集成测试（真实 PG 5433）
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   .venv/bin/python -m pytest app/tests/integration/test_ontology_governance_integration.py -v
 # → 9/9 PASS
 
 # 全量回归 + 覆盖率
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   .venv/bin/python -m pytest app/tests/ --cov=app --cov-fail-under=80 -q
 # → 1348 passed, TOTAL 93.23%
 ```

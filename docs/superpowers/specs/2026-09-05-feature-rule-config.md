@@ -766,7 +766,7 @@ This produces byte-identical results to legacy `_decideLevel`. The `test_feature
 
 Backend: ≥ 80% per `Harness/rules/测试规范.md`. Run:
 ```bash
-cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/ --cov=app --cov-fail-under=80
 ```
 

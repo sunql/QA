@@ -91,7 +91,7 @@ THBI 数仓建仓后，本体仍绑定 ZJTH X3 源表（大写列名）。本 ch
 ```bash
 cd backend
 # 1. 本体重建（幂等可重跑）
-THBI_PASSWORD=*** DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata \
+THBI_PASSWORD=*** DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata \
   ./.venv/bin/python scripts/rebind_ontology_thbi.py
 
 # 2. Milvus 重同步（PG 为真源）

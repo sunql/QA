@@ -301,7 +301,7 @@ async def test_updateKpi_with_none_datasource_id_skips_validation(
 - [ ] **Step 2: 跑测试确认失败**
 
 ```bash
-cd backend && export TEST_DATABASE_URL="postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_solo" && uv run pytest app/tests/integration/test_kpi_catalog_datasource_validation.py -v
+cd backend && export TEST_DATABASE_URL="postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_solo" && uv run pytest app/tests/integration/test_kpi_catalog_datasource_validation.py -v
 ```
 
 Expected: 3 FAIL with `AttributeError: 'KpiCatalogService' object has no attribute 'createKpi'` 或 `fixture seed_data_source not found` (后者是 Task 6 的事，**这步接受 fixture 缺失也算 RED 通过**)。
@@ -358,7 +358,7 @@ if dto.datasource_id is not None:
 - [ ] **Step 6: 跑测试确认 PASS**
 
 ```bash
-cd backend && export TEST_DATABASE_URL="postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_solo" && uv run pytest app/tests/integration/test_kpi_catalog_datasource_validation.py -v
+cd backend && export TEST_DATABASE_URL="postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_solo" && uv run pytest app/tests/integration/test_kpi_catalog_datasource_validation.py -v
 ```
 
 Expected: 3 PASS（fixture 已由 Task 6 准备好；如 Task 6 未做完，至少 I1/I2 跑 fixture 缺失的错，OK）。
@@ -428,7 +428,7 @@ async def test_deleteDatasource_with_kpi_ref_returns_409(
 - [ ] **Step 2: 跑测试确认失败**
 
 ```bash
-cd backend && export TEST_DATABASE_URL="postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_solo" && uv run pytest app/tests/integration/test_datasource_delete_kpi_guard.py -v
+cd backend && export TEST_DATABASE_URL="postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_solo" && uv run pytest app/tests/integration/test_datasource_delete_kpi_guard.py -v
 ```
 
 Expected: 2 FAIL — I4 可能 PASS（因旧实现就直接 delete 没校验），I5 FAIL（应该被 409 拒但实际能删）。
@@ -462,7 +462,7 @@ if ref_count_scalar > 0:
 - [ ] **Step 4: 跑测试确认 PASS**
 
 ```bash
-cd backend && export TEST_DATABASE_URL="postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_solo" && uv run pytest app/tests/integration/test_datasource_delete_kpi_guard.py -v
+cd backend && export TEST_DATABASE_URL="postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_solo" && uv run pytest app/tests/integration/test_datasource_delete_kpi_guard.py -v
 ```
 
 Expected: 2 PASS。
@@ -545,19 +545,19 @@ Expected: 0131 → 0132 链连贯。
 - [ ] **Step 3: 在 test DB 跑 upgrade + downgrade 演练**
 
 ```bash
-cd backend && export TEST_DATABASE_URL="postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_solo" && uv run alembic upgrade head 2>&1 | tail -5
+cd backend && export TEST_DATABASE_URL="postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_solo" && uv run alembic upgrade head 2>&1 | tail -5
 ```
 
 Expected: `running upgrade 0131 -> 0132, ...` + 无错。
 
 ```bash
-cd backend && export TEST_DATABASE_URL="postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_solo" && uv run alembic downgrade -1 2>&1 | tail -5
+cd backend && export TEST_DATABASE_URL="postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_solo" && uv run alembic downgrade -1 2>&1 | tail -5
 ```
 
 Expected: `running downgrade 0132 -> 0131, ...` + 无错。
 
 ```bash
-cd backend && export TEST_DATABASE_URL="postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_solo" && uv run alembic upgrade head 2>&1 | tail -5
+cd backend && export TEST_DATABASE_URL="postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_solo" && uv run alembic upgrade head 2>&1 | tail -5
 ```
 
 Expected: 回到 0132。
@@ -658,7 +658,7 @@ from app.domain.models import DataSource, KpiCatalog
 - [ ] **Step 2: 跑 Task 3 + Task 4 集成测试确认 fixture 通**
 
 ```bash
-cd backend && export TEST_DATABASE_URL="postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_solo" && uv run pytest app/tests/integration/test_kpi_catalog_datasource_validation.py app/tests/integration/test_datasource_delete_kpi_guard.py -v
+cd backend && export TEST_DATABASE_URL="postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_solo" && uv run pytest app/tests/integration/test_kpi_catalog_datasource_validation.py app/tests/integration/test_datasource_delete_kpi_guard.py -v
 ```
 
 Expected: 5 PASS（I1 + I2 + I3 + I4 + I5）。
@@ -696,7 +696,7 @@ cd backend && grep -rn "KpiCatalog(" app/tests/ | head -40
 对每个含 KpiCatalog 构造的测试文件，按 Step 4 pattern 改。**逐文件跑测试验证 0 回归**：
 
 ```bash
-cd backend && export TEST_DATABASE_URL="postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_solo" && uv run pytest <modified_test_file> -v
+cd backend && export TEST_DATABASE_URL="postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_solo" && uv run pytest <modified_test_file> -v
 ```
 
 Expected: 该文件 0 新失败（pre-existing 失败不变）。
@@ -704,7 +704,7 @@ Expected: 该文件 0 新失败（pre-existing 失败不变）。
 - [ ] **Step 6: 跑全量 baseline 指纹（15 红 IDENTITY）**
 
 ```bash
-cd backend && export TEST_DATABASE_URL="postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_solo" && uv run pytest \
+cd backend && export TEST_DATABASE_URL="postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_solo" && uv run pytest \
   app/tests/unit/test_chat_service.py \
   app/tests/unit/test_chat_service_stream.py \
   app/tests/unit/test_chat_stream_meta_constants.py \
@@ -791,7 +791,7 @@ git commit -m "docs(spec): sync 2 deviations (migration #0126→0132, fixture im
 - [ ] **Step 1: 跑全量最终验证**
 
 ```bash
-cd backend && export TEST_DATABASE_URL="postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_solo" && uv run pytest \
+cd backend && export TEST_DATABASE_URL="postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_solo" && uv run pytest \
   app/tests/unit/test_kpi_catalog_dto.py \
   app/tests/integration/test_kpi_catalog_datasource_validation.py \
   app/tests/integration/test_datasource_delete_kpi_guard.py \
@@ -851,7 +851,7 @@ F2 (1.2a ba3303e + 1.2b 188cf84 + 1.2c 7b0544c) 已 merged PR #18，列 + FK + �
 
 8 用例（U1-U3 + I1-I5）全 PASS on TEST_DATABASE_URL 5433/qa_metadata_test_solo：
 ```bash
-cd backend && export TEST_DATABASE_URL="postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test_solo" && uv run pytest \
+cd backend && export TEST_DATABASE_URL="postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test_solo" && uv run pytest \
   app/tests/unit/test_kpi_catalog_dto.py \
   app/tests/integration/test_kpi_catalog_datasource_validation.py \
   app/tests/integration/test_datasource_delete_kpi_guard.py \

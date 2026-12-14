@@ -117,7 +117,7 @@ def renderReport(plans) -> str
 **验证命令**
 ```bash
 cd /private/tmp/qa-kpi-p0/backend
-export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test'
+export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test'
 pytest app/tests/unit/test_kpi_normalize_governance.py -q
 ```
 
@@ -143,7 +143,7 @@ pytest app/tests/unit/test_kpi_normalize_governance.py -q
 
 ```bash
 python3 scripts/kpi_normalize_governance.py \
-  --database-url 'postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5433/qa_metadata'
+  --database-url 'postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5433/qa_metadata'
 ```
 预期：12 行 `before=mismatch`、`after` = 8 pass + 4 unknown、`summary` mismatch=0。
 把输出全文贴进 `summary.md`（D3）。
@@ -253,7 +253,7 @@ pytest app/tests/integration/test_kpi_normalize_governance_apply.py -q
 
 ```bash
 python3 scripts/kpi_normalize_governance.py \
-  --database-url 'postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5433/qa_metadata' \
+  --database-url 'postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5433/qa_metadata' \
   --apply --allow-prod-write
 ```
 - 先跑一次 dry-run 留档（stdout 重定向到 `dry-run-before.txt`）；`--apply` 后再跑一次
@@ -262,7 +262,7 @@ python3 scripts/kpi_normalize_governance.py \
 - 写后复验（只读）：
 ```bash
 python3 scripts/kpi_normalize_governance.py \
-  --database-url 'postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5433/qa_metadata'
+  --database-url 'postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5433/qa_metadata'
 # 预期：12 行全部 noop，summary: pass=8 unknown=4 mismatch=0
 ```
 - ⚠️ **守卫只看库名**：`qa_metadata` 在 dev（5433）与 prod 同名，`assertSafeTarget`
@@ -284,7 +284,7 @@ python3 scripts/kpi_normalize_governance.py \
 ### D3-4 定向回归
 
 ```bash
-export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@127.0.0.1:5434/qa_metadata_test'
+export TEST_DATABASE_URL='postgresql+asyncpg://qa_user:<REDACTED>@127.0.0.1:5434/qa_metadata_test'
 export TEST_NEO4J_URI='bolt://127.0.0.1:7688'
 export TEST_NEO4J_PASSWORD='qa_neo4j_dev_2026'
 pytest app/tests/unit/test_kpi_normalize_governance.py \

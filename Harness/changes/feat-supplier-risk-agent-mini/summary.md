@@ -198,7 +198,7 @@ async def getSupplierRisk(supplier_key, _user=Depends(getCurrentUser), db=Depend
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest \
     app/tests/unit/test_supplier_risk_service.py \
     app/tests/integration/test_supplier_risk_api.py \

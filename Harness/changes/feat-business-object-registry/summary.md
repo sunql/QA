@@ -252,7 +252,7 @@ DELETE /api/v1/business-objects/{code}    → delete (404, 409 引用)
 
 ```bash
 cd backend
-DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata \
+DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata \
   uv run alembic upgrade head
 # 0037 → 0038 → 0039 → 0040 → 0041 → 0042
 ```

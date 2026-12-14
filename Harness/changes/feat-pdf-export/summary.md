@@ -159,7 +159,7 @@ MEDIUM/LOW 均为行数 / best-effort 降级日志边界，无实质缺陷。
 # 后端
 cd backend
 uv pip install -e ".[dev]"  # 含 reportlab + markdown
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5432/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5432/qa_metadata_test \
   uv run pytest app/tests/integration/test_export_pdf_api.py \
                   app/tests/integration/test_chat_history_api.py \
                   app/tests/integration/test_session_api.py -v

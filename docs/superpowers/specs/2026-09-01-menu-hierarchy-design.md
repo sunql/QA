@@ -285,7 +285,7 @@ cd frontend && npm run dev
 ```bash
 # 后端
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata_test \
+TEST_DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata_test \
   uv run pytest app/tests/unit/test_menu_config_service.py \
     app/tests/integration/test_menu_config_api.py \
     app/tests/integration/test_seed_menu_config.py -v
@@ -294,7 +294,7 @@ TEST_DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_
 TEST_DATABASE_URL=... uv run pytest app/tests/ --cov=app --cov-fail-under=80
 
 # 真实 PG：跑迁移 + seed
-DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5433/qa_metadata \
+DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata \
   uv run alembic upgrade head
 DATABASE_URL=... uv run python scripts/seed_menu_config.py
 

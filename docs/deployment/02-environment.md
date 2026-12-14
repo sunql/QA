@@ -48,7 +48,7 @@ docker compose run --rm backend python -c "from cryptography.fernet import Ferne
 | 变量 | 默认 | 说明 |
 |---|---|---|
 | `POSTGRES_USER` | `qa_user` | Postgres 用户 |
-| `POSTGRES_PASSWORD` | `qa_pg_dev_2026` | **生产必须改** |
+| `POSTGRES_PASSWORD` | `<REDACTED>` | **生产必须改** |
 | `POSTGRES_DB` | `qa_metadata` | 库名 |
 | `NEO4J_USER` | `neo4j` | |
 | `NEO4J_PASSWORD` | `qa_neo4j_dev_2026` | **生产必须改** |
@@ -73,7 +73,7 @@ MINIO_PASS=$(openssl rand -base64 18 | tr -d '/+=' | head -c 24)
 容器间互相访问，**用 docker 服务名**而非 localhost：
 
 ```bash
-DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@postgres:5432/qa_metadata
+DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@postgres:5432/qa_metadata
 NEO4J_URI=bolt://neo4j:7687
 MILVUS_URI=http://milvus-standalone:19530
 DATASOURCE_MYSQL_HOST=mysql-demo
@@ -82,7 +82,7 @@ DATASOURCE_MYSQL_HOST=mysql-demo
 主机直跑后端（`uvicorn`），需要改为 `localhost`：
 
 ```bash
-DATABASE_URL=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5432/qa_metadata
+DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5432/qa_metadata
 NEO4J_URI=bolt://localhost:7687
 MILVUS_URI=http://localhost:19530
 ```
@@ -112,7 +112,7 @@ MYSQL_ROOT_PASSWORD=<mysql-root-pass>
 MYSQL_DATABASE=wms_demo
 
 # 后端读取
-DATABASE_URL=postgresql+asyncpg://qa_user:<pg-pass>@postgres:5432/qa_metadata
+DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@postgres:5432/qa_metadata
 NEO4J_URI=bolt://neo4j:7687
 NEO4J_USER=neo4j
 NEO4J_PASSWORD=<neo4j-pass>

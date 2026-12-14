@@ -614,7 +614,10 @@ async def test_v2_cutover_real_milvus_end_to_end(
             "index_run_id": runId,
             "parse_run_id": parseRunId,
             "block_ids": "",
-            "chunk_id": "chunk-new-1",
+            # ⚠️ chunk_id 必须是**生产口径**（P0-02 T04）：发布链的对账会
+            # 按 run 行推导期望集合 ``v{version_id}r{run_no}s{seq:04d}`` 并逐条
+            # 比对 ⇒ 这里写任意串（"chunk-new-1"）会被判「集合不符」而拒绝发布。
+            "chunk_id": f"v{versionId}r1s0001",
             "chunk_text": "新批次条款：供应商暂停供货通知",
             "chunk_sequence": 0,
             "effective_date": "",
@@ -631,7 +634,7 @@ async def test_v2_cutover_real_milvus_end_to_end(
             "index_run_id": runId,
             "parse_run_id": parseRunId,
             "block_ids": "",
-            "chunk_id": "chunk-new-2",
+            "chunk_id": f"v{versionId}r1s0002",
             "chunk_text": "新批次条款：恢复供货计划安排",
             "chunk_sequence": 1,
             "effective_date": "",

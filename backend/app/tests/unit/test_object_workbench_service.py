@@ -306,24 +306,19 @@ class TestGraphParts:
         assert emptyJoins == []
         assert emptyRelations[0].has_executable_join is False
 
-    def test_build_metrics_includes_source_class_metrics(self) -> None:
-        classes, props, joins, relations, metrics, metricSources = self._graph()
-        from app.services.object_workbench_service import _ObjectGraph
+    def test_build_kpis_reads_kpi_catalog_not_ontology_metric(self) -> None:
+        """业务能力区的指标口径 = **KPI 目录**（本体指标只是镜像，不作数据源）。
 
-        graph = _ObjectGraph(
-            objects=(),
-            classes=classes,
-            properties=props,
-            joins=joins,
-            relations=relations,
-            metrics=metrics,
-            metricSources=metricSources,
-            attachedDomains={},
-            scopes={"PO": frozenset({1, 2})},
-            owners={},
-        )
-        built = ObjectWorkbenchService._buildMetrics(graph, frozenset({2}))
-        assert [m.metric_name for m in built] == ["M1"]
+        `_buildKpis` 需要真实 DB ⇒ 这里只断言「不再从 ontology_metric 推导」：
+        工作台读模型的 `metrics` 字段已改为 `kpis`，来源是 `kpi_catalog`。
+        """
+        import inspect
+
+        from app.services.object_workbench_service import ObjectWorkbenchService
+
+        source = inspect.getsource(ObjectWorkbenchService._buildKpis)
+        assert "KpiCatalog" in source
+        assert "OntologyMetric" not in source
 
     def test_build_fields_marks_shared_fields_not_editable(self) -> None:
         classes, props, _, _, _, _ = self._graph()

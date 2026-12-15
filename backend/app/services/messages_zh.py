@@ -1041,5 +1041,5 @@ MSG_DOCUMENT_REL_INVALID_TARGET = (
 
 
 # ONT-02 业务能力：指标挂载（显式关联到业务对象）
-MSG_OBJECT_WORKBENCH_METRIC_NOT_FOUND = "指标不存在（id={ids}）"
-MSG_OBJECT_WORKBENCH_METRIC_NOT_LINKED = "指标 id={metricId} 未挂载到业务对象「{code}」"
+MSG_OBJECT_WORKBENCH_KPI_NOT_FOUND = "业务指标不存在（id={ids}）"
+MSG_OBJECT_WORKBENCH_KPI_NOT_LINKED = "业务指标 id={kpiId} 未关联到业务对象「{code}」"

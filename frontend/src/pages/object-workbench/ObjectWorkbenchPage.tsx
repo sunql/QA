@@ -27,26 +27,25 @@ import { useTranslation } from "../../i18n";
 import { listClasses } from "../../api/ontology";
 import { useTablePagination } from "../../utils/useTablePagination";
 import {
-  attachWorkbenchMetrics,
-  detachWorkbenchMetric,
-  listAttachableMetrics,
+  attachWorkbenchKpis,
+  detachWorkbenchKpi,
+  listAttachableKpis,
   updateObjectWorkbenchField,
 } from "../../api/objectWorkbench";
 import { WorkbenchConflictError } from "../../api/objectWorkbench";
 import type { OntologyClass } from "../../types/ontology";
 import type {
   WorkbenchField,
-  WorkbenchMetricOption,
+  WorkbenchKpiOption,
 } from "../../types/objectWorkbench";
 import ClassTab from "../../components/ontology/ClassTab";
 import PropertyTab from "../../components/ontology/PropertyTab";
-import MetricTab from "../../components/ontology/MetricTab";
 import JoinTab from "../../components/ontology/JoinTab";
 import SemanticRelationTab from "../../components/ontology/SemanticRelationTab";
 import {
-  ObjectMetricCreateDrawer,
-  ObjectMetricDetailDrawer,
-} from "./ObjectMetricDrawer";
+  ObjectKpiCreateDrawer,
+  ObjectKpiDetailDrawer,
+} from "./ObjectKpiDrawer";
 import ObjectFieldTable from "./ObjectFieldTable";
 import ObjectFieldDrawer, {
   type FieldConflict,
@@ -91,18 +90,18 @@ export default function ObjectWorkbenchPage({
   // **不放进内容区**：它们是宽表（8~10 列），嵌在窄内容列里会被压成逐字竖排、
   // 还会横向溢出压住右侧字段侧栏（2026-12-15 本地反馈的截图）。⇒ 收进宽抽屉按需打开。
   const [manageDrawer, setManageDrawer] = useState<
-    "class" | "property" | "relation" | "metric" | null
+    "class" | "property" | "relation" | null
   >(null);
   // ①「所属类」→「业务名」联动：选中的类 id（再点一次取消 ⇒ 回到全部）
   const [selectedClassId, setSelectedClassId] = useState<number | null>(null);
   // ② 字段搜索（原先在右侧栏，合并进字段表表头）
   const [fieldKeyword, setFieldKeyword] = useState("");
   // 业务能力：指标详情 / 新建指标（抽屉）
-  const [metricDetailId, setMetricDetailId] = useState<number | null>(null);
-  const [metricCreateOpen, setMetricCreateOpen] = useState(false);
+  const [kpiDetailId, setKpiDetailId] = useState<number | null>(null);
+  const [kpiCreateOpen, setKpiCreateOpen] = useState(false);
   // 业务能力：可挂载指标清单（已有指标 ⇒ 显式关联到本对象）
-  const [metricOptions, setMetricOptions] = useState<WorkbenchMetricOption[]>([]);
-  const [metricBusy, setMetricBusy] = useState(false);
+  const [kpiOptions, setKpiOptions] = useState<WorkbenchKpiOption[]>([]);
+  const [kpiBusy, setMetricBusy] = useState(false);
   // 业务能力（指标清单）与 数据与知识（关系清单）各自分页 —— 仓库统一分页模板
   const { pagination: metricPagination } = useTablePagination();
   const { pagination: relationPagination } = useTablePagination();
@@ -199,51 +198,51 @@ export default function ObjectWorkbenchPage({
     [message, reload, selectedField, t, workbench],
   );
 
-  const loadMetricOptions = useCallback(async () => {
+  const loadKpiOptions = useCallback(async () => {
     if (!workbench) return;
     try {
-      setMetricOptions(await listAttachableMetrics(workbench.code));
+      setKpiOptions(await listAttachableKpis(workbench.code));
     } catch {
-      setMetricOptions([]);
+      setKpiOptions([]);
     }
   }, [workbench]);
 
   useEffect(() => {
-    if (section === "capability") void loadMetricOptions();
-  }, [section, loadMetricOptions]);
+    if (section === "capability") void loadKpiOptions();
+  }, [section, loadKpiOptions]);
 
-  const attachMetric = useCallback(
+  const attachKpi = useCallback(
     async (metricId: number) => {
       if (!workbench) return;
       setMetricBusy(true);
       try {
-        await attachWorkbenchMetrics(workbench.code, [metricId]);
-        await Promise.all([loadMetricOptions(), reload()]);
-        void message.success(t("objectWorkbench.metric.attached"));
+        await attachWorkbenchKpis(workbench.code, [metricId]);
+        await Promise.all([loadKpiOptions(), reload()]);
+        void message.success(t("objectWorkbench.kpi.attached"));
       } catch {
         // 错误已由拦截器提示
       } finally {
         setMetricBusy(false);
       }
     },
-    [workbench, loadMetricOptions, reload, message],
+    [workbench, loadKpiOptions, reload, message],
   );
 
-  const detachMetric = useCallback(
+  const detachKpi = useCallback(
     async (metricId: number) => {
       if (!workbench) return;
       setMetricBusy(true);
       try {
-        await detachWorkbenchMetric(workbench.code, metricId);
-        await Promise.all([loadMetricOptions(), reload()]);
-        void message.success(t("objectWorkbench.metric.detached"));
+        await detachWorkbenchKpi(workbench.code, metricId);
+        await Promise.all([loadKpiOptions(), reload()]);
+        void message.success(t("objectWorkbench.kpi.detached"));
       } catch {
         // 错误已由拦截器提示
       } finally {
         setMetricBusy(false);
       }
     },
-    [workbench, loadMetricOptions, reload, message],
+    [workbench, loadKpiOptions, reload, message],
   );
 
   /** 字段过滤：按选中类 + 关键词（右侧栏的搜索合并到这里）。 */
@@ -351,32 +350,32 @@ export default function ObjectWorkbenchPage({
         {/* 「管理指标」→「新增指标」：业务能力区已列出全部可关联指标，
             再放一个「管理全部指标」的入口只是重复看一遍（且常渲染为空）；
             指标的编辑/删除仍回 /ontology 本体入口。 */}
-        <Button type="primary" onClick={() => setMetricCreateOpen(true)}>
-          {t("objectWorkbench.metric.createTitle")}
+        <Button type="primary" onClick={() => setKpiCreateOpen(true)}>
+          {t("objectWorkbench.kpi.createTitle")}
         </Button>
-        <Button onClick={() => void loadMetricOptions()} loading={metricBusy}>
-          {t("objectWorkbench.metric.refresh")}
+        <Button onClick={() => void loadKpiOptions()} loading={kpiBusy}>
+          {t("objectWorkbench.kpi.refresh")}
         </Button>
       </Space>
       <div style={{ fontSize: 12, opacity: 0.7 }}>
-        {t("objectWorkbench.metric.hint")}
+        {t("objectWorkbench.kpi.hint")}
       </div>
       <Table
         size="small"
         rowKey="id"
         pagination={metricPagination}
         scroll={{ x: "max-content" }}
-        dataSource={metricOptions}
+        dataSource={kpiOptions}
         columns={[
           {
-            title: t("objectWorkbench.metric.name"),
-            dataIndex: "metricName",
-            render: (value: string, row: WorkbenchMetricOption) => (
+            title: t("objectWorkbench.kpi.name"),
+            dataIndex: "kpiName",
+            render: (value: string, row: WorkbenchKpiOption) => (
               <button
                 type="button"
-                onClick={() => setMetricDetailId(row.id)}
-                aria-label={t("objectWorkbench.metric.detailLabel", {
-                  name: row.metricName,
+                onClick={() => setKpiDetailId(row.id)}
+                aria-label={t("objectWorkbench.kpi.detailLabel", {
+                  name: row.kpiName,
                 })}
                 style={{
                   background: "none",
@@ -388,48 +387,47 @@ export default function ObjectWorkbenchPage({
                 }}
               >
                 {value}
-                {row.metricAlias ? (
-                  <span style={{ opacity: 0.65, marginInlineStart: 6 }}>
-                    {row.metricAlias}
-                  </span>
-                ) : null}
+                <span style={{ opacity: 0.65, marginInlineStart: 6 }}>
+                  {row.kpiCode}
+                </span>
               </button>
             ),
           },
           {
-            title: t("objectWorkbench.metric.agg"),
-            dataIndex: "aggFunction",
+            title: t("objectWorkbench.kpi.definition"),
+            dataIndex: "businessDefinition",
+            render: (value: string | null) => value ?? t("common.dash"),
           },
           {
-            title: t("objectWorkbench.metric.attached"),
+            title: t("objectWorkbench.kpi.attached"),
             dataIndex: "attached",
             render: (value: boolean) =>
               value ? (
-                <Tag color="green">{t("objectWorkbench.metric.yes")}</Tag>
+                <Tag color="green">{t("objectWorkbench.kpi.yes")}</Tag>
               ) : (
-                <Tag>{t("objectWorkbench.metric.no")}</Tag>
+                <Tag>{t("objectWorkbench.kpi.no")}</Tag>
               ),
           },
           {
-            title: t("objectWorkbench.metric.action"),
+            title: t("objectWorkbench.kpi.action"),
             key: "action",
-            render: (_: unknown, row: WorkbenchMetricOption) =>
+            render: (_: unknown, row: WorkbenchKpiOption) =>
               row.attached ? (
                 <Button
                   size="small"
                   danger
-                  disabled={metricBusy}
-                  onClick={() => void detachMetric(row.id)}
+                  disabled={kpiBusy}
+                  onClick={() => void detachKpi(row.id)}
                 >
-                  {t("objectWorkbench.metric.detach")}
+                  {t("objectWorkbench.kpi.detach")}
                 </Button>
               ) : (
                 <Button
                   size="small"
-                  disabled={metricBusy}
-                  onClick={() => void attachMetric(row.id)}
+                  disabled={kpiBusy}
+                  onClick={() => void attachKpi(row.id)}
                 >
-                  {t("objectWorkbench.metric.attach")}
+                  {t("objectWorkbench.kpi.attach")}
                 </Button>
               ),
           },
@@ -544,8 +542,6 @@ export default function ObjectWorkbenchPage({
         return t("objectWorkbench.manage.openProperty");
       case "relation":
         return t("objectWorkbench.manage.openRelation");
-      case "metric":
-        return t("objectWorkbench.manage.openMetric");
       default:
         return "";
     }
@@ -744,23 +740,19 @@ export default function ObjectWorkbenchPage({
             />
           </Space>
         ) : null}
-        {manageDrawer === "metric" ? (
-          <MetricTab classes={scopedClasses} scopeClassIds={scopeClassIds} />
-        ) : null}
       </Drawer>
 
       {/* 指标详情（只读）与新增指标 */}
-      <ObjectMetricDetailDrawer
-        metricId={metricDetailId}
-        onClose={() => setMetricDetailId(null)}
+      <ObjectKpiDetailDrawer
+        kpiId={kpiDetailId}
+        onClose={() => setKpiDetailId(null)}
       />
-      <ObjectMetricCreateDrawer
-        open={metricCreateOpen}
-        classes={scopedClasses}
-        onClose={() => setMetricCreateOpen(false)}
+      <ObjectKpiCreateDrawer
+        open={kpiCreateOpen}
+        onClose={() => setKpiCreateOpen(false)}
         onCreated={() => {
-          setMetricCreateOpen(false);
-          void loadMetricOptions();
+          setKpiCreateOpen(false);
+          void loadKpiOptions();
         }}
       />
 

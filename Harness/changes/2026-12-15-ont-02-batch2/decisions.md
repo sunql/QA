@@ -54,3 +54,29 @@ T05 的 **OQ-1 / OQ-2 已拍板**（详见
 `uq_business_object_header_class`（迁移 0133「规则②」）**保持不变** —— 它守的正是
 「一个本体类只能被一个业务对象当头表类」这条设计规则。
 （曾有「放宽唯一索引」的建议，因误读 ONT-02 归档里「一个主类多对象」这句措辞而提出，现已撤回。）
+
+
+## D-4　业务能力的指标口径 = **KPI 目录**（2026-12-16 拍板 · 实施）
+
+### 事实
+
+`kpi_catalog`（KPI 目录）才是业务指标的 SSOT（业务定义 / 分子分母 / 粒度 / 数据来源 /
+责任部门 / 语义关键词…）；`ontology_metric` 只是**本体侧镜像**（同一批 KPI 在本体侧的
+metric_name 副本，status=DRAFT）。工作台业务能力区原先读本体指标 ⇒ 详情字段少、口径不对。
+
+### 落地
+
+- **迁移 0215 改为** `business_object_kpi`（`bo_code` + `kpi_id` → `kpi_catalog.id`）；
+  （0215 尚未上生产，故就地改名，未留 `business_object_metric` 残表）
+- 后端：`listKpiOptions` / `attachKpis` / `detachKpi`；工作台读模型字段 `metrics` → **`kpis`**；
+  API 路径 `/object-workbench/{code}/kpis[/attachable|/{kpiId}]`
+- 前端：业务能力区列表与详情走 KPI 目录；「新增指标」改为**新建业务指标**（复用 KPI 目录创建端点与字段）
+- KPI 目录页面文案同步：KPI 编码 → **业务指标编码**、KPI 名称 → **业务指标名称**、
+  新建 KPI → **新建业务指标**（新建弹窗内同改）
+
+### 已知取舍（登记）
+
+- 本期业务能力区**只显示「显式关联」的业务指标**；「按本体作用域自动带出」那一套
+  （`ontology_metric.target_class` / `metric_source` 推导）**尚未迁移**到 KPI 目录
+  （KPI 目录与本体类无直接字段对应）⇒ 登记为后置项。
+- 指标本体的**编辑 / 删除**仍回 `/ontology` 本体入口（工作台只做关联与查看）。

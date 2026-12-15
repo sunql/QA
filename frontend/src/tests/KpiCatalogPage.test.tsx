@@ -142,7 +142,7 @@ describe("KpiCatalogPage", () => {
     renderPage();
     // antd 按钮 a11y name = "plus 新 建 KPI"（图标+断字）
     expect(
-      screen.getByRole("button", { name: /plus.*新.*建.*KPI/ }),
+      screen.getByRole("button", { name: /plus.*新.*建.*业务指标/ }),
     ).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getByText("KPI_SUPPLIER_OTD")).toBeInTheDocument();
@@ -168,10 +168,10 @@ describe("KpiCatalogPage", () => {
       expect(screen.getByText("KPI_SUPPLIER_OTD")).toBeInTheDocument(),
     );
 
-    await user.click(screen.getByRole("button", { name: /plus.*新.*建.*KPI/ }));
+    await user.click(screen.getByRole("button", { name: /plus.*新.*建.*业务指标/ }));
 
     const codeInput = screen.getByPlaceholderText(/KPI_/);
-    // Modal 的 name 输入框 placeholder = "如：供应商准时交付率"，FilterBar 用 label 做 placeholder 是 "KPI 名称"
+    // Modal 的 name 输入框 placeholder = "如：供应商准时交付率"，FilterBar 用 label 做 placeholder 是 "业务指标名称"
     const nameInput = screen.getByPlaceholderText(/供应商准时交付率/);
     await user.type(codeInput, "KPI_TEST_NEW");
     await user.type(nameInput, "新 KPI");
@@ -215,7 +215,7 @@ describe("KpiCatalogPage", () => {
 
     await user.click(screen.getByRole("button", { name: /编\s?辑/ }));
     // 编辑模式下 Modal title 是"编辑 KPI"
-    expect(await screen.findByText(/编\s?辑.*KPI/)).toBeInTheDocument();
+    expect(await screen.findByText(/编\s?辑.*业务指标/)).toBeInTheDocument();
 
     // 修改 KPI 名称后提交
     const nameInput = screen.getByDisplayValue("供应商准时交付率");
@@ -388,7 +388,7 @@ describe("KpiCatalogPage", () => {
     api.listKpis.mockRejectedValue(new Error("服务不可用"));
     renderPage();
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: /plus.*新.*建.*KPI/ })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /plus.*新.*建.*业务指标/ })).toBeInTheDocument();
     });
     // KPI 不在表格中
     expect(screen.queryByText("KPI_SUPPLIER_OTD")).not.toBeInTheDocument();
@@ -402,7 +402,7 @@ describe("KpiCatalogPage", () => {
     renderPage();
     await waitFor(() => expect(screen.getByText("KPI_SUPPLIER_OTD")).toBeInTheDocument());
 
-    const codeInput = screen.getByPlaceholderText("KPI 编码");
+    const codeInput = screen.getByPlaceholderText("业务指标编码");
     await userEvent.type(codeInput, "OTD");
 
     await waitFor(() => {
@@ -419,7 +419,7 @@ describe("KpiCatalogPage", () => {
     renderPage();
     await waitFor(() => expect(screen.getByText("KPI_OTHER")).toBeInTheDocument());
 
-    const codeInput = screen.getByPlaceholderText("KPI 编码");
+    const codeInput = screen.getByPlaceholderText("业务指标编码");
     await userEvent.type(codeInput, "OTD");
     await waitFor(() => expect(screen.queryByText("KPI_OTHER")).not.toBeInTheDocument());
 
@@ -466,7 +466,7 @@ describe("KpiCatalogPage", () => {
     renderPage();
     await waitFor(() => expect(screen.getByText("KPI_SUPPLIER_OTD")).toBeInTheDocument());
 
-    await user.click(screen.getByRole("button", { name: /plus.*新.*建.*KPI/ }));
+    await user.click(screen.getByRole("button", { name: /plus.*新.*建.*业务指标/ }));
     const codeInput = screen.getByPlaceholderText(/KPI_/);
     const nameInput = screen.getByPlaceholderText(/供应商准时交付率/);
     await user.type(codeInput, "KPI_FAIL");
@@ -700,7 +700,7 @@ describe("KpiCatalogPage — 写入口限 admin", () => {
     );
 
     expect(
-      screen.queryByRole("button", { name: /plus.*新.*建.*KPI/ }),
+      screen.queryByRole("button", { name: /plus.*新.*建.*业务指标/ }),
     ).toBeNull();
     expect(screen.queryByText(/编\s?辑/)).toBeNull();
     expect(screen.queryByText(/删\s?除/)).toBeNull();
@@ -713,7 +713,7 @@ describe("KpiCatalogPage — 写入口限 admin", () => {
     );
 
     expect(
-      screen.getByRole("button", { name: /plus.*新.*建.*KPI/ }),
+      screen.getByRole("button", { name: /plus.*新.*建.*业务指标/ }),
     ).toBeInTheDocument();
     expect(screen.getByText(/编\s?辑/)).toBeInTheDocument();
     expect(screen.getByText(/删\s?除/)).toBeInTheDocument();

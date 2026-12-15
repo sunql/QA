@@ -74,36 +74,43 @@ class ObjectWorkbenchField(CamelModel):
     impact_object_codes: list[str] = Field(default_factory=list)
 
 
-class ObjectWorkbenchMetric(CamelModel):
-    """作用域内的本体指标。"""
+class ObjectWorkbenchKpiOption(CamelModel):
+    """可关联的**业务指标**（KPI 目录口径 + 是否已关联到本对象）。"""
 
     id: int
-    metric_name: str
-    metric_alias: str | None = None
-    formula: str
-    agg_function: str
-    target_class_id: int | None = None
+    kpi_code: str
+    kpi_name: str
+    business_definition: str | None = None
+    unit: str | None = None
+    grain: str | None = None
+    datasource_id: int | None = None
     status: str | None = None
     owner: str | None = None
-
-
-class ObjectWorkbenchMetricOption(CamelModel):
-    """可挂载指标选项（全部指标 + 是否已挂到本对象）。"""
-
-    id: int
-    metric_name: str
-    metric_alias: str | None = None
-    agg_function: str
-    target_class_id: int | None = None
-    status: str | None = None
-    #: 是否已显式挂载到本对象（business_object_metric）。
+    #: 是否已显式关联到本对象（business_object_kpi）。
     attached: bool = False
 
 
-class ObjectWorkbenchMetricAttach(CamelModel):
-    """挂载指标请求体（``metricIds`` 为空 ⇒ 无操作，幂等）。"""
+class ObjectWorkbenchKpiAttach(CamelModel):
+    """关联业务指标请求体（``kpiIds`` 为空 ⇒ 无操作，幂等）。"""
 
-    metric_ids: list[int] = Field(default_factory=list)
+    kpi_ids: list[int] = Field(default_factory=list)
+
+
+class ObjectWorkbenchKpi(CamelModel):
+    """工作台读模型里的业务指标（KPI 目录口径）。"""
+
+    id: int
+    kpi_code: str
+    kpi_name: str
+    business_definition: str | None = None
+    formula: str | None = None
+    numerator: str | None = None
+    denominator: str | None = None
+    grain: str | None = None
+    unit: str | None = None
+    data_source: str | None = None
+    status: str | None = None
+    owner: str | None = None
 
 
 class ObjectWorkbenchJoin(CamelModel):
@@ -169,7 +176,7 @@ class ObjectWorkbenchRead(CamelModel):
     updated_time: datetime | None = None
     classes: list[ObjectWorkbenchClass] = Field(default_factory=list)
     fields: list[ObjectWorkbenchField] = Field(default_factory=list)
-    metrics: list[ObjectWorkbenchMetric] = Field(default_factory=list)
+    kpis: list[ObjectWorkbenchKpi] = Field(default_factory=list)
     joins: list[ObjectWorkbenchJoin] = Field(default_factory=list)
     relations: list[ObjectWorkbenchRelation] = Field(default_factory=list)
     siblings: list[ObjectWorkbenchSibling] = Field(default_factory=list)

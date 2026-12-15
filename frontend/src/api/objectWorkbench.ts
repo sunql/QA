@@ -3,7 +3,7 @@ import { httpClient } from "./client";
 import type {
   ObjectModelingCheck,
   ObjectWorkbench,
-  WorkbenchMetricOption,
+  WorkbenchKpiOption,
   WorkbenchConflictDetails,
   WorkbenchFieldUpdate,
   WorkbenchFieldUpdateResult,
@@ -73,34 +73,34 @@ function toWorkbenchError(error: unknown): unknown {
   return new WorkbenchConflictError(details);
 }
 
-/** GET /object-workbench/{code}/metrics/attachable —— 可挂载指标清单（含已挂载标记）。 */
-export async function listAttachableMetrics(
+/** GET /object-workbench/{code}/kpis/attachable —— 可关联的业务指标清单（KPI 目录口径）。 */
+export async function listAttachableKpis(
   code: string,
-): Promise<WorkbenchMetricOption[]> {
-  const res = await httpClient.get<WorkbenchMetricOption[]>(
-    `${BASE}/${encodeURIComponent(code)}/metrics/attachable`,
+): Promise<WorkbenchKpiOption[]> {
+  const res = await httpClient.get<WorkbenchKpiOption[]>(
+    `${BASE}/${encodeURIComponent(code)}/kpis/attachable`,
   );
   return res.data;
 }
 
-/** POST /object-workbench/{code}/metrics —— 挂载指标（幂等；返回本次新增的 id）。 */
-export async function attachWorkbenchMetrics(
+/** POST /object-workbench/{code}/kpis —— 关联业务指标（幂等；返回本次新增的 id）。 */
+export async function attachWorkbenchKpis(
   code: string,
-  metricIds: number[],
+  kpiIds: number[],
 ): Promise<number[]> {
   const res = await httpClient.post<number[]>(
-    `${BASE}/${encodeURIComponent(code)}/metrics`,
-    { metricIds },
+    `${BASE}/${encodeURIComponent(code)}/kpis`,
+    { kpiIds },
   );
   return res.data;
 }
 
-/** DELETE /object-workbench/{code}/metrics/{metricId} —— 取消挂载。 */
-export async function detachWorkbenchMetric(
+/** DELETE /object-workbench/{code}/kpis/{kpiId} —— 取消关联。 */
+export async function detachWorkbenchKpi(
   code: string,
-  metricId: number,
+  kpiId: number,
 ): Promise<void> {
   await httpClient.delete(
-    `${BASE}/${encodeURIComponent(code)}/metrics/${metricId}`,
+    `${BASE}/${encodeURIComponent(code)}/kpis/${kpiId}`,
   );
 }

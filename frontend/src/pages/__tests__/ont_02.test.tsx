@@ -16,15 +16,15 @@ import { App as AntApp, ConfigProvider } from "antd";
 import zhCN from "antd/locale/zh_CN";
 import { I18nextProvider } from "react-i18next";
 import { i18n } from "../../i18n";
-import type { OntologyMetric } from "../../types/ontology";
+import type { KpiCatalog } from "../../types/kpiCatalog";
 
 const api = vi.hoisted(() => ({
   getObjectWorkbench: vi.fn(),
   updateObjectWorkbenchField: vi.fn(),
   checkObjectModeling: vi.fn(),
-  listAttachableMetrics: vi.fn(),
-  attachWorkbenchMetrics: vi.fn(),
-  detachWorkbenchMetric: vi.fn(),
+  listAttachableKpis: vi.fn(),
+  attachWorkbenchKpis: vi.fn(),
+  detachWorkbenchKpi: vi.fn(),
 }));
 
 vi.mock("../../api/objectWorkbench", async () => {
@@ -33,6 +33,16 @@ vi.mock("../../api/objectWorkbench", async () => {
   );
   return { ...actual, ...api };
 });
+
+const kpiApi = vi.hoisted(() => ({
+  getKpi: vi.fn(),
+  createKpi: vi.fn(),
+}));
+
+vi.mock("../../api/kpiCatalog", () => ({
+  getKpi: kpiApi.getKpi,
+  createKpi: kpiApi.createKpi,
+}));
 
 vi.mock("../../api/ontology", () => ({
   listClasses: vi.fn().mockResolvedValue([]),
@@ -500,28 +510,34 @@ describe("业务能力 · 指标挂载", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     api.getObjectWorkbench.mockResolvedValue(poWorkbench);
-    api.listAttachableMetrics.mockResolvedValue([
+    api.listAttachableKpis.mockResolvedValue([
       {
         id: 31,
-        metricName: "PURCHASE_AMT",
-        metricAlias: "采购额",
-        aggFunction: "SUM",
-        targetClassId: 10,
-        status: null,
+        kpiCode: "KPI_PURCHASE_AMT",
+        kpiName: "PURCHASE_AMT",
+        businessDefinition: "按供应商统计采购金额",
+        unit: "元",
+        grain: "供应商+月",
+        datasourceId: 1,
+        status: "DRAFT",
+        owner: null,
         attached: false,
       },
       {
         id: 32,
-        metricName: "ON_HAND",
-        metricAlias: null,
-        aggFunction: "SUM",
-        targetClassId: 10,
-        status: null,
+        kpiCode: "KPI_ON_HAND",
+        kpiName: "ON_HAND",
+        businessDefinition: null,
+        unit: null,
+        grain: null,
+        datasourceId: 1,
+        status: "DRAFT",
+        owner: null,
         attached: true,
       },
     ]);
-    api.attachWorkbenchMetrics.mockResolvedValue([31]);
-    api.detachWorkbenchMetric.mockResolvedValue(undefined);
+    api.attachWorkbenchKpis.mockResolvedValue([31]);
+    api.detachWorkbenchKpi.mockResolvedValue(undefined);
   });
 
   it("业务能力区列出可挂载指标并区分已关联/未关联", async () => {
@@ -546,7 +562,7 @@ describe("业务能力 · 指标挂载", () => {
     await waitFor(() => expect(screen.getByText("PURCHASE_AMT")).toBeInTheDocument());
     await user.click(screen.getByRole("button", { name: /关联到本对象/ }));
     await waitFor(() =>
-      expect(api.attachWorkbenchMetrics).toHaveBeenCalledWith("PO", [31]),
+      expect(api.attachWorkbenchKpis).toHaveBeenCalledWith("PO", [31]),
     );
   });
 
@@ -559,7 +575,7 @@ describe("业务能力 · 指标挂载", () => {
     await user.click(screen.getByRole("button", { name: "业务能力" }));
     await waitFor(() => expect(screen.getByText("ON_HAND")).toBeInTheDocument());
     await user.click(screen.getByRole("button", { name: /取消关联/ }));
-    await waitFor(() => expect(api.detachWorkbenchMetric).toHaveBeenCalledWith("PO", 32));
+    await waitFor(() => expect(api.detachWorkbenchKpi).toHaveBeenCalledWith("PO", 32));
   });
 });
 
@@ -630,19 +646,22 @@ describe("业务能力与数据与知识", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     api.getObjectWorkbench.mockResolvedValue(poWorkbench);
-    api.listAttachableMetrics.mockResolvedValue([
+    api.listAttachableKpis.mockResolvedValue([
       {
         id: 31,
-        metricName: "PURCHASE_AMT",
-        metricAlias: "采购额",
-        aggFunction: "SUM",
-        targetClassId: 10,
+        kpiCode: "KPI_PURCHASE_AMT",
+        kpiName: "PURCHASE_AMT",
+        businessDefinition: "按供应商统计采购金额",
+        unit: "元",
+        grain: "供应商+月",
+        datasourceId: 1,
         status: "DRAFT",
+        owner: null,
         attached: false,
       },
     ]);
-    api.attachWorkbenchMetrics.mockResolvedValue([31]);
-    api.detachWorkbenchMetric.mockResolvedValue(undefined);
+    api.attachWorkbenchKpis.mockResolvedValue([31]);
+    api.detachWorkbenchKpi.mockResolvedValue(undefined);
   });
 
   const gotoCapability = async () => {
@@ -656,32 +675,41 @@ describe("业务能力与数据与知识", () => {
   };
 
   it("点指标名打开指标详情", async () => {
-    const { getMetric } = await import("../../api/ontology");
-    vi.mocked(getMetric).mockResolvedValue({
+    const { getKpi } = await import("../../api/kpiCatalog");
+    vi.mocked(getKpi).mockResolvedValue({
       id: 31,
-      metricName: "PURCHASE_AMT",
-      metricAlias: "采购额",
+      kpiCode: "KPI_PURCHASE_AMT",
+      kpiName: "PURCHASE_AMT",
+      businessDefinition: "按供应商统计采购金额",
       formula: "SUM(AMT)",
-      aggFunction: "SUM",
-      metricType: "MEASURE",
-      targetClassId: 10,
+      numerator: "准时交付数",
+      denominator: "应交数",
+      grain: "供应商+月",
+      unit: "元",
+      dataSource: "采购订单",
+      datasourceId: 1,
+      owner: "采购部",
+      version: "v1",
       status: "DRAFT",
       updatedTime: "2026-12-16T00:00:00Z",
-    } as unknown as OntologyMetric);
+    } as unknown as KpiCatalog);
     await gotoCapability();
     await waitFor(() => expect(screen.getByText("PURCHASE_AMT")).toBeTruthy());
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: /查看指标 PURCHASE_AMT 的详情/ }));
+    await user.click(screen.getByRole("button", { name: /查看业务指标 PURCHASE_AMT 的详情/ }));
     // 详情抽屉拉取指标详情并展示公式
-    await waitFor(() => expect(getMetric).toHaveBeenCalledWith(31));
+    await waitFor(() => expect(getKpi).toHaveBeenCalledWith(31));
+    // KPI 目录的完整字段（业务定义 / 分子 / 分母 / 粒度…）
     expect(await screen.findByText("SUM(AMT)")).toBeTruthy();
+    expect((await screen.findAllByText("按供应商统计采购金额")).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("准时交付数")).length).toBeGreaterThan(0);
   });
 
   it("业务能力区提供「新增指标」入口（不再是「管理指标」）", async () => {
     await gotoCapability();
     await waitFor(() =>
       expect(
-        screen.getByRole("button", { name: /新增指标/ }),
+        screen.getByRole("button", { name: /新建业务指标/ }),
       ).toBeTruthy(),
     );
     expect(screen.queryByRole("button", { name: /管理指标/ })).toBeNull();

@@ -47,6 +47,23 @@ export interface WorkbenchField {
   impactObjectCodes: string[];
 }
 
+/** 工作台读模型里的**业务指标**（KPI 目录口径）。 */
+export interface WorkbenchKpi {
+  id: number;
+  kpiCode: string;
+  kpiName: string;
+  businessDefinition: string | null;
+  formula: string | null;
+  numerator: string | null;
+  denominator: string | null;
+  grain: string | null;
+  unit: string | null;
+  dataSource: string | null;
+  status: string | null;
+  owner: string | null;
+}
+
+/** @deprecated 旧的本��指标口径（已切 KPI 目录）。 */
 export interface WorkbenchMetric {
   id: number;
   metricName: string;
@@ -108,7 +125,7 @@ export interface ObjectWorkbench {
   updatedTime: string | null;
   classes: WorkbenchClass[];
   fields: WorkbenchField[];
-  metrics: WorkbenchMetric[];
+  kpis: WorkbenchKpi[];
   joins: WorkbenchJoin[];
   relations: WorkbenchRelation[];
   siblings: WorkbenchSibling[];
@@ -148,6 +165,21 @@ export interface ObjectModelingCheck {
 }
 
 /** 可挂载指标选项（ONT-02 业务能力：把已有指标关联到业务对象）。 */
+/** 可关联的业务指标（KPI 目录口径 + 是否已关联）。 */
+export interface WorkbenchKpiOption {
+  id: number;
+  kpiCode: string;
+  kpiName: string;
+  businessDefinition: string | null;
+  unit: string | null;
+  grain: string | null;
+  datasourceId: number | null;
+  status: string | null;
+  owner: string | null;
+  attached: boolean;
+}
+
+/** @deprecated 旧的本体指标选项（已切 KPI 目录）。 */
 export interface WorkbenchMetricOption {
   id: number;
   metricName: string;

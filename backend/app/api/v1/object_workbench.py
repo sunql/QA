@@ -20,8 +20,8 @@ from app.schemas.object_workbench import (
     ObjectFieldUpdate,
     ObjectFieldUpdateResult,
     ObjectModelingCheck,
-    ObjectWorkbenchMetricAttach,
-    ObjectWorkbenchMetricOption,
+    ObjectWorkbenchKpiAttach,
+    ObjectWorkbenchKpiOption,
     ObjectWorkbenchRead,
 )
 from app.services.object_workbench_service import ObjectWorkbenchService
@@ -92,39 +92,39 @@ async def updateObjectWorkbenchField(
 # **显式挂载**（business_object_metric）。写面 = admin（与字段写入口径一致）。
 
 
-@router.get("/{code}/metrics/attachable", response_model=list[ObjectWorkbenchMetricOption])
-async def listAttachableMetrics(
+@router.get("/{code}/kpis/attachable", response_model=list[ObjectWorkbenchKpiOption])
+async def listAttachableKpis(
     code: str = Path(..., max_length=20),
     session: AsyncSession = Depends(getDb),
     user: CurrentUser = Depends(getCurrentUser),
     service: ObjectWorkbenchService = Depends(getObjectWorkbenchService),
-) -> list[ObjectWorkbenchMetricOption]:
-    """可挂载指标清单（全部指标 + 是否已挂到本对象）。"""
-    return await service.listMetricOptions(session, code)
+) -> list[ObjectWorkbenchKpiOption]:
+    """可关联的**业务指标**清单（KPI 目录口径 + 是否已关联到本对象）。"""
+    return await service.listKpiOptions(session, code)
 
 
-@router.post("/{code}/metrics", response_model=list[int])
-async def attachObjectWorkbenchMetrics(
+@router.post("/{code}/kpis", response_model=list[int])
+async def attachObjectWorkbenchKpis(
     code: str,
-    payload: ObjectWorkbenchMetricAttach,
+    payload: ObjectWorkbenchKpiAttach,
     session: AsyncSession = Depends(getDb),
     user: CurrentUser = Depends(requireAdmin),
     service: ObjectWorkbenchService = Depends(getObjectWorkbenchService),
 ) -> list[int]:
-    """挂载指标到业务对象（幂等：已挂载的跳过；返回本次新增的 metric id）。"""
-    return await service.attachMetrics(
-        session, code=code, metricIds=payload.metric_ids, actor=user.userId
+    """关联业务指标到业务对象（幂等：已关联的跳过；返回本次新增的 kpi id）。"""
+    return await service.attachKpis(
+        session, code=code, kpiIds=payload.kpi_ids, actor=user.userId
     )
 
 
-@router.delete("/{code}/metrics/{metricId}", status_code=status.HTTP_204_NO_CONTENT)
-async def detachObjectWorkbenchMetric(
+@router.delete("/{code}/kpis/{kpiId}", status_code=status.HTTP_204_NO_CONTENT)
+async def detachObjectWorkbenchKpi(
     code: str,
-    metricId: int,
+    kpiId: int,
     session: AsyncSession = Depends(getDb),
     user: CurrentUser = Depends(requireAdmin),
     service: ObjectWorkbenchService = Depends(getObjectWorkbenchService),
 ) -> Response:
-    """取消挂载（未挂载 ⇒ 404）。"""
-    await service.detachMetric(session, code=code, metricId=metricId)
+    """取消关联（未关联 ⇒ 404）。"""
+    await service.detachKpi(session, code=code, kpiId=kpiId)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

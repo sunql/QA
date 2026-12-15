@@ -348,6 +348,12 @@ export default function BusinessObjectPage() {
           description: values.description ?? null,
         };
         await createBusinessObject(payload);
+        // 新建成功 ⇒ **直接带去工作台补字段**（否则新建出来的对象没有字段，
+        // 工作台是空的 ⇒ 「新建 → 拿到工作台数据」这条路断在这里）。
+        setModalOpen(false);
+        void load();
+        navigate(`/business-objects/${encodeURIComponent(values.code)}`);
+        return;
       }
       setModalOpen(false);
       void load();

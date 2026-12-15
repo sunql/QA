@@ -3318,6 +3318,7 @@ export const zhCN = {
       empty: "没有匹配的对象",
       loadFailed: "加载对象工作台失败：{detail}",
       enter: "进入工作台",
+      newModeling: "新建对象并建模",
     },
     loading: "加载对象工作台中…",
     empty: "暂无对象工作台数据",
@@ -3328,6 +3329,7 @@ export const zhCN = {
     nav: {
       label: "对象工作台分组导航",
       siblings: "同域对象",
+      sameDomain: "同域对象",
       related: "相关"
     },
     sections: {

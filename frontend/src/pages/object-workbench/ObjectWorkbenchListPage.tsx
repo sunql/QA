@@ -8,11 +8,12 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Card, Empty, Input, Space, Spin, Tag } from "antd";
+import { Alert, Button, Card, Empty, Input, Space, Spin, Tag } from "antd";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { listBusinessObjects } from "../../api/businessObject";
 import type { BusinessObject } from "../../types/businessObject";
+import ObjectModelingWizard from "./ObjectModelingWizard";
 
 export default function ObjectWorkbenchListPage(): JSX.Element {
   const { t } = useTranslation();
@@ -20,6 +21,8 @@ export default function ObjectWorkbenchListPage(): JSX.Element {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [keyword, setKeyword] = useState("");
+  const [wizardOpen, setWizardOpen] = useState(false);
+  const navigate = useNavigate();
 
   useEffect(() => {
     let cancelled = false;
@@ -56,6 +59,12 @@ export default function ObjectWorkbenchListPage(): JSX.Element {
     <div style={{ padding: 24 }}>
       <h2 style={{ marginBottom: 16 }}>{t("objectWorkbench.list.title")}</h2>
       <Space style={{ marginBottom: 12 }} wrap>
+        {/* 从零开始的入口：建模向导自己会建类 + 属性 + 业务对象。
+            此前向导只在「已有对象的工作台页」里可开 ⇒ 没有对象就打不开向导 ⇒
+            「新建 → 拿到工作台数据」这条路走不通（2026-12-15 本地反馈）。 */}
+        <Button type="primary" onClick={() => setWizardOpen(true)}>
+          {t("objectWorkbench.list.newModeling")}
+        </Button>
         <Input
           allowClear
           style={{ width: 260 }}
@@ -111,6 +120,15 @@ export default function ObjectWorkbenchListPage(): JSX.Element {
           ))}
         </div>
       )}
+
+      <ObjectModelingWizard
+        open={wizardOpen}
+        onClose={() => setWizardOpen(false)}
+        onCreated={(created) => {
+          setWizardOpen(false);
+          navigate(`/business-objects/${encodeURIComponent(created)}`);
+        }}
+      />
     </div>
   );
 }

@@ -585,17 +585,13 @@ class ObjectWorkbenchService:
         current = next((o for o in graph.objects if o.code == code), None)
         if current is None:
             return []
+        # ⚠️ **不含当前对象自己**：它在页头已展示，重复出现在导航里会被读成
+        # 「两个对象重合在一起」（2026-12-15 本地反馈）。
+        # ⚠️ relation 三态必须分清（此前同域对象也标 SELF ⇒ 与「当前对象」混淆）：
+        #   SAME_DOMAIN = 仅同主数据域；RELATED = 与当前对象共享作用域内的类。
         siblings: list[ObjectWorkbenchSibling] = []
         for obj in graph.objects:
             if obj.code == code:
-                siblings.append(
-                    ObjectWorkbenchSibling(
-                        code=obj.code,
-                        name=obj.name,
-                        header_class_id=obj.header_class_id,
-                        relation="SELF",
-                    )
-                )
                 continue
             sameDomain = obj.primary_domain_id == current.primary_domain_id
             sharesClass = bool(graph.scopes.get(obj.code, frozenset()) & scope)
@@ -606,7 +602,7 @@ class ObjectWorkbenchService:
                     code=obj.code,
                     name=obj.name,
                     header_class_id=obj.header_class_id,
-                    relation="RELATED" if sharesClass else "SELF",
+                    relation="RELATED" if sharesClass else "SAME_DOMAIN",
                 )
             )
         return siblings

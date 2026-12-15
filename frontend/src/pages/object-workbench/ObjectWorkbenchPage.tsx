@@ -100,6 +100,18 @@ export default function ObjectWorkbenchPage({
     [workbench, selectedFieldId],
   );
 
+  // ⚠️ workbench 在加载中为 null ⇒ 这两个 memo 必须在 null 早退**之前**声明
+  //（hooks 顺序固定），故用可选链 + 空数组兜底。
+  const siblingList = workbench?.siblings ?? [];
+  const sameDomainSiblings = useMemo(
+    () => siblingList.filter((item) => item.relation !== "RELATED"),
+    [siblingList],
+  );
+  const relatedSiblings = useMemo(
+    () => siblingList.filter((item) => item.relation === "RELATED"),
+    [siblingList],
+  );
+
   const openDrawer = useCallback((field: WorkbenchField, trigger: HTMLElement | null) => {
     triggerRef.current = trigger;
     setConflict(null);
@@ -528,6 +540,8 @@ export default function ObjectWorkbenchPage({
               {sectionTitle(key)}
             </button>
           ))}
+          {/* 同域对象 / 相关对象**分区**展示（此前混在一个列表里 ⇒ 视觉上
+              「对象重合在一起」，且分不清哪个是同域、哪个是相关）。 */}
           <div
             style={{
               marginTop: 12,
@@ -536,9 +550,9 @@ export default function ObjectWorkbenchPage({
               paddingLeft: 10,
             }}
           >
-            {t("objectWorkbench.nav.siblings")}
+            {t("objectWorkbench.nav.sameDomain")}
           </div>
-          {workbench.siblings.map((sibling) => (
+          {sameDomainSiblings.map((sibling) => (
             <button
               key={sibling.code}
               type="button"
@@ -554,11 +568,37 @@ export default function ObjectWorkbenchPage({
               }}
             >
               {sibling.name}
-              {sibling.relation === "RELATED" ? (
-                <Tag style={{ marginInlineStart: 4 }}>
-                  {t("objectWorkbench.nav.related")}
-                </Tag>
-              ) : null}
+            </button>
+          ))}
+          <div
+            style={{
+              marginTop: 12,
+              fontSize: 12,
+              opacity: 0.7,
+              paddingLeft: 10,
+            }}
+          >
+            {t("objectWorkbench.nav.related")}
+          </div>
+          {relatedSiblings.map((sibling) => (
+            <button
+              key={sibling.code}
+              type="button"
+              onClick={() => onNavigate?.(sibling.code)}
+              style={{
+                textAlign: "left",
+                padding: "4px 10px",
+                cursor: onNavigate ? "pointer" : "default",
+                background: "none",
+                border: "none",
+                color: "inherit",
+                textDecoration: "underline",
+              }}
+            >
+              {sibling.name}
+              <Tag style={{ marginInlineStart: 4 }}>
+                {t("objectWorkbench.nav.related")}
+              </Tag>
             </button>
           ))}
         </nav>

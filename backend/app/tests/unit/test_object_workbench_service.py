@@ -371,7 +371,8 @@ class TestGraphParts:
             graph, "PO", frozenset({1, 2})
         )
         codes = {s.code: s for s in siblings}
-        assert codes["PO"].relation == "SELF"
+        # 当前对象自己**不在**同域导航里（页头已展示；重复出现会被读成「对象重合」）
+        assert "PO" not in codes
         assert codes["PO_LINE"].relation == "RELATED"
         # 不同域且无共享类 ⇒ 不进同域导航
         assert "NCR" not in codes

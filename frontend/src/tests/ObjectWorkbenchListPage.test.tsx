@@ -66,6 +66,17 @@ describe("对象工作台落地页", () => {
     expect(screen.getByText("收货")).toBeInTheDocument();
   });
 
+  it("提供「新建对象并建模」入口（从零开始的路径）", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await waitFor(() => expect(screen.getByText("到货单")).toBeInTheDocument());
+    const entry = screen.getByRole("button", { name: /新建对象并建模/ });
+    expect(entry).toBeInTheDocument();
+    await user.click(entry);
+    // 建模向导（自己会建类 + 属性 + 对象）：出现向导弹窗即可
+    await waitFor(() => expect(document.querySelector(".ant-modal")).toBeTruthy());
+  });
+
   it("加载失败给出可读提示", async () => {
     api.listBusinessObjects.mockRejectedValue(new Error("boom"));
     renderPage();

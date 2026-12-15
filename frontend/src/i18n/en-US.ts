@@ -3313,6 +3313,7 @@ export const enUS = {
       empty: "No matching objects",
       loadFailed: "Failed to load object workbench: {detail}",
       enter: "Open workbench",
+      newModeling: "New object & model it",
     },
     loading: "Loading object workbench…",
     empty: "No object workbench data",
@@ -3323,6 +3324,7 @@ export const enUS = {
     nav: {
       label: "Object workbench section navigation",
       siblings: "Objects in the same domain",
+      sameDomain: "Same domain",
       related: "Related"
     },
     sections: {

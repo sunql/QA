@@ -118,7 +118,8 @@ class ObjectWorkbenchSibling(CamelModel):
     code: str
     name: str
     header_class_id: int | None = None
-    #: ``SELF`` = 当前对象；``RELATED`` = 与当前对象共享类的对象。
+    #: ``SAME_DOMAIN`` = 仅与当前对象同主数据域；``RELATED`` = 与当前对象共享作用域内的类。
+    #: （当前对象自己**不在**该列表里 —— 页头已展示，重复出现会被读成「对象重合」。）
     relation: str = "SELF"
 
 

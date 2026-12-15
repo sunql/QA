@@ -3321,6 +3321,12 @@ export const enUS = {
     back: "Back to list",
     openWizard: "Modeling wizard",
     unbound: "Pending binding (no header class)",
+    manage: {
+      openClass: "Manage ontology classes",
+      openProperty: "Manage properties",
+      openRelation: "Manage relations (Join / semantic)",
+      openMetric: "Manage metrics",
+    },
     nav: {
       label: "Object workbench section navigation",
       siblings: "Objects in the same domain",

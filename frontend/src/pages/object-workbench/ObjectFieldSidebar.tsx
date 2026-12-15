@@ -104,8 +104,34 @@ export default function ObjectFieldSidebar({
                   color: "inherit",
                 }}
               >
-                <div style={{ fontWeight: 600 }}>
-                  {field.businessName ?? field.technicalName}
+                {/* 侧栏项压成**两行**：第一行业务名 + 共享徽标，第二行技术名。
+                    此前每项还挂「类名 / 单位 / 共享」三个标签 ⇒ 侧栏极长且挤
+                    （2026-12-15 本地反馈截图）。类名/单位在字段抽屉里看。 */}
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 6,
+                    justifyContent: "space-between",
+                  }}
+                >
+                  <span
+                    style={{
+                      fontWeight: 600,
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {field.businessName ?? field.technicalName}
+                  </span>
+                  {field.impactObjectCodes.length > 0 ? (
+                    <Tooltip title={t("objectWorkbench.field.sharedHint")}>
+                      <Tag style={{ marginInlineEnd: 0 }} color="orange">
+                        {t("objectWorkbench.field.sharedTag")}
+                      </Tag>
+                    </Tooltip>
+                  ) : null}
                 </div>
                 <div
                   style={{
@@ -117,21 +143,6 @@ export default function ObjectFieldSidebar({
                   }}
                 >
                   {field.technicalName}
-                </div>
-                <div style={{ marginTop: 4, display: "flex", gap: 4, flexWrap: "wrap" }}>
-                  <Tag style={{ marginInlineEnd: 0 }}>{field.className}</Tag>
-                  {field.unit ? (
-                    <Tag style={{ marginInlineEnd: 0 }} color="blue">
-                      {field.unit}
-                    </Tag>
-                  ) : null}
-                  {field.impactObjectCodes.length > 0 ? (
-                    <Tooltip title={t("objectWorkbench.field.sharedHint")}>
-                      <Tag style={{ marginInlineEnd: 0 }} color="orange">
-                        {t("objectWorkbench.field.sharedTag")}
-                      </Tag>
-                    </Tooltip>
-                  ) : null}
                 </div>
               </button>
             </li>

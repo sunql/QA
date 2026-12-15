@@ -3326,6 +3326,12 @@ export const zhCN = {
     back: "返回列表",
     openWizard: "建模向导",
     unbound: "待完善（未绑定主类）",
+    manage: {
+      openClass: "管理本体类",
+      openProperty: "管理字段",
+      openRelation: "管理关联（Join / 语义关系）",
+      openMetric: "管理指标",
+    },
     nav: {
       label: "对象工作台分组导航",
       siblings: "同域对象",

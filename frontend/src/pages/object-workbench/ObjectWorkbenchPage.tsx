@@ -16,6 +16,7 @@ import {
   App,
   Button,
   Descriptions,
+  Drawer,
   Empty,
   Space,
   Table,
@@ -78,6 +79,12 @@ export default function ObjectWorkbenchPage({
   const [saving, setSaving] = useState(false);
   const [conflict, setConflict] = useState<FieldConflict | null>(null);
   const [wizardOpen, setWizardOpen] = useState(false);
+  // 管理型本体页签（ClassTab / PropertyTab / JoinTab / SemanticRelationTab / MetricTab）
+  // **不放进内容区**：它们是宽表（8~10 列），嵌在窄内容列里会被压成逐字竖排、
+  // 还会横向溢出压住右侧字段侧栏（2026-12-15 本地反馈的截图）。⇒ 收进宽抽屉按需打开。
+  const [manageDrawer, setManageDrawer] = useState<
+    "class" | "property" | "relation" | "metric" | null
+  >(null);
   const [ontologyClasses, setOntologyClasses] = useState<OntologyClass[]>([]);
   // 抽屉关闭后焦点回到触发元素。
   const triggerRef = useRef<HTMLElement | null>(null);
@@ -205,6 +212,8 @@ export default function ObjectWorkbenchPage({
         size="small"
         rowKey="id"
         pagination={false}
+        // 横向滚动兜底：窄内容区里宁可横向滚动，也不压扁列宽（否则中文被逐字竖排）
+        scroll={{ x: "max-content" }}
         dataSource={workbench.classes}
         columns={[
           {
@@ -249,13 +258,9 @@ export default function ObjectWorkbenchPage({
           },
         ]}
       />
-      <ClassTab
-        classes={scopedClasses}
-        refreshClasses={async () => {
-          setOntologyClasses(await listClasses());
-        }}
-        scopeClassIds={scopeClassIds}
-      />
+      <Button onClick={() => setManageDrawer("class")}>
+        {t("objectWorkbench.manage.openClass")}
+      </Button>
       <Table
         size="small"
         rowKey="id"
@@ -321,22 +326,17 @@ export default function ObjectWorkbenchPage({
 
   const renderData = () => (
     <Space direction="vertical" style={{ width: "100%" }} size={12}>
-      <PropertyTab
-        classes={scopedClasses}
-        refreshClasses={async () => {
-          setOntologyClasses(await listClasses());
-        }}
-        scopeClassIds={scopeClassIds}
-      />
-      <JoinTab classes={scopedClasses} scopeClassIds={scopeClassIds} />
-      <SemanticRelationTab
-        classes={scopedClasses}
-        scopeClassIds={scopeClassIds}
-      />
+      <Button onClick={() => setManageDrawer("property")}>
+        {t("objectWorkbench.manage.openProperty")}
+      </Button>
+      <Button onClick={() => setManageDrawer("relation")}>
+        {t("objectWorkbench.manage.openRelation")}
+      </Button>
       <Table
         size="small"
         rowKey="id"
         pagination={false}
+        scroll={{ x: "max-content" }}
         dataSource={workbench.relations}
         columns={[
           { title: t("objectWorkbench.relation.source"), dataIndex: "sourceClassId" },
@@ -360,7 +360,9 @@ export default function ObjectWorkbenchPage({
   );
 
   const renderCapability = () => (
-    <MetricTab classes={scopedClasses} scopeClassIds={scopeClassIds} />
+    <Button onClick={() => setManageDrawer("metric")}>
+      {t("objectWorkbench.manage.openMetric")}
+    </Button>
   );
 
   const renderGovernance = () => (
@@ -460,6 +462,21 @@ export default function ObjectWorkbenchPage({
       </Space>
     </Space>
   );
+
+  const manageDrawerTitle = () => {
+    switch (manageDrawer) {
+      case "class":
+        return t("objectWorkbench.manage.openClass");
+      case "property":
+        return t("objectWorkbench.manage.openProperty");
+      case "relation":
+        return t("objectWorkbench.manage.openRelation");
+      case "metric":
+        return t("objectWorkbench.manage.openMetric");
+      default:
+        return "";
+    }
+  };
 
   const content = () => {
     if (section === "definition") return renderDefinition();
@@ -603,7 +620,7 @@ export default function ObjectWorkbenchPage({
           ))}
         </nav>
 
-        <div style={{ flex: "1 1 auto", minWidth: 0 }}>
+        <div style={{ flex: "1 1 auto", minWidth: 0, overflowX: "auto" }}>
           {content()}
         </div>
 
@@ -627,6 +644,46 @@ export default function ObjectWorkbenchPage({
         onClose={closeDrawer}
         onReloadServerValue={() => void reload()}
       />
+
+      {/* 管理型本体页签：宽抽屉按需打开（避免宽表压窄内容区） */}
+      <Drawer
+        open={manageDrawer !== null}
+        width={960}
+        title={manageDrawerTitle()}
+        onClose={() => setManageDrawer(null)}
+        styles={{ body: { overflowX: "auto" } }}
+      >
+        {manageDrawer === "class" ? (
+          <ClassTab
+            classes={scopedClasses}
+            refreshClasses={async () => {
+              setOntologyClasses(await listClasses());
+            }}
+            scopeClassIds={scopeClassIds}
+          />
+        ) : null}
+        {manageDrawer === "property" ? (
+          <PropertyTab
+            classes={scopedClasses}
+            refreshClasses={async () => {
+              setOntologyClasses(await listClasses());
+            }}
+            scopeClassIds={scopeClassIds}
+          />
+        ) : null}
+        {manageDrawer === "relation" ? (
+          <Space direction="vertical" style={{ width: "100%" }} size={12}>
+            <JoinTab classes={scopedClasses} scopeClassIds={scopeClassIds} />
+            <SemanticRelationTab
+              classes={scopedClasses}
+              scopeClassIds={scopeClassIds}
+            />
+          </Space>
+        ) : null}
+        {manageDrawer === "metric" ? (
+          <MetricTab classes={scopedClasses} scopeClassIds={scopeClassIds} />
+        ) : null}
+      </Drawer>
 
       <ObjectModelingWizard
         open={wizardOpen}

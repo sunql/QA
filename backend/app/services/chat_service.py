@@ -1160,8 +1160,13 @@ class ChatService(
                 )
             routeCandidates = authorizedPool
         else:
-            # 无可用候选 ⇒ 快速失败并给明确提示（不静默 500、不跨能力降级）。
-            if not authorizedPool:
+            # 无**对话能力**候选 ⇒ 快速失败并给明确提示（不静默 500、不跨能力降级）。
+            # ⚠️ 仅在「库里确有模型配置、但没有任何一个具备对话能力」时才拦。
+            # ``configs`` 为空（数据库未配置任何模型）必须保持既有路径：交给
+            # router 抛 NoAvailableModelError（MSG_NO_MODEL_AVAILABLE），
+            # 不要在更早的位置换成「能力不匹配」文案 —— 那会改变既有调用方
+            # （以及用 fake router 注入模型的测试）看到的错误类型。
+            if configs and not authorizedPool:
                 if controlled:
                     assertAnyAuthorizedForControlledData(
                         authorizedPool, allowlist=allowlist, datasourceId=ds.id,

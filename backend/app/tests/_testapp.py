@@ -51,6 +51,7 @@ from app.api.v1 import (
     menu_config,
     messages,
     model_config,
+    object_workbench,
     ontology,
     ops_dashboard,
     organizations,
@@ -231,6 +232,9 @@ def buildTestApp(testFactory: Any) -> FastAPI:
     )
     testApp.include_router(
         business_object.router, prefix="/api/v1", tags=["business-object"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)]
+    )
+    testApp.include_router(
+        object_workbench.router, prefix="/api/v1", tags=["object-workbench"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)]
     )
     testApp.include_router(
         data_domains.router, prefix="/api/v1/data-domains", tags=["data-domain"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)]

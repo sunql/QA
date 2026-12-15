@@ -598,6 +598,7 @@ def createApp() -> FastAPI:
         document_jobs,
         document_relations_review,
         document_versions,
+        object_workbench,
         documents,
         embedding_provider,
         workbook_review,
@@ -717,6 +718,10 @@ def createApp() -> FastAPI:
     )
     app.include_router(
         business_object.router, prefix="/api/v1", tags=["business-object"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)]
+    )
+    # ONT-02 对象工作台：/api/v1/object-workbench/{code}
+    app.include_router(
+        object_workbench.router, prefix="/api/v1", tags=["object-workbench"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)]
     )
     app.include_router(
         data_domains.router, prefix="/api/v1/data-domains", tags=["data-domain"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)]

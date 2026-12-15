@@ -98,6 +98,10 @@ ITEMS: list[dict[str, Any]] = [
     {"parent": "section.bizConfig", "code": "item.features", "label_key": "menu.item.features", "icon_code": "cluster", "sort_order": 360, "path": "/features"},
     {"parent": "section.bizConfig", "code": "item.adminFeatureRules", "label_key": "menu.item.adminFeatureRules", "icon_code": "tool", "sort_order": 365, "path": "/admin/feature-rules"},
     {"parent": "section.bizConfig", "code": "item.businessObjects", "label_key": "menu.item.businessObjects", "icon_code": "cluster", "sort_order": 370, "path": "/business-objects"},
+    # ONT-02：对象工作台**独立入口**。工作台本体是「业务对象详情页」的新形态
+    # （/business-objects/:code），原先只能从目录点进去 ⇒ 入口太深；
+    # 这里给一页落地（/object-workbench）列出对象 → 点「进入工作台」进详情。
+    {"parent": "section.bizConfig", "code": "item.objectWorkbench", "label_key": "menu.item.objectWorkbench", "icon_code": "appstore", "sort_order": 371, "path": "/object-workbench"},
     # feat-data-domain-layer：数据域管理页（业务对象主域/附域的授权源）
     {"parent": "section.bizConfig", "code": "item.dataDomains", "label_key": "menu.item.dataDomains", "icon_code": "cluster", "sort_order": 372, "path": "/data-domains"},
     {"parent": "section.bizConfig", "code": "item.ontologyProperties", "label_key": "menu.item.ontologyProperties", "icon_code": "tags", "sort_order": 375, "path": "/ontology-properties"},

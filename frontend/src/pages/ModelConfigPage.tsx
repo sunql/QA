@@ -25,9 +25,10 @@ import type {
   ModelConfig,
   ModelConfigCreate,
   ModelConfigUpdate,
+  ModelCapability,
   ProviderType,
 } from "../types/modelConfig";
-import { PROVIDER_OPTIONS } from "../types/modelConfig";
+import { CAPABILITY_OPTIONS, PROVIDER_OPTIONS } from "../types/modelConfig";
 import { useTranslation } from "../i18n";
 
 const { Title } = Typography;
@@ -44,6 +45,8 @@ interface FormValues {
   costThreshold: number;
   temperature?: number;
   disableThinking: boolean;
+  /** P1-07：能力类型（决定路由池；跨能力不得降级） */
+  capabilityType: ModelCapability;
 }
 
 const EMPTY_FORM: FormValues = {
@@ -58,6 +61,7 @@ const EMPTY_FORM: FormValues = {
   costThreshold: 1,
   temperature: undefined,
   disableThinking: false,
+  capabilityType: "chat",
 };
 
 export default function ModelConfigPage() {
@@ -106,6 +110,8 @@ export default function ModelConfigPage() {
       temperature: record.temperature,
       // 旧记录无该字段（迁移前）⇒ 视为不关闭，保持默认行为
       disableThinking: record.disableThinking ?? false,
+      // 旧记录无能力类型（迁移前）⇒ 按 chat 处理（与 DB 默认值一致）
+      capabilityType: record.capabilityType ?? "chat",
     });
     setModalOpen(true);
   };
@@ -141,6 +147,7 @@ export default function ModelConfigPage() {
           weight: values.weight,
           costThreshold: values.costThreshold,
           disableThinking: values.disableThinking,
+          capabilityType: values.capabilityType,
         };
         await createModel(payload);
         void message.success(t("toast.created"));
@@ -181,6 +188,11 @@ export default function ModelConfigPage() {
     label: t(o.labelKey),
   }));
 
+  const capabilityOptions = CAPABILITY_OPTIONS.map((o) => ({
+    value: o.value,
+    label: t(o.labelKey),
+  }));
+
   const columns = [
     { title: t("forms.modelConfig.columns.id"), dataIndex: "id", width: 60 },
     { title: t("forms.modelConfig.columns.modelName"), dataIndex: "modelName" },
@@ -190,6 +202,13 @@ export default function ModelConfigPage() {
       width: 180,
       render: (p: ProviderType) =>
         providerOptions.find((o) => o.value === p)?.label ?? p,
+    },
+    {
+      title: t("forms.modelConfig.columns.capabilityType"),
+      dataIndex: "capabilityType",
+      width: 110,
+      render: (v: ModelCapability | undefined) =>
+        v ? <Tag color={v === "chat" ? "blue" : "green"}>{v}</Tag> : "—",
     },
     { title: t("forms.modelConfig.columns.apiEndpoint"), dataIndex: "apiEndpoint", ellipsis: true },
     {
@@ -292,6 +311,14 @@ export default function ModelConfigPage() {
             rules={[{ required: true, message: t("forms.required") }]}
           >
             <Select options={providerOptions} />
+          </Form.Item>
+          <Form.Item
+            name="capabilityType"
+            label={t("forms.modelConfig.labels.capabilityType")}
+            extra={t("forms.modelConfig.hints.capabilityType")}
+            rules={[{ required: true, message: t("forms.required") }]}
+          >
+            <Select options={capabilityOptions} />
           </Form.Item>
           <Form.Item
             name="apiEndpoint"

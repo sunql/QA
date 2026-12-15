@@ -103,6 +103,7 @@ export const zhCN = {
     agentTasks: "Agent 任务",
     agents: "Agent Registry",
     businessObjects: "业务对象",
+    objectWorkbench: "对象工作台",
     documents: "文档中心",
     adminAudit: "审计日志",
     semanticRelease: "语义发布管理",
@@ -1615,6 +1616,7 @@ export const zhCN = {
       id: "ID",
       modelName: "模型名称",
       provider: "供应商",
+      capabilityType: "能力类型",
       apiEndpoint: "接入地址",
       inputCost: "输入成本/1k",
       outputCost: "输出成本/1k",
@@ -1630,6 +1632,7 @@ export const zhCN = {
     labels: {
       modelName: "模型名称",
       provider: "供应商",
+      capabilityType: "能力类型",
       apiEndpoint: "接入地址",
       apiKey: "API Key",
       apiKeyKeep: "API Key（留空表示不修改）",
@@ -1640,6 +1643,9 @@ export const zhCN = {
       costThreshold: "成本阈值 ($)",
       temperature: "Temperature",
       disableThinking: "关闭推理模型思维链"
+    },
+    hints: {
+      capabilityType: "决定路由池：同一能力内可互相降级，跨能力不得降级（对话模型不会降级成向量模型）。"
     },
     placeholders: {
       modelName: "如 gpt-4o-mini / deepseek-chat / qwen2.5:7b",
@@ -2466,6 +2472,12 @@ export const zhCN = {
   oracleVersion: {
     modern: "12c 及以上（FETCH FIRST）",
     legacy: "11g 及以下（ROWNUM）"
+  },
+  modelCapability: {
+    chat: "对话",
+    embedding: "向量",
+    rerank: "重排",
+    vision: "视觉"
   },
   provider: {
     openai: "OpenAI",
@@ -3299,6 +3311,14 @@ export const zhCN = {
 },
   objectWorkbench: {
     title: "对象工作台",
+    list: {
+      title: "对象工作台",
+      searchPlaceholder: "搜索对象（名称 / 代码）",
+      total: "共 {count} 个对象",
+      empty: "没有匹配的对象",
+      loadFailed: "加载对象工作台失败：{detail}",
+      enter: "进入工作台",
+    },
     loading: "加载对象工作台中…",
     empty: "暂无对象工作台数据",
     loadFailed: "加载对象工作台失败：{detail}",

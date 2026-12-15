@@ -21,6 +21,7 @@ const { mockModel } = vi.hoisted(() => ({
     weight: 2,
     costThreshold: 1,
     temperature: 0.0,
+    capabilityType: "chat" as ModelConfig["capabilityType"],
     createdAt: "2026-08-11T00:00:00Z",
     updatedAt: "2026-08-11T00:00:00Z",
   } as ModelConfig,
@@ -221,5 +222,51 @@ describe("ModelConfigPage", () => {
       expect(api.createModel).toHaveBeenCalledTimes(1);
       expect(api.createModel.mock.calls[0][0].disableThinking).toBe(true);
     });
+  });
+});
+
+// ── P1-07：能力类型（capability_type）维度 ────────────────────────────
+describe("ModelConfigPage 能力类型维度", () => {
+  beforeEach(() => {
+    // 本块自带 fixture：清掉兄弟用例留下的调用记录，避免跨用例串味
+    api.listModels.mockReset();
+    api.createModel.mockReset();
+    api.updateModel.mockReset();
+    api.createModel.mockResolvedValue({ ...mockModel, id: 3 });
+    api.updateModel.mockResolvedValue({ ...mockModel, id: 3 });
+    api.listModels.mockResolvedValue([
+      { ...mockModel, id: 1, modelName: "chat-model", capabilityType: "chat" },
+      { ...mockModel, id: 2, modelName: "embed-model", capabilityType: "embedding" },
+    ]);
+  });
+
+  it("列表展示能力类型（chat / embedding）", async () => {
+    renderPage();
+    await waitFor(() => expect(screen.getByText("chat-model")).toBeInTheDocument());
+    expect(screen.getByText("chat")).toBeInTheDocument();
+    expect(screen.getByText("embedding")).toBeInTheDocument();
+  });
+
+  it("新建表单可选择能力类型并随提交带上 capabilityType", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await waitFor(() => expect(screen.getByText("chat-model")).toBeInTheDocument());
+
+    await user.click(screen.getByText("新增模型"));
+    // 必填项先填齐（否则表单校验拦下提交）
+    const nameInputs = screen.getAllByRole("textbox");
+    await user.type(nameInputs[0], "embed-model");
+    await user.type(nameInputs[1], "https://api.openai.com/v1");
+    await user.type(screen.getByPlaceholderText("sk-..."), "sk-test");
+    // 能力类型下拉存在且可选
+    const capabilitySelect = await screen.findByLabelText(/能力类型/);
+    await user.click(capabilitySelect);
+    // 选项文案走 i18n（"向量"），提交值才是契约值 embedding
+    await user.click(await screen.findByTitle("向量"));
+    const okBtn = screen.getByRole("button", { name: /确\s?定$/ });
+    await user.click(okBtn);
+
+    await waitFor(() => expect(api.createModel).toHaveBeenCalledTimes(1));
+    expect(api.createModel.mock.calls[0][0].capabilityType).toBe("embedding");
   });
 });

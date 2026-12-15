@@ -102,6 +102,7 @@ export const enUS = {
     agentTasks: "Agent Tasks",
     agents: "Agent Registry",
     businessObjects: "Business Objects",
+    objectWorkbench: "Object Workbench",
     documents: "Document Center",
     adminAudit: "Audit Logs",
     semanticRelease: "Semantic Releases",
@@ -1613,6 +1614,7 @@ export const enUS = {
       id: "ID",
       modelName: "Model Name",
       provider: "Provider",
+      capabilityType: "Capability",
       apiEndpoint: "API Endpoint",
       inputCost: "Input Cost/1k",
       outputCost: "Output Cost/1k",
@@ -1628,6 +1630,7 @@ export const enUS = {
     labels: {
       modelName: "Model Name",
       provider: "Provider",
+      capabilityType: "Capability",
       apiEndpoint: "API Endpoint",
       apiKey: "API Key",
       apiKeyKeep: "API Key (leave blank to keep unchanged)",
@@ -1638,6 +1641,9 @@ export const enUS = {
       costThreshold: "Cost Threshold ($)",
       temperature: "Temperature",
       disableThinking: "Disable reasoning-model thinking"
+    },
+    hints: {
+      capabilityType: "Decides the routing pool: fallback stays inside the same capability (a chat model never falls back to an embedding model)."
     },
     placeholders: {
       modelName: "e.g. gpt-4o-mini / deepseek-chat / qwen2.5:7b",
@@ -2464,6 +2470,12 @@ export const enUS = {
   oracleVersion: {
     modern: "12c and above (FETCH FIRST)",
     legacy: "11g and below (ROWNUM)"
+  },
+  modelCapability: {
+    chat: "Chat",
+    embedding: "Embedding",
+    rerank: "Rerank",
+    vision: "Vision"
   },
   provider: {
     openai: "OpenAI",
@@ -3294,6 +3306,14 @@ export const enUS = {
 },
   objectWorkbench: {
     title: "Object Workbench",
+    list: {
+      title: "Object Workbench",
+      searchPlaceholder: "Search objects (name / code)",
+      total: "{count} objects",
+      empty: "No matching objects",
+      loadFailed: "Failed to load object workbench: {detail}",
+      enter: "Open workbench",
+    },
     loading: "Loading object workbench…",
     empty: "No object workbench data",
     loadFailed: "Failed to load object workbench: {detail}",

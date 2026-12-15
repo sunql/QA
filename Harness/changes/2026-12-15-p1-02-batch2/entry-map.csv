@@ -1,0 +1,11 @@
+入口,现状路径,行号,现状口径,计划迁移方式,回退点,备注
+Chat（答案阶段）,backend/app/services/chat_document_context.py,buildDocumentContext:86 / 检索:109,"searchProcurementDocuments(topK=3 固定, entityKeys 透传) → 无预算/无扩召/无融合",接入统一编排：经 unified service 取证据，topK 由请求给出,CHAT_DOC_CONTEXT=0（默认关）⇒ 关闭即回到现状,开关默认关，关闭时行为逐字不变
+Chat（计划阶段）,backend/app/services/chat_service.py,417 / chat_stream_query.py:471,同 buildDocumentContext(forSql=True)；独立开关 CHAT_DOC_CONTEXT_SQL,同上（计划阶段口径）,CHAT_DOC_CONTEXT_SQL=0,两阶段独立灰度，勿合并开关
+Chat（计量侧复跑）,backend/app/services/chat_usage.py,327 / 335,同 buildDocumentContext（口径统计用）,同上（口径一致性）,CHAT_DOC_CONTEXT=0,计量口径须与注入口径一致，否则费用统计漂移
+Agent 工具（制度合规）,backend/app/services/agent_tools_procurement.py,464,"searchProcurementDocuments(topK=min(limit,10))；无身份 ⇒ 不检索",接入统一编排（密级闸 fail-closed 保留）,ctx.user 缺失 ⇒ 空结果,密级闸是既有 fail-closed 边界
+Agent 工具（制度检索）,backend/app/services/agent_tools_procurement.py,622,"searchProcurementDocuments(topK=min(limit,20))",接入统一编排,ctx.user 缺失 ⇒ 空结果,
+Agent 工具（合同检索）,backend/app/services/agent_tools_procurement.py,662,"searchProcurementDocuments(documentTypes=[CONTRACT], topK=min(limit,20))",接入统一编排（documentTypes 下推）,ctx.user 缺失 ⇒ 空结果,
+API（采购文档检索）,backend/app/api/v1/procurement_knowledge_documents.py,50,searchProcurementDocuments(documentTypes/entityKeys/effectiveAt/topK≤20),接入统一编排（请求侧收窄下推）,ENABLE_KNOWLEDGE_FACADE 关 ⇒ 整组 404,薄别名：只做转发
+知识 Facade（RAG 路）,backend/app/services/knowledge/facade.py,_ROUTE_RUNNERS:85 / rag_route.py:143,语义注册表向量召回（按发布+按权限下推）；与文档片段**不是同一路**,并入统一编排（各路同形 RouteInput/RouteOutcome）,ENABLE_SEMANTIC_REGISTRY_RAG 关 ⇒ 本路降级,⚠️ 语义向量路 ≠ 文档片段路，不得混为一谈
+知识 Facade（编排层）,backend/app/services/knowledge/facade.py,query:131,"四路（GRAPH/METRIC/RAG/SQL）共用一次 scope + 一次发布面；去重仅按 (channel,kind,ref)",接入统一融合（秩融合 + 稳定键）+ 预算 + 不完整标记,ENABLE_KNOWLEDGE_FACADE 关 ⇒ 404,
+

@@ -146,3 +146,15 @@ export interface ObjectModelingCheck {
   duplicateClassNames: string[];
   suggestedCode: string | null;
 }
+
+/** 可挂载指标选项（ONT-02 业务能力：把已有指标关联到业务对象）。 */
+export interface WorkbenchMetricOption {
+  id: number;
+  metricName: string;
+  metricAlias: string | null;
+  aggFunction: string;
+  targetClassId: number | null;
+  status: string | null;
+  /** 是否已显式挂载到本对象。 */
+  attached: boolean;
+}

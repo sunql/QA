@@ -1038,3 +1038,8 @@ MSG_DOCUMENT_REL_INVALID_TARGET = (
     "关联目标不合法：实体类型必须是业务对象码，或本体类/指标/属性"
     "（ONTOLOGY_CLASS / ONTOLOGY_METRIC / ONTOLOGY_PROPERTY）"
 )
+
+
+# ONT-02 业务能力：指标挂载（显式关联到业务对象）
+MSG_OBJECT_WORKBENCH_METRIC_NOT_FOUND = "指标不存在（id={ids}）"
+MSG_OBJECT_WORKBENCH_METRIC_NOT_LINKED = "指标 id={metricId} 未挂载到业务对象「{code}」"

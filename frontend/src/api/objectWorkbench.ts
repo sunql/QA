@@ -3,6 +3,7 @@ import { httpClient } from "./client";
 import type {
   ObjectModelingCheck,
   ObjectWorkbench,
+  WorkbenchMetricOption,
   WorkbenchConflictDetails,
   WorkbenchFieldUpdate,
   WorkbenchFieldUpdateResult,
@@ -70,4 +71,36 @@ function toWorkbenchError(error: unknown): unknown {
   const details = data?.details;
   if (!details || typeof details.code !== "string") return error;
   return new WorkbenchConflictError(details);
+}
+
+/** GET /object-workbench/{code}/metrics/attachable —— 可挂载指标清单（含已挂载标记）。 */
+export async function listAttachableMetrics(
+  code: string,
+): Promise<WorkbenchMetricOption[]> {
+  const res = await httpClient.get<WorkbenchMetricOption[]>(
+    `${BASE}/${encodeURIComponent(code)}/metrics/attachable`,
+  );
+  return res.data;
+}
+
+/** POST /object-workbench/{code}/metrics —— 挂载指标（幂等；返回本次新增的 id）。 */
+export async function attachWorkbenchMetrics(
+  code: string,
+  metricIds: number[],
+): Promise<number[]> {
+  const res = await httpClient.post<number[]>(
+    `${BASE}/${encodeURIComponent(code)}/metrics`,
+    { metricIds },
+  );
+  return res.data;
+}
+
+/** DELETE /object-workbench/{code}/metrics/{metricId} —— 取消挂载。 */
+export async function detachWorkbenchMetric(
+  code: string,
+  metricId: number,
+): Promise<void> {
+  await httpClient.delete(
+    `${BASE}/${encodeURIComponent(code)}/metrics/${metricId}`,
+  );
 }

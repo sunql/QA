@@ -11,6 +11,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { App as AntApp, ConfigProvider } from "antd";
 import zhCN from "antd/locale/zh_CN";
 import { I18nextProvider } from "react-i18next";
@@ -20,6 +21,9 @@ const api = vi.hoisted(() => ({
   getObjectWorkbench: vi.fn(),
   updateObjectWorkbenchField: vi.fn(),
   checkObjectModeling: vi.fn(),
+  listAttachableMetrics: vi.fn(),
+  attachWorkbenchMetrics: vi.fn(),
+  detachWorkbenchMetric: vi.fn(),
 }));
 
 vi.mock("../../api/objectWorkbench", async () => {
@@ -517,5 +521,73 @@ describe("ONT-02 对象工作台", () => {
     // 定义段：来源 / 责任 / 共享列走占位符或共享标签
     expect(screen.getAllByText(/共享/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/PO、PO_LINE/).length).toBeGreaterThan(0);
+  });
+});
+
+// ── 业务能力：把已有指标关联到业务对象（ONT-02 / 迁移 0215）──────────────
+describe("业务能力 · 指标挂载", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    api.getObjectWorkbench.mockResolvedValue(poWorkbench);
+    api.listAttachableMetrics.mockResolvedValue([
+      {
+        id: 31,
+        metricName: "PURCHASE_AMT",
+        metricAlias: "采购额",
+        aggFunction: "SUM",
+        targetClassId: 10,
+        status: null,
+        attached: false,
+      },
+      {
+        id: 32,
+        metricName: "ON_HAND",
+        metricAlias: null,
+        aggFunction: "SUM",
+        targetClassId: 10,
+        status: null,
+        attached: true,
+      },
+    ]);
+    api.attachWorkbenchMetrics.mockResolvedValue([31]);
+    api.detachWorkbenchMetric.mockResolvedValue(undefined);
+  });
+
+  it("业务能力区列出可挂载指标并区分已关联/未关联", async () => {
+    const user = userEvent.setup();
+    renderPage("PO");
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "业务能力" })).toBeTruthy(),
+    );
+    await user.click(screen.getByRole("button", { name: "业务能力" }));
+    await waitFor(() => expect(screen.getByText("PURCHASE_AMT")).toBeInTheDocument());
+    expect(screen.getAllByText("已关联").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("未关联").length).toBeGreaterThan(0);
+  });
+
+  it("点「关联到本对象」调用挂载接口", async () => {
+    const user = userEvent.setup();
+    renderPage("PO");
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "业务能力" })).toBeTruthy(),
+    );
+    await user.click(screen.getByRole("button", { name: "业务能力" }));
+    await waitFor(() => expect(screen.getByText("PURCHASE_AMT")).toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: /关联到本对象/ }));
+    await waitFor(() =>
+      expect(api.attachWorkbenchMetrics).toHaveBeenCalledWith("PO", [31]),
+    );
+  });
+
+  it("已关联的指标可取消关联", async () => {
+    const user = userEvent.setup();
+    renderPage("PO");
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "业务能力" })).toBeTruthy(),
+    );
+    await user.click(screen.getByRole("button", { name: "业务能力" }));
+    await waitFor(() => expect(screen.getByText("ON_HAND")).toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: /取消关联/ }));
+    await waitFor(() => expect(api.detachWorkbenchMetric).toHaveBeenCalledWith("PO", 32));
   });
 });

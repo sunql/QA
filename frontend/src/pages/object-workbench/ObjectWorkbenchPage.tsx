@@ -25,10 +25,18 @@ import {
 } from "antd";
 import { useTranslation } from "../../i18n";
 import { listClasses } from "../../api/ontology";
-import { updateObjectWorkbenchField } from "../../api/objectWorkbench";
+import {
+  attachWorkbenchMetrics,
+  detachWorkbenchMetric,
+  listAttachableMetrics,
+  updateObjectWorkbenchField,
+} from "../../api/objectWorkbench";
 import { WorkbenchConflictError } from "../../api/objectWorkbench";
 import type { OntologyClass } from "../../types/ontology";
-import type { WorkbenchField } from "../../types/objectWorkbench";
+import type {
+  WorkbenchField,
+  WorkbenchMetricOption,
+} from "../../types/objectWorkbench";
 import ClassTab from "../../components/ontology/ClassTab";
 import PropertyTab from "../../components/ontology/PropertyTab";
 import MetricTab from "../../components/ontology/MetricTab";
@@ -85,6 +93,9 @@ export default function ObjectWorkbenchPage({
   const [manageDrawer, setManageDrawer] = useState<
     "class" | "property" | "relation" | "metric" | null
   >(null);
+  // 业务能力：可挂载指标清单（已有指标 ⇒ 显式关联到本对象）
+  const [metricOptions, setMetricOptions] = useState<WorkbenchMetricOption[]>([]);
+  const [metricBusy, setMetricBusy] = useState(false);
   const [ontologyClasses, setOntologyClasses] = useState<OntologyClass[]>([]);
   // 抽屉关闭后焦点回到触发元素。
   const triggerRef = useRef<HTMLElement | null>(null);
@@ -178,6 +189,53 @@ export default function ObjectWorkbenchPage({
     [message, reload, selectedField, t, workbench],
   );
 
+  const loadMetricOptions = useCallback(async () => {
+    if (!workbench) return;
+    try {
+      setMetricOptions(await listAttachableMetrics(workbench.code));
+    } catch {
+      setMetricOptions([]);
+    }
+  }, [workbench]);
+
+  useEffect(() => {
+    if (section === "capability") void loadMetricOptions();
+  }, [section, loadMetricOptions]);
+
+  const attachMetric = useCallback(
+    async (metricId: number) => {
+      if (!workbench) return;
+      setMetricBusy(true);
+      try {
+        await attachWorkbenchMetrics(workbench.code, [metricId]);
+        await Promise.all([loadMetricOptions(), reload()]);
+        void message.success(t("objectWorkbench.metric.attached"));
+      } catch {
+        // 错误已由拦截器提示
+      } finally {
+        setMetricBusy(false);
+      }
+    },
+    [workbench, loadMetricOptions, reload, message],
+  );
+
+  const detachMetric = useCallback(
+    async (metricId: number) => {
+      if (!workbench) return;
+      setMetricBusy(true);
+      try {
+        await detachWorkbenchMetric(workbench.code, metricId);
+        await Promise.all([loadMetricOptions(), reload()]);
+        void message.success(t("objectWorkbench.metric.detached"));
+      } catch {
+        // 错误已由拦截器提示
+      } finally {
+        setMetricBusy(false);
+      }
+    },
+    [workbench, loadMetricOptions, reload, message],
+  );
+
   if (error) {
     return (
       <div style={{ padding: 24 }}>
@@ -194,7 +252,6 @@ export default function ObjectWorkbenchPage({
       </div>
     );
   }
-
   if (!workbench) {
     return (
       <div style={{ padding: 24 }}>
@@ -359,10 +416,81 @@ export default function ObjectWorkbenchPage({
     </Space>
   );
 
+
   const renderCapability = () => (
-    <Button onClick={() => setManageDrawer("metric")}>
-      {t("objectWorkbench.manage.openMetric")}
-    </Button>
+    <Space direction="vertical" style={{ width: "100%" }} size={12}>
+      <Space wrap>
+        <Button onClick={() => setManageDrawer("metric")}>
+          {t("objectWorkbench.manage.openMetric")}
+        </Button>
+        <Button onClick={() => void loadMetricOptions()} loading={metricBusy}>
+          {t("objectWorkbench.metric.refresh")}
+        </Button>
+      </Space>
+      <div style={{ fontSize: 12, opacity: 0.7 }}>
+        {t("objectWorkbench.metric.hint")}
+      </div>
+      <Table
+        size="small"
+        rowKey="id"
+        pagination={false}
+        scroll={{ x: "max-content" }}
+        dataSource={metricOptions}
+        columns={[
+          {
+            title: t("objectWorkbench.metric.name"),
+            dataIndex: "metricName",
+            render: (value: string, row: WorkbenchMetricOption) => (
+              <span>
+                {value}
+                {row.metricAlias ? (
+                  <span style={{ opacity: 0.65, marginInlineStart: 6 }}>
+                    {row.metricAlias}
+                  </span>
+                ) : null}
+              </span>
+            ),
+          },
+          {
+            title: t("objectWorkbench.metric.agg"),
+            dataIndex: "aggFunction",
+          },
+          {
+            title: t("objectWorkbench.metric.attached"),
+            dataIndex: "attached",
+            render: (value: boolean) =>
+              value ? (
+                <Tag color="green">{t("objectWorkbench.metric.yes")}</Tag>
+              ) : (
+                <Tag>{t("objectWorkbench.metric.no")}</Tag>
+              ),
+          },
+          {
+            title: t("objectWorkbench.metric.action"),
+            key: "action",
+            render: (_: unknown, row: WorkbenchMetricOption) =>
+              row.attached ? (
+                <Button
+                  size="small"
+                  danger
+                  disabled={metricBusy}
+                  onClick={() => void detachMetric(row.id)}
+                >
+                  {t("objectWorkbench.metric.detach")}
+                </Button>
+              ) : (
+                <Button
+                  size="small"
+                  disabled={metricBusy}
+                  onClick={() => void attachMetric(row.id)}
+                >
+                  {t("objectWorkbench.metric.attach")}
+                </Button>
+              ),
+          },
+        ]}
+      />
+    </Space>
   );
 
   const renderGovernance = () => (

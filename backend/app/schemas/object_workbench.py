@@ -87,6 +87,25 @@ class ObjectWorkbenchMetric(CamelModel):
     owner: str | None = None
 
 
+class ObjectWorkbenchMetricOption(CamelModel):
+    """可挂载指标选项（全部指标 + 是否已挂到本对象）。"""
+
+    id: int
+    metric_name: str
+    metric_alias: str | None = None
+    agg_function: str
+    target_class_id: int | None = None
+    status: str | None = None
+    #: 是否已显式挂载到本对象（business_object_metric）。
+    attached: bool = False
+
+
+class ObjectWorkbenchMetricAttach(CamelModel):
+    """挂载指标请求体（``metricIds`` 为空 ⇒ 无操作，幂等）。"""
+
+    metric_ids: list[int] = Field(default_factory=list)
+
+
 class ObjectWorkbenchJoin(CamelModel):
     """作用域内的**可执行** Join（``ontology_join`` 是运行时 JOIN 唯一真源）。"""
 

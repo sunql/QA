@@ -12,7 +12,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Path, Query
+from fastapi import APIRouter, Depends, Path, Query, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser, getCurrentUser, getDb, requireAdmin
@@ -20,6 +20,8 @@ from app.schemas.object_workbench import (
     ObjectFieldUpdate,
     ObjectFieldUpdateResult,
     ObjectModelingCheck,
+    ObjectWorkbenchMetricAttach,
+    ObjectWorkbenchMetricOption,
     ObjectWorkbenchRead,
 )
 from app.services.object_workbench_service import ObjectWorkbenchService
@@ -83,3 +85,46 @@ async def updateObjectWorkbenchField(
     return await service.updateField(
         session, code, propertyId, payload, actor=user.userId
     )
+
+
+# ── 业务能力：指标挂载（ONT-02）────────────────────────────────────────
+# 指标本体口径不动（ontology_metric 仍是 SSOT）；这里只记「对象 ↔ 指标」的
+# **显式挂载**（business_object_metric）。写面 = admin（与字段写入口径一致）。
+
+
+@router.get("/{code}/metrics/attachable", response_model=list[ObjectWorkbenchMetricOption])
+async def listAttachableMetrics(
+    code: str = Path(..., max_length=20),
+    session: AsyncSession = Depends(getDb),
+    user: CurrentUser = Depends(getCurrentUser),
+    service: ObjectWorkbenchService = Depends(getObjectWorkbenchService),
+) -> list[ObjectWorkbenchMetricOption]:
+    """可挂载指标清单（全部指标 + 是否已挂到本对象）。"""
+    return await service.listMetricOptions(session, code)
+
+
+@router.post("/{code}/metrics", response_model=list[int])
+async def attachObjectWorkbenchMetrics(
+    code: str,
+    payload: ObjectWorkbenchMetricAttach,
+    session: AsyncSession = Depends(getDb),
+    user: CurrentUser = Depends(requireAdmin),
+    service: ObjectWorkbenchService = Depends(getObjectWorkbenchService),
+) -> list[int]:
+    """挂载指标到业务对象（幂等：已挂载的跳过；返回本次新增的 metric id）。"""
+    return await service.attachMetrics(
+        session, code=code, metricIds=payload.metric_ids, actor=user.userId
+    )
+
+
+@router.delete("/{code}/metrics/{metricId}", status_code=status.HTTP_204_NO_CONTENT)
+async def detachObjectWorkbenchMetric(
+    code: str,
+    metricId: int,
+    session: AsyncSession = Depends(getDb),
+    user: CurrentUser = Depends(requireAdmin),
+    service: ObjectWorkbenchService = Depends(getObjectWorkbenchService),
+) -> Response:
+    """取消挂载（未挂载 ⇒ 404）。"""
+    await service.detachMetric(session, code=code, metricId=metricId)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

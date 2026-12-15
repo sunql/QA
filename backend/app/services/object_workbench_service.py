@@ -18,7 +18,7 @@ from __future__ import annotations
 import hashlib
 import json
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -27,6 +27,7 @@ from app.domain.exceptions import ConflictError, NotFoundError, ValidationError
 from app.domain.models import (
     BusinessObject,
     BusinessObjectDomain,
+    BusinessObjectMetric,
     OntologyClass,
     OntologyJoin,
     OntologyMetric,
@@ -41,6 +42,7 @@ from app.schemas.object_workbench import (
     ObjectFieldUpdate,
     ObjectFieldUpdateResult,
     ObjectModelingCheck,
+    ObjectWorkbenchMetricOption,
     ObjectWorkbenchCapabilities,
     ObjectWorkbenchClass,
     ObjectWorkbenchField,
@@ -51,6 +53,8 @@ from app.schemas.object_workbench import (
     ObjectWorkbenchSibling,
 )
 from app.services.messages_zh import (
+    MSG_OBJECT_WORKBENCH_METRIC_NOT_FOUND,
+    MSG_OBJECT_WORKBENCH_METRIC_NOT_LINKED,
     MSG_BUSINESS_OBJECT_NOT_FOUND,
     MSG_ONTOLOGY_PROPERTY_NOT_FOUND,
 )
@@ -88,6 +92,8 @@ class _ObjectGraph:
     scopes: dict[str, frozenset[int]]
     #: 类 id → 作用域覆盖它的对象 code 集合（共享判定）。
     owners: dict[int, frozenset[str]]
+    #: 对象 code → **显式挂载**的指标 id 集合（business_object_metric）。
+    attachedMetrics: dict[str, frozenset[int]] = field(default_factory=dict)
 
 
 def _fieldRevision(prop: OntologyProperty) -> str:
@@ -151,7 +157,11 @@ class ObjectWorkbenchService:
         headerClass = graph.classes.get(obj.header_class_id) if obj.header_class_id else None
         classes = self._buildClasses(graph, scope, headerClass)
         fields = self._buildFields(graph, scope, canMaintain=canMaintain)
-        metrics = self._buildMetrics(graph, scope)
+        metrics = self._buildMetrics(
+            graph,
+            scope,
+            attachedMetricIds=graph.attachedMetrics.get(code, frozenset()),
+        )
         joins = self._buildJoins(graph, scope)
         relations = self._buildRelations(graph, scope, joins)
         capabilities = await self._buildCapabilities(
@@ -178,6 +188,136 @@ class ObjectWorkbenchService:
             siblings=self._buildSiblings(graph, code, scope),
             capabilities=capabilities,
         )
+
+    # ------------------------------------------------------------------
+    # 业务能力：指标挂载（ONT-02）
+    # ------------------------------------------------------------------
+
+    async def listMetricOptions(
+        self,
+        session: AsyncSession,
+        code: str,
+    ) -> list[ObjectWorkbenchMetricOption]:
+        """可挂载指标清单（全部指标 + 是否已挂到本对象）。
+
+        指标本体口径不动（``ontology_metric`` 仍是 SSOT）；本表只记「哪个对象挂了
+        哪个指标」这层**显式挂载**。
+        """
+        obj = await session.get(BusinessObject, code)
+        if obj is None:
+            raise NotFoundError(MSG_BUSINESS_OBJECT_NOT_FOUND.format(code=code))
+        metrics = tuple(
+            (
+                await session.execute(
+                    select(OntologyMetric).order_by(OntologyMetric.id)
+                )
+            ).scalars().all()
+        )
+        attached = set(
+            (
+                await session.execute(
+                    select(BusinessObjectMetric.metric_id).where(
+                        BusinessObjectMetric.bo_code == code
+                    )
+                )
+            ).scalars().all()
+        )
+        return [
+            ObjectWorkbenchMetricOption(
+                id=metric.id,
+                metric_name=metric.metric_name,
+                metric_alias=metric.metric_alias,
+                agg_function=metric.agg_function,
+                target_class_id=metric.target_class_id,
+                status=metric.status,
+                attached=metric.id in attached,
+            )
+            for metric in metrics
+        ]
+
+    async def attachMetrics(
+        self,
+        session: AsyncSession,
+        *,
+        code: str,
+        metricIds: list[int],
+        actor: str | None,
+    ) -> list[int]:
+        """把指标**挂载**到业务对象（幂等：已挂载的跳过）。
+
+        指标必须存在 ⇒ 否则 404（不静默建幽灵挂载）。
+        """
+        obj = await session.get(BusinessObject, code)
+        if obj is None:
+            raise NotFoundError(MSG_BUSINESS_OBJECT_NOT_FOUND.format(code=code))
+        wanted = sorted({int(metricId) for metricId in metricIds})
+        if not wanted:
+            return []
+        existing = set(
+            (
+                await session.execute(
+                    select(OntologyMetric.id).where(OntologyMetric.id.in_(wanted))
+                )
+            ).scalars().all()
+        )
+        missing = [metricId for metricId in wanted if metricId not in existing]
+        if missing:
+            raise NotFoundError(
+                MSG_OBJECT_WORKBENCH_METRIC_NOT_FOUND.format(ids="、".join(str(i) for i in missing))
+            )
+        already = set(
+            (
+                await session.execute(
+                    select(BusinessObjectMetric.metric_id).where(
+                        BusinessObjectMetric.bo_code == code
+                    )
+                )
+            ).scalars().all()
+        )
+        added: list[int] = []
+        for metricId in wanted:
+            if metricId in already:
+                continue
+            session.add(
+                BusinessObjectMetric(
+                    bo_code=code,
+                    metric_id=metricId,
+                    created_by=actor,
+                )
+            )
+            added.append(metricId)
+        if added:
+            await session.commit()
+        return added
+
+    async def detachMetric(
+        self,
+        session: AsyncSession,
+        *,
+        code: str,
+        metricId: int,
+    ) -> bool:
+        """取消挂载（不存在 ⇒ 404，幂等语义见返回 False）。"""
+        obj = await session.get(BusinessObject, code)
+        if obj is None:
+            raise NotFoundError(MSG_BUSINESS_OBJECT_NOT_FOUND.format(code=code))
+        link = (
+            await session.execute(
+                select(BusinessObjectMetric).where(
+                    BusinessObjectMetric.bo_code == code,
+                    BusinessObjectMetric.metric_id == metricId,
+                )
+            )
+        ).scalar_one_or_none()
+        if link is None:
+            raise NotFoundError(
+                MSG_OBJECT_WORKBENCH_METRIC_NOT_LINKED.format(
+                    code=code, metricId=metricId
+                )
+            )
+        await session.delete(link)
+        await session.commit()
+        return True
 
     async def checkModelingDuplicates(
         self,
@@ -358,6 +498,22 @@ class ObjectWorkbenchService:
         attachedDomains: dict[str, list[str]] = defaultdict(list)
         for boCode, domainId in domainRows:
             attachedDomains[boCode].append(domainId)
+        metricLinks = tuple(
+            (
+                await session.execute(
+                    select(
+                        BusinessObjectMetric.bo_code,
+                        BusinessObjectMetric.metric_id,
+                    ).order_by(
+                        BusinessObjectMetric.bo_code,
+                        BusinessObjectMetric.metric_id,
+                    )
+                )
+            ).all()
+        )
+        attachedMetrics: dict[str, set[int]] = defaultdict(set)
+        for boCode, metricId in metricLinks:
+            attachedMetrics[boCode].add(metricId)
         scopes = self._computeScopes(objects, joins, relations, properties)
         owners = self._computeOwners(scopes)
         return _ObjectGraph(
@@ -371,6 +527,7 @@ class ObjectWorkbenchService:
             attachedDomains=dict(attachedDomains),
             scopes=scopes,
             owners=owners,
+            attachedMetrics={code: frozenset(ids) for code, ids in attachedMetrics.items()},
         )
 
     @staticmethod
@@ -503,8 +660,16 @@ class ObjectWorkbenchService:
 
     @staticmethod
     def _buildMetrics(
-        graph: _ObjectGraph, scope: frozenset[int]
+        graph: _ObjectGraph,
+        scope: frozenset[int],
+        *,
+        attachedMetricIds: frozenset[int] = frozenset(),
     ) -> list[ObjectWorkbenchMetric]:
+        """对象可用的指标 = **推导**（目标类/多源落在作用域内）∪ **显式挂载**。
+
+        显式挂载来自 ``business_object_metric``（用户挑的指标）⇒ 推导口径之外
+        也能把指标挂到对象上（ONT-02 业务能力区）。
+        """
         sourceClasses: dict[int, set[int]] = defaultdict(set)
         for link in graph.metricSources:
             sourceClasses[link.metric_id].add(link.class_id)
@@ -513,7 +678,7 @@ class ObjectWorkbenchService:
             inScope = metric.target_class_id in scope
             if not inScope and sourceClasses.get(metric.id, set()) & scope:
                 inScope = True
-            if not inScope:
+            if not inScope and metric.id not in attachedMetricIds:
                 continue
             result.append(
                 ObjectWorkbenchMetric(

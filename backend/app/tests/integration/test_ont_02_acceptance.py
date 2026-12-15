@@ -773,3 +773,102 @@ class TestModelingCheck:
         assert body["duplicateCodes"] == ["ONT02PO"]
         assert body["duplicateClassNames"] == ["Ont02OrderHeader"]
         assert body["suggestedCode"] == "ONT02PO_2"
+
+
+# ---------------------------------------------------------------------------
+# 业务能力：指标显式挂载（ONT-02，迁移 0215 business_object_metric）
+# ---------------------------------------------------------------------------
+
+
+
+async def _makeMetric(dbSession: AsyncSession, name: str = "ONT02_AMT_METRIC") -> OntologyMetric:
+    """造一个指标（夹具里没有指标 ⇒ 挂载用例需要自己造）。"""
+    metric = OntologyMetric(
+        metric_name=name,
+        formula="SUM(ONT02_LINE_AMT)",
+        agg_function="SUM",
+        metric_type="MEASURE",
+        created_by="ont02",
+    )
+    dbSession.add(metric)
+    await dbSession.commit()
+    await dbSession.refresh(metric)
+    return metric
+
+
+class TestMetricAttachment:
+    """把**已有指标**挂到业务对象上（显式关联层，不改指标本体口径）。"""
+
+    async def test_attach_and_detach_metric(
+        self, client: AsyncClient, dbSession: AsyncSession
+    ) -> None:
+        await _seedProcurementGraph(dbSession)
+        metric = await _makeMetric(dbSession)
+        metricId = metric.id
+
+        # 可挂载清单：全部指标 + 未挂载标记
+        options = await client.get(
+            f"{WORKBENCH_URL}/ONT02PO/metrics/attachable", headers=ADMIN_HEADERS
+        )
+        assert options.status_code == 200, options.text
+        rows = options.json()
+        assert any(row["id"] == metricId and row["attached"] is False for row in rows)
+
+        # 挂载（幂等）
+        attach = await client.post(
+            f"{WORKBENCH_URL}/ONT02PO/metrics",
+            json={"metricIds": [metricId, metricId]},
+            headers=ADMIN_HEADERS,
+        )
+        assert attach.status_code == 200, attach.text
+        assert attach.json() == [metricId]
+
+        # 工作台里能看到该指标（显式挂载 ∪ 推导）
+        workbench = await client.get(
+            f"{WORKBENCH_URL}/ONT02PO", headers=ADMIN_HEADERS
+        )
+        assert workbench.status_code == 200, workbench.text
+        assert metricId in {row["id"] for row in workbench.json()["metrics"]}
+
+        # 清单里标记为已挂载
+        options2 = await client.get(
+            f"{WORKBENCH_URL}/ONT02PO/metrics/attachable", headers=ADMIN_HEADERS
+        )
+        assert any(
+            row["id"] == metricId and row["attached"] is True
+            for row in options2.json()
+        )
+
+        # 卸载
+        detach = await client.delete(
+            f"{WORKBENCH_URL}/ONT02PO/metrics/{metricId}", headers=ADMIN_HEADERS
+        )
+        assert detach.status_code == 204, detach.text
+        # 再卸载 ⇒ 404（未挂载）
+        again = await client.delete(
+            f"{WORKBENCH_URL}/ONT02PO/metrics/{metricId}", headers=ADMIN_HEADERS
+        )
+        assert again.status_code == 404, again.text
+
+    async def test_attach_unknown_metric_returns_404(
+        self, client: AsyncClient, dbSession: AsyncSession
+    ) -> None:
+        await _seedProcurementGraph(dbSession)
+        resp = await client.post(
+            f"{WORKBENCH_URL}/ONT02PO/metrics",
+            json={"metricIds": [999999]},
+            headers=ADMIN_HEADERS,
+        )
+        assert resp.status_code == 404, resp.text
+
+    async def test_attach_metric_requires_admin(
+        self, client: AsyncClient, dbSession: AsyncSession
+    ) -> None:
+        await _seedProcurementGraph(dbSession)
+        metric = await _makeMetric(dbSession)
+        resp = await client.post(
+            f"{WORKBENCH_URL}/ONT02PO/metrics",
+            json={"metricIds": [metric.id]},
+            headers=VIEWER_HEADERS,
+        )
+        assert resp.status_code == 403, resp.text

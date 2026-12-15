@@ -713,6 +713,35 @@ class BusinessObjectDomain(Base):
         return f"<BusinessObjectDomain bo={self.bo_code} domain={self.domain_id}>"
 
 
+class BusinessObjectMetric(Base, TimestampMixin):
+    """业务对象 ↔ 指标 **显式挂载**（ONT-02 业务能力区）。
+
+    与「推导口径」并存：指标本体的 ``target_class_id`` / ``ontology_metric_source``
+    落在对象作用域内 ⇒ 推导命中；本表 ⇒ 显式挂载（用户挑的）。
+    工作台展示 = 推导 ∪ 显式挂载。纯关联表，**不改指标本体口径**。
+    """
+
+    __tablename__ = "business_object_metric"
+
+    __table_args__ = (
+        # 反查（按指标找挂了哪些对象）—— 与迁移 0215 的索引同名
+        Index("ix_business_object_metric_metric", "metric_id"),
+    )
+
+    bo_code: Mapped[str] = mapped_column(
+        ForeignKey("business_object.code", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    metric_id: Mapped[int] = mapped_column(
+        ForeignKey("ontology_metric.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    created_by: Mapped[str | None] = mapped_column(String(50), nullable=True)
+
+    def __repr__(self) -> str:
+        return f"<BusinessObjectMetric bo={self.bo_code} metric={self.metric_id}>"
+
+
 class FeatureDefinition(Base, TimestampMixin):
     """AI 特征定义（Phase 4.3）。
 

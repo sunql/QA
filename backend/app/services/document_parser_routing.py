@@ -243,7 +243,9 @@ async def parsePdfRouted(
     engineUsed = str(effectiveSettings.parseEngineName)  # type: ignore[attr-defined]
 
     if not ocrPages:
-        return _mergeRoutedResult(
+        # 整份都有文字层：仍可能有**混排页**（原生文字 + 内嵌扫描批注）。
+        # 区域路由只做「补缺失区域」，不改变已有文字块。
+        merged = _mergeRoutedResult(
             pageBlocks=pageBlocks,
             consideredPages=consideredPages,
             engineBlocksByPage={},
@@ -252,6 +254,14 @@ async def parsePdfRouted(
             warnings=tuple(warnings),
             totalPageCount=totalPages,
             pageLimitTruncated=pageLimitTruncated,
+        )
+        return await _appendRegionBlocks(
+            merged,
+            content=content,
+            consideredPages=consideredPages,
+            effectiveSettings=effectiveSettings,
+            engineUrl=engineUrl,
+            engineUsed=engineUsed,
         )
 
     from app.services import parse_engine_client
@@ -304,6 +314,71 @@ async def parsePdfRouted(
         engineImages=engineResult.images,
         totalPageCount=totalPages,
         pageLimitTruncated=pageLimitTruncated,
+    )
+
+
+async def _appendRegionBlocks(
+    result: RoutedParseResult,
+    *,
+    content: bytes,
+    consideredPages: range,
+    effectiveSettings: object,
+    engineUrl: str,
+    engineUsed: str,
+) -> RoutedParseResult:
+    """补「缺文字区域」的 OCR 结果并并入块流（P0-03.T03/T04）。
+
+    **只在有原生文字的页上补**（无文字的页已由整页 OCR 覆盖 ⇒ 区域 OCR 会
+    与整页 OCR 重复）。区域结果按 T04 联合判据去重后追加。
+
+    降级：任一步失败 ⇒ 只记 warning，**保留既有块**（区域 OCR 是增强，不是
+    文档主体）。
+    """
+
+    from app.services import document_region_service
+
+    pageNumbers = [pageNo for pageNo in consideredPages if result.blocks]
+    if not pageNumbers:
+        return result
+
+    targets, reports, detectWarnings = document_region_service.detectRegionTargets(
+        content, pageNumbers=pageNumbers
+    )
+    if not targets:
+        if detectWarnings:
+            logger.warning("区域路由跳过：%s", detectWarnings)
+        return result
+
+    regionResult = await document_region_service.ocrRegions(
+        content,
+        targets,
+        engineUrl=engineUrl,
+        engineName=engineUsed,
+        dpi=int(effectiveSettings.parseDpi),  # type: ignore[attr-defined]
+        pageTimeoutS=float(effectiveSettings.parsePageTimeoutS),  # type: ignore[attr-defined]
+        docTimeoutS=float(effectiveSettings.parseDocTimeoutS),  # type: ignore[attr-defined]
+    )
+    if regionResult.warnings:
+        for warning in regionResult.warnings:
+            logger.warning("区域 OCR：%s", warning)
+
+    kept = document_region_service.mergeRegionBlocks(
+        regionResult.blocks,
+        reports=reports,
+        targets=targets,
+    )
+    if not kept:
+        return result
+
+    return RoutedParseResult(
+        blocks=[*result.blocks, *kept],
+        perPage=result.perPage,
+        engineUsed=result.engineUsed,
+        fallbackUsed=result.fallbackUsed,
+        warnings=tuple([*result.warnings, *regionResult.warnings]),
+        images=result.images,
+        totalPageCount=result.totalPageCount,
+        pageLimitTruncated=result.pageLimitTruncated,
     )
 
 

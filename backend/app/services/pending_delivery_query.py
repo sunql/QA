@@ -93,6 +93,11 @@ _CJK_RE = re.compile(r"[一-鿿]")
 _PENDING_RESULT_CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
 
 
+def clearPendingResultCache() -> None:
+    """清空待到货同日结果缓存（权限版本变化 / 退出清理时调用）。"""
+    _PENDING_RESULT_CACHE.clear()
+
+
 def validateDateArg(value: str | None, field: str) -> str | None:
     """YYYY-MM-DD 参数校验（格式/日历非法 fail-closed）。"""
     if value is None:
@@ -491,6 +496,33 @@ def _bindingSignature(filters: PendingDeliveryFilters) -> str:
     return "|".join(parts)
 
 
+def _cacheIdentity(ctx: AgentToolContext | None) -> str:
+    """业务结果缓存的**身份指纹**（P0-07 X02）。
+
+    同一过滤参数 + 同日 + 同权限版本，不代表不同身份能看到同一结果
+    （行谓词 ``source=SELF`` / 不同主体授权集）。缓存 key 必须绑定当前执行
+    身份（user_id + username + 角色/组织），禁止跨用户复用结果缓存。
+    """
+    from app.infrastructure.request_scope import currentScope
+
+    scope = currentScope()
+    if scope is not None and scope.scope_kind == "user":
+        return "user:" + json.dumps(
+            {
+                "userId": scope.user_id,
+                "username": scope.username,
+                "roles": sorted(scope.role_codes),
+                "orgs": sorted(scope.organization_ids),
+            },
+            sort_keys=True,
+            ensure_ascii=False,
+        )
+    if scope is not None:
+        return f"scope:{scope.scope_kind}"
+    actor = getattr(ctx, "actor", "") or ""
+    return f"ctx:{actor}"
+
+
 def _pendingCacheKey(
     *,
     datasourceId: int,
@@ -500,12 +532,15 @@ def _pendingCacheKey(
     limit: int,
     today: date,
     policyVersion: int = 0,
+    identity: str = "",
 ) -> str:
     payload = {
         "ds": datasourceId,
         # P0-07 T04：业务结果缓存必须绑定权限版本 —— 撤权后旧版本的结果
         # 不得被复用（历史版本不可重用）。
         "policyVersion": int(policyVersion),
+        # P0-07 X02：同日同筛选但身份改变 ⇒ 不得复用跨用户结果缓存。
+        "identity": identity,
         "months": monthsBack,
         "from": filters.dateFrom,
         "to": filters.dateTo,
@@ -644,6 +679,7 @@ async def _loadPendingDeliveryData(
     filters: PendingDeliveryFilters,
     minOverdueDays: int | None,
     limit: int,
+    identity: str = "",
 ) -> dict[str, Any]:
     """三段查询（汇总/按供应商/明细）+ 同日结果缓存。
 
@@ -673,6 +709,7 @@ async def _loadPendingDeliveryData(
             limit=limit,
             today=today,
             policyVersion=policyVersion,
+            identity=identity,
         )
         if policyVersion is not None
         else None
@@ -813,6 +850,7 @@ async def pendingDeliveryHandler(
         session, adapter, datasourceId=order.datasourceId, monthsBack=monthsBack,
         today=date.today(), filters=filters,
         minOverdueDays=minOverdueDays, limit=limit,
+        identity=_cacheIdentity(ctx),
     )
     return _buildPendingToolResult(
         datasourceId=order.datasourceId,

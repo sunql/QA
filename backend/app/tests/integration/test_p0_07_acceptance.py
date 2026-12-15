@@ -23,6 +23,7 @@ import uuid
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from sqlalchemy import select, text
@@ -60,6 +61,8 @@ from app.services.sensitive_access_gate import (
     revalidateSessionDataAccess,
 )
 from app.domain.exceptions import TableAccessDenied, TableAclUnavailable
+from app.infrastructure.request_scope import RequestScope, resetScope, setScope
+from app.services.ontology_binding_resolver import ResolvedBinding
 from app.tests._pg_support import resolveTestDatabaseUrl
 
 pytestmark = pytest.mark.asyncio
@@ -940,3 +943,166 @@ async def test_t08_no_cache_fallback_reads_authoritative_each_time(
         dbSession, user_id=user.id, datasource_id=ds.id
     )
     assert _TABLE not in denied.tables
+
+
+# ---------------------------------------------------------------------------
+# X01：授权读取中途撤权后旧响应晚到 ⇒ 不能写回可用旧许可
+# ---------------------------------------------------------------------------
+
+
+async def test_x01_stale_read_result_never_becomes_usable_after_revocation(
+    dbSession: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """X01：读取进行中撤权，旧响应晚到；写入的旧许可不得再被命中。"""
+    ds = await _mkDatasource(dbSession)
+    user, role, _ = await _mkUser(dbSession, roleCode=_unique("p007-x01-role"))
+    assert role is not None
+    await _grant(
+        dbSession,
+        ds,
+        subjectType=GrantSubjectType.ROLE.value,
+        subjectId=role.id,
+        tables=[_TABLE],
+    )
+
+    resetPermissionCacheMonitor()
+    service = getDataPermissionService()
+    service.clearCache()
+    realLoad = service._loadEffective
+    staleAccess = await realLoad(
+        dbSession, user_id=user.id, datasource_id=ds.id
+    )
+    assert _TABLE in staleAccess.tables
+
+    started = asyncio.Event()
+    release = asyncio.Event()
+
+    async def slowLoad(session, *, user_id, datasource_id):
+        started.set()
+        await release.wait()
+        return staleAccess
+
+    monkeypatch.setattr(service, "_loadEffective", slowLoad)
+    staleTask = asyncio.create_task(
+        service.resolveEffective(dbSession, user_id=user.id, datasource_id=ds.id)
+    )
+    await started.wait()
+
+    # 读取进行中：撤权提交（版本推进 + 清缓存）。
+    await replaceSubjectTableGrants(
+        dbSession,
+        subjectType=GrantSubjectType.ROLE.value,
+        subjectId=role.id,
+        datasourceId=ds.id,
+        fullAccess=False,
+        tables=[],
+        actor="p007-x01",
+    )
+    await commitGrantWrite(dbSession)
+    release.set()
+    staleResult = await staleTask
+    assert _TABLE in staleResult.tables, "模拟旧响应携带撤权前许可"
+
+    # 晚到的旧响应即使写入了缓存，也不能在版本变化后作为有效许可返回。
+    monkeypatch.setattr(service, "_loadEffective", realLoad)
+    fresh = await service.resolveEffective(
+        dbSession, user_id=user.id, datasource_id=ds.id
+    )
+    assert not fresh.fullAccess and _TABLE not in fresh.tables
+
+
+# ---------------------------------------------------------------------------
+# X02：同日采购筛选不变但身份改变 ⇒ 无跨用户缓存复用
+# ---------------------------------------------------------------------------
+
+
+async def test_x02_same_filter_different_identity_never_reuses_cache(
+    dbSession: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """X02：同筛选同权限版本但身份不同 ⇒ 业务结果缓存必须 miss（不跨用户复用）。"""
+    import app.services.pending_delivery_query as pending
+
+    def _binding(className, sourceTable, columns):
+        return ResolvedBinding(
+            className=className,
+            datasourceId=1,
+            schemaName="THBI",
+            sourceTable=sourceTable,
+            columns=columns,
+        )
+
+    bindings = {
+        pending.ORDER_CLASS_NAME: _binding(
+            pending.ORDER_CLASS_NAME,
+            "DWD_PURCHASE_ORDER_DTL",
+            {
+                "PO_NO": "PO_NO", "PO_LINE_NO": "PO_LINE_NO", "PO_QTY": "PO_QTY",
+                "ORDER_DATE": "ORDER_DATE", "SUPPLIER_CODE": "SUPPLIER_CODE",
+                "PUR_SITE_CODE": "PUR_SITE_CODE", "EXP_RCV_DATE": "EXP_RCV_DATE",
+                "ITEM_CODE": "ITEM_CODE",
+            },
+        ),
+        pending.RECEIPT_CLASS_NAME: _binding(
+            pending.RECEIPT_CLASS_NAME,
+            "DWD_GOODS_RECEIPT_DTL",
+            {"PO_NO": "PO_NO", "PO_LINE_NO": "PO_LINE_NO", "RCV_QTY_STU": "RCV_QTY_STU"},
+        ),
+    }
+    calls = {"count": 0}
+
+    class _CountingAdapter:
+        async def execute_read_only(self, sql: str):
+            calls["count"] += 1
+            if "EXCLUDED_ROWS" in sql:
+                return [{"OPEN_LINES": 0, "OPEN_QTY": 0, "OVERDUE_LINES": 0, "EXCLUDED_ROWS": 0}]
+            return []
+
+    async def _fakeResolve(session, *, className, requiredProperties, datasourceId=1):
+        return bindings[className]
+
+    async def _fakeLoadDs(session, datasourceId):
+        return SimpleNamespace(id=datasourceId, name="THBI", is_active=True)
+
+    async def _fakeNames(session, *, entityType, codes):
+        return {}
+
+    monkeypatch.setattr(pending, "resolveBinding", _fakeResolve)
+    monkeypatch.setattr(pending, "_loadActiveDatasource", _fakeLoadDs)
+    monkeypatch.setattr(pending, "_adapterFor", lambda dsId, ds: _CountingAdapter())
+    monkeypatch.setattr(pending, "loadMdmNames", _fakeNames)
+    pending._PENDING_RESULT_CACHE.clear()
+
+    userA, _, _ = await _mkUser(dbSession)
+    userB, _, _ = await _mkUser(dbSession)
+    scopeA = RequestScope(scope_kind="user", user_id=userA.id, username=userA.username, application="tool")
+    scopeB = RequestScope(scope_kind="user", user_id=userB.id, username=userB.username, application="tool")
+
+    token = setScope(scopeA)
+    try:
+        await pending.pendingDeliveryHandler(
+            dbSession, {"monthsBack": 12}, SimpleNamespace(actor=userA.username)
+        )
+    finally:
+        resetScope(token)
+    afterA = calls["count"]
+
+    token = setScope(scopeB)
+    try:
+        await pending.pendingDeliveryHandler(
+            dbSession, {"monthsBack": 12}, SimpleNamespace(actor=userB.username)
+        )
+    finally:
+        resetScope(token)
+    assert calls["count"] > afterA, "身份变化后不得复用上一用户的结果缓存"
+
+    # 同一身份同日同筛选再次调用 ⇒ 复用缓存（保留既有性能语义）
+    afterB = calls["count"]
+    token = setScope(scopeB)
+    try:
+        await pending.pendingDeliveryHandler(
+            dbSession, {"monthsBack": 12}, SimpleNamespace(actor=userB.username)
+        )
+    finally:
+        resetScope(token)
+    assert calls["count"] == afterB
+    pending._PENDING_RESULT_CACHE.clear()

@@ -1,0 +1,29 @@
+{
+  "normal": {
+    "samplesRequested": 30,
+    "samplesMeasured": 30,
+    "timeouts": 0,
+    "maxMs": 320.52,
+    "p95Ms": 320.23,
+    "meanMs": 315.16,
+    "errors": 0
+  },
+  "lost_notification": {
+    "samplesRequested": 30,
+    "samplesMeasured": 30,
+    "timeouts": 0,
+    "maxMs": 1037.6,
+    "p95Ms": 1034.29,
+    "meanMs": 976.84,
+    "errors": 0
+  },
+  "reconnect": {
+    "samplesRequested": 30,
+    "samplesMeasured": 30,
+    "timeouts": 0,
+    "maxMs": 402.96,
+    "p95Ms": 337.83,
+    "meanMs": 331.86,
+    "errors": 0
+  }
+}

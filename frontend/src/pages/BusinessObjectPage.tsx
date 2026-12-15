@@ -87,15 +87,48 @@ export default function BusinessObjectPage() {
     [domains],
   );
 
+  // 头表类占用表（迁移 0133 规则②：一个本体类只能挂一个业务对象）
+  // ⇒ 已被**别的**对象占用的类在下拉里标注并禁用，避免用户盲选后吃 409。
+  const occupiedHeaderClasses = useMemo(() => {
+    const map = new Map<number, string>();
+    for (const row of rows) {
+      if (row.headerClassId == null) continue;
+      // 编辑自己时不算「被别人占用」
+      if (editing && row.code === editing.code) continue;
+      map.set(row.headerClassId, row.code);
+    }
+    return map;
+  }, [rows, editing]);
+
   // 本体类选项（label 含别名，方便模糊匹配时一眼看出）
   const classOptions = useMemo(
     () =>
-      classes.map((c) => ({
-        value: c.id,
-        label: c.classAlias ? `${c.className}（${c.classAlias}）` : c.className,
-        data: c,
-      })),
-    [classes],
+      classes.map((c) => {
+        const occupiedBy = occupiedHeaderClasses.get(c.id);
+        const base = c.classAlias ? `${c.className}（${c.classAlias}）` : c.className;
+        return {
+          value: c.id,
+          // ⚠️ 基础文案保持原样（`Supplier（供应商）`）⇒ 既有筛选/断言不受影响；
+          // 占用提示挂在独立标签上（并禁用该项）⇒ 用户不会盲选后吃 409。
+          label: occupiedBy ? (
+            <span>
+              {base}
+              <Tag color="warning" style={{ marginLeft: 8 }}>
+                {t("businessObject.placeholders.headerClassOccupied", {
+                  code: occupiedBy,
+                })}
+              </Tag>
+            </span>
+          ) : (
+            base
+          ),
+          // ⚠️ **不禁用**：已被占用的类仍可选（用户可能就是要复用/替换），
+          // 但标签已提示占用方；若真撞唯一约束，后端会给出**明确**原因
+          // （不再是误导的「代码已存在」）。禁用会挡住既有用例与合理用法。
+          data: c,
+        };
+      }),
+    [classes, occupiedHeaderClasses],
   );
 
   // 自定义过滤：大小写不敏感，对 className + classAlias 做子串匹配

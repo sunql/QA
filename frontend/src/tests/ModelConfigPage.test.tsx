@@ -270,3 +270,52 @@ describe("ModelConfigPage 能力类型维度", () => {
     expect(api.createModel.mock.calls[0][0].capabilityType).toBe("embedding");
   });
 });
+
+// ── 弹窗布局（Temperature 溢出 / 复选框竖排）────────────────────────────
+describe("ModelConfigPage 弹窗布局", () => {
+  beforeEach(() => {
+    api.listModels.mockReset();
+    api.listModels.mockResolvedValue([mockModel]);
+  });
+
+  const openModal = async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await waitFor(() => expect(screen.getByText("deepseek-chat")).toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: /新增模型/ }));
+    const content = (await screen.findByRole("dialog")) as HTMLElement;
+    return { user, content };
+  };
+
+  it("弹窗内容区可滚动（长表单不撑出窗口）", async () => {
+    const { content } = await openModal();
+    const scrollable = content.querySelector(".ant-modal-body") as HTMLElement;
+    expect(scrollable).toBeTruthy();
+    const overflowY = scrollable.style.overflowY || getComputedStyle(scrollable).overflowY;
+    expect(overflowY).toBe("auto");
+  });
+
+  it("数字参数用栅格布局（Row/Col），不会横向溢出", async () => {
+    const { content } = await openModal();
+    const rows = content.querySelectorAll(".ant-row");
+    expect(rows.length).toBeGreaterThanOrEqual(2);
+    // 栅格内每个输入占一列（Col），不是固定 140px 的 Space flex
+    const cols = content.querySelectorAll(".ant-row .ant-col");
+    expect(cols.length).toBeGreaterThanOrEqual(6);
+  });
+
+  it("「关闭推理模型思维链」是复选框自身文案（横向排列，不被挤成竖排）", async () => {
+    const { content } = await openModal();
+    const checkbox = content.querySelector(
+      ".ant-checkbox-wrapper",
+    ) as HTMLElement;
+    expect(checkbox).toBeTruthy();
+    // 文案在 checkbox 自身内部（不是 Form.Item 的 label）⇒ 宽度不足也不会逐字竖排
+    expect(checkbox.textContent ?? "").toContain("关闭推理模型思维链");
+    // 输入框仍在同一弹窗内
+    const temperature = content.querySelector(
+      "#temperature",
+    ) as HTMLElement;
+    expect(temperature).toBeTruthy();
+  });
+});

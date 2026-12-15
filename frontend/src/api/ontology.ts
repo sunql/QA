@@ -31,11 +31,30 @@ const BASE = "/ontology";
 
 // ===== Class =====
 
+/**
+ * 同一参数的**在途请求单飞**（single-flight）。
+ *
+ * 为什么：本体页上多个组件（父列表 / ClassTab / 对象工作台）会在同一时刻要
+ * 「活类列表」⇒ 并发打出**完全相同**的 GET /ontology/classes?includeExpired=false
+ * ⇒ 命中后端 30 次/分钟的 IP 限额 ⇒ 前端报「请求过于频繁」。
+ * 这里把并发的同参请求合并成一次 ⇒ 后端只看到一个请求。
+ */
+const _listClassesInflight = new Map<boolean, Promise<OntologyClass[]>>();
+
 export async function listClasses(options?: { includeExpired?: boolean }): Promise<OntologyClass[]> {
-  const res = await httpClient.get<OntologyClass[]>(`${BASE}/classes`, {
-    params: { includeExpired: options?.includeExpired ?? false },
-  });
-  return res.data;
+  const includeExpired = options?.includeExpired ?? false;
+  const inflight = _listClassesInflight.get(includeExpired);
+  if (inflight) return inflight;
+  const request = httpClient
+    .get<OntologyClass[]>(`${BASE}/classes`, {
+      params: { includeExpired },
+    })
+    .then((res) => res.data)
+    .finally(() => {
+      _listClassesInflight.delete(includeExpired);
+    });
+  _listClassesInflight.set(includeExpired, request);
+  return request;
 }
 
 export async function listClassVersions(className: string): Promise<OntologyClass[]> {

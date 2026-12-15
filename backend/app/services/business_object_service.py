@@ -34,6 +34,9 @@ from app.domain.schemas import (
 from app.services.business_object_registry import businessObjectRegistry
 from app.services.messages_zh import (
     MSG_BUSINESS_OBJECT_CODE_EXISTS,
+    MSG_BUSINESS_OBJECT_DOMAIN_NOT_FOUND,
+    MSG_BUSINESS_OBJECT_HEADER_CLASS_NOT_FOUND,
+    MSG_BUSINESS_OBJECT_HEADER_CLASS_OCCUPIED,
     MSG_BUSINESS_OBJECT_DOMAIN_CONFLICT,
     MSG_BUSINESS_OBJECT_IN_USE,
     MSG_BUSINESS_OBJECT_NOT_FOUND,
@@ -92,6 +95,48 @@ class BusinessObjectService:
         if class_name != graph_label:
             raise BusinessObjectGraphLabelMismatchError(code, graph_label, class_name)
 
+    async def _translateIntegrityError(
+        self,
+        session: AsyncSession,
+        exc: IntegrityError,
+        dto: BusinessObjectCreate,
+    ) -> ConflictError:
+        """把 IntegrityError 翻译成**真实原因**（不一律说「代码已存在」）。
+
+        迁移 0133 的「规则②」= ``uq_business_object_header_class``（一个本体类只能挂
+        一个业务对象）⇒ 新建时选了已被占用的头表类就会撞它。此前统一报「代码已存在」
+        ⇒ 用户新建**任意**代码都被告知「已存在」（本次线上反馈的根因）。
+        """
+        constraint = _integrityConstraintName(exc)
+        if constraint == "uq_business_object_header_class":
+            owner = (
+                await session.execute(
+                    select(BusinessObject.code).where(
+                        BusinessObject.header_class_id == dto.header_class_id
+                    )
+                )
+            ).scalar_one_or_none()
+            return ConflictError(
+                MSG_BUSINESS_OBJECT_HEADER_CLASS_OCCUPIED.format(
+                    header_class_id=dto.header_class_id,
+                    owner_code=owner or "?",
+                )
+            )
+        if constraint == "fk_business_object_primary_domain":
+            return ConflictError(
+                MSG_BUSINESS_OBJECT_DOMAIN_NOT_FOUND.format(
+                    domain=dto.primary_domain_id
+                )
+            )
+        if constraint == "business_object_header_class_id_fkey":
+            return ConflictError(
+                MSG_BUSINESS_OBJECT_HEADER_CLASS_NOT_FOUND.format(
+                    header_class_id=dto.header_class_id
+                )
+            )
+        # 其余（PK 冲突等）⇒ 维持既有文案
+        return ConflictError(MSG_BUSINESS_OBJECT_CODE_EXISTS.format(code=dto.code))
+
     async def createObject(
         self,
         session: AsyncSession,
@@ -127,9 +172,7 @@ class BusinessObjectService:
             await session.commit()
         except IntegrityError as exc:
             await session.rollback()
-            raise ConflictError(
-                MSG_BUSINESS_OBJECT_CODE_EXISTS.format(code=dto.code)
-            ) from exc
+            raise await self._translateIntegrityError(session, exc, dto) from exc
         await session.refresh(obj)
         # 5) 附域落库（主域在列上；与主域互斥已过守卫）
         if dto.attached_domain_ids:
@@ -300,3 +343,36 @@ class BusinessObjectService:
         await session.delete(row)
         await session.commit()
         await businessObjectRegistry.reloadOne(session, code)
+
+
+def _integrityConstraintName(exc: IntegrityError) -> str | None:
+    """从 IntegrityError 里取出触发它的约束名（PG 的 constraint name）。
+
+    asyncpg 的原始异常（UniqueViolationError / ForeignKeyViolationError）带
+    ``constraint_name``；SQLAlchemy 的包装层不直接暴露 ⇒ 逐层取。
+    """
+    seen: list[object] = []
+    current: object | None = exc
+    for _ in range(5):
+        if current is None or current in seen:
+            break
+        seen.append(current)
+        name = getattr(current, "constraint_name", None)
+        if name:
+            return str(name)
+        current = (
+            getattr(current, "orig", None)
+            or getattr(current, "__cause__", None)
+            or getattr(current, "pgcode", None)
+            and getattr(current, "args", None)
+            and current.args[0]
+        ) or None
+    # 兜底：从 PG 的报错文本里找约束名
+    text = " ".join(str(arg) for arg in getattr(exc, "args", ()) or ())
+    marker = 'violates unique constraint "'
+    if marker in text:
+        return text.split(marker, 1)[1].split('"', 1)[0]
+    marker = 'violates foreign key constraint "'
+    if marker in text:
+        return text.split(marker, 1)[1].split('"', 1)[0]
+    return None

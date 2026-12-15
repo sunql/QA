@@ -198,3 +198,36 @@ async def test_delete_returns_204(
     assert resp.status_code == 204
     resp = await client.get("/api/v1/business-objects/XTEST2")
     assert resp.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_create_with_occupied_header_class_reports_the_real_reason(
+    client: AsyncClient,
+) -> None:
+    """头表类已被别的业务对象占用 ⇒ 409，但**必须说真话**。
+
+    背景：`business_object.header_class_id` 上有唯一索引 `uq_business_object_header_class`
+    （迁移 0133 的「规则②」：一个本体类只能挂一个业务对象）。此前该冲突被
+    IntegrityError 的统一 catch 报成「业务对象代码已存在」⇒ 用户新建**任意**代码
+    都被告知「已存在」（本次线上反馈的根因之一）。
+    """
+    rows = (await client.get("/api/v1/business-objects")).json()
+    occupied = next(
+        r for r in rows if r.get("headerClassId") is not None
+    )
+    resp = await client.post(
+        "/api/v1/business-objects",
+        json={
+            "code": "NEWOBJ_X",
+            "name": "新对象",
+            "header_class_id": occupied["headerClassId"],
+            "graph_label": occupied["graphLabel"],
+            "primary_domain_id": "PROCUREMENT",
+        },
+    )
+    assert resp.status_code == 409
+    message = resp.json()["error"]
+    assert "已存在" not in message or "占用" in message, (
+        f"占用冲突必须说真话，实际文案：{message}"
+    )
+    assert "占用" in message, f"实际文案：{message}"

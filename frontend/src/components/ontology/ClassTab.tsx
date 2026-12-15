@@ -250,7 +250,17 @@ export default function ClassTab({
       setLoading(false);
     }
   }, [includeExpired]);
+  // 挂载/手动刷新：**只拉自己那份**列表。
+  // ⚠️ 此前挂载时就 `Promise.all([loadDisplayed(), refreshClasses()])` ⇒ 自己与父
+  // **并发打同一端点**（listClasses 默认带 includeExpired=false ⇒ 两条 URL 完全相同）
+  // ⇒ 本地 30 次/分钟的 IP 限额下立刻 429「请求过于频繁」。
+  // 父列表只在**写操作成功后**才需要刷新（那时父的活类列表确实变了）。
   const load = useCallback(async () => {
+    await loadDisplayed();
+  }, [loadDisplayed]);
+
+  // 写操作（建/改/删/恢复）成功后：自身列表 + 父的活类列表一起刷
+  const loadAndRefreshParent = useCallback(async () => {
     await Promise.all([loadDisplayed(), refreshClasses()]);
   }, [loadDisplayed, refreshClasses]);
 
@@ -326,7 +336,7 @@ export default function ClassTab({
     try {
       await deleteClass(id);
       void message.success(t("toast.deleted"));
-      void load();
+      void loadAndRefreshParent();
     } catch {
       // 错误已由拦截器提示
     }
@@ -337,7 +347,7 @@ export default function ClassTab({
     try {
       await restoreClass(id);
       void message.success(t("forms.ontology.restored"));
-      void load();
+      void loadAndRefreshParent();
     } catch {
       // 错误已由拦截器提示
     } finally {
@@ -368,7 +378,7 @@ export default function ClassTab({
         void message.success(t("toast.created"));
       }
       setModalOpen(false);
-      void load();
+      void loadAndRefreshParent();
     } catch (err) {
       if (err instanceof Error && err.message.includes(t("forms.required"))) return;
       // 其他错误已由拦截器提示

@@ -8,6 +8,8 @@ import {
   InputNumber,
   Select,
   Checkbox,
+  Row,
+  Col,
   Space,
   Tag,
   Popconfirm,
@@ -296,6 +298,7 @@ export default function ModelConfigPage() {
         onCancel={handleCancel}
         width={560}
         destroyOnHidden
+        styles={{ body: { maxHeight: "70vh", overflowY: "auto" } }}
       >
         <Form form={form} layout="vertical" initialValues={EMPTY_FORM}>
           <Form.Item
@@ -334,35 +337,50 @@ export default function ModelConfigPage() {
           >
             <Input.Password placeholder={t("forms.modelConfig.placeholders.apiKey")} autoComplete="new-password" />
           </Form.Item>
-          <Space style={{ display: "flex" }} size="middle">
-            <Form.Item name="costPer1KInput" label={t("forms.modelConfig.labels.costPer1KInput")}>
-              <InputNumber min={0} step={0.0001} style={{ width: 140 }} />
-            </Form.Item>
-            <Form.Item name="costPer1KOutput" label={t("forms.modelConfig.labels.costPer1KOutput")}>
-              <InputNumber min={0} step={0.0001} style={{ width: 140 }} />
-            </Form.Item>
-          </Space>
-          <Space style={{ display: "flex" }} size="middle">
-            <Form.Item name="maxInputTokens" label={t("forms.modelConfig.labels.maxInputTokens")}>
-              <InputNumber min={1} step={512} style={{ width: 140 }} />
-            </Form.Item>
-            <Form.Item name="weight" label={t("forms.modelConfig.labels.weight")}>
-              <InputNumber min={0} step={1} style={{ width: 140 }} />
-            </Form.Item>
-            <Form.Item name="costThreshold" label={t("forms.modelConfig.labels.costThreshold")}>
-              <InputNumber min={0} step={0.1} style={{ width: 140 }} />
-            </Form.Item>
-            <Form.Item
-              name="disableThinking"
-              valuePropName="checked"
-              label={t("forms.modelConfig.labels.disableThinking")}
-            >
-              <Checkbox />
-            </Form.Item>
-            <Form.Item name="temperature" label={t("forms.modelConfig.labels.temperature")}>
-              <InputNumber min={0} max={2} step={0.1} style={{ width: 140 }} />
-            </Form.Item>
-          </Space>
+          {/* 数字参数走**栅格**（Row/Col）而不是 Space flex：
+              Space 里并排 4 个 140px 输入 + 长文案复选框会超出弹窗宽度
+              ⇒ Temperature 溢出窗口、复选框文案被压成竖排。栅格按比例换行。 */}
+          <Row gutter={12}>
+            <Col span={12}>
+              <Form.Item name="costPer1KInput" label={t("forms.modelConfig.labels.costPer1KInput")}>
+                <InputNumber min={0} step={0.0001} style={{ width: "100%" }} />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item name="costPer1KOutput" label={t("forms.modelConfig.labels.costPer1KOutput")}>
+                <InputNumber min={0} step={0.0001} style={{ width: "100%" }} />
+              </Form.Item>
+            </Col>
+          </Row>
+          <Row gutter={12}>
+            <Col span={12}>
+              <Form.Item name="maxInputTokens" label={t("forms.modelConfig.labels.maxInputTokens")}>
+                <InputNumber min={1} step={512} style={{ width: "100%" }} />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item name="weight" label={t("forms.modelConfig.labels.weight")}>
+                <InputNumber min={0} step={1} style={{ width: "100%" }} />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item name="costThreshold" label={t("forms.modelConfig.labels.costThreshold")}>
+                <InputNumber min={0} step={0.1} style={{ width: "100%" }} />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item name="temperature" label={t("forms.modelConfig.labels.temperature")}>
+                <InputNumber min={0} max={2} step={0.1} style={{ width: "100%" }} />
+              </Form.Item>
+            </Col>
+          </Row>
+          {/* 复选框**独占一行**：文案是 checkbox 自身文本（不是 Form.Item 的 label）
+              ⇒ 宽度不足时也不会逐字竖排。 */}
+          <Form.Item name="disableThinking" valuePropName="checked" noStyle>
+            <Checkbox style={{ whiteSpace: "normal" }}>
+              {t("forms.modelConfig.labels.disableThinking")}
+            </Checkbox>
+          </Form.Item>
         </Form>
       </Modal>
     </div>

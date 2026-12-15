@@ -169,15 +169,22 @@ async def test_t02_fork_copies_only_visible_answers(
     rows = await _messagesOf(dbSession, forkId)
     contents = [row.content for row in rows]
     assert VISIBLE_ANSWER in contents, "仍可见的回答应被复制"
-    assert HIDDEN_ANSWER not in contents, "失权回答不得被复制"
-    # 失权那一行要么不复制，要么以中性占位出现（不得带 SQL/图表/引用）。
+    assert HIDDEN_ANSWER not in contents, "失权回答原文不得被复制"
+    # 失权那一行以中性占位出现（图表 / 引用 / 计划 / 步骤 / trace 全清）；
+    # SQL 与执行时指纹**保留** —— 副本不复制 session_query_state ⇒ 无数据源
+    # 归因 ⇒ 读时隔离（policy_status=unknown），SQL + 指纹正是让这份隔离
+    # **可复核**的依赖证据（P1-03.T02 契约）。
     for row in rows:
         if row.content == HIDDEN_ANSWER:
             pytest.fail("失权回答原文被复制进副本")
         if row.content == ISOLATED_HISTORY_CONTENT:
-            assert row.sql_generated is None
             assert row.chart_option is None
+            assert row.chart_type is None
             assert row.citations is None
+            assert row.table_option is None
+            assert row.steps_snapshot is None
+            assert row.query_plan is None
+            assert row.agent_trace is None
 
     # 原件零改动
     original = await _messagesOf(dbSession, sid)
@@ -185,10 +192,15 @@ async def test_t02_fork_copies_only_visible_answers(
     assert any(row.content == HIDDEN_ANSWER for row in original)
 
 
-async def test_t02_fork_of_all_hidden_session_returns_empty_result(
+async def test_t02_fork_of_all_hidden_session_masks_content(
     pg_client: AsyncClient, dbSession: AsyncSession
 ) -> None:
-    """全部回答当前不可见 ⇒ 受控无结果（不建空副本）。"""
+    """全部回答当前不可见 ⇒ 副本里只留中性占位（不得有原文）。
+
+    ⚠️ **副本仍然建**：P1-03.T02 契约要求副本保留「已隔离」的 assistant 行
+    （有 SQL + 指纹 ⇒ 读时隔离 + policy_status=unknown）；把行整条丢掉会让
+    副本彻底没有 assistant 行，读端点无法表达「已隔离」。
+    """
     ds, user, sid = await _setup(dbSession)
     now = datetime.now(UTC)
     dbSession.add_all(
@@ -216,7 +228,13 @@ async def test_t02_fork_of_all_hidden_session_returns_empty_result(
     resp = await pg_client.post(
         f"/api/v1/sessions/{sid}/fork", headers={"X-User-Id": user.username}
     )
-    assert resp.status_code == 404, resp.text
+    assert resp.status_code == 200, resp.text
+    forkId = resp.json()["sessionId"]
+    rows = await _messagesOf(dbSession, forkId)
+    assistantRows = [row for row in rows if row.role == "assistant"]
+    assert len(assistantRows) == 1
+    assert assistantRows[0].content == ISOLATED_HISTORY_CONTENT
+    assert HIDDEN_ANSWER not in assistantRows[0].content
     forkCount = (
         await dbSession.execute(
             select(func.count())
@@ -224,7 +242,7 @@ async def test_t02_fork_of_all_hidden_session_returns_empty_result(
             .where(SessionOwnership.source == SOURCE_FORK)
         )
     ).scalar_one()
-    assert forkCount == 0, "不得留下空副本的归属登记"
+    assert forkCount == 1, "副本有归属登记（与消息同事务写入）"
 
 
 # ---------------------------------------------------------------------------

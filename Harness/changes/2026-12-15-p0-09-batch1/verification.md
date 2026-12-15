@@ -56,6 +56,19 @@ uv run pytest -q -p no:randomly \
 | X02 PDF 生成后撤权 | **新增** 同 J05 | PASS |
 | X03 副本生成后再撤权 | `test_t02_fork_copies_only_visible_answers`（副本继承 `policy_fingerprint`）+ P0-08 C05 读时复核 | PASS |
 
+### 2.1b CI 首跑失败与契约修正（诚实记录）
+
+#202 首跑 CI：`Backend / integration shard 1` 红 ——
+`test_p103_t02_legacy_baseline.py::test_forked_copy_inherits_execution_snapshot`
+（`NoResultFound`）：本包初版的 fork 过滤把不可见 assistant 行**整行丢弃**，
+与 **P1-03.T02（已并入 main）**「副本保留 assistant 行 + 继承执行时指纹」的契约冲突。
+
+修正（不改 P1-03 契约、不放宽安全）：
+不可见行**仍复制**，正文写中性占位、清空图表/引用/计划/步骤/trace，**保留 SQL +
+执行时指纹**作为可复核的依赖证据；「全部不可见」不再返回 404。
+修正后复跑：`test_p0_09_batch1_recheck.py` + `test_p103_t02_legacy_baseline.py` +
+`test_p0_09_t03_public_example.py` ⇒ **32 passed**（exit 0）。
+
 ### 2.2 本批新增节点（5 条）
 
 - `test_t02_fork_copies_only_visible_answers`

@@ -44,3 +44,26 @@
 - 本批**不**实现「治理角色与普通管理员分开」（仓库 RBAC 仅 `admin`）—— 见
   `summary.md` 待决 1。
 - 本批**不**修改 `.github/ci-core-test-set.json`（仅 P0-06 维护）。
+
+
+---
+
+## 5. 与 P1-03.T02 的契约对齐（合并期发现并修正）
+
+CI 在 #202 上跑出 `test_p103_t02_legacy_baseline.py::test_forked_copy_inherits_execution_snapshot`
+失败（`NoResultFound`）—— 本包的 fork 过滤与 **P1-03（已并入 main）** 的契约冲突：
+
+| 契约 | 要求 |
+|---|---|
+| P1-03.T02 | fork 副本**保留** assistant 行，继承执行时指纹；副本不复制 `session_query_state` ⇒ 读时无数据源归因 ⇒ 隔离 + `policy_status=unknown` |
+| 本包初版 | 不可见的 assistant 行**整行不复制** ⇒ 副本里没有 assistant 行 ⇒ 读端点无法表达「已隔离」，且丢掉了依赖证据 |
+
+**修正后的口径**（两条契约同时满足）：
+
+- 不可见的 assistant 行**仍被复制**，但正文写中性占位 `ISOLATED_HISTORY_CONTENT`；
+- **清空**图表 / 明细表 / 引用 / 计划 / 步骤快照 / 执行轨迹（不泄露图表与旧摘要）；
+- **保留** `sql_generated` 与执行时指纹（`policy_fingerprint` / `policy_version` /
+  `policy_assets`）—— 它们是让「已隔离」**可复核**的依赖证据，也是 P1-03 用例
+  断言的对象；
+- 「全部回答当前不可见」**不再**返回 404（副本仍建，只是全部为占位）—— 与 P1-03
+  契约一致；404 只保留给「源会话没有消息」的既有口径。

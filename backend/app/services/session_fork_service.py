@@ -19,11 +19,16 @@
 
 P0-09 T02/V1.2 的两条硬约束（本模块负责）：
 
-1. **复制前逐条过滤可见性**（``copyVisibleOnly``）：源会话里当前**不可见**的
-   assistant 行（失权 / 收窄 / 文档失权）**不复制** —— 复制是把内容交付给
-   用户的一道口子，与 `/messages`、PDF 导出必须**同一份可见集合**。
-   不可见的行按 ``isolateUnverifiableHistory`` 的中性占位写入副本
-   （正文占位 + SQL/图/引用/计划/步骤/trace 全清），与页面所见一致。
+1. **复制前逐条过滤可见性**：源会话里当前**不可见**的 assistant 行（失权 /
+   收窄 / 文档失权）**不得以原文进入副本** —— 复制是把内容交付给用户的一道口子，
+   与 `/messages`、PDF 导出必须**同一份可见集合**。不可见的行写成
+   ``ISOLATED_HISTORY_CONTENT`` 中性占位，并清空**图表 / 明细表 / 引用 / 计划 /
+   步骤快照 / 执行轨迹**（不泄露图表与旧摘要）。
+   ⚠️ **但保留** ``sql_generated`` 与执行时指纹：副本不复制
+   ``session_query_state`` ⇒ 无数据源归因 ⇒ 副本里的数据回答在**读时**就被
+   隔离（``policy_status=unknown``），而 SQL + 指纹正是让这份隔离**可复核**的
+   依赖证据（P1-03.T02 契约：``test_forked_copy_inherits_execution_snapshot``）。
+   ⇒ 丢弃该行会让副本彻底没有 assistant 行（读端点无法表达「已隔离」）。
 2. **副本写入与归属登记同一事务**（P0-09 T03 / X01）：此前先 commit 消息行、
    再用独立短会话登记归属 ⇒ 登记失败时**消息已落库**（孤立副本残留）。
    现在两条写放进调用方事务，失败整体回滚。
@@ -89,21 +94,11 @@ async def forkSessionCopy(
     hiddenIds = await _hiddenAssistantIds(
         session, sourceSessionId, user=user, rows=sourceRows
     )
-    copyableRows = [
-        row for row in sourceRows if not (row.role == "assistant" and row.id in hiddenIds)
-    ]
-    if not copyableRows:
-        # 全部消息当前不可见 ⇒ 受控无结果（不复制任何内容，也不建空副本）。
-        return {
-            "sessionId": None,
-            "sourceSessionId": sourceSessionId,
-            "copiedMessages": 0,
-        }
 
     forkSessionId = f"fork-{uuid.uuid4().hex[:24]}"
     now = datetime.now(UTC)
-    for row in copyableRows:
-        hidden = row.id in hiddenIds
+    for row in sourceRows:
+        hidden = row.role == "assistant" and row.id in hiddenIds
         session.add(
             SessionMessage(
                 session_id=forkSessionId,
@@ -115,8 +110,9 @@ async def forkSessionCopy(
                     else row.content
                 ),
                 question=row.question,
-                # 不可见的回答不带 SQL / 图 / 表 / 引用 / 计划 / 步骤 / trace。
-                sql_generated=None if hidden else row.sql_generated,
+                # 不可见的回答**保留 SQL**（依赖证据，见下），但清空图 / 表 /
+                # 引用 / 计划 / 步骤 / trace（不泄露图表与旧摘要，X03）。
+                sql_generated=row.sql_generated,
                 channel=row.channel,
                 citations=None if hidden else row.citations,
                 user_id=ownerUserId,
@@ -155,7 +151,7 @@ async def forkSessionCopy(
     return {
         "sessionId": forkSessionId,
         "sourceSessionId": sourceSessionId,
-        "copiedMessages": len(copyableRows),
+        "copiedMessages": len(sourceRows),
     }
 
 

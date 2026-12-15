@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { ConfigProvider } from "antd";
 import zhCN from "antd/locale/zh_CN";
 import { I18nextProvider } from "react-i18next";
@@ -430,5 +431,21 @@ describe("业务对象卡片视图", () => {
     expect(zhDict.businessObject.view.card).toBe("卡片");
     expect(enDict.businessObject.view.list).toBe("List");
     expect(enDict.businessObject.view.card).toBe("Cards");
+  });
+});
+
+// ── 建模向导入口（2026-12-15 本地反馈：入口要出现在业务对象主页）──────────
+describe("业务对象主页的建模向导入口", () => {
+  it("提供「新建对象并建模」按钮并能打开向导", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <BusinessObjectPage />
+      </MemoryRouter>,
+    );
+    const entry = await screen.findByRole("button", { name: /新建对象并建模/ });
+    expect(entry).toBeInTheDocument();
+    await user.click(entry);
+    await waitFor(() => expect(document.querySelector(".ant-modal")).toBeTruthy());
   });
 });

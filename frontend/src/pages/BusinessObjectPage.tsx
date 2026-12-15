@@ -16,6 +16,7 @@ import {
   Tooltip,
 } from "antd";
 import { useTranslation } from "react-i18next";
+import ObjectModelingWizard from "./object-workbench/ObjectModelingWizard";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import type { TablePaginationConfig } from "antd";
 import { useTablePagination } from "../utils/useTablePagination";
@@ -44,6 +45,8 @@ export default function BusinessObjectPage() {
   const [rows, setRows] = useState<BusinessObject[]>([]);
   const [loading, setLoading] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
+  // 建模向导入口（2026-12-15 本地反馈：入口应出现在业务对象主页上）
+  const [wizardOpen, setWizardOpen] = useState(false);
   const [editing, setEditing] = useState<BusinessObject | null>(null);
   const [classes, setClasses] = useState<OntologyClass[]>([]);
   const [domains, setDomains] = useState<DataDomain[]>([]);
@@ -382,6 +385,9 @@ export default function BusinessObjectPage() {
         <Button type="primary" onClick={onCreate}>
           {t("businessObject.newButton")}
         </Button>
+        <Button onClick={() => setWizardOpen(true)}>
+          {t("objectWorkbench.list.newModeling")}
+        </Button>
         <Segmented
           value={view}
           options={[
@@ -651,6 +657,16 @@ export default function BusinessObjectPage() {
           </Form.Item>
         </Form>
       </Modal>
+
+      {/* 建模向导入口：与工作台落地页同一个向导（它自己建类 + 字段 + 对象） */}
+      <ObjectModelingWizard
+        open={wizardOpen}
+        onClose={() => setWizardOpen(false)}
+        onCreated={(created) => {
+          setWizardOpen(false);
+          navigate(`/business-objects/${encodeURIComponent(created)}`);
+        }}
+      />
     </div>
   );
 }

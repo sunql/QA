@@ -31,6 +31,13 @@ from app.services.document_parser import (
     TextBlock,
     _renderTableAsMarkdown,
 )
+from app.services.excel_cell_semantics import (
+    FORMULA_SUPPORT_OOXML,
+    FORMULA_SUPPORT_UNAVAILABLE,
+    SheetFormulaSet,
+    collectFormulaSets,
+    overlayMissingCacheFormulas,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -302,6 +309,8 @@ def _sheetBlocks(
     visible: bool,
     printArea: str | None,
     paragraphStart: int,
+    formulaCells: list[dict] | None = None,
+    formulaSupport: str = FORMULA_SUPPORT_UNAVAILABLE,
 ) -> tuple[list[TextBlock], int]:
     """一张 sheet → 1 个 table 块 + 每行 1 个 table_row 块。
 
@@ -311,6 +320,11 @@ def _sheetBlocks(
 
     ``table_data.rowsExpanded=True`` 是给 Worker 的信号：行级化已经由适配器
     完成（行块带 ``cellRange``），``expandTableRows`` 不得二次展开。
+
+    ``table_data.formulaCells``（P0-04.T04）：本表的**公式原式 + 缓存值状态**
+    清单（每格带 ``row``/``col`` ⇒ 表头展开不改变原始定位）。
+    ``table_data.formulaSupport``：``OOXML``（.xlsx 可读原式）/ ``UNAVAILABLE``
+    （.xls BIFF8 读不到原式 —— 明确标注，不冒充「无公式」）。
     """
     if not rows:
         return [], paragraphStart
@@ -342,6 +356,8 @@ def _sheetBlocks(
                 "mergedRegions": mergedRegions,
                 "truncated": truncated,
                 "rowsExpanded": True,
+                "formulaCells": list(formulaCells or []),
+                "formulaSupport": formulaSupport,
             },
             locator=_excelLocator(
                 sheetName,
@@ -385,8 +401,20 @@ def _sheetBlocks(
     return blocks, paragraphNo
 
 
-def _blocksFromOpenpyxlWorkbook(wb: object) -> list[TextBlock]:
-    """已加载的 openpyxl workbook → 行级化块（每 sheet 一段）。"""
+def _blocksFromOpenpyxlWorkbook(
+    wb: object, formulaSets: tuple[SheetFormulaSet, ...] = ()
+) -> list[TextBlock]:
+    """已加载的 openpyxl workbook → 行级化块（每 sheet 一段）。
+
+    ``formulaSets``（P0-04.T04）：来自 OOXML 直读的公式语义。openpyxl 的
+    ``data_only=True`` **读不到公式原式**，且「公式无缓存」时该格读回
+    ``None`` —— 与空单元格无法区分。故用 raw 扫描的结果补齐：
+
+    - 有原式、缓存缺失 ⇒ 网格里放**原式文本**（不推算为零）；
+    - 有原式、缓存存在 ⇒ 保留 openpyxl 读到的缓存值（既有口径不动）；
+    - ``table_data.formulaCells`` 逐格记录原式 / 缓存值 / 缓存状态。
+    """
+    formulasBySheet = {item.sheet: item.cells for item in formulaSets}
     blocks: list[TextBlock] = []
     paragraphNo = 1
     for ws in wb.worksheets:  # type: ignore[attr-defined]
@@ -395,6 +423,9 @@ def _blocksFromOpenpyxlWorkbook(wb: object) -> list[TextBlock]:
             for colIdx, value in enumerate(row, start=1):
                 if value is not None:
                     cellValues[(rowIdx, colIdx)] = value
+
+        sheetFormulas = formulasBySheet.get(ws.title, ())
+        cellValues = overlayMissingCacheFormulas(cellValues, sheetFormulas)
 
         mergedRegions: list[dict] = []
         for mergedRange in ws.merged_cells.ranges:
@@ -423,6 +454,8 @@ def _blocksFromOpenpyxlWorkbook(wb: object) -> list[TextBlock]:
             visible=ws.sheet_state == "visible",
             printArea=_normalizePrintArea(ws.print_area),
             paragraphStart=paragraphNo,
+            formulaCells=[cell.toDict() for cell in sheetFormulas],
+            formulaSupport=FORMULA_SUPPORT_OOXML,
         )
         blocks.extend(sheetBlocks)
     return blocks
@@ -433,6 +466,9 @@ def _parseXlsx(content: bytes) -> list[TextBlock]:
 
     读取策略：
     - ``data_only=True``：公式 cell 取**缓存的计算结果**而非公式字符串。
+    - **公式原式另路读取**（P0-04.T04）：OOXML 直读（``excel_cell_semantics``）
+      拿 ``<f>`` 原式与 ``<v>`` 缓存值，**分存**进 ``table_data.formulaCells``；
+      「有原式、缓存缺失」的格子在网格里显示**原式**（绝不推算成零）。
     - **不用** ``read_only=True``：只读工作表不暴露 ``merged_cells`` /
       ``print_area``（实测 ``ReadOnlyWorksheet`` 无该属性），而这两项正是
       V0.2「原生网格」地基要求的字段。
@@ -450,7 +486,7 @@ def _parseXlsx(content: bytes) -> list[TextBlock]:
 
         wb = load_workbook(io.BytesIO(content), data_only=True)
         try:
-            return _blocksFromOpenpyxlWorkbook(wb)
+            return _blocksFromOpenpyxlWorkbook(wb, collectFormulaSets(content))
         finally:
             wb.close()
     except Exception as primaryError:
@@ -561,6 +597,10 @@ def _parseXls(content: bytes) -> list[TextBlock]:
             visible=getattr(sheet, "visibility", 0) == 0,
             printArea=None,  # xlrd 2.x 不暴露打印区域
             paragraphStart=paragraphNo,
+            # BIFF8 的公式原式 xlrd 2.x 读不到 ⇒ 明确标 UNAVAILABLE，
+            # 不冒充「这张表没有公式」（P0-04.T04 / T05）。
+            formulaCells=[],
+            formulaSupport=FORMULA_SUPPORT_UNAVAILABLE,
         )
         blocks.extend(sheetBlocks)
     return blocks
@@ -577,11 +617,11 @@ def _parseXlsxRawFallback(content: bytes) -> list[TextBlock]:
     "修复"过的 xlsx —— styles.xml 合法但 openpyxl 内部样式解析器对
     其内容校验失败，抛 ``could not read stylesheet from None``。
 
-    本路径只取 cell 值（绕过样式系统），保证数据完整提取。公式 cell
-    取公式字符串而非计算结果 —— openpyxl 路径拿的是 ``data_only=True``
-    缓存值，本路径拿不到。raw XML 不解析 ``mergeCells`` / sheet 可见性，
-    故 ``mergedRegions`` 恒空、``visible`` 恒 True（该降级路径是异常兜底，
-    不冒充精确元数据）。
+    本路径只取 cell 值（绕过样式系统），保证数据完整提取。公式 cell 的
+    **原式与缓存值**由 ``excel_cell_semantics`` 直读 OOXML 补齐（P0-04.T04）：
+    有原式、缓存缺失 ⇒ 网格里显示原式（不推算为零）。raw XML 不解析
+    ``mergeCells`` / sheet 可见性，故 ``mergedRegions`` 恒空、``visible`` 恒
+    True（该降级路径是异常兜底，不冒充精确元数据）。
     """
     import io
     import zipfile
@@ -591,6 +631,9 @@ def _parseXlsxRawFallback(content: bytes) -> list[TextBlock]:
     REL_NS = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
 
     zf = zipfile.ZipFile(io.BytesIO(content))
+    formulasBySheet = {
+        item.sheet: item.cells for item in collectFormulaSets(content)
+    }
 
     # 1. 解析 workbook.xml：sheet 顺序 + sheetId → sheet 文件路径
     workbook = ET.fromstring(zf.read("xl/workbook.xml"))
@@ -666,6 +709,8 @@ def _parseXlsxRawFallback(content: bytes) -> list[TextBlock]:
                 if value != "":
                     cellValues[(rowNo, colNo)] = value
 
+        sheetFormulas = formulasBySheet.get(sheetName, ())
+        cellValues = overlayMissingCacheFormulas(cellValues, sheetFormulas)
         grid = _trimmedGrid(cellValues)
         if grid is None:
             continue
@@ -679,6 +724,8 @@ def _parseXlsxRawFallback(content: bytes) -> list[TextBlock]:
             visible=True,
             printArea=None,
             paragraphStart=paragraphNo,
+            formulaCells=[cell.toDict() for cell in sheetFormulas],
+            formulaSupport=FORMULA_SUPPORT_OOXML,
         )
         blocks.extend(sheetBlocks)
     return blocks

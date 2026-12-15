@@ -5,7 +5,8 @@
 #     ./scripts/local_release_v12_batch2.sh
 #
 # 与批次 1 脚本的差异（批次 2 新增）：
-#   ① 新增迁移 **0214**（llm_config.capability_type 等三列）⇒ alembic head 期望 0214；
+#   ① 新增迁移 **0214**（llm_config.capability_type 等三列）与
+#      **0215**（business_object_metric 对象↔指标关联表）⇒ alembic head 期望 0215；
 #   ② 新增后端模块自检（model_gateway / object_workbench / pdf_region / knowledge unified / excel）；
 #   ③ 新增前端页面自检（object-workbench 页与卡片组件在 bundle 内）。
 #
@@ -81,7 +82,7 @@ for svc in qa-backend qa-agent-orchestration-worker qa-document-worker; do
   ok "$svc 镜像一致（${built:0:12}）"
 done
 
-log "自检：后端健康 + 迁移版本（批次 2 新增 0214）…"
+log "自检：后端健康 + 迁移版本（批次 2 新增 0214 / 0215）…"
 for _ in $(seq 1 40); do
   if curl -fsS http://localhost:8000/api/v1/health >/dev/null 2>&1; then break; fi
   sleep 2
@@ -90,8 +91,9 @@ curl -fsS http://localhost:8000/api/v1/health && echo
 CURRENT_HEAD="$(docker exec qa-backend alembic current 2>/dev/null | tail -1)"
 echo "alembic: ${CURRENT_HEAD}"
 case "$CURRENT_HEAD" in
-  *0214*) ok "迁移已到 0214（批次 2 新增迁移）" ;;
-  *) err "迁移未到 0214（实际：${CURRENT_HEAD}）"; exit 1 ;;
+  *0215*) ok "迁移已到 0215（批次 2 新增：0214 能力类型 + 0215 对象↔指标关联）" ;;
+  *0214*) ok "迁移已到 0214（0215 未部署：本地库落后一版 —— 指标挂载不可用）" ;;
+  *) err "迁移未到 0214/0215（实际：${CURRENT_HEAD}）"; exit 1 ;;
 esac
 
 log "自检：批次 2 新模块在镜像内…"
@@ -138,6 +140,6 @@ docker exec qa-backend python -m scripts.eval.validate_cases \
   --plans scripts/eval/fixtures/fusion/plans.jsonl \
   --roster scripts/eval/fixtures/fusion/roster.jsonl | tail -3
 
-ok "本地发版完成（后端 ${BACKEND_ID:0:12} / 前端 ${FRONTEND_ID:0:12}，迁移 0214）"
+ok "本地发版完成（后端 ${BACKEND_ID:0:12} / 前端 ${FRONTEND_ID:0:12}，迁移 ${CURRENT_HEAD}）"
 echo "提醒：受控数据源（table_acl_enabled=true）默认拒绝未授权外部模型 ⇒"
 echo "      本地 THBI 需把本地模型加入 system_config.LLM_CONTROLLED_DATA_ALLOWED_MODELS（见本地发版说明）。"

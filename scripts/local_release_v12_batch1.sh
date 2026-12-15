@@ -68,10 +68,10 @@ done
 
 log "自检：后端健康 + 迁移版本…"
 for _ in $(seq 1 40); do
-  if curl -fsS http://localhost:8000/health >/dev/null 2>&1; then break; fi
+  if curl -fsS http://localhost:8000/api/v1/health >/dev/null 2>&1; then break; fi
   sleep 2
 done
-curl -fsS http://localhost:8000/health && echo
+curl -fsS http://localhost:8000/api/v1/health && echo
 docker exec qa-backend alembic current 2>/dev/null | tail -1
 
 log "自检：V1.2 批次 1 的新端点/新模块在镜像内…"
@@ -95,5 +95,11 @@ docker exec qa-backend sh -c '
   grep -q "_ownershipMatches" /app/app/services/document_index_publish_service.py
   echo "镜像内模块与标记自检通过"
 '
+
+log "自检：镜像内离线校验器可跑（题库 40 题）…"
+docker exec qa-backend python -m scripts.eval.validate_cases \
+  --input scripts/eval/fixtures/fusion/cases.jsonl --expected-count 40 \
+  --plans scripts/eval/fixtures/fusion/plans.jsonl \
+  --roster scripts/eval/fixtures/fusion/roster.jsonl | tail -3
 
 ok "本地发版完成（后端 ${BACKEND_ID:0:12} / 前端 ${FRONTEND_ID:0:12}）"

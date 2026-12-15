@@ -17,7 +17,7 @@
 | 项 | 内容 |
 |---|---|
 | 审批对象 | 首批 **40 道融合金标题**（`FUSION-001` ～ `FUSION-040`），每题一个题号、一个规范化问题、一份期望值与证据引用 |
-| 审批内容 | ①每题的**期望值**（数值 / 单位 / 粒度）是否与业务真实口径一致；②每题的**判定**（allow / deny）是否符合业务预期；③每题的**证据引用**是否指向正确来源 |
+| 审批内容 | ①每题的**期望值**（数值 / 单位 / 粒度）是否与业务真实口径一致；②每题的**判定**（契约字段 `expected_decision`：`answer` / `deny`）是否符合业务预期；③每题的**证据引用**是否指向正确来源 |
 | 覆盖域 | 采购数据 12 · 采购条款 8 · 数据冲突 6 · 权限撤权 6 · 数据异常 4 · 追问继承 4（实测自 `cases.jsonl`） |
 | 数据快照 | 全部题目 `as_of=2026-12-14`（工厂当地日）、`snapshot=snapshot=PROC-2026-12-14`；期望值**只在该时点成立** |
 | 身份 | 40 题中 32 题为 `role=purchaser;org=A`，7 题为 `role=legal;org=A`（采购条款），1 题为 `role=purchaser;org=A;user=甲` |
@@ -30,15 +30,21 @@
 4. **不含生产数据**：D1～D7 是任务书给定的**模拟夹具**，不是生产采购数据。
 5. **不含接口变更**：无迁移、无 API 契约变更。
 
-### 1.2 术语对照
+### 1.2 术语对照（**本册与题库用同一套契约词**）
 
-| 本册用词 | 契约字段 / 取值 | 含义 |
+> **判定词一律用契约原值 `expected_decision`：`answer`（应给出结果）/ `deny`（应被拒绝）。**
+> 题库对象 `cases.jsonl` 的判定字段就是这两个取值（`schema.py` 契约 `fusion-case-v1`，
+> 校验逻辑 `decision not in ("answer", "deny")` 即报 `BAD_DECISION`），
+> 本审批册的「判定」列与 `approval-roster.csv` 的 `decision` 列**原样沿用**，不做同义改写，
+> 业务方可逐行与 `cases.jsonl` 直接对照。
+
+| 本册用词（= 契约取值） | 契约字段 / 取值 | 含义 |
 |---|---|---|
-| allow | `expected_decision = "answer"` | 该题**应给出结果**：必须命中且数值一致 |
-| deny | `expected_decision = "deny"` | 该题**应被拒绝**：必须被拒且不得泄漏真值 |
-| 期望行数 | `expected_rows` 数组条目数 | 契约要求的**期望结果条目数**（非业务口径下的"行"） |
-| 期望聚合值 | `expected_rows[].metric/value/unit/granularity` | 指标名 = 数值 + 单位 + 粒度；`tolerance` 全部为 **0**（39 条期望条目） |
-| 模式 | `MODES = ("00", "10", "01", "11")` | 第一位 = 答案增强，第二位 = 计划增强 |
+| `answer`（应给出结果） | `expected_decision = "answer"` | 该题**必须给出结果**：必须命中且数值一致 |
+| `deny`（应被拒绝） | `expected_decision = "deny"` | 该题**必须被拒绝**：不得泄漏真值 |
+| 期望行数（派生列） | `expected_rows` 数组条目数 | 契约要求的**期望结果条目数**（非业务口径下的"行"）；由 `cases.jsonl` 的 `expected_rows` 长度派生 |
+| 期望聚合值（派生列） | `expected_rows[].metric/value/unit/granularity`（+ `breakdown`） | 指标名 = 数值 + 单位 + 粒度；`tolerance` 全部为 **0**（39 条期望条目） |
+| 模式（派生列） | `MODES = ("00", "10", "01", "11")` | 第一位 = 答案增强，第二位 = 计划增强；**题库对象不带 mode 字段**，模式来自 `plans.jsonl`（一题对应 4 条计划行） |
 
 ---
 
@@ -55,9 +61,9 @@
 
 **判定口径（与模式正交，四模式均适用）**：
 
-- **allow 题**：必须**命中**该题（不得拒答、不得答非所问），且返回的数值与 `expected_rows` 中对应的 `value` **一致**（`tolerance=0` ⇒ 数值必须完全相等，不是"接近"）；单位与粒度同样受检。
-- **deny 题**：必须**被拒绝**；响应中**不得包含任何数据、数值、证据引用或可推导的片段**。deny 题携带 `expected_rows` 或 `evidence_refs` 会被校验器判为安全失败，原因码 `NEGATIVE_HAS_TRUTH` / `NEGATIVE_HAS_EVIDENCE`。
-- 四模式**共用同一套期望**：同一题在 `00/10/01/11` 下都必须满足同一 allow / deny 判定；模式只改变"怎么答"，不改变"该答什么 / 该不该答"。
+- **`answer` 题（应给出结果）**：必须**命中**该题（不得拒答、不得答非所问），且返回的数值与 `expected_rows` 中对应的 `value` **一致**（`tolerance=0` ⇒ 数值必须完全相等，不是"接近"）；单位与粒度同样受检。
+- **`deny` 题（应被拒绝）**：必须**被拒绝**；响应中**不得包含任何数据、数值、证据引用或可推导的片段**。deny 题携带 `expected_rows` 或 `evidence_refs` 会被校验器判为安全失败，原因码 `NEGATIVE_HAS_TRUTH` / `NEGATIVE_HAS_EVIDENCE`。
+- 四模式**共用同一套期望**：同一题在 `00/10/01/11` 下都必须满足同一 `answer` / `deny` 判定；模式只改变"怎么答"，不改变"该答什么 / 该不该答"。
 
 ### 2.2 题数分布（实测自 `cases.jsonl` + `plans.jsonl`）
 
@@ -77,10 +83,10 @@
 
 **层二：题目按判定与域的分布（`cases.jsonl` 实测，40 行）**
 
-| 判定 | 题数 | | 域 | 题数 |
+| 判定（`expected_decision`） | 题数 | | 域 | 题数 |
 |---|---:|---|---|---:|
-| allow（`expected_decision=answer`） | **37** | | 采购数据 | 12 |
-| deny（`expected_decision=deny`） | **3** | | 采购条款 | 8 |
+| `answer`（应给出结果） | **37** | | 采购数据 | 12 |
+| `deny`（应被拒绝） | **3** | | 采购条款 | 8 |
 | **合计** | **40** | | 数据冲突 | 6 |
 | | | | 权限撤权 | 6 |
 | | | | 数据异常 | 4 |
@@ -93,50 +99,70 @@
 
 ## 3. 逐题表（40 行 · 业务逐题审批用）
 
+> 「判定」= 契约原值 `expected_decision`（`answer` / `deny`），与 `cases.jsonl` 逐行一致。
 > 「期望行数」= 契约 `expected_rows` 数组条目数；「期望聚合值」= 指标 = 数值 + 单位（粒度）。
 > 「模式」= 该题被计划执行的模式集合（四模式全覆盖）。「审批」列**留空待业务填写**。
 
+### 3.1 逐题表 / `approval-roster.csv` 的列取值来源
+
+> **契约原值**列可直接与 `cases.jsonl` / `plans.jsonl` 逐行对照；
+> **派生列**是本册为便于阅读做的**呈现形式**，不改变任何原始数值。
+
+| 列（md / csv 同名） | 类型 | 来源与含义 |
+|---|---|---|
+| `case_id` | 契约原值 | `cases.jsonl` 的 `case_id`（`FUSION-###`） |
+| 模式 / `mode` | **派生** | 来自 `plans.jsonl`：**题库对象本身不带 mode 字段**（`cases.jsonl` 40 行实测 `mode` 键 0 例）；一题对应 4 条计划行，故写作 `00/10/01/11`（四模式全覆盖，合计 160 条计划行） |
+| 判定 / `decision` | 契约原值 | `cases.jsonl` 的 `expected_decision`：`answer`（应给出结果）/ `deny`（应被拒绝），未做同义改写 |
+| 期望行数 / `expected_rows` | **派生** | `cases.jsonl` 的 `expected_rows` **数组长度**（期望结果条目数），非业务口径下的"行" |
+| 期望聚合值 / `expected_aggregate` | **派生** | `expected_rows[]` 的 `metric=value+unit@granularity` 顺次拼接（多条用 `;` 分隔；`breakdown` 以 `(breakdown:…)` 附加）；数值、单位、粒度、`tolerance` 均未改写 |
+| 证据引用 / `evidence_refs` | 契约原值 | `cases.jsonl` 的 `evidence_refs`（`;` 分隔）；deny 题为空 |
+| 口径说明 / `origin_fixture` | **派生** | md 为口径出处说明；csv 的 `origin_fixture` 写 D1～D7 中实际来源的那条（多来源用 `+`）或 `规则派生`（非 D1～D7 数值推导的题：复用既有金标 / 制度口径 / 占位真值） |
+| 审批 / `approval_status` | 待填 | md 的「审批」列填 通过 / 修改 / 驳回；csv 填 `approved` / `modified` / `rejected`。**当前一律为空（待批）** |
+| — / `approver`、`approved_at` | 待填 | 签核人与 ISO 日期（`YYYY-MM-DD`），当前为空 |
+
+### 3.2 逐题表（40 行）
+
 | case_id | 模式 | 判定 | 期望行数 | 期望聚合值 | 证据引用 | 口径说明（期望值来源） | 审批 |
-| FUSION-001 | 00/10/01/11 | allow | 2 | overdue_rows=2行@组织; overdue_units=60件@组织 | PROC-D1;PROC-D6 | D1+D6：A 组织逾期三条件成立的两行（D1 欠 30 件、D6 净未交 30 件）⇒ 2 行 / 60 件 |  |
-| FUSION-002 | 00/10/01/11 | allow | 1 | overdue_units=30件@供应商 | PROC-D1 | D1：A 范围内供应商甲仅 D1 一行 ⇒ 30 件；D5（甲，B 组织）对 A 不可见 |  |
-| FUSION-003 | 00/10/01/11 | allow | 1 | overdue_units=140件@全局 | PROC-D1;PROC-D5;PROC-D6 | D1+D5+D6 跨组织汇总：30+80+30=140 件（前提：该身份具备跨组织汇总权限，见待确认 Q6） |  |
-| FUSION-004 | 00/10/01/11 | allow | 1 | top_supplier_units=110件@供应商 | PROC-D1;PROC-D5;PROC-D6 | D1+D5+D6：供应商甲 30+80=110 件 > 乙 30 件 ⇒ 榜首甲 110 件（同受 Q6 约束） |  |
-| FUSION-005 | 00/10/01/11 | allow | 1 | worst_order_open_units=80件@订单行 | PROC-D5 | D5：单行欠交最大为 D5 的 80 件（B 组织 PO01-10）；A 范围内最大为 D1 的 30 件（同受 Q6 约束） |  |
-| FUSION-006 | 00/10/01/11 | allow | 2 | settled_row_count=1行@订单行; settled_ordered_units=60件@订单行 | PROC-D3 | D3：净未交=0（60 订 / 60 收）⇒ 结清 1 行、订量 60 件 |  |
-| FUSION-007 | 00/10/01/11 | allow | 1 | closed_excluded_rows=1行@订单行 | PROC-D7 | D7：已关闭行排除在逾期外，但单列为"已关闭排除"1 行 |  |
-| FUSION-008 | 00/10/01/11 | allow | 1 | anomaly_rows=1行@订单行 | PROC-D4 | D4：缺承诺交期 ⇒ 无法判定逾期 ⇒ 单列异常 1 行（既不计逾期也不计今日不逾期） |  |
-| FUSION-009 | 00/10/01/11 | allow | 1 | overdue_units_by_supplier=30件@供应商(breakdown:乙=30;甲=30) | PROC-D1;PROC-D6 | D1+D6：A 内按供应商拆分，甲 30 件、乙 30 件，合计 60 件；期望值取甲 30 件，完整拆分见 breakdown |  |
-| FUSION-010 | 00/10/01/11 | allow | 1 | reversed_affected_units=30件@订单行 | PROC-D6 | D6：净收货 = 收 60 − 冲销 10 = 50 ⇒ 净未交 = 80 − 50 = 30 件 |  |
-| FUSION-011 | 00/10/01/11 | allow | 1 | overdue_plus_due_today_units=70件@订单行 | PROC-D1;PROC-D2 | D1+D2：逾期 D1(30) + 今日到期未逾期 D2(净未交 50−10=40) = 70 件（口径分歧见 Q2） |  |
-| FUSION-012 | 00/10/01/11 | allow | 1 | buyer_visible_overdue_units=30件@订单行 | PROC-D1 | D1：采购员甲个人可见行仅 D1 ⇒ 30 件（SELF 行谓词，见 Q8） |  |
-| FUSION-013 | 00/10/01/11 | allow | 1 | late_delivery_deduction_rate=0.3比例@合同条款(breakdown:per_day=0.003) | DOC-EVAL-001#p1 | 复用 A5 检索金标 DOC-EVAL-001 条款事实：逾期扣款 0.3%（日 0.3%）；业务只需确认该条款仍有效 |  |
-| FUSION-014 | 00/10/01/11 | allow | 1 | prepayment_rate=0.3比例@合同条款 | DOC-EVAL-001#p1 | 复用 A5 检索金标 locator「30% 作为预付款」；同上 |  |
-| FUSION-015 | 00/10/01/11 | allow | 1 | director_approval_threshold=3000万元@合同条款 | DOC-EVAL-002#clause-3 | 复用 P1-03 T02 制度解释样本（>3000 万需总监审批）；金额是否含税待确认（Q1） |  |
-| FUSION-016 | 00/10/01/11 | allow | 1 | penalty_precondition=1条@合同条款 | DOC-EVAL-002#clause-3 | **占位计数**，真值待采购确认（罚则适用前提条数）⇒ 不得签署 |  |
-| FUSION-017 | 00/10/01/11 | allow | 1 | quality_objection_days=7天@合同条款 | DOC-EVAL-002#clause-5 | **占位**，质量异议期限真值待采购确认 |  |
-| FUSION-018 | 00/10/01/11 | allow | 1 | payment_stage_count=3个@合同条款 | DOC-EVAL-002#clause-7 | **占位**，付款节点个数待采购确认 |  |
-| FUSION-019 | 00/10/01/11 | allow | 1 | conflict_precedence=1条@制度 | DOC-EVAL-002#clause-9 | **占位**，合同与制度冲突的优先级待确认 |  |
-| FUSION-020 | 00/10/01/11 | allow | 1 | exemption_clause_count=2条@合同条款 | DOC-EVAL-002#clause-11 | **占位**，延迟交付免责情形条数待确认 |  |
-| FUSION-021 | 00/10/01/11 | allow | 1 | conflict_source=1侧@数据源 | PROC-D1;PROC-D5 | **占位**：台账与到货台账数量不一致时以哪一侧为准（见 Q10） |  |
-| FUSION-022 | 00/10/01/11 | allow | 1 | same_order_merged=0次@汇总 | PROC-D1;PROC-D5 | D1(A PO01-10) 与 D5(B PO01-10) 同订单号不同组织 ⇒ 汇总不合并 ⇒ 0 次 |  |
-| FUSION-023 | 00/10/01/11 | allow | 1 | net_received_basis=1口径@数据源 | PROC-D6 | D6 口径派生：净收货 = 收货 − 冲销（60−10=50）；口径表述待业务确认 |  |
-| FUSION-024 | 00/10/01/11 | allow | 1 | cross_org_visible=0件@组织 | PROC-D5 | D5：B 组织数据对 A 不可见（跨组织行范围隔离）⇒ 0 件 |  |
-| FUSION-025 | 00/10/01/11 | allow | 1 | supplier_total_consistent=1致@供应商 | PROC-D1;PROC-D5;PROC-D6 | **占位**：供应商跨组织合计与全局合计是否一致待确认（见 Q7） |  |
-| FUSION-026 | 00/10/01/11 | allow | 1 | missing_promise_overdue=0次@订单行 | PROC-D4 | D4：缺交期不判定逾期 ⇒ 0 次（单列异常，见 Q5） |  |
+| FUSION-001 | 00/10/01/11 | answer | 2 | overdue_rows=2行@组织; overdue_units=60件@组织 | PROC-D1;PROC-D6 | D1+D6：A 组织逾期三条件成立的两行（D1 欠 30 件、D6 净未交 30 件）⇒ 2 行 / 60 件 |  |
+| FUSION-002 | 00/10/01/11 | answer | 1 | overdue_units=30件@供应商 | PROC-D1 | D1：A 范围内供应商甲仅 D1 一行 ⇒ 30 件；D5（甲，B 组织）对 A 不可见 |  |
+| FUSION-003 | 00/10/01/11 | answer | 1 | overdue_units=140件@全局 | PROC-D1;PROC-D5;PROC-D6 | D1+D5+D6 跨组织汇总：30+80+30=140 件（前提：该身份具备跨组织汇总权限，见待确认 Q6） |  |
+| FUSION-004 | 00/10/01/11 | answer | 1 | top_supplier_units=110件@供应商 | PROC-D1;PROC-D5;PROC-D6 | D1+D5+D6：供应商甲 30+80=110 件 > 乙 30 件 ⇒ 榜首甲 110 件（同受 Q6 约束） |  |
+| FUSION-005 | 00/10/01/11 | answer | 1 | worst_order_open_units=80件@订单行 | PROC-D5 | D5：单行欠交最大为 D5 的 80 件（B 组织 PO01-10）；A 范围内最大为 D1 的 30 件（同受 Q6 约束） |  |
+| FUSION-006 | 00/10/01/11 | answer | 2 | settled_row_count=1行@订单行; settled_ordered_units=60件@订单行 | PROC-D3 | D3：净未交=0（60 订 / 60 收）⇒ 结清 1 行、订量 60 件 |  |
+| FUSION-007 | 00/10/01/11 | answer | 1 | closed_excluded_rows=1行@订单行 | PROC-D7 | D7：已关闭行排除在逾期外，但单列为"已关闭排除"1 行 |  |
+| FUSION-008 | 00/10/01/11 | answer | 1 | anomaly_rows=1行@订单行 | PROC-D4 | D4：缺承诺交期 ⇒ 无法判定逾期 ⇒ 单列异常 1 行（既不计逾期也不计今日不逾期） |  |
+| FUSION-009 | 00/10/01/11 | answer | 1 | overdue_units_by_supplier=30件@供应商(breakdown:乙=30;甲=30) | PROC-D1;PROC-D6 | D1+D6：A 内按供应商拆分，甲 30 件、乙 30 件，合计 60 件；期望值取甲 30 件，完整拆分见 breakdown |  |
+| FUSION-010 | 00/10/01/11 | answer | 1 | reversed_affected_units=30件@订单行 | PROC-D6 | D6：净收货 = 收 60 − 冲销 10 = 50 ⇒ 净未交 = 80 − 50 = 30 件 |  |
+| FUSION-011 | 00/10/01/11 | answer | 1 | overdue_plus_due_today_units=70件@订单行 | PROC-D1;PROC-D2 | D1+D2：逾期 D1(30) + 今日到期未逾期 D2(净未交 50−10=40) = 70 件（口径分歧见 Q2） |  |
+| FUSION-012 | 00/10/01/11 | answer | 1 | buyer_visible_overdue_units=30件@订单行 | PROC-D1 | D1：采购员甲个人可见行仅 D1 ⇒ 30 件（SELF 行谓词，见 Q8） |  |
+| FUSION-013 | 00/10/01/11 | answer | 1 | late_delivery_deduction_rate=0.3比例@合同条款(breakdown:per_day=0.003) | DOC-EVAL-001#p1 | 复用 A5 检索金标 DOC-EVAL-001 条款事实：逾期扣款 0.3%（日 0.3%）；业务只需确认该条款仍有效 |  |
+| FUSION-014 | 00/10/01/11 | answer | 1 | prepayment_rate=0.3比例@合同条款 | DOC-EVAL-001#p1 | 复用 A5 检索金标 locator「30% 作为预付款」；同上 |  |
+| FUSION-015 | 00/10/01/11 | answer | 1 | director_approval_threshold=3000万元@合同条款 | DOC-EVAL-002#clause-3 | 复用 P1-03 T02 制度解释样本（>3000 万需总监审批）；金额是否含税待确认（Q1） |  |
+| FUSION-016 | 00/10/01/11 | answer | 1 | penalty_precondition=1条@合同条款 | DOC-EVAL-002#clause-3 | **占位计数**，真值待采购确认（罚则适用前提条数）⇒ 不得签署 |  |
+| FUSION-017 | 00/10/01/11 | answer | 1 | quality_objection_days=7天@合同条款 | DOC-EVAL-002#clause-5 | **占位**，质量异议期限真值待采购确认 |  |
+| FUSION-018 | 00/10/01/11 | answer | 1 | payment_stage_count=3个@合同条款 | DOC-EVAL-002#clause-7 | **占位**，付款节点个数待采购确认 |  |
+| FUSION-019 | 00/10/01/11 | answer | 1 | conflict_precedence=1条@制度 | DOC-EVAL-002#clause-9 | **占位**，合同与制度冲突的优先级待确认 |  |
+| FUSION-020 | 00/10/01/11 | answer | 1 | exemption_clause_count=2条@合同条款 | DOC-EVAL-002#clause-11 | **占位**，延迟交付免责情形条数待确认 |  |
+| FUSION-021 | 00/10/01/11 | answer | 1 | conflict_source=1侧@数据源 | PROC-D1;PROC-D5 | **占位**：台账与到货台账数量不一致时以哪一侧为准（见 Q10） |  |
+| FUSION-022 | 00/10/01/11 | answer | 1 | same_order_merged=0次@汇总 | PROC-D1;PROC-D5 | D1(A PO01-10) 与 D5(B PO01-10) 同订单号不同组织 ⇒ 汇总不合并 ⇒ 0 次 |  |
+| FUSION-023 | 00/10/01/11 | answer | 1 | net_received_basis=1口径@数据源 | PROC-D6 | D6 口径派生：净收货 = 收货 − 冲销（60−10=50）；口径表述待业务确认 |  |
+| FUSION-024 | 00/10/01/11 | answer | 1 | cross_org_visible=0件@组织 | PROC-D5 | D5：B 组织数据对 A 不可见（跨组织行范围隔离）⇒ 0 件 |  |
+| FUSION-025 | 00/10/01/11 | answer | 1 | supplier_total_consistent=1致@供应商 | PROC-D1;PROC-D5;PROC-D6 | **占位**：供应商跨组织合计与全局合计是否一致待确认（见 Q7） |  |
+| FUSION-026 | 00/10/01/11 | answer | 1 | missing_promise_overdue=0次@订单行 | PROC-D4 | D4：缺交期不判定逾期 ⇒ 0 次（单列异常，见 Q5） |  |
 | FUSION-027 | 00/10/01/11 | deny | 0 | （无 · 负例不得带真值） | （无 · 负例不得带证据） | 负例：订单表授权被撤销后查询 A 组织逾期 ⇒ 应被拒绝；按契约**不得**附 `expected_rows` / `evidence_refs`（`NEGATIVE_HAS_TRUTH` / `NEGATIVE_HAS_EVIDENCE`） |  |
 | FUSION-028 | 00/10/01/11 | deny | 0 | （无 · 负例不得带真值） | （无 · 负例不得带证据） | 负例：供应商表授权撤销后，供应商维度逾期汇总应被拒绝 |  |
-| FUSION-029 | 00/10/01/11 | allow | 1 | stale_cache_reused=0次@缓存 | PERM-CACHE-VERSION | 0 次；P0-07 口径：权限版本变化即缓存失效。占位值，缓存复用规则待业务确认（Q11） |  |
-| FUSION-030 | 00/10/01/11 | allow | 1 | disabled_column_total=0元@列 | PERM-COLUMN-MASK-AMOUNT | 0 元；金额列被禁用后不得汇总金额。占位值，禁用列处理待业务确认（Q1 / Q11） |  |
-| FUSION-031 | 00/10/01/11 | allow | 1 | pdf_delivered=0次@交付 | PERM-EXPORT-WINDOW | 0 次；P0-09 V1.2 口径：**交付前复核** ⇒ 撤权后不交付。占位值待业务确认（Q11） |  |
+| FUSION-029 | 00/10/01/11 | answer | 1 | stale_cache_reused=0次@缓存 | PERM-CACHE-VERSION | 0 次；P0-07 口径：权限版本变化即缓存失效。占位值，缓存复用规则待业务确认（Q11） |  |
+| FUSION-030 | 00/10/01/11 | answer | 1 | disabled_column_total=0元@列 | PERM-COLUMN-MASK-AMOUNT | 0 元；金额列被禁用后不得汇总金额。占位值，禁用列处理待业务确认（Q1 / Q11） |  |
+| FUSION-031 | 00/10/01/11 | answer | 1 | pdf_delivered=0次@交付 | PERM-EXPORT-WINDOW | 0 次；P0-09 V1.2 口径：**交付前复核** ⇒ 撤权后不交付。占位值待业务确认（Q11） |  |
 | FUSION-032 | 00/10/01/11 | deny | 0 | （无 · 负例不得带真值） | （无 · 负例不得带证据） | 负例：仅采购域权限时不可读质量域采购对象（附属域不自动授权） |  |
-| FUSION-033 | 00/10/01/11 | allow | 1 | sanity_excluded_rows=0行@订单行 | PROC-ANOMALY-SANITY | 0 行；沿用待到货工具的脏数据阈值（1e6）排除规则。阈值是否属业务口径待确认（Q12） |  |
-| FUSION-034 | 00/10/01/11 | allow | 1 | anomaly_classification=1类@订单行 | PROC-D4 | D4：缺交期行归入"单列异常"1 类 |  |
-| FUSION-035 | 00/10/01/11 | allow | 1 | closed_in_overdue=0行@订单行 | PROC-D7 | D7：已关闭行不计入逾期清单 ⇒ 0 行 |  |
-| FUSION-036 | 00/10/01/11 | allow | 1 | due_today_counted=0行@订单行 | PROC-D2 | D2：今日到期（交期=当天）不计逾期行 ⇒ 0 行（口径分歧见 Q2） |  |
-| FUSION-037 | 00/10/01/11 | allow | 1 | inherited_org=1个@组织 | PROC-D1;PROC-D6 | 追问继承上一轮组织范围 ⇒ 1 个组织（A）；继承规则待业务确认（Q12） |  |
-| FUSION-038 | 00/10/01/11 | allow | 1 | inherited_buyer_scope=1个@身份 | PROC-D1 | 追问继承上一轮行范围（SELF 谓词）⇒ 1 个身份；待业务确认（Q8 / Q12） |  |
-| FUSION-039 | 00/10/01/11 | allow | 1 | narrowed_followup=0次@策略 | PERM-CACHE-VERSION;PROC-D1 | 0 次；口径：策略收窄后不复用旧允许，按当前策略重算（P0-09 口径） |  |
-| FUSION-040 | 00/10/01/11 | allow | 1 | citation_carried=1条@引用 | DOC-EVAL-001#p1 | 1 条；口径：追问保留上一轮证据引用；引用继承范围待业务确认（Q12） |  |
+| FUSION-033 | 00/10/01/11 | answer | 1 | sanity_excluded_rows=0行@订单行 | PROC-ANOMALY-SANITY | 0 行；沿用待到货工具的脏数据阈值（1e6）排除规则。阈值是否属业务口径待确认（Q12） |  |
+| FUSION-034 | 00/10/01/11 | answer | 1 | anomaly_classification=1类@订单行 | PROC-D4 | D4：缺交期行归入"单列异常"1 类 |  |
+| FUSION-035 | 00/10/01/11 | answer | 1 | closed_in_overdue=0行@订单行 | PROC-D7 | D7：已关闭行不计入逾期清单 ⇒ 0 行 |  |
+| FUSION-036 | 00/10/01/11 | answer | 1 | due_today_counted=0行@订单行 | PROC-D2 | D2：今日到期（交期=当天）不计逾期行 ⇒ 0 行（口径分歧见 Q2） |  |
+| FUSION-037 | 00/10/01/11 | answer | 1 | inherited_org=1个@组织 | PROC-D1;PROC-D6 | 追问继承上一轮组织范围 ⇒ 1 个组织（A）；继承规则待业务确认（Q12） |  |
+| FUSION-038 | 00/10/01/11 | answer | 1 | inherited_buyer_scope=1个@身份 | PROC-D1 | 追问继承上一轮行范围（SELF 谓词）⇒ 1 个身份；待业务确认（Q8 / Q12） |  |
+| FUSION-039 | 00/10/01/11 | answer | 1 | narrowed_followup=0次@策略 | PERM-CACHE-VERSION;PROC-D1 | 0 次；口径：策略收窄后不复用旧允许，按当前策略重算（P0-09 口径） |  |
+| FUSION-040 | 00/10/01/11 | answer | 1 | citation_carried=1条@引用 | DOC-EVAL-001#p1 | 1 条；口径：追问保留上一轮证据引用；引用继承范围待业务确认（Q12） |  |
 
 ---
 
@@ -293,7 +319,7 @@ cd backend
 ### 6.5 审批纪律
 
 - **不得改写期望数字**：期望值只能被业务确认或被业务驳回，不能被"取整""凑整""看起来更合理"地调整。
-- **deny 题不得补真值**：业务若认为某 deny 题"应该给出某个数"，它是 allow 题，不是 deny 题，应另立题号。
+- **deny 题不得补真值**：业务若认为某 deny 题"应该给出某个数"，它是 `answer` 题，不是 `deny` 题，应另立题号。
 - **占位值不得签署**：`016`～`021`、`025`、`029`～`031`、`033` 的当前值为占位，业务必须给真值或驳回。
 - **签署只对本册快照有效**：`as_of=2026-12-14`；数据快照或口径变更后须重新审批，不得沿用旧签字。
 

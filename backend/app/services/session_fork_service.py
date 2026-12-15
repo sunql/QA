@@ -17,6 +17,22 @@
 - 执行遥测 ``routing_layer`` / ``latency_ms`` / ``token_cost_usd``：副本没有
   真的调用过模型，照抄会把「0 次调用」标成有调用。
 
+P0-09 T02/V1.2 的两条硬约束（本模块负责）：
+
+1. **复制前逐条过滤可见性**：源会话里当前**不可见**的 assistant 行（失权 /
+   收窄 / 文档失权）**不得以原文进入副本** —— 复制是把内容交付给用户的一道口子，
+   与 `/messages`、PDF 导出必须**同一份可见集合**。不可见的行写成
+   ``ISOLATED_HISTORY_CONTENT`` 中性占位，并清空**图表 / 明细表 / 引用 / 计划 /
+   步骤快照 / 执行轨迹**（不泄露图表与旧摘要）。
+   ⚠️ **但保留** ``sql_generated`` 与执行时指纹：副本不复制
+   ``session_query_state`` ⇒ 无数据源归因 ⇒ 副本里的数据回答在**读时**就被
+   隔离（``policy_status=unknown``），而 SQL + 指纹正是让这份隔离**可复核**的
+   依赖证据（P1-03.T02 契约：``test_forked_copy_inherits_execution_snapshot``）。
+   ⇒ 丢弃该行会让副本彻底没有 assistant 行（读端点无法表达「已隔离」）。
+2. **副本写入与归属登记同一事务**（P0-09 T03 / X01）：此前先 commit 消息行、
+   再用独立短会话登记归属 ⇒ 登记失败时**消息已落库**（孤立副本残留）。
+   现在两条写放进调用方事务，失败整体回滚。
+
 源会话只做 SELECT，不修改任何行。
 """
 
@@ -28,8 +44,13 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.dependencies import CurrentUser
 from app.domain.models import SessionMessage
-from app.services.session_ownership_service import SOURCE_FORK, claimSessionOwnership
+from app.services.history_visibility import ISOLATED_HISTORY_CONTENT
+from app.services.session_ownership_service import (
+    SOURCE_FORK,
+    claimSessionOwnershipInSession,
+)
 
 
 async def forkSessionCopy(
@@ -37,15 +58,20 @@ async def forkSessionCopy(
     *,
     sourceSessionId: str,
     ownerUserId: str,
+    user: CurrentUser | None = None,
 ) -> dict[str, object]:
     """把 ``sourceSessionId`` 的消息复制为 ``ownerUserId`` 的新会话。
 
     返回 ``{"sessionId", "sourceSessionId", "copiedMessages"}``。
-    源会话没有消息时 ``copiedMessages == 0`` 且**不**创建空副本 —— 调用方据
-    此报 404，避免留下一个既无内容、又占用了用户会话列表的空壳。
+    源会话没有消息（或全部消息当前不可见）时 ``copiedMessages == 0`` 且**不**
+    创建空副本 —— 调用方据此报 404，避免留下一个既无内容、又占用了用户会话
+    列表的空壳。
 
-    消息副本写调用方会话并在本函数内 commit；归属登记走独立短会话
-    （``claimSessionOwnership``，与其它写入口同一条路径）。
+    ``user`` 缺省（内部调用 / 无身份）⇒ 不做逐条可见性过滤（与
+    ``_hiddenAssistantIds`` 的「无身份不判」同口径）。
+
+    **原子性（P0-09 T03）**：消息副本与归属登记在**同一事务**内落库 ⇒ 任一
+    失败整体回滚，不留孤立副本。
     """
     sourceRows = (
         (
@@ -65,31 +91,43 @@ async def forkSessionCopy(
             "copiedMessages": 0,
         }
 
+    hiddenIds = await _hiddenAssistantIds(
+        session, sourceSessionId, user=user, rows=sourceRows
+    )
+
     forkSessionId = f"fork-{uuid.uuid4().hex[:24]}"
     now = datetime.now(UTC)
     for row in sourceRows:
+        hidden = row.role == "assistant" and row.id in hiddenIds
         session.add(
             SessionMessage(
                 session_id=forkSessionId,
                 role=row.role,
-                content=row.content,
+                # 不可见的回答 ⇒ 中性占位（与页面 / PDF 同一份可见集合）。
+                content=(
+                    ISOLATED_HISTORY_CONTENT
+                    if hidden
+                    else row.content
+                ),
                 question=row.question,
+                # 不可见的回答**保留 SQL**（依赖证据，见下），但清空图 / 表 /
+                # 引用 / 计划 / 步骤 / trace（不泄露图表与旧摘要，X03）。
                 sql_generated=row.sql_generated,
                 channel=row.channel,
-                citations=row.citations,
+                citations=None if hidden else row.citations,
                 user_id=ownerUserId,
                 # 副本没有执行过模型 / SQL ⇒ 遥测一律清空（见模块 docstring）。
                 routing_layer=None,
                 latency_ms=None,
                 token_cost_usd=None,
                 interrupted=row.interrupted,
-                chart_type=row.chart_type,
-                chart_option=row.chart_option,
-                table_option=row.table_option,
-                visual_rationale=row.visual_rationale,
-                query_plan=row.query_plan,
-                steps_snapshot=row.steps_snapshot,
-                agent_trace=row.agent_trace,
+                chart_type=None if hidden else row.chart_type,
+                chart_option=None if hidden else row.chart_option,
+                table_option=None if hidden else row.table_option,
+                visual_rationale=None if hidden else row.visual_rationale,
+                query_plan=None if hidden else row.query_plan,
+                steps_snapshot=None if hidden else row.steps_snapshot,
+                agent_trace=None if hidden else row.agent_trace,
                 # P1-03.T02：副本继承**执行时**权限快照（原行没重新执行过，
                 # 快照说的仍是同一批结果当初是在什么范围下算出来的）。
                 # 不继承 ⇒ 副本静默丢掉范围证据（恒为 unknown）。
@@ -104,12 +142,57 @@ async def forkSessionCopy(
                 updated_time=now,
             )
         )
+    # 归属登记与消息写入**同一事务**（P0-09 T03 / X01）：登记失败 ⇒ 整体回滚，
+    # 不留「有消息无归属」的孤立副本。
+    await claimSessionOwnershipInSession(
+        session, forkSessionId, ownerUserId, source=SOURCE_FORK
+    )
     await session.commit()
-    # 先落内容再登记归属：登记失败时消息行的 user_id 仍是 ownerUserId，
-    # 归属事实（登记表 ∪ 消息行）照样解析为当前用户。
-    await claimSessionOwnership(forkSessionId, ownerUserId, source=SOURCE_FORK)
     return {
         "sessionId": forkSessionId,
         "sourceSessionId": sourceSessionId,
         "copiedMessages": len(sourceRows),
     }
+
+
+async def _hiddenAssistantIds(
+    session: AsyncSession,
+    sessionId: str,
+    *,
+    user: CurrentUser | None,
+    rows: list[SessionMessage],
+) -> set[int]:
+    """这批行里当前**不可见**的 assistant id（与读端点同一求值器）。
+
+    复用 ``HistoryVisibility``（``/messages``、PDF 导出、续问上下文共用）⇒
+    复制与页面所见**同一份可见集合**；``user`` 缺省 ⇒ 不判（无身份不判）。
+    """
+    if user is None:
+        return set()
+    from app.services.history_visibility import (
+        HistoryVisibility,
+        MessageVisibilityInput,
+    )
+
+    visibility = await HistoryVisibility.build(
+        session, sessionId=sessionId, user=user
+    )
+    if visibility is None:
+        return set()
+    hidden: set[int] = set()
+    for row in rows:
+        if row.role != "assistant":
+            continue
+        if not await visibility.isVisible(
+            MessageVisibilityInput(
+                role=row.role,
+                sql=row.sql_generated,
+                citations=row.citations,
+                chart_option=row.chart_option,
+                table_option=row.table_option,
+                steps_snapshot=row.steps_snapshot,
+                policy_fingerprint=row.policy_fingerprint,
+            )
+        ):
+            hidden.add(row.id)
+    return hidden

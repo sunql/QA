@@ -272,7 +272,11 @@ async def forkSession(
         session, sessionId=sessionId, userId=_user.dbUserId
     )
     result = await forkSessionCopy(
-        session, sourceSessionId=sessionId, ownerUserId=_user.userId
+        session,
+        sourceSessionId=sessionId,
+        ownerUserId=_user.userId,
+        # P0-09 T02：复制前逐条按**当前**可见性过滤（与 /messages、PDF 同一集合）。
+        user=_user,
     )
     if not result["sessionId"]:
         raise NotFoundError(message=MSG_SESSION_FORK_SOURCE_EMPTY)
@@ -376,6 +380,18 @@ async def exportSessionPdf(
 
     builder = ChatExportPdfBuilder()
     pdf_bytes = builder.build(payload)
+
+    # P0-09 T02（J05/X02）：**交付前**再核一次本次交付实际依赖的资产 ——
+    # 生成 PDF 的窗口内可能发生撤权；生成前那次复核的结论已过期。
+    # 复核不通过 ⇒ 抛 403/503，**不返回任何字节**（旧 PDF 不得交付）。
+    from app.services.export_delivery_recheck import recheckExportDelivery
+
+    await recheckExportDelivery(
+        session,
+        sessionId=sessionId,
+        userId=_user.dbUserId,
+        sqls=[turn.sql for turn in payload.turns if turn.sql],
+    )
 
     # 文件名 = 年月日-4 位流水（每天从 0001 起，0203 计数表原子取号）——
     # 不再用会话 ID（用户需求 2026-12-10：可读 + 不泄漏内部标识）。

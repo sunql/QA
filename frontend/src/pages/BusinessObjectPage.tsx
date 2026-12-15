@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
   Button,
-  Card,
   Empty,
   Form,
   Input,
@@ -36,6 +35,7 @@ import type { DataDomain } from "../types/dataDomain";
 import { listClasses } from "../api/ontology";
 import type { OntologyClass } from "../types/ontology";
 import BusinessObjectCardGrid from "./business-object/BusinessObjectCardGrid";
+import ObjectWorkbenchPage from "./object-workbench/ObjectWorkbenchPage";
 
 const SEARCH_DEBOUNCE_MS = 300;
 
@@ -240,24 +240,16 @@ export default function BusinessObjectPage() {
   }, [rows, loading, detailCode]);
 
   if (detailCode) {
-    const target = rows.find((r) => r.code === detailCode);
+    // ONT-02：详情路由改为**对象工作台**（页头 / 分组导航 / 字段侧栏 / 建模向导）。
+    // 旧目录入口（列表 + 卡片 + 维护弹窗）保持不变。
     return (
-      <div style={{ padding: 24 }}>
-        <Button style={{ marginBottom: 12 }} onClick={() => navigate(-1)}>
-          返回列表
-        </Button>
-        {target ? (
-          <Card title={`${target.name}（${target.code}）`}>
-            <p>{`主域：${target.primaryDomainId || "—"}`}</p>
-            <p>{`附域：${(target.attachedDomainIds ?? []).join("、") || "—"}`}</p>
-            <p>{`头表类 ID：${target.headerClassId ?? "待完善"}`}</p>
-            <p>{`图标签：${target.graphLabel ?? "—"}`}</p>
-            <p>{`说明：${target.description ?? "—"}`}</p>
-          </Card>
-        ) : (
-          <Empty description="对象不存在或无权访问" />
-        )}
-      </div>
+      <ObjectWorkbenchPage
+        code={detailCode}
+        onBack={() => navigate(-1)}
+        onNavigate={(nextCode) =>
+          navigate(`/business-objects/${encodeURIComponent(nextCode)}`)
+        }
+      />
     );
   }
 

@@ -71,6 +71,8 @@ _WRITE_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/api/v1/procurement/chase/drafts/{chaseDraftId}/reject"),
         ("POST", "/api/v1/procurement/chase/drafts/{chaseDraftId}/cancel"),
         ("POST", "/api/v1/procurement/chase/drafts/{chaseDraftId}/send"),
+        # ONT-02 对象工作台：字段写入直接改线上生效版 ⇒ 治理写动作 ⇒ admin。
+        ("PUT", "/api/v1/object-workbench/{code}/fields/{propertyId}"),
     }
 )
 
@@ -88,6 +90,9 @@ _READ_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # 采购源绑定（M1-1.1）：**生效视图**对所有登录用户开放。
         ("GET", "/api/v1/procurement-bindings/effective"),
         ("GET", "/api/v1/procurement-bindings/effective/properties"),
+        # ONT-02 对象工作台：读面（对象上下文 / 建模查重）对所有登录用户开放。
+        ("GET", "/api/v1/object-workbench/{code}"),
+        ("GET", "/api/v1/object-workbench/modeling-check"),
     }
 )
 
@@ -118,6 +123,7 @@ _METRIC_PREFIX = "/api/v1/ontology/metrics"
 _DISCOVERY_PREFIX = "/api/v1/ontology-discovery"
 _BINDING_PREFIX = "/api/v1/procurement-bindings"
 _CHASE_PREFIX = "/api/v1/procurement/chase"
+_WORKBENCH_PREFIX = "/api/v1/object-workbench"
 
 
 def _productionRoutes() -> list[tuple[str, APIRoute, tuple[Any, ...]]]:
@@ -131,7 +137,14 @@ def _routeIndex() -> dict[tuple[str, str], tuple[APIRoute, tuple[Any, ...]]]:
     index: dict[tuple[str, str], tuple[APIRoute, tuple[Any, ...]]] = {}
     for path, route, inherited in _productionRoutes():
         if not path.startswith(
-            (_TERM_PREFIX, _METRIC_PREFIX, _DISCOVERY_PREFIX, _BINDING_PREFIX, _CHASE_PREFIX)
+            (
+                _TERM_PREFIX,
+                _METRIC_PREFIX,
+                _DISCOVERY_PREFIX,
+                _BINDING_PREFIX,
+                _CHASE_PREFIX,
+                _WORKBENCH_PREFIX,
+            )
         ):
             continue
         for method in route.methods:

@@ -38,6 +38,37 @@ vi.mock("../../api/ontology", () => ({
   listClasses: vi.fn().mockResolvedValue([]),
 }));
 
+// ONT-02：详情路由已换成**对象工作台**（原为占位详情页，见 ONT-01 交接
+// 「当前为占位详情页，待 ONT-02 的详情组件替换」）。
+vi.mock("../../api/objectWorkbench", () => ({
+  getObjectWorkbench: vi.fn().mockResolvedValue({
+    code: "SUPPLIER",
+    name: "供应商",
+    description: null,
+    primaryDomainId: "PROCUREMENT",
+    attachedDomainIds: [],
+    graphLabel: null,
+    headerClassId: null,
+    bound: false,
+    revision: "rev",
+    updatedTime: null,
+    classes: [],
+    fields: [],
+    metrics: [],
+    joins: [],
+    relations: [],
+    siblings: [],
+    capabilities: {
+      canEditFields: false,
+      canQueryInstances: false,
+      canPublish: false,
+      reasons: [],
+    },
+  }),
+  updateObjectWorkbenchField: vi.fn(),
+  checkObjectModeling: vi.fn(),
+}));
+
 import BusinessObjectPage from "../BusinessObjectPage";
 
 const row = (
@@ -194,7 +225,8 @@ describe("ONT-01 目录交互（T03/T04）", () => {
         "/business-objects/SUPPLIER",
       );
     });
-    expect(await screen.findByText(/主域：PROCUREMENT/)).toBeInTheDocument();
+    // ONT-02：详情页 = 对象工作台（页头显示主域）。
+    expect(await screen.findByText("PROCUREMENT")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /返回列表/ }));
     await waitFor(() => {

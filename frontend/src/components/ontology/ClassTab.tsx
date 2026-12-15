@@ -44,6 +44,7 @@ import { filterClasses } from "../../utils/ontologyFilter";
 import type { FilterValues } from "../../utils/ontologyFilter";
 import { useTablePagination } from "../../utils/useTablePagination";
 import { classOptions } from "./classOptions";
+import { isInScope, scopeKeyOf, scopeSetOf } from "./objectScope";
 
 const { TextArea } = Input;
 
@@ -80,12 +81,15 @@ export interface ClassTabProps {
   refreshClasses: () => Promise<void>;
   /** fix-class-tombstone-restore：true → ClassTab 自管拉取包含墓碑的列表 */
   includeExpired?: boolean;
+  /** ONT-02：对象范围（undefined = 全局模式，保留原语义）。 */
+  scopeClassIds?: number[];
 }
 
 export default function ClassTab({
   classes,
   refreshClasses,
   includeExpired = false,
+  scopeClassIds,
 }: ClassTabProps) {
   const { t, locale } = useTranslation();
   // 同步入口仅 admin：后端 4 个同步端点已 requireAdmin，UI 同步隐藏（仅影响可见性，
@@ -121,10 +125,22 @@ export default function ClassTab({
     [setPage]
   );
   const resetFilters = useCallback(() => setFilters({}), []);
+  // ONT-02：对象范围过滤（全局模式恒真 ⇒ 原语义不变）。
+  const scope = useMemo(() => scopeSetOf(scopeClassIds), [scopeClassIds]);
+  const scopeKey = scopeKeyOf(scopeClassIds);
   const filteredClasses = useMemo(
-    () => filterClasses(displayedClasses, filters),
-    [displayedClasses, filters]
+    () =>
+      filterClasses(displayedClasses, filters).filter((c) =>
+        isInScope([c.id], scope)
+      ),
+    [displayedClasses, filters, scope]
   );
+  // 范围切换 ⇒ 清理旧筛选与分页（不串用上一对象的缓存）。
+  useEffect(() => {
+    setFilters({});
+    setPage(1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scopeKey]);
   // 向量同步：单条进行中的类 id 集合 + 批量对账进行中标记
   const [syncingIds, setSyncingIds] = useState<number[]>([]);
   const [batchSyncing, setBatchSyncing] = useState(false);

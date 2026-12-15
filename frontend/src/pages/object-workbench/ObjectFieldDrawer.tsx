@@ -1,0 +1,276 @@
+/**
+ * 对象工作台 —— 字段抽屉（ONT-02.T04 / T06）。
+ *
+ * - 抽屉打开/关闭全程键盘可达；关闭后**焦点返回**触发元素（由父级持有 ref）。
+ * - 未保存切换：关闭时若有未保存改动 ⇒ 弹确认（取消 ⇒ 内容保留、抽屉不关）。
+ * - 409 冲突：保留用户输入，同时展示服务端当前值。
+ */
+import { useEffect, useMemo, useState } from "react";
+import {
+  Alert,
+  App,
+  Button,
+  Descriptions,
+  Drawer,
+  Form,
+  Input,
+  Select,
+  Space,
+  Tag,
+} from "antd";
+import { useTranslation } from "../../i18n";
+import type { WorkbenchField } from "../../types/objectWorkbench";
+
+/** 抽屉内的可写草稿。 */
+export interface FieldDraft {
+  businessName: string | null;
+  description: string | null;
+  unit: string | null;
+  allowedValues?: string[];
+  sourceColumn: string | null;
+}
+
+/** 冲突提示（服务端 409 的 details）。 */
+export interface FieldConflict {
+  code: string;
+  message: string;
+  current?: WorkbenchField;
+}
+
+export interface ObjectFieldDrawerProps {
+  open: boolean;
+  field: WorkbenchField | null;
+  saving: boolean;
+  conflict: FieldConflict | null;
+  onSave: (draft: FieldDraft) => void;
+  onClose: () => void;
+  onReloadServerValue: () => void;
+}
+
+function draftOf(field: WorkbenchField | null): FieldDraft {
+  return {
+    businessName: field?.businessName ?? null,
+    description: field?.description ?? null,
+    unit: field?.unit ?? null,
+    allowedValues: field?.allowedValues ?? undefined,
+    sourceColumn: field?.sourceColumn ?? null,
+  };
+}
+
+export default function ObjectFieldDrawer({
+  open,
+  field,
+  saving,
+  conflict,
+  onSave,
+  onClose,
+  onReloadServerValue,
+}: ObjectFieldDrawerProps) {
+  const { t } = useTranslation();
+  const { modal } = App.useApp();
+  const [form] = Form.useForm<FieldDraft>();
+  const [dirty, setDirty] = useState(false);
+
+  const initial = useMemo(() => draftOf(field), [field]);
+
+  useEffect(() => {
+    if (!open || !field) return;
+    form.setFieldsValue(initial);
+    setDirty(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, field?.id, field?.revision]);
+
+  const requestClose = () => {
+    if (!dirty) {
+      onClose();
+      return;
+    }
+    modal.confirm({
+      title: t("objectWorkbench.drawer.unsavedTitle"),
+      content: t("objectWorkbench.drawer.unsavedContent"),
+      okText: t("objectWorkbench.drawer.discard"),
+      cancelText: t("objectWorkbench.drawer.keepEditing"),
+      onOk: onClose,
+      // 取消 ⇒ 抽屉保持打开、内容保留（焦点不外泄）。
+      onCancel: () => undefined,
+    });
+  };
+
+  const submit = async () => {
+    let values: FieldDraft;
+    try {
+      values = await form.validateFields();
+    } catch {
+      return;
+    }
+    setDirty(false);
+    onSave(values);
+  };
+
+  return (
+    <Drawer
+      open={open}
+      onClose={requestClose}
+      destroyOnHidden
+      width={520}
+      title={
+        field
+          ? t("objectWorkbench.drawer.title", {
+              name: field.businessName ?? field.technicalName,
+            })
+          : t("objectWorkbench.drawer.titleEmpty")
+      }
+    >
+      {field ? (
+        <>
+          {conflict ? (
+            <Alert
+              type="error"
+              showIcon
+              style={{ marginBottom: 12 }}
+              message={conflict.message}
+              description={
+                conflict.current ? (
+                  <Space direction="vertical" size={4}>
+                    <span>
+                      {t("objectWorkbench.drawer.serverValueLabel", {
+                        name:
+                          conflict.current.businessName ??
+                          conflict.current.technicalName,
+                      })}
+                    </span>
+                    <span>
+                      {conflict.current.businessName ??
+                        conflict.current.technicalName}
+                    </span>
+                  </Space>
+                ) : undefined
+              }
+              action={
+                <Button size="small" onClick={onReloadServerValue}>
+                  {t("objectWorkbench.drawer.reloadServerValue")}
+                </Button>
+              }
+            />
+          ) : null}
+
+          {!field.editable ? (
+            <Alert
+              type="warning"
+              showIcon
+              style={{ marginBottom: 12 }}
+              message={t("objectWorkbench.drawer.readOnlyTitle")}
+              description={
+                field.impactObjectCodes.length > 0
+                  ? t("objectWorkbench.drawer.sharedDescription", {
+                      objects: field.impactObjectCodes.join("、"),
+                    })
+                  : t("objectWorkbench.drawer.readOnlyDescription")
+              }
+            />
+          ) : null}
+
+          <Descriptions
+            size="small"
+            column={1}
+            style={{ marginBottom: 12 }}
+            items={[
+              {
+                key: "technical",
+                label: t("objectWorkbench.field.technicalName"),
+                children: field.technicalName,
+              },
+              {
+                key: "class",
+                label: t("objectWorkbench.field.className"),
+                children: field.className,
+              },
+              {
+                key: "dataType",
+                label: t("objectWorkbench.field.dataType"),
+                children: field.dataType,
+              },
+              {
+                key: "source",
+                label: t("objectWorkbench.field.source"),
+                children: field.source ?? t("common.dash"),
+              },
+              {
+                key: "nullable",
+                label: t("objectWorkbench.field.nullable"),
+                children: field.isNullable
+                  ? t("objectWorkbench.field.yes")
+                  : t("objectWorkbench.field.no"),
+              },
+              {
+                key: "keys",
+                label: t("objectWorkbench.field.keyFlags"),
+                children: (
+                  <Space size={4} wrap>
+                    {field.isPrimaryKey ? (
+                      <Tag color="blue">{t("objectWorkbench.field.primaryKey")}</Tag>
+                    ) : null}
+                    {field.isForeignKey ? (
+                      <Tag color="purple">
+                        {t("objectWorkbench.field.foreignKey")}
+                      </Tag>
+                    ) : null}
+                    {!field.isPrimaryKey && !field.isForeignKey ? (
+                      <span>{t("common.dash")}</span>
+                    ) : null}
+                  </Space>
+                ),
+              },
+            ]}
+          />
+
+          <Form
+            form={form}
+            layout="vertical"
+            onValuesChange={() => setDirty(true)}
+            disabled={!field.editable}
+          >
+            <Form.Item
+              name="businessName"
+              label={t("objectWorkbench.field.businessName")}
+            >
+              <Input maxLength={100} />
+            </Form.Item>
+            <Form.Item
+              name="description"
+              label={t("objectWorkbench.field.description")}
+            >
+              <Input.TextArea rows={3} maxLength={2000} />
+            </Form.Item>
+            <Form.Item name="unit" label={t("objectWorkbench.field.unit")}>
+              <Input maxLength={50} />
+            </Form.Item>
+            <Form.Item
+              name="allowedValues"
+              label={t("objectWorkbench.field.allowedValues")}
+            >
+              <Select mode="tags" allowClear open={false} />
+            </Form.Item>
+            <Form.Item
+              name="sourceColumn"
+              label={t("objectWorkbench.field.sourceColumn")}
+            >
+              <Input maxLength={100} />
+            </Form.Item>
+          </Form>
+          <Space style={{ marginTop: 12 }}>
+            <Button onClick={requestClose}>{t("common.cancel")}</Button>
+            <Button
+              type="primary"
+              loading={saving}
+              disabled={!field?.editable}
+              onClick={() => void submit()}
+            >
+              {t("common.save")}
+            </Button>
+          </Space>
+        </>
+      ) : null}
+    </Drawer>
+  );
+}

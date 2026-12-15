@@ -1,6 +1,9 @@
 /* 业务对象卡片视图样式（ONT-01）
- * 目标：信息卡（顶部主域色带 → 名称/code → 两行描述 → 底部标签行），
+ * 目标：信息卡（顶部主色条 → 名称/code → 两行描述 → 底部标签行），
  * hover 上浮 + 阴影加深，右上角操作按钮默认隐藏、hover/聚焦时出现。
+ *
+ * 配色一律走主题 CSS 变量（theme/cssVariables.ts + theme/layoutTokens.ts），
+ * 亮/暗两套自动生效 —— 禁止写死 rgba(0,0,0,*)（暗色下会与容器底色撞成不可读）。
  */
 
 .grid {
@@ -11,14 +14,24 @@
 
 .card {
   transition:
-    transform 0.15s ease,
-    box-shadow 0.15s ease,
-    border-color 0.15s ease;
+    transform var(--motion-fast, 150ms) var(--motion-easing, ease),
+    box-shadow var(--motion-fast, 150ms) var(--motion-easing, ease),
+    border-color var(--motion-fast, 150ms) var(--motion-easing, ease);
+  cursor: pointer;
 }
 
 .card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--shadow-popover, 0 6px 16px rgba(0, 0, 0, 0.12));
+}
+
+/* 减少动画偏好：关掉上浮位移，只保留阴影变化 */
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .card:hover {
+    transform: none;
+    transition: none;
+  }
 }
 
 .header {
@@ -28,33 +41,41 @@
   margin-bottom: 6px;
 }
 
+/* 装饰性主色条（**不按主域区分颜色**；主域以文字 code 并排展示，避免"色带=某个域"的误读） */
 .domainBar {
   width: 3px;
   height: 14px;
   border-radius: 2px;
-  background: #1677ff;
+  background: var(--color-primary, #2563eb);
 }
 
 .domain {
   font-size: 12px;
-  color: rgba(0, 0, 0, 0.45);
+  color: var(--color-text-tertiary, #64748b);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* 操作区：默认透明占位（不占额外视觉重量），hover / 键盘聚焦时显形 */
+/* 操作区：默认透明占位（不引起 hover 时布局跳动），hover / 键盘聚焦时显形 */
 .actions {
   margin-left: auto;
   display: flex;
   gap: 2px;
   opacity: 0;
-  transition: opacity 0.15s ease;
+  transition: opacity var(--motion-fast, 150ms) var(--motion-easing, ease);
 }
 
 .card:hover .actions,
 .actions:focus-within {
   opacity: 1;
+}
+
+/* 触屏没有 hover 态：操作区常显，否则会变成「看不见但可点」的误触区 */
+@media (hover: none) {
+  .actions {
+    opacity: 1;
+  }
 }
 
 .name {
@@ -71,7 +92,7 @@
   margin-left: 6px;
   font-size: 12px;
   font-weight: 400;
-  color: rgba(0, 0, 0, 0.45);
+  color: var(--color-text-tertiary, #64748b);
 }
 
 .description {
@@ -79,7 +100,7 @@
   min-height: 36px;
   font-size: 12px;
   line-height: 18px;
-  color: rgba(0, 0, 0, 0.65);
+  color: var(--color-text-secondary, #475569);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -89,7 +110,7 @@
 .tags {
   margin-top: 10px;
   padding-top: 8px;
-  border-top: 1px solid rgba(5, 5, 5, 0.06);
+  border-top: 1px solid var(--color-border, #e2e8f0);
   display: flex;
   flex-wrap: wrap;
   gap: 4px;

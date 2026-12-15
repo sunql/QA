@@ -334,8 +334,14 @@ export default function BusinessObjectPage() {
   };
 
   const onDelete = async (code: string) => {
-    await deleteBusinessObject(code);
-    void load();
+    try {
+      await deleteBusinessObject(code);
+      void load();
+    } catch (error) {
+      // 删除失败必须给用户可见提示（否则是 unhandled rejection，用户看不到任何反馈）
+      const detail = error instanceof Error ? error.message : String(error);
+      void message.error(t("businessObject.messages.deleteFailed", { detail }));
+    }
   };
 
   return (
@@ -429,6 +435,8 @@ export default function BusinessObjectPage() {
                   data-testid={`ont01-link-${v}`}
                   data-ont01-code={v}
                   onClick={(e) => {
+                    // ⌘/Ctrl 点击 = 新标签页打开：交给浏览器默认行为
+                    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
                     e.preventDefault();
                     openDetail(v);
                   }}

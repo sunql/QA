@@ -3243,7 +3243,7 @@ export const enUS = {
     noDescription: "No description",
     editAction: "Edit business object",
     deleteAction: "Delete business object",
-    openDetail: "View details",
+    openDetail: "View details of business object {code}",
   },
   columns: {
     code: "Code",
@@ -3269,6 +3269,7 @@ export const enUS = {
     createSuccess: "Created",
     updateSuccess: "Updated",
     deleteSuccess: "Deleted",
+    deleteFailed: "Delete failed: {detail}",
     submitFailed: "Submit failed: {detail}"
   },
   tooltips: {

@@ -3248,7 +3248,7 @@ export const zhCN = {
     noDescription: "暂无描述",
     editAction: "编辑业务对象",
     deleteAction: "删除业务对象",
-    openDetail: "查看详情",
+    openDetail: "查看业务对象 {code} 的详情",
   },
   columns: {
     code: "代码",
@@ -3274,6 +3274,7 @@ export const zhCN = {
     createSuccess: "创建成功",
     updateSuccess: "更新成功",
     deleteSuccess: "删除成功",
+    deleteFailed: "删除失败：{detail}",
     submitFailed: "提交失败：{detail}"
   },
   tooltips: {

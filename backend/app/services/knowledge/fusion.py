@@ -40,11 +40,24 @@ class FusionCandidate(Generic[PayloadT]):
         item: 候选本体（带 ``channel``/``kind``/``ref`` 等属性的对象）。
         payload: 该候选的载荷（合并后被保留的那一份）。
         rank: 该候选在**本路**内的名次（1-based）—— 融合只看它，不看原始分值。
+        route: 该候选的**来源路**（如 ``document`` / ``ontology``）。
+            ⚠️ 与 ``item.channel`` **不是一回事**：``item.channel`` 是**知识的通道**
+            （DOCUMENT / GRAPH …），``route`` 是**哪条路召回的它**
+            ⇒ 「同一知识被两路召回」时，来源通道要记的是**路**。
+            缺省 ⇒ 回退到 ``item.channel``（单路场景等价）。
     """
 
     item: Any
     payload: PayloadT
     rank: int
+    route: str | None = None
+
+    @property
+    def sourceRoute(self) -> str:
+        """来源路（缺省回退到 ``item.channel``）。"""
+        if self.route is not None:
+            return self.route
+        return str(getattr(self.item, "channel", "") or "")
 
 
 @dataclass(frozen=True, slots=True)
@@ -137,12 +150,12 @@ def fuseEvidence(
             merged[key] = {
                 "candidate": candidate,
                 "score": _rrfScore(candidate.rank),
-                "channels": {str(getattr(candidate.item, "channel", "") or "")},
+                "channels": {candidate.sourceRoute},
                 "bestRank": candidate.rank,
             }
             continue
         channels: set[str] = entry["channels"]
-        channels.add(str(getattr(candidate.item, "channel", "") or ""))
+        channels.add(candidate.sourceRoute)
         if candidate.rank < entry["bestRank"]:
             # 名次更好 ⇒ 换载荷（保留**最佳名次**那条的内容）。
             merged[key] = {

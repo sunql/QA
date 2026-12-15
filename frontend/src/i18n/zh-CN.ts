@@ -3372,6 +3372,8 @@ export const zhCN = {
       editFirst: "编辑第一个字段"
     },
     field: {
+      action: "操作",
+      filteredByClass: "仅看 {className} 的字段",
       businessName: "业务名",
       technicalName: "技术标识",
       className: "所属类",

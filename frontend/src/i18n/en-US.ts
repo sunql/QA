@@ -3367,6 +3367,8 @@ export const enUS = {
       editFirst: "Edit the first field"
     },
     field: {
+      action: "Action",
+      filteredByClass: "Only fields of {className}",
       businessName: "Business name",
       technicalName: "Technical name",
       className: "Class",

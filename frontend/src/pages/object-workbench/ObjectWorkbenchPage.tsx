@@ -18,6 +18,7 @@ import {
   Descriptions,
   Drawer,
   Empty,
+  Input,
   Space,
   Table,
   Tag,
@@ -42,7 +43,6 @@ import PropertyTab from "../../components/ontology/PropertyTab";
 import MetricTab from "../../components/ontology/MetricTab";
 import JoinTab from "../../components/ontology/JoinTab";
 import SemanticRelationTab from "../../components/ontology/SemanticRelationTab";
-import ObjectFieldSidebar from "./ObjectFieldSidebar";
 import ObjectFieldDrawer, {
   type FieldConflict,
   type FieldDraft,
@@ -81,7 +81,6 @@ export default function ObjectWorkbenchPage({
   const { message } = App.useApp();
   const { workbench, loading, error, reload } = useObjectWorkbench(code);
   const [section, setSection] = useState<SectionKey>("definition");
-  const [keyword, setKeyword] = useState("");
   const [selectedFieldId, setSelectedFieldId] = useState<number | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -93,6 +92,10 @@ export default function ObjectWorkbenchPage({
   const [manageDrawer, setManageDrawer] = useState<
     "class" | "property" | "relation" | "metric" | null
   >(null);
+  // ①「所属类」→「业务名」联动：选中的类 id（再点一次取消 ⇒ 回到全部）
+  const [selectedClassId, setSelectedClassId] = useState<number | null>(null);
+  // ② 字段搜索（原先在右侧栏，合并进字段表表头）
+  const [fieldKeyword, setFieldKeyword] = useState("");
   // 业务能力：可挂载指标清单（已有指标 ⇒ 显式关联到本对象）
   const [metricOptions, setMetricOptions] = useState<WorkbenchMetricOption[]>([]);
   const [metricBusy, setMetricBusy] = useState(false);
@@ -236,6 +239,23 @@ export default function ObjectWorkbenchPage({
     [workbench, loadMetricOptions, reload, message],
   );
 
+  /** 字段过滤：按选中类 + 关键词（右侧栏的搜索合并到这里）。 */
+  const visibleFields = useMemo(() => {
+    const needle = fieldKeyword.trim().toLowerCase();
+    return (workbench?.fields ?? []).filter((field) => {
+      if (selectedClassId != null && field.classId !== selectedClassId) {
+        return false;
+      }
+      if (!needle) return true;
+      return (
+        (field.businessName ?? "").toLowerCase().includes(needle) ||
+        field.technicalName.toLowerCase().includes(needle) ||
+        (field.source ?? "").toLowerCase().includes(needle) ||
+        field.className.toLowerCase().includes(needle)
+      );
+    });
+  }, [workbench?.fields, selectedClassId, fieldKeyword]);
+
   if (error) {
     return (
       <div style={{ padding: 24 }}>
@@ -271,6 +291,23 @@ export default function ObjectWorkbenchPage({
         pagination={false}
         // 横向滚动兜底：窄内容区里宁可横向滚动，也不压扁列宽（否则中文被逐字竖排）
         scroll={{ x: "max-content" }}
+        // ① 行可点选：选中该类 ⇒ 下方字段表只显示该类；再点一次 ⇒ 恢复全部
+        onRow={(row) => ({
+          onClick: () =>
+            setSelectedClassId((current) =>
+              current === row.id ? null : row.id,
+            ),
+          style: {
+            cursor: "pointer",
+            background:
+              selectedClassId === row.id
+                ? "var(--ant-color-primary-bg, #e6f4ff)"
+                : undefined,
+          },
+        })}
+        rowClassName={(row) =>
+          selectedClassId === row.id ? "ont01-selected-class" : ""
+        }
         dataSource={workbench.classes}
         columns={[
           {
@@ -318,10 +355,35 @@ export default function ObjectWorkbenchPage({
       <Button onClick={() => setManageDrawer("class")}>
         {t("objectWorkbench.manage.openClass")}
       </Button>
+      {/* ② 搜索框（原右侧栏搬来）+ 当前过滤态提示 */}
+      <Space wrap>
+        <Input
+          allowClear
+          style={{ width: 260 }}
+          placeholder={t("objectWorkbench.sidebar.searchPlaceholder")}
+          value={fieldKeyword}
+          onChange={(event) => setFieldKeyword(event.target.value)}
+          aria-label={t("objectWorkbench.sidebar.searchLabel")}
+        />
+        {selectedClassId != null ? (
+          <Tag
+            color="blue"
+            closable
+            onClose={() => setSelectedClassId(null)}
+          >
+            {t("objectWorkbench.field.filteredByClass", {
+              className:
+                workbench.classes.find((item) => item.id === selectedClassId)
+                  ?.className ?? selectedClassId,
+            })}
+          </Tag>
+        ) : null}
+      </Space>
       <Table
         size="small"
         rowKey="id"
-        dataSource={workbench.fields}
+        scroll={{ x: "max-content" }}
+        dataSource={visibleFields}
         columns={[
           {
             title: t("objectWorkbench.field.businessName"),
@@ -329,7 +391,7 @@ export default function ObjectWorkbenchPage({
             render: (value: string | null, row) => (
               <button
                 type="button"
-                onClick={() => openDrawer(row, null)}
+                onClick={(event) => openDrawer(row, event.currentTarget)}
                 aria-label={t("objectWorkbench.field.openLabel", {
                   name: row.businessName ?? row.technicalName,
                 })}
@@ -375,6 +437,32 @@ export default function ObjectWorkbenchPage({
             dataIndex: "isNullable",
             render: (value: boolean) =>
               value ? t("objectWorkbench.field.yes") : t("objectWorkbench.field.no"),
+          },
+          {
+            title: t("objectWorkbench.field.shared"),
+            dataIndex: "impactObjectCodes",
+            render: (codes: string[]) =>
+              codes.length > 0 ? (
+                <Tooltip title={t("objectWorkbench.field.sharedHint")}>
+                  <Tag color="orange">
+                    {t("objectWorkbench.field.sharedTag")}
+                  </Tag>
+                </Tooltip>
+              ) : (
+                t("common.dash")
+              ),
+          },
+          {
+            title: t("objectWorkbench.field.action"),
+            key: "action",
+            render: (_: unknown, row: WorkbenchField) => (
+              <Button
+                size="small"
+                onClick={(event) => openDrawer(row, event.currentTarget)}
+              >
+                {t("common.edit")}
+              </Button>
+            ),
           },
         ]}
       />
@@ -752,15 +840,6 @@ export default function ObjectWorkbenchPage({
           {content()}
         </div>
 
-        <ObjectFieldSidebar
-          fields={workbench.fields}
-          keyword={keyword}
-          onKeywordChange={setKeyword}
-          selectedFieldId={selectedFieldId}
-          onSelect={(field) => setSelectedFieldId(field.id)}
-          onEdit={openDrawer}
-          disabled={!workbench.capabilities.canEditFields}
-        />
       </div>
 
       <ObjectFieldDrawer

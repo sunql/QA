@@ -41,6 +41,7 @@ import type { FilterField } from "./FilterBar";
 import { filterMetrics } from "../../utils/ontologyFilter";
 import type { FilterValues } from "../../utils/ontologyFilter";
 import { useTablePagination } from "../../utils/useTablePagination";
+import { isInScope, scopeKeyOf, scopeSetOf } from "./objectScope";
 import { classOptions } from "./classOptions";
 import MetricTechniqueForm from "./MetricTechniqueForm";
 import { fromMeasureSpec, resolveDenominatorMeasure, toMeasureSpec } from "../../utils/metricTechnique";
@@ -162,9 +163,15 @@ function buildMetricPayload(
 
 export interface MetricTabProps {
   classes: OntologyClass[];
+  /**
+   * ONT-02：对象范围（undefined = 全局模式，保留原语义）。
+   * ⚠️ 指标按 `targetClassId` 判定范围；多源指标（`ontology_metric_source`）
+   * 的其余源类不在前端可见 ⇒ 工作台的权威作用域列表以服务端返回为准。
+   */
+  scopeClassIds?: number[];
 }
 
-export default function MetricTab({ classes }: MetricTabProps) {
+export default function MetricTab({ classes, scopeClassIds }: MetricTabProps) {
   const { t, locale } = useTranslation();
   // 指标写入口限 admin（后端 requireAdmin 兜底）；非管理员只看列表。
   const user = useAuthStore((s) => s.user);
@@ -190,7 +197,21 @@ export default function MetricTab({ classes }: MetricTabProps) {
     [setPage]
   );
   const resetFilters = useCallback(() => setFilters({}), []);
-  const filteredMetrics = useMemo(() => filterMetrics(metrics, filters), [metrics, filters]);
+  // ONT-02：对象范围过滤（全局模式恒真 ⇒ 原语义不变）。
+  const scope = useMemo(() => scopeSetOf(scopeClassIds), [scopeClassIds]);
+  const scopeKey = scopeKeyOf(scopeClassIds);
+  const filteredMetrics = useMemo(
+    () =>
+      filterMetrics(metrics, filters).filter((m) =>
+        isInScope(m.targetClassId == null ? [] : [m.targetClassId], scope)
+      ),
+    [metrics, filters, scope]
+  );
+  // 范围切换 ⇒ 清理旧筛选（不串用上一对象的缓存）。
+  useEffect(() => {
+    setFilters({});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scopeKey]);
   const metricFilterFields: FilterField[] = [
     { key: "metricName", label: t("forms.ontology.metricLabels.metricName") },
     { key: "metricAlias", label: t("forms.ontology.metricLabels.metricAlias") },

@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
 import {
   Table,
   Button,
@@ -36,6 +36,7 @@ import { SEMANTIC_RELATION_TYPE_OPTIONS } from "../../types/ontology";
 import { useTranslation } from "../../i18n";
 import { classOptions } from "./classOptions";
 import { useTablePagination } from "../../utils/useTablePagination";
+import { isInScope, scopeKeyOf, scopeSetOf } from "./objectScope";
 
 const { TextArea } = Input;
 const { Text } = Typography;
@@ -64,10 +65,15 @@ const NEW_RELATION_FORM_DEFAULTS: Partial<SemanticRelationFormValues> = {
 
 export interface SemanticRelationTabProps {
   classes: OntologyClass[];
+  /** ONT-02：对象范围（undefined = 全局模式，保留原语义）。 */
+  scopeClassIds?: number[];
 }
 
 /** 类 × 类语义关系（PG SSOT + Neo4j 镜像边）：表格 + 增删弹窗 + 一键补关系。 */
-export default function SemanticRelationTab({ classes }: SemanticRelationTabProps) {
+export default function SemanticRelationTab({
+  classes,
+  scopeClassIds,
+}: SemanticRelationTabProps) {
   const { t, locale } = useTranslation();
   const [relations, setRelations] = useState<OntologySemanticRelation[]>([]);
   const [loading, setLoading] = useState(false);
@@ -82,6 +88,22 @@ export default function SemanticRelationTab({ classes }: SemanticRelationTabProp
     value: o.value,
     label: t(`enums.semanticRelationType.${o.labelKey}`),
   }));
+
+  // ONT-02：对象范围过滤（全局模式恒真 ⇒ 原语义不变）。
+  const scope = useMemo(() => scopeSetOf(scopeClassIds), [scopeClassIds]);
+  const scopeKey = scopeKeyOf(scopeClassIds);
+  const scopedRelations = useMemo(
+    () =>
+      relations.filter((r) =>
+        isInScope([r.sourceClassId, r.targetClassId], scope)
+      ),
+    [relations, scope]
+  );
+  // 范围切换 ⇒ 清理旧缓存键（不串用上一对象的数据）。
+  useEffect(() => {
+    setRelations((current) => current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scopeKey]);
 
   const className = (id: number) => classes.find((c) => c.id === id)?.className ?? `ID:${id}`;
 
@@ -233,7 +255,7 @@ export default function SemanticRelationTab({ classes }: SemanticRelationTabProp
       <Table
         rowKey="id"
         loading={loading}
-        dataSource={relations}
+        dataSource={scopedRelations}
         columns={columns}
         pagination={pagination}
       />

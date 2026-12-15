@@ -1,0 +1,601 @@
+/**
+ * 对象工作台页面（ONT-02.T04）。
+ *
+ * 布局：页头（名称 / 主域 / 责任 / 主类 / 版本）+ 左侧分组导航 + 字段侧栏 +
+ * 正文五段（对象定义 / 数据与知识 / 业务能力 / 权限治理 / 版本与运行）。
+ *
+ * 交互约束：
+ * - **迟到响应不覆写当前对象**（见 `useObjectWorkbench` 的请求序号）。
+ * - **未保存切换**：抽屉内有未保存改动时关闭 ⇒ 弹确认；取消 ⇒ 内容保留。
+ * - **焦点返回**：抽屉关闭后焦点回到触发元素。
+ * - 未交付/不可用的能力**解释禁用**（服务端给的能力位 + 原因）。
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Alert,
+  App,
+  Button,
+  Descriptions,
+  Empty,
+  Space,
+  Table,
+  Tag,
+  Tooltip,
+} from "antd";
+import { useTranslation } from "../../i18n";
+import { listClasses } from "../../api/ontology";
+import { updateObjectWorkbenchField } from "../../api/objectWorkbench";
+import { WorkbenchConflictError } from "../../api/objectWorkbench";
+import type { OntologyClass } from "../../types/ontology";
+import type { WorkbenchField } from "../../types/objectWorkbench";
+import ClassTab from "../../components/ontology/ClassTab";
+import PropertyTab from "../../components/ontology/PropertyTab";
+import MetricTab from "../../components/ontology/MetricTab";
+import JoinTab from "../../components/ontology/JoinTab";
+import SemanticRelationTab from "../../components/ontology/SemanticRelationTab";
+import ObjectFieldSidebar from "./ObjectFieldSidebar";
+import ObjectFieldDrawer, {
+  type FieldConflict,
+  type FieldDraft,
+} from "./ObjectFieldDrawer";
+import ObjectModelingWizard from "./ObjectModelingWizard";
+import { useObjectWorkbench } from "./useObjectWorkbench";
+
+const SECTION_KEYS = {
+  definition: "objectWorkbench.sections.definition",
+  data: "objectWorkbench.sections.data",
+  capability: "objectWorkbench.sections.capability",
+  governance: "objectWorkbench.sections.governance",
+  version: "objectWorkbench.sections.version",
+} as const;
+
+const SECTIONS = Object.keys(SECTION_KEYS) as (keyof typeof SECTION_KEYS)[];
+type SectionKey = keyof typeof SECTION_KEYS;
+
+const ROLE_KEYS = {
+  HEADER: "objectWorkbench.role.HEADER",
+  RELATED: "objectWorkbench.role.RELATED",
+} as const;
+
+export interface ObjectWorkbenchPageProps {
+  code: string;
+  onBack?: () => void;
+  onNavigate?: (code: string) => void;
+}
+
+export default function ObjectWorkbenchPage({
+  code,
+  onBack,
+  onNavigate,
+}: ObjectWorkbenchPageProps) {
+  const { t } = useTranslation();
+  const { message } = App.useApp();
+  const { workbench, loading, error, reload } = useObjectWorkbench(code);
+  const [section, setSection] = useState<SectionKey>("definition");
+  const [keyword, setKeyword] = useState("");
+  const [selectedFieldId, setSelectedFieldId] = useState<number | null>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [conflict, setConflict] = useState<FieldConflict | null>(null);
+  const [wizardOpen, setWizardOpen] = useState(false);
+  const [ontologyClasses, setOntologyClasses] = useState<OntologyClass[]>([]);
+  // 抽屉关闭后焦点回到触发元素。
+  const triggerRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    void listClasses().then(setOntologyClasses).catch(() => setOntologyClasses([]));
+  }, []);
+
+  const scopeClassIds = useMemo(
+    () => (workbench?.classes ?? []).map((item) => item.id),
+    [workbench],
+  );
+  const scopedClasses = useMemo(
+    () => ontologyClasses.filter((item) => scopeClassIds.includes(item.id)),
+    [ontologyClasses, scopeClassIds],
+  );
+
+  const selectedField = useMemo(
+    () => workbench?.fields.find((item) => item.id === selectedFieldId) ?? null,
+    [workbench, selectedFieldId],
+  );
+
+  const openDrawer = useCallback((field: WorkbenchField, trigger: HTMLElement | null) => {
+    triggerRef.current = trigger;
+    setConflict(null);
+    setSelectedFieldId(field.id);
+    setDrawerOpen(true);
+  }, []);
+
+  const closeDrawer = useCallback(() => {
+    setDrawerOpen(false);
+    setConflict(null);
+    // 焦点返回触发元素（键盘可达的硬要求）。
+    const trigger = triggerRef.current;
+    triggerRef.current = null;
+    if (trigger && typeof trigger.focus === "function") trigger.focus();
+  }, []);
+
+  const saveField = useCallback(
+    async (draft: FieldDraft) => {
+      if (!workbench || !selectedField) return;
+      setSaving(true);
+      try {
+        await updateObjectWorkbenchField(workbench.code, selectedField.id, {
+          expectedRevision: selectedField.revision,
+          businessName: draft.businessName,
+          description: draft.description,
+          unit: draft.unit,
+          allowedValues: draft.allowedValues,
+          sourceColumn: draft.sourceColumn,
+        });
+        setConflict(null);
+        void message.success(t("objectWorkbench.messages.saved"));
+        await reload();
+      } catch (cause: unknown) {
+        if (cause instanceof WorkbenchConflictError) {
+          // 冲突：保留用户输入，展示服务端当前值。
+          setConflict({
+            code: cause.details.code,
+            message:
+              cause.details.code === "SHARED_FIELD_BLOCKED"
+                ? t("objectWorkbench.messages.sharedBlocked", {
+                    objects: (cause.details.impactObjectCodes ?? []).join("、"),
+                  })
+                : t("objectWorkbench.messages.conflict"),
+            current: cause.details.current,
+          });
+          return;
+        }
+        void message.error(
+          t("objectWorkbench.messages.saveFailed", {
+            detail: cause instanceof Error ? cause.message : String(cause),
+          }),
+        );
+      } finally {
+        setSaving(false);
+      }
+    },
+    [message, reload, selectedField, t, workbench],
+  );
+
+  if (error) {
+    return (
+      <div style={{ padding: 24 }}>
+        <Alert
+          type="error"
+          showIcon
+          message={t("objectWorkbench.loadFailed", { detail: error })}
+          action={
+            <Button size="small" onClick={() => void reload()}>
+              {t("common.retry")}
+            </Button>
+          }
+        />
+      </div>
+    );
+  }
+
+  if (!workbench) {
+    return (
+      <div style={{ padding: 24 }}>
+        <Empty description={loading ? t("common.loading") : t("common.empty")} />
+      </div>
+    );
+  }
+
+  const headerClass = workbench.classes.find((item) => item.role === "HEADER");
+  const sectionTitle = (key: SectionKey) => t(SECTION_KEYS[key]);
+
+  const renderDefinition = () => (
+    <Space direction="vertical" style={{ width: "100%" }} size={12}>
+      <Table
+        size="small"
+        rowKey="id"
+        pagination={false}
+        dataSource={workbench.classes}
+        columns={[
+          {
+            title: t("objectWorkbench.field.className"),
+            dataIndex: "className",
+          },
+          {
+            title: t("objectWorkbench.field.role"),
+            dataIndex: "role",
+            render: (role: string) => (
+              <Tag color={role === "HEADER" ? "blue" : "default"}>
+                {t(ROLE_KEYS[role as keyof typeof ROLE_KEYS])}
+              </Tag>
+            ),
+          },
+          {
+            title: t("objectWorkbench.field.source"),
+            dataIndex: "sourceTable",
+            render: (value: string | null) => value ?? t("common.dash"),
+          },
+          {
+            title: t("objectWorkbench.field.owner"),
+            dataIndex: "objectOwner",
+            render: (value: string | null) => value ?? t("common.dash"),
+          },
+          {
+            title: t("objectWorkbench.field.shared"),
+            dataIndex: "shared",
+            render: (shared: boolean, row) =>
+              shared ? (
+                <Tooltip
+                  title={t("objectWorkbench.field.sharedHint")}
+                >
+                  <Tag color="orange">
+                    {t("objectWorkbench.field.sharedTag")}（
+                    {row.impactObjectCodes.join("、")}）
+                  </Tag>
+                </Tooltip>
+              ) : (
+                t("common.dash")
+              ),
+          },
+        ]}
+      />
+      <ClassTab
+        classes={scopedClasses}
+        refreshClasses={async () => {
+          setOntologyClasses(await listClasses());
+        }}
+        scopeClassIds={scopeClassIds}
+      />
+      <Table
+        size="small"
+        rowKey="id"
+        dataSource={workbench.fields}
+        columns={[
+          {
+            title: t("objectWorkbench.field.businessName"),
+            dataIndex: "businessName",
+            render: (value: string | null, row) => (
+              <button
+                type="button"
+                onClick={() => openDrawer(row, null)}
+                aria-label={t("objectWorkbench.field.openLabel", {
+                  name: row.businessName ?? row.technicalName,
+                })}
+                style={{
+                  background: "none",
+                  border: "none",
+                  padding: 0,
+                  color: "inherit",
+                  cursor: "pointer",
+                  textAlign: "left",
+                }}
+              >
+                {value ?? row.technicalName}
+              </button>
+            ),
+          },
+          {
+            title: t("objectWorkbench.field.technicalName"),
+            dataIndex: "technicalName",
+          },
+          {
+            title: t("objectWorkbench.field.className"),
+            dataIndex: "className",
+          },
+          {
+            title: t("objectWorkbench.field.unit"),
+            dataIndex: "unit",
+            render: (value: string | null) => value ?? t("common.dash"),
+          },
+          {
+            title: t("objectWorkbench.field.allowedValues"),
+            dataIndex: "allowedValues",
+            render: (value: string[] | null) =>
+              value && value.length > 0 ? value.join("、") : t("common.dash"),
+          },
+          {
+            title: t("objectWorkbench.field.source"),
+            dataIndex: "source",
+            render: (value: string | null) => value ?? t("common.dash"),
+          },
+          {
+            title: t("objectWorkbench.field.nullable"),
+            dataIndex: "isNullable",
+            render: (value: boolean) =>
+              value ? t("objectWorkbench.field.yes") : t("objectWorkbench.field.no"),
+          },
+        ]}
+      />
+    </Space>
+  );
+
+  const renderData = () => (
+    <Space direction="vertical" style={{ width: "100%" }} size={12}>
+      <PropertyTab
+        classes={scopedClasses}
+        refreshClasses={async () => {
+          setOntologyClasses(await listClasses());
+        }}
+        scopeClassIds={scopeClassIds}
+      />
+      <JoinTab classes={scopedClasses} scopeClassIds={scopeClassIds} />
+      <SemanticRelationTab
+        classes={scopedClasses}
+        scopeClassIds={scopeClassIds}
+      />
+      <Table
+        size="small"
+        rowKey="id"
+        pagination={false}
+        dataSource={workbench.relations}
+        columns={[
+          { title: t("objectWorkbench.relation.source"), dataIndex: "sourceClassId" },
+          { title: t("objectWorkbench.relation.target"), dataIndex: "targetClassId" },
+          { title: t("objectWorkbench.relation.type"), dataIndex: "relationType" },
+          {
+            title: t("objectWorkbench.relation.executable"),
+            dataIndex: "hasExecutableJoin",
+            render: (value: boolean) =>
+              value ? (
+                <Tag color="green">{t("objectWorkbench.relation.yes")}</Tag>
+              ) : (
+                <Tooltip title={t("objectWorkbench.relation.unverifiedHint")}>
+                  <Tag color="orange">{t("objectWorkbench.relation.no")}</Tag>
+                </Tooltip>
+              ),
+          },
+        ]}
+      />
+    </Space>
+  );
+
+  const renderCapability = () => (
+    <MetricTab classes={scopedClasses} scopeClassIds={scopeClassIds} />
+  );
+
+  const renderGovernance = () => (
+    <Space direction="vertical" style={{ width: "100%" }} size={12}>
+      <Descriptions
+        size="small"
+        column={1}
+        items={[
+          {
+            key: "edit",
+            label: t("objectWorkbench.governance.canEdit"),
+            children: workbench.capabilities.canEditFields
+              ? t("objectWorkbench.field.yes")
+              : t("objectWorkbench.field.no"),
+          },
+          {
+            key: "query",
+            label: t("objectWorkbench.governance.canQuery"),
+            children: workbench.capabilities.canQueryInstances
+              ? t("objectWorkbench.field.yes")
+              : t("objectWorkbench.field.no"),
+          },
+          {
+            key: "publish",
+            label: t("objectWorkbench.governance.canPublish"),
+            children: workbench.capabilities.canPublish
+              ? t("objectWorkbench.field.yes")
+              : t("objectWorkbench.field.no"),
+          },
+          {
+            key: "reasons",
+            label: t("objectWorkbench.governance.reasons"),
+            children:
+              workbench.capabilities.reasons.length > 0
+                ? workbench.capabilities.reasons.join("；")
+                : t("common.dash"),
+          },
+        ]}
+      />
+      <Space wrap>
+        <Button href="/ontology" target="_blank" rel="noreferrer">
+          {t("objectWorkbench.governance.openOntology")}
+        </Button>
+        <Button href="/ontology-properties" target="_blank" rel="noreferrer">
+          {t("objectWorkbench.governance.openPropertyAdmin")}
+        </Button>
+      </Space>
+    </Space>
+  );
+
+  const renderVersion = () => (
+    <Space direction="vertical" style={{ width: "100%" }} size={12}>
+      <Descriptions
+        size="small"
+        column={1}
+        items={[
+          {
+            key: "revision",
+            label: t("objectWorkbench.version.revision"),
+            children: workbench.revision,
+          },
+          {
+            key: "updated",
+            label: t("objectWorkbench.version.updatedTime"),
+            children: workbench.updatedTime ?? t("common.dash"),
+          },
+          {
+            key: "classVersion",
+            label: t("objectWorkbench.version.classVersion"),
+            children: headerClass ? String(headerClass.version) : t("common.dash"),
+          },
+        ]}
+      />
+      <Space wrap>
+        <Tooltip
+          title={
+            workbench.capabilities.canQueryInstances
+              ? undefined
+              : workbench.capabilities.reasons.join("；")
+          }
+        >
+          <Button disabled={!workbench.capabilities.canQueryInstances}>
+            {t("objectWorkbench.version.queryInstances")}
+          </Button>
+        </Tooltip>
+        <Tooltip
+          title={
+            workbench.capabilities.canPublish
+              ? undefined
+              : workbench.capabilities.reasons.join("；")
+          }
+        >
+          <Button disabled={!workbench.capabilities.canPublish}>
+            {t("objectWorkbench.version.publish")}
+          </Button>
+        </Tooltip>
+      </Space>
+    </Space>
+  );
+
+  const content = () => {
+    if (section === "definition") return renderDefinition();
+    if (section === "data") return renderData();
+    if (section === "capability") return renderCapability();
+    if (section === "governance") return renderGovernance();
+    return renderVersion();
+  };
+
+  return (
+    <div style={{ padding: 24 }}>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "flex-start",
+          gap: 16,
+          flexWrap: "wrap",
+        }}
+      >
+        <Space direction="vertical" size={2}>
+          <Space size={8} wrap>
+            <h2 style={{ margin: 0 }}>{workbench.name}</h2>
+            <Tag>{workbench.code}</Tag>
+            {!workbench.bound ? (
+              <Tag color="orange">{t("objectWorkbench.unbound")}</Tag>
+            ) : null}
+          </Space>
+          <Space size={8} wrap>
+            <Tag color="blue">{workbench.primaryDomainId}</Tag>
+            {headerClass ? (
+              <Tag color="cyan">{headerClass.className}</Tag>
+            ) : null}
+            {headerClass?.objectOwner ? (
+              <Tag>{headerClass.objectOwner}</Tag>
+            ) : null}
+            <Tag>v{headerClass?.version ?? "-"}</Tag>
+          </Space>
+        </Space>
+        <Space wrap>
+          {onBack ? (
+            <Button onClick={onBack}>{t("objectWorkbench.back")}</Button>
+          ) : null}
+          <Button onClick={() => setWizardOpen(true)}>
+            {t("objectWorkbench.openWizard")}
+          </Button>
+        </Space>
+      </div>
+
+      <div style={{ display: "flex", gap: 16, marginTop: 16, alignItems: "flex-start" }}>
+        <nav
+          aria-label={t("objectWorkbench.nav.label")}
+          style={{ flex: "0 0 200px", display: "flex", flexDirection: "column", gap: 4 }}
+        >
+          {SECTIONS.map((key) => (
+            <button
+              key={key}
+              type="button"
+              aria-current={section === key}
+              onClick={() => setSection(key)}
+              style={{
+                textAlign: "left",
+                padding: "6px 10px",
+                cursor: "pointer",
+                borderRadius: 6,
+                border: "1px solid",
+                borderColor:
+                  section === key
+                    ? "var(--ant-color-primary, #1677ff)"
+                    : "transparent",
+                background:
+                  section === key
+                    ? "var(--ant-color-primary-bg, #e6f4ff)"
+                    : "transparent",
+                color: "inherit",
+              }}
+            >
+              {sectionTitle(key)}
+            </button>
+          ))}
+          <div
+            style={{
+              marginTop: 12,
+              fontSize: 12,
+              opacity: 0.7,
+              paddingLeft: 10,
+            }}
+          >
+            {t("objectWorkbench.nav.siblings")}
+          </div>
+          {workbench.siblings.map((sibling) => (
+            <button
+              key={sibling.code}
+              type="button"
+              onClick={() => onNavigate?.(sibling.code)}
+              style={{
+                textAlign: "left",
+                padding: "4px 10px",
+                cursor: onNavigate ? "pointer" : "default",
+                background: "none",
+                border: "none",
+                color: "inherit",
+                textDecoration: "underline",
+              }}
+            >
+              {sibling.name}
+              {sibling.relation === "RELATED" ? (
+                <Tag style={{ marginInlineStart: 4 }}>
+                  {t("objectWorkbench.nav.related")}
+                </Tag>
+              ) : null}
+            </button>
+          ))}
+        </nav>
+
+        <div style={{ flex: "1 1 auto", minWidth: 0 }}>
+          {content()}
+        </div>
+
+        <ObjectFieldSidebar
+          fields={workbench.fields}
+          keyword={keyword}
+          onKeywordChange={setKeyword}
+          selectedFieldId={selectedFieldId}
+          onSelect={(field) => setSelectedFieldId(field.id)}
+          onEdit={openDrawer}
+          disabled={!workbench.capabilities.canEditFields}
+        />
+      </div>
+
+      <ObjectFieldDrawer
+        open={drawerOpen}
+        field={selectedField}
+        saving={saving}
+        conflict={conflict}
+        onSave={(draft) => void saveField(draft)}
+        onClose={closeDrawer}
+        onReloadServerValue={() => void reload()}
+      />
+
+      <ObjectModelingWizard
+        open={wizardOpen}
+        onClose={() => setWizardOpen(false)}
+        onCreated={(created) => {
+          setWizardOpen(false);
+          onNavigate?.(created);
+        }}
+      />
+    </div>
+  );
+}

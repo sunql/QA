@@ -32,6 +32,7 @@ import type { FilterField } from "./FilterBar";
 import { filterJoins } from "../../utils/ontologyFilter";
 import type { FilterValues } from "../../utils/ontologyFilter";
 import { useTablePagination } from "../../utils/useTablePagination";
+import { isInScope, scopeKeyOf, scopeSetOf } from "./objectScope";
 import { classOptions } from "./classOptions";
 
 const { TextArea } = Input;
@@ -67,10 +68,12 @@ function parseColumns(raw: string): string[] {
 
 export interface JoinTabProps {
   classes: OntologyClass[];
+  /** ONT-02：对象范围（undefined = 全局模式，保留原语义）。 */
+  scopeClassIds?: number[];
 }
 
 /** 关联目录（运行时 JOIN 唯一真源）：增/删 join 边（改 = 删 + 建）。 */
-export default function JoinTab({ classes }: JoinTabProps) {
+export default function JoinTab({ classes, scopeClassIds }: JoinTabProps) {
   const { t, locale } = useTranslation();
   const [joins, setJoins] = useState<OntologyJoin[]>([]);
   const [loading, setLoading] = useState(false);
@@ -101,11 +104,21 @@ export default function JoinTab({ classes }: JoinTabProps) {
   // 「仅外来键」：只显示 relation_type=foreign_key 的边——这些多由本地导入
   // （声明外键 / Sage 列名约定）自动推断生成，聚焦核查机器推断是否正确。
   const [onlyForeignKeys, setOnlyForeignKeys] = useState(false);
+  // ONT-02：对象范围过滤（全局模式恒真 ⇒ 原语义不变）。
+  const scope = useMemo(() => scopeSetOf(scopeClassIds), [scopeClassIds]);
+  const scopeKey = scopeKeyOf(scopeClassIds);
   const filteredJoins = useMemo(() => {
-    const byFilters = filterJoins(joins, filters);
+    const byFilters = filterJoins(joins, filters).filter((j) =>
+      isInScope([j.sourceClassId, j.targetClassId], scope)
+    );
     if (!onlyForeignKeys) return byFilters;
     return byFilters.filter((j) => j.relationType === "foreign_key");
-  }, [joins, filters, onlyForeignKeys]);
+  }, [joins, filters, onlyForeignKeys, scope]);
+  // 范围切换 ⇒ 清理旧筛选（不串用上一对象的缓存）。
+  useEffect(() => {
+    setFilters({});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scopeKey]);
   const joinClassFilterOptions = classOptions(classes, locale).map((o) => ({
     value: String(o.value),
     label: o.label,

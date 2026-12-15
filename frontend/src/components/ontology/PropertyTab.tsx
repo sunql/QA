@@ -35,6 +35,7 @@ import type { FilterField } from "./FilterBar";
 import { filterProperties } from "../../utils/ontologyFilter";
 import type { FilterValues } from "../../utils/ontologyFilter";
 import { useTablePagination } from "../../utils/useTablePagination";
+import { isInScope, scopeKeyOf, scopeSetOf } from "./objectScope";
 import { classOptions } from "./classOptions";
 
 interface PropertyFormValues {
@@ -65,9 +66,15 @@ const EMPTY_PROPERTY_FORM: PropertyFormValues = {
 export interface PropertyTabProps {
   classes: OntologyClass[];
   refreshClasses: () => Promise<void>;
+  /** ONT-02：对象范围（undefined = 全局模式，保留原语义）。 */
+  scopeClassIds?: number[];
 }
 
-export default function PropertyTab({ classes, refreshClasses }: PropertyTabProps) {
+export default function PropertyTab({
+  classes,
+  refreshClasses,
+  scopeClassIds,
+}: PropertyTabProps) {
   const { t, locale } = useTranslation();
   const [properties, setProperties] = useState<OntologyProperty[]>([]);
   const [loading, setLoading] = useState(false);
@@ -118,10 +125,22 @@ export default function PropertyTab({ classes, refreshClasses }: PropertyTabProp
     [setPage]
   );
   const resetFilters = useCallback(() => setFilters({}), []);
+  // ONT-02：对象范围过滤（全局模式恒真 ⇒ 原语义不变）。
+  const scope = useMemo(() => scopeSetOf(scopeClassIds), [scopeClassIds]);
+  const scopeKey = scopeKeyOf(scopeClassIds);
   const filteredProperties = useMemo(
-    () => filterProperties(properties, filters),
-    [properties, filters]
+    () =>
+      filterProperties(properties, filters).filter((p) =>
+        isInScope([p.classId], scope)
+      ),
+    [properties, filters, scope]
   );
+  // 范围切换 ⇒ 清理旧筛选与分页（不串用上一对象的缓存）。
+  useEffect(() => {
+    setFilters({});
+    setPage(1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scopeKey]);
   const propertyFilterFields: FilterField[] = [
     { key: "propertyName", label: t("forms.ontology.propertyLabels.propertyName") },
     { key: "propertyAlias", label: t("forms.ontology.propertyLabels.propertyAlias") },

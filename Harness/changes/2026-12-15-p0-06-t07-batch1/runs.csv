@@ -1,0 +1,31 @@
+run_id,attempt,sha,event,job,status,conclusion,started_at,completed_at,notes
+49458655673,1,323e3ad3,push,Backend / unit shard 2,completed,success,2026-12-15T03:53:50Z,2026-12-15T04:12:35Z,T07 同版本三轮 第1轮
+49458655673,1,323e3ad3,push,Backend / integration shard 0,completed,success,2026-12-15T03:53:50Z,2026-12-15T04:40:18Z,T07 同版本三轮 第1轮
+49458655673,1,323e3ad3,push,Backend / unit shard 0,completed,success,2026-12-15T03:53:51Z,2026-12-15T04:11:00Z,T07 同版本三轮 第1轮
+49458655673,1,323e3ad3,push,Backend / unit shard 1,completed,success,2026-12-15T03:53:50Z,2026-12-15T04:29:00Z,T07 同版本三轮 第1轮
+49458655673,1,323e3ad3,push,Backend / integration shard 3,completed,success,2026-12-15T03:53:50Z,2026-12-15T04:37:09Z,T07 同版本三轮 第1轮
+49458655673,1,323e3ad3,push,Backend / unit shard 3,completed,success,2026-12-15T03:53:50Z,2026-12-15T04:29:44Z,T07 同版本三轮 第1轮
+49458655673,1,323e3ad3,push,Frontend / typecheck + coverage,completed,success,2026-12-15T03:53:50Z,2026-12-15T04:02:10Z,T07 同版本三轮 第1轮
+49458655673,1,323e3ad3,push,Backend / integration shard 2,completed,success,2026-12-15T03:53:50Z,2026-12-15T04:41:39Z,T07 同版本三轮 第1轮
+49458655673,1,323e3ad3,push,Backend / integration shard 1,completed,success,2026-12-15T03:53:50Z,2026-12-15T04:22:18Z,T07 同版本三轮 第1轮
+49458655673,2,323e3ad3,push,Backend / unit shard 3,completed,success,2026-12-15T04:42:04Z,2026-12-15T05:25:45Z,T07 同版本三轮 第2轮
+49458655673,2,323e3ad3,push,Backend / integration shard 2,completed,success,2026-12-15T04:42:04Z,2026-12-15T05:35:18Z,T07 同版本三轮 第2轮
+49458655673,2,323e3ad3,push,Backend / unit shard 0,completed,success,2026-12-15T04:42:04Z,2026-12-15T05:26:59Z,T07 同版本三轮 第2轮
+49458655673,2,323e3ad3,push,Backend / integration shard 1,completed,success,2026-12-15T04:42:04Z,2026-12-15T05:10:56Z,T07 同版本三轮 第2轮
+49458655673,2,323e3ad3,push,Backend / integration shard 0,completed,success,2026-12-15T04:42:04Z,2026-12-15T05:34:52Z,T07 同版本三轮 第2轮
+49458655673,2,323e3ad3,push,Backend / integration shard 3,completed,success,2026-12-15T04:42:04Z,2026-12-15T05:33:01Z,T07 同版本三轮 第2轮
+49458655673,2,323e3ad3,push,Frontend / typecheck + coverage,completed,success,2026-12-15T04:42:04Z,2026-12-15T04:56:06Z,T07 同版本三轮 第2轮
+49458655673,2,323e3ad3,push,Backend / unit shard 2,completed,success,2026-12-15T04:42:04Z,2026-12-15T05:24:41Z,T07 同版本三轮 第2轮
+49458655673,2,323e3ad3,push,Backend / unit shard 1,completed,success,2026-12-15T04:42:04Z,2026-12-15T05:23:47Z,T07 同版本三轮 第2轮
+49458655673,2,323e3ad3,push,merge-gate / failure-set-diff,completed,failure,2026-12-15T04:42:21Z,2026-12-15T04:42:21Z,T07 同版本三轮 第2轮
+49458655673,3,323e3ad3,push,Frontend / typecheck + coverage,completed,success,2026-12-15T05:35:44Z,2026-12-15T05:44:59Z,T07 同版本三轮 第3轮
+49458655673,3,323e3ad3,push,Backend / unit shard 2,completed,success,2026-12-15T05:35:44Z,2026-12-15T06:16:49Z,T07 同版本三轮 第3轮
+49458655673,3,323e3ad3,push,Backend / unit shard 0,completed,success,2026-12-15T05:35:44Z,2026-12-15T06:13:23Z,T07 同版本三轮 第3轮
+49458655673,3,323e3ad3,push,Backend / unit shard 3,completed,success,2026-12-15T05:35:44Z,2026-12-15T05:56:59Z,T07 同版本三轮 第3轮
+49458655673,3,323e3ad3,push,Backend / integration shard 2,completed,success,2026-12-15T05:35:44Z,2026-12-15T06:21:38Z,T07 同版本三轮 第3轮
+49458655673,3,323e3ad3,push,Backend / integration shard 0,completed,success,2026-12-15T05:35:44Z,2026-12-15T06:36:35Z,T07 同版本三轮 第3轮
+49458655673,3,323e3ad3,push,Backend / integration shard 3,completed,failure,2026-12-15T05:35:44Z,2026-12-15T06:36:49Z,T07 同版本三轮 第3轮
+49458655673,3,323e3ad3,push,Backend / integration shard 1,completed,success,2026-12-15T05:35:44Z,2026-12-15T06:18:17Z,T07 同版本三轮 第3轮
+49458655673,3,323e3ad3,push,Backend / unit shard 1,completed,success,2026-12-15T05:35:44Z,2026-12-15T05:54:52Z,T07 同版本三轮 第3轮
+49458655673,3,323e3ad3,push,merge-gate / failure-set-diff,completed,failure,2026-12-15T05:35:58Z,2026-12-15T05:35:58Z,T07 同版本三轮 第3轮
+49458655673,3,323e3ad3,push,merge-gate / failure-set-diff,completed,failure,2026-12-15T06:37:24Z,2026-12-15T06:37:24Z,T07 同版本三轮 第3轮

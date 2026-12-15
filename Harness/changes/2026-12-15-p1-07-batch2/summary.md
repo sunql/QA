@@ -74,6 +74,7 @@
 | P6 | **存量 `document_index_run` 的 embedding 身份回填** | 存量行的 `model_id` 是 env 值（**不可考**）⇒ 只能靠**重建**补齐 | 运维（重建索引） | 重建后 `SELECT count(*) FROM document_index_run WHERE embedding_model IS NULL` 归零 |
 | P7 | **迁移号 `0214` 的批次内协调** | 同批 4 包并行、同从 `6bbbcb82` 拉出；若他包也占 `0214`，需按批次合并顺序（P1-07 先合）顺延 | **批次主控** | 合并前统一 renumber 并复跑 `alembic check` |
 | P8 | **研究步骤 SQL 生成等 5 条链路的计量补齐** | 涉及研究/发现/特征规则/数据质量/导入五个子系统，改动面远超本包 | 各子系统负责人 | 见 `metering-coverage.csv` 中「否(缺口)」的行 |
+| P10 | **受控数据授权闸扩展到 doc_qa / wiki_qa / L4 / 研究 / 报表入口** | 本包把闸门接在 **chat 入口**（唯一带 `datasourceId` 且会发受控业务数据的入口）。其余入口判定口径不同（`DocQaRequest` 无 `datasourceId`；`chat_l4` 是可降级契约，接闸会静默降级而非明确拒绝）。**能力闸不受此限** —— 它在路由器收口，所有入口都受约束 | 后续批（模型网关 V1.3）与各入口负责人对齐 | `app/tests/integration/test_p107_model_gateway.py` |
 | P9 | **受控数据授权名单的默认策略** | 本包按任务书 C04 取**默认拒绝**（名单为空 ⇒ 无外部模型被授权）。生产若现役外部模型处理受控数据，**上线前必须先写名单** | 运维 + 主控 | 见 §4 的上线前置 |
 
 ---

@@ -186,6 +186,7 @@ Embedding 模型与 Chat 模型之所以今天不串，靠的是**两张表不�
 | P5 | Rerank / Vision 能力实体化 | 本包**不新建能力**（任务书定位「统一覆盖待核」）；能力词表与契约已就位 | 需求提出时 | 新增入口后跑本包能力契约套件 |
 | P6 | 存量 `document_index_run` 的 embedding 身份回填 | 存量行身份不可考（`model_id` 是 env 值）⇒ 只能靠**重建**补齐 | 运维（重建索引） | 重建后 `embedding_model IS NULL` 的行数归零 |
 | P7 | 迁移号 `0214` 的批次内协调 | 同批 4 包并行，均从 `6bbbcb82` 拉出；若他包也占 `0214`，需按批次合并顺序顺延 | 批次主控 | 合并前统一 renumber |
+| P8 | **受控数据授权闸扩展到 doc_qa / wiki_qa / L4 / 研究 / 报表入口** | 本包把闸门接在 **chat 入口**（唯一带 `datasourceId` 且会发受控业务数据的入口）。其余入口的数据面与判定口径不同：①`DocQaRequest` **没有 `datasourceId`**（`app/domain/schemas.py:2218-2227`）⇒ 需按**命中文档的 datasource** 逐个判定；②`chat_l4._resolveChatLlmClient` 是**可降级契约**（返回 None ⇒ 降级），接闸后受控请求会静默降级而非明确拒绝（与 C04「提示明确」冲突）；③研究/报表走各自会话与数据面。**能力闸不受此限** —— 它在路由器收口，**所有**入口都受约束 | 后续批（模型网关 V1.3）与各入口负责人对齐 | `app/tests/integration/test_p107_model_gateway.py` + 各入口既有套件 |
 
 ---
 

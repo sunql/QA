@@ -3239,6 +3239,17 @@ export const zhCN = {
   businessObject: {
   title: "业务对象",
   newButton: "新建业务对象",
+  view: {
+    list: "列表",
+    card: "卡片",
+  },
+  card: {
+    pendingBinding: "待完善",
+    noDescription: "暂无描述",
+    editAction: "编辑业务对象",
+    deleteAction: "删除业务对象",
+    openDetail: "查看详情",
+  },
   columns: {
     code: "代码",
     name: "名称",

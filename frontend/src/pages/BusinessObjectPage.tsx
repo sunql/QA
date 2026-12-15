@@ -35,6 +35,7 @@ import { listDataDomains } from "../api/dataDomain";
 import type { DataDomain } from "../types/dataDomain";
 import { listClasses } from "../api/ontology";
 import type { OntologyClass } from "../types/ontology";
+import BusinessObjectCardGrid from "./business-object/BusinessObjectCardGrid";
 
 const SEARCH_DEBOUNCE_MS = 300;
 
@@ -266,6 +267,12 @@ export default function BusinessObjectPage() {
     setModalOpen(true);
   };
 
+  // 进入详情：列表视图的 code 链接与卡片视图的卡片主体共用同一入口（语义一致）
+  const openDetail = (code: string) => {
+    rememberViewState(code);
+    navigate(`/business-objects/${encodeURIComponent(code)}`);
+  };
+
   const onEdit = (row: BusinessObject) => {
     setEditing(row);
     // 若已选本体类但 graphLabel 与 className 不一致（历史脏数据），按现规则重新派生
@@ -341,8 +348,8 @@ export default function BusinessObjectPage() {
         <Segmented
           value={view}
           options={[
-            { label: "列表", value: "list" },
-            { label: "卡片", value: "card" },
+            { label: t("businessObject.view.list"), value: "list" },
+            { label: t("businessObject.view.card"), value: "card" },
           ]}
           onChange={(value) => setParam({ view: String(value) })}
         />
@@ -400,28 +407,12 @@ export default function BusinessObjectPage() {
       {!loading && !loadError && filteredRows.length === 0 ? (
         <Empty description="暂无匹配对象" />
       ) : view === "card" ? (
-        <div
-          data-testid="ont01-card-grid"
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))",
-            gap: 12,
-          }}
-        >
-          {pagedRows.map((row) => (
-            <Card
-              key={row.code}
-              size="small"
-              data-testid={`ont01-card-item-${row.code}`}
-              extra={<Tag>{row.primaryDomainId}</Tag>}
-            >
-              <div>
-                <b>{row.name}</b>（{row.code}）
-              </div>
-              {row.headerClassId == null ? <Tag>待完善</Tag> : null}
-            </Card>
-          ))}
-        </div>
+        <BusinessObjectCardGrid
+          rows={pagedRows}
+          onEdit={onEdit}
+          onDelete={(code) => void onDelete(code)}
+          onOpenDetail={(row) => openDetail(row.code)}
+        />
       ) : (
         <Table
           loading={loading}
@@ -439,8 +430,7 @@ export default function BusinessObjectPage() {
                   data-ont01-code={v}
                   onClick={(e) => {
                     e.preventDefault();
-                    rememberViewState(v);
-                    navigate(`/business-objects/${encodeURIComponent(v)}`);
+                    openDetail(v);
                   }}
                 >
                   {v}

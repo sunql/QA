@@ -262,6 +262,9 @@ async def parsePdfRouted(
             effectiveSettings=effectiveSettings,
             engineUrl=engineUrl,
             engineUsed=engineUsed,
+            nativeTextPages=[
+                pageNo for pageNo in consideredPages if pageBlocks.get(pageNo)
+            ],
         )
 
     from app.services import parse_engine_client
@@ -304,7 +307,7 @@ async def parsePdfRouted(
 
     enginePerPage = {entry.get("page"): entry for entry in engineResult.perPage}
     allWarnings = tuple([*warnings, *engineResult.warnings])
-    return _mergeRoutedResult(
+    merged = _mergeRoutedResult(
         pageBlocks=pageBlocks,
         consideredPages=consideredPages,
         engineBlocksByPage=engineBlocksByPage,
@@ -314,6 +317,20 @@ async def parsePdfRouted(
         engineImages=engineResult.images,
         totalPageCount=totalPages,
         pageLimitTruncated=pageLimitTruncated,
+    )
+    # 混合文档（部分页有文字层、部分页纯扫描）**同样**可能有混排页 ⇒
+    # 区域路由对「有文字层的页」一律生效，与整页 OCR 路径互不冲突
+    # （整页 OCR 只处理无文字层的页，区域 OCR 只处理有文字层的页的缺字区域）。
+    return await _appendRegionBlocks(
+        merged,
+        content=content,
+        consideredPages=consideredPages,
+        effectiveSettings=effectiveSettings,
+        engineUrl=engineUrl,
+        engineUsed=engineUsed,
+        nativeTextPages=[
+            pageNo for pageNo in consideredPages if pageBlocks.get(pageNo)
+        ],
     )
 
 
@@ -325,6 +342,7 @@ async def _appendRegionBlocks(
     effectiveSettings: object,
     engineUrl: str,
     engineUsed: str,
+    nativeTextPages: list[int] | None = None,
 ) -> RoutedParseResult:
     """补「缺文字区域」的 OCR 结果并并入块流（P0-03.T03/T04）。
 
@@ -337,12 +355,17 @@ async def _appendRegionBlocks(
 
     from app.services import document_region_service
 
-    pageNumbers = [pageNo for pageNo in consideredPages if result.blocks]
-    if not pageNumbers:
+    if nativeTextPages is None:
+        # 兜底：按「该页产出了文字块」判定有原生文字的页。
+        pagesWithText = {
+            block.page_number for block in result.blocks if block.page_number
+        }
+        nativeTextPages = [pageNo for pageNo in consideredPages if pageNo in pagesWithText]
+    if not nativeTextPages:
         return result
 
     targets, reports, detectWarnings = document_region_service.detectRegionTargets(
-        content, pageNumbers=pageNumbers
+        content, pageNumbers=nativeTextPages
     )
     if not targets:
         if detectWarnings:

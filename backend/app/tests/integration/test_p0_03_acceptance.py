@@ -167,6 +167,43 @@ def _settings(engineUrl: str = "http://parse-engine:8100"):  # type: ignore[no-u
     )
 
 
+def _mixedPdfWithScanPage() -> bytes:
+    """混合文档：第 1 页 = 混排页（有文字层 + 图），第 2 页 = 纯图页（无文字层）。
+
+    ⇒ 第 2 页走**整页 OCR** 路径，第 1 页走**区域 OCR** 路径（两条并存）。
+    """
+
+    from PIL import Image, ImageDraw
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.utils import ImageReader
+    from reportlab.pdfbase import pdfmetrics
+    from reportlab.pdfbase.cidfonts import UnicodeCIDFont
+    from reportlab.pdfgen import canvas
+
+    pdfmetrics.registerFont(UnicodeCIDFont("STSong-Light"))
+    image = Image.new("RGB", (400, 120), "white")
+    ImageDraw.Draw(image).text((10, 40), "SCAN 12345", fill="black")
+    imageBuffer = io.BytesIO()
+    image.save(imageBuffer, format="PNG")
+
+    buffer = io.BytesIO()
+    pdf = canvas.Canvas(buffer, pagesize=A4)
+    # 第 1 页：混排页（文字 + 图）
+    pdf.setFont("STSong-Light", 14)
+    pdf.drawString(72, 700, "第一页原生文字")
+    pdf.drawImage(
+        ImageReader(io.BytesIO(imageBuffer.getvalue())), 72, 300, width=200, height=60
+    )
+    pdf.showPage()
+    # 第 2 页：纯图页（**不画任何文字** ⇒ 无文字层）
+    pdf.drawImage(
+        ImageReader(io.BytesIO(imageBuffer.getvalue())), 72, 300, width=200, height=60
+    )
+    pdf.showPage()
+    pdf.save()
+    return buffer.getvalue()
+
+
 def _stubEngine(blocks: list[dict], monkeypatch: pytest.MonkeyPatch) -> list[dict]:
     """打桩 sidecar ``parsePages``；记录调用参数以便断言。"""
 
@@ -267,6 +304,41 @@ async def test_c02_region_ocr_does_not_call_engine_for_pure_text_pdf(
 
     assert calls == [], "纯文字页不得触发引擎调用"
     assert [block.text for block in result.blocks] == ["plain text only"]
+
+
+@pytest.mark.asyncio
+async def test_c02_mixed_document_also_routes_regions_on_text_pages(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """混合文档（文字页 + 纯扫描页 + 混排页）⇒ 区域路由**仍然生效**。
+
+    回归点：区域路由曾只在「整份都有文字层」时触发 ⇒ 混合文档的混排页
+    区域被整体丢弃。本用例锁定「整页 OCR 路径与区域 OCR 路径并存」。
+    """
+
+    content = _mixedPdfWithScanPage()
+
+    _stubEngine(
+        [
+            {
+                "type": "text",
+                "text": "SCAN 12345",
+                "page": 1,
+                "sectionName": None,
+                "tableData": None,
+                "bbox": [0.0, 0.0, 1.0, 1.0],
+            }
+        ],
+        monkeypatch,
+    )
+
+    result = await parsePdfRouted(
+        content, _PDF_MIME, "mixeddoc.pdf", settings=_settings()
+    )
+
+    assert any(block.text == "SCAN 12345" for block in result.blocks), (
+        "混合文档里，有文字层的混排页仍须做区域 OCR"
+    )
 
 
 # ---------------------------------------------------------------------------

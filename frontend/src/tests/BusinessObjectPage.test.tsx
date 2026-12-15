@@ -319,3 +319,116 @@ describe("BusinessObjectPage", () => {
     expect(codeInput.value).toBe("SUPPLIER");
   });
 });
+
+// ─────────────────────────────────────────────────────────────────────
+// 卡片视图（ONT-01 双视图）：信息卡 + hover 右上角 编辑/删除 入口
+// ─────────────────────────────────────────────────────────────────────
+describe("业务对象卡片视图", () => {
+  const richObject = {
+    code: "AR",
+    name: "到货单",
+    graphLabel: "DWD_ARRIVAL_ORDER_DTL",
+    headerClassId: 11,
+    primaryDomainId: "PROCUREMENT",
+    attachedDomainIds: ["FINANCE", "LOGISTICS"],
+    description: "供应商的到货信息，INTER_COM_CODE=1 且 INTER_SITE_CODE=2",
+    createdTime: "2026-09-04T00:00:00Z",
+    updatedTime: "2026-09-04T00:00:00Z",
+  };
+
+  const cardWrapper = ({ children }: { children: React.ReactNode }) => (
+    <MemoryRouter initialEntries={["/business-objects?view=card"]}>
+      <ConfigProvider locale={zhCN}>
+        <I18nextProvider i18n={i18n}>{children}</I18nextProvider>
+      </ConfigProvider>
+    </MemoryRouter>
+  );
+
+  beforeEach(async () => {
+    // 本块自带 fixture（不依赖兄弟 describe 的 beforeEach）——
+    // 否则单跑本块（-t 过滤 / 拆文件）时 listClasses 返回 undefined ⇒ 整块红。
+    listClassesMock.mockReset();
+    listClassesMock.mockResolvedValue([]);
+    const { listBusinessObjects, deleteBusinessObject } = await import("../api/businessObject");
+    vi.mocked(listBusinessObjects).mockReset();
+    vi.mocked(listBusinessObjects).mockResolvedValue([richObject]);
+    vi.mocked(deleteBusinessObject).mockReset();
+  });
+
+  it("卡片渲染名称/描述/主域/图标签/附域", async () => {
+    render(<BusinessObjectPage />, { wrapper: cardWrapper });
+    const card = await screen.findByTestId("ont01-card-item-AR");
+    expect(card).toHaveTextContent("到货单");
+    expect(card).toHaveTextContent("AR");
+    expect(card).toHaveTextContent("供应商的到货信息");
+    expect(card).toHaveTextContent("PROCUREMENT");
+    expect(card).toHaveTextContent("DWD_ARRIVAL_ORDER_DTL");
+    expect(card).toHaveTextContent("FINANCE");
+    expect(card).toHaveTextContent("LOGISTICS");
+  });
+
+  it("未绑本体类的卡片标记「待完善」", async () => {
+    const { listBusinessObjects } = await import("../api/businessObject");
+    vi.mocked(listBusinessObjects).mockResolvedValue([{ ...richObject, headerClassId: null }]);
+    render(<BusinessObjectPage />, { wrapper: cardWrapper });
+    const card = await screen.findByTestId("ont01-card-item-AR");
+    // 断言渲染值 == 字典值（不是中文字面量）：组件里写死中文会导致本用例红
+    expect(card).toHaveTextContent(i18n.t("businessObject.card.pendingBinding"));
+  });
+
+  it("卡片提供编辑入口：点击后打开编辑弹窗并回填 code（禁用）", async () => {
+    render(<BusinessObjectPage />, { wrapper: cardWrapper });
+    fireEvent.click(await screen.findByTestId("ont01-card-edit-AR"));
+    const modal = await waitFor(() => modalScope());
+    expect(within(modal).getByText("编辑业务对象")).toBeInTheDocument();
+    const codeInput = within(modal).getByLabelText("代码") as HTMLInputElement;
+    expect(codeInput.value).toBe("AR");
+    expect(codeInput).toBeDisabled();
+  });
+
+  it("卡片提供删除入口：二次确认后调用删除", async () => {
+    const { deleteBusinessObject } = await import("../api/businessObject");
+    render(<BusinessObjectPage />, { wrapper: cardWrapper });
+    fireEvent.click(await screen.findByTestId("ont01-card-delete-AR"));
+    fireEvent.click(await screen.findByRole("button", { name: /确\s*定/ }));
+    await waitFor(() => expect(deleteBusinessObject).toHaveBeenCalledWith("AR"));
+  });
+
+  it("卡片主体可进入详情页（点击卡片即登记焦点 code 并跳转）", async () => {
+    render(<BusinessObjectPage />, { wrapper: cardWrapper });
+    const link = await screen.findByTestId("ont01-link-AR");
+    expect(link).toHaveAttribute("href", "/business-objects/AR");
+    // 点卡片主体（描述区）也要走详情入口：登记焦点 code 是 openDetail 的可观测副作用
+    fireEvent.click(screen.getByText("供应商的到货信息，INTER_COM_CODE=1 且 INTER_SITE_CODE=2"));
+    await waitFor(() => expect(sessionStorage.getItem("ont01:focusCode")).toBe("AR"));
+  });
+
+  it("卡片可键盘聚焦并用 Enter 进入详情", async () => {
+    render(<BusinessObjectPage />, { wrapper: cardWrapper });
+    const card = await screen.findByTestId("ont01-card-item-AR");
+    expect(card).toHaveAttribute("role", "link");
+    expect(card).toHaveAttribute("tabindex", "0");
+    fireEvent.keyDown(card, { key: "Enter" });
+    await waitFor(() => expect(sessionStorage.getItem("ont01:focusCode")).toBe("AR"));
+  });
+
+  it("点编辑按钮不会误触发卡片跳转", async () => {
+    render(<BusinessObjectPage />, { wrapper: cardWrapper });
+    fireEvent.click(await screen.findByTestId("ont01-card-edit-AR"));
+    await waitFor(() => expect(document.querySelector(".ant-modal-content")).not.toBeNull());
+    expect(sessionStorage.getItem("ont01:focusCode")).toBeNull();
+  });
+
+  it("视图切换用 i18n 文案（列表 / 卡片），不硬编码", async () => {
+    render(<BusinessObjectPage />, { wrapper });
+    await waitFor(() => expect(screen.getByText("业务对象")).toBeInTheDocument());
+    expect(screen.getByText("列表")).toBeInTheDocument();
+    expect(screen.getByText("卡片")).toBeInTheDocument();
+    // 文案必须来自字典（双语都补齐），而不是组件里写死的中文
+    const { zhCN: zhDict, enUS: enDict } = await import("../i18n");
+    expect(zhDict.businessObject.view.list).toBe("列表");
+    expect(zhDict.businessObject.view.card).toBe("卡片");
+    expect(enDict.businessObject.view.list).toBe("List");
+    expect(enDict.businessObject.view.card).toBe("Cards");
+  });
+});

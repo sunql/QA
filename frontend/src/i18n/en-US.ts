@@ -3234,6 +3234,17 @@ export const enUS = {
   businessObject: {
   title: "Business Objects",
   newButton: "New Business Object",
+  view: {
+    list: "List",
+    card: "Cards",
+  },
+  card: {
+    pendingBinding: "Pending binding",
+    noDescription: "No description",
+    editAction: "Edit business object",
+    deleteAction: "Delete business object",
+    openDetail: "View details of business object {code}",
+  },
   columns: {
     code: "Code",
     name: "Name",
@@ -3258,6 +3269,7 @@ export const enUS = {
     createSuccess: "Created",
     updateSuccess: "Updated",
     deleteSuccess: "Deleted",
+    deleteFailed: "Delete failed: {detail}",
     submitFailed: "Submit failed: {detail}"
   },
   tooltips: {

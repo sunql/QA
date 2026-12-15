@@ -35,6 +35,7 @@ import { listDataDomains } from "../api/dataDomain";
 import type { DataDomain } from "../types/dataDomain";
 import { listClasses } from "../api/ontology";
 import type { OntologyClass } from "../types/ontology";
+import BusinessObjectCardGrid from "./business-object/BusinessObjectCardGrid";
 
 const SEARCH_DEBOUNCE_MS = 300;
 
@@ -266,6 +267,12 @@ export default function BusinessObjectPage() {
     setModalOpen(true);
   };
 
+  // 进入详情：列表视图的 code 链接与卡片视图的卡片主体共用同一入口（语义一致）
+  const openDetail = (code: string) => {
+    rememberViewState(code);
+    navigate(`/business-objects/${encodeURIComponent(code)}`);
+  };
+
   const onEdit = (row: BusinessObject) => {
     setEditing(row);
     // 若已选本体类但 graphLabel 与 className 不一致（历史脏数据），按现规则重新派生
@@ -327,8 +334,14 @@ export default function BusinessObjectPage() {
   };
 
   const onDelete = async (code: string) => {
-    await deleteBusinessObject(code);
-    void load();
+    try {
+      await deleteBusinessObject(code);
+      void load();
+    } catch (error) {
+      // 删除失败必须给用户可见提示（否则是 unhandled rejection，用户看不到任何反馈）
+      const detail = error instanceof Error ? error.message : String(error);
+      void message.error(t("businessObject.messages.deleteFailed", { detail }));
+    }
   };
 
   return (
@@ -341,8 +354,8 @@ export default function BusinessObjectPage() {
         <Segmented
           value={view}
           options={[
-            { label: "列表", value: "list" },
-            { label: "卡片", value: "card" },
+            { label: t("businessObject.view.list"), value: "list" },
+            { label: t("businessObject.view.card"), value: "card" },
           ]}
           onChange={(value) => setParam({ view: String(value) })}
         />
@@ -400,28 +413,12 @@ export default function BusinessObjectPage() {
       {!loading && !loadError && filteredRows.length === 0 ? (
         <Empty description="暂无匹配对象" />
       ) : view === "card" ? (
-        <div
-          data-testid="ont01-card-grid"
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))",
-            gap: 12,
-          }}
-        >
-          {pagedRows.map((row) => (
-            <Card
-              key={row.code}
-              size="small"
-              data-testid={`ont01-card-item-${row.code}`}
-              extra={<Tag>{row.primaryDomainId}</Tag>}
-            >
-              <div>
-                <b>{row.name}</b>（{row.code}）
-              </div>
-              {row.headerClassId == null ? <Tag>待完善</Tag> : null}
-            </Card>
-          ))}
-        </div>
+        <BusinessObjectCardGrid
+          rows={pagedRows}
+          onEdit={onEdit}
+          onDelete={(code) => void onDelete(code)}
+          onOpenDetail={(row) => openDetail(row.code)}
+        />
       ) : (
         <Table
           loading={loading}
@@ -438,9 +435,10 @@ export default function BusinessObjectPage() {
                   data-testid={`ont01-link-${v}`}
                   data-ont01-code={v}
                   onClick={(e) => {
+                    // ⌘/Ctrl 点击 = 新标签页打开：交给浏览器默认行为
+                    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
                     e.preventDefault();
-                    rememberViewState(v);
-                    navigate(`/business-objects/${encodeURIComponent(v)}`);
+                    openDetail(v);
                   }}
                 >
                   {v}

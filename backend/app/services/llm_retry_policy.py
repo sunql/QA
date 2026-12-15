@@ -30,6 +30,7 @@ from tenacity import (
 )
 
 from app.domain.exceptions import LlmClientError, Nl2SqlError
+from app.infrastructure.security.redaction import redactSecrets
 
 logger = logging.getLogger(__name__)
 
@@ -244,7 +245,12 @@ def _retryableAndLog(model: str) -> Callable[[BaseException], bool]:
     def shouldRetry(exc: BaseException) -> bool:
         retryable = isinstance(exc, Exception) and isRetryableLlmError(exc)
         if retryable:
-            logger.warning("LLM 调用瞬态失败，同模型重试一次（model=%s）: %s", model, exc)
+            # P1-07.T07：日志里也不得出现明文密钥（上游异常原文可能带请求 URL）。
+            logger.warning(
+                "LLM 调用瞬态失败，同模型重试一次（model=%s）: %s",
+                model,
+                redactSecrets(str(exc)),
+            )
         return retryable
 
     return shouldRetry

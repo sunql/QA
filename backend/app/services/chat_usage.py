@@ -28,6 +28,7 @@ from app.services.nl2sql_service import _readFloatConfig
 from app.services.chat_constants import (
     USAGE_PURPOSE_ANSWER,
     USAGE_PURPOSE_CHART,
+    USAGE_PURPOSE_FAILED_PREFIX,
     USAGE_PURPOSE_NL2SQL,
 )
 from app.services.chat_helpers import (
@@ -481,6 +482,37 @@ class UsageMixin:
             purpose=purpose,
             cost_source=cost_source,
         )
+
+    async def _recordFailedUsage(
+        self,
+        session: AsyncSession,
+        sessionId: str,
+        config: Any,
+        exc: Exception,
+        *,
+        purpose: str,
+    ) -> None:
+        """失败尝试的计量留痕（P1-07.T05：失败路径也是计量路径）。
+
+        用于「失败且没有降级候选」的路径：此前直接 raise ⇒ 该次调用在
+        ``session_token_usage`` 里彻底消失，账单看不出钱花在哪。
+
+        口径：token 取异常里能提取到的（``consumedTokens``），取不到就是
+        0/0 ⇒ **不伪造消耗**；成本按估算口径（``estimated``）。
+
+        计量失败**不得**掩盖原始异常 ⇒ 整体 try/except，只留 warning。
+        """
+        promptTokens, completionTokens = self._consumedTokens(exc)
+        try:
+            await self._recordUsage(
+                session, sessionId, config, promptTokens, completionTokens,
+                purpose=f"{USAGE_PURPOSE_FAILED_PREFIX}{purpose}",
+                cost_source=COST_SOURCE_ESTIMATED,
+            )
+        except Exception as usageExc:  # noqa: BLE001 - 计量失败不掩盖原始异常
+            logger.warning(
+                "失败尝试计量留痕失败（purpose=%s）: %s", purpose, usageExc
+            )
 
     async def _recordDirectUsage(
         self,

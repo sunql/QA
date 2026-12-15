@@ -2,6 +2,10 @@
 
 实现设计稿的加权随机 + 成本阈值熔断 + 会话亲和 + 累计成本降级策略。
 纯函数式：selectModel 不修改入参 configs，返回选中的 LlmConfig。
+
+P1-07（T02）：本服务是**能力契约的唯一收口点**——候选池在进入加权/阈值
+选择之前先按能力过滤，跨能力不得降级（Chat 失败不落到 Embedding 模型）。
+选主模型与选降级模型走**同一份**能力池 ⇒ 降级链天然不出现跨能力。
 """
 
 from __future__ import annotations
@@ -13,12 +17,18 @@ from decimal import Decimal
 from typing import Any, Protocol
 
 from app.config import Settings, getSettings
-from app.domain.enums import ProviderType
-from app.domain.exceptions import NoAvailableModelError
+from app.domain.enums import ModelCapability, ProviderType
+from app.domain.exceptions import NoAvailableModelError, NoModelForCapabilityError
 from app.infrastructure.token_counter.base_counter import TokenCounter
 from app.services.messages_zh import (
     MSG_NO_ENABLED_MODEL,
     MSG_NO_MODEL_AVAILABLE,
+    MSG_NO_MODEL_FOR_CAPABILITY,
+)
+from app.services.model_gateway.capability import (
+    capabilityLabel,
+    filterByCapability,
+    poolFor,
 )
 
 logger = logging.getLogger(__name__)
@@ -63,45 +73,72 @@ class ModelRouterService:
         configs: list[Any],
         prompt: str,
         ctx: RoutingContext,
+        *,
+        capability: ModelCapability = ModelCapability.CHAT,
     ) -> Any:
-        """从 configs 中选择一个模型。"""
+        """从 configs 中选择一个模型。
+
+        ``capability``：本次调用的**能力类型**（默认 chat）。候选池先按能力
+        过滤 —— 跨能力不降级（P1-07.T02）。池子里没有该能力的模型时抛
+        ``NoModelForCapabilityError``（503，明确文案），**不**退而选别的能力。
+        """
         if not configs:
             raise NoAvailableModelError(MSG_NO_MODEL_AVAILABLE)
         active = [c for c in configs if c.is_active]
         if not active:
             raise NoAvailableModelError(MSG_NO_ENABLED_MODEL)
 
+        # P1-07.T02：能力契约 —— 跨能力不得降级。
+        capable = filterByCapability(active, poolFor(capability))
+        if not capable:
+            logger.info(
+                "候选池中无 %s 能力模型（候选 %d 个）", capability.value, len(active)
+            )
+            raise NoModelForCapabilityError(
+                MSG_NO_MODEL_FOR_CAPABILITY.format(capability=capabilityLabel(capability))
+            )
+
         # 7. 累计成本超预算 -> 强制最便宜
         budget = Decimal(str(self._settings.sessionBudget))
         if Decimal(str(ctx.sessionCost)) >= budget:
             logger.info("会话 %s 累计成本 %.4f 超预算 %.4f，降级到最便宜模型", ctx.sessionId, ctx.sessionCost, float(budget))
-            return _cheapest(active)
+            return _cheapest(capable)
 
         # 4. 会话亲和：前 N 轮沿用上一轮模型（若仍启用）
         if ctx.sessionTurnCount < self._affinityTurns and ctx.priorModelId is not None:
-            prior = next((c for c in active if c.id == ctx.priorModelId), None)
+            prior = next((c for c in capable if c.id == ctx.priorModelId), None)
             if prior is not None:
                 logger.debug("会话 %s 亲和模型 %s", ctx.sessionId, prior.model_name)
                 return prior
 
         # 3. 过滤超过成本阈值的模型
-        candidates = [c for c in active if not self._exceedsThreshold(c, prompt, ctx.sessionCost)]
+        candidates = [c for c in capable if not self._exceedsThreshold(c, prompt, ctx.sessionCost)]
         if not candidates:
             logger.info("会话 %s 全部模型超阈值，降级到最便宜模型", ctx.sessionId)
-            return _cheapest(active)
+            return _cheapest(capable)
 
         # 5. 加权随机
         return _weightedChoice(candidates, self._rng)
 
-    def selectFallbackModel(self, configs: list[Any], excludeId: int | None) -> Any | None:
+    def selectFallbackModel(
+        self,
+        configs: list[Any],
+        excludeId: int | None,
+        *,
+        capability: ModelCapability = ModelCapability.CHAT,
+    ) -> Any | None:
         """选出可用的最便宜备选模型（排除指定 id），无可选时返回 None。不修改入参。
 
         用于 LLM 调用失败后的降级重试：仅考虑启用的模型，且避开刚失败的主模型。
+        P1-07.T02：与选主模型**同一份**能力池 ⇒ 降级链不出现跨能力。
         """
-        candidates = [c for c in configs if c.is_active and (excludeId is None or c.id != excludeId)]
-        if not candidates:
+        candidates = [
+            c for c in configs if c.is_active and (excludeId is None or c.id != excludeId)
+        ]
+        capable = filterByCapability(candidates, poolFor(capability))
+        if not capable:
             return None
-        return _cheapest(candidates)
+        return _cheapest(capable)
 
     def _exceedsThreshold(self, config: Any, prompt: str, sessionCost: float) -> bool:
         """估算本次 prompt 成本，判断是否超过该模型的成本阈值。"""

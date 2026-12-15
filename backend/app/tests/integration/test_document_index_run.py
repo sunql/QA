@@ -47,10 +47,17 @@ _ALEMBIC_TIMEOUT_SEC = 120
 _PREV_REVISION = "0187"
 
 #: 列集合（与 ORM/迁移逐字一致）
+#:
+#: P1-07（0214）新增 ``embedding_model`` / ``embedding_dimension``：
+#: 记录「建这批向量时**实际**用的 embedding 模型身份」——此前 ``model_id``
+#: 写的是 env 默认模型名，索引行无法判定归属哪个模型 ⇒ 换版后旧索引会被
+#: 静默混用（见 ``Harness/changes/2026-12-15-p1-07-batch2/baseline.md`` Q5）。
+#: 两列**可空** ⇒ 存量行保持 NULL（身份未知，读取侧按既定口径放行并登记重建债）。
 _COLUMNS = {
     "id", "version_id", "parse_run_id", "run_no", "model_id", "chunk_profile",
     "expected_count", "written_count", "state", "error_code",
     "created_time", "updated_time",
+    "embedding_model", "embedding_dimension",
 }
 
 #: 新表 FK 名（全部必须 RESTRICT）

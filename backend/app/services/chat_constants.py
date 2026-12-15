@@ -73,6 +73,10 @@ USAGE_PURPOSE_AGENT_RUN = "agent_run"
 USAGE_PURPOSE_L4_AGENT_LOOP = "l4_agent_loop"
 # 降级路径下的"父 purpose"前缀（chat_service._callWithFallback 用 f"fallback_{purpose}"）
 USAGE_PURPOSE_FALLBACK_PREFIX = "fallback_"
+# 失败且**无同能力降级候选**时的失败尝试留痕前缀（P1-07.T05：失败路径也是计量路径）。
+# 与 fallback_ 前缀的差别：fallback_ = 「降级前那次失败（有备选）」，
+# failed_ = 「这次失败没有备选，链路到此为止」。
+USAGE_PURPOSE_FAILED_PREFIX = "failed_"
 USAGE_PURPOSE_ANSWER_STREAM_FAILED = "answer_stream_failed"
 USAGE_PURPOSE_FALLBACK_ANSWER = "fallback_answer"
 

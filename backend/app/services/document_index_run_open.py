@@ -32,6 +32,9 @@ from app.domain.document_index_models import (
 )
 from app.domain.document_pipeline_models import DocumentBlock
 from app.services.chunk_splitter import SplitSource, VersionedChunk
+from app.services.model_gateway.embedding_identity import (
+    resolveCurrentEmbeddingIdentity,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -246,11 +249,17 @@ async def _openIndexRun(
     runId: int | None = None
     try:
         async with session_factory() as session:
+            # P1-07（T06）：记录**实际激活的** embedding 模型身份。此前
+            # ``model_id`` 填的是 env 默认模型名，不是真正建向量时用的模型
+            # ⇒ 索引行无法判定归属哪个模型，换版后旧索引会被静默混用。
+            embeddingIdentity = await resolveCurrentEmbeddingIdentity(session)
             run = DocumentIndexRun(
                 version_id=versionId, parse_run_id=parseRunId, run_no=runNo,
                 model_id=getSettings().embeddingModel, chunk_profile=_chunkProfileOf(),
                 expected_count=expectedCount, written_count=0,
                 state=INDEX_RUN_STATE_PENDING,
+                embedding_model=embeddingIdentity.modelName,
+                embedding_dimension=embeddingIdentity.dimension,
             )
             session.add(run)
             await session.flush()

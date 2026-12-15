@@ -19,6 +19,28 @@ class ProviderType(str, Enum):
     OLLAMA = "ollama"
 
 
+class ModelCapability(str, Enum):
+    """模型能力类型（``llm_config.capability_type``，P1-07 模型网关）。
+
+    路由契约（P1-07.T02）：**跨能力不得降级** —— Chat 请求失败不得落到
+    Embedding 模型，Embedding 失败不得落到 Chat 模型。能力维度是这条契约的
+    唯一判据，必须落在**数据**（配置行）上，而不是运行时猜测。
+
+    - ``chat``：文本对话模型（默认；存量 ``llm_config`` 行全部落此值）。
+    - ``embedding``：向量模型（专供 embedding_provider / 向量写入路径）。
+    - ``rerank``：重排模型（当前**无独立调用入口**，见 baseline.md 缺口登记）。
+    - ``vision``：视觉模型（当前**无独立调用入口**；图片走 OCR sidecar）。
+
+    ⚠️ ``vision`` 目前**不**是 Chat 候选池的排除项：视觉模型说 chat 协议，
+    是 chat 能力的超集。是否放行由 ``CAPABILITY_CHAT_POOL`` 单点定义。
+    """
+
+    CHAT = "chat"
+    EMBEDDING = "embedding"
+    RERANK = "rerank"
+    VISION = "vision"
+
+
 class ModelStatus(int, Enum):
     """模型配置状态。与设计稿 status TINYINT 对齐。"""
 

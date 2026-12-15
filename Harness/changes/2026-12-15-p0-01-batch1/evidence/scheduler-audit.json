@@ -1,0 +1,71 @@
+{
+  "mode": "audit",
+  "total": 6,
+  "ok": 2,
+  "nullIdentity": 2,
+  "invalidUser": 1,
+  "sourceConflict": 1,
+  "pending": 3,
+  "byActive": {
+    "active": {
+      "total": 4,
+      "ok": 1,
+      "nullIdentity": 1,
+      "invalidUser": 1,
+      "sourceConflict": 1,
+      "pending": 2
+    },
+    "inactive": {
+      "total": 2,
+      "ok": 1,
+      "nullIdentity": 1,
+      "invalidUser": 0,
+      "sourceConflict": 0,
+      "pending": 1
+    }
+  },
+  "rows": [
+    {
+      "scheduleId": 1,
+      "agentCode": "DRILL_ORG_OWNER",
+      "status": "ok",
+      "ownerCode": "PROCUREMENT_DEPT",
+      "isActive": true
+    },
+    {
+      "scheduleId": 2,
+      "agentCode": "DRILL_USER_OWNER",
+      "status": "source_conflict",
+      "ownerCode": "sched-owner",
+      "isActive": true
+    },
+    {
+      "scheduleId": 3,
+      "agentCode": "DRILL_ORG_OWNER",
+      "status": "null_identity",
+      "ownerCode": "PROCUREMENT_DEPT",
+      "isActive": true
+    },
+    {
+      "scheduleId": 4,
+      "agentCode": "DRILL_ORG_OWNER",
+      "status": "invalid_user",
+      "ownerCode": "PROCUREMENT_DEPT",
+      "isActive": true
+    },
+    {
+      "scheduleId": 5,
+      "agentCode": "DRILL_ORG_OWNER",
+      "status": "null_identity",
+      "ownerCode": "PROCUREMENT_DEPT",
+      "isActive": false
+    },
+    {
+      "scheduleId": 6,
+      "agentCode": "DRILL_ORG_OWNER",
+      "status": "ok",
+      "ownerCode": "PROCUREMENT_DEPT",
+      "isActive": false
+    }
+  ]
+}

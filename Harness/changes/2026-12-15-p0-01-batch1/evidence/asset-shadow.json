@@ -1,0 +1,34 @@
+{
+  "mode": "shadow",
+  "plannedResolved": 3,
+  "plannedPending": 2,
+  "existingAssetGrants": 0,
+  "differenceCount": 2,
+  "differences": [
+    {
+      "datasourceId": 1,
+      "subjectType": "USER",
+      "subjectId": 1,
+      "legacyName": "ORDER_DETAIL",
+      "resolution": "multi_match",
+      "candidates": [
+        "FINANCE",
+        "PURCHASE"
+      ],
+      "oldAllowed": true,
+      "newAllowed": false,
+      "note": "旧口径放行、新口径拒绝（多匹配：歧义不扩权）"
+    },
+    {
+      "datasourceId": 1,
+      "subjectType": "USER",
+      "subjectId": 1,
+      "legacyName": "GHOST_TABLE",
+      "resolution": "zero_match",
+      "candidates": [],
+      "oldAllowed": true,
+      "newAllowed": false,
+      "note": "旧口径放行、新口径拒绝（零匹配：目录无此对象）"
+    }
+  ]
+}

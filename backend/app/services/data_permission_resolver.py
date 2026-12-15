@@ -39,7 +39,11 @@ from app.services.data_asset_catalog import (
     defaultOwnerFor,
     loadDatasourceAssetCatalog,
 )
-from app.services.data_asset_key import AssetKey, canonicalAssetKey
+from app.services.data_asset_key import (
+    OBJECT_TYPE_VIEW,
+    AssetKey,
+    canonicalAssetKey,
+)
 from app.services.data_permission_asset_service import (
     EffectiveAssetAccess,
     resolveEffectiveAssets,
@@ -414,7 +418,13 @@ def _resolveRef(
     context.assets.add(key)
 
     # 视图展开：读取视图会读到其基表 ⇒ 基表必须一并被授权。
+    # 「未解析视图」= 目录标记为 VIEW 但拿不到基表依赖（当前内省无写入方）
+    # ⇒ 无法证明基表已授权 ⇒ fail-closed（不把视图当普通表放行）。
     baseTables = catalog.baseTablesOfView(entry.name)
+    if entry.objectType == OBJECT_TYPE_VIEW and not baseTables:
+        context.assets.discard(key)
+        context.unresolved.append(ref.rawName or ref.name)
+        return None
     if baseTables:
         for baseName in baseTables:
             _resolveRef(

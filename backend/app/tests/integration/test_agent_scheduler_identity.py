@@ -206,3 +206,27 @@ async def test_create_schedule_rejects_unknown_identity_user(
             ),
             creator,
         )
+
+
+async def test_toggle_schedule_preserves_identity(
+    dbSession: AsyncSession,
+) -> None:
+    """编辑（启停）不改写执行身份：有身份保持原用户，缺身份保持 NULL（不会悄悄回填）。"""
+    user = await _seedUser(dbSession, "sched-toggle-user")
+    agent = await _seedAgent(dbSession, "SCHED_TOGGLE_AGENT")
+    schedule = await _seedSchedule(dbSession, agent, userId=user.id)
+    missing = await _seedSchedule(dbSession, agent, userId=None)
+    actor = CurrentUser(userId="bob", roles=("admin",), dbUserId=user.id)
+    service = AgentSchedulerService()
+
+    toggled = await service.toggleSchedule(
+        dbSession, agent.agent_code, schedule.id, actor
+    )
+    assert toggled.is_active is False
+    assert toggled.user_id == user.id
+
+    toggledMissing = await service.toggleSchedule(
+        dbSession, agent.agent_code, missing.id, actor
+    )
+    assert toggledMissing.is_active is False
+    assert toggledMissing.user_id is None

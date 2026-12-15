@@ -1,0 +1,56 @@
+{
+  "mode": "dry-run",
+  "datasourceId": 0,
+  "resolved": 3,
+  "pending": 2,
+  "rows": [
+    {
+      "datasourceId": 1,
+      "subjectType": "USER",
+      "subjectId": 1,
+      "legacyName": "ORDER_DETAIL",
+      "resolution": "multi_match",
+      "owner": "",
+      "candidates": [
+        "FINANCE",
+        "PURCHASE"
+      ]
+    },
+    {
+      "datasourceId": 1,
+      "subjectType": "USER",
+      "subjectId": 1,
+      "legacyName": "PURCHASE_ORDER",
+      "resolution": "resolved",
+      "owner": "PURCHASE",
+      "candidates": []
+    },
+    {
+      "datasourceId": 1,
+      "subjectType": "USER",
+      "subjectId": 1,
+      "legacyName": "PURCHASE_ORDER_LINES",
+      "resolution": "resolved",
+      "owner": "PURCHASE",
+      "candidates": []
+    },
+    {
+      "datasourceId": 1,
+      "subjectType": "USER",
+      "subjectId": 1,
+      "legacyName": "SUPPLIER",
+      "resolution": "resolved",
+      "owner": "THBI",
+      "candidates": []
+    },
+    {
+      "datasourceId": 1,
+      "subjectType": "USER",
+      "subjectId": 1,
+      "legacyName": "GHOST_TABLE",
+      "resolution": "zero_match",
+      "owner": "",
+      "candidates": []
+    }
+  ]
+}

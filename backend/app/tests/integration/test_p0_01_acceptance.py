@@ -41,6 +41,7 @@ from app.domain.models import (
     AgentDefinition,
     AgentSchedule,
     DataPermissionAssetGrant,
+    DataPermissionGrant,
     DataSource,
     Organization,
     Role,
@@ -159,7 +160,12 @@ async def _mkUser(
 
 
 def _assetKey(
-    *, datasourceId: int, owner: str, name: str, database: str = "SALES"
+    *,
+    datasourceId: int,
+    owner: str,
+    name: str,
+    database: str = "SALES",
+    objectType: str = "UNKNOWN",
 ) -> str:
     """构造资产键规范串（与 ``data_asset_key.canonicalAssetKey`` 同口径）。"""
     from app.services.data_asset_key import AssetKey
@@ -169,7 +175,7 @@ def _assetKey(
             datasourceId=datasourceId,
             database=database,
             owner=owner,
-            objectType="UNKNOWN",
+            objectType=objectType,
             name=name,
         )
     )
@@ -184,6 +190,7 @@ async def _grantAsset(
     owner: str,
     name: str,
     database: str = "SALES",
+    objectType: str = "UNKNOWN",
     rowPredicate: dict[str, Any] | None = None,
     allowedColumns: list[str] | None = None,
 ) -> None:
@@ -198,8 +205,9 @@ async def _grantAsset(
                 owner=owner,
                 name=name,
                 database=database,
+                objectType=objectType,
             ),
-            object_type="UNKNOWN",
+            object_type=objectType,
             owner_name=owner,
             object_name=name,
             row_predicate=rowPredicate,
@@ -946,3 +954,274 @@ async def test_fold_identifier_respects_quoting_and_dialect() -> None:
     assert foldIdentifier("MyTable", quoted=True, dialect="postgres") == "MyTable"
     assert foldIdentifier("MyTable", quoted=False, dialect="oracle") == "MYTABLE"
     assert foldIdentifier("MyTable", quoted=True, dialect="oracle") == "MyTable"
+
+
+# ---------------------------------------------------------------------------
+# T04：迁移落库的资产键必须与判定核心同口径（database 段）
+# ---------------------------------------------------------------------------
+
+
+async def test_t04_backfill_apply_key_matches_resolver_database(
+    dbSession: AsyncSession,
+) -> None:
+    """旧裸名 apply 落库的资产键必须带数据源 database 段，否则新口径永不命中。
+
+    ``resolveAssetDecision`` 用 ``datasource.database_name`` 构造完整键；
+    迁移 CLI 若写 ``database=""`` ⇒ resolved 的授权落库后仍被判定拒绝。
+    """
+    from scripts.p0_01_asset_key_backfill import _applyPlan, _buildPlan
+
+    ds = await _mkDatasource(
+        dbSession,
+        name=_unique("t04-db-ds"),
+        dsType=DataSourceType.ORACLE,
+        database="THBI",
+        username="APPUSER",
+    )
+    await _seedCatalog(
+        dbSession,
+        datasourceId=ds.id,
+        rows=[("PURCHASE", "PURCHASE", ["ORDER_DETAIL"])],
+    )
+    user, role, _ = await _mkUser(dbSession, roleCode=_unique("t04-db-role"))
+    assert role is not None
+    dbSession.add(
+        DataPermissionGrant(
+            subject_type=GrantSubjectType.ROLE.value,
+            subject_id=role.id,
+            datasource_id=ds.id,
+            table_name="ORDER_DETAIL",
+        )
+    )
+    await dbSession.commit()
+
+    plan = await _buildPlan(dbSession, datasourceId=ds.id)
+    assert plan.resolvedCount == 1
+    counts = await _applyPlan(dbSession, plan)
+    assert counts["grants"] == 1
+
+    subject = _subjectOf(user, roleIds=(role.id,), roleCodes=(role.code,))
+    request = AccessRequest(
+        subject=subject,
+        application="chat",
+        plannedDatasourceId=ds.id,
+        executionDatasourceId=ds.id,
+    )
+    outcome = await resolveAssetDecision(
+        dbSession,
+        request=request,
+        datasource=ds,
+        sql="SELECT ID FROM PURCHASE.ORDER_DETAIL",
+        subject=subject,
+    )
+    assert outcome.decision.allowed, outcome.decision.reasonDetail
+
+
+# ---------------------------------------------------------------------------
+# T05：三个方言 × 合法 CTE / 嵌套 / 同名真实表 / 无效语法 / 未解析视图
+# ---------------------------------------------------------------------------
+
+_T05_DIALECTS = [
+    pytest.param(
+        DataSourceType.ORACLE, "PURCHASE", "ORDER_DETAIL", "FINANCE", "V_ORDER_DETAIL",
+        "THBI", "APPUSER", id="oracle",
+    ),
+    pytest.param(
+        DataSourceType.POSTGRESQL, "purchase", "order_detail", "finance", "v_order_detail",
+        "SALES", "appuser", id="postgresql",
+    ),
+    pytest.param(
+        DataSourceType.MYSQL, "purchasedb", "order_detail", "financedb", "v_order_detail",
+        "SALES", "appuser", id="mysql",
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("dsType", "owner", "table", "otherOwner", "viewName", "database", "username"),
+    _T05_DIALECTS,
+)
+async def test_t05_dialect_sql_shapes_and_unresolved_view(
+    dbSession: AsyncSession,
+    dsType: DataSourceType,
+    owner: str,
+    table: str,
+    otherOwner: str,
+    viewName: str,
+    database: str,
+    username: str,
+) -> None:
+    """T05：三种方言下合法 CTE/嵌套放行、同名真实表/无效语法/未解析视图拒绝。"""
+    ds = await _mkDatasource(
+        dbSession,
+        name=_unique(f"t05-{dsType.value}"),
+        dsType=dsType,
+        database=database,
+        username=username,
+    )
+    await _seedCatalog(
+        dbSession,
+        datasourceId=ds.id,
+        rows=[
+            (owner, owner, [table]),
+            (otherOwner, otherOwner, [table]),
+        ],
+    )
+    dbSession.add(
+        SchemaCache(
+            datasource_id=ds.id,
+            schema_name="VIEWS",
+            schema_data=[
+                {
+                    "table_name": viewName,
+                    "owner": owner,
+                    "object_type": "VIEW",
+                    "columns": [{"column_name": "ID"}],
+                }
+            ],
+            schema_version="v-test",
+        )
+    )
+    await dbSession.commit()
+
+    user, role, _ = await _mkUser(dbSession, roleCode=_unique(f"t05-{dsType.value}-role"))
+    assert role is not None
+    await _grantAsset(
+        dbSession,
+        datasourceId=ds.id,
+        subjectType=GrantSubjectType.ROLE.value,
+        subjectId=role.id,
+        owner=owner,
+        name=table,
+        database=database,
+    )
+    # 视图已授权但其基表依赖未被解析 ⇒ 仍必须拒绝（未解析视图 fail-closed）
+    await _grantAsset(
+        dbSession,
+        datasourceId=ds.id,
+        subjectType=GrantSubjectType.ROLE.value,
+        subjectId=role.id,
+        owner=owner,
+        name=viewName,
+        database=database,
+        objectType="VIEW",
+    )
+    subject = _subjectOf(user, roleIds=(role.id,), roleCodes=(role.code,))
+    request = AccessRequest(
+        subject=subject,
+        application="chat",
+        plannedDatasourceId=ds.id,
+        executionDatasourceId=ds.id,
+    )
+
+    async def _decide(sql: str):
+        return await resolveAssetDecision(
+            dbSession,
+            request=request,
+            datasource=ds,
+            sql=sql,
+            subject=subject,
+        )
+
+    cte = await _decide(
+        f"WITH t AS (SELECT ID FROM {owner}.{table}) SELECT ID FROM t"
+    )
+    assert cte.decision.allowed, cte.decision.reasonDetail
+
+    nested = await _decide(
+        f"SELECT * FROM (SELECT ID FROM {owner}.{table}) AS sub"
+    )
+    assert nested.decision.allowed, nested.decision.reasonDetail
+
+    sameNameOtherOwner = await _decide(f"SELECT ID FROM {otherOwner}.{table}")
+    assert sameNameOtherOwner.decision.allowed is False
+    assert sameNameOtherOwner.decision.reasonCode == "DENIED_TABLE"
+
+    unresolvedView = await _decide(f"SELECT ID FROM {owner}.{viewName}")
+    assert unresolvedView.decision.allowed is False
+    assert unresolvedView.decision.reasonCode == "DENIED_TABLE"
+
+    with pytest.raises(TableAclUnavailable):
+        await _decide("SELECT FROM WHERE (")
+
+
+# ---------------------------------------------------------------------------
+# T02：按启用状态统计调度身份（有效 / 缺失 / 停用 / 来源冲突）
+# ---------------------------------------------------------------------------
+
+
+async def test_t02_schedule_identity_audit_breakdown_and_source_conflict(
+    dbSession: AsyncSession,
+) -> None:
+    """T02：审计按启用状态拆分，并识别「来源冲突」（user_id 与 agent.owner 指向不同启用用户）。"""
+    from app.domain.enums import AgentResponseLatency, AgentStatus, AgentTriggerType
+    from scripts.p0_01_schedule_identity_audit import _audit
+
+    ownerB = User(username=_unique("OWNER_B"), display_name="OWNER_B")
+    ownerA = User(username=_unique("OWNER_A"), display_name="OWNER_A")
+    disabled = User(username=_unique("DISABLED"), display_name="DISABLED", enabled=False)
+    dbSession.add_all([ownerB, ownerA, disabled])
+    await dbSession.flush()
+
+    agent = AgentDefinition(
+        agent_code=_unique("T02_AGENT"),
+        agent_name="T02 来源冲突",
+        trigger_type=AgentTriggerType.SCHEDULED,
+        response_latency=AgentResponseLatency.BATCH,
+        data_domains=["PROCUREMENT"],
+        data_layers=["FEATURE"],
+        status=AgentStatus.ACTIVE,
+        version="v1.0",
+        owner=ownerB.username,  # agent.owner 是另一个启用用户名
+    )
+    dbSession.add(agent)
+    await dbSession.flush()
+    dbSession.add_all(
+        [
+            AgentSchedule(
+                agent_id=agent.id, cron_expression="0 9 * * *", params={},
+                is_active=True, user_id=ownerB.id,  # ok
+            ),
+            AgentSchedule(
+                agent_id=agent.id, cron_expression="0 10 * * *", params={},
+                is_active=True, user_id=ownerA.id,  # 来源冲突
+            ),
+            AgentSchedule(
+                agent_id=agent.id, cron_expression="0 11 * * *", params={},
+                is_active=True, user_id=None,  # 缺失
+            ),
+            AgentSchedule(
+                agent_id=agent.id, cron_expression="0 12 * * *", params={},
+                is_active=True, user_id=disabled.id,  # 停用
+            ),
+            AgentSchedule(
+                agent_id=agent.id, cron_expression="0 13 * * *", params={},
+                is_active=False, user_id=None,  # 停用调度 + 缺失身份
+            ),
+        ]
+    )
+    await dbSession.commit()
+
+    report = await _audit(dbSession)
+    assert report.okCount == 1
+    assert report.conflictCount == 1
+    assert report.nullCount == 2
+    assert report.invalidCount == 1
+    assert report.pendingCount == 3
+    byActive = report.countsByActive()
+    assert byActive["active"] == {
+        "total": 4,
+        "ok": 1,
+        "nullIdentity": 1,
+        "invalidUser": 1,
+        "sourceConflict": 1,
+        "pending": 2,
+    }
+    assert byActive["inactive"] == {
+        "total": 1,
+        "ok": 0,
+        "nullIdentity": 1,
+        "invalidUser": 0,
+        "sourceConflict": 0,
+        "pending": 1,
+    }

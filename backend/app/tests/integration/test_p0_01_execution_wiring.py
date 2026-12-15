@@ -29,7 +29,7 @@ from typing import Any
 
 import pytest
 import pytest_asyncio
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -40,7 +40,7 @@ from app.domain.enums import (
     DataSourceType,
     GrantSubjectType,
 )
-from app.domain.exceptions import TableAccessDenied
+from app.domain.exceptions import TableAccessDenied, TableAclUnavailable
 from app.domain.models import (
     AgentDefinition,
     AgentSchedule,
@@ -642,3 +642,173 @@ async def test_scheduler_scope_username_binds_self_row_predicate(
     )
     predicates = access.rowPredicates.get(key, ())
     assert [predicate.values for predicate in predicates] == [("SCHED_BUYER",)]
+
+
+# ---------------------------------------------------------------------------
+# T06 补证：分组 / X01 禁用金额列不可聚合 / T05 拒绝路径不触达业务库
+# ---------------------------------------------------------------------------
+
+
+async def test_t06_group_by_and_totals_scoped_before_aggregation(
+    dbSession: AsyncSession, businessEnv: SimpleNamespace
+) -> None:
+    """分组查询只在本人可见行上聚合（同一供应商两采购员互不串行）。"""
+    buyerA = await _mkUser(dbSession, "BUYER_A")
+    buyerB = await _mkUser(dbSession, "BUYER_B")
+    allowed = ["ID", "BUYER_CODE", "SUPPLIER_CODE", "AMOUNT", "STATUS"]
+    for buyer in (buyerA, buyerB):
+        await _grant(
+            dbSession,
+            env=businessEnv,
+            subjectId=buyer.id,
+            rowPredicate=_selfBuyerPredicate(buyer.username),
+            allowedColumns=allowed,
+        )
+    adapter = _adapter(businessEnv)
+    sql = (
+        f"SELECT BUYER_CODE, COUNT(*) AS CNT, SUM(AMOUNT) AS TOTAL "
+        f"FROM {businessEnv.qualified} WHERE SUPPLIER_CODE = 'SUP1' "
+        "GROUP BY BUYER_CODE ORDER BY BUYER_CODE"
+    )
+    with _userScope(
+        userId=buyerA.id,
+        username=buyerA.username,
+        datasourceId=businessEnv.datasourceId,
+    ):
+        rowsA = await adapter.execute_read_only(sql)
+    with _userScope(
+        userId=buyerB.id,
+        username=buyerB.username,
+        datasourceId=businessEnv.datasourceId,
+    ):
+        rowsB = await adapter.execute_read_only(sql)
+
+    assert len(rowsA) == 1 and rowsA[0]["buyer_code"] == "BUYER_A", rowsA
+    assert int(rowsA[0]["cnt"]) == 2 and _money(rowsA[0]["total"]) == Decimal("150.00")
+    assert len(rowsB) == 1 and rowsB[0]["buyer_code"] == "BUYER_B", rowsB
+    assert int(rowsB[0]["cnt"]) == 1 and _money(rowsB[0]["total"]) == Decimal("200.00")
+
+
+async def test_x01_disabled_amount_column_cannot_be_aggregated(
+    dbSession: AsyncSession,
+    businessEnv: SimpleNamespace,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """X01：表仍授权但金额列被禁用 ⇒ 不能通过聚合返回金额（拒绝且不执行查询）。"""
+    buyer = await _mkUser(dbSession, "BUYER_A")
+    await _grant(
+        dbSession,
+        env=businessEnv,
+        subjectId=buyer.id,
+        rowPredicate=_selfBuyerPredicate(buyer.username),
+        allowedColumns=["ID", "BUYER_CODE", "SUPPLIER_CODE", "STATUS"],
+    )
+    adapter = _adapter(businessEnv)
+
+    def _boom() -> Any:  # pragma: no cover - 被调用即失败
+        raise AssertionError("禁用列聚合被拒绝时不得连接业务库")
+
+    monkeypatch.setattr(adapter, "_ensureEngine", _boom)
+    with _userScope(
+        userId=buyer.id,
+        username=buyer.username,
+        datasourceId=businessEnv.datasourceId,
+    ):
+        for sql in (
+            f"SELECT SUM(AMOUNT) AS TOTAL FROM {businessEnv.qualified}",
+            f"SELECT BUYER_CODE, SUM(AMOUNT) AS TOTAL FROM {businessEnv.qualified} GROUP BY BUYER_CODE",
+            f"SELECT COUNT(*) AS CNT FROM {businessEnv.qualified} WHERE AMOUNT > 0",
+        ):
+            with pytest.raises(TableAccessDenied):
+                await adapter.execute_read_only(sql)
+
+
+async def test_t05_guard_rejects_before_business_query_and_allows_cte_nested(
+    dbSession: AsyncSession,
+    businessEnv: SimpleNamespace,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """T05：合法 CTE / 嵌套放行；同名异 schema / 未解析视图 / 无效语法在执行前拒绝。"""
+    buyer = await _mkUser(dbSession, "BUYER_A")
+    await _grant(
+        dbSession,
+        env=businessEnv,
+        subjectId=buyer.id,
+        rowPredicate=_selfBuyerPredicate(buyer.username),
+        allowedColumns=["ID", "BUYER_CODE", "SUPPLIER_CODE", "AMOUNT", "STATUS"],
+    )
+    # 未解析视图：目录标记 VIEW 但无基表依赖；即使授权视图键也必须拒绝
+    cacheRow = (
+        await dbSession.execute(
+            select(SchemaCache).where(
+                SchemaCache.datasource_id == businessEnv.datasourceId,
+                SchemaCache.schema_name == businessEnv.schema,
+            )
+        )
+    ).scalar_one()
+    cacheRow.schema_data = [
+        *list(cacheRow.schema_data or []),
+        {
+            "table_name": "v_unresolved",
+            "owner": businessEnv.schema,
+            "object_type": "VIEW",
+            "columns": [{"column_name": "ID"}],
+        },
+    ]
+    await dbSession.commit()
+    viewKey = canonicalAssetKey(
+        AssetKey(
+            datasourceId=businessEnv.datasourceId,
+            database=businessEnv.database,
+            owner=businessEnv.schema,
+            objectType="VIEW",
+            name="v_unresolved",
+        )
+    )
+    dbSession.add(
+        DataPermissionAssetGrant(
+            subject_type=GrantSubjectType.USER.value,
+            subject_id=buyer.id,
+            datasource_id=businessEnv.datasourceId,
+            asset_key=viewKey,
+            object_type="VIEW",
+            owner_name=businessEnv.schema,
+            object_name="v_unresolved",
+        )
+    )
+    await dbSession.commit()
+
+    adapter = _adapter(businessEnv)
+    with _userScope(
+        userId=buyer.id,
+        username=buyer.username,
+        datasourceId=businessEnv.datasourceId,
+    ):
+        cteRows = await adapter.execute_read_only(
+            f"WITH t AS (SELECT ID, AMOUNT FROM {businessEnv.qualified}) "
+            "SELECT COUNT(*) AS CNT FROM t"
+        )
+        nestedRows = await adapter.execute_read_only(
+            f"SELECT * FROM (SELECT ID FROM {businessEnv.qualified}) AS sub ORDER BY ID"
+        )
+    assert int(cteRows[0]["cnt"]) == 2, cteRows
+    assert len(nestedRows) == 2, nestedRows
+
+    def _boom() -> Any:  # pragma: no cover - 被调用即失败
+        raise AssertionError("拒绝路径不得连接业务库")
+
+    monkeypatch.setattr(adapter, "_ensureEngine", _boom)
+    with _userScope(
+        userId=buyer.id,
+        username=buyer.username,
+        datasourceId=businessEnv.datasourceId,
+    ):
+        # 同名真实表（异 schema 未授权）
+        with pytest.raises(TableAccessDenied):
+            await adapter.execute_read_only(f"SELECT * FROM other_schema.{businessEnv.table}")
+        # 未解析视图
+        with pytest.raises(TableAccessDenied):
+            await adapter.execute_read_only(f"SELECT * FROM {businessEnv.schema}.v_unresolved")
+        # 无效语法 ⇒ 503 受控失败（同样不触达业务库）
+        with pytest.raises(TableAclUnavailable):
+            await adapter.execute_read_only("SELECT FROM WHERE (")

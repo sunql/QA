@@ -225,8 +225,27 @@ async def _applyPlan(session, plan: Plan) -> dict[str, int]:
     """落库（结构化授权 + 待认领台账）。返回写入计数。"""
     from sqlalchemy import select
 
-    from app.domain.models import DataPermissionAssetClaim, DataPermissionAssetGrant
+    from app.domain.models import (
+        DataPermissionAssetClaim,
+        DataPermissionAssetGrant,
+        DataSource,
+    )
     from app.services.data_asset_key import AssetKey, canonicalAssetKey
+
+    # 资产键的 database 段必须与判定核心（resolveAssetDecision）同口径：
+    # 取数据源 ``database_name``（Oracle THBI / PG·MySQL 库名），不能写空串
+    # —— 否则迁移落库的授权在新口径下永远命中不了（resolved 也被拒）。
+    datasourceIds = sorted({row.datasourceId for row in plan.rows})
+    databaseById: dict[int, str] = {}
+    if datasourceIds:
+        rows = (
+            await session.execute(
+                select(DataSource.id, DataSource.database_name).where(
+                    DataSource.id.in_(datasourceIds)
+                )
+            )
+        ).all()
+        databaseById = {int(dsId): (name or "") for dsId, name in rows}
 
     writtenGrants = 0
     writtenClaims = 0
@@ -237,7 +256,7 @@ async def _applyPlan(session, plan: Plan) -> dict[str, int]:
             key = canonicalAssetKey(
                 AssetKey(
                     datasourceId=row.datasourceId,
-                    database="",
+                    database=databaseById.get(row.datasourceId, ""),
                     owner=row.owner,
                     objectType="UNKNOWN",
                     name=row.legacyName,

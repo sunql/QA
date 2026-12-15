@@ -108,13 +108,18 @@ qa_compose exec -T backend python -m scripts.eval.run_eval --purge-corpus
 qa_compose exec -T backend python -m scripts.eval.run_eval --seed-corpus
 qa_compose exec -T backend python -m scripts.eval.run_eval --run --corpus-only \
   --results-dir /tmp/a5-v12-batch1
-qa_compose exec -T backend python -m scripts.eval.run_eval compare \
-  --results-dir /tmp/a5-v12-batch1
+# 归档文件名 = run-<UTC 时间戳>.json（在该 --results-dir 下）；比较两份归档：
+qa_compose exec -T backend python -m scripts.eval.run_eval \
+  --compare <基线归档.json> <本次归档.json>
 ```
 
 > `--purge-corpus` 只删除 `DOC-EVAL-*` 语料（DB 行 + 关联 + Milvus 向量），**不删 MinIO 源文件**；
 > 若生产 `APP_ENV=production`，脚本默认拒绝执行，需 `--allow-prod`（本单默认**不带**该参数；
 > 若生产上跑不动，改在恢复副本上做，并把结论标注为「恢复副本实测」）。
+>
+> ⚠️ `--compare` 取**两份归档 JSON 的路径**（不是 `--results-dir`）。跨环境对差前先核对两份归档里的
+> `corpusOnly` 字段必须**同为 true**、`vectorCollection` 必须**同名**（v1/v2 归档不可比）、
+> `gitDirty` 与 `gitSha` 是否可复现。
 
 ### 判据
 

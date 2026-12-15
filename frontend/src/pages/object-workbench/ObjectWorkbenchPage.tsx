@@ -18,7 +18,6 @@ import {
   Descriptions,
   Drawer,
   Empty,
-  Input,
   Space,
   Table,
   Tag,
@@ -48,6 +47,7 @@ import {
   ObjectMetricCreateDrawer,
   ObjectMetricDetailDrawer,
 } from "./ObjectMetricDrawer";
+import ObjectFieldTable from "./ObjectFieldTable";
 import ObjectFieldDrawer, {
   type FieldConflict,
   type FieldDraft,
@@ -66,10 +66,6 @@ const SECTION_KEYS = {
 const SECTIONS = Object.keys(SECTION_KEYS) as (keyof typeof SECTION_KEYS)[];
 type SectionKey = keyof typeof SECTION_KEYS;
 
-const ROLE_KEYS = {
-  HEADER: "objectWorkbench.role.HEADER",
-  RELATED: "objectWorkbench.role.RELATED",
-} as const;
 
 export interface ObjectWorkbenchPageProps {
   code: string;
@@ -251,21 +247,6 @@ export default function ObjectWorkbenchPage({
   );
 
   /** 字段过滤：按选中类 + 关键词（右侧栏的搜索合并到这里）。 */
-  const visibleFields = useMemo(() => {
-    const needle = fieldKeyword.trim().toLowerCase();
-    return (workbench?.fields ?? []).filter((field) => {
-      if (selectedClassId != null && field.classId !== selectedClassId) {
-        return false;
-      }
-      if (!needle) return true;
-      return (
-        (field.businessName ?? "").toLowerCase().includes(needle) ||
-        field.technicalName.toLowerCase().includes(needle) ||
-        (field.source ?? "").toLowerCase().includes(needle) ||
-        field.className.toLowerCase().includes(needle)
-      );
-    });
-  }, [workbench?.fields, selectedClassId, fieldKeyword]);
 
   /** 类 id → 类名（关系表/关联类展示用，面向业务读者不暴露 id）。 */
   const classNameOf = useCallback(
@@ -302,189 +283,19 @@ export default function ObjectWorkbenchPage({
   const sectionTitle = (key: SectionKey) => t(SECTION_KEYS[key]);
 
   const renderDefinition = () => (
-    <Space direction="vertical" style={{ width: "100%" }} size={12}>
-      <Table
-        size="small"
-        rowKey="id"
-        pagination={false}
-        // 横向滚动兜底：窄内容区里宁可横向滚动，也不压扁列宽（否则中文被逐字竖排）
-        scroll={{ x: "max-content" }}
-        // ① 行可点选：选中该类 ⇒ 下方字段表只显示该类；再点一次 ⇒ 恢复全部
-        onRow={(row) => ({
-          onClick: () =>
-            setSelectedClassId((current) =>
-              current === row.id ? null : row.id,
-            ),
-          style: {
-            cursor: "pointer",
-            background:
-              selectedClassId === row.id
-                ? "var(--ant-color-primary-bg, #e6f4ff)"
-                : undefined,
-          },
-        })}
-        rowClassName={(row) =>
-          selectedClassId === row.id ? "ont01-selected-class" : ""
-        }
-        dataSource={workbench.classes}
-        columns={[
-          {
-            title: t("objectWorkbench.field.className"),
-            dataIndex: "className",
-          },
-          {
-            title: t("objectWorkbench.field.role"),
-            dataIndex: "role",
-            render: (role: string) => (
-              <Tag color={role === "HEADER" ? "blue" : "default"}>
-                {t(ROLE_KEYS[role as keyof typeof ROLE_KEYS])}
-              </Tag>
-            ),
-          },
-          {
-            title: t("objectWorkbench.field.source"),
-            dataIndex: "sourceTable",
-            render: (value: string | null) => value ?? t("common.dash"),
-          },
-          {
-            title: t("objectWorkbench.field.owner"),
-            dataIndex: "objectOwner",
-            render: (value: string | null) => value ?? t("common.dash"),
-          },
-          {
-            title: t("objectWorkbench.field.shared"),
-            dataIndex: "shared",
-            render: (shared: boolean, row) =>
-              shared ? (
-                <Tooltip
-                  title={t("objectWorkbench.field.sharedHint")}
-                >
-                  <Tag color="orange">
-                    {t("objectWorkbench.field.sharedTag")}（
-                    {row.impactObjectCodes.join("、")}）
-                  </Tag>
-                </Tooltip>
-              ) : (
-                t("common.dash")
-              ),
-          },
-        ]}
-      />
-      <Button onClick={() => setManageDrawer("class")}>
-        {t("objectWorkbench.manage.openClass")}
-      </Button>
-      {/* ② 搜索框（原右侧栏搬来）+ 当前过滤态提示 */}
-      <Space wrap>
-        <Input
-          allowClear
-          style={{ width: 260 }}
-          placeholder={t("objectWorkbench.sidebar.searchPlaceholder")}
-          value={fieldKeyword}
-          onChange={(event) => setFieldKeyword(event.target.value)}
-          aria-label={t("objectWorkbench.sidebar.searchLabel")}
-        />
-        {selectedClassId != null ? (
-          <Tag
-            color="blue"
-            closable
-            onClose={() => setSelectedClassId(null)}
-          >
-            {t("objectWorkbench.field.filteredByClass", {
-              className:
-                workbench.classes.find((item) => item.id === selectedClassId)
-                  ?.className ?? selectedClassId,
-            })}
-          </Tag>
-        ) : null}
-      </Space>
-      <Table
-        size="small"
-        rowKey="id"
-        scroll={{ x: "max-content" }}
-        dataSource={visibleFields}
-        columns={[
-          {
-            title: t("objectWorkbench.field.businessName"),
-            dataIndex: "businessName",
-            render: (value: string | null, row) => (
-              <button
-                type="button"
-                onClick={(event) => openDrawer(row, event.currentTarget)}
-                aria-label={t("objectWorkbench.field.openLabel", {
-                  name: row.businessName ?? row.technicalName,
-                })}
-                style={{
-                  background: "none",
-                  border: "none",
-                  padding: 0,
-                  color: "inherit",
-                  cursor: "pointer",
-                  textAlign: "left",
-                }}
-              >
-                {value ?? row.technicalName}
-              </button>
-            ),
-          },
-          {
-            title: t("objectWorkbench.field.technicalName"),
-            dataIndex: "technicalName",
-          },
-          {
-            title: t("objectWorkbench.field.className"),
-            dataIndex: "className",
-          },
-          {
-            title: t("objectWorkbench.field.unit"),
-            dataIndex: "unit",
-            render: (value: string | null) => value ?? t("common.dash"),
-          },
-          {
-            title: t("objectWorkbench.field.allowedValues"),
-            dataIndex: "allowedValues",
-            render: (value: string[] | null) =>
-              value && value.length > 0 ? value.join("、") : t("common.dash"),
-          },
-          {
-            title: t("objectWorkbench.field.source"),
-            dataIndex: "source",
-            render: (value: string | null) => value ?? t("common.dash"),
-          },
-          {
-            title: t("objectWorkbench.field.nullable"),
-            dataIndex: "isNullable",
-            render: (value: boolean) =>
-              value ? t("objectWorkbench.field.yes") : t("objectWorkbench.field.no"),
-          },
-          {
-            title: t("objectWorkbench.field.shared"),
-            dataIndex: "impactObjectCodes",
-            render: (codes: string[]) =>
-              codes.length > 0 ? (
-                <Tooltip title={t("objectWorkbench.field.sharedHint")}>
-                  <Tag color="orange">
-                    {t("objectWorkbench.field.sharedTag")}
-                  </Tag>
-                </Tooltip>
-              ) : (
-                t("common.dash")
-              ),
-          },
-          {
-            title: t("objectWorkbench.field.action"),
-            key: "action",
-            render: (_: unknown, row: WorkbenchField) => (
-              <Button
-                size="small"
-                onClick={(event) => openDrawer(row, event.currentTarget)}
-              >
-                {t("common.edit")}
-              </Button>
-            ),
-          },
-        ]}
-      />
-    </Space>
+    <ObjectFieldTable
+      classes={workbench.classes}
+      fields={workbench.fields}
+      selectedClassId={selectedClassId}
+      onSelectClass={(classId) =>
+        setSelectedClassId((current) => (current === classId ? null : classId))
+      }
+      keyword={fieldKeyword}
+      onKeywordChange={setFieldKeyword}
+      onEditField={(field, trigger) => openDrawer(field, trigger)}
+      onManageClasses={() => setManageDrawer("class")}
+      classNameOf={classNameOf}
+    />
   );
 
   const renderData = () => (

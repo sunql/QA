@@ -12,21 +12,12 @@
  */
 
 import { useEffect, useState } from "react";
-import {
-  Alert,
-  Button,
-  Descriptions,
-  Drawer,
-  Form,
-  Input,
-  Select,
-  Space,
-} from "antd";
+import { Alert, Descriptions, Drawer } from "antd";
 import { useTranslation } from "react-i18next";
-import { createKpi, getKpi } from "../../api/kpiCatalog";
-import type { KpiCatalog, KpiStatus } from "../../types/kpiCatalog";
+import { getKpi } from "../../api/kpiCatalog";
+import KpiCatalogFormModal from "../../components/kpi/KpiCatalogFormModal";
+import type { KpiCatalog } from "../../types/kpiCatalog";
 
-const STATUS_OPTIONS: KpiStatus[] = ["DRAFT", "PUBLISHED"];
 
 export interface ObjectKpiDetailDrawerProps {
   kpiId: number | null;
@@ -136,139 +127,21 @@ export interface ObjectKpiCreateDrawerProps {
   onCreated: () => void;
 }
 
+/** 「新建业务指标」—— **复用 KPI 目录的同一个窗口组件**（字段集/校验/提交口径完全一致）。
+ *
+ * 此前工作台侧是手写的子集表单 ⇒ 两边不一致（2026-12-15 本地反馈）。
+ */
 export function ObjectKpiCreateDrawer({
   open,
   onClose,
   onCreated,
 }: ObjectKpiCreateDrawerProps): JSX.Element {
-  const { t } = useTranslation();
-  const [form] = Form.useForm();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (open) {
-      form.resetFields();
-      setError(null);
-    }
-  }, [open, form]);
-
-  const submit = async () => {
-    let values: Record<string, unknown>;
-    try {
-      values = await form.validateFields();
-    } catch {
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    try {
-      await createKpi({
-        kpiCode: String(values.kpiCode),
-        kpiName: String(values.kpiName),
-        datasourceId: Number(values.datasourceId),
-        businessDefinition: values.businessDefinition
-          ? String(values.businessDefinition)
-          : undefined,
-        formula: values.formula ? String(values.formula) : undefined,
-        numerator: values.numerator ? String(values.numerator) : undefined,
-        denominator: values.denominator ? String(values.denominator) : undefined,
-        grain: values.grain ? String(values.grain) : undefined,
-        unit: values.unit ? String(values.unit) : undefined,
-        dataSource: values.dataSource ? String(values.dataSource) : undefined,
-        owner: values.owner ? String(values.owner) : undefined,
-        status: values.status ? (String(values.status) as KpiStatus) : undefined,
-      });
-      onCreated();
-    } catch (cause: unknown) {
-      setError(cause instanceof Error ? cause.message : String(cause));
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
-    <Drawer
+    <KpiCatalogFormModal
       open={open}
-      width={560}
-      title={t("objectWorkbench.kpi.createTitle")}
-      onClose={onClose}
-      extra={
-        <Space>
-          <Button onClick={onClose}>{t("common.cancel")}</Button>
-          <Button type="primary" loading={busy} onClick={() => void submit()}>
-            {t("objectWorkbench.kpi.createSubmit")}
-          </Button>
-        </Space>
-      }
-    >
-      {error ? (
-        <Alert
-          type="error"
-          showIcon
-          message={t("objectWorkbench.kpi.createFailed", { detail: error })}
-          style={{ marginBottom: 12 }}
-        />
-      ) : null}
-      <Form form={form} layout="vertical">
-        <Form.Item
-          name="kpiCode"
-          label={t("kpiCatalog.labels.kpiCode")}
-          rules={[{ required: true, message: t("forms.required") }]}
-        >
-          <Input placeholder={t("kpiCatalog.placeholders.kpiName")} />
-        </Form.Item>
-        <Form.Item
-          name="kpiName"
-          label={t("kpiCatalog.labels.kpiName")}
-          rules={[{ required: true, message: t("forms.required") }]}
-        >
-          <Input placeholder={t("kpiCatalog.placeholders.kpiName")} />
-        </Form.Item>
-        <Form.Item
-          name="datasourceId"
-          label={t("kpiCatalog.labels.datasourceId")}
-          rules={[{ required: true, message: t("forms.required") }]}
-        >
-          <InputNumberField />
-        </Form.Item>
-        <Form.Item
-          name="businessDefinition"
-          label={t("kpiCatalog.labels.businessDefinition")}
-        >
-          <Input.TextArea rows={2} />
-        </Form.Item>
-        <Form.Item name="formula" label={t("kpiCatalog.labels.formula")}>
-          <Input />
-        </Form.Item>
-        <Form.Item name="numerator" label={t("kpiCatalog.labels.numerator")}>
-          <Input />
-        </Form.Item>
-        <Form.Item name="denominator" label={t("kpiCatalog.labels.denominator")}>
-          <Input />
-        </Form.Item>
-        <Form.Item name="grain" label={t("kpiCatalog.labels.grain")}>
-          <Input />
-        </Form.Item>
-        <Form.Item name="unit" label={t("kpiCatalog.labels.unit")}>
-          <Input />
-        </Form.Item>
-        <Form.Item name="dataSource" label={t("kpiCatalog.labels.dataSource")}>
-          <Input />
-        </Form.Item>
-        <Form.Item name="owner" label={t("kpiCatalog.labels.owner")}>
-          <Input />
-        </Form.Item>
-        <Form.Item name="status" label={t("kpiCatalog.labels.status")}>
-          <Select allowClear options={STATUS_OPTIONS.map((value) => ({ value, label: value }))} />
-        </Form.Item>
-      </Form>
-    </Drawer>
+      record={null}
+      onCancel={onClose}
+      onSaved={onCreated}
+    />
   );
-}
-
-/** 绑定数据源（数字 id）输入 —— KPI 目录的创建表单同款。 */
-function InputNumberField(): JSX.Element {
-  const { t } = useTranslation();
-  return <Input placeholder={t("kpiCatalog.placeholders.datasourceId")} />;
 }

@@ -1,0 +1,74 @@
+{
+  "contract": "p0-02-release-fixture-v1",
+  "description": "P0-02 T08 交接：发布/回退状态机在四种状态下的可复跑夹具。供解析（document_version_publish_gate）、证据（document_index_run）与融合检索（knowledge/document_search）三方复用。",
+  "states": [
+    {
+      "state": "active",
+      "label": "有效（已发布、指针指向）",
+      "indexRunState": "VERIFIED",
+      "versionStatus": "PUBLISHED",
+      "catalogPointer": "published_index_run_id = 该 run",
+      "retrievable": true,
+      "description": "当前生效版本；检索只认指针批次的片段。",
+      "expected": {
+        "visibleChunkIds": "该 run 的 chunk_id 全集",
+        "rollbackTarget": "不可回退（指针所在批次豁免）"
+      },
+      "verifyBy": "test_p0_02_acceptance.py::test_c03_matching_chunk_set_publishes"
+    },
+    {
+      "state": "candidate",
+      "label": "候选（写入未对账 / 对账未过）",
+      "indexRunState": "WRITTEN",
+      "versionStatus": "PENDING",
+      "catalogPointer": "published_index_run_id 仍指向旧批次",
+      "retrievable": false,
+      "description": "候选批次片段仍在 Milvus 集合里（只增不清），但检索侧按 catalog 指针 fail-closed 丢弃 ⇒ 正式结果零命中。",
+      "expected": {
+        "visibleChunkIds": "旧批次的 chunk_id（候选不可见）",
+        "errorCode": "INDEX_V2_PUBLISH_RECONCILE_MISMATCH / INDEX_V2_PUBLISH_CHUNK_MISMATCH / INDEX_V2_PUBLISH_SURPLUS_ROWS"
+      },
+      "verifyBy": "test_p0_02_acceptance.py::test_c01_interrupted_candidate_keeps_old_version_visible / test_c03_chunk_set_mismatch_blocks_publish / test_p0_02_batch1_recheck.py::test_x01_candidate_with_foreign_document_is_not_published"
+    },
+    {
+      "state": "retired",
+      "label": "退役（保留窗口外，已清向量）",
+      "indexRunState": "RETIRED",
+      "versionStatus": "SUPERSEDED",
+      "catalogPointer": "不指向该 run",
+      "retrievable": false,
+      "description": "超过保留窗口（RETAINED_VERIFIED_RUNS=2）的 VERIFIED 批次被标 RETIRED 并按 run 删除向量 ⇒ 不可复活、不可回退。",
+      "expected": {
+        "rollback": "拒绝（ConflictError：目标批次已被清理）",
+        "visibleChunkIds": "空"
+      },
+      "verifyBy": "document_index_publish_service._resolveRollbackTarget（RETIRED 分支）"
+    },
+    {
+      "state": "unrecoverable",
+      "label": "不可恢复（写失败 / 权威不可用 / 归属污染）",
+      "indexRunState": "FAILED",
+      "versionStatus": "PENDING 或 SUPERSEDED",
+      "catalogPointer": "不指向该 run",
+      "retrievable": false,
+      "description": "写失败（INDEX_V2_FLUSH_UNKNOWN）、对账查询异常（INDEX_V2_PUBLISH_RECONCILE_ERROR）、哨兵 run（INDEX_V2_PUBLISH_SENTINEL_REJECTED）或归属污染（X01/X02）⇒ 批次保持可重试/失败，指针不动。",
+      "expected": {
+        "recovery": "同 run 重试（幂等写：vector_id 确定性）",
+        "visibleChunkIds": "空"
+      },
+      "verifyBy": "test_p0_02_acceptance.py::test_c04_flush_timeout_without_data_marks_run_failed / test_t07_reconcile_query_error_retries_before_failing"
+    }
+  ],
+  "invariants": [
+    "同一 catalog 同一时刻只有一个 published_index_run_id（指针 CAS 单调前进）。",
+    "候选批次（WRITTEN）的片段即使在 Milvus 集合里，检索侧也按指针丢弃（fail-closed）。",
+    "对账必须同时过三关：数量齐、chunk_id 集合一致、片段归属（document_id/version_id）落在本 run 上。",
+    "RETIRED / PENDING / 非 VERIFIED 批次不可作为回退目标（拒绝，不静默降级）。",
+    "旧版有命中、候选命中 0 的「可见集合」读数走生产同款过滤（_filterHitsByPointer）。"
+  ],
+  "notes": [
+    "本夹具是**离线状态机描述**，不连生产库；每条给出可复跑的验证节点。",
+    "文档解析侧（document_version_publish_gate）与检索侧（knowledge/document_search）复用同一套状态口径。",
+    "生产真实向量可见性需在隔离 Milvus 集合复跑（见 milvus-visibility.csv / replay.md）。"
+  ]
+}

@@ -68,7 +68,14 @@ RETAINED_VERIFIED_RUNS = 2
 #: 对账抽样输出字段（关键片段可读 = 来源文档 + 页码定位非缺失）。
 #: P0-02 T04：追加 ``chunk_id`` —— 对账要**逐条比对片段集合**（数量相同但
 #: 片段 ID 不符 ⇒ 禁止发布，见 ``ERROR_CODE_PUBLISH_CHUNK_MISMATCH``）。
-_RECONCILE_OUTPUT_FIELDS = ["document_id", "page_number", "chunk_id"]
+#: P0-02 V1.2 X01/X02：追加 ``version_id`` —— 对账还要核**片段归属**
+#: （document_id / version_id 必须落在本 run 的版本与目录上）。
+_RECONCILE_OUTPUT_FIELDS = [
+    "document_id",
+    "page_number",
+    "chunk_id",
+    "version_id",
+]
 
 #: P0-02 T04：片段集合对账失败（**数量齐**但 chunk_id 集合不符 ⇒ 写错了）。
 #: 与数量类失败区分开：「写进去了但写错了」≠「没写全」。
@@ -201,6 +208,10 @@ async def _verifyAndPublishInner(
             indexRunId=indexRunId,
             expectedCount=run.expected_count,
             expectedChunkIds=expectedChunkIdsOfRun(run),
+            expectedDocumentId=await _catalogDocumentId(
+                session_factory, catalogId=catalogId
+            ),
+            expectedVersionId=run.version_id,
         )
         if not isVerified:
             return {
@@ -245,12 +256,29 @@ def expectedChunkIdsOfRun(run: DocumentIndexRun) -> frozenset[str] | None:
     )
 
 
+async def _catalogDocumentId(
+    session_factory: async_sessionmaker[AsyncSession], *, catalogId: int
+) -> str | None:
+    """取目录的真实 document_id（片段归属核验用；查不到 ⇒ None = 不核）。"""
+    async with session_factory() as session:
+        value = (
+            await session.execute(
+                select(DocumentCatalog.document_id).where(
+                    DocumentCatalog.id == int(catalogId)
+                )
+            )
+        ).scalar_one_or_none()
+    return str(value) if value else None
+
+
 async def _reconcileForPublish(
     session_factory: async_sessionmaker[AsyncSession],
     *,
     indexRunId: int,
     expectedCount: int,
     expectedChunkIds: frozenset[str] | None = None,
+    expectedDocumentId: str | None = None,
+    expectedVersionId: int | None = None,
 ) -> bool:
     """对账验证：计数 == expected_count、片段集合逐条相符、抽样片段可读。
 
@@ -261,6 +289,12 @@ async def _reconcileForPublish(
     数量相同但 ID 不符（写错了）或多出片段 ⇒ **禁止发布**（C03）。
     期望集合由调用方从「本 run 的 chunk_id 口径」独立推导（测试侧同样独立推导，
     两边任一处写错都会被抓到）。
+
+    **P0-02 V1.2 X01/X02（归属核验）**：chunk_id 集合正确**不等于**内容正确 ——
+    片段可能属于**别的文档 / 别的版本**（写串批次、误写他人文档）。因此对账还要核
+    每行的 ``document_id`` / ``version_id`` 必须落在本 run 的目录与版本上；
+    归属不符 ⇒ 同样**禁止发布**（与集合错配共用错误码：都属于「写进去了但写错了」）。
+    缺归属（旧 v1 遗留行，``version_id`` 为 0/缺失）⇒ 同样不得进入正式结果。
     """
 
     from app.infrastructure.milvus_client import queryDocumentChunksV2
@@ -291,7 +325,26 @@ async def _reconcileForPublish(
             return False
         if _reconcileCountMatches(rows, expectedCount):
             if _chunkSetMatches(rows, expectedChunkIds):
-                return True
+                if _ownershipMatches(
+                    rows,
+                    expectedDocumentId=expectedDocumentId,
+                    expectedVersionId=expectedVersionId,
+                ):
+                    return True
+                # 数量与片段 ID 都对，但**归属**不对（别的文档 / 别的版本 /
+                # 缺归属的旧行）⇒ 同样禁止发布。
+                await _markReconcileFailed(
+                    session_factory,
+                    indexRunId=indexRunId,
+                    errorCode=ERROR_CODE_PUBLISH_CHUNK_MISMATCH,
+                    exc=RuntimeError(
+                        "片段归属与本批次不符："
+                        f"actual={_ownershipSummary(rows)}"
+                        f" expectedDocumentId={expectedDocumentId!r}"
+                        f" expectedVersionId={expectedVersionId!r}"
+                    ),
+                )
+                return False
             # 数量齐但片段对不上 ⇒ 集合错配（不是数量不齐）⇒ 明确错误码。
             await _markReconcileFailed(
                 session_factory,
@@ -329,6 +382,46 @@ def _chunkIdsOf(rows: list[dict[str, Any]]) -> set[str]:
         for row in rows
         if str(row.get("chunk_id") or "")
     }
+
+
+def _ownershipMatches(
+    rows: list[dict[str, Any]],
+    *,
+    expectedDocumentId: str | None,
+    expectedVersionId: int | None,
+) -> bool:
+    """片段归属是否全部落在本 run 的目录 / 版本上（P0-02 V1.2 X01/X02）。
+
+    - ``expectedDocumentId`` 给定 ⇒ 每行的 ``document_id`` 必须逐字相等；
+    - ``expectedVersionId`` 给定（且非哨兵 0）⇒ 每行的 ``version_id`` 必须相等；
+    - 行**缺归属**（``version_id`` 为 0 / 缺失 / 非数字）⇒ 判不符
+      （旧 v1 遗留数据不得进入正式结果）。
+
+    任一维不符 ⇒ 污染候选 ⇒ 禁止发布。
+    """
+    if expectedDocumentId is None and expectedVersionId is None:
+        return True
+    for row in rows:
+        if expectedDocumentId is not None:
+            actualDocumentId = str(row.get("document_id") or "")
+            if actualDocumentId != expectedDocumentId:
+                return False
+        if expectedVersionId is not None:
+            rawVersionId = row.get("version_id")
+            try:
+                actualVersionId = int(rawVersionId)
+            except (TypeError, ValueError):
+                return False  # 缺归属（脏值 / 旧行）
+            if actualVersionId != int(expectedVersionId):
+                return False
+    return True
+
+
+def _ownershipSummary(rows: list[dict[str, Any]]) -> str:
+    """归属摘要（诊断用；只含结构信息，不含正文）。"""
+    documents = sorted({str(row.get("document_id") or "") for row in rows})
+    versions = sorted({str(row.get("version_id")) for row in rows})
+    return f"documents={documents} versions={versions}"
 
 
 def _chunkSetMatches(

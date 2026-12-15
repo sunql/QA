@@ -1,0 +1,12 @@
+scope,condition,expected_retrievable,expected_visible_chunks,filter_layer,test_node,verdict
+有效批次,指针 == 命中 index_run_id,true,该批次全部 chunk_id,_filterHitsByPointer（命中批次 == catalog 指针）,test_p0_02_acceptance.py::test_c03_matching_chunk_set_publishes,PASS
+候选批次（WRITTEN）,指针指向旧批次 / 命中属候选,false,旧批次 chunk_id,_filterHitsByPointer（批次不符即丢弃）,test_p0_02_acceptance.py::test_c01_interrupted_candidate_keeps_old_version_visible,PASS
+过期批次（晚到的旧 run）,命中 index_run_id < 指针,false,指针批次 chunk_id,_filterHitsByPointer,test_p0_02_acceptance.py::test_c02_late_run_does_not_overwrite_pointer,PASS
+catalog 无指针（存量目录）,指针 IS NULL,false,空,_filterHitsByPointer（指针 NULL 即丢弃）,test_p0_02_acceptance.py::test_c01（指针未切时旧版仍可读）,PASS
+catalog 行缺失,无该 document_id,false,空,_filterHitsByPointer（pointer_by_id 无键即丢弃）,rag_service._searchDocumentsV2 fail-closed,PASS
+目录停用（EXPIRED）,catalog.status=EXPIRED,false,空,_filterHitsByCatalogVisibility,test_p0_02_acceptance.py::test_t06_disabled_document_is_not_retrievable,PASS
+目录归档（ARCHIVED）,catalog.status=ARCHIVED,false,空,_filterHitsByCatalogVisibility,test_p0_02_acceptance.py::test_t06_disabled_document_is_not_retrievable,PASS
+关闭 AI 上下文,ai_context_enabled=false,false,空,_filterHitsByCatalogVisibility,test_p0_02_acceptance.py::test_t06_disabled_document_is_not_retrievable,PASS
+归属污染候选（错文档）,chunk_id 集合齐但 document_id 错,false,旧批次 chunk_id,发布链对账（归属核验）+ 指针过滤,test_p0_02_batch1_recheck.py::test_x01_candidate_with_foreign_document_is_not_published,PASS
+归属污染候选（错版本）,chunk_id 集合齐但 version_id 错,false,旧批次 chunk_id,发布链对账（归属核验）+ 指针过滤,test_p0_02_batch1_recheck.py::test_x01_candidate_with_wrong_version_is_not_published,PASS
+缺归属旧行（version_id=0）,混入旧 v1 遗留行,false,旧批次 chunk_id,发布链对账（缺归属即不符）+ 指针过滤,test_p0_02_batch1_recheck.py::test_x02_legacy_rows_without_version_are_not_published,PASS

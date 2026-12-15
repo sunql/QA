@@ -198,3 +198,18 @@ app/tests/integration/test_document_index_run.py:383: time.sleep(Config.WaitTime
 | 现状对照 | `Harness/changes/2026-12-15-p1-07-batch2/baseline.md` |
 | 契约 | `Harness/changes/2026-12-15-p1-07-batch2/design.md` |
 | 回退演练 | `Harness/changes/2026-12-15-p1-07-batch2/rollback.md` |
+
+---
+
+## 7. CI 回归修复（主控，2026-12-15）
+
+PR #210 首次 CI 暴露两处**新契约与既有用例/调用方的冲突**，主控已修：
+
+| 问题 | 根因 | 修法 |
+|---|---|---|
+| `test_classify_and_recall` / `test_multistep_global_filter` 共 28 条失败（`NoModelForCapabilityError: 没有可用于对话的模型`） | 新加的「无对话能力候选」短路在 **`configs` 为空**（库里一个模型都没配）时也提前抛能力错误，而基线是走到 router 抛 `NoAvailableModelError` | 仅当 `configs` 非空且 `authorizedPool` 为空时才抛 `NoModelForCapabilityError`；空配置仍交 router（`chat_service.py` 提交 `bafe665a`） |
+| `test_p0_08_c05` / `test_p0_09_t02_visible_history` 的续问用例失败（`CONTROLLED_DATA_MODEL_DENIED`） | 新契约「受控数据（`table_acl_enabled`）默认拒绝未授权外部模型」；这两个用例要验证的是「有授权⇒可用 / 失权回答不进上下文」，fixture 未授权测试模型 | 在 fixture 中把测试模型加入 `system_config.LLM_CONTROLLED_DATA_ALLOWED_MODELS`（与生产同名开关一致，提交 `7632b839`）；**断言未放宽、用例意图不变** |
+
+复跑：`test_classify_and_recall` + `test_multistep_global_filter` = **28 passed**；
+`test_p0_08_c05` + `test_p0_09_t02_visible_history` = **17 passed**；
+P1-07 自身 `test_model_gateway_capability` + `test_p107_model_gateway` = **39 passed**。

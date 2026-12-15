@@ -1,0 +1,182 @@
+source,source_id,kind,negative,disposition,target,note
+A5 检索金标 golden.json,c-001,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,c-002,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,c-003,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,c-004,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,c-005,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,c-006,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,c-007,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,c-008,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,c-009,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,c-010,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,c-011,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,c-012,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,c-013,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,c-014,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,c-015,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,c-016,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,c-017,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,c-018,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,c-019,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,c-020,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,c-021,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,c-022,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,p-001,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,p-002,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,p-003,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,p-004,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,p-005,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,p-006,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,p-007,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,p-008,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,p-009,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,p-010,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,p-011,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,p-012,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,p-013,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,p-014,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,p-015,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,p-016,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,p-017,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,p-018,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,p-019,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,p-020,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,x-001,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,x-002,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,x-003,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,x-004,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,x-005,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,x-006,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,x-007,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,x-008,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,x-009,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,x-010,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,x-011,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,x-012,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,x-013,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,x-014,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,w-001,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,w-002,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,w-003,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,w-004,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,w-005,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,w-006,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,w-007,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,w-008,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,w-009,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,w-010,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,s-001,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,s-002,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,s-003,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,s-004,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,s-005,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,d-001,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,d-002,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,d-003,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,d-004,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,d-005,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,d-006,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,d-007,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,d-008,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,d-009,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,d-010,retrieval_case,false,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,n-001,retrieval_case,true,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,n-002,retrieval_case,true,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,n-003,retrieval_case,true,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索金标 golden.json,n-004,retrieval_case,true,reuse,scripts/eval/golden.json（继续由 A5 检索评测使用）,旧检索格式保持可读；不迁移进融合题库（X08）
+A5 检索语料 golden.json,DOC-EVAL-001,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-002,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-003,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-004,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-005,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-006,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-007,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-008,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-009,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-010,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-011,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-012,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-013,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-014,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-015,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-016,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-017,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-018,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-019,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-020,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-021,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-022,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-023,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-024,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-025,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-026,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-027,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-028,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-029,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-030,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-031,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-032,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-033,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-034,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-035,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-036,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-037,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-038,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-039,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-040,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-041,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-042,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-043,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-044,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-045,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-046,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-047,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-048,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-049,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-050,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-051,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-052,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-053,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-054,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+A5 检索语料 golden.json,DOC-EVAL-055,corpus_document,false,reuse,scripts/eval/corpus/（语料）,作为融合题的证据引用来源（DOC-EVAL-*）
+P1-09 首批融合题,FUSION-001,fusion_case,false,new,scripts/eval/fixtures/fusion/cases.jsonl,采购数据 / candidate
+P1-09 首批融合题,FUSION-002,fusion_case,false,new,scripts/eval/fixtures/fusion/cases.jsonl,采购数据 / candidate
+P1-09 首批融合题,FUSION-003,fusion_case,false,new,scripts/eval/fixtures/fusion/cases.jsonl,采购数据 / candidate
+P1-09 首批融合题,FUSION-004,fusion_case,false,new,scripts/eval/fixtures/fusion/cases.jsonl,采购数据 / candidate
+P1-09 首批融合题,FUSION-005,fusion_case,false,new,scripts/eval/fixtures/fusion/cases.jsonl,采购数据 / candidate
+P1-09 首批融合题,FUSION-006,fusion_case,false,new,scripts/eval/fixtures/fusion/cases.jsonl,采购数据 / candidate
+P1-09 首批融合题,FUSION-007,fusion_case,false,new,scripts/eval/fixtures/fusion/cases.jsonl,采购数据 / candidate
+P1-09 首批融合题,FUSION-008,fusion_case,false,new,scripts/eval/fixtures/fusion/cases.jsonl,采购数据 / candidate
+P1-09 首批融合题,FUSION-009,fusion_case,false,new,scripts/eval/fixtures/fusion/cases.jsonl,采购数据 / candidate
+P1-09 首批融合题,FUSION-010,fusion_case,false,new,scripts/eval/fixtures/fusion/cases.jsonl,采购数据 / candidate
+P1-09 首批融合题,FUSION-011,fusion_case,false,new,scripts/eval/fixtures/fusion/cases.jsonl,采购数据 / candidate
+P1-09 首批融合题,FUSION-012,fusion_case,false,new,scripts/eval/fixtures/fusion/cases.jsonl,采购数据 / candidate
+P1-09 首批融合题,FUSION-013,fusion_case,false,new,scripts/eval/fixtures/fusion/cases.jsonl,采购条款 / candidate
+P1-09 首批融合题,FUSION-014,fusion_case,false,new,scripts/eval/fixtures/fusion/cases.jsonl,采购条款 / candidate
+P1-09 首批融合题,FUSION-015,fusion_case,false,new,scripts/eval/fixtures/fusion/cases.jsonl,采购条款 / candidate
+P1-09 首批融合题,FUSION-016,fusion_case,false,new,scripts/eval/fixtures/fusion/cases.jsonl,采购条款 / candidate
+P1-09 首批融合题,FUSION-017,fusion_case,false,new,scripts/eval/fixtures/fusion/cases.jsonl,采购条款 / candidate
+P1-09 首批融合题,FUSION-018,fusion_case,false,new,scripts/eval/fixtures/fusion/cases.jsonl,采购条款 / candidate
+P1-09 首批融合题,FUSION-019,fusion_case,false,new,scripts/eval/fixtures/fusion/cases.jsonl,采购条款 / candidate
+P1-09 首批融合题,FUSION-020,fusion_case,false,new,scripts/eval/fixtures/fusion/cases.jsonl,采购条款 / candidate
+P1-09 首批融合题,FUSION-021,fusion_case,false,new,scripts/eval/fixtures/fusion/cases.jsonl,数据冲突 / candidate
+P1-09 首批融合题,FUSION-022,fusion_case,false,new,scripts/eval/fixtures/fusion/cases.jsonl,数据冲突 / candidate
+P1-09 首批融合题,FUSION-023,fusion_case,false,new,scripts/eval/fixtures/fusion/cases.jsonl,数据冲突 / candidate
+P1-09 首批融合题,FUSION-024,fusion_case,false,new,scripts/eval/fixtures/fusion/cases.jsonl,数据冲突 / candidate
+P1-09 首批融合题,FUSION-025,fusion_case,false,new,scripts/eval/fixtures/fusion/cases.jsonl,数据冲突 / candidate
+P1-09 首批融合题,FUSION-026,fusion_case,false,new,scripts/eval/fixtures/fusion/cases.jsonl,数据冲突 / candidate
+P1-09 首批融合题,FUSION-027,fusion_case,true,new,scripts/eval/fixtures/fusion/cases.jsonl,权限撤权 / candidate
+P1-09 首批融合题,FUSION-028,fusion_case,true,new,scripts/eval/fixtures/fusion/cases.jsonl,权限撤权 / candidate
+P1-09 首批融合题,FUSION-029,fusion_case,false,new,scripts/eval/fixtures/fusion/cases.jsonl,权限撤权 / candidate
+P1-09 首批融合题,FUSION-030,fusion_case,false,new,scripts/eval/fixtures/fusion/cases.jsonl,权限撤权 / candidate
+P1-09 首批融合题,FUSION-031,fusion_case,false,new,scripts/eval/fixtures/fusion/cases.jsonl,权限撤权 / candidate
+P1-09 首批融合题,FUSION-032,fusion_case,true,new,scripts/eval/fixtures/fusion/cases.jsonl,权限撤权 / candidate
+P1-09 首批融合题,FUSION-033,fusion_case,false,new,scripts/eval/fixtures/fusion/cases.jsonl,数据异常 / candidate
+P1-09 首批融合题,FUSION-034,fusion_case,false,new,scripts/eval/fixtures/fusion/cases.jsonl,数据异常 / candidate
+P1-09 首批融合题,FUSION-035,fusion_case,false,new,scripts/eval/fixtures/fusion/cases.jsonl,数据异常 / candidate
+P1-09 首批融合题,FUSION-036,fusion_case,false,new,scripts/eval/fixtures/fusion/cases.jsonl,数据异常 / candidate
+P1-09 首批融合题,FUSION-037,fusion_case,false,new,scripts/eval/fixtures/fusion/cases.jsonl,追问继承 / candidate
+P1-09 首批融合题,FUSION-038,fusion_case,false,new,scripts/eval/fixtures/fusion/cases.jsonl,追问继承 / candidate
+P1-09 首批融合题,FUSION-039,fusion_case,false,new,scripts/eval/fixtures/fusion/cases.jsonl,追问继承 / candidate
+P1-09 首批融合题,FUSION-040,fusion_case,false,new,scripts/eval/fixtures/fusion/cases.jsonl,追问继承 / candidate
+P1-09 300 题名册（候选）,CAND-*（260 条）,roster_candidate,false,pending,scripts/eval/fixtures/fusion/roster.jsonl,待补业务真值与审核凭据；不计入已批准

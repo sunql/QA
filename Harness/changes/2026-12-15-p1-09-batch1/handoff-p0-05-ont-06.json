@@ -1,0 +1,33 @@
+{
+  "contract": "fusion-case-v1",
+  "generatedFrom": "backend/scripts/eval/build_fusion_cases.py",
+  "batch1": {
+    "cases": 40,
+    "caseIdsFirst": "FUSION-001",
+    "caseIdsLast": "FUSION-040",
+    "casesFile": "backend/scripts/eval/fixtures/fusion/cases.jsonl",
+    "casesSha256_16": "0e4dcf1cee537973"
+  },
+  "roster": {
+    "total": 300,
+    "batch1Included": 40,
+    "candidates": 260,
+    "rosterFile": "backend/scripts/eval/fixtures/fusion/roster.jsonl",
+    "rosterSha256_16": "287282b80175bf5a"
+  },
+  "plans": {
+    "rows": 160,
+    "modes": [
+      "00",
+      "10",
+      "01",
+      "11"
+    ],
+    "plannedOnly": true,
+    "plansFile": "backend/scripts/eval/fixtures/fusion/plans.jsonl",
+    "plansSha256_16": "f49d308d5f9e2c76"
+  },
+  "validateCommand": "cd backend && .venv/bin/python -m scripts.eval.validate_cases --input scripts/eval/fixtures/fusion/cases.jsonl --expected-count 40 --plans scripts/eval/fixtures/fusion/plans.jsonl --roster scripts/eval/fixtures/fusion/roster.jsonl",
+  "businessConfirmed": 0,
+  "note": "40 题全部 review_status=candidate（未经业务确认 ⇒ 不计入已批准）；采购 D1～D7 为模拟夹具，需采购确认。"
+}

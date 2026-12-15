@@ -252,12 +252,41 @@ def _replayStepBase(step: StepPlan, runId: str | None) -> dict:
     }
 
 
+def _buildStepDependency(
+    *,
+    stepIndex: int,
+    dbRow: Any,
+    runId: str | None,
+    snapshot: Any,
+    policyVersion: int | None,
+) -> dict[str, Any] | None:
+    """单步依赖快照（dependency-v1）；无判定快照 ⇒ None（缺失不默认有权）。"""
+    if snapshot is None:
+        return None
+    rowId = getattr(dbRow, "id", None)
+    stepId = str(rowId) if rowId is not None and str(rowId) else f"{runId or 'runless'}:step:{stepIndex}"
+    return {
+        "contract": "dependency-v1",
+        "stepId": stepId,
+        "executionId": runId,
+        "datasourceId": snapshot.datasourceId,
+        "fingerprint": snapshot.fingerprint,
+        "policyVersion": policyVersion,
+        "assets": sorted(snapshot.assets),
+        "integrity": "complete" if snapshot.fingerprint else "incomplete",
+        "documentVersions": [],
+        "semanticReleaseId": None,
+    }
+
+
 def buildStepsSnapshot(
     *,
     plan,
     stepsByIdx: dict[int, Any],
     completed: list[StepResult],
     runId: str | None,
+    stepDependencies: dict[int, Any] | None = None,
+    policyVersion: int | None = None,
 ) -> list[dict]:
     """多步消息的回放快照：计划步序 + DB 终态 + 执行产物三源合流。
 
@@ -266,6 +295,10 @@ def buildStepsSnapshot(
     - **终态**以 DB 行为准（compressed 只有 DB 知道），无 DB 行（kill switch
       关掉落库）时按执行结果推断：有 error 即 error，否则 done；
     - **产物**（sql/summary/chart/queryPlan）来自 StepResult；
+    - **依赖**（P1-03 V1.2）：传入 ``stepDependencies`` 时每步附加 ``dependency``
+      （dependency-v1：stepId/executionId/datasourceId/fingerprint/policyVersion/
+      assets/integrity/可选 documentVersions/semanticReleaseId）；None = 该步无
+      判定/缺失（不默认有权）。
     - `data` 有意排除：TOP-N 全量行由 chartOption（TABLE rows）承载，与顶层
       chart_type/chart_option 落库口径一致（0105 起 data 不落库）。
 
@@ -298,7 +331,16 @@ def buildStepsSnapshot(
         elif getattr(dbRow, "sql", None):
             # 无 StepResult（如断连兜底后仅 DB 有值）：至少保住 SQL
             entry["sql"] = dbRow.sql
-        snapshot.append(jsonSafe({k: entry[k] for k in _REPLAY_STEP_KEYS}))
+        out = {k: entry[k] for k in _REPLAY_STEP_KEYS}
+        if stepDependencies is not None:
+            out["dependency"] = _buildStepDependency(
+                stepIndex=step.index,
+                dbRow=dbRow,
+                runId=runId,
+                snapshot=stepDependencies.get(step.index),
+                policyVersion=policyVersion,
+            )
+        snapshot.append(jsonSafe(out))
     return snapshot
 
 
@@ -308,6 +350,8 @@ def multiStepSummaryPersistFields(
     stepsByIdx: dict[int, Any],
     completed: list[StepResult],
     run: Any,
+    stepDependencies: dict[int, Any] | None = None,
+    policyVersion: int | None = None,
 ) -> dict[str, Any]:
     """多步汇总消息落库的固定字段（流式/非流式共用，防两路漂移）。
 
@@ -325,6 +369,8 @@ def multiStepSummaryPersistFields(
             stepsByIdx=stepsByIdx,
             completed=completed,
             runId=str(run.id) if run is not None else None,
+            stepDependencies=stepDependencies,
+            policyVersion=policyVersion,
         ),
     }
 

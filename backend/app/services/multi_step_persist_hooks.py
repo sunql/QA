@@ -46,6 +46,28 @@ from app.utils.json_safe import jsonSafe
 logger = logging.getLogger(__name__)
 
 
+def stepDependencyId(
+    runId: str | None, stepRow: Any, stepIndex: int
+) -> str:
+    """稳定的 step_id（P1-03 V1.2 T01）：优先持久化 ``multi_step_step.id``，
+    无 DB 行（kill switch 关）时用 ``<runId>:step:<index>``。
+    """
+    rowId = getattr(stepRow, "id", None)
+    if rowId is not None and str(rowId):
+        return str(rowId)
+    return f"{runId or 'runless'}:step:{stepIndex}"
+
+
+async def readPolicyVersionForSteps(session: AsyncSession) -> int | None:
+    """步骤依赖快照的单调策略版本（落库时读取；读失败降级为 None，不阻断）。"""
+    try:
+        from app.services.policy_version_service import readVersion
+
+        return int(await readVersion(session))
+    except Exception:  # noqa: BLE001 - 版本仅诊断用
+        return None
+
+
 class MultiStepPersistMixin:
     """给 ChatService 提供 run/step 落库、压缩判定、失败分类的钩子。"""
 
@@ -128,6 +150,13 @@ class MultiStepPersistMixin:
                 totalSteps=totalSteps,
             )
             if adopted is not None:
+                # P1-03 V1.2：续跑恢复执行号（清掉本请求陈旧快照，步骤依赖重新采集）。
+                recordExecution(
+                    ExecutionSnapshot(
+                        executionId=adopted.id,
+                        datasourceId=dto.datasourceId,
+                    )
+                )
                 return adopted, startIndex
 
         run = await self._openRun(

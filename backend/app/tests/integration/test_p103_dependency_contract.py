@@ -371,3 +371,383 @@ async def _msgOf(dbSession: AsyncSession, sessionId: str, role: str):
     messages = [m for m in response.messages if m.role == role]
     assert messages, f"应存在 {role} 行"
     return messages[0]
+
+
+# ---------------------------------------------------------------------------
+# P1-03 V1.2：逐步依赖快照（T01/T03/T04/T07 + X01/X02/X03）
+# ---------------------------------------------------------------------------
+
+_SQL_A = "SELECT ID FROM ZJTH.PRECEIPT"
+_SQL_B = "SELECT ID FROM ZJTH.PSUPPLIER"
+
+
+async def _setupTwoAssetDatasource(dbSession: AsyncSession):
+    """asset 模式数据源：两张表、不同列策略（两步指纹不同）。"""
+    from app.domain.enums import GrantSubjectType
+    from app.tests.integration.test_chat_api import _seed
+    from app.tests.integration.test_p0_01_acceptance import (
+        _grantAsset,
+        _seedCatalog,
+        _unique,
+    )
+    from app.tests.integration.test_table_acl_end_to_end import _mkUser
+
+    _config, ds = await _seed(dbSession)
+    ds.table_acl_enabled = True
+    ds.table_acl_asset_mode = "asset"
+    ds.database_name = "THBI"
+    await dbSession.commit()
+    await _seedCatalog(
+        dbSession,
+        datasourceId=ds.id,
+        rows=[("ZJTH", "ZJTH", ["PRECEIPT", "PSUPPLIER"])],
+    )
+    user, role, _ = await _mkUser(dbSession, roleCode=_unique("p103-step-role"))
+    assert role is not None
+    await _grantAsset(
+        dbSession,
+        datasourceId=ds.id,
+        subjectType=GrantSubjectType.ROLE.value,
+        subjectId=role.id,
+        owner="ZJTH",
+        name="PRECEIPT",
+        database="THBI",
+        allowedColumns=["ID", "AMOUNT"],
+    )
+    await _grantAsset(
+        dbSession,
+        datasourceId=ds.id,
+        subjectType=GrantSubjectType.ROLE.value,
+        subjectId=role.id,
+        owner="ZJTH",
+        name="PSUPPLIER",
+        database="THBI",
+        allowedColumns=["ID"],
+    )
+    return user, ds
+
+
+async def _guardSnapshot(dbSession: AsyncSession, *, user, ds, sql: str):
+    clearPolicyDecision()
+    token = setScope(
+        RequestScope(
+            scope_kind="user",
+            user_id=user.id,
+            role_codes=("member",),
+            datasource_id=ds.id,
+            application="chat",
+            username=user.username,
+        )
+    )
+    try:
+        await assertTablesAllowed(
+            session=dbSession, datasourceId=ds.id, sql=sql,
+        )
+        return peekPolicyDecision()
+    finally:
+        resetScope(token)
+        clearPolicyDecision()
+
+
+class TestStepDependencySnapshots:
+    """两步各自取得正确资产/指纹；同一步重试只留一份；并发不串请求。"""
+
+    async def test_two_steps_record_distinct_dependencies_into_snapshot(
+        self, dbSession: AsyncSession
+    ) -> None:
+        import uuid
+        from types import SimpleNamespace
+
+        from app.domain.multi_step_plan import MultiStepPlan, StepPlan, StepResult
+        from app.services.chat_helpers import multiStepSummaryPersistFields
+        from app.services.policy_decision_recorder import (
+            clearPolicyDecision,
+            peekStepDecision,
+            stepDependencyScope,
+        )
+
+        user, ds = await _setupTwoAssetDatasource(dbSession)
+        token = setScope(
+            RequestScope(
+                scope_kind="user",
+                user_id=user.id,
+                role_codes=("member",),
+                datasource_id=ds.id,
+                application="chat",
+                username=user.username,
+            )
+        )
+        try:
+            with stepDependencyScope("step-a"):
+                await assertTablesAllowed(
+                    session=dbSession, datasourceId=ds.id, sql=_SQL_A
+                )
+            snapA = peekStepDecision("step-a")
+            with stepDependencyScope("step-b"):
+                await assertTablesAllowed(
+                    session=dbSession, datasourceId=ds.id, sql=_SQL_B
+                )
+            snapB = peekStepDecision("step-b")
+        finally:
+            resetScope(token)
+
+        assert snapA is not None and snapB is not None
+        assert snapA.fingerprint != snapB.fingerprint, "两步资产/列策略不同 ⇒ 指纹不同"
+        assert any("PRECEIPT" in a for a in snapA.assets)
+        assert any("PSUPPLIER" in a for a in snapB.assets)
+        assert not (snapA.assets & snapB.assets), "两步资产不串"
+
+        plan = MultiStepPlan(
+            steps=(
+                StepPlan(index=0, description="收货", sub_question="收货?"),
+                StepPlan(index=1, description="供应商", sub_question="供应商?"),
+                StepPlan(index=2, description="汇总", sub_question="汇总",
+                         aggregation_only=True),
+            ),
+            aggregation_hint="对比",
+            original_question="收货和供应商",
+        )
+        runId = uuid.uuid4()
+        rows = {
+            0: SimpleNamespace(status="succeeded", id=uuid.uuid4(), sql=_SQL_A),
+            1: SimpleNamespace(status="succeeded", id=uuid.uuid4(), sql=_SQL_B),
+        }
+        completed = [
+            StepResult(step_index=0, description="收货", sub_question="收货?", sql=_SQL_A),
+            StepResult(step_index=1, description="供应商", sub_question="供应商?", sql=_SQL_B),
+        ]
+        fields = multiStepSummaryPersistFields(
+            plan=plan,
+            stepsByIdx=rows,
+            completed=completed,
+            run=SimpleNamespace(id=runId),
+            stepDependencies={0: snapA, 1: snapB},
+            policyVersion=42,
+        )
+        snapshot = fields["steps_snapshot"]
+        assert [s["stepIndex"] for s in snapshot] == [0, 1, 2]
+        assert snapshot[0]["dependency"]["stepId"] == str(rows[0].id)
+        assert snapshot[0]["dependency"]["executionId"] == str(runId)
+        assert snapshot[0]["dependency"]["fingerprint"] == snapA.fingerprint
+        assert snapshot[1]["dependency"]["fingerprint"] == snapB.fingerprint
+        assert snapshot[2]["dependency"] is None, "汇总步无数据依赖"
+
+        # 落库（真实 PG）：steps_snapshot 保存两步各自依赖
+        svc = ChatService()
+        await svc._storeSessionMessages(
+            dbSession,
+            "s-p103-two-step",
+            question="分步查询",
+            answer="汇总完成",
+            sql=None,
+            routing_layer="L2",
+            steps_snapshot=snapshot,
+        )
+        rows_db = (
+            (
+                await dbSession.execute(
+                    select(SessionMessage)
+                    .where(SessionMessage.session_id == "s-p103-two-step")
+                    .order_by(SessionMessage.id.asc())
+                )
+            )
+            .scalars()
+            .all()
+        )
+        assistant = [r for r in rows_db if r.role == "assistant"][0]
+        stored = assistant.steps_snapshot
+        assert stored[0]["dependency"]["fingerprint"] == snapA.fingerprint
+        assert stored[1]["dependency"]["fingerprint"] == snapB.fingerprint
+        clearPolicyDecision()
+
+    async def test_x02_concurrent_tasks_and_new_execution_isolated(self) -> None:
+        import asyncio
+        import uuid
+
+        from app.services.execution_recorder import (
+            ExecutionSnapshot,
+            clearExecution,
+            recordExecution,
+        )
+        from app.services.policy_decision_recorder import (
+            clearPolicyDecision,
+            peekPolicyDecision,
+            peekStepDecisions,
+            stepDependencyScope,
+        )
+
+        clearPolicyDecision()
+        barrier = asyncio.Event()
+
+        async def worker(stepId: str, fingerprint: str):
+            with stepDependencyScope(stepId):
+                recordPolicyDecision(
+                    PolicyDecisionSnapshot(
+                        datasourceId=1, fingerprint=fingerprint
+                    )
+                )
+                barrier.set()
+                await asyncio.sleep(0)
+                return dict(peekStepDecisions())
+
+        t1 = asyncio.create_task(worker("step-1", "aaaa1111"))
+        t2 = asyncio.create_task(worker("step-2", "bbbb2222"))
+        r1, r2 = await asyncio.gather(t1, t2)
+        assert list(r1.keys()) == ["step-1"]
+        assert list(r2.keys()) == ["step-2"]
+        assert r1["step-1"].fingerprint == "aaaa1111"
+        assert r2["step-2"].fingerprint == "bbbb2222"
+        assert peekStepDecisions() == {}, "任务内 ContextVar 不回写父上下文"
+
+        # X02：取消后复用 worker 再发新请求 ⇒ 新执行号建立时清掉旧步骤快照
+        with stepDependencyScope("stale-step"):
+            recordPolicyDecision(
+                PolicyDecisionSnapshot(datasourceId=1, fingerprint="stale")
+            )
+        recordExecution(ExecutionSnapshot(executionId=uuid.uuid4()))
+        assert peekStepDecisions() == {}
+        assert peekPolicyDecision() is None
+        clearExecution()
+        clearPolicyDecision()
+
+    async def test_x01_two_step_narrowed_first_step_isolated_whole_answer(
+        self, pg_client, dbSession: AsyncSession
+    ) -> None:
+        import uuid
+        from datetime import UTC, datetime
+
+        user, ds = await _setupTwoAssetDatasource(dbSession)
+        snapA = await _guardSnapshot(dbSession, user=user, ds=ds, sql=_SQL_A)
+        snapB = await _guardSnapshot(dbSession, user=user, ds=ds, sql=_SQL_B)
+        assert snapA is not None and snapB is not None
+        sessionId = _unique("s-p103-x01")
+        now = datetime.now(UTC)
+        dbSession.add_all(
+            [
+                SessionMessage(
+                    session_id=sessionId, role="user", content="分步问题",
+                    channel="chat", user_id=user.username,
+                    created_time=now, updated_time=now,
+                ),
+                SessionMessage(
+                    session_id=sessionId, role="assistant",
+                    content="第一步旧聚合值 999；第二步新值 1",
+                    sql_generated=None, channel="chat", user_id=user.username,
+                    steps_snapshot=[
+                        {
+                            "stepIndex": 0, "sql": _SQL_A,
+                            "dependency": {
+                                "contract": "dependency-v1",
+                                "stepId": "step-a",
+                                "executionId": str(uuid.uuid4()),
+                                "datasourceId": ds.id,
+                                "fingerprint": "0000000000000000",  # 收窄前旧指纹
+                                "policyVersion": 1,
+                                "assets": sorted(snapA.assets),
+                                "integrity": "complete",
+                                "documentVersions": [],
+                                "semanticReleaseId": None,
+                            },
+                        },
+                        {
+                            "stepIndex": 1, "sql": _SQL_B,
+                            "dependency": {
+                                "contract": "dependency-v1",
+                                "stepId": "step-b",
+                                "executionId": str(uuid.uuid4()),
+                                "datasourceId": ds.id,
+                                "fingerprint": snapB.fingerprint,
+                                "policyVersion": 2,
+                                "assets": sorted(snapB.assets),
+                                "integrity": "complete",
+                                "documentVersions": [],
+                                "semanticReleaseId": None,
+                            },
+                        },
+                    ],
+                    created_time=now, updated_time=now,
+                ),
+                SessionQueryState(
+                    session_id=sessionId, datasource_id=ds.id,
+                    user_id=user.id, turn_count=1,
+                ),
+            ]
+        )
+        await dbSession.commit()
+
+        resp = await pg_client.get(
+            f"/api/v1/sessions/{sessionId}/messages",
+            headers={"X-User-Id": user.username},
+        )
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        assistant = [m for m in body["messages"] if m["role"] == "assistant"][0]
+        assert assistant["content"] == ISOLATED_HISTORY_CONTENT
+        assert assistant["policyStatus"] == "narrowed"
+
+        # 第二步依赖在存储行里仍可识别（步骤不丢失）
+        row = (
+            await dbSession.execute(
+                select(SessionMessage).where(
+                    SessionMessage.session_id == sessionId,
+                    SessionMessage.role == "assistant",
+                )
+            )
+        ).scalars().one()
+        assert [s["dependency"]["stepId"] for s in row.steps_snapshot] == [
+            "step-a", "step-b",
+        ]
+
+    async def test_x03_mixed_old_and_new_dependency_status_unknown(
+        self, pg_client, dbSession: AsyncSession
+    ) -> None:
+        """旧记录缺失 dependency ⇒ 状态 unknown（不默认有权/complete），可见性沿用资产级。"""
+        from datetime import UTC, datetime
+
+        user, ds = await _setupTwoAssetDatasource(dbSession)
+        snapB = await _guardSnapshot(dbSession, user=user, ds=ds, sql=_SQL_B)
+        sessionId = _unique("s-p103-x03")
+        now = datetime.now(UTC)
+        dbSession.add_all(
+            [
+                SessionMessage(
+                    session_id=sessionId, role="user", content="分步旧记录",
+                    channel="chat", user_id=user.username,
+                    created_time=now, updated_time=now,
+                ),
+                SessionMessage(
+                    session_id=sessionId, role="assistant",
+                    content="旧步骤 + 新步骤",
+                    sql_generated=None, channel="chat", user_id=user.username,
+                    steps_snapshot=[
+                        {"stepIndex": 0, "sql": _SQL_A},  # 旧：无 dependency
+                        {
+                            "stepIndex": 1, "sql": _SQL_B,
+                            "dependency": {
+                                "contract": "dependency-v1", "stepId": "step-b",
+                                "executionId": "run-x03",
+                                "datasourceId": ds.id,
+                                "fingerprint": snapB.fingerprint if snapB else "x",
+                                "policyVersion": 1,
+                                "assets": [],
+                                "integrity": "complete",
+                            },
+                        },
+                    ],
+                    created_time=now, updated_time=now,
+                ),
+                SessionQueryState(
+                    session_id=sessionId, datasource_id=ds.id,
+                    user_id=user.id, turn_count=1,
+                ),
+            ]
+        )
+        await dbSession.commit()
+        resp = await pg_client.get(
+            f"/api/v1/sessions/{sessionId}/messages",
+            headers={"X-User-Id": user.username},
+        )
+        assert resp.status_code == 200, resp.text
+        assistant = [m for m in resp.json()["messages"] if m["role"] == "assistant"][0]
+        assert assistant["policyStatus"] == "unknown", "缺失依赖不得标记 complete"
+        assert "旧步骤 + 新步骤" in assistant["content"]

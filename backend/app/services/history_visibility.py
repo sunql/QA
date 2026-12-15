@@ -58,6 +58,8 @@ from app.services.data_permission_service import (
 )
 from app.services.data_table_keys import extractReferencedTables
 from app.services.dependency_status import (
+    DEPENDENCY_STATUS_COMPLETE,
+    DEPENDENCY_STATUS_NARROWED,
     DEPENDENCY_STATUS_UNKNOWN,
     deriveDependencyStatus,
 )
@@ -430,13 +432,14 @@ class HistoryVisibility:
         return self.fingerprintCache[key]
 
     async def _dependencyStatus(self, message: MessageVisibilityInput) -> str | None:
-        """该消息的数据依赖范围状态（P1-03.T02）；无可核对依赖时 ``None``。
+        """该消息的数据依赖范围状态（P1-03.T02/V1.2）；无可核对依赖时 ``None``。
 
         - 有 SQL 且记录了执行时指纹 ⇒ 与当前重算值比对 ⇒ complete / narrowed；
         - 有 SQL 但**未**记录指纹（存量行 / 无身份路径 / 无数据执行）
           ⇒ ``unknown``（**不可证**）；
-        - 多步 / 图表 / 明细（顶层无单条 SQL）⇒ 行上至多一条「最后一次执行」的
-          指纹，覆盖不了整条回答 ⇒ ``unknown``（不可证）。
+        - 多步（顶层无单条 SQL）：逐步读取 ``steps_snapshot[].dependency`` 的
+          指纹比对，全 complete ⇒ complete、任一 narrowed ⇒ narrowed、任一缺失/
+          不可算 ⇒ unknown（旧版无 dependency 字段 = unknown，不默认有权）。
         """
         if message.role != "assistant":
             return None
@@ -449,6 +452,8 @@ class HistoryVisibility:
         if not hasDependency:
             return None
         if not message.sql:
+            if message.steps_snapshot is not None:
+                return await self._stepsDependencyStatus(message.steps_snapshot)
             return DEPENDENCY_STATUS_UNKNOWN
         if not message.policy_fingerprint:
             return DEPENDENCY_STATUS_UNKNOWN
@@ -463,26 +468,81 @@ class HistoryVisibility:
             current=current,
         )
 
+    async def _stepsDependencyStatus(self, snapshot: list[dict]) -> str:
+        """多步依赖范围状态：逐步比对 dependency 指纹并合取。"""
+        if self.datasource is None or self.datasourceCount != 1:
+            return DEPENDENCY_STATUS_UNKNOWN
+        statuses: list[str] = []
+        for entry in snapshot:
+            if not isinstance(entry, dict):
+                return DEPENDENCY_STATUS_UNKNOWN
+            sql = entry.get("sql")
+            if not isinstance(sql, str) or not sql.strip():
+                continue
+            dependency = entry.get("dependency")
+            recorded = (
+                dependency.get("fingerprint")
+                if isinstance(dependency, dict)
+                else None
+            )
+            if not isinstance(recorded, str) or not recorded:
+                statuses.append(DEPENDENCY_STATUS_UNKNOWN)
+                continue
+            current = await self._currentFingerprintCached(sql)
+            statuses.append(
+                deriveDependencyStatus(recorded=recorded, current=current)
+            )
+        if not statuses:
+            return DEPENDENCY_STATUS_UNKNOWN
+        if DEPENDENCY_STATUS_NARROWED in statuses:
+            return DEPENDENCY_STATUS_NARROWED
+        if all(status == DEPENDENCY_STATUS_COMPLETE for status in statuses):
+            return DEPENDENCY_STATUS_COMPLETE
+        return DEPENDENCY_STATUS_UNKNOWN
+
     async def _stepsSnapshotNoLongerAllowed(self, snapshot: list[dict]) -> bool:
-        """多步快照里每一步的 SQL 是否仍被授权（True ⇒ 隔离整条汇总回答）。"""
-        stepSqls: list[str] = []
+        """多步快照逐步复核（True ⇒ 隔离整条汇总回答）。
+
+        每步两关：① SQL 引用资产仍被授权；② 若该步带 dependency 指纹且与当前
+        重算指纹不等 ⇒ 该步范围已收窄（旧值不可展示；整条复合回答无法拆分 ⇒ 隔离）。
+        缺失 dependency（旧记录）维持既有资产级语义（状态层标记 unknown）。
+        """
         hasPayload = False
+        sawSql = False
         for entry in snapshot:
             if not isinstance(entry, dict):
                 return True
             sql = entry.get("sql")
-            if isinstance(sql, str) and sql.strip():
-                stepSqls.append(sql)
-            if (
-                entry.get("chartOption") is not None
-                or entry.get("tableOption") is not None
-            ):
-                hasPayload = True
-        if not stepSqls:
-            return hasPayload
-        for sql in stepSqls:
+            if not isinstance(sql, str) or not sql.strip():
+                if (
+                    entry.get("chartOption") is not None
+                    or entry.get("tableOption") is not None
+                ):
+                    hasPayload = True
+                continue
+            sawSql = True
             if not await self._sqlStillAllowed(sql):
                 return True
+            dependency = entry.get("dependency")
+            recorded = (
+                dependency.get("fingerprint")
+                if isinstance(dependency, dict)
+                else None
+            )
+            if isinstance(recorded, str) and recorded:
+                current = await self._currentFingerprintCached(sql)
+                if current is not None and current != recorded:
+                    logger.warning(
+                        "event=HISTORY_POLICY_NARROWED step=multi user=%s ds=%s "
+                        "recorded=%s current=%s",
+                        self.userId,
+                        self.datasource.id if self.datasource is not None else None,
+                        recorded,
+                        current,
+                    )
+                    return True
+        if not sawSql:
+            return hasPayload
         return False
 
 

@@ -18,7 +18,10 @@ from app.services.policy_decision_recorder import (
     PolicyDecisionSnapshot,
     clearPolicyDecision,
     peekPolicyDecision,
+    peekStepDecision,
+    peekStepDecisions,
     recordPolicyDecision,
+    stepDependencyScope,
 )
 
 CONTRACT_PATH = (
@@ -120,3 +123,48 @@ def test_session_message_accepts_snapshot_columns() -> None:
     assert msg.policy_fingerprint == "3f9a1c2d4e5b6071"
     assert msg.policy_version == 42
     assert msg.policy_assets == ["v1:UNKNOWN:THBI:PURCHASE:ORDER_DETAIL"]
+
+
+# ---------------------------------------------------------------------------
+# P1-03 V1.2：逐步依赖记录（stepDependencyScope）
+# ---------------------------------------------------------------------------
+
+
+def test_two_steps_keep_distinct_snapshots() -> None:
+    first = PolicyDecisionSnapshot(datasourceId=1, fingerprint="aaa1", assets=frozenset({"A"}))
+    second = PolicyDecisionSnapshot(datasourceId=1, fingerprint="bbb2", assets=frozenset({"B"}))
+    with stepDependencyScope("step-a"):
+        recordPolicyDecision(first)
+    with stepDependencyScope("step-b"):
+        recordPolicyDecision(second)
+
+    assert peekStepDecision("step-a") == first
+    assert peekStepDecision("step-b") == second
+    assert peekStepDecisions() == {"step-a": first, "step-b": second}
+    # last 仍为最后一次（旧三列兼容）
+    assert peekPolicyDecision() == second
+
+
+def test_same_step_retry_replaces_only_that_step() -> None:
+    old = PolicyDecisionSnapshot(datasourceId=1, fingerprint="old1")
+    new = PolicyDecisionSnapshot(datasourceId=1, fingerprint="new2")
+    other = PolicyDecisionSnapshot(datasourceId=1, fingerprint="oth3")
+    with stepDependencyScope("step-a"):
+        recordPolicyDecision(old)
+    with stepDependencyScope("step-b"):
+        recordPolicyDecision(other)
+    with stepDependencyScope("step-a"):
+        recordPolicyDecision(new)
+
+    decisions = peekStepDecisions()
+    assert decisions == {"step-b": other, "step-a": new}
+    assert len(decisions) == 2, "同一步重试只留一份有效依赖"
+
+
+def test_clear_resets_scope_and_step_snapshots() -> None:
+    with stepDependencyScope("step-a"):
+        recordPolicyDecision(PolicyDecisionSnapshot(datasourceId=1, fingerprint="aaa1"))
+    clearPolicyDecision()
+    assert peekStepDecisions() == {}
+    assert peekStepDecision("step-a") is None
+    assert peekPolicyDecision() is None

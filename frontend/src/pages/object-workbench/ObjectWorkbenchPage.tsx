@@ -26,6 +26,7 @@ import {
 } from "antd";
 import { useTranslation } from "../../i18n";
 import { listClasses } from "../../api/ontology";
+import { useTablePagination } from "../../utils/useTablePagination";
 import {
   attachWorkbenchMetrics,
   detachWorkbenchMetric,
@@ -43,6 +44,10 @@ import PropertyTab from "../../components/ontology/PropertyTab";
 import MetricTab from "../../components/ontology/MetricTab";
 import JoinTab from "../../components/ontology/JoinTab";
 import SemanticRelationTab from "../../components/ontology/SemanticRelationTab";
+import {
+  ObjectMetricCreateDrawer,
+  ObjectMetricDetailDrawer,
+} from "./ObjectMetricDrawer";
 import ObjectFieldDrawer, {
   type FieldConflict,
   type FieldDraft,
@@ -96,9 +101,15 @@ export default function ObjectWorkbenchPage({
   const [selectedClassId, setSelectedClassId] = useState<number | null>(null);
   // ② 字段搜索（原先在右侧栏，合并进字段表表头）
   const [fieldKeyword, setFieldKeyword] = useState("");
+  // 业务能力：指标详情 / 新建指标（抽屉）
+  const [metricDetailId, setMetricDetailId] = useState<number | null>(null);
+  const [metricCreateOpen, setMetricCreateOpen] = useState(false);
   // 业务能力：可挂载指标清单（已有指标 ⇒ 显式关联到本对象）
   const [metricOptions, setMetricOptions] = useState<WorkbenchMetricOption[]>([]);
   const [metricBusy, setMetricBusy] = useState(false);
+  // 业务能力（指标清单）与 数据与知识（关系清单）各自分页 —— 仓库统一分页模板
+  const { pagination: metricPagination } = useTablePagination();
+  const { pagination: relationPagination } = useTablePagination();
   const [ontologyClasses, setOntologyClasses] = useState<OntologyClass[]>([]);
   // 抽屉关闭后焦点回到触发元素。
   const triggerRef = useRef<HTMLElement | null>(null);
@@ -255,6 +266,13 @@ export default function ObjectWorkbenchPage({
       );
     });
   }, [workbench?.fields, selectedClassId, fieldKeyword]);
+
+  /** 类 id → 类名（关系表/关联类展示用，面向业务读者不暴露 id）。 */
+  const classNameOf = useCallback(
+    (classId: number): string | null =>
+      workbench?.classes.find((item) => item.id === classId)?.className ?? null,
+    [workbench?.classes],
+  );
 
   if (error) {
     return (
@@ -480,12 +498,23 @@ export default function ObjectWorkbenchPage({
       <Table
         size="small"
         rowKey="id"
-        pagination={false}
+        pagination={relationPagination}
         scroll={{ x: "max-content" }}
         dataSource={workbench.relations}
         columns={[
-          { title: t("objectWorkbench.relation.source"), dataIndex: "sourceClassId" },
-          { title: t("objectWorkbench.relation.target"), dataIndex: "targetClassId" },
+          {
+            title: t("objectWorkbench.relation.source"),
+            dataIndex: "sourceClassId",
+            // 显示**类名**而不是 id（工作台面向业务读者）
+            render: (classId: number) =>
+              classNameOf(classId) ?? t("common.dash"),
+          },
+          {
+            title: t("objectWorkbench.relation.target"),
+            dataIndex: "targetClassId",
+            render: (classId: number) =>
+              classNameOf(classId) ?? t("common.dash"),
+          },
           { title: t("objectWorkbench.relation.type"), dataIndex: "relationType" },
           {
             title: t("objectWorkbench.relation.executable"),
@@ -508,8 +537,11 @@ export default function ObjectWorkbenchPage({
   const renderCapability = () => (
     <Space direction="vertical" style={{ width: "100%" }} size={12}>
       <Space wrap>
-        <Button onClick={() => setManageDrawer("metric")}>
-          {t("objectWorkbench.manage.openMetric")}
+        {/* 「管理指标」→「新增指标」：业务能力区已列出全部可关联指标，
+            再放一个「管理全部指标」的入口只是重复看一遍（且常渲染为空）；
+            指标的编辑/删除仍回 /ontology 本体入口。 */}
+        <Button type="primary" onClick={() => setMetricCreateOpen(true)}>
+          {t("objectWorkbench.metric.createTitle")}
         </Button>
         <Button onClick={() => void loadMetricOptions()} loading={metricBusy}>
           {t("objectWorkbench.metric.refresh")}
@@ -521,7 +553,7 @@ export default function ObjectWorkbenchPage({
       <Table
         size="small"
         rowKey="id"
-        pagination={false}
+        pagination={metricPagination}
         scroll={{ x: "max-content" }}
         dataSource={metricOptions}
         columns={[
@@ -529,14 +561,28 @@ export default function ObjectWorkbenchPage({
             title: t("objectWorkbench.metric.name"),
             dataIndex: "metricName",
             render: (value: string, row: WorkbenchMetricOption) => (
-              <span>
+              <button
+                type="button"
+                onClick={() => setMetricDetailId(row.id)}
+                aria-label={t("objectWorkbench.metric.detailLabel", {
+                  name: row.metricName,
+                })}
+                style={{
+                  background: "none",
+                  border: "none",
+                  padding: 0,
+                  color: "inherit",
+                  cursor: "pointer",
+                  textAlign: "left",
+                }}
+              >
                 {value}
                 {row.metricAlias ? (
                   <span style={{ opacity: 0.65, marginInlineStart: 6 }}>
                     {row.metricAlias}
                   </span>
                 ) : null}
-              </span>
+              </button>
             ),
           },
           {
@@ -891,6 +937,21 @@ export default function ObjectWorkbenchPage({
           <MetricTab classes={scopedClasses} scopeClassIds={scopeClassIds} />
         ) : null}
       </Drawer>
+
+      {/* 指标详情（只读）与新增指标 */}
+      <ObjectMetricDetailDrawer
+        metricId={metricDetailId}
+        onClose={() => setMetricDetailId(null)}
+      />
+      <ObjectMetricCreateDrawer
+        open={metricCreateOpen}
+        classes={scopedClasses}
+        onClose={() => setMetricCreateOpen(false)}
+        onCreated={() => {
+          setMetricCreateOpen(false);
+          void loadMetricOptions();
+        }}
+      />
 
       <ObjectModelingWizard
         open={wizardOpen}

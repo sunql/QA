@@ -16,6 +16,7 @@ import { App as AntApp, ConfigProvider } from "antd";
 import zhCN from "antd/locale/zh_CN";
 import { I18nextProvider } from "react-i18next";
 import { i18n } from "../../i18n";
+import type { OntologyMetric } from "../../types/ontology";
 
 const api = vi.hoisted(() => ({
   getObjectWorkbench: vi.fn(),
@@ -41,6 +42,8 @@ vi.mock("../../api/ontology", () => ({
   listSemanticRelations: vi.fn().mockResolvedValue([]),
   createClass: vi.fn(),
   createProperty: vi.fn(),
+  getMetric: vi.fn(),
+  createMetric: vi.fn(),
 }));
 
 vi.mock("../../api/dataDomain", () => ({
@@ -619,5 +622,95 @@ describe("对象定义 · 所属类与字段表联动", () => {
     await user.click(screen.getAllByText("ORDER_LINE")[0]);
     await waitFor(() => expect(screen.getByText("ORDER_AMT")).toBeTruthy());
     expect(screen.getByText("LINE_AMT")).toBeTruthy();
+  });
+});
+
+// ── 业务能力：指标详情 / 新增指标；数据与知识：类名 + 分页 ────────────────
+describe("业务能力与数据与知识", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    api.getObjectWorkbench.mockResolvedValue(poWorkbench);
+    api.listAttachableMetrics.mockResolvedValue([
+      {
+        id: 31,
+        metricName: "PURCHASE_AMT",
+        metricAlias: "采购额",
+        aggFunction: "SUM",
+        targetClassId: 10,
+        status: "DRAFT",
+        attached: false,
+      },
+    ]);
+    api.attachWorkbenchMetrics.mockResolvedValue([31]);
+    api.detachWorkbenchMetric.mockResolvedValue(undefined);
+  });
+
+  const gotoCapability = async () => {
+    const user = userEvent.setup();
+    renderPage("PO");
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "业务能力" })).toBeTruthy(),
+    );
+    await user.click(screen.getByRole("button", { name: "业务能力" }));
+    return user;
+  };
+
+  it("点指标名打开指标详情", async () => {
+    const { getMetric } = await import("../../api/ontology");
+    vi.mocked(getMetric).mockResolvedValue({
+      id: 31,
+      metricName: "PURCHASE_AMT",
+      metricAlias: "采购额",
+      formula: "SUM(AMT)",
+      aggFunction: "SUM",
+      metricType: "MEASURE",
+      targetClassId: 10,
+      status: "DRAFT",
+      updatedTime: "2026-12-16T00:00:00Z",
+    } as unknown as OntologyMetric);
+    await gotoCapability();
+    await waitFor(() => expect(screen.getByText("PURCHASE_AMT")).toBeTruthy());
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: /查看指标 PURCHASE_AMT 的详情/ }));
+    // 详情抽屉拉取指标详情并展示公式
+    await waitFor(() => expect(getMetric).toHaveBeenCalledWith(31));
+    expect(await screen.findByText("SUM(AMT)")).toBeTruthy();
+  });
+
+  it("业务能力区提供「新增指标」入口（不再是「管理指标」）", async () => {
+    await gotoCapability();
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: /新增指标/ }),
+      ).toBeTruthy(),
+    );
+    expect(screen.queryByRole("button", { name: /管理指标/ })).toBeNull();
+  });
+
+  it("数据与知识的源类/目标类显示类名而不是 id", async () => {
+    const user = userEvent.setup();
+    api.getObjectWorkbench.mockResolvedValue({
+      ...poWorkbench,
+      relations: [
+        {
+          id: 1,
+          sourceClassId: 10,
+          targetClassId: 11,
+          relationType: "CONTAINS",
+          hasExecutableJoin: true,
+          description: null,
+        },
+      ],
+    });
+    renderPage("PO");
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "数据与知识" })).toBeTruthy(),
+    );
+    await user.click(screen.getByRole("button", { name: "数据与知识" }));
+    await waitFor(() =>
+      expect(screen.getAllByText("PurchaseOrder").length).toBeGreaterThan(0),
+    );
+    // 源类/目标类列显示类名，不显示裸 id
+    expect(screen.queryByText("10")).toBeNull();
   });
 });

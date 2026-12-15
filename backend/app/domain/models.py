@@ -104,6 +104,14 @@ class LlmConfig(Base, TimestampMixin):
 
     __tablename__ = "llm_config"
 
+    __table_args__ = (
+        # 0214：能力取值域。ORM 与迁移必须双向一致（本仓 schema drift 已知坑）。
+        CheckConstraint(
+            "capability_type IN ('chat', 'embedding', 'rerank', 'vision')",
+            name="ck_llm_config_capability_type",
+        ),
+    )
+
     id: Mapped[int] = mapped_column(BigIntPk, primary_key=True, autoincrement=True)
     model_name: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
     provider: Mapped[str] = mapped_column(String(30), nullable=False)
@@ -127,6 +135,17 @@ class LlmConfig(Base, TimestampMixin):
     # extra_body.thinking.type=disabled 透传（见 openai_client）。
     disable_thinking: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False
+    )
+    #: 模型**能力类型**（P1-07 模型网关；迁移 0214）。取值见
+    #: ``app.domain.enums.ModelCapability``。
+    #:
+    #: 路由契约「跨能力不得降级」的**数据判据**：Chat 请求的候选池只含
+    #: ``chat``/``vision`` 能力行；``embedding``/``rerank`` 行永远不会被选中，
+    #: 也不会成为降级候选。
+    #:
+    #: ⚠️ 默认 ``chat`` ⇒ 存量行**零行为变化**（迁移即等价于"全部是对话模型"）。
+    capability_type: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="chat", server_default="chat"
     )
 
     usages: Mapped[list[SessionTokenUsage]] = relationship(

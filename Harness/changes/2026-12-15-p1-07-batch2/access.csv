@@ -1,0 +1,17 @@
+调用入口,能力,配置来源,调用入口位置,计量落点,计量位置,权限/授权闸,跨能力降级,本包状态
+chat(非流式),chat,llm_config,app/services/chat_service.py:1178,session_token_usage,app/services/chat_usage.py:449 → app/services/token_usage_service.py:41,能力闸+受控数据授权闸(本包新增),禁止(本包新增能力过滤),已实现
+chat(流式),chat,llm_config,app/services/chat_service.py:1178 → app/services/chat_stream_output.py:157,session_token_usage,app/services/chat_stream_query.py:402,493 + app/services/chat_stream_output.py:167,178,同 chat(共享 pc.configs 池),禁止(共享同一能力池),已实现
+chat 显式指定 modelId,chat,llm_config,app/services/chat_service.py:1104-1141,session_token_usage,同上,能力闸+受控数据授权闸(显式选择也须过闸),不适用(forcedModel ⇒ 不降级),已实现
+chat 多步,chat,llm_config,app/services/chat_multistep.py:204,770,session_token_usage,app/services/chat_multistep.py:112,137,214,297,435,796 + app/services/chat_stream_multistep.py:279,同 chat,禁止,已实现
+chat 澄清,chat,llm_config,app/services/chat_domain.py:108,session_token_usage,app/services/chat_domain.py:127,同 chat,禁止,已实现
+chat 图表,chat,llm_config,app/services/chat_usage.py:285,session_token_usage,app/services/chat_usage.py:423,同 chat,不适用(图表不走降级),已实现
+L4 Agent 循环,chat,llm_config,app/services/chat_l4.py:239,session_token_usage,app/services/chat_l4.py:182,路由器能力闸(隐式),禁止(路由器收口),已实现
+doc_qa(rag_qa),chat,llm_config,app/services/rag_qa_service.py:206,见 metering-coverage.csv,app/services/rag_qa_service.py:270,路由器能力闸(隐式),禁止(路由器收口),已实现
+wiki_qa,chat,llm_config,app/services/wiki_qa_service.py:194,wiki_token_usage(分表),app/services/wiki_qa_service.py:254,路由器能力闸(隐式),禁止(路由器收口),已实现
+研究链路(research),chat,llm_config,app/services/research_agent_model_resolution.py:137,session_token_usage,app/services/research_agent_ports.py:380,路由器能力闸(隐式),禁止(路由器收口),已实现
+报表模板(report),chat,llm_config,app/services/report_template_service.py:471,session_token_usage,app/services/report_template_service.py:543,路由器能力闸(隐式),禁止(路由器收口),已实现
+Agent 编排(multi-agent),chat,llm_config,app/services/agent_orchestration_metering.py:459,编排专用表,app/services/agent_orchestration_metering.py:632,662,762,无独立路由(直接用配置),不适用,已实现(口径见 metering-coverage.csv)
+Embedding 向量生成,embedding,embedding_provider,app/infrastructure/llm/embedding_provider_factory.py:51,wiki_token_usage / 无(文档链路),app/services/wiki_vector_service.py:180,230,单活互斥(无降级),不适用(池与 chat 不相交),已实现(能力维度留位)
+Rerank,rerank,无,无,无,无,无,无,缺口-入口不存在(本包只冻结词表与契约)
+Vision,vision,无,无,无,无,无,无,缺口-入口不存在(本包只冻结词表与契约)
+OCR 图片解析(非 LLM 调用),不适用,无,app/services/parse_engine_client.py:433,无,无,无,不适用,不适用(图片不走模型)

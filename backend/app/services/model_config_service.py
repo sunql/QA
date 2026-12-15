@@ -17,6 +17,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser
+from app.domain.enums import ModelCapability
 from app.domain.exceptions import NotFoundError, PermissionDeniedError, ValidationError
 from app.domain.models import LlmConfig
 from app.domain.schemas import LlmConfigCreate, LlmConfigUpdate
@@ -45,6 +46,27 @@ def _requireAdminActor(actor: CurrentUser | None) -> None:
         return  # 内部调用 / 测试 fixture 场景：显式 opt-out
     if _ADMIN_ROLE not in (actor.roles or ()):
         raise PermissionDeniedError("需要 admin 角色")
+
+
+def _validateCapability(capabilityType: str | None) -> str | None:
+    """能力类型取值校验（P1-07）。
+
+    ``None`` ⇒ 不改（部分更新语义）。取值域与 DB CHECK 约束一致
+    （``ck_llm_config_capability_type``）——在写入边界 fail fast，
+    避免"库里存了非法能力值 ⇒ 该模型既不被路由选中也不被降级选中"的静默失效。
+
+    Raises:
+        ValidationError: 取值不在能力词表内。
+    """
+    if capabilityType is None:
+        return None
+    try:
+        return ModelCapability(capabilityType).value
+    except ValueError as exc:
+        allowed = "、".join(c.value for c in ModelCapability)
+        raise ValidationError(
+            f"capabilityType 取值非法：{capabilityType!r}（合法取值：{allowed}）"
+        ) from exc
 
 
 class ModelConfigService:
@@ -87,6 +109,7 @@ class ModelConfigService:
             is_active=dto.is_active,
             temperature=dto.temperature,
             disable_thinking=dto.disable_thinking,
+            capability_type=_validateCapability(dto.capability_type) or "chat",
         )
         session.add(config)
         await session.commit()
@@ -136,6 +159,10 @@ class ModelConfigService:
         if "api_key" in updates:
             plainKey = updates.pop("api_key")
             config.api_key_encrypted = encryptApiKey(plainKey) if plainKey else None
+        if "capability_type" in updates:
+            updates["capability_type"] = (
+                _validateCapability(updates["capability_type"]) or "chat"
+            )
         for field, value in updates.items():
             setattr(config, field, value)
         await session.commit()

@@ -122,6 +122,16 @@ async def _setup(
     ds.table_acl_enabled = True
     ds.table_acl_asset_mode = "asset"
     ds.database_name = "THBI"
+    # P1-07.T03：受控数据默认拒绝外部模型 ⇒ 显式授权测试模型（否则续问会被
+    # 受控数据闸拦下，与用例要验证的「失权回答不进上下文」无关）。
+    from app.models.system_config import SystemConfig
+
+    dbSession.add(
+        SystemConfig(
+            key="LLM_CONTROLLED_DATA_ALLOWED_MODELS",
+            value=config.model_name,
+        )
+    )
     await dbSession.commit()
     await _seedCatalog(
         dbSession,

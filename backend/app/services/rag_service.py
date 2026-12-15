@@ -29,6 +29,7 @@ from app.services.citation_anchor import (
     normalizeVersionId,
 )
 from app.services.document_service import DocumentService
+from app.services.model_gateway.embedding_identity import resolveCompatibleIndexRuns
 from app.services.vector_similarity import distanceToSimilarity
 from app.config import getSettings
 from app.infrastructure.milvus_client import (
@@ -668,6 +669,13 @@ class RagService:
             return []
 
         kept, dropped = _filterHitsByPointer(hits, pointer_by_id)
+        # P1-07（T06）：Embedding 换版不混用 —— 已发布批次若是用**别的**
+        # embedding 模型建的（记录在 document_index_run.embedding_model），
+        # 其向量与当前查询向量不在同一空间 ⇒ 丢弃（fail-closed）。
+        kept, embeddingDropped = await self._filterHitsByEmbeddingIdentity(
+            session, kept, pointer_by_id,
+        )
+        dropped += embeddingDropped
         # 目录状态复核（P0-02 T06）：停用/归档/关闭 AI 上下文的文档不再可检索。
         kept, statusDropped = _filterHitsByCatalogVisibility(kept, visible_by_id)
         dropped += statusDropped
@@ -712,3 +720,48 @@ class RagService:
             }
             for h in kept
         ]
+
+    async def _filterHitsByEmbeddingIdentity(
+        self,
+        session: AsyncSession,
+        hits: list[dict],
+        pointer_by_id: dict[str, int | None],
+    ) -> tuple[list[dict], int]:
+        """P1-07（T06）：丢弃「用别的 embedding 模型建的」已发布批次。
+
+        判定依据落在**数据**上：``document_index_run.embedding_model`` /
+        ``embedding_dimension``（迁移 0214，写入侧记实际激活的 provider 模型）
+        对比当前生效的 embedding 身份。向量空间不同 ⇒ 相似度无意义 ⇒ 丢弃。
+
+        口径：批次未记录身份（存量 run，NULL）⇒ **放行**（未知 ≠ 不一致；
+        直接拒绝会让存量索引在换版前就整体消失，比混用更糟）。
+        重建债登记在 ``Harness/changes/2026-12-15-p1-07-batch2/summary.md``。
+        """
+        if not hits:
+            return hits, 0
+        pointerRunIds = {
+            int(pointer)
+            for pointer in pointer_by_id.values()
+            if pointer is not None
+        }
+        if not pointerRunIds:
+            return hits, 0
+        compatibility = await resolveCompatibleIndexRuns(session, pointerRunIds)
+        kept: list[dict] = []
+        dropped = 0
+        for hit in hits:
+            runId = hit.get("index_run_id")
+            verdict = compatibility.get(int(runId)) if runId is not None else None
+            if verdict is not None and not verdict.isCompatible:
+                dropped += 1
+                logger.warning(
+                    "searchDocuments(v2): 丢弃 embedding 身份不匹配的批次 "
+                    "index_run_id=%s（%s，批次模型=%s，当前=%s）",
+                    runId,
+                    verdict.reason,
+                    verdict.runModel,
+                    verdict.currentModel,
+                )
+                continue
+            kept.append(hit)
+        return kept, dropped

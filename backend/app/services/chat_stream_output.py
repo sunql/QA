@@ -37,6 +37,7 @@ from app.domain.exceptions import LlmClientError
 from app.domain.models import LlmConfig, OntologyMetric
 from app.domain.schemas import ChatRequest
 from app.infrastructure.llm.base_client import BaseLlmClient, LlmMessage, StreamChunk
+from app.infrastructure.security.redaction import redactSecrets
 from app.services.chart_thresholds import loadFullDataThreshold
 from app.services.chat_constants import (
     ROUTING_LAYER_KPI_CLARIFY,
@@ -167,14 +168,20 @@ class ChatStreamOutputMixin:
                     await self._recordUsage(
                         session, sessionId, attempt, 0, 0, purpose=USAGE_PURPOSE_ANSWER_STREAM_FAILED,
                     )
-                    logger.warning("回答流中断（已产出 token，不再降级）: %s", exc.message)
+                    logger.warning(
+                    "回答流中断（已产出 token，不再降级）: %s", redactSecrets(exc.message)
+                )
                     raise
                 if attempt is not primary or forced:
                     raise
                 fallback = self._modelRouter.selectFallbackModel(configs, primary.id)
                 if fallback is None:
                     raise
-                logger.warning("回答流模型 %s 失败，尝试降级: %s", attempt.model_name, exc.message)
+                logger.warning(
+                    "回答流模型 %s 失败，尝试降级: %s",
+                    attempt.model_name,
+                    redactSecrets(exc.message),
+                )
                 await self._recordUsage(
                     session, sessionId, attempt, 0, 0, purpose=USAGE_PURPOSE_FALLBACK_ANSWER,
                 )

@@ -42,7 +42,7 @@ from app.services.chat_constants import (
     USAGE_PURPOSE_NL2SQL,
 )
 from app.domain.chart_spec import ChartSpec, SpecKpi
-from app.domain.enums import ChartType, DataSourceType, IntentType
+from app.domain.enums import ChartType, DataSourceType, IntentType, ModelCapability
 from app.domain.exceptions import (
     ConfigError,
     ConflictError,
@@ -50,6 +50,7 @@ from app.domain.exceptions import (
     LLMUnavailableError,
     LlmClientError,
     Nl2SqlError,
+    NoModelForCapabilityError,
     NotFoundError,
     PermissionDeniedError,
     ValidationError,
@@ -142,11 +143,30 @@ from app.services.messages_zh import (
     MSG_CHAT_UNANSWERABLE_MISSING_VECTOR as _UNANSWERABLE_ANSWER_MISSING_VECTOR,
     MSG_CHAT_UNANSWERABLE_NO_DATA as _UNANSWERABLE_ANSWER,
     MSG_GRAPH_TRAVERSAL_UNAVAILABLE,
+    MSG_MODEL_CAPABILITY_MISMATCH,
+    MSG_NO_MODEL_FOR_CAPABILITY,
     MSG_STREAM_INTERRUPTED_EMPTY,
     MSG_SUPPLIER_360_NOT_FOUND,
     MSG_SUPPLIER_RISK_NOT_FOUND,
 )
 from app.services.model_router_service import ModelRouterService, RoutingContext
+from app.infrastructure.security.redaction import redactSecrets
+# P1-07：模型网关的两道闸 —— 能力契约（跨能力不降级）与受控数据授权
+# （受控数据不得发给未授权的外部模型）。口径与数据表权限同源。
+from app.services.model_gateway.capability import (
+    CAPABILITY_CHAT_POOL,
+    capabilityLabel,
+    capabilityOf,
+    filterByCapability,
+    isCapabilityCompatible,
+)
+from app.services.model_gateway.sensitivity import (
+    assertAnyAuthorizedForControlledData,
+    assertAuthorizedForControlledData,
+    filterAuthorizedForControlledData,
+    isControlledDatasource,
+    resolveControlledModelAllowlist,
+)
 # M4：重试判定 / 退避 / 用量携带通道的 SSOT 在叶子模块 `llm_retry_policy`
 # （`nl2sql_service` 也要用，放进本模块会成环）。这里按**既有私有名**重新导出：
 # 模块内的消费点与 `test_fallback_backoff.py` / `test_chat_step_error_text.py`
@@ -1101,6 +1121,21 @@ class ChatService(
         joins = await self._ontology.listJoins(session)
         ctx = await self._buildRoutingContext(session, dto.sessionId)
         configs = await self._listModelConfigs(session)
+        # P1-07（T02/T03）：候选池先过两道闸 —— ①能力契约（跨能力不降级）
+        # ②受控数据授权（受控数据不得发给未授权的外部模型）。
+        # 口径与数据表权限同源（``table_acl_enabled``），默认关闭 ⇒ 零行为变化。
+        chatPool = filterByCapability(configs, CAPABILITY_CHAT_POOL)
+        controlled = isControlledDatasource(ds)
+        allowlist = (
+            await resolveControlledModelAllowlist(session)
+            if controlled
+            else frozenset()
+        )
+        authorizedPool = (
+            filterAuthorizedForControlledData(chatPool, allowlist=allowlist)
+            if controlled
+            else chatPool
+        )
         if dto.modelId is not None:
             # 用户明确选择模型：直接加载，跳过 router，不参与降级路由。
             # 注意：显式选择按**全量**配置查找（不限可用池），否则「配置存在但
@@ -1110,11 +1145,40 @@ class ChatService(
             # 复用既有 MSG_MODEL_CONFIG_UNAVAILABLE 消息（声明「不存在或已禁用」）。
             if selected is None or not selected.is_active:
                 raise NotFoundError(MSG_MODEL_CONFIG_UNAVAILABLE.format(id=dto.modelId))
-            routeCandidates = configs
+            # 显式选择**同样**要过能力契约与受控授权（绕过 router ≠ 绕过契约）。
+            if not isCapabilityCompatible(selected, CAPABILITY_CHAT_POOL):
+                raise ValidationError(
+                    MSG_MODEL_CAPABILITY_MISMATCH.format(
+                        model=selected.model_name,
+                        capability=capabilityLabel(ModelCapability.CHAT),
+                        actual=capabilityOf(selected).value,
+                    )
+                )
+            if controlled:
+                assertAuthorizedForControlledData(
+                    selected, allowlist=allowlist, datasourceId=ds.id,
+                )
+            routeCandidates = authorizedPool
         else:
+            # 无**对话能力**候选 ⇒ 快速失败并给明确提示（不静默 500、不跨能力降级）。
+            # ⚠️ 仅在「库里确有模型配置、但没有任何一个具备对话能力」时才拦。
+            # ``configs`` 为空（数据库未配置任何模型）必须保持既有路径：交给
+            # router 抛 NoAvailableModelError（MSG_NO_MODEL_AVAILABLE），
+            # 不要在更早的位置换成「能力不匹配」文案 —— 那会改变既有调用方
+            # （以及用 fake router 注入模型的测试）看到的错误类型。
+            if configs and not authorizedPool:
+                if controlled:
+                    assertAnyAuthorizedForControlledData(
+                        authorizedPool, allowlist=allowlist, datasourceId=ds.id,
+                    )
+                raise NoModelForCapabilityError(
+                    MSG_NO_MODEL_FOR_CAPABILITY.format(
+                        capability=capabilityLabel(ModelCapability.CHAT)
+                    )
+                )
             # 自动路由：只在「能真正构造出客户端」的配置里挑，否则超预算降级
             # 分支的 _cheapest 会选中无 key 的最便宜配置 → 整轮失败。
-            routeCandidates = self._usableModelConfigs(configs)
+            routeCandidates = self._usableModelConfigs(authorizedPool)
             selected = self._modelRouter.selectModel(routeCandidates, dto.question, ctx)
         client = self._llmFactory(selected)
         if client is None:
@@ -2538,15 +2602,25 @@ class ChatService(
                 # 非临时故障（4xx、provider 配置错误等）→ 不走 fallback，直接抛
                 logger.warning(
                     "模型 %s 调用失败且不可重试（purpose=%s）: %s",
-                    primary.model_name, purpose, exc.message,
+                    primary.model_name, purpose, redactSecrets(exc.message),
+                )
+                # P1-07.T05：不可重试的失败同样要留痕（失败路径也是计量路径）。
+                await self._recordFailedUsage(
+                    session, sessionId, primary, exc, purpose=purpose,
                 )
                 raise
             logger.warning(
                 "模型 %s 调用失败（可重试），尝试降级（purpose=%s）: %s",
-                primary.model_name, purpose, exc.message,
+                primary.model_name, purpose, redactSecrets(exc.message),
             )
             fallback = self._modelRouter.selectFallbackModel(configs, primary.id)
             if fallback is None:
+                # P1-07.T05：无同能力降级候选 ⇒ 失败尝试**也要留痕**
+                # （失败路径也是计量路径）。此前此处直接 raise ⇒ 这条失败在
+                # session_token_usage 里彻底消失，账单看不出钱花在哪。
+                await self._recordFailedUsage(
+                    session, sessionId, primary, exc, purpose=purpose,
+                )
                 raise
             promptTokens, completionTokens = self._consumedTokens(exc)
             await self._recordUsage(

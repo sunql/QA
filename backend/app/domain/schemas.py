@@ -403,6 +403,13 @@ class LlmConfigCreate(CamelModel):
         default=False,
         description="关闭推理模型思维链（M3 支持；非推理模型传了也无害）",
     )
+    capability_type: str = Field(
+        default="chat",
+        description=(
+            "模型能力类型（P1-07）：chat / embedding / rerank / vision。"
+            "路由契约「跨能力不得降级」的判据；默认 chat（存量行零行为变化）"
+        ),
+    )
 
 
 class LlmConfigUpdate(CamelModel):
@@ -418,6 +425,10 @@ class LlmConfigUpdate(CamelModel):
     # 走 exclude_unset 语义：显式传 false 会被 setattr 落库（取消勾选能生效）；
     # 不传该字段则不动原值（部分更新语义）。
     disable_thinking: bool | None = None
+    capability_type: str | None = Field(
+        default=None,
+        description="模型能力类型（P1-07）：chat / embedding / rerank / vision",
+    )
 
 
 class LlmConfigRead(CamelModel):
@@ -433,6 +444,7 @@ class LlmConfigRead(CamelModel):
     is_active: bool
     temperature: float | None = None
     disable_thinking: bool = False
+    capability_type: str = "chat"
     created_time: datetime | None = None
     updated_time: datetime | None = None
 

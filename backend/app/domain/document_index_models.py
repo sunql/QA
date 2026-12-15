@@ -83,6 +83,18 @@ class DocumentIndexRun(Base, TimestampMixin):
     run_no: Mapped[int] = mapped_column(sa.Integer, nullable=False)
     #: 嵌入模型标识（本批次实际用的模型）
     model_id: Mapped[str] = mapped_column(sa.String(128), nullable=False)
+    #: **实际激活的** embedding provider 的模型名（0214，P1-07 T06）。
+    #:
+    #: ⚠️ 与 ``model_id`` 的差别是**关键**的：``model_id`` 写入的是 env 里的
+    #: 默认模型名，**不是**真正建向量时用的模型（见
+    #: ``services/document_index_run_open.py``）⇒ 它无法判定索引归属哪个模型。
+    #: 本列记的是「建这批向量时实际用的 provider 模型名」+ 维度，是
+    #: 「换版不混用」判定的**数据依据**。
+    #:
+    #: 可空 ⇒ 存量批次为 NULL（身份未知，读取侧按既定口径兼容放行并登记重建债）。
+    embedding_model: Mapped[str | None] = mapped_column(sa.String(128), nullable=True)
+    #: 建这批向量时的向量维度（换模型可能维度不变 ⇒ 只比模型名不够）。
+    embedding_dimension: Mapped[int | None] = mapped_column(sa.Integer, nullable=True)
     #: 切分配置标识（切分参数指纹；chunk_profile）
     chunk_profile: Mapped[str] = mapped_column(sa.String(128), nullable=False)
     #: 预期片段数（切分产出；对账分母）

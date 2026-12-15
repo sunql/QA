@@ -31,6 +31,7 @@ from app.infrastructure.llm.base_client import (
     ToolCall,
 )
 from app.infrastructure.llm.concurrency import acquire_llm_concurrency
+from app.infrastructure.security.redaction import redactSecrets
 
 logger = logging.getLogger(__name__)
 
@@ -78,8 +79,16 @@ class OpenAiClient(BaseLlmClient):
         # model_name/api_endpoint 同理（客户端按 config_id 跨请求缓存）。
         # getattr 兜底：旧配置对象（测试替身/历史缓存）无该属性时按「不关闭」处理。
         self._disableThinking = bool(getattr(config, "disable_thinking", False))
+        # P1-07.T07：留存明文 key **仅用于错误路径脱敏**（不写日志、不序列化）。
+        # 上游异常原文可能带请求 URL（凭据写进 endpoint userinfo / query 时），
+        # 而 detail 会回传前端 ⇒ 出错前先抹一遍。
+        self._apiKey = apiKey or ""
         # client 可注入以利测试；否则按 provider 构造真实 SDK 客户端
         self._client = client if client is not None else self._buildRealClient(apiKey)
+
+    def _redact(self, text: str) -> str:
+        """错误路径脱敏：抹掉明文密钥与 URL 里的凭据。"""
+        return redactSecrets(text, self._apiKey)
 
     def _applyThinkingPolicy(self, payload: dict[str, Any]) -> None:
         """按 disable_thinking 注入关闭思考的 extra_body。
@@ -162,9 +171,9 @@ class OpenAiClient(BaseLlmClient):
                 response = await self._client.chat.completions.create(**payload)
         except Exception as exc:
             raise LlmClientError(
-                MSG_LLM_CALL_FAILED.format(provider=self._provider.value, exc=exc),
+                self._redact(MSG_LLM_CALL_FAILED.format(provider=self._provider.value, exc=exc)),
                 provider=self._provider.value,
-                detail=str(exc),
+                detail=self._redact(str(exc)),
             ) from exc
 
         usage = getattr(response, "usage", None)
@@ -266,9 +275,9 @@ class OpenAiClient(BaseLlmClient):
             # （不伪造"零消耗"，与 create() 失败时 tokens=None 语义一致）。
             accumulated = (promptTokens, completionTokens) if (promptTokens or completionTokens) else None
             raise LlmClientError(
-                MSG_LLM_STREAM_FAILED.format(provider=self._provider.value, exc=exc),
+                self._redact(MSG_LLM_STREAM_FAILED.format(provider=self._provider.value, exc=exc)),
                 provider=self._provider.value,
-                detail=str(exc),
+                detail=self._redact(str(exc)),
                 tokens=accumulated,
             ) from exc
 
@@ -341,9 +350,9 @@ class OpenAiClient(BaseLlmClient):
         except Exception as exc:
             # create() 失败：响应没收到，无 usage 可记 ⇒ tokens=None（不伪造）
             raise LlmClientError(
-                MSG_LLM_CALL_FAILED.format(provider=self._provider.value, exc=exc),
+                self._redact(MSG_LLM_CALL_FAILED.format(provider=self._provider.value, exc=exc)),
                 provider=self._provider.value,
-                detail=str(exc),
+                detail=self._redact(str(exc)),
             ) from exc
 
         # 失败路径用量携带（§15 末尾第 3 项）：tool_calls 解析失败（function.arguments
@@ -370,9 +379,9 @@ class OpenAiClient(BaseLlmClient):
         except Exception as exc:
             # post-response 解析失败：响应已收到，usage 已读出，挂在异常上
             raise LlmClientError(
-                MSG_LLM_CALL_FAILED.format(provider=self._provider.value, exc=exc),
+                self._redact(MSG_LLM_CALL_FAILED.format(provider=self._provider.value, exc=exc)),
                 provider=self._provider.value,
-                detail=f"post-response 解析失败：{exc}",
+                detail=self._redact(f"post-response 解析失败：{exc}"),
                 tokens=response_tokens,
             ) from exc
 

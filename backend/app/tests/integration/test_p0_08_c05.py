@@ -105,6 +105,17 @@ async def _setupOwnedDatasource(
     """Seed 模型/本体 + 真实用户 + 开启表 ACL 的数据源（ROLE 全表授权）。"""
     config, ds = await _seed(db_session)
     ds.table_acl_enabled = True
+    # P1-07.T03：受控数据（table_acl_enabled）默认**拒绝**外部模型 ⇒ 本用例
+    # 要验证的是「有授权⇒历史/续问可用」，故显式把测试模型加入受控数据授权
+    # 名单（生产上同名开关为 system_config.LLM_CONTROLLED_DATA_ALLOWED_MODELS）。
+    from app.models.system_config import SystemConfig
+
+    db_session.add(
+        SystemConfig(
+            key="LLM_CONTROLLED_DATA_ALLOWED_MODELS",
+            value=config.model_name,
+        )
+    )
     await db_session.commit()
     _installFakes(monkeypatch, config)
 

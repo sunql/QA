@@ -241,6 +241,42 @@ class LLMUnavailableError(DomainError):
     """LLM 服务不可用（spec §9.2 + §7.3）。"""
 
 
+class NoModelForCapabilityError(LLMUnavailableError):
+    """没有满足**能力契约**的模型（P1-07.T02/T04）。
+
+    跨能力不降级 ⇒ Chat 请求只允许在 chat 能力池里选；池子为空时**快速失败**
+    并给出明确提示（不降级到 embedding/rerank 模型，也不静默 500）。
+
+    继承 ``LLMUnavailableError`` ⇒ ``statusForError`` 恒映射 **503**，
+    ``classifyError`` 归 DOMAIN ⇒ 文案走 passthrough 直达用户。
+    """
+
+
+class ControlledDataModelDenied(PermissionDeniedError):
+    """受控数据不得路由到未授权的**外部**模型（P1-07.T03）。
+
+    继承 ``PermissionDeniedError`` ⇒ ``statusForError`` 恒映射 **403**，
+    ``classifyError`` 归 PERMISSION ⇒ 文案走 passthrough 直达用户。
+
+    ``details`` 携带 ``code=CONTROLLED_DATA_MODEL_DENIED`` / 模型名 / 数据源 id，
+    **不含**任何密钥或业务数据内容。
+    """
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        modelName: str,
+        datasourceId: int | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.details = {
+            "code": "CONTROLLED_DATA_MODEL_DENIED",
+            "modelName": modelName,
+            "datasourceId": datasourceId,
+        }
+
+
 # ---------------------------------------------------------------------------
 # feat-wiki-dedup (P1): 内容重复
 # ---------------------------------------------------------------------------

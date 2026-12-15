@@ -82,6 +82,7 @@ from fastapi import Depends
 from app.domain.exceptions import DomainError
 from app.domain.schemas import ErrorResponse, HealthResponse
 from app.infrastructure.rate_limit import limiter, rateLimitDep, rateLimitExceededHandler
+from app.services.error_payload import redactDomainError
 
 
 def buildTestApp(testFactory: Any) -> FastAPI:
@@ -119,12 +120,14 @@ def buildTestApp(testFactory: Any) -> FastAPI:
     @testApp.exception_handler(DomainError)
     async def handleDomainError(request, exc: DomainError) -> JSONResponse:
         status = statusForError(exc)
+        # P1-07.T07：与生产 app 同一脱敏收口（密钥不进响应体）。
+        safeMessage, safeDetail, safeDetails = redactDomainError(exc)
         return JSONResponse(
             status_code=status,
             content=ErrorResponse(
-                error=exc.message,
-                detail=exc.detail,
-                details=getattr(exc, "details", None),
+                error=safeMessage,
+                detail=safeDetail,
+                details=safeDetails,
             ).model_dump(by_alias=True),
         )
 

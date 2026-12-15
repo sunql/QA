@@ -20,6 +20,7 @@ from app.domain.error_messages import (
 )
 from app.domain.exceptions import LlmClientError
 from app.infrastructure.llm.http_client import buildHttpClient
+from app.infrastructure.security.redaction import redactSecrets
 
 logger = logging.getLogger(__name__)
 
@@ -151,8 +152,8 @@ class EmbeddingClient:
             raise
         except Exception as exc:
             raise LlmClientError(
-                MSG_LLM_CALL_FAILED.format(provider="Embedding", exc=exc),
-                detail=str(exc),
+                redactSecrets(MSG_LLM_CALL_FAILED.format(provider="Embedding", exc=exc), self._apiKey),
+                detail=redactSecrets(str(exc), self._apiKey),
             ) from exc
 
         data = sorted(response.data, key=lambda item: item.index)

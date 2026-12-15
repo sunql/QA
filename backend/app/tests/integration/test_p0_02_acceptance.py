@@ -249,7 +249,7 @@ async def test_c03_chunk_set_mismatch_blocks_publish(
             {
                 "vector_id": f"i{badRunId}s{seq:04d}",
                 "index_run_id": badRunId,
-                "document_id": documentIdOf(dbSession, catalogId),
+                "document_id": await documentIdOf(dbSession, catalogId),
                 "version_id": version.id,
                 "parse_run_id": version.id,
                 # 数量相同、chunk_id 集合**不同**（属于另一个 run_no）
@@ -310,7 +310,7 @@ async def test_c03_surplus_rows_block_publish(
             {
                 "vector_id": f"i{badRunId}s{seq:04d}",
                 "index_run_id": badRunId,
-                "document_id": documentIdOf(dbSession, catalogId),
+                "document_id": await documentIdOf(dbSession, catalogId),
                 "version_id": version.id,
                 "parse_run_id": version.id,
                 "chunk_id": f"v{version.id}r{runNo}s{seq:04d}",
@@ -367,7 +367,7 @@ async def test_c03_matching_chunk_set_publishes(
             {
                 "vector_id": f"i{goodRunId}s{seq:04d}",
                 "index_run_id": goodRunId,
-                "document_id": documentIdOf(dbSession, catalogId),
+                "document_id": await documentIdOf(dbSession, catalogId),
                 "version_id": version.id,
                 "parse_run_id": version.id,
                 "chunk_id": chunkId,
@@ -790,12 +790,15 @@ async def test_t07_reconcile_query_error_retries_before_failing(
         calls["n"] += 1
         if calls["n"] < 3:
             raise RuntimeError("milvus query transient failure")
+        # 归属字段必须与真实目录/版本一致（P0-02 V1.2 X01：对账核归属）——
+        # 这里用闭包里的 catalog/version 取真值，不写死字面量。
         return [
             {
-                "document_id": "DOC-T07",
+                "document_id": catalog.document_id,
                 "page_number": 1,
                 "chunk_id": f"v{version.id}r1s0001",
                 "chunk_sequence": 1,
+                "version_id": version.id,
             }
         ]
 

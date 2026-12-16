@@ -3797,6 +3797,10 @@ class AgentRunRead(CamelModel):
     tool: str
     result: dict
     answer: str
+    # P1-01（V1.3 切片三）：执行号 —— Agent **直调**入口与编排入口同名同义
+    # （多步的执行号 = 编排 run id）。直调自己建一把号，并让工具执行产生的
+    # 证据行挂同一把号（同一执行上下文取号，不重复创建）。
+    execution_id: str | None = None
     tokens_used: int = 0
     prompt_tokens: int = 0
     completion_tokens: int = 0

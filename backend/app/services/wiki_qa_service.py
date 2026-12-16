@@ -29,6 +29,7 @@ from app.security.prompt_sanitizer import (
     wrapUntrusted,
 )
 from app.services.history_visibility import HistoryVisibility, MessageVisibilityInput
+from app.services.execution_recorder import currentOrNewExecution
 from app.services.stream_events import (
     EVENT_QA_CITATIONS,
     EVENT_QA_DONE,
@@ -171,7 +172,15 @@ class WikiQaService:
         citations = [{"id": idx + 1, **h} for idx, h in enumerate(hits)]
 
         # 4. 事件先行：meta + citations
-        yield StreamEvent(EVENT_QA_META, {"intent": "wiki_qa"})
+        # P1-01（V1.3）：**API 直调入口**也带执行号 ⇒ Chat / Agent / API
+        # 三入口用**同一个字段名**关联「一次运行」（§1.2.3）。
+        # 取号口径：同一执行上下文有 ⇒ 复用；没有 ⇒ 为这次调用建一把
+        # （避免重复创建 ⇒ 证据与结论对得上同一把号）。
+        _execution = currentOrNewExecution()
+        yield StreamEvent(
+            EVENT_QA_META,
+            {"intent": "wiki_qa", "executionId": str(_execution.executionId)},
+        )
         yield StreamEvent(EVENT_QA_CITATIONS, {"citations": citations})
 
         # 5. 短路：无命中或 top1 score 过低 → 固定模板，零 LLM

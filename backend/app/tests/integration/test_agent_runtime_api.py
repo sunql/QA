@@ -16,6 +16,8 @@ graph_traverse 依赖真实 Neo4j（不可达时跳过，与 test_graph_traversa
 
 from __future__ import annotations
 
+import uuid
+
 from collections.abc import AsyncIterator
 from datetime import date, datetime, timezone
 
@@ -66,6 +68,10 @@ _LEGACY_RUN_READ_KEYS = {
     "cost",
     "llmModelName",
     "executedAt",
+    # P1-01（V1.3 切片三）：执行号 —— Agent 直调入口与编排入口同名同义。
+    # ⚠️ 这**不是**编排子系统的字段（编排那套是 runId/status/…）⇒ 旧形状
+    # 「不多不少」的口径仍然成立，只是多了一个**跨入口统一**的执行号。
+    "executionId",
 }
 
 # Agent → tool 绑定常量（仅作测试 fixture；运行时真实绑定来自
@@ -579,6 +585,9 @@ class TestLegacyPhysicalSeparation:
         assert body["result"]["profile"]["enterpriseKey"] == 100001
         # 旧 AgentRunRead 形状原样返回（不多不少一个字段）
         assert set(body.keys()) == _LEGACY_RUN_READ_KEYS
+        # P1-01（V1.3 切片三）：Agent **直调**入口也带执行号（与编排入口同名同义）
+        assert body["executionId"], "Agent 直调响应应带 executionId"
+        assert uuid.UUID(str(body["executionId"]))
         # 编排子系统零副作用
         assert await orchestrationRunCount(dbSession) == 0
         assert runnerCalls == []

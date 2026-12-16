@@ -95,6 +95,28 @@ def peekExecution() -> ExecutionSnapshot | None:
     return _execution.get()
 
 
+def currentOrNewExecution(*, datasourceId: int | None = None) -> ExecutionSnapshot:
+    """**同一执行上下文取号**：已有 ⇒ 复用；没有 ⇒ 新建一个并登记。
+
+    ★ V1.3（P1-01）：「**新增调用从同一执行上下文取号，避免重复创建**」——
+    同一轮里的后续调用（工具执行、旁路对照、证据落库、Agent 直调）必须**复用**
+    同一把号；否则一把请求会散出多个执行号 ⇒ 证据链对不上（「每条结论可定位」
+    的前提是「一次运行一个号」）。
+
+    与 ``beginExecution`` 的区别：
+    - ``beginExecution``：**本轮真正要跑查询的那一处**用（每次都要**新号**，
+      因为新一轮 = 新的执行）；
+    - ``currentOrNewExecution``：**同一轮内的追加调用**用（复用，不新建）。
+
+    ⚠️ 多步口径仍由编排层落 run id（``multi_step_persist_hooks``）⇒ 本函数
+    在多步上下文里会**复用**那个 run id（不会另起）。
+    """
+    existing = peekExecution()
+    if existing is not None:
+        return existing
+    return beginExecution(datasourceId=datasourceId)
+
+
 def clearExecution() -> None:
     """清掉执行号（新一轮开始时调用，避免沿用上一轮）。"""
     _execution.set(None)

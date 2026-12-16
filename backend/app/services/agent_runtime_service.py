@@ -33,6 +33,7 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.services.execution_recorder import currentOrNewExecution
 from app.domain.enums import AgentPermission, AgentStatus
 from app.domain.error_messages import (
     MSG_AGENT_NOT_RUNNABLE,
@@ -160,6 +161,11 @@ class AgentRuntimeService:
             llm_factory=llm_factory, llm_config=llm_config, actor=actor,
             datasource=datasource, user=user,
         )
+        # P1-01（V1.3）：**同一执行上下文取号，避免重复创建** ——
+        # 已有执行号（从 chat 轮内被调起）⇒ 复用；没有 ⇒ 为这次直调建一把。
+        # 必须在工具执行**之前**取号：工具里的 execute_read_only 会把证据挂到
+        # 当前执行号上 ⇒ 晚取号 ⇒ 证据挂不上。
+        execution = currentOrNewExecution()
         result = await tool.handler(session, args, ctx)
         return AgentRunRead(
             agent_code=entity.agent_code,
@@ -174,6 +180,7 @@ class AgentRuntimeService:
             cost=result.cost,
             llm_model_name=result.llm_model_name,
             executed_at=datetime.now(UTC),
+            execution_id=str(execution.executionId),
         )
 
     async def _resolveTool(self, session: AsyncSession, name: str) -> AgentTool:

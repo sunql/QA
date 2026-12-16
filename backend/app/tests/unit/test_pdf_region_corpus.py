@@ -96,18 +96,102 @@ def test_mixed_samples_have_missing_text_regions(tmp_path: Path) -> None:
 
 
 def test_truth_json_carries_per_page_truth(tmp_path: Path) -> None:
-    """truth.json 带**逐页**真值（CER 的逐页分子/分母来源）。"""
+    """truth.json 带**逐页**真值（V1.3：结构化页真值 v2）。"""
 
     build = buildRegionCorpus(tmp_path)
     truthPath = build.manifestPath.parent / "truth.json"
 
     payload = json.loads(truthPath.read_text(encoding="utf-8"))
 
-    assert payload["version"] == 1
+    assert payload["version"] == 2
     assert set(payload["pageTruth"]) == {row["sample_id"] for row in build.rows}
     for row in build.rows:
         pages = payload["pageTruth"][row["sample_id"]]
         assert len(pages) == int(row["page_count"])
+
+
+def test_truth_carries_table_cells_and_region_coordinates(tmp_path: Path) -> None:
+    """v2 真值带**表格单元格**与**图片区域坐标**（T05/T07 的结构核对来源）。"""
+
+    build = buildRegionCorpus(tmp_path)
+    truthPath = build.manifestPath.parent / "truth.json"
+
+    payload = json.loads(truthPath.read_text(encoding="utf-8"))
+
+    tablePages = payload["pageTruth"]["P003-table-01"]
+    assert tablePages[0]["tables"], "表格组必须有表格真值"
+    assert tablePages[0]["tables"][0]["header"]
+    assert tablePages[0]["tables"][0]["rows"]
+    assert tablePages[0]["tables"][0]["spans"], "跨列合并必须有真值"
+
+    mixedPages = payload["pageTruth"]["P003-mixed-01"]
+    assert mixedPages[0]["regions"], "混排组必须有图片区域真值"
+    bbox = mixedPages[0]["regions"][0]["bbox"]
+    assert len(bbox) == 4
+    assert all(0.0 <= value <= 1.0 for value in bbox), "区域框必须归一化"
+
+
+def test_table_group_contains_real_ruled_tables(tmp_path: Path) -> None:
+    """表格组必须是**带网格线的真表**（否则 T05 根本没被测到）。"""
+
+    import pdfplumber
+
+    build = buildRegionCorpus(tmp_path)
+    corpusDir = build.manifestPath.parent
+    row = next(r for r in build.rows if r["group"] == "table")
+    filePath = corpusDir / row["file_name"]
+
+    with pdfplumber.open(filePath) as pdf:
+        pageTables = [page.find_tables() for page in pdf.pages]
+
+    assert pageTables[0], "第 1 页必须有网格表"
+    assert pageTables[1], "第 2 页必须有网格表（续表 + 独立表）"
+    assert len(pageTables[1]) == 2, "第 2 页：续表 + 相邻异表两张"
+
+
+def test_drawing_group_contains_raster_annotation(tmp_path: Path) -> None:
+    """图纸组必须含**光栅批注**（否则「图纸批注单独裁剪」没被测到）。"""
+
+    import pdfplumber
+
+    build = buildRegionCorpus(tmp_path)
+    corpusDir = build.manifestPath.parent
+    row = next(r for r in build.rows if r["group"] == "drawing")
+    filePath = corpusDir / row["file_name"]
+
+    with pdfplumber.open(filePath) as pdf:
+        images = [len(page.images) for page in pdf.pages]
+
+    assert any(count >= 1 for count in images), "图纸组必须含图片（扫描批注）"
+
+
+def test_scan_group_has_no_text_layer(tmp_path: Path) -> None:
+    """扫描组**没有文字层**（否则测的是文字抽取而不是 OCR）。"""
+
+    import pypdf
+
+    build = buildRegionCorpus(tmp_path)
+    corpusDir = build.manifestPath.parent
+    row = next(r for r in build.rows if r["group"] == "scan")
+    reader = pypdf.PdfReader(str(corpusDir / row["file_name"]))
+
+    for page in reader.pages:
+        assert not (page.extract_text() or "").strip(), "扫描页不应有文字层"
+
+
+def test_manifest_records_structural_truth_size(tmp_path: Path) -> None:
+    """manifest 记**结构真值规模**（单元格数 / 区域数）+ 真值来源分级。"""
+
+    build = buildRegionCorpus(tmp_path)
+
+    for row in build.rows:
+        assert int(row["cell_count"]) >= 0
+        assert int(row["region_count"]) >= 0
+        assert row["corpus_kind"] in ("synthetic", "business")
+    tableRow = next(r for r in build.rows if r["group"] == "table")
+    assert int(tableRow["cell_count"]) > 0
+    mixedRow = next(r for r in build.rows if r["group"] == "mixed")
+    assert int(mixedRow["region_count"]) > 0
 
 
 # ---------------------------------------------------------------------------

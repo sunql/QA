@@ -255,7 +255,7 @@ async def parsePdfRouted(
             totalPageCount=totalPages,
             pageLimitTruncated=pageLimitTruncated,
         )
-        return await _appendRegionBlocks(
+        return await _finalizeRouting(
             merged,
             content=content,
             consideredPages=consideredPages,
@@ -321,7 +321,7 @@ async def parsePdfRouted(
     # 混合文档（部分页有文字层、部分页纯扫描）**同样**可能有混排页 ⇒
     # 区域路由对「有文字层的页」一律生效，与整页 OCR 路径互不冲突
     # （整页 OCR 只处理无文字层的页，区域 OCR 只处理有文字层的页的缺字区域）。
-    return await _appendRegionBlocks(
+    return await _finalizeRouting(
         merged,
         content=content,
         consideredPages=consideredPages,
@@ -334,7 +334,7 @@ async def parsePdfRouted(
     )
 
 
-async def _appendRegionBlocks(
+async def _finalizeRouting(
     result: RoutedParseResult,
     *,
     content: bytes,
@@ -344,13 +344,293 @@ async def _appendRegionBlocks(
     engineUsed: str,
     nativeTextPages: list[int] | None = None,
 ) -> RoutedParseResult:
-    """补「缺文字区域」的 OCR 结果并并入块流（P0-03.T03/T04）。
+    """路由收尾：区域 OCR（+ 单页重试）⇒ 表格恢复 ⇒ 页状态标注。
+
+    三段都**只增强不破坏**：任一段失败 ⇒ 保留既有块并记 warning。
+    """
+
+    withRegions, blankPages, failedRegionPages = await _appendRegionBlocks(
+        result,
+        content=content,
+        consideredPages=consideredPages,
+        effectiveSettings=effectiveSettings,
+        engineUrl=engineUrl,
+        engineUsed=engineUsed,
+        nativeTextPages=nativeTextPages,
+    )
+    withTables = await _appendRecoveredTables(
+        withRegions,
+        content=content,
+        consideredPages=consideredPages,
+        effectiveSettings=effectiveSettings,
+    )
+    return _annotatePageStatus(
+        withTables,
+        consideredPages=consideredPages,
+        blankPages=blankPages,
+        failedRegionPages=failedRegionPages,
+    )
+
+
+def _annotatePageStatus(
+    result: RoutedParseResult,
+    *,
+    consideredPages: range,
+    blankPages: set[int],
+    failedRegionPages: set[int],
+) -> RoutedParseResult:
+    """给逐页证据补 ``status``（四态：complete/partial/blank/failed）。
+
+    **缺证据的页一律记 ``failed``** ⇒ 禁止静默丢页（任务书 C06）。
+    """
+
+    from app.services import pdf_page_status
+
+    statuses = pdf_page_status.classifyPages(
+        perPage=result.perPage,
+        blankPages=blankPages,
+        failedRegionPages=failedRegionPages,
+        expectedPageCount=len(consideredPages),
+    )
+    statusByPage = {entry.pageNo: entry.status for entry in statuses}
+    perPage = [
+        {**entry, "status": statusByPage.get(int(entry.get("page") or 0), "failed")}
+        for entry in result.perPage
+    ]
+    knownPages = {int(entry.get("page") or 0) for entry in perPage}
+    for pageNo in range(1, len(consideredPages) + 1):
+        if pageNo in knownPages:
+            continue
+        perPage.append(
+            {
+                "page": pageNo,
+                "sourceMethod": "failed",
+                "chars": 0,
+                "ms": 0,
+                "status": "failed",
+            }
+        )
+    perPage.sort(key=lambda entry: int(entry.get("page") or 0))
+    return RoutedParseResult(
+        blocks=result.blocks,
+        perPage=perPage,
+        engineUsed=result.engineUsed,
+        fallbackUsed=result.fallbackUsed,
+        warnings=result.warnings,
+        images=result.images,
+        totalPageCount=result.totalPageCount,
+        pageLimitTruncated=result.pageLimitTruncated,
+    )
+
+
+async def _appendRecoveredTables(
+    result: RoutedParseResult,
+    *,
+    content: bytes,
+    consideredPages: range,
+    effectiveSettings: object,
+) -> RoutedParseResult:
+    """PDF 表格恢复（P0-03.T05 · V1.3 C01.02）：恢复行列边界 + 跨页续表。
+
+    **行为变化（受 ``PARSE_TABLE_RECOVERY_ENABLED`` 控制，默认开）**
+    - 有表的页：原本被逐页抽成**普通文字**（表头重复、行列丢失）⇒ 现在
+      **表格区域不再进普通文字**，改为产出 ``block_type='table'`` 块
+      （结构化 ``table_data``：表头 / 行 / 跨格 / 来源页 / 每页框）。
+    - 跨页表：按**列数相同 + 表头相同**合并为**一张逻辑表**；续表页的重复
+      表头**不入数据行**；相邻的**异表**（列数/表头不同）**不合并**。
+    - 表格框之外的文字**照旧**保留（表格内容不会被算两遍）。
+
+    任何一步失败 ⇒ 只记 warning，**保留既有块**（表格恢复是增强）。
+    """
+
+    from app.services import pdf_table_recovery
+
+    if not bool(getattr(effectiveSettings, "parseTableRecoveryEnabled", True)):
+        return result
+
+    try:
+        pageContents = pdf_table_recovery.extractPageContent(
+            content, pageNumbers=list(consideredPages)
+        )
+    except Exception as exc:  # noqa: BLE001 —— 表格恢复失败只降级增强
+        logger.warning("PDF 表格恢复失败，保留既有块：%s", exc, exc_info=True)
+        return result
+
+    tablesByPage: dict[int, list[object]] = {}
+    for pageNo, pageContent in pageContents.items():
+        if pageContent.tables:
+            tablesByPage[pageNo] = list(pageContent.tables)
+    if not tablesByPage:
+        return result
+
+    # **跨页合并**：所有页的表放在一起判续表（相邻页 + 列数相同 + 表头相同）。
+    allPageTables = [
+        table
+        for pageNo in sorted(tablesByPage)
+        for table in tablesByPage[pageNo]
+    ]
+    recovered = pdf_table_recovery.mergeCrossPageTables(allPageTables)
+    if not recovered:
+        return result
+
+    blocks = list(result.blocks)
+    for pageNo in sorted(tablesByPage):
+        newBlocks = _blocksForRecoveredPage(
+            pageNo=pageNo,
+            pageContent=pageContents[pageNo],
+            recovered=recovered,
+        )
+        blocks = _replacePageBlocks(blocks, pageNo, newBlocks)
+
+    return RoutedParseResult(
+        blocks=blocks,
+        perPage=result.perPage,
+        engineUsed=result.engineUsed,
+        fallbackUsed=result.fallbackUsed,
+        warnings=result.warnings,
+        images=result.images,
+        totalPageCount=result.totalPageCount,
+        pageLimitTruncated=result.pageLimitTruncated,
+    )
+
+
+def _blocksForRecoveredPage(
+    *,
+    pageNo: int,
+    pageContent: object,
+    recovered: list[object],
+) -> list[TextBlock]:
+    """一页的新块：表外文字 + **每个来源页各一个** ``table`` 块。
+
+    跨页表在**每个来源页**各出一个块 ⇒ 每一行都留在它**物理所在**的页上
+    （证据链可回查），同时 ``table_data.sourcePages`` / ``frames`` 记录
+    「它们是同一张表」。续表页的**重复表头不是数据行**（在 ``header`` 字段里，
+    不进 ``rows``）。
+    """
+
+    blocks: list[TextBlock] = []
+    paragraphNo = 0
+    text = getattr(pageContent, "textOutsideTables", "") or ""
+    for para in _splitParagraphs(text):
+        paragraphNo += 1
+        blocks.append(
+            TextBlock(
+                text=para,
+                page_number=pageNo,
+                section_name=None,
+                paragraph_no=paragraphNo,
+            )
+        )
+    for table in recovered:
+        pageSlice = _tablePageSlice(table, pageNo)
+        if pageSlice is None:
+            continue
+        rows, spans = pageSlice
+        paragraphNo += 1
+        tableData = {
+            **table.asDict(),
+            "rows": [list(row) for row in rows],
+            "spans": [dict(span) for span in spans],
+            "rowPages": [pageNo for _ in rows],
+            "isContinuation": pageNo != table.sourcePages[0],
+        }
+        blocks.append(
+            TextBlock(
+                text=pdfTableMarkdown(table.header, rows),
+                page_number=pageNo,
+                section_name=None,
+                paragraph_no=paragraphNo,
+                block_type="table",
+                table_data=tableData,
+            )
+        )
+    return blocks
+
+
+def _tablePageSlice(table: object, pageNo: int) -> tuple[list, list] | None:
+    """取一张合并表在某页上的（行, 跨格）；该页无内容 ⇒ ``None``。
+
+    跨格的 ``row`` 下标换成**该页切片内**的下标。
+    """
+
+    localRows: list = []
+    localIndexes: list[int] = []
+    for index, (row, rowPage) in enumerate(
+        zip(table.rows, table.rowPages, strict=False)
+    ):
+        if rowPage == pageNo:
+            localRows.append(row)
+            localIndexes.append(index)
+    if not localRows:
+        return None
+    indexByMergedRow = {merged: local for local, merged in enumerate(localIndexes)}
+    spans = []
+    for span in table.spans:
+        rowIndex = int(span.get("row", 0))
+        if rowIndex < 0:
+            continue
+        localIndex = indexByMergedRow.get(rowIndex)
+        if localIndex is None:
+            continue
+        spans.append(
+            {
+                "row": localIndex,
+                "col": int(span.get("col", 0)),
+                "rowSpan": int(span.get("rowSpan", 1)),
+                "colSpan": int(span.get("colSpan", 1)),
+            }
+        )
+    return localRows, spans
+
+
+def pdfTableMarkdown(header: tuple[str, ...], rows: list) -> str:
+    """渲染（表头 + 行）⇒ markdown（薄封装，便于测试打桩）。"""
+
+    from app.services.pdf_table_recovery import renderRowsMarkdown
+
+    return renderRowsMarkdown(header, rows)
+
+
+def _replacePageBlocks(
+    blocks: list[TextBlock], pageNo: int, newBlocks: list[TextBlock]
+) -> list[TextBlock]:
+    """把某页的块整体换成 ``newBlocks``（该页没有块时追加到末尾）。"""
+
+    indices = [
+        index
+        for index, block in enumerate(blocks)
+        if block.page_number == pageNo
+    ]
+    if not indices:
+        return [*blocks, *newBlocks]
+    start = indices[0]
+    end = indices[-1]
+    return [*blocks[:start], *newBlocks, *blocks[end + 1 :]]
+
+
+async def _appendRegionBlocks(
+    result: RoutedParseResult,
+    *,
+    content: bytes,
+    consideredPages: range,
+    effectiveSettings: object,
+    engineUrl: str,
+    engineUsed: str,
+    nativeTextPages: list[int] | None = None,
+) -> tuple[RoutedParseResult, set[int], set[int]]:
+    """补「缺文字区域」的 OCR 结果并并入块流（P0-03.T03/T04/T06）。
 
     **只在有原生文字的页上补**（无文字的页已由整页 OCR 覆盖 ⇒ 区域 OCR 会
     与整页 OCR 重复）。区域结果按 T04 联合判据去重后追加。
 
+    **单页重试（T06）**：只对**失败区域**（按「页号 + 区域框」）再送一次引擎；
+    已成功的区域**不重跑** ⇒ 成功块**不重复**。
+
     降级：任一步失败 ⇒ 只记 warning，**保留既有块**（区域 OCR 是增强，不是
     文档主体）。
+
+    Returns:
+        ``(结果, 空白页集合, 有失败区域的页集合)``（供页状态判定使用）。
     """
 
     from app.services import document_region_service
@@ -362,15 +642,22 @@ async def _appendRegionBlocks(
         }
         nativeTextPages = [pageNo for pageNo in consideredPages if pageNo in pagesWithText]
     if not nativeTextPages:
-        return result
+        return result, set(), set()
 
     targets, reports, detectWarnings = document_region_service.detectRegionTargets(
-        content, pageNumbers=nativeTextPages
+        content, pageNumbers=list(consideredPages)
     )
+    blankPages = {
+        pageNo
+        for pageNo, report in reports.items()
+        if report.isBlank
+    }
+    # 只有**有原生文字**的页才补区域（无文字的页已由整页 OCR 覆盖）。
+    targets = [target for target in targets if target.pageNo in set(nativeTextPages)]
     if not targets:
         if detectWarnings:
             logger.warning("区域路由跳过：%s", detectWarnings)
-        return result
+        return result, blankPages, set()
 
     regionResult = await document_region_service.ocrRegions(
         content,
@@ -385,23 +672,52 @@ async def _appendRegionBlocks(
         for warning in regionResult.warnings:
             logger.warning("区域 OCR：%s", warning)
 
+    # --- T06：单页失败按「页 + 区域」重试（成功的区域不重跑） ---
+    retryResult = await document_region_service.retryFailedRegions(
+        content,
+        targets,
+        regionResult,
+        engineUrl=engineUrl,
+        engineName=engineUsed,
+        dpi=int(effectiveSettings.parseDpi),  # type: ignore[attr-defined]
+        pageTimeoutS=float(effectiveSettings.parsePageTimeoutS),  # type: ignore[attr-defined]
+        docTimeoutS=float(effectiveSettings.parseDocTimeoutS),  # type: ignore[attr-defined]
+    )
+    failedRegionPages = {
+        outcome.pageNo
+        for outcome in regionResult.outcomes
+        if outcome.error
+    } - {
+        outcome.pageNo
+        for outcome in retryResult.outcomes
+        if not outcome.error
+    }
+    if retryResult.warnings:
+        for warning in retryResult.warnings:
+            logger.warning("区域 OCR 重试：%s", warning)
+
+    allRegionBlocks = [*regionResult.blocks, *retryResult.blocks]
     kept = document_region_service.mergeRegionBlocks(
-        regionResult.blocks,
+        allRegionBlocks,
         reports=reports,
         targets=targets,
     )
     if not kept:
-        return result
+        return result, blankPages, failedRegionPages
 
-    return RoutedParseResult(
-        blocks=[*result.blocks, *kept],
-        perPage=result.perPage,
-        engineUsed=result.engineUsed,
-        fallbackUsed=result.fallbackUsed,
-        warnings=tuple([*result.warnings, *regionResult.warnings]),
-        images=result.images,
-        totalPageCount=result.totalPageCount,
-        pageLimitTruncated=result.pageLimitTruncated,
+    return (
+        RoutedParseResult(
+            blocks=[*result.blocks, *kept],
+            perPage=result.perPage,
+            engineUsed=result.engineUsed,
+            fallbackUsed=result.fallbackUsed,
+            warnings=tuple([*result.warnings, *regionResult.warnings]),
+            images=result.images,
+            totalPageCount=result.totalPageCount,
+            pageLimitTruncated=result.pageLimitTruncated,
+        ),
+        blankPages,
+        failedRegionPages,
     )
 
 

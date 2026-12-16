@@ -177,6 +177,48 @@ async def ocrRegions(
     )
 
 
+async def retryFailedRegions(
+    pdfBytes: bytes,
+    targets: list[RegionTarget],
+    previous: RegionOcrResult,
+    *,
+    engineUrl: str,
+    engineName: str,
+    dpi: int,
+    pageTimeoutS: float,
+    docTimeoutS: float,
+) -> RegionOcrResult:
+    """只对**失败区域**再跑一次引擎（T06「单页失败按版本和区域重试」）。
+
+    - 重试粒度是 **(页号, 区域框)**：只把 ``error`` 非空的区域重新送引擎；
+    - **已成功的区域不重跑** ⇒ 成功块**不会重复**（也不会重复计费）；
+    - 引擎整体不可达 ⇒ 返回空结果 + warning（**不覆盖**既有成功块）。
+
+    「版本」维度由调用方（B01 / Worker）持有：重试发生在同一版本内，
+    版本键在归档里登记为接线点。
+    """
+
+    failedTargets = [
+        target
+        for outcome, target in zip(previous.outcomes, targets, strict=False)
+        if outcome.error
+    ]
+    if not failedTargets:
+        return RegionOcrResult()
+
+    retry = await ocrRegions(
+        pdfBytes,
+        failedTargets,
+        engineUrl=engineUrl,
+        engineName=engineName,
+        dpi=dpi,
+        pageTimeoutS=pageTimeoutS,
+        docTimeoutS=docTimeoutS,
+    )
+    # 重试结果按**失败区域**对齐（retry.outcomes 的顺序 = failedTargets 的顺序）。
+    return retry
+
+
 def _blocksForRegion(
     flatBlocks: list[dict],
     target: RegionTarget,

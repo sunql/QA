@@ -9,6 +9,8 @@
 set -uo pipefail
 RUN_ID="${1:-49750991830}"
 OUT_DIR="${2:-/tmp/three_rounds}"
+#: 轮次 = 同一 run 的几次 attempt（「同 SHA 三轮」⇒ 3）。
+ROUNDS="${ROUNDS:-3}"
 mkdir -p "$OUT_DIR"
 log() { echo "[$(date '+%H:%M:%S')] $*"; }
 
@@ -49,28 +51,37 @@ except Exception: print("")' 2>/dev/null)"
 }
 
 record() {
-  local round="$1"
-  _json > "$OUT_DIR/round${round}.json" 2>/dev/null
+  local round="$1" want="$2"
+  _json > "$OUT_DIR/attempt${want}.json" 2>/dev/null
   gh run view "$RUN_ID" --json jobs -q '.jobs[] | {name, conclusion, startedAt, completedAt, attempt}' \
-    > "$OUT_DIR/round${round}_jobs.json" 2>/dev/null
+    > "$OUT_DIR/attempt${want}_jobs.json" 2>/dev/null
   gh run view "$RUN_ID" --log-failed 2>/dev/null \
     | grep -E "^FAILED |AssertionError|Timeout \(>|ERROR at setup" \
     | sed 's/^[^ ]* *//' | cut -c1-220 | sort -u \
-    > "$OUT_DIR/round${round}_fails.txt" 2>/dev/null
-  log "第 ${round} 轮记录完成：失败用例 $(wc -l < "$OUT_DIR/round${round}_fails.txt" | tr -d ' ') 条"
+    > "$OUT_DIR/attempt${want}_fails.txt" 2>/dev/null
+  # 兼容旧文件名（按**轮次号**）：轮 N = 第 N 次 attempt。
+  cp "$OUT_DIR/attempt${want}.json" "$OUT_DIR/round${round}.json"
+  cp "$OUT_DIR/attempt${want}_jobs.json" "$OUT_DIR/round${round}_jobs.json"
+  cp "$OUT_DIR/attempt${want}_fails.txt" "$OUT_DIR/round${round}_fails.txt"
+  log "第 ${round} 轮记录完成（attempt ${want}）：失败用例 $(wc -l < "$OUT_DIR/attempt${want}_fails.txt" | tr -d ' ') 条"
 }
 
 # 当前 attempt（可能已在跑）
 cur="$(_json | python3 -c 'import sys,json
 try: print(json.load(sys.stdin).get("attempt",1))
 except Exception: print(1)' 2>/dev/null)"
-for round in 2 3; do
+# ⚠️ 轮次 = **同一 run 的三次 attempt**（轮 1 = 既有 push run，轮 2/3 = 复跑）。
+#   原版循环是 `for round in 2 3` ⇒ 一次调用只触发**一次**复跑 ⇒ 最多拿到
+#   attempt 1/2 两个 attempt，**凑不出三轮**（2026-12-17 B03 复核发现；
+#   #221 的归档表能列三轮，是因为人工另外补触发过 attempt 3）。
+#   ⇒ 改成三轮循环：每轮先等 attempt 跑完并记录，再触发下一次复跑。
+for ((round=1; round<=ROUNDS; round++)); do
   want="${cur}"
   wait_attempt "$want"
-  record "$round"
-  if [ "$round" -lt 3 ]; then
+  record "$round" "$want"
+  if [ "$round" -lt "$ROUNDS" ]; then
     trigger_next "$want"
     cur=$((want + 1))
   fi
 done
-log "三轮结束，记录在 $OUT_DIR"
+log "${ROUNDS} 轮结束，记录在 $OUT_DIR"

@@ -23,7 +23,6 @@ import uuid
 from typing import Any
 
 import pytest
-from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -90,7 +89,6 @@ def _rotatedPdf(text: str, degrees: int = 90, withImage: bool = False) -> bytes:
     """带 ``/Rotate`` 的 PDF（可选带内嵌图片）。"""
 
     import pypdf
-
     from reportlab.lib.pagesizes import A4
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.cidfonts import UnicodeCIDFont
@@ -507,6 +505,72 @@ async def test_c05_table_content_is_not_duplicated_as_plain_text(
     )
 
 
+@pytest.mark.asyncio
+async def test_c05_region_block_survives_table_recovery(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """同页既有**表格**又有**图片区域**时，区域块不得被表格恢复吞掉。"""
+
+    import io
+
+    from PIL import Image
+    from reportlab.lib import colors
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.utils import ImageReader
+    from reportlab.pdfgen import canvas
+    from reportlab.platypus import Table, TableStyle
+
+    buffer = io.BytesIO()
+    pdf = canvas.Canvas(buffer, pagesize=A4)
+    image = Image.new("RGB", (400, 120), "white")
+    imageBuffer = io.BytesIO()
+    image.save(imageBuffer, format="PNG")
+    # 同一页上：一张**带网格线的表** + 一个**图片区域**。
+    table = Table(
+        [["序号", "项目"], ["1", "货款"]],
+        colWidths=[80, 120],
+    )
+    table.setStyle(
+        TableStyle(
+            [
+                ("GRID", (0, 0), (-1, -1), 0.6, colors.black),
+                ("FONTSIZE", (0, 0), (-1, -1), 10),
+            ]
+        )
+    )
+    width, height = table.wrapOn(pdf, 200, 100)
+    table.drawOn(pdf, 72, 600)
+    pdf.drawImage(
+        ImageReader(io.BytesIO(imageBuffer.getvalue())), 72, 300, width=200, height=60
+    )
+    pdf.showPage()
+    pdf.save()
+
+    _stubEngine(
+        [
+            {
+                "page": 1,
+                "text": "区域 OCR 文本",
+                "bbox": [0.0, 0.0, 1.0, 1.0],
+                "type": "text",
+            }
+        ],
+        monkeypatch,
+    )
+
+    result = await parsePdfRouted(
+        buffer.getvalue(), _PDF_MIME, "mixed.pdf", settings=_settings()
+    )
+
+    texts = [block.text for block in result.blocks]
+    assert any("区域 OCR 文本" in text for text in texts), (
+        "区域 OCR 块必须保留（不得被表格恢复吞掉）"
+    )
+    assert any(block.block_type == "table" for block in result.blocks), (
+        "同页的表也必须恢复出来"
+    )
+
+
 # ---------------------------------------------------------------------------
 # C06：空白 / 损坏 / 超时 ⇒ 状态可区分，禁止静默跳过
 # ---------------------------------------------------------------------------
@@ -667,9 +731,9 @@ async def test_region_blocks_persist_with_locator_region(
 ) -> None:
     """区域块落库 ⇒ ``locator.pdfRegion`` 带回原页区域（可定位、可回查）。"""
 
-    from app.domain.document_pipeline_models import DocumentBlock, DocumentParseRun
     from sqlalchemy.ext.asyncio import async_sessionmaker
 
+    from app.domain.document_pipeline_models import DocumentBlock, DocumentParseRun
     from app.services.document_parse_persistence import persistParseRun
 
     catalogId, versionId = await _seedCatalogAndVersion(

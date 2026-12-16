@@ -344,13 +344,24 @@ async def _finalizeRouting(
     engineUsed: str,
     nativeTextPages: list[int] | None = None,
 ) -> RoutedParseResult:
-    """路由收尾：区域 OCR（+ 单页重试）⇒ 表格恢复 ⇒ 页状态标注。
+    """路由收尾：**表格恢复** ⇒ 区域 OCR（+ 单页重试）⇒ 页状态标注。
+
+    **顺序有讲究**：表格恢复必须**先于**区域 OCR —— 表格恢复会「替换」某页
+    的文字层块（表格区域不再以普通文字出现），若在区域 OCR 之后做，替换区间
+    会把该页的**区域块一起吞掉**（区域块被追加在块流末尾，不与该页文字块连续）。
 
     三段都**只增强不破坏**：任一段失败 ⇒ 保留既有块并记 warning。
     """
 
-    withRegions, blankPages, failedRegionPages = await _appendRegionBlocks(
+    withTables = await _appendRecoveredTables(
         result,
+        content=content,
+        consideredPages=consideredPages,
+        effectiveSettings=effectiveSettings,
+        nativeTextPages=nativeTextPages,
+    )
+    withRegions, blankPages, failedRegionPages = await _appendRegionBlocks(
+        withTables,
         content=content,
         consideredPages=consideredPages,
         effectiveSettings=effectiveSettings,
@@ -358,14 +369,8 @@ async def _finalizeRouting(
         engineUsed=engineUsed,
         nativeTextPages=nativeTextPages,
     )
-    withTables = await _appendRecoveredTables(
-        withRegions,
-        content=content,
-        consideredPages=consideredPages,
-        effectiveSettings=effectiveSettings,
-    )
     return _annotatePageStatus(
-        withTables,
+        withRegions,
         consideredPages=consideredPages,
         blankPages=blankPages,
         failedRegionPages=failedRegionPages,
@@ -429,6 +434,7 @@ async def _appendRecoveredTables(
     content: bytes,
     consideredPages: range,
     effectiveSettings: object,
+    nativeTextPages: list[int] | None = None,
 ) -> RoutedParseResult:
     """PDF 表格恢复（P0-03.T05 · V1.3 C01.02）：恢复行列边界 + 跨页续表。
 
@@ -458,8 +464,13 @@ async def _appendRecoveredTables(
 
     tablesByPage: dict[int, list[object]] = {}
     for pageNo, pageContent in pageContents.items():
-        if pageContent.tables:
-            tablesByPage[pageNo] = list(pageContent.tables)
+        if not pageContent.tables:
+            continue
+        if nativeTextPages is not None and pageNo not in set(nativeTextPages):
+            # 无文字层的页（整页 OCR 路径）不替换块 —— 避免丢掉引擎块。
+            logger.info("跳过无文字层页的表格恢复：page=%s", pageNo)
+            continue
+        tablesByPage[pageNo] = list(pageContent.tables)
     if not tablesByPage:
         return result
 

@@ -180,7 +180,9 @@ def buildScanSample(sampleId: str, seq: int, pageCount: int) -> BuiltSample:
         pages.append(
             PageTruth(
                 pageNo=pageNo,
-                text=" ".join(lines),
+                # 扫描页**没有文字层** ⇒ 页面文字为空，内容全部记在**区域**里
+                # （否则同一段文字会被真值算两遍 ⇒ CER 分母翻倍 ⇒ 假低分）。
+                text="",
                 regions=(
                     RegionTruth(
                         kind="scan",

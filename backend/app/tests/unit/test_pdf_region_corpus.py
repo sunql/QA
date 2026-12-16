@@ -278,6 +278,31 @@ def test_report_counts_status_coverage_and_silent_drops(tmp_path: Path) -> None:
     assert report.weightedAccuracy is not None
 
 
+def test_legacy_metrics_read_truth_v2(tmp_path: Path) -> None:
+    """旧口径模块（``pdf_region_metrics``）也能读 **v2 结构化真值**。
+
+    v2 的分母 = 正文 + 表格单元格 + 图片区域文字（``flatText``）⇒ 漏掉表格或
+    批注都会掉准确率（不能只算正文）。
+    """
+
+    build = buildRegionCorpus(tmp_path)
+    parsed = {
+        row["sample_id"]: {
+            pageNo: None for pageNo in range(1, int(row["page_count"]) + 1)
+        }
+        for row in build.rows
+    }
+
+    report = buildReport(
+        build.manifestPath,
+        build.manifestPath.parent / "truth.json",
+        parsed,
+    )
+
+    assert report.totalTruthChars > 0, "v2 真值必须进分母"
+    assert report.emptyTruthPages == 0, "扫描组的内容记在区域里，不算空真值页"
+
+
 def test_report_flags_silently_dropped_pages(tmp_path: Path) -> None:
     """缺解析结果且无状态 ⇒ 计为静默丢页（禁止静默跳过）。"""
 

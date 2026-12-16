@@ -1,0 +1,27 @@
+== app/tests/integration/test_business_object_api.py
+...........                                                              [100%]
+11 passed in 12.59s
+== app/tests/integration/test_business_object_registry.py
+......                                                                   [100%]
+6 passed in 5.85s
+== app/tests/integration/test_business_object_entity_type_fk.py
+.....                                                                    [100%]
+5 passed in 6.48s
+== app/tests/integration/test_business_object_migration.py
+.                                                                        [100%]
+1 passed in 2.27s
+== app/tests/integration/test_ont_02_acceptance.py
+..........................                                               [100%]
+26 passed in 26.99s
+== app/tests/unit/test_p0_01_object_scope_fixtures.py
+...                                                                      [100%]
+3 passed in 2.63s
+== app/tests/unit/test_p0_01_access_matrix.py
+........                                                                 [100%]
+8 passed in 5.29s
+== app/tests/unit/test_business_object_service.py
+.....                                                                    [100%]
+5 passed in 3.68s
+== app/tests/unit/test_object_workbench_service.py
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+18 passed, 14 warnings in 10.34s

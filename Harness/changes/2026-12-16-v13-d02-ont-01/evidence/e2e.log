@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 e2e/v13-d02-directory-scope.spec.ts:193:3 › D02 · ONT-01 三角色业务对象目录截图 › admin / analyst / readonly 目录可见范围 (1.7s)
+
+  1 passed (2.0s)

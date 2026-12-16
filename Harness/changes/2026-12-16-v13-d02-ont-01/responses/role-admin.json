@@ -1,0 +1,124 @@
+{
+  "directAccess": {
+    "NCR": {
+      "body": {
+        "attachedDomainIds": [],
+        "code": "NCR",
+        "description": null,
+        "graphLabel": null,
+        "headerClassId": null,
+        "name": "质量异常",
+        "primaryDomainId": "QUALITY"
+      },
+      "status": 200
+    },
+    "PO": {
+      "body": {
+        "attachedDomainIds": [],
+        "code": "PO",
+        "description": null,
+        "graphLabel": "PurchaseOrder",
+        "headerClassId": 3,
+        "name": "采购订单",
+        "primaryDomainId": "PROCUREMENT"
+      },
+      "status": 200
+    },
+    "SUPPLIER": {
+      "body": {
+        "attachedDomainIds": [
+          "QUALITY"
+        ],
+        "code": "SUPPLIER",
+        "description": null,
+        "graphLabel": "Supplier",
+        "headerClassId": 1,
+        "name": "供应商",
+        "primaryDomainId": "PROCUREMENT"
+      },
+      "status": 200
+    }
+  },
+  "identity": {
+    "group": "full",
+    "subjectAlias": "admin"
+  },
+  "list": {
+    "codes": [
+      "GR",
+      "MATERIAL",
+      "NCR",
+      "PO",
+      "PO_LINE",
+      "SUPPLIER"
+    ],
+    "count": 6,
+    "httpStatus": 200,
+    "rows": [
+      {
+        "attachedDomainIds": [],
+        "code": "GR",
+        "description": null,
+        "graphLabel": "Receipt",
+        "headerClassId": 4,
+        "name": "到货",
+        "primaryDomainId": "PROCUREMENT"
+      },
+      {
+        "attachedDomainIds": [],
+        "code": "MATERIAL",
+        "description": null,
+        "graphLabel": "ItemMaster",
+        "headerClassId": 2,
+        "name": "物料",
+        "primaryDomainId": "PROCUREMENT"
+      },
+      {
+        "attachedDomainIds": [],
+        "code": "NCR",
+        "description": null,
+        "graphLabel": null,
+        "headerClassId": null,
+        "name": "质量异常",
+        "primaryDomainId": "QUALITY"
+      },
+      {
+        "attachedDomainIds": [],
+        "code": "PO",
+        "description": null,
+        "graphLabel": "PurchaseOrder",
+        "headerClassId": 3,
+        "name": "采购订单",
+        "primaryDomainId": "PROCUREMENT"
+      },
+      {
+        "attachedDomainIds": [],
+        "code": "PO_LINE",
+        "description": null,
+        "graphLabel": "PurchaseOrderLine",
+        "headerClassId": 6,
+        "name": "采购订单明细",
+        "primaryDomainId": "PROCUREMENT"
+      },
+      {
+        "attachedDomainIds": [
+          "QUALITY"
+        ],
+        "code": "SUPPLIER",
+        "description": null,
+        "graphLabel": "Supplier",
+        "headerClassId": 1,
+        "name": "供应商",
+        "primaryDomainId": "PROCUREMENT"
+      }
+    ],
+    "searchSupplierCodes": [
+      "SUPPLIER"
+    ]
+  },
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/business-objects"
+  },
+  "role": "admin"
+}

@@ -11,6 +11,7 @@ import {
   Segmented,
   Select,
   Space,
+  Spin,
   Table,
   Tag,
   Tooltip,
@@ -28,6 +29,7 @@ import {
 import {
   createBusinessObject,
   deleteBusinessObject,
+  getBusinessObject,
   listBusinessObjects,
   updateBusinessObject,
 } from "../api/businessObject";
@@ -35,6 +37,7 @@ import { listDataDomains } from "../api/dataDomain";
 import type { DataDomain } from "../types/dataDomain";
 import { listClasses } from "../api/ontology";
 import type { OntologyClass } from "../types/ontology";
+import { useAuthStore } from "../stores/authStore";
 import BusinessObjectCardGrid from "./business-object/BusinessObjectCardGrid";
 import ObjectWorkbenchPage from "./object-workbench/ObjectWorkbenchPage";
 
@@ -53,10 +56,20 @@ export default function BusinessObjectPage() {
   const [form] = Form.useForm();
   const [searchParams, setSearchParams] = useSearchParams();
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [detailDenied, setDetailDenied] = useState(false);
+  const [detailChecked, setDetailChecked] = useState(false);
   const { code: detailCode } = useParams();
+  // D02：身份（用户 / 登录态）变化 ⇒ 旧数据立即作废并重新拉取；
+  // 迟到的旧响应由 loadSeqRef 丢弃，避免覆盖当前用户视图（X02/C06）。
+  const authToken = useAuthStore((state) => state.token);
+  const authUserId = useAuthStore((state) => state.user?.id ?? null);
+  const authUsername = useAuthStore((state) => state.user?.username ?? null);
+  const identityKey = `${authToken ?? ""}:${authUserId ?? ""}:${authUsername ?? ""}`;
+  const prevIdentityRef = useRef(identityKey);
   const navigate = useNavigate();
   const location = useLocation();
   const restoredRef = useRef(false);
+  const loadedRef = useRef(false);
   // 仓库通用分页模板（守卫：禁止硬编码 pagination）——page 仍以 URL 为准。
   const { pagination: templatePagination, setPage } = useTablePagination();
 
@@ -156,6 +169,7 @@ export default function BusinessObjectPage() {
     try {
       const data = await listBusinessObjects();
       if (seq !== loadSeqRef.current) return;
+      loadedRef.current = true;
       setRows(data);
     } catch (error: unknown) {
       if (seq !== loadSeqRef.current) return;
@@ -175,12 +189,55 @@ export default function BusinessObjectPage() {
   };
 
   useEffect(() => {
+    const isIdentityChange = prevIdentityRef.current !== identityKey;
+    prevIdentityRef.current = identityKey;
+    if (isIdentityChange) {
+      // 旧身份的返回定位 / 焦点不跨身份复用
+      try {
+        sessionStorage.removeItem("ont01:focusCode");
+      } catch {
+        // sessionStorage 不可用时忽略
+      }
+    }
+    // 先让在途旧请求失效，再清空旧数据并重拉（换人期间不残留上一身份对象）
+    loadSeqRef.current += 1;
+    setRows([]);
+    setLoadError(null);
+    setLoading(false);
+    restoredRef.current = false;
+    loadedRef.current = false;
     void load();
     void loadClasses();
     void listDataDomains(true)
       .then(setDomains)
       .catch(() => setDomains([]));
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [identityKey]);
+
+  // D02：业务对象详情直达先过服务端目录范围校验（GET /business-objects/{code}）。
+  // 未授权 ⇒ 只显示通用拒绝文案，不渲染工作台的名称/字段/关联导航。
+  useEffect(() => {
+    if (!detailCode) {
+      setDetailDenied(false);
+      setDetailChecked(false);
+      return;
+    }
+    let cancelled = false;
+    setDetailDenied(false);
+    setDetailChecked(false);
+    getBusinessObject(detailCode)
+      .then(() => {
+        if (!cancelled) setDetailChecked(true);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setDetailDenied(true);
+        setDetailChecked(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [detailCode, identityKey]);
 
   // URL → 输入框同步（浏览器前进/后退）
   useEffect(() => {
@@ -256,7 +313,7 @@ export default function BusinessObjectPage() {
   };
 
   useEffect(() => {
-    if (detailCode || loading || restoredRef.current) return;
+    if (detailCode || loading || !loadedRef.current || restoredRef.current) return;
     restoredRef.current = true;
     try {
       const saved = sessionStorage.getItem(scrollKey);
@@ -276,6 +333,30 @@ export default function BusinessObjectPage() {
   }, [rows, loading, detailCode]);
 
   if (detailCode) {
+    if (detailDenied) {
+      return (
+        <div style={{ padding: 24 }}>
+          <Alert
+            type="error"
+            showIcon
+            message="无法访问该业务对象"
+            description="无权访问该对象，或对象不存在。"
+            action={
+              <Button size="small" onClick={() => navigate(-1)}>
+                返回列表
+              </Button>
+            }
+          />
+        </div>
+      );
+    }
+    if (!detailChecked) {
+      return (
+        <div style={{ padding: 24 }}>
+          <Spin />
+        </div>
+      );
+    }
     // ONT-02：详情路由改为**对象工作台**（页头 / 分组导航 / 字段侧栏 / 建模向导）。
     // 旧目录入口（列表 + 卡片 + 维护弹窗）保持不变。
     return (
@@ -298,6 +379,8 @@ export default function BusinessObjectPage() {
   // 进入详情：列表视图的 code 链接与卡片视图的卡片主体共用同一入口（语义一致）
   const openDetail = (code: string) => {
     rememberViewState(code);
+    // 返回列表时允许再次恢复滚动 / 焦点
+    restoredRef.current = false;
     navigate(`/business-objects/${encodeURIComponent(code)}`);
   };
 
@@ -432,7 +515,9 @@ export default function BusinessObjectPage() {
           onChange={(value) => setParam({ status: String(value), page: "1" })}
           style={{ width: 140 }}
         />
-        <span data-testid="ont01-total">共 {filteredRows.length} 个</span>
+        {!loadError && !loading ? (
+          <span data-testid="ont01-total">共 {filteredRows.length} 个</span>
+        ) : null}
       </Space>
       {loadError ? (
         <Alert

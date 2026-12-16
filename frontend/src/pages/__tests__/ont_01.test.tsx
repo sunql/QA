@@ -14,6 +14,7 @@ import { i18n } from "../../i18n";
 
 const api = vi.hoisted(() => ({
   listBusinessObjects: vi.fn(),
+  getBusinessObject: vi.fn(),
   createBusinessObject: vi.fn().mockResolvedValue({}),
   updateBusinessObject: vi.fn().mockResolvedValue({}),
   deleteBusinessObject: vi.fn(),
@@ -133,6 +134,8 @@ describe("ONT-01 目录交互（T03/T04）", () => {
   beforeEach(() => {
     api.listBusinessObjects.mockReset();
     api.listBusinessObjects.mockResolvedValue(ROWS);
+    api.getBusinessObject.mockReset();
+    api.getBusinessObject.mockResolvedValue(ROWS[0]);
   });
 
   it("renders all six objects sorted by code", async () => {
@@ -233,5 +236,237 @@ describe("ONT-01 目录交互（T03/T04）", () => {
       expect(screen.getByTestId("loc").textContent).toContain("domain=QUALITY");
     });
     await waitFor(() => expect(listCodes()).toEqual(["NCR", "SUPPLIER"]));
+  });
+});
+
+// ---------------------------------------------------------------------------
+// D02 · ONT-01 业务对象目录授权（V1.3）
+// ---------------------------------------------------------------------------
+
+import { afterEach } from "vitest";
+import { act } from "@testing-library/react";
+import { useAuthStore } from "../../stores/authStore";
+import type { AuthMeRead } from "../../types/auth";
+
+const authUser = (
+  username: string,
+  roles: string[] = ["user"],
+): AuthMeRead => ({
+  id: username.length,
+  username,
+  displayName: username,
+  email: null,
+  enabled: true,
+  mustChangePassword: false,
+  roles,
+  organizations: [],
+  tenantId: "default",
+  lastLoginAt: null,
+});
+
+const setIdentity = (username: string | null, roles: string[] = ["user"]) => {
+  if (username === null) {
+    useAuthStore.setState({ token: null, user: null, mustChangePassword: false });
+    return;
+  }
+  useAuthStore.setState({
+    token: `token-${username}`,
+    user: authUser(username, roles),
+    mustChangePassword: false,
+  });
+};
+
+const longRows = (count: number) =>
+  Array.from({ length: count }, (_, i) =>
+    row(`D02O${String(i + 1).padStart(2, "0")}`, `对象${i + 1}`, 100 + i, "PROCUREMENT"),
+  );
+
+describe("D02 目录授权（V13-01 / C02 / C05 / C06 / X02 / C08）", () => {
+  beforeEach(() => {
+    setIdentity(null);
+    sessionStorage.clear();
+    api.listBusinessObjects.mockReset();
+    api.listBusinessObjects.mockResolvedValue(ROWS);
+    api.getBusinessObject.mockReset();
+    api.getBusinessObject.mockResolvedValue(ROWS[0]);
+  });
+  afterEach(() => {
+    setIdentity(null);
+    sessionStorage.clear();
+  });
+
+  it("C02 仅授权订单/明细时目录 2，搜索与卡片联想均无供应商", async () => {
+    api.listBusinessObjects.mockResolvedValue(
+      ROWS.filter((r) => ["PO", "PO_LINE"].includes(r.code)),
+    );
+    renderRoute();
+    await waitFor(() => expect(listCodes()).toEqual(["PO", "PO_LINE"]));
+    expect(screen.getByText(/共 2 个/)).toBeInTheDocument();
+    expect(screen.queryByText("供应商")).toBeNull();
+
+    const search = screen.getByPlaceholderText(/搜索业务对象/);
+    fireEvent.change(search, { target: { value: "供应商" } });
+    await waitFor(
+      () => expect(screen.getByTestId("loc").textContent).toContain("q="),
+      { timeout: 2000 },
+    );
+    expect(listCodes()).toEqual([]);
+    expect(screen.queryByText("SUPPLIER")).toBeNull();
+    expect(screen.queryByText("供应商")).toBeNull();
+    expect(screen.getByText(/共 0 个/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("卡片"));
+    await waitFor(() => expect(cardCodes()).toEqual([]));
+    expect(document.body.textContent).not.toContain("供应商");
+  });
+
+  it("V13-01 6/2/0 三组在列表、卡片和计数一致，换身份后旧对象不残留", async () => {
+    const analyst = ROWS.filter((r) => ["PO", "PO_LINE"].includes(r.code));
+    api.listBusinessObjects.mockImplementation(async () => {
+      const u = useAuthStore.getState().user?.username;
+      if (u === "d02-analyst") return analyst;
+      if (u === "d02-readonly") return [];
+      return ROWS;
+    });
+    setIdentity("d02-admin", ["admin"]);
+    renderRoute();
+    await waitFor(() => expect(listCodes()).toHaveLength(6));
+    expect(screen.getByText(/共 6 个/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("卡片"));
+    await waitFor(() => expect(cardCodes()).toHaveLength(6));
+
+    await act(async () => {
+      setIdentity("d02-analyst");
+    });
+    await waitFor(() => expect(cardCodes()).toEqual(["PO", "PO_LINE"]));
+    expect(screen.getByText(/共 2 个/)).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain("SUPPLIER");
+
+    await act(async () => {
+      setIdentity("d02-readonly");
+    });
+    await waitFor(() => expect(cardCodes()).toHaveLength(0));
+    expect(screen.getByText(/共 0 个/)).toBeInTheDocument();
+    expect(screen.getByText("暂无匹配对象")).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain("采购订单");
+  });
+
+  it("X02/C06 切换身份时首请求迟到，旧响应不能覆盖当前用户视图", async () => {
+    let resolveFirst: ((rows: typeof ROWS) => void) | undefined;
+    const first = new Promise<typeof ROWS>((resolve) => {
+      resolveFirst = resolve;
+    });
+    const analyst = ROWS.filter((r) => ["PO", "PO_LINE"].includes(r.code));
+    let call = 0;
+    api.listBusinessObjects.mockImplementation(() => {
+      call += 1;
+      if (call === 1) return first;
+      return Promise.resolve(analyst);
+    });
+    setIdentity("d02-admin", ["admin"]);
+    renderRoute();
+    await waitFor(() => expect(listCodes()).toEqual([]));
+
+    await act(async () => {
+      setIdentity("d02-analyst");
+    });
+    await waitFor(() => expect(listCodes()).toEqual(["PO", "PO_LINE"]));
+
+    await act(async () => {
+      resolveFirst?.(ROWS);
+      await Promise.resolve();
+    });
+    // 旧响应迟到 ⇒ 仍是当前用户的 2 个对象
+    expect(listCodes()).toEqual(["PO", "PO_LINE"]);
+    expect(document.body.textContent).not.toContain("SUPPLIER");
+  });
+
+  it("C08 摘要超时后不显示假零、不重建整页；重试后恢复", async () => {
+    api.listBusinessObjects.mockRejectedValueOnce(
+      new Error("timeout of 30000ms exceeded"),
+    );
+    const { listClasses } = await import("../../api/ontology");
+    const { listDataDomains } = await import("../../api/dataDomain");
+    vi.mocked(listClasses).mockClear();
+    vi.mocked(listDataDomains).mockClear();
+
+    renderRoute();
+    await waitFor(() =>
+      expect(screen.getByText(/加载业务对象失败/)).toBeInTheDocument(),
+    );
+    // 失败/超时不得显示「共 0 个」假零，也不得显示空态
+    expect(screen.queryByText(/共 0 个/)).toBeNull();
+    expect(screen.queryByText("暂无匹配对象")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /重\s*试/ }));
+    await waitFor(() => expect(listCodes()).toHaveLength(6));
+    expect(screen.getByText(/共 6 个/)).toBeInTheDocument();
+    // 重试只重拉摘要（列表），不重拉整页依赖（类/域）
+    expect(api.listBusinessObjects).toHaveBeenCalledTimes(2);
+    expect(listClasses).toHaveBeenCalledTimes(1);
+    expect(listDataDomains).toHaveBeenCalledTimes(1);
+  });
+
+  it("C07 同页 10 / 30 个对象：摘要 HTTP 请求不逐卡递增", async () => {
+    for (const count of [10, 30]) {
+      api.listBusinessObjects.mockReset();
+      api.listBusinessObjects.mockResolvedValue(longRows(count));
+      const view = renderRoute("/business-objects?view=card");
+      // 一次 HTTP 返回整批摘要（总数 10 / 30），卡片当前页默认 20 条
+      await waitFor(() =>
+        expect(screen.getByText(new RegExp(`共 ${count} 个`))).toBeInTheDocument(),
+      );
+      await waitFor(() =>
+        expect(cardCodes()).toHaveLength(Math.min(count, 20)),
+      );
+      expect(api.listBusinessObjects).toHaveBeenCalledTimes(1);
+      view.unmount();
+    }
+  });
+
+  it("V13-01 越权直达详情：页面只显示通用拒绝，不渲染对象名称/字段", async () => {
+    api.getBusinessObject.mockRejectedValue(
+      Object.assign(new Error("无权访问该业务对象"), { status: 403 }),
+    );
+    renderRoute("/business-objects/SUPPLIER");
+    await waitFor(() =>
+      expect(screen.getByText("无法访问该业务对象")).toBeInTheDocument(),
+    );
+    expect(screen.getByText(/无权访问该对象，或对象不存在/)).toBeInTheDocument();
+    expect(screen.queryByText("供应商")).toBeNull();
+    expect(screen.queryByText("PROCUREMENT")).toBeNull();
+    expect(screen.queryByText("Supplier")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /返回列表/ }));
+  });
+
+  it("C05 列表第 2 页进入详情再返回：过滤、页码、焦点和滚动恢复", async () => {
+    const rows = longRows(25);
+    api.listBusinessObjects.mockResolvedValue(rows);
+    const scrollTo = vi.fn();
+    Object.defineProperty(window, "scrollTo", { value: scrollTo, writable: true });
+    Object.defineProperty(window, "scrollY", { value: 180, configurable: true });
+
+    renderRoute("/business-objects?page=2");
+    await waitFor(() => expect(screen.getByText(/共 25 个/)).toBeInTheDocument());
+    await waitFor(() => expect(listCodes()).toEqual(["D02O21", "D02O22", "D02O23", "D02O24", "D02O25"]));
+
+    fireEvent.click(screen.getByTestId("ont01-link-D02O21"));
+    await waitFor(() => {
+      expect(screen.getByTestId("loc").textContent).toContain("/business-objects/D02O21");
+    });
+    expect(await screen.findByText("PROCUREMENT")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /返回列表/ }));
+    await waitFor(() => {
+      expect(screen.getByTestId("loc").textContent).toContain("page=2");
+    });
+    await waitFor(() =>
+      expect(listCodes()).toEqual(["D02O21", "D02O22", "D02O23", "D02O24", "D02O25"]),
+    );
+    await waitFor(() => expect(scrollTo).toHaveBeenCalledWith(0, 180));
+    await waitFor(() =>
+      expect(document.activeElement?.getAttribute("data-ont01-code")).toBe("D02O21"),
+    );
   });
 });

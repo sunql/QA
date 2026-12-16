@@ -1,0 +1,50 @@
+{
+  "directAccess": {
+    "NCR": {
+      "body": {
+        "detail": null,
+        "details": null,
+        "error": "无权访问该业务对象",
+        "success": false
+      },
+      "leakedRestrictedMetadata": false,
+      "status": 403
+    },
+    "PO": {
+      "body": {
+        "detail": null,
+        "details": null,
+        "error": "无权访问该业务对象",
+        "success": false
+      },
+      "leakedRestrictedMetadata": false,
+      "status": 403
+    },
+    "SUPPLIER": {
+      "body": {
+        "detail": null,
+        "details": null,
+        "error": "无权访问该业务对象",
+        "success": false
+      },
+      "leakedRestrictedMetadata": false,
+      "status": 403
+    }
+  },
+  "identity": {
+    "group": "none",
+    "subjectAlias": "readonly"
+  },
+  "list": {
+    "codes": [],
+    "count": 0,
+    "httpStatus": 200,
+    "rows": [],
+    "searchSupplierCodes": []
+  },
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/business-objects"
+  },
+  "role": "readonly"
+}

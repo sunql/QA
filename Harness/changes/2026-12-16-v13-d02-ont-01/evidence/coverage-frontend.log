@@ -1,0 +1,1271 @@
+
+ RUN  v2.1.9 /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend
+      Coverage enabled with v8
+
+stderr | src/tests/BusinessObjectPage.test.tsx > BusinessObjectPage > renders title and new button
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/pages/__tests__/ont_01.test.tsx > ONT-01 目录交互（T03/T04） > renders all six objects sorted by code
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/BusinessObjectPage.test.tsx > BusinessObjectPage > loads and renders business objects
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/pages/__tests__/ont_01.test.tsx > ONT-01 目录交互（T03/T04） > domain nav filters by primary or attached domain
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/BusinessObjectPage.test.tsx > BusinessObjectPage > 打开新建弹窗时加载本体类列表（一次）
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/@rc-component/portal/lib/useScrollLocker.js:27:72
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/pages/__tests__/ont_01.test.tsx > ONT-01 目录交互（T03/T04） > status filter separates bound vs unbound (待完善)
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/BusinessObjectPage.test.tsx > BusinessObjectPage > headerClassId 下拉框含 showSearch，可按 className 与 classAlias 模糊过滤
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/@rc-component/portal/lib/useScrollLocker.js:27:72
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/pages/__tests__/ont_01.test.tsx > ONT-01 目录交互（T03/T04） > debounced search writes q to URL and filters
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/BusinessObjectPage.test.tsx > BusinessObjectPage > 选择 headerClassId 后 graphLabel 自动填充本体类名，且 graphLabel 输入框被禁用
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/@rc-component/portal/lib/useScrollLocker.js:27:72
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/pages/__tests__/ont_01.test.tsx > ONT-01 目录交互（T03/T04） > card and list views render the same ordered code set
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/BusinessObjectPage.test.tsx > BusinessObjectPage > 清空 headerClassId 时 graphLabel 也被清空
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/@rc-component/portal/lib/useScrollLocker.js:27:72
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/pages/__tests__/ont_01.test.tsx > ONT-01 目录交互（T03/T04） > shows empty state when no objects match
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/BusinessObjectPage.test.tsx > BusinessObjectPage > 提交时 payload 携带 headerClassId + 自动派生的 graphLabel
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/@rc-component/portal/lib/useScrollLocker.js:27:72
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/pages/__tests__/ont_01.test.tsx > ONT-01 目录交互（T03/T04） > shows error alert and retries successfully
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/pages/__tests__/ont_01.test.tsx > ONT-01 目录交互（T03/T04） > detail link encodes code and back returns to the same filtered list
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/BusinessObjectPage.test.tsx > BusinessObjectPage > 新建时 code 字段必须是自由输入（不是已有 code 的下拉），且格式非法时阻止提交
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/@rc-component/portal/lib/useScrollLocker.js:27:72
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/pages/__tests__/ont_01.test.tsx > ONT-01 目录交互（T03/T04） > detail link encodes code and back returns to the same filtered list
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/pages/__tests__/ont_01.test.tsx > ONT-01 目录交互（T03/T04） > detail link encodes code and back returns to the same filtered list
+Error: AggregateError
+    at Object.dispatchError (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/living/xhr/xhr-utils.js:63:19)
+    at Request.<anonymous> (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/living/xhr/XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:526:24)
+    at ClientRequest.<anonymous> (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/living/helpers/http-request.js:127:14)
+    at ClientRequest.emit (node:events:514:20)
+    at emitErrorEvent (node:_http_client:114:11)
+    at Socket.socketErrorListener (node:_http_client:768:5)
+    at Socket.emit (node:events:514:20)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.scrollTo
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:962:7
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/pages/BusinessObjectPage.tsx:320:25
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24917:7)
+    at commitPassiveMountEffects (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24905:3)
+    at flushPassiveEffectsImpl (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:27078:3)
+    at flushPassiveEffects (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:27023:14) undefined
+
+stderr | src/pages/__tests__/ont_01.test.tsx > D02 目录授权（V13-01 / C02 / C05 / C06 / X02 / C08） > C02 仅授权订单/明细时目录 2，搜索与卡片联想均无供应商
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/BusinessObjectPage.test.tsx > BusinessObjectPage > 编辑模式 code 字段被禁用
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/BusinessObjectPage.test.tsx > BusinessObjectPage > 编辑模式 code 字段被禁用
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/@rc-component/portal/lib/useScrollLocker.js:27:72
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/pages/__tests__/ont_01.test.tsx > D02 目录授权（V13-01 / C02 / C05 / C06 / X02 / C08） > V13-01 6/2/0 三组在列表、卡片和计数一致，换身份后旧对象不残留
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/BusinessObjectPage.test.tsx > 业务对象卡片视图 > 卡片提供编辑入口：点击后打开编辑弹窗并回填 code（禁用）
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/@rc-component/portal/lib/useScrollLocker.js:27:72
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/pages/__tests__/ont_01.test.tsx > D02 目录授权（V13-01 / C02 / C05 / C06 / X02 / C08） > V13-01 6/2/0 三组在列表、卡片和计数一致，换身份后旧对象不残留
+Warning: An update to BusinessObjectPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at BusinessObjectPage (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/pages/BusinessObjectPage.tsx:29:39)
+    at RenderedRoute (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:535:7)
+    at Routes (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1269:7)
+    at I18nextProvider (file:///Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-i18next/dist/es/I18nextProvider.js:4:3)
+    at LocaleProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/locale/index.js:24:5)
+    at MotionWrapper (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/MotionWrapper.js:17:30)
+    at ProviderChildren (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:142:5)
+    at ConfigProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:444:25)
+    at Router (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
+    at MemoryRouter (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+Warning: An update to BusinessObjectPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at BusinessObjectPage (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/pages/BusinessObjectPage.tsx:29:39)
+    at RenderedRoute (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:535:7)
+    at Routes (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1269:7)
+    at I18nextProvider (file:///Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-i18next/dist/es/I18nextProvider.js:4:3)
+    at LocaleProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/locale/index.js:24:5)
+    at MotionWrapper (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/MotionWrapper.js:17:30)
+    at ProviderChildren (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:142:5)
+    at ConfigProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:444:25)
+    at Router (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
+    at MemoryRouter (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+Warning: An update to BusinessObjectPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at BusinessObjectPage (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/pages/BusinessObjectPage.tsx:29:39)
+    at RenderedRoute (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:535:7)
+    at Routes (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1269:7)
+    at I18nextProvider (file:///Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-i18next/dist/es/I18nextProvider.js:4:3)
+    at LocaleProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/locale/index.js:24:5)
+    at MotionWrapper (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/MotionWrapper.js:17:30)
+    at ProviderChildren (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:142:5)
+    at ConfigProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:444:25)
+    at Router (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
+    at MemoryRouter (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+Warning: An update to Portal inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/@rc-component/portal/lib/Portal.js:35:20
+    at DialogWrap (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-dialog/lib/DialogWrap.js:27:23)
+    at NoFormStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/form/context.js:32:3)
+    at NoCompactStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/space/Compact.js:52:5)
+    at ContextIsolator (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/_util/ContextIsolator.js:14:5)
+    at Modal (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/modal/Modal.js:55:18)
+    at div
+    at BusinessObjectPage (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/pages/BusinessObjectPage.tsx:29:39)
+    at RenderedRoute (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:535:7)
+    at Routes (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1269:7)
+    at I18nextProvider (file:///Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-i18next/dist/es/I18nextProvider.js:4:3)
+    at LocaleProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/locale/index.js:24:5)
+    at MotionWrapper (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/MotionWrapper.js:17:30)
+    at ProviderChildren (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:142:5)
+    at ConfigProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:444:25)
+    at Router (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
+    at MemoryRouter (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+Warning: An update to Portal inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/@rc-component/portal/lib/Portal.js:35:20
+    at DialogWrap (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-dialog/lib/DialogWrap.js:27:23)
+    at NoFormStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/form/context.js:32:3)
+    at NoCompactStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/space/Compact.js:52:5)
+    at ContextIsolator (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/_util/ContextIsolator.js:14:5)
+    at Modal (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/modal/Modal.js:55:18)
+    at ObjectModelingWizard (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/pages/object-workbench/ObjectModelingWizard.tsx:19:3)
+    at div
+    at BusinessObjectPage (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/pages/BusinessObjectPage.tsx:29:39)
+    at RenderedRoute (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:535:7)
+    at Routes (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1269:7)
+    at I18nextProvider (file:///Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-i18next/dist/es/I18nextProvider.js:4:3)
+    at LocaleProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/locale/index.js:24:5)
+    at MotionWrapper (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/MotionWrapper.js:17:30)
+    at ProviderChildren (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:142:5)
+    at ConfigProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:444:25)
+    at Router (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
+    at MemoryRouter (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+Warning: An update to BusinessObjectPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at BusinessObjectPage (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/pages/BusinessObjectPage.tsx:29:39)
+    at RenderedRoute (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:535:7)
+    at Routes (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1269:7)
+    at I18nextProvider (file:///Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-i18next/dist/es/I18nextProvider.js:4:3)
+    at LocaleProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/locale/index.js:24:5)
+    at MotionWrapper (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/MotionWrapper.js:17:30)
+    at ProviderChildren (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:142:5)
+    at ConfigProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:444:25)
+    at Router (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
+    at MemoryRouter (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+Warning: An update to BusinessObjectPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at BusinessObjectPage (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/pages/BusinessObjectPage.tsx:29:39)
+    at RenderedRoute (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:535:7)
+    at Routes (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1269:7)
+    at I18nextProvider (file:///Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-i18next/dist/es/I18nextProvider.js:4:3)
+    at LocaleProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/locale/index.js:24:5)
+    at MotionWrapper (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/MotionWrapper.js:17:30)
+    at ProviderChildren (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:142:5)
+    at ConfigProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:444:25)
+    at Router (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
+    at MemoryRouter (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+Warning: An update to BusinessObjectPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at BusinessObjectPage (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/pages/BusinessObjectPage.tsx:29:39)
+    at RenderedRoute (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:535:7)
+    at Routes (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1269:7)
+    at I18nextProvider (file:///Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-i18next/dist/es/I18nextProvider.js:4:3)
+    at LocaleProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/locale/index.js:24:5)
+    at MotionWrapper (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/MotionWrapper.js:17:30)
+    at ProviderChildren (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:142:5)
+    at ConfigProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:444:25)
+    at Router (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
+    at MemoryRouter (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+Warning: An update to BusinessObjectPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at BusinessObjectPage (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/pages/BusinessObjectPage.tsx:29:39)
+    at RenderedRoute (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:535:7)
+    at Routes (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1269:7)
+    at I18nextProvider (file:///Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-i18next/dist/es/I18nextProvider.js:4:3)
+    at LocaleProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/locale/index.js:24:5)
+    at MotionWrapper (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/MotionWrapper.js:17:30)
+    at ProviderChildren (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:142:5)
+    at ConfigProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:444:25)
+    at Router (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
+    at MemoryRouter (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+Warning: An update to BusinessObjectPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at BusinessObjectPage (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/pages/BusinessObjectPage.tsx:29:39)
+    at RenderedRoute (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:535:7)
+    at Routes (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1269:7)
+    at I18nextProvider (file:///Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-i18next/dist/es/I18nextProvider.js:4:3)
+    at LocaleProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/locale/index.js:24:5)
+    at MotionWrapper (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/MotionWrapper.js:17:30)
+    at ProviderChildren (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:142:5)
+    at ConfigProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:444:25)
+    at Router (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
+    at MemoryRouter (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+Warning: An update to BusinessObjectPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at BusinessObjectPage (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/pages/BusinessObjectPage.tsx:29:39)
+    at RenderedRoute (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:535:7)
+    at Routes (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1269:7)
+    at I18nextProvider (file:///Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-i18next/dist/es/I18nextProvider.js:4:3)
+    at LocaleProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/locale/index.js:24:5)
+    at MotionWrapper (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/MotionWrapper.js:17:30)
+    at ProviderChildren (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:142:5)
+    at ConfigProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:444:25)
+    at Router (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
+    at MemoryRouter (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+Warning: An update to BusinessObjectPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at BusinessObjectPage (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/pages/BusinessObjectPage.tsx:29:39)
+    at RenderedRoute (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:535:7)
+    at Routes (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1269:7)
+    at I18nextProvider (file:///Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-i18next/dist/es/I18nextProvider.js:4:3)
+    at LocaleProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/locale/index.js:24:5)
+    at MotionWrapper (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/MotionWrapper.js:17:30)
+    at ProviderChildren (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:142:5)
+    at ConfigProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:444:25)
+    at Router (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
+    at MemoryRouter (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+Warning: An update to BusinessObjectPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at BusinessObjectPage (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/pages/BusinessObjectPage.tsx:29:39)
+    at RenderedRoute (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:535:7)
+    at Routes (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1269:7)
+    at I18nextProvider (file:///Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-i18next/dist/es/I18nextProvider.js:4:3)
+    at LocaleProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/locale/index.js:24:5)
+    at MotionWrapper (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/MotionWrapper.js:17:30)
+    at ProviderChildren (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:142:5)
+    at ConfigProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:444:25)
+    at Router (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
+    at MemoryRouter (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+Warning: An update to BusinessObjectPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at BusinessObjectPage (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/pages/BusinessObjectPage.tsx:29:39)
+    at RenderedRoute (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:535:7)
+    at Routes (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1269:7)
+    at I18nextProvider (file:///Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-i18next/dist/es/I18nextProvider.js:4:3)
+    at LocaleProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/locale/index.js:24:5)
+    at MotionWrapper (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/MotionWrapper.js:17:30)
+    at ProviderChildren (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:142:5)
+    at ConfigProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:444:25)
+    at Router (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
+    at MemoryRouter (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+Warning: An update to BusinessObjectPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at BusinessObjectPage (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/pages/BusinessObjectPage.tsx:29:39)
+    at RenderedRoute (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:535:7)
+    at Routes (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1269:7)
+    at I18nextProvider (file:///Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-i18next/dist/es/I18nextProvider.js:4:3)
+    at LocaleProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/locale/index.js:24:5)
+    at MotionWrapper (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/MotionWrapper.js:17:30)
+    at ProviderChildren (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:142:5)
+    at ConfigProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:444:25)
+    at Router (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
+    at MemoryRouter (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+Warning: An update to BusinessObjectPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at BusinessObjectPage (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/pages/BusinessObjectPage.tsx:29:39)
+    at RenderedRoute (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:535:7)
+    at Routes (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1269:7)
+    at I18nextProvider (file:///Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-i18next/dist/es/I18nextProvider.js:4:3)
+    at LocaleProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/locale/index.js:24:5)
+    at MotionWrapper (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/MotionWrapper.js:17:30)
+    at ProviderChildren (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:142:5)
+    at ConfigProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:444:25)
+    at Router (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
+    at MemoryRouter (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+
+stderr | src/pages/__tests__/ont_01.test.tsx > D02 目录授权（V13-01 / C02 / C05 / C06 / X02 / C08） > X02/C06 切换身份时首请求迟到，旧响应不能覆盖当前用户视图
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/BusinessObjectPage.test.tsx > 业务对象卡片视图 > 卡片提供删除入口：二次确认后调用删除
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/pages/__tests__/ont_01.test.tsx > D02 目录授权（V13-01 / C02 / C05 / C06 / X02 / C08） > X02/C06 切换身份时首请求迟到，旧响应不能覆盖当前用户视图
+Warning: An update to BusinessObjectPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at BusinessObjectPage (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/pages/BusinessObjectPage.tsx:29:39)
+    at RenderedRoute (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:535:7)
+    at Routes (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1269:7)
+    at I18nextProvider (file:///Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-i18next/dist/es/I18nextProvider.js:4:3)
+    at LocaleProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/locale/index.js:24:5)
+    at MotionWrapper (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/MotionWrapper.js:17:30)
+    at ProviderChildren (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:142:5)
+    at ConfigProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:444:25)
+    at Router (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
+    at MemoryRouter (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+Warning: An update to BusinessObjectPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at BusinessObjectPage (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/pages/BusinessObjectPage.tsx:29:39)
+    at RenderedRoute (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:535:7)
+    at Routes (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1269:7)
+    at I18nextProvider (file:///Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-i18next/dist/es/I18nextProvider.js:4:3)
+    at LocaleProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/locale/index.js:24:5)
+    at MotionWrapper (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/MotionWrapper.js:17:30)
+    at ProviderChildren (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:142:5)
+    at ConfigProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:444:25)
+    at Router (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
+    at MemoryRouter (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+Warning: An update to BusinessObjectPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at BusinessObjectPage (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/pages/BusinessObjectPage.tsx:29:39)
+    at RenderedRoute (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:535:7)
+    at Routes (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1269:7)
+    at I18nextProvider (file:///Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-i18next/dist/es/I18nextProvider.js:4:3)
+    at LocaleProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/locale/index.js:24:5)
+    at MotionWrapper (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/MotionWrapper.js:17:30)
+    at ProviderChildren (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:142:5)
+    at ConfigProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:444:25)
+    at Router (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
+    at MemoryRouter (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+Warning: An update to BusinessObjectPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at BusinessObjectPage (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/pages/BusinessObjectPage.tsx:29:39)
+    at RenderedRoute (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:535:7)
+    at Routes (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1269:7)
+    at I18nextProvider (file:///Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-i18next/dist/es/I18nextProvider.js:4:3)
+    at LocaleProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/locale/index.js:24:5)
+    at MotionWrapper (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/MotionWrapper.js:17:30)
+    at ProviderChildren (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:142:5)
+    at ConfigProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:444:25)
+    at Router (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
+    at MemoryRouter (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+Warning: An update to BusinessObjectPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at BusinessObjectPage (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/pages/BusinessObjectPage.tsx:29:39)
+    at RenderedRoute (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:535:7)
+    at Routes (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1269:7)
+    at I18nextProvider (file:///Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-i18next/dist/es/I18nextProvider.js:4:3)
+    at LocaleProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/locale/index.js:24:5)
+    at MotionWrapper (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/MotionWrapper.js:17:30)
+    at ProviderChildren (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:142:5)
+    at ConfigProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:444:25)
+    at Router (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
+    at MemoryRouter (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+Warning: An update to BusinessObjectPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at BusinessObjectPage (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/pages/BusinessObjectPage.tsx:29:39)
+    at RenderedRoute (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:535:7)
+    at Routes (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1269:7)
+    at I18nextProvider (file:///Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-i18next/dist/es/I18nextProvider.js:4:3)
+    at LocaleProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/locale/index.js:24:5)
+    at MotionWrapper (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/MotionWrapper.js:17:30)
+    at ProviderChildren (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:142:5)
+    at ConfigProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:444:25)
+    at Router (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
+    at MemoryRouter (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+Warning: An update to BusinessObjectPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at BusinessObjectPage (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/pages/BusinessObjectPage.tsx:29:39)
+    at RenderedRoute (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:535:7)
+    at Routes (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1269:7)
+    at I18nextProvider (file:///Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-i18next/dist/es/I18nextProvider.js:4:3)
+    at LocaleProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/locale/index.js:24:5)
+    at MotionWrapper (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/MotionWrapper.js:17:30)
+    at ProviderChildren (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:142:5)
+    at ConfigProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:444:25)
+    at Router (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
+    at MemoryRouter (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+Warning: An update to BusinessObjectPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at BusinessObjectPage (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/pages/BusinessObjectPage.tsx:29:39)
+    at RenderedRoute (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:535:7)
+    at Routes (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1269:7)
+    at I18nextProvider (file:///Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-i18next/dist/es/I18nextProvider.js:4:3)
+    at LocaleProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/locale/index.js:24:5)
+    at MotionWrapper (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/MotionWrapper.js:17:30)
+    at ProviderChildren (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:142:5)
+    at ConfigProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:444:25)
+    at Router (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
+    at MemoryRouter (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+Warning: An update to BusinessObjectPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at BusinessObjectPage (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/pages/BusinessObjectPage.tsx:29:39)
+    at RenderedRoute (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:535:7)
+    at Routes (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1269:7)
+    at I18nextProvider (file:///Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-i18next/dist/es/I18nextProvider.js:4:3)
+    at LocaleProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/locale/index.js:24:5)
+    at MotionWrapper (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/MotionWrapper.js:17:30)
+    at ProviderChildren (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:142:5)
+    at ConfigProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:444:25)
+    at Router (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
+    at MemoryRouter (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+Warning: An update to BusinessObjectPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at BusinessObjectPage (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/pages/BusinessObjectPage.tsx:29:39)
+    at RenderedRoute (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:535:7)
+    at Routes (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1269:7)
+    at I18nextProvider (file:///Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-i18next/dist/es/I18nextProvider.js:4:3)
+    at LocaleProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/locale/index.js:24:5)
+    at MotionWrapper (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/MotionWrapper.js:17:30)
+    at ProviderChildren (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:142:5)
+    at ConfigProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:444:25)
+    at Router (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
+    at MemoryRouter (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+Warning: An update to BusinessObjectPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at BusinessObjectPage (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/pages/BusinessObjectPage.tsx:29:39)
+    at RenderedRoute (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:535:7)
+    at Routes (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1269:7)
+    at I18nextProvider (file:///Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-i18next/dist/es/I18nextProvider.js:4:3)
+    at LocaleProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/locale/index.js:24:5)
+    at MotionWrapper (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/MotionWrapper.js:17:30)
+    at ProviderChildren (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:142:5)
+    at ConfigProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:444:25)
+    at Router (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
+    at MemoryRouter (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+Warning: An update to BusinessObjectPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at BusinessObjectPage (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/pages/BusinessObjectPage.tsx:29:39)
+    at RenderedRoute (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:535:7)
+    at Routes (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1269:7)
+    at I18nextProvider (file:///Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-i18next/dist/es/I18nextProvider.js:4:3)
+    at LocaleProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/locale/index.js:24:5)
+    at MotionWrapper (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/MotionWrapper.js:17:30)
+    at ProviderChildren (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:142:5)
+    at ConfigProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:444:25)
+    at Router (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
+    at MemoryRouter (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+Warning: An update to BusinessObjectPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at BusinessObjectPage (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/pages/BusinessObjectPage.tsx:29:39)
+    at RenderedRoute (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:535:7)
+    at Routes (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1269:7)
+    at I18nextProvider (file:///Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-i18next/dist/es/I18nextProvider.js:4:3)
+    at LocaleProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/locale/index.js:24:5)
+    at MotionWrapper (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/MotionWrapper.js:17:30)
+    at ProviderChildren (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:142:5)
+    at ConfigProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:444:25)
+    at Router (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
+    at MemoryRouter (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+Warning: An update to BusinessObjectPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at BusinessObjectPage (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/pages/BusinessObjectPage.tsx:29:39)
+    at RenderedRoute (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:535:7)
+    at Routes (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1269:7)
+    at I18nextProvider (file:///Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-i18next/dist/es/I18nextProvider.js:4:3)
+    at LocaleProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/locale/index.js:24:5)
+    at MotionWrapper (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/MotionWrapper.js:17:30)
+    at ProviderChildren (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:142:5)
+    at ConfigProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/antd/lib/config-provider/index.js:444:25)
+    at Router (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
+    at MemoryRouter (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+
+stderr | src/pages/__tests__/ont_01.test.tsx > D02 目录授权（V13-01 / C02 / C05 / C06 / X02 / C08） > C08 摘要超时后不显示假零、不重建整页；重试后恢复
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/BusinessObjectPage.test.tsx > 业务对象卡片视图 > 卡片主体可进入详情页（点击卡片即登记焦点 code 并跳转）
+Error: Not implemented: window.scrollTo
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:962:7
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/pages/BusinessObjectPage.tsx:320:25
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24917:7)
+    at commitPassiveMountEffects (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24905:3)
+    at flushPassiveEffectsImpl (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:27078:3)
+    at flushPassiveEffects (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:27023:14) undefined
+
+stderr | src/tests/BusinessObjectPage.test.tsx > 业务对象卡片视图 > 卡片主体可进入详情页（点击卡片即登记焦点 code 并跳转）
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/BusinessObjectPage.test.tsx > 业务对象卡片视图 > 卡片可键盘聚焦并用 Enter 进入详情
+Error: Not implemented: window.scrollTo
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:962:7
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/pages/BusinessObjectPage.tsx:320:25
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24917:7)
+    at commitPassiveMountEffects (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24905:3)
+    at flushPassiveEffectsImpl (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:27078:3)
+    at flushPassiveEffects (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:27023:14) undefined
+
+stderr | src/tests/BusinessObjectPage.test.tsx > 业务对象卡片视图 > 卡片可键盘聚焦并用 Enter 进入详情
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/BusinessObjectPage.test.tsx > 业务对象卡片视图 > 点编辑按钮不会误触发卡片跳转
+Error: Not implemented: window.scrollTo
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:962:7
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/pages/BusinessObjectPage.tsx:320:25
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24917:7)
+    at commitPassiveMountEffects (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24905:3)
+    at flushPassiveEffectsImpl (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:27078:3)
+    at flushPassiveEffects (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:27023:14) undefined
+
+stderr | src/tests/BusinessObjectPage.test.tsx > 业务对象卡片视图 > 点编辑按钮不会误触发卡片跳转
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/@rc-component/portal/lib/useScrollLocker.js:27:72
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/BusinessObjectPage.test.tsx > 业务对象卡片视图 > 视图切换用 i18n 文案（列表 / 卡片），不硬编码
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/BusinessObjectPage.test.tsx > 业务对象主页的建模向导入口 > 提供「新建对象并建模」按钮并能打开向导
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/pages/__tests__/ont_01.test.tsx > D02 目录授权（V13-01 / C02 / C05 / C06 / X02 / C08） > C05 列表第 2 页进入详情再返回：过滤、页码、焦点和滚动恢复
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/BusinessObjectPage.test.tsx > 业务对象主页的建模向导入口 > 提供「新建对象并建模」按钮并能打开向导
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/@rc-component/portal/lib/useScrollLocker.js:27:72
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/pages/__tests__/ont_01.test.tsx > D02 目录授权（V13-01 / C02 / C05 / C06 / X02 / C08） > C05 列表第 2 页进入详情再返回：过滤、页码、焦点和滚动恢复
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+ ✓ src/tests/BusinessObjectPage.test.tsx (18 tests) 4343ms
+   ✓ BusinessObjectPage > 打开新建弹窗时加载本体类列表（一次） 301ms
+   ✓ BusinessObjectPage > headerClassId 下拉框含 showSearch，可按 className 与 classAlias 模糊过滤 355ms
+   ✓ BusinessObjectPage > 选择 headerClassId 后 graphLabel 自动填充本体类名，且 graphLabel 输入框被禁用 316ms
+   ✓ BusinessObjectPage > 清空 headerClassId 时 graphLabel 也被清空 331ms
+   ✓ BusinessObjectPage > 提交时 payload 携带 headerClassId + 自动派生的 graphLabel 436ms
+   ✓ BusinessObjectPage > 新建时 code 字段必须是自由输入（不是已有 code 的下拉），且格式非法时阻止提交 567ms
+stderr | src/pages/__tests__/ont_01.test.tsx > D02 目录授权（V13-01 / C02 / C05 / C06 / X02 / C08） > C05 列表第 2 页进入详情再返回：过滤、页码、焦点和滚动恢复
+Error: AggregateError
+    at Object.dispatchError (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/living/xhr/xhr-utils.js:63:19)
+    at Request.<anonymous> (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/living/xhr/XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:526:24)
+    at ClientRequest.<anonymous> (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/living/helpers/http-request.js:127:14)
+    at ClientRequest.emit (node:events:514:20)
+    at emitErrorEvent (node:_http_client:114:11)
+    at Socket.socketErrorListener (node:_http_client:768:5)
+    at Socket.emit (node:events:514:20)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+ ✓ src/pages/__tests__/ont_01.test.tsx (16 tests) 4591ms
+   ✓ ONT-01 目录交互（T03/T04） > renders all six objects sorted by code 332ms
+   ✓ ONT-01 目录交互（T03/T04） > domain nav filters by primary or attached domain 332ms
+   ✓ ONT-01 目录交互（T03/T04） > debounced search writes q to URL and filters 460ms
+   ✓ ONT-01 目录交互（T03/T04） > shows empty state when no objects match 465ms
+   ✓ ONT-01 目录交互（T03/T04） > detail link encodes code and back returns to the same filtered list 399ms
+   ✓ D02 目录授权（V13-01 / C02 / C05 / C06 / X02 / C08） > C02 仅授权订单/明细时目录 2，搜索与卡片联想均无供应商 433ms
+   ✓ D02 目录授权（V13-01 / C02 / C05 / C06 / X02 / C08） > C07 同页 10 / 30 个对象：摘要 HTTP 请求不逐卡递增 408ms
+   ✓ D02 目录授权（V13-01 / C02 / C05 / C06 / X02 / C08） > C05 列表第 2 页进入详情再返回：过滤、页码、焦点和滚动恢复 460ms
+
+ Test Files  2 passed (2)
+      Tests  34 passed (34)
+   Start at  00:32:45
+   Duration  6.18s (transform 234ms, setup 248ms, collect 2.05s, tests 8.93s, environment 296ms, prepare 61ms)
+
+ % Coverage report from v8
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |   93.57 |     82.7 |   81.57 |   93.57 |                   
+ ...ObjectPage.tsx |   93.57 |     82.7 |   81.57 |   93.57 | ...09-712,751-753 
+-------------------|---------|----------|---------|---------|-------------------

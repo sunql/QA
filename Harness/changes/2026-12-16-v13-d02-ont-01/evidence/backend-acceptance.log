@@ -1,0 +1,26 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.14, pytest-9.1.1, pluggy-1.6.0 -- /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/backend/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-d02/backend
+configfile: pyproject.toml
+plugins: cov-7.1.0, timeout-2.4.0, asyncio-1.4.0, anyio-4.14.2, langsmith-0.12.4, respx-0.23.1
+timeout: 600.0s
+timeout method: signal
+timeout func_only: False
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 12 items
+
+app/tests/integration/test_ont_01_acceptance.py::TestT01Baseline::test_query_count_for_10_vs_30_objects PASSED [  8%]
+app/tests/integration/test_ont_01_acceptance.py::TestT02Samples::test_six_object_samples_and_scope_expectation PASSED [ 16%]
+app/tests/integration/test_ont_01_acceptance.py::TestT05BatchLoad::test_list_query_count_is_constant_10_vs_30 PASSED [ 25%]
+app/tests/integration/test_ont_01_acceptance.py::TestD02DirectoryScope::test_d02_list_matches_d01_directory_handoff_three_groups PASSED [ 33%]
+app/tests/integration/test_ont_01_acceptance.py::TestD02DirectoryScope::test_d02_list_scope_filtered_before_pagination PASSED [ 41%]
+app/tests/integration/test_ont_01_acceptance.py::TestD02DirectoryScope::test_d02_unauthorized_direct_access_denied_without_metadata PASSED [ 50%]
+app/tests/integration/test_ont_01_acceptance.py::TestD02DirectoryScope::test_d02_maintenance_only_unbound_object PASSED [ 58%]
+app/tests/integration/test_ont_01_acceptance.py::TestD02DirectoryScope::test_d02_revocation_takes_effect_immediately[/api/v1/business-objects/PO-headers0] PASSED [ 66%]
+app/tests/integration/test_ont_01_acceptance.py::TestD02DirectoryScope::test_d02_revocation_takes_effect_immediately[/api/v1/business-objects-headers1] PASSED [ 75%]
+app/tests/integration/test_ont_01_acceptance.py::TestD02DirectoryScope::test_d02_permission_resolution_failure_fails_closed PASSED [ 83%]
+app/tests/integration/test_ont_01_acceptance.py::test_d02_emit_directory_matrix_and_role_responses PASSED [ 91%]
+app/tests/integration/test_ont_01_acceptance.py::test_d02_unresolved_admin_claim_fails_closed PASSED [100%]
+
+============================= 12 passed in 13.26s ==============================

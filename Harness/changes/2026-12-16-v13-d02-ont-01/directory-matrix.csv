@@ -1,0 +1,5 @@
+case,role,identityAlias,filter,expectedCodes,expectedCount,listHttpStatus,listCodes,listCount,diffMissing,diffExtra,searchCodeSupplier,cardUnion,cardDiff,detailChecks,conclusion
+V13-01-admin,admin,admin,all,GR|MATERIAL|NCR|PO|PO_LINE|SUPPLIER,6,200,GR|MATERIAL|NCR|PO|PO_LINE|SUPPLIER,6,,,SUPPLIER,GR|MATERIAL|NCR|PO|PO_LINE|SUPPLIER,,SUPPLIER:200|PO:200|NCR:200,PASS
+V13-01-analyst,analyst,analyst,all,PO|PO_LINE,2,200,PO|PO_LINE,2,,,,PO|PO_LINE,,SUPPLIER:403|PO:200|NCR:403,PASS
+V13-01-readonly,readonly,readonly,all,,0,200,,0,,,,,,SUPPLIER:403|PO:403|NCR:403,PASS
+V13-02-revoked,analyst,analyst,all-after-revoke,,0,200,,0,,,,,,PO:403,PASS

@@ -1,0 +1,74 @@
+{
+  "directAccess": {
+    "NCR": {
+      "body": {
+        "detail": null,
+        "details": null,
+        "error": "无权访问该业务对象",
+        "success": false
+      },
+      "leakedRestrictedMetadata": false,
+      "status": 403
+    },
+    "PO": {
+      "body": {
+        "attachedDomainIds": [],
+        "code": "PO",
+        "description": null,
+        "graphLabel": "PurchaseOrder",
+        "headerClassId": 3,
+        "name": "采购订单",
+        "primaryDomainId": "PROCUREMENT"
+      },
+      "status": 200
+    },
+    "SUPPLIER": {
+      "body": {
+        "detail": null,
+        "details": null,
+        "error": "无权访问该业务对象",
+        "success": false
+      },
+      "leakedRestrictedMetadata": false,
+      "status": 403
+    }
+  },
+  "identity": {
+    "group": "two",
+    "subjectAlias": "analyst"
+  },
+  "list": {
+    "codes": [
+      "PO",
+      "PO_LINE"
+    ],
+    "count": 2,
+    "httpStatus": 200,
+    "rows": [
+      {
+        "attachedDomainIds": [],
+        "code": "PO",
+        "description": null,
+        "graphLabel": "PurchaseOrder",
+        "headerClassId": 3,
+        "name": "采购订单",
+        "primaryDomainId": "PROCUREMENT"
+      },
+      {
+        "attachedDomainIds": [],
+        "code": "PO_LINE",
+        "description": null,
+        "graphLabel": "PurchaseOrderLine",
+        "headerClassId": 6,
+        "name": "采购订单明细",
+        "primaryDomainId": "PROCUREMENT"
+      }
+    ],
+    "searchSupplierCodes": []
+  },
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/business-objects"
+  },
+  "role": "analyst"
+}

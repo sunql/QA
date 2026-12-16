@@ -1,0 +1,19 @@
+== rollback drill @ a55ebcd8: revert frontend entry files to 8234970b (keep backend scope)
+git status after UI revert (staged old UI, backend scope untouched):
+M  frontend/src/pages/BusinessObjectPage.tsx
+M  frontend/src/pages/object-workbench/ObjectWorkbenchListPage.tsx
+?? Harness/changes/2026-12-16-v13-d02-ont-01/
+== backend D02 scope still enforced (kill-switch: no unfiltered list)
+.........                                                                [100%]
+9 passed, 3 deselected in 11.01s
+backend_exit=0
+== old frontend entry baseline on filtered API
+
+ ✓ src/tests/BusinessObjectPage.test.tsx (18 tests) 2120ms
+
+ Test Files  1 passed (1)
+      Tests  18 passed (18)
+   Start at  00:34:41
+   Duration  3.49s (transform 205ms, setup 128ms, collect 957ms, tests 2.12s, environment 128ms, prepare 25ms)
+
+frontend_exit=0

@@ -1,0 +1,18 @@
+{
+  "directAfter": {
+    "body": {
+      "detail": null,
+      "details": null,
+      "error": "无权访问该业务对象",
+      "success": false
+    },
+    "code": "PO",
+    "httpStatus": 403
+  },
+  "event": "grant-revoked",
+  "listAfter": {
+    "codes": [],
+    "httpStatus": 200
+  },
+  "role": "analyst"
+}

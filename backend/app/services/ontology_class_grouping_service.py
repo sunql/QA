@@ -48,7 +48,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.models import OntologyClass
-from app.models.rbac import ADMIN_ROLE_CODE, Organization, User
+from app.models.rbac import Organization, User
+from app.services.acl_service import AclService
 from app.schemas.ontology_class_grouping import (
     GROUP_DIMENSION_OWNER,
     GROUP_DIMENSION_TYPE,
@@ -210,6 +211,9 @@ def groupByOwner(cards: Sequence[OntologyClassCard]) -> list[OntologyClassGroup]
 class OntologyClassGroupingService:
     """本体类卡片视图的分组读模型。"""
 
+    def __init__(self) -> None:
+        self._acl = AclService()
+
     async def listAuthorizedClasses(
         self, session: AsyncSession, *, actor: Any
     ) -> list[OntologyClass]:
@@ -224,14 +228,9 @@ class OntologyClassGroupingService:
             .order_by(OntologyClass.class_name)
         )
         rows = list((await session.execute(stmt)).scalars().all())
-        if ADMIN_ROLE_CODE in (actor.roles or ()):
-            return rows
-        departments = set(actor.departments or ())
-        return [
-            row
-            for row in rows
-            if row.object_owner and row.object_owner.strip() in departments
-        ]
+        # ⚠️ 判定走 **AclService.canAccess**（与写侧、详情直取同一口径）⇒
+        # 「列表 / 卡片 / 按 id 直取」三处不会出现「列表看不到、直取能看」的裂缝
+        return [row for row in rows if self._acl.canAccess(actor, row.object_owner)]
 
     async def buildGrouping(
         self,

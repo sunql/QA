@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   Tabs,
   Modal,
@@ -40,6 +41,24 @@ export default function OntologyPage() {
   // fix-class-tombstone-restore：ClassTab 内部按此开关决定是否列出墓碑类；
   // `classes`（供其他 Tab 作为父类/外键下拉源）保持「仅活类」，不影响其他 Tab。
   const [includeExpired, setIncludeExpired] = useState(false);
+  // 类详情深链（计划 §3.1「标题进入类详情」+ ONT-01「详情直接访问复核」）：
+  // URL 上的 ?classId=<id> ⇒ 打开该类的详情抽屉；关抽屉即移除参数。
+  const [searchParams, setSearchParams] = useSearchParams();
+  const detailClassId = searchParams.get("classId");
+  const setDetailClassId = useCallback(
+    (classId: number | null) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (classId == null) next.delete("classId");
+          else next.set("classId", String(classId));
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [setSearchParams],
+  );
 
   const loadClasses = useCallback(async () => {
     try {
@@ -157,6 +176,9 @@ export default function OntologyPage() {
                 includeExpired={includeExpired}
                 // 列表与卡片可见集合一致（计划 §3.1）：本体管理页按授权范围裁剪
                 authorizedOnly
+                // 类详情深链：?classId=<id> 直达（服务端仍做读侧 ACL 复核）
+                detailClassId={detailClassId ? Number(detailClassId) : null}
+                onDetailChange={setDetailClassId}
               />
             ),
           },

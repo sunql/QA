@@ -24,6 +24,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser, getCurrentUser, getDb, requireAdmin
+from app.services.acl_service import AclService
 from app.schemas.ontology_class_grouping import OntologyClassGroupingRead
 from app.services.ontology_class_grouping_service import OntologyClassGroupingService
 from app.domain.error_messages import (
@@ -68,6 +69,7 @@ router = APIRouter(prefix="/ontology", tags=["ontology"], dependencies=[Depends(
 # 模块级 EmbeddingService：与 chat 模块同构，由 main.shutdownCleanup 统一关闭
 _embeddingService = EmbeddingService()
 _ontologyService = OntologyService(embeddingService=_embeddingService)
+_acl = AclService()
 _batchService = OntologyBatchService()
 
 # CSV 模板表头（关系清单下载/解析共用；列名与 Ontology*Create 契约对齐）
@@ -167,10 +169,22 @@ async def listClassVersions(
 @router.get("/classes/{id}", response_model=OntologyClassRead, status_code=status.HTTP_200_OK)
 async def getClass(
     id: int,
+    user: CurrentUser = Depends(getCurrentUser),
     db: AsyncSession = Depends(getDb),
 ) -> OntologyClassRead:
-    """按 ID 查询本体类。"""
+    """按 ID 查询本体类（**读侧 ACL 复核**：不可见 ⇒ 403）。
+
+    ⚠️ ONT-01「详情直接访问复核」：列表/卡片按 owner ACL 裁剪，但**按 id 直取**
+    若不过滤 ⇒ 「列表里看不到、按 id 就能看到」= 越权读出口。
+    判定与写侧同口径（admin 或 owner ∈ user.departments，见 ``AclService.canAccess``）。
+    """
     entity = await _ontologyService.getClass(db, id)
+    _acl.assertCanAccess(
+        user,
+        entity_owner=entity.object_owner,
+        entity_label="ONTOLOGY_CLASS",
+        entity_code=entity.class_name,
+    )
     return OntologyClassRead.model_validate(entity)
 
 
@@ -238,9 +252,21 @@ async def restoreClass(
 )
 async def listPropertiesByClass(
     classId: int,
+    user: CurrentUser = Depends(getCurrentUser),
     db: AsyncSession = Depends(getDb),
 ) -> list[OntologyPropertyRead]:
-    """列出某本体类的所有属性。"""
+    """列出某本体类的所有属性（**读侧 ACL 复核**：类不可见 ⇒ 403）。
+
+    ⚠️ 与 ``GET /classes/{id}`` 同一条判定：否则「类看不到、但属性能列出」
+    ⇒ 属性名/类型/来源列照样泄露。
+    """
+    entity = await _ontologyService.getClass(db, classId)
+    _acl.assertCanAccess(
+        user,
+        entity_owner=entity.object_owner,
+        entity_label="ONTOLOGY_CLASS",
+        entity_code=entity.class_name,
+    )
     entities = await _ontologyService.listPropertiesByClass(db, classId)
     return [OntologyPropertyRead.model_validate(e) for e in entities]
 

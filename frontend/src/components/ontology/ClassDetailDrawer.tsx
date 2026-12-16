@@ -1,98 +1,141 @@
-/** 本体类**详情抽屉**（V1.2 计划 §3.1「标题进入类详情」）。
+/** 本体类**详情抽屉**（V1.2 计划 §3.1「标题进入类详情」+ ONT-01「详情直接访问复核」）。
  *
  * 为什么是抽屉而不是路由：仓内**没有「类详情」路由**（本体类的详情都在本体管理页
  * 内），新开一条路由会牵出深链、菜单守卫、面包屑与 ACL 入口；抽屉与既有的
  * 「管理本体类」抽屉同款，改动面最小。
  *
- * 内容：类自身字段（编码/别名/源表/对象类型/责任部门/责任人/父类/描述/版本/时间）
- * + **该类的属性清单**（属性 API：\`GET /ontology/classes/{id}/properties\`）。
+ * **深链**：本体管理页把选中类写进 URL（``?classId=<id>``）⇒ 复制链接即可直达
+ * 详情；关抽屉时移除该参数。
+ *
+ * **权限**：类本体与属性清单都走 ``GET /ontology/classes/{id}[/properties]``
+ * ⇒ 服务端按 owner ACL 复核（与列表/卡片同一口径）⇒ 无权查看 ⇒ 抽屉内提示，
+ * 不返回数据（深链直达也拦得住）。
  */
 
 import { useEffect, useState } from "react";
-import { Descriptions, Drawer, Table, Tag, Spin } from "antd";
+import { Alert, Descriptions, Drawer, Table, Tag, Spin } from "antd";
 import { useTranslation } from "react-i18next";
-import { listPropertiesByClass } from "../../api/ontology";
-import type { OntologyProperty } from "../../types/ontology";
+import { getClass, listPropertiesByClass } from "../../api/ontology";
+import type { OntologyClass, OntologyProperty } from "../../types/ontology";
 import type { OntologyClassCard } from "../../types/ontologyClassGrouping";
 
 export interface ClassDetailDrawerProps {
-  /** 卡片数据（含责任部门/责任人/缺项）；null = 关闭 */
-  card: OntologyClassCard | null;
+  /** 详情类 id；null = 关闭 */
+  classId: number | null;
+  /** 卡片数据（可选）：带**解析好的**部门/责任人显示名，避免抽屉里显示编码 */
+  card?: OntologyClassCard | null;
   onClose: () => void;
 }
 
+function _statusOf(err: unknown): number | null {
+  const resp = (err as { response?: { status?: number } } | null)?.response;
+  return resp?.status ?? null;
+}
+
 export default function ClassDetailDrawer({
+  classId,
   card,
   onClose,
 }: ClassDetailDrawerProps): JSX.Element {
   const { t } = useTranslation();
+  const [entity, setEntity] = useState<OntologyClass | null>(null);
   const [properties, setProperties] = useState<OntologyProperty[] | null>(null);
+  const [denied, setDenied] = useState(false);
 
   useEffect(() => {
-    if (!card) {
+    if (classId == null) {
+      setEntity(null);
       setProperties(null);
+      setDenied(false);
       return;
     }
     let cancelled = false;
+    setEntity(null);
     setProperties(null);
-    void listPropertiesByClass(card.id)
-      .then((rows) => {
-        if (!cancelled) setProperties(rows);
-      })
-      .catch(() => {
-        if (!cancelled) setProperties([]);
-      });
+    setDenied(false);
+    void (async () => {
+      try {
+        const [cls, props] = await Promise.all([
+          getClass(classId),
+          listPropertiesByClass(classId),
+        ]);
+        if (cancelled) return;
+        setEntity(cls);
+        setProperties(props);
+      } catch (err) {
+        if (cancelled) return;
+        // 403 ⇒ 读侧 ACL 复核拒绝（深链直达无权类也走这里）
+        setDenied(_statusOf(err) === 403);
+        setProperties([]);
+      }
+    })();
     return () => {
       cancelled = true;
     };
-  }, [card]);
+  }, [classId]);
+
+  const departmentName =
+    card?.responsibleDepartmentName ?? entity?.responsibleDepartment ?? null;
+  const userName = card?.responsibleUserName ?? entity?.responsibleUser ?? null;
 
   return (
     <Drawer
-      open={card != null}
+      open={classId != null}
       onClose={onClose}
       width={720}
-      title={card ? card.className : ""}
+      title={entity?.className ?? card?.className ?? ""}
       data-testid="ontology-class-detail-drawer"
       destroyOnHidden
     >
-      {card ? (
+      {denied ? (
+        <Alert
+          type="error"
+          showIcon
+          message={t("ontologyClassCard.detail.denied")}
+          data-testid="ontology-class-detail-denied"
+        />
+      ) : !entity ? (
+        <Spin />
+      ) : (
         <>
           <Descriptions
             size="small"
             column={1}
             items={[
-              { key: "name", label: t("forms.ontology.classLabels.className"), children: card.className },
+              {
+                key: "name",
+                label: t("forms.ontology.classLabels.className"),
+                children: entity.className,
+              },
               {
                 key: "alias",
                 label: t("forms.ontology.classLabels.classAlias"),
-                children: card.classAlias ?? t("common.dash"),
+                children: entity.classAlias ?? t("common.dash"),
               },
               {
                 key: "sourceTable",
                 label: t("forms.ontology.classLabels.sourceTable"),
-                children: card.sourceTable ?? t("common.dash"),
+                children: entity.sourceTable ?? t("common.dash"),
               },
               {
                 key: "objectType",
                 label: t("forms.ontology.classLabels.objectType"),
-                children: card.objectType ?? t("common.dash"),
+                children: entity.objectType ?? t("common.dash"),
               },
               {
                 key: "department",
                 label: t("ontologyClassCard.field.department"),
-                children:
-                  card.responsibleDepartmentName ?? card.responsibleDepartment ?? t("common.dash"),
+                children: departmentName ?? t("common.dash"),
               },
               {
                 key: "user",
                 label: t("ontologyClassCard.field.user"),
-                children: card.responsibleUserName ?? card.responsibleUser ?? t("common.dash"),
+                children: userName ?? t("common.dash"),
               },
               {
                 key: "description",
                 label: t("forms.ontology.classLabels.description"),
-                children: card.description ?? t("common.dash"),
+                children: entity.description ?? t("common.dash"),
               },
             ]}
           />
@@ -148,7 +191,7 @@ export default function ClassDetailDrawer({
             )}
           </div>
         </>
-      ) : null}
+      )}
     </Drawer>
   );
 }

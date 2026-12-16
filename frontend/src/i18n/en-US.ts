@@ -4658,6 +4658,7 @@ export const enUS = {
     detail: {
       propertiesTitle: "Properties",
       noProperties: "No properties for this class",
+      denied: "Not allowed to view this class (owner department members or admin only)",
       keys: "Keys",
       primaryKey: "PK",
       foreignKey: "FK",

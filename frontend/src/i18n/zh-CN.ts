@@ -4661,6 +4661,7 @@ export const zhCN = {
     detail: {
       propertiesTitle: "属性清单",
       noProperties: "该类暂无属性",
+      denied: "无权查看该类（仅 owner 部门成员或 admin 可查看）",
       keys: "键",
       primaryKey: "主键",
       foreignKey: "外键",

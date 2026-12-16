@@ -22,6 +22,7 @@ vi.mock("../api/ontology", () => ({
   syncMissingGraph: vi.fn(),
   getClassGrouping: vi.fn(),
   listPropertiesByClass: vi.fn(),
+  getClass: vi.fn(),
 }));
 
 vi.mock("../api/organizations", () => ({
@@ -248,6 +249,10 @@ describe("ClassTab —— 列表与卡片的可见集合一致（计划 §3.1）
 
   it("点卡片标题进入类详情（抽屉：类字段 + 属性清单）", async () => {
     const user = userEvent.setup();
+    vi.mocked(api.getClass).mockResolvedValue({
+      ...myClass,
+      className: "采购订单",
+    });
     renderTab({ authorizedOnly: true });
     await waitFor(() => expect(screen.getByText("采购订单")).toBeInTheDocument());
     await user.click(screen.getByText("卡片"));
@@ -258,8 +263,26 @@ describe("ClassTab —— 列表与卡片的可见集合一致（计划 §3.1）
     await waitFor(() =>
       expect(screen.getByTestId("ontology-class-detail-drawer")).toBeInTheDocument(),
     );
-    // 属性清单来自属性 API
+    // 属性清单来自属性 API（服务端做读侧 ACL 复核）
+    expect(api.listPropertiesByClass).toHaveBeenCalledWith(1);
     expect(await screen.findByText("supplier_code")).toBeInTheDocument();
     expect(screen.getByText("主键")).toBeInTheDocument();
+  });
+
+  it("详情无权（403）时抽屉给出提示、不渲染数据", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.getClass).mockRejectedValue({
+      response: { status: 403 },
+    });
+    renderTab({ authorizedOnly: true });
+    await waitFor(() => expect(screen.getByText("采购订单")).toBeInTheDocument());
+    await user.click(screen.getByText("卡片"));
+    await waitFor(() =>
+      expect(screen.getByTestId("ontology-class-card-view")).toBeInTheDocument(),
+    );
+    await user.click(screen.getByTestId("ontology-class-card-open-1"));
+    await waitFor(() =>
+      expect(screen.getByTestId("ontology-class-detail-denied")).toBeInTheDocument(),
+    );
   });
 });

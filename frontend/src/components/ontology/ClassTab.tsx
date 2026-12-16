@@ -110,6 +110,13 @@ export interface ClassTabProps {
   /** ONT-02：对象范围（undefined = 全局模式，保留原语义）。 */
   scopeClassIds?: number[];
   /**
+   * 选中的类 id（详情抽屉）—— 由**页面**持有（本体管理页把它写进 URL ⇒ 深链）。
+   * null/undefined = 关闭。
+   */
+  detailClassId?: number | null;
+  /** 详情选中态变化（页面据此更新 URL 参数） */
+  onDetailChange?: (classId: number | null, card?: OntologyClassCard) => void;
+  /**
    * **列表与卡片可见集合一致**（计划 §3.1）。
    *
    * true ⇒ 列表也按「授权范围」裁剪（与服务端分组端点同一判定：admin 全量；
@@ -127,6 +134,8 @@ export default function ClassTab({
   includeExpired = false,
   scopeClassIds,
   authorizedOnly = false,
+  detailClassId = null,
+  onDetailChange,
 }: ClassTabProps) {
   const { t, locale } = useTranslation();
   // 同步入口仅 admin：后端 4 个同步端点已 requireAdmin，UI 同步隐藏（仅影响可见性，
@@ -157,7 +166,12 @@ export default function ClassTab({
   const [groupingDimension, setGroupingDimension] = useState<ClassGroupingDimension>("type");
   const [onlyPending, setOnlyPending] = useState(false);
   // 类详情抽屉（计划 §3.1「标题进入类详情」）
+  // 类详情抽屉（计划 §3.1「标题进入类详情」）：
+  // - 抽屉**自己**持有打开态（点标题即开，不依赖页面）；
+  // - 页面通过 detailClassId 传入**深链初始值**（?classId=<id>）⇒ 打开对应类；
+  // - 打开/关闭都回调 onDetailChange ⇒ 页面据此同步 URL（可复制/可分享）。
   const [detailCard, setDetailCard] = useState<OntologyClassCard | null>(null);
+  const [localDetailId, setLocalDetailId] = useState<number | null>(null);
   // 责任部门 / 责任人选择项（V1.2 §3.1：存稳定标识，显示名）
   const [departmentOptions, setDepartmentOptions] = useState<{ value: string; label: string }[]>([]);
   const [userOptions, setUserOptions] = useState<{ value: string; label: string }[]>([]);
@@ -383,6 +397,12 @@ export default function ClassTab({
       cancelled = true;
     };
   }, [modalOpen]);
+
+  /** 深链：页面传入 detailClassId（如 ?classId=123）⇒ 打开对应类的详情抽屉。 */
+  useEffect(() => {
+    if (detailClassId == null) return;
+    setLocalDetailId(detailClassId);
+  }, [detailClassId]);
 
   const openCreate = () => {
     setEditing(null);
@@ -738,7 +758,11 @@ export default function ClassTab({
           onMaintain={openMaintain}
           loading={groupingLoading}
           filters={filters}
-          onOpenDetail={setDetailCard}
+          onOpenDetail={(card) => {
+            setDetailCard(card);
+            setLocalDetailId(card.id);
+            onDetailChange?.(card.id, card);
+          }}
         />
       ) : (
         <Table
@@ -752,7 +776,15 @@ export default function ClassTab({
           pagination={pagination}
         />
       )}
-      <ClassDetailDrawer card={detailCard} onClose={() => setDetailCard(null)} />
+      <ClassDetailDrawer
+        classId={localDetailId}
+        card={detailCard}
+        onClose={() => {
+          setLocalDetailId(null);
+          setDetailCard(null);
+          onDetailChange?.(null);
+        }}
+      />
       <Modal
         title={editing ? t("forms.ontology.editClassModalTitle") : t("forms.ontology.addClassModalTitle")}
         open={modalOpen}

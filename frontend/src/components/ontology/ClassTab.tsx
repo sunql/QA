@@ -15,6 +15,7 @@ import {
 } from "antd";
 import {
   ApiOutlined,
+  InfoCircleOutlined,
   PlusOutlined,
   ReloadOutlined,
   SyncOutlined,
@@ -508,18 +509,26 @@ export default function ClassTab({
         // 治理字段：清空（undefined/空串）映射为 null 显式提交，后端落 NULL
         // （若用 undefined 会被 JSON.stringify 丢弃，exclude_unset 视为未修改，清空不生效）
         objectType: values.objectType ?? null,
-        objectOwner: values.objectOwner || null,
+        // 责任部门 / 责任人（V1.2 §3.1）：**必须显式带上**，否则后端收不到
+        // （exclude_unset 视为未修改 ⇒ 卡片一直「待维护」）。
+        // 清空时显式传 null（同 objectType 的口径）⇒ 取消维护能落库。
+        responsibleDepartment: values.responsibleDepartment ?? null,
+        responsibleUser: values.responsibleUser ?? null,
+        // ⚠️ **不再发 objectOwner**：它是 ACL 归属字段，服务端在创建时从
+        // actor 部门派生、DTO 不接受 ⇒ 发了也被忽略（旧表单发它只是幻觉）。
       };
       if (editing) {
         const updatePayload: OntologyClassUpdate = { ...payload };
         await updateClass(editing.id, updatePayload);
-        void message.success(t("toast.versionUpdated"));
       } else {
         await createClass(payload);
-        void message.success(t("toast.created"));
       }
       setModalOpen(false);
       void loadAndRefreshParent();
+      // 卡片视图的分组/缺项标记也必须刷新 ⇒ 否则保存完仍显示「待维护」
+      // ⚠️ 刷新放在 toast **之前**：toast 抛错不能连带跳过刷新（catch 会吞掉）。
+      void loadGrouping(groupingDimension);
+      void message.success(editing ? t("toast.versionUpdated") : t("toast.created"));
     } catch (err) {
       if (err instanceof Error && err.message.includes(t("forms.required"))) return;
       // 其他错误已由拦截器提示
@@ -793,8 +802,25 @@ export default function ClassTab({
               }))}
             />
           </Form.Item>
-          <Form.Item name="objectOwner" label={t("forms.ontology.classLabels.objectOwner")}>
-            <Input placeholder={t("forms.ontology.classPlaceholders.objectOwner")} />
+          {/* ⚠️ 「责任部门/人」= **ACL 归属**（object_owner）：创建时由服务端从
+              操作者部门派生，**不可编辑**（改了也不会生效）。
+              真正的责任部门/责任人在下面两个字段（V1.2 §3.1）⇒ 此处只读展示。 */}
+          <Form.Item
+            name="objectOwner"
+            label={
+              <Space size={4}>
+                <span>{t("forms.ontology.classLabels.objectOwner")}</span>
+                <Tooltip title={t("ontologyClassCard.field.aclOwnerHint")}>
+                  <InfoCircleOutlined style={{ color: "var(--color-text-tertiary, #64748b)" }} />
+                </Tooltip>
+              </Space>
+            }
+          >
+            <Input
+              disabled
+              placeholder={t("forms.ontology.classPlaceholders.objectOwner")}
+              data-testid="ontology-class-form-acl-owner"
+            />
           </Form.Item>
           {/* V1.2 §3.1：责任部门 / 责任人（维护元数据，与上面的 objectOwner
               （ACL 归属）不是一回事）—— 存稳定标识（组织 code / 用户名）。 */}

@@ -4673,6 +4673,7 @@ export const zhCN = {
       department: "责任部门",
       user: "责任人",
       departmentPlaceholder: "选择责任部门（存组织编码）",
+      aclOwnerHint: "ACL 归属：创建时由系统按操作者部门自动派生，不可编辑（与上面的责任部门无关）",
       userPlaceholder: "选择责任人（存用户名）",
     },
   },

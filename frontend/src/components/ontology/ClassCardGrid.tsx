@@ -63,7 +63,7 @@ export default function ClassCardGrid({
   loading = false,
   filters = {},
 }: ClassCardGridProps): JSX.Element {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   // 每组已展开的卡片数（增量分页）
   const [shown, setShown] = useState<Record<string, number>>({});
@@ -105,6 +105,13 @@ export default function ClassCardGrid({
       .map((id) => cardsById.get(id))
       .filter((card): card is OntologyClassCard => card !== undefined);
 
+  /**
+   * 组标题：
+   * - 类型组 ⇒ 用**枚举的中文名**（与表单「对象类型」下拉一致：主数据 Master /
+   *   交易单据 Transaction / …）—— 服务端只给 `key`（枚举值）；
+   * - 部门组 ⇒ 用服务端解析出的部门显示名；
+   * - 「待维护 …」组 ⇒ 固定 i18n 文案。
+   */
   const groupTitle = (group: {
     kind: string;
     key?: string | null;
@@ -114,8 +121,35 @@ export default function ClassCardGrid({
     if (group.kind === "pendingDepartment") return t("ontologyClassCard.group.pendingDepartment");
     if (group.kind === "pendingUser") return t("ontologyClassCard.group.pendingUser");
     if (group.label) return group.label;
-    return group.kind === "type" ? t("ontologyClassCard.group.unnamedType") : group.key ?? "-";
+    if (group.kind === "type" && group.key) {
+      const i18nKey = `enums.objectType.${group.key}`;
+      return i18n.exists(i18nKey) ? t(i18nKey) : group.key;
+    }
+    return group.key ?? t("ontologyClassCard.group.unnamedType");
   };
+
+  /**
+   * 组顺序：**已维护的组在上、缺项的组在下**（用户反馈：正常情况下已维护对象类型的
+   * 应该在上面，缺少的可以放到下面显示）。
+   * - 类型组按枚举固定序（主数据 → 交易单据 → 参考配置 → 事件）；
+   * - 部门组按显示名排；「待维护 …」组一律最后。
+   */
+  const orderedGroups = useMemo(() => {
+    const groups = [...(grouping?.groups ?? [])];
+    const isPending = (kind: string) => kind.startsWith("pending");
+    const typeOrder = ["Master", "Transaction", "Reference", "Event"];
+    return groups.sort((a, b) => {
+      const pendingDiff =
+        (isPending(a.kind) ? 1 : 0) - (isPending(b.kind) ? 1 : 0);
+      if (pendingDiff !== 0) return pendingDiff;
+      if (a.kind === "type" && b.kind === "type") {
+        const ia = typeOrder.indexOf(a.key ?? "");
+        const ib = typeOrder.indexOf(b.key ?? "");
+        return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+      }
+      return (a.label ?? a.key ?? "").localeCompare(b.label ?? b.key ?? "");
+    });
+  }, [grouping]);
 
   const renderCard = (card: OntologyClassCard) => {
     const missing = card.missingFields;
@@ -293,7 +327,7 @@ export default function ClassCardGrid({
       {visibleCards.length === 0 ? (
         <Empty description={t("ontologyClassCard.empty")} />
       ) : (
-        grouping.groups.map(renderGroup)
+        orderedGroups.map(renderGroup)
       )}
     </div>
   );

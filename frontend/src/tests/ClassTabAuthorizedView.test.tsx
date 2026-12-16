@@ -169,4 +169,63 @@ describe("ClassTab —— 列表与卡片的可见集合一致（计划 §3.1）
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByTestId("ontology-class-card-pending-1")).toBeInTheDocument();
   });
+
+  it("保存成功后：卡片不再显示「待维护」（分组被重新拉取）", async () => {
+    const user = userEvent.setup();
+    // 第一次（保存前）：有缺项；第二次（保存后）：已补齐
+    const cleanGrouping: OntologyClassGrouping = {
+      ...grouping,
+      pendingCount: 0,
+      groups: [
+        {
+          kind: "type",
+          key: "Transaction",
+          label: null,
+          count: 1,
+          classIds: [1],
+          subgroups: [],
+        },
+      ],
+      classes: [{ ...grouping.classes[0], missingFields: [] }],
+    };
+    // 保存前返回「有缺项」的分组；保存后（updateClass 已被调用）返回「已补齐」
+    vi.mocked(api.getClassGrouping).mockImplementation(async () =>
+      vi.mocked(api.updateClass).mock.calls.length > 0 ? cleanGrouping : grouping,
+    );
+    vi.mocked(api.updateClass).mockResolvedValue(myClass);
+
+    renderTab({ authorizedOnly: true });
+    await waitFor(() => expect(screen.getByText("采购订单")).toBeInTheDocument());
+    await user.click(screen.getByText("卡片"));
+    await waitFor(() =>
+      expect(screen.getByTestId("ontology-class-card-pending-1")).toBeInTheDocument(),
+    );
+    // 「去维护」→ 填责任部门/责任人 → 保存
+    await user.click(screen.getByTestId("ontology-class-card-maintain-1"));
+    const nameInput = await screen.findByPlaceholderText("如 Customer / Order / Product");
+    await user.clear(nameInput);
+    await user.type(nameInput, "采购订单");
+    const deptSelect = await screen.findByTestId("ontology-class-form-department");
+    await user.click(deptSelect);
+    const okBtn = await screen.findByRole("button", { name: /确\s*定/ });
+    await user.click(okBtn);
+    await waitFor(() => expect(api.updateClass).toHaveBeenCalled());
+    // 载荷必须带上责任部门/责任人（否则后端收不到 ⇒ 卡片一直待维护）
+    const payload = vi.mocked(api.updateClass).mock.calls[0][1] as Record<string, unknown>;
+    expect(payload).toHaveProperty("responsibleDepartment");
+    expect(payload).toHaveProperty("responsibleUser");
+    // 保存后分组重新拉取 ⇒ 「待维护」标记消失
+    await waitFor(() =>
+      expect(screen.queryByTestId("ontology-class-card-pending-1")).toBeNull(),
+    );
+  });
+
+  it("「责任部门/人」= ACL 归属：只读不可编辑（与服务端派生一致）", async () => {
+    const user = userEvent.setup();
+    renderTab({ authorizedOnly: true });
+    await waitFor(() => expect(screen.getByText("采购订单")).toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: /编\s*辑/ }));
+    const aclOwner = await screen.findByTestId("ontology-class-form-acl-owner");
+    expect(aclOwner).toBeDisabled();
+  });
 });

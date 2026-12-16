@@ -4670,6 +4670,7 @@ export const enUS = {
       department: "Responsible department",
       user: "Responsible owner",
       departmentPlaceholder: "Select department (stored as org code)",
+      aclOwnerHint: "ACL owner: derived from the creator's department at creation time; not editable (unrelated to the department field above)",
       userPlaceholder: "Select owner (stored as username)",
     },
   },

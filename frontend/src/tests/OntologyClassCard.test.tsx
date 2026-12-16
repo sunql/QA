@@ -245,4 +245,45 @@ describe("ClassCardGrid — 分组渲染", () => {
     fireEvent.click(more);
     expect(screen.getByTestId("ontology-class-card-112")).toBeInTheDocument();
   });
+
+  it("类型组标题用枚举中文名（与表单「对象类型」下拉一致）", () => {
+    const typedGrouping: OntologyClassGrouping = {
+      ...grouping,
+      groups: [
+        {
+          kind: "type",
+          key: "Master",
+          label: null,
+          count: 1,
+          classIds: [1],
+          subgroups: [],
+        },
+        ...grouping.groups.slice(1),
+      ],
+    };
+    renderGrid({ grouping: typedGrouping });
+    // 服务端只给 key（枚举值）⇒ 前端解析成中文名，不显示「未命名类型」
+    expect(screen.getByText("主数据 Master")).toBeInTheDocument();
+    expect(screen.queryByText("未命名类型")).toBeNull();
+  });
+
+  it("组顺序：已维护的组在上、待维护的组在下", () => {
+    renderGrid();
+    const view = screen.getByTestId("ontology-class-card-view");
+    const typeGroup = screen.getByTestId("ontology-class-group-type:Transaction");
+    const pendingGroup = screen.getByTestId("ontology-class-group-pendingType:");
+    // DOM 顺序：type 组在前，pendingType 组在后
+    expect(
+      view.compareDocumentPosition(typeGroup) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      view.compareDocumentPosition(pendingGroup) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      typeGroup.compareDocumentPosition(pendingGroup) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
 });

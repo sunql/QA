@@ -1,0 +1,6 @@
+item,value
+milvus_database,qa_v13b01
+collection,document_embeddings_v2
+rows_before_cleanup,3
+rows_after_cleanup,0
+guard,app/tests/milvus_isolation.py::guardIsolatedDatabase

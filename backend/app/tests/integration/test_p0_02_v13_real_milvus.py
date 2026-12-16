@@ -356,7 +356,10 @@ async def test_b0101_two_versions_publish_on_real_collection(
             for rank, hit in enumerate(hits, start=1)
         ],
     )
-    assert settings.embeddingDimension == EMBED_DIM, settings.embeddingDimension
+    # ⚠️ CI 不设 EMBEDDING_DIMENSION（默认 None ⇒ 代码侧默认维度 1024，与 _DIM 同）：
+    # 只有**显式配置**时才要求等于 1024；未配置 ⇒ 用默认 1024。
+    configuredDim = settings.embeddingDimension or EMBED_DIM
+    assert configuredDim == EMBED_DIM, settings.embeddingDimension
 
 
 async def test_b0101_real_collection_holds_both_versions(

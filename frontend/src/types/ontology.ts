@@ -24,9 +24,13 @@ export interface OntologyClass {
   description: string | null;
   sourceTable: string | null;
   parentClassId: number | null;
-  /** 治理字段（Phase 3.4）：业务对象类型 / 责任部门或人 */
+  /** 治理字段（Phase 3.4）：业务对象类型 / ACL 归属（创建者部门，非责任部门） */
   objectType: ObjectType | null;
   objectOwner: string | null;
+  /** 责任部门（organizations.code）—— V1.2 §3.1 维护元数据（可选：加字段不破既有夹具） */
+  responsibleDepartment?: string | null;
+  /** 责任人（users.username） */
+  responsibleUser?: string | null;
   createdBy: string | null;
   createdTime: string | null;
   updatedTime: string | null;
@@ -44,7 +48,15 @@ export interface OntologyClassCreate {
   parentClassId?: number;
   /** 治理字段：null 表示显式不设置（后端落 NULL），undefined 表示不提交该字段 */
   objectType?: ObjectType | null;
+  /**
+   * ⚠️ **ACL 归属**（object_owner）：服务端在创建时从操作者部门派生、
+   * DTO **不接受** ⇒ 提交了也会被忽略。前端不再提交它（表单里只读展示）。
+   */
   objectOwner?: string | null;
+  /** 责任部门（organizations.code）—— V1.2 §3.1 维护元数据 */
+  responsibleDepartment?: string | null;
+  /** 责任人（users.username） */
+  responsibleUser?: string | null;
   createdBy?: string;
 }
 
@@ -56,7 +68,12 @@ export interface OntologyClassUpdate {
   parentClassId?: number;
   /** 治理字段：null 表示显式清空（后端落 NULL），undefined 表示不提交该字段 */
   objectType?: ObjectType | null;
+  /** ⚠️ ACL 归属（服务端派生，DTO 不接受）—— 前端不提交 */
   objectOwner?: string | null;
+  /** 责任部门（organizations.code）—— V1.2 §3.1 维护元数据 */
+  responsibleDepartment?: string | null;
+  /** 责任人（users.username） */
+  responsibleUser?: string | null;
 }
 
 // ===== Property =====

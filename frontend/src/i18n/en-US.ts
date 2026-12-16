@@ -4640,4 +4640,38 @@ export const enUS = {
       },
     },
   },
+  ontologyClassCard: {
+    view: {
+      list: "List",
+      card: "Cards",
+    },
+    dimension: {
+      type: "By object type",
+      owner: "By department / owner",
+    },
+    onlyPending: "Only pending",
+    empty: "No accessible ontology classes",
+    pendingTag: "Pending",
+    normalTag: "Complete",
+    maintainAction: "Maintain",
+    loadMore: "Show more ({count} remaining)",
+    group: {
+      pendingType: "Pending object type",
+      pendingDepartment: "Pending department",
+      pendingUser: "Pending owner",
+      unnamedType: "Unnamed type",
+    },
+    missing: {
+      objectType: "Object type required",
+      department: "Department required",
+      user: "Owner required",
+    },
+    field: {
+      department: "Responsible department",
+      user: "Responsible owner",
+      departmentPlaceholder: "Select department (stored as org code)",
+      aclOwnerHint: "ACL owner: derived from the creator's department at creation time; not editable (unrelated to the department field above)",
+      userPlaceholder: "Select owner (stored as username)",
+    },
+  },
 } as const;

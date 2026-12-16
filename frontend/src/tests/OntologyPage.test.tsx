@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor, act, fireEvent } from "@testing-library/react";
+import { render, screen, waitFor, act, fireEvent, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { ConfigProvider } from "antd";
@@ -104,6 +104,18 @@ const api = vi.hoisted(() => ({
 }));
 
 vi.mock("../api/ontology", () => api);
+
+// 责任部门 / 责任人的候选项（V1.2 §3.1 类编辑表单会拉）
+vi.mock("../api/organizations", () => ({
+  listOrganizations: vi.fn().mockResolvedValue([
+    { id: 1, code: "purchase", name: "采购部" },
+  ]),
+}));
+vi.mock("../api/users", () => ({
+  listUsers: vi.fn().mockResolvedValue([
+    { id: 1, username: "zhangmin", displayName: "张敏" },
+  ]),
+}));
 
 function renderPage() {
   return render(
@@ -347,7 +359,7 @@ describe("OntologyPage", () => {
     expect(screen.getByText("采购部")).toBeInTheDocument();
   });
 
-  it("新增类时携带对象类型与责任部门治理字段", async () => {
+  it("新增类时携带对象类型与责任部门/责任人；ACL 归属（object_owner）不再提交", async () => {
     const user = userEvent.setup();
     api.createClass.mockResolvedValue({ ...mockClass, id: 2, className: "Order" });
     renderPage();
@@ -359,16 +371,28 @@ describe("OntologyPage", () => {
     // 选择对象类型 Transaction
     await user.click(screen.getByRole("combobox", { name: /对象类型/ }));
     await user.click(screen.getByText("交易单据 Transaction"));
-    // 填写责任部门
-    const ownerInput = screen.getByRole("textbox", { name: /责任部门/ });
-    await user.type(ownerInput, "采购部");
+    // ⚠️「责任部门/人」= ACL 归属（服务端从操作者部门派生）⇒ **只读**
+    const aclOwner = screen.getByTestId("ontology-class-form-acl-owner");
+    expect(aclOwner).toBeDisabled();
+    // 责任部门（存组织编码）
+    const deptSelect = screen.getByTestId("ontology-class-form-department");
+    await user.click(within(deptSelect).getByRole("combobox"));
+    await user.click(await screen.findByText("采购部"));
+    // 责任人（存用户名）
+    const userSelect = screen.getByTestId("ontology-class-form-user");
+    await user.click(within(userSelect).getByRole("combobox"));
+    await user.click(await screen.findByText("张敏"));
     await user.click(screen.getByRole("button", { name: /确\s?定$/ }));
 
     await waitFor(() => {
       expect(api.createClass).toHaveBeenCalledTimes(1);
       const payload = api.createClass.mock.calls[0][0];
       expect(payload.objectType).toBe("Transaction");
-      expect(payload.objectOwner).toBe("采购部");
+      // 责任部门/责任人：存**标识**
+      expect(payload.responsibleDepartment).toBe("purchase");
+      expect(payload.responsibleUser).toBe("zhangmin");
+      // ACL 归属：服务端派生 ⇒ 前端不提交（发了也会被 DTO 忽略）
+      expect(payload).not.toHaveProperty("objectOwner");
     });
   });
 

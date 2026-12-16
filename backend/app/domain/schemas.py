@@ -571,6 +571,11 @@ class OntologyClassCreate(CamelModel):
     object_type: ObjectType | None = Field(
         default=None, description="Master/Transaction/Reference/Event"
     )
+    # 责任部门 / 责任人（V1.2 计划 §3.1）：存**稳定标识**
+    # （organizations.code / users.username）⇒ 同名不同人不会被合并成一组。
+    # ⚠️ 与 ``object_owner``（ACL 归属，服务端从 actor 部门派生）**不是一回事**。
+    responsible_department: str | None = Field(default=None, max_length=100)
+    responsible_user: str | None = Field(default=None, max_length=100)
     parent_class_id: int | None = None
     created_by: str | None = None
 
@@ -583,6 +588,9 @@ class OntologyClassUpdate(CamelModel):
     object_type: ObjectType | None = Field(
         default=None, description="Master/Transaction/Reference/Event"
     )
+    # 责任部门 / 责任人（V1.2 计划 §3.1）—— 可空；清空即「待维护」
+    responsible_department: str | None = Field(default=None, max_length=100)
+    responsible_user: str | None = Field(default=None, max_length=100)
     parent_class_id: int | None = None
 
 
@@ -790,7 +798,11 @@ class OntologyClassRead(CamelModel):
     description: str | None = None
     source_table: str | None = None
     object_type: ObjectType | None = None
+    # ACL 归属列（创建者部门）—— 非「责任部门」
     object_owner: str | None = None
+    # 责任部门 / 责任人（V1.2 计划 §3.1）
+    responsible_department: str | None = None
+    responsible_user: str | None = None
     parent_class_id: int | None = None
     created_by: str | None = None
     created_time: datetime | None = None

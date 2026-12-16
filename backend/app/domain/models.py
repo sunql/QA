@@ -277,8 +277,21 @@ class OntologyClass(Base, TimestampMixin):
     object_type: Mapped[str | None] = mapped_column(
         String(20), nullable=True, comment="Master/Transaction/Reference/Event"
     )
+    # ⚠️ **object_owner 不是「责任部门/人」**：它是 **ACL 归属字段** ——
+    # 创建时由服务端从 actor.departments[0] 派生（DTO 不接受客户端传入），
+    # 并被 AclService.assertCanModify 用作「owner ∈ user.departments ⇒ 可改」的
+    # 判定依据。把维护元数据塞进来 = 改一次责任人就改了权限。
     object_owner: Mapped[str | None] = mapped_column(
-        String(100), nullable=True, comment="责任部门/人"
+        String(100), nullable=True, comment="ACL 归属（创建者部门），非维护元数据"
+    )
+    # 责任部门 / 责任人（V1.2 计划 §3.1 类卡片视图）：存**稳定标识**
+    # （organizations.code / users.username），显示名由服务端解析。
+    # 两者皆可空 ⇒ 存量类保持「待维护」（不猜、不回填）。
+    responsible_department: Mapped[str | None] = mapped_column(
+        String(100), nullable=True, comment="责任部门（organizations.code）"
+    )
+    responsible_user: Mapped[str | None] = mapped_column(
+        String(100), nullable=True, comment="责任人（users.username）"
     )
     parent_class_id: Mapped[int | None] = mapped_column(
         BigIntFk, ForeignKey("ontology_class.id"), nullable=True

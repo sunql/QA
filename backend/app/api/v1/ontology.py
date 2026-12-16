@@ -24,6 +24,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser, getCurrentUser, getDb, requireAdmin
+from app.schemas.ontology_class_grouping import OntologyClassGroupingRead
+from app.services.ontology_class_grouping_service import OntologyClassGroupingService
 from app.domain.error_messages import (
     MSG_PARAM_EMBEDDING_VECTOR,
     MSG_PARAM_INCLUDE_EXPIRED_ONTOLOGY,
@@ -104,6 +106,29 @@ async def listClasses(
     """
     entities = await _ontologyService.listClasses(db, includeExpired=includeExpired)
     return [OntologyClassRead.model_validate(e) for e in entities]
+
+
+@router.get("/classes/grouping", response_model=OntologyClassGroupingRead)
+async def classGrouping(
+    dimension: str = Query(
+        "type",
+        pattern="^(type|owner)$",
+        description="分组维度：type=按对象类型；owner=按责任部门+责任人",
+    ),
+    user: CurrentUser = Depends(getCurrentUser),
+    db: AsyncSession = Depends(getDb),
+) -> OntologyClassGroupingRead:
+    """本体类**卡片视图**分组（V1.2 计划 §3.1）。
+
+    ⚠️ 路径必须声明在 ``GET /classes/{id}`` **之前** —— 否则 ``grouping`` 会被
+    当成 ``{id}`` 解析（FastAPI 按声明顺序匹配）。
+
+    读侧按**授权范围**裁剪（与写侧同一判定）：admin ⇒ 全部类；非 admin ⇒
+    自己部门拥有的类 ⇒ 未授权类不进组名、计数与卡片。
+    """
+    return await OntologyClassGroupingService().buildGrouping(
+        db, actor=user, dimension=dimension
+    )
 
 
 @router.post("/classes", response_model=OntologyClassRead, status_code=status.HTTP_201_CREATED)

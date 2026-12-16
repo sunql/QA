@@ -26,6 +26,10 @@ import type {
   EmbeddingSyncMissingResult,
   GraphSyncMissingResult,
 } from "../types/ontology";
+import type {
+  ClassGroupingDimension,
+  OntologyClassGrouping,
+} from "../types/ontologyClassGrouping";
 
 const BASE = "/ontology";
 
@@ -40,6 +44,22 @@ const BASE = "/ontology";
  * 这里把并发的同参请求合并成一次 ⇒ 后端只看到一个请求。
  */
 const _listClassesInflight = new Map<boolean, Promise<OntologyClass[]>>();
+
+/**
+ * 本体类**卡片视图**分组（V1.2 计划 §3.1）。
+ *
+ * ⚠️ 路径必须在 `/classes/{id}` 之前命中 —— 后端已按声明顺序把
+ * `/classes/grouping` 放在前面（否则 `grouping` 会被当成 `{id}` 解析）。
+ */
+export async function getClassGrouping(
+  dimension: ClassGroupingDimension = "type",
+): Promise<OntologyClassGrouping> {
+  const res = await httpClient.get<OntologyClassGrouping>(
+    `${BASE}/classes/grouping`,
+    { params: { dimension } },
+  );
+  return res.data;
+}
 
 export async function listClasses(options?: { includeExpired?: boolean }): Promise<OntologyClass[]> {
   const includeExpired = options?.includeExpired ?? false;

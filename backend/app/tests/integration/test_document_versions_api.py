@@ -270,6 +270,7 @@ def _assertReceipt(
         "sourceStatus",
         "processingStatus",
         "publishedStatus",
+        "parseProfile",
     }
     assert body["catalogId"] == catalogId
     assert body["versionId"]
@@ -279,6 +280,7 @@ def _assertReceipt(
     assert body["sourceStatus"] == "STORED"
     assert body["processingStatus"] == "QUEUED"
     assert body["publishedStatus"] == "PENDING"
+    assert body["parseProfile"] == "AUTO"
 
 
 # ---------------------------------------------------------------------------

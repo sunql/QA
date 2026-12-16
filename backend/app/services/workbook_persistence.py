@@ -34,7 +34,7 @@ import logging
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.domain.document_pipeline_models import (
@@ -45,6 +45,7 @@ from app.domain.document_pipeline_models import (
     WORKBOOK_REVIEW_OPEN,
     WORKBOOK_REVIEW_RESOLVED,
     DocumentBlock,
+    DocumentParseRun,
     DocumentUploadIntent,
     GraphicEvidence,
     GraphicRelation,
@@ -54,8 +55,13 @@ from app.domain.document_pipeline_models import (
     WorkbookTemplate,
 )
 from app.services.graphic_persistence import _spreadsheetSourceType
-from app.services.workbook_association import associateLayout, identifyTemplate
-from app.services.workbook_association_specs import MATCHED, AssociationExtract
+from app.services.workbook_association import associateLayout
+from app.services.workbook_association_specs import AssociationExtract
+from app.services.workbook_config import (
+    SOURCE_CONFLICT,
+    applyWorkbookConfig,
+    resolveTemplateForRun,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -123,13 +129,17 @@ def _required(value: object, field: str, fallback: str) -> str:
 
 
 async def readParseProfileForJob(
-    session_factory: async_sessionmaker[AsyncSession], *, jobId: int
+    session_factory: async_sessionmaker[AsyncSession],
+    *,
+    jobId: int,
+    catalogId: int | None = None,
 ) -> str:
-    """凭 jobId 找回受理 intent 的 ``response_ref["parseProfile"]``。
+    """凭 jobId（或 catalogId 兜底）找回受理 intent 的 ``parseProfile``。
 
     两条受理路径的回执都含 ``jobId``：首次 ``upload-async``（回执键 ``id`` =
-    catalogId）与换版（回执键 ``catalogId``/``versionId``）。找不到 intent
-    （存量任务/未走该入口）⇒ ``AUTO``（与上传 DTO 默认一致）。
+    catalogId）与换版（回执键 ``catalogId``/``versionId``）。重解析/重索引
+    会登记**新 jobId**（无新 intent）⇒ 按 catalogId 复用该文档最近一次受理
+    的档位，避免静默退化成 AUTO。都没有 ⇒ ``AUTO``（与上传 DTO 默认一致）。
     """
     async with session_factory() as session:
         receipt = (
@@ -144,6 +154,23 @@ async def readParseProfileForJob(
                 .limit(1)
             )
         ).scalars().first()
+        if not isinstance(receipt, Mapping) and catalogId is not None:
+            receipt = (
+                await session.execute(
+                    select(DocumentUploadIntent.response_ref)
+                    .where(
+                        DocumentUploadIntent.response_ref.isnot(None),
+                        or_(
+                            DocumentUploadIntent.response_ref["catalogId"].astext
+                            == str(catalogId),
+                            DocumentUploadIntent.response_ref["id"].astext
+                            == str(catalogId),
+                        ),
+                    )
+                    .order_by(DocumentUploadIntent.id.desc())
+                    .limit(1)
+                )
+            ).scalars().first()
     if not isinstance(receipt, Mapping):
         return PARSE_PROFILE_AUTO
     return str(receipt.get("parseProfile") or PARSE_PROFILE_AUTO)
@@ -172,6 +199,7 @@ async def runWorkbookAssociation(
     mimeType: str | None = None,
     filename: str | None = None,
     templateKey: str | None = None,
+    catalogId: int | None = None,
 ) -> dict[str, Any] | None:
     """Worker 自动关联入口（警告非 fatal）。
 
@@ -185,7 +213,7 @@ async def runWorkbookAssociation(
             if jobId is None:
                 return None
             profile = await readParseProfileForJob(
-                session_factory, jobId=jobId
+                session_factory, jobId=jobId, catalogId=catalogId
             )
             if not isWorkInstructionSpreadsheet(
                 profile, mimeType, filename or ""
@@ -273,54 +301,48 @@ async def _associateAndPersist(
             return {"status": "NO_BLOCKS", "steps": 0, "inspections": 0,
                     "relations": 0, "issues": 0}
 
-        if templateKey is not None:
-            selected = next(
-                (
-                    template
-                    for template in templates
-                    if template.template_key == templateKey
-                ),
-                None,
+        run = await session.get(DocumentParseRun, parseRunId)
+        resolution = await resolveTemplateForRun(
+            session,
+            run=run,
+            versionId=versionId,
+            blocks=blocks,
+            templates=templates,
+            explicitKey=templateKey,
+        )
+        if resolution.status == "TEMPLATE_NOT_FOUND":
+            return {"status": "TEMPLATE_NOT_FOUND", "templateKey": templateKey}
+        if resolution.status == SOURCE_CONFLICT or resolution.template is None:
+            if resolution.config is not None and run is not None:
+                applyWorkbookConfig(run, resolution.config)
+            await _insertUnknownTemplate(
+                session,
+                versionId=versionId,
+                parseRunId=parseRunId,
+                detail=resolution.conflictDetail
+                or {
+                    "status": resolution.status,
+                    "score": resolution.score,
+                    "candidates": [
+                        {"templateKey": key, "score": score}
+                        for key, score in resolution.candidates
+                    ],
+                },
             )
-            if selected is None:
-                return {"status": "TEMPLATE_NOT_FOUND", "templateKey": templateKey}
-            status = REASSIGNED
-        else:
-            identification = identifyTemplate(blocks, templates)
-            status = identification.status
-            selected = identification.template
-            if status != MATCHED or selected is None:
-                logger.warning(
-                    "作业指导书版式未匹配（status=%s score=%.3f run=%s）："
-                    "等待人工复核页指定模板重跑",
-                    status,
-                    identification.score,
-                    parseRunId,
-                )
-                # 低置信/UNKNOWN 也要留持久信号（五类业务代码表达不了模板未知）。
-                await _insertUnknownTemplate(
-                    session,
-                    versionId=versionId,
-                    parseRunId=parseRunId,
-                    detail={
-                        "status": status,
-                        "score": identification.score,
-                        "candidates": [
-                            {"templateKey": key, "score": score}
-                            for key, score in identification.candidates
-                        ],
-                    },
-                )
-                await session.commit()
-                return {
-                    "status": status,
-                    "score": identification.score,
-                    "candidates": identification.candidates,
-                    "steps": 0,
-                    "inspections": 0,
-                    "relations": 0,
-                    "issues": 1,
-                }
+            await session.commit()
+            return {
+                "status": resolution.status,
+                "score": resolution.score,
+                "candidates": resolution.candidates,
+                "steps": 0,
+                "inspections": 0,
+                "relations": 0,
+                "issues": 1,
+            }
+        selected = resolution.template
+        status = resolution.status
+        if resolution.config is not None and run is not None:
+            applyWorkbookConfig(run, resolution.config)
 
         extract = associateLayout(blocks, selected, graphics=evidence)
         counts = await persistAssociation(

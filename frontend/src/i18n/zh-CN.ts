@@ -4643,4 +4643,36 @@ export const zhCN = {
       },
     },
   },
+  ontologyClassCard: {
+    view: {
+      list: "列表",
+      card: "卡片",
+    },
+    dimension: {
+      type: "按对象类型",
+      owner: "按责任部门/人",
+    },
+    onlyPending: "仅看待维护",
+    empty: "暂无可见的本体类",
+    pendingTag: "待维护",
+    normalTag: "已维护",
+    maintainAction: "去维护",
+    group: {
+      pendingType: "待维护对象类型",
+      pendingDepartment: "待维护责任部门",
+      pendingUser: "待维护责任人",
+      unnamedType: "未命名类型",
+    },
+    missing: {
+      objectType: "请维护对象类型",
+      department: "请维护责任部门",
+      user: "请维护责任人",
+    },
+    field: {
+      department: "责任部门",
+      user: "责任人",
+      departmentPlaceholder: "选择责任部门（存组织编码）",
+      userPlaceholder: "选择责任人（存用户名）",
+    },
+  },
 } as const;

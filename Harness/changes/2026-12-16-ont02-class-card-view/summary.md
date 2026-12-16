@@ -1,0 +1,69 @@
+# ONT-02 增量：本体管理「类」页卡片视图（V1.2 计划 §3.1）
+
+2026-12-16 ｜ 依据 `docs/1211/1214/QA_Development_Plan_V1.2.md` §3.1
+
+## 1. 计划核对结论（先说分歧）
+
+计划整体合理（7 批 25 包 / 4 条并行线 / G0–G5 里程碑都带「不满足时的回退动作」，
+§3.1 的验收样例可直接转成测试用例）。实现前逐条核对现状，发现 **5 处口径分歧**，
+已按下表处置并留痕（改动点都落在代码注释里）：
+
+| # | 计划表述 | 仓内现状 | 处置 |
+|---|---|---|---|
+| 1 | 对象类型用「交易对象」这类**中文类型名** | `ontology_class.object_type` 是枚举 `Master/Transaction/Reference/Event`，前端 `OBJECT_TYPE_OPTIONS` 直接显示枚举值 | **沿用现有枚举**（不新建第二套类型字典 ⇒ 避免与业务对象目录的类型口径打架）。计划 W1「核实对象类型来源」的结论即此；中文化留给类型字典立项 |
+| 2 | 「责任部门/人」是类的维护元数据 | `ontology_class.object_owner` **是 ACL 归属字段**：创建时由服务端从 `actor.departments[0]` 派生（DTO 不接受），并被 `AclService.assertCanModify` 用来判「owner ∈ user.departments ⇒ 可改」 | **不复用**。新增两个可空列 `responsible_department` / `responsible_user`（存**标识**：组织 code / 用户名）。把维护元数据塞进 ACL 字段 = 改一次责任人就改了权限 |
+| 3 | 「未建立关联视为未填」 | 仓内没有「类 ↔ 组织/用户」的关联 | 存标识 + **服务端解析**显示名；标识解析不到 ⇒ 判未填（正好复用计划原文规则） |
+| 4 | 「按稳定标识分组，避免同名合并」 | — | 分组键用标识（`organizations.code` / `users.username`），显示名另给 ⇒ 同名不同人不会被合并 |
+| 5 | 「未授权类不进入组名、数量或搜索结果」 | `GET /ontology/classes` **不做**读侧过滤（只对写做 owner ACL） | 卡片分组端点**服务端按同一判定裁剪**（admin ⇒ 全部；非 admin ⇒ 自己部门拥有的）。**列表视图本次不动**（见 §4 U1） |
+
+## 2. 交付了什么
+
+### 2.1 后端
+
+| 改动 | 位置 |
+|---|---|
+| 迁移 0216：`ontology_class` 增两列（`responsible_department` / `responsible_user`，均可空，**零数据回填** ⇒ 存量类自然落在「待维护」） | `alembic/versions/0216_ontology_class_responsibility.py` |
+| 读模型加两字段 + 写入接受两字段（**与 `object_owner` 分开**） | `app/domain/schemas.py`、`app/services/ontology_service.py` |
+| 分组服务：授权裁剪 + 名称解析 + 缺项判定 + 两种分组（纯函数可单测） | `app/services/ontology_class_grouping_service.py` |
+| 读模型 schema：组标题只给 `kind` + `key`（**展示文案走 i18n**，服务端不写死中文） | `app/schemas/ontology_class_grouping.py` |
+| 端点 `GET /api/v1/ontology/classes/grouping?dimension=type\|owner`（**声明在 `/classes/{id}` 之前**，否则 `grouping` 会被当 `{id}` 解析） | `app/api/v1/ontology.py` |
+
+**缺项判定**（计划原文规则，三项分别判）：空值 / 空白字符串 / **标识解析不到** ⇒ 未填。
+**待维护类数去重**：同一类缺多项只计一次。
+
+**分组规则**：按类型 ⇒ 同类型集中，缺类型归「待维护对象类型」；
+按责任 ⇒ 先部门后责任人（两级），缺部门归「待维护责任部门」（组内仍按责任人分组），
+缺责任人归「待维护责任人」，两项皆缺 ⇒ 落在「待维护责任部门 / 待维护责任人」。
+
+### 2.2 前端
+
+- 「类」页加**视图切换**（列表 / 卡片）；卡片视图按类型 / 按责任两种维度分组，
+  组标题可展开收起、显示类数量，「仅看待维护」筛选 + **去重后**的待维护计数；
+- 卡片显示类名称、类编码、对象类型、责任部门、责任人、维护状态（待维护时逐项列出缺项）；
+- 有写权限的点「去维护」⇒ 打开**现有类编辑表单**并定位到首个缺项字段；
+- 类编辑表单新增「责任部门 / 责任人」两个选择项（候选来自 `organizations` / `users`）。
+
+## 3. 测试
+
+| 范围 | 结果 |
+|---|---|
+| 后端新增 `test_ontology_class_grouping.py`（6 条：类型分组 / 未建立关联 / 责任两级分组 / 授权裁剪 / admin 全量 / 非法维度 422） | **6 passed** |
+| 后端本体相关回归（`-k "ontology"`） | 505 passed，**1 条既有红** `test_ontology_api.py::testSyncMissingEmbeddings`（**已验证与本次改动无关**：在干净 HEAD worktree + 全新测试库上同样红 ⇒ 计数断言依赖 id 序列/seed 形态，见 §4 U3） |
+| 前端新增 `OntologyClassCard.test.tsx`（8 条：分组渲染 / 计数 / 缺项提示 / 去维护回调 / 只读无按钮 / 仅看待维护 / 维度切换 / 责任两级 / 展开收起） | **8 passed** |
+| 前端本体相关回归（9 个文件） | **131 passed** |
+| 前端类型检查 `tsc -b` | 通过 |
+
+## 4. 未完成 / 已知取舍（如实登记）
+
+| 编号 | 事项 | 说明 |
+|---|---|---|
+| U1 | **列表视图与卡片视图的可见集合一致性**只对 admin 成立 | 列表仍走 `GET /ontology/classes`（不过滤），卡片走分组端点（按 owner ACL 裁剪）。要收窄列表可见集需评估对**对象工作台的类选择器**的影响（那边也要列类）⇒ 单独评估，不在本次增量 |
+| U2 | 卡片视图**分页**未做（计划 W1「对完整授权结果先筛选、分组和计数，再分页加载卡片」） | 当前一次返回全量并由前端分组渲染；类量级（本地 ~70）下可接受，量大需补分页 |
+| U3 | 既有红 `test_ontology_api.py::testSyncMissingEmbeddings` | 与本次改动无关（干净 HEAD 同样红）：断言「同步插入的 ontology_id 去重数 == 缺失类数」在**属性向量也被写入**时不成立（类 id 与属性 id 同号会互相抵消）⇒ 需单独修测试口径 |
+| U4 | 卡片标题进入**类详情**未做 | 仓内没有「类详情」路由（本体类详情在本体管理页内）⇒ 本次卡片不可点进详情 |
+
+## 5. 关联
+
+- 计划：`docs/1211/1214/QA_Development_Plan_V1.2.md` §3.1
+- 同批变更：`Harness/changes/2026-12-15-ont-02-batch2/summary.md`（工作台主体）
+- 守卫：`backend/app/tests/integration/test_menu_baseline_snapshot.py`（菜单基线，同日）

@@ -6,6 +6,7 @@ import {
   Form,
   Input,
   Select,
+  Segmented,
   Space,
   Tag,
   Tooltip,
@@ -28,7 +29,17 @@ import {
   syncClassEmbedding,
   syncMissingEmbeddings,
   syncMissingGraph,
+  getClassGrouping,
 } from "../../api/ontology";
+import { listOrganizations } from "../../api/organizations";
+import { listUsers } from "../../api/users";
+import ClassCardGrid from "./ClassCardGrid";
+import type {
+  ClassGroupingDimension,
+  ClassMissingField,
+  OntologyClassCard,
+  OntologyClassGrouping,
+} from "../../types/ontologyClassGrouping";
 import type {
   ObjectType,
   OntologyClass,
@@ -64,6 +75,10 @@ interface ClassFormValues {
   parentClassId: number | undefined;
   objectType: ObjectType | undefined;
   objectOwner: string;
+  /** 责任部门（organizations.code）—— V1.2 §3.1 维护元数据 */
+  responsibleDepartment: string | undefined;
+  /** 责任人（users.username） */
+  responsibleUser: string | undefined;
 }
 
 const EMPTY_CLASS_FORM: ClassFormValues = {
@@ -74,6 +89,15 @@ const EMPTY_CLASS_FORM: ClassFormValues = {
   parentClassId: undefined,
   objectType: undefined,
   objectOwner: "",
+  responsibleDepartment: undefined,
+  responsibleUser: undefined,
+};
+
+/** 缺项 → 表单字段名（「去维护」定位用）。 */
+const MISSING_TO_FIELD: Record<ClassMissingField, "objectType" | "responsibleDepartment" | "responsibleUser"> = {
+  objectType: "objectType",
+  department: "responsibleDepartment",
+  user: "responsibleUser",
 };
 
 export interface ClassTabProps {
@@ -113,6 +137,15 @@ export default function ClassTab({
   const [versionsLoading, setVersionsLoading] = useState(false);
   const [versionsOf, setVersionsOf] = useState<string | null>(null);
   const [filters, setFilters] = useState<FilterValues>({});
+  // V1.2 §3.1：类卡片视图（列表 ⇄ 卡片切换；卡片按类型/按责任两种维度分组）
+  const [viewMode, setViewMode] = useState<"list" | "card">("list");
+  const [grouping, setGrouping] = useState<OntologyClassGrouping | null>(null);
+  const [groupingLoading, setGroupingLoading] = useState(false);
+  const [groupingDimension, setGroupingDimension] = useState<ClassGroupingDimension>("type");
+  const [onlyPending, setOnlyPending] = useState(false);
+  // 责任部门 / 责任人选择项（V1.2 §3.1：存稳定标识，显示名）
+  const [departmentOptions, setDepartmentOptions] = useState<{ value: string; label: string }[]>([]);
+  const [userOptions, setUserOptions] = useState<{ value: string; label: string }[]>([]);
   // 标准分页（与属性/指标/关联/语义关系四个 Tab 同一套）：每页 20 条 + 总条数 +
   // 每页条数选择 + 快速跳页（见 utils/useTablePagination）。
   const { pagination, setPage } = useTablePagination();
@@ -273,6 +306,52 @@ export default function ClassTab({
   // "Instance created by useForm is not connected to any Form element"——
   // jsdom 不复现，但真机会在 setTimeout 里抛 warn。
   const pendingFormValues = useRef<Partial<ClassFormValues> | null>(null);
+  // 「去维护」定位的表单字段名（null = 不定位）
+  const pendingFocusField = useRef<keyof ClassFormValues | null>(null);
+
+  /** 加载卡片视图的分组数据（授权范围已在服务端裁剪）。 */
+  const loadGrouping = useCallback(async (dimension: ClassGroupingDimension) => {
+    setGroupingLoading(true);
+    try {
+      setGrouping(await getClassGrouping(dimension));
+    } catch {
+      // 失败不炸页面：卡片区留空 + 列表视图仍可用
+      setGrouping(null);
+    } finally {
+      setGroupingLoading(false);
+    }
+  }, []);
+
+  /** 打开卡片视图时拉一次分组数据（按维度切换时重拉）。 */
+  useEffect(() => {
+    if (viewMode !== "card") return;
+    void loadGrouping(groupingDimension);
+  }, [viewMode, groupingDimension, loadGrouping]);
+
+  /** 责任部门 / 责任人候选项（admin 页面才需要 ⇒ 只在打开表单时拉）。 */
+  useEffect(() => {
+    if (!modalOpen) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const [orgs, usrs] = await Promise.all([listOrganizations(), listUsers()]);
+        if (cancelled) return;
+        setDepartmentOptions(orgs.map((o) => ({ value: o.code, label: o.name })));
+        setUserOptions(
+          usrs.map((u) => ({ value: u.username, label: u.displayName || u.username })),
+        );
+      } catch {
+        // 候选取不到 ⇒ 退化为手填（不阻断维护）
+        if (!cancelled) {
+          setDepartmentOptions([]);
+          setUserOptions([]);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [modalOpen]);
 
   const openCreate = () => {
     setEditing(null);
@@ -282,7 +361,7 @@ export default function ClassTab({
     setModalOpen(true);
   };
 
-  const openEdit = (record: OntologyClass) => {
+  const openEdit = (record: OntologyClass, focusField?: ClassMissingField) => {
     setEditing(record);
     pendingFormValues.current = {
       className: record.className,
@@ -292,8 +371,43 @@ export default function ClassTab({
       parentClassId: record.parentClassId ?? undefined,
       objectType: record.objectType ?? undefined,
       objectOwner: record.objectOwner ?? "",
+      responsibleDepartment: record.responsibleDepartment ?? undefined,
+      responsibleUser: record.responsibleUser ?? undefined,
     };
+    // 「去维护」：记住要定位的字段（弹窗打开后滚动 + 聚焦）
+    pendingFocusField.current = focusField ? MISSING_TO_FIELD[focusField] : null;
     setModalOpen(true);
+  };
+
+  /** 卡片视图的「去维护」：按类 id 找回完整行再打开表单。 */
+  const openMaintain = (card: OntologyClassCard, field: ClassMissingField) => {
+    const row = displayedClasses.find((c) => c.id === card.id);
+    if (row) {
+      openEdit(row, field);
+      return;
+    }
+    // 列表里没有这一行（授权范围外 / 列表未加载）⇒ 用卡片数据兜底打开
+    openEdit(
+      {
+        id: card.id,
+        className: card.className,
+        classAlias: card.classAlias,
+        description: null,
+        sourceTable: null,
+        parentClassId: null,
+        objectType: (card.objectType as ObjectType | null) ?? null,
+        objectOwner: null,
+        responsibleDepartment: card.responsibleDepartment,
+        responsibleUser: card.responsibleUser,
+        createdBy: null,
+        createdTime: null,
+        updatedTime: null,
+        version: 1,
+        validFrom: null,
+        validTo: null,
+      },
+      field,
+    );
   };
 
   /** 收集 classId 的所有后代 id（用于父类下拉排除，防止成环）。 */
@@ -532,7 +646,15 @@ export default function ClassTab({
   return (
     <>
       <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 16 }}>
-        <span />
+        <Segmented
+          value={viewMode}
+          onChange={(value) => setViewMode(value as "list" | "card")}
+          options={[
+            { value: "list", label: t("ontologyClassCard.view.list") },
+            { value: "card", label: t("ontologyClassCard.view.card") },
+          ]}
+          data-testid="ontology-class-view-switch"
+        />
         <Space>
           {isAdmin && (
             <Button
@@ -566,16 +688,29 @@ export default function ClassTab({
         onChange={updateFilter}
         onReset={resetFilters}
       />
-      <Table
-        // 横向滚动兜底：窄容器（抽屉/侧栏）里宁可横向滚动，
-        // 也不压扁列宽（压扁会让中文逐字竖排并溢出单元格）
-        scroll={{ x: "max-content" }}
-        rowKey="id"
-        loading={loading}
-        dataSource={filteredClasses}
-        columns={columns}
-        pagination={pagination}
-      />
+      {viewMode === "card" ? (
+        <ClassCardGrid
+          grouping={grouping}
+          dimension={groupingDimension}
+          onDimensionChange={setGroupingDimension}
+          onlyPending={onlyPending}
+          onOnlyPendingChange={setOnlyPending}
+          canEdit={isAdmin}
+          onMaintain={openMaintain}
+          loading={groupingLoading}
+        />
+      ) : (
+        <Table
+          // 横向滚动兜底：窄容器（抽屉/侧栏）里宁可横向滚动，
+          // 也不压扁列宽（压扁会让中文逐字竖排并溢出单元格）
+          scroll={{ x: "max-content" }}
+          rowKey="id"
+          loading={loading}
+          dataSource={filteredClasses}
+          columns={columns}
+          pagination={pagination}
+        />
+      )}
       <Modal
         title={editing ? t("forms.ontology.editClassModalTitle") : t("forms.ontology.addClassModalTitle")}
         open={modalOpen}
@@ -589,6 +724,20 @@ export default function ClassTab({
           if (open && pendingFormValues.current) {
             void form.setFieldsValue(pendingFormValues.current);
             pendingFormValues.current = null;
+          }
+          // 「去维护」：滚动并聚焦到首个缺项字段
+          if (open && pendingFocusField.current) {
+            const field = pendingFocusField.current;
+            pendingFocusField.current = null;
+            try {
+              form.scrollToField(field);
+              const instance = form.getFieldInstance(field) as
+                | { focus?: () => void }
+                | undefined;
+              instance?.focus?.();
+            } catch {
+              // 字段还没挂载/不支持聚焦 ⇒ 忽略（表单仍可正常编辑）
+            }
           }
         }}
       >
@@ -618,6 +767,31 @@ export default function ClassTab({
           </Form.Item>
           <Form.Item name="objectOwner" label={t("forms.ontology.classLabels.objectOwner")}>
             <Input placeholder={t("forms.ontology.classPlaceholders.objectOwner")} />
+          </Form.Item>
+          {/* V1.2 §3.1：责任部门 / 责任人（维护元数据，与上面的 objectOwner
+              （ACL 归属）不是一回事）—— 存稳定标识（组织 code / 用户名）。 */}
+          <Form.Item
+            name="responsibleDepartment"
+            label={t("ontologyClassCard.field.department")}
+          >
+            <Select
+              allowClear
+              showSearch
+              optionFilterProp="label"
+              placeholder={t("ontologyClassCard.field.departmentPlaceholder")}
+              options={departmentOptions}
+              data-testid="ontology-class-form-department"
+            />
+          </Form.Item>
+          <Form.Item name="responsibleUser" label={t("ontologyClassCard.field.user")}>
+            <Select
+              allowClear
+              showSearch
+              optionFilterProp="label"
+              placeholder={t("ontologyClassCard.field.userPlaceholder")}
+              options={userOptions}
+              data-testid="ontology-class-form-user"
+            />
           </Form.Item>
           <Form.Item
             name="parentClassId"

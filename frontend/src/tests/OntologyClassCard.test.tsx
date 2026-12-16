@@ -1,0 +1,192 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent } from "@testing-library/react";
+import { ConfigProvider } from "antd";
+import zhCN from "antd/locale/zh_CN";
+import ClassCardGrid from "../components/ontology/ClassCardGrid";
+import type { OntologyClassGrouping } from "../types/ontologyClassGrouping";
+
+// =============================================================================
+// 本体类卡片视图（V1.2 计划 §3.1）—— 前端单测
+// =============================================================================
+//
+// 覆盖：分组渲染 + 组计数 / 「仅看待维护」筛选 / 缺项提示 / 「去维护」回调
+
+const grouping: OntologyClassGrouping = {
+  dimension: "type",
+  total: 3,
+  pendingCount: 1,
+  groups: [
+    {
+      kind: "type",
+      key: "Transaction",
+      label: null,
+      count: 2,
+      classIds: [1, 2],
+      subgroups: [],
+    },
+    {
+      kind: "pendingType",
+      key: null,
+      label: null,
+      count: 1,
+      classIds: [3],
+      subgroups: [],
+    },
+  ],
+  classes: [
+    {
+      id: 1,
+      className: "采购订单",
+      classAlias: null,
+      objectType: "Transaction",
+      responsibleDepartment: "purchase",
+      responsibleDepartmentName: "采购部",
+      responsibleUser: "zhangmin",
+      responsibleUserName: "张敏",
+      missingFields: [],
+    },
+    {
+      id: 2,
+      className: "采购订单行",
+      classAlias: null,
+      objectType: "Transaction",
+      responsibleDepartment: "purchase",
+      responsibleDepartmentName: "采购部",
+      responsibleUser: null,
+      responsibleUserName: null,
+      missingFields: ["user"],
+    },
+    {
+      id: 3,
+      className: "供应商",
+      classAlias: null,
+      objectType: null,
+      responsibleDepartment: null,
+      responsibleDepartmentName: null,
+      responsibleUser: null,
+      responsibleUserName: null,
+      missingFields: ["objectType", "department", "user"],
+    },
+  ],
+};
+
+function renderGrid(overrides: Partial<React.ComponentProps<typeof ClassCardGrid>> = {}) {
+  const props = {
+    grouping,
+    dimension: "type" as const,
+    onDimensionChange: vi.fn(),
+    onlyPending: false,
+    onOnlyPendingChange: vi.fn(),
+    canEdit: true,
+    onMaintain: vi.fn(),
+    ...overrides,
+  };
+  return {
+    props,
+    ...render(
+      <ConfigProvider locale={zhCN}>
+        <ClassCardGrid {...props} />
+      </ConfigProvider>,
+    ),
+  };
+}
+
+describe("ClassCardGrid — 分组渲染", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("按类型分组渲染组标题与计数", () => {
+    renderGrid();
+    expect(screen.getByTestId("ontology-class-group-type:Transaction")).toBeInTheDocument();
+    expect(screen.getByTestId("ontology-class-group-pendingType:")).toBeInTheDocument();
+    // 组计数徽标
+    expect(screen.getByTestId("ontology-class-group-count-type:Transaction")).toBeInTheDocument();
+    // 三张卡片
+    expect(screen.getByTestId("ontology-class-card-1")).toBeInTheDocument();
+    expect(screen.getByTestId("ontology-class-card-3")).toBeInTheDocument();
+  });
+
+  it("显示待维护数与缺项提示", () => {
+    renderGrid();
+    expect(screen.getByTestId("ontology-class-pending-count")).toHaveTextContent("1");
+    // 缺项提示逐项列出
+    expect(screen.getByTestId("ontology-class-card-3")).toHaveTextContent("请维护对象类型");
+    expect(screen.getByTestId("ontology-class-card-3")).toHaveTextContent("请维护责任部门");
+    expect(screen.getByTestId("ontology-class-card-3")).toHaveTextContent("请维护责任人");
+  });
+
+  it("「去维护」回调带上首个缺项", () => {
+    const { props } = renderGrid();
+    fireEvent.click(screen.getByTestId("ontology-class-card-maintain-3"));
+    expect(props.onMaintain).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 3 }),
+      "objectType",
+    );
+  });
+
+  it("无写权限时不显示「去维护」", () => {
+    renderGrid({ canEdit: false });
+    expect(screen.queryByTestId("ontology-class-card-maintain-3")).toBeNull();
+  });
+
+  it("「仅看待维护」过滤掉已维护的类", () => {
+    renderGrid({ onlyPending: true });
+    expect(screen.queryByTestId("ontology-class-card-1")).toBeNull();
+    expect(screen.getByTestId("ontology-class-card-2")).toBeInTheDocument();
+    expect(screen.getByTestId("ontology-class-card-3")).toBeInTheDocument();
+  });
+
+  it("维度切换回调透传", () => {
+    const { props } = renderGrid();
+    fireEvent.click(screen.getByText("按责任部门/人"));
+    expect(props.onDimensionChange).toHaveBeenCalledWith("owner");
+  });
+
+  it("责任维度按部门内责任人二级分组", () => {
+    const ownerGrouping: OntologyClassGrouping = {
+      dimension: "owner",
+      total: 2,
+      pendingCount: 1,
+      groups: [
+        {
+          kind: "department",
+          key: "purchase",
+          label: "采购部",
+          count: 2,
+          classIds: [1, 2],
+          subgroups: [
+            {
+              kind: "user",
+              key: "zhangmin",
+              label: "张敏",
+              count: 1,
+              classIds: [1],
+            },
+            {
+              kind: "pendingUser",
+              key: null,
+              label: null,
+              count: 1,
+              classIds: [2],
+            },
+          ],
+        },
+      ],
+      classes: grouping.classes.slice(0, 2),
+    };
+    renderGrid({ grouping: ownerGrouping, dimension: "owner" });
+    expect(screen.getByTestId("ontology-class-group-department:purchase")).toBeInTheDocument();
+    expect(screen.getByText("张敏")).toBeInTheDocument();
+    expect(screen.getByText("待维护责任人")).toBeInTheDocument();
+  });
+
+  it("组标题可展开 / 收起", () => {
+    renderGrid();
+    const toggle = screen.getByTestId("ontology-class-group-toggle-type:Transaction");
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByTestId("ontology-class-card-1")).toBeNull();
+  });
+});

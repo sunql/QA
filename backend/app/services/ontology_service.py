@@ -511,6 +511,9 @@ class OntologyService:
             source_table=dto.source_table,
             object_type=dto.object_type.value if dto.object_type is not None else None,
             object_owner=derivedOwner,
+            # 责任部门 / 责任人（V1.2 §3.1）：维护元数据，与 ACL 归属列分开存
+            responsible_department=dto.responsible_department,
+            responsible_user=dto.responsible_user,
             parent_class_id=dto.parent_class_id,
             created_by=dto.created_by,
             version=1,

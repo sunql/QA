@@ -1,0 +1,256 @@
+/** 本体类**卡片视图**（V1.2 计划 §3.1）。
+ *
+ * 与列表视图**同一份数据来源**（后端分组端点一次给全量：分组 + 计数 + 卡片），
+ * 只换呈现：
+ * - 两种分组维度：**按对象类型** / **按责任部门 + 责任人**（两级）；
+ * - 组标题可展开 / 收起；标题带类数量；
+ * - 「仅看待维护」筛选 + **去重后**的待维护类数（同一类缺多项只计一次）；
+ * - 卡片显示类名称、类编码、对象类型、责任部门、责任人、维护状态；
+ * - 有写权限的用户点「去维护」→ 打开现有类编辑表单并定位首个缺项。
+ *
+ * ⚠️ 组标题文案走 i18n（服务端只给 kind + key）——「待维护」类标题必须有中英文两份。
+ */
+
+import { useMemo, useState } from "react";
+import { Badge, Button, Checkbox, Empty, Segmented, Space, Spin, Tag, Tooltip } from "antd";
+import { DownOutlined, RightOutlined, ToolOutlined } from "@ant-design/icons";
+import { useTranslation } from "react-i18next";
+import type {
+  ClassGroupingDimension,
+  ClassMissingField,
+  OntologyClassCard,
+  OntologyClassGroup,
+  OntologyClassGrouping,
+} from "../../types/ontologyClassGrouping";
+import styles from "./ClassCardGrid.module.css";
+
+export interface ClassCardGridProps {
+  grouping: OntologyClassGrouping | null;
+  dimension: ClassGroupingDimension;
+  onDimensionChange: (dimension: ClassGroupingDimension) => void;
+  onlyPending: boolean;
+  onOnlyPendingChange: (onlyPending: boolean) => void;
+  /** 是否有写权限（无写权限 ⇒ 不显示「去维护」） */
+  canEdit: boolean;
+  /** 点「去维护」：带上首个缺项，让表单定位到该字段 */
+  onMaintain: (card: OntologyClassCard, field: ClassMissingField) => void;
+  /** 分组数据加载中 */
+  loading?: boolean;
+}
+
+/** 缺项 → i18n key 的映射（顺序 = 提示顺序：类型 → 部门 → 责任人）。 */
+const MISSING_LABEL_KEYS: Record<ClassMissingField, string> = {
+  objectType: "ontologyClassCard.missing.objectType",
+  department: "ontologyClassCard.missing.department",
+  user: "ontologyClassCard.missing.user",
+};
+
+export default function ClassCardGrid({
+  grouping,
+  dimension,
+  onDimensionChange,
+  onlyPending,
+  onOnlyPendingChange,
+  canEdit,
+  onMaintain,
+  loading = false,
+}: ClassCardGridProps): JSX.Element {
+  const { t } = useTranslation();
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+
+  const cardsById = useMemo(() => {
+    const map = new Map<number, OntologyClassCard>();
+    (grouping?.classes ?? []).forEach((card) => map.set(card.id, card));
+    return map;
+  }, [grouping]);
+
+  /** 「仅看待维护」：按类过滤（一个类只出现一次）。 */
+  const visibleCards = useMemo(() => {
+    const all = grouping?.classes ?? [];
+    if (!onlyPending) return all;
+    return all.filter((card) => card.missingFields.length > 0);
+  }, [grouping, onlyPending]);
+
+  const visibleIds = useMemo(
+    () => new Set(visibleCards.map((card) => card.id)),
+    [visibleCards],
+  );
+
+  /** 组内取卡片（受「仅看待维护」影响）。 */
+  const cardsOf = (classIds: number[]): OntologyClassCard[] =>
+    classIds
+      .filter((id) => visibleIds.has(id))
+      .map((id) => cardsById.get(id))
+      .filter((card): card is OntologyClassCard => card !== undefined);
+
+  const groupTitle = (group: {
+    kind: string;
+    key?: string | null;
+    label?: string | null;
+  }): string => {
+    if (group.kind === "pendingType") return t("ontologyClassCard.group.pendingType");
+    if (group.kind === "pendingDepartment") return t("ontologyClassCard.group.pendingDepartment");
+    if (group.kind === "pendingUser") return t("ontologyClassCard.group.pendingUser");
+    if (group.label) return group.label;
+    return group.kind === "type" ? t("ontologyClassCard.group.unnamedType") : group.key ?? "-";
+  };
+
+  const renderCard = (card: OntologyClassCard) => {
+    const missing = card.missingFields;
+    const firstMissing = missing[0];
+    return (
+      <div
+        key={card.id}
+        className={styles.card}
+        data-testid={`ontology-class-card-${card.id}`}
+        data-missing={missing.join(",")}
+      >
+        <div className={styles.cardHeader}>
+          <span className={styles.cardName} title={card.className}>
+            {card.className}
+          </span>
+          {card.objectType ? (
+            <Tag color="blue" data-testid={`ontology-class-card-type-${card.id}`}>
+              {card.objectType}
+            </Tag>
+          ) : null}
+        </div>
+        <div className={styles.cardMeta}>
+          <span className={styles.metaItem}>
+            {t("ontologyClassCard.field.department")}：
+            {card.responsibleDepartmentName ?? card.responsibleDepartment ?? "-"}
+          </span>
+          <span className={styles.metaItem}>
+            {t("ontologyClassCard.field.user")}：
+            {card.responsibleUserName ?? card.responsibleUser ?? "-"}
+          </span>
+        </div>
+        <div className={styles.cardFooter}>
+          {missing.length > 0 ? (
+            <>
+              <Tag color="warning" data-testid={`ontology-class-card-pending-${card.id}`}>
+                {t("ontologyClassCard.pendingTag")}
+              </Tag>
+              <Tooltip
+                title={missing
+                  .map((field) => t(MISSING_LABEL_KEYS[field]))
+                  .join("、")}
+              >
+                <span className={styles.missingHint}>
+                  {missing.map((field) => t(MISSING_LABEL_KEYS[field])).join("、")}
+                </span>
+              </Tooltip>
+            </>
+          ) : (
+            <Tag color="green">{t("ontologyClassCard.normalTag")}</Tag>
+          )}
+          {canEdit && firstMissing ? (
+            <Button
+              size="small"
+              type="link"
+              icon={<ToolOutlined />}
+              data-testid={`ontology-class-card-maintain-${card.id}`}
+              onClick={() => onMaintain(card, firstMissing)}
+            >
+              {t("ontologyClassCard.maintainAction")}
+            </Button>
+          ) : null}
+        </div>
+      </div>
+    );
+  };
+
+  const renderGroup = (group: OntologyClassGroup) => {
+    const groupKey = `${group.kind}:${group.key ?? ""}`;
+    const isCollapsed = collapsed[groupKey] === true;
+    const ownCards = cardsOf(group.classIds);
+    const subgroups = group.subgroups ?? [];
+    return (
+      <section key={groupKey} className={styles.group} data-testid={`ontology-class-group-${groupKey}`}>
+        <button
+          type="button"
+          className={styles.groupHeader}
+          aria-expanded={!isCollapsed}
+          data-testid={`ontology-class-group-toggle-${groupKey}`}
+          onClick={() =>
+            setCollapsed((prev) => ({ ...prev, [groupKey]: !isCollapsed }))
+          }
+        >
+          {isCollapsed ? <RightOutlined /> : <DownOutlined />}
+          <span className={styles.groupTitle}>{groupTitle(group)}</span>
+          <Badge
+            count={ownCards.length}
+            overflowCount={999}
+            data-testid={`ontology-class-group-count-${groupKey}`}
+          />
+        </button>
+        {isCollapsed ? null : (
+          <div className={styles.groupBody}>
+            {subgroups.length > 0 ? (
+              subgroups.map((sub) => {
+                const subKey = `${groupKey}::${sub.kind}:${sub.key ?? ""}`;
+                const subCards = cardsOf(sub.classIds);
+                if (subCards.length === 0) return null;
+                return (
+                  <div key={subKey} className={styles.subgroup}>
+                    <div className={styles.subgroupTitle}>
+                      {groupTitle(sub)}
+                      <Badge count={subCards.length} overflowCount={999} />
+                    </div>
+                    <div className={styles.grid}>{subCards.map(renderCard)}</div>
+                  </div>
+                );
+              })
+            ) : (
+              <div className={styles.grid}>{ownCards.map(renderCard)}</div>
+            )}
+          </div>
+        )}
+      </section>
+    );
+  };
+
+  if (loading && !grouping) {
+    return <Spin />;
+  }
+
+  if (!grouping) {
+    return <Empty description={t("ontologyClassCard.empty")} />;
+  }
+
+  return (
+    <div className={styles.wrapper} data-testid="ontology-class-card-view">
+      <div className={styles.toolbar}>
+        <Segmented
+          value={dimension}
+          onChange={(value) => onDimensionChange(value as ClassGroupingDimension)}
+          options={[
+            { value: "type", label: t("ontologyClassCard.dimension.type") },
+            { value: "owner", label: t("ontologyClassCard.dimension.owner") },
+          ]}
+          data-testid="ontology-class-dimension-switch"
+        />
+        <Space>
+          <Checkbox
+            checked={onlyPending}
+            onChange={(event) => onOnlyPendingChange(event.target.checked)}
+            data-testid="ontology-class-only-pending"
+          >
+            {t("ontologyClassCard.onlyPending")}
+          </Checkbox>
+          <Badge
+            count={grouping.pendingCount}
+            overflowCount={999}
+            data-testid="ontology-class-pending-count"
+          />
+        </Space>
+      </div>
+
+      {visibleCards.length === 0 ? (
+        <Empty description={t("ontologyClassCard.empty")} />
+      ) : (
+        grouping.groups.map(renderGroup)
+      )}
+    </div>
+  );
+}

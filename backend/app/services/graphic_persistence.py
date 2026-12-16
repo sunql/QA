@@ -42,6 +42,7 @@ from app.services.drawing_extractor import (
     ExtractedMedia,
     extractDrawings,
 )
+from app.services.excel_conversion_check import assertConversionComplete
 from app.services.parse_engine_client import (
     EngineUnavailableError,
     OcrImageError,
@@ -327,24 +328,28 @@ async def _xlsContentForExtraction(
     _storeOriginalXls(content)
     if not settings.parseEngineUrl:
         logger.warning(
-            "XLS 绘图提取 (%s)：PARSE_ENGINE_URL 未配置，跳过转换（灰度关闭），"
+            "XLS 绘图提取 (%s)：PARSE_ENGINE_URL 未配置，转换待验（未执行），"
             "回退 legacy 路径",
             filename,
         )
         return content
     try:
-        return await convertXls(
+        converted = await convertXls(
             content,
             url=settings.parseEngineUrl,
             timeoutS=settings.parseConvertTimeoutS,
         )
     except EngineUnavailableError as error:
         logger.warning(
-            "XLS 转换失败（%s），回退 legacy 路径（原始 BIFF8 不产生绘图证据）：%s",
+            "XLS 转换待验（%s）：转换引擎不可用，回退 legacy 路径"
+            "（原始 BIFF8 不产生绘图证据）：%s",
             filename,
             error,
         )
         return content
+    # 转换不完整（页签/图片丢失）⇒ 抛错阻断本次解析/发布，不把缺失内容当全量。
+    assertConversionComplete(content, converted)
+    return converted
 
 
 async def persistSpreadsheetGraphics(

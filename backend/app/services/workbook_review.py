@@ -52,6 +52,12 @@ from app.domain.document_pipeline_models import (
 from app.domain.models import DocumentCatalog
 from app.services.workbook_association import associateLayout, identifyTemplate
 from app.services.workbook_association_specs import templateSpecFromRow
+from app.services.workbook_config import (
+    SOURCE_REASSIGNED,
+    applyWorkbookConfig,
+    buildWorkbookConfig,
+    readWorkbookConfig,
+)
 from app.services.workbook_persistence import persistAssociation
 
 logger = logging.getLogger(__name__)
@@ -252,6 +258,30 @@ async def listReviewBundle(
     )
     identification = identifyTemplate(blocks, templates)
     template, candidates = _templateInfo(identification, templates)
+    templateStatus = identification.status
+    persistedConfig = readWorkbookConfig(target.run)
+    configuredKey = (
+        persistedConfig.get("templateKey") if persistedConfig else None
+    )
+    if configuredKey:
+        configuredRow = next(
+            (row for row in templates if row.template_key == configuredKey),
+            None,
+        )
+        if configuredRow is not None:
+            spec = templateSpecFromRow(configuredRow)
+            configuredStatus = str(
+                persistedConfig.get("source") or SOURCE_REASSIGNED
+            )
+            template = {
+                "templateKey": spec.template_key,
+                "templateName": spec.template_name,
+                "score": 1.0,
+                "status": configuredStatus,
+                "configVersion": persistedConfig.get("configVersion"),
+                "candidates": candidates,
+            }
+            templateStatus = configuredStatus
 
     relations = list(
         (
@@ -283,7 +313,7 @@ async def listReviewBundle(
 
     return {
         "template": template,
-        "templateStatus": identification.status,
+        "templateStatus": templateStatus,
         "templateCandidates": candidates,
         "issues": [_issueToDict(row) for row in issues],
         "relations": [_relationToDict(row) for row in relations],
@@ -511,6 +541,8 @@ async def reassignTemplate(
         blocks=blocks,
         evidence=evidence,
     )
+    config = buildWorkbookConfig(template, source=SOURCE_REASSIGNED)
+    applyWorkbookConfig(target.run, config)
     await session.commit()
     logger.info(
         "复核页模板重选（catalog=%s run=%s template=%s）：%s",
@@ -522,5 +554,7 @@ async def reassignTemplate(
     return {
         "status": "REASSIGNED",
         "templateKey": extract.template_key,
+        "configVersion": config["configVersion"],
+        "source": SOURCE_REASSIGNED,
         **counts,
     }

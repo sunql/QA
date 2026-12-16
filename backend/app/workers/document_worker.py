@@ -603,6 +603,7 @@ async def _executePipeline(
             jobId=jobId,
             mimeType=snapshot["version_mime_type"] or snapshot["mime_type"],
             filename=filename,
+            catalogId=catalogId,
         )
 
     async with session_factory() as session:

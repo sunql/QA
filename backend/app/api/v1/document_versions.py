@@ -139,15 +139,21 @@ class _BlockReviewRequest(CamelModel):
     expected_revision: int
 
 
-def _fingerprint(catalogId: int, received: ReceivedSource) -> str:
-    """请求指纹：catalogId + 内容哈希 + MIME。
+def _fingerprint(
+    catalogId: int, received: ReceivedSource, parseProfile: str = "AUTO"
+) -> str:
+    """请求指纹：catalogId + 内容哈希 + MIME + parseProfile。
 
-    upload-async 用 ``contentHash + mime + documentType``；换版没有
-    ``documentType``，但**必须**带上 ``catalogId``——意图键是
+    upload-async 用 ``contentHash + mime + documentType + parseProfile``；换版
+    没有 ``documentType``，但**必须**带上 ``catalogId``——意图键是
     ``(actor_scope, key)`` 全局唯一，同一 admin 拿同一键打到不同 catalog
     时必须判为「同键不同内容」，不能让第二次请求重放**别的目录**的回执。
+    ``parseProfile`` 入指纹：同键同内容但档位不同 = 语义冲突（409）。
     """
-    raw = f"{catalogId}\n{received.content_hash}\n{received.mime_type}"
+    raw = (
+        f"{catalogId}\n{received.content_hash}\n{received.mime_type}"
+        f"\n{parseProfile}"
+    )
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
@@ -309,6 +315,11 @@ async def createDocumentVersion(
     file: UploadFile,
     version_label: str = Form(default="", alias="versionLabel"),
     effective_date: str | None = Form(default=None, alias="effectiveDate"),
+    # P0-04.T02/T03（B02 · V1.3）：换版与首次上传同口径携带解析档位；
+    # 未传默认 AUTO（既有调用方零改动）。
+    parse_profile: Literal["AUTO", "WORK_INSTRUCTION"] = Form(
+        default="AUTO", alias="parseProfile"
+    ),
     admin: CurrentUser = Depends(requireAdmin),
     session: AsyncSession = Depends(getDb),
     service: DocumentService = Depends(getDocumentService),
@@ -377,7 +388,7 @@ async def createDocumentVersion(
     )
     if existingIntent is not None:
         received = await _receive(file, filename=filename, mime=mime)
-        fingerprint = _fingerprint(catalogId, received)
+        fingerprint = _fingerprint(catalogId, received, parse_profile)
         if existingIntent.request_fingerprint == fingerprint:
             if existingIntent.response_ref:
                 # 重放：本次若因改名写了新对象，它不会被任何版本行引用。
@@ -411,7 +422,7 @@ async def createDocumentVersion(
 
     # 6) 接收源文件（413/400/503 由管线抛出）
     received = await _receive(file, filename=filename, mime=mime)
-    fingerprint = _fingerprint(catalogId, received)
+    fingerprint = _fingerprint(catalogId, received, parse_profile)
 
     try:
         # 7) 同字节守卫：与**当前发布版本**同内容 ⇒ 409（指针 NULL ⇒ 跳过）
@@ -495,6 +506,7 @@ async def createDocumentVersion(
             "sourceStatus": "STORED",
             "processingStatus": "QUEUED",
             "publishedStatus": "PENDING",
+            "parseProfile": parse_profile,
         }
         intent.state = "COMMITTED"
         intent.response_ref = receipt

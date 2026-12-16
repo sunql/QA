@@ -38,6 +38,7 @@ from app.services.excel_cell_semantics import (
     collectFormulaSets,
     overlayMissingCacheFormulas,
 )
+from app.services.excel_header_paths import resolveHeaderPaths
 
 logger = logging.getLogger(__name__)
 
@@ -228,12 +229,18 @@ def _excelLocator(
     visible: bool,
     printArea: str | None,
 ) -> dict:
-    """单元格范围定位符（落库时并入 ``document_block.locator`` JSONB）。"""
+    """单元格范围定位符（落库时并入 ``document_block.locator`` JSONB）。
+
+    ``colStart``/``colEnd``（1-based 原始列坐标）与 ``rowStart``/``rowEnd``
+    成对，表头展开/行级化后仍可回溯到原始网格位置（P0-04.T04）。
+    """
     locator: dict = {
         "sheet": sheetName,
         "cellRange": _cellRange(topRow, leftCol, bottomRow, rightCol),
         "rowStart": topRow,
         "rowEnd": bottomRow,
+        "colStart": leftCol,
+        "colEnd": rightCol,
         "visible": visible,
     }
     if printArea:
@@ -336,6 +343,13 @@ def _sheetBlocks(
     rightCol = leftCol + width - 1
     lastRow = topRow + len(shownRows) - 1
     header = shownRows[0]
+    headerRows, headerPaths = resolveHeaderPaths(
+        shownRows,
+        topRow=topRow,
+        leftCol=leftCol,
+        mergedRegions=mergedRegions,
+    )
+    rowLabels = headerPaths if headerRows > 1 else header
 
     note = ""
     if truncated:
@@ -352,10 +366,13 @@ def _sheetBlocks(
             block_type="table",
             table_data={
                 "header": header,
+                "headerRows": headerRows,
+                "headerPaths": headerPaths,
                 "rows": shownRows[1:],
                 "mergedRegions": mergedRegions,
                 "truncated": truncated,
                 "rowsExpanded": True,
+                "hidden": not visible,
                 "formulaCells": list(formulaCells or []),
                 "formulaSupport": formulaSupport,
             },
@@ -368,6 +385,10 @@ def _sheetBlocks(
                 visible=visible,
                 printArea=printArea,
             ),
+            # 隐藏工作表内容默认不发布（P0-04.T04）：块保留供审计/复核，
+            # 复用既有 is_boilerplate「落库保留、切分排除」通道（v1/v2 两条
+            # 切分链口径一致，不需要新增列/迁移）。可见表逐字不变。
+            is_boilerplate=not visible,
         )
     ]
 
@@ -375,17 +396,31 @@ def _sheetBlocks(
         return blocks, paragraphStart + 1
 
     paragraphNo = paragraphStart + 1
-    for offset, row in enumerate(shownRows[1:], start=1):
+    for offset, row in enumerate(shownRows):
+        if offset < max(1, headerRows):
+            continue  # 多级表头行不是数据行（不外发重复行块）
         if not any(row):
             continue  # 全空行不进检索（与 Worker expandTableRows 一致）
         actualRow = topRow + offset
+        rowFormulas = [
+            cell for cell in (formulaCells or []) if cell.get("row") == actualRow
+        ]
+        rowTableData = (
+            {
+                "formulaCells": rowFormulas,
+                "formulaSupport": formulaSupport,
+            }
+            if rowFormulas
+            else None
+        )
         blocks.append(
             TextBlock(
-                text=_rowText(sheetName, header, row),
+                text=_rowText(sheetName, rowLabels, row),
                 page_number=None,
                 section_name=sheetName,
                 paragraph_no=paragraphNo,
                 block_type="table_row",
+                table_data=rowTableData,
                 locator=_excelLocator(
                     sheetName,
                     actualRow,
@@ -395,6 +430,7 @@ def _sheetBlocks(
                     visible=visible,
                     printArea=printArea,
                 ),
+                is_boilerplate=not visible,
             )
         )
         paragraphNo += 1

@@ -332,3 +332,58 @@ async def test_office_pptx_full_pipeline_persists_slide_pages_and_table_rows(
     assert rowBlock.locator["page"] == 1, "行块继承表格所在幻灯片页号"
     assert rowBlock.section_path == ["培训一"], "行块继承页标题面包屑"
     assert "项目: A | 数值: 1" in rowBlock.text
+
+
+async def test_office_xlsx_hidden_sheet_blocks_retained_but_not_indexed(
+    client: AsyncClient,
+    asyncEnabled: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """C02：隐藏页块落库保留（visible=false + 排除标记），但不进发布分片。"""
+    import io
+
+    from openpyxl import Workbook
+
+    wb = Workbook()
+    visible = wb.active
+    visible.title = "公开"
+    visible.append(["品名", "单价"])
+    visible.append(["螺栓", "0.5"])
+    hidden = wb.create_sheet("隐藏")
+    hidden.append(["内部", "机密成本"])
+    hidden.append(["only-hidden-token", "42"])
+    hidden.sheet_state = "hidden"
+    buf = io.BytesIO()
+    wb.save(buf)
+    content = buf.getvalue()
+
+    inserted: list[dict] = []
+    _stubExternalWorld(monkeypatch, content)
+    import app.infrastructure.milvus_client as milvusModule
+
+    monkeypatch.setattr(
+        milvusModule,
+        "insertDocumentChunks",
+        lambda records: inserted.extend(records),
+    )
+    factory = dbModule.getSessionFactory()
+    receipt = await _upload(
+        client,
+        key="office-xlsx-hidden",
+        content=content,
+        mime=XLSX_MIME,
+        filename="hidden.xlsx",
+    )
+    run, blocks = await _runPipelineAndLoadBlocks(factory, receipt["id"])
+
+    hiddenRows = [row for row in blocks if row.locator.get("sheet") == "隐藏"]
+    assert hiddenRows, "隐藏页块保留供审计/复核"
+    assert all(row.locator["visible"] is False for row in hiddenRows)
+    assert all(row.is_boilerplate is True for row in hiddenRows)
+    visibleRows = [row for row in blocks if row.locator.get("sheet") == "公开"]
+    assert visibleRows and all(row.is_boilerplate is False for row in visibleRows)
+
+    serialized = " ".join(str(record) for record in inserted)
+    assert "螺栓" in serialized
+    assert "only-hidden-token" not in serialized
+    assert run.block_count == len(blocks)

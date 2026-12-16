@@ -1,0 +1,62 @@
+# P1-01 W1：旧链路事件基线录制 — 汇总
+
+计划依据：`docs/1211/1214/QA_Development_Plan_V1.2.md` §4「3 · P1-01 Chat 编排重构」
+⇒ 启动条件「**立即录制同步、流式、多轮、取消和重试事件**；替换旧路径等首批基线及模型网关」。
+
+## 1. 交付了什么
+
+| 项 | 位置 |
+|---|---|
+| 基线产物（**签入仓库**） | `docs/1211/1214/P1-01/chat-event-baseline.json` |
+| 录制 + 守卫用例 | `backend/app/tests/integration/test_p101_chat_event_baseline.py` |
+| 共享 fake（模型路由 / LLM / 业务库适配器 / embedding） | `backend/app/tests/integration/_chat_pipeline_fakes.py` |
+| 三轮回归驱动脚本 | `scripts/three_round_regression.sh` |
+
+**录法**：`P101_RECORD=1` ⇒ 重写产物（改旧链路时显式重录）；默认 ⇒
+**断言产物 == 当前行为** ⇒ 旧链路的事件形状被动过即红 ⇒ 重构后必须逐入口对照
+（计划：逐入口对照，无授权放宽或事实退化，可切回）。
+
+**录制口径**：录**事件名与键集**（形状），不录答案正文/数据值 ——
+事实内容随语料变，**事件形状**才是重构必须保证不变的东西。
+
+## 2. 本次录到的旧链路事实（P1-01 要修的点）
+
+| 链路 | 录到的形状 | 暴露的缺口 |
+|---|---|---|
+| **同步** | 200，响应 **32 个键**（answer/intent/sql/queryPlan/chart*/data/tokensUsed/cost/modelName/executionTier/degradedReason/extractedEntities/affinityStatus/steps/agentTrace/reportSections/dataQuality/supplier360/supplierRisk/graphTraversal/agentRun/classRecall/hypotheses/kpiCode/kpiName/matchMethod/confidence/suggestedAgent/tableOption/visualRationale…） | **不带 citations**（`carriesCitations=false`）· **不带执行号**（`carriesExecutionNo=false`）⇒ 与 P1-03.T02 的结论一致（chat 渠道从不写 citations） |
+| **流式** | 13 帧：`meta → class_recall → multi_step_plan → step_plan → plan → sql → chart → data_quality → token×3 → step_result → done` | **不带引用事件**（无 `qa_citations`）⇒ 流式与同步在「证据/引用」上都没有出口 |
+| **多轮** | 第二轮 200、intent=query；`turn_count=2`、**有执行号**、**有继承快照**、**有 SQL** | **`policy_fingerprint` 缺失**（`hasPolicyFingerprint=false`）⇒ 策略收窄的证据没随轮次落库 |
+| **取消** | 客户端只读 1 帧即断开 ⇒ 服务端**仍落 2 条消息 + 状态行**（turn_count=1、有执行号、有 SQL、无继承快照） | 兜底落库生效（`persistInterruptedStream`）⇒ 重构时**不能**改这条语义，否则「断连后答案丢失/重复」 |
+| **重试** | 同一问题再问 ⇒ 200、intent=query、`turn_count=2`、**新的执行号**、消息 **4 条**（两轮各 user+assistant）、LLM 调用 28 次 | 重试**重复执行并重复落库**（新执行号 + 消息翻倍）⇒ P1-01 的「统一执行号」要明确：重试是**新执行**还是**同执行重放** |
+
+## 3. 一个必须记录的坑
+
+共享 fake 起初**只实现了 `complete`**，没有 `completeStream` ⇒ 流式链路走到
+`client.completeStream` 直接 AttributeError ⇒ SSE 收一个 `error` 帧
+⇒ **基线会把「失败形状」固化下来**（第一次录制就是这样：事件序末尾是 `error`、
+没有 `done`）。
+
+⇒ 已给 fake 补 `completeStream`（按 complete 的同一路由分两块吐字 + 末块带 token），
+并重录基线。**教训**：录基线前先确认被录链路**走的是成功路径**，否则基线会
+把 bug 固化成「现状」。
+
+## 4. 测试
+
+| 范围 | 结果 |
+|---|---|
+| `test_p101_chat_event_baseline.py`（录 + 守卫合一） | 1 passed（断言模式） |
+| 录制模式（`P101_RECORD=1`） | 产物已生成并入库 |
+
+## 5. 未完成 / 后续
+
+| 编号 | 事项 | 说明 |
+|---|---|---|
+| U1 | 基线只覆盖**单步查询**意图 | 多步（multi_step）与 Agent 运行路径的事件序另录（计划里 P1-01 还要接 L4/研究/报表入口） |
+| U2 | 录制用的是 **fake LLM**（确定性） | 真实 provider 的事件序可能多出 provider 特有帧（cached_tokens 等）⇒ 重构时以**服务端契约**为准，不以 provider 帧为准 |
+| U3 | 「替换旧路径」本身 | 本次只做**基线**，未做路径替换（属 P1-01 主体改造） |
+
+## 6. 关联
+
+- 计划：`docs/1211/1214/QA_Development_Plan_V1.2.md` §4 / §3（P1-01 行）
+- 关联变更：`2026-12-14-p103-t02-legacy-baseline`（P1-03.T02 复现旧链路 —— 本次是同一思路在 chat 编排面的落点）
+- 记忆：`qa-system-p103-t02-legacy-baseline`

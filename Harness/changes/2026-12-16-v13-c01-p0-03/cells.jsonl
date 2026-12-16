@@ -1,0 +1,132 @@
+{"col": 0, "matched": true, "page": 1, "parsed": "序号", "row": 0, "sample_id": "P003-table-01", "table_id": "T1", "truth": "序号"}
+{"col": 1, "matched": true, "page": 1, "parsed": "项目", "row": 0, "sample_id": "P003-table-01", "table_id": "T1", "truth": "项目"}
+{"col": 2, "matched": true, "page": 1, "parsed": "金额(元)", "row": 0, "sample_id": "P003-table-01", "table_id": "T1", "truth": "金额(元)"}
+{"col": 0, "matched": true, "page": 1, "parsed": "1", "row": 1, "sample_id": "P003-table-01", "table_id": "T1", "truth": "1"}
+{"col": 1, "matched": true, "page": 1, "parsed": "货款", "row": 1, "sample_id": "P003-table-01", "table_id": "T1", "truth": "货款"}
+{"col": 2, "matched": true, "page": 1, "parsed": "1910 元", "row": 1, "sample_id": "P003-table-01", "table_id": "T1", "truth": "1910 元"}
+{"col": 0, "matched": true, "page": 1, "parsed": "2", "row": 2, "sample_id": "P003-table-01", "table_id": "T1", "truth": "2"}
+{"col": 1, "matched": true, "page": 1, "parsed": "运费", "row": 2, "sample_id": "P003-table-01", "table_id": "T1", "truth": "运费"}
+{"col": 2, "matched": true, "page": 1, "parsed": "1920 元", "row": 2, "sample_id": "P003-table-01", "table_id": "T1", "truth": "1920 元"}
+{"col": 0, "matched": true, "page": 1, "parsed": "合计", "row": 3, "sample_id": "P003-table-01", "table_id": "T1", "truth": "合计"}
+{"col": 1, "matched": true, "page": 1, "parsed": "", "row": 3, "sample_id": "P003-table-01", "table_id": "T1", "truth": ""}
+{"col": 2, "matched": true, "page": 1, "parsed": "1930 元", "row": 3, "sample_id": "P003-table-01", "table_id": "T1", "truth": "1930 元"}
+{"col": 0, "matched": true, "page": 1, "parsed": "3", "row": 4, "sample_id": "P003-table-01", "table_id": "T1", "truth": "3"}
+{"col": 1, "matched": true, "page": 1, "parsed": "保险", "row": 4, "sample_id": "P003-table-01", "table_id": "T1", "truth": "保险"}
+{"col": 2, "matched": true, "page": 1, "parsed": "1940 元", "row": 4, "sample_id": "P003-table-01", "table_id": "T1", "truth": "1940 元"}
+{"col": 0, "matched": true, "page": 1, "parsed": "合计", "row": 5, "sample_id": "P003-table-01", "table_id": "T1", "truth": "合计"}
+{"col": 1, "matched": true, "page": 1, "parsed": "", "row": 5, "sample_id": "P003-table-01", "table_id": "T1", "truth": ""}
+{"col": 2, "matched": true, "page": 1, "parsed": "1950 元", "row": 5, "sample_id": "P003-table-01", "table_id": "T1", "truth": "1950 元"}
+{"col": 0, "matched": true, "page": 2, "parsed": "编号", "row": 0, "sample_id": "P003-table-01", "table_id": "T2", "truth": "编号"}
+{"col": 1, "matched": true, "page": 2, "parsed": "说明", "row": 0, "sample_id": "P003-table-01", "table_id": "T2", "truth": "说明"}
+{"col": 0, "matched": true, "page": 2, "parsed": "A-1", "row": 1, "sample_id": "P003-table-01", "table_id": "T2", "truth": "A-1"}
+{"col": 1, "matched": true, "page": 2, "parsed": "独立表", "row": 1, "sample_id": "P003-table-01", "table_id": "T2", "truth": "独立表"}
+{"col": 0, "matched": true, "page": 1, "parsed": "序号", "row": 0, "sample_id": "P003-table-02", "table_id": "T1", "truth": "序号"}
+{"col": 1, "matched": true, "page": 1, "parsed": "项目", "row": 0, "sample_id": "P003-table-02", "table_id": "T1", "truth": "项目"}
+{"col": 2, "matched": true, "page": 1, "parsed": "金额(元)", "row": 0, "sample_id": "P003-table-02", "table_id": "T1", "truth": "金额(元)"}
+{"col": 0, "matched": true, "page": 1, "parsed": "1", "row": 1, "sample_id": "P003-table-02", "table_id": "T1", "truth": "1"}
+{"col": 1, "matched": true, "page": 1, "parsed": "货款", "row": 1, "sample_id": "P003-table-02", "table_id": "T1", "truth": "货款"}
+{"col": 2, "matched": true, "page": 1, "parsed": "2010 元", "row": 1, "sample_id": "P003-table-02", "table_id": "T1", "truth": "2010 元"}
+{"col": 0, "matched": true, "page": 1, "parsed": "2", "row": 2, "sample_id": "P003-table-02", "table_id": "T1", "truth": "2"}
+{"col": 1, "matched": true, "page": 1, "parsed": "运费", "row": 2, "sample_id": "P003-table-02", "table_id": "T1", "truth": "运费"}
+{"col": 2, "matched": true, "page": 1, "parsed": "2020 元", "row": 2, "sample_id": "P003-table-02", "table_id": "T1", "truth": "2020 元"}
+{"col": 0, "matched": true, "page": 1, "parsed": "合计", "row": 3, "sample_id": "P003-table-02", "table_id": "T1", "truth": "合计"}
+{"col": 1, "matched": true, "page": 1, "parsed": "", "row": 3, "sample_id": "P003-table-02", "table_id": "T1", "truth": ""}
+{"col": 2, "matched": true, "page": 1, "parsed": "2030 元", "row": 3, "sample_id": "P003-table-02", "table_id": "T1", "truth": "2030 元"}
+{"col": 0, "matched": true, "page": 1, "parsed": "3", "row": 4, "sample_id": "P003-table-02", "table_id": "T1", "truth": "3"}
+{"col": 1, "matched": true, "page": 1, "parsed": "保险", "row": 4, "sample_id": "P003-table-02", "table_id": "T1", "truth": "保险"}
+{"col": 2, "matched": true, "page": 1, "parsed": "2040 元", "row": 4, "sample_id": "P003-table-02", "table_id": "T1", "truth": "2040 元"}
+{"col": 0, "matched": true, "page": 1, "parsed": "合计", "row": 5, "sample_id": "P003-table-02", "table_id": "T1", "truth": "合计"}
+{"col": 1, "matched": true, "page": 1, "parsed": "", "row": 5, "sample_id": "P003-table-02", "table_id": "T1", "truth": ""}
+{"col": 2, "matched": true, "page": 1, "parsed": "2050 元", "row": 5, "sample_id": "P003-table-02", "table_id": "T1", "truth": "2050 元"}
+{"col": 0, "matched": true, "page": 2, "parsed": "编号", "row": 0, "sample_id": "P003-table-02", "table_id": "T2", "truth": "编号"}
+{"col": 1, "matched": true, "page": 2, "parsed": "说明", "row": 0, "sample_id": "P003-table-02", "table_id": "T2", "truth": "说明"}
+{"col": 0, "matched": true, "page": 2, "parsed": "A-1", "row": 1, "sample_id": "P003-table-02", "table_id": "T2", "truth": "A-1"}
+{"col": 1, "matched": true, "page": 2, "parsed": "独立表", "row": 1, "sample_id": "P003-table-02", "table_id": "T2", "truth": "独立表"}
+{"col": 0, "matched": true, "page": 1, "parsed": "序号", "row": 0, "sample_id": "P003-table-03", "table_id": "T1", "truth": "序号"}
+{"col": 1, "matched": true, "page": 1, "parsed": "项目", "row": 0, "sample_id": "P003-table-03", "table_id": "T1", "truth": "项目"}
+{"col": 2, "matched": true, "page": 1, "parsed": "金额(元)", "row": 0, "sample_id": "P003-table-03", "table_id": "T1", "truth": "金额(元)"}
+{"col": 0, "matched": true, "page": 1, "parsed": "1", "row": 1, "sample_id": "P003-table-03", "table_id": "T1", "truth": "1"}
+{"col": 1, "matched": true, "page": 1, "parsed": "货款", "row": 1, "sample_id": "P003-table-03", "table_id": "T1", "truth": "货款"}
+{"col": 2, "matched": true, "page": 1, "parsed": "2110 元", "row": 1, "sample_id": "P003-table-03", "table_id": "T1", "truth": "2110 元"}
+{"col": 0, "matched": true, "page": 1, "parsed": "2", "row": 2, "sample_id": "P003-table-03", "table_id": "T1", "truth": "2"}
+{"col": 1, "matched": true, "page": 1, "parsed": "运费", "row": 2, "sample_id": "P003-table-03", "table_id": "T1", "truth": "运费"}
+{"col": 2, "matched": true, "page": 1, "parsed": "2120 元", "row": 2, "sample_id": "P003-table-03", "table_id": "T1", "truth": "2120 元"}
+{"col": 0, "matched": true, "page": 1, "parsed": "合计", "row": 3, "sample_id": "P003-table-03", "table_id": "T1", "truth": "合计"}
+{"col": 1, "matched": true, "page": 1, "parsed": "", "row": 3, "sample_id": "P003-table-03", "table_id": "T1", "truth": ""}
+{"col": 2, "matched": true, "page": 1, "parsed": "2130 元", "row": 3, "sample_id": "P003-table-03", "table_id": "T1", "truth": "2130 元"}
+{"col": 0, "matched": true, "page": 1, "parsed": "3", "row": 4, "sample_id": "P003-table-03", "table_id": "T1", "truth": "3"}
+{"col": 1, "matched": true, "page": 1, "parsed": "保险", "row": 4, "sample_id": "P003-table-03", "table_id": "T1", "truth": "保险"}
+{"col": 2, "matched": true, "page": 1, "parsed": "2140 元", "row": 4, "sample_id": "P003-table-03", "table_id": "T1", "truth": "2140 元"}
+{"col": 0, "matched": true, "page": 1, "parsed": "合计", "row": 5, "sample_id": "P003-table-03", "table_id": "T1", "truth": "合计"}
+{"col": 1, "matched": true, "page": 1, "parsed": "", "row": 5, "sample_id": "P003-table-03", "table_id": "T1", "truth": ""}
+{"col": 2, "matched": true, "page": 1, "parsed": "2150 元", "row": 5, "sample_id": "P003-table-03", "table_id": "T1", "truth": "2150 元"}
+{"col": 0, "matched": true, "page": 2, "parsed": "编号", "row": 0, "sample_id": "P003-table-03", "table_id": "T2", "truth": "编号"}
+{"col": 1, "matched": true, "page": 2, "parsed": "说明", "row": 0, "sample_id": "P003-table-03", "table_id": "T2", "truth": "说明"}
+{"col": 0, "matched": true, "page": 2, "parsed": "A-1", "row": 1, "sample_id": "P003-table-03", "table_id": "T2", "truth": "A-1"}
+{"col": 1, "matched": true, "page": 2, "parsed": "独立表", "row": 1, "sample_id": "P003-table-03", "table_id": "T2", "truth": "独立表"}
+{"col": 0, "matched": true, "page": 1, "parsed": "序号", "row": 0, "sample_id": "P003-table-04", "table_id": "T1", "truth": "序号"}
+{"col": 1, "matched": true, "page": 1, "parsed": "项目", "row": 0, "sample_id": "P003-table-04", "table_id": "T1", "truth": "项目"}
+{"col": 2, "matched": true, "page": 1, "parsed": "金额(元)", "row": 0, "sample_id": "P003-table-04", "table_id": "T1", "truth": "金额(元)"}
+{"col": 0, "matched": true, "page": 1, "parsed": "1", "row": 1, "sample_id": "P003-table-04", "table_id": "T1", "truth": "1"}
+{"col": 1, "matched": true, "page": 1, "parsed": "货款", "row": 1, "sample_id": "P003-table-04", "table_id": "T1", "truth": "货款"}
+{"col": 2, "matched": true, "page": 1, "parsed": "2210 元", "row": 1, "sample_id": "P003-table-04", "table_id": "T1", "truth": "2210 元"}
+{"col": 0, "matched": true, "page": 1, "parsed": "2", "row": 2, "sample_id": "P003-table-04", "table_id": "T1", "truth": "2"}
+{"col": 1, "matched": true, "page": 1, "parsed": "运费", "row": 2, "sample_id": "P003-table-04", "table_id": "T1", "truth": "运费"}
+{"col": 2, "matched": true, "page": 1, "parsed": "2220 元", "row": 2, "sample_id": "P003-table-04", "table_id": "T1", "truth": "2220 元"}
+{"col": 0, "matched": true, "page": 1, "parsed": "合计", "row": 3, "sample_id": "P003-table-04", "table_id": "T1", "truth": "合计"}
+{"col": 1, "matched": true, "page": 1, "parsed": "", "row": 3, "sample_id": "P003-table-04", "table_id": "T1", "truth": ""}
+{"col": 2, "matched": true, "page": 1, "parsed": "2230 元", "row": 3, "sample_id": "P003-table-04", "table_id": "T1", "truth": "2230 元"}
+{"col": 0, "matched": true, "page": 1, "parsed": "3", "row": 4, "sample_id": "P003-table-04", "table_id": "T1", "truth": "3"}
+{"col": 1, "matched": true, "page": 1, "parsed": "保险", "row": 4, "sample_id": "P003-table-04", "table_id": "T1", "truth": "保险"}
+{"col": 2, "matched": true, "page": 1, "parsed": "2240 元", "row": 4, "sample_id": "P003-table-04", "table_id": "T1", "truth": "2240 元"}
+{"col": 0, "matched": true, "page": 1, "parsed": "合计", "row": 5, "sample_id": "P003-table-04", "table_id": "T1", "truth": "合计"}
+{"col": 1, "matched": true, "page": 1, "parsed": "", "row": 5, "sample_id": "P003-table-04", "table_id": "T1", "truth": ""}
+{"col": 2, "matched": true, "page": 1, "parsed": "2250 元", "row": 5, "sample_id": "P003-table-04", "table_id": "T1", "truth": "2250 元"}
+{"col": 0, "matched": true, "page": 2, "parsed": "编号", "row": 0, "sample_id": "P003-table-04", "table_id": "T2", "truth": "编号"}
+{"col": 1, "matched": true, "page": 2, "parsed": "说明", "row": 0, "sample_id": "P003-table-04", "table_id": "T2", "truth": "说明"}
+{"col": 0, "matched": true, "page": 2, "parsed": "A-1", "row": 1, "sample_id": "P003-table-04", "table_id": "T2", "truth": "A-1"}
+{"col": 1, "matched": true, "page": 2, "parsed": "独立表", "row": 1, "sample_id": "P003-table-04", "table_id": "T2", "truth": "独立表"}
+{"col": 0, "matched": true, "page": 1, "parsed": "序号", "row": 0, "sample_id": "P003-table-05", "table_id": "T1", "truth": "序号"}
+{"col": 1, "matched": true, "page": 1, "parsed": "项目", "row": 0, "sample_id": "P003-table-05", "table_id": "T1", "truth": "项目"}
+{"col": 2, "matched": true, "page": 1, "parsed": "金额(元)", "row": 0, "sample_id": "P003-table-05", "table_id": "T1", "truth": "金额(元)"}
+{"col": 0, "matched": true, "page": 1, "parsed": "1", "row": 1, "sample_id": "P003-table-05", "table_id": "T1", "truth": "1"}
+{"col": 1, "matched": true, "page": 1, "parsed": "货款", "row": 1, "sample_id": "P003-table-05", "table_id": "T1", "truth": "货款"}
+{"col": 2, "matched": true, "page": 1, "parsed": "2310 元", "row": 1, "sample_id": "P003-table-05", "table_id": "T1", "truth": "2310 元"}
+{"col": 0, "matched": true, "page": 1, "parsed": "2", "row": 2, "sample_id": "P003-table-05", "table_id": "T1", "truth": "2"}
+{"col": 1, "matched": true, "page": 1, "parsed": "运费", "row": 2, "sample_id": "P003-table-05", "table_id": "T1", "truth": "运费"}
+{"col": 2, "matched": true, "page": 1, "parsed": "2320 元", "row": 2, "sample_id": "P003-table-05", "table_id": "T1", "truth": "2320 元"}
+{"col": 0, "matched": true, "page": 1, "parsed": "合计", "row": 3, "sample_id": "P003-table-05", "table_id": "T1", "truth": "合计"}
+{"col": 1, "matched": true, "page": 1, "parsed": "", "row": 3, "sample_id": "P003-table-05", "table_id": "T1", "truth": ""}
+{"col": 2, "matched": true, "page": 1, "parsed": "2330 元", "row": 3, "sample_id": "P003-table-05", "table_id": "T1", "truth": "2330 元"}
+{"col": 0, "matched": true, "page": 1, "parsed": "3", "row": 4, "sample_id": "P003-table-05", "table_id": "T1", "truth": "3"}
+{"col": 1, "matched": true, "page": 1, "parsed": "保险", "row": 4, "sample_id": "P003-table-05", "table_id": "T1", "truth": "保险"}
+{"col": 2, "matched": true, "page": 1, "parsed": "2340 元", "row": 4, "sample_id": "P003-table-05", "table_id": "T1", "truth": "2340 元"}
+{"col": 0, "matched": true, "page": 1, "parsed": "合计", "row": 5, "sample_id": "P003-table-05", "table_id": "T1", "truth": "合计"}
+{"col": 1, "matched": true, "page": 1, "parsed": "", "row": 5, "sample_id": "P003-table-05", "table_id": "T1", "truth": ""}
+{"col": 2, "matched": true, "page": 1, "parsed": "2350 元", "row": 5, "sample_id": "P003-table-05", "table_id": "T1", "truth": "2350 元"}
+{"col": 0, "matched": true, "page": 2, "parsed": "编号", "row": 0, "sample_id": "P003-table-05", "table_id": "T2", "truth": "编号"}
+{"col": 1, "matched": true, "page": 2, "parsed": "说明", "row": 0, "sample_id": "P003-table-05", "table_id": "T2", "truth": "说明"}
+{"col": 0, "matched": true, "page": 2, "parsed": "A-1", "row": 1, "sample_id": "P003-table-05", "table_id": "T2", "truth": "A-1"}
+{"col": 1, "matched": true, "page": 2, "parsed": "独立表", "row": 1, "sample_id": "P003-table-05", "table_id": "T2", "truth": "独立表"}
+{"col": 0, "matched": true, "page": 1, "parsed": "序号", "row": 0, "sample_id": "P003-table-06", "table_id": "T1", "truth": "序号"}
+{"col": 1, "matched": true, "page": 1, "parsed": "项目", "row": 0, "sample_id": "P003-table-06", "table_id": "T1", "truth": "项目"}
+{"col": 2, "matched": true, "page": 1, "parsed": "金额(元)", "row": 0, "sample_id": "P003-table-06", "table_id": "T1", "truth": "金额(元)"}
+{"col": 0, "matched": true, "page": 1, "parsed": "1", "row": 1, "sample_id": "P003-table-06", "table_id": "T1", "truth": "1"}
+{"col": 1, "matched": true, "page": 1, "parsed": "货款", "row": 1, "sample_id": "P003-table-06", "table_id": "T1", "truth": "货款"}
+{"col": 2, "matched": true, "page": 1, "parsed": "2410 元", "row": 1, "sample_id": "P003-table-06", "table_id": "T1", "truth": "2410 元"}
+{"col": 0, "matched": true, "page": 1, "parsed": "2", "row": 2, "sample_id": "P003-table-06", "table_id": "T1", "truth": "2"}
+{"col": 1, "matched": true, "page": 1, "parsed": "运费", "row": 2, "sample_id": "P003-table-06", "table_id": "T1", "truth": "运费"}
+{"col": 2, "matched": true, "page": 1, "parsed": "2420 元", "row": 2, "sample_id": "P003-table-06", "table_id": "T1", "truth": "2420 元"}
+{"col": 0, "matched": true, "page": 1, "parsed": "合计", "row": 3, "sample_id": "P003-table-06", "table_id": "T1", "truth": "合计"}
+{"col": 1, "matched": true, "page": 1, "parsed": "", "row": 3, "sample_id": "P003-table-06", "table_id": "T1", "truth": ""}
+{"col": 2, "matched": true, "page": 1, "parsed": "2430 元", "row": 3, "sample_id": "P003-table-06", "table_id": "T1", "truth": "2430 元"}
+{"col": 0, "matched": true, "page": 1, "parsed": "3", "row": 4, "sample_id": "P003-table-06", "table_id": "T1", "truth": "3"}
+{"col": 1, "matched": true, "page": 1, "parsed": "保险", "row": 4, "sample_id": "P003-table-06", "table_id": "T1", "truth": "保险"}
+{"col": 2, "matched": true, "page": 1, "parsed": "2440 元", "row": 4, "sample_id": "P003-table-06", "table_id": "T1", "truth": "2440 元"}
+{"col": 0, "matched": true, "page": 1, "parsed": "合计", "row": 5, "sample_id": "P003-table-06", "table_id": "T1", "truth": "合计"}
+{"col": 1, "matched": true, "page": 1, "parsed": "", "row": 5, "sample_id": "P003-table-06", "table_id": "T1", "truth": ""}
+{"col": 2, "matched": true, "page": 1, "parsed": "2450 元", "row": 5, "sample_id": "P003-table-06", "table_id": "T1", "truth": "2450 元"}
+{"col": 0, "matched": true, "page": 2, "parsed": "编号", "row": 0, "sample_id": "P003-table-06", "table_id": "T2", "truth": "编号"}
+{"col": 1, "matched": true, "page": 2, "parsed": "说明", "row": 0, "sample_id": "P003-table-06", "table_id": "T2", "truth": "说明"}
+{"col": 0, "matched": true, "page": 2, "parsed": "A-1", "row": 1, "sample_id": "P003-table-06", "table_id": "T2", "truth": "A-1"}
+{"col": 1, "matched": true, "page": 2, "parsed": "独立表", "row": 1, "sample_id": "P003-table-06", "table_id": "T2", "truth": "独立表"}

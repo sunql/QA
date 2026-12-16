@@ -1,0 +1,172 @@
+{
+  "schema": "p101.chat-event-baseline/1",
+  "note": "P1-01 重构前的旧链路事件基线：录事件名与键集，不录正文/数据值。改动旧链路 ⇒ 显式 P101_RECORD=1 重录并说明差异。",
+  "recorded": {
+    "sync": {
+      "httpStatus": 200,
+      "responseKeys": [
+        "affinityStatus",
+        "agentRun",
+        "agentTrace",
+        "answer",
+        "chartOption",
+        "chartType",
+        "classRecall",
+        "confidence",
+        "cost",
+        "data",
+        "dataQuality",
+        "degradedReason",
+        "executionId",
+        "executionTier",
+        "extractedEntities",
+        "graphTraversal",
+        "hypotheses",
+        "intent",
+        "kpiCode",
+        "kpiName",
+        "matchMethod",
+        "modelName",
+        "queryPlan",
+        "reportSections",
+        "sql",
+        "steps",
+        "suggestedAgent",
+        "supplier360",
+        "supplierRisk",
+        "tableOption",
+        "tokensUsed",
+        "visualRationale"
+      ],
+      "carriesCitations": false,
+      "carriesExecutionNo": true,
+      "executionIdPresent": true,
+      "intent": "query"
+    },
+    "stream": {
+      "eventOrder": [
+        "meta",
+        "class_recall",
+        "multi_step_plan",
+        "step_plan",
+        "plan",
+        "sql",
+        "chart",
+        "data_quality",
+        "token",
+        "token",
+        "token",
+        "step_result",
+        "done"
+      ],
+      "eventKeys": {
+        "meta": [
+          "intent"
+        ],
+        "class_recall": [
+          "anchoredCount",
+          "classCount",
+          "datasourceFilterSkipped",
+          "datasourceFiltered",
+          "hitCount",
+          "mode",
+          "tableAclFiltered",
+          "tableAclSkipped",
+          "truncated"
+        ],
+        "multi_step_plan": [
+          "steps"
+        ],
+        "step_plan": [
+          "description",
+          "stepIndex",
+          "subQuestion"
+        ],
+        "plan": [
+          "plan"
+        ],
+        "sql": [
+          "sql"
+        ],
+        "chart": [
+          "chartOption",
+          "chartType",
+          "data",
+          "tableOption",
+          "visualRationale"
+        ],
+        "data_quality": [
+          "badges"
+        ],
+        "token": [
+          "content"
+        ],
+        "step_result": [
+          "chartOption",
+          "chartType",
+          "data",
+          "description",
+          "error",
+          "queryPlan",
+          "sql",
+          "stepIndex",
+          "subQuestion",
+          "summary",
+          "tableOption",
+          "visualRationale"
+        ],
+        "done": [
+          "affinityStatus",
+          "cost",
+          "executionId",
+          "latency_ms",
+          "modelName",
+          "suggestedAgent",
+          "tokensUsed"
+        ]
+      },
+      "hasDoneEvent": true,
+      "carriesCitationsEvent": false,
+      "doneCarriesExecutionId": true
+    },
+    "multiTurn": {
+      "secondTurnStatus": 200,
+      "secondTurnIntent": "query",
+      "state": {
+        "exists": true,
+        "turnCount": 2,
+        "hasExecutionId": true,
+        "hasInheritanceSnapshot": true,
+        "hasPolicyFingerprint": false,
+        "hasSql": true
+      },
+      "messageCount": 4
+    },
+    "cancel": {
+      "framesBeforeAbort": 1,
+      "messageCountAfterAbort": 2,
+      "state": {
+        "exists": true,
+        "turnCount": 1,
+        "hasExecutionId": true,
+        "hasInheritanceSnapshot": false,
+        "hasPolicyFingerprint": false,
+        "hasSql": true
+      }
+    },
+    "retry": {
+      "secondRunStatus": 200,
+      "secondRunIntent": "query",
+      "state": {
+        "exists": true,
+        "turnCount": 2,
+        "hasExecutionId": true,
+        "hasInheritanceSnapshot": true,
+        "hasPolicyFingerprint": false,
+        "hasSql": true
+      },
+      "messageCount": 4,
+      "llmCalls": 28
+    }
+  }
+}

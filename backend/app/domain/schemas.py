@@ -2396,6 +2396,25 @@ class ChatResponse(CamelModel):
     modelName: str | None = Field(
         default=None, description=MSG_SCHEMA_CHAT_SERVED_MODEL
     )
+    # P1-01：执行号（本轮数据执行的身份）—— 与证据链同一把号（见
+    # execution_recorder.beginExecution）。**本轮无数据执行时为 None**
+    # （闲聊 / 定义 / 澄清等零执行意图）。
+    # 作用：让调用方能把「一条回答」与「它的证据 / 步骤 / 消息行」对上号
+    # （此前只有服务端内部知道执行号，外部无从关联）。
+    execution_id: str | None = None
+
+    @field_validator("execution_id", mode="before")
+    @classmethod
+    def _coerceExecutionId(cls, value: object) -> object:
+        """执行号统一成字符串。
+
+        ⚠️ 多步路径的执行号是 **UUID 对象**（= 编排 run id），单步是 UUID 的
+        str ⇒ 不归一的话，同一字段会出现两种类型（pydantic 序列化告警，
+        前端拿到的类型也不稳）。
+        """
+        if value is None or isinstance(value, str):
+            return value
+        return str(value)
     # P2 Tier A：执行分层与降级原因（观测字段；不改变前端既有渲染分支）。
     execution_tier: str | None = Field(
         default=None, description="KPI 执行分层：A | B | C | LEGACY"

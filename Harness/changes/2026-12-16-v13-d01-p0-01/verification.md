@@ -156,3 +156,20 @@ export TEST_NEO4J_URI="bolt://localhost:7688" NEO4J_USER=neo4j NEO4J_PASSWORD=**
 | 生产灰度 / 流量切换 | 本包只做隔离演练 | 门槛：生产 `byActive.active.pending == 0` 且有可复核证据 |
 | CI 全量门禁与覆盖率 | 本包未 push | 合并后 CI 跑 |
 | 「同名异 owner 的物理存在表被拒」在 **MySQL** 上的证明 | 演示库无同名表 | 需一个含同名跨 schema 表的 MySQL 实例（PostgreSQL 侧已成立） |
+
+## 9. CI 复跑修复（2026-12-16 晚，PR #223 CI 两条红）
+
+PR #223 首轮 CI 两条红，均**本包新文件**的问题，已修：
+
+| CI 失败 | 根因 | 修法 |
+|---|---|---|
+| `unit shard 3`：`test_no_script_hardcodes_production_account` 报 `scripts/p0_01_schedule_identity_drill.py:['ZJTH']` | 演练脚本里造隔离数据源时写了**生产连接账号**作占位 | 改非生产占位 `drill_account`（该数据源是隔离副本里的假行，永不会被连）；并加注释说明为何不得用生产账号 |
+| `integration shard 0`：`test_p0_01_v13_dialect_execution.py::test_v13_02_dialect_compile_and_execution_ledger` ⇒ `ConnectionRefusedError 127.0.0.1:3306` | **CI 没有 qa-mysql-demo 服务** ⇒ MySQL 真实执行用例直接连失败（本地有 MySQL 所以本地绿） | `_mysqlWorld` 先探活（`adapter.test()`）：不可达 ⇒ `adapter=None` ⇒ 台账该方言「只跑编译、执行列 `not_executed` + 原因 + **复跑命令 `MYSQL_RERUN`**」（不填零、不造假）；`test_v13_02_mysql_real_execution_or_skip_with_reason` 加 `world.adapter is None` 的显式 `pytest.skip`（写清原因与复跑命令） |
+
+修复后本地实测（专用库 `qa_metadata_test_v13d01`）：
+
+| 命令 | 结果 |
+|---|---|
+| `pytest test_no_production_host_in_tests.py test_p0_01_v13_scope_proof.py test_p0_01_v13_dialect_execution.py test_p0_01_v13_failure_isolation.py -q -p no:randomly` | **27 passed** |
+| `V13_MYSQL_PORT=3999`（模拟 CI 无 MySQL）跑 dialect 套件 | **2 passed, 1 skipped**（skip 原因写明 + 复跑命令） |
+| 可达（本地 MySQL 3306）跑 dialect 套件 | **3 passed** |

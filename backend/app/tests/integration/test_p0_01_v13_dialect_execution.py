@@ -74,6 +74,14 @@ ORACLE_RERUN = (
     "app/tests/integration/test_p0_01_v13_dialect_execution.py -k oracle"
 )
 
+#: MySQL 复跑命令（CI 无 qa-mysql-demo 服务 ⇒ 台账标 not_executed + 原因 + 命令）。
+MYSQL_RERUN = (
+    "docker compose -f docker/docker-compose.yml up -d mysql-demo && "
+    "V13_MYSQL_HOST=127.0.0.1 V13_MYSQL_PORT=3306 "
+    "uv run pytest -q -p no:randomly "
+    "app/tests/integration/test_p0_01_v13_dialect_execution.py -k mysql"
+)
+
 
 @dataclass(frozen=True)
 class Scenario:
@@ -284,12 +292,26 @@ async def _mysqlWorld(dbSession: AsyncSession) -> DialectWorld:
         MYSQL_PASSWORD,
     )
     adapter.datasourceId = datasource.id
+    # ⚠️ 实例探活：CI 没有 qa-mysql-demo 服务（127.0.0.1:3306 拒连）⇒ 不能真连。
+    # 不可达 ⇒ adapter=None ⇒ 只跑**编译**（执行列 not_executed + 原因 + 复跑命令）。
+    reachable = False
+    try:
+        reachable, _msg, _version = await adapter.test()
+    except Exception:  # noqa: BLE001 - 不可达只是「不执行真实 SQL」，不是用例失败
+        reachable = False
+    if not reachable:
+        await _dispose(adapter)
+        adapter = None
     return DialectWorld(
         dialect="mysql",
         datasource=datasource,
         user=user,
         adapter=adapter,
-        notes=f"真实执行：{MYSQL_HOST}:{MYSQL_PORT}/{MYSQL_DATABASE}.wms_order（2 行，只读）",
+        notes=(
+            f"真实执行：{MYSQL_HOST}:{MYSQL_PORT}/{MYSQL_DATABASE}.wms_order（2 行，只读）"
+            if reachable
+            else f"MySQL 演示源不可达（{MYSQL_HOST}:{MYSQL_PORT}）⇒ 只跑编译"
+        ),
         extraDatasources={"otherdb": otherDatabaseDs},
     )
 
@@ -593,12 +615,14 @@ async def _runScenario(
     notExecutedReason = ""
     rerunCommand = ""
     if scenario.expectsExecution and executed == "no":
-        notExecutedReason = (
-            "本地无 oracle 实例（1521 未监听）"
-            if world.dialect == "oracle"
-            else "该场景未连接真实实例"
-        )
-        rerunCommand = ORACLE_RERUN if world.dialect == "oracle" else ""
+        if world.dialect == "oracle":
+            notExecutedReason = "本地无 oracle 实例（1521 未监听）"
+            rerunCommand = ORACLE_RERUN
+        elif world.dialect == "mysql" and world.adapter is None:
+            notExecutedReason = "MySQL 演示源不可达（CI 无 qa-mysql-demo 服务）"
+            rerunCommand = MYSQL_RERUN
+        else:
+            notExecutedReason = "该场景未连接真实实例"
 
     return LedgerRow(
         dialect=world.dialect,
@@ -787,6 +811,11 @@ async def test_v13_02_mysql_real_execution_or_skip_with_reason(
     """MySQL：真实执行（实例不可达时**跳过并写明原因**，不伪造结论）。"""
     world = await _mysqlWorld(dbSession)
     try:
+        if world.adapter is None:
+            pytest.skip(
+                f"MySQL 演示源不可达（{MYSQL_HOST}:{MYSQL_PORT}），跳过真实执行；"
+                f"复跑：{MYSQL_RERUN}"
+            )
         scenarios = {item.name: item for item in _mysqlScenarios()}
         with userScope(
             userId=world.user.id,

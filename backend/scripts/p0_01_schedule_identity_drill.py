@@ -230,7 +230,10 @@ async def _seedIsolatedCopy(session) -> dict[str, Any]:
         host="drill.invalid",
         port=1521,
         database_name="THBI",
-        username="ZJTH",
+        # ⚠️ 演练用占位账号：**不得**用生产连接账号（守卫
+        # test_no_script_hardcodes_production_account 会拦；且生产账号轮换后会变
+        # 「用旧账号的定时炸弹」）。本行是隔离副本里造的假数据源，永不会被连。
+        username="drill_account",
         password_encrypted="drill-placeholder",
         is_active=True,
         table_acl_enabled=True,

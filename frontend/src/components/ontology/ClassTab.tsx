@@ -567,6 +567,9 @@ export default function ClassTab({
         onReset={resetFilters}
       />
       <Table
+        // 横向滚动兜底：窄容器（抽屉/侧栏）里宁可横向滚动，
+        // 也不压扁列宽（压扁会让中文逐字竖排并溢出单元格）
+        scroll={{ x: "max-content" }}
         rowKey="id"
         loading={loading}
         dataSource={filteredClasses}
@@ -640,6 +643,9 @@ export default function ClassTab({
         width={720}
       >
         <Table<OntologyClass>
+          // 横向滚动兜底：窄容器（抽屉/侧栏）里宁可横向滚动，
+          // 也不压扁列宽（压扁会让中文逐字竖排并溢出单元格）
+          scroll={{ x: "max-content" }}
           rowKey="id"
           loading={versionsLoading}
           dataSource={versions}

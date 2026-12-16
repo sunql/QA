@@ -708,7 +708,7 @@ export default function ObjectWorkbenchPage({
       {/* 管理型本体页签：宽抽屉按需打开（避免宽表压窄内容区） */}
       <Drawer
         open={manageDrawer !== null}
-        width={960}
+        width={1200}
         title={manageDrawerTitle()}
         onClose={() => setManageDrawer(null)}
         styles={{ body: { overflowX: "auto" } }}

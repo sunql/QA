@@ -14,6 +14,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { listBusinessObjects } from "../../api/businessObject";
 import type { BusinessObject } from "../../types/businessObject";
 import ObjectModelingWizard from "./ObjectModelingWizard";
+import { useAuthStore } from "../../stores/authStore";
 
 export default function ObjectWorkbenchListPage(): JSX.Element {
   const { t } = useTranslation();
@@ -23,9 +24,15 @@ export default function ObjectWorkbenchListPage(): JSX.Element {
   const [keyword, setKeyword] = useState("");
   const [wizardOpen, setWizardOpen] = useState(false);
   const navigate = useNavigate();
+  // D02：身份变化 ⇒ 清空旧列表并重拉；cancel 标志丢弃迟到旧响应。
+  const authToken = useAuthStore((state) => state.token);
+  const authUserId = useAuthStore((state) => state.user?.id ?? null);
+  const authUsername = useAuthStore((state) => state.user?.username ?? null);
+  const identityKey = `${authToken ?? ""}:${authUserId ?? ""}:${authUsername ?? ""}`;
 
   useEffect(() => {
     let cancelled = false;
+    setRows([]);
     const load = async () => {
       setLoading(true);
       setError(null);
@@ -43,7 +50,7 @@ export default function ObjectWorkbenchListPage(): JSX.Element {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [identityKey]);
 
   const filtered = useMemo(() => {
     const needle = keyword.trim().toLowerCase();

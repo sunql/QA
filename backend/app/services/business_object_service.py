@@ -9,6 +9,8 @@ SSOT = business_object 表；Neo4j label 与 ontology_class.class_name 对齐。
 """
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from sqlalchemy import delete as sa_delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -290,14 +292,21 @@ class BusinessObjectService:
         )
 
     async def listObjectReads(
-        self, session: AsyncSession
+        self,
+        session: AsyncSession,
+        *,
+        rows: Sequence[BusinessObject] | None = None,
     ) -> list[BusinessObjectRead]:
         """列表批量装配（ONT-01.T05）：对象 1 条查询 + 附域 1 条批量查询。
 
         旧实现逐行 ``buildRead`` ⇒ N+1（N=对象数）；此处按 code 集合一次性
         取附域再分组 ⇒ 同页 10 / 30 对象的 SQL 数相同（固定 2 条）。
+
+        ``rows`` 可由调用方传入（D02 目录授权先过滤可见 code 集再装配），
+        避免重复查询 ``business_object``。
         """
-        rows = await self.listObjects(session)
+        if rows is None:
+            rows = await self.listObjects(session)
         if not rows:
             return []
         codes = [r.code for r in rows]

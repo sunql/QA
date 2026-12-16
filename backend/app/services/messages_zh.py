@@ -783,6 +783,7 @@ MSG_BUSINESS_OBJECT_GRAPH_LABEL_MISMATCH = (
     "业务对象「{code}」的 graph_label 与本体类 class_name 不一致"
 )
 MSG_BUSINESS_OBJECT_IN_USE = "业务对象「{code}」正被以下表引用，无法删除：{tables}"
+MSG_BUSINESS_OBJECT_ACCESS_DENIED = "无权访问该业务对象"
 
 # =============================================================================
 # feat-data-domain-layer（方案 1）：数据域基础数据 + 业务对象域绑定

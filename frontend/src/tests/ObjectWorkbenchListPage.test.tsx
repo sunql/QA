@@ -1,10 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { ConfigProvider } from "antd";
 import zhCN from "antd/locale/zh_CN";
 import ObjectWorkbenchListPage from "../pages/object-workbench/ObjectWorkbenchListPage";
+import { useAuthStore } from "../stores/authStore";
 
 const api = vi.hoisted(() => ({ listBusinessObjects: vi.fn() }));
 vi.mock("../api/businessObject", () => api);
@@ -66,6 +67,25 @@ describe("对象工作台落地页", () => {
     expect(screen.getByText("收货")).toBeInTheDocument();
   });
 
+  it("未绑类对象显示待完善标记", async () => {
+    api.listBusinessObjects.mockResolvedValue([
+      {
+        code: "NCR",
+        name: "质量异常",
+        headerClassId: null,
+        primaryDomainId: "QUALITY",
+        attachedDomainIds: [],
+        graphLabel: null,
+        description: null,
+        createdTime: "2026-12-01T00:00:00Z",
+        updatedTime: "2026-12-01T00:00:00Z",
+      },
+    ]);
+    renderPage();
+    await waitFor(() => expect(screen.getByText("质量异常")).toBeInTheDocument());
+    expect(screen.getByText("待完善（未绑定主类）")).toBeInTheDocument();
+  });
+
   it("提供「新建对象并建模」入口（从零开始的路径）", async () => {
     const user = userEvent.setup();
     renderPage();
@@ -84,4 +104,83 @@ describe("对象工作台落地页", () => {
       expect(screen.getByText(/加载对象工作台失败|失败/)).toBeInTheDocument(),
     );
   });
+
+  it("D02 身份切换：清空旧列表并丢弃迟到响应", async () => {
+    let resolveFirst: ((rows: unknown[]) => void) | undefined;
+    const first = new Promise<unknown[]>((resolve) => {
+      resolveFirst = resolve;
+    });
+    api.listBusinessObjects.mockImplementationOnce(() => first);
+    api.listBusinessObjects.mockResolvedValueOnce([
+      {
+        code: "PO",
+        name: "采购订单",
+        headerClassId: 1,
+        primaryDomainId: "PROCUREMENT",
+        attachedDomainIds: [],
+        graphLabel: null,
+        description: null,
+        createdTime: "2026-12-01T00:00:00Z",
+        updatedTime: "2026-12-01T00:00:00Z",
+      },
+    ]);
+    useAuthStore.setState({
+      token: "tok-a",
+      user: {
+        id: 1,
+        username: "demo-a",
+        displayName: "A",
+        email: null,
+        enabled: true,
+        mustChangePassword: false,
+        roles: ["user"],
+        organizations: [],
+        tenantId: "default",
+        lastLoginAt: null,
+      },
+      mustChangePassword: false,
+    });
+    renderPage();
+    await act(async () => {
+      useAuthStore.setState({
+        token: "tok-b",
+        user: {
+          id: 2,
+          username: "demo-b",
+          displayName: "B",
+          email: null,
+          enabled: true,
+          mustChangePassword: false,
+          roles: ["user"],
+          organizations: [],
+          tenantId: "default",
+          lastLoginAt: null,
+        },
+      });
+    });
+    await waitFor(() => expect(screen.getByText("采购订单")).toBeInTheDocument());
+
+    await act(async () => {
+      resolveFirst?.([
+        {
+          code: "SUPPLIER",
+          name: "供应商",
+          headerClassId: 2,
+          primaryDomainId: "PROCUREMENT",
+          attachedDomainIds: [],
+          graphLabel: null,
+          description: null,
+          createdTime: "2026-12-01T00:00:00Z",
+          updatedTime: "2026-12-01T00:00:00Z",
+        },
+      ]);
+      await Promise.resolve();
+    });
+    expect(screen.getByText("采购订单")).toBeInTheDocument();
+    expect(screen.queryByText("供应商")).toBeNull();
+  });
+});
+
+afterEach(() => {
+  useAuthStore.setState({ token: null, user: null, mustChangePassword: false });
 });

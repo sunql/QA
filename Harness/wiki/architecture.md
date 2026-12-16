@@ -493,3 +493,14 @@ Neo4j **无备份、误写不可逆** ⇒ 镜像写路径自带闸门
 - ⚠️ Milvus 删除可见性：默认 Bounded 一致性下 `flush()` 后 0~5s 仍可能查到残留行，
   per-request `consistency_level="Strong"` 也无效；delete-then-query 断言必须
   `refreshCollection`（release+load）后再查（见 `milvus_client.py:579-650`）。
+
+## 统一执行上下文与执行号（V1.3 A02 · P1-01）
+
+- **载体**：`app/services/execution_context.py`（不可变 `ExecutionContext` + ContextVar）；`execution_recorder` 保留既有 `beginExecution` / `currentOrNewExecution` / `recordExecution` / `peekExecution` / `clearExecution` 作为薄适配。
+- **字段**：`executionId` / `parentExecutionId` / `stepId` / `entry` / `routeMode` / `subject` / `permissionVersion` / `sessionId` / `datasourceId` / `cancelSignal` / `evidenceCollector` / `logicalRequestKey` / `attempt` / `attemptKey` / `stage` / `shared`。
+- **入口与字段**：Chat 同步 `ChatResponse.executionId`、流式 `done.executionId`（含多步续跑）、Agent 编排 `executionId=runId`（Runner 关联 parent/stepId）、Agent 直调 `AgentRunRead.executionId`（审计 `after_json.executionId` 一致）、doc_qa/wiki_qa `qa_meta.executionId` 且 assistant 行 `session_message.execution_id` 一致。
+- **幂等**：`POST /chat`、`/chat/stream` 可选 `Idempotency-Key` → `uuid5(sessionId:key)` 确定执行号；命中 `(session_id, execution_id)` assistant 行即回放，不重复调模型/写业务；无 key 完全保留旧重试语义。重试用 `attemptKey` 区分尝试（`beginAttempt("sql_retry")`）。
+- **取消**：`CancellationSignal` + `/chat/stream` 断连 watcher；L4 每轮/每工具、两阶段、重试、流式回答块均有检查点；`ExecutionCancelledError` 继承 `BaseException`；取消后不发 done。
+- **分流**：`V13_A02_CHAT_SYNC_MODE` / `V13_A02_CHAT_STREAM_MODE` / `V13_A02_AGENT_MODE` / `V13_A02_API_MODE` ∈ `legacy|shadow|candidate`，默认 `legacy`；`shadow` 抑制消息/查询状态/证据写入只留痕，计量保留。
+- **A01 端口**：`retrieval_execution_port.py` 定义 `RetrievalPort` / `RetrievalResult`（outcome 同 A01，`DENIED` 不外抛、权限口径不可解析 fail-closed）与两阶段共享协调器；A01 PR #224 合并后接线。
+- 详见 `Harness/changes/2026-12-16-v13-a02-p1-01/event-contract.md`。

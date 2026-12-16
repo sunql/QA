@@ -35,6 +35,7 @@ import {
 import { listOrganizations } from "../../api/organizations";
 import { listUsers } from "../../api/users";
 import ClassCardGrid from "./ClassCardGrid";
+import ClassDetailDrawer from "./ClassDetailDrawer";
 import type {
   ClassGroupingDimension,
   ClassMissingField,
@@ -155,6 +156,8 @@ export default function ClassTab({
   const [groupingLoading, setGroupingLoading] = useState(false);
   const [groupingDimension, setGroupingDimension] = useState<ClassGroupingDimension>("type");
   const [onlyPending, setOnlyPending] = useState(false);
+  // 类详情抽屉（计划 §3.1「标题进入类详情」）
+  const [detailCard, setDetailCard] = useState<OntologyClassCard | null>(null);
   // 责任部门 / 责任人选择项（V1.2 §3.1：存稳定标识，显示名）
   const [departmentOptions, setDepartmentOptions] = useState<{ value: string; label: string }[]>([]);
   const [userOptions, setUserOptions] = useState<{ value: string; label: string }[]>([]);
@@ -735,6 +738,7 @@ export default function ClassTab({
           onMaintain={openMaintain}
           loading={groupingLoading}
           filters={filters}
+          onOpenDetail={setDetailCard}
         />
       ) : (
         <Table
@@ -748,6 +752,7 @@ export default function ClassTab({
           pagination={pagination}
         />
       )}
+      <ClassDetailDrawer card={detailCard} onClose={() => setDetailCard(null)} />
       <Modal
         title={editing ? t("forms.ontology.editClassModalTitle") : t("forms.ontology.addClassModalTitle")}
         open={modalOpen}

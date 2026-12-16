@@ -4658,6 +4658,13 @@ export const zhCN = {
     normalTag: "已维护",
     maintainAction: "去维护",
     loadMore: "显示更多（还有 {count} 个）",
+    detail: {
+      propertiesTitle: "属性清单",
+      noProperties: "该类暂无属性",
+      keys: "键",
+      primaryKey: "主键",
+      foreignKey: "外键",
+    },
     group: {
       pendingType: "待维护对象类型",
       pendingDepartment: "待维护责任部门",

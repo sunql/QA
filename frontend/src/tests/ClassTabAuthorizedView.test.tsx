@@ -21,6 +21,7 @@ vi.mock("../api/ontology", () => ({
   syncMissingEmbeddings: vi.fn(),
   syncMissingGraph: vi.fn(),
   getClassGrouping: vi.fn(),
+  listPropertiesByClass: vi.fn(),
 }));
 
 vi.mock("../api/organizations", () => ({
@@ -118,6 +119,22 @@ describe("ClassTab —— 列表与卡片的可见集合一致（计划 §3.1）
     useAuthStore.setState({ user: ADMIN_USER } as never);
     vi.mocked(api.listClasses).mockResolvedValue([myClass, otherClass]);
     vi.mocked(api.getClassGrouping).mockResolvedValue(grouping);
+    vi.mocked(api.listPropertiesByClass).mockResolvedValue([
+      {
+        id: 1,
+        classId: 1,
+        propertyName: "supplier_code",
+        propertyAlias: "供应商编码",
+        dataType: "STRING",
+        isPrimaryKey: true,
+        isForeignKey: false,
+        refClassId: null,
+        sourceColumn: "BPSNUM_0",
+        createdTime: null,
+        updatedTime: null,
+        allowedValues: null,
+      } as never,
+    ]);
   });
 
   it("authorizedOnly：列表只显示授权范围内的类", async () => {
@@ -227,5 +244,22 @@ describe("ClassTab —— 列表与卡片的可见集合一致（计划 §3.1）
     await user.click(screen.getByRole("button", { name: /编\s*辑/ }));
     const aclOwner = await screen.findByTestId("ontology-class-form-acl-owner");
     expect(aclOwner).toBeDisabled();
+  });
+
+  it("点卡片标题进入类详情（抽屉：类字段 + 属性清单）", async () => {
+    const user = userEvent.setup();
+    renderTab({ authorizedOnly: true });
+    await waitFor(() => expect(screen.getByText("采购订单")).toBeInTheDocument());
+    await user.click(screen.getByText("卡片"));
+    await waitFor(() =>
+      expect(screen.getByTestId("ontology-class-card-view")).toBeInTheDocument(),
+    );
+    await user.click(screen.getByTestId("ontology-class-card-open-1"));
+    await waitFor(() =>
+      expect(screen.getByTestId("ontology-class-detail-drawer")).toBeInTheDocument(),
+    );
+    // 属性清单来自属性 API
+    expect(await screen.findByText("supplier_code")).toBeInTheDocument();
+    expect(screen.getByText("主键")).toBeInTheDocument();
   });
 });

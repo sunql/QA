@@ -225,7 +225,9 @@ def test_generation_path_builds_document_context_but_never_persists(
 ) -> None:
     """该链路**检索到了**制度上下文，却从不把它落库 ⇒ 来源永久不可恢复。"""
     tree = ast.parse((_SERVICES / module).read_text(encoding="utf-8"))
-    assert "buildDocumentContext" in _calledNames(tree), (
+    # V1.3 A01：chat_usage 改用 ``buildDocumentContextResult``（带回实际检索结果，
+    # 与旧 ``buildDocumentContext`` 同源）⇒ 两个名字都算「构造了制度上下文」。
+    assert _calledNames(tree) & {"buildDocumentContext", "buildDocumentContextResult"}, (
         f"{pathName} 路径应构造制度上下文（否则本断言的前提不成立）"
     )
     assert not _hasCitationsKeyword(tree), (

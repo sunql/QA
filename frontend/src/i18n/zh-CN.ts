@@ -4657,6 +4657,7 @@ export const zhCN = {
     pendingTag: "待维护",
     normalTag: "已维护",
     maintainAction: "去维护",
+    loadMore: "显示更多（还有 {count} 个）",
     group: {
       pendingType: "待维护对象类型",
       pendingDepartment: "待维护责任部门",

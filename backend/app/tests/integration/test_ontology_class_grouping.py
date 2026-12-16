@@ -233,3 +233,66 @@ async def test_grouping_rejects_unknown_dimension(
         "/api/v1/ontology/classes/grouping?dimension=bogus", headers=ADMIN_HEADERS
     )
     assert resp.status_code == 422, resp.text
+
+
+async def test_same_display_name_different_users_are_not_merged(
+    dbSession: AsyncSession, client: AsyncClient
+) -> None:
+    """**同名不同人**不合并（计划 §3.1 W3：「按稳定标识分组，避免同名合并」）。
+
+    两个用户的**显示名相同**（张敏），但用户名不同 ⇒ 必须是**两个**责任人组
+    （分组键 = username，不是显示名）。
+    """
+    await _clean(dbSession)
+    await _seedOrg(dbSession, "purchase", "采购部")
+    await _seedUser(dbSession, "zhangmin", "张敏")
+    await _seedUser(dbSession, "zhangmin2", "张敏")  # 同显示名、异用户名
+    await _makeClass(
+        dbSession, name="采购订单", objectType="Transaction", department="purchase", user="zhangmin"
+    )
+    await _makeClass(
+        dbSession, name="采购订单行", objectType="Transaction", department="purchase", user="zhangmin2"
+    )
+
+    resp = await client.get(
+        "/api/v1/ontology/classes/grouping?dimension=owner", headers=ADMIN_HEADERS
+    )
+    assert resp.status_code == 200, resp.text
+    dept = next(g for g in resp.json()["groups"] if g["kind"] == "department")
+    userGroups = [s for s in dept["subgroups"] if s["kind"] == "user"]
+    # 两个组（显示名相同但标识不同）⇒ 不会被合并成一个
+    assert len(userGroups) == 2
+    assert {g["key"] for g in userGroups} == {"zhangmin", "zhangmin2"}
+    assert all(g["count"] == 1 for g in userGroups)
+    # 显示名相同但 key 不同 ⇒ 前端按 key 展示也不会串组
+    assert {g["label"] for g in userGroups} == {"张敏"}
+
+
+async def test_only_department_missing_keeps_known_owner(
+    dbSession: AsyncSession, client: AsyncClient
+) -> None:
+    """**仅缺部门**：类落在「待维护责任部门」，但**保留已知责任人**（计划原文）。
+
+    「缺部门放入『待维护责任部门』，保留已知责任人」⇒ 待维护部门组下仍按责任人分组。
+    """
+    await _clean(dbSession)
+    await _seedOrg(dbSession, "purchase", "采购部")
+    await _seedUser(dbSession, "zhangmin", "张敏")
+    # 部门缺、责任人有
+    await _makeClass(
+        dbSession, name="合同附件", objectType="Transaction", department=None, user="zhangmin"
+    )
+
+    resp = await client.get(
+        "/api/v1/ontology/classes/grouping?dimension=owner", headers=ADMIN_HEADERS
+    )
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    pendingDept = next(g for g in body["groups"] if g["kind"] == "pendingDepartment")
+    assert pendingDept["count"] == 1
+    # 已知责任人保留（在待维护部门组内仍按责任人分组）
+    subKinds = {(s["kind"], s["label"]) for s in pendingDept["subgroups"]}
+    assert ("user", "张敏") in subKinds
+    # 缺项只报「部门」，不误报「责任人」
+    card = body["classes"][0]
+    assert card["missingFields"] == ["department"]

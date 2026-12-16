@@ -26,6 +26,9 @@ import { contains } from "../../utils/ontologyFilter";
 import type { FilterValues } from "../../utils/ontologyFilter";
 import styles from "./ClassCardGrid.module.css";
 
+/** 每组默认展示的卡片数（超出部分按「显示更多」增量展开 —— 计划 W1「分页加载卡片」）。 */
+const GROUP_PAGE_SIZE = 12;
+
 export interface ClassCardGridProps {
   grouping: OntologyClassGrouping | null;
   dimension: ClassGroupingDimension;
@@ -62,6 +65,8 @@ export default function ClassCardGrid({
 }: ClassCardGridProps): JSX.Element {
   const { t } = useTranslation();
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  // 每组已展开的卡片数（增量分页）
+  const [shown, setShown] = useState<Record<string, number>>({});
 
   const cardsById = useMemo(() => {
     const map = new Map<number, OntologyClassCard>();
@@ -180,9 +185,13 @@ export default function ClassCardGrid({
   const renderGroup = (group: OntologyClassGroup) => {
     const groupKey = `${group.kind}:${group.key ?? ""}`;
     const isCollapsed = collapsed[groupKey] === true;
-    const ownCards = cardsOf(group.classIds);
+    const allCards = cardsOf(group.classIds);
     // 筛选后该组已无卡片 ⇒ 不渲染（组计数随之收敛）
-    if (ownCards.length === 0) return null;
+    if (allCards.length === 0) return null;
+    // 增量分页：默认展示前 N 张，「显示更多」再展开下一批
+    const limit = shown[groupKey] ?? GROUP_PAGE_SIZE;
+    const ownCards = allCards.slice(0, limit);
+    const remaining = allCards.length - ownCards.length;
     const subgroups = group.subgroups ?? [];
     return (
       <section key={groupKey} className={styles.group} data-testid={`ontology-class-group-${groupKey}`}>
@@ -221,7 +230,23 @@ export default function ClassCardGrid({
                 );
               })
             ) : (
-              <div className={styles.grid}>{ownCards.map(renderCard)}</div>
+              <>
+                <div className={styles.grid}>{ownCards.map(renderCard)}</div>
+                {remaining > 0 ? (
+                  <Button
+                    size="small"
+                    onClick={() =>
+                      setShown((prev) => ({
+                        ...prev,
+                        [groupKey]: (prev[groupKey] ?? GROUP_PAGE_SIZE) + GROUP_PAGE_SIZE,
+                      }))
+                    }
+                    data-testid={`ontology-class-load-more-${groupKey}`}
+                  >
+                    {t("ontologyClassCard.loadMore", { count: remaining })}
+                  </Button>
+                ) : null}
+              </>
             )}
           </div>
         )}

@@ -4654,6 +4654,7 @@ export const enUS = {
     pendingTag: "Pending",
     normalTag: "Complete",
     maintainAction: "Maintain",
+    loadMore: "Show more ({count} remaining)",
     group: {
       pendingType: "Pending object type",
       pendingDepartment: "Pending department",

@@ -204,4 +204,45 @@ describe("ClassCardGrid — 分组渲染", () => {
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByTestId("ontology-class-card-1")).toBeNull();
   });
+
+  it("组内卡片过多时按「显示更多」增量展开", () => {
+    const manyCards = Array.from({ length: 15 }, (_, i) => ({
+      id: 100 + i,
+      className: `类${i}`,
+      classAlias: null,
+      sourceTable: null,
+      description: null,
+      objectType: "Transaction",
+      responsibleDepartment: null,
+      responsibleDepartmentName: null,
+      responsibleUser: null,
+      responsibleUserName: null,
+      missingFields: [],
+    }));
+    const manyGrouping: OntologyClassGrouping = {
+      dimension: "type",
+      total: 15,
+      pendingCount: 0,
+      groups: [
+        {
+          kind: "type",
+          key: "Transaction",
+          label: null,
+          count: 15,
+          classIds: manyCards.map((c) => c.id),
+          subgroups: [],
+        },
+      ],
+      classes: manyCards,
+    };
+    renderGrid({ grouping: manyGrouping });
+    // 默认只渲染前 12 张
+    expect(screen.getByTestId("ontology-class-card-100")).toBeInTheDocument();
+    expect(screen.queryByTestId("ontology-class-card-112")).toBeNull();
+    // 「显示更多」按钮带剩余数
+    const more = screen.getByTestId("ontology-class-load-more-type:Transaction");
+    expect(more).toHaveTextContent("3");
+    fireEvent.click(more);
+    expect(screen.getByTestId("ontology-class-card-112")).toBeInTheDocument();
+  });
 });

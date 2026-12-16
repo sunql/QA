@@ -23,8 +23,10 @@ vi.mock("../api/ontology", () => ({
   getClassGrouping: vi.fn(),
 }));
 
-vi.mock("../api/organizations", () => ({ listOrganizations: vi.fn() }));
-vi.mock("../api/users", () => ({ listUsers: vi.fn() }));
+vi.mock("../api/organizations", () => ({
+  listOrganizations: vi.fn().mockResolvedValue([]),
+}));
+vi.mock("../api/users", () => ({ listUsers: vi.fn().mockResolvedValue([]) }));
 
 const ADMIN_USER: AuthMeRead = {
   id: 1,
@@ -141,5 +143,30 @@ describe("ClassTab —— 列表与卡片的可见集合一致（计划 §3.1）
     );
     expect(screen.getByTestId("ontology-class-card-1")).toBeInTheDocument();
     expect(screen.queryByTestId("ontology-class-card-2")).toBeNull();
+  });
+
+  it("保存失败：弹窗保持打开，卡片仍是「待维护」", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.updateClass).mockRejectedValue(new Error("网络错误"));
+    renderTab({ authorizedOnly: true });
+    await waitFor(() => expect(screen.getByText("采购订单")).toBeInTheDocument());
+    await user.click(screen.getByText("卡片"));
+    await waitFor(() =>
+      expect(screen.getByTestId("ontology-class-card-view")).toBeInTheDocument(),
+    );
+    // 「去维护」打开编辑弹窗
+    await user.click(screen.getByTestId("ontology-class-card-maintain-1"));
+    await waitFor(() => expect(api.updateClass).not.toHaveBeenCalled());
+    // ⚠️ jsdom 里 Modal 的 afterOpenChange 可能不触发 ⇒ 回填值没落到表单 ⇒
+    // 必填项 className 为空 ⇒ 校验拦下提交。这里显式补填，聚焦「API 失败」分支。
+    const nameInput = await screen.findByPlaceholderText("如 Customer / Order / Product");
+    await user.clear(nameInput);
+    await user.type(nameInput, "采购订单");
+    const okBtn = await screen.findByRole("button", { name: /确\s*定/ });
+    await user.click(okBtn);
+    await waitFor(() => expect(api.updateClass).toHaveBeenCalled());
+    // 保存失败 ⇒ 弹窗不关闭；卡片仍标待维护（分组计数不变）
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByTestId("ontology-class-card-pending-1")).toBeInTheDocument();
   });
 });

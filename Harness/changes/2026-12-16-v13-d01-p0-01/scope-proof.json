@@ -1,0 +1,306 @@
+{
+  "contract": "p0-01-scope-v1",
+  "generatedBy": "backend/app/tests/integration/test_p0_01_v13_scope_proof.py",
+  "sourceFixtures": "Harness/changes/2026-12-15-p0-01-batch1/scope-fixtures.json",
+  "datasources": [
+    {
+      "id": 1,
+      "name": "v13-thbi-c8c4f14a",
+      "type": "oracle",
+      "database": "THBI"
+    },
+    {
+      "id": 2,
+      "name": "v13-thbi2-720a39fc",
+      "type": "oracle",
+      "database": "THBI2"
+    }
+  ],
+  "objects": [
+    {
+      "code": "GR",
+      "name": "到货",
+      "primaryDomainId": "PROCUREMENT",
+      "attachedDomainIds": [],
+      "headerClass": "Receipt",
+      "sourceTable": "PURCHASE.GOODS_RECEIPT",
+      "assetKeys": [
+        "v1:UNKNOWN:THBI:PURCHASE:GOODS_RECEIPT"
+      ]
+    },
+    {
+      "code": "MATERIAL",
+      "name": "物料",
+      "primaryDomainId": "PROCUREMENT",
+      "attachedDomainIds": [],
+      "headerClass": "ItemMaster",
+      "sourceTable": "PURCHASE.ITEM_MASTER",
+      "assetKeys": [
+        "v1:UNKNOWN:THBI:PURCHASE:ITEM_MASTER"
+      ]
+    },
+    {
+      "code": "NCR",
+      "name": "质量异常",
+      "primaryDomainId": "QUALITY",
+      "attachedDomainIds": [],
+      "headerClass": null,
+      "sourceTable": null,
+      "assetKeys": []
+    },
+    {
+      "code": "PO",
+      "name": "采购订单",
+      "primaryDomainId": "PROCUREMENT",
+      "attachedDomainIds": [],
+      "headerClass": "PurchaseOrder",
+      "sourceTable": "PURCHASE.PURCHASE_ORDER",
+      "assetKeys": [
+        "v1:UNKNOWN:THBI:PURCHASE:PURCHASE_ORDER"
+      ]
+    },
+    {
+      "code": "PO_LINE",
+      "name": "采购订单明细",
+      "primaryDomainId": "PROCUREMENT",
+      "attachedDomainIds": [],
+      "headerClass": "PurchaseOrderLine",
+      "sourceTable": "PURCHASE.PURCHASE_ORDER_LINES",
+      "assetKeys": [
+        "v1:UNKNOWN:THBI:PURCHASE:PURCHASE_ORDER_LINES"
+      ]
+    },
+    {
+      "code": "SUPPLIER",
+      "name": "供应商",
+      "primaryDomainId": "PROCUREMENT",
+      "attachedDomainIds": [
+        "QUALITY"
+      ],
+      "headerClass": "Supplier",
+      "sourceTable": "PURCHASE.SUPPLIER",
+      "assetKeys": [
+        "v1:UNKNOWN:THBI:PURCHASE:SUPPLIER"
+      ]
+    }
+  ],
+  "scopes": {
+    "full": {
+      "subject": {
+        "subjectType": "USER",
+        "subjectId": 1,
+        "username": "v13-user-c82c80ba9f",
+        "roleCodes": [
+          "admin"
+        ]
+      },
+      "datasource": {
+        "id": 1,
+        "name": "v13-thbi-c8c4f14a",
+        "type": "oracle",
+        "database": "THBI"
+      },
+      "grantedAssetKeys": [],
+      "fullAccess": true,
+      "authorizationPoint": {
+        "policyVersion": 0,
+        "grantWrittenAt": {}
+      },
+      "expected": {
+        "visibleCodes": [
+          "GR",
+          "MATERIAL",
+          "NCR",
+          "PO",
+          "PO_LINE",
+          "SUPPLIER"
+        ],
+        "queryableCodes": [
+          "GR",
+          "MATERIAL",
+          "PO",
+          "PO_LINE",
+          "SUPPLIER"
+        ],
+        "count": 6
+      },
+      "observed": {
+        "visibleCodes": [
+          "GR",
+          "MATERIAL",
+          "NCR",
+          "PO",
+          "PO_LINE",
+          "SUPPLIER"
+        ],
+        "queryableCodes": [
+          "GR",
+          "MATERIAL",
+          "PO",
+          "PO_LINE",
+          "SUPPLIER"
+        ],
+        "maintenanceCodes": [
+          "GR",
+          "MATERIAL",
+          "NCR",
+          "PO",
+          "PO_LINE",
+          "SUPPLIER"
+        ]
+      },
+      "difference": {
+        "visibleOnly": [],
+        "visibleMissing": []
+      },
+      "conclusion": "PASS"
+    },
+    "two": {
+      "subject": {
+        "subjectType": "USER",
+        "subjectId": 2,
+        "username": "v13-two-e474b176",
+        "roleCodes": []
+      },
+      "datasource": {
+        "id": 1,
+        "name": "v13-thbi-c8c4f14a",
+        "type": "oracle",
+        "database": "THBI"
+      },
+      "grantedAssetKeys": [
+        "v1:UNKNOWN:THBI:FINANCE:PURCHASE_ORDER",
+        "v1:UNKNOWN:THBI:PURCHASE:PURCHASE_ORDER",
+        "v1:UNKNOWN:THBI:PURCHASE:PURCHASE_ORDER_LINES"
+      ],
+      "fullAccess": false,
+      "authorizationPoint": {
+        "policyVersion": 0,
+        "grantWrittenAt": {
+          "two.PO": "2026-12-16T13:06:10.263437+00:00",
+          "two.PO_LINE": "2026-12-16T13:06:10.268018+00:00",
+          "two.FINANCE_SAME_NAME": "2026-12-16T13:06:10.270675+00:00"
+        }
+      },
+      "expected": {
+        "visibleCodes": [
+          "PO",
+          "PO_LINE"
+        ],
+        "queryableCodes": [
+          "PO",
+          "PO_LINE"
+        ],
+        "count": 2
+      },
+      "observed": {
+        "visibleCodes": [
+          "PO",
+          "PO_LINE"
+        ],
+        "queryableCodes": [
+          "PO",
+          "PO_LINE"
+        ],
+        "maintenanceCodes": []
+      },
+      "difference": {
+        "visibleOnly": [],
+        "visibleMissing": []
+      },
+      "conclusion": "PASS"
+    },
+    "none": {
+      "subject": {
+        "subjectType": "USER",
+        "subjectId": 3,
+        "username": "v13-none-77187cdd",
+        "roleCodes": []
+      },
+      "datasource": {
+        "id": 1,
+        "name": "v13-thbi-c8c4f14a",
+        "type": "oracle",
+        "database": "THBI"
+      },
+      "grantedAssetKeys": [],
+      "fullAccess": false,
+      "authorizationPoint": {
+        "policyVersion": 0,
+        "grantWrittenAt": {}
+      },
+      "expected": {
+        "visibleCodes": [],
+        "queryableCodes": [],
+        "count": 0
+      },
+      "observed": {
+        "visibleCodes": [],
+        "queryableCodes": [],
+        "maintenanceCodes": []
+      },
+      "difference": {
+        "visibleOnly": [],
+        "visibleMissing": []
+      },
+      "conclusion": "PASS"
+    }
+  },
+  "directoryHandoff": {
+    "note": "D02 目录接口消费：本段是「稳定键 + 三组期望」的冻结契约；目录页面本身不由本包改动。",
+    "stableKeys": {
+      "GR": [
+        "v1:UNKNOWN:THBI:PURCHASE:GOODS_RECEIPT"
+      ],
+      "MATERIAL": [
+        "v1:UNKNOWN:THBI:PURCHASE:ITEM_MASTER"
+      ],
+      "NCR": [],
+      "PO": [
+        "v1:UNKNOWN:THBI:PURCHASE:PURCHASE_ORDER"
+      ],
+      "PO_LINE": [
+        "v1:UNKNOWN:THBI:PURCHASE:PURCHASE_ORDER_LINES"
+      ],
+      "SUPPLIER": [
+        "v1:UNKNOWN:THBI:PURCHASE:SUPPLIER"
+      ]
+    },
+    "expectationGroups": {
+      "full": {
+        "visibleCodes": [
+          "GR",
+          "MATERIAL",
+          "NCR",
+          "PO",
+          "PO_LINE",
+          "SUPPLIER"
+        ],
+        "queryableCodes": [
+          "GR",
+          "MATERIAL",
+          "PO",
+          "PO_LINE",
+          "SUPPLIER"
+        ],
+        "count": 6
+      },
+      "two": {
+        "visibleCodes": [
+          "PO",
+          "PO_LINE"
+        ],
+        "queryableCodes": [
+          "PO",
+          "PO_LINE"
+        ],
+        "count": 2
+      },
+      "none": {
+        "visibleCodes": [],
+        "queryableCodes": [],
+        "count": 0
+      }
+    }
+  }
+}

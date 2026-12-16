@@ -102,19 +102,25 @@ def _contentFingerprint(item: Any) -> str:
 def stableKey(candidate: Any) -> str:
     """候选的**稳定标识**（去重键 + 平局排序键）。
 
-    组成：``种类 / 引用 / 版本 / 片段 / 内容指纹``。
+    组成：``种类 / 引用 / 版本 / 发布 / 片段 / 内容指纹``。
 
     - **不含通道**：同一知识被多路召回时应当**合并**（并保留来源通道）——
       通道不是知识的一部分，是知识的**来源**；
     - **含版本**：同一条制度文档的**不同版本**是不同知识（旧版不与新版互相覆盖）；
+    - **含发布**（V1.3 A01）：语义发布面的证据带 `releaseId` / `releaseVersion`
+      ⇒ **不同发布版的同一条知识不互相覆盖**（各自保留版本与来源）；
+      文档片段（`source=LIVE`）没有发布号 ⇒ 该段为空，不影响既有键。
     - **含片段**：同一文档的不同片段也是不同知识（条款级定位）；
     - **含内容指纹**：同 ref 但内容不同 ⇒ 互相矛盾 ⇒ 各自保留（冲突不被吞）。
     """
     kind = str(getattr(candidate, "kind", "") or "")
     ref = str(getattr(candidate, "ref", "") or "")
     version = str(getattr(candidate, "version", "") or "")
+    if not version:
+        version = str(getattr(candidate, "release_version", "") or "")
+    release = str(getattr(candidate, "release_id", "") or "")
     chunk = str(getattr(candidate, "chunk", "") or "")
-    return "/".join((kind, ref, version, chunk, _contentFingerprint(candidate)))
+    return "/".join((kind, ref, version, release, chunk, _contentFingerprint(candidate)))
 
 
 def _rrfScore(rank: int) -> float:

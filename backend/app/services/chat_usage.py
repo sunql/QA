@@ -326,17 +326,28 @@ class UsageMixin:
 
         ``user`` 非空且答案阶段开关打开时注入「文档依据」，与流式路径
         （``chat_stream_query`` 的 ``buildDocumentContext``）同口径。
+
+        ⚠️ V1.3 A01：这里取的是**实际检索结果**（`buildDocumentContextResult`）
+        ⇒ 计量/统计复用同一份结果，**禁止为了统计再查一次**。
         """
         # Task 2：阈值在持 session 的 async 调用方现读（await 不能写进 lambda，
         # 故在构造 lambda 前先算好再捕获）。
         full_data_threshold = await loadFullDataThreshold(session)
-        from app.services.chat_document_context import buildDocumentContext
+        from app.services.chat_document_context import buildDocumentContextResult
 
-        documentContext = (
-            await buildDocumentContext(session, user, dto.question)
-            if user is not None
-            else None
-        )
+        documentContext = None
+        if user is not None:
+            contextResult = await buildDocumentContextResult(session, user, dto.question)
+            documentContext = contextResult.context
+            retrieval = contextResult.retrieval
+            if retrieval is not None:
+                logger.info(
+                    "答案阶段文档依据：path=%s outcome=%s 条数=%d 不完整=%s",
+                    retrieval.path,
+                    retrieval.outcome,
+                    len(retrieval.evidence),
+                    retrieval.incomplete,
+                )
         answerResp, answerConfig, wasted = await self._callWithFallback(
             session, dto.sessionId, pc.configs, pc.selected, "answer",
             lambda cfg: self._llmFactory(cfg).complete(

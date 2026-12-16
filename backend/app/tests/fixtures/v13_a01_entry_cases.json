@@ -1,0 +1,155 @@
+{
+  "note": "V1.3 A01 · P1-02 三入口对照用例（语料为**合成**脱敏样本；过滤逻辑复用真实 filterDocumentHits）。corpus 顺序 = 向量召回的名次（先取后滤 ⇒ 名次窗口外的条目取不到）。",
+  "cases": [
+    {
+      "id": "C01-ONLY-4TH",
+      "question": "供应商交付延迟怎么算违约金",
+      "topK": 3,
+      "entityKeys": ["SUPPLIER:S001"],
+      "documentTypes": [],
+      "effectiveAt": "2026-12-14",
+      "expectedRefs": ["DOC-4"],
+      "agentTool": "policy",
+      "corpus": [
+        {
+          "ref": "DOC-1",
+          "title": "采购询价管理制度",
+          "snippet": "询价应邀请不少于三家合格供应商。",
+          "documentType": "SOP",
+          "status": "ACTIVE",
+          "effectiveDate": "2026-01-01",
+          "entityKeys": []
+        },
+        {
+          "ref": "DOC-2",
+          "title": "供应商管理办法",
+          "snippet": "供应商需每季度提交绩效自评表。",
+          "documentType": "SOP",
+          "status": "ACTIVE",
+          "effectiveDate": "2026-01-01",
+          "entityKeys": []
+        },
+        {
+          "ref": "DOC-3",
+          "title": "采购付款流程",
+          "snippet": "付款申请需附三单匹配。",
+          "documentType": "SOP",
+          "status": "ACTIVE",
+          "effectiveDate": "2026-01-01",
+          "entityKeys": []
+        },
+        {
+          "ref": "DOC-4",
+          "title": "供应商交付与违约管理制度",
+          "snippet": "交付延迟按日 0.5% 计违约金，累计不超过合同额 10%。",
+          "documentType": "SOP",
+          "status": "ACTIVE",
+          "effectiveDate": "2026-01-01",
+          "entityKeys": ["SUPPLIER:S001"]
+        }
+      ]
+    },
+    {
+      "id": "C02-OLD-VERSION",
+      "question": "交付违约金上限是多少",
+      "topK": 3,
+      "entityKeys": ["SUPPLIER:S001"],
+      "documentTypes": [],
+      "effectiveAt": "2026-12-14",
+      "expectedRefs": ["DOC-2"],
+      "agentTool": "policy",
+      "corpus": [
+        {
+          "ref": "DOC-1",
+          "title": "供应商交付与违约管理制度（旧版）",
+          "snippet": "交付延迟按日 1% 计违约金。",
+          "documentType": "SOP",
+          "status": "EXPIRED",
+          "effectiveDate": "2025-01-01",
+          "entityKeys": ["SUPPLIER:S001"]
+        },
+        {
+          "ref": "DOC-2",
+          "title": "供应商交付与违约管理制度",
+          "snippet": "交付延迟按日 0.5% 计违约金，累计不超过合同额 10%。",
+          "documentType": "SOP",
+          "status": "ACTIVE",
+          "effectiveDate": "2026-01-01",
+          "entityKeys": ["SUPPLIER:S001"]
+        }
+      ]
+    },
+    {
+      "id": "C03-CROSS-ORG",
+      "question": "B 组织的供应商逾期怎么算",
+      "topK": 3,
+      "entityKeys": ["SUPPLIER:S001"],
+      "documentTypes": [],
+      "effectiveAt": "2026-12-14",
+      "expectedRefs": [],
+      "agentTool": "policy",
+      "corpus": [
+        {
+          "ref": "DOC-9",
+          "title": "B 组织供应商管理制度",
+          "snippet": "B 组织对逾期供应商暂停下单。",
+          "documentType": "SOP",
+          "status": "ACTIVE",
+          "effectiveDate": "2026-01-01",
+          "entityKeys": ["SUPPLIER:B999"]
+        }
+      ]
+    },
+    {
+      "id": "X02-EMPTY-AUTH",
+      "question": "不可见对象的制度怎么规定",
+      "topK": 3,
+      "entityKeys": ["OTHER_ENTITY:X999"],
+      "documentTypes": [],
+      "effectiveAt": "2026-12-14",
+      "expectedRefs": [],
+      "agentTool": "policy",
+      "corpus": [
+        {
+          "ref": "DOC-1",
+          "title": "采购询价管理制度",
+          "snippet": "询价应邀请不少于三家合格供应商。",
+          "documentType": "SOP",
+          "status": "ACTIVE",
+          "effectiveDate": "2026-01-01",
+          "entityKeys": []
+        }
+      ]
+    },
+    {
+      "id": "CONTRACT-TYPE",
+      "question": "合同里的交付违约金怎么算",
+      "topK": 3,
+      "entityKeys": ["SUPPLIER:S001"],
+      "documentTypes": ["CONTRACT"],
+      "effectiveAt": "2026-12-14",
+      "expectedRefs": ["DOC-2"],
+      "agentTool": "contract",
+      "corpus": [
+        {
+          "ref": "DOC-1",
+          "title": "采购询价管理制度",
+          "snippet": "询价应邀请不少于三家合格供应商。",
+          "documentType": "SOP",
+          "status": "ACTIVE",
+          "effectiveDate": "2026-01-01",
+          "entityKeys": ["SUPPLIER:S001"]
+        },
+        {
+          "ref": "DOC-2",
+          "title": "甲供应商采购合同",
+          "snippet": "交付延迟按日 0.5% 计违约金。",
+          "documentType": "CONTRACT",
+          "status": "ACTIVE",
+          "effectiveDate": "2026-01-01",
+          "entityKeys": ["SUPPLIER:S001"]
+        }
+      ]
+    }
+  ]
+}

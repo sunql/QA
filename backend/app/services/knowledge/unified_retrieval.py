@@ -28,7 +28,9 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
+import os
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import date
@@ -36,11 +38,18 @@ from typing import Any
 
 from app.domain.knowledge_schemas import (
     PROCUREMENT_DOMAIN_CODE,
+    KnowledgeConflictRead,
     KnowledgeEvidenceRead,
 )
 from app.domain.exceptions import ValidationError
 from app.services.knowledge.budget import BudgetPlan, planExpansion
-from app.services.knowledge.fusion import FusionCandidate, FusedEvidence, fuseEvidence
+from app.services.knowledge.conflicts import detectConflicts
+from app.services.knowledge.fusion import (
+    FusionCandidate,
+    FusedEvidence,
+    fuseEvidence,
+    stableKey,
+)
 from app.services.knowledge.permission import KnowledgeScope
 
 logger = logging.getLogger(__name__)
@@ -59,18 +68,50 @@ UNIFIED_STATUS_PARTIAL = "PARTIAL"
 UNIFIED_STATUS_DEGRADED = "DEGRADED"
 #: 该路/该能力被禁用。
 UNIFIED_STATUS_DISABLED = "DISABLED"
+#: **超时**（V1.3 A01）：与「无命中」「降级」**分开**——
+#: 「查不动」不是「查不到」，混在一起会把故障读成「没有这条知识」。
+UNIFIED_STATUS_TIMEOUT = "TIMEOUT"
 
 #: 对外的「查不到」话术（**受限与无命中共用** ⇒ 不泄露对象存在性）。
 UNIFIED_MESSAGE_NOT_VISIBLE = "未找到与该问题相关的可见知识"
 #: 对外的「部分降级」话术。
 UNIFIED_MESSAGE_PARTIAL = "部分知识来源不可用，结果可能不完整"
+#: 对外的「存在口径冲突」话术（**不代选**，只提示人工核对）。
+UNIFIED_MESSAGE_CONFLICT = "存在口径冲突，系统不代选，请人工核对来源"
 
 #: topK 上限（对齐既有 `MAX_TOP_K=50`）。
 MAX_UNIFIED_TOP_K = 50
 
+#: 单路召回超时（秒）。超时 ⇒ 该路状态 `TIMEOUT`。
+#: ⚠️ 软超时：向量检索里的 Milvus 调用是**同步阻塞**的 ⇒ 只能在调用返回后
+#: 才观察到超时（不能中断阻塞调用）⇒ 超时口径是「这一路慢到不该再等」，
+#: 不是「精确掐点」。取值走环境变量，生产可调。
+DEFAULT_ROUTE_TIMEOUT_SECONDS = 30.0
+#: 超时的环境变量名。
+ROUTE_TIMEOUT_ENV = "UNIFIED_ROUTE_TIMEOUT_SECONDS"
+
+#: 扩召轮数上限（防「无限翻页」；窗口还受 `plan.budget` 约束）。
+MAX_EXPANSION_ROUNDS = 3
+
+#: 参与编排的路（默认两路；入口可只取文档路）。
+DEFAULT_ROUTES: tuple[str, ...] = ("document", "ontology")
+
 #: 路由签名（注入点 ⇒ 单测不需要库/向量库）。
 RouteRunner = Callable[..., Awaitable[list[KnowledgeEvidenceRead]]]
 ScopeResolver = Callable[..., Awaitable[KnowledgeScope]]
+
+
+def _routeTimeoutFromEnv() -> float:
+    """单路超时（环境变量可调；非法值 ⇒ 缺省）。"""
+    raw = os.environ.get(ROUTE_TIMEOUT_ENV, "").strip()
+    if not raw:
+        return DEFAULT_ROUTE_TIMEOUT_SECONDS
+    try:
+        value = float(raw)
+    except ValueError:
+        logger.warning("统一知识检索：%s 非法（%s）⇒ 用缺省值", ROUTE_TIMEOUT_ENV, raw)
+        return DEFAULT_ROUTE_TIMEOUT_SECONDS
+    return value if value > 0 else DEFAULT_ROUTE_TIMEOUT_SECONDS
 
 
 @dataclass(frozen=True, slots=True)
@@ -83,8 +124,11 @@ class UnifiedRequest:
         entityKeys: 请求侧收窄的业务对象（``"TYPE:KEY"``）。
         documentTypes: 请求侧收窄的文档类型。
         effectiveAt: 生效期基准（请求侧收窄）。
-        budget: 取数总量上限（`None` ⇒ 缺省 ``topK × 5``）。
+        budget: 取数**上限**（`None` ⇒ 缺省 ``topK × 5``；显式更大 ⇒ 留扩召余地）。
         domain: 请求的域（**跨域通用抓手**；不在可见域集合内 ⇒ 受限）。
+        forSql: **答案阶段**（False）还是 **计划/SQL 阶段**（True）。
+            ⚠️ V1.3 A01：两个阶段的口径注入是**独立灰度**的 ⇒ 请求里必须
+            **分别标明**，否则编排层无法区分「注入到答案」与「注入到 SQL 生成」。
     """
 
     question: str
@@ -94,6 +138,8 @@ class UnifiedRequest:
     effectiveAt: date | None = None
     budget: int | None = None
     domain: str = PROCUREMENT_DOMAIN_CODE
+    forSql: bool = False
+
 
 
 @dataclass(frozen=True, slots=True)
@@ -139,9 +185,11 @@ class UnifiedResult:
         evidence: 融合后的证据（已按融合序）。
         routeResults: 每路的状态。
         plan: 本次取数预算计划。
-        incomplete: 结果是否**不完整**（预算耗尽 / 有路降级）。
+        incomplete: 结果是否**不完整**（预算耗尽 / 有路降级 / 超时 / 扩召无进展）。
         incompleteReason: 不完整原因（可空）。
         message: 对外话术（**受限与无命中相同** ⇒ 不泄露存在性）。
+        conflicts: 口径冲突（同对象多路给出不同内容）—— **不代选**，原样透出。
+        noProgress: 扩召**无进展**（候选重复）⇒ 已停止。
     """
 
     status: str
@@ -151,6 +199,8 @@ class UnifiedResult:
     incomplete: bool = False
     incompleteReason: str | None = None
     message: str = ""
+    conflicts: tuple[KnowledgeConflictRead, ...] = ()
+    noProgress: bool = False
 
 
 def _defaultDocumentRoute(
@@ -159,17 +209,21 @@ def _defaultDocumentRoute(
     topK: int,
     session: Any = None,
     user: Any = None,
+    searchFn: Any = None,
 ) -> Awaitable[list[KnowledgeEvidenceRead]]:
     """文档路默认实现：**复用既有** `searchProcurementDocuments`。
 
     ⚠️ 该函数内部过既有闸（密级 / 目录状态 / **P0-02 版本指针**）
     ⇒ 本服务**不重写**任何过滤。
+
+    ``searchFn``：注入点（单测替身 / 入口自带实现）；缺省用真实现。
     """
+    from app.services.knowledge.document_search import searchProcurementDocuments
+
+    search = searchFn if searchFn is not None else searchProcurementDocuments
 
     async def _run() -> list[KnowledgeEvidenceRead]:
-        from app.services.knowledge.document_search import searchProcurementDocuments
-
-        return await searchProcurementDocuments(
+        return await search(
             session,
             user,
             query=request.question,
@@ -208,6 +262,23 @@ def _defaultOntologyRoute(
     return _run()
 
 
+def _documentRouteWith(searchFn: Any) -> RouteRunner:
+    """把「自带检索实现」包成文档路（**注入点**：入口/单测可自带替身）。"""
+
+    async def _run(
+        request: UnifiedRequest,
+        *,
+        topK: int,
+        session: Any = None,
+        user: Any = None,
+    ) -> list[KnowledgeEvidenceRead]:
+        return await _defaultDocumentRoute(
+            request, topK=topK, session=session, user=user, searchFn=searchFn
+        )
+
+    return _run
+
+
 class UnifiedRetrievalService:
     """统一知识编排器（一次查询 = 一次编排）。"""
 
@@ -217,6 +288,9 @@ class UnifiedRetrievalService:
         scopeResolver: ScopeResolver | None = None,
         documentRoute: RouteRunner | None = None,
         ontologyRoute: RouteRunner | None = None,
+        routes: tuple[str, ...] | None = None,
+        routeTimeoutSeconds: float | None = None,
+        documentSearchFn: Any = None,
     ) -> None:
         """构造编排器。
 
@@ -224,12 +298,30 @@ class UnifiedRetrievalService:
             scopeResolver: 权限口径解析器（默认真实现；单测注入假实现）。
             documentRoute: 文档路（默认真实现；单测注入替身）。
             ontologyRoute: 本体路（默认真实现；单测注入替身）。
+            routes: 参与编排的路（缺省两路都跑；入口可只取文档路）。
+            routeTimeoutSeconds: 单路超时（缺省读环境变量）。
+            documentSearchFn: 文档检索实现（注入点；缺省用真实现）。
         """
         from app.services.knowledge.permission import resolveKnowledgeScope
 
         self._scopeResolver: ScopeResolver = scopeResolver or resolveKnowledgeScope
-        self._documentRoute: RouteRunner = documentRoute or _defaultDocumentRoute
+        if documentSearchFn is not None:
+            self._documentRoute: RouteRunner = _documentRouteWith(documentSearchFn)
+        else:
+            self._documentRoute = documentRoute or _defaultDocumentRoute
         self._ontologyRoute: RouteRunner = ontologyRoute or _defaultOntologyRoute
+        self._routes: tuple[str, ...] = tuple(routes) if routes is not None else DEFAULT_ROUTES
+        self._routeTimeoutSeconds: float = (
+            routeTimeoutSeconds if routeTimeoutSeconds is not None else _routeTimeoutFromEnv()
+        )
+
+    def _runnerFor(self, route: str) -> RouteRunner | None:
+        """取某一路的执行器（未知路 ⇒ `None` ⇒ 记「未启用」）。"""
+        if route == "document":
+            return self._documentRoute
+        if route == "ontology":
+            return self._ontologyRoute
+        return None
 
     async def retrieve(
         self,
@@ -296,10 +388,26 @@ class UnifiedRetrievalService:
         candidates: list[FusionCandidate[KnowledgeEvidenceRead]] = []
         routeResults: list[UnifiedRouteResult] = []
         degraded = False
-        for route, runner in (("document", self._documentRoute), ("ontology", self._ontologyRoute)):
-            items, routeStatus, reason = await self._runRoute(runner, narrowed, plan, session, user)
+        noProgress = False
+        for route in self._routes:
+            runner = self._runnerFor(route)
+            if runner is None:
+                routeResults.append(
+                    UnifiedRouteResult(
+                        route=route,
+                        status=UNIFIED_STATUS_DISABLED,
+                        itemCount=0,
+                        degradedReason="该路未启用",
+                    )
+                )
+                continue
+            items, routeStatus, reason, routeNoProgress = await self._runRoute(
+                runner, narrowed, plan, session, user
+            )
             if routeStatus in (UNIFIED_STATUS_DEGRADED, UNIFIED_STATUS_DISABLED):
                 degraded = True
+            if routeNoProgress:
+                noProgress = True
             routeResults.append(
                 UnifiedRouteResult(
                     route=route,
@@ -325,8 +433,9 @@ class UnifiedRetrievalService:
             )
             for item in fused
         )
+        conflicts = detectConflicts([item.evidence for item in evidence])
         status, message, incomplete, incompleteReason = _summarize(
-            evidence, routeResults, plan, degraded, scope
+            evidence, routeResults, plan, degraded, conflicts, noProgress
         )
         return UnifiedResult(
             status=status,
@@ -336,6 +445,8 @@ class UnifiedRetrievalService:
             incomplete=incomplete,
             incompleteReason=incompleteReason,
             message=message,
+            conflicts=conflicts,
+            noProgress=noProgress,
         )
 
     async def _runRoute(
@@ -345,16 +456,62 @@ class UnifiedRetrievalService:
         plan: BudgetPlan,
         session: Any,
         user: Any,
-    ) -> tuple[list[KnowledgeEvidenceRead], str, str | None]:
-        """跑一路：**单路异常不许带崩整轮**（降级 + 原因）。"""
-        try:
-            items = await runner(request, topK=plan.fetchK, session=session, user=user)
-        except Exception as exc:  # noqa: BLE001 —— 编排层兜底：单路失败不炸整轮
-            logger.warning("统一知识检索：某路异常，本路降级：%s", exc, exc_info=True)
-            return [], UNIFIED_STATUS_DEGRADED, str(exc) or "该路召回异常"
-        if not items:
-            return [], UNIFIED_STATUS_EMPTY, None
-        return list(items), UNIFIED_STATUS_OK, None
+    ) -> tuple[list[KnowledgeEvidenceRead], str, str | None, bool]:
+        """跑一路：**单路异常不许带崩整轮**（降级 + 原因）。
+
+        返回 `(证据, 状态, 降级原因, 是否无进展)`。
+
+        扩召纪律（V1.3 A01）：
+        - **窗口翻倍**、总窗口不超过 `plan.budget`（预算封顶）；
+        - 只在「交付条数不足」且「上一窗口被填满」（说明库里还有更多候选）
+          且「预算还有余地」时才扩召 —— 否则一次召回就够（不浪费取数）；
+        - **无进展停止**：一轮扩召**没有带来任何新候选**（候选重复）⇒ 立即停止
+          并标记「结果可能不完整」（不许无限翻页，也不许静默当作"就这些"）。
+        """
+        window = plan.fetchK
+        collected: list[KnowledgeEvidenceRead] = []
+        seen: set[str] = set()
+        reason: str | None = None
+        noProgress = False
+        rounds = 0
+        while True:
+            rounds += 1
+            try:
+                items = await asyncio.wait_for(
+                    runner(request, topK=window, session=session, user=user),
+                    timeout=self._routeTimeoutSeconds,
+                )
+            except TimeoutError:
+                logger.warning("统一知识检索：某路超时（%.1fs）", self._routeTimeoutSeconds)
+                return [], UNIFIED_STATUS_TIMEOUT, "该路召回超时", False
+            except Exception as exc:  # noqa: BLE001 —— 编排层兜底：单路失败不炸整轮
+                logger.warning("统一知识检索：某路异常，本路降级：%s", exc, exc_info=True)
+                return [], UNIFIED_STATUS_DEGRADED, str(exc) or "该路召回异常", False
+            items = list(items or ())
+            newItems: list[KnowledgeEvidenceRead] = []
+            for item in items:
+                key = stableKey(item)
+                if key in seen:
+                    continue
+                seen.add(key)
+                newItems.append(item)
+            collected.extend(newItems)
+            if rounds > 1 and not newItems:
+                # 候选重复 ⇒ **无进展** ⇒ 停止并显式标记不完整。
+                noProgress = True
+                reason = "扩召无进展（候选重复）⇒ 结果可能不完整"
+                break
+            if len(collected) >= plan.topK:
+                break  # 已够交付
+            if len(items) < window:
+                break  # 窗口没被填满 ⇒ 召回侧已取尽（先取后滤的固有形态）
+            if window >= plan.budget or rounds >= MAX_EXPANSION_ROUNDS:
+                reason = f"扩召到预算上限（窗口={window}）仍不足 ⇒ 结果可能不完整"
+                break
+            window = min(window * 2, plan.budget)
+        if not collected:
+            return [], UNIFIED_STATUS_EMPTY, None, False
+        return collected, UNIFIED_STATUS_OK, reason, noProgress
 
 
 def _narrowRequest(request: UnifiedRequest, scope: KnowledgeScope) -> UnifiedRequest:
@@ -380,6 +537,7 @@ def _narrowRequest(request: UnifiedRequest, scope: KnowledgeScope) -> UnifiedReq
         effectiveAt=request.effectiveAt,
         budget=request.budget,
         domain=request.domain,
+        forSql=request.forSql,
     )
 
 
@@ -388,17 +546,35 @@ def _summarize(
     routeResults: list[UnifiedRouteResult],
     plan: BudgetPlan,
     degraded: bool,
-    scope: KnowledgeScope,
+    conflicts: tuple[KnowledgeConflictRead, ...],
+    noProgress: bool,
 ) -> tuple[str, str, bool, str | None]:
-    """状态 + 对外话术 + 不完整标记（**受限与无命中话术相同**）。"""
+    """状态 + 对外话术 + 不完整标记（**受限与无命中话术相同**）。
+
+    ⚠️ V1.3 A01：**超时 / 降级 / 无命中 / 拒绝 / 预算耗尽**必须**可区分**
+    （调用方要能说清「查不动」与「查不到」的区别），但**对外话术**里
+    「受限」与「无命中」仍然相同 ⇒ 不泄露对象存在性。
+    """
     incompleteReasons: list[str] = []
     if plan.budgetExhausted and plan.incompleteReason:
         incompleteReasons.append(plan.incompleteReason)
     degradedRoutes = [row.route for row in routeResults if row.status == UNIFIED_STATUS_DEGRADED]
     if degradedRoutes:
         incompleteReasons.append(f"部分知识来源降级（{','.join(degradedRoutes)}）")
+    timeoutRoutes = [row.route for row in routeResults if row.status == UNIFIED_STATUS_TIMEOUT]
+    if timeoutRoutes:
+        incompleteReasons.append(f"部分知识来源超时（{','.join(timeoutRoutes)}）")
+    if noProgress:
+        incompleteReasons.append("扩召无进展（候选重复）⇒ 结果可能不完整")
 
     if not evidence:
+        if timeoutRoutes:
+            return (
+                UNIFIED_STATUS_TIMEOUT,
+                UNIFIED_MESSAGE_PARTIAL,
+                True,
+                "；".join(incompleteReasons),
+            )
         if degradedRoutes:
             return (
                 UNIFIED_STATUS_DEGRADED,
@@ -406,9 +582,18 @@ def _summarize(
                 True,
                 "；".join(incompleteReasons),
             )
+        if incompleteReasons:
+            # 预算封顶 / 扩召无进展 ⇒ **零命中也可能是被压出来的**
+            # ⇒ 显式标记不完整（不许读成「库里就没有」）。
+            return (
+                UNIFIED_STATUS_EMPTY,
+                UNIFIED_MESSAGE_PARTIAL,
+                True,
+                "；".join(incompleteReasons),
+            )
         return UNIFIED_STATUS_EMPTY, UNIFIED_MESSAGE_NOT_VISIBLE, False, None
 
-    if degradedRoutes:
+    if degradedRoutes or timeoutRoutes:
         return (
             UNIFIED_STATUS_PARTIAL,
             UNIFIED_MESSAGE_PARTIAL,
@@ -422,11 +607,22 @@ def _summarize(
             True,
             "；".join(incompleteReasons),
         )
+    if conflicts:
+        # 冲突**保留**（不代选）⇒ 明确返回局限。
+        return (
+            UNIFIED_STATUS_OK,
+            UNIFIED_MESSAGE_CONFLICT,
+            False,
+            None,
+        )
     return UNIFIED_STATUS_OK, "", False, None
 
 
 __all__ = [
+    "DEFAULT_ROUTE_TIMEOUT_SECONDS",
+    "MAX_EXPANSION_ROUNDS",
     "MAX_UNIFIED_TOP_K",
+    "UNIFIED_MESSAGE_CONFLICT",
     "UNIFIED_MESSAGE_NOT_VISIBLE",
     "UNIFIED_MESSAGE_PARTIAL",
     "UNIFIED_STATUS_DEGRADED",
@@ -435,6 +631,7 @@ __all__ = [
     "UNIFIED_STATUS_EMPTY",
     "UNIFIED_STATUS_OK",
     "UNIFIED_STATUS_PARTIAL",
+    "UNIFIED_STATUS_TIMEOUT",
     "UnifiedEvidence",
     "UnifiedRequest",
     "UnifiedResult",

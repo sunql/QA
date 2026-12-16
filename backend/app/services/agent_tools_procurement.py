@@ -25,6 +25,7 @@ from app.services.delivery_tracking_query import (
 )
 from app.services.entity_mapping_service import EntityMappingService
 from app.services.knowledge.document_search import searchProcurementDocuments
+from app.services.knowledge.entry_adapter import ENTRY_AGENT, retrieveEntryEvidence
 from app.services.pending_delivery_query import (
     _PENDING_RESULT_CACHE as _PENDING_RESULT_CACHE,
 )
@@ -461,9 +462,15 @@ async def policyComplianceHandler(
             answer="无法核验文档密级（缺少用户身份）⇒ 不执行制度核对；请经带身份的入口使用。",
         )
     limit = int(args.get("topK") or args.get("limit") or 3)
-    evidence = await searchProcurementDocuments(
-        session, user, query=claim, topK=max(1, min(limit, 10))
+    retrieval = await retrieveEntryEvidence(
+        session,
+        user,
+        entry=ENTRY_AGENT,
+        question=claim,
+        topK=max(1, min(limit, POLICY_COMPLIANCE_TOP_K_CAP)),
+        documentSearchFn=searchProcurementDocuments,
     )
+    evidence = list(retrieval.evidence)
     if not evidence:
         return ToolResult(
             data={"evidence": [], "compliant": None},
@@ -619,9 +626,15 @@ async def procurementPolicySearchHandler(
             answer="无法核验文档密级（缺少用户身份）⇒ 不执行制度检索；请经带身份的入口使用。",
         )
     limit = int(args.get("limit") or 5)
-    evidence = await searchProcurementDocuments(
-        session, user, query=question, topK=max(1, min(limit, 20))
+    retrieval = await retrieveEntryEvidence(
+        session,
+        user,
+        entry=ENTRY_AGENT,
+        question=question,
+        topK=max(1, min(limit, POLICY_SEARCH_TOP_K_CAP)),
+        documentSearchFn=searchProcurementDocuments,
     )
+    evidence = list(retrieval.evidence)
     if not evidence:
         return ToolResult(
             data={"evidence": []},
@@ -638,6 +651,14 @@ async def procurementPolicySearchHandler(
 
 #: 合同类文档的类型集合（工具语义「合同」= 文档目录里的 CONTRACT）。
 CONTRACT_DOCUMENT_TYPES = ("CONTRACT",)
+
+# --- 各工具的取数上限（V1.3 A01：**保留既有上限**，统一编排不许放大）---------
+#: 制度合规核对（`policy_compliance_check`）——既有 `min(limit, 10)`。
+POLICY_COMPLIANCE_TOP_K_CAP = 10
+#: 制度检索（`procurement_policy_search`）——既有 `min(limit, 20)`。
+POLICY_SEARCH_TOP_K_CAP = 20
+#: 合同检索（`contract_document_search`）——既有 `min(limit, 20)`。
+CONTRACT_SEARCH_TOP_K_CAP = 20
 
 
 async def contractDocumentSearchHandler(
@@ -659,13 +680,16 @@ async def contractDocumentSearchHandler(
             answer="无法核验文档密级（缺少用户身份）⇒ 不执行合同检索；请经带身份的入口使用。",
         )
     limit = int(args.get("topK") or args.get("limit") or 5)
-    evidence = await searchProcurementDocuments(
+    retrieval = await retrieveEntryEvidence(
         session,
         user,
-        query=question,
+        entry=ENTRY_AGENT,
+        question=question,
         documentTypes=list(CONTRACT_DOCUMENT_TYPES),
-        topK=max(1, min(limit, 20)),
+        topK=max(1, min(limit, CONTRACT_SEARCH_TOP_K_CAP)),
+        documentSearchFn=searchProcurementDocuments,
     )
+    evidence = list(retrieval.evidence)
     if not evidence:
         return ToolResult(
             data={"evidence": [], "documentTypes": list(CONTRACT_DOCUMENT_TYPES)},

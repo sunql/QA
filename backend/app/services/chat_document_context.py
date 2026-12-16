@@ -10,16 +10,33 @@
   （`ai_context_enabled=false`）的文档不会进来；
 - **有界**：topK=3、总字符 ≤ ``MAX_CONTEXT_CHARS``；
 - **可关闭**：``CHAT_DOC_CONTEXT=0``（默认）时不检索、不注入，行为与现状完全一致。
+
+V1.3 A01（统一知识检索接入）
+----------------------------
+检索**统一走** `services/knowledge/entry_adapter.retrieveEntryEvidence`：
+
+- 旁路开关（``CHAT_DOC_CONTEXT_UNIFIED``）**默认关** ⇒ 走旧检索路径，
+  **行为逐字不变**；
+- 旁路开关打开 ⇒ 走统一编排（一次查询 = 一次 scope + 有预算 + 跨路融合），
+  并把**实际检索结果**（证据 + 状态 + 是否不完整）一并返回给调用方
+  ⇒ **计量/统计复用同一份结果，禁止为了统计再查一次**。
 """
 
 from __future__ import annotations
 
 import logging
 import os
+from dataclasses import dataclass
+from datetime import date
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.security.prompt_sanitizer import UntrustedLabel, wrapUntrusted
+from app.services.knowledge.entry_adapter import (
+    ENTRY_CHAT,
+    EntryRetrieval,
+    retrieveEntryEvidence,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -83,6 +100,67 @@ def formatDocumentContext(evidence: list[object]) -> str | None:
     )
 
 
+@dataclass(frozen=True, slots=True)
+class DocumentContextResult:
+    """一次「文档依据」注入的结果（**上下文 + 实际检索结果**）。
+
+    Attributes:
+        context: 注入块（`None` ⇒ 不注入；关闭 / 无命中 / 失败都是 `None`）。
+        retrieval: 实际检索结果（**计量与统计复用这一份，禁止再查一次**）。
+            未检索时（开关关 / 无人身份）为 `None`。
+    """
+
+    context: str | None
+    retrieval: EntryRetrieval | None = None
+
+
+async def buildDocumentContextResult(
+    session: AsyncSession,
+    user: object,
+    question: str,
+    *,
+    topK: int = MAX_DOCUMENTS,
+    forSql: bool = False,
+    entityKeys: list[str] | None = None,
+    documentTypes: list[str] | None = None,
+    effectiveAt: date | None = None,
+    budget: int | None = None,
+) -> DocumentContextResult:
+    """按问题检索文档并格式化（**同时返回实际检索结果**）。
+
+    口径（V1.3 A01）：答案阶段与计划阶段**分别**开关、**分别**标明
+    （`forSql`）；身份只从服务端取（`user`）；时点口径 `effectiveAt`；
+    对象键 `entityKeys`；文档类型 `documentTypes`；取数预算 `budget`
+    ⇒ 全部**下推**给统一编排。
+
+    **异常一律降级**：文档检索是增强项，失败不能把问答整条打挂
+    （与 RAG 路的"失败不阻断"口径一致）。
+    """
+    enabled = chatDocContextSqlEnabled() if forSql else chatDocContextEnabled()
+    if not enabled or user is None:
+        return DocumentContextResult(context=None, retrieval=None)
+    try:
+        retrieval = await retrieveEntryEvidence(
+            session,
+            user,
+            entry=ENTRY_CHAT,
+            question=question,
+            topK=topK,
+            entityKeys=entityKeys,
+            documentTypes=documentTypes,
+            effectiveAt=effectiveAt,
+            budget=budget,
+            forSql=forSql,
+        )
+    except Exception:  # noqa: BLE001 —— 增强失败不阻断问答
+        logger.warning("文档依据检索失败（忽略，不影响回答）", exc_info=True)
+        return DocumentContextResult(context=None, retrieval=None)
+    return DocumentContextResult(
+        context=formatDocumentContext(list(retrieval.evidence)),
+        retrieval=retrieval,
+    )
+
+
 async def buildDocumentContext(
     session: AsyncSession,
     user: object,
@@ -91,6 +169,9 @@ async def buildDocumentContext(
     topK: int = MAX_DOCUMENTS,
     forSql: bool = False,
     entityKeys: list[str] | None = None,
+    documentTypes: list[str] | None = None,
+    effectiveAt: date | None = None,
+    budget: int | None = None,
 ) -> str | None:
     """按问题检索文档并格式化；开关关 / 无人身份 / 无命中 ⇒ None。
 
@@ -100,19 +181,18 @@ async def buildDocumentContext(
     **异常一律降级为 None**：文档检索是增强项，失败不能把问答整条打挂
     （与 RAG 路的"失败不阻断"口径一致）。
     """
-    enabled = chatDocContextSqlEnabled() if forSql else chatDocContextEnabled()
-    if not enabled or user is None:
-        return None
-    try:
-        from app.services.knowledge.document_search import searchProcurementDocuments
-
-        evidence = await searchProcurementDocuments(
-            session, user, query=question, topK=topK, entityKeys=entityKeys or None,
-        )
-    except Exception:  # noqa: BLE001 —— 增强失败不阻断问答
-        logger.warning("文档依据检索失败（忽略，不影响回答）", exc_info=True)
-        return None
-    return formatDocumentContext(list(evidence))
+    result = await buildDocumentContextResult(
+        session,
+        user,
+        question,
+        topK=topK,
+        forSql=forSql,
+        entityKeys=entityKeys,
+        documentTypes=documentTypes,
+        effectiveAt=effectiveAt,
+        budget=budget,
+    )
+    return result.context
 
 
 def wrapDocumentContext(context: str) -> str:

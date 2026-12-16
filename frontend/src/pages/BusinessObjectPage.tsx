@@ -11,6 +11,7 @@ import {
   Segmented,
   Select,
   Space,
+  Spin,
   Table,
   Tag,
   Tooltip,
@@ -28,6 +29,7 @@ import {
 import {
   createBusinessObject,
   deleteBusinessObject,
+  getBusinessObject,
   listBusinessObjects,
   updateBusinessObject,
 } from "../api/businessObject";
@@ -54,6 +56,8 @@ export default function BusinessObjectPage() {
   const [form] = Form.useForm();
   const [searchParams, setSearchParams] = useSearchParams();
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [detailDenied, setDetailDenied] = useState(false);
+  const [detailChecked, setDetailChecked] = useState(false);
   const { code: detailCode } = useParams();
   // D02：身份（用户 / 登录态）变化 ⇒ 旧数据立即作废并重新拉取；
   // 迟到的旧响应由 loadSeqRef 丢弃，避免覆盖当前用户视图（X02/C06）。
@@ -210,6 +214,31 @@ export default function BusinessObjectPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [identityKey]);
 
+  // D02：业务对象详情直达先过服务端目录范围校验（GET /business-objects/{code}）。
+  // 未授权 ⇒ 只显示通用拒绝文案，不渲染工作台的名称/字段/关联导航。
+  useEffect(() => {
+    if (!detailCode) {
+      setDetailDenied(false);
+      setDetailChecked(false);
+      return;
+    }
+    let cancelled = false;
+    setDetailDenied(false);
+    setDetailChecked(false);
+    getBusinessObject(detailCode)
+      .then(() => {
+        if (!cancelled) setDetailChecked(true);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setDetailDenied(true);
+        setDetailChecked(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [detailCode, identityKey]);
+
   // URL → 输入框同步（浏览器前进/后退）
   useEffect(() => {
     setSearchInput(q);
@@ -304,6 +333,30 @@ export default function BusinessObjectPage() {
   }, [rows, loading, detailCode]);
 
   if (detailCode) {
+    if (detailDenied) {
+      return (
+        <div style={{ padding: 24 }}>
+          <Alert
+            type="error"
+            showIcon
+            message="无法访问该业务对象"
+            description="无权访问该对象，或对象不存在。"
+            action={
+              <Button size="small" onClick={() => navigate(-1)}>
+                返回列表
+              </Button>
+            }
+          />
+        </div>
+      );
+    }
+    if (!detailChecked) {
+      return (
+        <div style={{ padding: 24 }}>
+          <Spin />
+        </div>
+      );
+    }
     // ONT-02：详情路由改为**对象工作台**（页头 / 分组导航 / 字段侧栏 / 建模向导）。
     // 旧目录入口（列表 + 卡片 + 维护弹窗）保持不变。
     return (

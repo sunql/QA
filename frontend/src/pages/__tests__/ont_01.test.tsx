@@ -14,6 +14,7 @@ import { i18n } from "../../i18n";
 
 const api = vi.hoisted(() => ({
   listBusinessObjects: vi.fn(),
+  getBusinessObject: vi.fn(),
   createBusinessObject: vi.fn().mockResolvedValue({}),
   updateBusinessObject: vi.fn().mockResolvedValue({}),
   deleteBusinessObject: vi.fn(),
@@ -133,6 +134,8 @@ describe("ONT-01 目录交互（T03/T04）", () => {
   beforeEach(() => {
     api.listBusinessObjects.mockReset();
     api.listBusinessObjects.mockResolvedValue(ROWS);
+    api.getBusinessObject.mockReset();
+    api.getBusinessObject.mockResolvedValue(ROWS[0]);
   });
 
   it("renders all six objects sorted by code", async () => {
@@ -284,6 +287,8 @@ describe("D02 目录授权（V13-01 / C02 / C05 / C06 / X02 / C08）", () => {
     sessionStorage.clear();
     api.listBusinessObjects.mockReset();
     api.listBusinessObjects.mockResolvedValue(ROWS);
+    api.getBusinessObject.mockReset();
+    api.getBusinessObject.mockResolvedValue(ROWS[0]);
   });
   afterEach(() => {
     setIdentity(null);
@@ -418,6 +423,21 @@ describe("D02 目录授权（V13-01 / C02 / C05 / C06 / X02 / C08）", () => {
       expect(api.listBusinessObjects).toHaveBeenCalledTimes(1);
       view.unmount();
     }
+  });
+
+  it("V13-01 越权直达详情：页面只显示通用拒绝，不渲染对象名称/字段", async () => {
+    api.getBusinessObject.mockRejectedValue(
+      Object.assign(new Error("无权访问该业务对象"), { status: 403 }),
+    );
+    renderRoute("/business-objects/SUPPLIER");
+    await waitFor(() =>
+      expect(screen.getByText("无法访问该业务对象")).toBeInTheDocument(),
+    );
+    expect(screen.getByText(/无权访问该对象，或对象不存在/)).toBeInTheDocument();
+    expect(screen.queryByText("供应商")).toBeNull();
+    expect(screen.queryByText("PROCUREMENT")).toBeNull();
+    expect(screen.queryByText("Supplier")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /返回列表/ }));
   });
 
   it("C05 列表第 2 页进入详情再返回：过滤、页码、焦点和滚动恢复", async () => {

@@ -140,10 +140,18 @@ class _RouterFor:
 
 
 class _StubEmbeddingService:
-    """fire-and-forget 存储占位：不触达真实 embedding API。"""
+    """embedding 的占位实现：不触达真实 embedding API。
+
+    ⚠️ **两个方法都要有**：写入（``storeQueryEmbedding``，fire-and-forget）
+    与**检索**（``searchSimilarQueries``，few-shot 相似历史查询）——
+    少一个 ⇒ 链路走到那里直接 AttributeError ⇒ 基线会把「失败形状」录进去。
+    """
 
     async def storeQueryEmbedding(self, **kwargs) -> None:
         return None
+
+    async def searchSimilarQueries(self, *args, **kwargs) -> list:
+        return []
 
 
 def installChatFakes(monkeypatch, config: LlmConfig) -> _PipelineLlm:

@@ -17,6 +17,7 @@
         "data",
         "dataQuality",
         "degradedReason",
+        "executionId",
         "executionTier",
         "extractedEntities",
         "graphTraversal",
@@ -38,7 +39,8 @@
         "visualRationale"
       ],
       "carriesCitations": false,
-      "carriesExecutionNo": false,
+      "carriesExecutionNo": true,
+      "executionIdPresent": true,
       "intent": "query"
     },
     "stream": {
@@ -116,6 +118,7 @@
         "done": [
           "affinityStatus",
           "cost",
+          "executionId",
           "latency_ms",
           "modelName",
           "suggestedAgent",
@@ -123,7 +126,8 @@
         ]
       },
       "hasDoneEvent": true,
-      "carriesCitationsEvent": false
+      "carriesCitationsEvent": false,
+      "doneCarriesExecutionId": true
     },
     "multiTurn": {
       "secondTurnStatus": 200,

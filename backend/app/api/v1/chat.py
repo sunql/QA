@@ -16,6 +16,8 @@ from starlette.background import BackgroundTask
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser, getCurrentUser, getDb
+from app.services.execution_recorder import peekExecution
+from app.services.stream_events import EVENT_DONE, StreamEvent
 from app.domain.exceptions import ConflictError, DomainError, NotFoundError
 from app.domain.multi_step_models import RUN_STATUS_FAILED, RUN_STATUS_RUNNING
 from app.domain.schemas import (
@@ -34,6 +36,18 @@ from app.services.embedding_service import EmbeddingService
 from app.services.hypothesis_service import listSessionHypotheses
 
 logger = logging.getLogger(__name__)
+
+def currentExecutionId() -> str | None:
+    """本轮执行号（字符串）；本轮无数据执行 ⇒ None。
+
+    ⚠️ ``peekExecution()`` 返回的是 ``ExecutionSnapshot`` ⇒ 这里取
+    ``.executionId``（P1-01：对外暴露的是**号**，不是快照对象）。
+    """
+    snapshot = peekExecution()
+    # ⚠️ ``ExecutionSnapshot.executionId`` 存的是 **UUID 对象** ⇒ 这里显式转字符串
+    # （pydantic 的 assignment 不走 validator ⇒ 赋 UUID 会触发序列化告警）
+    return str(snapshot.executionId) if snapshot is not None else None
+
 
 router = APIRouter(dependencies=[Depends(getCurrentUser)])
 _service = ChatService()
@@ -84,7 +98,12 @@ async def chat(
     await revalidateSessionReadAccess(
         session, sessionId=dto.sessionId, userId=_user.dbUserId
     )
-    return await _service.processMessage(dto, session, user=_user)
+    response = await _service.processMessage(dto, session, user=_user)
+    # P1-01：执行号进同步响应（**唯一落点** ⇒ L1/L2/L4/错误各路径口径一致）。
+    # 已在 service 内填过则不覆盖（多步用 run id，单步用自建 UUID）。
+    if response.execution_id is None:
+        response.execution_id = currentExecutionId()
+    return response
 
 
 @router.post("/stream")
@@ -119,6 +138,15 @@ async def chatStream(
 
     async def eventSource() -> AsyncIterator[str]:
         async for event in _service.processMessageStream(dto, session, user=_user):
+            # P1-01：done 事件带上执行号（与同步响应同一把号）⇒ 流式与同步
+            # 可对上同一次执行。**只在 done 事件补**（done 在数据执行之后产出
+            # ⇒ 此时执行号已存在；meta/sql 阶段还没执行 ⇒ 没有号可给）。
+            if event.event == EVENT_DONE:
+                executionId = currentExecutionId()
+                if executionId is not None:
+                    event = StreamEvent(
+                        event.event, {**event.data, "executionId": executionId}
+                    )
             yield event.toSse()
 
     async def persistIfInterrupted() -> None:

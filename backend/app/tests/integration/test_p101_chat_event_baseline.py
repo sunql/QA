@@ -112,6 +112,8 @@ class TestChatEventBaseline:
             "carriesExecutionNo": any(
                 key in syncBody for key in ("executionId", "executionNo", "runId")
             ),
+            # P1-01 切片一：统一身份与执行号
+            "executionIdPresent": bool(syncBody.get("executionId")),
             "intent": syncBody.get("intent"),
         }
 
@@ -129,6 +131,10 @@ class TestChatEventBaseline:
             "hasDoneEvent": any(name == "done" for name, _ in frames),
             "carriesCitationsEvent": any(
                 name in ("qa_citations",) for name, _ in frames
+            ),
+            # done 事件带执行号（与同步响应同一把号）
+            "doneCarriesExecutionId": any(
+                name == "done" and "executionId" in data for name, data in frames
             ),
         }
 
@@ -219,3 +225,32 @@ class TestChatEventBaseline:
             "旧链路事件形状变了 —— 重构前请核对差异并显式重录"
             "（P101_RECORD=1），不要默默改基线"
         )
+
+
+    async def test_execution_id_is_present_in_both_entries(
+        self, client, dbSession, monkeypatch
+    ) -> None:
+        """P1-01 切片一：执行号在**同步响应**与**流式 done 事件**都出现。
+
+        作用：调用方能把「一条回答」与「它的证据 / 步骤 / 消息行」对上号
+        （此前执行号只在服务端内部，外部无从关联）。
+        """
+        config, _ds = await seedChatFixture(dbSession)
+        installChatFakes(monkeypatch, config)
+
+        syncResp = await client.post(
+            "/api/v1/chat",
+            json=chatPayload("各供应商的收货数量是多少？", sessionId="p101-exec"),
+        )
+        assert syncResp.status_code == 200, syncResp.text
+        assert syncResp.json().get("executionId"), "同步响应应带 executionId"
+
+        async with client.stream(
+            "POST",
+            "/api/v1/chat/stream",
+            json=chatPayload("各供应商的收货数量是多少？", sessionId="p101-exec-stream"),
+        ) as stream:
+            streamText = "".join([chunk async for chunk in stream.aiter_text()])
+        doneFrames = [data for name, data in _parseSse(streamText) if name == "done"]
+        assert doneFrames, "流式应产出 done 事件"
+        assert doneFrames[-1].get("executionId"), "done 事件应带 executionId"

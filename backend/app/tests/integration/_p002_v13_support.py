@@ -246,7 +246,9 @@ def writeEvidenceCsv(fileName: str, header: list[str], rows: list[list[Any]]) ->
     directory.mkdir(parents=True, exist_ok=True)
     target = directory / fileName
     with target.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.writer(handle)
+        # ⚠️ ``lineterminator="\n"``：csv 默认写 CRLF ⇒ 落进 git 后
+        # ``git diff --check`` 报「trailing whitespace」（每个行尾多一个 \r）。
+        writer = csv.writer(handle, lineterminator="\n")
         writer.writerow(header)
         writer.writerows(rows)
     return str(target)

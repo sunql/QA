@@ -8,8 +8,10 @@
  * 详情；关抽屉时移除该参数。
  *
  * **权限**：类本体与属性清单都走 ``GET /ontology/classes/{id}[/properties]``
- * ⇒ 服务端按 owner ACL 复核（与列表/卡片同一口径）⇒ 无权查看 ⇒ 抽屉内提示，
- * 不返回数据（深链直达也拦得住）。
+ * ⇒ 与列表/卡片**同口径（读开放）**：本体类是共享知识资产，只有**写**受
+ * owner ACL 约束（见 ``test_ontology_class_property_write_gate``）。
+ * ⇒ 抽屉**不**做读侧过滤（那会把共享知识改成部门私有）；服务端若真的
+ * 返回 403 / 404，抽屉分别给出「无权」/「不存在」提示，**不留永久 loading**。
  */
 
 import { useEffect, useState } from "react";
@@ -41,18 +43,22 @@ export default function ClassDetailDrawer({
   const [entity, setEntity] = useState<OntologyClass | null>(null);
   const [properties, setProperties] = useState<OntologyProperty[] | null>(null);
   const [denied, setDenied] = useState(false);
+  /** 加载失败（404 非法链接 / 断网 / 5xx）—— 与「无权」区分，避免永久 loading。 */
+  const [failure, setFailure] = useState<number | null>(null);
 
   useEffect(() => {
     if (classId == null) {
       setEntity(null);
       setProperties(null);
       setDenied(false);
+      setFailure(null);
       return;
     }
     let cancelled = false;
     setEntity(null);
     setProperties(null);
     setDenied(false);
+    setFailure(null);
     void (async () => {
       try {
         const [cls, props] = await Promise.all([
@@ -64,8 +70,11 @@ export default function ClassDetailDrawer({
         setProperties(props);
       } catch (err) {
         if (cancelled) return;
-        // 403 ⇒ 读侧 ACL 复核拒绝（深链直达无权类也走这里）
-        setDenied(_statusOf(err) === 403);
+        // 403 ⇒ 读侧复核拒绝（深链直达无权类也走这里）；
+        // 其余（404 非法链接 / 断网 / 5xx）⇒ 失败提示，**不得停在 loading**。
+        const status = _statusOf(err);
+        setDenied(status === 403);
+        setFailure(status === 403 ? null : status ?? 0);
         setProperties([]);
       }
     })();
@@ -93,6 +102,17 @@ export default function ClassDetailDrawer({
           showIcon
           message={t("ontologyClassCard.detail.denied")}
           data-testid="ontology-class-detail-denied"
+        />
+      ) : failure !== null ? (
+        <Alert
+          type="error"
+          showIcon
+          message={
+            failure === 404
+              ? t("ontologyClassCard.detail.notFound")
+              : t("ontologyClassCard.detail.loadFailed")
+          }
+          data-testid="ontology-class-detail-error"
         />
       ) : !entity ? (
         <Spin />

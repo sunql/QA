@@ -4658,7 +4658,9 @@ export const enUS = {
     detail: {
       propertiesTitle: "Properties",
       noProperties: "No properties for this class",
-      denied: "Not allowed to view this class (owner department members or admin only)",
+      denied: "Not allowed to view this class (read-side check failed)",
+      notFound: "Class not found (the link may be stale)",
+      loadFailed: "Failed to load class details, please retry",
       keys: "Keys",
       primaryKey: "PK",
       foreignKey: "FK",

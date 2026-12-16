@@ -1,0 +1,12 @@
+# 本轮记录执行的命令与退出码（串行执行，同机只跑一个 pytest）
+start-suites        exit=0
+p001-nine-suites    exit=0
+v13-new-suites      exit=0
+combined            exit=0
+p007-p008-regression exit=0   # 串行复跑（见下方说明）
+
+# 说明：本机曾出现一次 p007-p008-regression exit=3（pytest-timeout >600s），
+# 原因是**同时**跑了两条 pytest（另一条是回退演练），两者争用同一个
+# 测试库 qa_metadata_test_v13d01 的 TRUNCATE ⇒ 互锁。
+# 该次**不是**真实失败：单独串行复跑 exit=0（20 passed，日志见同名 .log）。
+# 教训（与既有记录一致）：同机只允许一个包跑 pytest；假红先查并发。

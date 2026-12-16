@@ -1,0 +1,118 @@
+{
+  "mode": "isolated-copy-drill",
+  "database": "qa_metadata_test_v13d01",
+  "total": 6,
+  "ok": 2,
+  "nullIdentity": 2,
+  "invalidUser": 1,
+  "sourceConflict": 1,
+  "pending": 3,
+  "byActive": {
+    "active": {
+      "total": 4,
+      "ok": 1,
+      "nullIdentity": 1,
+      "invalidUser": 1,
+      "sourceConflict": 1,
+      "pending": 2
+    },
+    "inactive": {
+      "total": 2,
+      "ok": 1,
+      "nullIdentity": 1,
+      "invalidUser": 0,
+      "sourceConflict": 0,
+      "pending": 1
+    }
+  },
+  "reconciliation": {
+    "totalSchedules": 6,
+    "statusSum": 6,
+    "totalMatchesStatusSum": true,
+    "activeTotal": 4,
+    "inactiveTotal": 2,
+    "activePlusInactiveEqualsTotal": true,
+    "activePending": 2,
+    "releaseGate": "BLOCK",
+    "note": "启用任务 pending>0 ⇒ 不放行；本数字来自**隔离副本**，生产数字未知（未核对）"
+  },
+  "assetAmbiguity": {
+    "total": 2,
+    "byResolution": {
+      "multi_match": 1,
+      "zero_match": 1
+    },
+    "ambiguous": 2,
+    "rows": [
+      {
+        "datasourceId": 5,
+        "subjectType": "USER",
+        "subjectId": 12,
+        "legacyName": "ORDER_DETAIL",
+        "resolution": "multi_match",
+        "owner": "",
+        "candidates": [
+          "FINANCE",
+          "PURCHASE"
+        ]
+      },
+      {
+        "datasourceId": 5,
+        "subjectType": "USER",
+        "subjectId": 12,
+        "legacyName": "GHOST_TABLE",
+        "resolution": "zero_match",
+        "owner": "",
+        "candidates": []
+      }
+    ]
+  },
+  "rows": [
+    {
+      "scheduleId": 13,
+      "agentCode": "DRILL_ORG_OWNER",
+      "status": "ok",
+      "ownerCode": "PROCUREMENT_DEPT",
+      "isActive": true
+    },
+    {
+      "scheduleId": 14,
+      "agentCode": "DRILL_ORG_OWNER",
+      "status": "null_identity",
+      "ownerCode": "PROCUREMENT_DEPT",
+      "isActive": true
+    },
+    {
+      "scheduleId": 15,
+      "agentCode": "DRILL_ORG_OWNER",
+      "status": "invalid_user",
+      "ownerCode": "PROCUREMENT_DEPT",
+      "isActive": true
+    },
+    {
+      "scheduleId": 16,
+      "agentCode": "DRILL_USER_OWNER",
+      "status": "source_conflict",
+      "ownerCode": "drill-owner",
+      "isActive": true
+    },
+    {
+      "scheduleId": 17,
+      "agentCode": "DRILL_ORG_OWNER",
+      "status": "ok",
+      "ownerCode": "PROCUREMENT_DEPT",
+      "isActive": false
+    },
+    {
+      "scheduleId": 18,
+      "agentCode": "DRILL_USER_OWNER",
+      "status": "null_identity",
+      "ownerCode": "drill-owner",
+      "isActive": false
+    }
+  ],
+  "production": {
+    "status": "not_reconciled",
+    "note": "生产启用任务缺身份数**未知**（不得写零）；只读步骤见 production-steps"
+  }
+}

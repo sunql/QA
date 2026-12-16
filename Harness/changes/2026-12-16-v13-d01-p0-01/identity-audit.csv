@@ -1,0 +1,7 @@
+schedule_id,agent_code,owner_code,is_active,status,status_label,needs_backfill,counted_in_pending
+13,DRILL_ORG_OWNER,PROCUREMENT_DEPT,active,ok,有效,no,no
+14,DRILL_ORG_OWNER,PROCUREMENT_DEPT,active,null_identity,缺失,yes,yes
+15,DRILL_ORG_OWNER,PROCUREMENT_DEPT,active,invalid_user,失效,yes,yes
+16,DRILL_USER_OWNER,drill-owner,active,source_conflict,来源冲突,no,no
+17,DRILL_ORG_OWNER,PROCUREMENT_DEPT,inactive,ok,有效,no,no
+18,DRILL_USER_OWNER,drill-owner,inactive,null_identity,缺失,yes,yes

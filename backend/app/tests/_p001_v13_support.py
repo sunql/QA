@@ -116,7 +116,8 @@ def writeEvidenceCsv(name: str, header: Sequence[str], rows: Iterable[Sequence[A
         return None
     target = directory / name
     with target.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.writer(handle)
+        # lineterminator="\n"：默认的 "\r\n" 会被 git diff --check 判成行尾空白。
+        writer = csv.writer(handle, lineterminator="\n")
         writer.writerow(list(header))
         for row in rows:
             writer.writerow(list(row))
@@ -170,26 +171,39 @@ async def seedCatalog(
     session: AsyncSession,
     *,
     datasourceId: int,
-    rows: Sequence[tuple[str, str, Sequence[str]]],
+    rows: Sequence[tuple[Any, ...]],
 ) -> None:
     """写权威目录 ``schema_cache``。
 
     Args:
-        rows: ``(schema_name, owner, [表名, ...])``；每个 owner 一行。
+        rows: ``(schema_name, owner, [表, ...])``；每个 ``schema_name`` **一行**
+            （``schema_cache`` 的唯一约束是 ``(datasource_id, schema_name)``）。
+            表可以是裸名（``"ORDERS"``）或 ``(表名, object_type)``；
+            ``object_type="VIEW"`` 的条目**没有基表依赖** ⇒ 守卫按
+            「视图解析不出」fail-closed（见 ``data_permission_resolver._resolveRef``）。
     """
-    for schemaName, owner, tables in rows:
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    owners: dict[str, str] = {}
+    for row in rows:
+        schemaName, owner, tables = row[0], row[1], row[2]
+        owners.setdefault(schemaName, owner)
+        bucket = grouped.setdefault(schemaName, [])
+        for table in tables:
+            tableName, objectType = (table, None) if isinstance(table, str) else table
+            entry: dict[str, Any] = {
+                "table_name": tableName,
+                "owner": owner,
+                "columns": [{"column_name": "ID"}],
+            }
+            if objectType is not None:
+                entry["object_type"] = objectType
+            bucket.append(entry)
+    for schemaName, schemaData in grouped.items():
         session.add(
             SchemaCache(
                 datasource_id=datasourceId,
                 schema_name=schemaName,
-                schema_data=[
-                    {
-                        "table_name": table,
-                        "owner": owner,
-                        "columns": [{"column_name": "ID"}],
-                    }
-                    for table in tables
-                ],
+                schema_data=schemaData,
                 schema_version="v-v13",
             )
         )
@@ -544,14 +558,21 @@ async def createBusinessTable(
     columns: Sequence[tuple[str, str]],
     rows: Sequence[tuple[Any, ...]],
     columnNames: Sequence[str],
+    schemaName: str | None = None,
+    tableName: str | None = None,
 ) -> BusinessTable:
     """在**测试库**里建一张真实业务表并插入真实行。
 
     ⚠️ 只在测试库建（``dbSession`` 指向 ``qa_metadata_test*``）；测试结束由调用方
     ``DROP SCHEMA ... CASCADE``。
+
+    Args:
+        schemaName: 物理 schema 名（默认随机）。**必须与权威目录里的 owner 一致**
+            —— 目录的 owner 段就是物理 schema（PG），不一致 ⇒ 引用解析不出。
+        tableName: 物理表名（默认随机）。
     """
-    schema = f"v13_{uuid.uuid4().hex[:8]}"
-    table = f"t_{uuid.uuid4().hex[:6]}"
+    schema = schemaName or f"v13_{uuid.uuid4().hex[:8]}"
+    table = tableName or f"t_{uuid.uuid4().hex[:6]}"
     columnDefs = ", ".join(f"{name} {sqlType}" for name, sqlType in columns)
     await session.execute(text(f'CREATE SCHEMA "{schema}"'))
     await session.execute(text(f'CREATE TABLE "{schema}"."{table}" ({columnDefs})'))

@@ -2,8 +2,9 @@
 
 三条契约：
 1. **播种存在**：跑完 ``seed_menu_config`` 后，``item.home`` 恰好 1 行，
-   挂在 ``section.foundation`` 下、``path=/home``、``label_key=menu.item.home``、
-   ``icon_code=appstore``（``appstore`` 在前端 ``ICON_REGISTRY`` 里已注册，
+   挂在 ``section.aiAgent`` 下（2026-12-16 菜单基线：用户把「首页」放进了
+   AI Agent 分区）、``path=/home``、``label_key=首页``（用户在菜单管理里改的
+   文案）、``icon_code=appstore``（``appstore`` 在前端 ``ICON_REGISTRY`` 里已注册，
    用未注册码 ⇒ 菜单项图标静默消失）。
 2. **幂等**：连跑两次 seed 仍是 1 行（不产生重复条目）。
 3. **UI 优先**：已存在的行不被 seed 回滚（灰度期运维手改的路径要保住）。
@@ -25,7 +26,8 @@ import pytest
 pytestmark = pytest.mark.integration
 
 HOME_CODE = "item.home"
-FOUNDATION_CODE = "section.foundation"
+#: 2026-12-16 菜单基线：首页挂在「AI Agent」分区下（此前是「业务基础信息」）。
+PARENT_CODE = "section.aiAgent"
 
 
 async def _clean(pg_session: AsyncSession) -> None:
@@ -51,12 +53,12 @@ async def test_home_menu_item_seeded(dbSession: AsyncSession, client: object) ->
     row = rows[0]
 
     assert row.path == "/home"
-    assert row.label_key == "menu.item.home"
+    assert row.label_key == "首页"
     assert row.icon_code == "appstore"
 
-    foundation = await _rowsByCode(dbSession, FOUNDATION_CODE)
-    assert len(foundation) == 1
-    assert row.parent_id == foundation[0].id
+    parent = await _rowsByCode(dbSession, PARENT_CODE)
+    assert len(parent) == 1
+    assert row.parent_id == parent[0].id
 
 
 async def test_home_menu_seed_is_idempotent(

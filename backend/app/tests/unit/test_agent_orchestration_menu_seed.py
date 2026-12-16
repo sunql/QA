@@ -359,38 +359,44 @@ def _loadSeedModule() -> Any:
 
 
 def test_orchestration_seed_declares_exactly_two_items():
-    """种子项的字段值必须与部署契约一致（path / sort_order / label_key）。"""
+    """种子项的字段值必须与**菜单基线快照**一致（path / sort_order / label_key）。
+
+    2026-12-16：编排入口在基线里挂在用户自定义分区「Agent 管理」下，
+    文案/图标/排序取自菜单管理里的最终状态 ⇒ 这里锁定的是基线事实。
+    """
     module = _loadSeedModule()
     items = {item["code"]: item for item in module.ITEMS}
     assert set(items) == ORCHESTRATION_MENU_CODES
     assert items["item.agentOrchestration"] == {
         "code": "item.agentOrchestration",
-        "label_key": "menu.item.agentOrchestration",
-        "icon_code": "appstore",
-        "sort_order": 140,
+        "label_key": "通用 Agent 编排",
+        "icon_code": "cluster",
+        "sort_order": 383,
         "path": "/agent-orchestrations",
     }
     assert items["item.agentTasks"] == {
         "code": "item.agentTasks",
-        "label_key": "menu.item.agentTasks",
-        "icon_code": "thunderbolt",
-        "sort_order": 150,
+        "label_key": "Agent 任务",
+        "icon_code": "cluster",
+        "sort_order": 384,
         "path": "/agent-tasks",
     }
 
 
-def test_orchestration_seed_targets_ai_agent_section():
+def test_orchestration_seed_targets_agent_management_section():
+    """编排入口挂「Agent 管理」（agentmg）—— 菜单基线快照里的分区。"""
     module = _loadSeedModule()
-    assert module.SECTION_CODE == "section.aiAgent"
+    assert module.SECTION_CODE == "agentmg"
 
 
 def test_default_menu_seed_does_not_expose_orchestration_items():
     """默认 seed 不得包含编排菜单项 —— 否则新装库就提前暴露入口。
 
     这是「不提前上线」的第一道闸门：菜单行进了默认 ITEMS，就等于默认上线。
+    （编排能力默认关闭 ⇒ 后端不注册路由 ⇒ 菜单入口必须由运维显式播种。）
     """
     module = _loadSeedModule()
-    assert module.SECTION_CODE == "section.aiAgent"
+    assert module.SECTION_CODE == "agentmg"
     from scripts import seed_menu_config as defaultSeed
 
     defaultCodes = {item["code"] for item in defaultSeed.ITEMS}

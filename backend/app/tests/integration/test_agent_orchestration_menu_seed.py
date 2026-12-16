@@ -4,7 +4,7 @@
 1. **默认不暴露**：跑完默认 ``seed_menu_config`` 后，编排菜单的两个 path
    必须在库里不存在（默认 seed 提前暴露 = 提前上线）。
 2. **显式播种幂等**：显式脚本连续跑两次，库里各恰好一行，且挂在
-   ``section.aiAgent`` 下。
+   ``agentmg``（「Agent 管理」分区，2026-12-16 菜单基线）下。
 3. **UI 优先**：已存在的行（哪怕被 UI 改过）不被 seed 覆盖。
 
 ⚠️ 假绿防线：每条用例都断言**行数**（不是「有就行」）；seed 脚本一行都没插
@@ -79,19 +79,20 @@ async def test_orchestration_seed_inserts_exactly_one_row_per_item(
             f"{code} 应恰好 1 行，实际 {len(grouped.get(code, []))}"
         )
 
-    section = grouped["section.aiAgent"][0]
+    section = grouped["agentmg"][0]
     orchestration = grouped["item.agentOrchestration"][0]
     tasks = grouped["item.agentTasks"][0]
     assert orchestration.parent_id == section.id
     assert tasks.parent_id == section.id
 
-    assert orchestration.label_key == "menu.item.agentOrchestration"
-    assert orchestration.icon_code == "appstore"
-    assert orchestration.sort_order == 140
+    # 字段值 = 菜单基线快照（2026-12-16）
+    assert orchestration.label_key == "通用 Agent 编排"
+    assert orchestration.icon_code == "cluster"
+    assert orchestration.sort_order == 383
     assert orchestration.path == "/agent-orchestrations"
-    assert tasks.label_key == "menu.item.agentTasks"
-    assert tasks.icon_code == "thunderbolt"
-    assert tasks.sort_order == 150
+    assert tasks.label_key == "Agent 任务"
+    assert tasks.icon_code == "cluster"
+    assert tasks.sort_order == 384
     assert tasks.path == "/agent-tasks"
 
 
@@ -156,7 +157,7 @@ async def test_orchestration_seed_fails_fast_without_parent_section(
     await _clean(dbSession)
     factory = dbModule.getSessionFactory()
 
-    with pytest.raises(RuntimeError, match="section.aiAgent"):
+    with pytest.raises(RuntimeError, match="agentmg"):
         await seed_agent_orchestration_menu(factory)
 
     grouped = await _rowsByCode(dbSession)

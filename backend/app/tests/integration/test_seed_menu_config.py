@@ -23,7 +23,7 @@ async def _clean(pg_session: AsyncSession) -> None:
     await pg_session.commit()
 
 
-async def test_seed_inserts_eight_sections_and_forty_five_items(
+async def test_seed_inserts_all_sections_and_items(
     dbSession: AsyncSession, client: object
 ) -> None:
     await _clean(dbSession)
@@ -48,10 +48,19 @@ async def test_seed_inserts_eight_sections_and_forty_five_items(
 
     svc = MenuConfigService(dbSession)
     result = await svc.list_sections()
-    assert len(result.sections) == len(SECTIONS)
+    # 「智能分析」在基线里被隐藏 ⇒ 侧边栏不渲染它（行仍在库里）
+    visibleSections = [sec for sec in SECTIONS if sec.get("visible", True)]
+    assert len(result.sections) == len(visibleSections)
     total_items = sum(len(s.children) for s in result.sections)
-    hidden = len([item for item in ITEMS if not item.get("visible", True)])
-    assert total_items == len(ITEMS) - hidden
+    # 侧边栏渲染口径 = 「自身可见」且「所在一级类可见」的条目
+    # （2026-12-16 基线：「智能分析」分区被隐藏 ⇒ 其 4 个子项也不渲染）
+    hiddenSections = {sec["code"] for sec in SECTIONS if not sec.get("visible", True)}
+    rendered = [
+        item
+        for item in ITEMS
+        if item.get("visible", True) and item["parent"] not in hiddenSections
+    ]
+    assert total_items == len(rendered)
 
 
 async def test_seed_is_idempotent(
@@ -175,7 +184,7 @@ async def test_seed_does_not_overwrite_ui_edited_display_fields(
     assert original_label != "menu.item.documents.custom"
 
 
-async def test_seed_paths_aligned_with_frontend_routes(
+async def test_baseline_paths_aligned_with_frontend_routes(
     dbSession: AsyncSession, client: object
 ) -> None:
     """验证种子中所有 item.path 都在前端路由集合内。"""
@@ -195,6 +204,11 @@ async def test_seed_paths_aligned_with_frontend_routes(
         "/kpi-catalog", "/features", "/business-objects", "/ontology-properties",
         # ONT-02：对象工作台独立入口（App.tsx 真实路由；seed 已发项 item.objectWorkbench）
         "/object-workbench",
+        # 规则生成向导（App.tsx 真实路由 /data-quality/generate；菜单基线快照里的条目）
+        "/data-quality/generate",
+        # 编排灰度项（App.tsx 真实路由；由 seed_agent_orchestration_menu 播种 ⇒
+        # 与默认 seed 合起来才是完整基线，断言口径见下方「基线并集」）
+        "/agent-orchestrations", "/agent-tasks",
         "/datasource", "/local-import", "/documents", "/usage", "/graph", "/vectors",
         "/models", "/embeddings", "/status",
         "/admin/audit", "/admin/feature-rules",
@@ -213,8 +227,8 @@ async def test_seed_paths_aligned_with_frontend_routes(
         "/reports",
         # feat-user-onboarding：个人信息页（App.tsx:132 真实路由；2026-10-23 补，
         # 当年随 /change-password 一起漏——后者 seed 为 visible=false，
-        # list_sections 不列隐藏项，故只出现在 App.tsx 不出现在本清单）
-        "/profile",
+        # 但「行存在但隐藏」仍属基线 ⇒ 本清单按**基线条目**收口，不再按可见项收口）
+        "/profile", "/change-password",
         # feat-research-entry：研究会话 + 研究对比（App.tsx 真实路由）
         "/research", "/research/compare",
         # 2026-11-21 补齐：以下 11 项早在 seed 里，清单一直没同步（本用例红基线）
@@ -242,9 +256,17 @@ async def test_seed_paths_aligned_with_frontend_routes(
         "/admin/document-relations-review",
     }
 
-    svc = MenuConfigService(dbSession)
-    result = await svc.list_sections()
-    item_paths = {c.path for s in result.sections for c in s.children if c.path}
+    # ⚠️ 口径（2026-12-16 菜单基线）：断言对象是**基线并集** = 默认 seed
+    # + 编排灰度 seed（编排入口刻意不在默认 seed 里，见
+    # ``scripts/seed_agent_orchestration_menu.py``）。
+    # ⚠️ 也**不能用** ``list_sections()`` 取 path：它过滤 visible=True ⇒
+    # 用户在菜单管理里关掉的 6 项（wiki 冲突/建议/覆盖度 + 采购三项）不在其中
+    # ⇒ 集合不相等。而「行存在但隐藏」是基线的一部分（可随时在 UI 里打开）。
+    from scripts.seed_agent_orchestration_menu import ITEMS as ORCHESTRATION_ITEMS
+    from scripts.seed_menu_config import ITEMS as DEFAULT_ITEMS
+
+    item_paths = {it.get("path") for it in DEFAULT_ITEMS if it.get("path")}
+    item_paths |= {it.get("path") for it in ORCHESTRATION_ITEMS if it.get("path")}
     assert item_paths == frontend_routes, (
         f"Mismatch: missing={frontend_routes - item_paths}, "
         f"extra={item_paths - frontend_routes}"

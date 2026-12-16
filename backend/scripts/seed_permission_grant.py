@@ -1,4 +1,4 @@
-"""seed_permission_grant - 幂等 upsert 4 个 demo 组织（采购/质量/财务/数据）的菜单权限。
+"""seed_permission_grant - 幂等 upsert 5 个组织的菜单权限（菜单基线快照）。
 
 背景：feat-rbac-identity 给 admin 用户走 admin 角色旁路（不过滤），但
 非 admin DB 用户走 `PermissionService.computeEffective`，其三维度
@@ -7,13 +7,20 @@
 完全 0 grant → demo 用户登录后 /menu-config 返回空 → 前端走
 FALLBACK_NAV（扁平、无分组）。
 
-修法：按业务给 4 个 demo 组织各 seed 一组菜单码，与 menu_config SSOT
-对齐（seed_menu_config.py 的 ITEMS 集合的子集）。
+**2026-12-16 基线对齐**：本清单由**本地库现状**导出（管理员组织 + 4 个 demo
+组织共 75 行授权），与新的菜单基线（``seed_menu_config.py`` + 编排灰度脚本）
+对齐 —— 各组织拿到的菜单码是「基线里存在的项」的子集，含新分区
+（``ontologycon`` 本体治理 / ``serviceconfig`` 数据治理）与新条目
+（``item.objectWorkbench`` 对象工作台 / ``item.dataQualityGenerate`` 规则生成）。
 
 幂等约定：on_conflict_do_update + 空 set（subject_type + subject_id +
 menu_code 是 UQ），不吞行；不覆盖已有 granted_at / id。
 
+⚠️ **只 seed 组织级（ORGANIZATION）授权**：个人级（USER）授权是**个人**数据
+（谁被单独授权了哪个菜单），不进种子 —— 否则新装库会凭空多出几个用户。
+
 菜单子集设计（按业务最小可工作集 + 全员 chat / profile）：
+  - 管理员组织（id=1）：管理面 + 本体/数据源/文档等基础面
   - 采购部门（id=2）：供应商、数据源、本体、AIChat、状态、监控
   - 质量部门（id=3）：数据质量（含 reports / rule-params）、AIChat、本体、状态
   - 财务部门（id=4）：指标、用量、特性、AIChat、状态
@@ -39,64 +46,103 @@ logger = logging.getLogger(__name__)
 # (org_id, [menu_code, ...]) —— 与 menu_config SSOT 对齐（seed_menu_config.py ITEMS）。
 _ORG_GRANTS: list[tuple[int, list[str]]] = [
     (
-        2,  # 采购部门
+        1,  # 管理员组织（admin）
         [
-            "item.chat",
-            "item.profile",
+            "item.adminAudit",
+            "item.adminFeatureRules",
+            "item.adminMenus",
+            "item.adminOrganizations",
+            "item.adminRoles",
+            "item.adminUsers",
+            "item.businessObjects",
             "item.changePassword",
-            "item.supplier360",
-            "item.supplierRisk",
+            "item.chat",
             "item.datasource",
+            "item.documents",
+            "item.entityMapping",
+            "item.graph",
+            "item.localImport",
             "item.ontology",
             "item.ontologyProperties",
-            "item.objectWorkbench",  # ONT-02：对象工作台（数据面仍按资产键授权过滤）
-            "item.models",  # 只读，看配置
+            "item.profile",
+            "item.supplier360",
+            "item.supplierRisk",
+            "item.usage",
+            "item.vectors",
+            "item.wikiConflicts",
+            "item.wikiCoverage",
+            "item.wikiImport",
+            "item.wikiPages",
+            "item.wikiSuggestions",
+            "ontologycon",
+            "serviceconfig",
+        ],
+    ),
+    (
+        2,  # 采购部门
+        [
+            "item.changePassword",
+            "item.chat",
+            "item.datasource",
+            "item.models",
+            "item.objectWorkbench",
+            "item.ontology",
+            "item.ontologyProperties",
+            "item.profile",
             "item.status",
+            "item.supplier360",
+            "item.supplierRisk",
+            "ontologycon",
         ],
     ),
     (
         3,  # 质量部门
         [
-            "item.chat",
-            "item.profile",
             "item.changePassword",
+            "item.chat",
             "item.dataQuality",
+            "item.dataQualityGenerate",
             "item.dataQualityReport",
             "item.dataQualityRuleParams",
+            "item.objectWorkbench",
             "item.ontology",
-            "item.objectWorkbench",  # ONT-02：对象工作台
+            "item.profile",
             "item.status",
+            "ontologycon",
+            "serviceconfig",
         ],
     ),
     (
         4,  # 财务部门
         [
-            "item.chat",
-            "item.profile",
             "item.changePassword",
-            "item.kpiCatalog",
-            "item.usage",
+            "item.chat",
             "item.features",
-            "item.models",  # 只读，看用量
+            "item.kpiCatalog",
+            "item.models",
+            "item.profile",
             "item.status",
+            "item.usage",
         ],
     ),
     (
         5,  # 数据团队
         [
-            "item.chat",
-            "item.profile",
             "item.changePassword",
-            "item.lineage",
+            "item.chat",
+            "item.datasource",
+            "item.documents",
             "item.entityMapping",
             "item.graph",
-            "item.vectors",
-            "item.documents",
-            "item.ontology",
-            "item.objectWorkbench",  # ONT-02：对象工作台
-            "item.datasource",
+            "item.lineage",
             "item.localImport",
+            "item.objectWorkbench",
+            "item.ontology",
+            "item.profile",
             "item.status",
+            "item.vectors",
+            "ontologycon",
+            "serviceconfig",
         ],
     ),
 ]

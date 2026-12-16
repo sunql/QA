@@ -12,6 +12,7 @@
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
 import OntologyPage from "../pages/OntologyPage";
 import * as ontologyApi from "../api/ontology";
@@ -90,7 +91,11 @@ describe("OntologyPage — includeExpired + 恢复按钮", () => {
   });
 
   it("默认 includeExpired=false：表格仅含活类，无「已删除」Tag，无「恢复」按钮", async () => {
-    render(<OntologyPage />);
+    render(
+      <MemoryRouter initialEntries={["/ontology"]}>
+        <OntologyPage />
+      </MemoryRouter>,
+    );
 
     await waitFor(() => {
       expect(vi.mocked(ontologyApi.listClasses)).toHaveBeenCalled();
@@ -117,7 +122,11 @@ describe("OntologyPage — includeExpired + 恢复按钮", () => {
 
   it("切到 includeExpired=true：表格多出墓碑行，状态 Tag 红色「已删除」", async () => {
     const user = userEvent.setup();
-    render(<OntologyPage />);
+    render(
+      <MemoryRouter initialEntries={["/ontology"]}>
+        <OntologyPage />
+      </MemoryRouter>,
+    );
 
     // 找到 Switch（i18n key ontology.showDeleted）— 实际 antd Switch 用 role=switch
     const sw = await screen.findByRole("switch");
@@ -139,7 +148,11 @@ describe("OntologyPage — includeExpired + 恢复按钮", () => {
 
   it("墓碑行展示「恢复」按钮，活类行展示「删除」按钮（互斥）", async () => {
     const user = userEvent.setup();
-    render(<OntologyPage />);
+    render(
+      <MemoryRouter initialEntries={["/ontology"]}>
+        <OntologyPage />
+      </MemoryRouter>,
+    );
     const sw = await screen.findByRole("switch");
     await user.click(sw);
 
@@ -169,7 +182,11 @@ describe("OntologyPage — includeExpired + 恢复按钮", () => {
 
   it("点恢复 → 调用 restoreClass(id) → 成功提示 + 自身 reload", async () => {
     const user = userEvent.setup();
-    render(<OntologyPage />);
+    render(
+      <MemoryRouter initialEntries={["/ontology"]}>
+        <OntologyPage />
+      </MemoryRouter>,
+    );
     const sw = await screen.findByRole("switch");
     await user.click(sw);
     await waitFor(() => {

@@ -43,6 +43,8 @@ export interface ClassCardGridProps {
   loading?: boolean;
   /** **当前筛选条件**（列表视图同一套）⇒ 切换视图时沿用（计划 §3.1） */
   filters?: FilterValues;
+  /** 点卡片标题 ⇒ 进入类详情（计划 §3.1「标题进入类详情」）；未传则标题不可点 */
+  onOpenDetail?: (card: OntologyClassCard) => void;
 }
 
 /** 缺项 → i18n key 的映射（顺序 = 提示顺序：类型 → 部门 → 责任人）。 */
@@ -62,6 +64,7 @@ export default function ClassCardGrid({
   onMaintain,
   loading = false,
   filters = {},
+  onOpenDetail,
 }: ClassCardGridProps): JSX.Element {
   const { t, i18n } = useTranslation();
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
@@ -162,9 +165,21 @@ export default function ClassCardGrid({
         data-missing={missing.join(",")}
       >
         <div className={styles.cardHeader}>
-          <span className={styles.cardName} title={card.className}>
-            {card.className}
-          </span>
+          {onOpenDetail ? (
+            <button
+              type="button"
+              className={`${styles.cardName} ${styles.cardNameLink}`}
+              title={card.className}
+              data-testid={`ontology-class-card-open-${card.id}`}
+              onClick={() => onOpenDetail(card)}
+            >
+              {card.className}
+            </button>
+          ) : (
+            <span className={styles.cardName} title={card.className}>
+              {card.className}
+            </span>
+          )}
           {card.objectType ? (
             <Tag color="blue" data-testid={`ontology-class-card-type-${card.id}`}>
               {card.objectType}

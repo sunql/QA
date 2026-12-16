@@ -115,7 +115,6 @@ async def classGrouping(
         pattern="^(type|owner)$",
         description="分组维度：type=按对象类型；owner=按责任部门+责任人",
     ),
-    user: CurrentUser = Depends(getCurrentUser),
     db: AsyncSession = Depends(getDb),
 ) -> OntologyClassGroupingRead:
     """本体类**卡片视图**分组（V1.2 计划 §3.1）。
@@ -123,11 +122,11 @@ async def classGrouping(
     ⚠️ 路径必须声明在 ``GET /classes/{id}`` **之前** —— 否则 ``grouping`` 会被
     当成 ``{id}`` 解析（FastAPI 按声明顺序匹配）。
 
-    读侧按**授权范围**裁剪（与写侧同一判定）：admin ⇒ 全部类；非 admin ⇒
-    自己部门拥有的类 ⇒ 未授权类不进组名、计数与卡片。
+    可见集合与 ``GET /ontology/classes`` **同口径**（本体类读开放：共享知识资产，
+    只有**写**受 owner ACL 约束）⇒ 卡片视图与列表视图的可见集合必然一致。
     """
     return await OntologyClassGroupingService().buildGrouping(
-        db, actor=user, dimension=dimension
+        db, dimension=dimension
     )
 
 
@@ -169,7 +168,16 @@ async def getClass(
     id: int,
     db: AsyncSession = Depends(getDb),
 ) -> OntologyClassRead:
-    """按 ID 查询本体类。"""
+    """按 ID 查询本体类。
+
+    ⚠️ **读是开放的**（本体类/属性是共享知识资产）：只有**写**受 owner ACL 约束
+    （见 ``AclService.assertCanModify`` 与 ``test_ontology_class_property_write_gate``
+    的「非 admin 仍可读」契约）。
+    ⇒ ONT-01「详情直接访问复核」的结论 = **详情与列表同口径（都开放）**，
+    不引入读侧 ACL（那会把本体知识改成部门私有 ⇒ 违背既有契约）。
+    「隐藏对象不露名称与计数」属**业务对象目录**（对象级授权，P0-01 资产键），
+    不在本体类页的范围。
+    """
     entity = await _ontologyService.getClass(db, id)
     return OntologyClassRead.model_validate(entity)
 
@@ -240,7 +248,7 @@ async def listPropertiesByClass(
     classId: int,
     db: AsyncSession = Depends(getDb),
 ) -> list[OntologyPropertyRead]:
-    """列出某本体类的所有属性。"""
+    """列出某本体类的所有属性（**读开放**：与 ``GET /classes/{id}`` 同口径）。"""
     entities = await _ontologyService.listPropertiesByClass(db, classId)
     return [OntologyPropertyRead.model_validate(e) for e in entities]
 

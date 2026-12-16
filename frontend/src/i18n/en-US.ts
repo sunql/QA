@@ -4655,6 +4655,14 @@ export const enUS = {
     normalTag: "Complete",
     maintainAction: "Maintain",
     loadMore: "Show more ({count} remaining)",
+    detail: {
+      propertiesTitle: "Properties",
+      noProperties: "No properties for this class",
+      denied: "Not allowed to view this class (owner department members or admin only)",
+      keys: "Keys",
+      primaryKey: "PK",
+      foreignKey: "FK",
+    },
     group: {
       pendingType: "Pending object type",
       pendingDepartment: "Pending department",

@@ -76,6 +76,7 @@ const mockMetric: OntologyMetric = {
 const api = vi.hoisted(() => ({
   listClasses: vi.fn(),
   getClass: vi.fn(),
+  listPropertiesByClass: vi.fn(),
   createClass: vi.fn(),
   updateClass: vi.fn(),
   deleteClass: vi.fn(),
@@ -105,6 +106,7 @@ const api = vi.hoisted(() => ({
 
 vi.mock("../api/ontology", () => api);
 
+
 // 责任部门 / 责任人的候选项（V1.2 §3.1 类编辑表单会拉）
 vi.mock("../api/organizations", () => ({
   listOrganizations: vi.fn().mockResolvedValue([
@@ -117,10 +119,10 @@ vi.mock("../api/users", () => ({
   ]),
 }));
 
-function renderPage() {
+function renderPage(entry: string = "/ontology") {
   return render(
     <ConfigProvider locale={zhCN}>
-      <MemoryRouter initialEntries={["/ontology"]}>
+      <MemoryRouter initialEntries={[entry]}>
         <Routes>
           <Route path="/ontology" element={<OntologyPage />} />
         </Routes>
@@ -791,5 +793,22 @@ describe("OntologyPage", () => {
     await waitFor(() => {
       expect(screen.queryByText("语义检索结果")).not.toBeInTheDocument();
     });
+  });
+
+  it("深链 ?classId=<id> 直达类详情抽屉", async () => {
+    api.getClass.mockResolvedValue({
+      ...mockClass,
+      id: 7,
+      className: "采购订单",
+      sourceTable: "T_PO",
+    });
+    api.listPropertiesByClass.mockResolvedValue([]);
+    renderPage("/ontology?classId=7");
+    await waitFor(() =>
+      expect(screen.getByTestId("ontology-class-detail-drawer")).toBeInTheDocument(),
+    );
+    expect(api.getClass).toHaveBeenCalledWith(7);
+    // 属性清单一并取（服务端做读侧 ACL 复核）
+    expect(api.listPropertiesByClass).toHaveBeenCalledWith(7);
   });
 });

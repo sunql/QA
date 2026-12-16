@@ -193,6 +193,8 @@ async def test_seed_paths_aligned_with_frontend_routes(
         "/data-quality/rule-params", "/data-quality/reports",
         "/lineage", "/entity-mapping",
         "/kpi-catalog", "/features", "/business-objects", "/ontology-properties",
+        # ONT-02：对象工作台独立入口（App.tsx 真实路由；seed 已发项 item.objectWorkbench）
+        "/object-workbench",
         "/datasource", "/local-import", "/documents", "/usage", "/graph", "/vectors",
         "/models", "/embeddings", "/status",
         "/admin/audit", "/admin/feature-rules",

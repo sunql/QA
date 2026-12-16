@@ -489,3 +489,54 @@ async def _fakeScopeResolver(session: Any, **kwargs: Any) -> Any:
         max_security_level="L1",
         is_admin=False,
     )
+
+
+# ---------------------------------------------------------------------------
+# 回退演练（任务书 §6）：逐入口关闭新适配 ⇒ 复验旧路径的同一主体与权限
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_rollbackDrillKeepsSubjectAndPermissionOutcome(
+    seedEngine: tuple[async_sessionmaker, AsyncSession],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """**逐入口关掉旁路** ⇒ 同一主体、同一权限口径下旧路径行为可复现。
+
+    判据：
+    - 旁路**开**：走统一编排；
+    - 旁路**关**：回到旧路径（`path == legacy`），**权限结果不变**
+      （点名了不可见对象 ⇒ 两条路径都为空 ⇒ 不许「回退 = 放权」）。
+    """
+    factory, _engine = seedEngine
+    async with factory() as session:
+        await _seedScope(session)
+        await _seedDocuments(session)
+        _patchVectorSearch(monkeypatch, ("DOC-1", "DOC-2", "DOC-3", "DOC-4"))
+        monkeypatch.setenv("CHAT_DOC_CONTEXT", "1")
+
+        monkeypatch.setenv(adapter.ENTRY_FLAGS[adapter.ENTRY_CHAT], "1")
+        unified = await buildDocumentContextResult(
+            session,
+            _USER,
+            "供应商交付延迟怎么算",
+            topK=3,
+            entityKeys=["OTHER_ENTITY:X999"],
+        )
+        assert unified.retrieval is not None
+        assert unified.retrieval.path == adapter.PATH_UNIFIED
+
+        # 回退：关掉旁路 ⇒ 旧路径
+        monkeypatch.setenv(adapter.ENTRY_FLAGS[adapter.ENTRY_CHAT], "0")
+        legacy = await buildDocumentContextResult(
+            session,
+            _USER,
+            "供应商交付延迟怎么算",
+            topK=3,
+            entityKeys=["OTHER_ENTITY:X999"],
+        )
+        assert legacy.retrieval is not None
+        assert legacy.retrieval.path == adapter.PATH_LEGACY
+        # 权限结果一致：**都没有**放行不可见对象的知识
+        assert legacy.retrieval.refs == ()
+        assert unified.retrieval.refs == ()

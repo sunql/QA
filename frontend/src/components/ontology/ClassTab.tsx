@@ -161,6 +161,8 @@ export default function ClassTab({
   // - 打开/关闭都回调 onDetailChange ⇒ 页面据此同步 URL（可复制/可分享）。
   const [detailCard, setDetailCard] = useState<OntologyClassCard | null>(null);
   const [localDetailId, setLocalDetailId] = useState<number | null>(null);
+  /** 最近一次「从卡片进入详情」的类 id ⇒ 深链 effect 据此免去再取一次分组数据。 */
+  const openedFromCardIdRef = useRef<number | null>(null);
   // 责任部门 / 责任人选择项（V1.2 §3.1：存稳定标识，显示名）
   const [departmentOptions, setDepartmentOptions] = useState<{ value: string; label: string }[]>([]);
   const [userOptions, setUserOptions] = useState<{ value: string; label: string }[]>([]);
@@ -350,6 +352,15 @@ export default function ClassTab({
     void loadGrouping(groupingDimension);
   }, [viewMode, groupingDimension, loadGrouping]);
 
+  /**
+   * 工具栏「刷新」：列表 **+ 卡片**（分组数据）都要重拉。
+   * ⚠️ 只刷列表会让卡片视图停在旧快照（卡片的数据源是分组端点，不是列表）。
+   */
+  const refreshAll = useCallback(async () => {
+    await load();
+    if (viewMode === "card") await loadGrouping(groupingDimension);
+  }, [load, loadGrouping, groupingDimension, viewMode]);
+
   /** 责任部门 / 责任人候选项（admin 页面才需要 ⇒ 只在打开表单时拉）。 */
   useEffect(() => {
     if (!modalOpen) return;
@@ -375,10 +386,40 @@ export default function ClassTab({
     };
   }, [modalOpen]);
 
-  /** 深链：页面传入 detailClassId（如 ?classId=123）⇒ 打开对应类的详情抽屉。 */
+  /**
+   * 深链：页面传入 detailClassId（如 ?classId=123）⇒ 打开对应类的详情抽屉。
+   *
+   * ⚠️ **URL 上的 classId 消失 ⇒ 必须关闭抽屉**（浏览器返回 / 同页去参导航）：
+   * 否则抽屉会带着**陈旧 classId** 继续显示上一个类（V13-02）。
+   * ⚠️ 换类 ⇒ 旧卡片的显示名不能再用（新类不能显示旧类的部门/责任人）。
+   */
   useEffect(() => {
-    if (detailClassId == null) return;
-    setLocalDetailId(detailClassId);
+    setLocalDetailId(detailClassId ?? null);
+    if (detailClassId == null) {
+      setDetailCard(null);
+      return;
+    }
+    setDetailCard((prev) => (prev && prev.id === detailClassId ? prev : null));
+    // 从卡片进入 ⇒ 卡片上下文已在手里，不必再取一次分组数据
+    if (openedFromCardIdRef.current === detailClassId) return;
+    // 深链直达（无卡片上下文）⇒ 取一次分组数据，拿**服务端解析好的显示名**
+    // （责任部门/责任人存的是标识；显示名只在分组端点解析）。
+    let cancelled = false;
+    void (async () => {
+      try {
+        const data = await getClassGrouping("type");
+        if (cancelled) return;
+        setDetailCard((prev) => {
+          if (prev && prev.id === detailClassId) return prev;
+          return data.classes.find((c) => c.id === detailClassId) ?? null;
+        });
+      } catch {
+        // 取不到 ⇒ 抽屉退回显示标识（编码），不影响其他功能
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [detailClassId]);
 
   const openCreate = () => {
@@ -710,7 +751,7 @@ export default function ClassTab({
               {t("forms.ontology.syncGraphButton")}
             </Button>
           )}
-          <Button icon={<ReloadOutlined />} onClick={() => void load()}>
+          <Button icon={<ReloadOutlined />} onClick={() => void refreshAll()}>
             {t("common.refresh")}
           </Button>
           <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
@@ -736,6 +777,7 @@ export default function ClassTab({
           loading={groupingLoading}
           filters={filters}
           onOpenDetail={(card) => {
+            openedFromCardIdRef.current = card.id;
             setDetailCard(card);
             setLocalDetailId(card.id);
             onDetailChange?.(card.id, card);

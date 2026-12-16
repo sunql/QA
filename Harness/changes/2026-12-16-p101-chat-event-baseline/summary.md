@@ -29,6 +29,26 @@
 | **取消** | 客户端只读 1 帧即断开 ⇒ 服务端**仍落 2 条消息 + 状态行**（turn_count=1、有执行号、有 SQL、无继承快照） | 兜底落库生效（`persistInterruptedStream`）⇒ 重构时**不能**改这条语义，否则「断连后答案丢失/重复」 |
 | **重试** | 同一问题再问 ⇒ 200、intent=query、`turn_count=2`、**新的执行号**、消息 **4 条**（两轮各 user+assistant）、LLM 调用 28 次 | 重试**重复执行并重复落库**（新执行号 + 消息翻倍）⇒ P1-01 的「统一执行号」要明确：重试是**新执行**还是**同执行重放** |
 
+## 2.1 切片一：统一身份与执行号（2026-12-16 已落地）
+
+P1-01 的第一刀：**把「执行号」暴露到对外契约**（此前它只在服务端 ContextVar 里，
+外部拿到一条回答无法与它的证据 / 步骤 / 消息行对上号）。
+
+| 改 | 位置 |
+|---|---|
+| `ChatResponse.execution_id`（对外 JSON = `executionId`） | `app/domain/schemas.py` |
+| **同步入口**：`POST /chat` 的响应带上本轮执行号（**唯一落点** ⇒ L1/L2/L4/错误各路径口径一致） | `app/api/v1/chat.py` |
+| **流式入口**：`done` 事件带上执行号（与同步响应同一把号） | `app/api/v1/chat.py` |
+| 执行号统一成字符串（多步是 **UUID 对象**、单步是 UUID 的 str ⇒ 不归一会触发 pydantic 序列化告警） | 同上 + schema 的 before-validator |
+
+⚠️ `done` 事件才带号：`meta`/`sql` 阶段**还没执行数据** ⇒ 那时执行号尚不存在。
+
+**基线产物的有意变更**（重录并留档，diff 只有 8 行）：
+- `sync.responseKeys` 增加 `executionId`；
+- `sync.carriesExecutionNo`：False → **True**；新增 `sync.executionIdPresent`；
+- `stream.doneCarriesExecutionId`：新增（**True**）；
+- 其余（事件序、多轮/取消/重试的计数与状态）**一字未变** ⇒ 本切片没有动旧语义。
+
 ## 3. 一个必须记录的坑
 
 共享 fake 起初**只实现了 `complete`**，没有 `completeStream` ⇒ 流式链路走到
@@ -45,7 +65,9 @@
 | 范围 | 结果 |
 |---|---|
 | `test_p101_chat_event_baseline.py`（录 + 守卫合一） | 1 passed（断言模式） |
-| 录制模式（`P101_RECORD=1`） | 产物已生成并入库 |
+| 切片一新增：执行号在同步响应与流式 done 都出现 | 1 passed |
+| 回归：`test_chat_api.py` + `test_p103_t04_execution_link.py` + 基线 | 26 passed |
+| 录制模式（`P101_RECORD=1`） | 产物已生成并入库（切片一后已重录，diff 见 §2.1） |
 
 ## 5. 未完成 / 后续
 
@@ -53,7 +75,9 @@
 |---|---|---|
 | U1 | 基线只覆盖**单步查询**意图 | 多步（multi_step）与 Agent 运行路径的事件序另录（计划里 P1-01 还要接 L4/研究/报表入口） |
 | U2 | 录制用的是 **fake LLM**（确定性） | 真实 provider 的事件序可能多出 provider 特有帧（cached_tokens 等）⇒ 重构时以**服务端契约**为准，不以 provider 帧为准 |
-| U3 | 「替换旧路径」本身 | 本次只做**基线**，未做路径替换（属 P1-01 主体改造） |
+| U3 | 「替换旧路径」本身 | 本次做了**基线** + 切片一（执行号对外可见）；路径替换（统一身份 / 步骤 / 证据 / 错误事件）属 P1-01 主体改造，未做 |
+| U4 | 切片一尚未覆盖 **Agent / API 入口** | 执行号目前只在 chat 的同步与流式入口可见；计划要求「逐入口对照」⇒ Agent 与 API 入口待接入（下一步） |
+| U5 | 前端未消费 `executionId` | 契约已给出，但 UI 未展示执行号（供问题定位用）⇒ 待前端接入 |
 
 ## 6. 关联
 

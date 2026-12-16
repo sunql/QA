@@ -13,7 +13,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import ConfigDict, Field
+from pydantic import ConfigDict, Field, model_validator
 
 from app.domain.schemas import CamelModel
 from app.services.agent_orchestration_types import (
@@ -161,10 +161,23 @@ class AgentRunResume(CamelModel):
 class AgentRunCreated(CamelModel):
     run_id: str
     status: RunStatus
+    # P1-01：执行号 —— **多步的执行号就是编排 run id**（见
+    # multi_step_persist_hooks：ExecutionSnapshot(executionId=run.id)）。
+    # 这里显式补一个与 chat 入口**同名字段**，让调用方能用同一个键
+    # 关联「一次运行」与「它的证据 / 步骤」（此前只有 runId 这一个名字）。
+    execution_id: str | None = None
+
+    @model_validator(mode="after")
+    def _fillExecutionId(self) -> "AgentRunCreated":
+        if self.execution_id is None:
+            self.execution_id = self.run_id
+        return self
 
 
 class AgentRunRead(CamelModel):
     run_id: str
+    # P1-01：执行号（= run id，与 chat 入口同名字段）—— 见 AgentRunCreated 的说明。
+    execution_id: str | None = None
     agent_code: str
     question: str
     created_by: str
@@ -200,6 +213,12 @@ class AgentRunRead(CamelModel):
     semantic_release_id: int | None = None
     semantic_release_version: str | None = None
     semantic_manifest_hash: str | None = None
+
+    @model_validator(mode="after")
+    def _fillExecutionId(self) -> "AgentRunRead":
+        if self.execution_id is None:
+            self.execution_id = self.run_id
+        return self
 
 
 class AgentRunStepRead(CamelModel):

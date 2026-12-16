@@ -121,3 +121,15 @@ git diff --check   # exit 0
 
 - 全量覆盖率未在本机执行（仓库规则：执行体不跑全量覆盖率，由 CI 分片给出，门槛 80% 不变）。
 - 未跑：A01 真实入口联调（PR #224 未合并）、A03 证据映射（未合并）、D04 路由对账（未合并）、生产开关演练（禁止）。复跑条件见 `tasks.md` 末节。
+
+
+## CI 修复（2026-12-17 凌晨）
+
+CI `Backend / unit shard 1` 红：`test_ci_conftest_chain.py::test_transitive_closure_files_are_surface_or_hook_free`
+报 `backend/app/services/execution_context.py: line 184/185 调用实参携带本地可调用/lambda（CancellationSignal / EvidenceCollector）`。
+
+- 根因：`ExecutionContext` 类体里 `field(default_factory=CancellationSignal)`（本地类作实参的调用）——
+  该文件在 CI 的**收集前传递闭包**里，守卫要求「闭包文件模块顶层只含定义性代码」。
+- 修法：字段默认 None + `__post_init__` 里 `object.__setattr__` 补默认实例（对象构造时才执行，不再
+  是 import 期的可调用实参）。
+- 复跑：上述守卫 + `test_v13_a02_execution_context.py` → **30 passed**。

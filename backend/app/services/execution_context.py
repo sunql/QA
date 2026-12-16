@@ -181,14 +181,26 @@ class ExecutionContext:
     sessionId: str | None = None
     datasourceId: int | None = None
     policyFingerprint: str | None = None
-    cancelSignal: CancellationSignal = field(default_factory=CancellationSignal)
-    evidenceCollector: EvidenceCollector = field(default_factory=EvidenceCollector)
+    # ⚠️ 默认值不用 ``field(default_factory=本地类)``：本模块在 CI 的
+    # **收集前传递闭包**里（conftest 链会 import 它）⇒ 守卫
+    # ``test_ci_conftest_chain`` 要求闭包文件「模块顶层只含定义性代码」，
+    # 而 ``field(default_factory=CancellationSignal)`` 是**类体里以本地可调用
+    # 作实参的调用**（被判为 import 期执行不可证 ⇒ fail-closed）。
+    # ⇒ 默认 None + ``__post_init__`` 里补默认实例（对象构造时才执行）。
+    cancelSignal: CancellationSignal | None = None
+    evidenceCollector: EvidenceCollector | None = None
     logicalRequestKey: str | None = None
     attempt: int = 0
     attemptKey: str | None = None
     stage: str | None = None
     #: 阶段间共享产出（如两阶段检索复用同一份证据），key → value 元组。
     shared: tuple[tuple[str, Any], ...] = ()
+
+    def __post_init__(self) -> None:
+        if self.cancelSignal is None:
+            object.__setattr__(self, "cancelSignal", CancellationSignal())
+        if self.evidenceCollector is None:
+            object.__setattr__(self, "evidenceCollector", EvidenceCollector())
 
     def sharedGet(self, key: str, default: Any = None) -> Any:
         for existingKey, value in self.shared:

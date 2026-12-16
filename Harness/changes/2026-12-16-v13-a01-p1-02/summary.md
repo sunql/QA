@@ -3,8 +3,9 @@
 - **日期**：2026-12-16
 - **作者**：Claude（phase3-reconciler 会话）
 - **Phase**：V1.3 专项补齐 · A 线（A_统一问答与融合评测）· 工作包 **A01 · P1-02**
-- **状态**：**in-review**（代码已提交 `375798ee`，未合并 main；待 code-review 与负责人验收）
+- **状态**：**in-review**（代码已提交 `375798ee` + `966ec8a8`（代码审查整改），未合并 main；待负责人验收）
 - **关联变更**：[2026-12-15-p1-02-batch2](../2026-12-15-p1-02-batch2/summary.md)（统一编排层；本包是它的**接线**）
+- **代码审查**：2026-12-16 WARNING（2 HIGH 必改 / 5 MEDIUM / 3 LOW）⇒ **已整改**（明细见 `tasks.md`「代码审查整改」）
 - **迁移版本**：**无**（零 DDL / 零新表 / 零新列）
 - **MEMORY**：见 §9（待负责人登记）
 
@@ -74,6 +75,14 @@
 **状态机（入口结果口径）**：`DENIED` > `TIMEOUT` > `DEGRADED` > `PARTIAL` >
 `BUDGET_EXHAUSTED` > `EMPTY` > `OK`（取最严重信号；对外话术里「受限」≡「无命中」）。
 
+**白名单口径（review HIGH-1 整改）**：白名单**按用户名**匹配，真实身份对象的用户名在
+`CurrentUser.userId`（JWT 路径 `userId=user.username`）⇒ 白名单里写错名字会**静默不生效**
+⇒ 开闸后看日志的 `identity` 字段确认命中的是预期的人。
+
+**域可见性闸的边界（review HIGH-2 整改）**：域闸**只作用于本体路**；文档路按既有
+**文档级密级闸**放行（与旧路径同口径）⇒ 开闸**不会**让非域主组织成员整体失去文档检索。
+灰度前置条件与预检 SQL 见 `Harness/wiki/operations-runbook.md` 的「统一知识检索（入口级旁路）」。
+
 ## 5. 实现要点
 
 - `backend/app/services/knowledge/entry_adapter.py`（**新增**）：入口级旁路层
@@ -94,6 +103,18 @@
   （**禁止为了统计再查一次**）。
 - **注入点**：`documentSearchFn`（入口可自带检索实现；单测替身走同一入口）。
 
+**代码审查整改后的关键点**：
+
+| 项 | 落点 |
+|---|---|
+| 白名单认得真实身份 | `entry_adapter._USER_KEY_ATTRS`（含 `userId`） |
+| 域闸只作用于本体路 | `unified_retrieval.retrieve` + `_runRoutes`（`domainVisible` 透出） |
+| 带文档侧收窄 ⇒ 不走本体路 | `entry_adapter._routesFor` |
+| 冲突透出 | `EntryRetrieval.conflicts` + 注入块 + `ToolResult.data` |
+| 权限口径不可解析 ⇒ fail-closed | `app/domain/exceptions.py:KnowledgeScopeError` + `unified_retrieval._resolveScope` + `entry_adapter._failClosed` |
+| 软超时边界 | `unified_retrieval._fetchPage`（docstring）+ `test_blockingRouteIsNotInterruptedBySoftTimeout` |
+| 默认预算留扩召余地 | `budget.planExpansion`（`planned × MAX_EXPANSION_ROUNDS`，受 `MAX_FETCH_K` 封顶） |
+
 ## 6. 测试
 
 新增 **27 条**（全部打真实 PostgreSQL；向量召回为替身）：
@@ -104,7 +125,11 @@
 | `app/tests/unit/test_v13_a01_entry_cases.py` | 9 | **只命中第 4 条**（旧路径复现缺陷 / 统一路径修复）/ 过期版本不入授权结果 / 空授权不回落 / 多路合并与版本来源 / 扩召无进展 / 合同类型限制 / **回退演练** |
 | `app/tests/unit/test_v13_a01_route_diff.py` | 5 | 三入口对照 / 旧版本禁入 / 不可见对象不回落 / 同身份同时点 / 专项文件产出 |
 
-**实测**：R1 223 passed / R2 193 passed / R3 27 passed / R4 9 passed / **R7 知识域+本包定向回归 421 passed**（详见 `verification.md` §1）。
+| `app/tests/unit/test_v13_a01_review_fixes.py` | 10 | 代码审查整改：白名单认真实身份 / 域闸边界 / 路选择 / 冲突透出 / fail-closed / 阻塞路软超时 / 默认预算多轮扩召 |
+
+**实测**：R1 223 passed / R2 193 passed / R3 27 passed / R4 9 passed / R7 知识域+本包定向回归 421 passed /
+**整改轮 154 passed / 整改后知识域+本包定向回归 558 passed（10079 deselected）/ 收尾复跑 137 passed**
+（详见 `verification.md` §1、§3.5）。
 **覆盖率**：本轮**未给出**（仓内规则：执行体不跑全量覆盖率）⇒ 由 CI 分片给出，门槛 80% 不变。
 
 ## 7. 安全审查
@@ -121,6 +146,12 @@
 **越权面复核**：扩召只改**取数条数**，过滤仍在既有闸（密级 / 目录状态 / P0-02 指针）⇒
 「扩召不扩大权限」由构造保证（用例 `test_invisibleEntityKeysYieldEmptyNotEverything`、
 `test_expansionStopsWhenNoProgress` 覆盖）。
+
+**审查整改后的越权面复核**：
+- **域闸只作用于本体路**（HIGH-2）⇒ 文档路的授权与旧路径**同口径**（不多不少）；
+- **权限口径不可解析 ⇒ fail-closed**（M3）⇒ **不再**有「授权解析失败 ⇒ 回落旧口径」
+  这条 fail-open 路径（用例 `test_scopeFailureIsFailClosed` 断言旧路径**不被调用**）；
+- 白名单按**真实身份**匹配（HIGH-1）⇒ 灰度到人才是真的（用例用真实 `CurrentUser`）。
 
 ## 8. 部署验证
 
@@ -150,8 +181,13 @@ export CHAT_DOC_CONTEXT=1
 - **Rules**：`Harness/rules/测试规范.md`、`Harness/rules/变更记录强制规范.md`、
   `Harness/rules/开发流程规范.md`、`Harness/rules/权限与安全规范.md`
 - **专项交付**（交 A02 / A03 / A05）：`entry-map.csv`、`recall.jsonl`、`route-diff.csv`
-- **MEMORY**：待负责人登记（本包事实：入口级旁路开关名与语义、文档层无组织维度的缺口、
+- **MEMORY**：待负责人登记（本包事实：入口级旁路开关名与语义、白名单按 `userId` 匹配、
+  域闸只作用于本体路、权限口径不可解析 ⇒ fail-closed、文档层无组织维度的缺口、
   替身召回口径自证）
+- **验收矩阵登记项**（review 要求登记，本包**未实现**）：
+  - **C07 / V13-02**（中途撤权 ⇒ 候选/模型输入/响应均无受限文本）⇒ **未实现、未取证**
+    ⇒ 归 D05（跨进程撤权）+ D07（联合验收）；本包的统一编排**无撤权感知**。
+  - **V13-01**（真实 Recall@10 ≥ 90%）⇒ **未取证**（替身召回）⇒ **不能**判「可验收」。
 
 ---
 

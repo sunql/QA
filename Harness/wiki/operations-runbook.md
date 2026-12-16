@@ -931,6 +931,32 @@ Chat / Agent / API 三条文档检索入口接到了**统一编排层**（一次
 → ③ 观察 `route-diff.csv` 口径（取数窗口 / 交付条数 / 延迟）→ ④ 逐步扩白名单
 → ⑤ 回退：把该入口开关改回 `0` 并重启容器。
 
+**灰度前置条件（开闸前必查）** —— 域可见性与文档授权**不是同一层**：
+
+- 文档检索的授权是**文档级密级闸**（`document_clearance`），**没有域级闸**
+  ⇒ 统一编排**也不加域级闸到文档路**（域闸只作用于**本体路**）；
+- 但**本体路**（语义发布面按域组织）在域不可见时会被拒 ⇒ 若开了
+  `UNIFIED_RETRIEVAL_ONTOLOGY=1`，需确认目标用户的组织**覆盖**该域的主组织；
+- 预检（把 `PROCUREMENT` 换成目标域）：
+
+```sql
+-- 域的主组织 code（NULL ⇒ 域无主组织 ⇒ 非 admin 的域可见性**不可判定**）
+SELECT d.code AS domain, o.code AS primary_org_code
+FROM data_domain d LEFT JOIN organizations o ON o.id = d.primary_org_id
+WHERE d.code = 'PROCUREMENT';
+
+-- 目标用户所属组织（与上一条的主组织 code 求交集）
+SELECT u.username, o.code AS org
+FROM users u
+JOIN user_organizations uo ON uo.user_id = u.id
+JOIN organizations o ON o.id = uo.organization_id
+WHERE u.username = '<白名单里的用户名>';
+```
+
+- 白名单**按用户名**匹配（真实身份对象的用户名在 `users.username`，
+  运行期是 `CurrentUser.userId`）⇒ 白名单里写错名字会**静默不生效**
+  ⇒ 开闸后先看日志里的 `identity` 字段确认命中的是预期的人。
+
 **入口结果的四种状态可区分**（超时 / 零命中 / 预算耗尽 / 拒绝）；但**对外话术**里
 「受限」与「无命中」**相同** ⇒ 不泄露「对象存在但你没权限」。
 

@@ -75,6 +75,13 @@ git ls-files Harness/changes | grep -Ei 'P1-02|P102'
 | 冲突检测 `conflicts.detectConflicts` | `services/knowledge/conflicts.py` | 复用（统一结果**透出**冲突，不代选） |
 | 金标判定 `goldset.evaluateGold` | `services/knowledge/goldset.py` | 复用（A01.05 召回判定） |
 
+## 4.1 代码审查轮（2026-12-16）
+
+- 审查结论：**WARNING（可合入，但 2 个 HIGH 必改）**；
+- HIGH-1：白名单属性在真实 `CurrentUser` 上不存在（「灰度到人」是假的）；
+- HIGH-2：统一路径多了一道**域可见性闸** ⇒ 普通用户整体返空（见 L-A01-6）；
+- 整改明细见 `tasks.md`「代码审查整改」小节。
+
 ## 5. 已知限制（**登记**，不粉饰）
 
 | 编号 | 限制 | 影响 | 归属 |
@@ -83,4 +90,5 @@ git ls-files Harness/changes | grep -Ei 'P1-02|P102'
 | L-A01-2 | 超时是**软超时**：Milvus 调用是同步阻塞的 ⇒ 只能在调用返回后观察到超时 | 超时口径是「这一路慢到不该再等」，不是精确掐点 | 既有形态 |
 | L-A01-3 | **文档层没有组织维度**：`document_catalog` 无 org 列，`KnowledgeScope` 只约束对象**类型**不约束**键** ⇒ 同一类型下别的组织的文档在**对象未点名时**不可分辨（C03 的 Agent 路径实测可见 B 组织文档，见 `route-diff.csv` 的 `C03-CROSS-ORG,agent`） | 跨组织隔离在**文档层**不成立 | **外部待验**：D01（资产授权）/ D02（业务对象目录授权） |
 | L-A01-4 | 本体路（语义发布面）默认**不参与**统一编排 | 文档片段与本体语义结果的合并只在 `UNIFIED_RETRIEVAL_ONTOLOGY=1` 时成立 | 本体路带发布版本口径 ⇒ 语义级变更 ⇒ 需显式灰度 |
+| L-A01-6 | **域可见性 ≠ 文档授权**（review HIGH-2 的发现）：文档层**没有域级闸**，域级闸来自 `KnowledgeScope`（域主组织 ⇒ 域可见）。统一编排早期版本把域闸一刀切加在**文档路**上 ⇒ 非域主组织成员**整体返空**（旧路径不会）⇒ 已整改为「**域闸只作用于本体路**」，域不可见的事实由 `domainVisible=False` + `DEGRADED` 透出 | 域级查询（本体路）在域不可见时被拒（整轮 `DENIED`） | 本轮已修 |
 | L-A01-5 | 统一编排层会**再推导一次** scope（`resolveKnowledgeScope`）：本体路内部（Facade）还会自己解一次 | 口径同源但**推导次数** > 1 | 批次 2 既有形态；本轮未改（改 Facade 属 D 线） |

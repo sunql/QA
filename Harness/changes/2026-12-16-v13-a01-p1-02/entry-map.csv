@@ -9,4 +9,7 @@ API（采购文档检索）,backend/app/api/v1/procurement_knowledge_documents.p
 知识 Facade（RAG 路）,backend/app/services/knowledge/facade.py,_ROUTE_RUNNERS:85 / rag_route.py:143,语义注册表向量召回（按发布+按权限下推）；与文档片段**不是同一路**,外部待验（未接线）,—,—,UNIFIED_RETRIEVAL_ONTOLOGY=1 时才参与,关闭该开关 ⇒ 回到只走文档路,⚠️ 本体路带发布版本口径 ⇒ 默认关；语义向量路 ≠ 文档片段路，不得混为一谈
 知识 Facade（编排层）,backend/app/services/knowledge/facade.py,query:131,四路（GRAPH/METRIC/RAG/SQL）共用一次 scope + 一次发布面；去重仅按 (channel;kind;ref),外部待验（未接线）,—,—,—,—,统一编排层**另建**（unified_retrieval.py）且不替换 Facade；两者并存
 统一编排层,backend/app/services/knowledge/unified_retrieval.py,retrieve,批次 2 交付（预算/融合/失败关闭收窄）但**无调用方**,需修改（扩召/超时/冲突）,"backend/app/services/knowledge/unified_retrieval.py + budget.py + fusion.py",—,—,git revert 本次提交,"新增：TIMEOUT 状态、扩召无进展停止、预算=扩召窗口上限、稳定键纳入发布号"
-入口旁路适配层,（批次 2 无此层）,—,—,需修改（新增）,backend/app/services/knowledge/entry_adapter.py,retrieveEntryEvidence:201,三个入口开关 + 白名单,逐入口关开关即回退,"旁路关 ⇒ 旧路径调用形态逐字不变；编排层异常 ⇒ 自动回落旧路径"
+入口旁路适配层,（批次 2 无此层）,—,—,需修改（新增）,backend/app/services/knowledge/entry_adapter.py,retrieveEntryEvidence:243,三个入口开关 + 白名单,逐入口关开关即回退,"旁路关 ⇒ 旧路径调用形态逐字不变；编排层异常 ⇒ 回落旧路径；**权限口径不可解析 ⇒ fail-closed（不回落）**"
+白名单口径,（批次 2 无此层）,—,—,需修改（新增）,backend/app/services/knowledge/entry_adapter.py,_USER_KEY_ATTRS:161,UNIFIED_RETRIEVAL_USER_WHITELIST,置空即恢复全量,"**按真实身份的用户名匹配（CurrentUser.userId）**；写错名字静默不生效 ⇒ 开闸后看日志 identity 字段确认"
+域可见性闸（域级）,（批次 2 无此层）,—,—,需修改（新增）,backend/app/services/knowledge/unified_retrieval.py,retrieve / _runRoutes,—,—,**域闸只作用于本体路**；文档路按既有文档级密级闸放行（与旧路径同口径）⇒ 开闸不会让普通用户整体返空
+本体路开关,（批次 2 无此层）,—,—,需修改（新增）,backend/app/services/knowledge/entry_adapter.py,_routesFor:210,UNIFIED_RETRIEVAL_ONTOLOGY,关闭即回到只走文档路,"**带文档侧收窄（类型/对象/时点）⇒ 只走文档路**（本体路无法消费文档侧收窄）"

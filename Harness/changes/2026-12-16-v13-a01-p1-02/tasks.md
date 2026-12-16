@@ -21,6 +21,47 @@
 | **修改** | `backend/app/services/knowledge/unified_retrieval.py`（TIMEOUT / 扩召无进展 / 冲突 / forSql / 注入点）<br>`backend/app/services/knowledge/budget.py`（预算 = 扩召窗口上限）<br>`backend/app/services/knowledge/fusion.py`（稳定键纳入发布号/版本）<br>`backend/app/services/chat_document_context.py`（适配层 + 实际检索结果）<br>`backend/app/services/chat_usage.py`（复用实际检索结果）<br>`backend/app/services/agent_tools_procurement.py`（三路改走统一编排）<br>`backend/app/api/v1/procurement_knowledge_documents.py`（改走统一编排） |
 | **未动（有意）** | `backend/app/services/chat_service.py`、`backend/app/services/chat_stream_query.py`（**A02 独占**）<br>`backend/app/services/knowledge/facade.py`、`rag_route.py`（本体路，本轮不接线）<br>`backend/app/main.py`（404 门禁原样）<br>`backend/app/services/knowledge/document_search.py`（旧检索逐字不变） |
 
+## 代码审查整改（2026-12-16 review：2 HIGH / 5 MEDIUM / 3 LOW + 2 登记项）
+
+> 结论：WARNING「可合入但 2 个 HIGH 必改」⇒ 已按清单整改完毕（**代码提交在前、档案在后**）。
+
+| 编号 | review 意见 | 修法 | 证据（用例 / 文件） |
+|---|---|---|---|
+| **HIGH-1** | 白名单取的属性在真实 `CurrentUser` 上**不存在** ⇒「灰度到人」是假的 | `_userKeys` 的属性元组加 **`userId`**（真实身份的用户名在 `userId`，JWT 路径 `userId=user.username`） | `entry_adapter.py:_USER_KEY_ATTRS`；用例 `test_whitelistMatchesRealCurrentUser` / `test_whitelistExcludesOtherUsers` / `test_whitelistIsCaseInsensitive`（**用真实 `CurrentUser`**，不用 `SimpleNamespace`） |
+| **HIGH-2** | 统一路径多了一道**域可见性闸** ⇒ 普通用户整体返空 | **域闸只作用于本体路**：文档路按既有**文档级密级闸**放行（与旧路径同口径）；域不可见时本体路 route 级 `DENIED`，整体记 `DEGRADED`（`domainVisible=False`）；**纯域级查询**（只有本体路）才整轮 `DENIED` | `unified_retrieval.py:retrieve/_runRoutes`；用例 `test_domainWithoutPrimaryOrgDoesNotReturnEmpty`（真实 PG，`primary_org_id IS NULL`）+ `test_documentRouteIsNotBlockedByDomainGate`；批次 2 的 `test_invisibleDomainIsDenied` **按新语义重写**（`test_invisibleDomainDoesNotBlockDocumentRoute` + `test_ontologyRouteIsDeniedWhenDomainInvisible` + `test_domainOnlyQueryIsDeniedWhenDomainInvisible`） |
+| **M1** | 本体路不接请求侧收窄 ⇒ 开本体路时合同类型限制失效 | 入口按**请求是否带文档侧收窄**选路：带 `documentTypes`/`entityKeys`/`effectiveAt` ⇒ **只走文档路**（`entry_adapter._routesFor`） | 用例 `test_ontologyRouteIsExcludedWhenDocumentNarrowing` / `test_ontologyRouteStaysOffByDefault` |
+| **M2** | 冲突（C06）在适配层被丢弃 | `EntryRetrieval` 增 `conflicts`；**注入块**与 **ToolResult.data** 都透出「请人工核对，系统不代选」 | 用例 `test_conflictsAreCarriedByAdapter` / `test_chatContextSurfacesConflicts` / `test_agentToolSurfacesConflicts` |
+| **M3** | 编排异常回落旧路径 = **fail-open**（跳过域级授权） | 权限口径解析失败 ⇒ 抛 `KnowledgeScopeError` ⇒ 适配层 **fail-closed**（空 + `DEGRADED`），**不回落旧口径**；其他异常才回落 | `app/domain/exceptions.py:KnowledgeScopeError`；`unified_retrieval._resolveScope`；`entry_adapter._failClosed`；用例 `test_scopeFailureIsFailClosed`（断言旧路径**不被调用**） |
+| **M4** | 真实检索是**同步阻塞** ⇒ `wait_for` 中断不了，超时用例用协作式 sleep ⇒ 假绿信心 | 保留软超时，但**明确标注边界**（`_fetchPage` docstring：只对**会 await** 的路有效）+ 补**阻塞替身**用例锁住真实行为 | 用例 `test_blockingRouteIsNotInterruptedBySoftTimeout`（`time.sleep` ⇒ 断言「没被中断」） |
+| **M5** | `route-diff.csv` 的 X02 **agent 行**未在 verification 列出 ⇒ 呈现漏行 | verification §3 补该行并注明同 L-A01-3/R2；另加**锁行用例** | 用例 `test_agentEntryHasNoObjectNarrowing`（断言 agent 行 = `DOC-1`） |
+| **L1** | 4 个函数 > 50 行 | 拆出 `_legacyFallback` / `_failClosed` / `_runRoutes` / `_expandLoop` / `_fetchPage` / `_statusFromRoutes` / `_incompleteReasons` / `_assemble` / `_rowsFor` + `_recallRow` | 复检：改动文件内**所有函数 ≤ 50 行代码**（脚本化 AST 复检） |
+| **L2** | 「实际检索结果只进了日志」与文档措辞不符 | 措辞改成「**复用同一份结果并落日志**（命中条数 / 状态 / 是否不完整），**不重复检索**」 | `chat_usage.py` / `chat_document_context.py` docstring + 本档案 |
+| **L3** | 默认预算下分批扩召**永不发生**（`hasHeadroom` 死代码） | 缺省预算 = `planned × MAX_EXPANSION_ROUNDS`（受 `MAX_FETCH_K` 封顶）⇒ 第二轮可达 | `budget.py:planExpansion`；批次 2 的 `test_budgetPlanDefaultBudget` **按新口径更新**；用例 `test_defaultBudgetAllowsSecondExpansionRound` |
+
+### 登记项（review 要求登记，**本包未实现**）
+
+| 编号 | 事项 | 状态 | 责任方 | 说明 |
+|---|---|---|---|---|
+| **C07 / V13-02** | 中途撤权：同一主体经三个入口、中途撤权后**候选 / 模型输入 / 最终响应均无受限文本** | **未实现、未取证** | D05（跨进程撤权）+ D07（联合验收） | 本包的统一编排**没有**撤权感知（撤权窗口内仍可能交付旧字节）⇒ 属 D05 屏障范围 |
+| **V13-01** | 只命中第 4 条时扩召可达，**真实 Recall@10 ≥ 90%** | **未取证**（替身召回） | B01（有效版本语料）→ A05 | `recall.jsonl` 的 `retrievalMode=stub` ⇒ **不能**判「可验收」；真实数字等 B01 语料 |
+
+### 验收矩阵对应关系（本轮结论）
+
+| 编号 | 本轮状态 | 证据 / 缺口 |
+|---|---|---|
+| C01 | ✅ 已修 | 旧路径取不到第 4 条 / 统一路径取得到（真实 PG + 替身召回） |
+| C02 | ✅ 已有证据 | 过期/旧版目录行**两条路径都进不来**（既有闸未动） |
+| C03 | ⚠️ **部分** | chat/api 侧对象收窄生效；**Agent 路径无对象收窄入参** ⇒ 跨组织不可分辨（L-A01-3 / R2，D01/D02） |
+| C04 | ✅ 已补 | 超时/零命中/降级**可区分**（`TIMEOUT` vs `EMPTY`） |
+| C05 | ✅ 已补 | 同版本同片段跨路**合并**（通道集合保留）；**版本不同 ⇒ 各自保留** |
+| C06 | ✅ 已补 | 冲突**透出**到适配层 / 注入块 / ToolResult（「请人工核对」，不代选） |
+| C07 | ❌ **未实现、未取证** | 中途撤权 ⇒ 归 D05 / D07 |
+| X01 | ✅ 已补 | 扩召**无进展停止**并标明不完整（默认预算下第二轮扩召**可达**） |
+| X02 | ⚠️ **部分** | chat/api 空授权 ⇒ 空（不回落）；**Agent 路径无对象收窄** ⇒ 同 C03 |
+| **X03** | ✅ 已补（review M3 连带） | **权限服务（scope）失败 ⇒ fail-closed**（空 + 降级）⇒ 受限片段**不送模型**、也不回落旧口径；用例 `test_scopeFailureIsFailClosed` 断言旧路径**不被调用** |
+| V13-01 | ❌ **未取证** | 替身召回 ⇒ 不能判「可验收」 |
+| V13-02 | ❌ **未实现、未取证** | 同 C07 |
+
 ## 未完成 / 登记项（**移交**）
 
 | 编号 | 事项 | 状态 | 责任方 | 复跑条件 |

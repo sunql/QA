@@ -16,6 +16,7 @@ const api = vi.hoisted(() => ({
   createClass: vi.fn(),
   createProperty: vi.fn(),
   listClasses: vi.fn(),
+  listPropertiesByClass: vi.fn(),
   listDataDomains: vi.fn(),
   createBusinessObject: vi.fn(),
 }));
@@ -32,6 +33,7 @@ vi.mock("../../api/ontology", () => ({
   listClasses: api.listClasses,
   createClass: api.createClass,
   createProperty: api.createProperty,
+  listPropertiesByClass: api.listPropertiesByClass,
 }));
 
 vi.mock("../../api/dataDomain", () => ({
@@ -72,6 +74,22 @@ describe("ONT-02 建模向导", () => {
       { code: "PROCUREMENT", name: "采购域", enabled: true },
     ]);
     api.createClass.mockResolvedValue({ id: 42, className: "Invoice" });
+    api.listPropertiesByClass.mockResolvedValue([
+      {
+        id: 900,
+        classId: 42,
+        propertyName: "AMT",
+        propertyAlias: "金额",
+        dataType: "DECIMAL",
+        isPrimaryKey: false,
+        isForeignKey: false,
+        refClassId: null,
+        sourceColumn: "AMT",
+        unit: null,
+        createdTime: null,
+        updatedTime: null,
+      },
+    ]);
     api.createProperty.mockResolvedValue({});
     api.createBusinessObject.mockResolvedValue({});
   });
@@ -258,5 +276,82 @@ describe("ONT-02 建模向导", () => {
         unit: "元",
       });
     });
+  });
+});
+
+// ── 字段名非空校验（2026-12-15 本地反馈：留空字段名 ⇒ 后端 422）────────────
+describe("建模向导 · 字段名非空校验", () => {
+  beforeEach(() => {
+    api.checkObjectModeling.mockReset();
+    api.checkObjectModeling.mockResolvedValue({
+      duplicateCodes: [],
+      duplicateClassNames: [],
+      suggestedCode: "NEWOBJ",
+    });
+    api.listClasses.mockReset();
+    api.listClasses.mockResolvedValue([]);
+    api.listDataDomains.mockReset();
+    api.listDataDomains.mockResolvedValue([
+      {
+        code: "PROCUREMENT",
+        name: "采购域",
+        primaryOrgId: null,
+        primaryOrgName: null,
+        description: null,
+        enabled: true,
+        createdTime: null,
+        updatedTime: null,
+      },
+    ]);
+    api.listPropertiesByClass.mockReset();
+    api.listPropertiesByClass.mockResolvedValue([]);
+    // 写接口也要清（兄弟 describe 的用例调过 createProperty ⇒ 会串味）
+    api.createProperty.mockReset();
+    api.createProperty.mockResolvedValue({});
+    api.createBusinessObject.mockReset();
+    api.createBusinessObject.mockResolvedValue({});
+    api.createClass.mockReset();
+    api.createClass.mockResolvedValue({ id: 42, className: "NewObjClass" });
+  });
+
+  it("字段名留空 ⇒ 校验列出「字段名」问题且不落库", async () => {
+    renderWizard();
+    fireEvent.change(screen.getByLabelText("对象代码"), {
+      target: { value: "NEWOBJ" },
+    });
+    fireEvent.change(screen.getByLabelText("对象名称"), {
+      target: { value: "新对象" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /下一步/ }));
+
+    // 确认域
+    await waitFor(() => expect(screen.getByText("主数据域")).toBeTruthy());
+    fireEvent.mouseDown(screen.getByRole("combobox"));
+    await waitFor(() =>
+      expect(screen.getByText("采购域（PROCUREMENT）")).toBeTruthy(),
+    );
+    fireEvent.click(screen.getByText("采购域（PROCUREMENT）"));
+    fireEvent.click(screen.getByRole("button", { name: /下一步/ }));
+
+    // 绑定：新建类
+    await waitFor(() => expect(screen.getByLabelText("本体类名")).toBeTruthy());
+    fireEvent.change(screen.getByLabelText("本体类名"), {
+      target: { value: "NewObjClass" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /下一步/ }));
+
+    // 补字段：只点「添加字段」，**技术标识留空**
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /添加字段/ })).toBeTruthy(),
+    );
+    fireEvent.click(screen.getByRole("button", { name: /添加字段/ }));
+    fireEvent.click(screen.getByRole("button", { name: /下一步/ }));
+
+    // 校验列出「字段名」问题
+    expect(
+      await screen.findByText("每个字段都必须填写字段名（技术标识）"),
+    ).toBeTruthy();
+    expect(api.createProperty).not.toHaveBeenCalled();
+    expect(api.createBusinessObject).not.toHaveBeenCalled();
   });
 });

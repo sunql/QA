@@ -540,3 +540,39 @@
 **规则与 wiki**
 `Harness/rules/权限与安全规范.md`、`Harness/rules/测试规范.md`、`Harness/rules/变更记录强制规范.md`、
 `Harness/wiki/data-permission.md`、`Harness/changes/_template/summary.md`
+
+---
+
+## 9. 决策结果（2026-12-16 拍板）
+
+> 决策人 = 仓库负责人。以下是**已生效的裁定**，实施方按此执行；未列出的开放问题仍为开放。
+
+### D-1　OQ-1 裁定：**admin 也要进授权记录体系**
+
+- admin 的跨用户读取**保留现状能力**（排障不受阻），但**必须留下「谁授权、为什么」的记录**，
+  而不是只有一条「读过了」的流水。
+- ⇒ 对实施方的要求：治理写面（含 admin 的治理动作）都要能追到**授权来源**；
+  排障类读取保留 admin 直通，但需可事后追责。
+- 落在 T05 实施清单里：授权记录需要覆盖 admin 侧（**不阻断** admin 排障读取）。
+
+### D-2　OQ-2 裁定：**governance 不继承 `requireAdmin`**
+
+- governance **只管本体 / 对象治理面**，**不继承** `requireAdmin` 的其余 admin 专属能力
+  （用户 / 菜单 / 系统配置 / 审计等仍属 admin）。
+- ⇒ 变更面收窄：T05 不需要逐处复核 134 + 96 处治理写守卫的语义。
+- **与 ONT-02 的衔接**：ONT-02 的工作台写入口径（字段写入 / 指标挂载）当前是 **admin**。
+  本裁定**不改变**该实现（governance 角色尚未落地），但**登记为 TODO**：
+  等 T05 真正落地 governance 后，ONT-02 的治理写面应改为「admin 或 governance」，
+  改动面 = `backend/app/api/v1/object_workbench.py` 的两个写端点 + `backend/app/api/v1/business_object.py` 的写端点
+  + `backend/app/services/object_workbench_service.py` 的权限判定（**集中在 3 个文件**，不散落）。
+
+### D-3　ONT-02「共享类禁写」：**先保持现状**
+
+- 口径不变：**类出现在 ≥2 个对象的作用域内 ⇒ 该类字段在工作台只读**，须回 `/ontology` 原入口维护。
+- 理由：本体表没有草稿层，改一个被多处引用的类 = 替别人改了生效版且对方无感知。
+  （这条比「头表类唯一」是**另一个维度**的风险，见 ONT-02 `decisions.md`。）
+- **后续优化条件（登记）**：当出现下列任一情况时重新评估 ——
+  ① 用户反馈「订单头行场景字段改不了」成为高频阻塞；
+  ② 本体侧引入草稿层 / 生效版分层（那时共享字段可在工作台安全编辑）；
+  ③ 出现「共享类只读」导致的工单量超过可接受阈值。
+- 复核触发时按 `Harness/changes/2026-12-15-ont-02-batch2/decisions.md` 的口径清单执行。

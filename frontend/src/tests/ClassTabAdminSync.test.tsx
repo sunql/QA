@@ -109,3 +109,25 @@ describe("ClassTab 同步入口仅 admin", () => {
     });
   });
 });
+
+// ── 请求放大治理（本地 429 回归）────────────────────────────────────────
+describe("ClassTab 挂载不放大父列表刷新", () => {
+  beforeEach(() => {
+    vi.mocked(api.listClasses).mockReset();
+    vi.mocked(api.listClasses).mockResolvedValue([mockClass]);
+    useAuthStore.setState({ user: ADMIN_USER });
+  });
+
+  it("挂载时只拉自己那份列表，不触发父的 refreshClasses（避免同 URL 并发双打）", async () => {
+    const refreshClasses = vi.fn().mockResolvedValue(undefined);
+    render(
+      <ConfigProvider locale={zhCN}>
+        <ClassTab classes={[mockClass]} refreshClasses={refreshClasses} />
+      </ConfigProvider>,
+    );
+    await waitFor(() => expect(vi.mocked(api.listClasses).toString()).toBeTruthy());
+    await waitFor(() => expect(vi.mocked(api.listClasses)).toHaveBeenCalled());
+    // 挂载后不得立刻打父刷新（否则与自己的拉取并发打同一端点 ⇒ 429）
+    expect(refreshClasses).not.toHaveBeenCalled();
+  });
+});

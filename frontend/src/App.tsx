@@ -61,6 +61,7 @@ import ResearchSessionPage from "./pages/research/ResearchSessionPage";
 import ResearchReportPage from "./pages/research/ResearchReportPage";
 import ResearchComparePage from "./pages/research/ResearchComparePage";
 import BusinessObjectPage from "./pages/BusinessObjectPage";
+import ObjectWorkbenchListPage from "./pages/object-workbench/ObjectWorkbenchListPage";
 import DataDomainPage from "./pages/DataDomainPage";
 import WorkflowInstancesPage from "./pages/WorkflowInstancesPage";
 import ProcurementRfqPage from "./pages/ProcurementRfqPage";
@@ -175,6 +176,8 @@ export default function App() {
         <Route path="admin/wiki-links" element={<WikiLinksPage />} />
         <Route path="admin/wiki-categories" element={<AdminWikiCategoriesPage />} />
         <Route path="business-objects" element={<BusinessObjectPage />} />
+        {/* ONT-02：对象工作台独立入口（落地页 → 点对象进工作台详情） */}
+        <Route path="object-workbench" element={<ObjectWorkbenchListPage />} />
         {/* ONT-01 T04：详情深链（code 编码于 URL；详情组件归 ONT-02 后替换） */}
         <Route path="business-objects/:code" element={<BusinessObjectPage />} />
         <Route path="data-domains" element={<DataDomainPage />} />

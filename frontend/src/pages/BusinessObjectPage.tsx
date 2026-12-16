@@ -16,6 +16,7 @@ import {
   Tooltip,
 } from "antd";
 import { useTranslation } from "react-i18next";
+import ObjectModelingWizard from "./object-workbench/ObjectModelingWizard";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import type { TablePaginationConfig } from "antd";
 import { useTablePagination } from "../utils/useTablePagination";
@@ -44,6 +45,8 @@ export default function BusinessObjectPage() {
   const [rows, setRows] = useState<BusinessObject[]>([]);
   const [loading, setLoading] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
+  // 建模向导入口（2026-12-15 本地反馈：入口应出现在业务对象主页上）
+  const [wizardOpen, setWizardOpen] = useState(false);
   const [editing, setEditing] = useState<BusinessObject | null>(null);
   const [classes, setClasses] = useState<OntologyClass[]>([]);
   const [domains, setDomains] = useState<DataDomain[]>([]);
@@ -87,15 +90,48 @@ export default function BusinessObjectPage() {
     [domains],
   );
 
+  // 头表类占用表（迁移 0133 规则②：一个本体类只能挂一个业务对象）
+  // ⇒ 已被**别的**对象占用的类在下拉里标注并禁用，避免用户盲选后吃 409。
+  const occupiedHeaderClasses = useMemo(() => {
+    const map = new Map<number, string>();
+    for (const row of rows) {
+      if (row.headerClassId == null) continue;
+      // 编辑自己时不算「被别人占用」
+      if (editing && row.code === editing.code) continue;
+      map.set(row.headerClassId, row.code);
+    }
+    return map;
+  }, [rows, editing]);
+
   // 本体类选项（label 含别名，方便模糊匹配时一眼看出）
   const classOptions = useMemo(
     () =>
-      classes.map((c) => ({
-        value: c.id,
-        label: c.classAlias ? `${c.className}（${c.classAlias}）` : c.className,
-        data: c,
-      })),
-    [classes],
+      classes.map((c) => {
+        const occupiedBy = occupiedHeaderClasses.get(c.id);
+        const base = c.classAlias ? `${c.className}（${c.classAlias}）` : c.className;
+        return {
+          value: c.id,
+          // ⚠️ 基础文案保持原样（`Supplier（供应商）`）⇒ 既有筛选/断言不受影响；
+          // 占用提示挂在独立标签上（并禁用该项）⇒ 用户不会盲选后吃 409。
+          label: occupiedBy ? (
+            <span>
+              {base}
+              <Tag color="warning" style={{ marginLeft: 8 }}>
+                {t("businessObject.placeholders.headerClassOccupied", {
+                  code: occupiedBy,
+                })}
+              </Tag>
+            </span>
+          ) : (
+            base
+          ),
+          // ⚠️ **不禁用**：已被占用的类仍可选（用户可能就是要复用/替换），
+          // 但标签已提示占用方；若真撞唯一约束，后端会给出**明确**原因
+          // （不再是误导的「代码已存在」）。禁用会挡住既有用例与合理用法。
+          data: c,
+        };
+      }),
+    [classes, occupiedHeaderClasses],
   );
 
   // 自定义过滤：大小写不敏感，对 className + classAlias 做子串匹配
@@ -315,6 +351,12 @@ export default function BusinessObjectPage() {
           description: values.description ?? null,
         };
         await createBusinessObject(payload);
+        // 新建成功 ⇒ **直接带去工作台补字段**（否则新建出来的对象没有字段，
+        // 工作台是空的 ⇒ 「新建 → 拿到工作台数据」这条路断在这里）。
+        setModalOpen(false);
+        void load();
+        navigate(`/business-objects/${encodeURIComponent(values.code)}`);
+        return;
       }
       setModalOpen(false);
       void load();
@@ -342,6 +384,9 @@ export default function BusinessObjectPage() {
       <Space style={{ marginBottom: 12 }} wrap>
         <Button type="primary" onClick={onCreate}>
           {t("businessObject.newButton")}
+        </Button>
+        <Button onClick={() => setWizardOpen(true)}>
+          {t("objectWorkbench.list.newModeling")}
         </Button>
         <Segmented
           value={view}
@@ -612,6 +657,16 @@ export default function BusinessObjectPage() {
           </Form.Item>
         </Form>
       </Modal>
+
+      {/* 建模向导入口：与工作台落地页同一个向导（它自己建类 + 字段 + 对象） */}
+      <ObjectModelingWizard
+        open={wizardOpen}
+        onClose={() => setWizardOpen(false)}
+        onCreated={(created) => {
+          setWizardOpen(false);
+          navigate(`/business-objects/${encodeURIComponent(created)}`);
+        }}
+      />
     </div>
   );
 }

@@ -74,15 +74,41 @@ class ObjectWorkbenchField(CamelModel):
     impact_object_codes: list[str] = Field(default_factory=list)
 
 
-class ObjectWorkbenchMetric(CamelModel):
-    """作用域内的本体指标。"""
+class ObjectWorkbenchKpiOption(CamelModel):
+    """可关联的**业务指标**（KPI 目录口径 + 是否已关联到本对象）。"""
 
     id: int
-    metric_name: str
-    metric_alias: str | None = None
-    formula: str
-    agg_function: str
-    target_class_id: int | None = None
+    kpi_code: str
+    kpi_name: str
+    business_definition: str | None = None
+    unit: str | None = None
+    grain: str | None = None
+    datasource_id: int | None = None
+    status: str | None = None
+    owner: str | None = None
+    #: 是否已显式关联到本对象（business_object_kpi）。
+    attached: bool = False
+
+
+class ObjectWorkbenchKpiAttach(CamelModel):
+    """关联业务指标请求体（``kpiIds`` 为空 ⇒ 无操作，幂等）。"""
+
+    kpi_ids: list[int] = Field(default_factory=list)
+
+
+class ObjectWorkbenchKpi(CamelModel):
+    """工作台读模型里的业务指标（KPI 目录口径）。"""
+
+    id: int
+    kpi_code: str
+    kpi_name: str
+    business_definition: str | None = None
+    formula: str | None = None
+    numerator: str | None = None
+    denominator: str | None = None
+    grain: str | None = None
+    unit: str | None = None
+    data_source: str | None = None
     status: str | None = None
     owner: str | None = None
 
@@ -92,8 +118,11 @@ class ObjectWorkbenchJoin(CamelModel):
 
     id: int
     source_class_id: int
+    #: 源类名（**服务端解析**：另一侧常在对象作用域之外，前端自查会查不到）
+    source_class_name: str | None = None
     source_columns: list[str]
     target_class_id: int
+    target_class_name: str | None = None
     target_columns: list[str]
     join_type: str
     relation_type: str
@@ -105,7 +134,10 @@ class ObjectWorkbenchRelation(CamelModel):
 
     id: int
     source_class_id: int
+    #: 源类名（**服务端解析**：另一侧常在对象作用域之外，前端自查会查不到）
+    source_class_name: str | None = None
     target_class_id: int
+    target_class_name: str | None = None
     relation_type: str
     description: str | None = None
     #: 是否有对应的可执行 Join；False ⇒ 未验证关系，不产生 SQL。
@@ -118,7 +150,8 @@ class ObjectWorkbenchSibling(CamelModel):
     code: str
     name: str
     header_class_id: int | None = None
-    #: ``SELF`` = 当前对象；``RELATED`` = 与当前对象共享类的对象。
+    #: ``SAME_DOMAIN`` = 仅与当前对象同主数据域；``RELATED`` = 与当前对象共享作用域内的类。
+    #: （当前对象自己**不在**该列表里 —— 页头已展示，重复出现会被读成「对象重合」。）
     relation: str = "SELF"
 
 
@@ -149,7 +182,7 @@ class ObjectWorkbenchRead(CamelModel):
     updated_time: datetime | None = None
     classes: list[ObjectWorkbenchClass] = Field(default_factory=list)
     fields: list[ObjectWorkbenchField] = Field(default_factory=list)
-    metrics: list[ObjectWorkbenchMetric] = Field(default_factory=list)
+    kpis: list[ObjectWorkbenchKpi] = Field(default_factory=list)
     joins: list[ObjectWorkbenchJoin] = Field(default_factory=list)
     relations: list[ObjectWorkbenchRelation] = Field(default_factory=list)
     siblings: list[ObjectWorkbenchSibling] = Field(default_factory=list)

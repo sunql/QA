@@ -12,7 +12,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Path, Query
+from fastapi import APIRouter, Depends, Path, Query, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser, getCurrentUser, getDb, requireAdmin
@@ -20,6 +20,8 @@ from app.schemas.object_workbench import (
     ObjectFieldUpdate,
     ObjectFieldUpdateResult,
     ObjectModelingCheck,
+    ObjectWorkbenchKpiAttach,
+    ObjectWorkbenchKpiOption,
     ObjectWorkbenchRead,
 )
 from app.services.object_workbench_service import ObjectWorkbenchService
@@ -83,3 +85,46 @@ async def updateObjectWorkbenchField(
     return await service.updateField(
         session, code, propertyId, payload, actor=user.userId
     )
+
+
+# ── 业务能力：指标挂载（ONT-02）────────────────────────────────────────
+# 指标本体口径不动（ontology_metric 仍是 SSOT）；这里只记「对象 ↔ 指标」的
+# **显式挂载**（business_object_metric）。写面 = admin（与字段写入口径一致）。
+
+
+@router.get("/{code}/kpis/attachable", response_model=list[ObjectWorkbenchKpiOption])
+async def listAttachableKpis(
+    code: str = Path(..., max_length=20),
+    session: AsyncSession = Depends(getDb),
+    user: CurrentUser = Depends(getCurrentUser),
+    service: ObjectWorkbenchService = Depends(getObjectWorkbenchService),
+) -> list[ObjectWorkbenchKpiOption]:
+    """可关联的**业务指标**清单（KPI 目录口径 + 是否已关联到本对象）。"""
+    return await service.listKpiOptions(session, code)
+
+
+@router.post("/{code}/kpis", response_model=list[int])
+async def attachObjectWorkbenchKpis(
+    code: str,
+    payload: ObjectWorkbenchKpiAttach,
+    session: AsyncSession = Depends(getDb),
+    user: CurrentUser = Depends(requireAdmin),
+    service: ObjectWorkbenchService = Depends(getObjectWorkbenchService),
+) -> list[int]:
+    """关联业务指标到业务对象（幂等：已关联的跳过；返回本次新增的 kpi id）。"""
+    return await service.attachKpis(
+        session, code=code, kpiIds=payload.kpi_ids, actor=user.userId
+    )
+
+
+@router.delete("/{code}/kpis/{kpiId}", status_code=status.HTTP_204_NO_CONTENT)
+async def detachObjectWorkbenchKpi(
+    code: str,
+    kpiId: int,
+    session: AsyncSession = Depends(getDb),
+    user: CurrentUser = Depends(requireAdmin),
+    service: ObjectWorkbenchService = Depends(getObjectWorkbenchService),
+) -> Response:
+    """取消关联（未关联 ⇒ 404）。"""
+    await service.detachKpi(session, code=code, kpiId=kpiId)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

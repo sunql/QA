@@ -31,6 +31,7 @@ from app.domain.models import (
     DataSource,
     OntologyClass,
     OntologyJoin,
+    KpiCatalog,
     OntologyMetric,
     OntologyProperty,
     OntologyRelation,
@@ -773,3 +774,129 @@ class TestModelingCheck:
         assert body["duplicateCodes"] == ["ONT02PO"]
         assert body["duplicateClassNames"] == ["Ont02OrderHeader"]
         assert body["suggestedCode"] == "ONT02PO_2"
+
+
+# ---------------------------------------------------------------------------
+# 业务能力：指标显式挂载（ONT-02，迁移 0215 business_object_metric）
+# ---------------------------------------------------------------------------
+
+
+
+async def _makeKpi(dbSession: AsyncSession, name: str = "ONT02_AMT_KPI") -> KpiCatalog:
+    """造一个**业务指标（KPI 目录）**条目（夹具里没有 ⇒ 关联用例需要自己造）。"""
+    kpi = KpiCatalog(
+        kpi_code=name,
+        kpi_name="测试业务指标",
+        business_definition="用于 ONT-02 关联用例",
+        formula="SUM(ONT02_LINE_AMT)",
+        numerator="行金额合计",
+        denominator="订单行数",
+        grain="供应商+月",
+        unit="元",
+        datasource_id=None,
+        owner="ont02",
+        version="v1",
+        status="DRAFT",
+        created_by="ont02",
+    )
+    dbSession.add(kpi)
+    await dbSession.commit()
+    await dbSession.refresh(kpi)
+    return kpi
+
+
+class TestKpiAttachment:
+    """把**已有业务指标（KPI 目录）**关联到业务对象上（纯关联层，不改 KPI 目录口径）。"""
+
+    async def test_attach_and_detach_kpi(
+        self, client: AsyncClient, dbSession: AsyncSession
+    ) -> None:
+        await _seedProcurementGraph(dbSession)
+        kpi = await _makeKpi(dbSession)
+        kpiId = kpi.id
+
+        # 可挂载清单：全部指标 + 未挂载标记
+        options = await client.get(
+            f"{WORKBENCH_URL}/ONT02PO/kpis/attachable", headers=ADMIN_HEADERS
+        )
+        assert options.status_code == 200, options.text
+        rows = options.json()
+        assert any(row["id"] == kpiId and row["attached"] is False for row in rows)
+
+        # 挂载（幂等）
+        attach = await client.post(
+            f"{WORKBENCH_URL}/ONT02PO/kpis",
+            json={"kpiIds": [kpiId, kpiId]},
+            headers=ADMIN_HEADERS,
+        )
+        assert attach.status_code == 200, attach.text
+        assert attach.json() == [kpiId]
+
+        # 工作台里能看到该指标（显式挂载 ∪ 推导）
+        workbench = await client.get(
+            f"{WORKBENCH_URL}/ONT02PO", headers=ADMIN_HEADERS
+        )
+        assert workbench.status_code == 200, workbench.text
+        assert kpiId in {row["id"] for row in workbench.json()["kpis"]}
+
+        # 清单里标记为已挂载
+        options2 = await client.get(
+            f"{WORKBENCH_URL}/ONT02PO/kpis/attachable", headers=ADMIN_HEADERS
+        )
+        assert any(
+            row["id"] == kpiId and row["attached"] is True
+            for row in options2.json()
+        )
+
+        # 卸载
+        detach = await client.delete(
+            f"{WORKBENCH_URL}/ONT02PO/kpis/{kpiId}", headers=ADMIN_HEADERS
+        )
+        assert detach.status_code == 204, detach.text
+        # 再卸载 ⇒ 404（未挂载）
+        again = await client.delete(
+            f"{WORKBENCH_URL}/ONT02PO/kpis/{kpiId}", headers=ADMIN_HEADERS
+        )
+        assert again.status_code == 404, again.text
+
+    async def test_relations_carry_both_class_names(
+        self, client: AsyncClient, dbSession: AsyncSession
+    ) -> None:
+        """关系/Join 的**两侧**都要有类名。
+
+        回归：前端曾用「对象作用域内的类」自查类名 ⇒ 关系的另一侧（常在作用域外）
+        查不到就显示「-」（2026-12-15 本地反馈：源类有值、目标类没值）。
+        ⇒ 类名一律由**服务端**（全量活跃类表）解析。
+        """
+        await _seedProcurementGraph(dbSession)
+        resp = await client.get(f"{WORKBENCH_URL}/ONT02PO", headers=ADMIN_HEADERS)
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        rows = list(body["relations"]) + list(body.get("joins", []))
+        assert rows, "夹具应有关系/Join 行"
+        for row in rows:
+            assert row["sourceClassName"], f"源类缺类名：{row}"
+            assert row["targetClassName"], f"目标类缺类名：{row}"
+
+    async def test_attach_unknown_kpi_returns_404(
+        self, client: AsyncClient, dbSession: AsyncSession
+    ) -> None:
+        await _seedProcurementGraph(dbSession)
+        resp = await client.post(
+            f"{WORKBENCH_URL}/ONT02PO/kpis",
+            json={"kpiIds": [999999]},
+            headers=ADMIN_HEADERS,
+        )
+        assert resp.status_code == 404, resp.text
+
+    async def test_attach_kpi_requires_admin(
+        self, client: AsyncClient, dbSession: AsyncSession
+    ) -> None:
+        await _seedProcurementGraph(dbSession)
+        kpi = await _makeKpi(dbSession)
+        resp = await client.post(
+            f"{WORKBENCH_URL}/ONT02PO/kpis",
+            json={"kpiIds": [kpi.id]},
+            headers=VIEWER_HEADERS,
+        )
+        assert resp.status_code == 403, resp.text

@@ -49,6 +49,7 @@ _ORG_GRANTS: list[tuple[int, list[str]]] = [
             "item.datasource",
             "item.ontology",
             "item.ontologyProperties",
+            "item.objectWorkbench",  # ONT-02：对象工作台（数据面仍按资产键授权过滤）
             "item.models",  # 只读，看配置
             "item.status",
         ],
@@ -63,6 +64,7 @@ _ORG_GRANTS: list[tuple[int, list[str]]] = [
             "item.dataQualityReport",
             "item.dataQualityRuleParams",
             "item.ontology",
+            "item.objectWorkbench",  # ONT-02：对象工作台
             "item.status",
         ],
     ),
@@ -91,6 +93,7 @@ _ORG_GRANTS: list[tuple[int, list[str]]] = [
             "item.vectors",
             "item.documents",
             "item.ontology",
+            "item.objectWorkbench",  # ONT-02：对象工作台
             "item.datasource",
             "item.localImport",
             "item.status",

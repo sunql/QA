@@ -103,6 +103,7 @@ export const zhCN = {
     agentTasks: "Agent 任务",
     agents: "Agent Registry",
     businessObjects: "业务对象",
+    objectWorkbench: "对象工作台",
     documents: "文档中心",
     adminAudit: "审计日志",
     semanticRelease: "语义发布管理",
@@ -1615,6 +1616,7 @@ export const zhCN = {
       id: "ID",
       modelName: "模型名称",
       provider: "供应商",
+      capabilityType: "能力类型",
       apiEndpoint: "接入地址",
       inputCost: "输入成本/1k",
       outputCost: "输出成本/1k",
@@ -1630,6 +1632,7 @@ export const zhCN = {
     labels: {
       modelName: "模型名称",
       provider: "供应商",
+      capabilityType: "能力类型",
       apiEndpoint: "接入地址",
       apiKey: "API Key",
       apiKeyKeep: "API Key（留空表示不修改）",
@@ -1640,6 +1643,9 @@ export const zhCN = {
       costThreshold: "成本阈值 ($)",
       temperature: "Temperature",
       disableThinking: "关闭推理模型思维链"
+    },
+    hints: {
+      capabilityType: "决定路由池：同一能力内可互相降级，跨能力不得降级（对话模型不会降级成向量模型）。"
     },
     placeholders: {
       modelName: "如 gpt-4o-mini / deepseek-chat / qwen2.5:7b",
@@ -2132,10 +2138,10 @@ export const zhCN = {
 },
   kpiCatalog: {
   title: "KPI 业务目录",
-  newButton: "新建 KPI",
-  createTitle: "新建 KPI",
-  editTitle: "编辑 KPI",
-  deleteConfirm: "确定删除该 KPI？",
+  newButton: "新建业务指标",
+  createTitle: "新建业务指标",
+  editTitle: "编辑业务指标",
+  deleteConfirm: "确定删除该业务指标？",
   syncAllButton: "向量/图同步",
   resyncButton: "重新同步",
   syncAllNone: "无缺失：向量与图均已是最新",
@@ -2146,8 +2152,8 @@ export const zhCN = {
   resyncFailed: "重新同步失败，请稍后重试",
   resyncNotPublished: "仅 PUBLISHED 状态的 KPI 建向量",
   columns: {
-    kpiCode: "KPI 编码",
-    kpiName: "KPI 名称",
+    kpiCode: "业务指标编码",
+    kpiName: "业务指标名称",
     businessDefinition: "业务定义",
     formula: "公式",
     numerator: "分子",
@@ -2163,8 +2169,8 @@ export const zhCN = {
     actions: "操作"
   },
   labels: {
-    kpiCode: "KPI 编码",
-    kpiName: "KPI 名称",
+    kpiCode: "业务指标编码",
+    kpiName: "业务指标名称",
     businessDefinition: "业务定义",
     formula: "公式",
     numerator: "分子",
@@ -2466,6 +2472,12 @@ export const zhCN = {
   oracleVersion: {
     modern: "12c 及以上（FETCH FIRST）",
     legacy: "11g 及以下（ROWNUM）"
+  },
+  modelCapability: {
+    chat: "对话",
+    embedding: "向量",
+    rerank: "重排",
+    vision: "视觉"
   },
   provider: {
     openai: "OpenAI",
@@ -3299,15 +3311,63 @@ export const zhCN = {
 },
   objectWorkbench: {
     title: "对象工作台",
+    list: {
+      title: "对象工作台",
+      searchPlaceholder: "搜索对象（名称 / 代码）",
+      total: "共 {count} 个对象",
+      empty: "没有匹配的对象",
+      loadFailed: "加载对象工作台失败：{detail}",
+      enter: "进入工作台",
+      newModeling: "新建对象并建模",
+    },
     loading: "加载对象工作台中…",
     empty: "暂无对象工作台数据",
     loadFailed: "加载对象工作台失败：{detail}",
     back: "返回列表",
     openWizard: "建模向导",
     unbound: "待完善（未绑定主类）",
+    kpi: {
+      name: "业务指标名称",
+      code: "业务指标编码",
+      detailTitle: "业务指标详情",
+      detailLabel: "查看业务指标 {name} 的详情",
+      createTitle: "新建业务指标",
+      createSubmit: "创建业务指标",
+      createFailed: "创建业务指标失败：{detail}",
+      loadFailed: "加载业务指标详情失败：{detail}",
+      formula: "公式",
+      definition: "业务定义",
+      numerator: "分子",
+      denominator: "分母",
+      grain: "粒度",
+      unit: "单位",
+      dataSource: "数据来源",
+      datasource: "绑定数据源",
+      status: "状态",
+      owner: "责任部门",
+      version: "版本",
+      updated: "更新时间",
+      attached: "已关联",
+      action: "操作",
+      yes: "已关联",
+      no: "未关联",
+      attach: "关联到本对象",
+      detach: "取消关联",
+      refresh: "刷新业务指标清单",
+      attachedTip: "已关联到本业务对象",
+      detachedTip: "已取消关联",
+      hint: "把**已有业务指标**（KPI 目录）关联到这个业务对象",
+    },
+    manage: {
+      openClass: "管理本体类",
+      openProperty: "管理字段",
+      openRelation: "管理关联（Join / 语义关系）",
+      openMetric: "管理指标",
+    },
     nav: {
       label: "对象工作台分组导航",
       siblings: "同域对象",
+      sameDomain: "同域对象",
       related: "相关"
     },
     sections: {
@@ -3330,6 +3390,8 @@ export const zhCN = {
       editFirst: "编辑第一个字段"
     },
     field: {
+      action: "操作",
+      filteredByClass: "仅看 {className} 的字段",
       businessName: "业务名",
       technicalName: "技术标识",
       className: "所属类",
@@ -3428,7 +3490,9 @@ export const zhCN = {
       issueDomain: "必须选择主数据域",
       issueClassName: "新建类时必须填写本体类名",
       issueBind: "绑定已有类时必须选择本体类",
+      issueFieldName: "每个字段都必须填写字段名（技术标识）",
       issueFields: "至少补一个字段",
+      existingFields: "该本体类已有字段（不会被重复创建，可在此基础上补充新字段）",
       issueDuplicateField: "字段技术标识不能重复",
       created: "建模已提交",
       submitHint: "转送审将复用既有受控维护能力落库，审核与发布仍在原本体入口进行",

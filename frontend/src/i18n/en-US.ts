@@ -102,6 +102,7 @@ export const enUS = {
     agentTasks: "Agent Tasks",
     agents: "Agent Registry",
     businessObjects: "Business Objects",
+    objectWorkbench: "Object Workbench",
     documents: "Document Center",
     adminAudit: "Audit Logs",
     semanticRelease: "Semantic Releases",
@@ -1613,6 +1614,7 @@ export const enUS = {
       id: "ID",
       modelName: "Model Name",
       provider: "Provider",
+      capabilityType: "Capability",
       apiEndpoint: "API Endpoint",
       inputCost: "Input Cost/1k",
       outputCost: "Output Cost/1k",
@@ -1628,6 +1630,7 @@ export const enUS = {
     labels: {
       modelName: "Model Name",
       provider: "Provider",
+      capabilityType: "Capability",
       apiEndpoint: "API Endpoint",
       apiKey: "API Key",
       apiKeyKeep: "API Key (leave blank to keep unchanged)",
@@ -1638,6 +1641,9 @@ export const enUS = {
       costThreshold: "Cost Threshold ($)",
       temperature: "Temperature",
       disableThinking: "Disable reasoning-model thinking"
+    },
+    hints: {
+      capabilityType: "Decides the routing pool: fallback stays inside the same capability (a chat model never falls back to an embedding model)."
     },
     placeholders: {
       modelName: "e.g. gpt-4o-mini / deepseek-chat / qwen2.5:7b",
@@ -2130,10 +2136,10 @@ export const enUS = {
 },
   kpiCatalog: {
   title: "KPI Catalog",
-  newButton: "New KPI",
-  createTitle: "New KPI",
-  editTitle: "Edit KPI",
-  deleteConfirm: "Delete this KPI?",
+  newButton: "New business metric",
+  createTitle: "New business metric",
+  editTitle: "Edit business metric",
+  deleteConfirm: "Delete this business metric?",
   syncAllButton: "Sync vector & graph",
   resyncButton: "Re-sync",
   syncAllNone: "Nothing missing: vectors and graph are already up to date",
@@ -2144,8 +2150,8 @@ export const enUS = {
   resyncFailed: "Re-sync failed, please retry later",
   resyncNotPublished: "Only KPIs in PUBLISHED status get vectors",
   columns: {
-    kpiCode: "KPI Code",
-    kpiName: "KPI Name",
+    kpiCode: "Business Metric Code",
+    kpiName: "Business Metric Name",
     businessDefinition: "Business Definition",
     formula: "Formula",
     numerator: "Numerator",
@@ -2161,8 +2167,8 @@ export const enUS = {
     actions: "Actions"
   },
   labels: {
-    kpiCode: "KPI Code",
-    kpiName: "KPI Name",
+    kpiCode: "Business Metric Code",
+    kpiName: "Business Metric Name",
     businessDefinition: "Business Definition",
     formula: "Formula",
     numerator: "Numerator",
@@ -2464,6 +2470,12 @@ export const enUS = {
   oracleVersion: {
     modern: "12c and above (FETCH FIRST)",
     legacy: "11g and below (ROWNUM)"
+  },
+  modelCapability: {
+    chat: "Chat",
+    embedding: "Embedding",
+    rerank: "Rerank",
+    vision: "Vision"
   },
   provider: {
     openai: "OpenAI",
@@ -3294,15 +3306,63 @@ export const enUS = {
 },
   objectWorkbench: {
     title: "Object Workbench",
+    list: {
+      title: "Object Workbench",
+      searchPlaceholder: "Search objects (name / code)",
+      total: "{count} objects",
+      empty: "No matching objects",
+      loadFailed: "Failed to load object workbench: {detail}",
+      enter: "Open workbench",
+      newModeling: "New object & model it",
+    },
     loading: "Loading object workbench…",
     empty: "No object workbench data",
     loadFailed: "Failed to load object workbench: {detail}",
     back: "Back to list",
     openWizard: "Modeling wizard",
     unbound: "Pending binding (no header class)",
+    kpi: {
+      name: "Business Metric Name",
+      code: "Business Metric Code",
+      detailTitle: "Business metric details",
+      detailLabel: "View details of business metric {name}",
+      createTitle: "New business metric",
+      createSubmit: "Create business metric",
+      createFailed: "Failed to create business metric: {detail}",
+      loadFailed: "Failed to load business metric details: {detail}",
+      formula: "Formula",
+      definition: "Business definition",
+      numerator: "Numerator",
+      denominator: "Denominator",
+      grain: "Grain",
+      unit: "Unit",
+      dataSource: "Data source",
+      datasource: "Bound data source",
+      status: "Status",
+      owner: "Owner",
+      version: "Version",
+      updated: "Updated at",
+      attached: "Attached",
+      action: "Action",
+      yes: "Attached",
+      no: "Not attached",
+      attach: "Attach to this object",
+      detach: "Detach",
+      refresh: "Refresh business metrics",
+      attachedTip: "Attached to this business object",
+      detachedTip: "Detached",
+      hint: "Attach an existing business metric (KPI catalog) to this business object",
+    },
+    manage: {
+      openClass: "Manage ontology classes",
+      openProperty: "Manage properties",
+      openRelation: "Manage relations (Join / semantic)",
+      openMetric: "Manage metrics",
+    },
     nav: {
       label: "Object workbench section navigation",
       siblings: "Objects in the same domain",
+      sameDomain: "Same domain",
       related: "Related"
     },
     sections: {
@@ -3325,6 +3385,8 @@ export const enUS = {
       editFirst: "Edit the first field"
     },
     field: {
+      action: "Action",
+      filteredByClass: "Only fields of {className}",
       businessName: "Business name",
       technicalName: "Technical name",
       className: "Class",
@@ -3423,7 +3485,9 @@ export const enUS = {
       issueDomain: "A primary domain must be selected",
       issueClassName: "The ontology class name is required when creating a new class",
       issueBind: "An ontology class must be selected when binding an existing one",
+      issueFieldName: "Every field needs a name (technical identifier)",
       issueFields: "At least one field is required",
+      existingFields: "Existing fields of the bound class (not recreated; add new ones below)",
       issueDuplicateField: "Field technical names must be unique",
       created: "Modeling submitted",
       submitHint: "Submitting reuses the existing controlled maintenance capability; review and publishing stay in the original ontology entry",

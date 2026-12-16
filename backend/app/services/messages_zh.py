@@ -770,6 +770,15 @@ MSG_GRAPH_TRAVERSAL_UNAVAILABLE = (
 
 MSG_BUSINESS_OBJECT_NOT_FOUND = "业务对象「{code}」不存在"
 MSG_BUSINESS_OBJECT_CODE_EXISTS = "业务对象代码「{code}」已存在"
+# 规则②（迁移 0133）：一个本体类只能挂一个业务对象 ⇒ 撞 uq_business_object_header_class。
+# ⚠️ 该冲突此前被 IntegrityError 的统一 catch 报成「代码已存在」⇒ 用户新建**任意**代码
+# 都被告知「已存在」（本次线上反馈）。此处给出真实原因。
+MSG_BUSINESS_OBJECT_HEADER_CLASS_OCCUPIED = (
+    "本体类 id={header_class_id} 已被业务对象「{owner_code}」占用"
+    "（一个本体类只能挂一个业务对象；请换一个本体类，或不填头表类）"
+)
+MSG_BUSINESS_OBJECT_DOMAIN_NOT_FOUND = "主数据域「{domain}」不存在"
+MSG_BUSINESS_OBJECT_HEADER_CLASS_NOT_FOUND = "本体类 id={header_class_id} 不存在"
 MSG_BUSINESS_OBJECT_GRAPH_LABEL_MISMATCH = (
     "业务对象「{code}」的 graph_label 与本体类 class_name 不一致"
 )
@@ -1029,3 +1038,8 @@ MSG_DOCUMENT_REL_INVALID_TARGET = (
     "关联目标不合法：实体类型必须是业务对象码，或本体类/指标/属性"
     "（ONTOLOGY_CLASS / ONTOLOGY_METRIC / ONTOLOGY_PROPERTY）"
 )
+
+
+# ONT-02 业务能力：指标挂载（显式关联到业务对象）
+MSG_OBJECT_WORKBENCH_KPI_NOT_FOUND = "业务指标不存在（id={ids}）"
+MSG_OBJECT_WORKBENCH_KPI_NOT_LINKED = "业务指标 id={kpiId} 未关联到业务对象「{code}」"

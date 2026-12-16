@@ -10,16 +10,21 @@
  * - C06：未保存切换可取消；键盘关抽屉后焦点返回
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { App as AntApp, ConfigProvider } from "antd";
 import zhCN from "antd/locale/zh_CN";
 import { I18nextProvider } from "react-i18next";
 import { i18n } from "../../i18n";
+import type { KpiCatalog } from "../../types/kpiCatalog";
 
 const api = vi.hoisted(() => ({
   getObjectWorkbench: vi.fn(),
   updateObjectWorkbenchField: vi.fn(),
   checkObjectModeling: vi.fn(),
+  listAttachableKpis: vi.fn(),
+  attachWorkbenchKpis: vi.fn(),
+  detachWorkbenchKpi: vi.fn(),
 }));
 
 vi.mock("../../api/objectWorkbench", async () => {
@@ -29,6 +34,16 @@ vi.mock("../../api/objectWorkbench", async () => {
   return { ...actual, ...api };
 });
 
+const kpiApi = vi.hoisted(() => ({
+  getKpi: vi.fn(),
+  createKpi: vi.fn(),
+}));
+
+vi.mock("../../api/kpiCatalog", () => ({
+  getKpi: kpiApi.getKpi,
+  createKpi: kpiApi.createKpi,
+}));
+
 vi.mock("../../api/ontology", () => ({
   listClasses: vi.fn().mockResolvedValue([]),
   listAllProperties: vi.fn().mockResolvedValue([]),
@@ -37,6 +52,8 @@ vi.mock("../../api/ontology", () => ({
   listSemanticRelations: vi.fn().mockResolvedValue([]),
   createClass: vi.fn(),
   createProperty: vi.fn(),
+  getMetric: vi.fn(),
+  createMetric: vi.fn(),
 }));
 
 vi.mock("../../api/dataDomain", () => ({
@@ -203,13 +220,9 @@ describe("ONT-02 对象工作台", () => {
 
   it("C03 抽屉读到的字段标识/单位/值域与列表一致", async () => {
     renderPage("PO");
-    const sidebar = await screen.findByRole("complementary", {
-      name: "对象字段侧栏",
-    });
-    const item = within(sidebar).getByRole("button", {
-      name: /承诺日期/,
-    });
-    fireEvent.doubleClick(item);
+    // 字段表里的「编辑」按钮（右侧栏已合并进字段表）
+    const editButtons = await screen.findAllByRole("button", { name: /编\s*辑/ });
+    fireEvent.click(editButtons[0]);
 
     const drawer = await screen.findByText("字段维护：承诺日期");
     expect(drawer).toBeTruthy();
@@ -231,13 +244,11 @@ describe("ONT-02 对象工作台", () => {
       ],
     });
     renderPage("PO");
-    const sidebar = await screen.findByRole("complementary", {
-      name: "对象字段侧栏",
-    });
-    expect(within(sidebar).getByText("共享")).toBeTruthy();
+    // 共享标记在字段表的「共享」列
+    expect((await screen.findAllByText("共享")).length).toBeGreaterThan(0);
 
-    const item = within(sidebar).getByRole("button", { name: /行金额/ });
-    fireEvent.doubleClick(item);
+    const editButtons = await screen.findAllByRole("button", { name: /编\s*辑/ });
+    fireEvent.click(editButtons[0]);
     expect(await screen.findByText("该字段只读")).toBeTruthy();
     expect(screen.getByText(/PO、PO_LINE/)).toBeTruthy();
   });
@@ -252,11 +263,8 @@ describe("ONT-02 对象工作台", () => {
       }),
     );
     renderPage("PO");
-    const sidebar = await screen.findByRole("complementary", {
-      name: "对象字段侧栏",
-    });
-    const item = within(sidebar).getByRole("button", { name: /承诺日期/ });
-    fireEvent.doubleClick(item);
+    const editButtons = await screen.findAllByRole("button", { name: /编\s*辑/ });
+    fireEvent.click(editButtons[0]);
 
     const input = await screen.findByLabelText("业务名");
     fireEvent.change(input, { target: { value: "我的改名" } });
@@ -273,11 +281,8 @@ describe("ONT-02 对象工作台", () => {
 
   it("C06 未保存切换可取消，内容保留；关闭后焦点返回触发元素", async () => {
     renderPage("PO");
-    const sidebar = await screen.findByRole("complementary", {
-      name: "对象字段侧栏",
-    });
-    const item = within(sidebar).getByRole("button", { name: /承诺日期/ });
-    fireEvent.doubleClick(item);
+    const editButtons = await screen.findAllByRole("button", { name: /编\s*辑/ });
+    fireEvent.click(editButtons[0]);
 
     const input = await screen.findByLabelText("业务名");
     fireEvent.change(input, { target: { value: "未保存的值" } });
@@ -294,16 +299,13 @@ describe("ONT-02 对象工作台", () => {
     const discard = await screen.findByRole("button", { name: "放弃修改并关闭" });
     fireEvent.click(discard);
     await waitFor(() => {
-      expect(document.activeElement).toBe(item);
+      expect(document.activeElement).toBe(editButtons[0]);
     });
   });
 
-  it("键盘可达：侧栏条目是按钮（Enter 触发选中）", async () => {
+  it("键盘可达：字段表里的业务名是按钮（可聚焦）", async () => {
     renderPage("PO");
-    const sidebar = await screen.findByRole("complementary", {
-      name: "对象字段侧栏",
-    });
-    const item = within(sidebar).getByRole("button", { name: /承诺日期/ });
+    const item = await screen.findByRole("button", { name: /承诺日期/ });
     expect(item.tagName).toBe("BUTTON");
     item.focus();
     fireEvent.keyDown(item, { key: "Enter" });
@@ -401,7 +403,7 @@ describe("ONT-02 对象工作台", () => {
     fireEvent.click(await screen.findByRole("button", { name: /采购订单明细/ }));
     expect(onNavigate).toHaveBeenCalledWith("PO_LINE");
   });
-  it("侧栏搜索按关键词过滤字段", async () => {
+  it("字段表搜索按关键词过滤字段", async () => {
     api.getObjectWorkbench.mockResolvedValue({
       ...poWorkbench,
       fields: [
@@ -416,40 +418,26 @@ describe("ONT-02 对象工作台", () => {
       ],
     });
     renderPage("PO");
-    const sidebar = await screen.findByRole("complementary", {
-      name: "对象字段侧栏",
-    });
-    expect(within(sidebar).getByText("SUPPLIER_NAME")).toBeTruthy();
-    fireEvent.change(within(sidebar).getByLabelText("搜索字段"), {
+    expect((await screen.findAllByText("SUPPLIER_NAME")).length).toBeGreaterThan(0);
+    fireEvent.change(screen.getByLabelText("搜索字段"), {
       target: { value: "供应商" },
     });
     await waitFor(() => {
-      expect(within(sidebar).queryByText("PROMISE_DATE")).toBeNull();
+      expect(screen.queryByText("PROMISE_DATE")).toBeNull();
     });
-    expect(within(sidebar).getByText("SUPPLIER_NAME")).toBeTruthy();
+    expect(screen.getByText("SUPPLIER_NAME")).toBeTruthy();
   });
 
-  it("侧栏「编辑第一个字段」按钮可打开抽屉（键盘可达）", async () => {
+  it("字段表「编辑」按钮可打开抽屉（键盘可达）", async () => {
     renderPage("PO");
-    const sidebar = await screen.findByRole("complementary", {
-      name: "对象字段侧栏",
-    });
-    const button = within(sidebar).getByRole("button", { name: "编辑第一个字段" });
-    fireEvent.click(button);
+    const buttons = await screen.findAllByRole("button", { name: /编\s*辑/ });
+    fireEvent.click(buttons[0]);
     expect(await screen.findByText("字段维护：承诺日期")).toBeTruthy();
   });
-  it("业务能力段复用指标页签；侧栏选中与字段行点击均可打开抽屉", async () => {
+  it("业务能力段复用指标页签；字段表行点击可打开抽屉", async () => {
     renderPage("PO");
     // 等待工作台加载完成
     await screen.findByRole("button", { name: "业务能力" });
-
-    // 侧栏条目点击 ⇒ 选中（aria-current）
-    const sidebar = screen.getByRole("complementary", { name: "对象字段侧栏" });
-    const item = within(sidebar).getByRole("button", { name: /承诺日期/ });
-    fireEvent.click(item);
-    await waitFor(() => {
-      expect(item.getAttribute("aria-current")).toBe("true");
-    });
 
     // 定义段的字段行点击 ⇒ 打开抽屉
     fireEvent.click(screen.getByRole("button", { name: "打开字段 承诺日期 的维护抽屉" }));
@@ -471,10 +459,8 @@ describe("ONT-02 对象工作台", () => {
       new WorkbenchConflictError({ code: "REVISION_CONFLICT", currentRevision: "r2" }),
     );
     renderPage("PO");
-    const sidebar = await screen.findByRole("complementary", {
-      name: "对象字段侧栏",
-    });
-    fireEvent.doubleClick(within(sidebar).getByRole("button", { name: /承诺日期/ }));
+    const editButtons = await screen.findAllByRole("button", { name: /编\s*辑/ });
+    fireEvent.click(editButtons[0]);
     const input = await screen.findByLabelText("业务名");
     fireEvent.change(input, { target: { value: "我的改名" } });
     fireEvent.click(screen.getByRole("button", { name: /保\s*存/ }));
@@ -511,11 +497,252 @@ describe("ONT-02 对象工作台", () => {
     });
     renderPage("PO");
     await screen.findByRole("button", { name: "业务能力" });
-    // 侧栏：业务名为空时回落技术标识
-    const sidebar = screen.getByRole("complementary", { name: "对象字段侧栏" });
-    expect(within(sidebar).getAllByText("PROMISE_DATE").length).toBeGreaterThan(0);
+    // 字段表：业务名为空时回落技术标识
+    expect(screen.getAllByText("PROMISE_DATE").length).toBeGreaterThan(0);
     // 定义段：来源 / 责任 / 共享列走占位符或共享标签
     expect(screen.getAllByText(/共享/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/PO、PO_LINE/).length).toBeGreaterThan(0);
+  });
+});
+
+// ── 业务能力：把已有指标关联到业务对象（ONT-02 / 迁移 0215）──────────────
+describe("业务能力 · 指标挂载", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    api.getObjectWorkbench.mockResolvedValue(poWorkbench);
+    api.listAttachableKpis.mockResolvedValue([
+      {
+        id: 31,
+        kpiCode: "KPI_PURCHASE_AMT",
+        kpiName: "PURCHASE_AMT",
+        businessDefinition: "按供应商统计采购金额",
+        unit: "元",
+        grain: "供应商+月",
+        datasourceId: 1,
+        status: "DRAFT",
+        owner: null,
+        attached: false,
+      },
+      {
+        id: 32,
+        kpiCode: "KPI_ON_HAND",
+        kpiName: "ON_HAND",
+        businessDefinition: null,
+        unit: null,
+        grain: null,
+        datasourceId: 1,
+        status: "DRAFT",
+        owner: null,
+        attached: true,
+      },
+    ]);
+    api.attachWorkbenchKpis.mockResolvedValue([31]);
+    api.detachWorkbenchKpi.mockResolvedValue(undefined);
+  });
+
+  it("业务能力区列出可挂载指标并区分已关联/未关联", async () => {
+    const user = userEvent.setup();
+    renderPage("PO");
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "业务能力" })).toBeTruthy(),
+    );
+    await user.click(screen.getByRole("button", { name: "业务能力" }));
+    await waitFor(() => expect(screen.getByText("PURCHASE_AMT")).toBeInTheDocument());
+    expect(screen.getAllByText("已关联").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("未关联").length).toBeGreaterThan(0);
+  });
+
+  it("点「关联到本对象」调用挂载接口", async () => {
+    const user = userEvent.setup();
+    renderPage("PO");
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "业务能力" })).toBeTruthy(),
+    );
+    await user.click(screen.getByRole("button", { name: "业务能力" }));
+    await waitFor(() => expect(screen.getByText("PURCHASE_AMT")).toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: /关联到本对象/ }));
+    await waitFor(() =>
+      expect(api.attachWorkbenchKpis).toHaveBeenCalledWith("PO", [31]),
+    );
+  });
+
+  it("已关联的指标可取消关联", async () => {
+    const user = userEvent.setup();
+    renderPage("PO");
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "业务能力" })).toBeTruthy(),
+    );
+    await user.click(screen.getByRole("button", { name: "业务能力" }));
+    await waitFor(() => expect(screen.getByText("ON_HAND")).toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: /取消关联/ }));
+    await waitFor(() => expect(api.detachWorkbenchKpi).toHaveBeenCalledWith("PO", 32));
+  });
+});
+
+// ── ① 所属类 → 业务名 联动 ────────────────────────────────────────────
+describe("对象定义 · 所属类与字段表联动", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    api.getObjectWorkbench.mockResolvedValue({
+      ...poWorkbench,
+      classes: [
+        {
+          id: 10,
+          className: "ORDER",
+          classAlias: "订单",
+          sourceTable: "t_order",
+          role: "HEADER",
+          objectType: null,
+          objectOwner: null,
+          version: 1,
+          updatedTime: null,
+          shared: false,
+          sharedWithCount: 1,
+          impactObjectCodes: ["PO"],
+        },
+        {
+          id: 11,
+          className: "ORDER_LINE",
+          classAlias: "订单行",
+          sourceTable: "t_order_line",
+          role: "RELATED",
+          objectType: null,
+          objectOwner: null,
+          version: 1,
+          updatedTime: null,
+          shared: false,
+          sharedWithCount: 1,
+          impactObjectCodes: ["PO"],
+        },
+      ],
+      fields: [
+        field({ id: 1, classId: 10, technicalName: "ORDER_AMT", className: "ORDER" }),
+        field({ id: 2, classId: 11, technicalName: "LINE_AMT", className: "ORDER_LINE" }),
+      ],
+    });
+  });
+
+  it("不选类 ⇒ 显示全部字段；选中某类 ⇒ 只显示该类；再点一次 ⇒ 恢复全部", async () => {
+    const user = userEvent.setup();
+    renderPage("PO");
+    await waitFor(() => expect(screen.getByText("ORDER_AMT")).toBeTruthy());
+    expect(screen.getByText("LINE_AMT")).toBeTruthy();
+
+    // 选中 ORDER_LINE ⇒ 只剩该类字段（表里有多处同名 ⇒ 取所属类表那一处）
+    const classCell = screen.getAllByText("ORDER_LINE")[0];
+    await user.click(classCell);
+    await waitFor(() => expect(screen.queryByText("ORDER_AMT")).toBeNull());
+    expect(screen.getByText("LINE_AMT")).toBeTruthy();
+
+    // 再点一次 ⇒ 恢复全部
+    await user.click(screen.getAllByText("ORDER_LINE")[0]);
+    await waitFor(() => expect(screen.getByText("ORDER_AMT")).toBeTruthy());
+    expect(screen.getByText("LINE_AMT")).toBeTruthy();
+  });
+});
+
+// ── 业务能力：指标详情 / 新增指标；数据与知识：类名 + 分页 ────────────────
+describe("业务能力与数据与知识", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    api.getObjectWorkbench.mockResolvedValue(poWorkbench);
+    api.listAttachableKpis.mockResolvedValue([
+      {
+        id: 31,
+        kpiCode: "KPI_PURCHASE_AMT",
+        kpiName: "PURCHASE_AMT",
+        businessDefinition: "按供应商统计采购金额",
+        unit: "元",
+        grain: "供应商+月",
+        datasourceId: 1,
+        status: "DRAFT",
+        owner: null,
+        attached: false,
+      },
+    ]);
+    api.attachWorkbenchKpis.mockResolvedValue([31]);
+    api.detachWorkbenchKpi.mockResolvedValue(undefined);
+  });
+
+  const gotoCapability = async () => {
+    const user = userEvent.setup();
+    renderPage("PO");
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "业务能力" })).toBeTruthy(),
+    );
+    await user.click(screen.getByRole("button", { name: "业务能力" }));
+    return user;
+  };
+
+  it("点指标名打开指标详情", async () => {
+    const { getKpi } = await import("../../api/kpiCatalog");
+    vi.mocked(getKpi).mockResolvedValue({
+      id: 31,
+      kpiCode: "KPI_PURCHASE_AMT",
+      kpiName: "PURCHASE_AMT",
+      businessDefinition: "按供应商统计采购金额",
+      formula: "SUM(AMT)",
+      numerator: "准时交付数",
+      denominator: "应交数",
+      grain: "供应商+月",
+      unit: "元",
+      dataSource: "采购订单",
+      datasourceId: 1,
+      owner: "采购部",
+      version: "v1",
+      status: "DRAFT",
+      updatedTime: "2026-12-16T00:00:00Z",
+    } as unknown as KpiCatalog);
+    await gotoCapability();
+    await waitFor(() => expect(screen.getByText("PURCHASE_AMT")).toBeTruthy());
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: /查看业务指标 PURCHASE_AMT 的详情/ }));
+    // 详情抽屉拉取指标详情并展示公式
+    await waitFor(() => expect(getKpi).toHaveBeenCalledWith(31));
+    // KPI 目录的完整字段（业务定义 / 分子 / 分母 / 粒度…）
+    expect(await screen.findByText("SUM(AMT)")).toBeTruthy();
+    expect((await screen.findAllByText("按供应商统计采购金额")).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("准时交付数")).length).toBeGreaterThan(0);
+  });
+
+  it("业务能力区提供「新增指标」入口（不再是「管理指标」）", async () => {
+    await gotoCapability();
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: /新建业务指标/ }),
+      ).toBeTruthy(),
+    );
+    expect(screen.queryByRole("button", { name: /管理指标/ })).toBeNull();
+  });
+
+  it("数据与知识的源类/目标类显示类名而不是 id", async () => {
+    const user = userEvent.setup();
+    api.getObjectWorkbench.mockResolvedValue({
+      ...poWorkbench,
+      relations: [
+        {
+          id: 1,
+          sourceClassId: 10,
+          sourceClassName: "PurchaseOrder",
+          targetClassId: 11,
+          targetClassName: "OrderLine",
+          relationType: "CONTAINS",
+          hasExecutableJoin: true,
+          description: null,
+        },
+      ],
+    });
+    renderPage("PO");
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "数据与知识" })).toBeTruthy(),
+    );
+    await user.click(screen.getByRole("button", { name: "数据与知识" }));
+    await waitFor(() =>
+      expect(screen.getAllByText("PurchaseOrder").length).toBeGreaterThan(0),
+    );
+    // 两侧都显示**服务端解析的类名**，不显示裸 id
+    expect(screen.getAllByText("OrderLine").length).toBeGreaterThan(0);
+    expect(screen.queryByText("10")).toBeNull();
+    expect(screen.queryByText("11")).toBeNull();
   });
 });

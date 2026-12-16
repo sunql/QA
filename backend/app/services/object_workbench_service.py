@@ -18,7 +18,7 @@ from __future__ import annotations
 import hashlib
 import json
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -27,6 +27,8 @@ from app.domain.exceptions import ConflictError, NotFoundError, ValidationError
 from app.domain.models import (
     BusinessObject,
     BusinessObjectDomain,
+    BusinessObjectKpi,
+    KpiCatalog,
     OntologyClass,
     OntologyJoin,
     OntologyMetric,
@@ -41,16 +43,19 @@ from app.schemas.object_workbench import (
     ObjectFieldUpdate,
     ObjectFieldUpdateResult,
     ObjectModelingCheck,
+    ObjectWorkbenchKpi,
+    ObjectWorkbenchKpiOption,
     ObjectWorkbenchCapabilities,
     ObjectWorkbenchClass,
     ObjectWorkbenchField,
     ObjectWorkbenchJoin,
-    ObjectWorkbenchMetric,
     ObjectWorkbenchRead,
     ObjectWorkbenchRelation,
     ObjectWorkbenchSibling,
 )
 from app.services.messages_zh import (
+    MSG_OBJECT_WORKBENCH_KPI_NOT_FOUND,
+    MSG_OBJECT_WORKBENCH_KPI_NOT_LINKED,
     MSG_BUSINESS_OBJECT_NOT_FOUND,
     MSG_ONTOLOGY_PROPERTY_NOT_FOUND,
 )
@@ -88,6 +93,8 @@ class _ObjectGraph:
     scopes: dict[str, frozenset[int]]
     #: 类 id → 作用域覆盖它的对象 code 集合（共享判定）。
     owners: dict[int, frozenset[str]]
+    #: 对象 code → **显式挂载**的指标 id 集合（business_object_metric）。
+    attachedMetrics: dict[str, frozenset[int]] = field(default_factory=dict)
 
 
 def _fieldRevision(prop: OntologyProperty) -> str:
@@ -124,6 +131,19 @@ def _objectRevision(headerClassId: int | None, fieldRevisions: list[str]) -> str
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:32]
 
 
+def classNameOf(graph: "_ObjectGraph", classId: int | None) -> str | None:
+    """类 id → 类名（读模型带名，前端不必自查）。
+
+    ⚠️ 关系的**另一侧常在对象作用域之外** ⇒ 只用「作用域内的类」去查会得到空
+    （2026-12-15 本地反馈：源类/目标类一边有值一边显示「-」）。
+    这里用**全量活跃类表**解析。
+    """
+    if classId is None:
+        return None
+    cls = graph.classes.get(classId)
+    return cls.class_name if cls is not None else None
+
+
 class ObjectWorkbenchService:
     """对象工作台读模型 + 字段写入（乐观并发）。"""
 
@@ -151,7 +171,7 @@ class ObjectWorkbenchService:
         headerClass = graph.classes.get(obj.header_class_id) if obj.header_class_id else None
         classes = self._buildClasses(graph, scope, headerClass)
         fields = self._buildFields(graph, scope, canMaintain=canMaintain)
-        metrics = self._buildMetrics(graph, scope)
+        metrics = await self._buildKpis(session, code)
         joins = self._buildJoins(graph, scope)
         relations = self._buildRelations(graph, scope, joins)
         capabilities = await self._buildCapabilities(
@@ -172,12 +192,145 @@ class ObjectWorkbenchService:
             updated_time=obj.updated_time,
             classes=classes,
             fields=fields,
-            metrics=metrics,
+            kpis=metrics,
             joins=joins,
             relations=relations,
             siblings=self._buildSiblings(graph, code, scope),
             capabilities=capabilities,
         )
+
+    # ------------------------------------------------------------------
+    # 业务能力：指标挂载（ONT-02）
+    # ------------------------------------------------------------------
+
+    async def listKpiOptions(
+        self,
+        session: AsyncSession,
+        code: str,
+    ) -> list[ObjectWorkbenchKpiOption]:
+        """可关联的**业务指标**清单（KPI 目录口径 + 是否已关联到本对象）。
+
+        SSOT = ``kpi_catalog``（业务定义 / 分子分母 / 粒度 / 数据来源…）；
+        ``ontology_metric`` 只是本体侧镜像 ⇒ **不作为业务能力的数据源**。
+        """
+        obj = await session.get(BusinessObject, code)
+        if obj is None:
+            raise NotFoundError(MSG_BUSINESS_OBJECT_NOT_FOUND.format(code=code))
+        kpis = tuple(
+            (
+                await session.execute(
+                    select(KpiCatalog).order_by(KpiCatalog.id)
+                )
+            ).scalars().all()
+        )
+        attached = set(
+            (
+                await session.execute(
+                    select(BusinessObjectKpi.kpi_id).where(
+                        BusinessObjectKpi.bo_code == code
+                    )
+                )
+            ).scalars().all()
+        )
+        return [
+            ObjectWorkbenchKpiOption(
+                id=kpi.id,
+                kpi_code=kpi.kpi_code,
+                kpi_name=kpi.kpi_name,
+                business_definition=kpi.business_definition,
+                unit=kpi.unit,
+                grain=kpi.grain,
+                datasource_id=kpi.datasource_id,
+                status=kpi.status,
+                owner=kpi.owner,
+                attached=kpi.id in attached,
+            )
+            for kpi in kpis
+        ]
+
+    async def attachKpis(
+        self,
+        session: AsyncSession,
+        *,
+        code: str,
+        kpiIds: list[int],
+        actor: str | None,
+    ) -> list[int]:
+        """把**业务指标（KPI 目录）**关联到业务对象（幂等：已关联的跳过）。
+
+        指标必须存在 ⇒ 否则 404（不静默建幽灵关联）。
+        """
+        obj = await session.get(BusinessObject, code)
+        if obj is None:
+            raise NotFoundError(MSG_BUSINESS_OBJECT_NOT_FOUND.format(code=code))
+        wanted = sorted({int(kpiId) for kpiId in kpiIds})
+        if not wanted:
+            return []
+        existing = set(
+            (
+                await session.execute(
+                    select(KpiCatalog.id).where(KpiCatalog.id.in_(wanted))
+                )
+            ).scalars().all()
+        )
+        missing = [kpiId for kpiId in wanted if kpiId not in existing]
+        if missing:
+            raise NotFoundError(
+                MSG_OBJECT_WORKBENCH_KPI_NOT_FOUND.format(
+                    ids="、".join(str(i) for i in missing)
+                )
+            )
+        already = set(
+            (
+                await session.execute(
+                    select(BusinessObjectKpi.kpi_id).where(
+                        BusinessObjectKpi.bo_code == code
+                    )
+                )
+            ).scalars().all()
+        )
+        added: list[int] = []
+        for kpiId in wanted:
+            if kpiId in already:
+                continue
+            session.add(
+                BusinessObjectKpi(
+                    bo_code=code,
+                    kpi_id=kpiId,
+                    created_by=actor,
+                )
+            )
+            added.append(kpiId)
+        if added:
+            await session.commit()
+        return added
+
+    async def detachKpi(
+        self,
+        session: AsyncSession,
+        *,
+        code: str,
+        kpiId: int,
+    ) -> bool:
+        """取消关联（未关联 ⇒ 404）。"""
+        obj = await session.get(BusinessObject, code)
+        if obj is None:
+            raise NotFoundError(MSG_BUSINESS_OBJECT_NOT_FOUND.format(code=code))
+        link = (
+            await session.execute(
+                select(BusinessObjectKpi).where(
+                    BusinessObjectKpi.bo_code == code,
+                    BusinessObjectKpi.kpi_id == kpiId,
+                )
+            )
+        ).scalar_one_or_none()
+        if link is None:
+            raise NotFoundError(
+                MSG_OBJECT_WORKBENCH_KPI_NOT_LINKED.format(code=code, kpiId=kpiId)
+            )
+        await session.delete(link)
+        await session.commit()
+        return True
 
     async def checkModelingDuplicates(
         self,
@@ -358,6 +511,22 @@ class ObjectWorkbenchService:
         attachedDomains: dict[str, list[str]] = defaultdict(list)
         for boCode, domainId in domainRows:
             attachedDomains[boCode].append(domainId)
+        metricLinks = tuple(
+            (
+                await session.execute(
+                    select(
+                        BusinessObjectKpi.bo_code,
+                        BusinessObjectKpi.kpi_id,
+                    ).order_by(
+                        BusinessObjectKpi.bo_code,
+                        BusinessObjectKpi.kpi_id,
+                    )
+                )
+            ).all()
+        )
+        attachedMetrics: dict[str, set[int]] = defaultdict(set)
+        for boCode, kpiId in metricLinks:
+            attachedMetrics[boCode].add(kpiId)
         scopes = self._computeScopes(objects, joins, relations, properties)
         owners = self._computeOwners(scopes)
         return _ObjectGraph(
@@ -371,6 +540,7 @@ class ObjectWorkbenchService:
             attachedDomains=dict(attachedDomains),
             scopes=scopes,
             owners=owners,
+            attachedMetrics={code: frozenset(ids) for code, ids in attachedMetrics.items()},
         )
 
     @staticmethod
@@ -501,33 +671,45 @@ class ObjectWorkbenchService:
             impact_object_codes=owners if len(owners) > 1 else [],
         )
 
-    @staticmethod
-    def _buildMetrics(
-        graph: _ObjectGraph, scope: frozenset[int]
-    ) -> list[ObjectWorkbenchMetric]:
-        sourceClasses: dict[int, set[int]] = defaultdict(set)
-        for link in graph.metricSources:
-            sourceClasses[link.metric_id].add(link.class_id)
-        result: list[ObjectWorkbenchMetric] = []
-        for metric in graph.metrics:
-            inScope = metric.target_class_id in scope
-            if not inScope and sourceClasses.get(metric.id, set()) & scope:
-                inScope = True
-            if not inScope:
-                continue
-            result.append(
-                ObjectWorkbenchMetric(
-                    id=metric.id,
-                    metric_name=metric.metric_name,
-                    metric_alias=metric.metric_alias,
-                    formula=metric.formula,
-                    agg_function=metric.agg_function,
-                    target_class_id=metric.target_class_id,
-                    status=metric.status,
-                    owner=metric.owner,
+    async def _buildKpis(
+        self,
+        session: AsyncSession,
+        code: str,
+    ) -> list[ObjectWorkbenchKpi]:
+        """对象关联的**业务指标**（KPI 目录口径）。
+
+        SSOT = ``kpi_catalog``；``ontology_metric`` 只是本体侧镜像 ⇒ 不作数据源。
+        本期口径 = **显式关联**（``business_object_kpi``）——
+        「按本体作用域自动带出」那一套（ontology_metric 的 target_class / metric_source 推导）
+        尚未迁移到 KPI 目录（KPI 目录与本体类无直接字段对应）⇒ 登记为后置项。
+        """
+        rows = tuple(
+            (
+                await session.execute(
+                    select(BusinessObjectKpi, KpiCatalog)
+                    .join(KpiCatalog, KpiCatalog.id == BusinessObjectKpi.kpi_id)
+                    .where(BusinessObjectKpi.bo_code == code)
+                    .order_by(KpiCatalog.id)
                 )
+            ).all()
+        )
+        return [
+            ObjectWorkbenchKpi(
+                id=kpi.id,
+                kpi_code=kpi.kpi_code,
+                kpi_name=kpi.kpi_name,
+                business_definition=kpi.business_definition,
+                formula=kpi.formula,
+                numerator=kpi.numerator,
+                denominator=kpi.denominator,
+                grain=kpi.grain,
+                unit=kpi.unit,
+                data_source=kpi.data_source,
+                status=kpi.status,
+                owner=kpi.owner,
             )
-        return result
+            for _link, kpi in rows
+        ]
 
     @staticmethod
     def _buildJoins(
@@ -537,8 +719,10 @@ class ObjectWorkbenchService:
             ObjectWorkbenchJoin(
                 id=join.id,
                 source_class_id=join.source_class_id,
+                source_class_name=classNameOf(graph, join.source_class_id),
                 source_columns=list(join.source_columns or []),
                 target_class_id=join.target_class_id,
+                target_class_name=classNameOf(graph, join.target_class_id),
                 target_columns=list(join.target_columns or []),
                 join_type=join.join_type,
                 relation_type=join.relation_type,
@@ -570,7 +754,9 @@ class ObjectWorkbenchService:
                 ObjectWorkbenchRelation(
                     id=relation.id,
                     source_class_id=relation.source_class_id,
+                    source_class_name=classNameOf(graph, relation.source_class_id),
                     target_class_id=relation.target_class_id,
+                    target_class_name=classNameOf(graph, relation.target_class_id),
                     relation_type=str(relation.relation_type),
                     description=relation.description,
                     has_executable_join=pair in joinPairs or reverse in joinPairs,
@@ -585,17 +771,13 @@ class ObjectWorkbenchService:
         current = next((o for o in graph.objects if o.code == code), None)
         if current is None:
             return []
+        # ⚠️ **不含当前对象自己**：它在页头已展示，重复出现在导航里会被读成
+        # 「两个对象重合在一起」（2026-12-15 本地反馈）。
+        # ⚠️ relation 三态必须分清（此前同域对象也标 SELF ⇒ 与「当前对象」混淆）：
+        #   SAME_DOMAIN = 仅同主数据域；RELATED = 与当前对象共享作用域内的类。
         siblings: list[ObjectWorkbenchSibling] = []
         for obj in graph.objects:
             if obj.code == code:
-                siblings.append(
-                    ObjectWorkbenchSibling(
-                        code=obj.code,
-                        name=obj.name,
-                        header_class_id=obj.header_class_id,
-                        relation="SELF",
-                    )
-                )
                 continue
             sameDomain = obj.primary_domain_id == current.primary_domain_id
             sharesClass = bool(graph.scopes.get(obj.code, frozenset()) & scope)
@@ -606,7 +788,7 @@ class ObjectWorkbenchService:
                     code=obj.code,
                     name=obj.name,
                     header_class_id=obj.header_class_id,
-                    relation="RELATED" if sharesClass else "SELF",
+                    relation="RELATED" if sharesClass else "SAME_DOMAIN",
                 )
             )
         return siblings

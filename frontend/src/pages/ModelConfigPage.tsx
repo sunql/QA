@@ -8,6 +8,8 @@ import {
   InputNumber,
   Select,
   Checkbox,
+  Row,
+  Col,
   Space,
   Tag,
   Popconfirm,
@@ -25,9 +27,10 @@ import type {
   ModelConfig,
   ModelConfigCreate,
   ModelConfigUpdate,
+  ModelCapability,
   ProviderType,
 } from "../types/modelConfig";
-import { PROVIDER_OPTIONS } from "../types/modelConfig";
+import { CAPABILITY_OPTIONS, PROVIDER_OPTIONS } from "../types/modelConfig";
 import { useTranslation } from "../i18n";
 
 const { Title } = Typography;
@@ -44,6 +47,8 @@ interface FormValues {
   costThreshold: number;
   temperature?: number;
   disableThinking: boolean;
+  /** P1-07：能力类型（决定路由池；跨能力不得降级） */
+  capabilityType: ModelCapability;
 }
 
 const EMPTY_FORM: FormValues = {
@@ -58,6 +63,7 @@ const EMPTY_FORM: FormValues = {
   costThreshold: 1,
   temperature: undefined,
   disableThinking: false,
+  capabilityType: "chat",
 };
 
 export default function ModelConfigPage() {
@@ -106,6 +112,8 @@ export default function ModelConfigPage() {
       temperature: record.temperature,
       // 旧记录无该字段（迁移前）⇒ 视为不关闭，保持默认行为
       disableThinking: record.disableThinking ?? false,
+      // 旧记录无能力类型（迁移前）⇒ 按 chat 处理（与 DB 默认值一致）
+      capabilityType: record.capabilityType ?? "chat",
     });
     setModalOpen(true);
   };
@@ -141,6 +149,7 @@ export default function ModelConfigPage() {
           weight: values.weight,
           costThreshold: values.costThreshold,
           disableThinking: values.disableThinking,
+          capabilityType: values.capabilityType,
         };
         await createModel(payload);
         void message.success(t("toast.created"));
@@ -181,6 +190,11 @@ export default function ModelConfigPage() {
     label: t(o.labelKey),
   }));
 
+  const capabilityOptions = CAPABILITY_OPTIONS.map((o) => ({
+    value: o.value,
+    label: t(o.labelKey),
+  }));
+
   const columns = [
     { title: t("forms.modelConfig.columns.id"), dataIndex: "id", width: 60 },
     { title: t("forms.modelConfig.columns.modelName"), dataIndex: "modelName" },
@@ -190,6 +204,13 @@ export default function ModelConfigPage() {
       width: 180,
       render: (p: ProviderType) =>
         providerOptions.find((o) => o.value === p)?.label ?? p,
+    },
+    {
+      title: t("forms.modelConfig.columns.capabilityType"),
+      dataIndex: "capabilityType",
+      width: 110,
+      render: (v: ModelCapability | undefined) =>
+        v ? <Tag color={v === "chat" ? "blue" : "green"}>{v}</Tag> : "—",
     },
     { title: t("forms.modelConfig.columns.apiEndpoint"), dataIndex: "apiEndpoint", ellipsis: true },
     {
@@ -277,6 +298,7 @@ export default function ModelConfigPage() {
         onCancel={handleCancel}
         width={560}
         destroyOnHidden
+        styles={{ body: { maxHeight: "70vh", overflowY: "auto" } }}
       >
         <Form form={form} layout="vertical" initialValues={EMPTY_FORM}>
           <Form.Item
@@ -294,6 +316,14 @@ export default function ModelConfigPage() {
             <Select options={providerOptions} />
           </Form.Item>
           <Form.Item
+            name="capabilityType"
+            label={t("forms.modelConfig.labels.capabilityType")}
+            extra={t("forms.modelConfig.hints.capabilityType")}
+            rules={[{ required: true, message: t("forms.required") }]}
+          >
+            <Select options={capabilityOptions} />
+          </Form.Item>
+          <Form.Item
             name="apiEndpoint"
             label={t("forms.modelConfig.labels.apiEndpoint")}
             rules={[{ required: true, message: t("forms.required") }]}
@@ -307,35 +337,50 @@ export default function ModelConfigPage() {
           >
             <Input.Password placeholder={t("forms.modelConfig.placeholders.apiKey")} autoComplete="new-password" />
           </Form.Item>
-          <Space style={{ display: "flex" }} size="middle">
-            <Form.Item name="costPer1KInput" label={t("forms.modelConfig.labels.costPer1KInput")}>
-              <InputNumber min={0} step={0.0001} style={{ width: 140 }} />
-            </Form.Item>
-            <Form.Item name="costPer1KOutput" label={t("forms.modelConfig.labels.costPer1KOutput")}>
-              <InputNumber min={0} step={0.0001} style={{ width: 140 }} />
-            </Form.Item>
-          </Space>
-          <Space style={{ display: "flex" }} size="middle">
-            <Form.Item name="maxInputTokens" label={t("forms.modelConfig.labels.maxInputTokens")}>
-              <InputNumber min={1} step={512} style={{ width: 140 }} />
-            </Form.Item>
-            <Form.Item name="weight" label={t("forms.modelConfig.labels.weight")}>
-              <InputNumber min={0} step={1} style={{ width: 140 }} />
-            </Form.Item>
-            <Form.Item name="costThreshold" label={t("forms.modelConfig.labels.costThreshold")}>
-              <InputNumber min={0} step={0.1} style={{ width: 140 }} />
-            </Form.Item>
-            <Form.Item
-              name="disableThinking"
-              valuePropName="checked"
-              label={t("forms.modelConfig.labels.disableThinking")}
-            >
-              <Checkbox />
-            </Form.Item>
-            <Form.Item name="temperature" label={t("forms.modelConfig.labels.temperature")}>
-              <InputNumber min={0} max={2} step={0.1} style={{ width: 140 }} />
-            </Form.Item>
-          </Space>
+          {/* 数字参数走**栅格**（Row/Col）而不是 Space flex：
+              Space 里并排 4 个 140px 输入 + 长文案复选框会超出弹窗宽度
+              ⇒ Temperature 溢出窗口、复选框文案被压成竖排。栅格按比例换行。 */}
+          <Row gutter={12}>
+            <Col span={12}>
+              <Form.Item name="costPer1KInput" label={t("forms.modelConfig.labels.costPer1KInput")}>
+                <InputNumber min={0} step={0.0001} style={{ width: "100%" }} />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item name="costPer1KOutput" label={t("forms.modelConfig.labels.costPer1KOutput")}>
+                <InputNumber min={0} step={0.0001} style={{ width: "100%" }} />
+              </Form.Item>
+            </Col>
+          </Row>
+          <Row gutter={12}>
+            <Col span={12}>
+              <Form.Item name="maxInputTokens" label={t("forms.modelConfig.labels.maxInputTokens")}>
+                <InputNumber min={1} step={512} style={{ width: "100%" }} />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item name="weight" label={t("forms.modelConfig.labels.weight")}>
+                <InputNumber min={0} step={1} style={{ width: "100%" }} />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item name="costThreshold" label={t("forms.modelConfig.labels.costThreshold")}>
+                <InputNumber min={0} step={0.1} style={{ width: "100%" }} />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item name="temperature" label={t("forms.modelConfig.labels.temperature")}>
+                <InputNumber min={0} max={2} step={0.1} style={{ width: "100%" }} />
+              </Form.Item>
+            </Col>
+          </Row>
+          {/* 复选框**独占一行**：文案是 checkbox 自身文本（不是 Form.Item 的 label）
+              ⇒ 宽度不足时也不会逐字竖排。 */}
+          <Form.Item name="disableThinking" valuePropName="checked" noStyle>
+            <Checkbox style={{ whiteSpace: "normal" }}>
+              {t("forms.modelConfig.labels.disableThinking")}
+            </Checkbox>
+          </Form.Item>
         </Form>
       </Modal>
     </div>

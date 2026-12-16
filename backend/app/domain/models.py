@@ -713,6 +713,35 @@ class BusinessObjectDomain(Base):
         return f"<BusinessObjectDomain bo={self.bo_code} domain={self.domain_id}>"
 
 
+class BusinessObjectKpi(Base, TimestampMixin):
+    """业务对象 ↔ **业务指标（KPI 目录）** 显式关联（ONT-02 业务能力区）。
+
+    口径 SSOT = ``kpi_catalog``（业务定义 / 分子分母 / 粒度 / 数据来源…），
+    ``ontology_metric`` 只是本体侧镜像 ⇒ 本表指向 **KPI 目录**。
+    纯关联表，不改 KPI 目录口径。
+    """
+
+    __tablename__ = "business_object_kpi"
+
+    __table_args__ = (
+        # 反查（按业务指标找关联了哪些对象）—— 与迁移 0215 的索引同名
+        Index("ix_business_object_kpi_kpi", "kpi_id"),
+    )
+
+    bo_code: Mapped[str] = mapped_column(
+        ForeignKey("business_object.code", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    kpi_id: Mapped[int] = mapped_column(
+        ForeignKey("kpi_catalog.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    created_by: Mapped[str | None] = mapped_column(String(50), nullable=True)
+
+    def __repr__(self) -> str:
+        return f"<BusinessObjectKpi bo={self.bo_code} kpi={self.kpi_id}>"
+
+
 class FeatureDefinition(Base, TimestampMixin):
     """AI 特征定义（Phase 4.3）。
 

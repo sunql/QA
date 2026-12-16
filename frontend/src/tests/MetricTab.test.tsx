@@ -150,9 +150,14 @@ describe("MetricTab — 渲染 + 加载", () => {
     renderTab();
     await screen.findByText("订单金额");
     // 三列表头渲染的是词典译文；key 拼错会显示裸 key 而不会红。
-    expect(screen.getByText("指标类型")).toBeInTheDocument();
-    expect(screen.getByText("聚合阶")).toBeInTheDocument();
-    expect(screen.getByText("执行来源")).toBeInTheDocument();
+    //
+    // ⚠️ 用 getAllByText：表格开了横向滚动（`scroll={{x:"max-content"}}`，
+    // 窄容器里避免中文逐字竖排），而 rc-table 为测量列宽会额外渲染一行
+    // `aria-hidden` 的 measure row —— 其中**重复**了一遍列头文案。
+    // 断言「文案存在」用 getByText 会被这份重复卡成 multiple-elements 报错。
+    expect(screen.getAllByText("指标类型").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("聚合阶").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("执行来源").length).toBeGreaterThan(0);
   });
 });
 

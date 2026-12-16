@@ -26,10 +26,15 @@ import {
 import { useTranslation } from "../../i18n";
 import { checkObjectModeling } from "../../api/objectWorkbench";
 import { createBusinessObject } from "../../api/businessObject";
-import { createClass, createProperty, listClasses } from "../../api/ontology";
+import {
+  createClass,
+  createProperty,
+  listClasses,
+  listPropertiesByClass,
+} from "../../api/ontology";
 import { listDataDomains } from "../../api/dataDomain";
 import type { DataDomain } from "../../types/dataDomain";
-import type { OntologyClass } from "../../types/ontology";
+import type { OntologyClass, OntologyProperty } from "../../types/ontology";
 import type { ObjectModelingCheck } from "../../types/objectWorkbench";
 
 /** 向导暂存的一条字段定义。 */
@@ -89,14 +94,39 @@ export default function ObjectModelingWizard({
     void listClasses().then(setClasses).catch(() => setClasses([]));
   }, [open]);
 
+  // 类选项：**类名（别名）+ 数据表**都显示出来 —— 此前只有 `类名（别名）`，
+  // 下拉框又窄 ⇒ 类名看不全（选中后才看全，2026-12-15 本地反馈）。
   const classOptions = useMemo(
     () =>
       classes.map((cls) => ({
         value: cls.id,
         label: cls.classAlias ? `${cls.className}（${cls.classAlias}）` : cls.className,
+        // 下拉里的补充信息（数据表）用次要样式单独一行
+        title: cls.sourceTable ?? undefined,
       })),
     [classes],
   );
+
+  /** 已选本体类的**已有字段**（绑定已有类时先展示，再让用户补新的）。 */
+  const [existingClassFields, setExistingClassFields] = useState<OntologyProperty[]>([]);
+
+  useEffect(() => {
+    if (bindMode !== "existing" || selectedClassId == null) {
+      setExistingClassFields([]);
+      return;
+    }
+    let cancelled = false;
+    void listPropertiesByClass(selectedClassId)
+      .then((rows) => {
+        if (!cancelled) setExistingClassFields(rows);
+      })
+      .catch(() => {
+        if (!cancelled) setExistingClassFields([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [bindMode, selectedClassId]);
 
   /** 查重：有重名 ⇒ 停在第 1 步并展示提醒（可一键采用建议代码）；无重名 ⇒ 进入下一步。 */
   const runDuplicateCheck = useCallback(async (): Promise<boolean> => {
@@ -138,6 +168,10 @@ export default function ObjectModelingWizard({
       problems.push(t("objectWorkbench.wizard.issueBind"));
     }
     if (fields.length === 0) problems.push(t("objectWorkbench.wizard.issueFields"));
+    // ⚠️ 字段名非空：留空会被后端 min_length=1 拒（422），前端先拦并说清
+    if (fields.some((field) => !field.propertyName.trim())) {
+      problems.push(t("objectWorkbench.wizard.issueFieldName"));
+    }
     const names = fields.map((f) => f.propertyName.trim()).filter(Boolean);
     if (new Set(names).size !== names.length) {
       problems.push(t("objectWorkbench.wizard.issueDuplicateField"));
@@ -339,6 +373,20 @@ export default function ObjectModelingWizard({
               options={classOptions}
               placeholder={t("objectWorkbench.wizard.bindPlaceholder")}
               aria-label={t("objectWorkbench.wizard.bindPlaceholder")}
+              // 下拉与选中值都要能看全类名（此前窄框 + 省略 ⇒ 看不全）
+              style={{ width: "100%", minWidth: 320 }}
+              popupMatchSelectWidth={false}
+              optionRender={(option) => {
+                const meta = classOptions.find((item) => item.value === option.value);
+                return (
+                  <div style={{ display: "flex", flexDirection: "column" }}>
+                    <span>{option.label}</span>
+                    {meta?.title ? (
+                      <span style={{ fontSize: 12, opacity: 0.65 }}>{meta.title}</span>
+                    ) : null}
+                  </div>
+                );
+              }}
             />
           )}
         </Space>
@@ -347,6 +395,39 @@ export default function ObjectModelingWizard({
     if (step === 3) {
       return (
         <Space direction="vertical" style={{ width: "100%" }} size={8}>
+          {/* 绑定已有本体类 ⇒ 先把它**已有字段**列出来（只读），
+              再在下方手工逐个补新字段（2026-12-15 本地反馈）。 */}
+          {existingClassFields.length > 0 ? (
+            <div>
+              <div style={{ fontSize: 12, opacity: 0.7, marginBottom: 4 }}>
+                {t("objectWorkbench.wizard.existingFields")}
+              </div>
+              <Table
+                size="small"
+                rowKey={(row: { id: number }) => String(row.id)}
+                pagination={false}
+                dataSource={existingClassFields}
+                columns={[
+                  {
+                    title: t("objectWorkbench.wizard.fieldName"),
+                    dataIndex: "propertyName",
+                  },
+                  {
+                    title: t("objectWorkbench.wizard.fieldAlias"),
+                    dataIndex: "propertyAlias",
+                  },
+                  {
+                    title: t("objectWorkbench.wizard.fieldType"),
+                    dataIndex: "dataType",
+                  },
+                  {
+                    title: t("objectWorkbench.wizard.fieldSource"),
+                    dataIndex: "sourceColumn",
+                  },
+                ]}
+              />
+            </div>
+          ) : null}
           <Button
             onClick={() =>
               setFields((current) => [

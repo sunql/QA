@@ -16,6 +16,7 @@ import {
   App,
   Button,
   Descriptions,
+  Drawer,
   Empty,
   Space,
   Table,
@@ -24,16 +25,28 @@ import {
 } from "antd";
 import { useTranslation } from "../../i18n";
 import { listClasses } from "../../api/ontology";
-import { updateObjectWorkbenchField } from "../../api/objectWorkbench";
+import { useTablePagination } from "../../utils/useTablePagination";
+import {
+  attachWorkbenchKpis,
+  detachWorkbenchKpi,
+  listAttachableKpis,
+  updateObjectWorkbenchField,
+} from "../../api/objectWorkbench";
 import { WorkbenchConflictError } from "../../api/objectWorkbench";
 import type { OntologyClass } from "../../types/ontology";
-import type { WorkbenchField } from "../../types/objectWorkbench";
+import type {
+  WorkbenchField,
+  WorkbenchKpiOption,
+} from "../../types/objectWorkbench";
 import ClassTab from "../../components/ontology/ClassTab";
 import PropertyTab from "../../components/ontology/PropertyTab";
-import MetricTab from "../../components/ontology/MetricTab";
 import JoinTab from "../../components/ontology/JoinTab";
 import SemanticRelationTab from "../../components/ontology/SemanticRelationTab";
-import ObjectFieldSidebar from "./ObjectFieldSidebar";
+import {
+  ObjectKpiCreateDrawer,
+  ObjectKpiDetailDrawer,
+} from "./ObjectKpiDrawer";
+import ObjectFieldTable from "./ObjectFieldTable";
 import ObjectFieldDrawer, {
   type FieldConflict,
   type FieldDraft,
@@ -52,10 +65,6 @@ const SECTION_KEYS = {
 const SECTIONS = Object.keys(SECTION_KEYS) as (keyof typeof SECTION_KEYS)[];
 type SectionKey = keyof typeof SECTION_KEYS;
 
-const ROLE_KEYS = {
-  HEADER: "objectWorkbench.role.HEADER",
-  RELATED: "objectWorkbench.role.RELATED",
-} as const;
 
 export interface ObjectWorkbenchPageProps {
   code: string;
@@ -72,12 +81,30 @@ export default function ObjectWorkbenchPage({
   const { message } = App.useApp();
   const { workbench, loading, error, reload } = useObjectWorkbench(code);
   const [section, setSection] = useState<SectionKey>("definition");
-  const [keyword, setKeyword] = useState("");
   const [selectedFieldId, setSelectedFieldId] = useState<number | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [conflict, setConflict] = useState<FieldConflict | null>(null);
   const [wizardOpen, setWizardOpen] = useState(false);
+  // 管理型本体页签（ClassTab / PropertyTab / JoinTab / SemanticRelationTab / MetricTab）
+  // **不放进内容区**：它们是宽表（8~10 列），嵌在窄内容列里会被压成逐字竖排、
+  // 还会横向溢出压住右侧字段侧栏（2026-12-15 本地反馈的截图）。⇒ 收进宽抽屉按需打开。
+  const [manageDrawer, setManageDrawer] = useState<
+    "class" | "property" | "relation" | null
+  >(null);
+  // ①「所属类」→「业务名」联动：选中的类 id（再点一次取消 ⇒ 回到全部）
+  const [selectedClassId, setSelectedClassId] = useState<number | null>(null);
+  // ② 字段搜索（原先在右侧栏，合并进字段表表头）
+  const [fieldKeyword, setFieldKeyword] = useState("");
+  // 业务能力：指标详情 / 新建指标（抽屉）
+  const [kpiDetailId, setKpiDetailId] = useState<number | null>(null);
+  const [kpiCreateOpen, setKpiCreateOpen] = useState(false);
+  // 业务能力：可挂载指标清单（已有指标 ⇒ 显式关联到本对象）
+  const [kpiOptions, setKpiOptions] = useState<WorkbenchKpiOption[]>([]);
+  const [kpiBusy, setMetricBusy] = useState(false);
+  // 业务能力（指标清单）与 数据与知识（关系清单）各自分页 —— 仓库统一分页模板
+  const { pagination: metricPagination } = useTablePagination();
+  const { pagination: relationPagination } = useTablePagination();
   const [ontologyClasses, setOntologyClasses] = useState<OntologyClass[]>([]);
   // 抽屉关闭后焦点回到触发元素。
   const triggerRef = useRef<HTMLElement | null>(null);
@@ -98,6 +125,18 @@ export default function ObjectWorkbenchPage({
   const selectedField = useMemo(
     () => workbench?.fields.find((item) => item.id === selectedFieldId) ?? null,
     [workbench, selectedFieldId],
+  );
+
+  // ⚠️ workbench 在加载中为 null ⇒ 这两个 memo 必须在 null 早退**之前**声明
+  //（hooks 顺序固定），故用可选链 + 空数组兜底。
+  const siblingList = workbench?.siblings ?? [];
+  const sameDomainSiblings = useMemo(
+    () => siblingList.filter((item) => item.relation !== "RELATED"),
+    [siblingList],
+  );
+  const relatedSiblings = useMemo(
+    () => siblingList.filter((item) => item.relation === "RELATED"),
+    [siblingList],
   );
 
   const openDrawer = useCallback((field: WorkbenchField, trigger: HTMLElement | null) => {
@@ -159,6 +198,62 @@ export default function ObjectWorkbenchPage({
     [message, reload, selectedField, t, workbench],
   );
 
+  const loadKpiOptions = useCallback(async () => {
+    if (!workbench) return;
+    try {
+      setKpiOptions(await listAttachableKpis(workbench.code));
+    } catch {
+      setKpiOptions([]);
+    }
+  }, [workbench]);
+
+  useEffect(() => {
+    if (section === "capability") void loadKpiOptions();
+  }, [section, loadKpiOptions]);
+
+  const attachKpi = useCallback(
+    async (metricId: number) => {
+      if (!workbench) return;
+      setMetricBusy(true);
+      try {
+        await attachWorkbenchKpis(workbench.code, [metricId]);
+        await Promise.all([loadKpiOptions(), reload()]);
+        void message.success(t("objectWorkbench.kpi.attached"));
+      } catch {
+        // 错误已由拦截器提示
+      } finally {
+        setMetricBusy(false);
+      }
+    },
+    [workbench, loadKpiOptions, reload, message],
+  );
+
+  const detachKpi = useCallback(
+    async (metricId: number) => {
+      if (!workbench) return;
+      setMetricBusy(true);
+      try {
+        await detachWorkbenchKpi(workbench.code, metricId);
+        await Promise.all([loadKpiOptions(), reload()]);
+        void message.success(t("objectWorkbench.kpi.detached"));
+      } catch {
+        // 错误已由拦截器提示
+      } finally {
+        setMetricBusy(false);
+      }
+    },
+    [workbench, loadKpiOptions, reload, message],
+  );
+
+  /** 字段过滤：按选中类 + 关键词（右侧栏的搜索合并到这里）。 */
+
+  /** 类 id → 类名（关系表/关联类展示用，面向业务读者不暴露 id）。 */
+  const classNameOf = useCallback(
+    (classId: number): string | null =>
+      workbench?.classes.find((item) => item.id === classId)?.className ?? null,
+    [workbench?.classes],
+  );
+
   if (error) {
     return (
       <div style={{ padding: 24 }}>
@@ -175,7 +270,6 @@ export default function ObjectWorkbenchPage({
       </div>
     );
   }
-
   if (!workbench) {
     return (
       <div style={{ padding: 24 }}>
@@ -188,147 +282,49 @@ export default function ObjectWorkbenchPage({
   const sectionTitle = (key: SectionKey) => t(SECTION_KEYS[key]);
 
   const renderDefinition = () => (
-    <Space direction="vertical" style={{ width: "100%" }} size={12}>
-      <Table
-        size="small"
-        rowKey="id"
-        pagination={false}
-        dataSource={workbench.classes}
-        columns={[
-          {
-            title: t("objectWorkbench.field.className"),
-            dataIndex: "className",
-          },
-          {
-            title: t("objectWorkbench.field.role"),
-            dataIndex: "role",
-            render: (role: string) => (
-              <Tag color={role === "HEADER" ? "blue" : "default"}>
-                {t(ROLE_KEYS[role as keyof typeof ROLE_KEYS])}
-              </Tag>
-            ),
-          },
-          {
-            title: t("objectWorkbench.field.source"),
-            dataIndex: "sourceTable",
-            render: (value: string | null) => value ?? t("common.dash"),
-          },
-          {
-            title: t("objectWorkbench.field.owner"),
-            dataIndex: "objectOwner",
-            render: (value: string | null) => value ?? t("common.dash"),
-          },
-          {
-            title: t("objectWorkbench.field.shared"),
-            dataIndex: "shared",
-            render: (shared: boolean, row) =>
-              shared ? (
-                <Tooltip
-                  title={t("objectWorkbench.field.sharedHint")}
-                >
-                  <Tag color="orange">
-                    {t("objectWorkbench.field.sharedTag")}（
-                    {row.impactObjectCodes.join("、")}）
-                  </Tag>
-                </Tooltip>
-              ) : (
-                t("common.dash")
-              ),
-          },
-        ]}
-      />
-      <ClassTab
-        classes={scopedClasses}
-        refreshClasses={async () => {
-          setOntologyClasses(await listClasses());
-        }}
-        scopeClassIds={scopeClassIds}
-      />
-      <Table
-        size="small"
-        rowKey="id"
-        dataSource={workbench.fields}
-        columns={[
-          {
-            title: t("objectWorkbench.field.businessName"),
-            dataIndex: "businessName",
-            render: (value: string | null, row) => (
-              <button
-                type="button"
-                onClick={() => openDrawer(row, null)}
-                aria-label={t("objectWorkbench.field.openLabel", {
-                  name: row.businessName ?? row.technicalName,
-                })}
-                style={{
-                  background: "none",
-                  border: "none",
-                  padding: 0,
-                  color: "inherit",
-                  cursor: "pointer",
-                  textAlign: "left",
-                }}
-              >
-                {value ?? row.technicalName}
-              </button>
-            ),
-          },
-          {
-            title: t("objectWorkbench.field.technicalName"),
-            dataIndex: "technicalName",
-          },
-          {
-            title: t("objectWorkbench.field.className"),
-            dataIndex: "className",
-          },
-          {
-            title: t("objectWorkbench.field.unit"),
-            dataIndex: "unit",
-            render: (value: string | null) => value ?? t("common.dash"),
-          },
-          {
-            title: t("objectWorkbench.field.allowedValues"),
-            dataIndex: "allowedValues",
-            render: (value: string[] | null) =>
-              value && value.length > 0 ? value.join("、") : t("common.dash"),
-          },
-          {
-            title: t("objectWorkbench.field.source"),
-            dataIndex: "source",
-            render: (value: string | null) => value ?? t("common.dash"),
-          },
-          {
-            title: t("objectWorkbench.field.nullable"),
-            dataIndex: "isNullable",
-            render: (value: boolean) =>
-              value ? t("objectWorkbench.field.yes") : t("objectWorkbench.field.no"),
-          },
-        ]}
-      />
-    </Space>
+    <ObjectFieldTable
+      classes={workbench.classes}
+      fields={workbench.fields}
+      selectedClassId={selectedClassId}
+      onSelectClass={(classId) =>
+        setSelectedClassId((current) => (current === classId ? null : classId))
+      }
+      keyword={fieldKeyword}
+      onKeywordChange={setFieldKeyword}
+      onEditField={(field, trigger) => openDrawer(field, trigger)}
+      onManageClasses={() => setManageDrawer("class")}
+      classNameOf={classNameOf}
+    />
   );
 
   const renderData = () => (
     <Space direction="vertical" style={{ width: "100%" }} size={12}>
-      <PropertyTab
-        classes={scopedClasses}
-        refreshClasses={async () => {
-          setOntologyClasses(await listClasses());
-        }}
-        scopeClassIds={scopeClassIds}
-      />
-      <JoinTab classes={scopedClasses} scopeClassIds={scopeClassIds} />
-      <SemanticRelationTab
-        classes={scopedClasses}
-        scopeClassIds={scopeClassIds}
-      />
+      <Button onClick={() => setManageDrawer("property")}>
+        {t("objectWorkbench.manage.openProperty")}
+      </Button>
+      <Button onClick={() => setManageDrawer("relation")}>
+        {t("objectWorkbench.manage.openRelation")}
+      </Button>
       <Table
         size="small"
         rowKey="id"
-        pagination={false}
+        pagination={relationPagination}
+        scroll={{ x: "max-content" }}
         dataSource={workbench.relations}
         columns={[
-          { title: t("objectWorkbench.relation.source"), dataIndex: "sourceClassId" },
-          { title: t("objectWorkbench.relation.target"), dataIndex: "targetClassId" },
+          {
+            title: t("objectWorkbench.relation.source"),
+            dataIndex: "sourceClassName",
+            // 类名由**服务端**解析（另一侧常在对象作用域之外 ⇒ 前端自查查不到）
+            render: (value: string | null, row) =>
+              value ?? String(row.sourceClassId ?? t("common.dash")),
+          },
+          {
+            title: t("objectWorkbench.relation.target"),
+            dataIndex: "targetClassName",
+            render: (value: string | null, row) =>
+              value ?? String(row.targetClassId ?? t("common.dash")),
+          },
           { title: t("objectWorkbench.relation.type"), dataIndex: "relationType" },
           {
             title: t("objectWorkbench.relation.executable"),
@@ -347,8 +343,97 @@ export default function ObjectWorkbenchPage({
     </Space>
   );
 
+
   const renderCapability = () => (
-    <MetricTab classes={scopedClasses} scopeClassIds={scopeClassIds} />
+    <Space direction="vertical" style={{ width: "100%" }} size={12}>
+      <Space wrap>
+        {/* 「管理指标」→「新增指标」：业务能力区已列出全部可关联指标，
+            再放一个「管理全部指标」的入口只是重复看一遍（且常渲染为空）；
+            指标的编辑/删除仍回 /ontology 本体入口。 */}
+        <Button type="primary" onClick={() => setKpiCreateOpen(true)}>
+          {t("objectWorkbench.kpi.createTitle")}
+        </Button>
+        <Button onClick={() => void loadKpiOptions()} loading={kpiBusy}>
+          {t("objectWorkbench.kpi.refresh")}
+        </Button>
+      </Space>
+      <div style={{ fontSize: 12, opacity: 0.7 }}>
+        {t("objectWorkbench.kpi.hint")}
+      </div>
+      <Table
+        size="small"
+        rowKey="id"
+        pagination={metricPagination}
+        scroll={{ x: "max-content" }}
+        dataSource={kpiOptions}
+        columns={[
+          {
+            title: t("objectWorkbench.kpi.name"),
+            dataIndex: "kpiName",
+            render: (value: string, row: WorkbenchKpiOption) => (
+              <button
+                type="button"
+                onClick={() => setKpiDetailId(row.id)}
+                aria-label={t("objectWorkbench.kpi.detailLabel", {
+                  name: row.kpiName,
+                })}
+                style={{
+                  background: "none",
+                  border: "none",
+                  padding: 0,
+                  color: "inherit",
+                  cursor: "pointer",
+                  textAlign: "left",
+                }}
+              >
+                {value}
+                <span style={{ opacity: 0.65, marginInlineStart: 6 }}>
+                  {row.kpiCode}
+                </span>
+              </button>
+            ),
+          },
+          {
+            title: t("objectWorkbench.kpi.definition"),
+            dataIndex: "businessDefinition",
+            render: (value: string | null) => value ?? t("common.dash"),
+          },
+          {
+            title: t("objectWorkbench.kpi.attached"),
+            dataIndex: "attached",
+            render: (value: boolean) =>
+              value ? (
+                <Tag color="green">{t("objectWorkbench.kpi.yes")}</Tag>
+              ) : (
+                <Tag>{t("objectWorkbench.kpi.no")}</Tag>
+              ),
+          },
+          {
+            title: t("objectWorkbench.kpi.action"),
+            key: "action",
+            render: (_: unknown, row: WorkbenchKpiOption) =>
+              row.attached ? (
+                <Button
+                  size="small"
+                  danger
+                  disabled={kpiBusy}
+                  onClick={() => void detachKpi(row.id)}
+                >
+                  {t("objectWorkbench.kpi.detach")}
+                </Button>
+              ) : (
+                <Button
+                  size="small"
+                  disabled={kpiBusy}
+                  onClick={() => void attachKpi(row.id)}
+                >
+                  {t("objectWorkbench.kpi.attach")}
+                </Button>
+              ),
+          },
+        ]}
+      />
+    </Space>
   );
 
   const renderGovernance = () => (
@@ -449,6 +534,19 @@ export default function ObjectWorkbenchPage({
     </Space>
   );
 
+  const manageDrawerTitle = () => {
+    switch (manageDrawer) {
+      case "class":
+        return t("objectWorkbench.manage.openClass");
+      case "property":
+        return t("objectWorkbench.manage.openProperty");
+      case "relation":
+        return t("objectWorkbench.manage.openRelation");
+      default:
+        return "";
+    }
+  };
+
   const content = () => {
     if (section === "definition") return renderDefinition();
     if (section === "data") return renderData();
@@ -528,6 +626,8 @@ export default function ObjectWorkbenchPage({
               {sectionTitle(key)}
             </button>
           ))}
+          {/* 同域对象 / 相关对象**分区**展示（此前混在一个列表里 ⇒ 视觉上
+              「对象重合在一起」，且分不清哪个是同域、哪个是相关）。 */}
           <div
             style={{
               marginTop: 12,
@@ -536,9 +636,9 @@ export default function ObjectWorkbenchPage({
               paddingLeft: 10,
             }}
           >
-            {t("objectWorkbench.nav.siblings")}
+            {t("objectWorkbench.nav.sameDomain")}
           </div>
-          {workbench.siblings.map((sibling) => (
+          {sameDomainSiblings.map((sibling) => (
             <button
               key={sibling.code}
               type="button"
@@ -554,28 +654,45 @@ export default function ObjectWorkbenchPage({
               }}
             >
               {sibling.name}
-              {sibling.relation === "RELATED" ? (
-                <Tag style={{ marginInlineStart: 4 }}>
-                  {t("objectWorkbench.nav.related")}
-                </Tag>
-              ) : null}
+            </button>
+          ))}
+          <div
+            style={{
+              marginTop: 12,
+              fontSize: 12,
+              opacity: 0.7,
+              paddingLeft: 10,
+            }}
+          >
+            {t("objectWorkbench.nav.related")}
+          </div>
+          {relatedSiblings.map((sibling) => (
+            <button
+              key={sibling.code}
+              type="button"
+              onClick={() => onNavigate?.(sibling.code)}
+              style={{
+                textAlign: "left",
+                padding: "4px 10px",
+                cursor: onNavigate ? "pointer" : "default",
+                background: "none",
+                border: "none",
+                color: "inherit",
+                textDecoration: "underline",
+              }}
+            >
+              {sibling.name}
+              <Tag style={{ marginInlineStart: 4 }}>
+                {t("objectWorkbench.nav.related")}
+              </Tag>
             </button>
           ))}
         </nav>
 
-        <div style={{ flex: "1 1 auto", minWidth: 0 }}>
+        <div style={{ flex: "1 1 auto", minWidth: 0, overflowX: "auto" }}>
           {content()}
         </div>
 
-        <ObjectFieldSidebar
-          fields={workbench.fields}
-          keyword={keyword}
-          onKeywordChange={setKeyword}
-          selectedFieldId={selectedFieldId}
-          onSelect={(field) => setSelectedFieldId(field.id)}
-          onEdit={openDrawer}
-          disabled={!workbench.capabilities.canEditFields}
-        />
       </div>
 
       <ObjectFieldDrawer
@@ -586,6 +703,57 @@ export default function ObjectWorkbenchPage({
         onSave={(draft) => void saveField(draft)}
         onClose={closeDrawer}
         onReloadServerValue={() => void reload()}
+      />
+
+      {/* 管理型本体页签：宽抽屉按需打开（避免宽表压窄内容区） */}
+      <Drawer
+        open={manageDrawer !== null}
+        width={1200}
+        title={manageDrawerTitle()}
+        onClose={() => setManageDrawer(null)}
+        styles={{ body: { overflowX: "auto" } }}
+      >
+        {manageDrawer === "class" ? (
+          <ClassTab
+            classes={scopedClasses}
+            refreshClasses={async () => {
+              setOntologyClasses(await listClasses());
+            }}
+            scopeClassIds={scopeClassIds}
+          />
+        ) : null}
+        {manageDrawer === "property" ? (
+          <PropertyTab
+            classes={scopedClasses}
+            refreshClasses={async () => {
+              setOntologyClasses(await listClasses());
+            }}
+            scopeClassIds={scopeClassIds}
+          />
+        ) : null}
+        {manageDrawer === "relation" ? (
+          <Space direction="vertical" style={{ width: "100%" }} size={12}>
+            <JoinTab classes={scopedClasses} scopeClassIds={scopeClassIds} />
+            <SemanticRelationTab
+              classes={scopedClasses}
+              scopeClassIds={scopeClassIds}
+            />
+          </Space>
+        ) : null}
+      </Drawer>
+
+      {/* 指标详情（只读）与新增指标 */}
+      <ObjectKpiDetailDrawer
+        kpiId={kpiDetailId}
+        onClose={() => setKpiDetailId(null)}
+      />
+      <ObjectKpiCreateDrawer
+        open={kpiCreateOpen}
+        onClose={() => setKpiCreateOpen(false)}
+        onCreated={() => {
+          setKpiCreateOpen(false);
+          void loadKpiOptions();
+        }}
       />
 
       <ObjectModelingWizard

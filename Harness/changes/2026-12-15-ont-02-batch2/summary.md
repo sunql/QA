@@ -63,6 +63,43 @@
 
 ## 5. 待本包之外的决策
 
-**T05 治理角色**（OQ-1 / OQ-2）仍未拍板 ⇒ 本包的「治理动作」面目前按
-「admin + 审计」实现；若决策为独立 `governance` 角色，工作台的写入口权限判定需相应调整
-（范围可控：集中在 `object_workbench_access.py` 与路由守卫）。
+**T05 治理角色**（OQ-1 / OQ-2）**已于 2026-12-16 拍板**（见
+`../2026-12-15-t05-governance-role-decision/decision-brief.md` §9）：
+OQ-1 = admin 治理写面也要有授权记录；OQ-2 = governance 不继承 requireAdmin。
+⇒ 本包「治理动作」面的写入口径改动登记为 TODO（当前仍 admin），改动面 3 个文件。
+
+
+## 口径决策（2026-12-16 拍板）
+
+见 `decisions.md`：
+- **D-1**「共享类禁写」**先保持现状**（含知情代价与重新评估的触发条件）；
+- **D-2** T05 的 OQ-1/OQ-2 已拍板，对本包的写入口径影响登记为 TODO（当前仍 admin）；
+- **D-3** `uq_business_object_header_class` 唯一索引**不改**（它守的就是「头表类唯一」）。
+
+## 增量（2026-12-16 线上反馈回流）
+
+| 反馈 | 处置 | 落点 |
+|---|---|---|
+| 业务能力「新建业务指标」与 KPI 目录「新建业务指标」不一致 | 抽**同一个**窗口组件 `KpiCatalogFormModal`，两侧字段/校验/提交口径完全一致 | `frontend/src/components/kpi/KpiCatalogFormModal.tsx` |
+| 指标详情内容少、不是 KPI 目录口径 | 业务能力区指标改挂 **KPI 目录**（`kpi_catalog` SSOT）；「管理指标」→「新增指标」 | `backend/app/services/object_workbench_service.py` + 迁移 `0215` |
+| KPI 目录文案「KPI 编码/名称」 | 改「业务指标编码/业务指标名称」，新建按钮改「新建业务指标」 | `frontend/src/i18n/{zh-CN,en-US}.ts` |
+| 管理本体类抽屉「重影 / 中文竖排」 | 宽表加 `scroll={{x:"max-content"}}` 横向滚动兜底 + 抽屉加宽到 1200 | `frontend/src/components/ontology/*.tsx` |
+| 数据与知识「源类/目标类一边有值一边 `-`」 | 类名改由**服务端**解析（作用域外的类也能解析）并进读模型 | `source_class_name` / `target_class_name` |
+| 所属类 ↔ 业务名两表无关联 | 所属类表点击即筛选业务名表，再点取消（显示全部） | `frontend/src/pages/object-workbench/ObjectFieldTable.tsx` |
+
+### 菜单事故（2026-12-16，本地开发库）
+
+排查菜单守卫时跑了一个「按当前种子清单清理不在清单里的行」的临时脚本，删掉了用户在
+「菜单管理」里自定义的 4 个分区（本体治理 / 数据治理 / 流程管理 / Agent 管理）与 3 个条目；
+因 `menu_config.parent_id`、`permission_grant.menu_code` 外键都是 **ON DELETE CASCADE**，
+子项与授权一起消失且无备份。
+
+- **恢复**：`backend/scripts/restore_local_menu.py`（幂等）重建 4 分区 + 3 条目 + 子项归位 +
+  按子项复制组织授权；**角色级（USER）授权无法还原**，需在「角色授权」页补勾。
+- **防复发**：新增守卫 `backend/app/tests/unit/test_menu_config_delete_guard.py`
+  —— `backend/scripts/**` 与仓库根 `scripts/**` 不得删这两张表；
+  `backend/app/**` 不得用原生 SQL 删（ORM 的 `delete(PermissionGrant).where(subject...)`
+  是授权页 set-replace，合法）。菜单遵循 **UI 优先策略**：种子只 insert，
+  用户自定义行本来就不在种子清单里 ⇒ 以清单为准清理 = 删用户数据。
+- 顺带修：前端 `MetricTab.test.tsx` 断言改 `getAllByText`
+  （表格开横向滚动后 rc-table 会多渲染一行 `aria-hidden` 的 measure row，重复了一遍列头文案）。

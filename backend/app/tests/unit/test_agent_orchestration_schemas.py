@@ -247,7 +247,12 @@ def test_profile_read_serializes_ordered_bindings_and_aliases():
 
 def test_run_created_returns_public_run_id_and_status():
     created = AgentRunCreated(runId="01JABC", status=RunStatus.QUEUED)
-    assert created.model_dump(by_alias=True) == {"runId": "01JABC", "status": "QUEUED"}
+    # P1-01：执行号与 chat 入口**同名字段**（多步的执行号 = run id）
+    assert created.model_dump(by_alias=True) == {
+        "runId": "01JABC",
+        "status": "QUEUED",
+        "executionId": "01JABC",
+    }
 
 
 def test_run_read_includes_budgets_counters_snapshots_and_camel_aliases():
@@ -287,6 +292,8 @@ def test_run_read_includes_budgets_counters_snapshots_and_camel_aliases():
     )
     payload = run.model_dump(by_alias=True)
     assert payload["runId"] == "01JABC"
+    # P1-01：读回也带 executionId（= runId）
+    assert payload["executionId"] == "01JABC"
     assert payload["modelConfigId"] == 12
     assert payload["costSource"] == "MIXED"
     assert payload["costComplete"] is False

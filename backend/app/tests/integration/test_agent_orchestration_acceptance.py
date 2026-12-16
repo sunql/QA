@@ -338,6 +338,8 @@ async def _createRunFixture(
     created = await client.post(RUNS_PATH, headers=OWNER_HEADERS, json=payload)
     assert created.status_code == 202, created.text
     assert created.json()["status"] == "QUEUED"
+    # P1-01：编排入口与 chat 入口**同名字段** executionId（多步的执行号 = run id）
+    assert created.json()["executionId"] == created.json()["runId"]
     return created.json()["runId"], modelId
 
 
@@ -476,6 +478,8 @@ async def test_scenario_1_two_tools_finish_steps_and_usage(
     await _executeNext()
 
     run = await _getRun(client, runId)
+    # P1-01：读回也带 executionId（= runId）⇒ 客户端一个键关联到底
+    assert run["executionId"] == runId
     assert run["status"] == "SUCCEEDED"
     assert run["finalAnswer"] == "acceptance final answer"
     assert (run["iterationCount"], run["toolCallCount"]) == (3, 2)

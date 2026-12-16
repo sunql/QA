@@ -49,6 +49,19 @@ P1-01 的第一刀：**把「执行号」暴露到对外契约**（此前它只�
 - `stream.doneCarriesExecutionId`：新增（**True**）；
 - 其余（事件序、多轮/取消/重试的计数与状态）**一字未变** ⇒ 本切片没有动旧语义。
 
+## 2.2 切片二：执行号进 Agent 编排入口（2026-12-16 已落地）
+
+计划要求「逐入口对照」⇒ 执行号必须在**每个入口**都有同一个名字：
+
+| 入口 | 契约 | 说明 |
+|---|---|---|
+| Chat 同步 | `ChatResponse.executionId` | 切片一 |
+| Chat 流式 | `done` 事件的 `executionId` | 切片一 |
+| **Agent 编排** | `AgentRunCreated.executionId` / `AgentRunRead.executionId` | 切片二：**多步的执行号 = 编排 run id**（见 `multi_step_persist_hooks` 的 `ExecutionSnapshot(executionId=run.id)`）⇒ 字段名与 chat 一致，客户端一个键关联到底 |
+
+未接入：**Agent 运行时**（工具直调，`app/domain/schemas.py::AgentRunRead` 没有 run id，
+只有「外层 chat 轮的执行号」可继承 ⇒ 需沿 L4 调用链透传）与 **API 直调入口**。
+
 ## 3. 一个必须记录的坑
 
 共享 fake 起初**只实现了 `complete`**，没有 `completeStream` ⇒ 流式链路走到
@@ -76,7 +89,7 @@ P1-01 的第一刀：**把「执行号」暴露到对外契约**（此前它只�
 | U1 | 基线只覆盖**单步查询**意图 | 多步（multi_step）与 Agent 运行路径的事件序另录（计划里 P1-01 还要接 L4/研究/报表入口） |
 | U2 | 录制用的是 **fake LLM**（确定性） | 真实 provider 的事件序可能多出 provider 特有帧（cached_tokens 等）⇒ 重构时以**服务端契约**为准，不以 provider 帧为准 |
 | U3 | 「替换旧路径」本身 | 本次做了**基线** + 切片一（执行号对外可见）；路径替换（统一身份 / 步骤 / 证据 / 错误事件）属 P1-01 主体改造，未做 |
-| U4 | 切片一尚未覆盖 **Agent / API 入口** | 执行号目前只在 chat 的同步与流式入口可见；计划要求「逐入口对照」⇒ Agent 与 API 入口待接入（下一步） |
+| U4 | 切片二：**Agent 编排入口**已接入；**Agent 运行时入口**（`app/domain/schemas.py::AgentRunRead`，工具直调）与 **API 直调入口**尚未接入 | 编排入口已补 `executionId`（**多步的执行号就是 run id** ⇒ 与 chat 同名字段，客户端一个键关联到底）；运行时入口没有 run id，只有「外层 chat 轮的执行号」可继承 ⇒ 需要沿 L4 调用链把执行号透传下去（未做） |
 | U5 | 前端未消费 `executionId` | 契约已给出，但 UI 未展示执行号（供问题定位用）⇒ 待前端接入 |
 
 ## 6. 关联

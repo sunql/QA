@@ -1,42 +1,76 @@
 #!/usr/bin/env bash
-# 同 SHA 三轮回归（P0-06.T07 模式）：同一候选 SHA 连跑三轮 CI，
-# 逐轮记录「核心集合红数 / 全量失败集合 / 已知环境红命中」。
+# 同 SHA 三轮回归驱动（main push run 的三次 attempt）。
 #
-# 用法：./scripts/three_round_regression.sh <run-id> <out-dir> [rounds]
-#   <run-id>  该 SHA 在 main 上的 CI run（轮 1 已在跑）
-#   <out-dir> 记录输出目录（默认 /tmp/three_rounds）
-#   [rounds]  轮数（默认 3）
+# ⚠️ **两处必须这么写**（2026-12-16 实测踩坑）：
+# 1. 对 gh 的**瞬时失败要重试**（原版遇空 status 直接 break ⇒ 17:40 误判
+#    「复跑触发失败」并结束脚本 ⇒ 轮 2/3 差点没跑成）；
+# 2. 复跑**以 attempt 计数真的涨了**才算触发成功（run 还在跑时 gh 会返回
+#    "cannot be rerun; This workflow is already running"）。
 set -uo pipefail
-
-RUN_ID="${1:?用法: three_round_regression.sh <run-id> [out-dir] [rounds]}"
+RUN_ID="${1:-49750991830}"
 OUT_DIR="${2:-/tmp/three_rounds}"
-ROUNDS="${3:-3}"
 mkdir -p "$OUT_DIR"
-
 log() { echo "[$(date '+%H:%M:%S')] $*"; }
 
-for round in $(seq 1 "$ROUNDS"); do
-  if [ "$round" -gt 1 ]; then
-    log "第 ${round} 轮：对 run ${RUN_ID} 触发复跑（同一 SHA ⇒ 同一代码）"
-    gh run rerun "$RUN_ID" || { log "复跑触发失败"; break; }
-    sleep 90
-  fi
-  log "第 ${round} 轮：等待 run ${RUN_ID} 完成…"
+_json() { gh run view "$RUN_ID" --json status,conclusion,attempt "$@" 2>/dev/null; }
+
+# 等某个 attempt 跑完（瞬时失败 ⇒ 重试，不退出）
+wait_attempt() {
+  local want="$1" out status attempt
   while true; do
-    status="$(gh run view "$RUN_ID" --json status -q .status 2>/dev/null)"
-    [ "$status" = "completed" ] && break
-    [ -z "$status" ] && { log "拿不到 run 状态"; break; }
-    sleep 60
+    out="$(_json)"
+    status="$(printf '%s' "$out" | python3 -c 'import sys,json
+try: print(json.load(sys.stdin).get("status",""))
+except Exception: print("")' 2>/dev/null)"
+    attempt="$(printf '%s' "$out" | python3 -c 'import sys,json
+try: print(json.load(sys.stdin).get("attempt",""))
+except Exception: print("")' 2>/dev/null)"
+    if [ -n "$status" ] && [ "$status" = "completed" ] && [ "$attempt" = "$want" ]; then
+      log "attempt ${want} 完成"; return 0
+    fi
+    sleep 45
   done
-  gh run view "$RUN_ID" --json databaseId,conclusion,headSha,createdAt,updatedAt,event \
-    > "$OUT_DIR/round${round}.json" 2>/dev/null
-  gh run view "$RUN_ID" --json jobs -q '.jobs[] | {name, conclusion, startedAt, completedAt}' \
+}
+
+# 触发下一次复跑（等 attempt 计数真的涨了才算成功）
+trigger_next() {
+  local from="$1" out attempt
+  while true; do
+    gh run rerun "$RUN_ID" >/dev/null 2>&1
+    sleep 20
+    attempt="$(_json | python3 -c 'import sys,json
+try: print(json.load(sys.stdin).get("attempt",""))
+except Exception: print("")' 2>/dev/null)"
+    if [ -n "$attempt" ] && [ "$attempt" -gt "$from" ]; then
+      log "已触发 attempt $((from + 1))"; return 0
+    fi
+    sleep 30
+  done
+}
+
+record() {
+  local round="$1"
+  _json > "$OUT_DIR/round${round}.json" 2>/dev/null
+  gh run view "$RUN_ID" --json jobs -q '.jobs[] | {name, conclusion, startedAt, completedAt, attempt}' \
     > "$OUT_DIR/round${round}_jobs.json" 2>/dev/null
   gh run view "$RUN_ID" --log-failed 2>/dev/null \
     | grep -E "^FAILED |AssertionError|Timeout \(>|ERROR at setup" \
     | sed 's/^[^ ]* *//' | cut -c1-220 | sort -u \
-    > "$OUT_DIR/round${round}_fails.txt"
-  log "第 ${round} 轮完成：失败用例 $(wc -l < "$OUT_DIR/round${round}_fails.txt" | tr -d ' ') 条"
-done
+    > "$OUT_DIR/round${round}_fails.txt" 2>/dev/null
+  log "第 ${round} 轮记录完成：失败用例 $(wc -l < "$OUT_DIR/round${round}_fails.txt" | tr -d ' ') 条"
+}
 
+# 当前 attempt（可能已在跑）
+cur="$(_json | python3 -c 'import sys,json
+try: print(json.load(sys.stdin).get("attempt",1))
+except Exception: print(1)' 2>/dev/null)"
+for round in 2 3; do
+  want="${cur}"
+  wait_attempt "$want"
+  record "$round"
+  if [ "$round" -lt 3 ]; then
+    trigger_next "$want"
+    cur=$((want + 1))
+  fi
+done
 log "三轮结束，记录在 $OUT_DIR"

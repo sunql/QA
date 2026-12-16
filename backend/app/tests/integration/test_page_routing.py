@@ -118,6 +118,14 @@ async def test_routed_text_layer_path_is_block_equivalent_to_legacy(
     """
 
     _enableRouting(monkeypatch)
+    # ⚠️ V1.3 C01：表格恢复默认开（``PARSE_TABLE_RECOVERY_ENABLED``）⇒ 含表格的
+    # 语料（a5-corpus 有交付批次表）路由输出会多出表格块 —— 那是 C01 的**有意**
+    # 行为变化（单测见 test_pdf_table_recovery.py）。本用例测的是「**路由抽取器**
+    # 的输出 == legacy」⇒ 关掉表格恢复再比，保持这条等价性验收线的原意。
+    monkeypatch.setenv("PARSE_TABLE_RECOVERY_ENABLED", "false")
+    from app.config import getSettings
+
+    getSettings.cache_clear()
 
     async def boom(*args: Any, **kwargs: Any) -> EnginePageResult:
         raise AssertionError("纯文字档的等价性用例不得调用 sidecar")
@@ -206,8 +214,8 @@ async def test_hybrid_routing_text_layer_plus_engine_ocr(
     assert [b.page_number for b in routed.blocks] == [1, 2]
     assert routed.blocks[1].text == "第二页扫描文字"
     assert routed.perPage == [
-        {"page": 1, "sourceMethod": "text_layer", "chars": 5, "ms": 0},
-        {"page": 2, "sourceMethod": "engine_ocr", "chars": 7, "ms": 25},
+        {"page": 1, "sourceMethod": "text_layer", "chars": 5, "ms": 0, "status": "complete"},
+        {"page": 2, "sourceMethod": "engine_ocr", "chars": 7, "ms": 25, "status": "complete"},
     ]
     assert routed.engineUsed == "docling"
     assert routed.fallbackUsed is False
@@ -231,7 +239,7 @@ async def test_pure_text_pdf_never_calls_sidecar(
     assert [b.text for b in routed.blocks] == ["只有文字"]
     assert routed.blocks == await parse_document(content, "application/pdf", "text.pdf")
     assert routed.perPage == [
-        {"page": 1, "sourceMethod": "text_layer", "chars": 4, "ms": 0}
+        {"page": 1, "sourceMethod": "text_layer", "chars": 4, "ms": 0, "status": "complete"}
     ]
     assert routed.fallbackUsed is False
 
@@ -438,7 +446,7 @@ async def test_image_only_page_is_not_marked_failed_in_per_page(
 
     assert routed.blocks == []
     assert routed.perPage == [
-        {"page": 1, "sourceMethod": "engine_ocr", "chars": 0, "ms": 20000}
+        {"page": 1, "sourceMethod": "engine_ocr", "chars": 0, "ms": 20000, "status": "complete"}
     ]
 
 

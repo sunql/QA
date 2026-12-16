@@ -198,3 +198,11 @@ cd backend && uv run ruff check \
 | 重叠文字层（X02 的另一半） | **未执行** | 合成件造不出「同区域既有原生文字又有坐标完全重叠的 OCR 层」 | 需真实扫描件 |
 | 撤权后预览拒绝（C07） | **未执行** | 权限面属 D05/D07 | D05/D07 联验 |
 | 全量回归 | **未执行** | 全量 unit 会挂 IO（既有约束） | CI 门禁 |
+
+## CI 复跑修复（PR #227 integration shard 1，4 条既有 `test_page_routing.py` 回归）
+
+| 失败 | 根因 | 修法 |
+|---|---|---|
+| 3 条 `routed.perPage ==` 精确相等 | C01 给逐页证据加了 `status`（四态）字段 ⇒ 旧断言的字面 dict 少了 `status` | 断言补 `"status": "complete"`（有意加字段，非行为回退） |
+| `test_routed_text_layer_path_is_block_equivalent_to_legacy[a5-corpus]` | 表格恢复默认开（`PARSE_TABLE_RECOVERY_ENABLED`）⇒ a5 合同语料的路由输出多出表格块（C01 有意行为） | 该用例测的是「路由抽取器 == legacy」，在用例里显式关表格恢复再比；表格恢复另有单测 |
+| `test_hybrid_routing_text_layer_plus_engine_ocr` page2 `status='blank'` | `_statusFor` 把 `blankPages` 判断放在内容判断之前 ⇒ 引擎 OCR 已返回 7 个字的页仍判 `blank` | `blankPages` 只在 **chars<=0** 时生效（有 OCR 内容 ⇒ 按 complete/partial） |

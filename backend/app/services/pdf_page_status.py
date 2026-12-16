@@ -143,7 +143,10 @@ def _statusFor(
         if pageNo in blankPages:
             return PAGE_STATUS_BLANK
         return PAGE_STATUS_FAILED
-    if pageNo in blankPages:
+    # ⚠️ 「空白页」= 量测显示无原生文字且无图片 ⇒ 只有**没有拿到任何内容**
+    # 时才算 blank；若引擎 OCR 给这页返了文字（chars > 0）⇒ 它不是空白页，
+    # 按内容判 complete/partial（V1.3 C01 修：blank 曾覆盖有 OCR 结果的页）。
+    if pageNo in blankPages and chars <= 0:
         return PAGE_STATUS_BLANK
     if pageNo in failedRegionPages:
         return PAGE_STATUS_PARTIAL

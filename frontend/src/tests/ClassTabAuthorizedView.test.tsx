@@ -102,13 +102,12 @@ const grouping: OntologyClassGrouping = {
   ],
 };
 
-function renderTab(props: { authorizedOnly?: boolean } = {}) {
+function renderTab() {
   return render(
     <ConfigProvider locale={zhCN}>
       <ClassTab
         classes={[myClass, otherClass]}
         refreshClasses={vi.fn()}
-        authorizedOnly={props.authorizedOnly}
       />
     </ConfigProvider>,
   );
@@ -138,22 +137,16 @@ describe("ClassTab —— 列表与卡片的可见集合一致（计划 §3.1）
     ]);
   });
 
-  it("authorizedOnly：列表只显示授权范围内的类", async () => {
-    renderTab({ authorizedOnly: true });
-    await waitFor(() => expect(screen.getByText("采购订单")).toBeInTheDocument());
-    // 未授权的类不进列表（不泄露名称）
-    expect(screen.queryByText("别人的类")).toBeNull();
-  });
-
-  it("未开启 authorizedOnly：列表保持原语义（全部类）", async () => {
+  it("读开放：列表显示全部类（本体类是共享知识资产）", async () => {
     renderTab();
     await waitFor(() => expect(screen.getByText("采购订单")).toBeInTheDocument());
+    // 本体类的读开放（只有写受 owner ACL 约束）⇒ 列表显示全部类
     expect(screen.getByText("别人的类")).toBeInTheDocument();
   });
 
   it("切到卡片视图：可见类与列表一致（同一份授权集合）", async () => {
     const user = userEvent.setup();
-    renderTab({ authorizedOnly: true });
+    renderTab();
     await waitFor(() => expect(screen.getByText("采购订单")).toBeInTheDocument());
     await user.click(screen.getByText("卡片"));
     await waitFor(() =>
@@ -166,7 +159,7 @@ describe("ClassTab —— 列表与卡片的可见集合一致（计划 §3.1）
   it("保存失败：弹窗保持打开，卡片仍是「待维护」", async () => {
     const user = userEvent.setup();
     vi.mocked(api.updateClass).mockRejectedValue(new Error("网络错误"));
-    renderTab({ authorizedOnly: true });
+    renderTab();
     await waitFor(() => expect(screen.getByText("采购订单")).toBeInTheDocument());
     await user.click(screen.getByText("卡片"));
     await waitFor(() =>
@@ -212,7 +205,7 @@ describe("ClassTab —— 列表与卡片的可见集合一致（计划 §3.1）
     );
     vi.mocked(api.updateClass).mockResolvedValue(myClass);
 
-    renderTab({ authorizedOnly: true });
+    renderTab();
     await waitFor(() => expect(screen.getByText("采购订单")).toBeInTheDocument());
     await user.click(screen.getByText("卡片"));
     await waitFor(() =>
@@ -240,9 +233,11 @@ describe("ClassTab —— 列表与卡片的可见集合一致（计划 §3.1）
 
   it("「责任部门/人」= ACL 归属：只读不可编辑（与服务端派生一致）", async () => {
     const user = userEvent.setup();
-    renderTab({ authorizedOnly: true });
+    renderTab();
     await waitFor(() => expect(screen.getByText("采购订单")).toBeInTheDocument());
-    await user.click(screen.getByRole("button", { name: /编\s*辑/ }));
+    // 读开放 ⇒ 列表有两行 ⇒ 「编辑」按钮不止一个 ⇒ 取第一个
+    const editButtons = screen.getAllByRole("button", { name: /编\s*辑/ });
+    await user.click(editButtons[0]);
     const aclOwner = await screen.findByTestId("ontology-class-form-acl-owner");
     expect(aclOwner).toBeDisabled();
   });
@@ -253,7 +248,7 @@ describe("ClassTab —— 列表与卡片的可见集合一致（计划 §3.1）
       ...myClass,
       className: "采购订单",
     });
-    renderTab({ authorizedOnly: true });
+    renderTab();
     await waitFor(() => expect(screen.getByText("采购订单")).toBeInTheDocument());
     await user.click(screen.getByText("卡片"));
     await waitFor(() =>
@@ -274,7 +269,7 @@ describe("ClassTab —— 列表与卡片的可见集合一致（计划 §3.1）
     vi.mocked(api.getClass).mockRejectedValue({
       response: { status: 403 },
     });
-    renderTab({ authorizedOnly: true });
+    renderTab();
     await waitFor(() => expect(screen.getByText("采购订单")).toBeInTheDocument());
     await user.click(screen.getByText("卡片"));
     await waitFor(() =>

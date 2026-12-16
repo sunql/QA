@@ -27,47 +27,6 @@ ADMIN_ROLE = "admin"
 class AclService:
     """权限断言；不通过则抛 PermissionDeniedError（→ HTTP 403）。"""
 
-    def canAccess(
-        self,
-        user: CurrentUser,
-        entity_owner: str | None,
-    ) -> bool:
-        """**读侧**可见判定（与 ``assertCanModify`` 同口径）。
-
-        通过条件（任一）：
-            1. user.roles 含 'admin'
-            2. entity_owner 非空 且 entity_owner ∈ user.departments
-
-        ⚠️ **与写侧同口径**（owner 为空 ⇒ 仅 admin 可见/可改）：读侧放宽会让
-        「列表里看不到、但按 id 直取能看到」⇒ 详情直取变成越权读出口。
-        本体类的详情（``GET /ontology/classes/{id}`` 与
-        ``GET /ontology/classes/{id}/properties``）与本体管理页的可见集合
-        （分组端点）都走这一条 ⇒ 三处口径一致。
-        """
-        if ADMIN_ROLE in (user.roles or ()):
-            return True
-        owner = (entity_owner or "").strip()
-        return bool(owner) and owner in (user.departments or ())
-
-    def assertCanAccess(
-        self,
-        user: CurrentUser,
-        entity_owner: str | None,
-        entity_label: str = "ONTOLOGY_CLASS",
-        entity_code: str = "",
-    ) -> None:
-        """读侧断言：不可见 ⇒ 403（消息不暴露 owner / 部门等内部状态）。"""
-        if self.canAccess(user, entity_owner):
-            return
-        logger.info(
-            "ACL denied(read): label=%s code=%s actor=%s owner_set=%s",
-            entity_label,
-            entity_code,
-            user.userId,
-            bool(entity_owner),
-        )
-        raise PermissionDeniedError("无权查看该资源：仅 owner 部门成员或 admin 角色可查看")
-
     def assertCanModify(
         self,
         user: CurrentUser,

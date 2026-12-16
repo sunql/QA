@@ -24,7 +24,6 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser, getCurrentUser, getDb, requireAdmin
-from app.services.acl_service import AclService
 from app.schemas.ontology_class_grouping import OntologyClassGroupingRead
 from app.services.ontology_class_grouping_service import OntologyClassGroupingService
 from app.domain.error_messages import (
@@ -69,7 +68,6 @@ router = APIRouter(prefix="/ontology", tags=["ontology"], dependencies=[Depends(
 # 模块级 EmbeddingService：与 chat 模块同构，由 main.shutdownCleanup 统一关闭
 _embeddingService = EmbeddingService()
 _ontologyService = OntologyService(embeddingService=_embeddingService)
-_acl = AclService()
 _batchService = OntologyBatchService()
 
 # CSV 模板表头（关系清单下载/解析共用；列名与 Ontology*Create 契约对齐）
@@ -117,7 +115,6 @@ async def classGrouping(
         pattern="^(type|owner)$",
         description="分组维度：type=按对象类型；owner=按责任部门+责任人",
     ),
-    user: CurrentUser = Depends(getCurrentUser),
     db: AsyncSession = Depends(getDb),
 ) -> OntologyClassGroupingRead:
     """本体类**卡片视图**分组（V1.2 计划 §3.1）。
@@ -125,11 +122,11 @@ async def classGrouping(
     ⚠️ 路径必须声明在 ``GET /classes/{id}`` **之前** —— 否则 ``grouping`` 会被
     当成 ``{id}`` 解析（FastAPI 按声明顺序匹配）。
 
-    读侧按**授权范围**裁剪（与写侧同一判定）：admin ⇒ 全部类；非 admin ⇒
-    自己部门拥有的类 ⇒ 未授权类不进组名、计数与卡片。
+    可见集合与 ``GET /ontology/classes`` **同口径**（本体类读开放：共享知识资产，
+    只有**写**受 owner ACL 约束）⇒ 卡片视图与列表视图的可见集合必然一致。
     """
     return await OntologyClassGroupingService().buildGrouping(
-        db, actor=user, dimension=dimension
+        db, dimension=dimension
     )
 
 
@@ -169,22 +166,19 @@ async def listClassVersions(
 @router.get("/classes/{id}", response_model=OntologyClassRead, status_code=status.HTTP_200_OK)
 async def getClass(
     id: int,
-    user: CurrentUser = Depends(getCurrentUser),
     db: AsyncSession = Depends(getDb),
 ) -> OntologyClassRead:
-    """按 ID 查询本体类（**读侧 ACL 复核**：不可见 ⇒ 403）。
+    """按 ID 查询本体类。
 
-    ⚠️ ONT-01「详情直接访问复核」：列表/卡片按 owner ACL 裁剪，但**按 id 直取**
-    若不过滤 ⇒ 「列表里看不到、按 id 就能看到」= 越权读出口。
-    判定与写侧同口径（admin 或 owner ∈ user.departments，见 ``AclService.canAccess``）。
+    ⚠️ **读是开放的**（本体类/属性是共享知识资产）：只有**写**受 owner ACL 约束
+    （见 ``AclService.assertCanModify`` 与 ``test_ontology_class_property_write_gate``
+    的「非 admin 仍可读」契约）。
+    ⇒ ONT-01「详情直接访问复核」的结论 = **详情与列表同口径（都开放）**，
+    不引入读侧 ACL（那会把本体知识改成部门私有 ⇒ 违背既有契约）。
+    「隐藏对象不露名称与计数」属**业务对象目录**（对象级授权，P0-01 资产键），
+    不在本体类页的范围。
     """
     entity = await _ontologyService.getClass(db, id)
-    _acl.assertCanAccess(
-        user,
-        entity_owner=entity.object_owner,
-        entity_label="ONTOLOGY_CLASS",
-        entity_code=entity.class_name,
-    )
     return OntologyClassRead.model_validate(entity)
 
 
@@ -252,21 +246,9 @@ async def restoreClass(
 )
 async def listPropertiesByClass(
     classId: int,
-    user: CurrentUser = Depends(getCurrentUser),
     db: AsyncSession = Depends(getDb),
 ) -> list[OntologyPropertyRead]:
-    """列出某本体类的所有属性（**读侧 ACL 复核**：类不可见 ⇒ 403）。
-
-    ⚠️ 与 ``GET /classes/{id}`` 同一条判定：否则「类看不到、但属性能列出」
-    ⇒ 属性名/类型/来源列照样泄露。
-    """
-    entity = await _ontologyService.getClass(db, classId)
-    _acl.assertCanAccess(
-        user,
-        entity_owner=entity.object_owner,
-        entity_label="ONTOLOGY_CLASS",
-        entity_code=entity.class_name,
-    )
+    """列出某本体类的所有属性（**读开放**：与 ``GET /classes/{id}`` 同口径）。"""
     entities = await _ontologyService.listPropertiesByClass(db, classId)
     return [OntologyPropertyRead.model_validate(e) for e in entities]
 

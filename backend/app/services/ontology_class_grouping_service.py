@@ -49,7 +49,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.models import OntologyClass
 from app.models.rbac import Organization, User
-from app.services.acl_service import AclService
 from app.schemas.ontology_class_grouping import (
     GROUP_DIMENSION_OWNER,
     GROUP_DIMENSION_TYPE,
@@ -211,38 +210,36 @@ def groupByOwner(cards: Sequence[OntologyClassCard]) -> list[OntologyClassGroup]
 class OntologyClassGroupingService:
     """本体类卡片视图的分组读模型。"""
 
-    def __init__(self) -> None:
-        self._acl = AclService()
+    async def listVisibleClasses(self, session: AsyncSession) -> list[OntologyClass]:
+        """**读开放**的活类（本体类是共享知识资产；只有写受 owner ACL 约束）。
 
-    async def listAuthorizedClasses(
-        self, session: AsyncSession, *, actor: Any
-    ) -> list[OntologyClass]:
-        """授权范围内的活类（admin ⇒ 全部；非 admin ⇒ 自己部门拥有的）。
-
-        与写侧同一判定（``AclService.assertCanModify``：admin 或
-        ``object_owner ∈ user.departments``）。
+        ⚠️ 与列表端点 ``GET /ontology/classes`` **同口径**（都返回全部活类）⇒
+        卡片视图与列表视图的可见集合必然一致（计划 §3.1）。
+        「隐藏对象不露名称与计数」属**业务对象目录**（对象级授权，P0-01 资产键），
+        不在本体类页范围内。
         """
         stmt = (
             select(OntologyClass)
             .where(OntologyClass.valid_to.is_(None))
             .order_by(OntologyClass.class_name)
         )
-        rows = list((await session.execute(stmt)).scalars().all())
-        # ⚠️ 判定走 **AclService.canAccess**（与写侧、详情直取同一口径）⇒
-        # 「列表 / 卡片 / 按 id 直取」三处不会出现「列表看不到、直取能看」的裂缝
-        return [row for row in rows if self._acl.canAccess(actor, row.object_owner)]
+        # ⚠️ **读开放**（本体类是共享知识资产；只有写受 owner ACL 约束）⇒
+        # 卡片视图与列表视图**同一可见集合**（既有契约：非 admin 仍可读类与属性，
+        # 见 test_ontology_class_property_write_gate）。
+        # 「隐藏对象不露名称与计数」属**业务对象目录**（对象级授权，P0-01 资产键），
+        # 不在本体类页范围内。
+        return list((await session.execute(stmt)).scalars().all())
 
     async def buildGrouping(
         self,
         session: AsyncSession,
         *,
-        actor: Any,
         dimension: str = GROUP_DIMENSION_TYPE,
     ) -> OntologyClassGroupingRead:
         """分组 + 计数 + 卡片数据（一次调用给全量）。"""
         if dimension not in (GROUP_DIMENSION_TYPE, GROUP_DIMENSION_OWNER):
             raise ValueError(f"未知分组维度: {dimension!r}")
-        classes = await self.listAuthorizedClasses(session, actor=actor)
+        classes = await self.listVisibleClasses(session)
         cards = await self._buildCards(session, classes)
         groups = (
             groupByOwner(cards)

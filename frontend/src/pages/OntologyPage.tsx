@@ -174,8 +174,6 @@ export default function OntologyPage() {
                 classes={classes}
                 refreshClasses={loadClasses}
                 includeExpired={includeExpired}
-                // 列表与卡片可见集合一致（计划 §3.1）：本体管理页按授权范围裁剪
-                authorizedOnly
                 // 类详情深链：?classId=<id> 直达（服务端仍做读侧 ACL 复核）
                 detailClassId={detailClassId ? Number(detailClassId) : null}
                 onDetailChange={setDetailClassId}

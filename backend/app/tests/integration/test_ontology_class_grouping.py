@@ -192,10 +192,15 @@ async def test_grouping_by_owner_nests_users_and_pending_department(
     assert body["pendingCount"] == 2
 
 
-async def test_grouping_filters_outside_actor_scope(
+async def test_grouping_keeps_read_open_same_as_list(
     dbSession: AsyncSession, client: AsyncClient
 ) -> None:
-    """非 admin 只看得到「自己部门拥有」的类 —— 未授权类不进组名与计数。"""
+    """分组端点与类列表**同口径**（读开放）⇒ 非 admin 也看到全部类。
+
+    ⚠️ 既有契约「非 admin 仍可读类与属性」（本体类是共享知识资产；只有**写**受
+    owner ACL 约束，见 ``test_ontology_class_property_write_gate``）⇒ 分组端点
+    **不得**按 owner 裁剪，否则卡片视图会比列表少一批类（口径不一致）。
+    """
     await _clean(dbSession)
     await _makeClass(dbSession, name="我的类", owner="purchase")
     await _makeClass(dbSession, name="别人的类", owner="quality")
@@ -205,10 +210,8 @@ async def test_grouping_filters_outside_actor_scope(
     )
     assert resp.status_code == 200, resp.text
     body = resp.json()
-    assert body["total"] == 1
-    assert [c["className"] for c in body["classes"]] == ["我的类"]
-    # 未授权类的名称不得出现在任何位置
-    assert "别人的类" not in resp.text
+    assert body["total"] == 2
+    assert {c["className"] for c in body["classes"]} == {"我的类", "别人的类"}
 
 
 async def test_admin_sees_all_classes(

@@ -116,16 +116,6 @@ export interface ClassTabProps {
   detailClassId?: number | null;
   /** 详情选中态变化（页面据此更新 URL 参数） */
   onDetailChange?: (classId: number | null, card?: OntologyClassCard) => void;
-  /**
-   * **列表与卡片可见集合一致**（计划 §3.1）。
-   *
-   * true ⇒ 列表也按「授权范围」裁剪（与服务端分组端点同一判定：admin 全量；
-   * 非 admin 自己部门拥有的）⇒ 切换视图不出现「列表能看到、卡片看不到」。
-   *
-   * ⚠️ 只在**本体管理页**开启：对象工作台的「管理本体类」抽屉要列出全部类
-   * （那里的可见范围由**对象范围**决定，不是 owner ACL）⇒ 那里保持原语义。
-   */
-  authorizedOnly?: boolean;
 }
 
 export default function ClassTab({
@@ -133,7 +123,6 @@ export default function ClassTab({
   refreshClasses,
   includeExpired = false,
   scopeClassIds,
-  authorizedOnly = false,
   detailClassId = null,
   onDetailChange,
 }: ClassTabProps) {
@@ -197,19 +186,10 @@ export default function ClassTab({
       ),
     [displayedClasses, filters, scope]
   );
-  /**
-   * 授权裁剪后的列表可见集（authorizedOnly 时）。
-   *
-   * ⚠️ **分组数据还没拿到 ⇒ 不裁剪**（保持原列表）：分组端点失败时页面不能整片
-   * 变空（可用性优先）。这不是安全边界 —— 真正的边界在**服务端**：分组端点
-   * 按 owner ACL 裁剪后才返回类清单。
-   * - 墓碑行（validTo 非空）保留：它是恢复入口，不在卡片视图范围内。
-   */
-  const visibleClasses = useMemo(() => {
-    if (!authorizedOnly || !grouping) return filteredClasses;
-    const ids = new Set(grouping.classes.map((c) => c.id));
-    return filteredClasses.filter((c) => c.validTo != null || ids.has(c.id));
-  }, [authorizedOnly, grouping, filteredClasses]);
+  // 列表与卡片**同一可见集合**（计划 §3.1）：本体类的读是**开放**的
+  // （共享知识资产；只有写受 owner ACL 约束 —— 既有契约「非 admin 仍可读类与属性」，
+  // 见 test_ontology_class_property_write_gate）⇒ 列表与卡片都显示全部类，
+  // 不存在「列表能看到、卡片看不到」的裂缝。
   // 范围切换 ⇒ 清理旧筛选与分页（不串用上一对象的缓存）。
   useEffect(() => {
     setFilters({});
@@ -364,14 +344,11 @@ export default function ClassTab({
     }
   }, []);
 
-  /**
-   * 拉分组数据：① 卡片视图需要；② authorizedOnly 时列表也要按同一口径裁剪
-   * ⇒ 两种情况都拉（分组端点返回的就是**授权范围**内的类 + 分组）。
-   */
+  /** 拉分组数据（卡片视图需要；读开放 ⇒ 分组端点返回的就是全部类 + 分组）。 */
   useEffect(() => {
-    if (viewMode !== "card" && !authorizedOnly) return;
+    if (viewMode !== "card") return;
     void loadGrouping(groupingDimension);
-  }, [viewMode, groupingDimension, authorizedOnly, loadGrouping]);
+  }, [viewMode, groupingDimension, loadGrouping]);
 
   /** 责任部门 / 责任人候选项（admin 页面才需要 ⇒ 只在打开表单时拉）。 */
   useEffect(() => {
@@ -771,7 +748,7 @@ export default function ClassTab({
           scroll={{ x: "max-content" }}
           rowKey="id"
           loading={loading}
-          dataSource={visibleClasses}
+          dataSource={filteredClasses}
           columns={columns}
           pagination={pagination}
         />

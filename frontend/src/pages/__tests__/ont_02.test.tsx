@@ -723,7 +723,9 @@ describe("业务能力与数据与知识", () => {
         {
           id: 1,
           sourceClassId: 10,
+          sourceClassName: "PurchaseOrder",
           targetClassId: 11,
+          targetClassName: "OrderLine",
           relationType: "CONTAINS",
           hasExecutableJoin: true,
           description: null,
@@ -738,7 +740,9 @@ describe("业务能力与数据与知识", () => {
     await waitFor(() =>
       expect(screen.getAllByText("PurchaseOrder").length).toBeGreaterThan(0),
     );
-    // 源类/目标类列显示类名，不显示裸 id
+    // 两侧都显示**服务端解析的类名**，不显示裸 id
+    expect(screen.getAllByText("OrderLine").length).toBeGreaterThan(0);
     expect(screen.queryByText("10")).toBeNull();
+    expect(screen.queryByText("11")).toBeNull();
   });
 });

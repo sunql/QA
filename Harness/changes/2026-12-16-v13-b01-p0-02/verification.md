@@ -15,11 +15,15 @@
 | 改动前基线 | `uv run pytest -q -p no:randomly app/tests/integration/test_p0_02_acceptance.py app/tests/integration/test_p0_02_batch1_recheck.py` | **16 passed** in 71.50s | **0** |
 | 本批新增（B01.01–B01.03） | `uv run pytest -q -p no:randomly app/tests/integration/test_p0_02_v13_real_milvus.py` | **13 passed** in 139.97s | **0** |
 | 本批新增（B01.04–B01.05） | `uv run pytest -q -p no:randomly app/tests/integration/test_p0_02_v13_recovery.py` | **9 passed** in 88.90s | **0** |
-| **全量合跑（最终）** | `uv run pytest -q -p no:randomly app/tests/integration/test_p0_02_acceptance.py app/tests/integration/test_p0_02_batch1_recheck.py app/tests/integration/test_p0_02_v13_real_milvus.py app/tests/integration/test_p0_02_v13_recovery.py` | **38 passed, 452 warnings in 292.40s (0:04:52)** | **0** |
+| **全量合跑（最终，CSV LF 修复后）** | `uv run pytest -q -p no:randomly app/tests/integration/test_p0_02_acceptance.py app/tests/integration/test_p0_02_batch1_recheck.py app/tests/integration/test_p0_02_v13_real_milvus.py app/tests/integration/test_p0_02_v13_recovery.py` | **38 passed, 452 warnings in 277.22s (0:04:37)** | **0** |
 | 静态检查 | `uv run ruff check <三个新文件>` | **All checks passed!** | 0 |
 | 空白检查 | `git diff --check` | 无输出 | 0 |
 
-代码提交 SHA：`2898c57c`（分支 `feat/v13-b01-p0-02`，基线 `12699c55` = origin/main）。
+代码提交 SHA：`2898c57c` + `fae8fb1c`（后者：证据 CSV 改 LF 行尾；分支 `feat/v13-b01-p0-02`，基线 `12699c55` = origin/main）。
+上述「全量合跑（最终，CSV LF 修复后）」即为当前代码状态（工作树 `fae8fb1c`）下的实测复跑；
+证据 CSV 由该次运行的 `P002_V13_EVIDENCE_DIR=/tmp/v13b01-evidence` 落盘后同步入档
+（`document_id` 每条用例带 `uuid4` 后缀 ⇒ 每次运行会变，`topk.csv` 的 `DOC-V13B01-T04-d15395a1`
+即本次运行值）。
 
 > ✅ V1.2 批次 `verification.md §5` 登记的「本地不稳定项」
 > `test_c04_flush_timeout_without_data_marks_run_failed`（当时单跑挂住 10 分钟）
@@ -85,6 +89,7 @@
 | **PG 身份序列重排 + Milvus 行跨例存活** | integration 每例 TRUNCATE 含 `RESTART IDENTITY` ⇒ `document_index_run.id` 每例从 1 重排 ⇒ 上一例的 `index_run_id == 1` 的行被本例对账查询（`index_run_id == N`）命中 ⇒ 条数 / 归属对账被污染（首次跑出 `SURPLUS_ROWS` 假失败 + 一例「污染候选被放行」假绿） | 每例 drop + 重建 `document_embeddings_v2`（测试隔离库内；`default` 库被 `guardIsolatedDatabase` 拦死） |
 | **长会话 + `expire_on_commit=False`** ⇒ 身份映射里的 `document_catalog` 行是**发布前**的旧值 ⇒ 读路径按陈旧指针过滤 | 读路径偶发零交付 | 读前 `await dbSession.refresh(catalog)`（与既有 `_p002_support.readChain` 同款）。**生产每请求新会话 ⇒ 不存在此问题** |
 | Milvus delete **不立即可见**（三段异步管道） | 上一例的行在下一次 query 仍可见 ⇒ 残留堆积 | 同上（每例重建集合）⇒ 不依赖 delete 的即时可见性 |
+| 证据 CSV 默认 **CRLF** 行尾 | `csv.writer` 默认 `lineterminator="\r\n"` ⇒ 证据文件落盘后 `git diff --check` 报每个行尾 trailing whitespace | `writeEvidenceCsv` 显式 `lineterminator="\n"`（`fae8fb1c`）；按最终复跑重生成并同步入档（`collection-cleanup.csv` / `topk.csv` 均为 LF-only，`git diff --check` exit 0） |
 
 ## 6. 未执行 / 待核（不伪造）
 

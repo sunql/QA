@@ -1,7 +1,7 @@
 scenario,query_marker,requested_topk,actual_hit_count,rank,chunk_id,index_run_id,version_id,document_id,distance,pointer_run_id,delivered,embedding_model,embedding_dimension
-B01.01-发布后检索B版,P002V13-B-0001,10,6,1,v2r1s0001,2,2,DOC-V13B01-T04-c137476c,0.0,2,是,bge-m3:latest,1024
-B01.01-发布后检索B版,P002V13-B-0001,10,6,2,v1r1s0001,1,1,DOC-V13B01-T04-c137476c,0.162883,2,否,bge-m3:latest,1024
-B01.01-发布后检索B版,P002V13-B-0001,10,6,3,v2r1s0002,2,2,DOC-V13B01-T04-c137476c,0.367007,2,是,bge-m3:latest,1024
-B01.01-发布后检索B版,P002V13-B-0001,10,6,4,v2r1s0003,2,2,DOC-V13B01-T04-c137476c,0.375,2,是,bge-m3:latest,1024
-B01.01-发布后检索B版,P002V13-B-0001,10,6,5,v1r1s0002,1,1,DOC-V13B01-T04-c137476c,0.489481,2,否,bge-m3:latest,1024
-B01.01-发布后检索B版,P002V13-B-0001,10,6,6,v1r1s0003,1,1,DOC-V13B01-T04-c137476c,0.5,2,否,bge-m3:latest,1024
+B01.01-发布后检索B版,P002V13-B-0001,10,6,1,v2r1s0001,2,2,DOC-V13B01-T04-d15395a1,0.0,2,是,bge-m3:latest,1024
+B01.01-发布后检索B版,P002V13-B-0001,10,6,2,v1r1s0001,1,1,DOC-V13B01-T04-d15395a1,0.162883,2,否,bge-m3:latest,1024
+B01.01-发布后检索B版,P002V13-B-0001,10,6,3,v2r1s0002,2,2,DOC-V13B01-T04-d15395a1,0.367007,2,是,bge-m3:latest,1024
+B01.01-发布后检索B版,P002V13-B-0001,10,6,4,v2r1s0003,2,2,DOC-V13B01-T04-d15395a1,0.375,2,是,bge-m3:latest,1024
+B01.01-发布后检索B版,P002V13-B-0001,10,6,5,v1r1s0002,1,1,DOC-V13B01-T04-d15395a1,0.489481,2,否,bge-m3:latest,1024
+B01.01-发布后检索B版,P002V13-B-0001,10,6,6,v1r1s0003,1,1,DOC-V13B01-T04-d15395a1,0.5,2,否,bge-m3:latest,1024

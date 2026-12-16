@@ -7,6 +7,7 @@
 基线    main 12699c55（origin/main，含 PR #215/#216/#217/#218/#220/#221）
 分支    feat/v13-b01-p0-02（未 push；合并由负责人做）
 代码提交 2898c57c（test(p0-02): B01 · P0-02 真实向量发布与恢复取证）
+        + fae8fb1c（test(p0-02): 证据 CSV 改 LF 行尾，lineterminator="\n"）
 结论    真实 Milvus v2 集合上的发布/恢复取证完成（B01.01–B01.05 全绿，
         22 条新增用例）；生产代码零改动（未确认缺陷）；V1.2 批次登记的
         「真实向量未证」阻塞项解除（本地隔离库口径）
@@ -37,7 +38,7 @@
 | 既有 `test_p0_02_acceptance.py` + `test_p0_02_batch1_recheck.py`（16 条） | 16 passed（基线与全量均绿；V1.2 的「本地不稳定项」本环境未复现） | 0 |
 | 本批新增 `test_p0_02_v13_real_milvus.py`（13 条） | 13 passed | 0 |
 | 本批新增 `test_p0_02_v13_recovery.py`（9 条） | 9 passed | 0 |
-| 全量合跑 | 38 passed in 292.40s | 0 |
+| 全量合跑（CSV LF 修复后最终复跑） | 38 passed in 277.22s | 0 |
 | `ruff check`（三个新文件） | All checks passed! | 0 |
 
 ## 专项交付物（B01 → B02 / C01 / A01 / B03）

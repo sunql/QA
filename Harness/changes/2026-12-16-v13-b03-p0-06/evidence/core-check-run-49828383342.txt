@@ -1,0 +1,20 @@
+核心测试集合检查（run 49828383342）
+- 定义：/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-b03/.github/ci-core-test-set.json v1
+- 判定模式：absolute
+  （核心集合内任何失败 ⇒ 红；白名单环境红除外）
+
+核心 job：
+  - Frontend / typecheck + coverage: success
+  - Backend / unit shard 0: success
+  - Backend / unit shard 1: success
+  - Backend / unit shard 2: success
+  - Backend / unit shard 3: success
+非核心 job（仅下列集成套件属核心）：
+  - Backend / integration shard 0: success
+  - Backend / integration shard 1: success
+  - Backend / integration shard 2: success
+  - Backend / integration shard 3: success
+
+核心集成套件：声明 51 个文件
+
+结果：OK

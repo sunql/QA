@@ -1,0 +1,74 @@
+[07:47:20] 源库：localhost:5433/qa_metadata_test_v13b03 → 目标库：qa_metadata_test_v13b03_restore
+[07:47:20] ⏭  SKIP_RESTORE=1 ⇒ 跳过备份与恢复，只跑对账
+[07:47:20] ③ 对账：alembic 版本 + 业务表行数 + 会话归属 + 证据 + 索引/版本指针…
+版本：源=0216 目标=0216 ⇒ 一致
+表                                 源行数 恢复行数 结论
+menu_config                                 0          0 ✅
+permission_grant                            0          0 ✅
+ontology_class                              5          5 ✅
+ontology_property                           0          0 ✅
+ontology_metric                             0          0 ✅
+ontology_join                               0          0 ✅
+ontology_relation                           0          0 ✅
+business_object                             5          5 ✅
+business_object_domain                      0          0 ✅
+business_object_kpi                         0          0 ✅
+data_source                                 0          0 ✅
+data_permission_grant                       0          0 ✅
+data_permission_asset_grant                 0          0 ✅
+session_message                             1          1 ✅
+session_query_state                         0          0 ✅
+document_catalog                            1          1 ✅
+document_version                            1          1 ✅
+document_index_run                          1          1 ✅
+semantic_release                            0          0 ✅
+kpi_catalog                                 0          0 ✅
+llm_config                                  0          0 ✅
+system_config                               0          0 ✅
+organizations                               1          1 ✅
+users                                       1          1 ✅
+user_sessions                               1          1 ✅
+user_roles                                  0          0 ✅
+user_organizations                          0          0 ✅
+session_ownership                           1          1 ✅
+session_ownership_backfill_batch            0          0 ✅
+session_ownership_backfill_item             0          0 ✅
+wiki_page                                   1          1 ✅
+knowledge_claim                             1          1 ✅
+evidence                                    1          1 ✅
+claim_evidence                              1          1 ✅
+graphic_evidence                            0          0 ✅
+document_block                              0          0 ✅
+document_parse_run                          0          0 ✅
+document_processing_job                     0          0 ✅
+document_image_object                       0          0 ✅
+document_entity_relation                    0          0 ✅
+
+内容校验和（会话归属 / 证据 / 索引指针）：
+  document_index_run: ✅ -1126756882
+  document_version: ✅ 599158852
+  semantic_release: ✅ 0
+  session_query_state: ✅ 0
+  ontology_class: ✅ -424676701
+  organizations: ✅ -1976794290
+  session_ownership: ✅ 1801481258
+  session_message: ✅ 2111273467
+  evidence: ✅ -71458538
+  claim_evidence: ✅ 1137366465
+  knowledge_claim: ✅ 1990604650
+  document_catalog: ✅ 1924681891
+
+发布指针（document_catalog → document_index_run）逐行核对：
+  ✅ 发布指针逐行一致（1 行）
+
+会话归属（session_ownership）逐行核对：
+  ✅ 会话归属逐行一致（1 行）
+
+证据链（claim_evidence）逐行核对：
+  ✅ 证据链逐行一致（1 行）
+
+向量可检索性（恢复库发布指针 → Milvus）：
+  向量可检索性：FAIL — {"status": "OK", "results": [{"documentId": "B03-DOC-001", "indexRunId": 3, "writtenCount": 2, "retrieved": 0, "ok": false}], "allOk": false}
+
+[07:47:29]    对账明细已写入 /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-b03/Harness/changes/2026-12-16-v13-b03-p0-06/evidence/negative-NC-4.csv（57 行）
+❌ 备份恢复对账存在差异（见上）

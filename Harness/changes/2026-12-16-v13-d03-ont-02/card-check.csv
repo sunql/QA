@@ -1,0 +1,21 @@
+类名,对象类型(枚举),对象类型(任务书口径),责任部门标识,责任部门显示名,责任人标识,责任人显示名,预期提示,实测缺项清单(missingFields),按类型分组归属,按责任分组归属(部门→责任人),计入待维护(去重),证据(自动化节点),结论,备注
+采购订单,Transaction,交易对象,purchase,采购部,zhangmin,张敏,无,[],type:Transaction(3),purchase→zhangmin,否,backend/app/tests/integration/test_ontology_class_grouping_acceptance.py::test_sample_matches_plan_expected_counts,通过,类型组计数=3 的一部分
+采购订单行,Transaction,交易对象,purchase,采购部,zhangmin,张敏,无,[],type:Transaction(3),purchase→zhangmin,否,同上,通过,与采购订单同组
+到货通知,Transaction,交易对象,purchase,采购部,——,——,请维护责任人,[user],type:Transaction(3),purchase→pendingUser,是,同上 + ::test_maintaining_owner_moves_card_out_of_pending,通过,补录责任人后退出待维护
+供应商,——,未填,purchase,采购部,lihua,李华,请维护对象类型,[objectType],pendingType(2),purchase→lihua,是,同上,通过,对象类型缺失进待维护类型组
+合同附件,——,未填,——,——,——,——,请维护对象类型、责任部门及责任人,[objectType department user],pendingType(2),pendingDepartment(1),是,同上,通过,三项皆缺只计一次
+——,——,——,——,——,——,——,——,——,——,——,——,——,——,——
+【汇总1】按类型,Transaction(3),——,——,——,——,——,——,——,type:Transaction count=3 / pendingType count=2 / total=5,——,待维护 3,backend/app/tests/integration/test_ontology_class_grouping_acceptance.py::test_sample_matches_plan_expected_counts,通过,与计划 §3.1 期望一致
+【汇总2】按责任,purchase(4),——,——,——,——,——,——,——,——,department:purchase count=4(用户3+待维护责任人1) / pendingDepartment count=1,待维护 3,同上,通过,与计划 §3.1 期望一致
+【汇总3】补录后,——,——,——,——,——,——,到货通知的责任人补为 zhangmin,——,type:Transaction 仍 3 / purchase 仍 4 / zhangmin 组 3,purchase→zhangmin(3),待维护 3→2,backend/app/tests/integration/test_ontology_class_grouping_acceptance.py::test_maintaining_owner_moves_card_out_of_pending,通过,「仅看待维护」时该卡片立即移出
+【汇总4】同名异人,——,——,——,——,——,——,——,——,——,两个责任人组(zhangmin / zhangmin2 各 1),——,backend/app/tests/integration/test_ontology_class_grouping.py::test_same_display_name_different_users_are_not_merged,通过,分组键=username；显示名相同不合并
+【汇总5】只缺部门,——,——,——,——,——,——,——,——,——,落 pendingDepartment 且保留已知责任人,——,backend/app/tests/integration/test_ontology_class_grouping.py::test_only_department_missing_keeps_known_owner,通过,缺项只报部门不误报责任人
+【汇总6】跨 12 张,——,——,——,——,——,——,——,——,——,——,——,frontend/src/tests/OntologyClassCard.test.tsx::组内卡片过多时按「显示更多」增量展开,通过,组内默认 12 张 + 「显示更多」批量展开
+【汇总7】保存失败,——,——,——,——,——,——,——,——,——,——,——,frontend/src/tests/ClassTabAuthorizedView.test.tsx::保存失败：弹窗保持打开，卡片仍是「待维护」,通过,失败不关弹窗、不改卡片标记
+【汇总8】分组失败,——,——,——,——,——,——,——,——,——,——,——,frontend/src/tests/V13D03OntologyClassDetail.test.tsx::分组端点失败：卡片区为空，不显示任何类记录,通过,失败回退为空态（不显示未核权记录）
+【汇总9】读开放,——,——,——,——,——,——,——,——,——,——,——,backend/app/tests/integration/test_v13_d03_ont02_read_policy.py::test_reader_and_admin_see_identical_class_read_set,通过,reader 与 admin 读集合逐项一致
+【汇总10】写归属控,——,——,——,——,——,——,——,——,——,——,——,backend/app/tests/integration/test_v13_d03_ont02_read_policy.py::test_reader_cannot_write_responsibility_fields,通过,只改责任字段也 403（服务端）
+【汇总11】责任字段不改归属,——,——,——,——,——,——,——,——,——,——,——,backend/app/tests/integration/test_v13_d03_ont02_read_policy.py::test_updating_responsibility_fields_keeps_object_owner,通过,object_owner 前后逐字不变
+【汇总12】补录前后截图,——,——,——,——,——,——,——,——,——,——,——,frontend/e2e/v13-d03-ontology-class-card.spec.ts（evidence/02-card-before.png 与 03-card-after.png）,通过,脱敏演示数据；待维护 3→2
+【汇总13】深链无陈旧 classId,——,——,——,——,——,——,——,——,——,——,——,frontend/src/tests/V13D03OntologyClassDetail.test.tsx::URL 去掉 classId（浏览器返回）⇒ 抽屉关闭,通过,关闭抽屉回抛 onDetailChange(null)
+【汇总14】非法链接/断网,——,——,——,——,——,——,——,——,——,——,——,frontend/src/tests/V13D03OntologyClassDetail.test.tsx::非法 classId（404）/ 断网,通过,给错误提示，不永久 loading

@@ -6,6 +6,12 @@
    菜单入口必须与它一起由运维显式打开（跑一次本脚本）。
    灰度流程见 Harness/changes/feat-agent-orchestration/deploy-gray-rollout.md。
 
+**2026-12-16 基线对齐**：编排入口在菜单基线里挂在用户自定义分区
+「Agent 管理」（``agentmg``）下（此前挂在 ``section.aiAgent``），
+文案/排序取自菜单管理里的最终状态 ⇒ **本脚本 + seed_menu_config 合起来
+= 菜单基线快照的 83 行**（守卫：
+``app/tests/integration/test_menu_baseline_snapshot.py``）。
+
 UI 优先策略（与 seed_menu_config 一致）：本 seed 只在「行不存在」时 INSERT 默认值；
 行已存在时**不覆盖任何字段**（label_key / icon_code / path / visible / sort_order /
 parent_id），让 AdminMenusPage 的用户编辑持久化。
@@ -30,24 +36,24 @@ from sqlalchemy.ext.asyncio import (
 from app.config import getSettings
 from app.models.menu_config import MenuConfig
 
-#: 编排菜单挂在「智能体」一级类下（与现有 item.chat / item.agents 同级）。
-SECTION_CODE = "section.aiAgent"
+#: 编排菜单挂在「Agent 管理」一级类下（2026-12-16 基线：用户自定义分区）。
+SECTION_CODE = "agentmg"
 
-#: 两个新菜单项。sort_order 140/150 落在 section.aiAgent 现有子项
-#: （110/120/130）之后，不与任何既有项冲突。
+#: 两个菜单项。sort_order 383/384 落在 agentmg 现有子项（120/130）之后，
+#: 不与任何既有项冲突（值取自菜单管理里的最终状态 = 菜单基线快照）。
 ITEMS: list[dict[str, Any]] = [
     {
         "code": "item.agentOrchestration",
-        "label_key": "menu.item.agentOrchestration",
-        "icon_code": "appstore",
-        "sort_order": 140,
+        "label_key": "通用 Agent 编排",
+        "icon_code": "cluster",
+        "sort_order": 383,
         "path": "/agent-orchestrations",
     },
     {
         "code": "item.agentTasks",
-        "label_key": "menu.item.agentTasks",
-        "icon_code": "thunderbolt",
-        "sort_order": 150,
+        "label_key": "Agent 任务",
+        "icon_code": "cluster",
+        "sort_order": 384,
         "path": "/agent-tasks",
     },
 ]

@@ -135,11 +135,61 @@ class MenuConfigService:
         ]
 
     async def leaf_codes(self, *, only_visible: bool = True) -> frozenset[str]:
-        """所有叶子项 code（path 非空）。only_visible=True 时过滤可见项。"""
-        stmt = select(MenuConfig.code).where(MenuConfig.path.is_not(None))
-        if only_visible:
-            stmt = stmt.where(MenuConfig.visible.is_(True))
-        codes = (await self._session.execute(stmt)).scalars().all()
+        """所有叶子项 code（path 非空）。
+
+        ``only_visible=True`` 时过滤可见项 —— **可见 = 自身 visible=True 且
+        所有祖先（一级类…）都 visible=True**。
+
+        ⚠️ 为什么不能只看自身那一行（2026-12-16 基线对齐时暴露的缺陷）：
+        ``list_sections`` 渲染侧边栏时**跳过不可见的一级类**（其子项随之不出现），
+        而本方法原来只过滤叶子行自身的 ``visible`` ⇒ 一个被隐藏的一级类下面的
+        叶子仍被算作「可见」⇒ 「侧边栏渲染出的叶码集合」与「可见叶码集合」
+        不一致 ⇒ 首页收藏能收藏一个**看不见**的菜单。
+        两者必须同口径（``resolveVisibleMenuCodes`` 是唯一判定落点）。
+        """
+        if not only_visible:
+            stmt = select(MenuConfig.code).where(MenuConfig.path.is_not(None))
+            codes = (await self._session.execute(stmt)).scalars().all()
+            return frozenset(codes)
+
+        rows = (
+            await self._session.execute(
+                select(MenuConfig.id, MenuConfig.code, MenuConfig.parent_id, MenuConfig.visible).where(
+                    MenuConfig.path.is_not(None)
+                )
+            )
+        ).all()
+        visibleById: dict[int, bool] = {}
+        parentById: dict[int, int | None] = {}
+        for rowId, _code, parentId, visible in rows:
+            visibleById[rowId] = visible
+            parentById[rowId] = parentId
+        # 一级类自身的 visible 不在上面的查询里（path 为 NULL）⇒ 单独取
+        sectionRows = (
+            await self._session.execute(
+                select(MenuConfig.id, MenuConfig.visible).where(MenuConfig.path.is_(None))
+            )
+        ).all()
+        for sectionId, visible in sectionRows:
+            visibleById[sectionId] = visible
+            parentById[sectionId] = None
+
+        def ancestorsVisible(rowId: int) -> bool:
+            """自身 + 全部祖先都可见。"""
+            seen: set[int] = set()
+            current: int | None = rowId
+            while current is not None and current not in seen:
+                seen.add(current)
+                if not visibleById.get(current, True):
+                    return False
+                current = parentById.get(current)
+            return True
+
+        codes = [
+            code
+            for rowId, code, _parentId, _visible in rows
+            if ancestorsVisible(rowId)
+        ]
         return frozenset(codes)
 
     async def list_menu_tree(self) -> list[MenuConfigTreeNode]:

@@ -18,6 +18,13 @@ from app.models.menu_config import MenuConfig
 pytestmark = pytest.mark.integration
 
 
+def _visibleSectionCount() -> int:
+    """基线里**可见**的一级类数量（隐藏的一级类不出现在侧边栏）。"""
+    from scripts.seed_menu_config import SECTIONS
+
+    return len([sec for sec in SECTIONS if sec.get("visible", True)])
+
+
 ADMIN_HEADERS = {"X-User-Id": "test-admin", "X-User-Roles": "admin"}
 
 
@@ -51,10 +58,12 @@ async def test_returns_200_with_default_stub_user_when_no_headers(
     assert resp.status_code == 200, resp.text
     body = resp.json()
     assert body["version"] == "2026-09-01"
-    assert len(body["sections"]) == 9
+    # 分区数从种子推导（2026-12-16 基线：13 个一级类，其中「智能分析」被隐藏
+    # ⇒ 侧边栏渲染 12 个）—— 写死数字会随新分区持续失修。
+    assert len(body["sections"]) == _visibleSectionCount()
 
 
-async def test_authenticated_returns_nine_sections_with_expected_shape(
+async def test_authenticated_returns_sections_with_expected_shape(
     client: AsyncClient, dbSession: AsyncSession
 ) -> None:
     """admin headers + seed：顶层 envelope + section camelCase 字段。"""
@@ -66,7 +75,7 @@ async def test_authenticated_returns_nine_sections_with_expected_shape(
     body = resp.json()
     assert body["version"] == "2026-09-01"
     assert isinstance(body["sections"], list)
-    assert len(body["sections"]) == 9
+    assert len(body["sections"]) == _visibleSectionCount()
 
     first = body["sections"][0]
     # Pydantic CamelModel 产出的字段名（与 brief 一致）

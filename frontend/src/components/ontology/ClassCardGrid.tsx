@@ -22,6 +22,8 @@ import type {
   OntologyClassGroup,
   OntologyClassGrouping,
 } from "../../types/ontologyClassGrouping";
+import { contains } from "../../utils/ontologyFilter";
+import type { FilterValues } from "../../utils/ontologyFilter";
 import styles from "./ClassCardGrid.module.css";
 
 export interface ClassCardGridProps {
@@ -36,6 +38,8 @@ export interface ClassCardGridProps {
   onMaintain: (card: OntologyClassCard, field: ClassMissingField) => void;
   /** 分组数据加载中 */
   loading?: boolean;
+  /** **当前筛选条件**（列表视图同一套）⇒ 切换视图时沿用（计划 §3.1） */
+  filters?: FilterValues;
 }
 
 /** 缺项 → i18n key 的映射（顺序 = 提示顺序：类型 → 部门 → 责任人）。 */
@@ -54,6 +58,7 @@ export default function ClassCardGrid({
   canEdit,
   onMaintain,
   loading = false,
+  filters = {},
 }: ClassCardGridProps): JSX.Element {
   const { t } = useTranslation();
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
@@ -64,12 +69,24 @@ export default function ClassCardGrid({
     return map;
   }, [grouping]);
 
-  /** 「仅看待维护」：按类过滤（一个类只出现一次）。 */
+  /**
+   * 可见卡片 = 「仅看待维护」∩ **当前筛选条件**（与列表视图同一套
+   * 类名/别名/源表/描述 子串匹配）⇒ 切换视图不丢筛选（计划 §3.1：
+   * 「切换视图沿用当前搜索条件、筛选范围及访问权限」）。
+   */
   const visibleCards = useMemo(() => {
     const all = grouping?.classes ?? [];
-    if (!onlyPending) return all;
-    return all.filter((card) => card.missingFields.length > 0);
-  }, [grouping, onlyPending]);
+    const byPending = onlyPending
+      ? all.filter((card) => card.missingFields.length > 0)
+      : all;
+    return byPending.filter(
+      (card) =>
+        contains(card.className, filters.className ?? "") &&
+        contains(card.classAlias, filters.classAlias ?? "") &&
+        contains(card.sourceTable, filters.sourceTable ?? "") &&
+        contains(card.description, filters.description ?? ""),
+    );
+  }, [grouping, onlyPending, filters]);
 
   const visibleIds = useMemo(
     () => new Set(visibleCards.map((card) => card.id)),
@@ -164,6 +181,8 @@ export default function ClassCardGrid({
     const groupKey = `${group.kind}:${group.key ?? ""}`;
     const isCollapsed = collapsed[groupKey] === true;
     const ownCards = cardsOf(group.classIds);
+    // 筛选后该组已无卡片 ⇒ 不渲染（组计数随之收敛）
+    if (ownCards.length === 0) return null;
     const subgroups = group.subgroups ?? [];
     return (
       <section key={groupKey} className={styles.group} data-testid={`ontology-class-group-${groupKey}`}>

@@ -20,6 +20,9 @@ export interface OntologyClassCard {
   id: number;
   className: string;
   classAlias: string | null;
+  /** 与列表视图同一套筛选字段（类名/别名/源表/描述） */
+  sourceTable: string | null;
+  description: string | null;
   objectType: string | null;
   /** 责任部门标识（organizations.code） */
   responsibleDepartment: string | null;

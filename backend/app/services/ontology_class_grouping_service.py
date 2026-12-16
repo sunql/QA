@@ -300,6 +300,8 @@ class OntologyClassGroupingService:
                     id=row.id,
                     class_name=row.class_name,
                     class_alias=row.class_alias,
+                    source_table=row.source_table,
+                    description=row.description,
                     object_type=row.object_type,
                     responsible_department=deptCode,
                     responsible_department_name=deptNames.get(deptCode) if deptCode else None,

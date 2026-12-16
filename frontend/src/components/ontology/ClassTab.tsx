@@ -107,6 +107,16 @@ export interface ClassTabProps {
   includeExpired?: boolean;
   /** ONT-02：对象范围（undefined = 全局模式，保留原语义）。 */
   scopeClassIds?: number[];
+  /**
+   * **列表与卡片可见集合一致**（计划 §3.1）。
+   *
+   * true ⇒ 列表也按「授权范围」裁剪（与服务端分组端点同一判定：admin 全量；
+   * 非 admin 自己部门拥有的）⇒ 切换视图不出现「列表能看到、卡片看不到」。
+   *
+   * ⚠️ 只在**本体管理页**开启：对象工作台的「管理本体类」抽屉要列出全部类
+   * （那里的可见范围由**对象范围**决定，不是 owner ACL）⇒ 那里保持原语义。
+   */
+  authorizedOnly?: boolean;
 }
 
 export default function ClassTab({
@@ -114,6 +124,7 @@ export default function ClassTab({
   refreshClasses,
   includeExpired = false,
   scopeClassIds,
+  authorizedOnly = false,
 }: ClassTabProps) {
   const { t, locale } = useTranslation();
   // 同步入口仅 admin：后端 4 个同步端点已 requireAdmin，UI 同步隐藏（仅影响可见性，
@@ -168,6 +179,19 @@ export default function ClassTab({
       ),
     [displayedClasses, filters, scope]
   );
+  /**
+   * 授权裁剪后的列表可见集（authorizedOnly 时）。
+   *
+   * ⚠️ **分组数据还没拿到 ⇒ 不裁剪**（保持原列表）：分组端点失败时页面不能整片
+   * 变空（可用性优先）。这不是安全边界 —— 真正的边界在**服务端**：分组端点
+   * 按 owner ACL 裁剪后才返回类清单。
+   * - 墓碑行（validTo 非空）保留：它是恢复入口，不在卡片视图范围内。
+   */
+  const visibleClasses = useMemo(() => {
+    if (!authorizedOnly || !grouping) return filteredClasses;
+    const ids = new Set(grouping.classes.map((c) => c.id));
+    return filteredClasses.filter((c) => c.validTo != null || ids.has(c.id));
+  }, [authorizedOnly, grouping, filteredClasses]);
   // 范围切换 ⇒ 清理旧筛选与分页（不串用上一对象的缓存）。
   useEffect(() => {
     setFilters({});
@@ -322,11 +346,14 @@ export default function ClassTab({
     }
   }, []);
 
-  /** 打开卡片视图时拉一次分组数据（按维度切换时重拉）。 */
+  /**
+   * 拉分组数据：① 卡片视图需要；② authorizedOnly 时列表也要按同一口径裁剪
+   * ⇒ 两种情况都拉（分组端点返回的就是**授权范围**内的类 + 分组）。
+   */
   useEffect(() => {
-    if (viewMode !== "card") return;
+    if (viewMode !== "card" && !authorizedOnly) return;
     void loadGrouping(groupingDimension);
-  }, [viewMode, groupingDimension, loadGrouping]);
+  }, [viewMode, groupingDimension, authorizedOnly, loadGrouping]);
 
   /** 责任部门 / 责任人候选项（admin 页面才需要 ⇒ 只在打开表单时拉）。 */
   useEffect(() => {
@@ -698,6 +725,7 @@ export default function ClassTab({
           canEdit={isAdmin}
           onMaintain={openMaintain}
           loading={groupingLoading}
+          filters={filters}
         />
       ) : (
         <Table
@@ -706,7 +734,7 @@ export default function ClassTab({
           scroll={{ x: "max-content" }}
           rowKey="id"
           loading={loading}
-          dataSource={filteredClasses}
+          dataSource={visibleClasses}
           columns={columns}
           pagination={pagination}
         />

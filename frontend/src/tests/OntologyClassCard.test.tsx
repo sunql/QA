@@ -38,6 +38,8 @@ const grouping: OntologyClassGrouping = {
       id: 1,
       className: "采购订单",
       classAlias: null,
+      sourceTable: "T_PO",
+      description: null,
       objectType: "Transaction",
       responsibleDepartment: "purchase",
       responsibleDepartmentName: "采购部",
@@ -49,6 +51,8 @@ const grouping: OntologyClassGrouping = {
       id: 2,
       className: "采购订单行",
       classAlias: null,
+      sourceTable: "T_PO",
+      description: null,
       objectType: "Transaction",
       responsibleDepartment: "purchase",
       responsibleDepartmentName: "采购部",
@@ -60,6 +64,8 @@ const grouping: OntologyClassGrouping = {
       id: 3,
       className: "供应商",
       classAlias: null,
+      sourceTable: "T_SUP",
+      description: null,
       objectType: null,
       responsibleDepartment: null,
       responsibleDepartmentName: null,
@@ -179,6 +185,15 @@ describe("ClassCardGrid — 分组渲染", () => {
     expect(screen.getByTestId("ontology-class-group-department:purchase")).toBeInTheDocument();
     expect(screen.getByText("张敏")).toBeInTheDocument();
     expect(screen.getByText("待维护责任人")).toBeInTheDocument();
+  });
+
+  it("沿用当前筛选条件（切换视图不丢筛选）", () => {
+    renderGrid({ filters: { className: "采购订单行" } });
+    // 只剩命中「采购订单行」的卡片
+    expect(screen.queryByTestId("ontology-class-card-1")).toBeNull();
+    expect(screen.getByTestId("ontology-class-card-2")).toBeInTheDocument();
+    // 过滤后为空的组不渲染
+    expect(screen.queryByTestId("ontology-class-group-pendingType:")).toBeNull();
   });
 
   it("组标题可展开 / 收起", () => {

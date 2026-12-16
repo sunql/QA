@@ -42,6 +42,9 @@ class OntologyClassCard(CamelModel):
     id: int
     class_name: str
     class_alias: str | None = None
+    # 与列表视图**同一套筛选字段**（类名/别名/源表/描述）⇒ 卡片视图沿用当前筛选
+    source_table: str | None = None
+    description: str | None = None
     object_type: str | None = None
     responsible_department: str | None = None
     responsible_department_name: str | None = None

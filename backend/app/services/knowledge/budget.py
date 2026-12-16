@@ -36,6 +36,11 @@ EXPANSION_FACTOR = 5
 #: 扩召倍数上限（防「无限翻页」）。
 MAX_EXPANSION_FACTOR = 20
 
+#: 扩召**轮数**上限（分批扩召：窗口翻倍，最多这么多轮）。
+#: ⚠️ V1.3 A01 review L3：默认预算必须**留出这么多轮的余地**
+#: ⇒ 否则第二轮扩召不可达（`hasHeadroom` 成了死代码，X01 也测不到）。
+MAX_EXPANSION_ROUNDS = 3
+
 #: 取数条数上限（对齐既有 `document_search` 的 `min(topK, 50)` 口径）。
 MAX_FETCH_K = 50
 
@@ -46,9 +51,12 @@ class BudgetPlan:
 
     Attributes:
         topK: 最终交付给调用方的条数上限。
-        fetchK: **实际取数**条数（= 扩召后的条数，≤ 预算）。
+        fetchK: **第一轮取数**条数（= 扩召后的条数，≤ 预算）。
         expansionFactor: 实际使用的扩召倍数。
-        budget: 本次允许的取数总量。
+        budget: 本次允许的取数**上限**（**扩召可达的最大窗口**）。
+            ⚠️ V1.3 A01 起语义微调：预算不再只封顶「取多少」，还表示
+            「最多能扩召到多大的窗口」⇒ 编排层可以在预算内**分批扩召**
+            （窗口翻倍），预算用尽 ⇒ 显式不完整。
         budgetExhausted: 是否因预算封顶而**未能取满**计划条数。
         incompleteReason: 不完整原因（`budgetExhausted` 时有值，否则 `None`）。
         isExpanded: 是否发生了扩召（`fetchK > topK`）。
@@ -66,6 +74,11 @@ class BudgetPlan:
         """是否发生了扩召。"""
         return self.fetchK > self.topK
 
+    @property
+    def hasHeadroom(self) -> bool:
+        """预算是否留有**扩召余地**（`budget > fetchK` ⇒ 还能再扩一轮）。"""
+        return self.budget > self.fetchK
+
 
 def planExpansion(
     topK: int,
@@ -77,8 +90,11 @@ def planExpansion(
 
     Args:
         topK: 最终交付条数上限（≥1）。
-        budget: 本次取数总量上限；`None` ⇒ 缺省 ``topK × expansionFactor``
+        budget: 本次取数**上限**；`None` ⇒ 缺省 ``topK × expansionFactor``
             （自洽：刚好够扩召一轮）。
+            ⚠️ V1.3 A01：显式传**大于**计划值的预算 ⇒ 留出**扩召余地**
+            （编排层可在预算内分批扩召，窗口翻倍）；显式传**小于**计划值的
+            预算 ⇒ 把取数压住 ⇒ `budgetExhausted=True`（显式不完整）。
         expansionFactor: 扩召倍数（封顶 `MAX_EXPANSION_FACTOR`）。
 
     Returns:
@@ -94,11 +110,16 @@ def planExpansion(
 
     factor = max(1, min(int(expansionFactor), MAX_EXPANSION_FACTOR))
     planned = min(topK * factor, MAX_FETCH_K)
-    effectiveBudget = planned if budget is None else min(budget, planned)
-    fetchK = min(planned, effectiveBudget)
-    exhausted = fetchK < planned
+    # 预算 = **扩召可达的最大窗口**（不是「只取这么多」）：
+    # - 缺省 ⇒ 留出 `MAX_EXPANSION_ROUNDS` 轮的扩召余地（分批扩召可达）；
+    # - 显式更大 ⇒ 同样按上限截断（不许无限翻页）；
+    # - 显式更小 ⇒ 取数被压住（`budgetExhausted` ⇒ 显式不完整）。
+    defaultCeiling = min(planned * MAX_EXPANSION_ROUNDS, MAX_FETCH_K)
+    ceiling = defaultCeiling if budget is None else min(budget, MAX_FETCH_K)
+    fetchK = min(planned, ceiling)
+    exhausted = ceiling < planned
     reason = (
-        f"取数预算封顶（预算={effectiveBudget}，计划取数={planned}）"
+        f"取数预算封顶（预算={ceiling}，计划取数={planned}）"
         "⇒ 结果可能不完整"
         if exhausted
         else None
@@ -107,7 +128,7 @@ def planExpansion(
         topK=topK,
         fetchK=fetchK,
         expansionFactor=factor,
-        budget=effectiveBudget,
+        budget=ceiling,
         budgetExhausted=exhausted,
         incompleteReason=reason,
     )
@@ -116,6 +137,7 @@ def planExpansion(
 __all__ = [
     "EXPANSION_FACTOR",
     "MAX_EXPANSION_FACTOR",
+    "MAX_EXPANSION_ROUNDS",
     "MAX_FETCH_K",
     "BudgetPlan",
     "planExpansion",

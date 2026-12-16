@@ -25,6 +25,7 @@ from app.services.delivery_tracking_query import (
 )
 from app.services.entity_mapping_service import EntityMappingService
 from app.services.knowledge.document_search import searchProcurementDocuments
+from app.services.knowledge.entry_adapter import ENTRY_AGENT, retrieveEntryEvidence
 from app.services.pending_delivery_query import (
     _PENDING_RESULT_CACHE as _PENDING_RESULT_CACHE,
 )
@@ -438,6 +439,23 @@ async def quotationQueryHandler(
     )
 
 
+
+def _conflictPayload(retrieval: Any) -> list[dict[str, Any]]:
+    """冲突载荷（C06：保留、**不代选**）⇒ 工具输出里**透出**给调用方。
+
+    ⚠️ V1.3 A01 review M2：冲突若在适配层被丢弃，「明确返回局限」就没了
+    ⇒ 这里把 `key` / `reason` / `channels` 交给上层（前端/模型可提示人工核对）。
+    """
+    return [
+        {
+            "key": str(getattr(item, "key", "") or ""),
+            "reason": str(getattr(item, "reason", "") or ""),
+            "channels": list(getattr(item, "channels", ()) or ()),
+        }
+        for item in getattr(retrieval, "conflicts", ()) or ()
+    ]
+
+
 async def policyComplianceHandler(
     session: AsyncSession, args: dict, ctx: AgentToolContext
 ) -> ToolResult:
@@ -461,12 +479,19 @@ async def policyComplianceHandler(
             answer="无法核验文档密级（缺少用户身份）⇒ 不执行制度核对；请经带身份的入口使用。",
         )
     limit = int(args.get("topK") or args.get("limit") or 3)
-    evidence = await searchProcurementDocuments(
-        session, user, query=claim, topK=max(1, min(limit, 10))
+    retrieval = await retrieveEntryEvidence(
+        session,
+        user,
+        entry=ENTRY_AGENT,
+        question=claim,
+        topK=max(1, min(limit, POLICY_COMPLIANCE_TOP_K_CAP)),
+        documentSearchFn=searchProcurementDocuments,
     )
+    evidence = list(retrieval.evidence)
+    conflicts = _conflictPayload(retrieval)
     if not evidence:
         return ToolResult(
-            data={"evidence": [], "compliant": None},
+            data={"evidence": [], "compliant": None, "conflicts": conflicts},
             answer=f"未检索到与「{claim}」相关的制度条款，无法判定合规性（不要臆测）。",
         )
     payload = [e.model_dump(mode="json", by_alias=True) for e in evidence]
@@ -478,10 +503,16 @@ async def policyComplianceHandler(
         }
     )
     return ToolResult(
-        data={"evidence": payload, "relatedEntities": related, "compliant": None},
+        data={
+            "evidence": payload,
+            "relatedEntities": related,
+            "compliant": None,
+            "conflicts": conflicts,
+        },
         answer=(
             f"找到 {len(evidence)} 条相关制度条款，请据此说明「制度怎么说、"
             f"与当前结论是否一致」；若两者冲突，以**查询数据**为准并指出冲突。"
+            + ("；⚠️ 存在**口径冲突**，请人工核对来源，系统不代选。" if conflicts else "")
         ),
     )
 
@@ -619,25 +650,44 @@ async def procurementPolicySearchHandler(
             answer="无法核验文档密级（缺少用户身份）⇒ 不执行制度检索；请经带身份的入口使用。",
         )
     limit = int(args.get("limit") or 5)
-    evidence = await searchProcurementDocuments(
-        session, user, query=question, topK=max(1, min(limit, 20))
+    retrieval = await retrieveEntryEvidence(
+        session,
+        user,
+        entry=ENTRY_AGENT,
+        question=question,
+        topK=max(1, min(limit, POLICY_SEARCH_TOP_K_CAP)),
+        documentSearchFn=searchProcurementDocuments,
     )
+    evidence = list(retrieval.evidence)
+    conflicts = _conflictPayload(retrieval)
     if not evidence:
         return ToolResult(
-            data={"evidence": []},
+            data={"evidence": [], "conflicts": conflicts},
             answer=f"未命中与「{question}」相关的制度文档。",
         )
     return ToolResult(
         data={
             "evidence": [e.model_dump(mode="json", by_alias=True) for e in evidence],
             "total": len(evidence),
+            "conflicts": conflicts,
         },
-        answer=f"命中 {len(evidence)} 条制度证据（含密级与生效期溯源）。",
+        answer=(
+            f"命中 {len(evidence)} 条制度证据（含密级与生效期溯源）。"
+            + ("；⚠️ 存在**口径冲突**，请人工核对来源，系统不代选。" if conflicts else "")
+        ),
     )
 
 
 #: 合同类文档的类型集合（工具语义「合同」= 文档目录里的 CONTRACT）。
 CONTRACT_DOCUMENT_TYPES = ("CONTRACT",)
+
+# --- 各工具的取数上限（V1.3 A01：**保留既有上限**，统一编排不许放大）---------
+#: 制度合规核对（`policy_compliance_check`）——既有 `min(limit, 10)`。
+POLICY_COMPLIANCE_TOP_K_CAP = 10
+#: 制度检索（`procurement_policy_search`）——既有 `min(limit, 20)`。
+POLICY_SEARCH_TOP_K_CAP = 20
+#: 合同检索（`contract_document_search`）——既有 `min(limit, 20)`。
+CONTRACT_SEARCH_TOP_K_CAP = 20
 
 
 async def contractDocumentSearchHandler(
@@ -659,16 +709,24 @@ async def contractDocumentSearchHandler(
             answer="无法核验文档密级（缺少用户身份）⇒ 不执行合同检索；请经带身份的入口使用。",
         )
     limit = int(args.get("topK") or args.get("limit") or 5)
-    evidence = await searchProcurementDocuments(
+    retrieval = await retrieveEntryEvidence(
         session,
         user,
-        query=question,
+        entry=ENTRY_AGENT,
+        question=question,
         documentTypes=list(CONTRACT_DOCUMENT_TYPES),
-        topK=max(1, min(limit, 20)),
+        topK=max(1, min(limit, CONTRACT_SEARCH_TOP_K_CAP)),
+        documentSearchFn=searchProcurementDocuments,
     )
+    evidence = list(retrieval.evidence)
+    conflicts = _conflictPayload(retrieval)
     if not evidence:
         return ToolResult(
-            data={"evidence": [], "documentTypes": list(CONTRACT_DOCUMENT_TYPES)},
+            data={
+                "evidence": [],
+                "documentTypes": list(CONTRACT_DOCUMENT_TYPES),
+                "conflicts": conflicts,
+            },
             answer=f"未命中与「{question}」相关的合同文档（已按 CONTRACT 类型过滤）。",
         )
     return ToolResult(
@@ -676,8 +734,12 @@ async def contractDocumentSearchHandler(
             "evidence": [e.model_dump(mode="json", by_alias=True) for e in evidence],
             "total": len(evidence),
             "documentTypes": list(CONTRACT_DOCUMENT_TYPES),
+            "conflicts": conflicts,
         },
-        answer=f"命中 {len(evidence)} 条合同证据（含密级与生效期溯源）。",
+        answer=(
+            f"命中 {len(evidence)} 条合同证据（含密级与生效期溯源）。"
+            + ("；⚠️ 存在**口径冲突**，请人工核对来源，系统不代选。" if conflicts else "")
+        ),
     )
 
 

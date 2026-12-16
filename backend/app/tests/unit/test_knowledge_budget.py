@@ -16,6 +16,8 @@ import pytest
 from app.services.knowledge.budget import (
     EXPANSION_FACTOR,
     MAX_EXPANSION_FACTOR,
+    MAX_EXPANSION_ROUNDS,
+    MAX_FETCH_K,
     BudgetPlan,
     planExpansion,
 )
@@ -107,8 +109,16 @@ def test_budgetPlanHasNoIncompleteReasonWhenWithinBudget() -> None:
 
 
 def test_budgetPlanDefaultBudget() -> None:
-    """缺省预算 = topK × 扩召倍数（自洽：刚好够扩召一轮）。"""
+    """缺省预算 = **扩召可达的最大窗口**（V1.3 A01 review L3 的口径变更）。
+
+    ⚠️ 语义变更：原先 ``budget == topK × 扩召倍数``（= 第一轮取数）⇒
+    「预算 == 取数」⇒ **第二轮扩召永远不可达**（`hasHeadroom` 成了死代码，
+    X01「无进展停止」也测不到）。⇒ 现在缺省预算留出 `MAX_EXPANSION_ROUNDS` 轮的
+    扩召余地（窗口翻倍），并受 `MAX_FETCH_K` 硬上限约束。
+    """
     plan = planExpansion(topK=4)
 
-    assert plan.budget == 20
+    assert plan.fetchK == 20  # 第一轮取数不变
+    assert plan.budget == min(20 * MAX_EXPANSION_ROUNDS, MAX_FETCH_K)  # 扩召可达的最大窗口
+    assert plan.hasHeadroom is True
     assert isinstance(plan, BudgetPlan)

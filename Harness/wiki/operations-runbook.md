@@ -907,6 +907,59 @@ fi
 
 注入有界：最多 3 篇、总字符 <=1200、单片段 <=400（`chat_document_context.py` 的命名常量）。
 
+### 统一知识检索（入口级旁路，2026-12-16，A01 · P1-02）
+
+**变更**：[2026-12-16-v13-a01-p1-02](../changes/2026-12-16-v13-a01-p1-02/summary.md)
+
+Chat / Agent / API 三条文档检索入口接到了**统一编排层**（一次 scope + 有预算 + 跨路融合）。
+统一编排由**入口级旁路开关**控制，**全部默认关** ⇒ 旁路关时入口走**原来那条**检索
+（调用形态逐字不变）⇒ 可逐入口灰度、逐入口回退（**改环境变量 + 重启容器**即可，**不发版**）。
+
+| 开关 | 读取来源 | 入口 | 作用 | 默认 |
+|---|---|---|---|---|
+| `CHAT_DOC_CONTEXT_UNIFIED` | **环境变量** | Chat 答案/计划阶段 | 走统一编排（叠加在 `CHAT_DOC_CONTEXT` / `CHAT_DOC_CONTEXT_SQL` **之上**） | 关 |
+| `AGENT_PROCUREMENT_UNIFIED` | **环境变量** | Agent 制度合规 / 制度检索 / 合同检索 | 走统一编排（保留合同类型限制与各自上限） | 关 |
+| `PROCUREMENT_DOCUMENTS_UNIFIED` | **环境变量** | `POST /api/v1/procurement/knowledge/documents/search` | 走统一编排（404 门禁与请求参数约束不变） | 关 |
+| `UNIFIED_RETRIEVAL_USER_WHITELIST` | **环境变量** | 三入口通用 | 逗号分隔的用户名/工号；**非空 ⇒ 只有名单内用户**走新路径（灰度到人） | 空（不限） |
+| `UNIFIED_RETRIEVAL_ONTOLOGY` | **环境变量** | 三入口通用 | 让本体路（语义发布面）参与统一编排（**带发布版本口径 ⇒ 语义级变更**） | 关 |
+| `UNIFIED_ROUTE_TIMEOUT_SECONDS` | **环境变量** | 三入口通用 | 单路召回超时（**软超时**：Milvus 调用同步阻塞，只能在返回后观察到） | 30 |
+
+⚠️ **`ENABLE_KNOWLEDGE_FACADE` 与本组开关无关**：它是「知识编排端点是否对外存在（404）」，
+**不要**用它来开统一检索；统一检索只由上表的入口开关控制。
+
+**灰度顺序**：① 全部关发版（行为与现状一致）→ ② 只对一个入口开 + 用白名单锁到测试账号
+→ ③ 观察 `route-diff.csv` 口径（取数窗口 / 交付条数 / 延迟）→ ④ 逐步扩白名单
+→ ⑤ 回退：把该入口开关改回 `0` 并重启容器。
+
+**灰度前置条件（开闸前必查）** —— 域可见性与文档授权**不是同一层**：
+
+- 文档检索的授权是**文档级密级闸**（`document_clearance`），**没有域级闸**
+  ⇒ 统一编排**也不加域级闸到文档路**（域闸只作用于**本体路**）；
+- 但**本体路**（语义发布面按域组织）在域不可见时会被拒 ⇒ 若开了
+  `UNIFIED_RETRIEVAL_ONTOLOGY=1`，需确认目标用户的组织**覆盖**该域的主组织；
+- 预检（把 `PROCUREMENT` 换成目标域）：
+
+```sql
+-- 域的主组织 code（NULL ⇒ 域无主组织 ⇒ 非 admin 的域可见性**不可判定**）
+SELECT d.code AS domain, o.code AS primary_org_code
+FROM data_domain d LEFT JOIN organizations o ON o.id = d.primary_org_id
+WHERE d.code = 'PROCUREMENT';
+
+-- 目标用户所属组织（与上一条的主组织 code 求交集）
+SELECT u.username, o.code AS org
+FROM users u
+JOIN user_organizations uo ON uo.user_id = u.id
+JOIN organizations o ON o.id = uo.organization_id
+WHERE u.username = '<白名单里的用户名>';
+```
+
+- 白名单**按用户名**匹配（真实身份对象的用户名在 `users.username`，
+  运行期是 `CurrentUser.userId`）⇒ 白名单里写错名字会**静默不生效**
+  ⇒ 开闸后先看日志里的 `identity` 字段确认命中的是预期的人。
+
+**入口结果的四种状态可区分**（超时 / 零命中 / 预算耗尽 / 拒绝）；但**对外话术**里
+「受限」与「无命中」**相同** ⇒ 不泄露「对象存在但你没权限」。
+
 ### 自动关联：怎么看
 
 文档**真正发布后**由 Worker 自动抽取「这篇文档讲哪些本体对象」；`confidence >= 0.85` 直接写生效关联表 `document_entity_relation`，低置信进 `document_entity_relation_candidate`。

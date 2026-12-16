@@ -111,6 +111,17 @@ class OntologyError(DomainError):
     """本体操作失败。"""
 
 
+class KnowledgeScopeError(DomainError):
+    """**权限口径（scope）解析失败** ⇒ 调用方必须 **fail-closed**。
+
+    为什么单独一类（V1.3 A01 代码审查 HIGH-2/M3）：
+    scope 是**授权口径**的来源；它解析不出来时，**回落旧检索口径**等于
+    「跳过域级授权再查一次」= **fail-open** ⇒ 越权面。
+    ⇒ 调用方（入口适配层）必须区分这一类错误：**空结果 + 降级标记**，
+    **不许**回落旧路径。
+    """
+
+
 class ChartRenderError(DomainError):
     """图表渲染失败。"""
 

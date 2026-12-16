@@ -64,6 +64,18 @@
 | U4 | 卡片标题进入**类详情**未做 | 仓内没有「类详情」路由（本体类详情在本体管理页内）⇒ 本次卡片不可点进详情 |
 | U5 | ~~同名不同人 / 仅缺部门 的分组用例~~ | **已收口**：后端两条用例（同名显示名不同用户名 ⇒ 两个责任人组；仅缺部门 ⇒ 落「待维护责任部门」且**保留已知责任人**）；前端补「保存失败：弹窗不关、卡片仍待维护」 |
 
+## 4.1 迁移链连续升级验证（P0-06 计划行）
+
+隔离库 `qa_metadata_test_migchain`：
+
+| 步骤 | 结果 |
+|---|---|
+| `alembic upgrade 0205` | 从零建到 0205 ✓ |
+| `alembic upgrade head`（0205 → 0216 连续 11 个迁移） | **全绿** ✓（含 0213 可空化、0214 能力维度、0215 对象↔KPI、0216 责任归属） |
+| 落地核对 | `business_object_kpi` / `claim_evidence` / `data_permission_grant` 三表在位；`ontology_class.responsible_department` / `responsible_user` 两列在位 ✓ |
+| `alembic downgrade 0215` → `upgrade head` | 往返可逆 ✓ |
+| `alembic check`（漂移） | **本次改动零新增漂移** ✓（0216 的列注释与 ORM 声明逐字一致；仓内既有漂移 `procurement_chase_*` / `entity_mapping` FK / `procurement_object_reconciliation_journal` 是**历史存量**，非本次引入） |
+
 ## 5. 关联
 
 - 计划：`docs/1211/1214/QA_Development_Plan_V1.2.md` §3.1

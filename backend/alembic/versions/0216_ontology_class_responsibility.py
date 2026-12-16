@@ -45,7 +45,9 @@ def upgrade() -> None:
             "responsible_department",
             sa.String(length=100),
             nullable=True,
-            comment="责任部门（organizations.code，稳定标识；空=待维护）",
+            # 注释与 ORM 声明**逐字一致**（``alembic check`` 会比对 comment ⇒
+            # 不一致就是一条新 drift）
+            comment="责任部门（organizations.code）",
         ),
     )
     op.add_column(
@@ -54,11 +56,28 @@ def upgrade() -> None:
             "responsible_user",
             sa.String(length=100),
             nullable=True,
-            comment="责任人（users.username，稳定标识；空=待维护）",
+            comment="责任人（users.username）",
         ),
+    )
+    # object_owner 的旧注释（「责任部门/人」）是**误导** —— 它其实是 ACL 归属字段
+    # （见 0216 文件头）。顺手纠正注释（仅注释，无结构/数据变化）。
+    op.alter_column(
+        _TABLE,
+        "object_owner",
+        existing_type=sa.String(length=100),
+        nullable=True,
+        comment="ACL 归属（创建者部门），非维护元数据",
     )
 
 
 def downgrade() -> None:
     op.drop_column(_TABLE, "responsible_user")
     op.drop_column(_TABLE, "responsible_department")
+    # 还原 object_owner 的旧注释（downgrade 要回到 0216 之前的样子）
+    op.alter_column(
+        _TABLE,
+        "object_owner",
+        existing_type=sa.String(length=100),
+        nullable=True,
+        comment="责任部门/人",
+    )

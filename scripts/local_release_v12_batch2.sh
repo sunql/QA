@@ -91,9 +91,11 @@ curl -fsS http://localhost:8000/api/v1/health && echo
 CURRENT_HEAD="$(docker exec qa-backend alembic current 2>/dev/null | tail -1)"
 echo "alembic: ${CURRENT_HEAD}"
 case "$CURRENT_HEAD" in
+  # 0216 = 本体类责任部门/责任人（V1.2 §3.1 类卡片视图）
+  *0216*) ok "迁移已到 0216（本体类责任部门/责任人 + 0215 对象↔指标关联）" ;;
   *0215*) ok "迁移已到 0215（批次 2 新增：0214 能力类型 + 0215 对象↔指标关联）" ;;
   *0214*) ok "迁移已到 0214（0215 未部署：本地库落后一版 —— 指标挂载不可用）" ;;
-  *) err "迁移未到 0214/0215（实际：${CURRENT_HEAD}）"; exit 1 ;;
+  *) err "迁移未到 0214/0215/0216（实际：${CURRENT_HEAD}）"; exit 1 ;;
 esac
 
 log "自检：批次 2 新模块在镜像内…"

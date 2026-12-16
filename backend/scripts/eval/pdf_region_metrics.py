@@ -24,6 +24,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from scripts.eval.duel_metrics import characterErrorRate, normalizeForCer
+from scripts.eval.pdf_region_truth import loadTruthPages
 
 #: 清晰扫描准确率门槛（任务书 T07：≥ 95%）。
 ACCURACY_THRESHOLD = 0.95
@@ -157,24 +158,28 @@ def buildReport(
 
     Args:
         manifestPath: manifest.csv 路径（样本清单与汇总真值字符数）。
-        truthPath: truth.json 路径（**逐页**真值文本）。
+        truthPath: truth.json 路径（**逐页**真值）。
         parsedBySample: ``样本号 → {页号: 该页解析出的文本}``；缺页 ⇒ 该页无结果。
         statusBySample: ``样本号 → 状态``；缺省按页级结果推导。
+
+    **真值兼容**：v1（逐页纯文本）与 v2（结构化页真值）都能读；v2 用
+    :meth:`scripts.eval.pdf_region_truth.PageTruth.flatText`（正文 + 表格单元格
+    + 图片区域文字）作分母 ⇒ 漏掉表格或批注都会掉准确率。
     """
 
     report = QualityReport()
     statusBySample = statusBySample or {}
-    pageTruth = json.loads(Path(truthPath).read_text(encoding="utf-8")).get(
-        "pageTruth", {}
-    )
+    truthPagesBySample = loadTruthPages(Path(truthPath))
     for row in loadManifest(manifestPath):
         sampleId = row["sample_id"]
         parsedPages = parsedBySample.get(sampleId, {})
-        truthPages = pageTruth.get(sampleId, [])
+        truthPages = truthPagesBySample.get(sampleId, [])
         pageCount = int(row["page_count"])
         for pageNo in range(1, pageCount + 1):
             parsed = parsedPages.get(pageNo)
-            truthText = truthPages[pageNo - 1] if pageNo <= len(truthPages) else ""
+            truthText = (
+                truthPages[pageNo - 1].flatText() if pageNo <= len(truthPages) else ""
+            )
             pageStatus = statusBySample.get(sampleId, "parsed" if parsed else "unknown")
             report.outcomes.append(
                 evaluatePage(

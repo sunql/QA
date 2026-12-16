@@ -132,6 +132,12 @@ class Settings(BaseSettings):
     parseMaxPages: int = Field(default=400, alias="PARSE_MAX_PAGES")
     # 栅格化/引擎输入 DPI；对决时 150/200 两档各测。
     parseDpi: int = Field(default=150, alias="PARSE_DPI")
+    # PDF 表格恢复（P0-03.T05 · V1.3 C01.02）：恢复行列边界 + 跨页续表。
+    # 默认开（这是批 2 之后的新策略）；**回退演练** = 置 false ⇒ 退回逐页
+    # markdown 渲染的旧行为（见 Harness/changes/2026-12-16-v13-c01-p0-03/rollback.md）。
+    parseTableRecoveryEnabled: bool = Field(
+        default=True, alias="PARSE_TABLE_RECOVERY_ENABLED"
+    )
     # ===== Excel 作业指导书绘图媒体预算（批 2b-iii-a）=====
     # 四层预算中的三层由 worker 内绘图提取器执行；转换/渲染超时（第 4 层）
     # 由 sidecar 承担（PARSE_CONVERT_TIMEOUT_S 用于 XLS→XLSX 转换）。

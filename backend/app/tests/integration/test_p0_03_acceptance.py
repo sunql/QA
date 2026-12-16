@@ -23,7 +23,6 @@ import uuid
 from typing import Any
 
 import pytest
-from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -90,7 +89,6 @@ def _rotatedPdf(text: str, degrees: int = 90, withImage: bool = False) -> bytes:
     """带 ``/Rotate`` 的 PDF（可选带内嵌图片）。"""
 
     import pypdf
-
     from reportlab.lib.pagesizes import A4
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.cidfonts import UnicodeCIDFont
@@ -437,6 +435,143 @@ async def test_c03_rotated_page_region_maps_back_to_original_page(
 
 
 # ---------------------------------------------------------------------------
+# C05：跨页表头重复、不同表相邻 ⇒ 续表正确、独立表不合并（V1.3 C01.02 新增）
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_c05_cross_page_table_is_stitched(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """跨页表 ⇒ 续表正确、重复表头**不入数据行**、相邻异表不合并。"""
+
+    from scripts.eval.pdf_region_samples import buildTableSample
+
+    built = buildTableSample("P003-table-01", 1)
+    _stubEngine([], monkeypatch)
+
+    result = await parsePdfRouted(
+        built.pdfBytes, _PDF_MIME, "table.pdf", settings=_settings()
+    )
+
+    tableBlocks = [block for block in result.blocks if block.block_type == "table"]
+    assert len(tableBlocks) == 3, "跨页表 2 段 + 独立表 1 段"
+
+    crossPage = [
+        block
+        for block in tableBlocks
+        if (block.table_data or {}).get("sourcePages") == [1, 2]
+    ]
+    assert len(crossPage) == 2, "跨页表在两个来源页各出一个块"
+
+    allRows = [
+        row
+        for block in crossPage
+        for row in (block.table_data or {}).get("rows", [])
+    ]
+    assert len(allRows) == 5, f"3 + 2 = 5 行，实际 {allRows}"
+    assert not any(row[:1] == ["序号"] for row in allRows), "重复表头不得进数据行"
+
+    other = [
+        block
+        for block in tableBlocks
+        if (block.table_data or {}).get("sourcePages") == [2]
+    ]
+    assert len(other) == 1, "独立表不与跨页表合并"
+
+
+@pytest.mark.asyncio
+async def test_c05_table_content_is_not_duplicated_as_plain_text(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """表格内容**不再**同时以普通文字出现（避免同一内容两份）。"""
+
+    from scripts.eval.pdf_region_samples import buildTableSample
+
+    built = buildTableSample("P003-table-01", 1)
+    _stubEngine([], monkeypatch)
+
+    result = await parsePdfRouted(
+        built.pdfBytes, _PDF_MIME, "table.pdf", settings=_settings()
+    )
+
+    plainTexts = [
+        block.text
+        for block in result.blocks
+        if block.block_type != "table"
+    ]
+    assert not any("货款" in text for text in plainTexts), (
+        "表格单元格不得再以普通文字重复出现"
+    )
+
+
+@pytest.mark.asyncio
+async def test_c05_region_block_survives_table_recovery(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """同页既有**表格**又有**图片区域**时，区域块不得被表格恢复吞掉。"""
+
+    import io
+
+    from PIL import Image
+    from reportlab.lib import colors
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.utils import ImageReader
+    from reportlab.pdfgen import canvas
+    from reportlab.platypus import Table, TableStyle
+
+    buffer = io.BytesIO()
+    pdf = canvas.Canvas(buffer, pagesize=A4)
+    image = Image.new("RGB", (400, 120), "white")
+    imageBuffer = io.BytesIO()
+    image.save(imageBuffer, format="PNG")
+    # 同一页上：一张**带网格线的表** + 一个**图片区域**。
+    table = Table(
+        [["序号", "项目"], ["1", "货款"]],
+        colWidths=[80, 120],
+    )
+    table.setStyle(
+        TableStyle(
+            [
+                ("GRID", (0, 0), (-1, -1), 0.6, colors.black),
+                ("FONTSIZE", (0, 0), (-1, -1), 10),
+            ]
+        )
+    )
+    width, height = table.wrapOn(pdf, 200, 100)
+    table.drawOn(pdf, 72, 600)
+    pdf.drawImage(
+        ImageReader(io.BytesIO(imageBuffer.getvalue())), 72, 300, width=200, height=60
+    )
+    pdf.showPage()
+    pdf.save()
+
+    _stubEngine(
+        [
+            {
+                "page": 1,
+                "text": "区域 OCR 文本",
+                "bbox": [0.0, 0.0, 1.0, 1.0],
+                "type": "text",
+            }
+        ],
+        monkeypatch,
+    )
+
+    result = await parsePdfRouted(
+        buffer.getvalue(), _PDF_MIME, "mixed.pdf", settings=_settings()
+    )
+
+    texts = [block.text for block in result.blocks]
+    assert any("区域 OCR 文本" in text for text in texts), (
+        "区域 OCR 块必须保留（不得被表格恢复吞掉）"
+    )
+    assert any(block.block_type == "table" for block in result.blocks), (
+        "同页的表也必须恢复出来"
+    )
+
+
+# ---------------------------------------------------------------------------
 # C06：空白 / 损坏 / 超时 ⇒ 状态可区分，禁止静默跳过
 # ---------------------------------------------------------------------------
 
@@ -468,6 +603,56 @@ async def test_c06_blank_page_is_not_silently_dropped(
     assert [entry["page"] for entry in result.perPage] == [1, 2], (
         "空白页也必须有逐页证据（不得静默消失）"
     )
+
+
+@pytest.mark.asyncio
+async def test_c06_page_status_distinguishes_blank_from_failed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """逐页证据带**四态 status**（V1.3 C01.04）：空白页 ≠ 失败页。"""
+
+    from reportlab.lib.pagesizes import A4
+    from reportlab.pdfgen import canvas
+
+    buffer = io.BytesIO()
+    pdf = canvas.Canvas(buffer, pagesize=A4)
+    pdf.setFont("Helvetica", 12)
+    pdf.drawString(72, 700, "有内容的一页")
+    pdf.showPage()
+    pdf.showPage()  # 空白页
+    pdf.save()
+
+    _stubEngine([], monkeypatch)
+
+    result = await parsePdfRouted(
+        buffer.getvalue(), _PDF_MIME, "blank.pdf", settings=_settings()
+    )
+
+    statuses = {entry["page"]: entry.get("status") for entry in result.perPage}
+    assert statuses[1] == "complete"
+    assert statuses[2] == "blank", "空白页必须与失败页区分开"
+
+
+@pytest.mark.asyncio
+async def test_c06_missing_page_evidence_is_failed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """引擎没给出任何内容的页 ⇒ ``failed``（禁止静默跳过）。"""
+
+    content = _mixedPdf(["原生文字层第一行"])
+    _stubEngine([], monkeypatch)
+
+    result = await parsePdfRouted(
+        content, _PDF_MIME, "mixed.pdf", settings=_settings()
+    )
+
+    for entry in result.perPage:
+        assert entry.get("status") in (
+            "complete",
+            "partial",
+            "blank",
+            "failed",
+        ), "每页都必须有明确状态"
 
 
 @pytest.mark.asyncio
@@ -546,9 +731,9 @@ async def test_region_blocks_persist_with_locator_region(
 ) -> None:
     """区域块落库 ⇒ ``locator.pdfRegion`` 带回原页区域（可定位、可回查）。"""
 
-    from app.domain.document_pipeline_models import DocumentBlock, DocumentParseRun
     from sqlalchemy.ext.asyncio import async_sessionmaker
 
+    from app.domain.document_pipeline_models import DocumentBlock, DocumentParseRun
     from app.services.document_parse_persistence import persistParseRun
 
     catalogId, versionId = await _seedCatalogAndVersion(

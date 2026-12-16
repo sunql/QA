@@ -1,0 +1,1719 @@
+{
+  "corpusKind": "synthetic",
+  "pageTruth": {
+    "P003-drawing-01": [
+      {
+        "note": "矢量图形 + 叠放的光栅批注",
+        "pageNo": 1,
+        "regions": [
+          {
+            "bbox": [
+              0.235185,
+              0.55101,
+              0.671957,
+              0.619903
+            ],
+            "kind": "annotation",
+            "text": "NOTE P003-drawing-01 TORQUE 12.5 TON"
+          }
+        ],
+        "tables": [],
+        "text": "样本 P003-drawing-01 图纸 A-01"
+      }
+    ],
+    "P003-drawing-02": [
+      {
+        "note": "矢量图形 + 叠放的光栅批注",
+        "pageNo": 1,
+        "regions": [
+          {
+            "bbox": [
+              0.235185,
+              0.55101,
+              0.671957,
+              0.619903
+            ],
+            "kind": "annotation",
+            "text": "NOTE P003-drawing-02 TORQUE 12.5 TON"
+          }
+        ],
+        "tables": [],
+        "text": "样本 P003-drawing-02 图纸 A-01"
+      }
+    ],
+    "P003-drawing-03": [
+      {
+        "note": "矢量图形 + 叠放的光栅批注",
+        "pageNo": 1,
+        "regions": [
+          {
+            "bbox": [
+              0.235185,
+              0.55101,
+              0.671957,
+              0.619903
+            ],
+            "kind": "annotation",
+            "text": "NOTE P003-drawing-03 TORQUE 12.5 TON"
+          }
+        ],
+        "tables": [],
+        "text": "样本 P003-drawing-03 图纸 A-01"
+      }
+    ],
+    "P003-drawing-04": [
+      {
+        "note": "矢量图形 + 叠放的光栅批注",
+        "pageNo": 1,
+        "regions": [
+          {
+            "bbox": [
+              0.235185,
+              0.55101,
+              0.671957,
+              0.619903
+            ],
+            "kind": "annotation",
+            "text": "NOTE P003-drawing-04 TORQUE 12.5 TON"
+          }
+        ],
+        "tables": [],
+        "text": "样本 P003-drawing-04 图纸 A-01"
+      }
+    ],
+    "P003-drawing-05": [
+      {
+        "note": "矢量图形 + 叠放的光栅批注",
+        "pageNo": 1,
+        "regions": [
+          {
+            "bbox": [
+              0.235185,
+              0.55101,
+              0.671957,
+              0.619903
+            ],
+            "kind": "annotation",
+            "text": "NOTE P003-drawing-05 TORQUE 12.5 TON"
+          }
+        ],
+        "tables": [],
+        "text": "样本 P003-drawing-05 图纸 A-01"
+      }
+    ],
+    "P003-drawing-06": [
+      {
+        "note": "矢量图形 + 叠放的光栅批注",
+        "pageNo": 1,
+        "regions": [
+          {
+            "bbox": [
+              0.235185,
+              0.55101,
+              0.671957,
+              0.619903
+            ],
+            "kind": "annotation",
+            "text": "NOTE P003-drawing-06 TORQUE 12.5 TON"
+          }
+        ],
+        "tables": [],
+        "text": "样本 P003-drawing-06 图纸 A-01"
+      }
+    ],
+    "P003-mixed-01": [
+      {
+        "note": "原生正文 + 光栅批注；同金额两处出现",
+        "pageNo": 1,
+        "regions": [
+          {
+            "bbox": [
+              0.120952,
+              0.564076,
+              0.62492,
+              0.643659
+            ],
+            "kind": "annotation",
+            "text": "ANNOT P003-mixed-01 P1 1301 TON"
+          }
+        ],
+        "tables": [],
+        "text": "样本 P003-mixed-01 第 1 页 正文 合同编号 HT-2025-0013 金额 1301 元 复核金额 1301 元"
+      },
+      {
+        "note": "原生正文 + 光栅批注；同金额两处出现",
+        "pageNo": 2,
+        "regions": [
+          {
+            "bbox": [
+              0.120952,
+              0.564076,
+              0.62492,
+              0.643659
+            ],
+            "kind": "annotation",
+            "text": "ANNOT P003-mixed-01 P2 1302 TON"
+          }
+        ],
+        "tables": [],
+        "text": "样本 P003-mixed-01 第 2 页 正文 合同编号 HT-2025-0013 金额 1302 元 复核金额 1302 元"
+      }
+    ],
+    "P003-mixed-02": [
+      {
+        "note": "原生正文 + 光栅批注；同金额两处出现",
+        "pageNo": 1,
+        "regions": [
+          {
+            "bbox": [
+              0.120952,
+              0.564076,
+              0.62492,
+              0.643659
+            ],
+            "kind": "annotation",
+            "text": "ANNOT P003-mixed-02 P1 1401 TON"
+          }
+        ],
+        "tables": [],
+        "text": "样本 P003-mixed-02 第 1 页 正文 合同编号 HT-2025-0014 金额 1401 元 复核金额 1401 元"
+      },
+      {
+        "note": "原生正文 + 光栅批注；同金额两处出现",
+        "pageNo": 2,
+        "regions": [
+          {
+            "bbox": [
+              0.120952,
+              0.564076,
+              0.62492,
+              0.643659
+            ],
+            "kind": "annotation",
+            "text": "ANNOT P003-mixed-02 P2 1402 TON"
+          }
+        ],
+        "tables": [],
+        "text": "样本 P003-mixed-02 第 2 页 正文 合同编号 HT-2025-0014 金额 1402 元 复核金额 1402 元"
+      },
+      {
+        "note": "原生正文 + 光栅批注；同金额两处出现",
+        "pageNo": 3,
+        "regions": [
+          {
+            "bbox": [
+              0.120952,
+              0.564076,
+              0.62492,
+              0.643659
+            ],
+            "kind": "annotation",
+            "text": "ANNOT P003-mixed-02 P3 1403 TON"
+          }
+        ],
+        "tables": [],
+        "text": "样本 P003-mixed-02 第 3 页 正文 合同编号 HT-2025-0014 金额 1403 元 复核金额 1403 元"
+      }
+    ],
+    "P003-mixed-03": [
+      {
+        "note": "原生正文 + 光栅批注；同金额两处出现",
+        "pageNo": 1,
+        "regions": [
+          {
+            "bbox": [
+              0.120952,
+              0.564076,
+              0.62492,
+              0.643659
+            ],
+            "kind": "annotation",
+            "text": "ANNOT P003-mixed-03 P1 1501 TON"
+          }
+        ],
+        "tables": [],
+        "text": "样本 P003-mixed-03 第 1 页 正文 合同编号 HT-2025-0015 金额 1501 元 复核金额 1501 元"
+      }
+    ],
+    "P003-mixed-04": [
+      {
+        "note": "原生正文 + 光栅批注；同金额两处出现",
+        "pageNo": 1,
+        "regions": [
+          {
+            "bbox": [
+              0.120952,
+              0.564076,
+              0.62492,
+              0.643659
+            ],
+            "kind": "annotation",
+            "text": "ANNOT P003-mixed-04 P1 1601 TON"
+          }
+        ],
+        "tables": [],
+        "text": "样本 P003-mixed-04 第 1 页 正文 合同编号 HT-2025-0016 金额 1601 元 复核金额 1601 元"
+      },
+      {
+        "note": "原生正文 + 光栅批注；同金额两处出现",
+        "pageNo": 2,
+        "regions": [
+          {
+            "bbox": [
+              0.120952,
+              0.564076,
+              0.62492,
+              0.643659
+            ],
+            "kind": "annotation",
+            "text": "ANNOT P003-mixed-04 P2 1602 TON"
+          }
+        ],
+        "tables": [],
+        "text": "样本 P003-mixed-04 第 2 页 正文 合同编号 HT-2025-0016 金额 1602 元 复核金额 1602 元"
+      }
+    ],
+    "P003-mixed-05": [
+      {
+        "note": "原生正文 + 光栅批注；同金额两处出现",
+        "pageNo": 1,
+        "regions": [
+          {
+            "bbox": [
+              0.120952,
+              0.564076,
+              0.62492,
+              0.643659
+            ],
+            "kind": "annotation",
+            "text": "ANNOT P003-mixed-05 P1 1701 TON"
+          }
+        ],
+        "tables": [],
+        "text": "样本 P003-mixed-05 第 1 页 正文 合同编号 HT-2025-0017 金额 1701 元 复核金额 1701 元"
+      },
+      {
+        "note": "原生正文 + 光栅批注；同金额两处出现",
+        "pageNo": 2,
+        "regions": [
+          {
+            "bbox": [
+              0.120952,
+              0.564076,
+              0.62492,
+              0.643659
+            ],
+            "kind": "annotation",
+            "text": "ANNOT P003-mixed-05 P2 1702 TON"
+          }
+        ],
+        "tables": [],
+        "text": "样本 P003-mixed-05 第 2 页 正文 合同编号 HT-2025-0017 金额 1702 元 复核金额 1702 元"
+      },
+      {
+        "note": "原生正文 + 光栅批注；同金额两处出现",
+        "pageNo": 3,
+        "regions": [
+          {
+            "bbox": [
+              0.120952,
+              0.564076,
+              0.62492,
+              0.643659
+            ],
+            "kind": "annotation",
+            "text": "ANNOT P003-mixed-05 P3 1703 TON"
+          }
+        ],
+        "tables": [],
+        "text": "样本 P003-mixed-05 第 3 页 正文 合同编号 HT-2025-0017 金额 1703 元 复核金额 1703 元"
+      }
+    ],
+    "P003-mixed-06": [
+      {
+        "note": "原生正文 + 光栅批注；同金额两处出现",
+        "pageNo": 1,
+        "regions": [
+          {
+            "bbox": [
+              0.120952,
+              0.564076,
+              0.62492,
+              0.643659
+            ],
+            "kind": "annotation",
+            "text": "ANNOT P003-mixed-06 P1 1801 TON"
+          }
+        ],
+        "tables": [],
+        "text": "样本 P003-mixed-06 第 1 页 正文 合同编号 HT-2025-0018 金额 1801 元 复核金额 1801 元"
+      }
+    ],
+    "P003-scan-01": [
+      {
+        "note": "整页光栅图（无文字层）",
+        "pageNo": 1,
+        "regions": [
+          {
+            "bbox": [
+              0.0,
+              0.0,
+              1.0,
+              1.0
+            ],
+            "kind": "scan",
+            "text": "SCAN P003-scan-01 PAGE 1 OF 2 AMOUNT 71 YUAN CONTRACT HT-2025-0007"
+          }
+        ],
+        "tables": [],
+        "text": ""
+      },
+      {
+        "note": "整页光栅图（无文字层）",
+        "pageNo": 2,
+        "regions": [
+          {
+            "bbox": [
+              0.0,
+              0.0,
+              1.0,
+              1.0
+            ],
+            "kind": "scan",
+            "text": "SCAN P003-scan-01 PAGE 2 OF 2 AMOUNT 72 YUAN CONTRACT HT-2025-0007"
+          }
+        ],
+        "tables": [],
+        "text": ""
+      }
+    ],
+    "P003-scan-02": [
+      {
+        "note": "整页光栅图（无文字层）",
+        "pageNo": 1,
+        "regions": [
+          {
+            "bbox": [
+              0.0,
+              0.0,
+              1.0,
+              1.0
+            ],
+            "kind": "scan",
+            "text": "SCAN P003-scan-02 PAGE 1 OF 3 AMOUNT 81 YUAN CONTRACT HT-2025-0008"
+          }
+        ],
+        "tables": [],
+        "text": ""
+      },
+      {
+        "note": "整页光栅图（无文字层）",
+        "pageNo": 2,
+        "regions": [
+          {
+            "bbox": [
+              0.0,
+              0.0,
+              1.0,
+              1.0
+            ],
+            "kind": "scan",
+            "text": "SCAN P003-scan-02 PAGE 2 OF 3 AMOUNT 82 YUAN CONTRACT HT-2025-0008"
+          }
+        ],
+        "tables": [],
+        "text": ""
+      },
+      {
+        "note": "整页光栅图（无文字层）",
+        "pageNo": 3,
+        "regions": [
+          {
+            "bbox": [
+              0.0,
+              0.0,
+              1.0,
+              1.0
+            ],
+            "kind": "scan",
+            "text": "SCAN P003-scan-02 PAGE 3 OF 3 AMOUNT 83 YUAN CONTRACT HT-2025-0008"
+          }
+        ],
+        "tables": [],
+        "text": ""
+      }
+    ],
+    "P003-scan-03": [
+      {
+        "note": "整页光栅图（无文字层）",
+        "pageNo": 1,
+        "regions": [
+          {
+            "bbox": [
+              0.0,
+              0.0,
+              1.0,
+              1.0
+            ],
+            "kind": "scan",
+            "text": "SCAN P003-scan-03 PAGE 1 OF 1 AMOUNT 91 YUAN CONTRACT HT-2025-0009"
+          }
+        ],
+        "tables": [],
+        "text": ""
+      }
+    ],
+    "P003-scan-04": [
+      {
+        "note": "整页光栅图（无文字层）",
+        "pageNo": 1,
+        "regions": [
+          {
+            "bbox": [
+              0.0,
+              0.0,
+              1.0,
+              1.0
+            ],
+            "kind": "scan",
+            "text": "SCAN P003-scan-04 PAGE 1 OF 2 AMOUNT 101 YUAN CONTRACT HT-2025-0010"
+          }
+        ],
+        "tables": [],
+        "text": ""
+      },
+      {
+        "note": "整页光栅图（无文字层）",
+        "pageNo": 2,
+        "regions": [
+          {
+            "bbox": [
+              0.0,
+              0.0,
+              1.0,
+              1.0
+            ],
+            "kind": "scan",
+            "text": "SCAN P003-scan-04 PAGE 2 OF 2 AMOUNT 102 YUAN CONTRACT HT-2025-0010"
+          }
+        ],
+        "tables": [],
+        "text": ""
+      }
+    ],
+    "P003-scan-05": [
+      {
+        "note": "整页光栅图（无文字层）",
+        "pageNo": 1,
+        "regions": [
+          {
+            "bbox": [
+              0.0,
+              0.0,
+              1.0,
+              1.0
+            ],
+            "kind": "scan",
+            "text": "SCAN P003-scan-05 PAGE 1 OF 3 AMOUNT 111 YUAN CONTRACT HT-2025-0011"
+          }
+        ],
+        "tables": [],
+        "text": ""
+      },
+      {
+        "note": "整页光栅图（无文字层）",
+        "pageNo": 2,
+        "regions": [
+          {
+            "bbox": [
+              0.0,
+              0.0,
+              1.0,
+              1.0
+            ],
+            "kind": "scan",
+            "text": "SCAN P003-scan-05 PAGE 2 OF 3 AMOUNT 112 YUAN CONTRACT HT-2025-0011"
+          }
+        ],
+        "tables": [],
+        "text": ""
+      },
+      {
+        "note": "整页光栅图（无文字层）",
+        "pageNo": 3,
+        "regions": [
+          {
+            "bbox": [
+              0.0,
+              0.0,
+              1.0,
+              1.0
+            ],
+            "kind": "scan",
+            "text": "SCAN P003-scan-05 PAGE 3 OF 3 AMOUNT 113 YUAN CONTRACT HT-2025-0011"
+          }
+        ],
+        "tables": [],
+        "text": ""
+      }
+    ],
+    "P003-scan-06": [
+      {
+        "note": "整页光栅图（无文字层）",
+        "pageNo": 1,
+        "regions": [
+          {
+            "bbox": [
+              0.0,
+              0.0,
+              1.0,
+              1.0
+            ],
+            "kind": "scan",
+            "text": "SCAN P003-scan-06 PAGE 1 OF 1 AMOUNT 121 YUAN CONTRACT HT-2025-0012"
+          }
+        ],
+        "tables": [],
+        "text": ""
+      }
+    ],
+    "P003-table-01": [
+      {
+        "note": "跨页表 T1 第 1 页（末行「合计」跨 2 列）",
+        "pageNo": 1,
+        "regions": [],
+        "tables": [
+          {
+            "header": [
+              "序号",
+              "项目",
+              "金额（元）"
+            ],
+            "rows": [
+              [
+                "1",
+                "货款",
+                "1910 元"
+              ],
+              [
+                "2",
+                "运费",
+                "1920 元"
+              ],
+              [
+                "合计",
+                "",
+                "1930 元"
+              ]
+            ],
+            "spans": [
+              {
+                "col": 0,
+                "colSpan": 2,
+                "row": 2,
+                "rowSpan": 1
+              }
+            ],
+            "tableId": "T1"
+          }
+        ],
+        "text": "样本 P003-table-01 附件 1"
+      },
+      {
+        "note": "T1 续表（重复表头）+ 相邻独立表 T2（2 列）",
+        "pageNo": 2,
+        "regions": [],
+        "tables": [
+          {
+            "header": [
+              "序号",
+              "项目",
+              "金额（元）"
+            ],
+            "rows": [
+              [
+                "3",
+                "保险",
+                "1940 元"
+              ],
+              [
+                "合计",
+                "",
+                "1950 元"
+              ]
+            ],
+            "spans": [
+              {
+                "col": 0,
+                "colSpan": 2,
+                "row": 1,
+                "rowSpan": 1
+              }
+            ],
+            "tableId": "T1"
+          },
+          {
+            "header": [
+              "编号",
+              "说明"
+            ],
+            "rows": [
+              [
+                "A-1",
+                "独立表"
+              ]
+            ],
+            "spans": [],
+            "tableId": "T2"
+          }
+        ],
+        "text": "样本 P003-table-01 附件 2"
+      }
+    ],
+    "P003-table-02": [
+      {
+        "note": "跨页表 T1 第 1 页（末行「合计」跨 2 列）",
+        "pageNo": 1,
+        "regions": [],
+        "tables": [
+          {
+            "header": [
+              "序号",
+              "项目",
+              "金额（元）"
+            ],
+            "rows": [
+              [
+                "1",
+                "货款",
+                "2010 元"
+              ],
+              [
+                "2",
+                "运费",
+                "2020 元"
+              ],
+              [
+                "合计",
+                "",
+                "2030 元"
+              ]
+            ],
+            "spans": [
+              {
+                "col": 0,
+                "colSpan": 2,
+                "row": 2,
+                "rowSpan": 1
+              }
+            ],
+            "tableId": "T1"
+          }
+        ],
+        "text": "样本 P003-table-02 附件 1"
+      },
+      {
+        "note": "T1 续表（重复表头）+ 相邻独立表 T2（2 列）",
+        "pageNo": 2,
+        "regions": [],
+        "tables": [
+          {
+            "header": [
+              "序号",
+              "项目",
+              "金额（元）"
+            ],
+            "rows": [
+              [
+                "3",
+                "保险",
+                "2040 元"
+              ],
+              [
+                "合计",
+                "",
+                "2050 元"
+              ]
+            ],
+            "spans": [
+              {
+                "col": 0,
+                "colSpan": 2,
+                "row": 1,
+                "rowSpan": 1
+              }
+            ],
+            "tableId": "T1"
+          },
+          {
+            "header": [
+              "编号",
+              "说明"
+            ],
+            "rows": [
+              [
+                "A-1",
+                "独立表"
+              ]
+            ],
+            "spans": [],
+            "tableId": "T2"
+          }
+        ],
+        "text": "样本 P003-table-02 附件 2"
+      }
+    ],
+    "P003-table-03": [
+      {
+        "note": "跨页表 T1 第 1 页（末行「合计」跨 2 列）",
+        "pageNo": 1,
+        "regions": [],
+        "tables": [
+          {
+            "header": [
+              "序号",
+              "项目",
+              "金额（元）"
+            ],
+            "rows": [
+              [
+                "1",
+                "货款",
+                "2110 元"
+              ],
+              [
+                "2",
+                "运费",
+                "2120 元"
+              ],
+              [
+                "合计",
+                "",
+                "2130 元"
+              ]
+            ],
+            "spans": [
+              {
+                "col": 0,
+                "colSpan": 2,
+                "row": 2,
+                "rowSpan": 1
+              }
+            ],
+            "tableId": "T1"
+          }
+        ],
+        "text": "样本 P003-table-03 附件 1"
+      },
+      {
+        "note": "T1 续表（重复表头）+ 相邻独立表 T2（2 列）",
+        "pageNo": 2,
+        "regions": [],
+        "tables": [
+          {
+            "header": [
+              "序号",
+              "项目",
+              "金额（元）"
+            ],
+            "rows": [
+              [
+                "3",
+                "保险",
+                "2140 元"
+              ],
+              [
+                "合计",
+                "",
+                "2150 元"
+              ]
+            ],
+            "spans": [
+              {
+                "col": 0,
+                "colSpan": 2,
+                "row": 1,
+                "rowSpan": 1
+              }
+            ],
+            "tableId": "T1"
+          },
+          {
+            "header": [
+              "编号",
+              "说明"
+            ],
+            "rows": [
+              [
+                "A-1",
+                "独立表"
+              ]
+            ],
+            "spans": [],
+            "tableId": "T2"
+          }
+        ],
+        "text": "样本 P003-table-03 附件 2"
+      }
+    ],
+    "P003-table-04": [
+      {
+        "note": "跨页表 T1 第 1 页（末行「合计」跨 2 列）",
+        "pageNo": 1,
+        "regions": [],
+        "tables": [
+          {
+            "header": [
+              "序号",
+              "项目",
+              "金额（元）"
+            ],
+            "rows": [
+              [
+                "1",
+                "货款",
+                "2210 元"
+              ],
+              [
+                "2",
+                "运费",
+                "2220 元"
+              ],
+              [
+                "合计",
+                "",
+                "2230 元"
+              ]
+            ],
+            "spans": [
+              {
+                "col": 0,
+                "colSpan": 2,
+                "row": 2,
+                "rowSpan": 1
+              }
+            ],
+            "tableId": "T1"
+          }
+        ],
+        "text": "样本 P003-table-04 附件 1"
+      },
+      {
+        "note": "T1 续表（重复表头）+ 相邻独立表 T2（2 列）",
+        "pageNo": 2,
+        "regions": [],
+        "tables": [
+          {
+            "header": [
+              "序号",
+              "项目",
+              "金额（元）"
+            ],
+            "rows": [
+              [
+                "3",
+                "保险",
+                "2240 元"
+              ],
+              [
+                "合计",
+                "",
+                "2250 元"
+              ]
+            ],
+            "spans": [
+              {
+                "col": 0,
+                "colSpan": 2,
+                "row": 1,
+                "rowSpan": 1
+              }
+            ],
+            "tableId": "T1"
+          },
+          {
+            "header": [
+              "编号",
+              "说明"
+            ],
+            "rows": [
+              [
+                "A-1",
+                "独立表"
+              ]
+            ],
+            "spans": [],
+            "tableId": "T2"
+          }
+        ],
+        "text": "样本 P003-table-04 附件 2"
+      }
+    ],
+    "P003-table-05": [
+      {
+        "note": "跨页表 T1 第 1 页（末行「合计」跨 2 列）",
+        "pageNo": 1,
+        "regions": [],
+        "tables": [
+          {
+            "header": [
+              "序号",
+              "项目",
+              "金额（元）"
+            ],
+            "rows": [
+              [
+                "1",
+                "货款",
+                "2310 元"
+              ],
+              [
+                "2",
+                "运费",
+                "2320 元"
+              ],
+              [
+                "合计",
+                "",
+                "2330 元"
+              ]
+            ],
+            "spans": [
+              {
+                "col": 0,
+                "colSpan": 2,
+                "row": 2,
+                "rowSpan": 1
+              }
+            ],
+            "tableId": "T1"
+          }
+        ],
+        "text": "样本 P003-table-05 附件 1"
+      },
+      {
+        "note": "T1 续表（重复表头）+ 相邻独立表 T2（2 列）",
+        "pageNo": 2,
+        "regions": [],
+        "tables": [
+          {
+            "header": [
+              "序号",
+              "项目",
+              "金额（元）"
+            ],
+            "rows": [
+              [
+                "3",
+                "保险",
+                "2340 元"
+              ],
+              [
+                "合计",
+                "",
+                "2350 元"
+              ]
+            ],
+            "spans": [
+              {
+                "col": 0,
+                "colSpan": 2,
+                "row": 1,
+                "rowSpan": 1
+              }
+            ],
+            "tableId": "T1"
+          },
+          {
+            "header": [
+              "编号",
+              "说明"
+            ],
+            "rows": [
+              [
+                "A-1",
+                "独立表"
+              ]
+            ],
+            "spans": [],
+            "tableId": "T2"
+          }
+        ],
+        "text": "样本 P003-table-05 附件 2"
+      }
+    ],
+    "P003-table-06": [
+      {
+        "note": "跨页表 T1 第 1 页（末行「合计」跨 2 列）",
+        "pageNo": 1,
+        "regions": [],
+        "tables": [
+          {
+            "header": [
+              "序号",
+              "项目",
+              "金额（元）"
+            ],
+            "rows": [
+              [
+                "1",
+                "货款",
+                "2410 元"
+              ],
+              [
+                "2",
+                "运费",
+                "2420 元"
+              ],
+              [
+                "合计",
+                "",
+                "2430 元"
+              ]
+            ],
+            "spans": [
+              {
+                "col": 0,
+                "colSpan": 2,
+                "row": 2,
+                "rowSpan": 1
+              }
+            ],
+            "tableId": "T1"
+          }
+        ],
+        "text": "样本 P003-table-06 附件 1"
+      },
+      {
+        "note": "T1 续表（重复表头）+ 相邻独立表 T2（2 列）",
+        "pageNo": 2,
+        "regions": [],
+        "tables": [
+          {
+            "header": [
+              "序号",
+              "项目",
+              "金额（元）"
+            ],
+            "rows": [
+              [
+                "3",
+                "保险",
+                "2440 元"
+              ],
+              [
+                "合计",
+                "",
+                "2450 元"
+              ]
+            ],
+            "spans": [
+              {
+                "col": 0,
+                "colSpan": 2,
+                "row": 1,
+                "rowSpan": 1
+              }
+            ],
+            "tableId": "T1"
+          },
+          {
+            "header": [
+              "编号",
+              "说明"
+            ],
+            "rows": [
+              [
+                "A-1",
+                "独立表"
+              ]
+            ],
+            "spans": [],
+            "tableId": "T2"
+          }
+        ],
+        "text": "样本 P003-table-06 附件 2"
+      }
+    ],
+    "P003-text-01": [
+      {
+        "note": "页眉/页脚各一行 + 正文一行",
+        "pageNo": 1,
+        "regions": [],
+        "tables": [],
+        "text": "第 1 页 / 共 2 页 样本 P003-text-01 正文第 1 页 合同编号 HT-2025-0001 金额 100 元 机密 L1 P003-text-01"
+      },
+      {
+        "note": "页眉/页脚各一行 + 正文一行",
+        "pageNo": 2,
+        "regions": [],
+        "tables": [],
+        "text": "第 2 页 / 共 2 页 样本 P003-text-01 正文第 2 页 合同编号 HT-2025-0001 金额 100 元 机密 L1 P003-text-01"
+      }
+    ],
+    "P003-text-02": [
+      {
+        "note": "页眉/页脚各一行 + 正文一行",
+        "pageNo": 1,
+        "regions": [],
+        "tables": [],
+        "text": "第 1 页 / 共 3 页 样本 P003-text-02 正文第 1 页 合同编号 HT-2025-0002 金额 200 元 机密 L1 P003-text-02"
+      },
+      {
+        "note": "页眉/页脚各一行 + 正文一行",
+        "pageNo": 2,
+        "regions": [],
+        "tables": [],
+        "text": "第 2 页 / 共 3 页 样本 P003-text-02 正文第 2 页 合同编号 HT-2025-0002 金额 200 元 机密 L1 P003-text-02"
+      },
+      {
+        "note": "页眉/页脚各一行 + 正文一行",
+        "pageNo": 3,
+        "regions": [],
+        "tables": [],
+        "text": "第 3 页 / 共 3 页 样本 P003-text-02 正文第 3 页 合同编号 HT-2025-0002 金额 200 元 机密 L1 P003-text-02"
+      }
+    ],
+    "P003-text-03": [
+      {
+        "note": "页眉/页脚各一行 + 正文一行",
+        "pageNo": 1,
+        "regions": [],
+        "tables": [],
+        "text": "第 1 页 / 共 1 页 样本 P003-text-03 正文第 1 页 合同编号 HT-2025-0003 金额 300 元 机密 L1 P003-text-03"
+      }
+    ],
+    "P003-text-04": [
+      {
+        "note": "页眉/页脚各一行 + 正文一行",
+        "pageNo": 1,
+        "regions": [],
+        "tables": [],
+        "text": "第 1 页 / 共 2 页 样本 P003-text-04 正文第 1 页 合同编号 HT-2025-0004 金额 400 元 机密 L1 P003-text-04"
+      },
+      {
+        "note": "页眉/页脚各一行 + 正文一行",
+        "pageNo": 2,
+        "regions": [],
+        "tables": [],
+        "text": "第 2 页 / 共 2 页 样本 P003-text-04 正文第 2 页 合同编号 HT-2025-0004 金额 400 元 机密 L1 P003-text-04"
+      }
+    ],
+    "P003-text-05": [
+      {
+        "note": "页眉/页脚各一行 + 正文一行",
+        "pageNo": 1,
+        "regions": [],
+        "tables": [],
+        "text": "第 1 页 / 共 3 页 样本 P003-text-05 正文第 1 页 合同编号 HT-2025-0005 金额 500 元 机密 L1 P003-text-05"
+      },
+      {
+        "note": "页眉/页脚各一行 + 正文一行",
+        "pageNo": 2,
+        "regions": [],
+        "tables": [],
+        "text": "第 2 页 / 共 3 页 样本 P003-text-05 正文第 2 页 合同编号 HT-2025-0005 金额 500 元 机密 L1 P003-text-05"
+      },
+      {
+        "note": "页眉/页脚各一行 + 正文一行",
+        "pageNo": 3,
+        "regions": [],
+        "tables": [],
+        "text": "第 3 页 / 共 3 页 样本 P003-text-05 正文第 3 页 合同编号 HT-2025-0005 金额 500 元 机密 L1 P003-text-05"
+      }
+    ],
+    "P003-text-06": [
+      {
+        "note": "页眉/页脚各一行 + 正文一行",
+        "pageNo": 1,
+        "regions": [],
+        "tables": [],
+        "text": "第 1 页 / 共 1 页 样本 P003-text-06 正文第 1 页 合同编号 HT-2025-0006 金额 600 元 机密 L1 P003-text-06"
+      }
+    ]
+  },
+  "samples": [
+    {
+      "byte_size": "3138",
+      "cell_count": "0",
+      "corpus_kind": "synthetic",
+      "file_name": "P003-text-01.pdf",
+      "group": "text",
+      "key_fields": "供应商=中远供应链|预付款比例=30%|合同编号=HT-2025-0001",
+      "page_count": "2",
+      "reading_order": "1:1|2:2",
+      "region_count": "0",
+      "regions": "",
+      "sample_id": "P003-text-01",
+      "sha256": "1a160c39d586504016518ff5573e463207ed9ddd28d0966c8f06c4efdf20bf62",
+      "truth_chars": "166",
+      "units": "吨|天"
+    },
+    {
+      "byte_size": "3758",
+      "cell_count": "0",
+      "corpus_kind": "synthetic",
+      "file_name": "P003-text-02.pdf",
+      "group": "text",
+      "key_fields": "合同编号=HT-2025-0002|交付日期=2025-06-03|预付款比例=30%",
+      "page_count": "3",
+      "reading_order": "1:1|2:2|3:3",
+      "region_count": "0",
+      "regions": "",
+      "sample_id": "P003-text-02",
+      "sha256": "d05443cf31c51a9300fceae733c794e2032bc55b98da14cf8db52a7e96009dc2",
+      "truth_chars": "249",
+      "units": "天|%"
+    },
+    {
+      "byte_size": "2047",
+      "cell_count": "0",
+      "corpus_kind": "synthetic",
+      "file_name": "P003-text-03.pdf",
+      "group": "text",
+      "key_fields": "供应商=中远供应链|预付款比例=30%|交付日期=2025-06-04",
+      "page_count": "1",
+      "reading_order": "1:1",
+      "region_count": "0",
+      "regions": "",
+      "sample_id": "P003-text-03",
+      "sha256": "fe3b8ce57adc927f6d32fd72a7c690f391886edd228217c0d43a753506ff05d0",
+      "truth_chars": "83",
+      "units": "元|吨"
+    },
+    {
+      "byte_size": "3137",
+      "cell_count": "0",
+      "corpus_kind": "synthetic",
+      "file_name": "P003-text-04.pdf",
+      "group": "text",
+      "key_fields": "供应商=中远供应链|材料=冷轧钢板|合同编号=HT-2025-0004",
+      "page_count": "2",
+      "reading_order": "1:1|2:2",
+      "region_count": "0",
+      "regions": "",
+      "sample_id": "P003-text-04",
+      "sha256": "c94e3e4f61d0b37b0c2ba853fbebfcbbf4d6270b415abc92ef8d3c9c80c7a278",
+      "truth_chars": "166",
+      "units": "天|%"
+    },
+    {
+      "byte_size": "3773",
+      "cell_count": "0",
+      "corpus_kind": "synthetic",
+      "file_name": "P003-text-05.pdf",
+      "group": "text",
+      "key_fields": "预付款比例=30%|材料=冷轧钢板|交付日期=2025-06-06",
+      "page_count": "3",
+      "reading_order": "1:1|2:2|3:3",
+      "region_count": "0",
+      "regions": "",
+      "sample_id": "P003-text-05",
+      "sha256": "b6dcc5289b630d868f9f8e35e8f9235e65b6e4bb38e72e35ade4d4168ed60023",
+      "truth_chars": "249",
+      "units": "天|吨"
+    },
+    {
+      "byte_size": "2504",
+      "cell_count": "0",
+      "corpus_kind": "synthetic",
+      "file_name": "P003-text-06.pdf",
+      "group": "text",
+      "key_fields": "预付款比例=30%|合同编号=HT-2025-0006|逾期扣款比例=0.3%",
+      "page_count": "1",
+      "reading_order": "1:1",
+      "region_count": "0",
+      "regions": "",
+      "sample_id": "P003-text-06",
+      "sha256": "ba12b1efda32bbbe85a053e4b427358002da4836bcfb254a996d0c4d0316332d",
+      "truth_chars": "83",
+      "units": "%|吨"
+    },
+    {
+      "byte_size": "50346",
+      "cell_count": "0",
+      "corpus_kind": "synthetic",
+      "file_name": "P003-scan-01.pdf",
+      "group": "scan",
+      "key_fields": "材料=冷轧钢板|供应商=中远供应链|逾期扣款比例=0.3%",
+      "page_count": "2",
+      "reading_order": "1:1|2:2",
+      "region_count": "2",
+      "regions": "SCAN P003-scan-01 PAGE 1 OF 2 AMOUNT 71 YUAN CONTRACT HT-2025-0007@1|SCAN P003-scan-01 PAGE 2 OF 2 AMOUNT 72 YUAN CONTRACT HT-2025-0007@2",
+      "sample_id": "P003-scan-01",
+      "sha256": "1d3c6b5ce6909f7f6fa0d86b73007b4b70b20d0ef86479f13fd213856b56a4e3",
+      "truth_chars": "132",
+      "units": "元|%"
+    },
+    {
+      "byte_size": "80156",
+      "cell_count": "0",
+      "corpus_kind": "synthetic",
+      "file_name": "P003-scan-02.pdf",
+      "group": "scan",
+      "key_fields": "供应商=中远供应链|材料=冷轧钢板|逾期扣款比例=0.3%",
+      "page_count": "3",
+      "reading_order": "1:1|2:2|3:3",
+      "region_count": "3",
+      "regions": "SCAN P003-scan-02 PAGE 1 OF 3 AMOUNT 81 YUAN CONTRACT HT-2025-0008@1|SCAN P003-scan-02 PAGE 2 OF 3 AMOUNT 82 YUAN CONTRACT HT-2025-0008@2|SCAN P003-scan-02 PAGE 3 OF 3 AMOUNT 83 YUAN CONTRACT HT-2025-0008@3",
+      "sample_id": "P003-scan-02",
+      "sha256": "0956ed52b6a553e854f1497e187d0b4b3105f25dd21facdfe8ceca4b2412f73b",
+      "truth_chars": "198",
+      "units": "吨|元"
+    },
+    {
+      "byte_size": "25230",
+      "cell_count": "0",
+      "corpus_kind": "synthetic",
+      "file_name": "P003-scan-03.pdf",
+      "group": "scan",
+      "key_fields": "逾期扣款比例=0.3%|预付款比例=30%|材料=冷轧钢板",
+      "page_count": "1",
+      "reading_order": "1:1",
+      "region_count": "1",
+      "regions": "SCAN P003-scan-03 PAGE 1 OF 1 AMOUNT 91 YUAN CONTRACT HT-2025-0009@1",
+      "sample_id": "P003-scan-03",
+      "sha256": "208bd7c18553044ff056008cd93ea00f210032a0a076b5a9fa6ed233957910a2",
+      "truth_chars": "66",
+      "units": "%|吨"
+    },
+    {
+      "byte_size": "51318",
+      "cell_count": "0",
+      "corpus_kind": "synthetic",
+      "file_name": "P003-scan-04.pdf",
+      "group": "scan",
+      "key_fields": "预付款比例=30%|合同编号=HT-2025-0010|逾期扣款比例=0.3%",
+      "page_count": "2",
+      "reading_order": "1:1|2:2",
+      "region_count": "2",
+      "regions": "SCAN P003-scan-04 PAGE 1 OF 2 AMOUNT 101 YUAN CONTRACT HT-2025-0010@1|SCAN P003-scan-04 PAGE 2 OF 2 AMOUNT 102 YUAN CONTRACT HT-2025-0010@2",
+      "sample_id": "P003-scan-04",
+      "sha256": "d1495653e540a11e4c75bdb2680e7e2e25b7c8e576b77d547e54125b3a2dc6a8",
+      "truth_chars": "134",
+      "units": "天|吨"
+    },
+    {
+      "byte_size": "77020",
+      "cell_count": "0",
+      "corpus_kind": "synthetic",
+      "file_name": "P003-scan-05.pdf",
+      "group": "scan",
+      "key_fields": "逾期扣款比例=0.3%|预付款比例=30%|交付日期=2025-06-12",
+      "page_count": "3",
+      "reading_order": "1:1|2:2|3:3",
+      "region_count": "3",
+      "regions": "SCAN P003-scan-05 PAGE 1 OF 3 AMOUNT 111 YUAN CONTRACT HT-2025-0011@1|SCAN P003-scan-05 PAGE 2 OF 3 AMOUNT 112 YUAN CONTRACT HT-2025-0011@2|SCAN P003-scan-05 PAGE 3 OF 3 AMOUNT 113 YUAN CONTRACT HT-2025-0011@3",
+      "sample_id": "P003-scan-05",
+      "sha256": "fa097c4ec9f467cf48979a6eb7bc933c9e480eddea000f64d5592f61c7238697",
+      "truth_chars": "201",
+      "units": "吨|元"
+    },
+    {
+      "byte_size": "25706",
+      "cell_count": "0",
+      "corpus_kind": "synthetic",
+      "file_name": "P003-scan-06.pdf",
+      "group": "scan",
+      "key_fields": "逾期扣款比例=0.3%|材料=冷轧钢板|预付款比例=30%",
+      "page_count": "1",
+      "reading_order": "1:1",
+      "region_count": "1",
+      "regions": "SCAN P003-scan-06 PAGE 1 OF 1 AMOUNT 121 YUAN CONTRACT HT-2025-0012@1",
+      "sample_id": "P003-scan-06",
+      "sha256": "85ceb069dbc51676a00dc469fd44f96e1f0b6d32b9345c2439e5af1b7e308013",
+      "truth_chars": "67",
+      "units": "元|%"
+    },
+    {
+      "byte_size": "20392",
+      "cell_count": "0",
+      "corpus_kind": "synthetic",
+      "file_name": "P003-mixed-01.pdf",
+      "group": "mixed",
+      "key_fields": "材料=冷轧钢板|交付日期=2025-06-14|供应商=中远供应链",
+      "page_count": "2",
+      "reading_order": "1:1|2:2",
+      "region_count": "2",
+      "regions": "ANNOT P003-mixed-01 P1 1301 TON@1|ANNOT P003-mixed-01 P2 1302 TON@2",
+      "sample_id": "P003-mixed-01",
+      "sha256": "0b4f65fc1a77fd6863c38a7c986e2b90707fbe9e69566feead5e09bf4f076bf8",
+      "truth_chars": "194",
+      "units": "吨|天"
+    },
+    {
+      "byte_size": "31005",
+      "cell_count": "0",
+      "corpus_kind": "synthetic",
+      "file_name": "P003-mixed-02.pdf",
+      "group": "mixed",
+      "key_fields": "合同编号=HT-2025-0014|预付款比例=30%|供应商=中远供应链",
+      "page_count": "3",
+      "reading_order": "1:1|2:2|3:3",
+      "region_count": "3",
+      "regions": "ANNOT P003-mixed-02 P1 1401 TON@1|ANNOT P003-mixed-02 P2 1402 TON@2|ANNOT P003-mixed-02 P3 1403 TON@3",
+      "sample_id": "P003-mixed-02",
+      "sha256": "f7789157e7424a52b701399ffa9dbc2e707d265999ab0ff04d6e9a6125d6f5d1",
+      "truth_chars": "291",
+      "units": "吨|天"
+    },
+    {
+      "byte_size": "10911",
+      "cell_count": "0",
+      "corpus_kind": "synthetic",
+      "file_name": "P003-mixed-03.pdf",
+      "group": "mixed",
+      "key_fields": "供应商=中远供应链|合同编号=HT-2025-0015|预付款比例=30%",
+      "page_count": "1",
+      "reading_order": "1:1",
+      "region_count": "1",
+      "regions": "ANNOT P003-mixed-03 P1 1501 TON@1",
+      "sample_id": "P003-mixed-03",
+      "sha256": "adbabbf39927036d0fb0142bda4162200e0c9b681cb668f351255556ee6993a9",
+      "truth_chars": "97",
+      "units": "吨|元"
+    },
+    {
+      "byte_size": "22129",
+      "cell_count": "0",
+      "corpus_kind": "synthetic",
+      "file_name": "P003-mixed-04.pdf",
+      "group": "mixed",
+      "key_fields": "材料=冷轧钢板|逾期扣款比例=0.3%|预付款比例=30%",
+      "page_count": "2",
+      "reading_order": "1:1|2:2",
+      "region_count": "2",
+      "regions": "ANNOT P003-mixed-04 P1 1601 TON@1|ANNOT P003-mixed-04 P2 1602 TON@2",
+      "sample_id": "P003-mixed-04",
+      "sha256": "6ae0aebc33c65ec39933144092e7880eaa4fbe79fd349380072a75e597e3afe3",
+      "truth_chars": "194",
+      "units": "%|元"
+    },
+    {
+      "byte_size": "31940",
+      "cell_count": "0",
+      "corpus_kind": "synthetic",
+      "file_name": "P003-mixed-05.pdf",
+      "group": "mixed",
+      "key_fields": "预付款比例=30%|逾期扣款比例=0.3%|材料=冷轧钢板",
+      "page_count": "3",
+      "reading_order": "1:1|2:2|3:3",
+      "region_count": "3",
+      "regions": "ANNOT P003-mixed-05 P1 1701 TON@1|ANNOT P003-mixed-05 P2 1702 TON@2|ANNOT P003-mixed-05 P3 1703 TON@3",
+      "sample_id": "P003-mixed-05",
+      "sha256": "a18abb02f7446b6adfa0805629f164c1a1edf4310cfcefa251adf80d96344f85",
+      "truth_chars": "291",
+      "units": "天|%"
+    },
+    {
+      "byte_size": "12271",
+      "cell_count": "0",
+      "corpus_kind": "synthetic",
+      "file_name": "P003-mixed-06.pdf",
+      "group": "mixed",
+      "key_fields": "供应商=中远供应链|合同编号=HT-2025-0018|逾期扣款比例=0.3%",
+      "page_count": "1",
+      "reading_order": "1:1",
+      "region_count": "1",
+      "regions": "ANNOT P003-mixed-06 P1 1801 TON@1",
+      "sample_id": "P003-mixed-06",
+      "sha256": "d1fa12020453c97e46bc4044065023ee3f71ff72cec182c8d48fd70dd07aa5cb",
+      "truth_chars": "97",
+      "units": "天|元"
+    },
+    {
+      "byte_size": "3500",
+      "cell_count": "17",
+      "corpus_kind": "synthetic",
+      "file_name": "P003-table-01.pdf",
+      "group": "table",
+      "key_fields": "交付日期=2025-06-20|合同编号=HT-2025-0019|预付款比例=30%",
+      "page_count": "2",
+      "reading_order": "1:1|2:2",
+      "region_count": "0",
+      "regions": "",
+      "sample_id": "P003-table-01",
+      "sha256": "f279612d88c0973b263f52da51f2c3b57a05c39e7577f1aba91882b22f1606c2",
+      "truth_chars": "136",
+      "units": "吨|%"
+    },
+    {
+      "byte_size": "3495",
+      "cell_count": "17",
+      "corpus_kind": "synthetic",
+      "file_name": "P003-table-02.pdf",
+      "group": "table",
+      "key_fields": "交付日期=2025-06-21|供应商=中远供应链|材料=冷轧钢板",
+      "page_count": "2",
+      "reading_order": "1:1|2:2",
+      "region_count": "0",
+      "regions": "",
+      "sample_id": "P003-table-02",
+      "sha256": "60ebc61316b8f5adf2d27ea31ee4f0f4e96ff96a7bf063effa90cb229e7cf947",
+      "truth_chars": "136",
+      "units": "天|%"
+    },
+    {
+      "byte_size": "3043",
+      "cell_count": "17",
+      "corpus_kind": "synthetic",
+      "file_name": "P003-table-03.pdf",
+      "group": "table",
+      "key_fields": "供应商=中远供应链|逾期扣款比例=0.3%|预付款比例=30%",
+      "page_count": "2",
+      "reading_order": "1:1|2:2",
+      "region_count": "0",
+      "regions": "",
+      "sample_id": "P003-table-03",
+      "sha256": "da45cada555d1c9d4d229099785543e6890fe57233bc13c5755ae6a00003cccf",
+      "truth_chars": "136",
+      "units": "元|%"
+    },
+    {
+      "byte_size": "3493",
+      "cell_count": "17",
+      "corpus_kind": "synthetic",
+      "file_name": "P003-table-04.pdf",
+      "group": "table",
+      "key_fields": "供应商=中远供应链|交付日期=2025-06-23|合同编号=HT-2025-0022",
+      "page_count": "2",
+      "reading_order": "1:1|2:2",
+      "region_count": "0",
+      "regions": "",
+      "sample_id": "P003-table-04",
+      "sha256": "624e7d45647ae4ca620c7a5f949f6850b060c293d6503395a9e6d0ab37b557d6",
+      "truth_chars": "136",
+      "units": "元|吨"
+    },
+    {
+      "byte_size": "3497",
+      "cell_count": "17",
+      "corpus_kind": "synthetic",
+      "file_name": "P003-table-05.pdf",
+      "group": "table",
+      "key_fields": "材料=冷轧钢板|合同编号=HT-2025-0023|预付款比例=30%",
+      "page_count": "2",
+      "reading_order": "1:1|2:2",
+      "region_count": "0",
+      "regions": "",
+      "sample_id": "P003-table-05",
+      "sha256": "8b74279a492e1ae15acfff20d4de9d0a1527252f8456517271b9dbc89698e770",
+      "truth_chars": "136",
+      "units": "%|天"
+    },
+    {
+      "byte_size": "3498",
+      "cell_count": "17",
+      "corpus_kind": "synthetic",
+      "file_name": "P003-table-06.pdf",
+      "group": "table",
+      "key_fields": "交付日期=2025-06-25|逾期扣款比例=0.3%|供应商=中远供应链",
+      "page_count": "2",
+      "reading_order": "1:1|2:2",
+      "region_count": "0",
+      "regions": "",
+      "sample_id": "P003-table-06",
+      "sha256": "9fa18a0e7b1c26bc9ff5feec43963c3591ef4f177e80052d2acb8f731ecc9d85",
+      "truth_chars": "136",
+      "units": "元|吨"
+    },
+    {
+      "byte_size": "13176",
+      "cell_count": "0",
+      "corpus_kind": "synthetic",
+      "file_name": "P003-drawing-01.pdf",
+      "group": "drawing",
+      "key_fields": "逾期扣款比例=0.3%|合同编号=HT-2025-0025|供应商=中远供应链",
+      "page_count": "1",
+      "reading_order": "1:1",
+      "region_count": "1",
+      "regions": "NOTE P003-drawing-01 TORQUE 12.5 TON@1",
+      "sample_id": "P003-drawing-01",
+      "sha256": "20bc3d1f17ff61de75dc20f0d894e14534a06d57d2fa4e4015c85a24e4bf7c74",
+      "truth_chars": "63",
+      "units": "元|天"
+    },
+    {
+      "byte_size": "13220",
+      "cell_count": "0",
+      "corpus_kind": "synthetic",
+      "file_name": "P003-drawing-02.pdf",
+      "group": "drawing",
+      "key_fields": "交付日期=2025-06-27|供应商=中远供应链|预付款比例=30%",
+      "page_count": "1",
+      "reading_order": "1:1",
+      "region_count": "1",
+      "regions": "NOTE P003-drawing-02 TORQUE 12.5 TON@1",
+      "sample_id": "P003-drawing-02",
+      "sha256": "6041620ac93b53c333a8065021feb884bef9cd8aa02001e1e1845dea7a37204e",
+      "truth_chars": "63",
+      "units": "吨|%"
+    },
+    {
+      "byte_size": "12655",
+      "cell_count": "0",
+      "corpus_kind": "synthetic",
+      "file_name": "P003-drawing-03.pdf",
+      "group": "drawing",
+      "key_fields": "交付日期=2025-06-28|逾期扣款比例=0.3%|材料=冷轧钢板",
+      "page_count": "1",
+      "reading_order": "1:1",
+      "region_count": "1",
+      "regions": "NOTE P003-drawing-03 TORQUE 12.5 TON@1",
+      "sample_id": "P003-drawing-03",
+      "sha256": "c617c62dc89bc26ef7bf75b33579d5ce9e7458837b57e3bb7f7853f77309544e",
+      "truth_chars": "63",
+      "units": "%|天"
+    },
+    {
+      "byte_size": "13358",
+      "cell_count": "0",
+      "corpus_kind": "synthetic",
+      "file_name": "P003-drawing-04.pdf",
+      "group": "drawing",
+      "key_fields": "合同编号=HT-2025-0028|供应商=中远供应链|预付款比例=30%",
+      "page_count": "1",
+      "reading_order": "1:1",
+      "region_count": "1",
+      "regions": "NOTE P003-drawing-04 TORQUE 12.5 TON@1",
+      "sample_id": "P003-drawing-04",
+      "sha256": "6328880894034edd27fc19a99759fb6b9f08b7bec56b8e821f442e39865ead0d",
+      "truth_chars": "63",
+      "units": "%|元"
+    },
+    {
+      "byte_size": "13091",
+      "cell_count": "0",
+      "corpus_kind": "synthetic",
+      "file_name": "P003-drawing-05.pdf",
+      "group": "drawing",
+      "key_fields": "预付款比例=30%|合同编号=HT-2025-0029|材料=冷轧钢板",
+      "page_count": "1",
+      "reading_order": "1:1",
+      "region_count": "1",
+      "regions": "NOTE P003-drawing-05 TORQUE 12.5 TON@1",
+      "sample_id": "P003-drawing-05",
+      "sha256": "373e5e1ce61e5eb72aa79efdbd1578e4a8ff90ad7113219643e2e0366f4279a5",
+      "truth_chars": "63",
+      "units": "%|元"
+    },
+    {
+      "byte_size": "13784",
+      "cell_count": "0",
+      "corpus_kind": "synthetic",
+      "file_name": "P003-drawing-06.pdf",
+      "group": "drawing",
+      "key_fields": "预付款比例=30%|材料=冷轧钢板|合同编号=HT-2025-0030",
+      "page_count": "1",
+      "reading_order": "1:1",
+      "region_count": "1",
+      "regions": "NOTE P003-drawing-06 TORQUE 12.5 TON@1",
+      "sample_id": "P003-drawing-06",
+      "sha256": "aa1c76390ff18fad7fb916442251068566abb366261f62c9ab161af6186fd37a",
+      "truth_chars": "63",
+      "units": "元|%"
+    }
+  ],
+  "seed": 42,
+  "version": 2
+}

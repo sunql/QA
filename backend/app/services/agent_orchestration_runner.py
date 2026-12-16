@@ -20,6 +20,7 @@
 from __future__ import annotations
 
 import logging
+import uuid
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Any
@@ -39,6 +40,14 @@ from app.domain.agent_orchestration_models import (
 )
 from app.infrastructure.database import getSessionFactory
 from app.infrastructure.request_scope import RequestScope, resetScope, setScope
+from app.services.execution_context import (
+    ENTRY_AGENT_ORCHESTRATION,
+    currentExecutionContext,
+    enterExecutionContext,
+    newExecutionContext,
+    resetExecutionContext,
+    updateExecutionContext,
+)
 from app.services.agent_orchestration_metering import MeteredLlmFactory
 from app.services.agent_orchestration_planner import (
     ASK_USER,
@@ -140,8 +149,26 @@ class AgentOrchestrationRunner:
         # ``OrchestrationPauseError``（见 ``_installRunScope``），必须能被
         # 下面的 except 捕获并落成暂停态，而不是带着 leased 的 run 逃逸。
         scopeToken: Any = None
+        contextToken: Any = None
+        outerContext = currentExecutionContext()
+        outerExecutionId = outerContext.executionId if outerContext is not None else None
         try:
-            scopeToken = await self._installRunScope(runId)
+            scopeToken, run = await self._installRunScope(runId)
+            # V1.3 A02：编排运行使用 run.run_id 作为执行号，并关联上级执行号与 stepId；
+            # 存量 run 没有上级记录 ⇒ parentExecutionId 保持 None（不伪造）。
+            rawRunId = getattr(run, "run_id", None)
+            try:
+                runExecutionId = uuid.UUID(str(rawRunId)) if rawRunId else None
+            except (ValueError, TypeError):
+                runExecutionId = None
+            runContext = newExecutionContext(
+                entry=ENTRY_AGENT_ORCHESTRATION,
+                executionId=runExecutionId,
+                parentExecutionId=outerExecutionId,
+                subject=run.created_by,
+                sessionId=getattr(run, "session_id", None),
+            )
+            contextToken = enterExecutionContext(runContext)
             logger.info("编排 Runner 开始处理 run %s（worker=%s）", runId, workerId)
             try:
                 await self._drive(runId, workerId)
@@ -163,10 +190,12 @@ class AgentOrchestrationRunner:
             # 基础设施错误不落状态，交给租约过期重试。
             await self._onUnexpected(runId, workerId, error)
         finally:
+            if contextToken is not None:
+                resetExecutionContext(contextToken)
             if scopeToken is not None:
                 resetScope(scopeToken)
 
-    async def _installRunScope(self, runId: int) -> Any:
+    async def _installRunScope(self, runId: int) -> tuple[Any, AgentOrchestrationRun]:
         """把 run 的 created_by 还原成 ``RequestScope``（用户放到 user 作用域）。
 
         - created_by 能还原到 enabled 用户（``dbUserId``）⇒ ``scope_kind="user"``；
@@ -221,7 +250,7 @@ class AgentOrchestrationRunner:
                     username=getattr(user, "userId", "") or "",
                     application="agent",
                 )
-            )
+            ), run
         logger.warning(
             "run %s created_by=%r 无法还原用户身份，暂停 run（不回落 system 作用域）",
             runId,
@@ -317,6 +346,7 @@ class AgentOrchestrationRunner:
         now: datetime,
     ) -> None:
         """已提交 PLAN 的直接收敛：CALL_TOOL 重建动作，FINISH/ASK_USER 不再规划。"""
+        updateExecutionContext(stepId=str(planStep.id))
         action = planStep.action
         if action == CALL_TOOL:
             await self._recoverTool(run, planStep, workerId, now)
@@ -339,6 +369,7 @@ class AgentOrchestrationRunner:
         workerId: str,
         now: datetime,
     ) -> None:
+        updateExecutionContext(stepId=str(planStep.id))
         action = CallToolAction(
             toolName=planStep.tool_name or "",
             args=dict(planStep.input_json or {}),
@@ -372,6 +403,7 @@ class AgentOrchestrationRunner:
         now: datetime,
     ) -> None:
         """崩溃在工具执行期间：用 TOOL 行里的原始参数重放，行本身复用。"""
+        updateExecutionContext(stepId=str(toolStep.id))
         action = CallToolAction(
             toolName=toolStep.tool_name or "",
             args=dict(toolStep.input_json or {}),
@@ -422,6 +454,7 @@ class AgentOrchestrationRunner:
                 planStep = await self._store.getOrCreatePlanStep(
                     session, run, workerId, now
                 )
+        updateExecutionContext(stepId=str(planStep.id))
         config = await self._requireModelConfig(run)
         metered = MeteredStep(
             self._meteredFactory,
@@ -632,6 +665,7 @@ class AgentOrchestrationRunner:
                 # P1-03.T04：工具调用版本（prepare 时读取的 config.version 快照）。
                 toolVersion=getattr(prepared, "toolVersion", None),
             )
+        updateExecutionContext(stepId=str(toolStep.id))
         metered = MeteredStep(
             self._meteredFactory,
             self._sessionFactory,

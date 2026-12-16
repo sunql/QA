@@ -26,6 +26,7 @@ from app.services.chat_constants import (
     USAGE_PURPOSE_L4_AGENT_LOOP,
 )
 from app.services.datasource_service import assertDatasourceVisible, ensureDatasourceActive
+from app.services.execution_recorder import currentOrNewExecution
 from app.services.step_query_planner import StepQueryPlanner
 
 logger = logging.getLogger(__name__)
@@ -147,6 +148,9 @@ class L4Mixin:
         except Exception:  # noqa: BLE001 - 钉住读取失败不杀 L4（降级直读）
             logger.warning("读取会话钉住的语义发布失败，L4 工具本次直读治理表", exc_info=True)
             sessionPinnedReleaseId = None
+        # P1-01（V1.3 A02）：L4 沿调用链先取本轮执行号（已有 ⇒ 复用；没有 ⇒ 新建一次），
+        # 工具里 execute_read_only 产生的证据与最终 L4 回答 / 会话状态挂同一把号。
+        currentOrNewExecution(datasourceId=ds.id if ds is not None else None)
         return await self._agentRuntime.run_agent_loop(
             session=session,
             user_id=user.userId if user else 0,

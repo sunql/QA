@@ -1,4 +1,4 @@
-"""执行号载体（P1-03.T04 记录事实）。
+"""执行号载体（P1-03.T04 记录事实；V1.3 A02 收口到统一执行上下文）。
 
 「执行号」（execution id）标识**一次执行单元**：
 
@@ -16,20 +16,29 @@
 | ``session_message.execution_id`` | 轮次末（消息落库） | 回答 ↔ 执行 |
 | ``session_query_state.last_execution_id`` | 会话状态落库 | 续问上下文 ↔ 上一轮执行 |
 
-载体是 ContextVar（与 ``policy_decision_recorder`` 同款）：只在**当前请求的
-任务内**可见；每个 HTTP 请求一个新任务 ⇒ 不会跨请求串味。
+V1.3 A02 起载体统一为 ``execution_context.ExecutionContext``（ContextVar）：
+本模块保留既有函数名/语义，作为「执行号」视角的薄适配层 —— 主体、权限版本、
+会话、取消信号、证据收集器都在统一上下文里，执行号只是其中一个字段。
 
 ⚠️ **谁生成**：编排层，不是查询层。
-- 单步：``chat_usage._runQueryWithRetry`` 在**没有**号时生成一个（重试复用）；
+- 单步：``chat_usage._runQueryWithRetry`` 的调用方在**没有**号时生成一个（重试复用）；
 - 多步：``multi_step_persist_hooks._openRun`` 用 **run id** 落号（此后各步骤
   复用）；多步落库开关关闭时没有 run id ⇒ 退回「无号则生成」的单步口径。
+- 逻辑幂等请求（带 ``Idempotency-Key``）：执行号由 session + key 确定性派生
+  （``deterministicExecutionId``）⇒ 重复投递命中同一把号。
 """
 
 from __future__ import annotations
 
 import uuid
-from contextvars import ContextVar
 from dataclasses import dataclass
+
+from app.services.execution_context import (
+    clearExecutionContext,
+    currentExecutionContext,
+    deterministicExecutionId,
+    updateExecutionContext,
+)
 
 __all__ = [
     "ExecutionSnapshot",
@@ -52,11 +61,6 @@ class ExecutionSnapshot:
     policyFingerprint: str | None = None
 
 
-_execution: ContextVar[ExecutionSnapshot | None] = ContextVar(
-    "qa_policy_execution", default=None
-)
-
-
 def recordExecution(snapshot: ExecutionSnapshot) -> None:
     """登记本轮的执行号（**覆盖式**：后一次执行覆盖前一次）。
 
@@ -65,11 +69,28 @@ def recordExecution(snapshot: ExecutionSnapshot) -> None:
 
     ★ 建立新执行号时同时清掉上一步骤/上一轮的权限判定快照（P1-03 V1.2）：
     避免取消后复用 worker 再发新请求时残留前一执行的步骤依赖（X02）。
+
+    V1.3 A02：执行号迁入统一执行上下文；若当前上下文已有一把**不同的**执行号
+    且尚未记上级，则旧号记为 ``parentExecutionId``（L4 回退 L2 / 单步回退多步
+    等派生关系可追溯）。执行号以外的字段（主体/会话/取消/证据收集器）保持不变。
     """
     from app.services.policy_decision_recorder import clearPolicyDecision
 
     clearPolicyDecision()
-    _execution.set(snapshot)
+    context = currentExecutionContext()
+    changes: dict = {
+        "executionId": snapshot.executionId,
+        "datasourceId": snapshot.datasourceId,
+        "policyFingerprint": snapshot.policyFingerprint,
+    }
+    if (
+        context is not None
+        and context.executionId is not None
+        and context.executionId != snapshot.executionId
+        and context.parentExecutionId is None
+    ):
+        changes["parentExecutionId"] = context.executionId
+    updateExecutionContext(**changes)
 
 
 def beginExecution(*, datasourceId: int | None = None) -> ExecutionSnapshot:
@@ -82,17 +103,29 @@ def beginExecution(*, datasourceId: int | None = None) -> ExecutionSnapshot:
       同一轮内复用同一个号）。
 
     多步口径不走这里：多步由编排层落 **run id**（见 ``multi_step_persist_hooks``）。
+
+    带逻辑幂等键时执行号确定性派生（同 session + 同 key ⇒ 同号）；否则新 uuid4。
     """
-    snapshot = ExecutionSnapshot(
-        executionId=uuid.uuid4(), datasourceId=datasourceId
-    )
+    context = currentExecutionContext()
+    if context is not None and context.logicalRequestKey and context.sessionId:
+        executionId = deterministicExecutionId(context.sessionId, context.logicalRequestKey)
+    else:
+        executionId = uuid.uuid4()
+    snapshot = ExecutionSnapshot(executionId=executionId, datasourceId=datasourceId)
     recordExecution(snapshot)
     return snapshot
 
 
 def peekExecution() -> ExecutionSnapshot | None:
     """读取当前执行号（无则 ``None`` = 本轮没有数据执行）。"""
-    return _execution.get()
+    context = currentExecutionContext()
+    if context is None or context.executionId is None:
+        return None
+    return ExecutionSnapshot(
+        executionId=context.executionId,
+        datasourceId=context.datasourceId,
+        policyFingerprint=context.policyFingerprint,
+    )
 
 
 def currentOrNewExecution(*, datasourceId: int | None = None) -> ExecutionSnapshot:
@@ -118,5 +151,5 @@ def currentOrNewExecution(*, datasourceId: int | None = None) -> ExecutionSnapsh
 
 
 def clearExecution() -> None:
-    """清掉执行号（新一轮开始时调用，避免沿用上一轮）。"""
-    _execution.set(None)
+    """清掉当前执行上下文（新一轮开始/测试隔离时调用，避免沿用上一轮）。"""
+    clearExecutionContext()

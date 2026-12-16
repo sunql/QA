@@ -26,7 +26,18 @@ from app.security.prompt_sanitizer import (
     wrapUntrusted,
 )
 from app.services.citation_anchor import buildCitationAnchor
-from app.services.execution_recorder import currentOrNewExecution
+from app.services.execution_context import (
+    ENTRY_API_DOC_QA,
+    currentExecutionContext,
+    enterExecutionContext,
+    isShadowMode,
+    newExecutionContext,
+    raiseIfCancelled,
+    readPermissionVersionSafe,
+    recordEvidenceEntry,
+    resetExecutionContext,
+)
+from app.services.execution_recorder import currentOrNewExecution, peekExecution
 from app.services.history_visibility import HistoryVisibility, MessageVisibilityInput
 from app.services.rag_qa_prompt import (
     DOC_QA_SYSTEM_PROMPT,
@@ -126,6 +137,12 @@ class RagQaService:
         actor: CurrentUser,
     ) -> None:
         """落库 user 行 + assistant 行（doc_qa channel）。"""
+        if isShadowMode():
+            recordEvidenceEntry(
+                "persist.suppressed",
+                {"target": "doc_qa_message", "sessionId": dto.session_id},
+            )
+            return
         user_msg = SessionMessage(
             session_id=dto.session_id,
             role="user",
@@ -135,6 +152,7 @@ class RagQaService:
         )
         session.add(user_msg)
 
+        execution = peekExecution()
         asst_msg = SessionMessage(
             session_id=dto.session_id,
             role="assistant",
@@ -143,12 +161,42 @@ class RagQaService:
             citations=citations or None,
             channel="doc_qa",
             user_id=actor.userId,
+            execution_id=execution.executionId if execution is not None else None,
         )
         session.add(asst_msg)
         await session.flush()
         await session.commit()
 
     async def answer_stream(
+        self,
+        session: AsyncSession,
+        dto: DocQaRequest,
+        *,
+        actor: CurrentUser,
+        configs: list[LlmConfig],
+    ) -> AsyncIterator[StreamEvent]:
+        """API 直调入口包装：建立/复用统一执行上下文（执行号 + 证据收集器）。"""
+        created = False
+        token = None
+        if currentExecutionContext() is None:
+            context = newExecutionContext(
+                entry=ENTRY_API_DOC_QA,
+                subject=actor.userId,
+                sessionId=dto.session_id,
+                permissionVersion=await readPermissionVersionSafe(session),
+            )
+            token = enterExecutionContext(context)
+            created = True
+        try:
+            async for event in self._answerStreamInner(
+                session, dto, actor=actor, configs=configs
+            ):
+                yield event
+        finally:
+            if created and token is not None:
+                resetExecutionContext(token)
+
+    async def _answerStreamInner(
         self,
         session: AsyncSession,
         dto: DocQaRequest,
@@ -191,6 +239,7 @@ class RagQaService:
             EVENT_QA_META,
             {"intent": "doc_qa", "executionId": str(_execution.executionId)},
         )
+        recordEvidenceEntry("retrieval.citations", {"intent": "doc_qa", "count": len(citations)})
         yield StreamEvent(EVENT_QA_CITATIONS, {"citations": citations})
 
         # 5. 短路：top1 score 过低 → 固定模板（零 LLM 调用 ⇒ 不写台账）
@@ -252,6 +301,7 @@ class RagQaService:
             ThinkStreamFilter() if await isThinkHideEnabled(session) else None
         )
         async for chunk in client.completeStream(messages, model=selected.model_name):
+            raiseIfCancelled()
             if chunk.content:
                 content = thinkFilter.feed(chunk.content) if thinkFilter else chunk.content
                 if content:

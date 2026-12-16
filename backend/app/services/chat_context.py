@@ -36,6 +36,7 @@ from app.services.chat_helpers import (
     streamPersistStateOf,
 )
 from app.services.evidence_record_service import currentChatUserId
+from app.services.execution_context import isShadowMode, recordEvidenceEntry
 from app.services.execution_recorder import peekExecution
 from app.services.history_visibility import HistoryVisibility, MessageVisibilityInput
 from app.utils.json_safe import jsonSafe
@@ -599,6 +600,45 @@ class ContextMixin:
         # contextvar 透传（doc_qa/wiki_qa 由 API 层透传，chat 此前恒 NULL，
         # /evidences 归属守卫因此无数据可用）。NULL 兼容存量（守卫 fail-open）。
         chatUserId = currentChatUserId()
+        execution = peekExecution()
+        persistState = streamPersistStateOf(session)
+        if isShadowMode():
+            # V1.3 A02：shadow 旁路只记录持久化意图，不二次写业务表。
+            recordEvidenceEntry(
+                "persist.suppressed",
+                {
+                    "target": "session_message",
+                    "sessionId": sessionId,
+                    "executionId": (
+                        str(execution.executionId) if execution is not None else None
+                    ),
+                },
+            )
+            if persistState is not None:
+                persistState.pending = False
+            return
+        if execution is not None:
+            # 重复投递幂等（同 session + 同执行号已有 assistant 行）：不重复写消息。
+            existingId = (
+                await session.execute(
+                    select(SessionMessage.id)
+                    .where(
+                        SessionMessage.session_id == sessionId,
+                        SessionMessage.role == "assistant",
+                        SessionMessage.execution_id == execution.executionId,
+                    )
+                    .limit(1)
+                )
+            ).scalar_one_or_none()
+            if existingId is not None:
+                logger.info(
+                    "重复落库跳过 session=%s execution=%s",
+                    sessionId,
+                    execution.executionId,
+                )
+                if persistState is not None:
+                    persistState.pending = False
+                return
         userMsg = SessionMessage(
             session_id=sessionId,
             role="user",
@@ -627,9 +667,7 @@ class ContextMixin:
             user_id=chatUserId,
             **await _policySnapshotColumns(session),
             # P1-03.T04：执行号（本轮那次执行的标识；无数据执行 ⇒ NULL = 未知）。
-            execution_id=(
-                execution.executionId if (execution := peekExecution()) else None
-            ),
+            execution_id=execution.executionId if execution is not None else None,
             # P1-03.T04：本体发布号（语义发布 id）—— 该回答用的语义发布。
             # NULL = 未知（没走快照 / 降级直读 / 存量）。
             semantic_release_id=semantic_release_id,
@@ -744,7 +782,7 @@ class ContextMixin:
         datasourceVersion: int | None = None,  # P0-3
         semanticReleaseId: int | None = None,  # P2 D16
         pinInvalidated: bool = False,  # P2 D16
-    ) -> SessionQueryState:
+    ) -> SessionQueryState | None:
         """UPSERT 会话查询状态。
 
         P0-3：传 userId/datasourceId 时按三元 (user, datasource, session) UPSERT，
@@ -779,6 +817,13 @@ class ContextMixin:
         列的语义因此是「**本会话当前钉住的那一版发布（下一轮要用的）**」，
         不是「本轮用过哪一版」—— 后者会让记录声称一个**没用上**的版本。
         """
+        if isShadowMode():
+            # V1.3 A02：shadow 旁路不写查询状态（同事务业务写全部抑制）。
+            recordEvidenceEntry(
+                "persist.suppressed",
+                {"target": "session_query_state", "sessionId": sessionId},
+            )
+            return None
         # P1-03.T04：执行时指纹（与 `_policySnapshotColumns` 同款局部 import）。
         from app.services.policy_decision_recorder import peekPolicyDecision
 

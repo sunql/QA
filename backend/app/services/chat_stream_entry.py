@@ -15,6 +15,7 @@ from __future__ import annotations
 import logging
 import time
 from collections.abc import AsyncIterator
+from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -33,6 +34,16 @@ from app.services.chat_constants import (
     metaIntentOf,
 )
 from app.services.chat_helpers import attachStreamPersistState
+from app.services.chat_idempotency import buildStreamReplay, findAssistantMessage
+from app.services.execution_context import (
+    ENTRY_CHAT_STREAM,
+    ExecutionCancelledError,
+    enterExecutionContext,
+    isExecutionCancelled,
+    newExecutionContext,
+    readPermissionVersionSafe,
+    resetExecutionContext,
+)
 from app.services.chat_stream_output import (
     secondFrameTierFields,
     splitTierBPreamble,
@@ -106,20 +117,60 @@ class StreamEntryMixin:
         session: AsyncSession,
         *,
         user: CurrentUser | None = None,
+        idempotencyKey: str | None = None,
+        executionContext: Any | None = None,
     ) -> AsyncIterator[StreamEvent]:
-        """流式处理一条消息（入口包装：透传 chat session_id 到 evidence 记录）。
+        """流式处理一条消息（入口包装：统一执行上下文 + 证据透传 + 幂等回放）。
 
         v3.1 B2：流式链路内 execute_read_only 自动落 SQL_QUERY evidence，
         session_id 经 contextvar 透传（evidence_record_service）。生成器体内
         设置/复位：value 在查询调用栈里同步可见，断连/关闭时 finally 复位。
         R2：同时透传服务端 actor，chat 消息落库时打归属标（session_message.user_id）。
+        V1.3 A02：本轮统一执行上下文（入口/主体/权限版本/取消信号/证据收集器），
+        并在取消后停止追加事件（不追加 done 成功帧）。
         """
         token = setChatSessionId(dto.sessionId)
         userToken = setChatUserId(user.userId if user is not None else None)
+        context = executionContext or newExecutionContext(
+            entry=ENTRY_CHAT_STREAM,
+            subject=user.userId if user is not None else None,
+            sessionId=dto.sessionId,
+            permissionVersion=await readPermissionVersionSafe(session),
+            datasourceId=dto.datasourceId,
+            logicalRequestKey=idempotencyKey,
+        )
+        contextToken = enterExecutionContext(context)
+        persistState = attachStreamPersistState(session)
+        persistState.executionContext = context
         try:
+            if idempotencyKey and context.executionId is not None:
+                replayRow = await findAssistantMessage(
+                    session,
+                    sessionId=dto.sessionId,
+                    executionId=context.executionId,
+                )
+                if replayRow is not None:
+                    logger.info(
+                        "幂等回放（chat 流式）: execution=%s",
+                        context.executionId,
+                    )
+                    for replayEvent in buildStreamReplay(
+                        replayRow, context.executionId
+                    ):
+                        yield replayEvent
+                    return
             async for event in self._processMessageStreamInner(dto, session, user=user):
+                if isExecutionCancelled():
+                    logger.info(
+                        "chat 流式已取消，停止追加事件 session=%s", dto.sessionId
+                    )
+                    break
                 yield event
+        except ExecutionCancelledError:
+            logger.info("chat 流式执行被取消 session=%s", dto.sessionId)
+            return
         finally:
+            resetExecutionContext(contextToken)
             resetChatUserId(userToken)
             resetChatSessionId(token)
 

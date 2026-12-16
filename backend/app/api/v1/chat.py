@@ -6,9 +6,11 @@ router 自身 prefix=""，由 main.py 挂载到 /api/v1 下得到 /api/v1/chat�
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import uuid
 from collections.abc import AsyncIterator
+from contextlib import suppress
 
 from fastapi import APIRouter, Depends, Path, Query, Request
 from fastapi.responses import StreamingResponse
@@ -16,6 +18,17 @@ from starlette.background import BackgroundTask
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser, getCurrentUser, getDb
+from app.services.chat_idempotency import (
+    IDEMPOTENCY_KEY_HEADER,
+    normalizeIdempotencyKey,
+)
+from app.services.execution_context import (
+    ENTRY_CHAT_STREAM,
+    isExecutionCancelled,
+    newExecutionContext,
+    readPermissionVersionSafe,
+    watchDisconnectForCancellation,
+)
 from app.services.execution_recorder import peekExecution
 from app.services.stream_events import EVENT_DONE, StreamEvent
 from app.domain.exceptions import ConflictError, DomainError, NotFoundError
@@ -98,7 +111,12 @@ async def chat(
     await revalidateSessionReadAccess(
         session, sessionId=dto.sessionId, userId=_user.dbUserId
     )
-    response = await _service.processMessage(dto, session, user=_user)
+    idempotencyKey = normalizeIdempotencyKey(
+        request.headers.get(IDEMPOTENCY_KEY_HEADER)
+    )
+    response = await _service.processMessage(
+        dto, session, user=_user, idempotencyKey=idempotencyKey
+    )
     # P1-01：执行号进同步响应（**唯一落点** ⇒ L1/L2/L4/错误各路径口径一致）。
     # 已在 service 内填过则不覆盖（多步用 run id，单步用自建 UUID）。
     if response.execution_id is None:
@@ -136,18 +154,52 @@ async def chatStream(
         session, sessionId=dto.sessionId, userId=_user.dbUserId
     )
 
+    idempotencyKey = normalizeIdempotencyKey(
+        request.headers.get(IDEMPOTENCY_KEY_HEADER)
+    )
+    streamContext = newExecutionContext(
+        entry=ENTRY_CHAT_STREAM,
+        subject=_user.userId,
+        sessionId=dto.sessionId,
+        permissionVersion=await readPermissionVersionSafe(session),
+        datasourceId=dto.datasourceId,
+        logicalRequestKey=idempotencyKey,
+    )
+    watcher = asyncio.create_task(
+        watchDisconnectForCancellation(request, streamContext.cancelSignal)
+    )
+
     async def eventSource() -> AsyncIterator[str]:
-        async for event in _service.processMessageStream(dto, session, user=_user):
-            # P1-01：done 事件带上执行号（与同步响应同一把号）⇒ 流式与同步
-            # 可对上同一次执行。**只在 done 事件补**（done 在数据执行之后产出
-            # ⇒ 此时执行号已存在；meta/sql 阶段还没执行 ⇒ 没有号可给）。
-            if event.event == EVENT_DONE:
-                executionId = currentExecutionId()
-                if executionId is not None:
-                    event = StreamEvent(
-                        event.event, {**event.data, "executionId": executionId}
-                    )
-            yield event.toSse()
+        try:
+            async for event in _service.processMessageStream(
+                dto,
+                session,
+                user=_user,
+                idempotencyKey=idempotencyKey,
+                executionContext=streamContext,
+            ):
+                # 客户端断流 ⇒ 取消信号已由 watcher 置位：停止追加事件，不发 done。
+                if isExecutionCancelled():
+                    break
+                if event.event == EVENT_DONE and isExecutionCancelled():
+                    break
+                # P1-01：done 事件带上执行号（与同步响应同一把号）⇒ 流式与同步
+                # 可对上同一次执行。**只在 done 事件补**（done 在数据执行之后产出
+                # ⇒ 此时执行号已存在；meta/sql 阶段还没执行 ⇒ 没有号可给）。
+                if event.event == EVENT_DONE:
+                    executionId = currentExecutionId()
+                    if executionId is not None:
+                        event = StreamEvent(
+                            event.event, {**event.data, "executionId": executionId}
+                        )
+                yield event.toSse()
+        except asyncio.CancelledError:
+            streamContext.cancelSignal.cancel()
+            raise
+        finally:
+            watcher.cancel()
+            with suppress(asyncio.CancelledError):
+                await watcher
 
     async def persistIfInterrupted() -> None:
         """响应收尾钩子：本轮已产出的部分答案若尚未落库，补写并标记 interrupted。
@@ -329,6 +381,12 @@ async def resumeMultiStep(
     async def eventSource() -> AsyncIterator[str]:
         try:
             async for event in _service.processMessageStream(chatDto, session, user=_user):
+                if event.event == EVENT_DONE:
+                    executionId = currentExecutionId()
+                    if executionId is not None:
+                        event = StreamEvent(
+                            event.event, {**event.data, "executionId": executionId}
+                        )
                 yield event.toSse()
         except Exception:
             # 这条只兜「上游真抛异常」：此时异常穿出 Starlette 的收敛任务组，

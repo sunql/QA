@@ -33,7 +33,8 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
-from app.domain.knowledge_schemas import KnowledgeEvidenceRead
+from app.domain.exceptions import KnowledgeScopeError
+from app.domain.knowledge_schemas import KnowledgeConflictRead, KnowledgeEvidenceRead
 from app.services.knowledge.budget import BudgetPlan
 from app.services.knowledge.unified_retrieval import (
     UNIFIED_STATUS_DEGRADED,
@@ -118,7 +119,9 @@ class EntryRetrieval:
         message: 对外话术（**受限与无命中相同** ⇒ 不泄露存在性）。
         plan: 取数预算计划（统一路径才有）。
         result: 统一编排的原始结果（统一路径才有）。
-        degradedReason: 降级原因（回落旧路径 / 编排层异常时有值）。
+        degradedReason: 降级原因（回落旧路径 / 编排层异常 / 域闸不可判定时有值）。
+        conflicts: 口径冲突（C06）—— **保留、不代选**（V1.3 A01 review M2：
+            冲突若在适配层被丢弃，「明确返回局限」就丢了）。
     """
 
     path: str
@@ -130,6 +133,7 @@ class EntryRetrieval:
     plan: BudgetPlan | None = None
     result: UnifiedResult | None = None
     degradedReason: str | None = None
+    conflicts: tuple[KnowledgeConflictRead, ...] = ()
 
     @property
     def refs(self) -> tuple[str, ...]:
@@ -150,12 +154,28 @@ def _whitelist() -> frozenset[str]:
     return frozenset(part.strip().lower() for part in raw.split(",") if part.strip())
 
 
+#: 用户可识别键的属性名。
+#: ⚠️ **`userId` 必须在列表里**（V1.3 A01 review HIGH-1）：真实身份类型
+#: `CurrentUser`（`app/dependencies.py`）的**用户名就在 `userId`**
+#: （JWT 路径 `userId=user.username`）⇒ 白名单只认 `username` 的话
+#: **永远匹配不到** ⇒ 「灰度到人」是假的，运维下一步就会清空白名单 = 全量开启。
+_USER_KEY_ATTRS: tuple[str, ...] = (
+    "userId",
+    "username",
+    "userName",
+    "user_name",
+    "code",
+    "employeeCode",
+    "name",
+)
+
+
 def _userKeys(user: Any) -> frozenset[str]:
     """候选用户的可识别键（用户名 / 工号 / 姓名……小写）。"""
     if user is None:
         return frozenset()
     keys: set[str] = set()
-    for attr in ("username", "userName", "user_name", "code", "employeeCode", "name"):
+    for attr in _USER_KEY_ATTRS:
         value = getattr(user, attr, None)
         if isinstance(value, str) and value.strip():
             keys.add(value.strip().lower())
@@ -186,6 +206,28 @@ def unifiedEntryEnabled(entry: str, user: Any = None) -> bool:
 def ontologyRouteEnabled() -> bool:
     """本体路（语义发布面）是否参与统一编排（**默认关**）。"""
     return _flagOn(ONTOLOGY_ROUTE_ENV)
+
+
+def _routesFor(
+    *,
+    documentTypes: tuple[str, ...] = (),
+    entityKeys: tuple[str, ...] = (),
+    effectiveAt: date | None = None,
+) -> tuple[str, ...]:
+    """本次参与编排的**路**（M1：文档侧收窄 ⇒ 本体路不参与）。
+
+    为什么：本体路（语义注册表 / 发布面）**无法消费文档侧收窄**
+    （`documentTypes` / `entityKeys` / `effectiveAt` 在 Facade 请求里没有对应字段）
+    ⇒ 若让它参与，**合同类型限制与对象收窄在本体路上就失效了**
+    （合同工具可能混进非 CONTRACT 的语义结果）。
+
+    ⇒ 规则：**带文档侧收窄 ⇒ 只走文档路**；不带 ⇒ 可走两路。
+    """
+    if not ontologyRouteEnabled():
+        return ("document",)
+    if documentTypes or entityKeys or effectiveAt is not None:
+        return ("document",)
+    return ("document", "ontology")
 
 
 #: 未知入口的兜底上限（对齐 API 入口既有上限）。
@@ -223,7 +265,7 @@ async def retrieveEntryEvidence(
         entityKeys: 请求侧收窄的业务对象。
         documentTypes: 请求侧收窄的文档类型。
         effectiveAt: 生效期基准（时点口径）。
-        budget: 取数预算上限（`None` ⇒ 缺省 ``topK × 5``）。
+        budget: 取数预算上限（`None` ⇒ 缺省 ``topK × 5``，可再扩召两轮）。
         forSql: 计划/SQL 阶段（`True`）还是答案阶段（`False`）。
         documentSearchFn: 文档检索实现（**注入点**：入口可自带；缺省用真实现）。
 
@@ -255,11 +297,16 @@ async def retrieveEntryEvidence(
             forSql=forSql,
             searchFn=documentSearchFn,
         )
+    except KnowledgeScopeError as exc:
+        # ⚠️ **fail-closed**（review M3）：权限口径解析失败 ⇒ **空 + 降级**；
+        # **不许**回落旧口径（回落 = 跳过域级授权 = fail-open）。
+        logger.warning("统一知识检索（入口=%s）权限口径不可解析 ⇒ fail-closed：%s", entry, exc)
+        return _failClosed(exc)
     except Exception as exc:  # noqa: BLE001 —— 增强项不许把问答打挂
         logger.warning(
             "统一知识检索（入口=%s）异常 ⇒ 回落旧路径：%s", entry, exc, exc_info=True
         )
-        legacy = await _legacyEvidence(
+        return await _legacyFallback(
             session,
             user,
             question=question,
@@ -268,16 +315,54 @@ async def retrieveEntryEvidence(
             documentTypes=documentTypes,
             effectiveAt=effectiveAt,
             searchFn=documentSearchFn,
-        )
-        return EntryRetrieval(
-            path=PATH_LEGACY,
-            outcome=OUTCOME_LEGACY,
-            evidence=legacy.evidence,
-            incomplete=True,
-            incompleteReason="统一编排异常 ⇒ 已回落旧路径",
-            degradedReason=str(exc) or "统一编排异常",
+            reason=str(exc) or "统一编排异常",
         )
     return _toEntryRetrieval(result)
+
+
+def _failClosed(exc: Exception) -> EntryRetrieval:
+    """权限口径不可解析 ⇒ **空 + 降级**（不回落旧口径）。"""
+    return EntryRetrieval(
+        path=PATH_UNIFIED,
+        outcome=OUTCOME_DEGRADED,
+        evidence=(),
+        incomplete=True,
+        incompleteReason="权限口径不可解析 ⇒ fail-closed（不回落旧口径）",
+        degradedReason=str(exc) or "权限口径不可解析",
+    )
+
+
+async def _legacyFallback(
+    session: Any,
+    user: Any,
+    *,
+    question: str,
+    topK: int,
+    entityKeys: list[str] | None,
+    documentTypes: list[str] | None,
+    effectiveAt: date | None,
+    searchFn: Any = None,
+    reason: str = "统一编排异常",
+) -> EntryRetrieval:
+    """编排层异常 ⇒ **回落旧路径**（增强项不许把问答打挂；既有行为优先）。"""
+    legacy = await _legacyEvidence(
+        session,
+        user,
+        question=question,
+        topK=topK,
+        entityKeys=entityKeys,
+        documentTypes=documentTypes,
+        effectiveAt=effectiveAt,
+        searchFn=searchFn,
+    )
+    return EntryRetrieval(
+        path=PATH_LEGACY,
+        outcome=OUTCOME_LEGACY,
+        evidence=legacy.evidence,
+        incomplete=True,
+        incompleteReason="统一编排异常 ⇒ 已回落旧路径",
+        degradedReason=reason,
+    )
 
 
 async def _unifiedEvidence(
@@ -304,7 +389,11 @@ async def _unifiedEvidence(
         budget=budget,
         forSql=forSql,
     )
-    routes: tuple[str, ...] = ("document", "ontology") if ontologyRouteEnabled() else ("document",)
+    routes = _routesFor(
+        documentTypes=request.documentTypes,
+        entityKeys=request.entityKeys,
+        effectiveAt=request.effectiveAt,
+    )
     service = UnifiedRetrievalService(routes=routes, documentSearchFn=searchFn)
     return await service.retrieve(request, user=user, session=session)
 
@@ -346,7 +435,7 @@ async def _legacyEvidence(
 
 
 def _toEntryRetrieval(result: UnifiedResult) -> EntryRetrieval:
-    """统一结果 ⇒ 入口结果（状态口径收敛到 `outcome`）。"""
+    """统一结果 ⇒ 入口结果（状态口径收敛到 `outcome`；冲突**透出**）。"""
     return EntryRetrieval(
         path=PATH_UNIFIED,
         outcome=_outcomeOf(result),
@@ -356,7 +445,16 @@ def _toEntryRetrieval(result: UnifiedResult) -> EntryRetrieval:
         message=result.message,
         plan=result.plan,
         result=result,
+        conflicts=result.conflicts,
+        degradedReason=_domainGateNote(result),
     )
+
+
+def _domainGateNote(result: UnifiedResult) -> str | None:
+    """域可见性**不可判定**时的可观测说明（review HIGH-2）。"""
+    if result.domainVisible:
+        return None
+    return "域可见性不可判定（用户不在域主组织）⇒ 文档路仅按既有密级闸放行"
 
 
 def _outcomeOf(result: UnifiedResult) -> str:
@@ -379,6 +477,9 @@ def _outcomeOf(result: UnifiedResult) -> str:
     ]
     if timeoutRoutes:
         return OUTCOME_TIMEOUT
+    if not result.domainVisible:
+        # 域闸不可判定 ⇒ 域级授权口径**未生效** ⇒ 记降级（可观测，但不误导成「无命中」）
+        return OUTCOME_DEGRADED
     degradedRoutes = [
         row.route for row in result.routeResults if row.status == UNIFIED_STATUS_DEGRADED
     ]

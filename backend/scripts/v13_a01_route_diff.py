@@ -321,66 +321,91 @@ async def runComparison(
                     refs, outcome, incomplete, latencyMs = await _runEntry(
                         entry, case, user, unified=unified
                     )
-                    path = "unified" if unified else "legacy"
-                    if path == "legacy":
-                        # 旧路径**没有**状态口径（只有「有没有命中」）⇒ 归一到
-                        # OK/EMPTY，避免两套词汇混在一张表里。
-                        outcome = "OK" if refs else "EMPTY"
-                    routeRows.append(
-                        {
-                            "caseId": case.id,
-                            "entry": entry,
-                            "path": path,
-                            "retrievalMode": RETRIEVAL_MODE,
-                            "topK": case.topK,
-                            "outcome": outcome,
-                            "incomplete": "1" if incomplete else "0",
-                            "hitCount": len(refs),
-                            "ranking": "|".join(refs),
-                            "latencyMs": latencyMs,
-                            "effectiveAt": case.effectiveAt.isoformat()
-                            if case.effectiveAt
-                            else "",
-                            "identity": str(getattr(user, "username", "")),
-                        }
+                    routeRow, recallRow = _rowsFor(
+                        case, entry, unified, refs, outcome, incomplete, latencyMs, user
                     )
-                    gold = GoldCase(
-                        id=f"{case.id}:{entry}:{path}",
-                        question=case.question,
-                        expectedRefs=case.expectedRefs,
-                        expectedChannels=(),
-                        identity=("user",),
-                        departments=("ORG_A",),
-                        topK=case.topK,
-                    )
-                    judgement = evaluateGold(gold, refs)
-                    recallRows.append(
-                        {
-                            "id": gold.id,
-                            "caseId": case.id,
-                            "entry": entry,
-                            "path": path,
-                            "retrievalMode": RETRIEVAL_MODE,
-                            "topK": case.topK,
-                            "expectedRefs": list(case.expectedRefs),
-                            "hitRefs": refs,
-                            "hitCount": judgement.hitCount,
-                            "expectedCount": judgement.expectedCount,
-                            "recall": judgement.recall,
-                            "passed": judgement.passed,
-                            "outcome": outcome,
-                            "incomplete": incomplete,
-                            "latencyMs": latencyMs,
-                            "effectiveAt": case.effectiveAt.isoformat()
-                            if case.effectiveAt
-                            else "",
-                        }
-                    )
+                    routeRows.append(routeRow)
+                    recallRows.append(recallRow)
     finally:
         documentSearch.searchProcurementDocuments = originalSearch  # type: ignore[assignment]
         agentTools.searchProcurementDocuments = originalSearch  # type: ignore[assignment]
         permissionModule.resolveKnowledgeScope = originalScope  # type: ignore[assignment]
     return routeRows, recallRows
+
+
+def _rowsFor(
+    case: Case,
+    entry: str,
+    unified: bool,
+    refs: list[str],
+    outcome: str,
+    incomplete: bool,
+    latencyMs: float,
+    user: Any,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """一次对照 ⇒ (route-diff 行, recall 行)。"""
+    path = "unified" if unified else "legacy"
+    if path == "legacy":
+        # 旧路径**没有**状态口径（只有「有没有命中」）⇒ 归一到
+        # OK/EMPTY，避免两套词汇混在一张表里。
+        outcome = "OK" if refs else "EMPTY"
+    timepoint = case.effectiveAt.isoformat() if case.effectiveAt else ""
+    routeRow = {
+        "caseId": case.id,
+        "entry": entry,
+        "path": path,
+        "retrievalMode": RETRIEVAL_MODE,
+        "topK": case.topK,
+        "outcome": outcome,
+        "incomplete": "1" if incomplete else "0",
+        "hitCount": len(refs),
+        "ranking": "|".join(refs),
+        "latencyMs": latencyMs,
+        "effectiveAt": timepoint,
+        "identity": str(getattr(user, "username", "") or getattr(user, "userId", "")),
+    }
+    return routeRow, _recallRow(case, entry, path, refs, outcome, incomplete, latencyMs, timepoint)
+
+
+def _recallRow(
+    case: Case,
+    entry: str,
+    path: str,
+    refs: list[str],
+    outcome: str,
+    incomplete: bool,
+    latencyMs: float,
+    timepoint: str,
+) -> dict[str, Any]:
+    """召回判定行（复用金标口径 `evaluateGold`）。"""
+    gold = GoldCase(
+        id=f"{case.id}:{entry}:{path}",
+        question=case.question,
+        expectedRefs=case.expectedRefs,
+        expectedChannels=(),
+        identity=("user",),
+        departments=("ORG_A",),
+        topK=case.topK,
+    )
+    judgement = evaluateGold(gold, refs)
+    return {
+        "id": gold.id,
+        "caseId": case.id,
+        "entry": entry,
+        "path": path,
+        "retrievalMode": RETRIEVAL_MODE,
+        "topK": case.topK,
+        "expectedRefs": list(case.expectedRefs),
+        "hitRefs": refs,
+        "hitCount": judgement.hitCount,
+        "expectedCount": judgement.expectedCount,
+        "recall": judgement.recall,
+        "passed": judgement.passed,
+        "outcome": outcome,
+        "incomplete": incomplete,
+        "latencyMs": latencyMs,
+        "effectiveAt": timepoint,
+    }
 
 
 def _writeRouteDiff(rows: list[dict[str, Any]], path: Path) -> None:

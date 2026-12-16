@@ -104,3 +104,28 @@ async def test_specialFilesAreProduced(monkeypatch, tmp_path: Path) -> None:
     assert {"id", "entry", "path", "expectedRefs", "hitRefs", "recall"} <= set(first)
     # 替身召回必须**自证**（不许被误读成真实向量结论）
     assert first["retrievalMode"] == "stub"
+
+
+@pytest.mark.asyncio
+async def test_agentEntryHasNoObjectNarrowing(monkeypatch) -> None:
+    """**X02 的 agent 行**：Agent 工具**没有对象收窄入参** ⇒ 返回 DOC-1。
+
+    ⚠️ 这条用例**锁住一个已知缺口**（不是「全过」）：Agent 工具的入参里没有
+    `entityKeys` ⇒ 文档路按**请求侧零收窄**执行 ⇒ 「点名了不可见对象」在
+    Agent 入口**不成立**（文档层也没有组织维度 ⇒ 跨组织不可分辨，L-A01-3 / R2）。
+
+    ⇒ 归档（`verification.md` §3 / `route-diff.csv`）**必须列出这一行**，
+    不许只列 chat/api ⇒ 否则会让人误判「X02 三入口全过」。
+    """
+    monkeypatch.setenv("CHAT_DOC_CONTEXT", "1")
+    cases = [case for case in _cases() if case.id == "X02-EMPTY-AUTH"]
+    assert cases
+
+    routeRows, recallRows = await harness.runComparison(cases)
+
+    agentRows = [row for row in routeRows if row["entry"] == "agent"]
+    assert agentRows
+    for row in agentRows:
+        assert row["ranking"] == "DOC-1", "Agent 入口无对象收窄 ⇒ 命中未点名对象的文档"
+    agentRecall = [row for row in recallRows if row["entry"] == "agent"]
+    assert agentRecall and agentRecall[0]["recall"] == 0.0

@@ -194,13 +194,53 @@ async def test_expansionDoesNotWidenPermission() -> None:
 
 
 @pytest.mark.asyncio
-async def test_invisibleDomainIsDenied() -> None:
-    """域不可见 ⇒ **受限**（不是「无命中」）—— 两者内部必须分开。"""
+async def test_invisibleDomainDoesNotBlockDocumentRoute() -> None:
+    """域不可见 ⇒ **文档路不被拦**（V1.3 A01 review HIGH-2 的语义变更）。
+
+    ⚠️ **语义变更**（review HIGH-2）：原先「域不可见 ⇒ 整轮 DENIED」，
+    但文档路的授权是**文档级密级闸**（旧路径没有域级闸）⇒ 域级闸一刀切会让
+    **非域主组织的普通用户整体返空**（违反「旁路只改取多少、怎么排，不改能看什么」）。
+
+    ⇒ 现在：域闸**只作用于本体路**；文档路照跑（域闸不可判定的事实由
+    `domainVisible=False` 透出，入口层记 DEGRADED）。
+    """
     routes = _StubRoutes({"document": [_evidence("DOC-1")]})
 
     result = await _service(routes, scope=_scope(domainCodes=())).retrieve(
         _request(), user=_USER
     )
+
+    assert result.status == UNIFIED_STATUS_OK
+    assert [item.ref for item in result.evidence] == ["DOC-1"]
+    assert result.domainVisible is False
+
+
+@pytest.mark.asyncio
+async def test_ontologyRouteIsDeniedWhenDomainInvisible() -> None:
+    """域不可见 ⇒ **本体路**受限（route 级 DENIED）。"""
+    routes = _StubRoutes({"document": [], "ontology": [_evidence("DOC-9")]})
+
+    result = await _service(routes, scope=_scope(domainCodes=())).retrieve(
+        _request(), user=_USER
+    )
+
+    ontologyRows = [row for row in result.routeResults if row.route == "ontology"]
+    assert ontologyRows and ontologyRows[0].status == UNIFIED_STATUS_DENIED
+    assert result.evidence == ()
+
+
+@pytest.mark.asyncio
+async def test_domainOnlyQueryIsDeniedWhenDomainInvisible() -> None:
+    """**纯域级查询**（只有本体路）+ 域不可见 ⇒ 整轮受限（无文档路可回落）。"""
+    routes = _StubRoutes({"ontology": [_evidence("DOC-9")]})
+    service = UnifiedRetrievalService(
+        scopeResolver=_asyncScope(_scope(domainCodes=())),
+        documentRoute=routes.documentRoute,
+        ontologyRoute=routes.ontologyRoute,
+        routes=("ontology",),
+    )
+
+    result = await service.retrieve(_request(), user=_USER)
 
     assert result.status == UNIFIED_STATUS_DENIED
     assert result.evidence == ()
@@ -322,12 +362,20 @@ async def test_statusIsEmptyWhenNothingFound() -> None:
 
 @pytest.mark.asyncio
 async def test_deniedAndEmptyShareSameMessage() -> None:
-    """受限与无命中**对外话术相同** ⇒ 不给探测者「对象存在但你没权限」的信号。"""
+    """受限与无命中**对外话术相同** ⇒ 不给探测者「对象存在但你没权限」的信号。
+
+    ⚠️ 「受限」用例改用**纯域级查询**（只有本体路）⇒ 域不可见 ⇒ 整轮 DENIED
+    （review HIGH-2 后，文档路不再被域闸拦 ⇒ 整轮 DENIED 只发生在域级查询上）。
+    """
     routes = _StubRoutes({"document": [_evidence("DOC-1")]})
 
-    denied = await _service(routes, scope=_scope(domainCodes=())).retrieve(
-        _request(), user=_USER
+    domainOnly = UnifiedRetrievalService(
+        scopeResolver=_asyncScope(_scope(domainCodes=())),
+        documentRoute=routes.documentRoute,
+        ontologyRoute=routes.ontologyRoute,
+        routes=("ontology",),
     )
+    denied = await domainOnly.retrieve(_request(), user=_USER)
     empty = await _service(routes, scope=_scope(entityTypes=())).retrieve(
         _request(entityKeys=("SUPPLIER:S001",)), user=_USER
     )

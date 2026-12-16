@@ -328,7 +328,8 @@ class UsageMixin:
         （``chat_stream_query`` 的 ``buildDocumentContext``）同口径。
 
         ⚠️ V1.3 A01：这里取的是**实际检索结果**（`buildDocumentContextResult`）
-        ⇒ 计量/统计复用同一份结果，**禁止为了统计再查一次**。
+        ⇒ 计量侧**复用同一份结果并落日志**（命中条数 / 状态 / 是否不完整），
+        **不重复检索**（禁止为了统计再查一次）。
         """
         # Task 2：阈值在持 session 的 async 调用方现读（await 不能写进 lambda，
         # 故在构造 lambda 前先算好再捕获）。

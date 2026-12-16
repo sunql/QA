@@ -36,6 +36,11 @@ EXPANSION_FACTOR = 5
 #: 扩召倍数上限（防「无限翻页」）。
 MAX_EXPANSION_FACTOR = 20
 
+#: 扩召**轮数**上限（分批扩召：窗口翻倍，最多这么多轮）。
+#: ⚠️ V1.3 A01 review L3：默认预算必须**留出这么多轮的余地**
+#: ⇒ 否则第二轮扩召不可达（`hasHeadroom` 成了死代码，X01 也测不到）。
+MAX_EXPANSION_ROUNDS = 3
+
 #: 取数条数上限（对齐既有 `document_search` 的 `min(topK, 50)` 口径）。
 MAX_FETCH_K = 50
 
@@ -106,10 +111,11 @@ def planExpansion(
     factor = max(1, min(int(expansionFactor), MAX_EXPANSION_FACTOR))
     planned = min(topK * factor, MAX_FETCH_K)
     # 预算 = **扩召可达的最大窗口**（不是「只取这么多」）：
-    # - 缺省 ⇒ 上限 == 计划取数（刚好扩召一轮，无二次扩召余地）；
-    # - 显式更大 ⇒ 留出扩召余地（编排层可分批扩召）；
+    # - 缺省 ⇒ 留出 `MAX_EXPANSION_ROUNDS` 轮的扩召余地（分批扩召可达）；
+    # - 显式更大 ⇒ 同样按上限截断（不许无限翻页）；
     # - 显式更小 ⇒ 取数被压住（`budgetExhausted` ⇒ 显式不完整）。
-    ceiling = planned if budget is None else min(budget, MAX_FETCH_K)
+    defaultCeiling = min(planned * MAX_EXPANSION_ROUNDS, MAX_FETCH_K)
+    ceiling = defaultCeiling if budget is None else min(budget, MAX_FETCH_K)
     fetchK = min(planned, ceiling)
     exhausted = ceiling < planned
     reason = (
@@ -131,6 +137,7 @@ def planExpansion(
 __all__ = [
     "EXPANSION_FACTOR",
     "MAX_EXPANSION_FACTOR",
+    "MAX_EXPANSION_ROUNDS",
     "MAX_FETCH_K",
     "BudgetPlan",
     "planExpansion",

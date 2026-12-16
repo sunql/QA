@@ -59,19 +59,26 @@ _USER = SimpleNamespace(
 )
 
 
-async def _seedScope(session: AsyncSession) -> None:
+async def _seedScope(
+    session: AsyncSession,
+    *,
+    withPrimaryOrg: bool = True,
+) -> None:
     """种子：组织 + **把采购域挂到该组织**（`resolveKnowledgeScope` 的输入）。
 
     ⚠️ 域与业务对象由 `unit/conftest.py` 的 warmUp 夹具**已经种好**
     （`seedDataDomains` / `seedBusinessObjects`）⇒ 本函数只补组织并把域的
     主组织指过去（域无主组织 ⇒ 非 admin **看不见** ⇒ fail-closed）。
+
+    ``withPrimaryOrg=False`` ⇒ 域**无主组织**（`primary_org_id IS NULL`）
+    ⇒ 域可见性**不可判定**（review HIGH-2 的场景）。
     """
     org = Organization(code=ORG_CODE, name="A 组织")
     session.add(org)
     await session.flush()
     domain = await session.get(DataDomain, DOMAIN_CODE)
     assert domain is not None, "采购域应由 warmUp 夹具种好"
-    domain.primary_org_id = org.id
+    domain.primary_org_id = org.id if withPrimaryOrg else None
     domain.enabled = True
     await session.commit()
 
@@ -540,3 +547,132 @@ async def test_rollbackDrillKeepsSubjectAndPermissionOutcome(
         # 权限结果一致：**都没有**放行不可见对象的知识
         assert legacy.retrieval.refs == ()
         assert unified.retrieval.refs == ()
+
+
+# ---------------------------------------------------------------------------
+# HIGH-2：域可见性**不可判定**（primary_org_id IS NULL）⇒ 不得返空
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_domainWithoutPrimaryOrgDoesNotReturnEmpty(
+    seedEngine: tuple[async_sessionmaker, AsyncSession],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """域**无主组织** ⇒ 域可见性不可判定 ⇒ 统一路径**不得**对用户返空。
+
+    ⚠️ review HIGH-2：域闸只作用于**本体路**；文档路按既有**文档级密级闸**放行
+    （与旧路径同口径）⇒ 普通用户（非域主组织成员）不会因为开闸就整体失去文档检索。
+    """
+    factory, _engine = seedEngine
+    async with factory() as session:
+        await _seedScope(session, withPrimaryOrg=False)
+        await _seedDocuments(session)
+        _patchVectorSearch(monkeypatch, ("DOC-1", "DOC-2", "DOC-3", "DOC-4"))
+        monkeypatch.setenv(adapter.ENTRY_FLAGS[adapter.ENTRY_CHAT], "1")
+        monkeypatch.setenv("CHAT_DOC_CONTEXT", "1")
+
+        result = await buildDocumentContextResult(
+            session,
+            _USER,
+            "供应商交付延迟怎么算",
+            topK=3,
+            entityKeys=[f"{ENTITY_TYPE}:{ENTITY_KEY}"],
+        )
+
+    assert result.retrieval is not None
+    assert result.retrieval.refs == ("DOC-4",), "域闸不可判定 ⇒ 不得整体返空"
+    # 域闸不可判定的事实必须**可观测**（记降级，不误报成「无命中」）
+    assert result.retrieval.outcome == adapter.OUTCOME_DEGRADED
+
+
+# ---------------------------------------------------------------------------
+# M2：冲突（C06）必须透出到注入块与工具输出
+# ---------------------------------------------------------------------------
+
+
+def _conflictFixture() -> Any:
+    from app.domain.knowledge_schemas import KnowledgeConflictRead
+
+    return KnowledgeConflictRead(
+        key="DOCUMENT:DOC-1",
+        reason="同一对象在多个通道给出不同内容",
+        channels=("GRAPH", "RAG"),
+        entries=(),
+    )
+
+
+@pytest.mark.asyncio
+async def test_chatContextSurfacesConflicts(monkeypatch: pytest.MonkeyPatch) -> None:
+    """冲突必须在**注入块**里显式写明「请人工核对」（否则会被静默吞掉）。"""
+    from app.services import chat_document_context as chatDoc
+
+    monkeypatch.setenv("CHAT_DOC_CONTEXT", "1")
+    conflict = _conflictFixture()
+
+    async def _fakeRetrieve(session: Any, user: Any, **kwargs: Any) -> Any:
+        from app.domain.knowledge_schemas import KnowledgeEvidenceRead
+
+        return adapter.EntryRetrieval(
+            path=adapter.PATH_UNIFIED,
+            outcome=adapter.OUTCOME_OK,
+            evidence=(
+                KnowledgeEvidenceRead(
+                    channel="RAG",
+                    kind="DOCUMENT",
+                    ref="DOC-1",
+                    title="制度",
+                    snippet="交付延迟按日 0.5% 计违约金",
+                ),
+            ),
+            conflicts=(conflict,),
+        )
+
+    monkeypatch.setattr(chatDoc, "retrieveEntryEvidence", _fakeRetrieve)
+
+    result = await chatDoc.buildDocumentContextResult(None, _USER, "交付违约金怎么算")
+
+    assert result.context is not None
+    assert "口径冲突" in result.context
+    assert "人工核对" in result.context
+    assert result.retrieval is not None
+    assert len(result.retrieval.conflicts) == 1
+
+
+@pytest.mark.asyncio
+async def test_agentToolSurfacesConflicts(monkeypatch: pytest.MonkeyPatch) -> None:
+    """冲突必须在**工具输出**里透出（C06 的「明确返回局限」）。"""
+    from app.services import agent_tools_procurement as mod
+
+    monkeypatch.setenv(adapter.ENTRY_FLAGS[adapter.ENTRY_AGENT], "1")
+    conflict = _conflictFixture()
+
+    from app.domain.knowledge_schemas import KnowledgeEvidenceRead
+
+    evidence = KnowledgeEvidenceRead(
+        channel="RAG",
+        kind="DOCUMENT",
+        ref="DOC-1",
+        title="制度",
+        snippet="交付延迟按日 0.5% 计违约金",
+    )
+
+    async def _fakeRetrieve(session: Any, user: Any, **kwargs: Any) -> Any:
+        return adapter.EntryRetrieval(
+            path=adapter.PATH_UNIFIED,
+            outcome=adapter.OUTCOME_OK,
+            evidence=(evidence,),
+            conflicts=(conflict,),
+        )
+
+    monkeypatch.setattr(mod, "retrieveEntryEvidence", _fakeRetrieve)
+
+    result = await mod.procurementPolicySearchHandler(
+        None,
+        {"question": "交付违约金怎么算"},
+        SimpleNamespace(user=SimpleNamespace(userId="u1", roles=("user",), departments=(ORG_CODE,))),
+    )
+
+    assert result.data["conflicts"], "冲突必须出现在工具输出里"
+    assert result.data["conflicts"][0]["key"] == "DOCUMENT:DOC-1"
+    assert "人工核对" in result.answer

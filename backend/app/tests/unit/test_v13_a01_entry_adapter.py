@@ -362,15 +362,18 @@ async def test_emptyAndDeniedAreDistinct(monkeypatch: pytest.MonkeyPatch) -> Non
     finally:
         adapter.UnifiedRetrievalService = original  # type: ignore[assignment]
 
-    # 拒绝：域不可见
+    # 拒绝：**纯域级查询**（只有本体路）+ 域不可见 ⇒ 整轮受限
     def _deniedFactory(**kwargs: Any) -> Any:
-        return _service(scope=KnowledgeScope(
-            domain_codes=(),
-            org_codes=(),
-            entity_types=(),
-            max_security_level="L1",
-            is_admin=False,
-        ))
+        return _service(
+            scope=KnowledgeScope(
+                domain_codes=(),
+                org_codes=(),
+                entity_types=(),
+                max_security_level="L1",
+                is_admin=False,
+            ),
+            routes=("ontology",),
+        )
 
     adapter.UnifiedRetrievalService = _deniedFactory  # type: ignore[assignment]
     try:

@@ -314,16 +314,16 @@ export default function ObjectWorkbenchPage({
         columns={[
           {
             title: t("objectWorkbench.relation.source"),
-            dataIndex: "sourceClassId",
-            // 显示**类名**而不是 id（工作台面向业务读者）
-            render: (classId: number) =>
-              classNameOf(classId) ?? t("common.dash"),
+            dataIndex: "sourceClassName",
+            // 类名由**服务端**解析（另一侧常在对象作用域之外 ⇒ 前端自查查不到）
+            render: (value: string | null, row) =>
+              value ?? String(row.sourceClassId ?? t("common.dash")),
           },
           {
             title: t("objectWorkbench.relation.target"),
-            dataIndex: "targetClassId",
-            render: (classId: number) =>
-              classNameOf(classId) ?? t("common.dash"),
+            dataIndex: "targetClassName",
+            render: (value: string | null, row) =>
+              value ?? String(row.targetClassId ?? t("common.dash")),
           },
           { title: t("objectWorkbench.relation.type"), dataIndex: "relationType" },
           {

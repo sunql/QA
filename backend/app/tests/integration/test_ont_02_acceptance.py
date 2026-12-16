@@ -859,6 +859,25 @@ class TestKpiAttachment:
         )
         assert again.status_code == 404, again.text
 
+    async def test_relations_carry_both_class_names(
+        self, client: AsyncClient, dbSession: AsyncSession
+    ) -> None:
+        """关系/Join 的**两侧**都要有类名。
+
+        回归：前端曾用「对象作用域内的类」自查类名 ⇒ 关系的另一侧（常在作用域外）
+        查不到就显示「-」（2026-12-15 本地反馈：源类有值、目标类没值）。
+        ⇒ 类名一律由**服务端**（全量活跃类表）解析。
+        """
+        await _seedProcurementGraph(dbSession)
+        resp = await client.get(f"{WORKBENCH_URL}/ONT02PO", headers=ADMIN_HEADERS)
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        rows = list(body["relations"]) + list(body.get("joins", []))
+        assert rows, "夹具应有关系/Join 行"
+        for row in rows:
+            assert row["sourceClassName"], f"源类缺类名：{row}"
+            assert row["targetClassName"], f"目标类缺类名：{row}"
+
     async def test_attach_unknown_kpi_returns_404(
         self, client: AsyncClient, dbSession: AsyncSession
     ) -> None:

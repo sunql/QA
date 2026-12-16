@@ -76,6 +76,8 @@ export interface WorkbenchMetric {
 }
 
 export interface WorkbenchJoin {
+  /** 源类名（服务端解析；另一侧常在对象作用域之外） */
+  sourceClassName?: string | null;
   id: number;
   sourceClassId: number;
   sourceColumns: string[];
@@ -87,6 +89,8 @@ export interface WorkbenchJoin {
 }
 
 export interface WorkbenchRelation {
+  sourceClassName?: string | null;
+  targetClassName?: string | null;
   id: number;
   sourceClassId: number;
   targetClassId: number;

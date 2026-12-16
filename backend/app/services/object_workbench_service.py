@@ -131,6 +131,19 @@ def _objectRevision(headerClassId: int | None, fieldRevisions: list[str]) -> str
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:32]
 
 
+def classNameOf(graph: "_ObjectGraph", classId: int | None) -> str | None:
+    """类 id → 类名（读模型带名，前端不必自查）。
+
+    ⚠️ 关系的**另一侧常在对象作用域之外** ⇒ 只用「作用域内的类」去查会得到空
+    （2026-12-15 本地反馈：源类/目标类一边有值一边显示「-」）。
+    这里用**全量活跃类表**解析。
+    """
+    if classId is None:
+        return None
+    cls = graph.classes.get(classId)
+    return cls.class_name if cls is not None else None
+
+
 class ObjectWorkbenchService:
     """对象工作台读模型 + 字段写入（乐观并发）。"""
 
@@ -706,8 +719,10 @@ class ObjectWorkbenchService:
             ObjectWorkbenchJoin(
                 id=join.id,
                 source_class_id=join.source_class_id,
+                source_class_name=classNameOf(graph, join.source_class_id),
                 source_columns=list(join.source_columns or []),
                 target_class_id=join.target_class_id,
+                target_class_name=classNameOf(graph, join.target_class_id),
                 target_columns=list(join.target_columns or []),
                 join_type=join.join_type,
                 relation_type=join.relation_type,
@@ -739,7 +754,9 @@ class ObjectWorkbenchService:
                 ObjectWorkbenchRelation(
                     id=relation.id,
                     source_class_id=relation.source_class_id,
+                    source_class_name=classNameOf(graph, relation.source_class_id),
                     target_class_id=relation.target_class_id,
+                    target_class_name=classNameOf(graph, relation.target_class_id),
                     relation_type=str(relation.relation_type),
                     description=relation.description,
                     has_executable_join=pair in joinPairs or reverse in joinPairs,

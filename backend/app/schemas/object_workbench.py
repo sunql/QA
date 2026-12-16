@@ -118,8 +118,11 @@ class ObjectWorkbenchJoin(CamelModel):
 
     id: int
     source_class_id: int
+    #: 源类名（**服务端解析**：另一侧常在对象作用域之外，前端自查会查不到）
+    source_class_name: str | None = None
     source_columns: list[str]
     target_class_id: int
+    target_class_name: str | None = None
     target_columns: list[str]
     join_type: str
     relation_type: str
@@ -131,7 +134,10 @@ class ObjectWorkbenchRelation(CamelModel):
 
     id: int
     source_class_id: int
+    #: 源类名（**服务端解析**：另一侧常在对象作用域之外，前端自查会查不到）
+    source_class_name: str | None = None
     target_class_id: int
+    target_class_name: str | None = None
     relation_type: str
     description: str | None = None
     #: 是否有对应的可执行 Join；False ⇒ 未验证关系，不产生 SQL。

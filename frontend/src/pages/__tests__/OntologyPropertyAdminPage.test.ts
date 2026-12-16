@@ -49,12 +49,16 @@ describe("OntologyPropertyAdminPage wiring", () => {
 
   it("menu seed registers item.ontologyProperties pointing to /ontology-properties", () => {
     // 同 seed 的其他条目模式：code + label_key + path 在同一 dict 内。
+    //
+    // ⚠️ **不断言 label_key 的具体值**（2026-12-16 菜单基线）：seed 现在**镜像
+    // 用户在菜单管理里的最终文案**（该条目的 label_key 是字面量「本体属性管理」，
+    // 不是 i18n key）⇒ 断言 i18n key 会随用户的菜单改名而误红。
+    // 这里只断言「条目存在 + 指向该路由 + 有 label_key」。
     expect(seedMenu).toContain('"item.ontologyProperties"');
-    expect(seedMenu).toContain('"menu.item.ontologyProperties"');
     expect(seedMenu).toContain('"/ontology-properties"');
-    // 三个字段必须在同一个 dict literal（避免三个 key 散落在文件各处造成 false-positive）
+    // code + label_key + path 必须在同一个 dict literal（避免三个 key 散落在文件各处造成 false-positive）
     expect(seedMenu).toMatch(
-      /\{[^}]*"item\.ontologyProperties"[^}]*"menu\.item\.ontologyProperties"[^}]*"\/ontology-properties"[^}]*\}/
+      /\{[^}]*"item\.ontologyProperties"[^}]*"label_key"[^}]*"\/ontology-properties"[^}]*\}/
     );
   });
 

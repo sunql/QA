@@ -185,6 +185,15 @@ class SupplierRiskService:
                 continue
 
         # Fetch enabled rules for SUPPLIER / FEATURE / RISK scope
+        # FIX-02 V3 / B04.03：注册表未就绪或已降级（未 warmUp / 重载失败）⇒
+        # 返回「不可评估」并告警，**不得**当作正常空命中（no_match → LOW）。
+        if not feature_rule_registry.isReady():
+            logger.error(
+                "event=FEATURE_RULE_REGISTRY_NOT_READY "
+                "feature_rule 注册表未就绪或已降级（未 warmUp / 重载失败），"
+                "风险等级不可评估（不自动计为低风险）"
+            )
+            return RiskLevel.UNKNOWN, "registry_not_ready"
         rules = feature_rule_registry.getEnabledRules(
             data_object="SUPPLIER",
             data_layer="FEATURE",

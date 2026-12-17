@@ -398,6 +398,18 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         if rule_changed:
             logger.info("feature_rule seed: %d/%d created", rule_changed, 4)
         await feature_rule_registry.warmUp(session)
+        # FIX-02（B04.03）：feature_rule 注册表跨进程失效监听。失败不阻塞启动
+        # —— 单副本语义仍由写 API 的 reloadOne 保证，跨副本延迟恢复待重载。
+        try:
+            from app.services.feature_rule_cache_monitor import (
+                getFeatureRuleCacheMonitor,
+            )
+
+            await getFeatureRuleCacheMonitor().start()
+        except Exception:
+            logger.exception(
+                "feature_rule 注册表监听启动失败：跨副本失效降级为重启同步（不影响单副本正确性）"
+            )
         from app.services.business_object_registry import businessObjectRegistry
 
         await businessObjectRegistry.warmUp(session)
@@ -513,6 +525,14 @@ async def shutdownCleanup() -> None:
         await getPermissionCacheMonitor().stop()
     except Exception:
         logger.exception("关闭权限版本监听失败")
+    try:
+        from app.services.feature_rule_cache_monitor import (
+            getFeatureRuleCacheMonitor,
+        )
+
+        await getFeatureRuleCacheMonitor().stop()
+    except Exception:
+        logger.exception("关闭 feature_rule 注册表监听失败")
     try:
         await chat_module._embeddingService.close()
     except Exception:

@@ -44,14 +44,32 @@ def test_invalidate_unwarmed_is_noop(freshRegistry: FeatureRuleRegistry) -> None
     freshRegistry.invalidate()  # 不抛
 
 
-async def test_reload_one_rule_not_found_clears_index() -> None:
+async def test_reload_one_rule_not_found_removes_only_target() -> None:
+    """rule 查无（已删除/禁用）→ 只移除该规则；其余桶完整（FIX-02 V3）。
+
+    v1 语义是清空整个索引（缺陷：禁用/删除一条规则导致其余规则判定漂移），
+    本用例随 FIX-02 修复改为按 ID 精确移除契约。
+    """
     reg = FeatureRuleRegistry()
     reg._loaded = True  # 手动标记 warmed
-    reg._rules = {("SUPPLIER", "FEATURE", "RISK"): ["placeholder"]}
+    survivor = SimpleNamespace(
+        id=1, code="survivor", data_object="SUPPLIER", data_layer="FEATURE",
+        target_level="RISK", feature_name="S", enabled=True, priority=100, thresholds=[],
+    )
+    gone = SimpleNamespace(
+        id=999, code="gone", data_object="SUPPLIER", data_layer="FEATURE",
+        target_level="RISK", feature_name="G", enabled=True, priority=100, thresholds=[],
+    )
+    reg._rules = {
+        ("SUPPLIER", "FEATURE", "RISK"): [survivor, gone],
+        ("SUPPLIER", "FEATURE", "OTHER"): [survivor],
+    }
     session = AsyncMock()
     session.execute.return_value = MagicMock(scalar_one_or_none=MagicMock(return_value=None))
     await reg.reloadOne(session, 999)
-    assert ("SUPPLIER", "FEATURE", "RISK") not in reg._rules
+    # 只移除目标规则；同桶幸存者与其余桶完整
+    assert [r.code for r in reg._rules[("SUPPLIER", "FEATURE", "RISK")]] == ["survivor"]
+    assert ("SUPPLIER", "FEATURE", "OTHER") in reg._rules
 
 
 async def test_reload_one_rule_found_replaces_index() -> None:

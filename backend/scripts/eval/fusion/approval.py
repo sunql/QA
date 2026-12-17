@@ -34,7 +34,7 @@ from typing import Any
 
 from scripts.eval.fusion.association import aggregateText, parseIdentity
 from scripts.eval.fusion.disputes import disputesForCase, disputesForDomain
-from scripts.eval.fusion.procurement_fixture import PROCUREMENT_ROWS, aggregateOverdue
+from scripts.eval.fusion.procurement_fixture import aggregateOverdue, overdueRowsFor
 from scripts.eval.fusion.schema import validateCases
 from scripts.eval.fusion.sources import sourceForRef
 
@@ -180,22 +180,26 @@ def isBusinessApproved(case: dict[str, Any]) -> bool:
 
 
 def _crossOrgScopeDetail(case: dict[str, Any]) -> str | None:
-    """期望值是否超出该身份可见范围（超出 ⇒ 返回说明，否则 None）。"""
+    """期望值是否超出该身份可见范围（超出 ⇒ 返回说明，否则 None）。
+
+    可见口径 = 该身份组织下的**逾期行**聚合（未关闭 ∧ 交期早于基准日 ∧ 净未交 > 0）；
+    全局口径 = 全部组织的逾期行聚合。若某题期望值只等于全局口径的数字
+    （全局逾期件数 / 全局供应商合计 / 全局最大单行欠交）且不等于该身份可见口径 ⇒ 越界。
+    """
     identity = parseIdentity(str(case.get("identity_ref") or ""))
     if not identity.org:
         return None
     visible = aggregateOverdue(orgCode=identity.org)
     globalAgg = aggregateOverdue()
     globalTopSupplier = max(globalAgg["bySupplier"].items(), key=lambda kv: kv[1])[1]
-    globalWorstRow = max((row.netOpen for row in PROCUREMENT_ROWS), default=0)
-    visibleTopSupplier = max(visible["bySupplier"].items(), key=lambda kv: kv[1])[1]
+    globalWorstRow = max((row.netOpen for row in overdueRowsFor()), default=0)
+    visibleTopSupplier = (
+        max(visible["bySupplier"].items(), key=lambda kv: kv[1])[1]
+        if visible["bySupplier"]
+        else 0
+    )
     visibleWorstRow = max(
-        (
-            row.netOpen
-            for row in PROCUREMENT_ROWS
-            if row.orgCode == identity.org
-        ),
-        default=0,
+        (row.netOpen for row in overdueRowsFor(orgCode=identity.org)), default=0
     )
     checks = (
         (globalAgg["openUnits"], visible["openUnits"], "全局逾期件数"),

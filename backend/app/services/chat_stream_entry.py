@@ -35,15 +35,6 @@ from app.services.chat_constants import (
 )
 from app.services.chat_helpers import attachStreamPersistState
 from app.services.chat_idempotency import buildStreamReplay, findAssistantMessage
-from app.services.execution_context import (
-    ENTRY_CHAT_STREAM,
-    ExecutionCancelledError,
-    enterExecutionContext,
-    isExecutionCancelled,
-    newExecutionContext,
-    readPermissionVersionSafe,
-    resetExecutionContext,
-)
 from app.services.chat_stream_output import (
     secondFrameTierFields,
     splitTierBPreamble,
@@ -55,6 +46,15 @@ from app.services.evidence_record_service import (
     resetChatUserId,
     setChatSessionId,
     setChatUserId,
+)
+from app.services.execution_context import (
+    ENTRY_CHAT_STREAM,
+    ExecutionCancelledError,
+    enterExecutionContext,
+    isExecutionCancelled,
+    newExecutionContext,
+    readPermissionVersionSafe,
+    resetExecutionContext,
 )
 from app.services.intent_service import IntentResult
 from app.services.messages_zh import MSG_INTERNAL_ERROR

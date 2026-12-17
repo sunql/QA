@@ -274,6 +274,10 @@ jobs:
         # 不做掩盖。
         working-directory: .
         run: |
+          # ---- 性能采集：服务启动耗时（单调时钟 /proc/uptime）----
+          # 只测量，不改行为；写盘失败也不允许影响构建。
+          perf_t0=$(awk '{print $1}' /proc/uptime 2>/dev/null || date +%s)
+          mkdir -p "${RUNNER_TEMP:-/tmp}/qa-perf" 2>/dev/null || true
           docker pull ghcr.io/sunql/qa-ci-minio:RELEASE.2023-03-20T20-16-18Z
           docker tag ghcr.io/sunql/qa-ci-minio:RELEASE.2023-03-20T20-16-18Z \
             minio/minio:RELEASE.2023-03-20T20-16-18Z
@@ -292,6 +296,10 @@ jobs:
             fi
           done
           docker compose -f docker/docker-compose.yml up -d --wait --wait-timeout 240 milvus-standalone
+          perf_t1=$(awk '{print $1}' /proc/uptime 2>/dev/null || date +%s)
+          printf 'service_start_milvus\t%s\n' \
+            "$(awk -v a="$perf_t0" -v b="$perf_t1" 'BEGIN{printf "%.3f", (b-a)}')" \
+            >> "${RUNNER_TEMP:-/tmp}/qa-perf/step-times.tsv" 2>/dev/null || true
       - name: Start object storage (MinIO)
         # 应用的对象存储（对齐生产 qa-objects 的角色；与 compose 起的
         # milvus-minio 无关——那是 Milvus 内部存储，端口不发布宿主）。
@@ -302,6 +310,8 @@ jobs:
         # 凭据与 job env 的 MINIO_ROOT_USER/PASSWORD 一致；
         # bucket 由 object_storage.ensureBucket 幂等创建，无需预建。
         run: |
+          # ---- 性能采集：对象存储启动耗时（单调时钟）----
+          perf_t0=$(awk '{print $1}' /proc/uptime 2>/dev/null || date +%s)
           docker run -d --name qa-objects-ci \
             -p 9000:9000 \
             -e MINIO_ROOT_USER=ci-minio-only \
@@ -320,6 +330,10 @@ jobs:
             exit 1
           fi
           echo "MinIO ready: http://127.0.0.1:9000"
+          perf_t1=$(awk '{print $1}' /proc/uptime 2>/dev/null || date +%s)
+          printf 'service_start_minio\t%s\n' \
+            "$(awk -v a="$perf_t0" -v b="$perf_t1" 'BEGIN{printf "%.3f", (b-a)}')" \
+            >> "${RUNNER_TEMP:-/tmp}/qa-perf/step-times.tsv" 2>/dev/null || true
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
@@ -328,9 +342,23 @@ jobs:
         with:
           python-version: "3.13"
       - name: Install dependencies
-        run: uv sync --frozen --extra dev
+        run: |
+          # ---- 性能采集：依赖安装耗时（单调时钟）----
+          perf_t0=$(awk '{print $1}' /proc/uptime 2>/dev/null || date +%s)
+          uv sync --frozen --extra dev
+          perf_t1=$(awk '{print $1}' /proc/uptime 2>/dev/null || date +%s)
+          printf 'dependency_install\t%s\n' \
+            "$(awk -v a="$perf_t0" -v b="$perf_t1" 'BEGIN{printf "%.3f", (b-a)}')" \
+            >> "${RUNNER_TEMP:-/tmp}/qa-perf/step-times.tsv" 2>/dev/null || true
       - name: Migrate test database
-        run: uv run alembic upgrade head
+        run: |
+          # ---- 性能采集：测试库迁移耗时（单调时钟）----
+          perf_t0=$(awk '{print $1}' /proc/uptime 2>/dev/null || date +%s)
+          uv run alembic upgrade head
+          perf_t1=$(awk '{print $1}' /proc/uptime 2>/dev/null || date +%s)
+          printf 'db_migrate\t%s\n' \
+            "$(awk -v a="$perf_t0" -v b="$perf_t1" 'BEGIN{printf "%.3f", (b-a)}')" \
+            >> "${RUNNER_TEMP:-/tmp}/qa-perf/step-times.tsv" 2>/dev/null || true
       - name: Verify Milvus flush quota
         # 行为级验证：**挂上 user.yaml ≠ 配额生效**（生产止血 runbook 的唯一判据是
         # 「无 rate limit exceeded」，不是「配置文件存在」）。CI 用等价判据：同一集合
@@ -471,12 +499,42 @@ jobs:
             fail_shard "shard=$shard_index 分到 0 个测试文件 —— 拒绝执行 pytest（空参数会让 pytest 收集整个 app/tests 树）"
           fi
           printf 'Shard %s: %d test files\n' "$shard_index" "${#shard_tests[@]}"
+
+          # ---- 性能采集目录（**只增加采集**，不改变任何判定语义）----
+          # 层级 = <sha>/<run_id>/<run_attempt>/<shard> ⇒ 上传后天然按
+          # run / attempt / shard 唯一命名，多轮并存互不覆盖。
+          perf_dir="${RUNNER_TEMP:?}/qa-perf/${GITHUB_SHA:?}/${GITHUB_RUN_ID:?}/${GITHUB_RUN_ATTEMPT:?}/${shard_index}"
+          mkdir -p "$perf_dir" || fail_shard "cannot create timing directory"
+          # 清单：files.txt 给人看，files.nul 给机器读
+          #（文件名可能含换行 ⇒ 只有 NUL 分隔才保得住边界）。
+          printf '%s\n' "${shard_tests[@]}" > "$perf_dir/files.txt" || fail_shard "cannot save manifest"
+          printf '%s\0' "${shard_tests[@]}" > "$perf_dir/files.nul" || fail_shard "cannot save nul manifest"
+          # 采集开关：QA_PHASE_LOG 未设置 ⇒ pytest 插件整体 no-op。
+          export QA_PHASE_LOG="$perf_dir/phases.jsonl"
+          export QA_OPS_LOG="$perf_dir/operations.jsonl"
+          export QA_SESSION_LOG="$perf_dir/session.json"
+          export QA_SHARD_INDEX="$shard_index"
+          # 插件放在 backend/ 根下（`-p ci_phase_times`）⇒ 需要 backend 在 import 路径上。
+          export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
+
           # pytest 失败也要走完下面的标记：`|| status=$?` 在 `set -e` 下不会触发 errexit。
           status=0
-          uv run pytest "${shard_tests[@]}" -q -p no:randomly || status=$?
+          uv run pytest "${shard_tests[@]}" -q -p no:randomly -p ci_phase_times \
+            --durations=50 --durations-min=1 || status=$?
           # 完成标记：**日志里缺这个标记 ⇒ 该 job 是在跑完前被取消的**
           # ⇒ 它的失败集合是空的，不能参与「失败集合对差」，必须复跑该 job。
           # 标记里带 status：status=0 ⇒ 真绿；status=1 ⇒ 真红（失败集合可用）；
           # status∉{0,1} ⇒ pytest 没跑完 ⇒ 同样不可用（工具判「必须复跑」）。
           echo "INTEGRATION_SHARD_DONE shard=$shard_index status=$status"
           exit "$status"
+      - name: Upload integration perf artifacts
+        # ⚠️ `always()`：分片被取消 / 超时时**也要**上传已采集的部分数据
+        #（部分数据只用于定位，不参与通过率，也不参与完整三轮比较）。
+        # 产物名按 run / attempt / shard 唯一 ⇒ 同一 run 的多次 attempt 互不覆盖。
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-perf-integration-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
+          path: ${{ runner.temp }}/qa-perf
+          retention-days: 14
+          if-no-files-found: ignore

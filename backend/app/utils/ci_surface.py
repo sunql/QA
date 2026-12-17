@@ -161,6 +161,17 @@ _CI_SURFACE_PATTERNS = (
     r"^backend/app/domain/document_pipeline_models\.py$",
     r"^backend/app/domain/dictionary_seed\.py$",
     r"^backend/app/utils/ci_(?:shard|failure_set|text|gh|surface|head|pytest_log|judge|report|flakes|conftest_chain)\.py$",
+    # ⚠️ **B03 CI 性能专项的采集链路**（2026-12-17）：
+    # · ``backend/ci_phase_times.py`` —— CI 里用 ``-p ci_phase_times`` 加载的
+    #   pytest 插件（改它 = 改「测什么、怎么测」⇒ 测量结论不可比）；
+    # · ``backend/app/utils/qa_perf_ops.py`` —— 包装 Milvus / Neo4j SDK 的计时层，
+    #   它在**收集前闭包**里（``_pg_support`` import 它）⇒ 改它可能改变**被测行为**
+    #   本身（包装语义一旦漂移，测试结论就不可信）；
+    # · ``scripts/ci/summarize_integration.py`` —— 报告生成器（改它 = 改结论口径
+    #   ⇒ 归因报告可被悄悄改软）。
+    r"^backend/ci_phase_times\.py$",
+    r"^backend/app/utils/qa_perf_ops\.py$",
+    r"^scripts/ci/summarize_integration\.py$",
     # ⚠️ **字节码夹带**（第二十三轮评审 C-1）：`.gitignore` 只影响普通 `git add`，
     # `git add -f` 可强制跟踪 `__pycache__/` 下的 `.pyc`；`PYTHONDONTWRITEBYTECODE=1`
     # 只禁写不禁读 ⇒ import 仍优先使用合法 pyc；CHECKED_HASH 头只校验**源文件**

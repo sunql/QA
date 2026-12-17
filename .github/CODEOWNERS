@@ -216,6 +216,16 @@ backend/app/tests/unit/test_ci_main_tip.py  @sunql
 backend/app/tests/unit/test_ci_mutation_evidence.py @sunql
 backend/app/tests/unit/test_ci_integration_step.py @sunql
 backend/app/tests/unit/test_ci_conftest_chain.py   @sunql
+# B03 CI 性能专项（2026-12-17）：耗时采集链路 + 它的守卫用例
+# ⚠️ 守卫用例（改守卫 = 解除守卫）与采集实现（改实现 = 改测量口径）
+# 都必须有人复核 ⇒ 一并进授权面。
+backend/ci_phase_times.py                          @sunql
+backend/app/utils/qa_perf_ops.py                   @sunql
+scripts/ci/summarize_integration.py               @sunql
+backend/app/tests/unit/test_ci_phase_times.py      @sunql
+backend/app/tests/unit/test_ci_perf_ops.py         @sunql
+backend/app/tests/unit/test_ci_perf_summarize.py   @sunql
+backend/app/tests/unit/test_ci_perf_workflow.py    @sunql
 
 # ---- 守卫用例的**共享替身**（改替身 = 改守卫的观测对象 ⇒ 同属「解除守卫」面）----
 backend/app/tests/unit/_ci_gate_support.py        @sunql

@@ -27,6 +27,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.infrastructure import database as dbModule
+from app.utils.qa_perf_ops import timedOperation
 
 _BACKEND_ROOT = Path(__file__).resolve().parents[2]  # backend/
 _TEST_DB = "qa_metadata_test"
@@ -105,13 +106,14 @@ def _ensureSchema(url: str) -> None:
     assertTestDatabase(url)
     env = dict(os.environ)
     env["DATABASE_URL"] = url
-    result = subprocess.run(
-        [sys.executable, "-m", "alembic", "upgrade", "head"],
-        cwd=_BACKEND_ROOT,
-        env=env,
-        capture_output=True,
-        text=True,
-    )
+    with timedOperation("postgres", "pg.migrate", collectionAlias="schema"):
+        result = subprocess.run(
+            [sys.executable, "-m", "alembic", "upgrade", "head"],
+            cwd=_BACKEND_ROOT,
+            env=env,
+            capture_output=True,
+            text=True,
+        )
     if result.returncode != 0:
         raise RuntimeError(f"Alembic upgrade head 失败: {result.stderr[-2000:]}")
     _schemaReady = True
@@ -131,18 +133,19 @@ async def _newEngine() -> Any:
 
 async def _truncateAll(engine: Any) -> None:
     """清空所有业务表（保留 alembic_version），保证测试隔离。"""
-    async with engine.begin() as conn:
-        rows = await conn.execute(
-            text(
-                "SELECT tablename FROM pg_tables "
-                "WHERE schemaname = 'public' AND tablename <> 'alembic_version'"
+    with timedOperation("postgres", "pg.truncate", collectionAlias="public"):
+        async with engine.begin() as conn:
+            rows = await conn.execute(
+                text(
+                    "SELECT tablename FROM pg_tables "
+                    "WHERE schemaname = 'public' AND tablename <> 'alembic_version'"
+                )
             )
-        )
-        tables = [row[0] for row in rows]
-        if tables:
-            await conn.execute(
-                text(f'TRUNCATE TABLE {", ".join(tables)} RESTART IDENTITY CASCADE')
-            )
+            tables = [row[0] for row in rows]
+            if tables:
+                await conn.execute(
+                    text(f'TRUNCATE TABLE {", ".join(tables)} RESTART IDENTITY CASCADE')
+                )
 
 
 async def seedHeaderOntologyClasses(session: AsyncSession) -> int:
@@ -206,11 +209,13 @@ async def pgApiClient() -> AsyncIterator[AsyncClient]:
         try:
             from app.tests._testapp import buildTestApp
 
-            transport = ASGITransport(app=buildTestApp(factory))
+            with timedOperation("postgres", "pg.app_build", collectionAlias="app"):
+                transport = ASGITransport(app=buildTestApp(factory))
             async with AsyncClient(transport=transport, base_url="http://test") as ac:
                 yield ac
         finally:
             dbModule._sessionFactory = oldFactory
             dbModule._engine = oldEngine
     finally:
-        await engine.dispose()
+        with timedOperation("postgres", "pg.dispose", collectionAlias="engine"):
+            await engine.dispose()

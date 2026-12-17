@@ -342,6 +342,15 @@ class EvidenceRead(CamelModel):
     confidence: Decimal | None = None
     payload: dict | None = None
     session_id: str | None = None
+    # P1-03.V1.3 A03（0218）：证据信封（资产/版本/片段/原件指针/步骤/定位符）
+    # + 执行号。存量行恒 NULL = **未知**（不得默认「当前版」）。
+    execution_id: str | None = None
+    asset_id: str | None = None
+    version_id: int | None = None
+    segment_id: str | None = None
+    original_pointer: str | None = None
+    step_id: str | None = None
+    locator: dict | None = None
     created_time: datetime | None = None
 
 
@@ -350,6 +359,29 @@ class EvidenceListOut(CamelModel):
 
     items: list[EvidenceRead] = Field(default_factory=list)
     total: int
+
+
+class EvidenceTargetRead(CamelModel):
+    """证据回查目标（P1-03.V1.3 A03 · A03.03）。
+
+    「按**证据绑定的版本**回查原件」——不是按当前发布版本 ⇒ 换版后旧引用
+    仍指旧版。``status`` 给出可追溯性判定：
+
+    - ``resolved``：版本存在、归属该文档、可用；
+    - ``no_version``：该证据**没有版本维度**（版本未知 ⇒ 不得按最新版顶替）；
+    - ``unknown_version``：版本行已清理 / 不属于该文档 ⇒ 不可追溯。
+    """
+
+    evidence_id: int
+    source_type: str
+    status: str
+    asset_id: str | None = None
+    document_key: str | None = None
+    version_id: int | None = None
+    segment_id: str | None = None
+    original_pointer: str | None = None
+    locator: dict | None = None
+    content_hash: str | None = None
 
 
 class EvidenceQuery(BaseModel):

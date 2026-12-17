@@ -4303,7 +4303,9 @@ export const zhCN = {
     openSource: "查看原文",
     openSourceAria: "打开原文：{name}",
     versionBadge: "v{versionId}",
-    versionBadgeTitle: "引用来自历史版本 v{versionId}，点击查看该版本原文"
+    versionBadgeTitle: "引用来自历史版本 v{versionId}，点击查看该版本原文",
+    versionUnknownBadge: "版本未知",
+    versionUnknownBadgeTitle: "该引用未锁定版本（检索结果无版本维度）；打开的是当前版，不是引用当时那一份"
   },
   documents: {
     citation: {

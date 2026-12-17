@@ -371,6 +371,12 @@ class ClaimEvidence(Base):
         ),
         Index("ix_claim_evidence_evidence_id", "evidence_id"),
         Index("ix_claim_evidence_claim_id", "claim_id"),
+        # P1-03.V1.3 A03（0218）：按执行号取「这次执行的逐结论证据映射」。
+        Index(
+            "ix_claim_evidence_execution_id",
+            "execution_id",
+            postgresql_where=text("execution_id IS NOT NULL"),
+        ),
     )
 
     id: Mapped[int] = mapped_column(BigIntPk, primary_key=True, autoincrement=True)
@@ -386,6 +392,13 @@ class ClaimEvidence(Base):
     )
     #: 关系角色：SUPPORTS / QUANTIFIES / DERIVED_FROM。
     role: Mapped[str] = mapped_column(String(30), nullable=False)
+    # P1-03.V1.3 A03（0218）：**绑定发生时**的执行号 / 步骤号 ——
+    #: 「数字结论」与「规则结论」按 (executionId, stepId) 关联的连接键。
+    #: NULL = 未知（存量行 / 绑定时不在执行上下文中）⇒ 消费侧读作 unknown。
+    execution_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), nullable=True
+    )
+    step_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_time: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=_utcnow
     )
@@ -408,6 +421,18 @@ class Evidence(Base):
             postgresql_where=text("session_id IS NOT NULL"),
         ),
         Index("ix_evidence_execution_id", "execution_id"),
+        # P1-03.V1.3 A03（0218）：证据信封的版本/资产索引（部分索引，只索引
+        # 已绑定信封的行 ⇒ 存量 NULL 行不占索引空间）。
+        Index(
+            "ix_evidence_version_id",
+            "version_id",
+            postgresql_where=text("version_id IS NOT NULL"),
+        ),
+        Index(
+            "ix_evidence_asset_id",
+            "asset_id",
+            postgresql_where=text("asset_id IS NOT NULL"),
+        ),
     )
 
     id: Mapped[int] = mapped_column(BigIntPk, primary_key=True, autoincrement=True)
@@ -434,6 +459,28 @@ class Evidence(Base):
     # NULL = 未知（存量行 / 无执行）。
     execution_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), nullable=True
+    )
+    # ------------------------------------------------------------------
+    # P1-03.V1.3 A03（0218）：**证据信封** —— 资产 / 版本 / 片段 / 原件指针 /
+    # 步骤 / 定位符。存量行这 6 列恒 NULL = **未知**（不得默认「当前版」）。
+    # ------------------------------------------------------------------
+    #: 资产键：文档 ``document_catalog.document_id`` 或数据表资产键。
+    asset_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    #: 版本：``document_version.id``（文档类证据）。
+    version_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    #: 片段：``document_block.block_id`` 或 chunk_id。
+    segment_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    #: 原件指针**快照**（``document_version.source_key``）；不回查时也能说清
+    #: 「当时指的那份原件是哪一份」⇒ 版本行被清理后仍可判定「已失效」。
+    original_pointer: Mapped[str | None] = mapped_column(
+        String(512), nullable=True
+    )
+    #: 执行内的**步骤** id（多步逐步关联；A03.01）。
+    step_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    #: 定位符：PDF 页号 + 页框 + 坐标系；Excel 页签 + 单元格范围 + 图片哈希 +
+    #: 引用锚点；图像锚点。⚠️ 可空 JSONB 必须 ``none_as_null=True``。
+    locator: Mapped[dict | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
     )
     created_time: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=_utcnow

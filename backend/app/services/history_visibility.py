@@ -615,7 +615,16 @@ async def _citationsUnverifiable(
     citations: list[dict],
     clearance: list[str],
 ) -> bool:
-    """引用里任一文档当前不可达 ⇒ 隔离（True）。"""
+    """引用里任一文档当前不可达 ⇒ 隔离（True）。
+
+    A03.03：**版本这一维也要核**。带版本号的引用若其版本行已被清理
+    （或不属于该文档）⇒ 回查已失效 ⇒ 该引用不可追溯 ⇒ 整条回答隔离。
+
+    ⚠️ **没有版本号的引用（v1 检索态）不因此隔离**：它们本来就没有版本
+    维度，隔离会把整段历史问答清空（过度处置）。它们的「版本未知」由
+    :mod:`app.services.citation_target_service` 如实标注，**不得**在点开
+    时被最新版顶替（前端按版本号回查）。
+    """
     documentIds: set[str] = set()
     for citation in citations:
         if not isinstance(citation, dict):
@@ -645,7 +654,29 @@ async def _citationsUnverifiable(
         and _levelOf(row.security_level) in clearance
         and bool(row.ai_context_enabled)
     }
-    return not documentIds.issubset(accessible)
+    if not documentIds.issubset(accessible):
+        return True
+
+    return await _citationVersionsUnverifiable(session, citations)
+
+
+async def _citationVersionsUnverifiable(
+    session: AsyncSession,
+    citations: list[dict],
+) -> bool:
+    """带版本号的引用：版本行查不到 / 不属于该文档 ⇒ 不可追溯 ⇒ 隔离。
+
+    没有版本号的引用（v1 检索态）⇒ **跳过**（版本未知 ≠ 版本已失效）。
+    """
+    from app.services.citation_target_service import (
+        CITATION_TARGET_UNKNOWN_VERSION,
+        resolveCitationTargets,
+    )
+
+    targets = await resolveCitationTargets(session, citations)
+    return any(
+        target.status == CITATION_TARGET_UNKNOWN_VERSION for target in targets
+    )
 
 
 async def _distinctDatasourceIds(

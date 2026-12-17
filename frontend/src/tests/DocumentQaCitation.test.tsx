@@ -134,6 +134,20 @@ describe("DocumentQaCitationList（引用卡片：位置 + 点回当时版本）
     expect(screen.queryByTestId("doc-qa-citation-version")).toBeNull();
   });
 
+  it("v1 引用（无版本维度）⇒ 显式标注「版本未知」，不冒充锁定版本", () => {
+    // P1-03.V1.3 A03.03：没有版本维度 ⇒ 打开的是当前版，不是引用当时那一份
+    // ⇒ 卡片必须**如实标注**，不得让人误以为打开的就是被引用的那一版。
+    render(
+      <DocumentQaCitationList
+        citations={[versionedCitation({ versionId: null })]}
+      />,
+    );
+    expect(screen.queryByTestId("doc-qa-citation-version")).toBeNull();
+    const badge = screen.getByTestId("doc-qa-citation-version-unknown");
+    expect(badge.textContent).toContain("版本未知");
+    expect(badge.getAttribute("title")).toContain("当前版");
+  });
+
   it("旧数据（锚点字段 undefined）⇒ 不报错、不显示位置与版本徽标，仍可点回当前版", () => {
     const legacy: DocQaCitation = {
       id: 1,

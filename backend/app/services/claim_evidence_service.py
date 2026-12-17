@@ -17,10 +17,20 @@
 关系。绑定**不**改写 ``claim_id``（那会破坏「一个证据的主结论」语义）。
 
 幂等：同一对 (claim, evidence) 重复绑定 ⇒ **不报错、不重复写**（返回既有行）。
+
+## 执行号 / 步骤号（A03.01 · 0217）
+
+绑定**发生时**的 ``executionId`` / ``stepId`` 落在 ``claim_evidence`` 两列上 ⇒
+「数字结论」与「规则结论」可以按 (执行号, 步骤号) 关联；**多步互不覆盖**
+（每步一行绑定，键是 (claim, evidence) ⇒ 追加不覆盖）。
+
+两列**可空**：NULL = **未知**（绑定时不在执行上下文中 / 存量行）⇒ 消费侧
+不得把它当「本次执行的绑定」。
 """
 
 from __future__ import annotations
 
+import uuid
 from dataclasses import dataclass
 from typing import Any
 
@@ -35,8 +45,10 @@ __all__ = [
     "BINDING_ROLE_DERIVED_FROM",
     "BINDING_ROLE_QUANTIFIES",
     "BINDING_ROLE_SUPPORTS",
+    "CLAIM_MAP_CONTRACT",
     "ClaimEvidenceBindingError",
     "bindClaimEvidence",
+    "buildClaimMap",
     "listEvidencesForClaim",
     "listClaimsForEvidence",
 ]
@@ -58,6 +70,7 @@ BINDING_ROLES = (
 _SOURCE_TYPE_SQL_QUERY = "SQL_QUERY"
 _SOURCE_TYPE_METRIC_RESULT = "METRIC_RESULT"
 _SOURCE_TYPE_WIKI_PAGE = "WIKI_PAGE"
+_SOURCE_TYPE_DOCUMENT = "DOCUMENT"
 
 #: 角色 → 允许的来源类型（``None`` = 任意）。
 _ROLE_ALLOWED_SOURCES: dict[str, frozenset[str] | None] = {
@@ -101,6 +114,8 @@ async def bindClaimEvidence(
     claimId: int,
     evidenceId: int,
     role: str,
+    executionId: uuid.UUID | None = None,
+    stepId: str | None = None,
 ) -> BindingResult:
     """把一条证据绑到一个结论上（**幂等** + **拒绝伪造/未知引用**）。
 
@@ -113,6 +128,9 @@ async def bindClaimEvidence(
     5. ``DERIVED_FROM``：证据的页（``source_id``）必须等于结论的 ``page_id``
        （跨页出处 = 伪造 ⇒ 拒）；且证据必须有 ``content_hash``
        （没有哈希 ⇒ 无法校验出处 ⇒ 拒）。
+
+    ``executionId`` / ``stepId``（A03.01）：绑定**发生时**的执行号与步骤号；
+    缺省时从当前执行上下文取（不在执行上下文里 ⇒ 落 NULL = 未知）。
     """
     if role not in BINDING_ROLES:
         raise ClaimEvidenceBindingError(
@@ -193,6 +211,8 @@ async def bindClaimEvidence(
         claim_id=claimId,
         evidence_id=evidenceId,
         role=role,
+        execution_id=executionId,
+        step_id=stepId,
     )
     session.add(binding)
     await session.commit()
@@ -253,4 +273,70 @@ async def listClaimsForEvidence(
             "pageId": claim.page_id,
         }
         for binding, claim in rows
+    ]
+
+
+#: 结论 ↔ 证据映射表契约版本（claim-map.jsonl 的形状）。
+CLAIM_MAP_CONTRACT = "claim-map-v1"
+
+
+async def buildClaimMap(
+    session: AsyncSession,
+    *,
+    executionId: uuid.UUID | str,
+    stepId: str | None = None,
+) -> list[dict[str, Any]]:
+    """一次执行的「逐结论证据映射」（A03.01 · claim-map.jsonl 的数据源）。
+
+    每行 = **一个结论 × 一条证据**（角色 + 该证据的信封）。粒度刻意到
+    「结论 × 证据」，因为「一条结论多来源」与「同一来源多结论」两种关系
+    都要在映射里**逐条可见**（不可折叠成一对多）。
+
+    - ``executionId``：按**绑定时记录的执行号**过滤（``claim_evidence.execution_id``）；
+      证据侧的执行号（``evidence.execution_id``）同时在行内回显 ⇒ 两侧不一致
+      时**并列呈现**，不静默择一。
+    - ``stepId``：再按步骤号收窄（多步 ⇒ 逐步互不覆盖的可核对形态）。
+    - 绑定侧 ``execution_id`` 为 NULL（未知）的行**不进本映射** ⇒ 映射的
+      分母是「本次执行内可归属的绑定数」，未知量单独统计。
+    """
+    execUuid = (
+        executionId
+        if isinstance(executionId, uuid.UUID)
+        else uuid.UUID(str(executionId))
+    )
+    stmt = (
+        select(ClaimEvidence, KnowledgeClaim, Evidence)
+        .join(KnowledgeClaim, KnowledgeClaim.id == ClaimEvidence.claim_id)
+        .join(Evidence, Evidence.id == ClaimEvidence.evidence_id)
+        .where(ClaimEvidence.execution_id == execUuid)
+        .order_by(ClaimEvidence.id.asc())
+    )
+    if stepId is not None:
+        stmt = stmt.where(ClaimEvidence.step_id == stepId)
+    rows = (await session.execute(stmt)).all()
+    return [
+        {
+            "contract": CLAIM_MAP_CONTRACT,
+            "executionId": str(execUuid),
+            "stepId": binding.step_id,
+            "claimId": claim.id,
+            "claimText": claim.claim_text,
+            "claimType": claim.claim_type,
+            "pageId": claim.page_id,
+            "role": binding.role,
+            "evidenceId": evidence.id,
+            "sourceType": evidence.source_type,
+            "evidenceExecutionId": (
+                str(evidence.execution_id)
+                if evidence.execution_id is not None
+                else None
+            ),
+            "assetId": evidence.asset_id,
+            "versionId": evidence.version_id,
+            "segmentId": evidence.segment_id,
+            "originalPointer": evidence.original_pointer,
+            "locator": evidence.locator,
+            "contentHash": evidence.content_hash,
+        }
+        for binding, claim, evidence in rows
     ]

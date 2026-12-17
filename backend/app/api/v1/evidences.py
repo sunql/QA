@@ -25,6 +25,7 @@ from app.domain.wiki_schemas import (
     EvidenceListOut,
     EvidenceQuery,
     EvidenceRead,
+    EvidenceTargetRead,
 )
 from app.services.evidence_query_service import (
     getEvidenceById,
@@ -139,3 +140,97 @@ async def getEvidence(
         if not await filterVisibleEvidences(session, [e], user=_user):
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
     return EvidenceRead.model_validate(e)
+
+
+@router.get(
+    "/{evidence_id}/target",
+    response_model=EvidenceTargetRead,
+    summary="证据回查目标（按证据绑定的版本解析；供预览/导出回原件）",
+)
+async def getEvidenceTarget(
+    _user: CurrentUser = Depends(getCurrentUser),
+    evidence_id: int = Path(..., ge=1),
+    session: AsyncSession = Depends(_evidencesSession),
+) -> EvidenceTargetRead:
+    """**按证据绑定的版本**解析回查目标（A03.03）。
+
+    语义：
+
+    - 只服务**文档型证据**（``source_type="DOCUMENT"``）—— SQL / 指标证据
+      没有「原件文件」；
+    - **无权 ⇒ 403**（文档密级闸，与 ``/documents/{key}/source`` 同口径）；
+    - **未知版本 ⇒ 404**（版本行已清理 / 不属于该文档 ⇒ 不可追溯；
+      与「不存在」同样处置，不泄露存在性）；
+    - **没有版本维度 ⇒ 200 + ``status="no_version"``**：如实说「版本未知」，
+      **不返回当前版本**（调用方不得用最新版顶替旧引用）。
+    """
+    from sqlalchemy import select
+
+    from app.domain.document_pipeline_models import DocumentVersion
+    from app.services.document_evidence_service import (
+        SOURCE_TYPE_DOCUMENT,
+        resolveEvidenceTarget,
+    )
+    from app.services.document_service import DocumentService
+
+    e = await getEvidenceById(session, evidence_id)
+    if e is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
+    if e.session_id is not None:
+        await _assertSessionOwnership(session, e.session_id, _user)
+        if not await filterVisibleEvidences(session, [e], user=_user):
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
+    if e.source_type != SOURCE_TYPE_DOCUMENT:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="该证据不是文档型证据，无原件回查目标",
+        )
+
+    target = await resolveEvidenceTarget(session, e)
+    if not target.assetId:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="证据未绑定资产，无法回查原件",
+        )
+
+    # 密级闸先行（与源件端点同口径）：无权 ⇒ 403。
+    catalog = await DocumentService().getDocumentByCode(
+        session, target.assetId, user=_user
+    )
+    if target.versionId is None:
+        return EvidenceTargetRead(
+            evidence_id=evidence_id,
+            source_type=e.source_type,
+            status="no_version",
+            asset_id=target.assetId,
+            document_key=target.assetId,
+            segment_id=target.segmentId,
+            original_pointer=target.originalPointer,
+            locator=target.locator,
+            content_hash=target.contentHash,
+        )
+    version = (
+        await session.execute(
+            select(DocumentVersion).where(
+                DocumentVersion.id == target.versionId,
+                DocumentVersion.catalog_id == catalog.id,
+            )
+        )
+    ).scalar_one_or_none()
+    if version is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="证据绑定的版本不存在或已清理，无法回查原件",
+        )
+    return EvidenceTargetRead(
+        evidence_id=evidence_id,
+        source_type=e.source_type,
+        status="resolved",
+        asset_id=target.assetId,
+        document_key=target.assetId,
+        version_id=target.versionId,
+        segment_id=target.segmentId,
+        original_pointer=target.originalPointer,
+        locator=target.locator,
+        content_hash=target.contentHash,
+    )

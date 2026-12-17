@@ -1,0 +1,3 @@
+sample_id,file_name,group,corpus_kind
+REAL-brochure-01,REAL-brochure.pdf,text,real_copy
+REAL-manual-02,REAL-manual.pdf,table,real_copy

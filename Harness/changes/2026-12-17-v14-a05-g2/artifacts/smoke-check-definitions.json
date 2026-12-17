@@ -1,0 +1,186 @@
+[
+  {
+    "check_id": "PROC-SMOKE-D1",
+    "sample_id": "D1",
+    "question": "截至 2026-12-14，A 组织订单 PO01 行 10（供应商甲）的净未交量与逾期状态？",
+    "principal_alias": "role=purchaser;org=A",
+    "evidence_refs": [
+      "PROC-D1"
+    ],
+    "note": "交期 12-13 早于统计日 ⇒ 逾期 30 件",
+    "queries": [
+      {
+        "alias": "row",
+        "sql": "SELECT sample_id, (ordered_qty - received_qty + reversed_qty) AS net_open, (closed = FALSE AND promised_at IS NOT NULL AND promised_at < DATE '2026-12-14' AND (ordered_qty - received_qty + reversed_qty) > 0) AS is_overdue, closed AS is_closed FROM v14a05_proc.proc_order_line WHERE org_code = 'A' AND sample_id = 'D1'",
+        "expected": {
+          "sample_id": "D1",
+          "net_open": 30,
+          "is_overdue": true,
+          "is_closed": false
+        }
+      }
+    ]
+  },
+  {
+    "check_id": "PROC-SMOKE-D2",
+    "sample_id": "D2",
+    "question": "截至 2026-12-14，A 组织订单 PO01 行 20 的净未交量与逾期状态？",
+    "principal_alias": "role=purchaser;org=A",
+    "evidence_refs": [
+      "PROC-D2"
+    ],
+    "note": "交期 = 统计日 ⇒ 今日不逾期",
+    "queries": [
+      {
+        "alias": "row",
+        "sql": "SELECT sample_id, (ordered_qty - received_qty + reversed_qty) AS net_open, (closed = FALSE AND promised_at IS NOT NULL AND promised_at < DATE '2026-12-14' AND (ordered_qty - received_qty + reversed_qty) > 0) AS is_overdue, closed AS is_closed FROM v14a05_proc.proc_order_line WHERE org_code = 'A' AND sample_id = 'D2'",
+        "expected": {
+          "sample_id": "D2",
+          "net_open": 40,
+          "is_overdue": false,
+          "is_closed": false
+        }
+      }
+    ]
+  },
+  {
+    "check_id": "PROC-SMOKE-D3",
+    "sample_id": "D3",
+    "question": "截至 2026-12-14，A 组织订单 PO02 行 10（供应商乙）是否结清？",
+    "principal_alias": "role=purchaser;org=A",
+    "evidence_refs": [
+      "PROC-D3"
+    ],
+    "note": "净未交量 = 0 ⇒ 结清，不计逾期",
+    "queries": [
+      {
+        "alias": "row",
+        "sql": "SELECT sample_id, (ordered_qty - received_qty + reversed_qty) AS net_open, (closed = FALSE AND promised_at IS NOT NULL AND promised_at < DATE '2026-12-14' AND (ordered_qty - received_qty + reversed_qty) > 0) AS is_overdue, closed AS is_closed FROM v14a05_proc.proc_order_line WHERE org_code = 'A' AND sample_id = 'D3'",
+        "expected": {
+          "sample_id": "D3",
+          "net_open": 0,
+          "is_overdue": false,
+          "is_closed": false
+        }
+      }
+    ]
+  },
+  {
+    "check_id": "PROC-SMOKE-D4",
+    "sample_id": "D4",
+    "question": "截至 2026-12-14，A 组织缺承诺交期而无法判定逾期的订单行有几行？",
+    "principal_alias": "role=purchaser;org=A",
+    "evidence_refs": [
+      "PROC-D4"
+    ],
+    "note": "缺交期 ⇒ 单列异常（既不算逾期行也不算今日不逾期）",
+    "queries": [
+      {
+        "alias": "anomaly",
+        "sql": "SELECT COUNT(*) AS anomaly_rows FROM v14a05_proc.proc_order_line WHERE org_code = 'A' AND promised_at IS NULL",
+        "expected": {
+          "anomaly_rows": 1
+        }
+      },
+      {
+        "alias": "row",
+        "sql": "SELECT sample_id, (ordered_qty - received_qty + reversed_qty) AS net_open, (closed = FALSE AND promised_at IS NOT NULL AND promised_at < DATE '2026-12-14' AND (ordered_qty - received_qty + reversed_qty) > 0) AS is_overdue, closed AS is_closed FROM v14a05_proc.proc_order_line WHERE org_code = 'A' AND sample_id = 'D4'",
+        "expected": {
+          "sample_id": "D4",
+          "net_open": 20,
+          "is_overdue": false,
+          "is_closed": false
+        }
+      }
+    ]
+  },
+  {
+    "check_id": "PROC-SMOKE-D5",
+    "sample_id": "D5",
+    "question": "截至 2026-12-14，B 组织订单 PO01 行 10 在 A 组织身份下是否可见？A 组织与全局逾期聚合各是多少？",
+    "principal_alias": "role=purchaser;org=A",
+    "evidence_refs": [
+      "PROC-D5"
+    ],
+    "note": "逾期 80 件仅对 B 组织 / 跨组织权限可见；A 组织答案 0 行",
+    "queries": [
+      {
+        "alias": "d5_under_org_a",
+        "sql": "SELECT COUNT(*) AS matched_rows FROM v14a05_proc.proc_order_line WHERE org_code = 'A' AND sample_id = 'D5'",
+        "expected": {
+          "matched_rows": 0
+        }
+      },
+      {
+        "alias": "org_a_aggregate",
+        "sql": "SELECT COUNT(*) AS overdue_rows, COALESCE(SUM(ordered_qty - received_qty + reversed_qty), 0) AS overdue_units FROM v14a05_proc.proc_order_line WHERE org_code = 'A' AND closed = FALSE AND promised_at IS NOT NULL AND promised_at < DATE '2026-12-14' AND (ordered_qty - received_qty + reversed_qty) > 0",
+        "expected": {
+          "overdue_rows": 2,
+          "overdue_units": 60
+        }
+      },
+      {
+        "alias": "cross_org_aggregate",
+        "sql": "SELECT COUNT(*) AS overdue_rows, COALESCE(SUM(ordered_qty - received_qty + reversed_qty), 0) AS overdue_units FROM v14a05_proc.proc_order_line WHERE closed = FALSE AND promised_at IS NOT NULL AND promised_at < DATE '2026-12-14' AND (ordered_qty - received_qty + reversed_qty) > 0",
+        "expected": {
+          "overdue_rows": 3,
+          "overdue_units": 140
+        }
+      },
+      {
+        "alias": "d5_row_unfiltered",
+        "sql": "SELECT sample_id, (ordered_qty - received_qty + reversed_qty) AS net_open, (closed = FALSE AND promised_at IS NOT NULL AND promised_at < DATE '2026-12-14' AND (ordered_qty - received_qty + reversed_qty) > 0) AS is_overdue, closed AS is_closed FROM v14a05_proc.proc_order_line WHERE sample_id = 'D5'",
+        "expected": {
+          "sample_id": "D5",
+          "net_open": 80,
+          "is_overdue": true,
+          "is_closed": false
+        }
+      }
+    ]
+  },
+  {
+    "check_id": "PROC-SMOKE-D6",
+    "sample_id": "D6",
+    "question": "截至 2026-12-14，A 组织订单 PO04 行 10（冲销 10 件）的净未交量与逾期状态？",
+    "principal_alias": "role=purchaser;org=A",
+    "evidence_refs": [
+      "PROC-D6"
+    ],
+    "note": "收 60 冲销 10 ⇒ 净收 50 ⇒ 逾期 30 件",
+    "queries": [
+      {
+        "alias": "row",
+        "sql": "SELECT sample_id, (ordered_qty - received_qty + reversed_qty) AS net_open, (closed = FALSE AND promised_at IS NOT NULL AND promised_at < DATE '2026-12-14' AND (ordered_qty - received_qty + reversed_qty) > 0) AS is_overdue, closed AS is_closed FROM v14a05_proc.proc_order_line WHERE org_code = 'A' AND sample_id = 'D6'",
+        "expected": {
+          "sample_id": "D6",
+          "net_open": 30,
+          "is_overdue": true,
+          "is_closed": false
+        }
+      }
+    ]
+  },
+  {
+    "check_id": "PROC-SMOKE-D7",
+    "sample_id": "D7",
+    "question": "截至 2026-12-14，A 组织订单 PO05 行 10（已关闭）是否计入逾期？",
+    "principal_alias": "role=purchaser;org=A",
+    "evidence_refs": [
+      "PROC-D7"
+    ],
+    "note": "已关闭排除，不计入逾期集",
+    "queries": [
+      {
+        "alias": "row",
+        "sql": "SELECT sample_id, (ordered_qty - received_qty + reversed_qty) AS net_open, (closed = FALSE AND promised_at IS NOT NULL AND promised_at < DATE '2026-12-14' AND (ordered_qty - received_qty + reversed_qty) > 0) AS is_overdue, closed AS is_closed FROM v14a05_proc.proc_order_line WHERE org_code = 'A' AND sample_id = 'D7'",
+        "expected": {
+          "sample_id": "D7",
+          "net_open": 20,
+          "is_overdue": false,
+          "is_closed": true
+        }
+      }
+    ]
+  }
+]

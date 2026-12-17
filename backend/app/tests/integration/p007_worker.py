@@ -63,6 +63,15 @@ def _emit(payload: dict) -> None:
     sys.stdout.flush()
 
 
+def _rid(command: dict) -> str | None:
+    """命令携带的**请求编号**（D05.01：把 A/B 的动作绑到同一个请求号上）。
+
+    缺省 ``None`` ⇒ 响应里 ``requestId`` 为 ``null``（向后兼容旧父进程）。
+    """
+    value = command.get("requestId")
+    return None if value is None else str(value)
+
+
 async def _readCommand() -> dict | None:
     line = await asyncio.get_running_loop().run_in_executor(None, sys.stdin.readline)
     if not line:
@@ -104,12 +113,14 @@ async def _listenLoop(*, listen: bool) -> None:
         if command is None:
             break
         cmd = command.get("cmd")
+        rid = _rid(command)
 
         if cmd == "status":
             _emit(
                 {
                     "ok": True,
                     "pid": os.getpid(),
+                    "requestId": rid,
                     "version": monitor.currentVersion(),
                     "healthy": monitor.isHealthy(),
                     "listening": monitor.isListening(),
@@ -130,6 +141,7 @@ async def _listenLoop(*, listen: bool) -> None:
                 {
                     "ok": True,
                     "pid": os.getpid(),
+                    "requestId": rid,
                     "mono": mono(),
                     "version": monitor.currentVersion(),
                     "healthy": monitor.isHealthy(),
@@ -168,6 +180,7 @@ async def _listenLoop(*, listen: bool) -> None:
                             {
                                 "ok": True,
                                 "pid": os.getpid(),
+                                "requestId": rid,
                                 "firstSeenMono": firstSeen,
                                 "stableMono": mono(),
                                 "samples": consecutive,
@@ -185,6 +198,7 @@ async def _listenLoop(*, listen: bool) -> None:
                     {
                         "ok": False,
                         "pid": os.getpid(),
+                        "requestId": rid,
                         "error": "timeout",
                         "version": monitor.currentVersion(),
                         "healthy": monitor.isHealthy(),
@@ -195,12 +209,14 @@ async def _listenLoop(*, listen: bool) -> None:
 
         if cmd == "dropListener":
             await monitor.dropListener()
-            _emit({"ok": True, "pid": os.getpid()})
+            _emit({"ok": True, "pid": os.getpid(), "requestId": rid})
             continue
 
         if cmd == "pollOnce":
             version = await monitor.pollOnce()
-            _emit({"ok": True, "pid": os.getpid(), "version": version})
+            _emit(
+                {"ok": True, "pid": os.getpid(), "requestId": rid, "version": version}
+            )
             continue
 
         if cmd == "stop":
@@ -224,6 +240,7 @@ async def _writeLoop() -> None:
         if command is None:
             break
         cmd = command.get("cmd")
+        rid = _rid(command)
         factory = getSessionFactory()
 
         if cmd in ("revoke", "grant", "rollback"):
@@ -262,6 +279,7 @@ async def _writeLoop() -> None:
                         {
                             "ok": True,
                             "pid": os.getpid(),
+                            "requestId": rid,
                             "rolledBack": True,
                             "bumpVersion": version,
                             "version": after,
@@ -277,6 +295,7 @@ async def _writeLoop() -> None:
                 {
                     "ok": True,
                     "pid": os.getpid(),
+                    "requestId": rid,
                     "version": after,
                     "bumpVersion": version,
                     "mono": commitMono,
@@ -294,13 +313,17 @@ async def _writeLoop() -> None:
                     reason="p007_worker:old_notify",
                 )
                 await session.commit()
-            _emit({"ok": True, "pid": os.getpid(), "mono": mono()})
+            _emit(
+                {"ok": True, "pid": os.getpid(), "requestId": rid, "mono": mono()}
+            )
             continue
 
         if cmd == "readVersion":
             async with factory() as session:
                 version = await readVersion(session)
-            _emit({"ok": True, "pid": os.getpid(), "version": version})
+            _emit(
+                {"ok": True, "pid": os.getpid(), "requestId": rid, "version": version}
+            )
             continue
 
         if cmd == "stop":

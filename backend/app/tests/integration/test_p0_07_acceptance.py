@@ -16,6 +16,7 @@
 from __future__ import annotations
 
 import asyncio
+import csv
 import os
 import statistics
 import sys
@@ -259,13 +260,68 @@ def _pct(values: list[float], pct: float) -> float:
     return ordered[index]
 
 
+#: D05.04 时间线交付物（``timeline.csv``）的列。
+_TIMELINE_COLUMNS = (
+    "scenario",
+    "sample",
+    "requestId",
+    "aPid",
+    "bPid",
+    "grantVersion",
+    "revokeVersion",
+    "latencyMs",
+    "bListening",
+    "bHealthy",
+    "anomaly",
+)
+
+
+def _appendTimelineRows(scenario: str, rows: list[dict]) -> None:
+    """把本组样本追加到 ``P007_TIMELINE_OUT`` 指定的 CSV（D05.04 交付物）。
+
+    未设置环境变量 ⇒ 不落盘（普通 CI 运行不产生副作用）。
+    """
+    outPath = os.environ.get("P007_TIMELINE_OUT")
+    if not outPath or not rows:
+        return
+    exists = Path(outPath).exists()
+    with open(outPath, "a", encoding="utf-8", newline="") as fh:
+        writer = csv.DictWriter(fh, fieldnames=_TIMELINE_COLUMNS)
+        if not exists:
+            writer.writeheader()
+        for row in rows:
+            writer.writerow(
+                {
+                    "scenario": scenario,
+                    "sample": row.get("index"),
+                    "requestId": row.get("requestId"),
+                    "aPid": row.get("aPid"),
+                    "bPid": row.get("bPid"),
+                    "grantVersion": row.get("grantVersion"),
+                    "revokeVersion": row.get("revokeVersion"),
+                    "latencyMs": row.get("latencyMs"),
+                    "bListening": row.get("bListening"),
+                    "bHealthy": row.get("bHealthy"),
+                    "anomaly": row.get("anomaly"),
+                }
+            )
+
+
 async def _runLatencyGroup(
     *,
     samples: int,
     listen: bool,
     dropListener: bool,
+    scenario: str = "",
+    requestIdPrefix: str = "",
 ) -> dict:
-    """跑一组延迟样本：A 撤权提交 → B 首次稳定拒绝。"""
+    """跑一组延迟样本：A 撤权提交 → B 首次稳定拒绝。
+
+    Args:
+        scenario: 时间线 CSV 的场景名（默认按监听状态推导）。
+        requestIdPrefix: 请求编号前缀（D05.01：把每个样本的 A/B 动作绑到
+            同一个请求号上，便于逐条对账）。
+    """
     ds = await _mkDatasource(_DB_SESSION)
     user, role, _ = await _mkUser(_DB_SESSION, roleCode=_unique("p007-role"))
     assert role is not None
@@ -277,6 +333,9 @@ async def _runLatencyGroup(
         tables=[_TABLE],
     )
 
+    scenarioName = scenario or ("reconnect" if dropListener else (
+        "normal" if listen else "lost_notification"
+    ))
     A = await Worker.start("write")
     B = await Worker.start("listen", *([] if listen else ["--no-listener"]))
     latencies: list[float] = []
@@ -285,10 +344,12 @@ async def _runLatencyGroup(
     evidence: list[dict] = []
     try:
         for index in range(samples):
+            requestId = f"{requestIdPrefix or scenarioName}-{index:03d}"
             # A 恢复授权（新版本），B 预热允许结果。
             granted = await A.send(
                 {
                     "cmd": "grant",
+                    "requestId": f"{requestId}-grant",
                     "subjectType": GrantSubjectType.ROLE.value,
                     "subjectId": role.id,
                     "datasourceId": ds.id,
@@ -296,17 +357,23 @@ async def _runLatencyGroup(
                 }
             )
             warm = await B.send(
-                {"cmd": "warm", "userId": user.id, "datasourceId": ds.id}
+                {
+                    "cmd": "warm",
+                    "requestId": f"{requestId}-warm",
+                    "userId": user.id,
+                    "datasourceId": ds.id,
+                }
             )
             if warm.get("fullAccess") or _TABLE not in warm.get("tables", []):
                 errors.append(f"sample {index}: 预热未命中允许 {warm}")
                 continue
             if dropListener:
-                await B.send({"cmd": "dropListener"})
+                await B.send({"cmd": "dropListener", "requestId": f"{requestId}-drop"})
             # A 撤权提交；以提交回执的单调时钟为起点。
             revoked = await A.send(
                 {
                     "cmd": "revoke",
+                    "requestId": f"{requestId}-revoke",
                     "subjectType": GrantSubjectType.ROLE.value,
                     "subjectId": role.id,
                     "datasourceId": ds.id,
@@ -315,6 +382,7 @@ async def _runLatencyGroup(
             change = await B.send(
                 {
                     "cmd": "awaitChange",
+                    "requestId": f"{requestId}-await",
                     "userId": user.id,
                     "datasourceId": ds.id,
                     "removedTable": _TABLE,
@@ -331,6 +399,7 @@ async def _runLatencyGroup(
             evidence.append(
                 {
                     "index": index,
+                    "requestId": requestId,
                     "aPid": revoked["pid"],
                     "bPid": warm["pid"],
                     "grantVersion": granted.get("version"),
@@ -338,13 +407,18 @@ async def _runLatencyGroup(
                     "warmTables": warm.get("tables"),
                     "latencyMs": round(latencyMs, 2),
                     "bListening": change.get("listening"),
+                    "bHealthy": change.get("healthy"),
+                    "anomaly": latencyMs > _MAX_LATENCY_MS,
                 }
             )
     finally:
         await B.close()
         await A.close()
 
+    _appendTimelineRows(scenarioName, evidence)
+
     return {
+        "scenario": scenarioName,
         "datasourceId": ds.id,
         "samplesRequested": samples,
         "samplesMeasured": len(latencies),

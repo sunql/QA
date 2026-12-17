@@ -185,3 +185,55 @@ pytest -q -p no:randomly --cov=app --cov-report=term-missing --cov-fail-under=0 
 见 `tasks.md` §「未执行 / 外部待验汇总」（X-1 生产盘点、X-2 治理授权角色、
 X-3 公共示例列表入口、X-4 真机非 stub 身份读面）+ 本文件 §7 的 **X-5 覆盖率归属
 疑点**。**本包未连生产、未写生产、未切流量、未外发业务内容、未代签验收、未 push。**
+
+
+## 跨线交互：shadow 回放产物需重冻结（PR #232 integration shard 0）
+
+CI 报 `app/tests/integration/test_v13_a02_shadow_replay.py::test_shadow_replay_matches_recorded_artifacts` 红。
+闸门口径：**基线 run（main `b44d1f59`）0 失败 / PR run 1 失败 ⇒ 真实净新增**，非 flake。本地同形状复现。
+
+### 差异（逐字段核对，只有 2 处）
+
+| 场景 | 腿 | 字段 | 旧（main 冻结产物） | 新（本分支） |
+|---|---|---|---|---|
+| `chat-multi-turn` | **shadow** | turn2 `status` | 200 | **403** |
+| `chat-retry` | **shadow** | run2 `status` | 200 | **403** |
+
+连带（同两处的 shadow 腿）：`answerHash` 空串、`cost/tokensUsed/dataRows/sqlPresent/intent` 归零、
+`keys` 变 `["detail"]`；`persist-count.csv` 对应两行 `llm_calls 6→3`、`token_usage 6→3`、`sql_reads 3→2`
+（**被 403 拦下 ⇒ 该轮不再调模型、不再跑 SQL**）。
+**legacy 与 candidate 两条腿一字未变**；其余 5 个场景一字未变（`chat-sync`/`chat-stream`/`chat-cancel`/`doc-qa`/`wiki-qa`）。
+
+### 根因（五步链条，D06 的「管理员写只读」与 A02 的 shadow 写抑制相遇）
+
+1. shadow 模式抑制**消息写入**（业务写入 0）；
+2. 但**用量行照写**（A02 设计：计量保留）⇒ `has_records=True`；
+3. **管理员身份从不做认领** —— `session_guard.assertSessionOwnership` 的 claim 分支位于 admin 分支**之后**
+   （admin 分支直接 `return`）⇒ `registry_owner` 恒为 None；
+4. ⇒ `owners={}` ⇒ 命中「**有记录但无任何归属（历史无主）**」；
+5. ⇒ D06 新规则：管理员写「非本人独占」的会话 ⇒ **403**（`MSG_SESSION_ADMIN_WRITE_FORBIDDEN`）。
+
+测试身份说明：集成 `client` 夹具走 stub 头，缺省身份是 `DEFAULT_STUB_USER_ID="anonymous"` +
+角色 `("user","admin")` ⇒ **chat 场景本来就是管理员在发问**。
+
+### 处置：重冻结产物（不改任何策略、不改 A02 的测试语义）
+
+- **产品无回归**：真实链路（shadow 默认关）里消息带 `user_id` ⇒ `owners={anonymous}` ⇒ 独占 ⇒ 管理员可写。
+  403 只出现在 shadow 腿（写抑制 ⇒ 归属不可解析）。
+- **A02 的 parity 断言未受影响**：`candidate == legacy`（`differences=[]`）仍然成立；shadow 腿的
+  「业务写入 0」结论也仍然成立。变的是 shadow 腿 turn2/run2 的**响应码**。
+- 按 A02 提供的重冻结开关（`V13_A02_WRITE_ARTIFACTS=1`）重跑并**逐场景核对差异只有上表 2 处**，
+  再提交 `shadow-diff.jsonl` + `persist-count.csv`。
+
+### 证据降级点（登记给 D07 / G1）
+
+shadow 腿的 `chat-multi-turn` / `chat-retry` **不再走完整多轮/重试流程**（第二轮被 403 拦下）⇒
+这两处 shadow 证据只覆盖「第一轮 + 被拦下的第二轮」，**不能**当作「shadow 全程与真实同路径」的证据。
+若需该证据，须在真实链路（非 shadow）或非管理员身份下另取。**本包不代为补测**（属 A02 归档资产）。
+
+### 本地复跑
+
+```
+cd backend && python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no:randomly \
+  app/tests/integration/test_v13_a02_shadow_replay.py
+```

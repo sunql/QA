@@ -1,0 +1,6 @@
+rank,attempt,shard,file,test,case,setup_s,call_s,teardown_s,own_total_s,max_phase_s,outcome,historical_p50_s
+1,1,0,test_outcomes.py,test_outcomes.py::test_pass,a418f8740a284dba8fe8,0.000212,5.6e-05,4.3e-05,0.000311,0.000212,passed,
+2,1,1,test_hang.py,test_hang.py::test_hang,ff1f6d7ffa2632320818,0.000209,0.0,0.0,0.000209,0.000209,passed,
+3,1,0,test_outcomes.py,test_outcomes.py::test_fail,39880e49779b46c10e3e,4.4e-05,7.9e-05,6.8e-05,0.000191,7.9e-05,failed,
+4,1,0,test_outcomes.py,test_outcomes.py::test_skip,1bc462912c0d66a9ae35,4.9e-05,6.5e-05,4.6e-05,0.00016,6.5e-05,skipped,
+5,1,0,test_outcomes.py,test_outcomes.py::test_setup_fail,c74ab454ec48cb62ee27,6.9e-05,0.0,5.5e-05,0.000124,6.9e-05,failed,

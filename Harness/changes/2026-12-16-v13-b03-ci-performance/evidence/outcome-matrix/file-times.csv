@@ -1,0 +1,3 @@
+attempt,shard,file,setup_total_s,setup_count,setup_p50_s,setup_p95_s,setup_max_s,call_total_s,call_count,call_p50_s,call_p95_s,call_max_s,teardown_total_s,teardown_count,teardown_p50_s,teardown_p95_s,teardown_max_s,own_setup_total_s,session_fixture_s,warmup_fixtures,skipped,failed,historical_p50_s
+1,0,test_outcomes.py,0.000374,4,6.9e-05,0.000212,0.000212,0.0002,3,6.5e-05,7.9e-05,7.9e-05,0.000212,4,5.5e-05,6.8e-05,6.8e-05,0.000374,0.0,,1,2,
+1,1,test_hang.py,0.000209,1,0.000209,0.000209,0.000209,0.0,0,0.0,0.0,0.0,0.0,0,0.0,0.0,0.0,0.000209,0.0,,0,0,

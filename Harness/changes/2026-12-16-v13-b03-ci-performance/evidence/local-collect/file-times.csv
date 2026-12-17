@@ -1,0 +1,2 @@
+attempt,shard,file,setup_total_s,setup_count,setup_p50_s,setup_p95_s,setup_max_s,call_total_s,call_count,call_p50_s,call_p95_s,call_max_s,teardown_total_s,teardown_count,teardown_p50_s,teardown_p95_s,teardown_max_s,own_setup_total_s,session_fixture_s,warmup_fixtures,skipped,failed,historical_p50_s
+1,0,backend/app/tests/integration/test_graph_relations_integration.py,5.913871,7,0.619973,2.199245,2.199245,0.574336,7,0.080952,0.106574,0.106574,0.06412,7,0.009492,0.010331,0.010331,5.913871,0.0,,0,0,

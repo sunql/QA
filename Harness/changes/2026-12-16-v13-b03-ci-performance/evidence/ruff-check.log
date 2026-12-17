@@ -1,0 +1,15 @@
+backend/app/tests/_pg_support.py:55:5: I001 [*] Import block is un-sorted or un-formatted
+backend/app/tests/_pg_support.py:163:5: I001 [*] Import block is un-sorted or un-formatted
+backend/app/tests/integration/conftest.py:206:5: I001 [*] Import block is un-sorted or un-formatted
+backend/app/tests/integration/conftest.py:221:9: I001 [*] Import block is un-sorted or un-formatted
+Found 4 errors.
+[*] 4 fixable with the `--fix` option.
+
+--- 基线对照（HEAD 版本的同两个文件）---
+/tmp/ruffbase/_pg_support.py:15:1: I001 [*] Import block is un-sorted or un-formatted
+/tmp/ruffbase/_pg_support.py:54:5: I001 [*] Import block is un-sorted or un-formatted
+/tmp/ruffbase/_pg_support.py:160:5: I001 [*] Import block is un-sorted or un-formatted
+/tmp/ruffbase/conftest.py:10:1: I001 [*] Import block is un-sorted or un-formatted
+Found 4 errors.
+[*] 4 fixable with the `--fix` option.
+（本包新引入 0 条；且顺带修好了基线里 2 条顶层 import 排序）

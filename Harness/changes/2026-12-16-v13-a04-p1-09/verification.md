@@ -45,7 +45,7 @@ python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no:randomly \
   --cov=scripts.eval.fusion --cov=scripts.eval.p1_09_review --cov-report=term-missing \
   app/tests/unit/test_p1_09_review_gate.py app/tests/unit/test_p1_09_cases.py
 ```
-**退出码 0**；`Required test coverage of 80.0% reached. Total coverage: 92.69%`
+**退出码 0**；`Required test coverage of 80.0% reached. Total coverage: 92.84%`
 
 | 模块 | 覆盖率 |
 |---|---|
@@ -147,7 +147,21 @@ git diff --check
 
 覆盖：**39/40 题**至少挂一条争议（`FUSION-006` 无争议）。
 
-## 7. 未执行项（**不生成冒充实测的空报表**）
+## 7. 交付物**可复现性**（连跑校验）
+
+```bash
+cd backend
+for i in 1 2 3; do .venv/bin/python -m scripts.eval.p1_09_review checklist --out /tmp/chk_$i.csv; done
+md5 -q /tmp/chk_1.csv /tmp/chk_2.csv /tmp/chk_3.csv
+```
+实测：三个 md5 **完全一致**（`14324991adb0de6f…`）⇒ 四模式清单输出**不受集合遍历序影响**。
+
+> 本轮修正记录（均已提交）：
+> 1. `326d459d` 跨组织可见范围改按**逾期行**口径计算（原先把未逾期行的净未交量算进「可见最大单行」）；
+> 2. `931cd3df` 允许锚点由 set 改为按 `evidence_refs` 原序的 tuple（消除交付物顺序漂移）。
+> 修正后命中题号不变（仍为 FUSION-003 / 004 / 005），54 passed、覆盖率 92.84%。
+
+## 8. 未执行项（**不生成冒充实测的空报表**）
 
 | 项 | 原因 | 复跑命令 / 条件 |
 |---|---|---|

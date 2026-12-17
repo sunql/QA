@@ -95,7 +95,7 @@ cd backend && python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no
 ```
 
 - 结果：**54 passed，退出码 0**（29.22s）。
-- 覆盖率（`--cov=scripts.eval.fusion --cov=scripts.eval.p1_09_review`）：**92.69%**（门槛 80% 达成；CLI 96% / approval 93% / scoring 90% / association 96% / disputes 87% / sources 100%）。
+- 覆盖率（`--cov=scripts.eval.fusion --cov=scripts.eval.p1_09_review`）：**92.84%**（门槛 80% 达成；CLI 96% / approval 93% / scoring 90% / association 96% / disputes 87% / sources 100%）。
 - 关键场景：重复题号不扩分母、缺模式、未知枚举、空分母（`accuracy=None`）、deny 回带数据与越权引用（安全失败）、
   缺引用、重试不覆盖失败、双主记录冲突、预检**零写回**（题库深比较）、真值变更 ⇒ 哈希变、空集哈希确定。
 - `git diff --check` ⇒ 退出码 0。

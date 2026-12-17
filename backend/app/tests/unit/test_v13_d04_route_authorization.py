@@ -385,3 +385,107 @@ class TestCapabilityUnavailable:
                 capability=ModelCapability.EMBEDDING,
                 authorization=controlled(),
             )
+
+
+# ---------------------------------------------------------------------------
+# 早于 _buildPipelineContext 的分支（AGENT_RUN / 供应商 360 / 供应商风险）
+# ---------------------------------------------------------------------------
+
+
+class TestEarlyBranchesAreGated:
+    """这些分支在 ``_buildPipelineContext`` **之前**就解析 LLM 客户端。
+
+    ⇒ 若不在解析前登记许可交集，它们会在「授权上下文尚未登记」时先解析出
+    一个外部模型客户端，把受控数据发给未授权的外部模型。
+
+    断言口径：**源码顺序**（与仓内既有的 ``TestFactoryWiring`` 同款：这类
+    「顺序不变量」用源码定位最直接、也最不容易被替身绕过）。
+    """
+
+    def test_l4_branch_registers_authorization_first(self) -> None:
+        import inspect
+
+        from app.services.chat_l4 import L4Mixin
+
+        src = inspect.getsource(L4Mixin._runL4AgentLoop)
+        assert "_registerAuthorizationForDatasource" in src
+        assert src.index("_registerAuthorizationForDatasource") < src.index(
+            "_resolveChatLlmClient"
+        )
+
+    def test_domain_branches_register_authorization_first(self) -> None:
+        """供应商风险 / Agent 直调两条分支：登记早于解析 LLM 客户端。
+
+        ⚠️ ``_handleSupplier360`` / ``_handleGraphReasoning`` **不调 LLM**
+        （确定性聚合路径）⇒ 不需要登记，断言只覆盖真正解析 LLM 客户端的分支。
+        """
+        import inspect
+
+        from app.services.chat_domain import DomainCommandMixin
+
+        for name in ("_handleSupplierRisk", "_handleAgentRun"):
+            body = inspect.getsource(getattr(DomainCommandMixin, name))
+            assert "_registerAuthorizationForDatasource" in body, name
+            assert body.index("_registerAuthorizationForDatasource") < body.index(
+                "_resolveChatLlmClient"
+            ), name
+
+    def test_non_llm_branches_do_not_need_registration(self) -> None:
+        """不调 LLM 的分支（360° 视图 / 图谱推理）⇒ 不引入多余的登记。"""
+        import inspect
+
+        from app.services.chat_domain import DomainCommandMixin
+
+        for name in ("_handleSupplier360", "_handleGraphReasoning"):
+            body = inspect.getsource(getattr(DomainCommandMixin, name))
+            assert "_resolveChatLlmClient" not in body, name
+
+
+class TestRegisterAuthorizationForDatasource:
+    """``_registerAuthorizationForDatasource`` 的判定口径（替身 + 内存态配置）。"""
+
+    def _service(self, ds):
+        from types import SimpleNamespace
+
+        class _Ds:
+            async def get(self, _session, _id):
+                return ds
+
+        return SimpleNamespace(_datasource=_Ds())
+
+    def _ds(self, *, controlled: bool):
+        from types import SimpleNamespace
+
+        return SimpleNamespace(id=7, table_acl_enabled=controlled)
+
+    async def test_controlled_datasource_registers_enforcing_context(self) -> None:
+        from app.services.chat_service import ChatService
+
+        stub = self._service(self._ds(controlled=True))
+        authz = await ChatService._registerAuthorizationForDatasource(stub, None, 7)
+
+        assert authz.controlled is True
+        assert authz.datasourceId == 7
+
+    async def test_uncontrolled_datasource_registers_permissive_context(self) -> None:
+        from app.services.chat_service import ChatService
+
+        stub = self._service(self._ds(controlled=False))
+        authz = await ChatService._registerAuthorizationForDatasource(stub, None, 7)
+
+        assert authz.controlled is False
+
+    async def test_unreadable_datasource_does_not_raise(self) -> None:
+        """读不到数据源 ⇒ 按不受控处理且**不抛**（这些分支的契约是「失败就降级」）。"""
+        from types import SimpleNamespace
+
+        from app.services.chat_service import ChatService
+
+        class _Ds:
+            async def get(self, _session, _id):
+                raise RuntimeError("datasource not found")
+
+        stub = SimpleNamespace(_datasource=_Ds())
+        authz = await ChatService._registerAuthorizationForDatasource(stub, None, 7)
+
+        assert authz.controlled is False

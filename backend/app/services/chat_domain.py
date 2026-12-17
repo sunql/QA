@@ -256,6 +256,9 @@ class DomainCommandMixin:
         # ⇒ 风险点在生产上从未真正由 LLM 生成过；而那条「活着」的成本分支又硬编码
         # CNY 单价，与台账里其余 USD 行不同口径。两处一并修。
         # 解析失败（无可用配置）→ 两者皆 None ⇒ 服务显式降级到模板且不记账。
+        # P1-07 · D04.02：本分支早于 ``_buildPipelineContext`` ⇒ 先登记
+        # 许可交集（受控数据不得发给未授权外部模型）。
+        await self._registerAuthorizationForDatasource(session, dto.datasourceId)
         resolved = await self._resolveChatLlmClient(session, dto)
         llm_factory = self._llmFactory if resolved is not None else None
         llm_config = resolved[1] if resolved is not None else None
@@ -327,6 +330,9 @@ class DomainCommandMixin:
         run = None
         # H9：工具 handler（supplier_risk）需要「工厂 + 真实 config」才能调 LLM 并按
         # config 单价计价。只传工厂时 handler 内部拿不到 config，只能降级模板。
+        # P1-07 · D04.02：本分支早于 ``_buildPipelineContext`` ⇒ 先登记
+        # 许可交集（受控数据不得发给未授权外部模型）。
+        await self._registerAuthorizationForDatasource(session, dto.datasourceId)
         resolved = await self._resolveChatLlmClient(session, dto)
         # 工具层身份（spec §9.2）：supplier_360/risk 不跑业务 SQL，但采购类工具
         # 会走 adapter（执行层守卫按 adapter 自持的 datasourceId 判定）。把 run

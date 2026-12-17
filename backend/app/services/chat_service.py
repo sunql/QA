@@ -1285,6 +1285,46 @@ class ChatService(
             recall=recallInfo,
         )
 
+    async def _registerAuthorizationForDatasource(
+        self,
+        session: AsyncSession,
+        datasourceId: int | None,
+    ) -> AuthorizationContext:
+        """按数据源解析并登记本轮的**许可交集**（受控数据 → 模型授权）。
+
+        P1-07 · D04.02：**在解析 LLM 客户端之前**登记 ⇒ 那些早于
+        ``_buildPipelineContext`` 的分支（AGENT_RUN / L4 Agent 循环、
+        供应商风险）也走同一道闸 —— 否则它们会在「授权上下文尚未登记」时
+        先解析出一个外部模型客户端，把受控数据发给未授权的外部模型。
+
+        ⚠️ ``_handleSupplier360`` / ``_handleGraphReasoning`` **不调 LLM**
+        （确定性聚合路径）⇒ 不需要登记（不引入多余的 DB 往返）。
+
+        读不到数据源（不存在 / 停用 / DB 异常）⇒ 按**不受控**处理（**不抛**）：
+        这些分支的既有契约是「失败就降级」，此处不改变其失败语义。
+        """
+        authz = AuthorizationContext()
+        if datasourceId is not None:
+            ds = None
+            try:
+                ds = await self._datasource.get(session, datasourceId)
+            except Exception:  # noqa: BLE001 - 读不到数据源 ≠ 授权 ⇒ 按未受控
+                logger.info("解析许可交集时数据源不可读，按不受控处理", exc_info=True)
+            if ds is not None:
+                controlled = isControlledDatasource(ds)
+                allowlist = (
+                    await resolveControlledModelAllowlist(session)
+                    if controlled
+                    else frozenset()
+                )
+                authz = AuthorizationContext(
+                    controlled=controlled,
+                    allowlist=allowlist,
+                    datasourceId=getattr(ds, "id", None),
+                )
+        recordAuthorization(authz)
+        return authz
+
     def _usableModelConfigs(self, configs: list[LlmConfig]) -> list[LlmConfig]:
         """筛掉无法构造客户端的配置，供**自动路由**使用。
 

@@ -167,18 +167,39 @@ async def assertSensitiveAccessCurrent(
     if required:
         missing = sorted(required - access.tables)
         if missing:
+            _logDenied(datasourceId=datasourceId, userId=userId, missing=missing)
             raise TableAccessDenied(
                 f"敏感操作依赖的表已失去授权：{', '.join(missing)}",
                 datasourceId=datasourceId,
                 tables=missing,
             )
     elif not access.tables:
+        _logDenied(datasourceId=datasourceId, userId=userId, missing=[])
         raise TableAccessDenied(
             f"用户在该数据源上已无任何表授权（ds={datasourceId}）",
             datasourceId=datasourceId,
             tables=[],
         )
     return liveVersion
+
+
+def _logDenied(
+    *,
+    datasourceId: int | None,
+    userId: int | None,
+    missing: list[str],
+) -> None:
+    """敏感交付被拒 ⇒ **留痕**（D05.03：拒绝必须可审计）。
+
+    与执行层 ``data_access_guard`` 的 ``event=TABLE_ACCESS_DENIED`` 同一口径：
+    结构化事件名 + 服务端上下文；客户端只见中性文案。
+    """
+    logger.warning(
+        "event=SENSITIVE_ACCESS_DENIED ds=%s user=%s tables=%s",
+        datasourceId,
+        userId,
+        ",".join(missing),
+    )
 
 
 async def _assertAssetModeStillAllowed(
@@ -206,7 +227,7 @@ async def _assertAssetModeStillAllowed(
             # ⚠️ 资产键可解码出库 / schema / 表名 ⇒ 明细只进服务端日志，
             # 客户端只见中性文案（与 TableAccessDenied 的「不含 SQL 原文」同口径）。
             logger.warning(
-                "敏感操作依赖的资产已失去授权 ds=%s user=%s keys=%s",
+                "event=SENSITIVE_ACCESS_DENIED ds=%s user=%s keys=%s",
                 datasourceId,
                 userId,
                 missing,
@@ -217,6 +238,9 @@ async def _assertAssetModeStillAllowed(
                 tables=[],
             )
     elif not assetAccess.assets:
+        logger.warning(
+            "event=SENSITIVE_ACCESS_DENIED ds=%s user=%s keys=[]", datasourceId, userId
+        )
         raise TableAccessDenied(
             f"用户在该数据源上已无任何资产授权（ds={datasourceId}）",
             datasourceId=datasourceId,

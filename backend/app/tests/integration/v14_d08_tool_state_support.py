@@ -82,12 +82,21 @@ async def newIsolatedRegistry(session: Any) -> AgentToolConfigRegistry:
 
 _SUBPROCESS_DISABLE_SCRIPT = textwrap.dedent(
     """
-    import asyncio, re, sys
+    import asyncio, os, re, sys
     import asyncpg
 
-    async def main() -> None:
+    def _resolveUrl() -> str:
+        # CI 没有 backend/.env ⇒ 优先继承父进程环境（CI 注入 TEST_DATABASE_URL /
+        # DATABASE_URL），.env 仅作本地回退；都无 ⇒ 显式失败（不猜）。
+        for var in ("TEST_DATABASE_URL", "DATABASE_URL"):
+            v = os.environ.get(var)
+            if v:
+                return v
         url = [l for l in open({env_path!r}) if l.startswith('DATABASE_URL=')][0]
-        url = url.strip().split('=', 1)[1]
+        return url.strip().split('=', 1)[1]
+
+    async def main() -> None:
+        url = _resolveUrl()
         m = re.match(r'postgresql\\+asyncpg://([^:]+):([^@]+)@([^:/]+):(\\d+)/(.+)', url)
         conn = await asyncpg.connect(
             user=m[1], password=m[2], host=m[3], port=int(m[4]), database=m[5]
@@ -116,8 +125,8 @@ def disableViaSubprocess(tool_name: str) -> int:
     （进程内对象仍共享模块级状态）；子进程只有 TCP 连接，等价于另一个实例。
     返回子进程退出码（0 = 已禁用）。
 
-    ⚠️ 依赖 worktree ``backend/.env`` 的 ``DATABASE_URL``（隔离库）；
-    在仓库根/别处运行时须保证该文件指向可销毁库。
+    数据源优先级：父进程环境 ``TEST_DATABASE_URL`` / ``DATABASE_URL``（CI 注入）
+    → worktree ``backend/.env``（本地回退，须指向可销毁库）。都无 ⇒ 子进程显式失败。
     """
     envPath = Path(__file__).resolve().parents[3] / ".env"
     script = _SUBPROCESS_DISABLE_SCRIPT.format(env_path=str(envPath), tool_name=tool_name)

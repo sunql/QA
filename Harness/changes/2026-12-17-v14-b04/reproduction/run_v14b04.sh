@@ -14,7 +14,7 @@
 # - pytest 走 /tmp/qa_pytest_lock.py 串行锁，禁止无锁直跑。
 set -euo pipefail
 
-REPO="${REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)}"   # worktree 根
+REPO="${REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)}"   # worktree 根（reproduction → 变更目录 → changes → Harness → 根）
 BACKEND="$REPO/backend"
 
 : "${DATABASE_URL:?必须导出 DATABASE_URL（专用库 qa_metadata_test_v14b04）}"
@@ -40,7 +40,8 @@ python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no:randomly \
 echo "== [2/3] 真实双 OS 进程复跑（writer/reader 子进程，scenario 汇总判定）=="
 .venv/bin/python -m scripts.feature_rule_cross_process_replay --role scenario
 
-echo "== [3/3] 影响清单（feature-impact.csv，只读）=="
-.venv/bin/python -m scripts.feature_rule_impact --out "${PWD}/feature-impact.csv"
+echo "== [3/3] 证据采集（seed fixture → registry-versions.json + feature-impact.csv）=="
+# pytest 每测试 TRUNCATE ⇒ 先补 fixture 再导出；产物直接写归档 deliverables/
+.venv/bin/python ../Harness/changes/2026-12-17-v14-b04/reproduction/capture_evidence.py
 
 echo "全部完成。判定口径见 ../verification.md。"

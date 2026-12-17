@@ -133,3 +133,16 @@ CI 分片清单**，`find … -name 'test_*.py'` 不会命中 ⇒ **不改变既
   ③ J04 口径差异待决（待决 3）；④ **生产四项全部 unknown**（§4）；
   ⑤ **D07.04 同版三轮 + 独立门禁裁决未执行**（`verification.md` §D07.04）。
 - **单包通过 ≠ G1/G2 放行**；本清单不替代阶段签署。
+
+
+## 8. D07.04 收尾（2026-12-17 22:21 三轮收官后）
+
+| 项 | 状态 | 证据 |
+|---|---|---|
+| 同版三轮（`29e189eb` / run 50034312600） | **PASS** —— 三轮全 success、失败 0/0/0、headSha 逐字节一致 | `/tmp/three_rounds_g1/round{1,2,3}.*` |
+| 核心检查独立核对 | **OK** —— 51 核心集成套件 0 缺失、9 作业全 success | `check_core_test_set.py --run 50034312600` 退出码 0 |
+| 独立门禁结论 | **单列披露** —— 轮 2 merge-gate=failure（main push run 无 PR 语境，预期）；不计入 pytest 失败集合 | 见 `verification.md` D07.04 节 |
+| 备份恢复 | **PASS** —— 引用 B03 `restore-check.csv`（57/57 + 四条负例全检出） | `Harness/changes/2026-12-16-v13-b03-p0-06/` |
+| **代码维度** | **PASS** | 见上 |
+| **场景维度** | **PASS（3 项口径待决已登记）** | J07 治理角色未落地 / J08 缺依赖口径 / J04 混合依赖隔离 |
+| **生产维度** | **UNKNOWN（不放行）** | 生产四项 unknown（`prod-pending.csv`） |

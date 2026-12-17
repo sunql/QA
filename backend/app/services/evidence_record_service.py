@@ -242,6 +242,19 @@ async def _persistBestEffort(
             executionId=executionId,
             stepId=stepId,
         )
+    except TypeError as exc:
+        # ⚠️ **落库 callable 的签名不匹配**（协议加了新实参、替身/旧实现没跟上）
+        #   ⇒ TypeError ⇒ 证据**静默不落库**（best-effort 不上抛）。
+        #   2026-12-17 A03.01 加 ``stepId`` 时，A02 的测试替身没接受 ⇒ 整轮 CI 红
+        #   而断言只说「没落库」，真实原因藏在 warning 里。
+        #   ⇒ 这一类单独记 ERROR 并点明「签名不匹配」，别混进普通落库失败。
+        logger.error(
+            "evidence 落库 callable 签名不匹配（证据未落库）session_id=%s "
+            "sql=%.120s: %s —— 落库协议与实现/替身不同步，检查 persist 签名",
+            sessionId,
+            payload.get("sql", ""),
+            exc,
+        )
     except Exception as exc:  # noqa: BLE001 - best-effort 降级路径
         logger.warning(
             "evidence 落库失败 session_id=%s sql=%.120s: %s",

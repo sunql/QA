@@ -287,3 +287,21 @@ evidenceRows = 7 ; locatedEvidenceRows = 6
 本次运行的 `execution_id`（每次生成新 UUID）⇒ **重跑后 hash 必然变化**，
 **列与行的形状不变**。语义核对请按列名与判据行看，不要按 hash 比对。
 `coverage-denominator.json` 不含运行域字段 ⇒ hash 稳定。
+
+## CI 修复（PR #234 unit shard 3，4 条 A02 既有用例红）
+
+闸门 `NEW_FAILURES`：基线 run（main `b44d1f59`）0 失败 / PR run 4 失败 ⇒ **真实净新增**，非 flake。
+
+| 失败用例 | 根因 |
+|---|---|
+| `test_evidence_metric_result.py::test_persist_best_effort_routes_custom_persist` / `..._default_targets_sql_query` / `..._forwards_execution_id` | A03.01 给落库协议加了 `stepId` 实参（`_persistBestEffort` 现在无条件传 `stepId=`），而 A02 的**测试替身** `fakePersist` / `fakeSqlPersist` 只接受 `payload/sessionId/executionId` ⇒ `TypeError` ⇒ 被 best-effort 兜底吞成 warning ⇒ 采集器空 ⇒ 断言「没落库」 |
+| `test_v13_a02_execution_context.py::TestEvidenceCollectorIntegration::test_evidence_carries_execution_id_and_attempt_context` | 同上（该文件里的 `fakePersist` 替身） |
+
+**生产侧核查**：两个真实落库函数（`persistSqlQueryEvidence` / `persistMetricResultEvidence`）**都已接受 `stepId`** ⇒ 生产路径无证据丢失；问题只在替身。
+
+修法：
+1. 三个替身补 `stepId=None`；`..._forwards_execution_id` 改为断言 `(executionId, "step-7")` ⇒ **把新实参的转发钉成断言**（契约不再靠记忆）；
+2. `_persistBestEffort` 的 except 分支**单独识别 TypeError** ⇒ 记 ERROR「落库 callable 签名不匹配（证据未落库）」，不再混进普通落库失败 warning。
+   （动机：这类失败的真实原因只藏在 warning 里，断言却指向「没落库」，排查成本高 —— 已实际发生一次整轮 CI 红。）
+
+本地复跑：`test_evidence_metric_result` + `test_v13_a02_execution_context` + `test_evidence_record_service` ⇒ **63 passed**。

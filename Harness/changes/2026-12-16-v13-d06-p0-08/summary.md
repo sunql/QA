@@ -123,7 +123,7 @@ P0-08 的会话归属隔离已在主干实现（PR #203 / #204 一带）。V1.3 
 ## 8. 部署验证
 
 - **本包未部署生产、未切流量、未外发业务内容、未代签验收、未 push**（代码提交
-  `b85c3431` 在分支 `feat/v13-d06-p0-08`，工作区 `.worktrees/v13-d06`）。
+  `c3b696a1` 在分支 `feat/v13-d06-p0-08`，工作区 `.worktrees/v13-d06`）。
 - 隔离环境验证：PG `qa_metadata_test_v13d06`（5433，可销毁）· Milvus
   `MILVUS_TEST_DB_NAME=qa_v13d06` · Neo4j `bolt://localhost:7688` · Oracle **未连接**。
 - 真实数据验证脚本：既有 `backend/scripts/session_ownership_backfill.py`（幂等、

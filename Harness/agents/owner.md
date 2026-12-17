@@ -61,6 +61,35 @@
 - [config-reference](../wiki/config-reference.md) - 环境变量
 - [operations-runbook](../wiki/operations-runbook.md) - 运维手册（部署 / 监控 / 备份 / 恢复 / **数据源接入超限处置**）
 
+**功能全景与业务域条目（2026-12-17 新增批次，27 条；总索引见 [wiki/README.md](../wiki/README.md)）**：
+- [system-capability-map](../wiki/system-capability-map.md) - **功能清单 SSOT**：菜单→页面→API→条目 全景映射（13 分区/68 叶/79 挂载点/451 端点）
+- [ai-chat-flow](../wiki/ai-chat-flow.md) - SI智脑端到端问答主流程（路由分流/证据/流式/计量）
+- [agent-platform](../wiki/agent-platform.md) - Agent 管理域（注册/工具绑定/三条执行路径/编排/任务）
+- [model-embedding-governance](../wiki/model-embedding-governance.md) - 模型与嵌入治理（配置/熔断/Token 计量/用量看板）
+- [procurement-copilot](../wiki/procurement-copilot.md) - 采购 Copilot（场景/槽位两层防线/工具编排）
+- [procurement-rfq](../wiki/procurement-rfq.md) - 询价草稿（状态机/外发/幂等）
+- [procurement-knowledge](../wiki/procurement-knowledge.md) - 采购知识（文档/实体/图谱/检索）
+- [procurement-chase-delivery](../wiki/procurement-chase-delivery.md) - 催货单 + 到货跟踪（导出三道护栏）
+- [procurement-bindings](../wiki/procurement-bindings.md) - 采购源绑定 M1-1.1（确认=版本冻结/闸门）
+- [data-quality](../wiki/data-quality.md) - 数据质量（规则/参数/生成/报告/公开分享）
+- [data-lineage](../wiki/data-lineage.md) - 数据血缘
+- [data-domain-dictionary](../wiki/data-domain-dictionary.md) - 数据域/编码映射/字典/术语
+- [datasource-local-import](../wiki/datasource-local-import.md) - 数据源接入与本地导入（SQL Guard 真实位置/方言）
+- [ontology-model](../wiki/ontology-model.md) - 本体模型（类/属性/继承/墓碑/图与向量双写）
+- [business-object-workbench](../wiki/business-object-workbench.md) - 业务对象与对象工作台（与本体类 1:1 头类绑定）
+- [feature-catalog-rules](../wiki/feature-catalog-rules.md) - Feature 目录与规则（registry 全量失效坑）
+- [semantic-release](../wiki/semantic-release.md) - 语义发布（Manifest 确定性/CAS/对账）
+- [kpi-catalog-governance](../wiki/kpi-catalog-governance.md) - KPI 目录/治理/诊断
+- [document-center](../wiki/document-center.md) - 文档中心管理面（版本/预览/产物清单/删除回收）
+- [wiki-management](../wiki/wiki-management.md) - 企业 Wiki 管理面（分类/条目/导入/冲突/覆盖度）
+- [wiki-chat-retrieval-eval](../wiki/wiki-chat-retrieval-eval.md) - Wiki Chat 知识 Facade + A5 检索评估
+- [document-review](../wiki/document-review.md) - 合同条款复核 + 文档关联复核（两条独立状态机）
+- [research-workspace](../wiki/research-workspace.md) - 研究工作台（会话/任务/回收/报告）
+- [workflow-engine](../wiki/workflow-engine.md) - 工作流（holder 解析/ENABLE_WORKFLOW 连带 RFQ）
+- [identity-rbac](../wiki/identity-rbac.md) - 身份与权限（用户/角色/组织/菜单授权/表级 ACL）
+- [admin-console-observability](../wiki/admin-console-observability.md) - 管理台与可观测性（菜单禁删/system_config SSOT/看板）
+- [platform-storage-layers](../wiki/platform-storage-layers.md) - 存储层（PG/Neo4j/Milvus 职责与运维面）
+
 ### 变更 `changes/`
 - [_template/summary.md](../changes/_template/summary.md) - 变更 SSOT 模板
 - [feat-agent-orchestration](../changes/feat-agent-orchestration/summary.md) - 通用多工具 Agent 编排（Phase 6.6；第三条执行路径 + 迁移 0135 + 默认关闭 + 灰度手册）

@@ -470,6 +470,11 @@ async def _appendRecoveredTables(
             # 无文字层的页（整页 OCR 路径）不替换块 —— 避免丢掉引擎块。
             logger.info("跳过无文字层页的表格恢复：page=%s", pageNo)
             continue
+        if not pdf_table_recovery.pageTablesHaveHeader(list(pageContent.tables)):
+            # V1.4 C01.02（真实副本教训）：无表头网格无法与卡片/装饰版面
+            # 误检区分 ⇒ 整页保守回退文字层（内容不丢，阅读顺序不被打乱）。
+            logger.info("页 %s 存在无表头网格，保持文字层块（不产表）", pageNo)
+            continue
         tablesByPage[pageNo] = list(pageContent.tables)
     if not tablesByPage:
         return result

@@ -34,8 +34,14 @@ from __future__ import annotations
 import unicodedata
 from dataclasses import dataclass
 
-#: 表至少要有这么多列才认为是「表」（否则是图形误检）。
-MIN_TABLE_COLUMNS = 1
+#: 表至少要有这么多列才认为是「表」（否则是图形/装饰框误检）。
+#: V1.4 C01.02（真实副本教训）：设计版面的整页装饰框会被判成 **1 列大表**
+#: ⇒ 整页文字进单个表头格（段落结构丢失）⇒ 1 列网格不再认为表。
+MIN_TABLE_COLUMNS = 2
+
+#: 跨页续表判据的**页边界容差**（归一化 0..1，左上原点）。
+#: 续表必须发生在**相邻页**；页内/隔页的同表头表是**异表**（不合并）。
+CONTINUATION_ADJACENT_PAGES = 1
 
 #: 表头判定：表至少要有这么多行才有表头（只有 1 行 ⇒ 无表头）。
 MIN_HEADER_ROWS = 2
@@ -255,6 +261,21 @@ def splitHeaderAndRows(
         tuple(normalizeCellText(cell) for cell in row) for row in grid[1:]
     )
     return header, rows
+
+
+def pageTablesHaveHeader(pageTables: list[PageTable]) -> bool:
+    """页面的网格是否**全部带表头**（块替换守卫，V1.4 C01.02）。
+
+    **为什么按页守卫**：无表头的网格无法与「卡片/装饰版面误检」区分 ——
+    真实副本（宣传册第 2 页）上，无表头 2×2 卡片网格被当表替换后，页块变成
+    「表外文字在前、卡片在后」，阅读顺序与视觉顺序相反。表格恢复是
+    **增强**，输入不可信时保守回退文字层（内容不丢，只放弃结构增强）⇒
+    页面任一网格无表头 ⇒ 整页保持文字层块。
+    """
+
+    if not pageTables:
+        return False
+    return all(splitHeaderAndRows(table.grid)[0] for table in pageTables)
 
 
 # ---------------------------------------------------------------------------
@@ -603,7 +624,14 @@ def mergeCrossPageTables(pageTables: list[PageTable]) -> list[RecoveredTable]:
                 rowPages=tuple(pageNo for _ in rows),
             )
             previous = recovered[-1] if recovered else None
-            if previous is not None and isContinuation(previous, candidate):
+            if (
+                previous is not None
+                # V1.4 C01.02（真实副本教训）：只允许**相邻页**续表 ——
+                # 同页 / 隔页的同表头表是**异表**（相邻异表不得误拼）。
+                and candidate.sourcePages[0] - previous.sourcePages[-1]
+                == CONTINUATION_ADJACENT_PAGES
+                and isContinuation(previous, candidate)
+            ):
                 recovered[-1] = _appendContinuation(previous, candidate)
                 continue
             recovered.append(candidate)

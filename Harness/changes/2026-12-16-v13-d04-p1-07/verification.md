@@ -108,7 +108,7 @@ SDK 客户端 `max_retries == 0` + 显式有界超时（OpenAI + Embedding 各 1
 
 | 范围 | 命令 | 结果 | 退出码 |
 |---|---|---|---|
-| 本包全部单测 | `pytest -q -p no:randomly app/tests/unit/test_v13_d04_*.py` | **50 passed**（早期分支修正后：授权 23 + 重试 12 + 对账 10 + 并发 4 + 1 = 50） | 0 |
+| 本包全部单测 | `pytest -q -p no:randomly app/tests/unit/test_v13_d04_*.py` | **49 passed**（授权 23 + 重试 12 + 对账 10 + 并发 4） | 0 |
 | 本包全部集成 | `pytest -q -p no:randomly app/tests/integration/test_v13_d04_*.py` | **11 passed** | 0 |
 | 早期分支修正后回归 | `pytest -q -p no:randomly test_v13_d04_route_authorization.py test_chat_service.py test_agent_loop_security.py test_agent_loop_final_sql.py test_v13_d04_route_policy.py test_v13_d04_usage_reconcile.py test_p107_model_gateway.py test_chat_api.py` | **251 passed** | 0 |
 | 路由/计量/chat 集成回归 | `pytest -q -p no:randomly test_p107_model_gateway.py test_v13_d04_route_policy.py test_v13_d04_usage_reconcile.py test_chat_api.py test_chat_model_routing_fallback.py test_token_usage_service.py test_model_config_api.py` | **78 passed** | 0 |

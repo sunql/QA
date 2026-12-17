@@ -1,0 +1,63 @@
+{
+  "package": "D05 · P0-07",
+  "measuredAt": "2026-12-17",
+  "environment": "qa_metadata_test_v13d05 @ localhost:5433（隔离测试库，同机双进程）",
+  "command": "P007_TIMELINE_OUT=<out> pytest -q -p no:randomly app/tests/integration/test_p0_07_v13_d05.py app/tests/integration/test_p0_07_v13_d05_timeline.py",
+  "note": "生产观测 unknown（未部署生产；本轮只有同机双进程隔离库测量）",
+  "scenarios": {
+    "v13_normal": {
+      "samples": 30,
+      "timeouts": 0,
+      "errors": 0,
+      "minMs": 312.16,
+      "maxMs": 341.08,
+      "p95Ms": 319.62,
+      "meanMs": 317.4,
+      "anomalies": 0,
+      "thresholdMs": 5000,
+      "withinThreshold": true,
+      "aPid": [
+        "93079"
+      ],
+      "bPid": [
+        "93080"
+      ]
+    },
+    "v13_lost_notification": {
+      "samples": 30,
+      "timeouts": 0,
+      "errors": 0,
+      "minMs": 921.03,
+      "maxMs": 1028.25,
+      "p95Ms": 1027.48,
+      "meanMs": 978.8,
+      "anomalies": 0,
+      "thresholdMs": 5000,
+      "withinThreshold": true,
+      "aPid": [
+        "93097"
+      ],
+      "bPid": [
+        "93099"
+      ]
+    },
+    "v13_reconnect": {
+      "samples": 30,
+      "timeouts": 0,
+      "errors": 0,
+      "minMs": 311.61,
+      "maxMs": 350.93,
+      "p95Ms": 336.68,
+      "meanMs": 329.68,
+      "anomalies": 0,
+      "thresholdMs": 5000,
+      "withinThreshold": true,
+      "aPid": [
+        "93151"
+      ],
+      "bPid": [
+        "93152"
+      ]
+    }
+  }
+}

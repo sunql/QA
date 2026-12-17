@@ -1,0 +1,29 @@
+入口,能力,数据主体,数据级别,供应商来源,配置来源,路由闸(能力/许可交集),计量落点,执行号,状态,证据位置
+chat 同步(单步),chat(+vision),业务数据源 datasourceId 的表数据,受控(table_acl_enabled=true)/非受控,llm_config.provider(ollama=内部;其余=外部),llm_config,能力闸(路由层)+许可交集(路由层)+显式模型授权闸,session_token_usage,0217 起有,已实现,app/services/chat_service.py:1145(登记交集) → app/services/model_router_service.py:selectModel
+chat 流式(单步),chat(+vision),同上,同上,同上,llm_config,同上(共享同一份交集),session_token_usage,0217 起有,已实现,app/services/chat_stream_entry.py:125(清理交集) → app/services/chat_stream_output.py:177(降级也过交集)
+chat 多步(逐步执行+汇总),chat,同上,同上,同上,llm_config,同上,session_token_usage,0217 起有(run id),已实现,app/services/chat_multistep.py:770;app/services/chat_stream_multistep.py:244
+chat 澄清(CLARIFY),chat,同上,同上,同上,llm_config,同上,session_token_usage,0217 起有,已实现,app/services/chat_domain.py:108
+chat 图表标签分类,chat,同上(图表选项),同上,同上,llm_config,无独立路由(固定配置调用),session_token_usage,随轮次,已实现,app/services/chart_label.py:133
+chat 显式指定 modelId,chat,同上,同上,同上,llm_config,能力闸(422 能力不匹配)+受控授权闸(403 未授权),session_token_usage,0217 起有,已实现,app/services/chat_service.py:1157(显式路径)
+L4 Agent 循环,chat,数据源(工具执行只读 SQL 的结果),受控/非受控(经 chat 入口发起时随交集),同上,llm_config,能力闸(路由层)+许可交集(环境上下文),session_token_usage(l4_agent_loop),随轮次,已实现(本包把交集下沉到路由层 ⇒ L4 一并受约束),app/services/chat_l4.py:239
+供应商风险点,chat,同上,同上,同上,llm_config,能力闸+许可交集(环境上下文),session_token_usage(supplier_risk),随轮次,已实现,app/services/chat_domain.py:330
+Agent 运行时直调,chat,同上,同上,同上,llm_config,无独立路由(直接用配置),session_token_usage(agent_run),随轮次,已实现(无独立路由 ⇒ 无交集判定),app/services/agent_orchestration_metering.py
+doc_qa(RAG 文档问答),chat,文档正文与引用片段,文档自身 security_level(非表级 ACL),同上,llm_config(入参注入),能力闸(路由层);**无受控交集判定**,session_token_usage,0217 起有,部分-缺口(请求体无 datasourceId ⇒ 无法判定受控),app/services/rag_qa_service.py:215
+wiki_qa(知识库问答),chat,wiki 页面内容,内部知识(非业务表 ⇒ 不适用表级 ACL),同上,llm_config(入参注入),能力闸(路由层);无受控交集判定,wiki_token_usage(独立账本 wiki_chat),不适用,已实现,app/services/wiki_qa_service.py:203
+wiki 向量同步,embedding,wiki 页面内容,内部知识,embedding_provider(单活互斥),embedding_provider 表,能力维度已隔离(不进 chat 池),wiki_token_usage(wiki_vector_sync),不适用,已实现,app/services/wiki_vector_service.py:68
+学习链路(LLM 调用),chat,wiki 页面/学习任务,内部知识,同上,llm_config,无独立路由,wiki_token_usage(learning),不适用,已实现,app/services/learning/llm_invoker.py:185
+研究链路(research),chat,数据源(研究问题涉及的表),受控/非受控(研究请求无 datasourceId ⇒ 未判定),同上,llm_config(ModelConfigService.list),能力闸(路由层);无受控交集判定,session_token_usage(research_*),0217 起有,部分-缺口(入口无 datasourceId),app/services/research_agent_model_resolution.py:137
+研究步骤 SQL 生成,chat,同上,同上,同上,同上,无独立路由,session_token_usage(**无计量-缺口**),不适用,缺口-无计量,app/services/research_agent_execution.py:403
+报表摘要(report),chat,报表数据集(无数据源上下文),不适用(无 datasourceId),同上,llm_config(ModelConfigService.list),能力闸(路由层);无受控交集判定,session_token_usage(report_summary),0217 起有,部分-缺口(无 datasourceId),app/services/report_template_service.py:471
+合同条款抽取,chat,合同文本,未判定,同上,llm_config,无独立路由,session_token_usage(contract_clause),随轮次,已实现,app/services/contract_clause_service.py:285
+文档关系抽取,chat,文档正文,未判定,同上,llm_config,无独立路由,session_token_usage(document_relation),随轮次,已实现,app/services/document_relation_extraction_service.py:213
+假设生成,chat,业务数据,未判定,同上,llm_config,无独立路由,session_token_usage(hypothesis),随轮次,已实现,app/services/hypothesis_service.py:310
+特征规则 LLM 解析,chat,特征配置,未判定,同上,llm_config,无独立路由,**无计量-缺口**,不适用,缺口-无计量,app/services/feature_rule_llm_service.py:71
+数据质量规则 LLM 生成,chat,质量规则配置,未判定,同上,llm_config,无独立路由,**无计量-缺口**,不适用,缺口-无计量,app/services/data_quality_rule_llm_service.py:108
+导入增强 LLM,chat,导入数据预览,未判定,同上,llm_config,无独立路由,**无计量-缺口**,不适用,缺口-无计量,app/services/import_llm_enhancer.py:67
+本体发现候选生成,chat,本体候选,未判定,同上,llm_config,无独立路由,**无计量-缺口**,不适用,缺口-无计量,app/services/discovery_candidate_service.py:115
+文档向量化(document_index_run),embedding,文档分块,受控/非受控(按文档所属数据源),embedding_provider,embedding_provider 表,能力维度已隔离;换版由 0214 向量身份绑定判定(不符即 fail-closed 丢弃),**无计量-缺口**,不适用,缺口-无计量,app/services/document_index_run_open.py:262
+查询向量写入,embedding,用户问题文本,不适用,同上,embedding_provider,不适用,**无计量-缺口**,不适用,缺口-无计量,app/infrastructure/milvus_client.py:305
+OCR 图片解析(非 LLM 调用),不适用(OCR sidecar),文档图片,不适用,独立 sidecar 服务(非 llm_config),无,无(不走模型路由),无(非 LLM 调用),不适用,不适用(无 LLM 客户端 ⇒ 登记为「不适用」而非「已接入」),app/services/parse_engine_client.py:433
+重排(rerank),rerank,无,无,无,无,**无调用入口**(词表与契约已就位;无客户端 ⇒ 不虚报接入),无,不适用,缺口-入口不存在,app/services/model_gateway/capability.py:42
+视觉(vision),vision,图片(多模态),受控/非受控(经 chat 入口发起时随交集),llm_config(provider=vision 能力行),llm_config,能力闸:vision 属 chat 池超集;无**独立**调用入口,session_token_usage(随 chat 轮次),0217 起有,已实现(能力维度)/缺口-无独立入口,app/services/model_gateway/capability.py:46

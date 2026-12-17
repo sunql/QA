@@ -1,0 +1,5 @@
+sessionId,purpose,modelName,promptTokens,completionTokens,cost,costSource,executionId,归属说明
+diff-s1,nl2sql,ext-model,20,10,0.000080,measured,,计划+SQL 两阶段合并记一行；**该行先于执行号建立** ⇒ execution_id 为空（"未归属执行"）——不编造号
+diff-s1,chart,ext-model,10,5,0.000040,measured,d2949faa-9c4e-4529-8cfe-6160075e0582,图表选项分类调用；与 answer 同一把执行号
+diff-s1,answer,ext-model,10,5,0.000040,measured,d2949faa-9c4e-4529-8cfe-6160075e0582,回答阶段调用；与 chart 同一把执行号
+TOTAL,3 行,ext-model,60,60,0.000160,measured,2 把（1 空 + 1 有）,账本 token 合计 60；响应报告 tokensUsed 60 ⇒ **tokenDelta = 0**（不漏记、不双计）；成本差 0.000000（Numeric(10,6) 舍入内）

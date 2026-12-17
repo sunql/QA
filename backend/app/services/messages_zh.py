@@ -875,6 +875,11 @@ MSG_SESSION_AUDIT_UNAVAILABLE = "会话访问审计暂不可用，请稍后重�
 # 复制会话：源会话没有任何消息（不存在 / 已删除 / 只有台账行）⇒ 无可复制内容。
 MSG_SESSION_FORK_SOURCE_EMPTY = "会话不存在或没有可复制的内容"
 
+# D06（V1.3）：管理员的治理通道**只读**。往他人 / 无主会话写内容会让归属变成
+# 「混合所有者」⇒ 冲突态下原属主自己也读不到自己的会话（被治理操作锁死），
+# 无主会话还会永久失去回填 / 认领路径 ⇒ 写入一律拒绝（读取仍放行 + 审计留痕）。
+MSG_SESSION_ADMIN_WRITE_FORBIDDEN = "治理访问仅限只读，管理员不得向他人或无主会话写入内容"
+
 # v3.1 R2（security H2）：/evidences 归属守卫。detail 不回显归属者（403 侧信道）。
 MSG_EVIDENCE_SESSION_NOT_OWNED = "无权访问该会话的证据记录"
 

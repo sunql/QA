@@ -7,10 +7,10 @@ chat-stream,candidate,chat_stream,2,1,0,0,3,4,2,0,false
 chat-stream,shadow,chat_stream,0,0,0,0,3,4,2,0,true
 chat-multi-turn,legacy,chat_sync,4,1,0,0,6,8,3,0,false
 chat-multi-turn,candidate,chat_sync,4,1,0,0,6,8,3,0,false
-chat-multi-turn,shadow,chat_sync,0,0,0,0,6,8,3,0,true
+chat-multi-turn,shadow,chat_sync,0,0,0,0,3,4,2,0,true
 chat-retry,legacy,chat_sync,4,1,0,0,6,8,3,0,false
 chat-retry,candidate,chat_sync,4,1,0,0,6,8,3,0,false
-chat-retry,shadow,chat_sync,0,0,0,0,6,8,3,0,true
+chat-retry,shadow,chat_sync,0,0,0,0,3,4,2,0,true
 chat-cancel,legacy,chat_stream,2,1,0,0,3,4,2,0,false
 chat-cancel,candidate,chat_stream,2,1,0,0,3,4,2,0,false
 chat-cancel,shadow,chat_stream,0,0,0,0,3,4,2,0,true

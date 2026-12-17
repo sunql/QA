@@ -1,0 +1,40 @@
+{
+  "counts": {
+    "personal": 2,
+    "organization": 1,
+    "public": 1,
+    "unknown": 2,
+    "conflict": 1
+  },
+  "total": 7,
+  "sessions": [
+    {
+      "sessionId": "b217b80a6a8c",
+      "classification": "conflict"
+    },
+    {
+      "sessionId": "bbe8be617cad",
+      "classification": "organization"
+    },
+    {
+      "sessionId": "67ef8a056b00",
+      "classification": "personal"
+    },
+    {
+      "sessionId": "bf05e2705ee7",
+      "classification": "personal"
+    },
+    {
+      "sessionId": "5394626ee04f",
+      "classification": "public"
+    },
+    {
+      "sessionId": "a909ba636997",
+      "classification": "unknown"
+    },
+    {
+      "sessionId": "989fb1017869",
+      "classification": "unknown"
+    }
+  ]
+}

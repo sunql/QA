@@ -1,0 +1,47 @@
+主体,会话类别,操作,接口,实测结果,状态码,自动化节点,备注
+普通用户(本人),本人会话,列表,GET /api/v1/sessions/chat-history,可见(仅本人集合),200,test_session_guard_api.py::TestD06RoleMatrix::test_regular_user_own_session_visible_on_every_operation,过滤在聚合/排序之前
+普通用户(本人),本人会话,分页,GET /api/v1/sessions/chat-history?limit&offset,分页与计数只含本人集合,200,test_p0_08_acceptance.py::test_t03_chat_history_pagination_filters_before_limit_offset,既有用例复用
+普通用户(本人),本人会话,详情,GET /api/v1/sessions/{id}/messages,可见,200,TestD06RoleMatrix::test_regular_user_own_session_visible_on_every_operation,
+普通用户(本人),本人会话,复制,POST /api/v1/sessions/{id}/fork,可见(生成个人副本),200,TestD06RoleMatrix::test_regular_user_own_session_visible_on_every_operation,副本逐条按可见性过滤
+普通用户(本人),本人会话,续问,POST /api/v1/chat,可见,200,TestD06RoleMatrix::test_regular_user_own_session_visible_on_every_operation,服务端绑定当前用户
+普通用户(本人),本人会话,导出,POST /api/v1/sessions/{id}/export.pdf,可见,200,TestD06RoleMatrix::test_regular_user_own_session_visible_on_every_operation,交付前再复核一次
+普通用户(本人),本人会话,删除,DELETE /api/v1/sessions/{id},可见(204),204,test_session_guard_api.py::TestDeleteEndpointOwnership::test_own_session_deleted,既有用例复用
+普通用户(他人),他人私有会话,列表,GET /api/v1/sessions/chat-history,不出现,200,test_p0_08_acceptance.py::test_usage_and_history_lists_filter_by_owner,
+普通用户(他人),他人私有会话,分页,GET /api/v1/sessions/chat-history?limit&offset,不出现,200,test_p0_08_acceptance.py::test_t03_chat_history_pagination_filters_before_limit_offset,
+普通用户(他人),他人私有会话,详情,GET /api/v1/sessions/{id}/messages,拒绝(中性文案不回显归属者),403,test_p0_08_acceptance.py::test_c02_foreign_session_blocked_every_endpoint,
+普通用户(他人),他人私有会话,复制,POST /api/v1/sessions/{id}/fork,拒绝,403,test_p0_08_acceptance.py::test_c02_foreign_session_blocked_every_endpoint,
+普通用户(他人),他人私有会话,续问,POST /api/v1/chat,拒绝(模型调用 0),403,test_p0_08_acceptance.py::test_c02_foreign_chat_and_stream_blocked_before_model,
+普通用户(他人),他人私有会话,导出,POST /api/v1/sessions/{id}/export.pdf,拒绝,403,test_p0_08_acceptance.py::test_c02_foreign_session_blocked_every_endpoint,
+普通用户(他人),他人私有会话,删除,DELETE /api/v1/sessions/{id},拒绝(行仍在),403,test_session_guard_api.py::TestDeleteEndpointOwnership::test_foreign_session_blocked_and_nothing_deleted,
+普通用户(混合归属),混合所有者会话,列表,GET /api/v1/sessions/chat-history,可见但**只含本人那半截**预览,200,TestD06RoleMatrix::test_regular_user_mixed_session_list_shows_only_own_preview,★已知差异1：列表可见 ⊅ 详情可见(PR #204 已批准设计)
+普通用户(混合归属),混合所有者会话,分页,GET /api/v1/sessions/chat-history?limit&offset,与列表同口径,200,test_p0_08_acceptance.py::test_t03_chat_history_pagination_filters_before_limit_offset,
+普通用户(混合归属),混合所有者会话,详情,GET /api/v1/sessions/{id}/messages,拒绝(冲突态),403,TestD06RoleMatrix::test_regular_user_mixed_owner_session_detail_copy_continue_export_denied,两个归属者都被拒
+普通用户(混合归属),混合所有者会话,复制,POST /api/v1/sessions/{id}/fork,拒绝,403,TestD06RoleMatrix::test_regular_user_mixed_owner_session_detail_copy_continue_export_denied,
+普通用户(混合归属),混合所有者会话,续问,POST /api/v1/chat,拒绝,403,TestD06RoleMatrix::test_regular_user_mixed_owner_session_detail_copy_continue_export_denied,
+普通用户(混合归属),混合所有者会话,导出,POST /api/v1/sessions/{id}/export.pdf,拒绝,403,TestD06RoleMatrix::test_regular_user_mixed_owner_session_detail_copy_continue_export_denied,
+普通用户(无主会话),历史无主会话,列表,GET /api/v1/sessions/chat-history,不出现,200,test_p0_08_acceptance.py::test_t03_chat_history_pagination_filters_before_limit_offset,历史无主行不进列表
+普通用户(无主会话),历史无主会话,详情,GET /api/v1/sessions/{id}/messages,拒绝,403,TestD06RoleMatrix::test_regular_user_ownerless_session_denied_and_not_claimed,
+普通用户(无主会话),历史无主会话,复制,POST /api/v1/sessions/{id}/fork,拒绝,403,TestD06RoleMatrix::test_regular_user_ownerless_session_denied_and_not_claimed,
+普通用户(无主会话),历史无主会话,续问,POST /api/v1/chat,拒绝(不自动认领),403,TestD06RoleMatrix::test_regular_user_ownerless_session_denied_and_not_claimed,登记表不产生新行
+普通用户(无主会话),历史无主会话,导出,POST /api/v1/sessions/{id}/export.pdf,拒绝,403,TestD06RoleMatrix::test_regular_user_ownerless_session_denied_and_not_claimed,
+普通用户(无主会话),已登记空会话,续问,POST /api/v1/chat,拒绝(不认领他人已登记空会话),403,test_p0_08_acceptance.py::test_x01_registered_empty_and_legacy_untagged_not_claimable,X01
+普通管理员(治理读),他人私有会话,列表,GET /api/v1/sessions/chat-history,可见(跨用户视角),200,test_session_guard_api.py::TestD06RoleMatrix::test_admin_read_of_ownerless_session_is_audited,★列表面不写审计(逐会话审计只在详情/导出面)
+普通管理员(治理读),他人私有会话,详情,GET /api/v1/sessions/{id}/messages,可见,200,test_p0_09_t03_public_example.py::TestAdminUnownedAudit::test_admin_access_to_other_users_session_is_still_audited,写 1 条 SESSION_ACCESS
+普通管理员(治理读),他人私有会话,复制,POST /api/v1/sessions/{id}/fork,拒绝(复制会生成自己名下的会话),403,test_p0_09_t03_public_example.py::test_admin_cannot_fork_other_users_session,
+普通管理员(治理读),他人私有会话,续问,POST /api/v1/chat,拒绝(★本包新增 D1 修复),403,TestD06AdminWriteBoundary::test_admin_write_into_foreign_session_is_rejected,修复前 200 且把原属主锁死
+普通管理员(治理读),他人私有会话,导出,POST /api/v1/sessions/{id}/export.pdf,可见,200,test_p0_09_t03_public_example.py::TestAdminUnownedAudit::test_admin_access_to_other_users_session_is_still_audited,
+普通管理员(治理读),他人私有会话,删除,DELETE /api/v1/sessions/{id},拒绝(★本包新增 D1 修复),403,TestD06AdminWriteBoundary::test_admin_delete_foreign_session_is_rejected,修复前 204(销毁排障证据)
+普通管理员(治理读),无主会话,列表,GET /api/v1/sessions/chat-history,可见(跨用户视角),200,TestD06RoleMatrix::test_admin_read_of_ownerless_session_is_audited,
+普通管理员(治理读),无主会话,详情,GET /api/v1/sessions/{id}/messages,可见(以审计写成功为前提),200,TestD06RoleMatrix::test_admin_read_of_ownerless_session_is_audited,before_json={ownerUserId:null}
+普通管理员(治理读),无主会话,详情,GET /api/v1/sessions/{id}/messages(审计写失败),拒绝(不放行无痕访问),503,test_p0_09_t03_public_example.py::test_unowned_session_denied_when_audit_write_fails,fail-closed
+普通管理员(治理读),无主会话,复制,POST /api/v1/sessions/{id}/fork,拒绝,403,test_p0_09_t03_public_example.py::test_admin_cannot_fork_unowned_session,
+普通管理员(治理读),无主会话,续问,POST /api/v1/chat,拒绝(★本包新增 D1 修复；否则永久失去回填路径),403,TestD06AdminWriteBoundary::test_admin_write_into_ownerless_session_is_rejected,修复前 200
+普通管理员(治理读),本人独占会话,详情/复制/续问/导出/删除,GET+POST+DELETE,可见(本人独占不触发审计),200,TestD06AdminWriteBoundary::test_admin_write_to_own_session_is_allowed,双向：不误伤管理员自己
+治理授权(未批准),任意,全部,全部,仓库中**不存在**该角色,—,TestD06RoleMatrix::test_governance_role_is_not_introduced,★T05 待决：未批准 ⇒ 不新增角色/分支；治理读当前 = admin + 审计
+公共示例副本,is_public 登记副本,列表,GET /api/v1/sessions/chat-history,**不出现在任何普通用户列表**,200,test_p0_08_acceptance.py::test_c06_public_example_is_redacted_and_source_unreachable,★已知差异2：公共示例无列表入口(仅服务层创建)
+公共示例副本,is_public 登记副本,详情,GET /api/v1/sessions/{id}/messages,可见(脱敏内容/无原件引用),200,test_p0_08_acceptance.py::test_c06_public_example_is_redacted_and_source_unreachable,原件对他人仍 403
+公共示例副本,is_public 登记副本,复制,POST /api/v1/sessions/{id}/fork,可见(生成个人副本),200,test_p0_09_t03_public_example.py::test_admin_can_fork_public_copy,
+公共示例副本,is_public 登记副本,续问,POST /api/v1/chat,拒绝(只读副本),403,test_p0_09_t03_public_example.py::TestPublicExampleReadWriteBoundary,需先 fork
+公共示例副本,is_public 登记副本,导出,POST /api/v1/sessions/{id}/export.pdf,可见,200,test_p0_08_acceptance.py::test_c06_public_example_is_redacted_and_source_unreachable,
+公共示例副本,is_public 登记副本,删除,DELETE /api/v1/sessions/{id},拒绝(管理员也拒),403,test_p0_09_t03_public_example.py::test_public_copy_rejects_delete_even_for_admin,
+历史依赖未知,缺执行时指纹的 assistant 行,详情,GET /api/v1/sessions/{id}/messages,可见但 policy_status=unknown(不可证；**不伪造**执行时权限),200,test_p0_08_c05.py::test_c05_undeterminable_scope_isolates_sql_answer,无法归因 ⇒ 隔离

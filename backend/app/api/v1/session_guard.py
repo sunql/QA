@@ -6,7 +6,9 @@
 - **admin** 放行 —— 排障需要跨用户视角；只要该会话**不属于管理员本人**
   （含历史无主：有正文但解析不出归属者），一律以 ``SESSION_ACCESS`` 写审计
   （T05「管理员依批准范围访问并记录审计」；P0-09 T03「无主正文需要显式权限
-  与审计」）。
+  与审计」）。**但治理通道只读**（D06 / V1.3）：管理员**不得**往他人 / 无主
+  会话写内容 —— 那会让归属变成「混合所有者」，把原属主锁死（自己也读不到
+  自己的会话），并让无主会话永久失去回填 / 认领路径。
 - **公共示例副本**（``session_ownership.is_public``）**按操作区分**（P0-09 T03）：
   读（含导出）放行 —— 副本本身就是独立 sessionId + 脱敏内容，不含原件引用；
   写 / 删除 / 续问**一律拒绝** —— 想接着问必须先复制为个人副本
@@ -33,6 +35,7 @@ from app.dependencies import CurrentUser
 from app.infrastructure.database import getSessionFactory
 from app.services.messages_zh import (
     MSG_PUBLIC_EXAMPLE_READ_ONLY,
+    MSG_SESSION_ADMIN_WRITE_FORBIDDEN,
     MSG_SESSION_AUDIT_UNAVAILABLE,
     MSG_SESSION_NOT_OWNED,
 )
@@ -109,7 +112,8 @@ async def assertSessionOwnership(
             ``claim=True`` 蕴含 ``write=True``（老调用点无需改动）。
         write: 该入口会**新增 / 删除 / 重写**会话内容（删除历史、续问等），
             因此受「公共示例只读」约束（P0-09 T03）。``write=True`` 本身
-            **不**触发认领。
+            **不**触发认领。D06 起**管理员的写也被拒**（非本人独占的会话）：
+            治理通道只读 —— 写入会把归属变成混合所有者并锁死原属主。
         copy: 复制入口（fork）传 True。复制口径比读更严 —— 仅公共副本或
             **唯一拥有者是本人**的会话可复制；管理员能读他人 / 无主会话用于
             排障，但复制会生成一份自己名下的会话，丢失来源可信度 ⇒ 拒绝。
@@ -145,6 +149,23 @@ async def assertSessionOwnership(
                 raise HTTPException(
                     status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                     detail=MSG_SESSION_AUDIT_UNAVAILABLE,
+                )
+            if isWrite:
+                # D06（V1.3）：治理通道**只读**。
+                #
+                # 管理员一旦往他人 / 无主会话写内容，该会话的归属就变成「混合
+                # 所有者」（owners = {原属主, 管理员}）⇒ 冲突态下**原属主自己**
+                # 也读不到自己的会话（详情 / 复制 / 续问 / 导出全 403）⇒ 归属者
+                # 被一次治理排障锁死；无主会话则永久失去回填 / 认领路径（既成
+                # 混合态，回填分类恒为 conflict）。
+                #
+                # 与 ``copy`` 口径同源（复制会生成自己名下的会话、丢失来源可信度
+                # ⇒ 拒绝）：治理排障只需**读**；真要接着问，先复制成个人副本
+                # （但复制对管理员同样关闭 ⇒ 管理员用自己的会话复现即可）。
+                #
+                # 拒绝前**先写审计**：跨用户访问尝试本身必须留痕（V13-01）。
+                raise HTTPException(
+                    status_code=statusCode, detail=MSG_SESSION_ADMIN_WRITE_FORBIDDEN
                 )
         if copy and facts.has_records and not isSoleOwner:
             raise HTTPException(status_code=statusCode, detail=detail)

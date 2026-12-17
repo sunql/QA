@@ -15,7 +15,12 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy import select
 
+from app.dependencies import DEFAULT_STUB_USER_ID
 from app.domain.models import SessionMessage, SessionQueryState, SessionTokenUsage
+
+#: 默认 stub 身份（请求不带 ``X-User-Id`` 时的调用者）。
+#: 种子行必须带这个归属者，才算「本人删自己的会话」；不带 = 历史无主 = 隔离态。
+_STUB_OWNER = DEFAULT_STUB_USER_ID
 
 
 # ============ Arrange helpers（test-internal fixtures） ============
@@ -35,12 +40,19 @@ async def _seedMessage(
     stepsSnapshot: list[dict] | None = None,
     agentTrace: dict | None = None,
     createdAt: datetime | None = None,
+    owner: str | None = None,
 ) -> SessionMessage:
-    """插入一行会话消息（created_time 可指定，便于排序断言）。"""
+    """插入一行会话消息（created_time 可指定，便于排序断言）。
+
+    ``owner``：归属标记。**默认 NULL = 历史无主**（无主会话处于隔离态：普通用户
+    与管理员都不得写入 / 删除，见 ``session_guard``）。要测「本人删除自己的会话」
+    需显式传归属者（本文件用默认 stub 身份 ``anonymous``）。
+    """
     msg = SessionMessage(
         session_id=sessionId,
         role=role,
         content=content,
+        user_id=owner,
         sql_generated=sql,
         chart_type=chartType,
         chart_option=chartOption,
@@ -529,10 +541,16 @@ class TestChatHistoryDelete:
     async def test_delete_removes_messages_token_usage_and_query_state(
         self, client, dbSession
     ) -> None:
-        """写入三表 → DELETE → 三表全部清空。"""
+        """写入三表 → DELETE → 三表全部清空。
+
+        归属：请求走默认 stub 身份（``anonymous``）⇒ 种子行必须带同一个归属者，
+        否则会话是**历史无主**（隔离态，管理员也不得删除 —— D06 收紧）。
+        """
         sid = "to-delete"
-        await _seedMessage(dbSession, sessionId=sid, role="user", content="q")
-        await _seedMessage(dbSession, sessionId=sid, role="assistant", content="a", sql="SELECT 1")
+        await _seedMessage(dbSession, sessionId=sid, role="user", content="q", owner=_STUB_OWNER)
+        await _seedMessage(
+            dbSession, sessionId=sid, role="assistant", content="a", sql="SELECT 1", owner=_STUB_OWNER
+        )
         await _seedTokenUsage(dbSession, sessionId=sid)
         await _seedQueryState(dbSession, sessionId=sid)
 
@@ -561,7 +579,7 @@ class TestChatHistoryDelete:
     async def test_delete_is_idempotent_via_404(self, client, dbSession) -> None:
         """连续 DELETE 同一 id，第二次 404（幂等但不成功）。"""
         sid = "double-delete"
-        await _seedMessage(dbSession, sessionId=sid, role="user", content="q")
+        await _seedMessage(dbSession, sessionId=sid, role="user", content="q", owner=_STUB_OWNER)
 
         first = await client.delete(f"/api/v1/sessions/{sid}")
         assert first.status_code == 204

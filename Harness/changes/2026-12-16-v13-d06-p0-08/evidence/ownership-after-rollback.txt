@@ -1,0 +1,6 @@
+     session_id      |    user_id     |  source  | change_version 
+---------------------+----------------+----------+----------------
+ drill-personal-edit | d06-carol      | backfill |              2
+ drill-public        | public-example | public   |              1
+(2 rows)
+

@@ -1,0 +1,14 @@
+session_id_masked,classification,assigned_user_id,organization_id,previous_user_id,change_version_before,audit_reference
+b217b80a6a8c,conflict,,,,,session_message.user_id (multiple)
+bbe8be617cad,organization,,1,,,organization:1
+67ef8a056b00,personal,d06-alice,,,,session_message.user_id
+bf05e2705ee7,personal,d06-alice,,,,session_message.user_id
+5394626ee04f,public,,,public-example,1,session_ownership.is_public
+989fb1017869,unknown,,,,,无唯一创建审计（记录存在但归属为空）
+a909ba636997,unknown,,,,,无唯一创建审计（记录存在但归属为空）
+counts_total,7,,,,,
+counts_personal,2,,,,,
+counts_organization,1,,,,,
+counts_public,1,,,,,
+counts_unknown,2,,,,,
+counts_conflict,1,,,,,

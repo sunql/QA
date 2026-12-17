@@ -136,55 +136,50 @@ KPI 侧的逃生舱路径 `kpi.formula → feature_definition.calculation_logic`
 
 **静默降级，不报错。** 这与 `feature_value` 的 `ON DELETE CASCADE`（删特征会删值）叠加后更隐蔽。
 
-### 5. ⚠️⚠️ registry 的失效语义：**一次写操作清空全量规则**
+FIX-02（V17，业务待决）：删除/改名前的影响清单已可查 ——
+`FeatureDefinitionService.listRuleReferences(session, id)`（只读，含禁用规则与版本）+
+`backend/scripts/feature_rule_impact.py`（全量 → feature-impact.csv）。
+**删除/改名行为保持现状**（不阻止、不级联）：是否阻止属业务确认事项，
+未获批不实现（`Harness/changes/2026-12-17-v14-b04/verification.md` §5）。
 
-`feature_rule_registry.py`：
+### 5. registry 的失效语义：按 ID 精确移除 + 降级语义 + 跨进程 NOTIFY（FIX-02 修复后）
 
-```python
-def invalidate(self, rule_id=None):        # :115-121
-    if not self._loaded: return
-    self._rules.clear()                    # ← 清空整个索引，_loaded 仍为 True
-    # 注释写「下次查询触发 reloadOne」—— 但没有任何懒加载路径
+> ⚠️ 历史缺陷（v1，2026-12-17 前生效）：`invalidate(rule_id)` 与 `reloadOne` 的
+> 禁用/查无分支都会 `self._rules.clear()` 清空**整个**索引，且 `getEnabledRules`
+> 只读内存、没有 miss 重载 ⇒ 删除/禁用一条无关规则后，其余规则的判定一律
+> HIGH→LOW / "no_match"（真实高风险供应商被判低风险）。复现与修复见
+> `Harness/changes/2026-12-17-v14-b04/`（FIX-02 · V3）。
 
-async def reloadOne(self, session, rule_id):   # :123-156
-    row = ...
-    if row is None or not row.enabled:
-        self._rules.clear()                # ← 同样清空整个索引
-        return
-    ... # 否则只替换该 id 的那一条
-```
+**修复后语义（commit bfaf5bf2，B04 · FIX-02）**：
 
-`getEnabledRules`（`:108-113`）**只读内存、没有 miss 重载** ⇒ 清空之后**永远返回空列表**，
-直到进程重启（`main.py:394-400` 的 lifespan 或 `agent_orchestration_worker.py:84-87` 的 worker 预热）。
+- `invalidate(rule_id)`：按规则 ID **跨所有桶**精确移除（`rule_id=None` 才全清）。
+- `reloadOne`：查无/禁用分支只移除目标规则；命中分支先按 id 从所有桶移除旧版本
+  （覆盖改分组旧桶残影）再入新分组桶。
+- 重载/warmUp 失败：旧快照保留（不清空、不半写）+ `_degraded` 标记 +
+  `logger.exception` 告警；成功操作解除降级。
+- `isReady()`（`_loaded and not _degraded`）：消费方 `supplier_risk_service._decideLevel_via_rules`
+  在未就绪/降级时返回 **`(UNKNOWN, "registry_not_ready")` + `logger.error`** ——
+  与全缺值（`"unknown"`）、真实无命中（`LOW, "no_match"`）三态可区分，
+  不可评估**不得**自动计为低风险。
+- 跨进程：写端点在**写事务内** `pg_notify('feature_rule_registry', {reason, rule_id})`
+  （提交才广播，回滚不广播）；`feature_rule_cache_monitor`（独立 asyncpg LISTEN，
+  lifespan 启停）收到通知后**整快照原子重载**（warmUp）；`start()` 先订阅再初始同步
+  （订阅前变更由初始重载补齐 = 通知延迟恢复）。真实双进程复跑夹具：
+  `backend/scripts/feature_rule_cross_process_replay.py --role scenario`。
 
-各写端点的后果：
+各写端点的后果（修复后）：
 
 | 操作 | 代码路径 | 后果 |
 |---|---|---|
-| `POST /feature-rules`（enabled=True） | `feature_rules.py:84-85` → `reloadOne` | 只加这一条，**其他保留** ✅ |
-| `POST /feature-rules`（enabled=False） | `reloadOne` → `not row.enabled` | **全量清空** ❌ |
-| `PUT /feature-rules/{code}` | `feature_rules.py:97-98` → `reloadOne` | 只替换这一条 ✅ |
-| `POST /feature-rules/{code}/toggle`（关掉某条） | `feature_rules.py:122-123` → `reloadOne` → `not row.enabled` | **全量清空** ❌ |
-| `DELETE /feature-rules/{code}` | `feature_rules.py:110-111` → `invalidate` | **全量清空** ❌ |
+| `POST /feature-rules` | notify + commit → `reloadOne` | 只加这一条，其他保留 ✅ |
+| `PUT /feature-rules/{code}` | notify + commit → `reloadOne` | 只替换这一条（分组键不可变，target_level 被忽略）✅ |
+| `POST /feature-rules/{code}/toggle` | notify + commit → `reloadOne` | 只移除/恢复目标规则 ✅ |
+| `DELETE /feature-rules/{code}` | notify + commit → `invalidate(rule_id)` | 只移除目标规则 ✅ |
+| 第二副本 | monitor LISTEN → warmUp 整快照重载 | 通知延迟 ≤1 次重载窗口；失败保留旧快照并降级 ⚠️ |
 
-**清空后的业务影响（可复现、可核对）**：
-
-`supplier_risk_service._decideLevel_via_rules`（`supplier_risk_service.py:187-241`）的 4 步：
-
-```
-Step 1  RISK_SCORE 规则命中 → 直接返回
-Step 2  全部 feature 缺失 → UNKNOWN
-Step 3  其余规则取 MAX severity
-Step 4  都不匹配 → LOW / "no_match"
-```
-
-规则库为空 ⇒ `rule_hits` 为空 ⇒ Step 1 不命中 ⇒ Step 2 不成立（有值）⇒ Step 3 无命中
-⇒ **Step 4 ⇒ 一律 LOW，来源写 "no_match"**。
-⇒ **真实高风险供应商会被判成低风险**，且 `level_source` 写的是 `"no_match"`
-（**不区分「规则库空」与「规则不匹配」**）——排查时看不出是 registry 被清空。
-
-`supplier_360` 侧相对幸运：`_kpiSlotFeatureNames` 有两个来源（registry + `feature_definition` 表），
-registry 空时仍能从表里取到特征名（`supplier_360_service.py:49-88`）。
+> 观察项：`feature_rule_evaluator.py` / `supplier_360_service.py` 也消费
+> `getEnabledRules`，registry 降级时同样把空命中当正常（`no_rules`/`no_match`）；
+> 风险判定路径已加守卫，这两处是否需要同语义待另开任务。
 
 ### 6. 规则与 Agent 工具的关联：**三处弱耦合，没有一处是外键**
 

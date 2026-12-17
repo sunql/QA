@@ -54,6 +54,7 @@
 - [frontend-theme](../wiki/frontend-theme.md) - 前端主题与 ECharts token 双轨
 - [supplier-receipt-workflow](../wiki/supplier-receipt-workflow.md) - 供应商收货工作流
 - [audit-log-system](../wiki/audit-log-system.md) - 审计日志系统
+- [eval-case-governance](../wiki/eval-case-governance.md) - 评测题治理与评分闸门（P1-09 题库契约 / 审批不代签 / 缺件表 / 批准快照 / 四模式评分器）
 - [ai-roadmap](../wiki/ai-roadmap.md) - AI 路线图
 - [wiki-ontology-link](../wiki/wiki-ontology-link.md) - wiki ↔ ontology 链接管理 + NL2SQL 业务规则注入
 - [api-reference](../wiki/api-reference.md) - API 契约

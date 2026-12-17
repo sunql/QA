@@ -1,6 +1,6 @@
 # D04 · P1-07 验证记录（verification）
 
-> 包号：D04 · P1-07　｜　基线：`993e7718`　｜　本包提交：`a61a599a`　｜　日期：2026-12-17
+> 包号：D04 · P1-07　｜　基线：`993e7718`　｜　本包提交：`a61a599a` + `cc51945b`　｜　日期：2026-12-17
 > 环境别名：`qa_metadata_test_v13d04` / Milvus `qa_v13d04` / Neo4j `bolt://localhost:7688`
 > 所有命令均经 `python3 /tmp/qa_pytest_lock.py`（同机全局互斥，pytest **必须串行**）
 
@@ -35,7 +35,8 @@ source /tmp/d04_env.sh
 
 覆盖：默认不过滤 / 空名单拒绝外部 / 名单内放行 / 内部模型恒授权 / 不改入参 /
 **旧亲和被撤授权**（2 条）/ **软预算只在合规集合降级**（2 条）/
-**降级候选过交集**（2 条）/ **rerank·vision 不可用**（3 条）/ 环境上下文（3 条）。
+**降级候选过交集**（2 条）/ **rerank·vision 不可用**（3 条）/ 环境上下文（3 条）/
+**早期分支顺序不变量 + 登记口径**（7 条，提交 `cc51945b`）。
 
 ### 2.2 重试总预算（单测）—— `app/tests/unit/test_v13_d04_retry_budget.py`
 
@@ -70,7 +71,18 @@ SDK 客户端 `max_retries == 0` + 显式有界超时（OpenAI + Embedding 各 1
 覆盖：不超发（峰值 ≤ limit）/ 持有者取消归还槽位 / 等待者取消不泄漏 /
 **被取消的等待者从未发起调用**（⇒ 用量一致）。
 
-### 2.5 路由策略（集成，真实 PG + 完整 API 链路）—— `app/tests/integration/test_v13_d04_route_policy.py`
+### 2.5 早期 LLM-resolution 分支（单测）—— `app/tests/unit/test_v13_d04_route_authorization.py::TestEarlyBranchesAreGated` / `::TestRegisterAuthorizationForDatasource`
+
+> 补 D04.02 的**取证漏判**（详见 `summary.md` §5.6）：供应商风险 / Agent 直调 /
+> L4 三条分支在 `_buildPipelineContext` **之前**就解析 LLM 客户端 ⇒ 交集尚未
+> 登记 ⇒ 绕过授权闸。修正提交 `cc51945b`。
+
+| 阶段 | 结果 |
+|---|---|
+| RED | ❌ `AssertionError: assert '_registerAuthorizationForDatasource' in '    async def _handleSupplier360(...'`（用例最初写错了方法名：`_handleSupplier360` **不调 LLM** ⇒ 不需要登记；已改为断言真正解析客户端的两条分支，并**反向**断言「不调 LLM 的分支不引入多余登记」） |
+| GREEN | ✅ **+7 条通过**（授权单测 16 → **23 passed**，exit 0） |
+
+### 2.6 路由策略（集成，真实 PG + 完整 API 链路）—— `app/tests/integration/test_v13_d04_route_policy.py`
 
 | 阶段 | 结果 |
 |---|---|
@@ -81,7 +93,7 @@ SDK 客户端 `max_retries == 0` + 显式有界超时（OpenAI + Embedding 各 1
 **撤授权后不得沿用旧亲和**（并断言第 2 轮计量行里**不再出现**旧模型）/
 **撤授权且无合规模型 ⇒ 403 且调用 0 次** / **超预算只在合规集合降级**（API 级）。
 
-### 2.6 用量对账（集成）—— `app/tests/integration/test_v13_d04_usage_reconcile.py`
+### 2.7 用量对账（集成）—— `app/tests/integration/test_v13_d04_usage_reconcile.py`
 
 | 阶段 | 结果 |
 |---|---|
@@ -96,8 +108,9 @@ SDK 客户端 `max_retries == 0` + 显式有界超时（OpenAI + Embedding 各 1
 
 | 范围 | 命令 | 结果 | 退出码 |
 |---|---|---|---|
-| 本包全部单测 | `pytest -q -p no:randomly app/tests/unit/test_v13_d04_*.py` | **43 passed** | 0 |
+| 本包全部单测 | `pytest -q -p no:randomly app/tests/unit/test_v13_d04_*.py` | **50 passed**（早期分支修正后：授权 23 + 重试 12 + 对账 10 + 并发 4 + 1 = 50） | 0 |
 | 本包全部集成 | `pytest -q -p no:randomly app/tests/integration/test_v13_d04_*.py` | **11 passed** | 0 |
+| 早期分支修正后回归 | `pytest -q -p no:randomly test_v13_d04_route_authorization.py test_chat_service.py test_agent_loop_security.py test_agent_loop_final_sql.py test_v13_d04_route_policy.py test_v13_d04_usage_reconcile.py test_p107_model_gateway.py test_chat_api.py` | **251 passed** | 0 |
 | 路由/计量/chat 集成回归 | `pytest -q -p no:randomly test_p107_model_gateway.py test_v13_d04_route_policy.py test_v13_d04_usage_reconcile.py test_chat_api.py test_chat_model_routing_fallback.py test_token_usage_service.py test_model_config_api.py` | **78 passed** | 0 |
 | LLM/路由/重试 单测回归 | `pytest -q -p no:randomly test_chat_service.py test_report_templates.py test_research_model_selection.py test_research_agent_ports.py test_llm_client.py test_llm_streaming.py test_llm_concurrency_manager.py test_fallback_backoff.py test_multi_step_retry.py test_nl2sql_transient_retry.py test_embedding_service.py test_embedding_provider_factory.py test_llm_retry_policy.py test_model_router.py test_model_gateway_capability.py` | **421 passed** | 0 |
 | 格式检查 | `git diff --check` | 无输出（无空白错误） | 0 |

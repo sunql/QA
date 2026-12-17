@@ -73,12 +73,27 @@ ContextVar 只在**当前任务**内可见 ⇒ 每个 HTTP 请求一个新任务
 | 旧亲和 | 路由器亲和分支在**交集之后**执行 ⇒ 被撤授权的旧模型已被排除 | `test_v13_d04_route_authorization.py::TestAffinityIsRejudged`（2 条）+ `test_v13_d04_route_policy.py::TestAffinityRevocation`（2 条） |
 | 降级 | `selectFallbackModel` 内做交集 ⇒ 合规集合为空时返回 `None`（上层明确失败） | `test_v13_d04_route_authorization.py::TestFallbackIsRejudged`（2 条） |
 
-### 2.5 覆盖面扩大的副作用（已核）
+### 2.5 覆盖面扩大的副作用（已核 + **一处漏判已修正**）
 
-L4 / 供应商风险点 / Agent 运行时直调在 chat 入口**之内**发起 ⇒ 同一任务 ⇒
-**自动继承同一份交集** ⇒ 此前它们绕过授权闸，现在不再绕过。
-副作用：受控数据 + 空名单时，L4 会**明确 403**（而不是静默降级到别的模型）——
-这是期望语义（拒绝优于静默外发）。
+⚠️ **取证时漏判的一点（已修正，提交 `cc51945b`）**：chat 入口里有三条分支
+在 `_buildPipelineContext` **之前**就解析出 LLM 客户端 ——
+
+| 分支 | 位置 | 为什么早 |
+|---|---|---|
+| 供应商风险 | `chat_domain._handleSupplierRisk` | `_processMessageInner` 的意图分流在 line 636–651 就 `return`，**早于** line 701 的 `_buildPipelineContext` |
+| Agent 直调 / L4 Agent 循环 | `chat_domain._handleAgentRun` / `chat_l4._runL4AgentLoop` | 同上；且 L4 在解析 LLM 客户端时**还没取到数据源** |
+
+⇒ 这三条分支解析客户端时「许可交集」**尚未登记** ⇒ 路由器读到空上下文 ⇒
+**绕过**授权闸 ⇒ 受控数据可能被发给未授权外部模型（L4 会真的跑只读 SQL 探表
+⇒ 数据主体就是业务数据）。
+
+**修正**：`ChatService._registerAuthorizationForDatasource(session, datasourceId)`
+按数据源解析并登记交集，在三处**解析 LLM 客户端之前**调用
+（读不到数据源 ⇒ 按未受控处理且**不抛**，不改变这些分支「失败就降级」的契约）。
+`_handleSupplier360` / `_handleGraphReasoning` **不调 LLM** ⇒ 不引入多余登记。
+
+副作用（修正后）：受控数据 + 空名单时，这三条分支会**明确 403**（而不是静默
+降级到别的模型）—— 这是期望语义（拒绝优于静默外发）。
 
 ## 3. D04.03：重试总预算统一（避免叠乘）
 

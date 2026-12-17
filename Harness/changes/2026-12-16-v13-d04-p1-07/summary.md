@@ -1,6 +1,6 @@
 # D04 · P1-07 模型路由与用量对账 —— 交接清单（summary）
 
-> 包号：**D04 · P1-07**　｜　分支：`feat/v13-d04-p1-07`　｜　基线：`993e7718`（origin/main）　｜　本包提交：`a61a599a`（未 push）
+> 包号：**D04 · P1-07**　｜　分支：`feat/v13-d04-p1-07`　｜　基线：`993e7718`（origin/main）　｜　本包提交：`a61a599a` + `cc51945b`（未 push）
 > 日期：2026-12-17　｜　责任边界：**公共路由 + 计量能力**
 > 交接对象：**A02**（Chat 编排）、**B01**（向量重建）、**D07**（跨线联验）
 
@@ -38,7 +38,7 @@
 | 文件 | 改动 |
 |---|---|
 | `app/services/model_router_service.py` | **许可交集下沉**：候选池在能力过滤**之后**、加权/阈值/**亲和判定之前**再过授权交集；`selectFallbackModel` 同样过交集；交集为空且受控 ⇒ 403 |
-| `app/services/chat_service.py` | 计算 `controlled`/`allowlist` → `recordAuthorization(authz)`；`processMessage` finally → `clearAuthorization()` |
+| `app/services/chat_service.py` | 计算 `controlled`/`allowlist` → `recordAuthorization(authz)`；`processMessage` finally → `clearAuthorization()`；**新增** `_registerAuthorizationForDatasource()`（供早于 `_buildPipelineContext` 的分支登记交集） |
 | `app/services/chat_stream_entry.py` | `processMessageStream` finally → `clearAuthorization()` |
 | `app/infrastructure/llm/openai_client.py` | `max_retries=0` + 显式 `timeout`；`complete` / `complete_with_tools` 在并发闸内跑**有界重试**；`completeStream` **只**重试「建流」（未产出 chunk ⇒ 重发安全） |
 | `app/infrastructure/llm/embedding_client.py` | 同上（无流式） |
@@ -46,7 +46,9 @@
 | `app/config.py` | `LLM_REQUEST_TIMEOUT_SECONDS`（默认 120）/ `LLM_SDK_MAX_RETRIES`（默认 0） |
 | `app/services/token_usage_service.py` | `recordUsage(executionId=...)` ⇒ 未给出时自动取 `execution_recorder.peekExecution()` |
 | `app/domain/models.py` | `SessionTokenUsage.execution_id`（UUID，可空）+ 索引 |
-| `app/services/chat_domain.py` / `chat_helpers.py` / `chat_multistep.py` / `chat_stream_multistep.py` / `chat_usage.py` / `chat_stream_output.py` / `chat_stream_query.py` | **净零**（中途试过逐层传参，因替身形状问题已**全部回退**，见 §5） |
+| `app/services/chat_domain.py` | **两处**在解析 LLM 客户端前登记交集（供应商风险 / Agent 直调） |
+| `app/services/chat_l4.py` | **一处**在解析 LLM 客户端前登记交集（L4 Agent 循环） |
+| `app/services/chat_helpers.py` / `chat_multistep.py` / `chat_stream_multistep.py` / `chat_usage.py` / `chat_stream_output.py` / `chat_stream_query.py` | **净零**（中途试过逐层传参，因替身形状问题已**全部回退**，见 §5） |
 
 ### 2.3 刻意未改动
 
@@ -98,6 +100,12 @@
    **不编造号**。
 5. **成本舍入**：账本列是 `Numeric(10,6)` ⇒ 对账的成本判据用 1e-6 容差，
    token 判据则**逐个相等**（差 1 个就是重复或漏记）。
+6. **早退分支绕过闸门（取证漏判，已修正，提交 `cc51945b`）**：
+   「chat 入口之内 ⇒ 自动继承交集」的推断**不成立** —— 供应商风险 / Agent 直调 /
+   L4 三条分支在 `_buildPipelineContext` **之前**就解析出 LLM 客户端 ⇒
+   交集尚未登记 ⇒ 绕过授权闸。修正 = 在解析客户端前显式登记
+   （`_registerAuthorizationForDatasource`）。⇒ **凡是有「早退分支」的编排，
+   都不能假设「入口级上下文」自动覆盖**。
 
 ## 6. 交接件（→ A02 / B01 / D07）
 

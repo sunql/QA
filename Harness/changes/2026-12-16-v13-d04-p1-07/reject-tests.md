@@ -1,7 +1,7 @@
 # D04 · P1-07 拒绝场景清单（reject-tests）
 
 > 交付对象：A02 / B01 / D07　｜　包号：D04 · P1-07　｜　分支：`feat/v13-d04-p1-07`
-> 基线：`993e7718`（origin/main）　｜　日期：2026-12-17
+> 基线：`993e7718`（origin/main）　｜　本包提交：`a61a599a` + `cc51945b`　｜　日期：2026-12-17
 
 本清单登记**模型路由层「拒绝 / 降级 / 放行」的负例**及其**实测**结论。
 每行给出：触发条件、期望的 HTTP 契约、自动化节点（可重跑）、实测结果。
@@ -65,6 +65,9 @@
 | R29 | **未受控**数据源 + 外部模型 | 照常可用（授权闸不生效） | `app/tests/integration/test_p107_model_gateway.py::TestControlledDataRouting::test_uncontrolled_datasource_is_unaffected` + `app/tests/unit/test_v13_d04_route_authorization.py::TestAmbientAuthorizationContext::test_cleared_context_disables_enforcement` | ✅ 通过 |
 | R30 | **内部**模型（ollama / 回环 endpoint） | 恒可处理受控数据，无需名单 | `app/tests/integration/test_p107_model_gateway.py::TestControlledDataRouting::test_internal_model_needs_no_allowlist` | ✅ 通过（沿用 P1-07 批 2） |
 | R31 | 授权名单内的外部模型 | 正常放行 | `app/tests/integration/test_p107_model_gateway.py::TestControlledDataRouting::test_allowlisted_external_model_is_authorized` | ✅ 通过（沿用 P1-07 批 2） |
+| R32 | **早退分支**（供应商风险 / Agent 直调 / L4）在解析 LLM 客户端前 | 许可交集**已登记** ⇒ 不得绕过授权闸 | `app/tests/unit/test_v13_d04_route_authorization.py::TestEarlyBranchesAreGated::test_l4_branch_registers_authorization_first` / `::test_domain_branches_register_authorization_first` | ✅ 通过（提交 `cc51945b`；顺序不变量由源码定位钉死） |
+| R33 | 不调 LLM 的分支（360° 视图 / 图谱推理） | **不**引入多余的交集登记与 DB 往返 | 同文件 `::test_non_llm_branches_do_not_need_registration` | ✅ 通过 |
+| R34 | 登记交集时数据源读不到（不存在 / 停用 / DB 异常） | **不抛**；按不受控处理（不改变这些分支「失败就降级」的契约） | 同文件 `::TestRegisterAuthorizationForDatasource::test_unreadable_datasource_does_not_raise` | ✅ 通过 |
 
 ---
 
@@ -74,6 +77,7 @@
 |---|---|---|
 | **重排（rerank）入口级拒绝** | 仓内**无 rerank 调用入口**（只有能力词表与契约）⇒ 无 API 面可验；已用路由层单元用例（R08）覆盖契约 | `cd backend && python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no:randomly app/tests/unit/test_v13_d04_route_authorization.py` |
 | **视觉（vision）入口级拒绝** | 无**独立** vision 调用入口；vision 是 chat 池超集（多模态问答走 chat 协议）⇒ 入口级等价于 chat 链路，已由 R01/R02 覆盖 | 同上 |
+| **早退分支的入口级拒绝（端到端）** | 已用**源码顺序不变量 + 登记口径**单测覆盖（R32–R34）；但「受控数据 + 空名单 ⇒ 供应商风险 / L4 分支返回 403 且 provider 调用 0 次」的**端到端**联测需要稳定命中 AGENT_RUN / SUPPLIER_RISK 意图（意图分类不确定 ⇒ 难以确定性构造）⇒ 登记为待验 | 复跑：`cd backend && python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no:randomly app/tests/unit/test_v13_d04_route_authorization.py`；端到端用例待 D07 联验窗口补 |
 | **doc_qa / wiki_qa / 研究 / 报表 的受控拒绝** | 这四个入口的请求体**没有 `datasourceId`** ⇒ 无法按「表级数据权限」判定受控（口径缺口，见 `route-policy.csv` 的「缺口」列）⇒ **不虚报**已接入 | 需要产品侧先补 `datasourceId` 或另立敏感口径；届时按 `app/tests/integration/test_v13_d04_route_policy.py` 同款模板补测 |
 | **Oracle 业务源只读联测** | 本包不部署、不连生产业务库；受控数据判定只读 `data_source.table_acl_enabled` 一列 | 交接后由 B03 / D07 在同版本候选上联测 |
 | **生产灰度下的实际 provider 调用计数** | 不代签、不发生产流量；本包只提供本地替身计数证据 | 生产放行需发布负责人按 D07 清单执行 |

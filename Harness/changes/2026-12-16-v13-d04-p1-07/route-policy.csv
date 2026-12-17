@@ -5,9 +5,9 @@ chat 多步(逐步执行+汇总),chat,同上,同上,同上,llm_config,同上,ses
 chat 澄清(CLARIFY),chat,同上,同上,同上,llm_config,同上,session_token_usage,0217 起有,已实现,app/services/chat_domain.py:108
 chat 图表标签分类,chat,同上(图表选项),同上,同上,llm_config,无独立路由(固定配置调用),session_token_usage,随轮次,已实现,app/services/chart_label.py:133
 chat 显式指定 modelId,chat,同上,同上,同上,llm_config,能力闸(422 能力不匹配)+受控授权闸(403 未授权),session_token_usage,0217 起有,已实现,app/services/chat_service.py:1157(显式路径)
-L4 Agent 循环,chat,数据源(工具执行只读 SQL 的结果),受控/非受控(经 chat 入口发起时随交集),同上,llm_config,能力闸(路由层)+许可交集(环境上下文),session_token_usage(l4_agent_loop),随轮次,已实现(本包把交集下沉到路由层 ⇒ L4 一并受约束),app/services/chat_l4.py:239
-供应商风险点,chat,同上,同上,同上,llm_config,能力闸+许可交集(环境上下文),session_token_usage(supplier_risk),随轮次,已实现,app/services/chat_domain.py:330
-Agent 运行时直调,chat,同上,同上,同上,llm_config,无独立路由(直接用配置),session_token_usage(agent_run),随轮次,已实现(无独立路由 ⇒ 无交集判定),app/services/agent_orchestration_metering.py
+L4 Agent 循环,chat,数据源(工具执行只读 SQL 的结果),受控/非受控(解析 LLM 客户端**前**按数据源判定),同上,llm_config,能力闸(路由层)+许可交集(解析客户端前登记 ⇒ 本包修正,见 cc51945b),session_token_usage(l4_agent_loop),随轮次,已实现(⚠️ 取证时误判「入口内自动继承」⇒ 已补接线),app/services/chat_l4.py:95(登记) / :243(路由)
+供应商风险点,chat,同上,同上,同上,llm_config,能力闸+许可交集(解析客户端前登记 ⇒ 本包修正,见 cc51945b),session_token_usage(supplier_risk),随轮次,已实现,app/services/chat_domain.py:335(登记) / :338(解析)
+Agent 运行时直调(AGENT_RUN 意图),chat,同上,同上,同上,llm_config,能力闸+许可交集(解析客户端前登记 ⇒ 本包修正,见 cc51945b);编排子系统的 plan/step 调用**无独立路由** ⇒ 不做能力/交集判定,session_token_usage(agent_run),随轮次,已实现,app/services/chat_domain.py:261(登记) / :264(解析)
 doc_qa(RAG 文档问答),chat,文档正文与引用片段,文档自身 security_level(非表级 ACL),同上,llm_config(入参注入),能力闸(路由层);**无受控交集判定**,session_token_usage,0217 起有,部分-缺口(请求体无 datasourceId ⇒ 无法判定受控),app/services/rag_qa_service.py:215
 wiki_qa(知识库问答),chat,wiki 页面内容,内部知识(非业务表 ⇒ 不适用表级 ACL),同上,llm_config(入参注入),能力闸(路由层);无受控交集判定,wiki_token_usage(独立账本 wiki_chat),不适用,已实现,app/services/wiki_qa_service.py:203
 wiki 向量同步,embedding,wiki 页面内容,内部知识,embedding_provider(单活互斥),embedding_provider 表,能力维度已隔离(不进 chat 池),wiki_token_usage(wiki_vector_sync),不适用,已实现,app/services/wiki_vector_service.py:68

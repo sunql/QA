@@ -101,6 +101,17 @@ SDK 客户端 `max_retries == 0` + 显式有界超时（OpenAI + Embedding 各 1
 | 路由/计量/chat 集成回归 | `pytest -q -p no:randomly test_p107_model_gateway.py test_v13_d04_route_policy.py test_v13_d04_usage_reconcile.py test_chat_api.py test_chat_model_routing_fallback.py test_token_usage_service.py test_model_config_api.py` | **78 passed** | 0 |
 | LLM/路由/重试 单测回归 | `pytest -q -p no:randomly test_chat_service.py test_report_templates.py test_research_model_selection.py test_research_agent_ports.py test_llm_client.py test_llm_streaming.py test_llm_concurrency_manager.py test_fallback_backoff.py test_multi_step_retry.py test_nl2sql_transient_retry.py test_embedding_service.py test_embedding_provider_factory.py test_llm_retry_policy.py test_model_router.py test_model_gateway_capability.py` | **421 passed** | 0 |
 | 格式检查 | `git diff --check` | 无输出（无空白错误） | 0 |
+| 静态检查 | `ruff check`（仅本包新增文件） | All checks passed! | 0 |
+| 迁移 | `alembic upgrade head` | `alembic_version = 0217` | 0 |
+| 迁移落库自证 | `information_schema.columns` / `pg_indexes` | `session_token_usage.execution_id` = `uuid / NULLABLE`；索引 `idx_session_usage_execution` 存在 | 0 |
+
+⚠️ `alembic check` 在本包之后仍报 **New upgrade operations detected**，但
+**逐条都与本包无关**（`procurement_chase_decision` / `procurement_chase_draft` /
+`procurement_chase_line` 的可空与注释、`entity_mapping` / `feature_definition`
+的 FK、`procurement_object_reconciliation_journal` 表）——**没有一条涉及
+`session_token_usage` / `execution_id`** ⇒ 本包的迁移与 ORM **一致**。
+该漂移属**既有**状态（其他包域内），登记给 D07 / 批次门禁，本包**不修**
+（修它会越界改动他人子系统的 schema）。
 
 ⚠️ **未执行**的全量后端套件：未跑（耗时 + 同机其它线占用 pytest 锁）。
 本包的改动面集中在「模型路由 / LLM 客户端 / 计量」，上表两组回归已覆盖

@@ -1,0 +1,20 @@
+{
+  "run": "1000",
+  "attempt": "1",
+  "shard": "0",
+  "sha": "local",
+  "exit_status": 1,
+  "started_at": 1797498950.814647,
+  "total_seconds": 0.253903,
+  "collection_seconds": 0.214976,
+  "collection_overhead_seconds": 0.000503,
+  "collection_overhead_share": 0.001981,
+  "versions": {
+    "pytest": "9.1.1",
+    "pymilvus": "3.0.1",
+    "sqlalchemy": "2.0.51",
+    "neo4j": "6.2.0",
+    "httpx": "0.28.1",
+    "fastapi": "0.141.1"
+  }
+}

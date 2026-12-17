@@ -533,6 +533,7 @@ def runStep(runBody: str, tmp_path: Path):
         findMode: str = "ok",
         findCount: int = 8,
         pytestExit: int = 0,
+        runnerTempIsFile: bool = False,
     ) -> _RunResult:
         stubDir = tmp_path / "bin"
         stubDir.mkdir(exist_ok=True)
@@ -545,6 +546,15 @@ def runStep(runBody: str, tmp_path: Path):
             stubPath.write_text(content, encoding="utf-8")
             stubPath.chmod(0o755)
         (stubDir / "sort_nul.py").write_text(_STUB_SORT_PY, encoding="utf-8")
+
+        # RUNNER_TEMP：CI 真实存在的变量（性能采集目录的根）。
+        # `runnerTempIsFile=True` ⇒ 把 RUNNER_TEMP 指到一个**普通文件**上 ⇒
+        # `mkdir -p "$RUNNER_TEMP/qa-perf/..."` 必然失败（ENOTDIR）⇒
+        # 可复现「采集目录建不出来」这条失败路径。
+        runnerTemp = tmp_path
+        if runnerTempIsFile:
+            runnerTemp = tmp_path / "runner_temp_is_a_file"
+            runnerTemp.write_text("not a directory", encoding="utf-8")
 
         scriptPath = tmp_path / "step.sh"
         scriptPath.write_text(runBody, encoding="utf-8")
@@ -560,6 +570,14 @@ def runStep(runBody: str, tmp_path: Path):
                 "STUB_FIND_COUNT": str(findCount),
                 "STUB_PYTEST_EXIT": str(pytestExit),
                 "STUB_UV_ARGV_FILE": str(argvFile),
+                # 性能采集目录（RUNNER_TEMP / GITHUB_*）是 CI 真实存在的一组变量；
+                # 抽取出来的脚本会拿它们拼产物目录 ⇒ 行为测试必须提供，
+                # 否则脚本会在 `${RUNNER_TEMP:?}` 处直接中止（**不是**业务失败，
+                # 是测试环境没喂变量）⇒ 用例会误报「退出码不对」。
+                "RUNNER_TEMP": str(runnerTemp),
+                "GITHUB_SHA": "0" * 40,
+                "GITHUB_RUN_ID": "1234567890",
+                "GITHUB_RUN_ATTEMPT": "1",
             }
         )
         completed = subprocess.run(
@@ -694,6 +712,64 @@ def test_step_preserves_newline_containing_filename(runStep) -> None:
 
     assert result.exitCode == 0
     assert "app/tests/integration/test_gen_05\nwith newline.py" in result.pytestArgv
+
+
+# --------------------------------------------------------------------------
+# 行为部分：性能采集（B03 CI 性能专项）—— **只增加采集，判定语义不变**
+# --------------------------------------------------------------------------
+
+
+@requiresBash44
+def test_step_saves_perf_manifest_under_unique_run_attempt_shard_path(runStep, tmp_path) -> None:
+    """产物目录必须按 ``<sha>/<run>/<attempt>/<shard>`` 唯一分层。
+
+    为什么要唯一：同一 run 的多次 attempt（三轮）并存时，产物不能互相覆盖；
+    否则「失败集合对差」会拿到别的轮的文件清单。
+    """
+    result = runStep(shard="2", shardCount="4", findCount=8)
+
+    assert result.exitCode == 0
+    perfDir = tmp_path / "qa-perf" / ("0" * 40) / "1234567890" / "1" / "2"
+    assert perfDir.is_dir(), f"性能采集目录不存在：{perfDir}"
+    manifest = perfDir / "files.txt"
+    assert manifest.exists()
+    listed = manifest.read_text(encoding="utf-8").splitlines()
+    # shard 2 ⇒ 8 个文件里的下标 2 与 6
+    assert "app/tests/integration/test_gen_02.py" in listed
+    assert "app/tests/integration/test_gen_06.py" in listed
+    assert "app/tests/integration/test_gen_00.py" not in listed
+
+
+@requiresBash44
+def test_step_loads_perf_plugin_and_keeps_file_arguments_unchanged(runStep) -> None:
+    """加装性能插件**不得**改变传给 pytest 的文件实参。
+
+    插件只是「旁路采集」：文件清单、分片顺序、退出码、完成标记都必须不变。
+    """
+    result = runStep(shard="0", shardCount="4", findCount=8)
+
+    assert result.exitCode == 0
+    assert "-p" in result.pytestArgv
+    assert "ci_phase_times" in result.pytestArgv
+    fileArgs = [arg for arg in result.pytestArgv if arg.startswith("app/tests/integration/")]
+    assert fileArgs == [
+        "app/tests/integration/test_gen_00.py",
+        "app/tests/integration/test_gen_04.py",
+    ]
+
+
+@requiresBash44
+def test_step_fails_hard_when_perf_directory_cannot_be_created(runStep) -> None:
+    """性能目录建不出来 ⇒ 退出码 4 + **打了标记**（不静默继续）。
+
+    采集失败若静默继续 ⇒ 那一轮的产物是空的 ⇒ 三轮对照会得出
+    「这轮没有慢项」的**假结论**。宁可整片失败（可复跑），也不要假数据。
+    """
+    result = runStep(shard="0", shardCount="4", findCount=8, runnerTempIsFile=True)
+
+    assert result.exitCode == 4
+    assert "INTEGRATION_SHARD_DONE shard=0 status=4" in result.stdout
+    assert result.pytestCalled is False
 
 
 # --------------------------------------------------------------------------

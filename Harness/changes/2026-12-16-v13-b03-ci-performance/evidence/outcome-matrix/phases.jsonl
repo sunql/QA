@@ -1,0 +1,12 @@
+{"kind": "fixture", "scope": "session", "fixture": "event_loop_policy", "file": "unknown", "test": "unknown", "case": "unknown", "phase": "setup", "outcome": "ok", "seconds": 1.7e-05, "timestamp": 1797498950.775902}
+{"kind": "phase", "file": "test_outcomes.py", "test": "test_outcomes.py::test_pass", "case": "a418f8740a284dba8fe8", "phase": "setup", "outcome": "passed", "seconds": 0.000212, "timestamp": 1797498950.77617}
+{"kind": "phase", "file": "test_outcomes.py", "test": "test_outcomes.py::test_pass", "case": "a418f8740a284dba8fe8", "phase": "call", "outcome": "passed", "seconds": 5.6e-05, "timestamp": 1797498950.7764008}
+{"kind": "phase", "file": "test_outcomes.py", "test": "test_outcomes.py::test_pass", "case": "a418f8740a284dba8fe8", "phase": "teardown", "outcome": "passed", "seconds": 4.3e-05, "timestamp": 1797498950.776559}
+{"kind": "phase", "file": "test_outcomes.py", "test": "test_outcomes.py::test_fail", "case": "39880e49779b46c10e3e", "phase": "setup", "outcome": "passed", "seconds": 4.4e-05, "timestamp": 1797498950.7767591}
+{"kind": "phase", "file": "test_outcomes.py", "test": "test_outcomes.py::test_fail", "case": "39880e49779b46c10e3e", "phase": "call", "outcome": "failed", "seconds": 7.9e-05, "timestamp": 1797498950.81207}
+{"kind": "phase", "file": "test_outcomes.py", "test": "test_outcomes.py::test_fail", "case": "39880e49779b46c10e3e", "phase": "teardown", "outcome": "passed", "seconds": 6.8e-05, "timestamp": 1797498950.812296}
+{"kind": "phase", "file": "test_outcomes.py", "test": "test_outcomes.py::test_skip", "case": "1bc462912c0d66a9ae35", "phase": "setup", "outcome": "passed", "seconds": 4.9e-05, "timestamp": 1797498950.812514}
+{"kind": "phase", "file": "test_outcomes.py", "test": "test_outcomes.py::test_skip", "case": "1bc462912c0d66a9ae35", "phase": "call", "outcome": "skipped", "seconds": 6.5e-05, "timestamp": 1797498950.812775}
+{"kind": "phase", "file": "test_outcomes.py", "test": "test_outcomes.py::test_skip", "case": "1bc462912c0d66a9ae35", "phase": "teardown", "outcome": "passed", "seconds": 4.6e-05, "timestamp": 1797498950.812928}
+{"kind": "phase", "file": "test_outcomes.py", "test": "test_outcomes.py::test_setup_fail", "case": "c74ab454ec48cb62ee27", "phase": "setup", "outcome": "failed", "seconds": 6.9e-05, "timestamp": 1797498950.813729}
+{"kind": "phase", "file": "test_outcomes.py", "test": "test_outcomes.py::test_setup_fail", "case": "c74ab454ec48cb62ee27", "phase": "teardown", "outcome": "passed", "seconds": 5.5e-05, "timestamp": 1797498950.813941}

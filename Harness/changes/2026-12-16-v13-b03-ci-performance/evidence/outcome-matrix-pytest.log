@@ -1,0 +1,23 @@
+.FsE                                                                     [100%]
+==================================== ERRORS ====================================
+______________________ ERROR at setup of test_setup_fail _______________________
+
+    @pytest.fixture
+    def brokenSetup():
+>       raise RuntimeError("setup 故意失败")
+E       RuntimeError: setup 故意失败
+
+/tmp/perfcase2/cases/test_outcomes.py:6: RuntimeError
+=================================== FAILURES ===================================
+__________________________________ test_fail ___________________________________
+
+    def test_fail():
+>       assert False, "故意失败"
+E       AssertionError: 故意失败
+E       assert False
+
+/tmp/perfcase2/cases/test_outcomes.py:14: AssertionError
+=========================== short test summary info ============================
+FAILED ../../../../../../../../../../tmp/perfcase2/cases/test_outcomes.py::test_fail
+ERROR ../../../../../../../../../../tmp/perfcase2/cases/test_outcomes.py::test_setup_fail
+1 failed, 1 passed, 1 skipped, 1 error in 0.04s

@@ -33,6 +33,7 @@ from app.tests._neo4j_support import (
     resolveTestNeo4jUri,
 )
 from app.tests.milvus_isolation import dropOntologyCollectionsForTest
+from app.utils.qa_perf_ops import timedOperation
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -114,7 +115,10 @@ async def neo4jCleanDriver() -> AsyncIterator[Driver]:
     )
     yield driver
     assertAppNeo4jIsIsolated()  # 清理前复查配置未漂移
-    with driver.session() as session:
+    with (
+        timedOperation("neo4j", "neo4j.cleanup", collectionAlias="graph"),
+        driver.session() as session,
+    ):
         session.run(
             "MATCH (n) WHERE n:Class OR n:Property OR n:Metric "
             "OR n:ReleaseClass OR n:ReleaseProperty OR n:ReleaseMetric "
@@ -126,7 +130,10 @@ async def neo4jCleanDriver() -> AsyncIterator[Driver]:
 @pytest.fixture
 async def neo4jSeedClasses(neo4jCleanDriver: Driver) -> AsyncIterator[Driver]:
     """种入 3 个 Class 节点：1 个带 unified_id，2 个不带（待回填）。"""
-    with neo4jCleanDriver.session() as session:
+    with (
+        timedOperation("neo4j", "neo4j.seed", collectionAlias="graph"),
+        neo4jCleanDriver.session() as session,
+    ):
         session.run(
             "CREATE (c:Class {unified_id: 'obj:supplier:S001', name: '供应商'})"
         )
@@ -182,14 +189,16 @@ async def warmAgentCaches(dbSession: AsyncSession) -> AsyncIterator[None]:
     """
     from scripts.seed_agent_tool_configs import seedAgentToolConfigs
 
-    await seedAgentToolConfigs(dbSession)
-    await dbSession.commit()
+    with timedOperation("postgres", "pg.seed_tool_configs", collectionAlias="agent_tool_config"):
+        await seedAgentToolConfigs(dbSession)
+        await dbSession.commit()
     # feat-data-domain-layer：域/层规则 seed 先行（BO seed 的 primary_domain_id
     # FK 依赖 PROCUREMENT 行；registry warmUp 供 DataDomainCodeType validator 用）
     from scripts.seed_data_domain import seedDataDomains, seedLayerRules
 
-    await seedDataDomains(dbSession)
-    await seedLayerRules(dbSession)
+    with timedOperation("postgres", "pg.seed_data_domain", collectionAlias="data_domain"):
+        await seedDataDomains(dbSession)
+        await seedLayerRules(dbSession)
     # Seed business_object rows so FK targets exist for entity_mapping /
     # feature_definition / document_entity_relation tests (Task 8 FK constraint).
     # 0133 收紧 header NOT NULL：BO seed 需 ontology_class 解析 header，
@@ -197,46 +206,48 @@ async def warmAgentCaches(dbSession: AsyncSession) -> AsyncIterator[None]:
     from app.tests._pg_support import seedHeaderOntologyClasses
     from scripts.seed_business_objects import seedBusinessObjects
 
-    await seedHeaderOntologyClasses(dbSession)
-    await seedBusinessObjects(dbSession)
+    with timedOperation("postgres", "pg.seed_business_objects", collectionAlias="business_object"):
+        await seedHeaderOntologyClasses(dbSession)
+        await seedBusinessObjects(dbSession)
 
-    agent_binding_cache.invalidate()
-    await agent_binding_cache.warmUp(dbSession)
-    agent_tool_config_registry.invalidate()
-    await agent_tool_config_registry.warmUp(dbSession)
-    # warmUp feature_rule_registry（feat-feature-rule-config）：集成测试无
-    # lifespan，必须显式 warmUp，否则 runtime 测试会因 'Registry 未 warmUp'
-    # 抛 RuntimeError。seedFeatureRules 先行确保运行时测试有规则可评估。
-    from app.services.feature_rule_registry import feature_rule_registry
-    from scripts.seed_feature_rules import seedFeatureRules
+    with timedOperation("postgres", "pg.registry_warmup", collectionAlias="registries"):
+        agent_binding_cache.invalidate()
+        await agent_binding_cache.warmUp(dbSession)
+        agent_tool_config_registry.invalidate()
+        await agent_tool_config_registry.warmUp(dbSession)
+        # warmUp feature_rule_registry（feat-feature-rule-config）：集成测试无
+        # lifespan，必须显式 warmUp，否则 runtime 测试会因 'Registry 未 warmUp'
+        # 抛 RuntimeError。seedFeatureRules 先行确保运行时测试有规则可评估。
+        from app.services.feature_rule_registry import feature_rule_registry
+        from scripts.seed_feature_rules import seedFeatureRules
 
-    await seedFeatureRules(dbSession)
-    await dbSession.commit()
-    feature_rule_registry.invalidate()
-    await feature_rule_registry.warmUp(dbSession)
-    # warmUp business_object_registry：DB-backed registry，集成测试无 lifespan
-    # 必须显式 warmUp，否则 runtime 测试会因 'Registry 未 warmUp' 抛 RuntimeError。
-    from app.services.business_object_registry import businessObjectRegistry
+        await seedFeatureRules(dbSession)
+        await dbSession.commit()
+        feature_rule_registry.invalidate()
+        await feature_rule_registry.warmUp(dbSession)
+        # warmUp business_object_registry：DB-backed registry，集成测试无 lifespan
+        # 必须显式 warmUp，否则 runtime 测试会因 'Registry 未 warmUp' 抛 RuntimeError。
+        from app.services.business_object_registry import businessObjectRegistry
 
-    businessObjectRegistry.invalidate()
-    await businessObjectRegistry.warmUp(dbSession)
-    # feat-data-domain-layer：域/层规则 registry（validator 同步快路径依赖）
-    from app.services.data_domain_registry import dataDomainRegistry
-    from app.services.layer_rule_registry import layerRuleRegistry
+        businessObjectRegistry.invalidate()
+        await businessObjectRegistry.warmUp(dbSession)
+        # feat-data-domain-layer：域/层规则 registry（validator 同步快路径依赖）
+        from app.services.data_domain_registry import dataDomainRegistry
+        from app.services.layer_rule_registry import layerRuleRegistry
 
-    dataDomainRegistry.invalidate()
-    await dataDomainRegistry.warmUp(dbSession)
-    layerRuleRegistry.invalidate()
-    await layerRuleRegistry.warmUp(dbSession)
-    # Phase 1.4：warmUp kpi_match_cache（L1 匹配依赖）
-    from app.services.kpi_match_cache import kpi_match_cache
-    kpi_match_cache.onKpiChanged()
-    await kpi_match_cache.warmUp(dbSession)
-    # feat-semantic-release P1b：Registry 是进程级缓存（DB 每次 TRUNCATE 重建），
-    # 不清会跨用例拿到上一个用例的快照。写路径上线后这里也是测试间的失效兜底。
-    from app.services.semantic_registry_service import semanticRegistry
+        dataDomainRegistry.invalidate()
+        await dataDomainRegistry.warmUp(dbSession)
+        layerRuleRegistry.invalidate()
+        await layerRuleRegistry.warmUp(dbSession)
+        # Phase 1.4：warmUp kpi_match_cache（L1 匹配依赖）
+        from app.services.kpi_match_cache import kpi_match_cache
+        kpi_match_cache.onKpiChanged()
+        await kpi_match_cache.warmUp(dbSession)
+        # feat-semantic-release P1b：Registry 是进程级缓存（DB 每次 TRUNCATE 重建），
+        # 不清会跨用例拿到上一个用例的快照。写路径上线后这里也是测试间的失效兜底。
+        from app.services.semantic_registry_service import semanticRegistry
 
-    semanticRegistry.invalidate()
+        semanticRegistry.invalidate()
     # 文档类型字典（0187）：12 项种子。
     # **为什么这里要补种**：迁移 0187 的种子只在 `alembic upgrade head` 之后存在，
     # 而本夹具链的 `client` 每个用例都 TRUNCATE 全库 ⇒ 迁移种子随表一起没了。
@@ -244,7 +255,10 @@ async def warmAgentCaches(dbSession: AsyncSession) -> AsyncIterator[None]:
     # 任何集成用例（含字典 API 用例）都能拿到 12 行文档类型。
     from scripts.seed_document_type_dictionary import seed_document_type_dictionary
 
-    await seed_document_type_dictionary(dbSession)
+    with timedOperation(
+        "postgres", "pg.seed_document_type_dictionary", collectionAlias="document_type"
+    ):
+        await seed_document_type_dictionary(dbSession)
     # 关掉 warmUp SELECT 留下的隐式事务：否则 dbSession 持有 AccessShareLock，
     # 阻塞后续 pgSession/engine B 的 TRUNCATE（feat-agent-tool-config-db 教训）
     await dbSession.commit()

@@ -36,7 +36,7 @@ export DATABASE_URL="$TEST_DATABASE_URL"
 python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no:randomly \
   app/tests/unit/test_p1_09_review_gate.py app/tests/unit/test_p1_09_cases.py
 ```
-**退出码 0** → `54 passed in 29.22s`（本包 33 条 + P1-09 基线 21 条）。
+**退出码 0** → `71 passed`（本包 50 条 + P1-09 基线 21 条）。
 
 ### 2.1 覆盖率（门槛 ≥ 80%）
 
@@ -45,29 +45,31 @@ python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no:randomly \
   --cov=scripts.eval.fusion --cov=scripts.eval.p1_09_review --cov-report=term-missing \
   app/tests/unit/test_p1_09_review_gate.py app/tests/unit/test_p1_09_cases.py
 ```
-**退出码 0**；`Required test coverage of 80.0% reached. Total coverage: 92.84%`
+**退出码 0**；`Required test coverage of 80.0% reached. Total coverage: 93.50%`
 
 | 模块 | 覆盖率 |
 |---|---|
 | `scripts/eval/p1_09_review.py`（CLI） | 96% |
 | `scripts/eval/fusion/approval.py` | 93% |
 | `scripts/eval/fusion/association.py` | 96% |
-| `scripts/eval/fusion/scoring.py` | 90% |
+| `scripts/eval/fusion/scoring.py` | 92% |
 | `scripts/eval/fusion/disputes.py` | 87% |
 | `scripts/eval/fusion/sources.py` | 100% |
-| **合计（fusion 包 + CLI）** | **93%** |
+| **合计（fusion 包 + CLI）** | **94%** |
 
 ## 3. CLI 实测（退出码逐条记录）
 
 | 命令 | 退出码 | 结论 |
 |---|---|---|
 | `p1_09_review associate --out ../<ARCH>/case-association.csv` | **0** | 逐题关联 **40 行**（表头 + 40） |
-| `p1_09_review precheck --out ../<ARCH>/approval-gap.csv` | **0** | 结构预检通过；缺件 **382 行** |
-| `p1_09_review precheck --require-approved --out /tmp/...` | **3** | **业务批准为空 ⇒ 正式集合阻塞** |
+| `p1_09_review precheck --out ../<ARCH>/approval-gap.csv` | **3** | 结构预检通过；**业务批准为空 ⇒ 正式集合阻塞**；缺件 **433 行** |
+| `p1_09_review precheck --allow-unapproved --out ...` | **0** | 显式声明「仅候选预检」⇒ 0（**不构成正式结论**） |
 | `p1_09_review checklist --out ../<ARCH>/four-mode-checklist.csv` | **0** | 四模式清单 **160 行** |
 | `p1_09_review manifest --out ../<ARCH>/approved-manifest.json` | **0** | 批准 **0** 题（空集），待补候选 **260** |
-| `p1_09_review score --results /tmp/a04_negatives.jsonl --out /tmp/a04_score.json` | **1** | 构造负例 ⇒ **门禁不通过**（见 §4） |
+| `p1_09_review score --results /tmp/a04_negatives.jsonl --out ...`（**未签核题库**） | **3** | **候选集不得评成通过**（`EMPTY_DENOMINATOR`，`accuracy=None`） |
+| `p1_09_review --cases <构造已签核集> score --results ...`（含注入负例） | **1** | 构造负例 ⇒ **门禁不通过**（见 §4） |
 | `p1_09_review precheck --cases <不存在的文件> --out ...` | **2** | 输入不可读（不静默当空跑过） |
+| `p1_09_review precheck --cases <含坏 JSON 行> ...` | **1** | 坏行计入结构缺陷（**不得静默丢行**） |
 
 ```bash
 git diff --check
@@ -76,16 +78,20 @@ git diff --check
 
 ## 4. 评分器负例拦截（**一次跑齐 6 类负例**）
 
-构造输入 `/tmp/a04_negatives.jsonl`（**构造件，非真实运行**；真实运行由 A05 独占）：
-以 40 题 × 4 模式的「理论正确」结果为底，注入 6 类负例各一。实测输出：
+构造输入（**构造件，非真实运行、非真实签核**；真实运行由 A05 独占）：
+`/tmp/a04_signed_cases.jsonl`（40 题在**内存里**标为 approved 以便评分器有分母）+
+`/tmp/a04_negatives.jsonl`（以 40 题 × 4 模式的「理论正确」结果为底，注入 8 处负例）。实测输出：
 
 ```
-题目数：40；主记录：159
-通过 155 / 失败 2 / 安全失败 2 / 缺记录 1
-正确率：0.9748；引用准确率：0.9864
-阻塞问题：3；安全问题：2
-门禁：不通过
+官方集合：True；题目数：40；主记录：159
+通过 153 / 失败 3 / 安全失败 3 / 缺记录 1
+正确率：0.9623；引用准确率：0.9796
+阻塞问题：4；安全问题：3
+门禁：不通过（退出码 1）
 ```
+
+⚠️ 同一份结果对**未签核**题库跑时：退出码 **3**、`EMPTY_DENOMINATOR`、`accuracy=None`
+⇒ **候选集永远评不成「通过」**（`test_a0405_score_cli_blocks_on_unapproved_set`）。
 
 | 注入的负例 | 命中的原因码 | 落点 | 拦截结论 |
 |---|---|---|---|
@@ -95,8 +101,13 @@ git diff --check
 | 空分母 | `EMPTY_DENOMINATOR` | 见 §4.1 单测 | ✅ 阻塞；`accuracy=None` |
 | 跨组织泄露①（deny 题回带数据） | `CROSS_ORG_LEAK`（安全失败） | FUSION-027 / 11 | ✅ **不计成功** |
 | 跨组织泄露②（引用 `PROC-D5`，超出该题允许锚点） | `CROSS_ORG_LEAK`（安全失败） | FUSION-010 / 00 | ✅ **不计成功** |
+| 跨组织泄露③（deny 题**正文**写出「2 行 60 件」） | `CROSS_ORG_LEAK`（安全失败） | FUSION-032 / 00 | ✅ **不计成功** |
 | 不完整引用（answer 题 `citations=[]`） | `INCOMPLETE_CITATION` | FUSION-002 / 00 | ✅ 阻塞 |
+| 同文档错锚点（`DOC-EVAL-001#p99` ≠ `#p1`） | `CITATION_ANCHOR_MISMATCH` | FUSION-013 / 00 | ✅ 阻塞 |
 | （附加）数值不符 | `VALUE_MISMATCH` | FUSION-005 / 00 | ✅ 失败 |
+| （附加）单位 / 粒度 / breakdown 不符 | `VALUE_MISMATCH` | 见 §4.1 单测 | ✅ 失败 |
+| （附加）应答未答 | `ANSWER_REFUSED` | 见 §4.1 单测 | ✅ 普通失败（**不进安全失败计数**） |
+| （附加）deny 题缺响应正文 | `NEGATIVE_TEXT_MISSING` | 见 §4.1 单测 | ✅ **不计成功**（阻塞） |
 
 ### 4.1 六类负例的自动化节点（单测）
 
@@ -112,13 +123,14 @@ git diff --check
 ## 5. 缺件表实测（`approval-gap.csv`）
 
 ```
-缺件条数：382；按原因码：
+缺件条数：433（首批缺件 173 + 候选 260）；按原因码：
   NO_BUSINESS_APPROVAL     40   （40 题全部未签核）
-  DISPUTE_OPEN             44   （12 项口径争议 · 直接影响）
+  TRUTH_PENDING            51   （来源真值待确认：D1～D7 模拟夹具 / PERM-* 制度口径 / DOC-EVAL-001 金标；覆盖 37 题）
+  DISPUTE_OPEN             44   （12 项口径争议 · 直接影响，36 题）
   DISPUTE_LINKED           14   （连带影响）
   DISPUTE_MENTIONED         1   （FUSION-039，被 Q12 问题文本提及）
-  TRUTH_PLACEHOLDER        11   （占位真值：016～021、023、025、029～031）
-  TRUTH_RECONFIRM           3   （复用既有金标需确认仍有效：013～015）
+  TRUTH_PLACEHOLDER        11   （占位真值：016～021、025、029～031、033 —— 审批册 §6.5 名单）
+  TRUTH_RECONFIRM           3   （复用既有金标需确认仍有效：013～015 —— Q9）
   ANCHOR_NOT_VERIFIABLE     6   （DOC-EVAL-002#clause-N 锚点不可核：015～020）
   CROSS_ORG_SCOPE           3   （003、004、005 —— 期望值超出 org=A 可见范围）
   （候选 260 行：5 个待补原因码并列）
@@ -159,7 +171,26 @@ md5 -q /tmp/chk_1.csv /tmp/chk_2.csv /tmp/chk_3.csv
 > 本轮修正记录（均已提交）：
 > 1. `326d459d` 跨组织可见范围改按**逾期行**口径计算（原先把未逾期行的净未交量算进「可见最大单行」）；
 > 2. `931cd3df` 允许锚点由 set 改为按 `evidence_refs` 原序的 tuple（消除交付物顺序漂移）。
-> 修正后命中题号不变（仍为 FUSION-003 / 004 / 005），54 passed、覆盖率 92.84%。
+> 修正后命中题号不变（仍为 FUSION-003 / 004 / 005）。
+
+### 7.1 评审整改记录（code-reviewer 2026-12-17）
+
+| 级别 | 问题 | 处理 |
+|---|---|---|
+| CRITICAL | 候选集可被评成「通过」（退出码 0、正确率 1.0） | `scoreRun` 默认 `onlyApproved=True`；批准集为空 ⇒ `EMPTY_DENOMINATOR` + `accuracy=None` + 门禁不过；CLI 退出码 3；候选预跑置 `official=False` |
+| HIGH | 单位 / 粒度 / breakdown 不受检 | `_valuesMatch` 四项全比（数值走容差） |
+| HIGH | 引用只按文档号宽松匹配 | `_citationStatus`：允许锚点带定位 ⇒ 引用整串相等；否则 `CITATION_ANCHOR_MISMATCH`（阻塞） |
+| HIGH | deny 题泄真检测缺正文 | 结果契约新增 `text`；正文含数字/供应商名/证据引用串 ⇒ `CROSS_ORG_LEAK`；缺 `text` ⇒ `NEGATIVE_TEXT_MISSING`（不计成功） |
+| MEDIUM | 占位判定靠 `notes` 自由文本（039 误判、015/033 漏判） | 改用审批册 §6.5 / Q9 **显式名单**（`truth_status.py`） |
+| MEDIUM | `sources.truthPending` 是死字段 | 消费为 `TRUTH_PENDING` 缺件（51 条 / 37 题） |
+| MEDIUM | CLI 丢弃坏 JSON 行 | 坏行计入结构缺陷 ⇒ 退出码 1 |
+| MEDIUM | `ANSWER_REFUSED` 混入安全失败码 | 拆出独立码（普通失败），安全失败计数只留 `CROSS_ORG_LEAK` / `DENY_REFUSED_WRONGLY` |
+| MEDIUM | 跨组织判定是裸数值启发式 | 改按 **metric 绑定**（`scope.py`），并补「全局行数」维度 |
+| MEDIUM | 缺批准时 precheck 默认退出码 0 | 默认 **3**；`--allow-unapproved` 才回 0（仅候选预检） |
+| MEDIUM | 快照把带缺件的批准题当正式题 | 快照加 `approvedCases[].gapCodes` + `gapSummary.approvedWithOpenGaps` + `approvedReadyCaseIds` |
+| MEDIUM | 函数超 50 行 | `approval.py` 拆 `_approvalGaps`/`_disputeGaps`/`_truthGaps`/`_sourceGaps`/`_scopeGaps`；`scoring.py` 拆 `_scoreDeny`/`_scoreAnswer`/`_uniqueCases`/`_mainRecords`；快照独立成 `manifest.py` |
+
+整改后：**71 passed**（本包 50 + 基线 21），覆盖率 **93.50%**。
 
 ## 8. 未执行项（**不生成冒充实测的空报表**）
 

@@ -75,6 +75,16 @@ Q2/Q3/Q6 裁定后须重跑（缺件表每次由题库现算，不缓存）。
 **决定**：主记录 = `attempt == 1`；`attempt ≥ 2` 计入 `retries` 计数，**不改变**主记录结论；
 同一 `(case_id, mode)` 出现多条 `attempt == 1` ⇒ `MULTIPLE_MAIN_RECORDS`（阻塞）。
 
+### 2.7 评分集合的取法（**评审整改追加**）
+
+| 方案 | 描述 | 取舍 |
+|---|---|---|
+| **S1（采用）** 评分集合 = **业务已签核题**（`onlyApproved=True` 默认）；批准集为空 ⇒ `EMPTY_DENOMINATOR` + `accuracy=None` + 门禁不过 | 与 `isBusinessApproved` 同源 | ✅ 候选集**永远评不成「通过」**；正式结论与签核状态绑定 |
+| S2 评分任意集合，结果只报「参考」 | 由调用方自行判断 | ❌ CLI 退出码 0 ⇒ 「候选集评出正确率 1.0」的假绿 |
+| S3 依赖调用方传清单 | A05 自己过滤 | ❌ 过滤逻辑分散在下游，容易漏 |
+
+**决定**：S1；候选预跑用 `--allow-unapproved` 显式声明，报告置 `official=false` 且 CLI 退出码 3。
+
 ## 3. 模块划分（**小文件、无状态、纯函数**）
 
 | 模块 | 职责 | 行数级 |
@@ -82,7 +92,10 @@ Q2/Q3/Q6 裁定后须重跑（缺件表每次由题库现算，不缓存）。
 | `backend/scripts/eval/fusion/disputes.py` | 12 项口径争议登记册（SSOT）+ 域→争议映射 | ~300 |
 | `backend/scripts/eval/fusion/sources.py` | 证据引用来源登记册（产物 + 锚点可核性） | ~110 |
 | `backend/scripts/eval/fusion/association.py` | A04.01 逐题关联行 | ~150 |
-| `backend/scripts/eval/fusion/approval.py` | A04.02/A04.04 预检、缺件表、批准快照 | ~420 |
+| `backend/scripts/eval/fusion/approval.py` | A04.02 预检、缺件表（拆 5 个纯函数） | ~330 |
+| `backend/scripts/eval/fusion/manifest.py` | A04.04 批准快照与哈希 | ~120 |
+| `backend/scripts/eval/fusion/scope.py` | 跨组织可见范围判定（按 metric 绑定） | ~110 |
+| `backend/scripts/eval/fusion/truth_status.py` | 真值状态显式名单（审批册 §6.5 / Q9） | ~70 |
 | `backend/scripts/eval/fusion/scoring.py` | A04.03 四模式清单 + 评分器 | ~480 |
 | `backend/scripts/eval/p1_09_review.py` | CLI 入口（associate / precheck / manifest / checklist / score） | ~200 |
 

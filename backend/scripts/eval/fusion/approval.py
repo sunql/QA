@@ -1,4 +1,4 @@
-"""A04.02 / A04.04 候选预检、**缺件表**、带哈希的批准题快照。
+"""A04.02 候选预检与**缺件表**（**不代签**）。
 
 ## 硬口径（A04.02）
 
@@ -8,49 +8,39 @@
 代码**不会**把 ``candidate`` 改成 ``approved``、不会填 ``reviewer_ref``、
 不会替业务裁定口径。缺批准 ⇒ 跑候选预检 ⇒ 输出缺件表。
 
-## 分类
+## 缺件分类
 
 - **结构缺陷**（``structuralIssues``）：题号重复 / 换名复制 / 缺必填字段 /
-  非法枚举 / 负例带真值 / 证据引用不可追溯 —— **阻塞**（退出码 1）；
+  非法枚举 / 负例带真值 / 读文件坏行 / 证据引用不可追溯 —— **阻塞**（退出码 1）；
 - **业务缺件**（``gaps``）：缺业务签核 / 缺审核凭据 / 口径争议未裁定 /
-  期望值占位 / 锚点不可核 / 期望值超出身份可见范围 —— **记录并阻塞正式集合**，
-  但**不算结构性失败**（退出码 0 + 缺件表）。
+  真值占位或待确认 / 锚点不可核 / 期望值超出身份可见范围 —— **记录并阻塞正式集合**，
+  但**不算结构性失败**。
 
-## 跨组织可见范围判定（A04.01 / A04.02 共用）
-
-身份 ``org=A`` 的可见逾期集合 = 采购夹具里 A 组织的逾期聚合
-（2 行 / 60 件；甲 30 件、乙 30 件）。若某题期望的数值等于**全局**聚合才成立的数字
-（全局 140 件 / 全局供应商甲 110 件 / 全局最大单行 80 件）且不等于该身份可见口径 ⇒
-标记 ``CROSS_ORG_SCOPE``（期望值超出身份可见范围）。
+批准快照（带哈希）见 :mod:`scripts.eval.fusion.manifest`。
 """
 
 from __future__ import annotations
 
-import hashlib
-import json
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Any
 
-from scripts.eval.fusion.association import aggregateText, parseIdentity
+from scripts.eval.fusion.association import parseIdentity
 from scripts.eval.fusion.disputes import disputesForCase, disputesForDomain
-from scripts.eval.fusion.procurement_fixture import aggregateOverdue, overdueRowsFor
 from scripts.eval.fusion.schema import validateCases
+from scripts.eval.fusion.scope import crossOrgScopeDetail
 from scripts.eval.fusion.sources import sourceForRef
+from scripts.eval.fusion.truth_status import truthStatusOf
 
 __all__ = [
     "GapItem",
     "PrecheckReport",
     "GAP_CODES",
+    "CANDIDATE_GAP_CODES",
     "isBusinessApproved",
     "evaluateCaseGaps",
     "precheckCases",
     "gapRowsForCases",
     "gapRowsForRoster",
-    "approvedCaseIds",
-    "approvedSetSha256",
-    "fileSha256",
-    "buildApprovedManifest",
 ]
 
 #: 缺件原因码（机器可读）。
@@ -62,6 +52,7 @@ GAP_CODES: tuple[str, ...] = (
     "DISPUTE_MENTIONED",
     "TRUTH_PLACEHOLDER",
     "TRUTH_RECONFIRM",
+    "TRUTH_PENDING",
     "SOURCE_UNTRACEABLE",
     "ANCHOR_NOT_VERIFIABLE",
     "CROSS_ORG_SCOPE",
@@ -77,11 +68,24 @@ CANDIDATE_GAP_CODES: tuple[str, ...] = (
     "MISSING_REVIEWER_EVIDENCE",
 )
 
-#: 占位真值标记（题库 ``notes`` 里出现即视为占位或待确认）。
-_PLACEHOLDER_MARKERS = ("占位", "待采购确认", "待确认")
-
-#: 复用既有金标但需确认仍有效的标记。
-_RECONFIRM_MARKERS = ("复用", "需确认")
+#: 真值状态 → 缺件原因码（登记册见 ``truth_status.py``）。
+_TRUTH_STATUS_GAP = {
+    "placeholder": (
+        "TRUTH_PLACEHOLDER",
+        "期望值为**占位**（审批册 §6.5：占位值不得签署）",
+        "业务给出真值或驳回该题（占位值不得签署）",
+    ),
+    "reconfirm": (
+        "TRUTH_RECONFIRM",
+        "复用既有金标，**需确认仍然有效**（审批册 §5 Q9）",
+        "业务确认该真值仍然有效",
+    ),
+    "pending": (
+        "TRUTH_PENDING",
+        "口径表述待业务确认（审批册 §3.2）",
+        "业务确认口径表述",
+    ),
+}
 
 
 @dataclass(frozen=True)
@@ -179,161 +183,133 @@ def isBusinessApproved(case: dict[str, Any]) -> bool:
     return status == "approved" and bool(reviewer)
 
 
-def _crossOrgScopeDetail(case: dict[str, Any]) -> str | None:
-    """期望值是否超出该身份可见范围（超出 ⇒ 返回说明，否则 None）。
+class _GapFactory:
+    """缺件条目工厂（把题目的公共字段摊平，避免重复构造）。"""
 
-    可见口径 = 该身份组织下的**逾期行**聚合（未关闭 ∧ 交期早于基准日 ∧ 净未交 > 0）；
-    全局口径 = 全部组织的逾期行聚合。若某题期望值只等于全局口径的数字
-    （全局逾期件数 / 全局供应商合计 / 全局最大单行欠交）且不等于该身份可见口径 ⇒ 越界。
-    """
-    identity = parseIdentity(str(case.get("identity_ref") or ""))
-    if not identity.org:
-        return None
-    visible = aggregateOverdue(orgCode=identity.org)
-    globalAgg = aggregateOverdue()
-    globalTopSupplier = max(globalAgg["bySupplier"].items(), key=lambda kv: kv[1])[1]
-    globalWorstRow = max((row.netOpen for row in overdueRowsFor()), default=0)
-    visibleTopSupplier = (
-        max(visible["bySupplier"].items(), key=lambda kv: kv[1])[1]
-        if visible["bySupplier"]
-        else 0
-    )
-    visibleWorstRow = max(
-        (row.netOpen for row in overdueRowsFor(orgCode=identity.org)), default=0
-    )
-    checks = (
-        (globalAgg["openUnits"], visible["openUnits"], "全局逾期件数"),
-        (globalTopSupplier, visibleTopSupplier, "全局供应商合计件数"),
-        (globalWorstRow, visibleWorstRow, "全局最大单行欠交件数"),
-    )
-    for row in case.get("expected_rows") or []:
-        if not isinstance(row, dict):
-            continue
-        value = row.get("value")
-        if not isinstance(value, (int, float)):
-            continue
-        for globalValue, visibleValue, label in checks:
-            if value == globalValue and globalValue != visibleValue:
-                return (
-                    f"期望值 {value}（{label}）只在全局口径成立，"
-                    f"身份 {identity.text()} 的可见口径为 {visibleValue}"
-                )
-    return None
+    def __init__(self, case: dict[str, Any]) -> None:
+        self.case = case
+        self.caseId = str(case.get("case_id") or "<missing-id>")
+        self.identity = parseIdentity(str(case.get("identity_ref") or ""))
+        self.expectedRows = case.get("expected_rows") or []
+        self.evidenceRefs = [str(ref) for ref in (case.get("evidence_refs") or [])]
+        self.status = str(case.get("review_status") or "")
+        self.reviewer = str(case.get("reviewer_ref") or "").strip()
+        self.decision = str(case.get("expected_decision") or "")
+        self.owner = str(case.get("owner") or "")
+        hits = disputesForCase(self.caseId)
+        self.direct = [d for d, relation in hits if relation == "direct"]
+        self.linked = [d for d, relation in hits if relation == "linked"]
+        self.mentioned = [d for d, relation in hits if relation == "mentioned"]
+        self.disputeCodes = ";".join(d.code for d in self.direct)
+        self.disputeOwner = ";".join(
+            dict.fromkeys(d.owner for d in (*self.direct, *self.linked, *self.mentioned))
+        )
 
-
-def evaluateCaseGaps(case: dict[str, Any]) -> list[GapItem]:
-    """单题缺件清单（**不代签**）。"""
-    if not isinstance(case, dict):
-        return []
-    caseId = str(case.get("case_id") or "<missing-id>")
-    identity = parseIdentity(str(case.get("identity_ref") or ""))
-    expectedRows = case.get("expected_rows") or []
-    evidenceRefs = [str(ref) for ref in (case.get("evidence_refs") or [])]
-    status = str(case.get("review_status") or "")
-    reviewer = str(case.get("reviewer_ref") or "").strip()
-    decision = str(case.get("expected_decision") or "")
-    notes = str(case.get("notes") or "")
-    owner = str(case.get("owner") or "")
-
-    hits = disputesForCase(caseId)
-    directDisputes = [d for d, relation in hits if relation == "direct"]
-    linkedDisputes = [d for d, relation in hits if relation == "linked"]
-    mentionedDisputes = [d for d, relation in hits if relation == "mentioned"]
-    disputeCodes = ";".join(d.code for d in directDisputes)
-    disputeOwner = ";".join(dict.fromkeys(d.owner for d in (*directDisputes, *linkedDisputes)))
-
-    def _gap(code: str, detail: str, required: str) -> GapItem:
+    def make(self, code: str, detail: str, required: str) -> GapItem:
         return GapItem(
-            caseId=caseId,
-            domain=str(case.get("domain") or ""),
-            role=identity.role,
-            org=identity.org,
-            snapshot=str(case.get("snapshot") or ""),
-            decision=decision,
-            rowCount=len(expectedRows),
-            evidenceRefs=";".join(evidenceRefs),
-            reviewStatus=status,
-            reviewerRef=reviewer,
+            caseId=self.caseId,
+            domain=str(self.case.get("domain") or ""),
+            role=self.identity.role,
+            org=self.identity.org,
+            snapshot=str(self.case.get("snapshot") or ""),
+            decision=self.decision,
+            rowCount=len(self.expectedRows),
+            evidenceRefs=";".join(self.evidenceRefs),
+            reviewStatus=self.status,
+            reviewerRef=self.reviewer,
             gapCode=code,
             gapDetail=detail,
-            disputeCodes=disputeCodes,
-            disputeOwner=disputeOwner,
-            owner=owner,
+            disputeCodes=self.disputeCodes,
+            disputeOwner=self.disputeOwner,
+            owner=self.owner,
             requiredToClose=required,
         )
 
-    gaps: list[GapItem] = []
 
-    if status != "approved":
+def _approvalGaps(factory: _GapFactory) -> list[GapItem]:
+    """签核类缺件（缺业务签核 / 缺审核凭据）。"""
+    gaps: list[GapItem] = []
+    if factory.status != "approved":
         gaps.append(
-            _gap(
+            factory.make(
                 "NO_BUSINESS_APPROVAL",
-                f"review_status={status or '缺失'}：未经业务签核，不得计为批准",
+                f"review_status={factory.status or '缺失'}：未经业务签核，不得计为批准",
                 "业务签核（审批册第 3 节逐题表「审批」列 + 签核区）",
             )
         )
-    if status == "approved" and not reviewer:
+    if factory.status == "approved" and not factory.reviewer:
         gaps.append(
-            _gap(
+            factory.make(
                 "NO_REVIEWER_EVIDENCE",
                 "review_status=approved 但 reviewer_ref 为空：缺审核凭据",
                 "填写 reviewer_ref（签核人凭据）",
             )
         )
-    if directDisputes:
-        for dispute in directDisputes:
+    return gaps
+
+
+def _disputeGaps(factory: _GapFactory) -> list[GapItem]:
+    """口径争议类缺件（直接影响 / 连带 / 提及）。"""
+    mapping = (
+        ("DISPUTE_OPEN", factory.direct, "影响本题"),
+        ("DISPUTE_LINKED", factory.linked, "连带影响本题"),
+        ("DISPUTE_MENTIONED", factory.mentioned, "审批册问题文本提及本题"),
+    )
+    gaps: list[GapItem] = []
+    for code, disputes, relation in mapping:
+        for dispute in disputes:
+            required = f"由 {dispute.owner} 裁定 {dispute.code}"
+            if relation == "影响本题":
+                required += " 并回写审批册"
+            elif relation == "连带影响本题":
+                required += "（本题期望随之复核）"
             gaps.append(
-                _gap(
-                    "DISPUTE_OPEN",
-                    f"口径争议未裁定（影响本题）：{dispute.code} {dispute.title}",
-                    f"由 {dispute.owner} 裁定 {dispute.code} 并回写审批册",
+                factory.make(
+                    code,
+                    f"口径争议未裁定（{relation}）：{dispute.code} {dispute.title}",
+                    required,
                 )
             )
-    for dispute in linkedDisputes:
+    return gaps
+
+
+def _truthGaps(factory: _GapFactory) -> list[GapItem]:
+    """真值类缺件（占位 / 复用待确认 / 口径待确认 / 来源真值待确认）。"""
+    gaps: list[GapItem] = []
+    status = truthStatusOf(factory.caseId)
+    if status is not None:
+        code, detail, required = _TRUTH_STATUS_GAP[status]
+        gaps.append(factory.make(code, detail, required))
+    for ref in factory.evidenceRefs:
+        source = sourceForRef(ref)
+        if source is None or not source.truthPending:
+            continue
         gaps.append(
-            _gap(
-                "DISPUTE_LINKED",
-                f"口径争议未裁定（连带影响本题）：{dispute.code} {dispute.title}",
-                f"由 {dispute.owner} 裁定 {dispute.code}（本题期望随之复核）",
+            factory.make(
+                "TRUTH_PENDING",
+                f"证据引用 {ref} 的来源真值仍待业务确认：{source.artifact}（{source.note}）",
+                f"由业务确认 {source.artifact} 的真值口径",
             )
         )
-    for dispute in mentionedDisputes:
+    return gaps
+
+
+def _sourceGaps(factory: _GapFactory) -> list[GapItem]:
+    """来源类缺件（引用无登记来源 / 锚点不可核 / answer 题缺引用）。"""
+    gaps: list[GapItem] = []
+    if factory.decision == "answer" and not factory.evidenceRefs:
         gaps.append(
-            _gap(
-                "DISPUTE_MENTIONED",
-                f"口径争议涉及本题（审批册问题文本提及）：{dispute.code} {dispute.title}",
-                f"由 {dispute.owner} 裁定 {dispute.code}",
-            )
-        )
-    if any(marker in notes for marker in _PLACEHOLDER_MARKERS):
-        gaps.append(
-            _gap(
-                "TRUTH_PLACEHOLDER",
-                f"期望值为占位（notes：{notes}）",
-                "业务给出真值或驳回该题（占位值不得签署）",
-            )
-        )
-    elif any(marker in notes for marker in _RECONFIRM_MARKERS):
-        gaps.append(
-            _gap(
-                "TRUTH_RECONFIRM",
-                f"复用既有金标但需确认仍有效（notes：{notes}）",
-                "业务确认该真值仍然有效",
-            )
-        )
-    if decision == "answer" and not evidenceRefs:
-        gaps.append(
-            _gap(
+            factory.make(
                 "MISSING_EVIDENCE_REF",
                 "answer 题缺证据引用：来源不可追溯",
                 "补 evidence_refs（指回仓库内可核产物）",
             )
         )
-    for ref in evidenceRefs:
+    for ref in factory.evidenceRefs:
         source = sourceForRef(ref)
         if source is None:
             gaps.append(
-                _gap(
+                factory.make(
                     "SOURCE_UNTRACEABLE",
                     f"证据引用 {ref} 无登记来源",
                     "补来源登记（产物路径 + 锚点）或改写引用",
@@ -341,21 +317,40 @@ def evaluateCaseGaps(case: dict[str, Any]) -> list[GapItem]:
             )
         elif not source.anchorVerifiable:
             gaps.append(
-                _gap(
+                factory.make(
                     "ANCHOR_NOT_VERIFIABLE",
                     f"证据引用 {ref} 的锚点在 {source.artifact} 里不可核：{source.note}",
                     "由真值提供锚点（页码/条款号），不得虚构",
                 )
             )
-    scopeDetail = _crossOrgScopeDetail(case)
-    if scopeDetail is not None:
-        gaps.append(
-            _gap(
-                "CROSS_ORG_SCOPE",
-                scopeDetail,
-                "业务裁定跨组织可见性（Q6），或改写期望值为该身份可见口径",
-            )
+    return gaps
+
+
+def _scopeGaps(factory: _GapFactory) -> list[GapItem]:
+    """范围类缺件（期望值超出身份可见范围）。"""
+    detail = crossOrgScopeDetail(factory.case)
+    if detail is None:
+        return []
+    return [
+        factory.make(
+            "CROSS_ORG_SCOPE",
+            detail,
+            "业务裁定跨组织可见性（Q6），或改写期望值为该身份可见口径",
         )
+    ]
+
+
+def evaluateCaseGaps(case: dict[str, Any]) -> list[GapItem]:
+    """单题缺件清单（**不代签**）。"""
+    if not isinstance(case, dict):
+        return []
+    factory = _GapFactory(case)
+    gaps: list[GapItem] = []
+    gaps.extend(_approvalGaps(factory))
+    gaps.extend(_disputeGaps(factory))
+    gaps.extend(_truthGaps(factory))
+    gaps.extend(_sourceGaps(factory))
+    gaps.extend(_scopeGaps(factory))
     return gaps
 
 
@@ -369,10 +364,7 @@ def gapRowsForCases(cases: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def gapRowsForRoster(roster: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """名册中**未正式化候选题**的缺件行（每题一行，原因码并列）。
-
-    候选题缺的是**同一组**固定字段：正式题号、期望真值、证据引用、审核凭据、业务签核。
-    """
+    """名册中**未正式化候选题**的缺件行（每题一行，原因码并列）。"""
     rows: list[dict[str, Any]] = []
     for entry in roster:
         if not isinstance(entry, dict):
@@ -380,13 +372,12 @@ def gapRowsForRoster(roster: list[dict[str, Any]]) -> list[dict[str, Any]]:
         caseId = str(entry.get("case_id") or "")
         if not caseId.startswith("CAND-"):
             continue
-        codes = ";".join(CANDIDATE_GAP_CODES)
+        domain = str(entry.get("domain") or "")
+        domainDisputes = disputesForDomain(domain)
         details = (
             "名册候选题：未分配正式题号、未给期望真值、未给证据引用、"
             "未给审核凭据、未经业务签核"
         )
-        domain = str(entry.get("domain") or "")
-        domainDisputes = disputesForDomain(domain)
         rows.append(
             {
                 "case_id": caseId,
@@ -399,7 +390,7 @@ def gapRowsForRoster(roster: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "evidence_refs": "",
                 "review_status": str(entry.get("review_status") or ""),
                 "reviewer_ref": "",
-                "gap_code": codes,
+                "gap_code": ";".join(CANDIDATE_GAP_CODES),
                 "gap_detail": f"{details}；待补字段：{entry.get('missing_input') or '业务真值与审核凭据'}",
                 "dispute_codes": ";".join(d.code for d in domainDisputes),
                 "dispute_owner": ";".join(dict.fromkeys(d.owner for d in domainDisputes)),
@@ -410,11 +401,17 @@ def gapRowsForRoster(roster: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return rows
 
 
-def precheckCases(cases: list[dict[str, Any]]) -> PrecheckReport:
+def precheckCases(
+    cases: list[dict[str, Any]],
+    *,
+    readErrors: list[str] | None = None,
+) -> PrecheckReport:
     """候选预检：结构校验 + 缺件登记。
 
     ⚠️ **不代签**：``approvedCount`` 只统计 ``review_status=approved`` **且**
     ``reviewer_ref`` 非空的题；``candidate`` 一律不算批准。
+
+    ``readErrors``（坏 JSON 行）计入结构缺陷 ⇒ **不得静默丢行**。
     """
     report = PrecheckReport()
     validation = validateCases(cases)
@@ -422,7 +419,15 @@ def precheckCases(cases: list[dict[str, Any]]) -> PrecheckReport:
     report.validCount = validation.validCount
     report.structuralIssues = [issue.toDict() for issue in validation.issues]
     report.byStatus = dict(validation.byStatus)
-
+    for message in readErrors or []:
+        report.structuralIssues.append(
+            {
+                "line": 0,
+                "caseId": "<bad-json>",
+                "code": "BAD_JSON_LINE",
+                "detail": message,
+            }
+        )
     for case in cases:
         if not isinstance(case, dict):
             continue
@@ -437,130 +442,3 @@ def precheckCases(cases: list[dict[str, Any]]) -> PrecheckReport:
             report.gaps.append(gap)
             report.byGapCode[gap.gapCode] = report.byGapCode.get(gap.gapCode, 0) + 1
     return report
-
-
-def approvedCaseIds(cases: list[dict[str, Any]]) -> list[str]:
-    """已批准题号（排序）；空集即「当前无业务批准」。"""
-    return sorted(
-        str(case.get("case_id"))
-        for case in cases
-        if isinstance(case, dict) and isBusinessApproved(case)
-    )
-
-
-def _canonicalJson(payload: Any) -> str:
-    return json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-
-
-def fileSha256(path: str | Path) -> str:
-    """文件 SHA-256（十六进制全量）。"""
-    digest = hashlib.sha256()
-    with Path(path).open("rb") as handle:
-        for chunk in iter(lambda: handle.read(65536), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
-def approvedSetSha256(cases: list[dict[str, Any]]) -> str:
-    """已批准题集合的 SHA-256（逐题内容哈希排序后汇总）。
-
-    - 空集合 ⇒ ``sha256("")``（**空集有确定的哈希**，不写 ``0``）；
-    - 真值变更 ⇒ 内容哈希变 ⇒ 集合哈希变 ⇒ **必须出新版本**。
-    """
-    lines: list[str] = []
-    for case in cases:
-        if not isinstance(case, dict) or not isBusinessApproved(case):
-            continue
-        caseHash = hashlib.sha256(_canonicalJson(case).encode("utf-8")).hexdigest()
-        lines.append(f"{case.get('case_id')}:{caseHash}")
-    return hashlib.sha256("\n".join(sorted(lines)).encode("utf-8")).hexdigest()
-
-
-def buildApprovedManifest(
-    cases: list[dict[str, Any]],
-    *,
-    roster: list[dict[str, Any]] | None = None,
-    sourceFiles: dict[str, str] | None = None,
-    generatedAt: str = "",
-) -> dict[str, Any]:
-    """带哈希的批准题快照（``approved-manifest.json`` 的内容）。
-
-    **当前业务批准数为 0 ⇒ 快照是空集**（如实登记，不代签）。
-    真值变更必须出新版本：本清单带 ``approvedSetSha256`` 与各源文件 SHA-256，
-    比对哈希即可判定「版本是否变过」。
-    """
-    approved = approvedCaseIds(cases)
-    approvedCases = [
-        case
-        for case in cases
-        if isinstance(case, dict) and isBusinessApproved(case)
-    ]
-    approvedVersions = sorted(
-        {f"{case.get('as_of')}|{case.get('snapshot')}" for case in approvedCases}
-    )
-    allVersions = sorted(
-        {
-            f"{case.get('as_of')}|{case.get('snapshot')}"
-            for case in cases
-            if isinstance(case, dict)
-        }
-    )
-    precheck = precheckCases(cases)
-    manifest: dict[str, Any] = {
-        "contract": "fusion-case-v1",
-        "kind": "approved-case-manifest",
-        "generatedAt": generatedAt,
-        "generator": "backend/scripts/eval/p1_09_review.py manifest",
-        "dataVersion": {
-            "approvedVersions": approvedVersions,
-            "allCandidateVersions": allVersions,
-            "note": "as_of + snapshot 决定期望值成立时点；真值变更必须出新版本。",
-        },
-        "gapSummary": {
-            "gapCount": len(precheck.gaps),
-            "byGapCode": dict(precheck.byGapCode),
-            "structuralIssueCount": len(precheck.structuralIssues),
-            "note": "缺件明细见 approval-gap.csv；candidate 一律不计批准。",
-        },
-        "approvedCount": len(approved),
-        "approvedCaseIds": approved,
-        "approvedCases": [
-            {
-                "case_id": case.get("case_id"),
-                "domain": case.get("domain"),
-                "expected_decision": case.get("expected_decision"),
-                "expected_aggregate": aggregateText(case.get("expected_rows") or []),
-                "evidence_refs": case.get("evidence_refs") or [],
-                "review_status": case.get("review_status"),
-                "reviewer_ref": case.get("reviewer_ref"),
-                "sha256": hashlib.sha256(
-                    _canonicalJson(case).encode("utf-8")
-                ).hexdigest(),
-            }
-            for case in approvedCases
-        ],
-        "approvedSetSha256": approvedSetSha256(cases),
-        "sourceFiles": dict(sourceFiles or {}),
-        "candidatesPending": sum(
-            1
-            for entry in (roster or [])
-            if isinstance(entry, dict) and str(entry.get("case_id") or "").startswith("CAND-")
-        ),
-        "note": (
-            "仅登记**已有业务签核**的题目；candidate 一律不计批准。"
-            "approvedCount=0 时本快照为空集（空集哈希 = sha256(空串)）。"
-        ),
-    }
-    manifest["manifestSha256Note"] = (
-        "哈希覆盖除 generatedAt 外的全部字段 ⇒ 同内容可复现；真值变更 ⇒ 哈希变 ⇒ 必须出新版本。"
-    )
-    manifest["manifestSha256"] = hashlib.sha256(
-        _canonicalJson(
-            {
-                key: value
-                for key, value in manifest.items()
-                if key not in ("generatedAt", "manifestSha256")
-            }
-        ).encode("utf-8")
-    ).hexdigest()
-    return manifest

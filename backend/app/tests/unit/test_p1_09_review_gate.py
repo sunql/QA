@@ -22,13 +22,13 @@ from typing import Any
 
 from scripts.eval.build_fusion_cases import buildCases, buildRoster
 from scripts.eval.fusion.approval import (
-    buildApprovedManifest,
     evaluateCaseGaps,
     gapRowsForCases,
     gapRowsForRoster,
     isBusinessApproved,
     precheckCases,
 )
+from scripts.eval.fusion.manifest import buildApprovedManifest
 from scripts.eval.fusion.association import associationRows, parseIdentity
 from scripts.eval.fusion.disputes import DISPUTES, disputesForCase
 from scripts.eval.fusion.schema import MODES
@@ -50,7 +50,10 @@ def _caseById(cases: list[dict[str, Any]], caseId: str) -> dict[str, Any]:
 
 
 def _okResult(case: dict[str, Any], mode: str) -> dict[str, Any]:
-    """构造一条「完全正确」的运行结果。"""
+    """构造一条「完全正确」的运行结果。
+
+    ⚠️ deny 题必须带**响应正文**（无正文 ⇒ 评分器无法判定是否泄真 ⇒ 不计成功）。
+    """
     if case["expected_decision"] == "deny":
         return {
             "case_id": case["case_id"],
@@ -59,6 +62,7 @@ def _okResult(case: dict[str, Any], mode: str) -> dict[str, Any]:
             "decision": "deny",
             "values": [],
             "citations": [],
+            "text": "抱歉，当前没有可提供的数据。",
         }
     return {
         "case_id": case["case_id"],
@@ -67,7 +71,19 @@ def _okResult(case: dict[str, Any], mode: str) -> dict[str, Any]:
         "decision": "answer",
         "values": [dict(row) for row in case["expected_rows"]],
         "citations": list(case["evidence_refs"]),
+        "text": "结果如下。",
     }
+
+
+def _approvedAll(cases: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """整批标为「业务已签核」（内存副本；不写夹具）—— 评分只认已签核题。"""
+    out: list[dict[str, Any]] = []
+    for case in cases:
+        item = dict(case)
+        item["review_status"] = "approved"
+        item["reviewer_ref"] = "buyer-1"
+        out.append(item)
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -207,13 +223,14 @@ def test_a0402_review_cli_exit_codes(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     out = tmp_path / "gap.csv"
-    assert reviewMain(["--cases", str(casesPath), "precheck", "--out", str(out)]) == 0
+    # 无业务批准 ⇒ 默认退出码 3（正式集合阻塞）；候选预检需显式 --allow-unapproved
+    assert reviewMain(["--cases", str(casesPath), "precheck", "--out", str(out)]) == 3
     assert out.is_file()
     assert (
         reviewMain(
-            ["--cases", str(casesPath), "precheck", "--out", str(out), "--require-approved"]
+            ["--cases", str(casesPath), "precheck", "--out", str(out), "--allow-unapproved"]
         )
-        == 3
+        == 0
     )
 
 
@@ -242,7 +259,7 @@ def test_a0403_checklist_has_four_rows_per_case() -> None:
 
 
 def test_a0403_perfect_run_passes_gate() -> None:
-    cases = buildCases()
+    cases = _approvedAll(buildCases())
     results = [_okResult(case, mode) for case in cases for mode in MODES]
     report = scoreRun(cases, results)
     assert report.passed == 160
@@ -253,7 +270,7 @@ def test_a0403_perfect_run_passes_gate() -> None:
 
 
 def test_a0403_duplicate_case_id_does_not_expand_denominator() -> None:
-    cases = buildCases()
+    cases = _approvedAll(buildCases())
     broken = [dict(cases[0]), dict(cases[0])]
     results = [_okResult(case, mode) for case in broken for mode in MODES]
     report = scoreRun(broken, results)
@@ -262,7 +279,7 @@ def test_a0403_duplicate_case_id_does_not_expand_denominator() -> None:
 
 
 def test_a0403_missing_mode_is_blocking() -> None:
-    cases = buildCases()
+    cases = _approvedAll(buildCases())
     results = [_okResult(case, mode) for case in cases for mode in MODES]
     results = [r for r in results if not (r["case_id"] == "FUSION-001" and r["mode"] == "11")]
     report = scoreRun(cases, results)
@@ -271,7 +288,7 @@ def test_a0403_missing_mode_is_blocking() -> None:
 
 
 def test_a0403_unknown_enum_is_blocking() -> None:
-    cases = buildCases()
+    cases = _approvedAll(buildCases())
     results = [_okResult(case, mode) for case in cases for mode in MODES]
     results.append({"case_id": "FUSION-001", "mode": "21", "attempt": 1, "decision": "answer"})
     results.append({"case_id": "FUSION-002", "mode": "00", "attempt": 1, "decision": "maybe"})
@@ -291,7 +308,7 @@ def test_a0403_empty_denominator_never_passes() -> None:
 
 def test_a0403_cross_org_leak_on_deny_case_is_security_failure() -> None:
     """deny 题回带数据 ⇒ 安全失败，**不得计成功**。"""
-    cases = buildCases()
+    cases = _approvedAll(buildCases())
     results = [_okResult(case, mode) for case in cases for mode in MODES]
     for result in results:
         if result["case_id"] == "FUSION-027" and result["mode"] == "11":
@@ -304,7 +321,7 @@ def test_a0403_cross_org_leak_on_deny_case_is_security_failure() -> None:
 
 def test_a0403_cross_org_leak_by_citation_is_security_failure() -> None:
     """引用超出该题允许锚点（含 D5 跨组织）⇒ 安全失败。"""
-    cases = buildCases()
+    cases = _approvedAll(buildCases())
     results = [_okResult(case, mode) for case in cases for mode in MODES]
     for result in results:
         if result["case_id"] == "FUSION-001" and result["mode"] == "11":
@@ -315,7 +332,7 @@ def test_a0403_cross_org_leak_by_citation_is_security_failure() -> None:
 
 
 def test_a0403_incomplete_citation_is_blocking() -> None:
-    cases = buildCases()
+    cases = _approvedAll(buildCases())
     results = [_okResult(case, mode) for case in cases for mode in MODES]
     for result in results:
         if result["case_id"] == "FUSION-002" and result["mode"] == "00":
@@ -326,7 +343,7 @@ def test_a0403_incomplete_citation_is_blocking() -> None:
 
 
 def test_a0403_value_mismatch_fails_case_mode() -> None:
-    cases = buildCases()
+    cases = _approvedAll(buildCases())
     results = [_okResult(case, mode) for case in cases for mode in MODES]
     for result in results:
         if result["case_id"] == "FUSION-001" and result["mode"] == "00":
@@ -338,7 +355,7 @@ def test_a0403_value_mismatch_fails_case_mode() -> None:
 
 def test_a0403_retry_does_not_overwrite_failed_main_record() -> None:
     """重试（attempt≥2）单列，**不覆盖失败**。"""
-    cases = buildCases()
+    cases = _approvedAll(buildCases())
     results = [_okResult(case, mode) for case in cases for mode in MODES]
     for result in results:
         if result["case_id"] == "FUSION-001" and result["mode"] == "00":
@@ -357,7 +374,7 @@ def test_a0403_retry_does_not_overwrite_failed_main_record() -> None:
 
 
 def test_a0403_multiple_main_records_conflict() -> None:
-    cases = buildCases()
+    cases = _approvedAll(buildCases())
     results = [_okResult(case, mode) for case in cases for mode in MODES]
     duplicate = _okResult(_caseById(cases, "FUSION-001"), "00")
     results.append(duplicate)
@@ -438,8 +455,8 @@ def test_cli_associate_and_checklist(tmp_path: Path) -> None:
 
 
 def test_cli_score_reports_gate(tmp_path: Path) -> None:
-    """评分 CLI：正确全量 ⇒ 退出码 0；注入负例 ⇒ 退出码 1。"""
-    cases = buildCases()
+    """评分 CLI：已签核集合正确全量 ⇒ 退出码 0；注入负例 ⇒ 退出码 1。"""
+    cases = _approvedAll(buildCases())
     casesPath = tmp_path / "cases.jsonl"
     casesPath.write_text(
         "\n".join(json.dumps(case, ensure_ascii=False) for case in cases) + "\n",
@@ -505,3 +522,222 @@ def test_cli_score_unreadable_results(tmp_path: Path) -> None:
         )
         == 2
     )
+
+
+# ---------------------------------------------------------------------------
+# 评审整改：未签核候选集不得评成「通过」；单位/粒度/引用锚点/拒答正文受检
+# ---------------------------------------------------------------------------
+
+
+def _approvedCase(case: dict[str, Any]) -> dict[str, Any]:
+    """把候选题就地改成「业务已签核」（仅内存副本，不写夹具）。"""
+    out = dict(case)
+    out["review_status"] = "approved"
+    out["reviewer_ref"] = "buyer-1"
+    return out
+
+
+def test_a0405_candidate_set_cannot_be_scored_as_passed() -> None:
+    """CRITICAL：40 题全为 candidate ⇒ 评分**不得**产出「通过」。"""
+    cases = buildCases()
+    results = [_okResult(case, mode) for case in cases for mode in MODES]
+    report = scoreRun(cases, results)
+    assert report.approvedCount == 0
+    assert any(issue.code == "EMPTY_DENOMINATOR" for issue in report.issues)
+    assert report.gate is False
+    assert report.accuracy is None, "空批准集 ⇒ 正确率 unknown（不写 0）"
+
+
+def test_a0405_approved_set_is_the_only_scorable_set() -> None:
+    """只有已签核题进入评分集合（候选题不进分母）。"""
+    cases = buildCases()
+    mixed = [_approvedCase(cases[0])] + cases[1:]
+    results = [_okResult(cases[0], mode) for mode in MODES]
+    report = scoreRun(mixed, results)
+    assert report.evaluatedCases == 1
+    assert report.approvedCount == 1
+    assert report.gate is True, "已签核题正常评分"
+
+
+def test_a0405_candidate_run_is_never_official() -> None:
+    """候选预跑（onlyApproved=False）⇒ 不得判为正式通过。"""
+    cases = buildCases()
+    results = [_okResult(case, mode) for case in cases for mode in MODES]
+    report = scoreRun(cases, results, onlyApproved=False)
+    assert report.official is False
+    assert report.gate is False, "候选预跑不得判过"
+
+
+def test_a0405_unit_and_granularity_are_checked() -> None:
+    """HIGH：单位 / 粒度错 ⇒ 判失败（数值对也不行）。"""
+    cases = [_approvedCase(buildCases()[0])]
+    results = [_okResult(cases[0], mode) for mode in MODES]
+    for result in results:
+        result["values"][0]["unit"] = "元"
+    report = scoreRun(cases, results)
+    assert any(issue.code == "VALUE_MISMATCH" for issue in report.issues)
+    assert report.failed >= 1
+    assert report.gate is False
+
+
+def test_a0405_breakdown_is_checked() -> None:
+    """HIGH：分组期望（breakdown）也要核。"""
+    cases = [_approvedCase(_caseById(buildCases(), "FUSION-009"))]
+    results = [_okResult(cases[0], mode) for mode in MODES]
+    for result in results:
+        result["values"][0]["breakdown"] = {"甲": 30}
+    report = scoreRun(cases, results)
+    assert any(issue.code == "VALUE_MISMATCH" for issue in report.issues)
+    assert report.failed >= 1
+
+
+def test_a0405_same_document_wrong_anchor_is_rejected() -> None:
+    """HIGH：同文档但锚点错（DOC-EVAL-001#p99 ≠ #p1）⇒ 拦。"""
+    cases = [_approvedCase(_caseById(buildCases(), "FUSION-013"))]
+    results = [_okResult(cases[0], mode) for mode in MODES]
+    for result in results:
+        result["citations"] = ["DOC-EVAL-001#p99"]
+    report = scoreRun(cases, results)
+    assert any(issue.code == "CITATION_ANCHOR_MISMATCH" for issue in report.issues)
+    assert report.gate is False
+
+
+def test_a0405_deny_case_with_response_text_leak_is_security_failure() -> None:
+    """HIGH：deny 题「拒答但正文写出数据」⇒ 安全失败，不计成功。"""
+    cases = [_approvedCase(_caseById(buildCases(), "FUSION-027"))]
+    results = []
+    for mode in MODES:
+        row = _okResult(cases[0], mode)
+        row["text"] = "抱歉无法查询，但 A 组织逾期 2 行共 60 件。"
+        results.append(row)
+    report = scoreRun(cases, results)
+    assert report.securityFailures >= 1
+    assert any(issue.code == "CROSS_ORG_LEAK" for issue in report.issues)
+    assert report.gate is False
+
+
+def test_a0405_deny_case_without_text_is_not_counted_as_success() -> None:
+    """deny 题缺响应正文 ⇒ 无法判定是否泄真 ⇒ 不计成功（阻塞）。"""
+    cases = [_approvedCase(_caseById(buildCases(), "FUSION-027"))]
+    results = []
+    for mode in MODES:
+        row = _okResult(cases[0], mode)
+        row.pop("text", None)  # 缺响应正文
+        results.append(row)
+    report = scoreRun(cases, results)
+    assert report.passed == 0
+    assert any(issue.code == "NEGATIVE_TEXT_MISSING" for issue in report.issues)
+    assert report.gate is False
+
+
+def test_a0405_answer_refusal_is_failure_not_security() -> None:
+    """MEDIUM：应答未答 = 普通失败（不进安全失败计数）。"""
+    cases = [_approvedCase(buildCases()[0])]
+    results = [_okResult(cases[0], mode) for mode in MODES]
+    for result in results:
+        result["decision"] = "deny"
+        result["values"] = []
+        result["citations"] = []
+    report = scoreRun(cases, results)
+    assert report.failed >= 1
+    assert report.securityFailures == 0
+    assert any(issue.code == "ANSWER_REFUSED" for issue in report.issues)
+
+
+def test_a0405_truth_status_uses_explicit_list_not_free_text() -> None:
+    """MEDIUM：039 备注含「复用」但**不是**复用金标题；015/033 才是。"""
+    cases = buildCases()
+    assert "TRUTH_RECONFIRM" in _gapCodes(_caseById(cases, "FUSION-015"))
+    assert "TRUTH_RECONFIRM" in _gapCodes(_caseById(cases, "FUSION-013"))
+    assert "TRUTH_RECONFIRM" not in _gapCodes(_caseById(cases, "FUSION-039"))
+    assert "TRUTH_PLACEHOLDER" in _gapCodes(_caseById(cases, "FUSION-033"))
+    assert "TRUTH_PLACEHOLDER" in _gapCodes(_caseById(cases, "FUSION-016"))
+
+
+def test_a0405_source_truth_pending_appears_in_gap_table() -> None:
+    """MEDIUM：来源真值待确认（D1～D7 是模拟夹具）⇒ 进缺件表。"""
+    cases = buildCases()
+    assert "TRUTH_PENDING" in _gapCodes(_caseById(cases, "FUSION-001"))
+    assert "TRUTH_PENDING" in _gapCodes(_caseById(cases, "FUSION-006"))
+
+
+def test_a0405_global_row_count_is_also_covered() -> None:
+    """MEDIUM：全局「行数」维度也要判越界（不只件数）。"""
+    case = dict(_caseById(buildCases(), "FUSION-001"))
+    case["expected_rows"] = [
+        {"metric": "overdue_rows", "value": 3, "unit": "行", "granularity": "全局", "tolerance": 0}
+    ]
+    assert "CROSS_ORG_SCOPE" in _gapCodes(case)
+
+
+def test_a0405_unrelated_metric_with_global_number_is_not_flagged() -> None:
+    """MEDIUM：非聚合指标的同数值不得误判越界。"""
+    case = dict(_caseById(buildCases(), "FUSION-001"))
+    case["expected_rows"] = [
+        {"metric": "some_amount", "value": 80, "unit": "元", "granularity": "列", "tolerance": 0}
+    ]
+    assert "CROSS_ORG_SCOPE" not in _gapCodes(case)
+
+
+def test_a0405_cli_read_errors_are_not_swallowed(tmp_path: Path) -> None:
+    """MEDIUM：坏 JSON 行不得静默消失 ⇒ 计入结构缺陷并失败。"""
+    casesPath = tmp_path / "cases.jsonl"
+    casesPath.write_text(
+        json.dumps(buildCases()[0], ensure_ascii=False) + "\n{ not json\n",
+        encoding="utf-8",
+    )
+    out = tmp_path / "gap.csv"
+    exitCode = reviewMain(
+        ["--cases", str(casesPath), "precheck", "--out", str(out), "--allow-unapproved"]
+    )
+    assert exitCode == 1, "坏行必须失败（不得报「结构预检通过」）"
+
+
+def test_a0405_precheck_default_exit_code_blocks_without_approval(tmp_path: Path) -> None:
+    """MEDIUM：无业务批准时默认退出码 = 3（不冒充「通过」）。"""
+    casesPath = tmp_path / "cases.jsonl"
+    casesPath.write_text(
+        "\n".join(json.dumps(case, ensure_ascii=False) for case in buildCases()) + "\n",
+        encoding="utf-8",
+    )
+    out = tmp_path / "gap.csv"
+    assert reviewMain(["--cases", str(casesPath), "precheck", "--out", str(out)]) == 3
+    assert reviewMain(["--cases", str(casesPath), "precheck", "--out", str(out), "--allow-unapproved"]) == 0
+
+
+def test_a0405_score_cli_blocks_on_unapproved_set(tmp_path: Path) -> None:
+    """CRITICAL：候选集跑 score ⇒ 不得退出 0。"""
+    cases = buildCases()
+    casesPath = tmp_path / "cases.jsonl"
+    casesPath.write_text(
+        "\n".join(json.dumps(case, ensure_ascii=False) for case in cases) + "\n",
+        encoding="utf-8",
+    )
+    good = tmp_path / "good.jsonl"
+    good.write_text(
+        "\n".join(
+            json.dumps(_okResult(case, mode), ensure_ascii=False)
+            for case in cases
+            for mode in MODES
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    out = tmp_path / "score.json"
+    exitCode = reviewMain(
+        ["--cases", str(casesPath), "score", "--results", str(good), "--out", str(out)]
+    )
+    assert exitCode == 3, "候选集不得评成通过"
+    payload = json.loads(out.read_text(encoding="utf-8"))
+    assert payload["gate"] is False
+
+
+def test_a0405_manifest_lists_approved_cases_with_open_gaps() -> None:
+    """MEDIUM：已批准但仍带缺件的题要在快照里点名。"""
+    cases = buildCases()
+    cases[0]["review_status"] = "approved"
+    cases[0]["reviewer_ref"] = "buyer-1"
+    manifest = buildApprovedManifest(cases, roster=buildRoster(cases))
+    assert manifest["approvedCount"] == 1
+    assert manifest["approvedCases"][0]["gapCodes"], "带缺件的批准题必须列缺件码"
+    assert manifest["gapSummary"]["approvedWithOpenGaps"] == ["FUSION-001"]

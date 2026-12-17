@@ -55,12 +55,14 @@
 | 子命令 | 作用 | 退出码 |
 |---|---|---|
 | `associate` | A04.01 逐题关联（含争议标注） | 0 / 2 |
-| `precheck` | A04.02 候选预检 + 缺件表 | 0（结构过）/ 1（结构缺陷）/ 2（不可读）/ **3**（`--require-approved` 且批准为空） |
+| `precheck` | A04.02 候选预检 + 缺件表 | **3**（业务批准为空 ⇒ 正式集合阻塞）/ 0（`--allow-unapproved` 候选预检）/ 1（结构缺陷）/ 2（不可读） |
 | `manifest` | A04.04 带哈希的批准题快照 | 0 / 2 |
 | `checklist` | A04.03 四模式可校验清单（160 行） | 0 / 2 |
-| `score` | A04.03 评分（负例拦截 + 门禁） | 0（门禁过）/ 1（不过）/ 2（不可读） |
+| `score` | A04.03 评分（**只评业务已签核题**） | 0（门禁过）/ 1（不过或安全失败）/ 2（不可读）/ **3**（无批准题 ⇒ 分母为空；候选集**永远评不成通过**） |
 
-运行结果文件契约（A05 → A04）：每行 `{"case_id","mode","attempt","decision","values","citations"}`。
+运行结果文件契约（A05 → A04）：每行
+`{"case_id","mode","attempt","decision","values","citations","text"}`。
+⚠️ `text`（响应正文）**必填**：deny 题无正文 ⇒ 无法判定是否泄真 ⇒ 不计成功（`NEGATIVE_TEXT_MISSING`）。
 
 ## 5. 实现要点
 
@@ -69,10 +71,13 @@
 | `backend/scripts/eval/fusion/disputes.py` | 12 项口径争议**登记册**（SSOT）+ 域→争议映射；只登记不裁定 |
 | `backend/scripts/eval/fusion/sources.py` | 证据引用**来源登记册**：前缀 → 产物 + 锚点可核性 + 真值待确认 |
 | `backend/scripts/eval/fusion/association.py` | `identity_ref` 解析、聚合串拼装、锚点拆分、争议标注 |
-| `backend/scripts/eval/fusion/approval.py` | `isBusinessApproved()`（**只读**判定）、缺件求值、缺件表、批准快照与哈希 |
-| `backend/scripts/eval/fusion/scoring.py` | 四模式清单、先校验后评分、六类负例拦截、安全失败单列 |
+| `backend/scripts/eval/fusion/approval.py` | `isBusinessApproved()`（**只读**判定）、缺件求值（拆 5 个纯函数）、缺件表 |
+| `backend/scripts/eval/fusion/manifest.py` | 带哈希的批准题快照（空集哈希 / 清单哈希 / 逐题内容哈希 / 带缺件的批准题点名） |
+| `backend/scripts/eval/fusion/scope.py` | 跨组织可见范围判定（**按 metric 绑定**，含全局行数维度） |
+| `backend/scripts/eval/fusion/truth_status.py` | 真值状态显式名单（审批册 §6.5 / §5 Q9），不用自由文本 |
+| `backend/scripts/eval/fusion/scoring.py` | 四模式清单、先校验后评分、**只评已签核题**、六类负例拦截、安全失败单列 |
 | `backend/scripts/eval/p1_09_review.py` | CLI 入口（5 个子命令 + 退出码语义） |
-| `backend/app/tests/unit/test_p1_09_review_gate.py` | 33 条单测（A04.01–A04.04 + CLI） |
+| `backend/app/tests/unit/test_p1_09_review_gate.py` | 50 条单测（A04.01–A04.04 + CLI + 评审整改 17 条） |
 
 关键算法：
 
@@ -86,7 +91,7 @@
 
 ## 6. 测试
 
-- 新增：`backend/app/tests/unit/test_p1_09_review_gate.py`（**33 条**）；复用：`backend/app/tests/unit/test_p1_09_cases.py`（P1-09 基线 21 条）。
+- 新增：`backend/app/tests/unit/test_p1_09_review_gate.py`（**50 条**）；复用：`backend/app/tests/unit/test_p1_09_cases.py`（P1-09 基线 21 条）。
 - 命令（串行锁）：
 
 ```bash
@@ -94,16 +99,18 @@ cd backend && python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no
   app/tests/unit/test_p1_09_review_gate.py app/tests/unit/test_p1_09_cases.py
 ```
 
-- 结果：**54 passed，退出码 0**（29.22s）。
-- 覆盖率（`--cov=scripts.eval.fusion --cov=scripts.eval.p1_09_review`）：**92.84%**（门槛 80% 达成；CLI 96% / approval 93% / scoring 90% / association 96% / disputes 87% / sources 100%）。
-- 关键场景：重复题号不扩分母、缺模式、未知枚举、空分母（`accuracy=None`）、deny 回带数据与越权引用（安全失败）、
-  缺引用、重试不覆盖失败、双主记录冲突、预检**零写回**（题库深比较）、真值变更 ⇒ 哈希变、空集哈希确定。
+- 结果：**71 passed，退出码 0**（41.37s；本包 50 条 + P1-09 基线 21 条）。
+- 覆盖率（`--cov=scripts.eval.fusion --cov=scripts.eval.p1_09_review`）：**93.50%**（门槛 80% 达成；CLI 94% / approval 93% / scoring 92% / association 96% / disputes 87% / manifest 100% / scope 94% / sources 100% / truth_status 100%）。
+- 关键场景：重复题号不扩分母、缺模式、未知枚举、空分母（`accuracy=None`）、deny 回带数据/越权引用/**正文泄真**（安全失败）、
+  缺引用、同文档错锚点、单位/粒度/breakdown 不符、应答未答（普通失败）、deny 缺正文（不计成功）、
+  **候选集不得评成通过**、重试不覆盖失败、双主记录冲突、预检**零写回**（题库深比较）、
+  真值变更 ⇒ 哈希变、空集哈希确定、坏 JSON 行不得静默丢行。
 - `git diff --check` ⇒ 退出码 0。
 
 ## 7. 安全审查
 
 - 触发 security-reviewer：**否**（无认证、无密钥、无 SQL、无外部 API、无文件写入业务数据；全部为离线只读脚本 + 只写 `Harness/changes/` 下的交付物）。
-- 自查结果：**CRITICAL 0 / HIGH 0 / MEDIUM 0 / LOW 0**。要点：
+- 自查结果：**CRITICAL 0 / HIGH 0 / MEDIUM 0 / LOW 0**（另经 code-reviewer 独立审查，1 CRITICAL / 3 HIGH / 8 MEDIUM / 7 LOW 已全部整改，见 `verification.md` §7.1）。要点：
   - **不代签**：唯一可能造成「越权批准」的写回路径**不存在**（单测以题库深比较证明）；
   - **不外发**：脚本不触网络、不发邮件、不落业务库；
   - **不越隔离边界**：只用 `qa_metadata_test_v13a04`；未触 Neo4j 7687 / Milvus `default` 库 / 生产镜像；
@@ -139,7 +146,7 @@ cd backend && python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no
 | `verification.md` | 实测命令 / 退出码 / 覆盖 / 负例结果 / 未执行项 | — |
 | `rollback.md` | 回退演练（V0→V1→V2 实测） | — |
 | `summary.md` | 本文件 | — |
-| **`approval-gap.csv`** | **缺件表（→ A05）** | 382 行 |
+| **`approval-gap.csv`** | **缺件表（→ A05）** | 433 行（首批缺件 173 + 候选 260） |
 | **`approved-manifest.json`** | **带哈希的批准题快照（→ A05）** | 空集（`approvedCount=0`） |
 | **`scoring-checks.md`** | **评分器校验清单（→ A05）** | — |
 | `case-association.csv` | 逐题关联 + 争议标注 | 40 行 |
@@ -150,7 +157,7 @@ cd backend && python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no
 | 判定项 | 结论 | 依据 |
 |---|---|---|
 | **能否交接** | ✅ **能** | 三个专项交付物 + 附两份已生成，含字段说明与 A05 复跑命令；代码在 `feat/v13-a04-p1-09`（未 push） |
-| **能否验收** | ✅ **能（限于 A04.01–A04.04 的工具与闸门部分）** | 54 passed / exit 0、覆盖率 93%、六类负例全拦、验收矩阵逐项绑定自动化节点 |
+| **能否验收** | ✅ **能（限于 A04.01–A04.04 的工具与闸门部分）** | 71 passed / exit 0、覆盖率 93.5%、六类负例全拦、候选集不得评成通过、验收矩阵逐项绑定自动化节点 |
 | **是否可启用** | ❌ **不能**（题库**不可启用**，闸门工具可被 A05 引用） | **业务已批准题数 = 0**；12 项口径争议未裁定；6 题锚点不可核；3 题期望值超出身份可见范围 ⇒ **不得产出正式 G2 结论，不得切任何流量** |
 
 ## 剩余阻塞（**均需外部动作**）
@@ -159,4 +166,5 @@ cd backend && python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no
 2. **12 项口径裁定**：见 `scoring-checks.md` §3（Q1～Q12）；
 3. **条款题真值**：016～020 占位值须给真值或驳回；015～020 的 `DOC-EVAL-002#clause-N` 锚点须给条款号/页码真值（**不虚构**）；
 4. **260 候选题**：补真值后分配正式 `FUSION-xxx` 题号（**不提前扩到 500 题**）；
+4b. **来源真值确认**：D1～D7 夹具、`PERM-*` 制度口径、`DOC-EVAL-001` 金标仍有效（`TRUTH_PENDING` 51 条 / 37 题）；
 5. **A05 联测**：160 条计划的真实运行与 G2 结论由 A05 独占产出。

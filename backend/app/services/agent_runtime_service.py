@@ -41,6 +41,7 @@ from app.services.execution_context import (
     raiseIfCancelled,
     readPermissionVersionSafe,
     resetExecutionContext,
+    updateExecutionContext,
 )
 from app.services.execution_recorder import currentOrNewExecution
 from app.domain.enums import AgentPermission, AgentStatus
@@ -96,6 +97,36 @@ _READABLE = (
 # 只有这两条终止路径的回答会真正展示给用户；error / cost_cap 会降级 L2/L3，
 # 轨迹卡没有可挂载的消息（2026-10-31 执行轨迹卡决策 4）。
 _TRACEABLE_TERMINATIONS = frozenset({"answered", "max_iterations"})
+
+
+def _recordToolInvocationEvidence(tool: AgentTool, execution: Any) -> None:
+    """把本次工具调用记录进当前执行上下文的证据收集器（D08 · FIX-04）。
+
+    载荷只含「哪个工具、哪个版本、哪把执行号」——不含参数与结果原文
+    （与 l4_trace 同口径）。证据是**纯观测**：任何异常只留 warning。
+    """
+    try:
+        context = currentExecutionContext()
+        if context is None:
+            return
+        collector = context.evidenceCollector.record(
+            "tool_invocation",
+            {
+                "toolName": tool.name,
+                "toolVersion": getattr(tool, "version", None),
+                "executionId": (
+                    str(execution.executionId)
+                    if getattr(execution, "executionId", None) is not None
+                    else None
+                ),
+            },
+        )
+        updateExecutionContext(evidenceCollector=collector)
+    except Exception:
+        logger.warning(
+            "agent_runtime.tool_invocation_evidence_failed (tool=%s)", tool.name,
+            exc_info=True,
+        )
 
 
 class AgentRuntimeService:
@@ -219,6 +250,10 @@ class AgentRuntimeService:
         # 必须在工具执行**之前**取号：工具里的 execute_read_only 会把证据挂到
         # 当前执行号上 ⇒ 晚取号 ⇒ 证据挂不上。
         execution = currentOrNewExecution()
+        # D08（V1.4 FIX-04）：工具调用证据挂 **A02 同一执行号**，并记录执行时
+        # 核验过的工具版本（V9「当前状态证据」的可观测面）。纯观测：失败只留
+        # warning，不打断执行。
+        _recordToolInvocationEvidence(tool, execution)
         raiseIfCancelled()
         result = await tool.handler(session, args, ctx)
         return AgentRunRead(
@@ -235,17 +270,22 @@ class AgentRuntimeService:
             llm_model_name=result.llm_model_name,
             executed_at=datetime.now(UTC),
             execution_id=str(execution.executionId),
+            tool_version=getattr(tool, "version", None),
         )
 
     async def _resolveTool(self, session: AsyncSession, name: str) -> AgentTool:
-        """按名解析 AgentTool；cache miss 时 reload_one（DB-backed registry）。
+        """按名解析 AgentTool；**每次执行前核验当前态**（D08 · V9）。
+
+        缓存命中也必须带当前状态证据：admin 停用/改配置走正式写路径，本进程
+        的 registry 缓存可能仍持有旧装配（写后失效只覆盖本进程；跨副本的
+        invalidate 根本收不到）⇒ 与编排 executor（``_resolveTool`` 同名方法）
+        同口径：先 ``reload_one`` 从 DB 读当前行——enabled=false / 行不存在
+        ⇒ 从缓存移除 ⇒ 409。代价是每次工具执行一次主键 SELECT（可接受）。
 
         tool 不存在或被禁用 → ConflictError(409 tool_unbound_or_disabled)。
         """
+        await self._registry.reload_one(session, name)
         tool = self._registry.get(name)
-        if tool is None:
-            await self._registry.reload_one(session, name)
-            tool = self._registry.get(name)
         if tool is None:
             raise ConflictError(
                 MSG_AGENT_NOT_RUNNABLE.format(

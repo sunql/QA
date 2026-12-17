@@ -351,4 +351,6 @@ class AgentToolAssembly:
             input_schema=config_row.input_schema or {},
             arg_extractor=ARG_EXTRACTORS[ext_kind],
             handler=handlers[ref],
+            # D08（V1.4 FIX-04）：版本快照 —— 执行证据「tool_invocation」引用。
+            version=getattr(config_row, "version", None),
         )

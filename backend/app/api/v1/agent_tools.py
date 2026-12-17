@@ -21,9 +21,19 @@ from app.domain.schemas import (
     AgentToolConfigRead,
     AgentToolConfigUpdate,
 )
+from app.services.agent_tool_config_registry import agent_tool_config_registry
 from app.services.agent_tool_config_service import AgentToolConfigService
 
 router = APIRouter(prefix="/api/v1/agent-tools", tags=["agent-tools"])
+
+
+def _invalidateAfterCommit(name: str) -> None:
+    """提交成功后精确失效（D08 · V5）：registry 缓存与 DB 当前态同步。
+
+    必须在 ``commit()`` **成功之后**调用——回滚的写不得发布（D08.02）。
+    未 warmUp 时 invalidate 是 no-op（warmUp 本来就会读到最新行）。
+    """
+    agent_tool_config_registry.invalidate(name)
 
 
 def _svc() -> AgentToolConfigService:
@@ -63,6 +73,7 @@ async def createAgentTool(
     """创建 AgentToolConfig（admin only）；name 冲突 → 409。"""
     row = await _svc().createTool(session, payload, _admin)
     await session.commit()
+    _invalidateAfterCommit(row.name)
     return AgentToolConfigRead.model_validate(row)
 
 
@@ -76,6 +87,7 @@ async def updateAgentTool(
     """更新 AgentToolConfig（admin only, optimistic lock）；version 不匹配 → 409。"""
     row = await _svc().updateTool(session, name, payload, _admin)
     await session.commit()
+    _invalidateAfterCommit(row.name)
     return AgentToolConfigRead.model_validate(row)
 
 
@@ -88,6 +100,7 @@ async def deleteAgentTool(
     """删除 AgentToolConfig（admin only）；被 AgentDefinition.tool_name 引用 → 409。"""
     await _svc().deleteTool(session, name, _admin)
     await session.commit()
+    _invalidateAfterCommit(name)
 
 
 @router.post("/{name}/toggle", response_model=AgentToolConfigRead)
@@ -100,4 +113,5 @@ async def toggleAgentTool(
     """翻转 enabled（admin only）。"""
     row = await _svc().toggleEnabled(session, name, enabled, _admin)
     await session.commit()
+    _invalidateAfterCommit(row.name)
     return AgentToolConfigRead.model_validate(row)

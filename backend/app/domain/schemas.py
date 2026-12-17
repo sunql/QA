@@ -3801,6 +3801,9 @@ class AgentRunRead(CamelModel):
     # （多步的执行号 = 编排 run id）。直调自己建一把号，并让工具执行产生的
     # 证据行挂同一把号（同一执行上下文取号，不重复创建）。
     execution_id: str | None = None
+    # D08（V1.4 FIX-04）：执行时核验过的 agent_tool_config.version 快照 ——
+    # 与执行上下文里的 tool_invocation 证据同源（V9「当前状态证据」的可观测面）。
+    tool_version: int | None = None
     tokens_used: int = 0
     prompt_tokens: int = 0
     completion_tokens: int = 0

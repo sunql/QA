@@ -1,0 +1,20 @@
+     session_id      | classification |  status  | previous_user_id | assigned_user_id 
+---------------------+----------------+----------+------------------+------------------
+ drill-conflict      | conflict       | skipped  |                  | 
+ drill-conflict      | conflict       | skipped  |                  | 
+ drill-org           | organization   | skipped  |                  | 
+ drill-org           | organization   | skipped  |                  | 
+ drill-personal      | personal       | reverted | d06-alice        | 
+ drill-personal      | personal       | applied  |                  | d06-alice
+ drill-personal      | personal       | skipped  | d06-alice        | d06-alice
+ drill-personal-edit | personal       | conflict | d06-alice        | 
+ drill-personal-edit | personal       | applied  |                  | d06-alice
+ drill-personal-edit | personal       | skipped  | d06-alice        | d06-alice
+ drill-public        | public         | skipped  | public-example   | 
+ drill-public        | public         | skipped  | public-example   | 
+ drill-unknown       | unknown        | skipped  |                  | 
+ drill-unknown       | unknown        | skipped  |                  | 
+ drill-usage-only    | unknown        | skipped  |                  | 
+ drill-usage-only    | unknown        | skipped  |                  | 
+(16 rows)
+

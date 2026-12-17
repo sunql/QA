@@ -1,0 +1,25 @@
+run_id,item,scope,command,exit_code,result,evidence_path,sha,notes
+R-01,B03.01 隔离库迁移到实际 head,DB,"cd backend && DATABASE_URL=$TEST_DATABASE_URL .venv/bin/python -m alembic upgrade head",0,alembic head = 0216,evidence/restore-run.log,fd6a8858,qa_metadata_test_v13b03；唯一头 0216
+R-02,B03.01 核心集合实收节点,测试节点,"cd backend && .venv/bin/python -m pytest --collect-only -q <51 core suites>",0,586 tests collected,evidence/core-check-run-49828383342.txt,fd6a8858,coreIntegrationTests 全部存在；每个套件至少 1 个节点
+R-03,B03.01 基线重生成,基线,"python3 tools/gen_baseline.py . baseline.csv /tmp/core_collect2.txt",0,631 unit / 469 integration / 51 core-suite / 586 core-node,baseline.csv,fd6a8858,unit 分片 142/168/158/163；integration 118/117/117/117
+R-04,B03.01 真实 CI run 核心检查,CI,"python3 .github/scripts/check_core_test_set.py --repo sunql/QA --run 49828383342",0,结果 OK（9 作业全 success；51 核心套件齐全）,evidence/core-check-run-49828383342.txt,8234970b,被裁决 run = 49828383342（main push @ 8234970b）
+R-05,B03.01 独立门禁（merge-gate）取证,CI,"gh api repos/sunql/QA/check-runs/153614372484",0,conclusion=failure；净新增 0 / 净丢失 1,evidence/merge-gate-checkrun-153614372484.json,8234970b,与 CI 总结并存记录；本包不代签
+R-06,B03.02 超时止于单用例（新守卫）,单测,"python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest app/tests/unit/test_pytest_timeout_behaviour.py -q -p no:randomly",0,3 passed,evidence/pytest-b03-suite.log,fd6a8858,子进程 pytest：挂死用例判失败 + 后续用例继续执行
+R-07,B03.02 守望脚本守卫（新）,单测,"python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest app/tests/unit/test_three_round_regression_script.py -q -p no:randomly",0,4 passed,evidence/pytest-b03-suite.log,fd6a8858,空状态重试 / attempt 递增 / 一次调用三轮
+R-08,B03.02 RED 复现（脚本原版）,单测,"git show HEAD:scripts/three_round_regression.sh > 脚本；pytest test_three_round_regression_script.py",1,2 failed（缺“已触发 attempt 3”；attempt 只到 2）,evidence/pytest-b03-suite.log,993e7718,RED 证据：原脚本凑不出三轮
+R-09,B03.02 RED 复现（断言原版）,集成,"pytest app/tests/integration/test_ontology_api.py::testSyncMissingEmbeddings",1,assert 7 == 6（{1;2;3;4;5;6;7}）,evidence/pytest-b03-suite.log,993e7718,根因：建类后台向量同步未排空 + 裸 ontology_id 断言
+R-10,B03.02 RED 复现（同号场景裸 id 断言）,集成,"把新场景断言改回裸 id 断言后重跑",1,assert 6 not in {1;2;3;4;5;6;…},evidence/pytest-b03-suite.log,fd6a8858,证明「类 6 不重写」必须按 (type;ontology_id) 复合键断言
+R-11,B03.02 目标文件全量回归,集成,"pytest app/tests/integration/test_ontology_api.py -q -p no:randomly",0,56 passed,evidence/pytest-b03-suite.log,fd6a8858,含新增同号场景
+R-12,B03.02 CI 闸门相关单测,单测,"pytest test_ci_check_core_test_set_absolute.py test_ci_merge_gate_workflow.py test_ci_failure_set.py",0,122 passed / 19 skipped,evidence/pytest-b03-suite.log,fd6a8858,skipped = bash≥4.4 行为部分（macOS bash 3.2）
+R-13,B03.01/02 汇总回归,单测+集成,"pytest test_pytest_timeout_behaviour.py test_three_round_regression_script.py test_ontology_api.py test_ci_*.py（3 个）",0,159 passed / 14 warnings,evidence/pytest-b03-suite.log,fd6a8858,本包最终回归
+R-14,B03.03 夹具播种,DB,"backend/.venv/bin/python Harness/changes/2026-12-16-v13-b03-p0-06/tools/seed_restore_fixture.py",0,12 张表 + 2 个 Milvus chunk,evidence/seed-restore-fixture.log,0a313431,幂等；只允许 qa_metadata_test* 回环库
+R-15,B03.03 备份恢复对账,DB,"bash scripts/verify_backup_restore.sh $TEST_DATABASE_URL qa_metadata_test_v13b03_restore restore-check.csv",0,57/57 PASS,restore-check.csv,0a313431,迁移头 + 40 表计数 + 12 校验和 + 发布指针 + 归属 + 证据 + 向量可检索性
+R-16,B03.03 负例 NC-1（会话归属被篡改）,负例,"QAPW=… bash tools/restore_negative_controls.sh（NC-1）",1,判红并检出（O-01 / H-session_ownership）,evidence/negative-NC-1.csv,0a313431,退出码 1 ⇒ 对账不是恒绿
+R-17,B03.03 负例 NC-2（证据被删除）,负例,"tools/restore_negative_controls.sh（NC-2）",1,判红并检出（C-evidence / H-evidence / E-01）,evidence/negative-NC-2.csv,0a313431,
+R-18,B03.03 负例 NC-3（发布指针被清空）,负例,"tools/restore_negative_controls.sh（NC-3）",1,判红并检出（P-01 / H-document_catalog）,evidence/negative-NC-3.csv,0a313431,
+R-19,B03.03 负例 NC-4（Milvus 向量被删）,负例,"tools/restore_negative_controls.sh（NC-4）",1,判红并检出（V-02）,evidence/negative-NC-4.csv,0a313431,负例后自动重建恢复库并重新播种向量
+R-20,B03.03 既有漂移记录,DB,"cd backend && DATABASE_URL=$TEST_DATABASE_URL .venv/bin/python -m alembic check",255,12 项既有 ORM↔DDL 漂移（2 remove_table / 4 remove_fk / 2 remove_constraint / 2 add_index / 14 modify_nullable / 2 modify_comment）,evidence/alembic-check-drift.log,0a313431,本包零模型零迁移 ⇒ 漂移为既有；按任务书只记录不修
+R-21,B03.03 代码回退演练,回退,"git revert --no-commit fd6a8858 0a313431；git reset --hard HEAD",0,干净应用（5 文件 / 754 行）；撤销后工作区仅剩未跟踪归档目录,rollback.md,0a313431,演练已实做并已撤销
+R-22,B03.04 同候选 SHA 连续三轮,CI,见 verification.md §5.1（scripts/three_round_regression.sh <RUN_ID> <OUT_DIR>）,PENDING,待跑（等 D04/D06/A03 全部合入后的冻结候选 SHA）,runs.csv,PENDING,提前跑作废；判定口径见 verification.md §5.1
+R-23,B03.05 独立检查与裁决,CI,见 verification.md §5.2（check_core_test_set.py + check-runs 原始日志留存）,PENDING,待跑（依赖 R-22）,runs.csv,PENDING,不得移植旧版裁决；变更 SHA 须重新冻结
+R-24,Milvus 完整备份→恢复演练,运维,"scripts/backup_milvus.sh（完整备份 + 恢复）",PENDING,未执行（本包只验了“恢复库指针仍指向活向量”；向量侧完整备份恢复超出本轮）,runs.csv,PENDING,复跑命令见 scripts/backup_milvus.sh；未完成项已登记

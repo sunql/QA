@@ -1,0 +1,44 @@
+........................................................................ [ 45%]
+........................................................................ [ 90%]
+...............                                                          [100%]
+=============================== warnings summary ===============================
+app/tests/integration/test_ontology_api.py::testSyncMissingEmbeddings
+app/tests/integration/test_ontology_api.py::testSyncMissingEmbeddingsWithClassAndPropertySameId
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-b03/backend/app/infrastructure/milvus_client.py:187: PyMilvusDeprecationWarning: `connections.has_connection` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    if connections.has_connection(_connAlias()) and _connectedDbName == desiredDb:
+
+app/tests/integration/test_ontology_api.py::testSyncMissingEmbeddings
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-b03/backend/app/infrastructure/milvus_client.py:194: PyMilvusDeprecationWarning: `connections.has_connection` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    elif connections.has_connection(_connAlias()):
+
+app/tests/integration/test_ontology_api.py::testSyncMissingEmbeddings
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-b03/backend/app/infrastructure/milvus_client.py:201: PyMilvusDeprecationWarning: `connections.connect` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    connections.connect(alias=_connAlias(), host=host, port=port, db_name=desiredDb)
+
+app/tests/integration/test_ontology_api.py::testSyncMissingEmbeddings
+app/tests/integration/test_ontology_api.py::testSyncMissingEmbeddingsWithClassAndPropertySameId
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-b03/backend/app/infrastructure/milvus_client.py:232: PyMilvusDeprecationWarning: `utility.has_collection` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    if utility.has_collection(name, using=_connAlias()):
+
+app/tests/integration/test_ontology_api.py::testSyncMissingEmbeddings
+app/tests/integration/test_ontology_api.py::testSyncMissingEmbeddingsWithClassAndPropertySameId
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-b03/backend/app/infrastructure/milvus_client.py:233: PyMilvusDeprecationWarning: `Collection` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    collection = Collection(name, using=_connAlias())
+
+app/tests/integration/test_ontology_api.py::testSyncMissingEmbeddings
+app/tests/integration/test_ontology_api.py::testSyncMissingEmbeddingsWithClassAndPropertySameId
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-b03/backend/app/infrastructure/milvus_client.py:207: PyMilvusDeprecationWarning: `Collection.indexes` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    return any(getattr(idx, "field_name", "") == "embedding" for idx in collection.indexes)
+
+app/tests/integration/test_ontology_api.py::testSyncMissingEmbeddings
+app/tests/integration/test_ontology_api.py::testSyncMissingEmbeddingsWithClassAndPropertySameId
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-b03/backend/app/infrastructure/milvus_client.py:240: PyMilvusDeprecationWarning: `Collection.load` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    collection.load()
+
+app/tests/integration/test_ontology_api.py::testSyncMissingEmbeddings
+app/tests/integration/test_ontology_api.py::testSyncMissingEmbeddingsWithClassAndPropertySameId
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v13-b03/backend/app/infrastructure/milvus_client.py:189: PyMilvusDeprecationWarning: `utility.list_collections` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    utility.list_collections(using=_connAlias())
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+159 passed, 14 warnings in 102.09s (0:01:42)

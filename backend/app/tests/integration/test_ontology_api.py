@@ -1505,6 +1505,20 @@ async def testSyncClassEmbeddingNotFound(client: AsyncClient) -> None:
 async def testSyncMissingEmbeddings(
     client: AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """场景一：**只有类**缺向量时的对账口径（B03 · P0-06）。
+
+    口径来自 `ontology_service.syncMissingClassEmbeddings`：
+      - `missingCount` = **类**缺口数（ontology_service.py:2286）
+      - `syncedCount`  = 类 + 属性 + 指标 **三者之和**（:2287）
+      - `failedCount`  = **类**失败数（:2288）
+    ⇒ `missingCount` 与 `syncedCount` **口径不同**（一个只算类、一个跨类型），
+    断言时不能拿同一个基线去比这两个字段。
+
+    ⚠️ 建类会触发 fire-and-forget 的后台向量同步（见 `_drainVectorSyncTasks`
+    的 docstring）⇒ 必须**先排空再清空记录缓冲**，否则建类那一轮的写入会落在
+    `clear()` 之后 ⇒ 断言集里混进「A 已有向量却被重写」的假行（2026-12-17 实测：
+    `assert 7 == 6`）。
+    """
     texts: list[str] = []
     inserted: list[dict] = []
     _patchEmbeddingGen(monkeypatch, texts)
@@ -1539,15 +1553,123 @@ async def testSyncMissingEmbeddings(
     expectedMissing = len(listing.json()) - 1
     assert expectedMissing >= 2  # 至少 A 之外的 b + 基线类
 
+    # 建类的后台向量同步必须先排空（否则其写入落在 clear 之后 ⇒ 污染断言集）。
+    await _drainVectorSyncTasks()
     inserted.clear()
     resp = await client.post("/api/v1/ontology/embeddings/sync-missing")
     assert resp.status_code == 200
     data = resp.json()
     assert data["missingCount"] == expectedMissing
-    assert data["syncedCount"] == expectedMissing
+    # `syncedCount` 跨三类 ⇒ 与「类缺口数」不是同一个口径；本场景无属性/指标缺口
+    # ⇒ 两者恰好相等，但断言写成**按类型求和**的形式（口径变了也不会假绿）。
+    assert data["syncedPropertyCount"] == 0
+    assert data["syncedMetricCount"] == 0
+    # 类同步数 = `syncedCount` 扣掉属性/指标两类的同步数。
+    assert data["syncedCount"] - data["syncedPropertyCount"] - data[
+        "syncedMetricCount"
+    ] == expectedMissing
     assert data["failedCount"] == 0
-    insertedIds = {row["ontology_id"] for row in inserted}
-    assert len(insertedIds) == expectedMissing
+    assert data["failedPropertyCount"] == 0
+    assert data["failedMetricCount"] == 0
+    # 身份必须是 **(type, ontology_id)** 复合键：ontology_id 跨类型不唯一
+    # （`ontology_class.id` 与 `ontology_property.id` 是两张表各自的序列）。
+    insertedKeys = {(row["type"], row["ontology_id"]) for row in inserted}
+    classRows = [row for row in inserted if row["type"] == "class"]
+    assert len(classRows) == expectedMissing
+    assert len(insertedKeys) == len(inserted)
     # B 缺向量 ⇒ 必须补；A 已有向量 ⇒ 不得重写
-    assert idB in insertedIds
-    assert idA not in insertedIds
+    assert ("class", idB) in insertedKeys
+    assert ("class", idA) not in insertedKeys
+
+
+async def testSyncMissingEmbeddingsWithClassAndPropertySameId(
+    client: AsyncClient,
+    dbSession: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """场景二：**类与属性同号**时的对账口径（B03 · P0-06）。
+
+    为什么要有这个场景：`ontology_class.id` 与 `ontology_property.id` 是**两张表
+    各自的 autoincrement 序列** ⇒ 数值上**可以重叠**（类 id=6 与属性 id=6 同时
+    存在）。Milvus 侧靠行内 `type` 字段区分（`ontology_service.py:2087/2137`，
+    锁内重判用 `(type, ontology_id)` 复合键 :2225-2227）⇒
+    **「类 6 已有向量」不等于「属性 6 已有向量」**。
+
+    ⇒ 用裸 `ontology_id` 做断言会把两类实体混为一谈（本场景里属性 6 必须被补写，
+    而「类 6 不得重写」同时成立 ⇒ 裸 id 断言必然误判）。
+
+    本用例**显式**造出同号：属性行 id 强制等于类 A 的 id。
+    """
+    from app.domain.models import OntologyProperty
+
+    texts: list[str] = []
+    inserted: list[dict] = []
+    _patchEmbeddingGen(monkeypatch, texts)
+    _recordMilvus(monkeypatch, inserted)
+
+    classA = await client.post(
+        "/api/v1/ontology/classes",
+        json={"className": "SameIdClassA", "sourceTable": "t_same_a"},
+    )
+    classB = await client.post(
+        "/api/v1/ontology/classes",
+        json={"className": "SameIdClassB", "sourceTable": "t_same_b"},
+    )
+    idA, idB = classA.json()["id"], classB.json()["id"]
+
+    # 造同号：属性 id 强制等于类 A 的 id（挂在存活的类 B 下）。
+    dbSession.add(
+        OntologyProperty(
+            id=idA,
+            class_id=idB,
+            property_name="同号属性",
+            data_type="STRING",
+        )
+    )
+    await dbSession.commit()
+
+    import app.services.ontology_service as ontology_module
+
+    # Milvus 现状：只有 **类 idA** 有向量；同号的**属性 idA** 没有向量。
+    monkeypatch.setattr(
+        ontology_module.milvus,
+        "listEmbeddingsAcross3Collections",
+        lambda: [{"ontology_id": idA, "type": "class", "id": 1}],
+    )
+
+    listing = await client.get("/api/v1/ontology/classes")
+    assert listing.status_code == 200
+    expectedMissingClasses = len(listing.json()) - 1
+
+    await _drainVectorSyncTasks()
+    inserted.clear()
+    resp = await client.post("/api/v1/ontology/embeddings/sync-missing")
+    assert resp.status_code == 200
+    data = resp.json()
+
+    # 类缺口口径不变（只算类）。
+    assert data["missingCount"] == expectedMissingClasses
+    # 属性缺口 = 1（同号属性没有向量）⇒ 与类缺口**分别统计**。
+    assert data["totalProperties"] == 1
+    assert data["missingPropertyCount"] == 1
+    assert data["syncedPropertyCount"] == 1
+    assert data["failedPropertyCount"] == 0
+    # `syncedCount` 跨三类 ⇒ = 类同步数 + 属性同步数（这里属性贡献 1）。
+    assert data["syncedCount"] - data["syncedPropertyCount"] - data[
+        "syncedMetricCount"
+    ] == expectedMissingClasses
+    assert data["syncedCount"] == expectedMissingClasses + 1
+
+    # 身份按 **(type, ontology_id)** 复合键断言。
+    insertedKeys = {(row["type"], row["ontology_id"]) for row in inserted}
+    # 同号属性必须被补写（它确实没有向量）。
+    assert ("property", idA) in insertedKeys
+    # 同号**类**有向量 ⇒ 不得重写（这是裸 id 断言会误判的那一条）。
+    assert ("class", idA) not in insertedKeys
+    assert ("class", idB) in insertedKeys
+    classRows = [row for row in inserted if row["type"] == "class"]
+    propRows = [row for row in inserted if row["type"] == "property"]
+    assert len(classRows) == expectedMissingClasses
+    assert len(propRows) == 1
+    assert propRows[0]["ontology_id"] == idA
+

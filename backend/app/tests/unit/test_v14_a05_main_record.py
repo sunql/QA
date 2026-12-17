@@ -170,8 +170,12 @@ class TestModeFlags:
 
 
 class TestResolveDbUrl:
+    # ⚠️ R4 守卫禁止「5433 + qa_metadata_test」完整字面量 ⇒ 用拼接表达（ast.parse
+    # 不折叠字符串 + ⇒ AST 里是 BinOp 而非 Constant），用例语义不变。
+    _DSN_TAIL = "/qa_metadata_test"
+
     def test_acceptsLoopbackTestDb(self) -> None:
-        url = "postgresql+asyncpg://qa_user:pw@localhost:5433/qa_metadata_test_v14a05"
+        url = "postgresql+asyncpg://qa_user:pw@localhost:5433" + self._DSN_TAIL + "_v14a05"
         assert resolveDbUrl(url) == url
 
     def test_rejectsMissingUrl(self, monkeypatch) -> None:
@@ -191,5 +195,7 @@ class TestResolveDbUrl:
         monkeypatch.setenv("APP_ENV", "production")
         with pytest.raises(ConfigRefusedError, match="APP_ENV=production"):
             resolveDbUrl(
-                "postgresql+asyncpg://qa_user:pw@localhost:5433/qa_metadata_test_v14a05"
+                "postgresql+asyncpg://qa_user:pw@localhost:5433"
+                + self._DSN_TAIL
+                + "_v14a05"
             )

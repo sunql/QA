@@ -1308,8 +1308,10 @@ class ChatService(
             ds = None
             try:
                 ds = await self._datasource.get(session, datasourceId)
-            except Exception:  # noqa: BLE001 - 读不到数据源 ≠ 授权 ⇒ 按未受控
-                logger.info("解析许可交集时数据源不可读，按不受控处理", exc_info=True)
+            except Exception as exc:  # noqa: BLE001 - 读不到数据源 ≠ 授权 ⇒ 按未受控
+                # 不打 exc_info：数据源 id 填错是**常态**（这些分支随后会给出
+                # 自己的失败/降级语义）⇒ 全量堆栈只是噪音。
+                logger.info("解析许可交集时数据源不可读，按不受控处理: %s", exc)
             if ds is not None:
                 controlled = isControlledDatasource(ds)
                 allowlist = (

@@ -1,0 +1,34 @@
+{
+  "contract": "a03-coverage-denominator-v1",
+  "package": "A03 · P1-03（V1.3 统一问答与融合评测）",
+  "scope": "逐结论证据与原文回查（T05 文档证据 / T06 回查）",
+  "sampleGroups": [
+    "纯数字",
+    "纯条款",
+    "图像",
+    "表格",
+    "多来源",
+    "版本冲突",
+    "撤权"
+  ],
+  "totalGroups": 7,
+  "locatedGroups": 6,
+  "unlocatedGroups": 1,
+  "unlocatedReasons": [
+    {
+      "sampleId": "S7",
+      "group": "撤权",
+      "reason": "文档撤权（AI 上下文关闭 / 密级升 L3）⇒ 引用不可读",
+      "expected": "不可读（负例）"
+    }
+  ],
+  "evidenceRows": 7,
+  "locatedEvidenceRows": 6,
+  "caveats": [
+    "分母口径 = 七组样例组数（非业务题量）；业务题分母由 A04 批准题库给出。",
+    "本轮为**结构性**回查取证（定位符/版本/原件指针齐全性），**不是**端到端 NL2SQL 真实跑分。",
+    "页码与单元格范围取自冻结真值常量；缺失即报 unknown，不补默认值。",
+    "S7「撤权」按设计判为**不可定位**（负例）⇒ 不计入 locatedGroups。",
+    "未合并 PR #231（B03）/ #232（D06）不纳入本轮结论。"
+  ]
+}

@@ -1,7 +1,7 @@
 {
   "contract": "fusion-case-v1",
   "kind": "approved-case-manifest",
-  "generatedAt": "2026-12-17T08:27:15+00:00",
+  "generatedAt": "2026-12-17T08:35:18+00:00",
   "generator": "backend/scripts/eval/p1_09_review.py manifest",
   "dataVersion": {
     "approvedVersions": [],

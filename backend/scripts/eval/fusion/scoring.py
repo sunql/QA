@@ -243,15 +243,21 @@ def parseResults(rows: list[Any]) -> tuple[list[ModeResult], list[ScoreIssue]]:
     return results, issues
 
 
-def _allowedAnchors(case: dict[str, Any]) -> set[str]:
-    return {str(ref) for ref in (case.get("evidence_refs") or [])}
+def _allowedAnchors(case: dict[str, Any]) -> tuple[str, ...]:
+    """该题允许的锚点（**按 ``evidence_refs`` 原序** ⇒ 输出可复现，不受哈希序影响）。"""
+    seen: list[str] = []
+    for ref in case.get("evidence_refs") or []:
+        text = str(ref)
+        if text not in seen:
+            seen.append(text)
+    return tuple(seen)
 
 
 def _anchorHead(ref: str) -> str:
     return ref.split("#", 1)[0].strip()
 
 
-def _matches(citation: str, allowed: set[str]) -> bool:
+def _matches(citation: str, allowed: tuple[str, ...]) -> bool:
     """引用是否落在该题允许的锚点集合内（允许省略锚点后缀匹配文档号）。"""
     if citation in allowed:
         return True

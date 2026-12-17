@@ -356,14 +356,21 @@ async def _runLatencyGroup(
                     "tables": [_TABLE],
                 }
             )
-            warm = await B.send(
-                {
-                    "cmd": "warm",
-                    "requestId": f"{requestId}-warm",
-                    "userId": user.id,
-                    "datasourceId": ds.id,
-                }
-            )
+            # 预热是**前置条件**（不是被测量的量）⇒ 允许有限次重试：
+            # B 进程刚启动 / 刚清缓存时可能读到上一轮的旧状态，重试即可稳定。
+            warm: dict = {}
+            for _attempt in range(3):
+                warm = await B.send(
+                    {
+                        "cmd": "warm",
+                        "requestId": f"{requestId}-warm",
+                        "userId": user.id,
+                        "datasourceId": ds.id,
+                    }
+                )
+                if not warm.get("fullAccess") and _TABLE in warm.get("tables", []):
+                    break
+                await asyncio.sleep(0.2)
             if warm.get("fullAccess") or _TABLE not in warm.get("tables", []):
                 errors.append(f"sample {index}: 预热未命中允许 {warm}")
                 continue

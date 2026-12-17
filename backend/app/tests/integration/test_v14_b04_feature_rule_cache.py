@@ -245,9 +245,11 @@ class _NotifyListener:
     async def start(self, channel: str) -> None:
         import asyncpg
 
-        from app.config import getSettings
+        # ⚠️ R3 守卫禁止读 ``settings.databaseUrl``（本地=开发库、CI=测试库 ⇒
+        # verdict 分叉）⇒ 用守卫豁免的 SSOT ``resolveTestDatabaseUrl()``。
+        from app.tests._pg_support import resolveTestDatabaseUrl
 
-        dsn = getSettings().databaseUrl.replace("+asyncpg", "")
+        dsn = resolveTestDatabaseUrl().replace("+asyncpg", "")
         self._conn = await asyncpg.connect(dsn)
         loop = asyncio.get_running_loop()
         await self._conn.add_listener(
@@ -276,9 +278,9 @@ async def test_c04a_write_broadcasts_and_second_registry_converges(
     client: AsyncClient, dbSession: AsyncSession
 ) -> None:
     """写事务提交后广播 NOTIFY；第二进程（独立连接 + 独立 registry）快照收敛。"""
-    from app.config import getSettings
+    from app.tests._pg_support import resolveTestDatabaseUrl
 
-    if "asyncpg" not in getSettings().databaseUrl:
+    if "asyncpg" not in resolveTestDatabaseUrl():
         pytest.skip("需真实 asyncpg PG 连接")
 
     listener = _NotifyListener()

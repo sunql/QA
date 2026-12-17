@@ -501,9 +501,18 @@ class TestEvidenceCollectorIntegration:
         )
         captured: list[dict] = []
 
-        async def fakePersist(*, payload, sessionId, executionId=None, persist=None):
+        async def fakePersist(
+            *, payload, sessionId, executionId=None, stepId=None, persist=None
+        ):
+            # ⚠️ A03.01 给落库协议加了 ``stepId`` ⇒ 替身一并接受（否则 TypeError
+            # 被 best-effort 吞掉 ⇒ 断言会指向「没落库」而非真实原因）。
             captured.append(
-                {"payload": payload, "sessionId": sessionId, "executionId": executionId}
+                {
+                    "payload": payload,
+                    "sessionId": sessionId,
+                    "executionId": executionId,
+                    "stepId": stepId,
+                }
             )
 
         originalBestEffort = ers._persistBestEffort

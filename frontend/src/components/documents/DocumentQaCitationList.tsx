@@ -125,9 +125,14 @@ export function DocumentQaCitationList({ citations }: Props) {
    *   ``#blk-*`` hash；blob URL 带 hash 会被浏览器丢弃）。
    * - PDF/图片 ⇒ 维持 ``/source`` 取 blob 再开原件。
    *
-   * ⚠️ PDF/图片不能走 ``/preview``：后端对它们 302 到 ``/source`` 时会**丢弃
-   * query 参数** ⇒ versionId 静默失效（不报错、版本错）。⇒ 这条分支必须直调
-   * ``fetchDocumentSource``（打 ``/source``、带鉴权）。
+   * ⚠️ PDF/图片不能走 ``/preview`` 的 blob 分支：``/preview`` 对它们 302 到
+   * ``/source``（后端已保留 ``versionId``，见 ``documents.py`` 的 302 分支），
+   * 但 blob URL 带 query 会被浏览器丢弃 ⇒ 这条分支仍直调
+   * ``fetchDocumentSource``（打 ``/source``、带鉴权、带 ``versionId``）。
+   *
+   * ⚠️ ``versionId`` 为 null（v1 检索态，引用**没有版本维度**）⇒ 打开的是
+   * **当前版**，不是引用当时那一份 ⇒ 卡片上会显式标注「版本未知」，
+   * 避免把最新版当成被引用的原文（P1-03.V1.3 A03.03）。
    *
    * ⚠️ 也不能 window.open 裸 source 路径：source 端点要 Bearer（裸 URL 会被
    * 后端判「请先登录」）⇒ 与全仓「取 blob 再开」同一形态。
@@ -201,13 +206,22 @@ export function DocumentQaCitationList({ citations }: Props) {
                 >
                   <span className="doc-qa-citation-id">[{c.id}]</span> {c.document_name}
                 </a>
-                {c.versionId != null && (
+                {c.versionId != null ? (
                   <Tag
                     className="doc-qa-citation-version"
                     data-testid="doc-qa-citation-version"
                     title={t("docQaCitation.versionBadgeTitle", { versionId: c.versionId })}
                   >
                     {t("docQaCitation.versionBadge", { versionId: c.versionId })}
+                  </Tag>
+                ) : (
+                  <Tag
+                    className="doc-qa-citation-version-unknown"
+                    data-testid="doc-qa-citation-version-unknown"
+                    color="warning"
+                    title={t("docQaCitation.versionUnknownBadgeTitle")}
+                  >
+                    {t("docQaCitation.versionUnknownBadge")}
                   </Tag>
                 )}
               </span>

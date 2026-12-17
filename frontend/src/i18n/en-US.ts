@@ -4300,7 +4300,9 @@ export const enUS = {
     openSource: "View source document",
     openSourceAria: "Open source document: {name}",
     versionBadge: "v{versionId}",
-    versionBadgeTitle: "Citation is pinned to historical version v{versionId}; click to view that version"
+    versionBadgeTitle: "Citation is pinned to historical version v{versionId}; click to view that version",
+    versionUnknownBadge: "Version unknown",
+    versionUnknownBadgeTitle: "This citation is not pinned to a version (the retrieval result has no version dimension); the link opens the current version, not the cited one"
   },
   documents: {
     citation: {

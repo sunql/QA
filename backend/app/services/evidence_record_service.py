@@ -25,14 +25,16 @@ import json
 import logging
 import time
 import uuid
+from collections.abc import Awaitable, Callable
 from contextvars import ContextVar, Token
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Any, Awaitable, Callable
+from typing import Any
 
 from app.domain.wiki_models import Evidence
 from app.infrastructure.database import getSessionFactory
 from app.services.execution_context import (
+    currentExecutionContext,
     isShadowMode,
     recordEvidenceEntry,
 )
@@ -87,6 +89,19 @@ def currentChatUserId() -> str | None:
     return _currentChatUserId.get()
 
 
+def peekStepId() -> str | None:
+    """当前执行上下文的**步骤号**（A03.01）；无上下文 ⇒ ``None`` = 未知。
+
+    步骤号来自统一执行上下文（V1.3 A02 的 ``ExecutionContext.stepId``）⇒
+    数字证据与结论按「执行号 + 步骤号」对齐，与
+    ``policy_decision_recorder`` 的逐步依赖同一把号。
+    """
+    context = currentExecutionContext()
+    if context is None:
+        return None
+    return context.stepId
+
+
 def computeResultHash(rows: list[dict[str, Any]]) -> str:
     """结果集指纹，口径固定为 brief 原文：sha256(json.dumps(rows, sort_keys=True, default=str))。
 
@@ -121,6 +136,7 @@ async def persistSqlQueryEvidence(
     payload: dict[str, Any],
     sessionId: str | None,
     executionId: uuid.UUID | None = None,
+    stepId: str | None = None,
 ) -> None:
     """落一条 SQL_QUERY 型 evidence（独立会话独立事务，由后台任务调用）。
 
@@ -129,6 +145,8 @@ async def persistSqlQueryEvidence(
     ``executionId``（P1-03.T04）：**执行号** —— 数字 ↔ 执行的连接键。
     在**调用方的 context 里**同步读取（与 ``session_id`` 同款：避免异步链路的
     context 传播微妙性）⇒ 后台任务只拿到值，不依赖 context。
+
+    ``stepId``（A03.01）：**步骤号** —— 多步时把数字结论落到具体那一步。
     """
     factory = getSessionFactory()
     async with factory() as session:
@@ -139,6 +157,7 @@ async def persistSqlQueryEvidence(
                 payload=payload,
                 session_id=sessionId,
                 execution_id=executionId,
+                step_id=stepId,
             )
         )
         await session.commit()
@@ -169,6 +188,8 @@ def scheduleSqlQueryEvidence(
         # P1-03.T04：执行号在**此刻**（调用方 context 内）读取。
         execution = peekExecution()
         executionId = execution.executionId if execution is not None else None
+        # A03.01：步骤号同样在**此刻**读取（多步 ⇒ 数字结论落到具体那一步）。
+        stepId = peekStepId()
         recordEvidenceEntry(
             "evidence.sql",
             {
@@ -176,6 +197,7 @@ def scheduleSqlQueryEvidence(
                 "rowCount": len(rows),
                 "resultHash": payload.get("result_hash"),
                 "executionId": str(executionId) if executionId else None,
+                "stepId": stepId,
             },
         )
         if isShadowMode():
@@ -190,6 +212,7 @@ def scheduleSqlQueryEvidence(
                 payload=payload,
                 sessionId=sessionId,
                 executionId=executionId,
+                stepId=stepId,
             )
         )
         _PENDING_EVIDENCE_TASKS.add(task)
@@ -203,6 +226,7 @@ async def _persistBestEffort(
     payload: dict[str, Any],
     sessionId: str | None,
     executionId: uuid.UUID | None = None,
+    stepId: str | None = None,
     persist: Callable[..., Awaitable[None]] | None = None,
 ) -> None:
     """后台落库包装：持久化失败仅 warning（best-effort，绝不上抛）。
@@ -213,7 +237,23 @@ async def _persistBestEffort(
     persistFn = persist if persist is not None else persistSqlQueryEvidence
     try:
         await persistFn(
-            payload=payload, sessionId=sessionId, executionId=executionId
+            payload=payload,
+            sessionId=sessionId,
+            executionId=executionId,
+            stepId=stepId,
+        )
+    except TypeError as exc:
+        # ⚠️ **落库 callable 的签名不匹配**（协议加了新实参、替身/旧实现没跟上）
+        #   ⇒ TypeError ⇒ 证据**静默不落库**（best-effort 不上抛）。
+        #   2026-12-17 A03.01 加 ``stepId`` 时，A02 的测试替身没接受 ⇒ 整轮 CI 红
+        #   而断言只说「没落库」，真实原因藏在 warning 里。
+        #   ⇒ 这一类单独记 ERROR 并点明「签名不匹配」，别混进普通落库失败。
+        logger.error(
+            "evidence 落库 callable 签名不匹配（证据未落库）session_id=%s "
+            "sql=%.120s: %s —— 落库协议与实现/替身不同步，检查 persist 签名",
+            sessionId,
+            payload.get("sql", ""),
+            exc,
         )
     except Exception as exc:  # noqa: BLE001 - best-effort 降级路径
         logger.warning(
@@ -297,6 +337,7 @@ async def persistMetricResultEvidence(
     payload: dict[str, Any],
     sessionId: str | None,
     executionId: uuid.UUID | None = None,
+    stepId: str | None = None,
 ) -> None:
     """落一条 METRIC_RESULT 型 evidence（独立会话独立事务，由后台任务调用）。
 
@@ -314,6 +355,7 @@ async def persistMetricResultEvidence(
                 payload=payload,
                 session_id=sessionId,
                 execution_id=executionId,
+                step_id=stepId,
             )
         )
         await session.commit()
@@ -346,7 +388,7 @@ def scheduleMetricResultEvidence(
             sampleValue=extractSampleValue(rows),
             rowCount=len(rows),
             resultHash=computeResultHash(rows),
-            calcTime=datetime.now(timezone.utc).isoformat(),
+            calcTime=datetime.now(UTC).isoformat(),
             datasourceId=datasourceId,
             metricVersion=metricVersion,
             metricRevision=metricRevision,
@@ -355,6 +397,8 @@ def scheduleMetricResultEvidence(
         # P1-01（V1.3 A02）：METRIC_RESULT 证据同样带执行号（与 SQL 证据同口径）。
         execution = peekExecution()
         executionId = execution.executionId if execution is not None else None
+        # A03.01：步骤号同样在**此刻**读取。
+        stepId = peekStepId()
         recordEvidenceEntry(
             "evidence.metric",
             {
@@ -362,6 +406,7 @@ def scheduleMetricResultEvidence(
                 "rowCount": len(rows),
                 "resultHash": payload.get("result_hash"),
                 "executionId": str(executionId) if executionId else None,
+                "stepId": stepId,
             },
         )
         if isShadowMode():
@@ -375,6 +420,7 @@ def scheduleMetricResultEvidence(
                 payload=payload,
                 sessionId=sessionId,
                 executionId=executionId,
+                stepId=stepId,
                 persist=persistMetricResultEvidence,
             )
         )

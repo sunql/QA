@@ -1,0 +1,8 @@
+sample_id,group,evidence_kind,source_type,asset_id,version_id,segment_id,locator_kind,page,coord_system,bbox,sheet,cell_range,image_sha256,anchor_object_id,anchor_type,execution_id,step_id,claim_id,role,resolvable,reason
+S1,纯数字,sql-numeric,SQL_QUERY,,,,,,,,,,,,,6caa9947-8270-4520-94c3-4fe96b26b1b1,step-1,1,QUANTIFIES,yes,数字结论：由执行号+步骤号+结果哈希定位（非文档定位符）
+S2,纯条款,document-pdf,DOCUMENT,DOC-A03-0001,1,b_1_0001,pdf,3,normalized-0-1-top-left,"[0.1, 0.2, 0.5, 0.4]",,,,,,6caa9947-8270-4520-94c3-4fe96b26b1b1,step-1,1,SUPPORTS,yes,
+S3,图像,document-image,DOCUMENT,DOC-A03-0001,1,b_1_0002,image,4,,,,,bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb,,,6caa9947-8270-4520-94c3-4fe96b26b1b1,step-1,1,SUPPORTS,yes,
+S4,表格,document-excel,DOCUMENT,DOC-A03-0001,2,b_2_0001,excel,,,,送货表,A1:D3,cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc,7,one_cell,6caa9947-8270-4520-94c3-4fe96b26b1b1,step-1,1,SUPPORTS,yes,
+S5,多来源,document-pdf,DOCUMENT,DOC-A03-0001,1,b_1_0001,pdf,3,normalized-0-1-top-left,"[0.1, 0.2, 0.5, 0.4]",,,,,,6caa9947-8270-4520-94c3-4fe96b26b1b1,step-1,1,QUANTIFIES,yes,同一结论的第二条来源（数字）；与 S2 条款引用并列可追溯
+S6,版本冲突,document-pdf,DOCUMENT,DOC-A03-0001,1,b_1_0001,pdf,3,normalized-0-1-top-left,"[0.1, 0.2, 0.5, 0.4]",,,,,,6caa9947-8270-4520-94c3-4fe96b26b1b1,step-1,1,SUPPORTS,yes,发布指针已在 v2；旧引用仍指 v1（未被最新版顶替）
+S7,撤权,document-pdf,DOCUMENT,DOC-A03-0001,1,b_1_0001,pdf,3,normalized-0-1-top-left,"[0.1, 0.2, 0.5, 0.4]",,,,,,6caa9947-8270-4520-94c3-4fe96b26b1b1,step-1,1,SUPPORTS,no,文档撤权（AI 上下文关闭 / 密级升 L3）⇒ 引用不可读

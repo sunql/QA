@@ -285,19 +285,22 @@ async def test_schedule_metric_handles_empty_rows(evidenceSink):
 async def test_persist_best_effort_routes_custom_persist(evidenceSink):
     captured: list = []
 
-    async def fakePersist(*, payload, sessionId, executionId=None):
-        captured.append((payload, sessionId, executionId))
+    # ⚠️ 注入的落库 callable 协议在 A03.01 增加了 ``stepId`` 实参
+    # （证据按「执行号 + 步骤号」落库）⇒ 替身必须一并接受，
+    # 否则 TypeError 被 best-effort 兜底吞掉 ⇒ 断言「没落库」而非「参数不匹配」。
+    async def fakePersist(*, payload, sessionId, executionId=None, stepId=None):
+        captured.append((payload, sessionId, executionId, stepId))
 
     await ers._persistBestEffort(
         payload={"k": 1}, sessionId="s1", persist=fakePersist
     )
-    assert captured == [({"k": 1}, "s1", None)]
+    assert captured == [({"k": 1}, "s1", None, None)]
 
 
 async def test_persist_best_effort_default_targets_sql_query(evidenceSink, monkeypatch):
     calls: list = []
 
-    async def fakeSqlPersist(*, payload, sessionId, executionId=None):
+    async def fakeSqlPersist(*, payload, sessionId, executionId=None, stepId=None):
         calls.append(sessionId)
 
     monkeypatch.setattr(ers, "persistSqlQueryEvidence", fakeSqlPersist)
@@ -311,8 +314,8 @@ async def test_persist_best_effort_forwards_execution_id(evidenceSink, monkeypat
 
     seen: list = []
 
-    async def fakeSqlPersist(*, payload, sessionId, executionId=None):
-        seen.append(executionId)
+    async def fakeSqlPersist(*, payload, sessionId, executionId=None, stepId=None):
+        seen.append((executionId, stepId))
 
     monkeypatch.setattr(ers, "persistSqlQueryEvidence", fakeSqlPersist)
     executionId = uuid.uuid4()
@@ -320,5 +323,6 @@ async def test_persist_best_effort_forwards_execution_id(evidenceSink, monkeypat
         payload={"sql": "SELECT 1"},
         sessionId="s3",
         executionId=executionId,
+        stepId="step-7",
     )
-    assert seen == [executionId]
+    assert seen == [(executionId, "step-7")]

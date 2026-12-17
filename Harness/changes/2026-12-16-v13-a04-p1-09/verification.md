@@ -67,6 +67,7 @@ python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no:randomly \
 | `p1_09_review checklist --out ../<ARCH>/four-mode-checklist.csv` | **0** | 四模式清单 **160 行** |
 | `p1_09_review manifest --out ../<ARCH>/approved-manifest.json` | **0** | 批准 **0** 题（空集），待补候选 **260** |
 | `p1_09_review score --results /tmp/a04_negatives.jsonl --out ...`（**未签核题库**） | **3** | **候选集不得评成通过**（`EMPTY_DENOMINATOR`，`accuracy=None`） |
+| 回退演练（`/tmp/a04_rollback_drill.py`） | **0** | 真值变更 ⇒ `manifestSha` 变（`88e6d6c3…` → `2036c229…`）；恢复 ⇒ 回到 `88e6d6c3…` |
 | `p1_09_review --cases <构造已签核集> score --results ...`（含注入负例） | **1** | 构造负例 ⇒ **门禁不通过**（见 §4） |
 | `p1_09_review precheck --cases <不存在的文件> --out ...` | **2** | 输入不可读（不静默当空跑过） |
 | `p1_09_review precheck --cases <含坏 JSON 行> ...` | **1** | 坏行计入结构缺陷（**不得静默丢行**） |

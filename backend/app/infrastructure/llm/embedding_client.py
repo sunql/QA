@@ -20,6 +20,11 @@ from app.domain.error_messages import (
 )
 from app.domain.exceptions import LlmClientError
 from app.infrastructure.llm.http_client import buildHttpClient
+from app.infrastructure.llm.transient_retry import (
+    SDK_INTERNAL_MAX_RETRIES,
+    TOTAL_ATTEMPT_BUDGET,
+    callWithBoundedRetry,
+)
 from app.infrastructure.security.redaction import redactSecrets
 
 logger = logging.getLogger(__name__)
@@ -125,10 +130,17 @@ class EmbeddingClient:
 
             # 注入 trust_env=False 的 httpx client：绕过 macOS 系统代理（127.0.0.1:12450）
             # 劫持，否则对 localhost/Ollama 的 embedding 调用会间歇性 502（见 http_client.py）。
+            #
+            # ⚠️ P1-07 · D04.03：``max_retries=0`` —— SDK 内部重试层必须关闭，
+            # 否则与应用层/客户端层重试**叠乘**（总尝试次数不可控）。超时显式
+            # 给出（此前用 SDK 默认 600s ⇒ 挂死的 provider 能占住连接 10 分钟）。
+            settings = getSettings()
             self._client = AsyncOpenAI(
                 api_key=self._apiKey or _KEYLESS_PLACEHOLDER,
                 base_url=self._apiBase or None,
                 http_client=buildHttpClient(),
+                max_retries=SDK_INTERNAL_MAX_RETRIES,
+                timeout=getattr(settings, "llmRequestTimeoutSeconds", 120.0),
             )
         return self._client
 
@@ -145,8 +157,14 @@ class EmbeddingClient:
         侧宁可记 0 也不编造估算值。调用方负责决定 0 是否可接受。
         """
         try:
-            response = await self._ensureClient().embeddings.create(
-                model=self._model, input=texts
+            # P1-07 · D04.03：客户端层承担**唯一**的同一模型瞬态重试
+            # （总预算 TOTAL_ATTEMPT_BUDGET；SDK 内部层已关闭）。
+            response = await callWithBoundedRetry(
+                lambda: self._ensureClient().embeddings.create(
+                    model=self._model, input=texts
+                ),
+                maxAttempts=TOTAL_ATTEMPT_BUDGET,
+                label="Embedding",
             )
         except LlmClientError:
             raise

@@ -31,6 +31,11 @@ from app.infrastructure.llm.base_client import (
     ToolCall,
 )
 from app.infrastructure.llm.concurrency import acquire_llm_concurrency
+from app.infrastructure.llm.transient_retry import (
+    SDK_INTERNAL_MAX_RETRIES,
+    TOTAL_ATTEMPT_BUDGET,
+    callWithBoundedRetry,
+)
 from app.infrastructure.security.redaction import redactSecrets
 
 logger = logging.getLogger(__name__)
@@ -121,8 +126,17 @@ class OpenAiClient(BaseLlmClient):
 
         # 注入 trust_env=False 的 httpx client：绕过 macOS 系统代理（127.0.0.1:12450）
         # 劫持，否则 OpenAI/DeepSeek/Ollama 等调用会间歇性 502（见 http_client.py）。
-        common: dict[str, Any] = {"http_client": buildHttpClient()}
+        #
+        # ⚠️ P1-07 · D04.03：``max_retries=0`` —— SDK 内部重试层必须关闭，
+        # 否则与客户端层/应用层重试**叠乘**（此前 3 × 2 = 6 次真实 HTTP 调用）。
+        # 超时显式给出（此前用 SDK 默认 read=600s ⇒ 挂死的 provider 能占住连接
+        # 10 分钟）。总预算 SSOT 见 ``transient_retry.TOTAL_ATTEMPT_BUDGET``。
         settings = getSettings()
+        common: dict[str, Any] = {
+            "http_client": buildHttpClient(),
+            "max_retries": SDK_INTERNAL_MAX_RETRIES,
+            "timeout": getattr(settings, "llmRequestTimeoutSeconds", 120.0),
+        }
         if self._provider == ProviderType.AZURE_OPENAI:
             endpoint = self._apiEndpoint or settings.azureOpenaiEndpoint
             if not endpoint:
@@ -168,7 +182,13 @@ class OpenAiClient(BaseLlmClient):
 
         try:
             async with acquire_llm_concurrency():
-                response = await self._client.chat.completions.create(**payload)
+                # P1-07 · D04.03：客户端层承担**唯一**的同一模型瞬态重试
+                # （SDK 内部层已关闭 ⇒ max_retries=0）。总预算 = TOTAL_ATTEMPT_BUDGET。
+                response = await callWithBoundedRetry(
+                    lambda: self._client.chat.completions.create(**payload),
+                    maxAttempts=TOTAL_ATTEMPT_BUDGET,
+                    label=f"LLM({self._provider.value})",
+                )
         except Exception as exc:
             raise LlmClientError(
                 self._redact(MSG_LLM_CALL_FAILED.format(provider=self._provider.value, exc=exc)),
@@ -241,7 +261,13 @@ class OpenAiClient(BaseLlmClient):
         modelName = self._modelName
         try:
             async with acquire_llm_concurrency():
-                stream = await self._client.chat.completions.create(**payload)
+                # ⚠️ 只重试**建流**这一次调用：此时尚未产出任何 chunk ⇒ 重发安全
+                # （已产出内容后重发会造成重复输出）。
+                stream = await callWithBoundedRetry(
+                    lambda: self._client.chat.completions.create(**payload),
+                    maxAttempts=TOTAL_ATTEMPT_BUDGET,
+                    label=f"LLM-stream({self._provider.value})",
+                )
                 async for chunk in stream:
                     usage = getattr(chunk, "usage", None)
                     if usage is not None:
@@ -346,7 +372,12 @@ class OpenAiClient(BaseLlmClient):
 
         try:
             async with acquire_llm_concurrency():
-                response = await self._client.chat.completions.create(**payload)
+                # P1-07 · D04.03：同 complete —— 客户端层是唯一的同模型重试层。
+                response = await callWithBoundedRetry(
+                    lambda: self._client.chat.completions.create(**payload),
+                    maxAttempts=TOTAL_ATTEMPT_BUDGET,
+                    label=f"LLM-tools({self._provider.value})",
+                )
         except Exception as exc:
             # create() 失败：响应没收到，无 usage 可记 ⇒ tokens=None（不伪造）
             raise LlmClientError(

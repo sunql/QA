@@ -30,6 +30,11 @@ from tenacity import (
 )
 
 from app.domain.exceptions import LlmClientError, Nl2SqlError
+from app.infrastructure.llm.transient_retry import (
+    SDK_INTERNAL_MAX_RETRIES,
+    TOTAL_ATTEMPT_BUDGET,
+    suppressClientRetry,
+)
 from app.infrastructure.security.redaction import redactSecrets
 
 logger = logging.getLogger(__name__)
@@ -41,6 +46,22 @@ RETRY_WAIT_MAX_SECONDS = 4
 RETRY_WAIT_EXPONENTIAL = wait_exponential(
     multiplier=1, min=RETRY_WAIT_MIN_SECONDS, max=RETRY_WAIT_MAX_SECONDS
 )
+
+__all__ = [
+    "RETRY_MAX_ATTEMPTS",
+    "RETRY_WAIT_EXPONENTIAL",
+    "RETRY_WAIT_MAX_SECONDS",
+    "RETRY_WAIT_MIN_SECONDS",
+    "SDK_INTERNAL_MAX_RETRIES",
+    "TOTAL_ATTEMPT_BUDGET",
+    "attachRetryGenTokens",
+    "attachRetryGenTokensIfAbsent",
+    "callWithRetryBackoff",
+    "completeWithTransientRetry",
+    "consumedTokens",
+    "isRetryableLlmError",
+    "retryGenTokens",
+]
 
 # 挂在异常上的私有属性名：携带「已消耗但尚未落账」的 token（见 attachRetryGenTokens）
 _RETRY_GEN_TOKENS_ATTR = "_retryGenTokens"
@@ -164,15 +185,21 @@ async def _retryWithBackoff(
 
     ``reraise=True`` 让最终异常保持原类型，方便上层 catch。判定为「不重试」时
     首个异常即原样上抛 —— 不会白等一个退避窗口。
+
+    ⚠️ P1-07 · D04.03：重试窗口内**抑制客户端层重试**（``suppressClientRetry``）
+    —— 客户端层（``app/infrastructure/llm/transient_retry.py``）也承担同一
+    模型的瞬态重试；两层同时重试会**叠乘**（2×2=4 次真实 HTTP 调用）。
+    总预算的 SSOT 是 :data:`TOTAL_ATTEMPT_BUDGET`。
     """
-    async for attempt in AsyncRetrying(
-        stop=stop_after_attempt(RETRY_MAX_ATTEMPTS),
-        wait=RETRY_WAIT_EXPONENTIAL,
-        retry=retry_if_exception(shouldRetry),
-        reraise=True,
-    ):
-        with attempt:
-            return await caller(fallback)
+    with suppressClientRetry():
+        async for attempt in AsyncRetrying(
+            stop=stop_after_attempt(RETRY_MAX_ATTEMPTS),
+            wait=RETRY_WAIT_EXPONENTIAL,
+            retry=retry_if_exception(shouldRetry),
+            reraise=True,
+        ):
+            with attempt:
+                return await caller(fallback)
     # 不可达：AsyncRetrying 总会 raise 或 yield 一次。
     # noqa: B008 —— 不是函数调用，是给 mypy 的 NoReturn marker，
     # 此分支实际不会执行（tenacity 契约：始终 raise 或 yield）。

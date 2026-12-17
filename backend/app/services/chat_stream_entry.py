@@ -58,6 +58,7 @@ from app.services.evidence_record_service import (
 )
 from app.services.intent_service import IntentResult
 from app.services.messages_zh import MSG_INTERNAL_ERROR
+from app.services.model_gateway.authorization import clearAuthorization
 from app.services.stream_events import (
     EVENT_AGENT_TRACE,
     EVENT_CHART,
@@ -170,6 +171,9 @@ class StreamEntryMixin:
             logger.info("chat 流式执行被取消 session=%s", dto.sessionId)
             return
         finally:
+            # P1-07 · D04.02：清掉本轮登记的许可交集（见 chat_service.processMessage）。
+            clearAuthorization()
+            # P1-01 · A02：退出本轮执行上下文（ContextVar 复原到进入前的值）。
             resetExecutionContext(contextToken)
             resetChatUserId(userToken)
             resetChatSessionId(token)

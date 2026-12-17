@@ -70,7 +70,7 @@ def _writeCsv(path: str, rows: list[dict[str, Any]], headers: list[str]) -> None
 def _repoRelative(path: str) -> str:
     """路径转仓库相对（``backend/`` 之下）—— 交付物要可跨工作区搬运。"""
     target = Path(path).resolve()
-    backendRoot = Path(__file__).resolve().parents[1]
+    backendRoot = Path(__file__).resolve().parents[2]  # backend/
     try:
         return str(target.relative_to(backendRoot))
     except ValueError:

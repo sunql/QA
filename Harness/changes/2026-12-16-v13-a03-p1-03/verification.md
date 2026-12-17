@@ -305,3 +305,28 @@ evidenceRows = 7 ; locatedEvidenceRows = 6
    （动机：这类失败的真实原因只藏在 warning 里，断言却指向「没落库」，排查成本高 —— 已实际发生一次整轮 CI 红。）
 
 本地复跑：`test_evidence_metric_result` + `test_v13_a02_execution_context` + `test_evidence_record_service` ⇒ **63 passed**。
+
+
+## 基线对齐说明（PR #234）
+
+本分支在 D04（PR #233）合并**之后** rebase 到 main `5d3df87b`：
+
+- 冲突只有 `backend/app/domain/models.py` 一处 —— A03 曾**逐字携带** D04 的
+  `SessionTokenUsage.execution_id` 列（含 2 行「A03 分支逐字携带」的说明）。
+  D04 合并后该列已在 main ⇒ 冲突按 **main 版**解决（D04 自己的注释保留，
+  A03 的「逐字携带」说明作废）。A03 自身的 ORM 改动在 `wiki_models.py`
+  （Evidence 8 列 + 3 索引），与 D04 无交集。
+- 迁移链核对：`0217`（D04，`revision="0217"` / `down_revision="0216"`）与
+  `0218`（A03，`down_revision="0217"`）在分支与 main 均存在且**逐字一致**；
+  `alembic upgrade head` 本地落在 **0218 (head)**。
+
+### 闸门基线
+
+本 PR 的 CI 派发时 main 已是 `5d3df87b`，而闸门能取到的基线是 `b44d1f59`
+那条 main push run（B03 合并那条被 cancel ⇒ 被基线选取规则排除）。两者之间
+main 只推进了 D04 一个提交，改动落在 `backend/app/config.py`（两个新 env 旋钮）
+与新增迁移 `0217` ⇒ 闸门按「CI 相关面不同」处理。
+
+⇒ 待 main 在 `5d3df87b` 的 push run 完成、且基线可取后，重新触发一次 CI 事件
+（本次提交即该触发点），使闸门的基线与本 PR 的 main 侧底座**指向同一 commit**
+⇒ 失败集合对差自然成立，无需人工豁免。

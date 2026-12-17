@@ -29,7 +29,18 @@ from app.security.prompt_sanitizer import (
     wrapUntrusted,
 )
 from app.services.history_visibility import HistoryVisibility, MessageVisibilityInput
-from app.services.execution_recorder import currentOrNewExecution
+from app.services.execution_context import (
+    ENTRY_API_WIKI_QA,
+    currentExecutionContext,
+    enterExecutionContext,
+    isShadowMode,
+    newExecutionContext,
+    raiseIfCancelled,
+    readPermissionVersionSafe,
+    recordEvidenceEntry,
+    resetExecutionContext,
+)
+from app.services.execution_recorder import currentOrNewExecution, peekExecution
 from app.services.stream_events import (
     EVENT_QA_CITATIONS,
     EVENT_QA_DONE,
@@ -127,6 +138,12 @@ class WikiQaService:
         actor: CurrentUser,
     ) -> None:
         """落库 user 行 + assistant 行（wiki_qa channel）。"""
+        if isShadowMode():
+            recordEvidenceEntry(
+                "persist.suppressed",
+                {"target": "wiki_qa_message", "sessionId": dto.session_id},
+            )
+            return
         session.add(SessionMessage(
             session_id=dto.session_id,
             role="user",
@@ -134,6 +151,7 @@ class WikiQaService:
             channel="wiki_qa",
             user_id=actor.userId,
         ))
+        execution = peekExecution()
         session.add(SessionMessage(
             session_id=dto.session_id,
             role="assistant",
@@ -142,11 +160,41 @@ class WikiQaService:
             citations=citations or None,
             channel="wiki_qa",
             user_id=actor.userId,
+            execution_id=execution.executionId if execution is not None else None,
         ))
         await session.flush()
         await session.commit()
 
     async def answer_stream(
+        self,
+        session: AsyncSession,
+        dto: WikiChatRequest,
+        *,
+        actor: CurrentUser,
+        configs: list[LlmConfig],
+    ) -> AsyncIterator[StreamEvent]:
+        """API 直调入口包装：建立/复用统一执行上下文（执行号 + 证据收集器）。"""
+        created = False
+        token = None
+        if currentExecutionContext() is None:
+            context = newExecutionContext(
+                entry=ENTRY_API_WIKI_QA,
+                subject=actor.userId,
+                sessionId=dto.session_id,
+                permissionVersion=await readPermissionVersionSafe(session),
+            )
+            token = enterExecutionContext(context)
+            created = True
+        try:
+            async for event in self._answerStreamInner(
+                session, dto, actor=actor, configs=configs
+            ):
+                yield event
+        finally:
+            if created and token is not None:
+                resetExecutionContext(token)
+
+    async def _answerStreamInner(
         self,
         session: AsyncSession,
         dto: WikiChatRequest,
@@ -181,6 +229,7 @@ class WikiQaService:
             EVENT_QA_META,
             {"intent": "wiki_qa", "executionId": str(_execution.executionId)},
         )
+        recordEvidenceEntry("retrieval.citations", {"intent": "wiki_qa", "count": len(citations)})
         yield StreamEvent(EVENT_QA_CITATIONS, {"citations": citations})
 
         # 5. 短路：无命中或 top1 score 过低 → 固定模板，零 LLM
@@ -240,6 +289,7 @@ class WikiQaService:
             ThinkStreamFilter() if await isThinkHideEnabled(session) else None
         )
         async for chunk in client.completeStream(messages, model=selected.model_name):
+            raiseIfCancelled()
             if chunk.content:
                 content = thinkFilter.feed(chunk.content) if thinkFilter else chunk.content
                 if content:

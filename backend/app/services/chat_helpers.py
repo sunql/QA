@@ -720,6 +720,9 @@ class StreamPersistState:
     totalCostUsd: float = 0.0
     # 本轮起点（monotonic），兜底行 latency_ms 与正常落库同口径
     startedAt: float = 0.0
+    # V1.3 A02：本轮统一执行上下文快照（断连兜底落库在独立任务里据此恢复上下文，
+    # 保证 execution_id / shadow 抑制口径与主流程一致）。
+    executionContext: Any | None = None
 
 
 def attachStreamPersistState(session: AsyncSession) -> StreamPersistState:

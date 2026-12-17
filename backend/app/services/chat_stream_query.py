@@ -21,6 +21,13 @@ from app.domain.multi_step_plan import StepResult
 from app.domain.query_plan import QueryPlan
 from app.domain.schemas import AgentSuggestion, ChatRequest, SemanticState
 from app.services.execution_recorder import beginExecution
+from app.services.execution_stages import (
+    STAGE_ANSWER,
+    STAGE_CHART,
+    STAGE_EXECUTE,
+    STAGE_PLAN,
+    executionStage,
+)
 from app.services.chart_thresholds import loadFullDataThreshold
 from app.services.chat_constants import (
     ROUTING_LAYER_L2,
@@ -183,9 +190,10 @@ class StreamQueryMixin:
                 ):
                     yield event
                 return
-        outcome = await self._planAndGenerateSql(
-            session, dto, pc, intent, state, user=user
-        )
+        with executionStage(STAGE_PLAN):
+            outcome = await self._planAndGenerateSql(
+                session, dto, pc, intent, state, user=user
+            )
         if outcome.sql is None and self._isFollowUpRetryCandidate(dto.question, intent, state):
             # C：短句新查询计划不可回答 → 升级追问重试一次（先 B 多步重跑，再退回
             # 单轮 FOLLOW_UP 状态注入；仍不可回答则走下方固定兜底文案）。
@@ -205,9 +213,10 @@ class StreamQueryMixin:
                 ):
                     yield event
                 return
-            outcome = await self._planAndGenerateSql(
-                session, dto, pc, IntentType.FOLLOW_UP, state, user=user
-            )
+            with executionStage(STAGE_PLAN):
+                outcome = await self._planAndGenerateSql(
+                    session, dto, pc, IntentType.FOLLOW_UP, state, user=user
+                )
             if outcome.sql is not None:
                 intent = IntentType.FOLLOW_UP
         if outcome.sql is None:
@@ -347,49 +356,50 @@ class StreamQueryMixin:
         totalTokens = outcome.promptTokens + outcome.completionTokens + outcome.wasted[0] + outcome.wasted[1]
         totalCost = self._costForSql(outcome, pc.selected, cacheHitMultiplier=cacheHitMultiplier)
 
-        # P1-03.T04：本轮**要跑查询的这一处**建立执行号（与非流式同口径）。
-        beginExecution(datasourceId=pc.ds.id)
-        try:
-            data, finalSql, retryTokens, retryResult = await self._runQueryWithRetry(
-                session, dto, pc, outcome,
-                # 批 4 Task 4.1：重试必须沿用本轮首次生成的文档依据（口径一致）。
-                documentContext=outcome.documentContext,
-            )
-            # P2 D16：重试生成的那条 SQL 就是本轮**实际执行**的 SQL ⇒ 口径载体是它
-            # （与非流式同口径）。
-            outcome = _mergeExecutedRelease(outcome, retryResult)
-        except Exception as exc:
-            # 双失败时「重试生成」的 token 随异常交回：无论随后回退多步还是原样上抛都
-            # 必须落账。流式尤其关键：上抛会被收敛成 error 事件后正常收尾（HTTP 200、
-            # 事务提交），漏记就是永久缺口（核心约束 #3——失败路径也是计量路径）
-            retryUsage = await self._accountRetryGenUsage(session, dto, exc, pc, outcome)
-            # 单步执行失败：回退多步拆解（可拆出 ≥2 数据步时走多步；否则重抛原错误）
-            if intent in (IntentType.NEW_QUERY, IntentType.QUERY):
-                detected = await self._detectMultiStep(session, dto, pc)
-                if detected is not None and detected.plan is not None:
-                    # 单步已消耗的生成 token/成本 + 拆步判定消耗（+ 重试生成，见上）
-                    # 一并计入多步响应总额
-                    prior_tokens = (
-                        outcome.promptTokens + outcome.completionTokens
-                        + outcome.wasted[0] + outcome.wasted[1]
-                        + detected.prompt_tokens + detected.completion_tokens
-                    )
-                    prior_cost = self._costForSql(outcome, pc.selected, cacheHitMultiplier=cacheHitMultiplier) + self._costFor(
-                        pc.selected, detected.prompt_tokens, detected.completion_tokens,
-                        cacheHitMultiplier=cacheHitMultiplier,
-                    )
-                    if retryUsage is not None:
-                        prior_tokens += retryUsage.tokens
-                        prior_cost += retryUsage.cost
-                    async for event in self._streamMultiStep(
-                        dto, session, pc, detected.plan, state,
-                        initial_tokens=prior_tokens, initial_cost=prior_cost,
-                        suggestion=suggestion,
-                        user=user,
-                    ):
-                        yield event
-                    return
-            raise
+        with executionStage(STAGE_EXECUTE):
+            # P1-03.T04：本轮**要跑查询的这一处**建立执行号（与非流式同口径）。
+            beginExecution(datasourceId=pc.ds.id)
+            try:
+                data, finalSql, retryTokens, retryResult = await self._runQueryWithRetry(
+                    session, dto, pc, outcome,
+                    # 批 4 Task 4.1：重试必须沿用本轮首次生成的文档依据（口径一致）。
+                    documentContext=outcome.documentContext,
+                )
+                # P2 D16：重试生成的那条 SQL 就是本轮**实际执行**的 SQL ⇒ 口径载体是它
+                # （与非流式同口径）。
+                outcome = _mergeExecutedRelease(outcome, retryResult)
+            except Exception as exc:
+                # 双失败时「重试生成」的 token 随异常交回：无论随后回退多步还是原样上抛都
+                # 必须落账。流式尤其关键：上抛会被收敛成 error 事件后正常收尾（HTTP 200、
+                # 事务提交），漏记就是永久缺口（核心约束 #3——失败路径也是计量路径）
+                retryUsage = await self._accountRetryGenUsage(session, dto, exc, pc, outcome)
+                # 单步执行失败：回退多步拆解（可拆出 ≥2 数据步时走多步；否则重抛原错误）
+                if intent in (IntentType.NEW_QUERY, IntentType.QUERY):
+                    detected = await self._detectMultiStep(session, dto, pc)
+                    if detected is not None and detected.plan is not None:
+                        # 单步已消耗的生成 token/成本 + 拆步判定消耗（+ 重试生成，见上）
+                        # 一并计入多步响应总额
+                        prior_tokens = (
+                            outcome.promptTokens + outcome.completionTokens
+                            + outcome.wasted[0] + outcome.wasted[1]
+                            + detected.prompt_tokens + detected.completion_tokens
+                        )
+                        prior_cost = self._costForSql(outcome, pc.selected, cacheHitMultiplier=cacheHitMultiplier) + self._costFor(
+                            pc.selected, detected.prompt_tokens, detected.completion_tokens,
+                            cacheHitMultiplier=cacheHitMultiplier,
+                        )
+                        if retryUsage is not None:
+                            prior_tokens += retryUsage.tokens
+                            prior_cost += retryUsage.cost
+                        async for event in self._streamMultiStep(
+                            dto, session, pc, detected.plan, state,
+                            initial_tokens=prior_tokens, initial_cost=prior_cost,
+                            suggestion=suggestion,
+                            user=user,
+                        ):
+                            yield event
+                        return
+                raise
         if finalSql != outcome.sql:
             # 执行错误回灌重试后 SQL 已修正：补发更正后的 SQL 事件（1-3）
             yield StreamEvent(EVENT_SQL, {"sql": finalSql})
@@ -404,9 +414,10 @@ class StreamQueryMixin:
                 retryTokens[0], retryTokens[1], purpose=USAGE_PURPOSE_NL2SQL,
             )
 
-        chartType, option, tableOption, rationale, chartPt, chartCt, chartCached = await self._chartStep(
-            session, dto, pc, data, intentChartType, outcome.plan
-        )
+        with executionStage(STAGE_CHART):
+            chartType, option, tableOption, rationale, chartPt, chartCt, chartCached = await self._chartStep(
+                session, dto, pc, data, intentChartType, outcome.plan
+            )
         totalTokens += chartPt + chartCt
         # 4-2（feat-token-cache 续）：chart 阶段 cachedTokens 透传到流式汇总的
         # _costFor 调用，与非流式路径同口径。multiplier 由 _streamQuery 入口
@@ -473,41 +484,42 @@ class StreamQueryMixin:
         documentContext = await buildDocumentContext(
             session, user, dto.question
         ) if user is not None else None
-        async for chunk, answerConfig, (wastedPt, wastedCt) in self._streamAnswerWithFallback(
-            session, dto.sessionId, pc.configs, pc.selected, dto, finalSql, data,
-            forced=pc.forcedModel, history=pc.contextPrompt,
-            documentContext=documentContext,
-        ):
-            answerModelName = answerConfig.model_name
-            if chunk.isDone:
-                totalTokens += chunk.promptTokens + chunk.completionTokens + wastedPt + wastedCt
-                totalCost += self._costFor(
-                    answerConfig, chunk.promptTokens, chunk.completionTokens,
-                    cacheHitMultiplier=cacheHitMultiplier,
-                )
-                # wasted 是降级前主模型已消耗 token（Nl2SqlError.tokens 或 0），
-                # 无成功响应 → 不带 cachedTokens，保持 None（与 chat_usage 同口径）。
-                totalCost += self._costFor(
-                    pc.selected, wastedPt, wastedCt, cacheHitMultiplier=cacheHitMultiplier,
-                )
-                await self._recordUsage(
-                    session, dto.sessionId, answerConfig,
-                    chunk.promptTokens, chunk.completionTokens, purpose=USAGE_PURPOSE_ANSWER,
-                )
-                if persistState is not None:
-                    persistState.totalCostUsd = float(totalCost)
-            if chunk.content:
-                # 独立 if 而非 elif：即使 isDone 块携带内容也不丢失
-                content = thinkFilter.feed(chunk.content) if thinkFilter else chunk.content
-                if content:
-                    answerPieces.append(content)
-                    yield StreamEvent(EVENT_TOKEN, {"content": content})
-        if thinkFilter is not None:
-            # 流收尾：NORMAL 态吐出截断的候选缓冲，IN_THINK 态为空（未闭合=隐藏）
-            tail = thinkFilter.flush()
-            if tail:
-                answerPieces.append(tail)
-                yield StreamEvent(EVENT_TOKEN, {"content": tail})
+        with executionStage(STAGE_ANSWER):
+            async for chunk, answerConfig, (wastedPt, wastedCt) in self._streamAnswerWithFallback(
+                session, dto.sessionId, pc.configs, pc.selected, dto, finalSql, data,
+                forced=pc.forcedModel, history=pc.contextPrompt,
+                documentContext=documentContext,
+            ):
+                answerModelName = answerConfig.model_name
+                if chunk.isDone:
+                    totalTokens += chunk.promptTokens + chunk.completionTokens + wastedPt + wastedCt
+                    totalCost += self._costFor(
+                        answerConfig, chunk.promptTokens, chunk.completionTokens,
+                        cacheHitMultiplier=cacheHitMultiplier,
+                    )
+                    # wasted 是降级前主模型已消耗 token（Nl2SqlError.tokens 或 0），
+                    # 无成功响应 → 不带 cachedTokens，保持 None（与 chat_usage 同口径）。
+                    totalCost += self._costFor(
+                        pc.selected, wastedPt, wastedCt, cacheHitMultiplier=cacheHitMultiplier,
+                    )
+                    await self._recordUsage(
+                        session, dto.sessionId, answerConfig,
+                        chunk.promptTokens, chunk.completionTokens, purpose=USAGE_PURPOSE_ANSWER,
+                    )
+                    if persistState is not None:
+                        persistState.totalCostUsd = float(totalCost)
+                if chunk.content:
+                    # 独立 if 而非 elif：即使 isDone 块携带内容也不丢失
+                    content = thinkFilter.feed(chunk.content) if thinkFilter else chunk.content
+                    if content:
+                        answerPieces.append(content)
+                        yield StreamEvent(EVENT_TOKEN, {"content": content})
+            if thinkFilter is not None:
+                # 流收尾：NORMAL 态吐出截断的候选缓冲，IN_THINK 态为空（未闭合=隐藏）
+                tail = thinkFilter.flush()
+                if tail:
+                    answerPieces.append(tail)
+                    yield StreamEvent(EVENT_TOKEN, {"content": tail})
 
         # 字段治理提示（chat 输出中文化）：先入 answerPieces 再发帧——落库文本
         # 与前端所见逐字一致；无提示时 hintText 为空，不追加也不发帧。

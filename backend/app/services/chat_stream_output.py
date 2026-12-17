@@ -47,6 +47,7 @@ from app.services.chat_constants import (
     USAGE_PURPOSE_FALLBACK_ANSWER,
 )
 from app.services.datasource_entry_guard import guardDatasourceEntry
+from app.services.execution_context import raiseIfCancelled
 from app.services.kpi_execution_service import (
     REASON_EXECUTION_ERROR,
     REASON_EXECUTION_SOURCE_UNKNOWN,
@@ -99,6 +100,7 @@ class ChatStreamOutputMixin:
         """
         generator = client.completeStream(messages=messages, model=model)
         while True:
+            raiseIfCancelled()
             try:
                 chunk = await asyncio.wait_for(
                     generator.__anext__(), timeout=_STREAM_CHUNK_TIMEOUT_SECONDS,

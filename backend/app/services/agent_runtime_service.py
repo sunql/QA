@@ -33,6 +33,15 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.services.execution_context import (
+    ENTRY_AGENT_RUNTIME,
+    currentExecutionContext,
+    enterExecutionContext,
+    newExecutionContext,
+    raiseIfCancelled,
+    readPermissionVersionSafe,
+    resetExecutionContext,
+)
 from app.services.execution_recorder import currentOrNewExecution
 from app.domain.enums import AgentPermission, AgentStatus
 from app.domain.error_messages import (
@@ -119,6 +128,50 @@ class AgentRuntimeService:
         datasource: Any | None = None,
         user: Any | None = None,
     ) -> AgentRunRead:
+        """执行一次 Agent 运行（入口包装：无父上下文时建立统一执行上下文）。
+
+        - 独立直调（``POST /agents/{code}/run`` / 调度器）：无上下文 ⇒ 建一把；
+        - 从 Chat 轮内被调起：已有上层执行上下文 ⇒ **复用外层执行号**
+          （``currentOrNewExecution`` 取同一把号）⇒ 回答/证据/工具挂同一执行。
+        """
+        created = False
+        token = None
+        if currentExecutionContext() is None:
+            context = newExecutionContext(
+                entry=ENTRY_AGENT_RUNTIME,
+                subject=actor,
+                permissionVersion=await readPermissionVersionSafe(session),
+                datasourceId=getattr(datasource, "id", None),
+            )
+            token = enterExecutionContext(context)
+            created = True
+        try:
+            return await self._runInContext(
+                session,
+                agent_code,
+                input_text,
+                llm_factory=llm_factory,
+                llm_config=llm_config,
+                actor=actor,
+                datasource=datasource,
+                user=user,
+            )
+        finally:
+            if created and token is not None:
+                resetExecutionContext(token)
+
+    async def _runInContext(
+        self,
+        session: AsyncSession,
+        agent_code: str,
+        input_text: str,
+        *,
+        llm_factory: LlmFactory | None = None,
+        llm_config: Any | None = None,
+        actor: str = "runtime",
+        datasource: Any | None = None,
+        user: Any | None = None,
+    ) -> AgentRunRead:
         """执行一次 Agent 运行（见模块 docstring 完整链路）。"""
         entity = await self._agents.getAgent(session, agent_code)  # NotFoundError(404)
 
@@ -166,6 +219,7 @@ class AgentRuntimeService:
         # 必须在工具执行**之前**取号：工具里的 execute_read_only 会把证据挂到
         # 当前执行号上 ⇒ 晚取号 ⇒ 证据挂不上。
         execution = currentOrNewExecution()
+        raiseIfCancelled()
         result = await tool.handler(session, args, ctx)
         return AgentRunRead(
             agent_code=entity.agent_code,
@@ -852,6 +906,7 @@ async def run_agent_loop(
     messages = state["messages"]
 
     while state["iterations"] < max_iterations:
+        raiseIfCancelled()
         try:
             await _runOneStep(
                 state,
@@ -865,6 +920,7 @@ async def run_agent_loop(
             if state["terminated_reason"] in ("answered", "cost_cap"):
                 break
 
+            raiseIfCancelled()
             await _executePendingToolCalls(
                 state=state,
                 session=session,
@@ -1073,6 +1129,7 @@ async def _executePendingToolCalls(*, state: dict, session, executor) -> None:
     traceSteps = list(state["trace_steps"])
     try:
         for tc in state.pop("pending_tool_calls", []):
+            raiseIfCancelled()
             state["tool_calls_made"].append(tc.name)
             tm = await _dispatchSingleTool(
                 tc=tc,

@@ -32,6 +32,10 @@ from typing import Any, Awaitable, Callable
 
 from app.domain.wiki_models import Evidence
 from app.infrastructure.database import getSessionFactory
+from app.services.execution_context import (
+    isShadowMode,
+    recordEvidenceEntry,
+)
 from app.services.execution_recorder import peekExecution
 
 logger = logging.getLogger(__name__)
@@ -164,11 +168,28 @@ def scheduleSqlQueryEvidence(
         sessionId = currentChatSessionId()
         # P1-03.T04：执行号在**此刻**（调用方 context 内）读取。
         execution = peekExecution()
+        executionId = execution.executionId if execution is not None else None
+        recordEvidenceEntry(
+            "evidence.sql",
+            {
+                "sqlLength": len(sql or ""),
+                "rowCount": len(rows),
+                "resultHash": payload.get("result_hash"),
+                "executionId": str(executionId) if executionId else None,
+            },
+        )
+        if isShadowMode():
+            # 旁路只记录、不二次写业务证据表（A02 R3）。
+            recordEvidenceEntry(
+                "persist.suppressed",
+                {"target": "evidence.sql", "sessionId": sessionId},
+            )
+            return
         task = asyncio.create_task(
             _persistBestEffort(
                 payload=payload,
                 sessionId=sessionId,
-                executionId=execution.executionId if execution is not None else None,
+                executionId=executionId,
             )
         )
         _PENDING_EVIDENCE_TASKS.add(task)
@@ -331,10 +352,29 @@ def scheduleMetricResultEvidence(
             metricRevision=metricRevision,
         )
         sessionId = currentChatSessionId()
+        # P1-01（V1.3 A02）：METRIC_RESULT 证据同样带执行号（与 SQL 证据同口径）。
+        execution = peekExecution()
+        executionId = execution.executionId if execution is not None else None
+        recordEvidenceEntry(
+            "evidence.metric",
+            {
+                "metricCode": metricCode,
+                "rowCount": len(rows),
+                "resultHash": payload.get("result_hash"),
+                "executionId": str(executionId) if executionId else None,
+            },
+        )
+        if isShadowMode():
+            recordEvidenceEntry(
+                "persist.suppressed",
+                {"target": "evidence.metric", "sessionId": sessionId},
+            )
+            return
         task = asyncio.create_task(
             _persistBestEffort(
                 payload=payload,
                 sessionId=sessionId,
+                executionId=executionId,
                 persist=persistMetricResultEvidence,
             )
         )

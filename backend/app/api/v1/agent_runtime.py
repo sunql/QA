@@ -47,6 +47,14 @@ def getAgentRuntimeService() -> AgentRuntimeService:
     return AgentRuntimeService()
 
 
+async def _commitAudit(db: AsyncSession) -> None:
+    """审计落库：``AuditService.record`` 不自 commit，请求会话结束前须显式提交。"""
+    try:
+        await db.commit()
+    except Exception:  # noqa: BLE001 - 审计提交失败不掩盖业务响应/原始异常
+        logger.exception("agent_run_log 审计提交失败")
+
+
 @router.post(
     "/{agent_code}/run",
     response_model=AgentRunRead,
@@ -97,6 +105,7 @@ async def runAgent(
                 "error": "DOMAIN_ERROR",
             },
         )
+        await _commitAudit(db)
         raise
     except Exception:  # noqa: BLE001 - 基础设施失败降级为友好 500，不泄漏堆栈
         run_status = "FAILED"
@@ -116,6 +125,7 @@ async def runAgent(
                 "error": "INFRA_ERROR",
             },
         )
+        await _commitAudit(db)
         logger.exception(
             "agent run failed for %s: %s", agent_code, payload.input[:200],
         )
@@ -145,7 +155,9 @@ async def runAgent(
                     "cost": run_result.cost,
                     "llmModelName": run_result.llm_model_name,
                     "executedAt": run_result.executed_at.isoformat() if run_result.executed_at else None,
+                    "executionId": run_result.execution_id,
                     "startedAt": started_at.isoformat(),
                     "finishedAt": finished_at.isoformat(),
                 },
             )
+            await _commitAudit(db)

@@ -16,6 +16,7 @@ from app.dependencies import CurrentUser
 from app.domain.schemas import ChatRequest
 from app.services.chat_constants import ROUTING_LAYER_L2
 from app.services.chat_helpers import streamPersistStateOf
+from app.services.execution_context import executionScope
 from app.services.messages_zh import MSG_STREAM_INTERRUPTED_EMPTY
 
 logger = logging.getLogger(__name__)
@@ -62,7 +63,7 @@ class StreamPersistMixin:
 
         from app.infrastructure.database import getSessionFactory
 
-        async with getSessionFactory()() as fallbackSession:
+        async def _writeFallback(fallbackSession: AsyncSession) -> None:
             await self._storeSessionMessages(
                 fallbackSession, dto.sessionId, dto.question, answer, state.sql,
                 routing_layer=ROUTING_LAYER_L2,
@@ -88,6 +89,13 @@ class StreamPersistMixin:
                 semanticReleaseId=None,
                 pinInvalidated=False,
             )
+
+        async with getSessionFactory()() as fallbackSession:
+            if state.executionContext is not None:
+                with executionScope(state.executionContext):
+                    await _writeFallback(fallbackSession)
+            else:
+                await _writeFallback(fallbackSession)
         logger.info(
             "流式断连兜底落库: session=%s 已下发片段=%d 内容长度=%d",
             dto.sessionId, len(state.answerPieces), len(answer),

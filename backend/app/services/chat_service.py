@@ -34,7 +34,30 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser
+from app.services.chat_idempotency import (
+    buildSyncReplay,
+    findAssistantMessage,
+    summarizeReplay,
+)
+from app.services.execution_context import (
+    ENTRY_CHAT_SYNC,
+    ExecutionCancelledError,
+    currentExecutionIdString,
+    enterExecutionContext,
+    newExecutionContext,
+    raiseIfCancelled,
+    readPermissionVersionSafe,
+    resetExecutionContext,
+)
 from app.services.execution_recorder import beginExecution
+from app.services.execution_stages import (
+    STAGE_ANSWER,
+    STAGE_CHART,
+    STAGE_EXECUTE,
+    STAGE_PLAN,
+    executionStage,
+)
+from app.services.scenario_adapters import ProcurementScenarioAdapter
 from app.services.chat_constants import (
     ROUTING_LAYER_KPI_CLARIFY,
     ROUTING_LAYER_L1,
@@ -517,6 +540,8 @@ class ChatService(
         self._agentRuntime = agentRuntimeService or AgentRuntimeService()
         # Phase 6.5：supplier name → code 预解析（非流式/流式两入口共用）
         self._supplierNameResolver = supplierNameResolver or SupplierNameResolver()
+        # V1.3 A02：采购特有规则由场景适配器承载（编排层只调用 prepareQuestion 钩子）。
+        self._scenarioAdapter = ProcurementScenarioAdapter(self._supplierNameResolver)
         # 会话亲和性窗口：前 N 轮锁定模型；None 时按需懒加载 settings
         self._affinityTurns = affinityTurns
         # sub-question 改写 hook（不改派模型，仅当 Qwen 处理多步时改写子问题；见 no-model-override 决策）
@@ -528,6 +553,7 @@ class ChatService(
         session: AsyncSession,
         *,
         user: CurrentUser | None = None,
+        idempotencyKey: str | None = None,
     ) -> ChatResponse:
         """处理一条用户消息（入口包装：透传 chat session_id 到 evidence 记录）。
 
@@ -538,9 +564,36 @@ class ChatService(
         """
         token = setChatSessionId(dto.sessionId)
         userToken = setChatUserId(user.userId if user is not None else None)
+        context = newExecutionContext(
+            entry=ENTRY_CHAT_SYNC,
+            subject=user.userId if user is not None else None,
+            sessionId=dto.sessionId,
+            permissionVersion=await readPermissionVersionSafe(session),
+            datasourceId=dto.datasourceId,
+            logicalRequestKey=idempotencyKey,
+        )
+        contextToken = enterExecutionContext(context)
         try:
-            return await self._processMessageInner(dto, session, user=user)
+            if idempotencyKey and context.executionId is not None:
+                replayRow = await findAssistantMessage(
+                    session,
+                    sessionId=dto.sessionId,
+                    executionId=context.executionId,
+                )
+                if replayRow is not None:
+                    logger.info(
+                        "幂等回放（chat 同步）: %s", summarizeReplay(replayRow)
+                    )
+                    return buildSyncReplay(replayRow, context.executionId)
+            response = await self._processMessageInner(dto, session, user=user)
+            if response.execution_id is None:
+                response.execution_id = currentExecutionIdString()
+            return response
+        except ExecutionCancelledError:
+            logger.info("chat 同步执行被取消 session=%s", dto.sessionId)
+            raise
         finally:
+            resetExecutionContext(contextToken)
             resetChatUserId(userToken)
             resetChatSessionId(token)
 
@@ -771,9 +824,10 @@ class ChatService(
                 )
 
         try:
-            outcome = await self._planAndGenerateSql(
-                session, dto, pc, result.intent, state, user=user,
-            )
+            with executionStage(STAGE_PLAN):
+                outcome = await self._planAndGenerateSql(
+                    session, dto, pc, result.intent, state, user=user,
+                )
             if outcome.sql is None and self._isFollowUpRetryCandidate(
                 dto.question, result.intent, state,
             ):
@@ -793,9 +847,10 @@ class ChatService(
                         userId=user.dbUserId if user is not None else None,
                         user=user,
                     )
-                outcome = await self._planAndGenerateSql(
-                    session, dto, pc, IntentType.FOLLOW_UP, state, user=user,
-                )
+                with executionStage(STAGE_PLAN):
+                    outcome = await self._planAndGenerateSql(
+                        session, dto, pc, IntentType.FOLLOW_UP, state, user=user,
+                    )
                 if outcome.sql is not None:
                     # 重试成功：意图如实升级为追问（IntentResult 是 frozen dataclass，
                     # replace 保持不可变风格）
@@ -833,8 +888,9 @@ class ChatService(
             return featureResponse
         # P1-03.T04：本轮**要跑查询的这一处**建立执行号（重试在
         # `_runQueryWithRetry` 内部 ⇒ 同一轮复用同一个号；下一轮另起一个号）。
-        beginExecution(datasourceId=pc.ds.id)
-        try:
+        with executionStage(STAGE_EXECUTE):
+          beginExecution(datasourceId=pc.ds.id)
+          try:
             data, finalSql, retryTokens, retryResult = await self._runQueryWithRetry(
                 session, dto, pc, outcome,
                 # 重试必须沿用本轮首次生成的文档依据（口径一致）。
@@ -843,7 +899,7 @@ class ChatService(
             # P2 D16：重试生成的那条 SQL 就是本轮**实际执行**的 SQL ⇒ 口径载体是它，
             # 不是首次生成那一版（重试可能换版：钉住的那一版被删 ⇒ 降级直读）。
             outcome = _mergeExecutedRelease(outcome, retryResult)
-        except Exception as exc:
+          except Exception as exc:
             # 双失败时「重试生成」的 token 随异常交回：无论随后回退多步还是原样上抛都
             # 必须落账（核心约束 #3——失败路径也是计量路径；单步两处此前都漏了）
             retryUsage = await self._accountRetryGenUsage(session, dto, exc, pc, outcome)
@@ -875,12 +931,14 @@ class ChatService(
                     )
             raise
         self._spawnEmbedding(dto, finalSql)
-        chartType, option, tableOption, rationale, chartPt, chartCt, chartCached = await self._chartStep(
-            session, dto, pc, data, result.chartType, outcome.plan
-        )
-        answerResp, answerConfig, wastedAnswer = await self._generateAnswer(
-            session, dto, pc, data, finalSql, user=user,
-        )
+        with executionStage(STAGE_CHART):
+            chartType, option, tableOption, rationale, chartPt, chartCt, chartCached = await self._chartStep(
+                session, dto, pc, data, result.chartType, outcome.plan
+            )
+        with executionStage(STAGE_ANSWER):
+            answerResp, answerConfig, wastedAnswer = await self._generateAnswer(
+                session, dto, pc, data, finalSql, user=user,
+            )
         # L2 歧义示警（feat-nl2sql-share-denominator-guard）：全组占比恒 100% 不可
         # 数学判错（也可能是组内明细 ≤ N），在答案前追加核对提示——violations 已在
         # _runQueryWithRetry 出口抛错，到这里只剩 warning 场景。
@@ -1013,19 +1071,14 @@ class ChatService(
     async def _prepareSupplierQuestion(
         self, session: AsyncSession, dto: ChatRequest
     ) -> ChatRequest:
-        """Phase 6.5：supplier name → code 预解析（immutable replace，下游零感知）。
+        """Phase 6.5：supplier name → code 预解析（委托采购场景适配器执行）。
 
         成功 → 返回替换后的新 dto（model_copy，不原地修改）；
         无关键词 / 纯数字编码 → 原样返回 dto（零 DB 开销）；
         解析失败（not_found / ambiguous / over_limit）→ 抛 ValidationError，
         由两个入口分别转为友好 answer / error 事件（chat 惯例，见 processMessage）。
         """
-        resolved = await self._supplierNameResolver.resolve(dto.question, session)
-        if resolved is None or resolved.original_name is None:
-            return dto
-        return dto.model_copy(
-            update={"question": self._supplierNameResolver.apply(dto.question, resolved)}
-        )
+        return await self._scenarioAdapter.prepareQuestion(session, dto)
 
     async def _classifyMessage(
         self, session: AsyncSession, dto: ChatRequest,
@@ -1904,6 +1957,7 @@ class ChatService(
         directOnly（P2 D16）：确定地直读治理表（不查发布、不钉）。
             本轮已定直读时（如多步里前一步走了直读）⇒ 两阶段都直读。
         """
+        raiseIfCancelled()
         planResult = await self._nl2sql.generateValidatedPlan(
             question, classes, client, cfg,
             datasourceType=datasourceType, oracle_version=oracle_version, schemaPrefix=schemaPrefix,
@@ -1928,6 +1982,7 @@ class ChatService(
         # 计划阶段没拿到发布（降级 / 开关关）⇒ SQL 阶段也直读（directOnly），
         # 宁可两阶段都直读，也不要一个快照一个直读。
         planReleaseId = getattr(planResult, "semanticReleaseId", None)
+        raiseIfCancelled()
         sqlResult = await self._nl2sql.generateSql(
             question, classes, client, cfg,
             plan=planResult.plan,

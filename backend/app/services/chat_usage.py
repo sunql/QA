@@ -22,6 +22,11 @@ from app.domain.schemas import ChatRequest
 from app.infrastructure.llm.base_client import LlmMessage
 # 4-1（feat-token-cache）：_readFloatConfig 用于 LLM_CACHE_HIT_MULTIPLIER。
 # 放在 services 层（不在 chat_helpers）以保持 helper 不依赖具体 service。
+from app.services.execution_context import (
+    beginAttempt,
+    currentExecutionContext,
+    raiseIfCancelled,
+)
 from app.services.messages_zh import MSG_NL2SQL_SHARE_INVARIANT_FAILED
 from app.services.nl2sql_semantic_guard import checkShareInvariants
 from app.services.nl2sql_service import _readFloatConfig
@@ -120,6 +125,10 @@ class UsageMixin:
         except Exception as firstErr:
             cfg = outcome.sqlConfig or pc.selected
             logger.info("SQL 执行失败，回灌错误重试一轮: %s", firstErr)
+            raiseIfCancelled()
+            # 逻辑请求不变，进入第 N 次尝试（attemptKey 区分请求与尝试）。
+            if currentExecutionContext() is not None:
+                beginAttempt("sql_retry")
             try:
                 retryResult = await self._nl2sql.generateSql(
                     retry_question, pc.classes, self._llmFactory(cfg), cfg,
@@ -157,6 +166,7 @@ class UsageMixin:
                 _attachRetryFailure(firstErr, "生成失败", genErr)
                 _attachRetryGenTokens(firstErr, self._consumedTokens(genErr))
                 raise firstErr
+            raiseIfCancelled()
             try:
                 data = await self._runQuery(pc, dto, retryResult.sql)
             except Exception as retryErr:

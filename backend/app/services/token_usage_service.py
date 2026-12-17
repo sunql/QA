@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import logging
+import uuid
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
@@ -35,6 +36,24 @@ COST_SOURCES = frozenset(
 )
 
 
+def _currentExecutionId() -> uuid.UUID | None:
+    """当前执行上下文里的执行号（无 ⇒ None）。
+
+    懒导入：``execution_recorder`` 与本模块无依赖关系，但避免 import 期的
+    循环（execution_recorder 会 import policy_decision_recorder）。
+    """
+    try:
+        from app.services.execution_recorder import peekExecution
+
+        snapshot = peekExecution()
+    except Exception:  # noqa: BLE001 - 取不到执行号不该阻断计量落库
+        return None
+    if snapshot is None:
+        return None
+    executionId = snapshot.executionId
+    return executionId if isinstance(executionId, uuid.UUID) else None
+
+
 class TokenUsageService:
     """Token 消耗流水服务。"""
 
@@ -50,11 +69,17 @@ class TokenUsageService:
         cost: Decimal,
         purpose: str | None = None,
         cost_source: str | None = COST_SOURCE_UNKNOWN,  # P1-2
+        executionId: uuid.UUID | None = None,
     ) -> SessionTokenUsage:
         """记录一次 LLM 调用的 Token 消耗并提交。
 
         `cost_source` 必须在 `COST_SOURCES` 词表内（`None` 仅保留给历史兼容，
         新写入一律显式标注）；写错口径是静默的账单失真，故在写入边界 fail fast。
+
+        `executionId`（P1-07 · D04.04）：本次调用所属的**执行号**。未显式给出
+        ⇒ 从 ``execution_recorder`` 的**当前执行上下文**取（同一轮里的多次
+        调用自动归到同一把号 ⇒ 对账可按执行号归并）。上下文里也没有 ⇒ 记
+        NULL（"未归属执行"，例如计划阶段先于执行号建立的调用）⇒ **不编造号**。
         """
         if cost_source is not None and cost_source not in COST_SOURCES:
             raise ValueError(f"invalid cost_source: {cost_source!r}")
@@ -69,6 +94,7 @@ class TokenUsageService:
             cost=Decimal(str(cost)),
             purpose=purpose,
             cost_source=cost_source,
+            execution_id=executionId or _currentExecutionId(),
         )
         session.add(usage)
         await session.commit()

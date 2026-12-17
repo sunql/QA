@@ -177,12 +177,19 @@ class SessionTokenUsage(Base):
     purpose: Mapped[str | None] = mapped_column(String(50), nullable=True)
     cost_source: Mapped[str | None] = mapped_column(String(20), nullable=True)
     # P1-2：成本来源（"measured" 真实 token / "estimated" 估算 / "unknown" 兜底）
+    # P1-07 · D04.04：本次调用所属的**执行号**（与 session_message.execution_id /
+    # evidence.execution_id 同族的 UUID 连接键）。可空 = 该次调用发生在执行号
+    # 建立之前（如计划阶段）或不在执行上下文中 ⇒ 不编造号。
+    execution_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), nullable=True
+    )
 
     model: Mapped[LlmConfig | None] = relationship(back_populates="usages", lazy="selectin")
 
     __table_args__ = (
         Index("idx_session_time", "session_id", "request_time"),
         Index("idx_model_time", "model_config_id", "request_time"),
+        Index("idx_session_usage_execution", "execution_id"),
     )
 
     def __repr__(self) -> str:

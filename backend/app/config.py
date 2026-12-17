@@ -220,6 +220,18 @@ class Settings(BaseSettings):
     # 需经 HTTPS_PROXY 或 SSL_CERT_FILE 访问外部 LLM 的部署须显式设 LLM_TRUST_ENV=true。
     llmTrustEnv: bool = Field(default=False, alias="LLM_TRUST_ENV")
 
+    # ===== LLM: 超时与重试预算（P1-07 · D04.03）=====
+    # 单次 LLM HTTP 请求的**超时**（秒）。此前不传 ⇒ SDK 用自己的默认
+    # read/write/pool=600s ⇒ 一个挂死的 provider 能占住连接 10 分钟。
+    llmRequestTimeoutSeconds: float = Field(
+        default=120.0, alias="LLM_REQUEST_TIMEOUT_SECONDS"
+    )
+    # SDK **内部**重试层（`max_retries`）。默认 0：SDK 内部重试与应用层重试
+    # 会**叠乘**（SDK 3 次 × 应用 2 次 = 6 次真实 HTTP 调用）⇒ 真实调用次数
+    # 不可控、成本不可预测。总预算的 SSOT 见
+    # ``app/services/llm_retry_policy.py::TOTAL_ATTEMPT_BUDGET``。
+    llmSdkMaxRetries: int = Field(default=0, alias="LLM_SDK_MAX_RETRIES")
+
     # ===== Embedding（Phase 5 相似问答检索）=====
     embeddingModel: str = Field(default="text-embedding-3-small", alias="EMBEDDING_MODEL")
     embeddingApiBase: str = Field(default="", alias="EMBEDDING_API_BASE")

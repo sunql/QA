@@ -93,6 +93,10 @@ class L4Mixin:
         # 历史 bug：传 None 给 createClient 走 OPENAI + env openaiApiKey 路径，本项目未配置
         # 该 env → 永远 None → agent loop `llm_client.complete_with_tools` 抛 AttributeError
         # → 全部降级 L2/L3。修复：始终 resolve 出 config 对象再交给工厂。
+        # P1-07 · D04.02：AGENT_RUN 分支早于 ``_buildPipelineContext`` ⇒ 在解析
+        # LLM 客户端**之前**先按数据源登记许可交集，否则受控数据可能被发给
+        # 未授权的外部模型（L4 会真的跑只读 SQL 探表 ⇒ 数据主体是业务数据）。
+        await self._registerAuthorizationForDatasource(session, dto.datasourceId)
         resolved = await self._resolveChatLlmClient(session, dto)
         if resolved is None:
             logger.warning("L4 skipped: no usable LLM client (modelId=%s)", dto.modelId)

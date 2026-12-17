@@ -183,6 +183,11 @@ from app.services.model_gateway.capability import (
     filterByCapability,
     isCapabilityCompatible,
 )
+from app.services.model_gateway.authorization import (
+    AuthorizationContext,
+    clearAuthorization,
+    recordAuthorization,
+)
 from app.services.model_gateway.sensitivity import (
     assertAnyAuthorizedForControlledData,
     assertAuthorizedForControlledData,
@@ -593,6 +598,11 @@ class ChatService(
             logger.info("chat 同步执行被取消 session=%s", dto.sessionId)
             raise
         finally:
+            # P1-07 · D04.02：清掉本轮登记的许可交集（ContextVar 只在当前任务内
+            # 可见；测试里同一任务可能连续发多次请求 ⇒ 不清会让上一轮的
+            # 「受控 + 授权名单」渗到下一轮）。
+            clearAuthorization()
+            # P1-01 · A02：退出本轮执行上下文（ContextVar 复原到进入前的值）。
             resetExecutionContext(contextToken)
             resetChatUserId(userToken)
             resetChatSessionId(token)
@@ -1184,6 +1194,19 @@ class ChatService(
             if controlled
             else frozenset()
         )
+        # P1-07 · D04.02：许可交集上下文（路由层据此在选主模型 / 旧亲和 /
+        # 降级三条路径上**都**重新判定授权）。
+        #
+        # ★ 登记到**当前执行上下文**（ContextVar）而不是逐层传参：路由器的
+        # 公开签名被大量测试替身实现（``def selectModel(self, configs, prompt,
+        # ctx)``），加参数会让所有替身失效。ContextVar 只在当前任务内可见 ⇒
+        # 同一轮里的降级 / 流式路径自动继承同一份交集。
+        authz = AuthorizationContext(
+            controlled=controlled,
+            allowlist=allowlist,
+            datasourceId=ds.id,
+        )
+        recordAuthorization(authz)
         authorizedPool = (
             filterAuthorizedForControlledData(chatPool, allowlist=allowlist)
             if controlled
@@ -1261,6 +1284,48 @@ class ChatService(
             featureCatalogText=featureCatalogText,
             recall=recallInfo,
         )
+
+    async def _registerAuthorizationForDatasource(
+        self,
+        session: AsyncSession,
+        datasourceId: int | None,
+    ) -> AuthorizationContext:
+        """按数据源解析并登记本轮的**许可交集**（受控数据 → 模型授权）。
+
+        P1-07 · D04.02：**在解析 LLM 客户端之前**登记 ⇒ 那些早于
+        ``_buildPipelineContext`` 的分支（AGENT_RUN / L4 Agent 循环、
+        供应商风险）也走同一道闸 —— 否则它们会在「授权上下文尚未登记」时
+        先解析出一个外部模型客户端，把受控数据发给未授权的外部模型。
+
+        ⚠️ ``_handleSupplier360`` / ``_handleGraphReasoning`` **不调 LLM**
+        （确定性聚合路径）⇒ 不需要登记（不引入多余的 DB 往返）。
+
+        读不到数据源（不存在 / 停用 / DB 异常）⇒ 按**不受控**处理（**不抛**）：
+        这些分支的既有契约是「失败就降级」，此处不改变其失败语义。
+        """
+        authz = AuthorizationContext()
+        if datasourceId is not None:
+            ds = None
+            try:
+                ds = await self._datasource.get(session, datasourceId)
+            except Exception as exc:  # noqa: BLE001 - 读不到数据源 ≠ 授权 ⇒ 按未受控
+                # 不打 exc_info：数据源 id 填错是**常态**（这些分支随后会给出
+                # 自己的失败/降级语义）⇒ 全量堆栈只是噪音。
+                logger.info("解析许可交集时数据源不可读，按不受控处理: %s", exc)
+            if ds is not None:
+                controlled = isControlledDatasource(ds)
+                allowlist = (
+                    await resolveControlledModelAllowlist(session)
+                    if controlled
+                    else frozenset()
+                )
+                authz = AuthorizationContext(
+                    controlled=controlled,
+                    allowlist=allowlist,
+                    datasourceId=getattr(ds, "id", None),
+                )
+        recordAuthorization(authz)
+        return authz
 
     def _usableModelConfigs(self, configs: list[LlmConfig]) -> list[LlmConfig]:
         """筛掉无法构造客户端的配置，供**自动路由**使用。
@@ -2668,6 +2733,8 @@ class ChatService(
                 "模型 %s 调用失败（可重试），尝试降级（purpose=%s）: %s",
                 primary.model_name, purpose, redactSecrets(exc.message),
             )
+            # P1-07 · D04.02：降级候选同样过许可交集（交集由当前执行上下文
+            # 提供 ⇒ 降级链与选主模型共用同一份合规集合）。
             fallback = self._modelRouter.selectFallbackModel(configs, primary.id)
             if fallback is None:
                 # P1-07.T05：无同能力降级候选 ⇒ 失败尝试**也要留痕**

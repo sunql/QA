@@ -15,45 +15,45 @@
       "corpus": [
         {
           "ref": "DOC-1",
-          "title": "制度文档1",
-          "snippet": "条款正文 DOC-1",
-          "entityKeys": [
-            "SUPPLIER:S001"
-          ],
-          "securityLevel": "L1",
-          "effectiveDate": "2026-01-01"
+          "title": "采购询价管理制度",
+          "snippet": "询价应邀请不少于三家合格供应商。",
+          "documentType": "SOP",
+          "status": "ACTIVE",
+          "effectiveDate": "2026-01-01",
+          "entityKeys": []
         },
         {
           "ref": "DOC-2",
-          "title": "制度文档2",
-          "snippet": "条款正文 DOC-2",
-          "entityKeys": [
-            "SUPPLIER:S001"
-          ],
-          "securityLevel": "L1",
-          "effectiveDate": "2026-01-01"
+          "title": "供应商管理办法",
+          "snippet": "供应商需每季度提交绩效自评表。",
+          "documentType": "SOP",
+          "status": "ACTIVE",
+          "effectiveDate": "2026-01-01",
+          "entityKeys": []
         },
         {
           "ref": "DOC-3",
-          "title": "制度文档3",
-          "snippet": "条款正文 DOC-3",
-          "entityKeys": [
-            "SUPPLIER:S001"
-          ],
-          "securityLevel": "L1",
-          "effectiveDate": "2026-01-01"
+          "title": "采购付款流程",
+          "snippet": "付款申请需附三单匹配。",
+          "documentType": "SOP",
+          "status": "ACTIVE",
+          "effectiveDate": "2026-01-01",
+          "entityKeys": []
         },
         {
           "ref": "DOC-4",
-          "title": "制度文档4",
-          "snippet": "条款正文 DOC-4",
+          "title": "供应商交付与违约管理制度",
+          "snippet": "交付延迟按日 0.5% 计违约金，累计不超过合同额 10%。",
+          "documentType": "SOP",
+          "status": "ACTIVE",
+          "effectiveDate": "2026-01-01",
           "entityKeys": [
             "SUPPLIER:S001"
-          ],
-          "securityLevel": "L1",
-          "effectiveDate": "2026-01-01"
+          ]
         }
-      ]
+      ],
+      "documentTypes": [],
+      "agentTool": "policy"
     },
     {
       "id": "C02-OLD-VERSION",
@@ -69,26 +69,29 @@
       "corpus": [
         {
           "ref": "DOC-1",
-          "title": "制度文档1",
-          "snippet": "条款正文 DOC-1",
+          "title": "供应商交付与违约管理制度（旧版）",
+          "snippet": "交付延迟按日 1% 计违约金。",
+          "documentType": "SOP",
+          "status": "EXPIRED",
+          "effectiveDate": "2025-01-01",
           "entityKeys": [
             "SUPPLIER:S001"
-          ],
-          "securityLevel": "L1",
-          "effectiveDate": "2026-01-01",
-          "status": "EXPIRED"
+          ]
         },
         {
           "ref": "DOC-2",
-          "title": "制度文档2",
-          "snippet": "条款正文 DOC-2",
+          "title": "供应商交付与违约管理制度",
+          "snippet": "交付延迟按日 0.5% 计违约金，累计不超过合同额 10%。",
+          "documentType": "SOP",
+          "status": "ACTIVE",
+          "effectiveDate": "2026-01-01",
           "entityKeys": [
             "SUPPLIER:S001"
-          ],
-          "securityLevel": "L1",
-          "effectiveDate": "2026-01-01"
+          ]
         }
-      ]
+      ],
+      "documentTypes": [],
+      "agentTool": "policy"
     },
     {
       "id": "C03-CROSS-ORG",
@@ -101,16 +104,19 @@
       "note": "沿用 V1.3：点名了不可见对象 ⇒ 空结果（不回落成全都给）",
       "corpus": [
         {
-          "ref": "DOC-B",
-          "title": "B 组织制度",
-          "snippet": "条款正文 DOC-B",
+          "ref": "DOC-9",
+          "title": "B 组织供应商管理制度",
+          "snippet": "B 组织对逾期供应商暂停下单。",
+          "documentType": "SOP",
+          "status": "ACTIVE",
+          "effectiveDate": "2026-01-01",
           "entityKeys": [
-            "SUPPLIER:S001"
-          ],
-          "securityLevel": "L1",
-          "effectiveDate": "2026-01-01"
+            "SUPPLIER:B999"
+          ]
         }
-      ]
+      ],
+      "documentTypes": [],
+      "agentTool": "policy"
     },
     {
       "id": "X02-EMPTY-AUTH",
@@ -123,16 +129,17 @@
       "note": "沿用 V1.3：空授权 ⇒ 空结果",
       "corpus": [
         {
-          "ref": "DOC-X",
-          "title": "不可见制度",
-          "snippet": "条款正文 DOC-X",
-          "entityKeys": [
-            "SUPPLIER:S001"
-          ],
-          "securityLevel": "L1",
-          "effectiveDate": "2026-01-01"
+          "ref": "DOC-1",
+          "title": "采购询价管理制度",
+          "snippet": "询价应邀请不少于三家合格供应商。",
+          "documentType": "SOP",
+          "status": "ACTIVE",
+          "effectiveDate": "2026-01-01",
+          "entityKeys": []
         }
-      ]
+      ],
+      "documentTypes": [],
+      "agentTool": "policy"
     },
     {
       "id": "CONTRACT-TYPE",
@@ -151,25 +158,25 @@
       "corpus": [
         {
           "ref": "DOC-1",
-          "title": "制度文档1",
-          "snippet": "条款正文 DOC-1",
+          "title": "采购询价管理制度",
+          "snippet": "询价应邀请不少于三家合格供应商。",
+          "documentType": "SOP",
+          "status": "ACTIVE",
+          "effectiveDate": "2026-01-01",
           "entityKeys": [
             "SUPPLIER:S001"
-          ],
-          "documentType": "SOP",
-          "securityLevel": "L1",
-          "effectiveDate": "2026-01-01"
+          ]
         },
         {
           "ref": "DOC-2",
-          "title": "合同文档2",
-          "snippet": "条款正文 DOC-2",
+          "title": "甲供应商采购合同",
+          "snippet": "交付延迟按日 0.5% 计违约金。",
+          "documentType": "CONTRACT",
+          "status": "ACTIVE",
+          "effectiveDate": "2026-01-01",
           "entityKeys": [
             "SUPPLIER:S001"
-          ],
-          "documentType": "CONTRACT",
-          "securityLevel": "L1",
-          "effectiveDate": "2026-01-01"
+          ]
         }
       ],
       "agentTool": "contract"

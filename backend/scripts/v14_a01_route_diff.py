@@ -557,7 +557,8 @@ def _recallRow(
 def _writeCsv(path: Path, fieldnames: list[str], rows: list[dict[str, Any]]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fieldnames)
+        # lineterminator="\n"：默认的 "\r\n" 会被 git diff --check 判成行尾空白。
+        writer = csv.DictWriter(handle, fieldnames=fieldnames, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
 
@@ -635,9 +636,12 @@ def _entryMapRows(routeRows: list[dict[str, Any]]) -> list[dict[str, Any]]:
         ]
         statuses = sorted({row["publicStatus"] for row in unifiedRows if row["publicStatus"]})
         outcomes = sorted({row["internalOutcome"] for row in unifiedRows if row["internalOutcome"]})
-        consumes = (
-            all(row["consumesStatus"] == "1" for row in unifiedRows) if unifiedRows else False
-        )
+        # 「消费度」= 该入口**能不能**把状态带出去（任一用例带出即算具备），
+        # 同时给出「多少用例真的带出了」⇒ 不把「本轮恰好没有不完整结果」
+        # 误读成「入口不消费」。
+        consumes = any(row["consumesStatus"] == "1" for row in unifiedRows)
+        carried = sum(1 for row in unifiedRows if row["consumesStatus"] == "1")
+        consumesCases = f"{carried}/{len(unifiedRows)}" if unifiedRows else "0/0"
         out.append(
             {
                 "entry": entry,
@@ -648,6 +652,7 @@ def _entryMapRows(routeRows: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "serverSideAuthCeiling": spec["serverSideAuthCeiling"],
                 "consumesOutcome": "1",
                 "consumesIncomplete": "1" if consumes else "0",
+                "consumesStatusCases": consumesCases,
                 "consumesConflicts": "1",
                 "consumesMessage": "0",
                 "measuredPublicStatus": "|".join(statuses),
@@ -670,6 +675,7 @@ def _writeEntryMap(rows: list[dict[str, Any]], path: Path) -> None:
             "serverSideAuthCeiling",
             "consumesOutcome",
             "consumesIncomplete",
+            "consumesStatusCases",
             "consumesConflicts",
             "consumesMessage",
             "measuredPublicStatus",

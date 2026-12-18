@@ -373,6 +373,49 @@ def test_simulation_does_not_modify_the_current_algorithm(tmp_path: Path) -> Non
 
 
 # ---------------------------------------------------------------------------
+# 偏斜来源判定（静态预测 vs 实测残差）
+# ---------------------------------------------------------------------------
+
+
+def test_static_cross_check_distinguishes_weight_from_environment(tmp_path: Path) -> None:
+    """残差表能把「文件分布造成的偏斜」与「运行环境造成的偏斜」分开。
+
+    * 残差小 + 最慢分片一致 ⇒ 偏斜由**文件分布**解释（换分片算法有用）；
+    * 残差大 + 最慢分片**不一致** ⇒ 偏斜由**运行环境**解释（换分片算法没用）。
+    """
+    filesByShard = {0: ["a"], 1: ["b"], 2: ["c"], 3: ["d"]}
+    weights = {"a": 100.0, "b": 400.0, "c": 100.0, "d": 100.0}
+
+    # 与静态预测一致 ⇒ 残差 ~0、最慢分片一致（文件分布解释）。
+    matching = {1: (110.0, 410.0, 110.0, 110.0)}
+    # 与静态预测不一致 ⇒ 残差大、最慢分片不同（环境解释）。
+    mismatching = {1: (110.0, 110.0, 410.0, 110.0)}
+
+    outPath = tmp_path / "cross.csv"
+    analyzer.writeStaticCrossCheck(outPath, matching, weights, filesByShard)
+    with outPath.open(encoding="utf-8") as handle:
+        rows = list(csv.DictReader(handle))
+    assert rows
+    assert all(row["argmax_agrees"] == "True" for row in rows)
+    assert all(abs(float(row["residual_s"])) < 20.0 for row in rows)
+
+    analyzer.writeStaticCrossCheck(outPath, mismatching, weights, filesByShard)
+    with outPath.open(encoding="utf-8") as handle:
+        rows = list(csv.DictReader(handle))
+    assert any(row["argmax_agrees"] == "False" for row in rows)
+
+
+def test_static_cross_check_is_empty_without_weights(tmp_path: Path) -> None:
+    """没有耗时数据 ⇒ 残差表只有表头（不产出误导性的零残差）。"""
+    outPath = tmp_path / "cross.csv"
+    analyzer.writeStaticCrossCheck(outPath, {1: (1.0, 2.0, 3.0, 4.0)}, {}, {})
+
+    with outPath.open(encoding="utf-8") as handle:
+        rows = list(csv.DictReader(handle))
+    assert rows == []
+
+
+# ---------------------------------------------------------------------------
 # 端到端
 # ---------------------------------------------------------------------------
 

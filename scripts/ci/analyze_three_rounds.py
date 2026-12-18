@@ -434,7 +434,7 @@ def simulateLptPlan(
         shard: list(files) for shard, files in filesByShard.items()
     }
     position: dict[str, int] = {}
-    for shard, files in currentOrder.items():
+    for files in currentOrder.values():
         for index, file in enumerate(files):
             position[file] = index
 
@@ -461,8 +461,14 @@ def simulateLptPlan(
 # ---------------------------------------------------------------------------
 
 
-def writeRoundSkew(path: Path, stats: list[SkewStats]) -> None:
-    """逐轮偏斜复算表（含两种口径与两个区间）。"""
+def writeRoundSkew(path: Path, stats: list[SkewStats], rounds: dict[int, RoundJobs]) -> None:
+    """逐轮偏斜复算表（含两种口径与两个区间）。
+
+    ⚠️ **三种「总量」必须分列**（口径不同，不能相加也不能互换）：
+    * ``integration_total_s`` —— 四个 integration 分片墙钟之和（= 分片侧执行器时间）；
+    * ``all_jobs_total_s``   —— 本轮**全部** job 墙钟之和（含 unit / frontend）；
+    * ``makespan_s``         —— 本轮最早开始到最晚结束的墙钟（= 用户等待时间）。
+    """
     with path.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.writer(handle)
         writer.writerow(
@@ -478,7 +484,8 @@ def writeRoundSkew(path: Path, stats: list[SkewStats]) -> None:
                 "skew_pytest_pct",
                 "measurement_noise_low_pct",
                 "measurement_noise_high_pct",
-                "total_executor_s",
+                "integration_total_s",
+                "all_jobs_total_s",
                 "makespan_s",
                 "missing_shards",
                 "unfinished_shards",
@@ -488,6 +495,15 @@ def writeRoundSkew(path: Path, stats: list[SkewStats]) -> None:
             walls = item.shardWalls
             noiseLow, noiseHigh = measurementNoiseInterval(list(walls))
             pytestTotal = sum(item.pytestSeconds.values())
+            roundJobs = rounds[item.roundIndex]
+            allJobsTotal = sum(job.wallSeconds for job in roundJobs.jobs)
+            makespan = _makespan(roundJobs)
+            missing = roundJobs.missingShards
+            nonSuccess = sorted(
+                job.shardIndex
+                for job in roundJobs.integrationJobs
+                if job.conclusion != "success" and job.shardIndex is not None
+            )
             writer.writerow(
                 [
                     item.roundIndex,
@@ -502,11 +518,19 @@ def writeRoundSkew(path: Path, stats: list[SkewStats]) -> None:
                     f"{noiseLow * 100:.2f}",
                     f"{noiseHigh * 100:.2f}",
                     f"{sum(walls):.1f}",
-                    f"{max(walls):.1f}" if walls else "0",
-                    "",
-                    "",
+                    f"{allJobsTotal:.1f}",
+                    f"{makespan:.1f}",
+                    " ".join(str(shard) for shard in missing),
+                    " ".join(str(shard) for shard in nonSuccess),
                 ]
             )
+
+
+def _makespan(roundJobs: RoundJobs) -> float:
+    """本轮的 makespan（最早开始 → 最晚结束）。"""
+    if not roundJobs.jobs:
+        return 0.0
+    return (max(job.completedAt for job in roundJobs.jobs) - min(job.startedAt for job in roundJobs.jobs)).total_seconds()
 
 
 def writeCallVolume(path: Path, volumes: list[CallVolume], rounds: dict[int, RoundJobs]) -> None:
@@ -669,6 +693,8 @@ def writeFindings(
     rounds: dict[int, RoundJobs],
     simulationRows: list[dict[str, Any]],
     problems: list[str],
+    crossCheckRows: dict[int, tuple[float, ...]] | None = None,
+    staticPredicted: tuple[float, ...] | None = None,
 ) -> None:
     """结论报告（人读）。"""
     lines: list[str] = ["# B05 · 三轮 CI 性能复算与归因", ""]
@@ -709,7 +735,47 @@ def writeFindings(
                      "（T05 离线模拟的前置条件之一）。")
     lines.append("")
 
-    lines.append("## 3. 调用总量核对（B05-C01）")
+    lines.append("## 3. 总执行器时间")
+    lines.append("")
+    lines.append("| 轮 | integration 四片合计(s) | 全部 job 合计(s) | makespan(s) |")
+    lines.append("|---|---:|---:|---:|")
+    integrationTotals: list[float] = []
+    allJobsTotals: list[float] = []
+    makespans: list[float] = []
+    for item in stats:
+        roundJobs = rounds[item.roundIndex]
+        integrationTotal = sum(item.shardWalls)
+        allJobsTotal = sum(job.wallSeconds for job in roundJobs.jobs)
+        makespan = _makespan(roundJobs)
+        integrationTotals.append(integrationTotal)
+        allJobsTotals.append(allJobsTotal)
+        makespans.append(makespan)
+        lines.append(
+            f"| {item.roundIndex} | {integrationTotal:.0f} | {allJobsTotal:.0f} | {makespan:.0f} |"
+        )
+    if integrationTotals:
+        lines.append("")
+        lines.append(
+            f"- integration 四片合计：均值 **{statistics.mean(integrationTotals):.0f}s "
+            f"（{statistics.mean(integrationTotals) / 60:.1f} 分）**，"
+            f"范围 [{min(integrationTotals):.0f}, {max(integrationTotals):.0f}]，"
+            f"极差 {max(integrationTotals) / min(integrationTotals) - 1:+.1%}。"
+        )
+        lines.append(
+            f"- 全部 job 合计：均值 **{statistics.mean(allJobsTotals):.0f}s "
+            f"（{statistics.mean(allJobsTotals) / 60:.1f} 分）**，"
+            f"范围 [{min(allJobsTotals):.0f}, {max(allJobsTotals):.0f}]，"
+            f"极差 {max(allJobsTotals) / min(allJobsTotals) - 1:+.1%}。"
+        )
+        lines.append(
+            f"- makespan（用户等待）：均值 **{statistics.mean(makespans):.0f}s "
+            f"（{statistics.mean(makespans) / 60:.1f} 分）**，"
+            f"范围 [{min(makespans):.0f}, {max(makespans):.0f}]，"
+            f"极差 {max(makespans) / min(makespans) - 1:+.1%}。"
+        )
+    lines.append("")
+
+    lines.append("## 4. 调用总量核对（B05-C01）")
     lines.append("")
     lines.append("| 轮 | passed | skipped | collected | 分片明细 | 缺片 | 非 success |")
     lines.append("|---|---:|---:|---:|---|---|---|")
@@ -738,7 +804,7 @@ def writeFindings(
     lines.append("")
 
     if simulationRows:
-        lines.append("## 4. 离线分片模拟（先模拟后切换）")
+        lines.append("## 5. 离线分片模拟（先模拟后切换）")
         lines.append("")
         lines.append("| 方案 | 分片 | 文件数 | 预测负载(s) | 方案偏斜 | 最慢分片 | 均值 |")
         lines.append("|---|---:|---:|---:|---:|---:|---:|")
@@ -750,7 +816,28 @@ def writeFindings(
             )
         lines.append("")
 
-    lines.append("## 5. 问题清单")
+    if crossCheckRows:
+        lines.append("## 6. 偏斜来源判定：文件分布 vs 运行环境")
+        lines.append("")
+        lines.append("静态预测 = 同一份逐文件耗时 + **当前**分片算法；残差 = 实测 − 静态预测。")
+        lines.append("")
+        lines.append("| 轮 | 实测最慢分片 | 静态预测最慢分片 | 是否一致 | 最大残差(占该轮均值) |")
+        lines.append("|---|---:|---:|---|---:|")
+        for index in sorted(crossCheckRows):
+            observed = crossCheckRows[index]
+            predicted = staticPredicted
+            observedArgmax = max(range(len(observed)), key=lambda shard: observed[shard])
+            staticArgmax = max(range(len(predicted)), key=lambda shard: predicted[shard])
+            observedMean = statistics.mean(observed)
+            worst = max(abs(observed[shard] - predicted[shard]) for shard in range(len(observed)))
+            lines.append(
+                f"| {index} | {observedArgmax} | {staticArgmax} | "
+                f"{'✅ 一致' if observedArgmax == staticArgmax else '❌ 不一致'} | "
+                f"{worst / observedMean * 100:.1f}% |"
+            )
+        lines.append("")
+
+    lines.append("## 7. 问题清单")
     lines.append("")
     if problems:
         lines.extend(f"- {problem}" for problem in problems)
@@ -758,7 +845,7 @@ def writeFindings(
         lines.append("- （无）")
     lines.append("")
 
-    lines.append("## 6. 未测项与决定")
+    lines.append("## 7. 未测项与决定")
     lines.append("")
     lines.append("- 采集产物（`phases.jsonl` / `operations.jsonl`）**只有最后一个 attempt 留存**"
                  "（GitHub 重跑会删上一 attempt 的 artifact）⇒ 前两轮的**逐用例**归因不可得，"
@@ -815,10 +902,12 @@ def main(argv: list[str] | None = None) -> int:
                 f"round{index} 缺分片 {list(rounds[index].missingShards)} ⇒ 该轮不参与三轮比较。"
             )
 
-    writeRoundSkew(outDir / "round-skew.csv", stats)
+    writeRoundSkew(outDir / "round-skew.csv", stats, rounds)
     writeCallVolume(outDir / "call-volume.csv", volumes, rounds)
 
     simulationRows: list[dict[str, Any]] = []
+    crossCheckRows: dict[int, tuple[float, ...]] = {}
+    staticPredicted: tuple[float, ...] = ()
     if args.perf_root:
         filesByShard, weights = _collectFileWeights(Path(args.perf_root))
         if filesByShard:
@@ -846,12 +935,26 @@ def main(argv: list[str] | None = None) -> int:
             crossCheckRows = {
                 item.roundIndex: item.shardWalls for item in stats if item.shardWalls
             }
+            predicted = [0.0] * EXPECTED_SHARD_COUNT
+            for shard, files in filesByShard.items():
+                for file in files:
+                    predicted[shard] += weights.get(file, 0.0)
+            staticPredicted = tuple(predicted)
             writeStaticCrossCheck(
                 outDir / "static-vs-observed.csv", crossCheckRows, weights, filesByShard
             )
         writeDependencyAttribution(outDir / "dependency-attribution.csv", Path(args.perf_root))
 
-    writeFindings(outDir / "findings.md", stats, volumes, rounds, simulationRows, problems)
+    writeFindings(
+        outDir / "findings.md",
+        stats,
+        volumes,
+        rounds,
+        simulationRows,
+        problems,
+        crossCheckRows,
+        staticPredicted,
+    )
 
     print(f"轮次 {len(stats)}；输出目录 {outDir}")
     return 0

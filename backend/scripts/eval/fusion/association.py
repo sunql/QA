@@ -19,7 +19,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from scripts.eval.fusion.action_scope import classifyCase
 from scripts.eval.fusion.disputes import disputesForCase
+from scripts.eval.fusion.models import modelBindingStatus, modelRefOf
+from scripts.eval.fusion.signing import credentialStatus, sampleBindingStatus
 from scripts.eval.fusion.sources import splitRef
 
 __all__ = [
@@ -89,7 +92,12 @@ def _anchorCell(evidenceRefs: list[str]) -> tuple[str, str]:
     return ";".join(anchors), ";".join(documents)
 
 
-def associationRows(cases: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def associationRows(
+    cases: list[dict[str, Any]],
+    *,
+    today: str = "",
+    sampleFingerprint: str | None = None,
+) -> list[dict[str, Any]]:
     """逐题关联行（每题一行）。
 
     字段：
@@ -97,9 +105,13 @@ def associationRows(cases: list[dict[str, Any]]) -> list[dict[str, Any]]:
     - ``case_id`` / ``domain`` / ``contract``；
     - ``role`` / ``org`` / ``user`` / ``identity_ref``；
     - ``as_of`` / ``snapshot``（**数据版本**：真值变更须换版本）；
+    - ``model_ref`` / ``model_binding``（**模型维度**：A04.01）；
     - ``expected_decision`` / ``expected_row_count`` / ``expected_aggregate``；
     - ``evidence_anchors`` / ``evidence_documents``（**文档锚点**）；
     - ``owner`` / ``review_status`` / ``reviewer_ref``；
+    - ``reviewer_signed_at`` / ``review_valid_until`` / ``signed_fixture_sha256`` /
+      ``credential_status`` / ``sample_binding_status``（**签核凭据**）；
+    - ``execution_kind``（**执行形态**：只读 / 场景置备 / 动作执行）；
     - ``dispute_direct`` / ``dispute_linked`` / ``dispute_mentioned`` /
       ``dispute_owner`` / ``dispute_summary``（**争议标注**）。
     """
@@ -140,6 +152,8 @@ def associationRows(cases: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "identity_ref": case.get("identity_ref"),
                 "as_of": case.get("as_of"),
                 "snapshot": case.get("snapshot"),
+                "model_ref": modelRefOf(case),
+                "model_binding": modelBindingStatus(case),
                 "expected_decision": case.get("expected_decision"),
                 "expected_row_count": len(expectedRows),
                 "expected_aggregate": aggregateText(expectedRows),
@@ -148,6 +162,12 @@ def associationRows(cases: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "owner": case.get("owner"),
                 "review_status": case.get("review_status"),
                 "reviewer_ref": case.get("reviewer_ref") or "",
+                "reviewer_signed_at": case.get("reviewer_signed_at") or "",
+                "review_valid_until": case.get("review_valid_until") or "",
+                "signed_fixture_sha256": case.get("signed_fixture_sha256") or "",
+                "credential_status": credentialStatus(case, today=today),
+                "sample_binding_status": sampleBindingStatus(case, sampleFingerprint),
+                "execution_kind": classifyCase(case).kind,
                 "dispute_direct": ";".join(direct),
                 "dispute_linked": ";".join(linked),
                 "dispute_mentioned": ";".join(mentioned),

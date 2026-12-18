@@ -138,7 +138,8 @@ class TestSearchSemantic:
         assert hits[0]["chunkText"] == "注册资本一千万以上"
 
     @pytest.mark.asyncio
-    async def test_pg_missing_falls_back_to_milvus_fields(self) -> None:
+    async def test_pg_missing_orphan_hit_is_excluded(self) -> None:
+        """B03-MV M3.3：PG 权威查询成功但已缺失的 ID（孤儿向量）不得输出快照标题/正文。"""
         svc = WikiVectorService(embeddingService=_mockEmbSvc())
         session = MagicMock()
         result = MagicMock()
@@ -148,9 +149,40 @@ class TestSearchSemantic:
         with patch.object(wvs.milvus, "searchWikiPageChunks", return_value=[dict(_HIT)]):
             hits = await svc.searchSemantic(session, "q")
 
-        # 降级 Milvus 快照字段，不阻塞响应
-        assert hits[0]["title"] == "准入规则"
-        assert hits[0]["status"] == "EFFECTIVE"
+        assert hits == []
+
+    @pytest.mark.asyncio
+    async def test_pg_partial_missing_keeps_only_authoritative_pages(self) -> None:
+        """B03-MV M3.3：混合命中时只保留 PG 仍存在的条目。"""
+        svc = WikiVectorService(embeddingService=_mockEmbSvc())
+        pgRow = MagicMock()
+        pgRow.page_id = "PAGE-X"
+        pgRow.title = "准入规则 V2"
+        pgRow.status = "REVIEW"
+        pgRow.dimension = "RULE"
+        session = MagicMock()
+        result = MagicMock()
+        result.scalars.return_value.all.return_value = [pgRow]
+        session.execute = AsyncMock(return_value=result)
+        orphan = dict(_HIT, page_id="PAGE-DELETED")
+
+        with patch.object(
+            wvs.milvus, "searchWikiPageChunks", return_value=[orphan, dict(_HIT)]
+        ):
+            hits = await svc.searchSemantic(session, "q")
+
+        assert [h["pageId"] for h in hits] == ["PAGE-X"]
+
+    @pytest.mark.asyncio
+    async def test_pg_lookup_failure_raises_wiki_vector_error(self) -> None:
+        """B03-MV M3.3：PG 权威核验失败（区别于无记录）必须 fail-closed，不回退 Milvus 快照。"""
+        svc = WikiVectorService(embeddingService=_mockEmbSvc())
+        session = MagicMock()
+        session.execute = AsyncMock(side_effect=RuntimeError("pg connection lost"))
+
+        with patch.object(wvs.milvus, "searchWikiPageChunks", return_value=[dict(_HIT)]), \
+             pytest.raises(WikiVectorError):
+            await svc.searchSemantic(session, "q")
 
     @pytest.mark.asyncio
     async def test_embedding_failure_wraps_domain_error(self) -> None:

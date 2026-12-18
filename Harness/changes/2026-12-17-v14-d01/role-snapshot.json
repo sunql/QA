@@ -1,0 +1,244 @@
+{
+  "contract": "v14-d01-role-snapshot-v1",
+  "generatedBy": "backend/app/tests/integration/test_v14_d01_role_snapshot.py",
+  "note": "两组织 × 三角色 × 两数据源上下文的目录可见范围快照。下游（D02 目录 / A01 检索）按 profile 消费：full=可见6可查5 / partial=可见2 / none=可见0。organization 列是**隔离上下文**（哪个组织的授权集），主体归属见 subjectOrganizations。",
+  "profiles": {
+    "full": "admin 旁路：可见 6、可查 5（NCR 仅维护）",
+    "partial": "三主体并集：可见 3（PO/PO_LINE/MATERIAL）",
+    "none": "无授权：可见 0"
+  },
+  "organizations": [
+    "V14_ORG_A",
+    "V14_ORG_B"
+  ],
+  "datasources": [
+    "v14-d01-thbi-a",
+    "v14-d01-thbi-b"
+  ],
+  "objects": [
+    "GR",
+    "MATERIAL",
+    "NCR",
+    "PO",
+    "PO_LINE",
+    "SUPPLIER"
+  ],
+  "rows": [
+    {
+      "datasource": "v14-d01-thbi-a",
+      "database": "THBI",
+      "organization": "V14_ORG_A",
+      "organizationRedacted": "ORG#d784fbe7",
+      "profile": "full",
+      "roleCodes": [
+        "admin"
+      ],
+      "subjectUsername": "v14-full-v14_org_a",
+      "subjectOrganizations": [
+        "V14_ORG_A"
+      ],
+      "fullAccess": true,
+      "visibleCodes": [
+        "GR",
+        "MATERIAL",
+        "NCR",
+        "PO",
+        "PO_LINE",
+        "SUPPLIER"
+      ],
+      "queryableCodes": [
+        "GR",
+        "MATERIAL",
+        "PO",
+        "PO_LINE",
+        "SUPPLIER"
+      ],
+      "maintenanceCodes": [
+        "GR",
+        "MATERIAL",
+        "NCR",
+        "PO",
+        "PO_LINE",
+        "SUPPLIER"
+      ],
+      "visibleCount": 6,
+      "queryableCount": 5,
+      "grantedAssetKeys": [],
+      "grantSources": {},
+      "policyVersion": 0
+    },
+    {
+      "datasource": "v14-d01-thbi-a",
+      "database": "THBI",
+      "organization": "V14_ORG_A",
+      "organizationRedacted": "ORG#d784fbe7",
+      "profile": "partial",
+      "roleCodes": [
+        "v14_buyer_a"
+      ],
+      "subjectUsername": "v14-partial-v14_org_a",
+      "subjectOrganizations": [
+        "V14_ORG_A"
+      ],
+      "fullAccess": false,
+      "visibleCodes": [
+        "PO",
+        "PO_LINE"
+      ],
+      "queryableCodes": [
+        "PO",
+        "PO_LINE"
+      ],
+      "maintenanceCodes": [],
+      "visibleCount": 2,
+      "queryableCount": 2,
+      "grantedAssetKeys": [
+        "v1:UNKNOWN:THBI:FINANCE:PURCHASE_ORDER",
+        "v1:UNKNOWN:THBI:PURCHASE:PURCHASE_ORDER",
+        "v1:UNKNOWN:THBI:PURCHASE:PURCHASE_ORDER_LINES"
+      ],
+      "grantSources": {
+        "v1:UNKNOWN:THBI:FINANCE:PURCHASE_ORDER": [
+          "USER"
+        ],
+        "v1:UNKNOWN:THBI:PURCHASE:PURCHASE_ORDER": [
+          "ORGANIZATION",
+          "USER"
+        ],
+        "v1:UNKNOWN:THBI:PURCHASE:PURCHASE_ORDER_LINES": [
+          "ROLE"
+        ]
+      },
+      "policyVersion": 0
+    },
+    {
+      "datasource": "v14-d01-thbi-a",
+      "database": "THBI",
+      "organization": "V14_ORG_A",
+      "organizationRedacted": "ORG#d784fbe7",
+      "profile": "none",
+      "roleCodes": [
+        "v14_viewer_a"
+      ],
+      "subjectUsername": "v14-none-v14_org_a",
+      "subjectOrganizations": [],
+      "fullAccess": false,
+      "visibleCodes": [],
+      "queryableCodes": [],
+      "maintenanceCodes": [],
+      "visibleCount": 0,
+      "queryableCount": 0,
+      "grantedAssetKeys": [],
+      "grantSources": {},
+      "policyVersion": 0
+    },
+    {
+      "datasource": "v14-d01-thbi-b",
+      "database": "THBI2",
+      "organization": "V14_ORG_B",
+      "organizationRedacted": "ORG#1e014621",
+      "profile": "full",
+      "roleCodes": [
+        "admin"
+      ],
+      "subjectUsername": "v14-full-v14_org_b",
+      "subjectOrganizations": [
+        "V14_ORG_B"
+      ],
+      "fullAccess": true,
+      "visibleCodes": [
+        "GR",
+        "MATERIAL",
+        "NCR",
+        "PO",
+        "PO_LINE",
+        "SUPPLIER"
+      ],
+      "queryableCodes": [
+        "GR",
+        "MATERIAL",
+        "PO",
+        "PO_LINE",
+        "SUPPLIER"
+      ],
+      "maintenanceCodes": [
+        "GR",
+        "MATERIAL",
+        "NCR",
+        "PO",
+        "PO_LINE",
+        "SUPPLIER"
+      ],
+      "visibleCount": 6,
+      "queryableCount": 5,
+      "grantedAssetKeys": [],
+      "grantSources": {},
+      "policyVersion": 0
+    },
+    {
+      "datasource": "v14-d01-thbi-b",
+      "database": "THBI2",
+      "organization": "V14_ORG_B",
+      "organizationRedacted": "ORG#1e014621",
+      "profile": "partial",
+      "roleCodes": [
+        "v14_buyer_b"
+      ],
+      "subjectUsername": "v14-partial-v14_org_b",
+      "subjectOrganizations": [
+        "V14_ORG_B"
+      ],
+      "fullAccess": false,
+      "visibleCodes": [
+        "PO",
+        "PO_LINE"
+      ],
+      "queryableCodes": [
+        "PO",
+        "PO_LINE"
+      ],
+      "maintenanceCodes": [],
+      "visibleCount": 2,
+      "queryableCount": 2,
+      "grantedAssetKeys": [
+        "v1:UNKNOWN:THBI2:FINANCE:PURCHASE_ORDER",
+        "v1:UNKNOWN:THBI2:PURCHASE:PURCHASE_ORDER",
+        "v1:UNKNOWN:THBI2:PURCHASE:PURCHASE_ORDER_LINES"
+      ],
+      "grantSources": {
+        "v1:UNKNOWN:THBI2:FINANCE:PURCHASE_ORDER": [
+          "USER"
+        ],
+        "v1:UNKNOWN:THBI2:PURCHASE:PURCHASE_ORDER": [
+          "ORGANIZATION",
+          "USER"
+        ],
+        "v1:UNKNOWN:THBI2:PURCHASE:PURCHASE_ORDER_LINES": [
+          "ROLE"
+        ]
+      },
+      "policyVersion": 0
+    },
+    {
+      "datasource": "v14-d01-thbi-b",
+      "database": "THBI2",
+      "organization": "V14_ORG_B",
+      "organizationRedacted": "ORG#1e014621",
+      "profile": "none",
+      "roleCodes": [
+        "v14_viewer_b"
+      ],
+      "subjectUsername": "v14-none-v14_org_b",
+      "subjectOrganizations": [],
+      "fullAccess": false,
+      "visibleCodes": [],
+      "queryableCodes": [],
+      "maintenanceCodes": [],
+      "visibleCount": 0,
+      "queryableCount": 0,
+      "grantedAssetKeys": [],
+      "grantSources": {},
+      "policyVersion": 0
+    }
+  ]
+}

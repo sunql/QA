@@ -83,6 +83,14 @@ class EffectiveAssetAccess:
         rowPredicates: 资产键 → 行谓词（同一资产多谓词 ⇒ 全部生效 ⇒ AND）。
         allowedColumns: 资产键 → 允许列集合（缺该键 ⇒ 不限制）。
         maskedColumns: 资产键 → 脱敏规则。
+        grantSources: 资产键 → **解析来源**（兑现该键的主体类型集合）。
+
+            ⚠️ 三主体并集**只留下结果、不留来源** ⇒ 「这个对象为什么对我可见」
+            无法回答（审计与目录口径都需要）。本字段补上这一层：
+            值域恒为 ``{"USER", "ROLE", "ORGANIZATION"}`` 的子集。
+
+            **只记真正生效的来源**：行谓词绑不上的授权行被 fail-closed 跳过
+            ⇒ **不**出现在本字段里（否则会把「没生效的授权」说成「生效来源」）。
     """
 
     user_id: int
@@ -92,12 +100,17 @@ class EffectiveAssetAccess:
     rowPredicates: dict[str, tuple[RowPredicate, ...]] = field(default_factory=dict)
     allowedColumns: dict[str, frozenset[str]] = field(default_factory=dict)
     maskedColumns: dict[str, dict[str, ColumnMask]] = field(default_factory=dict)
+    grantSources: dict[str, frozenset[str]] = field(default_factory=dict)
 
     def allowsAsset(self, assetKey: AssetKey) -> bool:
         """该资产是否在有效授权集内。"""
         if self.fullAccess:
             return True
         return canonicalAssetKey(assetKey) in self.assets
+
+    def sourcesOf(self, assetKey: str) -> frozenset[str]:
+        """某资产键的**解析来源**（空集 ⇒ 该键不在有效授权集内）。"""
+        return self.grantSources.get(assetKey, frozenset())
 
 
 async def resolveEffectiveAssets(
@@ -198,12 +211,14 @@ def _mergeAssetGrants(
     - 资产键集合取**并集**；
     - 同一资产的行谓词**全部**生效（AND）；
     - 允许列取**并集**（任一主体授权该列即可见）；
-    - 脱敏规则取**最严**（FULL > PARTIAL > HASH）。
+    - 脱敏规则取**最严**（FULL > PARTIAL > HASH）；
+    - **解析来源**：同一键可由多个主体类型共同兑现 ⇒ 来源集合取并集。
     """
     assets: set[str] = set()
     rowPredicates: dict[str, list[RowPredicate]] = {}
     allowedColumns: dict[str, set[str]] = {}
     maskedColumns: dict[str, dict[str, ColumnMask]] = {}
+    grantSources: dict[str, set[str]] = {}
     fullAccess = False
 
     for row in rows:
@@ -226,6 +241,8 @@ def _mergeAssetGrants(
             )
             continue
         assets.add(key)
+        # ⚠️ 只在**真正生效**的分支记来源（fail-closed 跳过的行不记）。
+        grantSources.setdefault(key, set()).add(row.subject_type)
         columns = _parseAllowedColumns(row.allowed_columns)
         if columns is not None:
             allowedColumns.setdefault(key, set()).update(columns)
@@ -247,6 +264,9 @@ def _mergeAssetGrants(
             key: frozenset(columns) for key, columns in allowedColumns.items()
         },
         maskedColumns={key: dict(masks) for key, masks in maskedColumns.items()},
+        grantSources={
+            key: frozenset(sources) for key, sources in grantSources.items()
+        },
     )
 
 

@@ -72,3 +72,6 @@ class AgentTool:
     arg_extractor: ArgExtractor  # 原始输入 → args dict；解析失败返回 None
     handler: AgentHandler  # 用解析后的 args 执行并返回 ToolResult
     data_layers: tuple[str, ...] = ()  # 工具读取的数据层（DIM/DWD/FEATURE…）；() = 层无关（回退到对象粒度）
+    # D08（V1.4 FIX-04）：装配时的 ``agent_tool_config.version`` 快照 ——
+    # 执行证据据此证明「用的是当前有效版本」。硬编码注册（非 DB 装配）为 None。
+    version: int | None = None

@@ -69,11 +69,18 @@ class AgentToolConfigRegistry:
 
         asyncio.Lock 防并发 reload_one 竞态：若两个请求同时触发 reload_one，
         第二个会等第一个完成后再次执行 SELECT —— 仍是幂等，且保证最终一致。
+
+        ``populate_existing=True``（D08 · V9）：本会话 identity map 里若已持有
+        该行（弱引用未被 GC），默认的 select 会**保留旧对象属性**（跨进程/
+        跨连接停用后本会话读到旧 ``enabled`` ⇒ 停用静默失效）。这里强制用
+        DB 当前值刷新已有对象 —— 当前态核验不允许吃 identity map 的旧值。
         """
         async with self._lock:
             row = (
                 await session.execute(
-                    select(AgentToolConfig).where(AgentToolConfig.name == name)
+                    select(AgentToolConfig)
+                    .where(AgentToolConfig.name == name)
+                    .execution_options(populate_existing=True)
                 )
             ).scalar_one_or_none()
             if row is None or not row.enabled:

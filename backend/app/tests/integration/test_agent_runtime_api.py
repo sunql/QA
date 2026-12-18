@@ -17,9 +17,8 @@ graph_traverse 依赖真实 Neo4j（不可达时跳过，与 test_graph_traversa
 from __future__ import annotations
 
 import uuid
-
 from collections.abc import AsyncIterator
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 
 import pytest
 from httpx import AsyncClient
@@ -72,6 +71,10 @@ _LEGACY_RUN_READ_KEYS = {
     # ⚠️ 这**不是**编排子系统的字段（编排那套是 runId/status/…）⇒ 旧形状
     # 「不多不少」的口径仍然成立，只是多了一个**跨入口统一**的执行号。
     "executionId",
+    # D08（V1.4 FIX-04）：执行时核验过的 agent_tool_config.version 快照
+    # （与执行上下文 tool_invocation 证据同源）—— FIX-04 要求工具执行证据
+    # 带 A02 执行号与当前工具版本。
+    "toolVersion",
 }
 
 # Agent → tool 绑定常量（仅作测试 fixture；运行时真实绑定来自
@@ -276,7 +279,7 @@ async def _seedFeatureAndValue(
             entity_key=code,
             value=value,
             valid_at=date(2026, 8, 31),
-            computed_at=datetime(2026, 8, 31, tzinfo=timezone.utc),
+            computed_at=datetime(2026, 8, 31, tzinfo=UTC),
         )
     )
     await dbSession.commit()

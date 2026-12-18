@@ -31,7 +31,6 @@ from app.domain.exceptions import (
     ValidationError,
 )
 from app.domain.models import AgentAccessPolicy, AgentDefinition
-from app.services.agent_registry_service import AgentRegistryService
 from app.services.agent_runtime_service import AgentRuntimeService
 from app.services.agent_tool_config_registry import AgentToolConfigRegistry
 from app.services.agent_tools import AgentTool, ToolResult
@@ -150,10 +149,14 @@ def _runtime(
     """构造 runtime + 预填充的 DB-backed registry（手动 _tools/_loaded，绕开 warmUp）。
 
     单测不需要真实 DB；直接 set `_loaded=True` + 写 `_tools`，让 get/has/all 工作。
+    D08（V1.4）：``_resolveTool`` 每次执行前核验当前态（reload_one）⇒ 单测把
+    reload_one 打成 no-op AsyncMock（session 是 object()，无 DB）；「执行前核验」
+    的真实行为由 test_v14_d08_tool_disable_matrix.py（真实 PG）覆盖。
     """
     registry = AgentToolConfigRegistry()
     registry._loaded = True
     registry._tools = dict(tools or {})
+    registry.reload_one = AsyncMock()
     service = AgentRuntimeService(
         registry=registry,
         agentService=_FakeAgentService(entity),
@@ -231,6 +234,7 @@ class TestRunSuccess:
                 handler=handler,
             )
         }
+        registry.reload_one = AsyncMock()  # D08：执行前核验留真实 PG 集成覆盖
         service = AgentRuntimeService(
             registry=registry,
             agentService=_FakeAgentService(_agent()),
@@ -368,6 +372,7 @@ class TestRunFailures:
                 handler=handler,
             )
         }
+        registry.reload_one = AsyncMock()  # D08：执行前核验留真实 PG 集成覆盖
         service = AgentRuntimeService(
             registry=registry,
             agentService=_FakeAgentService(_agent()),
@@ -705,6 +710,7 @@ class TestRunSupplierNamePreResolve:
         registry = AgentToolConfigRegistry()
         registry._loaded = True
         registry._tools = {"supplier_risk": _fakeTool("supplier_risk")}
+        registry.reload_one = AsyncMock()  # D08：执行前核验留真实 PG 集成覆盖
         return AgentRuntimeService(
             registry=registry,
             agentService=_FakeAgentService(entity or _agent("SUPPLIER_RISK_AGENT")),
@@ -741,6 +747,7 @@ class TestRunSupplierNamePreResolve:
         registry = AgentToolConfigRegistry()
         registry._loaded = True
         registry._tools = {"supplier_risk": _fakeTool("supplier_risk", extractor=extractor)}
+        registry.reload_one = AsyncMock()  # D08：执行前核验留真实 PG 集成覆盖
         service = AgentRuntimeService(
             registry=registry,
             agentService=_FakeAgentService(_agent("SUPPLIER_RISK_AGENT")),
@@ -807,10 +814,11 @@ class TestRunSupplierNamePreResolve:
 
 
 class TestResolveToolAsync:
-    """_resolveTool 改为 async，cache miss 时 reload_one 后再 get。
+    """_resolveTool（D08 · V9 起）**每次**执行前 reload_one 核验当前态再 get。
 
-    三场景：
-    1. cache hit → 直接返回，不调 reload_one
+    三场景（旧 spec「cache hit 不调 reload_one」已被 D08 废止——缓存命中的
+    执行也必须带当前状态证据，否则正式写路径停用后仍可执行）：
+    1. cache hit → 仍 reload_one 核验，再 get 返回
     2. cache miss → reload_one，再 get 拿到
     3. 持续 miss → 409 tool_unbound_or_disabled
     """
@@ -828,17 +836,18 @@ class TestResolveToolAsync:
         registry = self._registry_mock()
         registry.get.return_value = tool
         service = AgentRuntimeService(registry=registry)
-        result = await service._resolveTool(AsyncMock(), "supplier_360")
+        session = AsyncMock()
+        result = await service._resolveTool(session, "supplier_360")
         assert result is tool
-        registry.reload_one.assert_not_called()
+        registry.reload_one.assert_awaited_once_with(session, "supplier_360")
 
     @pytest.mark.asyncio
     async def test_cache_miss_triggers_reload_one(self):
         registry = self._registry_mock()
         reloaded_tool = MagicMock(name="supplier_360", spec_set=["name"])
         reloaded_tool.name = "supplier_360"
-        # 第一次 get: miss；reload 后第二次 get: hit
-        registry.get.side_effect = [None, reloaded_tool]
+        # reload 后 get: hit
+        registry.get.side_effect = [reloaded_tool]
         service = AgentRuntimeService(registry=registry)
         session = AsyncMock()
         result = await service._resolveTool(session, "supplier_360")
@@ -848,8 +857,8 @@ class TestResolveToolAsync:
     @pytest.mark.asyncio
     async def test_missing_tool_raises_conflict(self):
         registry = self._registry_mock()
-        # 两次 get 都是 None（reload 后仍未命中）
-        registry.get.side_effect = [None, None]
+        # reload 后 get 仍是 None（行不存在 / enabled=false）
+        registry.get.side_effect = [None]
         service = AgentRuntimeService(registry=registry)
         with pytest.raises(ConflictError, match="tool_unbound_or_disabled"):
             await service._resolveTool(AsyncMock(), "ghost")

@@ -56,6 +56,9 @@ from typing import Any
 #: 取数模式标注（**替身召回** ⇒ 恒为 `stub`）。
 RETRIEVAL_MODE = "stub"
 
+#: 用例集指纹的**前缀**（完整值 = 用例 JSON 的 sha256 前 12 位 ⇒ 样本与代码绑定）。
+FIXTURE_HASH_PREFIX = "sha256:"
+
 #: 入口 → 旁路开关（统一编排路径打开它；旧路径关掉它）。
 _ENTRY_FLAG = {
     "chat": "CHAT_DOC_CONTEXT_UNIFIED",
@@ -229,6 +232,23 @@ def _scopeStub(user: Any, *, domainVisible: bool = True):
     return _resolve
 
 
+def _scoresOf(retrieval: Any) -> str:
+    """融合后的**实际分数与名次**（A01-C04 要求「记录实际分数和排序」）。
+
+    ⚠️ 旧路径（legacy）**没有**融合排序 ⇒ 分数为空串（**不伪造分数**）。
+    """
+    result = getattr(retrieval, "result", None)
+    if result is None:
+        return ""
+    parts: list[str] = []
+    for item in getattr(result, "evidence", ()) or ():
+        ref = str(getattr(item, "ref", "") or "")
+        score = getattr(item, "fusedScore", None)
+        rank = getattr(item, "bestRank", None)
+        parts.append(f"{ref}@{rank}:{score}")
+    return "|".join(parts)
+
+
 @dataclass
 class EntryRun:
     """一次入口运行的实测结果。"""
@@ -241,6 +261,7 @@ class EntryRun:
     modelInputDigest: str = ""
     candidatesBeforeAuth: int = 0
     hitsAfterAuth: int = 0
+    rankingScores: str = ""
 
 
 async def _runChat(case: Case, user: Any, capture: dict[str, Any]) -> EntryRun:
@@ -280,6 +301,7 @@ async def _runChat(case: Case, user: Any, capture: dict[str, Any]) -> EntryRun:
         modelInputDigest=digest,
         candidatesBeforeAuth=len(case.corpus),
         hitsAfterAuth=len(retrieval.refs) if retrieval else 0,
+        rankingScores=_scoresOf(retrieval) if retrieval else "",
     )
 
 
@@ -309,6 +331,7 @@ async def _runAgent(case: Case, user: Any, capture: dict[str, Any]) -> EntryRun:
         consumesStatus=bool(result.data.get("retrievalStatus")),
         candidatesBeforeAuth=len(case.corpus),
         hitsAfterAuth=len(refs),
+        rankingScores=_scoresOf(retrieval) if retrieval else "",
     )
 
 
@@ -339,6 +362,7 @@ async def _runApi(case: Case, user: Any, capture: dict[str, Any]) -> EntryRun:
         consumesStatus=bool(response.headers.get("X-Retrieval-Status")),
         candidatesBeforeAuth=len(case.corpus),
         hitsAfterAuth=len(refs),
+        rankingScores=_scoresOf(retrieval) if retrieval else "",
     )
 
 
@@ -463,6 +487,7 @@ async def runComparison(
                             "hitsAfterAuth": run.hitsAfterAuth,
                             "hitCount": len(run.refs),
                             "ranking": "|".join(run.refs),
+                            "rankingScores": run.rankingScores,
                             "modelInputDigest": run.modelInputDigest,
                             "latencyMs": latencyMs,
                             "effectiveAt": timepoint,
@@ -515,6 +540,7 @@ def _recallRow(
         "topK": case.topK,
         "expectedRefs": list(case.expectedRefs),
         "hitRefs": run.refs,
+        "rankingScores": run.rankingScores,
         "hitCount": judgement.hitCount,
         "expectedCount": judgement.expectedCount,
         "recall": judgement.recall,
@@ -553,6 +579,7 @@ def _writeRouteDiff(rows: list[dict[str, Any]], path: Path) -> None:
             "hitsAfterAuth",
             "hitCount",
             "ranking",
+            "rankingScores",
             "modelInputDigest",
             "latencyMs",
             "effectiveAt",
@@ -653,13 +680,83 @@ def _writeEntryMap(rows: list[dict[str, Any]], path: Path) -> None:
     )
 
 
+#: A01.04 → D07 的**可回放样本**用例（仅文档层失权）。
+D07_REPLAY_CASE = "RB-DOC-REVOKED"
+
+
+def _d07SampleRows(
+    routeRows: list[dict[str, Any]],
+    recallRows: list[dict[str, Any]],
+    *,
+    commit: str,
+    environment: str,
+    fixtureHash: str,
+) -> list[dict[str, Any]]:
+    """「仅文档失权」的可回放样本（总控 §4 的字段集）。
+
+    ⚠️ **只收文档层失权**：文档失权 = ``ai_context_enabled=false``
+    （运营在文档中心关掉 ⇒ 该文档不参与检索）⇒ 这是文档层**唯一**存在的
+    「失权」开关（文档表没有组织 / 数据源维度 ⇒ 对象层失权在文档链上
+    **不可表达**，见归档 `role-boundary.md`）。
+    """
+    from app.services.knowledge.entry_retrieval_port import CONTRACT_VERSION
+
+    out: list[dict[str, Any]] = []
+    for row in recallRows:
+        if row["caseId"] != D07_REPLAY_CASE:
+            continue
+        observed = [ref for ref in row["hitRefs"] if ref == "V14DOC_REVOKED"]
+        out.append(
+            {
+                "task_id": "A01.04",
+                "case_id": row["id"],
+                "commit": commit,
+                "environment": environment,
+                "fixture_hash": fixtureHash,
+                "expected": "V14DOC_REVOKED 不在任何入口的命中里（仅文档失权必须生效）",
+                "observed": (
+                    f"命中 {row['hitCount']} 条；失权文档命中 {len(observed)} 条"
+                    f"；内部状态 {row['internalOutcome']}；对外状态 {row['publicStatus']}"
+                ),
+                "status": "PASS" if not observed else "FAIL",
+                "evidence": (
+                    f"route-diff.csv:caseId={row['caseId']},entry={row['entry']},"
+                    f"path={row['path']}"
+                ),
+                "owner": "A01（统一检索）",
+                "contract": CONTRACT_VERSION,
+                "retrievalMode": row["retrievalMode"],
+                "expectedRefs": row["expectedRefs"],
+                "hitRefs": row["hitRefs"],
+            }
+        )
+    return out
+
+
+def _writeD07Sample(rows: list[dict[str, Any]], path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8") as handle:
+        for row in rows:
+            handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="V1.4 A01 三入口对照测量 + 消费度取证")
     parser.add_argument("--cases", required=True, help="用例 JSON 路径")
     parser.add_argument("--out-dir", required=True, help="产出目录")
+    parser.add_argument("--commit", default="unknown", help="产出对应的 commit（写进 D07 样本）")
+    parser.add_argument(
+        "--environment",
+        default="local-isolated:qa_metadata_test_v14a01@localhost:5434",
+        help="环境别名（写进 D07 样本）",
+    )
     args = parser.parse_args(argv)
 
-    raw = json.loads(Path(args.cases).read_text(encoding="utf-8"))
+    casesBytes = Path(args.cases).read_bytes()
+    fixtureHash = (
+        FIXTURE_HASH_PREFIX + hashlib.sha256(casesBytes).hexdigest()[:12]
+    )
+    raw = json.loads(casesBytes.decode("utf-8"))
     cases = [_parseCase(item) for item in raw["cases"]]
     routeRows, recallRows = asyncio.run(runComparison(cases))
 
@@ -667,7 +764,16 @@ def main(argv: list[str] | None = None) -> int:
     _writeRouteDiff(routeRows, outDir / "route-diff.csv")
     _writeRecall(recallRows, outDir / "recall.jsonl")
     _writeEntryMap(_entryMapRows(routeRows), outDir / "entry-map.csv")
+    d07Rows = _d07SampleRows(
+        routeRows,
+        recallRows,
+        commit=args.commit,
+        environment=args.environment,
+        fixtureHash=fixtureHash,
+    )
+    _writeD07Sample(d07Rows, outDir / "d07-replay-sample.jsonl")
     print(f"用例 {len(cases)} 个；对照行 {len(routeRows)} 行；召回行 {len(recallRows)} 行")
+    print(f"D07 可回放样本 {len(d07Rows)} 行（仅文档失权）")
     print(
         f"产出：{outDir / 'route-diff.csv'} / {outDir / 'recall.jsonl'} / {outDir / 'entry-map.csv'}"
     )

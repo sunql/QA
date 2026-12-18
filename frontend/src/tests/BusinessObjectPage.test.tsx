@@ -1,4 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
+import { useAuthStore } from "../stores/authStore";
+import type { AuthMeRead } from "../types/auth";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ConfigProvider } from "antd";
@@ -82,8 +84,24 @@ const modalScope = () => {
   return modal;
 };
 
+/** admin 身份（D02 · V1.4：写入口按服务端同口径的 admin 判定展示）。 */
+const ADMIN_USER: AuthMeRead = {
+  id: 1,
+  username: "d02-admin",
+  displayName: "D02 admin",
+  email: null,
+  enabled: true,
+  mustChangePassword: false,
+  roles: ["user", "admin"],
+  organizations: [],
+  tenantId: "default",
+  lastLoginAt: null,
+};
+
 describe("BusinessObjectPage", () => {
+
   beforeEach(async () => {
+    useAuthStore.setState({ token: "test-jwt", user: ADMIN_USER });
     listClassesMock.mockReset();
     listClassesMock.mockResolvedValue([supplierClass, purchaseOrderClass]);
     const { listBusinessObjects } = await import("../api/businessObject");
@@ -101,6 +119,20 @@ describe("BusinessObjectPage", () => {
         updatedTime: "2026-09-04T00:00:00Z",
       },
     ]);
+  });
+
+  it("非 admin 看不到写入口（D02 · V1.4：按服务端同口径展示）", async () => {
+    useAuthStore.setState({
+      token: "test-jwt",
+      user: { ...ADMIN_USER, roles: ["user"] },
+    });
+    render(<BusinessObjectPage />, { wrapper });
+    await waitFor(() => {
+      expect(screen.getByText("业务对象")).toBeInTheDocument();
+    });
+    expect(screen.queryByRole("button", { name: /新建业务对象/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /编\s*辑/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /删\s*除/ })).toBeNull();
   });
 
   it("renders title and new button", async () => {

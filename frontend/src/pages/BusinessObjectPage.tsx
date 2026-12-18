@@ -64,6 +64,13 @@ export default function BusinessObjectPage() {
   const authToken = useAuthStore((state) => state.token);
   const authUserId = useAuthStore((state) => state.user?.id ?? null);
   const authUsername = useAuthStore((state) => state.user?.username ?? null);
+  // D02 · V1.4：写（新建/改/删）服务端已挂**维护闸门**（admin 且身份可核验）
+  // ⇒ 前端按**同一授权结果**展示入口（与服务端 requireMaintenanceGrant /
+  // requireObjectMaintenance 同口径：角色含 admin）。
+  // ⚠️ 隐藏按钮**不是**闸门 —— 服务端仍会 403（前端只是不给必然失败的入口）。
+  const canMaintainObjects = (useAuthStore((state) => state.user?.roles) ?? []).includes(
+    "admin"
+  );
   const identityKey = `${authToken ?? ""}:${authUserId ?? ""}:${authUsername ?? ""}`;
   const prevIdentityRef = useRef(identityKey);
   const navigate = useNavigate();
@@ -465,9 +472,11 @@ export default function BusinessObjectPage() {
     <div style={{ padding: 24 }}>
       <h2 style={{ marginBottom: 16 }}>{t("businessObject.title")}</h2>
       <Space style={{ marginBottom: 12 }} wrap>
-        <Button type="primary" onClick={onCreate}>
-          {t("businessObject.newButton")}
-        </Button>
+        {canMaintainObjects ? (
+          <Button type="primary" onClick={onCreate}>
+            {t("businessObject.newButton")}
+          </Button>
+        ) : null}
         <Button onClick={() => setWizardOpen(true)}>
           {t("objectWorkbench.list.newModeling")}
         </Button>
@@ -596,21 +605,22 @@ export default function BusinessObjectPage() {
             {
               title: "",
               key: "actions",
-              render: (_, row) => (
-                <Space>
-                  <Button size="small" onClick={() => onEdit(row)}>
-                    {t("common.edit")}
-                  </Button>
-                  <Popconfirm
-                    title={t("businessObject.modal.confirmDelete", { code: row.code })}
-                    onConfirm={() => onDelete(row.code)}
-                  >
-                    <Button size="small" danger>
-                      {t("common.delete")}
+              render: (_, row) =>
+                canMaintainObjects ? (
+                  <Space>
+                    <Button size="small" onClick={() => onEdit(row)}>
+                      {t("common.edit")}
                     </Button>
-                  </Popconfirm>
-                </Space>
-              ),
+                    <Popconfirm
+                      title={t("businessObject.modal.confirmDelete", { code: row.code })}
+                      onConfirm={() => onDelete(row.code)}
+                    >
+                      <Button size="small" danger>
+                        {t("common.delete")}
+                      </Button>
+                    </Popconfirm>
+                  </Space>
+                ) : null,
             },
           ]}
         />

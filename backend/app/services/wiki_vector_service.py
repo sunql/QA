@@ -3,7 +3,8 @@
 编排：Markdown 正文切分 → embedding 生成 → 写入 Milvus ``wiki_page_embeddings``
 集合（upsert = 先按 page_id 删旧再插新）。语义检索侧：查询向量 → Milvus 相似
 检索 → 回查 PG 用**最新** title/status/dimension 覆盖 Milvus 快照（PG 是 SSOT，
-Milvus 副本在条目更新瞬间可能陈旧）。
+Milvus 副本在条目更新瞬间可能陈旧）。B03-MV M3.3 起：PG 权威查询成功但已缺失的
+孤儿向量命中一律剔除；PG 核验失败（区别于无记录）抛 ``WikiVectorError`` fail-closed。
 
 失败语义：本服务抛 ``WikiVectorError``；写路径挂钩方（wiki_page_service /
 wiki_import_service）负责 best-effort 包裹——向量同步失败不阻断条目 CRUD，
@@ -174,7 +175,7 @@ class WikiVectorService:
                     "status": page.status,
                     "embedding": emb,
                 }
-                for c, emb in zip(chunks, embeddings)
+                for c, emb in zip(chunks, embeddings, strict=True)
             ]
             await asyncio.to_thread(milvus.insertWikiPageChunks, records)
             await _meterEmbedding(
@@ -236,35 +237,50 @@ class WikiVectorService:
         if not hits:
             return []
 
-        # 回查 PG 覆盖快照字段；缺失（已删/回查失败）降级 Milvus 字段
-        metaByPageId: dict[str, WikiPage] = {}
+        # PG 是 SSOT：权威查询成功但已缺失的孤儿向量不得输出快照内容；
+        # PG 核验失败（区别于无记录）fail-closed，映射 503 / 关键词降级。
         pageIds = list({h["page_id"] for h in hits if h.get("page_id")})
-        if pageIds:
-            try:
-                rows = (
-                    await session.execute(
-                        select(WikiPage).where(WikiPage.page_id.in_(pageIds))
-                    )
-                ).scalars().all()
-                metaByPageId = {r.page_id: r for r in rows}
-            except Exception:
-                logger.warning("searchSemantic: 回查 wiki_page 失败，降级 Milvus 快照", exc_info=True)
+        metaByPageId = await self._loadAuthoritativePageMeta(session, pageIds)
 
         results: list[dict[str, Any]] = []
+        orphanCount = 0
         for h in hits:
             row = metaByPageId.get(h["page_id"])
+            if row is None:
+                orphanCount += 1
+                continue
             results.append({
                 "pageId": h["page_id"],
-                "title": row.title if row is not None else (h.get("title") or h["page_id"]),
-                "status": row.status if row is not None else (h.get("status") or ""),
-                "dimension": row.dimension if row is not None else (h.get("dimension") or None),
+                "title": row.title,
+                "status": row.status,
+                "dimension": row.dimension,
                 "chunkText": h.get("chunk_text") or "",
                 "chunkSequence": h.get("chunk_sequence"),
                 "distance": h["distance"],
                 # L2 距离越小越相似（口径单源：services/vector_similarity.py）
                 "score": distanceToSimilarity(h["distance"]),
             })
+        if orphanCount:
+            logger.info("searchSemantic: 剔除 %d 条 PG 已缺失的孤儿向量命中", orphanCount)
         return results
+
+    @staticmethod
+    async def _loadAuthoritativePageMeta(
+        session: AsyncSession, pageIds: list[str]
+    ) -> dict[str, WikiPage]:
+        """回查 PG 权威条目；查询失败抛 WikiVectorError，绝不回退 Milvus 快照。"""
+        if not pageIds:
+            return {}
+        try:
+            rows = (
+                await session.execute(
+                    select(WikiPage).where(WikiPage.page_id.in_(pageIds))
+                )
+            ).scalars().all()
+        except Exception as e:
+            logger.warning("searchSemantic: 回查 wiki_page 失败，fail-closed", exc_info=True)
+            raise WikiVectorError(f"wiki 语义检索 PG 权威核验失败: {type(e).__name__}") from e
+        return {r.page_id: r for r in rows}
 
     # ------------------------------------------------------------------
     # 全量回填（对账自愈入口）

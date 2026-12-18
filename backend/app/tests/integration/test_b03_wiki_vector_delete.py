@@ -14,13 +14,13 @@ from urllib.parse import urlparse
 import pytest
 import pytest_asyncio
 from httpx import AsyncClient
+from pymilvus import Collection, utility
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.infrastructure import milvus_client as milvus
 from app.infrastructure.milvus_client import _connAlias
 from app.tests import milvus_isolation
-from pymilvus import Collection, utility
 
 pytestmark = pytest.mark.asyncio
 
@@ -176,7 +176,7 @@ async def test_search_guard_pg_verification_failure_maps_503(
     realExecute = AsyncSession.execute
 
     async def failingPageLookup(self: AsyncSession, statement, *args, **kwargs):
-        if getattr(getattr(statement, "column_descriptions", [{}])[0], "entity", None) is WikiPage:
+        if statement.column_descriptions and statement.column_descriptions[0].get("entity") is WikiPage:
             raise RuntimeError("pg verification unavailable")
         return await realExecute(self, statement, *args, **kwargs)
 

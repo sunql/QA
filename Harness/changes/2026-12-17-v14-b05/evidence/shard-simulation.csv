@@ -1,0 +1,9 @@
+plan,shard,file_count,predicted_load_s,plan_skew_pct,plan_max_load_s,plan_mean_load_s
+current-index-mod-4,0,120,1858.4,51.79,3982.7,2623.9
+current-index-mod-4,1,120,3982.7,51.79,3982.7,2623.9
+current-index-mod-4,2,120,2513.5,51.79,3982.7,2623.9
+current-index-mod-4,3,120,2140.8,51.79,3982.7,2623.9
+simulated-lpt-desc,0,119,2624.3,0.02,2624.3,2623.9
+simulated-lpt-desc,1,122,2623.5,0.02,2624.3,2623.9
+simulated-lpt-desc,2,120,2624.3,0.02,2624.3,2623.9
+simulated-lpt-desc,3,119,2623.5,0.02,2624.3,2623.9

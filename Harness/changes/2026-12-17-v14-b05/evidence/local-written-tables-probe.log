@@ -1,0 +1,15 @@
+### 探针 3：每个集成测试文件『实际写过的表数』vs『夹具每次清空的表数』
+# 方法：pg_stat_reset() → 跑一个集成测试文件 → 查 pg_stat_user_tables 中 n_tup_ins+n_tup_upd+n_tup_del>0 的行数
+# 库：qa_metadata_test_v14b05（端口 5434），夹具每次 truncate 全部 151 张业务表
+  test_rbac_api.py
+      pytest: 42 passed in 53.66s
+      写过的表 = 18 / 总表数 152   ⇒ 每次 truncate 多清空约 134 张
+  test_wiki_structure_api.py
+      pytest: 65 passed, 250 warnings in 59.07s
+      写过的表 = 19 / 总表数 152   ⇒ 每次 truncate 多清空约 133 张
+  test_dictionary_migration.py
+      pytest: 9 passed in 16.66s
+      写过的表 = 11 / 总表数 152   ⇒ 每次 truncate 多清空约 141 张
+  test_ontology_api.py
+      pytest: 2 failed, 54 passed, 11 warnings in 35.68s
+      写过的表 = 13 / 总表数 152   ⇒ 每次 truncate 多清空约 139 张

@@ -129,6 +129,23 @@ async def _objectAssetKeysForDatasource(
     return keyMap
 
 
+def hasMaintenanceGrant(user: CurrentUser) -> bool:
+    """调用方是否具备**维护权**（= admin 且身份可核验）。
+
+    与 ``resolveObjectDirectoryScope`` 的 admin 判定**同口径**（角色含 admin 且
+    身份可核验：dbUserId 命中或本地默认桩）⇒ 伪造 ``X-User-Id`` +
+    ``X-User-Roles: admin`` 查无 DB 账号时**不授**维护权。
+
+    与范围服务的区别：本函数**不依赖对象清单** ⇒ 空目录时「新建第一个对象」
+    也能正确判定（范围服务在空清单下返回空范围，无法据此判定新建）。
+    """
+
+    roles = tuple(user.roles or ())
+    if ADMIN_ROLE_CODE not in roles:
+        return False
+    return user.dbUserId is not None or user.userId == DEFAULT_STUB_USER_ID
+
+
 async def resolveObjectDirectoryScope(
     session: AsyncSession,
     *,

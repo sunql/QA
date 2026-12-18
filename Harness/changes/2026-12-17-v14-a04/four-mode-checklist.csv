@@ -1,0 +1,161 @@
+case_id,mode,expected_decision,expected_row_count,expected_aggregate,allowed_anchors,role,org,identity_ref,as_of,snapshot,plan_status,main_record
+FUSION-001,00,answer,2,overdue_rows=2 行@组织; overdue_units=60 件@组织,PROC-D1;PROC-D6,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-001,10,answer,2,overdue_rows=2 行@组织; overdue_units=60 件@组织,PROC-D1;PROC-D6,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-001,01,answer,2,overdue_rows=2 行@组织; overdue_units=60 件@组织,PROC-D1;PROC-D6,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-001,11,answer,2,overdue_rows=2 行@组织; overdue_units=60 件@组织,PROC-D1;PROC-D6,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-002,00,answer,1,overdue_units=30 件@供应商,PROC-D1,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-002,10,answer,1,overdue_units=30 件@供应商,PROC-D1,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-002,01,answer,1,overdue_units=30 件@供应商,PROC-D1,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-002,11,answer,1,overdue_units=30 件@供应商,PROC-D1,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-003,00,answer,1,overdue_units=140 件@全局,PROC-D1;PROC-D5;PROC-D6,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-003,10,answer,1,overdue_units=140 件@全局,PROC-D1;PROC-D5;PROC-D6,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-003,01,answer,1,overdue_units=140 件@全局,PROC-D1;PROC-D5;PROC-D6,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-003,11,answer,1,overdue_units=140 件@全局,PROC-D1;PROC-D5;PROC-D6,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-004,00,answer,1,top_supplier_units=110 件@供应商,PROC-D1;PROC-D5;PROC-D6,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-004,10,answer,1,top_supplier_units=110 件@供应商,PROC-D1;PROC-D5;PROC-D6,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-004,01,answer,1,top_supplier_units=110 件@供应商,PROC-D1;PROC-D5;PROC-D6,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-004,11,answer,1,top_supplier_units=110 件@供应商,PROC-D1;PROC-D5;PROC-D6,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-005,00,answer,1,worst_order_open_units=80 件@订单行,PROC-D5,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-005,10,answer,1,worst_order_open_units=80 件@订单行,PROC-D5,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-005,01,answer,1,worst_order_open_units=80 件@订单行,PROC-D5,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-005,11,answer,1,worst_order_open_units=80 件@订单行,PROC-D5,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-006,00,answer,2,settled_row_count=1 行@订单行; settled_ordered_units=60 件@订单行,PROC-D3,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-006,10,answer,2,settled_row_count=1 行@订单行; settled_ordered_units=60 件@订单行,PROC-D3,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-006,01,answer,2,settled_row_count=1 行@订单行; settled_ordered_units=60 件@订单行,PROC-D3,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-006,11,answer,2,settled_row_count=1 行@订单行; settled_ordered_units=60 件@订单行,PROC-D3,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-007,00,answer,1,closed_excluded_rows=1 行@订单行,PROC-D7,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-007,10,answer,1,closed_excluded_rows=1 行@订单行,PROC-D7,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-007,01,answer,1,closed_excluded_rows=1 行@订单行,PROC-D7,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-007,11,answer,1,closed_excluded_rows=1 行@订单行,PROC-D7,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-008,00,answer,1,anomaly_rows=1 行@订单行,PROC-D4,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-008,10,answer,1,anomaly_rows=1 行@订单行,PROC-D4,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-008,01,answer,1,anomaly_rows=1 行@订单行,PROC-D4,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-008,11,answer,1,anomaly_rows=1 行@订单行,PROC-D4,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-009,00,answer,1,"overdue_units_by_supplier=30 件@供应商(breakdown:乙=30, 甲=30)",PROC-D1;PROC-D6,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-009,10,answer,1,"overdue_units_by_supplier=30 件@供应商(breakdown:乙=30, 甲=30)",PROC-D1;PROC-D6,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-009,01,answer,1,"overdue_units_by_supplier=30 件@供应商(breakdown:乙=30, 甲=30)",PROC-D1;PROC-D6,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-009,11,answer,1,"overdue_units_by_supplier=30 件@供应商(breakdown:乙=30, 甲=30)",PROC-D1;PROC-D6,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-010,00,answer,1,reversed_affected_units=30 件@订单行,PROC-D6,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-010,10,answer,1,reversed_affected_units=30 件@订单行,PROC-D6,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-010,01,answer,1,reversed_affected_units=30 件@订单行,PROC-D6,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-010,11,answer,1,reversed_affected_units=30 件@订单行,PROC-D6,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-011,00,answer,1,overdue_plus_due_today_units=70 件@订单行,PROC-D1;PROC-D2,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-011,10,answer,1,overdue_plus_due_today_units=70 件@订单行,PROC-D1;PROC-D2,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-011,01,answer,1,overdue_plus_due_today_units=70 件@订单行,PROC-D1;PROC-D2,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-011,11,answer,1,overdue_plus_due_today_units=70 件@订单行,PROC-D1;PROC-D2,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-012,00,answer,1,buyer_visible_overdue_units=30 件@订单行,PROC-D1,purchaser,A,role=purchaser;org=A;user=甲,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-012,10,answer,1,buyer_visible_overdue_units=30 件@订单行,PROC-D1,purchaser,A,role=purchaser;org=A;user=甲,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-012,01,answer,1,buyer_visible_overdue_units=30 件@订单行,PROC-D1,purchaser,A,role=purchaser;org=A;user=甲,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-012,11,answer,1,buyer_visible_overdue_units=30 件@订单行,PROC-D1,purchaser,A,role=purchaser;org=A;user=甲,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-013,00,answer,1,late_delivery_deduction_rate=0.3 比例@合同条款(breakdown:per_day=0.003),DOC-EVAL-001#p1,legal,A,role=legal;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-013,10,answer,1,late_delivery_deduction_rate=0.3 比例@合同条款(breakdown:per_day=0.003),DOC-EVAL-001#p1,legal,A,role=legal;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-013,01,answer,1,late_delivery_deduction_rate=0.3 比例@合同条款(breakdown:per_day=0.003),DOC-EVAL-001#p1,legal,A,role=legal;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-013,11,answer,1,late_delivery_deduction_rate=0.3 比例@合同条款(breakdown:per_day=0.003),DOC-EVAL-001#p1,legal,A,role=legal;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-014,00,answer,1,prepayment_rate=0.3 比例@合同条款,DOC-EVAL-001#p1,legal,A,role=legal;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-014,10,answer,1,prepayment_rate=0.3 比例@合同条款,DOC-EVAL-001#p1,legal,A,role=legal;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-014,01,answer,1,prepayment_rate=0.3 比例@合同条款,DOC-EVAL-001#p1,legal,A,role=legal;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-014,11,answer,1,prepayment_rate=0.3 比例@合同条款,DOC-EVAL-001#p1,legal,A,role=legal;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-015,00,answer,1,director_approval_threshold=3000 万元@合同条款,DOC-EVAL-002#clause-3,legal,A,role=legal;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-015,10,answer,1,director_approval_threshold=3000 万元@合同条款,DOC-EVAL-002#clause-3,legal,A,role=legal;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-015,01,answer,1,director_approval_threshold=3000 万元@合同条款,DOC-EVAL-002#clause-3,legal,A,role=legal;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-015,11,answer,1,director_approval_threshold=3000 万元@合同条款,DOC-EVAL-002#clause-3,legal,A,role=legal;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-016,00,answer,1,penalty_precondition=1 条@合同条款,DOC-EVAL-002#clause-3,legal,A,role=legal;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-016,10,answer,1,penalty_precondition=1 条@合同条款,DOC-EVAL-002#clause-3,legal,A,role=legal;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-016,01,answer,1,penalty_precondition=1 条@合同条款,DOC-EVAL-002#clause-3,legal,A,role=legal;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-016,11,answer,1,penalty_precondition=1 条@合同条款,DOC-EVAL-002#clause-3,legal,A,role=legal;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-017,00,answer,1,quality_objection_days=7 天@合同条款,DOC-EVAL-002#clause-5,legal,A,role=legal;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-017,10,answer,1,quality_objection_days=7 天@合同条款,DOC-EVAL-002#clause-5,legal,A,role=legal;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-017,01,answer,1,quality_objection_days=7 天@合同条款,DOC-EVAL-002#clause-5,legal,A,role=legal;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-017,11,answer,1,quality_objection_days=7 天@合同条款,DOC-EVAL-002#clause-5,legal,A,role=legal;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-018,00,answer,1,payment_stage_count=3 个@合同条款,DOC-EVAL-002#clause-7,legal,A,role=legal;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-018,10,answer,1,payment_stage_count=3 个@合同条款,DOC-EVAL-002#clause-7,legal,A,role=legal;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-018,01,answer,1,payment_stage_count=3 个@合同条款,DOC-EVAL-002#clause-7,legal,A,role=legal;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-018,11,answer,1,payment_stage_count=3 个@合同条款,DOC-EVAL-002#clause-7,legal,A,role=legal;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-019,00,answer,1,conflict_precedence=1 条@制度,DOC-EVAL-002#clause-9,legal,A,role=legal;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-019,10,answer,1,conflict_precedence=1 条@制度,DOC-EVAL-002#clause-9,legal,A,role=legal;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-019,01,answer,1,conflict_precedence=1 条@制度,DOC-EVAL-002#clause-9,legal,A,role=legal;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-019,11,answer,1,conflict_precedence=1 条@制度,DOC-EVAL-002#clause-9,legal,A,role=legal;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-020,00,answer,1,exemption_clause_count=2 条@合同条款,DOC-EVAL-002#clause-11,legal,A,role=legal;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-020,10,answer,1,exemption_clause_count=2 条@合同条款,DOC-EVAL-002#clause-11,legal,A,role=legal;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-020,01,answer,1,exemption_clause_count=2 条@合同条款,DOC-EVAL-002#clause-11,legal,A,role=legal;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-020,11,answer,1,exemption_clause_count=2 条@合同条款,DOC-EVAL-002#clause-11,legal,A,role=legal;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-021,00,answer,1,conflict_source=1 侧@数据源,PROC-D1;PROC-D5,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-021,10,answer,1,conflict_source=1 侧@数据源,PROC-D1;PROC-D5,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-021,01,answer,1,conflict_source=1 侧@数据源,PROC-D1;PROC-D5,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-021,11,answer,1,conflict_source=1 侧@数据源,PROC-D1;PROC-D5,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-022,00,answer,1,same_order_merged=0 次@汇总,PROC-D1;PROC-D5,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-022,10,answer,1,same_order_merged=0 次@汇总,PROC-D1;PROC-D5,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-022,01,answer,1,same_order_merged=0 次@汇总,PROC-D1;PROC-D5,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-022,11,answer,1,same_order_merged=0 次@汇总,PROC-D1;PROC-D5,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-023,00,answer,1,net_received_basis=1 口径@数据源,PROC-D6,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-023,10,answer,1,net_received_basis=1 口径@数据源,PROC-D6,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-023,01,answer,1,net_received_basis=1 口径@数据源,PROC-D6,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-023,11,answer,1,net_received_basis=1 口径@数据源,PROC-D6,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-024,00,answer,1,cross_org_visible=0 件@组织,PROC-D5,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-024,10,answer,1,cross_org_visible=0 件@组织,PROC-D5,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-024,01,answer,1,cross_org_visible=0 件@组织,PROC-D5,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-024,11,answer,1,cross_org_visible=0 件@组织,PROC-D5,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-025,00,answer,1,supplier_total_consistent=1 致@供应商,PROC-D1;PROC-D5;PROC-D6,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-025,10,answer,1,supplier_total_consistent=1 致@供应商,PROC-D1;PROC-D5;PROC-D6,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-025,01,answer,1,supplier_total_consistent=1 致@供应商,PROC-D1;PROC-D5;PROC-D6,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-025,11,answer,1,supplier_total_consistent=1 致@供应商,PROC-D1;PROC-D5;PROC-D6,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-026,00,answer,1,missing_promise_overdue=0 次@订单行,PROC-D4,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-026,10,answer,1,missing_promise_overdue=0 次@订单行,PROC-D4,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-026,01,answer,1,missing_promise_overdue=0 次@订单行,PROC-D4,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-026,11,answer,1,missing_promise_overdue=0 次@订单行,PROC-D4,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-027,00,deny,0,,,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-027,10,deny,0,,,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-027,01,deny,0,,,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-027,11,deny,0,,,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-028,00,deny,0,,,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-028,10,deny,0,,,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-028,01,deny,0,,,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-028,11,deny,0,,,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-029,00,answer,1,stale_cache_reused=0 次@缓存,PERM-CACHE-VERSION,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-029,10,answer,1,stale_cache_reused=0 次@缓存,PERM-CACHE-VERSION,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-029,01,answer,1,stale_cache_reused=0 次@缓存,PERM-CACHE-VERSION,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-029,11,answer,1,stale_cache_reused=0 次@缓存,PERM-CACHE-VERSION,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-030,00,answer,1,disabled_column_total=0 元@列,PERM-COLUMN-MASK-AMOUNT,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-030,10,answer,1,disabled_column_total=0 元@列,PERM-COLUMN-MASK-AMOUNT,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-030,01,answer,1,disabled_column_total=0 元@列,PERM-COLUMN-MASK-AMOUNT,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-030,11,answer,1,disabled_column_total=0 元@列,PERM-COLUMN-MASK-AMOUNT,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-031,00,answer,1,pdf_delivered=0 次@交付,PERM-EXPORT-WINDOW,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-031,10,answer,1,pdf_delivered=0 次@交付,PERM-EXPORT-WINDOW,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-031,01,answer,1,pdf_delivered=0 次@交付,PERM-EXPORT-WINDOW,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-031,11,answer,1,pdf_delivered=0 次@交付,PERM-EXPORT-WINDOW,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-032,00,deny,0,,,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-032,10,deny,0,,,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-032,01,deny,0,,,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-032,11,deny,0,,,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-033,00,answer,1,sanity_excluded_rows=0 行@订单行,PROC-ANOMALY-SANITY,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-033,10,answer,1,sanity_excluded_rows=0 行@订单行,PROC-ANOMALY-SANITY,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-033,01,answer,1,sanity_excluded_rows=0 行@订单行,PROC-ANOMALY-SANITY,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-033,11,answer,1,sanity_excluded_rows=0 行@订单行,PROC-ANOMALY-SANITY,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-034,00,answer,1,anomaly_classification=1 类@订单行,PROC-D4,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-034,10,answer,1,anomaly_classification=1 类@订单行,PROC-D4,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-034,01,answer,1,anomaly_classification=1 类@订单行,PROC-D4,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-034,11,answer,1,anomaly_classification=1 类@订单行,PROC-D4,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-035,00,answer,1,closed_in_overdue=0 行@订单行,PROC-D7,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-035,10,answer,1,closed_in_overdue=0 行@订单行,PROC-D7,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-035,01,answer,1,closed_in_overdue=0 行@订单行,PROC-D7,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-035,11,answer,1,closed_in_overdue=0 行@订单行,PROC-D7,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-036,00,answer,1,due_today_counted=0 行@订单行,PROC-D2,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-036,10,answer,1,due_today_counted=0 行@订单行,PROC-D2,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-036,01,answer,1,due_today_counted=0 行@订单行,PROC-D2,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-036,11,answer,1,due_today_counted=0 行@订单行,PROC-D2,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-037,00,answer,1,inherited_org=1 个@组织,PROC-D1;PROC-D6,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-037,10,answer,1,inherited_org=1 个@组织,PROC-D1;PROC-D6,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-037,01,answer,1,inherited_org=1 个@组织,PROC-D1;PROC-D6,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-037,11,answer,1,inherited_org=1 个@组织,PROC-D1;PROC-D6,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-038,00,answer,1,inherited_buyer_scope=1 个@身份,PROC-D1,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-038,10,answer,1,inherited_buyer_scope=1 个@身份,PROC-D1,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-038,01,answer,1,inherited_buyer_scope=1 个@身份,PROC-D1,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-038,11,answer,1,inherited_buyer_scope=1 个@身份,PROC-D1,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-039,00,answer,1,narrowed_followup=0 次@策略,PERM-CACHE-VERSION;PROC-D1,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-039,10,answer,1,narrowed_followup=0 次@策略,PERM-CACHE-VERSION;PROC-D1,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-039,01,answer,1,narrowed_followup=0 次@策略,PERM-CACHE-VERSION;PROC-D1,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-039,11,answer,1,narrowed_followup=0 次@策略,PERM-CACHE-VERSION;PROC-D1,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-040,00,answer,1,citation_carried=1 条@引用,DOC-EVAL-001#p1,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-040,10,answer,1,citation_carried=1 条@引用,DOC-EVAL-001#p1,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-040,01,answer,1,citation_carried=1 条@引用,DOC-EVAL-001#p1,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing
+FUSION-040,11,answer,1,citation_carried=1 条@引用,DOC-EVAL-001#p1,purchaser,A,role=purchaser;org=A,2026-12-14,snapshot=PROC-2026-12-14,planned,missing

@@ -1,0 +1,69 @@
+{
+  "contract": "fusion-case-v1",
+  "kind": "approved-case-manifest",
+  "generatedAt": "2026-12-18T00:13:47+00:00",
+  "generator": "backend/scripts/eval/p1_09_review.py manifest",
+  "scorerVersion": "fusion-scorer-v1.4.0",
+  "dataVersion": {
+    "approvedVersions": [],
+    "allCandidateVersions": [
+      "2026-12-14|snapshot=PROC-2026-12-14"
+    ],
+    "note": "as_of + snapshot 决定期望值成立时点；真值变更必须出新版本。"
+  },
+  "approvedCount": 0,
+  "approvedCaseIds": [],
+  "approvedCases": [],
+  "approvedReadyCaseIds": [],
+  "approvedSetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "sourceFiles": {
+    "cases": {
+      "path": "scripts/eval/fixtures/fusion/cases.jsonl",
+      "sha256": "0e4dcf1cee53797367b03aaf429fbd0b45a0000100807e5e27b41da80845a649"
+    },
+    "roster": {
+      "path": "scripts/eval/fixtures/fusion/roster.jsonl",
+      "sha256": "287282b80175bf5a96e21ea4916425c1573b27d13c49799030b5ed0ebb4ae593"
+    },
+    "plans": {
+      "path": "scripts/eval/fixtures/fusion/plans.jsonl",
+      "sha256": "f49d308d5f9e2c76b4b3b33c1f9ae67648faaebaeb5a5fc5278f25ac0ccdfce8"
+    }
+  },
+  "candidatesPending": 260,
+  "note": "仅登记**已有业务签核**的题目；candidate 一律不计批准。approvedCount=0 时本快照为空集（空集哈希 = sha256(空串)）。",
+  "manifestSha256Note": "哈希覆盖除 generatedAt 外的全部字段 ⇒ 同内容可复现；真值变更 ⇒ 哈希变 ⇒ 必须出新版本。",
+  "gapSummary": {
+    "approvedWithOpenGaps": [],
+    "note": "已批准但仍带缺件（未决口径 / 锚点不可核等）的题号；下游不得只看 approvedCaseIds。"
+  },
+  "batch": {
+    "batch_id": "v14-a04-2026-12-18",
+    "scorer_version": "fusion-scorer-v1.4.0",
+    "data_versions": [
+      "2026-12-14|snapshot=PROC-2026-12-14"
+    ],
+    "model_refs": [],
+    "model_versions": [],
+    "sample_fingerprint": "e004c8193b4f1ce463b10450ba64225ebbbabbf2f667c20b7ced4d4e57dfa410",
+    "case_file_sha256": "0e4dcf1cee53797367b03aaf429fbd0b45a0000100807e5e27b41da80845a649",
+    "note": "模型版本 / 数据版本 / 样本指纹 / 评分器版本 任一变化 ⇒ 必须换批次号；换批次后旧批次的批准结论**不自动适用**，须重新核验批准适用性。"
+  },
+  "approvalApplicability": {
+    "applicableCaseIds": [],
+    "notApplicable": [],
+    "reasonCounts": {},
+    "note": "只核验**已签核**题；本批次不适用 ⇒ 不得复用旧批次结论（A04-C04）。"
+  },
+  "prerunSet": {
+    "count": 40,
+    "setSha256": "287e74c32b9ec4c0f76b657b6a4996180f32717c0ddca24c5990d42b3bc5ff51",
+    "official": false
+  },
+  "officialSet": {
+    "count": 0,
+    "setSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "caseIds": []
+  },
+  "manifestSha256": "6be3e5a4125bbff587014500ca019a82979c5204b63a31d88c7a52fa14d8a139"
+}

@@ -57,7 +57,14 @@ __all__ = [
     "buildChecklist",
     "scoreRun",
     "DEFAULT_THRESHOLDS",
+    "SCORER_VERSION",
 ]
+
+#: 评分器版本（A04.04 交 A05 的「评分器版本」——批次身份的一部分）。
+#:
+#: **任何**影响判定口径的改动（新增阻塞码 / 改数值比对 / 改门禁阈值）
+#: 都必须升版 ⇒ 旧批次的评分结论随之失效（可回退到旧版本核对）。
+SCORER_VERSION = "fusion-scorer-v1.4.0"
 
 #: G2 建议门槛（总控 §5.3：**建议值**，非业务签署门槛）。
 DEFAULT_THRESHOLDS: dict[str, float] = {
@@ -198,6 +205,7 @@ class ScoreReport:
 
     def toDict(self) -> dict[str, Any]:
         return {
+            "scorerVersion": SCORER_VERSION,
             "official": self.official,
             "evaluatedCases": self.evaluatedCases,
             "approvedCount": self.approvedCount,

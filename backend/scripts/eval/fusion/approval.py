@@ -12,7 +12,8 @@
 
 - **结构缺陷**（``structuralIssues``）：题号重复 / 换名复制 / 缺必填字段 /
   非法枚举 / 负例带真值 / 读文件坏行 / 证据引用不可追溯 —— **阻塞**（退出码 1）；
-- **业务缺件**（``gaps``）：缺业务签核 / 缺审核凭据 / 口径争议未裁定 /
+- **业务缺件**（``gaps``）：缺业务签核 / 缺审核凭据 / 未绑定模型版本 /
+  签核凭据不完整或已过期 / 样本变更使原签核失效 / 口径争议未裁定 /
   真值占位或待确认 / 锚点不可核 / 期望值超出身份可见范围 —— **记录并阻塞正式集合**，
   但**不算结构性失败**。
 
@@ -26,8 +27,19 @@ from typing import Any
 
 from scripts.eval.fusion.association import parseIdentity
 from scripts.eval.fusion.disputes import disputesForCase, disputesForDomain
+from scripts.eval.fusion.models import modelRefOf
 from scripts.eval.fusion.schema import validateCases
 from scripts.eval.fusion.scope import crossOrgScopeDetail
+from scripts.eval.fusion.signing import (
+    CREDENTIAL_EXPIRED,
+    CREDENTIAL_MISSING_VALIDITY,
+    SAMPLE_CHANGED,
+    SAMPLE_MISSING_FINGERPRINT,
+    SAMPLE_UNKNOWN_CURRENT,
+    credentialMissingFields,
+    credentialStatus,
+    sampleBindingStatus,
+)
 from scripts.eval.fusion.sources import sourceForRef
 from scripts.eval.fusion.truth_status import truthStatusOf
 
@@ -47,6 +59,12 @@ __all__ = [
 GAP_CODES: tuple[str, ...] = (
     "NO_BUSINESS_APPROVAL",
     "NO_REVIEWER_EVIDENCE",
+    "MODEL_REF_UNBOUND",
+    "REVIEW_VALIDITY_MISSING",
+    "REVIEW_CREDENTIAL_EXPIRED",
+    "SAMPLE_FINGERPRINT_MISSING",
+    "SAMPLE_CHANGED_INVALIDATES_SIGNATURE",
+    "SAMPLE_FINGERPRINT_UNKNOWN",
     "DISPUTE_OPEN",
     "DISPUTE_LINKED",
     "DISPUTE_MENTIONED",
@@ -66,6 +84,7 @@ CANDIDATE_GAP_CODES: tuple[str, ...] = (
     "MISSING_EXPECTED_TRUTH",
     "MISSING_EVIDENCE_REF",
     "MISSING_REVIEWER_EVIDENCE",
+    "MISSING_MODEL_REF",
 )
 
 #: 真值状态 → 缺件原因码（登记册见 ``truth_status.py``）。
@@ -340,25 +359,108 @@ def _scopeGaps(factory: _GapFactory) -> list[GapItem]:
     ]
 
 
-def evaluateCaseGaps(case: dict[str, Any]) -> list[GapItem]:
-    """单题缺件清单（**不代签**）。"""
+def _modelGaps(factory: _GapFactory) -> list[GapItem]:
+    """模型维度缺件（A04.01：签核必须绑定模型版本 —— 批次身份的一部分）。"""
+    if modelRefOf(factory.case):
+        return []
+    return [
+        factory.make(
+            "MODEL_REF_UNBOUND",
+            "未绑定模型版本（model_ref 为空）：签核结论无法归属到具体模型",
+            "绑定 model_ref（本批次使用的模型版本标识），由发版/运行侧声明",
+        )
+    ]
+
+
+def _signingGaps(
+    factory: _GapFactory, *, today: str, sampleFingerprint: str | None
+) -> list[GapItem]:
+    """签核有效性缺件（A04.03：过期凭据 / 样本变更使原签核失效）。"""
+    gaps: list[GapItem] = []
+    credential = credentialStatus(factory.case, today=today)
+    if credential == CREDENTIAL_MISSING_VALIDITY:
+        missing = ",".join(credentialMissingFields(factory.case))
+        gaps.append(
+            factory.make(
+                "REVIEW_VALIDITY_MISSING",
+                f"已签核但签核凭据不完整（缺 {missing}）：有效期/签核日期/模型绑定/样本指纹齐备才可进正式集",
+                f"业务补齐签核凭据字段（{missing}）",
+            )
+        )
+    elif credential == CREDENTIAL_EXPIRED:
+        gaps.append(
+            factory.make(
+                "REVIEW_CREDENTIAL_EXPIRED",
+                f"签核有效期已过（review_valid_until={factory.case.get('review_valid_until')}，今天 {today or '未知'}）",
+                "业务重新签核（出具新的 reviewer_ref / 签核日期 / 有效期）",
+            )
+        )
+    sample = sampleBindingStatus(factory.case, sampleFingerprint)
+    if sample == SAMPLE_MISSING_FINGERPRINT:
+        gaps.append(
+            factory.make(
+                "SAMPLE_FINGERPRINT_MISSING",
+                "已签核但未记录样本指纹（signed_fixture_sha256 为空）：无法判断样本是否变更",
+                "补记签核时的样本指纹（夹具内容 SHA-256）",
+            )
+        )
+    elif sample == SAMPLE_CHANGED:
+        gaps.append(
+            factory.make(
+                "SAMPLE_CHANGED_INVALIDATES_SIGNATURE",
+                f"样本指纹已变（原签核 {factory.case.get('signed_fixture_sha256')} ≠ 当前 {sampleFingerprint}）"
+                "⇒ 原签核不再适用",
+                "按新样本重新签核（旧签核不得复用）",
+            )
+        )
+    elif sample == SAMPLE_UNKNOWN_CURRENT:
+        gaps.append(
+            factory.make(
+                "SAMPLE_FINGERPRINT_UNKNOWN",
+                "取不到当前样本指纹（unknown，不当「一致」）：无法核验签核是否仍适用",
+                "恢复样本指纹来源后重跑核验",
+            )
+        )
+    return gaps
+
+
+def evaluateCaseGaps(
+    case: dict[str, Any],
+    *,
+    today: str = "",
+    sampleFingerprint: str | None = None,
+) -> list[GapItem]:
+    """单题缺件清单（**不代签**）。
+
+    ``today`` / ``sampleFingerprint`` 用于 A04.03 的**凭据有效期**与
+    **样本变更**判定；缺省不传 ⇒ 这两类判定返回「不适用」，不产生缺件。
+    """
     if not isinstance(case, dict):
         return []
     factory = _GapFactory(case)
     gaps: list[GapItem] = []
     gaps.extend(_approvalGaps(factory))
+    gaps.extend(_modelGaps(factory))
     gaps.extend(_disputeGaps(factory))
     gaps.extend(_truthGaps(factory))
     gaps.extend(_sourceGaps(factory))
     gaps.extend(_scopeGaps(factory))
+    gaps.extend(_signingGaps(factory, today=today, sampleFingerprint=sampleFingerprint))
     return gaps
 
 
-def gapRowsForCases(cases: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def gapRowsForCases(
+    cases: list[dict[str, Any]],
+    *,
+    today: str = "",
+    sampleFingerprint: str | None = None,
+) -> list[dict[str, Any]]:
     """首批题目的缺件行（每题每缺件一行）。"""
     rows: list[dict[str, Any]] = []
     for case in cases:
-        for gap in evaluateCaseGaps(case):
+        for gap in evaluateCaseGaps(
+            case, today=today, sampleFingerprint=sampleFingerprint
+        ):
             rows.append(gap.toDict())
     return rows
 
@@ -376,7 +478,7 @@ def gapRowsForRoster(roster: list[dict[str, Any]]) -> list[dict[str, Any]]:
         domainDisputes = disputesForDomain(domain)
         details = (
             "名册候选题：未分配正式题号、未给期望真值、未给证据引用、"
-            "未给审核凭据、未经业务签核"
+            "未给审核凭据、未绑定模型版本、未经业务签核"
         )
         rows.append(
             {
@@ -405,6 +507,8 @@ def precheckCases(
     cases: list[dict[str, Any]],
     *,
     readErrors: list[str] | None = None,
+    today: str = "",
+    sampleFingerprint: str | None = None,
 ) -> PrecheckReport:
     """候选预检：结构校验 + 缺件登记。
 
@@ -412,6 +516,7 @@ def precheckCases(
     ``reviewer_ref`` 非空的题；``candidate`` 一律不算批准。
 
     ``readErrors``（坏 JSON 行）计入结构缺陷 ⇒ **不得静默丢行**。
+    ``today`` / ``sampleFingerprint`` 供签核凭据与样本变更判定（A04.03）。
     """
     report = PrecheckReport()
     validation = validateCases(cases)
@@ -438,7 +543,9 @@ def precheckCases(
             report.candidateCount += 1
         elif status == "rejected":
             report.rejectedCount += 1
-        for gap in evaluateCaseGaps(case):
+        for gap in evaluateCaseGaps(
+            case, today=today, sampleFingerprint=sampleFingerprint
+        ):
             report.gaps.append(gap)
             report.byGapCode[gap.gapCode] = report.byGapCode.get(gap.gapCode, 0) + 1
     return report

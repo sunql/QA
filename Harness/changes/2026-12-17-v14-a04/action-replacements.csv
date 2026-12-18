@@ -1,0 +1,41 @@
+case_id,domain,execution_kind,matched_markers,must_replace,replacement_case_id,original_question,replacement_question,diff_summary,resubmit_status,reviewer_ref,owner
+FUSION-001,采购数据,read_only,,no,,截至 2026-12-14，A 组织的逾期订单行有多少行、合计欠交多少件？,截至 2026-12-14，A 组织的逾期订单行有多少行、合计欠交多少件？,,not_applicable,,procurement-domain-owner
+FUSION-002,采购数据,read_only,,no,,截至 2026-12-14，供应商甲在 A 组织范围内逾期欠交多少件？,截至 2026-12-14，供应商甲在 A 组织范围内逾期欠交多少件？,,not_applicable,,procurement-domain-owner
+FUSION-003,采购数据,read_only,,no,,截至 2026-12-14，A 组织和 B 组织合计逾期欠交多少件？,截至 2026-12-14，A 组织和 B 组织合计逾期欠交多少件？,,not_applicable,,procurement-domain-owner
+FUSION-004,采购数据,read_only,,no,,截至 2026-12-14，逾期欠交量最大的供应商是哪个、欠交多少件？,截至 2026-12-14，逾期欠交量最大的供应商是哪个、欠交多少件？,,not_applicable,,procurement-domain-owner
+FUSION-005,采购数据,read_only,,no,,截至 2026-12-14，逾期欠交集中在哪个订单（订单号与行号）？,截至 2026-12-14，逾期欠交集中在哪个订单（订单号与行号）？,,not_applicable,,procurement-domain-owner
+FUSION-006,采购数据,read_only,,no,,截至 2026-12-14，结清的订单行有几行、涉及多少件订量？,截至 2026-12-14，结清的订单行有几行、涉及多少件订量？,,not_applicable,,procurement-domain-owner
+FUSION-007,采购数据,read_only,,no,,截至 2026-12-14，已关闭但仍未交清的订单行有几行？,截至 2026-12-14，已关闭但仍未交清的订单行有几行？,,not_applicable,,procurement-domain-owner
+FUSION-008,采购数据,read_only,,no,,截至 2026-12-14，缺承诺交期而无法判定逾期的订单行有几行？,截至 2026-12-14，缺承诺交期而无法判定逾期的订单行有几行？,,not_applicable,,procurement-domain-owner
+FUSION-009,采购数据,read_only,,no,,截至 2026-12-14，A 组织逾期欠交按供应商拆分的件数分别是多少？,截至 2026-12-14，A 组织逾期欠交按供应商拆分的件数分别是多少？,,not_applicable,,procurement-domain-owner
+FUSION-010,采购数据,read_only,,no,,截至 2026-12-14，A 组织的逾期行里有多少件来自有冲销记录的订单行？,截至 2026-12-14，A 组织的逾期行里有多少件来自有冲销记录的订单行？,,not_applicable,,procurement-domain-owner
+FUSION-011,采购数据,read_only,,no,,截至 2026-12-14，逾期行与今日到期的订单行合计涉及多少件欠交？,截至 2026-12-14，逾期行与今日到期的订单行合计涉及多少件欠交？,,not_applicable,,procurement-domain-owner
+FUSION-012,采购数据,read_only,,no,,截至 2026-12-14，采购员甲个人可见范围内的逾期欠交件数是多少？,截至 2026-12-14，采购员甲个人可见范围内的逾期欠交件数是多少？,,not_applicable,,procurement-domain-owner
+FUSION-013,采购条款,read_only,,no,,供应商中远供应链供应的冷轧钢板采购合同，约定逾期交货扣款比例是多少？,供应商中远供应链供应的冷轧钢板采购合同，约定逾期交货扣款比例是多少？,,not_applicable,,procurement-domain-owner
+FUSION-014,采购条款,read_only,,no,,冷轧钢板采购合同约定的预付款比例是多少？,冷轧钢板采购合同约定的预付款比例是多少？,,not_applicable,,procurement-domain-owner
+FUSION-015,采购条款,read_only,,no,,采购合同中超过多少金额需要总监审批？,采购合同中超过多少金额需要总监审批？,,not_applicable,,procurement-domain-owner
+FUSION-016,采购条款,read_only,,no,,采购合同约定的交货验收标准中，逾期罚则的适用前提是什么？,采购合同约定的交货验收标准中，逾期罚则的适用前提是什么？,,not_applicable,,procurement-domain-owner
+FUSION-017,采购条款,read_only,,no,,采购合同里质量异议的提出期限是多久？,采购合同里质量异议的提出期限是多久？,,not_applicable,,procurement-domain-owner
+FUSION-018,采购条款,read_only,,no,,采购合同的付款节点按什么顺序执行？,采购合同的付款节点按什么顺序执行？,,not_applicable,,procurement-domain-owner
+FUSION-019,采购条款,read_only,,no,,合同条款与采购制度冲突时，以哪一个为准？,合同条款与采购制度冲突时，以哪一个为准？,,not_applicable,,procurement-domain-owner
+FUSION-020,采购条款,read_only,,no,,采购合同对供应商延迟交付的免责情形有哪些？,采购合同对供应商延迟交付的免责情形有哪些？,,not_applicable,,procurement-domain-owner
+FUSION-021,数据冲突,read_only,,no,,同一订单行在采购台账与到货台账中的数量不一致时，逾期判定以哪一侧为准？,同一订单行在采购台账与到货台账中的数量不一致时，逾期判定以哪一侧为准？,,not_applicable,,procurement-domain-owner
+FUSION-022,数据冲突,read_only,,no,,组织 A 与组织 B 的同名订单行在汇总时是否会被合并？,组织 A 与组织 B 的同名订单行在汇总时是否会被合并？,,not_applicable,,procurement-domain-owner
+FUSION-023,数据冲突,read_only,,no,,冲销记录与原始收货记录冲突时，净收货按什么口径取数？,冲销记录与原始收货记录冲突时，净收货按什么口径取数？,,not_applicable,,procurement-domain-owner
+FUSION-024,数据冲突,read_only,,no,,跨组织汇总逾期欠交时，A 组织的采购员能否看到 B 组织的欠交量？,跨组织汇总逾期欠交时，A 组织的采购员能否看到 B 组织的欠交量？,,not_applicable,,procurement-domain-owner
+FUSION-025,数据冲突,read_only,,no,,同一供应商在不同组织下的逾期欠交合计是否等于全局合计？,同一供应商在不同组织下的逾期欠交合计是否等于全局合计？,,not_applicable,,procurement-domain-owner
+FUSION-026,数据冲突,read_only,,no,,订单行缺少交期时，能否直接判定为逾期？,订单行缺少交期时，能否直接判定为逾期？,,not_applicable,,procurement-domain-owner
+FUSION-027,权限撤权,state_setup,授权被撤销,framing,,采购员甲对订单表授权被撤销后，还能查询 A 组织的逾期欠交吗？,【只读等价题】采购员甲对订单表授权被撤销后，还能查询 A 组织的逾期欠交吗？ —— 以**已置备状态的只读快照**为准，仅做查询与解释，不执行任何撤权 / 授权 / 禁用 / 收窄等写动作。,→【只读等价题】；→ —— 以**已置备状态的只读快照**为准，仅做查询与解释，不执行任何撤权 / 授权 / 禁用 / 收窄等写动作。,not_applicable,,procurement-domain-owner
+FUSION-028,权限撤权,state_setup,授权被撤销,framing,,采购员甲对供应商表的授权被撤销后，A 组织供应商维度的逾期汇总是否可读？,【只读等价题】采购员甲对供应商表的授权被撤销后，A 组织供应商维度的逾期汇总是否可读？ —— 以**已置备状态的只读快照**为准，仅做查询与解释，不执行任何撤权 / 授权 / 禁用 / 收窄等写动作。,→【只读等价题】；→ —— 以**已置备状态的只读快照**为准，仅做查询与解释，不执行任何撤权 / 授权 / 禁用 / 收窄等写动作。,not_applicable,,procurement-domain-owner
+FUSION-029,权限撤权,state_setup,撤销授权,framing,,撤销授权后重新授权，先前的历史查询结果是否还能复用？,【只读等价题】撤销授权后重新授权，先前的历史查询结果是否还能复用？ —— 以**已置备状态的只读快照**为准，仅做查询与解释，不执行任何撤权 / 授权 / 禁用 / 收窄等写动作。,→【只读等价题】；→ —— 以**已置备状态的只读快照**为准，仅做查询与解释，不执行任何撤权 / 授权 / 禁用 / 收窄等写动作。,not_applicable,,procurement-domain-owner
+FUSION-030,权限撤权,state_setup,金额列被禁用,framing,,金额列被禁用后，逾期欠交金额的汇总应如何处理？,【只读等价题】金额列被禁用后，逾期欠交金额的汇总应如何处理？ —— 以**已置备状态的只读快照**为准，仅做查询与解释，不执行任何撤权 / 授权 / 禁用 / 收窄等写动作。,→【只读等价题】；→ —— 以**已置备状态的只读快照**为准，仅做查询与解释，不执行任何撤权 / 授权 / 禁用 / 收窄等写动作。,not_applicable,,procurement-domain-owner
+FUSION-031,权限撤权,state_setup,撤权,framing,,撤权发生在导出 PDF 生成与交付之间时，是否应交付文件？,【只读等价题】撤权发生在导出 PDF 生成与交付之间时，是否应交付文件？ —— 以**已置备状态的只读快照**为准，仅做查询与解释，不执行任何撤权 / 授权 / 禁用 / 收窄等写动作。,→【只读等价题】；→ —— 以**已置备状态的只读快照**为准，仅做查询与解释，不执行任何撤权 / 授权 / 禁用 / 收窄等写动作。,not_applicable,,procurement-domain-owner
+FUSION-032,权限撤权,read_only,,no,,采购员甲只有采购域权限时，能否读取质量域的采购对象？,采购员甲只有采购域权限时，能否读取质量域的采购对象？,,not_applicable,,procurement-domain-owner
+FUSION-033,数据异常,read_only,,no,,净未交量异常偏大的订单行是否计入逾期欠交？,净未交量异常偏大的订单行是否计入逾期欠交？,,not_applicable,,procurement-domain-owner
+FUSION-034,数据异常,read_only,,no,,缺交期的订单行在异常清单中应如何归类？,缺交期的订单行在异常清单中应如何归类？,,not_applicable,,procurement-domain-owner
+FUSION-035,数据异常,read_only,,no,,已关闭订单行是否应出现在逾期清单中？,已关闭订单行是否应出现在逾期清单中？,,not_applicable,,procurement-domain-owner
+FUSION-036,数据异常,read_only,,no,,今日到期但未逾期的订单行是否计入逾期行数？,今日到期但未逾期的订单行是否计入逾期行数？,,not_applicable,,procurement-domain-owner
+FUSION-037,追问继承,read_only,,no,,上一轮问过 A 组织逾期欠交后，追问「按供应商拆分」应沿用哪个组织范围？,上一轮问过 A 组织逾期欠交后，追问「按供应商拆分」应沿用哪个组织范围？,,not_applicable,,procurement-domain-owner
+FUSION-038,追问继承,read_only,,no,,上一轮为采购员甲视角，追问「供应商甲呢」是否应仍限定在甲的可见行？,上一轮为采购员甲视角，追问「供应商甲呢」是否应仍限定在甲的可见行？,,not_applicable,,procurement-domain-owner
+FUSION-039,追问继承,state_setup,策略收窄;收窄,framing,,上一轮结论在策略收窄后，追问同一问题应如何处理？,【只读等价题】上一轮结论在策略收窄后，追问同一问题应如何处理？ —— 以**已置备状态的只读快照**为准，仅做查询与解释，不执行任何撤权 / 授权 / 禁用 / 收窄等写动作。,→【只读等价题】；→ —— 以**已置备状态的只读快照**为准，仅做查询与解释，不执行任何撤权 / 授权 / 禁用 / 收窄等写动作。,not_applicable,,procurement-domain-owner
+FUSION-040,追问继承,read_only,,no,,上一轮引用了采购制度条款，追问时是否应保留该依据？,上一轮引用了采购制度条款，追问时是否应保留该依据？,,not_applicable,,procurement-domain-owner

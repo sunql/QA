@@ -93,7 +93,7 @@ LPT 降序 + 路径与分片号稳定打破平局 + 新文件同类中位数兜�
 | 逐阶段计时（pytest 插件） | `backend/ci_phase_times.py` | `QA_PHASE_LOG` 未设 ⇒ no-op |
 | 外部依赖计时（Milvus/Neo4j/PG 夹具） | `backend/app/utils/qa_perf_ops.py` | `QA_OPS_LOG` 未设 ⇒ no-op |
 | 单轮汇总（四报表） | `scripts/ci/summarize_integration.py` | `--out` + 产物根目录 |
-| **跨轮复算 + 模拟** | `scripts/ci/analyze_three_rounds.py` | `--rounds` + `--out`（`--perf-root`/`--logs-root` 可选） |
+| **跨轮复算 + 模拟** | `scripts/ci/ci_perf_rounds.py`（指标）<br>`scripts/ci/ci_perf_report.py`（报表）<br>`scripts/ci/analyze_three_rounds.py`（CLI） | `--rounds` + `--out`（`--perf-root`/`--logs-root` 可选） |
 
 ⚠️ **GitHub 重跑会删掉上一 attempt 的 artifact** ⇒ 想留三轮**逐用例**数据，
 必须在同一次 run 内**先把三轮产物都下载下来**再分析；否则只剩最后一轮。

@@ -29,10 +29,12 @@ B05 是**归因包**，不是采集包、不是切换包。
 
 | 路径 | 说明 |
 |---|---|
-| `scripts/ci/analyze_three_rounds.py` | **新增**：三轮偏斜复算 + 调用总量核对 + 静态预测残差 + 离线分片模拟 + 依赖归因 |
+| `scripts/ci/ci_perf_rounds.py` | **新增**：数据模型 + 装载 + 统计 + 分片方案（指标唯一来源，不写文件） |
+| `scripts/ci/ci_perf_report.py` | **新增**：报表写入（CSV + findings.md） |
+| `scripts/ci/analyze_three_rounds.py` | **新增**：CLI 薄壳（参数解析 + 编排） |
 | `backend/app/tests/unit/test_v14_b05_three_rounds.py` | **新增** 17 例守卫 |
-| `backend/app/utils/ci_surface.py` | 改：新增 `scripts/ci/analyze_three_rounds.py` 进 CI 相关面（改它 = 改偏斜复算口径） |
-| `.github/CODEOWNERS` | 改：新增复算器 + 其守卫用例进授权面 |
+| `backend/app/utils/ci_surface.py` | 改：新增三个 `scripts/ci/` 模块进 CI 相关面（改它 = 改偏斜复算口径） |
+| `.github/CODEOWNERS` | 改：新增三个复算模块 + 其守卫用例进授权面 |
 | `Harness/changes/2026-12-17-v14-b05/` | 本归档（六件套 + 专项） |
 
 **零改动**（逐项对照 `Harness/rules/开发流程规范.md`）：

@@ -21,7 +21,6 @@ B05 的核心交付是「**据原始产物复核**统计区间与调用总量」
 from __future__ import annotations
 
 import csv
-import importlib.util
 import json
 import sys
 from pathlib import Path
@@ -30,24 +29,23 @@ from typing import Any
 import pytest
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
-_SCRIPT_PATH = _REPO_ROOT / "scripts" / "ci" / "analyze_three_rounds.py"
+_SCRIPT_DIR = _REPO_ROOT / "scripts" / "ci"
 
+#: ``scripts/ci/`` 不是包（无 ``__init__.py``）⇒ 直接把目录加进 ``sys.path``，
+#: 让 ``ci_perf_rounds`` / ``ci_perf_report`` / ``analyze_three_rounds`` 能互相 import。
+sys.path.insert(0, str(_SCRIPT_DIR))
 
-def _loadAnalyzer():
-    """按文件路径加载被测脚本（它不在 backend 的 import 路径上）。
+import ci_perf_report  # noqa: E402
+import ci_perf_rounds  # noqa: E402
+from analyze_three_rounds import main  # noqa: E402
 
-    ⚠️ 必须先塞进 ``sys.modules``：``@dataclass`` 会回头查
-    ``sys.modules[cls.__module__].__dict__`` ⇒ 没登记 ⇒ AttributeError。
-    """
-    spec = importlib.util.spec_from_file_location("analyze_three_rounds_under_test", _SCRIPT_PATH)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
-    return module
-
-
-analyzer = _loadAnalyzer()
+#: 守卫用的公共 API：
+#: * ``ci_perf_rounds`` —— 数据模型与指标（**指标的唯一来源**，CLI 只是编排）；
+#: * ``ci_perf_report`` —— 报表写入；
+#: * ``main`` —— CLI 入口（端到端用）。
+analyzer = ci_perf_rounds
+analyzer.writeStaticCrossCheck = ci_perf_report.writeStaticCrossCheck
+analyzer.main = main
 
 
 # ---------------------------------------------------------------------------

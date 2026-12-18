@@ -1,16 +1,16 @@
 ### 环境：DB=postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test_v14b05
 ### R-01 B05 守卫（新增 17 例）
 .................                                                        [100%]
-17 passed in 9.08s
-### R-02 perf 守卫回归（既有 5 个 + 本包 = 102 例）
+17 passed in 8.59s
+### R-02 perf 守卫回归（既有 5 个 + 本包）
 ..............................                                           [100%]
-102 passed in 56.48s
-### R-03 授权面守卫（58 例）
+102 passed in 56.45s
+### R-03 授权面守卫
 ..........................................................               [100%]
-58 passed in 24.99s
-### R-04 ruff（仓库根 + backend/pyproject.toml）
+58 passed in 22.94s
+### R-04 ruff（仓库根）
 All checks passed!
 ### R-05 git diff --check
 OK (no whitespace errors)
-### R-06 复算器端到端（归档产物 → 报表）
+### R-06 复算器端到端
 轮次 3；输出目录 Harness/changes/2026-12-17-v14-b05/evidence

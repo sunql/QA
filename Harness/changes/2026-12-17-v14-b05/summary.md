@@ -37,8 +37,9 @@
 | **B. 新增独立跨轮复算器** | ✅ **选中**：职责单一；不动 #237 三个文件；口径集中一处可回归 |
 | C. 只写文档不加脚本 | ❌ 复算不可复现 ⇒ 评审无法独立验证与 #238 的差异来源 |
 
-**最终决定**：**B**。新增 `scripts/ci/analyze_three_rounds.py`（跨轮复算 + 模拟 + 归因），
-配套 17 例守卫；**不动**采集链（`ci_phase_times.py` / `qa_perf_ops.py` / `summarize_integration.py`）。
+**最终决定**：**B**。新增三个模块（`ci_perf_rounds.py` 指标 / `ci_perf_report.py` 报表 /
+`analyze_three_rounds.py` CLI），配套 17 例守卫；
+**不动**采集链（`ci_phase_times.py` / `qa_perf_ops.py` / `summarize_integration.py`）。
 
 **关键取舍**：① 偏斜按**分片号**归位（归档 job 是完成顺序）；② 作业墙钟与 pytest 时间
 **分列**（任务书 B05-C02）；③ 三种「总量」分列；④ 模拟**只产出对照**且自带回退约束；
@@ -54,6 +55,8 @@
 
 | 项 | 说明 |
 |---|---|
+| `scripts/ci/ci_perf_rounds.py` | 数据模型 + 装载 + 统计 + 分片方案（**指标唯一来源**） |
+| `scripts/ci/ci_perf_report.py` | 报表写入（CSV + findings.md） |
 | `scripts/ci/analyze_three_rounds.py` | CLI：`--rounds` / `--out` / `--perf-root`（可选）/ `--logs-root`（可选） |
 | 输出 | `round-skew.csv`、`call-volume.csv`、`static-vs-observed.csv`、`shard-simulation.csv`、`dependency-attribution.csv`、`findings.md` |
 

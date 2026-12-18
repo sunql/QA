@@ -1,0 +1,5 @@
+feature_id,feature_name,entity_type,feature_enabled,rule_id,rule_code,rule_enabled,rule_version
+9410,SUPPLIER_RISK_SCORE,SUPPLIER,True,1,supplier_risk_score_main,True,1
+9411,SUPPLIER_OTD_3M,SUPPLIER,True,2,supplier_otd_high_risk,True,1
+9412,SUPPLIER_DEFECT_RATE_3M,SUPPLIER,True,3,supplier_defect_high_risk,True,1
+9413,SUPPLIER_PRICE_VARIANCE_3M,SUPPLIER,True,4,supplier_price_var_high_risk,True,1

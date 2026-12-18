@@ -1,0 +1,48 @@
+{
+  "generated_at": "2026-12-17T16:44:34.061986+00:00",
+  "database": "qa_metadata_test_v14b04",
+  "pg_version_line": "PostgreSQL 16.15 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit",
+  "fixture": "scripts/seed_feature_rules.py (4 built-in rules) + 4 feature_definition rows id=9410..9413",
+  "rules": [
+    {
+      "id": 1,
+      "code": "supplier_risk_score_main",
+      "data_object": "SUPPLIER",
+      "data_layer": "FEATURE",
+      "target_level": "RISK",
+      "feature_name": "SUPPLIER_RISK_SCORE",
+      "enabled": true,
+      "version": 1
+    },
+    {
+      "id": 2,
+      "code": "supplier_otd_high_risk",
+      "data_object": "SUPPLIER",
+      "data_layer": "FEATURE",
+      "target_level": "RISK",
+      "feature_name": "SUPPLIER_OTD_3M",
+      "enabled": true,
+      "version": 1
+    },
+    {
+      "id": 3,
+      "code": "supplier_defect_high_risk",
+      "data_object": "SUPPLIER",
+      "data_layer": "FEATURE",
+      "target_level": "RISK",
+      "feature_name": "SUPPLIER_DEFECT_RATE_3M",
+      "enabled": true,
+      "version": 1
+    },
+    {
+      "id": 4,
+      "code": "supplier_price_var_high_risk",
+      "data_object": "SUPPLIER",
+      "data_layer": "FEATURE",
+      "target_level": "RISK",
+      "feature_name": "SUPPLIER_PRICE_VARIANCE_3M",
+      "enabled": true,
+      "version": 1
+    }
+  ]
+}

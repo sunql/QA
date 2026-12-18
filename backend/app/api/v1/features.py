@@ -9,13 +9,16 @@ ACL：PUT / DELETE 走 AclService（owner-based），PermissionDenied → 403（
 
 from __future__ import annotations
 
+import logging
 from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser, getCurrentUser, getDb
+from app.domain.models import FeatureDefinition
 from app.domain.schemas import (
     FeatureComputeBatchResult,
     FeatureComputeResult,
@@ -32,6 +35,29 @@ from app.services.feature_query_service import FeatureQueryService
 from app.services.history_service import HistoryService
 
 router = APIRouter(dependencies=[])
+
+logger = logging.getLogger(__name__)
+
+
+def _safeReadRow(row: FeatureDefinition) -> FeatureDefinitionRead | None:
+    """单行安全反序列化：脏行（如 registry 滞后/历史异常 entity_type）不破坏整页。
+
+    FIX-02 V16 / B04.04：保留写入校验（create/update 仍 422）；存量脏行只在
+    服务端日志定位（id / feature_name / 原始 entity_type），不进入响应 ——
+    不泄露、不静默（可 grep event=FEATURE_DEFINITION_ROW_UNREADABLE 对账）。
+    """
+    try:
+        return FeatureDefinitionRead.model_validate(row)
+    except ValidationError:
+        logger.warning(
+            "event=FEATURE_DEFINITION_ROW_UNREADABLE "
+            "feature_definition 行反序列化失败（已跳过，不进入响应；"
+            "写入校验保留）id=%s feature_name=%s entity_type=%r",
+            row.id,
+            row.feature_name,
+            row.entity_type,
+        )
+        return None
 _service = FeatureDefinitionService()
 _computeService = FeatureComputeService()
 _queryService = FeatureQueryService()
@@ -59,8 +85,15 @@ async def listFeatures(
     db: AsyncSession = Depends(getDb),
     service: FeatureDefinitionService = Depends(getFeatureDefinitionService),
 ) -> list[FeatureDefinitionRead]:
-    """列出所有特征定义（按 feature_name 升序）。"""
-    return [FeatureDefinitionRead.model_validate(f) for f in await service.listFeatures(db)]
+    """列出所有特征定义（按 feature_name 升序；单条脏行跳过并记日志，不破坏整页）。"""
+    rows = [
+        view
+        for view in (
+            _safeReadRow(f) for f in await service.listFeatures(db)
+        )
+        if view is not None
+    ]
+    return rows
 
 
 @router.post("", response_model=FeatureDefinitionRead, status_code=status.HTTP_201_CREATED)

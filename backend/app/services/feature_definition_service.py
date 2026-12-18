@@ -27,7 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser
 from app.domain.exceptions import ConflictError, NotFoundError, ValidationError
-from app.domain.models import DataSource, FeatureDefinition, FeatureValue
+from app.domain.models import DataSource, FeatureDefinition, FeatureRule, FeatureValue
 from app.domain.schemas import FeatureDefinitionCreate, FeatureDefinitionUpdate
 from app.infrastructure.business_db_pool import _assert_read_only
 from app.services.acl_service import AclService
@@ -247,6 +247,36 @@ class FeatureDefinitionService:
         )
         result = await session.execute(stmt)
         return list(result.scalars().all())
+
+    async def listRuleReferences(self, session: AsyncSession, id: int) -> list[dict]:
+        """列出引用某特征的**全部** FeatureRule（含禁用，附 enabled/version）。
+
+        FIX-02 V17 / B04.05（删除/改名前影响清单）：
+        FeatureRule.feature_name 是字符串引用（无 DB 外键）—— 删除或改名
+        FeatureDefinition 会让引用它的规则变成「悬空 feature_name」（永不命中，
+        无报错）。V17 引用删除策略属业务确认事项（00_总控 §4）：本方法只提供
+        **只读影响清单**，不阻止、不级联 —— 未获业务批准前删除行为保持现状。
+        消费方：scripts/feature_rule_impact.py（feature-impact.csv → D07）。
+        """
+        entity = await self.getFeature(session, id)
+        rows = (
+            await session.execute(
+                select(FeatureRule)
+                .where(FeatureRule.feature_name == entity.feature_name)
+                .order_by(FeatureRule.code)
+            )
+        ).scalars().all()
+        return [
+            {
+                "feature_id": entity.id,
+                "feature_name": entity.feature_name,
+                "rule_id": r.id,
+                "rule_code": r.code,
+                "rule_enabled": bool(r.enabled),
+                "rule_version": int(r.version or 0),
+            }
+            for r in rows
+        ]
 
     async def _assertDatasourceExists(
         self, session: AsyncSession, datasource_id: int

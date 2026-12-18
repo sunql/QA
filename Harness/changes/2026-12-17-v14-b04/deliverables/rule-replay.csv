@@ -1,0 +1,16 @@
+task_id,case_id,layer,action,commit,environment,expected,observed,status,evidence,owner
+B04,C01,L1-registry,invalidate(rule_id=乙) 后甲组桶完整,712dc73a(RED),pytest unit / 专用库口径,test_c01 FAIL,实测 FAIL（invalidate 清空整个索引）,RED→GREEN(bfaf5bf2),app/tests/unit/test_v14_b04_registry_invalidation.py::test_c01_invalidate_by_id_only_removes_target_rule,B04
+B04,C01,L2-API,DELETE /api/v1/feature-rules/b04_group_b 后 GET supplier-risk,712dc73a(RED),qa_metadata_test@5433（默认本地测试库，见 verification.md 环境注记）,level=high levelSource=supplier_risk_score_main,实测 low/no_match（HIGH→LOW 复现）,RED→GREEN(bfaf5bf2),app/tests/integration/test_v14_b04_feature_rule_cache.py::test_c01_delete_unrelated_rule_keeps_high,B04
+B04,C02,L1-registry,reloadOne(禁用乙) 后甲组保留,712dc73a(RED),pytest unit,甲组两条保留,实测整索引清空,RED→GREEN(bfaf5bf2),test_c02_reload_disabled_only_removes_target_rule,B04
+B04,C02,L2-API,POST /toggle disabled=False→True 后甲组判定,712dc73a(RED),qa_metadata_test@5433,禁用/重启用均不影响甲组 HIGH,实测禁用后 low、重启用后仍 low,RED→GREEN(bfaf5bf2),test_c02_disable_reenable_only_affects_target,B04
+B04,C02,L2-API,PUT 携带 target_level（修改分组）,712dc73a 与 bfaf5bf2 同,B04 专用库,分组键不可变,响应 200 且 targetLevel/dataObject/dataLayer 不变（字段被忽略；乐观锁版本仍+1=既有行为不改）,PASS(守卫),test_c02c_move_group_rejected_group_keys_immutable,B04
+B04,C02,L1-registry,改分组后旧桶残影（防御性：API 层不可达）,712dc73a(RED),pytest unit,旧桶无残影,实测旧桶仍含旧版本,RED→GREEN(bfaf5bf2),test_c02b_reload_after_group_change_removes_old_bucket_ghost,B04
+B04,C03a,L1-consumer,cold start（未 warmUp）判定,712dc73a(RED),pytest unit,不可评估（UNKNOWN/registry_not_ready）+ 告警,实测抛 RuntimeError（500 不可控）,RED→GREEN(bfaf5bf2),test_c03a_unwarmed_registry_is_not_ready + supplier_risk 守卫,B04
+B04,C03b,L1-consumer,重载失败（DB 异常）,712dc73a(RED),pytest unit,旧快照保留 + isReady=False + 异常上抛,实测无降级概念（快照保留但不可区分）,RED→GREEN(bfaf5bf2),test_c03b_reload_failure_degrades_and_keeps_snapshot,B04
+B04,C03,L1-registry,warmUp 失败,712dc73a(RED),pytest unit,旧快照保留 + 降级,实测旧快照丢失路径存在,RED→GREEN(bfaf5bf2),test_c03c_warmup_failure_leaves_old_snapshot_and_degrades,B04
+B04,C03,L2-API,真实无命中 vs 全缺值 vs 不可评估 区分,bfaf5bf2,B04 专用库,no_match / unknown / registry_not_ready 三态可区分,三态 levelSource 各异,PASS,parity 套件 + supplier_risk 守卫,B04
+B04,C04a,L3-crossprocess,提交后 NOTIFY + 第二进程收敛,712dc73a(RED),qa_metadata_test@5433,3s 内收到通知且快照收敛,实测无任何通知（机制缺失）,RED→GREEN(bfaf5bf2),test_c04a_write_broadcasts_and_second_registry_converges,B04
+B04,C04a,L3-crossprocess,真实双 OS 进程 writer→reader 收敛,bfaf5bf2,B04 专用库,reader converged=true（含 rule_id）,实测 converged=true rule_id=6,PASS,scripts/feature_rule_cross_process_replay.py --role scenario（C04a_commit_broadcast_converge pass=true）,B04
+B04,C04b,L3-crossprocess,失败事务（回滚）不广播,712dc73a 与 bfaf5bf2,B04 专用库,无通知、快照不变,回滚场景 reader 10s 窗口未出现探测规则,RED前N/A→GREEN,双进程 scenario C04b_rollback_no_broadcast pass=true + test_c04b,B04
+B04,C05,V16,L2-API,GET /api/v1/features 含脏 entity_type 行,712dc73a(RED),qa_metadata_test@5433,200 且异常行可定位,实测整页 422（单条脏数据破坏整页）,RED→GREEN(bfaf5bf2),test_v16_dirty_entity_type_does_not_break_list,B04
+B04,C05,V17,L2-API,删除被有效规则引用的特征,bfaf5bf2,B04 专用库,影响清单可查 + 删除行为保持受限现状,listRuleReferences 返回引用规则（含禁用/version）；DELETE 仍成功（未擅自阻止/级联）,PASS(受限),test_v17_delete_referenced_feature_restricted_and_impact_list + deliverables/feature-impact.csv,B04

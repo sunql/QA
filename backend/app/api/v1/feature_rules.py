@@ -29,7 +29,7 @@ from app.domain.schemas import (
 )
 from app.infrastructure.llm.factory import createClient
 from app.services.feature_rule_llm_service import parseFeatureRuleDescription
-from app.services.feature_rule_registry import feature_rule_registry
+from app.services.feature_rule_registry import feature_rule_registry, notifyRegistryChanged
 from app.services.feature_rule_service import FeatureRuleService
 
 router = APIRouter(prefix="/api/v1/feature-rules", tags=["feature-rules"])
@@ -79,8 +79,11 @@ async def createFeatureRule(
     session: AsyncSession = Depends(getDb),
 ) -> FeatureRuleRead:
     row = await _svc().createRule(session, payload, _admin)
+    # FIX-02 B04.03：写事务内广播（事务性 pg_notify —— 提交才广播，回滚不广播）
+    if row.id:
+        await notifyRegistryChanged(session, rule_id=row.id, reason="create")
     await session.commit()
-    # 写时失效
+    # 写时失效（本进程）
     if row.id:
         await feature_rule_registry.reloadOne(session, row.id)
     return FeatureRuleRead.model_validate(row)
@@ -94,6 +97,7 @@ async def updateFeatureRule(
     session: AsyncSession = Depends(getDb),
 ) -> FeatureRuleRead:
     row = await _svc().updateRule(session, code, payload, _admin)
+    await notifyRegistryChanged(session, rule_id=row.id, reason="update")
     await session.commit()
     await feature_rule_registry.reloadOne(session, row.id)
     return FeatureRuleRead.model_validate(row)
@@ -107,7 +111,9 @@ async def deleteFeatureRule(
 ) -> None:
     row = await _svc().getRule(session, code)
     await _svc().deleteRule(session, code, _admin)
+    await notifyRegistryChanged(session, rule_id=row.id, reason="delete")
     await session.commit()
+    # FIX-02 V3：按规则 ID 精确移除（不再清空整个索引 → 删除无关规则不影响其他判定）
     feature_rule_registry.invalidate(row.id)
 
 
@@ -119,6 +125,7 @@ async def toggleFeatureRule(
     session: AsyncSession = Depends(getDb),
 ) -> FeatureRuleRead:
     row = await _svc().toggleEnabled(session, code, enabled, _admin)
+    await notifyRegistryChanged(session, rule_id=row.id, reason="toggle")
     await session.commit()
     await feature_rule_registry.reloadOne(session, row.id)
     return FeatureRuleRead.model_validate(row)

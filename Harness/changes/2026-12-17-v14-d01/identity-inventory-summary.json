@@ -1,0 +1,44 @@
+{
+  "contract": "v14-d01-identity-inventory-v1",
+  "mode": "read-only-inventory",
+  "groupedCounts": {
+    "active": {
+      "ok": 1,
+      "null_identity": 1,
+      "invalid_user": 1,
+      "source_conflict": 1,
+      "pending": 2
+    },
+    "inactive": {
+      "ok": 1,
+      "null_identity": 1,
+      "invalid_user": 0,
+      "source_conflict": 0,
+      "pending": 1
+    }
+  },
+  "reconciliation": {
+    "totalSchedules": 6,
+    "statusSum": 6,
+    "totalMatchesStatusSum": true,
+    "activeTotal": 4,
+    "inactiveTotal": 2,
+    "activePlusInactiveEqualsTotal": true,
+    "activePending": 2,
+    "releaseGate": "BLOCK",
+    "note": "启用任务 pending>0 ⇒ 不放行。本数字来自**本次只读盘点**；生产数字未知（未核对）时不得写零。"
+  },
+  "assetAmbiguity": {
+    "total": 2,
+    "byResolution": {
+      "multi_match": 1,
+      "zero_match": 1
+    },
+    "ambiguous": 2
+  },
+  "production": {
+    "status": "not_reconciled",
+    "note": "生产启用任务缺身份数**未知**（不得写零）；只读步骤见 production-steps"
+  },
+  "desensitization": "schedule_id / agent_code / owner_code 全部哈希化；保留状态与启用标志（核对结论本身）。"
+}

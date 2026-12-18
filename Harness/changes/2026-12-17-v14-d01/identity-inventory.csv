@@ -1,0 +1,7 @@
+schedule_ref,agent_ref,owner_ref,is_active,status,status_label,needs_backfill
+SCH-7902699b,AGT-9f9441c3,OWNER#5dbea10c,active,ok,有效,no
+SCH-2c624232,AGT-9f9441c3,OWNER#5dbea10c,active,null_identity,缺失,yes
+SCH-19581e27,AGT-9f9441c3,OWNER#5dbea10c,active,invalid_user,失效,yes
+SCH-4a44dc15,AGT-00428376,OWNER#4e89310a,active,source_conflict,来源冲突,no
+SCH-4fc82b26,AGT-9f9441c3,OWNER#5dbea10c,inactive,ok,有效,no
+SCH-6b51d431,AGT-00428376,OWNER#4e89310a,inactive,null_identity,缺失,yes

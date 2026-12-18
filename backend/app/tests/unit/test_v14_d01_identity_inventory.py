@@ -18,13 +18,11 @@ D01.03 要求「按最小读取范围盘点缺失身份和歧义资产，**只�
 
 from __future__ import annotations
 
-from typing import Any
-
 from scripts.v14_d01_identity_inventory import (
     _groupedCounts,
     _pseudonym,
-    _redactOwnerCode,
     _reconciliation,
+    _redactOwnerCode,
 )
 
 #: 本文件全部是**同步纯函数**断言（盘点口径的分组 / 脱敏 / 对账）⇒ 不挂 asyncio mark。

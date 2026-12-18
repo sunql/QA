@@ -1,0 +1,315 @@
+{
+  "note": "A01 · V1.4 三入口对照用例（V1.3 A01 的 5 个用例 + V1.4 角色边界新增 4 个）。口径：身份固定、时点固定、语料固定；向量召回为替身（retrievalMode=stub）。",
+  "cases": [
+    {
+      "id": "C01-ONLY-4TH",
+      "question": "供应商交付延迟怎么算违约金",
+      "topK": 3,
+      "entityKeys": [
+        "SUPPLIER:S001"
+      ],
+      "expectedRefs": [
+        "DOC-4"
+      ],
+      "note": "沿用 V1.3：只命中第 4 条 ⇒ 旧路径取不到，统一路径扩召可达",
+      "corpus": [
+        {
+          "ref": "DOC-1",
+          "title": "制度文档1",
+          "snippet": "条款正文 DOC-1",
+          "entityKeys": [
+            "SUPPLIER:S001"
+          ],
+          "securityLevel": "L1",
+          "effectiveDate": "2026-01-01"
+        },
+        {
+          "ref": "DOC-2",
+          "title": "制度文档2",
+          "snippet": "条款正文 DOC-2",
+          "entityKeys": [
+            "SUPPLIER:S001"
+          ],
+          "securityLevel": "L1",
+          "effectiveDate": "2026-01-01"
+        },
+        {
+          "ref": "DOC-3",
+          "title": "制度文档3",
+          "snippet": "条款正文 DOC-3",
+          "entityKeys": [
+            "SUPPLIER:S001"
+          ],
+          "securityLevel": "L1",
+          "effectiveDate": "2026-01-01"
+        },
+        {
+          "ref": "DOC-4",
+          "title": "制度文档4",
+          "snippet": "条款正文 DOC-4",
+          "entityKeys": [
+            "SUPPLIER:S001"
+          ],
+          "securityLevel": "L1",
+          "effectiveDate": "2026-01-01"
+        }
+      ]
+    },
+    {
+      "id": "C02-OLD-VERSION",
+      "question": "交付违约金上限是多少",
+      "topK": 3,
+      "entityKeys": [
+        "SUPPLIER:S001"
+      ],
+      "expectedRefs": [
+        "DOC-2"
+      ],
+      "note": "沿用 V1.3：旧版/过期文档不得进入授权结果",
+      "corpus": [
+        {
+          "ref": "DOC-1",
+          "title": "制度文档1",
+          "snippet": "条款正文 DOC-1",
+          "entityKeys": [
+            "SUPPLIER:S001"
+          ],
+          "securityLevel": "L1",
+          "effectiveDate": "2026-01-01",
+          "status": "EXPIRED"
+        },
+        {
+          "ref": "DOC-2",
+          "title": "制度文档2",
+          "snippet": "条款正文 DOC-2",
+          "entityKeys": [
+            "SUPPLIER:S001"
+          ],
+          "securityLevel": "L1",
+          "effectiveDate": "2026-01-01"
+        }
+      ]
+    },
+    {
+      "id": "C03-CROSS-ORG",
+      "question": "B 组织的供应商逾期怎么算",
+      "topK": 3,
+      "entityKeys": [
+        "SUPPLIER:S001"
+      ],
+      "expectedRefs": [],
+      "note": "沿用 V1.3：点名了不可见对象 ⇒ 空结果（不回落成全都给）",
+      "corpus": [
+        {
+          "ref": "DOC-B",
+          "title": "B 组织制度",
+          "snippet": "条款正文 DOC-B",
+          "entityKeys": [
+            "SUPPLIER:S001"
+          ],
+          "securityLevel": "L1",
+          "effectiveDate": "2026-01-01"
+        }
+      ]
+    },
+    {
+      "id": "X02-EMPTY-AUTH",
+      "question": "不可见对象的制度怎么规定",
+      "topK": 3,
+      "entityKeys": [
+        "OTHER_ENTITY:X999"
+      ],
+      "expectedRefs": [],
+      "note": "沿用 V1.3：空授权 ⇒ 空结果",
+      "corpus": [
+        {
+          "ref": "DOC-X",
+          "title": "不可见制度",
+          "snippet": "条款正文 DOC-X",
+          "entityKeys": [
+            "SUPPLIER:S001"
+          ],
+          "securityLevel": "L1",
+          "effectiveDate": "2026-01-01"
+        }
+      ]
+    },
+    {
+      "id": "CONTRACT-TYPE",
+      "question": "合同里的交付违约金怎么算",
+      "topK": 3,
+      "entityKeys": [
+        "SUPPLIER:S001"
+      ],
+      "documentTypes": [
+        "CONTRACT"
+      ],
+      "expectedRefs": [
+        "DOC-2"
+      ],
+      "note": "沿用 V1.3：合同类型限制在统一路径下仍下推",
+      "corpus": [
+        {
+          "ref": "DOC-1",
+          "title": "制度文档1",
+          "snippet": "条款正文 DOC-1",
+          "entityKeys": [
+            "SUPPLIER:S001"
+          ],
+          "documentType": "SOP",
+          "securityLevel": "L1",
+          "effectiveDate": "2026-01-01"
+        },
+        {
+          "ref": "DOC-2",
+          "title": "合同文档2",
+          "snippet": "条款正文 DOC-2",
+          "entityKeys": [
+            "SUPPLIER:S001"
+          ],
+          "documentType": "CONTRACT",
+          "securityLevel": "L1",
+          "effectiveDate": "2026-01-01"
+        }
+      ],
+      "agentTool": "contract"
+    },
+    {
+      "id": "RB-SAME-NAME",
+      "question": "采购订单管理制度",
+      "topK": 3,
+      "entityKeys": [
+        "PO:PO001"
+      ],
+      "expectedRefs": [
+        "V14DOC_A"
+      ],
+      "note": "V1.4 角色边界：两份跨组织同名文档（文档名与关联对象都相同）⇒ 期望只命中 A 组织那一份；实测文档层不可分辨（缺口已登记）",
+      "corpus": [
+        {
+          "ref": "V14DOC_A",
+          "title": "采购订单管理制度",
+          "snippet": "A 组织条款",
+          "entityKeys": [
+            "PO:PO001"
+          ],
+          "securityLevel": "L1",
+          "effectiveDate": "2026-01-01"
+        },
+        {
+          "ref": "V14DOC_B",
+          "title": "采购订单管理制度",
+          "snippet": "B 组织条款",
+          "entityKeys": [
+            "PO:PO001"
+          ],
+          "securityLevel": "L1",
+          "effectiveDate": "2026-01-01"
+        }
+      ]
+    },
+    {
+      "id": "RB-DOC-REVOKED",
+      "question": "采购订单管理制度",
+      "topK": 3,
+      "entityKeys": [
+        "PO:PO001"
+      ],
+      "expectedRefs": [
+        "V14DOC_A"
+      ],
+      "note": "A01.04 → D07 可回放样本：仅文档层失权（ai_context_enabled=false）的文档不得进入任何入口",
+      "corpus": [
+        {
+          "ref": "V14DOC_A",
+          "title": "采购订单管理制度",
+          "snippet": "A 组织条款",
+          "entityKeys": [
+            "PO:PO001"
+          ],
+          "securityLevel": "L1",
+          "effectiveDate": "2026-01-01"
+        },
+        {
+          "ref": "V14DOC_REVOKED",
+          "title": "采购订单管理制度（已停用）",
+          "snippet": "已失权条款",
+          "entityKeys": [
+            "PO:PO001"
+          ],
+          "securityLevel": "L1",
+          "effectiveDate": "2026-01-01",
+          "aiContextEnabled": false
+        }
+      ]
+    },
+    {
+      "id": "RB-DOMAIN-INVISIBLE",
+      "question": "采购订单管理制度",
+      "topK": 3,
+      "entityKeys": [],
+      "expectedRefs": [],
+      "domainVisible": false,
+      "ontologyRoute": true,
+      "note": "域不可见（用户不在域主组织）⇒ 域闸只作用于本体路；入口层的「拒绝」当前表现为 DEGRADED（域可见性不可判定），对外与无命中同词",
+      "corpus": [
+        {
+          "ref": "V14DOC_A",
+          "title": "采购订单管理制度",
+          "snippet": "A 组织条款",
+          "entityKeys": [
+            "PO:PO001"
+          ],
+          "securityLevel": "L1",
+          "effectiveDate": "2026-01-01"
+        }
+      ]
+    },
+    {
+      "id": "RB-TIMEOUT-PARTIAL",
+      "question": "采购订单管理制度",
+      "topK": 3,
+      "expectedRefs": [
+        "V14DOC_A",
+        "V14DOC_B",
+        "V14DOC_C"
+      ],
+      "timeoutOnExpansion": true,
+      "note": "A01.03：普通超时（本体路召回超时）⇒ 文档路**已取到的证据照常交付**且**标不完整**（PARTIAL），不得伪造引用、不得回落成无命中",
+      "corpus": [
+        {
+          "ref": "V14DOC_A",
+          "title": "采购订单管理制度A",
+          "snippet": "A 条款",
+          "entityKeys": [
+            "PO:PO001"
+          ],
+          "securityLevel": "L1",
+          "effectiveDate": "2026-01-01"
+        },
+        {
+          "ref": "V14DOC_B",
+          "title": "采购订单管理制度B",
+          "snippet": "B 条款",
+          "entityKeys": [
+            "PO:PO001"
+          ],
+          "securityLevel": "L1",
+          "effectiveDate": "2026-01-01"
+        },
+        {
+          "ref": "V14DOC_C",
+          "title": "采购订单管理制度C",
+          "snippet": "C 条款",
+          "entityKeys": [
+            "PO:PO001"
+          ],
+          "securityLevel": "L1",
+          "effectiveDate": "2026-01-01"
+        }
+      ],
+      "ontologyRoute": true,
+      "ontologyTimeout": true
+    }
+  ]
+}

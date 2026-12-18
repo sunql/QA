@@ -17,6 +17,18 @@ V1.3 A01（统一知识检索接入）
 才注册（关 ⇒ 整组 404）—— 本包**不动**该开关（保持默认关）。
 **请求参数约束不变**：`topK ≤ 20` / `documentTypes ≤ 10` / `entityKeys ≤ 20`
 （模型层约束原样保留）。
+
+V1.4 A01.03（入口真正消费返回值）
+--------------------------------
+响应**体不变**；新增两个**响应头**承载检索状态：
+
+| 头 | 取值 | 语义 |
+|---|---|---|
+| `X-Retrieval-Status` | `OK` / `NOT_VISIBLE` / `INCOMPLETE` | 对外词表（**DENIED 与 EMPTY 同词** ⇒ 不泄露存在性） |
+| `X-Retrieval-Incomplete` | `1` / `0` | 结果是否**可能不完整**（超时/降级/预算封顶） |
+
+⚠️ 为什么放**头**不放体：体是冻结契约（`list[KnowledgeEvidenceRead]`）⇒ 放体就是
+破坏性变更；头是**增量**的，且前端/调用方可以只读不解释。
 """
 
 from __future__ import annotations
@@ -33,7 +45,11 @@ from app.domain.knowledge_schemas import (
     KnowledgeEvidenceRead,
 )
 from app.domain.schemas import CamelModel
-from app.services.knowledge.entry_adapter import ENTRY_API, retrieveEntryEvidence
+from app.services.knowledge.entry_adapter import (
+    ENTRY_API,
+    publicStatusOf,
+    retrieveEntryEvidence,
+)
 
 router = APIRouter(tags=["procurement-knowledge"])
 
@@ -70,4 +86,11 @@ async def searchProcurementKnowledgeDocuments(
         documentTypes=body.documentTypes,
         effectiveAt=body.effectiveAt,
     )
+    # V1.4 A01.03：**入口必须真正消费返回值** ⇒ 把检索状态放进**响应头**。
+    # ⚠️ 响应**体不变**（仍是 `list[KnowledgeEvidenceRead]` ⇒ 对外契约零破坏）。
+    # ⚠️ 对外状态用**词表**（`OK` / `NOT_VISIBLE` / `INCOMPLETE`）⇒
+    # 「无权（DENIED）」与「无命中（EMPTY）」**同词** ⇒ 不泄露对象存在性；
+    # 只有「结果可能不完整」会被单独标出来（那是本系统自己的故障，不是存在性信号）。
+    response.headers["X-Retrieval-Status"] = publicStatusOf(retrieval)
+    response.headers["X-Retrieval-Incomplete"] = "1" if retrieval.incomplete else "0"
     return list(retrieval.evidence)

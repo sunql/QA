@@ -1,0 +1,17 @@
+targets=2 warns=[]
+  target page=1 box=(0.1209523790325019, 0.5640759633861819, 0.6249206250012599, 0.6436588256562795)
+  target page=2 box=(0.1209523790325019, 0.5640759633861819, 0.6249206250012599, 0.6436588256562795)
+--- A) 正常区域 OCR（pageTimeoutS=180）
+  elapsed=42.1s outcomes=2 warnings=[]
+  page=1 box=(0.1209523790325019, 0.5640759633861819, 0.6249206250012599, 0.6436588256562795) blocks=1 error=None
+  page=2 box=(0.1209523790325019, 0.5640759633861819, 0.6249206250012599, 0.6436588256562795) blocks=1 error=None
+--- B) 超时注入重试（pageTimeoutS=1，previous=全部失败）
+parse-engine 不可达，跳过区域 OCR：sidecar request failed: ReadTimeout: 
+  elapsed=4.0s outcomes=2 warnings=['region ocr skipped: engine unavailable: sidecar request failed: ReadTimeout: ', 'region ocr skipped: engine unavailable: sidecar request failed: ReadTimeout: ']
+  page=1 box=(0.1209523790325019, 0.5640759633861819, 0.6249206250012599, 0.6436588256562795) blocks=0 error=region retry skipped: region ocr skipped: engine unavailable: sidecar request failed: ReadTimeout:  firstBbox=None
+  page=2 box=(0.1209523790325019, 0.5640759633861819, 0.6249206250012599, 0.6436588256562795) blocks=0 error=region retry skipped: region ocr skipped: engine unavailable: sidecar request failed: ReadTimeout:  firstBbox=None
+--- C) 成功区域不重写（previous 第 0 个保留成功）
+parse-engine 不可达，跳过区域 OCR：sidecar request failed: ReadTimeout: 
+parse-engine 不可达，跳过区域 OCR：sidecar request failed: ReadTimeout: 
+  elapsed=2.0s outcomes=1 (应 = len(targets)-1 = 1)
+  page=2 blocks=0 error=region retry skipped: region ocr skipped: engine unavailable: sidecar request failed: ReadTimeout: 

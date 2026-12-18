@@ -192,7 +192,11 @@ async def retryFailedRegions(
 
     - 重试粒度是 **(页号, 区域框)**：只把 ``error`` 非空的区域重新送引擎；
     - **已成功的区域不重跑** ⇒ 成功块**不会重复**（也不会重复计费）；
-    - 引擎整体不可达 ⇒ 返回空结果 + warning（**不覆盖**既有成功块）。
+    - **页级超时（V1.4 C01.03）**：每个失败区域**单独**一次引擎调用，重试
+      预算 = **页级** ``pageTimeoutS``（不再沿用整档 ``docTimeoutS``）⇒
+      单区域超时不拖垮其余区域的重试，也不会把整档预算耗在重试上；
+    - 单区域调用不可达 ⇒ 该区域显式 ``error``（失败可见），**后续区域继续**
+      （逐区域降级，不熔断整批重试）。
 
     「版本」维度由调用方（B01 / Worker）持有：重试发生在同一版本内，
     版本键在归档里登记为接线点。
@@ -206,17 +210,41 @@ async def retryFailedRegions(
     if not failedTargets:
         return RegionOcrResult()
 
-    retry = await ocrRegions(
-        pdfBytes,
-        failedTargets,
-        engineUrl=engineUrl,
-        engineName=engineName,
-        dpi=dpi,
-        pageTimeoutS=pageTimeoutS,
-        docTimeoutS=docTimeoutS,
+    outcomes: list[RegionOcrOutcome] = []
+    warnings: list[str] = []
+    engineUsed: str | None = None
+    for target in failedTargets:
+        retry = await ocrRegions(
+            pdfBytes,
+            [target],
+            engineUrl=engineUrl,
+            engineName=engineName,
+            dpi=dpi,
+            pageTimeoutS=pageTimeoutS,
+            docTimeoutS=pageTimeoutS,
+        )
+        warnings.extend(retry.warnings)
+        if retry.engineUsed:
+            engineUsed = retry.engineUsed
+        if retry.outcomes:
+            outcomes.extend(retry.outcomes)
+            continue
+        # 单区域调用没有产出任何 outcome ⇒ 裁剪失败 / 引擎不可达等，
+        # 该区域的失败必须**显式可见**（不得静默消失）。
+        outcomes.append(
+            RegionOcrOutcome(
+                pageNo=target.pageNo,
+                box=target.box,
+                blocks=(),
+                error=f"region retry skipped: {'; '.join(retry.warnings)}"
+                if retry.warnings
+                else "region retry produced no outcomes",
+            )
+        )
+    # 重试结果按**失败区域**对齐（outcomes 顺序 = failedTargets 的顺序）。
+    return RegionOcrResult(
+        outcomes=outcomes, warnings=warnings, engineUsed=engineUsed
     )
-    # 重试结果按**失败区域**对齐（retry.outcomes 的顺序 = failedTargets 的顺序）。
-    return retry
 
 
 def _blocksForRegion(

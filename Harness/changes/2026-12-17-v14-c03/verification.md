@@ -85,6 +85,28 @@ E   assert 'qa_metadata_test_v14c03' == 'qa_metadata_test'
   ```
 - **未执行**（本包专用库口径下无法绿）——按纪律登记为「预存环境耦合」，**不**改该用例（它属于别的包的库名约定）。
 
+### 3.1 `alembic check`（**预存漂移，与本包无关**）
+
+```
+alembic check ⇒ FAILED: New upgrade operations detected: [
+  remove_table procurement_object_reconciliation_journal,
+  remove_fk entity_mapping / feature_definition,
+  modify_nullable procurement_chase_decision / chase_draft / chase_line,
+  ...]
+```
+
+- 全部落在**采购催货**与 `entity_mapping` / `feature_definition` 三张表上 ⇒ **与本包零关系**
+  （本包**未改任何 ORM 模型**，且是**零迁移**）。
+- 判据：**漂移清单里没有任何 `research_task` 项** ⇒ 本包复用既有三列（`worker_id` /
+  `lease_until` / `attempt`）与 DB 结构**一致**，无需迁移。
+- 复跑命令：
+  ```bash
+  cd backend && DATABASE_URL="postgresql+asyncpg://qa_user:***@localhost:5434/qa_metadata_test_v14c03" \
+    .venv/bin/python -m alembic check
+  ```
+- ⚠️ 已知仓库事实：**drift 绿 ≠ `alembic check` 绿**（本仓存在预存漂移）；本条只用于
+  证明「本包零迁移、research_task 无漂移」。
+
 ---
 
 ## 4. 缺陷复现（RED）证据（任务书「缺陷先复现」）

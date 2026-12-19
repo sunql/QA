@@ -303,6 +303,35 @@ FK → `menu_config.code`，**ON DELETE CASCADE**（`backend/app/models/rbac.py:
 ——**且必须同时改 `backend/app/main.py` 和 `backend/app/tests/_testapp.py`**（两处
 手工装配，改一处集成测试仍全绿 ⇒ 漂移在测试里结构性不可见）。
 
+### ⚠️ 同一个 router 只能 include 一次（V1.4 D09 实测缺陷）
+
+2026-12-19（V1.4 D09 · FIX-01）实测：`backend/app/main.py` 曾把**同一个**
+`app.api.v1.auth.router` 注册**两次** —— 一次带
+`dependencies=[Depends(rateLimitDep)]`，一次**不带任何依赖**。
+
+- **后果**：路由表里 5 条 auth 路径各出现 2 次；OpenAPI 触发 **5 条**
+  `UserWarning: Duplicate Operation ID`；**被遮蔽的那一份不带 `rateLimitDep`**
+  ⇒ 一旦先注册的那份被挪位/删除，它会**静默接管**，登录等公开端点的限流凭空消失。
+- ⚠️ **当前不是活跃的限流绕过**：Starlette 按注册顺序匹配，先注册的那份命中
+  ⇒ 实测限流仍生效（429 正常）。这是**待引爆的静默降级**，不是正在被利用的漏洞。
+- **修法与口径**：认证路由**唯一注册**，且**必须带 `rateLimitDep`**
+  （**不得**带 `mustChangePasswordGuard` —— 否则待改密用户无法 `/auth/logout`
+  与 `/auth/me/password`）。
+- **怎么判定「注册了两次」**：
+  - ❌ **不能只看 OpenAPI** —— 重复路径被合并成一条（path 数前后都是 353），
+    只能看到 operation id 撞了，看不出依赖差异；
+  - ❌ **不能只看 HTTP 次数** —— 只反映**被匹配到**的那条，看不出被遮蔽的那条
+    丢了什么依赖；
+  - ✅ **查路由表枚举**：按 **(方法, 规范路径, 依赖名)** 计数，同一
+    (method, path) 出现 >1 次即重复注册。
+    工具：`backend/scripts/route_inventory.py`（独立进程；退出码 1 = 有重复）。
+- **机器强制**：`backend/app/tests/unit/test_v14_d09_route_dedup.py`（AST 源码级
+  + 真实 app 路由表）与 `backend/app/tests/integration/test_app_wiring.py`。
+- ⚠️ FastAPI ≥0.141 的坑：`include_router(dependencies=...)` 的声明放进
+  `_IncludedRouter.include_context.dependencies`，**不并入**原始 `route.dependant`
+  ⇒ 读原始 route 会把 `rateLimitDep` / `mustChangePasswordGuard` **全判成不存在**
+  （假绿）。必须读**生效**的 `RouteContext.dependant`。
+
 ## 架构与数据流
 
 ```

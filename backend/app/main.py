@@ -965,7 +965,23 @@ def createApp() -> FastAPI:
         dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
     )
     app.include_router(audit.router, prefix="/api/v1/audit", tags=["audit"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
-    # auth.router 和 authRouter.router 不加 guard：白名单路径 /auth/me、/auth/change-password、/auth/logout 需无条件放行
+    # 认证端点（feat-user-auth）：login/me/logout/me-password/password-policy。
+    #
+    # ⚠️ **只注册一次**（D09 · V1.4 路由去重）。此前同一份 `app.api.v1.auth.router`
+    # 被注册了**两次**：
+    #   ① 本行 —— 带 `dependencies=[Depends(rateLimitDep)]`；
+    #   ② 下方「认证端点（feat-user-auth）」块 —— **不带任何依赖**。
+    # Starlette 按注册顺序匹配 ⇒ 实际命中的是 ①（限流生效），② 是被遮蔽的
+    # 「影子路由」：路由表里多出 5 条重复条目、OpenAPI 出现重复 operation id，
+    # 且一旦 ① 被挪动/删除，② 就会**静默接管** ⇒ 限流凭空消失（安全降级）。
+    # 现保留**携带限流**的那一次注册（限流依赖是 ① 独有的，② 没有）。
+    #
+    # 不加 `mustChangePasswordGuard`：待改密用户必须仍能调
+    # /api/v1/auth/me、/api/v1/auth/me/password、/api/v1/auth/logout
+    # （守卫要求改密的用户仍要能登出/改密）。
+    # 防回退守卫（两处，不重复）：
+    #   app/tests/unit/test_v14_d09_route_dedup.py（AST 源码级）
+    #   app/tests/integration/test_app_wiring.py（真实 app 路由表）
     app.include_router(auth.router, prefix="/api/v1/auth", tags=["auth"], dependencies=[Depends(rateLimitDep)])
     app.include_router(wiki_import.router, prefix="/api/v1", tags=["wiki"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
     app.include_router(wiki.router, prefix="/api/v1", tags=["wiki"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
@@ -976,12 +992,9 @@ def createApp() -> FastAPI:
     app.include_router(organizations.router, tags=["organizations"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
     # 表级数据权限管理面（feat-data-table-permission P5）：三主体 set-replace + 有效集。
     app.include_router(data_permission.router, tags=["data-permissions"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
-    # 认证端点（feat-user-auth）：login/me/logout/me-password/password-policy
-    from app.api.v1 import auth as authRouter
-
-    app.include_router(
-        authRouter.router, prefix="/api/v1/auth", tags=["auth"]
-    )
+    # ⚠️ 认证端点**已在上方注册**（唯一注册，带 rateLimitDep）—— 此处曾存在第二份
+    # 不带依赖的注册（D09 · V1.4 已移除）。新增认证路由请改 app/api/v1/auth.py，
+    # **不要**在此处再 include 一次 auth.router。
     # 品牌配置（feat-configurable-brand）：**公开**只读端点（无鉴权）——
     # 登录页也要显示系统名称/标题，此时用户尚未登录。端点只返回产品命名
     # （4 个短字符串），不含租户/用户/业务数据。

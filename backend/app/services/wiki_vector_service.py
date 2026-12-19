@@ -39,6 +39,18 @@ class WikiVectorError(Exception):
     """wiki 向量化 / 语义检索链路失败（embedding、Milvus、连接）。"""
 
 
+class WikiBatchVectorError(WikiVectorError):
+    """批量向量删除存在未确认块；携带结构化 report 供对账，不掩盖原始分类。"""
+
+    def __init__(self, report: milvus.WikiBatchDeleteReport) -> None:
+        self.report = report
+        super().__init__(
+            f"wiki 批量向量删除未完全确认 req={report.requestId} "
+            f"failed={report.failedChunks} unknown={report.unknownChunks} "
+            f"invalid={report.invalidCount} verification={report.verification}"
+        )
+
+
 # embedding 计量的机制名（LEARNING_MECHANISMS 白名单已加 RETRIEVE）
 _MECHANISM_RETRIEVE = "RETRIEVE"
 
@@ -195,6 +207,24 @@ class WikiVectorService:
             await asyncio.to_thread(milvus.deleteWikiPageChunks, pageId)
         except Exception as e:
             raise WikiVectorError(f"wiki 向量删除失败 page_id={pageId}: {e}") from e
+
+    async def deletePagesVectors(self, pageIds: list[str]) -> milvus.WikiBatchDeleteReport | None:
+        """批量删除命中条目的全部向量：单请求一次线程调用，请求内合并 flush。
+
+        取消语义与 ``deletePageVectors`` 一致（``CancelledError`` 不吞）；
+        块级失败/超时经 ``WikiBatchVectorError.report`` 区分已清/未清/未知。
+        """
+        if not pageIds:
+            return None
+        try:
+            report = await asyncio.to_thread(milvus.deleteWikiPagesChunks, pageIds)
+        except WikiVectorError:
+            raise
+        except Exception as e:
+            raise WikiVectorError(f"wiki 批量向量删除失败: {type(e).__name__}") from e
+        if not report.isClean:
+            raise WikiBatchVectorError(report)
+        return report
 
     # ------------------------------------------------------------------
     # 语义检索

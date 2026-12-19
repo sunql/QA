@@ -13,7 +13,8 @@ M0-P0.4 Phase 2 (Task 15): Split into milvus_client.py + milvus_dual_write.py
 from __future__ import annotations
 
 import logging
-from typing import Any, Sequence
+from collections.abc import Sequence
+from typing import Any
 from urllib.parse import urlparse
 
 from pymilvus import (
@@ -25,28 +26,28 @@ from pymilvus import (
     utility,
 )
 
-from app.infrastructure.milvus_timeouts import flushTimeoutSeconds
 from app.config import getSettings
 from app.domain.error_messages import (
     MSG_PARAM_MILVUS_DATASOURCE_ID,
     MSG_PARAM_MILVUS_ONTOLOGY_ID,
 )
 from app.infrastructure.milvus_collections import (
-    CLASS_COLLECTION_NAME as _CLASS_COLLECTION_NAME,
+    CLASS_COLLECTION_NAME as _CLASS_COLLECTION_NAME,  # noqa: F401
 )
 from app.infrastructure.milvus_collections import (
     DOCUMENT_EMBEDDINGS_COLLECTION,
     DOCUMENT_EMBEDDINGS_V2_COLLECTION,
 )
 from app.infrastructure.milvus_collections import (
-    KPI_COLLECTION_NAME as _KPI_COLLECTION_NAME,
+    KPI_COLLECTION_NAME as _KPI_COLLECTION_NAME,  # noqa: F401
 )
 from app.infrastructure.milvus_collections import (
-    METRIC_COLLECTION_NAME as _METRIC_COLLECTION_NAME,
+    METRIC_COLLECTION_NAME as _METRIC_COLLECTION_NAME,  # noqa: F401
 )
 from app.infrastructure.milvus_collections import (
-    PROPERTY_COLLECTION_NAME as _PROPERTY_COLLECTION_NAME,
+    PROPERTY_COLLECTION_NAME as _PROPERTY_COLLECTION_NAME,  # noqa: F401 —— 兼容 re-export
 )
+from app.infrastructure.milvus_timeouts import flushTimeoutSeconds
 
 logger = logging.getLogger(__name__)
 
@@ -663,7 +664,7 @@ def listAllEmbeddings() -> list[dict[str, Any]]:
     return listEmbeddingsAcross3Collections()
 
 
-def ensureCollection() -> "Collection | None":
+def ensureCollection() -> Collection | None:
     """DEPRECATED: legacy single-collection ensure. No-op (collection dropped)."""
     # The legacy ontology_embeddings collection is intentionally absent.
     # Production callers have all migrated to ensureClass/Property/MetricCollection.
@@ -681,29 +682,6 @@ def dropCollection() -> None:
 # Imports from extracted modules (Task 15 split — loaded at end to avoid
 # circular import: milvus_dual_write.py imports _connAlias etc. from here)
 # ---------------------------------------------------------------------------
-from app.infrastructure.milvus_dual_write import (
-    _classFields,
-    _propertyFields,
-    _metricFields,
-    _kpiFields,
-    ensureClassCollection,
-    ensurePropertyCollection,
-    ensureMetricCollection,
-    ensureKpiCollection,
-    insertEmbeddingsDual,
-    deleteByOntologyIdDual,
-    rebuildOntologyCollections,
-)
-from app.infrastructure.milvus_query_helpers import (
-    queryClassEmbeddings,
-    queryPropertyEmbeddings,
-    queryMetricEmbeddings,
-    queryKpiEmbeddings,
-    listEmbeddingsAcross3Collections,
-)
-from app.infrastructure.milvus_search import (
-    searchEmbeddingsByTypeRouted,
-)
 # ---------------------------------------------------------------------------
 # Document chunk collections (批 3b Task 4 — split to milvus_document_search.py)
 # document_embeddings v1/v2 的写入/检索/直查/按 run 清理已拆至 milvus_document_search.py
@@ -726,4 +704,39 @@ from app.infrastructure.milvus_document_search import (  # noqa: E402, F401 —�
     searchDocumentChunks,
     searchDocumentChunksV2,
     validateDocumentId,
+)
+from app.infrastructure.milvus_dual_write import (  # noqa: E402, F401 —— 契约 re-export
+    _classFields,
+    _kpiFields,
+    _metricFields,
+    _propertyFields,
+    deleteByOntologyIdDual,
+    ensureClassCollection,
+    ensureKpiCollection,
+    ensureMetricCollection,
+    ensurePropertyCollection,
+    insertEmbeddingsDual,
+    rebuildOntologyCollections,
+)
+from app.infrastructure.milvus_query_helpers import (  # noqa: E402, F401 —— 契约 re-export
+    listEmbeddingsAcross3Collections,
+    queryClassEmbeddings,
+    queryKpiEmbeddings,
+    queryMetricEmbeddings,
+    queryPropertyEmbeddings,
+)
+from app.infrastructure.milvus_search import (  # noqa: E402, F401 —— 契约 re-export
+    searchEmbeddingsByTypeRouted,
+)
+
+# ---------------------------------------------------------------------------
+# B03-MV: Wiki 批量删除（精确分块 + 请求内单次合并 flush）
+# 实现拆至 milvus_wiki_batch.py（文件长度治理），契约仍在 milvus_client 命名空间。
+# ---------------------------------------------------------------------------
+from app.infrastructure.milvus_wiki_batch import (  # noqa: E402, F401
+    WikiBatchDeleteReport,
+    WikiPageIdError,
+    buildWikiPageIdsDeleteExpr,
+    deleteWikiPagesChunks,
+    planWikiPagesDelete,
 )

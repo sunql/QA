@@ -1,0 +1,11 @@
+# 验证记录
+
+环境：独占 PG `127.0.0.1:5436/qa_metadata_test`、独占 Milvus v2.4.6 `127.0.0.1:19531`（`MILVUS_TEST_DB_NAME=qa_test_b03_mv`，5 QPS flush 配额）、Neo4j `bolt://127.0.0.1:17689`。
+
+- **RED**：`test_milvus_wiki_batch.py` / `test_b03_wiki_vector_delete.py` 在缺少开关与批量入口时失败（`3435ea6b`）。
+- **GREEN / 回归**：
+  - `flag=false`：94 passed + 1 failed（`test_mv07` 未显式开启子开关且单命中按契约走原路径导致前提错误；修正为 2 页/请求并显式 `_setFlags(batch=True)` 后，false/true 双模式单跑均 1 passed）。套件耗时 383.40s，其中 200 页既有用例 163.71s。
+  - `flag=true`：同样修正前 94 passed + 1 failed（同因）；套件耗时 212.04s（-44.7%），200 页既有用例降至 2.97s 以内，10 页真实 Milvus 样本 15.62s → 7.86s。
+  - 关联单测：`test_milvus_client.py`、`test_milvus_db_isolation.py`、`test_wiki_vector_service.py` 全部通过。
+  - `ruff check`：全部通过（exit 0）。
+  - 覆盖率：`milvus_wiki_batch.py` 98%，`wiki_vector_service.py` 80%，改动模块合计 81%（≥80% 门槛）。

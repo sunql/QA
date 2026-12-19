@@ -51,7 +51,7 @@ class TestEncodeWikiPageIdLiteral:
 class TestBuildAndPlan:
     def test_build_expr_quotes_and_dedupes(self) -> None:
         expr = buildWikiPageIdsDeleteExpr(['A"1', "B-2", 'A"1'])
-        assert expr == 'page_id in ["A\\"1", "B-2"]'
+        assert expr == 'page_id in ["A\\"1","B-2"]'
 
     def test_empty_expr_is_rejected(self) -> None:
         with pytest.raises(WikiPageIdError):
@@ -71,15 +71,17 @@ class TestBuildAndPlan:
         assert flattened == ids
 
     def test_plan_chunks_by_utf8_expr_bytes(self) -> None:
-        # 每条约 70 字节表达式开销；把上限压到 150 字节 ⇒ 每块最多 2 条
+        # 每条 ID 为 46 字节，表达式单条 62 字节、双条 111 字节、三条 160 字节
         ids = ["中" * 15 + str(i) for i in range(5)]
-        plan = planWikiPagesDelete(ids, maxExprBytes=150)
-        assert len(plan.chunks) == 5
-        for chunk in plan.chunks:
-            assert len(buildWikiPageIdsDeleteExpr(chunk).encode("utf-8")) <= 150
+        plan80 = planWikiPagesDelete(ids, maxExprBytes=80)
+        assert len(plan80.chunks) == 5
+        plan120 = planWikiPagesDelete(ids, maxExprBytes=120)
+        assert [len(c) for c in plan120.chunks] == [2, 2, 1]
+        for chunk in plan120.chunks:
+            assert len(buildWikiPageIdsDeleteExpr(chunk).encode("utf-8")) <= 120
 
     def test_200_max_length_ids_fit_in_one_default_chunk(self) -> None:
-        ids = ["P" + "a" * 62 + f"{i:02d}" for i in range(200)]
+        ids = [("P" + f"{i:03d}").ljust(64, "a") for i in range(200)]
         assert all(len(pid.encode("utf-8")) == 64 for pid in ids)
         plan = planWikiPagesDelete(ids)
         assert len(plan.chunks) == 1
@@ -184,12 +186,12 @@ class TestExecuteWikiPagesDelete:
         assert report.flushCalls == 1
         assert report.verification == "cleared"
         assert col.flushTimeouts == [120.0]
-        assert col.queries == ['page_id in ["P-1", "P-2"]']
+        assert col.queries == ['page_id in ["P-1","P-2"]']
 
     def test_flush_timeout_verified_not_cleared_when_rows_remain(self) -> None:
         col = _FakeCollection(
             flushError=MilvusException(1000, "wait for flush timeout"),
-            remainingByAttempt=[{"P-2"}],
+            remainingByAttempt=[{"P-2"}] * 3,
         )
         report = executeWikiPagesDelete(col, ["P-1", "P-2"], sleep=lambda _: None)
         assert report.verification == "not_cleared"

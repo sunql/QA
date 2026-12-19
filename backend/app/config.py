@@ -92,6 +92,12 @@ class Settings(BaseSettings):
     # 跳过向量 upsert/delete，语义检索仍可用（针对已回填的向量）。测试环境
     # 与无 embedding provider 的部署可设 false，避免每次 CRUD 等待超时。
     wikiVectorSyncEnabled: bool = Field(default=True, alias="WIKI_VECTOR_SYNC_ENABLED")
+    # B03-MV：Wiki 批量删除合并 Milvus delete/flush（独立灰度开关，默认关闭）。
+    # 总开关 wikiVectorSyncEnabled 优先：总开关关闭时零向量操作；子开关关闭时
+    # deletePages 保持原逐页 delete+flush 路径不变。
+    wikiBatchVectorDeleteEnabled: bool = Field(
+        default=False, alias="WIKI_BATCH_VECTOR_DELETE_ENABLED"
+    )
 
     # ===== 文档管线（批 0：上传异步化底座）=====
     # 文档上传异步处理总开关（默认关）：关闭时上传走既有同步解析入库链路；

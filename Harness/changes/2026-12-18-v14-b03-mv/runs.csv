@@ -1,0 +1,5 @@
+mode,pages,delete_calls,flush_calls,request_or_case_s,suite_s,errors,residual,notes
+legacy,200,200,200,163.71,383.40,0,0,test_medium_batch_with_all_ids
+batch,200,1,1,<2.97,212.04,0,0,flag=true top20 threshold 2.97s
+legacy,10,10,10,15.62,,0,0,MV08 real Milvus sample
+batch,10,1,1,7.86,,0,0,MV08 real Milvus sample

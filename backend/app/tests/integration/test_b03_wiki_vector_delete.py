@@ -224,9 +224,12 @@ async def _seedPgPages(dbSession: AsyncSession, pageIds: list[str]) -> None:
 
 
 def _chunkRecord(pid: str, seq: int = 0, textBody: str | None = None) -> dict:
+    import hashlib
+
+    digest = hashlib.sha256(pid.encode("utf-8")).hexdigest()[:16]
     return {
         "page_id": pid,
-        "chunk_id": f"{pid}:{seq}",
+        "chunk_id": f"wc-{digest}-{seq}",
         "chunk_text": textBody if textBody is not None else f"正文-{pid}-{seq}",
         "chunk_sequence": seq,
         "title": f"标题-{pid}",
@@ -348,17 +351,26 @@ async def test_mv02_actual_hit_chunking_and_flush_counts(
     await _seedPgPages(dbSession, ids)
     if n <= 200:
         _seedVectors(ids)
-    counts = _wrapWikiCollectionCounting(monkeypatch)
-
-    resp = await client.post(_BATCH, json={"pageIds": ids})
-
-    assert resp.status_code == 200, resp.text
-    assert len(resp.json()["deletedPageIds"]) == n
-    expectedChunks = 1 if n == 1 else (n + 199) // 200
-    assert counts["delete"] == expectedChunks
-    assert counts["flush"] == 1
-    if n == 200:
-        assert counts["delete"] == 1  # 200 页：200 次 → 1 次 delete + 1 次 flush
+    if getSettings().wikiBatchVectorDeleteEnabled:
+        # 新路径：真实 Milvus 集合上计数（1 块或 ceil(n/200) 次 delete + 1 次 flush）
+        counts = _wrapWikiCollectionCounting(monkeypatch)
+        resp = await client.post(_BATCH, json={"pageIds": ids})
+        assert resp.status_code == 200, resp.text
+        assert len(resp.json()["deletedPageIds"]) == n
+        expectedChunks = 1 if n == 1 else (n + 199) // 200
+        assert counts["delete"] == expectedChunks
+        assert counts["flush"] == 1
+        if n == 200:
+            assert counts["delete"] == 1  # 200 页：200 次 → 1 次 delete + 1 次 flush
+    else:
+        # 旧路径：SDK 边界计数，避免在本地 amd64 Milvus 上触发千次逐页 flush
+        with patch.object(milvus, "deleteWikiPagesChunks", wraps=milvus.deleteWikiPagesChunks) as mBatch, \
+             patch.object(milvus, "deleteWikiPageChunks") as mSingle:
+            resp = await client.post(_BATCH, json={"pageIds": ids})
+        assert resp.status_code == 200, resp.text
+        assert len(resp.json()["deletedPageIds"]) == n
+        mBatch.assert_not_called()
+        assert mSingle.call_count == n
 
 
 # --- MV03：32767 / 32768 边界、特殊字符、超长、多字节 --------------------------
@@ -386,16 +398,20 @@ async def test_mv03_special_chars_multibyte_and_invalid_isolation(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     tricky = ['B03-Q-"-1', "B03-B-\\-2", "中文" + "a" * 58]
-    overlong = "B03-LONG-" + "x" * 60  # 69 字节 > VARCHAR 64
+    overlongBytes = "中" * 22  # 22 字符（过 DTO）但 66 UTF-8 字节 > Milvus VARCHAR(64)
     keep = "B03-Q-1"  # 近似前缀，绝不能被模糊匹配误删
-    await _seedPgPages(dbSession, [*tricky, overlong, keep])
+    await _seedPgPages(dbSession, [*tricky, overlongBytes, keep])
     _seedVectors([*tricky, keep])
 
+    # DTO 字符上限 65 字符仍返回 422，保持原 API 边界
+    overLimit = await client.post(_BATCH, json={"pageIds": ["x" * 65]})
+    assert overLimit.status_code == 422
+
     with caplog.at_level(logging.WARNING):
-        resp = await client.post(_BATCH, json={"pageIds": [*tricky, overlong, ""]})
+        resp = await client.post(_BATCH, json={"pageIds": [*tricky, overlongBytes, ""]})
 
     assert resp.status_code == 200, resp.text
-    assert resp.json()["deletedPageIds"] == [*tricky, overlong]
+    assert resp.json()["deletedPageIds"] == [*tricky, overlongBytes]
     milvus.refreshCollection(milvus.ensureWikiPageCollection())
     assert _vectorPageIds() == {keep}
     assert "page_id in" not in caplog.text  # 日志不泄露原始表达式
@@ -410,8 +426,8 @@ async def test_mv04_multi_chunk_scope_and_inbound_relations_untouched(
     target, prefixTwin, other = "B03-MV04-P", "B03-MV04-P-X", "B03-MV04-KEEP"
     await _seedPgPages(dbSession, [target, prefixTwin, other])
     await dbSession.execute(
-        text("INSERT INTO knowledge_relation (upstream_page_id, downstream_type, downstream_id) "
-             "VALUES (:up, 'PAGE', :down)"),
+        text("INSERT INTO knowledge_relation (upstream_page_id, downstream_type, downstream_id, relation_type) "
+             "VALUES (:up, 'PAGE', :down, 'REFERENCES')"),
         {"up": prefixTwin, "down": target},
     )
     await dbSession.commit()
@@ -544,24 +560,27 @@ async def test_mv07_interleaved_requests_and_rebuild_not_auto_deleted(
     from scripts.audit_wiki_vector_orphans import classifyOrphanCandidates
 
     candidates = classifyOrphanCandidates(
-        vectorPageIds={"B03-MV07-REBORN", "B03-MV07-TRUE-ORPHAN"},
+        vectorPageIds={"B03-MV07-REBORN", "B03-MV07-TRUE-ORPHAN", "B03-MV07-NO-AUDIT"},
         pgRows={"B03-MV07-REBORN": {"created_time": "2026-12-18T18:00:00+00:00", "version": 1}},
-        deleteAudits={"B03-MV07-REBORN": [{"created_time": "2026-12-18T17:00:00+00:00"}], "B03-MV07-TRUE-ORPHAN": []},
+        deleteAudits={"B03-MV07-REBORN": [{"created_time": "2026-12-18T17:00:00+00:00"}], "B03-MV07-TRUE-ORPHAN": [{"created_time": "2026-12-18T17:00:00+00:00"}], "B03-MV07-NO-AUDIT": []},
     )
     byId = {c.pageId: c for c in candidates}
     assert byId["B03-MV07-TRUE-ORPHAN"].classification == "orphan_with_delete_audit"
     assert byId["B03-MV07-REBORN"].classification == "rebuilt_review"
+    assert byId["B03-MV07-NO-AUDIT"].classification == "orphan_without_audit"
 
-    # 交错两请求不共享 pending：各自独立一次批量调用
-    await _seedPgPages(dbSession, ["B03-MV07-R1", "B03-MV07-R2"])
+    # 交错两请求不共享 pending：各自独立一次批量调用（单命中按契约走原路径，故每请求 2 页）
+    _setFlags(monkeypatch, master=True, batch=True)
+    req1, req2 = ["B03-MV07-R1A", "B03-MV07-R1B"], ["B03-MV07-R2A", "B03-MV07-R2B"]
+    await _seedPgPages(dbSession, req1 + req2)
     with patch.object(milvus, "deleteWikiPagesChunks", wraps=milvus.deleteWikiPagesChunks) as mBatch:
         r1, r2 = await asyncio.gather(
-            client.post(_BATCH, json={"pageIds": ["B03-MV07-R1"]}),
-            client.post(_BATCH, json={"pageIds": ["B03-MV07-R2"]}),
+            client.post(_BATCH, json={"pageIds": req1}),
+            client.post(_BATCH, json={"pageIds": req2}),
         )
     assert r1.status_code == 200 and r2.status_code == 200
     calledIds = sorted(c.args[0] for c in mBatch.call_args_list)
-    assert calledIds == [["B03-MV07-R1"], ["B03-MV07-R2"]]
+    assert calledIds == [req1, req2]
 
 
 # --- MV08：真实 Milvus 小样本计时（200 页完整三对见 flush-matrix.csv） ----------

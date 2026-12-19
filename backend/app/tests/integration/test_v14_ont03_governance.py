@@ -491,7 +491,11 @@ async def test_治理开关关闭时无路由且原发布管理可用(
     ⚠️ 治理开关**独立于** ``ENABLE_SEMANTIC_RELEASE`` ⇒ 关掉新入口不得
     连带关掉既有发布管理。
     """
+    # 治理开关与发布管理开关**各自独立**：要验「关掉新入口后原发布管理仍可用」，
+    # 必须把 `ENABLE_SEMANTIC_RELEASE` 打开（默认 false ⇒ 发布管理整组不注册 ⇒ 404）。
+    # ⚠️ 不设这个 env 时，本地（若有 env 残留）可能过、CI（无 env）恒 404（本轮 CI 实测）。
     monkeypatch.setenv("ENABLE_ONTOLOGY_GOVERNANCE", "false")
+    monkeypatch.setenv("ENABLE_SEMANTIC_RELEASE", "true")
     getSettings.cache_clear()
     app = _buildApp()
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:

@@ -19,7 +19,7 @@ Task 4.3 密级过滤经 user 透传 + catalog 回填）；本模块只做**编�
 from __future__ import annotations
 
 import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 from datetime import date, datetime
 from typing import Any
 
@@ -35,7 +35,7 @@ from app.domain.knowledge_schemas import (
     KnowledgeEvidenceSecurity,
     KnowledgeEvidenceSourceRef,
 )
-from app.domain.models import DocumentCatalog, DocumentEntityRelation
+from app.domain.models import DocumentCatalog
 from app.services.rag_service import RagService
 
 logger = logging.getLogger(__name__)
@@ -57,6 +57,62 @@ def _enumValue(value: object) -> str:
 
 def _clip(text: str) -> str:
     return text if len(text) <= MAX_SNIPPET_LENGTH else text[:MAX_SNIPPET_LENGTH] + "…"
+
+
+def _narrowByEntityType(
+    relationsByDoc: dict[str, set[tuple[str, str]]],
+    allowedTypes: frozenset[str],
+) -> dict[str, set[tuple[str, str]]]:
+    """按可见业务对象码收窄关联集合（**纯函数**）。
+
+    只收窄**业务对象码域**的关联（``SUPPLIER`` 等）；知识对象域
+    （``ONTOLOGY_CLASS`` / ``ONTOLOGY_METRIC`` / ``ONTOLOGY_PROPERTY``）
+    由发布面治理，不受业务对象码域收窄 ⇒ 保留。
+    """
+    from app.services.knowledge.relation_keys import isBusinessEntityType
+
+    narrowed: dict[str, set[tuple[str, str]]] = {}
+    for documentId, pairs in relationsByDoc.items():
+        kept = {
+            (entityType, entityKey)
+            for entityType, entityKey in pairs
+            if not isBusinessEntityType(entityType) or entityType in allowedTypes
+        }
+        if kept:
+            narrowed[documentId] = kept
+    return narrowed
+
+
+async def _resolveVisibleEntityTypes(
+    session: AsyncSession,
+    user: Any,
+    explicit: Sequence[str] | None,
+) -> frozenset[str] | None:
+    """解析「可见业务对象码」集合。
+
+    - ``explicit`` 给定 ⇒ 直接采用（调用方已有 scope）；
+    - 否则按调用方身份推导（``relation_access.deriveRelationAccessScope``）；
+    - **推导失败 ⇒ fail-closed**（返回空集合且注册表视为已加载 ⇒ 业务对象
+      域的关联全部收窄掉）——「接口失败不扩大范围」。
+
+    Returns:
+        可见集合；``None`` ⇒ 不收窄（admin / 口径不可判定，见 L-P105-1）。
+    """
+    from app.services.knowledge.relation_access import (
+        RelationAccessScope,
+        deriveRelationAccessScope,
+    )
+
+    if explicit is not None:
+        return frozenset(str(code) for code in explicit)
+    try:
+        scope = await deriveRelationAccessScope(session, user)
+    except Exception:  # noqa: BLE001 —— 权限推导失败不得扩大范围
+        logger.warning("文档检索：可见业务对象推导失败 ⇒ fail-closed 收窄", exc_info=True)
+        return frozenset()
+    if scope.isAdmin or not scope.registryLoaded:
+        return None
+    return scope.visibleEntityTypes
 
 
 def filterDocumentHits(
@@ -156,10 +212,21 @@ async def searchProcurementDocuments(
     effectiveAt: date | None = None,
     topK: int = 5,
     searchFn: Callable[..., Awaitable[list[dict]]] | None = None,
+    visibleEntityTypes: Sequence[str] | None = None,
 ) -> list[KnowledgeEvidenceRead]:
     """文档检索编排：RagService 检索（含密级闸）→ 编排过滤 → M2-1 契约证据。
 
     `searchFn` 为测试注入点（默认 `RagService().searchDocuments`）。
+
+    ⚠️ P1-05 T07「对象权限 ∩ 文档权限」：**关联摘要也受授权收窄**。
+    此前 ``related_entities`` 会把该文档的**全部**关联对象回填进证据
+    （含调用方无权看的业务对象码）⇒ 缩权用户仍能读到越权的对象名。
+    现在：业务对象码域的关联按 ``visibleEntityTypes`` 收窄；知识对象域
+    （本体类 / 指标 / 属性）由发布面治理，不受业务对象码域收窄。
+
+    ``visibleEntityTypes=None`` ⇒ **由本函数按调用方身份自行推导**
+    （工作台 / Chat / Agent 三个消费方共用本函数 ⇒ 同身份同版本必得同结果）。
+    推导失败 ⇒ fail-closed（不扩大范围）。
     """
     if not query.strip():
         return []
@@ -183,21 +250,21 @@ async def searchProcurementDocuments(
     catalogById = {row.document_id: row for row in catalogRows}
     relationsByDoc: dict[str, set[tuple[str, str]]] = {}
     # 关联**总是**加载：既用于 entityKeys 过滤，也回填证据的 related_entities
-    # （否则关联只存不用——LLM 拿不到「这份文档讲的是哪个对象」）
+    # （否则关联只存不用——LLM 拿不到「这份文档讲的是哪个对象」）。
+    # ⚠️ 走**统一生效口径**（`resolveEffectiveRelations`）⇒ 排除「文档已删」
+    # 与「同三元组仍有未决候选」的行 ⇒ 未审 / 已拒项不进正式依据。
     if uniqueIds:
-        relationRows = (
-            await session.execute(
-                select(DocumentEntityRelation).where(
-                    DocumentEntityRelation.document_id.in_(uniqueIds)
-                )
-            )
-        ).scalars().all()
-        for row in relationRows:
-            relationsByDoc.setdefault(row.document_id, set()).add(
-                # 两侧大写：请求侧（filterDocumentHits）归一为大写，本体真实名是
-                # PascalCase/中文（如 ``Supplier``）；不归一 ⇒ 集合交集恒空。
-                (str(row.entity_type).upper(), str(row.entity_key).upper())
-            )
+        from app.services.knowledge.relation_access import resolveEffectiveRelations
+
+        relationsByDoc = {
+            documentId: set(pairs)
+            for documentId, pairs in (
+                await resolveEffectiveRelations(session, documentIds=uniqueIds)
+            ).items()
+        }
+        allowedTypes = await _resolveVisibleEntityTypes(session, user, visibleEntityTypes)
+        if allowedTypes is not None:
+            relationsByDoc = _narrowByEntityType(relationsByDoc, allowedTypes)
 
     # AI 上下文开关（0165，**人工**）：运营关掉的文档不参与检索。
     # 为什么是人工：自动判乱码实测反复误判（中文文档里的编码会让"大写词比例"

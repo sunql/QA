@@ -945,6 +945,43 @@ def deleteBusinessEntityNode(label: str, key: str) -> int:
         return int(record["deleted"])
 
 
+def deleteBusinessRelation(
+    relType: str,
+    fromLabel: str,
+    fromKey: str,
+    toLabel: str,
+    toKey: str,
+) -> int:
+    """删除**一条**业务实体关系边（不动两端节点）。
+
+    P1-05 T05 需要「关系被撤销 ⇒ 只撤边、保留节点」：文档仍然存在、只是
+    ``document_entity_relation`` 里那一行被删了 ⇒ 此时 Contract 锚点节点必须
+    留着（它由文档目录投影而来），只有 ``SIGNED`` 边要消失。
+    用 `deleteBusinessEntityNode` 会 DETACH DELETE 整个节点 ⇒ 连带删掉别的
+    边（以及该文档在图上的证据锚点）⇒ 不可用。
+
+    白名单与 `linkBusinessRelation` 同源（relType / label 均走白名单校验）。
+
+    返回被删除的边数（0 = 图里本就没有这条边，幂等）。
+    """
+    _assertBusinessRelation(relType)
+    _assertBusinessLabel(fromLabel)
+    _assertBusinessLabel(toLabel)
+    driver = getDriver()
+    cql = f"""
+        MATCH (a:BusinessEntity:{fromLabel} {{key: $fromKey}})
+              -[r:{relType}]->
+              (b:BusinessEntity:{toLabel} {{key: $toKey}})
+        DELETE r
+        RETURN count(r) AS deleted
+    """
+    with driver.session() as session:
+        [record] = session.run(
+            cql, fromKey=fromKey, toKey=toKey
+        )
+        return int(record["deleted"])
+
+
 def countBusinessNodes() -> int:
     """业务实体节点总数（含 Contract 等文档实体）。"""
     driver = getDriver()

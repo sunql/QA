@@ -12,7 +12,7 @@ import os
 from typing import TYPE_CHECKING
 
 from fastapi import HTTPException, status
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -37,9 +37,7 @@ from app.domain.exceptions import ConflictError, NotFoundError, ValidationError
 from app.domain.models import DocumentCatalog, DocumentEntityRelation
 from app.domain.schemas import (
     DocEntityRelationCreate,
-    DocEntityRelationRead,
     DocumentCreate,
-    DocumentRead,
     DocumentUpdate,
 )
 from app.services.audit_service import AuditService
@@ -49,7 +47,6 @@ from app.services.messages_zh import (
     MSG_DOCUMENT_DUPLICATE,
     MSG_DOCUMENT_NOT_FOUND,
     MSG_DOCUMENT_REL_EXISTS,
-    MSG_DOCUMENT_REL_INVALID_TARGET,
     MSG_DOCUMENT_REL_INVALID_TARGET,
     MSG_DOCUMENT_REL_NOT_FOUND,
 )
@@ -812,7 +809,7 @@ class DocumentService:
         self,
         session: AsyncSession,
         id: int,
-        dto: "DocEntityRelationUpdate",
+        dto: DocEntityRelationUpdate,
         actor: CurrentUser | None = None,
     ) -> DocumentEntityRelation:
         """更新关联（部分字段）。

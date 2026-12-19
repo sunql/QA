@@ -245,7 +245,7 @@ async def _loadGraph(session: AsyncSession) -> _Graph:
         )
     ).all()
     metricIdByName: dict[int, str] = {}
-    for metricId, metricName, targetClassId in metricRows:
+    for metricId, metricName, _targetClassId in metricRows:
         metricIdByName[int(metricId)] = str(metricName)
         metricNodeId = _nodeId(NODE_METRIC, str(metricName))
         graph.labels[metricNodeId] = str(metricName)
@@ -253,14 +253,14 @@ async def _loadGraph(session: AsyncSession) -> _Graph:
         graph.impactKinds[metricNodeId] = NODE_METRIC
 
     # 边：属性 → 类
-    for propName, classId, className in propertyRows:
+    for propName, _classId, className in propertyRows:
         key = f"{className}.{propName}"
         graph.edges.setdefault(_nodeId(NODE_PROPERTY, key), []).append(
             (_nodeId(NODE_CLASS, className), "DERIVED", "", "属性归属类")
         )
 
     # 边：类 → 指标（单值 target_class_id + 多源表）
-    for metricId, metricName, targetClassId in metricRows:
+    for _metricId, metricName, targetClassId in metricRows:
         if targetClassId is None:
             continue
         className = next(
@@ -341,7 +341,7 @@ async def _loadGraph(session: AsyncSession) -> _Graph:
         )
     ).all()
     kpiIdByCode = {str(row[1]): int(row[0]) for row in kpiRows}
-    for kpiId, kpiCode, kpiName, metricId, version, revisionCount in kpiRows:
+    for _kpiId, kpiCode, kpiName, metricId, version, revisionCount in kpiRows:
         nodeId = _nodeId(NODE_KPI, str(kpiCode))
         graph.labels[nodeId] = str(kpiName or kpiCode)
         revision = f"{version}#{revisionCount}"

@@ -31,8 +31,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import Any
+from dataclasses import dataclass
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -163,7 +162,7 @@ async def _loadEntityMappingIndex(
     ).all()
     owners: dict[str, set[str]] = {}
     names: dict[str, str] = {}
-    for entityType, code, sourceSystem, name in rows:
+    for _entityType, code, sourceSystem, name in rows:
         key = str(code or "")
         if not key:
             continue

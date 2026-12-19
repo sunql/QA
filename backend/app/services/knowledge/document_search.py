@@ -99,7 +99,6 @@ async def _resolveVisibleEntityTypes(
         可见集合；``None`` ⇒ 不收窄（admin / 口径不可判定，见 L-P105-1）。
     """
     from app.services.knowledge.relation_access import (
-        RelationAccessScope,
         deriveRelationAccessScope,
     )
 

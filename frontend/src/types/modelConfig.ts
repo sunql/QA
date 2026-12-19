@@ -32,17 +32,31 @@ export interface ModelConfig {
   updatedAt: string;
 }
 
-// 创建模型配置（API Key 明文输入，后端加密存储）
-export interface ModelConfigCreate {
-  modelName: string;
-  provider: ProviderType;
-  apiEndpoint: string;
-  apiKey: string;
+// 新建默认值（后端 GET /api/v1/models/defaults 唯一来源；V1.4 D04.03）
+export interface ModelConfigDefaults {
   costPer1KInput: number | string;
   costPer1KOutput: number | string;
   maxInputTokens: number;
   weight: number;
   costThreshold: number | string;
+  isActive: boolean;
+  temperature?: number;
+  disableThinking: boolean;
+  capabilityType: ModelCapability;
+}
+
+// 创建模型配置（API Key 明文输入，后端加密存储）
+// 数值字段可缺省：缺省时由后端 LlmConfigCreate 默认值填充（前端不再硬编码默认值）。
+export interface ModelConfigCreate {
+  modelName: string;
+  provider: ProviderType;
+  apiEndpoint: string;
+  apiKey: string;
+  costPer1KInput?: number | string;
+  costPer1KOutput?: number | string;
+  maxInputTokens?: number;
+  weight?: number;
+  costThreshold?: number | string;
   temperature?: number;
   disableThinking?: boolean;
   /** 能力类型（P1-07）。缺省 = chat（与 DB 默认值一致）。 */

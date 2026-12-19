@@ -32,7 +32,20 @@ const api = vi.hoisted(() => ({
   createModel: vi.fn(),
   updateModel: vi.fn(),
   deactivateModel: vi.fn(),
+  getModelDefaults: vi.fn(),
 }));
+
+const mockDefaults = {
+  costPer1KInput: 0,
+  costPer1KOutput: 0,
+  maxInputTokens: 8000,
+  weight: 10,
+  costThreshold: 0.05,
+  isActive: true,
+  temperature: undefined,
+  disableThinking: false,
+  capabilityType: "chat" as const,
+};
 
 vi.mock("../api/modelConfig", () => api);
 
@@ -52,6 +65,7 @@ describe("ModelConfigPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     api.listModels.mockResolvedValue([mockModel]);
+    api.getModelDefaults.mockResolvedValue(mockDefaults);
   });
 
   it("渲染标题与表格，并加载模型列表", async () => {
@@ -232,6 +246,8 @@ describe("ModelConfigPage 能力类型维度", () => {
     api.listModels.mockReset();
     api.createModel.mockReset();
     api.updateModel.mockReset();
+    api.getModelDefaults.mockReset();
+    api.getModelDefaults.mockResolvedValue(mockDefaults);
     api.createModel.mockResolvedValue({ ...mockModel, id: 3 });
     api.updateModel.mockResolvedValue({ ...mockModel, id: 3 });
     api.listModels.mockResolvedValue([
@@ -276,6 +292,8 @@ describe("ModelConfigPage 弹窗布局", () => {
   beforeEach(() => {
     api.listModels.mockReset();
     api.listModels.mockResolvedValue([mockModel]);
+    api.getModelDefaults.mockReset();
+    api.getModelDefaults.mockResolvedValue(mockDefaults);
   });
 
   const openModal = async () => {
@@ -317,5 +335,65 @@ describe("ModelConfigPage 弹窗布局", () => {
       "#temperature",
     ) as HTMLElement;
     expect(temperature).toBeTruthy();
+  });
+});
+
+// ── V1.4 D04.03：新建页读取后端唯一默认值（不硬编码 1/1） ────────────────
+describe("ModelConfigPage 新建默认值（V1.4 D04.03）", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    api.listModels.mockResolvedValue([mockModel]);
+    api.getModelDefaults.mockResolvedValue(mockDefaults);
+    api.createModel.mockResolvedValue({ ...mockModel, id: 2 });
+  });
+
+  it("空白新建从后端读取 weight=10 / costThreshold=0.05 并随创建提交", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await waitFor(() => expect(screen.getByText("deepseek-chat")).toBeInTheDocument());
+
+    await user.click(screen.getByRole("button", { name: /新增模型/ }));
+    await screen.findByRole("dialog");
+
+    expect(api.getModelDefaults).toHaveBeenCalledTimes(1);
+    await waitFor(() => {
+      expect((document.getElementById("weight") as HTMLInputElement).value).toBe("10");
+      expect(
+        (document.getElementById("costThreshold") as HTMLInputElement).value,
+      ).toBe("0.05");
+      expect(
+        (document.getElementById("maxInputTokens") as HTMLInputElement).value,
+      ).toBe("8000");
+    });
+
+    const nameInputs = screen.getAllByRole("textbox");
+    await user.type(nameInputs[0], "backend-default-model");
+    await user.type(nameInputs[1], "https://api.openai.com/v1");
+    await user.type(screen.getByPlaceholderText("sk-..."), "sk-test");
+    await user.click(screen.getByRole("button", { name: /确\s?定$/ }));
+
+    await waitFor(() => expect(api.createModel).toHaveBeenCalledTimes(1));
+    const payload = api.createModel.mock.calls[0][0];
+    expect(payload.weight).toBe(10);
+    expect(Number(payload.costThreshold)).toBe(0.05);
+    expect(payload.maxInputTokens).toBe(8000);
+  });
+
+  it("编辑历史配置不读取默认值，保留管理员已配置的 weight/costThreshold", async () => {
+    const user = userEvent.setup();
+    api.updateModel.mockResolvedValue({ ...mockModel });
+    renderPage();
+    await waitFor(() => expect(screen.getByText("deepseek-chat")).toBeInTheDocument());
+
+    await user.click(screen.getByRole("button", { name: /编\s?辑/ }));
+    await screen.findByRole("dialog");
+    expect(api.getModelDefaults).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: /确\s?定$/ }));
+    await waitFor(() => expect(api.updateModel).toHaveBeenCalledTimes(1));
+    const payload = api.updateModel.mock.calls[0][1];
+    // mockModel: weight=2, costThreshold=1（管理员显式值，不得被默认值覆盖）
+    expect(payload.weight).toBe(2);
+    expect(Number(payload.costThreshold)).toBe(1);
   });
 });

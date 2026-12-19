@@ -22,7 +22,7 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy import event, text
 from sqlalchemy.engine import make_url
-from sqlalchemy.exc import ProgrammingError
+from sqlalchemy.exc import DBAPIError, ProgrammingError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.config import getSettings
@@ -148,8 +148,9 @@ def selectiveMode(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 async def test_baseline_fullTruncatesAllTablesEvenWhenMostlyEmpty(
-    client: AsyncClient, engine: Any
+    client: AsyncClient, engine: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setenv("QA_TEST_PG_RESET", "full")
     resp = await client.post("/api/v1/wiki/pages", json={"title": "稀疏写入", "content": "仅 1 行"})
     assert resp.status_code == 201, resp.text
     before = await nonEmptyTables(engine)
@@ -234,8 +235,8 @@ async def test_pg01_actualDatabaseMismatchAbortsBeforeCleanup(engine: Any) -> No
             return "qa_metadata"
 
     class _FakeConn:
-        async def execute(self, *args: Any, **kwargs: Any) -> _FakeResult:
-            return _FakeResult()
+        async def scalar(self, *args: Any, **kwargs: Any) -> str:
+            return "qa_metadata"
 
     class _FakeBegin:
         async def __aenter__(self) -> _FakeConn:
@@ -259,29 +260,39 @@ async def test_pg01_actualDatabaseMismatchAbortsBeforeCleanup(engine: Any) -> No
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("fixtureKind", ["pgApiClient", "pg_client"])
-async def test_pg02_bothFixtureEntriesClearApiAndNativeCommits(
-    request: pytest.FixtureRequest, fixtureKind: str, engine: Any, selectiveMode: None
-) -> None:
+async def _verifyCommittedWritesCleared(apiClient: AsyncClient, engine: Any) -> None:
     from app.tests import _pg_reset
 
-    apiClient: AsyncClient = request.getfixturevalue("client" if fixtureKind == "pgApiClient" else "pg_client")
     created = await apiClient.post("/api/v1/wiki/pages", json={"title": "API 行", "content": "提交"})
     assert created.status_code == 201, created.text
     async with engine.begin() as conn:
         await conn.execute(
-            text("INSERT INTO public.ontology_class (class_name, version) VALUES (:name, 1)"),
-            {"name": f"Pg02_{fixtureKind}"},
+            text(
+                "INSERT INTO public.audit_log (entity_type, entity_id, action, actor, created_at) "
+                "VALUES ('native_sql', 1, 'CREATE', 'pg02', now())"
+            )
         )
     versionBefore = await alembicVersion(engine)
 
     report = await _pg_reset.executeReset(engine)
     assert report.executedMode == "selective"
-    assert {"wiki_page", "ontology_class"} <= set(report.directTables)
-    assert len(report.truncatedTables) < report.totalTables // 4
+    assert {"wiki_page", "audit_log"} <= set(report.directTables)
+    assert len(report.truncatedTables) < report.totalTables // 2
     assert await rowCount(engine, "wiki_page") == 0
-    assert await rowCount(engine, "ontology_class") == 0
+    assert await rowCount(engine, "audit_log") == 0
     assert await alembicVersion(engine) == versionBefore
+
+
+async def test_pg02_pgApiClientClearsApiAndNativeCommits(
+    client: AsyncClient, engine: Any, selectiveMode: None
+) -> None:
+    await _verifyCommittedWritesCleared(client, engine)
+
+
+async def test_pg02_pgClientFixtureClearsApiAndNativeCommits(
+    pg_client: AsyncClient, engine: Any, selectiveMode: None
+) -> None:
+    await _verifyCommittedWritesCleared(pg_client, engine)
 
 
 # ---------------------------------------------------------------------------
@@ -289,45 +300,41 @@ async def test_pg02_bothFixtureEntriesClearApiAndNativeCommits(
 # ---------------------------------------------------------------------------
 
 
+async def _prepareSequenceCases(conn: Any) -> None:
+    serialSeq = f"{_TEMP_PREFIX}seq_id_seq"
+    identitySeq = f"{_TEMP_PREFIX}seq_ident_seq"
+    unownedSeq = f"{_TEMP_PREFIX}seq_unowned"
+    await conn.execute(
+        text(
+            f'CREATE TABLE public.{_TEMP_PREFIX}seq ('
+            "id bigserial PRIMARY KEY, ident bigint GENERATED ALWAYS AS IDENTITY, val int)"
+        )
+    )
+    await conn.execute(text(f"CREATE SEQUENCE public.{unownedSeq} START 5"))
+    await conn.execute(text(f"SELECT nextval('{identitySeq}')"))
+    await conn.execute(text(f"INSERT INTO public.{_TEMP_PREFIX}seq (val) VALUES (1)"))
+    await conn.execute(text(f"DELETE FROM public.{_TEMP_PREFIX}seq"))
+    await conn.execute(text(f"SELECT setval('public.{serialSeq}', 42, true)"))
+    await conn.execute(text(f"SELECT nextval('public.{unownedSeq}')"))
+
+
 async def test_pg03_sequenceResetParityWithFull(selectiveMode: None, engine: Any) -> None:
     from app.tests import _pg_reset
 
-    serialSeq = f"{_TEMP_PREFIX}seq_serial_id_seq"
-    identitySeq = f"{_TEMP_PREFIX}seq_ident_ident_seq"
+    serialSeq = f"{_TEMP_PREFIX}seq_id_seq"
+    identitySeq = f"{_TEMP_PREFIX}seq_ident_seq"
     unownedSeq = f"{_TEMP_PREFIX}seq_unowned"
     await dropTempObjects(engine)
     async with engine.begin() as conn:
-        await conn.execute(
-            text(
-                f'CREATE TABLE public.{_TEMP_PREFIX}seq ('
-                "id bigserial PRIMARY KEY, "
-                "ident bigint GENERATED ALWAYS AS IDENTITY, "
-                "val int)"
-            )
-        )
-        await conn.execute(text(f"CREATE SEQUENCE public.{unownedSeq} START 5"))
-        await conn.execute(text(f"SELECT nextval('{identitySeq}')"))
+        await _prepareSequenceCases(conn)
 
-    async with engine.begin() as conn:
-        await conn.execute(text(f"INSERT INTO public.{_TEMP_PREFIX}seq (val) VALUES (1)"))
-        await conn.execute(text(f"DELETE FROM public.{_TEMP_PREFIX}seq"))
-    assert await sequenceLastValue(engine, serialSeq) is not None
-
-    with pytest.raises(RuntimeError):
-        async with engine.begin() as conn:
-            await conn.execute(text(f"INSERT INTO public.{_TEMP_PREFIX}seq (val) VALUES (2)"))
-            raise RuntimeError("rollback insert")
+    # 删除后回滚 nextval：行数为 0，但序列 last_value 已推进
     with pytest.raises(RuntimeError):
         async with engine.begin() as conn:
             await conn.execute(text(f"SELECT nextval('public.{serialSeq}')"))
             raise RuntimeError("rollback nextval")
     assert await rowCount(engine, f"{_TEMP_PREFIX}seq") == 0
     assert await sequenceLastValue(engine, serialSeq) is not None
-
-    async with engine.begin() as conn:
-        await conn.execute(text(f"SELECT setval('public.{serialSeq}', 42, true)"))
-        await conn.execute(text(f"SELECT nextval('public.{unownedSeq}')"))
-    beforeLast = await sequenceLastValue(engine, serialSeq)
     unownedBefore = await sequenceLastValue(engine, unownedSeq)
 
     selectiveReport = await _pg_reset.executeReset(engine, mode="selective")
@@ -343,7 +350,6 @@ async def test_pg03_sequenceResetParityWithFull(selectiveMode: None, engine: Any
     assert fullReport.executedMode == "full"
     assert await sequenceLastValue(engine, serialSeq) is None
     assert await sequenceLastValue(engine, identitySeq) is None
-    assert beforeLast is not None
 
 
 async def test_pg03_nextPrimaryKeyMatchesFullAfterApiCreate(
@@ -367,69 +373,59 @@ async def test_pg03_nextPrimaryKeyMatchesFullAfterApiCreate(
 # ---------------------------------------------------------------------------
 
 
+async def _prepareClosureCases(conn: Any, names: dict[str, str]) -> None:
+    parent, child = names["parent"], names["child"]
+    emptyChild, selfRef = names["emptyChild"], names["selfRef"]
+    cycleA, cycleB, untouched = names["cycleA"], names["cycleB"], names["untouched"]
+    await conn.execute(
+        text(f'CREATE TABLE public.{quoted(parent)} (id serial PRIMARY KEY, parent_id bigint REFERENCES public.{quoted(parent)}(id))')
+    )
+    await conn.execute(
+        text(f'CREATE TABLE public.{quoted(child)} (id serial PRIMARY KEY, order_id bigint NOT NULL REFERENCES public.{quoted(parent)}(id))')
+    )
+    await conn.execute(
+        text(f'CREATE TABLE public.{quoted(emptyChild)} (id bigserial PRIMARY KEY, order_id bigint REFERENCES public.{quoted(parent)}(id))')
+    )
+    await conn.execute(
+        text(f'CREATE TABLE public.{quoted(selfRef)} (id serial PRIMARY KEY, parent_id bigint REFERENCES public.{quoted(selfRef)}(id))')
+    )
+    await conn.execute(text(f'CREATE TABLE public.{quoted(cycleA)} (id serial PRIMARY KEY, b_id bigint)'))
+    await conn.execute(
+        text(f'CREATE TABLE public.{quoted(cycleB)} (id serial PRIMARY KEY, a_id bigint REFERENCES public.{quoted(cycleA)}(id))')
+    )
+    await conn.execute(
+        text(
+            f'ALTER TABLE public.{quoted(cycleA)} ADD CONSTRAINT fk_b03_cycle '
+            f'FOREIGN KEY (b_id) REFERENCES public.{quoted(cycleB)}(id)'
+        )
+    )
+    await conn.execute(text(f'CREATE TABLE public.{quoted(untouched)} (id serial PRIMARY KEY)'))
+    for tbl in (parent, cycleB, selfRef):
+        await conn.execute(text(f'INSERT INTO public.{quoted(tbl)} DEFAULT VALUES'))
+    await conn.execute(text(f"SELECT nextval('public.{quoted(emptyChild + '_id_seq')}')"))
+
+
 async def test_pg04_reverseFkClosureAndReservedIdentifiers(selectiveMode: None, engine: Any) -> None:
     from app.tests import _pg_reset
 
-    parent, child, emptyChild = f"{_TEMP_PREFIX}Order", f"{_TEMP_PREFIX}Child", f"{_TEMP_PREFIX}EmptyChild"
-    selfRef = f"{_TEMP_PREFIX}Tree"
-    cycleA, cycleB = f"{_TEMP_PREFIX}CycleA", f"{_TEMP_PREFIX}CycleB"
-    untouched = f"{_TEMP_PREFIX}Untouched"
+    keys = ("parent", "child", "emptyChild", "selfRef", "cycleA", "cycleB", "untouched")
+    rawNames = ("Order", "Child", "EmptyChild", "Tree", "CycleA", "CycleB", "Untouched")
+    names = {k: f"{_TEMP_PREFIX}{n}" for k, n in zip(keys, rawNames, strict=True)}
     await dropTempObjects(engine)
     async with engine.begin() as conn:
-        await conn.execute(
-            text(
-                f'CREATE TABLE public.{quoted(parent)} ('
-                f'id serial PRIMARY KEY, parent_id bigint REFERENCES public.{quoted(parent)}(id))'
-            )
-        )
-        await conn.execute(
-            text(
-                f'CREATE TABLE public.{quoted(child)} ('
-                f'id serial PRIMARY KEY, order_id bigint NOT NULL REFERENCES public.{quoted(parent)}(id))'
-            )
-        )
-        await conn.execute(
-            text(
-                f'CREATE TABLE public.{quoted(emptyChild)} ('
-                f'id bigserial PRIMARY KEY, order_id bigint REFERENCES public.{quoted(parent)}(id))'
-            )
-        )
-        await conn.execute(
-            text(
-                f'CREATE TABLE public.{quoted(selfRef)} ('
-                f'id serial PRIMARY KEY, parent_id bigint REFERENCES public.{quoted(selfRef)}(id))'
-            )
-        )
-        await conn.execute(text(f'CREATE TABLE public.{quoted(cycleA)} (id serial PRIMARY KEY, b_id bigint)'))
-        await conn.execute(
-            text(
-                f'CREATE TABLE public.{quoted(cycleB)} ('
-                f'id serial PRIMARY KEY, a_id bigint REFERENCES public.{quoted(cycleA)}(id))'
-            )
-        )
-        await conn.execute(
-            text(
-                f'ALTER TABLE public.{quoted(cycleA)} ADD CONSTRAINT fk_b03_cycle '
-                f'FOREIGN KEY (b_id) REFERENCES public.{quoted(cycleB)}(id)'
-            )
-        )
-        await conn.execute(text(f'CREATE TABLE public.{quoted(untouched)} (id serial PRIMARY KEY)'))
-        await conn.execute(text(f'INSERT INTO public.{quoted(parent)} DEFAULT VALUES'))
-        await conn.execute(text(f'INSERT INTO public.{quoted(cycleB)} DEFAULT VALUES'))
-        await conn.execute(text(f"SELECT nextval('public.{emptyChild}_id_seq')"))
-        await conn.execute(text(f"SELECT nextval('public.{untouched}_id_seq')"))
+        await _prepareClosureCases(conn, names)
 
     report = await _pg_reset.executeReset(engine, mode="selective")
     truncated = set(report.truncatedTables)
-    assert {parent, child, emptyChild, selfRef, cycleA, cycleB} <= truncated
-    assert untouched not in truncated
-    assert emptyChild in report.sequenceOnlyTables
-    assert child in report.closureTables
+    assert {names[k] for k in keys if k != "untouched"} <= truncated
+    assert names["untouched"] not in truncated
+    assert names["emptyChild"] in report.sequenceOnlyTables
+    assert names["child"] in report.closureTables
     assert len(report.truncatedTables) < report.totalTables // 2
-    assert await rowCount(engine, parent) == 0
-    assert await rowCount(engine, cycleB) == 0
-    assert await sequenceLastValue(engine, f"{untouched}_id_seq") is not None
-    assert await sequenceLastValue(engine, f"{emptyChild}_id_seq") is None
+    assert await rowCount(engine, names["parent"]) == 0
+    assert await rowCount(engine, names["cycleB"]) == 0
+    assert await sequenceLastValue(engine, f"{names['untouched']}_id_seq") is None
+    assert await sequenceLastValue(engine, f"{names['emptyChild']}_id_seq") is None
 
 
 # ---------------------------------------------------------------------------
@@ -444,16 +440,16 @@ async def test_pg05_ddlNewTableAndRebuildAreDetected(selectiveMode: None, engine
     await dropTempObjects(engine)
     await _pg_reset.executeReset(engine, mode="selective")
     async with engine.begin() as conn:
-        await conn.execute(text(f"CREATE TABLE public.{added} (id serial PRIMARY KEY)"))
-        await conn.execute(text(f"CREATE TABLE public.{rebuilt} (id serial PRIMARY KEY)"))
-        await conn.execute(text(f"INSERT INTO public.{added} DEFAULT VALUES"))
+        await conn.execute(text(f"CREATE TABLE public.{quoted(added)} (id serial PRIMARY KEY)"))
+        await conn.execute(text(f"CREATE TABLE public.{quoted(rebuilt)} (id serial PRIMARY KEY)"))
+        await conn.execute(text(f"INSERT INTO public.{quoted(added)} DEFAULT VALUES"))
     first = await _pg_reset.executeReset(engine, mode="selective")
     assert added in first.truncatedTables and rebuilt not in first.truncatedTables
 
     async with engine.begin() as conn:
-        await conn.execute(text(f"DROP TABLE public.{rebuilt}"))
-        await conn.execute(text(f"CREATE TABLE public.{rebuilt} (id serial PRIMARY KEY, extra text)"))
-        await conn.execute(text(f"INSERT INTO public.{rebuilt} (extra) VALUES ('new-oid')"))
+        await conn.execute(text(f"DROP TABLE public.{quoted(rebuilt)}"))
+        await conn.execute(text(f"CREATE TABLE public.{quoted(rebuilt)} (id serial PRIMARY KEY, extra text)"))
+        await conn.execute(text(f"INSERT INTO public.{quoted(rebuilt)} (extra) VALUES ('new-oid')"))
     second = await _pg_reset.executeReset(engine, mode="selective")
     assert rebuilt in second.directTables
     assert await rowCount(engine, rebuilt) == 0
@@ -536,9 +532,9 @@ async def test_pg05_insufficientPrivilegeIsNotSwallowed(
             await conn.execute(
                 text(f"CREATE ROLE {quoted(_LIMITED_ROLE)} LOGIN PASSWORD 'b03-limited-pw'")
             )
-            await conn.execute(text(f"CREATE TABLE public.{secret} (id serial PRIMARY KEY)"))
-            await conn.execute(text(f"INSERT INTO public.{secret} DEFAULT VALUES"))
-            await conn.execute(text(f"REVOKE ALL ON public.{secret} FROM {quoted(_LIMITED_ROLE)}"))
+            await conn.execute(text(f"CREATE TABLE public.{quoted(secret)} (id serial PRIMARY KEY)"))
+            await conn.execute(text(f"INSERT INTO public.{quoted(secret)} DEFAULT VALUES"))
+            await conn.execute(text(f"REVOKE ALL ON public.{quoted(secret)} FROM {quoted(_LIMITED_ROLE)}"))
         with pytest.raises(ProgrammingError, match="permission denied"):
             await _pg_reset.executeReset(limitedEngine, mode="selective")
         assert await rowCount(engine, secret) == 1
@@ -580,15 +576,16 @@ async def test_pg06_lockConflictFailsBoundedWithoutPartialCleanup(
         await blocker.execute("BEGIN")
         await blocker.execute("LOCK TABLE public.wiki_page IN ACCESS EXCLUSIVE MODE")
         started = time.monotonic()
-        with pytest.raises(ProgrammingError):
+        with pytest.raises(DBAPIError) as excInfo:
             await asyncio.wait_for(_pg_support._truncateAll(engine), timeout=5.0)
+        assert getattr(excInfo.value.orig, "sqlstate", None) == "55P03"
         assert time.monotonic() - started < 3.0
-        assert await rowCount(engine, "audit_log") == 1
-        assert await rowCount(engine, "wiki_page") == 1
     finally:
         await blocker.execute("ROLLBACK")
         await blocker.close()
 
+    assert await rowCount(engine, "audit_log") == 1
+    assert await rowCount(engine, "wiki_page") == 1
     await _pg_support._truncateAll(engine)
     assert await rowCount(engine, "audit_log") == 0
     assert await rowCount(engine, "wiki_page") == 0

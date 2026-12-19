@@ -1,0 +1,11 @@
+scenario,release_id,version,base_release_id,status_before,status_after,gate_result,evidence,note
+C08-第一个候选发布,2,v2,1,APPROVED(proposal),ACTIVE,PASS,backend/app/tests/integration/test_v14_ont03_governance.py::test_两个引用同一旧基线的候选只有一个切换有效,基线一致 ⇒ 放行；base_release_id 随发布行落库
+C08-第二个候选发布,3,v3,1,APPROVED(proposal),（未创建）,BLOCKED(基线漂移),同上,同一旧基线的第二个候选被拒（409）；生效版本仍唯一（v2）
+C06-基线漂移后激活,2,v2,1,VALIDATED,VALIDATED,BLOCKED(BASELINE_MATCH=FAIL),backend/app/tests/integration/test_v14_ont03_governance.py::test_基线漂移时激活被拒且校验结论落库,旧批准不得覆盖新基线；校验结论落库可查；生效版本未被动
+C06-基线一致激活,2,v2,1,VALIDATED,ACTIVE,PASS,backend/app/tests/integration/test_v14_ont03_governance.py::test_基线一致时激活成功且基线行落表,BASELINE_MATCH=PASS + IMPACT_ASSESSMENT=PASS 落表
+C04-带阻断项草稿,1,ont03-blocked,,DRAFT,DRAFT,BLOCKED(发布闸门),backend/app/tests/integration/test_v14_ont03_governance.py::test_带阻断项的草稿可保存但不能激活且结论保留,草稿允许带阻断项落库（评审要看得见）；直调激活被拒
+C02-影响未知激活,1,v2,,VALIDATED,VALIDATED,BLOCKED(IMPACT_ASSESSMENT=FAIL),backend/app/tests/integration/test_v14_ont03_governance.py::test_影响面未知时服务端拒绝激活,影响未知 ⇒ 服务端拒绝激活（fail-closed）
+C07-副本式回滚,4,v1-restored,,ARCHIVED(source),ACTIVE,PASS,backend/app/tests/integration/test_v14_ont03_governance.py::test_回滚产生新的发布标识且历史行保持归档,新发布标识（新 id + 新版本号）；正文与哈希逐字相同；源行保持 ARCHIVED；被替换的 v2 转 ARCHIVED
+C03-待审候选不改正式查询,1,v1,,ACTIVE,ACTIVE,—,backend/app/tests/integration/test_v14_ont03_governance.py::test_待审候选不改正式查询_正式快照仍是V1,Registry 读到的仍是 v1（正式查询读 ACTIVE 快照，不读治理表）
+C05-治理开关关闭,,,,"路由未注册","路由未注册（404）",—,backend/app/tests/integration/test_v14_ont03_governance.py::test_治理开关关闭时无路由且原发布管理可用,治理组 404 + /api/v1/semantic/releases 仍 200（开关独立 ⇒ 关新入口不连带关旧页）
+C05-非管理员调用面板,,,,"面板可读","面板可读（责任人=null）",—,backend/app/tests/integration/test_v14_ont03_governance.py::test_治理开关打开时面板可用且非管理员拿不到责任人,敏感内容服务端不下发；影响条目服务端裁剪并报告条数

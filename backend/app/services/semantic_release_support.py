@@ -317,6 +317,7 @@ async def _lockActivesInScope(
             SemanticRelease.id != target.id,
             domainFilter,
         )
+        .order_by(SemanticRelease.id.desc())
         .with_for_update()
     )
     return list((await session.execute(statement)).scalars().all())
@@ -355,12 +356,18 @@ def _draftChecks(
 
 
 def _evaluateReleaseChecks(
-    row: SemanticRelease, context: ReleaseCheckContext
+    row: SemanticRelease,
+    context: ReleaseCheckContext,
+    *,
+    extraChecks: tuple[PublishCheck, ...] = (),
 ) -> ReleaseEvaluation:
     """进入 VALIDATED / ACTIVE 前的统一校验：完整性 → Schema → 闸门。
 
     **不抛异常**：把「失败原因」放进返回值，让调用方先把校验结论**落库并提交**，
     再把原异常抛回（证据先行，契约不变）。
+
+    `extraChecks`：**本次调用额外追加的校验项**（ONT-03 的基线一致性与
+    影响面核验）。追加在末尾 ⇒ 既有条目的顺序与 code 不变，既有断言不受影响。
     """
     try:
         snapshot = verifySnapshotIntegrity(row)
@@ -376,6 +383,7 @@ def _evaluateReleaseChecks(
         (
             _integrityCheck(True, "快照规范化、体量与哈希校验通过"),
             *evaluateManifestChecks(manifest, context=context),
+            *extraChecks,
         )
     )
     gate = checksToGateResult(checks)

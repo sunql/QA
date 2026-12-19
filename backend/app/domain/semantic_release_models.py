@@ -84,8 +84,27 @@ class SemanticRelease(Base, TimestampMixin):
         DateTime(timezone=True), nullable=True
     )
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # ONT-03.T05：**批准时的基线发布** id。
+    #
+    # 为什么要有这一列：审批人批准的是「相对 V1 的变更」，而激活路径此前
+    # **不比较当前生效基线** ⇒ 两个候选引用同一旧基线时，后发布者会把
+    # 前一个刚生效的版本切掉（「旧批准覆盖新基线」）。
+    #
+    # - **可空** ⇒ 手工草稿（从治理表现场编译）没有审批基线，恒 NULL；
+    #   NULL 的语义是「本条发布没有绑定基线」，**不是**「基线校验已通过」。
+    # - 外键指向 `semantic_release.id`（RESTRICT）⇒ 基线行不能被删掉再让候选失去参照。
+    base_release_id: Mapped[int | None] = mapped_column(
+        BigIntPk,
+        ForeignKey(
+            "semantic_release.id",
+            ondelete="RESTRICT",
+            name="fk_semantic_release_base_release",
+        ),
+        nullable=True,
+    )
 
     __table_args__ = (
+        Index("ix_semantic_release_base_release", "base_release_id"),
         # 全局快照下版本号唯一。PostgreSQL 唯一约束对 NULL 互不相等，
         # 所以 domain_code IS NULL 的部分索引是必需的（不能指望联合唯一约束）。
         Index(

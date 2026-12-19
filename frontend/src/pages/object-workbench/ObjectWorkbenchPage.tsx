@@ -53,6 +53,7 @@ import ObjectFieldDrawer, {
 } from "./ObjectFieldDrawer";
 import ObjectModelingWizard from "./ObjectModelingWizard";
 import { useObjectWorkbench } from "./useObjectWorkbench";
+import { EXTRA_WORKBENCH_SECTIONS } from "./objectWorkbenchSections";
 
 const SECTION_KEYS = {
   definition: "objectWorkbench.sections.definition",
@@ -80,7 +81,10 @@ export default function ObjectWorkbenchPage({
   const { t } = useTranslation();
   const { message } = App.useApp();
   const { workbench, loading, error, reload } = useObjectWorkbench(code);
-  const [section, setSection] = useState<SectionKey>("definition");
+  const [section, setSection] = useState<SectionKey | string>("definition");
+  // ONT-03 · 公共页签注册：探测哪些扩展页签**当前可用**（服务端开关关闭 ⇒
+  // 该页签不出现 ⇒ 工作台回落到原页面，验收 C05 / C12）。
+  const [enabledExtraKeys, setEnabledExtraKeys] = useState<string[]>([]);
   const [selectedFieldId, setSelectedFieldId] = useState<number | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -112,6 +116,25 @@ export default function ObjectWorkbenchPage({
   useEffect(() => {
     void listClasses().then(setOntologyClasses).catch(() => setOntologyClasses([]));
   }, []);
+
+  // 扩展页签可用性探测（一次���量；失败 ⇒ 不显示该页签）。
+  useEffect(() => {
+    let alive = true;
+    void Promise.all(
+      EXTRA_WORKBENCH_SECTIONS.map(async (entry) => ({
+        key: entry.key,
+        enabled: await entry.isEnabled(code).catch(() => false),
+      })),
+    ).then((results) => {
+      if (!alive) return;
+      setEnabledExtraKeys(
+        results.filter((item) => item.enabled).map((item) => item.key),
+      );
+    });
+    return () => {
+      alive = false;
+    };
+  }, [code]);
 
   const scopeClassIds = useMemo(
     () => (workbench?.classes ?? []).map((item) => item.id),
@@ -552,6 +575,12 @@ export default function ObjectWorkbenchPage({
     if (section === "data") return renderData();
     if (section === "capability") return renderCapability();
     if (section === "governance") return renderGovernance();
+    if (section === "version") return renderVersion();
+    const extra = EXTRA_WORKBENCH_SECTIONS.find((entry) => entry.key === section);
+    if (extra) {
+      const Panel = extra.Component;
+      return <Panel code={code} />;
+    }
     return renderVersion();
   };
 
@@ -624,6 +653,34 @@ export default function ObjectWorkbenchPage({
               }}
             >
               {sectionTitle(key)}
+            </button>
+          ))}
+          {EXTRA_WORKBENCH_SECTIONS.filter((entry) =>
+            enabledExtraKeys.includes(entry.key),
+          ).map((entry) => (
+            <button
+              key={entry.key}
+              type="button"
+              aria-current={section === entry.key}
+              onClick={() => setSection(entry.key)}
+              style={{
+                textAlign: "left",
+                padding: "6px 10px",
+                cursor: "pointer",
+                borderRadius: 6,
+                border: "1px solid",
+                borderColor:
+                  section === entry.key
+                    ? "var(--ant-color-primary, #1677ff)"
+                    : "transparent",
+                background:
+                  section === entry.key
+                    ? "var(--ant-color-primary-bg, #e6f4ff)"
+                    : "transparent",
+                color: "inherit",
+              }}
+            >
+              {t(entry.labelKey)}
             </button>
           ))}
           {/* 同域对象 / 相关对象**分区**展示（此前混在一个列表里 ⇒ 视觉上

@@ -8,9 +8,9 @@
     "ENABLE_WORKFLOW": "1"
   },
   "fastapi_version": "0.141.1",
-  "git_dirty": true,
-  "git_sha": "f22facc6d4bc2565f7a4501c49c5e9e2260968dc",
-  "main_py_path": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-d09/backend/app/main.py",
+  "git_dirty": false,
+  "git_sha": "59676e75a1fa0f0f3cba3c1e90828917aa3b7038",
+  "main_py_relpath": "app/main.py",
   "main_py_sha256": "0afe1df9e01ab01297071f7fed6f2845ad33a9db2830341837e761fbe5bce78c",
   "python_version": "3.12.14",
   "source_fingerprint": "main.py:0afe1df9e01a"

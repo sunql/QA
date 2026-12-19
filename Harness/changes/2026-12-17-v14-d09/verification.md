@@ -259,8 +259,8 @@ APP_ENV=development ENABLE_WORKFLOW=1 ./.venv/bin/python -m scripts.route_invent
 FAILED test_v14_d09_route_dedup.py::TestMainAuthRouterRegisteredExactlyOnce::test_认证路由只被注册一次
 FAILED test_v14_d09_route_dedup.py::TestMainAuthRouterRegisteredExactlyOnce::test_唯一那次注册携带限流依赖
 FAILED test_v14_d09_route_dedup.py::TestMainAuthRouterRegisteredExactlyOnce::test_认证路由不挂强制改密守卫
-FAILED test_v14_d09_route_dedup.py::TestRealAppHasNoDuplicateRouteRegistration::test_路由表无重复注册
-FAILED test_v14_d09_route_dedup.py::TestRealAppHasNoDuplicateRouteRegistration::test_认证路由唯一且携带限流
+FAILED test_app_wiring.py::TestRealAppNoDuplicateRouteRegistration::test_路由表无重复注册
+FAILED test_app_wiring.py::TestRealAppNoDuplicateRouteRegistration::test_认证路由唯一且携带限流
 ```
 
 还原后：**6 passed，退出码 0**。
@@ -367,3 +367,77 @@ git diff --check   # 退出码 0（无尾随空白 / 空白错误）
 `csv.DictWriter` 默认写 **CRLF** ⇒ `git diff --check` 会把每行判成
 「trailing whitespace」⇒ 交付物过不了仓库的空白门禁。
 ⇒ 工具已改为 `lineterminator="\n"`；**全部 7 份 CSV 重新生成并复验 CRLF=0**。
+
+## 10. 安全审查轮次处理（security-reviewer）
+
+### 10.1 结论
+
+**未发现新的鉴权绕过 / 限流绕过 / 公开面扩大**：
+
+- 修前/修后**匿名可达集合逐条一致**（5 条：`login`、`password-policy`、`branding`、
+  `share/{token}`、`health`）；**OpenAPI schema 逐字节 diff = 0 行**；
+- 修前被遮蔽的那条**从未被命中**（实测两侧都 429）⇒ 本次改动是**消除潜在降级路径**，
+  不是修一个活跃绕过；
+- `route_inventory.py` **不写库、不连生产库**（`createApp()` 不触发 lifespan，
+  实测零 DB 连接尝试）；输出为路径/依赖名元数据，**不含凭据**。
+
+### 10.2 逐条处理
+
+| 编号 | 问题 | 处理 | 状态 |
+|---|---|---|---|
+| MEDIUM-1 | AST 守卫只认 `from app.api.v1 import auth`；改成 `from app.api.v1.auth import router as X` ⇒ 别名集合为空 ⇒ **空集假绿**（unit 层 8 项全绿） | **已改**：`_authRouterAliases` 改为返回 `(moduleAliases, directAliases)`，**两种导入写法都认**；`_isAuthRouterArg` 同时支持 `alias.router` 与裸 `alias`。**变异反证已做**：换导入写法 + 重复注册 ⇒ unit 层 **3 failed**（改前是全绿） | ✅ 已改 + 变异已证 |
+| MEDIUM-2 | 若 `app/api/v1/router.py` 被**替换**挂载（而非追加），路由 471→382、**92** 条丢改密守卫、**89** 条丢限流，而**18 项守卫全绿** | **已改**：新增 `TestRealAppGuardCoverageFloor::test_守卫覆盖量未塌缩`（总数 ≥ 450 / 改密守卫 ≥ 400 / 限流 ≥ 420）。**变异反证已做**：替换为聚合 router ⇒ 该守卫转红（退出码 1） | ✅ 已改 + 变异已证 |
+| MEDIUM-3 | 来源指纹取的是**脚本自身目录**下的 `main.py`，不是**实际被 import 的** `app.main.__file__` ⇒ `PYTHONPATH` 指向另一份 checkout 时**指纹撒谎** | **已改**：新增 `_importedMainPyPath()`，指纹绑定 `sys.modules["app.main"].__file__`。**实测**：改动 `main.py` 内容 ⇒ 指纹随之变化（`main.py:0afe1df9e01a` → `main.py:557c8eb13960`），还原后复原 | ✅ 已改 + 已实测 |
+| MEDIUM-4 | 交付的 `*.csv.meta.json` 把**本地绝对路径（含开发者用户名）**提交进版本库；且 `git_dirty=true` 时 `git_sha` 不可作来源凭据 | **已改**：meta 去掉 `main_py_path`，改存 `main_py_relpath`（相对 backend 根，如 `app/main.py`）+ `main_py_sha256`（内容身份）；**7 份 meta 全部重新生成**并复验无绝对路径 | ✅ 已改 + 已重生成 |
+| LOW-1 | 归档引用了**已被移动**的测试位置（`test_v14_d09_route_dedup.py::TestRealAppHasNoDuplicateRouteRegistration` 已移至 `test_app_wiring.py`）⇒ 复现命令指向不存在的用例 | **已改**：task.md / verification.md 的引用全部更新为当前真实路径 | ✅ 已改 |
+| LOW-2 | `ALLOWED_PATHS_WHEN_MUST_CHANGE` 含死路径 `/api/v1/auth/change-password` | **只登记不改**（修前即存在）：认证路由**不挂**该守卫 ⇒ 当前无害；未来若有人把守卫挂到认证路由会把待改密用户锁死 | 📋 已登记（见 §3.3） |
+| LOW-3 | **限流桶键在反代后塌缩为单一来源 IP** | **只登记不改（交 D07）** —— 详见 §10.3 | 📋 **已登记 · D07 待处理** |
+
+### 10.3 LOW-3 登记：限流桶粒度在反代后塌缩（**本包范围外，交 D07**）
+
+**已复现的完整链条**（全部来自本仓源码 + 部署配置，非推测）：
+
+1. `docker/nginx.conf:50-51` —— nginx **正确**地设置
+   `X-Real-IP` / `X-Forwarded-For`；
+2. `docker/Dockerfile.backend:71` —— 后端启动命令是
+   `uvicorn app.main:app --host 0.0.0.0 --port 8000`，
+   **没有** `--proxy-headers`、**没有** `FORWARDED_ALLOW_IPS`；
+   全仓 grep `FORWARDED_ALLOW_IPS` / `forwarded_allow` **零命中**；
+3. uvicorn 默认 `proxy_headers=True`，但
+   `forwarded_allow_ips = os.environ.get("FORWARDED_ALLOW_IPS", "127.0.0.1")`
+   ⇒ 只信任 `127.0.0.1`；
+4. `docker/docker-compose.yml` —— nginx 在 **`frontend` 容器**（`qa-frontend`），
+   后端在 **`backend` 容器**（`qa-backend`）⇒ nginx 的来源 IP 是 docker 网桥地址
+   （`172.x.x.x`）⇒ **不在信任列表** ⇒ `ProxyHeadersMiddleware` **不改写**
+   `scope["client"]` ⇒ `request.client.host` 恒为 **nginx 容器 IP**；
+5. `app/infrastructure/rate_limit.py:127` —— `get_remote_address(request)` 只读
+   `request.client.host`，**不读** `X-Forwarded-For`；
+6. ⇒ **默认策略 `ip`**（`app/main.py:123`：`row_map.get("RATE_LIMIT_KEY_STRATEGY") or "ip"`）
+   下，**所有用户共用一个限流桶**；
+   即便策略改成 `user_id`，**匿名**请求（登录端点就是匿名）会落到
+   `_extract_user_key` 的 `"anonymous"` 桶 ⇒ **同样是全局一个桶**。
+
+**后果**：登录端点的「每 IP 限流」实际是「**全局限流**」——
+既挡不住分布式爆破，又让单个客户端能锁死全体用户登录。
+
+**为什么本包不改**：
+- 该缺陷**修前即存在**，且位于 `app/infrastructure/rate_limit.py` 与**部署环境变量**
+  （`FORWARDED_ALLOW_IPS` 需按**实际生产网络拓扑**取值）⇒ 属**别的包的领域**；
+- 任务书明确「不得替业务签核、部署或扩大生产流量」，且 V1.4 总控把
+  「拆分采购配置」等项移出范围 ⇒ D09 **只做路由去重与启动校验**；
+- D09 的修复让 `rateLimitDep` 成为认证路由的**唯一**限流防线，
+  把这条既有粒度缺陷**放大为登录爆破面的实际弱点** ⇒ **必须让 D07 知情**。
+
+**⇒ 交付给 D07 的待处理项（建议列为 G1 门禁的「生产条件」项）**：
+生产部署需确认 `FORWARDED_ALLOW_IPS` 已按实际反代来源设置（nginx 与 backend
+**同容器/同 loopback** 时可留默认；**分容器**时必须设置为 nginx 的网段或地址），
+否则登录端点的限流在生产上**不按客户端 IP 生效**。
+
+**复跑命令**（只读）：
+
+```bash
+cd <worktree>/backend
+grep -rn 'FORWARDED_ALLOW_IPS\|forwarded_allow\|--proxy-headers' app/ ../docker/ 2>/dev/null
+grep -n 'proxy_set_header X-Forwarded-For\|proxy_set_header X-Real-IP' ../docker/nginx.conf
+grep -n 'CMD ' ../docker/Dockerfile.backend
+```

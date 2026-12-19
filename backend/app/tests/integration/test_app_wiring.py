@@ -172,6 +172,61 @@ class TestRealAppNoDuplicateRouteRegistration:
             )
 
 
+class TestRealAppGuardCoverageFloor:
+    """守卫**覆盖量**不得塌缩（security-review MEDIUM-2）。
+
+    **为什么需要这条**：`app/api/v1/router.py` 是一个**未挂载**的聚合 router
+    （内含 5 个子 router 的 `include_router`）。若有人**替换**掉 main.py 里
+    逐条挂载的写法、改为挂这个聚合 router：
+
+    - 路由总数 471 → **382**；
+    - **92** 条业务路由丢失 `mustChangePasswordGuard`；
+    - **89** 条丢失 `rateLimitDep`；
+    - 而**既有 18 项守卫全绿** —— 因为 `router.py` 的子路由自带
+      `APIRouter(dependencies=...)` 或端点级 `getCurrentUser` ⇒
+      `test_route_auth_guard.py` 的「非白名单路由必须有 getCurrentUser」
+      判定**不适用** ⇒ 「丢了改密守卫 + 丢了限流」这两件事**没有任何守卫覆盖**。
+
+    ⇒ 本类用**数量下限**兜住这个盲区：任一守卫的覆盖量塌缩到下限以下即变红。
+    下限取当前实测值的大幅折扣（455 / 461 ⇒ 下限 400 / 420），既能抓住
+    「整体替换」这种量级坍塌，又不会因日常增删路由而误报。
+    """
+
+    _MIN_TOTAL_ROUTES = 450
+    _MIN_MUST_CHANGE_PASSWORD_ROUTES = 400
+    _MIN_RATE_LIMIT_ROUTES = 420
+
+    def test_守卫覆盖量未塌缩(self) -> None:
+        contexts = iter_route_contexts(_realApp().routes)
+        total = 0
+        withPasswordGuard = 0
+        withRateLimit = 0
+        for ctx in contexts:
+            if not ctx.path:
+                continue
+            dependencies = _effectiveDependencyNames(ctx)
+            for _method in ctx.methods or []:
+                total += 1
+                if "mustChangePasswordGuard" in dependencies:
+                    withPasswordGuard += 1
+                if "rateLimitDep" in dependencies:
+                    withRateLimit += 1
+
+        assert total >= self._MIN_TOTAL_ROUTES, (
+            f"真实 app 的 API 路由数 {total} < 下限 {self._MIN_TOTAL_ROUTES} —— "
+            "路由装配被整体替换（如改挂 app/api/v1/router.py 聚合 router）？"
+        )
+        assert withPasswordGuard >= self._MIN_MUST_CHANGE_PASSWORD_ROUTES, (
+            f"携带 mustChangePasswordGuard 的路由只剩 {withPasswordGuard} 条"
+            f"（下限 {self._MIN_MUST_CHANGE_PASSWORD_ROUTES}）—— "
+            "大量业务路由丢了强制改密守卫"
+        )
+        assert withRateLimit >= self._MIN_RATE_LIMIT_ROUTES, (
+            f"携带 rateLimitDep 的路由只剩 {withRateLimit} 条"
+            f"（下限 {self._MIN_RATE_LIMIT_ROUTES}）—— 大量业务路由丢了限流"
+        )
+
+
 class TestRealAppRouteTable:
     """路由表结构不变量：MCP Mount 必须是最后一条路由。"""
 

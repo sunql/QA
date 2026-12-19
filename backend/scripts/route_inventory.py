@@ -60,16 +60,42 @@ _CSV_COLUMNS = [
 _MIN_ENUMERATED_ROUTES = 300
 
 
+def _importedMainPyPath() -> Path | None:
+    """**实际被 import 的** `app.main` 源文件路径。
+
+    ⚠️ 不能用「脚本自身目录下的 app/main.py」（security-review MEDIUM-3）：
+    当 `PYTHONPATH` 指向另一份 checkout 时，实际枚举的是**那份**的 main.py，
+    而按脚本目录算指纹 ⇒ **指纹撒谎**（正是本工具要解决的问题）。
+    ⇒ 指纹必须绑定 `sys.modules["app.main"].__file__`。
+    """
+    mainModule = sys.modules.get("app.main")
+    if mainModule is not None:
+        filePath = getattr(mainModule, "__file__", None)
+        if filePath:
+            return Path(filePath).resolve()
+    try:
+        import app.main as mainModule
+
+        filePath = getattr(mainModule, "__file__", None)
+        if filePath:
+            return Path(filePath).resolve()
+    except Exception:  # pragma: no cover - app 不可导入
+        return None
+    return None
+
+
 def _sourceFingerprint() -> str:
     """来源指纹：`main.py` 内容的 sha256 前 12 位。
 
     为什么不用 git SHA：本次 D09 归档里有一份「修前」清单是用**临时检出**的
     旧 `main.py` 生成的 —— 那时 git SHA 仍指向新提交，**指纹会撒谎**。
-    ⇒ 指纹必须绑定**实际被枚举的那份 main.py 内容**。
+    ⇒ 指纹必须绑定**实际被枚举的那份 main.py 内容**（`_importedMainPyPath()`）。
     """
     import hashlib
 
-    mainPy = _BACKEND_ROOT / "app" / "main.py"
+    mainPy = _importedMainPyPath()
+    if mainPy is None:
+        return "unknown"
     try:
         digest = hashlib.sha256(mainPy.read_bytes()).hexdigest()
     except OSError:  # pragma: no cover - 文件不可读
@@ -82,14 +108,24 @@ def _metaPayload() -> dict[str, Any]:
 
     目的：事后能自证「这份清单是哪份 checkout、哪份 main.py、什么环境产出的」——
     清单一旦流到下游（D07/C03）就再也回不到生成现场。
+
+    ⚠️ **不写绝对路径**（security-review MEDIUM-4）：绝对路径会把开发者用户名
+    与本地目录结构带进版本库。路径一律**相对 backend 根目录**；内容身份
+    由 `main_py_sha256` 承担。
     """
     import hashlib
     import subprocess
 
-    mainPy = _BACKEND_ROOT / "app" / "main.py"
+    mainPy = _importedMainPyPath()
+    mainPyRelPath = None
+    if mainPy is not None:
+        try:
+            mainPyRelPath = str(mainPy.relative_to(_BACKEND_ROOT))
+        except ValueError:
+            mainPyRelPath = mainPy.name
     payload: dict[str, Any] = {
         "source_fingerprint": _sourceFingerprint(),
-        "main_py_path": str(mainPy),
+        "main_py_relpath": mainPyRelPath,
         "fastapi_version": None,
         "app_version": None,
         "python_version": sys.version.split()[0],
@@ -101,10 +137,11 @@ def _metaPayload() -> dict[str, Any]:
                         "ENABLE_KNOWLEDGE_FACADE", "ENABLE_AGENT_ORCHESTRATION")
         },
     }
-    try:
-        payload["main_py_sha256"] = hashlib.sha256(mainPy.read_bytes()).hexdigest()
-    except OSError:  # pragma: no cover
-        payload["main_py_sha256"] = None
+    if mainPy is not None:
+        try:
+            payload["main_py_sha256"] = hashlib.sha256(mainPy.read_bytes()).hexdigest()
+        except OSError:  # pragma: no cover
+            payload["main_py_sha256"] = None
     try:
         import fastapi
 

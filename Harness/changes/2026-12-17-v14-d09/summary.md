@@ -95,7 +95,10 @@ FIX-01（V1 / V2 / V25）：`backend/app/main.py` 对**同一个 router 对象**
 - 新增 `unit/test_v14_d09_route_dedup.py`（6）、`unit/test_v14_d09_startup_validation.py`（22）
 - 修改既有 `integration/test_app_wiring.py`（+2；**已按任务书 §5 加入套件数组**）
 - 定向回归组 A **83 passed**（退出码 0）/ 组 B **111 passed**（0）/ 组 C **112 passed**（0）
-- **评审轮次后合并复跑 19 个套件：192 passed，退出码 0**
+- **两轮评审收敛后合并复跑 19 个套件：193 passed，退出码 0**
+- **变异反证 6 项全部转红**：① 塞回第二份注册 ② 给 auth router 挂改密守卫
+  ③ 删掉 `validateProduction()` 调用 ④ 换认证 router 的导入写法 ⑤ 用聚合 router
+  **替换**逐条挂载 ⑥ 改动 `main.py` ⇒ 指纹随实际被枚举的那份变化
 - 变异反证：把第二份注册塞回 `main.py` ⇒ **5 failed / 1 passed，退出码 1**；
   还原后 6/6 绿 ⇒ 守卫**非空集**已证
 - 回退演练：仅回退路由变更 ⇒ 限流仍生效（第 4 次起 429）+ `validateProduction()`
@@ -107,8 +110,12 @@ FIX-01（V1 / V2 / V25）：`backend/app/main.py` 对**同一个 router 对象**
 ## 7. 安全审查
 
 - 已触发 **code-reviewer**（结论 **APPROVE**，CRITICAL **0** / HIGH **0** / MEDIUM 4 / LOW 5，
-  全部 MEDIUM/LOW **已处理并复跑**，含 **2 项变异反证**）与 **security-reviewer**
-  （改动触及鉴权/限流依赖链）。逐条处理见 [verification.md](./verification.md) §9。
+  全部 MEDIUM/LOW **已处理并复跑**，含 **3 项变异反证**）与 **security-reviewer**
+  （MEDIUM **4** / LOW **3**，全部 MEDIUM 已改并复跑；LOW-1 已改、LOW-2 已登记、
+  LOW-3 **只登记不改 → 交 D07**）。两轮逐条处理见
+  [verification.md](./verification.md) §9（代码评审）与 §10（安全评审）。
+- **security-reviewer 明确未发现**：新的鉴权绕过 / 限流绕过 / 公开面扩大
+  （匿名可达集合逐条一致、OpenAPI schema 逐字节 diff = 0 行）；工具不写库不连生产库。
 - 结论要点：**重复注册当前不是活跃的限流绕过**（实测 HTTP 仍 429，命中的是带限流的
   那一次）；但被遮蔽的那份**缺 `rateLimitDep`**，一旦先注册的那次被挪位/删除就会
   **静默接管** ⇒ 限流凭空消失。故本次修复的实质是**关掉一个待引爆的静默降级**，
@@ -125,9 +132,17 @@ FIX-01（V1 / V2 / V25）：`backend/app/main.py` 对**同一个 router 对象**
 - 本地实测（专用库 `qa_metadata_test_v14d09` / 5434，真实 PG + 真实 app）：
   路由表 476 → **471**（0 组重复）；OpenAPI 重复 operation id 5 → **0**；
   path 数 353 不变；限流探针 429 正常；定向套件 306 全绿。
-- **交给 D07 的两个生产待确认点**（见 [deliverables/route-manifest.md](./deliverables/route-manifest.md) §2.4）：
+- **交给 D07 的三个生产待确认点**（见 [deliverables/route-manifest.md](./deliverables/route-manifest.md) §2.4
+  与 [verification.md](./verification.md) §10.3）：
   ① 生产 `APP_ENV` 是由**环境变量注入**还是仅写在 `.env`（后者会让硬闸看到
-  `development` ⇒ 不拒绝启动）；② 生产 `.env` 是否已导出 5 项硬闸配置。
+  `development` ⇒ 不拒绝启动）；② 生产 `.env` 是否已导出 5 项硬闸配置；
+  ③ **★限流桶粒度**（security-review LOW-3）：uvicorn 只信任 `127.0.0.1`
+  （全仓无 `FORWARDED_ALLOW_IPS`），而 nginx 在**独立容器** ⇒ `request.client.host`
+  恒为 nginx 容器 IP ⇒ **登录端点的「每 IP 限流」实际是全局限流**
+  （匿名请求在 `user_id` 策略下也落到单一 `anonymous` 桶）。
+  该缺陷**修前即存在**且位于 `app/infrastructure/rate_limit.py` 与部署环境变量
+  ⇒ **本包只登记不改**；但 D09 让 `rateLimitDep` 成为认证路由的**唯一**限流防线，
+  把这条既有粒度缺陷放大为登录爆破面的实际弱点 ⇒ **建议列为 G1 的生产条件项**。
 - 真实数据验证脚本：**本包无数据模型变更** ⇒ 按 `变更记录强制规范.md` 第 5 条，
   不适用（无真实 SQL/DB 改动）。
 

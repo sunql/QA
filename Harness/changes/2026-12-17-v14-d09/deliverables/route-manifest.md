@@ -41,11 +41,17 @@ OpenAPI path 数 **353 前后一致**，重复 operation id warning **5 → 0**�
 | `source_fingerprint` | 来源指纹 `main.py:<sha256 前 12 位>` | 绑定**实际被枚举的那份 main.py 内容**（不是 git SHA —— 清单可能由临时检出的旧 main.py 产出，那时 git SHA 会撒谎） |
 
 > 每份清单另附 **`<清单名>.csv.meta.json`** sidecar，含：`main_py_sha256`、
-> `git_sha` + **`git_dirty`**、`fastapi_version`、`app_version`、`python_version`、
-> 以及 `ENABLE_WORKFLOW` / `ENABLE_SEMANTIC_RELEASE` / `ENABLE_KNOWLEDGE_FACADE` /
-> `ENABLE_AGENT_ORCHESTRATION` / `APP_ENV` 的**实际取值** ⇒ 清单流到下游后仍能
-> 自证「哪份 checkout、哪份 main.py、什么开关状态下产出」。
+> `main_py_relpath`（**相对** backend 根，如 `app/main.py` —— **不写绝对路径**，
+> 避免把开发者用户名与本地目录结构带进版本库）、`git_sha` + **`git_dirty`**、
+> `fastapi_version`、`app_version`、`python_version`，以及 `ENABLE_WORKFLOW` /
+> `ENABLE_SEMANTIC_RELEASE` / `ENABLE_KNOWLEDGE_FACADE` / `ENABLE_AGENT_ORCHESTRATION` /
+> `APP_ENV` 的**实际取值** ⇒ 清单流到下游后仍能自证「哪份 checkout、哪份 main.py、
+> 什么开关状态下产出」。
 > 差异 CSV 额外带 `baseline_fingerprint` / `current_fingerprint` 两列。
+>
+> ⚠️ 指纹绑定的是**实际被 import 的** `app.main.__file__`（不是脚本自身目录下的
+> `main.py`）⇒ `PYTHONPATH` 指向另一份 checkout 时，指纹仍指向**真正被枚举**的那份
+> （否则指纹会撒谎，正是本工具要解决的问题）。
 
 > ⚠️ `dependency_names` 取的是**生效**依赖树（`RouteContext.dependant`）。
 > FastAPI ≥ 0.141 把 `include_router(dependencies=...)` 的声明放进

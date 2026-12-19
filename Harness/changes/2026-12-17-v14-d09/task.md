@@ -47,8 +47,16 @@
   会在 5 个前缀上产生重复条目（且它们的依赖与 main.py 的逐条挂载**不一致**
   ——`router.py` 里的子路由**不带** `mustChangePasswordGuard`/`rateLimitDep`
   ⇒ 直接挂载会**丢限流与鉴权**）。
-  ⇒ 守卫已覆盖：该情形下 `route_inventory --check-duplicates` 与
-  `test_v14_d09_route_dedup.py::test_路由表无重复注册` 都会立刻变红。
+  ⚠️ **守卫覆盖范围要分清**（security-review MEDIUM-2 实测）：
+  - **追加**挂载（逐条挂载仍在 + 聚合 router 也挂上）⇒
+    `app/tests/integration/test_app_wiring.py::TestRealAppNoDuplicateRouteRegistration::test_路由表无重复注册`
+    会立刻变红（出现重复项）；
+  - **替换**挂载（逐条挂载被撤掉、只挂聚合 router）⇒ 路由总数 471 → **382**，
+    **92** 条业务路由丢 `mustChangePasswordGuard`、**89** 条丢 `rateLimitDep`
+    ⇒ 重复检测**不**会红（没有重复项），必须靠
+    `app/tests/integration/test_app_wiring.py::TestRealAppGuardCoverageFloor::test_守卫覆盖量未塌缩`
+    的**覆盖量下限**（总数 ≥ 450 / 改密守卫 ≥ 400 / 限流 ≥ 420）拦下。
+    ⇒ 本包已补该守卫（变异实测转红）。
 
 ### D09.02 保留携带限流的唯一注册 — DONE
 - **决定**：删除**不带依赖**的第二次注册（第 979–984 行），保留**带

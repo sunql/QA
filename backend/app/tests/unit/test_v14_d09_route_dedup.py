@@ -83,15 +83,47 @@ def _parse(path: Path) -> ast.Module:
     return ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
 
 
-def _authRouterAliases(tree: ast.Module) -> set[str]:
-    """main.py 里 `from app.api.v1 import auth [as X]` 的别名集合。"""
-    aliases: set[str] = set()
+def _authRouterAliases(tree: ast.Module) -> tuple[set[str], set[str]]:
+    """main.py 里**指向认证 router** 的别名集合。
+
+    返回 `(moduleAliases, directAliases)`：
+
+    - `moduleAliases` —— 指向**模块** `app.api.v1.auth` 的别名 ⇒ 用法是
+      `alias.router`（例：`from app.api.v1 import auth` → `auth.router`）；
+    - `directAliases` —— 指向**router 对象本身**的别名 ⇒ 用法是裸 `alias`
+      （例：`from app.api.v1.auth import router as authRouter`）。
+
+    ⚠️ **两种写法都必须认**（security-review MEDIUM-1）：只认
+    `from app.api.v1 import auth` 时，若有人改写成
+    `from app.api.v1.auth import router as authRouter2`，别名集合会为空 ⇒
+    `len(authCalls) == 1` 断言变成**空集假绿**（守卫全绿而缺陷仍在）。
+    """
+    moduleAliases: set[str] = set()
+    directAliases: set[str] = set()
     for node in ast.walk(tree):
-        if isinstance(node, ast.ImportFrom) and node.module == "app.api.v1":
-            for alias in node.names:
-                if alias.name == "auth":
-                    aliases.add(alias.asname or alias.name)
-    return aliases
+        if not isinstance(node, ast.ImportFrom):
+            continue
+        for alias in node.names:
+            boundName = alias.asname or alias.name
+            if node.module == "app.api.v1" and alias.name == "auth":
+                moduleAliases.add(boundName)
+            elif node.module == "app.api.v1.auth" and alias.name == "router":
+                directAliases.add(boundName)
+    return moduleAliases, directAliases
+
+
+def _isAuthRouterArg(
+    node: ast.expr, moduleAliases: set[str], directAliases: set[str]
+) -> bool:
+    """参数是否指向认证 router 对象。
+
+    两种形态：`alias.router`（模块别名）与裸 `alias`（router 直接别名）。
+    """
+    if isinstance(node, ast.Attribute) and node.attr == "router":
+        return isinstance(node.value, ast.Name) and node.value.id in moduleAliases
+    if isinstance(node, ast.Name):
+        return node.id in directAliases
+    return False
 
 
 def _includeRouterCalls(tree: ast.Module) -> list[ast.Call]:
@@ -111,13 +143,6 @@ def _includeRouterCalls(tree: ast.Module) -> list[ast.Call]:
             continue
         calls.append(node)
     return calls
-
-
-def _isAuthRouterArg(node: ast.expr, aliases: set[str]) -> bool:
-    """参数是否形如 `<authAlias>.router`。"""
-    if not isinstance(node, ast.Attribute) or node.attr != "router":
-        return False
-    return isinstance(node.value, ast.Name) and node.value.id in aliases
 
 
 def _dependencyNames(call: ast.Call) -> set[str]:
@@ -160,19 +185,21 @@ class TestMainAuthRouterRegisteredExactlyOnce:
 
     def test_认证路由只被注册一次(self) -> None:
         tree = _parse(_MAIN_PY)
-        aliases = _authRouterAliases(tree)
+        moduleAliases, directAliases = _authRouterAliases(tree)
 
         # 非空集自检：别名集合为空 ⇒ 说明 import 形状变了，本守卫会「因为找不到
         # 违规项」而空集通过（假绿）。必须先钉住正向锚点。
-        assert aliases, (
-            "main.py 里找不到 `from app.api.v1 import auth` —— "
-            "认证 router 的导入形状已变，请同步更新本守卫"
+        assert moduleAliases or directAliases, (
+            "main.py 里找不到指向认证 router 的导入"
+            "（`from app.api.v1 import auth` 或 `from app.api.v1.auth import router`）"
+            "—— 认证 router 的导入形状已变，请同步更新本守卫"
         )
 
         authCalls = [
             call
             for call in _includeRouterCalls(tree)
-            if call.args and _isAuthRouterArg(call.args[0], aliases)
+            if call.args
+            and _isAuthRouterArg(call.args[0], moduleAliases, directAliases)
         ]
 
         assert len(authCalls) == 1, (
@@ -183,11 +210,12 @@ class TestMainAuthRouterRegisteredExactlyOnce:
 
     def test_唯一那次注册携带限流依赖(self) -> None:
         tree = _parse(_MAIN_PY)
-        aliases = _authRouterAliases(tree)
+        moduleAliases, directAliases = _authRouterAliases(tree)
         authCalls = [
             call
             for call in _includeRouterCalls(tree)
-            if call.args and _isAuthRouterArg(call.args[0], aliases)
+            if call.args
+            and _isAuthRouterArg(call.args[0], moduleAliases, directAliases)
         ]
         assert len(authCalls) == 1, f"认证 router 注册次数异常：{len(authCalls)}"
 
@@ -203,11 +231,12 @@ class TestMainAuthRouterRegisteredExactlyOnce:
         挂了 `mustChangePasswordGuard` ⇒ 待改密的用户连登出/改密都做不了。
         """
         tree = _parse(_MAIN_PY)
-        aliases = _authRouterAliases(tree)
+        moduleAliases, directAliases = _authRouterAliases(tree)
         authCalls = [
             call
             for call in _includeRouterCalls(tree)
-            if call.args and _isAuthRouterArg(call.args[0], aliases)
+            if call.args
+            and _isAuthRouterArg(call.args[0], moduleAliases, directAliases)
         ]
         assert len(authCalls) == 1, f"认证 router 注册次数异常：{len(authCalls)}"
 
@@ -228,16 +257,17 @@ class TestTestAppAuthRouterRegisteredExactlyOnce:
 
     def test_测试app认证路由只注册一次且带限流(self) -> None:
         tree = _parse(_TESTAPP_PY)
-        aliases = _authRouterAliases(tree)
-        assert aliases, (
-            "_testapp.py 里找不到 `from app.api.v1 import auth` —— "
+        moduleAliases, directAliases = _authRouterAliases(tree)
+        assert moduleAliases or directAliases, (
+            "_testapp.py 里找不到指向认证 router 的导入 —— "
             "导入形状已变，请同步更新本守卫"
         )
 
         authCalls = [
             call
             for call in _includeRouterCalls(tree)
-            if call.args and _isAuthRouterArg(call.args[0], aliases)
+            if call.args
+            and _isAuthRouterArg(call.args[0], moduleAliases, directAliases)
         ]
         assert len(authCalls) == 1, (
             f"_testapp.py 中认证 router 被注册了 {len(authCalls)} 次（期望 1 次）"

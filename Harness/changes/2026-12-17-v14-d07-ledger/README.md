@@ -75,10 +75,16 @@ integration 列表很靠前** ⇒ 其后**所有** integration 节点整体 +1 �
 
 ⇒ 失败集合对差自此按**新归属**比对。
 
-⚠️ **外部待并的 PR（另一会话，非本台账合并）**：
-- **#249**（Wiki 批量删除合并 Milvus flush，+1 个 integration 测试文件）⇒ **合并后需再次重算基线**（否则基线再失效）。
-- **#248**（PG 公共夹具按实际状态清理）⇒ 未新增 integration 文件 ⇒ 不触发重算；但它改的是 **CI 相关面**（`backend/app/tests/_pg_support.py`）⇒ 合并前须书面裁决闸门 exit 6。
-⇒ 两者当前基点均为 `85d10606`，**落后 main 7 个提交** ⇒ 需 rebase 后重跑 CI 再评；其中 #249 与 C02 的 Wiki 向量同步修复**改同一片代码**（`wiki_page_service.py` / `milvus_*`）⇒ 大概率冲突。
+### 第三批待并（已接管另一会话的两支 + 第五批两包）
+
+| PR | 包 | 状态（2026-12-19 22:40） | 新增 integration 文件 |
+|---|---|---|---:|
+| **#249**（`perf/v14-b03-wiki-delete`） | B03-MV Wiki 批量 flush | ✅ **已合并** `178f33e0`（draft→ready；闸门 exit 5 裁决：净新增 0，基线是 ChartRenderer teardown flake） | **+1** `test_b03_wiki_vector_delete.py`（main 现 **496** 文件） |
+| **#248**（`perf/v14-b03-pg-reset`） | B03-PG 夹具按实际状态清理 | ⏳ 等 CI（draft；待 `gh pr ready`；预期闸门 exit 6 `_pg_support.py`，书面裁决材料已备 `Harness/changes/2026-12-18-v14-b03-pg/ci-surface-ruling.md`） | **+1** `test_b03_pg_reset.py`（**更正**：此前本台账误写「未新增」—— 实际新增 1 个；`ci-surface-ruling.md` 亦写明） |
+| **#255**（`feat/v14-ont-03`） | 第五批 ONT-03 本体治理 | ⏳ CI（两条红已修：两态表登记 `ENABLE_ONTOLOGY_GOVERNANCE` + 集成测试补 `ENABLE_SEMANTIC_RELEASE=true`，rebase 到 `8d7fb658`） | **+1** |
+| **#256**（`feat/v14-p1-05`） | 第五批 P1-05 关系融合 | ⏳ CI（新开） | **+1** `test_v14_p105_graph_reconcile.py` |
+
+⇒ **CI 基线已失效**（上次重算于 C03 合并时的 494 文件；#249 合并后 main 已是 496）⇒ **四者全部落定后统一重算一次**（合计 **+4** integration 文件，待重算）。⚠️ 不要逐 PR 重算。
 
 ## 既有证据（V1.3 已归档，直接引用不重跑）
 

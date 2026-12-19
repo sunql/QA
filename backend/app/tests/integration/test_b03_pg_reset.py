@@ -673,13 +673,14 @@ async def test_pg06_cancellationPropagatesAndLeavesNoOpenTransaction(
     assert await nonEmptyTables(engine) == []
 
 
-async def test_pg06_activeConcurrentWriterRefusedBeforeCleanup(
+async def test_pg06_activeConcurrentWriterBlockedWithoutPartialCleanup(
     monkeypatch: pytest.MonkeyPatch, engine: Any
 ) -> None:
-    """另一连接正在执行写事务时，清理必须提前拒绝并定位，不能误清其数据。"""
+    """另一连接持写事务时，全表 SHARE ROW EXCLUSIVE 锁 + lock_timeout 中止清理且不部分清库。"""
     from app.tests import _pg_reset
 
     monkeypatch.setenv("QA_TEST_PG_RESET", "selective")
+    monkeypatch.setenv("QA_TEST_PG_RESET_LOCK_TIMEOUT_MS", "300")
     async with engine.begin() as conn:
         await conn.execute(
             text("INSERT INTO public.wiki_page (page_id, title, content) VALUES ('pg06-active', 't', 'c')")
@@ -688,27 +689,14 @@ async def test_pg06_activeConcurrentWriterRefusedBeforeCleanup(
     blocker = await _blockingConnection()
     sleeper: asyncio.Task[Any] | None = None
     try:
-        blockerPid = int(await blocker.fetchval("SELECT pg_backend_pid()"))
         await blocker.execute("BEGIN")
         await blocker.execute(
             "UPDATE public.wiki_page SET title = 'concurrent' WHERE page_id = 'pg06-active'"
         )
         sleeper = asyncio.create_task(blocker.execute("SELECT pg_sleep(3)"))
-        active = False
-        for _ in range(50):
-            async with engine.connect() as conn:
-                state = await conn.scalar(
-                    text("SELECT state FROM pg_stat_activity WHERE pid = :pid"),
-                    {"pid": blockerPid},
-                )
-            if state == "active":
-                active = True
-                break
-            await asyncio.sleep(0.05)
-        assert active
-
-        with pytest.raises(RuntimeError, match=f"并发活动会话.*{blockerPid}"):
+        with pytest.raises(DBAPIError) as excInfo:
             await _pg_reset.executeReset(engine, mode="selective")
+        assert getattr(excInfo.value.orig, "sqlstate", None) == "55P03"
         assert await rowCount(engine, "wiki_page") == 1
     finally:
         if sleeper is not None:
@@ -718,6 +706,26 @@ async def test_pg06_activeConcurrentWriterRefusedBeforeCleanup(
 
     await _pg_support._truncateAll(engine)
     assert await rowCount(engine, "wiki_page") == 0
+
+
+async def test_pg06_activeReadOnlySessionDoesNotBlockCleanup(engine: Any) -> None:
+    """回归 CI shard 0：同进程/另一连接的后台只读任务（active 查询）不应触发清理拒绝。"""
+    from app.tests import _pg_reset
+
+    async with engine.begin() as conn:
+        await conn.execute(
+            text("INSERT INTO public.wiki_page (page_id, title, content) VALUES ('pg06-ro', 't', 'c')")
+        )
+    reader = await _blockingConnection()
+    try:
+        readerTask = asyncio.create_task(reader.execute("SELECT pg_sleep(0.6)"))
+        await asyncio.sleep(0.05)
+        report = await _pg_reset.executeReset(engine, mode="selective")
+        assert report.executedMode == "selective"
+        assert await rowCount(engine, "wiki_page") == 0
+        await readerTask
+    finally:
+        await reader.close()
 
 
 # ---------------------------------------------------------------------------

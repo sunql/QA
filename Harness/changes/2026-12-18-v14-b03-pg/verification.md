@@ -19,5 +19,5 @@
 ## 2026-12-19 rebase 与风险加固
 
 - rebase 到 `origin/main` `12077da8`（含 C02/B01/C03，无冲突）。
-- 新增：跨 schema 入向 FK 终止检测；同库活动会话 / prepared transaction 预检拒绝；`RESTART IDENTITY CASCADE` 显式断言；实际行数 vs `reltuples` 守卫。
-- rebase 后复跑：`full` / `shadow` / `selective` 各 **48 passed**；`ruff check` 通过。
+- 新增：跨 schema 入向 FK 终止检测；`RESTART IDENTITY CASCADE` 显式断言；实际行数 vs `reltuples` 守卫；活动写者锁阻断与后台只读不误伤回归测试。
+- CI shard 0 修正：移除误伤 ontology 后台 `create_task` 的 `pg_stat_activity` 活动会话预检，默认 `full` 恢复原锁语义；`full` / `shadow` / `selective` 各 **49 passed**；`ruff check` 通过。

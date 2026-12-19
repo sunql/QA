@@ -9,7 +9,7 @@
 安全边界：
 - 复用 ``assertTestDatabase`` 校验引擎 URL，并在连接后核实 ``current_database()``；
 - 锁冲突 / 锁超时、权限错误、死锁与取消异常一律回滚并抛出，不吞错、不重试；
-- 同库存在其他活动会话或 prepared transaction 时直接拒绝清理，不让全清/选择性清理误伤另一任务；
+- 并发写者 / DDL 由全表 ``SHARE ROW EXCLUSIVE`` 锁 + 有限 ``lock_timeout`` 阻断（55P03），不误伤同进程后台读任务；
 - 分区继承、RLS、TRUNCATE 触发器、目录并发漂移等无法证明等价时，回滚后在新事务核验并回退 full 一次；
 - 任何外键触及 alembic_version 或跨 public 边界（含非 public 子表引用 public 父表）时直接终止；
 - 所有实际 TRUNCATE 均保留 ``RESTART IDENTITY CASCADE``，并以实际 catalog/EXISTS 判定而非 reltuples/ORM。
@@ -113,20 +113,6 @@ JOIN pg_namespace pn ON pn.oid = p.relnamespace
 JOIN pg_class t ON t.oid = c.conrelid
 JOIN pg_namespace tn ON tn.oid = t.relnamespace
 WHERE c.contype = 'f' AND pn.nspname = 'public' AND tn.nspname <> 'public'
-"""
-
-_ACTIVE_SESSIONS_SQL = """
-SELECT pid
-FROM pg_stat_activity
-WHERE datname = current_database()
-  AND pid <> pg_backend_pid()
-  AND backend_type = 'client backend'
-  AND state = 'active'
-ORDER BY pid
-"""
-
-_PREPARED_XACTS_SQL = """
-SELECT count(*) FROM pg_prepared_xacts WHERE database = current_database()
 """
 
 
@@ -252,7 +238,6 @@ async def _executeFull(
     """原全量清理路径：同一事务枚举 public 业务表并合并 TRUNCATE。"""
     async with engine.begin() as conn:
         await _verifyActualDatabase(conn, engine)
-        await _assertNoConcurrentSessions(conn)
         protectedFkCount = await conn.scalar(
             text(
                 "SELECT count(*) FROM pg_constraint c "
@@ -298,7 +283,6 @@ async def _executePlanned(engine: Any, *, requestedMode: str, started: float) ->
     """短事务内完成加锁、目录复核、批量探测、序列筛选、FK 闭包与清理。"""
     async with engine.begin() as conn:
         await _verifyActualDatabase(conn, engine)
-        await _assertNoConcurrentSessions(conn)
         await _applyLockTimeout(conn)
         catalog = await _fetchCatalog(conn)
         _assertNoProtectedFk(catalog)
@@ -447,23 +431,6 @@ async def _verifyActualDatabase(conn: Any, engine: Any) -> None:
     if not actual or not _TEST_DB_PATTERN.match(actual) or (expected and actual != expected):
         raise RuntimeError(
             f"连接后核实测试库名失败：期望 {expected!r}，实际 {actual!r}，拒绝清理"
-        )
-
-
-async def _assertNoConcurrentSessions(conn: Any) -> None:
-    """拒绝在存在同库活动会话或 prepared transaction 时清理，避免误伤另一任务。"""
-    activePids = [
-        int(row[0]) for row in (await conn.execute(text(_ACTIVE_SESSIONS_SQL))).all()
-    ]
-    preparedCount = int(await conn.scalar(text(_PREPARED_XACTS_SQL)) or 0)
-    if activePids or preparedCount:
-        details: list[str] = []
-        if activePids:
-            details.append("active_pids=" + ",".join(str(pid) for pid in activePids))
-        if preparedCount:
-            details.append(f"prepared_xacts={preparedCount}")
-        raise _UnsafeEnvironmentError(
-            "检测到同库并发活动会话（" + "; ".join(details) + "），拒绝清理以避免误伤另一任务"
         )
 
 

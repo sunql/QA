@@ -17,14 +17,15 @@
 - **实际状态判定**：以 `pg_class` / `pg_constraint` / `pg_depend` / `pg_sequences` / `pg_inherits` / `pg_trigger` catalog 与批量 `EXISTS(SELECT 1 …)` 为准，不依赖 `reltuples`、`pg_stat_user_tables` 或 Python 进程内状态；新增 `test_pg05_selectiveUsesActualRowsNotRelTuples` 证明空表 ANALYZE 后插行仍被识别。
 - **RESTART IDENTITY**：所有 TRUNCATE 路径保留 `RESTART IDENTITY CASCADE`；PG03 对 serial/identity/nextval 回滚/删光行/非 1 起始/无归属序列做与 full 的下一值对等断言，并显式断言捕获的 SQL 含 `RESTART IDENTITY` + `CASCADE`。
 - **多连接 / 原生 SQL 提交**：PG02 通过真实 API 与另一连接原生 SQL 提交后验证两侧均被清理、`alembic_version` 不变。
-- **后台提交 / 并发写者 / 跨进程**：同库存在其他 `active` client backend 或 `pg_prepared_xacts` 时直接拒绝并定位（新增 `test_pg06_activeConcurrentWriterRefusedBeforeCleanup`）；`idle in transaction` 占锁仍按有限 `lock_timeout` 报 55P03 且不部分清理（PG06 锁冲突/取消耗例）。
+- **后台提交 / 并发写者 / 跨进程**：由全表 `SHARE ROW EXCLUSIVE` 锁 + 有限 `lock_timeout` 阻断（55P03、无部分清理，PG06 锁冲突/取消与新增 `test_pg06_activeConcurrentWriterBlockedWithoutPartialCleanup`）；同进程/跨进程后台只读任务不触发拒绝（回归测试 `test_pg06_activeReadOnlySessionDoesNotBlockCleanup`）。
+  - 修正记录（CI shard 0）：曾加入基于 `pg_stat_activity.state='active'` 的预检，在 CI（Python 3.13）中误伤了 ontology 用例的后台 `create_task` 读写，导致 3 个用例 setup 报错（`1186 passed, 3 errors`）。该预检已移除，默认 `full` 与原路径完全一致。
 - **迁移 / DDL / 特殊对象**：加锁后复核 catalog 表签名；新增表、重建表、TRUNCATE 触发器、RLS、分区继承、探测异常回退 full、权限不足与取消均按任务书处理（PG05/PG06）。
 - **跨 schema 级联**：public 子表引用非 public 父表、以及非 public 子表引用 public 父表（`TRUNCATE … CASCADE` 会越界）均在清理前终止并保留数据（新增 `test_pg05_crossSchemaIncomingFkFailsClosed`）。
 
 ## 回归结果（rebase 到 main `12077da8` 后）
 
-- `full` / `shadow` / `selective` 各 **48 passed**；`ruff check` 通过。
-- 既有 CI 测试分片 9/9 通过；本文件提交后将以最新 base 重跑 CI。
+- `full` / `shadow` / `selective` 各 **49 passed**；`ruff check` 通过。
+- 首轮 CI（`50490798105`）：unit 4/4、integration 1/2/3、frontend 全通过；integration shard 0 因上述误伤预检报 3 个 setup error（`test_ontology_governance_integration`、`test_ontology_property_service`、`test_v13_d03_ont02_read_policy`）。已移除该预检，推送修正后重跑 CI。
 
 ## 请求裁决
 

@@ -1,0 +1,2 @@
+documentId,entityType,entityKey,state,note
+DOC-P105-DEMO-02,SUPPLIER,SUP-DEMO-001,GRAPH_NODE_MISSING,图上缺 SIGNED 边（供应商端点节点不在图里 ⇒ 需先补主数据节点）

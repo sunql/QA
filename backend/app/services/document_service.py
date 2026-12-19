@@ -9,9 +9,10 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+from typing import TYPE_CHECKING
 
 from fastapi import HTTPException, status
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -20,6 +21,7 @@ from app.domain.contract_clause_models import ContractClauseCandidate
 from app.domain.document_image_models import DocumentImageObject
 from app.domain.document_pipeline_models import (
     DocumentBlock,
+    DocumentEntityRelationCandidate,
     DocumentIndexRun,
     DocumentParseRun,
     DocumentProcessingJob,
@@ -35,9 +37,7 @@ from app.domain.exceptions import ConflictError, NotFoundError, ValidationError
 from app.domain.models import DocumentCatalog, DocumentEntityRelation
 from app.domain.schemas import (
     DocEntityRelationCreate,
-    DocEntityRelationRead,
     DocumentCreate,
-    DocumentRead,
     DocumentUpdate,
 )
 from app.services.audit_service import AuditService
@@ -48,13 +48,34 @@ from app.services.messages_zh import (
     MSG_DOCUMENT_NOT_FOUND,
     MSG_DOCUMENT_REL_EXISTS,
     MSG_DOCUMENT_REL_INVALID_TARGET,
-    MSG_DOCUMENT_REL_INVALID_TARGET,
     MSG_DOCUMENT_REL_NOT_FOUND,
 )
 
 logger = logging.getLogger(__name__)
 
+if TYPE_CHECKING:  # pragma: no cover - 仅类型标注
+    from app.services.knowledge.relation_access import RelationAccessScope
+
 _audit = AuditService()
+
+
+async def _assertRelationDocumentVisible(
+    session: AsyncSession,
+    relation: DocumentEntityRelation,
+    scope: RelationAccessScope | None,
+) -> None:
+    """写入口的文档可见性检查（``scope=None`` ⇒ 不检查，管理面内部调用不受影响）。
+
+    ⚠️ 目的：任何登录用户都**不能**对**看不见的文档**新建 / 改 / 删关联
+    （安全评审 H2：写面与读面必须同一口径）。
+    """
+    if scope is None:
+        return
+    from app.services.knowledge.relation_access import assertDocumentVisible
+
+    await assertDocumentVisible(
+        session, scope=scope, documentId=str(relation.document_id)
+    )
 
 _DEFAULT_LIMIT = 200
 _MAX_LIMIT = 1000
@@ -551,6 +572,18 @@ class DocumentService:
                 DocumentEntityRelation.document_id == entity.document_id
             )
         )
+        # P1-05 T01/T03：同批清**待复核候选队列**。⚠️
+        # `document_entity_relation_candidate` 同样无 FK 到 `document_catalog`
+        # （迁移 0200 建表时零外键）⇒ 删 catalog 不会带走候选行 ⇒ 不显式清
+        # 就留下「文档已删、候选还在」的孤儿；而复核入口
+        # （`reviewRelationCandidate` → `createRelation`）**不校验文档是否存在**
+        # ⇒ 这条孤儿候选被复核通过后，会为**已不存在的文档**写出一条生效关联
+        # （运行态出现指向空文档的关联）。位置紧随生效关联删除（同一事务）。
+        await session.execute(
+            delete(DocumentEntityRelationCandidate).where(
+                DocumentEntityRelationCandidate.document_id == entity.document_id
+            )
+        )
         # 批 2a：解析产物级联删。⚠️ `version_id` 是 `document_version` 的 PK（与
         # `catalog.id` 是**不同序列**！）⇒ 必须先解析出该 catalog 的全部版本 id，
         # 再按其删块与 run；直接拿 `version_id == entity.id` 比是错的（会漏删、
@@ -679,9 +712,30 @@ class DocumentService:
         entity_key: str | None = None,
         limit: int = _DEFAULT_LIMIT,
         offset: int = 0,
+        scope: RelationAccessScope | None = None,
     ) -> list[DocumentEntityRelation]:
-        """按文档或实体查询关联记录。"""
+        """按文档或实体查询关联记录。
+
+        ⚠️ P1-05 T07：给了 ``scope`` ⇒ 走**授权关联查询**
+        （对象权限 ∩ 文档权限），过滤发生在分页**之前** ⇒ 受限用户既看不到
+        隐藏名称，也看不到隐藏**数量**。``scope=None`` ⇒ 原始读法（内部
+        清理 / 管理面调用方仍用得到）。
+        """
         limit = min(limit, _MAX_LIMIT)
+        if scope is not None:
+            from app.services.knowledge.relation_access import listAuthorizedRelations
+
+            return list(
+                await listAuthorizedRelations(
+                    session,
+                    scope=scope,
+                    documentIds=None if document_id is None else (document_id,),
+                    entityType=entity_type,
+                    entityKey=entity_key,
+                    limit=limit,
+                    offset=offset,
+                )
+            )
         stmt = select(DocumentEntityRelation).order_by(DocumentEntityRelation.id)
         if document_id is not None:
             stmt = stmt.where(DocumentEntityRelation.document_id == document_id)
@@ -694,19 +748,59 @@ class DocumentService:
         return list(result.scalars().all())
 
     async def getRelation(
-        self, session: AsyncSession, id: int
+        self,
+        session: AsyncSession,
+        id: int,
+        scope: RelationAccessScope | None = None,
     ) -> DocumentEntityRelation:
+        """按 id 取关联。
+
+        ⚠️ 给了 ``scope`` ⇒ 走**授权关联查询**的口径（文档存在 + AI 上下文
+        双闸 + 密级 + 可见业务对象码）⇒ 不在授权范围内的行按
+        **404**（不是 403）返回 ⇒ **不确认该行是否存在**。
+        """
         entity = await session.get(DocumentEntityRelation, id)
         if entity is None:
             raise NotFoundError(MSG_DOCUMENT_REL_NOT_FOUND.format(id=id))
+        if scope is not None:
+            from app.services.knowledge.relation_access import relationIsVisible
+
+            if not await relationIsVisible(session, scope=scope, relationId=id):
+                raise NotFoundError(MSG_DOCUMENT_REL_NOT_FOUND.format(id=id))
         return entity
 
     async def createRelation(
         self,
         session: AsyncSession,
         dto: DocEntityRelationCreate,
+        scope: RelationAccessScope | None = None,
     ) -> DocumentEntityRelation:
-        """创建文档-实体关联；重复（document_id + entity + relation_type）抛 ConflictError。"""
+        """创建文档-实体关联；重复（document_id + entity + relation_type）抛 ConflictError。
+
+        ⚠️ P1-05 T03「统一服务端状态检查」：**同三元组仍有待复核（PENDING）
+        候选时拒绝写入**（409）。此前人工维护入口可以绕过复核直接写生效表
+        ⇒ 未审项对普通查询生效。复核入口（`reviewRelationCandidate`）在写
+        生效表**之前**已把候选 CAS 成 ACCEPTED ⇒ 不受本守卫影响（幂等）。
+        """
+        from app.services.knowledge.relation_access import assertNoPendingCandidate
+
+        await _assertRelationDocumentVisible(
+            session,
+            DocumentEntityRelation(
+                document_id=dto.document_id,
+                entity_type=dto.entity_type,
+                entity_key=dto.entity_key,
+                relation_type=dto.relation_type,
+            ),
+            scope,
+        )
+        await assertNoPendingCandidate(
+            session,
+            documentId=dto.document_id,
+            entityType=dto.entity_type,
+            entityKey=dto.entity_key,
+            relationType=dto.relation_type,
+        )
         existing = await session.execute(
             select(DocumentEntityRelation).where(
                 DocumentEntityRelation.document_id == dto.document_id,
@@ -759,15 +853,17 @@ class DocumentService:
         self,
         session: AsyncSession,
         id: int,
-        dto: "DocEntityRelationUpdate",
+        dto: DocEntityRelationUpdate,
         actor: CurrentUser | None = None,
+        scope: RelationAccessScope | None = None,
     ) -> DocumentEntityRelation:
         """更新关联（部分字段）。
 
         改 ``entity_type`` / ``entity_key`` 等价于「换关联目标」——仍受唯一约束
         约束（改成已存在的组合 ⇒ 409，而不是静默产生重复行）。
         """
-        entity = await self.getRelation(session, id)
+        entity = await self.getRelation(session, id, scope=scope)
+        await _assertRelationDocumentVisible(session, entity, scope)
         updates = dto.model_dump(exclude_unset=True, exclude_none=True)
         if not updates:
             return entity
@@ -821,9 +917,17 @@ class DocumentService:
         return entity
 
     async def deleteRelation(
-        self, session: AsyncSession, id: int
+        self,
+        session: AsyncSession,
+        id: int,
+        scope: RelationAccessScope | None = None,
     ) -> None:
-        """删除关联；不存在抛 NotFoundError。"""
-        entity = await self.getRelation(session, id)
+        """删除关联；不存在（或不在授权范围内）抛 NotFoundError。
+
+        ⚠️ 给了 ``scope`` ⇒ 目标文档必须对调用方**可见** ⇒ 否则任何登录用户
+        都能删掉别人文档的关联（安全评审 H2）。
+        """
+        entity = await self.getRelation(session, id, scope=scope)
+        await _assertRelationDocumentVisible(session, entity, scope)
         await session.delete(entity)
         await session.commit()

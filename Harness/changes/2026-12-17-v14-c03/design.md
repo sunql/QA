@@ -200,6 +200,7 @@ WHERE id=:sid AND status NOT IN 终态
 | 后台执行仍是 `BackgroundTasks` 内联 | 请求进程内执行 ⇒ 副本挂掉 ⇒ 该副本的任务靠**租约过期**回收（本次已覆盖） | P1-06 |
 | 回收不释放**pending** 台账占用的会话 | 刻意：会话停在 `awaiting_user` 持执行权是合法暂停态 | 已登记（`Harness/changes/feat-research-platform/summary.md:174` 同源） |
 | 未批准不自动重派 | `orphaned` / `interrupted` 台账**不**自动重跑（任务书明令） | 已落地 |
+| **多副本必须共享同一时钟** | 租约时间戳取**应用时钟**（仓内既有租约协议同款）⇒ 时钟超前的副本会提前回收别人的活跃任务 ⇒ 偏差须 < 租约/3（100s） | 运维（NTP）+ P1-06（若要免疫，须把租约下沉到 DB 时钟） |
 
 ---
 

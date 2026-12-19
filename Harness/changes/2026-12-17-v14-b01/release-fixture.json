@@ -1,0 +1,136 @@
+{
+  "contract": "v14-b01-release-fixture-v1",
+  "supersedes": "Harness/changes/2026-12-16-v13-b01-p0-02/release-fixture.json",
+  "package": "B01 · V1.4 真实语义召回与版本恢复（Harness V1.4 · B_数据与发布）",
+  "description": "发布/回退状态机 + **真实模型语义召回**的可复跑夹具。V1.3 给的是「真实 Milvus v2 集合 + 确定性合成向量」口径（机械口径已证、语义质量外部待验）；本版把向量换成**真实模型**（omlx / bge-m3-mlx-8bit / 1024 维）⇒ 语义召回成为实测读数。",
+  "environment": {
+    "postgresql": "localhost:5434/qa_metadata_test_v14b01（隔离测试库；库名白名单 qa_metadata_test* + 回环主机）",
+    "milvus": "http://localhost:19530，逻辑库 qa_v14b01（隔离库；default 库由 guardIsolatedDatabase 物理拦截）",
+    "neo4j": "bolt://localhost:7688（qa-neo4j-test 容器；生产 7687 拒绝）",
+    "embedding": "真实模型：provider_type=omlx，base_url=http://127.0.0.1:8888/v1，model=bge-m3-mlx-8bit，dimension=1024（**回环 ⇒ 内部模型 ⇒ 受控数据恒授权；样本不出内网**）",
+    "embeddingInjection": "运行参数经环境变量注入（V14_B01_EMBEDDING_BASE_URL / _MODEL / _API_KEY / _DIMENSION / _PROVIDER_TYPE）⇒ 凭据不进仓库、不进归档；未注入 ⇒ 相关用例 skip（登记为外部待验，不改用合成向量）",
+    "collection": "document_embeddings_v2（每例重建 ⇒ 用例间零残留）"
+  },
+  "embeddingIdentity": {
+    "providerType": "omlx",
+    "modelName": "bge-m3-mlx-8bit",
+    "dimension": 1024,
+    "normalization": "真实模型输出 L2 范数 ≈ 1（实测 norm 与 1 差 < 1e-3）⇒ 集合的 L2 度量与余弦同序",
+    "metric": "L2（集合索引 metric_type；HNSW M=16 / efConstruction=200）",
+    "collectionDimension": 1024,
+    "batchIdentityRule": "document_index_run.embedding_model + embedding_dimension 必须与激活 provider 的 (model_name, dimension) 一致 ⇒ 否则检索侧身份闸丢批次（fail-closed）"
+  },
+  "states": [
+    {
+      "state": "active",
+      "label": "有效（已发布、指针指向）",
+      "indexRunState": "VERIFIED",
+      "versionStatus": "PUBLISHED",
+      "catalogPointer": "published_index_run_id = 该 run",
+      "retrievable": true,
+      "description": "当前生效版本；检索只认指针批次的片段。",
+      "expected": {
+        "visibleChunkIds": "该 run 的 chunk_id 全集",
+        "rollbackTarget": "不可回退（指针所在批次豁免）"
+      },
+      "verifyBy": "test_v14_b01_real_semantic.py::test_b0103_publish_requires_verified_count_ids_and_ownership"
+    },
+    {
+      "state": "candidate",
+      "label": "候选（写入未对账 / 对账未过）",
+      "indexRunState": "WRITTEN",
+      "versionStatus": "PENDING",
+      "catalogPointer": "published_index_run_id 仍指向旧批次",
+      "retrievable": false,
+      "description": "候选批次片段仍在 Milvus 集合里（存储可见），但检索侧按 catalog 指针 fail-closed 丢弃 ⇒ 正式结果零命中。",
+      "expected": {
+        "visibleChunkIds": "旧批次的 chunk_id（候选不可见）",
+        "errorCode": "INDEX_V2_PUBLISH_RECONCILE_MISMATCH / INDEX_V2_PUBLISH_CHUNK_MISMATCH / INDEX_V2_PUBLISH_SURPLUS_ROWS"
+      },
+      "verifyBy": "test_v14_b01_real_semantic.py::test_b0103_wrong_ownership_blocks_publish"
+    },
+    {
+      "state": "retired",
+      "label": "退役（保留窗口外，已清向量）",
+      "indexRunState": "RETIRED",
+      "versionStatus": "SUPERSEDED",
+      "catalogPointer": "不指向该 run",
+      "retrievable": false,
+      "description": "超过保留窗口（RETAINED_VERIFIED_RUNS=2）的 VERIFIED 批次被标 RETIRED 并按 run 删除向量 ⇒ 不可复活、不可回退。",
+      "expected": {
+        "rollback": "拒绝（ConflictError：目标批次已被清理）",
+        "visibleChunkIds": "空"
+      },
+      "verifyBy": "V1.3 证据（test_p0_02_v13_recovery.py::test_b0105_rollback_rejects_invalid_targets）"
+    },
+    {
+      "state": "unrecoverable",
+      "label": "不可恢复（写失败 / 权威不可用 / 归属污染）",
+      "indexRunState": "FAILED",
+      "versionStatus": "PENDING 或 SUPERSEDED",
+      "catalogPointer": "不指向该 run",
+      "retrievable": false,
+      "description": "写失败（INDEX_V2_FLUSH_UNKNOWN）、对账查询异常、哨兵 run、归属污染 ⇒ 批次保持可重试/失败，指针不动。",
+      "expected": {
+        "recovery": "同 run 重试（幂等写：vector_id 确定性）",
+        "visibleChunkIds": "空"
+      },
+      "verifyBy": "test_v14_b01_real_semantic.py::test_b0103_flush_timeout_without_data_must_not_publish"
+    }
+  ],
+  "invariants": [
+    "同一 catalog 同一时刻只有一个 published_index_run_id（指针 CAS 单调前进）。",
+    "候选批次（WRITTEN）的片段即使在 Milvus 集合里，检索侧也按指针丢弃（fail-closed）——已在**真实集合 + 真实模型**上取证（片段确在集合里，交付面零命中）。",
+    "对账必须同时过三关：数量齐、chunk_id 集合一致、片段归属（document_id/version_id）落在本 run 上。三关均在**真实集合**上取证。",
+    "RETIRED / PENDING / 非 VERIFIED 批次不可作为回退目标（拒绝，不静默降级）。",
+    "回退后指针反向切回旧批次 ⇒ 真实业务查询回到旧内容；重放同一发布事件 ⇒ 指针不动、Milvus 行数不增（幂等）。",
+    "embedding 模型或维度变化 ⇒ 旧批次被隔离（零交付），需重建才能恢复。",
+    "**存储可见 ≠ 语义有效 ≠ 交付有效**：三者是三层独立断言（集合可查 / 真实模型召回 / 生产读取路径返回）。",
+    "flush 超时**不等于**写失败：必须先读回核验（查 → 补 flush → 再查），**禁止**假定失败直接重复写入（重插会产生同 vector_id 的两行 ⇒ 多出片段检测让批次永远对不上账）。"
+  ],
+  "semanticRecall": {
+    "query": "统计供应商到货数量的时候，应该按哪个口径来算？",
+    "groundTruthKeys": ["truth-a", "truth-b"],
+    "recallDenominator": 2,
+    "recallDefinition": "Recall@K = topK 窗口内命中的真值片段数 / 召回分母（分母 = 真值片段数，不是命中数、不是 topK）",
+    "distractors": "同批入库的干扰文档（用词相近但答非所问）+ 同文档 filler 片段 ⇒ 记录其排名",
+    "measured": "见 topk.csv / recall.json（本轮实测）"
+  },
+  "handoff": {
+    "consumer": "B02（表格解析 / 换版）/ C01（PDF 解析）/ A01（统一检索）/ B03（候选版本回归与恢复对账）",
+    "manifestFile": "handoff-manifest.json（同一份版本清单；机器可读、可复跑）",
+    "versionState": {
+      "table": "document_version",
+      "statusValues": ["PENDING", "PUBLISHED", "SUPERSEDED"],
+      "pointerColumn": "document_catalog.published_version_id",
+      "rule": "换版登记 PENDING ⇒ Worker 成功后同事务切 PUBLISHED 并把旧 PUBLISHED 置 SUPERSEDED；指针 CAS 的版本守卫取 MAX(document_version.id) ⇒ 候选批次必须挂在**最新**版本上",
+      "orderingPitfall": "换版版本必须在**上一版发布之后**登记 ⇒ 否则上一版批次会被版本守卫拦下（published=False，而不是被对账拦下）",
+      "p0002Note": "PENDING 版本的批次**不可**作为回退目标（rollbackToVerifiedRun 显式拒绝）"
+    },
+    "indexIdentity": {
+      "table": "document_index_run",
+      "stateValues": ["PENDING", "WRITING", "WRITTEN", "VERIFIED", "RETIRED", "FAILED"],
+      "runNo": "版本内序号，UNIQUE(version_id, run_no)；撞车时重取号重试（不丢弃整批）",
+      "chunkIdFormat": "v{version_id}r{run_no}s{seq:04d}（seq 从 1 起）",
+      "vectorIdFormat": "i{index_run_id}s{seq:04d}（显式主键 ⇒ 按 run 幂等重写）",
+      "embeddingIdentity": "embedding_model + embedding_dimension（迁移 0214；写入侧记**实际** provider 模型名）；与当前生效身份不符 ⇒ 检索侧隔离该批次",
+      "pointer": "document_catalog.published_index_run_id（单调前进；回退用独立 CAS 允许反向）",
+      "collection": "document_embeddings_v2（生产检索开关 DOCUMENT_VECTOR_COLLECTION 默认 v1，v2 切换 = 门控 Phase 5 未切）"
+    },
+    "fixtureRecipe": {
+      "steps": [
+        "1) 建 catalog（document_id ≤ 50 字符）+ 版本 A（status=PUBLISHED）；同名文件的换版 B 在 A 发布**之后**登记（版本守卫取 MAX(version.id)）",
+        "2) 每个版本各落一个 document_parse_run（FK 目标）+ 一个 document_index_run（run_no=1，state=WRITTEN，embedding_model/dimension = 当前生效身份）",
+        "3) 用**真实模型**向量 + 生产同款 insertDocumentChunksV2 写入（15 字段；chunk_id / vector_id 按上面的口径）",
+        "4) 走生产同款 verifyAndPublishIndexRun 发布（对账 → VERIFIED → 指针 CAS）",
+        "5) 读数：queryDocumentChunksV2 取归属 + searchDocumentChunksV2 取 topK/距离 + RagService.searchDocuments 取交付面"
+      ],
+      "isolation": "每例重建 document_embeddings_v2（测试隔离库内；default 库被 guardIsolatedDatabase 拦死）"
+    }
+  },
+  "notes": [
+    "本夹具在**真实** Milvus v2 集合 + **真实** embedding 模型上取证。",
+    "向量为真实模型输出（L2 已归一化）⇒ 语义召回质量结论**限本包语料**（自撰脱敏语料），不外推到业务语料。",
+    "配套证据：topk.csv（实测 topK 与命中归属）、recall.json（召回率与漏召）、collection-contract.json（集合身份/度量/归一化）、collection-cleanup.csv（隔离集合清理记录）、recovery.md（恢复路径实测表）、handoff-manifest.json（交 A01/B02/C01 的版本清单）。"
+  ]
+}

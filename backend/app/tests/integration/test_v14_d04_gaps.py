@@ -693,3 +693,134 @@ class TestAgentDirectRunGaps:
             )
         assert calls == [], "未授权外部模型不得执行（provider 调用 0 次）"
         assert await _usageRows(dbSession, "agent-run:denied") == []
+
+
+# ---------------------------------------------------------------------------
+# V1.4 D04.04 / V10 / V38: one round = four model calls vs affinity window
+# ---------------------------------------------------------------------------
+
+
+class TestAffinityWindowVsRoundCalls:
+    async def test_one_round_four_provider_calls_but_turn_count_counts_rows(
+        self, client, dbSession, monkeypatch
+    ) -> None:
+        """一轮 4 次模型调用（计划/SQL/图表标签/回答）⇒ 3 行计量 ⇒ 默认窗口 3 一轮即失效。"""
+        from app.services.model_router_service import ModelRouterService
+        from app.services.token_usage_service import TokenUsageService
+        from app.services.usage_reconciliation_service import loadUsageRows
+        from app.tests.integration.test_chat_api import (
+            _PipelineLlm,
+            _chat_payload,
+        )
+        from app.tests.integration.test_v13_d04_route_policy import (
+            _installChatFakes,
+            _seedDatasource,
+            _seedModel,
+            _seedOntologyClass,
+        )
+
+        await _seedModel(
+            dbSession, modelName="ext-model", costInput=0.001
+        )  # 10/5 tokens per call => 0.00002 USD/call
+        ds = await _seedDatasource(dbSession, controlled=False)
+        await _seedOntologyClass(dbSession)
+
+        inner = _PipelineLlm()
+        stages: list[str] = []
+
+        class _Spy:
+            async def complete(self, messages, **kwargs):
+                system = messages[0].content if messages else ""
+                if "解析为查询计划" in system:
+                    stages.append("plan")
+                elif "生成 SQL 时必须" in system:
+                    stages.append("sql")
+                elif "图表语义分类器" in system:
+                    stages.append("chart_label")
+                else:
+                    stages.append("answer")
+                return await inner.complete(messages, **kwargs)
+
+        spy = _Spy()
+        _installChatFakes(monkeypatch, llm=spy, affinityTurns=3)
+
+        resp = await client.post(
+            "/api/v1/chat",
+            json=_chat_payload("各供应商的收货数量汇总", ds.id, "aff-v1"),
+        )
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        assert body["tokensUsed"] == 60
+        assert len(stages) == 4, f"一轮应有 4 次模型调用，实际 {stages}"
+        assert sorted(stages) == ["answer", "chart_label", "plan", "sql"]
+
+        rows = await loadUsageRows(dbSession, sessionId="aff-v1")
+        assert len(rows) == 3, (
+            "账本行数 = 3（计划+SQL 合并为一行 nl2sql）；与 4 次 provider 调用分开计"
+        )
+        turnCount = await TokenUsageService().getSessionTurnCount(dbSession, "aff-v1")
+        assert turnCount == 3
+        affinityTurns = ModelRouterService()._settings.sessionAffinityTurns
+        assert affinityTurns == 3
+        # 窗口按「计量行数」计：一轮结束后 3 < 3 不成立 ⇒ 第二轮起亲和失效
+        assert turnCount >= affinityTurns
+
+        # 四次调用费用与账本合计一致（逐次记录；无漏记/双计）
+        perCallCost = Decimal("0.00002")
+        assert sum((r.cost for r in rows), Decimal("0")) == perCallCost * 4
+        assert Decimal(str(body["cost"])) == perCallCost * 4
+
+    def test_router_affinity_window_is_row_count_not_qa_round(self) -> None:
+        """路由器只认 sessionTurnCount（= 计量行数）：turnCount=3 时已出窗。"""
+        from app.services.model_router_service import (
+            ModelRouterService,
+            RoutingContext,
+        )
+
+        class _TC:
+            def countTokens(self, model, prompt):
+                return 1
+
+        class _Rng:
+            def random(self):
+                return 0.5
+
+        def _cfg(id_: int, name: str, weight: int):
+            return SimpleNamespace(
+                id=id_,
+                model_name=name,
+                provider="ollama",
+                capability_type="chat",
+                is_active=True,
+                weight=weight,
+                cost_per_1k_input=Decimal("0.001"),
+                cost_per_1k_output=Decimal("0.002"),
+                cost_threshold=Decimal("100"),
+            )
+
+        prior = _cfg(1, "prior", 0)
+        other = _cfg(2, "other", 10)
+        router = ModelRouterService(
+            tokenCounter=_TC(),
+            settings=Settings(SESSION_BUDGET=100),
+            rng=_Rng(),
+            affinityTurns=3,
+        )
+        # turnCount=2 < 3 ⇒ 亲和窗口内：即使 prior 权重 0 也沿用 prior
+        assert (
+            router.selectModel(
+                [prior, other],
+                "q",
+                RoutingContext(sessionId="s", sessionTurnCount=2, priorModelId=1),
+            ).id
+            == 1
+        )
+        # turnCount=3（一轮 4 次调用后的行数）⇒ 不再 < 3 ⇒ 亲和失效，按加权选 other
+        assert (
+            router.selectModel(
+                [prior, other],
+                "q",
+                RoutingContext(sessionId="s", sessionTurnCount=3, priorModelId=1),
+            ).id
+            == 2
+        )

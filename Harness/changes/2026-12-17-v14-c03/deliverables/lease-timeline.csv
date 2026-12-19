@@ -1,0 +1,21 @@
+scenario,actor,seq,t_rel_s,event,task_id,task_status,lease_until,worker_id,session_status,active_run_id,note
+C01-live-task,A(instance-a),1,0,claimTask,T1,leased,t0+300,instance-a,running,run1,认领即落租约（worker_id + lease_until + attempt+1）
+C01-live-task,B(instance-b),2,10,startup-reap,T1,leased,t0+300,instance-a,running,run1,租约仍有效 ⇒ 回收条件不命中 ⇒ 活跃任务一个字节不动
+C02-competing-reap,A(instance-a),1,0,claimTask,T1,leased,t0+60,instance-a,running,run1,租约 60s（短租约便于过期）
+C02-competing-reap,B(instance-b),2,61,reap-now,T1,orphaned,-,instance-a,failed,NULL,条件 UPDATE 命中（leased AND lease_until<=now）⇒ 原子只回收一次
+C02-competing-reap,C(instance-c),3,61,reap-now,T1,orphaned,-,instance-a,failed,NULL,同一行竞争 ⇒ rowcount=0 ⇒ 无写入（只回收一次）
+C02-no-overwrite,A(instance-a),4,62,finishTask-late,T1,orphaned,-,instance-a,failed,NULL,失主拒写：worker_id 守卫 ⇒ rowcount=0 ⇒ 不覆盖新结果
+C04-long-task,A(instance-a),1,0,claimTask,T1,leased,t0+60,instance-a,running,run1,租约 60s
+C04-long-task,A(instance-a),2,30,renewTaskLease,T1,leased,t0+90,instance-a,running,run1,续租推后 lease_until（周期=租约/3）
+C04-long-task,B(instance-b),3,61,reap-now,T1,leased,t0+90,instance-a,running,run1,原租约已过期但续租已推后 ⇒ 不命中 ⇒ 长任务不被误杀
+C04-long-task,A(instance-a),4,200,renewTaskLease-expired,T1,leased,t0+90,instance-a,running,run1,租约已过期 ⇒ 拒绝复活续租
+C04-crash,A(instance-a),1,0,claimTask,T1,leased,t0+300,instance-a,running,run1,认领
+C04-crash,-(process),2,30,process-crash,T1,leased,t0+300,instance-a,running,run1,进程崩溃 ⇒ 无 finishTask ⇒ 台账停 leased
+C04-crash,B(instance-b),3,300,lease-expired,T1,leased,t0+300,instance-a,running,run1,租约到期 ⇒ 此刻起可被回收
+C04-crash,B(instance-b),4,330,periodic-reap,T1,orphaned,-,instance-a,failed,NULL,周期回收命中 ⇒ 按执行号释放执行权 ⇒ POST /turns 恢复 202
+C03.04-cross-execution,A(instance-a),1,0,claimTask(turn1),T1,leased,t0+60,instance-a,running,run1,第 1 轮台账
+C03.04-cross-execution,A(instance-a),2,1,turn2-starts,-,-,-,instance-a,running,run2,同会话推进到第 2 轮（持第 2 轮执行权）
+C03.04-cross-execution,B(instance-b),3,61,reap-now(T1),T1,orphaned,-,instance-a,running,run2,回收第 1 轮 ⇒ 第 2 轮不受影响（执行号收口）
+C03.04-pending,A(instance-a),1,0,enqueueTask(resume),T2,pending,-,-,awaiting_user,run1,入队 commit 成功、认领之前
+C03.04-pending,-(process),2,5,process-crash,T2,pending,-,-,awaiting_user,run1,pending 中断（会话仍是合法的暂停态）
+C03.04-pending,B(instance-b),3,400,markInterrupted,T2,interrupted,-,-,awaiting_user,run1,独立处置记录：不动会话、不自动重派

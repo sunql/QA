@@ -508,12 +508,9 @@ class ResearchSessionService:
         """**按执行号**条件落 `failed` 并释放执行权；返回是否真的改了（V1.4 · C03）。
 
         `failSessionIfActive` 只看「会话非终态」⇒ **同会话的其它轮次会被误杀**：
-        租约过期的台账属于**第 1 轮**，而会话此刻正在跑**第 2 轮**（`active_run_id`
-        指向第 2 轮的 run_state）⇒ 回收第 1 轮会把第 2 轮连同它的执行权一起废掉
-        （「同会话不同执行号互相释放」）。
-
-        本方法把**执行号**下沉到 SQL：只释放「`active_run_id` 指向 `turn_id` 匹配的
-        `research_run_state`」的执行权。
+        租约过期的台账属于**第 1 轮**，而会话此刻正在跑**第 2 轮** ⇒ 回收第 1 轮会把
+        第 2 轮连同它的执行权一起废掉（「同会话不同执行号互相释放」）。本方法把
+        **执行号**下沉到 SQL：
 
             UPDATE research_session SET status='failed', active_run_id=NULL
             WHERE id=:sid AND status NOT IN 终态
@@ -521,8 +518,7 @@ class ResearchSessionService:
 
         `research_run_state.turn_id` 覆盖**版本化**后的新 run state（`updateRunState`
         换 UUID 但保留 `turn_id`）⇒ 认领时的 run 与收尾时的 runState 都匹配同一轮。
-
-        **不 commit**（事务归调用方）。`rowcount==0`（已终态 / 执行号已变 / 会话不存在）
+        **不 commit**（事务归调用方）。`rowcount==0`（已终态 / 执行号已变 / 不存在）
         ⇒ `False`，只留痕 —— **不动会话**。
         """
         result = await session.execute(

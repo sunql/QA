@@ -360,8 +360,16 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             await reapSession.commit()
         if orphanedSessionIds:
             logger.warning("启动回收孤儿研究任务：释放 %d 个会话", len(orphanedSessionIds))
-        # pending 中断（入队成功、认领之前崩溃）走**独立处置**：只落台账记录，
-        # **不动会话**、**不自动重派**（重派须用户重新答检查点 = 显式批准）。
+    except Exception:
+        logger.exception("启动回收孤儿研究任务失败（不阻塞启动）")
+
+    # pending 中断（入队成功、认领之前崩溃）走**独立处置**：只落台账记录，
+    # **不动会话**、**不自动重派**（重派须用户重新答检查点 = 显式批准）。
+    # 与上面的 leased 回收**分开 try**：两条处置互不因对方失败而被跳过。
+    try:
+        from app.infrastructure.database import getSessionFactory as _getSessionFactory
+        from app.services.research_task_service import markInterruptedPendingTasks
+
         async with _getSessionFactory()() as pendingSession:
             interruptedSessionIds = await markInterruptedPendingTasks(pendingSession)
             await pendingSession.commit()
@@ -371,7 +379,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                 len(interruptedSessionIds),
             )
     except Exception:
-        logger.exception("启动回收孤儿研究任务失败（不阻塞启动）")
+        logger.exception("启动处置 pending 中断研究任务失败（不阻塞启动）")
 
     # V1.4 · C03：周期回收守护（多副本安全的运行期回收）。
     # 启动期回收只处理「本进程启动那一刻已过期」的租约；崩溃实例的任务要等租约到期

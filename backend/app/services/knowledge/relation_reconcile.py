@@ -27,6 +27,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from dataclasses import dataclass
 from typing import Any
@@ -278,14 +279,18 @@ async def replayDocumentRelations(
         try:
             if row.state == STATE_MISSING_IN_GRAPH:
                 documentName = row.documentId
-                neo4j.upsertBusinessEntityNode(
+                # ⚠️ Neo4j 客户端是**同步**驱动 ⇒ 必须放线程池，否则整次
+                # 补偿会把事件循环卡住（安全评审 M4）。
+                await asyncio.to_thread(
+                    neo4j.upsertBusinessEntityNode,
                     label=LABEL_CONTRACT,
                     key=row.documentId,
                     code=row.documentId,
                     name=documentName,
                     source="document_catalog",
                 )
-                neo4j.linkBusinessRelation(
+                await asyncio.to_thread(
+                    neo4j.linkBusinessRelation,
                     relType=REL_SIGNED,
                     fromLabel=LABEL_SUPPLIER,
                     fromKey=row.entityKey,
@@ -295,7 +300,8 @@ async def replayDocumentRelations(
                 )
                 linked += 1
             else:
-                neo4j.deleteBusinessRelation(
+                await asyncio.to_thread(
+                    neo4j.deleteBusinessRelation,
                     relType=REL_SIGNED,
                     fromLabel=LABEL_SUPPLIER,
                     fromKey=row.entityKey,

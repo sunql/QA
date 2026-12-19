@@ -132,20 +132,11 @@ async def _newEngine() -> Any:
 
 
 async def _truncateAll(engine: Any) -> None:
-    """清空所有业务表（保留 alembic_version），保证测试隔离。"""
+    """清空业务表（保留 alembic_version），策略由 QA_TEST_PG_RESET 控制（默认 full）。"""
+    from app.tests import _pg_reset
+
     with timedOperation("postgres", "pg.truncate", collectionAlias="public"):
-        async with engine.begin() as conn:
-            rows = await conn.execute(
-                text(
-                    "SELECT tablename FROM pg_tables "
-                    "WHERE schemaname = 'public' AND tablename <> 'alembic_version'"
-                )
-            )
-            tables = [row[0] for row in rows]
-            if tables:
-                await conn.execute(
-                    text(f'TRUNCATE TABLE {", ".join(tables)} RESTART IDENTITY CASCADE')
-                )
+        await _pg_reset.executeReset(engine)
 
 
 async def seedHeaderOntologyClasses(session: AsyncSession) -> int:
@@ -161,7 +152,6 @@ async def seedHeaderOntologyClasses(session: AsyncSession) -> int:
     CLASSES 没有的类（IncomingInspection）source_table 置 None，无碰撞面。
     """
     import seed_ontology
-
     from app.domain.models import OntologyClass
     from scripts.seed_business_objects import HEADER_CLASS_NAMES
 

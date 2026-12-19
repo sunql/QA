@@ -1,0 +1,9 @@
+case,scenario,expected,actual
+PG01,非白名单/错误库名/未知模式,拒绝或告警回退 full,PASS
+PG02,API 与原生 SQL 提交后清理,两侧无残留且 alembic_version 不变,PASS
+PG03,序列推进/回滚/identity/serial/无归属序列,下一主键与 full 一致,PASS
+PG04,父子/循环/自引用/保留字,闭包正确且无额外清理,PASS
+PG05,DDL 新表/表重建/TRUNCATE 触发器/探测异常/权限错误,安全回退或抛出,PASS
+PG06,占锁冲突与取消异常,有界失败且无半清理,PASS
+PG07,正序/逆序/固定种子乱序,结果/审计/种子/主键一致,PASS
+PG08,全空/稀疏/全量,清理表数下降且成本可测,PASS

@@ -19,16 +19,16 @@ from __future__ import annotations
 
 import hashlib
 import logging
-from collections.abc import AsyncIterator
 import re
+from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import and_, delete, func, or_, select
-from sqlalchemy.orm import selectinload
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.dependencies import CurrentUser
 from app.domain.exceptions import ConflictError, NotFoundError, ValidationError
@@ -46,8 +46,6 @@ from app.domain.wiki_models import (
     KnowledgeRelation,
     WikiPage,
 )
-from app.utils.like_escape import LIKE_ESCAPE as _LIKE_ESCAPE
-from app.utils.like_escape import escapeLike as _escapeLike
 from app.domain.wiki_schemas import WikiPageCreate, WikiPageUpdate
 from app.infrastructure.object_storage import hashContent
 from app.services.audit_service import AuditService
@@ -57,8 +55,8 @@ from app.services.learning.feedback_loop import (
     snapshotPageInput,
 )
 from app.services.messages_zh import (
-    MSG_WIKI_AUTHORITY_LEVEL_INVALID,
     MSG_WIKI_AUTHORITY_DEPARTMENT_INVALID,
+    MSG_WIKI_AUTHORITY_LEVEL_INVALID,
     MSG_WIKI_PAGE_DIMENSION_INVALID,
     MSG_WIKI_PAGE_DUPLICATE,
     MSG_WIKI_PAGE_ID_INVALID,
@@ -66,6 +64,8 @@ from app.services.messages_zh import (
     MSG_WIKI_PAGE_STAGE_INVALID,
     MSG_WIKI_PAGE_STATUS_INVALID,
 )
+from app.utils.like_escape import LIKE_ESCAPE as _LIKE_ESCAPE
+from app.utils.like_escape import escapeLike as _escapeLike
 
 _audit = AuditService()
 
@@ -129,6 +129,42 @@ async def _deleteVectorBestEffort(pageId: str) -> None:
         logger.warning(
             "wiki 向量删除失败（best-effort）page_id=%s", pageId, exc_info=True
         )
+
+
+def _batchVectorDeleteEnabled() -> bool:
+    """批量合并 flush 子开关（WIKI_BATCH_VECTOR_DELETE_ENABLED，默认关）。"""
+    from app.config import getSettings
+
+    return getSettings().wikiBatchVectorDeleteEnabled
+
+
+async def _deleteVectorsBestEffort(pageIds: list[str]) -> None:
+    """``deletePages`` 提交成功后的向量清理：子开关开且命中 >1 时走单次合并 flush。
+
+    子开关关闭或单命中时保持原逐页路径；PG 已提交，向量失败仅告警供对账，
+    绝不回滚审计或把未确认状态报为已清理。
+    """
+    if not pageIds or not _vectorSyncEnabled():
+        return
+    if not _batchVectorDeleteEnabled() or len(pageIds) == 1:
+        for pageId in pageIds:
+            await _deleteVectorBestEffort(pageId)
+        return
+    from app.services.wiki_vector_service import WikiBatchVectorError
+
+    try:
+        await _getVectorSvc().deletePagesVectors(pageIds)
+    except WikiBatchVectorError as exc:
+        r = exc.report
+        logger.warning(
+            "wiki 批量向量删除部分未确认 req=%s hits=%d delete_calls=%d flush_calls=%d "
+            "failed=%d unknown=%d invalid=%d verification=%s",
+            r.requestId, len(pageIds), r.deleteCalls, r.flushCalls,
+            r.failedChunks, r.unknownChunks, r.invalidCount, r.verification,
+        )
+    except Exception:
+        logger.warning("wiki 批量向量删除失败（best-effort）hits=%d", len(pageIds), exc_info=True)
+
 
 # page_id 允许的字符集：大写字母 / 数字 / 连字符 / 下划线。
 # 生成的 ID 面向人读与 URL，故限制为 ASCII 安全子集。
@@ -666,7 +702,7 @@ class WikiPageService:
                 # 走到 IntegrityError（500）。None 表示「脱钩」，跳过校验。
                 if value is not None:
                     from app.services.wiki_category_service import (
-                        CategoryNotFoundError, WikiCategoryService,
+                        WikiCategoryService,
                     )
                     await WikiCategoryService().getCategory(session, category_id=value)
             setattr(entity, field, value)
@@ -811,8 +847,7 @@ class WikiPageService:
                     before=before,
                 )
             await session.commit()
-            for pageId in hit:
-                await _deleteVectorBestEffort(pageId)
+            await _deleteVectorsBestEffort(hit)
 
         return BatchDeleteResult(
             requested=len(targets),

@@ -317,6 +317,7 @@ async def _lockActivesInScope(
             SemanticRelease.id != target.id,
             domainFilter,
         )
+        .order_by(SemanticRelease.id.desc())
         .with_for_update()
     )
     return list((await session.execute(statement)).scalars().all())

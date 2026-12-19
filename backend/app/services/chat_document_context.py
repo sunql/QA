@@ -76,6 +76,9 @@ def _clip(text: str, limit: int) -> str:
 def formatDocumentContext(
     evidence: list[object],
     conflicts: tuple[object, ...] = (),
+    *,
+    incomplete: bool = False,
+    incompleteReason: str | None = None,
 ) -> str | None:
     """证据列表 → 提示词里的「文档依据」块；空 ⇒ None（不注入空块）。
 
@@ -84,6 +87,13 @@ def formatDocumentContext(
 
     ``conflicts``：口径冲突（C06）—— **保留、不代选**：在块里显式写明
     「请人工核对来源」，否则冲突会被静默吞掉（模型只会看到其中一条）。
+
+    ``incomplete``：**结果可能不完整**（超时 / 降级 / 预算封顶 / 扩召无进展）
+    ⇒ 块里显式写明「依据可能不完整」。
+    ⚠️ V1.4 A01.03：「普通超时只允许在同一范围内输出有依据的结果并**标不完整**」
+    —— 只交付证据而不标不完整 ⇒ 模型会把「这一路查不动」读成「库里就这些」
+    ⇒ 这是**已交付证据的最强表述**，必须标出来。
+    默认 `False` ⇒ 旧路径（旁路关）**逐字不变**。
     """
     lines: list[str] = []
     used = 0
@@ -103,10 +113,26 @@ def formatDocumentContext(
     conflictLine = _conflictLine(conflicts)
     if conflictLine:
         lines.append(conflictLine)
+    incompleteLine = _incompleteLine(incomplete, incompleteReason)
+    if incompleteLine:
+        lines.append(incompleteLine)
     return (
         "文档依据（**仅供参考的口径/规则来源**；"
         "不得用它改写上面的查询结果数值）：\n"
         + "\n".join(lines)
+    )
+
+
+def _incompleteLine(incomplete: bool, incompleteReason: str | None) -> str:
+    """「结果可能不完整」的提示行（**明确返回局限**，不许读成「就这些」）。"""
+    if not incomplete:
+        return ""
+    reason = _clip(str(incompleteReason or ""), 120)
+    suffix = f"（{reason}）" if reason else ""
+    return (
+        "- ⚠️ **本次检索结果可能不完整**"
+        f"{suffix}：部分来源超时/降级或取数被预算封顶 ⇒ "
+        "回答中须说明「依据可能不完整」，**不得**把它表述为「没有更多依据」。"
     )
 
 
@@ -174,7 +200,12 @@ async def buildDocumentContextResult(
         logger.warning("文档依据检索失败（忽略，不影响回答）", exc_info=True)
         return DocumentContextResult(context=None, retrieval=None)
     return DocumentContextResult(
-        context=formatDocumentContext(list(retrieval.evidence), retrieval.conflicts),
+        context=formatDocumentContext(
+            list(retrieval.evidence),
+            retrieval.conflicts,
+            incomplete=retrieval.incomplete,
+            incompleteReason=retrieval.incompleteReason,
+        ),
         retrieval=retrieval,
     )
 

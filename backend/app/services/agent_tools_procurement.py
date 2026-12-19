@@ -25,7 +25,11 @@ from app.services.delivery_tracking_query import (
 )
 from app.services.entity_mapping_service import EntityMappingService
 from app.services.knowledge.document_search import searchProcurementDocuments
-from app.services.knowledge.entry_adapter import ENTRY_AGENT, retrieveEntryEvidence
+from app.services.knowledge.entry_adapter import (
+    ENTRY_AGENT,
+    publicStatusOf,
+    retrieveEntryEvidence,
+)
 from app.services.pending_delivery_query import (
     _PENDING_RESULT_CACHE as _PENDING_RESULT_CACHE,
 )
@@ -456,6 +460,35 @@ def _conflictPayload(retrieval: Any) -> list[dict[str, Any]]:
     ]
 
 
+def _statusPayload(retrieval: Any) -> dict[str, Any]:
+    """检索状态载荷（V1.4 A01.03：**入口必须真正消费返回值**）。
+
+    为什么要有：V1.3 之前，三个入口都只取 ``evidence`` ⇒
+    「查不动（超时/降级/预算封顶）」与「查不到（零命中）」在工具输出里
+    **完全一样** ⇒ 模型会把故障读成「没有这条知识」。
+
+    ⚠️ **对外不泄露对象存在性**：``retrievalStatus`` 用的是**对外词表**
+    （``OK`` / ``NOT_VISIBLE`` / ``INCOMPLETE``）⇒ **「无权（DENIED）」与
+    「无命中（EMPTY）」共用 ``NOT_VISIBLE``** ⇒ 探测者拿不到
+    「存在但你没权限」的信号。
+    """
+    return {
+        "retrievalStatus": publicStatusOf(retrieval),
+        "retrievalIncomplete": bool(retrieval.incomplete),
+        "retrievalIncompleteReason": retrieval.incompleteReason,
+    }
+
+
+def _incompleteNote(retrieval: Any) -> str:
+    """「结果可能不完整」的**话术尾巴**（与 Chat 注入块同口径）。"""
+    if not getattr(retrieval, "incomplete", False):
+        return ""
+    return (
+        "；⚠️ **本次检索结果可能不完整**（部分来源超时/降级或取数被预算封顶）"
+        "⇒ 请在回答中说明「依据可能不完整」，不得表述为「没有更多依据」"
+    )
+
+
 async def policyComplianceHandler(
     session: AsyncSession, args: dict, ctx: AgentToolContext
 ) -> ToolResult:
@@ -489,10 +522,14 @@ async def policyComplianceHandler(
     )
     evidence = list(retrieval.evidence)
     conflicts = _conflictPayload(retrieval)
+    status = _statusPayload(retrieval)
     if not evidence:
         return ToolResult(
-            data={"evidence": [], "compliant": None, "conflicts": conflicts},
-            answer=f"未检索到与「{claim}」相关的制度条款，无法判定合规性（不要臆测）。",
+            data={"evidence": [], "compliant": None, "conflicts": conflicts, **status},
+            answer=(
+                f"未检索到与「{claim}」相关的制度条款，无法判定合规性（不要臆测）。"
+                + _incompleteNote(retrieval)
+            ),
         )
     payload = [e.model_dump(mode="json", by_alias=True) for e in evidence]
     related = sorted(
@@ -508,11 +545,13 @@ async def policyComplianceHandler(
             "relatedEntities": related,
             "compliant": None,
             "conflicts": conflicts,
+            **status,
         },
         answer=(
             f"找到 {len(evidence)} 条相关制度条款，请据此说明「制度怎么说、"
             f"与当前结论是否一致」；若两者冲突，以**查询数据**为准并指出冲突。"
             + ("；⚠️ 存在**口径冲突**，请人工核对来源，系统不代选。" if conflicts else "")
+            + _incompleteNote(retrieval)
         ),
     )
 
@@ -660,20 +699,25 @@ async def procurementPolicySearchHandler(
     )
     evidence = list(retrieval.evidence)
     conflicts = _conflictPayload(retrieval)
+    status = _statusPayload(retrieval)
     if not evidence:
         return ToolResult(
-            data={"evidence": [], "conflicts": conflicts},
-            answer=f"未命中与「{question}」相关的制度文档。",
+            data={"evidence": [], "conflicts": conflicts, **status},
+            answer=(
+                f"未命中与「{question}」相关的制度文档。" + _incompleteNote(retrieval)
+            ),
         )
     return ToolResult(
         data={
             "evidence": [e.model_dump(mode="json", by_alias=True) for e in evidence],
             "total": len(evidence),
             "conflicts": conflicts,
+            **status,
         },
         answer=(
             f"命中 {len(evidence)} 条制度证据（含密级与生效期溯源）。"
             + ("；⚠️ 存在**口径冲突**，请人工核对来源，系统不代选。" if conflicts else "")
+            + _incompleteNote(retrieval)
         ),
     )
 
@@ -720,14 +764,19 @@ async def contractDocumentSearchHandler(
     )
     evidence = list(retrieval.evidence)
     conflicts = _conflictPayload(retrieval)
+    status = _statusPayload(retrieval)
     if not evidence:
         return ToolResult(
             data={
                 "evidence": [],
                 "documentTypes": list(CONTRACT_DOCUMENT_TYPES),
                 "conflicts": conflicts,
+                **status,
             },
-            answer=f"未命中与「{question}」相关的合同文档（已按 CONTRACT 类型过滤）。",
+            answer=(
+                f"未命中与「{question}」相关的合同文档（已按 CONTRACT 类型过滤）。"
+                + _incompleteNote(retrieval)
+            ),
         )
     return ToolResult(
         data={
@@ -735,10 +784,12 @@ async def contractDocumentSearchHandler(
             "total": len(evidence),
             "documentTypes": list(CONTRACT_DOCUMENT_TYPES),
             "conflicts": conflicts,
+            **status,
         },
         answer=(
             f"命中 {len(evidence)} 条合同证据（含密级与生效期溯源）。"
             + ("；⚠️ 存在**口径冲突**，请人工核对来源，系统不代选。" if conflicts else "")
+            + _incompleteNote(retrieval)
         ),
     )
 

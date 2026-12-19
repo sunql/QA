@@ -105,6 +105,50 @@ OUTCOME_BUDGET_EXHAUSTED = "BUDGET_EXHAUSTED"
 #: 旧路径（未接统一编排）—— 不参与统一状态判定。
 OUTCOME_LEGACY = "LEGACY"
 
+# --- 对外（用户可见）状态词表 ------------------------------------------------
+
+#: 对外状态：**有结果**。
+PUBLIC_STATUS_OK = "OK"
+#: 对外状态：**看不到**（**「无命中」与「无权」共用此词** ⇒ 不泄露对象存在性）。
+PUBLIC_STATUS_NOT_VISIBLE = "NOT_VISIBLE"
+#: 对外状态：**结果可能不完整**（超时 / 降级 / 预算封顶 / 扩召无进展）。
+PUBLIC_STATUS_INCOMPLETE = "INCOMPLETE"
+
+
+def publicStatusOf(retrieval: EntryRetrieval) -> str:
+    """入口结果 ⇒ **对外**状态词（三个词，**不泄露对象存在性**）。
+
+    为什么单独有一层：内部 `outcome` 要能区分「无权（DENIED）」与
+    「无命中（EMPTY）」（运维与编排需要），但**对外必须同词** ——
+    否则「存在但你没权限」就变成了可探测的信号。
+
+    口径（与 `entry_adapter` 的状态机一致）：
+
+    | 内部 `outcome` | 对外状态 | 理由 |
+    |---|---|---|
+    | `OK` | `OK` | 命中且完整 |
+    | `EMPTY` | `NOT_VISIBLE` | 查了，没查到 |
+    | `DENIED` | `NOT_VISIBLE` | **与 EMPTY 同词** ⇒ 不泄露存在性 |
+    | `TIMEOUT` / `DEGRADED` / `PARTIAL` / `BUDGET_EXHAUSTED` | `INCOMPLETE` | 「查不动」≠「查不到」 |
+    | `LEGACY` | `OK` / `NOT_VISIBLE` | 旧路径没有状态口径 ⇒ 按有无证据判 |
+
+    ⚠️ `incomplete=True` **优先**于一切：预算封顶 / 扩召无进展也会让结果
+    变成「可能不完整」⇒ 对外必须说「不完整」，不许读成「就这些」。
+
+    Args:
+        retrieval: 一次入口检索的结果。
+
+    Returns:
+        `OK` / `NOT_VISIBLE` / `INCOMPLETE` 三者之一。
+    """
+    if retrieval.incomplete:
+        return PUBLIC_STATUS_INCOMPLETE
+    if retrieval.outcome in (OUTCOME_EMPTY, OUTCOME_DENIED):
+        return PUBLIC_STATUS_NOT_VISIBLE
+    if retrieval.evidence:
+        return PUBLIC_STATUS_OK
+    return PUBLIC_STATUS_NOT_VISIBLE
+
 
 @dataclass(frozen=True, slots=True)
 class EntryRetrieval:
@@ -513,9 +557,13 @@ __all__ = [
     "OUTCOME_TIMEOUT",
     "PATH_LEGACY",
     "PATH_UNIFIED",
+    "PUBLIC_STATUS_INCOMPLETE",
+    "PUBLIC_STATUS_NOT_VISIBLE",
+    "PUBLIC_STATUS_OK",
     "WHITELIST_ENV",
     "EntryRetrieval",
     "ontologyRouteEnabled",
+    "publicStatusOf",
     "retrieveEntryEvidence",
     "unifiedEntryEnabled",
 ]

@@ -8,9 +8,21 @@
 打分口径（确定性，无 LLM）：
 - enterprise_key 精确命中 = **1.0**（ strongest）；
 - enterprise_code 全等（大小写不敏感）= 0.9；
+- **name 全等 = 0.85**（V1.4 A01 · V21 整改）；
 - enterprise_code 前缀命中 = 0.8；
+- **name 前缀命中 = 0.75**（V1.4 A01 · V21 整改）；
 - 其余（source_code / name 中缀命中）= 0.6。
 排序：matchScore 降序 → enterprise_key 升序（确定性兜底）。
+
+⚠️ **V21（V1.4 A01 整改）**：整改前打分**只看 `enterprise_key` / `enterprise_code`**，
+而 `searchMappings` 的兜底条件里**含 `name` 的中缀匹配** ⇒
+**中文名命中恒为 0.6**（V21 原话）⇒ 中文名命中之间**全部同分**
+⇒ 排序退化为 `enterprise_key` 升序（与相关度无关）⇒ 中文名检索**排不出差别**。
+
+⇒ 整改：给 `name` 补**全等 / 前缀**两档（0.85 / 0.75）。
+⚠️ **同名歧义仍未解决**：两个实体**名字相同** ⇒ 分数**必然相同**
+⇒ 仍靠 `enterprise_key` 兜底排序 ⇒ 「同名歧义」要靠**数据源 / database 段**
+区分（**跨包**：见 `Harness/changes/2026-12-17-v14-a01/role-boundary.md`）。
 """
 
 from __future__ import annotations
@@ -25,20 +37,31 @@ from app.domain.knowledge_schemas import (
 
 _SCORE_EXACT_KEY = 1.0
 _SCORE_CODE_EXACT = 0.9
+_SCORE_NAME_EXACT = 0.85
 _SCORE_CODE_PREFIX = 0.8
+_SCORE_NAME_PREFIX = 0.75
 _SCORE_INFIX = 0.6
 
 
 def _rowScore(row: Any, q: str) -> float:
-    """单行命中强度（q 已 strip；调用方保证非空）。"""
+    """单行命中强度（q 已 strip；调用方保证非空）。
+
+    ⚠️ 打分只看**两处**：`enterprise_key` / `enterprise_code` / `name`
+    （V1.4 A01 · V21 整改：补上 `name` 的全等 / 前缀两档）。
+    """
     if q.isdigit() and row.enterprise_key == int(q):
         return _SCORE_EXACT_KEY
     code = (row.enterprise_code or "").upper()
     target = q.upper()
     if code == target:
         return _SCORE_CODE_EXACT
+    name = (getattr(row, "name", None) or "").strip().upper()
+    if name and name == target:
+        return _SCORE_NAME_EXACT
     if code.startswith(target):
         return _SCORE_CODE_PREFIX
+    if name and name.startswith(target):
+        return _SCORE_NAME_PREFIX
     return _SCORE_INFIX
 
 

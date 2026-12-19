@@ -177,6 +177,37 @@ tags: [业务域, 采购]
 3. **先取后滤**：Milvus 侧不支持按文档类型 / 实体过滤 ⇒ 先按 topK 取回再内存过滤
    ⇒ **过滤后条数可能少于 topK**（`document_search.py:8-21`）。
 
+#### 5.1 入口的**对外状态口径**（V1.4 · A01）
+
+⚠️ **V1.3 的三个入口都只取 `evidence`** ⇒ 「查不动（超时 / 降级 / 预算封顶）」与
+「查不到（零命中）」在对外形态里**完全一样** ⇒ 模型会把故障读成「库里就这些」。
+⇒ V1.4 A01 补了一层**对外状态词表**（`entry_adapter.publicStatusOf`）：
+
+| 内部 `outcome` | 对外状态词 | 理由 |
+|---|---|---|
+| `OK` | `OK` | 命中且完整 |
+| `EMPTY` | `NOT_VISIBLE` | 查了，没查到 |
+| `DENIED` | `NOT_VISIBLE` | **与 `EMPTY` 同词** ⇒ 不泄露对象存在性 |
+| `TIMEOUT` / `DEGRADED` / `PARTIAL` / `BUDGET_EXHAUSTED` | `INCOMPLETE` | 「查不动」≠「查不到」 |
+| `LEGACY` | `OK` / `NOT_VISIBLE` | 旧路径无状态口径 ⇒ 按有无证据判 |
+
+⚠️ `incomplete=True` **优先于一切**（预算封顶 / 扩召无进展也会变成「可能不完整」）。
+
+各入口的**承载方式不同**（对外契约**零破坏**）：
+
+| 入口 | 承载 | 破坏性 |
+|---|---|---|
+| Chat | **注入块**追加「⚠️ 本次检索结果可能不完整……」 | 无（prompt 内部；**默认态逐字不变**） |
+| Agent | `ToolResult.data.retrievalStatus` / `.retrievalIncomplete` / `.retrievalIncompleteReason` | 无（`data` 是自由 dict ⇒ 增量） |
+| API | 响应头 `X-Retrieval-Status` / `X-Retrieval-Incomplete` | 无（**响应体不变**） |
+
+⇒ **A02 侧**的四返回契约（检索结果 / 拒绝 / 空结果 / 部分成功）见
+`backend/app/services/knowledge/entry_retrieval_port.py`（实现 `retrieval_execution_port.RetrievalPort`）
+与 `Harness/changes/2026-12-17-v14-a01/four-return-contract.md`。
+
+⚠️ **入口层的「拒绝」当前表现为 `DEGRADED`**：入口恒含**文档路** ⇒ 域闸只作用于**本体路**
+⇒ `DENIED` 只在纯本体路出现；**对外一律 `NOT_VISIBLE`**（不泄露存在性）。
+
 ### 6. 采购本体对象目录（`procurement_object_catalog.py`）
 
 纯数据 + 纯函数（不吃 DB / session），是「采购本体对象清单」的仓内可执行版本：
@@ -257,8 +288,9 @@ tags: [业务域, 采购]
 | 1 | 菜单 `item.procurementKnowledge` **默认隐藏**（`seed_menu_config.py:95`）⇒ 路由可达但导航不可见 |
 | 2 | 统一编排的 `PROCUREMENT_DOCUMENTS_UNIFIED` 默认关 ⇒ 实际跑的是旧检索路径 |
 | 3 | 合同对象（`CONTRACT`）首期不可查：0 份合同文档 / 0 条合同关联 |
-| 4 | `matchScore` 不是「查询相关度」（按中文名搜恒为 0.6），不宜直接当排序依据展示 |
+| 4 | `matchScore` 不是「查询相关度」⇒ 不宜直接当排序依据展示。⚠️ **V1.4 A01 已修「中文名恒 0.6」**（`name` 补全等 0.85 / 前缀 0.75 两档；编码侧 1.0/0.9/0.8/0.6 逐字不变）⇒ 但它仍只是**字符串匹配强度**，不是语义相关度 |
 | 5 | 图谱 label 与本体类名分属两套血统，跨域引用时需人工对齐 |
+| 6 | **文档层没有组织 / 数据源维度** ⇒ 跨组织**同名对象**在文档检索链上**不可分辨**；且文档密级闸**只按密级**放行（不读 `user.departments`）⇒ 零授权主体仍拿得到 L1 文档。⚠️ 属**跨包**边界（D02 / D03 / C02：文档 ↔ 数据源绑定）⇒ 证据与接口需求见 `Harness/changes/2026-12-17-v14-a01/role-boundary.md` |
 
 ## 相关条目
 

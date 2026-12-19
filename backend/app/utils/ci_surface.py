@@ -172,6 +172,17 @@ _CI_SURFACE_PATTERNS = (
     r"^backend/ci_phase_times\.py$",
     r"^backend/app/utils/qa_perf_ops\.py$",
     r"^scripts/ci/summarize_integration\.py$",
+    # ⚠️ **B05 三轮复算与分片模拟**（V1.4，2026-12-18）：
+    # · ``scripts/ci/ci_perf_rounds.py`` —— **指标的唯一来源**（偏斜定义、
+    #   墙钟与 pytest 两口径的分列、bootstrap 与测量噪声两个区间、调用总量
+    #   核对门禁、分片方案与模拟算法都在这里）。改它 = 改**偏斜复算口径**
+    #   ⇒ 归因结论可被悄悄改软。
+    # · ``scripts/ci/ci_perf_report.py`` —— 报表生成器（改它 = 改**结论呈现**）。
+    # · ``scripts/ci/analyze_three_rounds.py`` —— CLI 薄壳（编排；改它影响
+    #   「哪些产物被喂进来」与「哪些报表被产出」）。
+    r"^scripts/ci/ci_perf_rounds\.py$",
+    r"^scripts/ci/ci_perf_report\.py$",
+    r"^scripts/ci/analyze_three_rounds\.py$",
     # ⚠️ **字节码夹带**（第二十三轮评审 C-1）：`.gitignore` 只影响普通 `git add`，
     # `git add -f` 可强制跟踪 `__pycache__/` 下的 `.pyc`；`PYTHONDONTWRITEBYTECODE=1`
     # 只禁写不禁读 ⇒ import 仍优先使用合法 pyc；CHECKED_HASH 头只校验**源文件**

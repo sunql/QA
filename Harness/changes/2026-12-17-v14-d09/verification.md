@@ -110,6 +110,38 @@ APP_ENV=development ./.venv/bin/python -m scripts.route_inventory \
 | 其余路由不受影响 | `route-diff.csv` 只有 5 行 | 通过 | PASS |
 | `_testapp.py` 两套 wiring 同构 | AST：`_testapp.py` 里认证 router 也恰好注册一次且带 `rateLimitDep` | 通过 | PASS |
 
+### 2.2 两套 wiring 的**运行时**同构核对
+
+源码形状（AST）之外，另做**运行时**核对：在同一进程里分别构建
+`app.main.createApp()` 与 `app.tests._testapp.buildTestApp(None)`，
+用 `iter_route_contexts()` 取**生效**依赖，比对认证路由集合与限流/改密守卫：
+
+```
+main.py auth routes: 5
+_testapp auth routes: 5
+same keys: True
+  GET   /api/v1/auth/me                main(rateLimit=True,pwdGuard=False) test(rateLimit=True)
+  GET   /api/v1/auth/password-policy   main(rateLimit=True,pwdGuard=False) test(rateLimit=True)
+  POST  /api/v1/auth/login             main(rateLimit=True,pwdGuard=False) test(rateLimit=True)
+  POST  /api/v1/auth/logout            main(rateLimit=True,pwdGuard=False) test(rateLimit=True)
+  PUT   /api/v1/auth/me/password       main(rateLimit=True,pwdGuard=False) test(rateLimit=True)
+```
+
+⇒ 两套装配**完全同构**：路径集合一致、都带 `rateLimitDep`、都不带
+`mustChangePasswordGuard`。
+
+### 2.3 全量扫描：除 auth 外**没有第二处**重复注册
+
+`route_inventory` 对**整个应用**（非只看 auth）枚举：修复后 **471 条 API 路由、
+0 组重复** ⇒ 唯一的一处重复就是 auth。
+
+**只登记不改**：`backend/app/api/v1/router.py` 定义了一个聚合 router
+（内含 5 个子 router 的 `include_router`），但**全仓无任何地方 import 或挂载它**
+（只在 `main.py` / `_testapp.py` 的**注释**里作为「FastAPI 0.141 prefix 双重叠加」
+的历史说明出现）⇒ 死代码。若将来有人挂它，会在 5 个前缀上产生重复条目，
+且其子路由**不带** `mustChangePasswordGuard`/`rateLimitDep`
+⇒ **丢限流与鉴权**。本包**不动它**，只登记（守卫会立刻变红）。
+
 ## 3. D09.03 启动校验矩阵
 
 完整矩阵见 `deliverables/startup-matrix.csv`（18 行）。摘要：

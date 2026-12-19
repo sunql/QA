@@ -58,7 +58,6 @@ from app.domain.models import (
 )
 
 from .relation_access import RelationAccessScope, isLevelVisible
-from .relation_keys import isBusinessEntityType
 
 logger = logging.getLogger(__name__)
 
@@ -307,6 +306,9 @@ async def _loadGraph(session: AsyncSession) -> _Graph:
             )
         )
     ).all()
+    # ⚠️ 业务对象类型必须查**注册表**（``business_object`` 可运行时新增，如
+    # ``QUOT`` / ``PR``）⇒ 不得用写死的枚举（安全评审 H1）。
+    businessCodes = {str(row[0]) for row in boRows}
     for code, name, headerClassId in boRows:
         nodeId = _nodeId(NODE_BUSINESS_OBJECT, str(code))
         graph.labels[nodeId] = str(name or code)
@@ -411,7 +413,7 @@ async def _loadGraph(session: AsyncSession) -> _Graph:
             source = _nodeId(NODE_METRIC, str(entityKey))
         elif entityType == "ONTOLOGY_PROPERTY":
             source = _nodeId(NODE_PROPERTY, str(entityKey))
-        elif isBusinessEntityType(str(entityType)):
+        elif str(entityType) in businessCodes:
             source = graph.businessObjectNodes.get(str(entityType), "")
             if not source:
                 continue
@@ -522,6 +524,7 @@ async def analyzeImpact(
     usedRegistered = False
     timedOut = False
     nodeCount = 0
+    trimmedNodeIds: set[str] = set()
 
     while queue:
         if time.monotonic() - started > timeoutSeconds:
@@ -558,6 +561,7 @@ async def analyzeImpact(
                     ):
                         visibility = VISIBILITY_PERMISSION_TRIMMED
                         label = ""  # 不泄漏隐藏名称
+                        trimmedNodeIds.add(targetId)
                 paths.setdefault(
                     pathId,
                     ImpactPath(
@@ -632,7 +636,11 @@ async def analyzeImpact(
         blockingReasons=tuple(dict.fromkeys(blockingReasons)),
         revisionSet=revisionSet,
         recheckToken=recheckToken,
-        visitedNodes=nodeCount,
+        # ⚠️ **不含被裁剪的节点** ⇒ 遍历计数不泄漏隐藏下游的**数量**
+        # （安全评审 L1：受限用户看不到隐藏名称**或数量**）。
+        # 按**节点**去重（同一隐藏文档可经多条路径到达），且只扣已计入
+        # nodeCount 的节点。
+        visitedNodes=max(0, nodeCount - len(trimmedNodeIds & visited)),
     )
 
 

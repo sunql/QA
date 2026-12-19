@@ -17,8 +17,13 @@
     DATABASE_URL=postgresql+asyncpg://... \\
       python -m scripts.p105_relation_report --out-dir ./p105-report
 
-⚠️ 本脚本**不**执行任何写操作（图补偿默认只预演）；要真正补边必须显式
-``--apply-replay`` ⇒ 仍走增量路径（逐条补边/撤边），**不**全量清库重建。
+⚠️ 本脚本**只读**：不改任何数据，也不写图（``graph-replay.csv`` 只是
+**对账计划**，真正补边由运维走 ``relation_reconcile.replayDocumentRelations``
+的增量路径 ⇒ **不**全量清库重建）。
+
+⚠️ **产物敏感度**：本脚本导出的 CSV/JSON 含**文档编号 / 供应商编码 / 本体键**
+（属业务元数据）⇒ 文件以 **0600** 权限写出，且**不要**提交进 git 或外发
+（安全评审 L3）。
 """
 
 from __future__ import annotations
@@ -79,7 +84,9 @@ AUTHORIZED_COLUMNS: tuple[str, ...] = (
 
 
 def _writeCsv(path: Path, columns: tuple[str, ...], rows: list[dict[str, Any]]) -> None:
+    """写 CSV（**0600**：产物含业务元数据，不应被同机其他用户读到）。"""
     with path.open("w", newline="", encoding="utf-8") as handle:
+        os.chmod(path, 0o600)
         writer = csv.DictWriter(handle, fieldnames=list(columns))
         writer.writeheader()
         for row in rows:
@@ -172,10 +179,12 @@ async def _run(args: argparse.Namespace) -> int:
                     ],
                 }
                 impactRows = list(impactPayload["output"]["paths"])
-            (outDir / "C3-contract.json").write_text(
+            contractPath = outDir / "C3-contract.json"
+            contractPath.write_text(
                 json.dumps(impactPayload, ensure_ascii=False, indent=2),
                 encoding="utf-8",
             )
+            os.chmod(contractPath, 0o600)
             _writeCsv(
                 outDir / "impact-paths.csv",
                 IMPACT_PATH_COLUMNS,

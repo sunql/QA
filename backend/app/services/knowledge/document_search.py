@@ -61,57 +61,70 @@ def _clip(text: str) -> str:
 
 def _narrowByEntityType(
     relationsByDoc: dict[str, set[tuple[str, str]]],
-    allowedTypes: frozenset[str],
+    scope: Any,
 ) -> dict[str, set[tuple[str, str]]]:
-    """按可见业务对象码收窄关联集合（**纯函数**）。
+    """按授权口径收窄关联集合（**纯函数**）。
 
-    只收窄**业务对象码域**的关联（``SUPPLIER`` 等）；知识对象域
-    （``ONTOLOGY_CLASS`` / ``ONTOLOGY_METRIC`` / ``ONTOLOGY_PROPERTY``）
-    由发布面治理，不受业务对象码域收窄 ⇒ 保留。
+    判定口径来自 ``relation_access.RelationAccessScope``（**查注册表**）⇒
+    不再依赖写死的实体类型枚举（安全评审 H1：``business_object.code`` 可
+    运行时创建 ⇒ 写死枚举会让枚举外的业务对象类型**无条件放行**）。
     """
-    from app.services.knowledge.relation_keys import isBusinessEntityType
-
     narrowed: dict[str, set[tuple[str, str]]] = {}
     for documentId, pairs in relationsByDoc.items():
         kept = {
             (entityType, entityKey)
             for entityType, entityKey in pairs
-            if not isBusinessEntityType(entityType) or entityType in allowedTypes
+            if scope.allowsEntityType(entityType)
         }
         if kept:
             narrowed[documentId] = kept
     return narrowed
 
 
-async def _resolveVisibleEntityTypes(
+async def _resolveAccessScope(
     session: AsyncSession,
     user: Any,
     explicit: Sequence[str] | None,
-) -> frozenset[str] | None:
-    """解析「可见业务对象码」集合。
+) -> Any:
+    """解析授权口径（``relation_access.RelationAccessScope``）。
 
-    - ``explicit`` 给定 ⇒ 直接采用（调用方已有 scope）；
-    - 否则按调用方身份推导（``relation_access.deriveRelationAccessScope``）；
-    - **推导失败 ⇒ fail-closed**（返回空集合且注册表视为已加载 ⇒ 业务对象
-      域的关联全部收窄掉）——「接口失败不扩大范围」。
+    - ``explicit`` 给定 ⇒ 调用方已有可见业务对象码集合 ⇒ 按它构造口径；
+    - 否则按调用方身份推导（``deriveRelationAccessScope``）；
+    - **推导失败 ⇒ fail-closed**（构造一个「什么都不可见」的口径）——
+      「接口失败不扩大范围」。
 
     Returns:
-        可见集合；``None`` ⇒ 不收窄（admin / 口径不可判定，见 L-P105-1）。
+        `RelationAccessScope`；``None`` ⇒ 不收窄（admin / 口径不可判定，
+        见 L-P105-1）。
     """
     from app.services.knowledge.relation_access import (
+        RelationAccessScope,
         deriveRelationAccessScope,
     )
 
     if explicit is not None:
-        return frozenset(str(code) for code in explicit)
+        codes = frozenset(str(code) for code in explicit)
+        return RelationAccessScope(
+            visibleEntityTypes=codes,
+            maxSecurityLevel="L3",
+            isAdmin=False,
+            registryLoaded=True,
+            registryEntityTypes=codes,
+        )
     try:
         scope = await deriveRelationAccessScope(session, user)
     except Exception:  # noqa: BLE001 —— 权限推导失败不得扩大范围
         logger.warning("文档检索：可见业务对象推导失败 ⇒ fail-closed 收窄", exc_info=True)
-        return frozenset()
+        return RelationAccessScope(
+            visibleEntityTypes=frozenset(),
+            maxSecurityLevel="L1",
+            isAdmin=False,
+            registryLoaded=True,
+            registryEntityTypes=frozenset(),
+        )
     if scope.isAdmin or not scope.registryLoaded:
         return None
-    return scope.visibleEntityTypes
+    return scope
 
 
 def filterDocumentHits(
@@ -261,9 +274,9 @@ async def searchProcurementDocuments(
                 await resolveEffectiveRelations(session, documentIds=uniqueIds)
             ).items()
         }
-        allowedTypes = await _resolveVisibleEntityTypes(session, user, visibleEntityTypes)
-        if allowedTypes is not None:
-            relationsByDoc = _narrowByEntityType(relationsByDoc, allowedTypes)
+        accessScope = await _resolveAccessScope(session, user, visibleEntityTypes)
+        if accessScope is not None:
+            relationsByDoc = _narrowByEntityType(relationsByDoc, accessScope)
 
     # AI 上下文开关（0165，**人工**）：运营关掉的文档不参与检索。
     # 为什么是人工：自动判乱码实测反复误判（中文文档里的编码会让"大写词比例"

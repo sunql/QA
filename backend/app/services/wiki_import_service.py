@@ -546,13 +546,15 @@ class WikiImportService:
         if pageIds and task.status in ("SUCCEEDED", "PARTIAL"):
             from app.config import getSettings
 
+            # ⚠️ 只在开关打开时同步**一次**（2026-12-19 C02.02 实证修复）：
+            # 此前分支内调用之后又无条件重复调用一次 ⇒ 开关打开时双倍向量写
+            # （Milvus flush 配额 0.1qps 下是真实压力），关闭时开关失效仍写。
+            # 契约用例：test_v14_c02_wiki_import_lifecycle::
+            # test_vector_sync_runs_exactly_once_when_enabled。
             if getSettings().wikiVectorSyncEnabled:
                 from app.services.wiki_vector_service import WikiVectorService
 
                 await WikiVectorService().syncPagesBestEffort(session, pageIds)
-            from app.services.wiki_vector_service import WikiVectorService
-
-            await WikiVectorService().syncPagesBestEffort(session, pageIds)
 
         logger.info(
             "导入任务 %s 完成: status=%s 新建=%d 跳过=%d 失败=%d 分类成功=%d 成本=%s",

@@ -11,3 +11,8 @@
   - 关联单测：`test_milvus_client.py`、`test_milvus_db_isolation.py`、`test_wiki_vector_service.py` 全部通过。
   - `ruff check`：全部通过（exit 0）。
   - 覆盖率：`milvus_wiki_batch.py` 98%，`wiki_vector_service.py` 80%，改动模块合计 81%（≥80% 门槛）。
+
+## 2026-12-19 rebase 与 C02/B01 兼容复验
+
+- rebase 到 `origin/main` `12077da8`（零冲突；C02 实际改 `wiki_import_service.py`，未改 `wiki_page_service.py`/`milvus_*`）。
+- rebase 后本地回归：`ruff` 通过；103 passed / 7 skipped（skipped 为 B01 真实 embedding 外部待验），覆盖 C02 新增的两个测试与 B01 publish recovery。

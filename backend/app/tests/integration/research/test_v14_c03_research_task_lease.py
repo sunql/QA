@@ -500,8 +500,8 @@ async def test_heartbeat_renews_lease_while_task_runs(
 
     after = (await _taskRow(dbSession, task.id))["lease_until"]
     assert after > before, f"心跳必须推后租约: {before} -> {after}"
-    assert state.renewCount >= 1, f"心跳必须至少续租一次: {state.renewCount}"
-    assert state.isLeaseLost is False
+    assert state.state.renewCount >= 1, f"心跳必须至少续租一次: {state.state.renewCount}"
+    assert state.state.isLeaseLost is False
 
 
 # ---------------------------------------------------------------------------
@@ -551,6 +551,51 @@ async def test_reaping_older_execution_does_not_release_newer_execution(
 # ---------------------------------------------------------------------------
 # C03.04：pending 中断的独立处置 + 未批准不自动重派
 # ---------------------------------------------------------------------------
+
+
+async def test_two_orphaned_turns_of_same_session_both_release_execution_right(
+    client: AsyncClient,
+    dbSession: AsyncSession,
+    authHeaders: dict[str, str],
+) -> None:
+    """**同会话两条过期台账** ⇒ 两条都要试释放（否则后一条的执行权永远不释放 ⇒ 永久 409）。
+
+    场景（review MEDIUM-1）：第 1 轮崩了留下过期台账 T1；会话推进到第 2 轮（持有 run2）
+    后第 2 轮也崩了，留下过期台账 T2。一轮回收**同时**拿到两行：
+
+    - ``failSessionIfActiveForTurn(sid, turn1)`` ⇒ 不匹配（执行权指向 turn2）⇒ False；
+    - 若实现按 sessionId **去重后跳过** ⇒ turn2 那行**永远不被试** ⇒
+      会话停在 running + 持执行权 ⇒ 用户此后每次提交都 409（永久死路）。
+
+    ⇒ 正确实现：去重只作用于**返回值**，释放动作必须逐行尝试。
+    """
+    sid = await _createSession(client, authHeaders)
+    turn1, _run1 = await _newTurnAndRun(dbSession, sid)
+    t0 = datetime.now(UTC)
+    task1 = await _leaseTask(
+        dbSession, sid, turn1, workerId=_INSTANCE_A, leaseSeconds=60, claimedAt=t0
+    )
+    # 会话推进到第 2 轮（持有 run2）
+    turn2, run2 = await _newTurnAndRun(dbSession, sid)
+    await _holdSession(dbSession, sid, run2, status="running")
+    # 第 2 轮也崩了 ⇒ 又一条过期台账
+    task2 = await _leaseTask(
+        dbSession, sid, turn2, workerId=_INSTANCE_B, leaseSeconds=60, claimedAt=t0
+    )
+
+    reaped = await reapOrphanedTasks(
+        dbSession,
+        sessionService=ResearchSessionService(),
+        now=t0 + timedelta(seconds=61),
+    )
+    await dbSession.commit()
+
+    assert (await _taskRow(dbSession, task1.id))["status"] == "orphaned"
+    assert (await _taskRow(dbSession, task2.id))["status"] == "orphaned"
+    assert uuid.UUID(sid) in reaped, f"释放了执行权的会话应出现在回收列表: {reaped}"
+    status, run = await _sessionState(dbSession, sid)
+    assert status == "failed", f"第 2 轮的执行权必须被释放（否则永久 409）: {status}"
+    assert run is None, f"active_run_id 必须清空: {run}"
 
 
 async def test_pending_interruption_has_own_disposition_record(

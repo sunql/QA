@@ -959,13 +959,23 @@ async def _runTurnInBackground(
                     emit=partial(_persistAndPublish, sessionId),
                     idempotencyKey=idempotencyKey,
                 )
-                if leaseState.isLeaseLost:
+                if leaseState.state.isLeaseLost:
                     logger.error(
                         "研究 turn 执行期间租约已失，拒绝收尾: task=%s session=%s",
                         taskId,
                         sessionId,
                     )
                     await session.rollback()
+                    # ⚠️ 必须发**终态**错误事件：否则客户端的 SSE 流既收不到 done、也收不到
+                    # error ⇒ 流一直挂着（用户看到「转圈卡住」）。复用既有终态码 turn_failed
+                    # （新增错误码须同批扩前端 union/i18n/store ⇒ 本包不做）。
+                    await _persistAndPublish(
+                        sessionId,
+                        EVENT_ERROR,
+                        errorPayload(
+                            ERROR_TURN_FAILED, "研究任务租约已失（已被回收或易主），本轮结果未采纳", phase=None
+                        ),
+                    )
                     return
             finished = await finishTask(
                 session, taskId=uuid.UUID(taskId), status=TASK_STATUS_DONE, workerId=_WORKER_ID
@@ -1036,13 +1046,20 @@ async def _resumeTurnInBackground(
                     model_id=modelId,
                     emit=partial(_persistAndPublish, sessionId),
                 )
-                if leaseState.isLeaseLost:
+                if leaseState.state.isLeaseLost:
                     logger.error(
                         "研究 resume 执行期间租约已失，拒绝收尾: task=%s checkpoint=%s",
                         taskId,
                         checkpointId,
                     )
                     await session.rollback()
+                    await _persistAndPublish(
+                        sessionId,
+                        EVENT_ERROR,
+                        errorPayload(
+                            ERROR_TURN_FAILED, "研究任务租约已失（已被回收或易主），本轮结果未采纳", phase=None
+                        ),
+                    )
                     return
             finished = await finishTask(
                 session, taskId=uuid.UUID(taskId), status=TASK_STATUS_DONE, workerId=_WORKER_ID
@@ -1125,12 +1142,15 @@ async def _markTerminalFailure(
     台账（Task 10+11）：`taskId` 传入时，`finishTask(failed)` 与 `markFailed` 挂进**同一次**
     提交（`markFailed` 只 UPDATE 会话、不 commit）—— 会话落 failed 与台账落 failed 同生共死，
     不留「会话已终态、台账仍 leased ⇒ 被下轮 reaper 误当孤儿」的窗口。
+
+    ⚠️ **写入顺序 = 台账 → 会话**（V1.4 · C03）：回收器是「任务行 → 会话行」，
+    本函数若反过来（会话 → 任务）就构成 AB-BA 锁序反转 ⇒ PostgreSQL 死锁检测会
+    随机abort 一边。同一事务内两个写入的**最终状态**与顺序无关，故按锁序对齐即可。
     """
     await _persistAndPublish(
         sessionId, EVENT_ERROR, errorPayload(ERROR_TURN_FAILED, message, phase=None)
     )
     try:
-        await service.markFailed(session, uuid.UUID(sessionId))
         if taskId is not None:
             await finishTask(
                 session,
@@ -1139,6 +1159,7 @@ async def _markTerminalFailure(
                 error=message,
                 workerId=_WORKER_ID,
             )
+        await service.markFailed(session, uuid.UUID(sessionId))
         await session.commit()
     except Exception:  # noqa: BLE001 —— rollback 后写库失败只留痕，不掩盖原始异常
         logger.exception("终态错误落 failed 失败: session=%s", sessionId)

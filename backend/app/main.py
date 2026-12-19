@@ -381,26 +381,6 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     except Exception:
         logger.exception("启动处置 pending 中断研究任务失败（不阻塞启动）")
 
-    # V1.4 · C03：周期回收守护（多副本安全的运行期回收）。
-    # 启动期回收只处理「本进程启动那一刻已过期」的租约；崩溃实例的任务要等租约到期
-    # ⇒ 必须有**周期**回收，否则崩溃后用户要等到下次重启才解锁。
-    # 守护只回收**租约已过期**的行 ⇒ 别的副本正在跑的任务不受影响。
-    researchReaperTask: asyncio.Task | None = None
-    try:
-        from app.infrastructure.database import getSessionFactory as _getSessionFactory
-        from app.services.research_session_service import ResearchSessionService
-        from app.services.research_task_lease import researchTaskReaperLoop
-
-        researchReaperTask = asyncio.create_task(
-            researchTaskReaperLoop(
-                sessionFactory=_getSessionFactory(),
-                sessionServiceFactory=ResearchSessionService,
-            )
-        )
-    except Exception:
-        researchReaperTask = None
-        logger.exception("研究任务周期回收守护启动失败（不阻塞启动；崩溃回收退化为启动期回收）")
-
     # 启动期 seed：把 AGENT_DEFAULT_BINDINGS 常量中的 binding 写入 agent_definition.tool_name。
     # 幂等（仅处理 tool_name IS NULL 的行）；失败 fail-fast，由 lifespan 抛 RuntimeError。
     # 置于连接预检 + schema drift 校验之后，享受既有 fail-fast 防线。
@@ -548,6 +528,31 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         logger.exception(
             "权限版本监听启动失败：降级为每次权威读取（不影响正确性，延迟略增）"
         )
+
+    # V1.4 · C03：周期回收守护（多副本安全的运行期回收）。
+    # 启动期回收只处理「本进程启动那一刻已过期」的租约；崩溃实例的任务要等租约到期
+    # ⇒ 必须有**周期**回收，否则崩溃后用户要等到下次重启才解锁。
+    # 守护只回收**租约已过期**的行 ⇒ 别的副本正在跑的任务不受影响。
+    #
+    # ⚠️ **刻意放在启动流程的最后**（所有 fail-fast seed 之后、`yield` 之前）：
+    # 若启动中途抛错，lifespan 不会走到 `yield` ⇒ 关停分支也就不会执行 ⇒ 提前创建的
+    # 后台任务会泄漏（"Task was destroyed but it is pending"）。
+    researchReaperTask: asyncio.Task | None = None
+    try:
+        from app.infrastructure.database import getSessionFactory as _getSessionFactory
+        from app.services.research_session_service import ResearchSessionService
+        from app.services.research_task_lease import researchTaskReaperLoop
+
+        researchReaperTask = asyncio.create_task(
+            researchTaskReaperLoop(
+                sessionFactory=_getSessionFactory(),
+                sessionServiceFactory=ResearchSessionService,
+            )
+        )
+    except Exception:
+        researchReaperTask = None
+        logger.exception("研究任务周期回收守护启动失败（不阻塞启动；崩溃回收退化为启动期回收）")
+
     yield
     logger.info("关闭中，释放外部连接...")
     # V1.4 · C03：停周期回收守护（不取消 ⇒ 关停时守护会在无连接状态下空转报错）。

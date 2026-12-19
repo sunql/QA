@@ -45,6 +45,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import os
 import socket
@@ -103,6 +104,10 @@ DEFAULT_LEASE_SECONDS = 300
 LEASE_RENEW_DIVISOR = 3
 """续租周期 = 租约 / 3（容忍连续 2 次续租失败）。"""
 
+MIN_LEASE_SECONDS = 3
+"""**租约下限**：续租周期必须**严格小于**租约（否则第一次续租恰好落在到期点 ⇒
+``lease_until > now`` 不成立 ⇒ 续租被拒 ⇒ 任务被误判失主）。租约 < 3s 一律抬到 3s。"""
+
 DEFAULT_REAP_INTERVAL_SECONDS = 60
 """周期回收间隔（秒）；env ``RESEARCH_TASK_REAP_INTERVAL_SECONDS`` 可覆盖。"""
 
@@ -125,14 +130,28 @@ INTERRUPTED_ERROR = "进程中断：任务入队后未被认领（pending 中断
 _WORKER_BOOT_NONCE = uuid.uuid4().hex[:8]
 """进程启动随机后缀：pid 会被复用 ⇒ ``host:pid`` 不能唯一标识「这一任进程」。"""
 
+_WORKER_ID_MAX_LEN = 64
+"""``research_task.worker_id`` 列宽（``String(64)``，见迁移 0121）⇒ 持有者标识不得超长。"""
+
+_WORKER_HOST_MAX_LEN = 40
+"""主机名截断上限：``40 + 1 + pid(≤10) + 1 + nonce(8) = 60 ≤ 64`` ⇒ 永不溢出。"""
+
 
 def currentWorkerId() -> str:
     """**持有者身份**：``{host}:{pid}:{bootNonce}``。
 
     进程内恒定（同一任进程的所有认领共用）；跨进程唯一（pid + 启动后缀）。
     它同时是**失主拒写**的判据（``finishTask`` / ``renewTaskLease`` 的条件 UPDATE）。
+
+    ⚠️ **长度必须 ≤ 列宽 64**：主机名过长（k8s 的 pod 名可达 63 字符）会撑爆
+    ``research_task.worker_id`` ⇒ 认领直接抛 ``DataError`` ⇒ 每一轮研究都 500。
+    ⇒ 主机名截断到 40；仍超长（理论上不可达）则退化为 sha256 摘要。
     """
-    return f"{socket.gethostname()}:{os.getpid()}:{_WORKER_BOOT_NONCE}"
+    host = socket.gethostname()[:_WORKER_HOST_MAX_LEN]
+    workerId = f"{host}:{os.getpid()}:{_WORKER_BOOT_NONCE}"
+    if len(workerId) <= _WORKER_ID_MAX_LEN:
+        return workerId
+    return hashlib.sha256(workerId.encode("utf-8")).hexdigest()[:_WORKER_ID_MAX_LEN]
 
 
 def _now() -> datetime:
@@ -156,11 +175,17 @@ def _resolvePositiveInt(raw: str | None, default: int, envName: str) -> int:
 
 
 def resolveLeaseSeconds(override: int | None = None) -> int:
-    """解析租约秒数：显式传入 > env > 默认。env 非法只告警并回落默认（不抛，认领不应因此失败）。"""
+    """解析租约秒数：显式传入 > env > 默认；**下限** ``MIN_LEASE_SECONDS``。
+
+    env 非法只告警并回落默认（不抛，认领不应因此失败）。
+    """
     if override is not None:
-        return override
-    return _resolvePositiveInt(
-        os.environ.get(_LEASE_SECONDS_ENV), DEFAULT_LEASE_SECONDS, _LEASE_SECONDS_ENV
+        return max(MIN_LEASE_SECONDS, override)
+    return max(
+        MIN_LEASE_SECONDS,
+        _resolvePositiveInt(
+            os.environ.get(_LEASE_SECONDS_ENV), DEFAULT_LEASE_SECONDS, _LEASE_SECONDS_ENV
+        ),
     )
 
 
@@ -375,18 +400,26 @@ async def reapOrphanedTasks(
     rows = list(result.all())
     sessionIds: list[uuid.UUID] = []
     for sessionId, turnId in rows:
-        if sessionId in sessionIds:
-            continue
-        sessionIds.append(sessionId)
+        if sessionId not in sessionIds:
+            sessionIds.append(sessionId)
         if turnId is None:
             # 无法判定执行归属 ⇒ 只修正台账，不动会话（宁可留锁也不误杀别的轮次）
             logger.info("孤儿任务无 turn_id，仅修正台账: session=%s", sessionId)
             continue
         # **条件**失败（只用非终态会话 + 同一执行）：无条件 failSession 会把已 done 的
         # 会话翻成 failed 丢报告；不加执行号条件会误杀同会话的**其它**轮次。
+        #
+        # ⚠️ **每个 (sessionId, turnId) 都要试**（去重只作用于返回值）：同一会话可能有
+        # **多条**过期台账（第 1 轮崩了、第 2 轮也崩了）⇒ 若按 sessionId 去重后跳过，
+        # 第 1 条不匹配时（active_run_id 已指向第 2 轮）会把第 2 条**一起跳过** ⇒
+        # 那一轮的执行权永远不被释放 ⇒ 会话被永久 409 锁死。
         freed = await sessionService.failSessionIfActiveForTurn(session, sessionId, turnId)
         if not freed:
-            logger.info("孤儿任务的会话已终态或执行号已变更，仅修正台账: session=%s", sessionId)
+            logger.info(
+                "孤儿任务的会话已终态或执行号已变更，仅修正台账: session=%s turn=%s",
+                sessionId,
+                turnId,
+            )
     if rows:
         logger.warning(
             "回收租约过期研究任务：%d 条台账、%d 个会话（now=%s）",

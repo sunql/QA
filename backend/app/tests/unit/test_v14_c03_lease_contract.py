@@ -18,6 +18,7 @@ from __future__ import annotations
 import ast
 import io
 import os
+import socket
 import tokenize
 from pathlib import Path
 
@@ -30,6 +31,7 @@ from app.services.research_task_service import (
     DEFAULT_LEASE_SECONDS,
     DEFAULT_PENDING_GRACE_SECONDS,
     DEFAULT_REAP_INTERVAL_SECONDS,
+    MIN_LEASE_SECONDS,
     currentWorkerId,
     resolveLeaseSeconds,
     resolvePendingGraceSeconds,
@@ -125,6 +127,32 @@ def test_worker_id_carries_process_incarnation_nonce() -> None:
     assert len(parts[2]) >= 8, f"随机后缀至少 8 位: {workerId}"
     assert currentWorkerId() == workerId, "同一进程内持有者标识必须恒定"
     assert os.getpid() > 0
+
+
+def test_worker_id_never_exceeds_column_width(monkeypatch) -> None:
+    """**持有者标识不得超长**：``research_task.worker_id`` 是 ``String(64)``。
+
+    主机名过长（k8s pod 名可达 63 字符）会撑爆列 ⇒ 认领直接抛 ``DataError``
+    ⇒ 每一轮研究都 500（本条是 review MEDIUM-4 的回归钉子）。
+    """
+    longHost = "p" * 63
+    monkeypatch.setattr(socket, "gethostname", lambda: longHost)
+    workerId = currentWorkerId()
+    assert len(workerId) <= 64, f"持有者标识必须 ≤ 64（列宽）: {len(workerId)}"
+
+
+def test_lease_has_minimum_and_renew_interval_is_strictly_smaller() -> None:
+    """**租约下限 + 续租周期严格小于租约**（review LOW-4）。
+
+    续租判据是 ``lease_until > now`` ⇒ 若续租周期 == 租约，第一次续租恰好落在到期点
+    ⇒ 续租被拒 ⇒ 任务被误判失主。
+    """
+    assert resolveLeaseSeconds(1) >= MIN_LEASE_SECONDS
+    lease = resolveLeaseSeconds(1)
+    assert resolveRenewIntervalSeconds(lease) < lease, "续租周期必须严格小于租约"
+    for candidate in (3, 10, 300, 1800):
+        lease = resolveLeaseSeconds(candidate)
+        assert resolveRenewIntervalSeconds(lease) < lease, candidate
 
 
 # ---------------------------------------------------------------------------

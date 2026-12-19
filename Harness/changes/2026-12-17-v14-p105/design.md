@@ -73,6 +73,25 @@
 `createRelation` **不校验文档是否存在** ⇒ 为**已不存在的文档**写出生效关联。
 ⇒ **本包最小修法**：`deleteDocument` 在同一事务内连带清候选。
 
+### 1.6 安全评审复审后追加的最小修改（2026-12-19）
+
+| 编号 | 口径 / 结论 | 落地文件 |
+|---|---|---|
+| **H1** | 「是不是业务对象」必须查 `business_object` 注册表（可运行时创建 `QUOT`/`PR` 等），不得写死 `BUSINESS_ENTITY_TYPES`；未注册类型 fail-closed | `relation_access` / `document_search` / `relation_inventory` / `relation_impact` |
+| **H2 / M5** | 写面与读面同一口径：`GET/PUT/DELETE /documents/relations/{id}`、`POST /documents/relations` 均校验目标文档可见（不可见 ⇒ 404，不确认存在性）；目标下拉拒绝不可见类型（422） | `api/v1/documents.py`、`document_service.py`、`relation_access.py` |
+| **M1** | 未知密级 ⇒ 不可见（fail-closed，与 `clause_evidence._accessByDocument` 同口径） | `relation_access.isLevelVisible` |
+| **M2** | 授权列表/计数过滤下推 SQL（JOIN catalog + 密级/开关 + 类型白名单）；计数独立 `count()`（不被 1000 上限截断）；`resolveEffectiveRelations` 按 `documentIds` 收窄 | `relation_access.py` |
+| **M3** | `PendingCandidateConflict` 独立异常类型，复核路径显式上抛（409，事务回滚）⇒ 不出现「候选 ACCEPTED 却无生效关联」 | `relation_access.py`、`document_relation_extraction_service.py` |
+| **M4** | 同步 Neo4j 调用放线程池（`asyncio.to_thread`），补偿不阻塞事件循环 | `relation_reconcile.py` |
+| **L1** | C3 `visitedNodes` 按**节点集合**去重扣减被裁剪节点（只扣已计入 nodeCount 的节点） | `relation_impact.py` |
+| **L2** | 409 文案不带内部 `candidateId`（只进服务端日志） | `relation_access.py` |
+| **L3** | 关系报告导出 CSV / `C3-contract.json` 以 `0600` 权限写出 | `scripts/p105_relation_report.py` |
+| **L-P105-1** | 注册表为空时口径不可判定 ⇒ 保持「不收窄」并登记（不新增开关） | `relation_access.py` |
+
+⚠️ M3 的触发态（同三元组两条 PENDING 候选）在正常 schema 下被部分唯一索引
+`uq_doc_rel_candidate_pending (document_id, entity_type, entity_key) WHERE status='PENDING'`
+拦住 ⇒ 属防御性修复（并发/遗留态）；回归用 `monkeypatch` 注入该态验证异常不被吞。
+
 ## 2. 模块与职责
 
 | 模块 | 职责 | 对应任务项 |

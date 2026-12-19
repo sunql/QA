@@ -50,7 +50,6 @@ from app.domain.models import (
 
 from .relation_keys import (
     isBusinessEntityType,
-    relationTriple,
 )
 
 logger = logging.getLogger(__name__)

@@ -25,7 +25,7 @@ C12          关掉新读路径 ⇒ 旧模式仍按当前权限过滤
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime
+from datetime import date
 from typing import Any
 
 import pytest
@@ -33,22 +33,19 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.document_pipeline_models import DocumentEntityRelationCandidate
-from app.domain.enums import DocumentStatus
+from app.domain.enums import DocumentStatus, MatchRule, SourceSystem
 from app.domain.models import (
     DocumentCatalog,
     DocumentEntityRelation,
     EntityMapping,
 )
-from app.domain.enums import MatchRule, SourceSystem
 from app.services.knowledge.relation_access import (
-    RelationAccessScope,
     countAuthorizedRelations,
     deriveRelationAccessScope,
     listAuthorizedRelations,
     resolveEffectiveRelations,
 )
 from app.services.knowledge.relation_inventory import (
-    ANOMALY_CANDIDATE_ORPHAN_DOCUMENT,
     ANOMALY_ORPHAN_DOCUMENT,
     SOURCE_REVIEWED,
     SOURCE_UNATTRIBUTED,

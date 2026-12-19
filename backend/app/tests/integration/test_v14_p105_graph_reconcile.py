@@ -21,6 +21,7 @@ import pytest
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domain.enums import MatchRule, SourceSystem
 from app.domain.models import (
     BusinessObject,
     DataDomain,
@@ -28,13 +29,11 @@ from app.domain.models import (
     DocumentEntityRelation,
     EntityMapping,
 )
-from app.domain.enums import MatchRule, SourceSystem
 from app.infrastructure import neo4j_client as neo4j
 from app.services.knowledge.relation_access import resolveEffectiveRelations
 from app.services.knowledge.relation_reconcile import (
     STATE_MATCHED,
     STATE_MISSING_IN_GRAPH,
-    STATE_ORPHAN_IN_GRAPH,
     buildProjectionPlan,
     replayDocumentRelations,
 )

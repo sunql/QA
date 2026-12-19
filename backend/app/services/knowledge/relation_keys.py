@@ -200,9 +200,7 @@ def isRenameStable(entityType: str, entityKey: str, displayName: str | None) -> 
         # 知识对象域：键**就是**本体主键语义的名字 ⇒ 改名即改键。
         return False
     name = (displayName or "").strip()
-    if name and name in key:
-        return False
-    return True
+    return not (name and name in key)
 
 
 __all__ = [

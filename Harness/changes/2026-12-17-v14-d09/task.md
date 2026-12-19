@@ -34,6 +34,21 @@
   （`backend/app/api/v1/auth.py` 的 `router = APIRouter(tags=["auth"])`），
   main.py 里分别以 `auth.router`（第 606 行 import 块内）与 `authRouter.router`
   （第 980 行再次 `from app.api.v1 import auth as authRouter`）注册。
+- **全量扫描结论**（`route_inventory` 全表枚举，非只看 auth）：
+  修复后**整个应用 471 条 API 路由、0 组重复** ⇒ 除 auth 外**没有第二处**重复注册。
+- **只登记不改的一条**：`backend/app/api/v1/router.py` 定义了一个聚合 router
+  （`router = APIRouter()`，内含 `modelConfigRouter` / `sessionRouter` /
+  `ontologyRouter` / `documentsRouter` / `messagesRouter` 的 `include_router`），
+  但**全仓无任何地方 import 或挂载它**（只在 `main.py` 与 `_testapp.py` 的
+  **注释**里被提到，作为「FastAPI 0.141 prefix 双重叠加」的历史说明）
+  ⇒ 它是**死代码**，挂上去反而会**制造重复注册**。
+  本包**不动它**（删除死代码超出本包范围，且可能与「装配方式演进」的历史决策
+  相关）⇒ **只登记**：若将来有人 `include_router(app.api.v1.router.router)`，
+  会在 5 个前缀上产生重复条目（且它们的依赖与 main.py 的逐条挂载**不一致**
+  ——`router.py` 里的子路由**不带** `mustChangePasswordGuard`/`rateLimitDep`
+  ⇒ 直接挂载会**丢限流与鉴权**）。
+  ⇒ 守卫已覆盖：该情形下 `route_inventory --check-duplicates` 与
+  `test_v14_d09_route_dedup.py::test_路由表无重复注册` 都会立刻变红。
 
 ### D09.02 保留携带限流的唯一注册 — DONE
 - **决定**：删除**不带依赖**的第二次注册（第 979–984 行），保留**带

@@ -23,12 +23,12 @@ P3a 的口径（D19）：**调用方声明了作用域，而收窄能力不可�
    **不静默空集**（静默空集会被误判成「模型没召回到」）。
 4. **没命中 ⇒ `EMPTY`**（与降级分开）。
 
-⚠️ 计量缺口（L-P4-9）
---------------------
-查询向量由 embedding 服务生成，本批**没有会话级 Token 计量行**可写
-（`TokenUsageService.recordUsage` 需要 sessionId / modelConfigId / cost，
-而 Facade 是无会话的编排入口）⇒ 本路**记录 token 用量日志**，落库计量留待后续
-（不在本批伪造计量数据）。
+⚠️ 计量（V1.4 D04.02 收口）
+--------------------------
+查询向量由 embedding 服务生成；本路经 ``EmbeddingService.embedWithUsage(...,
+purpose="knowledge_rag_query")`` 自动写会话账本（无会话 ⇒ 确定性合成键
+``embedding:knowledge_rag_query``；cost=0 且 ``cost_source=unknown`` ——
+embedding_provider 无单价字段，**不是**免费）。同时保留 token 日志。
 """
 
 from __future__ import annotations
@@ -85,10 +85,12 @@ _EVIDENCE_KIND_BY_TYPE = {
 
 
 async def _defaultEmbeddingGenerator(text: str) -> list[float]:
-    """默认查询向量生成（顺带记 token 用量日志；落库计量见 L-P4-9）。"""
+    """默认查询向量生成（自动落会话账本 + 记 token 用量日志）。"""
     from app.services.embedding_service import EmbeddingService
 
-    vectors, promptTokens, modelName = await EmbeddingService().embedWithUsage([text])
+    vectors, promptTokens, modelName = await EmbeddingService().embedWithUsage(
+        [text], purpose="knowledge_rag_query"
+    )
     logger.info(
         "知识检索：查询向量生成完成（model=%s promptTokens=%s）", modelName, promptTokens
     )

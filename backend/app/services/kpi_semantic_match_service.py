@@ -400,7 +400,9 @@ class KpiSemanticMatchService:
         metric 命中按 ``KpiCatalog.metric_id`` 反查绑定 KPI；与 kpi 直检候选按
         ``code`` 去重，保留 **min distance**。
         """
-        queryVector = await EmbeddingService().generateEmbedding(question)
+        queryVector = await EmbeddingService().generateEmbedding(
+            question, purpose="kpi_semantic_match"
+        )
         kpiHits = await asyncio.to_thread(
             searchEmbeddingsByTypeRouted, queryVector, KPI_VECTOR_TOP_K, "kpi"
         )

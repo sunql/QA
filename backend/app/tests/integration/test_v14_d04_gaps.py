@@ -509,3 +509,101 @@ class TestImportEnhanceMetering:
         assert usage.promptTokens == 12
         assert usage.completionTokens == 3
         assert usage.totalTokens == 15
+
+
+# ---------------------------------------------------------------------------
+# embedding metering (V1.4 D04.02 · V7)
+# ---------------------------------------------------------------------------
+
+
+class _UsageEmbedClient:
+    """带 token 用量的 embedding 客户端替身（类级方法让门面探测为真）。"""
+
+    modelName = "bge-m3-mlx-8bit"
+
+    def __init__(self, promptTokens: int = 42) -> None:
+        self._promptTokens = promptTokens
+        self.calls: list[list[str]] = []
+
+    async def embedWithUsage(self, texts: list[str]):
+        self.calls.append(list(texts))
+        return [[0.1, 0.2] for _ in texts], self._promptTokens
+
+    async def embed(self, texts: list[str]):
+        vectors, _ = await self.embedWithUsage(texts)
+        return vectors
+
+
+async def _usageRows(dbSession, sessionId: str) -> list[SessionTokenUsage]:
+    return list(
+        (
+            await dbSession.execute(
+                select(SessionTokenUsage).where(
+                    SessionTokenUsage.session_id == sessionId
+                )
+            )
+        ).scalars().all()
+    )
+
+
+class TestEmbeddingMetering:
+    async def test_generate_embedding_records_session_ledger_row(self, dbSession) -> None:
+        from app.services.embedding_service import EmbeddingService
+
+        client = _UsageEmbedClient(promptTokens=42)
+        svc = EmbeddingService(client=client)
+        vec = await svc.generateEmbedding("文档片段", purpose="document_vectorize")
+        assert vec == [0.1, 0.2]
+
+        rows = await _usageRows(dbSession, "embedding:document_vectorize")
+        assert len(rows) == 1
+        row = rows[0]
+        assert row.purpose == "document_vectorize"
+        assert row.prompt_tokens == 42
+        assert row.completion_tokens == 0
+        assert row.model_name == "bge-m3-mlx-8bit"
+        assert row.cost == Decimal("0")
+        # 无单价字段 ⇒ 成本未知（不是 measured / 免费）
+        assert row.cost_source == "unknown"
+
+    async def test_store_and_search_query_embedding_metered(self, dbSession, monkeypatch) -> None:
+        from app.services import embedding_service as embedding_module
+        from app.services.embedding_service import EmbeddingService
+
+        monkeypatch.setattr(
+            embedding_module.milvus, "insertQueryEmbedding", lambda **kwargs: None
+        )
+        monkeypatch.setattr(
+            embedding_module.milvus, "searchQueryEmbedding", lambda *args, **kwargs: []
+        )
+        svc = EmbeddingService(client=_UsageEmbedClient(promptTokens=17))
+
+        await svc.storeQueryEmbedding(
+            sessionId="sess-embed-store", question="q", sql="SELECT 1"
+        )
+        storeRows = await _usageRows(dbSession, "sess-embed-store")
+        assert len(storeRows) == 1
+        assert storeRows[0].purpose == "query_embedding_store"
+        assert storeRows[0].prompt_tokens == 17
+
+        hits = await svc.searchSimilarQueries("q")
+        assert hits == []
+        searchRows = await _usageRows(dbSession, "embedding:query_embedding_search")
+        assert len(searchRows) == 1
+        assert searchRows[0].purpose == "query_embedding_search"
+        assert searchRows[0].prompt_tokens == 17
+
+    async def test_embed_without_purpose_does_not_double_count(self, dbSession) -> None:
+        """wiki 等自行落独立账本的调用方不带 purpose ⇒ 门面不写会话账本。"""
+        from app.services.embedding_service import EmbeddingService
+
+        svc = EmbeddingService(client=_UsageEmbedClient(promptTokens=99))
+        vectors, tokens, model = await svc.embedWithUsage(["wiki 文本"])
+        assert vectors == [[0.1, 0.2]]
+        assert tokens == 99
+        assert model == "bge-m3-mlx-8bit"
+
+        allRows = list(
+            (await dbSession.execute(select(SessionTokenUsage))).scalars().all()
+        )
+        assert allRows == [], "不带 purpose 的 embedWithUsage 不得写会话账本（防双计）"

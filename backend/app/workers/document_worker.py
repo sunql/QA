@@ -618,8 +618,12 @@ async def _executePipeline(
     if not chunks:
         raise ValueError(f"分块结果为空：{filename}")
     embeddingService = _getEmbeddingService()
+    indexSessionId = f"document-index:{snapshot['version_id'] or catalogId}"
     embeddings = [
-        await embeddingService.generateEmbedding(chunk.text) for chunk in chunks
+        await embeddingService.generateEmbedding(
+            chunk.text, purpose="document_index", sessionId=indexSessionId
+        )
+        for chunk in chunks
     ]
     if len(embeddings) != len(chunks):
         raise ValueError(

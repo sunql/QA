@@ -476,7 +476,9 @@ class KnowledgeCompilerService:
                 role=_ROLE_VECTOR, status=_STATUS_SUCCESS, detail="class 向量已同步"
             )
         embeddingText = _TYPE_TO_EMBEDDING_TEXT[objectType](entity)
-        vec = await EmbeddingService().generateEmbedding(embeddingText)
+        vec = await EmbeddingService().generateEmbedding(
+            embeddingText, purpose="knowledge_compile"
+        )
         if objectType == "property":
             # Milvus 是同步 SDK ⇒ 走 async 入口（移出事件循环 + 集合级串行化）
             await self._ontology.syncEmbeddingAsync(

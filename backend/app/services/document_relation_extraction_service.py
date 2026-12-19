@@ -60,6 +60,7 @@ from app.services.document_relation_extraction_prompt import (
     extractionMessages,
     parseExtractionReply,
 )
+from app.services.knowledge.relation_access import PendingCandidateConflict
 from app.services.llm_json_fence import stripJsonFence
 from app.services.token_usage_service import (
     COST_SOURCE_MEASURED,
@@ -778,6 +779,10 @@ async def reviewRelationCandidate(
                         relation_type=candidate.relation_type,
                     ),
                 )
+            except PendingCandidateConflict:
+                # ⚠️ 同三元组**还有别的未决候选** ⇒ 不能标成 ACCEPTED
+                # （否则候选 ACCEPTED 却没有生效关联）。向上抛 409。
+                raise
             except ConflictError:
                 # 并发下另一复核/抽取已转正 ⇒ 幂等接受（CAS 已在上面成功）。
                 logger.info(

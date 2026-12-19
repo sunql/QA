@@ -23,6 +23,34 @@ from app.domain.schemas import (
 
 logger = logging.getLogger(__name__)
 
+PURPOSE_FEATURE_RULE_PARSE = "feature_rule_parse"
+
+
+def _clientModelName(llm_client: Any) -> str | None:
+    for attr in ("_modelName", "modelName", "model_name"):
+        value = getattr(llm_client, attr, None)
+        if isinstance(value, str) and value:
+            return value
+    return None
+
+
+async def _recordFeatureRuleUsage(
+    session: AsyncSession,
+    payload: FeatureRuleParseDescriptionRequest,
+    llm_client: Any,
+    response: Any,
+) -> None:
+    """V1.4 D04.02 / V7：特征规则解析 LLM 调用补统一计量（会话账本）。"""
+    from app.services.utility_usage import recordUtilityUsage
+
+    await recordUtilityUsage(
+        session,
+        sessionId=f"feature-rule-parse:{payload.data_object}:{payload.data_layer}",
+        purpose=PURPOSE_FEATURE_RULE_PARSE,
+        response=response,
+        modelName=_clientModelName(llm_client),
+    )
+
 
 async def _loadCandidateFeatures(
     session: AsyncSession, data_object: str, data_layer: str
@@ -79,6 +107,11 @@ async def parseFeatureRuleDescription(
         raise LLMUnavailableError("AI 辅助不可用，请手动填写 thresholds") from e
 
     content = getattr(response, "content", "") or ""
+    # 钱先记账：LLM 已返回 ⇒ 计量先落（即便后续 JSON 解析失败也不漏计）。
+    try:
+        await _recordFeatureRuleUsage(session, payload, llm_client, response)
+    except Exception:  # noqa: BLE001 —— 计量失败不阻断 advisory 响应，但必须显式留痕
+        logger.error("feature rule parse 用量记账失败", exc_info=True)
     try:
         parsed = json.loads(content)
         result = FeatureRuleParseDescriptionResponse.model_validate(parsed)

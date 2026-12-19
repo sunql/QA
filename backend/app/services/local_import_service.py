@@ -70,13 +70,8 @@ class LocalImportService:
 
         filtered = self._rule_engine.filter_tables(response.tables, rules.table_filter)
         filtered = self._apply_selected_tables(filtered, selected_tables)
-        enhanced = await self._llm_enhancer.enhance_schema(
-            filtered,
-            generate_aliases=rules.llm_enhance_options.generate_aliases,
-            generate_descriptions=rules.llm_enhance_options.generate_descriptions,
-            detect_enums=rules.llm_enhance_options.detect_enums,
-            suggest_filters=rules.llm_enhance_options.suggest_filters,
-        )
+        enhanced, enhanceUsage = await self._enhanceWithUsage(filtered, rules)
+        await self._recordEnhanceUsage(session, datasource_id, enhanceUsage)
 
         proposed_classes, proposed_properties, proposed_joins = self._build_proposals(
             enhanced, rules, filtered, selected_columns
@@ -119,8 +114,54 @@ class LocalImportService:
                 recommended_blacklist_patterns=enhanced.filter_suggestions.exclude_patterns,
                 excluded_tables=enhanced.filter_suggestions.exclude_tables,
             ),
-            llm_usage=LlmUsageInfo(),
+            llm_usage=LlmUsageInfo(
+                model_name=enhanceUsage.modelName,
+                prompt_tokens=enhanceUsage.promptTokens,
+                completion_tokens=enhanceUsage.completionTokens,
+            ),
         )
+
+    async def _enhanceWithUsage(
+        self, filtered: Any, rules: Any
+    ) -> tuple[EnhancedSchemaResult, Any]:
+        """调用 LLM 增强并返回 (结果, 用量)。
+
+        对只实现 ``enhance_schema`` 的旧替身/注入保持兼容（用量记 0）。
+        """
+        options = {
+            "generate_aliases": rules.llm_enhance_options.generate_aliases,
+            "generate_descriptions": rules.llm_enhance_options.generate_descriptions,
+            "detect_enums": rules.llm_enhance_options.detect_enums,
+            "suggest_filters": rules.llm_enhance_options.suggest_filters,
+        }
+        if hasattr(type(self._llm_enhancer), "enhance_schema_with_usage"):
+            return await self._llm_enhancer.enhance_schema_with_usage(
+                filtered, **options
+            )
+        enhanced = await self._llm_enhancer.enhance_schema(filtered, **options)
+        from app.services.import_llm_enhancer import ImportLlmUsage
+
+        return enhanced, ImportLlmUsage()
+
+    async def _recordEnhanceUsage(
+        self, session: AsyncSession, datasourceId: int, usage: Any
+    ) -> None:
+        """V1.4 D04.02 / V7：导入增强 LLM 调用补统一计量（会话账本）。"""
+        if not getattr(usage, "totalTokens", 0):
+            return
+        from app.services.utility_usage import recordUtilityUsage
+
+        try:
+            await recordUtilityUsage(
+                session,
+                sessionId=f"import-enhance:{datasourceId}",
+                purpose="import_schema_enhance",
+                promptTokens=usage.promptTokens,
+                completionTokens=usage.completionTokens,
+                modelName=usage.modelName,
+            )
+        except Exception:  # noqa: BLE001 —— 计量失败不阻断预览，但必须显式留痕
+            logger.error("导入增强用量记账失败 datasource=%s", datasourceId, exc_info=True)
 
     @staticmethod
     def _apply_selected_tables(

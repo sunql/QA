@@ -11,13 +11,14 @@ from __future__ import annotations
 
 from decimal import Decimal
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import pytest
 from sqlalchemy import select
 
 from app.config import Settings
 from app.domain.exceptions import ControlledDataModelDenied
-from app.domain.models import DataSource, LlmConfig
+from app.domain.models import DataSource, LlmConfig, SessionTokenUsage
 from app.infrastructure.security.crypto import encryptApiKey
 from app.models.system_config import SystemConfig
 from app.services.model_gateway.authorization import peekAuthorization
@@ -294,3 +295,217 @@ class TestResearchAuthorizationGate:
 
 async def _raisingComplete(messages, **kwargs):
     raise AssertionError("unauthorized model must not be invoked")
+
+
+# ---------------------------------------------------------------------------
+# feature rule / DQ rule / import enhancement metering (V1.4 D04.02 · V7)
+# ---------------------------------------------------------------------------
+
+ADMIN_HEADERS = {"X-User-Id": "test-admin", "X-User-Roles": "admin"}
+
+
+class _Response:
+    def __init__(self, content: str, pt: int, ct: int, model: str = "ext-model") -> None:
+        self.content = content
+        self.promptTokens = pt
+        self.completionTokens = ct
+        self.modelName = model
+
+
+class _Client:
+    def __init__(self, response: _Response) -> None:
+        self._response = response
+        self._modelName = response.modelName
+        self.calls = 0
+
+    async def complete(self, messages, **kwargs):
+        self.calls += 1
+        return self._response
+
+
+async def _latestUsage(dbSession, sessionId: str) -> SessionTokenUsage:
+    row = (
+        await dbSession.execute(
+            select(SessionTokenUsage)
+            .where(SessionTokenUsage.session_id == sessionId)
+            .order_by(SessionTokenUsage.id.desc())
+            .limit(1)
+        )
+    ).scalars().first()
+    assert row is not None, f"未找到计量行: sessionId={sessionId}"
+    return row
+
+
+class TestFeatureRuleParseMetering:
+    async def test_parse_description_records_usage_once(self, client, dbSession) -> None:
+        await _seedModel(dbSession)  # ext-model: 0.002/0.004 per 1k
+        fake = _Client(
+            _Response(
+                '{"suggested_thresholds": [], "reasoning": "ok", "overall_confidence": 0.5, "warnings": []}',
+                100,
+                40,
+            )
+        )
+        with patch("app.api.v1.feature_rules.createClient", return_value=fake):
+            resp = await client.post(
+                "/api/v1/feature-rules/parse-description",
+                json={
+                    "data_object": "SUPPLIER",
+                    "data_layer": "FEATURE",
+                    "target_level": "RISK",
+                    "natural_language": "OTD 低于 90% 即高风险",
+                },
+                headers=ADMIN_HEADERS,
+            )
+        assert resp.status_code == 200, resp.text
+        row = await _latestUsage(
+            dbSession, "feature-rule-parse:SUPPLIER:FEATURE"
+        )
+        assert row.purpose == "feature_rule_parse"
+        assert row.prompt_tokens == 100
+        assert row.completion_tokens == 40
+        assert row.model_name == "ext-model"
+        assert row.cost_source == "measured"
+        assert row.cost == Decimal("0.000360")
+
+    async def test_parse_failure_still_meters(self, client, dbSession) -> None:
+        await _seedModel(dbSession)
+        fake = _Client(_Response("not-json", 10, 5))
+        with patch("app.api.v1.feature_rules.createClient", return_value=fake):
+            resp = await client.post(
+                "/api/v1/feature-rules/parse-description",
+                json={
+                    "data_object": "SUPPLIER",
+                    "data_layer": "FEATURE",
+                    "target_level": "RISK",
+                    "natural_language": "OTD 低于 90% 即高风险",
+                },
+                headers=ADMIN_HEADERS,
+            )
+        assert resp.status_code == 503, resp.text
+        row = await _latestUsage(
+            dbSession, "feature-rule-parse:SUPPLIER:FEATURE"
+        )
+        assert row.prompt_tokens == 10
+        assert row.completion_tokens == 5
+
+    async def test_unpriced_model_is_unknown_not_free(self, client, dbSession) -> None:
+        fake = _Client(_Response(
+            '{"suggested_thresholds": [], "reasoning": "ok", "overall_confidence": 0.5, "warnings": []}',
+            10, 5, model="mystery-model",
+        ))
+        with patch("app.api.v1.feature_rules.createClient", return_value=fake):
+            resp = await client.post(
+                "/api/v1/feature-rules/parse-description",
+                json={
+                    "data_object": "SUPPLIER",
+                    "data_layer": "FEATURE",
+                    "target_level": "RISK",
+                    "natural_language": "OTD 低于 90% 即高风险",
+                },
+                headers=ADMIN_HEADERS,
+            )
+        assert resp.status_code == 200, resp.text
+        row = await _latestUsage(
+            dbSession, "feature-rule-parse:SUPPLIER:FEATURE"
+        )
+        assert row.cost_source == "unknown"
+        assert row.cost == Decimal("0")
+
+
+class TestDqRuleParseMetering:
+    async def test_parse_descriptions_records_usage(self, client, dbSession) -> None:
+        from app.domain.models import OntologyProperty
+        from app.tests.integration.test_dq_rule_generate_api import (
+            ensureClassWithProperty,
+        )
+
+        await _seedModel(dbSession)
+        classId = await ensureClassWithProperty(dbSession)
+        prop = (
+            await dbSession.execute(
+                select(OntologyProperty).where(
+                    OntologyProperty.class_id == classId
+                )
+            )
+        ).scalars().one()
+        prop.description = "状态字段，取值为 NEW、CONFIRMED"
+        await dbSession.commit()
+
+        content = (
+            '{"suggestions": [{"property_name": "po_key", "kind": "allowed_values", '
+            '"values": ["NEW", "CONFIRMED"], "confidence": 0.8, "rationale": "desc"}]}'
+        )
+        fake = _Client(_Response(content, 30, 10))
+        with patch(
+            "app.api.v1.data_quality_generate._getDefaultLlmClient",
+            return_value=fake,
+        ):
+            resp = await client.post(
+                "/api/v1/data-quality/rules/generate/parse-descriptions",
+                json={"classId": classId},
+                headers=ADMIN_HEADERS,
+            )
+        assert resp.status_code == 200, resp.text
+        row = await _latestUsage(dbSession, f"dq-rule-parse:{classId}")
+        assert row.purpose == "dq_rule_parse"
+        assert row.prompt_tokens == 30
+        assert row.completion_tokens == 10
+        assert row.cost_source == "measured"
+        assert row.cost == Decimal("0.000100")  # 30/1000*0.002 + 10/1000*0.004
+
+
+class TestImportEnhanceMetering:
+    async def test_import_preview_enhancer_usage_recorded_and_returned(
+        self, client, dbSession
+    ) -> None:
+        from app.services.import_llm_enhancer import ImportLlmEnhancer
+        from app.services.local_import_service import LocalImportService
+        from app.tests.integration.test_local_import import (
+            _FakeSchemaService,
+            _create_datasource,
+        )
+
+        await _seedModel(dbSession)
+        fake = _Client(_Response('{"tables": [], "filter_suggestions": {}}', 200, 50))
+        service = LocalImportService(
+            schema_service=_FakeSchemaService(),
+            llm_enhancer=ImportLlmEnhancer(llm_client=fake),
+        )
+        client._transport.app.state.localImportService = service
+        ds_id = await _create_datasource(client)
+
+        resp = await client.post(
+            f"/api/v1/datasources/{ds_id}/import-preview",
+            json={"rules": {}},
+            headers=ADMIN_HEADERS,
+        )
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        assert body["llmUsage"]["modelName"] == "ext-model"
+        assert body["llmUsage"]["promptTokens"] == 200
+        assert body["llmUsage"]["completionTokens"] == 50
+
+        row = await _latestUsage(dbSession, f"import-enhance:{ds_id}")
+        assert row.purpose == "import_schema_enhance"
+        assert row.prompt_tokens == 200
+        assert row.completion_tokens == 50
+        assert row.cost_source == "measured"
+
+    async def test_enhancer_keeps_usage_when_response_unparseable(self) -> None:
+        from app.domain.schemas import ColumnSchemaRead, TableSchemaRead
+        from app.services.import_llm_enhancer import ImportLlmEnhancer
+
+        fake = _Client(_Response("not-json", 12, 3))
+        enhancer = ImportLlmEnhancer(llm_client=fake)
+        tables = [
+            TableSchemaRead(
+                table_name="t",
+                columns=[ColumnSchemaRead(column_name="c", data_type="INT", nullable=True)],
+            )
+        ]
+        result, usage = await enhancer.enhance_schema_with_usage(tables)
+        assert result.tables[0].alias is None
+        assert usage.promptTokens == 12
+        assert usage.completionTokens == 3
+        assert usage.totalTokens == 15

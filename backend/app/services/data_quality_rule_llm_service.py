@@ -33,6 +33,36 @@ from app.services.messages_zh import (
 
 logger = logging.getLogger(__name__)
 
+PURPOSE_DQ_RULE_PARSE = "dq_rule_parse"
+
+
+def _clientModelName(llm_client: Any) -> str | None:
+    for attr in ("_modelName", "modelName", "model_name"):
+        value = getattr(llm_client, attr, None)
+        if isinstance(value, str) and value:
+            return value
+    return None
+
+
+async def _recordDqUsage(
+    session: AsyncSession,
+    payload: ParseDescriptionsRequest,
+    llm_client: Any,
+    response: Any,
+    model_config: Any | None,
+) -> None:
+    """V1.4 D04.02 / V7：质量规则属性描述解析 LLM 调用补统一计量。"""
+    from app.services.utility_usage import recordUtilityUsage
+
+    await recordUtilityUsage(
+        session,
+        sessionId=f"dq-rule-parse:{payload.class_id}",
+        purpose=PURPOSE_DQ_RULE_PARSE,
+        response=response,
+        config=model_config,
+        modelName=_clientModelName(llm_client),
+    )
+
 
 # fence 剥离已收敛到 llm_json_fence（SSOT，B6）；保留模块级别名避免改动
 # 全部调用点。原实现背景：deepseek-chat 返回的 LLM content 普遍被 fence 包裹，
@@ -99,6 +129,8 @@ async def parsePropertyDescriptions(
     payload: ParseDescriptionsRequest,
     llm_client: Any,
     actor: str | None = None,
+    *,
+    model_config: Any | None = None,
 ) -> ParseDescriptionsResponse:
     """调 LLM 从属性描述中提取候选约束建议；失败 → 503。"""
     cls, props = await _loadClassProperties(session, payload.class_id)
@@ -119,6 +151,11 @@ async def parsePropertyDescriptions(
         raise LLMUnavailableError(MSG_DQ_GEN_LLM_UNAVAILABLE) from e
 
     content = getattr(response, "content", "") or ""
+    # 钱先记账：LLM 已返回 ⇒ 计量先落（后续解析失败也不漏计）。
+    try:
+        await _recordDqUsage(session, payload, llm_client, response, model_config)
+    except Exception:  # noqa: BLE001 —— 计量失败不阻断 advisory 响应，但必须显式留痕
+        logger.error("dq rule parse 用量记账失败", exc_info=True)
     # LLM 几乎都会用 ```json ... ``` 包裹 JSON 输出；
     # 之前裸 json.loads 失败 → JSONDecodeError → 503 LLMUnavailableError(MSG_DQ_GEN_LLM_PARSE_ERROR)。
     # _stripJsonFence 优先剥 ```json/``` fence，否则原样；

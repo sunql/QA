@@ -32,7 +32,7 @@ from app.infrastructure import milvus_client as milvus
 from app.tests.milvus_isolation import guardIsolatedDatabase
 
 _AUDIT_SQL = text(
-    "SELECT a.before_json->>'page_id' AS page_id, a.created_time "
+    "SELECT a.before_json->>'page_id' AS page_id, a.created_at AS created_time "
     "FROM audit_log a WHERE a.entity_type = 'wiki_page' AND a.action = 'DELETE'"
 )
 _PAGE_SQL = text("SELECT page_id, created_time, version FROM wiki_page")
@@ -99,7 +99,7 @@ def classifyOrphanCandidates(
     return candidates
 
 
-async def collectVectorPageIds() -> set[str]:
+def collectVectorPageIds() -> set[str]:
     """只读分页扫描 wiki_page_embeddings 的 page_id（不加载正文）。"""
     collection = milvus.ensureWikiPageCollection()
     iterator = collection.query_iterator(

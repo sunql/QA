@@ -170,7 +170,26 @@ alembic check ⇒ FAILED: New upgrade operations detected: [
 
 ---
 
-## 8. 下游接收人
+## 8. 代码评审处置（`code-reviewer` agent，diff `85d10606..HEAD`）
+
+裁决：**0 CRITICAL / 0 HIGH / 4 MEDIUM / 6 LOW** ⇒ 「APPROVE with follow-ups」。
+
+| 级别 | 评审发现 | 处置 | 判据 |
+|---|---|---|---|
+| MEDIUM | 同会话多条过期台账时，按 sessionId 去重**跳过**了后一条的释放动作 ⇒ 该轮执行权永不释放 ⇒ 永久 409 | **已修**：去重只作用于返回值，释放动作逐行尝试 | 新增 `test_two_orphaned_turns_of_same_session_both_release_execution_right`；**反向守卫实测**：把旧实现打红（`第 2 轮的执行权必须被释放: running`） |
+| MEDIUM | 租约丢失分支直接 `return`，不发终态事件 ⇒ 客户端 SSE 流一直挂着 | **已修**：复用既有终态码 `turn_failed`（新增错误码须同批扩前端 union/i18n/store ⇒ 本包不做）发终态 `research.error` | `research.py` turn / resume 两处 |
+| MEDIUM | 回收器（任务行→会话行）与失败路径（会话行→任务行）构成 AB-BA 锁序反转 | **部分修 + 记录**：失败路径已改为「台账 → 会话」（同事务内最终状态不变）。**残余面分析见 design.md §3.5** | `research.py::_markTerminalFailure` |
+| MEDIUM | `worker_id` 可能超 `varchar(64)`（长主机名 / k8s pod 名）⇒ 认领抛 `DataError` ⇒ 每轮研究 500 | **已修**：主机名截断 40 + sha256 兜底 | 新增 `test_worker_id_never_exceeds_column_width` |
+| LOW | 启动中途失败会泄漏周期回收后台任务 | **已修**：守护挪到启动流程最后（`yield` 之前） | `main.py` |
+| LOW | 心跳 `finally` 吞掉**外层**取消 ⇒ 关停语义错误 | **已修**：`current_task().cancelling()` 判定后重抛 | `research_task_lease.py` |
+| LOW | 心跳状态对象就地改（违反不可变纪律） | **已修**：frozen 快照 + `dataclasses.replace` | `research_task_lease.py` |
+| LOW | `LEASE_SECONDS=1` ⇒ 第一次续租恰在到期点 ⇒ 误判失主 | **已修**：租约下限 3s + 续租周期严格小于租约 | `test_lease_has_minimum_and_renew_interval_is_strictly_smaller` |
+| LOW | `research_session_service.py` 超 800 行 | **已修**：精简 docstring ⇒ 797 行 | — |
+| LOW | 周期扫描无部分索引 | **未做（有意）**：表极小（一轮一条台账）；加索引要占迁移号 0219+ 且与「零迁移」冲突 ⇒ 记录为后续项 | design.md §6 |
+
+**收尾复跑**：117 passed（起始套件 74 + D09 守卫 + 启动装配 + 新增用例）。
+
+## 9. 下游接收人
 
 | 接收人 | 交付物 | 用途 |
 |---|---|---|

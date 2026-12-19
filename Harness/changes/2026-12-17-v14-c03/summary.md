@@ -80,6 +80,13 @@
 | C03.03 | 需修改（已落地） | 多实例需求已确认 ⇒ 直接落地持有者/租约/条件更新 + **续租** + **失主拒写** + 执行号收口；**不是只加过期过滤** |
 | C03.04 | 需修改（缺陷已复现并修复） | 跨执行号互释放**缺陷成立**（基线红）⇒ 按 `turn_id` 收口；pending 中断落**独立终态** `interrupted`；**未批准不自动重派** |
 
+## 6.1 代码评审处置（`code-reviewer` agent）
+
+裁决 **0 CRITICAL / 0 HIGH / 4 MEDIUM / 6 LOW** ⇒ APPROVE with follow-ups。
+**4 个 MEDIUM 全部修复**（去重跳过释放 / 租约丢失不发终态事件 / 锁序 / worker_id 超列宽），
+**4 个 LOW 修复**（守护泄漏 / 取消吞掉 / 状态就地改 / 租约下限），另 2 个 LOW 记录为后续项。
+明细与判据见 `verification.md` §8。
+
 ## 7. P1-06 契约
 
 `deliverables/runtime-contract.md`（字段 / 状态机 / 续租周期 / 失主判定 / 条件更新清单 / 三个坑）。

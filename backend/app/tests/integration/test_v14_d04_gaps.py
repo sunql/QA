@@ -824,3 +824,49 @@ class TestAffinityWindowVsRoundCalls:
             ).id
             == 2
         )
+
+
+# ---------------------------------------------------------------------------
+# D04-C05 / 并发硬额度：受限请求不调用外部模型
+# ---------------------------------------------------------------------------
+
+
+class TestConcurrencyHardLimit:
+    async def test_over_limit_waiter_cancelled_never_calls_provider(self) -> None:
+        """并发硬上限 1：超额的等待请求被取消 ⇒ provider 调用 0 次（不超发/不烧钱）。"""
+        import asyncio
+
+        from app.infrastructure.llm import concurrency as concurrencyModule
+        from app.infrastructure.llm.concurrency import (
+            LLMConcurrencyManager,
+            acquire_llm_concurrency,
+            reset_llm_concurrency_manager,
+        )
+
+        reset_llm_concurrency_manager()
+        concurrencyModule._llm_concurrency_manager = LLMConcurrencyManager(limit=1)
+        providerCalls: list[int] = []
+        holderStarted = asyncio.Event()
+        releaseHolder = asyncio.Event()
+
+        async def _holder() -> None:
+            async with acquire_llm_concurrency():
+                holderStarted.set()
+                await releaseHolder.wait()
+
+        async def _limitedRequest() -> None:
+            async with acquire_llm_concurrency():
+                # 只有拿到槽位才会走到 provider 调用
+                providerCalls.append(1)
+
+        holder = asyncio.create_task(_holder())
+        await holderStarted.wait()
+        waiter = asyncio.create_task(_limitedRequest())
+        await asyncio.sleep(0.05)
+        waiter.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await waiter
+        releaseHolder.set()
+        await holder
+        assert providerCalls == [], "超额受限请求不得调用外部模型"
+        reset_llm_concurrency_manager()

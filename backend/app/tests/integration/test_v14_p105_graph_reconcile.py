@@ -289,3 +289,75 @@ async def test_c07_replay_is_incremental_not_full_rebuild(
         assert calls == [], f"补偿路径触发了全量重建：{calls}"
     finally:
         _cleanupGraph()
+
+
+# ---------------------------------------------------------------------------
+# M4 · 同步 Neo4j 调用不得阻塞事件循环
+# ---------------------------------------------------------------------------
+
+
+async def test_m4_replay_offloads_sync_neo4j_calls_to_worker_thread(
+    dbSession: AsyncSession, client: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """M4：Neo4j 客户端是同步驱动 ⇒ 补偿（补边 / 撤边）必须放线程池。"""
+    import threading
+
+    _cleanupGraph()
+    loopThreadId = threading.get_ident()
+    callThreadIds: list[int] = []
+    originalUpsert = neo4j.upsertBusinessEntityNode
+    originalLink = neo4j.linkBusinessRelation
+    originalDelete = neo4j.deleteBusinessRelation
+
+    def _wrappedUpsert(*args: Any, **kwargs: Any) -> Any:
+        callThreadIds.append(threading.get_ident())
+        return originalUpsert(*args, **kwargs)
+
+    def _wrappedLink(*args: Any, **kwargs: Any) -> Any:
+        callThreadIds.append(threading.get_ident())
+        return originalLink(*args, **kwargs)
+
+    def _wrappedDelete(*args: Any, **kwargs: Any) -> Any:
+        callThreadIds.append(threading.get_ident())
+        return originalDelete(*args, **kwargs)
+
+    try:
+        await _seedContract(dbSession)
+        originalUpsert(
+            label="Supplier",
+            key=_SUPPLIER_KEY,
+            code=_SUPPLIER_KEY,
+            name="对账供应商",
+            source="entity_mapping",
+        )
+        monkeypatch.setattr(neo4j, "upsertBusinessEntityNode", _wrappedUpsert)
+        monkeypatch.setattr(neo4j, "linkBusinessRelation", _wrappedLink)
+        monkeypatch.setattr(neo4j, "deleteBusinessRelation", _wrappedDelete)
+
+        replayed = await replayDocumentRelations(
+            dbSession, documentIds=(_DOCUMENT_ID,), dryRun=False
+        )
+        assert replayed.linked == 1
+        assert len(callThreadIds) >= 2, "补边路径应实际调用图写入"
+        assert all(tid != loopThreadId for tid in callThreadIds), (
+            "补边路径的同步 Neo4j 调用必须在工作线程执行（不得阻塞事件循环）"
+        )
+
+        # 撤回路径同样走线程池（只删边）
+        await dbSession.execute(
+            delete(DocumentEntityRelation).where(
+                DocumentEntityRelation.document_id == _DOCUMENT_ID
+            )
+        )
+        await dbSession.commit()
+        callThreadIds.clear()
+        replayedDelete = await replayDocumentRelations(
+            dbSession, documentIds=(_DOCUMENT_ID,), dryRun=False
+        )
+        assert replayedDelete.unlinked == 1
+        assert callThreadIds, "撤边路径应实际调用 deleteBusinessRelation"
+        assert all(tid != loopThreadId for tid in callThreadIds), (
+            "撤边路径的同步 Neo4j 调用必须在工作线程执行（不得阻塞事件循环）"
+        )
+    finally:
+        _cleanupGraph()

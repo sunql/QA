@@ -130,6 +130,20 @@ same keys: True
 ⇒ 两套装配**完全同构**：路径集合一致、都带 `rateLimitDep`、都不带
 `mustChangePasswordGuard`。
 
+**更强的一条**（全量路由表逐条比对）：修复后 `main.py` 与 `_testapp.py` 的
+**(方法, 路径) 集合完全相同** ——
+
+```
+main.py 路由数: 471   _testapp 路由数: 471
+只在 main.py: 0
+只在 _testapp: 0
+_testapp 重复注册组: 0
+```
+
+⇒ 修前 `main.py` 是 **476** 条（多出 5 条重复）、`_testapp.py` 是 **471** 条；
+修后两边**一模一样**。这既证明「重复注册只在 `main.py` 一侧」，
+也证明**修复没有动到任何一条路由的语义**。
+
 ### 2.3 全量扫描：除 auth 外**没有第二处**重复注册
 
 `route_inventory` 对**整个应用**（非只看 auth）枚举：修复后 **471 条 API 路由、

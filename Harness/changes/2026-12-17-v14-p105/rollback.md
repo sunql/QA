@@ -4,15 +4,17 @@
 
 | # | 改动 | 文件 | 回退方式 |
 |---|---|---|---|
-| R1 | 新增 5 个服务模块 + 1 个 CLI + 4 个测试文件 | `app/services/knowledge/relation_*.py`、`scripts/p105_relation_report.py`、`app/tests/**/test_v14_p105_*` | **整体删除**（无外部引用方 ⇒ 删除即回退） |
+| R1 | 新增 5 个服务模块 + 1 个 CLI + 5 个测试文件 | `app/services/knowledge/relation_*.py`、`scripts/p105_relation_report.py`、`app/tests/**/test_v14_p105_*` | **整体删除**（无外部引用方 ⇒ 删除即回退） |
 | R2 | `createRelation` 增统一状态检查（未决候选 ⇒ 409） | `app/services/document_service.py` | 移除该守卫（**注意**：会恢复「未审项可生效」的旁路 ⇒ 见 §3 风险） |
 | R3 | `deleteDocument` 连带清 `document_entity_relation_candidate` | `app/services/document_service.py` | 移除那一段 `delete`（**注意**：会恢复「删文档后候选成孤儿」） |
 | R4 | `GET /api/v1/documents/relations` 增权限收窄 | `app/api/v1/documents.py` | 去掉 `scope=scope` 实参（**注意**：会恢复越权枚举 ⇒ 见 §3） |
 | R5 | `document_search` 关联摘要改走统一生效口径 + 可见业务对象码收窄 | `app/services/knowledge/document_search.py` | 还原为直接 `select(DocumentEntityRelation)` + 不收窄 |
 | R6 | 新增 `neo4j_client.deleteBusinessRelation`（**只撤边、保留节点**） | `app/infrastructure/neo4j_client.py` | 删除该函数（**纯新增**，无既有调用方 ⇒ 删除无副作用） |
 | R7 | `DocumentService.listRelations` 增可选 `scope` 参数 | `app/services/document_service.py` | 删除该参数（默认值 `None` ⇒ 行为与改前**逐字相同**） |
+| R8 | 安全修复 H1/H2/M1/M2/M5/L1/L2/L3（注册表口径、单条读/写面收窄、未知密级 fail-closed、SQL 计数的下推、目标下拉收窄、隐藏计数去重、409 去 id、导出 0600） | `api/v1/documents.py`、`document_service.py`、`knowledge/relation_access.py`、`document_search.py`、`relation_inventory.py`、`relation_impact.py`、`scripts/p105_relation_report.py` | 逐项回退对应 hunk（**注意**：任一回退都会恢复对应越权/泄漏面 ⇒ 见 §3） |
+| R9 | 安全修复 M3/M4（复核不吞未决冲突；同步 Neo4j 放线程池） | `document_relation_extraction_service.py`、`knowledge/relation_reconcile.py` | 还原异常处理 / 改回同步调用（**注意**：会恢复半截态或阻塞事件循环） |
 
-**回退顺序（倒序）**：R7 → R6 → R5 → R4 → R3 → R2 → R1。
+**回退顺序（倒序）**：R9 → R8 → R7 → R6 → R5 → R4 → R3 → R2 → R1。
 
 ## 2. 恢复后对账（必须逐项核对）
 
@@ -22,7 +24,7 @@
 | 来源分桶 | `REVIEWED` + `UNATTRIBUTED` 之和 = 生效总数 | 同上（`countsBySource`） |
 | 候选队列 | 未因回退而丢数据（本包**只删**文档时连带清的候选 ⇒ 回退后这些候选会重新变成孤儿 ⇒ 见 §3） | `SELECT status, count(*) FROM document_entity_relation_candidate GROUP BY status;` |
 | 图投影 | 权威库 ↔ 图投影**逐条一致**（`MATCHED` 覆盖全部） | `python -m scripts.p105_relation_report --out-dir /tmp/p105-after` ⇒ `graph-replay.csv` 中 `state != MATCHED` 的行数应为 0（或仅剩 `GRAPH_NODE_MISSING`：主数据节点未入图，属主数据补齐范围） |
-| 授权面 | 受限身份看到的关联数 = 0（L3 文档） | `GET /api/v1/documents/relations?documentId=<L3 文档>` 带 `X-User-Roles: user` |
+| 授权面 | 受限身份看到的关联数 = 0（L3 文档）；按 id 读单条返回 404；写面 404；目标下拉 422 | `GET /api/v1/documents/relations?documentId=<L3 文档>` 带 `X-User-Roles: user`；`GET /api/v1/documents/relations/{id}`；`GET /api/v1/documents/relations/targets?entityType=SUPPLIER` |
 | 图结构 | `Contract` 节点与 `SIGNED` 边的**数量**与恢复前一致（`deleteBusinessRelation` 只撤边不删节点 ⇒ 撤边后节点仍在 ⇒ 属预期） | `GET /api/v1/graph/nodes`（`graph.py:39`） |
 
 ## 3. 回退风险（**明令**）
@@ -66,6 +68,7 @@
 | `replayDocumentRelations(dryRun=True)` **不改数据** | `test_c07_replay_reconciles_and_never_returns_revoked` | ✅ 图侧边数不变 |
 | 补偿走**增量**（不触发 `resetGraph` / `deleteBusinessGraph`） | `test_c07_replay_is_incremental_not_full_rebuild` | ✅ 断言「全量重建调用列表为空」 |
 | 撤边**保留节点** | `neo4j.deleteBusinessRelation` 只 `DELETE r`（不 `DETACH DELETE` 节点） | ✅ Contract 节点仍在 |
+| 同步 Neo4j 调用不阻塞事件循环 | `test_m4_replay_offloads_sync_neo4j_calls_to_worker_thread` | ✅ 补边/撤边均在工作线程 |
 
 ## 6. 未测项
 

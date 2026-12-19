@@ -487,6 +487,7 @@ POST /document-relations-review/{id}/review（getAdminOnlyActor）
 | 关联摘要收窄 | `related_entities` 回填改走统一生效口径 + 可见业务对象码收窄（此前会把**无权看的对象码**回填进 LLM 上下文） | `knowledge/document_search.py` |
 | 图投影对账 | 新增**增量**对账与补偿（补缺失边 / **只撤边**保留节点；**禁止**全量清库重建；重放由 PG 推导 ⇒ 迟到事件**不复活**已撤销边） | `knowledge/relation_reconcile.py` + `neo4j_client.deleteBusinessRelation` |
 | C3 影响分析 | 新增：对象/字段 → 指标 / KPI / 文档 / 催交清单 / 应用；逐条路径 + 依赖修订集合 + 完整性（**已验证零影响 / 权限裁剪 / 来源未知 / 超时** 四态严格区分）+ 重验凭据 | `knowledge/relation_impact.py` |
+| 安全复审修复（2026-12-19） | **H1/H2/M1/M2/M3/M4/M5/L1/L2/L3** 全部最小修复并补回归：实体类型改写**查 `business_object` 注册表**（不写死枚举）；单条读 + 建/改/删写面 + 目标下拉统一按口径收窄（不可见 ⇒ 404/422）；未知密级 fail-closed；授权列表/计数过滤下推 SQL 且计数独立 `count()`；`PendingCandidateConflict` 不被吞（复核 409 且事务回滚）；图补偿同步 Neo4j 调用走 `asyncio.to_thread`；C3 `visitedNodes` 按节点集合去重隐藏项；409 文案去内部 id；导出产物 0600 | `relation_access.py`、`document_search.py`、`relation_inventory.py`、`relation_impact.py`、`relation_reconcile.py`、`document_service.py`、`document_relation_extraction_service.py`、`api/v1/documents.py`、`scripts/p105_relation_report.py` |
 
 **仍未解决（已登记）**
 

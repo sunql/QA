@@ -45,6 +45,12 @@
 
 ## 本次交付面（git diff 12077da8..HEAD）
 
+> ⚠️ 下表为**首轮交付**（`8a2a4a4d` 时点）快照。安全评审复审追加的
+> 修复（`5189a188` / `0eb2d8d9` / `673977fd`）与回归（`32cef891` / `52e5ddcd` /
+> `e61aba8b`）见 `verification.md` §9；新增 unit 文件
+> `backend/app/tests/unit/test_v14_p105_security.py`（合计 **4 个 unit 新文件**、
+> 1 个 integration 新文件；套件 53 例 / 含受影响旧套件 208 passed）。
+
 ```
  backend/app/api/v1/documents.py                    |  12 +-
  backend/app/infrastructure/neo4j_client.py         |  37 ++
@@ -63,6 +69,6 @@
  14 files changed, 4006 insertions(+), 24 deletions(-)
 ```
 
-⚠️ `relation_impact.py` 667 行：超出「200-400 行为宜」，**低于 800 行硬顶**；
+⚠️ `relation_impact.py` 675 行：超出「200-400 行为宜」，**低于 800 行硬顶**；
 内容是**单一职责**（C3 依赖图装载 + 遍历 + 契约），拆开会割裂「图与遍历口径」的
 一致性 ⇒ 保留现状，登记为已知偏离。

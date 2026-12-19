@@ -327,6 +327,16 @@ async def test_c11_permission_trimmed_hides_name_and_count(db_session: AsyncSess
         )
     ).scalar_one()
     catalog.security_level = "L3"
+    # 同一隐藏文档经**两条边**（类 + 指标）可达 ⇒ 裁剪计数必须按节点去重
+    # （否则按边重复扣减会泄漏/误报隐藏数量 ⇒ 安全评审 L1）
+    db_session.add(
+        DocumentEntityRelation(
+            document_id=_DOCUMENT_ID,
+            entity_type="ONTOLOGY_METRIC",
+            entity_key=_METRIC_NAME,
+            relation_type="CONTRACT",
+        )
+    )
     await db_session.commit()
 
     analysis = await analyzeImpact(
@@ -341,6 +351,60 @@ async def test_c11_permission_trimmed_hides_name_and_count(db_session: AsyncSess
     assert analysis.verifiedZeroImpact is False, "被裁剪 ≠ 已验证零影响"
     for path in analysis.paths:
         assert path.targetLabel, "可见项必须有标签"
+
+    admin = await analyzeImpact(
+        db_session,
+        entityType="ONTOLOGY_PROPERTY",
+        entityKey=_PROPERTY_KEY,
+    )
+    assert analysis.visitedNodes == admin.visitedNodes - 1, (
+        "visitedNodes 不得含被裁剪节点（且按节点去重，不按路径重复扣减）"
+    )
+
+
+async def test_h1_impact_document_edge_uses_registry_for_runtime_type(
+    db_session: AsyncSession,
+) -> None:
+    """H1：影响图的文档边也要按**注册表**识别业务对象类型（不得用写死枚举）。
+
+    ``QUOT`` 是运行时注册的业务对象码（不在硬编码 ``BUSINESS_ENTITY_TYPES``）。
+    """
+    await _seedImpactGraph(db_session)
+    db_session.add(
+        BusinessObject(
+            code="QUOT",
+            name="报价单",
+            primary_domain_id="PROCUREMENT",
+        )
+    )
+    db_session.add(
+        DocumentCatalog(
+            document_id="DOC-QUOT",
+            document_name="报价管理制度",
+            document_type="CONTRACT",
+            security_level="L1",
+            ai_context_enabled=True,
+        )
+    )
+    db_session.add(
+        DocumentEntityRelation(
+            document_id="DOC-QUOT",
+            entity_type="QUOT",
+            entity_key="QUOT-001",
+            relation_type="CONTRACT",
+        )
+    )
+    await db_session.commit()
+
+    analysis = await analyzeImpact(
+        db_session,
+        entityType="QUOT",
+        entityKey="QUOT",
+    )
+    assert any(
+        path.impactKind == NODE_DOCUMENT and path.targetId == "DOC-QUOT"
+        for path in analysis.paths
+    ), "注册表内的业务对象类型（QUOT）的文档下游必须入图"
 
 
 async def test_c11_admin_sees_document_downstream(db_session: AsyncSession) -> None:

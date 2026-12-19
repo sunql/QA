@@ -118,6 +118,8 @@ PURPOSE_REPORT = "research_report"
 """报告文本块的 LLM 用量 purpose（Task 6；一次 compose 会逐块调用，见 MeteredClient）。"""
 PURPOSE_CHART = "research_chart"
 """执行步出图的 LLM 用量 purpose（Task 6.5：ChartService 调用也必须走计量客户端）。"""
+PURPOSE_SQL = "research_sql"
+"""执行步 SQL 生成（NL2SQL 两阶段 + 守卫重试）的 LLM 用量 purpose（V1.4 D04.02）。"""
 LLM_CACHE_HIT_MULTIPLIER_KEY = "LLM_CACHE_HIT_MULTIPLIER"
 """prompt-cache 命中折扣常数的 system_config 键（SSOT 与 chat 同一行，见 _cacheHitMultiplier）。"""
 VERIFY_OK_FACTOR = 0.9  # 验证成功：候选分 × 0.9

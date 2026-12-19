@@ -49,7 +49,6 @@ from app.domain.models import (
 
 from .relation_keys import (
     classifyEntityKey,
-    isBusinessEntityType,
     isKnowledgeEntityType,
 )
 
@@ -268,7 +267,11 @@ async def buildRelationInventory(
                     entityKey=entityKey,
                 )
             )
-        if not isBusinessEntityType(entityType) and not isKnowledgeEntityType(entityType):
+        # ⚠️ 「是不是业务对象」必须**查注册表**（``business_object.code`` 可
+        # 运行时创建，迁移 0158 就插过 PR/QUOT/POL/PAY）⇒ 写死的枚举会把
+        # 枚举外的合法类型**误报**为未知类型（安全评审 H1）。
+        isBusinessType = entityType in businessCodes
+        if not isBusinessType and not isKnowledgeEntityType(entityType):
             rowAnomalies.append(ANOMALY_UNKNOWN_ENTITY_TYPE)
             anomalies.append(
                 RelationAnomaly(
@@ -279,20 +282,7 @@ async def buildRelationInventory(
                     entityKey=entityKey,
                 )
             )
-        elif isBusinessEntityType(entityType):
-            if entityType not in businessCodes:
-                rowAnomalies.append(ANOMALY_UNRESOLVED_ENTITY_KEY)
-                anomalies.append(
-                    RelationAnomaly(
-                        kind=ANOMALY_UNRESOLVED_ENTITY_KEY,
-                        detail=(
-                            f"业务对象码 {entityType} 不在 business_object 注册表内"
-                        ),
-                        documentId=documentId,
-                        entityType=entityType,
-                        entityKey=entityKey,
-                    )
-                )
+        elif isBusinessType:
             if entityKey not in ownersByKey:
                 rowAnomalies.append(ANOMALY_UNRESOLVED_ENTITY_KEY)
                 anomalies.append(
@@ -325,7 +315,7 @@ async def buildRelationInventory(
                 )
 
         keyForm = classifyEntityKey(
-            entityKey, ownersByKey=ownersByKey if isBusinessEntityType(entityType) else None
+            entityKey, ownersByKey=ownersByKey if isBusinessType else None
         )
         if keyForm.form == "AMBIGUOUS":
             rowAnomalies.append(ANOMALY_AMBIGUOUS_ENTITY_KEY)

@@ -41,7 +41,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.document_pipeline_models import DocumentEntityRelationCandidate
-from app.domain.exceptions import ConflictError
+from app.domain.exceptions import ConflictError, NotFoundError
 from app.domain.models import (
     BusinessObject,
     DocumentCatalog,
@@ -49,7 +49,8 @@ from app.domain.models import (
 )
 
 from .relation_keys import (
-    isBusinessEntityType,
+    KNOWLEDGE_ENTITY_TYPES,
+    isKnowledgeEntityType,
 )
 
 logger = logging.getLogger(__name__)
@@ -58,10 +59,27 @@ logger = logging.getLogger(__name__)
 CANDIDATE_STATUS_PENDING = "PENDING"
 
 #: 冲突文案（未决候选挡住旁路写入）。
+#: ⚠️ **不含 candidateId**：409 文案会回给调用方 ⇒ 带内部 id 会变成
+#: 「该三元组是否存在待复核候选」的**存在性预言机**（安全评审 L2）
+#: ⇒ 内部 id 只进服务端日志。
 MSG_PENDING_CANDIDATE_BLOCKS = (
-    "三元组 {documentId}/{entityType}/{entityKey}/{relationType} 仍有待复核候选"
-    "（candidateId={candidateId}）⇒ 未审项不得直接生效，请先在关系评审页决策"
+    "该三元组仍有待复核候选 ⇒ 未审项不得直接生效，请先在关系评审页决策"
 )
+
+
+class PendingCandidateConflict(ConflictError):
+    """同三元组仍有**未决（PENDING）**候选 ⇒ 拒绝写入。
+
+    **专属类型**（不是普通 ``ConflictError``）⇒ 调用方能把
+    「被未决候选挡住」与「关联已存在」区分开：
+    - ``document_relation_extraction_service.reviewRelationCandidate``
+      过去把**任何** ``ConflictError`` 当成「关联已存在 ⇒ 幂等接受」⇒
+      若本异常被吞掉，候选会被标成 ACCEPTED **却没有**生效关联
+      （安全评审 M3）⇒ 本类型必须**向上抛**。
+    """
+
+#: 文档不可见时的对外文案（**不区分「不存在」与「不可见」** ⇒ 不确认存在性）。
+MSG_DOCUMENT_NOT_VISIBLE = "文档不存在或对当前身份不可见"
 
 #: 密级顺序（数字大 = 可见面大）。
 _SECURITY_LEVEL_ORDER: dict[str, int] = {"L1": 1, "L2": 2, "L3": 3}
@@ -83,8 +101,17 @@ def _levelOrder(level: str | None) -> int:
 
 
 def isLevelVisible(level: str | None, maxLevel: str) -> bool:
-    """文档密级是否对当前口径可见（``level ≤ maxLevel``，未知密级按最低档处理）。"""
-    return _levelOrder(level) <= _levelOrder(maxLevel)
+    """文档密级是否对当前口径可见（``level ≤ maxLevel``）。
+
+    ⚠️ **未知密级 ⇒ 不可见**（fail-closed，与
+    ``knowledge/clause_evidence._accessByDocument`` 同口径：不在
+    ``L1/L2/L3`` 内的一律拒绝）。此前把未知密级当成 L1（= 最可见）
+    ⇒ 与既有 fail-closed 约定**相反**（安全评审 M1）。
+    """
+    key = (level or "").strip().upper()
+    if key not in _SECURITY_LEVEL_ORDER:
+        return False
+    return _SECURITY_LEVEL_ORDER[key] <= _levelOrder(maxLevel)
 
 
 @dataclass(frozen=True, slots=True)
@@ -92,16 +119,19 @@ class RelationAccessScope:
     """一次关联查询的授权口径（不可变）。
 
     Attributes:
-        visibleEntityTypes: 可见业务对象码集合；**空元组**表示「未收窄」。
+        visibleEntityTypes: 可见业务对象码集合。
         maxSecurityLevel: 可见文档的最高密级。
         isAdmin: 是否 admin（admin 不做实体类型收窄）。
         registryLoaded: ``business_object`` 注册表是否非空（决定空集合的语义）。
+        registryEntityTypes: **注册表里真实存在的业务对象码**（动态注册表，
+            不是写死的枚举！⇒ 判定「这是不是业务对象」必须查表）。
     """
 
     visibleEntityTypes: frozenset[str]
     maxSecurityLevel: str
     isAdmin: bool
     registryLoaded: bool
+    registryEntityTypes: frozenset[str] = frozenset()
 
     def allowsEntityType(self, entityType: str) -> bool:
         """该实体类型的关联是否对当前口径可见。
@@ -109,16 +139,35 @@ class RelationAccessScope:
         - **admin** ⇒ 全部可见；
         - **知识对象类型**（本体类 / 指标 / 属性）⇒ 可见（由发布面治理，
           不由业务对象码域治理）；
-        - 业务对象码域 ⇒ 必须在 ``visibleEntityTypes`` 内；
-        - **注册表为空**（口径不可判定）⇒ 放行（L-P105-1）。
+        - **注册表里的业务对象码** ⇒ 必须在 ``visibleEntityTypes`` 内；
+        - **未注册的类型**（既不在注册表、也不是知识对象）⇒ **不可见**
+          （fail-closed；这类行本身是脏数据）；
+        - **注册表为空**（口径不可判定）⇒ 放行（L-P105-1，已登记）。
+
+        ⚠️ 判定**必须查注册表**：``business_object.code`` 是可运行时创建的
+        （迁移 0158 就插了 ``PR`` / ``QUOT`` / ``POL`` / ``PAY``，并把
+        ``INVOICE`` 改指）⇒ 写死的枚举会让**不在枚举里的业务对象类型**
+        **无条件放行**（安全评审 H1）。
         """
         if self.isAdmin:
             return True
-        if not isBusinessEntityType(entityType):
+        if isKnowledgeEntityType(entityType):
             return True
-        if not self.registryLoaded:
-            return True
-        return entityType in self.visibleEntityTypes
+        if entityType in self.registryEntityTypes:
+            return entityType in self.visibleEntityTypes
+        # 注册表为空 ⇒ 口径**不可判定**（L-P105-1）⇒ 放行并登记。
+        return not self.registryLoaded
+
+    def allowedEntityTypes(self) -> frozenset[str] | None:
+        """可见的实体类型集合（供 SQL 收窄用）。
+
+        Returns:
+            ``None`` ⇒ 不收窄（admin / 注册表为空）；否则是**白名单**
+            （可见业务对象码 ∪ 三个知识对象类型）。
+        """
+        if self.isAdmin or not self.registryLoaded:
+            return None
+        return frozenset(self.visibleEntityTypes) | frozenset(KNOWLEDGE_ENTITY_TYPES)
 
 
 async def deriveRelationAccessScope(
@@ -140,9 +189,10 @@ async def deriveRelationAccessScope(
 
     roles = tuple(getattr(user, "roles", ()) or ())
     departments = tuple(getattr(user, "departments", ()) or ())
-    registryCount = int(
-        await session.scalar(select(func.count()).select_from(BusinessObject)) or 0
-    )
+    # ⚠️ 读**注册表的真实集合**（不是写死的枚举，也不是只读个数）：
+    # 「这是不是业务对象」必须查表（``business_object.code`` 可运行时创建）。
+    registryRows = (await session.execute(select(BusinessObject.code))).all()
+    registryCodes = frozenset(str(row[0]) for row in registryRows)
     scope = await resolveKnowledgeScope(
         session, roles=roles, departments=departments, requestScope=None
     )
@@ -150,7 +200,8 @@ async def deriveRelationAccessScope(
         visibleEntityTypes=frozenset(scope.entity_types),
         maxSecurityLevel=scope.max_security_level,
         isAdmin=scope.is_admin,
-        registryLoaded=registryCount > 0,
+        registryLoaded=bool(registryCodes),
+        registryEntityTypes=registryCodes,
     )
 
 
@@ -210,15 +261,17 @@ async def assertNoPendingCandidate(
     )
     if not candidateIds:
         return
-    raise ConflictError(
-        MSG_PENDING_CANDIDATE_BLOCKS.format(
-            documentId=documentId,
-            entityType=entityType,
-            entityKey=entityKey,
-            relationType=relationType,
-            candidateId=candidateIds[0],
-        )
+    # ⚠️ 内部 id 只进**服务端日志**（409 文案回给调用方 ⇒ 带 id 会变成
+    # 「该三元组是否存在待复核候选」的存在性预言机）。
+    logger.info(
+        "关联写入被未决候选挡住 document=%s type=%s key=%s relation=%s candidateIds=%s",
+        documentId,
+        entityType,
+        entityKey,
+        relationType,
+        candidateIds,
     )
+    raise PendingCandidateConflict(MSG_PENDING_CANDIDATE_BLOCKS)
 
 
 async def resolveEffectiveRelations(
@@ -251,9 +304,18 @@ async def resolveEffectiveRelations(
     if not rows:
         return {}
 
+    # ⚠️ 目录与候选查询都**按 documentIds 收窄**（此前是无条件全表扫描
+    # ⇒ 每次文档检索都要扫三张全表；安全评审 M2）。
+    scopedIds = tuple({str(row.document_id) for row in rows})
     catalogIds = {
         str(row[0])
-        for row in (await session.execute(select(DocumentCatalog.document_id))).all()
+        for row in (
+            await session.execute(
+                select(DocumentCatalog.document_id).where(
+                    DocumentCatalog.document_id.in_(scopedIds)
+                )
+            )
+        ).all()
     }
     pendingKeys = {
         (str(row[0]), str(row[1]), str(row[2]), _plain(row[3]))
@@ -265,7 +327,8 @@ async def resolveEffectiveRelations(
                     DocumentEntityRelationCandidate.entity_key,
                     DocumentEntityRelationCandidate.relation_type,
                 ).where(
-                    DocumentEntityRelationCandidate.status == CANDIDATE_STATUS_PENDING
+                    DocumentEntityRelationCandidate.status == CANDIDATE_STATUS_PENDING,
+                    DocumentEntityRelationCandidate.document_id.in_(scopedIds),
                 )
             )
         ).all()
@@ -311,51 +374,64 @@ async def listAuthorizedRelations(
     """
     limit = max(1, min(int(limit), 1000))
     offset = max(0, int(offset))
-    stmt = select(DocumentEntityRelation).order_by(DocumentEntityRelation.id)
+    stmt = _authorizedStatement(
+        session,
+        scope,
+        documentIds=documentIds,
+        entityType=entityType,
+        entityKey=entityKey,
+    )
+    if stmt is None:
+        return ()
+    rows = (await session.execute(stmt.limit(limit).offset(offset))).scalars().all()
+    return tuple(rows)
+
+
+def _authorizedStatement(
+    session: AsyncSession,
+    scope: RelationAccessScope,
+    *,
+    documentIds: tuple[str, ...] | list[str] | None,
+    entityType: str | None,
+    entityKey: str | None,
+) -> Any:
+    """授权关联查询的 **SQL 口径**（过滤全部下推到 DB）。
+
+    - **文档权限**下推：``JOIN document_catalog`` + ``ai_context_enabled IS TRUE``
+      + ``security_level IN (可见密级)``（未知密级不在白名单 ⇒ 天然 fail-closed）；
+    - **对象权限**下推：``entity_type IN (可见白名单)``（白名单 = 可见业务
+      对象码 ∪ 三个知识对象类型）；口径不可判定（admin / 注册表为空）⇒ 不下推。
+
+    ⇒ 分页与计数都作用在**已授权**的行上（安全评审 M2：避免全表扫描 +
+    保证计数不被 1000 上限截断）。
+    """
+    allowed = scope.allowedEntityTypes()
+    visibleLevels = tuple(
+        level for level in _SECURITY_LEVEL_ORDER if _SECURITY_LEVEL_ORDER[level] <= _levelOrder(scope.maxSecurityLevel)
+    )
+    stmt = (
+        select(DocumentEntityRelation)
+        .join(
+            DocumentCatalog,
+            DocumentCatalog.document_id == DocumentEntityRelation.document_id,
+        )
+        .where(
+            DocumentCatalog.ai_context_enabled.is_(True),
+            DocumentCatalog.security_level.in_(visibleLevels),
+        )
+        .order_by(DocumentEntityRelation.id)
+    )
     if documentIds is not None:
         if not documentIds:
-            return ()
+            return None
         stmt = stmt.where(DocumentEntityRelation.document_id.in_(tuple(documentIds)))
     if entityType is not None:
         stmt = stmt.where(DocumentEntityRelation.entity_type == entityType)
     if entityKey is not None:
         stmt = stmt.where(DocumentEntityRelation.entity_key == entityKey)
-    rows = (await session.execute(stmt)).scalars().all()
-    if not rows:
-        return ()
-
-    catalogRows = (
-        await session.execute(
-            select(
-                DocumentCatalog.document_id,
-                DocumentCatalog.security_level,
-                DocumentCatalog.ai_context_enabled,
-            ).where(
-                DocumentCatalog.document_id.in_(
-                    tuple({str(row.document_id) for row in rows})
-                )
-            )
-        )
-    ).all()
-    catalogById = {
-        str(row[0]): (row[1], row[2]) for row in catalogRows
-    }
-
-    visible: list[DocumentEntityRelation] = []
-    for row in rows:
-        documentId = str(row.document_id)
-        catalogRow = catalogById.get(documentId)
-        if catalogRow is None:
-            continue
-        level, aiEnabled = catalogRow
-        if aiEnabled is not True:
-            continue
-        if not isLevelVisible(_plain(level) or None, scope.maxSecurityLevel):
-            continue
-        if not scope.allowsEntityType(str(row.entity_type)):
-            continue
-        visible.append(row)
-    return tuple(visible[offset : offset + limit])
+    if allowed is not None:
+        stmt = stmt.where(DocumentEntityRelation.entity_type.in_(tuple(allowed)))
+    return stmt
 
 
 async def countAuthorizedRelations(
@@ -366,30 +442,85 @@ async def countAuthorizedRelations(
     entityType: str | None = None,
     entityKey: str | None = None,
 ) -> int:
-    """授权关联**计数**（与 `listAuthorizedRelations` 同一口径）。
+    """授权关联**计数**（与 `listAuthorizedRelations` 同一 SQL 口径）。
 
-    ⚠️ 计数也必须走过滤后集合 ⇒ 受限用户看到的总数**不含**被裁剪的行。
+    ⚠️ 计数也必须走过滤后的集合 ⇒ 受限用户看到的总数**不含**被裁剪的行。
     """
-    rows = await listAuthorizedRelations(
+    stmt = _authorizedStatement(
         session,
-        scope=scope,
+        scope,
         documentIds=documentIds,
         entityType=entityType,
         entityKey=entityKey,
-        limit=1000,
-        offset=0,
     )
-    return len(rows)
+    if stmt is None:
+        return 0
+    counted = stmt.with_only_columns(func.count()).order_by(None)
+    return int(await session.scalar(counted) or 0)
+
+
+async def assertDocumentVisible(
+    session: AsyncSession,
+    *,
+    scope: RelationAccessScope,
+    documentId: str,
+) -> None:
+    """写入口的**文档可见性**检查（对象权限 ∩ 文档权限在写面同样成立）。
+
+    用于：新建 / 改 / 删关联时，确认调用方**看得见**目标文档
+    ⇒ 否则任何登录用户都能对**看不见的文档**写关联（安全评审 H2）。
+
+    Raises:
+        NotFoundError: 文档不存在 / 不可见（**404 而非 403** ⇒ 不确认存在性）。
+    """
+    if scope.isAdmin:
+        return
+    rows = (
+        await session.execute(
+            select(
+                DocumentCatalog.security_level,
+                DocumentCatalog.ai_context_enabled,
+            ).where(DocumentCatalog.document_id == documentId)
+        )
+    ).all()
+    if not rows:
+        raise NotFoundError(MSG_DOCUMENT_NOT_VISIBLE)
+    level, aiEnabled = rows[0]
+    if aiEnabled is not True:
+        raise NotFoundError(MSG_DOCUMENT_NOT_VISIBLE)
+    if not isLevelVisible(_plain(level) or None, scope.maxSecurityLevel):
+        raise NotFoundError(MSG_DOCUMENT_NOT_VISIBLE)
+
+
+async def relationIsVisible(
+    session: AsyncSession,
+    *,
+    scope: RelationAccessScope,
+    relationId: int,
+) -> bool:
+    """某条关联对当前口径是否可见（读单条时的统一判定）。"""
+    stmt = _authorizedStatement(
+        session, scope, documentIds=None, entityType=None, entityKey=None
+    )
+    if stmt is None:
+        return True
+    return (
+        await session.execute(stmt.where(DocumentEntityRelation.id == relationId))
+    ).scalar_one_or_none() is not None
 
 
 __all__ = [
     "CANDIDATE_STATUS_PENDING",
+    "MSG_DOCUMENT_NOT_VISIBLE",
     "MSG_PENDING_CANDIDATE_BLOCKS",
+    "PendingCandidateConflict",
     "RelationAccessScope",
+    "assertDocumentVisible",
     "assertNoPendingCandidate",
     "countAuthorizedRelations",
     "deriveRelationAccessScope",
     "isLevelVisible",
     "listAuthorizedRelations",
+    "relationIsVisible",
     "resolveEffectiveRelations",
 ]

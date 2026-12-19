@@ -47,6 +47,8 @@ from app.services.knowledge.relation_access import (
 )
 from app.services.knowledge.relation_inventory import (
     ANOMALY_ORPHAN_DOCUMENT,
+    ANOMALY_UNKNOWN_ENTITY_TYPE,
+    ANOMALY_UNRESOLVED_ENTITY_KEY,
     SOURCE_REVIEWED,
     SOURCE_UNATTRIBUTED,
     buildRelationInventory,
@@ -160,6 +162,7 @@ async def _seedBusinessObject(
             DataDomain(code="PROCUREMENT", name="采购域", enabled=True)
         )
         await dbSession.flush()
+        await dbSession.commit()
     exists = (
         await dbSession.execute(
             select(BusinessObject).where(BusinessObject.code == code)
@@ -700,3 +703,356 @@ async def test_t01_inventory_flags_orphan_relations(
 
     effective = await resolveEffectiveRelations(db_session, documentIds=("DOC-T01D",))
     assert effective.get("DOC-T01D", ()) == (), "悬空关联不进生效集合"
+
+
+# ---------------------------------------------------------------------------
+# 安全评审回归（H1 / H2 / M1）
+# ---------------------------------------------------------------------------
+
+
+async def test_h1_registry_driven_type_narrowing(
+    pg_client: Any, db_session: AsyncSession
+) -> None:
+    """H1：判定「是不是业务对象」必须**查注册表**，不能靠写死的枚举。
+
+    ⚠️ ``business_object.code`` 可运行时创建（迁移 0158 插过
+    ``PR`` / ``QUOT`` / ``POL`` / ``PAY``）⇒ 写死枚举会让**枚举外**的
+    业务对象类型对受限身份**无条件放行**。
+    """
+    from app.domain.models import BusinessObject
+
+    await _createDocument(pg_client, "DOC-H1", securityLevel="L1")
+    await _seedBusinessObject(db_session)
+    db_session.add(
+        BusinessObject(
+            code="INVOICE", name="发票", primary_domain_id="PROCUREMENT"
+        )
+    )
+    await db_session.commit()
+    # 业务对象注册表是**进程级缓存**（lifespan warmUp）⇒ 新建的码要预热
+    # 才能被 API 的 entity_type 校验接受。
+    from app.services.business_object_registry import businessObjectRegistry
+
+    await businessObjectRegistry.warmUp(db_session)
+    resp = await pg_client.post(
+        _REL_BASE,
+        json={
+            "documentId": "DOC-H1",
+            "entityType": "INVOICE",
+            "entityKey": "INV-001",
+            "relationType": "CONTRACT",
+        },
+        headers=ADMIN_HEADERS,
+    )
+    assert resp.status_code == 201, resp.text
+
+    limitedScope = await deriveRelationAccessScope(db_session, _user(LIMITED_HEADERS))
+    visible = await listAuthorizedRelations(
+        db_session, scope=limitedScope, documentIds=("DOC-H1",)
+    )
+    assert visible == (), "枚举外的业务对象类型也必须按注册表收窄（不得放行）"
+
+    adminScope = await deriveRelationAccessScope(db_session, _user(ADMIN_HEADERS))
+    adminVisible = await listAuthorizedRelations(
+        db_session, scope=adminScope, documentIds=("DOC-H1",)
+    )
+    assert len(adminVisible) == 1, "admin 不受收窄"
+
+
+async def test_h2_single_relation_read_is_scoped(
+    pg_client: Any, db_session: AsyncSession
+) -> None:
+    """H2：按 id 读**单条**关联也必须收窄（否则 `for id in 1..N` 可枚举全部）。"""
+    await _createDocument(pg_client, "DOC-H2", securityLevel="L3")
+    resp = await pg_client.post(
+        _REL_BASE,
+        json={
+            "documentId": "DOC-H2",
+            "entityType": "SUPPLIER",
+            "entityKey": "SUP-H2",
+            "relationType": "CONTRACT",
+        },
+        headers=ADMIN_HEADERS,
+    )
+    assert resp.status_code == 201, resp.text
+    relationId = resp.json()["id"]
+
+    limited = await pg_client.get(f"{_REL_BASE}/{relationId}", headers=LIMITED_HEADERS)
+    assert limited.status_code == 404, limited.text
+    assert "SUP-H2" not in limited.text, "不可见的关联不得泄漏对象键"
+
+    admin = await pg_client.get(f"{_REL_BASE}/{relationId}", headers=ADMIN_HEADERS)
+    assert admin.status_code == 200, admin.text
+
+
+async def test_h2_write_on_invisible_document_is_rejected(
+    pg_client: Any, db_session: AsyncSession
+) -> None:
+    """H2：对**看不见的文档**建关联 ⇒ 404（不确认文档存在性）。"""
+    await _createDocument(pg_client, "DOC-H2B", securityLevel="L3")
+    resp = await pg_client.post(
+        _REL_BASE,
+        json={
+            "documentId": "DOC-H2B",
+            "entityType": "SUPPLIER",
+            "entityKey": "SUP-H2B",
+            "relationType": "CONTRACT",
+        },
+        headers=LIMITED_HEADERS,
+    )
+    assert resp.status_code == 404, resp.text
+
+
+async def test_m1_unknown_security_level_is_invisible() -> None:
+    """M1：未知密级 ⇒ **不可见**（fail-closed，与 clause_evidence 同口径）。"""
+    from app.services.knowledge.relation_access import isLevelVisible
+
+    assert isLevelVisible("L1", "L1") is True
+    assert isLevelVisible("L3", "L3") is True
+    assert isLevelVisible("L3", "L1") is False
+    assert isLevelVisible(None, "L3") is False, "未知密级 ⇒ 不可见"
+    assert isLevelVisible("", "L3") is False
+    assert isLevelVisible("L9", "L3") is False
+    assert isLevelVisible("l1", "L1") is True, "大小写归一"
+
+
+async def test_l2_pending_conflict_message_has_no_internal_id(
+    pg_client: Any, db_session: AsyncSession
+) -> None:
+    """L2：409 文案不得带内部 id（否则成为存在性预言机）。"""
+    await _createDocument(pg_client, "DOC-L2")
+    candidateId = await _seedCandidate(
+        db_session, documentId="DOC-L2", entityKey="DIM_SUPPLIER"
+    )
+    resp = await pg_client.post(
+        _REL_BASE,
+        json={
+            "documentId": "DOC-L2",
+            "entityType": "ONTOLOGY_CLASS",
+            "entityKey": "DIM_SUPPLIER",
+            "relationType": "CONTRACT",
+        },
+    )
+    assert resp.status_code == 409, resp.text
+    assert str(candidateId) not in resp.text, "409 文案不得回显内部候选 id"
+
+
+async def test_h2_relation_targets_require_visible_entity_type(
+    pg_client: Any, db_session: AsyncSession
+) -> None:
+    """H2/M5：候选目标下拉（主数据编码与名称）也必须按调用方收窄。"""
+    await _seedBusinessObject(db_session)
+    from app.services.business_object_registry import businessObjectRegistry
+
+    await businessObjectRegistry.warmUp(db_session)
+
+    limited = await pg_client.get(
+        f"{_REL_BASE}/targets?entityType=SUPPLIER&q=", headers=LIMITED_HEADERS
+    )
+    assert limited.status_code == 422, limited.text
+    assert "供应商" not in limited.text, "拒绝响应不得返回主数据名称"
+
+    knowledge = await pg_client.get(
+        f"{_REL_BASE}/targets?entityType=ONTOLOGY_CLASS&q=",
+        headers=LIMITED_HEADERS,
+    )
+    assert knowledge.status_code == 200, knowledge.text
+
+    admin = await pg_client.get(
+        f"{_REL_BASE}/targets?entityType=SUPPLIER&q=", headers=ADMIN_HEADERS
+    )
+    assert admin.status_code == 200, admin.text
+
+
+async def test_h2_update_and_delete_relation_on_invisible_document_rejected(
+    pg_client: Any, db_session: AsyncSession
+) -> None:
+    """H2：改 / 删**别人不可见文档**的关联 ⇒ 404；关联保持原样。"""
+    await _createDocument(pg_client, "DOC-H2C", securityLevel="L3")
+    created = await pg_client.post(
+        _REL_BASE,
+        json={
+            "documentId": "DOC-H2C",
+            "entityType": "SUPPLIER",
+            "entityKey": "SUP-H2C",
+            "relationType": "CONTRACT",
+        },
+        headers=ADMIN_HEADERS,
+    )
+    assert created.status_code == 201, created.text
+    relationId = created.json()["id"]
+
+    updated = await pg_client.put(
+        f"{_REL_BASE}/{relationId}",
+        json={"entityKey": "SUP-H2C-NEW"},
+        headers=LIMITED_HEADERS,
+    )
+    assert updated.status_code == 404, updated.text
+
+    deleted = await pg_client.delete(
+        f"{_REL_BASE}/{relationId}", headers=LIMITED_HEADERS
+    )
+    assert deleted.status_code == 404, deleted.text
+
+    stillThere = await pg_client.get(
+        f"{_REL_BASE}/{relationId}", headers=ADMIN_HEADERS
+    )
+    assert stillThere.status_code == 200, stillThere.text
+    assert stillThere.json()["entityKey"] == "SUP-H2C", "越权写不得生效"
+
+
+async def test_h2_update_and_delete_visible_document_still_work(
+    pg_client: Any, db_session: AsyncSession
+) -> None:
+    """H2 正例：对**可见**文档（L1 + 知识对象）的改 / 删仍被允许。"""
+    await _createDocument(pg_client, "DOC-H2D", securityLevel="L1")
+    created = await pg_client.post(
+        _REL_BASE,
+        json={
+            "documentId": "DOC-H2D",
+            "entityType": "ONTOLOGY_CLASS",
+            "entityKey": "DIM_OLD",
+            "relationType": "CONTRACT",
+        },
+        headers=LIMITED_HEADERS,
+    )
+    assert created.status_code == 201, created.text
+    relationId = created.json()["id"]
+
+    updated = await pg_client.put(
+        f"{_REL_BASE}/{relationId}",
+        json={"entityKey": "DIM_NEW"},
+        headers=LIMITED_HEADERS,
+    )
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["entityKey"] == "DIM_NEW"
+
+    deleted = await pg_client.delete(
+        f"{_REL_BASE}/{relationId}", headers=LIMITED_HEADERS
+    )
+    assert deleted.status_code == 204, deleted.text
+
+
+async def test_h1_inventory_uses_registry_not_hardcoded_enum(
+    pg_client: Any, db_session: AsyncSession
+) -> None:
+    """H1：盘点「是不是业务对象」查注册表（运行时新建的码不误报未知类型）。"""
+    await _createDocument(pg_client, "DOC-H1B")
+    await _seedBusinessObject(db_session, code="QUOT", name="报价单")
+    from app.services.business_object_registry import businessObjectRegistry
+
+    await businessObjectRegistry.warmUp(db_session)
+    resp = await pg_client.post(
+        _REL_BASE,
+        json={
+            "documentId": "DOC-H1B",
+            "entityType": "QUOT",
+            "entityKey": "QUOT-001",
+            "relationType": "CONTRACT",
+        },
+        headers=ADMIN_HEADERS,
+    )
+    assert resp.status_code == 201, resp.text
+
+    # 未在注册表的类型（历史脏数据）仍要报未知类型
+    db_session.add(
+        DocumentEntityRelation(
+            document_id="DOC-H1B",
+            entity_type="NOT_A_TYPE",
+            entity_key="X-001",
+            relation_type="CONTRACT",
+        )
+    )
+    await db_session.commit()
+
+    inventory = await buildRelationInventory(db_session)
+    quoted = next(r for r in inventory.rows if r.entityType == "QUOT")
+    assert ANOMALY_UNKNOWN_ENTITY_TYPE not in quoted.anomalies, (
+        "注册表内运行时新建的业务对象码不得被误报为未知类型"
+    )
+    assert ANOMALY_UNRESOLVED_ENTITY_KEY in quoted.anomalies, (
+        "业务对象码的键仍须在 entity_mapping 内可解析"
+    )
+    bogus = next(r for r in inventory.rows if r.entityType == "NOT_A_TYPE")
+    assert ANOMALY_UNKNOWN_ENTITY_TYPE in bogus.anomalies, (
+        "不在注册表也不是知识对象的类型 ⇒ fail-closed 报未知"
+    )
+
+
+async def test_m2_authorized_count_is_not_capped_at_list_limit(
+    pg_client: Any, db_session: AsyncSession
+) -> None:
+    """M2：计数走 SQL ``count()``（不被列表 1000 上限截断）。"""
+    await _createDocument(pg_client, "DOC-M2")
+    db_session.add_all(
+        [
+            DocumentEntityRelation(
+                document_id="DOC-M2",
+                entity_type="ONTOLOGY_CLASS",
+                entity_key=f"DIM_M2_{index:04d}",
+                relation_type="CONTRACT",
+            )
+            for index in range(1005)
+        ]
+    )
+    await db_session.commit()
+
+    adminScope = await deriveRelationAccessScope(db_session, _user(ADMIN_HEADERS))
+    total = await countAuthorizedRelations(
+        db_session, scope=adminScope, documentIds=("DOC-M2",)
+    )
+    assert total == 1005, "计数不得被列表上限 1000 截断"
+    page = await listAuthorizedRelations(
+        db_session, scope=adminScope, documentIds=("DOC-M2",), limit=1000, offset=0
+    )
+    assert len(page) == 1000, "列表分页仍受上限约束"
+
+
+async def test_m3_accept_with_other_pending_candidate_is_rejected(
+    pg_client: Any, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """M3：同三元组还有未决候选 ⇒ 复核 ACCEPT 409，且候选不得被标成 ACCEPTED。
+
+    ⚠️ 正常 schema 下 ``uq_doc_rel_candidate_pending`` 已禁止同
+    (document, entity_type, entity_key) 存在两条 PENDING ⇒ 用 monkeypatch
+    注入「另一条未决候选仍在」的并发/遗留态，验证**异常类型不被吞成幂等接受**
+    （否则候选会被标成 ACCEPTED 却没有生效关联）。
+    """
+    await _createDocument(pg_client, "DOC-M3")
+    first = await _seedCandidate(db_session, documentId="DOC-M3", entityKey="DIM_M3")
+
+    import app.services.knowledge.relation_access as relationAccess
+
+    originalPendingIds = relationAccess._pendingCandidateIds
+
+    async def _otherPending(_session: Any, **_kwargs: Any) -> list[int]:
+        return [999_999]
+
+    monkeypatch.setattr(relationAccess, "_pendingCandidateIds", _otherPending)
+    resp = await pg_client.post(
+        f"{_REVIEW_BASE}/{first}/review",
+        json={"accept": True},
+        headers=ADMIN_HEADERS,
+    )
+    assert resp.status_code == 409, resp.text
+    assert "待复核" in resp.text
+
+    monkeypatch.setattr(relationAccess, "_pendingCandidateIds", originalPendingIds)
+    db_session.expire_all()
+    candidate = await db_session.get(DocumentEntityRelationCandidate, first)
+    assert candidate is not None and candidate.status == "PENDING", (
+        "不能出现「候选 ACCEPTED 却没有生效关联」的半截状态"
+    )
+    effective = await resolveEffectiveRelations(db_session, documentIds=("DOC-M3",))
+    assert effective.get("DOC-M3", ()) == ()
+
+    # 未决冲突解除后，原候选可正常转正（不是死胡同）
+    accepted = await pg_client.post(
+        f"{_REVIEW_BASE}/{first}/review",
+        json={"accept": True},
+        headers=ADMIN_HEADERS,
+    )
+    assert accepted.status_code == 200, accepted.text
+    assert accepted.json()["status"] == "ACCEPTED"
+    effective = await resolveEffectiveRelations(db_session, documentIds=("DOC-M3",))
+    assert effective.get("DOC-M3", ()) == (("ONTOLOGY_CLASS", "DIM_M3"),)

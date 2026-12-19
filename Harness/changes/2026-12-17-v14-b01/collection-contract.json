@@ -1,0 +1,19 @@
+{
+  "milvusDatabase": "qa_v14b01",
+  "collection": "document_embeddings_v2",
+  "vectorDimension": 1024,
+  "indexType": "HNSW",
+  "metricType": "L2",
+  "indexParams": {
+    "M": 16,
+    "efConstruction": 200
+  },
+  "embeddingProvider": {
+    "providerType": "omlx",
+    "baseUrl": "http://127.0.0.1:8888/v1",
+    "model": "bge-m3-mlx-8bit",
+    "dimension": 1024,
+    "apiKeyPresent": true,
+    "apiKeyLength": 5
+  }
+}

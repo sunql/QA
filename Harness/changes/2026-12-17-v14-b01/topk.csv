@@ -1,0 +1,8 @@
+rank,chunk_id,corpus_key,document_id,version_id,index_run_id,distance_l2,role
+1,v1r1s0001,truth-a,DOC-V14B01-truth-doc-d3568c0d,1,1,0.519304,truth
+2,v1r1s0002,truth-b,DOC-V14B01-truth-doc-d3568c0d,1,1,0.677052,truth
+3,v2r1s0001,distractor-hard-a,DOC-V14B01-distractor-doc-2c17d3ac,2,2,0.691878,distractor-hard
+4,v1r1s0003,filler-a,DOC-V14B01-truth-doc-d3568c0d,1,1,0.739843,filler
+5,v1r1s0004,filler-b,DOC-V14B01-truth-doc-d3568c0d,1,1,0.76468,filler
+6,v2r1s0003,distractor-far-a,DOC-V14B01-distractor-doc-2c17d3ac,2,2,0.844793,distractor-far
+7,v2r1s0002,distractor-hard-b,DOC-V14B01-distractor-doc-2c17d3ac,2,2,0.944422,distractor-hard

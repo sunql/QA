@@ -1,0 +1,2 @@
+milvus_database,collection,rows_before,rows_after,gate
+qa_v14b01,document_embeddings_v2,4,0,guardIsolatedDatabase（default 库物理拦截）

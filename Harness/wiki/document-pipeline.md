@@ -1015,6 +1015,58 @@ DOCUMENT_ENTITY_LABELS 补 Clause（测试侧既有红修复，正确归类 DWD�
 **冒烟实证（2026-12-07）**：端到端集成 3 用例（docx 真解析 → 锚点端点/预览 HTML；REGRAPH 幂等恢复；
 删文档撤回）+ T1 60 绿 + T2 51 绿 + T3 7 绿 + T6 93 绿。
 
+## V1.4 · B01 真实语义召回与版本恢复（2026-12-19）
+
+归档 `Harness/changes/2026-12-17-v14-b01/`（六件套 + `release-fixture.json` /
+`topk.csv` / `recall.json` / `collection-contract.json` / `collection-cleanup.csv` /
+`handoff-manifest.json` / `recovery.md`）。
+
+### 真实模型语义召回（V1.3「外部待验」项已解除）
+
+V1.3（#225）在**真实 Milvus v2 集合**上证了发布 / 恢复的机械口径，但向量是**确定性
+合成向量** ⇒ 语义召回质量未证。V1.4 B01 把向量换成**真实模型**：
+
+| 项 | 实测值 |
+|---|---|
+| 模型身份 | `omlx` / `bge-m3-mlx-8bit` / 1024 维（`embedding_provider` 激活行；本机 ollama `:11434` **不可用**） |
+| 归一化 | 真实向量 **L2 范数 ≈ 1** ⇒ 集合的 **L2** 度量与模型自洽（归一化后 L2 序 ≡ 余弦序） |
+| 集合身份 | 逻辑库 `qa_v14b01`（**非 `default`**）+ `document_embeddings_v2`；索引 **HNSW / L2 / M=16 / efConstruction=200** |
+| 语义召回 | 固定同义提问 ⇒ 请求 topK=10 / 实际命中 7；**召回分母 = 真值片段数（2）**；**Recall@5 = 1.0**；**漏召 0**；真值排第 1、2 名，用词相近的硬干扰排第 3 名 |
+
+⚠️ 召回率结论**限自撰脱敏语料**（7 行）⇒ 不外推到业务语料。
+
+### 三条易踩的隐性约束（本轮实跑踩到并固化）
+
+1. **批次身份必须等于激活 provider 的 model_name**：`document_index_run.embedding_model`
+   写 env 默认名（而非实际 provider 模型名）⇒ 检索侧身份闸（`_filterHitsByEmbeddingIdentity`）
+   **fail-closed 丢批次** ⇒ 集合里行是有的、交付面却零命中（典型「存储可见 ≠ 交付有效」）。
+2. **换版版本必须在上一版发布之后登记**：指针 CAS 的版本守卫取 `MAX(document_version.id)`
+   ⇒ 先登记 v2.0 再发 v1.0，v1.0 批次会被**版本守卫**拦下（`published=False`），
+   而不是被对账拦下 ⇒ 换版顺序与生产一致。
+3. **flush 超时 ≠ 写失败**：必须**先读回核验**（查 → 补 flush → 再查），
+   **禁止**假定失败直接重复写入 —— 重插在 flush 边界竞态下会产生同一 `vector_id` 的两行
+   ⇒ 「多出片段」检测会让该批次永远对不上账。
+
+### HNSW 调用清点（6 处，全部走统一函数）
+
+`hnswSearchParams`（`ef=max(64, limit)`，`metric_type=L2`）是唯一的 HNSW 参数构造点；
+新增静态守卫（AST）禁止绕过：
+
+| # | 位置 | 集合 |
+|---|---|---|
+| 1 | `milvus_client.py::searchQueryEmbedding` | `query_embeddings` |
+| 2 | `milvus_client.py::searchWikiPageChunks` | `wiki_page_embeddings` |
+| 3 | `milvus_search.py::_searchCollection` | 本体知识集合 |
+| 4 | `milvus_registry_v2.py::_searchV2Collection` | 语义发布注册表 |
+| 5 | `milvus_document_search.py::searchDocumentChunks` | `document_embeddings`（v1 现役） |
+| 6 | `milvus_document_search.py::searchDocumentChunksV2` | `document_embeddings_v2`（v2 底座） |
+
+### 交接给 A01 / B02 / C01 / B03 的版本清单
+
+`Harness/changes/2026-12-17-v14-b01/handoff-manifest.json`（契约 `v14-b01-version-manifest-v1`）：
+版本状态口径 + 索引身份口径（chunk_id `v{version_id}r{run_no}s{seq:04d}` / vector_id
+`i{index_run_id}s{seq:04d}`）+ 本轮实际版本对 + 5 步复跑配方。
+
 ## 明确不做 / 后续
 
 Milvus 工步/缺陷/检验片段与问答闭环（2b-iii-c）、发布确认与业务生效日期校验、LLM 辅助版式/字段

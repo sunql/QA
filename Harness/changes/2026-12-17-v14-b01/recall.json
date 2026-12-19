@@ -1,0 +1,27 @@
+{
+  "query": "统计供应商到货数量的时候，应该按哪个口径来算？",
+  "model": "bge-m3-mlx-8bit",
+  "dimension": 1024,
+  "requestedTopK": 10,
+  "actualHits": 7,
+  "recallK": 5,
+  "recallDenominator": 2,
+  "recallAtK": 1.0,
+  "missedTruthKeys": [],
+  "rankByCorpusKey": {
+    "truth-a": 1,
+    "truth-b": 2,
+    "distractor-hard-a": 3,
+    "filler-a": 4,
+    "filler-b": 5,
+    "distractor-far-a": 6,
+    "distractor-hard-b": 7
+  },
+  "truthRunId": 1,
+  "distractorRunId": 2,
+  "distractorChunkIds": [
+    "v2r1s0001",
+    "v2r1s0002",
+    "v2r1s0003"
+  ]
+}

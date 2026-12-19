@@ -1,0 +1,79 @@
+{
+  "contract": "v14-b01-version-manifest-v1",
+  "generatedBy": "B01 · V1.4 真实语义召回与版本恢复",
+  "consumers": [
+    "A01",
+    "B02",
+    "C01",
+    "B03"
+  ],
+  "versionState": {
+    "table": "document_version",
+    "statusValues": [
+      "PENDING",
+      "PUBLISHED",
+      "SUPERSEDED"
+    ],
+    "pointerColumn": "document_catalog.published_version_id",
+    "rule": "换版登记 PENDING ⇒ Worker 成功后同事务切 PUBLISHED 并把旧 PUBLISHED 置 SUPERSEDED；指针 CAS 的版本守卫取 MAX(document_version.id) ⇒ 候选批次必须挂在**最新**版本上，且换版版本须在**上一版发布之后**登记",
+    "rollbackNote": "PENDING 版本的批次不可作为回退目标（rollbackToVerifiedRun 拒绝）"
+  },
+  "indexIdentity": {
+    "table": "document_index_run",
+    "stateValues": [
+      "PENDING",
+      "WRITING",
+      "WRITTEN",
+      "VERIFIED",
+      "RETIRED",
+      "FAILED"
+    ],
+    "chunkIdFormat": "v{version_id}r{run_no}s{seq:04d}（seq 从 1 起）",
+    "vectorIdFormat": "i{index_run_id}s{seq:04d}（显式主键 ⇒ 按 run 幂等重写）",
+    "embeddingIdentity": "embedding_model + embedding_dimension；写入侧记**实际** provider 模型名（本轮 = bge-m3-mlx-8bit@1024）；与当前生效身份不符 ⇒ 检索侧隔离该批次",
+    "pointer": "document_catalog.published_index_run_id（单调前进；回退用独立 CAS）",
+    "collection": "document_embeddings_v2（生产检索开关 DOCUMENT_VECTOR_COLLECTION 默认 v1）"
+  },
+  "versionPairUsedThisRound": {
+    "documentId": "DOC-V14B01-rollback-fb45c89d",
+    "documentName": "换版回退（样例）",
+    "versionV1": {
+      "versionId": 1,
+      "versionLabel": "v1.0",
+      "indexRunId": 1,
+      "chunkIds": [
+        "v1r1s0001",
+        "v1r1s0002",
+        "v1r1s0003",
+        "v1r1s0004"
+      ]
+    },
+    "versionV2": {
+      "versionId": 2,
+      "versionLabel": "v2.0",
+      "indexRunId": 2,
+      "chunkIds": [
+        "v2r1s0001",
+        "v2r1s0002",
+        "v2r1s0003",
+        "v2r1s0004"
+      ]
+    },
+    "pointerRunIdAfterRollback": 1
+  },
+  "fixtureRecipe": [
+    "1) 建 catalog + 版本 A（status=PUBLISHED）；同名文件的换版 B 在 A 发布**之后**登记",
+    "2) 每个版本各落一个 document_parse_run + 一个 document_index_run（run_no=1，state=WRITTEN，embedding_model/dimension = 当前生效身份）",
+    "3) 用真实模型向量 + 生产同款 insertDocumentChunksV2 写入（15 字段；chunk_id/vector_id 按上面口径）",
+    "4) 走生产同款 verifyAndPublishIndexRun 发布（对账 → VERIFIED → 指针 CAS）",
+    "5) 读数：queryDocumentChunksV2 取归属 + searchDocumentChunksV2 取 topK/距离 + RagService.searchDocuments 取交付面"
+  ],
+  "embeddingProvider": {
+    "providerType": "omlx",
+    "baseUrl": "http://127.0.0.1:8888/v1",
+    "model": "bge-m3-mlx-8bit",
+    "dimension": 1024,
+    "apiKeyPresent": true,
+    "apiKeyLength": 5
+  }
+}

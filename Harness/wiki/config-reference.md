@@ -49,3 +49,40 @@ python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().d
 |------|------|
 | APP_ENV | development / test / production |
 | LOG_LEVEL | DEBUG / INFO / WARNING / ERROR |
+
+## 启动校验（V1.4 D09 覆盖矩阵）
+
+启动期有两类**互不等价**的处置，别混记：
+
+| 处置 | 载体 | 行为 | 后果 |
+|---|---|---|---|
+| **启动拒绝**（硬闸） | `app/config.py::validateProduction()` | `raise ProductionConfigError` | **进程起不来** |
+| **模块告警**（软闸） | 6 条 `*AuthMisconfiguration` | 返回原因字符串，`main.py` 只 `logger.error` | 进程照常起 |
+
+### 硬闸（仅 `APP_ENV=production` 生效）
+
+| 校验项 | 不合规形态 |
+|---|---|
+| `AUTH_MODE` | ≠ `real`（**漏设即默认 `stub`** ⇒ 最常见形态） |
+| `AUTH_STUB_ENABLED` | = `true`（策略闸，刻意比暴露面严） |
+| `JWT_SECRET` | 为空 / `dev-secret-change-me` / `change-me-in-production` |
+| `FERNET_KEY` | 未设置 |
+
+非生产环境（`APP_ENV != production`）**完全不校验**（本地/测试依赖 stub 鉴权）。
+
+### 软闸（只告警，不阻塞启动）
+
+`productionAuthMisconfiguration`（全局）+ 5 条**按开关生效**的治理/工作流面自检：
+`semanticReleaseAuthMisconfiguration`、`semanticRegistryNl2sqlAuthMisconfiguration`、
+`semanticRegistryRagAuthMisconfiguration`、`knowledgeFacadeAuthMisconfiguration`、
+`workflowAuthMisconfiguration`。
+
+### ⚠️ 口径差异（只登记不改）
+
+`validateProduction()` 用 `os.getenv` 直读**进程环境变量**，而应用其余部分走
+`Settings`（Pydantic 会合并 `.env` 文件）⇒ 若 `APP_ENV=production` **只写在
+`.env` 里**（未导出到进程环境），硬闸看到 `development` ⇒ **不拒绝启动**，
+与 `settings.appEnv=production` 口径不一致。生产部署按环境变量注入则不受影响。
+
+⇒ **生产部署务必确认 `APP_ENV` 由环境变量注入**（不是只写在 `.env`）。
+完整矩阵与证据：`Harness/changes/2026-12-17-v14-d09/deliverables/startup-matrix.csv`。

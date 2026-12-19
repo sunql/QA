@@ -61,6 +61,9 @@ python3 /tmp/qa_pytest_lock.py ./.venv/bin/python -m pytest -q -p no:randomly <�
 | 12 | `git diff --check` | 0 | 无空白错误 |
 | 13 | **收尾复跑**（`main.py` 拆分 try + 会话服务精简后）：任务书 §5 起始套件 | 0 | **74 passed**（45.95s，与 #6 同结果） |
 | 14 | **收尾复跑**：研究台账 + 新租约用例 + 单元守卫 + D09 守卫 + main 装配 | 0 | 63 passed（37.67s） |
+| 15 | **评审处置后终跑**：起始套件 + D09 守卫 + 启动装配（12 文件） | 0 | **117 passed**（76.02s） |
+| 16 | **评审处置后终跑**：研究面广回归（`research/` + 6 个研究 API 文件 + 会话/启动守卫） | 0（1 红） | **240 passed / 1 failed**（204.00s）—— 唯一失败仍是 §3 的预存库名耦合 |
+| 17 | **评审处置后终跑**：复现脚本（修复后 GREEN / 基线 RED） | 0 | 修复后 exit 0（2 passed）；基线 exit 1（2 failed） |
 
 ---
 

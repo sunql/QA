@@ -9,8 +9,10 @@
 安全边界：
 - 复用 ``assertTestDatabase`` 校验引擎 URL，并在连接后核实 ``current_database()``；
 - 锁冲突 / 锁超时、权限错误、死锁与取消异常一律回滚并抛出，不吞错、不重试；
+- 同库存在其他活动会话或 prepared transaction 时直接拒绝清理，不让全清/选择性清理误伤另一任务；
 - 分区继承、RLS、TRUNCATE 触发器、目录并发漂移等无法证明等价时，回滚后在新事务核验并回退 full 一次；
-- 任何外键指向 alembic_version 或非 public schema 时直接终止（原全清亦会破坏保护对象）。
+- 任何外键触及 alembic_version 或跨 public 边界（含非 public 子表引用 public 父表）时直接终止；
+- 所有实际 TRUNCATE 均保留 ``RESTART IDENTITY CASCADE``，并以实际 catalog/EXISTS 判定而非 reltuples/ORM。
 """
 
 from __future__ import annotations
@@ -103,6 +105,30 @@ SELECT
     WHERE n.nspname = 'public' AND (t.tgtype & 32) <> 0) AS truncate_trigger_count
 """
 
+_INCOMING_FK_SQL = """
+SELECT count(*)
+FROM pg_constraint c
+JOIN pg_class p ON p.oid = c.confrelid
+JOIN pg_namespace pn ON pn.oid = p.relnamespace
+JOIN pg_class t ON t.oid = c.conrelid
+JOIN pg_namespace tn ON tn.oid = t.relnamespace
+WHERE c.contype = 'f' AND pn.nspname = 'public' AND tn.nspname <> 'public'
+"""
+
+_ACTIVE_SESSIONS_SQL = """
+SELECT pid
+FROM pg_stat_activity
+WHERE datname = current_database()
+  AND pid <> pg_backend_pid()
+  AND backend_type = 'client backend'
+  AND state = 'active'
+ORDER BY pid
+"""
+
+_PREPARED_XACTS_SQL = """
+SELECT count(*) FROM pg_prepared_xacts WHERE database = current_database()
+"""
+
 
 class _SafetyFallback(Exception):
     """可恢复的安全回退信号：回滚当前事务后，在新事务按原入口执行一次 full。"""
@@ -110,6 +136,10 @@ class _SafetyFallback(Exception):
     def __init__(self, reason: str) -> None:
         super().__init__(reason)
         self.reason = reason
+
+
+class _UnsafeEnvironmentError(RuntimeError):
+    """测试环境不满足独占清理前提（并发活动会话/受保护外键），不得回退或吞没。"""
 
 
 @dataclass(frozen=True)
@@ -222,18 +252,24 @@ async def _executeFull(
     """原全量清理路径：同一事务枚举 public 业务表并合并 TRUNCATE。"""
     async with engine.begin() as conn:
         await _verifyActualDatabase(conn, engine)
+        await _assertNoConcurrentSessions(conn)
         protectedFkCount = await conn.scalar(
             text(
                 "SELECT count(*) FROM pg_constraint c "
                 "JOIN pg_class p ON p.oid = c.confrelid "
                 "JOIN pg_namespace pn ON pn.oid = p.relnamespace "
                 "JOIN pg_class t ON t.oid = c.conrelid "
-                "WHERE c.contype = 'f' AND t.relnamespace = 'public'::regnamespace "
-                "AND (pn.nspname <> 'public' OR p.relname = 'alembic_version')"
+                "WHERE c.contype = 'f' AND ("
+                "(t.relnamespace = 'public'::regnamespace "
+                " AND (pn.nspname <> 'public' OR p.relname = 'alembic_version')) "
+                "OR (pn.nspname = 'public' AND t.relnamespace <> 'public'::regnamespace)"
+                ")"
             )
         )
         if protectedFkCount:
-            raise RuntimeError("全量清理的外键闭包会触及受保护表或非 public schema，已终止")
+            raise _UnsafeEnvironmentError(
+                "全量清理的外键闭包会触及受保护表或跨 public schema，已终止"
+            )
         tableRows = (
             await conn.execute(
                 text(
@@ -262,6 +298,7 @@ async def _executePlanned(engine: Any, *, requestedMode: str, started: float) ->
     """短事务内完成加锁、目录复核、批量探测、序列筛选、FK 闭包与清理。"""
     async with engine.begin() as conn:
         await _verifyActualDatabase(conn, engine)
+        await _assertNoConcurrentSessions(conn)
         await _applyLockTimeout(conn)
         catalog = await _fetchCatalog(conn)
         _assertNoProtectedFk(catalog)
@@ -306,11 +343,12 @@ async def _fetchCatalog(conn: Any) -> _CatalogSnapshot:
     with timedOperation("postgres", "pg.reset_catalog", collectionAlias="public"):
         tableRows = (await conn.execute(text(_TABLES_SQL))).all()
         fkRows = (await conn.execute(text(_FK_SQL))).all()
+        incomingFkCount = await conn.scalar(text(_INCOMING_FK_SQL)) or 0
         seqRows = (await conn.execute(text(_SEQ_SQL))).all()
         unsafeRow = (await conn.execute(text(_UNSAFE_SQL))).one()
     protectedFkCount = sum(
         1 for row in fkRows if row[3] != "public" or row[2] == PROTECTED_TABLE
-    )
+    ) + int(incomingFkCount)
     sequenceStates = tuple(
         _SequenceState(
             tableName=row[0],
@@ -347,8 +385,8 @@ async def _fetchTableSignature(conn: Any) -> tuple[tuple[int, str], ...]:
 
 def _assertNoProtectedFk(catalog: _CatalogSnapshot) -> None:
     if catalog.protectedFkCount:
-        raise RuntimeError(
-            f"外键闭包会触及 {PROTECTED_TABLE} 或非 public schema，原全清同样不安全，已终止"
+        raise _UnsafeEnvironmentError(
+            f"外键闭包会触及 {PROTECTED_TABLE} 或跨 public schema，原全清同样不安全，已终止"
         )
 
 
@@ -412,6 +450,23 @@ async def _verifyActualDatabase(conn: Any, engine: Any) -> None:
         )
 
 
+async def _assertNoConcurrentSessions(conn: Any) -> None:
+    """拒绝在存在同库活动会话或 prepared transaction 时清理，避免误伤另一任务。"""
+    activePids = [
+        int(row[0]) for row in (await conn.execute(text(_ACTIVE_SESSIONS_SQL))).all()
+    ]
+    preparedCount = int(await conn.scalar(text(_PREPARED_XACTS_SQL)) or 0)
+    if activePids or preparedCount:
+        details: list[str] = []
+        if activePids:
+            details.append("active_pids=" + ",".join(str(pid) for pid in activePids))
+        if preparedCount:
+            details.append(f"prepared_xacts={preparedCount}")
+        raise _UnsafeEnvironmentError(
+            "检测到同库并发活动会话（" + "; ".join(details) + "），拒绝清理以避免误伤另一任务"
+        )
+
+
 async def _applyLockTimeout(conn: Any) -> None:
     await conn.execute(
         text("SELECT set_config('lock_timeout', :timeoutMs, true)"),
@@ -436,7 +491,7 @@ def _isNonRecoverable(exc: BaseException) -> bool:
     seen: set[int] = set()
     current: BaseException | None = exc
     while current is not None and id(current) not in seen:
-        if isinstance(current, _NON_RECOVERABLE_ERRORS):
+        if isinstance(current, (_UnsafeEnvironmentError, *_NON_RECOVERABLE_ERRORS)):
             return True
         seen.add(id(current))
         nextExc = getattr(current, "orig", None) or current.__cause__

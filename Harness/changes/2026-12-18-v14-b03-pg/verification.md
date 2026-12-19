@@ -15,3 +15,9 @@
 - selective（全空）：planned=0，probe=9.3ms，lock=1.4ms，total=20.9ms。
 
 说明：本套件为局部验证，不能替代 B03-QA 的集成四分片 A/B 对照。
+
+## 2026-12-19 rebase 与风险加固
+
+- rebase 到 `origin/main` `12077da8`（含 C02/B01/C03，无冲突）。
+- 新增：跨 schema 入向 FK 终止检测；同库活动会话 / prepared transaction 预检拒绝；`RESTART IDENTITY CASCADE` 显式断言；实际行数 vs `reltuples` 守卫。
+- rebase 后复跑：`full` / `shadow` / `selective` 各 **48 passed**；`ruff check` 通过。

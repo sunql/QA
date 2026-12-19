@@ -364,7 +364,12 @@ async def test_pg03_nextPrimaryKeyMatchesFullAfterApiCreate(
     for mode in ("selective", "full"):
         resp = await client.post("/api/v1/wiki/pages", json={"title": "主键对照", "content": "c"})
         assert resp.status_code == 201, resp.text
-        await _pg_reset.executeReset(engine, mode=mode)
+        with captureTruncateSql(engine) as captured:
+            await _pg_reset.executeReset(engine, mode=mode)
+        assert any(
+            "RESTART IDENTITY" in statement.upper() and "CASCADE" in statement.upper()
+            for statement in captured
+        )
         assert await nextWikiId() == 1
 
 
@@ -543,6 +548,59 @@ async def test_pg05_insufficientPrivilegeIsNotSwallowed(
         await dropTempObjects(engine, (f"DROP ROLE IF EXISTS {quoted(_LIMITED_ROLE)}",))
 
 
+async def test_pg05_crossSchemaIncomingFkFailsClosed(engine: Any) -> None:
+    """非 public 子表引用 public 父表：TRUNCATE CASCADE 会越界清理，必须终止且不动数据。"""
+    from app.tests import _pg_reset
+
+    otherSchema = f"{_TEMP_PREFIX}other"
+    parent = f"{_TEMP_PREFIX}xparent"
+    child = f"{_TEMP_PREFIX}xchild"
+    await dropTempObjects(engine)
+    async with engine.begin() as conn:
+        await conn.execute(text(f"CREATE SCHEMA {quoted(otherSchema)}"))
+        await conn.execute(text(f"CREATE TABLE public.{quoted(parent)} (id int PRIMARY KEY)"))
+        await conn.execute(text(f"INSERT INTO public.{quoted(parent)} VALUES (1)"))
+        await conn.execute(
+            text(
+                f"CREATE TABLE {quoted(otherSchema)}.{quoted(child)} "
+                f"(id int PRIMARY KEY, parent_id int REFERENCES public.{quoted(parent)}(id))"
+            )
+        )
+        await conn.execute(
+            text(f"INSERT INTO {quoted(otherSchema)}.{quoted(child)} VALUES (1, 1)")
+        )
+    try:
+        for mode in ("selective", "full"):
+            with pytest.raises(RuntimeError, match="非 public schema|跨 public schema"):
+                await _pg_reset.executeReset(engine, mode=mode)
+            assert await rowCount(engine, parent) == 1
+            async with engine.connect() as conn:
+                childRows = await conn.scalar(
+                    text(f"SELECT count(*) FROM {quoted(otherSchema)}.{quoted(child)}")
+                )
+            assert childRows == 1
+    finally:
+        async with engine.begin() as conn:
+            await conn.execute(text(f"DROP SCHEMA IF EXISTS {quoted(otherSchema)} CASCADE"))
+        await dropTempObjects(engine)
+
+
+async def test_pg05_selectiveUsesActualRowsNotRelTuples(engine: Any) -> None:
+    """空表 ANALYZE 后插入新行不更新 reltuples，selective 仍须按 EXISTS 实际行判定。"""
+    from app.tests import _pg_reset
+
+    tbl = f"{_TEMP_PREFIX}staleStats"
+    await dropTempObjects(engine)
+    async with engine.begin() as conn:
+        await conn.execute(text(f"CREATE TABLE public.{quoted(tbl)} (id serial PRIMARY KEY)"))
+        await conn.execute(text(f"ANALYZE public.{quoted(tbl)}"))
+        await conn.execute(text(f"INSERT INTO public.{quoted(tbl)} DEFAULT VALUES"))
+
+    report = await _pg_reset.executeReset(engine, mode="selective")
+    assert tbl in report.directTables
+    assert await rowCount(engine, tbl) == 0
+
+
 # ---------------------------------------------------------------------------
 # PG06：故意占锁、取消异常 ⇒ 有界失败、无半清理、无遗留事务
 # ---------------------------------------------------------------------------
@@ -613,6 +671,53 @@ async def test_pg06_cancellationPropagatesAndLeavesNoOpenTransaction(
         assert await conn.scalar(text("SELECT 1")) == 1
     await _pg_support._truncateAll(engine)
     assert await nonEmptyTables(engine) == []
+
+
+async def test_pg06_activeConcurrentWriterRefusedBeforeCleanup(
+    monkeypatch: pytest.MonkeyPatch, engine: Any
+) -> None:
+    """另一连接正在执行写事务时，清理必须提前拒绝并定位，不能误清其数据。"""
+    from app.tests import _pg_reset
+
+    monkeypatch.setenv("QA_TEST_PG_RESET", "selective")
+    async with engine.begin() as conn:
+        await conn.execute(
+            text("INSERT INTO public.wiki_page (page_id, title, content) VALUES ('pg06-active', 't', 'c')")
+        )
+
+    blocker = await _blockingConnection()
+    sleeper: asyncio.Task[Any] | None = None
+    try:
+        blockerPid = int(await blocker.fetchval("SELECT pg_backend_pid()"))
+        await blocker.execute("BEGIN")
+        await blocker.execute(
+            "UPDATE public.wiki_page SET title = 'concurrent' WHERE page_id = 'pg06-active'"
+        )
+        sleeper = asyncio.create_task(blocker.execute("SELECT pg_sleep(3)"))
+        active = False
+        for _ in range(50):
+            async with engine.connect() as conn:
+                state = await conn.scalar(
+                    text("SELECT state FROM pg_stat_activity WHERE pid = :pid"),
+                    {"pid": blockerPid},
+                )
+            if state == "active":
+                active = True
+                break
+            await asyncio.sleep(0.05)
+        assert active
+
+        with pytest.raises(RuntimeError, match=f"并发活动会话.*{blockerPid}"):
+            await _pg_reset.executeReset(engine, mode="selective")
+        assert await rowCount(engine, "wiki_page") == 1
+    finally:
+        if sleeper is not None:
+            await sleeper
+        await blocker.execute("ROLLBACK")
+        await blocker.close()
+
+    await _pg_support._truncateAll(engine)
+    assert await rowCount(engine, "wiki_page") == 0
 
 
 # ---------------------------------------------------------------------------

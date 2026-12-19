@@ -1,0 +1,42 @@
+INFO select pg_catalog.version()
+INFO [raw sql] ()
+INFO select current_schema()
+INFO [raw sql] ()
+INFO show standard_conforming_strings
+INFO [raw sql] ()
+INFO BEGIN (implicit)
+INFO SELECT session_ownership_backfill_batch.id, session_ownership_backfill_batch.batch_id, session_ownership_backfill_batch.mode, session_ownership_backfill_batch.operator, session_ownership_backfill_batch.started_at, session_ownership_backfill_batch.finished_at, session_ownership_backfill_batch.counts, session_ownership_backfill_batch.note, session_ownership_backfill_batch.created_time 
+FROM session_ownership_backfill_batch 
+WHERE session_ownership_backfill_batch.batch_id = $1::VARCHAR
+INFO [generated in 0.00018s] ('0eade4c9-7d2f-4d15-8994-354ceb8d0d4e',)
+INFO SELECT session_ownership_backfill_item.id, session_ownership_backfill_item.batch_id, session_ownership_backfill_item.session_id, session_ownership_backfill_item.classification, session_ownership_backfill_item.previous_user_id, session_ownership_backfill_item.assigned_user_id, session_ownership_backfill_item.audit_reference, session_ownership_backfill_item.change_version_before, session_ownership_backfill_item.change_version_after, session_ownership_backfill_item.status, session_ownership_backfill_item.applied_at 
+FROM session_ownership_backfill_item 
+WHERE session_ownership_backfill_item.batch_id = $1::VARCHAR AND session_ownership_backfill_item.status = $2::VARCHAR
+INFO [generated in 0.00012s] ('0eade4c9-7d2f-4d15-8994-354ceb8d0d4e', 'applied')
+INFO SELECT session_ownership.session_id, session_ownership.user_id, session_ownership.source, session_ownership.is_public, session_ownership.change_version, session_ownership.created_time, session_ownership.updated_time 
+FROM session_ownership 
+WHERE session_ownership.session_id = $1::VARCHAR
+INFO [generated in 0.00008s] ('v14d06-legacy-unknown-1',)
+INFO DELETE FROM session_ownership WHERE session_ownership.session_id = $1::VARCHAR AND session_ownership.change_version = $2::BIGINT
+INFO [generated in 0.00008s] ('v14d06-legacy-unknown-1', 1)
+INFO SELECT session_ownership.session_id, session_ownership.user_id, session_ownership.source, session_ownership.is_public, session_ownership.change_version, session_ownership.created_time, session_ownership.updated_time 
+FROM session_ownership 
+WHERE session_ownership.session_id = $1::VARCHAR
+INFO [cached since 0.002995s ago] ('v14d06-legacy-unknown-2',)
+INFO DELETE FROM session_ownership WHERE session_ownership.session_id = $1::VARCHAR AND session_ownership.change_version = $2::BIGINT
+INFO [cached since 0.001945s ago] ('v14d06-legacy-unknown-2', 1)
+INFO SELECT session_ownership.session_id, session_ownership.user_id, session_ownership.source, session_ownership.is_public, session_ownership.change_version, session_ownership.created_time, session_ownership.updated_time 
+FROM session_ownership 
+WHERE session_ownership.session_id = $1::VARCHAR
+INFO [cached since 0.004166s ago] ('v14d06-normal-1',)
+INFO DELETE FROM session_ownership WHERE session_ownership.session_id = $1::VARCHAR AND session_ownership.change_version = $2::BIGINT
+INFO [cached since 0.002961s ago] ('v14d06-normal-1', 1)
+INFO SELECT session_ownership.session_id, session_ownership.user_id, session_ownership.source, session_ownership.is_public, session_ownership.change_version, session_ownership.created_time, session_ownership.updated_time 
+FROM session_ownership 
+WHERE session_ownership.session_id = $1::VARCHAR
+INFO [cached since 0.005085s ago] ('v14d06-normal-2',)
+INFO INSERT INTO session_ownership_backfill_batch (batch_id, mode, operator, started_at, finished_at, counts, note, created_time) VALUES ($1::VARCHAR, $2::VARCHAR, $3::VARCHAR, $4::TIMESTAMP WITH TIME ZONE, $5::TIMESTAMP WITH TIME ZONE, $6::JSONB, $7::VARCHAR, $8::TIMESTAMP WITH TIME ZONE) RETURNING session_ownership_backfill_batch.id
+INFO [generated in 0.00008s] ('cc924e06-a554-44c9-83d6-7211cb6deb53', 'rollback', 'd06-drill', datetime.datetime(2026, 12, 19, 14, 51, 36, 881760, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 12, 19, 14, 51, 36, 881762, tzinfo=datetime.timezone.utc), '{"sourceBatch": 1, "items": 4}', None, datetime.datetime(2026, 12, 19, 14, 51, 36, 888178, tzinfo=datetime.timezone.utc))
+INFO INSERT INTO session_ownership_backfill_item (batch_id, session_id, classification, previous_user_id, assigned_user_id, audit_reference, change_version_before, change_version_after, status, applied_at) SELECT p0::VARCHAR, p1::VARCHAR, p2::VARCHAR, p3: ... 820 characters truncated ... en_counter RETURNING session_ownership_backfill_item.id, session_ownership_backfill_item.id AS id__1
+INFO [generated in 0.00004s (insertmanyvalues) 1/1 (ordered)] ('cc924e06-a554-44c9-83d6-7211cb6deb53', 'v14d06-legacy-unknown-1', 'personal', 'd06-norm', None, 'rollback:0eade4c9-7d2f-4d15-8994-354ceb8d0d4e', 1, None, 'reverted', datetime.datetime(2026, 12, 19, 14, 51, 36, 885001, tzinfo=datetime.timezone.utc), 'cc924e06-a554-44c9-83d6-7211cb6deb53', 'v14d06-legacy-unknown-2', 'personal', 'd06-norm', None, 'rollback:0eade4c9-7d2f-4d15-8994-354ceb8d0d4e', 1, None, 'reverted', datetime.datetime(2026, 12, 19, 14, 51, 36, 886226, tzinfo=datetime.timezone.utc), 'cc924e06-a554-44c9-83d6-7211cb6deb53', 'v14d06-normal-1', 'personal', 'd06-norm', None, 'rollback:0eade4c9-7d2f-4d15-8994-354ceb8d0d4e', 1, None, 'reverted', datetime.datetime(2026, 12, 19, 14, 51, 36, 887157, tzinfo=datetime.timezone.utc), 'cc924e06-a554-44c9-83d6-7211cb6deb53', 'v14d06-normal-2', 'personal', 'd06-norm', None, 'rollback:0eade4c9-7d2f-4d15-8994-354ceb8d0d4e', 1, None, 'conflict', None)
+INFO COMMIT

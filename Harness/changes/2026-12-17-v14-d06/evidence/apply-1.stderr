@@ -1,0 +1,144 @@
+INFO select pg_catalog.version()
+INFO [raw sql] ()
+INFO select current_schema()
+INFO [raw sql] ()
+INFO show standard_conforming_strings
+INFO [raw sql] ()
+INFO BEGIN (implicit)
+INFO SELECT DISTINCT session_message.session_id 
+FROM session_message
+INFO [generated in 0.00011s] ()
+INFO SELECT DISTINCT session_token_usage.session_id 
+FROM session_token_usage
+INFO [generated in 0.00006s] ()
+INFO SELECT DISTINCT session_query_state.session_id 
+FROM session_query_state
+INFO [generated in 0.00005s] ()
+INFO SELECT DISTINCT session_ownership.session_id 
+FROM session_ownership
+INFO [generated in 0.00003s] ()
+INFO SELECT session_ownership.session_id, session_ownership.user_id, session_ownership.source, session_ownership.is_public, session_ownership.change_version, session_ownership.created_time, session_ownership.updated_time 
+FROM session_ownership 
+WHERE session_ownership.session_id = $1::VARCHAR
+INFO [generated in 0.00005s] ('v14d06-legacy-unknown-1',)
+INFO SELECT DISTINCT session_message.user_id 
+FROM session_message 
+WHERE session_message.session_id = $1::VARCHAR AND session_message.user_id IS NOT NULL
+INFO [generated in 0.00004s] ('v14d06-legacy-unknown-1',)
+INFO SELECT count(*) AS count_1 
+FROM session_message 
+WHERE session_message.session_id = $1::VARCHAR
+INFO [generated in 0.00004s] ('v14d06-legacy-unknown-1',)
+INFO SELECT session_ownership.session_id, session_ownership.user_id, session_ownership.source, session_ownership.is_public, session_ownership.change_version, session_ownership.created_time, session_ownership.updated_time 
+FROM session_ownership 
+WHERE session_ownership.session_id = $1::VARCHAR
+INFO [cached since 0.003083s ago] ('v14d06-legacy-unknown-2',)
+INFO SELECT DISTINCT session_message.user_id 
+FROM session_message 
+WHERE session_message.session_id = $1::VARCHAR AND session_message.user_id IS NOT NULL
+INFO [cached since 0.002244s ago] ('v14d06-legacy-unknown-2',)
+INFO SELECT count(*) AS count_1 
+FROM session_message 
+WHERE session_message.session_id = $1::VARCHAR
+INFO [cached since 0.001567s ago] ('v14d06-legacy-unknown-2',)
+INFO SELECT session_ownership.session_id, session_ownership.user_id, session_ownership.source, session_ownership.is_public, session_ownership.change_version, session_ownership.created_time, session_ownership.updated_time 
+FROM session_ownership 
+WHERE session_ownership.session_id = $1::VARCHAR
+INFO [cached since 0.004315s ago] ('v14d06-mixed-conflict',)
+INFO SELECT DISTINCT session_message.user_id 
+FROM session_message 
+WHERE session_message.session_id = $1::VARCHAR AND session_message.user_id IS NOT NULL
+INFO [cached since 0.003476s ago] ('v14d06-mixed-conflict',)
+INFO SELECT count(*) AS count_1 
+FROM session_message 
+WHERE session_message.session_id = $1::VARCHAR
+INFO [cached since 0.002817s ago] ('v14d06-mixed-conflict',)
+INFO SELECT users.username, user_organizations.organization_id 
+FROM users JOIN user_organizations ON user_organizations.user_id = users.id 
+WHERE users.username IN ($1::VARCHAR, $2::VARCHAR)
+INFO [generated in 0.00006s] ('d06-bob', 'd06-alice')
+INFO SELECT session_ownership.session_id, session_ownership.user_id, session_ownership.source, session_ownership.is_public, session_ownership.change_version, session_ownership.created_time, session_ownership.updated_time 
+FROM session_ownership 
+WHERE session_ownership.session_id = $1::VARCHAR
+INFO [cached since 0.007405s ago] ('v14d06-mixed-org',)
+INFO SELECT DISTINCT session_message.user_id 
+FROM session_message 
+WHERE session_message.session_id = $1::VARCHAR AND session_message.user_id IS NOT NULL
+INFO [cached since 0.006564s ago] ('v14d06-mixed-org',)
+INFO SELECT count(*) AS count_1 
+FROM session_message 
+WHERE session_message.session_id = $1::VARCHAR
+INFO [cached since 0.005887s ago] ('v14d06-mixed-org',)
+INFO SELECT users.username, user_organizations.organization_id 
+FROM users JOIN user_organizations ON user_organizations.user_id = users.id 
+WHERE users.username IN ($1::VARCHAR, $2::VARCHAR)
+INFO [cached since 0.002867s ago] ('d06-carol', 'd06-alice')
+INFO SELECT session_ownership.session_id, session_ownership.user_id, session_ownership.source, session_ownership.is_public, session_ownership.change_version, session_ownership.created_time, session_ownership.updated_time 
+FROM session_ownership 
+WHERE session_ownership.session_id = $1::VARCHAR
+INFO [cached since 0.009025s ago] ('v14d06-normal-1',)
+INFO SELECT DISTINCT session_message.user_id 
+FROM session_message 
+WHERE session_message.session_id = $1::VARCHAR AND session_message.user_id IS NOT NULL
+INFO [cached since 0.008141s ago] ('v14d06-normal-1',)
+INFO SELECT count(*) AS count_1 
+FROM session_message 
+WHERE session_message.session_id = $1::VARCHAR
+INFO [cached since 0.00741s ago] ('v14d06-normal-1',)
+INFO SELECT session_ownership.session_id, session_ownership.user_id, session_ownership.source, session_ownership.is_public, session_ownership.change_version, session_ownership.created_time, session_ownership.updated_time 
+FROM session_ownership 
+WHERE session_ownership.session_id = $1::VARCHAR
+INFO [cached since 0.0101s ago] ('v14d06-normal-2',)
+INFO SELECT DISTINCT session_message.user_id 
+FROM session_message 
+WHERE session_message.session_id = $1::VARCHAR AND session_message.user_id IS NOT NULL
+INFO [cached since 0.009188s ago] ('v14d06-normal-2',)
+INFO SELECT count(*) AS count_1 
+FROM session_message 
+WHERE session_message.session_id = $1::VARCHAR
+INFO [cached since 0.008455s ago] ('v14d06-normal-2',)
+INFO SELECT session_ownership.session_id, session_ownership.user_id, session_ownership.source, session_ownership.is_public, session_ownership.change_version, session_ownership.created_time, session_ownership.updated_time 
+FROM session_ownership 
+WHERE session_ownership.session_id = $1::VARCHAR
+INFO [cached since 0.01111s ago] ('v14d06-unowned-1',)
+INFO SELECT DISTINCT session_message.user_id 
+FROM session_message 
+WHERE session_message.session_id = $1::VARCHAR AND session_message.user_id IS NOT NULL
+INFO [cached since 0.0102s ago] ('v14d06-unowned-1',)
+INFO SELECT count(*) AS count_1 
+FROM session_message 
+WHERE session_message.session_id = $1::VARCHAR
+INFO [cached since 0.009468s ago] ('v14d06-unowned-1',)
+INFO SELECT session_ownership.session_id, session_ownership.user_id, session_ownership.source, session_ownership.is_public, session_ownership.change_version, session_ownership.created_time, session_ownership.updated_time 
+FROM session_ownership 
+WHERE session_ownership.session_id = $1::VARCHAR
+INFO [cached since 0.01212s ago] ('v14d06-unowned-usage',)
+INFO SELECT DISTINCT session_message.user_id 
+FROM session_message 
+WHERE session_message.session_id = $1::VARCHAR AND session_message.user_id IS NOT NULL
+INFO [cached since 0.01118s ago] ('v14d06-unowned-usage',)
+INFO SELECT count(*) AS count_1 
+FROM session_message 
+WHERE session_message.session_id = $1::VARCHAR
+INFO [cached since 0.01042s ago] ('v14d06-unowned-usage',)
+INFO SELECT count(*) AS count_1 
+FROM session_message 
+WHERE session_message.session_id = $1::VARCHAR
+INFO [cached since 0.01074s ago] ('v14d06-unowned-usage',)
+INFO SELECT count(*) AS count_1 
+FROM session_token_usage 
+WHERE session_token_usage.session_id = $1::VARCHAR
+INFO [generated in 0.00003s] ('v14d06-unowned-usage',)
+INFO INSERT INTO session_ownership (session_id, user_id, source, is_public, change_version, created_time, updated_time) VALUES ($1::VARCHAR, $2::VARCHAR, $3::VARCHAR, $4::BOOLEAN, $5::BIGINT, $6::TIMESTAMP WITH TIME ZONE, $7::TIMESTAMP WITH TIME ZONE) ON CONFLICT (session_id) DO NOTHING RETURNING session_ownership.change_version
+INFO [no key 0.00006s] ('v14d06-legacy-unknown-1', 'd06-norm', 'backfill', False, 1, datetime.datetime(2026, 12, 19, 14, 51, 23, 846325, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 12, 19, 14, 51, 23, 846326, tzinfo=datetime.timezone.utc))
+INFO INSERT INTO session_ownership (session_id, user_id, source, is_public, change_version, created_time, updated_time) VALUES ($1::VARCHAR, $2::VARCHAR, $3::VARCHAR, $4::BOOLEAN, $5::BIGINT, $6::TIMESTAMP WITH TIME ZONE, $7::TIMESTAMP WITH TIME ZONE) ON CONFLICT (session_id) DO NOTHING RETURNING session_ownership.change_version
+INFO [no key 0.00006s] ('v14d06-legacy-unknown-2', 'd06-norm', 'backfill', False, 1, datetime.datetime(2026, 12, 19, 14, 51, 23, 847344, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 12, 19, 14, 51, 23, 847345, tzinfo=datetime.timezone.utc))
+INFO INSERT INTO session_ownership (session_id, user_id, source, is_public, change_version, created_time, updated_time) VALUES ($1::VARCHAR, $2::VARCHAR, $3::VARCHAR, $4::BOOLEAN, $5::BIGINT, $6::TIMESTAMP WITH TIME ZONE, $7::TIMESTAMP WITH TIME ZONE) ON CONFLICT (session_id) DO NOTHING RETURNING session_ownership.change_version
+INFO [no key 0.00004s] ('v14d06-normal-1', 'd06-norm', 'backfill', False, 1, datetime.datetime(2026, 12, 19, 14, 51, 23, 847900, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 12, 19, 14, 51, 23, 847901, tzinfo=datetime.timezone.utc))
+INFO INSERT INTO session_ownership (session_id, user_id, source, is_public, change_version, created_time, updated_time) VALUES ($1::VARCHAR, $2::VARCHAR, $3::VARCHAR, $4::BOOLEAN, $5::BIGINT, $6::TIMESTAMP WITH TIME ZONE, $7::TIMESTAMP WITH TIME ZONE) ON CONFLICT (session_id) DO NOTHING RETURNING session_ownership.change_version
+INFO [no key 0.00005s] ('v14d06-normal-2', 'd06-norm', 'backfill', False, 1, datetime.datetime(2026, 12, 19, 14, 51, 23, 848468, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 12, 19, 14, 51, 23, 848469, tzinfo=datetime.timezone.utc))
+INFO INSERT INTO session_ownership_backfill_batch (batch_id, mode, operator, started_at, finished_at, counts, note, created_time) VALUES ($1::VARCHAR, $2::VARCHAR, $3::VARCHAR, $4::TIMESTAMP WITH TIME ZONE, $5::TIMESTAMP WITH TIME ZONE, $6::JSONB, $7::VARCHAR, $8::TIMESTAMP WITH TIME ZONE) RETURNING session_ownership_backfill_batch.id
+INFO [generated in 0.00006s] ('0eade4c9-7d2f-4d15-8994-354ceb8d0d4e', 'apply', 'd06-drill', datetime.datetime(2026, 12, 19, 14, 51, 23, 845903, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 12, 19, 14, 51, 23, 845905, tzinfo=datetime.timezone.utc), '{"personal": 4, "organization": 1, "public": 0, "unknown": 2, "conflict": 1}', 'organization 需成员授权', datetime.datetime(2026, 12, 19, 14, 51, 23, 849286, tzinfo=datetime.timezone.utc))
+INFO INSERT INTO session_ownership_backfill_item (batch_id, session_id, classification, previous_user_id, assigned_user_id, audit_reference, change_version_before, change_version_after, status, applied_at) SELECT p0::VARCHAR, p1::VARCHAR, p2::VARCHAR, p3: ... 1460 characters truncated ... en_counter RETURNING session_ownership_backfill_item.id, session_ownership_backfill_item.id AS id__1
+INFO [generated in 0.00004s (insertmanyvalues) 1/1 (ordered)] ('0eade4c9-7d2f-4d15-8994-354ceb8d0d4e', 'v14d06-legacy-unknown-1', 'personal', None, 'd06-norm', 'session_message.user_id', None, 1, 'applied', datetime.datetime(2026, 12, 19, 14, 51, 23, 847099, tzinfo=datetime.timezone.utc), '0eade4c9-7d2f-4d15-8994-354ceb8d0d4e', 'v14d06-legacy-unknown-2', 'personal', None, 'd06-norm', 'session_message.user_id', None, 1, 'applied', datetime.datetime(2026, 12, 19, 14, 51, 23, 847696, tzinfo=datetime.timezone.utc), '0eade4c9-7d2f-4d15-8994-354ceb8d0d4e', 'v14d06-mixed-conflict', 'conflict', None, None, 'session_message.user_id (multiple)', None, None, 'skipped', None, '0eade4c9-7d2f-4d15-8994-354ceb8d0d4e', 'v14d06-mixed-org', 'organization', None, None, 'organization:1', None, None, 'skipped', None, '0eade4c9-7d2f-4d15-8994-354ceb8d0d4e', 'v14d06-normal-1', 'personal', None, 'd06-norm', 'session_message.user_id', None, 1, 'applied', datetime.datetime(2026, 12, 19, 14, 51, 23, 848251, tzinfo=datetime.timezone.utc), '0eade4c9-7d2f-4d15-8994-354ceb8d0d4e', 'v14d06-normal-2', 'personal', None, 'd06-norm', 'session_message.user_id', None, 1, 'applied', datetime.datetime(2026, 12, 19, 14, 51, 23, 848801, tzinfo=datetime.timezone.utc), '0eade4c9-7d2f-4d15-8994-354ceb8d0d4e', 'v14d06-unowned-1', 'unknown', None, None, '无唯一创建审计（记录存在但归属为空）', None, None, 'skipped', None, '0eade4c9-7d2f-4d15-8994-354ceb8d0d4e', 'v14d06-unowned-usage', 'unknown', None, None, '无唯一创建审计（记录存在但归属为空）', None, None, 'skipped', None)
+INFO COMMIT

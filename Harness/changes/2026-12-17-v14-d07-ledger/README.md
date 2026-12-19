@@ -40,6 +40,29 @@
 
 第 5 项已由 D09 从源码复现完整链条；修前即存在（`rate_limit.py` ＋ 部署环境变量，另一包领域）⇒ **只登记不改**；D09 的路由去重**未引入**该缺陷（实测修前同样 429），但它让 `rateLimitDep` 成为认证路由唯一限流防线 ⇒ 把这条既有缺陷放大为登录爆破面的实际弱点。
 
+## 基线卫生（新增 integration 测试文件的包 ⇒ 合并后重算 CI 基线）
+
+**纪律来源**：`Harness/rules/测试规范.md`「目录分片稳定性」第 ④ 条（2026-12-19 写入）。
+
+| 包 | 新增 integration 文件 | 状态 |
+|---|---|---|
+| B01（#251） | 3（`_v14_b01_support.py` 不计入 ⇒ 实为 3 个 `test_*.py`） | ⏳ 待合并后重算 |
+| C02（#252） | 3 | ⏳ 待合并后重算 |
+| A01（#247）/ D09（#250） | 0（不触发） | — |
+
+**为什么必须重算**：integration 分片按**排序后下标 mod 4** 切 ⇒ 中间插文件 ⇒ 其后所有文件归属轮转一位 ⇒ 旧 `baseline.csv` 里「核心节点 ↔ 分片」的对应失效 ⇒ **失败集合对差会拿错基线**（把基线本该失败判成净新增，或反之 ⇒ 闸门误裁决）。
+**实测影响**：B01 + C02 共 +6 文件 ⇒ **30 个文件换片**（各分片**文件数**不变 ⇒ 负载仍均衡；**文件组合**变）⇒ 直接触发一条同片顺序依赖失败（`test_ontology_api.py::testCreateClassDuplicateAfterSoftDeleteNamesTheTombstone`，本地单跑通过、需同片邻居在场才红）。
+
+**重算命令**（见 `Harness/rules/测试规范.md` 同条；**当批新增文件全部合并后做一次**）：
+```bash
+cd backend && uv run python -m pytest --collect-only -q $(python3 -c \
+  "import json; print(' '.join(json.load(open('../.github/ci-core-test-set.json'))['coreIntegrationTests']))") \
+  > /tmp/core_collect.txt
+cd .. && python3 Harness/changes/2026-12-16-v13-b03-p0-06/tools/gen_baseline.py \
+  . Harness/changes/2026-12-16-v13-b03-p0-06/baseline.csv /tmp/core_collect.txt
+```
+⇒ 对照：`unit/` 分片是**路径 sha256 哈希**（增删文件不移动其它文件归属）⇒ **不需**重算。
+
 ## 既有证据（V1.3 已归档，直接引用不重跑）
 
 - G1 代码维度三轮：`Harness/changes/2026-12-17-v13-three-round-g1/`

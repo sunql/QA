@@ -150,24 +150,33 @@ def _verifyPendingChunks(
     rpcTimeout: float,
     sleep: Callable[[float], None],
 ) -> str:
-    """flush 超时后有界轮询 + Strong 查询核对（不 release/reload 共享集合）。"""
+    """flush 超时后按 200 ID / 16KB 分块做有界 Strong 轮询核对。
+
+    每轮只重查仍有残余的块；不 release/reload 共享集合，不盲目重删。
+    """
     if not pendingIds:
         return "not_needed"
-    expr = buildWikiPageIdsDeleteExpr(pendingIds)
+    remaining = list(planWikiPagesDelete(pendingIds).chunks)
     for attempt in range(WIKI_VERIFY_MAX_ATTEMPTS):
         if attempt:
             sleep(WIKI_VERIFY_POLL_SECONDS)
-        try:
-            rows = collection.query(
-                expr=expr,
-                output_fields=["page_id"],
-                consistency_level="Strong",
-                timeout=rpcTimeout,
-            )
-        except Exception:
-            return "unknown"
-        if not rows:
+        stillPending: list[tuple[str, ...]] = []
+        for chunk in remaining:
+            expr = buildWikiPageIdsDeleteExpr(chunk)
+            try:
+                rows = collection.query(
+                    expr=expr,
+                    output_fields=["page_id"],
+                    consistency_level="Strong",
+                    timeout=rpcTimeout,
+                )
+            except Exception:
+                return "unknown"
+            if rows:
+                stillPending.append(chunk)
+        if not stillPending:
             return "cleared"
+        remaining = stillPending
     return "not_cleared"
 
 

@@ -188,6 +188,29 @@ class TestExecuteWikiPagesDelete:
         assert col.flushTimeouts == [120.0]
         assert col.queries == ['page_id in ["P-1","P-2"]']
 
+    def test_flush_timeout_large_batch_verifies_in_bounded_chunks(self) -> None:
+        ids = [f"PAGE-{i:04d}" for i in range(401)]
+        col = _FakeCollection(
+            flushError=MilvusException(1000, "wait for flush timeout"),
+            remainingByAttempt=[{"PAGE-0400"}, set(), set()],
+        )
+        report = executeWikiPagesDelete(col, ids, sleep=lambda _: None)
+        plan = planWikiPagesDelete(ids)
+        assert report.flushCalls == 1
+        assert report.verification == "cleared"
+        assert report.isClean is True
+        assert col.queries == [
+            buildWikiPageIdsDeleteExpr(plan.chunks[0]),
+            buildWikiPageIdsDeleteExpr(plan.chunks[1]),
+            buildWikiPageIdsDeleteExpr(plan.chunks[2]),
+            buildWikiPageIdsDeleteExpr(plan.chunks[0]),
+        ]
+        assert all(len(c) <= WIKI_DELETE_CHUNK_MAX_IDS for c in plan.chunks)
+        assert all(
+            len(expr.encode("utf-8")) <= WIKI_DELETE_EXPR_MAX_BYTES
+            for expr in col.queries
+        )
+
     def test_flush_timeout_verified_not_cleared_when_rows_remain(self) -> None:
         col = _FakeCollection(
             flushError=MilvusException(1000, "wait for flush timeout"),

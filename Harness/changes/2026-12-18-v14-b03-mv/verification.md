@@ -5,7 +5,8 @@
 - **RED**：`test_milvus_wiki_batch.py` / `test_b03_wiki_vector_delete.py` 在缺少开关与批量入口时失败（`3435ea6b`）。
 - **GREEN / 回归**：
   - `flag=false`：94 passed + 1 failed（`test_mv07` 未显式开启子开关且单命中按契约走原路径导致前提错误；修正为 2 页/请求并显式 `_setFlags(batch=True)` 后，false/true 双模式单跑均 1 passed）。套件耗时 383.40s，其中 200 页既有用例 163.71s。
-  - `flag=true`：同样修正前 94 passed + 1 failed（同因）；套件耗时 212.04s（-44.7%），200 页既有用例降至 2.97s 以内，10 页真实 Milvus 样本 15.62s → 7.86s。
+  - `flag=true`（修正 MV07 后完整重跑）：**95 passed in 219.88s，exit 0**；200 页既有用例降至 2.97s 以内，10 页真实 Milvus 样本 15.62s → 7.86s。
+  - 新增大批量 flush 超时分块核验单测：401 ID 按 `[200, 200, 1]` 分块查询，单条表达式 ≤16KB，且只重查未清块（`test_flush_timeout_large_batch_verifies_in_bounded_chunks`）。
   - 关联单测：`test_milvus_client.py`、`test_milvus_db_isolation.py`、`test_wiki_vector_service.py` 全部通过。
   - `ruff check`：全部通过（exit 0）。
   - 覆盖率：`milvus_wiki_batch.py` 98%，`wiki_vector_service.py` 80%，改动模块合计 81%（≥80% 门槛）。

@@ -28,7 +28,7 @@
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Any
 
@@ -46,15 +46,26 @@ from app.domain.semantic_manifest_schema import (
 from app.domain.semantic_release_models import SemanticRelease
 from app.services.messages_zh import (
     MSG_SEMANTIC_RELEASE_ACTIVE_CONFLICT,
+    MSG_SEMANTIC_RELEASE_BASELINE_DRIFTED,
+    MSG_SEMANTIC_RELEASE_IMPACT_BLOCKED,
     MSG_SEMANTIC_RELEASE_MANIFEST_TOO_LARGE,
     MSG_SEMANTIC_RELEASE_TRANSITION_INVALID,
+)
+from app.services.ontology_impact_service import (
+    assessReleaseImpact,
+    impactCheck,
 )
 from app.services.semantic_registry_service import (
     MAX_MANIFEST_BYTES,
     semanticRegistry,
     validateDomainCode,
 )
+from app.services.semantic_release_baseline import (
+    baselineCheck,
+    decideBaseline,
+)
 from app.services.semantic_release_check_service import semanticReleaseCheckService
+from app.services.semantic_release_check_types import PublishCheck
 from app.services.semantic_release_checks import (
     PublishGateResult,
     checksToGateResult,
@@ -211,6 +222,7 @@ class SemanticReleaseService:
         domainCode: str | None = None,
         departments: tuple[str, ...] | None = None,
         note: str | None = None,
+        baseReleaseId: int | None = None,
     ) -> SemanticReleaseOperation:
         """从**给定 manifest** 建草稿（不编译治理表）。
 
@@ -220,6 +232,10 @@ class SemanticReleaseService:
 
         与 `createDraft` 共用同一道契约闸 / 体量闸 / 版本唯一闸 / 校验落表 / 审计
         （全部在 `_persistDraft`）。
+
+        `baseReleaseId`（ONT-03.T05）：**审批基线**——这份候选是基于哪一版
+        审出来的。`None` ⇒ 未绑定（手工草稿路径）；非空 ⇒ 激活前会与当前生效
+        发布比对（基线漂移 ⇒ 拒绝激活）。
         """
         _validateActor(actor, departments)
         _validateNote(note)
@@ -245,6 +261,7 @@ class SemanticReleaseService:
             actor=actor,
             departments=departments,
             note=note,
+            baseReleaseId=baseReleaseId,
         )
 
     async def _persistDraft(
@@ -257,6 +274,7 @@ class SemanticReleaseService:
         actor: str,
         departments: tuple[str, ...] | None,
         note: str | None,
+        baseReleaseId: int | None = None,
     ) -> SemanticReleaseOperation:
         """草稿落库的**共用尾部**（校验项 → 行 → checks → 审计 → 提交）。"""
         sizeBytes = len(canonicalManifestJson(manifest).encode("utf-8"))
@@ -277,6 +295,7 @@ class SemanticReleaseService:
             manifest_hash=manifestHash(manifest),
             created_by=actor,
             note=note,
+            base_release_id=baseReleaseId,
         )
         session.add(row)
         try:
@@ -358,6 +377,9 @@ class SemanticReleaseService:
             domainCode=domainCode,
             departments=departments,
             note=note,
+            # ONT-03.T05：把**审批基线**钉到发布行上 ⇒ 激活前能与当前生效
+            # 发布比对（基线漂移 ⇒ 旧批准不得覆盖新基线）。
+            baseReleaseId=proposal.base_release_id,
         )
         await self.markValidated(
             session, draft.release.id, actor=actor, departments=departments
@@ -453,17 +475,41 @@ class SemanticReleaseService:
         ⚠️ **失败路径会提交本 session**（证据先行），与 `markValidated` 同：
         校验结论先落库并提交，再抛原异常；此时**同作用域的旧 ACTIVE 不受影响**
         （归档只发生在校验通过之后）。调用方不得把本方法包进更大的事务。
+
+        **ONT-03.T05 的两道服务端重验**（都落成校验项 ⇒ 可查）：
+
+        1. **基线一致性**：候选若绑定了审批基线（`base_release_id`），激活前
+           必须在**权威侧**（已锁定的当前 ACTIVE 行）与之一致 ⇒ 旧批准
+           不得覆盖新基线；
+        2. **影响面核验**：候选相对当前生效版本的下游影响必须**已核验**；
+           未知 / 不完整 / 被截断 ⇒ 拒绝激活（fail-closed，服务端判据，
+           不依赖前端按钮）。
         """
         _validateActor(actor, departments)
         row = await _lockRelease(session, releaseId)
         _requireTransition(row, SemanticReleaseStatus.ACTIVE)
 
+        # ⚠️ **先锁当前 ACTIVE**：基线判定与影响面基线都必须取**权威值**
+        # （`semanticRegistry` 的进程内缓存可能滞后于其它进程 ⇒ 不能拿它当基线）。
+        previousActives = await _lockActivesInScope(session, row)
+        currentActive = previousActives[0] if previousActives else None
+
+        extraChecks, extraFailure = await self._activationExtraChecks(
+            session,
+            row,
+            currentActive=currentActive,
+        )
         evaluation = _evaluateReleaseChecks(
             row,
             await _checkContext(
                 session, row.domain_code, _manifestClassNames(row.manifest_json)
             ),
+            extraChecks=extraChecks,
         )
+        if extraFailure is not None:
+            # 更**具体**的失败原因优先于闸门的通用文案（读者要知道是
+            # 「基线漂移」还是「影响未知」⇒ 才知道该重审还是该补影响面）。
+            evaluation = replace(evaluation, failure=extraFailure)
         await semanticReleaseCheckService.replaceChecks(
             session, row.id, evaluation.checks, actor=actor
         )
@@ -481,7 +527,6 @@ class SemanticReleaseService:
             await session.commit()
             raise evaluation.failure
 
-        previousActives = await _lockActivesInScope(session, row)
         for previous in previousActives:
             await _applyStatus(session, previous, SemanticReleaseStatus.ARCHIVED, actor, departments)
 
@@ -514,6 +559,59 @@ class SemanticReleaseService:
         return SemanticReleaseOperation(
             release=row, blockers=(), warnings=evaluation.gate.warnings
         )
+
+    async def _activationExtraChecks(
+        self,
+        session: AsyncSession,
+        row: SemanticRelease,
+        *,
+        currentActive: SemanticRelease | None,
+    ) -> tuple[tuple[PublishCheck, ...], Exception | None]:
+        """激活前的**两道服务端重验**（ONT-03.T05），都落成校验项。
+
+        1. **基线一致性**：只在**绑定了审批基线**时落行（手工草稿未绑定 ⇒
+           不落行，避免既有报告的条目集合发生漂移）。
+        2. **影响面核验**：**始终**落行（哪怕未变更也要留下「已核验」的证据）。
+
+        返回 `(校验项, 失败原因)`：失败原因非空 ⇒ 激活被拒绝（证据先行）。
+        """
+        checks: list[PublishCheck] = []
+        failure: Exception | None = None
+        if row.base_release_id is not None:
+            decision = decideBaseline(
+                boundBaseReleaseId=row.base_release_id,
+                currentActiveReleaseId=currentActive.id if currentActive is not None else None,
+            )
+            checks.append(baselineCheck(decision))
+            if not decision.ok:
+                failure = ConflictError(
+                    MSG_SEMANTIC_RELEASE_BASELINE_DRIFTED.format(
+                        releaseId=row.id,
+                        expected=decision.expectedReleaseId,
+                        current=(
+                            decision.currentReleaseId
+                            if decision.currentReleaseId is not None
+                            else "（无）"
+                        ),
+                    )
+                )
+        assessment = await assessReleaseImpact(
+            session,
+            baselineManifest=(
+                currentActive.manifest_json if currentActive is not None else None
+            ),
+            candidateManifest=row.manifest_json,
+        )
+        checks.append(impactCheck(assessment))
+        if assessment.blocksActivation and failure is None:
+            failure = ConflictError(
+                MSG_SEMANTIC_RELEASE_IMPACT_BLOCKED.format(
+                    releaseId=row.id,
+                    state=assessment.state,
+                    detail=assessment.detail,
+                )
+            )
+        return tuple(checks), failure
 
     async def archive(
         self,

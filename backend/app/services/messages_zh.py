@@ -1053,3 +1053,15 @@ MSG_DOCUMENT_REL_INVALID_TARGET = (
 # ONT-02 业务能力：指标挂载（显式关联到业务对象）
 MSG_OBJECT_WORKBENCH_KPI_NOT_FOUND = "业务指标不存在（id={ids}）"
 MSG_OBJECT_WORKBENCH_KPI_NOT_LINKED = "业务指标 id={kpiId} 未关联到业务对象「{code}」"
+
+# --- ONT-03 本体治理与发布影响（V1.4 T04/T05）--------------------------------
+# 基线漂移：候选绑定的审批基线已不是当前生效发布 ⇒ 原批准不再适用。
+MSG_SEMANTIC_RELEASE_BASELINE_DRIFTED = (
+    "语义发布 {releaseId} 的审批基线已漂移（批准基线={expected}，当前生效={current}）"
+    "⇒ 原批准不再适用，须重新评审后再发布"
+)
+# 影响面未知 / 不完整 / 被截断 ⇒ 服务端拒绝激活（fail-closed）。
+MSG_SEMANTIC_RELEASE_IMPACT_BLOCKED = (
+    "语义发布 {releaseId} 的影响面核验未通过（状态={state}）：{detail}"
+    "⇒ 影响未知或不完整时不得激活"
+)

@@ -2,7 +2,7 @@
 
 QA-System　｜　Harness V1.4　｜　W3–4 汇总　｜　P0-09
 
-**基线**：`origin/main` `9b375b1f`（CI 基线已按新纪律重算：1317 行 / 197 个核心节点换片）
+**基线**：`origin/main` `9b375b1f`；执行期间 main 前进至 `e7e1eeb0`（C03 合并 + CI 基线**二次重算**：1317 → **1318 行** / **650 个核心节点换片**）⇒ 本包已 **merge origin/main** 后复跑
 **分支**：`feat/v14-d07`（worktree `.worktrees/v14-d07`）
 **上游指令**：`docs/1211/1214/QA_Harness_V1.4_W1-W4/D_本体与权限/D07_跨线增量联合验收与G1_Harness_V1.4.md`
 **总控**：`docs/1211/1214/QA_Harness_V1.4_W1-W4/00_总控与派单顺序.md`（§3 整改组归属 / §4 跨线依赖 / §5 第四周判定）

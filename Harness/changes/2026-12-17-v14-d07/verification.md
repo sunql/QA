@@ -123,6 +123,29 @@ python3 /tmp/qa_pytest_lock.py $(pwd)/.venv/bin/python -m pytest -q -p no:random
 ⇒ **实际**：`15 passed, 29 warnings in 18.57s`　**退出码 0**
 （29 条 warning 为 Milvus `PyMilvusDeprecationWarning`，**非失败**）
 
+### 2.2-D 批次 D —— C03 活跃任务回收（**执行期间 C03 合并 ⇒ 首次复跑**）
+
+⚠️ **时序说明**：本包开工时 `gh pr view 253` ⇒ **OPEN**（`mergedAt=null`）⇒ 依任务书
+「先按『待合』登记」。**执行期间 C03 已合并**（merge `e7e1eeb0`）⇒ 依任务书
+「若你开工时已合入 main 则一并纳入」**并入**本包复跑范围。
+
+```bash
+git merge origin/main --no-edit          # ⇒ 合入 e7e1eeb0（C03）+ 12077da8（二次基线重算）
+cd backend && uv sync --frozen --extra dev
+source /tmp/d07_env.sh
+python3 /tmp/qa_pytest_lock.py $(pwd)/.venv/bin/python -m pytest -q -p no:randomly \
+  app/tests/integration/research/test_v14_c03_research_task_lease.py \
+  app/tests/unit/test_v14_c03_lease_contract.py
+```
+
+| 项 | 值 |
+|---|---|
+| **实际** | `27 passed in 21.91s`（integration 判据 11 + unit 契约 15）|
+| **退出码** | **0** |
+| **预期** | 租约 300s / 续租 100s / 回收 60s / 失主三条判据缺一不可 / 失主写 `rowcount=0` / 跨执行号收口 —— 全部实测成立 |
+| **合并后回归复验** | `test_v14_d07_layers` + V1.3 两条接缝文件 + `test_p0_09_t03_public_example` ⇒ **29 passed**，exit 0 |
+| **结论** | ✅ **PASS** ⇒ 活跃任务回收**纳入 G1 代码栏**；其多副本 SSE 阻塞仍归 **P1-06** |
+
 ### 2.3 ⭐ 拒绝层归属（**本包新增的鉴别性取证**）
 
 ```bash
@@ -238,7 +261,7 @@ return await isolateUnverifiableHistory(...)      # ← 逐条指纹比对在此
 | `test_v14_b01_real_semantic.py` / `test_v14_b01_publish_recovery.py` | 需 **oMLX 本地模型服务**（`http://127.0.0.1:8888/v1`）⇒ 本轮无该模型环境 | 起 oMLX 后按 B01 归档命令复跑 | B01 |
 | `test_v14_a04_recompute.py` | A04 的**业务批准 = 0** ⇒ 正式集为空集 ⇒ 无可跑对象（不是环境问题，是**前置缺失**）| 业务签核后重跑 | 业务负责人 + A04 |
 | `test_v14_c02_artifact_reconciliation.py` | 该文件属 C02 的 Milvus 侧对账域，C02 自有验证已覆盖（225 passed exit 0）且其改动面（`wiki_import_service.py`）由本包批次 C 复跑覆盖 | C02 路径再变动时重跑 | C02 |
-| C03 全部判据用例 | **C03 PR #253 OPEN ⇒ 未合入 main** ⇒ 本包不引入其代码，按「待合」登记 | C03 合并后重跑 | 合并负责人 |
+| ~~C03 全部判据用例~~ | ⭐ **已闭合**：C03 PR #253 在本包执行期间**合并**（merge `e7e1eeb0`）⇒ 本包 merge main 后**已复跑**（见 §2.2 批次 D） | — | — |
 | **全量 unit 套件** | **仓库已知 IO 挂起**（全量 unit 套件不作门禁，见 `Harness/rules/测试规范.md`）⇒ 用定向套件 | 批次门禁统一裁决 | 批次门禁 |
 
 ## 3. D07.03 —— J04 口径核（J04 混合依赖）· 决策状态
@@ -298,7 +321,7 @@ python3 /tmp/qa_pytest_lock.py $(pwd)/.venv/bin/python -m pytest -vv -p no:rando
 | **规则误降级**（D04）| **PASS 8/10**（V1.3 归档）| ⚠️ X02 硬配额 / X05 重建证据 **外部待验**；**生产灰度下真实 provider 调用计数未取** | A02/D05、B01、发布负责人 |
 | **工具停用**（D08）| **PASS 三层**（直接路径 / 缓存命中 / 跨进程：**全部 409 + 计数增量 0**）；目录 `runnable=False` | ⚠️ **真实多副本部署验证 BLOCKED-下游**（本批不部署）| D08 |
 | **对象维护**（D02）| **PASS**（新建闸门 / 改删闸门 / 前端同一授权结果；拒绝文案不带对象元数据；拒绝 ⇒ 事务无变化）| ⚠️ **域内 / 跨域维护者身份不存在**；D02.04 真浏览器验证 **BLOCKED** | 业务侧 + 外部环境 |
-| **活跃任务回收**（C03）| C03 包内 **11 行全 PASS**（**待合**）| ⚠️ **PR #253 OPEN ⇒ 按「待合」登记，不进入代码栏**；多副本 SSE 总线未解决（**P1-06**）；时钟偏差须 < 租约/3（默认 100s）| P1-06 + 发布负责人 |
+| **活跃任务回收**（C03）| ✅ **PASS —— 本包首次复跑其判据用例**：integration 11 + unit 15 = **27 passed**，exit 0（见 §2.2 批次 D）；C03 已合入 main（merge `e7e1eeb0`）⇒ **纳入代码栏** | ⚠️ 多副本 SSE 总线未解决（**P1-06**）⇒ 多副本部署本身**不可启用**；时钟偏差须 < 租约/3（默认 100s）| P1-06 + 发布负责人 |
 
 ### 4.1 生产四项状态（**只查批准证据，不自行轮换凭据**）
 
@@ -342,7 +365,7 @@ python3 /tmp/qa_pytest_lock.py $(pwd)/.venv/bin/python -m pytest -vv -p no:rando
 
 | 项 | 值 |
 |---|---|
-| 基线现状 | `Harness/changes/2026-12-16-v13-b03-p0-06/baseline.csv` **1317 行数据 + 1 行表头**（main `9b375b1f` 重算：1277 → 1317；**197 个核心节点换片** + 40 个纯新增节点）|
+| 基线现状 | `Harness/changes/2026-12-16-v13-b03-p0-06/baseline.csv` **1318 行数据 + 1 行表头**（**两次重算**：main `e6aec41b` 首次 1277 → 1317，**197 个核心节点换片** + 40 纯新增；main `e7e1eeb0` 二次 1317 → 1318，**650 个核心节点换片** —— C03 新文件按字母序靠前 ⇒ 其后 integration 节点整体 +1 轮转）|
 | 本包影响 | **新增 1 个 integration 文件** ⇒ `integration/` 分片按「排序后下标 mod 4」**轮转一位** ⇒ **需重算 CI 基线** |
 | 纪律 | **禁止分批重算**（须在当批全部新增文件合并后做一次）| 
 | 责任方 | 合并负责人（与 B01 +3、C02 +3 同一人）|

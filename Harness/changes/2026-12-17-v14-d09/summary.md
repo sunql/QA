@@ -79,6 +79,9 @@ FIX-01（V1 / V2 / V25）：`backend/app/main.py` 对**同一个 router 对象**
 - `backend/scripts/route_inventory.py`（新增）：**独立进程**枚举路由表，
   按 (方法, 规范路径, 依赖名) 统计，输出 CSV / 与基线对比 / 重复检查
   （退出码 0/1/2）。**只读**：不写库、不连业务库、不发外部请求。
+  附**来源指纹**：`source_fingerprint` 列 + `<清单名>.csv.meta.json` sidecar
+  （`main_py_sha256` / `git_sha` + `git_dirty` / 版本 / 开关实际取值）
+  ⇒ 清单流到下游仍能自证来源。
 - `Harness/changes/2026-12-17-v14-d09/deliverables/`：route-diff.csv、
   startup-matrix.csv、4 份全量路由清单、workflow-flag-diff.csv、route-manifest.md。
 
@@ -92,6 +95,7 @@ FIX-01（V1 / V2 / V25）：`backend/app/main.py` 对**同一个 router 对象**
 - 新增 `unit/test_v14_d09_route_dedup.py`（6）、`unit/test_v14_d09_startup_validation.py`（22）
 - 修改既有 `integration/test_app_wiring.py`（+2；**已按任务书 §5 加入套件数组**）
 - 定向回归组 A **83 passed**（退出码 0）/ 组 B **111 passed**（0）/ 组 C **112 passed**（0）
+- **评审轮次后合并复跑 19 个套件：192 passed，退出码 0**
 - 变异反证：把第二份注册塞回 `main.py` ⇒ **5 failed / 1 passed，退出码 1**；
   还原后 6/6 绿 ⇒ 守卫**非空集**已证
 - 回退演练：仅回退路由变更 ⇒ 限流仍生效（第 4 次起 429）+ `validateProduction()`
@@ -102,7 +106,9 @@ FIX-01（V1 / V2 / V25）：`backend/app/main.py` 对**同一个 router 对象**
 
 ## 7. 安全审查
 
-- 已触发 **security-reviewer**（改动触及鉴权/限流依赖链）。
+- 已触发 **code-reviewer**（结论 **APPROVE**，CRITICAL **0** / HIGH **0** / MEDIUM 4 / LOW 5，
+  全部 MEDIUM/LOW **已处理并复跑**，含 **2 项变异反证**）与 **security-reviewer**
+  （改动触及鉴权/限流依赖链）。逐条处理见 [verification.md](./verification.md) §9。
 - 结论要点：**重复注册当前不是活跃的限流绕过**（实测 HTTP 仍 429，命中的是带限流的
   那一次）；但被遮蔽的那份**缺 `rateLimitDep`**，一旦先注册的那次被挪位/删除就会
   **静默接管** ⇒ 限流凭空消失。故本次修复的实质是**关掉一个待引爆的静默降级**，

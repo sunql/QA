@@ -26,8 +26,11 @@
 **为什么还要跑真实 app**：AST 只证明源码形状；真实路由表枚举才证明**运行时**
 装配结果（FastAPI 0.141 的 `_IncludedRouter` 包装层会把 include 时声明的依赖
 放进 `include_context.dependencies`，与 0.136 的行为不同 —— 两边都查）。
+⇒ **运行时**守卫放在
+`app/tests/integration/test_app_wiring.py::TestRealAppNoDuplicateRouteRegistration`
+（真实 app + 真实 PG 链路），**本文件只守源码形状**（不重复，也不建真实 app）。
 
-纯函数 + 纯内存枚举：**不连数据库**。
+纯函数 + 纯内存解析：**不连数据库**。
 """
 
 from __future__ import annotations
@@ -46,16 +49,8 @@ _MAIN_PY = _APP_DIR / "main.py"
 _TESTAPP_PY = _APP_DIR / "tests" / "_testapp.py"
 
 # 展开失效守卫下限：枚举到的路由少于这个数说明枚举方式坏了（空集假绿）。
+# ⚠️ 必须与 `backend/scripts/route_inventory.py` 的同源常量一致（有单测钉住）。
 _MIN_ENUMERATED_ROUTES = 300
-
-# 本包要钉死的 5 条认证端点（方法 + 规范路径）。
-_AUTH_ROUTE_KEYS: frozenset[tuple[str, str]] = frozenset({
-    ("POST", "/api/v1/auth/login"),
-    ("GET", "/api/v1/auth/me"),
-    ("POST", "/api/v1/auth/logout"),
-    ("PUT", "/api/v1/auth/me/password"),
-    ("GET", "/api/v1/auth/password-policy"),
-})
 
 
 # ---------------------------------------------------------------------------
@@ -151,48 +146,13 @@ def _dependencyNames(call: ast.Call) -> set[str]:
 
 
 # ---------------------------------------------------------------------------
-# 真实 app 的路由表枚举
-# ---------------------------------------------------------------------------
-
-def _routeContexts(app: Any) -> list[Any]:
-    """展平出应用全部路由的**生效**上下文（FastAPI >= 0.141 需公开 API）。"""
-    from fastapi.routing import iter_route_contexts
-
-    return list(iter_route_contexts(app.routes))
-
-
-def _effectiveDependencyNames(ctx: Any) -> set[str]:
-    """生效路由的依赖名集合（含嵌套）。
-
-    ⚠️ 必须读 `ctx.dependant`（**生效**依赖树）：FastAPI >= 0.141 把
-    `include_router(dependencies=...)` 的声明放进 `include_context.dependencies`，
-    **不并入**原始 `route.dependant` ⇒ 读原始 route 会把 `rateLimitDep` /
-    `mustChangePasswordGuard` 全部判成「不存在」（假绿）。
-    """
-    names: set[str] = set()
-
-    def _walk(dependant: Any) -> None:
-        for sub in getattr(dependant, "dependencies", None) or []:
-            call = getattr(sub, "call", None)
-            name = getattr(call, "__name__", None) or getattr(call, "__qualname__", None)
-            if name:
-                names.add(str(name))
-            _walk(sub)
-
-    dependant = getattr(ctx, "dependant", None)
-    if dependant is not None:
-        _walk(dependant)
-    return names
-
-
-def _realApp() -> Any:
-    from app.main import createApp
-
-    return createApp()
-
-
-# ---------------------------------------------------------------------------
 # 1. 源码级守卫（AST）
+#
+# ⚠️ **运行时**守卫（真实 app 的路由表枚举）在
+# `app/tests/integration/test_app_wiring.py::TestRealAppNoDuplicateRouteRegistration`
+# —— 两套 wiring 平行维护，运行时结论必须在**真实 app + 真实 PG** 链路上取，
+# 本文件只守**源码形状**。两者不重复：AST 抓「有人又 include 了一次」，
+# 运行时抓「框架行为变化导致 include_router 产生重复」。
 # ---------------------------------------------------------------------------
 
 class TestMainAuthRouterRegisteredExactlyOnce:
@@ -288,63 +248,76 @@ class TestTestAppAuthRouterRegisteredExactlyOnce:
 
 
 # ---------------------------------------------------------------------------
-# 2. 运行时守卫（真实 app 的路由表）
+# 2. 路由清单工具自身的纯函数（交付物生成器）
 # ---------------------------------------------------------------------------
 
-class TestRealAppHasNoDuplicateRouteRegistration:
-    """真实 app 的路由表里，同一 (方法, 规范路径) 不得出现两次。
+class TestRouteInventoryTool:
+    """`backend/scripts/route_inventory.py` 是**交付物生成器** ⇒ 自身要有测试。
 
-    ⚠️ 这条不能只看 OpenAPI：OpenAPI 会把重复路径合并成一条（operation id
-    冲突只给 warning）⇒ 看不出「注册了两次」；也不能只看 HTTP 次数：那只反映
-    **被匹配到的那一条**，看不出被遮蔽的那一份丢了哪些依赖。结论必须来自
-    **路由表枚举**。
+    它同时是本包的「可复跑工具」：D07 / C03 直接用它出路由清单。生成器的
+    合并/计数逻辑一旦漂移，交付给下游的清单就是错的 ⇒ 纯函数部分单测钉住。
     """
 
-    def test_路由表无重复注册(self) -> None:
-        contexts = _routeContexts(_realApp())
-        rows: list[tuple[str, str]] = []
-        for ctx in contexts:
-            path = ctx.path
-            if not path:
-                continue
-            for method in sorted(ctx.methods or []):
-                rows.append((method, path))
+    def test_枚举下限与守卫同源(self) -> None:
+        """工具的展开失效下限必须与守卫一致（300）。
 
-        assert len(rows) >= _MIN_ENUMERATED_ROUTES, (
-            f"仅枚举到 {len(rows)} 条 API 路由（下限 {_MIN_ENUMERATED_ROUTES}）—— "
-            "枚举方式可能已失效（FastAPI include_router 结构变化），本守卫会空集假绿"
-        )
+        工具比守卫宽松 ⇒ 「同一套枚举在工具里有效、在守卫里失效」⇒ 两边
+        下限一旦漂移，工具就可能在守卫报红时还输出「正常」清单。
+        """
+        from scripts import route_inventory
 
-        seen: set[tuple[str, str]] = set()
-        duplicates: list[tuple[str, str]] = []
-        for key in rows:
-            if key in seen and key not in duplicates:
-                duplicates.append(key)
-            seen.add(key)
+        assert route_inventory._MIN_ENUMERATED_ROUTES == _MIN_ENUMERATED_ROUTES
 
-        assert not duplicates, (
-            "以下 (方法, 路径) 被注册了多次：\n  "
-            + "\n  ".join(f"{method:7} {path}" for method, path in sorted(duplicates))
-        )
+    def test_重复项的依赖集合被合并(self) -> None:
+        """同一个 (method, path) 出现两次时，差异表应**合并**依赖集合。
 
-    def test_认证路由唯一且携带限流(self) -> None:
-        contexts = _routeContexts(_realApp())
-        found: dict[tuple[str, str], list[set[str]]] = {}
-        for ctx in contexts:
-            path = ctx.path
-            if not path or not path.startswith("/api/v1/auth"):
-                continue
-            deps = _effectiveDependencyNames(ctx)
-            for method in sorted(ctx.methods or []):
-                found.setdefault((method, path), []).append(deps)
+        否则「重复注册」会被误报成「新增路由」⇒ 交付给 D07 的差异表失真。
+        """
+        from scripts.route_inventory import diffRoutes
 
-        assert set(found) == _AUTH_ROUTE_KEYS, (
-            f"认证路由集合与预期不符：{sorted(found)}"
-        )
-        for key, dependencySets in sorted(found.items()):
-            assert len(dependencySets) == 1, (
-                f"{key[0]} {key[1]} 被注册了 {len(dependencySets)} 次"
-            )
-            assert "rateLimitDep" in dependencySets[0], (
-                f"{key[0]} {key[1]} 没有生效的 rateLimitDep —— 限流失效"
-            )
+        baseline = [
+            {"method": "POST", "path": "/x", "dependency_names": "rateLimitDep"},
+            {"method": "POST", "path": "/x", "dependency_names": "getDb"},
+        ]
+        current = [
+            {
+                "method": "POST",
+                "path": "/x",
+                "dependency_names": "rateLimitDep|getDb",
+                "_count": 1,
+            }
+        ]
+        diffs = diffRoutes(baseline, current)
+        assert len(diffs) == 1, diffs
+        assert diffs[0]["change"] == "changed"
+        assert diffs[0]["baseline_count"] == 2
+        assert diffs[0]["current_count"] == 1
+        assert "rateLimitDep" in diffs[0]["current_dependencies"]
+
+    def test_完全一致时无差异(self) -> None:
+        from scripts.route_inventory import diffRoutes
+
+        rows = [
+            {
+                "method": "POST",
+                "path": "/x",
+                "dependency_names": "rateLimitDep|getDb",
+                "_count": 1,
+            }
+        ]
+        assert diffRoutes(rows, rows) == []
+
+    def test_新增与移除被分别标记(self) -> None:
+        from scripts.route_inventory import diffRoutes
+
+        baseline = [{"method": "GET", "path": "/gone", "dependency_names": "d"}]
+        current = [
+            {
+                "method": "POST",
+                "path": "/new",
+                "dependency_names": "d",
+                "_count": 1,
+            }
+        ]
+        diffs = {diff["path"]: diff["change"] for diff in diffRoutes(baseline, current)}
+        assert diffs == {"/gone": "removed", "/new": "added"}

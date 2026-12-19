@@ -23,6 +23,7 @@ OpenAPI path 数 **353 前后一致**，重复 operation id warning **5 → 0**�
 | `route-inventory-workflow-OFF.csv` | `ENABLE_WORKFLOW` 关闭时的全量清单 | 471 |
 | `route-inventory-workflow-ON.csv` | `ENABLE_WORKFLOW` 打开时的全量清单 | 494 |
 | `workflow-flag-diff.csv` | 工作流开关启停差异 | 23 行差异 + 表头 |
+| `*.csv.meta.json` | 各清单的**来源指纹** sidecar（main.py sha256 + git sha/dirty + fastapi 版本 + 开关实际取值） | 每份 1 个 |
 
 ### 1.3 路由清单 CSV 字段语义
 
@@ -37,11 +38,27 @@ OpenAPI path 数 **353 前后一致**，重复 operation id warning **5 → 0**�
 | `tags` | OpenAPI tag | |
 | `duplicate_count` | 该 (method, path) 在路由表里出现的总次数 | **>1 即重复注册** |
 | `duplicate_index` | 本行是该组的第几次出现 | 第 1 次 = 被匹配到的那条 |
+| `source_fingerprint` | 来源指纹 `main.py:<sha256 前 12 位>` | 绑定**实际被枚举的那份 main.py 内容**（不是 git SHA —— 清单可能由临时检出的旧 main.py 产出，那时 git SHA 会撒谎） |
+
+> 每份清单另附 **`<清单名>.csv.meta.json`** sidecar，含：`main_py_sha256`、
+> `git_sha` + **`git_dirty`**、`fastapi_version`、`app_version`、`python_version`、
+> 以及 `ENABLE_WORKFLOW` / `ENABLE_SEMANTIC_RELEASE` / `ENABLE_KNOWLEDGE_FACADE` /
+> `ENABLE_AGENT_ORCHESTRATION` / `APP_ENV` 的**实际取值** ⇒ 清单流到下游后仍能
+> 自证「哪份 checkout、哪份 main.py、什么开关状态下产出」。
+> 差异 CSV 额外带 `baseline_fingerprint` / `current_fingerprint` 两列。
 
 > ⚠️ `dependency_names` 取的是**生效**依赖树（`RouteContext.dependant`）。
 > FastAPI ≥ 0.141 把 `include_router(dependencies=...)` 的声明放进
 > `include_context.dependencies`，**不并入**原始 `route.dependant` ⇒
 > 若读原始 route，`rateLimitDep` / `mustChangePasswordGuard` 会**全部判成不存在**（假绿）。
+
+### 1.3.1 本包各份清单的指纹
+
+| 清单 | 指纹 | 说明 |
+|---|---|---|
+| `route-inventory-BEFORE-fix.csv` | `main.py:89d18b223233` | 基线 `55a8f2db` 的 `main.py`（**临时检出**后生成 ⇒ 该份 meta 的 `git_dirty=true`） |
+| `route-inventory-AFTER-fix.csv` | `main.py:0afe1df9e01a` | 修复后（含注释修订）的 `main.py` |
+| `route-inventory-workflow-OFF/ON.csv` | `main.py:0afe1df9e01a` | 同上，仅 `ENABLE_WORKFLOW` 不同（见各自 meta 的 `env`） |
 
 ### 1.4 复跑命令（独立进程，缓存隔离）
 

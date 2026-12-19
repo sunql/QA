@@ -50,10 +50,93 @@ _CSV_COLUMNS = [
     "tags",
     "duplicate_count",
     "duplicate_index",
+    "source_fingerprint",
 ]
 
 # 展开失效守卫下限：枚举到的路由少于这个数说明枚举方式坏了（空集假绿）。
-_MIN_ENUMERATED_ROUTES = 200
+# ⚠️ 与守卫同源（app/tests/unit/test_v14_d09_route_dedup.py 与
+# app/tests/integration/test_app_wiring.py 都用 300）—— 工具比守卫宽松会让
+# 「同一套枚举在工具里有效、在守卫里失效」⇒ 两边下限必须一致。
+_MIN_ENUMERATED_ROUTES = 300
+
+
+def _sourceFingerprint() -> str:
+    """来源指纹：`main.py` 内容的 sha256 前 12 位。
+
+    为什么不用 git SHA：本次 D09 归档里有一份「修前」清单是用**临时检出**的
+    旧 `main.py` 生成的 —— 那时 git SHA 仍指向新提交，**指纹会撒谎**。
+    ⇒ 指纹必须绑定**实际被枚举的那份 main.py 内容**。
+    """
+    import hashlib
+
+    mainPy = _BACKEND_ROOT / "app" / "main.py"
+    try:
+        digest = hashlib.sha256(mainPy.read_bytes()).hexdigest()
+    except OSError:  # pragma: no cover - 文件不可读
+        return "unknown"
+    return f"main.py:{digest[:12]}"
+
+
+def _metaPayload() -> dict[str, Any]:
+    """清单的来源元数据（写进 `<out>.meta.json`）。
+
+    目的：事后能自证「这份清单是哪份 checkout、哪份 main.py、什么环境产出的」——
+    清单一旦流到下游（D07/C03）就再也回不到生成现场。
+    """
+    import hashlib
+    import subprocess
+
+    mainPy = _BACKEND_ROOT / "app" / "main.py"
+    payload: dict[str, Any] = {
+        "source_fingerprint": _sourceFingerprint(),
+        "main_py_path": str(mainPy),
+        "fastapi_version": None,
+        "app_version": None,
+        "python_version": sys.version.split()[0],
+        "git_sha": None,
+        "git_dirty": None,
+        "env": {
+            key: os.environ.get(key)
+            for key in ("APP_ENV", "ENABLE_WORKFLOW", "ENABLE_SEMANTIC_RELEASE",
+                        "ENABLE_KNOWLEDGE_FACADE", "ENABLE_AGENT_ORCHESTRATION")
+        },
+    }
+    try:
+        payload["main_py_sha256"] = hashlib.sha256(mainPy.read_bytes()).hexdigest()
+    except OSError:  # pragma: no cover
+        payload["main_py_sha256"] = None
+    try:
+        import fastapi
+
+        payload["fastapi_version"] = fastapi.__version__
+    except Exception:  # pragma: no cover
+        pass
+    try:
+        from app import __version__ as appVersion
+
+        payload["app_version"] = appVersion
+    except Exception:  # pragma: no cover
+        pass
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(_BACKEND_ROOT), "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        if result.returncode == 0:
+            payload["git_sha"] = result.stdout.strip()
+        dirty = subprocess.run(
+            ["git", "-C", str(_BACKEND_ROOT), "status", "--porcelain",
+             "app/main.py"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        payload["git_dirty"] = bool(dirty.stdout.strip())
+    except Exception:  # pragma: no cover - git 不可用
+        pass
+    return payload
 
 
 def _iterRouteContexts(app: Any) -> list[Any]:
@@ -113,6 +196,7 @@ def collectRoutes(app: Any) -> list[dict[str, Any]]:
     """枚举路由表并按 (method, 规范路径) 标注重复次数。"""
     contexts = _iterRouteContexts(app)
     rows: list[dict[str, Any]] = []
+    fingerprint = _sourceFingerprint()
     for order, ctx in enumerate(contexts):
         path = ctx.path
         if not path:
@@ -130,6 +214,7 @@ def collectRoutes(app: Any) -> list[dict[str, Any]]:
                     "endpoint": _endpointRef(ctx),
                     "dependency_names": "|".join(deps),
                     "tags": "|".join(sorted(getattr(ctx, "tags", None) or [])),
+                    "source_fingerprint": fingerprint,
                 }
             )
 
@@ -153,15 +238,36 @@ def collectRoutes(app: Any) -> list[dict[str, Any]]:
 
 def _writeCsv(rows: list[dict[str, Any]], outPath: str) -> None:
     with open(outPath, "w", newline="", encoding="utf-8") as fh:
-        writer = csv.DictWriter(fh, fieldnames=_CSV_COLUMNS)
+        # lineterminator="\n"：csv 默认写 CRLF ⇒ `git diff --check` 会把
+        # 每行判成「trailing whitespace」⇒ 交付物无法通过仓库的空白门禁。
+        writer = csv.DictWriter(fh, fieldnames=_CSV_COLUMNS, lineterminator="\n")
         writer.writeheader()
         for row in rows:
             writer.writerow({k: row.get(k, "") for k in _CSV_COLUMNS})
 
 
+def _writeMeta(outPath: str) -> str:
+    """写来源元数据 sidecar（`<out>.meta.json`），返回其路径。"""
+    import json
+
+    metaPath = f"{outPath}.meta.json"
+    with open(metaPath, "w", encoding="utf-8") as fh:
+        json.dump(_metaPayload(), fh, ensure_ascii=False, indent=2, sort_keys=True)
+    return metaPath
+
+
 def _readCsv(path: str) -> list[dict[str, str]]:
     with open(path, newline="", encoding="utf-8") as fh:
         return list(csv.DictReader(fh))
+
+
+def _baselineFingerprint(baselineRows: list[dict[str, str]]) -> str:
+    """从基线 CSV 里取来源指纹（取第一条非空值；旧版 CSV 无此列则回退 unknown）。"""
+    for row in baselineRows:
+        value = str(row.get("source_fingerprint", "") or "")
+        if value:
+            return value
+    return "unknown"
 
 
 def diffRoutes(baseline: list[dict[str, str]], current: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -241,11 +347,16 @@ def main(argv: list[str] | None = None) -> int:
 
     rows = collectRoutes(app)
     duplicates = _findDuplicates(rows)
+    fingerprint = _sourceFingerprint()
 
     if args.out:
         _writeCsv(rows, args.out)
+        metaPath = _writeMeta(args.out)
         if not args.quiet:
-            print(f"[route_inventory] 路由清单已写入 {args.out}（{len(rows)} 条 API 路由）")
+            print(
+                f"[route_inventory] 路由清单已写入 {args.out}（{len(rows)} 条 API 路由）"
+            )
+            print(f"[route_inventory] 来源元数据：{metaPath}（指纹 {fingerprint}）")
 
     if args.baseline:
         baselineRows = _readCsv(args.baseline)
@@ -255,13 +366,20 @@ def main(argv: list[str] | None = None) -> int:
                 writer = csv.DictWriter(
                     fh,
                     fieldnames=["change", "method", "path", "baseline_dependencies",
-                                "current_dependencies", "baseline_count", "current_count"],
+                                "current_dependencies", "baseline_count", "current_count",
+                                "baseline_fingerprint", "current_fingerprint"],
+                    lineterminator="\n",
                 )
                 writer.writeheader()
                 for diff in diffs:
-                    writer.writerow(diff)
+                    row = dict(diff)
+                    row["baseline_fingerprint"] = _baselineFingerprint(baselineRows)
+                    row["current_fingerprint"] = fingerprint
+                    writer.writerow(row)
+            metaPath = _writeMeta(args.diff_out)
             if not args.quiet:
                 print(f"[route_inventory] 路由差异已写入 {args.diff_out}（{len(diffs)} 行差异）")
+                print(f"[route_inventory] 来源元数据：{metaPath}")
         else:
             for diff in diffs:
                 print(f"{diff['change']:8s} {diff['method']:6s} {diff['path']}")
@@ -269,6 +387,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"[route_inventory] 差异行数：{len(diffs)}")
 
     print(f"[route_inventory] API 路由数={len(rows)} 重复注册组={len(duplicates)}")
+    print(f"[route_inventory] 来源指纹={fingerprint}")
     for method, path, count in duplicates:
         print(f"  DUP {method} {path} × {count}")
 

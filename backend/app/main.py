@@ -976,9 +976,12 @@ def createApp() -> FastAPI:
     # 且一旦 ① 被挪动/删除，② 就会**静默接管** ⇒ 限流凭空消失（安全降级）。
     # 现保留**携带限流**的那一次注册（限流依赖是 ① 独有的，② 没有）。
     #
-    # 不加 `mustChangePasswordGuard`：白名单路径 /auth/me、/auth/change-password、
-    # /auth/logout 需无条件放行（守卫要求改密的用户仍要能登出/改密）。
-    # 防回退守卫见 tests/integration/test_app_wiring.py::TestRealAppNoDuplicateRouteRegistration
+    # 不加 `mustChangePasswordGuard`：待改密用户必须仍能调
+    # /api/v1/auth/me、/api/v1/auth/me/password、/api/v1/auth/logout
+    # （守卫要求改密的用户仍要能登出/改密）。
+    # 防回退守卫（两处，不重复）：
+    #   app/tests/unit/test_v14_d09_route_dedup.py（AST 源码级）
+    #   app/tests/integration/test_app_wiring.py（真实 app 路由表）
     app.include_router(auth.router, prefix="/api/v1/auth", tags=["auth"], dependencies=[Depends(rateLimitDep)])
     app.include_router(wiki_import.router, prefix="/api/v1", tags=["wiki"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
     app.include_router(wiki.router, prefix="/api/v1", tags=["wiki"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])

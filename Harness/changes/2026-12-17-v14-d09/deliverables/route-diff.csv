@@ -1,6 +1,6 @@
-change,method,path,baseline_dependencies,current_dependencies,baseline_count,current_count
-changed,GET,/api/v1/auth/me,_optionalCurrentUser|getCurrentUser|getDb|rateLimitDep,rateLimitDep|_optionalCurrentUser|getDb|getCurrentUser|getDb|getDb,2,1
-changed,GET,/api/v1/auth/password-policy,_optionalCurrentUser|getDb|rateLimitDep,rateLimitDep|_optionalCurrentUser|getDb,2,1
-changed,POST,/api/v1/auth/login,_optionalCurrentUser|getDb|rateLimitDep,rateLimitDep|_optionalCurrentUser|getDb|getDb,2,1
-changed,POST,/api/v1/auth/logout,_optionalCurrentUser|getCurrentUser|getDb|rateLimitDep,rateLimitDep|_optionalCurrentUser|getDb|getCurrentUser|getDb|getDb,2,1
-changed,PUT,/api/v1/auth/me/password,_optionalCurrentUser|getCurrentUser|getDb|rateLimitDep,rateLimitDep|_optionalCurrentUser|getDb|getCurrentUser|getDb|getDb,2,1
+change,method,path,baseline_dependencies,current_dependencies,baseline_count,current_count,baseline_fingerprint,current_fingerprint
+changed,GET,/api/v1/auth/me,_optionalCurrentUser|getCurrentUser|getDb|rateLimitDep,rateLimitDep|_optionalCurrentUser|getDb|getCurrentUser|getDb|getDb,2,1,main.py:89d18b223233,main.py:0afe1df9e01a
+changed,GET,/api/v1/auth/password-policy,_optionalCurrentUser|getDb|rateLimitDep,rateLimitDep|_optionalCurrentUser|getDb,2,1,main.py:89d18b223233,main.py:0afe1df9e01a
+changed,POST,/api/v1/auth/login,_optionalCurrentUser|getDb|rateLimitDep,rateLimitDep|_optionalCurrentUser|getDb|getDb,2,1,main.py:89d18b223233,main.py:0afe1df9e01a
+changed,POST,/api/v1/auth/logout,_optionalCurrentUser|getCurrentUser|getDb|rateLimitDep,rateLimitDep|_optionalCurrentUser|getDb|getCurrentUser|getDb|getDb,2,1,main.py:89d18b223233,main.py:0afe1df9e01a
+changed,PUT,/api/v1/auth/me/password,_optionalCurrentUser|getCurrentUser|getDb|rateLimitDep,rateLimitDep|_optionalCurrentUser|getDb|getCurrentUser|getDb|getDb,2,1,main.py:89d18b223233,main.py:0afe1df9e01a

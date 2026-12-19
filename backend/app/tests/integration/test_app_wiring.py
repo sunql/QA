@@ -161,6 +161,15 @@ class TestRealAppNoDuplicateRouteRegistration:
             assert "rateLimitDep" in dependencySets[0], (
                 f"{key[0]} {key[1]} 没有生效的 rateLimitDep —— 限流失效"
             )
+            # ⚠️ 必须**同时**断言「没有」强制改密守卫：待改密的用户必须仍能调
+            # /auth/logout 与 /auth/me/password。AST 守卫只看 main.py 的
+            # include_router(dependencies=...) ⇒ 若守卫被加在
+            # app/api/v1/auth.py 的路由级依赖上，AST 看不见、只查 rateLimitDep
+            # 的运行时守卫也看不见 ⇒ 必须在这里把这一半补上。
+            assert "mustChangePasswordGuard" not in dependencySets[0], (
+                f"{key[0]} {key[1]} 挂了 mustChangePasswordGuard —— "
+                "待改密用户将无法登出/改密"
+            )
 
 
 class TestRealAppRouteTable:

@@ -316,3 +316,40 @@ git diff --check   # 退出码 0（无尾随空白 / 空白错误）
 | 全量 unit / integration 套件 | **未执行** | 仓库已知 IO 挂起（全量 unit 不可作门禁）+ 分片耗时超窗口 | 见 CI 分片 |
 | Milvus / Neo4j 业务数据 | **未触碰** | 本包无数据模型变更 | — |
 | 迁移 | **无** | alembic head 保持 0218 | — |
+
+## 9. 评审轮次处理（code-reviewer + security-reviewer）
+
+### 9.1 code-reviewer 结论
+
+**APPROVE** ｜ CRITICAL **0** ｜ HIGH **0** ｜ MEDIUM **4** ｜ LOW **5**
+
+评审独立复现了 pre-fix / post-fix 路由表逐条比对，确认「保留的就是原生效注册
+⇒ 行为零变化」，并确认守卫**非空集**（pre-fix 10 个 auth 上下文 vs post-fix 5 个）。
+
+### 9.2 逐条处理
+
+| 编号 | 问题 | 处理 | 状态 |
+|---|---|---|---|
+| MEDIUM-1 | 新守卫与既有测试 1:1 重复（路由去重守卫两份拷贝；硬闸矩阵与 `test_startup_gate.py` 重复） | **已收敛**：① 路由去重守卫**只留一份运行时**（`integration/test_app_wiring.py`），unit 文件只守 **AST 源码形状**（两者互补不重复）；② 硬闸**单项行为**回归既有 `integration/test_startup_gate.py`（本包不再重复），本包只补**增量**：4 项**一次性报出全部** + 非生产作用域 | ✅ 已改 |
+| MEDIUM-2 | 「认证路由不得挂强制改密守卫」只覆盖了 main.py 的 `include_router(dependencies=...)`，**看不到 `auth.py` 内部路由级依赖** ⇒ 有人给 auth.py 挂守卫时全套守卫无一声响 | **已补**：运行时守卫（integration）追加 `assert "mustChangePasswordGuard" not in deps`。**变异反证已做**：给 `auth.py` 的 `APIRouter` 挂 `mustChangePasswordGuard` ⇒ 该守卫转红（退出码 1） | ✅ 已改 + 变异已证 |
+| MEDIUM-3 | 启动接线守卫只验「标识符出现过」，不验「**被调用过**」 ⇒ 删掉 `validateProduction()` 调用、保留 import 时守卫仍绿 | **已改**：改用 AST 判定「存在 `ast.Call` 且被调函数名 == 目标名」。**变异反证已做**：删掉 `main.py` 的 `validateProduction()` 调用（保留 import）⇒ 守卫转红（退出码 1） | ✅ 已改 + 变异已证 |
+| MEDIUM-4 | 任务书 §6 交付物（`Harness/changes/...-v14-d09/` + 两个 CSV）缺失 | **已解决**：评审快照早于归档提交；现已提交（含 `route-diff.csv` / `startup-matrix.csv` + 4 份全量清单 + `route-manifest.md`） | ✅ 已解决 |
+| LOW-1 | 新注释固化了**已过期**的白名单路径 `/auth/change-password`（真实端点是 `/api/v1/auth/me/password`） | **已改**：注释改为真实端点；并**登记**既有债：`app/dependencies.py` 的 `ALLOWED_PATHS_WHEN_MUST_CHANGE` 仍列着不存在的 `/api/v1/auth/change-password`（因认证路由**根本不挂**该守卫，该条目当前无害） | ✅ 已改 + 已登记 |
+| LOW-2 | 展开失效下限不一致（工具 200 vs 守卫 300） | **已改**：工具统一为 **300**，并加单测 `test_枚举下限与守卫同源` 把两边钉死 | ✅ 已改 |
+| LOW-3 | `route_inventory.py` 的纯函数无单测（它是交付物生成器） | **已补**：新增 `TestRouteInventoryTool` 4 个用例（重复项依赖集合合并 / 完全一致无差异 / 新增与移除分别标记 / 下限同源） | ✅ 已补 |
+| LOW-4 | 清单产物无来源指纹 ⇒ 事后无法自证是哪份 checkout 产出的 | **已改**：CSV 增 `source_fingerprint` 列（= `main.py` 内容 sha256 前 12 位，**不用 git SHA** —— 本包的「修前」清单正是由**临时检出**的旧 `main.py` 产出，git SHA 会撒谎），并为每份清单生成 `*.csv.meta.json` sidecar（`main_py_sha256` / `git_sha` + `git_dirty` / fastapi & app & python 版本 / 5 个开关的实际取值）；差异 CSV 增 `baseline_fingerprint` / `current_fingerprint` 两列 | ✅ 已改 |
+| LOW-5 | 注释里的守卫路径写错/写漏 | **已改**：注释改为两个真实路径（unit + integration） | ✅ 已改 |
+
+### 9.3 评审轮次后的复跑
+
+| 套件 | 结果 | 退出码 |
+|---|---|---:|
+| D09 定向 + 鉴权/路由/配置回归（19 个套件合并） | **192 passed** | **0** |
+| `ruff`（4 个改动文件） | 8 项，**全部是 `main.py` 的既有项**（与 HEAD 逐条相同）；新文件零告警 | — |
+| `git diff --check` | 通过 | 0 |
+
+### 9.4 交付物 CSV 的行尾修正（评审附带发现）
+
+`csv.DictWriter` 默认写 **CRLF** ⇒ `git diff --check` 会把每行判成
+「trailing whitespace」⇒ 交付物过不了仓库的空白门禁。
+⇒ 工具已改为 `lineterminator="\n"`；**全部 7 份 CSV 重新生成并复验 CRLF=0**。

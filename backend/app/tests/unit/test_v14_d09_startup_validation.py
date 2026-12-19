@@ -26,9 +26,8 @@
 
 from __future__ import annotations
 
-import io
+import ast
 import os
-import tokenize
 from pathlib import Path
 from typing import Any
 
@@ -55,6 +54,9 @@ _MAIN_PY = _APP_DIR / "main.py"
 _MIN_ENUMERATED_ROUTES = 300
 
 # 硬闸覆盖清单：(配置键, 违规取值, 期望错误片段)
+# ⚠️ **单项行为**由既有套件 app/tests/integration/test_startup_gate.py 覆盖；
+# 本清单在此只用于「一次性报出全部问题」的聚合断言（见
+# TestValidateProductionHardGate::test_全部不合规时一次性报出全部四项）。
 _HARD_GATE_CASES: tuple[tuple[str, dict[str, str], str], ...] = (
     (
         "AUTH_MODE 非 real",
@@ -127,15 +129,21 @@ async def warmBusinessObjectRegistry() -> Any:
 # 工具
 # ---------------------------------------------------------------------------
 
-def _codeOnlyOf(path: Path) -> str:
-    """文件的**代码骨架**（剥掉 STRING / COMMENT，防 docstring 误命中）。"""
-    codeOnly = io.StringIO()
-    with tokenize.open(str(path)) as fh:
-        for tok in tokenize.generate_tokens(fh.readline):
-            if tok.type in (tokenize.STRING, tokenize.COMMENT):
-                continue
-            codeOnly.write(tok.string)
-    return codeOnly.getvalue()
+def _calledFunctionNames(path: Path) -> set[str]:
+    """源码里**被调用**的函数名集合（AST 判定，不是子串匹配）。
+
+    `ast.Call` 且 `func` 是 `ast.Name` ⇒ 裸函数调用（`validateProduction()`）。
+    方法调用（`ast.Attribute`）不计入 —— 本守卫只关心模块级函数。
+    """
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    names: set[str] = set()
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        func = node.func
+        if isinstance(func, ast.Name):
+            names.add(func.id)
+    return names
 
 
 def _routeKeys(app: Any) -> set[tuple[str, str]]:
@@ -182,38 +190,40 @@ def _realAppWithWorkflow(enabled: bool) -> Any:
 # ---------------------------------------------------------------------------
 
 class TestValidateProductionHardGate:
-    """硬闸（启动拒绝）：生产模式下必须校验的四项，逐项可证。"""
+    """硬闸（启动拒绝）：生产模式下必须校验的四项。
 
-    @pytest.mark.parametrize(
-        ("caseName", "override", "expectedFragment"),
-        _HARD_GATE_CASES,
-        ids=[case[0] for case in _HARD_GATE_CASES],
-    )
-    def test_错误生产配置被拒绝(
-        self,
-        monkeypatch: pytest.MonkeyPatch,
-        caseName: str,
-        override: dict[str, str],
-        expectedFragment: str,
+    ⚠️ **单项行为**由既有套件 `app/tests/integration/test_startup_gate.py` 覆盖
+    （`test_stub_mode_blocked` / `test_stub_enabled_blocked` /
+    `test_default_jwt_secret_blocked` / `test_missing_fernet_key_blocked` /
+    `test_valid_production_passes`）—— 本文件**不重复**那 5 个场景，
+    只补既有套件没有的增量：
+
+    - **一次性报出全部问题**（既有套件是逐项测 ⇒ 从没验证过「4 项同时不合规
+      时错误信息是否完整」）；
+    - **非生产模式完全不校验**（既有套件没覆盖作用域边界）；
+    - **硬闸接线到 lifespan**（既有套件只测函数本身，没测「main.py 真的调用了
+      它」—— 函数在 config.py 里休眠也全绿）。
+    """
+
+    def test_全部不合规时一次性报出全部四项(
+        self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        for key, value in _COMPLIANT_PRODUCTION_ENV.items():
-            monkeypatch.setenv(key, value)
-        for key, value in override.items():
-            monkeypatch.setenv(key, value)
+        """4 项同时不合规 ⇒ 错误信息必须**包含全部 4 项**（不是只报第一项）。
+
+        运维价值：生产起不来时，一次日志就能看清要改哪几项，不用来回试。
+        """
+        monkeypatch.setenv("APP_ENV", "production")
+        monkeypatch.setenv("AUTH_MODE", "stub")
+        monkeypatch.setenv("AUTH_STUB_ENABLED", "true")
+        monkeypatch.setenv("JWT_SECRET", "dev-secret-change-me")
+        monkeypatch.delenv("FERNET_KEY", raising=False)
 
         with pytest.raises(ProductionConfigError) as excInfo:
             validateProduction()
 
-        assert expectedFragment in str(excInfo.value), (
-            f"拒绝原因里没有 {expectedFragment}：{excInfo.value}"
-        )
-
-    def test_合规模拟生产配置通过纯校验(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        for key, value in _COMPLIANT_PRODUCTION_ENV.items():
-            monkeypatch.setenv(key, value)
-        assert validateProduction() is None
+        message = str(excInfo.value)
+        for _caseName, _override, fragment in _HARD_GATE_CASES:
+            assert fragment in message, f"错误信息里缺少 {fragment}：{message}"
 
     def test_非生产模式不做校验(
         self, monkeypatch: pytest.MonkeyPatch
@@ -279,14 +289,23 @@ class TestStartupRejectionVersusModuleWarning:
         assert workflowAuthMisconfiguration(settings) is None
 
     def test_main接线了硬闸与全部软闸(self) -> None:
-        """main.py 必须**同时**接线硬闸（validateProduction）与 6 条软闸。"""
-        codeOnly = _codeOnlyOf(_MAIN_PY)
-        assert "validateProduction" in codeOnly, (
-            "main.py 未接线 validateProduction()（生产硬闸不会生效）"
+        """main.py 必须**调用**硬闸（validateProduction）与 6 条软闸。
+
+        ⚠️ 断言的是「**被调用**」，不是「名字出现过」——
+        `main.py` 里 `validateProduction` 出现两次：`from app.config import
+        validateProduction` 与 `validateProduction()`。若只查名字，删掉
+        **调用**、留下 **import** ⇒ 守卫照样绿 ⇒ 生产硬闸被静默摘除
+        （只剩一条 `logger.error` 告警，进程照常起）。
+        ⇒ 用 AST 判定「存在 `ast.Call` 且被调函数名 == 目标名」。
+        """
+        called = _calledFunctionNames(_MAIN_PY)
+
+        assert "validateProduction" in called, (
+            "main.py 未**调用** validateProduction()（生产硬闸不会生效）"
         )
         for funcName, _func, _switchKey in _SOFT_GATE_CASES:
-            assert funcName in codeOnly, (
-                f"main.py 未接线 {funcName}（启动期告警缺失）"
+            assert funcName in called, (
+                f"main.py 未**调用** {funcName}（启动期告警缺失）"
             )
 
 

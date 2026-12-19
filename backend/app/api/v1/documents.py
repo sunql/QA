@@ -775,10 +775,19 @@ async def listRelations(
     entity_key: str | None = Query(default=None, alias="entityKey", min_length=1, max_length=100),
     limit: int = Query(default=200, ge=1, le=1000),
     offset: int = Query(default=0, ge=0),
-    _user=Depends(getCurrentUser),
+    user=Depends(getCurrentUser),
     session: AsyncSession = Depends(getDb),
     service: DocumentService = Depends(getDocumentService),
 ) -> list[DocEntityRelationRead]:
+    """关联列表（**按调用方权限收窄**：对象权限 ∩ 文档权限）。
+
+    ⚠️ P1-05 T07：此前该接口**只要求登录**，任何用户都能枚举任意文档的
+    关联（含跨文档的对象名）⇒ 现按当前身份收窄：文档密级 / AI 上下文双闸
+    + 可见业务对象码。过滤发生在分页之前 ⇒ 受限用户看不到隐藏名称与数量。
+    """
+    from app.services.knowledge.relation_access import deriveRelationAccessScope
+
+    scope = await deriveRelationAccessScope(session, user)
     rels = await service.listRelations(
         session,
         document_id=document_id,
@@ -786,6 +795,7 @@ async def listRelations(
         entity_key=entity_key,
         limit=limit,
         offset=offset,
+        scope=scope,
     )
     return [DocEntityRelationRead.model_validate(r) for r in rels]
 

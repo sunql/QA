@@ -1,0 +1,46 @@
+{
+  "generatedAt": "2026-12-19T14:50:20.303317+00:00",
+  "db": "qa_metadata_test_v14d06",
+  "samples": [
+    {
+      "sample_hash": "63472a725eccbf68393ab02b06870183e5c01c6903813afc95ec43e69bd6291d",
+      "session_id_masked": "63472a725ecc",
+      "seed_hint": "normal/unique-owner/plain"
+    },
+    {
+      "sample_hash": "806e84de76f3e36ffaa81cc453f91f57bf8c1226fb293233c02a30539f5983dd",
+      "session_id_masked": "806e84de76f3",
+      "seed_hint": "normal/unique-owner/plain"
+    },
+    {
+      "sample_hash": "84dbbf39e9839b4a8de6b86b4076b14cdad5824c2663329d6c5d5417198923f1",
+      "session_id_masked": "84dbbf39e983",
+      "seed_hint": "mixed/conflict-cross-org"
+    },
+    {
+      "sample_hash": "dc7dbbdc946d58d8eff1d930243a641884f8ab54b9ff53602ae24b5f7abd5660",
+      "session_id_masked": "dc7dbbdc946d",
+      "seed_hint": "mixed/organization-same-org"
+    },
+    {
+      "sample_hash": "040dd06189bef4b2cf7a9f98c1821e0a5a0936bf55313091599ef0c16f69d4ab",
+      "session_id_masked": "040dd06189be",
+      "seed_hint": "unowned/messages-null-owner"
+    },
+    {
+      "sample_hash": "d9b0973fcee268c97ec5036a370dd65088ada2349e313e2757243bdfef5b2896",
+      "session_id_masked": "d9b0973fcee2",
+      "seed_hint": "unowned/usage-only"
+    },
+    {
+      "sample_hash": "07a4376f0d41819905c16d402a975db4cfcd4c4c839447801e06580b4f7ace1d",
+      "session_id_masked": "07a4376f0d41",
+      "seed_hint": "legacy-unknown/sql-no-fingerprint"
+    },
+    {
+      "sample_hash": "73f80b09ed459b1363551bf6be62fd36c8bec92ce143bbb70c85cafbecaa5bc3",
+      "session_id_masked": "73f80b09ed45",
+      "seed_hint": "legacy-unknown/chart-no-fingerprint"
+    }
+  ]
+}

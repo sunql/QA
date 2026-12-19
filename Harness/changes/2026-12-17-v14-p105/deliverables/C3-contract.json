@@ -1,0 +1,118 @@
+{
+  "contract": "p105-c3-impact-v1",
+  "input": {
+    "entityType": "ONTOLOGY_PROPERTY",
+    "entityKey": "PURCHASE_ORDER_LINE.PROMISED_DELIVERY_DATE",
+    "changedField": "PROMISED_DELIVERY_DATE",
+    "baseline": "demo-base-v1",
+    "candidate": "demo-cand-v2"
+  },
+  "output": {
+    "checkpointAt": "2026-12-19T13:27:29.199671+00:00",
+    "completeness": "PARTIAL",
+    "blockingReasons": [
+      "REGISTERED_DEPENDENCY_ONLY"
+    ],
+    "revisionSet": [
+      "UNPUBLISHED",
+      "v1.0#3",
+      "v1.0/1"
+    ],
+    "recheckToken": "p105-c3-3d4e80fc699e00dc",
+    "verifiedZeroImpact": false,
+    "visitedNodes": 8,
+    "paths": [
+      {
+        "pathId": "e6b6e5e04a064761",
+        "impactKind": "APPLICATION",
+        "targetId": "PROCUREMENT_ASSISTANT",
+        "targetLabel": "采购助手",
+        "visibility": "VISIBLE",
+        "edgeSource": "DERIVED",
+        "revision": "v1.0/1",
+        "steps": [
+          "PURCHASE_ORDER_LINE.PROMISED_DELIVERY_DATE",
+          "PURCHASE_ORDER_LINE",
+          "采购订单",
+          "采购助手"
+        ],
+        "note": "应用工具使用该业务对象"
+      },
+      {
+        "pathId": "2d8420986c727153",
+        "impactKind": "CHECKLIST",
+        "targetId": "PROCUREMENT_CHASE",
+        "targetLabel": "催交清单",
+        "visibility": "VISIBLE",
+        "edgeSource": "REGISTERED",
+        "revision": "",
+        "steps": [
+          "PURCHASE_ORDER_LINE.PROMISED_DELIVERY_DATE",
+          "PURCHASE_ORDER_LINE",
+          "催交清单"
+        ],
+        "note": "登记依赖：催交清单行来源于采购订单行（登记项，非 schema 推导）"
+      },
+      {
+        "pathId": "5fede3fe71ff323f",
+        "impactKind": "CHECKLIST",
+        "targetId": "PROCUREMENT_CHASE",
+        "targetLabel": "催交清单",
+        "visibility": "VISIBLE",
+        "edgeSource": "REGISTERED",
+        "revision": "",
+        "steps": [
+          "PURCHASE_ORDER_LINE.PROMISED_DELIVERY_DATE",
+          "催交清单"
+        ],
+        "note": "登记依赖：催交清单行读取承诺交期字段（登记项，非 schema 推导）"
+      },
+      {
+        "pathId": "1f7df537da9e92cb",
+        "impactKind": "DOCUMENT",
+        "targetId": "DOC-P105-DEMO-01",
+        "targetLabel": "采购订单管理制度（旧版）",
+        "visibility": "VISIBLE",
+        "edgeSource": "DERIVED",
+        "revision": "UNPUBLISHED",
+        "steps": [
+          "PURCHASE_ORDER_LINE.PROMISED_DELIVERY_DATE",
+          "PURCHASE_ORDER_LINE",
+          "采购订单管理制度（旧版）"
+        ],
+        "note": "文档关联该对象"
+      },
+      {
+        "pathId": "85960e5a29f9696d",
+        "impactKind": "KPI",
+        "targetId": "OVERDUE_ROW_COUNT",
+        "targetLabel": "逾期行数",
+        "visibility": "VISIBLE",
+        "edgeSource": "DERIVED",
+        "revision": "v1.0#3",
+        "steps": [
+          "PURCHASE_ORDER_LINE.PROMISED_DELIVERY_DATE",
+          "PURCHASE_ORDER_LINE",
+          "OVERDUE_ROWS",
+          "逾期行数"
+        ],
+        "note": "KPI 绑定该指标"
+      },
+      {
+        "pathId": "d0c2ca3161dc5e6c",
+        "impactKind": "METRIC",
+        "targetId": "OVERDUE_ROWS",
+        "targetLabel": "OVERDUE_ROWS",
+        "visibility": "VISIBLE",
+        "edgeSource": "DERIVED",
+        "revision": "",
+        "steps": [
+          "PURCHASE_ORDER_LINE.PROMISED_DELIVERY_DATE",
+          "PURCHASE_ORDER_LINE",
+          "OVERDUE_ROWS"
+        ],
+        "note": "指标以该类为基准"
+      }
+    ]
+  }
+}

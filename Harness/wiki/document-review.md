@@ -459,6 +459,44 @@ POST /document-relations-review/{id}/review（getAdminOnlyActor）
 - ⚠️ **A 的失败补偿有窗口**：进程被 kill（图已写、DB 未 commit）⇒ 图里残留未 ACCEPTED 的事实。
 - ⚠️ **生效关联的 DELETE 只要求登录**（非 admin 也可写），且删除不写审计、不改回候选状态 ⇒ 漂移。
 
+### P1-05（V1.4 · 本体数据知识融合）对本页的更新
+
+变更档案：`Harness/changes/2026-12-17-v14-p105/`（分支 `feat/v14-p1-05`）。
+
+**关键结论：两条审核路径都约束运行态，但「关系记录存在」**不能**当作「已批准」。**
+
+- **都约束运行态**：B 的非批准态候选**不写** `document_entity_relation`
+  ⇒ 运行态（`knowledge/relation_access.resolveEffectiveRelations` →
+  `document_search` 的 `entityKeys` 过滤与 `related_entities` 回填）读不到；
+  A 的非 ACCEPTED 候选**不产生** Fact 节点与证据边，REGRAPH 也只重放 ACCEPTED。
+- **但存在性 ≠ 已批准**：`document_entity_relation` **无来源列**
+  ⇒ **人工维护 / 高置信自动转正（≥0.85）/ 复核 ACCEPT** 三条写入口产出的行
+  **逐字相同** ⇒ 盘点只能反推出「复核过」，其余是「来源不可证」桶。
+  新增 `knowledge/relation_inventory.py` 给出「来源可证 / 来源不可证」两桶
+  ⇒ **不把存在性说成已批准**。
+- **第三面**：`ontology-discovery` 的发现提案**结构上不可能产生文档关联**
+  （载荷是语义清单，无「文档 × 实体 × 关系类型」三元组）⇒ 不属「关联审核路径」。
+
+**本包落地的最小修改**
+
+| 面 | 改动 | 位置 |
+|---|---|---|
+| 统一服务端状态检查 | `createRelation` 增守卫：同三元组仍有**未决（PENDING）**候选 ⇒ **409**（此前人工维护入口可绕过复核 ⇒ 未审项对普通查询生效）。**只挡 PENDING、不挡 REJECTED**（拒绝本身不写生效表；且被拒三元组可重新抽取进队 ⇒ 一并挡死会造成死胡同） | `document_service.py::createRelation` + `knowledge/relation_access.py::assertNoPendingCandidate` |
+| 清理补漏 | `deleteDocument` **连带清** `document_entity_relation_candidate`（该表无 FK ⇒ 此前删文档后候选成孤儿，复核通过会为**已删文档**写出生效关联） | `document_service.py::deleteDocument` |
+| 授权关联查询 | `GET /api/v1/documents/relations` 改为按调用方权限收窄（对象权限 ∩ 文档权限，**过滤先于分页** ⇒ 受限用户既看不到隐藏名称、也看不到隐藏**数量**） | `api/v1/documents.py` + `knowledge/relation_access.py` |
+| 关联摘要收窄 | `related_entities` 回填改走统一生效口径 + 可见业务对象码收窄（此前会把**无权看的对象码**回填进 LLM 上下文） | `knowledge/document_search.py` |
+| 图投影对账 | 新增**增量**对账与补偿（补缺失边 / **只撤边**保留节点；**禁止**全量清库重建；重放由 PG 推导 ⇒ 迟到事件**不复活**已撤销边） | `knowledge/relation_reconcile.py` + `neo4j_client.deleteBusinessRelation` |
+| C3 影响分析 | 新增：对象/字段 → 指标 / KPI / 文档 / 催交清单 / 应用；逐条路径 + 依赖修订集合 + 完整性（**已验证零影响 / 权限裁剪 / 来源未知 / 超时** 四态严格区分）+ 重验凭据 | `knowledge/relation_impact.py` |
+
+**仍未解决（已登记）**
+
+- 🔺 **关系表仍缺 `version_id` / 修订 / `origin` / 有效期 / 撤销原因 / 组织维度**
+  ⇒ 「审核后换版不自动作用于新片段」不可判定；「同号异组织」在关系层**不可分辨**
+  （与 R-A01-01 同源）。迁移草案见变更档案 design §4.1（责任线 D02/D03）。
+- 🔺 **B 的审计零行**与**无撤销 API** 未动（V37 未批准 ⇒ 不代签、不擅自实现）。
+- 🔺 **图投影无 outbox** ⇒ 本包只补了「对账 + 增量补偿」，**自动**补偿仍缺。
+- 🔺 **催交清单依赖是「登记夹具」**（非 schema 推导）⇒ C3 完整性上限 `PARTIAL`。
+
 ## 相关条目
 
 - [[document-center]] — 文档中心管理面（REGRAPH 端点、块级复核、原文打开的 `/source` 直调约束）

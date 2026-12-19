@@ -1,0 +1,12 @@
+差异项,分类,是否未计量,是否无费用,原因,责任人,复验方式,证据
+"导入增强（注入客户端时）","已补计量（V1.4）","否（默认 0 调用；注入后落 session_token_usage）","否（按 llm_config 单价）","旧实现调 LLM 后丢弃 token；默认未接 client","D04 / 产品侧","pytest test_v14_d04_gaps.py::TestImportEnhanceMetering","call-inventory.csv; test_v14_d04_gaps.py"
+"数据质量规则解析","已补计量（V1.4）","否","否（按 llm_config 单价；无匹配则 unknown）","旧实现无计量","D04","pytest test_v14_d04_gaps.py::TestDqRuleParseMetering","同上"
+"特征规则解析","已补计量（V1.4）","否","否（无匹配 config ⇒ cost=0 且 cost_source=unknown）","旧实现无计量","D04","pytest test_v14_d04_gaps.py::TestFeatureRuleParseMetering","同上"
+"研究步骤 SQL 生成","已补计量（V1.4）","否（含失败/超时部分成功）","否","旧实现把 token 丢弃；无执行号/许可交集","D04","pytest test_v14_d04_gaps.py::TestResearchSqlMetering","同上"
+"本体发现候选生成","已落独立账本（discovery_run）","否（写 discovery_run 字段）","否（按 llm_config 单价），但会话看板不可见","账本边界独立（报告 B#8）；旧 route-policy 行已去重更正","D04 / 看板消费方","按 discovery_run 行核对","dedup-gaps.md"
+"Embedding（全部调用）","已补计量（V1.4），成本未知","否（token 已落 session_token_usage）","否（cost=0 但 cost_source=unknown，不是免费）","embedding_provider 无单价字段","模型配置管理员","pytest test_v14_d04_gaps.py::TestEmbeddingMetering","provider-reconciliation.csv"
+"wiki 系列（wiki_qa/学习/向量）","独立 wiki 账本","否","否","设计上分账本（不污染会话维度）","D04 / D07","wiki_token_usage 查询","app/services/wiki_token_usage_service.py"
+"Agent 编排","独立编排账本","否","否","设计上分账本","A02 / D05","agent_orchestration_usage 查询","agent_orchestration_metering.py"
+"Agent 直跑 REST（当前）","无实际 LLM 调用（0 次）","不适用（当前 0 次）","不适用","API llm_factory=None ⇒ supplier_risk 走 fallback_template；V1.4 已补未来钩子+许可校验","D04 / 调度负责人","pytest test_v14_d04_gaps.py::TestAgentDirectRunGaps","call-inventory.csv"
+"真实供应商账单 vs 平台账","未知（unknown）","N/A","N/A","未获得供应商账单；不主动产生付费调用","发布负责人 / 采购管理员","导出脱敏汇总后调用 reconcileProviderSummary","provider-reconciliation.csv; test_v14_d04_usage_gap.py"
+"受控许可缺口（doc_qa/报表/发现/合同/文档关系/DQ/特征/导入注入）","外部待验","N/A（许可而非计量）","N/A","入口无 datasourceId 或元数据非表级 ACL","产品侧","口径确定后按 test_v13_d04_route_policy.py 模板补测","dedup-gaps.md §3"

@@ -1,0 +1,8 @@
+dimension,status,provider,evidence,blocked_by,note
+OBJECTS,VERIFIED,local,backend/app/services/ontology_impact_service.py::_collectImpactItems（business_object.header_class_id → 作用域类）,,"受影响类所挂的业务对象；按权威事实计算，不按调用方权限过滤"
+METRICS,VERIFIED,local,backend/app/services/ontology_impact_service.py::_collectImpactItems（business_object_kpi → kpi_catalog）,,"对象显式挂载的业务指标（口径 SSOT = kpi_catalog）；C01「逾期行数」命中此维度"
+RELATIONS,VERIFIED,local,backend/app/services/ontology_impact_service.py::_collectImpactItems（ontology_relation 两端类）,,"受影响类参与的语义关系"
+LISTS,NOT_VERIFIED,P1-05（C3 影响数据）,未交付,,,,催交清单等清单类下游；**尚未核验**（不是「已核验无影响」）⇒ 列入 pendingDimensions 并如实披露
+APPLICATIONS,NOT_VERIFIED,P1-05（C3 影响数据）,未交付,,,,采购助手等应用类下游；同上
+DOCUMENTS,NOT_VERIFIED,P1-05（C3 影响数据）,未交付,,,,文档引用类下游；同上
+METRIC_FORMULA（口径）,NOT_COVERED,semantic_diff_service（既披露）,backend/app/services/semantic_diff_service.py:82-84 UNCOVERED_SECTIONS,,指标 / KPI「口径」分区不在差异引擎覆盖内 ⇒ 以 partial=true + uncoveredSections 披露，不假装已覆盖

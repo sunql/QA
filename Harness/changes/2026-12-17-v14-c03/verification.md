@@ -59,6 +59,8 @@ python3 /tmp/qa_pytest_lock.py ./.venv/bin/python -m pytest -q -p no:randomly <�
 | 10 | `bash Harness/changes/2026-12-17-v14-c03/reproduction/run_v14c03_repro.sh` | 0 | 修复后 **exit 0**（GREEN）；基线 **exit 1**（RED）⇒ 闭环成立 |
 | 11 | `ruff check <8 个改动文件>` | 1 | 28 findings，**与基线同数同款**（19×B008 FastAPI 惯用法 + 8×I001 + 1×SIM117，**均为预存**）⇒ **本次零新增** |
 | 12 | `git diff --check` | 0 | 无空白错误 |
+| 13 | **收尾复跑**（`main.py` 拆分 try + 会话服务精简后）：任务书 §5 起始套件 | 0 | **74 passed**（45.95s，与 #6 同结果） |
+| 14 | **收尾复跑**：研究台账 + 新租约用例 + 单元守卫 + D09 守卫 + main 装配 | 0 | 63 passed（37.67s） |
 
 ---
 

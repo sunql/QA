@@ -129,6 +129,61 @@ def _recordToolInvocationEvidence(tool: AgentTool, execution: Any) -> None:
         )
 
 
+async def _recordDirectRunUsage(
+    session: AsyncSession,
+    *,
+    usageSessionId: str,
+    config: Any | None,
+    result: Any,
+) -> None:
+    """Agent 直跑（无父上下文）发生 LLM 调用时补写会话账本（V1.4 D04.02）。"""
+    promptTokens = int(getattr(result, "prompt_tokens", 0) or 0)
+    completionTokens = int(getattr(result, "completion_tokens", 0) or 0)
+    if promptTokens + completionTokens <= 0:
+        tokensUsed = int(getattr(result, "tokens_used", 0) or 0)
+        if tokensUsed <= 0:
+            return
+        promptTokens = tokensUsed
+    from app.services.utility_usage import recordUtilityUsage
+
+    await recordUtilityUsage(
+        session,
+        sessionId=usageSessionId,
+        purpose="agent_runtime_direct",
+        promptTokens=promptTokens,
+        completionTokens=completionTokens,
+        modelName=getattr(result, "llm_model_name", None),
+        config=config,
+    )
+
+
+async def _assertModelAuthorizedForDatasource(
+    session: AsyncSession,
+    datasource: Any | None,
+    llm_config: Any | None,
+) -> None:
+    """受控数据源 + 模型配置 ⇒ 许可校验（V1.4 D04.02）。
+
+    非受控 / 无数据源 / 无模型配置 ⇒ 不启用交集（零行为变化）。
+    """
+    if datasource is None or llm_config is None or session is None:
+        return
+    from app.services.model_gateway.sensitivity import (
+        assertAuthorizedForControlledData,
+        isControlledDatasource,
+        resolveControlledModelAllowlist,
+    )
+
+    if not isControlledDatasource(datasource):
+        return
+    allowlist = await resolveControlledModelAllowlist(session)
+    assertAuthorizedForControlledData(
+        llm_config,
+        allowlist=allowlist,
+        datasourceId=getattr(datasource, "id", None),
+    )
+
+
 class AgentRuntimeService:
     """轻量 Agent 调度器：注册 → 工具路由 → 策略拦截 → 执行。"""
 
@@ -158,12 +213,17 @@ class AgentRuntimeService:
         actor: str = "runtime",
         datasource: Any | None = None,
         user: Any | None = None,
+        usageSessionId: str | None = None,
     ) -> AgentRunRead:
         """执行一次 Agent 运行（入口包装：无父上下文时建立统一执行上下文）。
 
         - 独立直调（``POST /agents/{code}/run`` / 调度器）：无上下文 ⇒ 建一把；
         - 从 Chat 轮内被调起：已有上层执行上下文 ⇒ **复用外层执行号**
           （``currentOrNewExecution`` 取同一把号）⇒ 回答/证据/工具挂同一执行。
+
+        ``usageSessionId``（V1.4 D04.02 / V7）：独立直调（``created=True``）且工具
+        发生了 LLM 调用（tokens>0）时，把用量写入会话账本（purpose=
+        ``agent_runtime_direct``）。Chat 路径不传该参数（由 chat 统一记账，防止双计）。
         """
         created = False
         token = None
@@ -177,7 +237,7 @@ class AgentRuntimeService:
             token = enterExecutionContext(context)
             created = True
         try:
-            return await self._runInContext(
+            result = await self._runInContext(
                 session,
                 agent_code,
                 input_text,
@@ -190,6 +250,11 @@ class AgentRuntimeService:
         finally:
             if created and token is not None:
                 resetExecutionContext(token)
+        if created and usageSessionId:
+            await _recordDirectRunUsage(
+                session, usageSessionId=usageSessionId, config=llm_config, result=result
+            )
+        return result
 
     async def _runInContext(
         self,
@@ -245,6 +310,9 @@ class AgentRuntimeService:
             llm_factory=llm_factory, llm_config=llm_config, actor=actor,
             datasource=datasource, user=user,
         )
+        # V1.4 D04.02：受控数据源 + 显式模型配置 ⇒ 许可校验（未授权外部模型在
+        # 工具执行前拒绝，provider 调用 0 次）。
+        await _assertModelAuthorizedForDatasource(session, datasource, llm_config)
         # P1-01（V1.3）：**同一执行上下文取号，避免重复创建** ——
         # 已有执行号（从 chat 轮内被调起）⇒ 复用；没有 ⇒ 为这次直调建一把。
         # 必须在工具执行**之前**取号：工具里的 execute_read_only 会把证据挂到

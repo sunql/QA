@@ -607,3 +607,89 @@ class TestEmbeddingMetering:
             (await dbSession.execute(select(SessionTokenUsage))).scalars().all()
         )
         assert allRows == [], "不带 purpose 的 embedWithUsage 不得写会话账本（防双计）"
+
+
+# ---------------------------------------------------------------------------
+# Agent direct run metering / authorization (V1.4 D04.02 · V7)
+# ---------------------------------------------------------------------------
+
+
+class TestAgentDirectRunGaps:
+    async def test_direct_run_records_session_ledger_usage(self, dbSession) -> None:
+        from app.tests.unit.test_agent_runtime_service import (
+            _agent,
+            _fakeTool,
+            _runtime,
+        )
+
+        service, _ = _runtime(
+            entity=_agent("SUPPLIER_RISK_AGENT"),
+            tools={"supplier_risk": _fakeTool("supplier_risk")},
+        )
+        run = await service.run(
+            session=dbSession,
+            agent_code="SUPPLIER_RISK_AGENT",
+            input_text="评估供应商 100001",
+            usageSessionId="agent-run:SUPPLIER_RISK_AGENT",
+        )
+        assert run.tokens_used == 7
+        rows = await _usageRows(dbSession, "agent-run:SUPPLIER_RISK_AGENT")
+        assert len(rows) == 1
+        row = rows[0]
+        assert row.purpose == "agent_runtime_direct"
+        assert row.prompt_tokens == 7
+        assert row.model_name == "fake-llm"
+        assert row.cost_source == "unknown"
+
+    async def test_direct_run_denies_unauthorized_external_model(
+        self, dbSession
+    ) -> None:
+        from app.services.agent_runtime_service import AgentRuntimeService
+        from app.services.agent_tool_config_registry import AgentToolConfigRegistry
+        from app.services.agent_tools import AgentTool, ToolResult
+        from app.tests.unit.test_agent_runtime_service import (
+            _FakeAgentService,
+            _FakeBindingCache,
+            _agent,
+        )
+        from unittest.mock import AsyncMock
+
+        ds = await _seedDataSource(dbSession, controlled=True)
+        config = await _seedModel(dbSession)
+        await _setAllowlist(dbSession, None)
+        calls: list[int] = []
+
+        async def _handler(session, args, ctx):
+            calls.append(1)
+            return ToolResult(data={}, answer="should not run", tokens_used=1)
+
+        tool = AgentTool(
+            name="supplier_risk",
+            description="fake",
+            data_object="SUPPLIER",
+            data_layers=(),
+            input_schema={},
+            arg_extractor=lambda raw: {"key": "100001"},
+            handler=_handler,
+        )
+        registry = AgentToolConfigRegistry()
+        registry._loaded = True
+        registry._tools = {"supplier_risk": tool}
+        registry.reload_one = AsyncMock()
+        service = AgentRuntimeService(
+            registry=registry,
+            agentService=_FakeAgentService(_agent("SUPPLIER_RISK_AGENT")),
+            bindingCache=_FakeBindingCache(),
+        )
+        with pytest.raises(ControlledDataModelDenied):
+            await service.run(
+                session=dbSession,
+                agent_code="SUPPLIER_RISK_AGENT",
+                input_text="评估供应商 100001",
+                llm_factory=lambda cfg: SimpleNamespace(),
+                llm_config=config,
+                datasource=ds,
+                usageSessionId="agent-run:denied",
+            )
+        assert calls == [], "未授权外部模型不得执行（provider 调用 0 次）"
+        assert await _usageRows(dbSession, "agent-run:denied") == []

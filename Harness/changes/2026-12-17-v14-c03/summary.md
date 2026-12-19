@@ -118,3 +118,4 @@ Harness/changes/2026-12-17-v14-c03/
 | 生产侧多副本副本数核对（**本包未执行**，纪律禁止） | 发布负责人 | `rollback.md` §4 的只读命令 |
 | `test_event_outbox.py::test_outbox_lives_in_dedicated_test_db`（预存环境耦合） | 该用例所属包 | `verification.md` §3 的复跑命令 |
 | 全量 unit 套件（仓库已知 IO 挂起 ⇒ 不作门禁） | CI | `cd backend && .venv/bin/python -m pytest app/tests/unit/test_<文件>.py -v` |
+| **V24 裁决行仍为 `PENDING`**（`Harness/changes/2026-12-17-wiki-findings-verification/verification-report.md:40`） | 验证批次（裁决权**不属本包**，本包**不代签**） | 裁决证据在本包 `verification.md` §1/§4/§5 + `reproduction/`；请验证批次按其口径填 `CONFIRMED` + 证据锚点 |

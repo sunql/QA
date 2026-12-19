@@ -360,6 +360,20 @@ def buildTestApp(testFactory: Any) -> FastAPI:
                 Depends(requireAdmin),
             ],
         )
+    # 本体治理面板（ONT-03 · V1.4）：与 main.py 同一开关、同一前缀、同一门禁。
+    if settings.enableOntologyGovernance:
+        from app.api.v1 import ontology_governance
+
+        testApp.include_router(
+            ontology_governance.router,
+            prefix="/api/v1/ontology-governance",
+            tags=["ontology-governance"],
+            dependencies=[
+                Depends(mustChangePasswordGuard),
+                Depends(rateLimitDep),
+                Depends(getDataAccessScope),
+            ],
+        )
     # 本体发现 API（WP-ONT-AI A1-4）：与 main.py 同一前缀、同一门禁分层。
     from app.api.v1 import ontology_discovery
 

@@ -341,10 +341,17 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # 占用（用户此后每次提交都 409）—— 启动时把 leased 台账标 orphaned 并释放会话。
     # 置于 schema drift 校验**之后**（表已存在）、**不受** SKIP_SCHEMA_CHECK 管辖；
     # 失败只记 ERROR、不阻塞启动（善后路径不掩盖启动，且回收失败不致命）。
+    #
+    # V1.4 · C03（V24）多副本语义：**只回收租约已过期的 leased 行** ⇒ 另一副本正在跑
+    # 的任务（租约仍有效，且有续租心跳维持）在本副本启动时**一个字节都不动**。
+    # 崩溃实例的任务在租约过期后由**周期回收**（researchTaskReaperLoop）收走。
     try:
         from app.infrastructure.database import getSessionFactory as _getSessionFactory
         from app.services.research_session_service import ResearchSessionService
-        from app.services.research_task_service import reapOrphanedTasks
+        from app.services.research_task_service import (
+            markInterruptedPendingTasks,
+            reapOrphanedTasks,
+        )
 
         async with _getSessionFactory()() as reapSession:
             orphanedSessionIds = await reapOrphanedTasks(
@@ -353,8 +360,38 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             await reapSession.commit()
         if orphanedSessionIds:
             logger.warning("启动回收孤儿研究任务：释放 %d 个会话", len(orphanedSessionIds))
+        # pending 中断（入队成功、认领之前崩溃）走**独立处置**：只落台账记录，
+        # **不动会话**、**不自动重派**（重派须用户重新答检查点 = 显式批准）。
+        async with _getSessionFactory()() as pendingSession:
+            interruptedSessionIds = await markInterruptedPendingTasks(pendingSession)
+            await pendingSession.commit()
+        if interruptedSessionIds:
+            logger.warning(
+                "启动处置 pending 中断研究任务：%d 个会话（会话未动、未自动重派）",
+                len(interruptedSessionIds),
+            )
     except Exception:
         logger.exception("启动回收孤儿研究任务失败（不阻塞启动）")
+
+    # V1.4 · C03：周期回收守护（多副本安全的运行期回收）。
+    # 启动期回收只处理「本进程启动那一刻已过期」的租约；崩溃实例的任务要等租约到期
+    # ⇒ 必须有**周期**回收，否则崩溃后用户要等到下次重启才解锁。
+    # 守护只回收**租约已过期**的行 ⇒ 别的副本正在跑的任务不受影响。
+    researchReaperTask: asyncio.Task | None = None
+    try:
+        from app.infrastructure.database import getSessionFactory as _getSessionFactory
+        from app.services.research_session_service import ResearchSessionService
+        from app.services.research_task_lease import researchTaskReaperLoop
+
+        researchReaperTask = asyncio.create_task(
+            researchTaskReaperLoop(
+                sessionFactory=_getSessionFactory(),
+                sessionServiceFactory=ResearchSessionService,
+            )
+        )
+    except Exception:
+        researchReaperTask = None
+        logger.exception("研究任务周期回收守护启动失败（不阻塞启动；崩溃回收退化为启动期回收）")
 
     # 启动期 seed：把 AGENT_DEFAULT_BINDINGS 常量中的 binding 写入 agent_definition.tool_name。
     # 幂等（仅处理 tool_name IS NULL 的行）；失败 fail-fast，由 lifespan 抛 RuntimeError。
@@ -505,6 +542,15 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         )
     yield
     logger.info("关闭中，释放外部连接...")
+    # V1.4 · C03：停周期回收守护（不取消 ⇒ 关停时守护会在无连接状态下空转报错）。
+    if researchReaperTask is not None:
+        researchReaperTask.cancel()
+        try:
+            await researchReaperTask
+        except asyncio.CancelledError:
+            pass
+        except Exception:  # noqa: BLE001 —— 善后失败不阻塞关停
+            logger.exception("研究任务周期回收守护停止异常")
     await shutdownCleanup()
     logger.info("已关闭")
 

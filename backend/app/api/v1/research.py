@@ -39,8 +39,6 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-import os
-import socket
 import uuid
 from collections.abc import AsyncIterator
 from functools import partial
@@ -121,12 +119,14 @@ from app.services.research_session_service import (
     _coerceJsonSafe,
 )
 from app.services.research_sql_runner import ResearchSqlRunner
+from app.services.research_task_lease import researchTaskLeaseHeartbeat
 from app.services.research_task_service import (
     TASK_KIND_RESUME,
     TASK_KIND_TURN,
     TASK_STATUS_DONE,
     TASK_STATUS_FAILED,
     claimTask,
+    currentWorkerId,
     enqueueTask,
     finishTask,
 )
@@ -152,9 +152,12 @@ _ESL_TOP_K = 5
 _bus = bus
 """进程内事件总线单例（模块级别名：便于测试与诊断，见 research_event_bus）。"""
 
-_WORKER_ID = f"{socket.gethostname()}:{os.getpid()}"
-"""台账认领者标识（Task 10+11）：进程启动时算一次（host:pid）—— 崩溃后新进程 id 不同，
-便于在 ``research_task.worker_id`` 上区分「谁认领的」。"""
+_WORKER_ID = currentWorkerId()
+"""台账**持有者**标识（V1.4 · C03）：``{host}:{pid}:{bootNonce}`` —— 进程内恒定、
+跨进程唯一（pid 会被复用 ⇒ 只用 host:pid 不能唯一标识「这一任进程」）。
+
+它同时是**失主拒写**的判据：``finishTask`` / ``renewTaskLease`` 的条件 UPDATE 带
+``worker_id`` ⇒ 租约被回收或易主后，原持有者的写被拒绝。"""
 
 
 async def _persistAndPublish(sessionId: str, event: str, payload: dict[str, Any]) -> None:
@@ -929,6 +932,10 @@ async def _runTurnInBackground(
     另一条运行正在正常推进，标 failed 会毁掉它的 UI。与 checkpoint 冲突同款：
     发 `research.error(checkpoint_conflict)`（uiHint=conflict）告知用户「另一轮在跑」。
     台账本条落 `failed` 是对的（本次没干活），但**不动**会话状态。
+
+    **租约（V1.4 · C03）**：认领即落租约（``worker_id`` + ``lease_until``）；执行期间
+    **续租心跳**推 ``lease_until`` ⇒ 长任务不会被周期回收误杀；收尾带**持有者守卫**
+    ⇒ 租约已失主时收尾写被拒绝（不得覆盖新结果）。
     """
     service = buildResearchAgentService()
     async with getSessionFactory()() as session:
@@ -937,17 +944,36 @@ async def _runTurnInBackground(
             return
         await session.commit()  # 租赁先落地：后续 rollback 不得把它撤掉
         try:
-            await service.runTurn(
-                session,
-                sessionId=uuid.UUID(sessionId),
-                turnId=uuid.UUID(turnId),
-                question=question,
-                userId=userId,
-                mode=mode,
-                emit=partial(_persistAndPublish, sessionId),
-                idempotencyKey=idempotencyKey,
+            async with researchTaskLeaseHeartbeat(
+                taskId=uuid.UUID(taskId),
+                workerId=_WORKER_ID,
+                sessionFactory=getSessionFactory(),
+            ) as leaseState:
+                await service.runTurn(
+                    session,
+                    sessionId=uuid.UUID(sessionId),
+                    turnId=uuid.UUID(turnId),
+                    question=question,
+                    userId=userId,
+                    mode=mode,
+                    emit=partial(_persistAndPublish, sessionId),
+                    idempotencyKey=idempotencyKey,
+                )
+                if leaseState.isLeaseLost:
+                    logger.error(
+                        "研究 turn 执行期间租约已失，拒绝收尾: task=%s session=%s",
+                        taskId,
+                        sessionId,
+                    )
+                    await session.rollback()
+                    return
+            finished = await finishTask(
+                session, taskId=uuid.UUID(taskId), status=TASK_STATUS_DONE, workerId=_WORKER_ID
             )
-            await finishTask(session, taskId=uuid.UUID(taskId), status=TASK_STATUS_DONE)
+            if not finished:
+                logger.error(
+                    "研究 turn 收尾被拒（租约已失主）: task=%s session=%s", taskId, sessionId
+                )
             await session.commit()
         except RunClaimConflictError as exc:
             logger.warning("会话已有进行中的轮次，本轮放弃: session=%s turn=%s", sessionId, turnId)
@@ -987,6 +1013,8 @@ async def _resumeTurnInBackground(
     **过期**（CheckpointStaleError）另当别论：该检查点再也无法 resolve、会话也永远跑不到
     终态 ⇒ 必须显式落终态并释放执行权（`_abortExpiredSession`），否则 `active_run_id`
     永久占用、用户此后每次提交都 409（且没有 abort 端点，唯一出路是删掉整个会话）。
+
+    **租约（V1.4 · C03）**：同 ``_runTurnInBackground`` —— 续租心跳 + 收尾持有者守卫。
     """
     service = buildResearchAgentService()
     async with getSessionFactory()() as session:
@@ -995,15 +1023,34 @@ async def _resumeTurnInBackground(
             return
         await session.commit()  # 租赁先落地
         try:
-            await service.resumeTurn(
-                session,
-                checkpointId=uuid.UUID(checkpointId),
-                action=action,
-                choice=choice,
-                model_id=modelId,
-                emit=partial(_persistAndPublish, sessionId),
+            async with researchTaskLeaseHeartbeat(
+                taskId=uuid.UUID(taskId),
+                workerId=_WORKER_ID,
+                sessionFactory=getSessionFactory(),
+            ) as leaseState:
+                await service.resumeTurn(
+                    session,
+                    checkpointId=uuid.UUID(checkpointId),
+                    action=action,
+                    choice=choice,
+                    model_id=modelId,
+                    emit=partial(_persistAndPublish, sessionId),
+                )
+                if leaseState.isLeaseLost:
+                    logger.error(
+                        "研究 resume 执行期间租约已失，拒绝收尾: task=%s checkpoint=%s",
+                        taskId,
+                        checkpointId,
+                    )
+                    await session.rollback()
+                    return
+            finished = await finishTask(
+                session, taskId=uuid.UUID(taskId), status=TASK_STATUS_DONE, workerId=_WORKER_ID
             )
-            await finishTask(session, taskId=uuid.UUID(taskId), status=TASK_STATUS_DONE)
+            if not finished:
+                logger.error(
+                    "研究 resume 收尾被拒（租约已失主）: task=%s checkpoint=%s", taskId, checkpointId
+                )
             await session.commit()
         except CheckpointStaleError as exc:
             logger.warning("checkpoint 已过期，会话落终态: checkpoint=%s", checkpointId)
@@ -1085,7 +1132,13 @@ async def _markTerminalFailure(
     try:
         await service.markFailed(session, uuid.UUID(sessionId))
         if taskId is not None:
-            await finishTask(session, taskId=taskId, status=TASK_STATUS_FAILED, error=message)
+            await finishTask(
+                session,
+                taskId=taskId,
+                status=TASK_STATUS_FAILED,
+                error=message,
+                workerId=_WORKER_ID,
+            )
         await session.commit()
     except Exception:  # noqa: BLE001 —— rollback 后写库失败只留痕，不掩盖原始异常
         logger.exception("终态错误落 failed 失败: session=%s", sessionId)
@@ -1099,7 +1152,13 @@ async def _finishTaskQuietly(session: AsyncSession, taskId: str, message: str) -
     `CheckpointStaleError` 三条**不该动会话状态**（或不走 `_markTerminalFailure`）的分支。
     """
     try:
-        await finishTask(session, taskId=uuid.UUID(taskId), status=TASK_STATUS_FAILED, error=message)
+        await finishTask(
+            session,
+            taskId=uuid.UUID(taskId),
+            status=TASK_STATUS_FAILED,
+            error=message,
+            workerId=_WORKER_ID,
+        )
         await session.commit()
     except Exception:  # noqa: BLE001 —— 善后失败只留痕，不掩盖已通过 SSE 发给用户的原因
         logger.exception("任务台账落 failed 失败: task=%s", taskId)

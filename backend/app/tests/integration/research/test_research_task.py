@@ -5,24 +5,32 @@
 **今天崩溃 / 重启会让会话的 ``active_run_id`` 永久占用** ⇒ 用户此后每次提交都 409，
 且 ``abort`` 对 ``running`` 也 409（唯一出路是删会话）。台账 + 启动回收正好堵这个洞。
 
+⚠️ **V1.4 · C03（V24）语义变更**：回收从「启动即全孤儿」改为「**租约过期**才回收」
+（多副本安全：另一副本正在跑、租约仍有效的任务**不被误杀**）。⇒ 本文件里凡是造
+「崩在跑中」形态的用例，**认领时刻必须落在过去**（租约已过期），否则回收**不会**
+命中 —— 这正是租约 gate 的判据。持租约者的续租 / 失主拒写 / 同会话不同执行号互不
+释放等新语义见 ``test_v14_c03_research_task_lease.py``。
+
 场景：
 1. 入队 + 终态（HTTP 链路）：``POST /sessions/{id}/turns`` ⇒ 有 ``research_task`` 行
    （``kind='turn'``），内联跑完后 ``status='done'``；
 2. 认领幂等（服务层，真实 PG 会话）：连认领两次 ⇒ ``True`` 然后 ``False``，``attempt`` 仍 1；
 3. **reaper 堵死路（核心，端到端）**：造「崩在跑中」的会话（``running`` + ``active_run_id``
-   指向真实 run_state + 一条 ``leased`` task）⇒ 回收后 task ``orphaned``、会话 ``failed``、
-   ``active_run_id IS NULL`` ⇒ 紧接着 ``POST /turns`` 必须 202（不再是 409）；
-   **反向守卫**：删掉 reaper 里的 ``failSessionIfActive`` 那步 ⇒ 本用例必失败（仍 409）；
+   指向真实 run_state + 一条**租约已过期**的 ``leased`` task）⇒ 回收后 task ``orphaned``、
+   会话 ``failed``、``active_run_id IS NULL`` ⇒ 紧接着 ``POST /turns`` 必须 202（不再是 409）；
+   **反向守卫**：删掉 reaper 里的 ``failSessionIfActiveForTurn`` 那步 ⇒ 本用例必失败（仍 409）；
 4. 不误伤已终态会话：``done`` 会话 + 陈旧 ``leased`` task ⇒ 会话**仍 ``done``**，task 仍 orphaned；
 5. reaper 幂等：连调两次 ⇒ 第二次返回空、无额外写入；
 6. ``failSessionIfActive`` 三态：``running`` ⇒ True 且落 failed/释放；终态 ⇒ False 且不动。
 7. **边界固化（已知缺口，非期望行为）**：``pending`` 台账**不**被 reaper 回收 —— 见
-   ``test_reaper_does_not_reap_pending_task``。
+   ``test_reaper_does_not_reap_pending_task``（pending 的**独立处置**见
+   ``test_v14_c03_research_task_lease.py::test_pending_interruption_has_own_disposition_record``）。
 """
 
 from __future__ import annotations
 
 import uuid
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from httpx import AsyncClient
@@ -157,6 +165,10 @@ async def _crashMidRun(dbSession: AsyncSession, sid: str) -> ResearchTask:
 
     task 走真实 ``enqueueTask`` + ``claimTask`` 路径（认领即 leased），然后**不 finish** ——
     正是崩溃留下的形态。
+
+    ⚠️ **V1.4 · C03**：认领时刻落在**过去**（1 小时前）⇒ 租约**已过期** ⇒ 回收
+    （租约 gate）能收走它。若认领在「现在」，租约仍有效 ⇒ 回收**不会**命中（那是
+    C03-C01 的语义：另一副本正在跑的任务不被误杀）。
     """
     sidUuid = uuid.UUID(sid)
     mode = await dbSession.scalar(
@@ -178,7 +190,13 @@ async def _crashMidRun(dbSession: AsyncSession, sid: str) -> ResearchTask:
     await dbSession.commit()
     task = await enqueueTask(dbSession, sessionId=sidUuid, turnId=turn.id, kind=TASK_KIND_TURN)
     await dbSession.commit()
-    assert await claimTask(dbSession, taskId=task.id, workerId="crashed") is True
+    crashedAt = datetime.now(UTC) - timedelta(hours=1)
+    assert (
+        await claimTask(
+            dbSession, taskId=task.id, workerId="crashed", now=crashedAt
+        )
+        is True
+    )
     await dbSession.commit()
     return task
 
@@ -359,13 +377,19 @@ async def test_reaper_does_not_downgrade_terminal_session(
     authHeaders: dict[str, str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """``done`` 会话 + 陈旧 ``leased`` task ⇒ 会话**仍 ``done``**（不得翻成 failed），task 仍 orphaned。"""
+    """``done`` 会话 + 陈旧 ``leased`` task ⇒ 会话**仍 ``done``**（不得翻成 failed），task 仍 orphaned。
+
+    ⚠️ V1.4 · C03：台账的租约必须**已过期**才会被回收（租约 gate）⇒ 认领时刻落在过去。
+    """
     monkeypatch.setattr(researchModule, "buildResearchAgentService", _fullService)
     sid = await _createSession(client, authHeaders)
     sidUuid = uuid.UUID(sid)
     task = await enqueueTask(dbSession, sessionId=sidUuid, turnId=None, kind=TASK_KIND_TURN)
     await dbSession.commit()
-    assert await claimTask(dbSession, taskId=task.id, workerId="crashed") is True
+    crashedAt = datetime.now(UTC) - timedelta(hours=1)
+    assert (
+        await claimTask(dbSession, taskId=task.id, workerId="crashed", now=crashedAt) is True
+    )
     await dbSession.execute(
         text("UPDATE research_session SET status = 'done' WHERE id = :sid"), {"sid": sid}
     )

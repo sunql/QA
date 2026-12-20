@@ -403,6 +403,20 @@ def buildTestApp(testFactory: Any) -> FastAPI:
                 Depends(getDataAccessScope),
             ],
         )
+    # C4 受控查询契约（P1-04 · V1.4）：与 main.py 同一开关、同一前缀、同一依赖。
+    if settings.enableSemanticQuery:
+        from app.api.v1 import semantic_query
+
+        testApp.include_router(
+            semantic_query.router,
+            prefix="/api/v1/semantic/query",
+            tags=["semantic-query"],
+            dependencies=[
+                Depends(mustChangePasswordGuard),
+                Depends(rateLimitDep),
+                Depends(getDataAccessScope),
+            ],
+        )
     # 本体发现 API（WP-ONT-AI A1-4）：与 main.py 同一前缀、同一门禁分层。
     from app.api.v1 import ontology_discovery
 

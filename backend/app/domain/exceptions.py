@@ -330,6 +330,12 @@ def statusForError(exc: DomainError) -> int:
         return 503
     if isinstance(exc, LLMUnavailableError):
         return 503
+    # P1-04 C4：受控查询的授权判定 / 数据源 / 快照完整性不可用 ⇒ 503 fail-closed
+    # （本地 import 避免 exceptions ↔ controlled_query_schemas 顶层循环）。
+    from app.domain.controlled_query_schemas import ControlledQueryUnavailableError
+
+    if isinstance(exc, ControlledQueryUnavailableError):
+        return 503
     if isinstance(exc, InternalInvariantError):
         # 服务端不变式破坏：不是调用方的参数错误 ⇒ 5xx（此前落 400 误导用户）。
         return 500

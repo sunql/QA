@@ -375,6 +375,20 @@ def buildTestApp(testFactory: Any) -> FastAPI:
                 Depends(getDataAccessScope),
             ],
         )
+    # 对象实例 / 指标 / 知识与证据面板（ONT-04 · V1.4）：与 main.py 同开关、同前缀、同门禁。
+    if settings.enableObjectKnowledge:
+        from app.api.v1 import object_knowledge
+
+        testApp.include_router(
+            object_knowledge.router,
+            prefix="/api/v1/object-knowledge",
+            tags=["object-knowledge"],
+            dependencies=[
+                Depends(mustChangePasswordGuard),
+                Depends(rateLimitDep),
+                Depends(getDataAccessScope),
+            ],
+        )
     # 本体发现 API（WP-ONT-AI A1-4）：与 main.py 同一前缀、同一门禁分层。
     from app.api.v1 import ontology_discovery
 

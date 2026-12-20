@@ -98,10 +98,12 @@ class SqlDialect:
         """今天 - 预期到货日的天数差。"""
         if self.name == "mysql":
             return f"DATEDIFF({todayLit}, {col})"
+        if self.name == "postgresql":
+            return f"({todayLit} - CAST({col} AS DATE))"
         return f"TRUNC({todayLit}) - TRUNC({col})"
 
     def coalesce(self, expr: str, default: str) -> str:
-        if self.name == "mysql":
+        if self.name in ("mysql", "postgresql"):
             return f"COALESCE({expr}, {default})"
         return f"NVL({expr}, {default})"
 
@@ -109,9 +111,9 @@ class SqlDialect:
         """行数限制（+ 可选偏移）：MySQL 8.0.19 以下不支持 FETCH FIRST，统一 LIMIT 更稳。
 
         Oracle：``FETCH FIRST n ROWS ONLY OFFSET m``；
-        MySQL：``LIMIT n OFFSET m``（注意顺序与 Oracle 相反）。
+        MySQL / PostgreSQL：``LIMIT n OFFSET m``（注意顺序与 Oracle 相反）。
         """
-        if self.name == "mysql":
+        if self.name in ("mysql", "postgresql"):
             base = f"LIMIT {int(limit)}"
             return f"{base} OFFSET {int(offset)}" if offset else base
         base = f"FETCH FIRST {int(limit)} ROWS ONLY"
@@ -121,7 +123,7 @@ class SqlDialect:
     def fromAdapter(adapter: Any) -> SqlDialect:
         """从 adapter 读方言；Oracle 适配器（或测试桩）缺属性 ⇒ 回落 oracle。"""
         name = str(getattr(adapter, "dialect", "") or "oracle").lower()
-        if name not in ("mysql", "oracle"):
+        if name not in ("mysql", "oracle", "postgresql"):
             name = "oracle"
         return SqlDialect(name)
 
@@ -132,20 +134,26 @@ def receiptAggregate(
     includeItemDesc: bool = False,
     includeRcvDate: bool = False,
     poNoSubquery: str | None = None,
+    groupColumns: tuple[str, ...] = (),
 ) -> str:
-    """收货子查询：按 PO_NO+PO_LINE_NO 聚合已收量（两个采购工具**共用**）。
+    """收货子查询：按 PO_NO+PO_LINE_NO（+可选归属列）聚合已收量（采购工具共用）。
 
     - `includeItemDesc` / `includeRcvDate`：明细展示用的物料名与最后收货日
       （只有到货跟踪需要；待到货只取数量 ⇒ 聚合并集更小）；
     - `poNoSubquery`：`SELECT ... PO_NO FROM <订单行> WHERE <窗口>`，把聚合
       收敛到窗口内出现过的订单（semi-join）——否则每次汇总都全表 GROUP BY
-      整张收货明细（欢迎态热路径）。
+      整张收货明细（欢迎态热路径）；
+    - `groupColumns`（V1.4 ONT-04）：**归属列**（如 ``ORG_CODE``）一并进
+      SELECT 与 GROUP BY ⇒ 跨组织同号订单行不会被汇到同一个已收量里。
+      默认空元组 ⇒ 输出与既有实现逐字节一致。
     """
     poNo = receipt.column("PO_NO")
     poLine = receipt.column("PO_LINE_NO")
+    groupColumns = tuple(name for name in groupColumns if name)
     selects = [
         f"{poNo} AS PO_NO",
         f"{poLine} AS PO_LINE_NO",
+        *(f"{receipt.column(name)} AS {name}" for name in groupColumns),
         f"SUM({receipt.column('RCV_QTY_STU')}) AS RECEIVED_QTY",
     ]
     if includeItemDesc:
@@ -153,8 +161,9 @@ def receiptAggregate(
     if includeRcvDate:
         selects.append(f"MAX({receipt.column('RCV_DATE')}) AS RECEIPT_DATE")
     where = "" if poNoSubquery is None else f" WHERE {poNo} IN ({poNoSubquery})"
+    groupBy = ", ".join([poNo, poLine, *(receipt.column(name) for name in groupColumns)])
     return (
         f"(SELECT {', '.join(selects)}"
         f" FROM {receipt.qualifiedTable()}{where}"
-        f" GROUP BY {poNo}, {poLine})"
+        f" GROUP BY {groupBy})"
     )

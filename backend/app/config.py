@@ -273,6 +273,14 @@ class Settings(BaseSettings):
     enableOntologyGovernance: bool = Field(
         default=False, alias="ENABLE_ONTOLOGY_GOVERNANCE"
     )
+    # ===== 对象实例 / 指标 / 知识与证据面板（ONT-04 · V1.4）=====
+    # 工作台「实例与知识」页签的**新入口**开关；关闭时整组 /api/v1/object-knowledge
+    # 不注册（404）⇒ 工作台回落到原页面、原采购只读入口照常可用（验收 C12）。
+    # **默认关**：只读面板，但启用前需确认绑定已含组织键 / 状态键（缺则服务端
+    # 返回 UNAVAILABLE，保持歧义数据不可操作）。
+    enableObjectKnowledge: bool = Field(
+        default=False, alias="ENABLE_OBJECT_KNOWLEDGE"
+    )
     # ===== 语义注册表 NL2SQL 影子接入（P2 D15）=====
     # schema 文本渲染路径改读「已发布语义快照」的开关。**默认关**：
     # 关时逐字节等于今天的直读渲染（连库都不碰）⇒ 开关本身零风险。

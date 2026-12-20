@@ -1,0 +1,12 @@
+sample_id,org,order_line,supplier,promised_date,ordered_qty,gross_receipts,reversal,net_received,open_qty,overdue_at_2026_12_14,status,expected,api_observed,verdict
+D1,A,PO01-10,JIA,2026-12-13,100,"40,30",0,70,30,true,OPEN,"overdue,open=30","overdue,open=30",MATCH
+D2,A,PO01-20,JIA,2026-12-14,50,10,0,10,40,false,OPEN,"open=40,not overdue","open=40,not overdue",MATCH
+D3,A,PO02-10,YI,2026-12-12,60,60,0,60,0,false,OPEN,settled,settled(open=0),MATCH
+D4,A,PO03-10,YI,,20,0,0,0,20,false(missing date),OPEN,missingDate anomaly; not overdue,"missingDate=true,not overdue",MATCH
+D5,B,PO01-10,JIA,2026-12-12,100,20,0,20,80,true,OPEN,B only; A cannot see,B only; A request with orgCodes=B -> EMPTY,MATCH
+D6,A,PO04-10,YI,2026-12-11,80,60,10,50,30,true,OPEN,"overdue,open=30","overdue,open=30",MATCH
+D7,A,PO05-10,YI,2026-12-10,20,0,0,0,20,excluded(closed),CLOSED,excluded,excluded,MATCH
+ABN-1,A,PO06-10,YI,2026-12-10,2000000,0,0,0,2000000,>=1000000,OPEN,OPEN_QTY>=1e6 excludedRows,excludedRows=1 (listed separately),MATCH
+SUM-A,A,ALL,ALL,-,-,-,-,-,-,2 overdue lines / 60 qty,-,"overdueLines=2,overdueQty=60; openLines=4,openQty=120",MATCH
+SUM-A-JIA,A,ALL,JIA,-,-,-,-,-,-,1 overdue line / 30 qty,-,"overdueLines=1,overdueQty=30",MATCH
+SUM-A+B,A+B,ALL,ALL,-,-,-,-,-,-,3 overdue lines / 140 qty,-,"overdueLines=3,overdueQty=140",MATCH

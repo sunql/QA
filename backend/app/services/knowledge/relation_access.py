@@ -29,12 +29,30 @@ T07 · 授权关联查询
 ``business_object`` 注册表为空时，「可见业务对象集合」为空**且不可判定**
 （是「没有业务对象」还是「没有授权」）⇒ 此时**不收窄**（否则任何非 admin
 在未初始化库里会看到零关联）。生产库注册表非空 ⇒ 走 fail-closed。
+
+0225 · 关联有效期（**只增不改**）
+--------------------------------
+``document_entity_relation`` 在 0225 起带 ``valid_from`` / ``valid_to``
+⇒ 本模块的三个读入口（``resolveEffectiveRelations`` /
+``listAuthorizedRelations`` / ``countAuthorizedRelations``）新增**可选**参数
+``validityAt``：
+
+- ``validityAt=None``（**默认**）⇒ **不启用**有效期过滤 ⇒ 行为与 0225 之前
+  **逐条一致**（既有调用方零感知）；
+- 给出时刻 ⇒ 只保留该时刻处于有效期内的关联（判定口径唯一定义在
+  ``relation_validity``，SQL 谓词与纯函数同口径）。
+
+⚠️ **既有公开语义未改**：本模块**不**默认过滤过期/未生效关联 ⇒
+「过期关联仍可被检索侧看到」这一既有行为**保持不变**；有效期裁决由
+读侧（ONT-04 依据状态）**逐条**给出，避免一处过滤掉行、另一处看不到
+「为什么看不到」。
 """
 
 from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy import func, select
@@ -52,6 +70,7 @@ from .relation_keys import (
     KNOWLEDGE_ENTITY_TYPES,
     isKnowledgeEntityType,
 )
+from .relation_validity import relationValidityPredicate
 
 logger = logging.getLogger(__name__)
 
@@ -278,6 +297,7 @@ async def resolveEffectiveRelations(
     session: AsyncSession,
     *,
     documentIds: tuple[str, ...] | list[str] | None = None,
+    validityAt: datetime | None = None,
 ) -> dict[str, tuple[tuple[str, str], ...]]:
     """读出生效关联（**唯一**的服务端口径）。
 
@@ -291,6 +311,10 @@ async def resolveEffectiveRelations(
     Args:
         session: 数据库会话。
         documentIds: 限定文档；``None`` = 全量。
+        validityAt: **可选**有效期判定时刻（0225 起）。``None``（默认）⇒
+            **不启用**有效期过滤 ⇒ 行为与 0225 之前**逐条一致**（既有调用方
+            不受影响）。给出时刻 ⇒ 只保留该时刻处于有效期内的关联
+            （口径唯一定义在 ``relation_validity``）。
 
     Returns:
         ``documentId → ((entityType, entityKey), ...)``（去重、确定性排序）。
@@ -300,6 +324,14 @@ async def resolveEffectiveRelations(
     stmt = select(DocumentEntityRelation)
     if documentIds is not None:
         stmt = stmt.where(DocumentEntityRelation.document_id.in_(tuple(documentIds)))
+    if validityAt is not None:
+        stmt = stmt.where(
+            relationValidityPredicate(
+                validFrom=DocumentEntityRelation.valid_from,
+                validTo=DocumentEntityRelation.valid_to,
+                now=validityAt,
+            )
+        )
     rows = (await session.execute(stmt)).scalars().all()
     if not rows:
         return {}
@@ -358,6 +390,7 @@ async def listAuthorizedRelations(
     documentIds: tuple[str, ...] | list[str] | None = None,
     entityType: str | None = None,
     entityKey: str | None = None,
+    validityAt: datetime | None = None,
     limit: int = 200,
     offset: int = 0,
 ) -> tuple[DocumentEntityRelation, ...]:
@@ -371,6 +404,10 @@ async def listAuthorizedRelations(
     ⚠️ **计数与分页同口径**：过滤发生在分页**之前** ⇒ ``limit/offset``
     作用在**已授权**的行上 ⇒ 受限用户既看不到隐藏名称，也看不到隐藏**数量**
     （不会有「空页但总数很大」的现象）。
+
+    Args:
+        validityAt: **可选**有效期判定时刻（0225 起）。``None``（默认）⇒
+            不启用有效期过滤 ⇒ 与 0225 之前行为一致。
     """
     limit = max(1, min(int(limit), 1000))
     offset = max(0, int(offset))
@@ -380,6 +417,7 @@ async def listAuthorizedRelations(
         documentIds=documentIds,
         entityType=entityType,
         entityKey=entityKey,
+        validityAt=validityAt,
     )
     if stmt is None:
         return ()
@@ -394,6 +432,7 @@ def _authorizedStatement(
     documentIds: tuple[str, ...] | list[str] | None,
     entityType: str | None,
     entityKey: str | None,
+    validityAt: datetime | None = None,
 ) -> Any:
     """授权关联查询的 **SQL 口径**（过滤全部下推到 DB）。
 
@@ -431,6 +470,14 @@ def _authorizedStatement(
         stmt = stmt.where(DocumentEntityRelation.entity_key == entityKey)
     if allowed is not None:
         stmt = stmt.where(DocumentEntityRelation.entity_type.in_(tuple(allowed)))
+    if validityAt is not None:
+        stmt = stmt.where(
+            relationValidityPredicate(
+                validFrom=DocumentEntityRelation.valid_from,
+                validTo=DocumentEntityRelation.valid_to,
+                now=validityAt,
+            )
+        )
     return stmt
 
 
@@ -441,6 +488,7 @@ async def countAuthorizedRelations(
     documentIds: tuple[str, ...] | list[str] | None = None,
     entityType: str | None = None,
     entityKey: str | None = None,
+    validityAt: datetime | None = None,
 ) -> int:
     """授权关联**计数**（与 `listAuthorizedRelations` 同一 SQL 口径）。
 
@@ -452,6 +500,7 @@ async def countAuthorizedRelations(
         documentIds=documentIds,
         entityType=entityType,
         entityKey=entityKey,
+        validityAt=validityAt,
     )
     if stmt is None:
         return 0

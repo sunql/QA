@@ -175,3 +175,18 @@ python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no:randomly \
 `backend/app/tests/integration/test_v14_p104_contract_api.py` ⇒ 合并后按
 `Harness/rules/测试规范.md` 在当批全部合入后统一重算 `baseline.csv`（integration 分片按
 排序后下标 mod 4 切分）。新增 unit 文件 2 个（路径哈希分片，不轮转，无需重算）。
+
+---
+
+## 合并注记（2026-12-20 · 变基到含 #267 P1-10 / #263 ONT-04 的 main 后）
+
+- 与 #263（ONT-04）在 `backend/app/main.py`、`backend/app/tests/_testapp.py`、
+  `backend/app/tests/unit/test_feature_flags_two_state.py` 三处冲突（两边各新增一块
+  独立开关路由挂载 / 两态表条目）⇒ **双方保留**：
+  - `main.py` / `_testapp.py`：`ENABLE_OBJECT_KNOWLEDGE`（ONT-04）与
+    `ENABLE_SEMANTIC_QUERY`（P1-04）两个条件挂载块共存，各带同款依赖；
+  - 两态表：`ENABLE_OBJECT_KNOWLEDGE` 与 `ENABLE_SEMANTIC_QUERY` 两条 `_ROUTE_GATES` 共存。
+- 变基后复跑：`test_feature_flags_two_state.py` + `test_v14_p104_contract.py` +
+  `test_v14_p104_runtime.py` + `test_v14_p104_contract_api.py` +
+  `test_route_auth_guard.py` + `test_app_wiring.py` + `test_v14_d09_route_dedup.py`
+  ⇒ **101 passed**（57.02s，exit 0）。

@@ -21,7 +21,7 @@ from collections.abc import Sequence
 from datetime import datetime, timedelta
 from decimal import Decimal
 
-from sqlalchemy import func, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.agent_orchestration_models import (
@@ -233,13 +233,16 @@ class AgentOrchestrationStore:
         UPDATE 再次断言 ``status=RUNNING AND lease_until <= now``：即使有并发的
         恢复者/claim 者插进来，也不会清掉新 owner 刚写下的租约。
         """
+        expiredCondition = or_(
+            AgentOrchestrationRun.lease_until.is_(None),
+            AgentOrchestrationRun.lease_until <= now,
+        )
         expiredId = (
             await session.execute(
                 select(AgentOrchestrationRun.id)
                 .where(
                     AgentOrchestrationRun.status == RunStatus.RUNNING.value,
-                    AgentOrchestrationRun.lease_until.is_not(None),
-                    AgentOrchestrationRun.lease_until <= now,
+                    expiredCondition,
                 )
                 .order_by(AgentOrchestrationRun.id)
                 .limit(1)
@@ -253,8 +256,7 @@ class AgentOrchestrationStore:
                     .where(
                         AgentOrchestrationRun.id == expiredId,
                         AgentOrchestrationRun.status == RunStatus.RUNNING.value,
-                        AgentOrchestrationRun.lease_until.is_not(None),
-                        AgentOrchestrationRun.lease_until <= now,
+                        expiredCondition,
                     )
                     .values(
                         status=RunStatus.QUEUED.value,

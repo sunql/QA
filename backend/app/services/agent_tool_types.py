@@ -7,14 +7,19 @@
 下沉到本模块即可解开，且不改变任何运行时身份（``agent_tools`` 仍 re-export
 这些名字，既有 ``from app.services.agent_tools import ToolResult`` 全部照旧）。
 
-本模块只有声明，没有逻辑。
+本模块只有声明与派生视图（``toolDefinitionOf`` 由 ``AgentTool`` 派生，
+不是第二份权威表）；
+V1.4 P1-06 增补统一协议字段：``read_only`` / ``timeout_seconds`` /
+``max_cost_usd`` / ``ToolResult.error_code`` 与冻结的 ``ToolErrorCode``。
 """
 
 from __future__ import annotations
 
+import copy
 import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from enum import StrEnum
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -24,6 +29,20 @@ from app.infrastructure.llm.base_client import BaseLlmClient
 logger = logging.getLogger(__name__)
 
 LlmFactory = Callable[[Any], BaseLlmClient]
+
+
+class ToolErrorCode(StrEnum):
+    """统一工具协议错误码（V1.4 P1-06 冻结；只增不改）。"""
+
+    INVALID_ARGUMENTS = "INVALID_ARGUMENTS"
+    PERMISSION_DENIED = "PERMISSION_DENIED"
+    TIMEOUT = "TIMEOUT"
+    BUDGET_EXHAUSTED = "BUDGET_EXHAUSTED"
+    EXECUTION_FAILED = "EXECUTION_FAILED"
+    AGENT_UNAVAILABLE = "AGENT_UNAVAILABLE"
+
+
+DEFAULT_TOOL_ERROR_CODES: tuple[str, ...] = tuple(code.value for code in ToolErrorCode)
 
 
 @dataclass(frozen=True)
@@ -42,6 +61,13 @@ class AgentToolContext:
     # M3-4：文档类工具（procurement_policy_search）的密级闸数据源。
     # None ⇒ 该类工具 fail-closed（不检索——无密级核验 = 越权面）。
     user: Any | None = None
+    # V1.4 P1-06 执行上下文契约（A02 执行号 + 编排 run/step 映射）。
+    # 全部服务端派生，禁止来自客户端入参；重试复用同号（A02 口径）。
+    execution_id: str | None = None
+    run_id: str | None = None
+    step_id: str | None = None
+    attempt: int = 0
+    organization: str | None = None
 
 
 @dataclass(frozen=True)
@@ -55,6 +81,8 @@ class ToolResult:
     completion_tokens: int = 0
     cost: float = 0.0
     llm_model_name: str | None = None
+    # V1.4 P1-06：统一错误码（None = 成功）；取值见 ToolErrorCode。
+    error_code: str | None = None
 
 
 AgentHandler = Callable[[AsyncSession, dict, AgentToolContext], Awaitable[ToolResult]]
@@ -75,3 +103,44 @@ class AgentTool:
     # D08（V1.4 FIX-04）：装配时的 ``agent_tool_config.version`` 快照 ——
     # 执行证据据此证明「用的是当前有效版本」。硬编码注册（非 DB 装配）为 None。
     version: int | None = None
+    # V1.4 P1-06 统一工具协议字段（安全默认 + **不是**业务写入面）：
+    # - ``read_only``：P1 只读边界；执行器对 False 的工具在执行前拒绝；
+    # - ``timeout_seconds``：单工具超时（None = 不单独设限，沿用调用方预算）；
+    # - ``max_cost_usd``：单工具成本预算声明（None = 不单独设限）。
+    read_only: bool = True
+    timeout_seconds: float | None = None
+    max_cost_usd: float | None = None
+
+
+@dataclass(frozen=True)
+class ToolDefinition:
+    """统一工具定义协议视图（V1.4 P1-06）。
+
+    由 ``AgentTool`` 经 :func:`toolDefinitionOf` 派生；**不是**第二份权威表。
+    下游（ONT-05 C6 / P1-08）消费名称、版本、schema、只读标记、超时/预算
+    与错误码集合时使用本视图。
+    """
+
+    name: str
+    version: int | None
+    input_schema: dict
+    read_only: bool = True
+    timeout_seconds: float | None = None
+    max_cost_usd: float | None = None
+    data_object: str = ""
+    data_layers: tuple[str, ...] = ()
+    error_codes: tuple[str, ...] = DEFAULT_TOOL_ERROR_CODES
+
+
+def toolDefinitionOf(tool: AgentTool) -> ToolDefinition:
+    """从 ``AgentTool`` 派生不可变协议视图（深拷贝 schema，不改本体）。"""
+    return ToolDefinition(
+        name=tool.name,
+        version=tool.version,
+        input_schema=copy.deepcopy(tool.input_schema),
+        read_only=tool.read_only,
+        timeout_seconds=tool.timeout_seconds,
+        max_cost_usd=tool.max_cost_usd,
+        data_object=tool.data_object,
+        data_layers=tuple(tool.data_layers),
+    )

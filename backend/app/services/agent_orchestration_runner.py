@@ -674,8 +674,22 @@ class AgentOrchestrationRunner:
             "TOOL",
             config,
         )
+        activeContext = currentExecutionContext()
+        runIdText = str(run.run_id) if getattr(run, "run_id", None) else None
         context = AgentToolContext(
-            llm_factory=metered, llm_config=config, actor=run.created_by
+            llm_factory=metered,
+            llm_config=config,
+            actor=run.created_by,
+            # V1.4 P1-06：工具上下文携带 A02 执行号（= run_id）/ runId / stepId /
+            # attempt；重试复用同号，检查点行身份可追溯。
+            execution_id=(
+                str(activeContext.executionId)
+                if activeContext is not None and activeContext.executionId is not None
+                else runIdText
+            ),
+            run_id=runIdText,
+            step_id=str(toolStep.id),
+            attempt=int(getattr(activeContext, "attempt", 0) or 0),
         )
         try:
             async with self._sessionFactory() as session:

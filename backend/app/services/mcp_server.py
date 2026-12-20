@@ -83,7 +83,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.mcp_auth import resolveCurrentMcpUser
 from app.dependencies import DEFAULT_STUB_USER_ID
 from app.services.mcp_external_guard import ExternalMcpReadOnlyGuard
-from app.domain.exceptions import NotFoundError
+from app.domain.exceptions import NotFoundError, PermissionDeniedError
 from app.domain.wiki_models import (
     KnowledgeCommunity,
     KnowledgeRelation,
@@ -106,8 +106,44 @@ _MAX_RESPONSE_CHARS = 50_000
 _SEARCH_LIMIT_DEFAULT = 5
 _INSIGHTS_LIMIT = 10
 
+# V1.4 P1-06：MCP 只读工具清单（唯一事实源，供契约/验收核对）。
+# 写工具（wiki_update_*）是既有 Wiki 治理入口，**不是**业务写入链；HTTP 路径
+# 要求 admin 角色（见 `_requireAdminForWriteTool`），stdio 路径沿用本机进程语义。
+READ_ONLY_MCP_TOOL_NAMES: frozenset[str] = frozenset({
+    "wiki_status",
+    "wiki_search",
+    "wiki_read",
+    "wiki_graph_insights",
+    "wiki_graph_communities",
+})
+WRITE_MCP_TOOL_NAMES: frozenset[str] = frozenset({
+    "wiki_update_dimension",
+    "wiki_update_community_topic",
+})
+
 # stdio 模式下的默认用户名（生产部署必须显式覆盖）
 _DEFAULT_USER_ID = os.environ.get("MCP_USER_ID", DEFAULT_STUB_USER_ID)
+
+
+def _requireAdminForWriteTool(toolName: str) -> None:
+    """HTTP 路径的 MCP 写工具要求 admin 角色（V1.4 P1-06 · C08 越权拒绝）。
+
+    - ``mcpCurrentUser`` 存在（HTTP 经 ``McpAuthMiddleware`` 鉴权）⇒ 必须 admin；
+    - 未设置（stdio / 进程内调用）⇒ 本机进程身份，沿用既有语义不变。
+    错误文案不暴露内部角色/策略细节。
+    """
+    current = mcpCurrentUser.get()
+    if current is None:
+        return
+    from app.services.acl_service import ADMIN_ROLE
+
+    if ADMIN_ROLE not in tuple(current.roles or ()):
+        logger.warning(
+            "MCP 写工具拒绝（非 admin）: tool=%s user=%s",
+            toolName,
+            current.userId,
+        )
+        raise PermissionDeniedError("无权调用 MCP 写工具：仅 admin 角色可操作")
 
 
 def _resolveCurrentUserId() -> str:
@@ -593,6 +629,7 @@ async def wiki_update_dimension(
     - auto_classification: 可选 —— wiki_preview_classify 返回的完整建议 dict
       （含 primary / confidence / alternatives / reason），透传写库
     """
+    _requireAdminForWriteTool("wiki_update_dimension")
     mcpCtx = await _openContext()
     try:
         from app.domain.wiki_schemas import WikiPageUpdate
@@ -624,6 +661,7 @@ async def wiki_update_community_topic(
     - community_key: 社区编号（如 C001）
     - topic: 新主题，传 null 表示清空
     """
+    _requireAdminForWriteTool("wiki_update_community_topic")
     mcpCtx = await _openContext()
     try:
         community = (await mcpCtx.dbSession.execute(

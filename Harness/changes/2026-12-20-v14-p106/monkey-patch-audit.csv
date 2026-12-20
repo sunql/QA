@@ -1,0 +1,109 @@
+file,line,api,expression,category,conclusion
+backend/app/tests/_orchestration_recovery_support.py,245,monkeypatch.setattr,"monkeypatch.setattr( agent_orchestration_metering, ""createClient"", lambda config: client",provider-double,保留：外部 LLM/向量/数据源边界替身（非被测真值）
+backend/app/tests/_orchestration_support.py,54,monkeypatch.setenv,"monkeypatch.setenv(""ENABLE_AGENT_ORCHESTRATION"", ""true"")",env-toggle,保留：测试环境开关/密钥注入（测试隔离必需）
+backend/app/tests/_orchestration_support.py,138,monkeypatch.setattr,"monkeypatch.setattr(AgentOrchestrationRunner, ""runClaimed"", spyRunClaimed)",call-through-spy,保留：委托真实实现的调用观测间谍（物理隔离断言）
+backend/app/tests/_orchestration_support.py,159,monkeypatch.setattr,"monkeypatch.setattr(AgentOrchestrationRunService, ""createRun"", spyCreateRun)",call-through-spy,保留：委托真实实现的调用观测间谍（物理隔离断言）
+backend/app/tests/_orchestration_support.py,190,monkeypatch.setattr,"monkeypatch.setattr(AgentRuntimeService, ""run"", spyRun)",call-through-spy,保留：委托真实实现的调用观测间谍（物理隔离断言）
+backend/app/tests/integration/_agent_runs_api_helpers.py,56,monkeypatch.setenv,"monkeypatch.setenv(""ENABLE_AGENT_ORCHESTRATION"", ""true"")",env-toggle,保留：测试环境开关/密钥注入（测试隔离必需）
+backend/app/tests/integration/test_agent_orchestration_acceptance.py,126,monkeypatch.setenv,"monkeypatch.setenv( ""ENABLE_AGENT_ORCHESTRATION"", ""true"" if orchestrationEnabled else ""false""",env-toggle,保留：测试环境开关/密钥注入（测试隔离必需）
+backend/app/tests/integration/test_agent_orchestration_acceptance.py,210,monkeypatch.setattr,"monkeypatch.setattr(agent_orchestration_metering, ""createClient"", factory)",provider-double,保留：外部 LLM/向量/数据源边界替身（非被测真值）
+backend/app/tests/integration/test_agent_orchestration_acceptance.py,232,monkeypatch.setitem,"monkeypatch.setitem(agent_tools.BUILTIN_HANDLERS, handlerRef, handler)",test-seam,保留：被测模块边界替身/计数桩（不改生产行为；有对应测试）
+backend/app/tests/integration/test_agent_orchestration_config_api.py,53,monkeypatch.setenv,"monkeypatch.setenv(""ENABLE_AGENT_ORCHESTRATION"", ""true"")",env-toggle,保留：测试环境开关/密钥注入（测试隔离必需）
+backend/app/tests/integration/test_agent_orchestration_config_api.py,135,monkeypatch.setenv,"monkeypatch.setenv(""ENABLE_AGENT_ORCHESTRATION"", ""false"")",env-toggle,保留：测试环境开关/密钥注入（测试隔离必需）
+backend/app/tests/integration/test_agent_orchestration_menu_seed.py,186,monkeypatch.setattr,"monkeypatch.setattr( ""scripts.seed_agent_orchestration_menu.getSettings"", _fake_settings",fault-injection,保留：故障/边界注入或种子夹具替身（覆盖失败/隔离分支）
+backend/app/tests/integration/test_agent_orchestration_menu_seed.py,197,monkeypatch.setattr,"monkeypatch.setattr( ""scripts.seed_agent_orchestration_menu.create_async_engine"", _capturing_engine",fault-injection,保留：故障/边界注入或种子夹具替身（覆盖失败/隔离分支）
+backend/app/tests/integration/test_agent_orchestration_route_auth.py,81,monkeypatch.setenv,"monkeypatch.setenv(""ENABLE_AGENT_ORCHESTRATION"", ""true"")",env-toggle,保留：测试环境开关/密钥注入（测试隔离必需）
+backend/app/tests/integration/test_agent_orchestration_tool_delete.py,47,monkeypatch.setenv,"monkeypatch.setenv(""ENABLE_AGENT_ORCHESTRATION"", ""true"")",env-toggle,保留：测试环境开关/密钥注入（测试隔离必需）
+backend/app/tests/integration/test_agent_orchestration_worker_startup.py,63,monkeypatch.setenv,"monkeypatch.setenv(""ENABLE_AGENT_ORCHESTRATION"", ""true"")",env-toggle,保留：测试环境开关/密钥注入（测试隔离必需）
+backend/app/tests/integration/test_agent_orchestration_worker_startup.py,262,monkeypatch.setattr,"monkeypatch.setattr(workerModule, ""warmUpWorkerCaches"", _recordingWarmUp)",test-seam,保留：被测模块边界替身/计数桩（不改生产行为；有对应测试）
+backend/app/tests/integration/test_agent_runs_api.py,37,monkeypatch.setenv,"monkeypatch.setenv(""ENABLE_AGENT_ORCHESTRATION"", ""false"")",env-toggle,保留：测试环境开关/密钥注入（测试隔离必需）
+backend/app/tests/integration/test_agent_tool_acl.py,306,monkeypatch.setattr,"monkeypatch.setattr(agent_runtime_service, ""dispatch_tool_call"", fakeDispatch)",test-seam,保留：被测模块边界替身/计数桩（不改生产行为；有对应测试）
+backend/app/tests/integration/test_agent_tool_acl.py,349,monkeypatch.setattr,"monkeypatch.setattr(agent_runtime_service, ""dispatch_tool_call"", fakeDispatch)",test-seam,保留：被测模块边界替身/计数桩（不改生产行为；有对应测试）
+backend/app/tests/integration/test_agent_tool_acl.py,409,monkeypatch.setattr,"monkeypatch.setattr( ""app.services.agent_tools_procurement._adapterFor"", fakeAdapterFor",test-other,保留：测试替身/隔离；仅测试进程内生效（多行 patch 目标未单行展开）
+backend/app/tests/integration/test_agent_tool_acl.py,557,monkeypatch.setattr,"monkeypatch.setattr(agent_tools_nl2sql, ""assertMetadataTableAllowed"", spy)",test-seam,保留：被测模块边界替身/计数桩（不改生产行为；有对应测试）
+backend/app/tests/integration/test_agent_tool_acl.py,650,monkeypatch.setattr,"monkeypatch.setattr( agent_runtime_service, ""dispatch_tool_call"", _mustNotReachMetadataBoundary",test-seam,保留：被测模块边界替身/计数桩（不改生产行为；有对应测试）
+backend/app/tests/integration/test_agent_tool_config_delete_without_0135.py,86,monkeypatch.setenv,"monkeypatch.setenv(""ENABLE_AGENT_ORCHESTRATION"", ""false"")",env-toggle,保留：测试环境开关/密钥注入（测试隔离必需）
+backend/app/tests/integration/test_agent_tool_config_delete_without_0135.py,95,monkeypatch.setenv,"monkeypatch.setenv(""ENABLE_AGENT_ORCHESTRATION"", ""true"")",env-toggle,保留：测试环境开关/密钥注入（测试隔离必需）
+backend/app/tests/integration/test_chat_agent_run.py,279,monkeypatch.setattr,"monkeypatch.setattr(chatModule._service, ""_modelRouter"", _RouterForConfig(config))",chat-double,保留：Chat 编排/模型替身（P1-06 边界外）
+backend/app/tests/integration/test_chat_agent_run.py,280,monkeypatch.setattr,"monkeypatch.setattr(chatModule._service, ""_llmFactory"", lambda cfg: _NoopLlm())",chat-double,保留：Chat 编排/模型替身（P1-06 边界外）
+backend/app/tests/integration/test_chat_agent_run.py,281,monkeypatch.setattr,"monkeypatch.setattr(chatModule._service, ""_adapterProvider"", lambda dsId, ds: _FakeAdapter())",chat-double,保留：Chat 编排/模型替身（P1-06 边界外）
+backend/app/tests/integration/test_chat_agent_run.py,282,monkeypatch.setattr,"monkeypatch.setattr(chatModule._service, ""_embedding"", _StubEmbedding())",chat-double,保留：Chat 编排/模型替身（P1-06 边界外）
+backend/app/tests/integration/test_chat_agent_run_audit.py,199,monkeypatch.setattr,"monkeypatch.setattr(chatSvcMod, ""_StubEmbedding"", _StubEmbedding, raising=False)",chat-double,保留：Chat 编排/模型替身（P1-06 边界外）
+backend/app/tests/integration/test_chat_agent_run_audit.py,200,monkeypatch.setattr,"monkeypatch.setattr(chatSvcMod, ""_FakeAdapter"", _FakeAdapter, raising=False)",chat-double,保留：Chat 编排/模型替身（P1-06 边界外）
+backend/app/tests/integration/test_chat_agent_run_audit.py,201,monkeypatch.setattr,"monkeypatch.setattr(chatSvcMod, ""_NoopLlm"", _NoopLlm, raising=False)",chat-double,保留：Chat 编排/模型替身（P1-06 边界外）
+backend/app/tests/integration/test_l4_agent_loop_metering.py,132,monkeypatch.setattr,"monkeypatch.setattr(chat_module._service, ""_modelRouter"", _RouterFor(config))",chat-double,保留：Chat 编排/模型替身（P1-06 边界外）
+backend/app/tests/integration/test_l4_agent_loop_metering.py,133,monkeypatch.setattr,"monkeypatch.setattr(chat_module._service, ""_llmFactory"", lambda c: llm)",chat-double,保留：Chat 编排/模型替身（P1-06 边界外）
+backend/app/tests/integration/test_l4_agent_loop_metering.py,134,monkeypatch.setattr,"monkeypatch.setattr( chat_module._service, ""_adapterProvider"", lambda dsId, ds: _FakeAdapter()",chat-double,保留：Chat 编排/模型替身（P1-06 边界外）
+backend/app/tests/integration/test_l4_agent_loop_metering.py,137,monkeypatch.setattr,"monkeypatch.setattr(chat_module._service, ""_embedding"", _StubEmbeddingService())",chat-double,保留：Chat 编排/模型替身（P1-06 边界外）
+backend/app/tests/integration/test_mcp_auth.py,61,monkeypatch.setenv,"monkeypatch.setenv(""JWT_SECRET"", ""x"" * 32)",env-toggle,保留：测试环境开关/密钥注入（测试隔离必需）
+backend/app/tests/integration/test_research_agent_service.py,2424,monkeypatch.setattr,"monkeypatch.setattr( ""app.services.research_agent_execution.get_adapter"",",research-double,保留：研究线替身（P1-06 边界外，C03 契约已交付）
+backend/app/tests/integration/test_v13_a02_p101_contracts.py,72,monkeypatch.delenv,"monkeypatch.delenv(envName, raising=False)",env-toggle,保留：测试环境开关/密钥注入（测试隔离必需）
+backend/app/tests/integration/test_v13_a02_p101_contracts.py,395,monkeypatch.setattr,"monkeypatch.setattr(service, ""_llmFactory"", lambda c: cancelling)",provider-double,保留：外部 LLM/向量/数据源边界替身（非被测真值）
+backend/app/tests/integration/test_v13_a02_p101_contracts.py,602,monkeypatch.setattr,"monkeypatch.setattr(revalModule, ""revalidateSessionReadAccess"", spy)",test-other,保留：测试替身/隔离；仅测试进程内生效（多行 patch 目标未单行展开）
+backend/app/tests/integration/test_v13_a02_p101_contracts.py,622,monkeypatch.setenv,"monkeypatch.setenv(""V13_A02_CHAT_SYNC_MODE"", ""candidate"")",env-toggle,保留：测试环境开关/密钥注入（测试隔离必需）
+backend/app/tests/integration/test_v13_a02_p101_contracts.py,634,monkeypatch.setenv,"monkeypatch.setenv(""V13_A02_CHAT_SYNC_MODE"", ""legacy"")",env-toggle,保留：测试环境开关/密钥注入（测试隔离必需）
+backend/app/tests/integration/test_v13_a02_p101_contracts.py,668,monkeypatch.setenv,"monkeypatch.setenv(""V13_A02_CHAT_STREAM_MODE"", mode)",env-toggle,保留：测试环境开关/密钥注入（测试隔离必需）
+backend/app/tests/integration/test_v13_a02_p101_contracts.py,684,monkeypatch.setenv,"monkeypatch.setenv(""V13_A02_API_MODE"", mode)",env-toggle,保留：测试环境开关/密钥注入（测试隔离必需）
+backend/app/tests/integration/test_v13_a02_p101_contracts.py,741,monkeypatch.setenv,"monkeypatch.setenv(""V13_A02_AGENT_MODE"", mode)",env-toggle,保留：测试环境开关/密钥注入（测试隔离必需）
+backend/app/tests/integration/test_v13_a02_shadow_replay.py,197,monkeypatch.setenv,"monkeypatch.setenv(envName, mode)",env-toggle,保留：测试环境开关/密钥注入（测试隔离必需）
+backend/app/tests/integration/test_v13_a02_shadow_replay.py,206,monkeypatch.setattr,"monkeypatch.setattr( service, ""_adapterProvider"", lambda dsId, ds: adapter",provider-double,保留：外部 LLM/向量/数据源边界替身（非被测真值）
+backend/app/tests/integration/v14_d08_tool_state_support.py,70,monkeypatch.setattr,"monkeypatch.setattr( ""app.services.agent_tool_config_registry.AgentToolAssembly"",",test-seam,保留：被测模块边界替身/计数桩（不改生产行为；有对应测试）
+backend/app/tests/unit/test_agent_orchestration_metering.py,411,monkeypatch.setattr,"monkeypatch.setattr(meteringModule, ""createClient"", _fakeCreateClient)",provider-double,保留：外部 LLM/向量/数据源边界替身（非被测真值）
+backend/app/tests/unit/test_agent_orchestration_metering.py,429,monkeypatch.setattr,"monkeypatch.setattr(meteringModule, ""createClient"", lambda config, **kwargs: None)",provider-double,保留：外部 LLM/向量/数据源边界替身（非被测真值）
+backend/app/tests/unit/test_agent_orchestration_metering.py,430,monkeypatch.setattr,"monkeypatch.setattr( meteringModule, ""OrchestrationUsageRecorder"", lambda *a, **k: recorder",test-other,保留：测试替身/隔离；仅测试进程内生效（多行 patch 目标未单行展开）
+backend/app/tests/unit/test_agent_orchestration_metering.py,450,monkeypatch.setattr,"monkeypatch.setattr(meteringModule, ""createClient"", lambda config, **kwargs: None)",provider-double,保留：外部 LLM/向量/数据源边界替身（非被测真值）
+backend/app/tests/unit/test_agent_orchestration_metering.py,451,monkeypatch.setattr,"monkeypatch.setattr( meteringModule, ""OrchestrationUsageRecorder"", lambda *a, **k: recorder",test-other,保留：测试替身/隔离；仅测试进程内生效（多行 patch 目标未单行展开）
+backend/app/tests/unit/test_agent_orchestration_planner.py,516,monkeypatch.setattr,"monkeypatch.setattr(plannerModule, ""_MAX_HISTORY_CHARS"", 200)",fault-injection,保留：故障/边界注入或种子夹具替身（覆盖失败/隔离分支）
+backend/app/tests/unit/test_agent_orchestration_planner.py,535,monkeypatch.setattr,"monkeypatch.setattr(plannerModule, ""_MAX_HISTORY_CHARS"", 2000)",fault-injection,保留：故障/边界注入或种子夹具替身（覆盖失败/隔离分支）
+backend/app/tests/unit/test_agent_orchestration_planner.py,561,monkeypatch.setattr,"monkeypatch.setattr(plannerModule, ""_MAX_HISTORY_CHARS"", 200)",fault-injection,保留：故障/边界注入或种子夹具替身（覆盖失败/隔离分支）
+backend/app/tests/unit/test_agent_tool_config_service.py,346,monkeypatch.setenv,"monkeypatch.setenv(""ENABLE_AGENT_ORCHESTRATION"", ""false"")",env-toggle,保留：测试环境开关/密钥注入（测试隔离必需）
+backend/app/tests/unit/test_agent_tool_config_service.py,352,monkeypatch.setenv,"monkeypatch.setenv(""ENABLE_AGENT_ORCHESTRATION"", ""true"")",env-toggle,保留：测试环境开关/密钥注入（测试隔离必需）
+backend/app/tests/unit/test_agent_tools_nl2sql_semantic.py,264,monkeypatch.setattr,"monkeypatch.setattr(nl2sql, ""loadToolOntology"", fakeGate)",test-seam,保留：被测模块边界替身/计数桩（不改生产行为；有对应测试）
+backend/app/tests/unit/test_agent_tools_nl2sql_semantic.py,282,monkeypatch.setattr,"monkeypatch.setattr(nl2sql, ""loadToolOntology"", fakeGate)",test-seam,保留：被测模块边界替身/计数桩（不改生产行为；有对应测试）
+backend/app/tests/unit/test_agent_tools_nl2sql_semantic.py,304,monkeypatch.setattr,"monkeypatch.setattr(runtime, ""dispatch_tool_call"", fakeDispatch)",test-seam,保留：被测模块边界替身/计数桩（不改生产行为；有对应测试）
+backend/app/tests/unit/test_agent_tools_procurement.py,133,monkeypatch.setattr,"monkeypatch.setattr(agent_tools_procurement, ""findSuppliersOfMaterial"", _fake)",test-seam,保留：被测模块边界替身/计数桩（不改生产行为；有对应测试）
+backend/app/tests/unit/test_agent_tools_procurement.py,217,monkeypatch.setattr,"monkeypatch.setattr(agent_tools_procurement, ""_resolveBusinessDatasource"", _fakeResolve)",test-seam,保留：被测模块边界替身/计数桩（不改生产行为；有对应测试）
+backend/app/tests/unit/test_agent_tools_procurement.py,218,monkeypatch.setattr,"monkeypatch.setattr( agent_tools_procurement, ""_adapterFor"", lambda dsId, ds: _FakeAdapter()",provider-double,保留：外部 LLM/向量/数据源边界替身（非被测真值）
+backend/app/tests/unit/test_agent_tools_procurement.py,246,monkeypatch.setattr,"monkeypatch.setattr(agent_tools_procurement, ""_resolveBusinessDatasource"", _fakeResolve)",test-seam,保留：被测模块边界替身/计数桩（不改生产行为；有对应测试）
+backend/app/tests/unit/test_agent_tools_procurement.py,291,monkeypatch.setattr,"monkeypatch.setattr(mod, ""searchProcurementDocuments"", _fakeSearch)",test-seam,保留：被测模块边界替身/计数桩（不改生产行为；有对应测试）
+backend/app/tests/unit/test_agent_tools_procurement.py,311,monkeypatch.setattr,"monkeypatch.setattr(mod, ""searchProcurementDocuments"", _forbidden)",test-seam,保留：被测模块边界替身/计数桩（不改生产行为；有对应测试）
+backend/app/tests/unit/test_agent_tools_procurement.py,350,monkeypatch.setattr,"monkeypatch.setattr(""app.dependencies.buildCurrentUserForUserId"", _fakeResolve)",test-seam,保留：被测模块边界替身/计数桩（不改生产行为；有对应测试）
+backend/app/tests/unit/test_agent_tools_procurement.py,351,monkeypatch.setattr,"monkeypatch.setattr(mod, ""searchProcurementDocuments"", _fakeSearch)",test-seam,保留：被测模块边界替身/计数桩（不改生产行为；有对应测试）
+backend/app/tests/unit/test_agent_tools_procurement.py,406,monkeypatch.setattr,"monkeypatch.setattr(mod, ""EntityMappingService"", lambda: _Service())",test-other,保留：测试替身/隔离；仅测试进程内生效（多行 patch 目标未单行展开）
+backend/app/tests/unit/test_agent_tools_procurement.py,407,monkeypatch.setattr,"monkeypatch.setattr(mod, ""findSuppliersOfMaterial"", _fakeSuppliers)",test-seam,保留：被测模块边界替身/计数桩（不改生产行为；有对应测试）
+backend/app/tests/unit/test_agent_tools_procurement.py,443,monkeypatch.setattr,"monkeypatch.setattr(mod, ""EntityMappingService"", lambda: _Service())",test-other,保留：测试替身/隔离；仅测试进程内生效（多行 patch 目标未单行展开）
+backend/app/tests/unit/test_agent_tools_procurement.py,444,monkeypatch.setattr,"monkeypatch.setattr(mod, ""findSuppliersOfMaterial"", _noSuppliers)",test-seam,保留：被测模块边界替身/计数桩（不改生产行为；有对应测试）
+backend/app/tests/unit/test_agent_tools_procurement.py,454,monkeypatch.setattr,"monkeypatch.setattr(mod, ""EntityMappingService"", lambda: _EmptyService())",test-other,保留：测试替身/隔离；仅测试进程内生效（多行 patch 目标未单行展开）
+backend/app/tests/unit/test_agent_tools_procurement.py,490,monkeypatch.setattr,"monkeypatch.setattr(mod, ""searchProcurementDocuments"", _fakeSearch)",test-seam,保留：被测模块边界替身/计数桩（不改生产行为；有对应测试）
+backend/app/tests/unit/test_agent_tools_procurement.py,491,monkeypatch.setattr,"monkeypatch.setattr(mod, ""_resolveToolUser"", _fakeUser)",test-other,保留：测试替身/隔离；仅测试进程内生效（多行 patch 目标未单行展开）
+backend/app/tests/unit/test_agent_tools_procurement.py,514,monkeypatch.setattr,"monkeypatch.setattr(mod, ""searchProcurementDocuments"", _forbidden)",test-seam,保留：被测模块边界替身/计数桩（不改生产行为；有对应测试）
+backend/app/tests/unit/test_agent_tools_procurement.py,515,monkeypatch.setattr,"monkeypatch.setattr(mod, ""_resolveToolUser"", _noUser)",test-other,保留：测试替身/隔离；仅测试进程内生效（多行 patch 目标未单行展开）
+backend/app/tests/unit/test_agent_tools_procurement.py,860,monkeypatch.setattr,"monkeypatch.setattr(mod, ""resolveBinding"", _fakeBindingResolver())",test-other,保留：测试替身/隔离；仅测试进程内生效（多行 patch 目标未单行展开）
+backend/app/tests/unit/test_agent_tools_procurement.py,861,monkeypatch.setattr,"monkeypatch.setattr(mod, ""_loadActiveDatasource"", _fakeLoadDatasource)",test-other,保留：测试替身/隔离；仅测试进程内生效（多行 patch 目标未单行展开）
+backend/app/tests/unit/test_agent_tools_procurement.py,862,monkeypatch.setattr,"monkeypatch.setattr(mod, ""loadMdmNames"", _fakeMdmNames)",test-other,保留：测试替身/隔离；仅测试进程内生效（多行 patch 目标未单行展开）
+backend/app/tests/unit/test_agent_tools_procurement.py,863,monkeypatch.setattr,"monkeypatch.setattr( mod, ""_adapterFor"", lambda dsId, ds: _PendingFakeAdapter(captured)",test-other,保留：测试替身/隔离；仅测试进程内生效（多行 patch 目标未单行展开）
+backend/app/tests/unit/test_agent_tools_procurement.py,909,monkeypatch.setattr,"monkeypatch.setattr(ems, ""EntityMappingService"", _FakeMapping)",test-other,保留：测试替身/隔离；仅测试进程内生效（多行 patch 目标未单行展开）
+backend/app/tests/unit/test_agent_tools_procurement.py,910,monkeypatch.setattr,"monkeypatch.setattr(mod, ""resolveBinding"", _fakeBindingResolver())",test-other,保留：测试替身/隔离；仅测试进程内生效（多行 patch 目标未单行展开）
+backend/app/tests/unit/test_agent_tools_procurement.py,911,monkeypatch.setattr,"monkeypatch.setattr(mod, ""_loadActiveDatasource"", _fakeLoadDatasource)",test-other,保留：测试替身/隔离；仅测试进程内生效（多行 patch 目标未单行展开）
+backend/app/tests/unit/test_agent_tools_procurement.py,912,monkeypatch.setattr,"monkeypatch.setattr(mod, ""loadMdmNames"", _fakeMdmNames)",test-other,保留：测试替身/隔离；仅测试进程内生效（多行 patch 目标未单行展开）
+backend/app/tests/unit/test_agent_tools_procurement.py,913,monkeypatch.setattr,"monkeypatch.setattr( mod, ""_adapterFor"", lambda dsId, ds: _PendingFakeAdapter(captured)",test-other,保留：测试替身/隔离；仅测试进程内生效（多行 patch 目标未单行展开）
+backend/app/tests/unit/test_agent_tools_procurement.py,939,monkeypatch.setattr,"monkeypatch.setattr(mod, ""resolveBinding"", _fakeBindingResolver())",test-other,保留：测试替身/隔离；仅测试进程内生效（多行 patch 目标未单行展开）
+backend/app/tests/unit/test_agent_tools_procurement.py,940,monkeypatch.setattr,"monkeypatch.setattr(mod, ""_loadActiveDatasource"", _fakeLoadDatasource)",test-other,保留：测试替身/隔离；仅测试进程内生效（多行 patch 目标未单行展开）
+backend/app/tests/unit/test_agent_tools_procurement.py,941,monkeypatch.setattr,"monkeypatch.setattr(mod, ""loadMdmNames"", _fakeMdmNames)",test-other,保留：测试替身/隔离；仅测试进程内生效（多行 patch 目标未单行展开）
+backend/app/tests/unit/test_agent_tools_procurement.py,942,monkeypatch.setattr,"monkeypatch.setattr( mod, ""_adapterFor"", lambda dsId, ds: _CountingAdapter([])",test-other,保留：测试替身/隔离；仅测试进程内生效（多行 patch 目标未单行展开）
+backend/app/tests/unit/test_agent_tools_procurement_policy.py,82,monkeypatch.setattr,"monkeypatch.setattr(agent_tools_procurement, ""_resolveBusinessDatasource"", _fakeResolve)",test-seam,保留：被测模块边界替身/计数桩（不改生产行为；有对应测试）
+backend/app/tests/unit/test_agent_tools_procurement_policy.py,83,monkeypatch.setattr,"monkeypatch.setattr( agent_tools_procurement, ""_adapterFor"", lambda dsId, ds: _FakeAdapter()",provider-double,保留：外部 LLM/向量/数据源边界替身（非被测真值）
+backend/app/tests/unit/test_agent_tools_procurement_policy.py,142,monkeypatch.setattr,"monkeypatch.setattr( agent_tools_procurement, ""searchProcurementDocuments"", _fakeSearch",test-seam,保留：被测模块边界替身/计数桩（不改生产行为；有对应测试）
+backend/app/tests/unit/test_v13_a02_execution_context.py,67,monkeypatch.delenv,"monkeypatch.delenv(envName, raising=False)",env-toggle,保留：测试环境开关/密钥注入（测试隔离必需）
+backend/app/tests/unit/test_v13_a02_execution_context.py,79,monkeypatch.setenv,"monkeypatch.setenv(""V13_A02_CHAT_SYNC_MODE"", ""candidate"")",env-toggle,保留：测试环境开关/密钥注入（测试隔离必需）
+backend/app/tests/unit/test_v13_a02_execution_context.py,85,monkeypatch.setenv,"monkeypatch.setenv(""V13_A02_AGENT_MODE"", ""bogus"")",env-toggle,保留：测试环境开关/密钥注入（测试隔离必需）
+backend/app/tests/unit/test_v13_a02_execution_context.py,89,monkeypatch.setenv,"monkeypatch.setenv(""V13_A02_CHAT_SYNC_MODE"", ""shadow"")",env-toggle,保留：测试环境开关/密钥注入（测试隔离必需）
+backend/app/tests/unit/test_v13_a02_execution_context.py,255,monkeypatch.setattr,"monkeypatch.setattr(pvs, ""readVersion"", boom)",fault-injection,保留：故障/边界注入或种子夹具替身（覆盖失败/隔离分支）
+backend/app/tests/unit/test_wiki_agent_search_tool.py,42,monkeypatch.setattr,"monkeypatch.setattr( ""app.services.wiki_vector_service.WikiVectorService.searchSemantic"",",test-other,保留：测试替身/隔离；仅测试进程内生效（多行 patch 目标未单行展开）
+backend/app/tests/unit/test_wiki_agent_search_tool.py,64,monkeypatch.setattr,"monkeypatch.setattr( ""app.services.wiki_vector_service.WikiVectorService.searchSemantic"",",test-other,保留：测试替身/隔离；仅测试进程内生效（多行 patch 目标未单行展开）
+backend/app/tests/unit/test_wiki_agent_search_tool.py,77,patch.object,"with patch.object( atw.WikiPageService, ""searchPages"", new=AsyncMock(return_value=([page], 1))",test-other,保留：测试替身/隔离；仅测试进程内生效（多行 patch 目标未单行展开）
+backend/app/tests/unit/test_wiki_agent_search_tool.py,102,monkeypatch.setattr,"monkeypatch.setattr( ""app.services.wiki_vector_service.WikiVectorService.searchSemantic"",",test-other,保留：测试替身/隔离；仅测试进程内生效（多行 patch 目标未单行展开）
+backend/app/tests/unit/test_wiki_agent_search_tool.py,106,patch.object,"with patch.object(atw.WikiPageService, ""searchPages"", new=noKeyword):",test-other,保留：测试替身/隔离；仅测试进程内生效（多行 patch 目标未单行展开）
+backend/app/services/agent_runtime_service.py,1262,source-class-attach,AgentRuntimeService.run_agent_loop = run_agent_loop,source-monkeypatch-kept,保留：既有类方法挂载（chat_l4 经实例调用）；有 test_agent_loop_final_sql / test_v13_a02_execution_context 覆盖；去重需重构类结构，不在 P1-06 最小修改范围
+backend/app/services/agent_tools_procurement.py,255,test-seam-forwarder,findSuppliersOfMaterial -> neo4j_client.findSuppliersOfMaterialAsync,source-test-seam-kept,保留：外部 Neo4j 依赖的薄转发/测试 monkeypatch 点；生产调用行为不变，有 test_agent_tools_procurement.py 覆盖
+backend/app/services/agent_tools.py,249,module-dict-seam,BUILTIN_HANDLERS（测试 monkeypatch.setitem 注入替身 handler）,source-test-seam-kept,保留：handler 注册表为测试替身注入点；生产只读（READ_ONLY_HANDLER_REFS），本包未新增写 handler

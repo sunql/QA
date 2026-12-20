@@ -619,3 +619,26 @@ class TestLegacyPhysicalSeparation:
         assert await orchestrationRunCount(dbSession) == 0
         assert runnerCalls == []
         assert creationCalls == []
+
+
+class TestClientSuppliedIdentityIgnored:
+    """P1-06.C03：前端传入的角色/组织/主体不得作为授权依据。"""
+
+    @pytest.mark.asyncio
+    async def test_client_supplied_roles_and_org_do_not_bypass_policy(
+        self, client: AsyncClient, dbSession: AsyncSession
+    ) -> None:
+        await _seedAgent(dbSession, "SUPPLIER_RISK_AGENT", policies=[])
+        resp = await client.post(
+            _run_url("SUPPLIER_RISK_AGENT"),
+            headers=AUTH_HEADERS,
+            json={
+                "input": "评估供应商 100001",
+                # 客户端伪造的授权上下文：必须被忽略（服务端只认 token/依赖身份）
+                "roles": ["admin"],
+                "departments": ["procurement"],
+                "actor": "forged-admin",
+                "organization": "procurement",
+            },
+        )
+        assert resp.status_code == 403, resp.text

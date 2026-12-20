@@ -9,6 +9,8 @@ import pytest
 
 from app.domain.exceptions import ValidationError
 from app.services.agent_orchestration_validation import (
+    MAX_TOOL_ARGUMENT_STRING_CHARS,
+    MAX_TOOL_ARGUMENTS_CHARS,
     READ_ONLY_HANDLER_REFS,
     serializeObservation,
     validateObjectSchema,
@@ -167,6 +169,41 @@ def test_validation_returns_a_new_dict_copy():
     assert validated is not args
     validated["query"] = "changed"
     assert args["query"] == "risk"
+
+
+def test_oversized_argument_value_is_rejected_with_path_and_no_value_echo():
+    """P1-06.C02：单个字符串超长在 schema 校验前拒绝，且不回声值。"""
+    schema = {
+        "type": "object",
+        "properties": {"query": {"type": "string"}},
+        "additionalProperties": False,
+    }
+    secret = "q" * (MAX_TOOL_ARGUMENT_STRING_CHARS + 1)
+    with pytest.raises(ValidationError) as exc_info:
+        validateToolArguments(schema, {"query": secret})
+    rendered = f"{exc_info.value.message} {exc_info.value.detail or ''}"
+    assert "query" in rendered or "limit" in rendered.lower()
+    assert secret[:32] not in rendered
+
+
+def test_oversized_total_arguments_are_rejected():
+    """P1-06.C02：整体参数载荷超限（各值未超单值上限）同样拒绝。"""
+    fields = ["a", "b", "c", "d", "e"]
+    schema = {
+        "type": "object",
+        "properties": {name: {"type": "string"} for name in fields},
+        "additionalProperties": False,
+    }
+    perValue = min(
+        MAX_TOOL_ARGUMENT_STRING_CHARS - 100,
+        MAX_TOOL_ARGUMENTS_CHARS // len(fields) + 100,
+    )
+    args = {name: "x" * perValue for name in fields}
+    assert len(fields) * perValue > MAX_TOOL_ARGUMENTS_CHARS
+    with pytest.raises(ValidationError) as exc_info:
+        validateToolArguments(schema, args)
+    rendered = f"{exc_info.value.message} {exc_info.value.detail or ''}"
+    assert "size" in rendered.lower() or "limit" in rendered.lower()
 
 
 def test_optional_and_additional_properties_false_schemas_are_accepted():

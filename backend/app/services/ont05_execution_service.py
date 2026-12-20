@@ -125,6 +125,9 @@ def _existingResponse(intent: Ont05Intent) -> ActionDecisionRead:
         simulationId=intent.simulation_id,
         draftId=None,
         businessTaskId=None,
+        stepId=intent.step_id,
+        attempt=intent.attempt or 0,
+        organization=intent.organization_code,
     )
 
 
@@ -148,6 +151,9 @@ def _stateResponse(intent: Ont05Intent, *, decision: str) -> ActionDecisionRead:
         simulationId=intent.simulation_id,
         draftId=None,
         businessTaskId=None,
+        stepId=intent.step_id,
+        attempt=intent.attempt or 0,
+        organization=intent.organization_code,
     )
 
 

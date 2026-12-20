@@ -38,6 +38,9 @@ from app.services.ont05_policy import (
     REASON_CAPABILITY_DISABLED,
     REASON_ROLE_REVOKED,
     REASON_TARGET_NOT_FOUND,
+    SEMANTIC_REASON_NO_RELEASE,
+    SEMANTIC_SOURCE_PLACEHOLDER,
+    SEMANTIC_VERSION,
     WHITELISTED_HANDLERS,
     assertNoForbiddenTokens,
     buildIntentSummary,
@@ -47,8 +50,19 @@ from app.services.ont05_policy import (
     evaluateRule,
     readAvailableQty,
 )
+from app.services.ont05_semantic import (
+    Ont05SemanticVersion,
+    resolveOnt05SemanticVersion,
+)
 
 T = TypeVar("T")
+
+#: 无任何已激活语义发布时的**显式占位**语义版本（不是发布版本号）。
+PLACEHOLDER_SEMANTIC_VERSION = Ont05SemanticVersion(
+    version=SEMANTIC_VERSION,
+    source=SEMANTIC_SOURCE_PLACEHOLDER,
+    reason=SEMANTIC_REASON_NO_RELEASE,
+)
 
 
 def newId() -> str:
@@ -71,6 +85,8 @@ class CapabilityContext:
     ruleCapability: Ont05Capability | None
     functionBinding: Ont05ObjectBinding | None
     functionCapability: Ont05Capability | None
+    #: 语义版本（接线点 W2：复用 ONT-03 发布版本；沙箱内无发布时为显式占位）。
+    semantic: Ont05SemanticVersion = PLACEHOLDER_SEMANTIC_VERSION
 
     def versions(self) -> dict[str, Any]:
         return buildVersions(
@@ -84,6 +100,12 @@ class CapabilityContext:
             ),
             actionVersion=self.actionCapability.version,
             actionBindingVersion=self.actionBinding.revision,
+            semanticVersion=self.semantic.version,
+            semanticReleaseId=self.semantic.releaseId,
+            semanticManifestHash=self.semantic.manifestHash,
+            semanticBaseReleaseId=self.semantic.baseReleaseId,
+            semanticVersionSource=self.semantic.source,
+            semanticVersionReason=self.semantic.reason,
         )
 
     def unavailableReason(self, actionOnly: bool = False) -> str | None:
@@ -289,6 +311,9 @@ async def resolveCapabilityContext(
         _assertHandlerRef("RULE", ruleCap)
     if functionCap is not None:
         _assertHandlerRef("FUNCTION", functionCap)
+    semantic = await resolveOnt05SemanticVersion(
+        session, objectCode=objectCode
+    )
     return CapabilityContext(
         actionBinding=actionBinding,
         actionCapability=actionCap,
@@ -296,6 +321,7 @@ async def resolveCapabilityContext(
         ruleCapability=ruleCap,
         functionBinding=functionBinding,
         functionCapability=functionCap,
+        semantic=semantic,
     )
 
 

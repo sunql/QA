@@ -27,6 +27,10 @@ from app.services.ont05_common import (
     requireRole,
     resolveCapabilityContext,
 )
+from app.services.ont05_execution_context import (
+    Ont05ExecutionIdentity,
+    currentOnt05ExecutionIdentity,
+)
 from app.services.ont05_policy import (
     PREVIEW_TTL_SECONDS,
     REASON_ROLE_NOT_ALLOWED,
@@ -58,6 +62,9 @@ def _decision(
     ruleConclusion: str,
     status: str,
     expiresAt,
+    stepId: str | None = None,
+    attempt: int = 0,
+    organization: str | None = None,
 ) -> ActionDecisionRead:
     return ActionDecisionRead(
         executionId=executionId,
@@ -75,6 +82,9 @@ def _decision(
         expiresAt=expiresAt,
         grantId=None,
         simulationId=None,
+        stepId=stepId,
+        attempt=attempt,
+        organization=organization,
     )
 
 
@@ -123,6 +133,7 @@ async def _findOrCreateIntent(
     versions: dict,
     summary: dict,
     now,
+    identity: Ont05ExecutionIdentity | None = None,
 ) -> Ont05Intent:
     existing = (
         await session.execute(
@@ -143,7 +154,8 @@ async def _findOrCreateIntent(
     if existing is not None:
         return existing
     intentIdStr = newId()
-    executionId = newId()
+    # 执行号取 A02 执行上下文（接线点 W3）；无上下文时新生成一个。
+    executionId = (identity.executionId if identity else None) or newId()
     runId = newId()
     idempotencyKey = computeIdempotencyKey(
         organization=organization,
@@ -155,6 +167,8 @@ async def _findOrCreateIntent(
     intent = Ont05Intent(
         intent_id=intentIdStr,
         execution_id=executionId,
+        step_id=identity.stepId if identity else None,
+        attempt=identity.attempt if identity else 0,
         run_id=runId,
         sandbox_mode=SANDBOX_MODE,
         organization_code=organization,
@@ -197,6 +211,8 @@ async def _ensureRun(
             run_id=intent.run_id,
             intent_id=intent.intent_id,
             execution_id=intent.execution_id,
+            step_id=intent.step_id,
+            attempt=intent.attempt or 0,
             organization_code=organization,
             operator=actorName,
             object_code=intent.object_code,
@@ -221,6 +237,7 @@ class Ont05DryRunService:
     ) -> ActionDecisionRead:
         assertSandboxEnabled()
         actor = await loadActorFresh(session, currentUser)
+        identity = currentOnt05ExecutionIdentity()
         objectCode, itemCode, actionId = normalizeCodes(
             objectCode=payload.object_code,
             itemCode=payload.item_code,
@@ -311,6 +328,7 @@ class Ont05DryRunService:
             versions=versions,
             summary=summary,
             now=now,
+            identity=identity,
         )
         previewIdStr = newId()
         preview = Ont05Preview(
@@ -397,4 +415,7 @@ class Ont05DryRunService:
             ruleConclusion=conclusion,
             status=preview.status,
             expiresAt=preview.expires_at,
+            stepId=intent.step_id,
+            attempt=intent.attempt or 0,
+            organization=actor.organization,
         )

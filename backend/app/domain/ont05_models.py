@@ -275,6 +275,9 @@ class Ont05Intent(Base):
     id: Mapped[int] = mapped_column(BigIntPk, primary_key=True, autoincrement=True)
     intent_id: Mapped[str] = mapped_column(String(36), nullable=False)
     execution_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    # V1.4 接线消费线（W3）：P1-06 执行上下文投影（服务端派生，不接受客户端入参）。
+    step_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    attempt: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     preview_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     run_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     sandbox_mode: Mapped[str] = mapped_column(
@@ -380,6 +383,9 @@ class Ont05Run(Base):
     run_id: Mapped[str] = mapped_column(String(36), nullable=False)
     intent_id: Mapped[str] = mapped_column(String(36), nullable=False)
     execution_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    # V1.4 接线消费线（W3）：P1-06 执行上下文投影（服务端派生，不接受客户端入参）。
+    step_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    attempt: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     organization_code: Mapped[str] = mapped_column(String(64), nullable=False)
     operator: Mapped[str] = mapped_column(String(64), nullable=False)
     object_code: Mapped[str] = mapped_column(String(20), nullable=False)

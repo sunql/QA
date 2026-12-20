@@ -16,7 +16,15 @@ from app.domain.exceptions import PermissionDeniedError, ValidationError
 
 SANDBOX_MODE = "ISOLATED_SANDBOX"
 POLICY_VERSION = "ONT05-POLICY-V1"
+#: **占位**语义版本（**不是**发布版本号）：仅在沙箱内不存在任何已激活语义发布时
+#: 使用，且必须以 ``semanticVersionSource="SANDBOX_PLACEHOLDER"`` 显式标注
+#: （见 ``app/domain/semantic_version.py``：不得自造版本号代替发布版本）。
 SEMANTIC_VERSION = "ONT05-SANDBOX-V1"
+#: 语义版本来源标记。
+SEMANTIC_SOURCE_RELEASE = "SEMANTIC_RELEASE"
+SEMANTIC_SOURCE_PLACEHOLDER = "SANDBOX_PLACEHOLDER"
+#: 占位原因（沙箱内没有已激活的语义发布）。
+SEMANTIC_REASON_NO_RELEASE = "SEMANTIC_RELEASE_UNAVAILABLE"
 SANDBOX_APP_ENV = "test"
 SANDBOX_DB_PATTERN = re.compile(r"^qa_metadata_test($|_)")
 
@@ -448,7 +456,18 @@ def buildVersions(
     functionBindingVersion: int,
     actionVersion: int,
     actionBindingVersion: int,
+    semanticVersion: str = SEMANTIC_VERSION,
+    semanticReleaseId: int | None = None,
+    semanticManifestHash: str | None = None,
+    semanticBaseReleaseId: int | None = None,
+    semanticVersionSource: str = SEMANTIC_SOURCE_PLACEHOLDER,
+    semanticVersionReason: str | None = None,
 ) -> dict[str, Any]:
+    """版本快照（能力 / 绑定 / 工具 / 策略 / **语义发布版本**）。
+
+    语义版本来自 ONT-03 的已激活发布（复用 P1-04 ``resolveSemanticVersionRef``）；
+    沙箱内没有任何发布时保留占位并**显式标注来源与原因**（不伪装成发布版本）。
+    """
     return {
         "ruleVersion": ruleVersion,
         "ruleBindingVersion": ruleBindingVersion,
@@ -458,7 +477,12 @@ def buildVersions(
         "toolVersion": actionVersion,
         "bindingVersion": actionBindingVersion,
         "policyVersion": POLICY_VERSION,
-        "semanticVersion": SEMANTIC_VERSION,
+        "semanticVersion": semanticVersion,
+        "semanticReleaseId": semanticReleaseId,
+        "semanticManifestHash": semanticManifestHash,
+        "semanticBaseReleaseId": semanticBaseReleaseId,
+        "semanticVersionSource": semanticVersionSource,
+        "semanticVersionReason": semanticVersionReason,
     }
 
 
@@ -485,7 +509,8 @@ def buildIntentSummary(
         "versions": versions,
         "ruleConclusion": ruleConclusion,
         "policyVersion": POLICY_VERSION,
-        "semanticVersion": SEMANTIC_VERSION,
+        # 语义版本以版本快照为准（避免摘要与凭据两处口径漂移）。
+        "semanticVersion": str(versions.get("semanticVersion") or SEMANTIC_VERSION),
     }
 
 

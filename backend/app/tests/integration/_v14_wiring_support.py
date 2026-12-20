@@ -163,6 +163,25 @@ def buildOnt04Manifest(*, datasourceName: str) -> dict[str, Any]:
     return manifest
 
 
+#: ONT-05 沙箱对象 code（语义快照里也用它做业务对象 code）。
+ONT05_OBJECT_CODE = "SIM_ITEM"
+ONT05_DATASOURCE_NAME = "ONT05_ERP"
+
+
+def buildOnt05Manifest(*, datasourceName: str = ONT05_DATASOURCE_NAME) -> dict[str, Any]:
+    """含 ``SIM_ITEM`` 业务对象的发布快照（ONT-05 语义版本接线用）。
+
+    与 ONT-04 侧同源：直接改写 P1-04 的已校验样本（字段形态不变），
+    只换「业务对象 code / 数据源名 / 绑定类」。
+    """
+    manifest = buildOnt04Manifest(datasourceName=datasourceName)
+    businessObject = manifest["businessObjects"][0]
+    businessObject["code"] = ONT05_OBJECT_CODE
+    businessObject["name"] = "沙箱动作对象"
+    businessObject["headerClassName"] = HEADER_CLASS
+    return manifest
+
+
 async def publishOnt04Release(
     session: AsyncSession, *, version: str, datasourceName: str
 ) -> SemanticRelease:

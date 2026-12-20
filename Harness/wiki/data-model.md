@@ -1233,3 +1233,38 @@ V0.3 §3.2 的 10 个采购本体对象逐条核对后，补齐动作落 **0158*
 > `backend/app/services/document_relation_extraction_service.py`、
 > `backend/app/services/document_relation_extraction_prompt.py`（`AUTO_RELATION_THRESHOLD`）、
 > `backend/app/services/knowledge/document_search.py`、`backend/app/workers/document_worker.py`。
+
+## 增量：关联有效期窗口（2026-12-21，迁移 0224）
+
+**变更**：[2026-12-21-v14-ont04-relvalidity](../changes/2026-12-21-v14-ont04-relvalidity/summary.md) · **迁移**：`0224_relation_validity_window.py`（down_revision 0223）
+
+`document_entity_relation`（生效关联表）此前**没有**有效期列 ⇒ 「这条关联还算不算生效」只能靠
+`document_catalog.status` / `effective_date` **间接**推导 ⇒ 无法按**关联自身**的有效期裁决
+（ONT-04 登记的真实阻塞 #3）。0224 给关联**自身**补上有效期窗口。
+
+| 列 | 类型 | 约束 / 说明 |
+|---|---|---|
+| `valid_from` | timestamptz **NULL** | 关联生效起点。`NULL` = **立即生效**（无起点） |
+| `valid_to` | timestamptz **NULL** | 关联失效终点。`NULL` = **长期有效**（无终点） |
+
+- **存量行零改写**：两列皆空 ⇒ 语义 = 「无期限约束」= **恒有效**
+  ⇒ 读侧行为与 0224 之前**逐条一致**（不 UPDATE、不回填、不猜起点）。
+- CHECK `ck_doc_rel_valid_range`：`valid_to IS NULL OR valid_from IS NULL OR valid_to > valid_from`
+  （窗口自洽；两列皆空 ⇒ 恒真 ⇒ 存量行不受影响）。
+- **窗口语义**（唯一定义在 `backend/app/services/knowledge/relation_validity.py`）：
+  `valid_from IS NULL` = 立即生效；`valid_to IS NULL` = 长期有效；两者皆空 = 恒有效；
+  `valid_to < now()` = **已过期**；`valid_from > now()` = **尚未生效**；其余 = 有效期内。
+- ⚠️ **边界差一个瞬间**：本包取**右闭**（`valid_to == now` 仍有效），而仓内**文档级**口径
+  （`filterDocumentHits` 的 `effective_date > effectiveAt`）与 P1-05 `design.md §4.1` 草案
+  写的是「左闭右开」⇒ 该边界由常量 `VALIDITY_END_IS_INCLUSIVE` 钉在一处，D02/D03 可一常量改齐。
+- **读侧消费**：ONT-04 的依据状态**优先**用关联窗口（`EXPIRED` / `NOT_YET_EFFECTIVE`），
+  **回落**既有文档级推导（存量行走回落路径）；P1-05 `relation_access` 三个读入口新增**可选**
+  `validityAt`（默认 `None` ⇒ **不启用**有效期过滤 ⇒ 既有调用方行为不变）。
+- **写入口尚未实现** ⇒ 现有写入路径**不会**填这两列 ⇒ 新写入的关联恒为「无期限约束」。
+- 迁移号 **0224 由本包占用**（后续迁移线顺延到 0225+）。
+
+> 事实源：`backend/app/domain/models.py`（`DocumentEntityRelation`）、
+> `backend/alembic/versions/0224_relation_validity_window.py`、
+> `backend/app/services/knowledge/relation_validity.py`、
+> `backend/app/services/knowledge/relation_access.py`、
+> `backend/app/services/object_knowledge_service.py`。

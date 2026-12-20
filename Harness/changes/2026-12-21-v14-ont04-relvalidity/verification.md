@@ -1,0 +1,142 @@
+# ONT-04 关系有效期 · Verification（可复算的实测记录）
+
+## 1. 环境（全部隔离）
+
+| 项 | 值 |
+|---|---|
+| 真实 PG（专用库） | `postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test_v14relvalid`（**禁用 5433**） |
+| Neo4j | `bolt://localhost:7688`（**禁用 7687**） |
+| Milvus | 逻辑库 `qa_v14relvalid`；本包**不需要**真实 Milvus ⇒ 指向**死端口** `http://127.0.0.1:19531`（未连接、未 drop `default`） |
+| 后端测试串行 | `python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no:randomly …` |
+| 生产 | **未部署、未放行流量、未 push / 未开 PR / 未合并**；生产 THBI 与真实语料未验 |
+
+## 2. 迁移实测（rebase 后：迁移号 **`0224`**）
+
+```
+$ DATABASE_URL=…qa_metadata_test_v14relvalid .venv/bin/python -m alembic heads
+0224 (head)                      # 单 head ✔（链：0224 → 0223 → 0222 → 0221）
+
+$ … alembic upgrade head
+INFO  Running upgrade 0222 -> 0223, 0223：V1.4 接线消费线 —— ONT-05 执行上下文投影…
+INFO  Running upgrade 0223 -> 0224, 0224：V1.4 ONT-04 · 关联有效期窗口…
+
+$ … alembic downgrade 0223      # 可逆 ✔
+INFO  Running downgrade 0224 -> 0223, 0224：…
+$ … alembic upgrade head        # 再升级 ✔
+INFO  Running upgrade 0223 -> 0224, 0224：…
+$ … alembic current
+0224 (head)
+```
+
+⚠️ **迁移号变更记录**：本迁移最初写在 `0225`（`down_revision="0222"`）；
+接线消费线 **0223**（PR #271）先行合入 main（head `b0f71b71`）⇒
+`0222` 出现两个下游 ⇒ 两个 head ⇒ 已 rebase 并 `git mv` 改为
+**`0224` / `down_revision="0223"`**（**不伪造不存在的迁移**；**0224 由本包占用**）。
+
+库上形状（`\d document_entity_relation`）：
+
+```
+ valid_from    | timestamp with time zone |  | 可空
+ valid_to      | timestamp with time zone |  | 可空
+Check constraints:
+    "ck_doc_rel_entity_key_nonempty" CHECK (length(entity_key::text) > 0)
+    "ck_doc_rel_valid_range" CHECK (valid_to IS NULL OR valid_from IS NULL OR valid_to > valid_from)
+```
+
+⇒ **两列可空**（存量行零改写）· **CHECK 就位** · **downgrade 可逆**。
+
+`alembic check`（autogenerate 差异）：本包引入的差异 **0 条**
+（`document_entity_relation` 相关差异计数 = 0）。
+ORM 与迁移的列 `comment` 已逐字对齐（首轮 `alembic check` 曾报 2 条
+`modify_comment` ⇒ 已给 ORM 补 `comment` ⇒ 复跑为 0）。
+⚠️ `alembic check` 仍有**既有**差异（`procurement_object_reconciliation_journal` 临时表、
+`entity_mapping` / `feature_definition` 的 FK、`procurement_chase_*` 的 nullable、
+`uq_chase_draft_id`）——**与本包无关**（仓内已有登记：「drift 绿 ≠ `alembic check` 绿」）。
+
+## 3. 测试摘要（受影响既有套件回归 + 本包新增用例）
+
+**总命令**（一条，见下）：
+
+```
+python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no:randomly \
+  app/tests/unit/test_v14_ont04_relation_validity.py \        # ← 本包新增（13 例）
+  app/tests/unit/test_v14_ont04_query_contract.py \
+  app/tests/unit/test_v14_p105_relation_fusion.py \
+  app/tests/unit/test_v14_p105_relation_impact.py \
+  app/tests/unit/test_v14_p105_relation_keys.py \
+  app/tests/unit/test_v14_p105_security.py \
+  app/tests/unit/test_orm_check_constraints.py \
+  app/tests/unit/test_orm_schema_ssot.py \
+  app/tests/integration/test_v14_ont04_knowledge_evidence.py \ # ← 本包加 1 例（10 例）
+  app/tests/integration/test_v14_ont04_instances.py \
+  app/tests/integration/test_check_schema_drift.py \
+  app/tests/integration/test_delete_document_relations.py \
+  app/tests/integration/test_doc_relation_candidate_table.py \
+  app/tests/integration/test_document_relation_extraction.py \
+  app/tests/integration/test_ontology_relation_api.py \
+  app/tests/integration/test_v14_p105_graph_reconcile.py
+```
+
+**结果**：`190 passed, 9 warnings in 150.48s`，**退出码 0**
+（**rebase 到 `b0f71b71` 之后重跑**；rebase 前同集合亦为 `190 passed` / 退出码 0）。
+
+分批实跑（同一套件，逐批退出码均为 0）：
+
+| 批次 | 套件 | 结果 |
+|---|---|---|
+| A | `test_v14_ont04_relation_validity.py`（本包新增） | **13 passed**，退出码 0 |
+| B | `test_v14_p105_relation_{fusion,impact,keys,security}` + `test_v14_ont04_query_contract.py` + A | **78 passed**，退出码 0 |
+| C | `test_v14_ont04_knowledge_evidence.py` | **10 passed**（既有 9 + 本包 1），退出码 0 |
+| D | `test_v14_ont04_instances.py` + `test_orm_check_constraints.py` + `test_orm_schema_ssot.py` | **20 passed**，退出码 0 |
+| E | `test_check_schema_drift.py` | **38 passed**，退出码 0 |
+| F | `test_delete_document_relations.py` / `test_doc_relation_candidate_table.py` / `test_document_relation_extraction.py` / `test_ontology_relation_api.py` / `test_v14_p105_graph_reconcile.py` | **44 passed**，退出码 0 |
+
+**ONT-04 既有验收不回归**：
+- `test_v14_ont04_knowledge_evidence.py` 的既有 9 例（含
+  `test_t05_knowledge_separates_formal_candidates_and_basis_states`
+  —— 逐条断言 `VERIFIED` / `EXPIRED` / `NOT_YET_EFFECTIVE` / `MISSING_BASIS` /
+  `CONFLICT` 与「候选不进正式列表」）**未改动一字**，仍全绿；
+- `test_v14_ont04_instances.py`（9 例）全绿；
+- `test_v14_ont04_query_contract.py`（16 例）全绿。
+
+## 4. 本包新增用例的断言要点
+
+`app/tests/unit/test_v14_ont04_relation_validity.py`（13 例，纯函数，无 IO）：
+
+- 无期限（两列皆空）⇒ `EFFECTIVE` + `isBounded=False`；
+- 已过期 ⇒ `EXPIRED` + 原因含「过期」；
+- 尚未生效 ⇒ `NOT_YET_EFFECTIVE` + 原因含「尚未生效」；
+- 有效期内 ⇒ `EFFECTIVE`；
+- **右闭边界**：`valid_to == now` 仍有效（口径钉死点）；
+- 左闭边界：`valid_from == now` 即生效；
+- naive 时刻按 UTC 处理（不抛 `TypeError`）；
+- 过期 / 尚未生效**不混同**（状态与原因均不同）。
+
+`app/tests/integration/test_v14_ont04_knowledge_evidence.py::test_t05_relation_validity_window_drives_basis_status`
+（真实 PG + 完整 API 链路 + 真实时钟）：
+
+- `DOC-VALID`（两列皆空）⇒ `VERIFIED`（**回落**路径 ⇒ 存量行行为不变）；
+- `DOC-REL-EXPIRED`（**文档 ACTIVE + 有发布版本**，窗口已过）⇒ `EXPIRED`
+  ⇒ **证明是关联窗口在裁决**，不是文档状态；
+- `DOC-REL-FUTURE` ⇒ `NOT_YET_EFFECTIVE`；
+- `DOC-REL-WINDOW`（窗口覆盖判定时刻）⇒ `VERIFIED`；
+- `DOC-CANDIDATE`（PENDING 候选）⇒ 不在 `formal`，出现在 `candidates`；
+- 关系级 `EXPIRED` 与文档级 `EXPIRED`（`DOC-DOC-EXPIRED`）**原因文案不同** ⇒ 不混同。
+
+## 5. 静态检查
+
+| 检查 | 结果 |
+|---|---|
+| `ruff check`（本包 5 个源文件 + 2 个测试文件） | **All checks passed!** |
+| `ruff check app/domain/models.py` | 11 条**既有**告警（基线同数，未新增；未顺手改无关代码） |
+| `git diff --check` | 无输出（无空白错误） |
+
+## 6. 未验 / 未知（如实写 unknown，不写 0）
+
+| 项 | 状态 |
+|---|---|
+| 生产库迁移与回滚 | **未执行**（未部署生产） |
+| 生产 THBI 绑定 / 真实业务语料下的依据状态 | **unknown**（不可得） |
+| `0224` 之后的迁移号（缺口线 2 等） | **unknown** ⇒ 后续线须从 **0225** 起顺延，且需 rebase 到本包之后 |
+| 写入口何时填有效期窗口 | **unknown**（待 D02/D03 定义） |
+| G1 / G2 / G3 签署 | **未签署**（本包不代签） |

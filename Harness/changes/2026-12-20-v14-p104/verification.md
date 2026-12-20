@@ -190,3 +190,15 @@ python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no:randomly \
   `test_v14_p104_runtime.py` + `test_v14_p104_contract_api.py` +
   `test_route_auth_guard.py` + `test_app_wiring.py` + `test_v14_d09_route_dedup.py`
   ⇒ **101 passed**（57.02s，exit 0）。
+
+---
+
+## 合并注记 2（2026-12-20 · 变基到含 #264 ONT-05 的 main 后）
+
+- 与 #264（ONT-05）在 `backend/app/main.py`、`backend/app/tests/_testapp.py`、
+  `backend/app/tests/unit/test_feature_flags_two_state.py` 冲突 ⇒ **双方保留**：
+  `ENABLE_ONTOLOGY_ACTIONS` 与 `ENABLE_SEMANTIC_QUERY` 两个条件挂载块 / 两态表条目共存。
+- 变基后复跑：`test_feature_flags_two_state.py` + `test_v14_p104_contract.py` +
+  `test_v14_p104_runtime.py` + `test_v14_p104_contract_api.py` +
+  `test_route_auth_guard.py` + `test_app_wiring.py` + `test_v14_d09_route_dedup.py`
+  ⇒ **103 passed**（65.99s，exit 0）。

@@ -199,6 +199,10 @@ _ORDER_PROPERTIES = {
     "SUPPLIER_CODE": "SUPPLIER_CODE",
     "ITEM_CODE": "ITEM_CODE",
     "EXP_RCV_DATE": "EXP_RCV_DATE",
+    # #269 的采购口径能力（组织 / 关闭状态）：缺了种子会先因**组织键**失败 ⇒
+    # 本用例要断言的是**单位属性**缺失这一条 ⇒ 先把组织 / 状态补齐。
+    "ORG_CODE": "ORG_CODE",
+    "ORDER_STATUS": "ORDER_STATUS",
 }
 _RECEIPT_PROPERTIES = {
     "PO_NO": "PO_NO",
@@ -206,6 +210,7 @@ _RECEIPT_PROPERTIES = {
     "RCV_QTY_STU": "RCV_QTY_STU",
     "ITEM_DESC": "ITEM_DESC",
     "RCV_DATE": "RCV_DATE",
+    "ORG_CODE": "ORG_CODE",
 }
 _FACILITY_PROPERTIES = {"FCY_0": "FCY_0", "FCYNAM_0": "FCYNAM_0"}
 
@@ -246,12 +251,16 @@ async def test_seed_fails_fast_when_unit_property_missing(
 
 
 async def test_gap_registry_marks_unit_grouping_closed() -> None:
-    """缺口台账留痕：``UNIT_GROUPING`` 标记为已关闭（**保留原始登记原文**）。"""
-    from app.tests.integration._v14_ont06_support import BINDING_GAPS
+    """缺口台账留痕：``UNIT_GROUPING`` 已关闭（**保留原始登记原文**）。
 
-    gaps = {gap["gap"]: gap for gap in BINDING_GAPS}
-    assert "UNIT_GROUPING" in gaps
-    assert gaps["UNIT_GROUPING"]["status"] == "CLOSED"
-    assert gaps["UNIT_GROUPING"]["closedBy"] == "2026-12-20-v14-gapfix2"
+    两条修复线合流后所有缺口都关闭 ⇒ ``BINDING_GAPS`` 为空，
+    ``UNIT_GROUPING`` 移入 ``RESOLVED_GAPS``（附关闭信息）。
+    """
+    from app.tests.integration._v14_ont06_support import BINDING_GAPS, RESOLVED_GAPS
+
+    assert {gap["gap"] for gap in BINDING_GAPS} == set()
+    resolved = {gap["gap"]: gap for gap in RESOLVED_GAPS}
+    assert "UNIT_GROUPING" in resolved
+    assert resolved["UNIT_GROUPING"]["closedBy"] == "2026-12-20-v14-gapfix2"
     # 原始登记描述**保留**（不改写历史，只追加关闭信息）。
-    assert "当前绑定无单位属性" in gaps["UNIT_GROUPING"]["detail"]
+    assert "当前绑定无单位属性" in resolved["UNIT_GROUPING"]["detail"]

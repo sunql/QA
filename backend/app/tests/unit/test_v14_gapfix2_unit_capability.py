@@ -33,11 +33,18 @@ _ORDER_COLUMNS = {
     "PUR_SITE_CODE": "PUR_SITE_CODE",
     "EXP_RCV_DATE": "EXP_RCV_DATE",
     "ITEM_CODE": "ITEM_CODE",
+    # #269 的采购口径能力（组织 / 关闭状态 / 来源系统）：与单位能力**并列**，
+    # 各自的原因码独立 ⇒ 本文件只测单位这一路。
+    "ORG_CODE": "ORG_CODE",
+    "ORDER_STATUS": "ORDER_STATUS",
+    "SOURCE_SYSTEM": "SOURCE_SYSTEM",
 }
 _RECEIPT_COLUMNS = {
     "PO_NO": "PO_NO",
     "PO_LINE_NO": "PO_LINE_NO",
     "RCV_QTY_STU": "RCV_QTY_STU",
+    "ORG_CODE": "ORG_CODE",
+    "SOURCE_SYSTEM": "SOURCE_SYSTEM",
 }
 
 

@@ -154,3 +154,94 @@ python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no:randomly \
   `assertTablesAllowed`；权限 / 查询引擎未替身。
 - **真实阻塞**：P1-09 `approvedCount=0`、G2 未签、P1-08 未开工 ⇒ 术语**确认与发布**
   本包**未**做，也不允许做。
+
+## 8. 与 #269 的合并解冲突复验（2026-12-21 rebase 到 `cde0237b`）
+
+### 8.1 rebase 与冲突处置
+
+- `git rebase --abort`（协调者的试跑停在第一个提交）→ 回到 3 个提交的干净态 → 重新
+  `git rebase origin/main`（`cde0237b`，含 #269 `7ef00c4c` + #270 `081c25c8`）。
+- 冲突 **8 个文件**，全部**按语义**解（清单与逐条解法见 `tasks.md` §6.1）：
+  `object_instance_query.py` / `pending_delivery_query.py` / `_v14_ont06_fixture.py` /
+  `test_pending_delivery_summary_api.py` / `test_seed_procurement_bindings_api.py` /
+  `test_agent_tools_procurement.py` / `test_pending_delivery_contract.py` /
+  `seed_procurement_bindings.py`。
+- **能力判定最终形态 = 并列两套闸门**（不是文本取舍）：
+  `_requireCapabilities`（#269：组织/状态/来源）**与** `_requireUnitCapability`
+  （本包：单位）⇒ 缺单位与缺组织/状态**分别**可识别，原因码互不遮蔽；
+  单位判定仍是**单份**（`procurement_unit_capability.resolveUnitCapability`），
+  待到货面与 ONT-04 受控实例查询都调它。
+- **#269 的语义未被覆盖**：来源→组织→订单行分组、关闭行排除、无日期单列
+  （`missingDateLines/missingDateQty/missingDateRows`）、缓存新鲜度戳、撤权历史重验
+  **原样保留**；本包只是在其上**叠加**单位维度（汇总按单位分组 ⇒ 计数与无日期两列
+  也随之按单位 ⇒ 不跨单位加总）。
+- **缺口台账合流**：#269 的 `BINDING_GAPS`（只剩 `UNIT_GROUPING`）+ `RESOLVED_GAPS`
+  ⇒ 本包把 `UNIT_GROUPING` 移入 `RESOLVED_GAPS`（附 `closedBy`/`closedNote`，
+  **原始登记原文保留**）⇒ 两条线合流后**五条缺口全部关闭**。
+
+### 8.2 迁移号（rebase 后复核）
+
+- `git fetch origin main` ⇒ main 仍是 `cde0237b`：已有 **0222**（#270 的
+  `0222_ai_applications.py`），**0223**（接线消费线 #271）**未合入** ⇒ 本包**保持**
+  `0224` / `down_revision="0223"`（等 #271 先合；**不改成别的号**）。
+- 本地验证：测试库先 `DROP SCHEMA public CASCADE; CREATE SCHEMA public;` 重置，
+  再用**临时占位迁移**（0223 空迁移，**未提交、已删**）跑通链
+  `0221 → 0222(真) → 0223(占位) → 0224(本包)`；`alembic heads` = **0224 (head)**。
+
+### 8.3 复测结果（与 #269 套件共跑）
+
+同一命令（§1 环境变量 + §4 套件清单），**rebase 到 `cde0237b` 之后**重跑：
+
+```bash
+python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no:randomly \
+  app/tests/unit/test_v14_gapfix2_unit_capability.py \
+  app/tests/integration/test_v14_gapfix2_unit_isolation.py \
+  app/tests/integration/test_v14_gapfix2_term_dictionary_review.py \
+  app/tests/unit/test_v14_ont06_fixture_truth.py \
+  app/tests/integration/test_v14_ont06_fixture_scope.py \
+  app/tests/integration/test_v14_ont06_readonly.py \
+  app/tests/integration/test_v14_ont06_cache_revocation.py \
+  app/tests/unit/test_pending_delivery_contract.py \
+  app/tests/unit/test_agent_tools_procurement.py \
+  app/tests/unit/test_procurement_chase_service.py \
+  app/tests/unit/test_v14_ont04_query_contract.py \
+  app/tests/unit/test_term_dictionary.py \
+  app/tests/integration/test_pending_delivery_summary_api.py \
+  app/tests/integration/test_seed_procurement_bindings_api.py \
+  app/tests/integration/test_v14_ont04_instances.py \
+  app/tests/integration/test_v14_ont04_knowledge_evidence.py \
+  app/tests/integration/test_procurement_chase_api.py \
+  app/tests/integration/test_procurement_chase_numbering_api.py \
+  app/tests/integration/test_procurement_chase_supplier_name_api.py \
+  app/tests/integration/test_term_dictionary_api.py \
+  app/tests/integration/test_term_dictionary_write_gate.py \
+  app/tests/integration/test_term_dictionary_inject.py \
+  app/tests/integration/test_term_dictionary_supply_qty.py \
+  app/tests/integration/test_governance_write_route_auth.py \
+  app/tests/unit/test_schema_drift.py \
+  app/tests/integration/test_check_schema_drift.py \
+  app/tests/unit/test_agent_run_visibility.py
+```
+
+结果：**356 passed, 2 warnings in 245.64s (0:04:05)**，**退出码 0**
+（28 个套件 = 本包 3 个新增 + #269 的 ONT-06 四套件 + #269 的
+`test_agent_run_visibility` + 20 个受影响既有套件）。
+> 2 个 warning 均为 `test_check_schema_drift.py` 的**既有** `SyntaxWarning`
+> （基线既有，不在本包范围）。
+
+**#269 套件全绿**（合流后未被本包打破）：
+- `test_v14_ont06_fixture_truth.py`（真值 + 缺口台账）
+- `test_v14_ont06_fixture_scope.py` / `test_v14_ont06_readonly.py` /
+  `test_v14_ont06_cache_revocation.py`
+- `test_agent_run_visibility.py`（C07 撤权历史重验）
+⇒ 本包对 #269 的改动**只叠加单位维度**，不改其口径 / 缓存 / 撤权语义。
+
+### 8.4 静态检查
+
+- `ruff check`（本包相对新 base `cde0237b` 的**全部**改动文件）：
+  只有 3 个文件带**存量** lint，且**逐条与新 base 一致**
+  （`app/domain/schemas.py` 30 条、`app/domain/models.py` 11 条、
+  `app/tests/integration/test_seed_procurement_bindings_api.py` 2 条
+  ⇒ 均与 `git show cde0237b:…` 的基线副本**逐条相同**，**本包未新增任何 lint 告警**）；
+  其余文件（含全部新增文件与全部冲突解）**All checks passed**。
+- `git diff --check`：**无输出**。

@@ -113,7 +113,7 @@ def _receiptJoin(
     抵掉「吨」的订单行数量（跨单位抵减 = 算错）。
     """
     caps = capabilities or _requireCapabilities(order, receipt)
-    # ⚠️ 单位能力**由调用方显式传入**：待到货面的四个 builder 传（缺单位 ⇒
+    # ⚠️ 单位能力**由调用方显式传入**：待到货面的数量型 builder 传（缺单位 ⇒
     # fail-closed）；**催货回查面**（``procurement_chase_lookup``）不传 ⇒ 该面
     # 维持既有行为（它**未登记**单位缺口，见本包归档的观察项）。
     unit = unitCapability
@@ -121,7 +121,7 @@ def _receiptJoin(
     if caps.sourceProperty:
         groupColumns.append(caps.sourceProperty)
     groupColumns.append(caps.orgProperty)
-    if unit.hasReceiptUnit:
+    if unit is not None and unit.hasReceiptUnit:
         groupColumns.append(unit.unitProperty)
     poNoSubquery = (
         f"SELECT PO.{order.column('PO_NO')} FROM {order.qualifiedTable()} PO"
@@ -138,7 +138,7 @@ def _receiptJoin(
             f" AND R.{caps.sourceProperty}"
             f" = O.{order.column(caps.sourceProperty)}"
         )
-    if unit.hasReceiptUnit:
+    if unit is not None and unit.hasReceiptUnit:
         join += (
             f" AND R.{unit.unitProperty} = O.{unit.orderUnitColumn}"
         )

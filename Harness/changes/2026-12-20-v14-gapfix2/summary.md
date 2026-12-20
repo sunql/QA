@@ -54,3 +54,25 @@
 `Harness/changes/2026-12-20-v14-gapfix2/`：
 `baseline.md` / `design.md` / `tasks.md` / `verification.md` / `rollback.md` / `summary.md`
 \+ `candidate-template.json`（候选口径模板，**未提交**）。
+
+## 6. 与 #269 的合并解冲突（2026-12-21 rebase 到 `cde0237b`）
+
+- **rebase 冲突**：8 个文件（`pending_delivery_query.py` / `object_instance_query.py` /
+  `_v14_ont06_fixture.py` / `seed_procurement_bindings.py` + 4 个测试夹具）⇒
+  **逐个按语义解**，不是文本取舍；详细清单见 `tasks.md` §6。
+- **两边语义都保住的形态**：
+  - #269 的**采购口径**（来源→组织→订单行分组、关闭行排除、无日期单列、
+    缓存新鲜度、撤权历史重验）**原样保留**；
+  - 本包的**单位口径**（缺单位 ⇒ 422 `BINDING_MISSING_UNIT`；单位不一致 ⇒
+    按单位分开 + `openQty=null` + `mixedUnits=true` + `byUnit` 分桶；单位一致 ⇒
+    汇总照旧并标出单位）**在 #269 的骨架上重新落地**（SQL builder 已迁到
+    `pending_delivery_sql.py` ⇒ 单位维度落到该文件；装配层落到 `pending_delivery_query.py`）；
+  - **能力判定最终形态 = 并列两套闸门**：`_requireCapabilities`（#269：组织/状态/来源）
+    + `_requireUnitCapability`（本包：单位）⇒ 缺哪一项**分别**可识别，原因码互不遮蔽；
+    单位判定仍是**单份**（`procurement_unit_capability`），两个面都调它。
+- **缺口台账合流**：#269 的 `BINDING_GAPS`（只剩 `UNIT_GROUPING`）+ `RESOLVED_GAPS`
+  ⇒ 本包把 `UNIT_GROUPING` **移入 `RESOLVED_GAPS`**（附关闭信息，原始登记原文保留）
+  ⇒ **五条缺口全部关闭**（ONT-06 真值用例改为断言「缺口表为空 + 五条都在已关闭表」）。
+- **迁移号**：main 已有 **0222**（#270）；**0223**（#271 接线消费线）**未合入** ⇒ 本包保持
+  `0224` / `down_revision="0223"`；本地用**临时占位迁移**（未提交、已删）跑通链。
+- **未 push / 未开 PR / 未合并**；rebase 后新增 1 个提交（合流适配）。

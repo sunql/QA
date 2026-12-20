@@ -71,3 +71,48 @@
 | 到货跟踪概览（`delivery_tracking_sql.py`） | 同样 `SUM(OPEN_QTY)`，无单位维度 ⇒ 与待到货面**同样的潜在跨单位加总** | **未改**（未登记缺口；该面另有口径与 KPI 绑定，改动需业务裁决）→ 建议下一批登记 |
 | 催货回查（`procurement_chase_lookup.py`） | 逐行回查（**不跨行加总**），但不带单位列 ⇒ 催货单上的数量读不出单位 | **未改**（未登记缺口）；已把该面与待到货面的 SQL 差异**如实写进模块 docstring**（不再声称「逐字一致」） |
 | KPI / 看板口径 | `kpi_*` 相关聚合面未做单位维度 | **未改**（未登记缺口） |
+
+## 6. 与 #269（ONT-06 缺口修复线 1）的合并解冲突（2026-12-21 rebase）
+
+- **背景**：#269（`7ef00c4c`）与 #270（`081c25c8`）已合入 main（基线 `cde0237b`），
+  与本包改的是**同名文件** ⇒ 语义交织，不是纯文本冲突。
+- **处置**：先 `git rebase --abort`（协调者的试跑停在第一个提交），再
+  `git rebase origin/main` → 8 个文件冲突 → **逐个按语义解**（下表）→ 复测。
+
+### 6.1 逐文件冲突清单与解法
+
+| 冲突文件 | #269 侧（HEAD） | 本包侧 | 解法 | 两边语义都保住的证据 |
+|---|---|---|---|---|
+| `app/services/pending_delivery_query.py` | SQL builder 拆到 `pending_delivery_sql.py`；装配层新增无日期异常行（`missingDateLines/missingDateQty/missingDateRows`） | 单位维度：汇总按单位分桶、`openQty=null`+`mixedUnits`+`byUnit`、明细带单位、回答文案不给合并总量 | **取 #269 的装配骨架**，把单位维度**重新落到装配层**（`_unitBuckets` / `_qtyByUnit` / `_summaryByUnit`）；单位分桶**同时承载** #269 的无日期两列（数量也按单位 ⇒ 不跨单位加总） | ONT-06 四套件全绿；`summary` 字段 = #269 的 6 个字段 + 单位新增 3 个（**加性**，既有字段语义不变） |
+| `app/services/pending_delivery_sql.py`（#269 **新增**，本包未冲突） | 组织 / 状态 / 来源能力闸门 `_requireCapabilities` | 单位能力闸门 | **并列两套闸门**（见 §6.2），四个数量型 builder 各自传单位能力 | 缺单位 ⇒ `BINDING_MISSING_UNIT`；缺组织 ⇒ `BINDING_MISSING_ORG_KEY`（两侧各自钉住，互不遮蔽） |
+| `app/services/object_instance_query.py` | 委托 `procurement_query_utils.resolveQueryBindingCapabilities`（单一实现） | 单位能力进 `InstanceBindingCapabilities` + 汇总按单位分组 | **取 #269 的委托结构**，在其之上加单位能力（同一 dataclass 多一个字段）+ 汇总 `GROUP BY UNIT` | ONT-04 集成回归全绿；组织/状态缺失仍报原原因码 |
+| `scripts/seed_procurement_bindings.py` | `REQUIRED_CAPABILITY_GROUPS_BY_CLASS`（组织 / 状态 / 来源） | 单位属性 fail-fast | **两套并存**：能力组（#269）+ `_assertUnitPropertyBound`（本包，单位专属文案与原因码） | 种子用例：缺单位 ⇒ 点名单位属性 + `BINDING_MISSING_UNIT`（不与组织键混淆） |
+| `app/tests/integration/_v14_ont06_fixture.py` | 组织 / 状态 / 来源绑定；`BINDING_GAPS` 只剩 `UNIT_GROUPING`；新增 `RESOLVED_GAPS` | 单位绑定 + 缺口关闭留痕 | 取 #269 的夹具与台账结构：把 `UNIT_GROUPING` **移入 `RESOLVED_GAPS`** 并追加关闭信息（保留原始登记原文）；`ORDER_COLUMNS` 补 `UNIT` | ONT-06 真值用例断言「缺口表为空 + 五条都在 `RESOLVED_GAPS`」 |
+| `test_pending_delivery_summary_api.py` / `test_seed_procurement_bindings_api.py` / `test_agent_tools_procurement.py` / `test_pending_delivery_contract.py` | 夹具补组织 / 状态 / 来源键 | 夹具补单位键 | **两侧都要**（合并保留） | 四个套件全绿 |
+
+### 6.2 能力判定的最终形态（**并列**，不是合并进同一函数）
+
+```
+采购只读口径能力 = 两套**并列**闸门，各自原因码独立：
+  ① _requireCapabilities(order, receipt)        ← #269：组织 / 状态 / 来源键
+        BINDING_MISSING_ORG_KEY / _STATUS / _SOURCE_KEY
+  ② _requireUnitCapability(order, receipt)      ← 本包：逐行单位
+        BINDING_MISSING_UNIT / BINDING_UNIT_KEY_MISMATCH
+```
+
+**为什么并列而不是塞进 `resolveQueryBindingCapabilities`**：
+1. #269 的能力闸门是**跨面**的（待到货 + ONT-04 共用），把单位塞进去 ⇒
+   **所有**调用方（含**催货回查面**）都被迫要求单位绑定 ⇒ 超出本包登记范围
+   （催货面是**观察项**，未登记）；
+2. 并列后「缺单位」与「缺组织/状态/来源」能被**分别识别**（原因码互不遮蔽）；
+3. **单位判定仍是单份**（`procurement_unit_capability.resolveUnitCapability`），
+   待到货面与 ONT-04 受控实例查询**都调它** ⇒ 不会两套漂移；
+4. 催货回查面**不传**单位能力 ⇒ 维持既有行为（该面未登记缺口）。
+
+### 6.3 迁移号（rebase 后复核）
+
+- main 现含 **0222**（#270 P1-08 的 `0222_ai_applications.py`）；
+- **0223**（接线消费线 #271）**尚未合入 main**（`git fetch origin main` 复核：`cde0237b`）
+  ⇒ 本包**保持** `0224` / `down_revision="0223"`（等 #271 先合）；
+- 本地验证用**临时占位迁移**（0223 空迁移）跑通链：`0221 → 0222(真) → 0223(占位) → 0224(本包)`，
+  `alembic heads` = **0224 (head)**；占位迁移**已删除、不进提交**。

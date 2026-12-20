@@ -112,17 +112,20 @@ def test_expected_non_overdue_rows_do_not_enter_overdue_aggregates() -> None:
 def test_binding_gaps_are_registered_not_bent_to_expectations() -> None:
     """绑定缺口必须显式登记（不得改预期迁就实现）。
 
-    修复线关闭的缺口保留在 ``RESOLVED_GAPS``；仍未关闭的只剩单位分组。
+    修复线关闭的缺口保留在 ``RESOLVED_GAPS``；**两条修复线合流后全部关闭**
+    （ONT-06 缺口修复线 1 关闭组织 / 关闭行 / 无日期 / 冲销四条，缺口修复线 2
+    关闭单位分组一条）⇒ ``BINDING_GAPS`` 为空。
     """
     gapCodes = {gap["gap"] for gap in BINDING_GAPS}
     resolvedCodes = {gap["gap"] for gap in RESOLVED_GAPS}
 
-    assert gapCodes == {"UNIT_GROUPING"}
+    assert gapCodes == set()
     assert {
         "ORG_KEY",
         "CLOSED_EXCLUSION",
         "NO_DATE_ANOMALY",
         "REVERSAL_REPRESENTATION",
+        "UNIT_GROUPING",
     } <= resolvedCodes
 
 

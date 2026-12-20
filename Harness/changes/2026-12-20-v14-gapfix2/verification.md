@@ -245,3 +245,20 @@ python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no:randomly \
   ⇒ 均与 `git show cde0237b:…` 的基线副本**逐条相同**，**本包未新增任何 lint 告警**）；
   其余文件（含全部新增文件与全部冲突解）**All checks passed**。
 - `git diff --check`：**无输出**。
+
+---
+
+## CI 回归红修复（2026-12-21）
+
+CI 的 `Backend / integration shard 0` 曾红 2 条（**真实回归，非抖动**）：
+
+| 失败用例 | 原因 | 处置 |
+|---|---|---|
+| `test_l0_entry_guards.py::test_procurement_sites_and_lines_admin_pass` | 既有夹具的订单行绑定**缺单位属性** ⇒ 单位闸门 fail-closed ⇒ 422 `BINDING_MISSING_UNIT` | 夹具补 `"UNIT": "UNIT"`（**模拟生产本体补录单位属性**；产品逻辑未放宽） |
+| `test_p0_07_acceptance.py::test_x02_same_filter_different_identity_never_reuses_cache` | 同上（替身绑定缺单位属性 ⇒ `UnitCapabilityUnavailable`） | 同上：替身订单绑定补 `"UNIT": "UNIT"`；**收货侧不绑单位是合法的**（收货量按标准单位计，与订单行同单位） |
+
+**排查**：全仓 grep 出所有构造订单行绑定（`"PO_QTY"`）却缺单位的夹具（11 个文件）⇒ 批量复跑 **189 passed** ⇒ 只有真正走待到货汇总路径的 2 处受影响，其余（催货/交付跟踪/绑定解析/P1-04 等）不走该路径 ⇒ 未触发闸门、**无需改**（避免无谓地改动无关夹具）。
+
+**复测**：`test_l0_entry_guards.py` + `test_p0_07_acceptance.py` ⇒ **37 passed**（85.95s，exit 0）；11 个疑似受影响文件批量 ⇒ **189 passed**；既有 132 例回归仍全绿。
+
+⚠️ **生产影响登记**：本包使待到货 / ONT-04 汇总**要求订单行绑定带单位属性** ⇒ **生产本体须补录 `UNIT`（或候选名）属性**，否则相关只读接口 422（fail-closed，符合「不跨单位加总」口径）。该项已列入发版前事项。

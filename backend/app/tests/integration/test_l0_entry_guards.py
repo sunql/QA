@@ -59,6 +59,11 @@ _ORDER_COLUMNS = {
     "ITEM_CODE": "ITEM_CODE",
     "ORG_CODE": "ORG_CODE",
     "ORDER_STATUS": "ORDER_STATUS",
+    # V1.4 缺口修复线 2（UNIT_GROUPING）：单位属性。
+    # 「不同单位不直接加总」是采购域硬口径 ⇒ 订单行绑定必须能给出逐行单位，
+    # 否则汇总口径不可判定（fail-closed，422 BINDING_MISSING_UNIT）。
+    # 生产本体同样需补录该属性（已登记为发版前事项）。
+    "UNIT": "UNIT",
 }
 _RECEIPT_COLUMNS = {
     "PO_NO": "PO_NO",

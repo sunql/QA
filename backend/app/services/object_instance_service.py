@@ -199,6 +199,7 @@ def _cacheKey(
     policyVersion: int | None,
     bindingSignature: str,
     metricCode: str | None = None,
+    semanticVersion: str | None = None,
 ) -> str:
     payload = {
         "kind": kind,
@@ -216,7 +217,8 @@ def _cacheKey(
         "limit": params.limit,
         "today": today.isoformat(),
         "policyVersion": policyVersion,
-        "semanticVersion": _SEMANTIC_VERSION_UNSET,
+        # 语义版本进入缓存键：C4 消费后语义版本变化 ⇒ 旧缓存不得复用。
+        "semanticVersion": semanticVersion or _SEMANTIC_VERSION_UNSET,
         "knowledgeVersion": _KNOWLEDGE_VERSION_UNSET,
         "binding": bindingSignature,
         "metric": metricCode,

@@ -66,6 +66,11 @@ class ActionDecisionRead(Ont05Model):
     simulation_id: str | None = None
     draft_id: None = None
     business_task_id: None = None
+    # V1.4 接线消费线（W3）：P1-06 执行上下文投影
+    # （executionId / stepId / attempt / organization，全部服务端派生）。
+    step_id: str | None = None
+    attempt: int = 0
+    organization: str | None = None
 
 
 class GrantCreateRequest(Ont05Model):
@@ -171,6 +176,10 @@ class RunDetailRead(Ont05Model):
     run_id: str
     intent_id: str
     execution_id: str
+    # V1.4 接线消费线（W3）：P1-06 执行上下文投影（服务端派生）。
+    step_id: str | None = None
+    attempt: int = 0
+    organization: str | None = None
     status: str
     reason_code: str | None = None
     simulation_id: str | None = None

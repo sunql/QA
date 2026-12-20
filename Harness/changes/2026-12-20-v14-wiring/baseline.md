@@ -37,7 +37,17 @@
 | ONT-05 `versions` 新增键 | — | `semanticReleaseId` / `semanticManifestHash` / `semanticBaseReleaseId` / `semanticVersionSource` / `semanticVersionReason` | 同上 |
 | ONT-05 `executionId` | `newId()`（自造） | A02 执行上下文执行号（无上下文时服务端新生成） | 同上 |
 | ONT-05 响应 | 无 `stepId` / `attempt` / `organization` | 补齐（服务端派生） | 同上 |
-| ONT-05 账本 | `ont05_intent` / `ont05_run` 无步骤号 / 尝试号 | 迁移 `0222` 补 `step_id` / `attempt` 两列 | 同上 |
+| ONT-05 账本 | `ont05_intent` / `ont05_run` 无步骤号 / 尝试号 | 迁移 `0223`（`down_revision="0222"`）补 `step_id` / `attempt` 两列 | 同上 |
+
+## 3.1 基线上的迁移 head 与本包迁移号编排
+
+| 项 | 值 |
+|---|---|
+| 基线（`58b3d15c`）的 alembic head | `0221`（ONT-05 隔离沙箱表） |
+| 本包迁移 | `0223_v14_wiring_execution_context.py`（`revision="0223"`, `down_revision="0222"`） |
+| `0222` 归谁 | **P1-08**（PR #270 的 `0222_ai_applications.py`，`revision="0222"`, `down_revision="0221"`）⇒ 本包**让号**，避免两个 head |
+| 合并后链 | `0223` → `0222` → `0221` ⇒ 单 head |
+| 本基线的后果 | 本地**没有 `0222`** ⇒ `alembic upgrade head` 报 `KeyError: '0222'`（**编排顺序**问题，不是本包缺陷）；**未伪造 `0222`**，改号后以**静态校验**替代（见 `verification.md` §2.6） |
 
 ## 4. P1-08 合入状态核实（W4 前置条件）
 

@@ -31,11 +31,24 @@
 
 ---
 
+## 1.1 迁移号编排（0222 归 P1-08，本包 0223 依赖其先合）
+
+| 项 | 事实 |
+|---|---|
+| 撞号 | P1-08 的 PR #270 新增 `0222_ai_applications.py`（`revision="0222"`, `down_revision="0221"`），与本包原 `0222_v14_wiring_execution_context.py` 同号 ⇒ 合并后两个 head |
+| 裁决 | **P1-08 保持 `0222`**（先合入 main）；**本包改为 `0223`**（`down_revision = "0222"`） |
+| 合并后链 | `0223`（本包）→ `0222`（P1-08）→ `0221`（ONT-05）⇒ 单 head |
+| 本地基线 | 无 `0222` ⇒ `alembic upgrade head` 必然 `KeyError: '0222'`（**编排顺序**问题，非本包缺陷）；**未伪造 `0222`** ⇒ 改用静态校验 |
+| 复跑条件 | **#270 合入 main → rebase 本分支 → 跑全套**；已有实测数据（121 / 61 / 183 / 97 passed）沿用，**未因改号篡改断言** |
+
+迁移文件：`backend/alembic/versions/0223_v14_wiring_execution_context.py`
+（`revision = "0223"`，`down_revision = "0222"`；只加 `step_id` / `attempt` 两列，零数据写入）。
+
 ## 2. 硬约束遵守登记
 
 | 约束 | 落地方式 |
 |---|---|
-| 不新建第二份权威表 / 第二套语义版本体系 | W1/W2 全部复用 P1-04 `semantic_version_ref` → ONT-03 `semantic_release`；本包**无迁移**（`alembic head` 仍为 `0221`） |
+| 不新建第二份权威表 / 第二套语义版本体系 | W1/W2 全部复用 P1-04 `semantic_version_ref` → ONT-03 `semantic_release`；本包**只加列不建表**（迁移 `0223`，见 §1.1） |
 | 不让前端传入的角色/组织/数据源成为授权依据 | W1 的 `orgCodes` 仅作**请求侧收窄**（C4 与服务端可见组织取交集，越权 ⇒ 403 `c4_org_forbidden`）；C4 的身份/组织/来源全部由服务端 `CurrentUser` 推导；W3 的 `organization` 由服务端身份解析 |
 | 既有开关默认关 ⇒ 行为等价旧路径 | W1：`ENABLE_SEMANTIC_QUERY` 默认关 ⇒ 不调用 C4，响应逐字段一致（V1 断言） |
 | 通用动作仍只在隔离沙箱 | W2/W3 未改 `ont05_policy.assertSandboxEnabled`（开关 + `APP_ENV=test` + `qa_metadata_test*` 三条件）与 `READ_ONLY_HANDLER_REFS` |

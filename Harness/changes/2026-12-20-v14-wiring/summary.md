@@ -6,7 +6,10 @@
 - **工作区 / 分支**：`.worktrees/v14-wire` / `fix/v14-batch47-wiring`
 - **基线**：`58b3d15c`（= 最新 `main`）
 - **提交**：`f7bd123e`（W1）· `7795f400`（W2 / W3）· 归档提交（本提交）
-- **迁移版本**：`0222_v14_wiring_execution_context.py`（`down_revision = "0221"`，单 head）
+- **迁移版本**：`0223_v14_wiring_execution_context.py`（`revision = "0223"`，`down_revision = "0222"`）
+  ⚠️ **迁移号编排**：`0222` 归 **P1-08**（PR #270 的 `0222_ai_applications.py`，先合入 main）；
+  本包让号到 `0223` ⇒ 合并后链为 **0223 → 0222 → 0221（单 head）**。
+  **本包依赖 #270 的 0222 先行合入**（详见 §5.4）
 - **性质**：**只接线，不扩权**；三个上游开关全部默认关 ⇒ 未显式打开时行为与接线前一致。
 
 ---
@@ -17,7 +20,7 @@
 |---|---|---|---|
 | **W1** | ONT-04.T04 指标解释 ← **C4（P1-04）** | ✅ **完成** | `backend/app/services/object_metric_c4.py`（新）+ `object_metric_service.py` 接线 + `C4Availability` 加性扩展；V1–V4 集成用例全绿 |
 | **W2** | ONT-05 版本快照 ← **语义发布版本（P1-04 / ONT-03）** | ✅ **完成** | `backend/app/services/ont05_semantic.py`（新）；版本快照改引 `semantic_release`；无发布时**显式标注占位来源与原因** |
-| **W3** | ONT-05 执行标识 ← **执行上下文（P1-06 / A02）** | ✅ **完成** | `backend/app/services/ont05_execution_context.py`（新）+ 迁移 `0222`（补 `step_id` / `attempt` 两列）；`executionId` 不再自造 |
+| **W3** | ONT-05 执行标识 ← **执行上下文（P1-06 / A02）** | ✅ **完成** | `backend/app/services/ont05_execution_context.py`（新）+ 迁移 `0223`（补 `step_id` / `attempt` 两列）；`executionId` 不再自造 |
 | **W4** | P1-10 委托授权 ← **P1-08 应用清单** | ⛔ **跳过（真实阻塞）** | P1-08 **未合入 main**（只在 `feat/v14-p1-08` 分支）⇒ 无权威应用清单可接；**不凭空造一份** |
 
 ### W4 阻塞详情（如实登记）
@@ -45,7 +48,7 @@ $ git ls-tree --name-only 6ded7822 Harness/changes/ | grep p108
 | ONT-04 `semanticVersion` | 恒 `null` | 发布版本号（不可用时仍 `null`） | 恒 `null` |
 | ONT-05 `versions.semanticVersion` | 恒 `ONT05-SANDBOX-V1`（自造占位） | 发布版本号；无发布 ⇒ 占位 **+ `semanticVersionSource=SANDBOX_PLACEHOLDER` + 原因码** | 整组 404（不变） |
 | ONT-05 `executionId` | `newId()` 自造 | A02 执行上下文执行号（无上下文 ⇒ 服务端新生成） | 整组 404（不变） |
-| ONT-05 响应 / 账本 | 无 `stepId` / `attempt` / `organization` | 响应补齐；账本新增 `step_id` / `attempt` 两列（迁移 `0222`） | 整组 404（不变） |
+| ONT-05 响应 / 账本 | 无 `stepId` / `attempt` / `organization` | 响应补齐；账本新增 `step_id` / `attempt` 两列（迁移 `0223`） | 整组 404（不变） |
 
 详细设计见 `design.md`；接线前基线见 `baseline.md`。
 
@@ -87,7 +90,7 @@ $ git ls-tree --name-only 6ded7822 Harness/changes/ | grep p108
 | `backend/app/services/object_metric_c4.py` | **W1** C4 消费适配层（投影，不复制契约） |
 | `backend/app/services/ont05_semantic.py` | **W2** 语义版本解析（复用 ONT-03 发布版本） |
 | `backend/app/services/ont05_execution_context.py` | **W3** A02 执行上下文投影 |
-| `backend/alembic/versions/0222_v14_wiring_execution_context.py` | 迁移 `0222`（既有沙箱表补 `step_id` / `attempt` 两列） |
+| `backend/alembic/versions/0223_v14_wiring_execution_context.py` | 迁移 `0223`（`down_revision="0222"`；既有沙箱表补 `step_id` / `attempt` 两列） |
 | `backend/app/tests/integration/_v14_wiring_support.py` | 共用夹具（**非** `test_` 前缀 ⇒ 不进 CI 分片） |
 | `backend/app/tests/integration/test_v14_wiring_ont04_c4.py` | **新增 integration 文件 1/2** |
 | `backend/app/tests/integration/test_v14_wiring_ont05_context.py` | **新增 integration 文件 2/2** |
@@ -115,12 +118,29 @@ $ git ls-tree --name-only 6ded7822 Harness/changes/ | grep p108
   `core-suite` 节点分布**需重算**：
   - `backend/app/tests/integration/test_v14_wiring_ont04_c4.py`
   - `backend/app/tests/integration/test_v14_wiring_ont05_context.py`
-- 新增 **1 个迁移**（`0222`）⇒ `alembic head` 由 `0221` 变为 `0222`；
+- 新增 **1 个迁移**（`0223`，`down_revision="0222"`）⇒ #270 合入 main 后，
+  `alembic head` 由 `0222` 变为 `0223`；
   迁移相关守卫（`test_orm_schema_ssot` / `test_schema_drift` /
-  `test_orm_check_constraints`）已回归通过。
+  `test_orm_check_constraints`）**已在改号前的等价迁移（0222→0221）上实测通过**，
+  改号后按**静态校验**复核（见 `verification.md` §2.6 / §4）。
 - `app/config.py` / `app/main.py` / `app/tests/_testapp.py` / seed 脚本：**未改**
   ⇒ 路由面与配置面不变。
 - 前端：`tsc -b` 通过；ONT-04 / ONT-05 前端用例通过（25 passed）。
+
+### 5.4 迁移号编排（0222 归 P1-08，本包 0223 依赖其先合）
+
+| 项 | 事实 |
+|---|---|
+| 撞号 | P1-08 的 PR #270 新增 `0222_ai_applications.py`（`revision="0222"`, `down_revision="0221"`），与本包原 `0222_v14_wiring_execution_context.py` **同号** ⇒ 两者合并后**两个 head** |
+| 裁决 | **P1-08 保持 `0222`**（先合入 main）；**本包让号到 `0223`**，`down_revision = "0222"` |
+| 合并后链 | `0223`（本包）→ `0222`（P1-08 #270）→ `0221`（ONT-05）⇒ **单 head** |
+| 本地基线 | **没有 `0222`**（#270 未合入 main）⇒ 此刻 `alembic upgrade head` 必然失败（`KeyError: '0222'`），**属编排顺序问题，不是本包缺陷**；**未伪造 `0222`** |
+| 本地测试库 | 已复位到「`0221` 之后、无 `0223` 两列」的干净状态 ⇒ #270 合入 + rebase 后 `alembic upgrade head` 会依次应用 `0222` → `0223` |
+| 改号后校验 | 改为**静态校验**（AST 字面量 / ORM 一致性 / 表名一致 / ruff），见 `verification.md` §2.6 |
+| 复跑条件 | **#270 合入 main 后 rebase 本分支，再跑全套**（unit 121 / integration 61+9 / 语义发布 183）；本包已有的实测数据沿用，**未因改号篡改任何断言** |
+
+⚠️ 若 #270 最终未按 `0222` 合入（例如改号或重排），本包 `down_revision` 需随之调整
+（只改 `down_revision` 字面量即可，迁移体不变）。
 
 ---
 

@@ -16,8 +16,9 @@
 | `TEST_DATABASE_URL` | `postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test_v14wire` |
 | `TEST_NEO4J_URI` | `bolt://localhost:7688` |
 | `MILVUS_TEST_DB_NAME` / `MILVUS_URI` | `qa_v14wire` / `http://127.0.0.1:19531`（死端口，不需真实 Milvus） |
-| 迁移 head | `alembic heads` → **`0222 (head)`**；`alembic branches` → **空** ⇒ **单 head** |
-| 迁移落地 | `alembic upgrade head` 实跑通过（`0221 -> 0222`） |
+| 迁移 head（**改号前**实测） | `alembic heads` → `0222 (head)`；`alembic branches` → 空 ⇒ 单 head |
+| 迁移落地（**改号前**实测） | `alembic upgrade head` 实跑通过（`0221 -> 0222`） |
+| 迁移 head（**改号后**） | ⚠️ **本基线无 `0222`**（P1-08 PR #270 未合入 main）⇒ `alembic heads` / `upgrade head` 报 `KeyError: '0222'`（**编排顺序**问题，非本包缺陷）⇒ 改号后改用**静态校验**（§2.6） |
 
 ---
 
@@ -41,7 +42,7 @@ pytest app/tests/unit/test_v14_ont04_query_contract.py \
 | `test_v14_ont04_query_contract.py`（ONT-04） | 16 | 全绿（**既有断言未改**） |
 | `test_v14_ont05_policy.py`（ONT-05） | 17 | 全绿 |
 | `test_v14_p104_contract.py` / `test_v14_p104_runtime.py`（P1-04） | — | 全绿 |
-| `test_orm_schema_ssot.py` / `test_schema_drift.py` / `test_orm_check_constraints.py`（迁移漂移守卫） | — | 全绿（新增 `0222` 后 ORM ↔ DB 一致） |
+| `test_orm_schema_ssot.py` / `test_schema_drift.py` / `test_orm_check_constraints.py`（迁移漂移守卫） | — | 全绿（**改号前的等价迁移** `0222`→`0221` 上实测 ORM ↔ DB 一致；改号后以 §2.6 静态校验复核） |
 
 ### 2.2 受影响既有套件回归（integration）+ 本包新增用例
 
@@ -95,6 +96,32 @@ cd frontend && ./node_modules/.bin/vitest run \
 |---|---|
 | `ruff check`（本包改动全部 `.py` 文件，逐个） | **All checks passed** |
 | `git diff --check` | **通过**（无空白/行尾问题） |
+
+### 2.6 改号后的迁移静态校验（`alembic upgrade` 不可用的替代校验）
+
+因本基线缺 `0222`（#270 未合入 main），`alembic upgrade head` **必然失败**
+（实测 `KeyError: '0222'`）⇒ 改用**静态校验**，逐项结果：
+
+| 校验项 | 方法 | 结果 |
+|---|---|---|
+| `revision` / `down_revision` 字面量 | `ast.parse` + `ast.literal_eval` | `revision = "0223"`、`down_revision = "0222"` ✅ |
+| 迁移文件无语法错误、`upgrade` / `downgrade` 齐备 | `ast.parse` + 顶层函数名扫描 | ✅（`upgrade` / `downgrade` 均在） |
+| 与 ORM 模型一致（列名 / 类型 / 可空 / server_default） | 直接读 `Ont05Intent.__table__` / `Ont05Run.__table__` | `step_id VARCHAR(64) nullable=True`；`attempt INTEGER nullable=False server_default='0'` ✅ |
+| 迁移涉及的表名与 ORM 表名一致 | AST 取 `_TABLES` 字面量 ∩ ORM `__tablename__` | `['ont05_intent', 'ont05_run']` == ORM ✅ |
+| ruff | `ruff check alembic/versions/0223_v14_wiring_execution_context.py` | All checks passed ✅ |
+
+⚠️ **本地测试库已复位**：`ont05_intent` / `ont05_run` 的 `step_id` / `attempt`
+两列已删除、`alembic_version` 已回退到 `0221` ⇒ 恢复到「0223 未应用」的干净状态，
+#270 合入 + rebase 后 `alembic upgrade head` 会依次应用 `0222` → `0223`。
+
+⚠️ **改号不等于缺陷**：当前本地跑 `pytest` 会在 conftest 的 `alembic upgrade head`
+阶段报 `KeyError: '0222'`（实测）—— 这是**编排顺序**问题（缺 P1-08 的 0222），
+**不是本包缺陷**；本包已有的实测数据（121 / 61 / 183 / 97 passed）**沿用**，
+**未因改号篡改任何断言**。
+
+**复跑条件**：**#270（`0222_ai_applications.py`）合入 main → rebase 本分支 → 跑全套**
+（unit 121 / integration 61 + 本包 9 / 语义发布 183），确认 `alembic heads` 为单 head
+`0223` 且漂移守卫全绿。
 
 ---
 
@@ -162,4 +189,6 @@ cd frontend && ./node_modules/.bin/vitest run \
 | 生产部署 / 生产联验 | 未做 | 本包只提交，未 push / 未开 PR / 未合并；任务书禁止生产变更 |
 | G1 / G2 / G3 签署 | 未做 | 需签署人；ONT-05 模拟结果**未**计入 G3 |
 | CI 基线重算 | **未做（本包声明需重算）** | 归 B03：新增 2 个 integration 文件 ⇒ 集成分片轮转；`baseline.csv` 的 `core-suite` 节点分布需重算 |
+| **本包 CI 在 #270 合入前跑** | **会失败（预期）** | `alembic upgrade head` 找不到 `0222` ⇒ `KeyError: '0222'`（实测）。**编排顺序**问题，不是本包缺陷；#270 合入 + rebase 后即恢复 |
+| **改号后重跑全套** | **待 #270 合入后执行** | 本包已有的 121 / 61 / 183 / 97 passed 为**改号前等价迁移**上的实测数据，沿用不改 |
 | 三轮 CI 对照 / A5-Chat 对照 | 未做 | 需远程 CI；本包不代跑 |

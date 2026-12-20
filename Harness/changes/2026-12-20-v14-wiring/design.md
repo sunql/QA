@@ -133,7 +133,7 @@ ONT-05 是**隔离沙箱**（`APP_ENV=test` + `qa_metadata_test*`），其测试
 新增 `backend/app/services/ont05_execution_context.py`：
 `currentOnt05ExecutionIdentity()` 只读 ContextVar，**不新建第二套执行号体系**。
 
-### 4.2 落库：为什么需要迁移 `0222`
+### 4.2 落库：为什么需要迁移 `0223`
 
 `step_id` / `attempt` 是**一等事实**（要与编排运行对齐、可查询、可回查），
 塞进无关的 JSON 列会让「结构化事实」退化成「夹带字段」。因此在**既有**
@@ -143,8 +143,14 @@ ONT-05 是**隔离沙箱**（`APP_ENV=test` + `qa_metadata_test*`），其测试
 - `ont05_run.step_id` / `ont05_run.attempt`
 
 `organization_code` 两表**已有** ⇒ 复用，不加列。
-迁移 `0222`（`down_revision = "0221"`，**单 head**；P1-08 的 `0222` 未合入 main，
-本包占用 `0222` 无冲突）。零数据写入，downgrade 只删列。
+迁移 `0223`（`revision = "0223"`，`down_revision = "0222"`）。零数据写入，
+downgrade 只删列。
+
+**迁移号编排**：`0222` 归 **P1-08**（PR #270 的 `0222_ai_applications.py`，先合入
+main）⇒ 本包**让号到 `0223`** ⇒ 合并后链为 `0223 → 0222 → 0221`（**单 head**）。
+本基线上**没有 `0222`** ⇒ 此刻 `alembic upgrade head` 报 `KeyError: '0222'`
+（**编排顺序**问题，非本包缺陷）；**未伪造 `0222`**，改号后以**静态校验**替代
+（`verification.md` §2.6）。
 
 ### 4.3 执行标识**不进**幂等摘要（关键取舍）
 
@@ -187,6 +193,6 @@ ONT-05 是**隔离沙箱**（`APP_ENV=test` + `qa_metadata_test*`），其测试
 | `app/config.py` | **未改**（复用既有 `ENABLE_SEMANTIC_QUERY` / `ENABLE_OBJECT_KNOWLEDGE` / `ENABLE_ONTOLOGY_ACTIONS`） |
 | `app/main.py` | **未改**（路由挂载与开关无关） |
 | `app/tests/_testapp.py` | **未改** |
-| 迁移 | **新增 `0222_v14_wiring_execution_context.py`**（`down_revision="0221"`，单 head） |
+| 迁移 | **新增 `0223_v14_wiring_execution_context.py`**（`revision="0223"`, `down_revision="0222"`；`0222` 归 P1-08 #270 ⇒ 合并后单 head） |
 | seed 脚本 | **未改** |
 | 新增 integration 文件 | **2 个**（+ 1 个共用夹具 `_v14_wiring_support.py`，非 `test_` 前缀 ⇒ 不进 CI 分片）⇒ **需重算 CI 基线** |

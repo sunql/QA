@@ -1,0 +1,189 @@
+{
+  "registeredCapabilities": [
+    {
+      "id": 3,
+      "kind": "ACTION",
+      "name": "SIM_REGISTER",
+      "version": 1,
+      "handlerRef": "action_sim_register",
+      "description": "sandbox action SIM_REGISTER",
+      "paramsSchema": {
+        "types": {
+          "unit": "string",
+          "quantity": "number"
+        },
+        "units": {
+          "unit": [
+            "EA",
+            "PCS"
+          ]
+        },
+        "defaults": {
+          "unit": "EA"
+        },
+        "required": [
+          "quantity"
+        ],
+        "maxLength": {
+          "unit": 8
+        },
+        "allowedFields": [
+          "quantity",
+          "unit"
+        ]
+      },
+      "status": "ENABLED",
+      "disabledReason": null,
+      "available": true,
+      "createdBy": "ont05_seed",
+      "createdTime": "2026-12-20T06:12:13.802698Z",
+      "updatedTime": null
+    },
+    {
+      "id": 2,
+      "kind": "FUNCTION",
+      "name": "AVAILABLE_QTY",
+      "version": 1,
+      "handlerRef": "fn_available_qty",
+      "description": "sandbox function AVAILABLE_QTY",
+      "paramsSchema": {},
+      "status": "ENABLED",
+      "disabledReason": null,
+      "available": true,
+      "createdBy": "ont05_seed",
+      "createdTime": "2026-12-20T06:12:13.802339Z",
+      "updatedTime": null
+    },
+    {
+      "id": 1,
+      "kind": "RULE",
+      "name": "POSITIVE_OPEN",
+      "version": 1,
+      "handlerRef": "rule_positive_open",
+      "description": "sandbox rule POSITIVE_OPEN",
+      "paramsSchema": {},
+      "status": "ENABLED",
+      "disabledReason": null,
+      "available": true,
+      "createdBy": "ont05_seed",
+      "createdTime": "2026-12-20T06:12:13.801142Z",
+      "updatedTime": null
+    }
+  ],
+  "objectBindings": [
+    {
+      "id": 3,
+      "objectCode": "SIM_ITEM",
+      "kind": "ACTION",
+      "capabilityName": "SIM_REGISTER",
+      "capabilityId": 3,
+      "capabilityVersion": 1,
+      "capabilityStatus": "ENABLED",
+      "disabledReason": null,
+      "allowedRoles": [
+        "ONT05_OPERATOR"
+      ],
+      "enabled": true,
+      "effectiveAvailable": true,
+      "revision": 1,
+      "updatedBy": "ont05_seed",
+      "updatedTime": "2026-12-20T06:12:13.804757Z"
+    },
+    {
+      "id": 2,
+      "objectCode": "SIM_ITEM",
+      "kind": "FUNCTION",
+      "capabilityName": "AVAILABLE_QTY",
+      "capabilityId": 2,
+      "capabilityVersion": 1,
+      "capabilityStatus": "ENABLED",
+      "disabledReason": null,
+      "allowedRoles": [
+        "ONT05_OPERATOR"
+      ],
+      "enabled": true,
+      "effectiveAvailable": true,
+      "revision": 1,
+      "updatedBy": "ont05_seed",
+      "updatedTime": "2026-12-20T06:12:13.804356Z"
+    },
+    {
+      "id": 1,
+      "objectCode": "SIM_ITEM",
+      "kind": "RULE",
+      "capabilityName": "POSITIVE_OPEN",
+      "capabilityId": 1,
+      "capabilityVersion": 1,
+      "capabilityStatus": "ENABLED",
+      "disabledReason": null,
+      "allowedRoles": [
+        "ONT05_OPERATOR"
+      ],
+      "enabled": true,
+      "effectiveAvailable": true,
+      "revision": 1,
+      "updatedBy": "ont05_seed",
+      "updatedTime": "2026-12-20T06:12:13.803289Z"
+    }
+  ],
+  "disabledSample": {
+    "disableStatus": 200,
+    "capability": {
+      "id": 3,
+      "kind": "ACTION",
+      "name": "SIM_REGISTER",
+      "version": 1,
+      "handlerRef": "action_sim_register",
+      "description": "sandbox action SIM_REGISTER",
+      "paramsSchema": {
+        "types": {
+          "unit": "string",
+          "quantity": "number"
+        },
+        "units": {
+          "unit": [
+            "EA",
+            "PCS"
+          ]
+        },
+        "defaults": {
+          "unit": "EA"
+        },
+        "required": [
+          "quantity"
+        ],
+        "maxLength": {
+          "unit": 8
+        },
+        "allowedFields": [
+          "quantity",
+          "unit"
+        ]
+      },
+      "status": "DISABLED",
+      "disabledReason": "P1-08 禁用样例",
+      "available": false,
+      "createdBy": "ont05_seed",
+      "createdTime": "2026-12-20T06:12:13.802698Z",
+      "updatedTime": "2026-12-20T06:12:14.506538Z"
+    },
+    "binding": {
+      "id": 3,
+      "objectCode": "SIM_ITEM",
+      "kind": "ACTION",
+      "capabilityName": "SIM_REGISTER",
+      "capabilityId": 3,
+      "capabilityVersion": 1,
+      "capabilityStatus": "DISABLED",
+      "disabledReason": "P1-08 禁用样例",
+      "allowedRoles": [
+        "ONT05_OPERATOR"
+      ],
+      "enabled": true,
+      "effectiveAvailable": false,
+      "revision": 1,
+      "updatedBy": "ont05_seed",
+      "updatedTime": "2026-12-20T06:12:13.804757Z"
+    }
+  }
+}

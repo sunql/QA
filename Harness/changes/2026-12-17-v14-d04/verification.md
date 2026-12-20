@@ -80,3 +80,23 @@ python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no:randomly \
 - A02 / B01 / D07：`call-inventory.csv`、`route-policy.csv`、`usage-diff.csv`、`reject-tests.md`；
 - D10：`summary.md §6`（V30 实际行为、源码定位、回归结果）；
 - V38 决策人：`v38-affinity-decision.md` + `round-vs-calls.csv`。
+
+## CI 修复（2026-12-20，PR #258 七个作业红）
+
+**根因**：D04.02 给 `EmbeddingService.generateEmbedding` / `embedWithUsage` 加了
+`purpose`（及 `sessionId`）关键字参数，而**既有测试替身**（约 40+ 处，分布 39 个文件）
+只接收 `text` ⇒ `TypeError: ... got an unexpected keyword argument 'purpose'`
+⇒ 级联出 `worker failed` / `upload 422` / `kpi 'none'` 等大量 AssertionError。
+
+**修法（只动测试，不动生产）**：
+1. 给 40+ 个替身定义补 `**_kw`（`generateEmbedding` / `fakeGenerateEmbedding` /
+   `fake_embed` / `fakeEmbed` / `_fakeGenerateEmbedding` / `_embedding` 命名变体），
+   共 51 处 / 39 文件；
+2. `test_rag_service.py:53` 的精确断言改为
+   `assert_called_once_with("测试查询", purpose="document_rag_query")`（新调用形状）；
+3. 未改任何生产代码、未改断言所依赖的行为。
+
+**复跑**：6 个单测文件 **79 passed**；4 个集成文件 **71 passed**；
+`test_document_type_dictionary` + `test_knowledge_rag_route` **18 passed**；
+其余 28 个集成文件 **328 passed / 3 failed**（3 failed 均为 `_fakeGenerateEmbedding`
+命名变体，已补）→ 复跑 `test_research_adapters` + 相关 **36 passed**。

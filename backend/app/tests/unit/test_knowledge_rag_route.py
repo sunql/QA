@@ -105,7 +105,7 @@ class _Recorder:
         return self.result
 
 
-async def _embedding(text: str) -> list[float]:
+async def _embedding(text: str, **_kw)-> list[float]:
     return [0.1, 0.2, 0.3]
 
 
@@ -151,7 +151,7 @@ async def test_ragRouteDegradesWhenSwitchIsOff(monkeypatch: pytest.MonkeyPatch) 
     monkeypatch.setattr(rag_route, "registryRagEnabled", lambda: False)
     searcher = _Recorder(RegistrySearchResult(hits=_hits(1), usedRegistryV2=True))
 
-    async def _embedding(text: str) -> list[float]:
+    async def _embedding(text: str, **_kw)-> list[float]:
         raise AssertionError("开关关时不该生成查询向量")
 
     outcome = await runRagRoute(_input(), embeddingGenerator=_embedding, searcher=searcher)
@@ -191,7 +191,7 @@ async def test_ragRouteReturnsEmptyWhenNoHits(monkeypatch: pytest.MonkeyPatch) -
 async def test_ragRouteDegradesWhenReleaseUnavailable() -> None:
     """发布面不可用 ⇒ 显式降级（没有发布可过滤 ⇒ 不许放行）。"""
 
-    async def _embedding(text: str) -> list[float]:
+    async def _embedding(text: str, **_kw)-> list[float]:
         raise AssertionError("发布面不可用时不该生成查询向量")
 
     outcome = await runRagRoute(

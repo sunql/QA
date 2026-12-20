@@ -77,7 +77,7 @@ async def cleanWikiVectors(guardB03MilvusTarget: None) -> AsyncIterator[None]:
 class _FakeEmbeddingService:
     """确定性 embedding 替身（无外部模型依赖，真实 Milvus 检索/删除链路）。"""
 
-    async def generateEmbedding(self, text: str) -> list[float]:
+    async def generateEmbedding(self, text: str, **_kw)-> list[float]:
         return [0.1] * 1024
 
     async def embedWithUsage(

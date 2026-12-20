@@ -188,7 +188,7 @@ def stubV2(monkeypatch: pytest.MonkeyPatch, fakeMinio: _FakeMinio) -> _V2Stub:
         return fakeMinio.objects.get((_BUCKET, objectName)) if objectName else None
 
     class _FixedEmbedding:
-        async def generateEmbedding(self, text: str) -> list[float]:
+        async def generateEmbedding(self, text: str, **_kw)-> list[float]:
             return [0.1] * 2
 
     stub = _V2Stub()
@@ -641,7 +641,7 @@ async def test_publish_reconcile_against_real_milvus(
         return _announcementBlocks()
 
     class _FixedEmbedding:
-        async def generateEmbedding(self, text: str) -> list[float]:
+        async def generateEmbedding(self, text: str, **_kw)-> list[float]:
             return [0.1] * 1024
 
     monkeypatch.setattr(sourceModule, "readSourceBytes", fakeReadSource)

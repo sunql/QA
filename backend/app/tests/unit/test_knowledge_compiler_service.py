@@ -270,7 +270,7 @@ async def test_vector_role_property_uses_existing_sync_entry(
     await dbSession.commit()
     await dbSession.refresh(prop)
 
-    async def fakeGenerateEmbedding(self, text: str) -> list[float]:
+    async def fakeGenerateEmbedding(self, text: str, **_kw)-> list[float]:
         return [0.1] * 1024
 
     monkeypatch.setattr(

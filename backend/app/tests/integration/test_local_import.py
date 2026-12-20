@@ -466,7 +466,7 @@ async def test_import_execute_batches_embedding_sync(
 
     texts: list[str] = []
 
-    async def fakeGenerateEmbedding(text: str) -> list[float]:
+    async def fakeGenerateEmbedding(text: str, **_kw)-> list[float]:
         texts.append(text)
         return [0.1] * 1024
 

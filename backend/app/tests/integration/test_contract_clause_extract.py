@@ -148,7 +148,7 @@ def _stubWorkerPipeline(monkeypatch: pytest.MonkeyPatch, *, indexRunId: int) -> 
         )
 
     class _FixedEmbedding:
-        async def generateEmbedding(self, text: str) -> list[float]:
+        async def generateEmbedding(self, text: str, **_kw)-> list[float]:
             return [0.1, 0.2]
 
     async def fakeRunIndex(*args: Any, **kwargs: Any) -> dict[str, Any]:

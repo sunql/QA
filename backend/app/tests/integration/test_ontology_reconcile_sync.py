@@ -102,7 +102,7 @@ class _FakeEmbedding:
         self.failOn = failOn
         self.texts: list[str] = []
 
-    async def generateEmbedding(self, text: str) -> list[float]:
+    async def generateEmbedding(self, text: str, **_kw)-> list[float]:
         if any(marker in text for marker in self.failOn):
             raise RuntimeError(f"embedding 模拟失败: {text}")
         self.texts.append(text)

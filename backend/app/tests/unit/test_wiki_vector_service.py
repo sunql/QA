@@ -309,5 +309,5 @@ class _FakeEmbWithUsage:
     ) -> tuple[list[list[float]], int, str | None]:
         return [[0.1] * 1024 for _ in texts], 8 * len(texts), "bge-m3-test"
 
-    async def generateEmbedding(self, text: str) -> list[float]:
+    async def generateEmbedding(self, text: str, **_kw)-> list[float]:
         return [0.1] * 1024

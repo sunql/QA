@@ -74,7 +74,7 @@ def fixedEmbedding(monkeypatch: pytest.MonkeyPatch) -> None:
     """embedding 替身：所有文本同向量（检索全命中，过滤行为由数据侧区分）。"""
 
     class _FixedEmbedding:
-        async def generateEmbedding(self, text: str) -> list[float]:
+        async def generateEmbedding(self, text: str, **_kw)-> list[float]:
             return list(_EMB)
 
     monkeypatch.setattr(

@@ -125,7 +125,7 @@ def _stubExternalWorld(monkeypatch: pytest.MonkeyPatch, content: bytes) -> None:
         ]
 
     class _FixedEmbedding:
-        async def generateEmbedding(self, text: str) -> list[float]:
+        async def generateEmbedding(self, text: str, **_kw)-> list[float]:
             return [0.1, 0.2]
 
     monkeypatch.setattr(

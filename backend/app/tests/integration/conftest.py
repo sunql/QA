@@ -151,7 +151,7 @@ def mockEmbeddingService():
     """
     svc = AsyncMock()
 
-    async def fake_embed(text: str) -> list[float]:
+    async def fake_embed(text: str, **_kw)-> list[float]:
         # 用文本长度作种子，让同一文本生成同一向量（保证 search 能命中）
         seed = sum(ord(c) for c in text) % 100
         return [float(seed) / 100.0 + 0.001 * i for i in range(1024)]

@@ -73,7 +73,7 @@ class _FakeAdapter:
 class _StubEmbeddingService:
     """Stub embedding service that returns fixed vectors."""
 
-    async def generateEmbedding(self, text: str) -> list[float]:
+    async def generateEmbedding(self, text: str, **_kw)-> list[float]:
         seed = sum(ord(c) for c in text) % 100
         return [float(seed) / 100.0 + 0.001 * i for i in range(1024)]
 

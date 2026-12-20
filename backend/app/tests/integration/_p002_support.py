@@ -213,7 +213,7 @@ def installV2Store(
         return fakeMinio.objects.get((BUCKET, objectName)) if objectName else None
 
     class _FixedEmbedding:
-        async def generateEmbedding(self, text: str) -> list[float]:
+        async def generateEmbedding(self, text: str, **_kw)-> list[float]:
             return [0.1] * 2
 
     monkeypatch.setattr(sourceModule, "readSourceBytes", fakeReadSource)

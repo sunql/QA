@@ -621,7 +621,7 @@ async def test_pipeline_skips_milvus_write_when_lease_usurped_during_embedding(
         def __init__(self) -> None:
             self._usurped = False
 
-        async def generateEmbedding(self, text: str) -> list[float]:
+        async def generateEmbedding(self, text: str, **_kw)-> list[float]:
             if not self._usurped:
                 self._usurped = True
                 async with sessionFactory() as session:
@@ -686,7 +686,7 @@ def _stubPipelineDeps(
         ]
 
     class _FixedEmbedding:
-        async def generateEmbedding(self, text: str) -> list[float]:
+        async def generateEmbedding(self, text: str, **_kw)-> list[float]:
             return [0.1, 0.2]
 
     monkeypatch.setattr(

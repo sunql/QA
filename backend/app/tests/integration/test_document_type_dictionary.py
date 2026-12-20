@@ -301,7 +301,7 @@ async def test_search_documents_filters_by_document_type(
     """searchDocuments 传 document_type 时按 catalog 类型过滤（大小写不敏感）。"""
     await _seedCatalog(dbSession)
 
-    async def fakeEmbed(text: str) -> list[float]:
+    async def fakeEmbed(text: str, **_kw)-> list[float]:
         return [0.1] * 8
 
     monkeypatch.setattr(

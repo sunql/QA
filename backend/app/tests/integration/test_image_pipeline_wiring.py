@@ -12,7 +12,7 @@ ADMIN = {"X-User-Id": "img-sync-admin", "X-User-Roles": "admin"}
 
 
 class _FakeEmbedding:
-    async def generateEmbedding(self, text: str) -> list[float]:
+    async def generateEmbedding(self, text: str, **_kw)-> list[float]:
         return [0.1, 0.2]
 
 

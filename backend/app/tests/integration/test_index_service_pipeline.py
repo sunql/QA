@@ -184,7 +184,7 @@ def _stubExternalWorld(
         return _announcementBlocks()
 
     class _FixedEmbedding:
-        async def generateEmbedding(self, text: str) -> list[float]:
+        async def generateEmbedding(self, text: str, **_kw)-> list[float]:
             return [0.1] * embeddingDim
 
     def fakeQuery(documentId: str) -> list[dict]:

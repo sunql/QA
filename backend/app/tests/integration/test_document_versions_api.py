@@ -889,7 +889,7 @@ async def test_change_version_worker_publishes_atomically(
         ]
 
     class _FixedEmbedding:
-        async def generateEmbedding(self, text: str) -> list[float]:
+        async def generateEmbedding(self, text: str, **_kw)-> list[float]:
             return [0.1, 0.2]
 
     import app.infrastructure.milvus_client as milvusModule
@@ -1050,7 +1050,7 @@ async def test_retry_after_failed_change_version_completes_residual_pending(
         ]
 
     class _FixedEmbedding:
-        async def generateEmbedding(self, text: str) -> list[float]:
+        async def generateEmbedding(self, text: str, **_kw)-> list[float]:
             return [0.1, 0.2]
 
     import app.infrastructure.milvus_client as milvusModule
@@ -1140,7 +1140,7 @@ async def test_reindex_creates_new_parse_run_with_supersedes_chain(
         ]
 
     class _FixedEmbedding:
-        async def generateEmbedding(self, text: str) -> list[float]:
+        async def generateEmbedding(self, text: str, **_kw)-> list[float]:
             return [0.1, 0.2]
 
     import app.infrastructure.milvus_client as milvusModule

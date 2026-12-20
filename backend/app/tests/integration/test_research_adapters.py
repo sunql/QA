@@ -45,7 +45,7 @@ QUESTION = "收货量"  # KPI 臂的 Jaccard 命中面（2/3 字 ngram 恰等于
 _EMBEDDING = [0.25] * 8
 
 
-async def _fakeGenerateEmbedding(self, text: str) -> list[float]:
+async def _fakeGenerateEmbedding(self, text: str, **_kw)-> list[float]:
     """EmbeddingService.generateEmbedding 替身：固定向量，零网络零 key。"""
     return list(_EMBEDDING)
 
@@ -83,7 +83,7 @@ def _fakeWikiChunkSearch(embedding, *, dimension=None, topK=10) -> list[dict]:
 class _FakeEmbSvc:
     """Wiki embedding 替身：只有 generateEmbedding（无 embedWithUsage ⇒ 计量 token 记 0）。"""
 
-    async def generateEmbedding(self, text: str) -> list[float]:
+    async def generateEmbedding(self, text: str, **_kw)-> list[float]:
         return list(_EMBEDDING)
 
 

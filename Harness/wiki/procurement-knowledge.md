@@ -208,6 +208,30 @@ tags: [业务域, 采购]
 ⚠️ **入口层的「拒绝」当前表现为 `DEGRADED`**：入口恒含**文档路** ⇒ 域闸只作用于**本体路**
 ⇒ `DENIED` 只在纯本体路出现；**对外一律 `NOT_VISIBLE`**（不泄露存在性）。
 
+#### 5.2 检索接进 A02 的 `RetrievalPort` 契约（V1.4 · A02）
+
+**变更**：[2026-12-17-v14-a02](../changes/2026-12-17-v14-a02/summary.md)
+
+⚠️ **此前两侧没接上**：A01 的入口检索（`entry_adapter.retrieveEntryEvidence`）与
+A02 的编排侧契约（`retrieval_execution_port.TwoPhaseRetrievalCoordinator`）在生产代码里
+**没有任何调用方** ⇒ 两阶段取证（计划 / 回答共享同一份检索结果）在生产链路上**不可达**。
+
+⇒ V1.4 A02 在 **`backend/app/services/retrieval_port_binding.py`** 接上线：
+
+| 检索路由入口 | 业务入口 | 调用点 | 阶段 |
+|---|---|---|---|
+| `chat_sync` | Chat 同步 | `chat_document_context.buildDocumentContextResult` | plan（`forSql=True`）/ answer |
+| `chat_stream` | Chat 流式 | 同上（同一函数，按执行上下文判定） | plan / answer |
+| `agent` | Agent 制度 / 合同检索工具 | `agent_tools_procurement`（3 处） | answer |
+| `api` | 采购文档检索 API | `procurement_knowledge_documents` | answer |
+
+⚠️ **计划检索与回答检索是两次**（不是一次）：计划阶段用「子问题 + 召回对象键」，
+回答阶段用「原问题 + 无对象键」⇒ 两者的 `(question, entityKeys, topK)` 不同 ⇒
+协调器的共享缓存**不会**命中 ⇒ 计数如实记 2 次（不假装共享）。
+
+⚠️ **开关默认全关** ⇒ 旧路径参数与调用点**逐字不变**；打开后也只是**多一层包装**
+（检索实现仍是 `retrieveEntryEvidence` ⇒ 权限判定、密级闸、fail-closed 全部不变）。
+
 ### 6. 采购本体对象目录（`procurement_object_catalog.py`）
 
 纯数据 + 纯函数（不吃 DB / session），是「采购本体对象清单」的仓内可执行版本：

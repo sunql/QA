@@ -60,6 +60,7 @@ python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest --collect-only -q "${s
 # → 191 tests collected in 1.32s（退出码 0）
 python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no:randomly "${suites[@]}"
 # → 191 passed in 77.64s（退出码 0）
+# 代码重构后最终提交前重跑：191 tests collected in 1.45s → 191 passed in 78.80s（退出码 0）；git diff --check 退出码 0
 cd .. && git diff --check      # 退出码 0（无输出）
 ```
 

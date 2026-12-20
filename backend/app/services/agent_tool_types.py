@@ -42,7 +42,16 @@ class ToolErrorCode(StrEnum):
     AGENT_UNAVAILABLE = "AGENT_UNAVAILABLE"
 
 
-DEFAULT_TOOL_ERROR_CODES: tuple[str, ...] = tuple(code.value for code in ToolErrorCode)
+# 字面量元组（不用模块级推导式）：`findImportTimeHooks` 会把「调用实参携带
+# 本地可调用（ToolErrorCode）」判为 import 期不可证代码 ⇒ 传递闭包守卫红。
+DEFAULT_TOOL_ERROR_CODES: tuple[str, ...] = (
+    ToolErrorCode.INVALID_ARGUMENTS.value,
+    ToolErrorCode.PERMISSION_DENIED.value,
+    ToolErrorCode.TIMEOUT.value,
+    ToolErrorCode.BUDGET_EXHAUSTED.value,
+    ToolErrorCode.EXECUTION_FAILED.value,
+    ToolErrorCode.AGENT_UNAVAILABLE.value,
+)
 
 
 @dataclass(frozen=True)

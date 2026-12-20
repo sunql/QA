@@ -119,3 +119,17 @@ npm run build                                          # tsc -b && vite build �
 - 修复：`agent_tool_metadata_boundary.CREDENTIAL_OWN_TABLES` 显式加入 `ONT05_INTENT`
   （隔离沙箱幂等账本，不得进入 Agent 可查白名单）；未削弱探测正则。
 - 复跑：`app/tests/integration/test_agent_tool_acl.py` ⇒ **30 passed**（14.06s，exit 0）。
+
+---
+
+## 合并注记（2026-12-20 · 变基到含 #267 P1-10 / #263 ONT-04 的 main 后）
+
+- 与 #263（ONT-04）冲突并**双方保留**：
+  - `backend/app/config.py`：`ENABLE_OBJECT_KNOWLEDGE`（ONT-04）与 `ENABLE_ONTOLOGY_ACTIONS`（ONT-05）两块 Field 共存；
+  - `backend/app/main.py` / `backend/app/tests/_testapp.py`：两个条件挂载块共存（同款依赖）；
+  - `frontend/src/pages/object-workbench/objectWorkbenchSections.tsx`：`objectKnowledge` 与 `ontologyActions` 两个页签 + 两个探测函数共存；
+  - `frontend/src/i18n/{zh-CN,en-US}.ts`：`objectKnowledge` 与 `ontologyActionsPanel` 文案块共存（`objectKnowledge` 短键补逗号）；
+  - `backend/app/tests/unit/test_feature_flags_two_state.py`：ONT-04 与 ONT-05 两条 `_ROUTE_GATES` 共存。
+- 变基后复跑：
+  - 后端：`test_feature_flags_two_state.py` + `test_v14_ont05_policy.py` + `test_v14_ont05_sandbox.py` + `test_v14_ont05_idempotency.py` + `test_agent_tool_acl.py` + `test_route_auth_guard.py` + `test_app_wiring.py` ⇒ **101 passed**（76.98s，exit 0）；
+  - 前端：`ont05Actions` + `ont04Knowledge` + `ont03Governance` + `i18n.test` ⇒ **57 passed**；`npx tsc -b` exit 0。

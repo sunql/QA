@@ -49,6 +49,8 @@ def _orderBinding() -> ResolvedBinding:
             "PUR_SITE_CODE": "PUR_SITE_CODE",
             "EXP_RCV_DATE": "EXP_RCV_DATE",
             "ITEM_CODE": "ITEM_CODE",
+            "ORG_CODE": "ORG_CODE",
+            "ORDER_STATUS": "ORDER_STATUS",
         },
     )
 
@@ -63,6 +65,7 @@ def _receiptBinding() -> ResolvedBinding:
             "PO_NO": "PO_NO",
             "PO_LINE_NO": "PO_LINE_NO",
             "RCV_QTY_STU": "RCV_QTY_STU",
+            "ORG_CODE": "ORG_CODE",
             # 到货跟踪的可选明细列（`receiptAggregate` 参数控制是否 SELECT）
             "ITEM_DESC": "ITEM_DESC",
             "RCV_DATE": "RCV_DATE",
@@ -223,6 +226,80 @@ def test_pending_cache_key_distinguishes_limit() -> None:
     assert pending._pendingCacheKey(**common, limit=20) != pending._pendingCacheKey(
         **common, limit=50
     )
+    # C10：数据新鲜度戳进 key（同日源数据变化 ⇒ 不得复用旧结果）
+    assert pending._pendingCacheKey(
+        **common, limit=20, dataStamp="stamp-a"
+    ) != pending._pendingCacheKey(**common, limit=20, dataStamp="stamp-b")
+
+
+def _editBinding(binding: ResolvedBinding, **updates: str | None) -> ResolvedBinding:
+    columns = dict(binding.columns)
+    for key, value in updates.items():
+        if value is None:
+            columns.pop(key, None)
+        else:
+            columns[key] = value
+    return ResolvedBinding(
+        className=binding.className,
+        datasourceId=binding.datasourceId,
+        schemaName=binding.schemaName,
+        sourceTable=binding.sourceTable,
+        columns=columns,
+    )
+
+
+def test_pending_bindings_missing_org_or_status_fail_closed() -> None:
+    """组织键 / 状态键 / 来源键不对称 ⇒ fail-closed（不猜，不明知故犯）。"""
+    from app.domain.exceptions import ValidationError
+
+    noOrg = pending.PendingDeliveryFilters(
+        orderBinding=_editBinding(_orderBinding(), ORG_CODE=None),
+        receiptBinding=_receiptBinding(),
+    )
+    with pytest.raises(ValidationError, match="BINDING_MISSING_ORG_KEY"):
+        pending.buildPendingDeliverySummarySql(
+            monthsBack=12, today=date(2026, 11, 25), filters=noOrg
+        )
+
+    noStatus = pending.PendingDeliveryFilters(
+        orderBinding=_editBinding(_orderBinding(), ORDER_STATUS=None),
+        receiptBinding=_receiptBinding(),
+    )
+    with pytest.raises(ValidationError, match="BINDING_MISSING_STATUS"):
+        pending.buildPendingDeliveryLinesSql(
+            monthsBack=12, today=date(2026, 11, 25), filters=noStatus,
+            minOverdueDays=None, limit=10,
+        )
+
+    asymmetricSource = pending.PendingDeliveryFilters(
+        orderBinding=_editBinding(_orderBinding(), SOURCE_SYSTEM="SOURCE_SYSTEM"),
+        receiptBinding=_receiptBinding(),
+    )
+    with pytest.raises(ValidationError, match="BINDING_MISSING_SOURCE_KEY"):
+        pending.buildPendingDeliverySummarySql(
+            monthsBack=12, today=date(2026, 11, 25), filters=asymmetricSource
+        )
+
+
+def test_pending_receipt_aggregate_groups_by_source_org_and_floors_open_qty() -> None:
+    """净收货按 来源→组织→订单号→行号 分组；关闭行排除；未交量下限 0。"""
+    order = _editBinding(_orderBinding(), SOURCE_SYSTEM="SOURCE_SYSTEM")
+    receipt = _editBinding(_receiptBinding(), SOURCE_SYSTEM="SOURCE_SYSTEM")
+    filters = pending.PendingDeliveryFilters(
+        orderBinding=order,
+        receiptBinding=receipt,
+    )
+    sql = pending.buildPendingDeliveryLinesSql(
+        monthsBack=12, today=date(2026, 11, 25), filters=filters,
+        minOverdueDays=None, limit=10,
+    )
+    assert "GROUP BY PO_NO, PO_LINE_NO, SOURCE_SYSTEM, ORG_CODE" in sql
+    assert "R.ORG_CODE = O.ORG_CODE" in sql
+    assert "R.SOURCE_SYSTEM = O.SOURCE_SYSTEM" in sql
+    assert "UPPER(O.ORDER_STATUS)" in sql and "CLOSED" in sql
+    assert "THEN 0 ELSE" in sql, "未交量下限 0"
+    # D7 排除：关闭态字面量必须在 WHERE 里被 NOT IN
+    assert "NOT IN ('CLOSED', 'CLOSE', 'CANCELLED', 'CANCELED', '已关闭')" in sql
 
 
 # ---------------------------------------------------------------- 观测体积（Task 12）

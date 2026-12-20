@@ -37,11 +37,14 @@ _ORDER_COLUMNS = {
     "PUR_SITE_CODE": "PUR_SITE_CODE",
     "EXP_RCV_DATE": "EXP_RCV_DATE",
     "ITEM_CODE": "ITEM_CODE",
+    "ORG_CODE": "ORG_CODE",
+    "ORDER_STATUS": "ORDER_STATUS",
 }
 _RECEIPT_COLUMNS = {
     "PO_NO": "PO_NO",
     "PO_LINE_NO": "PO_LINE_NO",
     "RCV_QTY_STU": "RCV_QTY_STU",
+    "ORG_CODE": "ORG_CODE",
 }
 _FACILITY_COLUMNS = {"FCY_0": "FCY_0", "FCYNAM_0": "FCYNAM_0"}
 
@@ -445,9 +448,9 @@ async def test_lines_endpoint_returns_paged_rows(
     assert body["rows"][0]["materialDesc"] == "X13 平头铆螺母"
     assert body["rows"][0]["overdueDays"] == 360
     # 分页与逾期过滤真的进了 SQL；表名来自绑定（THBI 数仓层）
-    assert "OFFSET 20" in captured[-1]
-    assert ">= 30" in captured[-1]
-    assert "THBI.DWD_PURCHASE_ORDER_DTL" in captured[-1]
+    linesSql = next(sql for sql in captured if "OFFSET 20" in sql)
+    assert ">= 30" in linesSql
+    assert "THBI.DWD_PURCHASE_ORDER_DTL" in linesSql
 
 
 @pytest.mark.asyncio

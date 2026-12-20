@@ -42,6 +42,7 @@ from app.tests._pg_support import resolveTestDatabaseUrl
 from app.tests.integration._v14_ont06_fixture import (
     BINDING_GAPS,
     BUSINESS_SCHEMA,
+    RESOLVED_GAPS,
     EXPECTED_OVERDUE,
     FACILITY_COLUMNS,
     FACILITY_TABLE,
@@ -612,6 +613,7 @@ def installLocalAdapter(monkeypatch: Any, world: Ont06World) -> None:
 
 __all__ = [
     "BINDING_GAPS",
+    "RESOLVED_GAPS",
     "EXPECTED_OVERDUE",
     "FACTORY_TIMEZONE",
     "FIXED_TODAY",

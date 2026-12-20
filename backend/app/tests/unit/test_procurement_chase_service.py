@@ -308,11 +308,18 @@ def test_lookup_sql_filters_only_by_identity_not_by_open_qty() -> None:
             "SUPPLIER_CODE": "SUPPLIER_CODE",
             "PO_QTY": "PO_QTY",
             "EXP_RCV_DATE": "EXP_RCV_DATE",
+            "ORG_CODE": "ORG_CODE",
+            "ORDER_STATUS": "ORDER_STATUS",
         },
     )
     receipt = _binding(
         "DWD_GOODS_RECEIPT_DTL",
-        {"PO_NO": "PO_NO", "PO_LINE_NO": "PO_LINE_NO", "RCV_QTY_STU": "RCV_QTY_STU"},
+        {
+            "PO_NO": "PO_NO",
+            "PO_LINE_NO": "PO_LINE_NO",
+            "RCV_QTY_STU": "RCV_QTY_STU",
+            "ORG_CODE": "ORG_CODE",
+        },
     )
 
     sql = buildChaseLookupSql(

@@ -214,7 +214,10 @@ async def test_c01_none_identity_has_no_data_entry(
 async def test_t01_fixture_truth_and_identity_reconciliation(
     client: AsyncClient, world: Ont06World
 ) -> None:
-    """A+甲 与真值完全一致；A / A+B 的差异如实登记（不改预期迁就实现）。"""
+    """A / A+甲 / A+B 与真值完全一致；无日期单列、关闭行排除、组织隔离。
+
+    修复线更新：原缺口复现（A=3 行 80、A+B=4 行 70）已修 → 断言改为真值。
+    """
     truth = world.truth
     assert truth["aggregates"]["A"]["qty"] == EXPECTED_OVERDUE["A"]["qty"] == 60
 
@@ -235,12 +238,13 @@ async def test_t01_fixture_truth_and_identity_reconciliation(
             "rows": rows,
             "total": body["total"],
             "overdue": overdue,
+            "missingDateRows": body.get("missingDateRows", []),
         }
 
         if scope == "A+supplier甲":
-            # 该范围不含 D7（乙）/D4（乙）⇒ 现实现即与真值一致
             assert overdue["lines"] == 1, overdue
             assert overdue["qty"] == 30, overdue
+            assert results[scope]["missingDateRows"] == []
 
     # A：D1 仅返回组织 A 的收货（30 件，不混入 B/PO01-10 的 20 件）⇒ 30
     aBySample = _rowsBySample(results["A"]["rows"], truth)
@@ -250,20 +254,33 @@ async def test_t01_fixture_truth_and_identity_reconciliation(
     assert aBySample["D4"]["overdueDays"] is None, "无日期不逾期"
     assert float(aBySample["D6"]["openQty"]) == 30, "D6 净收货扣减冲销"
     assert "D3" not in aBySample, "D3 已交齐（未交 0）不进明细"
-    # A 的 PO01-10 只能出现一行（组织 B 的 D5 不可见）
+    assert "D7" not in aBySample, "D7 已关闭 ⇒ 排除（不计欠交/逾期）"
+    assert all(row["poNo"] != "PO05" for row in results["A"]["rows"])
+    # 组织键作为过滤/分组：A 的 PO01-10 只能出现一行（组织 B 的 D5 不可见）
     po01RowsA = [
         row for row in results["A"]["rows"]
         if row["poNo"] == "PO01" and str(row["poLine"]) == "10"
     ]
     assert len(po01RowsA) == 1, po01RowsA
+    assert float(po01RowsA[0]["openQty"]) == 30
 
-    # A+B：两组组织的同号行都可见（2 行 PO01-10），但当前绑定无组织分组 ⇒
-    # 收货聚合跨组织碰撞（D1/D5 都被算成 10 件）⇒ 与真值 3 行 140 件不符。
+    # D4 无日期异常单列（lines 端点同样单列，不进逾期汇总）
+    assert len(results["A"]["missingDateRows"]) == 1, results["A"]["missingDateRows"]
+    d4Row = results["A"]["missingDateRows"][0]
+    assert d4Row["poNo"] == "PO03" and str(d4Row["poLine"]) == "10"
+    assert float(d4Row["openQty"]) == 20
+    assert d4Row["expectedDate"] is None
+
+    # A+B：两组组织的同号行都可见（2 行 PO01-10）；收货聚合按 来源→组织→
+    # 订单号→行号 分组 ⇒ D1=30 / D5=80 不再碰撞。
     po01RowsAB = [
         row for row in results["A+B"]["rows"]
         if row["poNo"] == "PO01" and str(row["poLine"]) == "10"
     ]
     assert len(po01RowsAB) == 2, po01RowsAB
+    abOpenByOrg = {row["orgCode"]: float(row["openQty"]) for row in po01RowsAB}
+    assert abOpenByOrg == {"A": 30.0, "B": 80.0}, abOpenByOrg
+    assert all(row["poNo"] != "PO05" for row in results["A+B"]["rows"])
 
     actualAgg = {
         scope: {
@@ -272,26 +289,27 @@ async def test_t01_fixture_truth_and_identity_reconciliation(
         }
         for scope, data in results.items()
     }
-    # 真值（任务书原文）
     expectedAgg = {
         scope: {"lines": expected["lines"], "qty": expected["qty"]}
         for scope, expected in EXPECTED_OVERDUE.items()
     }
-
-    # 缺口登记：
-    # - A：D7 已关闭未过滤 ⇒ 实际 3 行 80 件（真值 2 行 60 件）
-    # - A+B：跨组织同号收货碰撞 + D7 ⇒ 实际 4 行 70 件（真值 3 行 140 件）
-    assert actualAgg["A"] == {"lines": 3, "qty": 80.0}, actualAgg["A"]
-    assert actualAgg["A+B"] == {"lines": 4, "qty": 70.0}, actualAgg["A+B"]
-    assert actualAgg["A"] != expectedAgg["A"]
-    assert actualAgg["A+B"] != expectedAgg["A+B"]
+    assert actualAgg["A"] == {"lines": 2, "qty": 60.0}, actualAgg["A"]
+    assert actualAgg["A+B"] == {"lines": 3, "qty": 140.0}, actualAgg["A+B"]
     assert actualAgg["A+supplier甲"] == expectedAgg["A+supplier甲"]
+    for scope in ("A", "A+supplier甲", "A+B"):
+        assert actualAgg[scope] == expectedAgg[scope], (scope, actualAgg[scope])
 
     summaryA = await client.get(SUMMARY_PATH, headers=_headers("A"))
     assert summaryA.status_code == 200, summaryA.text
     summaryBodyA = summaryA.json()
-    # 无日期异常未单列（excludedRows 只计欠交量 ≥1e6）
-    assert summaryBodyA["summary"]["excludedRows"] == 0
+    summary = summaryBodyA["summary"]
+    assert summary["excludedRows"] == 0
+    assert summary["missingDateLines"] == 1, summary
+    assert float(summary["missingDateQty"]) == 20.0
+    assert summary["overdueLines"] == 2, summary
+    assert float(summary["openQty"]) == 120.0, summary  # D1 30 + D2 40 + D4 20 + D6 30
+    assert len(summaryBodyA["missingDateRows"]) == 1
+    assert summaryBodyA["missingDateRows"][0]["poNo"] == "PO03"
 
     writeEvidenceJson(
         "fixture-truth.json",
@@ -299,10 +317,11 @@ async def test_t01_fixture_truth_and_identity_reconciliation(
             "truth": truth,
             "actualAggregates": actualAgg,
             "expectedAggregates": expectedAgg,
-            "summaryA": summaryBodyA["summary"],
+            "summaryA": summary,
             "A_rows": results["A"]["rows"],
             "A+supplier甲_rows": results["A+supplier甲"]["rows"],
             "A+B_rows": results["A+B"]["rows"],
+            "A_missingDateRows": results["A"]["missingDateRows"],
         },
     )
     writeEvidenceCsv(
@@ -314,8 +333,8 @@ async def test_t01_fixture_truth_and_identity_reconciliation(
         [
             [
                 "A", expectedAgg["A"]["lines"], expectedAgg["A"]["qty"],
-                actualAgg["A"]["lines"], actualAgg["A"]["qty"], "NO",
-                "D7 已关闭未排除（+1 行 +20）；D4 日期异常未单列",
+                actualAgg["A"]["lines"], actualAgg["A"]["qty"], "YES",
+                "修复后：D7 已关闭排除；D4 无日期单列（missingDateLines=1）",
             ],
             [
                 "A+supplier甲", expectedAgg["A+supplier甲"]["lines"],
@@ -325,13 +344,15 @@ async def test_t01_fixture_truth_and_identity_reconciliation(
             ],
             [
                 "A+B", expectedAgg["A+B"]["lines"], expectedAgg["A+B"]["qty"],
-                actualAgg["A+B"]["lines"], actualAgg["A+B"]["qty"], "NO",
-                "收货聚合未按组织分组 ⇒ D1/D5 同号碰撞（各 10 而非 30/80）；"
-                "D7 已关闭未排除（+1 行 +20）",
+                actualAgg["A+B"]["lines"], actualAgg["A+B"]["qty"], "YES",
+                "修复后：按 来源→组织→订单号→行号 分组（D1=30 / D5=80）；D7 排除",
             ],
         ],
     )
     writeEvidenceJson(
         "binding-gaps.json",
-        {"gaps": truth["bindingGaps"]},
+        {
+            "gaps": truth["bindingGaps"],
+            "resolvedGaps": truth["resolvedGaps"],
+        },
     )

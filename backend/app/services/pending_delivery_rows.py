@@ -34,6 +34,7 @@ def camelPendingRow(row: dict[str, Any]) -> dict[str, Any]:
     return {
         "poNo": colValue(row, "PO_NO"),
         "poLine": colValue(row, "PO_LINE_NO"),
+        "orgCode": colValue(row, "ORG_CODE"),
         "materialCode": colValue(row, "ITEM_CODE"),
         "materialDesc": colValue(row, "MATERIAL_DESC"),
         "supplierCode": colValue(row, "SUPPLIER_CODE"),

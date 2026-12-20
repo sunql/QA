@@ -102,6 +102,8 @@ async def _seedOntologyAndBindings(dbSession) -> None:
             "SUPPLIER_CODE": "SUPPLIER_CODE",
             "PO_QTY": "PO_QTY",
             "EXP_RCV_DATE": "EXP_RCV_DATE",
+            "ORG_CODE": "ORG_CODE",
+            "ORDER_STATUS": "ORDER_STATUS",
         },
         sourceTable="DWD_PURCHASE_ORDER_DTL",
     )
@@ -112,6 +114,7 @@ async def _seedOntologyAndBindings(dbSession) -> None:
             "PO_NO": "PO_NO",
             "PO_LINE_NO": "PO_LINE_NO",
             "RCV_QTY_STU": "RCV_QTY_STU",
+            "ORG_CODE": "ORG_CODE",
         },
         sourceTable="DWD_GOODS_RECEIPT_DTL",
     )

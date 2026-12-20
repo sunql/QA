@@ -36,8 +36,8 @@ RECEIPT_TABLE = "DWD_GOODS_RECEIPT_DTL"
 FACILITY_TABLE = "DIM_FACILITY"
 SUPPLIER_TABLE = "DIM_SUPPLIER"
 
-#: 与 ``seed_procurement_bindings`` 同口径的当前必需属性（**不含**组织 /
-#: 关闭标记 / 单位 / 来源系统 ⇒ 这些缺口留给 T01 差异登记）。
+#: 与 ``seed_procurement_bindings`` 同口径的订单/收货绑定属性（含修复后的
+#: 组织键 / 关闭状态 / 来源系统键；单位仍不绑定 —— 结构缺口 UNIT_GROUPING）。
 ORDER_COLUMNS: dict[str, str] = {
     "PO_NO": "PO_NO",
     "PO_LINE_NO": "PO_LINE_NO",
@@ -47,11 +47,17 @@ ORDER_COLUMNS: dict[str, str] = {
     "PUR_SITE_CODE": "PUR_SITE_CODE",
     "EXP_RCV_DATE": "EXP_RCV_DATE",
     "ITEM_CODE": "ITEM_CODE",
+    "ORG_CODE": "ORG_CODE",
+    "SOURCE_SYSTEM": "SOURCE_SYSTEM",
+    "ORDER_STATUS": "ORDER_STATUS",
 }
 RECEIPT_COLUMNS: dict[str, str] = {
     "PO_NO": "PO_NO",
     "PO_LINE_NO": "PO_LINE_NO",
     "RCV_QTY_STU": "RCV_QTY_STU",
+    "ORG_CODE": "ORG_CODE",
+    "SOURCE_SYSTEM": "SOURCE_SYSTEM",
+    "RCV_DATE": "RCV_DATE",
 }
 FACILITY_COLUMNS: dict[str, str] = {"FCY_0": "FCY_0", "FCYNAM_0": "FCYNAM_0"}
 
@@ -152,38 +158,39 @@ EXPECTED_OVERDUE = {
     "A+B": {"lines": 3, "qty": 140, "samples": ("D1", "D5", "D6")},
 }
 
-#: 现有采购 SQL 查询未消费/无法从当前绑定表示的列（差异登记用）。
+#: 剩余未关闭的绑定/口径缺口（已关闭缺口移至 RESOLVED_GAPS 留痕）。
 BINDING_GAPS = (
-    {
-        "gap": "ORG_KEY",
-        "detail": "当前绑定（seed_procurement_bindings）未绑定组织列；"
-                  "receiptAggregate 只按 PO_NO+PO_LINE_NO 汇总 ⇒ 跨组织同号"
-                  "（D1 A/PO01-10 与 D5 B/PO01-10）会同键碰撞。",
-        "affected": "D1/D5（A+B 范围）、C04/C10",
-    },
-    {
-        "gap": "CLOSED_EXCLUSION",
-        "detail": "当前绑定/查询未绑定或过滤关闭标记 ⇒ D7（已关闭）被计入"
-                  "欠交与逾期。",
-        "affected": "D7（A 范围 +20 件 / +1 行）",
-    },
-    {
-        "gap": "NO_DATE_ANOMALY",
-        "detail": "EXP_RCV_DATE 为空时 OVERDUE_DAYS 为 NULL（不计逾期），"
-                  "但 summary 无「日期异常单列」计数（excludedRows 只计"
-                  "欠交量 ≥1e6）。",
-        "affected": "D4",
-    },
     {
         "gap": "UNIT_GROUPING",
         "detail": "当前绑定无单位属性、SQL 直接对数量求和；本夹具 D1～D7 均为"
                   "「件」故不触发混单位加总，但结构上无法按单位隔离。",
         "affected": "全部样本（潜在）",
     },
+)
+
+#: 已由 ONT-06 缺口修复线关闭的缺口（保留编号以便追溯到原登记）。
+RESOLVED_GAPS = (
+    {
+        "gap": "ORG_KEY",
+        "detail": "已绑定 ORG_CODE 并在收货聚合/JOIN 中按 来源→组织→订单号→"
+                  "行号分组；跨组织同号不再碰撞。",
+        "affected": "D1/D5（A+B 范围）、C04/C10",
+    },
+    {
+        "gap": "CLOSED_EXCLUSION",
+        "detail": "已绑定 ORDER_STATUS 并排除 CLOSED/CANCELLED/VOID 等关闭态。",
+        "affected": "D7（A 范围）",
+    },
+    {
+        "gap": "NO_DATE_ANOMALY",
+        "detail": "无承诺到货日期行在 summary.missingDateLines/missingDateQty "
+                  "与 missingDateRows 单列（不计逾期）。",
+        "affected": "D4",
+    },
     {
         "gap": "REVERSAL_REPRESENTATION",
-        "detail": "冲销以负数量行进入净收货 SUM 可被表示（D6 60 + (-10) = 50 ⇒ "
-                  "未交 30 与真值一致）；无需额外列，但依赖源侧冲销为负号约定。",
+        "detail": "冲销以负数量行进入净收货 SUM 自然扣减（D6 60 + (-10) = 50 ⇒ "
+                  "未交 30），未交量下限 0。",
         "affected": "D6（可表示）",
     },
 )
@@ -337,6 +344,7 @@ def reconcileFixture(
         ],
         "settled": [line["sample"] for line in lines if line["state"] == "SETTLED"],
         "bindingGaps": list(BINDING_GAPS),
+        "resolvedGaps": list(RESOLVED_GAPS),
     }
 
 

@@ -31,10 +31,7 @@ from app.domain.procurement_copilot_models import (
     ProcurementCopilotConversation,
     ProcurementCopilotTurn,
 )
-from app.services.pending_delivery_query import (
-    _PENDING_RESULT_CACHE,
-    clearPendingResultCache,
-)
+from app.services.pending_delivery_query import _PENDING_RESULT_CACHE
 from app.services.policy_version_service import readVersion
 from app.tests.integration._agent_runs_api_helpers import client as client
 from app.tests.integration._v14_ont06_support import (
@@ -175,9 +172,10 @@ async def test_t04_filter_switch_identity_cache_and_policy_revoke(
 # ---------------------------------------------------------------------------
 
 
-async def test_t04_same_day_receipt_change_is_not_seen_by_cache_gap(
+async def test_t04_same_day_receipt_change_is_seen_without_clearing_cache(
     client: AsyncClient, world: Ont06World, dbSession: AsyncSession
 ) -> None:
+    """C10 修复后：同日补收 30 ⇒ 同参查询即见变化（缓存键绑定数据新鲜度戳）。"""
     params = {"supplierKeys": "甲"}
 
     first = await client.get(SUMMARY_PATH, headers=_headers("A"), params=params)
@@ -197,21 +195,13 @@ async def test_t04_same_day_receipt_change_is_not_seen_by_cache_gap(
     )
     await dbSession.commit()
 
-    # 未清缓存 ⇒ 同参同日命中旧值（缺口：缓存不含数据新鲜度戳）
-    cached = await client.get(SUMMARY_PATH, headers=_headers("A"), params=params)
-    assert cached.status_code == 200, cached.text
-    cachedPo01 = _po01Rows(cached.json())
-    assert len(cachedPo01) == 1
-    assert float(cachedPo01[0]["openQty"]) == 30, "缺口复现：应已变为 0 却仍为 30"
-
-    # 清缓存后重新查询 ⇒ 源数据变化可见（D1 交齐 100 ⇒ 不再欠交）
-    clearPendingResultCache()
+    # **不清缓存**：新鲜度戳变化 ⇒ 同参同日不再命中旧值；D1 交齐 100 ⇒ 不再欠交
     fresh = await client.get(SUMMARY_PATH, headers=_headers("A"), params=params)
     assert fresh.status_code == 200, fresh.text
     freshPo01 = _po01Rows(fresh.json())
     assert freshPo01 == [], freshPo01
 
-    # 复原夹具：删除补收行；清缓存后回到补收前（D1 未交 30）
+    # 复原夹具：删除补收行；不清缓存也回到补收前（D1 未交 30）
     await dbSession.execute(
         text(
             "DELETE FROM thbi.dwd_goods_receipt_dtl "
@@ -220,7 +210,6 @@ async def test_t04_same_day_receipt_change_is_not_seen_by_cache_gap(
         )
     )
     await dbSession.commit()
-    clearPendingResultCache()
     restored = await client.get(SUMMARY_PATH, headers=_headers("A"), params=params)
     assert restored.status_code == 200, restored.text
     restoredPo01 = _po01Rows(restored.json())
@@ -231,11 +220,11 @@ async def test_t04_same_day_receipt_change_is_not_seen_by_cache_gap(
         "cache-staleness.json",
         {
             "gap": "PENDING_CACHE_NO_DATA_STAMP",
-            "note": "同日补收 30 后同参查询命中旧缓存（30），清缓存后 D1 交齐（0）；"
-                    "复原夹具并清缓存后回到 30。",
+            "status": "FIXED",
+            "note": "缓存键绑定源数据新鲜度戳；同日补收 30 后同参查询（不清缓存）"
+                    "即见 D1 交齐（0）；复原夹具后回到 30。",
             "beforeTopUpPo01OpenQty": float(firstPo01[0]["openQty"]),
-            "afterTopUpCachedPo01OpenQty": float(cachedPo01[0]["openQty"]),
-            "afterTopUpFreshPo01Rows": freshPo01,
+            "afterTopUpPo01RowsWithoutClearCache": freshPo01,
             "afterRestorePo01OpenQty": float(restoredPo01[0]["openQty"]),
         },
     )
@@ -315,7 +304,9 @@ async def test_t05_revoke_b_recomputes_new_query_but_history_leaks_gap(
     newBody = newQuery.json()
     po01 = _po01Rows(newBody)
     assert len(po01) == 1 and float(po01[0]["openQty"]) == 30
-    assert newBody["total"] == 5, "撤销 B 后仅 A 组织 5 条未交行（D5 不可见）"
+    assert newBody["total"] == 4, (
+        "撤销 B 后仅 A 组织 4 条未交行（D1/D2/D4/D6；D3 交齐、D5 不可见、D7 已关闭排除）"
+    )
     assert all(float(row["openQty"]) != 80 for row in newBody["rows"])
     assert "140" not in newQuery.text
 

@@ -119,7 +119,6 @@ _FAILURE_BY_CODE: dict[str, tuple[ErrorCategory, int, bool]] = {
 }
 
 _MSG_APP_UNAVAILABLE = "应用不存在或无权访问"
-_MSG_IDENTITY_UNTRUSTED = "身份无效或未启用"
 _MSG_CLIENT_NOT_AUTHORIZED = "客户端未获授权或委托未生效"
 _MSG_DELEGATION_EXPIRED = "委托已过期"
 _MSG_RESOURCE_UNAVAILABLE = "应用版本当前不可用"
@@ -191,10 +190,10 @@ class AiApplicationDelegationResolver:
 
     失败一律抛 :class:`OpenApiException`（403 / 503），**绝不**回落成服务账号、
     管理员或全域默认配置。
-    """
 
-    def __init__(self, *, outbox: OutboxService | None = None) -> None:
-        self._outbox = outbox or OutboxService()
+    决策审计由调用方（开放 API 路由层）写 :func:`auditDelegationDecision`
+    —— 解析器本身**只读**，不写库。
+    """
 
     async def resolve(
         self,

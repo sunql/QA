@@ -6,7 +6,8 @@
 - PostgreSQL / MySQL：information_schema（CURRENT_SCHEMA / DATABASE）
 
 所有查询均为只读 SELECT，经 BusinessDbAdapter.execute_read_only 的 SQL Guard 校验。
-发现结果写入 schema_cache 表，按 (datasource_id, schema_name) 唯一 + MD5 版本，
+发现结果写入 schema_cache 表，按 (datasource_id, schema_name) 唯一 + **SHA256** 版本
+（`_schemaVersion`：规范化 JSON 的 sha256，64 位十六进制），
 版本未变化时复用缓存行，避免无效写入。schema_name 为 Oracle owner 命名空间
 （如 ZJTH/THBI）；PG/MySQL 恒为 ''（连接默认）。连接用户在某个 owner 下看得到
 多少表，就取决于该 owner 对其可见对象（ALL_TABLES 等数据字典语义）。

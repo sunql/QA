@@ -44,12 +44,12 @@ deny-by-default 分层 ACL」的可注册调度单元**；运行时要么单工�
 
 ### 路径 A —— 单工具直跑（`AgentRuntimeService.run`）
 
-`backend/app/services/agent_runtime_service.py:98`，六步链路：
+`backend/app/services/agent_runtime_service.py:205`（`run`）→ `:259`（`_runInContext`），六步链路：
 
 ```
 ① getAgent                    → 不存在 404
-② status ≠ ACTIVE             → 409
-③ bindingCache.getToolName    → 无绑定 → 409（agent_not_runnable_no_tool）
+② bindingCache.getToolName    → 无绑定 → 409（agent_not_runnable_no_tool）
+③ status ≠ ACTIVE             → 409（agent_not_runnable）
 ④ _resolveTool                → DB-backed registry，miss 时 reload_one；
                                 不存在/禁用 → 409 tool_unbound_or_disabled
 ⑤ _enforcePolicies            → deny-by-default，违例 403
@@ -57,7 +57,13 @@ deny-by-default 分层 ACL」的可注册调度单元**；运行时要么单工�
    → tool.handler → AgentRunRead（token/cost 全透传）
 ```
 
-**策略拦截 `_enforcePolicies`（:182）是核心安全边界：**
+> ⚠️ **V29 校正（2026-12-20 D10）**：旧版把 ②/③ 写成「先 status 后绑定缓存」，
+> **与代码相反**。代码（`agent_runtime_service.py:277-292`）先查绑定缓存
+> （无绑定 ⇒ 先报「未绑定工具」），再判 `status`（⇒ 报「不是 ACTIVE」）。
+> 顺序证据：`backend/app/tests/unit/test_v14_d10_agent_runtime_guard_order.py`
+> ——同一个「不可运行」场景里先命中哪一个 409 即顺序（两种状态各钉一例）。
+
+**策略拦截 `_enforcePolicies`（`agent_runtime_service.py:369`）是核心安全边界：**
 
 - **deny-by-default**：工具声明的每个 `data_layer` 都须有 READ/MASKED_READ
   授予，缺任一层 → 403
@@ -96,7 +102,7 @@ cost_cap / error`。关键细节：
 | 入口 | `POST /api/v1/agent-runs` → **202** + `QUEUED`（**不**从 `POST /agents/{code}/run` 进入，也**不**从 chat 触发） |
 | 执行体 | **独立 Worker 进程**（`python -m app.workers.agent_orchestration_worker`），FastAPI 的 `BackgroundTasks` 一律不用 |
 | 配置面 | 新表 `agent_orchestration_profile` / `agent_orchestration_binding`（一个 Agent 一份编排 profile + 工具绑定），**不改** `agent_definition` / `agent_tool_config` |
-| 工具集合 | **只读白名单 7 个 handler**（`supplier_360` / `supplier_risk` / `graph_traverse` / `wiki_search` / `wiki_read` / `rule_evaluate` / `coverage_status`），`READ_ONLY_HANDLER_REFS` 硬编码 |
+| 工具集合 | **只读白名单 17 个 handler**（`READ_ONLY_HANDLER_REFS`，`app/services/agent_orchestration_validation.py` 硬编码）：BUILTIN handler 全集（`supplier_360` / `supplier_risk` / `graph_traverse` / 采购检索族 / `wiki_search` / `wiki_read` / `rule_evaluate` / `coverage_status` 等）。⚠️ 个数以**代码常量**为准，`backend/app/tests/unit/test_v14_d10_wiki_doc_alignment.py` 对照常量钉住（V33 校正：旧文档写「7 个」） |
 | 循环形态 | **Planner → 工具调用 → Observation** 的多步循环（`agent_orchestration_planner.py` + `agent_orchestration_tool_executor.py`），预算上限 `max_iterations` / `max_tool_calls` / `max_cost_usd` |
 | 状态 | `QUEUED` → `RUNNING` → `SUCCEEDED` / `FAILED` / `PAUSED` / `CANCELLED`；`PAUSED` 可 `resume`，租约（`lease_owner` / `lease_until`）防重复执行 |
 | 开关 | `ENABLE_AGENT_ORCHESTRATION` **默认 `false`** ⇒ **不注册新路由 且 不起 Worker**；Worker 只在 compose `--profile agent-orchestration` 时启动，**不发布宿主端口**、**不在 `depends_on`** 里 |

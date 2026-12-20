@@ -128,7 +128,7 @@ string（L1/L2/L3），代码用 `hasattr(entity.security_level, "value")` 兼�
 旧版本保持现行，直到 Worker 原子切换。0176 的部分唯一索引是 **PENDING-only**
 （`WHERE status='PENDING'`），不是 PENDING∪PUBLISHED——换版期间两者共存是原子切换的前提。
 
-### 预览分派：PDF/图片走 302，且 302 **会丢 query**
+### 预览分派：PDF/图片走 302，**302 保留 versionId**
 
 `previewDocument`（`documents.py:270-368`）：
 
@@ -139,18 +139,24 @@ string（L1/L2/L3），代码用 `hasattr(entity.security_level, "value")` 兼�
   （`documents.py:332-349`）；`html=1` 强制跳过 PDF 分支直接出 HTML（页内高亮需要 HTML 内的
   `blk-*` 锚点，PDF 没有）。
 
-🔺 **已知坑（必须在代码中核实后再改）**：引用卡片对 PDF/图片**必须直调 `/source?versionId=`**，
-不能给 `/preview` 加 `versionId`。前端注释与硬验收测试都钉住这条
-（`DocumentQaCitationList.tsx:128-133`；`frontend/src/tests/DocumentQaCitation.test.tsx:107`
-「必须直调 /source（不能给 /preview 加 versionId —— 302 丢参静默返回当前版）」）。
+🔺 **引用卡片对 PDF/图片直调 `/source?versionId=`**（前端 `DocumentQaCitationList.tsx` 的分流规则
+`isHighlightableDocument`：**可高亮格式**走前端 `/preview` 页；**PDF/图片**走
+`fetchDocumentSource` 打 `/source`）。前端这个做法本身**正确且更稳**（避免多一跳、
+避免 query 语义再漂移），前端硬验收测试也钉住「必须直调 /source」
+（`frontend/src/tests/DocumentQaCitation.test.tsx:107`）。
 
-⚠️ **但当前代码已经不再丢参**：`documents.py:327-330` 明确在 302 的 Location 里拼上
-`?versionId={versionId}`，并有集成测试
-`test_preview_pdf_redirect_preserves_version_id`（`backend/app/tests/integration/test_document_source_api.py:358-386`）
-断言 `?versionId=` 在 `location` 里。⇒ **前端的「302 丢参」注释与测试断言已落后于后端实现**；
-前端「直调 `/source`」的做法本身仍然是正确且更稳的（避免多一跳、避免 query 语义再漂移），
-但**它引用的理由已经过时**。改 302 行为前必须先确认前端分流规则（`isHighlightableDocument`）
-与后端 302 是否同步改，否则会重新引入「静默返回当前版」的静默错版。
+⚠️ **V34 校正（2026-12-20 D10）**：**后端 302 早已不丢 query**——
+`documents.py:325-330` 明确在 302 的 Location 里拼上 `?versionId={versionId}`，
+并有集成测试 `test_preview_pdf_redirect_preserves_version_id`
+（`backend/app/tests/integration/test_document_source_api.py:358-386`）断言 `?versionId=` 在 `location` 里
+（交接件：`Harness/changes/2026-12-17-v14-c01/v34-d10-sync.md`）。
+⇒ 旧文档里「PDF/图片 302 不透传 query ⇒ 给 `/preview` 加 versionId 会静默返回当前版」的告警**已过时**；
+但**改 302 行为前**仍必须先确认前端分流规则与后端 302 是否同步改，
+否则会重新引入「静默返回当前版」的静默错版。
+
+> 残留（**不属于本包处置范围**，已登记进 D10 差异清单 ⇒ 交 C 线引用面作者）：
+> `frontend/src/tests/DocumentQaCitation.test.tsx:107` 的**注释**仍按「302 不透传 query」的说法解释
+> （断言本身仍然有效：必须直调 `/source`）。
 
 ### 解析产物清单：「哈希即承诺读原始字节」
 

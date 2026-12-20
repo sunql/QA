@@ -724,12 +724,19 @@ versionId 拒绝（版本解析 WHERE 带 `id` + `catalog_id` 归属硬约束，
   与内容哈希脱钩守卫」「发布链 CAS」「`published_version_id` 指针」三处既有语义
   ⇒ 不在本批（尾项补齐）红线内。
 
-### ⚠️ 限制二：`/preview` 的 302 会丢弃 query 参数
+### ✅ 限制二（已解除）：`/preview` 的 302 **保留** query 参数
 
-`documents.py:312-317` 的 `RedirectResponse`（PDF / 图片原件直出）**不透传** query：
-`url=f"/api/v1/documents/{documentKey}/source"`（没有 `?versionId=`）⇒ 给
-`/preview?versionId=` 加参会**静默返回当前版**（不报错、版本错）⇒ **前端必须直接调
-`/source?versionId=`**。
+⚠️ **V34 校正（2026-12-20 D10）**：本节旧文写「PDF/图片原件直出时 query 不透传 ⇒ 给
+`/preview?versionId=` 加参会静默返回当前版」——**该限制已解除**：
+`documents.py:325-330` 的 `RedirectResponse`（PDF / 图片原件直出）在构造 target 时
+显式拼上 `?versionId={versionId}`，且有集成测试钉住
+（`test_preview_pdf_redirect_preserves_version_id`，
+`backend/app/tests/integration/test_document_source_api.py:358-386`；
+交接件 `Harness/changes/2026-12-17-v14-c01/v34-d10-sync.md`）。
+
+前端「PDF/图片直调 `/source?versionId=`」的做法**仍然有效且更稳**（少一跳、避免
+query 语义再漂移），但**它引用的理由已过时**——改 302 行为前必须同步确认前端分流规则
+（`isHighlightableDocument`），否则会重新引入「静默返回当前版」。
 
 **尾项批次挂账（本批收口后）**：
 
@@ -805,7 +812,8 @@ Neo4j/DB 异常 ⇒ warning 跳过，路由不失败；总条目不超 topK。
 `/contract-clauses` 复核页：列表（条款号/标题/类型/页码/置信/状态）+ 状态过滤 + 分页模板
 （`useTablePagination({serverTotal})`）+ 确认/拒绝（仅 admin）；原文按钮用
 `fetchDocumentSource(evidenceRefs[0].documentId, "inline", versionId)` 直调 `/source?versionId=`
-（**不用 `/preview`**——302 丢 query）。菜单挂 `section.foundation`，i18n 双语。
+（**不用 `/preview`**——PDF/图片的原件直出走后端 302 分支；前端直调 `/source?versionId=` 更稳）。
+菜单挂 `section.foundation`，i18n 双语。
 
 ### 批 4a 冒烟实证（2026-12-05）
 

@@ -13,7 +13,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy import select
@@ -39,12 +39,16 @@ def _payload(suppliers: list[int] | None = None) -> dict:
 
 
 def _createArgs(*, suppliers: list[int] | None = None, **extra) -> dict:
-    """构造 createDraft 参数；suppliers 覆盖进 payload（不是顶层 kwarg）。"""
+    """构造 createDraft 参数；suppliers 覆盖进 payload（不是顶层 kwarg）。
+
+    deadline 用**相对未来**（now + 30 天）：此前硬编码 `2026-12-20 09:00 UTC`，
+    到点后 `_validationProblems` 判 `deadline 已过期` ⇒ 15 条用例集体转红（时间炸弹）。
+    """
     payload = _payload(suppliers)
     return {
         "request_id": extra.pop("request_id", "PR-2026-0031"),
         "deadline": extra.pop(
-            "deadline", datetime(2026, 12, 20, 9, 0, tzinfo=UTC)
+            "deadline", datetime.now(UTC) + timedelta(days=30)
         ),
         "payload": extra.pop("payload", payload),
         "notes": extra.pop("notes", "请按附件技术要求报价"),

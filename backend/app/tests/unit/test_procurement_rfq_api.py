@@ -12,7 +12,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from uuid import uuid4
 
@@ -36,7 +36,8 @@ def _user(
 def _body(suppliers: list[int] | None = None) -> RfqDraftCreate:
     return RfqDraftCreate(
         requestId="PR-2026-0099",
-        deadline=datetime(2026, 12, 20, 9, 0, tzinfo=UTC),
+        # 相对未来（now + 30 天）：硬编码 2026-12-20 09:00 UTC 到点后过期（时间炸弹）
+        deadline=datetime.now(UTC) + timedelta(days=30),
         supplierKeys=suppliers or [900001],
         lineItems=[
             {"materialKey": 500001, "quantity": 100, "unit": "TON",

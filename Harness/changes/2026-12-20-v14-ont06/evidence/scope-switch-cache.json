@@ -1,0 +1,37 @@
+{
+  "filteredA_overdue": [
+    {
+      "poNo": "PO01",
+      "poLine": "10",
+      "materialCode": "MAT-D1",
+      "materialDesc": null,
+      "supplierCode": "甲",
+      "supplierName": null,
+      "orderedQty": 100,
+      "receivedQty": 70,
+      "openQty": 30,
+      "expectedDate": "2026-12-13",
+      "overdueDays": 1
+    }
+  ],
+  "clearedA_overdue_count": 3,
+  "A_B_po01_rows_before_revoke": 2,
+  "policyVersionBefore": 0,
+  "policyVersionAfter": 1,
+  "A_B_po01_rows_after_revoke": [
+    {
+      "poNo": "PO01",
+      "poLine": "10",
+      "materialCode": "MAT-D1",
+      "materialDesc": null,
+      "supplierCode": "甲",
+      "supplierName": null,
+      "orderedQty": 100,
+      "receivedQty": 70,
+      "openQty": 30,
+      "expectedDate": "2026-12-13",
+      "overdueDays": 1
+    }
+  ],
+  "cacheEntries": 4
+}

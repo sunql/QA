@@ -1,0 +1,407 @@
+{
+  "truth": {
+    "today": "2026-12-14",
+    "timezone": "Asia/Shanghai（工厂当地日期，按日比较）",
+    "lines": [
+      {
+        "sample": "D1",
+        "sourceSystem": "ERP",
+        "org": "A",
+        "poNo": "PO01",
+        "poLine": "10",
+        "supplierCode": "甲",
+        "expectedDate": "2026-12-13",
+        "orderQty": 100,
+        "netReceived": 70,
+        "openQty": 30,
+        "unit": "件",
+        "orderStatus": "OPEN",
+        "overdueDays": 1,
+        "state": "OVERDUE",
+        "isOverdue": true
+      },
+      {
+        "sample": "D2",
+        "sourceSystem": "ERP",
+        "org": "A",
+        "poNo": "PO01",
+        "poLine": "20",
+        "supplierCode": "甲",
+        "expectedDate": "2026-12-14",
+        "orderQty": 50,
+        "netReceived": 10,
+        "openQty": 40,
+        "unit": "件",
+        "orderStatus": "OPEN",
+        "overdueDays": 0,
+        "state": "OPEN",
+        "isOverdue": false
+      },
+      {
+        "sample": "D3",
+        "sourceSystem": "ERP",
+        "org": "A",
+        "poNo": "PO02",
+        "poLine": "10",
+        "supplierCode": "乙",
+        "expectedDate": "2026-12-12",
+        "orderQty": 60,
+        "netReceived": 60,
+        "openQty": 0,
+        "unit": "件",
+        "orderStatus": "OPEN",
+        "overdueDays": 2,
+        "state": "SETTLED",
+        "isOverdue": false
+      },
+      {
+        "sample": "D4",
+        "sourceSystem": "ERP",
+        "org": "A",
+        "poNo": "PO03",
+        "poLine": "10",
+        "supplierCode": "乙",
+        "expectedDate": null,
+        "orderQty": 20,
+        "netReceived": 0,
+        "openQty": 20,
+        "unit": "件",
+        "orderStatus": "OPEN",
+        "overdueDays": null,
+        "state": "ANOMALY_NO_DATE",
+        "isOverdue": false
+      },
+      {
+        "sample": "D5",
+        "sourceSystem": "ERP",
+        "org": "B",
+        "poNo": "PO01",
+        "poLine": "10",
+        "supplierCode": "甲",
+        "expectedDate": "2026-12-12",
+        "orderQty": 100,
+        "netReceived": 20,
+        "openQty": 80,
+        "unit": "件",
+        "orderStatus": "OPEN",
+        "overdueDays": 2,
+        "state": "OVERDUE",
+        "isOverdue": true
+      },
+      {
+        "sample": "D6",
+        "sourceSystem": "ERP",
+        "org": "A",
+        "poNo": "PO04",
+        "poLine": "10",
+        "supplierCode": "乙",
+        "expectedDate": "2026-12-11",
+        "orderQty": 80,
+        "netReceived": 50,
+        "openQty": 30,
+        "unit": "件",
+        "orderStatus": "OPEN",
+        "overdueDays": 3,
+        "state": "OVERDUE",
+        "isOverdue": true
+      },
+      {
+        "sample": "D7",
+        "sourceSystem": "ERP",
+        "org": "A",
+        "poNo": "PO05",
+        "poLine": "10",
+        "supplierCode": "乙",
+        "expectedDate": "2026-12-10",
+        "orderQty": 20,
+        "netReceived": 0,
+        "openQty": 20,
+        "unit": "件",
+        "orderStatus": "CLOSED",
+        "overdueDays": null,
+        "state": "EXCLUDED_CLOSED",
+        "isOverdue": false
+      }
+    ],
+    "aggregates": {
+      "A": {
+        "lines": 2,
+        "qty": 60,
+        "samples": [
+          "D1",
+          "D6"
+        ],
+        "units": [
+          "件"
+        ]
+      },
+      "A+supplier甲": {
+        "lines": 1,
+        "qty": 30,
+        "samples": [
+          "D1"
+        ],
+        "units": [
+          "件"
+        ]
+      },
+      "A+B": {
+        "lines": 3,
+        "qty": 140,
+        "samples": [
+          "D1",
+          "D5",
+          "D6"
+        ],
+        "units": [
+          "件"
+        ]
+      }
+    },
+    "excludedClosed": [
+      "D7"
+    ],
+    "anomaliesNoDate": [
+      "D4"
+    ],
+    "settled": [
+      "D3"
+    ],
+    "bindingGaps": [
+      {
+        "gap": "ORG_KEY",
+        "detail": "当前绑定（seed_procurement_bindings）未绑定组织列；receiptAggregate 只按 PO_NO+PO_LINE_NO 汇总 ⇒ 跨组织同号（D1 A/PO01-10 与 D5 B/PO01-10）会同键碰撞。",
+        "affected": "D1/D5（A+B 范围）、C04/C10"
+      },
+      {
+        "gap": "CLOSED_EXCLUSION",
+        "detail": "当前绑定/查询未绑定或过滤关闭标记 ⇒ D7（已关闭）被计入欠交与逾期。",
+        "affected": "D7（A 范围 +20 件 / +1 行）"
+      },
+      {
+        "gap": "NO_DATE_ANOMALY",
+        "detail": "EXP_RCV_DATE 为空时 OVERDUE_DAYS 为 NULL（不计逾期），但 summary 无「日期异常单列」计数（excludedRows 只计欠交量 ≥1e6）。",
+        "affected": "D4"
+      },
+      {
+        "gap": "UNIT_GROUPING",
+        "detail": "当前绑定无单位属性、SQL 直接对数量求和；本夹具 D1～D7 均为「件」故不触发混单位加总，但结构上无法按单位隔离。",
+        "affected": "全部样本（潜在）"
+      },
+      {
+        "gap": "REVERSAL_REPRESENTATION",
+        "detail": "冲销以负数量行进入净收货 SUM 可被表示（D6 60 + (-10) = 50 ⇒ 未交 30 与真值一致）；无需额外列，但依赖源侧冲销为负号约定。",
+        "affected": "D6（可表示）"
+      }
+    ]
+  },
+  "actualAggregates": {
+    "A": {
+      "lines": 3,
+      "qty": 80.0
+    },
+    "A+supplier甲": {
+      "lines": 1,
+      "qty": 30.0
+    },
+    "A+B": {
+      "lines": 4,
+      "qty": 70.0
+    }
+  },
+  "expectedAggregates": {
+    "A": {
+      "lines": 2,
+      "qty": 60
+    },
+    "A+supplier甲": {
+      "lines": 1,
+      "qty": 30
+    },
+    "A+B": {
+      "lines": 3,
+      "qty": 140
+    }
+  },
+  "summaryA": {
+    "openLines": 5,
+    "openQty": "140",
+    "overdueLines": 3,
+    "excludedRows": 0
+  },
+  "A_rows": [
+    {
+      "poNo": "PO01",
+      "poLine": "20",
+      "materialCode": "MAT-D2",
+      "materialDesc": null,
+      "supplierCode": "甲",
+      "supplierName": null,
+      "orderedQty": 50,
+      "receivedQty": 10,
+      "openQty": 40,
+      "expectedDate": "2026-12-14",
+      "overdueDays": 0
+    },
+    {
+      "poNo": "PO01",
+      "poLine": "10",
+      "materialCode": "MAT-D1",
+      "materialDesc": null,
+      "supplierCode": "甲",
+      "supplierName": null,
+      "orderedQty": 100,
+      "receivedQty": 70,
+      "openQty": 30,
+      "expectedDate": "2026-12-13",
+      "overdueDays": 1
+    },
+    {
+      "poNo": "PO04",
+      "poLine": "10",
+      "materialCode": "MAT-D6",
+      "materialDesc": null,
+      "supplierCode": "乙",
+      "supplierName": null,
+      "orderedQty": 80,
+      "receivedQty": 50,
+      "openQty": 30,
+      "expectedDate": "2026-12-11",
+      "overdueDays": 3
+    },
+    {
+      "poNo": "PO03",
+      "poLine": "10",
+      "materialCode": "MAT-D4",
+      "materialDesc": null,
+      "supplierCode": "乙",
+      "supplierName": null,
+      "orderedQty": 20,
+      "receivedQty": 0,
+      "openQty": 20,
+      "expectedDate": null,
+      "overdueDays": null
+    },
+    {
+      "poNo": "PO05",
+      "poLine": "10",
+      "materialCode": "MAT-D7",
+      "materialDesc": null,
+      "supplierCode": "乙",
+      "supplierName": null,
+      "orderedQty": 20,
+      "receivedQty": 0,
+      "openQty": 20,
+      "expectedDate": "2026-12-10",
+      "overdueDays": 4
+    }
+  ],
+  "A+supplier甲_rows": [
+    {
+      "poNo": "PO01",
+      "poLine": "20",
+      "materialCode": "MAT-D2",
+      "materialDesc": null,
+      "supplierCode": "甲",
+      "supplierName": null,
+      "orderedQty": 50,
+      "receivedQty": 10,
+      "openQty": 40,
+      "expectedDate": "2026-12-14",
+      "overdueDays": 0
+    },
+    {
+      "poNo": "PO01",
+      "poLine": "10",
+      "materialCode": "MAT-D1",
+      "materialDesc": null,
+      "supplierCode": "甲",
+      "supplierName": null,
+      "orderedQty": 100,
+      "receivedQty": 70,
+      "openQty": 30,
+      "expectedDate": "2026-12-13",
+      "overdueDays": 1
+    }
+  ],
+  "A+B_rows": [
+    {
+      "poNo": "PO01",
+      "poLine": "20",
+      "materialCode": "MAT-D2",
+      "materialDesc": null,
+      "supplierCode": "甲",
+      "supplierName": null,
+      "orderedQty": 50,
+      "receivedQty": 10,
+      "openQty": 40,
+      "expectedDate": "2026-12-14",
+      "overdueDays": 0
+    },
+    {
+      "poNo": "PO04",
+      "poLine": "10",
+      "materialCode": "MAT-D6",
+      "materialDesc": null,
+      "supplierCode": "乙",
+      "supplierName": null,
+      "orderedQty": 80,
+      "receivedQty": 50,
+      "openQty": 30,
+      "expectedDate": "2026-12-11",
+      "overdueDays": 3
+    },
+    {
+      "poNo": "PO03",
+      "poLine": "10",
+      "materialCode": "MAT-D4",
+      "materialDesc": null,
+      "supplierCode": "乙",
+      "supplierName": null,
+      "orderedQty": 20,
+      "receivedQty": 0,
+      "openQty": 20,
+      "expectedDate": null,
+      "overdueDays": null
+    },
+    {
+      "poNo": "PO05",
+      "poLine": "10",
+      "materialCode": "MAT-D7",
+      "materialDesc": null,
+      "supplierCode": "乙",
+      "supplierName": null,
+      "orderedQty": 20,
+      "receivedQty": 0,
+      "openQty": 20,
+      "expectedDate": "2026-12-10",
+      "overdueDays": 4
+    },
+    {
+      "poNo": "PO01",
+      "poLine": "10",
+      "materialCode": "MAT-D1",
+      "materialDesc": null,
+      "supplierCode": "甲",
+      "supplierName": null,
+      "orderedQty": 100,
+      "receivedQty": 90,
+      "openQty": 10,
+      "expectedDate": "2026-12-13",
+      "overdueDays": 1
+    },
+    {
+      "poNo": "PO01",
+      "poLine": "10",
+      "materialCode": "MAT-D5",
+      "materialDesc": null,
+      "supplierCode": "甲",
+      "supplierName": null,
+      "orderedQty": 100,
+      "receivedQty": 90,
+      "openQty": 10,
+      "expectedDate": "2026-12-12",
+      "overdueDays": 2
+    }
+  ]
+}

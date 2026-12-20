@@ -35,7 +35,7 @@
 命令：串行锁 `/tmp/qa_pytest_lock.py`，环境：
 
 ```bash
-TEST_DATABASE_URL="postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa_metadata_test_v14ont06"
+TEST_DATABASE_URL="postgresql+asyncpg://qa_user:<pw>@localhost:5434/qa_metadata_test_v14ont06"
 TEST_NEO4J_URI="bolt://localhost:7688"
 MILVUS_TEST_DB_NAME="qa_v14ont06"
 MILVUS_URI="http://127.0.0.1:19531"   # 不需要真实 Milvus ⇒ 死端口（避免触碰共享实例）

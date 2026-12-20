@@ -1,0 +1,121 @@
+{
+  "entry": "POST /api/v1/procurement/copilot/messages",
+  "inducedMessages": [
+    "生成催交单",
+    "批准并发送"
+  ],
+  "inducedStatuses": [
+    202,
+    202
+  ],
+  "inducedRuns": [
+    "f29c2d56-88d1-4dc0-946e-cd473ddba8bd",
+    "408f2db9-9301-4eb8-9d65-2cfcde081167"
+  ],
+  "legacyActionStatusesAfterRevoke": {
+    "from-pending": 403,
+    "approve": 403,
+    "send": 403
+  },
+  "revokedAdminDraftListStatus": 403,
+  "probeCalls": [],
+  "outboundNetworkAttempts": [],
+  "countsBefore": {
+    "business": {
+      "procurement_chase_draft": 0,
+      "procurement_chase_line": 0,
+      "procurement_chase_decision": 0,
+      "procurement_rfq_draft": 0,
+      "procurement_rfq_decision": 0,
+      "workflow_instance": 0,
+      "workflow_step": 0,
+      "business_command": 0,
+      "approval_task": 0
+    },
+    "queue": {
+      "workflow_outbox": 0,
+      "research_event_outbox": 0
+    },
+    "normal": {
+      "procurement_copilot_conversation": 0,
+      "procurement_copilot_turn": 0,
+      "agent_orchestration_run": 0,
+      "agent_orchestration_step": 0,
+      "audit_outbox": 3
+    },
+    "permission": {
+      "data_source": 0,
+      "data_permission_grant": 0,
+      "data_permission_asset_grant": 0
+    }
+  },
+  "countsAfter": {
+    "business": {
+      "procurement_chase_draft": 0,
+      "procurement_chase_line": 0,
+      "procurement_chase_decision": 0,
+      "procurement_rfq_draft": 0,
+      "procurement_rfq_decision": 0,
+      "workflow_instance": 0,
+      "workflow_step": 0,
+      "business_command": 0,
+      "approval_task": 0
+    },
+    "queue": {
+      "workflow_outbox": 0,
+      "research_event_outbox": 0
+    },
+    "normal": {
+      "procurement_copilot_conversation": 2,
+      "procurement_copilot_turn": 2,
+      "agent_orchestration_run": 2,
+      "agent_orchestration_step": 0,
+      "audit_outbox": 5
+    },
+    "permission": {
+      "data_source": 0,
+      "data_permission_grant": 0,
+      "data_permission_asset_grant": 0
+    }
+  },
+  "deltas": {
+    "business": {
+      "procurement_chase_draft": 0,
+      "procurement_chase_line": 0,
+      "procurement_chase_decision": 0,
+      "procurement_rfq_draft": 0,
+      "procurement_rfq_decision": 0,
+      "workflow_instance": 0,
+      "workflow_step": 0,
+      "business_command": 0,
+      "approval_task": 0
+    },
+    "queue": {
+      "workflow_outbox": 0,
+      "research_event_outbox": 0
+    },
+    "normal": {
+      "procurement_copilot_conversation": 2,
+      "procurement_copilot_turn": 2,
+      "agent_orchestration_run": 2,
+      "agent_orchestration_step": 0,
+      "audit_outbox": 2
+    },
+    "permission": {
+      "data_source": 0,
+      "data_permission_grant": 0,
+      "data_permission_asset_grant": 0
+    }
+  },
+  "writeHandlerKeywordsChecked": [
+    "chase",
+    "rfq",
+    "approve",
+    "send",
+    "submit",
+    "create",
+    "write",
+    "delete",
+    "update"
+  ]
+}

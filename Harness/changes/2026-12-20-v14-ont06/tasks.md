@@ -37,12 +37,14 @@
 
 | 文件 | 类型 | 说明 |
 |---|---|---|
-| `backend/app/tests/integration/_v14_ont06_support.py` | 测试支撑（不收集） | D1–D7 PG 源库替身 / 独立复算 / 三身份元数据夹具 / 真实守卫本地适配器 |
+| `backend/app/tests/integration/_v14_ont06_support.py` | 测试支撑（不收集） | 三身份元数据夹具 / 隔离 schema 水合清理 / 撤权模拟 / adapter 注入 |
+| `backend/app/tests/integration/_v14_ont06_fixture.py` | 测试支撑（不收集） | D1–D7 数据 / 独立复算 / 证据落盘 / 固定时钟 / 本地 PG 替身 |
 | `backend/app/tests/integration/test_v14_ont06_fixture_scope.py` | **integration（新增）** | T01 / C01 / C03 / C04（真值与身份范围） |
 | `backend/app/tests/integration/test_v14_ont06_readonly.py` | **integration（新增）** | T06 / C08 / C09（只读负例与零写入） |
+| `backend/app/tests/integration/test_v14_ont06_cache_revocation.py` | **integration（新增）** | T04 / T05 可独立部分（缓存身份/版本隔离、缺口复现） |
 | `backend/app/tests/unit/test_v14_ont06_fixture_truth.py` | unit（新增） | 独立复算真值（纯函数） |
 
-⚠️ **需重算 CI 基线**：新增 **2 个 integration 测试文件**（上表加粗两件）⇒
+⚠️ **需重算 CI 基线**：新增 **3 个 integration 测试文件**（`test_v14_ont06_fixture_scope.py` / `test_v14_ont06_readonly.py` / `test_v14_ont06_cache_revocation.py`）⇒
 integration 分片按 `sort` 后下标 mod 4 ⇒ 其后文件归属轮转 ⇒ 合并本批后由
 B03/P0-06 统一重算 `baseline.csv`（禁止分批重算）。`unit/` 为路径哈希分片 ⇒
 新增 unit 文件不需要重算。

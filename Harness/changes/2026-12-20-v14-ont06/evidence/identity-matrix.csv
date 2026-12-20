@@ -1,0 +1,4 @@
+identity,directoryCodes,poDetailStatus,supplierDetailStatus,ncrDetailStatus,canQueryInstances,pendingFeatureAllowed
+A,"GR,PO",200,403,403,True,True
+A+B,"GR,PO",200,403,403,True,True
+none,,403,403,403,False,False

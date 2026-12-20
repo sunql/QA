@@ -1,0 +1,4 @@
+scope,expectedLines,expectedQty,actualLines,actualQty,matchesTruth,note
+A,2,60,3,80.0,NO,D7 已关闭未排除（+1 行 +20）；D4 日期异常未单列
+A+supplier甲,1,30,1,30.0,YES,
+A+B,3,140,4,70.0,NO,收货聚合未按组织分组 ⇒ D1/D5 同号碰撞（各 10 而非 30/80）；D7 已关闭未排除（+1 行 +20）

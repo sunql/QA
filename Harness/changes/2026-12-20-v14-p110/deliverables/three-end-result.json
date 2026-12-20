@@ -1,0 +1,64 @@
+{
+  "schema": "v14-p110-three-end-result-v1",
+  "status": "BLOCKED",
+  "executed": false,
+  "reason": "P1-10.T07 需 P1-09 已确认样本 + 真实双应用环境（P1-08 应用版本未开工、P1-06 执行上下文并行未合入、ONT-06 采购真值未交付）；本包未伪造三端结果，未将模拟结果计入 G3。",
+  "blockedDependencies": [
+    "P1-08 应用版本（未开工）",
+    "P1-06 执行上下文（并行未合入）",
+    "P1-09 已确认样本（G1/G2 签署）",
+    "ONT-06 采购只读演示真值与样本",
+    "真实 HTTP / 真实 MCP 客户端与双应用隔离环境"
+  ],
+  "snapshot": {
+    "fixedLocalDate": "2026-12-14",
+    "organizationCount": "unknown",
+    "dataSnapshotHash": "unknown",
+    "semanticReleaseVersion": "unknown",
+    "appVersion": {
+      "procurementReadonly": "unknown",
+      "productionPlanAttainment": "unknown"
+    },
+    "modelVersion": "unknown",
+    "promptVersion": "unknown",
+    "permissionVersion": "unknown",
+    "knowledgeVersion": "unknown"
+  },
+  "acceptanceTargetsFromTaskBook": [
+    {
+      "caseId": "C06",
+      "question": "A 逾期与供应商甲",
+      "expectedFromSpec": {
+        "allOverdue": {"rows": 2, "qty": 60, "unit": "件"},
+        "supplierOnly": {"rows": 1, "qty": 30, "unit": "件"}
+      },
+      "actual": {
+        "internal": "unknown",
+        "rest": "unknown",
+        "mcp": "unknown"
+      },
+      "diffs": "not executed (BLOCKED)"
+    },
+    {
+      "caseId": "C07",
+      "question": "生产双行及零总计划",
+      "expectedFromSpec": {
+        "planTotal": "110/150 = 73.33%",
+        "zeroTotalPlan": "无数据（按确认规则）"
+      },
+      "actual": {
+        "internal": "unknown",
+        "rest": "unknown",
+        "mcp": "unknown"
+      },
+      "diffs": "not executed (BLOCKED)"
+    }
+  ],
+  "ledger": {
+    "sampleIds": "unknown",
+    "denominator": "unknown",
+    "failures": "unknown",
+    "uncovered": "unknown",
+    "auditCorrelationIds": []
+  }
+}

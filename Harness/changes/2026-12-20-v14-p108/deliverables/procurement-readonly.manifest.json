@@ -1,0 +1,107 @@
+{
+  "schemaVersion": "ai-app-manifest/v1",
+  "appKey": "procurement-readonly",
+  "organizationScope": null,
+  "semanticRelease": {
+    "items": [
+      {
+        "releaseId": 1,
+        "version": "2026.12.1",
+        "manifestHash": "874568d443cb058f6dce3ed032a39d056d7a9804e46def08f2119235130fc013"
+      }
+    ],
+    "emptyReason": null
+  },
+  "objects": {
+    "items": [
+      {
+        "objectCode": "PO",
+        "version": 1
+      }
+    ],
+    "emptyReason": null
+  },
+  "metrics": {
+    "items": [
+      {
+        "metricCode": "PROCUREMENT_OVERDUE_LINES",
+        "version": "v1.0"
+      }
+    ],
+    "emptyReason": null
+  },
+  "knowledgeSnapshots": {
+    "items": [
+      {
+        "snapshotId": "ont06-policy-v1",
+        "snapshotDigest": "b6de49b98098afa7989d99eac5a71446ee3e6dc6974da1067eb5f47542a2d137"
+      }
+    ],
+    "emptyReason": null
+  },
+  "tools": {
+    "items": [
+      {
+        "name": "pending_delivery_query",
+        "version": 1
+      }
+    ],
+    "emptyReason": null,
+    "blockedCategories": [
+      "RFQ",
+      "CHASE",
+      "APPROVAL",
+      "SEND",
+      "WRITE"
+    ]
+  },
+  "modelConfigs": {
+    "items": [
+      {
+        "modelConfigId": 1,
+        "modelName": "p108-chat"
+      }
+    ],
+    "emptyReason": null
+  },
+  "promptTemplates": {
+    "items": [
+      {
+        "templateId": "procurement-readonly",
+        "version": 1,
+        "content": "你是采购只读分析助手：只引用授权订单行与现行条款，不执行任何写动作。"
+      }
+    ],
+    "emptyReason": null
+  },
+  "rolePolicy": {
+    "allowedRoles": [
+      "P108_PROC_VIEWER"
+    ],
+    "deniedRoles": []
+  },
+  "evaluationReports": {
+    "items": [
+      {
+        "reportId": "EVAL-P108-PROC-V1"
+      }
+    ],
+    "emptyReason": null
+  },
+  "actions": {
+    "items": [],
+    "emptyReason": "采购只读应用：动作集合为空（禁止询价/催交/审批/发送/写动作）"
+  },
+  "query": {
+    "kind": "OVERDUE_OPEN_LINES",
+    "dataset": "procurement_demo_v1",
+    "defaultAsOfDate": "2026-12-14",
+    "closedStatuses": [
+      "CLOSED",
+      "CLOSE",
+      "CANCELLED",
+      "CANCELED",
+      "已关闭"
+    ]
+  }
+}

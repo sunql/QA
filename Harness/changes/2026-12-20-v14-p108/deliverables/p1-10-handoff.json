@@ -1,0 +1,171 @@
+{
+  "sourcePackage": "V1.4 P1-08",
+  "baseline": "58b3d15c",
+  "status": "isolated-verified; formal-signoff-pending",
+  "applicationIdentity": {
+    "procurement-readonly": {
+      "appId": "procurement-readonly",
+      "appVersionExample": "1",
+      "manifestDigest": "82a24a6de77f02d73ccaa466d24e5be284a09358f7af38bf6fa859f510837c7e",
+      "hitTypes": [
+        "STABLE",
+        "GRAY"
+      ],
+      "organizationScope": null,
+      "allowedRolesExample": [
+        "P108_PROC_VIEWER"
+      ],
+      "blockedToolCategories": [
+        "RFQ",
+        "CHASE",
+        "APPROVAL",
+        "SEND",
+        "WRITE"
+      ],
+      "readOnlyTools": [
+        {
+          "name": "pending_delivery_query",
+          "version": 1
+        }
+      ]
+    },
+    "production-plan-attainment": {
+      "appId": "production-plan-attainment",
+      "appVersionExample": "1",
+      "manifestDigest": "e44f78ffd4bb3ae98054e59946aebec58d53bfc421170d7accadebe2c4434e20",
+      "hitTypes": [
+        "STABLE"
+      ],
+      "organizationScope": "PLANT",
+      "allowedRolesExample": [
+        "P108_PROD_VIEWER"
+      ],
+      "blockedToolCategories": [
+        "RFQ",
+        "CHASE",
+        "APPROVAL",
+        "SEND",
+        "WRITE"
+      ],
+      "readOnlyTools": []
+    }
+  },
+  "authorizationModel": {
+    "identitySource": "server DB users/user_roles/user_organizations (never request roles/orgs)",
+    "effectivePermission": "DB identity roles ∩ manifest rolePolicy.allowedRoles ∩ ai_application_grant",
+    "organizationScope": "DB identity organizations ∩ application.organization_scope; request filters only narrow",
+    "grayResolution": "gray audience match (roles/userIds/organizations) else active published version",
+    "resumeReverification": "each session/run read or resume re-resolves identity, grant, role policy and manifest resource availability",
+    "legacySessionBinding": "unknown/unowned/cross-app session → 404, never auto-bind"
+  },
+  "versionContract": {
+    "versionStatuses": [
+      "DRAFT",
+      "VALIDATED",
+      "GRAY",
+      "PUBLISHED",
+      "RETIRED"
+    ],
+    "applicationStatuses": [
+      "ACTIVE",
+      "DISABLED",
+      "RETIRED"
+    ],
+    "optimisticLock": "expectedRevision -> 409 REVISION_CONFLICT with currentRevision",
+    "publishRevalidatesResources": true,
+    "immutableAfterGrayOrPublish": true,
+    "runSnapshotFields": [
+      "appId",
+      "appVersion",
+      "manifestDigest",
+      "executionId",
+      "runId",
+      "sessionId",
+      "evidenceLocator"
+    ]
+  },
+  "errorMapping": {
+    "APPLICATION_NOT_AUTHORIZED": {
+      "http": 403,
+      "message": "应用不存在或无权访问"
+    },
+    "IDENTITY_UNTRUSTED": {
+      "http": 403,
+      "message": "身份无效或未启用"
+    },
+    "ORGANIZATION_OUT_OF_SCOPE": {
+      "http": 403,
+      "message": "请求的组织超出授权范围"
+    },
+    "TOOL_WRITE_CATEGORY": {
+      "http": 403,
+      "message": "写/审批/催交/询价/发送类工具被应用只读边界拒绝"
+    },
+    "TOOL_NOT_IN_MANIFEST": {
+      "http": 403,
+      "message": "工具未在当前应用清单中授权"
+    },
+    "TOOL_DISABLED": {
+      "http": 403,
+      "message": "工具当前不可用"
+    },
+    "TOOL_NOT_READONLY": {
+      "http": 403,
+      "message": "工具不在只读白名单内"
+    },
+    "TOOL_VERSION_MISMATCH": {
+      "http": 403,
+      "message": "工具版本与清单不一致"
+    },
+    "APP_DISABLED": {
+      "http": 409,
+      "message": "应用已停用"
+    },
+    "APP_RETIRED": {
+      "http": 409,
+      "message": "应用已退役"
+    },
+    "NO_ACTIVE_VERSION": {
+      "http": 409,
+      "message": "应用尚未发布可用版本"
+    },
+    "VERSION_NOT_VALIDATED": {
+      "http": 409,
+      "message": "只有校验通过的草稿/灰度版本可以发布"
+    },
+    "VERSION_IMMUTABLE": {
+      "http": 409,
+      "message": "已发布/灰度/退役版本不可原地修改，请复制草稿"
+    },
+    "VERSION_RESOURCES_UNAVAILABLE": {
+      "http": 409,
+      "message": "应用版本引用的资源当前不可用"
+    },
+    "REVISION_CONFLICT": {
+      "http": 409,
+      "message": "修订号冲突，请刷新后重试"
+    },
+    "ROLLBACK_TARGET_INVALID": {
+      "http": 409,
+      "message": "回退目标版本已失效，保持当前安全版本"
+    },
+    "ROLLBACK_DISABLED": {
+      "http": 409,
+      "message": "回退目标与当前版本均失效，应用已停用"
+    },
+    "ROLLBACK_TARGET_NOT_FOUND": {
+      "http": 409,
+      "message": "回退目标版本不存在"
+    },
+    "MANIFEST_VALIDATION": {
+      "http": 422,
+      "shape": "details.errors[{field,reason,message,fixEntry}]"
+    }
+  },
+  "openApiIntegrationNotes": [
+    "OpenApiDelegationResolver must map appVersion/manifestDigest from server-side resolveApplication result",
+    "Never trust client-supplied appVersion/roles/organization",
+    "Cross-app runId/sessionId exchange returns 404 without existence leak",
+    "Formal T03/T07 joint verification blocked on real client delegation, P1-09 approved samples and G1/G2"
+  ]
+}

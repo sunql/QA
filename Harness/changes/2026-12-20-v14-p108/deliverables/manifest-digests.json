@@ -1,0 +1,36 @@
+{
+  "procurement": {
+    "manifestDigest": "82a24a6de77f02d73ccaa466d24e5be284a09358f7af38bf6fa859f510837c7e",
+    "candidateDigest": "2a10614eb8934c833486d35455c314b615a1dbf1d92f732db49927c3cacc9381",
+    "rows": 7,
+    "aggregates": {
+      "A": {
+        "lines": 2,
+        "qty": 60
+      },
+      "A+supplier甲": {
+        "lines": 1,
+        "qty": 30
+      },
+      "A+B": {
+        "lines": 3,
+        "qty": 140
+      }
+    }
+  },
+  "production": {
+    "manifestDigest": "e44f78ffd4bb3ae98054e59946aebec58d53bfc421170d7accadebe2c4434e20",
+    "candidateDigest": "0bd49810ad1bb368d05e3fa014ac2d718984ca5020cf791a34be96a06c0d7d7f",
+    "summary": {
+      "value": 73.33,
+      "numerator": 110,
+      "denominator": 150,
+      "unit": "%"
+    },
+    "zeroTotalPlan": {
+      "status": "NO_DATA",
+      "value": null,
+      "displayText": "无数据"
+    }
+  }
+}

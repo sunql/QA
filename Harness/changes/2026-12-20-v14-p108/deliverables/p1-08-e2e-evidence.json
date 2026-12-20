@@ -1,0 +1,341 @@
+{
+  "note": "浏览器层 mock 响应（非真实后端执行）；真实后端证据见 verification.md 集成测试",
+  "capturedAt": "2026-12-20T14:02:28.536Z",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/branding",
+      "status": 200,
+      "body": {
+        "success": true,
+        "data": {
+          "brandName": "示例平台",
+          "brandNameEn": "Demo Platform",
+          "brandShortName": "示例",
+          "brandTitle": "示例平台 · P1-08 脱敏演示"
+        },
+        "error": null,
+        "timestamp": "2026-12-20T14:02:26.619Z"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/branding",
+      "status": 200,
+      "body": {
+        "success": true,
+        "data": {
+          "brandName": "示例平台",
+          "brandNameEn": "Demo Platform",
+          "brandShortName": "示例",
+          "brandTitle": "示例平台 · P1-08 脱敏演示"
+        },
+        "error": null,
+        "timestamp": "2026-12-20T14:02:26.620Z"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/messages/unread-count",
+      "status": 200,
+      "body": {
+        "success": true,
+        "data": {
+          "unreadCount": 0
+        },
+        "error": null,
+        "timestamp": "2026-12-20T14:02:26.872Z"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/ai-applications",
+      "status": 200,
+      "body": {
+        "success": true,
+        "data": [
+          {
+            "appKey": "procurement-readonly",
+            "name": "采购只读问答",
+            "description": "采购只读演示应用",
+            "organizationScope": null,
+            "owner": "p108-admin",
+            "status": "ACTIVE",
+            "revision": 3,
+            "activeVersionNo": 1,
+            "grayVersionNo": null,
+            "latestVersionNo": 2,
+            "latestValidationStatus": "VALID",
+            "createdTime": "2026-12-20T00:00:00+00:00"
+          }
+        ],
+        "error": null,
+        "timestamp": "2026-12-20T14:02:26.873Z"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/menu-config",
+      "status": 200,
+      "body": {
+        "success": true,
+        "data": {
+          "version": "p108-e2e",
+          "sections": []
+        },
+        "error": null,
+        "timestamp": "2026-12-20T14:02:26.873Z"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/home/favorites",
+      "status": 200,
+      "body": {
+        "success": true,
+        "data": {
+          "codes": []
+        },
+        "error": null,
+        "timestamp": "2026-12-20T14:02:26.874Z"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/branding",
+      "status": 200,
+      "body": {
+        "success": true,
+        "data": {
+          "brandName": "示例平台",
+          "brandNameEn": "Demo Platform",
+          "brandShortName": "示例",
+          "brandTitle": "示例平台 · P1-08 脱敏演示"
+        },
+        "error": null,
+        "timestamp": "2026-12-20T14:02:26.874Z"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/messages/unread-count",
+      "status": 200,
+      "body": {
+        "success": true,
+        "data": {
+          "unreadCount": 0
+        },
+        "error": null,
+        "timestamp": "2026-12-20T14:02:26.874Z"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/ai-applications",
+      "status": 200,
+      "body": {
+        "success": true,
+        "data": [
+          {
+            "appKey": "procurement-readonly",
+            "name": "采购只读问答",
+            "description": "采购只读演示应用",
+            "organizationScope": null,
+            "owner": "p108-admin",
+            "status": "ACTIVE",
+            "revision": 3,
+            "activeVersionNo": 1,
+            "grayVersionNo": null,
+            "latestVersionNo": 2,
+            "latestValidationStatus": "VALID",
+            "createdTime": "2026-12-20T00:00:00+00:00"
+          }
+        ],
+        "error": null,
+        "timestamp": "2026-12-20T14:02:26.875Z"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/menu-config",
+      "status": 200,
+      "body": {
+        "success": true,
+        "data": {
+          "version": "p108-e2e",
+          "sections": []
+        },
+        "error": null,
+        "timestamp": "2026-12-20T14:02:26.875Z"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/home/favorites",
+      "status": 200,
+      "body": {
+        "success": true,
+        "data": {
+          "codes": []
+        },
+        "error": null,
+        "timestamp": "2026-12-20T14:02:26.875Z"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/branding",
+      "status": 200,
+      "body": {
+        "success": true,
+        "data": {
+          "brandName": "示例平台",
+          "brandNameEn": "Demo Platform",
+          "brandShortName": "示例",
+          "brandTitle": "示例平台 · P1-08 脱敏演示"
+        },
+        "error": null,
+        "timestamp": "2026-12-20T14:02:26.876Z"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/ai-applications/procurement-readonly",
+      "status": 200,
+      "body": {
+        "success": true,
+        "data": {
+          "appKey": "procurement-readonly",
+          "name": "采购只读问答",
+          "description": "采购只读演示应用",
+          "organizationScope": null,
+          "owner": "p108-admin",
+          "status": "ACTIVE",
+          "revision": 3,
+          "activeVersionNo": 1,
+          "grayVersionNo": null,
+          "latestVersionNo": 2,
+          "latestValidationStatus": "VALID",
+          "createdTime": "2026-12-20T00:00:00+00:00",
+          "versions": [
+            {
+              "id": 1,
+              "versionNo": 1,
+              "parentVersionId": null,
+              "status": "PUBLISHED",
+              "manifest": {},
+              "manifestDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "validationStatus": "VALID",
+              "validatedDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "validationResult": {
+                "valid": true,
+                "manifestDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "candidateDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "checkedAt": "2026-12-20T00:00:00+00:00",
+                "errors": [],
+                "warnings": []
+              },
+              "changeReason": "初始版本",
+              "createdBy": "p108-admin",
+              "createdTime": "2026-12-20T00:00:00+00:00",
+              "publishedBy": "p108-admin",
+              "publishedTime": "2026-12-20T00:10:00+00:00",
+              "retiredBy": null,
+              "retiredTime": null,
+              "revision": 1
+            },
+            {
+              "id": 2,
+              "versionNo": 2,
+              "parentVersionId": 1,
+              "status": "VALIDATED",
+              "manifest": {},
+              "manifestDigest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+              "validationStatus": "VALID",
+              "validatedDigest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+              "validationResult": {
+                "valid": true,
+                "manifestDigest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                "candidateDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "checkedAt": "2026-12-20T00:00:00+00:00",
+                "errors": [],
+                "warnings": []
+              },
+              "changeReason": "灰度候选",
+              "createdBy": "p108-admin",
+              "createdTime": "2026-12-20T00:20:00+00:00",
+              "publishedBy": null,
+              "publishedTime": null,
+              "retiredBy": null,
+              "retiredTime": null,
+              "revision": 1
+            }
+          ],
+          "grants": [
+            {
+              "id": 1,
+              "subjectType": "ROLE",
+              "subjectKey": "P108_PROC_VIEWER",
+              "permission": "READ",
+              "createdBy": "p108-admin",
+              "createdTime": "2026-12-20T00:00:00+00:00"
+            }
+          ]
+        },
+        "error": null,
+        "timestamp": "2026-12-20T14:02:26.938Z"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/ai-applications/procurement-readonly/diff",
+      "status": 200,
+      "body": {
+        "success": true,
+        "data": {
+          "fromVersionNo": 1,
+          "toVersionNo": 2,
+          "fromDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "toDigest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "changes": [
+            {
+              "path": "promptTemplates.items",
+              "before": [
+                {
+                  "version": 1
+                }
+              ],
+              "after": [
+                {
+                  "version": 2
+                }
+              ]
+            }
+          ]
+        },
+        "error": null,
+        "timestamp": "2026-12-20T14:02:27.019Z"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/ai-applications/procurement-readonly/history",
+      "status": 200,
+      "body": {
+        "success": true,
+        "data": [
+          {
+            "id": 12,
+            "eventType": "ai_application_updated",
+            "action": "published",
+            "actor": "p108-admin",
+            "createdAt": "2026-12-20T00:10:00+00:00",
+            "payload": {}
+          }
+        ],
+        "error": null,
+        "timestamp": "2026-12-20T14:02:27.373Z"
+      }
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "package": "P1-08",
+  "baseline": "58b3d15c",
+  "date": "2026-12-20",
+  "backend": {
+    "red_pre_implementation": {
+      "command": "pytest app/tests/integration/test_v14_p108_red.py",
+      "result": "2 failed in 14.67s"
+    },
+    "starting_regression_plus_p108": {
+      "passed": 186,
+      "duration": "111.72s",
+      "exitCode": 0
+    },
+    "after_service_split_p108_plus_flags": {
+      "passed": 49,
+      "duration": "50.99s",
+      "exitCode": 0
+    },
+    "guards_orm_schema_routes": {
+      "passed": 30,
+      "duration": "18.09s",
+      "exitCode": 0
+    },
+    "migration": {
+      "heads": "0222 (head)",
+      "downgrade_0221": "ok",
+      "upgrade_head": "ok"
+    },
+    "schema_drift_default": {
+      "exitCode": 0,
+      "warning": "pre-existing table procurement_object_reconciliation_journal"
+    },
+    "ruff": "All checks passed",
+    "git_diff_check": "clean"
+  },
+  "frontend": {
+    "vitest_p1_08_plus_i18n": {
+      "passed": 37
+    },
+    "build": {
+      "exitCode": 0
+    },
+    "e2e_p1_08": {
+      "passed": 3,
+      "note": "local port 5174 temp config because 5173 occupied by docker container; default CI config uses 5173"
+    }
+  },
+  "acceptance": {
+    "C01": "isolated-passed",
+    "C02": "isolated-passed",
+    "C03": "isolated-passed",
+    "C04": "isolated-passed",
+    "C05": "isolated-passed; formal procurement signoff pending",
+    "C06": "isolated-passed",
+    "C07": "isolated-passed; formal production signoff pending",
+    "C08": "isolated-passed",
+    "C09": "isolated-passed",
+    "C10": "isolated-passed",
+    "C11": "isolated-passed",
+    "C12": "isolated-passed"
+  },
+  "realBlockers": [
+    "G3 formal approved samples = 0 (P1-09)",
+    "G1/G2 not signed",
+    "procurement/production owner sign-off pending",
+    "real dual-app production environment / real LLM chain / real external delegation client missing",
+    "no production deploy or traffic release"
+  ],
+  "ciBaseline": {
+    "recomputeRequired": true,
+    "newIntegrationFiles": [
+      "backend/app/tests/integration/test_v14_p108_management.py",
+      "backend/app/tests/integration/test_v14_p108_runtime.py",
+      "backend/app/tests/integration/test_v14_p108_procurement_migration.py"
+    ],
+    "ciSurfaceFilesTouched": [
+      "backend/app/config.py",
+      "backend/app/main.py",
+      "backend/app/tests/_testapp.py",
+      "backend/alembic/versions/0222_ai_applications.py"
+    ]
+  }
+}

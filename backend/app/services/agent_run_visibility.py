@@ -142,6 +142,7 @@ async def visibleRunIds(
     caches = VisibilityCaches()
     datasourceById: dict[int, DataSource | None] = {}
     visibilityByDs: dict[int, HistoryVisibility | None] = {}
+    checkedDatasources: set[int] = set()
     visible: set[int] = set()
     for runId in uniqueIds:
         if runId in invalidRuns:
@@ -153,10 +154,13 @@ async def visibleRunIds(
         runVisible = True
         for datasourceId, sql, fingerprint in deps:
             # 会话级权威复核：仍持有该数据源任一授权；完全失权 ⇒ 403/503 上抛。
-            await assertSensitiveAccessCurrent(
-                datasourceId=datasourceId,
-                userId=actor.dbUserId,
-            )
+            # 同一请求内按数据源去重，避免列表读取 N 次权威重算。
+            if datasourceId not in checkedDatasources:
+                await assertSensitiveAccessCurrent(
+                    datasourceId=datasourceId,
+                    userId=actor.dbUserId,
+                )
+                checkedDatasources.add(datasourceId)
             if datasourceId not in datasourceById:
                 datasourceById[datasourceId] = await session.get(
                     DataSource, datasourceId
@@ -204,6 +208,30 @@ async def isRunVisible(
     return bool(
         await visibleRunIds(session, runIds=[int(runId)], actor=actor)
     )
+
+
+async def isolateRunReadForActor(
+    session: AsyncSession,
+    *,
+    runId: int,
+    read: AgentRunRead,
+    actor: CurrentUser,
+) -> AgentRunRead:
+    """单运行读路径：重验 + 需要时隔离（生成新对象）。"""
+    visible = await isRunVisible(session, runId=runId, actor=actor)
+    return isolateRunRead(read, visible=visible)
+
+
+async def isolateStepReadsForActor(
+    session: AsyncSession,
+    *,
+    runId: int,
+    steps: list[AgentRunStepRead],
+    actor: CurrentUser,
+) -> list[AgentRunStepRead]:
+    """单运行步骤读路径：重验 + 需要时隔离（生成新对象）。"""
+    visible = await isRunVisible(session, runId=runId, actor=actor)
+    return isolateStepReads(steps, visible=visible)
 
 
 def isolateRunRead(read: AgentRunRead, *, visible: bool) -> AgentRunRead:

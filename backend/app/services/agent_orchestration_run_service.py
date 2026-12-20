@@ -58,6 +58,7 @@ from app.domain.exceptions import (
     ValidationError,
 )
 from app.domain.models import AgentDefinition, AgentToolConfig, LlmConfig
+from app.services import agent_run_visibility
 from app.services.acl_service import ADMIN_ROLE
 from app.services.agent_orchestration_run_views import (
     runToAuditDict,
@@ -78,12 +79,6 @@ from app.services.agent_orchestration_validation import (
     systemCeilings,
 )
 from app.services.agent_registry_service import AgentRegistryService
-from app.services.agent_run_visibility import (
-    isolateRunRead,
-    isolateStepReads,
-    isRunVisible,
-    visibleRunIds,
-)
 from app.services.agent_runtime_service import AgentRuntimeService
 from app.services.agent_tool_config_registry import (
     AgentToolConfigRegistry,
@@ -224,13 +219,11 @@ class AgentOrchestrationRunService:
             .offset(max(0, offset))
         )
         rows = (await session.execute(stmt)).scalars().all()
-        visibleIds = await visibleRunIds(
+        visibleIds = await agent_run_visibility.visibleRunIds(
             session, runIds=[int(row.id) for row in rows], actor=actor
         )
         return [
-            isolateRunRead(
-                runToRead(row), visible=int(row.id) in visibleIds
-            )
+            agent_run_visibility.isolateRunRead(runToRead(row), visible=int(row.id) in visibleIds)
             for row in rows
         ]
 
@@ -240,13 +233,11 @@ class AgentOrchestrationRunService:
         runId: str,
         actor: CurrentUser,
     ) -> AgentRunRead:
-        """读取单个 run（创建者或 admin；否则统一 404）。
-
-        C07：返回前按**当前**数据权限重验历史回答（依赖失权/范围收窄 ⇒ 隔离）。
-        """
+        """读取单个 run（创建者或 admin；否则统一 404）。"""
         run = await self._loadReadableRun(session, runId, actor)
-        visible = await isRunVisible(session, runId=int(run.id), actor=actor)
-        return isolateRunRead(runToRead(run), visible=visible)
+        return await agent_run_visibility.isolateRunReadForActor(
+            session, runId=int(run.id), read=runToRead(run), actor=actor
+        )
 
     async def listSteps(
         self,
@@ -259,7 +250,6 @@ class AgentOrchestrationRunService:
     ) -> list[AgentRunStepRead]:
         """按 step_no 升序返回轨迹；``afterStepNo`` 为**闭区间下界**。"""
         run = await self._loadReadableRun(session, runId, actor)
-        visible = await isRunVisible(session, runId=int(run.id), actor=actor)
         stmt = (
             select(AgentOrchestrationStep)
             .where(
@@ -270,7 +260,12 @@ class AgentOrchestrationRunService:
             .limit(_capLimit(limit))
         )
         rows = (await session.execute(stmt)).scalars().all()
-        return isolateStepReads([stepToRead(row) for row in rows], visible=visible)
+        return await agent_run_visibility.isolateStepReadsForActor(
+            session,
+            runId=int(run.id),
+            steps=[stepToRead(row) for row in rows],
+            actor=actor,
+        )
 
     # ------------------------------------------------------------------
     # 恢复
@@ -303,8 +298,9 @@ class AgentOrchestrationRunService:
             before=before,
         )
         await session.commit()
-        visible = await isRunVisible(session, runId=int(run.id), actor=actor)
-        return isolateRunRead(runToRead(run), visible=visible)
+        return await agent_run_visibility.isolateRunReadForActor(
+            session, runId=int(run.id), read=runToRead(run), actor=actor
+        )
 
     async def _assertResumableConfig(
         self,
@@ -384,8 +380,9 @@ class AgentOrchestrationRunService:
             before=before,
         )
         await session.commit()
-        visible = await isRunVisible(session, runId=int(run.id), actor=actor)
-        return isolateRunRead(runToRead(run), visible=visible)
+        return await agent_run_visibility.isolateRunReadForActor(
+            session, runId=int(run.id), read=runToRead(run), actor=actor
+        )
 
     # ------------------------------------------------------------------
     # 当前状态加载

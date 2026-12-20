@@ -42,7 +42,6 @@ from app.tests._pg_support import resolveTestDatabaseUrl
 from app.tests.integration._v14_ont06_fixture import (
     BINDING_GAPS,
     BUSINESS_SCHEMA,
-    RESOLVED_GAPS,
     EXPECTED_OVERDUE,
     FACILITY_COLUMNS,
     FACILITY_TABLE,
@@ -58,6 +57,7 @@ from app.tests.integration._v14_ont06_fixture import (
     RAW_RECEIPTS,
     RECEIPT_COLUMNS,
     RECEIPT_TABLE,
+    RESOLVED_GAPS,
     SUPPLIER_TABLE,
     USER_A,
     USER_AB,

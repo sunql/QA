@@ -149,6 +149,11 @@ class TestRetryIsNotANewQa:
         assert attempts == ["sql_retry"], (
             f"重试必须登记为一次**尝试**（不是新请求）：{attempts}"
         )
+        # 重试只多调了 **SQL 生成**一次：计划 + SQL + 图表 + 回灌重试 + 回答 = 5 次
+        assert len(llm.calls) == 5, (
+            f"计划 + SQL + 图表 + 回灌重试 + 回答 = 5 次模型调用"
+            f"（实测 {len(llm.calls)} 次）"
+        )
 
     async def test_model_requests_match_metering(
         self, client, dbSession, monkeypatch: pytest.MonkeyPatch

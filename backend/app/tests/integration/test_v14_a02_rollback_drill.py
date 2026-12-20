@@ -112,6 +112,7 @@ class TestChatSyncRollback:
         )
         recoveryMs = int((time.monotonic() - started) * 1000)
         assert resp2.status_code == 200, resp2.text
+        assert recoveryMs < 60_000, f"切回后恢复耗时异常：{recoveryMs} ms"
         assert counts and all(item["viaPort"] is False for item in counts), (
             "切回后必须走旧路径"
         )

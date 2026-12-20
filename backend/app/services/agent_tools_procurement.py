@@ -30,7 +30,6 @@ from app.services.knowledge.entry_adapter import (
     publicStatusOf,
     retrieveEntryEvidence,
 )
-from app.services.retrieval_port_binding import ROUTE_AGENT, retrieveForPhase
 from app.services.pending_delivery_query import (
     _PENDING_RESULT_CACHE as _PENDING_RESULT_CACHE,
 )
@@ -83,6 +82,7 @@ from app.services.procurement_query_utils import (
     minusMonths as _minusMonths,
 )
 from app.services.research_sql_runner import assertReadonlySql
+from app.services.retrieval_port_binding import ROUTE_AGENT, retrieveForPhase
 
 
 def _camelRow(row: Any) -> dict[str, Any]:

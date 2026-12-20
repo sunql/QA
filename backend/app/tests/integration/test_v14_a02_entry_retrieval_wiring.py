@@ -18,19 +18,12 @@
 
 from __future__ import annotations
 
-import json
 import uuid
-from typing import Any
 
 import pytest
 from httpx import AsyncClient
 
 from app.services import retrieval_port_binding as binding
-from app.services.knowledge.entry_adapter import (
-    OUTCOME_EMPTY,
-    PATH_LEGACY,
-    EntryRetrieval,
-)
 from app.tests.integration._chat_pipeline_fakes import (
     chatPayload,
     installChatFakes,
@@ -194,16 +187,16 @@ class TestAgentEntry:
     async def test_agent_tool_retrieval_goes_through_port(
         self, client: AsyncClient, dbSession, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        from app.services import agent_tools_procurement as agentTools
-        from app.services.agent_tool_config_service import AgentToolConfigService
-        from app.services.agent_registry_service import AgentRegistryService
+        from app.dependencies import CurrentUser
         from app.domain.schemas import (
             AgentAccessPolicyCreate,
             AgentDefinitionCreate,
             AgentStatus,
             AgentTriggerType,
         )
-        from app.dependencies import CurrentUser
+        from app.services import agent_tools_procurement as agentTools
+        from app.services.agent_registry_service import AgentRegistryService
+        from app.services.agent_tool_config_service import AgentToolConfigService
 
         monkeypatch.setenv(
             binding.ROUTE_FLAG_ENV[binding.ROUTE_AGENT], "1"

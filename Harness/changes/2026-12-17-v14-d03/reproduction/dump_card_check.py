@@ -198,7 +198,12 @@ async def main(outPath: pathlib.Path) -> int:
     outPath.parent.mkdir(parents=True, exist_ok=True)
     fields = ["场景", "核对项", "实测读数", "说明", "维度", "组kind", "组key", "组标题", "组计数", "子类组"]
     with outPath.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fields, extrasaction="ignore")
+        # ⚠️ **lineterminator="\n"**：csv 模块默认 CRLF ⇒ `git diff --check`
+        # 会把每一行报成 trailing whitespace（仓库已知坑：bash-var-glued /
+        # csv CRLF）⇒ 归档里的 CSV 必须用 LF。
+        writer = csv.DictWriter(
+            handle, fieldnames=fields, extrasaction="ignore", lineterminator="\n"
+        )
         writer.writeheader()
         writer.writerows(rows)
     print(f"已写出 {outPath}（{len(rows)} 行）")

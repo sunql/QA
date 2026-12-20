@@ -40,6 +40,9 @@ from app.tests.integration._chat_pipeline_fakes import (
     installChatFakes,
     seedChatFixture,
 )
+from app.tests.integration._v14_a02_support import (
+    parseSse as _parseSse,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -47,26 +50,6 @@ _REPO_ROOT = Path(__file__).resolve().parents[4]
 _BASELINE_PATH = _REPO_ROOT / "docs" / "1211" / "1214" / "P1-01" / "chat-event-baseline.json"
 
 
-def _parseSse(text: str) -> list[tuple[str, dict[str, Any]]]:
-    frames: list[tuple[str, dict[str, Any]]] = []
-    for chunk in text.split("\n\n"):
-        if not chunk.strip():
-            continue
-        event = ""
-        data = ""
-        for line in chunk.splitlines():
-            if line.startswith("event:"):
-                event = line[len("event:"):].strip()
-            elif line.startswith("data:"):
-                data += line[len("data:"):].strip()
-        if not event:
-            continue
-        try:
-            payload = json.loads(data) if data else {}
-        except json.JSONDecodeError:
-            payload = {"_raw": data[:120]}
-        frames.append((event, payload))
-    return frames
 
 
 class _CancelOnQueryAdapter:

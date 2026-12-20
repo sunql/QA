@@ -26,10 +26,6 @@ import pytest
 from httpx import AsyncClient
 
 from app.services import retrieval_port_binding as binding
-from app.services.execution_context import (
-    currentExecutionContext,
-    currentExecutionIdString,
-)
 from app.services.knowledge.entry_adapter import (
     OUTCOME_EMPTY,
     PATH_LEGACY,
@@ -39,6 +35,18 @@ from app.tests.integration._chat_pipeline_fakes import (
     chatPayload,
     installChatFakes,
     seedChatFixture,
+)
+from app.tests.integration._v14_a02_support import (
+    installCountSpy as _installCountSpy,
+)
+from app.tests.integration._v14_a02_support import (
+    installRetrievalSpy as _installRetrievalSpy,
+)
+from app.tests.integration._v14_a02_support import (
+    knowledgeApiClient as knowledgeApiClient,
+)
+from app.tests.integration._v14_a02_support import (
+    parseSse as _parseSse,
 )
 
 pytestmark = pytest.mark.integration
@@ -61,75 +69,6 @@ def _cleanFlags(monkeypatch: pytest.MonkeyPatch):
     yield
 
 
-def _installRetrievalSpy(monkeypatch: pytest.MonkeyPatch, module: Any) -> list[dict]:
-    """替换**唯一检索实现**（不连 Milvus）并记录每次调用的入口/阶段/执行号。"""
-    calls: list[dict] = []
-
-    async def _fake(session: Any, user: Any, **kwargs: Any) -> EntryRetrieval:
-        context = currentExecutionContext()
-        calls.append(
-            {
-                "entry": kwargs.get("entry"),
-                "forSql": bool(kwargs.get("forSql")),
-                "question": kwargs.get("question"),
-                "documentTypes": kwargs.get("documentTypes"),
-                "effectiveAt": kwargs.get("effectiveAt"),
-                "executionId": currentExecutionIdString(),
-                "contextEntry": context.entry if context is not None else None,
-            }
-        )
-        return EntryRetrieval(
-            path=PATH_LEGACY,
-            outcome=OUTCOME_EMPTY,
-            evidence=(),
-            incomplete=False,
-        )
-
-    monkeypatch.setattr(module, "retrieveEntryEvidence", _fake)
-    return calls
-
-
-def _installCountSpy(monkeypatch: pytest.MonkeyPatch) -> list[dict]:
-    """记录每次阶段计数（计数落库前后的快照 + 当时执行号）。"""
-    observed: list[dict] = []
-    original = binding._recordPhase
-
-    def _spy(**kwargs: Any) -> None:
-        original(**kwargs)
-        observed.append(
-            {
-                "routeEntry": kwargs["routeEntry"],
-                "phase": kwargs["phase"],
-                "viaPort": kwargs["viaPort"],
-                "counts": dict(binding.currentRetrievalCounts()),
-                "executionId": currentExecutionIdString(),
-            }
-        )
-
-    monkeypatch.setattr(binding, "_recordPhase", _spy)
-    return observed
-
-
-def _parseSse(text: str) -> list[tuple[str, dict[str, Any]]]:
-    frames: list[tuple[str, dict[str, Any]]] = []
-    for chunk in text.split("\n\n"):
-        if not chunk.strip():
-            continue
-        event = ""
-        data = ""
-        for line in chunk.splitlines():
-            if line.startswith("event:"):
-                event = line[len("event:"):].strip()
-            elif line.startswith("data:"):
-                data += line[len("data:"):].strip()
-        if not event:
-            continue
-        try:
-            payload = json.loads(data) if data else {}
-        except json.JSONDecodeError:
-            payload = {"_raw": data[:120]}
-        frames.append((event, payload))
-    return frames
 
 
 # ---------------------------------------------------------------------------
@@ -363,25 +302,6 @@ class TestAgentEntry:
 # ---------------------------------------------------------------------------
 # 直接 API（采购文档检索）
 # ---------------------------------------------------------------------------
-
-
-@pytest.fixture()
-async def knowledgeApiClient(client: AsyncClient) -> AsyncClient:
-    """只挂**采购文档检索** router 的测试 app（生产里它由 Facade 开关控制注册）。
-
-    ⚠️ 生产注册在 ``main.py`` 的 ``ENABLE_KNOWLEDGE_FACADE`` 分支里 ⇒ 测试 app
-    默认**没有**这条路由 ⇒ 本夹具显式挂载（依赖 ``getDb`` 仍走真实 PG 会话工厂）。
-    """
-    from fastapi import FastAPI
-    from httpx import ASGITransport
-
-    from app.api.v1 import procurement_knowledge_documents as apiMod
-
-    app = FastAPI()
-    app.include_router(apiMod.router, prefix="/api/v1/procurement/knowledge")
-    transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as ac:
-        yield ac
 
 
 class TestApiEntry:

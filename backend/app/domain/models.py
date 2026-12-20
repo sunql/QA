@@ -1775,6 +1775,15 @@ class TermDictionary(Base, TimestampMixin):
 
     mapped_class_name / mapped_property_name 用普通字符串引用 class_name /
     property_name（class_name 因版本化不唯一，故不做 FK），与 QueryPlan.selectedClasses 一致。
+
+    **候选 / 待审状态机**（V1.4 缺口修复线 2 · 迁移 0224）：
+    词条不再只有「建了就生效」一条路 —— ``status`` 区分
+    ``PENDING_REVIEW``（候选，**不进 prompt**）/ ``APPROVED``（已确认，进 prompt）/
+    ``REJECTED`` / ``SUPERSEDED``；``version`` + ``(term, version)`` 唯一键让
+    **历史版本并存**（回滚 = 顶替当前版本、恢复上一版）；
+    ``effective_from/to`` 是生效窗口；``evaluation_ref`` 绑定**评测编号**
+    （发布必须有评测留痕）。
+    存量行一律 ``APPROVED`` / ``version=1`` ⇒ **旧语义不变**。
     """
 
     __tablename__ = "term_dictionary"
@@ -1786,8 +1795,70 @@ class TermDictionary(Base, TimestampMixin):
     mapped_property_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
     formula_hint: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # 治理字段（0224）：状态机 + 版本 + 生效窗口 + 评测编号 + 留痕。
+    status: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default="APPROVED",
+        server_default=sa_text("'APPROVED'"),
+        comment="术语状态：APPROVED/PENDING_REVIEW/REJECTED/SUPERSEDED",
+    )
+    version: Mapped[int] = mapped_column(
+        Integer(), nullable=False, default=1, server_default=sa_text("1"),
+        comment="同一术语的版本号（唯一键含版本 ⇒ 可并存历史版本）",
+    )
+    effective_from: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, comment="生效起始时刻（NULL = 立即生效）"
+    )
+    effective_to: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, comment="生效截止时刻（NULL = 仍在生效；非空 = 已失效/被顶替）"
+    )
+    evaluation_ref: Mapped[str | None] = mapped_column(
+        String(128), nullable=True, comment="评测编号（确认发布时必填：发布必须有评测留痕）"
+    )
+    submitted_by: Mapped[str | None] = mapped_column(
+        String(64), nullable=True, comment="候选提交人"
+    )
+    submitted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, comment="候选提交时刻"
+    )
+    reviewed_by: Mapped[str | None] = mapped_column(
+        String(64), nullable=True, comment="授权确认人（谁有权确认 = 待业务裁决）"
+    )
+    reviewed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, comment="授权确认时刻"
+    )
+    review_note: Mapped[str | None] = mapped_column(
+        Text(), nullable=True, comment="确认 / 拒绝 / 回滚的说明"
+    )
+    superseded_by_id: Mapped[int | None] = mapped_column(
+        BigIntFk,
+        ForeignKey("term_dictionary.id", ondelete="SET NULL"),
+        nullable=True,
+        comment="顶替本版本的新版本 id（回滚链）",
+    )
 
-    __table_args__ = (UniqueConstraint("term", name="uq_term_dictionary_term"),)
+    __table_args__ = (
+        UniqueConstraint("term", "version", name="uq_term_dictionary_term_version"),
+        CheckConstraint(
+            "status IN ('APPROVED','PENDING_REVIEW','REJECTED','SUPERSEDED')",
+            name="ck_term_dictionary_status",
+        ),
+        CheckConstraint("version >= 1", name="ck_term_dictionary_version"),
+        CheckConstraint(
+            "reviewed_by IS NULL OR reviewed_at IS NOT NULL",
+            name="ck_term_dictionary_reviewed",
+        ),
+        CheckConstraint(
+            "effective_to IS NULL OR effective_from IS NULL "
+            "OR effective_to > effective_from",
+            name="ck_term_dictionary_effective_range",
+        ),
+        CheckConstraint(
+            "status <> 'PENDING_REVIEW' OR submitted_at IS NOT NULL",
+            name="ck_term_dictionary_pending_review",
+        ),
+    )
 
     def __repr__(self) -> str:
         return f"<TermDictionary id={self.id} term={self.term}>"

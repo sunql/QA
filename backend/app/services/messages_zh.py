@@ -478,6 +478,21 @@ MSG_TERM_DICT_PROPERTY_NOT_FOUND = (
 )
 MSG_TERM_DICT_PROPERTY_REQUIRES_CLASS = "映射属性时必须同时指定映射类（mappedClassName）"
 
+# ---- 术语候选 / 待审状态机（V1.4 缺口修复线 2 · 迁移 0224）----
+MSG_TERM_REVIEW_DISABLED = (
+    "术语评审未启用（ENABLE_TERM_DICTIONARY_REVIEW 未开启）"
+    "：确认 / 拒绝 / 回滚入口默认关闭"
+)
+MSG_TERM_REVIEW_NOT_PENDING = (
+    "术语 id={id} 当前状态为 {status}，只有待审候选可以确认 / 拒绝"
+)
+MSG_TERM_REVIEW_EVAL_REF_REQUIRED = "确认发布必须绑定评测编号（evaluationRef）"
+MSG_TERM_REVIEW_PENDING_EXISTS = "术语「{term}」已有待审候选，请先处理该候选"
+MSG_TERM_REVIEW_NO_HISTORY = "术语「{term}」没有可回滚的历史版本"
+MSG_TERM_REVIEW_HISTORY_NOT_PUBLISHED = (
+    "术语「{term}」的上一版本状态为 {status}，未发布过，不能回滚"
+)
+
 # ---- Wiki 知识管理（feat-wiki-knowledge）----
 MSG_WIKI_PAGE_NOT_FOUND = "知识条目「{pageId}」不存在"
 MSG_WIKI_PAGE_DUPLICATE = "知识条目 ID「{pageId}」已存在"

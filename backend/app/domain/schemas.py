@@ -2222,6 +2222,36 @@ class TermDictionaryCreate(CamelModel):
     formula_hint: str | None = Field(default=None, max_length=2000)
 
 
+class TermDictionaryCandidateCreate(TermDictionaryCreate):
+    """**候选**提交（待审）：确认前**不进 prompt**。
+
+    ``evaluation_ref`` 是候选提出的**评测依据**（如 ONT-06 的 C11 用例编号），
+    可空（确认发布时另需绑定发布侧的评测编号）。
+    """
+
+    evaluation_ref: str | None = Field(default=None, max_length=128)
+
+
+class TermDictionaryConfirm(CamelModel):
+    """授权确认（发布）：**必须**绑定评测编号（发布与评测留痕同生）。"""
+
+    evaluation_ref: str = Field(..., min_length=1, max_length=128)
+    note: str | None = Field(default=None, max_length=2000)
+
+
+class TermDictionaryReject(CamelModel):
+    """拒绝候选（附说明）。"""
+
+    note: str | None = Field(default=None, max_length=2000)
+
+
+class TermDictionaryRollback(CamelModel):
+    """回滚到上一已发布版本（附说明）。"""
+
+    term: str = Field(..., min_length=1, max_length=100)
+    note: str | None = Field(default=None, max_length=2000)
+
+
 class TermDictionaryRead(CamelModel):
     id: int
     term: str
@@ -2232,6 +2262,18 @@ class TermDictionaryRead(CamelModel):
     created_by: str | None = None
     created_time: datetime | None = None
     updated_time: datetime | None = None
+    # 治理字段（迁移 0224）：状态机 / 版本 / 生效窗口 / 评测编号 / 留痕。
+    status: str = "APPROVED"
+    version: int = 1
+    effective_from: datetime | None = None
+    effective_to: datetime | None = None
+    evaluation_ref: str | None = None
+    submitted_by: str | None = None
+    submitted_at: datetime | None = None
+    reviewed_by: str | None = None
+    reviewed_at: datetime | None = None
+    review_note: str | None = None
+    superseded_by_id: int | None = None
 
 
 # ===== Chat / NL2SQL (Phase 4) =====

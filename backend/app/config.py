@@ -316,6 +316,13 @@ class Settings(BaseSettings):
     # **默认关**：C4 是运行态语义编译入口，下游（ONT-04 / ONT-05 / P1-08 /
     # ONT-06）接入前默认不对外暴露；关掉即回退（无状态、只读编译）。
     enableSemanticQuery: bool = Field(default=False, alias="ENABLE_SEMANTIC_QUERY")
+    # ===== 术语字典候选评审（V1.4 缺口修复线 2 · ONT-06 缺口 C11）=====
+    # 术语「确认 / 发布」动作的开关；关闭时确认 / 拒绝 / 回滚入口**拒绝**
+    # （入口留好但默认不开放）⇒ 谁能确认由业务裁决，而不是被顺手放开。
+    # **默认关**：候选提交与「待审可见」不受影响（候选本来就不进 prompt）。
+    enableTermDictionaryReview: bool = Field(
+        default=False, alias="ENABLE_TERM_DICTIONARY_REVIEW"
+    )
 
     # ===== AI 应用管理（P1-08 · V1.4）=====
     # `/api/v1/ai-applications` 整组路由的开关；关闭时整组不注册（404）。

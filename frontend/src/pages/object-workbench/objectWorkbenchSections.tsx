@@ -13,7 +13,9 @@
  */
 import type { ComponentType } from "react";
 import { getObjectGovernancePanel } from "../../api/ontologyGovernance";
+import { getObjectKnowledge } from "../../api/objectKnowledge";
 import ObjectGovernancePanel from "./ObjectGovernancePanel";
+import ObjectKnowledgePanel from "./ObjectKnowledgePanel";
 
 export interface WorkbenchSectionProps {
   /** 当前对象 code。 */
@@ -43,6 +45,17 @@ async function probeGovernance(code: string): Promise<boolean> {
   }
 }
 
+/** 实例与知识页签的可用性探测：服务端开关关闭 ⇒ 整组 404 ⇒ 不显示。 */
+async function probeObjectKnowledge(code: string): Promise<boolean> {
+  try {
+    await getObjectKnowledge(code);
+    return true;
+  } catch {
+    // 404 = ONT-04 新入口未启用；其它失败同样不显示该页签（不拖坏工作台导航）。
+    return false;
+  }
+}
+
 /** 已注册的工作台扩展页签（追加即可扩展，勿改工作台页面本体）。 */
 export const EXTRA_WORKBENCH_SECTIONS: WorkbenchExtraSection[] = [
   {
@@ -50,5 +63,11 @@ export const EXTRA_WORKBENCH_SECTIONS: WorkbenchExtraSection[] = [
     labelKey: "objectWorkbench.sections.releaseGovernance",
     isEnabled: probeGovernance,
     Component: ObjectGovernancePanel,
+  },
+  {
+    key: "objectKnowledge",
+    labelKey: "objectWorkbench.sections.objectKnowledge",
+    isEnabled: probeObjectKnowledge,
+    Component: ObjectKnowledgePanel,
   },
 ];

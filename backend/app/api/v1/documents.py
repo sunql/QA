@@ -775,10 +775,19 @@ async def listRelations(
     entity_key: str | None = Query(default=None, alias="entityKey", min_length=1, max_length=100),
     limit: int = Query(default=200, ge=1, le=1000),
     offset: int = Query(default=0, ge=0),
-    _user=Depends(getCurrentUser),
+    user=Depends(getCurrentUser),
     session: AsyncSession = Depends(getDb),
     service: DocumentService = Depends(getDocumentService),
 ) -> list[DocEntityRelationRead]:
+    """关联列表（**按调用方权限收窄**：对象权限 ∩ 文档权限）。
+
+    ⚠️ P1-05 T07：此前该接口**只要求登录**，任何用户都能枚举任意文档的
+    关联（含跨文档的对象名）⇒ 现按当前身份收窄：文档密级 / AI 上下文双闸
+    + 可见业务对象码。过滤发生在分页之前 ⇒ 受限用户看不到隐藏名称与数量。
+    """
+    from app.services.knowledge.relation_access import deriveRelationAccessScope
+
+    scope = await deriveRelationAccessScope(session, user)
     rels = await service.listRelations(
         session,
         document_id=document_id,
@@ -786,6 +795,7 @@ async def listRelations(
         entity_key=entity_key,
         limit=limit,
         offset=offset,
+        scope=scope,
     )
     return [DocEntityRelationRead.model_validate(r) for r in rels]
 
@@ -793,11 +803,19 @@ async def listRelations(
 @router.get("/relations/{relationId:int}", response_model=DocEntityRelationRead)
 async def getRelation(
     relationId: int,
-    _user=Depends(getCurrentUser),
+    user=Depends(getCurrentUser),
     session: AsyncSession = Depends(getDb),
     service: DocumentService = Depends(getDocumentService),
 ) -> DocEntityRelationRead:
-    rel = await service.getRelation(session, relationId)
+    """关联详情（**按调用方权限收窄**）。
+
+    ⚠️ 不在授权范围内 ⇒ **404**（不是 403）⇒ 不确认该行是否存在
+    （否则 `for id in 1..N` 就能枚举出全部关联）。
+    """
+    from app.services.knowledge.relation_access import deriveRelationAccessScope
+
+    scope = await deriveRelationAccessScope(session, user)
+    rel = await service.getRelation(session, relationId, scope=scope)
     return DocEntityRelationRead.model_validate(rel)
 
 
@@ -821,6 +839,7 @@ async def listRelationTargets(
         KNOWLEDGE_ENTITY_TYPES,
         searchRelationTargets,
     )
+    from app.services.knowledge.relation_access import deriveRelationAccessScope
 
     if entityType not in KNOWLEDGE_ENTITY_TYPES and not businessObjectRegistry.isValid(
         entityType
@@ -828,6 +847,15 @@ async def listRelationTargets(
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=f"不支持的关联类型：{entityType}",
+        )
+    # ⚠️ 目标候选 = **主数据**（供应商 / 物料 / 发票的编码与**名称**）⇒
+    # 未经收窄的话，任何登录用户都能翻遍主数据（安全评审 M5）
+    # ⇒ 非 admin 只能查**自己可见**的业务对象码。
+    scope = await deriveRelationAccessScope(session, _user)
+    if not scope.isAdmin and not scope.allowsEntityType(entityType):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"该关联类型对当前身份不可见：{entityType}",
         )
     return await searchRelationTargets(session, entityType, q, limit)
 
@@ -840,34 +868,54 @@ async def listRelationTargets(
 async def updateRelation(
     relationId: int,
     payload: DocEntityRelationUpdate,
-    _user=Depends(getCurrentUser),
+    user=Depends(getCurrentUser),
     session: AsyncSession = Depends(getDb),
     service: DocumentService = Depends(getDocumentService),
 ) -> DocEntityRelationRead:
-    """部分更新；改成已存在的组合 ⇒ 409。"""
-    entity = await service.updateRelation(session, relationId, payload, actor=_user)
+    """部分更新；改成已存在的组合 ⇒ 409。
+
+    ⚠️ 目标文档必须对调用方**可见**（否则任何登录用户都能改别人文档的关联）。
+    """
+    from app.services.knowledge.relation_access import deriveRelationAccessScope
+
+    scope = await deriveRelationAccessScope(session, user)
+    entity = await service.updateRelation(
+        session, relationId, payload, actor=user, scope=scope
+    )
     return DocEntityRelationRead.model_validate(entity)
 
 
 @router.post("/relations", response_model=DocEntityRelationRead, status_code=status.HTTP_201_CREATED)
 async def createRelation(
     payload: DocEntityRelationCreate,
-    _user=Depends(getCurrentUser),
+    user=Depends(getCurrentUser),
     session: AsyncSession = Depends(getDb),
     service: DocumentService = Depends(getDocumentService),
 ) -> DocEntityRelationRead:
-    rel = await service.createRelation(session, payload)
+    """创建关联。
+
+    ⚠️ 目标文档必须对调用方**可见**（否则任何登录用户都能对看不见的文档
+    建关联）；且同三元组仍有**未决候选** ⇒ 409（未审项不得直接生效）。
+    """
+    from app.services.knowledge.relation_access import deriveRelationAccessScope
+
+    scope = await deriveRelationAccessScope(session, user)
+    rel = await service.createRelation(session, payload, scope=scope)
     return DocEntityRelationRead.model_validate(rel)
 
 
 @router.delete("/relations/{relationId:int}", status_code=status.HTTP_204_NO_CONTENT)
 async def deleteRelation(
     relationId: int,
-    _user=Depends(getCurrentUser),
+    user=Depends(getCurrentUser),
     session: AsyncSession = Depends(getDb),
     service: DocumentService = Depends(getDocumentService),
 ) -> None:
-    await service.deleteRelation(session, relationId)
+    """删除关联（目标文档必须对调用方**可见**）。"""
+    from app.services.knowledge.relation_access import deriveRelationAccessScope
+
+    scope = await deriveRelationAccessScope(session, user)
+    await service.deleteRelation(session, relationId, scope=scope)
 
 
 # ---------------------------------------------------------------------------

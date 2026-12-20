@@ -19,7 +19,7 @@ Task 4.3 密级过滤经 user 透传 + catalog 回填）；本模块只做**编�
 from __future__ import annotations
 
 import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 from datetime import date, datetime
 from typing import Any
 
@@ -35,7 +35,7 @@ from app.domain.knowledge_schemas import (
     KnowledgeEvidenceSecurity,
     KnowledgeEvidenceSourceRef,
 )
-from app.domain.models import DocumentCatalog, DocumentEntityRelation
+from app.domain.models import DocumentCatalog
 from app.services.rag_service import RagService
 
 logger = logging.getLogger(__name__)
@@ -57,6 +57,74 @@ def _enumValue(value: object) -> str:
 
 def _clip(text: str) -> str:
     return text if len(text) <= MAX_SNIPPET_LENGTH else text[:MAX_SNIPPET_LENGTH] + "…"
+
+
+def _narrowByEntityType(
+    relationsByDoc: dict[str, set[tuple[str, str]]],
+    scope: Any,
+) -> dict[str, set[tuple[str, str]]]:
+    """按授权口径收窄关联集合（**纯函数**）。
+
+    判定口径来自 ``relation_access.RelationAccessScope``（**查注册表**）⇒
+    不再依赖写死的实体类型枚举（安全评审 H1：``business_object.code`` 可
+    运行时创建 ⇒ 写死枚举会让枚举外的业务对象类型**无条件放行**）。
+    """
+    narrowed: dict[str, set[tuple[str, str]]] = {}
+    for documentId, pairs in relationsByDoc.items():
+        kept = {
+            (entityType, entityKey)
+            for entityType, entityKey in pairs
+            if scope.allowsEntityType(entityType)
+        }
+        if kept:
+            narrowed[documentId] = kept
+    return narrowed
+
+
+async def _resolveAccessScope(
+    session: AsyncSession,
+    user: Any,
+    explicit: Sequence[str] | None,
+) -> Any:
+    """解析授权口径（``relation_access.RelationAccessScope``）。
+
+    - ``explicit`` 给定 ⇒ 调用方已有可见业务对象码集合 ⇒ 按它构造口径；
+    - 否则按调用方身份推导（``deriveRelationAccessScope``）；
+    - **推导失败 ⇒ fail-closed**（构造一个「什么都不可见」的口径）——
+      「接口失败不扩大范围」。
+
+    Returns:
+        `RelationAccessScope`；``None`` ⇒ 不收窄（admin / 口径不可判定，
+        见 L-P105-1）。
+    """
+    from app.services.knowledge.relation_access import (
+        RelationAccessScope,
+        deriveRelationAccessScope,
+    )
+
+    if explicit is not None:
+        codes = frozenset(str(code) for code in explicit)
+        return RelationAccessScope(
+            visibleEntityTypes=codes,
+            maxSecurityLevel="L3",
+            isAdmin=False,
+            registryLoaded=True,
+            registryEntityTypes=codes,
+        )
+    try:
+        scope = await deriveRelationAccessScope(session, user)
+    except Exception:  # noqa: BLE001 —— 权限推导失败不得扩大范围
+        logger.warning("文档检索：可见业务对象推导失败 ⇒ fail-closed 收窄", exc_info=True)
+        return RelationAccessScope(
+            visibleEntityTypes=frozenset(),
+            maxSecurityLevel="L1",
+            isAdmin=False,
+            registryLoaded=True,
+            registryEntityTypes=frozenset(),
+        )
+    if scope.isAdmin or not scope.registryLoaded:
+        return None
+    return scope
 
 
 def filterDocumentHits(
@@ -156,10 +224,21 @@ async def searchProcurementDocuments(
     effectiveAt: date | None = None,
     topK: int = 5,
     searchFn: Callable[..., Awaitable[list[dict]]] | None = None,
+    visibleEntityTypes: Sequence[str] | None = None,
 ) -> list[KnowledgeEvidenceRead]:
     """文档检索编排：RagService 检索（含密级闸）→ 编排过滤 → M2-1 契约证据。
 
     `searchFn` 为测试注入点（默认 `RagService().searchDocuments`）。
+
+    ⚠️ P1-05 T07「对象权限 ∩ 文档权限」：**关联摘要也受授权收窄**。
+    此前 ``related_entities`` 会把该文档的**全部**关联对象回填进证据
+    （含调用方无权看的业务对象码）⇒ 缩权用户仍能读到越权的对象名。
+    现在：业务对象码域的关联按 ``visibleEntityTypes`` 收窄；知识对象域
+    （本体类 / 指标 / 属性）由发布面治理，不受业务对象码域收窄。
+
+    ``visibleEntityTypes=None`` ⇒ **由本函数按调用方身份自行推导**
+    （工作台 / Chat / Agent 三个消费方共用本函数 ⇒ 同身份同版本必得同结果）。
+    推导失败 ⇒ fail-closed（不扩大范围）。
     """
     if not query.strip():
         return []
@@ -183,21 +262,33 @@ async def searchProcurementDocuments(
     catalogById = {row.document_id: row for row in catalogRows}
     relationsByDoc: dict[str, set[tuple[str, str]]] = {}
     # 关联**总是**加载：既用于 entityKeys 过滤，也回填证据的 related_entities
-    # （否则关联只存不用——LLM 拿不到「这份文档讲的是哪个对象」）
+    # （否则关联只存不用——LLM 拿不到「这份文档讲的是哪个对象」）。
+    # ⚠️ 走**统一生效口径**（`resolveEffectiveRelations`）⇒ 排除「文档已删」
+    # 与「同三元组仍有未决候选」的行 ⇒ 未审 / 已拒项不进正式依据。
     if uniqueIds:
-        relationRows = (
-            await session.execute(
-                select(DocumentEntityRelation).where(
-                    DocumentEntityRelation.document_id.in_(uniqueIds)
-                )
-            )
-        ).scalars().all()
-        for row in relationRows:
-            relationsByDoc.setdefault(row.document_id, set()).add(
-                # 两侧大写：请求侧（filterDocumentHits）归一为大写，本体真实名是
-                # PascalCase/中文（如 ``Supplier``）；不归一 ⇒ 集合交集恒空。
-                (str(row.entity_type).upper(), str(row.entity_key).upper())
-            )
+        from app.services.knowledge.relation_access import resolveEffectiveRelations
+
+        relationsByDoc = {
+            documentId: set(pairs)
+            for documentId, pairs in (
+                await resolveEffectiveRelations(session, documentIds=uniqueIds)
+            ).items()
+        }
+        accessScope = await _resolveAccessScope(session, user, visibleEntityTypes)
+        # ⚠️ 收窄**只用于「关联摘要」的展示**（`related_entities`）——不用于
+        # `filterDocumentHits` 的 `entityKeys` 过滤：
+        # A01 的 HIGH-2 设计是「**域闸只作用于本体路**，文档路按既有文档级
+        # 密级闸放行」（见 test_v13_a01_entry_cases.test_domainWithoutPrimaryOrgDoesNotReturnEmpty
+        # 与 test_v14_a01_role_boundary.test_noneProfileSubjectStillSeesDocumentsInDocumentLayer）
+        # ⇒ 若把收窄后的关系也交给过滤，知识域为空（域无主组织 / 零授权）时
+        # `entityKeys` 命中会被整体返空 —— 与上述设计相悖（2026-12-20 CI 实测 2 红）。
+        # P1-05 T07 的诉求是「关联摘要没有旁路」（此前 related_entities 会把该文档
+        # 的全部关联对象回填进证据，含调用方无权看的业务对象码）⇒ 展示侧收窄即可。
+        displayRelationsByDoc = (
+            _narrowByEntityType(relationsByDoc, accessScope)
+            if accessScope is not None
+            else relationsByDoc
+        )
 
     # AI 上下文开关（0165，**人工**）：运营关掉的文档不参与检索。
     # 为什么是人工：自动判乱码实测反复误判（中文文档里的编码会让"大写词比例"
@@ -221,7 +312,7 @@ async def searchProcurementDocuments(
         buildDocumentEvidence(
             hit,
             catalogById[hit["document_id"]],
-            tuple(sorted(relationsByDoc.get(hit["document_id"], set()))),
+            tuple(sorted(displayRelationsByDoc.get(hit["document_id"], set()))),
         )
         for hit in kept
     ]

@@ -1260,6 +1260,7 @@ unit-file,Backend / unit shard 1,1,app/tests/unit/test_v13_d04_usage_reconcile.p
 unit-file,Backend / unit shard 2,2,app/tests/unit/test_v14_a01_entity_score.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 2,2,app/tests/unit/test_v14_a01_entry_consumption.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 0,0,app/tests/unit/test_v14_a01_role_boundary.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
+unit-file,Backend / unit shard 1,1,app/tests/unit/test_v14_a02_retrieval_port_binding.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 0,0,app/tests/unit/test_v14_a04_recompute.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 3,3,app/tests/unit/test_v14_a05_main_record.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 0,0,app/tests/unit/test_v14_b01_hnsw_inventory.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
@@ -1275,6 +1276,11 @@ unit-file,Backend / unit shard 3,3,app/tests/unit/test_v14_d04_usage_gap.py,"pos
 unit-file,Backend / unit shard 2,2,app/tests/unit/test_v14_d08_catalog_runnable.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 2,2,app/tests/unit/test_v14_d09_route_dedup.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 1,1,app/tests/unit/test_v14_d09_startup_validation.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
+unit-file,Backend / unit shard 0,0,app/tests/unit/test_v14_d10_agent_runtime_guard_order.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
+unit-file,Backend / unit shard 2,2,app/tests/unit/test_v14_d10_menu_seed_alignment.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
+unit-file,Backend / unit shard 1,1,app/tests/unit/test_v14_d10_schema_version_and_metrics_bucket.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
+unit-file,Backend / unit shard 0,0,app/tests/unit/test_v14_d10_tool_whitelist_alignment.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
+unit-file,Backend / unit shard 2,2,app/tests/unit/test_v14_d10_wiki_doc_alignment.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 0,0,app/tests/unit/test_v14_ont03_baseline.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 1,1,app/tests/unit/test_v14_ont03_impact.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 2,2,app/tests/unit/test_v14_p105_relation_fusion.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）

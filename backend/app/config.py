@@ -281,6 +281,14 @@ class Settings(BaseSettings):
     enableObjectKnowledge: bool = Field(
         default=False, alias="ENABLE_OBJECT_KNOWLEDGE"
     )
+    # ===== 本体动作沙箱（ONT-05 · V1.4）=====
+    # 规则 / 只读函数 / 受控动作的配置与**隔离沙箱**试算、授权、模拟执行入口。
+    # **默认关**：关闭时整组路由不注册（404）；即使误开，非沙箱环境
+    # （APP_ENV != test 或数据库不是 qa_metadata_test*）也会在服务入口被拒绝。
+    # 本开关不改变任何既有只读工具/工作台权限。
+    enableOntologyActions: bool = Field(
+        default=False, alias="ENABLE_ONTOLOGY_ACTIONS"
+    )
     # ===== 语义注册表 NL2SQL 影子接入（P2 D15）=====
     # schema 文本渲染路径改读「已发布语义快照」的开关。**默认关**：
     # 关时逐字节等于今天的直读渲染（连库都不碰）⇒ 开关本身零风险。

@@ -3530,3 +3530,8 @@ from app.models import dictionary_models as _dictionary_models  # noqa: E402,F40
 # 「partially initialized module」。import 模块（不取名）时 CPython 走
 # sys.modules 回退 ⇒ 两种 import 顺序都成立。
 from app.models import home_favorite as _home_favorite  # noqa: E402,F401
+
+# ONT-05 规则函数与动作绑定（0221）：`ont05_*` 隔离沙箱表。
+# 同理由——**Schema drift 校验与 alembic autogenerate 都靠 Base.metadata 看见这些表**，
+# 漏 import ⇒ 被误报成 `extra_table`（drift）或被 autogenerate 提议 DROP。
+from app.domain import ont05_models as _ont05_models  # noqa: E402,F401

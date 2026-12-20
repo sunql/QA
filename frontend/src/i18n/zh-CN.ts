@@ -3377,7 +3377,8 @@ export const zhCN = {
       governance: "权限治理",
       version: "版本与运行",
       releaseGovernance: "发布治理",
-      objectKnowledge: "实例与知识"
+      objectKnowledge: "实例与知识",
+      ontologyActions: "规则 / 函数 / 动作"
     },
     releaseGovernance: {
       loading: "加载治理面板中…",
@@ -3524,6 +3525,43 @@ export const zhCN = {
         openOriginal: "打开原件（需重新鉴权）",
         recheckHint: "打开原件、缩略图或副本前会重新校验当前权限与版本归属",
       },
+    },
+    ontologyActionsPanel: {
+      title: "规则 / 函数 / 动作（沙箱配置）",
+      loading: "加载能力配置中…",
+      loadFailed: "加载能力配置失败：{detail}",
+      retry: "重试",
+      timeout: "请求超时，请稍后重试",
+      empty: "暂无已绑定能力",
+      categoryEmpty: "该类别暂无绑定",
+      kind: {
+        RULE: "规则",
+        FUNCTION: "只读函数",
+        ACTION: "受控动作"
+      },
+      name: "能力名",
+      version: "版本",
+      paramsSource: "参数来源",
+      roles: "允许角色",
+      status: "状态",
+      enabled: "可用",
+      disabled: "已禁用",
+      disabledReason: "禁用原因",
+      bindTitle: "保存绑定（仅可选注册且启用的能力）",
+      kindLabel: "类别",
+      capability: "已注册能力",
+      rolesLabel: "允许角色（逗号分隔）",
+      revisionLabel: "当前绑定修订号",
+      enabledLabel: "启用绑定",
+      save: "保存绑定",
+      saved: "绑定已保存",
+      conflict: "绑定版本冲突，请刷新后重试",
+      unauthorized: "无权修改绑定（仅管理员）",
+      invalidRoles: "角色格式不合法（字母/数字/下划线，最多 20 个）",
+      forbidden: "拒绝任意脚本、URL 或动态导入",
+      invalidRevision: "修订号必须是非负整数",
+      noCapabilities: "没有可选的已注册且启用能力",
+      saveFailed: "保存失败：{detail}"
     },
     role: {
       HEADER: "主类",

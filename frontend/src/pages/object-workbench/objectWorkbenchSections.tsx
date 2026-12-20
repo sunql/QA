@@ -14,6 +14,8 @@
 import type { ComponentType } from "react";
 import { getObjectGovernancePanel } from "../../api/ontologyGovernance";
 import { getObjectKnowledge } from "../../api/objectKnowledge";
+import { getOntologyActionsView } from "../../api/ontologyActions";
+import ObjectActionsPanel from "./ObjectActionsPanel";
 import ObjectGovernancePanel from "./ObjectGovernancePanel";
 import ObjectKnowledgePanel from "./ObjectKnowledgePanel";
 
@@ -56,6 +58,16 @@ async function probeObjectKnowledge(code: string): Promise<boolean> {
   }
 }
 
+/** ONT-05 动作配置页签探测：服务端开关关闭 ⇒ 整组 404 ⇒ 不显示。 */
+async function probeActions(code: string): Promise<boolean> {
+  try {
+    await getOntologyActionsView(code);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** 已注册的工作台扩展页签（追加即可扩展，勿改工作台页面本体）。 */
 export const EXTRA_WORKBENCH_SECTIONS: WorkbenchExtraSection[] = [
   {
@@ -69,5 +81,11 @@ export const EXTRA_WORKBENCH_SECTIONS: WorkbenchExtraSection[] = [
     labelKey: "objectWorkbench.sections.objectKnowledge",
     isEnabled: probeObjectKnowledge,
     Component: ObjectKnowledgePanel,
+  },
+  {
+    key: "ontologyActions",
+    labelKey: "objectWorkbench.sections.ontologyActions",
+    isEnabled: probeActions,
+    Component: ObjectActionsPanel,
   },
 ];

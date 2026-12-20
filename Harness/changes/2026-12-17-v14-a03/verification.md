@@ -165,7 +165,10 @@ app/tests/integration/test_v14_a03_citation_export_and_revoke.py
 
 | 命令 | 退出码 | 结果 |
 |---|---|---|
-| `pytest -q -p no:randomly <任务书起始套件 + 本包 2 个新文件 + test_p103_t04_claim_evidence_binding.py + test_evidence_record_service.py>` | **0** | **174 passed / 1 failed → 修复合入后见 §7.1** |
+| `pytest -q -p no:randomly <任务书起始套件 + 本包 2 个新文件 + test_p103_t04_claim_evidence_binding.py + test_evidence_record_service.py + test_evidence_query_service.py>` | **0** | **177 passed / 1 skipped（92.16s）** |
+
+⚠️ 唯一 skip 是**交付物落盘**用例（未设 `P103_V14_A03_EVIDENCE_DIR` ⇒ 不落盘），
+**不是失败**；带该环境变量单独跑 ⇒ **12 passed** 且三份产物落盘（§9 命令 8）。
 
 ### 7.1 本轮发现并修复的问题（**回归失败 → 最小修改 → 复跑绿**）
 
@@ -185,7 +188,15 @@ app/tests/integration/test_v14_a03_citation_export_and_revoke.py
 
 ### 7.3 全量回归（最终）
 
-见 §9 的汇总表（命令与退出码逐条登记）。
+| 命令 | 退出码 | 结果 |
+|---|---|---|
+| `pytest -q -p no:randomly <15 个套件>`（见 §7 表头） | **0** | **177 passed / 1 skipped（92.16s）** |
+
+### 7.4 `alembic check`（漂移核对）
+
+| 命令 | 退出码 | 结果 |
+|---|---|---|
+| `python -m alembic check` | **1** | 报**既有漂移**（`procurement_object_reconciliation_journal` 缺表、`entity_mapping` / `feature_definition` 两个 FK、`procurement_chase_*` 的 nullable / comment / 唯一约束）⇒ **与本包无关**（V1.3 归档 G6 已登记同一批漂移）。⚠️ **报出的漂移里没有 `evidence` / `claim_evidence`** ⇒ 本包的迁移 0220 **零漂移**（`claim_id` 可空 + `session_id` 列 + 索引与模型逐字一致） |
 
 ---
 
@@ -194,6 +205,7 @@ app/tests/integration/test_v14_a03_citation_export_and_revoke.py
 | 命令 | 退出码 | 结果 |
 |---|---|---|
 | `cd frontend && npx vitest run src/tests/DocumentQaCitation.test.tsx` | **0** | **8 passed**（改的是注释，断言不变） |
+| `cd frontend && npm run build` | 见 §9 命令 9 | 生产构建 |
 
 **本包前端只改了一处注释**（D10 指出的「302 丢参」⇒ 实为「blob URL 的 query
 被浏览器丢弃」；后端 302 **已保留** `versionId`）。
@@ -205,12 +217,16 @@ app/tests/integration/test_v14_a03_citation_export_and_revoke.py
 | # | 命令 | 退出码 | 结果 |
 |---|---|---|---|
 | 1 | `python -m alembic upgrade head` | 0 | 0219 → 0220 |
-| 2 | `pytest --collect-only -q <起始套件>`（改动前） | 0 | 124 collected |
-| 3 | `pytest -q -p no:randomly app/tests/integration/test_v14_a03_binding_pipeline.py` | 0 | 16 passed |
-| 4 | `pytest -q -p no:randomly app/tests/integration/test_v14_a03_citation_export_and_revoke.py app/tests/integration/test_v14_a03_binding_pipeline.py app/tests/integration/test_p103_v13_a03_citation_target.py` | 0 | 40 passed / 1 skipped |
-| 5 | `pytest -q -p no:randomly <全量回归套件>` | 0 | 见下 |
-| 6 | `cd frontend && npx vitest run src/tests/DocumentQaCitation.test.tsx` | 0 | 8 passed |
-| 7 | `git diff --check` | 0 | 无空白错误 |
+| 2 | `python -m alembic current` | 0 | `0220 (head)` |
+| 3 | `pytest --collect-only -q <起始套件>`（改动前） | 0 | 124 collected |
+| 4 | `pytest -q -p no:randomly app/tests/integration/test_v14_a03_binding_pipeline.py` | 0 | **16 passed** |
+| 5 | `pytest -q -p no:randomly app/tests/integration/test_v14_a03_citation_export_and_revoke.py app/tests/integration/test_v14_a03_binding_pipeline.py app/tests/integration/test_p103_v13_a03_citation_target.py` | 0 | **40 passed / 1 skipped** |
+| 6 | `pytest -q -p no:randomly <15 个套件全量回归>` | 0 | **177 passed / 1 skipped（92.16s）** |
+| 7 | `cd frontend && npx vitest run src/tests/DocumentQaCitation.test.tsx` | 0 | **8 passed** |
+| 8 | `P103_V14_A03_EVIDENCE_DIR=… pytest -q -p no:randomly app/tests/integration/test_v14_a03_citation_export_and_revoke.py` | 0 | **12 passed**，三份产物落盘（`claim-map.jsonl` 4 行 / `locator-check.csv` 2 行 / `coverage-denominator.json`） |
+| 9 | `cd frontend && npm run build` | 见下 | 生产构建 |
+| 10 | `python -m alembic check` | 1 | **既有漂移**（非本包表）；`evidence` / `claim_evidence` **零漂移** |
+| 11 | `git diff --check` | 0 | 无空白错误 |
 
 ---
 

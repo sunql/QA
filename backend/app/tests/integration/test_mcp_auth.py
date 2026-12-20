@@ -326,7 +326,9 @@ async def test_validBearer_handshakeSucceedsWithTokenIdentity(
         assert toolsList.status_code == 200, toolsList.text[:300]
         toolNames = {tool["name"] for tool in _parseRpc(toolsList)["result"]["tools"]}
         assert "wiki_status" in toolNames
-        assert "wiki_update_dimension" in toolNames
+        # P1-10 T05：外部 HTTP 面只暴露已批准只读工具，两个 Wiki 写工具不可见
+        assert "wiki_update_dimension" not in toolNames
+        assert "wiki_update_community_topic" not in toolNames
 
         toolsCall = await _rpc(
             mcpHttp,

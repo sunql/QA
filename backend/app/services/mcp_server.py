@@ -80,8 +80,9 @@ from fastmcp import Context, FastMCP
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.mcp_auth import mcpCurrentUser
+from app.api.mcp_auth import resolveCurrentMcpUser
 from app.dependencies import DEFAULT_STUB_USER_ID
+from app.services.mcp_external_guard import ExternalMcpReadOnlyGuard
 from app.domain.exceptions import NotFoundError
 from app.domain.wiki_models import (
     KnowledgeCommunity,
@@ -126,7 +127,7 @@ def _resolveCurrentUserId() -> str:
     挂载点时**必须**同样包上 ``McpAuthMiddleware``，否则就是静默降级为
     ``anonymous``（这正是本批次要消灭的洞）。
     """
-    current = mcpCurrentUser.get()
+    current = resolveCurrentMcpUser()
     if current is not None:
         return current.userId
     return _DEFAULT_USER_ID
@@ -206,6 +207,7 @@ mcp = FastMCP(
         "Phase 5.5 两步预览原则：先用 preview 工具拿到建议，确认后再用"
         "update 工具落库。"
     ),
+    middleware=[ExternalMcpReadOnlyGuard()],
 )
 
 

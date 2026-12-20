@@ -45,11 +45,18 @@ from app.domain.knowledge_schemas import (
     KnowledgeEvidenceRead,
 )
 from app.domain.schemas import CamelModel
+from app.services.execution_context import (
+    ENTRY_API_KNOWLEDGE,
+    enterExecutionContext,
+    newExecutionContext,
+    resetExecutionContext,
+)
 from app.services.knowledge.entry_adapter import (
     ENTRY_API,
     publicStatusOf,
     retrieveEntryEvidence,
 )
+from app.services.retrieval_port_binding import ROUTE_API, retrieveForPhase
 
 router = APIRouter(tags=["procurement-knowledge"])
 
@@ -76,16 +83,27 @@ async def searchProcurementKnowledgeDocuments(
 ) -> list[KnowledgeEvidenceRead]:
     """采购文档检索：密级闸 + 类型/实体/生效期过滤，证据带完整溯源契约。"""
     response.headers["Cache-Control"] = "no-store"
-    retrieval = await retrieveEntryEvidence(
-        session,
-        user,
-        entry=ENTRY_API,
-        question=body.question,
-        topK=body.topK,
-        entityKeys=body.entityKeys,
-        documentTypes=body.documentTypes,
-        effectiveAt=body.effectiveAt,
+    # V1.4 A02.01：检索统一走 A02 的 ``RetrievalPort`` 绑定层（默认关 ⇒
+    # 参数与调用点逐字不变 ⇒ 响应逐字不变）；并在**本次执行上下文**里记
+    # 「api:answer」阶段计数 ⇒ 可对账「这个入口检索了几次」。
+    contextToken = enterExecutionContext(
+        newExecutionContext(entry=ENTRY_API_KNOWLEDGE, subject=user.userId)
     )
+    try:
+        retrieval = await retrieveForPhase(
+            session,
+            user,
+            entry=ENTRY_API,
+            routeEntry=ROUTE_API,
+            question=body.question,
+            topK=body.topK,
+            entityKeys=body.entityKeys,
+            documentTypes=body.documentTypes,
+            effectiveAt=body.effectiveAt,
+            retrievalFn=retrieveEntryEvidence,
+        )
+    finally:
+        resetExecutionContext(contextToken)
     # V1.4 A01.03：**入口必须真正消费返回值** ⇒ 把检索状态放进**响应头**。
     # ⚠️ 响应**体不变**（仍是 `list[KnowledgeEvidenceRead]` ⇒ 对外契约零破坏）。
     # ⚠️ 对外状态用**词表**（`OK` / `NOT_VISIBLE` / `INCOMPLETE`）⇒

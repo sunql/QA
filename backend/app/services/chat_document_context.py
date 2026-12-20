@@ -38,6 +38,7 @@ from app.services.knowledge.entry_adapter import (
     EntryRetrieval,
     retrieveEntryEvidence,
 )
+from app.services.retrieval_port_binding import chatRouteEntry, retrieveForPhase
 
 logger = logging.getLogger(__name__)
 
@@ -184,10 +185,15 @@ async def buildDocumentContextResult(
     if not enabled or user is None:
         return DocumentContextResult(context=None, retrieval=None)
     try:
-        retrieval = await retrieveEntryEvidence(
+        # V1.4 A02.01：检索统一走 A02 的 ``RetrievalPort`` 绑定层
+        # （``V14_A02_RETRIEVAL_PORT_CHAT_SYNC`` / ``_CHAT_STREAM`` 逐入口开关，
+        # **默认关** ⇒ 参数与调用点逐字不变 ⇒ 旧行为逐字不变）。
+        # ⚠️ 计划阶段与回答阶段**分别计数**（问题文本/对象键不同 ⇒ 两次检索）。
+        retrieval = await retrieveForPhase(
             session,
             user,
             entry=ENTRY_CHAT,
+            routeEntry=chatRouteEntry(),
             question=question,
             topK=topK,
             entityKeys=entityKeys,
@@ -195,6 +201,7 @@ async def buildDocumentContextResult(
             effectiveAt=effectiveAt,
             budget=budget,
             forSql=forSql,
+            retrievalFn=retrieveEntryEvidence,
         )
     except Exception:  # noqa: BLE001 —— 增强失败不阻断问答
         logger.warning("文档依据检索失败（忽略，不影响回答）", exc_info=True)

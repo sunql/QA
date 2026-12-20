@@ -992,6 +992,20 @@ def createApp() -> FastAPI:
                 Depends(getDataAccessScope),
             ],
         )
+    # AI 应用管理（P1-08 · V1.4）：独立开关，默认关 ⇒ 整组路由不注册（404）。
+    if settings.enableAiApplications:
+        from app.api.v1 import ai_applications
+
+        app.include_router(
+            ai_applications.router,
+            prefix="/api/v1/ai-applications",
+            tags=["ai-applications"],
+            dependencies=[
+                Depends(mustChangePasswordGuard),
+                Depends(rateLimitDep),
+                Depends(getDataAccessScope),
+            ],
+        )
     # 本体发现 API（WP-ONT-AI A1-4）：发现源登记 / 快照采集 / 差异分析。
     # **写入口逐路由挂 requireAdmin**（登记授权目录、采集快照是治理动作），
     # 读入口只要求登录（快照与差异是只读元数据）。

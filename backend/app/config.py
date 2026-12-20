@@ -317,6 +317,14 @@ class Settings(BaseSettings):
     # ONT-06）接入前默认不对外暴露；关掉即回退（无状态、只读编译）。
     enableSemanticQuery: bool = Field(default=False, alias="ENABLE_SEMANTIC_QUERY")
 
+    # ===== AI 应用管理（P1-08 · V1.4）=====
+    # `/api/v1/ai-applications` 整组路由的开关；关闭时整组不注册（404）。
+    # **默认关**：应用清单/版本发布/灰度/运行解析与恢复入口在正式签署前不对外暴露；
+    # 回退 = 关开关（保留既有应用/运行/审计记录，不影响原采购 Copilot 入口）。
+    enableAiApplications: bool = Field(
+        default=False, alias="ENABLE_AI_APPLICATIONS"
+    )
+
     # ===== P5 工作流 / 审批 =====
     # 整组开关：关闭时工作流路由**不注册**（对外 404）⇒「没开 = 没有这个面」，
     # 回滚 = 关开关 + 停 Worker。**默认关**。

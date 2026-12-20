@@ -1,0 +1,470 @@
+"""P1-08 · 应用运行期：统一解析、会话/运行快照、恢复重验、证据、工具只读守卫。
+
+- 入口解析授权应用与命中版本（灰度受众优先）；
+- 会话与运行固定 app/version/digest 快照；运行记录关联 executionId + 证据定位；
+- 每次读取/恢复重验当前权限与资源可用性；旧会话无可靠归属时不自动绑定（404）；
+- 缓存键含组织/应用/版本/摘要/有效角色/过滤参数 ⇒ 跨应用/换版/失权不复用；
+- 工具调用只做执行前只读守卫（不执行 handler、零业务写入）。
+"""
+
+from __future__ import annotations
+
+import copy
+import uuid
+from datetime import UTC, datetime
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.dependencies import CurrentUser
+from app.domain.ai_application_models import (
+    AiApplicationGrayHit,
+    AiApplicationRun,
+    AiApplicationSession,
+    AiApplicationVersion,
+)
+from app.domain.ai_application_schemas import (
+    AiApplicationQueryRequest,
+    AiApplicationToolGuardRequest,
+    CitationRead,
+    EvidenceRead,
+    ResolveRead,
+    RunRead,
+    SessionCreateRead,
+    ToolGuardRead,
+)
+from app.domain.exceptions import (
+    ConflictError,
+    NotFoundError,
+    PermissionDeniedError,
+)
+from app.domain.models import AgentToolConfig
+from app.services.agent_orchestration_validation import READ_ONLY_HANDLER_REFS
+from app.services.ai_application_manifest import (
+    _isWriteLikeToolName,
+    manifestReferenceSummary,
+)
+from app.services.ai_application_query import (
+    buildEvidenceLocator,
+    evaluateApplicationQuery,
+    loadSnapshotCitations,
+)
+from app.services.ai_application_resolution import (
+    ResolvedApplication,
+    authorizePinnedVersion,
+    buildCacheKey,
+    resolveApplication,
+    resolveIdentity,
+)
+
+MSG_RESOURCE_NOT_VISIBLE = "资源不存在或无权访问"
+
+#: 结果缓存：key → (appKey, result)。仅在两处都通过授权与资源检查后读写。
+_RESULT_CACHE: dict[str, tuple[str, dict[str, Any]]] = {}
+
+
+def clearApplicationResultCache() -> None:
+    _RESULT_CACHE.clear()
+
+
+def invalidateApplicationCache(appKey: str) -> int:
+    """按应用失效缓存（撤灰/切换/停用/回退时调用）。"""
+    keys = [key for key, (owner, _) in _RESULT_CACHE.items() if owner == appKey]
+    for key in keys:
+        _RESULT_CACHE.pop(key, None)
+    return len(keys)
+
+
+def _iso(value: datetime | None) -> str | None:
+    return None if value is None else value.isoformat()
+
+
+def _resolvedToRead(resolved: ResolvedApplication) -> ResolveRead:
+    summary = manifestReferenceSummary(resolved.manifest)
+    return ResolveRead(
+        app_key=resolved.app.app_key,
+        app_name=resolved.app.name,
+        version_no=resolved.version.version_no,
+        manifest_digest=resolved.manifestDigest,
+        hit_type=resolved.hitType,
+        status=resolved.app.status,
+        effective_roles=list(resolved.effectiveRoles),
+        authorized_organizations=list(resolved.authorizedOrganizations),
+        semantic_release_version=resolved.semanticReleaseVersion,
+        tool_names=list(summary["toolNames"]),
+        citation_ids=[],
+        evaluation_report_id=resolved.evaluationReportId,
+    )
+
+
+def _sessionToRead(
+    row: AiApplicationSession, resolved: ResolvedApplication
+) -> SessionCreateRead:
+    return SessionCreateRead(
+        session_id=row.session_id,
+        app_key=row.app_key,
+        version_no=row.version_no,
+        manifest_digest=row.manifest_digest,
+        hit_type=row.hit_type,
+        principal=row.principal,
+        roles=list(resolved.effectiveRoles),
+        organizations=list(resolved.authorizedOrganizations),
+        status=row.status,
+        created_time=_iso(row.created_time) or "",
+    )
+
+
+def _runToRead(row: AiApplicationRun, *, resumed: bool = False) -> RunRead:
+    return RunRead(
+        run_id=row.run_id,
+        execution_id=row.execution_id,
+        session_id=row.session_id,
+        app_key=row.app_key,
+        version_no=row.version_no,
+        manifest_digest=row.manifest_digest,
+        status=row.status,
+        result=copy.deepcopy(row.result),
+        evidence_locator=copy.deepcopy(row.evidence_locator),
+        error_code=row.error_code,
+        error_message=row.error_message,
+        created_time=_iso(row.created_time) or "",
+        finished_time=_iso(row.finished_time),
+        resumed=resumed,
+    )
+
+
+def _recordGrayHit(
+    session: AsyncSession,
+    resolved: ResolvedApplication,
+    route: str,
+    sessionId: str | None = None,
+) -> bool:
+    if resolved.hitType != "GRAY":
+        return False
+    session.add(
+        AiApplicationGrayHit(
+            application_id=resolved.app.id,
+            version_id=resolved.version.id,
+            principal=resolved.identity.userId,
+            route=route,
+            session_id=sessionId,
+            hit_time=datetime.now(UTC),
+        )
+    )
+    return True
+
+
+async def _loadSessionOwned(
+    session: AsyncSession, user: CurrentUser, appKey: str, sessionId: str
+) -> AiApplicationSession:
+    identity = await resolveIdentity(session, user)
+    row = (
+        await session.execute(
+            select(AiApplicationSession).where(AiApplicationSession.session_id == sessionId)
+        )
+    ).scalars().first()
+    if (
+        row is None
+        or row.app_key != appKey
+        or row.principal != identity.userId
+    ):
+        # 跨应用/跨用户/旧会话无可靠归属 ⇒ 不泄露存在性、不自动绑定
+        raise NotFoundError(MSG_RESOURCE_NOT_VISIBLE)
+    return row
+
+
+async def _loadRunOwned(
+    session: AsyncSession, user: CurrentUser, appKey: str, runId: str
+) -> AiApplicationRun:
+    identity = await resolveIdentity(session, user)
+    row = (
+        await session.execute(
+            select(AiApplicationRun).where(AiApplicationRun.run_id == runId)
+        )
+    ).scalars().first()
+    if (
+        row is None
+        or row.app_key != appKey
+        or row.principal != identity.userId
+    ):
+        raise NotFoundError(MSG_RESOURCE_NOT_VISIBLE)
+    return row
+
+
+class AiApplicationRuntimeService:
+    """应用运行期服务（登录用户即可，权限由服务端解析）。"""
+
+    async def resolve(
+        self, session: AsyncSession, user: CurrentUser, appKey: str
+    ) -> ResolveRead:
+        resolved = await resolveApplication(session, user, appKey)
+        added = _recordGrayHit(session, resolved, "RESOLVE")
+        if added:
+            await session.commit()
+        read = _resolvedToRead(resolved)
+        rows = await loadSnapshotCitations(session, resolved.citationSnapshotIds)
+        read.citation_ids = [row.item_key for row in rows]
+        return read
+
+    async def createSession(
+        self, session: AsyncSession, user: CurrentUser, appKey: str
+    ) -> SessionCreateRead:
+        resolved = await resolveApplication(session, user, appKey)
+        row = AiApplicationSession(
+            session_id=str(uuid.uuid4()),
+            application_id=resolved.app.id,
+            app_key=resolved.app.app_key,
+            version_id=resolved.version.id,
+            version_no=resolved.version.version_no,
+            manifest_digest=resolved.manifestDigest,
+            principal=resolved.identity.userId,
+            roles_snapshot=list(resolved.effectiveRoles),
+            org_scope=list(resolved.authorizedOrganizations),
+            hit_type=resolved.hitType,
+            status="ACTIVE",
+            created_time=datetime.now(UTC),
+        )
+        session.add(row)
+        await session.flush()
+        _recordGrayHit(session, resolved, "SESSION", row.session_id)
+        await session.commit()
+        return _sessionToRead(row, resolved)
+
+    async def getSession(
+        self, session: AsyncSession, user: CurrentUser, appKey: str, sessionId: str
+    ) -> SessionCreateRead:
+        row = await _loadSessionOwned(session, user, appKey, sessionId)
+        version = await session.get(AiApplicationVersion, row.version_id)
+        if version is None:
+            raise NotFoundError(MSG_RESOURCE_NOT_VISIBLE)
+        resolved = await authorizePinnedVersion(session, user, appKey, version)
+        return _sessionToRead(row, resolved)
+
+    async def resumeSession(
+        self, session: AsyncSession, user: CurrentUser, appKey: str, sessionId: str
+    ) -> SessionCreateRead:
+        return await self.getSession(session, user, appKey, sessionId)
+
+    async def runQuery(
+        self,
+        session: AsyncSession,
+        user: CurrentUser,
+        appKey: str,
+        dto: AiApplicationQueryRequest,
+    ) -> RunRead:
+        sessionRow: AiApplicationSession | None = None
+        if dto.session_id:
+            sessionRow = await _loadSessionOwned(session, user, appKey, dto.session_id)
+            version = await session.get(AiApplicationVersion, sessionRow.version_id)
+            if version is None:
+                raise NotFoundError(MSG_RESOURCE_NOT_VISIBLE)
+            resolved = await authorizePinnedVersion(session, user, appKey, version)
+        else:
+            resolved = await resolveApplication(session, user, appKey)
+            sessionRow = AiApplicationSession(
+                session_id=str(uuid.uuid4()),
+                application_id=resolved.app.id,
+                app_key=resolved.app.app_key,
+                version_id=resolved.version.id,
+                version_no=resolved.version.version_no,
+                manifest_digest=resolved.manifestDigest,
+                principal=resolved.identity.userId,
+                roles_snapshot=list(resolved.effectiveRoles),
+                org_scope=list(resolved.authorizedOrganizations),
+                hit_type=resolved.hitType,
+                status="ACTIVE",
+                created_time=datetime.now(UTC),
+            )
+            session.add(sessionRow)
+            await session.flush()
+
+        filters = dto.filters.model_dump(by_alias=True)
+        parameters = copy.deepcopy(dto.parameters or {})
+        cacheKey = buildCacheKey(resolved, filters, parameters)
+        cached = _RESULT_CACHE.get(cacheKey)
+        if cached is not None and cached[0] == resolved.app.app_key:
+            result = copy.deepcopy(cached[1])
+        else:
+            result = await evaluateApplicationQuery(session, resolved, filters, parameters)
+            _RESULT_CACHE[cacheKey] = (resolved.app.app_key, copy.deepcopy(result))
+
+        now = datetime.now(UTC)
+        runId = str(uuid.uuid4())
+        executionId = str(uuid.uuid4())
+        run = AiApplicationRun(
+            run_id=runId,
+            execution_id=executionId,
+            session_id=sessionRow.session_id,
+            application_id=resolved.app.id,
+            app_key=resolved.app.app_key,
+            version_id=resolved.version.id,
+            version_no=resolved.version.version_no,
+            manifest_digest=resolved.manifestDigest,
+            principal=resolved.identity.userId,
+            roles_snapshot=list(resolved.effectiveRoles),
+            org_scope=list(resolved.authorizedOrganizations),
+            question=dto.question,
+            parameters={"filters": filters, "parameters": parameters},
+            status="SUCCEEDED",
+            result=result,
+            evidence_locator=buildEvidenceLocator(result, runId),
+            created_time=now,
+            finished_time=now,
+        )
+        session.add(run)
+        await session.flush()
+        _recordGrayHit(session, resolved, "QUERY", sessionRow.session_id)
+        await session.commit()
+        return _runToRead(run)
+
+    async def getRun(
+        self, session: AsyncSession, user: CurrentUser, appKey: str, runId: str
+    ) -> RunRead:
+        run = await _loadRunOwned(session, user, appKey, runId)
+        version = await session.get(AiApplicationVersion, run.version_id)
+        if version is None:
+            raise NotFoundError(MSG_RESOURCE_NOT_VISIBLE)
+        await authorizePinnedVersion(session, user, appKey, version)
+        return _runToRead(run)
+
+    async def resumeRun(
+        self, session: AsyncSession, user: CurrentUser, appKey: str, runId: str
+    ) -> RunRead:
+        run = await _loadRunOwned(session, user, appKey, runId)
+        if run.status == "CANCELLED":
+            raise ConflictError("已取消的运行不可恢复", details={"code": "RUN_CANCELLED"})
+        version = await session.get(AiApplicationVersion, run.version_id)
+        if version is None:
+            raise NotFoundError(MSG_RESOURCE_NOT_VISIBLE)
+        await authorizePinnedVersion(session, user, appKey, version)
+        return _runToRead(run, resumed=True)
+
+    async def getRunEvidence(
+        self, session: AsyncSession, user: CurrentUser, appKey: str, runId: str
+    ) -> EvidenceRead:
+        run = await _loadRunOwned(session, user, appKey, runId)
+        version = await session.get(AiApplicationVersion, run.version_id)
+        if version is None:
+            raise NotFoundError(MSG_RESOURCE_NOT_VISIBLE)
+        resolved = await authorizePinnedVersion(session, user, appKey, version)
+        rows = await loadSnapshotCitations(session, resolved.citationSnapshotIds)
+        citations = [
+            CitationRead(
+                citation_id=row.item_key,
+                snapshot_id=row.snapshot_id,
+                document_id=row.document_id,
+                version_id=row.version_id,
+                locator=row.locator,
+                text=row.text,
+            )
+            for row in rows
+        ]
+        return EvidenceRead(
+            run_id=run.run_id,
+            execution_id=run.execution_id,
+            app_key=run.app_key,
+            version_no=run.version_no,
+            manifest_digest=run.manifest_digest,
+            evidence_locator=copy.deepcopy(run.evidence_locator or {}),
+            citations=citations,
+        )
+
+    async def resolveCitation(
+        self,
+        session: AsyncSession,
+        user: CurrentUser,
+        appKey: str,
+        citationId: str,
+        *,
+        versionNo: int | None = None,
+    ) -> CitationRead:
+        if versionNo is not None:
+            from sqlalchemy import select as _select
+
+            from app.domain.ai_application_models import AiApplication as _App
+
+            app = (
+                await session.execute(_select(_App).where(_App.app_key == appKey))
+            ).scalars().first()
+            if app is None:
+                raise PermissionDeniedError("应用不存在或无权访问", details={"code": "APPLICATION_NOT_AUTHORIZED"})
+            version = (
+                await session.execute(
+                    _select(AiApplicationVersion).where(
+                        AiApplicationVersion.application_id == app.id,
+                        AiApplicationVersion.version_no == versionNo,
+                    )
+                )
+            ).scalars().first()
+            if version is None:
+                raise NotFoundError(MSG_RESOURCE_NOT_VISIBLE)
+            resolved = await authorizePinnedVersion(session, user, appKey, version)
+        else:
+            resolved = await resolveApplication(session, user, appKey)
+        rows = await loadSnapshotCitations(session, resolved.citationSnapshotIds)
+        for row in rows:
+            if row.item_key == citationId:
+                return CitationRead(
+                    citation_id=row.item_key,
+                    snapshot_id=row.snapshot_id,
+                    document_id=row.document_id,
+                    version_id=row.version_id,
+                    locator=row.locator,
+                    text=row.text,
+                )
+        raise NotFoundError(MSG_RESOURCE_NOT_VISIBLE)
+
+    async def guardToolCall(
+        self,
+        session: AsyncSession,
+        user: CurrentUser,
+        appKey: str,
+        dto: AiApplicationToolGuardRequest,
+    ) -> ToolGuardRead:
+        resolved = await resolveApplication(session, user, appKey)
+        toolName = dto.tool_name.strip()
+        if _isWriteLikeToolName(toolName):
+            raise PermissionDeniedError(
+                "写/审批/催交/询价/发送类工具被应用只读边界拒绝",
+                details={"code": "TOOL_WRITE_CATEGORY", "toolName": toolName},
+            )
+        items = resolved.manifest.get("tools", {}).get("items", [])
+        item = next(
+            (
+                entry
+                for entry in items
+                if isinstance(entry, dict) and entry.get("name") == toolName
+            ),
+            None,
+        )
+        if item is None:
+            raise PermissionDeniedError(
+                "工具未在当前应用清单中授权",
+                details={"code": "TOOL_NOT_IN_MANIFEST", "toolName": toolName},
+            )
+        row = (
+            await session.execute(select(AgentToolConfig).where(AgentToolConfig.name == toolName))
+        ).scalars().first()
+        if row is None or not row.enabled:
+            raise PermissionDeniedError(
+                "工具当前不可用",
+                details={"code": "TOOL_DISABLED", "toolName": toolName},
+            )
+        if row.handler_kind != "BUILTIN" or row.handler_ref not in READ_ONLY_HANDLER_REFS:
+            raise PermissionDeniedError(
+                "工具不在只读白名单内",
+                details={"code": "TOOL_NOT_READONLY", "toolName": toolName},
+            )
+        declared = item.get("version")
+        if not isinstance(declared, int) or int(row.version) != declared:
+            raise PermissionDeniedError(
+                "工具版本与清单不一致",
+                details={"code": "TOOL_VERSION_MISMATCH", "toolName": toolName},
+            )
+        return ToolGuardRead(
+            decision="ALLOW",
+            tool_name=toolName,
+            tool_version=declared,
+            reason_code=None,
+        )

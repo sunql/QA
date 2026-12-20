@@ -35,6 +35,7 @@ from app.services.agent_orchestration_types import (
     StepKind,
     StepStatus,
 )
+from app.services.agent_run_visibility import publicStepOutput
 
 
 def runToRead(run: AgentOrchestrationRun) -> AgentRunRead:
@@ -89,7 +90,7 @@ def stepToRead(step: AgentOrchestrationStep) -> AgentRunStepRead:
         plan_summary=step.plan_summary,
         tool_name=step.tool_name,
         input_json=step.input_json,
-        output_json=step.output_json,
+        output_json=publicStepOutput(step.output_json),
         answer=step.answer,
         error_code=step.error_code,
         error_message=step.error_message,

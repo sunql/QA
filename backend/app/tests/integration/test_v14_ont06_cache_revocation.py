@@ -1,40 +1,45 @@
 """ONT-06 · T04 / T05 可独立执行部分：范围切换、缓存与撤权复验（真实 PG）。
 
+修复线更新（原缺口复现用例改为真值断言 + 回归）：
+- **C10 已修**：缓存键绑定源数据新鲜度戳 ⇒ 同日补收后同参查询（不清缓存）
+  立即看到变化；跨身份/权限版本仍不共享；
+- **C07 已修**：Copilot 会话历史与 Agent 运行详情返回前按**当前**权限重验
+  （复用 ``HistoryVisibility`` 口径）⇒ 撤权收窄后旧回答被隔离（403 仅当
+  该数据源完全失权）；既有正常运行（无依赖/未撤权）不受影响。
+
 已能证明的安全性质（保留为回归）：
 - 缓存的**身份维度**：同过滤参数下 A 与 A+B 不同身份不互相复用结果；
 - 缓存的**权限版本维度**：撤销 B 后策略版本递增 ⇒ 旧缓存条目不再命中，新查询
   按当前范围（仅 A）重算；
 - 追问筛选切换（甲 → 清除筛选）不会复用旧筛选结果。
-
-已复现的功能缺口（**如实登记，不标记通过**）：
-- **C10 缺口**：待到货进程内同日结果缓存不绑定数据新鲜度戳 ⇒ 同日源库补收后
-  同参查询仍返回旧值；
-- **T05 缺口**：Copilot 会话历史直接返回旧 ``final_answer``，撤权后未按当前
-  权限重算/拒绝（复制/导出能力不存在，不新建）。
-
-⚠️ 缺口复现用例以「当前缺口行为」断言并写入证据；修复后需同步更新本文件与
-归档（它们不是通过判据，是缺口登记）。
 """
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime
 from uuid import uuid4
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import text
+from sqlalchemy import delete, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domain.agent_orchestration_models import AgentOrchestrationRun
+from app.domain.agent_orchestration_models import (
+    AgentOrchestrationRun,
+    AgentOrchestrationStep,
+)
+from app.domain.models import DataPermissionAssetGrant, DataSource
 from app.domain.procurement_copilot_models import (
     ProcurementCopilotConversation,
     ProcurementCopilotTurn,
 )
+from app.services.history_visibility import ISOLATED_HISTORY_CONTENT
 from app.services.pending_delivery_query import _PENDING_RESULT_CACHE
 from app.services.policy_version_service import readVersion
 from app.tests.integration._agent_runs_api_helpers import client as client
 from app.tests.integration._v14_ont06_support import (
+    FIXED_TODAY,
     IDENTITY_HEADERS,
     Ont06World,
     cleanupOnt06World,
@@ -235,33 +240,78 @@ async def test_t04_same_day_receipt_change_is_seen_without_clearing_cache(
 # ---------------------------------------------------------------------------
 
 
+async def _recordedDependency(
+    dbSession: AsyncSession, world: Ont06World, *, username: str
+) -> dict:
+    """按执行时（当前 A+B 授权）记录一个真实的查询依赖快照。"""
+    from app.services.data_permission_resolver import computeCurrentFingerprint
+    from app.services.pending_delivery_query import (
+        PendingDeliveryFilters,
+        buildPendingDeliveryLinesSql,
+        resolvePendingDeliveryBindings,
+    )
+
+    order, receipt = await resolvePendingDeliveryBindings(dbSession)
+    sql = buildPendingDeliveryLinesSql(
+        monthsBack=12,
+        today=FIXED_TODAY,
+        filters=PendingDeliveryFilters(
+            orderBinding=order, receiptBinding=receipt
+        ),
+        minOverdueDays=None,
+        limit=50,
+    )
+    datasource = await dbSession.get(DataSource, world.datasourceId)
+    assert datasource is not None
+    user = world.users[username]
+    fingerprint = await computeCurrentFingerprint(
+        dbSession,
+        datasource=datasource,
+        sql=sql,
+        user_id=user.id,
+        username=user.username,
+    )
+    assert fingerprint, "执行时（A+B 授权下）应能算出策略指纹"
+    return {
+        "datasourceId": world.datasourceId,
+        "fingerprint": fingerprint,
+        "sql": sql,
+        "assets": [],
+    }
+
+
 async def _seedCopilotHistory(
-    session: AsyncSession, *, userId: str, answer: str
+    session: AsyncSession,
+    *,
+    userId: str,
+    answer: str,
+    dependency: dict | None = None,
 ) -> tuple[str, str]:
     runId = f"ont06-run-{uuid4().hex[:8]}"
     conversationId = uuid4()
     now = datetime.now(UTC)
-    session.add(
-        AgentOrchestrationRun(
-            run_id=runId,
-            profile_revision=1,
-            instructions_snapshot="",
-            tool_bindings_snapshot=[],
-            max_observation_chars=50000,
-            max_iterations=20,
-            max_tool_calls=30,
-            max_cost_usd=5,
-            timeout_seconds=900,
-            agent_code="PROCUREMENT_READONLY_TEST",
-            model_config_id=1,
-            question="截至今天，哪些订单已过承诺交期仍未交齐？",
-            created_by=userId,
-            status="SUCCEEDED",
-            final_answer=answer,
-            created_time=now,
-            queued_at=now,
-        )
+    run = AgentOrchestrationRun(
+        run_id=runId,
+        profile_revision=1,
+        instructions_snapshot="",
+        tool_bindings_snapshot=[
+            {"toolName": "pending_delivery_query", "description": "", "sortOrder": 0}
+        ],
+        max_observation_chars=50000,
+        max_iterations=20,
+        max_tool_calls=30,
+        max_cost_usd=5,
+        timeout_seconds=900,
+        agent_code="PROCUREMENT_READONLY_TEST",
+        model_config_id=1,
+        question="截至今天，哪些订单已过承诺交期仍未交齐？",
+        created_by=userId,
+        status="SUCCEEDED",
+        final_answer=answer,
+        created_time=now,
+        queued_at=now,
     )
+    session.add(run)
     session.add(
         ProcurementCopilotConversation(
             conversation_id=conversationId,
@@ -271,6 +321,30 @@ async def _seedCopilotHistory(
         )
     )
     await session.flush()
+    if dependency is not None:
+        observation = {
+            "text": json.dumps(
+                {"data": {"via": "business_db", "answer": answer}},
+                ensure_ascii=False,
+            ),
+            "truncated": False,
+            "original_chars": 80,
+            "policyDependency": dependency,
+        }
+        session.add(
+            AgentOrchestrationStep(
+                run_id=run.id,
+                step_no=1,
+                iteration_no=1,
+                kind="TOOL",
+                status="SUCCEEDED",
+                tool_name="pending_delivery_query",
+                input_json={"monthsBack": 12, "supplierKeys": []},
+                output_json=observation,
+                started_at=now,
+                finished_at=now,
+            )
+        )
     session.add(
         ProcurementCopilotTurn(
             conversation_id=conversationId,
@@ -284,15 +358,34 @@ async def _seedCopilotHistory(
     return str(conversationId), runId
 
 
-async def test_t05_revoke_b_recomputes_new_query_but_history_leaks_gap(
+async def test_t05_revoke_b_computes_new_query_and_isolates_history(
     client: AsyncClient, world: Ont06World, dbSession: AsyncSession
 ) -> None:
     answerWithB = (
         "A+B 范围：共 3 行 140 件；其中组织 B / PO01-10 逾期未交 80 件。"
     )
-    conversationId, runId = await _seedCopilotHistory(
-        dbSession, userId=world.users["A+B"].username, answer=answerWithB
+    dependency = await _recordedDependency(
+        dbSession, world, username="A+B"
     )
+    conversationId, runId = await _seedCopilotHistory(
+        dbSession,
+        userId=world.users["A+B"].username,
+        answer=answerWithB,
+        dependency=dependency,
+    )
+
+    # 0) 撤权前：正常读取历史/运行（未被误隔离）
+    beforeDetail = await client.get(
+        f"{COPILOT_CONVERSATIONS_PATH}/{conversationId}",
+        headers=_headers("A+B"),
+    )
+    assert beforeDetail.status_code == 200, beforeDetail.text
+    assert beforeDetail.json()["turns"][0]["answer"] == answerWithB
+    beforeRun = await client.get(
+        f"/api/v1/agent-runs/{runId}", headers=_headers("A+B")
+    )
+    assert beforeRun.status_code == 200, beforeRun.text
+    assert beforeRun.json()["finalAnswer"] == answerWithB
 
     await revokeOrgB(dbSession, world)
 
@@ -310,21 +403,43 @@ async def test_t05_revoke_b_recomputes_new_query_but_history_leaks_gap(
     assert all(float(row["openQty"]) != 80 for row in newBody["rows"])
     assert "140" not in newQuery.text
 
-    # 2) 缺口复现：会话历史仍直接返回旧 final_answer（含 B 信息 / 旧 140）
+    # 2) 撤权后历史重验：会话详情与 agent-run 详情均隔离旧回答（不泄露 B/140）
     detail = await client.get(
         f"{COPILOT_CONVERSATIONS_PATH}/{conversationId}",
         headers=_headers("A+B"),
     )
     assert detail.status_code == 200, detail.text
     detailBody = detail.json()
-    oldAnswer = detailBody["turns"][0]["answer"]
-    assert "80" in oldAnswer and "140" in oldAnswer and "B" in oldAnswer
+    isolatedAnswer = detailBody["turns"][0]["answer"]
+    assert isolatedAnswer == ISOLATED_HISTORY_CONTENT
+    assert "80" not in isolatedAnswer and "140" not in isolatedAnswer
+    assert "B" not in isolatedAnswer
+    # 会话结构保留（仍可看到问题/状态），不破坏正常读取
+    assert detailBody["turns"][0]["question"]
+    assert detailBody["turns"][0]["status"] == "SUCCEEDED"
 
     runDetail = await client.get(
         f"/api/v1/agent-runs/{runId}", headers=_headers("A+B")
     )
     assert runDetail.status_code == 200, runDetail.text
-    assert "140" in (runDetail.json()["finalAnswer"] or "")
+    runBody = runDetail.json()
+    assert runBody["finalAnswer"] == ISOLATED_HISTORY_CONTENT
+    assert "140" not in (runBody["finalAnswer"] or "")
+    assert runBody["status"] == "SUCCEEDED"
+
+    stepsResp = await client.get(
+        f"/api/v1/agent-runs/{runId}/steps", headers=_headers("A+B")
+    )
+    assert stepsResp.status_code == 200, stepsResp.text
+    stepsBody = stepsResp.json()
+    assert len(stepsBody) == 1
+    assert "140" not in json.dumps(stepsBody, ensure_ascii=False)
+    assert "80" not in json.dumps(
+        stepsBody[0].get("outputJson"), ensure_ascii=False
+    )
+    assert ISOLATED_HISTORY_CONTENT in (
+        stepsBody[0].get("outputJson") or {}
+    ).get("text", "")
 
     # 3) 复制 / 导出能力当前不可达（不新建）
     copyResp = await client.get(
@@ -348,10 +463,44 @@ async def test_t05_revoke_b_recomputes_new_query_but_history_leaks_gap(
             "historyAfterRevoke": {
                 "conversationId": conversationId,
                 "runId": runId,
-                "answerStillContainsB": True,
-                "answer": oldAnswer,
+                "answerStillContainsB": False,
+                "isolated": isolatedAnswer == ISOLATED_HISTORY_CONTENT,
+                "answer": isolatedAnswer,
             },
             "copyStatus": copyResp.status_code,
             "exportStatus": exportResp.status_code,
         },
     )
+
+
+async def test_t05_full_data_revocation_denies_history_read(
+    client: AsyncClient, world: Ont06World, dbSession: AsyncSession
+) -> None:
+    """完全失去数据源授权 ⇒ 历史读取按既有口径拒绝（403，不交旧正文）。"""
+    secret = "A 组织旧回答-SECRET-140"
+    dependency = await _recordedDependency(dbSession, world, username="A")
+    conversationId, runId = await _seedCopilotHistory(
+        dbSession,
+        userId=world.users["A"].username,
+        answer=secret,
+        dependency=dependency,
+    )
+    await dbSession.execute(
+        delete(DataPermissionAssetGrant).where(
+            DataPermissionAssetGrant.subject_id == world.users["A"].id,
+            DataPermissionAssetGrant.datasource_id == world.datasourceId,
+        )
+    )
+    await dbSession.commit()
+
+    detail = await client.get(
+        f"{COPILOT_CONVERSATIONS_PATH}/{conversationId}",
+        headers=_headers("A"),
+    )
+    assert detail.status_code == 403, detail.text
+    assert secret not in detail.text
+    runDetail = await client.get(
+        f"/api/v1/agent-runs/{runId}", headers=_headers("A")
+    )
+    assert runDetail.status_code == 403, runDetail.text
+    assert secret not in runDetail.text

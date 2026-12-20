@@ -25,7 +25,12 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser, getCurrentUser, getDb
-from app.domain.exceptions import DomainError, NotFoundError
+from app.domain.exceptions import (
+    DomainError,
+    NotFoundError,
+    TableAccessDenied,
+    TableAclUnavailable,
+)
 from app.domain.procurement_copilot_schemas import (
     CopilotConversationRead,
     CopilotConversationSummary,
@@ -296,6 +301,10 @@ async def getCopilotConversation(
     for turn in turns:
         try:
             run = await runService.getRun(session, turn.run_id, currentUser)
+        except (TableAccessDenied, TableAclUnavailable):
+            # 数据权限复核失败（失权 403 / 权威不可用 503）⇒ 整次拒绝，
+            # 不静默跳过（与 /sessions/{id}/messages 同口径）。
+            raise
         except DomainError:
             continue
         views.append(

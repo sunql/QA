@@ -584,7 +584,7 @@ class _FakeDbSession:
 
 
 class _FakeEmbedding:
-    async def generateEmbedding(self, text: str) -> list[float]:
+    async def generateEmbedding(self, text: str, **_kw)-> list[float]:
         return [0.0] * 4
 
 
@@ -781,7 +781,7 @@ async def test_embedding_generation_runs_outside_critical_section(
     embeddingCalls = {"n": 0}
 
     class _GatedEmbedding:
-        async def generateEmbedding(self, text: str) -> list[float]:
+        async def generateEmbedding(self, text: str, **_kw)-> list[float]:
             embeddingCalls["n"] += 1
             if embeddingCalls["n"] == 1:
                 await asyncio.wait_for(insertDone.wait(), timeout=2.0)

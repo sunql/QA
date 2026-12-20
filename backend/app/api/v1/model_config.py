@@ -19,7 +19,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser, getCurrentUser, requireAdmin
 from app.domain.error_messages import MSG_PARAM_ACTIVE_ONLY_MODELS
-from app.domain.schemas import LlmConfigCreate, LlmConfigRead, LlmConfigUpdate
+from app.domain.schemas import (
+    LlmConfigCreate,
+    LlmConfigDefaults,
+    LlmConfigRead,
+    LlmConfigUpdate,
+    llmConfigDefaults,
+)
 from app.infrastructure.database import getDb
 from app.services.model_config_service import ModelConfigService
 
@@ -45,6 +51,15 @@ async def createModel(
     svc = ModelConfigService()
     config = await svc.create(session, dto, actor=user)
     return LlmConfigRead.model_validate(config)
+
+
+@router.get("/defaults", response_model=LlmConfigDefaults)
+async def getModelDefaults() -> LlmConfigDefaults:
+    """新建模型配置的默认值（V1.4 D04.03：前端新建页唯一来源）。
+
+    声明在 ``/{configId}`` 之前，避免字面量段被路径参数吞掉。
+    """
+    return llmConfigDefaults()
 
 
 @router.get("/{configId}", response_model=LlmConfigRead)

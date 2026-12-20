@@ -1858,7 +1858,9 @@ class OntologyService:
                 本体类的向量。``None`` = 不限；空集 = deny-all（恒空）。
                 **只作用于 class 集合**。
         """
-        embedding = await self._ensureEmbedding().generateEmbedding(query)
+        embedding = await self._ensureEmbedding().generateEmbedding(
+            query, purpose="ontology_semantic_search"
+        )
         try:
             result = await asyncio.to_thread(
                 _searchRegistryEmbeddings, embedding, topK, typeFilter, registryFilter,
@@ -2039,7 +2041,7 @@ class OntologyService:
                 embeddingText=_classEmbeddingText(entity),
             )
             vec = await self._ensureEmbedding().generateEmbedding(
-                snapshot.embeddingText
+                snapshot.embeddingText, purpose="ontology_vector_sync"
             )
             # Milvus 是同步 SDK ⇒ 移出事件循环；同一集合的写入串行化
             # （集合级 flush 令牌桶 0.1 qps ⇒ 并发写会互相抢令牌，见
@@ -2093,7 +2095,7 @@ class OntologyService:
         for cls in missing:
             try:
                 vec = await self._ensureEmbedding().generateEmbedding(
-                    _classEmbeddingText(cls)
+                    _classEmbeddingText(cls), purpose="ontology_vector_sync"
                 )
                 records.append({
                     "ontology_id": cls.id,
@@ -2142,7 +2144,7 @@ class OntologyService:
         for prop in missingProps:
             try:
                 vec = await self._ensureEmbedding().generateEmbedding(
-                    _propertyEmbeddingText(prop)
+                    _propertyEmbeddingText(prop), purpose="ontology_vector_sync"
                 )
                 records.append({
                     "ontology_id": prop.id,
@@ -2178,7 +2180,7 @@ class OntologyService:
         for metric in missingMetrics:
             try:
                 vec = await self._ensureEmbedding().generateEmbedding(
-                    _metricEmbeddingText(metric)
+                    _metricEmbeddingText(metric), purpose="ontology_vector_sync"
                 )
                 records.append({
                     "ontology_id": metric.id,
@@ -2750,7 +2752,9 @@ class OntologyService:
                 snapshot = await self._readClassForSync(entityId)
                 if snapshot is None:
                     return
-                vec = await self._ensureEmbedding().generateEmbedding(snapshot.embeddingText)
+                vec = await self._ensureEmbedding().generateEmbedding(
+                    snapshot.embeddingText, purpose="ontology_vector_sync"
+                )
                 # Milvus 是同步 SDK ⇒ 移出事件循环（与 kpi_vector_graph_sync 同款）；
                 # 同一集合的写入串行化（flush 令牌桶 0.1 qps ⇒ 并发写互相抢令牌）
                 await self.syncEmbeddingAsync(
@@ -2818,7 +2822,9 @@ class OntologyService:
         try:
             async with _vectorSyncLock("property", entityId):
                 snapshot = await self._readPropertyForSync(entityId)
-                vec = await self._ensureEmbedding().generateEmbedding(snapshot.embeddingText)
+                vec = await self._ensureEmbedding().generateEmbedding(
+                    snapshot.embeddingText, purpose="ontology_vector_sync"
+                )
                 # Milvus 是同步 SDK ⇒ 移出事件循环（与 kpi_vector_graph_sync 同款）；
                 # 同一集合的写入串行化（flush 令牌桶 0.1 qps ⇒ 并发写互相抢令牌）
                 await self.syncEmbeddingAsync(
@@ -2886,7 +2892,9 @@ class OntologyService:
         try:
             async with _vectorSyncLock("metric", entityId):
                 snapshot = await self._readMetricForSync(entityId)
-                vec = await self._ensureEmbedding().generateEmbedding(snapshot.embeddingText)
+                vec = await self._ensureEmbedding().generateEmbedding(
+                    snapshot.embeddingText, purpose="ontology_vector_sync"
+                )
                 # Milvus 是同步 SDK ⇒ 移出事件循环（与 kpi_vector_graph_sync 同款）；
                 # 同一集合的写入串行化（flush 令牌桶 0.1 qps ⇒ 并发写互相抢令牌）
                 await self.syncEmbeddingAsync(

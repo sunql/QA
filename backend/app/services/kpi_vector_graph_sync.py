@@ -221,7 +221,7 @@ async def syncKpiVectorNow(session: AsyncSession, kpiId: int) -> None:
         )
         return
     vec = await EmbeddingService().generateEmbedding(
-        kpiEmbeddingText(kpi, metricAlias)
+        kpiEmbeddingText(kpi, metricAlias), purpose="kpi_vector_sync"
     )
     async with _kpiWriteLock():
         await asyncio.to_thread(deleteByOntologyIdDual, kpi.id, KPI_VECTOR_TYPE)

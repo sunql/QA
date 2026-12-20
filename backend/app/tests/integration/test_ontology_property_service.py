@@ -123,7 +123,7 @@ class TestUpdateClears:
         assert reloaded.business_aliases == []
 
 class _FakeEmbedding:
-    async def generateEmbedding(self, text: str) -> list[float]:
+    async def generateEmbedding(self, text: str, **_kw)-> list[float]:
         return [float(len(text))] * 4
 
 
@@ -216,7 +216,7 @@ class _GateEmbedding:
     def __init__(self, gate: asyncio.Event) -> None:
         self._gate = gate
 
-    async def generateEmbedding(self, text: str) -> list[float]:
+    async def generateEmbedding(self, text: str, **_kw)-> list[float]:
         await self._gate.wait()
         return [float(len(text))] * 4
 
@@ -416,7 +416,7 @@ class _OrderedEmbedding:
     def _keyOf(text: str) -> str:
         return "new" if "新描述" in text else "old"
 
-    async def generateEmbedding(self, text: str) -> list[float]:
+    async def generateEmbedding(self, text: str, **_kw)-> list[float]:
         key = self._keyOf(text)
         self.entered.append(key)
         await self.gates[key].wait()
@@ -492,7 +492,7 @@ class _ParkedEmbedding:
         self.entered = asyncio.Event()
         self.gate = asyncio.Event()
 
-    async def generateEmbedding(self, text: str) -> list[float]:
+    async def generateEmbedding(self, text: str, **_kw)-> list[float]:
         self.entered.set()
         await self.gate.wait()
         return [float(len(text))] * 4
@@ -568,7 +568,7 @@ class TestDeleteDoesNotResurrectVector:
 class _FailingEmbedding:
     """必失败的 embedding 桩：验证向量同步的 best-effort 契约。"""
 
-    async def generateEmbedding(self, text: str) -> list[float]:
+    async def generateEmbedding(self, text: str, **_kw)-> list[float]:
         raise RuntimeError("embedding 服务不可用")
 
 

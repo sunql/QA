@@ -735,7 +735,7 @@ async def test_t06_disabled_document_is_not_retrievable(
         await dbSession.commit()
 
     class _FixedEmbedding:
-        async def generateEmbedding(self, text: str) -> list[float]:
+        async def generateEmbedding(self, text: str, **_kw)-> list[float]:
             return [0.1] * 1024
 
     monkeypatch.setattr(

@@ -38,7 +38,7 @@ _SYNC_MISSING_URL = "/api/v1/kpi-catalog/embeddings/sync-missing"
 
 
 class _FakeEmbedding:
-    async def generateEmbedding(self, text: str) -> list[float]:
+    async def generateEmbedding(self, text: str, **_kw)-> list[float]:
         return [0.01] * 8
 
 

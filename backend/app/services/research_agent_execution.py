@@ -57,6 +57,7 @@ from app.services.research_agent_ports import (
     MSG_ALL_STEPS_FAILED,
     OPT_STEP_INDEX,
     PURPOSE_CHART,
+    PURPOSE_SQL,
     SIGNAL_SQL_VALIDATION_FAILED,
     STEP_MISSING_SQL,
     STEP_RESULT_RAW_ROWS_KEY,
@@ -380,6 +381,10 @@ async def generateStepSql(
         question = f"{sqlGuardFeedback}\n\n{baseQuestion}"
     else:
         question = baseQuestion
+    # V1.4 D04.02 / V7：研究步骤 SQL 生成此前把裸客户端交给 NL2SQL，token 丢弃
+    # ⇒ 整条「研究 SQL」链路无计量。这里套 MeteredClient（累加两阶段 + 守卫重试
+    # 的全部调用），并在 finally 记账（**失败路径也记**：钱已花掉）。
+    metered = MeteredClient(client)
     try:
         # 跨源过滤（2026-11-19）：研究入口的类候选集与 chat 主链路**同一口径**
         # （`applyDatasourceRecallFilter`，三态 fail-open）—— 全局取类会把别的
@@ -401,7 +406,7 @@ async def generateStepSql(
         )
         classes = selectClassesForTables(allClasses, eslClasses(state))
         result = await deps.nl2sql.generateSql(
-            question, classes, client, config, session=session, **dialectArgs
+            question, classes, metered, config, session=session, **dialectArgs
         )
     except Exception:  # noqa: BLE001 —— 生成失败降级为「该步无数据」，不炸整条链路
         logger.warning(
@@ -409,6 +414,17 @@ async def generateStepSql(
             sessionId, step.get("index"), exc_info=True,
         )
         return None
+    finally:
+        await deps.recordUsage(
+            session,
+            sessionId=sessionId,
+            purpose=PURPOSE_SQL,
+            promptTokens=metered.promptTokens,
+            completionTokens=metered.completionTokens,
+            modelName=meteringModelName(client, metered)
+            or getattr(config, "model_name", None),
+            cachedTokens=metered.cachedTokens,
+        )
     sql = getattr(result, "sql", None)
     if not sql:
         logger.warning("步 SQL 生成为空: session=%s step=%s", sessionId, step.get("index"))

@@ -296,7 +296,12 @@ class RagService:
         # 4. 生成 embedding（逐条调用 EmbeddingService.generateEmbedding）
         embedding_service = _getEmbeddingService()
         try:
-            embeddings = [await embedding_service.generateEmbedding(c.text) for c in chunks]
+            embeddings = [
+                await embedding_service.generateEmbedding(
+                    c.text, purpose="document_rag_index"
+                )
+                for c in chunks
+            ]
         except Exception as e:
             raise RagError(f"Embedding 生成失败: {e}") from e
 
@@ -485,7 +490,9 @@ class RagService:
         """
         embedding_service = _getEmbeddingService()
         try:
-            query_emb = await embedding_service.generateEmbedding(query_text)
+            query_emb = await embedding_service.generateEmbedding(
+                query_text, purpose="document_rag_query"
+            )
         except Exception as e:
             raise RagError(f"Query embedding 失败: {e}") from e
 

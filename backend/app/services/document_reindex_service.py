@@ -104,7 +104,14 @@ async def _executeIndexOnlyPipeline(
     if not chunks:
         raise ValueError(f"分块结果为空：parse_run_id={parseRun.id}")
     embeddingService = _getEmbeddingService()
-    embeddings = [await embeddingService.generateEmbedding(chunk.text) for chunk in chunks]
+    embeddings = [
+        await embeddingService.generateEmbedding(
+            chunk.text,
+            purpose="document_reindex",
+            sessionId=f"document-reindex:{catalogId}",
+        )
+        for chunk in chunks
+    ]
     if len(embeddings) != len(chunks):
         raise ValueError(f"Embedding 数量不匹配：{len(embeddings)} vs {len(chunks)}")
 

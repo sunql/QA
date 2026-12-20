@@ -103,7 +103,10 @@ async def _parseSplitEmbed(
 
     embeddingService = _getEmbeddingService()
     embeddings = [
-        await embeddingService.generateEmbedding(chunk.text) for chunk in chunks
+        await embeddingService.generateEmbedding(
+            chunk.text, purpose="document_vectorize"
+        )
+        for chunk in chunks
     ]
     if len(embeddings) != len(chunks):
         raise ValidationError("向量化失败：Embedding 数量与分块数不一致")

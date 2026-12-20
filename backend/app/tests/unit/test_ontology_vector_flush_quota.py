@@ -220,7 +220,7 @@ async def test_create_property_syncs_embedding_by_default(
 # ---------------------------------------------------------------------------
 
 class _FakeEmbedding:
-    async def generateEmbedding(self, text: str) -> list[float]:
+    async def generateEmbedding(self, text: str, **_kw)-> list[float]:
         return [0.1, 0.2]
 
 

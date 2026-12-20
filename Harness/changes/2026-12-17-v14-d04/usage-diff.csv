@@ -1,0 +1,13 @@
+scope,case,callSiteOrEntry,providerCalls,ledgerRows,ledgerTokens,reportedTokens,tokenDelta,ledgerCostUSD,reportedCostUSD,costSource,status,evidence
+"本地测试替身（非生产）","chat 一轮（计划+SQL+图表标签+回答）","chat_sync two-stage","4","3","60","60","0","0.000080","0.000080","measured（nl2sql/chart/answer）","MATCH","test_v14_d04_gaps.py::TestAffinityWindowVsRoundCalls"
+"本地测试替身（非生产）","研究步骤 SQL（两阶段）","generateStepSql","2","1","75","75","0","按配置","按配置","measured","MATCH（累加计一次逻辑请求）","test_v14_d04_gaps.py::TestResearchSqlMetering"
+"本地测试替身（非生产）","研究步骤 SQL 部分成功+超时","generateStepSql","1 成功 + 1 超时","1","15","N/A（失败路径）","N/A","按配置","N/A","measured（已测得部分）","审计留痕不双计","test_v14_d04_gaps.py::TestResearchSqlMetering::test_partial_success_timeout_still_recorded_once"
+"本地测试替身（非生产）","特征规则解析","feature-rule-parse","1","1","140","N/A（advisory 无响应 token 聚合）","N/A","0.000360","N/A","measured","MATCH","test_v14_d04_gaps.py::TestFeatureRuleParseMetering"
+"本地测试替身（非生产）","特征规则解析（未匹配 llm_config）","feature-rule-parse","1","1","15","N/A","N/A","0.000000","N/A","unknown（不是免费）","COST_UNKNOWN","test_v14_d04_gaps.py::TestFeatureRuleParseMetering::test_unpriced_model_is_unknown_not_free"
+"本地测试替身（非生产）","质量规则属性解析","dq-rule-parse","1","1","40","N/A","N/A","0.000100","N/A","measured","MATCH","test_v14_d04_gaps.py::TestDqRuleParseMetering"
+"本地测试替身（非生产）","导入增强（注入 fake client）","import-enhance:{ds}","1","1","250","N/A","N/A","measured","N/A","measured","MATCH；响应 llmUsage 回填","test_v14_d04_gaps.py::TestImportEnhanceMetering"
+"本地测试替身（非生产）","导入增强（解析失败）","import-enhance","1","1（由上层记）","15","N/A","N/A","按配置","N/A","measured","usage 保留（钱已花）","test_v14_d04_gaps.py::TestImportEnhanceMetering::test_enhancer_keeps_usage_when_response_unparseable"
+"本地测试替身（非生产）","Embedding（文档向量化门面）","EmbeddingService.generateEmbedding","1","1","42","42","0","0.000000","unknown","unknown（无单价字段，不是免费）","COST_UNKNOWN","test_v14_d04_gaps.py::TestEmbeddingMetering"
+"本地测试替身（非生产）","Embedding（wiki embedWithUsage 不带 purpose）","EmbeddingService.embedWithUsage","1","0（由 wiki 独立账本记）","99","N/A","N/A","N/A","N/A","N/A","不双计（会话账本 0 行）","test_v14_d04_gaps.py::TestEmbeddingMetering::test_embed_without_purpose_does_not_double_count"
+"本地测试替身（非生产）","Agent 直跑（注入 fake tool tokens=7）","agent_runtime_direct","0（fake 工具无真实 provider）","1","7","7（ToolResult tokens_used）","0","0.000000","N/A","unknown","已落账（无单价 → unknown）","test_v14_d04_gaps.py::TestAgentDirectRunGaps"
+"真实供应商账单","deepseek/代理供应商汇总","全部外部模型","unknown","session_token_usage 本地样本（测试替身）","unknown","unknown","unknown","unknown","unknown","unknown","UNKNOWN（未获得账单，不写 0）","provider-reconciliation.csv"

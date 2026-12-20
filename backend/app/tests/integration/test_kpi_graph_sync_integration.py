@@ -54,7 +54,7 @@ def fakeStores(monkeypatch):
             recorder["delete"].append((label, unified_id))
 
     class _FakeEmbedding:
-        async def generateEmbedding(self, text):
+        async def generateEmbedding(self, text, **_kw):
             return [0.0] * 4
 
     monkeypatch.setattr(sync, "neo4j", _FakeNeo4j())

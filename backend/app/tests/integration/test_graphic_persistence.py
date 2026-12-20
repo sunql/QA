@@ -602,7 +602,7 @@ async def test_worker_pipeline_persists_xlsx_graphic_evidence(
         ]
 
     class _FixedEmbedding:
-        async def generateEmbedding(self, text: str) -> list[float]:
+        async def generateEmbedding(self, text: str, **_kw)-> list[float]:
             return [0.1, 0.2]
 
     import app.infrastructure.milvus_client as milvusModule

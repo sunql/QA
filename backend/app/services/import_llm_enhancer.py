@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+from dataclasses import dataclass
 from typing import Any
 
 from app.domain.schemas import CamelModel, TableSchemaRead
@@ -36,6 +37,41 @@ class EnhancedSchemaResult(CamelModel):
     filter_suggestions: FilterSuggestions
 
 
+@dataclass(frozen=True)
+class ImportLlmUsage:
+    """导入增强单次逻辑调用的计量（V1.4 D04.02 / V7）。"""
+
+    modelName: str | None = None
+    promptTokens: int = 0
+    completionTokens: int = 0
+
+    @property
+    def totalTokens(self) -> int:
+        return self.promptTokens + self.completionTokens
+
+
+def _usageFromResponse(response: object) -> ImportLlmUsage:
+    """从响应提取 token/模型名（camelCase 优先，兼容 snake_case 替身）。"""
+    promptTokens = int(
+        getattr(response, "promptTokens", None)
+        or getattr(response, "prompt_tokens", 0)
+        or 0
+    )
+    completionTokens = int(
+        getattr(response, "completionTokens", None)
+        or getattr(response, "completion_tokens", 0)
+        or 0
+    )
+    modelName = getattr(response, "modelName", None) or getattr(
+        response, "model_name", None
+    )
+    return ImportLlmUsage(
+        modelName=str(modelName) if modelName else None,
+        promptTokens=promptTokens,
+        completionTokens=completionTokens,
+    )
+
+
 class ImportLlmEnhancer:
     def __init__(self, llm_client=None) -> None:
         self._llm_client = llm_client
@@ -49,22 +85,57 @@ class ImportLlmEnhancer:
         detect_enums: bool = True,
         suggest_filters: bool = True,
     ) -> EnhancedSchemaResult:
-        if not tables or not generate_aliases and not generate_descriptions and not detect_enums and not suggest_filters:
-            return self._empty_result(tables)
+        result, _usage = await self.enhance_schema_with_usage(
+            tables,
+            generate_aliases=generate_aliases,
+            generate_descriptions=generate_descriptions,
+            detect_enums=detect_enums,
+            suggest_filters=suggest_filters,
+        )
+        return result
 
+    async def enhance_schema_with_usage(
+        self,
+        tables: list[TableSchemaRead],
+        *,
+        generate_aliases: bool = True,
+        generate_descriptions: bool = True,
+        detect_enums: bool = True,
+        suggest_filters: bool = True,
+    ) -> tuple[EnhancedSchemaResult, ImportLlmUsage]:
+        """增强并返回 ``(结果, 用量)``。
+
+        两条失败路径仍保留已发生用量的口径：
+        - LLM 调用失败 ⇒ 无响应 ⇒ zero usage；
+        - LLM 调用成功但 JSON 解析失败 ⇒ **保留 usage**（钱已花掉）。
+        """
+        if not tables or not generate_aliases and not generate_descriptions and not detect_enums and not suggest_filters:
+            return self._empty_result(tables), ImportLlmUsage()
+
+        response: object | None = None
         try:
-            raw = await self._call_llm(tables)
-            data = json.loads(raw)
-            return self._parse(data, tables)
+            response = await self._complete_llm(tables)
         except Exception as exc:
             logger.warning("LLM schema 增强失败，降级为无增强: %s", exc)
-            return self._empty_result(tables)
+            return self._empty_result(tables), ImportLlmUsage()
 
-    async def _call_llm(self, tables: list[TableSchemaRead]) -> str:
+        usage = _usageFromResponse(response)
+        try:
+            raw = getattr(response, "content", "") or ""
+            data = json.loads(raw)
+            return self._parse(data, tables), usage
+        except Exception as exc:
+            logger.warning("LLM schema 增强结果解析失败，降级为无增强: %s", exc)
+            return self._empty_result(tables), usage
+
+    async def _complete_llm(self, tables: list[TableSchemaRead]) -> object:
         if self._llm_client is None:
             raise RuntimeError("llm_client not provided")
         messages = self._build_prompt(tables)
-        response = await self._llm_client.complete(messages)
+        return await self._llm_client.complete(messages)
+
+    async def _call_llm(self, tables: list[TableSchemaRead]) -> str:
+        response = await self._complete_llm(tables)
         return response.content
 
     @staticmethod

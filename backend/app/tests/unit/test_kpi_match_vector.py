@@ -60,7 +60,7 @@ def fakeVectorSearch(monkeypatch):
 
     class _FakeEmbeddingSvc:
         @staticmethod
-        async def generateEmbedding(text: str):
+        async def generateEmbedding(text: str, **_kw):
             return [0.1, 0.2]
 
     monkeypatch.setattr(svc, "EmbeddingService", _FakeEmbeddingSvc, raising=False)

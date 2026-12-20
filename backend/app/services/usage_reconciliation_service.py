@@ -208,12 +208,214 @@ async def loadUsageRows(
     return list(result.scalars().all())
 
 
+# ---------------------------------------------------------------------------
+# V1.4 D04.05 / D04-C04：差异分类 + 供应商汇总对账（未计量 ≠ 无费用）
+# ---------------------------------------------------------------------------
+
+GAP_MATCH = "MATCH"
+GAP_NO_CALL = "NO_CALL"
+GAP_UNMETERED = "UNMETERED"
+GAP_COST_UNKNOWN = "COST_UNKNOWN"
+GAP_NO_COST_ZERO_PRICE = "NO_COST_ZERO_PRICE"
+GAP_TOKEN_MISMATCH = "TOKEN_MISMATCH"
+
+PROVIDER_MATCH = "MATCH"
+PROVIDER_MISMATCH = "MISMATCH"
+PROVIDER_UNKNOWN = "UNKNOWN"
+
+_DEFAULT_OWNER = "入口负责人（平台/业务线）"
+_DEFAULT_RECHECK = (
+    "按 executionId 查 session_token_usage 明细并复跑对应入口定向测试"
+)
+
+
+@dataclass(frozen=True)
+class UsageGapClassification:
+    """一条用量差异的分类结论（不可变）。"""
+
+    category: str
+    reason: str
+    owner: str
+    recheckCommand: str
+    rowCount: int
+    totalTokens: int
+    totalCost: Decimal
+    costSources: tuple[str, ...]
+
+
+def classifyUsageGap(
+    rows: Iterable[Any],
+    *,
+    expectedCallCount: int = 0,
+    reportedTokens: int | None = None,
+    owner: str | None = None,
+    recheckCommand: str | None = None,
+) -> UsageGapClassification:
+    """把账本行与预期调用对照，区分「未计量」与「无费用/成本未知」。
+
+    - 无行 + 有预期调用 ⇒ ``UNMETERED``（**未落账**，不是 0 费用）；
+    - 有行且成本 0 + ``cost_source=unknown`` ⇒ ``COST_UNKNOWN``（已计量但无单价，
+      **不是**免费）；
+    - 有行且成本 0 + ``cost_source=measured`` ⇒ ``NO_COST_ZERO_PRICE``（配置单价为 0
+      ⇒ 真实无费用，与未计量分开）；
+    - token 与报告值不一致 ⇒ ``TOKEN_MISMATCH``；
+    - 其余 ⇒ ``MATCH``。
+    """
+    materialized = list(rows)
+    reconciliation = reconcileUsageRows(materialized)
+    sources = tuple(
+        sorted(
+            {
+                str(getattr(row, "cost_source", None) or "unknown")
+                for row in materialized
+            }
+        )
+    )
+    effectiveOwner = owner or _DEFAULT_OWNER
+    effectiveRecheck = recheckCommand or _DEFAULT_RECHECK
+
+    def _return(category: str, reason: str) -> UsageGapClassification:
+        return UsageGapClassification(
+            category=category,
+            reason=reason,
+            owner=effectiveOwner,
+            recheckCommand=effectiveRecheck,
+            rowCount=reconciliation.rowCount,
+            totalTokens=reconciliation.totalTokens,
+            totalCost=reconciliation.totalCost,
+            costSources=sources,
+        )
+
+    if not materialized:
+        if expectedCallCount > 0:
+            return _return(
+                GAP_UNMETERED,
+                f"调用发生 {expectedCallCount} 次但无计量行（未落账，不等于 0 费用）",
+            )
+        return _return(GAP_NO_CALL, "无调用（不适用）")
+
+    if reportedTokens is not None and reconciliation.totalTokens != int(reportedTokens):
+        return _return(
+            GAP_TOKEN_MISMATCH,
+            f"账本 token={reconciliation.totalTokens} != 报告值 {int(reportedTokens)}",
+        )
+
+    if reconciliation.totalCost == 0:
+        if sources == ("unknown",):
+            return _return(
+                GAP_COST_UNKNOWN,
+                "已计量但无法定价（cost_source=unknown；不是免费）",
+            )
+        if "measured" in sources:
+            return _return(
+                GAP_NO_COST_ZERO_PRICE,
+                "已计量且单价配置为 0（真实无费用）",
+            )
+        if "estimated" in sources:
+            return _return(
+                GAP_COST_UNKNOWN,
+                "仅估算且成本为 0（口径 unknown）",
+            )
+        return _return(GAP_COST_UNKNOWN, "成本为 0 且来源未知")
+
+    return _return(GAP_MATCH, "账本合计与报告值一致")
+
+
+@dataclass(frozen=True)
+class ProviderReconciliation:
+    """供应商汇总 vs 平台账（不可变）。拿不到实际用量 ⇒ UNKNOWN，不写 0。"""
+
+    provider: str
+    platformTokens: int
+    platformCost: Decimal
+    providerTokens: int | None
+    providerCost: Decimal | None
+    status: str
+    reason: str
+    owner: str
+    recheckCommand: str
+    tokenDelta: int | None = None
+    costDelta: Decimal | None = None
+
+
+def reconcileProviderSummary(
+    rows: Iterable[Any],
+    *,
+    providerSummary: dict[str, Any] | None = None,
+    provider: str = "unknown",
+    owner: str = "发布负责人 / 采购管理员",
+    recheckCommand: str = (
+        "从供应商控制台导出脱敏汇总（totalTokens/totalCost）后传入 providerSummary 复跑"
+    ),
+) -> ProviderReconciliation:
+    """对照平台账与供应商汇总。
+
+    ``providerSummary is None`` 或关键字段缺失/为 None ⇒ ``UNKNOWN``（**不写 0**）：
+    未获得实际用量 ≠ 实际用量为 0。本函数不发起任何外部调用。
+    """
+    reconciliation = reconcileUsageRows(rows)
+    base = dict(
+        provider=provider,
+        platformTokens=reconciliation.totalTokens,
+        platformCost=reconciliation.totalCost,
+        owner=owner,
+        recheckCommand=recheckCommand,
+    )
+    if providerSummary is None:
+        return ProviderReconciliation(
+            **base,
+            providerTokens=None,
+            providerCost=None,
+            status=PROVIDER_UNKNOWN,
+            reason="未获得供应商实际用量汇总（未主动产生付费调用；无账单访问）",
+        )
+
+    rawTokens = providerSummary.get("totalTokens")
+    rawCost = providerSummary.get("totalCost")
+    if rawTokens is None or rawCost is None:
+        return ProviderReconciliation(
+            **base,
+            providerTokens=None if rawTokens is None else int(rawTokens),
+            providerCost=None if rawCost is None else Decimal(str(rawCost)),
+            status=PROVIDER_UNKNOWN,
+            reason="供应商汇总关键字段缺失（按 unknown 记录，不补 0）",
+        )
+
+    providerTokens = int(rawTokens)
+    providerCost = Decimal(str(rawCost))
+    tokenDelta = reconciliation.totalTokens - providerTokens
+    costDelta = reconciliation.totalCost - providerCost
+    matched = tokenDelta == 0 and abs(costDelta) <= COST_TOLERANCE
+    return ProviderReconciliation(
+        **base,
+        providerTokens=providerTokens,
+        providerCost=providerCost,
+        status=PROVIDER_MATCH if matched else PROVIDER_MISMATCH,
+        reason=("供应商汇总与平台账一致" if matched else "供应商汇总与平台账存在差异"),
+        tokenDelta=tokenDelta,
+        costDelta=costDelta,
+    )
+
+
 __all__ = [
     "FAILED_PURPOSE_PREFIX",
     "FALLBACK_PURPOSE_PREFIX",
+    "GAP_COST_UNKNOWN",
+    "GAP_MATCH",
+    "GAP_NO_CALL",
+    "GAP_NO_COST_ZERO_PRICE",
+    "GAP_TOKEN_MISMATCH",
+    "GAP_UNMETERED",
+    "PROVIDER_MATCH",
+    "PROVIDER_MISMATCH",
+    "PROVIDER_UNKNOWN",
+    "ProviderReconciliation",
     "UsageDiff",
+    "UsageGapClassification",
     "UsageReconciliation",
+    "classifyUsageGap",
     "diffAgainstReported",
     "loadUsageRows",
+    "reconcileProviderSummary",
     "reconcileUsageRows",
 ]

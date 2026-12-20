@@ -18,6 +18,18 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services.messages_zh import MSG_MODEL_CONFIG_UNAVAILABLE
+from app.services.model_gateway.authorization import (
+    AuthorizationContext,
+    clearAuthorization,
+    peekAuthorization,
+    recordAuthorization,
+)
+from app.services.model_gateway.sensitivity import (
+    assertAuthorizedForControlledData,
+    isControlledDatasource,
+    resolveControlledModelAllowlist,
+)
+from app.domain.exceptions import ControlledDataModelDenied
 from app.services.model_router_service import RoutingContext
 from app.services.research_agent_ports import (
     ERROR_LLM_UNAVAILABLE,
@@ -91,6 +103,48 @@ class PreferredModelUnavailableError(RuntimeError):
     """
 
 
+async def _authorizationForState(
+    session: AsyncSession | None, state: dict[str, Any] | None
+) -> AuthorizationContext | None:
+    """按研究会话绑定的数据源解析许可交集（V1.4 D04.02）。
+
+    无数据源 / 读取失败 ⇒ None（不做交集）；受控 ⇒ 读取 ``system_config``
+    授权名单（缺失 = 空 = 默认拒绝）。
+    """
+    if session is None or not state:
+        return None
+    datasourceId = state.get("datasourceId")
+    if datasourceId is None:
+        return None
+    try:
+        from app.domain.models import DataSource
+
+        ds = await session.get(DataSource, int(datasourceId))
+    except Exception:  # noqa: BLE001 —— 读不到数据源按不受控（不阻断研究）
+        logger.warning(
+            "研究链路读取数据源失败，本次不做许可交集: datasourceId=%s",
+            datasourceId,
+            exc_info=True,
+        )
+        return None
+    if not isControlledDatasource(ds):
+        return AuthorizationContext(controlled=False, datasourceId=int(datasourceId))
+    allowlist = await resolveControlledModelAllowlist(session)
+    return AuthorizationContext(
+        controlled=True, allowlist=allowlist, datasourceId=int(datasourceId)
+    )
+
+
+def _assertPermittedByAuthz(
+    config: Any, authz: AuthorizationContext | None
+) -> None:
+    if authz is None or not authz.isEnforced:
+        return
+    assertAuthorizedForControlledData(
+        config, allowlist=authz.allowlist, datasourceId=authz.datasourceId
+    )
+
+
 async def resolveModelConfig(
     modelConfigs: Any,
     modelRouter: Any,
@@ -101,6 +155,7 @@ async def resolveModelConfig(
     sessionId: uuid.UUID | str,
     tokenUsage: Any = None,
     preferredModelId: int | None = None,
+    state: dict[str, Any] | None = None,
 ) -> Any | None:
     """按 chat 同口径选出本轮模型配置：`list(activeOnly)` → 可用性筛 → 路由。
 
@@ -115,29 +170,51 @@ async def resolveModelConfig(
     router；不可用（不存在 / 已停用 / key 缺失）一律抛 `PreferredModelUnavailableError`，
     不回落。其余任何一步失败/为空都返回 None（调用方走 `research.error` 显式降级），
     不抛错、不静默用 keyless 客户端顶替。
+
+    V1.4 D04.02（V7）：按 `state["datasourceId"]` 登记许可交集；受控数据 + 授权名单
+    不允许的模型 ⇒ 抛 ``ControlledDataModelDenied``（**不**静默降级 / 不放宽名单）。
     """
     if modelConfigs is None:
         return None
-    if preferredModelId is not None:
-        return await _resolvePreferredConfig(
-            modelConfigs, factory, session, preferredModelId, sessionId=sessionId
-        )
-    configs = await _readConfigs(modelConfigs, session, sessionId, activeOnly=True)
-    if configs is None:
-        logger.warning("读取模型配置失败，本轮 LLM 段降级: session=%s", sessionId)
-        return None
-    usable = [config for config in configs if buildClient(factory, config) is not None]
-    if not usable:
-        logger.warning("无可用模型配置（key 缺失/未配置），本轮 LLM 段降级: session=%s", sessionId)
-        return None
-    if modelRouter is None:
-        return usable[0]
+    authz = await _authorizationForState(session, state)
+    previousAuthz = peekAuthorization()
+    if authz is not None:
+        recordAuthorization(authz)
     try:
-        ctx = await buildRoutingContext(session, sessionId, tokenUsage)
-        return modelRouter.selectModel(usable, question, ctx)
-    except Exception:  # noqa: BLE001 —— 路由失败（如 NoAvailableModelError）同样降级
-        logger.warning("模型路由失败，本轮 LLM 段降级: session=%s", sessionId, exc_info=True)
-        return None
+        if preferredModelId is not None:
+            selected = await _resolvePreferredConfig(
+                modelConfigs, factory, session, preferredModelId, sessionId=sessionId
+            )
+            _assertPermittedByAuthz(selected, authz)
+            return selected
+        configs = await _readConfigs(modelConfigs, session, sessionId, activeOnly=True)
+        if configs is None:
+            logger.warning("读取模型配置失败，本轮 LLM 段降级: session=%s", sessionId)
+            return None
+        usable = [
+            config for config in configs if buildClient(factory, config) is not None
+        ]
+        if not usable:
+            logger.warning("无可用模型配置（key 缺失/未配置），本轮 LLM 段降级: session=%s", sessionId)
+            return None
+        if modelRouter is None:
+            _assertPermittedByAuthz(usable[0], authz)
+            return usable[0]
+        try:
+            ctx = await buildRoutingContext(session, sessionId, tokenUsage)
+            return modelRouter.selectModel(usable, question, ctx)
+        except ControlledDataModelDenied:
+            # 受控数据未授权 ⇒ 明确拒绝（不静默降级成 llmUnavailable）
+            raise
+        except Exception:  # noqa: BLE001 —— 路由失败（如 NoAvailableModelError）同样降级
+            logger.warning("模型路由失败，本轮 LLM 段降级: session=%s", sessionId, exc_info=True)
+            return None
+    finally:
+        if authz is not None:
+            if previousAuthz is None:
+                clearAuthorization()
+            else:
+                recordAuthorization(previousAuthz)
 
 
 async def _readConfigs(
@@ -219,6 +296,7 @@ async def resolveClient(
         sessionId=sessionId,
         tokenUsage=tokenUsage,
         preferredModelId=preferredModelId,
+        state=state,
     )
     client = buildClient(factory, config)
     if client is None:

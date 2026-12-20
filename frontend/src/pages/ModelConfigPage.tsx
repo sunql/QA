@@ -22,10 +22,12 @@ import {
   createModel,
   updateModel,
   deactivateModel,
+  getModelDefaults,
 } from "../api/modelConfig";
 import type {
   ModelConfig,
   ModelConfigCreate,
+  ModelConfigDefaults,
   ModelConfigUpdate,
   ModelCapability,
   ProviderType,
@@ -40,31 +42,43 @@ interface FormValues {
   provider: ProviderType;
   apiEndpoint: string;
   apiKey?: string;
-  costPer1KInput: number;
-  costPer1KOutput: number;
-  maxInputTokens: number;
-  weight: number;
-  costThreshold: number;
+  costPer1KInput?: number;
+  costPer1KOutput?: number;
+  maxInputTokens?: number;
+  weight?: number;
+  costThreshold?: number;
   temperature?: number;
   disableThinking: boolean;
   /** P1-07：能力类型（决定路由池；跨能力不得降级） */
   capabilityType: ModelCapability;
 }
 
+// 仅身份字段（不承载任何后端默认值；数值默认值由 getModelDefaults 加载）
 const EMPTY_FORM: FormValues = {
   modelName: "",
   provider: "openai_compatible_proxy",
   apiEndpoint: "",
   apiKey: "",
-  costPer1KInput: 0,
-  costPer1KOutput: 0,
-  maxInputTokens: 4096,
-  weight: 1,
-  costThreshold: 1,
   temperature: undefined,
   disableThinking: false,
   capabilityType: "chat",
 };
+
+/** 后端默认值 → 表单值（唯一来源：GET /models/defaults）。 */
+function formValuesFromDefaults(
+  defaults: ModelConfigDefaults,
+): Partial<FormValues> {
+  return {
+    costPer1KInput: Number(defaults.costPer1KInput),
+    costPer1KOutput: Number(defaults.costPer1KOutput),
+    maxInputTokens: defaults.maxInputTokens,
+    weight: defaults.weight,
+    costThreshold: Number(defaults.costThreshold),
+    temperature: defaults.temperature,
+    disableThinking: defaults.disableThinking,
+    capabilityType: defaults.capabilityType,
+  };
+}
 
 export default function ModelConfigPage() {
   const { t } = useTranslation();
@@ -90,10 +104,20 @@ export default function ModelConfigPage() {
     void load();
   }, [load]);
 
-  const openCreate = () => {
+  const openCreate = async () => {
     setEditing(null);
     form.resetFields();
-    void form.setFieldsValue(EMPTY_FORM);
+    let defaults: ModelConfigDefaults | null = null;
+    try {
+      defaults = await getModelDefaults();
+    } catch {
+      // 错误已由拦截器提示；缺省字段留空 ⇒ 后端按 LlmConfigCreate 默认值填充
+    }
+    const initial: FormValues = {
+      ...EMPTY_FORM,
+      ...(defaults ? formValuesFromDefaults(defaults) : {}),
+    };
+    void form.setFieldsValue(initial);
     setModalOpen(true);
   };
 
@@ -143,14 +167,25 @@ export default function ModelConfigPage() {
           provider: values.provider,
           apiEndpoint: values.apiEndpoint,
           apiKey: values.apiKey ?? "",
-          costPer1KInput: values.costPer1KInput,
-          costPer1KOutput: values.costPer1KOutput,
-          maxInputTokens: values.maxInputTokens,
-          weight: values.weight,
-          costThreshold: values.costThreshold,
           disableThinking: values.disableThinking,
           capabilityType: values.capabilityType,
         };
+        // 只提交已加载/已填写的数值：缺省 ⇒ 后端默认值（不覆盖管理员显式值）
+        if (values.costPer1KInput !== undefined) {
+          payload.costPer1KInput = values.costPer1KInput;
+        }
+        if (values.costPer1KOutput !== undefined) {
+          payload.costPer1KOutput = values.costPer1KOutput;
+        }
+        if (values.maxInputTokens !== undefined) {
+          payload.maxInputTokens = values.maxInputTokens;
+        }
+        if (values.weight !== undefined) {
+          payload.weight = values.weight;
+        }
+        if (values.costThreshold !== undefined) {
+          payload.costThreshold = values.costThreshold;
+        }
         await createModel(payload);
         void message.success(t("toast.created"));
       }
@@ -277,7 +312,7 @@ export default function ModelConfigPage() {
           <Button icon={<ReloadOutlined />} onClick={load}>
             {t("common.refresh")}
           </Button>
-          <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => void openCreate()}>
             {t("forms.modelConfig.addButton")}
           </Button>
         </Space>

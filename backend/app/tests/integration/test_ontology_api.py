@@ -1086,7 +1086,7 @@ async def _stubEmbedding(monkeypatch: pytest.MonkeyPatch) -> None:
     """注入假 embedding 生成，避免测试调用真实 LLM。"""
     from app.api.v1 import ontology as ontology_api
 
-    async def fakeGenerateEmbedding(text: str) -> list[float]:
+    async def fakeGenerateEmbedding(text: str, **_kw)-> list[float]:
         return [0.1] * 1024
 
     monkeypatch.setattr(
@@ -1360,7 +1360,7 @@ def _patchEmbeddingGen(
     """stub 掉 API 模块共享 EmbeddingService 的向量生成（记录输入文本）。"""
     import app.api.v1.ontology as ontology_api
 
-    async def fakeGenerateEmbedding(text: str) -> list[float]:
+    async def fakeGenerateEmbedding(text: str, **_kw)-> list[float]:
         texts.append(text)
         return [0.1] * 1024
 

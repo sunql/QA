@@ -114,6 +114,12 @@ from app.services.research_session_service import (
 )
 from app.services.token_usage_service import TokenUsageService
 from app.config import getSettings
+from app.services.execution_context import (
+    ENTRY_INTERNAL,
+    enterExecutionContext,
+    newExecutionContext,
+    resetExecutionContext,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -355,10 +361,23 @@ class ResearchAgentService(ResearchAgentPhasesMixin):
             "choice": {},
             "llmUnavailable": False,
         }
-        return await self._guardedRun(
-            session, sessionId=sessionId, turnId=turnId,
-            phase=PHASES[0], emit=emit, state=state,
+        # V1.4 D04.02 / FIX-04：研究入口建立统一执行上下文 ⇒ 本轮计量行挂同一
+        # 执行号（runStateId），与工具证据/消息连接键一致。
+        runExecutionId = state.get("runStateId")
+        context = newExecutionContext(
+            entry=ENTRY_INTERNAL,
+            sessionId=str(sessionId),
+            datasourceId=state.get("datasourceId"),
+            executionId=runExecutionId if isinstance(runExecutionId, uuid.UUID) else None,
         )
+        token = enterExecutionContext(context)
+        try:
+            return await self._guardedRun(
+                session, sessionId=sessionId, turnId=turnId,
+                phase=PHASES[0], emit=emit, state=state,
+            )
+        finally:
+            resetExecutionContext(token)
 
     async def resumeTurn(
         self,
@@ -440,14 +459,25 @@ class ResearchAgentService(ResearchAgentPhasesMixin):
             "研究 turn 恢复: session=%s checkpoint=%s action=%s startPhase=%s rewritten=%s",
             checkpoint.session_id, checkpointId, action, startPhase, bool(rewritten),
         )
-        return await self._guardedRun(
-            session,
-            sessionId=checkpoint.session_id,
-            turnId=checkpoint.turn_id,
-            phase=startPhase,
-            emit=emit,
-            state=state,
+        runExecutionId = state.get("runStateId")
+        context = newExecutionContext(
+            entry=ENTRY_INTERNAL,
+            sessionId=str(checkpoint.session_id),
+            datasourceId=state.get("datasourceId"),
+            executionId=runExecutionId if isinstance(runExecutionId, uuid.UUID) else None,
         )
+        token = enterExecutionContext(context)
+        try:
+            return await self._guardedRun(
+                session,
+                sessionId=checkpoint.session_id,
+                turnId=checkpoint.turn_id,
+                phase=startPhase,
+                emit=emit,
+                state=state,
+            )
+        finally:
+            resetExecutionContext(token)
 
     async def _applyResumeMutations(
         self,

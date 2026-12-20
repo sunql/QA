@@ -158,7 +158,7 @@ class _FakeSessionFactory:
 class _FakeEmbeddingService:
     """假 embedding 服务（不打真 LLM）。"""
 
-    async def generateEmbedding(self, text: str) -> list[float]:
+    async def generateEmbedding(self, text: str, **_kw)-> list[float]:
         return [0.5, 0.5]
 
 

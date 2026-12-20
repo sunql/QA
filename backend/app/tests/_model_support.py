@@ -104,7 +104,7 @@ class DeterministicEmbeddingClient:
     def __init__(self, *, dimension: int = 1024) -> None:
         self.dimension = dimension
 
-    async def generateEmbedding(self, text: str) -> list[float]:
+    async def generateEmbedding(self, text: str, **_kw)-> list[float]:
         return self.embeddingFor(text)
 
     def embeddingFor(self, text: str) -> list[float]:

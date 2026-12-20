@@ -50,7 +50,9 @@ class TestRagServiceSearch:
         assert len(hits) == 1
         assert hits[0]["document_id"] == "DOC-001"
         assert hits[0]["chunk_text"] == "测试文本内容"
-        mock_emb_svc.generateEmbedding.assert_called_once_with("测试查询")
+        mock_emb_svc.generateEmbedding.assert_called_once_with(
+            "测试查询", purpose="document_rag_query"
+        )
         mock_search.assert_called_once()
 
     @pytest.mark.asyncio

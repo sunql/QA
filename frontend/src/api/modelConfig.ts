@@ -1,7 +1,18 @@
 import { httpClient } from "./client";
-import type { ModelConfig, ModelConfigCreate, ModelConfigUpdate } from "../types/modelConfig";
+import type {
+  ModelConfig,
+  ModelConfigCreate,
+  ModelConfigDefaults,
+  ModelConfigUpdate,
+} from "../types/modelConfig";
 
 const BASE = "/models";
+
+/** 新建默认值（后端唯一来源；V1.4 D04.03）。 */
+export async function getModelDefaults(): Promise<ModelConfigDefaults> {
+  const res = await httpClient.get<ModelConfigDefaults>(`${BASE}/defaults`);
+  return res.data;
+}
 
 export async function listModels(activeOnly = false): Promise<ModelConfig[]> {
   // 关键：query 参数名是 camelCase（与 FastAPI kwarg 名一致），

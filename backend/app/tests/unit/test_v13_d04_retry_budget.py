@@ -97,6 +97,22 @@ class TestClientLevelBoundedRetry:
 
         assert len(calls) == 2
 
+    async def test_timeout_is_transient_and_retried_bounded(self) -> None:
+        """超时（TimeoutError / asyncio.TimeoutError）⇒ 瞬态，恰重试 1 次（总 2 次）。"""
+        calls: list[int] = []
+
+        async def _caller():
+            calls.append(1)
+            raise TimeoutError("read timeout")
+
+        with pytest.raises(TimeoutError):
+            await callWithBoundedRetry(
+                _caller, maxAttempts=TOTAL_ATTEMPT_BUDGET, backoffSeconds=0
+            )
+
+        assert len(calls) == 2
+        assert isTransientError(TimeoutError("x")) is True
+
     async def test_permanent_error_is_not_retried(self) -> None:
         """永久错误（401）⇒ 一次都不重试（不白等退避窗口）。"""
         calls: list[int] = []

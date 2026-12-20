@@ -16,6 +16,7 @@ const api = vi.hoisted(() => ({
   createModel: vi.fn(),
   updateModel: vi.fn(),
   deactivateModel: vi.fn(),
+  getModelDefaults: vi.fn(),
 }));
 vi.mock("../api/modelConfig", () => api);
 // 静默 chat 相关 fetch（ChatPage 内部用 chatStore + API，本测试只关心路由重定向）

@@ -102,7 +102,7 @@ class SyntheticEmbeddingService:
         self.dim = dim
         self.calls: list[str] = []
 
-    async def generateEmbedding(self, text: str) -> list[float]:
+    async def generateEmbedding(self, text: str, **_kw)-> list[float]:
         self.calls.append(text)
         return syntheticEmbedding(text, dim=self.dim)
 

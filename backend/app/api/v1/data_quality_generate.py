@@ -96,6 +96,7 @@ async def parseDescriptions(
     # model_id 有值 → 按 LlmConfig 加载指定 provider；否则走默认 env（向后兼容）。
     # createClient 在 key 缺失时返回 None（不再让 OpenAI SDK 构造期 raise → 500），
     # 统一走「未配置 LLM → 503 LLMUnavailableError」语义。
+    config = None
     if payload.model_id:
         from app.services.model_config_service import ModelConfigService
         config = await ModelConfigService().get(session, payload.model_id)
@@ -106,7 +107,11 @@ async def parseDescriptions(
         from app.domain.exceptions import LLMUnavailableError
         raise LLMUnavailableError("未配置 LLM，无法进行 AI 辅助分析")
     return await parsePropertyDescriptions(
-        session, payload=payload, llm_client=llm_client, actor=user,
+        session,
+        payload=payload,
+        llm_client=llm_client,
+        actor=user,
+        model_config=config,
     )
 
 

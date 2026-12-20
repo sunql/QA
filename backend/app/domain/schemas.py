@@ -412,6 +412,41 @@ class LlmConfigCreate(CamelModel):
     )
 
 
+class LlmConfigDefaults(CamelModel):
+    """模型配置新建默认值（V1.4 D04.03）。
+
+    唯一来源是 ``LlmConfigCreate`` 的字段默认值；前端新建页必须读取本响应，
+    不得再在组件内硬编码（历史形态：前端 weight=1 / costThreshold=1 与后端
+    10 / 0.05 不一致，新建即入熔断阈值 20 倍偏差）。
+    """
+
+    cost_per_1k_input: Decimal
+    cost_per_1k_output: Decimal
+    max_input_tokens: int
+    weight: int
+    cost_threshold: Decimal
+    is_active: bool
+    temperature: float | None = None
+    disable_thinking: bool
+    capability_type: str
+
+
+def llmConfigDefaults() -> LlmConfigDefaults:
+    """从 ``LlmConfigCreate`` 字段默认值构造唯一默认值集合（不复制常量）。"""
+    fields = LlmConfigCreate.model_fields
+    return LlmConfigDefaults(
+        cost_per_1k_input=fields["cost_per_1k_input"].default,
+        cost_per_1k_output=fields["cost_per_1k_output"].default,
+        max_input_tokens=fields["max_input_tokens"].default,
+        weight=fields["weight"].default,
+        cost_threshold=fields["cost_threshold"].default,
+        is_active=fields["is_active"].default,
+        temperature=fields["temperature"].default,
+        disable_thinking=fields["disable_thinking"].default,
+        capability_type=fields["capability_type"].default,
+    )
+
+
 class LlmConfigUpdate(CamelModel):
     api_endpoint: str | None = None
     api_key: str | None = None

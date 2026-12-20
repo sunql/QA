@@ -77,8 +77,18 @@ python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no:randomly \
   app/tests/integration/test_v14_p105_graph_reconcile.py
 ```
 
-**结果**：`190 passed, 9 warnings in 150.48s`，**退出码 0**
-（**rebase 到 `b0f71b71` 之后重跑**；rebase 前同集合亦为 `190 passed` / 退出码 0）。
+**结果**：`190 passed, 9 warnings in 150.32s`，**退出码 0**
+（**rebase 到 `b0f71b71` 之后、无并发 pytest 时重跑**；rebase 前同集合亦为
+`190 passed` / 退出码 0）。
+
+⚠️ **一次「假红」的取证与结论**（重要，别误判为回归）：某次**只跑两个文件**的
+定向复跑出现 `4 failed`（`test_v14_ont04_knowledge_evidence.py` 的 C11 / C12 等）
+⇒ 排查发现**同机另一个包**（P1-10 delegation）的 pytest 进程**正在并发跑同一套
+测试库**（`qa_pytest_lock.py` 只在本机同一条锁上生效，跨会话仍会撞库）⇒
+两边的 `TRUNCATE` 互踩 ⇒ **并发假红**（仓内已登记的既有坑：
+「本地测试库单库不可并发跑 pytest ⇒ 假红先查并发」）。
+⇒ 确认无并发后重跑：`23 passed` / 退出码 0；整套重跑：`190 passed` / 退出码 0。
+⇒ **本包代码与该假红无关**。
 
 分批实跑（同一套件，逐批退出码均为 0）：
 

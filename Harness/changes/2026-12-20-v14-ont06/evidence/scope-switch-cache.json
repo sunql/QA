@@ -3,6 +3,7 @@
     {
       "poNo": "PO01",
       "poLine": "10",
+      "orgCode": "A",
       "materialCode": "MAT-D1",
       "materialDesc": null,
       "supplierCode": "甲",
@@ -14,7 +15,7 @@
       "overdueDays": 1
     }
   ],
-  "clearedA_overdue_count": 3,
+  "clearedA_overdue_count": 2,
   "A_B_po01_rows_before_revoke": 2,
   "policyVersionBefore": 0,
   "policyVersionAfter": 1,
@@ -22,6 +23,7 @@
     {
       "poNo": "PO01",
       "poLine": "10",
+      "orgCode": "A",
       "materialCode": "MAT-D1",
       "materialDesc": null,
       "supplierCode": "甲",

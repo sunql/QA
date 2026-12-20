@@ -4,6 +4,7 @@
       {
         "poNo": "PO01",
         "poLine": "10",
+        "orgCode": "A",
         "materialCode": "MAT-D1",
         "materialDesc": null,
         "supplierCode": "甲",
@@ -18,10 +19,11 @@
     "containsBValues": false
   },
   "historyAfterRevoke": {
-    "conversationId": "a2d67529-3057-42f7-9a9c-947da262ef55",
-    "runId": "ont06-run-a66dd1b8",
-    "answerStillContainsB": true,
-    "answer": "A+B 范围：共 3 行 140 件；其中组织 B / PO01-10 逾期未交 80 件。"
+    "conversationId": "f258949f-548b-446d-bf3a-c062edb96bc1",
+    "runId": "ont06-run-0ad094b0",
+    "answerStillContainsB": false,
+    "isolated": true,
+    "answer": "该回答依赖的数据权限已变更，内容已隔离；如需继续，请重新发起查询。"
   },
   "copyStatus": 404,
   "exportStatus": 404

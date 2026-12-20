@@ -169,44 +169,46 @@
     ],
     "bindingGaps": [
       {
+        "gap": "UNIT_GROUPING",
+        "detail": "当前绑定无单位属性、SQL 直接对数量求和；本夹具 D1～D7 均为「件」故不触发混单位加总，但结构上无法按单位隔离。",
+        "affected": "全部样本（潜在）"
+      }
+    ],
+    "resolvedGaps": [
+      {
         "gap": "ORG_KEY",
-        "detail": "当前绑定（seed_procurement_bindings）未绑定组织列；receiptAggregate 只按 PO_NO+PO_LINE_NO 汇总 ⇒ 跨组织同号（D1 A/PO01-10 与 D5 B/PO01-10）会同键碰撞。",
+        "detail": "已绑定 ORG_CODE 并在收货聚合/JOIN 中按 来源→组织→订单号→行号分组；跨组织同号不再碰撞。",
         "affected": "D1/D5（A+B 范围）、C04/C10"
       },
       {
         "gap": "CLOSED_EXCLUSION",
-        "detail": "当前绑定/查询未绑定或过滤关闭标记 ⇒ D7（已关闭）被计入欠交与逾期。",
-        "affected": "D7（A 范围 +20 件 / +1 行）"
+        "detail": "已绑定 ORDER_STATUS 并排除 CLOSED/CANCELLED/VOID 等关闭态。",
+        "affected": "D7（A 范围）"
       },
       {
         "gap": "NO_DATE_ANOMALY",
-        "detail": "EXP_RCV_DATE 为空时 OVERDUE_DAYS 为 NULL（不计逾期），但 summary 无「日期异常单列」计数（excludedRows 只计欠交量 ≥1e6）。",
+        "detail": "无承诺到货日期行在 summary.missingDateLines/missingDateQty 与 missingDateRows 单列（不计逾期）。",
         "affected": "D4"
       },
       {
-        "gap": "UNIT_GROUPING",
-        "detail": "当前绑定无单位属性、SQL 直接对数量求和；本夹具 D1～D7 均为「件」故不触发混单位加总，但结构上无法按单位隔离。",
-        "affected": "全部样本（潜在）"
-      },
-      {
         "gap": "REVERSAL_REPRESENTATION",
-        "detail": "冲销以负数量行进入净收货 SUM 可被表示（D6 60 + (-10) = 50 ⇒ 未交 30 与真值一致）；无需额外列，但依赖源侧冲销为负号约定。",
+        "detail": "冲销以负数量行进入净收货 SUM 自然扣减（D6 60 + (-10) = 50 ⇒ 未交 30），未交量下限 0。",
         "affected": "D6（可表示）"
       }
     ]
   },
   "actualAggregates": {
     "A": {
-      "lines": 3,
-      "qty": 80.0
+      "lines": 2,
+      "qty": 60.0
     },
     "A+supplier甲": {
       "lines": 1,
       "qty": 30.0
     },
     "A+B": {
-      "lines": 4,
-      "qty": 70.0
+      "lines": 3,
+      "qty": 140.0
     }
   },
   "expectedAggregates": {
@@ -224,15 +226,18 @@
     }
   },
   "summaryA": {
-    "openLines": 5,
-    "openQty": "140",
-    "overdueLines": 3,
+    "openLines": 4,
+    "openQty": "120",
+    "overdueLines": 2,
+    "missingDateLines": 1,
+    "missingDateQty": "20",
     "excludedRows": 0
   },
   "A_rows": [
     {
       "poNo": "PO01",
       "poLine": "20",
+      "orgCode": "A",
       "materialCode": "MAT-D2",
       "materialDesc": null,
       "supplierCode": "甲",
@@ -246,6 +251,7 @@
     {
       "poNo": "PO01",
       "poLine": "10",
+      "orgCode": "A",
       "materialCode": "MAT-D1",
       "materialDesc": null,
       "supplierCode": "甲",
@@ -259,6 +265,7 @@
     {
       "poNo": "PO04",
       "poLine": "10",
+      "orgCode": "A",
       "materialCode": "MAT-D6",
       "materialDesc": null,
       "supplierCode": "乙",
@@ -272,6 +279,7 @@
     {
       "poNo": "PO03",
       "poLine": "10",
+      "orgCode": "A",
       "materialCode": "MAT-D4",
       "materialDesc": null,
       "supplierCode": "乙",
@@ -281,25 +289,13 @@
       "openQty": 20,
       "expectedDate": null,
       "overdueDays": null
-    },
-    {
-      "poNo": "PO05",
-      "poLine": "10",
-      "materialCode": "MAT-D7",
-      "materialDesc": null,
-      "supplierCode": "乙",
-      "supplierName": null,
-      "orderedQty": 20,
-      "receivedQty": 0,
-      "openQty": 20,
-      "expectedDate": "2026-12-10",
-      "overdueDays": 4
     }
   ],
   "A+supplier甲_rows": [
     {
       "poNo": "PO01",
       "poLine": "20",
+      "orgCode": "A",
       "materialCode": "MAT-D2",
       "materialDesc": null,
       "supplierCode": "甲",
@@ -313,6 +309,7 @@
     {
       "poNo": "PO01",
       "poLine": "10",
+      "orgCode": "A",
       "materialCode": "MAT-D1",
       "materialDesc": null,
       "supplierCode": "甲",
@@ -327,7 +324,22 @@
   "A+B_rows": [
     {
       "poNo": "PO01",
+      "poLine": "10",
+      "orgCode": "B",
+      "materialCode": "MAT-D5",
+      "materialDesc": null,
+      "supplierCode": "甲",
+      "supplierName": null,
+      "orderedQty": 100,
+      "receivedQty": 20,
+      "openQty": 80,
+      "expectedDate": "2026-12-12",
+      "overdueDays": 2
+    },
+    {
+      "poNo": "PO01",
       "poLine": "20",
+      "orgCode": "A",
       "materialCode": "MAT-D2",
       "materialDesc": null,
       "supplierCode": "甲",
@@ -339,8 +351,23 @@
       "overdueDays": 0
     },
     {
+      "poNo": "PO01",
+      "poLine": "10",
+      "orgCode": "A",
+      "materialCode": "MAT-D1",
+      "materialDesc": null,
+      "supplierCode": "甲",
+      "supplierName": null,
+      "orderedQty": 100,
+      "receivedQty": 70,
+      "openQty": 30,
+      "expectedDate": "2026-12-13",
+      "overdueDays": 1
+    },
+    {
       "poNo": "PO04",
       "poLine": "10",
+      "orgCode": "A",
       "materialCode": "MAT-D6",
       "materialDesc": null,
       "supplierCode": "乙",
@@ -354,6 +381,7 @@
     {
       "poNo": "PO03",
       "poLine": "10",
+      "orgCode": "A",
       "materialCode": "MAT-D4",
       "materialDesc": null,
       "supplierCode": "乙",
@@ -363,45 +391,22 @@
       "openQty": 20,
       "expectedDate": null,
       "overdueDays": null
-    },
+    }
+  ],
+  "A_missingDateRows": [
     {
-      "poNo": "PO05",
+      "poNo": "PO03",
       "poLine": "10",
-      "materialCode": "MAT-D7",
+      "orgCode": "A",
+      "materialCode": "MAT-D4",
       "materialDesc": null,
       "supplierCode": "乙",
       "supplierName": null,
       "orderedQty": 20,
       "receivedQty": 0,
       "openQty": 20,
-      "expectedDate": "2026-12-10",
-      "overdueDays": 4
-    },
-    {
-      "poNo": "PO01",
-      "poLine": "10",
-      "materialCode": "MAT-D1",
-      "materialDesc": null,
-      "supplierCode": "甲",
-      "supplierName": null,
-      "orderedQty": 100,
-      "receivedQty": 90,
-      "openQty": 10,
-      "expectedDate": "2026-12-13",
-      "overdueDays": 1
-    },
-    {
-      "poNo": "PO01",
-      "poLine": "10",
-      "materialCode": "MAT-D5",
-      "materialDesc": null,
-      "supplierCode": "甲",
-      "supplierName": null,
-      "orderedQty": 100,
-      "receivedQty": 90,
-      "openQty": 10,
-      "expectedDate": "2026-12-12",
-      "overdueDays": 2
+      "expectedDate": null,
+      "overdueDays": null
     }
   ]
 }

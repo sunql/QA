@@ -158,10 +158,10 @@ python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no:randomly \
 
 | 缺口 | 复现 | 证据 | 状态 |
 |---|---|---|---|
-| 组织键/关闭/无日期/单位/来源 | `test_t01_fixture_truth_and_identity_reconciliation`：A=3 行 80、A+B=4 行 70；A+甲=1 行 30 | `evidence/reconciliation.csv`、`binding-gaps.json` | 登记（未改预期；交采购查询/绑定线） |
-| 同日补收命中旧缓存（C10） | `test_t04_same_day_receipt_change_is_not_seen_by_cache_gap` | `evidence/cache-staleness.json` | 登记（交 P1-08/采购查询） |
-| 撤 B 后历史旧答案（C07） | `test_t05_revoke_b_recomputes_new_query_but_history_leaks_gap` | `evidence/revocation-gap.json` | 登记（交 Copilot/D05-D06 线） |
-| 术语缺失无候选确认（C11） | 静态核对 `term_dictionary_service` + A04 `approvedCount=0` | `gap-ticket.md`、`p1-09-failed-samples.jsonl` | 阻塞（P1-09） |
+| 组织键/关闭/无日期/单位/来源 | `test_t01_fixture_truth_and_identity_reconciliation`：A=3 行 80、A+B=4 行 70；A+甲=1 行 30 | `evidence/reconciliation.csv`、`binding-gaps.json` | **已修复**（修复线 `fa2c88df`：A=2 行 60、A+B=3 行 140、D4 单列；`UNIT_GROUPING` 仍登记） |
+| 同日补收命中旧缓存（C10） | 原 `test_t04_same_day_receipt_change_is_not_seen_by_cache_gap`（已更名） | `evidence/cache-staleness.json` | **已修复**（修复线 `fa2c88df`：新鲜度戳进缓存 key；不清缓存即见变化） |
+| 撤 B 后历史旧答案（C07） | 原 `test_t05_revoke_b_recomputes_new_query_but_history_leaks_gap`（已更名） | `evidence/revocation-gap.json` | **已修复**（修复线 `6c2a24ef`：收窄隔离/完全失权 403，新增完整撤权用例） |
+| 术语缺失无候选确认（C11） | 静态核对 `term_dictionary_service` + A04 `approvedCount=0` | `gap-ticket.md`、`p1-09-failed-samples.jsonl` | **阻塞（P1-09）**（不变） |
 
 ## 10. CI 基线重算声明
 
@@ -181,3 +181,9 @@ python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no:randomly \
   P1-08 页面/截图/E2E（未交付）；P1-09 正式评分（批准题=0）；G1/G2 签署（未签）。
 - 跳过：无 `pytest.skip` / `xfail`（本包 14 用例全部真跑；旧回归 82 + 96 + 122 + 前端 37 亦无跳过）。
 - 替身边界：查询/权限引擎未被替代；仅业务源连接/方言替身（见 §6）。
+
+## 12. 缺口修复线更新（2026-12-20，`../2026-12-20-v14-ont06-fix/`）
+
+- 本包 4 个 ONT-06 测试文件已同步更新（用例数 14 → 15，新增完全失权 403 用例），
+  并重新生成 `evidence/` 下 6 个缺口证据文件；
+- 修复后复跑命令/结果见修复线 `verification.md`；本包原 §1–§10 历史记录保留不改写。

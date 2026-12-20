@@ -116,3 +116,19 @@
 - `b87bd390` `refactor(ont06): 拆分共享夹具为 fixture/support 两模块（单文件 <= 800 行）`
 - （本归档提交）六件套 + 专项交付 + 证据 + 脱敏素材
 > 约定：代码先提交，档案后写；均在 `feat/v14-ont-06`，**未 push / 未开 PR / 未合并**。
+
+## 10. 缺口修复线更新（2026-12-20，`../2026-12-20-v14-ont06-fix/`）
+
+- **已复现缺口 1/2/3（C03/C04 口径、C10 缓存新鲜度、C07 撤权历史重验）已在
+  `fix/v14-ont06-gaps` 修复**：提交 `fa2c88df`（query+cache）、`6c2a24ef`（C07）、`53202650`（SQL 构形拆分）；
+  详情/验证/回退见 `../2026-12-20-v14-ont06-fix/{design,verification,rollback,tasks,summary}.md`。
+- ONT-06 本包原有缺口登记按真值同步更新（详见修复线 `summary.md` §「ONT-06 变更」）：
+  - `test_v14_ont06_fixture_scope.py`（A=2 行 60 / A+B=3 行 140 / D4 单列 / D7 排除）；
+  - `test_v14_ont06_cache_revocation.py`（同日补收不清缓存可见；撤权历史隔离/拒绝，
+    新增完全失权 403 用例；该文件用例由 3 增至 4）；
+  - `test_v14_ont06_fixture_truth.py`（剩余缺口仅 `UNIT_GROUPING`）；
+  - `_v14_ont06_fixture.py` 绑定列新增 `ORG_CODE`/`SOURCE_SYSTEM`/`ORDER_STATUS`/`RCV_DATE`；
+  - `evidence/` 中 6 个证据文件重新生成（新值）；`timeout-proof.json` /
+    `zero-write-proof.json` 保持原样未改。
+- 本包原「是否可启用生产：❌」结论仍成立（P1-08/P1-09/G1/G2 未就绪；生产数字 `unknown`），
+  但「3 类缺口未修」已被修复线关闭；C11 术语阻塞（`gap-ticket.md`）不受本线影响。

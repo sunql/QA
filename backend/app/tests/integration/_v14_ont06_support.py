@@ -968,6 +968,45 @@ async def seedOnt06World(
     )
 
 
+async def revokeOrgB(session: AsyncSession, world: Ont06World) -> int:
+    """撤销 ``A+B`` 身份对组织 B 的访问（资产行谓词收窄到 A）+ 权威版本递增。
+
+    模拟真实授权写事务：更新 ``data_permission_asset_grant`` 行谓词 →
+    ``bumpPolicyVersion`` → commit → 清本进程授权缓存。
+    返回新的统一策略版本号。
+    """
+    from app.services.data_permission_service import getDataPermissionService
+    from app.services.policy_version_service import bumpPolicyVersion
+
+    userAB = world.users["A+B"]
+    rows = (
+        await session.execute(
+            select(DataPermissionAssetGrant).where(
+                DataPermissionAssetGrant.subject_id == userAB.id,
+                DataPermissionAssetGrant.datasource_id == world.datasourceId,
+            )
+        )
+    ).scalars().all()
+    for row in rows:
+        predicate = dict(row.row_predicate or {})
+        if predicate.get("operator") == "IN":
+            predicate = {
+                **predicate,
+                "operator": "EQ",
+                "values": [ORG_A],
+            }
+        elif predicate.get("column") == "FCY_0":
+            predicate = {**predicate, "values": ["SITE_A"]}
+        row.row_predicate = predicate
+    await session.flush()
+    newVersion = await bumpPolicyVersion(
+        session, datasourceIds=(world.datasourceId,), reason="ont06:revoke-b"
+    )
+    await session.commit()
+    getDataPermissionService().clearCache()
+    return int(newVersion)
+
+
 async def cleanupOnt06World(session: AsyncSession) -> None:
     """清理隔离源库 schema（元数据由每用例 TRUNCATE 清理）。"""
     await _dropBusinessSchema(session)
@@ -1003,6 +1042,7 @@ __all__ = [
     "installLocalAdapter",
     "oracleToPostgres",
     "reconcileFixture",
+    "revokeOrgB",
     "seedOnt06World",
     "writeEvidenceCsv",
     "writeEvidenceJson",

@@ -222,6 +222,7 @@ app/tests/integration/test_v14_a03_citation_export_and_revoke.py
 | 4 | `pytest -q -p no:randomly app/tests/integration/test_v14_a03_binding_pipeline.py` | 0 | **16 passed** |
 | 5 | `pytest -q -p no:randomly app/tests/integration/test_v14_a03_citation_export_and_revoke.py app/tests/integration/test_v14_a03_binding_pipeline.py app/tests/integration/test_p103_v13_a03_citation_target.py` | 0 | **40 passed / 1 skipped** |
 | 6 | `pytest -q -p no:randomly <15 个套件全量回归>` | 0 | **177 passed / 1 skipped（92.16s）** |
+| 6b | `pytest -q -p no:randomly app/tests/integration/test_wiki_claims_force_extract.py app/tests/integration/test_p103_t04_execution_link.py app/tests/unit/test_ci_mutation_evidence.py` | 0 | **29 passed**（页学习链抽取 / 执行号写入链 / CI 变异证据守卫 —— 本包改了 `claim_extractor` 与 `execution_context`，故补跑） |
 | 7 | `cd frontend && npx vitest run src/tests/DocumentQaCitation.test.tsx` | 0 | **8 passed** |
 | 8 | `P103_V14_A03_EVIDENCE_DIR=… pytest -q -p no:randomly app/tests/integration/test_v14_a03_citation_export_and_revoke.py` | 0 | **12 passed**，三份产物落盘（`claim-map.jsonl` 4 行 / `locator-check.csv` 2 行 / `coverage-denominator.json`） |
 | 9 | `cd frontend && npm run build` | 见下 | 生产构建 |

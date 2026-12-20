@@ -14,7 +14,6 @@
 from __future__ import annotations
 
 # ruff: noqa: B008 -- 全仓 API 层统一使用 FastAPI 的 Depends 默认参数写法。
-
 from fastapi import APIRouter, Depends, Path, Query, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -28,10 +27,10 @@ from app.schemas.object_knowledge import (
 from app.services.object_evidence_service import buildWorkbenchEvidence
 from app.services.object_instance_service import (
     InstanceQueryParams,
-    explainMetric,
     listInstances,
 )
 from app.services.object_knowledge_service import buildKnowledgePanel
+from app.services.object_metric_service import explainMetric
 
 router = APIRouter(tags=["object-knowledge"])
 

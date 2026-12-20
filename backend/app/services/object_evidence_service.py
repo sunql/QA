@@ -22,7 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.dependencies import CurrentUser
 from app.domain.document_pipeline_models import DocumentVersion
 from app.domain.exceptions import NotFoundError, PermissionDeniedError
-from app.domain.models import BusinessObject, DocumentCatalog
+from app.domain.models import BusinessObject
 from app.domain.wiki_models import Evidence, KnowledgeClaim
 from app.schemas.object_knowledge import (
     EVIDENCE_NO_VERSION,

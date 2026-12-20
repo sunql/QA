@@ -17,14 +17,13 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from datetime import date
-from typing import Any
 from urllib.parse import quote
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser
-from app.domain.document_pipeline_models import DocumentEntityRelationCandidate
+from app.domain.document_pipeline_models import DocumentEntityRelationCandidate, DocumentVersion
 from app.domain.exceptions import NotFoundError
 from app.domain.models import (
     BusinessObject,
@@ -34,7 +33,6 @@ from app.domain.models import (
     KpiCatalog,
     OntologyClass,
 )
-from app.domain.document_pipeline_models import DocumentVersion
 from app.schemas.object_knowledge import (
     BASIS_CONFLICT,
     BASIS_DEGRADED,

@@ -17,6 +17,7 @@ from sqlalchemy import select, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domain.document_pipeline_models import DocumentEntityRelationCandidate, DocumentVersion
 from app.domain.enums import DataSourceType, GrantSubjectType
 from app.domain.models import (
     BusinessObject,
@@ -30,7 +31,6 @@ from app.domain.models import (
     OntologyProperty,
     SchemaCache,
 )
-from app.domain.document_pipeline_models import DocumentEntityRelationCandidate, DocumentVersion
 from app.domain.procurement_binding_models import (
     ProcurementPropertyBinding,
     ProcurementSourceBinding,
@@ -38,6 +38,10 @@ from app.domain.procurement_binding_models import (
 from app.infrastructure.security.crypto import encryptApiKey
 from app.models.rbac import Role, User, UserRole
 from app.services.data_asset_key import AssetKey, canonicalAssetKey
+from app.services.document_evidence_service import (
+    persistDocumentEvidence,
+    resolveLocatorForBlocks,
+)
 from app.tests._pg_support import resolveTestDatabaseUrl
 
 ORDER_CLASS = "DWD_PURCHASE_ORDER_DTL"
@@ -590,3 +594,68 @@ async def seedCandidate(
     await dbSession.commit()
     await dbSession.refresh(row)
     return row
+
+
+# ---------------------------------------------------------------------------
+# 测试夹具 / 行整形辅助（两个 ONT-04 集成测试文件共用；导入同名夹具即可）
+# ---------------------------------------------------------------------------
+
+BASE_PATH = "/api/v1/object-knowledge/workbench"
+FIXED_TODAY = date(2026, 12, 14)
+
+
+async def getPath(
+    client: Any, path: str, headers: dict[str, str], **params: Any
+) -> Any:
+    return await client.get(path, headers=headers, params=params or None)
+
+
+def rowKeys(body: dict[str, Any]) -> list[str]:
+    return [row["rowKey"] for row in body.get("rows", [])]
+
+
+def byPoLine(body: dict[str, Any]) -> dict[tuple[str, str], dict[str, Any]]:
+    return {
+        (str(row["orgCode"]), f"{row['poNo']}-{row['poLine']}"): row
+        for row in body.get("rows", [])
+    }
+
+
+async def pdfEvidence(dbSession: AsyncSession, seeded: Any) -> Any:
+    locator = await resolveLocatorForBlocks(
+        dbSession,
+        versionId=seeded.v1Id,
+        parseRunId=seeded.v1RunId,
+        blockIds=[seeded.v1BlockId],
+    )
+    return await persistDocumentEvidence(
+        dbSession,
+        assetId=seeded.documentId,
+        versionId=seeded.v1Id,
+        segmentId=seeded.v1BlockId,
+        originalPointer=seeded.v1Pointer,
+        locator=locator,
+        parseRunId=seeded.v1RunId,
+        content="合同付款条件条款正文。",
+        contentHash="p" * 64,
+    )
+
+
+async def excelEvidence(dbSession: AsyncSession, seeded: Any) -> Any:
+    locator = await resolveLocatorForBlocks(
+        dbSession,
+        versionId=seeded.v2Id,
+        parseRunId=seeded.v2RunId,
+        blockIds=[seeded.v2BlockId],
+    )
+    return await persistDocumentEvidence(
+        dbSession,
+        assetId=seeded.documentId,
+        versionId=seeded.v2Id,
+        segmentId=seeded.v2BlockId,
+        originalPointer=seeded.v2Pointer,
+        locator=locator,
+        parseRunId=seeded.v2RunId,
+        content="送货表明细。",
+        contentHash="e" * 64,
+    )

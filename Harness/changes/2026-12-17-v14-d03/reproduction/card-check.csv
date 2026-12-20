@@ -1,0 +1,12 @@
+场景,核对项,实测读数,说明,维度,组kind,组key,组标题,组计数,子类组
+同名不同人,分组键（责任人）,zhangmin / zhangmin2,zhangmin 与 zhangmin2 显示名同为「张敏」，仍是**两个**责任人格,,,,,,
+部门下分组,一级组（部门）,purchase / quality,purchase 与 quality 两个部门组，组内再按责任人二级分组,,,,,,
+类型缺失,供应商的 missingFields,objectType / department / user,类型缺失 ⇒ 落入「待维护对象类型」组,,,,,,
+责任字段缺失,合同附件的 missingFields,department,缺责任部门（保留已知责任人）⇒ 只报 department,,,,,,
+仅待维护,待维护类数（服务端去重）,2,「仅看待维护」筛出后 = 待维护徽标数；前端按同一口径过滤,,,,,,
+去重数量,供应商缺项条数 vs 待维护类数,3 项 / 计 1 个类,同一类缺多项**只计一次**（不是按缺项条数计）,,,,,,
+分组明细,,,,type,pendingType,,,1,
+分组明细,,,,type,type,Transaction,,4,
+分组明细,,,,owner,pendingDepartment,,,2,:1|zhangmin:1
+分组明细,,,,owner,department,purchase,采购部,2,zhangmin:1|zhangmin2:1
+分组明细,,,,owner,department,quality,质量部,1,zhangmin2:1

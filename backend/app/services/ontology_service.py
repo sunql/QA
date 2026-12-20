@@ -98,6 +98,7 @@ from app.services.messages_zh import (
     MSG_ONTOLOGY_RELATION_INVALID_TYPE,
     MSG_ONTOLOGY_RELATION_NOT_FOUND,
     MSG_ONTOLOGY_RELATION_SELF,
+    MSG_PARENT_CLASS_EXPIRED,
     MSG_PARENT_CLASS_NOT_FOUND,
     MSG_VECTOR_SEARCH_FAILED,
     MSG_VECTOR_SYNC_FAILED,
@@ -430,6 +431,33 @@ def _classNameConflictError(
     return ValidationError(MSG_CLASS_NAME_EXISTS.format(name=name))
 
 
+async def _resolveAliveParent(
+    session: AsyncSession, parentId: int
+) -> OntologyClass:
+    """取**活着的**父类（D03 · V1.4）。
+
+    「新建要求父类存在」的口径有两层：
+    1. **存在**（行在）—— 原来只查这一层；
+    2. **有效**（``valid_to IS NULL``）—— **墓碑父类**（软删除）此前也能被选为父类
+       ⇒ 子类指着一个**已失效**的父类（继承链在墓碑上悬空）。
+
+    为什么必须分开报：墓碑父类在「本体管理」页默认**不可见**（valid_to 过滤）
+    ⇒ 只说「父类不存在」会让用户既查不到父类、又建不出子类 ⇒ 死结。
+    ⇒ 墓碑单独给文案（点名 id + 失效时间 + 处置路径）。
+
+    校验顺序：**先查存在**（不存在 ⇒ 404 语义的 ValidationError），
+    **再查有效**（墓碑 ⇒ 专用文案）—— 与既有 ``MSG_PARENT_CLASS_NOT_FOUND`` 口径一致。
+    """
+    parent = await session.get(OntologyClass, parentId)
+    if parent is None:
+        raise ValidationError(MSG_PARENT_CLASS_NOT_FOUND.format(id=parentId))
+    if parent.valid_to is not None:
+        raise ValidationError(
+            MSG_PARENT_CLASS_EXPIRED.format(id=parentId, valid_to=_isoUtc(parent.valid_to))
+        )
+    return parent
+
+
 # =============================================================================
 # Class
 # =============================================================================
@@ -497,11 +525,9 @@ class OntologyService:
         if row is not None:
             raise _classNameConflictError(_ClassOccupant(*row), dto.class_name)
 
-        # 校验父类存在（FK 约束兜底，但显式校验给出更清晰的错误）
+        # 校验父类存在**且有效**（D03 · V1.4：墓碑父类不能当父类）
         if dto.parent_class_id is not None:
-            parent = await session.get(OntologyClass, dto.parent_class_id)
-            if parent is None:
-                raise ValidationError(MSG_PARENT_CLASS_NOT_FOUND.format(id=dto.parent_class_id))
+            await _resolveAliveParent(session, dto.parent_class_id)
 
         derivedOwner = actor_departments.split(",")[0] if actor_departments else None
         entity = OntologyClass(
@@ -627,14 +653,23 @@ class OntologyService:
         查询计划"且属性视图为空。原地更新后 id 不变，属性与引用天然保持有效。
 
         流程（单事务）：
-        1. ACL 校验（Phase 4.5：owner 不匹配 + 非 admin → 403）。
-        2. 校验 id 存在且未被软删除（valid_to IS NULL）。
-        3. 继承校验（同 Phase 1，仅在显式更新 parent_class_id 时执行）。
-        4. 逐字段覆盖到原行并提交。
-        5. 父类变化时，Neo4j 重建 SUBCLASS_OF 边（id 不变，按原 id 同步）。
+        1. **行锁**（``SELECT ... FOR UPDATE``）：同一行的并发更新在 PG 层排队
+           ⇒ 「读-判-写」不交错（D03 · V1.4 并发改父）。
+        2. ACL 校验（Phase 4.5：owner 不匹配 + 非 admin → 403）。
+        3. 校验 id 存在且未被软删除（valid_to IS NULL）。
+        4. 继承校验（同 Phase 1，仅在显式更新 parent_class_id 时执行）。
+        5. 逐字段覆盖到原行并提交。
+        6. 父类变化时，Neo4j 重建 SUBCLASS_OF 边（id 不变，按原 id 同步）。
 
         返回更新后的同一行（id 与调用方传入一致）。
         """
+        # ⚠️ **行锁必须最先拿**：环检测是「读图 → 判 → 写库」，不串行化时两个
+        # 并发改父请求可能都基于同一份旧图通过检测，最后写者静默覆盖前者的
+        # parent_class_id（丢失更新）。行锁把同一行的更新排成队列 ⇒ PG 侧
+        # 「最后提交者生效」是确定的。
+        await session.execute(
+            select(OntologyClass.id).where(OntologyClass.id == id).with_for_update()
+        )
         existing = await self.getClass(session, id)
         # ACL 用端点传入的真实 CurrentUser（含 roles）。此前从 actor str 重建
         # CurrentUser 会落入 DEFAULT_STUB_ROLES（含 admin）→ ACL 恒通过（越权洞）。
@@ -697,9 +732,8 @@ class OntologyService:
             if newParentId is not None:
                 if newParentId == id:
                     raise ValidationError(MSG_CLASS_INHERIT_SELF)
-                parent = await session.get(OntologyClass, newParentId)
-                if parent is None:
-                    raise ValidationError(MSG_PARENT_CLASS_NOT_FOUND.format(id=newParentId))
+                # 父类必须**存在且有效**（D03 · V1.4：墓碑父类 ⇒ 继承链悬空）
+                await _resolveAliveParent(session, newParentId)
                 try:
                     # 统一通过 id_mapping 查 unified_id
                     class_uid_row = await id_mapping_svc.resolveByExternal(

@@ -131,11 +131,18 @@ async def listBindings(
 
     `effectiveOnly=true` 时的过滤口径与 `GET /effective` 一致：
     「已确认且当前生效」（候选不得进入读路径，D-3）。
+
+    D03 · V1.4：``effectiveOnly=true`` 时**属性条数也走生效口径**
+    （``onlyEffectiveCounts=True``）—— 否则会出现「行是生效的、条数却把候选与
+    已失效的子行算进去」的自相矛盾（同一绑定在 ``GET /effective`` 与本端点
+    给出两个不同的 ``propertyCount``）。
+    ``effectiveOnly=false``（管理台全量视图）保持全量计数 ⇒ 与详情端点
+    ``GET /{id}``（列出全部子行）口径一致。
     """
     bindings = await _bindingService.listSourceBindings(
         db, classId=classId, datasourceId=datasourceId, effectiveOnly=effectiveOnly
     )
-    return await _readMany(db, bindings)
+    return await _readMany(db, bindings, onlyEffectiveCounts=effectiveOnly)
 
 
 @router.get("/effective", response_model=list[SourceBindingRead], status_code=status.HTTP_200_OK)

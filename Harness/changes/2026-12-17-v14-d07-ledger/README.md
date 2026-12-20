@@ -105,6 +105,16 @@ integration 列表很靠前** ⇒ 其后**所有** integration 节点整体 +1 �
 ⇒ 本批 9 个新增 integration 文件 + 6 个 unit 文件**一次合并重算**完成。
 ⚠️ 本次「0 轮转」只因为新文件名排序在核心套件之后，**不代表以后加文件不会轮转**（前三次分别轮转 197 / 650 / 599 个节点）。
 
+**✅ 第五次重算（2026-12-20，main `5db2686a`；#267 P1-10 / #263 ONT-04 / #265 ONT-06 / #268 P1-06 / #264 ONT-05 / #266 P1-04 合并后，含 main 时间炸弹修复 `bd0c8837`）**：
+`baseline.csv` 1332 → **1345 行**（unit 文件 673→683；**核心节点 599→602**；核心套件 51 与作业 9 不变）；
+**integration 511 → 521 个文件**（131/130/130/130）；**既有核心节点 0 轮转**（diff 仅 13 行新增、0 行修改）——
+10 个新增 integration 文件均为 `test_v14_*`（P1-10 +2 / ONT-04 +2 / ONT-06 +3 / ONT-05 +2 / P1-04 +1），
+排序在 51 个核心集成套件之后 ⇒ 不移动既有核心节点；
+**+3 核心节点**来自核心套件 `test_mcp_auth.py` 内新增用例（P1-06：`test_nonAdminWriteToolCall_rejected` 参数化 2 例 +
+`test_adminWriteToolCall_rejectedByExternalGuard` 1 例 ⇒ shard 3）；
+另新增 10 个 unit 文件行（ONT-04 1 / ONT-05 1 / ONT-06 1 / P1-04 2 / P1-06 1 / P1-10 4；unit 分片按路径稳定哈希 ⇒ 不移动既有行）。
+⇒ 本批 10 个新增 integration 文件 + 10 个 unit 文件 + 3 个核心节点**一次合并重算**完成。
+
 ## 既有证据（V1.3 已归档，直接引用不重跑）
 
 - G1 代码维度三轮：`Harness/changes/2026-12-17-v13-three-round-g1/`

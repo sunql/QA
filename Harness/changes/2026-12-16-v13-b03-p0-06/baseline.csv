@@ -320,6 +320,9 @@ core-node,Backend / integration shard 3,3,app/tests/integration/test_mcp_auth.py
 core-node,Backend / integration shard 3,3,app/tests/integration/test_mcp_auth.py::test_nonBearerAuthorizationHeader_forbidden,"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
 core-node,Backend / integration shard 3,3,app/tests/integration/test_mcp_auth.py::test_invalidBearer_isUnauthorized,"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
 core-node,Backend / integration shard 3,3,app/tests/integration/test_mcp_auth.py::test_validBearer_handshakeSucceedsWithTokenIdentity,"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
+core-node,Backend / integration shard 3,3,app/tests/integration/test_mcp_auth.py::test_nonAdminWriteToolCall_rejected[wiki_update_dimension-arguments0],"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
+core-node,Backend / integration shard 3,3,app/tests/integration/test_mcp_auth.py::test_nonAdminWriteToolCall_rejected[wiki_update_community_topic-arguments1],"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
+core-node,Backend / integration shard 3,3,app/tests/integration/test_mcp_auth.py::test_adminWriteToolCall_rejectedByExternalGuard,"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
 core-node,Backend / integration shard 2,2,app/tests/integration/test_metadata_business_isolation.py::test_metadata_public_has_no_business_tables,"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
 core-node,Backend / integration shard 2,2,app/tests/integration/test_metadata_business_isolation.py::test_cleanup_drops_legacy_business_copies,"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
 core-node,Backend / integration shard 2,2,app/tests/integration/test_metadata_business_isolation.py::test_seed_script_keeps_business_tables_out_of_metadata_db,"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
@@ -1283,10 +1286,20 @@ unit-file,Backend / unit shard 0,0,app/tests/unit/test_v14_d10_tool_whitelist_al
 unit-file,Backend / unit shard 2,2,app/tests/unit/test_v14_d10_wiki_doc_alignment.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 0,0,app/tests/unit/test_v14_ont03_baseline.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 1,1,app/tests/unit/test_v14_ont03_impact.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
+unit-file,Backend / unit shard 2,2,app/tests/unit/test_v14_ont04_query_contract.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
+unit-file,Backend / unit shard 0,0,app/tests/unit/test_v14_ont05_policy.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
+unit-file,Backend / unit shard 1,1,app/tests/unit/test_v14_ont06_fixture_truth.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
+unit-file,Backend / unit shard 2,2,app/tests/unit/test_v14_p104_contract.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
+unit-file,Backend / unit shard 1,1,app/tests/unit/test_v14_p104_runtime.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 2,2,app/tests/unit/test_v14_p105_relation_fusion.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 2,2,app/tests/unit/test_v14_p105_relation_impact.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 3,3,app/tests/unit/test_v14_p105_relation_keys.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 1,1,app/tests/unit/test_v14_p105_security.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
+unit-file,Backend / unit shard 1,1,app/tests/unit/test_v14_p106_contract.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
+unit-file,Backend / unit shard 2,2,app/tests/unit/test_v14_p110_examples.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
+unit-file,Backend / unit shard 3,3,app/tests/unit/test_v14_p110_external_tools.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
+unit-file,Backend / unit shard 1,1,app/tests/unit/test_v14_p110_open_api_adapter.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
+unit-file,Backend / unit shard 3,3,app/tests/unit/test_v14_p110_open_api_contract.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 3,3,app/tests/unit/test_validation_error_details.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 1,1,app/tests/unit/test_value_sampler.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 3,3,app/tests/unit/test_vector_similarity.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）

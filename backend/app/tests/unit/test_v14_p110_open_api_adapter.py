@@ -331,3 +331,24 @@ async def test_validatePrincipal_acceptsValidAndRejectsMissingAppVersion() -> No
             requiredScope=SCOPE_OPEN_QUERY,
         )
     assert excInfo.value.failure.category == ErrorCategory.DEPENDENCY_UNAVAILABLE
+
+
+async def test_c02_missingFinalUserOrExpiredDelegation_rejected_noServiceAccountFallback() -> None:
+    """C02 契约：缺最终用户或委托过期 → 拒绝，不回退服务账号。"""
+    for principal in (
+        _principal(user_id=""),
+        _principal(expires_at=datetime.now(UTC) - timedelta(seconds=1)),
+    ):
+        port = _RecordingPort()
+        adapter = OpenApiReadOnlyAdapter(port)
+        with pytest.raises(OpenApiException) as excInfo:
+            await adapter.query(
+                principal=principal,
+                appId="app-procurement",
+                dto=OpenQueryRequest(question="q"),
+                requestId="r-c02",
+            )
+        assert excInfo.value.failure.category == ErrorCategory.AUTH_INVALID
+        assert excInfo.value.failure.httpStatus == 401
+        assert port.queryCalls == []
+        assert "service" not in excInfo.value.failure.message.lower()

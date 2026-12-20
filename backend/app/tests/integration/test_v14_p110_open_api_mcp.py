@@ -330,10 +330,12 @@ async def test_c05_externalToolsList_excludesWikiWriteTools_andDirectCallDenied(
 
 
 async def test_c05_externalTool_list_allowsReadOnly_andPerRequestIdentity(
-    client: AsyncClient, dbSession: AsyncSession
+    client: AsyncClient, dbSession: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _alice, aliceToken = await seedUserWithSession(dbSession, username="p110_id_alice")
     _bob, bobToken = await seedUserWithSession(dbSession, username="p110_id_bob")
+    # 外部请求不得回退 stdio 环境身份
+    monkeypatch.setattr("app.services.mcp_server._DEFAULT_USER_ID", "stdio_env_identity")
 
     async with mcpHttpClient() as mcpHttp:
         initResponse, sessionId = await initializeSession(

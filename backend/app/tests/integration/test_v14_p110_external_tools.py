@@ -374,3 +374,73 @@ async def test_t06_directionTypeSeparation_failsFast(
             correlationId="corr-type",
             call=call,
         )
+
+
+async def test_c12_disableAppA_keepsAppBUnrelated_andCredentialRevokeNotRestored(
+    dbSession: AsyncSession,
+) -> None:
+    """C12（连接器侧独立部分）：停甲后乙无关能力正常；撤销凭据不复活。"""
+    registry = ConnectorRegistry()
+    vault = IsolatedCredentialVault()
+    registry.register(_connector())
+    registry.register(
+        _connector(
+            connectorId="conn-appb",
+            appId=_APP_B,
+            toolName="plan_lookup",
+            credentialRef="secret:app-b-plan",
+        )
+    )
+    vault.store(_APP_A, "secret:app-a-srm", _SECRET)
+    vault.store(_APP_B, "secret:app-b-plan", "sk-p110-appb-secret")
+    service = ExternalToolGovernanceService(registry, vault)
+
+    async def call(secret: str):
+        return {"ok": True}
+
+    assert (
+        await service.invoke(
+            dbSession,
+            inboundClient=_inbound(),
+            appId=_APP_A,
+            toolName="supplier_lookup",
+            target="srm-api",
+            version="1",
+            correlationId="corr-c12-a",
+            call=call,
+        )
+    ).outcome == "ok"
+    await service.disableConnector(
+        dbSession,
+        connectorId="conn-srm-1",
+        actorId="admin",
+        correlationId="corr-c12-disable",
+    )
+    # 乙的无关能力不受影响
+    outcomeB = await service.invoke(
+        dbSession,
+        inboundClient=_inbound(appId=_APP_B, clientId="client-b"),
+        appId=_APP_B,
+        toolName="plan_lookup",
+        target="srm-api",
+        version="1",
+        correlationId="corr-c12-b",
+        call=call,
+    )
+    assert outcomeB.outcome == "ok"
+
+    # 撤销凭据后即使重新调用也不复活（新请求解析不到凭据）
+    vault.revoke(_APP_B, "secret:app-b-plan")
+    revoked = await service.invoke(
+        dbSession,
+        inboundClient=_inbound(appId=_APP_B, clientId="client-b"),
+        appId=_APP_B,
+        toolName="plan_lookup",
+        target="srm-api",
+        version="1",
+        correlationId="corr-c12-revoked",
+        call=call,
+    )
+    assert revoked.outcome == "denied"
+    assert revoked.reason == "CREDENTIAL_UNAVAILABLE"
+    await dbSession.commit()

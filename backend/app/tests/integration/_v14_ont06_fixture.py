@@ -435,5 +435,3 @@ class LocalThbiAdapter:
         if maxRows is not None and maxRows > 0:
             rows = rows[:maxRows]
         return rows
-
-

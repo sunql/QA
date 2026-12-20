@@ -52,6 +52,7 @@ from app.api.v1 import (
     messages,
     model_config,
     object_workbench,
+    open_api,
     ontology,
     ops_dashboard,
     organizations,
@@ -454,6 +455,12 @@ def buildTestApp(testFactory: Any) -> FastAPI:
     testApp.include_router(id_mapping.router, prefix="/api/v1", tags=["id-mapping"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
     from app.api.v1.admin_wiki_links import router as admin_wiki_links_router
     testApp.include_router(admin_wiki_links_router, dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
+    # 开放 API（P1-10 T04 独立部分）：与 main.py 同位置、同 prefix/tags/依赖。
+    testApp.include_router(
+        open_api.router,
+        tags=["open-api"],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
+    )
     # 知识服务 Facade（P4 D32）：与 main.py 同一开关、同一前缀、同一依赖。
     # 漏掉这里 ⇒ 集成测试打过去 404（两套 wiring 是手工平行维护的）。
     if settings.enableKnowledgeFacade:

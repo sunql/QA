@@ -144,3 +144,17 @@ npm run build
 2. 采购负责人对 D1–D7 真值/条款定位/授权边界的确认 **待确认**；生产负责人对 73.33%/零计划口径 **待确认**；
 3. 真实双应用/生产环境、真实 LLM 问答链路、真实外部委托客户端（P1-10）未接入；
 4. 生产部署/流量放行未执行（`ENABLE_AI_APPLICATIONS` 默认关）。
+
+---
+
+## 补记（2026-12-20 · 前端覆盖率门禁修复）
+
+CI 的 `Frontend / typecheck + coverage` 因 **functions 79.77% < 80%** 阈值红（测试本身 3156 全过）：
+
+- **根因**：`src/pages/__tests__/p1_08.test.tsx` 用 `vi.mock("../../api/aiApplications", ...)` **整体 mock 掉了 API 模块** ⇒ `src/api/aiApplications.ts` 的 **22 个函数 0 覆盖**；`AiApplicationDetailPanel.tsx` 另有 16 个函数未覆盖 ⇒ 全局 functions 由 main 基线 **80.48%** 降到 79.77%（分母 3396，covered 2709）。
+- **修复（仅测试，无产品代码改动）**：
+  - 新增 `frontend/src/api/__tests__/aiApplications.test.ts`（24 例）⇒ 直接 import 真实 API 模块、只 mock `httpClient`，覆盖 4 个辅助函数（错误码两种形态 / timeout / 404）+ 18 个 REST 包装（method、`encodeURIComponent` 转义 URL、payload 透传、`res.data` 返回）⇒ `aiApplications.ts` **22/22 = 100%**；
+  - 新增 `frontend/src/components/aiApplications/__tests__/AiApplicationDetailPanel.test.tsx`（19 例）⇒ 覆盖 16 个未覆盖函数（各操作 onClick / 错误文案各分支 / 弹窗 onCancel / 灰度角色与组织输入 / diff 起止 Select onChange / 弹窗内重新对比 / 空态与缺字段渲染）⇒ **48/48 = 100%**；
+  - `p1_08.test.tsx` 补 1 例（页面刷新按钮）⇒ `AiApplicationsPage.tsx` **4/4 = 100%**；**未削弱或删除任何既有断言**。
+- **复测**：`npx vitest run --coverage` 全量 ⇒ **All files 87.14 / 83.09 / 80.91 / 87.14**（functions 2748/3396 = **80.91%** ≥ 80）；325 files / **3200 passed** exit 0；定向 37 passed；`npm run build` exit 0；`npx tsc -b` exit 0；`git diff --check` 无输出。
+- **未降阈值**：`frontend/vitest.config.ts` 的 thresholds 与 `coverage.exclude` **未改动**。

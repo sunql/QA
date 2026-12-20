@@ -338,7 +338,7 @@ def _pathMatchesTemplate(path: str, template: str) -> bool:
     templateParts = template.strip("/").split("/")
     if len(pathParts) != len(templateParts):
         return False
-    for actual, expected in zip(pathParts, templateParts):
+    for actual, expected in zip(pathParts, templateParts, strict=True):
         if expected.startswith("{") and expected.endswith("}"):
             continue
         if actual != expected:

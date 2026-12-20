@@ -19,7 +19,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 from app.domain.exceptions import (
@@ -39,13 +39,13 @@ from app.domain.exceptions import (
     SqlSafetyError,
     TableAclUnavailable,
     ValidationError,
+    statusForError,
 )
-from app.domain.exceptions import statusForError
 from app.domain.schemas import ErrorResponse
 from app.infrastructure.security.redaction import redactSecrets
 
 
-class ErrorCategory(str, Enum):
+class ErrorCategory(StrEnum):
     AUTH_INVALID = "AUTH_INVALID"
     SCOPE_INSUFFICIENT = "SCOPE_INSUFFICIENT"
     RESOURCE_NOT_VISIBLE = "RESOURCE_NOT_VISIBLE"

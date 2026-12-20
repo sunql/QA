@@ -44,8 +44,8 @@ from app.services.open_api_registry import (
     WIKI_WRITE_TOOLS,
     isExternalMcpToolAllowed,
     mcpSpecByTool,
-    openOperationByRoute,
     openOperationByPathAndMethods,
+    openOperationByRoute,
 )
 
 
@@ -107,10 +107,10 @@ def test_mcpSpecs_coverAllTenTools() -> None:
 
 
 def test_externalAllowlist_isReadOnlyOnly_andExcludesWikiWriteTools() -> None:
-    assert WIKI_WRITE_TOOLS == {
+    assert {
         "wiki_update_dimension",
         "wiki_update_community_topic",
-    }
+    } == WIKI_WRITE_TOOLS
     assert EXTERNAL_MCP_ALLOWED_TOOLS.isdisjoint(WIKI_WRITE_TOOLS)
     for toolName in EXTERNAL_MCP_ALLOWED_TOOLS:
         spec = mcpSpecByTool()[toolName]

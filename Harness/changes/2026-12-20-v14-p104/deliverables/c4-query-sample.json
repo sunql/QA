@@ -1,0 +1,92 @@
+{
+  "contractVersion": "p1-04/c4/v1",
+  "dimensions": [
+    "supplier_code"
+  ],
+  "effectiveOrgCodes": [
+    "A"
+  ],
+  "filters": [
+    {
+      "operator": "EQ",
+      "property": "line_status",
+      "value": "OPEN",
+      "values": []
+    }
+  ],
+  "grain": {
+    "timeProperty": "order_date",
+    "timeUnit": "MONTH"
+  },
+  "headerClassName": "PurchaseOrderLine",
+  "instanceKeyContract": {
+    "keyProperties": [
+      "org_code",
+      "po_no",
+      "po_line"
+    ],
+    "orgProperty": "org_code",
+    "rowKeyFormat": "<sourceKey>|org=<orgCode>|<key>=<value>&..."
+  },
+  "instanceRef": {
+    "key": {
+      "org_code": "A",
+      "po_line": "10",
+      "po_no": "PO01"
+    },
+    "orgCode": "A",
+    "rowKey": "P104_ERP:THBI.DWD_PURCHASE_ORDER_DTL|org=A|po_no=PO01|po_line=10",
+    "sourceKey": "P104_ERP:THBI.DWD_PURCHASE_ORDER_DTL"
+  },
+  "maskedProperties": [],
+  "metrics": [
+    {
+      "aggFunction": "SUM",
+      "grainKeys": [
+        "order_date"
+      ],
+      "kpiCodes": [
+        "KPI_OVERDUE_QTY"
+      ],
+      "metricAlias": "逾期未交数量",
+      "metricName": "overdue_open_qty",
+      "metricType": "MEASURE",
+      "unit": "件"
+    }
+  ],
+  "objectCode": "PUR_ORDER_LINE",
+  "objectName": "采购订单行",
+  "pagination": {
+    "limit": 10,
+    "nextOffset": 10,
+    "offset": 0,
+    "orderBy": [
+      "supplier_code",
+      "org_code",
+      "po_no",
+      "po_line"
+    ]
+  },
+  "queryHash": "76d094f342c8b4a2710d9935d66850cf0493c958a044cd565ea74bb8ef837f3d",
+  "rows": [],
+  "semanticBaseReleaseId": 41,
+  "semanticManifestHash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "semanticReleaseDomain": "PROCUREMENT",
+  "semanticReleaseId": 42,
+  "semanticReleaseStatus": "ACTIVE",
+  "semanticSchemaVersion": "v2",
+  "semanticVersion": "2026.12.20-p104",
+  "source": {
+    "bindingRole": "BASE",
+    "datasourceName": "P104_ERP",
+    "sourceKey": "P104_ERP:THBI.DWD_PURCHASE_ORDER_DTL"
+  },
+  "timeWindow": {
+    "boundary": "LEFT_CLOSED_RIGHT_OPEN",
+    "dateFrom": "2026-01-01",
+    "dateTo": "2026-04-01",
+    "property": "order_date"
+  },
+  "total": null,
+  "unit": "件"
+}

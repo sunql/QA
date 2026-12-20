@@ -288,8 +288,11 @@ CAS `rowcount != 1` 再抛一次 409（`:749-753`）。⇒ **终态同样不可�
 - 列：`clauseNo` / `title` / `clauseType` / `pageNumber`（null 显示 `—`）/ `confidence`
   （两位小数，null 显示 `—`）/ `status` Tag / `reviewedBy` / **打开原文**。
 - **打开原文直调 `/source?versionId=`**（`fetchDocumentSource(evidenceRefs[0].documentId ?? catalogId,
-  "inline", versionId)`，`:129-151`）。⚠️ 注释明说这是「3b 尾项教训：`/preview` 的 302 会丢
-  参数」⇒ **必须直调 `/source?versionId=`**（`:9-11`）。
+  "inline", versionId)`，`:129-151`）⇒ **必须直调 `/source?versionId=`**（`:9-11`）。
+  ⚠️ **V34 校正（2026-12-20 D10）**：前端注释里「`/preview` 的 302 会丢参数」这个**理由已过时**
+  ——后端 302 早已保留 `versionId`（`documents.py:325-330`，集成测试
+  `test_preview_pdf_redirect_preserves_version_id` 钉住）。直调 `/source` 的做法本身仍然正确
+  （少一跳、避免 query 语义再漂移），但不要再按「302 会丢参」去理解它。
 - 操作按钮**仅 admin 渲染**（非 admin 连按钮都不渲染，`:236-258`）。
 - 决策弹窗：AntD Modal + `Input.TextArea` 备注，**备注可空**（`:96,325-330`），
   提交体 `note: note.trim() || null`（`:167-170`）。

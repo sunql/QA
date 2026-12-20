@@ -15,13 +15,31 @@
 
 `selectFallbackModel(configs, excludeId) -> config | None`：选出可用的**最便宜**备选模型，排除刚失败的 `excludeId`；无启用候选时返回 `None`。不修改入参 configs。
 
-`ChatService._callWithFallback(session, sessionId, configs, primary, purpose, caller)`：
+`ChatService._callWithFallback(session, sessionId, configs, primary, purpose, caller)`（`chat_service.py:2690`）：
 1. 先用 `primary` 调用 `caller`（由 `llmFactory` 构造客户端）。
-2. 抛 `LlmClientError` 时记录 **zero-token** 审计 usage（`purpose="fallback_<原purpose>"`），再降级到 `selectFallbackModel(configs, primary.id)` 重试一次。
-3. 返回 `(结果, 实际服务模型)`——成功调用的 Token/成本按实际服务模型计量。
-4. 无可用备选时向上抛原始 `LlmClientError`（不静默吞错）。
+2. 抛 **`LlmClientError` 或 `Nl2SqlError`** 时降级：先记审计 usage
+   （`purpose="fallback_<原purpose>"`），再降级到 `selectFallbackModel(configs, primary.id)` 重试一次。
+   - **审计行的 token 不再恒为 0**：取 `_consumedTokens(exc)`——
+     `Nl2SqlError` 携带**累计已消耗 token**（估算口径 `cost_source=estimated`），
+     只有 `LlmClientError`（调用即失败、无 token 计量）才记 0。
+3. 返回 `(结果, 实际服务模型, 主模型降级前已消耗 token)`——成功调用的 Token/成本按实际服务模型计量；
+   第三元是**已浪费的 token**（与审计行一致），供调用方计入总消耗。
+4. 无可用备选时向上抛原始异常（不静默吞错）。
+5. **失败路径也留痕**（P1-07 · D04.05）：不可重试的 4xx/配置错误、以及「无可用降级候选」两种情况，
+   都额外记一条 `purpose="failed_<原purpose>"` 的用量行（此前这两种失败在
+   `session_token_usage` 里彻底消失，账单看不出钱花在哪）。
 
-**应用范围**：NL2SQL 与自然语言回答两个步骤。图表步骤**不**走模型降级——`ChartService.generateChartOption` 内部捕获所有异常并回退到规则生成 option（`chart_service.py`），外部降级包装对其为死代码，故排除。
+**应用范围**：**三个** purpose —— `nl2sql`（`chat_service.py:1538`）、`answer`
+（`chat_usage.py:362` / `chat_multistep.py:770` / `chat_stream_multistep.py:244`）、
+`clarify`（`chat_domain.py:108`）。图表步骤**不**走本包装——`ChartService.generateChartOption`
+内部捕获所有异常并回退到规则生成 option（`chart_service.py`），外部降级包装对其为死代码。
+流式回答另有独立的降级分支（`chat_stream_output.py:179`），它单独记
+`purpose="fallback_answer"` 的 **0 token** 用量。
+
+> ⚠️ **V30 校正（2026-12-20 D10）**：旧文写「抛 `LlmClientError` 时记录
+> **zero-token** 审计 usage」「**应用范围**：NL2SQL 与自然语言回答**两个**步骤」——
+> 两处均与现实现不符（token 取实际消耗、`Nl2SqlError` 同样触发降级；范围是
+> **三个** purpose，含 `clarify`）。
 
 ## 成本估算
 

@@ -122,7 +122,7 @@
 | 能力 | 实现 |
 |---|---|
 | 两阶段生成 | 计划 → `validatePlan` 纯代码校验（`maxPlanAttempts=2`）→ SQL |
-| 路由（**3 条路径，非 4 层链**） | L1 KPI 语义匹配 → L2 LLM 单 SQL；多步子问题走独立 `_executeMultiStep`（同记 `routing_layer="L2"`）；L4 Agent Loop（5 工具迭代）由 `IntentType.AGENT_RUN` **单独触发**。~~L3 CTE 链~~ **不存在**（2026-09-27 删；2026-09-27 前也从未接线） |
+| 路由（**3 条路径，非 4 层链**） | L1 KPI 语义匹配 → L2 LLM 单 SQL；多步子问题走独立 `_executeMultiStep`（同记 `routing_layer="L2"`）；L4 Agent Loop（5 工具迭代）由**探索性关键词**触发（`chat_l4.py:39` `_L4_EXPLORATORY_KEYWORDS` + `ENABLE_L4_AGENT_LOOP` 开关 + 非显式分步判定，`chat_l4.py:42 _handleNl2SqlAgent` 是兜底路由入口，命中即跑 L4，未命中回落 L2/L3）。~~L3 CTE 链~~ **不存在**（2026-09-27 删；2026-09-27 前也从未接线）。⚠️ **V32 校正（2026-12-20 D10）**：旧文写「L4 由 `IntentType.AGENT_RUN` 单独触发」——**与代码冲突**；`IntentType.AGENT_RUN` 命中的是 `chat_service._handleAgentRun`（用户指名 Agent ⇒ 路径 A 单工具直跑，见 [[agent-runtime]]），与 L4 循环是两条独立链路 |
 | SQL Guard | `business_db_pool._assert_read_only` + `_assertNoHiddenWrites`，仅 SELECT/WITH |
 | 派生指标 | formula 必填校验（占比/比率/ratio/percent…） |
 | 范围感知行数 | `_applyScopeRowLimit`：有范围不截断、无范围兜底 100 |

@@ -6,9 +6,12 @@
 > ⚠️ **2026-09-27 重写**：本文档原基于 LangGraph StateGraph 实现假设撰写（路径、节点定义、Checkpointing、LangSmith tracing 等均为**虚构/设计文档遗留**），实际代码是**纯 Python async while loop**。
 >
 > **路径更正**：
-> - Agent Loop 实现在 `app/services/agent_runtime_service.py:593`（不在 `app/services/agent_loop.py` ——该文件不存在）
+> - Agent Loop 实现在 `app/services/agent_runtime_service.py:960`（`run_agent_loop`；不在 `app/services/agent_loop.py` ——该文件不存在）
 > - SQL Guard 实现在 `app/infrastructure/business_db_pool.py`（不在 `app/infrastructure/security/sql_guard.py` ——该文件不存在）
-> - L4 由 `IntentType.AGENT_RUN` 意图**单独触发**，非「L2 失败升级」
+> - L4 由**探索性关键词**触发（`chat_l4.py:39` `_L4_EXPLORATORY_KEYWORDS`：为什么/怎么算/拆解/解释/如何/是什么…）
+>   + `ENABLE_L4_AGENT_LOOP` 开关 + 「非显式分步」判定，**不是**「L2 失败升级」；
+>   `IntentType.AGENT_RUN` 是**另一条意图**（用户指名 Agent ⇒ 路径 A 单工具直跑，见 [[agent-runtime]]）
+>   ——V32 校正（2026-12-20 D10）
 
 LangGraph 的设想被压测**否决**：
 
@@ -22,8 +25,14 @@ trade-off：去掉 LangGraph 后启动开销 -50ms，冷启动可忽略；换来
 
 ## 调用入口
 
-`chat_service._runL4AgentLoop`（`app/services/chat_service.py:892`）由 `IntentType.AGENT_RUN`
-命中后调用（`chat_service.py:842`）；`_handleAgentRun`（`chat_service.py:886`）是分发点。
+`chat_l4._handleNl2SqlAgent`（`app/services/chat_l4.py:42`）是 L4 的**兜底路由**入口：
+命中条件 = `ENABLE_L4_AGENT_LOOP` 开关 + 探索性关键词 + 非显式分步问题；
+命中后调 `_runL4AgentLoop`（`app/services/chat_l4.py:84`），**未命中即回落 L2/L3**。
+
+⚠️ **V32 校正（2026-12-20 D10）**：此前本文写「L4 由 `IntentType.AGENT_RUN`
+命中后调用」——与代码冲突。`IntentType.AGENT_RUN` 命中的是
+`chat_service._handleAgentRun`（路径 A 单工具直跑，见 [[agent-runtime]]），
+与 L4 循环是两条独立链路。
 
 `_runL4AgentLoop` 调 `agent_runtime_service.run_agent_loop(...)` 拿 `AgentLoopResult`，
 落到既有 `_saveQueryState` + `_recordUsage` 收尾链路。
@@ -33,25 +42,32 @@ trade-off：去掉 LangGraph 后启动开销 -50ms，冷启动可忽略；换来
 两者均为 frozen dataclass（在 `app/services/agent_runtime_service.py`，**不是 `app/services/agent_loop.py`**）：
 
 ```python
-# app/services/agent_runtime_service.py:234
+# app/services/agent_runtime_service.py:426
 @dataclass(frozen=True)
 class AgentLoopResult:
-    sql: str                          # 最终 SQL（失败时为空）
-    success: bool                     # True ⇔ sql 非空且过 SQL Guard
-    iterations: int                   # tool-call 轮数
-    cost_so_far_usd: float
-    tool_call_history: tuple[ToolCall, ...]
-    error: str | None
+    final_sql: str | None             # 最终 SQL（失败时为 None）
+    answer_text: str | None           # 最终自然语言回答
+    iterations_used: int              # tool-call 轮数
+    tool_calls_made: list[str]        # 调过的工具名
+    total_cost_usd: float
     terminated_reason: str            # "answered" | "max_iterations" | "cost_cap" | "error"
     prompt_tokens: int                # H2 修复后增（H1/H2 批）
     completion_tokens: int            # 同上
-    cost_cap_hit: bool                # H2 修复后增
+    agent_trace: dict | None = None   # 执行轨迹快照（工具名/参数摘要/计数/耗时/状态）
 ```
+
+> ⚠️ **V28 校正（2026-12-20 D10）**：旧版贴的是**已不存在的字段**
+> （`sql` / `success` / `iterations` / `cost_so_far_usd` / `tool_call_history` /
+> `error` / `cost_cap_hit`）。现行字段集由
+> `backend/app/tests/unit/test_v14_d10_wiki_doc_alignment.py` 与 dataclass 比对钉住
+> （字段集不一致即红）。
 
 **实现要点**：
 - State 在循环内是**普通 dict**（不是 dataclass，循环内频繁就地更新；terminate 时才 freeze 为 `AgentLoopResult`）；
 - 全程 single-session + `try/except` 在 while 内收敛异常为 `terminated_reason="error"`，不让异常逃逸（否则已花 token 凭空消失，H2 批实测抓出）；
-- 终止条件有 4 个：`answered` / `max_iterations` / `cost_cap` / `error`，仅前一个算 `success=True`。
+- 终止条件有 4 个：`answered` / `max_iterations` / `cost_cap` / `error`；
+  **「成功」不再由 `success` 字段表达**——由 `terminated_reason == "answered"`
+  且 `answer_text` 非空共同表达（消费方：`chat_l4._buildL4ChatResponse`）。
 
 ## 5 NL2SQL Tools
 
@@ -110,7 +126,7 @@ describe_table 68,334 → 18,176 tokens，list_joins 38,931 → 2,046 tokens，
 ## 主循环（伪代码）
 
 ```python
-# app/services/agent_runtime_service.py:627
+# app/services/agent_runtime_service.py:1016（while 体）
 state = _initLoopState(question)
 while state["iterations"] < max_iterations:
     state["iterations"] += 1
@@ -142,7 +158,10 @@ while state["iterations"] < max_iterations:
 return AgentLoopResult(...)
 ```
 
-> ⚠️ **`max_iterations` 不是「大点好」**：实测 LLM 反复 `describe_table` 是**prompt 没设预算**的问题（`agent_runtime_service.py:275` 注释），不是上限太小。改 `_L4_SYSTEM_PROMPT` 加探索≤1 轮 + 一次 CTE 引导，`max_iterations` 从 3 提到 5 即可（H2 批前的 L4 iteration budget 修复）。
+> ⚠️ **`max_iterations` 不是「大点好」**：实测 LLM 反复 `describe_table` 是**prompt 没设预算**的问题（`agent_runtime_service.py:476` 注释），不是上限太小。改 `_L4_SYSTEM_PROMPT` 加探索≤1 轮 + 一次 CTE 引导即可。
+>
+> ⚠️ **V28 校正（2026-12-20 D10）**：现行默认值是 **10**（`run_agent_loop(..., max_iterations: int = 10)`，`agent_runtime_service.py:973`），不是旧文档写的 5 —— 2026-10-31 由 5 提到 10（「为什么」类归因问题实测 5 轮耗在探表/试错 SQL 上，第 5 轮就到顶、从未进入写结论的轮次）；成本仍由 `cost_budget_usd`（默认 0.5 USD）兜底。默认值与本文的写法由
+> `backend/app/tests/unit/test_v14_d10_wiki_doc_alignment.py` 对照函数签名钉住。
 
 ## Cost Cap 机制
 
@@ -229,21 +248,22 @@ execute_sql 不要调超过 3 次 —— 先打磨 SQL 再重试。
 
 | 组件 | 实际路径 |
 |---|---|
-| Agent Loop 实现 | `app/services/agent_runtime_service.py:593`（`run_agent_loop`） |
-| AgentLoopResult | `app/services/agent_runtime_service.py:234` |
+| Agent Loop 实现 | `app/services/agent_runtime_service.py:960`（`run_agent_loop`） |
+| AgentLoopResult | `app/services/agent_runtime_service.py:426` |
 | Agent tool 集合 | `app/services/agent_tools_nl2sql.py`（5 tool） |
 | BaseLlmClient | `app/infrastructure/llm/base.py` |
 | SQL Guard | `app/infrastructure/business_db_pool.py`（`_assert_read_only` / `_assertNoHiddenWrites`） |
 | 数据源只读执行 | `app/services/datasource_service.py:execute_readonly` |
-| L4 入口 | `app/services/chat_service.py:842 _runL4AgentLoop` |
+| L4 入口 | `app/services/chat_l4.py:42 _handleNl2SqlAgent` → `:84 _runL4AgentLoop` |
 | 路由层上下文 | `Harness/wiki/nl2sql-engine.md`（4 层路由章节） |
 
 ## 与旧版的差异（按 §2.3 H2 / §15 残差）
 
 - ❌ LangGraph StateGraph（虚构） → ✅ 纯 Python async while loop
-- ❌ `app/services/agent_loop.py`（不存在） → ✅ `app/services/agent_runtime_service.py:593`
+- ❌ `app/services/agent_loop.py`（不存在） → ✅ `app/services/agent_runtime_service.py:960`
 - ❌ `app/infrastructure/security/sql_guard.py`（不存在） → ✅ `app/infrastructure/business_db_pool.py`
 - ❌ Checkpointing / LangSmith tracing（虚构能力） → 无对应实现
 - ❌ 连接级 `statement_timeout`（不存在） → 仅客户端 `asyncio.wait_for`
-- ✅ AgentLoopResult 加 `prompt_tokens` / `completion_tokens` / `cost_cap_hit` / `terminated_reason` 字段（H2 批修复计量盲区）
+- ✅ AgentLoopResult 加 `prompt_tokens` / `completion_tokens` / `terminated_reason` 字段（H2 批修复计量盲区；
+  当时的 `cost_cap_hit` 字段已不存在，终止原因统一由 `terminated_reason` 表达 —— V28 校正）
 - ✅ while 体 `try/except` 收敛异常为 `terminated_reason="error"`，保留已花 token（H2 批防丢账）

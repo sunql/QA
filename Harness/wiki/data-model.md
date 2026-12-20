@@ -205,20 +205,45 @@ docker exec \
 
 ## 本体图（Neo4j）
 
+> ⚠️ **V31 校正（2026-12-20 D10）**：节点身份是 **`unified_id`**（业务外键派生，
+> 形如 `obj:{business_object}:{external_id}`），**不是** PG 自增 `id`；
+> 旧版写的 `{id, ...}` 已不成立（`neo4j_client.py::upsertClassNode` 等以
+> `unified_id` 做 MERGE 键）。
+
 ```
-(:Class {id, name, alias, description, sourceTable})
-(:Property {id, name, alias, dataType, sourceColumn})
-(:Metric {id, name, alias, formula, aggFunction})
+(:Class {unified_id, name, alias, description, sourceTable})
+(:Property {unified_id, name, alias, dataType, sourceColumn, isPrimaryKey, isForeignKey})
+(:Metric {unified_id, name, alias, formula, aggFunction})
 
 (:Class)-[:HAS_PROPERTY]->(:Property)
 (:Property)-[:REFERENCES]->(:Class)
 (:Metric)-[:DERIVED_FROM]->(:Class)
 ```
 
+发布镜像（`neo4j_mirror_client.py`）另有一套节点：MERGE 键 = `(unified_id, release_id)`
+⇒ 同一发布反复写幂等。
+
 ## 向量库（Milvus）
 
-- `ontology_embeddings`：类/属性/指标名称与描述的向量，用于语义检索。
-- `query_embeddings`：历史查询向量（Phase 5），推荐相似问法。
+> ⚠️ **V31 校正（2026-12-20 D10）**：旧版写「两个集合」（`ontology_embeddings` +
+> `query_embeddings`）——**与现状不符**：`ontology_embeddings` 已 drop
+> （M12-drop，见 `milvus_client.py:618` 的说明），现在是**按类型分集合 + 版本化双底座**。
+> 集合名的**唯一来源**是 `backend/app/infrastructure/milvus_collections.py`（SSOT）。
+
+| 集合 | 用途 |
+|---|---|
+| `ontology_class_embeddings` | 类名称/描述向量（语义检索） |
+| `ontology_property_embeddings` | 属性名称/描述向量 |
+| `ontology_metric_embeddings` | 指标名称/描述向量 |
+| `kpi_catalog_embeddings` | KPI 目录向量 |
+| `ontology_class_embeddings_v2` / `ontology_property_embeddings_v2` / `ontology_metric_embeddings_v2` / `kpi_catalog_embeddings_v2` | v2 版本化底座（`milvus_registry_v2.py::REGISTRY_V2_COLLECTION_NAMES`） |
+| `document_embeddings` | 文档块向量（v1 现役） |
+| `document_embeddings_v2` | 文档块向量（v2 版本化底座，批 3a） |
+| `query_embeddings` | 历史查询向量（Phase 5），推荐相似问法 |
+
+维数 1024（`milvus_client.py::_DIM`，不随 provider 变）；索引 HNSW（`M=16` /
+`efConstruction=200` / `metric_type=L2`）；检索参数 `ef=max(64, limit)`
+（Milvus 服务端硬校验 `ef>=k`）——详见 `Harness/changes/2026-12-17-v14-b01/d10-sync.md`。
 
 ## 跨库主键兼容
 

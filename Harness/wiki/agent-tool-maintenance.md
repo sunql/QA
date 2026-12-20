@@ -21,16 +21,29 @@ Agent 工具采用**「代码执行体 + DB 元数据」双结构**，不是程�
 直接 raise（DB 层 handler_kind CHECK 约束兜底），然后合并「DB 元数据 + 代码
 handler」生成 AgentTool。
 
-## 当前白名单清单（2026-10-25 快照）
+## 当前白名单清单（2026-12-20 按代码常量重算）
 
-- **BUILTIN handler**（7）：`supplier_360`、`supplier_risk`、`graph_traverse`、
-  `wiki_search`、`wiki_read`、`rule_evaluate`、`coverage_status`（wiki 族在
-  `agent_tools_wiki.py`，经 `**WIKI_HANDLERS` 并入 `BUILTIN_HANDLERS`）
+- **BUILTIN handler**（17）：`supplier_360`、`supplier_risk`、`graph_traverse`、
+  `material_search`、`supplier_search`、`purchase_history_query`、`quotation_query`、
+  `quotation_compare`、`pending_delivery_query`、`delivery_tracking_query`、
+  `procurement_policy_search`、`contract_document_search`、`policy_compliance_check`、
+  `wiki_search`、`wiki_read`、`rule_evaluate`、`coverage_status`
+  （wiki 族在 `agent_tools_wiki.py`，经 `**WIKI_HANDLERS` 并入 `BUILTIN_HANDLERS`；
+  采购族在 `agent_tools_procurement.py`）
 - **NL2SQL handler**（1）：`nl2sql_default`
-- **arg_extractor**（5）：`supplier_key`、`supplier_risk_key`、
-  `supplier_graph_key`、`wiki_text`、`wiki_no_args`
+- **arg_extractor**（15）：`supplier_key`、`supplier_risk_key`、`supplier_graph_key`、
+  `material_search`、`supplier_search`、`purchase_history_query`、`quotation_query`、
+  `quotation_compare`、`pending_delivery_query`、`delivery_tracking_query`、
+  `procurement_policy_search`、`contract_document_search`、`policy_compliance_check`、
+  `wiki_text`、`wiki_no_args`
 
-> 快照会过时——以 `agent_tools.py` 的 `BUILTIN_HANDLERS` / `NL2SQL_HANDLERS` /
+> ⚠️ **V33 校正（2026-12-20 D10）**：本节旧快照写「BUILTIN 7 / arg_extractor 5」
+> ——**与代码不符**（实际 17 / 1 / 15）。上面的个数**由代码字典推导**
+> （`len(BUILTIN_HANDLERS)` 等），并由
+> `backend/app/tests/unit/test_v14_d10_wiki_doc_alignment.py` 对照代码钉住：
+> 字典变了而本文没改 ⇒ 用例变红。
+>
+> 快照仍可能过时——以 `agent_tools.py` 的 `BUILTIN_HANDLERS` / `NL2SQL_HANDLERS` /
 > `ARG_EXTRACTORS` 字典为准；`_VALID_HANDLER_REFS` 是从字典 keys 派生的
 > frozenset，**登记进 handler 字典即自动入白名单**。方向 B 落地后
 > `/admin/tools` 下拉即实时清单。
@@ -174,11 +187,19 @@ a) 白名单一致性断言（`test_builtin_has_expected_keys` /
 │                  │                         │ handler_ref / arg_extractor_kind               │                        │
 └──────────────────┴─────────────────────────┴────────────────────────────────────────────────┴────────────────────────┘
 
-当前代码侧白名单里的可用执行体（agent_tools.py:239）：
+当前代码侧白名单里的可用执行体（`agent_tools.py:249` `BUILTIN_HANDLERS` /
+`:269` `NL2SQL_HANDLERS` / `:272` `ARG_EXTRACTORS`）：
 
-- BUILTIN（6 个）：supplier_risk、graph_traverse + wiki 族 4 个（wiki_search / wiki_read / rule_evaluate / coverage_status）
+- BUILTIN（17 个）：supplier_360、supplier_risk、graph_traverse + 采购族 10 个
+  （material_search / supplier_search / purchase_history_query / quotation_query /
+  quotation_compare / pending_delivery_query / delivery_tracking_query /
+  procurement_policy_search / contract_document_search / policy_compliance_check）
+  + wiki 族 4 个（wiki_search / wiki_read / rule_evaluate / coverage_status）
 - NL2SQL（1 个）：nl2sql_default
-- arg_extractor（5 个）：supplier_key ×3、wiki_text、wiki_no_args
+- arg_extractor（15 个）：supplier_key ×3 + 采购族 9 个 + wiki_text、wiki_no_args
+
+> ⚠️ **V33 校正（2026-12-20 D10）**：旧文写「BUILTIN 6 个 … arg_extractor 5 个」，
+> 与代码常量不符；个数以代码字典为准，并由对齐守卫用例钉住。
 
 装配链路：AgentToolAssembly.assemble 启动/读取时校验 DB 行的 handler_kind → handler_ref → arg_extractor_kind 三级都在白名单内，任一不符直接 raise（DB 层还有 handler_kind CHECK 约束兜底），然后合并「DB 元数据 + 代码 handler」生成 AgentTool。
 

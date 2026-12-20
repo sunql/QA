@@ -150,7 +150,7 @@ ITEMS: list[dict[str, Any]] = [
 async def seed_menu_config(
     session_factory: async_sessionmaker[AsyncSession],
 ) -> int:
-    """幂等 upsert 9 个一级类 + 60 个叶子项。返回总行数（69）。
+    """幂等 upsert 13 个一级类 + 68 个叶子项。返回总行数（81）。
 
     冲突键：`code`（全局唯一）。重复运行不新增行，也不刷新任何字段 —— 已存在的行
     完全交给菜单管理 UI 维护（见文件头「UI 优先策略」）。

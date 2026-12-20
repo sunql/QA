@@ -18,6 +18,8 @@ from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from contextlib import nullcontext
+
 from app.dependencies import CurrentUser
 from app.domain.multi_step_plan import (
     GlobalFilters,
@@ -43,6 +45,7 @@ from app.services.chat_helpers import (
     multiStepSummaryPersistFields,
 )
 from app.services.chat_stream_entry import _overviewStepPayload
+from app.services.binding_modes import stepIdScopeEnabled
 from app.services.execution_context import stepExecutionScope
 from app.services.field_hint_text import appendFieldHints, hintsFromSteps
 from app.services.multi_step_persist_hooks import (
@@ -411,7 +414,12 @@ class StreamMultiStepMixin:
                 with stepDependencyScope(depStepId):
                     # V1.4 A03.01：把**步骤号**放进统一执行上下文 ⇒ 本步落下
                     # 的 SQL / 指标证据带 ``step_id``（此前恒 NULL = 未知）。
-                    with stepExecutionScope(depStepId):
+                    # ⚠️ 受 ``V14_A03_BINDING_MODE`` 约束（默认 legacy ⇒ 旧行为）。
+                    with (
+                        stepExecutionScope(depStepId)
+                        if stepIdScopeEnabled()
+                        else nullcontext()
+                    ):
                         stepRun = await self._executeDataStep(
                             session, dto, pc, ctx, step_plan, state,
                             # P2 D16：本轮已定的口径往下传 ⇒ 各数据步同一版发布。

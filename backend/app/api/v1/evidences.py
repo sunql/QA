@@ -169,6 +169,12 @@ async def getEvidenceTarget(
     from app.domain.document_pipeline_models import DocumentVersion
     from app.services.document_evidence_service import (
         SOURCE_TYPE_DOCUMENT,
+        TARGET_REASON_NO_ASSET,
+        TARGET_REASON_NO_VERSION_DIMENSION,
+        TARGET_REASON_NOT_DOCUMENT_EVIDENCE,
+        TARGET_REASON_ORIGINAL_POINTER_MISSING,
+        TARGET_REASON_RESOLVED,
+        TARGET_REASON_VERSION_ROW_MISSING,
         resolveEvidenceTarget,
     )
     from app.services.document_service import DocumentService
@@ -183,14 +189,17 @@ async def getEvidenceTarget(
     if e.source_type != SOURCE_TYPE_DOCUMENT:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="该证据不是文档型证据，无原件回查目标",
+            detail=(
+                "该证据不是文档型证据，无原件回查目标"
+                f"（reason={TARGET_REASON_NOT_DOCUMENT_EVIDENCE}）"
+            ),
         )
 
     target = await resolveEvidenceTarget(session, e)
     if not target.assetId:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="证据未绑定资产，无法回查原件",
+            detail=f"证据未绑定资产，无法回查原件（reason={TARGET_REASON_NO_ASSET}）",
         )
 
     # 密级闸先行（与源件端点同口径）：无权 ⇒ 403。
@@ -202,6 +211,7 @@ async def getEvidenceTarget(
             evidence_id=evidence_id,
             source_type=e.source_type,
             status="no_version",
+            reason=TARGET_REASON_NO_VERSION_DIMENSION,
             asset_id=target.assetId,
             document_key=target.assetId,
             segment_id=target.segmentId,
@@ -220,12 +230,31 @@ async def getEvidenceTarget(
     if version is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="证据绑定的版本不存在或已清理，无法回查原件",
+            detail=(
+                "证据绑定的版本不存在或已清理，无法回查原件"
+                f"（reason={TARGET_REASON_VERSION_ROW_MISSING}）"
+            ),
+        )
+    if not target.originalPointer:
+        # 版本行在，但**原件指针**缺失（证据落库时没存 / 旧行没回填）
+        # ⇒ 明确说「原件指针缺失」，不猜指针。
+        return EvidenceTargetRead(
+            evidence_id=evidence_id,
+            source_type=e.source_type,
+            status="unknown_version",
+            reason=TARGET_REASON_ORIGINAL_POINTER_MISSING,
+            asset_id=target.assetId,
+            document_key=target.assetId,
+            version_id=target.versionId,
+            segment_id=target.segmentId,
+            locator=target.locator,
+            content_hash=target.contentHash,
         )
     return EvidenceTargetRead(
         evidence_id=evidence_id,
         source_type=e.source_type,
         status="resolved",
+        reason=TARGET_REASON_RESOLVED,
         asset_id=target.assetId,
         document_key=target.assetId,
         version_id=target.versionId,

@@ -382,6 +382,20 @@ class EvidenceTargetRead(CamelModel):
     original_pointer: str | None = None
     locator: dict | None = None
     content_hash: str | None = None
+    #: V1.4 A03.04：**不可定位的原因码**（加性；``status`` 之外的细粒度归因）。
+    #:
+    #: - ``RESOLVED``：可定位（版本行在、归属该文档）；
+    #: - ``NO_VERSION_DIMENSION``：该证据**没有版本维度**（v1 检索态）⇒
+    #:   **不得以当前版本顶替**；
+    #: - ``NOT_DOCUMENT_EVIDENCE``：不是文档型证据（SQL / 指标证据没有原件）；
+    #: - ``NO_ASSET``：证据未绑定资产；
+    #: - ``VERSION_ROW_MISSING``：**缺依赖** —— 版本行已清理 / 不属于该文档；
+    #: - ``ORIGINAL_POINTER_MISSING``：版本行在，但**原件指针**缺失或不可解析。
+    #:
+    #: ⚠️ 「原件对象在对象存储里被删」**不在此处判定**（存储故障与「对象不存在」
+    #: 不可区分 ⇒ 会把基础设施故障误报成 404）；该情形在**取件**端点
+    #: （``GET /documents/{key}/source?versionId=``）如实返回 404。
+    reason: str | None = None
 
 
 class EvidenceQuery(BaseModel):

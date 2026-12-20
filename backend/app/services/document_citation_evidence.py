@@ -42,7 +42,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domain.document_pipeline_models import DocumentVersion
 from app.domain.wiki_models import Evidence
 from app.services.document_evidence_service import (
-    SOURCE_TYPE_DOCUMENT,
     persistDocumentEvidence,
     resolveLocatorForBlocks,
 )

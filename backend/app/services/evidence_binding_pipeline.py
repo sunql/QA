@@ -46,13 +46,22 @@ V1.3 把整套机制做出来了（证据信封 / 结论绑定 / 定位符 / 结
 from __future__ import annotations
 
 import logging
-import os
 import uuid
 from dataclasses import dataclass
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.services.binding_modes import (
+    BINDING_MODE_CANDIDATE,
+    BINDING_MODE_LEGACY,
+    BINDING_MODE_SHADOW,
+    BINDING_SCOPE_CHAT,
+    BINDING_SCOPE_DOC_QA,
+    BINDING_SCOPE_WIKI,
+    bindingModeFor,
+    bindingModeOf,
+)
 from app.services.claim_evidence_service import (
     BINDING_ROLES,
     ClaimEvidenceBindingError,
@@ -77,34 +86,6 @@ __all__ = [
     "bindingModeOf",
 ]
 
-#: 不写绑定行（旧行为）。
-BINDING_MODE_LEGACY = "legacy"
-#: 只记录意图，不写库。
-BINDING_MODE_SHADOW = "shadow"
-#: 真写绑定行。
-BINDING_MODE_CANDIDATE = "candidate"
-
-VALID_BINDING_MODES = frozenset(
-    {BINDING_MODE_LEGACY, BINDING_MODE_SHADOW, BINDING_MODE_CANDIDATE}
-)
-
-#: Chat（同步 / 流式 / 多步）。
-BINDING_SCOPE_CHAT = "CHAT"
-#: 文档问答（doc_qa）。
-BINDING_SCOPE_DOC_QA = "DOC_QA"
-#: 页学习链（wiki 编译 / 结论抽取）。
-BINDING_SCOPE_WIKI = "WIKI"
-
-#: 总闸环境变量。
-FLAG_BINDING_MODE = "V14_A03_BINDING_MODE"
-
-#: 逐入口环境变量（优先于总闸）。
-_SCOPE_FLAG_ENV: dict[str, str] = {
-    BINDING_SCOPE_CHAT: "V14_A03_BINDING_MODE_CHAT",
-    BINDING_SCOPE_DOC_QA: "V14_A03_BINDING_MODE_DOC_QA",
-    BINDING_SCOPE_WIKI: "V14_A03_BINDING_MODE_WIKI",
-}
-
 #: 影子模式下记进证据收集器的痕迹种类。
 EVIDENCE_KIND_BINDING_SHADOW = "v14_a03.binding.shadow"
 #: 真写模式下记进证据收集器的痕迹种类。
@@ -124,31 +105,6 @@ class BindingOutcome:
     bindingId: int | None = None
     created: bool = False
     detail: str | None = None
-
-
-def _normalizeMode(raw: str | None) -> str:
-    """环境变量取值 ⇒ 合法模式（未知 ⇒ ``legacy``，安全默认）。"""
-    value = (raw or "").strip().lower()
-    return value if value in VALID_BINDING_MODES else BINDING_MODE_LEGACY
-
-
-def bindingModeOf(scope: str | None = None) -> str:
-    """该入口当前的绑定模式。
-
-    逐入口开关优先于总闸；都没有 ⇒ ``legacy``。
-    """
-    if scope is not None:
-        envName = _SCOPE_FLAG_ENV.get(scope)
-        if envName is not None:
-            raw = os.environ.get(envName)
-            if raw is not None and raw.strip():
-                return _normalizeMode(raw)
-    return _normalizeMode(os.environ.get(FLAG_BINDING_MODE))
-
-
-def bindingModeFor(scope: str) -> str:
-    """``bindingModeOf`` 的别名（语义更清楚：按入口取模式）。"""
-    return bindingModeOf(scope)
 
 
 async def bindConclusionEvidence(

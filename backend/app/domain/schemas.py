@@ -3452,7 +3452,14 @@ class DocumentImageListRead(CamelModel):
 
 
 class DocumentPreviewAnchorRead(CamelModel):
-    """引用块 → 预览 HTML 锚点（PDF/图片永远返回空数组）。"""
+    """引用块 → 预览 HTML 锚点（PDF/图片永远返回空数组）。
+
+    V1.4 A03.02：新增 ``locator``（**加性**）—— 块级定位符
+    （Excel：页签 + 单元格范围 + 行/列起止；文本：页码 + 章节 + 段号）。
+    PDF 的**页框 + 坐标系**不在这里（PDF 无 ``blk-*`` 锚点 ⇒ 本端点对 PDF
+    仍返回空数组），PDF 页框走**证据信封**的 ``locator``
+    （``GET /api/v1/evidences/{id}/target``）。
+    """
 
     block_id: str
     anchor_id: str
@@ -3460,6 +3467,8 @@ class DocumentPreviewAnchorRead(CamelModel):
     section_name: str | None = None
     paragraph_no: int | None = None
     text_excerpt: str
+    #: V1.4 A03.02：块级定位符（加性；取不到就是空 dict，不猜）。
+    locator: dict | None = None
 
 
 class DocumentGraphRebuildRead(CamelModel):

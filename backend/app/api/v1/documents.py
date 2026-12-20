@@ -376,6 +376,14 @@ def _anchorRead(block: Any, anchorId: str) -> DocumentPreviewAnchorRead:
     locator = block.locator or {}
     text = block.text or ""
     excerpt = text[:_MAX_ANCHOR_TEXT_EXCERPT] + ("…" if len(text) > _MAX_ANCHOR_TEXT_EXCERPT else "")
+    # V1.4 A03.02：块级定位符（Excel 页签 + 单元格范围 / 文本页章节段）。
+    # **加性字段**：取不到就是空 dict（不猜、不回落）。
+    try:
+        from app.services.document_evidence_service import buildBlockLocator
+
+        blockLocator = buildBlockLocator(block)
+    except Exception:  # noqa: BLE001 - 定位符是加性信息，失败不阻断锚点返回
+        blockLocator = {}
     return DocumentPreviewAnchorRead(
         block_id=block.block_id,
         anchor_id=anchorId,
@@ -383,6 +391,7 @@ def _anchorRead(block: Any, anchorId: str) -> DocumentPreviewAnchorRead:
         section_name=locator.get("sectionName"),
         paragraph_no=locator.get("paragraphNo") if locator.get("paragraphNo") is not None else block.block_no,
         text_excerpt=excerpt,
+        locator=blockLocator or None,
     )
 
 

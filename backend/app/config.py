@@ -263,6 +263,16 @@ class Settings(BaseSettings):
     # 只读发布 API 的总开关；关闭时 /api/v1/semantic/releases 整组不注册（404）。
     # Registry 服务本身不受开关影响：运行期消费快照不依赖 HTTP 层。
     enableSemanticRelease: bool = Field(default=False, alias="ENABLE_SEMANTIC_RELEASE")
+    # ===== 本体治理面板（ONT-03 · V1.4）=====
+    # 对象工作台「治理」页签的**新入口**开关；关闭时整组不注册（404），
+    # 工作台回落到原页面（任务书 T02「开关关闭可返回原工作台」/ C12）。
+    #
+    # ⚠️ **与 `ENABLE_SEMANTIC_RELEASE` 分开**：关掉治理页签**不得**连带
+    # 关掉既有的发布管理页（「关新入口后原发布管理可用」）。
+    # 本组端点**只读** ⇒ 开关打开也不新增治理写面。
+    enableOntologyGovernance: bool = Field(
+        default=False, alias="ENABLE_ONTOLOGY_GOVERNANCE"
+    )
     # ===== 语义注册表 NL2SQL 影子接入（P2 D15）=====
     # schema 文本渲染路径改读「已发布语义快照」的开关。**默认关**：
     # 关时逐字节等于今天的直读渲染（连库都不碰）⇒ 开关本身零风险。

@@ -930,6 +930,23 @@ def createApp() -> FastAPI:
                 Depends(requireAdmin),
             ],
         )
+    # 本体治理面板（ONT-03 · V1.4）：对象工作台的「治理」页签。
+    # **独立开关**（ENABLE_ONTOLOGY_GOVERNANCE，默认关）：关掉新入口**不得**
+    # 连带关掉既有的发布管理页（「关新入口后原发布管理可用」）。
+    # 整组**只读**（登录即可）⇒ 不新增治理写面。
+    if settings.enableOntologyGovernance:
+        from app.api.v1 import ontology_governance
+
+        app.include_router(
+            ontology_governance.router,
+            prefix="/api/v1/ontology-governance",
+            tags=["ontology-governance"],
+            dependencies=[
+                Depends(mustChangePasswordGuard),
+                Depends(rateLimitDep),
+                Depends(getDataAccessScope),
+            ],
+        )
     # 本体发现 API（WP-ONT-AI A1-4）：发现源登记 / 快照采集 / 差异分析。
     # **写入口逐路由挂 requireAdmin**（登记授权目录、采集快照是治理动作），
     # 读入口只要求登录（快照与差异是只读元数据）。

@@ -335,9 +335,45 @@ ObjectModelingWizard → POST /api/v1/ontology/classes   （新建类时）
 | **U1** | 语义关系的基数/分区无法显式展示（本体模型无该列） | `Harness/changes/2026-12-15-ont-02-batch2/summary.md` §4 |
 | **U3** | 本体表无草稿/生效版双层 ⇒ 共享类只能禁写 | 同上 |
 | **U4** | 建模向导「转送审」无审批承载（`ENABLE_WORKFLOW` 默认关、无本体审批面） | 同上 |
+| **U5** | **治理表字段级草稿缺失（直写污染）**：本体表无草稿/生效版分离 ⇒ 工作台字段写入直写 `ontology_property`；`revision` 只是乐观并发，**不是**草稿隔离 | `Harness/changes/2026-12-17-v14-ont03/state-map.md` §三（ONT-03 只限制新增入口，未实现字段级草稿） |
+| **U6** | **指标 / KPI「口径」分区不在差异引擎覆盖内** ⇒ 「无破坏性变更」只在披露的覆盖范围内成立 | `backend/app/services/semantic_diff_service.py:82-84`（`UNCOVERED_SECTIONS`） |
 | — | 目录写端点未挂 `requireAdmin` | `backend/app/api/v1/business_object.py:64-95` |
 | — | `seed_business_objects.py` 的 docstring 仍写「0133 收紧 header_class_id NOT NULL ⇒ NCR 不再 seed」，但模型已在 0213 放开可空 ⇒ **文档与代码漂移** | `backend/scripts/seed_business_objects.py:1-11` vs `models.py:656-662` |
 | — | 种子只覆盖 5 个 code（SUPPLIER/MATERIAL/PO/GR/IQC），且 IQC 依赖 `ontology_class` 已有 `IncomingInspection` 否则跳过 | `backend/scripts/seed_business_objects.py:45-90` |
+
+### 9. 发布治理面板（ONT-03 · V1.4）：待办 / 差异 / 影响面
+
+工作台的**第四个只读面**（`GET /api/v1/ontology-governance/workbench/{code}`），
+回答三个问题：**这个对象身上有哪些在途件？生效快照与待审候选差在哪？这次切换会碰到谁？**
+
+| 段 | 口径 | 权威来源 |
+|---|---|---|
+| **待办** | 四类来源（发现候选 / 关联复审 / 提案审核 / 待校验发布），按 `kind:id` **稳定键**去重，每条给跳回原审批页的 `href` | `discovery_candidate` / `document_entity_relation_candidate` / `discovery_proposal` / `semantic_release` |
+| **差异** | 生效快照（ACTIVE）vs **待审候选**（最新 DRAFT / VALIDATED），按**稳定字段键**、按对象作用域收窄 | `semantic_diff_service.diffManifests`（纯函数） |
+| **影响面** | 服务端按**权威事实**算（对象 / 指标 / 语义关系三个本地维度）；清单 / 应用 / 文档三个维度**尚未核验**（C3 / P1-05） | `ontology_impact_service` |
+
+三条不可让步的口径：
+
+1. **不复制审批表** —— 待办是**引用**（kind + 稳定键 + 跳转路径）；审批细节仍在原表里。
+2. **敏感内容服务端不下发** —— 备注 / 提交人 / 内部检查结论**任何角色都拿不到**；
+   责任人身份**只对管理员**下发（非管理员只拿 `ownerState`）。
+3. **影响按权威事实算** ⇒ 「权限不可解析」**不可能**被当成「无依赖」；
+   裁剪只发生在展示层，并**报告裁剪条数**（区分「无影响」与「有但不可见」）。
+
+**开关**：独立开关 `ENABLE_ONTOLOGY_GOVERNANCE`（默认关）⇒ 关闭时整组 **404**，
+工作台**回落到原页面**（页签不出现）。
+⚠️ **与 `ENABLE_SEMANTIC_RELEASE` 分开**：关新入口**不得**连带关掉既有发布管理页。
+
+**写路径的两道服务端重验**（不属于本只读面，但同属 ONT-03）：
+
+| 闸门 | 判据 | 失败 |
+|---|---|---|
+| **基线一致性** | 候选绑定了审批基线（`semantic_release.base_release_id`）⇒ 激活前必须在**权威侧**（已锁定的当前 ACTIVE）与之相同 | 409 + `BASELINE_MATCH` 校验行 FAIL |
+| **影响面 fail-closed** | 影响**未知 / 不完整 / 被截断** ⇒ 不得激活 | 409 + `IMPACT_ASSESSMENT` 校验行 FAIL |
+
+⇒ 两个候选引用同一旧基线时**只有一个切换有效**（旧批准不得覆盖新基线）。
+详见 [变更 SSOT · ONT-03 本体治理与发布影响](../changes/2026-12-17-v14-ont03/summary.md)
+与 `Harness/changes/2026-12-17-v14-ont03/state-map.md`。
 
 ### 与本体治理页的权限口径对比（容易搞混）
 
@@ -366,3 +402,5 @@ ObjectModelingWizard → POST /api/v1/ontology/classes   （新建类时）
 - [变更 SSOT · D02 业务对象目录授权](../changes/2026-12-16-v13-d02-ont-01/summary.md)
 - [变更 SSOT · D03 本体类详情与工作台回归（读政策）](../changes/2026-12-16-v13-d03-ont-02/read-policy.md)
 - [变更 SSOT · feat-business-object-dynamic（动态 code 注册表）](../changes/feat-business-object-dynamic/summary.md)
+- [变更 SSOT · ONT-03 本体治理与发布影响](../changes/2026-12-17-v14-ont03/summary.md)
+- [变更 SSOT · ONT-03 权威状态与事务边界（state-map）](../changes/2026-12-17-v14-ont03/state-map.md)

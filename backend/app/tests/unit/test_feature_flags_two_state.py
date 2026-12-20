@@ -64,6 +64,8 @@ _ROUTE_GATES: tuple[tuple[str, tuple[str, ...]], ...] = (
         "ENABLE_AGENT_ORCHESTRATION",
         ("/api/v1/agent-orchestrations", "/api/v1/agent-runs"),
     ),
+    # ONT-03 · V1.4：本体治理面板（独立开关，默认关；关 ⇒ 整组不注册）
+    ("ENABLE_ONTOLOGY_GOVERNANCE", ("/api/v1/ontology-governance",)),
 )
 
 # 服务闸门：不挂路由，开关只改变服务层行为 ⇒ 断言「闸门读到的值」。

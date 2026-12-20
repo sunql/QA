@@ -218,7 +218,7 @@ async def test_missing_version_row_returns_explicit_reason(
 # ---------------------------------------------------------------------------
 
 
-def test_citation_lines_carry_ordinal_version_and_recheck_entry() -> None:
+async def test_citation_lines_carry_ordinal_version_and_recheck_entry() -> None:
     """引用行含**序号 / 版本 / 授权回查入口**（站内相对路径，非公开地址）。"""
     lines = buildCitationLines(
         [
@@ -244,7 +244,7 @@ def test_citation_lines_carry_ordinal_version_and_recheck_entry() -> None:
     assert "不得以当前版本顶替" in lines[1]
 
 
-def test_citation_lines_skip_entries_without_asset_key() -> None:
+async def test_citation_lines_skip_entries_without_asset_key() -> None:
     """没有资产键的引用**跳过**（不给打不开的回查入口）。"""
     assert buildCitationLines([{"id": 1, "document_name": "无 id"}]) == []
     assert buildCitationLines([{"id": 1, "document_id": "  "}]) == []
@@ -296,6 +296,8 @@ async def test_export_pdf_contains_citation_block_only_when_enabled(
     dbSession: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """导出 PDF：开关打开才有「引用」块（默认态与 V1.3 逐字一致）。"""
+    from datetime import UTC, datetime
+
     from app.services.pdf_export_service import ChatExportPayload, ChatExportTurn
 
     turn = ChatExportTurn(
@@ -315,32 +317,35 @@ async def test_export_pdf_contains_citation_block_only_when_enabled(
     payload = ChatExportPayload(
         session_id="s-a03",
         title="A03",
-        generated_at=None,  # type: ignore[arg-type]
+        generated_at=datetime(2026, 12, 20, tzinfo=UTC),
         turns=[turn],
     )
 
     monkeypatch.delenv("V14_A03_BINDING_MODE", raising=False)
     defaultBytes = ChatExportPdfBuilder().build(payload)
-    assert b"/api/v1/documents" not in defaultBytes
 
     monkeypatch.setenv("V14_A03_BINDING_MODE", "candidate")
-    enabledBytes = ChatExportPdfBuilder().build(payload)
+    builder = ChatExportPdfBuilder()
+    enabledBytes = builder.build(payload)
+    # 引用块确实被渲染进 PDF（体积增长）
     assert len(enabledBytes) > len(defaultBytes)
 
-    from io import BytesIO
-
-    from pypdf import PdfReader
-
-    text = "\n".join(
-        page.extract_text() or "" for page in PdfReader(BytesIO(enabledBytes)).pages
+    # 引用块的**内容**（渲染层逐条断言；中文经 CID 编码 ⇒ 不在 PDF 字节里直读）
+    flowables = builder._citation_flowables(turn)
+    rendered = "\n".join(
+        getattr(item, "text", "") for item in flowables if getattr(item, "text", "")
     )
-    assert "引用" in text
-    assert "[1]" in text
-    assert "DOC-A03-0001" in text
-    assert "版本 7" in text
-    assert "需授权" in text
+    assert "引用" in rendered
+    assert "[1]" in rendered
+    assert "DOC-A03-0001" in rendered
+    assert "版本 7" in rendered
+    assert "需授权" in rendered
     # **不是公开地址**：回查入口是站内相对路径
-    assert "http://" not in text and "https://" not in text
+    assert "http://" not in rendered and "https://" not in rendered
+
+    # 默认档下该块**不存在**（导出件与 V1.3 逐字一致）
+    monkeypatch.delenv("V14_A03_BINDING_MODE", raising=False)
+    assert ChatExportPdfBuilder()._citation_flowables(turn) == []
 
 
 # ---------------------------------------------------------------------------
@@ -352,7 +357,19 @@ async def test_revoked_document_isolates_answer_and_drops_citations(
     dbSession: AsyncSession,
 ) -> None:
     """**撤权后**：该条回答被隔离 ⇒ 导出件里既无正文也无引用。"""
+    from app.dependencies import CurrentUser
     from app.services.session_history_service import SessionHistoryService
+    from app.tests._p103_v13_a03_support import seedUser
+
+    # ⚠️ 必须用**有 DB 身份**的用户：`user=None`（或 `dbUserId=None`）⇒
+    # 逐条可见性复核**不生效** ⇒ 断言会「假绿」（根本没复核）。
+    user = await seedUser(dbSession, username="a03-revoke-user")
+    viewer = CurrentUser(
+        userId=user.username,
+        dbUserId=user.id,
+        roles=("user",),
+        departments=(),
+    )
 
     seeded = await seedDocumentWithVersions(dbSession)
     sid = "s-a03-revoked"
@@ -377,7 +394,7 @@ async def test_revoked_document_isolates_answer_and_drops_citations(
     await dbSession.commit()
 
     payload = await SessionHistoryService().buildExportPayload(
-        dbSession, sid, user=None
+        dbSession, sid, user=viewer
     )
     assert payload is not None
     assert payload.turns[0].hidden is False
@@ -395,7 +412,7 @@ async def test_revoked_document_isolates_answer_and_drops_citations(
     await dbSession.commit()
 
     payloadAfter = await SessionHistoryService().buildExportPayload(
-        dbSession, sid, user=None
+        dbSession, sid, user=viewer
     )
     assert payloadAfter is not None
     turn = payloadAfter.turns[0]
@@ -448,7 +465,9 @@ async def test_evidence_artifacts_are_exported(
     pdfEvidence = await _pdfEvidence(dbSession, seeded)
     excelEvidence = await _excelEvidence(dbSession, seeded)
 
+    from app.domain.wiki_models import Evidence
     from app.services.claim_evidence_service import (
+        BINDING_ROLE_DERIVED_FROM,
         BINDING_ROLE_QUANTIFIES,
         BINDING_ROLE_SUPPORTS,
         bindClaimEvidence,
@@ -457,22 +476,55 @@ async def test_evidence_artifacts_are_exported(
     from app.tests._p103_v13_a03_support import seedClaim
 
     claim = await seedClaim(dbSession)
-    await bindClaimEvidence(
-        dbSession,
-        claimId=claim.id,
-        evidenceId=pdfEvidence.id,
-        role=BINDING_ROLE_SUPPORTS,
-        executionId=executionId,
-        stepId="step-1",
+
+    # ① 数值结论 ↔ SQL 结果引用（QUANTIFIES：只接受数值型来源）
+    numeric = Evidence(
+        claim_id=None,
+        source_type="SQL_QUERY",
+        payload={
+            "sql": "select sum(net_open) from po_line",
+            "params": {},
+            "result_hash": "a03-artifact-hash",
+            "row_count": 1,
+            "execution_time_ms": 3,
+            "datasource_id": 1,
+        },
+        execution_id=executionId,
+        step_id="step-1",
     )
-    await bindClaimEvidence(
-        dbSession,
-        claimId=claim.id,
-        evidenceId=excelEvidence.id,
-        role=BINDING_ROLE_QUANTIFIES,
-        executionId=executionId,
-        stepId="step-1",
+    dbSession.add(numeric)
+    await dbSession.commit()
+    await dbSession.refresh(numeric)
+
+    # ② 合同解释 ↔ wiki 页条款出处（DERIVED_FROM：同页 + 有内容哈希）
+    clause = Evidence(
+        claim_id=None,
+        source_type="WIKI_PAGE",
+        source_id=claim.page_id,
+        section_name="付款条件",
+        content="付款条件条款正文",
+        content_hash="a03-artifact-clause",
+        execution_id=executionId,
+        step_id="step-1",
     )
+    dbSession.add(clause)
+    await dbSession.commit()
+    await dbSession.refresh(clause)
+
+    for evidence, role in (
+        (numeric, BINDING_ROLE_QUANTIFIES),
+        (clause, BINDING_ROLE_DERIVED_FROM),
+        (pdfEvidence, BINDING_ROLE_SUPPORTS),
+        (excelEvidence, BINDING_ROLE_SUPPORTS),
+    ):
+        await bindClaimEvidence(
+            dbSession,
+            claimId=claim.id,
+            evidenceId=evidence.id,
+            role=role,
+            executionId=executionId,
+            stepId="step-1",
+        )
 
     rows = await buildClaimMap(dbSession, executionId=executionId)
     target = Path(outDir)

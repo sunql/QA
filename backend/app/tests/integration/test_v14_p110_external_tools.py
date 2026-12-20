@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.models import AuditOutbox
 from app.services.external_tool_governance import (
+    DIRECTION_INBOUND_CLIENT,
     DIRECTION_OUTBOUND_CONNECTOR,
     ApprovedReadOnlyConnector,
     ConnectorRegistry,
@@ -444,3 +445,68 @@ async def test_c12_disableAppA_keepsAppBUnrelated_andCredentialRevokeNotRestored
     assert revoked.outcome == "denied"
     assert revoked.reason == "CREDENTIAL_UNAVAILABLE"
     await dbSession.commit()
+
+
+async def test_t06_delegationClientAndConnectorClient_stayTypeSeparated(
+    dbSession: AsyncSession,
+) -> None:
+    """委托接线引入的「客户端」与出站连接器治理的「客户端」**类型分离**。
+
+    T06 的治理语义：入站客户端（``inbound_client``）与出站连接器
+    （``outbound_connector``）不共用标识命名空间；2026-12-21 委托授权接线又引入
+    了「客户端 = 受托应用」这一层 ⇒ 必须钉住三类主体在审计里**互不混淆**
+    （否则事后无法回答「这次调用到底是谁发起的」）。
+    """
+    from app.services.open_api_delegation import auditDelegationDecision
+
+    registry = ConnectorRegistry()
+    vault = IsolatedCredentialVault()
+    registry.register(_connector())
+    vault.store(_APP_A, "secret:app-a-srm", _SECRET)
+    service = ExternalToolGovernanceService(registry, vault)
+
+    async def call(secret: str):
+        return {"ok": True}
+
+    await service.invoke(
+        dbSession,
+        inboundClient=_inbound(),
+        appId=_APP_A,
+        toolName="supplier_lookup",
+        target="srm-api",
+        version="1",
+        correlationId="corr-kind-separation",
+        call=call,
+    )
+    await dbSession.commit()
+
+    await auditDelegationDecision(
+        decision="ALLOW",
+        reasonCode="DELEGATED",
+        clientId=_APP_A,
+        userId="alice",
+        appKey=_APP_A,
+        appVersion="1",
+        manifestDigest="a" * 64,
+        effectiveRoles=("P108_PROC_VIEWER",),
+        organizations=("A",),
+        requiredScope="open:query",
+        requestId="req-kind-separation",
+    )
+
+    rows = await _outboxRows(dbSession)
+    byEvent = {row.event_type: row.payload for row in rows}
+    assert "external_tool_invocation_created" in byEvent, [row.event_type for row in rows]
+    assert "open_api_delegation_created" in byEvent, [row.event_type for row in rows]
+    # 出站连接器治理：入站客户端方向
+    assert byEvent["external_tool_invocation_created"]["actorKind"] == DIRECTION_INBOUND_CLIENT
+    assert byEvent["external_tool_invocation_created"]["connectorDirection"] == DIRECTION_OUTBOUND_CONNECTOR
+    # 委托授权：最终用户（actor）+ 客户端（受托应用）分列
+    assert byEvent["open_api_delegation_created"]["actorKind"] == "final_user"
+    assert byEvent["open_api_delegation_created"]["clientKind"] == "ai_application"
+    assert byEvent["open_api_delegation_created"]["clientId"] == _APP_A
+    assert byEvent["open_api_delegation_created"]["userId"] == "alice"
+    # 报告与审计都不得回显明文令牌
+    assert _SECRET not in json.dumps(
+        [row.payload for row in rows], ensure_ascii=False
+    )

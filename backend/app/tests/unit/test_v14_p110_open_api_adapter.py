@@ -352,3 +352,137 @@ async def test_c02_missingFinalUserOrExpiredDelegation_rejected_noServiceAccount
         assert excInfo.value.failure.httpStatus == 401
         assert port.queryCalls == []
         assert "service" not in excInfo.value.failure.message.lower()
+
+
+# ---------------------------------------------------------------------------
+# 委托授权接线（2026-12-21）：错误映射 / 主体构造 / fail-closed 纯函数层
+# ---------------------------------------------------------------------------
+
+
+def _resolvedApplication(**overrides):
+    """构造一个**未落库**的 P1-08 解析结果（纯内存对象，无 IO）。"""
+    from app.domain.ai_application_models import AiApplication, AiApplicationVersion
+    from app.services.ai_application_resolution import Identity, ResolvedApplication
+
+    app = AiApplication(app_key="procurement-readonly", name="采购只读问答")
+    version = AiApplicationVersion(
+        application_id=1,
+        version_no=1,
+        status="PUBLISHED",
+        manifest={},
+        manifest_digest="d" * 64,
+        validation_status="VALID",
+    )
+    base = dict(
+        app=app,
+        version=version,
+        hitType="STABLE",
+        manifest={},
+        manifestDigest="d" * 64,
+        identity=Identity(
+            userId="p108-proc",
+            dbUserId=7,
+            roles=frozenset({"P108_PROC_VIEWER"}),
+            organizations=frozenset({"A"}),
+        ),
+        effectiveRoles=("P108_PROC_VIEWER",),
+        authorizedOrganizations=("A",),
+        toolNames=(),
+        citationSnapshotIds=(),
+        semanticReleaseVersion="2026.12.1",
+        evaluationReportId="EVAL-P108-PROC-V1",
+    )
+    base.update(overrides)
+    return ResolvedApplication(**base)
+
+
+async def test_delegation_buildPrincipal_separatesClientAndFinalUser() -> None:
+    """客户端 = 受托应用（app_key）；最终用户 = DB 用户名；两者分列。"""
+    from app.services.open_api_delegation import buildPrincipal
+
+    expiresAt = datetime.now(UTC) + timedelta(hours=1)
+    principal = buildPrincipal(_resolvedApplication(), expiresAt=expiresAt)
+    assert principal.client_id == "procurement-readonly"
+    assert principal.app_id == "procurement-readonly"
+    assert principal.user_id == "p108-proc"
+    assert principal.app_version == "1"
+    assert principal.manifest_digest == "d" * 64
+    assert principal.effective_roles == ("P108_PROC_VIEWER",)
+    assert principal.hit_type == "STABLE"
+    assert principal.allowed_organizations == frozenset({"A"})
+    assert principal.scopes == frozenset({SCOPE_OPEN_QUERY, SCOPE_OPEN_EVIDENCE})
+    assert principal.revoked is False
+
+
+async def test_delegation_failureMapping_keepsP1_08ReasonCodes() -> None:
+    """P1-08 的原因码**原样保留**，HTTP 状态落在 403 / 503（开放 API 口径）。"""
+    from app.domain.exceptions import ConflictError, PermissionDeniedError
+    from app.services.open_api_delegation import failureFromDomainError
+
+    denied = failureFromDomainError(
+        PermissionDeniedError("应用不存在或无权访问", details={"code": "APPLICATION_NOT_AUTHORIZED"})
+    )
+    assert denied.code == "APPLICATION_NOT_AUTHORIZED"
+    assert denied.httpStatus == 403
+    assert denied.category is ErrorCategory.SCOPE_INSUFFICIENT
+
+    disabled = failureFromDomainError(
+        ConflictError("应用已停用", details={"code": "APP_DISABLED"})
+    )
+    assert disabled.code == "APP_DISABLED"
+    assert disabled.httpStatus == 403
+
+    noVersion = failureFromDomainError(
+        ConflictError("应用尚未发布可用版本", details={"code": "NO_ACTIVE_VERSION"})
+    )
+    assert noVersion.code == "NO_ACTIVE_VERSION"
+    assert noVersion.httpStatus == 503
+    assert noVersion.category is ErrorCategory.DEPENDENCY_UNAVAILABLE
+    assert noVersion.retryable is True
+
+    # 未知原因码 ⇒ 保守拒绝（403），不回落成 200 / 服务账号
+    unknown = failureFromDomainError(PermissionDeniedError("未知"))
+    assert unknown.httpStatus == 403
+    assert unknown.code == "APPLICATION_NOT_AUTHORIZED"
+
+
+async def test_delegation_credentialExpiry_usesServerSideTokenExp() -> None:
+    """委托期限只认服务端解析出的凭据到期时间（**不信任**请求自报字段）。"""
+    from app.dependencies import CurrentUser
+    from app.services.open_api_delegation import credentialExpiry
+
+    assert credentialExpiry(CurrentUser(userId="u", dbUserId=1, jti="j")) is None
+    past = int((datetime.now(UTC) - timedelta(hours=1)).timestamp())
+    expiry = credentialExpiry(CurrentUser(userId="u", dbUserId=1, jti="j", tokenExp=past))
+    assert expiry is not None
+    assert expiry < datetime.now(UTC)
+
+
+async def test_delegation_resolver_notEnabled_failsClosed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """委托未启用（AI 应用开关默认关）⇒ 一律 403，**不**回落服务账号/管理员。"""
+    from app.config import getSettings
+    from app.dependencies import CurrentUser
+    from app.services.open_api_delegation import AiApplicationDelegationResolver
+
+    monkeypatch.setenv("ENABLE_AI_APPLICATIONS", "false")
+    getSettings.cache_clear()
+    resolver = AiApplicationDelegationResolver()
+    user = CurrentUser(
+        userId="alice",
+        dbUserId=1,
+        jti="jti-1",
+        tokenExp=int((datetime.now(UTC) + timedelta(hours=1)).timestamp()),
+    )
+    with pytest.raises(OpenApiException) as excinfo:
+        await resolver.resolve(
+            None,  # type: ignore[arg-type] —— 未启用分支不触碰数据库
+            user=user,
+            appId="procurement-readonly",
+            requiredScope=SCOPE_OPEN_QUERY,
+        )
+    failure = excinfo.value.failure
+    assert failure.httpStatus == 403
+    assert failure.code == "CLIENT_NOT_AUTHORIZED"
+    assert failure.reasonCode == "DELEGATION_NOT_ENABLED"

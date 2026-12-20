@@ -1,15 +1,22 @@
-"""开放 API 只读 REST 适配层（P1-10 · T04 独立部分）。
+"""开放 API 只读 REST 适配层（P1-10 · T04 独立部分 + 委托授权接线）。
 
 路由（挂载于 ``/api/v1/open``）：
 - ``POST /api/v1/open/apps/{appId}/query``
 - ``GET  /api/v1/open/apps/{appId}/runs/{runId}/evidence``
 
+委托授权（2026-12-21 接线）：
+- 主体解析接到 **P1-08 应用清单与授权**
+  （``app.services.open_api_delegation.AiApplicationDelegationResolver``）：
+  客户端凭据 → 最终用户身份（DB 权威）→ 受托应用（路径 ``appId``）→ 当前发布
+  版本 → 受托范围；四要素取交集；**不**接受调用方自报用户/角色/版本/SQL/工具地址；
+- 委托未启用 / 应用停用 / 无可用版本 ⇒ **403 或 503** 拒绝（fail-closed），
+  ``UnconfiguredDelegationResolver`` 保留为「未配置」兜底；
+- 决策审计写既有 ``audit_outbox``（``actor`` = 最终用户，payload 分列客户端）。
+
 真实阻塞（如实标出，未伪造联调）：
-- 委托授权/T03 依赖 **P0-01 身份授权 + P1-08 应用版本 + P1-06 执行上下文**；
-  P1-08 未开工、P1-06 并行未合入 ⇒ 默认 ``UnconfiguredDelegationResolver``
-  一律拒绝（403），**不**用管理员令牌或 stub 头替代委托联调；
-- 因此本路由当前**不对外启用**：只完成契约/参数上限/共享适配器/错误分类/
-  拒绝路径测试；真实双应用三端联验（T07）仍阻塞。
+- **T04 真实领域端口绑定**仍阻塞（P1-06 执行上下文 / A01-A03 入口）⇒ 默认
+  ``UnboundOpenApiDomainPort`` 返回 503（授权先于端口执行）；
+- 真实双应用三端联验（T07）仍阻塞（需 P1-09 正式批准样本 + 真实双应用环境）。
 """
 
 # ruff: noqa: B008 -- 全仓 API 层统一使用 FastAPI 的 Depends 默认参数写法。
@@ -48,6 +55,10 @@ from app.services.open_api_adapter import (
     UnconfiguredDelegationResolver,
     newRequestId,
 )
+from app.services.open_api_delegation import (
+    AiApplicationDelegationResolver,
+    auditDelegationDecision,
+)
 from app.services.open_api_errors import (
     ErrorCategory,
     OpenApiException,
@@ -66,7 +77,12 @@ _OPEN_EVIDENCE_RATE_SCOPE = "open-api:evidence"
 
 
 def getOpenApiDelegationResolver() -> OpenApiDelegationResolver:
-    return UnconfiguredDelegationResolver()
+    """默认委托解析器：P1-08 应用清单驱动的真实解析（未启用 ⇒ fail-closed 拒绝）。
+
+    ``UnconfiguredDelegationResolver`` 保留为「委托未接线」时的兜底拒绝实现，
+    供未装配 P1-08 的部署显式回退。
+    """
+    return AiApplicationDelegationResolver()
 
 
 def getOpenApiDomainPort() -> OpenApiDomainPort:
@@ -187,16 +203,52 @@ async def _resolvePrincipal(
 ) -> OpenApiPrincipal:
     # 只认真实 Bearer 身份（jti 由 authenticateBearer 写入）；stub 头/匿名不是
     # 委托主体，绝不回退服务账号或管理员。
+    requestId = _ensureRequestId(request)
     if not currentUser.isRealIdentity:
+        # 非真实身份（匿名 / stub 头）⇒ **没有**可信最终用户 ⇒ 审计主体记 unknown，
+        # 绝不把 stub 默认用户名当成最终用户（否则审计会指向一个不存在的人）。
+        await auditDelegationDecision(
+            decision="DENY",
+            reasonCode="IDENTITY_UNTRUSTED",
+            clientId=appId,
+            userId=None,
+            appKey=appId,
+            requiredScope=requiredScope,
+            requestId=requestId,
+        )
         raise PermissionDeniedError(MSG_AUTH_REQUIRED)
-    principal = await resolver.resolve(
-        session,
-        user=currentUser,
-        appId=appId,
-        requiredScope=requiredScope,
-    )
+    try:
+        principal = await resolver.resolve(
+            session,
+            user=currentUser,
+            appId=appId,
+            requiredScope=requiredScope,
+        )
+    except OpenApiException as exc:
+        await auditDelegationDecision(
+            decision="DENY",
+            reasonCode=exc.failure.reasonCode or exc.failure.code,
+            clientId=appId,
+            userId=currentUser.userId,
+            appKey=appId,
+            requiredScope=requiredScope,
+            requestId=requestId,
+        )
+        raise
     request.state.openApiPrincipal = principal
-    _ensureRequestId(request)
+    await auditDelegationDecision(
+        decision="ALLOW",
+        reasonCode="DELEGATED",
+        clientId=principal.client_id,
+        userId=principal.user_id,
+        appKey=principal.app_id,
+        appVersion=principal.app_version,
+        manifestDigest=principal.manifest_digest,
+        effectiveRoles=principal.effective_roles,
+        organizations=tuple(sorted(principal.allowed_organizations or ())),
+        requiredScope=requiredScope,
+        requestId=requestId,
+    )
     return principal
 
 
@@ -289,6 +341,7 @@ async def openAppEvidence(
 
 __all__ = [
     "OpenApiRoute",
+    "UnconfiguredDelegationResolver",
     "getOpenApiDelegationResolver",
     "getOpenApiDomainPort",
     "getOpenApiReadOnlyAdapter",

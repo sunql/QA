@@ -1,0 +1,13 @@
+sample_id,query_version,role,org,row_key,expected,actual_overdue_lines,actual_overdue_qty,included_in_total,authorization,locator_or_notes
+D1,legacy-ont04-v1,admin,A,A:PO01:10,overdue=true; open=30,true,30,true,admin full access,row detail API; source schema thbi(demo stand-in)
+D2,legacy-ont04-v1,admin,A,A:PO01:20,overdue=false; open=40,false,40,true,admin full access,row detail API; source schema thbi(demo stand-in)
+D3,legacy-ont04-v1,admin,A,A:PO02:10,overdue=false; open=0,false,0.0,false(open=0),admin full access,excluded by open_qty>0
+D4,legacy-ont04-v1,admin,A,A:PO03:10,overdue=false; open=20,false,20,true(dateMissing=true),admin full access,separate missingDateLines=1
+D5,legacy-ont04-v1,admin,B,B:PO01:10,overdue=true; open=80,true,80,true,admin full access,cross-org same PO as D1
+D5,legacy-ont04-v1,userA,A,B:PO01:10,overdue=not-visible; open=not-visible,not-visible,not-visible,false,asset grant row_predicate ORG_CODE IN ('A'),denied via SQL guard row predicate
+D6,legacy-ont04-v1,admin,A,A:PO04:10,overdue=true; open=30,true,30,true,admin full access,net receipt 60-10(reversal)=50
+D7,legacy-ont04-v1,admin,A,A:PO05:10,overdue=excluded; open=excluded,excluded,excluded,false,admin full access,line_status=CLOSED excluded
+ABN-1,legacy-ont04-v1,admin,A,A:PO06:10,overdue=excluded; open=>=1000000,excluded,2000000,false(excludedRows=1),admin full access,listed separately in excludedRows; OPEN_QTY_SANITY_MAX
+D1+D6,legacy-ont04-v1,admin,A,summary(A),overdue=2 lines / 60 qty; open=2 lines / 60 qty,2,60,true,admin full access; filters orgCodes=A,normalOpen 2/60; excludedRows=1
+D1+D2,legacy-ont04-v1,userA,A,"summary(A,JIA)",overdue=overdue 1 line / 30; open=open 2 lines / 70,1,30,true,asset grant ORG_CODE IN ('A') + orgCodes=A&supplierKeys=JIA,metric drilldown overdueOnly=true -> 1 row 30
+D1+D5+D6,legacy-ont04-v1,userAB,A+B,summary(A+B),overdue=3 lines / 140 qty; open=3 lines / 140 qty,3,140,true,"asset grant ORG_CODE IN ('A','B') + orgCodes=A,B&overdueOnly=true",scope expansion check

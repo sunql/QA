@@ -1,4 +1,4 @@
-"""ONT-04 关系有效期窗口的**判定口径**单测（0225 · 纯函数，无 IO）。
+"""ONT-04 关系有效期窗口的**判定口径**单测（0224 · 纯函数，无 IO）。
 
 覆盖五种情形 + 边界：
 
@@ -36,7 +36,7 @@ def _evaluate(validFrom: datetime | None, validTo: datetime | None):
 
 
 def test_unbounded_window_is_always_effective() -> None:
-    """两列皆空（= 0225 之前的存量行）⇒ 恒有效（零改写、行为不变）。"""
+    """两列皆空（= 0224 之前的存量行）⇒ 恒有效（零改写、行为不变）。"""
     result = _evaluate(None, None)
     assert result.state == VALIDITY_EFFECTIVE
     assert result.isEffective is True

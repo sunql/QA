@@ -57,7 +57,7 @@ async def _ont04Isolation(dbSession: AsyncSession, monkeypatch: pytest.MonkeyPat
     """固定时钟 + 清缓存 + 真实 PG 池重置；每用例销毁 thbi 替身 schema。"""
     monkeypatch.setattr(object_instance_service, "_today", lambda: FIXED_TODAY)
     monkeypatch.setattr(object_knowledge_service, "_today", lambda: FIXED_TODAY)
-    # 关联有效期窗口按**时刻**裁决（0225）⇒ 也要固定时钟。
+    # 关联有效期窗口按**时刻**裁决（0224）⇒ 也要固定时钟。
     monkeypatch.setattr(object_knowledge_service, "_now", lambda: FIXED_NOW)
     object_instance_service.clearObjectInstanceCache()
     pendingCacheClear()
@@ -213,7 +213,7 @@ async def test_t05_knowledge_separates_formal_candidates_and_basis_states(
 
 
 # ---------------------------------------------------------------------------
-# T05-V：关联**自身**的有效期窗口（0225 · ONT-04 关系有效期缺口）
+# T05-V：关联**自身**的有效期窗口（0224 · ONT-04 关系有效期缺口）
 # ---------------------------------------------------------------------------
 
 
@@ -297,7 +297,7 @@ async def test_t05_relation_validity_window_drives_basis_status(
     body = resp.json()
     byDoc = {item["documentKey"]: item for item in body["formal"]}
 
-    # 1) 存量行（无期限）⇒ 行为与 0225 之前一致
+    # 1) 存量行（无期限）⇒ 行为与 0224 之前一致
     assert byDoc["DOC-VALID"]["basisStatus"] == "VERIFIED"
     # 2) 关联窗口过期 ⇒ EXPIRED（**不是**文档状态判出来的）
     assert byDoc["DOC-REL-EXPIRED"]["basisStatus"] == "EXPIRED"

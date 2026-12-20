@@ -570,7 +570,7 @@ async def seedRelation(
 ) -> DocumentEntityRelation:
     """造一条生效关联。
 
-    ``validFrom`` / ``validTo`` = 关联**自身**的有效期窗口（0225）。
+    ``validFrom`` / ``validTo`` = 关联**自身**的有效期窗口（0224）。
     默认两者皆空 ⇒ **无期限约束** = 恒有效（= 存量行语义）。
     """
     row = DocumentEntityRelation(

@@ -30,14 +30,14 @@ T07 · 授权关联查询
 （是「没有业务对象」还是「没有授权」）⇒ 此时**不收窄**（否则任何非 admin
 在未初始化库里会看到零关联）。生产库注册表非空 ⇒ 走 fail-closed。
 
-0225 · 关联有效期（**只增不改**）
+0224 · 关联有效期（**只增不改**）
 --------------------------------
-``document_entity_relation`` 在 0225 起带 ``valid_from`` / ``valid_to``
+``document_entity_relation`` 在 0224 起带 ``valid_from`` / ``valid_to``
 ⇒ 本模块的三个读入口（``resolveEffectiveRelations`` /
 ``listAuthorizedRelations`` / ``countAuthorizedRelations``）新增**可选**参数
 ``validityAt``：
 
-- ``validityAt=None``（**默认**）⇒ **不启用**有效期过滤 ⇒ 行为与 0225 之前
+- ``validityAt=None``（**默认**）⇒ **不启用**有效期过滤 ⇒ 行为与 0224 之前
   **逐条一致**（既有调用方零感知）；
 - 给出时刻 ⇒ 只保留该时刻处于有效期内的关联（判定口径唯一定义在
   ``relation_validity``，SQL 谓词与纯函数同口径）。
@@ -311,8 +311,8 @@ async def resolveEffectiveRelations(
     Args:
         session: 数据库会话。
         documentIds: 限定文档；``None`` = 全量。
-        validityAt: **可选**有效期判定时刻（0225 起）。``None``（默认）⇒
-            **不启用**有效期过滤 ⇒ 行为与 0225 之前**逐条一致**（既有调用方
+        validityAt: **可选**有效期判定时刻（0224 起）。``None``（默认）⇒
+            **不启用**有效期过滤 ⇒ 行为与 0224 之前**逐条一致**（既有调用方
             不受影响）。给出时刻 ⇒ 只保留该时刻处于有效期内的关联
             （口径唯一定义在 ``relation_validity``）。
 
@@ -406,8 +406,8 @@ async def listAuthorizedRelations(
     （不会有「空页但总数很大」的现象）。
 
     Args:
-        validityAt: **可选**有效期判定时刻（0225 起）。``None``（默认）⇒
-            不启用有效期过滤 ⇒ 与 0225 之前行为一致。
+        validityAt: **可选**有效期判定时刻（0224 起）。``None``（默认）⇒
+            不启用有效期过滤 ⇒ 与 0224 之前行为一致。
     """
     limit = max(1, min(int(limit), 1000))
     offset = max(0, int(offset))

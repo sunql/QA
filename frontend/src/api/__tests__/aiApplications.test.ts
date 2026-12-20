@@ -1,0 +1,338 @@
+/**
+ * P1-08 · AI 应用管理 API 层单元测试（真实现 + mock httpClient）。
+ *
+ * 背景：src/pages/__tests__/p1_08.test.tsx 用 vi.mock("../../api/aiApplications")
+ * 把本模块整体 mock 掉了 ⇒ 模块的真实实现从未被执行，覆盖率分母里 22 个函数
+ * 全部记为未覆盖。本文件直接 import 真实现，只 mock 底层 httpClient，逐个断言：
+ *   - HTTP method / URL（appKey 走 encodeURIComponent 转义）
+ *   - payload 原样传递
+ *   - 返回值取 res.data
+ *   - 错误码解析的两种形态（detail.code / response.data.details.code）
+ *   - timeout 判定（ECONNABORTED）与 404 判定
+ */
+
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Mock } from "vitest";
+import { httpClient } from "../client";
+import {
+  addAiApplicationGrant,
+  aiApplicationErrorCode,
+  aiApplicationErrorStatus,
+  createAiApplication,
+  createAiApplicationVersion,
+  disableAiApplication,
+  enableAiApplication,
+  getAiApplication,
+  getAiApplicationDiff,
+  getAiApplicationHistory,
+  grayAiApplicationVersion,
+  isAiApplicationNotFound,
+  isAiApplicationTimeout,
+  listAiApplications,
+  publishAiApplicationVersion,
+  removeAiApplicationGrant,
+  retireAiApplication,
+  retireAiApplicationVersion,
+  rollbackAiApplication,
+  updateAiApplicationVersion,
+  validateAiApplicationVersion,
+  withdrawAiApplicationGray,
+} from "../aiApplications";
+
+vi.mock("../client", () => ({
+  httpClient: {
+    get: vi.fn(),
+    post: vi.fn(),
+    put: vi.fn(),
+    delete: vi.fn(),
+  },
+}));
+
+/** appKey 含斜杠与空格 ⇒ 必须验证 encodeURIComponent 转义生效。 */
+const APP_KEY = "procurement/readonly app";
+
+const get = httpClient.get as Mock;
+const post = httpClient.post as Mock;
+const put = httpClient.put as Mock;
+const del = httpClient.delete as Mock;
+
+describe("aiApplications API 层", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  // -------------------------------------------------------------------------
+  // 错误解析辅助函数
+  // -------------------------------------------------------------------------
+  describe("错误解析辅助函数", () => {
+    it("aiApplicationErrorStatus 优先取 response.status，其次取顶层 status，都没有则 undefined", () => {
+      expect(aiApplicationErrorStatus({ response: { status: 404 } })).toBe(404);
+      expect(aiApplicationErrorStatus({ status: 500 })).toBe(500);
+      expect(aiApplicationErrorStatus({ response: { status: 409 }, status: 500 })).toBe(409);
+      expect(aiApplicationErrorStatus(undefined)).toBeUndefined();
+      expect(aiApplicationErrorStatus({})).toBeUndefined();
+    });
+
+    it("aiApplicationErrorCode 解析 detail.code 与 response.data.details.code 两种形态", () => {
+      expect(aiApplicationErrorCode({ detail: { code: "REVISION_CONFLICT" } })).toBe(
+        "REVISION_CONFLICT",
+      );
+      expect(
+        aiApplicationErrorCode({
+          response: { data: { details: { code: "SEMANTIC_RELEASE_NOT_FOUND" } } },
+        }),
+      ).toBe("SEMANTIC_RELEASE_NOT_FOUND");
+      // detail.code 优先于嵌套形态
+      expect(
+        aiApplicationErrorCode({
+          detail: { code: "FIRST" },
+          response: { data: { details: { code: "SECOND" } } },
+        }),
+      ).toBe("FIRST");
+    });
+
+    it("aiApplicationErrorCode 对非字符串 code / 缺失返回 undefined", () => {
+      expect(aiApplicationErrorCode({ detail: { code: 42 } })).toBeUndefined();
+      expect(aiApplicationErrorCode({ response: { data: { details: {} } } })).toBeUndefined();
+      expect(aiApplicationErrorCode(undefined)).toBeUndefined();
+    });
+
+    it("isAiApplicationTimeout 只认 ECONNABORTED", () => {
+      expect(isAiApplicationTimeout({ code: "ECONNABORTED" })).toBe(true);
+      expect(isAiApplicationTimeout({ code: "ETIMEDOUT" })).toBe(false);
+      expect(isAiApplicationTimeout(undefined)).toBe(false);
+    });
+
+    it("isAiApplicationNotFound 依据 404 状态判定", () => {
+      expect(isAiApplicationNotFound({ response: { status: 404 } })).toBe(true);
+      expect(isAiApplicationNotFound({ response: { status: 403 } })).toBe(false);
+      expect(isAiApplicationNotFound({ status: 404 })).toBe(true);
+      expect(isAiApplicationNotFound(undefined)).toBe(false);
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  // REST 包装函数
+  // -------------------------------------------------------------------------
+  it("listAiApplications GET /ai-applications 并返回 res.data", async () => {
+    const payload = [{ appKey: "a", name: "A" }];
+    get.mockResolvedValue({ data: payload });
+    await expect(listAiApplications()).resolves.toBe(payload);
+    expect(get).toHaveBeenCalledWith("/ai-applications");
+  });
+
+  it("getAiApplication GET 转义后的应用键路径", async () => {
+    const payload = { appKey: APP_KEY };
+    get.mockResolvedValue({ data: payload });
+    await expect(getAiApplication(APP_KEY)).resolves.toBe(payload);
+    expect(get).toHaveBeenCalledWith(
+      `/ai-applications/${encodeURIComponent(APP_KEY)}`,
+    );
+  });
+
+  it("createAiApplication POST 应用清单 payload", async () => {
+    const payload = {
+      appKey: "procurement-readonly",
+      name: "采购只读问答",
+      organizationScope: null,
+      owner: "p108-admin",
+      description: null,
+    };
+    post.mockResolvedValue({ data: payload });
+    await expect(createAiApplication(payload)).resolves.toBe(payload);
+    expect(post).toHaveBeenCalledWith("/ai-applications", payload);
+  });
+
+  it("addAiApplicationGrant POST grants 并补齐 permission=READ", async () => {
+    const payload = { appKey: "a", name: "A" };
+    post.mockResolvedValue({ data: payload });
+    await expect(
+      addAiApplicationGrant(APP_KEY, { subjectType: "ROLE", subjectKey: "R1" }),
+    ).resolves.toBe(payload);
+    expect(post).toHaveBeenCalledWith(
+      `/ai-applications/${encodeURIComponent(APP_KEY)}/grants`,
+      { subjectType: "ROLE", subjectKey: "R1", permission: "READ" },
+    );
+  });
+
+  it("removeAiApplicationGrant DELETE grants/{grantId}", async () => {
+    const payload = { appKey: "a", name: "A" };
+    del.mockResolvedValue({ data: payload });
+    await expect(removeAiApplicationGrant(APP_KEY, 7)).resolves.toBe(payload);
+    expect(del).toHaveBeenCalledWith(
+      `/ai-applications/${encodeURIComponent(APP_KEY)}/grants/7`,
+    );
+  });
+
+  it("createAiApplicationVersion POST versions 原样传递 payload", async () => {
+    const payload = { versionNo: 3 };
+    post.mockResolvedValue({ data: payload });
+    await expect(
+      createAiApplicationVersion(APP_KEY, {
+        manifest: { a: 1 },
+        sourceVersionId: 2,
+        changeReason: "候选",
+      }),
+    ).resolves.toBe(payload);
+    expect(post).toHaveBeenCalledWith(
+      `/ai-applications/${encodeURIComponent(APP_KEY)}/versions`,
+      { manifest: { a: 1 }, sourceVersionId: 2, changeReason: "候选" },
+    );
+  });
+
+  it("updateAiApplicationVersion PUT versions/{versionNo}", async () => {
+    const payload = { versionNo: 3 };
+    put.mockResolvedValue({ data: payload });
+    await expect(
+      updateAiApplicationVersion(APP_KEY, 3, {
+        manifest: { a: 1 },
+        changeReason: "修订",
+        expectedRevision: 5,
+      }),
+    ).resolves.toBe(payload);
+    expect(put).toHaveBeenCalledWith(
+      `/ai-applications/${encodeURIComponent(APP_KEY)}/versions/3`,
+      { manifest: { a: 1 }, changeReason: "修订", expectedRevision: 5 },
+    );
+  });
+
+  it("validateAiApplicationVersion POST versions/{versionNo}/validate", async () => {
+    const payload = { valid: true };
+    post.mockResolvedValue({ data: payload });
+    await expect(validateAiApplicationVersion(APP_KEY, 3)).resolves.toBe(payload);
+    expect(post).toHaveBeenCalledWith(
+      `/ai-applications/${encodeURIComponent(APP_KEY)}/versions/3/validate`,
+    );
+  });
+
+  it("grayAiApplicationVersion POST versions/{versionNo}/gray 传受众与期望修订号", async () => {
+    const payload = { appKey: "a", name: "A" };
+    post.mockResolvedValue({ data: payload });
+    const audience = { roles: ["R1"], userIds: [], organizations: [] };
+    await expect(
+      grayAiApplicationVersion(APP_KEY, 3, audience, 9),
+    ).resolves.toBe(payload);
+    expect(post).toHaveBeenCalledWith(
+      `/ai-applications/${encodeURIComponent(APP_KEY)}/versions/3/gray`,
+      { audience, expectedRevision: 9 },
+    );
+  });
+
+  it("withdrawAiApplicationGray POST gray/withdraw", async () => {
+    const payload = { appKey: "a", name: "A" };
+    post.mockResolvedValue({ data: payload });
+    await expect(withdrawAiApplicationGray(APP_KEY, 9)).resolves.toBe(payload);
+    expect(post).toHaveBeenCalledWith(
+      `/ai-applications/${encodeURIComponent(APP_KEY)}/gray/withdraw`,
+      { expectedRevision: 9 },
+    );
+  });
+
+  it("publishAiApplicationVersion POST versions/{versionNo}/publish", async () => {
+    const payload = { appKey: "a", name: "A" };
+    post.mockResolvedValue({ data: payload });
+    await expect(publishAiApplicationVersion(APP_KEY, 3, 9)).resolves.toBe(payload);
+    expect(post).toHaveBeenCalledWith(
+      `/ai-applications/${encodeURIComponent(APP_KEY)}/versions/3/publish`,
+      { expectedRevision: 9 },
+    );
+  });
+
+  it("retireAiApplicationVersion POST versions/{versionNo}/retire，reason 缺省为 null", async () => {
+    const payload = { appKey: "a", name: "A" };
+    post.mockResolvedValue({ data: payload });
+    await expect(retireAiApplicationVersion(APP_KEY, 3, 9)).resolves.toBe(payload);
+    expect(post).toHaveBeenCalledWith(
+      `/ai-applications/${encodeURIComponent(APP_KEY)}/versions/3/retire`,
+      { expectedRevision: 9, reason: null },
+    );
+    await expect(
+      retireAiApplicationVersion(APP_KEY, 3, 9, "到期退役"),
+    ).resolves.toBe(payload);
+    expect(post).toHaveBeenLastCalledWith(
+      `/ai-applications/${encodeURIComponent(APP_KEY)}/versions/3/retire`,
+      { expectedRevision: 9, reason: "到期退役" },
+    );
+  });
+
+  it("disableAiApplication POST disable，reason 缺省为 null", async () => {
+    const payload = { appKey: "a", name: "A" };
+    post.mockResolvedValue({ data: payload });
+    await expect(disableAiApplication(APP_KEY, 9)).resolves.toBe(payload);
+    expect(post).toHaveBeenCalledWith(
+      `/ai-applications/${encodeURIComponent(APP_KEY)}/disable`,
+      { expectedRevision: 9, reason: null },
+    );
+    await expect(disableAiApplication(APP_KEY, 9, "维护窗口")).resolves.toBe(payload);
+    expect(post).toHaveBeenLastCalledWith(
+      `/ai-applications/${encodeURIComponent(APP_KEY)}/disable`,
+      { expectedRevision: 9, reason: "维护窗口" },
+    );
+  });
+
+  it("enableAiApplication POST enable", async () => {
+    const payload = { appKey: "a", name: "A" };
+    post.mockResolvedValue({ data: payload });
+    await expect(enableAiApplication(APP_KEY, 9)).resolves.toBe(payload);
+    expect(post).toHaveBeenCalledWith(
+      `/ai-applications/${encodeURIComponent(APP_KEY)}/enable`,
+      { expectedRevision: 9 },
+    );
+  });
+
+  it("retireAiApplication POST retire，reason 缺省为 null", async () => {
+    const payload = { appKey: "a", name: "A" };
+    post.mockResolvedValue({ data: payload });
+    await expect(retireAiApplication(APP_KEY, 9)).resolves.toBe(payload);
+    expect(post).toHaveBeenCalledWith(
+      `/ai-applications/${encodeURIComponent(APP_KEY)}/retire`,
+      { expectedRevision: 9, reason: null },
+    );
+    await expect(retireAiApplication(APP_KEY, 9, "下线")).resolves.toBe(payload);
+    expect(post).toHaveBeenLastCalledWith(
+      `/ai-applications/${encodeURIComponent(APP_KEY)}/retire`,
+      { expectedRevision: 9, reason: "下线" },
+    );
+  });
+
+  it("rollbackAiApplication POST rollback 传目标版本号与期望修订号", async () => {
+    const payload = { appKey: "a", name: "A" };
+    post.mockResolvedValue({ data: payload });
+    await expect(rollbackAiApplication(APP_KEY, 1, 9)).resolves.toBe(payload);
+    expect(post).toHaveBeenCalledWith(
+      `/ai-applications/${encodeURIComponent(APP_KEY)}/rollback`,
+      { targetVersionNo: 1, expectedRevision: 9 },
+    );
+  });
+
+  it("getAiApplicationDiff GET diff 并传 from/to 查询参数", async () => {
+    const payload = { fromVersionNo: 1, toVersionNo: 2, changes: [] };
+    get.mockResolvedValue({ data: payload });
+    await expect(getAiApplicationDiff(APP_KEY, 1, 2)).resolves.toBe(payload);
+    expect(get).toHaveBeenCalledWith(
+      `/ai-applications/${encodeURIComponent(APP_KEY)}/diff`,
+      { params: { fromVersionNo: 1, toVersionNo: 2 } },
+    );
+  });
+
+  it("getAiApplicationHistory GET history，默认 limit=50 offset=0 且可覆盖", async () => {
+    const payload = [{ id: 1 }];
+    get.mockResolvedValue({ data: payload });
+    await expect(getAiApplicationHistory(APP_KEY)).resolves.toBe(payload);
+    expect(get).toHaveBeenCalledWith(
+      `/ai-applications/${encodeURIComponent(APP_KEY)}/history`,
+      { params: { limit: 50, offset: 0 } },
+    );
+    await expect(getAiApplicationHistory(APP_KEY, 10, 20)).resolves.toBe(payload);
+    expect(get).toHaveBeenLastCalledWith(
+      `/ai-applications/${encodeURIComponent(APP_KEY)}/history`,
+      { params: { limit: 10, offset: 20 } },
+    );
+  });
+
+  it("HTTP 失败时包装函数原样抛出错误", async () => {
+    const failure = Object.assign(new Error("boom"), { response: { status: 500 } });
+    get.mockRejectedValue(failure);
+    await expect(listAiApplications()).rejects.toBe(failure);
+  });
+});

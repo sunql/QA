@@ -345,6 +345,20 @@ describe("P1-08 AI 应用管理页", () => {
     );
   });
 
+  it("refresh button reloads both list and detail", async () => {
+    renderPage();
+    await selectDetail();
+    const listCallsBefore = api.listAiApplications.mock.calls.length;
+    const detailCallsBefore = api.getAiApplication.mock.calls.length;
+    await userEvent.click(screen.getByTestId("ai-app-refresh"));
+    await waitFor(() =>
+      expect(api.listAiApplications.mock.calls.length).toBeGreaterThan(listCallsBefore),
+    );
+    await waitFor(() =>
+      expect(api.getAiApplication.mock.calls.length).toBeGreaterThan(detailCallsBefore),
+    );
+  });
+
   it("keyboard accessible detail button activates via Enter", async () => {
     renderPage();
     await waitFor(() => expect(screen.getByRole("button", { name: "查看详情" })).toBeInTheDocument());

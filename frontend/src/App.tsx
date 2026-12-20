@@ -46,6 +46,7 @@ import AdminOrganizationsPage from "./pages/AdminOrganizationsPage";
 import AdminWikiCategoriesPage from "./pages/AdminWikiCategoriesPage";
 import AdminMenusPage from "./pages/AdminMenusPage";
 import AdminSystemConfigPage from "./pages/AdminSystemConfigPage";
+import AiApplicationsPage from "./pages/AiApplicationsPage";
 import ProfilePage from "./pages/ProfilePage";
 import AdminWikiImportPage from "./pages/AdminWikiImportPage";
 import AdminWikiPagesPage from "./pages/AdminWikiPagesPage";
@@ -166,6 +167,7 @@ export default function App() {
         <Route path="admin/organizations" element={<AdminOrganizationsPage />} />
         <Route path="admin/menus" element={<AdminMenusPage />} />
         <Route path="admin/system-config" element={<AdminSystemConfigPage />} />
+        <Route path="admin/ai-applications" element={<AiApplicationsPage />} />
         <Route path="wiki-chat" element={<WikiChatPage />} />
         <Route path="admin/wiki-pages" element={<AdminWikiPagesPage />} />
         <Route path="admin/wiki-import" element={<AdminWikiImportPage />} />

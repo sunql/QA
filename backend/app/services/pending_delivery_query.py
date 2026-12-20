@@ -521,6 +521,84 @@ async def _runPendingQueries(
     return summaryRows, supplierRows, lineRows, missingDateRows
 
 
+def _unitBuckets(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """汇总行 → 按单位的桶（**一行一个单位**；不得跨桶相加）。
+
+    汇总 SQL 已按 ``GROUP BY UNIT`` 返回多行（每行一个单位）⇒ 这里只做
+    「行 → 桶」的整形，**不做任何跨行加总**。
+    """
+    return [
+        {
+            "unit": colValue(row, "UNIT"),
+            "openLines": int(colValue(row, "OPEN_LINES") or 0),
+            "openQty": colValue(row, "OPEN_QTY"),
+            "overdueLines": int(colValue(row, "OVERDUE_LINES") or 0),
+            "missingDateLines": int(colValue(row, "MISSING_DATE_LINES") or 0),
+            "missingDateQty": colValue(row, "MISSING_DATE_QTY"),
+            "excludedRows": int(colValue(row, "EXCLUDED_ROWS") or 0),
+        }
+        for row in rows
+    ]
+
+
+def _positiveQty(value: Any) -> bool:
+    """数量是否为正（兼容 Decimal / float / None / 字符串）。"""
+    if value is None:
+        return False
+    try:
+        return float(value) > 0
+    except (TypeError, ValueError):
+        return False
+
+
+def _qtyByUnit(buckets: list[dict[str, Any]], key: str) -> tuple[Any, bool]:
+    """某个数量字段的合计（**不跨单位求和**）。
+
+    返回 ``(值, 是否多单位)``：
+    - 恰有一个单位贡献该数量 ⇒ 该单位的值（可汇总）；
+    - 多个单位贡献 ⇒ ``None``（**不给跨单位合计**）；
+    - 没有单位贡献 ⇒ ``0``。
+    """
+    contributing = [bucket for bucket in buckets if _positiveQty(bucket.get(key))]
+    if len(contributing) == 1:
+        return contributing[0].get(key), False
+    if not contributing:
+        return 0, False
+    return None, True
+
+
+def _summaryByUnit(buckets: list[dict[str, Any]]) -> dict[str, Any]:
+    """按单位桶 → 汇总（**有多个单位贡献数量时不给合计数量**）。
+
+    口径（``UNIT_GROUPING``）：
+    - 行数 / 逾期行数 / 无日期行数 / 脏数据行数是**计数**，与单位无关 ⇒ 直接合计；
+    - 欠交**数量**与无日期**数量**只有单位一致时才可给总量：恰有一个单位贡献
+      ⇒ 给该单位的值；多个单位贡献 ⇒ ``None``（**不跨单位求和**）。
+    """
+    openQty, openMixed = _qtyByUnit(buckets, "openQty")
+    missingQty, missingMixed = _qtyByUnit(buckets, "missingDateQty")
+    contributingUnits = {
+        bucket["unit"] for bucket in buckets if _positiveQty(bucket.get("openQty"))
+    }
+    if len(buckets) == 1:
+        unit = buckets[0]["unit"]
+    elif len(contributingUnits) == 1:
+        unit = next(iter(contributingUnits))
+    else:
+        unit = None
+    return {
+        "openLines": sum(int(bucket["openLines"]) for bucket in buckets),
+        "openQty": openQty,
+        "overdueLines": sum(int(bucket["overdueLines"]) for bucket in buckets),
+        "missingDateLines": sum(int(bucket["missingDateLines"]) for bucket in buckets),
+        "missingDateQty": missingQty,
+        "excludedRows": sum(int(bucket["excludedRows"]) for bucket in buckets),
+        "unit": unit,
+        "mixedUnits": bool(openMixed or missingMixed),
+        "byUnit": buckets,
+    }
+
+
 async def _assemblePendingData(
     session: AsyncSession,
     summaryRows: list[dict[str, Any]],
@@ -528,8 +606,12 @@ async def _assemblePendingData(
     lineRows: list[dict[str, Any]],
     missingDateRows: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """SQL 行 → 工具结果（MDM 补名称；返回新结构，不改入参）。"""
-    summaryRow = summaryRows[0] if summaryRows else {}
+    """SQL 行 → 工具结果（MDM 补名称；返回新结构，不改入参）。
+
+    **单位口径**：汇总行按单位分桶（见 `_summaryByUnit`）；供应商分组按
+    （供应商 × 单位）分行 ⇒ 任何一处都不做跨单位加总。
+    """
+    buckets = _unitBuckets(summaryRows)
     anomalyRows = list(missingDateRows or [])
     supplierNames, materialNames = await _loadNamesForRows(
         session, [*supplierRows, *lineRows, *anomalyRows]
@@ -547,18 +629,12 @@ async def _assemblePendingData(
         for row in anomalyRows
     ]
     return {
-        "summary": {
-            "openLines": int(colValue(summaryRow, "OPEN_LINES") or 0),
-            "openQty": colValue(summaryRow, "OPEN_QTY"),
-            "overdueLines": int(colValue(summaryRow, "OVERDUE_LINES") or 0),
-            "missingDateLines": int(colValue(summaryRow, "MISSING_DATE_LINES") or 0),
-            "missingDateQty": colValue(summaryRow, "MISSING_DATE_QTY"),
-            "excludedRows": int(colValue(summaryRow, "EXCLUDED_ROWS") or 0),
-        },
+        "summary": _summaryByUnit(buckets),
         "bySupplier": [
             {
                 "supplierCode": colValue(row, "SUPPLIER_CODE"),
                 "supplierName": colValue(row, "SUPPLIER_NAME"),
+                "unit": colValue(row, "UNIT"),
                 "openLines": int(colValue(row, "OPEN_LINES") or 0),
                 "openQty": colValue(row, "OPEN_QTY"),
                 "overdueLines": int(colValue(row, "OVERDUE_LINES") or 0),
@@ -707,9 +783,30 @@ def _buildPendingToolResult(
                 f"来源：采购订单与到货记录，统计窗口近 {monthsBack} 个月。"
             ),
         )
-    topSuppliers = "、".join(
-        f"{item['supplierCode']}({item['openQty']})" for item in bySupplier[:3]
-    )
+    mixedUnits = bool(summary.get("mixedUnits"))
+    unitLabel = summary.get("unit")
+    if mixedUnits:
+        # 多个单位各自贡献数量 ⇒ **不给跨单位合计总量**（口径：无物理含义）。
+        units = "、".join(
+            str(bucket.get("unit") or "未定义单位")
+            for bucket in summary.get("byUnit", [])
+            if _positiveQty(bucket.get("openQty"))
+        )
+        qtyText = f"欠交量按单位分别汇报（{units}），不提供跨单位合计总量"
+    else:
+        qtyText = f"总量 {summary['openQty']}"
+        if unitLabel:
+            qtyText = f"{qtyText} {unitLabel}"
+    supplierItems = bySupplier[:3]
+    if mixedUnits:
+        topSuppliers = "、".join(
+            f"{item['supplierCode']}({item['openQty']} {item.get('unit') or '未定义单位'})"
+            for item in supplierItems
+        )
+    else:
+        topSuppliers = "、".join(
+            f"{item['supplierCode']}({item['openQty']})" for item in supplierItems
+        )
     excludedNote = (
         f"；另有 {summary['excludedRows']} 行源侧数量异常已剔除"
         if summary["excludedRows"]
@@ -728,7 +825,7 @@ def _buildPendingToolResult(
             "missingDateRows": anomalyRows,
         },
         answer=(
-            f"近 {monthsBack} 个月欠交 {openLines} 行、总量 {summary['openQty']}；"
+            f"近 {monthsBack} 个月欠交 {openLines} 行、{qtyText}；"
             f"其中逾期 {summary['overdueLines']} 行{missingDateNote}{excludedNote}。"
             f"欠交 TOP 供应商：{topSuppliers}。"
             f"来源：采购订单与到货记录，统计窗口近 {monthsBack} 个月。"

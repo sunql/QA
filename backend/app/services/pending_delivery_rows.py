@@ -29,7 +29,10 @@ def withNames(
 
 
 def camelPendingRow(row: dict[str, Any]) -> dict[str, Any]:
-    """欠交明细行 → camelCase（工具 / 明细页共用同一形状）。"""
+    """欠交明细行 → camelCase（工具 / 明细页共用同一形状）。
+
+    **带单位**（``UNIT_GROUPING``）：数量必须能被读成「多少件 / 多少吨」。
+    """
     expected = colValue(row, "EXPECTED_DATE")
     return {
         "poNo": colValue(row, "PO_NO"),
@@ -39,6 +42,7 @@ def camelPendingRow(row: dict[str, Any]) -> dict[str, Any]:
         "materialDesc": colValue(row, "MATERIAL_DESC"),
         "supplierCode": colValue(row, "SUPPLIER_CODE"),
         "supplierName": colValue(row, "SUPPLIER_NAME"),
+        "unit": colValue(row, "UNIT"),
         "orderedQty": colValue(row, "ORDERED_QTY"),
         "receivedQty": colValue(row, "RECEIVED_QTY"),
         "openQty": colValue(row, "OPEN_QTY"),

@@ -14,6 +14,8 @@
 
 from __future__ import annotations
 
+from pydantic import Field
+
 from app.domain.controlled_query_schemas import (
     ControlledFilterRead,
     ControlledGrainRead,
@@ -54,8 +56,27 @@ EVIDENCE_NO_VERSION = "no_version"
 EVIDENCE_UNKNOWN_VERSION = "unknown_version"
 
 
+class InstanceUnitBucket(CamelModel):
+    """按计量单位的汇总桶（``UNIT_GROUPING``：不同单位不直接加总 ⇒ 分桶汇报）。"""
+
+    unit: str | None = None
+    open_lines: int = 0
+    open_qty: float | None = None
+    overdue_lines: int = 0
+    overdue_qty: float | None = None
+    normal_open_lines: int = 0
+    normal_open_qty: float | None = None
+    missing_date_lines: int = 0
+    excluded_rows: int = 0
+
+
 class InstanceSummary(CamelModel):
-    """受控实例 / 指标汇总（分普通未交与逾期；异常行单列计数）。"""
+    """受控实例 / 指标汇总（分普通未交与逾期；异常行单列计数）。
+
+    **单位口径**：``unit`` 是本次唯一贡献数量的单位；``mixed_units=true`` 表示
+    多个单位各自有量 ⇒ **不给跨单位合计数量**（``open_qty`` 等为 ``null``），
+    分单位明细见 ``by_unit``。
+    """
 
     open_lines: int = 0
     open_qty: float | None = None
@@ -65,6 +86,9 @@ class InstanceSummary(CamelModel):
     overdue_qty: float | None = None
     missing_date_lines: int = 0
     excluded_rows: int = 0
+    unit: str | None = None
+    mixed_units: bool = False
+    by_unit: list[InstanceUnitBucket] = Field(default_factory=list)
 
 
 class InstanceRow(CamelModel):
@@ -78,6 +102,8 @@ class InstanceRow(CamelModel):
     material_desc: str | None = None
     supplier_code: str | None = None
     supplier_name: str | None = None
+    # 计量单位（``UNIT_GROUPING``：数量必须能被读成「多少件 / 多少吨」）。
+    unit: str | None = None
     ordered_qty: float | None = None
     received_qty: float | None = None
     open_qty: float | None = None

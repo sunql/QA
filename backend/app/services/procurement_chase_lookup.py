@@ -10,6 +10,12 @@ adapter）—— 绝不在催货链路里造第二条 SQL 路径（两路口径�
 - 不带月份窗口（催的是「历史欠交」，窗口会漏掉逾期很久的行）；
 - 带身份对 IN 过滤（最多 200 对，SQL 字面量经 `_sqlLiteral` 转义）。
 其余列口径（OPEN_QTY 派生、脏数据剔除、MDM 补名）**逐字一致**。
+
+⚠️ **单位维度**（V1.4 缺口修复线 2 · `UNIT_GROUPING`）：待到货明细现在带单位
+（`UNIT` 列 + 汇总按单位分组），而本回查面**暂不带**单位 ⇒ 本面与
+`buildPendingDeliveryLinesSql` 的差异**不止 WHERE**。原因：催货面**未登记**
+单位缺口（登记为观察项，见 `Harness/changes/2026-12-20-v14-gapfix2/`），
+本包**不扩张**到未登记缺口（且该面是对外动作，落库口径变更需业务裁决）。
 """
 
 from __future__ import annotations

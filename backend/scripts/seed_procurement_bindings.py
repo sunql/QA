@@ -66,6 +66,7 @@ from app.services.procurement_query_utils import (
     ORG_PROPERTY_CANDIDATES,
     STATUS_PROPERTY_CANDIDATES,
 )
+from app.services.procurement_unit_capability import UNIT_PROPERTY_CANDIDATES
 
 
 class FacilityBindingSpec(TypedDict):
@@ -175,6 +176,17 @@ REQUIRED_CAPABILITY_GROUPS_BY_CLASS: dict[str, tuple[tuple[str, ...], ...]] = {
     ),
     "DWD_GOODS_RECEIPT_DTL": (ORG_PROPERTY_CANDIDATES,),
 }
+
+#: **必须有单位属性**的类（数量口径类；其余类不涉及数量加总）。
+#:
+#: 订单行类是唯一直接持有数量的类 ⇒ 它判不出逐行单位时，采购只读工具无法
+#: 保证「不同单位不直接加总」。收货行类的单位是**可选**（有则按单位分组连接，
+#: 无则按标准单位计），基地字典更与数量无关 ⇒ 不在这张表里。
+#:
+#: ⚠️ 与上面的**口径能力组**是**两件事**：能力组管「组织 / 状态 / 来源」
+#: （C03/C04 修复线 1 的口径），这里管「单位」（缺口修复线 2 的口径）⇒
+#: 两边各自 fail-fast，缺失时**各自**报自己的原因码。
+UNIT_REQUIRED_CLASSES: tuple[str, ...] = ("DWD_PURCHASE_ORDER_DTL",)
 
 
 async def _findClassRow(
@@ -500,6 +512,53 @@ async def _assertRequiredPropertiesBound(
             )
 
 
+async def _assertUnitPropertyBound(
+    session: AsyncSession,
+    classId: int,
+    class_name: str,
+) -> None:
+    """校验订单行类**绑定了单位属性**（``UNIT_GROUPING`` 缺口修复）。
+
+    为什么必须 fail-fast：「不同单位不直接加总」是采购域硬口径 ⇒ 绑定判不出
+    逐行单位时，采购只读工具会 fail-closed（422 ``BINDING_MISSING_UNIT``）。
+    若种子在缺单位属性时仍然「成功」，运维会得到「补录成功但工具一调就 422」
+    的假象（与本文件既有的必需属性闸门同一类问题）。
+
+    触发路径：本体侧没有单位属性，或该属性 ``source_column`` 为空（无法绑定）。
+    """
+    if class_name not in UNIT_REQUIRED_CLASSES:
+        return
+    bound = set(
+        (
+            await session.execute(
+                select(OntologyProperty.property_name)
+                .join(
+                    ProcurementPropertyBinding,
+                    ProcurementPropertyBinding.property_id == OntologyProperty.id,
+                )
+                .join(
+                    ProcurementSourceBinding,
+                    ProcurementSourceBinding.id
+                    == ProcurementPropertyBinding.source_binding_id,
+                )
+                .where(
+                    ProcurementSourceBinding.class_id == classId,
+                    ProcurementSourceBinding.valid_to.is_(None),
+                    ProcurementPropertyBinding.valid_to.is_(None),
+                    ProcurementPropertyBinding.is_candidate.is_(False),
+                    OntologyProperty.property_name.in_(UNIT_PROPERTY_CANDIDATES),
+                )
+            )
+        ).scalars()
+    )
+    if not bound:
+        raise RuntimeError(
+            f"{class_name}: 未绑定单位属性（候选属性名 {list(UNIT_PROPERTY_CANDIDATES)}）。"
+            "不同单位不直接加总 ⇒ 采购只读工具会 fail-closed（BINDING_MISSING_UNIT）。"
+            "请先在本体补一个单位属性并填好 source_column，再重跑本脚本。"
+        )
+
+
 async def _seedOneSpec(
     session: AsyncSession,
     service: ProcurementBindingService,
@@ -529,6 +588,9 @@ async def _seedOneSpec(
         await _assertRequiredPropertiesBound(
             session, classRow.id, str(spec["className"]), spec
         )
+        await _assertUnitPropertyBound(
+            session, classRow.id, str(spec["className"])
+        )
         return 0
     source = existing or await _createSourceBinding(session, service, classRow, spec)
     await _ensurePropertyBindings(session, service, source.id, classRow.id, spec)
@@ -537,6 +599,7 @@ async def _seedOneSpec(
     await _assertRequiredPropertiesBound(
         session, classRow.id, str(spec["className"]), spec
     )
+    await _assertUnitPropertyBound(session, classRow.id, str(spec["className"]))
     return 0 if existing is not None else 1
 
 

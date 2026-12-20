@@ -21,6 +21,7 @@ import {
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import type { Dayjs } from "dayjs";
+import { useSearchParams } from "react-router-dom";
 import { ReloadOutlined, SearchOutlined } from "@ant-design/icons";
 import { useTranslation } from "../i18n";
 import { useTablePagination } from "../utils/useTablePagination";
@@ -61,7 +62,14 @@ export default function ProcurementPendingDeliveryPage() {
 
   const [monthsBack, setMonthsBack] = useState(12);
   const [dateRange, setDateRange] = useState<[Dayjs, Dayjs] | null>(null);
-  const [supplierKeys, setSupplierKeys] = useState<string[]>([]);
+  // ONT-04 T03：工作台实例行跳转可带 `?supplierKeys=...` ⇒ 进入即按该供应商过滤。
+  const [searchParams] = useSearchParams();
+  const [supplierKeys, setSupplierKeys] = useState<string[]>(() =>
+    (searchParams.get("supplierKeys") ?? "")
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean),
+  );
   const [materialKeys, setMaterialKeys] = useState<string[]>([]);
   const [siteKeys, setSiteKeys] = useState<string[]>([]);
   const [minOverdueDays, setMinOverdueDays] = useState(0);

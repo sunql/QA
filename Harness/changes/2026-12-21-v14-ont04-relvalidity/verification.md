@@ -28,6 +28,13 @@ RuntimeError: Alembic 迁移链存在多 head 或无 head（heads=['0223', '0225
 ⇒ **复跑条件**：**#272 先合入 main** ⇒ 本分支 rebase ⇒ 再跑全套（届时
 `alembic heads` = **`0225 (head)`** 单 head）。
 
+⚠️ **对本地测试的连带影响（必须知道）**：`_pg_support._ensureSchema()` 在每个
+pytest 进程首次用库时都会跑 `alembic upgrade head` ⇒ 在 #272 合入前，
+**本分支上任何依赖真实 PG 的套件都会在 schema 准备阶段直接失败**
+（不是用例红，是 fixture 报错）⇒ **本分支在 #272 合入前无法本地跑 DB 套件**。
+⇒ 本包的 DB 套件结论因此取自**「#272 迁移 + #272 ORM 在场」的模拟合并态**
+（§2.3 / §3）；纯逻辑单测（`test_v14_ont04_relation_validity.py`）不受影响。
+
 ### 2.2 静态校验（**不依赖 alembic 链完整性** ⇒ 本分支可自证）
 
 | 检查项 | 结果 |

@@ -61,6 +61,12 @@ __all__ = [
     "LOCATOR_KIND_PDF",
     "LOCATOR_KIND_TEXT",
     "SOURCE_TYPE_DOCUMENT",
+    "TARGET_REASON_NO_ASSET",
+    "TARGET_REASON_NO_VERSION_DIMENSION",
+    "TARGET_REASON_NOT_DOCUMENT_EVIDENCE",
+    "TARGET_REASON_ORIGINAL_POINTER_MISSING",
+    "TARGET_REASON_RESOLVED",
+    "TARGET_REASON_VERSION_ROW_MISSING",
     "DocumentEvidenceTarget",
     "buildDocumentEvidenceEnvelope",
     "buildGraphicLocator",
@@ -86,6 +92,19 @@ LOCATOR_KIND_EXCEL = "excel"
 LOCATOR_KIND_EXCEL_IMAGE = "excelImage"
 LOCATOR_KIND_IMAGE = "image"
 LOCATOR_KIND_TEXT = "text"
+
+#: 回查目标的**原因码**（V1.4 A03.04）——「不可定位」要说得清是哪一种不可定位。
+TARGET_REASON_RESOLVED = "RESOLVED"
+#: 该证据没有版本维度（v1 检索态）⇒ **不得以当前版本顶替**。
+TARGET_REASON_NO_VERSION_DIMENSION = "NO_VERSION_DIMENSION"
+#: 不是文档型证据（SQL / 指标证据没有原件）。
+TARGET_REASON_NOT_DOCUMENT_EVIDENCE = "NOT_DOCUMENT_EVIDENCE"
+#: 证据未绑定资产。
+TARGET_REASON_NO_ASSET = "NO_ASSET"
+#: **缺依赖**：版本行已清理 / 不属于该文档。
+TARGET_REASON_VERSION_ROW_MISSING = "VERSION_ROW_MISSING"
+#: 版本行在，但原件指针缺失或不可解析。
+TARGET_REASON_ORIGINAL_POINTER_MISSING = "ORIGINAL_POINTER_MISSING"
 
 _MAX_POINTER_LENGTH = 512
 _MAX_SEGMENT_LENGTH = 128
@@ -233,7 +252,7 @@ async def resolveLocatorForBlocks(
 def buildDocumentEvidenceEnvelope(
     *,
     assetId: str,
-    versionId: int,
+    versionId: int | None,
     segmentId: str | None = None,
     originalPointer: str | None = None,
     locator: dict[str, Any] | None = None,
@@ -246,6 +265,10 @@ def buildDocumentEvidenceEnvelope(
 
     四个必答项各占一个字段：**资产 / 版本 / 片段 / 原件指针**；定位符另置
     ``locator``（PDF 页框与坐标系 / Excel 页签、单元格、图片哈希、锚点）。
+
+    ⚠️ ``versionId`` 允许为 ``None`` = **版本未知**（v1 检索态没有版本维度）。
+    此时信封里显式写 ``{"versionId": None}`` —— **不省略、不回落当前版本**
+    （省略会让消费侧误以为「没有版本信息」而不是「版本未知」）。
     """
     envelope: dict[str, Any] = {
         "contract": EVIDENCE_ENVELOPE_CONTRACT,
@@ -336,7 +359,7 @@ async def persistDocumentEvidence(
     session: AsyncSession,
     *,
     assetId: str,
-    versionId: int,
+    versionId: int | None,
     segmentId: str | None = None,
     originalPointer: str | None = None,
     locator: dict[str, Any] | None = None,

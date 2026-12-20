@@ -352,11 +352,14 @@ async def test_history_keeps_citation_without_version_dimension(
 async def test_export_path_does_not_replace_old_citation_with_latest(
     dbSession: AsyncSession,
 ) -> None:
-    """导出路径：**不带**任何引用 ⇒ 不存在「用最新版顶替旧引用」。
+    """导出路径：引用**带原版本**，**不**被换成最新版。
 
-    ⚠️ 现状事实：导出 payload 的 ``ChatExportTurn`` **没有 citations 字段**
-    ⇒ 引用在导出里被整体丢弃（**覆盖缺口**，非「顶替」）。此用例把该事实
-    钉住，防止将来有人「顺手补上最新版本引用」而造成静默顶替。
+    ⚠️ **V1.4 A03.03 变更**（V1.3 缺口 G1 已修）：导出 payload 的
+    ``ChatExportTurn`` **现在带 citations**（V1.3 时是整体丢弃）。此用例
+    的判据从「不带引用」改为「**带原引用且不顶替**」——防止将来有人「顺手
+    补上最新版本引用」而造成静默顶替。
+
+    ⇒ 断言：引用里仍是 ``v1`` 的版本号，且**不含** v2 的任何痕迹。
     """
     from app.domain.models import SessionMessage
     from app.services.session_history_service import SessionHistoryService
@@ -398,8 +401,16 @@ async def test_export_path_does_not_replace_old_citation_with_latest(
 
     assert payload is not None
     for turn in payload.turns:
-        assert not hasattr(turn, "citations")
+        citations = getattr(turn, "citations", None)
+        assert citations is not None
+        # 引用仍是**当时那一版**
+        assert citations[0]["versionId"] == seeded.v1Id
         assert seeded.v2Pointer not in repr(turn)
+        # 导出件里的回查入口钉住 v1（不是最新版 v2）
+        from app.services.export_citation_lines import buildCitationLines
+
+        lines = buildCitationLines(citations)
+        assert lines and f"versionId={seeded.v1Id}" in lines[0]
 
 
 async def test_follow_up_history_does_not_carry_citations(

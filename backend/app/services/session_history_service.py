@@ -696,7 +696,31 @@ class SessionHistoryService:
             step_charts=self._stepChartsFor(asst.steps_snapshot) if reportSections else (),
             # 顶层「数据表」（单步消息 UI 折叠面板同源）：取 1 元素快照的 tableOption
             table_option=self._topTableOption(asst.steps_snapshot),
+            # V1.4 A03.03：该轮的文档引用（V1.3 缺口 G1：导出件整体丢弃引用）。
+            # ⚠️ **被撤权隔离的轮次走 hidden 分支**（上面已 return）⇒ 这里只会
+            # 拿到「当前可见」的引用，不会把失权引用印进 PDF。
+            citations=self._exportableCitations(asst),
         )
+
+    @staticmethod
+    def _exportableCitations(asst: Any) -> list[dict] | None:
+        """该轮的引用（可导出的那一部分）。
+
+        ⚠️ 只保留**有资产键**的引用（没有 ``document_id`` 的引用无法回查原件
+        ⇒ 印进 PDF 只会给出打不开的号）⇒ 形状与 ``export_citation_lines``
+        的口径一致。
+        """
+        raw = getattr(asst, "citations", None)
+        if not isinstance(raw, list):
+            return None
+        kept = [
+            item
+            for item in raw
+            if isinstance(item, dict)
+            and isinstance(item.get("document_id"), str)
+            and item.get("document_id", "").strip()
+        ]
+        return kept or None
 
     async def _hiddenAssistantIds(
         self,

@@ -53,7 +53,9 @@ from reportlab.platypus import (
 from reportlab.platypus.flowables import HRFlowable
 
 from app.domain.enums import ChartType
+from app.services.binding_modes import exportCitationsEnabled
 from app.services.chat_chart_persist import _PERSIST_MAX_TABLE_ROWS
+from app.services.export_citation_lines import buildCitationLines
 from app.services.pdf_fonts import ensureCjkFont
 from app.services.pdf_markdown_html import htmlToBlocks
 
@@ -119,6 +121,11 @@ class ChatExportTurn:
     #: ``attachChartImages`` 必须跳过这类轮次 —— 否则前端回传的旧图会把已撤权
     #: 的图表重新画回 PDF 里（安全审查 LOW-1）。
     hidden: bool = False
+    #: V1.4 A03.03：该轮的**文档引用**（``session_message.citations`` 原样）。
+    #: V1.3 登记的缺口 G1「导出 PDF 整体丢弃引用」⇒ 导出件里没有可点的原文
+    #: 引用、也没有版本、也没有授权回查入口。
+    #: None = 该轮无引用（**不是**「引用被丢弃」——被撤权隔离的轮次走 hidden）。
+    citations: list[dict] | None = None
 
 
 @dataclass(frozen=True)
@@ -285,6 +292,9 @@ class ChatExportPdfBuilder:
             if dataTableFlowables:
                 flowables.append(Paragraph("<b>数据表</b>", self._styles["chart_caption"]))
                 flowables.extend(dataTableFlowables)
+        # V1.4 A03.03：引用块（序号 + 版本 + 授权回查入口）；默认关（见
+        # export_citation_lines.exportCitationsEnabled）。
+        flowables.extend(self._citation_flowables(turn))
         flowables.extend(self._turnFooter_flowables(turn))
         return [KeepTogether(flowables)]
 
@@ -316,6 +326,8 @@ class ChatExportPdfBuilder:
             flowables.append(Spacer(1, 4))
             flowables.append(Paragraph("<b>SQL：</b>", self._styles["body"]))
             flowables.append(self._sql_flowable(turn.sql))
+        # V1.4 A03.03：引用块（序号 + 版本 + 授权回查入口）。
+        flowables.extend(self._citation_flowables(turn))
         flowables.extend(self._turnFooter_flowables(turn))
         return flowables
 
@@ -370,6 +382,25 @@ class ChatExportPdfBuilder:
             Paragraph(f"#{idx} · 助手", self._styles["role_assistant"]),
             Paragraph(f"<font color='#666666'>{asst_time}</font>", self._styles["meta"]),
         ]
+
+    def _citation_flowables(self, turn: ChatExportTurn) -> list[Any]:
+        """该轮的**引用**块（V1.4 A03.03）：序号 + 版本 + 授权回查入口。
+
+        ⚠️ 默认**不输出**（``V14_A03_BINDING_MODE`` 非 ``candidate``）⇒ 导出
+        PDF 与 V1.3 **逐字节一致**；开启后才多出这块。
+        """
+        if not exportCitationsEnabled():
+            return []
+        lines = buildCitationLines(turn.citations)
+        if not lines:
+            return []
+        flowables: list[Any] = [
+            Spacer(1, 4),
+            Paragraph("<b>引用</b>", self._styles["body"]),
+        ]
+        for line in lines:
+            flowables.append(Paragraph(html.escape(line), self._styles["meta"]))
+        return flowables
 
     def _turnFooter_flowables(self, turn: ChatExportTurn) -> list[Any]:
         """元信息（模型/Tokens/成本）+ 轮次分隔线。"""

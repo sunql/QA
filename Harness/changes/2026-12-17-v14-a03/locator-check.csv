@@ -1,0 +1,3 @@
+evidenceId,sourceType,kind,page,bbox,coordSystem,sheet,cellRange,mediaSha256,anchorObjectId,versionId,originalPointer,contentHash
+1,DOCUMENT,pdf,3,"[0.1, 0.2, 0.5, 0.4]",normalized-0-1-top-left,,,,,1,s3://qa-knowledge-sources/sources/bff72ea24d7b0e071ca44327d6fbac42eb6ec2e6621e5674acb2fc1cb5073922/contract-v1.pdf,pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp
+2,DOCUMENT,excel,,null,,送货表,A1:D3,cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc,7,2,s3://qa-knowledge-sources/sources/7ceb9f7495d5d77bd36b51142a6d0e3628e0a032e36ed4052cf82b3d062e2819/delivery-v2.xlsx,eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee

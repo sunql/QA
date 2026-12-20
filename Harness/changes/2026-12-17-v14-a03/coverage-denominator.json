@@ -1,0 +1,10 @@
+{
+  "contract": "v14-a03-coverage-denominator-v1",
+  "executionId": "82edd2db-b912-49b3-b747-f8ccceced138",
+  "locatedGroups": 4,
+  "unlocatedGroups": 0,
+  "caveats": [
+    "口径 = **结构性**（绑定行 / 证据行数），非业务准确率；真实业务文档上的定位符覆盖率需授权脱敏语料（C01 / A01 提供）",
+    "v1 检索态（当前默认）引用**无版本维度** ⇒ 版本维的「不跳最新」只在 v2 检索态成立（切 v2 属 B01/B03 域）"
+  ]
+}

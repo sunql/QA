@@ -104,7 +104,9 @@ describe("DocumentQaCitationList（引用卡片：位置 + 点回当时版本）
     await waitFor(() => {
       expect(docApi.fetchDocumentSource).toHaveBeenCalledTimes(1);
     });
-    // ⚠️ Task 2 硬验收：必须直调 /source（不能给 /preview 加 versionId —— 302 丢参静默返回当前版）
+    // ⚠️ Task 2 硬验收：必须直调 /source（不能改走 /preview —— PDF/图片经
+    // /preview 会 302 到 /source，后端**已保留 versionId**；真正丢版本的是
+    // 「blob URL 的 query 被浏览器丢弃」⇒ 直调 /source 才带得住版本）
     expect(docApi.fetchDocumentSource).toHaveBeenCalledWith("DOC-A", "inline", 7);
     expect(window.open).toHaveBeenCalledWith("blob:mock-source", "_blank");
 

@@ -377,14 +377,33 @@ class ClaimEvidence(Base):
             "execution_id",
             postgresql_where=text("execution_id IS NOT NULL"),
         ),
+        # V1.4 A03（0220）：按会话取「这次问答的逐结论证据映射」。
+        Index(
+            "ix_claim_evidence_session_id",
+            "session_id",
+            postgresql_where=text("session_id IS NOT NULL"),
+        ),
     )
 
     id: Mapped[int] = mapped_column(BigIntPk, primary_key=True, autoincrement=True)
-    claim_id: Mapped[int] = mapped_column(
+    # V1.4 A03（0220）：**可空** —— 结论不一定来自 wiki 页。
+    #
+    # 存量语义（0211/0218）：绑定行 = 「wiki 结论 × 证据」，``claim_id`` 指向
+    # ``knowledge_claim.id``。V1.4 把「结论」扩到**问答结论**（一次执行/一步
+    # 产出的回答）—— 那种结论没有 wiki 页行可指 ⇒ ``claim_id`` 留 NULL，
+    # 由 ``session_id`` + ``execution_id`` + ``step_id`` 定位。
+    #
+    # ⚠️ 读侧必须区分两种行：
+    # - ``claim_id IS NOT NULL`` ⇒ wiki 结论（结论正文在 ``knowledge_claim``）；
+    # - ``claim_id IS NULL`` ⇒ 问答结论（结论正文在 ``session_message``）。
+    # **NULL 不是「没有结论」**，也不得被当成「结论缺失」而丢行。
+    claim_id: Mapped[int | None] = mapped_column(
         BigIntFk,
         ForeignKey("knowledge_claim.id", ondelete="CASCADE"),
-        nullable=False,
+        nullable=True,
     )
+    #: V1.4 A03（0220）：问答会话 id（``claim_id IS NULL`` 时定位结论用）。
+    session_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     evidence_id: Mapped[int] = mapped_column(
         BigIntFk,
         ForeignKey("evidence.id", ondelete="CASCADE"),

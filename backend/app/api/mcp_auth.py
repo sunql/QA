@@ -43,11 +43,59 @@ _ASGISend = Callable[[dict[str, Any]], Awaitable[None]]
 
 _BEARER_PREFIX = "bearer "
 _FORBIDDEN_STATUS = 403
+MCP_USER_SCOPE_KEY = "qaSystemMcpAuthenticatedUser"
+"""ASGI ``scope`` 键：保存**本次 HTTP 请求**的已认证用户。
+
+⚠️ 为什么不能只靠 ``mcpCurrentUser`` ContextVar：fastmcp 的 streamable-http
+有状态会话把 ``serve_loop`` 跑在 initialize 请求创建的后台 task 里，该 task
+的 ContextVar 是 initialize 那一刻的快照。后续 ``tools/call`` / ``tools/list``
+在**同一个后台 task** 里执行 ⇒ ContextVar 会一直是会话创建者（改 token 不生效 /
+撤权后新请求虽被中间件拦下，但同会话换用户会拿到旧身份）。SDK 把**每次** HTTP
+请求的 Starlette ``Request`` 通过 ``ServerMessageMetadata.request_context`` 附到
+每条消息上（``get_http_request()`` 可取）⇒ 从 ``request.scope`` 读本次请求的
+已认证用户才是逐请求正确身份。
+"""
 
 mcpCurrentUser: ContextVar[CurrentUser | None] = ContextVar(
     "mcpCurrentUser", default=None
 )
 """当前 MCP 请求的用户身份；仅由 :class:`McpAuthMiddleware` 写入。"""
+
+
+def _currentHttpRequestScope() -> MutableMapping[str, Any] | None:
+    """当前 MCP 消息对应的 HTTP 请求 scope；stdio/进程内调用返回 None。"""
+    try:
+        from fastmcp.server.dependencies import get_http_request
+
+        request = get_http_request()
+    except Exception:  # noqa: BLE001 —— 无 HTTP 请求 = stdio/进程内
+        return None
+    return getattr(request, "scope", None)
+
+
+def isExternalMcpRequest() -> bool:
+    """当前工具调用/列表是否来自外部 HTTP/SSE 面（``/mcp/`` 或 HTTP CLI）。"""
+    return _currentHttpRequestScope() is not None
+
+
+def resolveCurrentMcpUser() -> CurrentUser | None:
+    """当前 MCP 调用身份（逐请求优先）。
+
+    - HTTP 外部面：只认本次请求 ``scope`` 里由 ``McpAuthMiddleware`` 写入的用户；
+      缺失 ⇒ fail-closed 抛错（**绝不**回退 stdio 环境身份 / anonymous）；
+    - stdio / 进程内：无 HTTP 请求，读 ``mcpCurrentUser`` ContextVar（可能为
+      None ⇒ 调用方回退 ``MCP_USER_ID``，见 ``_resolveCurrentUserId``）。
+    """
+    scope = _currentHttpRequestScope()
+    if scope is not None:
+        user = scope.get(MCP_USER_SCOPE_KEY)
+        if isinstance(user, CurrentUser):
+            return user
+        raise RuntimeError(
+            "外部 MCP 请求缺少已认证身份：HTTP 请求必须经 McpAuthMiddleware 鉴权"
+            "并写入本次请求 scope 后才能进入工具/列表；禁止回退 stdio 环境身份。"
+        )
+    return mcpCurrentUser.get()
 
 
 def getMcpCurrentUser() -> CurrentUser:
@@ -56,7 +104,7 @@ def getMcpCurrentUser() -> CurrentUser:
     **fail-closed**：未设置时抛 ``RuntimeError``，绝不回退到 stub / anonymous
     身份 —— 静默降级会把写工具以匿名 admin 暴露出去，正是本模块要消灭的洞。
     """
-    current = mcpCurrentUser.get()
+    current = resolveCurrentMcpUser()
     if current is None:
         raise RuntimeError(
             "MCP 当前用户未设置：HTTP 请求必须经 McpAuthMiddleware 鉴权后才会"
@@ -121,9 +169,14 @@ class McpAuthMiddleware:
             return
 
         token: Token[CurrentUser | None] = mcpCurrentUser.set(user)
+        # 本次请求的 scope 携带已认证用户：fastmcp 把该 HTTP Request 附到每条
+        # JSON-RPC 消息上（ServerMessageMetadata.request_context），工具/列表
+        # 据此逐请求解析身份，不受有状态会话后台 task 的 ContextVar 快照影响。
+        scope[MCP_USER_SCOPE_KEY] = user
         try:
             await self.app(scope, receive, send)
         finally:
+            scope.pop(MCP_USER_SCOPE_KEY, None)
             mcpCurrentUser.reset(token)
 
     @staticmethod

@@ -275,8 +275,20 @@ async def searchProcurementDocuments(
             ).items()
         }
         accessScope = await _resolveAccessScope(session, user, visibleEntityTypes)
-        if accessScope is not None:
-            relationsByDoc = _narrowByEntityType(relationsByDoc, accessScope)
+        # ⚠️ 收窄**只用于「关联摘要」的展示**（`related_entities`）——不用于
+        # `filterDocumentHits` 的 `entityKeys` 过滤：
+        # A01 的 HIGH-2 设计是「**域闸只作用于本体路**，文档路按既有文档级
+        # 密级闸放行」（见 test_v13_a01_entry_cases.test_domainWithoutPrimaryOrgDoesNotReturnEmpty
+        # 与 test_v14_a01_role_boundary.test_noneProfileSubjectStillSeesDocumentsInDocumentLayer）
+        # ⇒ 若把收窄后的关系也交给过滤，知识域为空（域无主组织 / 零授权）时
+        # `entityKeys` 命中会被整体返空 —— 与上述设计相悖（2026-12-20 CI 实测 2 红）。
+        # P1-05 T07 的诉求是「关联摘要没有旁路」（此前 related_entities 会把该文档
+        # 的全部关联对象回填进证据，含调用方无权看的业务对象码）⇒ 展示侧收窄即可。
+        displayRelationsByDoc = (
+            _narrowByEntityType(relationsByDoc, accessScope)
+            if accessScope is not None
+            else relationsByDoc
+        )
 
     # AI 上下文开关（0165，**人工**）：运营关掉的文档不参与检索。
     # 为什么是人工：自动判乱码实测反复误判（中文文档里的编码会让"大写词比例"
@@ -300,7 +312,7 @@ async def searchProcurementDocuments(
         buildDocumentEvidence(
             hit,
             catalogById[hit["document_id"]],
-            tuple(sorted(relationsByDoc.get(hit["document_id"], set()))),
+            tuple(sorted(displayRelationsByDoc.get(hit["document_id"], set()))),
         )
         for hit in kept
     ]

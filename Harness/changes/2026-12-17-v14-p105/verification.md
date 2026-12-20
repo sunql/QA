@@ -221,3 +221,31 @@ git diff --check     # ⇒ 无空白错误（exit 0）
 | **L2**（LOW） | 409 文案含内部 `candidateId` ⇒ 存在性预言机 | 文案去 id（只进服务端日志） | `test_l2_pending_conflict_message_has_no_internal_id` |
 | **L3**（LOW） | 关系报告 CSV/JSON 含业务元数据权限过宽 | 写出时 `chmod 0600` | `test_l3_report_csv_is_written_0600`（`C3-contract.json` 同处 `os.chmod(..., 0o600)`，未单测） |
 | **L-P105-1**（MEDIUM·登记） | 注册表为空时「可见业务对象」不可判定 | 保持登记口径：不收窄（否则空库初始化非 admin 零关联）；生产注册表非空走 fail-closed | `test_l_p105_1_empty_registry_is_unjudgeable_not_fail_open_enum` |
+
+## 跨线冲突裁决：文档检索的收窄范围（2026-12-20，PR #256 CI 2 红）
+
+CI `unit shard 0` 2 红（A01 既有用例）：
+- `test_v13_a01_entry_cases.py::test_domainWithoutPrimaryOrgDoesNotReturnEmpty`
+- `test_v14_a01_role_boundary.py::test_noneProfileSubjectStillSeesDocumentsInDocumentLayer`
+
+**根因**：本包 T07 的 `_narrowByEntityType(relationsByDoc, accessScope)` 直接改写了
+`relationsByDoc` —— 它**同时**供 `filterDocumentHits`（`entityKeys` 过滤）与
+`buildDocumentEvidence(relatedEntities=...)`（关联摘要展示）使用。知识域为空
+（域无主组织 / 零授权主体）时 `visibleEntityTypes` 为空 ⇒ 关系全被收窄掉 ⇒
+`entityKeys` 命中被整体返空。
+
+**裁决**：两边各自的意图都保留 ——
+- **A01（HIGH-2 设计）**：域闸**只作用于本体路**，文档路按既有文档级密级闸放行 ⇒
+  `filterDocumentHits` 的 `entityKeys` 过滤仍用**完整有效关系**（`relationsByDoc`）；
+- **P1-05 T07 的诉求**是「关联摘要没有旁路」（此前 `related_entities` 会把文档的全部
+  关联对象回填进证据，含调用方无权看的业务对象码）⇒ **展示侧**用收窄后的
+  `displayRelationsByDoc`。
+
+改法：`document_search.searchProcurementDocuments` 新增 `displayRelationsByDoc`，
+仅 `buildDocumentEvidence` 用它；`filterDocumentHits` 仍传 `relationsByDoc`。
+复跑：A01 两套件 + P1-05 安全/融合 + `test_knowledge_document_search` = **61 passed**；
+P1-05 集成 + 其余单测 = **23 passed**。
+
+另：CI `integration shard 2` 的 `test_ontology_reconcile_sync.py::...test_syncs_missing_class_and_property_vectors`
+（`assert 4 == 3`）**孤立复跑通过**（1 passed）⇒ 分片内顺序干扰（同批基线那条 flake 族），
+未在本包改；`test_v14_p105_graph_reconcile.py` 已绿。

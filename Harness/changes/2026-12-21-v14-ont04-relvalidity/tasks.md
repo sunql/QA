@@ -40,14 +40,17 @@
 
 rebase 到 `b0f71b71`（0223 合入 main）后的最终提交序列：
 
-1. `d4207aec` feat(v14-ont04-relvalidity): 关联有效期窗口列（迁移）+ 有效期判定口径 SSOT
-2. `104f7ed3` feat(v14-ont04-relvalidity): ONT-04 依据状态优先用关联自身有效期（回落既有推导）
-3. `749826df` test(v14-ont04-relvalidity): 五情形用例（无期限 / 已过期 / 尚未生效 / 有效期内 / 候选不参与）
-4. `12b7af0b` docs(v14-ont04-relvalidity): 归档六件套 + data-model wiki
-5. `3e78c0ea` docs(v14-ont04-relvalidity): 迁移号引用更正（**该提交成文时「0224 由本包占用」的判断已被 #272 占用 0224 推翻** ⇒ 见下方「迁移号变更史」）
-6. `9cd36406` docs(v14-ont04-relvalidity): 归档补记一次并发导致的假红取证
-7. **最终改号提交**（0224 → **0225**，`down_revision` 0223 → **0224**）+ 归档更正
-8. 本归档提交（见 `git log`）
+1. `6539fd46` feat(v14-ont04-relvalidity): 关联有效期窗口列（迁移 **0225**）+ 有效期判定口径 SSOT
+2. `a90fafae` feat(v14-ont04-relvalidity): ONT-04 依据状态优先用关联自身有效期（回落既有推导）
+3. `34f5714d` test(v14-ont04-relvalidity): 五情形用例（无期限 / 已过期 / 尚未生效 / 有效期内 / 候选不参与）
+4. `16849913` docs(v14-ont04-relvalidity): 归档六件套 + data-model wiki
+5. `62a546e8` docs(v14-ont04-relvalidity): 迁移号引用更正（**0224 归 #272，本包最终 0225**）
+6. `1d951416` docs(v14-ont04-relvalidity): 归档补记一次并发导致的假红取证
+7. `7bc88f5f` refactor(v14-ont04-relvalidity): 迁移号 0224 → **0225**（0224 归缺口线 2 / PR #272）
+
+⚠️ 这 7 个 SHA 是**最终**编号；因两次迁移号改号而重建过一轮
+（改号前为 `d4207aec` / `104f7ed3` / `749826df` / `12b7af0b` / `3e78c0ea` /
+`9cd36406`）⇒ **内容一致**，仅迁移号字面量与 commit message 不同。
 
 ### 迁移号变更史（真实，两次让号）
 

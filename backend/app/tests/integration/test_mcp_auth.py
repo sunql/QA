@@ -394,7 +394,12 @@ async def test_nonAdminWriteToolCall_rejected(
     toolName: str,
     arguments: dict[str, Any],
 ) -> None:
-    """有效 Bearer 但非 admin：MCP 写工具 HTTP 路径必须被拒（P1-06 C08）。"""
+    """有效 Bearer 但非 admin：MCP 写工具 HTTP 路径必须被拒（P1-06 C08）。
+
+    P1-10 合并后：外部 HTTP 的写工具一律先被 ``ExternalMcpReadOnlyGuard`` 拒绝
+    （``该工具未对外部客户端开放``，比角色门禁更严）；保留 admin/无权文案的兜底
+    断言以防守卫顺序调整。
+    """
     body = await _callToolViaHttp(
         dbSession,
         "mcp_bearer_analyst",
@@ -407,13 +412,15 @@ async def test_nonAdminWriteToolCall_rejected(
     text = " ".join(
         item.get("text", "") for item in result.get("content", []) if isinstance(item, dict)
     )
-    assert "admin" in text or "无权" in text, text
+    assert (
+        "未对外部客户端开放" in text or "admin" in text or "无权" in text
+    ), text
 
 
-async def test_adminWriteToolCall_passesRoleGate(
+async def test_adminWriteToolCall_rejectedByExternalGuard(
     dbSession: AsyncSession,
 ) -> None:
-    """admin Bearer 通过角色门禁，进入业务 NotFound（不返回无权/角色错误）。"""
+    """admin Bearer 调外部写工具：P1-10 外部只读守卫拒绝（写工具不对外部开放）。"""
     body = await _callToolViaHttp(
         dbSession,
         "mcp_bearer_admin",
@@ -426,5 +433,4 @@ async def test_adminWriteToolCall_passesRoleGate(
     text = " ".join(
         item.get("text", "") for item in result.get("content", []) if isinstance(item, dict)
     )
-    assert "无权" not in text and "仅 admin" not in text, text
-    assert "不存在" in text or "NotFound" in text, text
+    assert "未对外部客户端开放" in text, text

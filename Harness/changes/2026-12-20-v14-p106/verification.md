@@ -69,7 +69,7 @@ ERROR collecting app/tests/unit/test_agent_orchestration_validation.py
 | **P1-06.C05** | `integration/test_agent_orchestration_worker_claim.py::test_live_running_lease_is_not_reclaimable`、`::test_another_instance_does_not_reclaim_live_active_run`、`::test_stale_owner_cannot_renew_lease`、`::test_expired_lease_cannot_be_renewed_even_by_its_owner` | 0 |
 | **P1-06.C06** | `integration/test_agent_orchestration_worker_claim.py::test_expired_run_is_reclaimed_exactly_once_under_concurrency`、`::test_completed_run_is_never_reclaimed_or_reversed[SUCCEEDED/FAILED/CANCELLED]`、`::test_expired_lease_is_recovered_into_a_fresh_window`、`::test_running_with_null_lease_until_is_recovered_as_expired` | 0 |
 | **P1-06.C07** | `integration/test_agent_orchestration_runner_recovery_pause.py::test_resume_keeps_run_scoped_execution_identity_and_step_context`、`::test_cancel_requested_running_run_finalizes_without_further_calls`、`::test_resume_after_tool_failed_pause_replans_through_the_real_service`、`::test_replay_after_tool_schema_drift_pauses_and_stays_recoverable`；`integration/test_agent_orchestration_runner_recovery.py::test_crash_after_tool_row_creation_replays_the_same_step_and_args` 等 8 条；`integration/test_agent_runs_api_cancel.py::*`、`integration/test_agent_runs_api_resume.py::*`（相邻回归） | 0 |
-| **P1-06.C08** | `integration/test_mcp_server.py::test_readonly_mcp_tool_inventory_is_explicit`、`::test_non_admin_cannot_call_write_mcp_tool`（DB 未被写）、`::test_admin_can_call_write_mcp_tool`、`::test_write_tool_is_fail_closed_when_identity_context_unset`、`::test_all_ten_tools_registered`；`integration/test_mcp_auth.py::test_nonAdminWriteToolCall_rejected`（HTTP `tools/call`，两写工具参数化）、`::test_adminWriteToolCall_passesRoleGate`、`::test_anonymousHandshakeAndToolsCall_forbidden`、`::test_nonBearerAuthorizationHeader_forbidden`、`::test_invalidBearer_isUnauthorized`、`::test_validBearer_handshakeSucceedsWithTokenIdentity` | 0 |
+| **P1-06.C08** | `integration/test_mcp_server.py::test_readonly_mcp_tool_inventory_is_explicit`、`::test_non_admin_cannot_call_write_mcp_tool`（DB 未被写）、`::test_admin_can_call_write_mcp_tool`、`::test_write_tool_is_fail_closed_when_identity_context_unset`、`::test_all_ten_tools_registered`；`integration/test_mcp_auth.py::test_nonAdminWriteToolCall_rejected`（HTTP `tools/call`，两写工具参数化）、`::test_adminWriteToolCall_rejectedByExternalGuard`、`::test_anonymousHandshakeAndToolsCall_forbidden`、`::test_nonBearerAuthorizationHeader_forbidden`、`::test_invalidBearer_isUnauthorized`、`::test_validBearer_handshakeSucceedsWithTokenIdentity` | 0 |
 | **P1-06.C09** | `unit/test_v14_p106_contract.py::test_dispatch_single_tool_rejects_write_sql_before_executor`（`DELETE FROM users` 不触 `execute_read_only`）；`::test_runtime_direct_rejects_non_readonly_tool_before_handler`；`unit/test_agent_orchestration_tool_executor.py::TestPlannerMistakes::test_non_readonly_tool_is_rejected_before_arguments`、`TestCurrentStateLoss::test_non_builtin_handler_pauses`、`::test_handler_ref_removed_from_whitelist_pauses`；`integration/test_agent_orchestration_config_api.py::test_create_rejects_unknown_handler`（NL2SQL 绑定编排 422）；`integration/test_agent_runtime_api.py::TestLegacyPhysicalSeparation::*`；`unit/test_agent_orchestration_validation.py::test_read_only_whitelist_is_exactly_the_reviewed_set`（17 个只读 handler，未放宽） | 0 |
 | **P1-06.C10** | `monkey-patch-audit.csv`（108 行逐条结论）+ `monkey-patch-audit.md`（生产侧 3 处：类方法挂载/Neo4j 薄转发/handler dict 均保留并附测试；无必须去除项） | — |
 
@@ -145,3 +145,21 @@ python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no:randomly \
 | `security-reviewer`（b2104301 vs e8a82983） | **APPROVE**：0 CRITICAL / 0 HIGH / 1 MEDIUM / 3 LOW | MEDIUM 修复：`AgentToolAssembly` 按 `READ_ONLY_HANDLER_REFS` 派生 `read_only`（BUILTIN 命中 True；NL2SQL/未审 False，fail-closed），消除默认 True 的 fail-open；已补装配 + runtime 拒绝测试。LOW：参数边界捕获 `RecursionError` → 领域 `ValidationError`（已测）；`max_cost_usd` 明确为声明元数据不单独强制（契约已注明）；TOCTOU 由装配派生 + resolve 后 `_assertToolReadOnly` 收口（残留跨会话行切换极小窗口记录在案） |
 
 > 评审后补充/加强契约、装配、超时错误码、MCP fail-closed 与 HTTP 越权用例；最终起始回归 **264 passed**（见 §1）。
+
+---
+
+## 合并注记（2026-12-20 · 变基到含 #267 P1-10 的 main 后）
+
+- 与 #267（P1-10）在 `backend/app/services/mcp_server.py` 发生 import 行冲突
+  （`ExternalMcpReadOnlyGuard` / `PermissionDeniedError`）⇒ **双方保留**。
+- P1-10 的 `ExternalMcpReadOnlyGuard` 对**外部 HTTP `/mcp/`** 的写工具一律拒绝
+  （`[SCOPE_INSUFFICIENT] 该工具未对外部客户端开放`），比本包原先的
+  「HTTP 写工具必 admin」**更严**（符合 P1-10 任务书「直接点名也拒绝」）。
+- 合并后外部 HTTP 写工具调用语义 = **外部只读守卫优先**；本包
+  `_requireAdminForWriteTool` 保留（对 stdio / 内部进程身份路径仍生效，纵深防御）。
+- 对齐测试（`backend/app/tests/integration/test_mcp_auth.py`）：
+  - `test_nonAdminWriteToolCall_rejected`：断言改为接受外部守卫文案或 admin/无权文案；
+  - `test_adminWriteToolCall_passesRoleGate` → **`test_adminWriteToolCall_rejectedByExternalGuard`**
+    （admin 外部写工具调用也由外部只读守卫拒绝）。
+- 复跑：`test_mcp_auth.py` + `test_mcp_server.py` + P1-10 两个集成套件 +
+  `test_v14_p106_contract.py` + `test_ci_conftest_chain.py` ⇒ 见本轮提交说明。

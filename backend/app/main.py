@@ -977,6 +977,21 @@ def createApp() -> FastAPI:
                 Depends(getDataAccessScope),
             ],
         )
+    # C4 受控查询契约（P1-04 · V1.4）：独立开关（默认关）。
+    # 只读编译端点（不执行 SQL）；鉴权/限流/请求作用域依赖与知识 Facade 同构。
+    if settings.enableSemanticQuery:
+        from app.api.v1 import semantic_query
+
+        app.include_router(
+            semantic_query.router,
+            prefix="/api/v1/semantic/query",
+            tags=["semantic-query"],
+            dependencies=[
+                Depends(mustChangePasswordGuard),
+                Depends(rateLimitDep),
+                Depends(getDataAccessScope),
+            ],
+        )
     # 本体发现 API（WP-ONT-AI A1-4）：发现源登记 / 快照采集 / 差异分析。
     # **写入口逐路由挂 requireAdmin**（登记授权目录、采集快照是治理动作），
     # 读入口只要求登录（快照与差异是只读元数据）。

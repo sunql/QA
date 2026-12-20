@@ -311,6 +311,11 @@ class Settings(BaseSettings):
     # **默认关**：P4 是读侧编排面，开着也只是多一条查询入口；
     # 但默认关能保证「没开 = 没有这个面」，不给人「悄悄多了一个能查的接口」的错觉。
     enableKnowledgeFacade: bool = Field(default=False, alias="ENABLE_KNOWLEDGE_FACADE")
+    # ===== C4 受控查询契约（P1-04 · V1.4）=====
+    # `/api/v1/semantic/query/plan` 的开关；关闭时整组路由不注册（404）。
+    # **默认关**：C4 是运行态语义编译入口，下游（ONT-04 / ONT-05 / P1-08 /
+    # ONT-06）接入前默认不对外暴露；关掉即回退（无状态、只读编译）。
+    enableSemanticQuery: bool = Field(default=False, alias="ENABLE_SEMANTIC_QUERY")
 
     # ===== P5 工作流 / 审批 =====
     # 整组开关：关闭时工作流路由**不注册**（对外 404）⇒「没开 = 没有这个面」，

@@ -1,0 +1,11 @@
+{
+  "note": "脱敏样例：releaseId/version/hash 为演示值；真实调用由 resolveSemanticRelease 从 ACTIVE 发布行返回。",
+  "semanticBaseReleaseId": 41,
+  "semanticManifestHash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "semanticReleaseDomain": "PROCUREMENT",
+  "semanticReleaseId": 42,
+  "semanticReleaseStatus": "ACTIVE",
+  "semanticSchemaVersion": "v2",
+  "semanticVersion": "2026.12.20-p104",
+  "source": "ON-03 semantic_release (base_release_id caliber); resolved via semantic_version_ref.resolveSemanticRelease"
+}

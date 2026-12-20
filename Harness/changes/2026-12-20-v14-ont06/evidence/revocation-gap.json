@@ -1,0 +1,28 @@
+{
+  "newQueryAfterRevoke": {
+    "po01Rows": [
+      {
+        "poNo": "PO01",
+        "poLine": "10",
+        "materialCode": "MAT-D1",
+        "materialDesc": null,
+        "supplierCode": "甲",
+        "supplierName": null,
+        "orderedQty": 100,
+        "receivedQty": 70,
+        "openQty": 30,
+        "expectedDate": "2026-12-13",
+        "overdueDays": 1
+      }
+    ],
+    "containsBValues": false
+  },
+  "historyAfterRevoke": {
+    "conversationId": "a2d67529-3057-42f7-9a9c-947da262ef55",
+    "runId": "ont06-run-a66dd1b8",
+    "answerStillContainsB": true,
+    "answer": "A+B 范围：共 3 行 140 件；其中组织 B / PO01-10 逾期未交 80 件。"
+  },
+  "copyStatus": 404,
+  "exportStatus": 404
+}

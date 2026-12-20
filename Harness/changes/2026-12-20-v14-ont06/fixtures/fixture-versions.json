@@ -1,0 +1,58 @@
+{
+  "sanitized": true,
+  "note": "内容仅说明逾期判定口径，不虚构处罚；无真实敏感正文。",
+  "timezone": "Asia/Shanghai（工厂当地日期）",
+  "documents": {
+    "policyV1": {
+      "file": "ont06_policy_v1.pdf",
+      "sha256": "61b72f01fd30063c7fc0dd14a7d549149803d29313b2c31ade61093fe8cdf958",
+      "version": "v1",
+      "effectiveDate": "2026-12-01",
+      "locator": {
+        "page": 1,
+        "section": "第二条",
+        "text": "承诺到货日期早于工厂当地当天，且未交数量大于 0 的订单行，判定为逾期。"
+      }
+    },
+    "policyV2": {
+      "file": "ont06_policy_v2.pdf",
+      "sha256": "b79532d98667b7757ffc1ce53891d64a131e59e0fcbe6b19e883e29d74cef4a6",
+      "version": "v2",
+      "effectiveDate": "2026-12-15",
+      "locator": {
+        "page": 1,
+        "section": "第二条",
+        "text": "承诺到货日期早于工厂当地当天（按日比较），且未交数量大于 0 的订单行，判定为逾期。"
+      },
+      "diff": "第二条增补『按日比较』；第六条新增净收货按来源/组织/订单号/行号汇总。"
+    },
+    "appendixV1": {
+      "file": "ont06_appendix_v1.xlsx",
+      "sha256": "c2fdd1d61abc5b488969bb2ac33bf6ba656872bef0e891c7aeac2fedd6a9aeb8",
+      "version": "v1",
+      "effectiveDate": "2026-12-01",
+      "locator": {
+        "sheet": "逾期明细",
+        "cells": {
+          "B2": "A",
+          "C2": "PO01-10",
+          "E2": "2026-12-13",
+          "H2": 30
+        }
+      }
+    },
+    "appendixV2": {
+      "file": "ont06_appendix_v2.xlsx",
+      "sha256": "61cad5747e7fbbff9b14efba6ee8a4031164aab1993b4ab7b59be8cde5e6618e",
+      "version": "v2",
+      "effectiveDate": "2026-12-15",
+      "locator": {
+        "sheet": "逾期明细",
+        "cells": {
+          "B10": "v2",
+          "B11": "2026-12-15"
+        }
+      }
+    }
+  }
+}

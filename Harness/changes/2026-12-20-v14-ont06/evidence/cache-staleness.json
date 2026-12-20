@@ -1,0 +1,8 @@
+{
+  "gap": "PENDING_CACHE_NO_DATA_STAMP",
+  "note": "同日补收 30 后同参查询命中旧缓存（30），清缓存后 D1 交齐（0）；复原夹具并清缓存后回到 30。",
+  "beforeTopUpPo01OpenQty": 30.0,
+  "afterTopUpCachedPo01OpenQty": 30.0,
+  "afterTopUpFreshPo01Rows": [],
+  "afterRestorePo01OpenQty": 30.0
+}

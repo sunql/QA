@@ -1,0 +1,29 @@
+{
+  "gaps": [
+    {
+      "gap": "ORG_KEY",
+      "detail": "当前绑定（seed_procurement_bindings）未绑定组织列；receiptAggregate 只按 PO_NO+PO_LINE_NO 汇总 ⇒ 跨组织同号（D1 A/PO01-10 与 D5 B/PO01-10）会同键碰撞。",
+      "affected": "D1/D5（A+B 范围）、C04/C10"
+    },
+    {
+      "gap": "CLOSED_EXCLUSION",
+      "detail": "当前绑定/查询未绑定或过滤关闭标记 ⇒ D7（已关闭）被计入欠交与逾期。",
+      "affected": "D7（A 范围 +20 件 / +1 行）"
+    },
+    {
+      "gap": "NO_DATE_ANOMALY",
+      "detail": "EXP_RCV_DATE 为空时 OVERDUE_DAYS 为 NULL（不计逾期），但 summary 无「日期异常单列」计数（excludedRows 只计欠交量 ≥1e6）。",
+      "affected": "D4"
+    },
+    {
+      "gap": "UNIT_GROUPING",
+      "detail": "当前绑定无单位属性、SQL 直接对数量求和；本夹具 D1～D7 均为「件」故不触发混单位加总，但结构上无法按单位隔离。",
+      "affected": "全部样本（潜在）"
+    },
+    {
+      "gap": "REVERSAL_REPRESENTATION",
+      "detail": "冲销以负数量行进入净收货 SUM 可被表示（D6 60 + (-10) = 50 ⇒ 未交 30 与真值一致）；无需额外列，但依赖源侧冲销为负号约定。",
+      "affected": "D6（可表示）"
+    }
+  ]
+}

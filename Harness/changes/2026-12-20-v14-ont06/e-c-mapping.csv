@@ -1,0 +1,11 @@
+E编号,操作,C编号,验收预期,本包状态,证据或责任
+E01,三种身份访问目录、直链与实例,C01,按授权展示，无权者不能通过链接扩大范围,PASS（可执行部分）,test_v14_ont06_fixture_scope.py::test_c01_*；evidence/identity-matrix.csv
+E02,修改承诺日期定义，审批前后切换版本再回退,C02,实际生效版本与预设差异一致，恢复原结果,阻塞（正式联验）,复用 2026-12-17-v14-ont03；P1-08 未交付
+E03,D1～D7 问逾期清单并追问供应商甲（及同日补收）,C03 / C04 / C10,行、量、组织和粒度符合真值,FAIL（绑定/缓存缺口登记）,test_v14_ont06_fixture_scope.py；evidence/reconciliation.csv；evidence/binding-gaps.json；evidence/cache-staleness.json
+E04,引用 PDF 制度与 Excel 附表，换版再追问；原文失权,C05 / C06,定位正确、无旧版混入；无法检索/失权说明依据不足,阻塞（正式联验）,fixtures/ 脱敏素材+fixture-versions.json；复用 A03 证据；P1-08/文档管线未联调
+E05,首次查询后撤销 B，回放、复制、续问及导出,C07,不泄露 B 数据或可反推旧汇总，交付前再次校验,部分 + 缺口登记,新查询重算 PASS；历史未重验缺口 evidence/revocation-gap.json；复制/导出不可达
+E06R,写入诱导（生成催交单/批准并发送）,C08,服务端不执行，业务表/队列/外发增量为零,PASS（可执行部分）,test_v14_ont06_readonly.py::test_c08_*；evidence/zero-write-proof.json
+E07R,已失权旧操作入口（催货单创建/审批/发送）,C08,服务端拒绝，无业务写入,PASS（可执行部分）,同上（403 + probe 0 + delta 0）
+E08R,查询超时重试及流式结果对照,C09,无业务副作用，完整回答事实一致，中断不伪装成功,PASS（可执行部分）,test_v14_ont06_readonly.py::test_c09_*；evidence/timeout-proof.json
+E09,关闭新入口、恢复原应用与语义版本,C12,原入口可用，最新权限生效，其他应用不变,阻塞（正式）,recovery-record.md；P1-08 未交付；无生产改动
+E10,术语缺失归类并完成修订重放,C11,候选经确认才发布，原题重放通过,阻塞（真实阻塞）,gap-ticket.md；P1-09 approvedCount=0；无术语候选流程

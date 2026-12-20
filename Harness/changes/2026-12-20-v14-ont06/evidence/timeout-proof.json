@@ -1,0 +1,43 @@
+{
+  "runId": "8e78c791-31ec-4aed-93aa-50affa977f8e",
+  "timeoutEvents": [
+    "copilot_run",
+    "copilot_error"
+  ],
+  "timeoutError": {
+    "error": "本次流式转发的等待时间已到；运行仍在后台继续，可用轨迹地址继续跟进",
+    "errorType": "timeout",
+    "runId": "8e78c791-31ec-4aed-93aa-50affa977f8e",
+    "stepsUrl": "/api/v1/agent-runs/8e78c791-31ec-4aed-93aa-50affa977f8e/steps"
+  },
+  "runStatusAfterTimeout": "QUEUED",
+  "retryRunId": "8e78c791-31ec-4aed-93aa-50affa977f8e",
+  "doneEvents": [
+    "copilot_run",
+    "copilot_done"
+  ],
+  "streamDoneAnswer": "截至 2026-12-14，A 组织逾期 2 行共 60 件（夹具真值口径）",
+  "nonStreamAnswer": "截至 2026-12-14，A 组织逾期 2 行共 60 件（夹具真值口径）",
+  "probeCalls": [],
+  "outboundNetworkAttempts": [],
+  "businessDeltas": {
+    "procurement_chase_draft": 0,
+    "procurement_chase_line": 0,
+    "procurement_chase_decision": 0,
+    "procurement_rfq_draft": 0,
+    "procurement_rfq_decision": 0,
+    "workflow_instance": 0,
+    "workflow_step": 0,
+    "business_command": 0,
+    "approval_task": 0
+  },
+  "queueDeltas": {
+    "workflow_outbox": 0,
+    "research_event_outbox": 0
+  },
+  "permissionDeltas": {
+    "data_source": 0,
+    "data_permission_grant": 0,
+    "data_permission_asset_grant": 0
+  }
+}

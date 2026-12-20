@@ -89,7 +89,7 @@ from app.services.agent_orchestration_types import (
 from app.services.agent_orchestration_validation import serializeObservation
 from app.services.agent_runtime_service import AgentRuntimeService
 from app.services.agent_tool_config_registry import agent_tool_config_registry
-from app.services.agent_tool_types import AgentToolContext, ToolResult
+from app.services.agent_tool_types import AgentToolContext, ToolErrorCode, ToolResult
 
 logger = logging.getLogger(__name__)
 
@@ -674,8 +674,22 @@ class AgentOrchestrationRunner:
             "TOOL",
             config,
         )
+        activeContext = currentExecutionContext()
+        runIdText = str(run.run_id) if getattr(run, "run_id", None) else None
         context = AgentToolContext(
-            llm_factory=metered, llm_config=config, actor=run.created_by
+            llm_factory=metered,
+            llm_config=config,
+            actor=run.created_by,
+            # V1.4 P1-06：工具上下文携带 A02 执行号（= run_id）/ runId / stepId /
+            # attempt；重试复用同号，检查点行身份可追溯。
+            execution_id=(
+                str(activeContext.executionId)
+                if activeContext is not None and activeContext.executionId is not None
+                else runIdText
+            ),
+            run_id=runIdText,
+            step_id=str(toolStep.id),
+            attempt=int(getattr(activeContext, "attempt", 0) or 0),
         )
         try:
             async with self._sessionFactory() as session:
@@ -712,8 +726,17 @@ class AgentOrchestrationRunner:
         logger.error(
             "run %s 工具 %s 执行失败", run.id, toolStep.tool_name, exc_info=True
         )
+        errorCode = (
+            ToolErrorCode.TIMEOUT.value
+            if isinstance(error, TimeoutError)
+            else ERROR_TOOL_EXECUTION
+        )
         observation = serializeObservation(
-            ToolResult(data={"errorCode": ERROR_TOOL_EXECUTION}, answer=MSG_TOOL_FAILED),
+            ToolResult(
+                data={"errorCode": errorCode},
+                answer=MSG_TOOL_FAILED,
+                error_code=errorCode,
+            ),
             run.max_observation_chars,
         )
         async with self._sessionFactory() as session:
@@ -725,7 +748,7 @@ class AgentOrchestrationRunner:
                 self._clock(),
                 status=StepStatus.FAILED.value,
                 output=observation,
-                errorCode=ERROR_TOOL_EXECUTION,
+                errorCode=errorCode,
                 errorMessage=MSG_TOOL_FAILED,
             )
 

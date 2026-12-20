@@ -322,6 +322,7 @@ class AgentToolAssembly:
     @staticmethod
     def assemble(config_row) -> AgentTool:
         from app.domain.schemas import _normalizeDataObject
+        from app.services.agent_orchestration_validation import READ_ONLY_HANDLER_REFS
 
         kind = config_row.handler_kind
         ref = config_row.handler_ref
@@ -353,4 +354,8 @@ class AgentToolAssembly:
             handler=handlers[ref],
             # D08（V1.4 FIX-04）：版本快照 —— 执行证据「tool_invocation」引用。
             version=getattr(config_row, "version", None),
+            # V1.4 P1-06：只读标记从唯一只读白名单派生（fail-closed）——
+            # 仅 BUILTIN 且命中 READ_ONLY_HANDLER_REFS 可标为只读；NL2SQL 与
+            # 任何未来未审 handler 一律 False（执行前被拒）。
+            read_only=(kind == "BUILTIN" and ref in READ_ONLY_HANDLER_REFS),
         )

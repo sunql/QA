@@ -49,6 +49,7 @@ from app.services.agent_orchestration_validation import (
 )
 from app.services.agent_runtime_service import AgentRuntimeService
 from app.services.agent_tool_config_registry import AgentToolConfigRegistry
+from app.services.agent_tool_guard import executeToolHandler
 from app.services.agent_tool_types import AgentTool, AgentToolContext, ToolResult
 
 logger = logging.getLogger(__name__)
@@ -89,9 +90,12 @@ class AgentOrchestrationToolExecutor:
         await self._loadEnabledBinding(session, profile, toolName)
         config = await self._loadEnabledToolConfig(session, toolName)
         self._assertReadOnlyBuiltin(config)
-        validatedArgs = self._validateArgs(config, toolName, args)
+        # V1.4 P1-06：权限 / 只读标记在参数校验**之前**判定 —— 未授权或非只读
+        # 调用不泄露策略细节，也不给 Planner 产生可纠正的参数反馈。
         tool = await self._resolveTool(session, toolName)
+        self._assertToolReadOnly(tool)
         self._enforceAcl(agent, tool)
+        validatedArgs = self._validateArgs(config, toolName, args)
         return PreparedTool(
             tool=tool,
             args=dict(validatedArgs),
@@ -106,7 +110,7 @@ class AgentOrchestrationToolExecutor:
         context: AgentToolContext,
     ) -> ToolResult:
         """Execute a prepared tool (the only handler call site)."""
-        return await prepared.tool.handler(session, dict(prepared.args), context)
+        return await executeToolHandler(prepared.tool, session, prepared.args, context)
 
     # ------------------------------------------------------------------
     # current-state loads
@@ -201,6 +205,12 @@ class AgentOrchestrationToolExecutor:
             config.handler_kind != _BUILTIN_HANDLER_KIND
             or config.handler_ref not in READ_ONLY_HANDLER_REFS
         ):
+            raise _unavailable()
+
+    @staticmethod
+    def _assertToolReadOnly(tool: AgentTool) -> None:
+        """P1 不开放业务写入：装配后的工具若声明非只读，执行前拒绝。"""
+        if not getattr(tool, "read_only", True):
             raise _unavailable()
 
     def _validateArgs(

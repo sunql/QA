@@ -126,6 +126,9 @@ def _tool(
     handler=None,
     data_layers: tuple[str, ...] = ("DIM",),
     data_object: str = _DATA_OBJECT,
+    read_only: bool = True,
+    timeout_seconds: float | None = None,
+    max_cost_usd: float | None = None,
 ) -> AgentTool:
     async def defaultHandler(session, args, ctx):  # noqa: ARG001
         return ToolResult(data={"ok": True}, answer="ok")
@@ -138,6 +141,9 @@ def _tool(
         input_schema=dict(_SCHEMA),
         arg_extractor=lambda raw: {},  # noqa: ARG005
         handler=handler or defaultHandler,
+        read_only=read_only,
+        timeout_seconds=timeout_seconds,
+        max_cost_usd=max_cost_usd,
     )
 
 
@@ -430,6 +436,45 @@ class TestPlannerMistakes:
         assert handler.await_count == 0
 
     @pytest.mark.asyncio
+    async def test_acl_denial_wins_over_invalid_arguments(self):
+        """P1-06.C03：权限在 prepare() 最早执行点核验，先于参数反馈。"""
+        executor, _, session, _, _, handler = _build(
+            state=_State(agent=_agent(policies=[]))
+        )
+        with pytest.raises(OrchestrationPauseError) as excInfo:
+            await executor.prepare(
+                session=session,
+                run=_runRow(),
+                toolName=_TOOL_NAME,
+                args={"unexpected": True},
+                leaseOwner="worker-1",
+                now=datetime(2026, 10, 27, tzinfo=UTC),
+            )
+        assert excInfo.value.code == "PERMISSION_DENIED"
+        assert _DATA_OBJECT not in excInfo.value.message
+        assert handler.await_count == 0
+
+    @pytest.mark.asyncio
+    async def test_non_readonly_tool_is_rejected_before_arguments(self):
+        """P1-06：P1 不开放业务写入 —— read_only=False 在参数校验前拒绝。"""
+        handler = AsyncMock(return_value=ToolResult(data={}, answer="never"))
+        executor, _, session, _, _, _ = _build(
+            tools={_TOOL_NAME: _tool(handler=handler, read_only=False)}
+        )
+        with pytest.raises(OrchestrationPauseError) as excInfo:
+            await executor.prepare(
+                session=session,
+                run=_runRow(),
+                toolName=_TOOL_NAME,
+                args={"query": "x", "unexpected": True},
+                leaseOwner="worker-1",
+                now=datetime(2026, 10, 27, tzinfo=UTC),
+            )
+        assert excInfo.value.code == "AGENT_UNAVAILABLE"
+        assert not isinstance(excInfo.value, PlannerProtocolError)
+        assert handler.await_count == 0
+
+    @pytest.mark.asyncio
     async def test_planner_error_does_not_leak_argument_values(self):
         executor, _, session, _, _, handler = _build()
         secret = "supplier-秘密-100001"
@@ -628,6 +673,49 @@ class TestAclDenial:
         prepared = await _prepare(executor, session)
         assert prepared.tool.name == _TOOL_NAME
         assert handler.await_count == 0
+
+
+# ---------------------------------------------------------------------------
+# 超时（P1-06.C04）
+# ---------------------------------------------------------------------------
+
+
+class TestToolTimeout:
+    @pytest.mark.asyncio
+    async def test_invoke_enforces_declared_timeout_and_stops(self):
+        calls = 0
+
+        async def slowHandler(session, args, ctx):  # noqa: ARG001
+            nonlocal calls
+            calls += 1
+            await asyncio.sleep(0.05)
+            return ToolResult(data={"late": True}, answer="late")
+
+        executor, _, session, _, _, _ = _build(
+            tools={_TOOL_NAME: _tool(handler=slowHandler, timeout_seconds=0.001)}
+        )
+        prepared = await _prepare(executor, session)
+
+        with pytest.raises(TimeoutError):
+            await executor.invoke(session, prepared, AgentToolContext(actor="orchestration"))
+
+        assert calls == 1
+
+    @pytest.mark.asyncio
+    async def test_invoke_without_timeout_keeps_existing_behaviour(self):
+        result = ToolResult(data={"ok": True}, answer="ok")
+        handler = AsyncMock(return_value=result)
+        executor, _, session, _, _, _ = _build(
+            tools={_TOOL_NAME: _tool(handler=handler, timeout_seconds=None)}
+        )
+        prepared = await _prepare(executor, session)
+
+        invoked = await executor.invoke(
+            session, prepared, AgentToolContext(actor="orchestration")
+        )
+
+        assert invoked is result
+        assert handler.await_count == 1
 
 
 # ---------------------------------------------------------------------------

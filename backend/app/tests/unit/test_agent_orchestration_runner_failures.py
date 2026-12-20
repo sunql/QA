@@ -74,6 +74,32 @@ async def test_two_consecutive_tool_exceptions_pause_tool_failed() -> None:
 
 
 @pytest.mark.asyncio
+async def test_tool_timeout_is_recorded_with_timeout_error_code() -> None:
+    """P1-06.C04：超时落 FAILED 步骤并写 TIMEOUT 错误码（不含异常细节）。"""
+    planner = FakePlanner(
+        [
+            CallToolAction("wiki_search", {"query": "a"}, "slow"),
+            FinishAction("after timeout"),
+        ]
+    )
+    runner, store, planner, executor, _ = buildRunner(
+        planner=planner,
+        invokeErrors=[TimeoutError("secret slow handler detail")],
+    )
+
+    await driveRunner(runner)
+
+    tools = [step for step in store.steps if step.kind == "TOOL"]
+    assert len(tools) == 1
+    assert tools[0].status == "FAILED"
+    assert tools[0].error_code == "TIMEOUT"
+    assert "secret" not in (tools[0].error_message or "")
+    assert "secret" not in (tools[0].output_json or {}).get("text", "")
+    assert store.run.status == "SUCCEEDED"
+    assert store.run.final_answer == "after timeout"
+
+
+@pytest.mark.asyncio
 async def test_crash_before_pause_with_two_committed_tool_failures_pauses_without_replanning() -> None:
     """崩溃在「TOOL FAILED 提交」与「暂停写入」之间：已提交行重建判定。"""
     runner, store, planner, executor, _ = buildRunner(planner=FakePlanner())

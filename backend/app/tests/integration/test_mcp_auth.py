@@ -182,7 +182,7 @@ def _assertForbidden(response: Response, expectedMessage: str) -> None:
 
 
 async def _seedUserWithSession(
-    session: AsyncSession, *, username: str
+    session: AsyncSession, *, username: str, roleCode: str = "analyst"
 ) -> tuple[User, str]:
     """造一个 enabled + 带角色 + 活跃 user_sessions 的用户，返回 (user, token)。"""
     user = User(
@@ -196,10 +196,10 @@ async def _seedUserWithSession(
     await session.flush()
 
     role = (
-        await session.execute(select(Role).where(Role.code == "analyst"))
+        await session.execute(select(Role).where(Role.code == roleCode))
     ).scalar_one_or_none()
     if role is None:
-        role = Role(code="analyst", name="analyst", description="test")
+        role = Role(code=roleCode, name=roleCode, description="test")
         session.add(role)
         await session.flush()
     session.add(UserRole(user_id=user.id, role_id=role.id))
@@ -344,3 +344,93 @@ async def test_validBearer_handshakeSucceedsWithTokenIdentity(
     payload = json.loads(result["content"][0]["text"])
     assert payload["ok"] is True
     assert payload["userId"] == "mcp_bearer_alice", payload
+
+
+async def _callToolViaHttp(
+    dbSession: AsyncSession,
+    username: str,
+    *,
+    roleCode: str,
+    toolName: str,
+    arguments: dict[str, Any],
+) -> dict[str, Any]:
+    _, token = await _seedUserWithSession(
+        dbSession, username=username, roleCode=roleCode
+    )
+    authHeader = f"Bearer {token}"
+    async with _mcpHttpClient() as mcpHttp:
+        initResponse, sessionId = await _initialize(mcpHttp, authHeader=authHeader)
+        assert initResponse.status_code == 200, initResponse.text[:300]
+        assert sessionId
+        await _rpc(
+            mcpHttp,
+            "notifications/initialized",
+            authHeader=authHeader,
+            sessionId=sessionId,
+        )
+        response = await _rpc(
+            mcpHttp,
+            "tools/call",
+            rpcId=7,
+            params={"name": toolName, "arguments": arguments},
+            authHeader=authHeader,
+            sessionId=sessionId,
+        )
+    return _parseRpc(response)
+
+
+@pytest.mark.parametrize(
+    ("toolName", "arguments"),
+    [
+        (
+            "wiki_update_dimension",
+            {"page_id": "PAGE-NOT-EXIST", "dimension": "RULE"},
+        ),
+        ("wiki_update_community_topic", {"community_key": "C-NOT-EXIST", "topic": "x"}),
+    ],
+)
+async def test_nonAdminWriteToolCall_rejected(
+    dbSession: AsyncSession,
+    toolName: str,
+    arguments: dict[str, Any],
+) -> None:
+    """有效 Bearer 但非 admin：MCP 写工具 HTTP 路径必须被拒（P1-06 C08）。
+
+    P1-10 合并后：外部 HTTP 的写工具一律先被 ``ExternalMcpReadOnlyGuard`` 拒绝
+    （``该工具未对外部客户端开放``，比角色门禁更严）；保留 admin/无权文案的兜底
+    断言以防守卫顺序调整。
+    """
+    body = await _callToolViaHttp(
+        dbSession,
+        "mcp_bearer_analyst",
+        roleCode="analyst",
+        toolName=toolName,
+        arguments=arguments,
+    )
+    result = body.get("result") or {}
+    assert result.get("isError") is True, body
+    text = " ".join(
+        item.get("text", "") for item in result.get("content", []) if isinstance(item, dict)
+    )
+    assert (
+        "未对外部客户端开放" in text or "admin" in text or "无权" in text
+    ), text
+
+
+async def test_adminWriteToolCall_rejectedByExternalGuard(
+    dbSession: AsyncSession,
+) -> None:
+    """admin Bearer 调外部写工具：P1-10 外部只读守卫拒绝（写工具不对外部开放）。"""
+    body = await _callToolViaHttp(
+        dbSession,
+        "mcp_bearer_admin",
+        roleCode="admin",
+        toolName="wiki_update_dimension",
+        arguments={"page_id": "PAGE-NOT-EXIST", "dimension": "RULE"},
+    )
+    result = body.get("result") or {}
+    assert result.get("isError") is True, body
+    text = " ".join(
+        item.get("text", "") for item in result.get("content", []) if isinstance(item, dict)
+    )
+    assert "未对外部客户端开放" in text, text

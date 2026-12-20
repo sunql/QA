@@ -422,3 +422,114 @@ async def test_guard_allows_run_one_step_below_every_budget(
         await AgentOrchestrationStore().assertExecutionAllowed(
             session, loaded, "worker-a", now
         )
+
+
+# ---------------------------------------------------------------------------
+# P1-06.C05 / C06 · 活跃不被回收、过期只回收一次、已完成不反转
+# ---------------------------------------------------------------------------
+
+
+async def test_another_instance_does_not_reclaim_live_active_run(
+    sessionFactory: async_sessionmaker[AsyncSession],
+) -> None:
+    """P1-06.C05：另一实例 claim/启动命中时，活跃租约的 run 一字节都不动。"""
+    now = datetime.now(UTC)
+    run = await _seedRun(
+        sessionFactory,
+        status="RUNNING",
+        lease_owner="worker-a",
+        lease_until=now + timedelta(seconds=30),
+        started_at=now,
+        revision=5,
+    )
+    original = await _loadRun(sessionFactory, run.id)
+
+    first = await _claimOnce(sessionFactory, AgentOrchestrationStore(), "worker-b", now)
+    second = await _claimOnce(sessionFactory, AgentOrchestrationStore(), "worker-c", now)
+
+    assert first is None and second is None
+    persisted = await _loadRun(sessionFactory, run.id)
+    assert persisted.status == "RUNNING"
+    assert persisted.lease_owner == "worker-a"
+    assert persisted.lease_until == original.lease_until
+    assert persisted.revision == 5
+
+
+async def test_expired_run_is_reclaimed_exactly_once_under_concurrency(
+    sessionFactory: async_sessionmaker[AsyncSession],
+) -> None:
+    """P1-06.C06：过期任务被并发回收时只由一个实例拿到，不重复回收。"""
+    now = datetime.now(UTC)
+    run = await _seedRun(
+        sessionFactory,
+        status="RUNNING",
+        lease_owner="dead-worker",
+        lease_until=now - timedelta(seconds=5),
+        started_at=now - timedelta(seconds=300),
+        revision=1,
+    )
+
+    claims = await asyncio.gather(
+        _claimOnce(sessionFactory, AgentOrchestrationStore(), "worker-a", now),
+        _claimOnce(sessionFactory, AgentOrchestrationStore(), "worker-b", now),
+    )
+
+    winners = [claim for claim in claims if claim is not None]
+    assert len(winners) == 1, f"过期 run 被重复回收：{claims!r}"
+    assert winners[0][0] == run.id
+    persisted = await _loadRun(sessionFactory, run.id)
+    assert persisted.status == "RUNNING"
+    assert persisted.lease_owner == winners[0][1]
+    assert persisted.lease_until == now + timedelta(seconds=LEASE_SECONDS)
+    # seed=1，回收 +1，claim +1 ⇒ 恰好两次状态迁移
+    assert persisted.revision == 3
+
+
+@pytest.mark.parametrize("terminalStatus", ["SUCCEEDED", "FAILED", "CANCELLED"])
+async def test_completed_run_is_never_reclaimed_or_reversed(
+    sessionFactory: async_sessionmaker[AsyncSession],
+    terminalStatus: str,
+) -> None:
+    """P1-06.C06：已完成任务即使残留旧租约字段，也不会被回收/反转。"""
+    now = datetime.now(UTC)
+    run = await _seedRun(
+        sessionFactory,
+        status=terminalStatus,
+        lease_owner="worker-a",
+        lease_until=now - timedelta(seconds=5),
+        started_at=now - timedelta(seconds=300),
+        revision=3,
+    )
+
+    claimed = await _claimOnce(
+        sessionFactory, AgentOrchestrationStore(), "worker-b", now
+    )
+
+    assert claimed is None
+    persisted = await _loadRun(sessionFactory, run.id)
+    assert persisted.status == terminalStatus
+    assert persisted.lease_owner == "worker-a"
+    assert persisted.revision == 3
+
+
+async def test_running_with_null_lease_until_is_recovered_as_expired(
+    sessionFactory: async_sessionmaker[AsyncSession],
+) -> None:
+    """C03 租约口径对齐：RUNNING 且 lease_until 缺失 ⇒ 视为过期可回收。"""
+    now = datetime.now(UTC)
+    run = await _seedRun(
+        sessionFactory,
+        status="RUNNING",
+        lease_owner="legacy-worker",
+        lease_until=None,
+        started_at=now - timedelta(seconds=120),
+        revision=1,
+    )
+
+    claimed = await _claimOnce(sessionFactory, AgentOrchestrationStore(), "worker-b", now)
+
+    assert claimed is not None and claimed[0] == run.id
+    persisted = await _loadRun(sessionFactory, run.id)
+    assert persisted.status == "RUNNING"
+    assert persisted.lease_owner == "worker-b"
+    assert persisted.lease_until == now + timedelta(seconds=LEASE_SECONDS)

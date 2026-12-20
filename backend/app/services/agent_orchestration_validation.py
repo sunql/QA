@@ -68,6 +68,12 @@ BUILTIN_HANDLER_KIND = "BUILTIN"
 _OBSERVATION_MARKER = "[truncated]"
 _MAX_REPORTED_ERRORS = 10
 
+# V1.4 P1-06 参数边界（全局兜底；单工具仍可声明更严的 JSON Schema maxLength）：
+# - 单字符串值上限；- 整个 arguments JSON 序列化后的上限。
+# 超限在执行前拒绝，错误只给字段路径与上限，不回显参数值。
+MAX_TOOL_ARGUMENT_STRING_CHARS = 8_000
+MAX_TOOL_ARGUMENTS_CHARS = 32_000
+
 # 规范预算字段名 → Settings 上的系统硬上限属性名。
 _SYSTEM_CEILING_FIELDS: tuple[tuple[str, str], ...] = (
     ("max_iterations", "agentOrchestrationMaxIterations"),
@@ -178,6 +184,7 @@ def validateToolArguments(schema: dict, args: Any) -> dict:
     validateObjectSchema(schema)
     if not isinstance(args, dict):
         raise ValidationError("tool arguments must be an object", detail="$")
+    _assertArgumentBounds(args)
 
     unknown = _unknownKeyPaths(schema, args, "")
     if unknown:
@@ -225,6 +232,44 @@ def _schemaErrorLocation(exc: SchemaError) -> str:
 def _pathText(path: Any) -> str:
     parts = [str(part) for part in path]
     return ".".join(parts) if parts else "$"
+
+
+def _assertArgumentBounds(args: dict) -> None:
+    """全局参数尺寸边界（V1.4 P1-06 C02：超长在执行前拒绝）。"""
+    try:
+        encoded = json.dumps(args, ensure_ascii=False, separators=(",", ":"))
+    except RecursionError as exc:
+        raise ValidationError("tool arguments are too deeply nested", detail="$") from exc
+    except (TypeError, ValueError) as exc:
+        raise ValidationError("tool arguments are not JSON-serializable", detail="$") from exc
+    if len(encoded) > MAX_TOOL_ARGUMENTS_CHARS:
+        raise ValidationError(
+            "tool arguments exceed size limit",
+            detail=f"$ (max {MAX_TOOL_ARGUMENTS_CHARS} chars)",
+        )
+    try:
+        for valuePath, value in _iterStringValues(args, ""):
+            if len(value) > MAX_TOOL_ARGUMENT_STRING_CHARS:
+                raise ValidationError(
+                    "tool argument value exceeds length limit",
+                    detail=f"{valuePath} (max {MAX_TOOL_ARGUMENT_STRING_CHARS} chars)",
+                )
+    except RecursionError as exc:
+        raise ValidationError("tool arguments are too deeply nested", detail="$") from exc
+
+
+def _iterStringValues(value: Any, path: str):
+    if isinstance(value, str):
+        yield (path or "$"), value
+        return
+    if isinstance(value, dict):
+        for key, item in value.items():
+            child = f"{path}.{key}" if path else str(key)
+            yield from _iterStringValues(item, child)
+        return
+    if isinstance(value, list):
+        for index, item in enumerate(value):
+            yield from _iterStringValues(item, f"{path}[{index}]")
 
 
 def _unknownKeyPaths(schema: Any, value: Any, path: str) -> list[str]:

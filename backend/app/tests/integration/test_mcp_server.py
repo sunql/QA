@@ -20,6 +20,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domain.exceptions import PermissionDeniedError
 from app.domain.models import LlmConfig
 from app.domain.wiki_models import (
     KnowledgeCommunity,
@@ -46,6 +47,21 @@ pytestmark = pytest.mark.asyncio
 # ---------------------------------------------------------------------------
 # 共享 fixtures
 # ---------------------------------------------------------------------------
+
+
+@pytest.fixture(autouse=True)
+def _localStdioAdminIdentity():
+    """直接调用 MCP tool = 本机 stdio 进程语义（显式本机 admin 身份）。"""
+    from app.api.mcp_auth import mcpCurrentUser
+    from app.dependencies import CurrentUser
+
+    token = mcpCurrentUser.set(
+        CurrentUser(userId=_DEFAULT_USER_ID, roles=("admin",), departments=())
+    )
+    try:
+        yield
+    finally:
+        mcpCurrentUser.reset(token)
 
 
 @pytest.fixture
@@ -310,3 +326,84 @@ def _parseJsonResult(text: str) -> Any:
     """MCP tool 返回 JSON 字符串；测试里转成 dict / list 便于断言。"""
     import json
     return json.loads(text)
+
+
+# ---------------------------------------------------------------------------
+# P1-06.C08 · 只读 MCP 工具清单 / 越权拒绝
+# ---------------------------------------------------------------------------
+
+
+async def test_readonly_mcp_tool_inventory_is_explicit():
+    from app.services.mcp_server import READ_ONLY_MCP_TOOL_NAMES
+
+    tools = await mcp.list_tools()
+    taggedReadonly = {
+        t.name for t in tools if "readonly" in set(getattr(t, "tags", set()) or set())
+    }
+    writeTools = {
+        t.name for t in tools if "write" in set(getattr(t, "tags", set()) or set())
+    }
+    assert taggedReadonly == READ_ONLY_MCP_TOOL_NAMES
+    assert taggedReadonly.isdisjoint(writeTools)
+    assert writeTools == {"wiki_update_dimension", "wiki_update_community_topic"}
+
+
+async def test_write_tool_is_fail_closed_when_identity_context_unset(seededWikiPage: WikiPage):
+    from app.api.mcp_auth import mcpCurrentUser
+
+    token = mcpCurrentUser.set(None)
+    try:
+        with pytest.raises(PermissionDeniedError):
+            await wiki_update_dimension(
+                _FakeContext(),
+                page_id=seededWikiPage.page_id,
+                dimension="RULE",
+            )
+    finally:
+        mcpCurrentUser.reset(token)
+
+
+async def test_non_admin_cannot_call_write_mcp_tool(seededWikiPage: WikiPage):
+    from app.dependencies import CurrentUser
+    from app.services.mcp_server import mcpCurrentUser
+
+    token = mcpCurrentUser.set(
+        CurrentUser(userId="mcp-analyst", roles=("analyst",))
+    )
+    try:
+        with pytest.raises(PermissionDeniedError):
+            await wiki_update_dimension(
+                _FakeContext(),
+                page_id=seededWikiPage.page_id,
+                dimension="RULE",
+            )
+    finally:
+        mcpCurrentUser.reset(token)
+
+    from app.infrastructure.database import getSessionFactory
+
+    async with getSessionFactory()() as verify_session:
+        row = (await verify_session.execute(
+            select(WikiPage).where(WikiPage.page_id == seededWikiPage.page_id)
+        )).scalar_one()
+        assert row.dimension == seededWikiPage.dimension
+
+
+async def test_admin_can_call_write_mcp_tool(seededWikiPage: WikiPage):
+    from app.dependencies import CurrentUser
+    from app.services.mcp_server import mcpCurrentUser
+
+    token = mcpCurrentUser.set(
+        CurrentUser(userId="mcp-admin", roles=("admin",))
+    )
+    try:
+        result = await wiki_update_dimension(
+            _FakeContext(),
+            page_id=seededWikiPage.page_id,
+            dimension="RULE",
+        )
+    finally:
+        mcpCurrentUser.reset(token)
+
+    body = _parseJsonResult(result)
+    assert body["dimension"] == "RULE"

@@ -69,6 +69,7 @@ from app.services.agent_tool_config_registry import (
     AgentToolConfigRegistry,
     agent_tool_config_registry,
 )
+from app.services.agent_tool_guard import executeToolHandler
 from app.services.agent_tools import (
     AgentTool,
     AgentToolContext,
@@ -184,6 +185,13 @@ async def _assertModelAuthorizedForDatasource(
     )
 
 
+
+def _organizationOf(user: Any | None) -> str | None:
+    """服务端身份里的首个组织/部门（仅用于执行上下文留痕；不参与授权判定）。"""
+    departments = tuple(getattr(user, "departments", ()) or ())
+    return str(departments[0]) if departments else None
+
+
 class AgentRuntimeService:
     """轻量 Agent 调度器：注册 → 工具路由 → 策略拦截 → 执行。"""
 
@@ -213,6 +221,7 @@ class AgentRuntimeService:
         actor: str = "runtime",
         datasource: Any | None = None,
         user: Any | None = None,
+        organization: str | None = None,
         usageSessionId: str | None = None,
     ) -> AgentRunRead:
         """执行一次 Agent 运行（入口包装：无父上下文时建立统一执行上下文）。
@@ -246,6 +255,7 @@ class AgentRuntimeService:
                 actor=actor,
                 datasource=datasource,
                 user=user,
+                organization=organization,
             )
         finally:
             if created and token is not None:
@@ -267,6 +277,7 @@ class AgentRuntimeService:
         actor: str = "runtime",
         datasource: Any | None = None,
         user: Any | None = None,
+        organization: str | None = None,
     ) -> AgentRunRead:
         """执行一次 Agent 运行（见模块 docstring 完整链路）。"""
         entity = await self._agents.getAgent(session, agent_code)  # NotFoundError(404)
@@ -294,6 +305,12 @@ class AgentRuntimeService:
 
         tool = await self._resolveTool(session, tool_name)
         self._enforcePolicies(entity, tool)
+        if not getattr(tool, "read_only", True):
+            raise ConflictError(
+                MSG_AGENT_NOT_RUNNABLE.format(
+                    code=entity.agent_code, status="tool_not_readonly"
+                )
+            )
 
         # Phase 6.5：供应商名→编码预解析（数字未命中时查 entity_mapping.name；
         # 失败 raise ValidationError → 全局 handler 422 + details.candidates）
@@ -306,10 +323,6 @@ class AgentRuntimeService:
                 MSG_AGENT_RUN_BAD_INPUT.format(code=agent_code, tool=tool.name)
             )
 
-        ctx = AgentToolContext(
-            llm_factory=llm_factory, llm_config=llm_config, actor=actor,
-            datasource=datasource, user=user,
-        )
         # V1.4 D04.02：受控数据源 + 显式模型配置 ⇒ 许可校验（未授权外部模型在
         # 工具执行前拒绝，provider 调用 0 次）。
         await _assertModelAuthorizedForDatasource(session, datasource, llm_config)
@@ -318,12 +331,32 @@ class AgentRuntimeService:
         # 必须在工具执行**之前**取号：工具里的 execute_read_only 会把证据挂到
         # 当前执行号上 ⇒ 晚取号 ⇒ 证据挂不上。
         execution = currentOrNewExecution()
+        activeContext = currentExecutionContext()
+        # V1.4 P1-06 执行上下文契约：工具上下文携带 A02 执行号 / step / attempt /
+        # 组织（全部服务端派生；客户端传入的角色/组织不作为授权依据）。
+        ctx = AgentToolContext(
+            llm_factory=llm_factory,
+            llm_config=llm_config,
+            actor=actor,
+            datasource=datasource,
+            user=user,
+            execution_id=(
+                str(execution.executionId)
+                if execution.executionId is not None
+                else None
+            ),
+            step_id=getattr(activeContext, "stepId", None),
+            attempt=int(getattr(activeContext, "attempt", 0) or 0),
+            organization=(
+                organization if organization is not None else _organizationOf(user)
+            ),
+        )
         # D08（V1.4 FIX-04）：工具调用证据挂 **A02 同一执行号**，并记录执行时
         # 核验过的工具版本（V9「当前状态证据」的可观测面）。纯观测：失败只留
         # warning，不打断执行。
         _recordToolInvocationEvidence(tool, execution)
         raiseIfCancelled()
-        result = await tool.handler(session, args, ctx)
+        result = await executeToolHandler(tool, session, args, ctx)
         return AgentRunRead(
             agent_code=entity.agent_code,
             agent_name=entity.agent_name,

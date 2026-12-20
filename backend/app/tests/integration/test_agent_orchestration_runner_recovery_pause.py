@@ -295,3 +295,91 @@ async def test_replay_after_tool_schema_drift_pauses_and_stays_recoverable(
     # 因此渲染历史里没有任何 TOOL 块（与 ACL 拒绝路径同一不变量）。
     secondPrompt = "\n".join(message.content for message in client.calls[1])
     assert "Step 1 (TOOL" not in secondPrompt
+
+
+# ---------------------------------------------------------------------------
+# P1-06.C07 · 取消后恢复 / 重试：检查点可恢复、执行号复用 A02 口径、无重复副作用
+# ---------------------------------------------------------------------------
+
+
+async def test_resume_keeps_run_scoped_execution_identity_and_step_context(
+    sessionFactory: async_sessionmaker[AsyncSession],
+    scriptedClient: Callable[[list[str]], ScriptedLlmClient],
+) -> None:
+    """暂停 → 恢复重走真实服务：执行号恒为 run_id，工具上下文带 stepId。"""
+    client = scriptedClient(
+        [CALL_TOOL_JSON, CALL_TOOL_JSON, CALL_TOOL_JSON, FINISH_JSON]
+    )
+    run, _ = await seedRun(sessionFactory)
+    await seedResumePrerequisites(sessionFactory)
+    await claimRun(sessionFactory, run.id, WORKER_1)
+    executor = RecordingExecutor(handler=raiseToolError)
+
+    await buildRunner(sessionFactory, executor=executor).runClaimed(run.id, WORKER_1)
+
+    paused = await loadRun(sessionFactory, run.id)
+    assert paused.status == "PAUSED"
+    assert paused.pause_code == "TOOL_FAILED"
+    assert len(executor.contexts) == 2
+    assert all(ctx.execution_id == run.run_id for ctx in executor.contexts)
+    assert all(ctx.run_id == run.run_id for ctx in executor.contexts)
+    assert all(ctx.step_id is not None for ctx in executor.contexts)
+
+    async with sessionFactory() as session:
+        await AgentOrchestrationRunService().resumeRun(
+            session,
+            run.run_id,
+            AgentRunResume(),
+            CurrentUser(userId="tester"),
+        )
+
+    resumed = await loadRun(sessionFactory, run.id)
+    assert resumed.run_id == run.run_id
+
+    await claimRun(sessionFactory, run.id, WORKER_2)
+    await buildRunner(sessionFactory, executor=executor).runClaimed(run.id, WORKER_2)
+
+    finished = await loadRun(sessionFactory, run.id)
+    assert finished.status == "SUCCEEDED"
+    assert finished.run_id == run.run_id
+    # 所有工具调用上下文（暂停前 + 恢复后）共享同一执行号 run_id
+    assert all(ctx.execution_id == run.run_id for ctx in executor.contexts)
+    assert all(ctx.run_id == run.run_id for ctx in executor.contexts)
+    # 每次恢复后的工具调用都带独立 stepId（检查点行身份）
+    assert len({ctx.step_id for ctx in executor.contexts}) >= 2
+    assert len(client.calls) == 4
+    steps = await loadSteps(sessionFactory, run.id)
+    assert [step.status for step in steps if step.kind == "TOOL"] == [
+        "SKIPPED",
+        "SKIPPED",
+        "FAILED",
+    ]
+
+
+async def test_cancel_requested_running_run_finalizes_without_further_calls(
+    sessionFactory: async_sessionmaker[AsyncSession],
+    scriptedClient: Callable[[list[str]], ScriptedLlmClient],
+) -> None:
+    """运行中被取消：真实 cancel 服务只置标志；Runner 收尾为 CANCELLED 且不再调用。"""
+    client = scriptedClient([CALL_TOOL_JSON, FINISH_JSON])
+    run, _ = await seedRun(sessionFactory)
+    await claimRun(sessionFactory, run.id, WORKER_1)
+
+    async with sessionFactory() as session:
+        cancelled = await AgentOrchestrationRunService().cancelRun(
+            session, run.run_id, CurrentUser(userId="tester")
+        )
+    assert cancelled.status == "RUNNING"
+    assert cancelled.cancel_requested is True
+    assert cancelled.finished_at is None
+
+    executor = RecordingExecutor()
+    await buildRunner(sessionFactory, executor=executor).runClaimed(run.id, WORKER_1)
+
+    assert client.calls == []
+    assert executor.invocations == []
+    persisted = await loadRun(sessionFactory, run.id)
+    assert persisted.status == "CANCELLED"
+    assert persisted.lease_owner is None
+    assert persisted.finished_at is not None
+    assert await loadSteps(sessionFactory, run.id) == []

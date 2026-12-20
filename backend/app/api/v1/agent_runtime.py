@@ -87,6 +87,8 @@ async def runAgent(
             agent_code,
             payload.input,
             actor=actor,
+            # V1.4 P1-06：组织取自服务端认证身份（非客户端入参），仅作上下文留痕
+            organization=next(iter(_user.departments or ()), None),
             # V1.4 D04.02 / V7：直跑路径的 LLM 用量落会话账本（tokens=0 时不落行）
             usageSessionId=f"agent-run:{agent_code}",
         )

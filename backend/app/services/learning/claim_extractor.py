@@ -1,6 +1,6 @@
 """机制 6：事实原子（claim）与证据（evidence）抽取。"""
 from __future__ import annotations
-import hashlib, logging, re
+import hashlib, logging, re, uuid
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -8,6 +8,16 @@ from typing import Any
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.domain.wiki_models import CLAIM_OBJECT_TYPES, Evidence, KnowledgeClaim, WikiPage
+from app.services.claim_evidence_service import BINDING_ROLE_DERIVED_FROM
+from app.services.evidence_binding_pipeline import (
+    BINDING_SCOPE_WIKI,
+    bindConclusionEvidence,
+)
+from app.services.execution_context import (
+    ENTRY_INTERNAL,
+    executionScope,
+    newExecutionContext,
+)
 from app.services.learning.prompt_fence import neutralizeFence
 
 logger = logging.getLogger(__name__)
@@ -141,7 +151,15 @@ class ClaimExtractor:
             # 删除与插入同事务（evidence 由 DB ondelete=CASCADE 连带删除），
             # 由调用方统一 commit/rollback，不会出现「删了没写」的中间态。
             await self._deleteClaims(session, page_id)
-        created, evidenceCount = await self._persist(session, page_id, page_title, page_authority_level, page_content, drafts)
+        # V1.4 A03.01：本轮抽取有**自己的执行号** ⇒ 落下的绑定行能回查
+        # 「这条结论是哪一次抽取产生的」。作用域内有效，不污染调用方上下文。
+        with executionScope(
+            newExecutionContext(
+                entry=ENTRY_INTERNAL,
+                executionId=uuid.uuid4(),
+            )
+        ):
+            created, evidenceCount = await self._persist(session, page_id, page_title, page_authority_level, page_content, drafts)
         return ClaimExtractionResult(
             tuple(created), EXTRACTION_SUCCEEDED,
             claimCount=len(created),
@@ -185,17 +203,28 @@ class ClaimExtractor:
         await session.flush()
         evidenceCount = 0
         for claim, draft in zip(created, drafts, strict=True):
-            if self._appendEvidence(session, page_id, page_title, page_content, claim, draft.get("evidence_quote")):
+            if await self._appendEvidence(session, page_id, page_title, page_content, claim, draft.get("evidence_quote")):
                 evidenceCount += 1
         await session.flush()
         return created, evidenceCount
 
-    def _appendEvidence(self, session: AsyncSession, page_id: str, page_title: str | None, page_content: str, claim: KnowledgeClaim, quote: str | None) -> bool:
-        """有 quote 才落 evidence，返回是否实际写入。"""
+    async def _appendEvidence(self, session: AsyncSession, page_id: str, page_title: str | None, page_content: str, claim: KnowledgeClaim, quote: str | None) -> bool:
+        """有 quote 才落 evidence，返回是否实际写入。
+
+        V1.4 A03.01：落 evidence 后**顺带写「结论 ↔ 证据」绑定行**
+        （角色 ``DERIVED_FROM``：本证据就是该结论的原文出处 —— 同页 +
+        有内容哈希 ⇒ 过 ``bindClaimEvidence`` 的伪造校验）。
+
+        ⇒ 「结论 ↔ 证据」在生产上**第一次**有了写入方（V1.3 交付的绑定表
+        在生产链路上一环都没接上）。
+
+        ⚠️ 绑定**不 commit**（``autoCommit=False``）：「删旧 + 插新 + 写绑定」
+        必须留在**同一事务**里（V1.3 的 docstring 承诺过这一点）。
+        """
         if quote is None:
             return False
         sectionName, paragraphNo = locateExcerpt(page_content, quote)
-        session.add(Evidence(
+        evidence = Evidence(
             claim_id=claim.id,
             source_type="WIKI_PAGE",
             source_id=page_id,
@@ -204,7 +233,17 @@ class ClaimExtractor:
             paragraph_no=paragraphNo,
             content=quote,
             content_hash=hashExcerpt(quote),
-        ))
+        )
+        session.add(evidence)
+        await session.flush()
+        await bindConclusionEvidence(
+            session,
+            evidenceId=evidence.id,
+            role=BINDING_ROLE_DERIVED_FROM,
+            scope=BINDING_SCOPE_WIKI,
+            claimId=claim.id,
+            autoCommit=False,
+        )
         return True
 
 async def _loadPage(session: AsyncSession, pageId: str) -> WikiPage:

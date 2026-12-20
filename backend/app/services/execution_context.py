@@ -249,6 +249,33 @@ def executionScope(context: ExecutionContext) -> Iterator[ExecutionContext]:
         resetExecutionContext(token)
 
 
+@contextmanager
+def stepExecutionScope(stepId: str | None) -> Iterator[ExecutionContext]:
+    """把当前执行上下文的 ``stepId`` 临时设为该步骤 id（退出时恢复原值）。
+
+    V1.4 A03.01：**Chat 多步**此前从不设 ``stepId`` ⇒ 多步问答落下的 SQL /
+    指标证据 ``step_id`` 恒 NULL（= 未知）⇒ 「数值结论 ↔ 步骤」在生产上
+    对不上号。
+
+    本作用域让每一步的执行期间上下文带上该步 id ⇒
+    ``evidence_record_service.peekStepId()`` 读到真值 ⇒ 证据行落
+    ``step_id``。
+
+    ⚠️ 只改 ``stepId``，**执行号不变**（同一把执行号下的逐步 ⇒ 重试复用同号，
+    与 ``execution_recorder`` 既有语义一致）。
+    """
+    existing = _currentContext.get()
+    if existing is None:
+        context = ExecutionContext(stepId=stepId)
+    else:
+        context = replace(existing, stepId=stepId)
+    token = _currentContext.set(context)
+    try:
+        yield context
+    finally:
+        _currentContext.reset(token)
+
+
 def newExecutionContext(
     *,
     entry: str = ENTRY_INTERNAL,
@@ -479,6 +506,7 @@ __all__ = [
     "recordEvidenceEntry",
     "resetExecutionContext",
     "routeModeOf",
+    "stepExecutionScope",
     "updateExecutionContext",
     "watchDisconnectForCancellation",
 ]

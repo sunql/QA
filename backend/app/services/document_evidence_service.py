@@ -233,7 +233,7 @@ async def resolveLocatorForBlocks(
 def buildDocumentEvidenceEnvelope(
     *,
     assetId: str,
-    versionId: int,
+    versionId: int | None,
     segmentId: str | None = None,
     originalPointer: str | None = None,
     locator: dict[str, Any] | None = None,
@@ -246,6 +246,10 @@ def buildDocumentEvidenceEnvelope(
 
     四个必答项各占一个字段：**资产 / 版本 / 片段 / 原件指针**；定位符另置
     ``locator``（PDF 页框与坐标系 / Excel 页签、单元格、图片哈希、锚点）。
+
+    ⚠️ ``versionId`` 允许为 ``None`` = **版本未知**（v1 检索态没有版本维度）。
+    此时信封里显式写 ``{"versionId": None}`` —— **不省略、不回落当前版本**
+    （省略会让消费侧误以为「没有版本信息」而不是「版本未知」）。
     """
     envelope: dict[str, Any] = {
         "contract": EVIDENCE_ENVELOPE_CONTRACT,
@@ -336,7 +340,7 @@ async def persistDocumentEvidence(
     session: AsyncSession,
     *,
     assetId: str,
-    versionId: int,
+    versionId: int | None,
     segmentId: str | None = None,
     originalPointer: str | None = None,
     locator: dict[str, Any] | None = None,

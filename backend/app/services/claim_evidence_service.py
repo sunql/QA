@@ -39,6 +39,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.exceptions import ValidationError
 from app.domain.wiki_models import ClaimEvidence, Evidence, KnowledgeClaim
+from app.services.execution_context import currentExecutionContext
 
 __all__ = [
     "BINDING_ROLES",
@@ -48,9 +49,11 @@ __all__ = [
     "CLAIM_MAP_CONTRACT",
     "ClaimEvidenceBindingError",
     "bindClaimEvidence",
+    "bindExecutionEvidence",
     "buildClaimMap",
     "listEvidencesForClaim",
     "listClaimsForEvidence",
+    "resolveBindingContext",
 ]
 
 #: 该证据**支持**该结论（最弱的关系，任意来源类型都可以）。
@@ -108,6 +111,68 @@ class BindingResult:
     created: bool
 
 
+def resolveBindingContext(
+    *,
+    executionId: uuid.UUID | None = None,
+    stepId: str | None = None,
+) -> tuple[uuid.UUID | None, str | None]:
+    """执行号 / 步骤号的**缺省来源**（V1.4 A03.01）。
+
+    显式传入优先；缺省时从**当前执行上下文**取（A02 的
+    ``ExecutionContext.executionId`` / ``.stepId``）。
+
+    ⚠️ 没有执行上下文 ⇒ 两者都是 ``None`` = **未知**（不是「没有执行」）。
+    读侧必须把 NULL 读作 unknown。
+
+    （V1.3 的 docstring 写着「缺省时从当前执行上下文取」，但实现恒为
+    ``None`` ⇒ 文档与实现不一致；V1.4 把实现补齐。）
+    """
+    if executionId is not None and stepId is not None:
+        return executionId, stepId
+    context = currentExecutionContext()
+    if context is None:
+        return executionId, stepId
+    if executionId is None:
+        executionId = context.executionId
+    if stepId is None:
+        stepId = context.stepId
+    return executionId, stepId
+
+
+async def _resolveEvidenceForBinding(
+    session: AsyncSession, *, evidenceId: int, role: str
+) -> Evidence:
+    """绑定前的**共享校验**：角色合法 + 证据存在 + 角色与来源类型相容。
+
+    ``bindClaimEvidence`` 与 ``bindExecutionEvidence`` 共用 ⇒ 两类结论
+    （wiki 结论 / 问答结论）的**伪造与未知引用拒绝口径逐字一致**。
+    """
+    if role not in BINDING_ROLES:
+        raise ClaimEvidenceBindingError(
+            _REASON_UNKNOWN_ROLE,
+            f"未知的绑定角色：{role}（允许：{', '.join(BINDING_ROLES)}）",
+        )
+    evidence = (
+        await session.execute(
+            select(Evidence).where(Evidence.id == evidenceId)
+        )
+    ).scalar_one_or_none()
+    if evidence is None:
+        raise ClaimEvidenceBindingError(
+            _REASON_EVIDENCE_NOT_FOUND, f"证据不存在：id={evidenceId}"
+        )
+    allowedSources = _ROLE_ALLOWED_SOURCES[role]
+    if allowedSources is not None and evidence.source_type not in allowedSources:
+        raise ClaimEvidenceBindingError(
+            _REASON_ROLE_SOURCE_INCOMPATIBLE,
+            (
+                f"角色 {role} 不接受来源类型 {evidence.source_type}"
+                f"（允许：{', '.join(sorted(allowedSources))}）"
+            ),
+        )
+    return evidence
+
+
 async def bindClaimEvidence(
     session: AsyncSession,
     *,
@@ -116,8 +181,9 @@ async def bindClaimEvidence(
     role: str,
     executionId: uuid.UUID | None = None,
     stepId: str | None = None,
+    autoCommit: bool = True,
 ) -> BindingResult:
-    """把一条证据绑到一个结论上（**幂等** + **拒绝伪造/未知引用**）。
+    """把一条证据绑到一个 **wiki 结论** 上（**幂等** + **拒绝伪造/未知引用**）。
 
     校验顺序（先查存在，再查相容）：
 
@@ -131,13 +197,12 @@ async def bindClaimEvidence(
 
     ``executionId`` / ``stepId``（A03.01）：绑定**发生时**的执行号与步骤号；
     缺省时从当前执行上下文取（不在执行上下文里 ⇒ 落 NULL = 未知）。
-    """
-    if role not in BINDING_ROLES:
-        raise ClaimEvidenceBindingError(
-            _REASON_UNKNOWN_ROLE,
-            f"未知的绑定角色：{role}（允许：{', '.join(BINDING_ROLES)}）",
-        )
 
+    ``autoCommit``（V1.4 A03.01）：默认 ``True``（与 V1.3 行为逐字一致）；
+    置 ``False`` 时只 ``flush`` 不 ``commit`` ⇒ 调用方（页学习链）能把
+    「删旧 + 插新 + 写绑定」放进**同一事务**（V1.3 的 docstring 承诺了这一点，
+    但实现里 ``commit`` 把事务切断了）。
+    """
     claim = (
         await session.execute(
             select(KnowledgeClaim).where(KnowledgeClaim.id == claimId)
@@ -148,28 +213,9 @@ async def bindClaimEvidence(
             _REASON_CLAIM_NOT_FOUND, f"结论不存在：id={claimId}"
         )
 
-    evidence = (
-        await session.execute(
-            select(Evidence).where(Evidence.id == evidenceId)
-        )
-    ).scalar_one_or_none()
-    if evidence is None:
-        raise ClaimEvidenceBindingError(
-            _REASON_EVIDENCE_NOT_FOUND, f"证据不存在：id={evidenceId}"
-        )
-
-    allowedSources = _ROLE_ALLOWED_SOURCES[role]
-    if (
-        allowedSources is not None
-        and evidence.source_type not in allowedSources
-    ):
-        raise ClaimEvidenceBindingError(
-            _REASON_ROLE_SOURCE_INCOMPATIBLE,
-            (
-                f"角色 {role} 不接受来源类型 {evidence.source_type}"
-                f"（允许：{', '.join(sorted(allowedSources))}）"
-            ),
-        )
+    evidence = await _resolveEvidenceForBinding(
+        session, evidenceId=evidenceId, role=role
+    )
 
     if role == BINDING_ROLE_DERIVED_FROM:
         if evidence.source_id != claim.page_id:
@@ -207,6 +253,9 @@ async def bindClaimEvidence(
             )
         return BindingResult(binding=existing, created=False)
 
+    executionId, stepId = resolveBindingContext(
+        executionId=executionId, stepId=stepId
+    )
     binding = ClaimEvidence(
         claim_id=claimId,
         evidence_id=evidenceId,
@@ -215,7 +264,83 @@ async def bindClaimEvidence(
         step_id=stepId,
     )
     session.add(binding)
-    await session.commit()
+    if autoCommit:
+        await session.commit()
+    else:
+        await session.flush()
+    await session.refresh(binding)
+    return BindingResult(binding=binding, created=True)
+
+
+async def bindExecutionEvidence(
+    session: AsyncSession,
+    *,
+    evidenceId: int,
+    role: str,
+    sessionId: str | None = None,
+    executionId: uuid.UUID | None = None,
+    stepId: str | None = None,
+    autoCommit: bool = True,
+) -> BindingResult:
+    """把一条证据绑到「**本次执行/步骤产出的问答结论**」上（V1.4 A03.01）。
+
+    与 :func:`bindClaimEvidence` 的差别只在**结论侧**：
+
+    - wiki 结论 ⇒ ``claim_id`` 指向 ``knowledge_claim.id``；
+    - 问答结论 ⇒ **没有 wiki 行可指** ⇒ ``claim_id`` 留 NULL，
+      由 ``session_id`` + ``execution_id`` + ``step_id`` 定位
+      （结论正文在 ``session_message.content``）。
+
+    **证据侧的校验逐字相同**（角色合法 / 证据存在 / 角色与来源类型相容）
+    ⇒ 伪造引用与未知引用照样被拒。
+
+    幂等：同一 ``(session_id, execution_id, step_id, evidence_id)`` 重复绑定 ⇒
+    返回既有行（``created=False``）；**同一对换 role ⇒ 角色冲突**（与
+    ``bindClaimEvidence`` 同口径）。
+    """
+    await _resolveEvidenceForBinding(
+        session, evidenceId=evidenceId, role=role
+    )
+    executionId, stepId = resolveBindingContext(
+        executionId=executionId, stepId=stepId
+    )
+
+    existing = (
+        await session.execute(
+            select(ClaimEvidence).where(
+                ClaimEvidence.claim_id.is_(None),
+                ClaimEvidence.evidence_id == evidenceId,
+                ClaimEvidence.session_id == sessionId,
+                ClaimEvidence.execution_id == executionId,
+                ClaimEvidence.step_id == stepId,
+            )
+        )
+    ).scalar_one_or_none()
+    if existing is not None:
+        if existing.role != role:
+            raise ClaimEvidenceBindingError(
+                _REASON_ROLE_CONFLICT,
+                (
+                    f"结论（会话 {sessionId} / 执行 {executionId}）与证据 "
+                    f"{evidenceId} 已以角色 {existing.role} 绑定，"
+                    f"不能再以 {role} 绑定"
+                ),
+            )
+        return BindingResult(binding=existing, created=False)
+
+    binding = ClaimEvidence(
+        claim_id=None,
+        session_id=sessionId,
+        evidence_id=evidenceId,
+        role=role,
+        execution_id=executionId,
+        step_id=stepId,
+    )
+    session.add(binding)
+    if autoCommit:
+        await session.commit()
+    else:
+        await session.flush()
     await session.refresh(binding)
     return BindingResult(binding=binding, created=True)
 
@@ -304,9 +429,13 @@ async def buildClaimMap(
         if isinstance(executionId, uuid.UUID)
         else uuid.UUID(str(executionId))
     )
+    # ⚠️ **外连接**：V1.4 A03.01 起绑定行有两类结论 —— wiki 结论
+    # （``claim_id`` 非空）与**问答结论**（``claim_id`` 为 NULL，正文在
+    # ``session_message``）。内连接会把问答结论那几行**整行丢掉** ⇒
+    # 「数值结论 ↔ SQL 证据」在生产上永远查不到。
     stmt = (
         select(ClaimEvidence, KnowledgeClaim, Evidence)
-        .join(KnowledgeClaim, KnowledgeClaim.id == ClaimEvidence.claim_id)
+        .outerjoin(KnowledgeClaim, KnowledgeClaim.id == ClaimEvidence.claim_id)
         .join(Evidence, Evidence.id == ClaimEvidence.evidence_id)
         .where(ClaimEvidence.execution_id == execUuid)
         .order_by(ClaimEvidence.id.asc())
@@ -319,10 +448,12 @@ async def buildClaimMap(
             "contract": CLAIM_MAP_CONTRACT,
             "executionId": str(execUuid),
             "stepId": binding.step_id,
-            "claimId": claim.id,
-            "claimText": claim.claim_text,
-            "claimType": claim.claim_type,
-            "pageId": claim.page_id,
+            "sessionId": binding.session_id,
+            "claimId": claim.id if claim is not None else None,
+            "claimText": claim.claim_text if claim is not None else None,
+            "claimType": claim.claim_type if claim is not None else None,
+            "pageId": claim.page_id if claim is not None else None,
+            "claimKind": "wiki" if claim is not None else "answer",
             "role": binding.role,
             "evidenceId": evidence.id,
             "sourceType": evidence.source_type,

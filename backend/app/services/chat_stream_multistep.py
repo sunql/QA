@@ -43,6 +43,7 @@ from app.services.chat_helpers import (
     multiStepSummaryPersistFields,
 )
 from app.services.chat_stream_entry import _overviewStepPayload
+from app.services.execution_context import stepExecutionScope
 from app.services.field_hint_text import appendFieldHints, hintsFromSteps
 from app.services.multi_step_persist_hooks import (
     _maxInputTokens,
@@ -408,13 +409,16 @@ class StreamMultiStepMixin:
             )
             try:
                 with stepDependencyScope(depStepId):
-                    stepRun = await self._executeDataStep(
-                        session, dto, pc, ctx, step_plan, state,
-                        # P2 D16：本轮已定的口径往下传 ⇒ 各数据步同一版发布。
-                        pinned_release_id=round_release_id,
-                        direct_only=round_direct,
-                        user=user,
-                    )
+                    # V1.4 A03.01：把**步骤号**放进统一执行上下文 ⇒ 本步落下
+                    # 的 SQL / 指标证据带 ``step_id``（此前恒 NULL = 未知）。
+                    with stepExecutionScope(depStepId):
+                        stepRun = await self._executeDataStep(
+                            session, dto, pc, ctx, step_plan, state,
+                            # P2 D16：本轮已定的口径往下传 ⇒ 各数据步同一版发布。
+                            pinned_release_id=round_release_id,
+                            direct_only=round_direct,
+                            user=user,
+                        )
             except Exception as exc:  # noqa: BLE001 - 步骤级隔离：单步硬失败不阻断后续步
                 logger.warning("多步步骤硬失败，隔离该步骤: step=%d", index, exc_info=True)
                 if run is not None:

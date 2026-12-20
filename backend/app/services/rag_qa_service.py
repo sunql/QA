@@ -9,6 +9,7 @@ LLM 调用落 ``session_token_usage`` 台账（核心约束 #3）——与 wiki_
 from __future__ import annotations
 
 import logging
+import uuid
 from collections.abc import AsyncIterator
 from decimal import Decimal
 from typing import Any
@@ -26,6 +27,12 @@ from app.security.prompt_sanitizer import (
     wrapUntrusted,
 )
 from app.services.citation_anchor import buildCitationAnchor
+from app.services.claim_evidence_service import BINDING_ROLE_SUPPORTS
+from app.services.document_citation_evidence import persistCitationEvidences
+from app.services.evidence_binding_pipeline import (
+    BINDING_SCOPE_DOC_QA,
+    bindConclusionEvidence,
+)
 from app.services.execution_context import (
     ENTRY_API_DOC_QA,
     currentExecutionContext,
@@ -166,6 +173,52 @@ class RagQaService:
         session.add(asst_msg)
         await session.flush()
         await session.commit()
+        await self._persistCitationEvidence(
+            session,
+            citations=citations,
+            executionId=execution.executionId if execution is not None else None,
+            sessionId=dto.session_id,
+        )
+
+    async def _persistCitationEvidence(
+        self,
+        session: AsyncSession,
+        *,
+        citations: list[dict[str, Any]],
+        executionId: uuid.UUID | None,
+        sessionId: str | None,
+    ) -> None:
+        """文档问答的**引用** ⇒ 文档型证据 + 绑到本次问答的结论上。
+
+        V1.4 A03.01/A03.02：此前引用只活在 ``session_message.citations`` 这个
+        JSON 数组里，**没有任何一行 ``evidence`` 记录它** ⇒
+        「按证据绑定的版本回查原件」（``GET /evidences/{id}/target``）在生产上
+        永远 404。
+
+        ⚠️ **best-effort**：落证据失败只 warning，**不得把问答主链路带崩**
+        （回答已经交付；证据是事后可查的旁路能力）。
+        """
+        if not citations:
+            return
+        try:
+            evidences = await persistCitationEvidences(
+                session,
+                citations=citations,
+                executionId=executionId,
+                sessionId=sessionId,
+            )
+        except Exception:  # noqa: BLE001 - 证据是旁路能力
+            logger.warning("文档引用落证据失败（问答不受影响）", exc_info=True)
+            return
+        for evidence in evidences:
+            await bindConclusionEvidence(
+                session,
+                evidenceId=evidence.id,
+                role=BINDING_ROLE_SUPPORTS,
+                scope=BINDING_SCOPE_DOC_QA,
+                sessionId=sessionId,
+                executionId=executionId,
+            )
 
     async def answer_stream(
         self,

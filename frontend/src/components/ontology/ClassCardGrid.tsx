@@ -255,8 +255,11 @@ export default function ClassCardGrid({
         >
           {isCollapsed ? <RightOutlined /> : <DownOutlined />}
           <span className={styles.groupTitle}>{groupTitle(group)}</span>
+          {/* ⚠️ 徽标 = **该组（筛选后）总数**，不是「当前已渲染几张」（D03 · V1.4）。
+              分页只控制「渲染多少张」，不改变「一共有多少张」⇒
+              计数与明细一致；否则 13 张的组会显示「12」而实际有 13 张。 */}
           <Badge
-            count={ownCards.length}
+            count={allCards.length}
             overflowCount={999}
             data-testid={`ontology-class-group-count-${groupKey}`}
           />
@@ -269,7 +272,11 @@ export default function ClassCardGrid({
                 const subCards = cardsOf(sub.classIds);
                 if (subCards.length === 0) return null;
                 return (
-                  <div key={subKey} className={styles.subgroup}>
+                  <div
+                    key={subKey}
+                    className={styles.subgroup}
+                    data-testid={`ontology-class-subgroup-${subKey}`}
+                  >
                     <div className={styles.subgroupTitle}>
                       {groupTitle(sub)}
                       <Badge count={subCards.length} overflowCount={999} />

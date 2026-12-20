@@ -333,6 +333,13 @@ MSG_CLASS_NAME_OCCUPIED_BY_TOMBSTONE_RENAME = (
     "并将它改名以释放类名 {name}（改名需本体管理员权限）；或改用其他类名"
 )
 MSG_PARENT_CLASS_NOT_FOUND = "父类 id={id} 不存在"
+# D03 · V1.4：父类**存在但已失效**（软删除墓碑）⇒ 不能作为继承父类。
+# 父类墓碑在「本体管理」页默认不可见（valid_to 过滤）⇒ 只说「不存在」会让用户
+# 既查不到父类、也建不出子类 ⇒ 死结；必须点名父类 id 与失效时间 + 处置路径。
+MSG_PARENT_CLASS_EXPIRED = (
+    "父类 id={id} 已失效（valid_to={valid_to}），不能作为继承父类："
+    "请先在「本体管理」页开启「显示已删除」恢复该父类，或改选其他父类"
+)
 MSG_ONTOLOGY_CLASS_NOT_FOUND = "OntologyClass id={id} 不存在"
 MSG_ONTOLOGY_CLASS_EXPIRED = (
     "OntologyClass id={id} 已失效（valid_to={valid_to}），请基于当前版本更新"

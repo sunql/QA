@@ -9,9 +9,9 @@
   - [P1-05 本体数据知识融合](../2026-12-17-v14-p105/summary.md)（关联生效判定 / 授权查询）
   - [ONT-03 治理与发布影响](../2026-12-17-v14-ont03/summary.md)（发布版本 / `base_release_id`）
   - [P1-04 C4 语义版本标识](../2026-12-20-v14-p104/summary.md)（本包**不**消费 C4）
-- **迁移版本**：**`0224`**（`down_revision = "0223"`）—— `document_entity_relation`
-  增 `valid_from` / `valid_to` 两列（**可空**）
-- **基线**：rebase 后 `b0f71b71`（接线消费线 0223 已合入 main）
+- **迁移版本**：**`0225`**（`down_revision = "0224"`）—— `document_entity_relation`
+  增 `valid_from` / `valid_to` 两列（**可空**）；**0224 归缺口线 2 / PR #272**
+- **基线**：rebase 后 `b0f71b71`（接线消费线 0223 已合入 main；**0224 尚未合入**）
 
 ---
 
@@ -67,19 +67,20 @@
 
 | 项 | 值 |
 |---|---|
-| revision | **`0224`** |
-| `down_revision` | **`"0223"`** |
-| 链 | **0224 → 0223 → 0222 → 0221（单 head）** |
-| `alembic heads` | `0224 (head)` ✔ |
-| **0224 占用声明** | **0224 由本包占用**（缺口线 2 原计划用 0224 ⇒ 若其尚未开 PR，顺延到 0225+） |
-| ⚠️ 编号变更史 | 最初写 `0225`/`down_revision="0222"`；接线消费线 **0223**（PR #271）先行合入 main（`b0f71b71`）⇒ `0222` 出现两个下游 ⇒ 两个 head ⇒ 已 `git mv` 改为 `0224`/`"0223"`（**不伪造不存在的迁移**） |
-| 复跑条件 | 本包合入后，后续迁移线须 **rebase 到本包之后**再开 PR（迁移号顺延 + `down_revision` 指向当时最高号） |
+| revision | **`0225`** |
+| `down_revision` | **`"0224"`** |
+| 链（#272 合入后） | **0225 → 0224（#272）→ 0223（#271）→ 0222（P1-08）→ 0221（ONT-05）**（单 head 连续） |
+| `alembic heads` | **`0225 (head)`** ✔（实测于「#272 迁移在场」的模拟合并态） |
+| **0224 归属** | **0224 归缺口线 2 / PR #272**（`0224_term_dictionary_review.py`，已开 PR、CI 在跑 ⇒ 改号代价不成比例）⇒ 本包让号到 0225 |
+| ⚠️ **编排顺序（不是缺陷）** | 本分支基线**没有 0224**（#272 未合入 main）⇒ 本地 `alembic upgrade head` / `alembic heads` **断链**（`KeyError: '0224'`）⇒ **不要**伪造 0224 ⇒ **复跑条件：#272 先合入 main → 本分支 rebase → 跑全套**（届时 `alembic heads` = `0225 (head)` 单 head）⇒ 在此之前用**静态校验**自证（`verification.md` §2.2） |
+| ⚠️ 编号变更史 | 最初 `0225`/`"0222"` → #271（0223）合入后改 `0224`/`"0223"` → **#272 占用 0224** 后最终 `0225`/`"0224"`。**未伪造过任何迁移** |
+| 后续迁移线 | 须从 **0226** 起顺延，并 **rebase 到本包之后**再开 PR |
 
 ## 6. 实现要点
 
 | 文件 | 职责 |
 |---|---|
-| `backend/alembic/versions/0224_relation_validity_window.py`（新） | 加两列 + CHECK；零数据写入；可逆 |
+| `backend/alembic/versions/0225_relation_validity_window.py`（新） | 加两列 + CHECK；零数据写入；可逆 |
 | `backend/app/services/knowledge/relation_validity.py`（新） | **唯一**有效期判定口径（纯函数 + SQL 谓词 + 时区归一） |
 | `backend/app/domain/models.py` | `DocumentEntityRelation` 增 `valid_from` / `valid_to`（可空 + comment）+ `ck_doc_rel_valid_range` |
 | `backend/app/services/knowledge/relation_access.py` | **只增不改**：三入口加可选 `validityAt` |
@@ -93,8 +94,11 @@
 - **本包新增**：单测 **13 例** + 集成 **1 例**（五种情形全覆盖）。
 - **受影响既有套件回归**：ONT-04（`instances` / `knowledge_evidence` / `query_contract`）
   + P1-05 关系四套件 + ORM/CHECK/schema 漂移三守卫 + 关系相关集成五套件
-  ⇒ **190 passed，退出码 0**（rebase 后重跑同结果）。
-- `alembic upgrade` / `downgrade 0223` / `upgrade head` 实跑通过；`alembic heads` 单 head。
+  ⇒ **190 passed，退出码 0**（最终改号 `0225` 后，在「#272 迁移 + #272 ORM 在场」的
+  模拟合并态下重跑同结果；改号前亦同）。
+- `alembic upgrade head` / `downgrade 0224` / `upgrade head` 实跑通过（**在 #272 迁移
+  在场条件下**）；`alembic heads` = `0225 (head)` 单 head。
+- 静态校验（AST 字面量 / 语法 / ORM 一致性 / 表名与 CHECK 一致 / 链形状 / ruff）全部通过。
 - `ruff check`（本包 7 个文件）**All checks passed!**；`git diff --check` 无输出。
 - 详见 `verification.md`。
 
@@ -127,7 +131,9 @@
    ⇒ 过期关联仍会被检索侧看到（**既有行为保持**）⇒ 若要改，属 P1-05 口径变更，
    需另立包评估（会影响既有检索结果）。
 3. **边界口径差异一个瞬间**（右闭 vs 文档级左闭右开）⇒ 待 D02/D03 确认后一常量对齐。
-4. **`0224` 号段**：后续迁移线须顺延并 rebase 到本包之后。
+4. **`0225` 号段 + 编排顺序**：**#272（0224）须先合入 main**，本分支 rebase 后
+   才能跑全套（本地链在 #272 合入前是断的）⇒ 后续迁移线从 **0226** 起顺延；
+   与 #272 的重叠面已实测（`models.py` 干净合并；`_v14_ont04_support.py` 同文件不同区块）。
 5. **生产未验**：生产 THBI 绑定、真实业务语料下的依据状态 **unknown**（不可得）。
 6. **G1 / G2 / G3 未签署**（本包不代签）；**未部署生产 / 未放行流量 / 未 push / 未开 PR / 未合并**。
 

@@ -3,8 +3,9 @@
 - **日期**：2026-12-21
 - **分支 / worktree**：`fix/v14-ont04-relvalidity` @ `.worktrees/v14-relvalid`
 - **开工基线 commit**：`cde0237b`（= 开工时的最新 main）
-- **⚠️ rebase 后基线**：`b0f71b71`（接线消费线 **0223** 已合入 main；
-  迁移号据此由 `0225` 改为 **`0224`**，见 §5）
+- **⚠️ rebase 后基线**：`b0f71b71`（接线消费线 **0223** 已合入 main）；
+  **最终迁移号 = `0225`**（`down_revision="0224"`，0224 归缺口线 2 / PR #272），
+  迁移号变更史见 §4
 - **工作区状态（开工前）**：clean
 - **包名**：`2026-12-21-v14-ont04-relvalidity`
 - **任务来源**：ONT-04 归档 `summary.md` §「真实阻塞（登记，未实现）」第 **3** 条
@@ -83,23 +84,38 @@
 2. 仓内**没有**第二处「关联有效期」判定 ⇒ 本包必须先立**唯一**口径
    （`knowledge/relation_validity.py`），再由读侧消费 ⇒ 不建第二套。
 3. 迁移号冲突风险：开工时 main 的唯一 head 是 `0222`；`0223`（接线消费线 #271）
-   与 `0224`（缺口线 2）**当时尚未合入** ⇒ 本包最初写 `0225` / `down_revision="0222"`。
+   与 `0224`（缺口线 2 / PR #272）**当时尚未合入** ⇒ 本包最初写 `0225` / `down_revision="0222"`。
 
-## 4. ⚠️ rebase 记录（迁移号由 0225 改为 **0224**）
+## 4. ⚠️ rebase 与**迁移号变更史**（最终 = **`0225`**）
 
 | 时点 | main head | 迁移链 | 本包迁移 |
 |---|---|---|---|
 | 开工 | `cde0237b` | 0222 → 0221 | `0225`（`down_revision="0222"`） |
-| **rebase 后** | **`b0f71b71`**（#271 合入 0223） | 0223 → 0222 → 0221 | **`0224`**（`down_revision="0223"`） |
+| rebase #271 后 | `b0f71b71`（#271 合入 0223） | 0223 → 0222 → 0221 | `0224`（`down_revision="0223"`） |
+| **最终（#272 占用 0224 后）** | `b0f71b71`（**#272 未合**） | **0225 → 0224（#272）→ 0223 → 0222 → 0221** | **`0225`**（`down_revision="0224"`） |
 
-- 起因：接线消费线 **0223**（PR #271）先行合入 main ⇒ 若 `0225` 仍指向 `0222`，
-  链上会出现「0222 有两个下游（0223 / 0225）」⇒ **两个 head**，`alembic upgrade head` 直接失败。
-- 处置：**`git mv` 保留历史**，迁移号改为 **`0224`**、`down_revision = "0223"`
-  ⇒ 链为 **0224 → 0223 → 0222 → 0221（单 head）**。
-- **不伪造不存在的迁移**：没有新建任何占位迁移，也没有跳过 0223。
-- ⚠️ **0224 由本包占用**（缺口线 2 原计划用 0224；若其尚未开 PR，则顺延到 0225+）。
-- rebase **无冲突**（#271 改的是 `ontology_service` / 执行上下文语义，
-  与本包改的 `models.py` / `relation_access` / `object_knowledge_service` 不重叠）。
+- **第一次改号**（0225 → 0224）：接线消费线 **0223**（PR #271）先行合入 main
+  ⇒ 若 `0225` 仍指向 `0222`，链上会出现「0222 有两个下游（0223 / 0225）」
+  ⇒ **两个 head**，`alembic upgrade head` 直接失败。
+- **第二次改号**（0224 → **0225**）：缺口线 2 **PR #272**
+  （`0224_term_dictionary_review.py`，`revision="0224"` / `down_revision="0223"`）
+  **已开 PR 且 CI 在跑** ⇒ 0224 **归 #272**（它已在 CI，改号要重跑整轮 CI，
+  代价不成比例）⇒ 本包让号到 **0225**、`down_revision = "0224"`。
+- **不伪造不存在的迁移**：没有新建任何占位迁移，也没有跳过 0223 / 0224。
+- ⚠️ **⚠️ 编排顺序（不是缺陷）**：本分支基线上**没有 0224**（#272 未合入 main）
+  ⇒ 本地 `alembic upgrade head` / `alembic heads` 会**断链**
+  （`KeyError: '0224'`；仓内 `_findHead` 报 `heads=['0223','0225']`）。
+  ⇒ **复跑条件**：**#272 先合入 main** ⇒ 本分支 rebase 到含 0224 的 main
+  ⇒ 再跑全套（届时 `alembic heads` = **`0225 (head)`** 单 head）。
+  ⇒ 本包在 #272 未合期间**改用静态校验**（AST 字面量 / 语法 / ORM 一致性 /
+  表名与 CHECK 一致 / ruff），并在**临时放入 #272 的真实迁移文件**的条件下
+  实测了 upgrade → downgrade → upgrade（见 `verification.md` §2）。
+- rebase **无冲突**（#271 改的是 `ontology_service` / 执行上下文语义）。
+  与 **#272** 的重叠面：`backend/app/domain/models.py`（我加 `DocumentEntityRelation`
+  两列 + CHECK；#272 改 `TermDictionary`）与
+  `backend/app/tests/integration/_v14_ont04_support.py`（我加 `validFrom/validTo`
+  夹具参数 + `FIXED_NOW`；#272 加 `UNIT` 列）⇒ **同文件不同区块**，
+  已用 `git apply --3way` 实测 **models.py 干净合并**（见 `verification.md` §2）。
 
 ## 5. 起始环境
 

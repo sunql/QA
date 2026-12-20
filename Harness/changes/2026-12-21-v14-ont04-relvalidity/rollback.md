@@ -11,7 +11,7 @@
 ### 2.1 最轻：只回退**读侧**（不动 schema）
 
 - 回退 `object_knowledge_service._relationBasisStatus` ⇒ 依据状态**只**由文档级推导
-  （= 0224 之前的行为）；
+  （= 0225 之前的行为）；
 - 回退 `relation_access` 三个入口的 `validityAt` 参数（默认 `None` ⇒ 本就不过滤）；
 - ⇒ **schema 不动**、存量行不动、迁移号不动 ⇒ **无需回滚迁移**。
 
@@ -19,12 +19,15 @@
 
 ```bash
 cd backend
-DATABASE_URL=<目标库> .venv/bin/python -m alembic downgrade 0223
+DATABASE_URL=<目标库> .venv/bin/python -m alembic downgrade 0224
 ```
 
-- `0224` 的 `downgrade` = 删 CHECK `ck_doc_rel_valid_range` ⇒ 删 `valid_to` ⇒ 删 `valid_from`；
+⚠️ **前置条件**：`0224` 属缺口线 2 / PR #272 ⇒ 本迁移存在时，回滚目标是
+**0224**（不是 0223）。
+
+- `0225` 的 `downgrade` = 删 CHECK `ck_doc_rel_valid_range` ⇒ 删 `valid_to` ⇒ 删 `valid_from`；
 - ⚠️ **后果（明确写清，不是静默删数据）**：
-  - **已写入新列的窗口数据会随之丢失** ⇒ 关联退回「无期限约束」= **0224 之前的语义**
+  - **已写入新列的窗口数据会随之丢失** ⇒ 关联退回「无期限约束」= **0225 之前的语义**
     （恒有效 / 由文档级推导）⇒ 读侧行为随之回到旧口径；
   - 因为**当前没有任何写入口填这两列**（本包只做读侧能力），实际上**现存行的两列皆空**
     ⇒ downgrade **不会丢失任何有效信息**；
@@ -50,7 +53,7 @@ git revert --no-edit <本包三个提交>   # 或回退到 b0f71b71 之前
 | 带窗口的关联 | `EXPIRED` / `NOT_YET_EFFECTIVE` / `VERIFIED` | 回落文档级推导 | 差异**只在**写了窗口的行上 |
 | `resolveEffectiveRelations` / `listAuthorizedRelations` | 默认**不**按有效期过滤 | 同前 | **行为不变** |
 | 候选（未确认）关联 | 不参与正式判断 | 同前（P1-05 机制未动） | **行为不变** |
-| `alembic heads` | 单 head `0224` | downgrade 后单 head `0223` | 链不断 |
+| `alembic heads` | 单 head `0225`（#272 合入后） | downgrade 后单 head `0224` | 链不断 |
 | `ck_doc_rel_valid_range` | 在库 | 随 downgrade 删除 | 与 ORM 一致 |
 
 ## 4. 复测入口（恢复后应全绿）
@@ -75,9 +78,12 @@ python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no:randomly \
 
 ## 5. 遗留处理
 
-- ⚠️ **迁移号**：**0224 由本包占用**（缺口线 2 原计划用 0224）
-  ⇒ 后续线（缺口线 2 等）须从 **0225** 起顺延，且 **rebase 到本包之后**再开 PR；
-  若本包最终**不上线**，缺口线 2 可继续用 0224（届时 `down_revision="0223"` 仍然正确）。
+- ⚠️ **迁移号**：**0224 归缺口线 2 / PR #272**（`0224_term_dictionary_review.py`）
+  ⇒ 本包为 **0225**（`down_revision="0224"`）；
+  ⇒ 后续线须从 **0226** 起顺延，且 **rebase 到本包之后**再开 PR；
+  ⇒ ⚠️ **本分支在 #272 合入 main 前，本地 alembic 链是断的**（`KeyError: '0224'`）
+  ⇒ 属**编排顺序**，**不是缺陷**；**不要**为本地能跑而伪造 0224；
+  ⇒ **#272 合入 main → 本分支 rebase → 跑全套**（`alembic heads` = `0225 (head)`）。
 - **写入口未做**（本包只做读侧能力）⇒ 窗口何时被写入由 **D02/D03** 定义；
   在那之前所有新写入的关联两列皆空 ⇒ **恒有效**（= 既有行为）。
 - **边界口径**（右闭 vs 文档级左闭右开）差**一个瞬间** ⇒ 若 D02/D03 决定改齐，

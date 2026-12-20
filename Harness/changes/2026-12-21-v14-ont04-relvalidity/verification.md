@@ -10,28 +10,61 @@
 | 后端测试串行 | `python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no:randomly …` |
 | 生产 | **未部署、未放行流量、未 push / 未开 PR / 未合并**；生产 THBI 与真实语料未验 |
 
-## 2. 迁移实测（rebase 后：迁移号 **`0224`**）
+## 2. 迁移实测（最终迁移号 **`0225`** / `down_revision="0224"`）
+
+### 2.1 ⚠️ 编排顺序（本分支基线**没有 0224** ⇒ 本地断链）
 
 ```
 $ DATABASE_URL=…qa_metadata_test_v14relvalid .venv/bin/python -m alembic heads
-0224 (head)                      # 单 head ✔（链：0224 → 0223 → 0222 → 0221）
+KeyError: '0224'          # ← 0224 归缺口线 2 / PR #272，尚未合入 main
 
-$ … alembic upgrade head
-INFO  Running upgrade 0222 -> 0223, 0223：V1.4 接线消费线 —— ONT-05 执行上下文投影…
-INFO  Running upgrade 0223 -> 0224, 0224：V1.4 ONT-04 · 关联有效期窗口…
-
-$ … alembic downgrade 0223      # 可逆 ✔
-INFO  Running downgrade 0224 -> 0223, 0224：…
-$ … alembic upgrade head        # 再升级 ✔
-INFO  Running upgrade 0223 -> 0224, 0224：…
-$ … alembic current
-0224 (head)
+$ … .venv/bin/python -c "from app.infrastructure import schema_drift as d;
+     revs, g = d._parseRevisionFiles(d._ALEMBIC_VERSIONS_DIR); d._findHead(g)"
+RuntimeError: Alembic 迁移链存在多 head 或无 head（heads=['0223', '0225']）。
 ```
 
-⚠️ **迁移号变更记录**：本迁移最初写在 `0225`（`down_revision="0222"`）；
-接线消费线 **0223**（PR #271）先行合入 main（head `b0f71b71`）⇒
-`0222` 出现两个下游 ⇒ 两个 head ⇒ 已 rebase 并 `git mv` 改为
-**`0224` / `down_revision="0223"`**（**不伪造不存在的迁移**；**0224 由本包占用**）。
+⇒ 这是**迁移号编排顺序**问题（**不是缺陷**）：`0225` 的父节点 `0224` 属于 **#272**。
+⇒ **不要**为本地能跑而伪造 0224。
+⇒ **复跑条件**：**#272 先合入 main** ⇒ 本分支 rebase ⇒ 再跑全套（届时
+`alembic heads` = **`0225 (head)`** 单 head）。
+
+### 2.2 静态校验（**不依赖 alembic 链完整性** ⇒ 本分支可自证）
+
+| 检查项 | 结果 |
+|---|---|
+| 迁移 AST 字面量：`revision == "0225"` / `down_revision == "0224"` | ✅ |
+| 迁移语法可编译（`py_compile`） | ✅ |
+| ORM ↔ 迁移：表名 `document_entity_relation` 一致 | ✅ |
+| ORM ↔ 迁移：`valid_from` / `valid_to` 存在、`nullable=True`、`DateTime(timezone=True)` | ✅ |
+| ORM ↔ 迁移：CHECK `ck_doc_rel_valid_range` **名字与表达式逐字一致** | ✅ |
+| 迁移 up/down 成对：`add_column` ↔ `drop_column`；`create_check_constraint` ↔ `drop_constraint` | ✅ |
+| 迁移链静态形状（仓内权威 `_parseRevisionFiles` / `_findHead`）：**唯一 head == 0225**（需 #272 迁移在场） | ✅（#272 在场）/ ❌（不在场 ⇒ 断链，见 §2.1） |
+| `revision` 无重号（223 个） | ✅ |
+| ruff（本包 7 文件） | ✅ All checks passed |
+
+### 2.3 **条件实测**：#272 的**真实**迁移文件在场时（未提交、事后删除）
+
+> 取 `origin/fix/v14-gapfix2`（#272，SHA `3c3193da`）的
+> `backend/alembic/versions/0224_term_dictionary_review.py`
+> （`revision="0224"` / `down_revision="0223"`）**临时放入**本 worktree
+> （**未 commit，测完已删除**；`git status` 已确认工作区干净）
+> ⇒ 模拟「#272 先合入 main」的状态。
+
+```
+$ … alembic heads
+0225 (head)                       # 单 head ✔（链：0225 → 0224 → 0223 → 0222 → 0221）
+
+$ … alembic upgrade head          # 空库全量
+INFO  Running upgrade 0223 -> 0224, 0224：术语字典候选 / 待审状态机…（#272）
+INFO  Running upgrade 0224 -> 0225, 0225：V1.4 ONT-04 · 关联有效期窗口…
+
+$ … alembic downgrade 0224       # 可逆 ✔
+INFO  Running downgrade 0225 -> 0224, 0225：…
+$ … alembic upgrade head          # 再升级 ✔
+INFO  Running upgrade 0224 -> 0225, 0225：…
+$ … alembic current
+0225 (head)
+```
 
 库上形状（`\d document_entity_relation`）：
 
@@ -45,13 +78,21 @@ Check constraints:
 
 ⇒ **两列可空**（存量行零改写）· **CHECK 就位** · **downgrade 可逆**。
 
-`alembic check`（autogenerate 差异）：本包引入的差异 **0 条**
-（`document_entity_relation` 相关差异计数 = 0）。
-ORM 与迁移的列 `comment` 已逐字对齐（首轮 `alembic check` 曾报 2 条
-`modify_comment` ⇒ 已给 ORM 补 `comment` ⇒ 复跑为 0）。
-⚠️ `alembic check` 仍有**既有**差异（`procurement_object_reconciliation_journal` 临时表、
-`entity_mapping` / `feature_definition` 的 FK、`procurement_chase_*` 的 nullable、
-`uq_chase_draft_id`）——**与本包无关**（仓内已有登记：「drift 绿 ≠ `alembic check` 绿」）。
+### 2.4 ⚠️ 与「改号前的等价迁移」的证据对应关系（如实标注）
+
+| 证据 | 采集时的迁移身份 | 与最终身份的关系 |
+|---|---|---|
+| 首轮 `upgrade → downgrade → upgrade` 实跑（150 例 / 190 例全绿的那两轮） | `0224_relation_validity_window.py`（`revision="0224"` / `down_revision="0223"`） | **DDL 体逐字节相同**（只改了两个字面量 + docstring）⇒ 结论等价 |
+| 本轮 `upgrade → downgrade 0224 → upgrade` 实跑 | **`0225_relation_validity_window.py`**（`revision="0225"` / `down_revision="0224"`） | **最终身份**，在 #272 迁移在场的条件下实测 |
+
+⇒ 改号**只改编号**，不改任何 DDL / 读侧逻辑 / 测试断言。
+
+### 2.5 与 #272 的合并面（已实测）
+
+| 文件 | 我改的区块 | #272 改的区块 | 实测 |
+|---|---|---|---|
+| `backend/app/domain/models.py` | `DocumentEntityRelation`（两列 + CHECK） | `TermDictionary`（状态 / 版本 / 生效窗口） | ✅ `git apply --3way` **干净合并**（无冲突标记） |
+| `backend/app/tests/integration/_v14_ont04_support.py` | `seedRelation(validFrom/validTo)` + `FIXED_NOW` | `ORDER_COLUMNS` 加 `UNIT` 列 | ⚠️ **同文件不同区块** ⇒ rebase 时大概率自动合并，仍需人工确认 |
 
 ## 3. 测试摘要（受影响既有套件回归 + 本包新增用例）
 
@@ -77,9 +118,9 @@ python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no:randomly \
   app/tests/integration/test_v14_p105_graph_reconcile.py
 ```
 
-**结果**：`190 passed, 9 warnings in 150.32s`，**退出码 0**
-（**rebase 到 `b0f71b71` 之后、无并发 pytest 时重跑**；rebase 前同集合亦为
-`190 passed` / 退出码 0）。
+**结果**：`190 passed, 9 warnings in 142.81s`，**退出码 0**
+（**最终改号 `0225` 之后、在「#272 迁移 + #272 ORM 代码在场」的模拟合并态下重跑**；
+改号前（`0224`/`0223` 编号）同集合亦为 `190 passed` / 退出码 0）。
 
 ⚠️ **一次「假红」的取证与结论**（重要，别误判为回归）：某次**只跑两个文件**的
 定向复跑出现 `4 failed`（`test_v14_ont04_knowledge_evidence.py` 的 C11 / C12 等）
@@ -89,6 +130,14 @@ python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no:randomly \
 「本地测试库单库不可并发跑 pytest ⇒ 假红先查并发」）。
 ⇒ 确认无并发后重跑：`23 passed` / 退出码 0；整套重跑：`190 passed` / 退出码 0。
 ⇒ **本包代码与该假红无关**。
+
+⚠️ **另一次「3 failed」的取证**（改号后、**只放 #272 的迁移文件、未放 #272 的
+ORM 代码**时）：`test_orm_check_constraints`（2 例）与
+`test_check_schema_drift::test_healthy_db_has_no_column_or_index_drift` 红
+⇒ 原因是**库里有 #272 的 DDL（`term_dictionary` 新列 / 新唯一键），而本 worktree
+还没有 #272 的 ORM 声明** ⇒ ORM↔DB 守卫必然红。
+⇒ 把 **#272 的 `models.py` 改动临时 3-way 合并进来**（`git apply --3way`）后重跑
+⇒ **190 passed / 退出码 0** ⇒ 证明这是**模拟态的产物**，与本包无关。
 
 分批实跑（同一套件，逐批退出码均为 0）：
 
@@ -140,6 +189,7 @@ python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no:randomly \
 | `ruff check`（本包 5 个源文件 + 2 个测试文件） | **All checks passed!** |
 | `ruff check app/domain/models.py` | 11 条**既有**告警（基线同数，未新增；未顺手改无关代码） |
 | `git diff --check` | 无输出（无空白错误） |
+| 迁移静态校验（§2.2） | 全部 ✅（链形状项需 #272 迁移在场） |
 
 ## 6. 未验 / 未知（如实写 unknown，不写 0）
 
@@ -147,6 +197,7 @@ python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no:randomly \
 |---|---|
 | 生产库迁移与回滚 | **未执行**（未部署生产） |
 | 生产 THBI 绑定 / 真实业务语料下的依据状态 | **unknown**（不可得） |
-| `0224` 之后的迁移号（缺口线 2 等） | **unknown** ⇒ 后续线须从 **0225** 起顺延，且需 rebase 到本包之后 |
+| ⚠️ **#272 合入后的最终复跑** | **待办**：#272 合入 main → 本分支 rebase → 跑全套（`alembic heads` 应为 `0225 (head)` 单 head）。**本分支在 #272 合入前，本地 alembic 链是断的**（编排顺序，非缺陷） |
+| `0225` 之后的迁移号 | **unknown** ⇒ 后续线须从 **0226** 起顺延，且需 rebase 到本包之后 |
 | 写入口何时填有效期窗口 | **unknown**（待 D02/D03 定义） |
 | G1 / G2 / G3 签署 | **未签署**（本包不代签） |

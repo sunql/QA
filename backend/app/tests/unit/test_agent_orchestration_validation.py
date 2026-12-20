@@ -182,7 +182,7 @@ def test_oversized_argument_value_is_rejected_with_path_and_no_value_echo():
     with pytest.raises(ValidationError) as exc_info:
         validateToolArguments(schema, {"query": secret})
     rendered = f"{exc_info.value.message} {exc_info.value.detail or ''}"
-    assert "query" in rendered or "limit" in rendered.lower()
+    assert "query" in (exc_info.value.detail or "")
     assert secret[:32] not in rendered
 
 
@@ -204,6 +204,19 @@ def test_oversized_total_arguments_are_rejected():
         validateToolArguments(schema, args)
     rendered = f"{exc_info.value.message} {exc_info.value.detail or ''}"
     assert "size" in rendered.lower() or "limit" in rendered.lower()
+
+
+def test_deeply_nested_arguments_are_rejected_as_validation_error():
+    """递归过深也必须走领域 ValidationError，而不是 RecursionError（500）。"""
+    schema = {"type": "object", "properties": {"q": {"type": "object"}}}
+    nested: dict = {}
+    cursor = nested
+    for _ in range(1500):
+        child: dict = {}
+        cursor["a"] = child
+        cursor = child
+    with pytest.raises(ValidationError):
+        validateToolArguments(schema, {"q": nested})
 
 
 def test_optional_and_additional_properties_false_schemas_are_accepted():

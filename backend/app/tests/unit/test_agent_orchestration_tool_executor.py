@@ -456,14 +456,22 @@ class TestPlannerMistakes:
 
     @pytest.mark.asyncio
     async def test_non_readonly_tool_is_rejected_before_arguments(self):
-        """P1-06：P1 不开放业务写入 —— read_only=False 的装配工具执行前拒绝。"""
+        """P1-06：P1 不开放业务写入 —— read_only=False 在参数校验前拒绝。"""
         handler = AsyncMock(return_value=ToolResult(data={}, answer="never"))
         executor, _, session, _, _, _ = _build(
             tools={_TOOL_NAME: _tool(handler=handler, read_only=False)}
         )
         with pytest.raises(OrchestrationPauseError) as excInfo:
-            await _prepare(executor, session)
+            await executor.prepare(
+                session=session,
+                run=_runRow(),
+                toolName=_TOOL_NAME,
+                args={"query": "x", "unexpected": True},
+                leaseOwner="worker-1",
+                now=datetime(2026, 10, 27, tzinfo=UTC),
+            )
         assert excInfo.value.code == "AGENT_UNAVAILABLE"
+        assert not isinstance(excInfo.value, PlannerProtocolError)
         assert handler.await_count == 0
 
     @pytest.mark.asyncio

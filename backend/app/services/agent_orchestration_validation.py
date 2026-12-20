@@ -238,6 +238,8 @@ def _assertArgumentBounds(args: dict) -> None:
     """全局参数尺寸边界（V1.4 P1-06 C02：超长在执行前拒绝）。"""
     try:
         encoded = json.dumps(args, ensure_ascii=False, separators=(",", ":"))
+    except RecursionError as exc:
+        raise ValidationError("tool arguments are too deeply nested", detail="$") from exc
     except (TypeError, ValueError) as exc:
         raise ValidationError("tool arguments are not JSON-serializable", detail="$") from exc
     if len(encoded) > MAX_TOOL_ARGUMENTS_CHARS:
@@ -245,12 +247,15 @@ def _assertArgumentBounds(args: dict) -> None:
             "tool arguments exceed size limit",
             detail=f"$ (max {MAX_TOOL_ARGUMENTS_CHARS} chars)",
         )
-    for valuePath, value in _iterStringValues(args, ""):
-        if len(value) > MAX_TOOL_ARGUMENT_STRING_CHARS:
-            raise ValidationError(
-                "tool argument value exceeds length limit",
-                detail=f"{valuePath} (max {MAX_TOOL_ARGUMENT_STRING_CHARS} chars)",
-            )
+    try:
+        for valuePath, value in _iterStringValues(args, ""):
+            if len(value) > MAX_TOOL_ARGUMENT_STRING_CHARS:
+                raise ValidationError(
+                    "tool argument value exceeds length limit",
+                    detail=f"{valuePath} (max {MAX_TOOL_ARGUMENT_STRING_CHARS} chars)",
+                )
+    except RecursionError as exc:
+        raise ValidationError("tool arguments are too deeply nested", detail="$") from exc
 
 
 def _iterStringValues(value: Any, path: str):

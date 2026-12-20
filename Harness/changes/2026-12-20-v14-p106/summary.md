@@ -1,7 +1,7 @@
 # P1-06 · Agent Runtime｜V1.4 摘要（summary）
 
 - **日期**：2026-12-20　｜　**包号**：P1-06（V1.4 第四批）　｜　**分支**：`feat/v14-p1-06` @ `.worktrees/v14-p106`
-- **基线**：`e8a82983`（origin/main，第四次重算 CI 基线）　｜　**实现提交**：`b2104301`（T01–T05 代码/测试/契约/盘点）+ 本归档提交（T06）
+- **基线**：`e8a82983`（origin/main，第四次重算 CI 基线）　｜　**提交**：`b2104301`（T01–T05 实现/契约/盘点）+ `ae93e558`（T06 归档）+ 评审修复提交（见 `git log`）
 - **状态**：实现 + 自验完成；**未 push / 未开 PR / 未合并 / 未部署**；不代签 G1/G2/G3
 
 ## 1. 一句话
@@ -14,17 +14,22 @@
 |---|---|
 | **已复用（未改）** | D08 工具停用三层 + `reload_one(populate_existing)` + 工具版本证据；A02 `ExecutionContext`/`currentOrNewExecution`/执行号/幂等/attemptKey；P1-07/D04 模型网关与统一计量；C03 租约范式（持有者/租约/续租/失主拒写/条件回收）；编排 Runner 状态机（检查点/崩溃重放/暂停码/四类预算/取消）；`agent_tool_config_registry`；`agent_tools.AgentToolAssembly`；`_assert_read_only`/业务库只读执行层；MCP Bearer 鉴权中间件与 10 工具注册 |
 | **仅补测（无生产改动）** | C05 活跃租约不被回收（新增独立断言用例 + 既有续租/守卫）；C06 过期并发只回收一次 / 终态不反转（新增）；C07 恢复执行号/step 上下文与取消收尾（新增）；C03 客户端伪造角色/组织忽略（新增 API 用例）；C02 既有未知/类型/值不回声回归；C04 预算既有 runner/guard 用例；C09 既有白名单/非 BUILTIN 拒绝回归 |
-| **实际修改** | ① `agent_tool_types.py`：`AgentTool` + `read_only/timeout_seconds/max_cost_usd`、`ToolResult.error_code`、`ToolErrorCode`、`ToolDefinition`/`toolDefinitionOf`、`AgentToolContext` + `execution_id/run_id/step_id/attempt/organization`；② `agent_orchestration_validation.py`：参数全局尺寸边界（8000/32000）；③ `agent_orchestration_tool_executor.py`：权限/只读判定前置 + 拒绝 `read_only=False` + 超时守卫接入；④ 新增 `agent_tool_guard.py`：`executeToolHandler` 超时边界；⑤ `agent_orchestration_store.py`：`_recoverOneExpired` 补 `lease_until IS NULL` 过期（对齐 C03）；⑥ `agent_runtime_service.py` / `agent_orchestration_runner.py`：填充工具上下文执行号/step/attempt/组织、拒绝非只读直调；⑦ `mcp_server.py`：`READ_ONLY_MCP_TOOL_NAMES`/`WRITE_MCP_TOOL_NAMES` + HTTP 写工具 admin 门禁。测试：新增 1 unit 文件、扩展 2 unit + 4 integration；归档 8 文件 + handoff 2 文件 |
+| **实际修改** | ① `agent_tool_types.py`：`AgentTool` + `read_only/timeout_seconds/max_cost_usd`、`ToolResult.error_code`、`ToolErrorCode`、`ToolDefinition`/`toolDefinitionOf`、`AgentToolContext` + `execution_id/run_id/step_id/attempt/organization`；② `agent_orchestration_validation.py`：参数全局尺寸边界（8000/32000）；③ `agent_orchestration_tool_executor.py`：权限/只读判定前置 + 拒绝 `read_only=False` + 超时守卫接入；④ 新增 `agent_tool_guard.py`：`executeToolHandler` 超时边界；⑤ `agent_orchestration_store.py`：`_recoverOneExpired` 补 `lease_until IS NULL` 过期（对齐 C03）；⑥ `agent_runtime_service.py` / `agent_orchestration_runner.py`：填充工具上下文执行号/step/attempt/组织、拒绝非只读直调；⑦ `mcp_server.py`：`READ_ONLY_MCP_TOOL_NAMES`/`WRITE_MCP_TOOL_NAMES` + 写工具 admin 门禁（身份缺失 fail-closed；stdio 显式本机身份）；`agent_tools.py` 装配按只读白名单派生 `read_only`；`api/v1/agent_runtime.py` 传入服务端组织上下文。测试：新增 1 unit 文件、扩展 3 unit + 5 integration；归档 9 文件（六件套+契约+核查 md/csv）+ handoff 2 文件 |
 | **真实阻塞** | 正式联验（G3 300 题/联合场景）依赖 **G1/G2 签署**与 **ONT-05（C6 动作绑定/审批/幂等）、P1-08（应用版本运行）** 交付；标准任务成功率 ≥90% **unknown（未测，不写 0）**；真实多副本部署验证需部署环境（本包禁止部署）；多副本 SSE 事件总线未解决（C03 登记） |
 | **后续负责包** | ONT-05（消费 C6 契约/审批/幂等，通用动作仅隔离沙箱）；P1-08（消费版本/禁用原因/执行标识样例）；P1-09（G3 样本与评测）；发布负责人（G1/G2 签署与生产启用）；后续批次（多副本 SSE 事件路由） |
 
 ## 3. 实测结果
 
-- 起始回归（任务书 §5 12 套件 + 本包新增/扩展 3 套件）：**256 passed，exit 0**（134.43s，0 failed / 0 skipped）
-- 相邻旧套件回归（编排/运行 API/工具 ACL/停用矩阵/D10/L4/P1-03 版本等 23 文件）：**217 passed，exit 0**（148.94s）
-- 补充相关单测（工具层契约/配置 schema/配置服务 3 文件）：**35 passed，exit 0**（14.44s）
+- 起始回归（任务书 §5 12 套件 + 本包新增/扩展 3 套件）：**264 passed，exit 0**（133.21s，0 failed / 0 skipped）
+- 相邻旧套件回归（编排/运行 API/工具 ACL/停用矩阵/D10/L4/P1-03 版本/装配等 27 文件）：**264 passed，exit 0**（166.18s）
 - `git diff --check` exit 0；新增文件 ruff 全过；`alembic heads` = `0220`（零迁移）
 - 详细命令、RED 证据、C01–C10 节点绑定见 `verification.md`
+
+## 3.1 评审处置（自审，非代签验收）
+
+- `code-reviewer` / `security-reviewer` 均 **APPROVE**（0 CRITICAL / 0 HIGH）；
+- 已修复 MEDIUM/LOW：装配 `read_only` 从只读白名单派生（NL2SQL/未审 fail-closed）；直调 HTTP 组织上下文取服务端 `_user.departments`；`read_only=False` 直调 409 `tool_not_readonly`；MCP 写工具身份缺失 fail-closed + HTTP 越权端到端测试（两写工具 + admin 放行）+ stdio 显式本机身份；只读顺序测试改非法参数；超时落 FAILED 步骤写 `TIMEOUT`；参数递归保护；断言去空洞；CSV LF。
+- 明细与残留项见 `verification.md` §6。
 
 ## 4. 验收矩阵
 

@@ -49,6 +49,21 @@ pytestmark = pytest.mark.asyncio
 # ---------------------------------------------------------------------------
 
 
+@pytest.fixture(autouse=True)
+def _localStdioAdminIdentity():
+    """直接调用 MCP tool = 本机 stdio 进程语义（显式本机 admin 身份）。"""
+    from app.api.mcp_auth import mcpCurrentUser
+    from app.dependencies import CurrentUser
+
+    token = mcpCurrentUser.set(
+        CurrentUser(userId=_DEFAULT_USER_ID, roles=("admin",), departments=())
+    )
+    try:
+        yield
+    finally:
+        mcpCurrentUser.reset(token)
+
+
 @pytest.fixture
 async def seededWikiPage(dbSession: AsyncSession) -> WikiPage:
     """种一条 page 用于 read / search / classify preview。"""
@@ -331,6 +346,21 @@ async def test_readonly_mcp_tool_inventory_is_explicit():
     assert taggedReadonly == READ_ONLY_MCP_TOOL_NAMES
     assert taggedReadonly.isdisjoint(writeTools)
     assert writeTools == {"wiki_update_dimension", "wiki_update_community_topic"}
+
+
+async def test_write_tool_is_fail_closed_when_identity_context_unset(seededWikiPage: WikiPage):
+    from app.api.mcp_auth import mcpCurrentUser
+
+    token = mcpCurrentUser.set(None)
+    try:
+        with pytest.raises(PermissionDeniedError):
+            await wiki_update_dimension(
+                _FakeContext(),
+                page_id=seededWikiPage.page_id,
+                dimension="RULE",
+            )
+    finally:
+        mcpCurrentUser.reset(token)
 
 
 async def test_non_admin_cannot_call_write_mcp_tool(seededWikiPage: WikiPage):

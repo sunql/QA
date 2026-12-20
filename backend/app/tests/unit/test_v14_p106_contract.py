@@ -21,7 +21,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from app.domain.enums import AgentPermission, AgentStatus
-from app.domain.exceptions import ValidationError
+from app.domain.exceptions import ConflictError, ValidationError
 from app.domain.models import AgentAccessPolicy, AgentDefinition
 from app.services.agent_orchestration_validation import (
     MAX_TOOL_ARGUMENT_STRING_CHARS,
@@ -127,6 +127,41 @@ def test_toolDefinitionOf_exposes_unified_protocol_fields() -> None:
     # 派生视图不是第二份权威表：修改副本不污染工具本体
     definition.input_schema["properties"] = {}
     assert "query" in tool.input_schema["properties"]
+
+
+def test_assembly_derives_read_only_from_whitelist_and_fails_closed_for_nl2sql() -> None:
+    """只读标记从唯一只读白名单派生：BUILTIN 命中 ⇒ True；NL2SQL/未审 ⇒ False。"""
+    builtinRow = SimpleNamespace(
+        name="wiki_search",
+        description="search wiki",
+        data_object="WIKI_PAGE",
+        data_layers=["DIM"],
+        input_schema={
+            "type": "object",
+            "properties": {"query": {"type": "string"}},
+            "additionalProperties": False,
+        },
+        handler_kind="BUILTIN",
+        handler_ref="wiki_search",
+        arg_extractor_kind="wiki_text",
+        enabled=True,
+        version=2,
+    )
+    nl2sqlRow = SimpleNamespace(
+        name="nl2sql_q",
+        description="nl2sql",
+        data_object="ORDER",
+        data_layers=["DIM"],
+        input_schema={},
+        handler_kind="NL2SQL",
+        handler_ref="nl2sql_default",
+        arg_extractor_kind="supplier_key",
+        enabled=True,
+        version=None,
+    )
+
+    assert AgentToolAssembly.assemble(builtinRow).read_only is True
+    assert AgentToolAssembly.assemble(nl2sqlRow).read_only is False
 
 
 def test_assembly_produces_unified_protocol_fields() -> None:
@@ -254,6 +289,60 @@ class _FakeBindingCache:
         return "wiki_search"
 
 
+def _directEntity() -> AgentDefinition:
+    entity = AgentDefinition(
+        agent_code="DIRECT_AGENT",
+        agent_name="direct",
+        description="unit",
+        trigger_type="user_question",
+        response_latency="realtime",
+        data_domains=["PROCUREMENT"],
+        data_layers=["DIM"],
+        status=AgentStatus.ACTIVE.value,
+        owner="采购部",
+        version="v1.0",
+    )
+    entity.policies = [
+        AgentAccessPolicy(
+            data_object="WIKI_PAGE",
+            permission=AgentPermission.READ.value,
+            data_layer=None,
+            notes=None,
+        )
+    ]
+    return entity
+
+
+def test_runtime_direct_rejects_non_readonly_tool_before_handler() -> None:
+    calls = 0
+
+    async def handler(session, args, ctx):  # noqa: ARG001
+        nonlocal calls
+        calls += 1
+        return ToolResult(data={"ok": True}, answer="ok")
+
+    registry = AgentToolConfigRegistry()
+    registry._loaded = True
+    registry._tools = {"wiki_search": _tool(handler=handler, read_only=False)}
+    registry.reload_one = AsyncMock()
+    service = AgentRuntimeService(
+        registry=registry,
+        agentService=_FakeAgentService(_directEntity()),
+        bindingCache=_FakeBindingCache(),
+    )
+
+    with pytest.raises(ConflictError):
+        asyncio.run(
+            service.run(
+                session=object(),
+                agent_code="DIRECT_AGENT",
+                input_text="供应商 100001",
+                actor="alice",
+            )
+        )
+    assert calls == 0
+
+
 def test_runtime_direct_tool_context_carries_execution_id() -> None:
     captured: dict = {}
 
@@ -297,6 +386,7 @@ def test_runtime_direct_tool_context_carries_execution_id() -> None:
             agent_code="DIRECT_AGENT",
             input_text="供应商 100001",
             actor="alice",
+            organization="procurement",
         )
     )
 
@@ -306,6 +396,7 @@ def test_runtime_direct_tool_context_carries_execution_id() -> None:
     assert ctx.actor == "alice"
     assert ctx.step_id is None
     assert ctx.attempt == 0
+    assert ctx.organization == "procurement"
 
 
 # ---------------------------------------------------------------------------

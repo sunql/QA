@@ -221,6 +221,7 @@ class AgentRuntimeService:
         actor: str = "runtime",
         datasource: Any | None = None,
         user: Any | None = None,
+        organization: str | None = None,
         usageSessionId: str | None = None,
     ) -> AgentRunRead:
         """执行一次 Agent 运行（入口包装：无父上下文时建立统一执行上下文）。
@@ -254,6 +255,7 @@ class AgentRuntimeService:
                 actor=actor,
                 datasource=datasource,
                 user=user,
+                organization=organization,
             )
         finally:
             if created and token is not None:
@@ -275,6 +277,7 @@ class AgentRuntimeService:
         actor: str = "runtime",
         datasource: Any | None = None,
         user: Any | None = None,
+        organization: str | None = None,
     ) -> AgentRunRead:
         """执行一次 Agent 运行（见模块 docstring 完整链路）。"""
         entity = await self._agents.getAgent(session, agent_code)  # NotFoundError(404)
@@ -303,9 +306,9 @@ class AgentRuntimeService:
         tool = await self._resolveTool(session, tool_name)
         self._enforcePolicies(entity, tool)
         if not getattr(tool, "read_only", True):
-            raise PermissionDeniedError(
-                MSG_AGENT_RUN_FORBIDDEN.format(
-                    code=entity.agent_code, object=tool.data_object, layer="任意"
+            raise ConflictError(
+                MSG_AGENT_NOT_RUNNABLE.format(
+                    code=entity.agent_code, status="tool_not_readonly"
                 )
             )
 
@@ -344,7 +347,9 @@ class AgentRuntimeService:
             ),
             step_id=getattr(activeContext, "stepId", None),
             attempt=int(getattr(activeContext, "attempt", 0) or 0),
-            organization=_organizationOf(user),
+            organization=(
+                organization if organization is not None else _organizationOf(user)
+            ),
         )
         # D08（V1.4 FIX-04）：工具调用证据挂 **A02 同一执行号**，并记录执行时
         # 核验过的工具版本（V9「当前状态证据」的可观测面）。纯观测：失败只留

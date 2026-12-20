@@ -26,9 +26,9 @@
 | `name` | `str` | — | 工具名（注册表/绑定/证据唯一键） |
 | `version` | `int \| None` | `None` | 装配时 `agent_tool_config.version` 快照（D08；硬编码注册为 `None`） |
 | `input_schema` | `dict` | — | 严格 JSON Schema object（`validateObjectSchema`） |
-| `read_only` | `bool` | `True` | **只读标记**；P1 边界：`False` 在执行前 `AGENT_UNAVAILABLE` 拒绝 |
+| `read_only` | `bool` | `True`（手工构造默认）；DB 装配按 `READ_ONLY_HANDLER_REFS` 派生（仅 BUILTIN 命中 ⇒ `True`，NL2SQL/未审 ⇒ `False` fail-closed） | **只读标记**；P1 边界：`False` 在执行前拒绝（编排 `AGENT_UNAVAILABLE`；runtime 409 `tool_not_readonly`） |
 | `timeout_seconds` | `float \| None` | `None` | 单工具超时；`None` = 不单独设限（沿用编排 run `timeout_seconds` 预算 / 调用方） |
-| `max_cost_usd` | `float \| None` | `None` | 单工具成本预算声明；`None` = 不单独设限（编排 run `max_cost_usd` 照常强制） |
+| `max_cost_usd` | `float \| None` | `None` | 单工具成本预算**声明元数据**（供 ONT-05/下游消费；P1-06 不单独强制，编排 run 级 `max_cost_usd` 照常强制；`None` = 未声明） |
 | `data_object` / `data_layers` | `str` / `tuple` | — / `()` | ACL 主题与数据层（D08/既有） |
 | `error_codes` | `tuple[str, ...]` | 全部 `ToolErrorCode` | 可用错误码集合 |
 
@@ -81,7 +81,7 @@ invoke()（唯一 handler 调用点）→ executeToolHandler（可选 timeout）
 
 | 入口 | `executionId`（`execution_id`） | `runId`（`run_id`） | `stepId`（`step_id`） | `attempt` | 主体 / 组织 |
 |---|---|---|---|---|---|
-| Agent 直调（`POST /api/v1/agents/{code}/run`） | 无外层上下文 ⇒ `currentOrNewExecution()` 新建一次；Chat 轮内调起 ⇒ 复用外层号 | `None` | 继承当前上下文 `stepId`（直调为 `None`） | 当前上下文 `attempt`（默认 0） | `actor`=服务端 `_user.userId`；`organization`=`user.departments[0]`（有则填，无则 `None`） |
+| Agent 直调（`POST /api/v1/agents/{code}/run`） | 无外层上下文 ⇒ `currentOrNewExecution()` 新建一次；Chat 轮内调起 ⇒ 复用外层号 | `None` | 继承当前上下文 `stepId`（直调为 `None`） | 当前上下文 `attempt`（默认 0） | `actor`=服务端 `_user.userId`；`organization`=服务端 `_user.departments[0]` 经 `run(organization=…)` 传入（无则 `None`；**不取客户端入参**） |
 | Agent 编排 run（Runner） | `UUID(run.run_id)`（= `executionId` 对外字段 = `runId`） | `run.run_id` | `PLAN/TOOL step.id`（字符串） | 当前上下文 `attempt` | `actor`=`run.created_by`；身份经 DB 还原为 `RequestScope(user)`；`organization` 不伪造（`None`，由 RequestScope/用户部门承载） |
 | Chat / 流式 / L4 | 见 A02 `event-contract.md`（同一把号，逻辑幂等 uuid5） | — | — | `beginAttempt` +1，执行号不变 | `subject`=服务端身份 |
 | 研究 / 检索 | 见 A02 / C03（turn_id/执行号收口） | — | — | — | — |
@@ -223,7 +223,7 @@ invoke()（唯一 handler 调用点）→ executeToolHandler（可选 timeout）
 | 原因 | 触发 | 对外语义 |
 |---|---|---|
 | `tool_unbound_or_disabled` | 运行时工具配置缺失/disabled（执行前 `reload_one` 核验） | 409 Conflict |
-| `AGENT_UNAVAILABLE` | Agent 非 ACTIVE / profile 禁用 / 绑定缺失或禁用 / 工具配置禁用 / 非 BUILTIN / 不在只读白名单 / schema 损坏 / `read_only=False` | 编排暂停（可恢复）；runtime 409 |
+| `AGENT_UNAVAILABLE` | Agent 非 ACTIVE / profile 禁用 / 绑定缺失或禁用 / 工具配置禁用 / 非 BUILTIN / 不在只读白名单 / schema 损坏 / `read_only=False` | 编排暂停（可恢复）；runtime 409（`tool_unbound_or_disabled` / `tool_not_readonly`） |
 | `PERMISSION_DENIED` | ACL deny-by-default / FORBIDDEN / 分层失配 | 编排暂停（通用文案，不泄露策略）；runtime 403 |
 | `BUDGET_EXHAUSTED` | 四类预算任一耗尽 | 编排暂停 `detail.budget` |
 | `TOOL_EXECUTION_FAILED` | handler 抛错 / 超时 / 连续失败达阈值 | 编排 `TOOL_FAILED` 暂停；runtime 500 友好消息+审计 |
@@ -262,7 +262,7 @@ invoke()（唯一 handler 调用点）→ executeToolHandler（可选 timeout）
 
 - **HTTP 入口**：`main.py` 把 `/mcp` 挂到 `McpAuthMiddleware(mcp.http_app(...))`；匿名/非 Bearer 403（`ErrorResponse`），无效 Bearer 401 `AUTH_INVALID`；身份经 `mcpCurrentUser` ContextVar 传递，工具不自造身份。
 - **只读清单**（`READ_ONLY_MCP_TOOL_NAMES`，tag=`readonly`，5 个）：`wiki_status`、`wiki_search`、`wiki_read`、`wiki_graph_insights`、`wiki_graph_communities`。
-- **非只读（既有 Wiki 治理，非业务写链）**：preview 3 个（不写库，仅 LLM 建议）；write 2 个（`wiki_update_dimension` / `wiki_update_community_topic`）——**HTTP 路径要求 admin 角色**（非 admin `PermissionDeniedError` → ToolError），stdio 本机进程沿用既有语义。
+- **非只读（既有 Wiki 治理，非业务写链）**：preview 3 个（不写库，仅 LLM 建议）；write 2 个（`wiki_update_dimension` / `wiki_update_community_topic`）——**HTTP 路径要求 admin 角色**（非 admin `PermissionDeniedError` → ToolError）；**身份上下文缺失一律 fail-closed 拒写**（不再回落默认 stub）；stdio CLI 在 `main()` 显式绑定本机进程身份（`MCP_USER_ID`/默认）后才可写。
 - **不调用真实业务提交链**：MCP 无采购催交/发送/ERP 写回/工作流写工具；P1-06 未新增任何 MCP 写工具。
 
 ---

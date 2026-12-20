@@ -80,8 +80,8 @@ from fastmcp import Context, FastMCP
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.mcp_auth import resolveCurrentMcpUser
-from app.dependencies import DEFAULT_STUB_USER_ID
+from app.api.mcp_auth import mcpCurrentUser, resolveCurrentMcpUser
+from app.dependencies import DEFAULT_STUB_USER_ID, CurrentUser
 from app.services.mcp_external_guard import ExternalMcpReadOnlyGuard
 from app.domain.exceptions import NotFoundError, PermissionDeniedError
 from app.domain.wiki_models import (
@@ -126,15 +126,18 @@ _DEFAULT_USER_ID = os.environ.get("MCP_USER_ID", DEFAULT_STUB_USER_ID)
 
 
 def _requireAdminForWriteTool(toolName: str) -> None:
-    """HTTP 路径的 MCP 写工具要求 admin 角色（V1.4 P1-06 · C08 越权拒绝）。
+    """MCP 写工具允许面：fail-closed（V1.4 P1-06 · C08 越权拒绝）。
 
-    - ``mcpCurrentUser`` 存在（HTTP 经 ``McpAuthMiddleware`` 鉴权）⇒ 必须 admin；
-    - 未设置（stdio / 进程内调用）⇒ 本机进程身份，沿用既有语义不变。
+    - HTTP：``McpAuthMiddleware`` 写入 ``mcpCurrentUser``，必须 admin；
+    - stdio CLI：``main()`` 在本地进程入口显式写入本机身份（仿旧进程语义）；
+    - 未设置身份（缺失中间件 / ContextVar 传播失败 / 直调）⇒ **拒绝**
+      （不再回落到默认 stub/anonymous）。
     错误文案不暴露内部角色/策略细节。
     """
     current = mcpCurrentUser.get()
     if current is None:
-        return
+        logger.warning("MCP 写工具拒绝（身份未设置）: tool=%s", toolName)
+        raise PermissionDeniedError("MCP 身份未设置：写工具仅 admin 角色可操作")
     from app.services.acl_service import ADMIN_ROLE
 
     if ADMIN_ROLE not in tuple(current.roles or ()):
@@ -705,6 +708,15 @@ def main() -> None:
     )
 
     if args.transport == "stdio":
+        # 本地 stdio 进程身份显式写入（保留既有本机写语义；未显式设置则写工具
+        # fail-closed）。HTTP 路径由 McpAuthMiddleware 写入真实 Bearer 身份。
+        mcpCurrentUser.set(
+            CurrentUser(
+                userId=_DEFAULT_USER_ID,
+                roles=("admin",),
+                departments=(),
+            )
+        )
         mcp.run(transport="stdio")
         return
 

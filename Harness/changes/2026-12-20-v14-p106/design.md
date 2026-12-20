@@ -7,13 +7,13 @@
 
 | # | 现有事实 | 判定 | 最小修改 |
 |---|---|---|---|
-| G1 | `AgentTool` 有 name/version/schema，但无**只读标记/超时/预算**；`ToolResult` 无**错误码**；无统一协议视图（C01） | **真实缺口**（协议字段缺失） | `agent_tool_types.py`：`AgentTool` 增 `read_only=True` / `timeout_seconds=None` / `max_cost_usd=None`；`ToolResult` 增 `error_code=None`；新增 `ToolErrorCode` 与派生视图 `ToolDefinition` + `toolDefinitionOf(tool)`（深拷贝 schema，非第二份权威） |
+| G1 | `AgentTool` 有 name/version/schema，但无**只读标记/超时/预算**；`ToolResult` 无**错误码**；无统一协议视图（C01） | **真实缺口**（协议字段缺失） | `agent_tool_types.py`：`AgentTool` 增 `read_only=True` / `timeout_seconds=None` / `max_cost_usd=None`；`ToolResult` 增 `error_code=None`；新增 `ToolErrorCode` 与派生视图 `ToolDefinition` + `toolDefinitionOf(tool)`（深拷贝 schema，非第二份权威）；`AgentToolAssembly` 按 `READ_ONLY_HANDLER_REFS` 派生 `read_only`（NL2SQL/未审 fail-closed） |
 | G2 | `validateToolArguments` 仅按 JSON Schema；无全局「超长」边界（C02） | **真实缺口**（schema 未声明 maxLength 时可无界） | 新增 `MAX_TOOL_ARGUMENT_STRING_CHARS=8000` / `MAX_TOOL_ARGUMENTS_CHARS=32000`；`validateToolArguments` 在未知键/JSON Schema 前先做尺寸边界，错误只含路径/上限不回声值 |
 | G3 | 编排 `prepare()` 在 `_validateArgs` **之后**才做 ACL；未授权 + 非法参数会先得到 Planner 可纠正参数反馈（C03「权限在 `prepare()` 最早执行点核验」） | **真实缺口**（顺序） | 调整 `prepare`：`resolveTool` → `assertToolReadOnly` → `_enforceAcl` → `_validateArgs`；原 guard→状态加载→快照→绑定→配置→只读白名单顺序不变 |
 | G4 | 无单工具超时执行边界；工具协议无 timeout/budget 字段（C04） | **缺口**（字段 + 执行） | 新增 `agent_tool_guard.executeToolHandler`：`timeout_seconds=None` 原样调用；否则 `asyncio.wait_for`，超时取消并抛 `TimeoutError`（编排落 FAILED 步骤，直调记审计）；编排 run 级四类预算既有，补真实 PG 证据 |
 | G5 | 编排 `_recoverOneExpired` 只回收 `lease_until IS NOT NULL AND <= now`，与 C03「`IS NULL` 视为过期」不一致（C05/C06 对齐） | **真实缺口**（租约口径漂移） | `_recoverOneExpired` 条件改为 `lease_until IS NULL OR lease_until <= now`（select + update 双条件），并发只回收一次；新增测试 |
 | G6 | 工具上下文 `AgentToolContext` 无执行号/run/step/attempt/组织字段；状态机虽有但下游无法从工具上下文取（T02/C6/P1-08） | **真实缺口**（执行上下文契约） | `AgentToolContext` 增 5 可选字段；`AgentRuntimeService._runInContext` 在取号后构造上下文并填 `execution_id`/`step_id`/`attempt`/`organization`（服务端派生）；`AgentOrchestrationRunner._executeTool` 填 `execution_id`(=run_id)/`run_id`/`step_id`/`attempt`；`read_only=False` 直调拒绝 |
-| G7 | MCP 写工具仅靠 Bearer 鉴权，无角色分级；任何有效 Bearer（如 analyst）可调 `wiki_update_*`（C08 越权拒绝） | **真实缺口**（越权面） | `mcp_server.py` 增 `READ_ONLY_MCP_TOOL_NAMES`/`WRITE_MCP_TOOL_NAMES` 常量；`_requireAdminForWriteTool` 在 HTTP 身份（`mcpCurrentUser`）存在时要求 admin；stdio 本机进程语义不变；不删/不改既有 10 工具注册 |
+| G7 | MCP 写工具仅靠 Bearer 鉴权，无角色分级；任何有效 Bearer（如 analyst）可调 `wiki_update_*`（C08 越权拒绝） | **真实缺口**（越权面） | `mcp_server.py` 增 `READ_ONLY_MCP_TOOL_NAMES`/`WRITE_MCP_TOOL_NAMES` 常量；`_requireAdminForWriteTool` **fail-closed**：HTTP 身份必须 admin、身份未设置拒绝；stdio CLI `main()` 显式写入本机身份；不删/不改既有 10 工具注册 |
 | G8 | D08/C03/A02/D04 已有能力（停用三层、租约/恢复/取消/预算状态机、执行号、模型网关计量） | **已有，直接复用** | 不改；补契约测试与证据映射 |
 
 ## 2. 决策记录

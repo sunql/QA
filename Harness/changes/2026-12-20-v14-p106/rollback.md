@@ -6,7 +6,7 @@
 
 | 项 | 状态 |
 |---|---|
-| 代码提交 | 本包 2 个本地提交（`b2104301` 实现/契约 + 归档提交，见 `summary.md`） |
+| 代码提交 | 本包 3 个本地提交（`b2104301` 实现/契约、`ae93e558` 归档、评审修复提交，见 `summary.md` / `git log`） |
 | 数据库迁移 | **无**（`git diff e8a82983..HEAD -- backend/alembic` 为空；head 仍唯一 `0220`） |
 | 新开关 / 新配置 | **无**（无新增 env / system_config / 菜单 / seed） |
 | 新增表/列/索引/数据写入 | **无** |
@@ -17,7 +17,7 @@
 
 ```bash
 cd .worktrees/v14-p106
-git revert --no-edit <归档提交> b2104301
+git revert --no-edit <评审修复提交> ae93e558 b2104301
 # 或整体回到基线：git reset --hard e8a82983  （仅本地 worktree）
 ```
 

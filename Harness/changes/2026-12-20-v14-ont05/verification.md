@@ -109,3 +109,13 @@ npm run build                                          # tsc -b && vite build �
 | 采购只读演示 / REST-MCP 对照 / G3 | 第七批 P1-10、ONT-06、G3 联合 | 由对应包执行；**本包未计入 G3** |
 | 生产部署 / 生产计数 | 任务书禁止 | 生产计数 `unknown`（未采样） |
 | Playwright E2E / 截图 | 未新增 spec，真实 UI 联调阻塞 | T03 上游就绪后补 `e2e/ont_05.spec.ts` |
+
+---
+
+## 补记（2026-12-20 · CI 回归红修复）
+
+- `test_agent_tool_acl.py::test_credential_deny_list_covers_every_credential_column_table` 红：
+  新表 `ont05_intent` 的 `claim_token` 命中凭据列探测正则 `_token$`。
+- 修复：`agent_tool_metadata_boundary.CREDENTIAL_OWN_TABLES` 显式加入 `ONT05_INTENT`
+  （隔离沙箱幂等账本，不得进入 Agent 可查白名单）；未削弱探测正则。
+- 复跑：`app/tests/integration/test_agent_tool_acl.py` ⇒ **30 passed**（14.06s，exit 0）。

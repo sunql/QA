@@ -65,9 +65,12 @@ def _collectRoutingLayerLiterals() -> set[str]:
         for node in ast.walk(tree):
             if isinstance(node, ast.Assign):
                 for target in node.targets:
-                    if isinstance(target, ast.Name) and isinstance(node.value, ast.Constant):
-                        if isinstance(node.value.value, str):
-                            constants[target.id] = node.value.value
+                    if (
+                        isinstance(target, ast.Name)
+                        and isinstance(node.value, ast.Constant)
+                        and isinstance(node.value.value, str)
+                    ):
+                        constants[target.id] = node.value.value
             if isinstance(node, ast.Call):
                 for keyword in node.keywords:
                     if keyword.arg != "routing_layer":

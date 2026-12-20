@@ -20,10 +20,10 @@ import pytest
 
 from app.services.agent_orchestration_validation import READ_ONLY_HANDLER_REFS
 from app.services.agent_tools import (
+    _VALID_HANDLER_REFS,
     ARG_EXTRACTORS,
     BUILTIN_HANDLERS,
     NL2SQL_HANDLERS,
-    _VALID_HANDLER_REFS,
 )
 from scripts.seed_agent_tool_configs import TOOL_SEEDS
 
@@ -46,7 +46,7 @@ class TestHandlerWhitelistIsRecomputable:
     def test_read_only_orchestration_whitelist_is_subset_of_builtin_handlers(self) -> None:
         """编排只读白名单必须落在 BUILTIN handler 内（否则装配期 ValueError）。"""
         assert READ_ONLY_HANDLER_REFS, "编排只读白名单为空（异常）"
-        assert READ_ONLY_HANDLER_REFS <= frozenset(BUILTIN_HANDLERS.keys())
+        assert frozenset(BUILTIN_HANDLERS.keys()) >= READ_ONLY_HANDLER_REFS
 
     @pytest.mark.parametrize("seed", TOOL_SEEDS, ids=lambda s: s["name"])
     def test_seeded_tool_rows_resolve_against_whitelist(self, seed: dict) -> None:

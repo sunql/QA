@@ -25,10 +25,10 @@ from pathlib import Path
 
 import pytest
 
+from app.infrastructure import milvus_collections as collectionsModule
 from app.services.agent_orchestration_validation import READ_ONLY_HANDLER_REFS
 from app.services.agent_runtime_service import AgentLoopResult, run_agent_loop
 from app.services.agent_tools import ARG_EXTRACTORS, BUILTIN_HANDLERS, NL2SQL_HANDLERS
-from app.infrastructure import milvus_collections as collectionsModule
 
 _ROOT = Path(__file__).resolve().parents[4]
 _WIKI_DIR = _ROOT / "Harness" / "wiki"

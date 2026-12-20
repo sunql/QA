@@ -5,14 +5,23 @@
 - **不暴露** SQL 原文、凭据、数据源地址或直接存储地址（``originalPointer``
   等）；文档只给站内相对回查路径（仍需逐次鉴权）；
 - **状态可区分**：无绑定 / 无权 / 无结果 / 服务不可用 / 就绪 各自独立；
-- **C4 未交付**如实标注（``c4.available=false``、``semanticVersion=null``），
-  不编造语义版本；
+- **C4 未交付 / 开关关闭**如实标注（``c4.available=false``、``semanticVersion=null``），
+  不编造语义版本；C4 已交付且开关打开时，消费其语义版本 / 粒度 / 单位 /
+  过滤 / 时间窗（见 ``C4Availability``）；
 - 指标口径复用既有异常量规则：``OPEN_QTY ≥ 1e6`` 单独列出（``excludedRows``），
   不隐去异常也不并入合计。
 """
 
 from __future__ import annotations
 
+from app.domain.controlled_query_schemas import (
+    ControlledFilterRead,
+    ControlledGrainRead,
+    ControlledInstanceKeyContract,
+    ControlledMetricRead,
+    ControlledSourceRead,
+    ControlledTimeWindowRead,
+)
 from app.domain.schemas import CamelModel
 
 #: 实例列表状态。
@@ -151,12 +160,41 @@ class MetricDefinitionRead(CamelModel):
 
 
 class C4Availability(CamelModel):
-    """P1-04 C4 受控查询的可用性（未交付时如实标记，不伪造版本）。"""
+    """P1-04 C4 受控查询的可用性 + 已消费的语义层（未交付时如实标记，不伪造版本）。
+
+    ⚠️ **加性扩展**：C4 未交付 / 开关关闭时，除新增字段保持默认值外，
+    ``available=False`` / ``reason="C4_NOT_DELIVERED"`` 与接线前逐字一致。
+
+    新增字段承载**已消费到的 C4 计划**：语义版本标识、单位、粒度、受控过滤、
+    时间窗、生效组织、脱敏列、来源与 ``queryHash``。DTO 直接复用
+    ``app.domain.controlled_query_schemas`` 的 C4 类型（**不建第二份契约**）。
+    """
 
     available: bool = False
     provider: str = "P1-04"
     reason: str | None = "C4_NOT_DELIVERED"
     required_contract: list[str] = []
+    # —— 以下为「C4 已交付且被消费」时填充的语义层 ——
+    contract_version: str | None = None
+    semantic_release_id: int | None = None
+    semantic_manifest_hash: str | None = None
+    semantic_schema_version: str | None = None
+    semantic_release_domain: str | None = None
+    semantic_release_status: str | None = None
+    semantic_base_release_id: int | None = None
+    source: ControlledSourceRead | None = None
+    grain: ControlledGrainRead | None = None
+    unit: str | None = None
+    metrics: list[ControlledMetricRead] = []
+    filters: list[ControlledFilterRead] = []
+    time_window: ControlledTimeWindowRead | None = None
+    effective_org_codes: list[str] | None = None
+    masked_properties: list[str] = []
+    query_hash: str | None = None
+    instance_key_contract: ControlledInstanceKeyContract | None = None
+    #: legacy 过滤中**无法用 C4 语义表达**的部分（如逾期口径 / 明细码）。
+    #: 如实登记，不静默丢弃。
+    unmapped_legacy_filters: list[str] = []
 
 
 class MetricTimeWindow(CamelModel):

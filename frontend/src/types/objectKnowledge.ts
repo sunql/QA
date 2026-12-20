@@ -120,6 +120,51 @@ export interface C4Availability {
   provider: string;
   reason: string | null;
   requiredContract: string[];
+  /** C4 已交付且被消费时填充的语义层（加性字段；未消费时为 null / 空）。 */
+  contractVersion?: string | null;
+  semanticReleaseId?: number | null;
+  semanticManifestHash?: string | null;
+  semanticSchemaVersion?: string | null;
+  semanticReleaseDomain?: string | null;
+  semanticReleaseStatus?: string | null;
+  semanticBaseReleaseId?: number | null;
+  source?: {
+    sourceKey: string;
+    datasourceName: string;
+    bindingRole: string;
+  } | null;
+  grain?: { timeUnit: string; timeProperty: string | null } | null;
+  unit?: string | null;
+  metrics?: Array<{
+    metricName: string;
+    metricAlias: string | null;
+    metricType: string | null;
+    aggFunction: string | null;
+    unit: string | null;
+    grainKeys: string[];
+    kpiCodes: string[];
+  }>;
+  filters?: Array<{
+    property: string;
+    operator: string;
+    value: unknown;
+    values: unknown[];
+  }>;
+  timeWindow?: {
+    property: string;
+    dateFrom: string;
+    dateTo: string;
+    boundary: string;
+  } | null;
+  effectiveOrgCodes?: string[] | null;
+  maskedProperties?: string[];
+  queryHash?: string | null;
+  instanceKeyContract?: {
+    orgProperty: string | null;
+    keyProperties: string[];
+    rowKeyFormat: string;
+  } | null;
+  unmappedLegacyFilters?: string[];
 }
 
 export interface MetricTimeWindow {

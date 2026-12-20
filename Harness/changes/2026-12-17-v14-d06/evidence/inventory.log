@@ -1,0 +1,21 @@
+{
+  "db": "qa_metadata_test_v14d06",
+  "counts_4": {
+    "正常": 2,
+    "混合": 2,
+    "无主": 2,
+    "旧依赖未知": 2
+  },
+  "counts_5": {
+    "personal": 4,
+    "organization": 1,
+    "public": 0,
+    "unknown": 2,
+    "conflict": 1
+  },
+  "total": 8,
+  "legacyUnknownSessions": [
+    "07a4376f0d41",
+    "73f80b09ed45"
+  ]
+}

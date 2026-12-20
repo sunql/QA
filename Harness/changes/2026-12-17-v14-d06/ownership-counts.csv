@@ -1,0 +1,14 @@
+sample_hash,session_id_masked,classification_4,ownership_classification_5,has_legacy_unknown_dependency,assigned_user_id,organization_id,previous_user_id,change_version_before,audit_reference
+040dd06189bef4b2cf7a9f98c1821e0a5a0936bf55313091599ef0c16f69d4ab,040dd06189be,无主,unknown,false,,,,,无唯一创建审计（记录存在但归属为空）
+d9b0973fcee268c97ec5036a370dd65088ada2349e313e2757243bdfef5b2896,d9b0973fcee2,无主,unknown,false,,,,,无唯一创建审计（记录存在但归属为空）
+07a4376f0d41819905c16d402a975db4cfcd4c4c839447801e06580b4f7ace1d,07a4376f0d41,旧依赖未知,personal,true,d06-norm,,,,session_message.user_id
+73f80b09ed459b1363551bf6be62fd36c8bec92ce143bbb70c85cafbecaa5bc3,73f80b09ed45,旧依赖未知,personal,true,d06-norm,,,,session_message.user_id
+63472a725eccbf68393ab02b06870183e5c01c6903813afc95ec43e69bd6291d,63472a725ecc,正常,personal,false,d06-norm,,,,session_message.user_id
+806e84de76f3e36ffaa81cc453f91f57bf8c1226fb293233c02a30539f5983dd,806e84de76f3,正常,personal,false,d06-norm,,,,session_message.user_id
+84dbbf39e9839b4a8de6b86b4076b14cdad5824c2663329d6c5d5417198923f1,84dbbf39e983,混合,conflict,false,,,,,session_message.user_id (multiple)
+dc7dbbdc946d58d8eff1d930243a641884f8ab54b9ff53602ae24b5f7abd5660,dc7dbbdc946d,混合,organization,false,,1,,,organization:1
+counts_total,,8,,,,,,,
+counts_正常,,2,,,,,,,
+counts_混合,,2,,,,,,,
+counts_无主,,2,,,,,,,
+counts_旧依赖未知,,2,,,,,,,

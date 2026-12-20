@@ -1,0 +1,13 @@
+OWNERSHIP_SECTION_IDENTICAL=yes
+--- ownership rows after apply #1 ---
+# session_ownership
+07a4376f0d41|d06-norm|backfill|v1
+73f80b09ed45|d06-norm|backfill|v1
+63472a725ecc|d06-norm|backfill|v1
+806e84de76f3|d06-norm|backfill|v1
+--- ownership rows after apply #2 ---
+# session_ownership
+07a4376f0d41|d06-norm|backfill|v1
+73f80b09ed45|d06-norm|backfill|v1
+63472a725ecc|d06-norm|backfill|v1
+806e84de76f3|d06-norm|backfill|v1

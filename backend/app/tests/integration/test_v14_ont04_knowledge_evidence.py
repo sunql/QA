@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 import pytest
@@ -29,6 +29,7 @@ from app.tests._p103_v13_a03_support import (
 from app.tests._testapp import buildTestApp
 from app.tests.integration._v14_ont04_support import (
     BASE_PATH,
+    FIXED_NOW,
     FIXED_TODAY,
     KPI_CODE,
     OBJECT_CODE,
@@ -56,6 +57,8 @@ async def _ont04Isolation(dbSession: AsyncSession, monkeypatch: pytest.MonkeyPat
     """固定时钟 + 清缓存 + 真实 PG 池重置；每用例销毁 thbi 替身 schema。"""
     monkeypatch.setattr(object_instance_service, "_today", lambda: FIXED_TODAY)
     monkeypatch.setattr(object_knowledge_service, "_today", lambda: FIXED_TODAY)
+    # 关联有效期窗口按**时刻**裁决（0225）⇒ 也要固定时钟。
+    monkeypatch.setattr(object_knowledge_service, "_now", lambda: FIXED_NOW)
     object_instance_service.clearObjectInstanceCache()
     pendingCacheClear()
     getDataPermissionService().clearCache()
@@ -207,6 +210,123 @@ async def test_t05_knowledge_separates_formal_candidates_and_basis_states(
     facts = body["verifiableFacts"]
     assert any(fact["label"] == "对象编码" and fact["value"] == OBJECT_CODE for fact in facts)
     assert any(fact["kind"] == "METRIC_DEFINITION" for fact in facts)
+
+
+# ---------------------------------------------------------------------------
+# T05-V：关联**自身**的有效期窗口（0225 · ONT-04 关系有效期缺口）
+# ---------------------------------------------------------------------------
+
+
+async def test_t05_relation_validity_window_drives_basis_status(
+    ontClient: AsyncClient, dbSession: AsyncSession, world: Ont04World
+) -> None:
+    """依据状态**优先**用关联自身的有效期，**回落**既有文档级推导。
+
+    五种情形（真实 PG + 完整 API 链路）：
+
+    1. **无期限**（存量行：两列皆空）⇒ 回落文档级推导 ⇒ ``VERIFIED``；
+    2. **已过期**（``valid_to < now``）⇒ ``EXPIRED``（**文档本身 ACTIVE 且有
+       发布版本** ⇒ 证明是**关联窗口**在裁决，而非文档状态）；
+    3. **尚未生效**（``valid_from > now``）⇒ ``NOT_YET_EFFECTIVE``；
+    4. **有效期内**（窗口覆盖 now）⇒ ``VERIFIED``；
+    5. **候选不参与正式判断** ⇒ 同三元组有 PENDING 候选 ⇒ 生效行不进正式依据。
+    """
+    # 1) 无期限（存量行语义）：文档健康 ⇒ VERIFIED
+    await seedPolicyDocument(dbSession, documentId="DOC-VALID")
+    await seedRelation(
+        dbSession,
+        documentId="DOC-VALID",
+        entityType=OBJECT_CODE,
+        entityKey="*",
+        relationType="CONTRACT",
+    )
+    # 2) 已过期：文档 ACTIVE + 已发布版本（若只看文档口径会是 VERIFIED）
+    await seedPolicyDocument(dbSession, documentId="DOC-REL-EXPIRED")
+    await seedRelation(
+        dbSession,
+        documentId="DOC-REL-EXPIRED",
+        entityType=OBJECT_CODE,
+        entityKey="*",
+        relationType="SOP",
+        validFrom=FIXED_NOW - timedelta(days=10),
+        validTo=FIXED_NOW - timedelta(seconds=1),
+    )
+    # 3) 尚未生效：文档 ACTIVE + 已发布版本
+    await seedPolicyDocument(dbSession, documentId="DOC-REL-FUTURE")
+    await seedRelation(
+        dbSession,
+        documentId="DOC-REL-FUTURE",
+        entityType=OBJECT_CODE,
+        entityKey="*",
+        relationType="OTHER",
+        validFrom=FIXED_NOW + timedelta(seconds=1),
+    )
+    # 4) 有效期内：窗口覆盖判定时刻
+    await seedPolicyDocument(dbSession, documentId="DOC-REL-WINDOW")
+    await seedRelation(
+        dbSession,
+        documentId="DOC-REL-WINDOW",
+        entityType=OBJECT_CODE,
+        entityKey="*",
+        relationType="SPEC",
+        validFrom=FIXED_NOW - timedelta(days=1),
+        validTo=FIXED_NOW + timedelta(days=1),
+    )
+    # 5) 候选不参与正式判断：PENDING 候选挡住同三元组的生效行
+    await seedPolicyDocument(dbSession, documentId="DOC-CANDIDATE")
+    await seedRelation(
+        dbSession,
+        documentId="DOC-CANDIDATE",
+        entityType=OBJECT_CODE,
+        entityKey="*",
+        relationType="REPORT_8D",
+    )
+    await seedCandidate(
+        dbSession,
+        documentId="DOC-CANDIDATE",
+        entityType=OBJECT_CODE,
+        entityKey="*",
+        relationType="REPORT_8D",
+        status="PENDING",
+    )
+
+    resp = await getPath(
+        ontClient, f"{BASE_PATH}/{OBJECT_CODE}/knowledge", world.adminHeaders
+    )
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    byDoc = {item["documentKey"]: item for item in body["formal"]}
+
+    # 1) 存量行（无期限）⇒ 行为与 0225 之前一致
+    assert byDoc["DOC-VALID"]["basisStatus"] == "VERIFIED"
+    # 2) 关联窗口过期 ⇒ EXPIRED（**不是**文档状态判出来的）
+    assert byDoc["DOC-REL-EXPIRED"]["basisStatus"] == "EXPIRED"
+    assert "有效期" in (byDoc["DOC-REL-EXPIRED"]["basisReason"] or "")
+    # 3) 关联窗口未到 ⇒ NOT_YET_EFFECTIVE
+    assert byDoc["DOC-REL-FUTURE"]["basisStatus"] == "NOT_YET_EFFECTIVE"
+    assert "有效期" in (byDoc["DOC-REL-FUTURE"]["basisReason"] or "")
+    # 4) 窗口覆盖判定时刻 ⇒ VERIFIED
+    assert byDoc["DOC-REL-WINDOW"]["basisStatus"] == "VERIFIED"
+    # 5) 候选挡住正式依据（候选只在候选区）
+    assert "DOC-CANDIDATE" not in byDoc
+    assert any(item["documentKey"] == "DOC-CANDIDATE" for item in body["candidates"])
+
+    # 关联级过期 **不** 与文档级过期混同：两者都标 EXPIRED，但原因不同
+    await seedPolicyDocument(dbSession, documentId="DOC-DOC-EXPIRED", status="EXPIRED")
+    await seedRelation(
+        dbSession,
+        documentId="DOC-DOC-EXPIRED",
+        entityType=OBJECT_CODE,
+        entityKey="*",
+        relationType="AUDIT_REPORT",
+    )
+    resp2 = await getPath(
+        ontClient, f"{BASE_PATH}/{OBJECT_CODE}/knowledge", world.adminHeaders
+    )
+    byDoc2 = {item["documentKey"]: item for item in resp2.json()["formal"]}
+    assert byDoc2["DOC-DOC-EXPIRED"]["basisStatus"] == "EXPIRED"
+    assert "文档状态" in (byDoc2["DOC-DOC-EXPIRED"]["basisReason"] or "")
+    assert byDoc2["DOC-REL-EXPIRED"]["basisReason"] != byDoc2["DOC-DOC-EXPIRED"]["basisReason"]
 
 
 # ---------------------------------------------------------------------------

@@ -565,12 +565,21 @@ async def seedRelation(
     entityType: str,
     entityKey: str,
     relationType: str = "CONTRACT",
+    validFrom: datetime | None = None,
+    validTo: datetime | None = None,
 ) -> DocumentEntityRelation:
+    """造一条生效关联。
+
+    ``validFrom`` / ``validTo`` = 关联**自身**的有效期窗口（0225）。
+    默认两者皆空 ⇒ **无期限约束** = 恒有效（= 存量行语义）。
+    """
     row = DocumentEntityRelation(
         document_id=documentId,
         entity_type=entityType,
         entity_key=entityKey,
         relation_type=relationType,
+        valid_from=validFrom,
+        valid_to=validTo,
     )
     dbSession.add(row)
     await dbSession.commit()
@@ -609,6 +618,8 @@ async def seedCandidate(
 
 BASE_PATH = "/api/v1/object-knowledge/workbench"
 FIXED_TODAY = date(2026, 12, 14)
+#: 关联有效期窗口的判定时刻（UTC 带时区）—— 与 `FIXED_TODAY` 同一天、同一时钟。
+FIXED_NOW = datetime(2026, 12, 14, 12, 0, 0, tzinfo=UTC)
 
 
 async def getPath(

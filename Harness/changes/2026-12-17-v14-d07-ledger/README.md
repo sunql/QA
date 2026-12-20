@@ -115,6 +115,13 @@ integration 列表很靠前** ⇒ 其后**所有** integration 节点整体 +1 �
 另新增 10 个 unit 文件行（ONT-04 1 / ONT-05 1 / ONT-06 1 / P1-04 2 / P1-06 1 / P1-10 4；unit 分片按路径稳定哈希 ⇒ 不移动既有行）。
 ⇒ 本批 10 个新增 integration 文件 + 10 个 unit 文件 + 3 个核心节点**一次合并重算**完成。
 
+**✅ 第六次重算（2026-12-21，main `081c25c8`；#269 ONT-06 缺口修复 / #270 P1-08 合并后）**：
+`baseline.csv` 1345 → **1347 行**（unit 文件 683→685；**核心节点 602 不变**；核心套件 51 与作业 9 不变）；
+**integration 521 → 524 个文件**（131/131/131/131）；**核心节点 0 轮转**（diff 仅 2 行新增、0 行修改）——
+P1-08 的 3 个新 integration 文件（`test_v14_p108_management.py` / `_runtime.py` / `_procurement_migration.py`）
+排序在核心集成套件之后；另新增 2 个 unit 文件行（P1-08）。
+⇒ 本批（#269 无新增 integration / #270 +3 个）**一次合并重算**完成。
+
 ## 既有证据（V1.3 已归档，直接引用不重跑）
 
 - G1 代码维度三轮：`Harness/changes/2026-12-17-v13-three-round-g1/`

@@ -689,6 +689,7 @@ unit-file,Backend / unit shard 0,0,app/tests/unit/test_agent_orchestration_worke
 unit-file,Backend / unit shard 1,1,app/tests/unit/test_agent_registry_service.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 3,3,app/tests/unit/test_agent_routing_service.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 2,2,app/tests/unit/test_agent_run_semantic_pin.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
+unit-file,Backend / unit shard 1,1,app/tests/unit/test_agent_run_visibility.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 2,2,app/tests/unit/test_agent_runtime_service.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 1,1,app/tests/unit/test_agent_scheduler_service.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 1,1,app/tests/unit/test_agent_tool_assembly.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
@@ -1296,6 +1297,7 @@ unit-file,Backend / unit shard 2,2,app/tests/unit/test_v14_p105_relation_impact.
 unit-file,Backend / unit shard 3,3,app/tests/unit/test_v14_p105_relation_keys.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 1,1,app/tests/unit/test_v14_p105_security.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 1,1,app/tests/unit/test_v14_p106_contract.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
+unit-file,Backend / unit shard 1,1,app/tests/unit/test_v14_p108_manifest.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 2,2,app/tests/unit/test_v14_p110_examples.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 3,3,app/tests/unit/test_v14_p110_external_tools.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 1,1,app/tests/unit/test_v14_p110_open_api_adapter.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）

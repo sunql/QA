@@ -216,7 +216,7 @@ async def test_update_parent_moves_pg_and_graph(
     _, p1 = await _createClass(client, name="父类A")
     _, p2 = await _createClass(client, name="父类B")
     _, child = await _createClass(client, name="子类C")
-    parentId1, parentId2, childId = p1["id"], p2["id"], child["id"]
+    parentId2, childId = p2["id"], child["id"]
 
     resp = await client.put(
         f"/api/v1/ontology/classes/{childId}",
@@ -333,7 +333,7 @@ async def test_concurrent_parent_change_is_serialized(
     edges = _parentEdges(childUid)
     assert len(edges) == 1, edges
     assert edges[0] in (
-        await _uid(dbSession, parentId1),
+        await _uid(dbSession, p1["id"]),
         await _uid(dbSession, parentId2),
     )
 

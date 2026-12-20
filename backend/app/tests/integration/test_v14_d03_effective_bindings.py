@@ -21,11 +21,11 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import delete, select
+from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.models import DataSource, OntologyClass, OntologyProperty
@@ -42,8 +42,8 @@ USER_HEADERS = {"X-User-Id": "plain-user", "X-User-Roles": "user"}
 _BASE = "/api/v1/procurement-bindings"
 
 #: 已失效行的有效期窗（CHECK：valid_to > valid_from ⇒ 起点必须更早）
-_EXPIRED_FROM = datetime(2025, 1, 1, tzinfo=timezone.utc)
-_EXPIRED_TO = datetime(2026, 1, 1, tzinfo=timezone.utc)
+_EXPIRED_FROM = datetime(2025, 1, 1, tzinfo=UTC)
+_EXPIRED_TO = datetime(2026, 1, 1, tzinfo=UTC)
 
 
 async def _clean(dbSession: AsyncSession) -> None:
@@ -128,8 +128,8 @@ async def _seedBinding(
         binding_role="BASE",
         is_candidate=isCandidate,
         confirmed_by=None if isCandidate else "d03-admin",
-        confirmed_time=None if isCandidate else datetime(2025, 6, 1, tzinfo=timezone.utc),
-        valid_from=_EXPIRED_FROM if validTo is not None else datetime.now(timezone.utc),
+        confirmed_time=None if isCandidate else datetime(2025, 6, 1, tzinfo=UTC),
+        valid_from=_EXPIRED_FROM if validTo is not None else datetime.now(UTC),
         valid_to=validTo,
         created_by="d03",
     )
@@ -156,8 +156,8 @@ async def _seedPropertyBinding(
         key_ordinal=keyOrdinal,
         is_candidate=isCandidate,
         confirmed_by=None if isCandidate else "d03-admin",
-        confirmed_time=None if isCandidate else datetime(2025, 6, 1, tzinfo=timezone.utc),
-        valid_from=_EXPIRED_FROM if validTo is not None else datetime.now(timezone.utc),
+        confirmed_time=None if isCandidate else datetime(2025, 6, 1, tzinfo=UTC),
+        valid_from=_EXPIRED_FROM if validTo is not None else datetime.now(UTC),
         valid_to=validTo,
         created_by="d03",
     )

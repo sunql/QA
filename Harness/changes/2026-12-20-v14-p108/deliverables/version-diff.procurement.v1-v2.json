@@ -1,0 +1,40 @@
+{
+  "procurement-readonly": {
+    "fromVersionNo": 1,
+    "toVersionNo": 2,
+    "fromDigest": "82a24a6de77f02d73ccaa466d24e5be284a09358f7af38bf6fa859f510837c7e",
+    "toDigest": "2b8df5f52e968a0d38d1f232223425796d13c9e9d712e1ae7109bbcd77220567",
+    "changes": [
+      {
+        "path": "evaluationReports.items",
+        "before": [
+          {
+            "reportId": "EVAL-P108-PROC-V1"
+          }
+        ],
+        "after": [
+          {
+            "reportId": "EVAL-P108-PROC-V2"
+          }
+        ]
+      },
+      {
+        "path": "promptTemplates.items",
+        "before": [
+          {
+            "templateId": "procurement-readonly",
+            "version": 1,
+            "content": "你是采购只读分析助手：只引用授权订单行与现行条款，不执行任何写动作。"
+          }
+        ],
+        "after": [
+          {
+            "templateId": "procurement-readonly",
+            "version": 1,
+            "content": "你是采购只读分析助手：只引用授权订单行与现行条款，不执行任何写动作。（灰度候选）"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -3535,3 +3535,7 @@ from app.models import home_favorite as _home_favorite  # noqa: E402,F401
 # 同理由——**Schema drift 校验与 alembic autogenerate 都靠 Base.metadata 看见这些表**，
 # 漏 import ⇒ 被误报成 `extra_table`（drift）或被 autogenerate 提议 DROP。
 from app.domain import ont05_models as _ont05_models  # noqa: E402,F401
+
+# P1-08 AI 应用管理（0222）：`ai_application*` / `ai_knowledge_snapshot` 表。
+# 同理由——Schema drift 与 alembic autogenerate 都靠 Base.metadata 看见这些表。
+from app.domain import ai_application_models as _ai_application_models  # noqa: E402,F401

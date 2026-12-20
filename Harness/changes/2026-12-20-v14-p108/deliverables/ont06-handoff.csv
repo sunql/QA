@@ -1,0 +1,4 @@
+question,identity,filters,expectedLines,expectedQty,samples,exclusionsOrNotes,citations,testNode,status
+截至今天哪些订单已过承诺交期仍未交齐？,p108-proc (A),{},2,60,D1;D6,D2未到期;D3已交齐;D4无日期异常单列;D7已关闭排除;D5属B不可见,policy-v1-art2;appendix-v1-overdue,test_v14_p108_runtime.py::test_c05_procurement_truth_A_Ajia_AB_and_clauseLocator,isolated-verified; formal-pending
+只看供应商甲,p108-proc (A),supplierKeys=甲,1,30,D1,按supplierCode过滤,policy-v1-art2,test_v14_p108_runtime.py::test_c05_procurement_truth_A_Ajia_AB_and_clauseLocator,isolated-verified; formal-pending
+切 A+B 授权,"p108-proc-ab (A,B)",{},3,140,D1;D5;D6,按组织行键隔离同PO/行号碰撞,policy-v1-art2;appendix-v1-overdue,test_v14_p108_runtime.py::test_c05_procurement_truth_A_Ajia_AB_and_clauseLocator,isolated-verified; formal-pending

@@ -90,11 +90,33 @@ from app.services.agent_orchestration_validation import serializeObservation
 from app.services.agent_runtime_service import AgentRuntimeService
 from app.services.agent_tool_config_registry import agent_tool_config_registry
 from app.services.agent_tool_types import AgentToolContext, ToolErrorCode, ToolResult
+from app.services.policy_decision_recorder import peekPolicyDecision
 
 logger = logging.getLogger(__name__)
 
 ERROR_INTERNAL = "INTERNAL_ERROR"
 ERROR_TOOL_EXECUTION = "TOOL_EXECUTION_FAILED"
+
+
+def _policyDependencyOf(
+    snapshot: Any | None, previous: Any | None
+) -> dict[str, Any] | None:
+    """把本次工具执行的权限判定快照整理为可重验的依赖（无 SQL 则不记录）。
+
+    只有本次执行新产生了 asset 口径判定（含实际 SQL）才落依赖；随 TOOL 步骤
+    的 observation 持久化（不回显到 Planner 观测文本），供历史读取时复用
+    ``HistoryVisibility`` 按当前权限重验（J03 同口径：资产级 + 策略指纹）。
+    """
+    if snapshot is None or snapshot == previous:
+        return None
+    if not getattr(snapshot, "sql", None):
+        return None
+    return {
+        "datasourceId": int(snapshot.datasourceId),
+        "fingerprint": str(snapshot.fingerprint),
+        "sql": str(snapshot.sql),
+        "assets": sorted(snapshot.assets),
+    }
 
 MSG_INTERNAL_ERROR = "编排运行遇到内部错误，已安全停止"
 MSG_INFRASTRUCTURE_ERROR = "编排运行依赖的外部服务暂时不可用"
@@ -691,6 +713,7 @@ class AgentOrchestrationRunner:
             step_id=str(toolStep.id),
             attempt=int(getattr(activeContext, "attempt", 0) or 0),
         )
+        decisionBefore = peekPolicyDecision()
         try:
             async with self._sessionFactory() as session:
                 result = await self._executor.invoke(session, prepared, context)
@@ -704,6 +727,9 @@ class AgentOrchestrationRunner:
             return
         await metered.drain()
         observation = serializeObservation(result, run.max_observation_chars)
+        policyDependency = _policyDependencyOf(peekPolicyDecision(), decisionBefore)
+        if policyDependency is not None:
+            observation = {**observation, "policyDependency": policyDependency}
         async with self._sessionFactory() as session:
             await self._store.completeToolStep(
                 session,

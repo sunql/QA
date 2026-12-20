@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import calendar
+from dataclasses import dataclass
 from datetime import date
 from typing import TYPE_CHECKING, Any
 
@@ -17,6 +18,105 @@ if TYPE_CHECKING:
 #: 单次只读查询的行数上限（防大结果集拖垮只读适配器）。
 MAX_LIMIT = 50
 MONTHS_BACK_MIN, MONTHS_BACK_MAX = 1, 36
+
+#: 归属（组织）属性名候选（本体属性名；物理列名只从绑定取）。
+ORG_PROPERTY_CANDIDATES = (
+    "ORG_CODE",
+    "COMPANY_CODE",
+    "ORGANIZATION_CODE",
+    "PUR_ORG_CODE",
+)
+#: 行状态属性名候选（关闭 / 取消行排除）。
+STATUS_PROPERTY_CANDIDATES = (
+    "LINE_STATUS",
+    "ORDER_STATUS",
+    "STATUS_CODE",
+    "ORDER_LINE_STATUS",
+)
+#: 来源系统属性名候选（净收货按来源 → 组织 → 订单号 → 行号汇总）。
+SOURCE_PROPERTY_CANDIDATES = (
+    "SOURCE_SYSTEM",
+    "SOURCE_SYSTEM_CODE",
+    "SRC_SYSTEM",
+)
+#: 关闭态字面量（统一大写比较；与 ONT-04 受控实例查询同口径）。
+CLOSED_STATUS_VALUES = (
+    "CLOSED",
+    "CLOSE",
+    "CANCELLED",
+    "CANCELED",
+    "已关闭",
+)
+
+
+class QueryBindingCapabilityError(Exception):
+    """绑定无法表达查询口径（缺组织/状态/来源键）⇒ fail-closed，不猜。"""
+
+    def __init__(self, reason: str, message: str) -> None:
+        super().__init__(message)
+        self.reason = reason
+        self.message = message
+
+
+@dataclass(frozen=True)
+class QueryBindingCapabilities:
+    """受控查询依赖的绑定能力（组织 / 状态必需；来源可选但两侧须一致）。"""
+
+    orgProperty: str
+    statusProperty: str
+    sourceProperty: str | None = None
+
+
+def _firstBound(
+    binding: ResolvedBinding, candidates: tuple[str, ...]
+) -> str | None:
+    for name in candidates:
+        if name in binding.columns:
+            return name
+    return None
+
+
+def resolveQueryBindingCapabilities(
+    orderBinding: ResolvedBinding, receiptBinding: ResolvedBinding
+) -> QueryBindingCapabilities:
+    """校验绑定能否表达「组织键 + 关闭行 + 来源键」；不能则明确拒绝。
+
+    与 ONT-04 ``resolveInstanceBindingCapabilities`` 共用同一份实现：
+    - 缺组织键/收货侧无同口径组织键 ⇒ ``BINDING_MISSING_ORG_KEY``；
+    - 缺行状态键 ⇒ ``BINDING_MISSING_STATUS``；
+    - 来源键一侧有另一侧无（或两侧名称不一致）⇒ ``BINDING_MISSING_SOURCE_KEY``；
+    - 两侧都无来源键 ⇒ 按组织键汇总（单来源等价；不猜多来源）。
+    """
+    orgProperty = _firstBound(orderBinding, ORG_PROPERTY_CANDIDATES)
+    if orgProperty is None:
+        raise QueryBindingCapabilityError(
+            "BINDING_MISSING_ORG_KEY",
+            "订单行绑定缺少组织键属性（无法区分跨组织同号订单 ⇒ 拒绝歧义）",
+        )
+    receiptOrg = _firstBound(receiptBinding, ORG_PROPERTY_CANDIDATES)
+    if receiptOrg != orgProperty:
+        raise QueryBindingCapabilityError(
+            "BINDING_MISSING_ORG_KEY",
+            "收货行绑定缺少同口径组织键属性（无法按组织汇总净收货）",
+        )
+    statusProperty = _firstBound(orderBinding, STATUS_PROPERTY_CANDIDATES)
+    if statusProperty is None:
+        raise QueryBindingCapabilityError(
+            "BINDING_MISSING_STATUS",
+            "订单行绑定缺少行状态属性（无法排除关闭行 ⇒ 保持歧义数据不可操作）",
+        )
+    orderSource = _firstBound(orderBinding, SOURCE_PROPERTY_CANDIDATES)
+    receiptSource = _firstBound(receiptBinding, SOURCE_PROPERTY_CANDIDATES)
+    if orderSource != receiptSource:
+        raise QueryBindingCapabilityError(
+            "BINDING_MISSING_SOURCE_KEY",
+            "订单行与收货行的来源系统键不一致或缺失（无法按来源汇总净收货 ⇒ 拒绝歧义）",
+        )
+    return QueryBindingCapabilities(
+        orgProperty=orgProperty,
+        statusProperty=statusProperty,
+        sourceProperty=orderSource,
+    )
 
 #: 行级欠交量上限（spec 4.4）：≥ 1e6 判为源侧录入错误的脏行，剔除并显式计数。
 #:

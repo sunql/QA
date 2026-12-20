@@ -35,7 +35,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domain.exceptions import ValidationError
 from app.services.agent_tool_types import AgentToolContext, ToolResult
 from app.services.entity_mapping_names import loadMdmNames
-from app.services.ontology_binding_resolver import ResolvedBinding, resolveBinding
+from app.services.ontology_binding_resolver import (
+    ResolvedBinding,
+    resolveBinding,
+)
 from app.services.pending_delivery_args import (
     readFilterArgs,
     readIntArg,
@@ -48,6 +51,24 @@ from app.services.pending_delivery_rows import (
 from app.services.pending_delivery_rows import (
     withNames as _withNames,
 )
+from app.services.pending_delivery_sql import (
+    _literalList,
+    _requireCapabilities,
+    buildPendingDeliveryBySupplierSql,
+    buildPendingDeliveryFreshnessSql,
+    buildPendingDeliveryLinesSql,
+    buildPendingDeliveryMissingDateSql,
+    buildPendingDeliverySummarySql,
+)
+from app.services.pending_delivery_sql import (
+    _openQty as _openQty,
+)
+from app.services.pending_delivery_sql import (
+    _receiptJoin as _receiptJoin,
+)
+from app.services.pending_delivery_sql import (
+    buildPendingDeliveryCountSql as buildPendingDeliveryCountSql,
+)
 from app.services.procurement_datasource import (
     adapterFor as _adapterFor,
 )
@@ -58,13 +79,17 @@ from app.services.procurement_query_utils import (
     MAX_LIMIT,
     MONTHS_BACK_MAX,
     MONTHS_BACK_MIN,
-    OPEN_QTY_SANITY_MAX,
     SqlDialect,
     colValue,
     dateWindowPredicate,
     escapeLiteral,
     monthsBackWindow,
-    receiptAggregate,
+)
+from app.services.procurement_query_utils import (
+    OPEN_QTY_SANITY_MAX as OPEN_QTY_SANITY_MAX,
+)
+from app.services.procurement_query_utils import (
+    receiptAggregate as receiptAggregate,
 )
 
 ORDER_CLASS_NAME = "DWD_PURCHASE_ORDER_DTL"
@@ -293,194 +318,6 @@ async def resolveMaterialKeys(
 
 
 
-# ---------------------------------------------------------------- SQL 片段
-
-
-def _literalList(values: tuple[str, ...]) -> str:
-    """`'a', 'b'` 字面量列表（调用方已保证非空）。"""
-    return ", ".join(f"'{escapeLiteral(value)}'" for value in values)
-
-
-def _openQty(order: ResolvedBinding) -> str:
-    """行级欠交量：`PO_QTY - 收货聚合已收量`（COALESCE 兜未收货）。"""
-    return f"O.{order.column('PO_QTY')} - COALESCE(R.RECEIVED_QTY, 0)"
-
-
-def _receiptJoin(
-    order: ResolvedBinding,
-    receipt: ResolvedBinding,
-    *,
-    windowSql: str,
-) -> str:
-    """订单行 LEFT JOIN 收货聚合（按 PO_NO + PO_LINE_NO）。
-
-    聚合片段来自 `procurement_query_utils.receiptAggregate`（与到货跟踪**同一份**）；
-    并通过 `windowSql` 做 PO_NO 半连接，避免每次汇总全表 GROUP BY 收货明细。
-    """
-    poNoSubquery = (
-        f"SELECT PO.{order.column('PO_NO')} FROM {order.qualifiedTable()} PO"
-        f" WHERE {windowSql}"
-    )
-    return (
-        f" LEFT JOIN {receiptAggregate(receipt, poNoSubquery=poNoSubquery)} R"
-        f" ON R.PO_NO = O.{order.column('PO_NO')}"
-        f" AND R.PO_LINE_NO = O.{order.column('PO_LINE_NO')}"
-    )
-
-
-def _openQtyCond(order: ResolvedBinding) -> str:
-    """欠交为正且未超脏数据阈值（统计 / 明细 / 计数共用同一口径）。"""
-    return (
-        f"{_openQty(order)} > 0"
-        f" AND {_openQty(order)} < {OPEN_QTY_SANITY_MAX}"
-    )
-
-
-# ---------------------------------------------------------------- SQL 模板
-
-
-def buildPendingDeliverySummarySql(
-    *,
-    monthsBack: int,
-    today: date,
-    filters: PendingDeliveryFilters,
-    dialect: str = "oracle",
-) -> str:
-    """欠交汇总（单语句）：行数 / 总欠交量 / 逾期行数 / 脏数据行数。
-
-    派生表别名 ``) t``：MySQL 必须有（错误 1248），裸别名（无 AS）Oracle 也合法。
-    """
-    order = filters.orderBinding
-    receipt = filters.receiptBinding
-    d = SqlDialect(dialect)
-    todayLit = f"DATE '{today.isoformat()}'"
-    overdue = d.overdueDays(
-        todayLit, "O." + order.column("EXP_RCV_DATE")
-    )
-    window = filters.windowSql(monthsBack, today)
-    receiptJoin = _receiptJoin(
-        order, receipt, windowSql=filters.windowSql(monthsBack, today, alias="PO")
-    )
-    return f"""
-SELECT
-  SUM(CASE WHEN OPEN_QTY > 0 AND OPEN_QTY < {OPEN_QTY_SANITY_MAX} THEN 1 ELSE 0 END) AS OPEN_LINES,
-  {d.coalesce(f"SUM(CASE WHEN OPEN_QTY > 0 AND OPEN_QTY < {OPEN_QTY_SANITY_MAX} THEN OPEN_QTY ELSE 0 END)", "0")} AS OPEN_QTY,
-  SUM(CASE WHEN OPEN_QTY > 0 AND OPEN_QTY < {OPEN_QTY_SANITY_MAX} AND OVERDUE_DAYS > 0 THEN 1 ELSE 0 END) AS OVERDUE_LINES,
-  SUM(CASE WHEN OPEN_QTY >= {OPEN_QTY_SANITY_MAX} THEN 1 ELSE 0 END) AS EXCLUDED_ROWS
-FROM (
-  SELECT O.{order.column("PO_NO")} AS PO_NO,
-         O.{order.column("PO_LINE_NO")} AS PO_LINE_NO,
-         {_openQty(order)} AS OPEN_QTY,
-         {overdue} AS OVERDUE_DAYS
-  FROM {order.qualifiedTable()} O{filters.joinSql()}{receiptJoin}
-  WHERE {window}{filters.filterSql()}
-) t""".strip()
-
-
-def buildPendingDeliveryBySupplierSql(
-    *,
-    monthsBack: int,
-    today: date,
-    limit: int,
-    filters: PendingDeliveryFilters,
-    dialect: str = "oracle",
-) -> str:
-    """按供应商聚合欠交（催货清单的分组视角）。方言语义同 summary。
-
-    供应商名称由装配层从 MDM 补（SQL 只出编码）⇒ 不 JOIN 数仓字典。
-    """
-    order = filters.orderBinding
-    receipt = filters.receiptBinding
-    d = SqlDialect(dialect)
-    todayLit = f"DATE '{today.isoformat()}'"
-    bounded = max(1, min(limit, MAX_LIMIT))
-    overdue = d.overdueDays(todayLit, "O." + order.column("EXP_RCV_DATE"))
-    window = filters.windowSql(monthsBack, today)
-    receiptJoin = _receiptJoin(
-        order, receipt, windowSql=filters.windowSql(monthsBack, today, alias="PO")
-    )
-    return f"""
-SELECT
-  SUPPLIER_CODE,
-  COUNT(*) AS OPEN_LINES,
-  SUM(OPEN_QTY) AS OPEN_QTY,
-  SUM(CASE WHEN OVERDUE_DAYS > 0 THEN 1 ELSE 0 END) AS OVERDUE_LINES
-FROM (
-  SELECT O.{order.column("SUPPLIER_CODE")} AS SUPPLIER_CODE,
-         {_openQty(order)} AS OPEN_QTY,
-         {overdue} AS OVERDUE_DAYS
-  FROM {order.qualifiedTable()} O{filters.joinSql()}{receiptJoin}
-  WHERE {window}
-    AND {_openQtyCond(order)}{filters.filterSql()}
-) t
-GROUP BY SUPPLIER_CODE
-ORDER BY OPEN_QTY DESC
-{d.tail(bounded)}""".strip()
-
-
-def buildPendingDeliveryLinesSql(
-    *,
-    monthsBack: int,
-    today: date,
-    filters: PendingDeliveryFilters,
-    minOverdueDays: int | None,
-    limit: int,
-    offset: int = 0,
-    dialect: str = "oracle",
-) -> str:
-    """TOP 欠交订单行（明细下钻）：多选供应商/物料/基地 + 日期段 + 逾期下限。"""
-    order = filters.orderBinding
-    receipt = filters.receiptBinding
-    d = SqlDialect(dialect)
-    todayLit = f"DATE '{today.isoformat()}'"
-    bounded = max(1, min(limit, MAX_LIMIT))
-    boundedOffset = max(0, int(offset))
-    overdue = d.overdueDays(todayLit, "O." + order.column("EXP_RCV_DATE"))
-    window = filters.windowSql(monthsBack, today)
-    receiptJoin = _receiptJoin(
-        order, receipt, windowSql=filters.windowSql(monthsBack, today, alias="PO")
-    )
-    conds = [window, _openQtyCond(order)]
-    if minOverdueDays:
-        conds.append(f"{overdue} >= {int(minOverdueDays)}")
-    where = " AND ".join(conds) + filters.filterSql()
-    return f"""
-SELECT O.{order.column("PO_NO")} AS PO_NO,
-       O.{order.column("PO_LINE_NO")} AS PO_LINE_NO,
-       O.{order.column("ITEM_CODE")} AS ITEM_CODE,
-       O.{order.column("SUPPLIER_CODE")} AS SUPPLIER_CODE,
-       O.{order.column("PO_QTY")} AS ORDERED_QTY,
-       COALESCE(R.RECEIVED_QTY, 0) AS RECEIVED_QTY,
-       {_openQty(order)} AS OPEN_QTY,
-       O.{order.column("EXP_RCV_DATE")} AS EXPECTED_DATE,
-       {overdue} AS OVERDUE_DAYS
-FROM {order.qualifiedTable()} O{filters.joinSql()}{receiptJoin}
-WHERE {where}
-ORDER BY OPEN_QTY DESC
-{d.tail(bounded, boundedOffset)}""".strip()
-
-
-def buildPendingDeliveryCountSql(
-    *,
-    monthsBack: int,
-    today: date,
-    filters: PendingDeliveryFilters,
-    dialect: str = "oracle",
-) -> str:
-    """欠交行总数（明细页分页用）——与 lines SQL 同口径（含脏数据阈值）。"""
-    order = filters.orderBinding
-    receipt = filters.receiptBinding
-    window = filters.windowSql(monthsBack, today)
-    receiptJoin = _receiptJoin(
-        order, receipt, windowSql=filters.windowSql(monthsBack, today, alias="PO")
-    )
-    where = " AND ".join([window, _openQtyCond(order)]) + filters.filterSql()
-    return f"""
-SELECT COUNT(*) AS TOTAL_ROWS
-FROM {order.qualifiedTable()} O{filters.joinSql()}{receiptJoin}
-WHERE {where}""".strip()
-
-
 # ---------------------------------------------------------------- 结果缓存 / 装配
 
 
@@ -533,6 +370,7 @@ def _pendingCacheKey(
     today: date,
     policyVersion: int = 0,
     identity: str = "",
+    dataStamp: str = "",
 ) -> str:
     payload = {
         "ds": datasourceId,
@@ -553,9 +391,52 @@ def _pendingCacheKey(
         "limit": limit,
         "day": today.isoformat(),
         "binding": _bindingSignature(filters),
+        # C10：同日源库数据新鲜度戳（补收/冲销/新订单 ⇒ 戳变化 ⇒ cache miss）。
+        "data": dataStamp,
     }
     raw = json.dumps(payload, sort_keys=True, ensure_ascii=False)
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+async def _readDataFreshnessStamp(
+    adapter: Any,
+    *,
+    monthsBack: int,
+    today: date,
+    filters: PendingDeliveryFilters,
+) -> str:
+    """读源数据新鲜度戳（轻量聚合；缓存 key 的一部分）。
+
+    - 取订单窗口内订单行计数/数量合计/最大下单日 + 对应收货行计数/数量合计/
+      最大收货日；任何补收、冲销、新增订单都会改变摘要 ⇒ 同参数同日也不命中
+      旧缓存；
+    - 适配器返回缺列（测试替身/非标准源）时返回空串，保持既有缓存 key 形态；
+    - 失败显式上抛（不静默回退），由外层按数据源错误处理。
+    """
+    sql = buildPendingDeliveryFreshnessSql(
+        monthsBack=monthsBack,
+        today=today,
+        filters=filters,
+    )
+    rows = await adapter.execute_read_only(sql)
+    row = rows[0] if rows else {}
+    names = (
+        "ORDER_COUNT",
+        "ORDER_QTY_SUM",
+        "ORDER_MAX_DATE",
+        "RECEIPT_COUNT",
+        "RECEIPT_QTY_SUM",
+        "RECEIPT_MAX_DATE",
+    )
+    values = {name: colValue(row, name) for name in names}
+    if all(value is None for value in values.values()):
+        return ""
+    raw = json.dumps(
+        {name: str(value) if value is not None else None for name, value in values.items()},
+        sort_keys=True,
+        ensure_ascii=False,
+    )
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
 
 
 def _cacheTtlSeconds(now: datetime) -> int:
@@ -606,8 +487,13 @@ async def _runPendingQueries(
     filters: PendingDeliveryFilters,
     minOverdueDays: int | None,
     limit: int,
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
-    """执行三段只读 SQL（汇总 / 按供应商 / 明细）。"""
+) -> tuple[
+    list[dict[str, Any]],
+    list[dict[str, Any]],
+    list[dict[str, Any]],
+    list[dict[str, Any]],
+]:
+    """执行四段只读 SQL（汇总 / 按供应商 / 明细 / 无日期异常单列）。"""
     dialect = SqlDialect.fromAdapter(adapter).name
     summaryRows = await adapter.execute_read_only(
         buildPendingDeliverySummarySql(
@@ -626,7 +512,13 @@ async def _runPendingQueries(
             minOverdueDays=minOverdueDays, limit=limit, dialect=dialect,
         )
     )
-    return summaryRows, supplierRows, lineRows
+    missingDateRows = await adapter.execute_read_only(
+        buildPendingDeliveryMissingDateSql(
+            monthsBack=monthsBack, today=today, filters=filters,
+            limit=limit, dialect=dialect,
+        )
+    )
+    return summaryRows, supplierRows, lineRows, missingDateRows
 
 
 async def _assemblePendingData(
@@ -634,11 +526,13 @@ async def _assemblePendingData(
     summaryRows: list[dict[str, Any]],
     supplierRows: list[dict[str, Any]],
     lineRows: list[dict[str, Any]],
+    missingDateRows: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """SQL 行 → 工具结果三段（MDM 补名称；返回新结构，不改入参）。"""
+    """SQL 行 → 工具结果（MDM 补名称；返回新结构，不改入参）。"""
     summaryRow = summaryRows[0] if summaryRows else {}
+    anomalyRows = list(missingDateRows or [])
     supplierNames, materialNames = await _loadNamesForRows(
-        session, [*supplierRows, *lineRows]
+        session, [*supplierRows, *lineRows, *anomalyRows]
     )
     enrichedSupplier = [
         _withNames(row, supplierNames=supplierNames, materialNames={})
@@ -648,11 +542,17 @@ async def _assemblePendingData(
         _withNames(row, supplierNames=supplierNames, materialNames=materialNames)
         for row in lineRows
     ]
+    enrichedAnomalies = [
+        _withNames(row, supplierNames=supplierNames, materialNames=materialNames)
+        for row in anomalyRows
+    ]
     return {
         "summary": {
             "openLines": int(colValue(summaryRow, "OPEN_LINES") or 0),
             "openQty": colValue(summaryRow, "OPEN_QTY"),
             "overdueLines": int(colValue(summaryRow, "OVERDUE_LINES") or 0),
+            "missingDateLines": int(colValue(summaryRow, "MISSING_DATE_LINES") or 0),
+            "missingDateQty": colValue(summaryRow, "MISSING_DATE_QTY"),
             "excludedRows": int(colValue(summaryRow, "EXCLUDED_ROWS") or 0),
         },
         "bySupplier": [
@@ -666,6 +566,7 @@ async def _assemblePendingData(
             for row in enrichedSupplier
         ],
         "topLines": [dict(row) for row in enrichedLines],
+        "missingDateRows": [dict(row) for row in enrichedAnomalies],
     }
 
 
@@ -681,11 +582,15 @@ async def _loadPendingDeliveryData(
     limit: int,
     identity: str = "",
 ) -> dict[str, Any]:
-    """三段查询（汇总/按供应商/明细）+ 同日结果缓存。
+    """四段查询（汇总/按供应商/明细/异常单列）+ 同日结果缓存。
 
-    命中 ⇒ 不再查库（省 DB 与工具执行成本）；未命中 ⇒ 查询 → MDM 补名 → 写缓存。
+    缓存 key 绑定数据新鲜度戳（源库当日补收/冲销 ⇒ 戳变化 ⇒ 不再命中旧值）；
+    命中 ⇒ 只省去主查询与 MDM 补名（新鲜度探针仍执行）。
     """
     from app.services.policy_version_service import readVersion
+
+    # 能力校验先于查库：绑定缺组织/状态键 ⇒ fail-closed（不猜）。
+    _requireCapabilities(filters.orderBinding, filters.receiptBinding)
 
     # 权威版本读取失败 ⇒ 抛错（fail-closed），不读旧版本缓存。
     #
@@ -700,6 +605,11 @@ async def _loadPendingDeliveryData(
         if session is not None
         else None
     )
+    dataStamp = ""
+    if policyVersion is not None:
+        dataStamp = await _readDataFreshnessStamp(
+            adapter, monthsBack=monthsBack, today=today, filters=filters
+        )
     cacheKey = (
         _pendingCacheKey(
             datasourceId=datasourceId,
@@ -710,6 +620,7 @@ async def _loadPendingDeliveryData(
             today=today,
             policyVersion=policyVersion,
             identity=identity,
+            dataStamp=dataStamp,
         )
         if policyVersion is not None
         else None
@@ -719,7 +630,7 @@ async def _loadPendingDeliveryData(
     if hit is not None and hit[0] > now.timestamp():
         return hit[1]
 
-    summaryRows, supplierRows, lineRows = await _runPendingQueries(
+    summaryRows, supplierRows, lineRows, missingDateRows = await _runPendingQueries(
         adapter,
         monthsBack=monthsBack,
         today=today,
@@ -727,7 +638,9 @@ async def _loadPendingDeliveryData(
         minOverdueDays=minOverdueDays,
         limit=limit,
     )
-    data = await _assemblePendingData(session, summaryRows, supplierRows, lineRows)
+    data = await _assemblePendingData(
+        session, summaryRows, supplierRows, lineRows, missingDateRows
+    )
     if cacheKey is not None:
         _PENDING_RESULT_CACHE[cacheKey] = (
             _cacheTtlSeconds(now) + now.timestamp(),
@@ -772,6 +685,7 @@ def _buildPendingToolResult(
     summary: dict[str, Any],
     bySupplier: list[dict[str, Any]],
     lineRows: list[dict[str, Any]],
+    missingDateRows: list[dict[str, Any]] | None = None,
 ) -> ToolResult:
     """装配工具结果（无欠交时显式告知，不返回空壳）。
 
@@ -779,12 +693,14 @@ def _buildPendingToolResult(
     不给范本时 LLM 会照抄观测 JSON 里的内部字段名（工具名 / datasourceId 等），
     业务方看不懂（2026-11-26 实测：83 条成功 run 里 68 条把工具名写进正文）。
     """
+    anomalyRows = list(missingDateRows or [])
     openLines = int(summary["openLines"] or 0)
     if openLines == 0:
         return ToolResult(
             data={
                 "via": "business_db", "datasourceId": datasourceId,
                 "summary": summary, "bySupplier": [], "topLines": [],
+                "missingDateRows": anomalyRows,
             },
             answer=(
                 f"近 {monthsBack} 个月没有欠交订单行（全部已交清）。"
@@ -799,14 +715,21 @@ def _buildPendingToolResult(
         if summary["excludedRows"]
         else ""
     )
+    missingDateLines = int(summary.get("missingDateLines") or 0)
+    missingDateNote = (
+        f"；另有 {missingDateLines} 行缺少承诺到货日期（日期异常，单列不计逾期）"
+        if missingDateLines
+        else ""
+    )
     return ToolResult(
         data={
             "via": "business_db", "datasourceId": datasourceId,
             "summary": summary, "bySupplier": bySupplier, "topLines": lineRows,
+            "missingDateRows": anomalyRows,
         },
         answer=(
             f"近 {monthsBack} 个月欠交 {openLines} 行、总量 {summary['openQty']}；"
-            f"其中逾期 {summary['overdueLines']} 行{excludedNote}。"
+            f"其中逾期 {summary['overdueLines']} 行{missingDateNote}{excludedNote}。"
             f"欠交 TOP 供应商：{topSuppliers}。"
             f"来源：采购订单与到货记录，统计窗口近 {monthsBack} 个月。"
         ),
@@ -816,12 +739,15 @@ def _buildPendingToolResult(
 async def pendingDeliveryHandler(
     session: AsyncSession, args: dict, ctx: AgentToolContext
 ) -> ToolResult:
-    """`pending_delivery_query`：欠交汇总 + 按供应商 + TOP 明细（三段只读 SQL）。
+    """`pending_delivery_query`：欠交汇总 + 按供应商 + TOP 明细 + 无日期异常单列。
 
     数据源固定 THBI（`datasource_id=1`，由绑定解析闸门保证），物理表列全部
     来自本体绑定；调用方给 `datasourceId` 一律拒绝（不是工具参数）。
 
-    脏数据（欠交量 ≥ 1e6 的源侧录入错误）剔除并在 summary.excludedRows 显式回报。
+    口径：净收货按来源 → 组织 → 订单号 → 行号汇总（扣冲销、下限 0）；已关闭行
+    排除；无承诺到货日期行单列异常（``summary.missingDateLines`` /
+    ``missingDateRows``，不计逾期）；脏数据（欠交量 ≥ 1e6）在
+    ``summary.excludedRows`` 显式回报。绑定缺组织/状态键 ⇒ fail-closed。
     """
     rejectCallerDatasource(args)
     monthsBack = readIntArg(args.get("monthsBack"), "monthsBack", 12)
@@ -858,4 +784,7 @@ async def pendingDeliveryHandler(
         summary=data["summary"],
         bySupplier=data["bySupplier"],
         lineRows=[_camelPendingRow(row) for row in data["topLines"]],
+        missingDateRows=[
+            _camelPendingRow(row) for row in data.get("missingDateRows", [])
+        ],
     )

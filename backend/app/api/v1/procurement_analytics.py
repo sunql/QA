@@ -37,6 +37,7 @@ from app.services.pending_delivery_query import (
     buildPendingDeliveryCountSql,
     buildPendingDeliveryFilters,
     buildPendingDeliveryLinesSql,
+    buildPendingDeliveryMissingDateSql,
     enrichPendingLineRows,
     resolveFacilityBinding,
     resolvePendingDeliveryBindings,
@@ -283,6 +284,12 @@ async def listPendingDeliveryLines(
                 offset=offset, dialect=dialect,
             )
         )
+        missingDateRows = await adapter.execute_read_only(
+            buildPendingDeliveryMissingDateSql(
+                monthsBack=monthsBack, today=_today(), filters=filters,
+                limit=limit, dialect=dialect,
+            )
+        )
     except DomainError:
         raise
     except Exception as exc:  # noqa: BLE001 — 数据源侧失败友好化（未处理异常绕过 CORS）
@@ -293,9 +300,13 @@ async def listPendingDeliveryLines(
 
     total = int(_col(countRows[0], "TOTAL_ROWS") or 0) if countRows else 0
     enriched = await enrichPendingLineRows(session, rows)
+    enrichedMissingDate = await enrichPendingLineRows(session, missingDateRows)
     return {
         "total": total,
         "offset": offset,
         "limit": limit,
         "rows": [_camelPendingRow(row) for row in enriched],
+        "missingDateRows": [
+            _camelPendingRow(row) for row in enrichedMissingDate
+        ],
     }

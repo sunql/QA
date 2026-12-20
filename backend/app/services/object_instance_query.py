@@ -26,46 +26,26 @@ from app.domain.exceptions import ValidationError
 from app.services.ontology_binding_resolver import ResolvedBinding
 from app.services.pending_delivery_query import validateDateArg
 from app.services.procurement_query_utils import (
+    CLOSED_STATUS_VALUES,
     MAX_LIMIT,
     MONTHS_BACK_MAX,
     MONTHS_BACK_MIN,
     OPEN_QTY_SANITY_MAX,
+    QueryBindingCapabilityError,
     SqlDialect,
     dateWindowPredicate,
     escapeLiteral,
     monthsBackWindow,
     receiptAggregate,
+    resolveQueryBindingCapabilities,
 )
 
-#: 归属（组织）属性名候选（本体属性名；物理列名只从绑定取）。
-ORG_PROPERTY_CANDIDATES = (
-    "ORG_CODE",
-    "COMPANY_CODE",
-    "ORGANIZATION_CODE",
-    "PUR_ORG_CODE",
-)
-#: 行状态属性名候选（关闭 / 取消行排除）。
-STATUS_PROPERTY_CANDIDATES = (
-    "LINE_STATUS",
-    "ORDER_STATUS",
-    "STATUS_CODE",
-    "ORDER_LINE_STATUS",
-)
 #: 金额属性名候选（可选；存在才选出，供列级权限策略拦截）。
 AMOUNT_PROPERTY_CANDIDATES = (
     "ORDER_AMT",
     "ORDER_AMOUNT",
     "AMOUNT",
     "LINE_AMT",
-)
-
-#: 关闭态字面量（统一大写比较）。
-CLOSED_STATUS_VALUES = (
-    "CLOSED",
-    "CLOSE",
-    "CANCELLED",
-    "CANCELED",
-    "已关闭",
 )
 
 #: 实例列表单页上限（工具侧 50；对象面板允许翻页查看，上限 200）。
@@ -85,11 +65,12 @@ class InstanceQueryUnavailable(Exception):
 
 @dataclass(frozen=True)
 class InstanceBindingCapabilities:
-    """受控实例查询依赖的绑定属性（组织 / 状态必需；金额可选）。"""
+    """受控实例查询依赖的绑定属性（组织 / 状态必需；金额/来源可选）。"""
 
     orgProperty: str
     statusProperty: str
     amountProperty: str | None = None
+    sourceProperty: str | None = None
 
 
 def _firstBound(
@@ -105,30 +86,21 @@ def resolveInstanceBindingCapabilities(
     orderBinding: ResolvedBinding,
     receiptBinding: ResolvedBinding,
 ) -> InstanceBindingCapabilities:
-    """校验绑定能否表达「跨组织 + 关闭行」；不能则明确拒绝（不降级猜）。"""
-    orgProperty = _firstBound(orderBinding, ORG_PROPERTY_CANDIDATES)
-    if orgProperty is None:
-        raise InstanceQueryUnavailable(
-            "BINDING_MISSING_ORG_KEY",
-            "订单行绑定缺少组织键属性（无法区分跨组织同号订单 ⇒ 拒绝歧义）",
-        )
-    receiptOrg = _firstBound(receiptBinding, ORG_PROPERTY_CANDIDATES)
-    if receiptOrg != orgProperty:
-        raise InstanceQueryUnavailable(
-            "BINDING_MISSING_ORG_KEY",
-            "收货行绑定缺少同口径组织键属性（无法按组织汇总净收货）",
-        )
-    statusProperty = _firstBound(orderBinding, STATUS_PROPERTY_CANDIDATES)
-    if statusProperty is None:
-        raise InstanceQueryUnavailable(
-            "BINDING_MISSING_STATUS",
-            "订单行绑定缺少行状态属性（无法排除关闭行 ⇒ 保持歧义数据不可操作）",
-        )
+    """校验绑定能否表达「跨组织 + 关闭行」；不能则明确拒绝（不降级猜）。
+
+    能力判定本体与 ``pending_delivery_query`` 共用
+    ``procurement_query_utils.resolveQueryBindingCapabilities``（单一实现）。
+    """
+    try:
+        shared = resolveQueryBindingCapabilities(orderBinding, receiptBinding)
+    except QueryBindingCapabilityError as exc:
+        raise InstanceQueryUnavailable(exc.reason, exc.message) from exc
     amountProperty = _firstBound(orderBinding, AMOUNT_PROPERTY_CANDIDATES)
     return InstanceBindingCapabilities(
-        orgProperty=orgProperty,
-        statusProperty=statusProperty,
+        orgProperty=shared.orgProperty,
+        statusProperty=shared.statusProperty,
         amountProperty=amountProperty,
+        sourceProperty=shared.sourceProperty,
     )
 
 

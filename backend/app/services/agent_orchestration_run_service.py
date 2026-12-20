@@ -58,6 +58,7 @@ from app.domain.exceptions import (
     ValidationError,
 )
 from app.domain.models import AgentDefinition, AgentToolConfig, LlmConfig
+from app.services import agent_run_visibility
 from app.services.acl_service import ADMIN_ROLE
 from app.services.agent_orchestration_run_views import (
     runToAuditDict,
@@ -218,7 +219,13 @@ class AgentOrchestrationRunService:
             .offset(max(0, offset))
         )
         rows = (await session.execute(stmt)).scalars().all()
-        return [runToRead(row) for row in rows]
+        visibleIds = await agent_run_visibility.visibleRunIds(
+            session, runIds=[int(row.id) for row in rows], actor=actor
+        )
+        return [
+            agent_run_visibility.isolateRunRead(runToRead(row), visible=int(row.id) in visibleIds)
+            for row in rows
+        ]
 
     async def getRun(
         self,
@@ -228,7 +235,9 @@ class AgentOrchestrationRunService:
     ) -> AgentRunRead:
         """读取单个 run（创建者或 admin；否则统一 404）。"""
         run = await self._loadReadableRun(session, runId, actor)
-        return runToRead(run)
+        return await agent_run_visibility.isolateRunReadForActor(
+            session, runId=int(run.id), read=runToRead(run), actor=actor
+        )
 
     async def listSteps(
         self,
@@ -251,7 +260,12 @@ class AgentOrchestrationRunService:
             .limit(_capLimit(limit))
         )
         rows = (await session.execute(stmt)).scalars().all()
-        return [stepToRead(row) for row in rows]
+        return await agent_run_visibility.isolateStepReadsForActor(
+            session,
+            runId=int(run.id),
+            steps=[stepToRead(row) for row in rows],
+            actor=actor,
+        )
 
     # ------------------------------------------------------------------
     # 恢复
@@ -284,7 +298,9 @@ class AgentOrchestrationRunService:
             before=before,
         )
         await session.commit()
-        return runToRead(run)
+        return await agent_run_visibility.isolateRunReadForActor(
+            session, runId=int(run.id), read=runToRead(run), actor=actor
+        )
 
     async def _assertResumableConfig(
         self,
@@ -364,7 +380,9 @@ class AgentOrchestrationRunService:
             before=before,
         )
         await session.commit()
-        return runToRead(run)
+        return await agent_run_visibility.isolateRunReadForActor(
+            session, runId=int(run.id), read=runToRead(run), actor=actor
+        )
 
     # ------------------------------------------------------------------
     # 当前状态加载

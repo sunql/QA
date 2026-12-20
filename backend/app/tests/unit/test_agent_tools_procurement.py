@@ -567,6 +567,9 @@ def _pendingOrderBinding():
             "PUR_SITE_CODE": "PUR_SITE_CODE",
             "EXP_RCV_DATE": "EXP_RCV_DATE",
             "ITEM_CODE": "ITEM_CODE",
+            "ORG_CODE": "ORG_CODE",
+            "SOURCE_SYSTEM": "SOURCE_SYSTEM",
+            "ORDER_STATUS": "ORDER_STATUS",
         },
     )
 
@@ -583,6 +586,9 @@ def _pendingReceiptBinding():
             "PO_NO": "PO_NO",
             "PO_LINE_NO": "PO_LINE_NO",
             "RCV_QTY_STU": "RCV_QTY_STU",
+            "ORG_CODE": "ORG_CODE",
+            "SOURCE_SYSTEM": "SOURCE_SYSTEM",
+            "RCV_DATE": "RCV_DATE",
         },
     )
 
@@ -831,10 +837,18 @@ class _PendingFakeAdapter:
 
     async def execute_read_only(self, sql: str):
         self.captured.append(sql)
+        if "ORDER_COUNT" in sql.upper():
+            return [{
+                "ORDER_COUNT": 1, "ORDER_QTY_SUM": 100.0,
+                "ORDER_MAX_DATE": "2025-11-28",
+                "RECEIPT_COUNT": 1, "RECEIPT_QTY_SUM": 10.0,
+                "RECEIPT_MAX_DATE": "2025-11-28",
+            }]
         if "EXCLUDED_ROWS" in sql:
             return [{
                 "OPEN_LINES": 12, "OPEN_QTY": 5000.0,
-                "OVERDUE_LINES": 7, "EXCLUDED_ROWS": 3,
+                "OVERDUE_LINES": 7, "MISSING_DATE_LINES": 1,
+                "MISSING_DATE_QTY": 20.0, "EXCLUDED_ROWS": 3,
             }]
         if "GROUP BY SUPPLIER_CODE" in sql.upper():
             return [
@@ -843,6 +857,8 @@ class _PendingFakeAdapter:
                 {"SUPPLIER_CODE": "B170", "OPEN_LINES": 3,
                  "OPEN_QTY": 1200.0, "OVERDUE_LINES": 1},
             ]
+        if "EXP_RCV_DATE IS NULL" in sql.upper():
+            return []
         return [
             {"PO_NO": "T22511POH1251Q", "PO_LINE_NO": 1000,
              "ITEM_CODE": "502447700001", "SUPPLIER_CODE": "F109",
@@ -854,7 +870,7 @@ class _PendingFakeAdapter:
 
 @pytest.mark.asyncio
 async def test_pending_delivery_handler_shapes_result(monkeypatch) -> None:
-    """handler：三段只读 SQL（汇总/按供应商/TOP 行），脏数据行数显式回报。"""
+    """handler：新鲜度探针 + 四段只读 SQL（汇总/供应商/TOP/无日期异常）。"""
     mod = _requirePendingModule()
     captured: list[str] = []
     monkeypatch.setattr(mod, "resolveBinding", _fakeBindingResolver())
@@ -868,7 +884,11 @@ async def test_pending_delivery_handler_shapes_result(monkeypatch) -> None:
     result = await mod.pendingDeliveryHandler(
         _FakePolicySession(), {"monthsBack": 12}, SimpleNamespace()
     )
-    assert len(captured) == 3, "汇总 + 按供应商 + TOP 行，三段只读 SQL"
+    assert len(captured) == 5, (
+        "新鲜度探针 + 汇总 + 按供应商 + TOP 行 + 无日期异常单列，共 5 段只读 SQL"
+    )
+    assert result.data["summary"]["missingDateLines"] == 1
+    assert result.data["missingDateRows"] == []
     assert result.data["datasourceId"] == 1, "数据源固定 THBI（绑定解析）"
     assert result.data["summary"]["openLines"] == 12
     assert result.data["summary"]["excludedRows"] == 3, "脏数据必须显式回报"
@@ -927,9 +947,10 @@ async def test_pending_delivery_material_name_resolved_via_mdm(monkeypatch) -> N
 
 @pytest.mark.asyncio
 async def test_pending_delivery_same_day_cache(monkeypatch) -> None:
-    """同参数同日二次调用 ⇒ 不再查库（复用缓存），换参数 ⇒ 重新查询。"""
+    """同参数同日二次调用 ⇒ 只重跑新鲜度探针，主查询命中缓存；换参数重查。"""
     mod = _requirePendingModule()
     calls = {"count": 0}
+    captured: list[str] = []
 
     class _CountingAdapter(_PendingFakeAdapter):
         async def execute_read_only(self, sql: str):
@@ -940,24 +961,30 @@ async def test_pending_delivery_same_day_cache(monkeypatch) -> None:
     monkeypatch.setattr(mod, "_loadActiveDatasource", _fakeLoadDatasource)
     monkeypatch.setattr(mod, "loadMdmNames", _fakeMdmNames)
     monkeypatch.setattr(
-        mod, "_adapterFor", lambda dsId, ds: _CountingAdapter([])
+        mod, "_adapterFor", lambda dsId, ds: _CountingAdapter(captured)
     )
     mod._PENDING_RESULT_CACHE.clear()
+
+    def _heavyCalls() -> int:
+        return sum(1 for sql in captured if "ORDER_COUNT" not in sql.upper())
 
     await mod.pendingDeliveryHandler(
         _FakePolicySession(), {"monthsBack": 12}, SimpleNamespace()
     )
-    first = calls["count"]
-    # 同参数二次调用 ⇒ 命中缓存，不再查库
+    firstCalls = calls["count"]
+    firstHeavy = _heavyCalls()
+    assert firstHeavy == 4, "首次：汇总+供应商+TOP+无日期异常四段"
+    # 同参数二次调用 ⇒ 主查询命中缓存（仅新鲜度探针 1 次）
     await mod.pendingDeliveryHandler(
         _FakePolicySession(), {"monthsBack": 12}, SimpleNamespace()
     )
-    assert calls["count"] == first, "同参数同日应命中缓存"
+    assert calls["count"] == firstCalls + 1, "同参数同日只应多跑一次新鲜度探针"
+    assert _heavyCalls() == firstHeavy, "主查询应命中缓存"
     # 换参数 ⇒ 重新查询
     await mod.pendingDeliveryHandler(
         _FakePolicySession(), {"monthsBack": 6}, SimpleNamespace()
     )
-    assert calls["count"] > first
+    assert _heavyCalls() > firstHeavy
     mod._PENDING_RESULT_CACHE.clear()
 
 
@@ -1009,7 +1036,9 @@ def test_pending_delivery_lines_sql_supports_offset_and_count() -> None:
         monthsBack=12, today=date(2026, 11, 24), filters=_pendingFilters(),
     )
     assert count.strip().upper().startswith("SELECT COUNT(*)")
-    assert "O.PO_QTY - COALESCE(R.RECEIVED_QTY, 0) > 0" in count
+    assert "O.PO_QTY - COALESCE(R.RECEIVED_QTY, 0)" in count
+    assert "THEN 0 ELSE" in count, "未交量下限 0"
+    assert "> 0" in count
     # 脏数据阈值同样生效（否则总数与明细对不上）
     assert "1000000" in count
 

@@ -48,11 +48,14 @@ class PolicyDecisionSnapshot:
         fingerprint: ``PermissionDecision.policyVersion``（判定输入的
             SHA-256[:16]，覆盖 数据源+资产集合+行/列/脱敏策略）。
         assets: 本次 SQL 引用、且判定通过的规范资产键集合。
+        sql: 本次判定通过的实际只读 SQL（历史重验时重算当前指纹用；
+            仅进受保护的执行依赖快照，不对外回显）。
     """
 
     datasourceId: int
     fingerprint: str
     assets: frozenset[str] = field(default_factory=frozenset)
+    sql: str | None = None
 
 
 _currentSnapshot: contextvars.ContextVar[PolicyDecisionSnapshot | None] = (

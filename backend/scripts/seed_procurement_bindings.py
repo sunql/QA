@@ -62,6 +62,10 @@ from app.schemas.procurement_binding import (
     SourceBindingCreate,
 )
 from app.services.procurement_binding_service import ProcurementBindingService
+from app.services.procurement_query_utils import (
+    ORG_PROPERTY_CANDIDATES,
+    STATUS_PROPERTY_CANDIDATES,
+)
 
 
 class FacilityBindingSpec(TypedDict):
@@ -157,6 +161,19 @@ REQUIRED_PROPERTIES_BY_CLASS: dict[str, tuple[str, ...]] = {
         "RCV_DATE",
     ),
     "DIM_FACILITY": ("FCY_0", "FCYNAM_0"),
+}
+
+#: 待到货查询**口径能力**所需属性（每组任选其一即可；全缺 ⇒ fail-fast）。
+#:
+#: 组织键与行状态键是 C03/C04 修复的硬前提：查询层缺任一即 fail-closed
+#: （不猜跨组织同号 / 不猜关闭行）；种子阶段把缺口提前暴露，避免「补录成功
+#: 但工具一调即 422」。
+REQUIRED_CAPABILITY_GROUPS_BY_CLASS: dict[str, tuple[tuple[str, ...], ...]] = {
+    "DWD_PURCHASE_ORDER_DTL": (
+        ORG_PROPERTY_CANDIDATES,
+        STATUS_PROPERTY_CANDIDATES,
+    ),
+    "DWD_GOODS_RECEIPT_DTL": (ORG_PROPERTY_CANDIDATES,),
 }
 
 
@@ -475,6 +492,12 @@ async def _assertRequiredPropertiesBound(
             "常见原因：① 本体属性 source_column 为空（先补本体再补绑定）；"
             "② 属性绑定仍是候选（未确认）。请先修好本体，再重跑本脚本。"
         )
+    for candidates in REQUIRED_CAPABILITY_GROUPS_BY_CLASS.get(class_name, ()):
+        if not (set(candidates) & bound):
+            raise RuntimeError(
+                f"{class_name}: 缺少查询口径必需属性（候选之一）：{list(candidates)}。"
+                "在补全本体绑定前，待到货查询按 fail-closed 拒绝（不猜组织/关闭状态）。"
+            )
 
 
 async def _seedOneSpec(

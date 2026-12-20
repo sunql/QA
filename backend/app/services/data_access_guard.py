@@ -379,6 +379,7 @@ async def _assertAssetMode(
                 fingerprint=decision.policyVersion,
                 assets=frozenset(outcome.referencedAssets)
                 or frozenset(decision.allowedAssets),
+                sql=sql,
             )
         )
         return _applyAssetPolicies(

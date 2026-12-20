@@ -57,6 +57,7 @@ from app.tests.integration._v14_ont06_fixture import (
     RAW_RECEIPTS,
     RECEIPT_COLUMNS,
     RECEIPT_TABLE,
+    RESOLVED_GAPS,
     SUPPLIER_TABLE,
     USER_A,
     USER_AB,
@@ -612,6 +613,7 @@ def installLocalAdapter(monkeypatch: Any, world: Ont06World) -> None:
 
 __all__ = [
     "BINDING_GAPS",
+    "RESOLVED_GAPS",
     "EXPECTED_OVERDUE",
     "FACTORY_TIMEZONE",
     "FIXED_TODAY",

@@ -13,6 +13,7 @@ from app.tests.integration._v14_ont06_support import (
     FIXED_TODAY_ISO,
     RAW_ORDERS,
     RAW_RECEIPTS,
+    RESOLVED_GAPS,
     oracleToPostgres,
     reconcileFixture,
 )
@@ -109,19 +110,20 @@ def test_expected_non_overdue_rows_do_not_enter_overdue_aggregates() -> None:
 
 
 def test_binding_gaps_are_registered_not_bent_to_expectations() -> None:
-    """绑定缺口必须显式登记（不得改预期迁就实现）。"""
-    gapCodes = {gap["gap"] for gap in BINDING_GAPS}
+    """绑定缺口必须显式登记（不得改预期迁就实现）。
 
+    修复线关闭的缺口保留在 ``RESOLVED_GAPS``；仍未关闭的只剩单位分组。
+    """
+    gapCodes = {gap["gap"] for gap in BINDING_GAPS}
+    resolvedCodes = {gap["gap"] for gap in RESOLVED_GAPS}
+
+    assert gapCodes == {"UNIT_GROUPING"}
     assert {
         "ORG_KEY",
         "CLOSED_EXCLUSION",
         "NO_DATE_ANOMALY",
-        "UNIT_GROUPING",
         "REVERSAL_REPRESENTATION",
-    } <= gapCodes
-    # 现实现可用的口径（冲销负数量可求和）明确写成「可表示」
-    reversal = next(g for g in BINDING_GAPS if g["gap"] == "REVERSAL_REPRESENTATION")
-    assert "表示" in reversal["detail"]
+    } <= resolvedCodes
 
 
 def test_oracle_to_postgres_translation_is_deterministic() -> None:

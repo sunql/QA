@@ -1120,13 +1120,15 @@ async def test_x02_same_filter_different_identity_never_reuses_cache(
                 "PO_NO": "PO_NO", "PO_LINE_NO": "PO_LINE_NO", "PO_QTY": "PO_QTY",
                 "ORDER_DATE": "ORDER_DATE", "SUPPLIER_CODE": "SUPPLIER_CODE",
                 "PUR_SITE_CODE": "PUR_SITE_CODE", "EXP_RCV_DATE": "EXP_RCV_DATE",
-                "ITEM_CODE": "ITEM_CODE",
+                "ITEM_CODE": "ITEM_CODE", "ORG_CODE": "ORG_CODE",
+                "ORDER_STATUS": "ORDER_STATUS",
             },
         ),
         pending.RECEIPT_CLASS_NAME: _binding(
             pending.RECEIPT_CLASS_NAME,
             "DWD_GOODS_RECEIPT_DTL",
-            {"PO_NO": "PO_NO", "PO_LINE_NO": "PO_LINE_NO", "RCV_QTY_STU": "RCV_QTY_STU"},
+            {"PO_NO": "PO_NO", "PO_LINE_NO": "PO_LINE_NO", "RCV_QTY_STU": "RCV_QTY_STU",
+             "ORG_CODE": "ORG_CODE"},
         ),
     }
     calls = {"count": 0}
@@ -1185,5 +1187,7 @@ async def test_x02_same_filter_different_identity_never_reuses_cache(
         )
     finally:
         resetScope(token)
-    assert calls["count"] == afterB
+    assert calls["count"] == afterB + 1, (
+        "同身份同日应命中主查询缓存（仅重跑一次数据新鲜度探针）"
+    )
     pending._PENDING_RESULT_CACHE.clear()

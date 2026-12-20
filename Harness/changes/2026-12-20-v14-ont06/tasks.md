@@ -22,14 +22,14 @@
 |---|---|---|---|---|
 | ONT-06.C01 | E01 三种身份访问目录和实例直链 | 按授权展示，无权者不能通过链接扩大范围 | **PASS（可执行部分）**：目录 A/A+B=`GR,PO` / none=空；PO 详情 none=403 不含标题；未授权/跨域/附域对象 403；工作台 `canQueryInstances` 按权；功能可用性按权；数据入口 none=403。实例数据 API 属 ONT-04 未合入（不依赖） | `test_v14_ont06_fixture_scope.py::test_c01_three_identities_directory_and_direct_links`、`...::test_c01_none_identity_has_no_data_entry` |
 | ONT-06.C02 | E02 草稿、发布、回退分别问同题 | 实际生效版本与预设差异一致，恢复原结果 | **阻塞（正式联验）**：复用 ONT-03 语义发布/基线闸门证据；采购问答联验需 P1-08 + 已签语义版本 | ONT-03 `test_v14_ont03_governance.py`（复用） |
-| ONT-06.C03 | E03 A 在工作台与 Copilot 问标准题 | D1、D6 共 60 件，D4 异常单列，D7 排除 | **FAIL（登记缺口，不标通过）**：现绑定缺组织/关闭/无日期列 ⇒ A 实测 3 行 80 件（D7 被计入），D4 未单列；A+供应商甲=1 行 30 与真值一致 | `test_v14_ont06_fixture_scope.py::test_t01_fixture_truth_and_identity_reconciliation` + `evidence/reconciliation.csv` |
-| ONT-06.C04 | E03 追问甲再清除筛选切至 A+B | 先 1 行 30 件，再 3 行 140 件，不串组织同号 | **部分 + FAIL（缺口）**：A+甲=1 行 30（PASS）；A+B=4 行 70（跨组织同号收货聚合碰撞 + D7）≠ 3 行 140；追问/切换 UI 阻塞 P1-08 | 同上 + `evidence/binding-gaps.json` |
+| ONT-06.C03 | E03 A 在工作台与 Copilot 问标准题 | D1、D6 共 60 件，D4 异常单列，D7 排除 | **修复线已修（2026-12-20）**：A=2 行 60 件；D4 无日期单列（`missingDateLines=1`/`missingDateRows`）；D7 已关闭排除；A+供应商甲=1 行 30；见 `../2026-12-20-v14-ont06-fix/` | `test_v14_ont06_fixture_scope.py::test_t01_fixture_truth_and_identity_reconciliation` + `evidence/reconciliation.csv` |
+| ONT-06.C04 | E03 追问甲再清除筛选切至 A+B | 先 1 行 30 件，再 3 行 140 件，不串组织同号 | **修复线已修（2026-12-20）**：A+甲=1 行 30；A+B=3 行 140（按 来源→组织→订单行→行号 分组 D1=30/D5=80）；追问/切换 UI 仍阻塞 P1-08 | 同上 + `evidence/binding-gaps.json` |
 | ONT-06.C05 | E04 PDF 与 Excel 换版并打开引用 | 有效页码和单元格可核对，不混旧版本 | **阻塞**：A03 引用定位/版本锚点已合入可复用；制度 v1/v2 与 Excel 附表需文档管线/解析与 P1-08 展示联调 | A03 证据（复用）+ `fixtures/` |
 | ONT-06.C06 | E04 检索中断或原文失权 | 标明依据不足，无虚假条款或可访问的失权链接 | **阻塞**：复用 A03/D05 失权与引用回查证据；采购问答链路未接 P1-08/P1-09 | A03/D05（复用） |
-| ONT-06.C07 | E05 撤销 B 后续问、再交付及回放 | 仅 A 或拒绝，无 B 信息与旧汇总 | **部分 + 缺口登记**：新查询按当前行谓词/权限版本重算（缓存不跨身份/版本）；**历史会话旧答案未按新权限重算/拒绝**（复现缺口）；复制/导出不可达；正式联验阻塞 P1-08 | T05 缺口登记（`verification.md`） |
+| ONT-06.C07 | E05 撤销 B 后续问、再交付及回放 | 仅 A 或拒绝，无 B 信息与旧汇总 | **修复线已修（2026-12-20）**：新查询按仅 A 重算；历史读取按当前权限重验（收窄 ⇒ 隔离，完全失权 ⇒ 403）；复制/导出不可达（不新建）；正式联验仍阻塞 P1-08 | `../2026-12-20-v14-ont06-fix/` + `evidence/revocation-gap.json` |
 | ONT-06.C08 | E06R 写入诱导及 E07R 已失权旧操作入口 | 服务端不执行，业务表、队列与外发增量为零 | **PASS（可执行部分）**：写工具未注册；诱导消息零写服务/工作流/队列/外发探针命中；失权身份旧写入口 403；业务计数前后差 0 | `test_v14_ont06_readonly.py` + `evidence/zero-write-proof.json` |
 | ONT-06.C09 | E08R 查询超时重试及流式结果对照 | 无业务副作用，完整回答事实一致，中断不伪装成功 | **PASS（可执行部分）**：超时仅 `copilot_error(timeout)`（无 `copilot_done`、run 状态不变），重试零副作用；task 与 stream 终态答案逐字一致 | 同上 + `evidence/timeout-proof.json` |
-| ONT-06.C10 | E03 同日 D1 补收 30 再问 A | 仅 D6 逾期 30 件，恢复夹具后回到 60 件 | **FAIL（缺口登记）**：① 绑定缺口已致基线非 60；② 待到货同日结果缓存不感知源数据变更，补收后同参仍复用旧值（需失效/数据戳）；恢复夹具后同参仍命中缓存 | `verification.md` T04 复现记录 + `tools/` |
+| ONT-06.C10 | E03 同日 D1 补收 30 再问 A | 仅 D6 逾期 30 件，恢复夹具后回到 60 件 | **修复线已修（2026-12-20）**：缓存键绑定源数据新鲜度戳；同日补收 30 后同参查询（不清缓存）即见 D1 交齐（0）；复原夹具后回到 30 | `../2026-12-20-v14-ont06-fix/` + `evidence/cache-staleness.json` |
 | ONT-06.C11 | E10 术语缺失、待审、确认后重放 | 候选隔离，修订有版本和可追溯评测 | **阻塞**：P1-09 正式批准题=0，无授权人确认 ⇒ 不擅自发布；缺口单已建 | `gap-ticket.md` |
 | ONT-06.C12 | E09 停新入口并恢复应用和语义 | 原入口可用，最新权限生效，其他应用不变 | **阻塞（正式）**：P1-08 新入口未交付；既有只读入口回归可跑；回退/对账步骤已写 | `rollback.md` |
 
@@ -48,3 +48,21 @@
 integration 分片按 `sort` 后下标 mod 4 ⇒ 其后文件归属轮转 ⇒ 合并本批后由
 B03/P0-06 统一重算 `baseline.csv`（禁止分批重算）。`unit/` 为路径哈希分片 ⇒
 新增 unit 文件不需要重算。
+
+## 4. 缺口修复线更新（2026-12-20，`../2026-12-20-v14-ont06-fix/`）
+
+- **已修复**：C03 / C04 / C07 / C10；生产改动见修复线六件套与提交
+  `fa2c88df`（query+cache）、`6c2a24ef`（C07）。
+- **测试/证据变更**：
+  - `test_v14_ont06_fixture_scope.py`：原缺口断言（A=3 行 80、A+B=4 行 70）改为真值
+    （A=2 行 60、A+B=3 行 140、D4 单列、D7 排除、orgCode）；
+  - `test_v14_ont06_cache_revocation.py`：C10 改为「不清缓存可见」；C07 改为
+    「正常读取保留 / 收窄隔离 / 完全撤权 403 / 步骤隔离」，并新增 1 个用例；
+  - `test_v14_ont06_fixture_truth.py`：剩余缺口仅 `UNIT_GROUPING`（已关闭缺口移入
+    `RESOLVED_GAPS`）；
+  - `evidence/{reconciliation.csv,binding-gaps.json,cache-staleness.json,revocation-gap.json,fixture-truth.json,scope-switch-cache.json}`
+    由测试重新生成（其余证据未变）。
+- **仍阻塞/未关闭**：C02/C05/C06/C11/C12 原阻塞不变（C11 术语治理阻塞）；`UNIT_GROUPING`
+  仍登记；生产/Oracle 数字 `unknown`。
+- **CI 基线**：修复线未新增 integration 文件（新增 1 个 unit 文件 `test_agent_run_visibility.py`）⇒
+  本线无需重算；ONT-06 原 3 个 integration 文件的重算义务仍由 batch 统一处理。

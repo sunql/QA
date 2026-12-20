@@ -61,6 +61,10 @@ ENTRY_AGENT_RUNTIME = "agent_runtime"
 ENTRY_AGENT_ORCHESTRATION = "agent_orchestration"
 ENTRY_API_DOC_QA = "api_doc_qa"
 ENTRY_API_WIKI_QA = "api_wiki_qa"
+#: V1.4 A02：采购文档检索 API（``/api/v1/procurement/knowledge/documents/search``）
+#: —— 与 doc_qa / wiki_qa 同属「直接 API」入口族，但**不是**问答入口
+#: ⇒ 单列一个入口标识（不借用问答入口的号 ⇒ 归档可分辨）。
+ENTRY_API_KNOWLEDGE = "api_knowledge"
 ENTRY_INTERNAL = "internal"
 
 ROUTE_LEGACY = "legacy"
@@ -75,6 +79,7 @@ _ENTRY_MODE_ENV: dict[str, str] = {
     ENTRY_AGENT_ORCHESTRATION: "V13_A02_AGENT_MODE",
     ENTRY_API_DOC_QA: "V13_A02_API_MODE",
     ENTRY_API_WIKI_QA: "V13_A02_API_MODE",
+    ENTRY_API_KNOWLEDGE: "V13_A02_API_MODE",
     ENTRY_INTERNAL: "V13_A02_INTERNAL_MODE",
 }
 
@@ -443,6 +448,7 @@ __all__ = [
     "ENTRY_AGENT_ORCHESTRATION",
     "ENTRY_AGENT_RUNTIME",
     "ENTRY_API_DOC_QA",
+    "ENTRY_API_KNOWLEDGE",
     "ENTRY_API_WIKI_QA",
     "ENTRY_CHAT_STREAM",
     "ENTRY_CHAT_SYNC",

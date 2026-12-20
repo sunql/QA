@@ -82,6 +82,7 @@ from app.services.procurement_query_utils import (
     minusMonths as _minusMonths,
 )
 from app.services.research_sql_runner import assertReadonlySql
+from app.services.retrieval_port_binding import ROUTE_AGENT, retrieveForPhase
 
 
 def _camelRow(row: Any) -> dict[str, Any]:
@@ -512,13 +513,15 @@ async def policyComplianceHandler(
             answer="无法核验文档密级（缺少用户身份）⇒ 不执行制度核对；请经带身份的入口使用。",
         )
     limit = int(args.get("topK") or args.get("limit") or 3)
-    retrieval = await retrieveEntryEvidence(
+    retrieval = await retrieveForPhase(
         session,
         user,
         entry=ENTRY_AGENT,
+        routeEntry=ROUTE_AGENT,
         question=claim,
         topK=max(1, min(limit, POLICY_COMPLIANCE_TOP_K_CAP)),
         documentSearchFn=searchProcurementDocuments,
+        retrievalFn=retrieveEntryEvidence,
     )
     evidence = list(retrieval.evidence)
     conflicts = _conflictPayload(retrieval)
@@ -689,13 +692,15 @@ async def procurementPolicySearchHandler(
             answer="无法核验文档密级（缺少用户身份）⇒ 不执行制度检索；请经带身份的入口使用。",
         )
     limit = int(args.get("limit") or 5)
-    retrieval = await retrieveEntryEvidence(
+    retrieval = await retrieveForPhase(
         session,
         user,
         entry=ENTRY_AGENT,
+        routeEntry=ROUTE_AGENT,
         question=question,
         topK=max(1, min(limit, POLICY_SEARCH_TOP_K_CAP)),
         documentSearchFn=searchProcurementDocuments,
+        retrievalFn=retrieveEntryEvidence,
     )
     evidence = list(retrieval.evidence)
     conflicts = _conflictPayload(retrieval)
@@ -753,14 +758,16 @@ async def contractDocumentSearchHandler(
             answer="无法核验文档密级（缺少用户身份）⇒ 不执行合同检索；请经带身份的入口使用。",
         )
     limit = int(args.get("topK") or args.get("limit") or 5)
-    retrieval = await retrieveEntryEvidence(
+    retrieval = await retrieveForPhase(
         session,
         user,
         entry=ENTRY_AGENT,
+        routeEntry=ROUTE_AGENT,
         question=question,
         documentTypes=list(CONTRACT_DOCUMENT_TYPES),
         topK=max(1, min(limit, CONTRACT_SEARCH_TOP_K_CAP)),
         documentSearchFn=searchProcurementDocuments,
+        retrievalFn=retrieveEntryEvidence,
     )
     evidence = list(retrieval.evidence)
     conflicts = _conflictPayload(retrieval)

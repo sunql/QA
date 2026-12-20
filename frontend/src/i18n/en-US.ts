@@ -3372,7 +3372,8 @@ export const enUS = {
       governance: "Access governance",
       version: "Version & runtime",
       releaseGovernance: "Release governance",
-      objectKnowledge: "Instances & knowledge"
+      objectKnowledge: "Instances & knowledge",
+      ontologyActions: "Rules / Functions / Actions"
     },
     releaseGovernance: {
       loading: "Loading governance panel…",
@@ -3411,7 +3412,8 @@ export const enUS = {
       covered: "Verified dimensions: {dimensions}",
       pending: "Not yet verified: {dimensions}",
       redacted: "{count} item(s) redacted server-side (hidden ≠ no impact)"
-    },    objectKnowledge: {
+    },
+    objectKnowledge: {
       disabled: "Object instances and knowledge panel is not enabled",
       unknown: "Unknown",
       basis: {
@@ -3518,6 +3520,43 @@ export const enUS = {
         openOriginal: "Open original (re-authorization required)",
         recheckHint: "Permission and version ownership are re-checked before opening originals, thumbnails, or copies",
       },
+    },
+    ontologyActionsPanel: {
+      title: "Rules / Functions / Actions (sandbox configuration)",
+      loading: "Loading capability configuration…",
+      loadFailed: "Failed to load capability configuration: {detail}",
+      retry: "Retry",
+      timeout: "Request timed out, please retry later",
+      empty: "No capability bindings yet",
+      categoryEmpty: "No bindings in this category",
+      kind: {
+        RULE: "Rule",
+        FUNCTION: "Read-only function",
+        ACTION: "Controlled action"
+      },
+      name: "Capability",
+      version: "Version",
+      paramsSource: "Parameter source",
+      roles: "Allowed roles",
+      status: "Status",
+      enabled: "Available",
+      disabled: "Disabled",
+      disabledReason: "Disabled reason",
+      bindTitle: "Save binding (registered & enabled capabilities only)",
+      kindLabel: "Kind",
+      capability: "Registered capability",
+      rolesLabel: "Allowed roles (comma separated)",
+      revisionLabel: "Current binding revision",
+      enabledLabel: "Enable binding",
+      save: "Save binding",
+      saved: "Binding saved",
+      conflict: "Binding revision conflict, please refresh and retry",
+      unauthorized: "Not allowed to modify bindings (admin only)",
+      invalidRoles: "Invalid role format (alphanumeric/underscore, up to 20)",
+      forbidden: "Arbitrary scripts, URLs or dynamic imports are rejected",
+      invalidRevision: "Revision must be a non-negative integer",
+      noCapabilities: "No registered and enabled capability is selectable",
+      saveFailed: "Save failed: {detail}"
     },
     role: {
       HEADER: "Header",

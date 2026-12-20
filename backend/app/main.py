@@ -962,6 +962,21 @@ def createApp() -> FastAPI:
                 Depends(getDataAccessScope),
             ],
         )
+    # 规则函数与动作绑定沙箱（ONT-05 · V1.4）：**独立开关**，默认关闭 ⇒ 整组 404。
+    # 写配置面逐路由挂 requireAdmin；执行面由服务端重查身份/组织/角色/授权/禁用。
+    if settings.enableOntologyActions:
+        from app.api.v1 import ontology_actions
+
+        app.include_router(
+            ontology_actions.router,
+            prefix="/api/v1",
+            tags=["ontology-actions"],
+            dependencies=[
+                Depends(mustChangePasswordGuard),
+                Depends(rateLimitDep),
+                Depends(getDataAccessScope),
+            ],
+        )
     # 本体发现 API（WP-ONT-AI A1-4）：发现源登记 / 快照采集 / 差异分析。
     # **写入口逐路由挂 requireAdmin**（登记授权目录、采集快照是治理动作），
     # 读入口只要求登录（快照与差异是只读元数据）。

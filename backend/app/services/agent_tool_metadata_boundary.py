@@ -42,6 +42,8 @@ log = logging.getLogger(__name__)
 #: - ``EVALUATION_REPORT_SHARE``：``share_token``（对外分享令牌）
 #: - ``DOCUMENT_PROCESSING_JOB``：``lease_token``（作业租约令牌）
 #: - ``SYSTEM_CONFIG``：自由键值配置表（值域不受约束 ⇒ 可能被写入部署敏感项）
+#: - ``ONT05_INTENT``（V1.4 ONT-05）：``claim_token``（原子抢占凭据 ⇒ 命中
+#:   ``_token$`` 探测器）；隔离沙箱账本，同样不得进入 Agent 可查白名单
 #:
 #: 守卫测试 ``test_agent_tool_acl.py::test_credential_tables_cover_every_credential_column``
 #: 用 ``CREDENTIAL_COLUMN_MARKERS`` 反查「还有没有别的含凭据列的表没进本清单」
@@ -55,6 +57,7 @@ CREDENTIAL_OWN_TABLES: frozenset[str] = frozenset({
     "EVALUATION_REPORT_SHARE",
     "DOCUMENT_PROCESSING_JOB",
     "SYSTEM_CONFIG",
+    "ONT05_INTENT",
 })
 
 #: **凭据列**的列名特征（守卫测试的探测器）。刻意只认真正的凭据形态：

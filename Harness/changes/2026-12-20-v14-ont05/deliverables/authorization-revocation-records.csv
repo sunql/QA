@@ -1,0 +1,13 @@
+flow,case,operator,approver,approverRoleChoice,grantStatusBefore,grantStatusAfter,executeStatus,executeReasonCode,simulationCount,processorCalls,testNode,notes
+authorization,C02 unauthorized reader,ont05_a_reader,-,viewer,-,-,403,-,0,0,test_c02_未授权只读者试算与执行均被拒,dry-run 403 ROLE_NOT_ALLOWED；execute owner mismatch 403
+authorization,C02 self approval,ont05_a_op,ont05_a_op(attempted),operator,PENDING,PENDING,409,GRANT_NOT_APPROVED,0,0,test_c02_自批被拒_未批准授权执行失败,approve 403 SELF_APPROVAL；grant 未批准
+authorization,C02 rejected,ont05_a_op,ont05_a_approver,approver,PENDING,REJECTED,409,GRANT_REJECTED,0,0,test_c02_驳回与过期授权均拒绝执行,时间线 AUTHORIZE FAIL
+authorization,C02 expired,ont05_a_op,ont05_a_approver,approver,APPROVED,EXPIRED,409,GRANT_EXPIRED,0,0,test_c02_驳回与过期授权均拒绝执行,可控时钟推进 301s (>TTL 300s)
+revocation,C03 revoke before execute,ont05_a_op,ont05_a_approver,approver,APPROVED,REVOKED,409,GRANT_REVOKED,0,0,test_c03_撤销授权后执行失败且记录原因,run BLOCKED; timeline reason GRANT_REVOKED
+revocation,C03 permission revoked,ont05_a_op,ont05_a_approver,approver,APPROVED,STALE,409,ROLE_REVOKED,0,0,test_c03_撤权后执行点重验失败,删除操作者 UserRole 后执行点重验失败
+revocation,C03 completed result preserved,ont05_a_op,ont05_a_approver,approver,APPROVED,CONSUMED,200/409,SIMULATED/GRANT_NOT_REVOCABLE,1,1,test_c03_已完成模拟结果保留审计且撤销不能改写,已完成结果/审计保留；撤销 409 不改写
+authorization,C05 drift revision,ont05_a_op,ont05_a_approver,approver,APPROVED,STALE,409,OBJECT_REVISED,0,0,test_c05_授权后修订关闭或工具版本变化旧授权失效[revision],修订 7→8 后旧授权失效
+authorization,C05 drift closed,ont05_a_op,ont05_a_approver,approver,APPROVED,STALE,409,OBJECT_CLOSED,0,0,test_c05_授权后修订关闭或工具版本变化旧授权失效[closed],关闭对象后旧授权失效；重试算 RULE_CLOSED
+authorization,C05 drift tool version,ont05_a_op,ont05_a_approver,approver,APPROVED,STALE,409,VERSION_MISMATCH,0,0,test_c05_授权后修订关闭或工具版本变化旧授权失效[toolVersion],绑定切到 action v2 / binding revision 2 后旧授权失效
+recovery,C10 claimed then disabled,ont05_a_op,ont05_a_approver,approver,APPROVED,APPROVED(unchanged),200(recover),ACTION_DISABLED,0,0,test_c10_抢占后中断再禁用动作恢复时不执行且可核查,recover 返回 BLOCKED；旧链接重试 409；处理器 0
+recovery,C10 claimed indeterminate,ont05_a_op,ont05_a_approver,approver,APPROVED,APPROVED(unchanged),200(recover),STATE_UNVERIFIABLE,0,0,test_c10_抢占后状态不可证明时冻结待核查不盲重试,recover 返回 FROZEN；不盲重试

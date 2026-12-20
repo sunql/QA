@@ -1,0 +1,60 @@
+{
+  "disableStatus": 200,
+  "capability": {
+    "id": 3,
+    "kind": "ACTION",
+    "name": "SIM_REGISTER",
+    "version": 1,
+    "handlerRef": "action_sim_register",
+    "description": "sandbox action SIM_REGISTER",
+    "paramsSchema": {
+      "types": {
+        "unit": "string",
+        "quantity": "number"
+      },
+      "units": {
+        "unit": [
+          "EA",
+          "PCS"
+        ]
+      },
+      "defaults": {
+        "unit": "EA"
+      },
+      "required": [
+        "quantity"
+      ],
+      "maxLength": {
+        "unit": 8
+      },
+      "allowedFields": [
+        "quantity",
+        "unit"
+      ]
+    },
+    "status": "DISABLED",
+    "disabledReason": "P1-08 禁用样例",
+    "available": false,
+    "createdBy": "ont05_seed",
+    "createdTime": "2026-12-20T06:12:13.802698Z",
+    "updatedTime": "2026-12-20T06:12:14.506538Z"
+  },
+  "binding": {
+    "id": 3,
+    "objectCode": "SIM_ITEM",
+    "kind": "ACTION",
+    "capabilityName": "SIM_REGISTER",
+    "capabilityId": 3,
+    "capabilityVersion": 1,
+    "capabilityStatus": "DISABLED",
+    "disabledReason": "P1-08 禁用样例",
+    "allowedRoles": [
+      "ONT05_OPERATOR"
+    ],
+    "enabled": true,
+    "effectiveAvailable": false,
+    "revision": 1,
+    "updatedBy": "ont05_seed",
+    "updatedTime": "2026-12-20T06:12:13.804757Z"
+  }
+}

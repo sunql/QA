@@ -68,6 +68,8 @@ _ROUTE_GATES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("ENABLE_ONTOLOGY_GOVERNANCE", ("/api/v1/ontology-governance",)),
     # ONT-04 · V1.4：对象实例 / 指标 / 知识与证据面板（独立开关，默认关）
     ("ENABLE_OBJECT_KNOWLEDGE", ("/api/v1/object-knowledge",)),
+    # ONT-05 · V1.4：规则函数与动作绑定沙箱（独立开关，默认关；关 ⇒ 整组不注册）
+    ("ENABLE_ONTOLOGY_ACTIONS", ("/api/v1/ontology-actions",)),
 )
 
 # 服务闸门：不挂路由，开关只改变服务层行为 ⇒ 断言「闸门读到的值」。

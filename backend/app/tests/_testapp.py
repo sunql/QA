@@ -389,6 +389,20 @@ def buildTestApp(testFactory: Any) -> FastAPI:
                 Depends(getDataAccessScope),
             ],
         )
+    # 规则函数与动作绑定沙箱（ONT-05 · V1.4）：与 main.py 同一开关、同一前缀/门禁。
+    if settings.enableOntologyActions:
+        from app.api.v1 import ontology_actions
+
+        testApp.include_router(
+            ontology_actions.router,
+            prefix="/api/v1",
+            tags=["ontology-actions"],
+            dependencies=[
+                Depends(mustChangePasswordGuard),
+                Depends(rateLimitDep),
+                Depends(getDataAccessScope),
+            ],
+        )
     # 本体发现 API（WP-ONT-AI A1-4）：与 main.py 同一前缀、同一门禁分层。
     from app.api.v1 import ontology_discovery
 

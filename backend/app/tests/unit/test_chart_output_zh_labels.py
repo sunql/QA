@@ -11,6 +11,7 @@ from app.services.chart_spec_builder import buildSpec, dimensionLikeFields
 from app.services.field_display_resolver import (
     SOURCE_ONTOLOGY_ALIAS,
     SOURCE_PLAN_ALIAS,
+    SOURCE_SQL_ALIAS,
     FieldDisplay,
     displayMaps,
     missingFieldHints,
@@ -195,6 +196,41 @@ def test_missing_field_hints_skips_plan_alias_on_measure():
     }
     hints = missingFieldHints(displays, dimensionLike=set())
     assert hints["missingLabels"] == []
+
+
+def test_derived_column_needs_no_governance_action():
+    """⭐ SQL 派生列（``AS`` 别名 / 计算列）**不需要任何治理动作**。
+
+    它的定义就写在 SQL 语句里 ⇒ 别名即中文名（直接使用）⇒
+    既不进「缺中文名」提示，也不进「缺单位」提示（本体里没有这个属性，
+    提示「去本体属性管理补充」是**无法执行**的指引）。
+    """
+    displays = {
+        "逾期金额": FieldDisplay(
+            label="逾期金额", unit=None, isNumeric=True,
+            source=SOURCE_SQL_ALIAS, isDerived=True,
+        ),
+        "supplier_name": FieldDisplay(
+            label="供应商名称", unit=None, isNumeric=False,
+            source=SOURCE_ONTOLOGY_ALIAS,
+        ),
+    }
+    hints = missingFieldHints(displays, dimensionLike=set())
+    assert hints["missingLabels"] == []
+    assert hints["missingUnits"] == []
+
+
+def test_derived_column_label_is_used_directly_in_table_header():
+    """派生列的列名直接进 ``columnLabels`` ⇒ 表头显示别名本身。"""
+    displays = {
+        "逾期金额": FieldDisplay(
+            label="逾期金额", unit=None, isNumeric=True,
+            source=SOURCE_SQL_ALIAS, isDerived=True,
+        ),
+    }
+    labels, units = displayMaps(displays)
+    assert labels == {"逾期金额": "逾期金额"}
+    assert units == {}
 
 
 def test_unit_only_column_keeps_raw_key_and_is_reported():

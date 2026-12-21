@@ -165,7 +165,13 @@ class TestResolveFieldDisplays:
         assert displays["plan_qty"].label == "计划数量"
         assert displays["plan_qty"].source == "plan_alias"
 
-    async def test_unresolved_column_is_none(self, dbSession) -> None:
+    async def test_derived_column_uses_its_own_name(self, dbSession) -> None:
+        """SQL 派生列（``AS`` 别名 / 计算列）：本体里**没有**对应属性
+        ⇒ 定义就写在 SQL 里 ⇒ **别名即中文名，直接使用**，不要求去本体维护属性。
+
+        （2026-12-20 行为变更：原断言为 ``label is None`` + 提示「去本体属性管理
+        补充别名」—— 用户无法维护一个不存在的属性。）
+        """
         await _seedClass(dbSession)
         displays = await resolveFieldDisplays(
             dbSession,
@@ -173,9 +179,34 @@ class TestResolveFieldDisplays:
             rows=[{"total_rcv_qty": Decimal("5")}],
             plan=_plan("RCV_QTY_PUU"),
         )
-        # 聚合结果列名与属性名不相等 ⇒ 不猜，落空并等待提示
-        assert displays["total_rcv_qty"].label is None
-        assert displays["total_rcv_qty"].source == "none"
+        assert displays["total_rcv_qty"].label == "total_rcv_qty"
+        assert displays["total_rcv_qty"].source == "sql_alias"
+        assert displays["total_rcv_qty"].isDerived is True
+
+    async def test_property_without_alias_still_needs_governance(
+        self, dbSession
+    ) -> None:
+        """本体属性**存在**但没维护别名 ⇒ **仍**提示补别名（治理提示不被废掉）。"""
+        cls = await _seedClass(dbSession)
+        cls.properties.append(
+            OntologyProperty(
+                property_name="RCV_QTY_NOALIAS",
+                source_column="RCV_QTY_NOALIAS",
+                property_alias=None,
+                business_aliases=[],
+                data_type="DECIMAL",
+            )
+        )
+        await dbSession.commit()
+        displays = await resolveFieldDisplays(
+            dbSession,
+            columns=["RCV_QTY_NOALIAS"],
+            rows=[{"RCV_QTY_NOALIAS": Decimal("5")}],
+            plan=_plan("RCV_QTY_PUU"),
+        )
+        assert displays["RCV_QTY_NOALIAS"].label is None
+        assert displays["RCV_QTY_NOALIAS"].source == "none"
+        assert displays["RCV_QTY_NOALIAS"].isDerived is False
 
     async def test_numeric_ignores_bool(self, dbSession) -> None:
         await _seedClass(dbSession)
@@ -271,7 +302,9 @@ class TestResolveFieldDisplays:
             sourceTable="ZJTH.PRECEIPT",
         )
         assert displays["rcv_qty_feature"].unit == "件"
-        assert displays["rcv_qty_feature"].label is None
+        # 特征名在本体属性里没有对应项 ⇒ 派生列 ⇒ 别名即中文名（直接使用）
+        assert displays["rcv_qty_feature"].label == "rcv_qty_feature"
+        assert displays["rcv_qty_feature"].source == "sql_alias"
 
     async def test_ambiguous_unit_is_dropped(self, dbSession) -> None:
         await _seedClass(dbSession)

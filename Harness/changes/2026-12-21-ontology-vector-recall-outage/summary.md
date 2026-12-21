@@ -117,7 +117,41 @@ search 均命中）⇒ 版本不是决定因素。
 清卷前必须先做 PG 备份 + `scripts/backup_milvus.sh`（三卷热备），
 且需要停机窗口（清卷 ⇒ 全部向量丢失 ⇒ 需重建）。
 
-## 六、处置记录（本地）
+## 六、生产现状与处置（2026-12-21 实测记录）
+
+### 6.1 生产版本对（实测，与本地**同构**）
+
+```bash
+# ai-server 上
+docker exec qa-backend python3 -c "import pymilvus; print(pymilvus.__version__)"
+# → 3.0.1
+docker inspect qa-milvus --format '{{.Config.Image}}'
+# → milvusdb/milvus:v2.4.6
+```
+
+⇒ **生产与本地原本完全同构**（客户端 3.0.1 × 服务端 2.4.6）⇒ 同一条故障链：
+本体向量集合从不存在（seed 不触发同步）＋ 实例损坏（channel 队列堵死）。
+
+### 6.2 生产必须做的三件事（顺序有讲究）
+
+| # | 事项 | 说明 |
+|---|---|---|
+| 1 | **先只读取证**（判定实例到底坏没坏） | 若 `create channel task` 无持续重试、`channelTaskNum` 归零 ⇒ 实例没坏 ⇒ **只跑回填，不要清卷**（清卷会白丢文档向量） |
+| 2 | **清三卷 + 重建全部向量**（仅当实例确认损坏） | Milvus **无自动备份** ⇒ 必先 PG 备份 + 三卷热备 + 停机窗口；回填用本次新增的 `scripts/sync_ontology_vectors.py`（v2 影子须 `--types class,property,metric` 跳过可选的 KPI 集合） |
+| 3 | **客户端对齐镜像重建（独立排期）** | 健康实例上 3.0.1 也能正常 load+search ⇒ **本次复位不必等镜像重建** ⇒ 两个变更解耦，降低单次风险。⚠️ 换镜像时 **backend / agent-orchestration-worker / document-worker 三个消费者都要 recreate**；⚠️ `load` 后必须 tag 成引用名 |
+
+### 6.3 生产专属坑（本地没踩到）
+
+- **文档 chunk 台账脱节**：PG 的 `document_index_run` 仍标 `WRITTEN` 而 Milvus 已清空 ⇒
+  `backfill_document_embeddings_v2` 判「已写」**全部跳过**（本地实测 `skippedWritten=66, writtenChunks=0`）
+  ⇒ 须走 `REINDEX_INDEX` job（批 3b，走管线、台账一致）或清台账后回填（裸写 PG，风险更高）。
+- **`SECRET_KEY` 禁轮换**：本次复位不得重新生成（会解不开已加密的 datasource）。
+- **compose 入口以 label 为准**：生产是 v1 `docker-compose 1.29.2`（连字符命令）、单文件
+  `docker-compose.centos7.yml`、**不要加 `--remove-orphans`**。
+
+⇒ **完整产线步骤见同目录 [deploy-prod-milvus-reset.md](deploy-prod-milvus-reset.md)**。
+
+## 七、处置记录（本地）
 
 ```bash
 # 0) 先备份三卷（scripts/backup_milvus.sh ⇒ backups/milvus/*.tar.gz）

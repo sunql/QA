@@ -102,15 +102,19 @@ def resolveInstanceBindingCapabilities(
     能力判定本体与 ``pending_delivery_query`` 共用
     ``procurement_query_utils.resolveQueryBindingCapabilities``（单一实现）。
     """
+    # ⚠️ **两段判定（保住「权限边界优先」）**：先判组织/状态/来源（口径能力），
+    # 再判单位 —— 单位错若在入口就抛，会抢在表 ACL 守卫之前 ⇒ 破坏安全语义。
+    # 缺口清单仍**一次报全**：单位缺口**附带**在组织/状态/来源缺口旁
+    # （见 `procurement_query_utils.resolveQueryBindingCapabilities`）。
     try:
         shared = resolveQueryBindingCapabilities(orderBinding, receiptBinding)
     except QueryBindingCapabilityError as exc:
+        # 本面沿用「服务不可用 + 原因码」的既有约定（503），
+        # 与待到货工具面的 422 形状不同，但**判定与原因码同源**。
         raise InstanceQueryUnavailable(exc.reason, exc.message) from exc
     try:
         unitCapability = resolveUnitCapability(orderBinding, receiptBinding)
     except UnitCapabilityUnavailable as exc:
-        # 本面沿用「服务不可用 + 原因码」的既有约定（503），
-        # 与待到货工具面的 422 形状不同，但**判定与原因码同源**。
         raise InstanceQueryUnavailable(exc.reason, exc.message) from exc
     amountProperty = _firstBound(orderBinding, AMOUNT_PROPERTY_CANDIDATES)
     return InstanceBindingCapabilities(

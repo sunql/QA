@@ -53,7 +53,7 @@ from app.services.pending_delivery_rows import (
 )
 from app.services.pending_delivery_sql import (
     _literalList,
-    _requireCapabilities,
+    _requireQueryCapabilities,
     buildPendingDeliveryBySupplierSql,
     buildPendingDeliveryFreshnessSql,
     buildPendingDeliveryLinesSql,
@@ -665,8 +665,12 @@ async def _loadPendingDeliveryData(
     """
     from app.services.policy_version_service import readVersion
 
-    # 能力校验先于查库：绑定缺组织/状态键 ⇒ fail-closed（不猜）。
-    _requireCapabilities(filters.orderBinding, filters.receiptBinding)
+    # 能力校验先于查库：绑定缺组织/状态/来源 ⇒ fail-closed（不猜）。
+    # ⚠️ **单位判定不在此处抛**：执行顺序是「入口能力 → 表 ACL 守卫(403) →
+    # 单位判定(builder)」⇒ 单位错提前抛会**抢在 ACL 之前**，破坏「权限边界优先」。
+    # 缺口清单仍**一次报全**（单位缺口**附带**在组织/状态/来源缺口旁，见
+    # `procurement_query_utils.resolveQueryBindingCapabilities`）。
+    _requireQueryCapabilities(filters.orderBinding, filters.receiptBinding)
 
     # 权威版本读取失败 ⇒ 抛错（fail-closed），不读旧版本缓存。
     #

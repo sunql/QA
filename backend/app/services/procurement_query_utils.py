@@ -12,6 +12,14 @@ from dataclasses import dataclass
 from datetime import date
 from typing import TYPE_CHECKING, Any
 
+from app.services.procurement_unit_capability import (
+    UNIT_CAPABILITY_REASONS,
+    UnitCapability,
+    UnitCapabilityUnavailable,
+    probeUnitGaps,
+    resolveUnitCapability,
+)
+
 if TYPE_CHECKING:
     from app.services.ontology_binding_resolver import ResolvedBinding
 
@@ -20,8 +28,18 @@ MAX_LIMIT = 50
 MONTHS_BACK_MIN, MONTHS_BACK_MAX = 1, 36
 
 #: 归属（组织）属性名候选（本体属性名；物理列名只从绑定取）。
+#:
+#: ``COM_CODE`` 是**生产 THBI 本体里已存在的**公司/组织维度属性：订单行与收货行
+#: **同名**（``DWD_PURCHASE_ORDER_DTL.COM_CODE`` / ``DWD_GOODS_RECEIPT_DTL.COM_CODE``），
+#: 且与 ``DIM_FACILITY.LEGCPY_0``（公司编码）对齐 ⇒ 天然满足「两侧组织属性同名」的
+#: 判定约束（``resolveQueryBindingCapabilities`` 判 ``receiptOrg != orgProperty`` 即拒）。
+#: 加它只是**承认既有属性也能担任该角色**，不复制绑定数据、不新增判定逻辑。
+#:
+#: ⚠ 名单**顺序敏感**（``_firstBound`` 取第一个命中项）⇒ ``COM_CODE`` 放在
+#: ``ORG_CODE`` 之后：既有夹具（绑 ``ORG_CODE``）解析结果不变。
 ORG_PROPERTY_CANDIDATES = (
     "ORG_CODE",
+    "COM_CODE",
     "COMPANY_CODE",
     "ORGANIZATION_CODE",
     "PUR_ORG_CODE",
@@ -48,14 +66,52 @@ CLOSED_STATUS_VALUES = (
     "已关闭",
 )
 
+#: 三类能力原因码的**上报顺序**（主码取第一个，其余进 ``details.missing``）。
+#:
+#: 顺序 = 组织 → 状态 → 来源 → 单位：与既有判定顺序一致（**不改既有主码**），
+#: 而**全部**缺失原因码都随错误一起上报 ⇒ 三个原因码互不遮蔽
+#: （缺单位不再因为「也缺组织」而被完全遮住）。
+CAPABILITY_REASON_ORDER: tuple[str, ...] = (
+    "BINDING_MISSING_ORG_KEY",
+    "BINDING_MISSING_STATUS",
+    "BINDING_MISSING_SOURCE_KEY",
+) + UNIT_CAPABILITY_REASONS
+
+
+#: 单位缺口的人读文案（附带在组织/状态/来源缺口旁，供补录方一次看全）。
+_UNIT_GAP_MESSAGES: dict[str, str] = {
+    "BINDING_MISSING_UNIT": "订单行绑定缺少单位属性（不同单位不直接加总 ⇒ 无法判定数量口径）",
+    "BINDING_UNIT_KEY_MISMATCH": "收货行与订单行的单位属性不同名且未在口径配对表中 ⇒ 无法判定数量口径",
+}
+
+
+@dataclass(frozen=True)
+class CapabilityGap:
+    """一条能力缺口（原因码 + 人读文案）。"""
+
+    reason: str
+    message: str
+
 
 class QueryBindingCapabilityError(Exception):
     """绑定无法表达查询口径（缺组织/状态/来源键）⇒ fail-closed，不猜。"""
 
-    def __init__(self, reason: str, message: str) -> None:
+    def __init__(
+        self,
+        reason: str,
+        message: str,
+        gaps: tuple[CapabilityGap, ...] = (),
+    ) -> None:
         super().__init__(message)
         self.reason = reason
         self.message = message
+        #: **全部**缺口（不遮蔽：同时缺多项时逐项列出，``reason``/``message`` 仍是第一项）。
+        self.gaps: tuple[CapabilityGap, ...] = gaps or (CapabilityGap(reason, message),)
+
+    @property
+    def reasons(self) -> tuple[str, ...]:
+        """全部缺失原因码（按判定顺序）。"""
+        return tuple(gap.reason for gap in self.gaps)
 
 
 @dataclass(frozen=True)
@@ -86,37 +142,125 @@ def resolveQueryBindingCapabilities(
     - 缺行状态键 ⇒ ``BINDING_MISSING_STATUS``；
     - 来源键一侧有另一侧无（或两侧名称不一致）⇒ ``BINDING_MISSING_SOURCE_KEY``；
     - 两侧都无来源键 ⇒ 按组织键汇总（单来源等价；不猜多来源）。
+
+    **缺项全收（不遮蔽）**：同时缺组织键与状态键时，两个原因码都出现在
+    ``QueryBindingCapabilityError.reasons`` 里（``reason`` 仍是优先级最高的
+    那个）⇒ 补录方一次就能看到要补哪几项，不必修一个再发现下一个。
     """
+    missing: list[tuple[str, str]] = []
     orgProperty = _firstBound(orderBinding, ORG_PROPERTY_CANDIDATES)
     if orgProperty is None:
-        raise QueryBindingCapabilityError(
-            "BINDING_MISSING_ORG_KEY",
-            "订单行绑定缺少组织键属性（无法区分跨组织同号订单 ⇒ 拒绝歧义）",
+        missing.append(
+            (
+                "BINDING_MISSING_ORG_KEY",
+                "订单行绑定缺少组织键属性（无法区分跨组织同号订单 ⇒ 拒绝歧义）",
+            )
         )
-    receiptOrg = _firstBound(receiptBinding, ORG_PROPERTY_CANDIDATES)
-    if receiptOrg != orgProperty:
-        raise QueryBindingCapabilityError(
-            "BINDING_MISSING_ORG_KEY",
-            "收货行绑定缺少同口径组织键属性（无法按组织汇总净收货）",
-        )
+    else:
+        receiptOrg = _firstBound(receiptBinding, ORG_PROPERTY_CANDIDATES)
+        if receiptOrg != orgProperty:
+            missing.append(
+                (
+                    "BINDING_MISSING_ORG_KEY",
+                    "收货行绑定缺少同口径组织键属性（无法按组织汇总净收货）",
+                )
+            )
     statusProperty = _firstBound(orderBinding, STATUS_PROPERTY_CANDIDATES)
     if statusProperty is None:
-        raise QueryBindingCapabilityError(
-            "BINDING_MISSING_STATUS",
-            "订单行绑定缺少行状态属性（无法排除关闭行 ⇒ 保持歧义数据不可操作）",
+        missing.append(
+            (
+                "BINDING_MISSING_STATUS",
+                "订单行绑定缺少行状态属性（无法排除关闭行 ⇒ 保持歧义数据不可操作）",
+            )
         )
     orderSource = _firstBound(orderBinding, SOURCE_PROPERTY_CANDIDATES)
     receiptSource = _firstBound(receiptBinding, SOURCE_PROPERTY_CANDIDATES)
     if orderSource != receiptSource:
-        raise QueryBindingCapabilityError(
-            "BINDING_MISSING_SOURCE_KEY",
-            "订单行与收货行的来源系统键不一致或缺失（无法按来源汇总净收货 ⇒ 拒绝歧义）",
+        missing.append(
+            (
+                "BINDING_MISSING_SOURCE_KEY",
+                "订单行与收货行的来源系统键不一致或缺失（无法按来源汇总净收货 ⇒ 拒绝歧义）",
+            )
         )
+    if missing:
+        reason, message = missing[0]
+        gaps = [CapabilityGap(code, text) for code, text in missing]
+        # ⭐ **附带单位缺口**（补录方一次看全要补哪几项），但**不抢先抛单位错**：
+        # 执行顺序是「入口能力判定 → 表 ACL 守卫(403) → 单位判定(builder)」；
+        # 单位错若在入口就抛 ⇒ 会**抢在 ACL 之前** ⇒ 破坏「权限边界优先」的安全语义
+        # （表都无权访问时应报 403 越权，而不是 422 口径缺失）。
+        for unitReason in probeUnitGaps(orderBinding, receiptBinding):
+            if unitReason not in {gap.reason for gap in gaps}:
+                gaps.append(CapabilityGap(unitReason, _UNIT_GAP_MESSAGES[unitReason]))
+        raise QueryBindingCapabilityError(reason, message, tuple(gaps))
     return QueryBindingCapabilities(
         orgProperty=orgProperty,
         statusProperty=statusProperty,
         sourceProperty=orderSource,
     )
+
+
+class ProcurementCapabilityError(Exception):
+    """采购只读三类能力（组织 / 状态 / 来源 + 单位）缺口。
+
+    **一次判定、全部上报**：同时缺多项时，``missing`` 列出**每一个**缺失原因码
+    ⇒ 组织 / 状态 / 单位三个码互不遮蔽（缺单位不会因「也缺组织」而看不见）。
+    """
+
+    def __init__(
+        self,
+        reason: str,
+        message: str,
+        missing: tuple[str, ...],
+    ) -> None:
+        super().__init__(message)
+        self.reason = reason
+        self.message = message
+        #: 全部缺失原因码（按 :data:`CAPABILITY_REASON_ORDER` 排序）。
+        self.missing: tuple[str, ...] = missing
+
+
+def resolveProcurementCapabilities(
+    orderBinding: ResolvedBinding, receiptBinding: ResolvedBinding
+) -> tuple[QueryBindingCapabilities, UnitCapability]:
+    """采购只读**三类能力一次判定**（组织 / 状态 / 来源 + 单位）。
+
+    判定口径仍由既有两份单源实现给出（:func:`resolveQueryBindingCapabilities`
+    与 ``procurement_unit_capability.resolveUnitCapability``）；本函数只负责
+    **合并与排序**，不重写任何判定 ⇒ 待到货面与 ONT-04 受控实例查询面
+    拿到**同一份**缺口清单 ⇒ 原因码互不遮蔽。
+
+    顺序见 :data:`CAPABILITY_REASON_ORDER`（主码取第一个，其余进 ``missing``）。
+    缺项 ⇒ 抛 :class:`ProcurementCapabilityError`（由各面映射成自己的错误形状）。
+    """
+    gaps: list[CapabilityGap] = []
+    capabilities: QueryBindingCapabilities | None = None
+    unitCapability: UnitCapability | None = None
+    try:
+        capabilities = resolveQueryBindingCapabilities(orderBinding, receiptBinding)
+    except QueryBindingCapabilityError as exc:
+        gaps.extend(exc.gaps)
+    try:
+        unitCapability = resolveUnitCapability(orderBinding, receiptBinding)
+    except UnitCapabilityUnavailable as exc:
+        gaps.append(CapabilityGap(exc.reason, exc.message))
+    if gaps:
+        byReason = {gap.reason: gap for gap in gaps}
+        ordered = [
+            byReason[code] for code in CAPABILITY_REASON_ORDER if code in byReason
+        ]
+        ordered.extend(
+            gap for gap in gaps if gap.reason not in CAPABILITY_REASON_ORDER
+        )
+        primary = ordered[0]
+        detail = "；".join(f"{gap.reason}（{gap.message}）" for gap in ordered)
+        raise ProcurementCapabilityError(
+            primary.reason,
+            f"绑定缺少查询口径所需能力（{detail}）",
+            tuple(gap.reason for gap in ordered),
+        )
+    return capabilities, unitCapability
+
 
 #: 行级欠交量上限（spec 4.4）：≥ 1e6 判为源侧录入错误的脏行，剔除并显式计数。
 #:

@@ -3550,19 +3550,53 @@ class DocumentIndexRollbackCreate(CamelModel):
 
 
 class DocEntityRelationCreate(CamelModel):
-    """创建文档-实体关联的请求体（Phase 5.1 + entity_key VARCHAR）。"""
+    """创建文档-实体关联的请求体（Phase 5.1 + entity_key VARCHAR）。
+
+    ``valid_from`` / ``valid_to`` = 关联**自身**的有效期窗口（0225 写入口，
+    V1.4 关系有效期缺口）：**可选**。
+    - 不传（两者皆空）⇒ 无期限约束 = 恒有效 ⇒ 与 0225 之前**逐条一致**
+      （存量行零改写、既有调用方零影响）；
+    - 窗口口径唯一定义在 ``app/services/knowledge/relation_validity.py``
+      （写侧校验 + 读侧判定共用一份）。
+
+    ⚠️ naive 时刻（JSON 不带时区偏移）按 **UTC** 归一（写入口统一处理）。
+    """
     document_id: str = Field(..., min_length=1, max_length=50)
     entity_type: RelationEntityType = Field(...)
     entity_key: str = Field(..., min_length=1, max_length=100)
     relation_type: DocEntityRelationType = Field(default=DocEntityRelationType.CONTRACT)
+    valid_from: datetime | None = Field(
+        default=None,
+        description="关联有效期起点（不传 = 无起点 / 恒有效窗口）",
+    )
+    valid_to: datetime | None = Field(
+        default=None,
+        description="关联有效期终点（不传 = 无终点 / 恒有效窗口）",
+    )
 
 
 class DocEntityRelationUpdate(CamelModel):
-    """更新文档-实体关联（所有字段可选，只改传了的）。"""
+    """更新文档-实体关联（所有字段可选，只改传了的）。
+
+    ``valid_from`` / ``valid_to`` = 关联**自身**的有效期窗口（0225 写入口）：
+    - **不传** ⇒ 不动窗口；
+    - **显式传 ``null``** ⇒ **清空**该端（窗口退回「无期限约束」= 恒有效）；
+    - 只改一端时按**改后**的完整窗口校验（终点必须晚于起点）。
+
+    ⚠️ 与其它可选字段不同：``entity_type`` 等传 ``null`` 等于「不改」，
+    而窗口的 ``null`` 有明确语义（清空）⇒ service 层按 ``model_fields_set``
+    区分「没传」与「显式传 null」。
+    """
 
     entity_type: RelationEntityType | None = Field(default=None)
     entity_key: str | None = Field(default=None, min_length=1, max_length=100)
     relation_type: DocEntityRelationType | None = Field(default=None)
+    valid_from: datetime | None = Field(
+        default=None, description="关联有效期起点（显式传 null = 清空）"
+    )
+    valid_to: datetime | None = Field(
+        default=None, description="关联有效期终点（显式传 null = 清空）"
+    )
 
 
 class DocEntityRelationRead(CamelModel):
@@ -3572,6 +3606,8 @@ class DocEntityRelationRead(CamelModel):
     entity_type: RelationEntityType
     entity_key: str
     relation_type: DocEntityRelationType
+    valid_from: datetime | None = None
+    valid_to: datetime | None = None
 
 
 class DocEntityRelationCandidateRead(CamelModel):

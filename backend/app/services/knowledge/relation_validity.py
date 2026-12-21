@@ -36,6 +36,12 @@ P1-05 设计草案 ``design.md §4.1`` 把拟建的列描述为「有效期（�
 改成右开（与文档级对齐），只改这一个常量 + 本模块的用例即可。
 
 纯函数 ⇒ 无 IO ⇒ 可直接单测（``Harness/rules/测试规范.md`` 的「无 IO 纯逻辑」例外）。
+
+写侧（V1.4 关系有效期缺口 · 写入口补齐）
+--------------------------------------
+:func:`prepareRelationValidityWindow` 是**写入口**的唯一口径：
+调用方传入的窗口先归一到 UTC 带时区，再按 **DB CHECK 同口径**校验自洽
+（终点必须晚于起点）⇒ 写侧与读侧共用本模块，**不建第二份**。
 """
 
 from __future__ import annotations
@@ -56,6 +62,31 @@ VALIDITY_NOT_YET_EFFECTIVE = "NOT_YET_EFFECTIVE"
 #: 终点是否**含**（``valid_to == now`` 仍算有效）。任务书口径 = 含（``>=``）。
 #: 改成 ``False`` ⇒ 变成「左闭右开」（与文档级 / P1-05 草案一致）。
 VALIDITY_END_IS_INCLUSIVE = True
+
+
+@dataclass(frozen=True, slots=True)
+class RelationValidityWindow:
+    """**写入口**归一后的有效期窗口 + 自洽校验结果（不可变）。
+
+    由 :func:`prepareRelationValidityWindow` 产出 ⇒ 写入口与读侧共用
+    **同一份**口径（不建第二套）。
+
+    Attributes:
+        validFrom: 归一后的窗口起点（UTC 带时区；``None`` = 无起点）。
+        validTo: 归一后的窗口终点（UTC 带时区；``None`` = 无终点）。
+        isValid: 窗口是否自洽（终点必须**晚于**起点）。
+        reason: 不自洽时的中文原因（可直接进用户可见消息）。
+    """
+
+    validFrom: datetime | None
+    validTo: datetime | None
+    isValid: bool
+    reason: str | None = None
+
+    @property
+    def isUnbounded(self) -> bool:
+        """是否**无期限约束**（两列皆空 ⇒ 恒有效 = 存量行语义）。"""
+        return self.validFrom is None and self.validTo is None
 
 
 @dataclass(frozen=True, slots=True)
@@ -91,6 +122,54 @@ def asUtc(value: datetime) -> datetime:
     if value.tzinfo is None:
         return value.replace(tzinfo=UTC)
     return value.astimezone(UTC)
+
+
+def prepareRelationValidityWindow(
+    *,
+    validFrom: datetime | None,
+    validTo: datetime | None,
+) -> RelationValidityWindow:
+    """**写入口**用：把窗口归一到 UTC 带时区 + 校验自洽（纯函数）。
+
+    归一
+    ----
+    调用方传来的时刻可能是 **naive**（JSON 里没带时区偏移）⇒ 与 aware 值比较
+    会抛 ``TypeError``，写 ``timestamptz`` 也会被 asyncpg 拒 ⇒ 一律按
+    :func:`asUtc` 归一（naive 视作 UTC）。
+
+    校验口径
+    --------
+    与 DB CHECK ``ck_doc_rel_valid_range``
+    （``valid_to IS NULL OR valid_from IS NULL OR valid_to > valid_from``）
+    **同口径** ⇒ 两列都给出时终点必须**严格晚于**起点。
+
+    ⚠️ 为什么「等于」也拒：DB CHECK 是严格 ``>`` ⇒ 只拦「早于」会让
+    「应用层放行 + DB 拒绝」⇒ 500 + 错误信息错位（用户看到的是
+    「关联目标不合法」）。⇒ 校验与 CHECK 逐字对齐。
+
+    Args:
+        validFrom: 窗口起点（``None`` = 无起点）。
+        validTo: 窗口终点（``None`` = 无终点）。
+
+    Returns:
+        `RelationValidityWindow`（归一后的值 + 校验结果）。
+    """
+    start = None if validFrom is None else asUtc(validFrom)
+    end = None if validTo is None else asUtc(validTo)
+    if start is None or end is None:
+        # 单边为空 = 无起点 / 无终点 ⇒ 恒真（CHECK 同样放行）。
+        return RelationValidityWindow(validFrom=start, validTo=end, isValid=True)
+    if end > start:
+        return RelationValidityWindow(validFrom=start, validTo=end, isValid=True)
+    return RelationValidityWindow(
+        validFrom=start,
+        validTo=end,
+        isValid=False,
+        reason=(
+            f"关联有效期窗口不合法：终点（{end.isoformat()}）必须晚于起点"
+            f"（{start.isoformat()}）"
+        ),
+    )
 
 
 def evaluateRelationValidity(
@@ -182,7 +261,9 @@ __all__ = [
     "VALIDITY_EXPIRED",
     "VALIDITY_NOT_YET_EFFECTIVE",
     "RelationValidity",
+    "RelationValidityWindow",
     "asUtc",
     "evaluateRelationValidity",
+    "prepareRelationValidityWindow",
     "relationValidityPredicate",
 ]

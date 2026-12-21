@@ -773,6 +773,9 @@ MSG_DOCUMENT_REL_NOT_FOUND = "文档关联 id={id} 不存在"
 MSG_DOCUMENT_REL_EXISTS = (
     "文档「{documentId}」与实体 {entityType}/{entityKey} 的关联已存在"
 )
+# 关联有效期窗口（0225 写入口）：终点必须**晚于**起点（与 DB CHECK
+# ck_doc_rel_valid_range 同口径）⇒ 应用层先拦 ⇒ 422 而不是 500。
+MSG_DOCUMENT_REL_VALID_RANGE = "关联有效期窗口不合法：终点必须晚于起点"
 MSG_DOCUMENT_SOURCE_STORE_FAILED = (
     "源文件留存失败，请稍后重试；若持续失败请联系管理员。"
 )

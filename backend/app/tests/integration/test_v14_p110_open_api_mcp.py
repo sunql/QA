@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1 import open_api as openApiModule
 from app.config import getSettings
+from app.domain.models import AuditOutbox
 from app.domain.open_api_schemas import (
     OpenCitation,
     OpenEvidenceItem,
@@ -38,7 +39,8 @@ from app.services.open_api_adapter import (
     OpenDomainEvidenceResult,
     OpenDomainQueryResult,
 )
-from app.services.open_api_errors import ErrorCategory
+from app.services.open_api_delegation import AiApplicationDelegationResolver
+from app.services.open_api_errors import ErrorCategory, OpenApiException
 from app.services.open_api_registry import (
     EXTERNAL_MCP_ALLOWED_TOOLS,
     WIKI_WRITE_TOOLS,
@@ -446,8 +448,50 @@ async def test_t04_defaultFailClosed_neverFallsBackToAdminOrServiceAccount(
         assert evidence.status_code == 403
         assert port.queryCalls == []
         assert port.evidenceCalls == []
+
+        # 委托决策审计：两次拒绝都留痕，且**可区分用户与客户端**
+        auditRows = (
+            await dbSession.execute(
+                select(AuditOutbox)
+                .where(AuditOutbox.event_type == "open_api_delegation_created")
+                .order_by(AuditOutbox.id)
+            )
+        ).scalars().all()
+        assert len(auditRows) == 2, [row.payload for row in auditRows]
+        assert all(row.payload["decision"] == "DENY" for row in auditRows)
+        assert auditRows[-1].payload["clientId"] == "app-procurement"
+        assert auditRows[-1].payload["userId"] == "p110_default"
+        assert auditRows[-1].actor == "p110_default"
     finally:
         app.dependency_overrides.pop(openApiModule.getOpenApiDomainPort, None)
+
+
+async def test_t04_defaultResolver_wiredToAiApplicationRegistry(
+    client: AsyncClient, dbSession: AsyncSession
+) -> None:
+    """默认委托解析器已接到 **P1-08 应用清单**（不再是未配置占位）。
+
+    接线前：``UnconfiguredDelegationResolver`` 一律 403 ``CLIENT_NOT_AUTHORIZED``；
+    接线后：真实解析器，但 **AI 应用开关默认关 ⇒ 对外行为逐字不变**
+    （仍 403 ``CLIENT_NOT_AUTHORIZED``，内部审计原因码区分「未启用」）。
+    """
+    resolver = openApiModule.getOpenApiDelegationResolver()
+    assert isinstance(resolver, AiApplicationDelegationResolver)
+
+    from app.dependencies import CurrentUser
+
+    user = CurrentUser(userId="p110_wiring", dbUserId=1, jti="jti-wiring")
+    with pytest.raises(OpenApiException) as excinfo:
+        await resolver.resolve(
+            dbSession,
+            user=user,
+            appId="app-procurement",
+            requiredScope=SCOPE_OPEN_QUERY,
+        )
+    failure = excinfo.value.failure
+    assert failure.code == "CLIENT_NOT_AUTHORIZED"
+    assert failure.httpStatus == 403
+    assert failure.reasonCode == "DELEGATION_NOT_ENABLED"
 
 
 async def test_t04_sharedAdapter_twoApps_successContract(

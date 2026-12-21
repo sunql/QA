@@ -57,13 +57,19 @@ class ErrorCategory(StrEnum):
 
 @dataclass(frozen=True)
 class OpenApiFailure:
-    """对外安全错误信封（不含原始异常文本 / 堆栈）。"""
+    """对外安全错误信封（不含原始异常文本 / 堆栈）。
+
+    ``reasonCode`` 是**加性**内部字段（默认 None ⇒ 既有构造点逐字不变）：
+    对外 ``details.code`` 仍取 ``code``（协议不变），而内部审计可用更细的
+    原因码区分同一对外码下的不同成因（如「委托未启用」vs「客户端未授权」）。
+    """
 
     category: ErrorCategory
     code: str
     httpStatus: int
     message: str
     retryable: bool = False
+    reasonCode: str | None = None
 
 
 class OpenApiException(Exception):

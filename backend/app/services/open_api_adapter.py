@@ -2,8 +2,10 @@
 
 两个应用（采购只读 / 生产计划达成率）共用**同一个** :class:`OpenApiReadOnlyAdapter`：
 - 服务端绑定客户端与用户（``OpenApiPrincipal``，绝不接受请求体自报身份/角色/SQL/工具地址/版本）；
-- 委托授权解析（P1-08 应用版本 + P1-06 上下文）未交付 ⇒ 默认解析器 **fail-closed**
-  拒绝（403 SCOPE_INSUFFICIENT），不回落管理员/服务账号；
+- 委托授权解析已接到 **P1-08 应用清单与授权**（``app.services.open_api_delegation``
+  的 ``AiApplicationDelegationResolver``）；**未配置 / 未启用** 时仍由
+  ``UnconfiguredDelegationResolver`` 一律 **fail-closed** 拒绝（403
+  SCOPE_INSUFFICIENT），不回落管理员/服务账号；
 - 适配器自身仍完整校验主体（缺最终用户 / 过期 / 撤销 / 跨应用 / 缺 scope），
   即使上游解析器将来接通也二次把关；
 - 限制问题长度/筛选字段/分页/超时；拒绝或错误发生在调用领域端口之前（零业务执行）；
@@ -52,7 +54,15 @@ SCOPE_OPEN_EVIDENCE = "open:evidence"
 
 @dataclass(frozen=True)
 class OpenApiPrincipal:
-    """服务端解析出的开放 API 主体（客户端 + 最终用户 + 受托应用 + 期限）。"""
+    """服务端解析出的开放 API 主体（客户端 + 最终用户 + 受托应用 + 期限）。
+
+    ``client_id`` = **客户端**（受托应用 ``ai_application.app_key``）；
+    ``user_id`` = **最终用户**（DB 用户名）。两者分列 ⇒ 审计可区分用户与客户端。
+
+    以下三个字段为**加性**扩展（默认空值 ⇒ 既有构造点逐字不变），用于审计与
+    版本钉住：``manifest_digest``（受托版本清单摘要）、``effective_roles``
+    （有效角色交集）、``hit_type``（``STABLE`` / ``GRAY`` 命中类型）。
+    """
 
     client_id: str
     user_id: str
@@ -62,6 +72,9 @@ class OpenApiPrincipal:
     scopes: frozenset[str] = field(default_factory=frozenset)
     allowed_organizations: frozenset[str] | None = None
     revoked: bool = False
+    manifest_digest: str | None = None
+    effective_roles: tuple[str, ...] = ()
+    hit_type: str | None = None
 
 
 class OpenApiDelegationResolver(Protocol):
@@ -76,7 +89,12 @@ class OpenApiDelegationResolver(Protocol):
 
 
 class UnconfiguredDelegationResolver:
-    """默认委托解析器：P1-08 应用版本未交付 ⇒ 一律拒绝（fail-closed）。"""
+    """未配置委托时的兜底解析器：一律拒绝（fail-closed）。
+
+    P1-08 应用清单已合入 main 后，真实解析器见
+    ``app.services.open_api_delegation.AiApplicationDelegationResolver``；
+    本类保留为「委托未接线 / 未启用」时的**默认拒绝**实现。
+    """
 
     async def resolve(
         self,

@@ -208,3 +208,17 @@ ORM 代码**时）：`test_orm_check_constraints`（2 例）与
 | `0225` 之后的迁移号 | **unknown** ⇒ 后续线须从 **0226** 起顺延，且需 rebase 到本包之后 |
 | 写入口何时填有效期窗口 | **unknown**（待 D02/D03 定义） |
 | G1 / G2 / G3 签署 | **未签署**（本包不代签） |
+
+---
+
+## 补记（2026-12-21 · #272 合入后复跑，链已完整）
+
+- **前置解除**：#272（缺口线 2，迁移 **0224**）已合入 main ⇒ 本分支 rebase 后迁移链完整：
+  **0225（本包）→ 0224（#272）→ 0223（#271 接线线）→ 0222（P1-08）→ 0221（ONT-05）**；
+  `alembic heads` 实测 = **0225 (head)**（单 head），含 `test_shipped_chain_has_single_head` 守卫在内。
+- **复跑**（`TEST_DATABASE_URL=…qa_metadata_test_v14relvalid` @5434 / Neo4j 7688 / Milvus 死端口，pytest 带锁串行）：
+  本包新增 unit `test_v14_ont04_relation_validity.py` + ONT-04 三套件 + ORM/CHECK/schema 漂移三守卫 + 两态表守卫
+  ⇒ **121 passed**（90.20s，exit 0）；两个 warning 为 `test_check_schema_drift.py` 的既有 SyntaxWarning。
+- 此前列在 §2.1 的「#272 合入前本分支无法本地跑 DB 套件（`_ensureSchema()` 在 fixture 阶段即失败）」**已解除**；
+  此前用「临时放入 #272 真实迁移 + `git apply --3way` 合并 #272 `models.py`」做的条件实测，现由**真实合入后的 rebase** 取代（证据更强、无需模拟）。
+- **新增 integration 文件数：0**（集成用例加在既有 `test_v14_ont04_knowledge_evidence.py`）⇒ **无需重算 CI 基线**；新增 1 个 unit 文件按路径哈希分片，同样不触发重算。

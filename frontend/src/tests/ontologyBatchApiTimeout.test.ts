@@ -25,6 +25,7 @@ import {
   runOntologyBatch,
   previewOntologyBatch,
   syncMissingGraph,
+  syncMissingEmbeddings,
 } from "../api/ontology";
 import { LONG_RUNNING_TIMEOUT_MS } from "../config";
 
@@ -72,6 +73,18 @@ describe("ontology 长操作 per-call 超时", () => {
 
   it("长超时常量必须留余量小于 nginx 300s 上限", () => {
     expect(LONG_RUNNING_TIMEOUT_MS).toBe(280_000);
+  });
+
+  it("向量对账 POST /ontology/embeddings/sync-missing 带 280s 超时", async () => {
+    // 2026-12-21：本体向量对账逐实体调 embedding（网络调用），耗时量级与
+    // syncMissingGraph 同档；漏传长超时 ⇒ 30s 掐断 ⇒ 按钮必报错，
+    // 而后端 handler 不会随客户端断开被取消 ⇒ 「看起来失败其实已写入」。
+    await syncMissingEmbeddings();
+    expect(httpMock.post).toHaveBeenCalledWith(
+      "/ontology/embeddings/sync-missing",
+      undefined,
+      { timeout: LONG_RUNNING_TIMEOUT_MS }
+    );
   });
 
   it("批量执行的临时预算不得低于常量预算（临时指放宽，不是收紧）", () => {

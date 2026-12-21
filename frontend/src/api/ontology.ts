@@ -331,7 +331,12 @@ export async function syncClassEmbedding(id: number): Promise<void> {
 /** 向量对账：为 PG 有而 Milvus 缺失的类与属性补生成向量，返回摘要。 */
 export async function syncMissingEmbeddings(): Promise<EmbeddingSyncMissingResult> {
   const res = await httpClient.post<EmbeddingSyncMissingResult>(
-    `${BASE}/embeddings/sync-missing`
+    `${BASE}/embeddings/sync-missing`,
+    undefined,
+    // 逐实体调 embedding（网络调用）+ Milvus 批量 flush ⇒ 耗时量级与
+    // syncMissingGraph 同档，必须走长超时；漏传 ⇒ 30s 掐断 ⇒ 按钮必报错，
+    // 而后端 handler 不随客户端断开被取消 ⇒ 「看起来失败其实已写入」。
+    { timeout: LONG_RUNNING_TIMEOUT_MS }
   );
   return res.data;
 }

@@ -420,7 +420,13 @@ describe("api/ontology — embedding 手动同步", () => {
     };
     httpMock.post.mockResolvedValue({ data });
     const result = await syncMissingEmbeddings();
-    expect(httpMock.post).toHaveBeenCalledWith("/ontology/embeddings/sync-missing");
+    // 2026-12-21：逐实体调 embedding ⇒ 耗时量级与 syncMissingGraph 同档，
+    // 必须带长超时（漏传 ⇒ 30s 掐断 ⇒ 按钮必报错而后台其实已写入）。
+    expect(httpMock.post).toHaveBeenCalledWith(
+      "/ontology/embeddings/sync-missing",
+      undefined,
+      { timeout: LONG_RUNNING_TIMEOUT_MS }
+    );
     expect(result).toEqual(data);
   });
 

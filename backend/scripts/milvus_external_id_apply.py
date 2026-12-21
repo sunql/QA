@@ -12,6 +12,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from dataclasses import dataclass
+from numbers import Real
 
 from pymilvus import Collection
 
@@ -151,7 +152,13 @@ def payloadProblem(full: dict, expectedDim: int | None) -> str:
     embedding = full.get("embedding")
     if not isinstance(embedding, list) or not embedding:
         return "embedding 缺失或为空"
-    if not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in embedding):
+    # ⚠️ 用 ``numbers.Real`` 判定数值，**不要**用 ``isinstance(v, (int, float))``：
+    # pymilvus **2.4.x** 客户端把 FLOAT_VECTOR 读回为 ``list[np.float32]``
+    # （numpy 标量**不是** Python ``float`` ⇒ 旧判定会把每一行都误判成
+    # 「embedding 含非数值」⇒ 回填全部跳过 ⇒ written=0）。
+    # （客户端与服务端大版本配对的降版本修复见
+    # ``Harness/changes/2026-12-21-ontology-vector-recall-outage/summary.md``。）
+    if not all(isinstance(v, Real) and not isinstance(v, bool) for v in embedding):
         return "embedding 含非数值"
     if expectedDim is not None and len(embedding) != expectedDim:
         return f"embedding 维度 {len(embedding)} ≠ 集合维度 {expectedDim}"
@@ -226,7 +233,9 @@ def appendRow(columns: dict[str, list], full: dict, type_: str, expectedUid: str
     columns["name"].append(full.get("name") or "")
     columns["alias"].append(full.get("alias") or "")
     columns["description"].append(full.get("description") or "")
-    columns["embedding"].append(list(full["embedding"]))
+    # 转成 Python float：numpy 标量（np.float32）不是 JSON 可序列化形态，
+    # 且不同客户端版本返回的元素类型不同 ⇒ 统一在写入边界归一。
+    columns["embedding"].append([float(v) for v in full["embedding"]])
     columns["external_id"].append(expectedUid)
 
 

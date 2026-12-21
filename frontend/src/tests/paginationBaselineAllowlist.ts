@@ -63,7 +63,6 @@ export const PAGINATION_BASELINE_ALLOWLIST: Readonly<Record<string, number>> = {
   "pages/DataQualityReportCreatePage.tsx": 1, // 报告创建向导第 2 步的组合规则表：向导步骤语义
   "pages/DataQualityReportDetailPage.tsx": 1, // 报告详情内嵌的规则表：与详情同屏展示
   "pages/DataQualityReportPublicSharePage.tsx": 1, // 报告公开分享页：对外只读页，不套后台模板
-  "pages/MilvusVectorsPage.tsx": 1, // Milvus 向量列表：showSizeChanger:false，行数大、服务端取数
   "pages/Neo4jGraphPage.tsx": 1, // Neo4j 图浏览：showSizeChanger:false，图数据量大、取数逻辑特殊
   "pages/ProcurementBindingsPage.tsx": 1, // 采购绑定列表：showSizeChanger:false，业务域列表
   "pages/ProcurementChasePage.tsx": 1, // 采购追踪列表：业务域列表

@@ -20,6 +20,7 @@ import {
   type VectorEmbedding,
   type VectorStats,
 } from "../api/systemViewer";
+import { useTablePagination } from "../utils/useTablePagination";
 
 const { Text } = Typography;
 
@@ -43,6 +44,15 @@ export default function MilvusVectorsPage() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [rows, setRows] = useState<VectorEmbedding[]>([]);
   const [loading, setLoading] = useState(false);
+
+  // 分页走仓库通用模板（2026-12-21）：原为硬编码的 pageSize: 20 +
+  // showSizeChanger: false ⇒ 无 showSizeChanger / showQuickJumper / showTotal，
+  // 且页大小口径与全仓不一致。
+  // ⚠️ 注释里**不要写**分页属性的字面量（守卫用源码级正则扫 `pagination={` 开头
+  // 的硬编码形态，注释里出现同样会被判成违规 —— 与 `utils/` 被排除在扫描外同理）。
+  // 后端 `GET /system/vectors/embeddings` 返回**全部**匹配行（无 limit/无分页参数）
+  // ⇒ 客户端分页 ⇒ 用模板的客户端模式即可（不传 serverTotal）。
+  const { pagination, setPage } = useTablePagination();
 
   // debounce search 300ms
   useEffect(() => {
@@ -148,13 +158,21 @@ export default function MilvusVectorsPage() {
         <Select
           value={typeFilter}
           options={TYPE_OPTIONS}
-          onChange={(v) => setTypeFilter(v)}
+          onChange={(v) => {
+            setTypeFilter(v);
+            // 过滤条件变化 ⇒ 结果集变了 ⇒ 回第 1 页（保留用户选的 pageSize，
+            // 不用 reset()：那会把 pageSize 也打回 20）。
+            setPage(1);
+          }}
           style={{ width: 120 }}
         />
         <Input.Search
           placeholder="搜索名称 / 别名"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
           style={{ width: 200 }}
         />
         <Button icon={<ReloadOutlined />} loading={loading} onClick={() => void loadRows()} />
@@ -166,7 +184,7 @@ export default function MilvusVectorsPage() {
           loading={loading}
           dataSource={rows}
           columns={columns}
-          pagination={{ pageSize: 20, showSizeChanger: false }}
+          pagination={pagination}
         />
       </Card>
     </div>

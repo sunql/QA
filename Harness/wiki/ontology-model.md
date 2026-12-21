@@ -321,6 +321,31 @@ v2 侧的向量写回来（v1 已删、v2 残留）。
 ★ **本体是 LLM 渲染 schema 文本的唯一来源**；`schema_cache` 只用于漂移告警 +
 跨源过滤（见 [[datasource-local-import]]）。
 
+## 本体管理五 Tab 的表格布局口径（2026-12-21）
+
+用户诉求：① **操作列放到最前**；② 列宽显式化、内容**换行**（换行时左对齐 + 上下居中）；
+③ 整个列表**尽可能不出横向滚动条**（除非内容特别长）。
+
+| 口径 | 实现 | 位置 |
+|---|---|---|
+| 操作列最前 | 五个 Tab 的 `columns[0]` 都是「操作」列（MetricTab 仅 admin 可见） | `frontend/src/components/ontology/*Tab.tsx` |
+| 操作列收窄 | 宽 88–96px，按钮用 `<Space size={4} wrap>` **换行**排布（原 ClassTab 宽 230 且横排） | 同上 |
+| 换行 + 垂直居中 | 表格挂 `className="cell-wrap"` ⇒ `white-space: normal` + `overflow-wrap: anywhere` + `vertical-align: middle` | `frontend/src/index.css` |
+| 不出横向滚动条 | `scroll={{ x: <各列宽合计> }}`（**不是** `max-content`）⇒ 容器够宽时表格铺满容器、不滚；不够宽时仍可横向滚动兜底 | 同上 |
+| 长文本不截断 | 去掉 `ellipsis`（与「换行展示」互斥），保留 `Tooltip` 便于查看全文 | 同上 |
+
+⚠️ **两个反直觉点**（改这套时容易踩）：
+1. **不能用 `word-break: break-word`**：那会让**中文逐字竖排**（每行一个字）——正是本仓库
+   旧实现用 `scroll.x=max-content` 规避的退化形态 ⇒ 用 `overflow-wrap: anywhere` +
+   `word-break: normal`（中文按正常规则换行，长英文标识才断词）。
+2. **`scroll.x` 不能省**：省掉则 antd 走 auto 布局，列宽被内容带跑（长文本把表撑宽 ⇒
+   照样出滚动条）⇒ 必须是**显式合计宽**（ClassTab 按 `includeExpired` 分 1312/1392，
+   MetricTab 按 `isAdmin` 分 1468/1372）。
+
+**守卫**：`frontend/src/tests/ontologyTabLayout.test.ts`（21 项，源码级扫描）——
+锁定「操作列在第一列 / 挂 cell-wrap / 不用 max-content / 有显式合计宽 / 不用 ellipsis」
+五条口径；已验证对改前代码**全红**（5 个 tab 各命中 4–5 条）⇒ 非空转守卫。
+
 ## 架构与数据流
 
 ```

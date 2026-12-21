@@ -19,7 +19,18 @@ dependencies = [
     "aiohttp>=3.9.0",
     "tiktoken>=0.7.0",
     "neo4j>=5.23.0",
-    "pymilvus>=2.4.0",
+    # ⚠️ 必须锁在 2.4.x：服务端是 milvusdb/milvus:v2.4.6（见 docker/docker-compose.yml），
+    # 客户端与服务端大版本必须配对。pymilvus 3.x 客户端的 `load()` 会轮询
+    # GetLoadingProgress，与 2.4.6 的返回语义不兼容 ⇒ **新建集合永远加载不起来**
+    # （服务端 QueryCoord 无限重建 channel task：from=-1 to=4 ⇒ 副本落到不存在的节点）。
+    # 症状：本体类召回 100% 走降级，前端固定显示「数据表智能召回暂不可用」。
+    # ⚠️ 下限写成 `>=2.4.0` 会被解析到 3.x 大版本 ⇒ 这里必须显式封顶。
+    # 见 Harness/changes/2026-12-21-ontology-vector-recall-outage/summary.md
+    "pymilvus>=2.4.0,<2.5",
+    # ⚠️ pymilvus 2.4.x 在 import 期就 `from pkg_resources import ...`，
+    # 而 setuptools ≥ 81 已弃用、≥ 84 彻底移除 pkg_resources ⇒ 不封顶则
+    # `import pymilvus` 直接 ModuleNotFoundError: No module named 'pkg_resources'。
+    "setuptools<81",
     "sqlparse>=0.5.0",
     "sqlglot>=30.0.0",
     "cryptography>=42.0.0",

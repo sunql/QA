@@ -174,11 +174,28 @@ export default function SemanticRelationTab({
     }
   };
 
+  // 列宽口径同 ClassTab（2026-12-21）：操作列最前 + 显式定宽 + 合计作 scroll.x
+  // ⇒ 容器够宽不出横向滚动条；长文本换行（.cell-wrap：左对齐 + 上下居中）。
   const columns = [
-    { title: t("forms.ontology.semanticRelationColumns.id"), dataIndex: "id", width: 60 },
+    {
+      title: t("forms.ontology.semanticRelationColumns.actions"),
+      width: 88,
+      render: (_: unknown, record: OntologySemanticRelation) => (
+        <Popconfirm
+          title={t("forms.ontology.deleteConfirm")}
+          onConfirm={() => void handleDelete(record.id)}
+        >
+          <Button size="small" danger>
+            {t("common.delete")}
+          </Button>
+        </Popconfirm>
+      ),
+    },
+    { title: t("forms.ontology.semanticRelationColumns.id"), dataIndex: "id", width: 56 },
     {
       title: t("forms.ontology.semanticRelationColumns.source"),
       dataIndex: "source",
+      width: 240,
       render: (_: unknown, record: OntologySemanticRelation) => (
         <span>
           {className(record.sourceClassId)}
@@ -190,7 +207,7 @@ export default function SemanticRelationTab({
     {
       title: t("forms.ontology.semanticRelationColumns.relationType"),
       dataIndex: "relationType",
-      width: 180,
+      width: 170,
       render: (v: SemanticRelationType) => (
         <Tag color={RELATION_TAG_COLORS[v]}>{t(`enums.semanticRelationType.${v}`)}</Tag>
       ),
@@ -198,7 +215,7 @@ export default function SemanticRelationTab({
     {
       title: t("forms.ontology.semanticRelationColumns.description"),
       dataIndex: "description",
-      ellipsis: { showTitle: false },
+      width: 220,
       render: (v: string | null) =>
         v ? (
           <Tooltip placement="topLeft" title={v}>
@@ -207,20 +224,6 @@ export default function SemanticRelationTab({
         ) : (
           t("common.emDash")
         ),
-    },
-    {
-      title: t("forms.ontology.semanticRelationColumns.actions"),
-      width: 100,
-      render: (_: unknown, record: OntologySemanticRelation) => (
-        <Popconfirm
-          title={t("forms.ontology.deleteConfirm")}
-          onConfirm={() => void handleDelete(record.id)}
-        >
-          <Button size="small" danger>
-            {t("common.delete")}
-          </Button>
-        </Popconfirm>
-      ),
     },
   ];
 
@@ -255,7 +258,9 @@ export default function SemanticRelationTab({
       <Table
         // 横向滚动兜底：窄容器（抽屉/侧栏）里宁可横向滚动，
         // 也不压扁列宽（压扁会让中文逐字竖排并溢出单元格）
-        scroll={{ x: "max-content" }}
+        // ⇒ x 取各列宽合计：88+56+240+170+220 = 774
+        scroll={{ x: 774 }}
+        className="cell-wrap"
         rowKey="id"
         loading={loading}
         dataSource={scopedRelations}

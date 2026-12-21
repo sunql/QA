@@ -191,11 +191,28 @@ export default function JoinTab({ classes, scopeClassIds }: JoinTabProps) {
     }
   };
 
+  // 列宽口径同 ClassTab（2026-12-21）：操作列最前 + 显式定宽 + 合计作 scroll.x
+  // ⇒ 容器够宽不出横向滚动条；长文本换行（.cell-wrap：左对齐 + 上下居中）。
   const columns = [
-    { title: t("forms.ontology.joinColumns.id"), dataIndex: "id", width: 60 },
+    {
+      title: t("forms.ontology.joinColumns.actions"),
+      width: 88,
+      render: (_: unknown, record: OntologyJoin) => (
+        <Popconfirm
+          title={t("forms.ontology.deleteConfirm")}
+          onConfirm={() => void handleDelete(record.id)}
+        >
+          <Button size="small" danger>
+            {t("common.delete")}
+          </Button>
+        </Popconfirm>
+      ),
+    },
+    { title: t("forms.ontology.joinColumns.id"), dataIndex: "id", width: 56 },
     {
       title: t("forms.ontology.joinColumns.source"),
       dataIndex: "sourceClassId",
+      width: 220,
       render: (_: unknown, record: OntologyJoin) => (
         <span>
           {className(record.sourceClassId)}
@@ -207,33 +224,32 @@ export default function JoinTab({ classes, scopeClassIds }: JoinTabProps) {
     {
       title: t("forms.ontology.joinColumns.sourceColumns"),
       dataIndex: "sourceColumns",
-      width: 160,
+      width: 180,
       render: (cols: string[]) => cols.join(" + "),
     },
     {
       title: t("forms.ontology.joinColumns.targetColumns"),
       dataIndex: "targetColumns",
-      width: 160,
+      width: 180,
       render: (cols: string[]) => cols.join(" + "),
     },
     {
       title: t("forms.ontology.joinColumns.joinType"),
       dataIndex: "joinType",
-      width: 100,
+      width: 96,
       render: (v: string) => <Tag color="blue">{v}</Tag>,
     },
     {
       title: t("forms.ontology.joinColumns.relationType"),
       dataIndex: "relationType",
-      width: 120,
+      width: 110,
       render: (v: string) =>
         v === "foreign_key" ? <Tag color="green">{v}</Tag> : <Tag>{v}</Tag>,
     },
     {
       title: t("forms.ontology.joinColumns.description"),
       dataIndex: "description",
-      width: 280,
-      ellipsis: { showTitle: false },
+      width: 200,
       render: (v: string | null) =>
         v ? (
           <Tooltip placement="topLeft" title={v}>
@@ -242,20 +258,6 @@ export default function JoinTab({ classes, scopeClassIds }: JoinTabProps) {
         ) : (
           t("common.emDash")
         ),
-    },
-    {
-      title: t("forms.ontology.joinColumns.actions"),
-      width: 100,
-      render: (_: unknown, record: OntologyJoin) => (
-        <Popconfirm
-          title={t("forms.ontology.deleteConfirm")}
-          onConfirm={() => void handleDelete(record.id)}
-        >
-          <Button size="small" danger>
-            {t("common.delete")}
-          </Button>
-        </Popconfirm>
-      ),
     },
   ];
 
@@ -302,7 +304,9 @@ export default function JoinTab({ classes, scopeClassIds }: JoinTabProps) {
       <Table
         // 横向滚动兜底：窄容器（抽屉/侧栏）里宁可横向滚动，
         // 也不压扁列宽（压扁会让中文逐字竖排并溢出单元格）
-        scroll={{ x: "max-content" }}
+        // ⇒ x 取各列宽合计：88+56+220+180+180+96+110+200 = 1130
+        scroll={{ x: 1130 }}
+        className="cell-wrap"
         rowKey="id"
         loading={loading}
         dataSource={filteredJoins}

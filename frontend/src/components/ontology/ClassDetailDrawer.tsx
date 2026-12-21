@@ -173,24 +173,29 @@ export default function ClassDetailDrawer({
                 rowKey="id"
                 dataSource={properties}
                 pagination={false}
-                scroll={{ x: "max-content" }}
+                // 同五 Tab 口径（2026-12-21）：显式合计宽（抽屉宽 ~560 ⇒ 合计 540
+                // ⇒ 不出横向滚动条）+ .cell-wrap（换行 + 上下居中）
+                scroll={{ x: 540 }}
+                className="cell-wrap"
                 columns={[
                   {
                     title: t("forms.ontology.propertyColumns.propertyName"),
                     dataIndex: "propertyName",
+                    width: 140,
                   },
                   {
                     title: t("forms.ontology.propertyColumns.propertyAlias"),
                     dataIndex: "propertyAlias",
+                    width: 120,
                   },
                   {
                     title: t("forms.ontology.propertyColumns.dataType"),
                     dataIndex: "dataType",
-                    width: 110,
+                    width: 90,
                   },
                   {
                     title: t("ontologyClassCard.detail.keys"),
-                    width: 130,
+                    width: 70,
                     render: (_: unknown, row: OntologyProperty) => (
                       <>
                         {row.isPrimaryKey ? (
@@ -205,6 +210,7 @@ export default function ClassDetailDrawer({
                   {
                     title: t("forms.ontology.propertyColumns.sourceColumn"),
                     dataIndex: "sourceColumn",
+                    width: 120,
                   },
                 ]}
               />

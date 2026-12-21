@@ -54,6 +54,8 @@ const TEMPLATE_REQUIRED_FILES = [
   { rel: "pages/discovery/SourcesPanel.tsx", wiredTables: 1 },
   { rel: "pages/discovery/RunsPanel.tsx", wiredTables: 1 },
   { rel: "pages/DiscoveryReviewPage.tsx", wiredTables: 2 },
+  // 2026-12-21：Milvus 向量列表迁入模板（后端返回全部匹配行 ⇒ 客户端分页）
+  { rel: "pages/MilvusVectorsPage.tsx", wiredTables: 1 },
 ] as const;
 
 /** 扫描的目录（相对 SRC）。`utils/` 有意不在其中，见文件头说明。 */

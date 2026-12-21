@@ -487,6 +487,20 @@ release+load 才可见 ⇒ 残留重复行就是这么攒出来的——2026-09-
   - `/vectors/stats` 的 `_stats` 也只统计这三种（`vectors.py:20-21`）
     ⇒ **kpi 向量数在 stats 里恒为 0**。
 
+### `/vectors` 列表页的分页口径（2026-12-21 归一）
+
+- **客户端分页**：后端 `GET /api/v1/system/vectors/embeddings` **返回全部匹配行**
+  （无 limit / 无分页参数，`backend/app/api/v1/vectors.py:24-44`）
+  ⇒ 前端一次拿全量再翻页，**不是服务端分页**。
+- 分页控件走**仓库通用模板** `useTablePagination()`（`10/20/50/100` 档位、默认 20、
+  带总条数与快速跳页）⇒ 口径与其它列表页一致；过滤条件（类型 / 搜索）变化时
+  `setPage(1)` 回第 1 页并**保留**用户选的页大小。
+- ⚠️ **别在该页注释里写 `pagination={{` 字面量**：分页守卫是纯源码正则扫描
+  （`frontend/src/tests/listPaginationTemplate.test.ts`），注释里的字面量同样会被
+  判成「残留硬编码分页」⇒ 详见
+  [前端列表分页规范](../../rules/前端列表分页规范.md) 的「注释里写字面量同样会被判违规」。
+- 同族的 `Neo4jGraphPage` **仍在白名单**（图数据量大、取数逻辑特殊）⇒ 未归一。
+
 ## 架构与数据流
 
 ```

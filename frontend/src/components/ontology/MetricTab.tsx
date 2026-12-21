@@ -323,81 +323,17 @@ export default function MetricTab({ classes, scopeClassIds }: MetricTabProps) {
     }
   };
 
+  // 列宽口径同 ClassTab（2026-12-21）：操作列最前（限 admin 时）+ 显式定宽
+  // + 合计作 scroll.x ⇒ 容器够宽不出横向滚动条；长文本换行（.cell-wrap）。
   const columns = [
-    { title: t("forms.ontology.metricColumns.id"), dataIndex: "id", width: 60 },
-    { title: t("forms.ontology.metricColumns.metricName"), dataIndex: "metricName" },
-    { title: t("forms.ontology.metricColumns.metricAlias"), dataIndex: "metricAlias" },
-    {
-      title: t("forms.ontology.metricColumns.formula"),
-      dataIndex: "formula",
-      width: 260,
-      ellipsis: { showTitle: false },
-      render: (v: string) => (
-        <Tooltip placement="topLeft" title={v}>
-          {v}
-        </Tooltip>
-      ),
-    },
-    {
-      title: t("forms.ontology.metricColumns.aggFunction"),
-      dataIndex: "aggFunction",
-      width: 100,
-      render: (fn: AggFunction) => t(`enums.aggFunction.${fn}`),
-    },
-    {
-      title: t("forms.ontology.metricColumns.metricTypeColumn"),
-      dataIndex: "metricType",
-      width: 110,
-      render: (v: MetricType) => t(`enums.metricType.${v}`),
-    },
-    {
-      title: t("forms.ontology.metricColumns.aggregationOrderColumn"),
-      dataIndex: "aggregationOrder",
-      width: 140,
-      render: (v: MetricAggregationOrder | null) =>
-        v ? t(`enums.metricAggregationOrder.${v}`) : t("common.emDash"),
-    },
-    {
-      title: t("forms.ontology.metricColumns.executionSourceColumn"),
-      dataIndex: "executionSource",
-      width: 140,
-      render: (v: MetricExecutionSource | null) =>
-        v ? t(`enums.metricExecutionSource.${v}`) : t("common.emDash"),
-    },
-    {
-      title: t("forms.ontology.metricColumns.targetClassId"),
-      dataIndex: "targetClassId",
-      width: 120,
-      render: (id: number | null) =>
-        id
-          ? classes.find((c) => c.id === id)?.className ?? `ID:${id}`
-          : t("common.emDash"),
-    },
-    {
-      title: t("forms.ontology.metricColumns.dimensionDefaults"),
-      dataIndex: "dimensionDefaults",
-      width: 200,
-      ellipsis: { showTitle: false },
-      render: (v: Record<string, string> | null) => {
-        if (!v) return t("common.emDash");
-        const text = Object.entries(v)
-          .map(([k, val]) => `${k}:${val}`)
-          .join(", ");
-        return (
-          <Tooltip placement="topLeft" title={text}>
-            {text}
-          </Tooltip>
-        );
-      },
-    },
     // 编辑/删除限 admin（后端 requireAdmin 兜底）：非管理员不渲染操作列。
     ...(isAdmin
       ? [
           {
             title: t("forms.ontology.metricColumns.actions"),
-            width: 120,
+            width: 96,
             render: (_: unknown, record: OntologyMetric) => (
-              <Space>
+              <Space size={4} wrap>
                 <Button size="small" onClick={() => openEdit(record)}>
                   {t("common.edit")}
                 </Button>
@@ -414,6 +350,78 @@ export default function MetricTab({ classes, scopeClassIds }: MetricTabProps) {
           },
         ]
       : []),
+    { title: t("forms.ontology.metricColumns.id"), dataIndex: "id", width: 56 },
+    {
+      title: t("forms.ontology.metricColumns.metricName"),
+      dataIndex: "metricName",
+      width: 170,
+    },
+    {
+      title: t("forms.ontology.metricColumns.metricAlias"),
+      dataIndex: "metricAlias",
+      width: 140,
+    },
+    {
+      title: t("forms.ontology.metricColumns.formula"),
+      dataIndex: "formula",
+      width: 240,
+      render: (v: string) => (
+        <Tooltip placement="topLeft" title={v}>
+          {v}
+        </Tooltip>
+      ),
+    },
+    {
+      title: t("forms.ontology.metricColumns.aggFunction"),
+      dataIndex: "aggFunction",
+      width: 90,
+      render: (fn: AggFunction) => t(`enums.aggFunction.${fn}`),
+    },
+    {
+      title: t("forms.ontology.metricColumns.metricTypeColumn"),
+      dataIndex: "metricType",
+      width: 96,
+      render: (v: MetricType) => t(`enums.metricType.${v}`),
+    },
+    {
+      title: t("forms.ontology.metricColumns.aggregationOrderColumn"),
+      dataIndex: "aggregationOrder",
+      width: 130,
+      render: (v: MetricAggregationOrder | null) =>
+        v ? t(`enums.metricAggregationOrder.${v}`) : t("common.emDash"),
+    },
+    {
+      title: t("forms.ontology.metricColumns.executionSourceColumn"),
+      dataIndex: "executionSource",
+      width: 130,
+      render: (v: MetricExecutionSource | null) =>
+        v ? t(`enums.metricExecutionSource.${v}`) : t("common.emDash"),
+    },
+    {
+      title: t("forms.ontology.metricColumns.targetClassId"),
+      dataIndex: "targetClassId",
+      width: 130,
+      render: (id: number | null) =>
+        id
+          ? classes.find((c) => c.id === id)?.className ?? `ID:${id}`
+          : t("common.emDash"),
+    },
+    {
+      title: t("forms.ontology.metricColumns.dimensionDefaults"),
+      dataIndex: "dimensionDefaults",
+      width: 190,
+      render: (v: Record<string, string> | null) => {
+        if (!v) return t("common.emDash");
+        const text = Object.entries(v)
+          .map(([k, val]) => `${k}:${val}`)
+          .join(", ");
+        return (
+          <Tooltip placement="topLeft" title={text}>
+            {text}
+          </Tooltip>
+        );
+      },
+    },
   ];
 
   return (
@@ -440,7 +448,9 @@ export default function MetricTab({ classes, scopeClassIds }: MetricTabProps) {
       <Table
         // 横向滚动兜底：窄容器（抽屉/侧栏）里宁可横向滚动，
         // 也不压扁列宽（压扁会让中文逐字竖排并溢出单元格）
-        scroll={{ x: "max-content" }}
+        // ⇒ x 取各列宽合计：96+56+170+140+240+90+96+130+130+130+190 = 1468（无操作列 -96）
+        scroll={{ x: isAdmin ? 1468 : 1372 }}
+        className="cell-wrap"
         rowKey="id"
         loading={loading}
         dataSource={filteredMetrics}

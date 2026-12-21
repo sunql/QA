@@ -1,4 +1,4 @@
-# 智能问答系统（QA System）
+# 企业通用AI平台（AI Plat System）
 
 基于 Python + FastAPI 的智能问答系统，核心能力：多模型动态路由与 Token 成本计量、Harness 本体（Ontology）管理、自然语言转 SQL（NL2SQL）、自动图表渲染、可配置多数据源查询。
 

@@ -10,13 +10,26 @@
 - **检索不可用时只显示仍可核实事实**：事实来自对象元数据与挂载 KPI 定义
   （不含实例数值、不含凭空补写条款）；
 - **不暴露直接存储地址**：版本指向只给站内相对回查路径（逐次重验权限）。
+
+**关联自身的有效期（0225 · ONT-04 关系有效期缺口）**
+-----------------------------------------------------
+依据状态的判定顺序：**先看关联自身**的有效期窗口
+（``document_entity_relation.valid_from`` / ``valid_to``），**再回落**到
+既有的文档级推导（文档状态 / 生效日 / 已发布版本）：
+
+- 关联已过期 ⇒ ``EXPIRED``（**不**回落）；
+- 关联尚未生效 ⇒ ``NOT_YET_EFFECTIVE``（**不**回落）；
+- 关联有效 / 无期限约束 ⇒ 回落既有推导口径（**存量行行为不变**）。
+
+有效期判定口径**唯一定义**在
+``app/services/knowledge/relation_validity.py``（本模块不另造一套）。
 """
 
 from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from datetime import date
+from datetime import UTC, date, datetime
 from urllib.parse import quote
 
 from sqlalchemy import select
@@ -55,6 +68,11 @@ from app.services.knowledge.relation_access import (
     listAuthorizedRelations,
     resolveEffectiveRelations,
 )
+from app.services.knowledge.relation_validity import (
+    VALIDITY_EXPIRED,
+    VALIDITY_NOT_YET_EFFECTIVE,
+    evaluateRelationValidity,
+)
 from app.services.messages_zh import MSG_BUSINESS_OBJECT_NOT_FOUND
 
 logger = logging.getLogger(__name__)
@@ -66,6 +84,16 @@ _ACTIVE_DOCUMENT_STATUS = "ACTIVE"
 
 def _today() -> date:
     return date.today()
+
+
+def _now() -> datetime:
+    """判定时刻（UTC 带时区）—— 关联有效期窗口按**时刻**裁决。
+
+    与 :func:`_today`（文档级「生效日」按**日**比较）分开：有效期窗口是
+    ``TIMESTAMPTZ`` ⇒ 必须按时刻比，且必须带时区（naive 与 aware 比较会抛
+    ``TypeError``）。测试可 monkeypatch 本函数固定时钟。
+    """
+    return datetime.now(UTC)
 
 
 @dataclass(frozen=True)
@@ -226,12 +254,39 @@ def _basisStatus(
     return BASIS_VERIFIED, None
 
 
+def _relationBasisStatus(
+    row: DocumentEntityRelation,
+    catalog: DocumentCatalog | None,
+    version: DocumentVersion | None,
+    today: date,
+    now: datetime,
+) -> tuple[str, str | None]:
+    """依据状态：**优先**关联自身的有效期，**回落**既有文档级推导。
+
+    - 关联窗口已过（``valid_to < now``）⇒ ``EXPIRED``；
+    - 关联窗口未到（``valid_from > now``）⇒ ``NOT_YET_EFFECTIVE``；
+    - 其余（含**两者皆空**的存量行）⇒ 回落 `_basisStatus`（文档状态 / 生效日 /
+      已发布版本）⇒ **存量行行为逐条不变**。
+
+    有效期判定口径唯一定义在 ``knowledge.relation_validity``（不另造一套）。
+    """
+    validity = evaluateRelationValidity(
+        validFrom=row.valid_from, validTo=row.valid_to, now=now
+    )
+    if validity.state == VALIDITY_EXPIRED:
+        return BASIS_EXPIRED, validity.reason
+    if validity.state == VALIDITY_NOT_YET_EFFECTIVE:
+        return BASIS_NOT_YET_EFFECTIVE, validity.reason
+    return _basisStatus(catalog, version, today)
+
+
 async def _formalRelations(
     session: AsyncSession,
     *,
     scope: _ObjectScope,
     accessScope: RelationAccessScope,
     today: date,
+    now: datetime,
 ) -> tuple[list[KnowledgeRelationRead], list[str]]:
     """授权 + 生效的正式关联（候选不在此列）。"""
     rows: list[DocumentEntityRelation] = []
@@ -296,7 +351,9 @@ async def _formalRelations(
     result: list[KnowledgeRelationRead] = []
     for row in sorted(ordered, key=lambda item: int(item.id)):
         catalog, version = docInfo.get(str(row.document_id), (None, None))
-        basisStatus, basisReason = _basisStatus(catalog, version, today)
+        basisStatus, basisReason = _relationBasisStatus(
+            row, catalog, version, today, now
+        )
         groupKey = (
             str(row.entity_type),
             str(row.entity_key),
@@ -463,6 +520,7 @@ async def buildKnowledgePanel(
     """装配对象知识面板（检索失败 ⇒ 降级为「仅仍可核实事实」）。"""
     obj, scope = await _loadScope(session, code)
     today = _today()
+    now = _now()
     try:
         accessScope = await deriveRelationAccessScope(session, user)
         formal, conflicts = await _formalRelations(
@@ -470,6 +528,7 @@ async def buildKnowledgePanel(
             scope=scope,
             accessScope=accessScope,
             today=today,
+            now=now,
         )
         candidates = await _candidates(
             session, scope=scope, accessScope=accessScope
@@ -513,6 +572,7 @@ async def buildKnowledgePanel(
         conflicts=conflicts,
         coverage_note=(
             "正式依据 = 授权生效关联（排除未决候选与文档缺失）；"
-            "过期 / 冲突 / 缺依据按 basisStatus 分开；候选仅在候选区展示。"
+            "过期 / 冲突 / 缺依据按 basisStatus 分开；候选仅在候选区展示；"
+            "关联自身有效期优先于文档级推导。"
         ),
     )

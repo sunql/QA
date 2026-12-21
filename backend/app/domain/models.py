@@ -2475,6 +2475,18 @@ class DocumentEntityRelation(Base):
     一行 = 一个（文档 × 业务实体 × 关系类型）三元组。
     用于：RAG 检索时按实体权限过滤 + 「某供应商有哪些合同」类查询。
     唯一约束防止重复关联。
+
+    **有效期窗口（0225 · ONT-04 关系有效期缺口）**
+    ------------------------------------------
+    ``valid_from`` / ``valid_to`` 让**关联自身**携带有效期 ⇒ 不再只能靠
+    文档状态 / 生效日间接推导（口径见
+    ``app/services/knowledge/relation_validity.py``，本包唯一判定入口）：
+
+    - ``valid_from IS NULL`` ⇒ 立即生效（无起点）；
+    - ``valid_to IS NULL`` ⇒ 长期有效（无终点）；
+    - **两者皆空 ⇒ 恒有效** ⇒ 存量行**零改写**、读侧行为与 0225 之前逐条一致；
+    - ``valid_to < now()`` ⇒ 已过期；
+    - ``valid_from > now()`` ⇒ 尚未生效。
     """
 
     __tablename__ = "document_entity_relation"
@@ -2491,6 +2503,18 @@ class DocumentEntityRelation(Base):
     )
     created_time: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=_utcnow
+    )
+    # 0225：**关联自身的有效期窗口**（可空 ⇒ 存量行 = 无期限约束 = 恒有效）。
+    # 判定口径唯一定义在 ``app/services/knowledge/relation_validity.py``。
+    valid_from: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+        comment="关联有效期起点（NULL = 立即生效 / 无起点）",
+    )
+    valid_to: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+        comment="关联有效期终点（NULL = 长期有效 / 无终点）",
     )
 
     __table_args__ = (
@@ -2509,6 +2533,12 @@ class DocumentEntityRelation(Base):
         CheckConstraint(
             "length(entity_key) > 0",
             name="ck_doc_rel_entity_key_nonempty",
+        ),
+        # 0225：窗口自洽（起点不晚于终点）。两列皆空 / 单边为空都合法
+        # （= 无起点 / 无终点）⇒ 只有**都给出**时才比较。
+        CheckConstraint(
+            "valid_to IS NULL OR valid_from IS NULL OR valid_to > valid_from",
+            name="ck_doc_rel_valid_range",
         ),
     )
 

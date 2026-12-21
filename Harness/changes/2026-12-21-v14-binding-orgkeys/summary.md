@@ -37,3 +37,49 @@
   两侧不同名报不匹配码 / 候选名单外属性视为未绑）。
 - 受影响既有套件（采购口径 / 单位 / ONT-04 / 催货 / 到货跟踪 / 鉴权守卫 / 两态表 等 15 文件）⇒ **199 passed**（207.11s，exit 0）。
 - ruff 全绿；`git diff --check` 干净；`alembic heads` 保持 **0225** 单 head（**本包无迁移**）。
+
+---
+
+## 补记 2（2026-12-21 · 采购口径裁决落地：收货侧 = `STK_UOM`）
+
+### A. 业务裁决（已确认，不代签）
+
+**收货行单位属性 = `STK_UOM`（库存单位）**；订单行单位属性 = `PO_UOM`（采购单位）。
+⇒ 两侧**属性名不同**（原先的实现要求「同名才连接」）⇒ 必须支持**显式跨侧配对**。
+
+### B. 实现
+
+| 项 | 内容 |
+|---|---|
+| **候选名单拆分** | 订单侧 `UNIT_PROPERTY_CANDIDATES`（UNIT, PO_UOM, …）／收货侧**独立** `RECEIPT_UNIT_PROPERTY_CANDIDATES`（UNIT, **STK_UOM**, PO_UOM, …）⇒ 收货侧不再先命中「采购单位」`PO_UOM`（口径漂移）。⚠ 收货侧 `STK_UOM` 排在 `PO_UOM` 前（裁决优先库存单位）；`UNIT` 仍排最前 ⇒ 既有夹具解析结果不变 |
+| **显式配对表** | `UNIT_ATTRIBUTE_PAIRS = (("PO_UOM", "STK_UOM"),)` ⇒ 声明「订单采购单位 ↔ 收货库存单位 **属同一单位口径**（系数 1，无需换算）」⇒ 命中即允许按单位分组抵减。**未**在配对表里的跨侧不同名组合 ⇒ 仍 fail-closed（`BINDING_UNIT_KEY_MISMATCH`）⇒ 不猜、不静默跨单位抵减 |
+| **能力对象补字段** | `UnitCapability.receiptUnitProperty`（收货侧**属性名**）⇒ 两侧可不同名 |
+
+### C. ⭐ 修掉一处**被夹具掩盖的假绿**（真实缺陷）
+
+`pending_delivery_sql._receiptJoin` 的单位 JOIN 条件此前是：
+
+```python
+f" AND R.{unit.unitProperty} = O.{unit.orderUnitColumn}"   # ❌ 左侧用【订单侧属性名】当收货表列名
+```
+
+⇒ 属性名 ≠ 物理列名时（生产：本体属性 `UNIT` → 物理列 `PO_UOM`）会生成**不存在的列** ⇒ SQL 直接报错；
+**夹具里属性名恰好 == 列名**（`UNIT: "UNIT"`）⇒ 一直绿 ⇒ **假绿**。
+
+⇒ 修为两侧各用各自的物理列：`R.{unit.receiptUnitColumn} = O.{unit.orderUnitColumn}`。
+
+### D. 测试
+
+- **新增/更新** `backend/app/tests/unit/test_v14_binding_orgkeys.py`（**17** 例）：
+  一次判定全部上报（缺单位 / 缺组织+单位 / 缺状态+单位 / 四类全缺 / 主码优先级 / message 不重复 reason /
+  单位码单一来源）+ 候选顺序敏感 + **业务裁决配对**（`PO_UOM`↔`STK_UOM` 命中）+ **收货侧优先 `STK_UOM`**
+  + 未配对的跨侧不同名仍 fail-closed + 候选名单外属性视为未绑。
+- 受影响既有套件（17 文件）⇒ **208 passed**（220.72s，exit 0）。
+- ruff 全绿；`git diff --check` 干净；`alembic heads` = **0225** 单 head（本包无迁移）。
+
+### E. 仍未闭环（**不代签**）
+
+- **换算系数**：配对表声明「同一口径、系数 1」是按业务裁决「收货侧用 `STK_UOM`」的**隐含前提**
+  （裁决的是**用哪一列**，未涉及尺度换算）⇒ 若业务后续确认采购单位与库存单位**尺度不同**
+  （如 吨 ↔ 千克），需另加**换算机制**（本包**未**实现，属新工作项）。
+- **生产 THBI 的实际属性/列名**本机无法复核 ⇒ 标 `unknown`。

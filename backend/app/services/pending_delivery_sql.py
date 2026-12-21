@@ -164,8 +164,12 @@ def _receiptJoin(
             f" = O.{order.column(caps.sourceProperty)}"
         )
     if unit is not None and unit.hasReceiptUnit:
+        # ⚠️ **两侧各用各自的物理列**：收货侧是 ``receiptUnitColumn``（收货行的单位列），
+        # 订单侧是 ``orderUnitColumn``。此前左侧误用**订单侧属性名**当列名
+        # ⇒ 属性名 ≠ 物理列名时（生产：属性 ``UNIT`` → 列 ``PO_UOM``）会生成
+        # **不存在的列** ⇒ SQL 直接报错（夹具里属性名==列名 ⇒ 假绿）。
         join += (
-            f" AND R.{unit.unitProperty} = O.{unit.orderUnitColumn}"
+            f" AND R.{unit.receiptUnitColumn} = O.{unit.orderUnitColumn}"
         )
     return join
 

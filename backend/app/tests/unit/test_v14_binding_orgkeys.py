@@ -97,7 +97,7 @@ class TestAggregatedCapabilityResolution:
     def test_missing_unit_only_reports_unit(self) -> None:
         order = {k: v for k, v in _ORDER_COLUMNS.items() if k != "UNIT"}
         with pytest.raises(ProcurementCapabilityError) as exc:
-            resolveProcurementCapabilities(_order(order), _receipt())
+            resolveProcurementCapabilities(_order(order), _receipt(_RECEIPT_COLUMNS))
         assert exc.value.reason == REASON_MISSING_UNIT
         assert exc.value.missing == (REASON_MISSING_UNIT,)
 
@@ -108,7 +108,7 @@ class TestAggregatedCapabilityResolution:
         }
         receipt = {k: v for k, v in _RECEIPT_COLUMNS.items() if k != "ORG_CODE"}
         with pytest.raises(ProcurementCapabilityError) as exc:
-            resolveProcurementCapabilities(_order(order), _receipt())
+            resolveProcurementCapabilities(_order(order), _receipt(receipt))
         assert "BINDING_MISSING_ORG_KEY" in exc.value.missing
         assert REASON_MISSING_UNIT in exc.value.missing
         assert len(exc.value.missing) == 2, exc.value.missing
@@ -125,18 +125,19 @@ class TestAggregatedCapabilityResolution:
         assert REASON_MISSING_UNIT in exc.value.missing
 
     def test_missing_all_four_reports_four(self) -> None:
+        """组织 / 状态 / 来源 / 单位**四项全缺** ⇒ 四个原因码一次报全。
+
+        注：来源键**两侧都缺**是合法的（单来源等价 ⇒ 按组织键汇总）⇒ 本例让
+        **收货侧有**来源键而订单侧没有 ⇒ 触发来源键不一致码，四类才凑齐。
+        """
         order = {
             k: v
             for k, v in _ORDER_COLUMNS.items()
             if k not in ("ORG_CODE", "ORDER_STATUS", "SOURCE_SYSTEM", "UNIT")
         }
-        receipt = {
-            k: v
-            for k, v in _RECEIPT_COLUMNS.items()
-            if k not in ("ORG_CODE", "SOURCE_SYSTEM")
-        }
+        receipt = {k: v for k, v in _RECEIPT_COLUMNS.items() if k != "ORG_CODE"}
         with pytest.raises(ProcurementCapabilityError) as exc:
-            resolveProcurementCapabilities(_order(order), _receipt())
+            resolveProcurementCapabilities(_order(order), _receipt(receipt))
         assert len(exc.value.missing) == 4, exc.value.missing
         assert set(exc.value.missing) <= set(CAPABILITY_REASON_ORDER)
 
@@ -154,7 +155,7 @@ class TestAggregatedCapabilityResolution:
         """外层会拼 ``{reason}：{message}`` ⇒ message 自身不得再带 reason 前缀。"""
         order = {k: v for k, v in _ORDER_COLUMNS.items() if k != "UNIT"}
         with pytest.raises(ProcurementCapabilityError) as exc:
-            resolveProcurementCapabilities(_order(order), _receipt())
+            resolveProcurementCapabilities(_order(order), _receipt(_RECEIPT_COLUMNS))
         assert not exc.value.message.startswith(exc.value.reason)
         assert exc.value.reason in exc.value.message
 
@@ -216,8 +217,23 @@ class TestCandidateNameOrdering:
         assert REASON_UNIT_KEY_MISMATCH in exc.value.missing
 
     def test_receipt_unit_property_outside_candidates_is_accepted(self) -> None:
-        """收货侧绑了**候选名单外**的单位属性（如 ``STK_UOM``）⇒ 视为未绑单位属性
+        """收货侧绑了**候选名单外**的单位属性（如 ``PCS_UOM``）⇒ 视为未绑单位属性
         （合法：收货量按标准单位计，与订单行同单位）⇒ 不报不匹配码。"""
+        order = {k: v for k, v in _ORDER_COLUMNS.items() if k != "UNIT"} | {
+            "PO_UOM": "PO_UOM"
+        }
+        receipt = {k: v for k, v in _RECEIPT_COLUMNS.items() if k != "UNIT"} | {
+            "PCS_UOM": "PCS_UOM"
+        }
+        _, unit = resolveProcurementCapabilities(_order(order), _receipt(receipt))
+        assert unit.unitProperty == "PO_UOM"
+        assert unit.receiptUnitColumn is None
+        assert unit.receiptUnitProperty is None
+
+    def test_business_ruling_po_uom_pairs_with_stk_uom(self) -> None:
+        """⭐ 2026-12-21 采购口径裁决：订单侧**采购单位** ``PO_UOM`` ↔ 收货侧
+        **库存单位** ``STK_UOM`` ⇒ 两侧**不同名但同一口径**（系数 1）⇒ 配对命中，
+        允许按单位分组抵减（不再报 ``BINDING_UNIT_KEY_MISMATCH``）。"""
         order = {k: v for k, v in _ORDER_COLUMNS.items() if k != "UNIT"} | {
             "PO_UOM": "PO_UOM"
         }
@@ -226,4 +242,31 @@ class TestCandidateNameOrdering:
         }
         _, unit = resolveProcurementCapabilities(_order(order), _receipt(receipt))
         assert unit.unitProperty == "PO_UOM"
-        assert unit.receiptUnitColumn is None
+        assert unit.orderUnitColumn == "PO_UOM"
+        assert unit.receiptUnitProperty == "STK_UOM"
+        assert unit.receiptUnitColumn == "STK_UOM"
+
+    def test_receipt_side_prefers_stk_uom_over_po_uom(self) -> None:
+        """收货侧同时绑了 ``PO_UOM`` 与 ``STK_UOM`` ⇒ 按裁决取**库存单位**
+        ``STK_UOM``（收货候选名单里它排前）。"""
+        order = {k: v for k, v in _ORDER_COLUMNS.items() if k != "UNIT"} | {
+            "PO_UOM": "PO_UOM"
+        }
+        receipt = {k: v for k, v in _RECEIPT_COLUMNS.items() if k != "UNIT"} | {
+            "PO_UOM": "PO_UOM",
+            "STK_UOM": "STK_UOM",
+        }
+        _, unit = resolveProcurementCapabilities(_order(order), _receipt(receipt))
+        assert unit.receiptUnitProperty == "STK_UOM"
+
+    def test_unpaired_cross_side_names_still_fail_closed(self) -> None:
+        """**未**在配对表里的跨侧不同名组合 ⇒ 仍 fail-closed（不猜、不静默抵减）。"""
+        order = {k: v for k, v in _ORDER_COLUMNS.items() if k != "UNIT"} | {
+            "MEASURE_UNIT": "MEASURE_UNIT"
+        }
+        receipt = {k: v for k, v in _RECEIPT_COLUMNS.items() if k != "UNIT"} | {
+            "QTY_UNIT": "QTY_UNIT"
+        }
+        with pytest.raises(ProcurementCapabilityError) as exc:
+            resolveProcurementCapabilities(_order(order), _receipt(receipt))
+        assert REASON_UNIT_KEY_MISMATCH in exc.value.missing

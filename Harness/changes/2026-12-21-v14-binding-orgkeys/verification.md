@@ -11,6 +11,7 @@
 |---|---|---|---|
 | 1 | `pytest -q -p no:randomly app/tests/unit/test_v14_binding_orgkeys.py` | 0 | **14 passed**（10.06s） |
 | 2 | `pytest -q -p no:randomly`（15 个受影响文件：采购口径 / 单位 / ONT-04 / 催货 / 到货跟踪 / 鉴权守卫 / 两态表 / L0 / P0-07 / 种子） | 0 | **199 passed**（207.11s） |
+| 2b | 采购口径裁决（收货侧 `STK_UOM`）落地后复跑（17 个受影响文件 + 新契约文件） | 0 | **208 passed**（220.72s） |
 | 3 | `ruff check`（本包 4 个改动文件 + 2 个新测试文件） | 0 | All checks passed |
 | 4 | `git diff --check` | 0 | 无输出 |
 | 5 | `alembic heads` | 0 | **0225 (head)**（本包**无迁移**） |
@@ -21,6 +22,13 @@
 ⇒ 把单位要求扩张到「催货回查面」「到货跟踪概览」（这两个面按缺口线 2 的 F1 观察项**未登记单位缺口**）。
 ⇒ 修法：兜底改用只判组织/状态/来源的 `_requireQueryCapabilities`（单位保持可选维度）。
 ⇒ 复跑 199 passed。**教训**：通用构形的兜底路径不得引入该面未登记的能力要求。
+
+## 一处被夹具掩盖的假绿（已修）
+
+`pending_delivery_sql._receiptJoin` 的单位 JOIN 条件左侧此前用**订单侧属性名**当收货表列名
+（`R.{unit.unitProperty}`）⇒ 属性名 ≠ 物理列名时（生产：属性 `UNIT` → 列 `PO_UOM`）生成
+**不存在的列** ⇒ SQL 报错；夹具里属性名 == 列名 ⇒ 一直绿 ⇒ **假绿**。
+⇒ 修为 `R.{unit.receiptUnitColumn} = O.{unit.orderUnitColumn}`（两侧各用各自的物理列）。
 
 ## 未执行 / 外部待验
 

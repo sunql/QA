@@ -658,6 +658,47 @@ pass KPI 暂失 Tier A（degraded 注入，不阻断，但口径不完整）。
 | SQLite 测试自增失败 | 主键须用 BigIntPk（with_variant Integer） |
 | 后端 500 `UndefinedTableError: relation "xxx" does not exist` | DB 落后于 ORM（迁移未应用）。`cd backend && DATABASE_URL=postgresql+asyncpg://qa_user:<REDACTED>@localhost:5433/qa_metadata alembic upgrade head` |
 | 后端 500 `ConnectionRefusedError [Errno 61] Connection refused` | 连了 5432，但 Docker 把宿主 5433 映射到容器 5432（`docker-compose.yml` 注释「避开宿主 5432（被 openmetadata 占用）」）。本机连 PG 全部走 5433 |
+| 前端固定显示「数据表智能召回暂不可用」；日志 `本体类回退降级 reason=search_error` | **Milvus 本体向量集合缺失或加载不了**。三查：① `docker exec qa-backend python3 -c "from app.infrastructure import milvus_client as m; m._connect(); print(m.hasEmbeddingCollection('ontology_class_embeddings'))"` ⇒ `False` = 集合没建（跑 `scripts/sync_ontology_vectors.py --allow-prod`）；② 集合存在但 `docker logs qa-backend \| grep "本体类回退降级"` 显示 `reason=search_error` ⇒ **Milvus 实例损坏**（见下「Milvus 实例损坏复位」）；③ `reason=no_match` / `no_hits` ⇒ 集合有但向量不全（回填未跑完或 provider 维度不符，须 1024） |
+
+## Milvus 实例损坏复位（2026-12-21 入册）
+
+**判定签名**（与「向量集合缺失」区分开）：
+
+- `Collection.load()` **永久挂住**（>25s 不返回）——**连新建的空集合都 load 不上去**；
+- `utility.loading_progress` 恒 **0%**；search 抛 `code=103`；
+- Milvus 服务端日志：`create channel task` 每 200ms 无限重试，且
+  `process tasks related to node done` 的 `channelTaskNum` 持续增长不归零；
+  `failed to subscribe channel ... rpc error: code = Canceled` +
+  `target doesn't contain this channel: channel reduplicates`；
+- **已存在的集合仍能 search**（其「已加载」状态在服务端持久化）⇒ 读路径没坏，
+  坏的只是「给新集合分配 channel」。
+
+**⚠️ `docker restart` / `compose restart` 没用**：QueryCoord 的 channel 任务队列是
+etcd 里的**持久状态**，重启不解 ⇒ 必须**清三卷**。
+
+**复位流程**（本地 dev；生产同款但需停机窗口 + 先做 PG 备份）：
+
+```bash
+# 0) 先备份三卷（scripts/backup_milvus.sh ⇒ backups/milvus/*.tar.gz）
+# 1) 删容器 + 清三卷（⚠️ 破坏性：全部向量丢失；守卫要求 QA_SYSTEM_VOLUME_GUARD_BYPASS=1，
+#    且 PG/Neo4j/MySQL 卷不在此列、绝不连带删除）
+docker compose -f docker/docker-compose.yml rm -sf milvus-standalone milvus-etcd milvus-minio
+docker volume rm qa-system_milvus_data qa-system_milvus_etcd qa-system_milvus_minio
+# 2) 重起（etcd → minio → standalone，等 qa-milvus healthy）
+docker compose -f docker/docker-compose.yml up -d milvus-etcd milvus-minio
+docker compose -f docker/docker-compose.yml up -d milvus-standalone
+# 3) 后端/worker 必须跟重启（连接陈旧 ⇒ code=106）
+docker restart qa-backend qa-agent-orchestration-worker qa-document-worker
+# 4) 重建向量（全部可重建）
+cd backend && uv run python scripts/sync_ontology_vectors.py --allow-prod   # 本体 class/property/metric
+uv run python -m scripts.backfill_registry_v2 --allow-prod                    # 治理维度 v2 影子
+uv run python -m scripts.backfill_document_embeddings_v2                      # 文档 chunk
+# 5) query_embeddings 不需重建：空集合会被应用自动创建
+```
+
+**判据**：新建集合 `load()` 在 **1s 内**返回 + search 命中 ⇒ 实例已恢复；
+本体向量回填摘要 `failed* == 0` 且 `listAllEmbeddings()` 行数 > 0 ⇒ 召回恢复
+（提问后 `docker logs qa-backend | grep -c "本体类回退降级"` 不再增长）。
 
 ## 迁移与端口映射（2026-08-30 踩坑）
 

@@ -39,7 +39,10 @@ WARNING:app.services.chat_recall:本体类回退降级 reason=search_error total
 ⇒ 生产**曾经**有向量；之后被清空（`reset_milvus_collections.py` /
 `backfill --cleanup` 的 drop / 数据卷重建）且**没有任何自愈机制**。
 
-### 根因 B：服务端 2.4.6 × 客户端 pymilvus 3.0.1 ⇒ 新建集合加载不起来
+### 根因 B：Milvus **实例损坏**（etcd/minio 持久状态）⇒ 新建集合拿不到 channel ⇒ load 永久挂住
+
+> ⚠️ **2026-12-21 21:45 修正**：本节初版判为「客户端 3.0.1 × 服务端 2.4.6 版本错配」，
+> **该判定被实测推翻**。真因是**实例损坏**。
 
 - 服务端：`docker/docker-compose.yml` → `image: milvusdb/milvus:v2.4.6`（2023）
 - 客户端：`uv.lock` → `pymilvus 3.0.1`（由 `pyproject.toml` 的 `pymilvus>=2.4.0`
@@ -51,14 +54,23 @@ WARNING:app.services.chat_recall:本体类回退降级 reason=search_error total
   | 插入 1 行 → `load()` | 仍挂死 |
   | 插入 1 行 → `flush()` → `load(_async=True)` | `loading_progress` 恒 **0%**（60s 不动），search 抛 `code=103` |
   | 索引状态 | **3s 内 Finished** ⇒ 索引不是阻塞点 |
-  | 重启 Milvus 后重试 load | 仍 0% ⇒ 不是启动竞态 |
+  | `docker restart qa-milvus` 后重试 load | 仍 0% ⇒ **不是启动竞态**（restart 没用） |
   | 已存在的集合（`document_embeddings`）search | **正常**（100% loaded）⇒ 读路径没问题，只有「加载新集合」坏 |
-  | 服务端日志 | `create channel task` 每 200ms 无限重试，`[from=-1] [to=4]` ⇒ 副本被分配到**不存在的节点 4** ⇒ 任务永不完成 |
-- ⇒ **客户端大版本与服务端大版本错配**：3.x 客户端的 `load()` 会轮询
-  `GetLoadingProgress`，与 2.4.6 的返回语义不兼容（同步 load 挂死）；即便用
-  `_async=True` 绕过客户端等待，**服务端侧的 channel 分配依然失败**。
-- ⇒ 已存在的集合能 search，是因为它们的「已加载」状态在服务端持久化，
-  **与当前客户端无关**；一旦需要 `release + load`（`refreshCollection`）同样会挂。
+  | 服务端日志 | `create channel task` 每 200ms 无限重试，`[from=-1] [to=4]`；`process tasks related to node done` 显示 `channelTaskNum=20` **卡在处理中永不完成**；`failed to subscribe channel ... rpc error: code = Canceled` + `target doesn't contain this channel: channel reduplicates` |
+- ⇒ **QueryCoord 的 channel 任务队列被堵死**（etcd/minio 里的持久状态损坏）⇒
+  新集合永远拿不到 DML channel ⇒ 无法 load ⇒ **新集合即使建出来也不可用**。
+- ⇒ **解药（已实证）**：清三卷（`milvus_data` / `milvus_etcd` / `milvus_minio`）+ 重建
+  ⇒ 健康实例上 `load()` **0.4s 返回**、search 命中。
+- ⇒ 该故障签名与仓内既有记录一致（`qa-system-milvus-local-reset-procedure`）：
+  「`Collection.load()` 永久挂住（连新建的空集合都 load 不上去）⇒ 不是集合数据坏了，
+  是实例坏了（restart milvus / milvus-etcd / milvus-minio **都没用**）」。
+
+**⇒ 版本错配的处置（预防性加固，非解药）**：
+降级到 `pymilvus 2.4.15` 后，在**损坏实例**上 `load()` 同样挂死（exit 124）；
+但在**健康实例**上 `pymilvus 3.0.1` 与 `2.4.15` **都正常**（load 0.4s / 0.6s，
+search 均命中）⇒ 版本不是决定因素。
+保留降级的理由只剩「客户端与服务端 minor 对齐 = 官方支持配对 + 仓库代码本就是 2.x API 风格」，
+定位为**预防性加固**，不写成根因修复。
 
 ## 三、附带发现（独立缺陷，非本次故障原因，但放大症状）
 
@@ -77,23 +89,52 @@ WARNING:app.services.chat_recall:本体类回退降级 reason=search_error total
 | seed 后建集合+回填脚本 | `backend/scripts/sync_ontology_vectors.py` | ✅ 已写（12 条单测通过） |
 | 脚本单测 | `backend/app/tests/unit/test_sync_ontology_vectors_script.py` | ✅ 12/12 |
 | 部署流程纳入 seed 清单 | `Harness/rules/部署与访问规范.md` §5.1.1 | ✅ 已写 |
-| 根因 B 的根治（版本对齐） | — | ❌ **待决策**（见下） |
+| 客户端对齐服务端 minor（预防性加固） | `backend/pyproject.toml` + `uv.lock` | ✅ 已做（pymilvus 2.4.15 + `setuptools<81`）——**非根因修复** |
+| 本地实例复位（清三卷 + 重建向量） | 操作记录见 §六 | ✅ 已做（load 0.4s / search 命中） |
 
-## 五、待决策：根因 B 怎么修（**必须先决策再动手**）
+### 依赖变更的连带影响（S1 落地时必须一起交代）
 
-三条路，影响面依次增大：
+| 项 | 影响 |
+|---|---|
+| `pymilvus 3.0.1 → 2.4.15` | 服务端 `milvus v2.4.6` 不动 ⇒ **客户端与服务端 minor 对齐**（官方支持配对）。健康实例上两者实测均可正常 load（0.4s / 0.6s）⇒ 本次变更**不是修 bug，是消除版本错配隐患** |
+| `grpcio 1.83.0 → 1.67.1` | pymilvus 2.4.15 的传递依赖约束；无删除包 |
+| 新增 `milvus-lite` / `ujson` / `setuptools` | pymilvus 2.4.15 的依赖 |
+| **`setuptools<81` 额外约束** | pymilvus 2.4.x 在 import 期 `from pkg_resources import ...`，而 setuptools ≥84 已移除该模块 ⇒ 不封顶则 `import pymilvus` 直接 `ModuleNotFoundError` |
+| **⚠️ CI 面守卫** | `backend/pyproject.toml`（任意深度）与 `backend/uv.lock` **都在 `ci_surface` 清单里** ⇒ 本 PR 会触发 `CI_SURFACE_CHANGED`（退出码 **6**，不是 5）⇒ 推 PR 时须显式 `--allow-ci-changes` 豁免（守卫的设计意图正是「改了依赖 ⇒ 失败集合不可比 ⇒ 须人工确认」）。**不可自行静默豁免** |
 
-| 方案 | 动作 | 影响面 | 风险 |
-|---|---|---|---|
-| **S1 降客户端** | `pymilvus>=2.4.0,<3` + 重新 `uv lock` | uv.lock / 镜像 / CI 基线；**服务端不动** ⇒ 生产无需改 | 3.x 才有的 API 要回退（如 `index_building_progress` 返回形态、ORM 弃用告警）；需回归 Milvus 相关用例 |
-| **S2 升服务端** | Milvus 镜像 → 2.5.x 或 3.x | 生产 compose + 数据卷迁移 + **所有既有集合的兼容性**（`document_embeddings` 等已 loaded 的集合在升级后能否继续用） | **高**：Milvus 无自动备份（见 `scripts/milvus_write_target_guard.py` 文件头）；生产升级需停机窗口 + 备份方案 |
-| **S3 服务端不动 + 客户端补丁** | 保留 3.x 客户端，改 `_ensureCollection` / `_searchCollection`：**不调 `collection.load()`**（依赖服务端自动加载）+ load 加超时与重试 | 改核心基础设施，影响**所有**集合与在线检索路径 | 中：需要确认「服务端自动加载」在 2.4.6 上对新建集合成立（当前证据是**不成立** ⇒ S3 可能直接无效） |
+## 五、根因 B 的处置（已定案）
 
-**倾向 S1**：根因是版本错配，客户端降级是最小爆炸半径的修法；服务端 2.4.6 不动 ⇒
-生产无需停机、无需动数据卷。
+**实例损坏 ⇒ 清三卷复位**（本地已实证）。流程见
+`qa-system-milvus-local-reset-procedure` 与 §六；**`docker restart` 没用**
+（QueryCoord 的 channel 任务队列是 etcd 持久状态，重启不解）。
 
-**前置**：无论哪条路，都要先确认生产镜像里的 pymilvus 版本（生产镜像早于本地
-`uv.lock` 更新，实际版本可能不同）——这决定根因 B 在生产是否同样成立。
+**生产同款处置**：需要先确认两件事，缺一不可：
+1. 生产镜像里的 **pymilvus 版本**（生产镜像早于本地 `uv.lock` 更新，实际可能仍是 3.0.1）；
+2. 生产 Milvus 的 **channel 任务队列**是否也堵死（查 `process tasks related to node done`
+   的 `channelTaskNum` 是否持续增长、`create channel task` 是否无限重试）。
+
+⚠️ 生产 Milvus **无自动备份**（见 `scripts/milvus_write_target_guard.py` 文件头）⇒
+清卷前必须先做 PG 备份 + `scripts/backup_milvus.sh`（三卷热备），
+且需要停机窗口（清卷 ⇒ 全部向量丢失 ⇒ 需重建）。
+
+## 六、处置记录（本地）
+
+```bash
+# 0) 先备份三卷（scripts/backup_milvus.sh ⇒ backups/milvus/*.tar.gz）
+# 1) 删容器 + 清三卷（⚠️ 需 QA_SYSTEM_VOLUME_GUARD_BYPASS=1，由操作者确认后执行）
+docker compose -f docker/docker-compose.yml rm -sf milvus-standalone milvus-etcd milvus-minio
+docker volume rm qa-system_milvus_data qa-system_milvus_etcd qa-system_milvus_minio
+# 2) 重新起（etcd → minio → standalone）
+docker compose -f docker/docker-compose.yml up -d milvus-etcd milvus-minio
+docker compose -f docker/docker-compose.yml up -d milvus-standalone
+# 3) 后端/worker 必须跟重启（连接会陈旧 ⇒ code=106）
+docker restart qa-backend qa-agent-orchestration-worker qa-document-worker
+# 4) 重建向量（本体走本次新增脚本；文档/v2 影子见 reset 流程记录）
+uv run python scripts/sync_ontology_vectors.py --allow-prod
+```
+
+**验收**：① 脚本摘要 `failed* == 0`；② `listAllEmbeddings()` 行数 > 0；
+③ 提问后 `docker logs qa-backend | grep -c "本体类回退降级"` 不再增长。
 
 ## 六、复现与自检命令
 

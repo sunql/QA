@@ -51,6 +51,8 @@ def _orderBinding() -> ResolvedBinding:
             "ITEM_CODE": "ITEM_CODE",
             "ORG_CODE": "ORG_CODE",
             "ORDER_STATUS": "ORDER_STATUS",
+            # 单位属性（V1.4 缺口修复线 2 · UNIT_GROUPING）：不同单位不直接加总。
+            "UNIT": "UNIT",
         },
     )
 

@@ -1,0 +1,132 @@
+"""采购只读查询的**单位口径**能力判定（V1.4 缺口修复线 2 · ``UNIT_GROUPING``）。
+
+为什么需要这一层
+----------------
+「不同单位不直接加总」是采购域的一条硬口径（ONT-06 任务书 §4 与独立复算口径
+「不同单位不直接加总（夹具全部为「件」；按单位分组汇报）」）。但绑元数据
+**没有单位属性** ⇒ 汇总 SQL 直接对数量求和 ⇒ 一旦某条订单行是「吨」、另一条是
+「件」，求和结果是一个**没有物理含义的数**（ONT-06 已把该缺口登记为
+``evidence/binding-gaps.json`` 的 ``UNIT_GROUPING``，**未关闭**）。
+
+本模块给出**唯一一份**单位能力判定（与 ONT-04 的组织键 / 状态键判定同构）：
+
+1. 订单行绑定必须能给出**逐行单位**（单位属性 → 物理列）；
+2. 收货行绑定要么**没有**单位属性（收货量按标准单位计，与订单行同单位），
+   要么有**同名**单位属性（此时收货聚合同样按单位分组，连接条件带单位）；
+3. 缺任何一环 ⇒ **fail-closed**（明确原因码），**不猜、不静默加总**。
+
+为什么不新建第二份权威表
+------------------------
+单位是**本体属性**（``procurement_property_binding`` 把类属性映射到物理列），
+与组织键 / 状态键同一套绑定机制 ⇒ **复用既有绑定表**，不另立门户。
+
+⚠️ 为什么**不用** ``ontology_property.unit``（字段级静态声明单位）做本判定：
+静态单位是「该属性恒为某单位」的声明，**无法区分同一属性在不同行上的单位差异**
+（同一列里可能既有「件」也有「吨」）⇒ 跨行加总仍会算错。静态单位只适合
+「单列单位恒定」的假设，不适合本口径。
+
+对外只抛一种异常（``UnitCapabilityUnavailable``，带 ``reason``），
+由各调用方映射到自己的错误约定（采购只读工具 ⇒ 422 + ``details.reason``；
+ONT-04 受控实例查询 ⇒ 503 + ``reason``）⇒ **判定单份、错误形状按面适配**。
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from app.domain.exceptions import ValidationError
+from app.services.ontology_binding_resolver import ResolvedBinding
+
+#: 单位属性名候选（本体属性名；物理列名只从绑定取，不写死）。
+#:
+#: 命名沿用本体侧既有风格（``ORG_CODE`` / ``LINE_STATUS`` / ``ORDER_AMT``），
+#: 覆盖「单位 / 单位编码 / 计量单位 / 数量单位」四类常见写法。
+UNIT_PROPERTY_CANDIDATES = (
+    "UNIT",
+    "UNIT_CODE",
+    "MEASURE_UNIT",
+    "MEASURE_UNIT_CODE",
+    "QTY_UNIT",
+    "PO_UNIT",
+)
+
+#: 原因码（与 ONT-04 的 ``BINDING_MISSING_*`` 同族，便于前端/看板统一归类）。
+REASON_MISSING_UNIT = "BINDING_MISSING_UNIT"
+REASON_UNIT_KEY_MISMATCH = "BINDING_UNIT_KEY_MISMATCH"
+
+
+class UnitCapabilityUnavailable(ValidationError):
+    """单位口径不可判定 ⇒ fail-closed（不猜、不静默加总）。
+
+    直接继承 ``ValidationError``（422）⇒ 采购只读工具/接口**不需要**各自
+    再包一层转换；原因码放在 ``details.reason`` 里随响应体透出（可被看板
+    归类），ONT-04 受控实例查询把它转成自己的 503 语义（见
+    ``object_instance_query.resolveInstanceBindingCapabilities``）。
+    """
+
+    def __init__(self, reason: str, message: str) -> None:
+        super().__init__(message, details={"reason": reason})
+        self.reason = reason
+        self.message = message
+
+
+@dataclass(frozen=True, slots=True)
+class UnitCapability:
+    """单位口径能力：订单行必带单位属性；收货侧可选（同名才允许连接）。"""
+
+    #: 选中的单位属性名（本体属性名；两侧同名才允许连接）。
+    unitProperty: str
+    #: 订单行侧单位物理列名。
+    orderUnitColumn: str
+    #: 收货行侧单位物理列名（``None`` = 收货量按标准单位计，与订单行同单位）。
+    receiptUnitColumn: str | None = None
+
+    @property
+    def hasReceiptUnit(self) -> bool:
+        """收货侧是否也绑定了单位属性（决定收货聚合要不要按单位分组）。"""
+        return self.receiptUnitColumn is not None
+
+
+def firstBoundProperty(
+    binding: ResolvedBinding, candidates: tuple[str, ...]
+) -> str | None:
+    """取候选属性里**第一个已绑定**的属性名；没有则 ``None``。"""
+    for name in candidates:
+        if name in binding.columns:
+            return name
+    return None
+
+
+def resolveUnitCapability(
+    orderBinding: ResolvedBinding,
+    receiptBinding: ResolvedBinding,
+) -> UnitCapability:
+    """判定绑定能否表达「逐行单位」；不能则明确拒绝（不降级猜）。
+
+    Raises:
+        UnitCapabilityUnavailable: 缺单位属性 / 两侧单位属性不同名。
+    """
+    unitProperty = firstBoundProperty(orderBinding, UNIT_PROPERTY_CANDIDATES)
+    if unitProperty is None:
+        raise UnitCapabilityUnavailable(
+            REASON_MISSING_UNIT,
+            "订单行绑定缺少单位属性（不同单位不直接加总 ⇒ 无法判定数量口径，拒绝汇总）",
+        )
+    receiptUnitProperty = firstBoundProperty(
+        receiptBinding, UNIT_PROPERTY_CANDIDATES
+    )
+    if receiptUnitProperty is not None and receiptUnitProperty != unitProperty:
+        raise UnitCapabilityUnavailable(
+            REASON_UNIT_KEY_MISMATCH,
+            "收货行绑定的单位属性与订单行不同名"
+            f"（订单={unitProperty} 收货={receiptUnitProperty} ⇒ 连接口径不一致，拒绝汇总）",
+        )
+    return UnitCapability(
+        unitProperty=unitProperty,
+        orderUnitColumn=orderBinding.column(unitProperty),
+        receiptUnitColumn=(
+            receiptBinding.column(receiptUnitProperty)
+            if receiptUnitProperty is not None
+            else None
+        ),
+    )

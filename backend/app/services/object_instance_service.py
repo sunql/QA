@@ -49,6 +49,7 @@ from app.schemas.object_knowledge import (
     InstanceResumePosition,
     InstanceRow,
     InstanceSummary,
+    InstanceUnitBucket,
 )
 from app.services.messages_zh import MSG_BUSINESS_OBJECT_NOT_FOUND
 from app.services.object_instance_query import (
@@ -401,17 +402,77 @@ async def _executeControlled(
     }
 
 
-def _mapSummary(rows: list[dict[str, Any]]) -> InstanceSummary:
-    row = rows[0] if rows else {}
-    return InstanceSummary(
+def _summaryBucket(row: dict[str, Any]) -> InstanceUnitBucket:
+    """一行汇总 → 一个单位桶。"""
+    return InstanceUnitBucket(
+        unit=colValue(row, "UNIT"),
         open_lines=_asInt(colValue(row, "OPEN_LINES")),
         open_qty=_asFloat(colValue(row, "OPEN_QTY")),
-        normal_open_lines=_asInt(colValue(row, "NORMAL_OPEN_LINES")),
-        normal_open_qty=_asFloat(colValue(row, "NORMAL_OPEN_QTY")),
         overdue_lines=_asInt(colValue(row, "OVERDUE_LINES")),
         overdue_qty=_asFloat(colValue(row, "OVERDUE_QTY")),
+        normal_open_lines=_asInt(colValue(row, "NORMAL_OPEN_LINES")),
+        normal_open_qty=_asFloat(colValue(row, "NORMAL_OPEN_QTY")),
         missing_date_lines=_asInt(colValue(row, "MISSING_DATE_LINES")),
         excluded_rows=_asInt(colValue(row, "EXCLUDED_ROWS")),
+    )
+
+
+def _mapSummary(rows: list[dict[str, Any]]) -> InstanceSummary:
+    """汇总行（**一行一个单位**）→ 实例汇总（不跨单位加总）。
+
+    - 计数（行数 / 异常行数）与单位无关 ⇒ 直接合计；
+    - 数量只有**单一单位贡献**时才给合计值；多个单位各有量 ⇒ 数量字段为
+      ``None`` + ``mixed_units=True``（分单位明细见 ``by_unit``）。
+    """
+    buckets = [_summaryBucket(row) for row in rows]
+    if not buckets:
+        return InstanceSummary()
+    counts = InstanceSummary(
+        open_lines=sum(bucket.open_lines for bucket in buckets),
+        normal_open_lines=sum(bucket.normal_open_lines for bucket in buckets),
+        overdue_lines=sum(bucket.overdue_lines for bucket in buckets),
+        missing_date_lines=sum(bucket.missing_date_lines for bucket in buckets),
+        excluded_rows=sum(bucket.excluded_rows for bucket in buckets),
+    )
+    contributing = [
+        bucket
+        for bucket in buckets
+        if (bucket.open_qty or 0) > 0
+        or (bucket.overdue_qty or 0) > 0
+        or (bucket.normal_open_qty or 0) > 0
+    ]
+    if len(contributing) == 1:
+        only = contributing[0]
+        return counts.model_copy(
+            update={
+                "open_qty": only.open_qty,
+                "overdue_qty": only.overdue_qty,
+                "normal_open_qty": only.normal_open_qty,
+                "unit": only.unit,
+                "mixed_units": False,
+                "by_unit": buckets,
+            }
+        )
+    if not contributing:
+        return counts.model_copy(
+            update={
+                "open_qty": 0.0,
+                "overdue_qty": 0.0,
+                "normal_open_qty": 0.0,
+                "unit": buckets[0].unit if len(buckets) == 1 else None,
+                "mixed_units": False,
+                "by_unit": buckets,
+            }
+        )
+    return counts.model_copy(
+        update={
+            "open_qty": None,
+            "overdue_qty": None,
+            "normal_open_qty": None,
+            "unit": None,
+            "mixed_units": True,
+            "by_unit": buckets,
+        }
     )
 
 
@@ -460,6 +521,7 @@ def _mapLineRow(row: dict[str, Any]) -> InstanceRow:
         material_desc=colValue(row, "MATERIAL_DESC"),
         supplier_code=supplierCode,
         supplier_name=colValue(row, "SUPPLIER_NAME"),
+        unit=colValue(row, "UNIT"),
         ordered_qty=_asFloat(colValue(row, "ORDERED_QTY")),
         received_qty=_asFloat(colValue(row, "RECEIVED_QTY")),
         open_qty=_asFloat(colValue(row, "OPEN_QTY")),

@@ -1,0 +1,36 @@
+{
+  "_note": "ONT-06 gap-ticket.md §3 给出的候选口径示例。**本包未提交、未确认、未入库**（不进 prompt）。需要授权人按待裁决项 D1/D3 决定后，由人工经 POST /api/v1/term-dictionary/candidates 提交。",
+  "endpoint": "POST /api/v1/term-dictionary/candidates",
+  "requires": {
+    "role": "admin（沿用既有写门禁；谁能提交 = 待裁决 D4）",
+    "note": "提交后状态为 PENDING_REVIEW ⇒ 确认前不进 NL2SQL 计划 prompt"
+  },
+  "payload": {
+    "term": "逾交未交齐",
+    "definition": "承诺到货日期已过且未交数量>0 的订单行",
+    "mappedClassName": "DWD_PURCHASE_ORDER_DTL",
+    "mappedPropertyName": "EXP_RCV_DATE",
+    "formulaHint": "承诺到货日期早于当天 且 未交数量>0（不含无承诺日期行；不含已关闭行）",
+    "evaluationRef": "ONT-06-C11"
+  },
+  "adjacent_negative_cases": [
+    "未到期：承诺到货日期 = 当天 ⇒ 不算逾交未交齐（D2）",
+    "无承诺日期：EXP_RCV_DATE 为空 ⇒ 单列日期异常，不算逾交未交齐（D4）",
+    "已关闭：订单行已关闭 ⇒ 排除（D7）",
+    "跨组织：同号订单行按组织区分（A / B），不混算（D1 / D5）",
+    "已交齐：净收货 = 订购量 ⇒ 未交 0，不算逾交未交齐（D3）"
+  ],
+  "confirm_requirements": {
+    "endpoint": "POST /api/v1/term-dictionary/{id}/confirm",
+    "gate": "ENABLE_TERM_DICTIONARY_REVIEW（默认关）",
+    "body": {
+      "evaluationRef": "<评测编号：来源与口径待裁决 D3>",
+      "note": "<确认说明>"
+    },
+    "blocked_by": [
+      "P1-09 正式批准题 = 0（approved-manifest.json approvedCount=0）",
+      "G2 未签署",
+      "P1-08 采购只读应用未开工（重放链路未就绪）"
+    ]
+  }
+}

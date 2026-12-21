@@ -49,6 +49,8 @@ _ORDER_PROPERTIES = {
     "EXP_RCV_DATE": "EXP_RCV_DATE",
     "ORG_CODE": "ORG_CODE",
     "ORDER_STATUS": "ORDER_STATUS",
+    # 单位属性（V1.4 缺口修复线 2 · UNIT_GROUPING）：种子对缺单位属性 fail-fast。
+    "UNIT": "UNIT",
 }
 _RECEIPT_PROPERTIES = {
     "PO_NO": "PO_NO",

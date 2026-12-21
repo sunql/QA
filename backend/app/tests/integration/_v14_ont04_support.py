@@ -61,6 +61,9 @@ ORDER_COLUMNS = (
     "ORG_CODE",
     "LINE_STATUS",
     "ORDER_AMT",
+    # 单位属性（V1.4 缺口修复线 2 · UNIT_GROUPING）：不同单位不直接加总 ⇒
+    # 受控实例查询必须能从绑定拿到逐行单位（缺 ⇒ fail-closed）。
+    "UNIT",
 )
 RECEIPT_COLUMNS = ("PO_NO", "PO_LINE_NO", "RCV_QTY_STU", "ORG_CODE")
 
@@ -213,7 +216,7 @@ async def _createBusinessTables(session: AsyncSession) -> None:
             "CREATE TABLE thbi.dwd_purchase_order_dtl ("
             "po_no text, po_line_no integer, po_qty numeric(14,2), order_date date, "
             "supplier_code text, pur_site_code text, exp_rcv_date date, item_code text, "
-            "org_code text, line_status text, order_amt numeric(14,2))"
+            "org_code text, line_status text, order_amt numeric(14,2), unit text)"
         )
     )
     await session.execute(
@@ -244,7 +247,7 @@ async def _createBusinessTables(session: AsyncSession) -> None:
         await session.execute(
             text(
                 "INSERT INTO thbi.dwd_purchase_order_dtl VALUES "
-                "(:po_no,:line,:qty,:odate,:sup,:site,:exp,:item,:org,:status,:amt)"
+                "(:po_no,:line,:qty,:odate,:sup,:site,:exp,:item,:org,:status,:amt,:unit)"
             ),
             {
                 "po_no": row[0],
@@ -258,6 +261,7 @@ async def _createBusinessTables(session: AsyncSession) -> None:
                 "org": row[8],
                 "status": row[9],
                 "amt": row[10],
+                "unit": "件",
             },
         )
     receiptRows = [
@@ -340,6 +344,9 @@ async def seedOnt04World(
             "PUR_SITE_CODE",
             "EXP_RCV_DATE",
             "ITEM_CODE",
+            # 单位属性（V1.4 缺口修复线 2 · UNIT_GROUPING）：不同单位不直接加总
+            # ⇒ 受控实例查询必须能拿到逐行单位（缺 ⇒ fail-closed）。
+            "UNIT",
         )
     }
     if withOrgBinding:

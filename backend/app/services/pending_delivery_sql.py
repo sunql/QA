@@ -32,6 +32,10 @@ from app.services.procurement_query_utils import (
     receiptAggregate,
     resolveQueryBindingCapabilities,
 )
+from app.services.procurement_unit_capability import (
+    UnitCapability,
+    resolveUnitCapability,
+)
 
 if TYPE_CHECKING:
     from app.services.pending_delivery_query import PendingDeliveryFilters
@@ -50,6 +54,21 @@ def _requireCapabilities(
         return resolveQueryBindingCapabilities(order, receipt)
     except QueryBindingCapabilityError as exc:
         raise BindingResolutionError(f"{exc.reason}：{exc.message}") from exc
+
+
+def _requireUnitCapability(
+    order: ResolvedBinding, receipt: ResolvedBinding
+) -> UnitCapability:
+    """单位口径能力校验（缺单位属性 ⇒ fail-closed，不猜、不静默加总）。
+
+    与 :func:`_requireCapabilities`（组织 / 状态 / 来源键）是**两套并列闸门**：
+    各自的原因码独立（``BINDING_MISSING_UNIT`` vs ``BINDING_MISSING_ORG_KEY`` …）
+    ⇒ 缺哪一项能被分别识别。
+
+    为什么单位也要 fail-closed：「不同单位不直接加总」是采购域硬口径 ⇒ 绑定
+    判不出逐行单位时，汇总要么给不出单位、要么跨单位加总（算错）⇒ 宁可拒绝。
+    """
+    return resolveUnitCapability(order, receipt)
 
 
 def _rawOpenQty(order: ResolvedBinding) -> str:
@@ -80,6 +99,7 @@ def _receiptJoin(
     *,
     windowSql: str,
     capabilities: QueryBindingCapabilities | None = None,
+    unitCapability: UnitCapability | None = None,
 ) -> str:
     """订单行 LEFT JOIN 收货聚合（按 来源 → 组织 → PO_NO + PO_LINE_NO）。
 
@@ -87,12 +107,22 @@ def _receiptJoin(
     并通过 `windowSql` 做 PO_NO 半连接，避免每次汇总全表 GROUP BY 收货明细。
     归属列（组织 + 来源系统）同时进 GROUP BY 与 JOIN ON ⇒ 跨组织/跨来源同号
     订单行不会被汇到同一个已收量里。
+
+    **单位维度**（``UNIT_GROUPING`` 缺口修复）：收货侧也绑定了单位属性时，
+    收货聚合**同样按单位分组**，连接条件额外带单位 ⇒ 「件」的收货量永远不会
+    抵掉「吨」的订单行数量（跨单位抵减 = 算错）。
     """
     caps = capabilities or _requireCapabilities(order, receipt)
+    # ⚠️ 单位能力**由调用方显式传入**：待到货面的数量型 builder 传（缺单位 ⇒
+    # fail-closed）；**催货回查面**（``procurement_chase_lookup``）不传 ⇒ 该面
+    # 维持既有行为（它**未登记**单位缺口，见本包归档的观察项）。
+    unit = unitCapability
     groupColumns: list[str] = []
     if caps.sourceProperty:
         groupColumns.append(caps.sourceProperty)
     groupColumns.append(caps.orgProperty)
+    if unit is not None and unit.hasReceiptUnit:
+        groupColumns.append(unit.unitProperty)
     poNoSubquery = (
         f"SELECT PO.{order.column('PO_NO')} FROM {order.qualifiedTable()} PO"
         f" WHERE {windowSql}"
@@ -107,6 +137,10 @@ def _receiptJoin(
         join += (
             f" AND R.{caps.sourceProperty}"
             f" = O.{order.column(caps.sourceProperty)}"
+        )
+    if unit is not None and unit.hasReceiptUnit:
+        join += (
+            f" AND R.{unit.unitProperty} = O.{unit.orderUnitColumn}"
         )
     return join
 
@@ -134,11 +168,16 @@ def buildPendingDeliverySummarySql(
 
     派生表别名 ``) t``：MySQL 必须有（错误 1248），裸别名（无 AS）Oracle 也合法。
     无日期异常单列：``MISSING_DATE_LINES`` / ``MISSING_DATE_QTY``（不计逾期）。
+
+    **按单位分组**（``UNIT_GROUPING``）：汇总**按单位分组返回**（一行一个单位）
+    ⇒ 调用方不得把多行直接相加（跨单位加总无物理含义）；单一单位时与既有
+    单行结果逐值一致。
     """
     order = filters.orderBinding
     receipt = filters.receiptBinding
     d = SqlDialect(dialect)
     capabilities = _requireCapabilities(order, receipt)
+    unitCapability = _requireUnitCapability(order, receipt)
     todayLit = f"DATE '{today.isoformat()}'"
     overdue = d.overdueDays(
         todayLit, "O." + order.column("EXP_RCV_DATE")
@@ -149,12 +188,15 @@ def buildPendingDeliverySummarySql(
         receipt,
         windowSql=filters.windowSql(monthsBack, today, alias="PO"),
         capabilities=capabilities,
+        unitCapability=unitCapability,
     )
     closed = _notClosedPredicate(order, capabilities, d)
     where = f"{window} AND {closed}{filters.filterSql()}"
     active = f"OPEN_QTY > 0 AND OPEN_QTY < {OPEN_QTY_SANITY_MAX}"
+    unitColumn = f"O.{unitCapability.orderUnitColumn}"
     return f"""
 SELECT
+  UNIT,
   SUM(CASE WHEN {active} THEN 1 ELSE 0 END) AS OPEN_LINES,
   {d.coalesce(f"SUM(CASE WHEN {active} THEN OPEN_QTY ELSE 0 END)", "0")} AS OPEN_QTY,
   SUM(CASE WHEN {active} AND OVERDUE_DAYS > 0 THEN 1 ELSE 0 END) AS OVERDUE_LINES,
@@ -164,12 +206,14 @@ SELECT
 FROM (
   SELECT O.{order.column("PO_NO")} AS PO_NO,
          O.{order.column("PO_LINE_NO")} AS PO_LINE_NO,
+         {unitColumn} AS UNIT,
          {_openQty(order)} AS OPEN_QTY,
          O.{order.column("EXP_RCV_DATE")} AS EXPECTED_DATE,
          {overdue} AS OVERDUE_DAYS
   FROM {order.qualifiedTable()} O{filters.joinSql()}{receiptJoin}
   WHERE {where}
-) t""".strip()
+) t
+GROUP BY UNIT""".strip()
 
 
 def buildPendingDeliveryBySupplierSql(
@@ -183,11 +227,15 @@ def buildPendingDeliveryBySupplierSql(
     """按供应商聚合欠交（催货清单的分组视角）。方言语义同 summary。
 
     供应商名称由装配层从 MDM 补（SQL 只出编码）⇒ 不 JOIN 数仓字典。
+
+    **按（供应商 × 单位）分组**（``UNIT_GROUPING``）：同一供应商的不同计量单位
+    分列两行 ⇒ 不产生跨单位的供应商合计。
     """
     order = filters.orderBinding
     receipt = filters.receiptBinding
     d = SqlDialect(dialect)
     capabilities = _requireCapabilities(order, receipt)
+    unitCapability = _requireUnitCapability(order, receipt)
     todayLit = f"DATE '{today.isoformat()}'"
     bounded = max(1, min(limit, MAX_LIMIT))
     overdue = d.overdueDays(todayLit, "O." + order.column("EXP_RCV_DATE"))
@@ -197,16 +245,20 @@ def buildPendingDeliveryBySupplierSql(
         receipt,
         windowSql=filters.windowSql(monthsBack, today, alias="PO"),
         capabilities=capabilities,
+        unitCapability=unitCapability,
     )
     closed = _notClosedPredicate(order, capabilities, d)
+    unitColumn = f"O.{unitCapability.orderUnitColumn}"
     return f"""
 SELECT
   SUPPLIER_CODE,
+  UNIT,
   COUNT(*) AS OPEN_LINES,
   SUM(OPEN_QTY) AS OPEN_QTY,
   SUM(CASE WHEN OVERDUE_DAYS > 0 THEN 1 ELSE 0 END) AS OVERDUE_LINES
 FROM (
   SELECT O.{order.column("SUPPLIER_CODE")} AS SUPPLIER_CODE,
+         {unitColumn} AS UNIT,
          {_openQty(order)} AS OPEN_QTY,
          {overdue} AS OVERDUE_DAYS
   FROM {order.qualifiedTable()} O{filters.joinSql()}{receiptJoin}
@@ -214,7 +266,7 @@ FROM (
     AND {closed}
     AND {_openQtyCond(order)}{filters.filterSql()}
 ) t
-GROUP BY SUPPLIER_CODE
+GROUP BY SUPPLIER_CODE, UNIT
 ORDER BY OPEN_QTY DESC
 {d.tail(bounded)}""".strip()
 
@@ -229,11 +281,15 @@ def buildPendingDeliveryLinesSql(
     offset: int = 0,
     dialect: str = "oracle",
 ) -> str:
-    """TOP 欠交订单行（明细下钻）：多选供应商/物料/基地 + 日期段 + 逾期下限。"""
+    """TOP 欠交订单行（明细下钻）：多选供应商/物料/基地 + 日期段 + 逾期下限。
+
+    **每行带单位**（``UNIT_GROUPING``）：数量必须能被读成「多少件 / 多少吨」。
+    """
     order = filters.orderBinding
     receipt = filters.receiptBinding
     d = SqlDialect(dialect)
     capabilities = _requireCapabilities(order, receipt)
+    unitCapability = _requireUnitCapability(order, receipt)
     todayLit = f"DATE '{today.isoformat()}'"
     bounded = max(1, min(limit, MAX_LIMIT))
     boundedOffset = max(0, int(offset))
@@ -244,8 +300,10 @@ def buildPendingDeliveryLinesSql(
         receipt,
         windowSql=filters.windowSql(monthsBack, today, alias="PO"),
         capabilities=capabilities,
+        unitCapability=unitCapability,
     )
     closed = _notClosedPredicate(order, capabilities, d)
+    unitColumn = f"O.{unitCapability.orderUnitColumn}"
     conds = [window, closed, _openQtyCond(order)]
     if minOverdueDays:
         conds.append(f"{overdue} >= {int(minOverdueDays)}")
@@ -256,6 +314,7 @@ SELECT O.{order.column("PO_NO")} AS PO_NO,
        O.{order.column(capabilities.orgProperty)} AS ORG_CODE,
        O.{order.column("ITEM_CODE")} AS ITEM_CODE,
        O.{order.column("SUPPLIER_CODE")} AS SUPPLIER_CODE,
+       {unitColumn} AS UNIT,
        O.{order.column("PO_QTY")} AS ORDERED_QTY,
        COALESCE(R.RECEIVED_QTY, 0) AS RECEIVED_QTY,
        {_openQty(order)} AS OPEN_QTY,
@@ -274,17 +333,23 @@ def buildPendingDeliveryCountSql(
     filters: PendingDeliveryFilters,
     dialect: str = "oracle",
 ) -> str:
-    """欠交行总数（明细页分页用）——与 lines SQL 同口径（含脏数据阈值）。"""
+    """欠交行总数（明细页分页用）——与 lines SQL 同口径（含脏数据阈值）。
+
+    ⚠️ 与 lines SQL **同一条收货连接口径**（含单位分组）⇒ 计数与明细行数
+    必然一致（否则会出现「总数 5、明细只有 4 行」的自相矛盾）。
+    """
     order = filters.orderBinding
     receipt = filters.receiptBinding
     d = SqlDialect(dialect)
     capabilities = _requireCapabilities(order, receipt)
+    unitCapability = _requireUnitCapability(order, receipt)
     window = filters.windowSql(monthsBack, today)
     receiptJoin = _receiptJoin(
         order,
         receipt,
         windowSql=filters.windowSql(monthsBack, today, alias="PO"),
         capabilities=capabilities,
+        unitCapability=unitCapability,
     )
     closed = _notClosedPredicate(order, capabilities, d)
     where = " AND ".join([window, closed, _openQtyCond(order)]) + filters.filterSql()
@@ -302,11 +367,15 @@ def buildPendingDeliveryMissingDateSql(
     limit: int,
     dialect: str = "oracle",
 ) -> str:
-    """无承诺到货日期（日期异常）行单列：不计逾期，也不混入逾期汇总。"""
+    """无承诺到货日期（日期异常）行单列：不计逾期，也不混入逾期汇总。
+
+    **每行带单位**（``UNIT_GROUPING``）：异常行同样要能读出计量单位。
+    """
     order = filters.orderBinding
     receipt = filters.receiptBinding
     d = SqlDialect(dialect)
     capabilities = _requireCapabilities(order, receipt)
+    unitCapability = _requireUnitCapability(order, receipt)
     bounded = max(1, min(limit, MAX_LIMIT))
     todayLit = f"DATE '{today.isoformat()}'"
     overdue = d.overdueDays(todayLit, "O." + order.column("EXP_RCV_DATE"))
@@ -316,8 +385,10 @@ def buildPendingDeliveryMissingDateSql(
         receipt,
         windowSql=filters.windowSql(monthsBack, today, alias="PO"),
         capabilities=capabilities,
+        unitCapability=unitCapability,
     )
     closed = _notClosedPredicate(order, capabilities, d)
+    unitColumn = f"O.{unitCapability.orderUnitColumn}"
     noDate = f"O.{order.column('EXP_RCV_DATE')} IS NULL"
     where = (
         f"{window} AND {closed} AND {noDate}"
@@ -329,6 +400,7 @@ SELECT O.{order.column("PO_NO")} AS PO_NO,
        O.{order.column(capabilities.orgProperty)} AS ORG_CODE,
        O.{order.column("ITEM_CODE")} AS ITEM_CODE,
        O.{order.column("SUPPLIER_CODE")} AS SUPPLIER_CODE,
+       {unitColumn} AS UNIT,
        O.{order.column("PO_QTY")} AS ORDERED_QTY,
        COALESCE(R.RECEIVED_QTY, 0) AS RECEIVED_QTY,
        {_openQty(order)} AS OPEN_QTY,

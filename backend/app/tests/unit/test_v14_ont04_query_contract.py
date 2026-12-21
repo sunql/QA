@@ -32,6 +32,8 @@ _ORDER_COLUMNS = {
     "SUPPLIER_CODE": "SUPPLIER_CODE",
     "EXP_RCV_DATE": "EXP_RCV_DATE",
     "ITEM_CODE": "ITEM_CODE",
+    # 单位属性（V1.4 缺口修复线 2 · UNIT_GROUPING）：不同单位不直接加总。
+    "UNIT": "UNIT",
 }
 _RECEIPT_COLUMNS = {
     "PO_NO": "PO_NO",
@@ -102,6 +104,34 @@ class TestBindingCapabilities:
         assert caps.orgProperty == "ORG_CODE"
         assert caps.statusProperty == "LINE_STATUS"
         assert caps.amountProperty is None
+
+    def test_missing_unit_property_rejects_cross_unit_summing(self) -> None:
+        """缺单位属性 ⇒ 拒绝（不同单位不直接加总 ⇒ 判不出单位就不能给量）。"""
+        columns = {
+            key: value
+            for key, value in {
+                **_ORDER_COLUMNS,
+                "ORG_CODE": "ORG_CODE",
+                "LINE_STATUS": "LINE_STATUS",
+            }.items()
+            if key != "UNIT"
+        }
+        order = _binding(columns)
+        receipt = _binding({**_RECEIPT_COLUMNS, "ORG_CODE": "ORG_CODE"})
+        with pytest.raises(query.InstanceQueryUnavailable) as exc:
+            query.resolveInstanceBindingCapabilities(order, receipt)
+        assert exc.value.reason == "BINDING_MISSING_UNIT"
+
+    def test_unit_capability_is_shared_with_pending_delivery(self) -> None:
+        """单位能力判定与采购只读工具**同一份**（同源判定 ⇒ 不会两套漂移）。"""
+        order = _binding(
+            {**_ORDER_COLUMNS, "ORG_CODE": "ORG_CODE", "LINE_STATUS": "LINE_STATUS"}
+        )
+        receipt = _binding({**_RECEIPT_COLUMNS, "ORG_CODE": "ORG_CODE"})
+        caps = query.resolveInstanceBindingCapabilities(order, receipt)
+        assert caps.unitCapability.unitProperty == "UNIT"
+        assert caps.unitCapability.orderUnitColumn == "UNIT"
+        assert caps.unitCapability.hasReceiptUnit is False
 
 
 class TestSqlBuilders:

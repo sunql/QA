@@ -39,6 +39,11 @@ from app.services.procurement_query_utils import (
     receiptAggregate,
     resolveQueryBindingCapabilities,
 )
+from app.services.procurement_unit_capability import (
+    UnitCapability,
+    UnitCapabilityUnavailable,
+    resolveUnitCapability,
+)
 
 #: 金额属性名候选（可选；存在才选出，供列级权限策略拦截）。
 AMOUNT_PROPERTY_CANDIDATES = (
@@ -65,10 +70,16 @@ class InstanceQueryUnavailable(Exception):
 
 @dataclass(frozen=True)
 class InstanceBindingCapabilities:
-    """受控实例查询依赖的绑定属性（组织 / 状态必需；金额/来源可选）。"""
+    """受控实例查询依赖的绑定属性（组织 / 状态 / 单位必需；金额/来源可选）。
+
+    **单位能力**（``UNIT_GROUPING``）：与采购只读工具**共用同一份**判定
+    （``procurement_unit_capability.resolveUnitCapability``）—— 不同单位不直接
+    加总 ⇒ 绑定判不出逐行单位时，受控汇总**拒绝给数量**（不猜、不静默加总）。
+    """
 
     orgProperty: str
     statusProperty: str
+    unitCapability: UnitCapability
     amountProperty: str | None = None
     sourceProperty: str | None = None
 
@@ -95,10 +106,17 @@ def resolveInstanceBindingCapabilities(
         shared = resolveQueryBindingCapabilities(orderBinding, receiptBinding)
     except QueryBindingCapabilityError as exc:
         raise InstanceQueryUnavailable(exc.reason, exc.message) from exc
+    try:
+        unitCapability = resolveUnitCapability(orderBinding, receiptBinding)
+    except UnitCapabilityUnavailable as exc:
+        # 本面沿用「服务不可用 + 原因码」的既有约定（503），
+        # 与待到货工具面的 422 形状不同，但**判定与原因码同源**。
+        raise InstanceQueryUnavailable(exc.reason, exc.message) from exc
     amountProperty = _firstBound(orderBinding, AMOUNT_PROPERTY_CANDIDATES)
     return InstanceBindingCapabilities(
         orgProperty=shared.orgProperty,
         statusProperty=shared.statusProperty,
+        unitCapability=unitCapability,
         amountProperty=amountProperty,
         sourceProperty=shared.sourceProperty,
     )
@@ -169,21 +187,32 @@ def _receiptJoin(filters: ControlledInstanceFilters, today: date) -> str:
     order = filters.orderBinding
     receipt = filters.receiptBinding
     orgProp = filters.capabilities.orgProperty
+    unitCapability = filters.capabilities.unitCapability
     poNoSubquery = (
         f"SELECT PO.{order.column('PO_NO')} FROM {order.qualifiedTable()} PO"
         f" WHERE {filters.windowSql(today, alias='PO')}"
     )
+    # 收货侧也绑定了单位属性 ⇒ 收货聚合同样按单位分组（跨单位收货量不抵减）。
+    groupColumns = (
+        (orgProp, *((unitCapability.unitProperty,) if unitCapability.hasReceiptUnit else ()))
+    )
     aggregate = receiptAggregate(
         receipt,
         poNoSubquery=poNoSubquery,
-        groupColumns=(orgProp,),
+        groupColumns=groupColumns,
     )
-    return (
+    join = (
         f" LEFT JOIN {aggregate} R"
         f" ON R.PO_NO = O.{order.column('PO_NO')}"
         f" AND R.PO_LINE_NO = O.{order.column('PO_LINE_NO')}"
         f" AND R.{orgProp} = O.{order.column(orgProp)}"
     )
+    if unitCapability.hasReceiptUnit:
+        join += (
+            f" AND R.{unitCapability.unitProperty}"
+            f" = O.{unitCapability.orderUnitColumn}"
+        )
+    return join
 
 
 def _statusPredicate(
@@ -264,6 +293,7 @@ def _lineSelectColumns(
         f"O.{order.column(caps.orgProperty)} AS ORG_CODE",
         f"O.{order.column('ITEM_CODE')} AS ITEM_CODE",
         f"O.{order.column('SUPPLIER_CODE')} AS SUPPLIER_CODE",
+        f"O.{order.column(caps.unitCapability.unitProperty)} AS UNIT",
         f"O.{order.column('PO_QTY')} AS ORDERED_QTY",
         f"{received} AS RECEIVED_QTY",
         f"{_openQty(filters, dialect)} AS OPEN_QTY",
@@ -289,16 +319,24 @@ def _fromBlock(filters: ControlledInstanceFilters, today: date) -> str:
 def buildControlledSummarySql(
     filters: ControlledInstanceFilters, *, today: date, dialect: str
 ) -> str:
-    """受控指标汇总：普通未交 / 逾期 / 缺日期 / 异常行分别计数。"""
+    """受控指标汇总：普通未交 / 逾期 / 缺日期 / 异常行分别计数。
+
+    **按单位分组**（``UNIT_GROUPING``）：汇总**一行一个单位** ⇒ 调用方不得
+    跨行相加（不同单位不直接加总）；单一单位时与既有单行结果逐值一致。
+    """
     d = SqlDialect(dialect)
     openQty = _openQty(filters, d)
     overdueDays = _overdueDaysExpr(filters, d, today)
     where = _baseWhere(filters, d, today)
+    unitColumn = (
+        f"O.{filters.orderBinding.column(filters.capabilities.unitCapability.unitProperty)}"
+    )
     innerColumns = ",\n         ".join(
         [
             f"O.{filters.orderBinding.column('PO_NO')} AS PO_NO",
             f"O.{filters.orderBinding.column('PO_LINE_NO')} AS PO_LINE_NO",
             f"O.{filters.orderBinding.column(filters.capabilities.orgProperty)} AS ORG_CODE",
+            f"{unitColumn} AS UNIT",
             f"({openQty}) AS OPEN_QTY",
             f"O.{filters.orderBinding.column('EXP_RCV_DATE')} AS EXPECTED_DATE",
             f"({overdueDays}) AS OVERDUE_DAYS",
@@ -307,6 +345,7 @@ def buildControlledSummarySql(
     active = f"OPEN_QTY > 0 AND OPEN_QTY < {OPEN_QTY_SANITY_MAX}"
     return f"""
 SELECT
+  UNIT,
   SUM(CASE WHEN {active} THEN 1 ELSE 0 END) AS OPEN_LINES,
   {d.coalesce(f"SUM(CASE WHEN {active} THEN OPEN_QTY ELSE 0 END)", "0")} AS OPEN_QTY,
   SUM(CASE WHEN {active} AND OVERDUE_DAYS > 0 THEN 1 ELSE 0 END) AS OVERDUE_LINES,
@@ -319,7 +358,9 @@ FROM (
   SELECT {innerColumns}
   {_fromBlock(filters, today)}
   WHERE {where}
-) t""".strip()
+) t
+GROUP BY UNIT""".strip()
+
 
 def _linesWhere(
     filters: ControlledInstanceFilters, dialect: SqlDialect, today: date

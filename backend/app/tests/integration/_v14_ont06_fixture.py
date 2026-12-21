@@ -37,7 +37,11 @@ FACILITY_TABLE = "DIM_FACILITY"
 SUPPLIER_TABLE = "DIM_SUPPLIER"
 
 #: 与 ``seed_procurement_bindings`` 同口径的订单/收货绑定属性（含修复后的
-#: 组织键 / 关闭状态 / 来源系统键；单位仍不绑定 —— 结构缺口 UNIT_GROUPING）。
+#: 组织键 / 关闭状态 / 来源系统键；**单位键也已绑定** —— V1.4 缺口修复线 2
+#: 关闭 ``UNIT_GROUPING``：不同单位不直接加总 ⇒ 查询层必须能拿到逐行单位）。
+#:
+#: ``UNIT`` 是**单位属性**：物理表本来就有 ``unit`` 列（见 ``_v14_ont06_support``），
+#: 此前只是**没绑** ⇒ 汇总无法按单位隔离。
 ORDER_COLUMNS: dict[str, str] = {
     "PO_NO": "PO_NO",
     "PO_LINE_NO": "PO_LINE_NO",
@@ -50,6 +54,7 @@ ORDER_COLUMNS: dict[str, str] = {
     "ORG_CODE": "ORG_CODE",
     "SOURCE_SYSTEM": "SOURCE_SYSTEM",
     "ORDER_STATUS": "ORDER_STATUS",
+    "UNIT": "UNIT",
 }
 RECEIPT_COLUMNS: dict[str, str] = {
     "PO_NO": "PO_NO",
@@ -158,17 +163,18 @@ EXPECTED_OVERDUE = {
     "A+B": {"lines": 3, "qty": 140, "samples": ("D1", "D5", "D6")},
 }
 
-#: 剩余未关闭的绑定/口径缺口（已关闭缺口移至 RESOLVED_GAPS 留痕）。
-BINDING_GAPS = (
-    {
-        "gap": "UNIT_GROUPING",
-        "detail": "当前绑定无单位属性、SQL 直接对数量求和；本夹具 D1～D7 均为"
-                  "「件」故不触发混单位加总，但结构上无法按单位隔离。",
-        "affected": "全部样本（潜在）",
-    },
-)
+#: 剩余未关闭的绑定/口径缺口（**本批全部关闭** ⇒ 空表；已关闭缺口见
+#: ``RESOLVED_GAPS`` 留痕）。
+#:
+#: ⚠️ 关闭信息一律**追加**到 ``RESOLVED_GAPS``（保留原始登记编号与原文），
+#: 不改写历史描述 ⇒ 差异台账既不丢历史，也不谎报未关闭。
+BINDING_GAPS: tuple[dict[str, str], ...] = ()
 
-#: 已由 ONT-06 缺口修复线关闭的缺口（保留编号以便追溯到原登记）。
+#: 已关闭的绑定/口径缺口（保留编号以便追溯到原登记）。
+#:
+#: ORG_KEY / CLOSED_EXCLUSION / NO_DATE_ANOMALY / REVERSAL_REPRESENTATION 由
+#: **ONT-06 缺口修复线 1**（#269）关闭；UNIT_GROUPING 由 **V1.4 缺口修复线 2**
+#: （本包）关闭。
 RESOLVED_GAPS = (
     {
         "gap": "ORG_KEY",
@@ -192,6 +198,16 @@ RESOLVED_GAPS = (
         "detail": "冲销以负数量行进入净收货 SUM 自然扣减（D6 60 + (-10) = 50 ⇒ "
                   "未交 30），未交量下限 0。",
         "affected": "D6（可表示）",
+    },
+    {
+        "gap": "UNIT_GROUPING",
+        "detail": "当前绑定无单位属性、SQL 直接对数量求和；本夹具 D1～D7 均为"
+                  "「件」故不触发混单位加总，但结构上无法按单位隔离。",
+        "affected": "全部样本（潜在）",
+        "closedBy": "2026-12-20-v14-gapfix2",
+        "closedNote": "绑定可承载单位属性（本体属性 → 物理列，无须新表）："
+                      "缺单位属性 ⇒ fail-closed（422 BINDING_MISSING_UNIT）；"
+                      "单位不一致 ⇒ 按单位分组、不跨单位求和；一致 ⇒ 汇总。",
     },
 )
 

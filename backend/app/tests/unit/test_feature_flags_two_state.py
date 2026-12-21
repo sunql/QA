@@ -38,6 +38,7 @@ import pytest
 
 from app.config import getSettings
 from app.services import semantic_registry_rag_gate, semantic_schema_gate
+from app.services.term_dictionary_service import TermDictionaryService
 from app.tests._testapp import buildTestApp
 
 try:
@@ -80,6 +81,9 @@ _ROUTE_GATES: tuple[tuple[str, tuple[str, ...]], ...] = (
 _SERVICE_GATES: tuple[tuple[str, Any], ...] = (
     ("ENABLE_SEMANTIC_REGISTRY_NL2SQL", semantic_schema_gate._flagEnabled),
     ("ENABLE_SEMANTIC_REGISTRY_RAG", semantic_registry_rag_gate.registryRagEnabled),
+    # 术语评审（确认 / 拒绝 / 回滚）入口：既有路由始终注册，开关只门控这三个
+    # 写动作 ⇒ 服务层闸门（关闭时抛 MSG_TERM_REVIEW_DISABLED）。
+    ("ENABLE_TERM_DICTIONARY_REVIEW", TermDictionaryService.reviewEnabled),
 )
 
 _FLAG_NAMES = tuple(flag for flag, _ in _ROUTE_GATES) + tuple(

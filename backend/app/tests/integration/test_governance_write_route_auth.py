@@ -35,6 +35,12 @@ _WRITE_ROUTES: frozenset[tuple[str, str]] = frozenset(
     {
         ("POST", "/api/v1/term-dictionary"),
         ("DELETE", "/api/v1/term-dictionary/{id}"),
+        # 术语候选 / 待审（V1.4 缺口修复线 2 · ONT-06 缺口 C11）：候选提交与
+        # 授权确认 / 拒绝 / 回滚都是治理写动作 ⇒ admin。
+        ("POST", "/api/v1/term-dictionary/candidates"),
+        ("POST", "/api/v1/term-dictionary/{id}/confirm"),
+        ("POST", "/api/v1/term-dictionary/{id}/reject"),
+        ("POST", "/api/v1/term-dictionary/rollback"),
         ("POST", "/api/v1/ontology/metrics"),
         ("PUT", "/api/v1/ontology/metrics/{id}"),
         ("DELETE", "/api/v1/ontology/metrics/{id}"),
@@ -99,6 +105,8 @@ _READ_ROUTES: frozenset[tuple[str, str]] = frozenset(
 # (method, 完整路径)：读入口但**限 admin**（内容含未确认候选，不得让普通用户当结论）。
 _ADMIN_ONLY_READ_ROUTES: frozenset[tuple[str, str]] = frozenset(
     {
+        # 术语候选队列（V1.4 缺口修复线 2）：未确认候选 ⇒ 普通用户不得当结论。
+        ("GET", "/api/v1/term-dictionary/candidates"),
         ("GET", "/api/v1/procurement-bindings"),
         ("GET", "/api/v1/procurement-bindings/{id}"),
         # WP-ONT-AI A2（G3-4）：AI 未确认结论 / 未发布治理在途件 ⇒ 普通用户不得当事实。

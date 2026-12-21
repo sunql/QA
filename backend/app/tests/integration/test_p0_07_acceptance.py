@@ -1122,6 +1122,10 @@ async def test_x02_same_filter_different_identity_never_reuses_cache(
                 "PUR_SITE_CODE": "PUR_SITE_CODE", "EXP_RCV_DATE": "EXP_RCV_DATE",
                 "ITEM_CODE": "ITEM_CODE", "ORG_CODE": "ORG_CODE",
                 "ORDER_STATUS": "ORDER_STATUS",
+                # V1.4 缺口修复线 2（UNIT_GROUPING）：单位属性（缺则汇总口径
+                # 不可判定 ⇒ fail-closed）。收货侧不绑单位是合法的（收货量按
+                # 标准单位计，与订单行同单位）。
+                "UNIT": "UNIT",
             },
         ),
         pending.RECEIPT_CLASS_NAME: _binding(

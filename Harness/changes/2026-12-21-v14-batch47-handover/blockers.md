@@ -35,14 +35,18 @@
 
 ## B. 生产只读核对（发布负责人）—— 6 条，全部阻断放行
 
+> ⏯ **执行方式**：本目录 `prod-readonly-check-B.sh`（**全程只读**：只跑仓内已验证的
+> `inventory` / `plan` / `dry-run` 脚本 + 只读 SQL/环境观测；**不**执行任何 apply/backfill/建集合）。
+> 在生产机 `root@192.168.205.82` 上执行，把输出贴回 ⇒ 即可把本类从 `unknown` 变成实测值。
+
 | # | 事项 | 事实 | 需要什么 | 关联包 |
 |---|---|---|---|---|
-| **B1** | **启用调度身份 pending 数** | 生产数字 **unknown**（本轮未连生产） | 生产只读查询授权 + 实际计数 | D01 |
-| **B2** | **资产映射歧义清单** | 生产数字 **unknown** | 同上 | D01 |
-| **B3** | **凭据轮换** | provider 侧旧 key 待吊销；⚠️ **`SECRET_KEY` 绝不轮换**（禁改项） | 凭据负责人执行 + 留痕 | 发布负责人 |
-| **B4** | **灰度与多副本失效传播观测** | 需真实多副本部署环境；本机单进程 ⇒ **unknown** | 部署环境 + 观测窗口 | D05 / C03 |
-| **B5** | **登录端点「每 IP 限流」实为全局限流** | `FORWARDED_ALLOW_IPS` 未配 ⇒ `request.client.host` 恒为 nginx 容器 IP ⇒ 登录爆破面实际无 per-IP 限制 | 决定：配 `FORWARDED_ALLOW_IPS` 还是接受该形态（**已登记只不改**） | D09（LOW-3） |
-| **B6** | **文档删除授权面缺口** | `DELETE` 仅挂 `getCurrentUser` 且 `deleteDocument` 不传 user ⇒ 密级闸不生效 ⇒ 任意登录用户可删任意密级文档 | 决定：立即修（**HIGH 级**）还是先隔离该端点 | C02（V37 决策单） |
+| **B1** | **启用调度身份 pending 数** | 生产数字 **unknown**（本轮未连生产） | 跑 `prod-readonly-check-B.sh` 的 B1 段（`v14_d01_identity_inventory inventory` + `p0_01_schedule_identity_audit plan`）⇒ 判据 `reconciliation.activePending` 必须为 0 才可建议开放 | D01 |
+| **B2** | **资产映射歧义清单** | 生产数字 **unknown** | 跑 B 脚本的 B2 段（`p0_01_asset_key_backfill dry-run`）⇒ `assetAmbiguity.byResolution` 的 `zero_match`/`multi_match` 必须清零或转人工认领 | D01 |
+| **B3** | **凭据轮换** | provider 侧旧 key 待吊销；⚠️ **`SECRET_KEY` 绝不轮换**（禁改项） | 跑 B 脚本的 B3 段拿到 provider 现状（**只列 id/名称/启用态，不打印 key**）⇒ 由**凭据负责人**执行吊销并回执 | 发布负责人 |
+| **B4** | **灰度与多副本失效传播观测** | 需真实多副本部署环境；本机单进程 ⇒ **unknown** | 跑 B 脚本的 B4 段（现役副本数 / 编排 run 状态分布 / worker 重启计数）⇒ 仍需**部署环境 + 观测窗口** | D05 / C03 |
+| **B5** | **登录端点「每 IP 限流」实为全局限流** | `FORWARDED_ALLOW_IPS` 未配 ⇒ `request.client.host` 恒为 nginx 容器 IP ⇒ 登录爆破面实际无 per-IP 限制 | 跑 B 脚本的 B5 段（**只输出「已配置/未配置」**，不打印其值）⇒ 决定：配 `FORWARDED_ALLOW_IPS` 还是接受该形态（**已登记只不改**） | D09（LOW-3） |
+| **B6** | **文档删除授权面缺口** | `DELETE` 仅挂 `getCurrentUser` 且 `deleteDocument` 不传 user ⇒ 密级闸不生效 ⇒ 任意登录用户可删任意密级文档 | 决定：立即修（**HIGH 级**）还是先隔离该端点（B 脚本只查该路由在生产是否注册；**代码事实已确认，不需再查**） | C02（V37 决策单） |
 
 > ⚠️ **B6 是本清单里唯一标 HIGH 的项**，建议优先裁决。
 

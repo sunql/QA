@@ -44,6 +44,9 @@ SOURCE_BUSINESS_ALIAS = "business_alias"
 SOURCE_PLAN_ALIAS = "plan_alias"
 SOURCE_DICT = "dict"
 SOURCE_NONE = "none"
+#: **SQL 派生列**（用户 SQL 里 ``AS <别名>`` 产生、本体里没有对应属性）。
+#: 它的「定义」就写在 SQL 语句里 ⇒ 别名即中文名，**直接使用**，不要求去本体维护属性。
+SOURCE_SQL_ALIAS = "sql_alias"
 
 __all__ = [
     "FieldDisplay",
@@ -52,6 +55,7 @@ __all__ = [
     "SOURCE_NONE",
     "SOURCE_ONTOLOGY_ALIAS",
     "SOURCE_PLAN_ALIAS",
+    "SOURCE_SQL_ALIAS",
     "displayMaps",
     "missingFieldHints",
     "resolveFieldDisplays",
@@ -60,12 +64,18 @@ __all__ = [
 
 @dataclass(frozen=True)
 class FieldDisplay:
-    """单列的显示信息。`label` 不含单位；None = 无中文含义。"""
+    """单列的显示信息。`label` 不含单位；None = 无中文含义。
+
+    `isDerived` = 该列是 **SQL 派生列**（``AS`` 别名 / 计算列）：本体里**没有**
+    对应属性 ⇒ 它的定义就写在 SQL 语句里 ⇒ 别名即中文名（``label`` 直接取列名），
+    且**不参与**「补充别名 / 补充单位」的治理提示（用户无法维护一个不存在的属性）。
+    """
 
     label: str | None
     unit: str | None
     isNumeric: bool
     source: str
+    isDerived: bool = False
 
 
 async def resolveFieldDisplays(
@@ -291,7 +301,17 @@ async def _resolve(
             label, source = plan_label, SOURCE_PLAN_ALIAS
         else:
             dict_label = _dictLabel(source_tables, column)
-            label, source = dict_label, (SOURCE_DICT if dict_label else SOURCE_NONE)
+            if dict_label:
+                label, source = dict_label, SOURCE_DICT
+            elif name not in labels:
+                # ⭐ **SQL 派生列**（``AS`` 别名 / 计算列）：本体里**没有**这一列的
+                # 属性（``labels`` 的 key 是本体属性名集合；``name in labels`` 但
+                # 别名为空 = 本体属性存在却没维护别名 ⇒ 那种**仍要**提示补别名）。
+                # 派生列的定义就写在 SQL 语句里 ⇒ **别名即中文名，直接使用**，
+                # 且**不**要求用户去本体维护一个不存在的属性。
+                label, source = column, SOURCE_SQL_ALIAS
+            else:
+                label, source = None, SOURCE_NONE
 
         unit = units.get(name)
         if not unit:
@@ -303,6 +323,7 @@ async def _resolve(
             unit=unit or None,
             isNumeric=column in numeric,
             source=source,
+            isDerived=source == SOURCE_SQL_ALIAS,
         )
     return displays
 
@@ -353,9 +374,12 @@ def missingFieldHints(
         if display.label is None
         or (display.source == SOURCE_PLAN_ALIAS and column in dimensionLike)
     ]
+    # ⚠️ **派生列不进缺单位提示**：``AS`` 别名 / 计算列在本体里没有对应属性
+    # ⇒ 没有「本体属性单位」可维护 ⇒ 提示「请在本体属性中补充单位」是**无法执行**的指引。
+    # 派生列的中文名直接取列名（别名即定义），不需要任何治理动作。
     missing_units = [
         column
         for column, display in displays.items()
-        if display.isNumeric and display.unit is None
+        if display.isNumeric and display.unit is None and not display.isDerived
     ]
     return {"missingLabels": missing_labels, "missingUnits": missing_units}

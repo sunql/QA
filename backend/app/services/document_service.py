@@ -9,7 +9,8 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
-from typing import TYPE_CHECKING
+from datetime import datetime
+from typing import TYPE_CHECKING, Any
 
 from fastapi import HTTPException, status
 from sqlalchemy import delete, select, update
@@ -37,11 +38,16 @@ from app.domain.exceptions import ConflictError, NotFoundError, ValidationError
 from app.domain.models import DocumentCatalog, DocumentEntityRelation
 from app.domain.schemas import (
     DocEntityRelationCreate,
+    DocEntityRelationUpdate,
     DocumentCreate,
     DocumentUpdate,
 )
 from app.services.audit_service import AuditService
 from app.services.document_clearance import buildClearanceFilter
+from app.services.knowledge.relation_validity import (
+    RelationValidityWindow,
+    prepareRelationValidityWindow,
+)
 from app.services.messages_zh import (
     MSG_DOCUMENT_CONTENT_DUPLICATE,
     MSG_DOCUMENT_DUPLICATE,
@@ -49,6 +55,7 @@ from app.services.messages_zh import (
     MSG_DOCUMENT_REL_EXISTS,
     MSG_DOCUMENT_REL_INVALID_TARGET,
     MSG_DOCUMENT_REL_NOT_FOUND,
+    MSG_DOCUMENT_REL_VALID_RANGE,
 )
 
 logger = logging.getLogger(__name__)
@@ -238,6 +245,83 @@ def _entity_to_dict(entity: DocumentCatalog) -> dict:
         "storage_url": entity.storage_url,
         "content_hash": entity.content_hash,
     }
+
+
+# ---------------------------------------------------------------------------
+# 关联有效期窗口（0225 写入口 · V1.4 关系有效期缺口）
+# ---------------------------------------------------------------------------
+
+
+def _prepareRelationWindow(
+    *, validFrom: datetime | None, validTo: datetime | None
+) -> RelationValidityWindow:
+    """写入口的窗口归一 + 自洽校验（口径唯一定义在 ``knowledge.relation_validity``）。
+
+    不自洽 ⇒ 抛 `ValidationError`（422）⇒ **先校验后写入**，
+    错误可定位（不会变成 DB CHECK 报出来的 500 / 错位文案）。
+    """
+    window = prepareRelationValidityWindow(validFrom=validFrom, validTo=validTo)
+    if not window.isValid:
+        raise ValidationError(window.reason or MSG_DOCUMENT_REL_VALID_RANGE)
+    return window
+
+
+def _relationSnapshot(entity: DocumentEntityRelation) -> dict[str, Any]:
+    """关联行的 JSON 安全快照（审计 before/after 用；datetime ⇒ ISO 串）。
+
+    ``valid_from`` / ``valid_to`` **必带** ⇒ 有效期窗口的每一次变更都在
+    审计里留痕（改前 / 改后）。
+    """
+    return {
+        "documentId": entity.document_id,
+        "entityType": entity.entity_type,
+        "entityKey": entity.entity_key,
+        "relationType": str(entity.relation_type),
+        "validFrom": entity.valid_from.isoformat() if entity.valid_from else None,
+        "validTo": entity.valid_to.isoformat() if entity.valid_to else None,
+    }
+
+
+def _relationWindowUpdates(
+    dto: DocEntityRelationUpdate, entity: DocumentEntityRelation
+) -> dict[str, datetime | None]:
+    """更新 DTO → 有效期窗口增量（区分「没传」与「显式传 null」）。
+
+    - 「没传」⇒ 不动窗口（键不出现 ⇒ 保持现值）；
+    - 「显式传 ``null``**」⇒ 清空该端（= 退回无期限约束 = 恒有效）；
+    - 校验按**改后**的完整窗口（只改一端时取另一端的现值）⇒ 422 可定位。
+    """
+    fields = set(dto.model_fields_set)
+    if not fields & {"valid_from", "valid_to"}:
+        return {}
+    newFrom = dto.valid_from if "valid_from" in fields else entity.valid_from
+    newTo = dto.valid_to if "valid_to" in fields else entity.valid_to
+    window = _prepareRelationWindow(validFrom=newFrom, validTo=newTo)
+    updates: dict[str, datetime | None] = {}
+    if "valid_from" in fields:
+        updates["valid_from"] = window.validFrom
+    if "valid_to" in fields:
+        updates["valid_to"] = window.validTo
+    return updates
+
+
+def _relationIntegrityError(exc: IntegrityError, dto: DocEntityRelationCreate) -> Exception:
+    """把 DB IntegrityError 翻译成领域异常（唯一冲突 ⇒ 409；其它 ⇒ 422 + 日志）。"""
+    if _isUniqueViolation(exc):
+        return ConflictError(
+            MSG_DOCUMENT_REL_EXISTS.format(
+                documentId=dto.document_id,
+                entityType=dto.entity_type,
+                entityKey=dto.entity_key,
+            )
+        )
+    logger.exception(
+        "创建文档关联失败（非唯一冲突）: doc=%s type=%s key=%s",
+        dto.document_id,
+        dto.entity_type,
+        dto.entity_key,
+    )
+    return ValidationError(MSG_DOCUMENT_REL_INVALID_TARGET)
 
 
 class DocumentService:
@@ -774,6 +858,7 @@ class DocumentService:
         session: AsyncSession,
         dto: DocEntityRelationCreate,
         scope: RelationAccessScope | None = None,
+        actor: CurrentUser | None = None,
     ) -> DocumentEntityRelation:
         """创建文档-实体关联；重复（document_id + entity + relation_type）抛 ConflictError。
 
@@ -781,6 +866,10 @@ class DocumentService:
         候选时拒绝写入**（409）。此前人工维护入口可以绕过复核直接写生效表
         ⇒ 未审项对普通查询生效。复核入口（`reviewRelationCandidate`）在写
         生效表**之前**已把候选 CAS 成 ACCEPTED ⇒ 不受本守卫影响（幂等）。
+
+        **有效期窗口（0225 写入口）**：`dto.valid_from` / `dto.valid_to` **可选**；
+        不传 ⇒ 两列皆空 = 无期限约束 = 恒有效（= 既有行为，存量行零改写）；
+        传了 ⇒ 写前按 DB CHECK 同口径校验（终点必须晚于起点 ⇒ 422）。
         """
         from app.services.knowledge.relation_access import assertNoPendingCandidate
 
@@ -817,37 +906,65 @@ class DocumentService:
                     entityKey=dto.entity_key,
                 )
             )
+        window = _prepareRelationWindow(
+            validFrom=dto.valid_from, validTo=dto.valid_to
+        )
         entity = DocumentEntityRelation(
             document_id=dto.document_id,
             entity_type=dto.entity_type,
             entity_key=dto.entity_key,
             relation_type=dto.relation_type,
+            valid_from=window.validFrom,
+            valid_to=window.validTo,
         )
         session.add(entity)
         try:
-            await session.commit()
+            await session.flush()
         except IntegrityError as exc:
             await session.rollback()
             # **只有唯一冲突**才是「已存在」。其他约束（外键/CHECK）若也报
             # 「已存在」，会把真实原因藏起来（2026-11-22 实测：entity_type
             # 外键拦住 ONTOLOGY_CLASS，用户看到的是「关联已存在」）
-            if _isUniqueViolation(exc):
-                raise ConflictError(
-                    MSG_DOCUMENT_REL_EXISTS.format(
-                        documentId=dto.document_id,
-                        entityType=dto.entity_type,
-                        entityKey=dto.entity_key,
-                    )
-                ) from exc
-            logger.exception(
-                "创建文档关联失败（非唯一冲突）: doc=%s type=%s key=%s",
-                dto.document_id,
-                dto.entity_type,
-                dto.entity_key,
-            )
-            raise ValidationError(MSG_DOCUMENT_REL_INVALID_TARGET) from exc
+            raise _relationIntegrityError(exc, dto) from exc
+        await self._recordRelationWindowAudit(
+            session, entity=entity, window=window, actor=actor
+        )
+        try:
+            await session.commit()
+        except IntegrityError as exc:
+            await session.rollback()
+            raise _relationIntegrityError(exc, dto) from exc
         await session.refresh(entity)
         return entity
+
+    async def _recordRelationWindowAudit(
+        self,
+        session: AsyncSession,
+        *,
+        entity: DocumentEntityRelation,
+        window: RelationValidityWindow,
+        actor: CurrentUser | None,
+    ) -> None:
+        """**带有效期窗口**建关联 ⇒ 留痕（复用既有 AuditService，不新建审计体系）。
+
+        ⚠️ 只在**带窗口**时留痕：普通关联创建**零审计**是 C02 固化的现状
+        （``test_v14_c02_review_paths_audit``）⇒ 不动既有行为；而「给一条
+        关联设了期限」是治理事实（谁、何时、哪个窗口）⇒ 必须可追溯。
+        审计与业务写入**同一事务**（``AuditService.record`` 不自行 commit）。
+        """
+        if window.isUnbounded:
+            return
+        await _audit.record(
+            session,
+            entity_type="document_entity_relation",
+            entity_id=entity.id,
+            action="CREATE",
+            actor=getattr(actor, "userId", "system") if actor else "system",
+            actor_departments=tuple(getattr(actor, "departments", ()) or ())
+            if actor
+            else (),
+            after=_relationSnapshot(entity),
+        )
 
     async def updateRelation(
         self,
@@ -861,19 +978,27 @@ class DocumentService:
 
         改 ``entity_type`` / ``entity_key`` 等价于「换关联目标」——仍受唯一约束
         约束（改成已存在的组合 ⇒ 409，而不是静默产生重复行）。
+
+        **有效期窗口（0225 写入口）**：`valid_from` / `valid_to` 可选；
+        - **不传** ⇒ 不动窗口；
+        - **显式传 ``null``** ⇒ 清空该端（窗口退回「无期限约束」= 恒有效）；
+        - 只改一端时按**改后**的完整窗口校验（终点必须晚于起点 ⇒ 422）。
         """
         entity = await self.getRelation(session, id, scope=scope)
         await _assertRelationDocumentVisible(session, entity, scope)
-        updates = dto.model_dump(exclude_unset=True, exclude_none=True)
-        if not updates:
+        updates = dto.model_dump(
+            exclude_unset=True,
+            exclude_none=True,
+            # 窗口单独处理（要归一 + 支持「显式 null」），不走通用字段路径。
+            exclude={"valid_from", "valid_to"},
+        )
+        windowUpdates = _relationWindowUpdates(dto, entity)
+        if not updates and not windowUpdates:
             return entity
-        before = {
-            "documentId": entity.document_id,
-            "entityType": entity.entity_type,
-            "entityKey": entity.entity_key,
-            "relationType": str(entity.relation_type),
-        }
+        before = _relationSnapshot(entity)
         for key, value in updates.items():
+            setattr(entity, key, value)
+        for key, value in windowUpdates.items():
             setattr(entity, key, value)
         # rollback 会把 ORM 实例**全部 expire**，之后读属性会触发同步懒加载 ⇒
         # async 上下文里爆 MissingGreenlet。冲突信息必须在回滚**之前**取好。
@@ -893,12 +1018,7 @@ class DocumentService:
                 if actor
                 else (),
                 before=before,
-                after={
-                    "documentId": entity.document_id,
-                    "entityType": entity.entity_type,
-                    "entityKey": entity.entity_key,
-                    "relationType": str(entity.relation_type),
-                },
+                after=_relationSnapshot(entity),
             )
             await session.commit()
         except IntegrityError as exc:

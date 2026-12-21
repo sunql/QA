@@ -905,11 +905,14 @@ async def createRelation(
 
     ⚠️ 目标文档必须对调用方**可见**（否则任何登录用户都能对看不见的文档
     建关联）；且同三元组仍有**未决候选** ⇒ 409（未审项不得直接生效）。
+
+    **有效期窗口**（可选）：``validFrom`` / ``validTo`` ⇒ 关联自身的期限
+    约束；不传 ⇒ 无期限约束 = 恒有效（= 既有行为）。
     """
     from app.services.knowledge.relation_access import deriveRelationAccessScope
 
     scope = await deriveRelationAccessScope(session, user)
-    rel = await service.createRelation(session, payload, scope=scope)
+    rel = await service.createRelation(session, payload, scope=scope, actor=user)
     return DocEntityRelationRead.model_validate(rel)
 
 

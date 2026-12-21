@@ -130,6 +130,13 @@ P1-08 的 3 个新 integration 文件（`test_v14_p108_management.py` / `_runtim
 `GET /api/v1/term-dictionary/candidates` 一条 admin 读路由）；另新增 1 个 unit 文件行（`test_v14_gapfix2_unit_capability.py`）。
 ⇒ 本批（#273 +1 integration / #272 +2 integration 与 +5 核心节点）**一次合并重算**完成。
 
+**✅ 第八次重算（2026-12-21，main `3ee31cf6`；#275 关联有效期写入口合并后）**：
+`baseline.csv` 1353 → **1355 行**（unit 文件 686→688；**核心节点 607 不变**；核心套件 51 与作业 9 不变）；
+**integration 529 → 530 个文件**（133/133/132/132）；**核心节点 0 轮转**（diff 仅 2 行新增、0 行修改）——
+#275 的 1 个新 integration 文件（`test_v14_relvalid_write.py`）排序在核心集成套件之后；
+另新增 1 个 unit 文件行（`test_v14_relvalid_write.py`，路径哈希分片）。
+⇒ **一次合并重算**完成（本批 +1 integration / +1 unit）。
+
 ## 既有证据（V1.3 已归档，直接引用不重跑）
 
 - G1 代码维度三轮：`Harness/changes/2026-12-17-v13-three-round-g1/`

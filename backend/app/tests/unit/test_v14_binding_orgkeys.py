@@ -32,7 +32,9 @@ from app.services.ontology_binding_resolver import ResolvedBinding
 from app.services.procurement_query_utils import (
     CAPABILITY_REASON_ORDER,
     ProcurementCapabilityError,
+    QueryBindingCapabilityError,
     resolveProcurementCapabilities,
+    resolveQueryBindingCapabilities,
 )
 from app.services.procurement_unit_capability import (
     REASON_MISSING_UNIT,
@@ -158,6 +160,19 @@ class TestAggregatedCapabilityResolution:
             resolveProcurementCapabilities(_order(order), _receipt(_RECEIPT_COLUMNS))
         assert not exc.value.message.startswith(exc.value.reason)
         assert exc.value.reason in exc.value.message
+
+    def test_unit_gap_is_attached_without_preempting_acl(self) -> None:
+        """⭐ 组织/状态/来源缺失时，**单位缺口一并附上**（一次报全），
+        但**不抢先抛单位错** —— 执行顺序是「入口能力 → 表 ACL 守卫(403) → 单位判定」，
+        单位错提前抛会抢在 ACL 之前 ⇒ 破坏「权限边界优先」的安全语义。"""
+        order = {
+            k: v for k, v in _ORDER_COLUMNS.items() if k not in ("ORG_CODE", "UNIT")
+        }
+        with pytest.raises(QueryBindingCapabilityError) as exc:
+            resolveQueryBindingCapabilities(_order(order), _receipt(_RECEIPT_COLUMNS))
+        assert exc.value.reason == "BINDING_MISSING_ORG_KEY"
+        assert "BINDING_MISSING_ORG_KEY" in exc.value.reasons
+        assert REASON_MISSING_UNIT in exc.value.reasons
 
     def test_unit_reason_codes_come_from_the_unit_module(self) -> None:
         """单位族原因码只有**一份**权威定义（不在聚合方另抄）。"""

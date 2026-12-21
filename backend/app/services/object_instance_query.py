@@ -31,16 +31,18 @@ from app.services.procurement_query_utils import (
     MONTHS_BACK_MAX,
     MONTHS_BACK_MIN,
     OPEN_QTY_SANITY_MAX,
-    ProcurementCapabilityError,
+    QueryBindingCapabilityError,
     SqlDialect,
     dateWindowPredicate,
     escapeLiteral,
     monthsBackWindow,
     receiptAggregate,
-    resolveProcurementCapabilities,
+    resolveQueryBindingCapabilities,
 )
 from app.services.procurement_unit_capability import (
     UnitCapability,
+    UnitCapabilityUnavailable,
+    resolveUnitCapability,
 )
 
 #: 金额属性名候选（可选；存在才选出，供列级权限策略拦截）。
@@ -100,15 +102,19 @@ def resolveInstanceBindingCapabilities(
     能力判定本体与 ``pending_delivery_query`` 共用
     ``procurement_query_utils.resolveQueryBindingCapabilities``（单一实现）。
     """
+    # ⚠️ **两段判定（保住「权限边界优先」）**：先判组织/状态/来源（口径能力），
+    # 再判单位 —— 单位错若在入口就抛，会抢在表 ACL 守卫之前 ⇒ 破坏安全语义。
+    # 缺口清单仍**一次报全**：单位缺口**附带**在组织/状态/来源缺口旁
+    # （见 `procurement_query_utils.resolveQueryBindingCapabilities`）。
     try:
-        shared, unitCapability = resolveProcurementCapabilities(
-            orderBinding, receiptBinding
-        )
-    except ProcurementCapabilityError as exc:
+        shared = resolveQueryBindingCapabilities(orderBinding, receiptBinding)
+    except QueryBindingCapabilityError as exc:
         # 本面沿用「服务不可用 + 原因码」的既有约定（503），
         # 与待到货工具面的 422 形状不同，但**判定与原因码同源**。
-        # ⭐ 聚合判定：**一次**列出全部缺失原因码（组织 / 状态 / 来源 / 单位互不遮蔽）
-        # ⇒ 补录方一次就能看到要补哪几项。
+        raise InstanceQueryUnavailable(exc.reason, exc.message) from exc
+    try:
+        unitCapability = resolveUnitCapability(orderBinding, receiptBinding)
+    except UnitCapabilityUnavailable as exc:
         raise InstanceQueryUnavailable(exc.reason, exc.message) from exc
     amountProperty = _firstBound(orderBinding, AMOUNT_PROPERTY_CANDIDATES)
     return InstanceBindingCapabilities(

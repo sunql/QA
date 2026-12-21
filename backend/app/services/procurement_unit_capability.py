@@ -158,6 +158,37 @@ def firstBoundProperty(
     return None
 
 
+def probeUnitGaps(
+    orderBinding: ResolvedBinding,
+    receiptBinding: ResolvedBinding,
+) -> tuple[str, ...]:
+    """**探测**单位能力缺口（**不抛**）⇒ 返回缺失原因码元组（空 = 无缺口）。
+
+    为什么需要「探测」而不是直接抛：待到货/ONT-04 的**执行顺序**是
+    ``入口能力判定（组织/状态/来源）→ 表 ACL 守卫（403）→ 单位判定（builder）``。
+    单位缺口若在入口就抛 ⇒ 会**抢在 ACL 之前**⇒ 破坏「权限边界优先」的安全语义
+    （表都无权访问时，应报 403 越权，而不是 422 口径缺失）。
+
+    ⇒ 口径缺失时**在别处失败**的一侧，把单位缺口**一并附上**（补录方一次看全），
+    而**不抢先**抛单位错。
+    """
+    gaps: list[str] = []
+    unitProperty = firstBoundProperty(orderBinding, UNIT_PROPERTY_CANDIDATES)
+    if unitProperty is None:
+        gaps.append(REASON_MISSING_UNIT)
+        return tuple(gaps)
+    receiptUnitProperty = firstBoundProperty(
+        receiptBinding, RECEIPT_UNIT_PROPERTY_CANDIDATES
+    )
+    if (
+        receiptUnitProperty is not None
+        and receiptUnitProperty != unitProperty
+        and (unitProperty, receiptUnitProperty) not in UNIT_ATTRIBUTE_PAIRS
+    ):
+        gaps.append(REASON_UNIT_KEY_MISMATCH)
+    return tuple(gaps)
+
+
 def resolveUnitCapability(
     orderBinding: ResolvedBinding,
     receiptBinding: ResolvedBinding,

@@ -86,3 +86,37 @@ f" AND R.{unit.unitProperty} = O.{unit.orderUnitColumn}"   # ❌ 左侧用【订
   待到货 / ONT-04 汇总对该绑定 **fail-closed**（422 `BINDING_MISSING_STATUS` / ONT-04 503 `UNAVAILABLE`）
   ⇒ **采购只读面在生产暂不启用**（有意的安全行为，非缺陷）；启用前需先确认状态键的本体属性名/列名。
 - ⚠️ 生产 THBI 的**实际属性/列名**本机无法复核 ⇒ 标 `unknown`（不影响上述口径实现）。
+
+---
+
+## 补记 3（2026-12-21 · 修「单位错抢在 ACL 之前」的顺序回归）
+
+### A. 回归现象
+
+CI 的 `Backend / integration shard 1` 红在
+`app/tests/integration/test_table_acl_end_to_end.py::test_deterministic_pending_delivery_denied_with_table_name`：
+期望 **403 `TABLE_ACCESS_DENIED`**（引用禁表 ⇒ 越权拒绝），实际得到 **422 `BINDING_MISSING_UNIT`**。
+
+### B. 根因（顺序语义）
+
+本包一度把**单位判定提到入口**（聚合判定一次判全）⇒ 执行顺序变成
+「入口能力（含单位）→ 表 ACL 守卫 → builder」⇒ **单位错抢在 ACL 之前**
+⇒ 破坏了**「权限边界优先」**的安全语义：表都无权访问时，应报 **403 越权**，而不是 422 口径缺失。
+
+### C. 修法（保住安全优先级 + 保留「一次报全」）
+
+| 位置 | 改动 |
+|---|---|
+| `procurement_unit_capability.probeUnitGaps`（新） | **探测**单位缺口，**不抛** ⇒ 可在别处失败时附带 |
+| `procurement_query_utils.resolveQueryBindingCapabilities` | 组织/状态/来源缺失时，把**单位缺口一并附上**（`details.missing` 含两项）⇒ **补录方一次看全**，但**不抢先抛单位错** |
+| 待到货入口（`pending_delivery_query`） | 恢复「只判组织/状态/来源」⇒ 单位判定仍由 **builder** 抛（ACL 之后） |
+| ONT-04 面（`object_instance_query`） | 同样恢复**两段判定**（先组织/状态/来源、后单位） |
+
+⇒ 最终顺序：**入口能力（组织/状态/来源；单位缺口附带）→ 表 ACL 守卫(403) → 单位判定(builder)**，
+既保住权限边界优先，又让补录方一次看到全部缺口。
+
+### D. 测试
+
+- 新增 `test_unit_gap_is_attached_without_preempting_acl`（钉住「附带但不抢先」）。
+- `test_v14_binding_orgkeys.py` ⇒ **18 例**；受影响既有 **18 个文件**（含 `test_table_acl_end_to_end.py`）⇒ **218 passed**（216.16s，exit 0）。
+- ruff 全绿；`git diff --check` 干净；`alembic heads` = **0225** 单 head。

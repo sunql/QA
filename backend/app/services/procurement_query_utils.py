@@ -16,6 +16,7 @@ from app.services.procurement_unit_capability import (
     UNIT_CAPABILITY_REASONS,
     UnitCapability,
     UnitCapabilityUnavailable,
+    probeUnitGaps,
     resolveUnitCapability,
 )
 
@@ -75,6 +76,13 @@ CAPABILITY_REASON_ORDER: tuple[str, ...] = (
     "BINDING_MISSING_STATUS",
     "BINDING_MISSING_SOURCE_KEY",
 ) + UNIT_CAPABILITY_REASONS
+
+
+#: 单位缺口的人读文案（附带在组织/状态/来源缺口旁，供补录方一次看全）。
+_UNIT_GAP_MESSAGES: dict[str, str] = {
+    "BINDING_MISSING_UNIT": "订单行绑定缺少单位属性（不同单位不直接加总 ⇒ 无法判定数量口径）",
+    "BINDING_UNIT_KEY_MISMATCH": "收货行与订单行的单位属性不同名且未在口径配对表中 ⇒ 无法判定数量口径",
+}
 
 
 @dataclass(frozen=True)
@@ -176,11 +184,15 @@ def resolveQueryBindingCapabilities(
         )
     if missing:
         reason, message = missing[0]
-        raise QueryBindingCapabilityError(
-            reason,
-            message,
-            tuple(CapabilityGap(code, text) for code, text in missing),
-        )
+        gaps = [CapabilityGap(code, text) for code, text in missing]
+        # ⭐ **附带单位缺口**（补录方一次看全要补哪几项），但**不抢先抛单位错**：
+        # 执行顺序是「入口能力判定 → 表 ACL 守卫(403) → 单位判定(builder)」；
+        # 单位错若在入口就抛 ⇒ 会**抢在 ACL 之前** ⇒ 破坏「权限边界优先」的安全语义
+        # （表都无权访问时应报 403 越权，而不是 422 口径缺失）。
+        for unitReason in probeUnitGaps(orderBinding, receiptBinding):
+            if unitReason not in {gap.reason for gap in gaps}:
+                gaps.append(CapabilityGap(unitReason, _UNIT_GAP_MESSAGES[unitReason]))
+        raise QueryBindingCapabilityError(reason, message, tuple(gaps))
     return QueryBindingCapabilities(
         orgProperty=orgProperty,
         statusProperty=statusProperty,

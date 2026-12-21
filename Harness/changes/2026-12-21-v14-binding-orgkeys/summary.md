@@ -1,0 +1,39 @@
+
+---
+
+## 补记（2026-12-21 · 收尾：两面接线 + 原因码不遮蔽 + 候选名单扩展）
+
+### A. 本包实际交付
+
+| 项 | 内容 |
+|---|---|
+| **三类能力一次判定** | 新增 `procurement_query_utils.resolveProcurementCapabilities` ⇒ 组织 / 状态 / 来源 / 单位**一次**判定、**全部**缺失原因码一次上报（`missing`），主码仍取判定顺序第一项。**不改任一判定口径**（仍由 `resolveQueryBindingCapabilities` 与 `procurement_unit_capability.resolveUnitCapability` 两份单源给出），只做合并与排序 ⇒ **不建第二份权威判定** |
+| **候选名单扩展（关键发现）** | 生产 THBI 本体里**已存在**：`COM_CODE`（公司/组织维度，订单行与收货行**同名**，与 `DIM_FACILITY.LEGCPY_0` 对齐）⇒ 可承担组织键角色；`PO_UOM`（采购单位，订单行与收货行**同名**）⇒ 可承担单位角色 ⇒ **两侧同名天然满足判定约束** ⇒ **本体侧可能不需要新建属性**（仍需业务确认哪一列是采购口径，见下） |
+| **候选顺序敏感** | 新增候选名放在既有名**之后**（`COM_CODE` 在 `ORG_CODE` 之后、`PO_UOM` 在 `UNIT` 之后）⇒ 既有绑定（绑 `ORG_CODE` / `UNIT`）解析结果**逐条不变**（有专门用例钉住） |
+| **单位码单一来源** | `UNIT_CAPABILITY_REASONS` 由 frozenset 改为**有序元组**（唯一权威定义）⇒ 聚合方的 `CAPABILITY_REASON_ORDER` 由它构造 ⇒ 单位码不在聚合方另抄一遍 |
+| **两个面接线** | 待到货工具面（`pending_delivery_sql` / `pending_delivery_query`）与 ONT-04 受控实例查询面（`object_instance_query`）都改用聚合判定 ⇒ 两个面拿到**同一份**缺口清单 |
+| **既有错误形状保持** | 待到货面：primary 是**单位**码 ⇒ 仍抛 `UnitCapabilityUnavailable`（422，`details.reason` = 该码，#272 建立的契约）；primary 是组织/状态/来源 ⇒ 仍抛 `BindingResolutionError`（422），**新增** `details.reason` 与 `details.missing` |
+
+### B. 一处回归已修（重要教训）
+
+接线后**催货回查面 6 条红**（`test_procurement_chase_api.py`）：根因是 `pending_delivery_sql._receiptJoin` 的
+**兜底路径**（`capabilities` 缺省）也走了聚合判定 ⇒ 把单位要求**扩张**到了催货面与到货跟踪概览
+（这两个面按缺口线 2 的 F1 观察项**未登记单位缺口**、应维持既有行为）。
+⇒ 修法：`_receiptJoin` 兜底改用**只判组织/状态/来源**的 `_requireQueryCapabilities`；
+单位仍是**可选维度**（`unitCapability=None` ⇒ 不带单位列）⇒ **未越界扩张**。
+（催货面回查 SQL 与待到货明细的差异因此仍是「差异不止 WHERE」，与缺口线 2 的登记一致。）
+
+### C. 仍待业务裁决（**本包不代签**）
+
+- 收货行同时存在 `PO_UOM`（采购单位）与 `STK_UOM`（库存单位）⇒ **跨侧比较用哪一列属采购口径裁决**
+  （本包**不代签**）：若业务确认收货侧比 `PO_UOM`，则两侧同名 ⇒ 直接可用；
+- 状态键候选是否需要补生产 THBI 的实际状态列名（本包未擅自加）。
+
+### D. 测试
+
+- **新增** `backend/app/tests/unit/test_v14_binding_orgkeys.py`（14 例，纯函数）：
+  一次判定全部上报（缺单位 / 缺组织+单位 / 缺状态+单位 / 四项全缺 / 主码优先级 / message 不重复 reason /
+  单位码单一来源）+ 候选顺序敏感（既有 `ORG_CODE`/`UNIT` 解析不变 / `COM_CODE`/`PO_UOM` 可承担角色 /
+  两侧不同名报不匹配码 / 候选名单外属性视为未绑）。
+- 受影响既有套件（采购口径 / 单位 / ONT-04 / 催货 / 到货跟踪 / 鉴权守卫 / 两态表 等 15 文件）⇒ **199 passed**（207.11s，exit 0）。
+- ruff 全绿；`git diff --check` 干净；`alembic heads` 保持 **0225** 单 head（**本包无迁移**）。

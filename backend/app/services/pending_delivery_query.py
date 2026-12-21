@@ -53,7 +53,7 @@ from app.services.pending_delivery_rows import (
 )
 from app.services.pending_delivery_sql import (
     _literalList,
-    _requireCapabilities,
+    _requireProcurementCapabilities,
     buildPendingDeliveryBySupplierSql,
     buildPendingDeliveryFreshnessSql,
     buildPendingDeliveryLinesSql,
@@ -665,8 +665,9 @@ async def _loadPendingDeliveryData(
     """
     from app.services.policy_version_service import readVersion
 
-    # 能力校验先于查库：绑定缺组织/状态键 ⇒ fail-closed（不猜）。
-    _requireCapabilities(filters.orderBinding, filters.receiptBinding)
+    # 能力校验先于查库：绑定缺组织/状态/来源/单位任一项 ⇒ fail-closed（不猜）。
+    # ⭐ 聚合判定：**一次**列出全部缺失原因码 ⇒ 补录方一次看全要补哪几项。
+    _requireProcurementCapabilities(filters.orderBinding, filters.receiptBinding)
 
     # 权威版本读取失败 ⇒ 抛错（fail-closed），不读旧版本缓存。
     #

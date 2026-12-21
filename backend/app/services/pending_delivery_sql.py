@@ -25,16 +25,19 @@ from app.services.procurement_query_utils import (
     CLOSED_STATUS_VALUES,
     MAX_LIMIT,
     OPEN_QTY_SANITY_MAX,
+    ProcurementCapabilityError,
     QueryBindingCapabilities,
     QueryBindingCapabilityError,
     SqlDialect,
     escapeLiteral,
     receiptAggregate,
+    resolveProcurementCapabilities,
     resolveQueryBindingCapabilities,
 )
 from app.services.procurement_unit_capability import (
+    UNIT_CAPABILITY_REASONS,
     UnitCapability,
-    resolveUnitCapability,
+    UnitCapabilityUnavailable,
 )
 
 if TYPE_CHECKING:
@@ -46,29 +49,51 @@ def _literalList(values: tuple[str, ...]) -> str:
     return ", ".join(f"'{escapeLiteral(value)}'" for value in values)
 
 
-def _requireCapabilities(
+def _requireQueryCapabilities(
     order: ResolvedBinding, receipt: ResolvedBinding
 ) -> QueryBindingCapabilities:
-    """绑定能力校验（缺组织/状态/来源键 ⇒ fail-closed，不猜）。"""
+    """**只**判组织 / 状态 / 来源键（**不含单位**）。
+
+    供**通用 JOIN 构形**兜底使用（``_receiptJoin`` 的 ``capabilities`` 缺省路径）：
+    单位维度在该构形里是**可选**的（``unitCapability=None`` ⇒ 不带单位列），
+    ⇒ 兜底路径**不得**要求单位属性，否则会把「催货回查面」「到货跟踪概览」
+    这两个**未登记单位缺口**的面一并拖成 422（越界扩张）。
+    """
     try:
         return resolveQueryBindingCapabilities(order, receipt)
     except QueryBindingCapabilityError as exc:
         raise BindingResolutionError(f"{exc.reason}：{exc.message}") from exc
 
 
-def _requireUnitCapability(
+def _requireProcurementCapabilities(
     order: ResolvedBinding, receipt: ResolvedBinding
-) -> UnitCapability:
-    """单位口径能力校验（缺单位属性 ⇒ fail-closed，不猜、不静默加总）。
+) -> tuple[QueryBindingCapabilities, UnitCapability]:
+    """采购只读三类能力（组织 / 状态 / 来源 + 单位）**一次判定**。
 
-    与 :func:`_requireCapabilities`（组织 / 状态 / 来源键）是**两套并列闸门**：
-    各自的原因码独立（``BINDING_MISSING_UNIT`` vs ``BINDING_MISSING_ORG_KEY`` …）
-    ⇒ 缺哪一项能被分别识别。
+    口径仍由既有两份单源实现给出（``resolveQueryBindingCapabilities`` 与
+    ``procurement_unit_capability.resolveUnitCapability``）；本函数只做**合并与排序**，
+    不重写任何判定 ⇒ 待到货面与 ONT-04 受控实例查询面拿到**同一份**缺口清单。
 
-    为什么单位也要 fail-closed：「不同单位不直接加总」是采购域硬口径 ⇒ 绑定
-    判不出逐行单位时，汇总要么给不出单位、要么跨单位加总（算错）⇒ 宁可拒绝。
+    **互不遮蔽**：同时缺多项时主码仍是优先级最高的那个，但 ``missing`` 列出
+    **每一个**缺失原因码 ⇒ 补录方一次就能看到要补哪几项，不必修一个再发现下一个。
+
+    为什么单位也 fail-closed：「不同单位不直接加总」是采购域硬口径 ⇒ 绑定判不出
+    逐行单位时，汇总要么给不出单位、要么跨单位加总（算错）⇒ 宁可拒绝。
     """
-    return resolveUnitCapability(order, receipt)
+    try:
+        return resolveProcurementCapabilities(order, receipt)
+    except ProcurementCapabilityError as exc:
+        # ⭐ **保持既有错误形状**（不因聚合而改变调用方可见的异常类型）：
+        # - primary 是**单位**码 ⇒ 仍抛 ``UnitCapabilityUnavailable``（422，
+        #   ``details.reason`` = 该码；#272 建立的契约）；
+        # - primary 是组织/状态/来源 ⇒ 仍抛 ``BindingResolutionError``（422），
+        #   **新增**带上 ``details.reason`` 与全部 ``missing`` 码（补录方一次看全）。
+        if exc.reason in UNIT_CAPABILITY_REASONS:
+            raise UnitCapabilityUnavailable(exc.reason, exc.message) from exc
+        raise BindingResolutionError(
+            f"{exc.reason}：{exc.message}",
+            details={"reason": exc.reason, "missing": list(exc.missing)},
+        ) from exc
 
 
 def _rawOpenQty(order: ResolvedBinding) -> str:
@@ -112,7 +137,7 @@ def _receiptJoin(
     收货聚合**同样按单位分组**，连接条件额外带单位 ⇒ 「件」的收货量永远不会
     抵掉「吨」的订单行数量（跨单位抵减 = 算错）。
     """
-    caps = capabilities or _requireCapabilities(order, receipt)
+    caps = capabilities or _requireQueryCapabilities(order, receipt)
     # ⚠️ 单位能力**由调用方显式传入**：待到货面的数量型 builder 传（缺单位 ⇒
     # fail-closed）；**催货回查面**（``procurement_chase_lookup``）不传 ⇒ 该面
     # 维持既有行为（它**未登记**单位缺口，见本包归档的观察项）。
@@ -176,8 +201,7 @@ def buildPendingDeliverySummarySql(
     order = filters.orderBinding
     receipt = filters.receiptBinding
     d = SqlDialect(dialect)
-    capabilities = _requireCapabilities(order, receipt)
-    unitCapability = _requireUnitCapability(order, receipt)
+    capabilities, unitCapability = _requireProcurementCapabilities(order, receipt)
     todayLit = f"DATE '{today.isoformat()}'"
     overdue = d.overdueDays(
         todayLit, "O." + order.column("EXP_RCV_DATE")
@@ -234,8 +258,7 @@ def buildPendingDeliveryBySupplierSql(
     order = filters.orderBinding
     receipt = filters.receiptBinding
     d = SqlDialect(dialect)
-    capabilities = _requireCapabilities(order, receipt)
-    unitCapability = _requireUnitCapability(order, receipt)
+    capabilities, unitCapability = _requireProcurementCapabilities(order, receipt)
     todayLit = f"DATE '{today.isoformat()}'"
     bounded = max(1, min(limit, MAX_LIMIT))
     overdue = d.overdueDays(todayLit, "O." + order.column("EXP_RCV_DATE"))
@@ -288,8 +311,7 @@ def buildPendingDeliveryLinesSql(
     order = filters.orderBinding
     receipt = filters.receiptBinding
     d = SqlDialect(dialect)
-    capabilities = _requireCapabilities(order, receipt)
-    unitCapability = _requireUnitCapability(order, receipt)
+    capabilities, unitCapability = _requireProcurementCapabilities(order, receipt)
     todayLit = f"DATE '{today.isoformat()}'"
     bounded = max(1, min(limit, MAX_LIMIT))
     boundedOffset = max(0, int(offset))
@@ -341,8 +363,7 @@ def buildPendingDeliveryCountSql(
     order = filters.orderBinding
     receipt = filters.receiptBinding
     d = SqlDialect(dialect)
-    capabilities = _requireCapabilities(order, receipt)
-    unitCapability = _requireUnitCapability(order, receipt)
+    capabilities, unitCapability = _requireProcurementCapabilities(order, receipt)
     window = filters.windowSql(monthsBack, today)
     receiptJoin = _receiptJoin(
         order,
@@ -374,8 +395,7 @@ def buildPendingDeliveryMissingDateSql(
     order = filters.orderBinding
     receipt = filters.receiptBinding
     d = SqlDialect(dialect)
-    capabilities = _requireCapabilities(order, receipt)
-    unitCapability = _requireUnitCapability(order, receipt)
+    capabilities, unitCapability = _requireProcurementCapabilities(order, receipt)
     bounded = max(1, min(limit, MAX_LIMIT))
     todayLit = f"DATE '{today.isoformat()}'"
     overdue = d.overdueDays(todayLit, "O." + order.column("EXP_RCV_DATE"))

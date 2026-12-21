@@ -41,8 +41,20 @@ from app.services.ontology_binding_resolver import ResolvedBinding
 #:
 #: 命名沿用本体侧既有风格（``ORG_CODE`` / ``LINE_STATUS`` / ``ORDER_AMT``），
 #: 覆盖「单位 / 单位编码 / 计量单位 / 数量单位」四类常见写法。
+#:
+#: ``PO_UOM`` 是**生产 THBI 本体里已存在的**采购单位属性：订单行与收货行**同名**
+#: （``DWD_PURCHASE_ORDER_DTL.PO_UOM`` / ``DWD_GOODS_RECEIPT_DTL.PO_UOM``）
+#: ⇒ 两侧命中同名属性 ⇒ 不触发 ``BINDING_UNIT_KEY_MISMATCH``（该码只在两侧
+#: **都存在单位属性但不同名**时才出现）。
+#:
+#: ⚠ 收货行同时存在 ``PO_UOM``（采购单位）与 ``STK_UOM``（库存单位）⇒
+#: **跨侧比较用哪一列属采购口径裁决**，本包不代签（见 C1）。
+#:
+#: ⚠ 名单**顺序敏感**（``firstBoundProperty`` 取第一个命中项）⇒ ``PO_UOM`` 放在
+#: ``UNIT`` 之后：既有夹具（绑 ``UNIT``）解析结果不变。
 UNIT_PROPERTY_CANDIDATES = (
     "UNIT",
+    "PO_UOM",
     "UNIT_CODE",
     "MEASURE_UNIT",
     "MEASURE_UNIT_CODE",
@@ -53,6 +65,16 @@ UNIT_PROPERTY_CANDIDATES = (
 #: 原因码（与 ONT-04 的 ``BINDING_MISSING_*`` 同族，便于前端/看板统一归类）。
 REASON_MISSING_UNIT = "BINDING_MISSING_UNIT"
 REASON_UNIT_KEY_MISMATCH = "BINDING_UNIT_KEY_MISMATCH"
+
+#: 单位能力的全部原因码（**单位族**，**有序**）。
+#:
+#: 供「三类能力一次判定」的聚合方（``procurement_query_utils``）把单位码并入
+#: 统一判定顺序 ⇒ 组织 / 状态 / 来源与单位**互不遮蔽**，且单位码只有**这一份**
+#: 权威定义（不在聚合方里另抄一遍）。
+UNIT_CAPABILITY_REASONS: tuple[str, ...] = (
+    REASON_MISSING_UNIT,
+    REASON_UNIT_KEY_MISMATCH,
+)
 
 
 class UnitCapabilityUnavailable(ValidationError):

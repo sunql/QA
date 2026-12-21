@@ -243,43 +243,14 @@ export default function PropertyTab({
     }
   };
 
+  // 列宽口径同 ClassTab（2026-12-21）：操作列最前 + 显式定宽 + 合计作 scroll.x
+  // ⇒ 容器够宽不出横向滚动条；长文本换行（.cell-wrap：左对齐 + 上下居中）。
   const columns = [
-    { title: t("forms.ontology.propertyColumns.id"), dataIndex: "id", width: 60 },
-    {
-      title: t("forms.ontology.propertyColumns.classId"),
-      dataIndex: "classId",
-      width: 120,
-      render: (classId: number) =>
-        classes.find((c) => c.id === classId)?.className ?? `ID:${classId}`,
-    },
-    {
-      title: t("forms.ontology.propertyColumns.propertyName"),
-      dataIndex: "propertyName",
-    },
-    { title: t("forms.ontology.propertyColumns.propertyAlias"), dataIndex: "propertyAlias" },
-    {
-      title: t("forms.ontology.propertyColumns.dataType"),
-      dataIndex: "dataType",
-      width: 120,
-      render: (dt: DataType) => t(`enums.dataType.${dt}`),
-    },
-    { title: t("forms.ontology.propertyColumns.sourceColumn"), dataIndex: "sourceColumn" },
-    { title: t("forms.ontology.propertyColumns.unit"), dataIndex: "unit", width: 90 },
-    {
-      title: t("forms.ontology.propertyColumns.flags"),
-      width: 100,
-      render: (_: unknown, record: OntologyProperty) => (
-        <Space>
-          {record.isPrimaryKey && <Tag color="blue">PK</Tag>}
-          {record.isForeignKey && <Tag color="green">FK</Tag>}
-        </Space>
-      ),
-    },
     {
       title: t("forms.ontology.propertyColumns.actions"),
-      width: 120,
+      width: 96,
       render: (_: unknown, record: OntologyProperty) => (
-        <Space>
+        <Space size={4} wrap>
           <Button size="small" onClick={() => openEdit(record)}>
             {t("common.edit")}
           </Button>
@@ -291,6 +262,46 @@ export default function PropertyTab({
               {t("common.delete")}
             </Button>
           </Popconfirm>
+        </Space>
+      ),
+    },
+    { title: t("forms.ontology.propertyColumns.id"), dataIndex: "id", width: 56 },
+    {
+      title: t("forms.ontology.propertyColumns.classId"),
+      dataIndex: "classId",
+      width: 130,
+      render: (classId: number) =>
+        classes.find((c) => c.id === classId)?.className ?? `ID:${classId}`,
+    },
+    {
+      title: t("forms.ontology.propertyColumns.propertyName"),
+      dataIndex: "propertyName",
+      width: 190,
+    },
+    {
+      title: t("forms.ontology.propertyColumns.propertyAlias"),
+      dataIndex: "propertyAlias",
+      width: 150,
+    },
+    {
+      title: t("forms.ontology.propertyColumns.dataType"),
+      dataIndex: "dataType",
+      width: 100,
+      render: (dt: DataType) => t(`enums.dataType.${dt}`),
+    },
+    {
+      title: t("forms.ontology.propertyColumns.sourceColumn"),
+      dataIndex: "sourceColumn",
+      width: 150,
+    },
+    { title: t("forms.ontology.propertyColumns.unit"), dataIndex: "unit", width: 80 },
+    {
+      title: t("forms.ontology.propertyColumns.flags"),
+      width: 80,
+      render: (_: unknown, record: OntologyProperty) => (
+        <Space size={4} wrap>
+          {record.isPrimaryKey && <Tag color="blue">PK</Tag>}
+          {record.isForeignKey && <Tag color="green">FK</Tag>}
         </Space>
       ),
     },
@@ -328,7 +339,9 @@ export default function PropertyTab({
       <Table
         // 横向滚动兜底：窄容器（抽屉/侧栏）里宁可横向滚动，
         // 也不压扁列宽（压扁会让中文逐字竖排并溢出单元格）
-        scroll={{ x: "max-content" }}
+        // ⇒ x 取各列宽合计：96+56+130+190+150+100+150+80+80 = 1032
+        scroll={{ x: 1032 }}
+        className="cell-wrap"
         rowKey="id"
         loading={loading}
         dataSource={filteredProperties}

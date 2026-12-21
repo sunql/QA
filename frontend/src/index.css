@@ -111,6 +111,31 @@ body,
   vertical-align: top;
 }
 
+/* ── 宽表：单元格换行 + 垂直居中 + 不出横向滚动条 ──
+ * 用法：<Table className="cell-wrap" ... />
+ * 场景：本体管理五个 Tab（类/属性/指标/关联/语义关系）等列多、文本长的列表。
+ * 为什么不用 .pd-table：那个类还带表头改色（淡蓝灰 + 行分隔 + 去竖线），
+ *   是采购待到货页的视觉风格；此处只要「换行 + 垂直居中」两件事，不改表头观感。
+ *   （.pd-table 的 vertical-align 是 top，与本需求相反。）
+ * table-layout: fixed ⇒ 列宽按显式宽度分配、其余等分，配合 word-break ⇒
+ *   长文本换行而不是把表撑宽 ⇒ 不出横向滚动条。
+ */
+.cell-wrap .ant-table {
+  table-layout: fixed;
+}
+.cell-wrap .ant-table-cell {
+  white-space: normal !important;
+  /* ⚠️ 不用 `word-break: break-word`：那会让**中文逐字竖排**（每行一个字），
+   * 正是本仓库旧实现用 `scroll.x=max-content` 规避的退化形态。
+   * `overflow-wrap: anywhere` 只在「放不下」时断词（长表名/长英文标识），
+   * 中文仍按正常规则（任意字之间）换行 ⇒ 既有换行效果，又不逐字竖排。 */
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+.cell-wrap .ant-table-tbody > tr > td {
+  vertical-align: middle;
+}
+
 /* ── 登录页：AI 主题（深空蓝渐变 + 神经网络光斑 + 玻璃拟态卡片） ── */
 .login-page {
   min-height: 100vh;

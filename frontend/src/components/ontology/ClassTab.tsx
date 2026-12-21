@@ -591,86 +591,18 @@ export default function ClassTab({
     }
   };
 
+  // 列宽口径（2026-12-21）：显式定宽 + 合计作为 scroll.x ⇒
+  //   · 容器够宽 ⇒ 表格铺满容器、**不出横向滚动条**；
+  //   · 容器不够宽 ⇒ 仍可横向滚动兜底（保住「不压扁列宽」的旧约束，
+  //     避免中文被挤成逐字竖排）。
+  // 操作列**放最前**且收窄（按钮换行），其余长文本列允许换行（配合 .cell-wrap：
+  // 左对齐 + 上下居中）。
   const columns = [
-    { title: t("forms.ontology.classColumns.id"), dataIndex: "id", width: 60 },
-    { title: t("forms.ontology.classColumns.className"), dataIndex: "className" },
-    { title: t("forms.ontology.classColumns.classAlias"), dataIndex: "classAlias" },
-    {
-      title: t("forms.ontology.classColumns.version"),
-      dataIndex: "version",
-      width: 80,
-      render: (v: number) =>
-        v && v > 1 ? (
-          <Tag color="blue">{t("forms.ontology.classColumns.versionTag", { version: v })}</Tag>
-        ) : (
-          t("forms.ontology.classColumns.versionTag", { version: 1 })
-        ),
-    },
-    {
-      title: t("forms.ontology.classColumns.validFrom"),
-      dataIndex: "validFrom",
-      width: 170,
-      render: (s: string | null) => (s ? new Date(s).toLocaleString("zh-CN") : "-"),
-    },
-    {
-      title: t("forms.ontology.classColumns.parentClassId"),
-      dataIndex: "parentClassId",
-      width: 120,
-      render: (id: number | null) =>
-        id ? classes.find((c) => c.id === id)?.className ?? `ID:${id}` : "-",
-    },
-    { title: t("forms.ontology.classColumns.sourceTable"), dataIndex: "sourceTable" },
-    {
-      title: t("forms.ontology.classColumns.objectType"),
-      dataIndex: "objectType",
-      width: 130,
-      render: (v: ObjectType | null) =>
-        v ? (
-          <Tag color={OBJECT_TYPE_TAG_COLOR[v]}>{t(`enums.objectType.${v}`)}</Tag>
-        ) : (
-          t("common.dash")
-        ),
-    },
-    {
-      title: t("forms.ontology.classColumns.objectOwner"),
-      dataIndex: "objectOwner",
-      width: 130,
-      render: (v: string | null) => v || t("common.dash"),
-    },
-    {
-      title: t("forms.ontology.classColumns.description"),
-      dataIndex: "description",
-      width: 280,
-      ellipsis: { showTitle: false },
-      render: (v: string | null) =>
-        v ? (
-          <Tooltip placement="topLeft" title={v}>
-            {v}
-          </Tooltip>
-        ) : (
-          t("common.dash")
-        ),
-    },
-    ...(includeExpired
-      ? [
-          {
-            title: t("forms.ontology.classColumns.status"),
-            dataIndex: "validTo",
-            width: 90,
-            render: (v: string | null) =>
-              v != null ? (
-                <Tag color="red">{t("forms.ontology.statusDeleted")}</Tag>
-              ) : (
-                <Tag color="green">{t("forms.ontology.statusActive")}</Tag>
-              ),
-          },
-        ]
-      : []),
     {
       title: t("forms.ontology.classColumns.actions"),
-      width: 230,
+      width: 96,
       render: (_: unknown, record: OntologyClass) => (
-        <Space>
+        <Space size={4} wrap>
           <Button size="small" onClick={() => openEdit(record)}>
             {t("common.edit")}
           </Button>
@@ -718,6 +650,91 @@ export default function ClassTab({
         </Space>
       ),
     },
+    { title: t("forms.ontology.classColumns.id"), dataIndex: "id", width: 56 },
+    {
+      title: t("forms.ontology.classColumns.className"),
+      dataIndex: "className",
+      width: 150,
+    },
+    {
+      title: t("forms.ontology.classColumns.classAlias"),
+      dataIndex: "classAlias",
+      width: 130,
+    },
+    {
+      title: t("forms.ontology.classColumns.version"),
+      dataIndex: "version",
+      width: 72,
+      render: (v: number) =>
+        v && v > 1 ? (
+          <Tag color="blue">{t("forms.ontology.classColumns.versionTag", { version: v })}</Tag>
+        ) : (
+          t("forms.ontology.classColumns.versionTag", { version: 1 })
+        ),
+    },
+    {
+      title: t("forms.ontology.classColumns.validFrom"),
+      dataIndex: "validFrom",
+      width: 140,
+      render: (s: string | null) => (s ? new Date(s).toLocaleString("zh-CN") : "-"),
+    },
+    {
+      title: t("forms.ontology.classColumns.parentClassId"),
+      dataIndex: "parentClassId",
+      width: 120,
+      render: (id: number | null) =>
+        id ? classes.find((c) => c.id === id)?.className ?? `ID:${id}` : "-",
+    },
+    {
+      title: t("forms.ontology.classColumns.sourceTable"),
+      dataIndex: "sourceTable",
+      width: 150,
+    },
+    {
+      title: t("forms.ontology.classColumns.objectType"),
+      dataIndex: "objectType",
+      width: 88,
+      render: (v: ObjectType | null) =>
+        v ? (
+          <Tag color={OBJECT_TYPE_TAG_COLOR[v]}>{t(`enums.objectType.${v}`)}</Tag>
+        ) : (
+          t("common.dash")
+        ),
+    },
+    {
+      title: t("forms.ontology.classColumns.objectOwner"),
+      dataIndex: "objectOwner",
+      width: 90,
+      render: (v: string | null) => v || t("common.dash"),
+    },
+    {
+      title: t("forms.ontology.classColumns.description"),
+      dataIndex: "description",
+      width: 220,
+      render: (v: string | null) =>
+        v ? (
+          <Tooltip placement="topLeft" title={v}>
+            {v}
+          </Tooltip>
+        ) : (
+          t("common.dash")
+        ),
+    },
+    ...(includeExpired
+      ? [
+          {
+            title: t("forms.ontology.classColumns.status"),
+            dataIndex: "validTo",
+            width: 80,
+            render: (v: string | null) =>
+              v != null ? (
+                <Tag color="red">{t("forms.ontology.statusDeleted")}</Tag>
+              ) : (
+                <Tag color="green">{t("forms.ontology.statusActive")}</Tag>
+              ),
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -787,7 +804,11 @@ export default function ClassTab({
         <Table
           // 横向滚动兜底：窄容器（抽屉/侧栏）里宁可横向滚动，
           // 也不压扁列宽（压扁会让中文逐字竖排并溢出单元格）
-          scroll={{ x: "max-content" }}
+          // ⇒ x 取各列宽**合计**（非 max-content）：容器够宽时表格铺满容器、
+          //    不出横向滚动条；不够宽时才滚。
+          //    合计 = 96+56+150+130+72+140+120+150+88+90+220 = 1312（含状态列 +80 = 1392）
+          scroll={{ x: includeExpired ? 1392 : 1312 }}
+          className="cell-wrap"
           rowKey="id"
           loading={loading}
           dataSource={filteredClasses}
@@ -927,9 +948,10 @@ export default function ClassTab({
         width={720}
       >
         <Table<OntologyClass>
-          // 横向滚动兜底：窄容器（抽屉/侧栏）里宁可横向滚动，
-          // 也不压扁列宽（压扁会让中文逐字竖排并溢出单元格）
-          scroll={{ x: "max-content" }}
+          // 同主表口径：显式合计宽（modal 宽 720 ⇒ 合计 640 ⇒ 不出横向滚动条）
+          // + .cell-wrap（换行 + 上下居中）
+          scroll={{ x: 640 }}
+          className="cell-wrap"
           rowKey="id"
           loading={versionsLoading}
           dataSource={versions}
@@ -952,16 +974,20 @@ export default function ClassTab({
             {
               title: t("forms.ontology.versionColumns.validFrom"),
               dataIndex: "validFrom",
-              width: 160,
+              width: 150,
               render: (s: string | null) => (s ? new Date(s).toLocaleString("zh-CN") : "-"),
             },
             {
               title: t("forms.ontology.versionColumns.validTo"),
               dataIndex: "validTo",
-              width: 160,
+              width: 150,
               render: (s: string | null) => (s ? new Date(s).toLocaleString("zh-CN") : "-"),
             },
-            { title: t("forms.ontology.versionColumns.description"), dataIndex: "description" },
+            {
+              title: t("forms.ontology.versionColumns.description"),
+              dataIndex: "description",
+              width: 260,
+            },
           ]}
         />
       </Modal>

@@ -359,7 +359,7 @@ qa_compose stop backend
 # ② 用**新镜像**降库到 PRE_VER（回滚边界）
 docker run --rm --network qa-system_default \
   -v /opt/qa-system/docker/.env:/app/.env:ro \
-  qa-system-backend:amd64-1221-v14b47 alembic downgrade <PRE_VER>
+  qa-system-backend:amd64-1221-v14b47b alembic downgrade <PRE_VER>
 docker exec qa-backend alembic current   # 若 backend 已停，用新镜像查
 
 # ③ 换回锚镜像 + 三个消费者一起 recreate
@@ -374,6 +374,22 @@ qa_compose up -d --no-build --no-deps --force-recreate frontend
 > ⚠️ **0225 的 downgrade 会删 `valid_from`/`valid_to` 列** ⇒ 已写入的关联窗口值**丢失** ⇒ 若期间有写入，用 Phase 1 的 pg_dump 恢复（`/opt/qa-system/backups/pg_pre_1221-v14b47_*.sql`）。
 > **前端可单独回滚**（不动库）：只 `docker tag qa-system_frontend:pre-… qa-system_frontend` + recreate frontend。
 
+### ⚠️ 回滚前置条件（**降级前必须先查**，否则 downgrade 会失败）
+
+| 迁移 | 降级行为 | 前置条件 / 处置 |
+|---|---|---|
+| **0224**（术语评审） | 把唯一键 `uq_term_dictionary_term` 恢复 ⇒ 同一 `term` **只能有一行** | ⛔ **降级前必查**：`SELECT term, count(*) FROM term_dictionary GROUP BY term HAVING count(*) > 1;`<br>· 有多版本 ⇒ downgrade **响亮失败**（唯一键冲突，**不静默删数据**，这是有意设计）⇒ 需**先收敛/删多余版本**再降级，或改用 pg_dump 恢复；<br>· 无多版本 ⇒ 可正常降级 |
+| **0225**（关联有效期） | 删 `valid_from`/`valid_to` 两列 | 已写入的窗口值**丢失** ⇒ 用 pg_dump 恢复 |
+| **0223**（执行上下文投影） | 删 `step_id`/`attempt` 两列 | 同上，值丢失 ⇒ pg_dump 恢复 |
+| **0222**（AI 应用管理） | 删 9 张 `ai_application*` 表 | 纯新建表 ⇒ 降级即清空这些表（无生产数据，因开关默认关） |
+
+```bash
+# 降级前检查（0224 前置条件）
+docker exec qa-postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "
+SELECT term, count(*) FROM term_dictionary GROUP BY term HAVING count(*) > 1;"'
+# 输出为空 ⇒ 可降级 0224；非空 ⇒ 先收敛再降级（**不要**直接 downgrade）
+```
+
 ---
 
 ## §本批明确没做的事
@@ -383,7 +399,7 @@ qa_compose up -d --no-build --no-deps --force-recreate frontend
 - ❌ **不轮换** `SECRET_KEY` 或任何口令（禁改项）
 - ❌ **不执行**采购写链（催交 / 发送 / ERP 写回）—— 本批采购侧全部只读
 - ❌ **不代替** G1/G2/G3 签署；**不把**隔离/模拟结果计入 G3
-- ❌ **不带**未合入 main 的改动（本批源 commit = `28277190`）
+- ❌ **不带**未合入 main 的改动（本批源 commit = `77962359`）
 - ❌ **不开**任何新功能开关（开闸是独立的第二次动作，须先过业务/发布裁决）
 
 ---

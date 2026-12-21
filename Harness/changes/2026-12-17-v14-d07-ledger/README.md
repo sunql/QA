@@ -122,6 +122,14 @@ P1-08 的 3 个新 integration 文件（`test_v14_p108_management.py` / `_runtim
 排序在核心集成套件之后；另新增 2 个 unit 文件行（P1-08）。
 ⇒ 本批（#269 无新增 integration / #270 +3 个）**一次合并重算**完成。
 
+**✅ 第七次重算（2026-12-21，main `338d7360`；#273 P1-10 委托授权 / #272 缺口修复线 2 合并后）**：
+`baseline.csv` 1347 → **1353 行**（unit 文件 685→686；**核心节点 602→607**；核心套件 51 与作业 9 不变）；
+**integration 524 → 529 个文件**（133/132/132/132）；**既有核心节点 0 轮转**（diff 仅 6 行新增、0 行修改）——
+新增 5 个核心节点来自 #272 的**术语评审新端点**在核心套件 `test_governance_write_route_auth.py` 内被参数化收集
+（`POST /api/v1/term-dictionary/candidates`、`/rollback`、`/{id}/confirm`、`/{id}/reject` 四条写路由 +
+`GET /api/v1/term-dictionary/candidates` 一条 admin 读路由）；另新增 1 个 unit 文件行（`test_v14_gapfix2_unit_capability.py`）。
+⇒ 本批（#273 +1 integration / #272 +2 integration 与 +5 核心节点）**一次合并重算**完成。
+
 ## 既有证据（V1.3 已归档，直接引用不重跑）
 
 - G1 代码维度三轮：`Harness/changes/2026-12-17-v13-three-round-g1/`

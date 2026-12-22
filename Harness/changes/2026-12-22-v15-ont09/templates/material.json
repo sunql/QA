@@ -1,0 +1,502 @@
+{
+  "schemaVersion": "ont-template/v1",
+  "templateCode": "material",
+  "templateName": "物料行业模板",
+  "templateVersion": "1.0.0",
+  "description": "物料主数据、分类层级与批次结构及关联",
+  "classes": [
+    {
+      "code": "MATERIAL_CATEGORY",
+      "alias": "物料分类",
+      "description": "物料一级分类",
+      "sourceTable": "MATERIAL_CATEGORY",
+      "objectType": "Master",
+      "parentCode": null,
+      "responsibleDepartment": "material_management",
+      "responsibleUser": null
+    },
+    {
+      "code": "MATERIAL_SUBCATEGORY",
+      "alias": "物料子分类",
+      "description": "物料二级分类",
+      "sourceTable": "MATERIAL_SUBCATEGORY",
+      "objectType": "Master",
+      "parentCode": "MATERIAL_CATEGORY",
+      "responsibleDepartment": "material_management",
+      "responsibleUser": null
+    },
+    {
+      "code": "MATERIAL",
+      "alias": "物料",
+      "description": "物料主数据",
+      "sourceTable": "MATERIAL",
+      "objectType": "Master",
+      "parentCode": null,
+      "responsibleDepartment": "material_management",
+      "responsibleUser": null
+    },
+    {
+      "code": "MATERIAL_BATCH",
+      "alias": "物料批次",
+      "description": "物料批次与效期",
+      "sourceTable": "MATERIAL_BATCH",
+      "objectType": "Transaction",
+      "parentCode": null,
+      "responsibleDepartment": "warehouse",
+      "responsibleUser": null
+    }
+  ],
+  "properties": [
+    {
+      "classCode": "MATERIAL_CATEGORY",
+      "code": "CATEGORY_CODE",
+      "alias": "分类编码",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": true,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "CATEGORY_CODE",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": true,
+        "min": null,
+        "max": null,
+        "pattern": null,
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "MATERIAL_CATEGORY",
+      "code": "CATEGORY_NAME",
+      "alias": "分类名称",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "CATEGORY_NAME",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": true,
+        "min": null,
+        "max": null,
+        "pattern": null,
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "MATERIAL_CATEGORY",
+      "code": "CATEGORY_LEVEL",
+      "alias": "分类层级",
+      "description": null,
+      "dataType": "INT",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "CATEGORY_LEVEL",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": null,
+        "min": "1",
+        "max": "5",
+        "pattern": null,
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "MATERIAL_SUBCATEGORY",
+      "code": "SUB_CATEGORY_CODE",
+      "alias": "子分类编码",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": true,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "SUB_CATEGORY_CODE",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": true,
+        "min": null,
+        "max": null,
+        "pattern": null,
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "MATERIAL_SUBCATEGORY",
+      "code": "SUB_CATEGORY_NAME",
+      "alias": "子分类名称",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "SUB_CATEGORY_NAME",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": true,
+        "min": null,
+        "max": null,
+        "pattern": null,
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "MATERIAL_SUBCATEGORY",
+      "code": "CATEGORY_CODE",
+      "alias": "分类编码",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": false,
+      "isForeignKey": true,
+      "refClassCode": "MATERIAL_CATEGORY",
+      "sourceColumn": "CATEGORY_CODE",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": true,
+        "min": null,
+        "max": null,
+        "pattern": null,
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "MATERIAL",
+      "code": "MATERIAL_ID",
+      "alias": "物料标识",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": true,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "MATERIAL_ID",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": true,
+        "min": null,
+        "max": null,
+        "pattern": null,
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "MATERIAL",
+      "code": "MATERIAL_CODE",
+      "alias": "物料编码",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "MATERIAL_CODE",
+      "unit": null,
+      "businessAliases": [
+        "物料编号",
+        "料号"
+      ],
+      "constraints": {
+        "notNull": true,
+        "min": null,
+        "max": null,
+        "pattern": null,
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "MATERIAL",
+      "code": "MATERIAL_NAME",
+      "alias": "物料名称",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "MATERIAL_NAME",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": true,
+        "min": null,
+        "max": null,
+        "pattern": null,
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "MATERIAL",
+      "code": "CATEGORY_CODE",
+      "alias": "分类编码",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": false,
+      "isForeignKey": true,
+      "refClassCode": "MATERIAL_CATEGORY",
+      "sourceColumn": "CATEGORY_CODE",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": true,
+        "min": null,
+        "max": null,
+        "pattern": null,
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "MATERIAL",
+      "code": "SPECIFICATION",
+      "alias": "规格型号",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "SPECIFICATION",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": null
+    },
+    {
+      "classCode": "MATERIAL",
+      "code": "BASE_UNIT",
+      "alias": "基本单位",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "BASE_UNIT",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": null,
+        "min": null,
+        "max": null,
+        "pattern": null,
+        "allowedValues": [
+          "件",
+          "吨",
+          "米",
+          "千克"
+        ]
+      }
+    },
+    {
+      "classCode": "MATERIAL",
+      "code": "STANDARD_COST",
+      "alias": "标准成本",
+      "description": null,
+      "dataType": "DECIMAL",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "STANDARD_COST",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": null,
+        "min": "0",
+        "max": null,
+        "pattern": null,
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "MATERIAL",
+      "code": "IS_ACTIVE",
+      "alias": "是否启用",
+      "description": null,
+      "dataType": "BOOLEAN",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "IS_ACTIVE",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": null
+    },
+    {
+      "classCode": "MATERIAL_BATCH",
+      "code": "BATCH_ID",
+      "alias": "批次标识",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": true,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "BATCH_ID",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": true,
+        "min": null,
+        "max": null,
+        "pattern": null,
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "MATERIAL_BATCH",
+      "code": "MATERIAL_CODE",
+      "alias": "物料编码",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": false,
+      "isForeignKey": true,
+      "refClassCode": "MATERIAL",
+      "sourceColumn": "MATERIAL_CODE",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": true,
+        "min": null,
+        "max": null,
+        "pattern": null,
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "MATERIAL_BATCH",
+      "code": "BATCH_NO",
+      "alias": "批号",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "BATCH_NO",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": true,
+        "min": null,
+        "max": null,
+        "pattern": null,
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "MATERIAL_BATCH",
+      "code": "PRODUCTION_DATE",
+      "alias": "生产日期",
+      "description": null,
+      "dataType": "DATETIME",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "PRODUCTION_DATE",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": null
+    },
+    {
+      "classCode": "MATERIAL_BATCH",
+      "code": "EXPIRY_DATE",
+      "alias": "失效日期",
+      "description": null,
+      "dataType": "DATETIME",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "EXPIRY_DATE",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": null
+    },
+    {
+      "classCode": "MATERIAL_BATCH",
+      "code": "QUANTITY",
+      "alias": "批次数量",
+      "description": null,
+      "dataType": "DECIMAL",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "QUANTITY",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": null,
+        "min": "0",
+        "max": null,
+        "pattern": null,
+        "allowedValues": null
+      }
+    }
+  ],
+  "joins": [
+    {
+      "code": "MATERIAL_TO_CATEGORY",
+      "sourceClassCode": "MATERIAL",
+      "sourceColumns": [
+        "CATEGORY_CODE"
+      ],
+      "targetClassCode": "MATERIAL_CATEGORY",
+      "targetColumns": [
+        "CATEGORY_CODE"
+      ],
+      "joinType": "INNER",
+      "relationType": "foreign_key",
+      "description": "物料 → 物料分类（CATEGORY_CODE）"
+    },
+    {
+      "code": "SUBCATEGORY_TO_CATEGORY",
+      "sourceClassCode": "MATERIAL_SUBCATEGORY",
+      "sourceColumns": [
+        "CATEGORY_CODE"
+      ],
+      "targetClassCode": "MATERIAL_CATEGORY",
+      "targetColumns": [
+        "CATEGORY_CODE"
+      ],
+      "joinType": "INNER",
+      "relationType": "foreign_key",
+      "description": "子分类 → 分类（CATEGORY_CODE）"
+    },
+    {
+      "code": "BATCH_TO_MATERIAL",
+      "sourceClassCode": "MATERIAL_BATCH",
+      "sourceColumns": [
+        "MATERIAL_CODE"
+      ],
+      "targetClassCode": "MATERIAL",
+      "targetColumns": [
+        "MATERIAL_CODE"
+      ],
+      "joinType": "INNER",
+      "relationType": "foreign_key",
+      "description": "批次 → 物料（MATERIAL_CODE）"
+    }
+  ],
+  "relations": [
+    {
+      "code": "CATEGORY_CONTAINS_MATERIAL",
+      "sourceClassCode": "MATERIAL_CATEGORY",
+      "targetClassCode": "MATERIAL",
+      "relationType": "CONTAINS",
+      "description": "分类包含物料"
+    },
+    {
+      "code": "CATEGORY_CONTAINS_SUBCATEGORY",
+      "sourceClassCode": "MATERIAL_CATEGORY",
+      "targetClassCode": "MATERIAL_SUBCATEGORY",
+      "relationType": "CONTAINS",
+      "description": "分类包含子分类"
+    },
+    {
+      "code": "MATERIAL_CONTAINS_BATCH",
+      "sourceClassCode": "MATERIAL",
+      "targetClassCode": "MATERIAL_BATCH",
+      "relationType": "CONTAINS",
+      "description": "物料包含批次"
+    }
+  ]
+}

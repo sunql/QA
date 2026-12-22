@@ -54,6 +54,7 @@ from app.api.v1 import (
     object_workbench,
     open_api,
     ontology,
+    ontology_templates,
     ops_dashboard,
     organizations,
     procurement_bindings,
@@ -169,6 +170,12 @@ def buildTestApp(testFactory: Any) -> FastAPI:
     )
     testApp.include_router(session.router, prefix="/api/v1/sessions", tags=["sessions"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
     testApp.include_router(ontology.router, prefix="/api/v1", tags=["ontology"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
+    testApp.include_router(
+        ontology_templates.router,
+        prefix="/api/v1",
+        tags=["ontology-templates"],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
+    )
     testApp.include_router(
         term_dictionary.router, prefix="/api/v1", tags=["term-dictionary"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)]
     )

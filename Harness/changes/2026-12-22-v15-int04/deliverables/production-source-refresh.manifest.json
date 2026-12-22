@@ -1,0 +1,105 @@
+{
+  "schemaVersion": "ai-app-manifest/v1",
+  "appKey": "production-plan-attainment",
+  "organizationScope": "PLANT",
+  "semanticRelease": {
+    "items": [
+      {
+        "releaseId": 1,
+        "version": "2026.12.1",
+        "manifestHash": "874568d443cb058f6dce3ed032a39d056d7a9804e46def08f2119235130fc013"
+      }
+    ],
+    "emptyReason": null
+  },
+  "objects": {
+    "items": [
+      {
+        "objectCode": "PRODUCTION_PLAN",
+        "version": 1
+      }
+    ],
+    "emptyReason": null
+  },
+  "metrics": {
+    "items": [
+      {
+        "metricCode": "PRODUCTION_PLAN_ATTAINMENT",
+        "version": "v1.0"
+      }
+    ],
+    "emptyReason": null
+  },
+  "knowledgeSnapshots": {
+    "items": [
+      {
+        "snapshotId": "prod-plan-policy-v1",
+        "snapshotDigest": "56b65a448472b752f626e8adc3b87873c4e51ae41e46873eaf52aa6aca0f96ea"
+      }
+    ],
+    "emptyReason": null
+  },
+  "tools": {
+    "items": [],
+    "emptyReason": "指标聚合应用不绑定任何工具",
+    "blockedCategories": [
+      "RFQ",
+      "CHASE",
+      "APPROVAL",
+      "SEND",
+      "WRITE"
+    ]
+  },
+  "modelConfigs": {
+    "items": [
+      {
+        "modelConfigId": 1,
+        "modelName": "p108-chat"
+      }
+    ],
+    "emptyReason": null
+  },
+  "promptTemplates": {
+    "items": [
+      {
+        "templateId": "production-plan-attainment",
+        "version": 1,
+        "content": "只按清单指标配置展示计划达成率与期间/分子/分母/证据。"
+      }
+    ],
+    "emptyReason": null
+  },
+  "rolePolicy": {
+    "allowedRoles": [
+      "P108_PROD_VIEWER"
+    ],
+    "deniedRoles": []
+  },
+  "evaluationReports": {
+    "items": [],
+    "emptyReason": "P1-09 正式批准题=0，未引用正式评测报告"
+  },
+  "actions": {
+    "items": [],
+    "emptyReason": "生产指标只读应用：动作集合为空"
+  },
+  "query": {
+    "kind": "RATIO_AGGREGATE",
+    "dataset": "production_src_v1",
+    "metricCode": "PRODUCTION_PLAN_ATTAINMENT",
+    "numeratorMetric": "completed_qty",
+    "denominatorMetric": "plan_qty",
+    "periodField": "period",
+    "siteField": "siteCode",
+    "unitField": "unit",
+    "percent": true,
+    "scale": 2,
+    "requiredParameters": [
+      "period",
+      "siteCode",
+      "unit"
+    ],
+    "requireRefresh": true,
+    "metricVersion": "v1.0"
+  }
+}

@@ -282,6 +282,3 @@ def commandScore(args: argparse.Namespace) -> int:
         print("结论：无业务已签核题目（分母为空）⇒ 正式集合阻塞")
         return EXIT_NO_APPROVAL
     return EXIT_OK if report.gate else EXIT_FAIL
-
-
-

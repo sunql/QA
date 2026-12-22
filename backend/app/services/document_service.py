@@ -44,8 +44,13 @@ from app.domain.schemas import (
 )
 from app.services.audit_service import AuditService
 from app.services.document_clearance import buildClearanceFilter
+from app.services.knowledge.draft_change_service import (
+    KIND_DOCUMENT_RELATION,
+    assertNoOpenDraft,
+)
 from app.services.knowledge.relation_validity import (
     RelationValidityWindow,
+    intervalsOverlap,
     prepareRelationValidityWindow,
 )
 from app.services.messages_zh import (
@@ -56,6 +61,8 @@ from app.services.messages_zh import (
     MSG_DOCUMENT_REL_INVALID_TARGET,
     MSG_DOCUMENT_REL_NOT_FOUND,
     MSG_DOCUMENT_REL_VALID_RANGE,
+    MSG_DOCUMENT_REL_VALIDITY_OVERLAP,
+    MSG_DRAFT_BLOCKS_DIRECT_WRITE,
 )
 
 logger = logging.getLogger(__name__)
@@ -280,6 +287,135 @@ def _relationSnapshot(entity: DocumentEntityRelation) -> dict[str, Any]:
         "validFrom": entity.valid_from.isoformat() if entity.valid_from else None,
         "validTo": entity.valid_to.isoformat() if entity.valid_to else None,
     }
+
+
+async def _assertNoRelationWindowOverlap(
+    session: AsyncSession,
+    *,
+    documentId: str,
+    entityType: str,
+    entityKey: str,
+    relationType: Any,
+    validFrom: datetime | None,
+    validTo: datetime | None,
+    excludeId: int | None = None,
+) -> None:
+    """**同一关系的区间冲突拒绝**（V1.5 INT-02）。
+
+    0226 起 ``document_entity_relation`` 允许同一 (文档, 实体, 关系类型) 并存
+    **多个不重叠**的有效期区间 ⇒ 「区间重叠」必须由写入口**显式**拒绝，
+    不能靠唯一索引兜底（唯一索引只能挡「完全重复」）。
+
+    ⚠️ **半开区间的「相接」不算冲突**：``[t1,t2)`` 与 ``[t2,t3)`` 是同一关系的
+    两段**接续**有效期 ⇒ 允许共存（口径见 ``relation_validity``）。
+    """
+    statement = select(DocumentEntityRelation).where(
+        DocumentEntityRelation.document_id == documentId,
+        DocumentEntityRelation.entity_type == entityType,
+        DocumentEntityRelation.entity_key == entityKey,
+        DocumentEntityRelation.relation_type == relationType,
+    )
+    if excludeId is not None:
+        statement = statement.where(DocumentEntityRelation.id != excludeId)
+    siblings = (await session.execute(statement)).scalars().all()
+    for sibling in siblings:
+        if not intervalsOverlap(
+            leftFrom=validFrom,
+            leftTo=validTo,
+            rightFrom=sibling.valid_from,
+            rightTo=sibling.valid_to,
+        ):
+            continue
+        bothUnbounded = (
+            sibling.valid_from is None
+            and sibling.valid_to is None
+            and validFrom is None
+            and validTo is None
+        )
+        if bothUnbounded:
+            # 经典的「重复关联」⇒ 沿用既有文案（既有行为不变）。
+            raise ConflictError(
+                MSG_DOCUMENT_REL_EXISTS.format(
+                    documentId=documentId,
+                    entityType=entityType,
+                    entityKey=entityKey,
+                ),
+                details={
+                    "code": "RELATION_EXISTS",
+                    "documentId": documentId,
+                    "entityType": entityType,
+                    "entityKey": entityKey,
+                },
+            )
+        raise ConflictError(
+            MSG_DOCUMENT_REL_VALIDITY_OVERLAP.format(
+                documentId=documentId,
+                entityType=entityType,
+                entityKey=entityKey,
+                existingFrom=(
+                    sibling.valid_from.isoformat() if sibling.valid_from else "（无起点）"
+                ),
+                existingTo=(
+                    sibling.valid_to.isoformat() if sibling.valid_to else "（长期有效）"
+                ),
+                newFrom=validFrom.isoformat() if validFrom else "（无起点）",
+                newTo=validTo.isoformat() if validTo else "（长期有效）",
+            ),
+            details={
+                "code": "RELATION_VALIDITY_OVERLAP",
+                "documentId": documentId,
+                "entityType": entityType,
+                "entityKey": entityKey,
+            },
+        )
+
+
+async def assertNoOpenRelationDraft(
+    session: AsyncSession,
+    *,
+    documentId: str,
+    entityType: str,
+    entityKey: str,
+    relationType: Any,
+) -> None:
+    """**旧写入口不得绕行草稿**（按**三元组身份**匹配，不按行 id）。
+
+    新建关联时目标行还不存在 ⇒ 没有 id 可比 ⇒ 草稿项用
+    ``payload.documentId/entityType/entityKey/relationType`` 记录**身份**，
+    这里按身份匹配（未发布状态的草稿 ⇒ 409）。
+    """
+    from app.domain.knowledge_draft_models import KnowledgeDraftChange
+
+    rows = (
+        await session.execute(
+            select(KnowledgeDraftChange).where(
+                KnowledgeDraftChange.target_kind == KIND_DOCUMENT_RELATION,
+                KnowledgeDraftChange.status.in_(
+                    ("DRAFT", "APPROVED", "PUBLISHING")
+                ),
+            )
+        )
+    ).scalars().all()
+    for row in rows:
+        payload = row.payload or {}
+        if (
+            payload.get("documentId") == documentId
+            and payload.get("entityType") == entityType
+            and payload.get("entityKey") == entityKey
+            and str(payload.get("relationType")) == str(relationType)
+        ):
+            raise ConflictError(
+                MSG_DRAFT_BLOCKS_DIRECT_WRITE.format(
+                    kind=KIND_DOCUMENT_RELATION,
+                    targetId=row.target_id if row.target_id is not None else "-",
+                    draftKey=row.draft_key,
+                ),
+                details={
+                    "code": "DRAFT_BLOCKS_DIRECT_WRITE",
+                    "draftKey": row.draft_key,
+                    "targetKind": KIND_DOCUMENT_RELATION,
+                },
+            )
 
 
 def _relationWindowUpdates(
@@ -873,6 +1009,14 @@ class DocumentService:
         """
         from app.services.knowledge.relation_access import assertNoPendingCandidate
 
+        # V1.5 INT-02：**旧写入口不得绕行草稿**（同一三元组已有未发布草稿 ⇒ 409）。
+        await assertNoOpenRelationDraft(
+            session,
+            documentId=dto.document_id,
+            entityType=dto.entity_type,
+            entityKey=dto.entity_key,
+            relationType=dto.relation_type,
+        )
         await _assertRelationDocumentVisible(
             session,
             DocumentEntityRelation(
@@ -890,24 +1034,23 @@ class DocumentService:
             entityKey=dto.entity_key,
             relationType=dto.relation_type,
         )
-        existing = await session.execute(
-            select(DocumentEntityRelation).where(
-                DocumentEntityRelation.document_id == dto.document_id,
-                DocumentEntityRelation.entity_type == dto.entity_type,
-                DocumentEntityRelation.entity_key == dto.entity_key,
-                DocumentEntityRelation.relation_type == dto.relation_type,
-            )
-        )
-        if existing.scalar_one_or_none() is not None:
-            raise ConflictError(
-                MSG_DOCUMENT_REL_EXISTS.format(
-                    documentId=dto.document_id,
-                    entityType=dto.entity_type,
-                    entityKey=dto.entity_key,
-                )
-            )
+        # ⚠️ **0226 起不再用「同三元组已存在」直接拒**：同一 (文档, 实体, 类型)
+        # 现在**允许**并存多个**不重叠**的有效期区间 ⇒ 判据改为「新区间与既有
+        # 区间是否重叠」（见 ``_assertNoRelationWindowOverlap``）。
+        # 无期限（= 恒有效）的重复创建仍然 409（既有行为不变）。
         window = _prepareRelationWindow(
             validFrom=dto.valid_from, validTo=dto.valid_to
+        )
+        # V1.5 INT-02：同一关系的**区间冲突拒绝**（0226 起允许同一三元组并存
+        # 多个不重叠区间 ⇒ 冲突必须由写入口显式拒绝，而不是靠唯一索引兜底）。
+        await _assertNoRelationWindowOverlap(
+            session,
+            documentId=dto.document_id,
+            entityType=dto.entity_type,
+            entityKey=dto.entity_key,
+            relationType=dto.relation_type,
+            validFrom=window.validFrom,
+            validTo=window.validTo,
         )
         entity = DocumentEntityRelation(
             document_id=dto.document_id,
@@ -986,6 +1129,10 @@ class DocumentService:
         """
         entity = await self.getRelation(session, id, scope=scope)
         await _assertRelationDocumentVisible(session, entity, scope)
+        # V1.5 INT-02：**旧写入口不得绕行草稿**。
+        await assertNoOpenDraft(
+            session, kind=KIND_DOCUMENT_RELATION, targetId=id
+        )
         updates = dto.model_dump(
             exclude_unset=True,
             exclude_none=True,
@@ -995,6 +1142,18 @@ class DocumentService:
         windowUpdates = _relationWindowUpdates(dto, entity)
         if not updates and not windowUpdates:
             return entity
+        # 区间冲突复核：按**改后**的身份与窗口判（改了 entity_key 也可能撞上
+        # 别人的区间 ⇒ 不能只在改窗口时才查）。
+        await _assertNoRelationWindowOverlap(
+            session,
+            documentId=updates.get("document_id", entity.document_id),
+            entityType=updates.get("entity_type", entity.entity_type),
+            entityKey=updates.get("entity_key", entity.entity_key),
+            relationType=updates.get("relation_type", entity.relation_type),
+            validFrom=windowUpdates.get("valid_from", entity.valid_from),
+            validTo=windowUpdates.get("valid_to", entity.valid_to),
+            excludeId=entity.id,
+        )
         before = _relationSnapshot(entity)
         for key, value in updates.items():
             setattr(entity, key, value)
@@ -1049,5 +1208,9 @@ class DocumentService:
         """
         entity = await self.getRelation(session, id, scope=scope)
         await _assertRelationDocumentVisible(session, entity, scope)
+        # V1.5 INT-02：**旧写入口不得绕行草稿**。
+        await assertNoOpenDraft(
+            session, kind=KIND_DOCUMENT_RELATION, targetId=id
+        )
         await session.delete(entity)
         await session.commit()

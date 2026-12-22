@@ -22,18 +22,30 @@
 | ``valid_from > now`` | **尚未生效** | ``NOT_YET_EFFECTIVE`` |
 | 其余 | **有效期内** | ``EFFECTIVE`` |
 
-边界（**右闭**）：``valid_to == now`` 仍算有效（``valid_to >= now`` 生效）。
+边界（**左闭右开**，V1.5 INT-02 定稿）：区间 = ``[valid_from, valid_to)``
+⇒ ``valid_from == now`` **生效**；``valid_to == now`` **已过期**。
 
-⚠️ 与仓内**文档级**口径的差异（登记项，勿静默改动）
----------------------------------------------------
-文档级（``filterDocumentHits``）用的是「左闭右开」：``catalog.effective_date
-> effectiveAt`` 剔除 ⇒ ``effective_date == 当日`` 生效、**无失效侧**。
-P1-05 设计草案 ``design.md §4.1`` 把拟建的列描述为「有效期（左闭右开）」。
-本模块按**本包任务书**取「右闭」（``valid_to >= now`` 有效）⇒ 两者差异只在
-``valid_to == now`` 这**一个瞬间**。
+⚠️ **口径变更史（V1.4 → V1.5，真实）**
+------------------------------------
+V1.4 的 #274 按当时任务书取「**右闭**」（``valid_to == now`` 仍算有效），
+并把与文档级口径的差异登记在模块文档串里。V1.5 的 INT-02 是**关联有效期的
+归属线**（``QA_Development_Plan_V1.5.md`` §8.2「本体标识、发布号、**关联
+有效期**、文档定位 | C」），按本版计划 §6 与任务书 §2.2「**左闭右开**区间、
+空结束表示长期有效、同一关系的冲突区间拒绝」**定稿为左闭右开**
+⇒ 与仓内**文档级**口径（``filterDocumentHits`` 的
+``catalog.effective_date > effectiveAt`` 剔除 ⇒ ``effective_date == 当日``
+生效）**一致** ⇒ 原先登记的「两侧口径不一致」这条差异**消除**。
 
-⇒ 该边界由常量 :data:`VALIDITY_END_IS_INCLUSIVE` **钉在一处**；D02/D03 若要
-改成右开（与文档级对齐），只改这一个常量 + 本模块的用例即可。
+⇒ 该边界仍由常量 :data:`VALIDITY_END_IS_INCLUSIVE` **钉在一处**
+（置 ``True`` 即回到 V1.4 的右闭），单测逐分支覆盖两个口径。
+
+时区（**签署后再迁移，不臆造历史时间**）
+------------------------------------------
+判定一律用**绝对时刻**（UTC 带时区）比较（:func:`asUtc` 把 naive 视作
+UTC）⇒ **不在库里推算本地时区** ⇒ 不会因部署环境时区不同而漂移。
+:data:`RELATION_VALIDITY_TIMEZONE` 记录**签署的业务时区**（Asia/Shanghai），
+仅用于「业务时点」口径的**对外说明**与「按业务时区取整点」的辅助换算，
+**不参与**有效性比较本身（比较永远是绝对时刻）。
 
 纯函数 ⇒ 无 IO ⇒ 可直接单测（``Harness/rules/测试规范.md`` 的「无 IO 纯逻辑」例外）。
 
@@ -59,9 +71,19 @@ VALIDITY_EXPIRED = "EXPIRED"
 #: 有效期状态：尚未生效（``valid_from > now``）。
 VALIDITY_NOT_YET_EFFECTIVE = "NOT_YET_EFFECTIVE"
 
-#: 终点是否**含**（``valid_to == now`` 仍算有效）。任务书口径 = 含（``>=``）。
-#: 改成 ``False`` ⇒ 变成「左闭右开」（与文档级 / P1-05 草案一致）。
-VALIDITY_END_IS_INCLUSIVE = True
+#: 终点是否**含**（``valid_to == now`` 仍算有效）。
+#:
+#: ⚠️ **V1.5 INT-02 定稿 = ``False``（左闭右开）**：区间 = ``[from, to)``，
+#: 与仓内**文档级**口径（``filterDocumentHits``）**一致**（见模块文档串
+#: 「口径变更史」）。置 ``True`` 即回到 V1.4 #274 的右闭口径。
+VALIDITY_END_IS_INCLUSIVE = False
+
+#: **签署的业务时区**（V1.5 INT-02 任务书：「签署时区后再迁移，不臆造历史时间」）。
+#:
+#: ⚠️ **不参与有效性比较**：比较永远是**绝对时刻**（UTC 带时区，见
+#: :func:`asUtc`）⇒ 部署环境时区不同也不会让判定漂移。本常量只用于
+#: 「业务时点」口径的**对外说明**与「按业务时区取整点」的辅助换算。
+RELATION_VALIDITY_TIMEZONE = "Asia/Shanghai"
 
 
 @dataclass(frozen=True, slots=True)
@@ -255,7 +277,68 @@ def relationValidityPredicate(
     return and_(started, notExpired)
 
 
+# ---------------------------------------------------------------------------
+# 区间冲突判定（V1.5 INT-02 · 「同一关系的冲突区间拒绝」）
+# ---------------------------------------------------------------------------
+
+
+def intervalsOverlap(
+    *,
+    leftFrom: datetime | None,
+    leftTo: datetime | None,
+    rightFrom: datetime | None,
+    rightTo: datetime | None,
+) -> bool:
+    """两个有效期窗口是否**重叠**（纯函数）。
+
+    区间语义与 :data:`VALIDITY_END_IS_INCLUSIVE` **同口径**：
+
+    - 左闭右开（当前定稿）：``[from, to)`` ⇒ ``[t1,t2)`` 与 ``[t2,t3)``
+      **不重叠**（``t2`` 属于后者、不属于前者）；
+    - 右闭（V1.4 口径）：``[from, to]`` ⇒ ``[t1,t2]`` 与 ``[t2,t3]``
+      **重叠**（``t2`` 同时属于两者）。
+
+    端点为 ``None`` = **无界**（无起点 = 立即生效；无终点 = 长期有效）
+    ⇒ 无界端与任何区间都**可能**重叠。
+
+    ⚠️ **半开区间的「相接」不算冲突**：``[t1,t2)`` 与 ``[t2,t3)`` 是
+    **接续**的两段（同一关系的两个不重叠有效期）⇒ 允许共存。
+
+    Args:
+        leftFrom: 左侧区间起点（``None`` = 无界起点）。
+        leftTo: 左侧区间终点（``None`` = 无界终点）。
+        rightFrom: 右侧区间起点（``None`` = 无界起点）。
+        rightTo: 右侧区间终点（``None`` = 无界终点）。
+
+    Returns:
+        是否重叠。
+    """
+    leftStart = None if leftFrom is None else asUtc(leftFrom)
+    leftEnd = None if leftTo is None else asUtc(leftTo)
+    rightStart = None if rightFrom is None else asUtc(rightFrom)
+    rightEnd = None if rightTo is None else asUtc(rightTo)
+
+    # 重叠 ⟺ 两区间**互相跨过对方的边界**（标准两侧判定）：
+    #   左闭右开：``s2 < e1`` 且 ``s1 < e2``
+    #   右闭：    ``s2 <= e1`` 且 ``s1 <= e2``
+    # 端点为 None = 无界 ⇒ 那一侧的判定恒成立。
+    if leftEnd is not None and rightStart is not None:
+        if VALIDITY_END_IS_INCLUSIVE:
+            if rightStart > leftEnd:
+                return False
+        elif rightStart >= leftEnd:
+            return False
+    if rightEnd is not None and leftStart is not None:
+        if VALIDITY_END_IS_INCLUSIVE:
+            if leftStart > rightEnd:
+                return False
+        elif leftStart >= rightEnd:
+            return False
+    return True
+
+
 __all__ = [
+    "RELATION_VALIDITY_TIMEZONE",
     "VALIDITY_EFFECTIVE",
     "VALIDITY_END_IS_INCLUSIVE",
     "VALIDITY_EXPIRED",
@@ -264,6 +347,7 @@ __all__ = [
     "RelationValidityWindow",
     "asUtc",
     "evaluateRelationValidity",
+    "intervalsOverlap",
     "prepareRelationValidityWindow",
     "relationValidityPredicate",
 ]

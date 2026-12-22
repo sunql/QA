@@ -76,6 +76,11 @@ from app.services.kpi_metric_publish_gate import enforceMetricPublishGate
 from app.services.kpi_metric_reconcile import MeasureSpec, MetricTechnique
 from app.services.kpi_status_machine import assertMetricTransition
 from app.services.kpi_vector_graph_sync import reconcileKpiGraph
+from app.services.knowledge.draft_change_service import (
+    KIND_CLASS,
+    KIND_PROPERTY,
+    assertNoOpenDraft,
+)
 from app.services.messages_zh import (
     MSG_CLASS_ALREADY_EXPIRED,
     MSG_CLASS_INHERIT_CYCLE,
@@ -667,6 +672,8 @@ class OntologyService:
         # 并发改父请求可能都基于同一份旧图通过检测，最后写者静默覆盖前者的
         # parent_class_id（丢失更新）。行锁把同一行的更新排成队列 ⇒ PG 侧
         # 「最后提交者生效」是确定的。
+        # V1.5 INT-02：**旧写入口不得绕行草稿**（该类已有未发布草稿 ⇒ 409）。
+        await assertNoOpenDraft(session, kind=KIND_CLASS, targetId=id)
         await session.execute(
             select(OntologyClass.id).where(OntologyClass.id == id).with_for_update()
         )
@@ -1093,6 +1100,9 @@ class OntologyService:
         actor: str,
         actor_departments: str | None = None,
     ) -> OntologyProperty:
+        # V1.5 INT-02：**旧写入口不得绕行草稿** —— 该属性已有未发布草稿时，
+        # 直写被拒（409）⇒ 草稿流程与直写入口不会同时改同一个生效对象。
+        await assertNoOpenDraft(session, kind=KIND_PROPERTY, targetId=id)
         entity = await self.getProperty(session, id)
         before = _entityToDict(entity)
         updates = dto.model_dump(exclude_unset=True)

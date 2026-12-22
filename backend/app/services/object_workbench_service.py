@@ -59,6 +59,10 @@ from app.services.messages_zh import (
     MSG_BUSINESS_OBJECT_NOT_FOUND,
     MSG_ONTOLOGY_PROPERTY_NOT_FOUND,
 )
+from app.services.knowledge.draft_change_service import (
+    KIND_PROPERTY,
+    assertNoOpenDraft,
+)
 from app.services.object_workbench_access import resolveObjectTableAccess
 from app.services.ontology_service import OntologyService
 
@@ -389,7 +393,12 @@ class ObjectWorkbenchService:
         *,
         actor: str,
     ) -> ObjectFieldUpdateResult:
-        """字段写入（乐观并发 + 共享字段禁写）。"""
+        """字段写入（乐观并发 + 共享字段禁写）。
+
+        ⚠️ **V1.5 INT-02 · 草稿隔离**：该属性已有**未发布草稿**时 ⇒ 409
+        （旧写入口不得绕行草稿流程）。没有草稿时行为**逐条不变**。
+        """
+        await assertNoOpenDraft(session, kind=KIND_PROPERTY, targetId=propertyId)
         graph = await self._loadGraph(session)
         obj = next((o for o in graph.objects if o.code == code), None)
         if obj is None:

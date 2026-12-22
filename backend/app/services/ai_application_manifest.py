@@ -107,6 +107,7 @@ _FIX_ENTRIES: dict[str, str] = {
     "QUERY_INVALID": "补齐 query.kind/dataset 与对应参数定义",
     "QUERY_KIND_UNSUPPORTED": "使用受支持的 query.kind（OVERDUE_OPEN_LINES / RATIO_AGGREGATE）",
     "METRIC_NOT_REFERENCED": "query.metricCode 必须出现在 metrics.items 中",
+    "METRIC_VERSION_MISMATCH": "query.metricVersion 必须与 metrics.items 中该指标的 version 一致",
 }
 
 
@@ -578,6 +579,11 @@ def _validateQuery(manifest: dict[str, Any], errors: list[Issue]) -> None:
     dataset = raw.get("dataset")
     if not isinstance(dataset, str) or not dataset.strip():
         errors.append(_issue("query.dataset", "QUERY_INVALID", "query.dataset 缺失"))
+    requireRefresh = raw.get("requireRefresh")
+    if requireRefresh is not None and not isinstance(requireRefresh, bool):
+        errors.append(
+            _issue("query.requireRefresh", "QUERY_INVALID", "requireRefresh 必须为布尔值")
+        )
     if kind == "OVERDUE_OPEN_LINES":
         defaultDate = raw.get("defaultAsOfDate")
         if defaultDate is not None:
@@ -612,6 +618,30 @@ def _validateQuery(manifest: dict[str, Any], errors: list[Issue]) -> None:
                         f"query.metricCode {metricCode} 未在 metrics.items 中声明",
                     )
                 )
+            declaredVersion = raw.get("metricVersion")
+            if declaredVersion is not None:
+                declaredItems = [
+                    item
+                    for item in items
+                    if isinstance(item, dict) and item.get("metricCode") == metricCode
+                ]
+                expected = declaredItems[0].get("version") if declaredItems else None
+                if not isinstance(declaredVersion, str) or not declaredVersion.strip():
+                    errors.append(
+                        _issue(
+                            "query.metricVersion",
+                            "QUERY_INVALID",
+                            "query.metricVersion 必须为非空字符串",
+                        )
+                    )
+                elif expected is not None and declaredVersion != expected:
+                    errors.append(
+                        _issue(
+                            "query.metricVersion",
+                            "METRIC_VERSION_MISMATCH",
+                            f"指标 {metricCode} 版本应为 {expected}",
+                        )
+                    )
 
 
 async def validateManifest(

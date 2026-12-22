@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser
 from app.domain.ai_application_models import (
+    AiApplicationDatasetRow,
     AiApplicationGrayHit,
     AiApplicationRun,
     AiApplicationSession,
@@ -41,6 +42,7 @@ from app.domain.exceptions import (
 )
 from app.domain.models import AgentToolConfig
 from app.services.agent_orchestration_validation import READ_ONLY_HANDLER_REFS
+from app.services.ai_application_answer import generateApplicationAnswer
 from app.services.ai_application_manifest import (
     _isWriteLikeToolName,
     manifestReferenceSummary,
@@ -74,6 +76,116 @@ def invalidateApplicationCache(appKey: str) -> int:
     for key in keys:
         _RESULT_CACHE.pop(key, None)
     return len(keys)
+
+
+def invalidateDatasetCache(datasetKey: str) -> int:
+    """按数据集失效缓存（源刷新后调用；不触碰其他数据集/应用）。"""
+    keys = [
+        key
+        for key, (_, result) in _RESULT_CACHE.items()
+        if result.get("dataset") == datasetKey
+    ]
+    for key in keys:
+        _RESULT_CACHE.pop(key, None)
+    return len(keys)
+
+
+_FOLLOW_UP_CUES = ("只看", "再", "其中", "继续", "接着", "筛选", "并且", "还有")
+_FILTER_LIST_KEYS = ("organizationCodes", "supplierKeys")
+_FILTER_SCALAR_KEYS = ("period", "siteCode", "unit")
+
+
+def _filtersAreEmpty(filters: dict[str, Any]) -> bool:
+    if any(filters.get(key) for key in _FILTER_LIST_KEYS):
+        return False
+    return all(filters.get(key) in (None, "") for key in _FILTER_SCALAR_KEYS)
+
+
+def _emptyFilters() -> dict[str, Any]:
+    return {
+        "organizationCodes": [],
+        "supplierKeys": [],
+        "period": None,
+        "siteCode": None,
+        "unit": None,
+    }
+
+
+async def _inferFollowUpFilters(
+    session: AsyncSession,
+    sessionId: str,
+    resolved: ResolvedApplication,
+    question: str,
+) -> dict[str, Any]:
+    """会话追问的筛选收敛：从上一轮运行继承，并用问题中的真实维度值收窄。
+
+    只在请求未显式给出任何筛选时启用；不扩权（organizationCodes 不会超出
+    上一轮已授权范围），也不解释写动作。
+    """
+    priorRun = (
+        await session.execute(
+            select(AiApplicationRun)
+            .where(AiApplicationRun.session_id == sessionId)
+            .order_by(AiApplicationRun.id.desc())
+            .limit(1)
+        )
+    ).scalars().first()
+    priorFilters = _emptyFilters()
+    priorResult: dict[str, Any] = {}
+    if priorRun is not None:
+        rawFilters = (priorRun.parameters or {}).get("filters") or {}
+        for key in _FILTER_LIST_KEYS:
+            priorFilters[key] = list(rawFilters.get(key) or [])
+        for key in _FILTER_SCALAR_KEYS:
+            priorFilters[key] = rawFilters.get(key)
+        priorResult = priorRun.result or {}
+
+    queryConfig = resolved.manifest.get("query") or {}
+    kind = queryConfig.get("kind")
+    effective = copy.deepcopy(priorFilters)
+    hasCue = any(cue in (question or "") for cue in _FOLLOW_UP_CUES)
+    if kind == "OVERDUE_OPEN_LINES":
+        dataset = str(queryConfig.get("dataset") or "")
+        rows = (
+            await session.execute(
+                select(AiApplicationDatasetRow).where(
+                    AiApplicationDatasetRow.dataset_key == dataset,
+                    AiApplicationDatasetRow.org_code.in_(
+                        list(resolved.authorizedOrganizations)
+                    ),
+                )
+            )
+        ).scalars().all()
+        suppliers: set[str] = {
+            str((row.payload or {}).get("supplierCode"))
+            for row in rows
+            if (row.payload or {}).get("supplierCode")
+        }
+        for key in ("rows", "settled", "anomaliesNoDate", "excludedClosed"):
+            for entry in priorResult.get(key) or []:
+                if isinstance(entry, dict) and entry.get("supplierCode"):
+                    suppliers.add(str(entry["supplierCode"]))
+        matched = sorted(
+            (value for value in suppliers if value and value in question),
+            key=len,
+            reverse=True,
+        )
+        if matched:
+            effective["supplierKeys"] = [matched[0]]
+            return effective
+        if not hasCue:
+            return _emptyFilters()
+        return effective
+    if kind == "RATIO_AGGREGATE":
+        matchedDimension = False
+        for key in _FILTER_SCALAR_KEYS:
+            value = priorFilters.get(key)
+            if value and str(value) in question:
+                matchedDimension = True
+        if not matchedDimension and not hasCue:
+            return _emptyFilters()
+        return effective
+    return _emptyFilters()
 
 
 def _iso(value: datetime | None) -> str | None:
@@ -280,6 +392,10 @@ class AiApplicationRuntimeService:
             await session.flush()
 
         filters = dto.filters.model_dump(by_alias=True)
+        if dto.session_id and _filtersAreEmpty(filters) and dto.question:
+            filters = await _inferFollowUpFilters(
+                session, sessionRow.session_id, resolved, dto.question
+            )
         parameters = copy.deepcopy(dto.parameters or {})
         cacheKey = buildCacheKey(resolved, filters, parameters)
         cached = _RESULT_CACHE.get(cacheKey)
@@ -288,6 +404,19 @@ class AiApplicationRuntimeService:
         else:
             result = await evaluateApplicationQuery(session, resolved, filters, parameters)
             _RESULT_CACHE[cacheKey] = (resolved.app.app_key, copy.deepcopy(result))
+
+        citationRows = await loadSnapshotCitations(session, resolved.citationSnapshotIds)
+        answer = await generateApplicationAnswer(
+            session,
+            sessionId=sessionRow.session_id,
+            resolved=resolved,
+            question=dto.question,
+            result=result,
+            citationRows=citationRows,
+        )
+        result["answer"] = answer
+        result["toolCalls"] = []
+        result["writeToolCalls"] = 0
 
         now = datetime.now(UTC)
         runId = str(uuid.uuid4())

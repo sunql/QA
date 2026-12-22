@@ -23,7 +23,8 @@ from app.domain.ai_application_models import (
     AiApplicationDatasetRow,
     AiKnowledgeSnapshot,
 )
-from app.domain.exceptions import PermissionDeniedError, ValidationError
+from app.domain.exceptions import ConflictError, PermissionDeniedError, ValidationError
+from app.services.ai_application_dataset_refresh import getLatestRefreshRecord
 from app.services.ai_application_resolution import ResolvedApplication
 
 DEFAULT_CLOSED_STATUSES = ("CLOSED", "CLOSE", "CANCELLED", "CANCELED", "已关闭")
@@ -121,6 +122,12 @@ async def evaluateApplicationQuery(
     kind = config.get("kind")
     dataset = config.get("dataset")
     organizations = _resolveOrganizations(resolved, filters)
+    provenance = await getLatestRefreshRecord(session, str(dataset))
+    if config.get("requireRefresh") is True and provenance is None:
+        raise ConflictError(
+            "数据集尚未完成源刷新，拒绝以静态行充当真实接入",
+            details={"code": "DATASET_NOT_REFRESHED", "dataset": dataset},
+        )
     rows = await _loadDatasetRows(session, str(dataset), organizations)
     snapshots = await loadSnapshotCitations(session, resolved.citationSnapshotIds)
     citations = citationRefs(snapshots)
@@ -133,6 +140,19 @@ async def evaluateApplicationQuery(
         raise ValidationError(f"不支持的查询类型：{kind}", details={"field": "query.kind"})
     result["citations"] = citations
     result["dataset"] = dataset
+    result["datasetProvenance"] = provenance
+    if kind == "RATIO_AGGREGATE":
+        metricCode = config.get("metricCode")
+        metricItem = next(
+            (
+                item
+                for item in (resolved.manifest.get("metrics", {}).get("items") or [])
+                if isinstance(item, dict) and item.get("metricCode") == metricCode
+            ),
+            None,
+        )
+        result["metricCode"] = metricCode
+        result["metricVersion"] = metricItem.get("version") if metricItem else None
     result["appKey"] = resolved.app.app_key
     result["versionNo"] = resolved.version.version_no
     result["manifestDigest"] = resolved.manifestDigest

@@ -765,11 +765,16 @@ async def updateDocument(
 @router.delete("/{documentId:int}", status_code=status.HTTP_204_NO_CONTENT)
 async def deleteDocument(
     documentId: int,
-    _user=Depends(getCurrentUser),
+    admin=Depends(requireAdmin),
     session: AsyncSession = Depends(getDb),
     service: DocumentService = Depends(getDocumentService),
 ) -> None:
-    await service.deleteDocument(session, documentId, actor=_user)
+    """删除文档（**admin-only** + 密级闸 + 服务层兜底；B6 / V37）。
+
+    删除是不可逆的影子侧清理链（Milvus v1/v2、Neo4j、解析产物）⇒ 仅 admin；
+    服务层仍以 ``actor`` 过 ``getDocument(..., user=actor)`` 密级闸。
+    """
+    await service.deleteDocument(session, documentId, actor=admin)
 
 
 # ---------------------------------------------------------------------------

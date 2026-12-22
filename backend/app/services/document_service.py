@@ -34,7 +34,12 @@ from app.domain.document_pipeline_models import (
     WorkbookIssue,
 )
 from app.domain.enums import DocumentStatus
-from app.domain.exceptions import ConflictError, NotFoundError, ValidationError
+from app.domain.exceptions import (
+    ConflictError,
+    NotFoundError,
+    PermissionDeniedError,
+    ValidationError,
+)
 from app.domain.models import DocumentCatalog, DocumentEntityRelation
 from app.domain.schemas import (
     DocEntityRelationCreate,
@@ -50,6 +55,7 @@ from app.services.knowledge.relation_validity import (
 )
 from app.services.messages_zh import (
     MSG_DOCUMENT_CONTENT_DUPLICATE,
+    MSG_DOCUMENT_DELETE_FORBIDDEN,
     MSG_DOCUMENT_DUPLICATE,
     MSG_DOCUMENT_NOT_FOUND,
     MSG_DOCUMENT_REL_EXISTS,
@@ -64,6 +70,19 @@ if TYPE_CHECKING:  # pragma: no cover - 仅类型标注
     from app.services.knowledge.relation_access import RelationAccessScope
 
 _audit = AuditService()
+
+#: 与 ``app.dependencies.requireAdmin`` 同口径（B6 / V37）。
+_ADMIN_ROLE = "admin"
+
+
+def _requireAdminActor(actor: CurrentUser | None) -> None:
+    """删除文档的服务层兜底授权（纵深防御，B6）。
+
+    即使绕开 API 路由的 ``Depends(requireAdmin)`` 直接调 ``deleteDocument``，
+    无身份（``actor=None``）或非 admin 也必须在任何副作用之前被拒绝。
+    """
+    if actor is None or _ADMIN_ROLE not in (getattr(actor, "roles", None) or ()):
+        raise PermissionDeniedError(MSG_DOCUMENT_DELETE_FORBIDDEN)
 
 
 async def _assertRelationDocumentVisible(
@@ -538,6 +557,11 @@ class DocumentService:
         """删除文档：DB 行 + 关联（CASCADE）**+ Milvus 向量 chunk（v1 + v2 影子）**
         **+ 文档-实体关联行 + Neo4j 业务图孤儿 + 抽取候选行（批 4a）**。
 
+        **授权（B6 / V37）**：仅 admin（路由层 ``requireAdmin`` + 服务层
+        ``_requireAdminActor`` 兜底），并以调用方身份过密级闸
+        （``getDocument(..., user=actor)``）——授权判定在任何副作用之前完成；
+        被拒时原件、向量/图索引与元数据均不变。
+
         ⚠️ 向量必须一起删：只删 DB 行会让已删除文档的 chunk 继续被 RAG 检索到
         （知识泄漏 + 检索结果指向不存在的文档）。Milvus 不可用时**不阻断删除**
         （元数据是权威），但会记 ERROR 日志与审计标记 `vectorsDeleteFailed`。
@@ -549,7 +573,8 @@ class DocumentService:
         影子侧失败语义：影子失败不毁主流程），记 warning + 审计标记
         `graphDeleteFailed`。
         """
-        entity = await self.getDocument(session, id)
+        _requireAdminActor(actor)
+        entity = await self.getDocument(session, id, user=actor)
         before_state = _entity_to_dict(entity)
         vectorsDeleteFailed = False
         try:

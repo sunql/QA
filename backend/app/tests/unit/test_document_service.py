@@ -32,6 +32,10 @@ class MockCurrentUser:
     """Mock CurrentUser for unit tests."""
     userId: str = "test-user"
     departments: tuple[str, ...] | None = ("测试部",)
+    roles: tuple[str, ...] = ("admin",)
+    #: B6：deleteDocument 复用 getDocument(user=actor) 密级闸；admin 需 DB 身份
+    #: 才映射为全密级（buildClearanceFilter 对 dbUserId=None 一律按最小权限）。
+    dbUserId: int | None = 1
 
 
 class TestDocumentService:

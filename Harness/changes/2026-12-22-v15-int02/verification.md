@@ -234,3 +234,10 @@ cd backend && python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no
   （`assertNoOpenRelationDraft` / 两处写入口），闭包回到 168（仅多 `knowledge_draft_models.py`，定义性）。
 - 复跑：`test_feature_flags_two_state.py` + `test_ci_conftest_chain.py` +
   `test_v15_int02_draft.py`（unit+integration）⇒ **352 passed**。
+
+## CI 修复 3（2026-12-23 · PR #285 integration shard 3 红）
+
+- `test_business_object_entity_type_fk.py::test_document_relation_dedupe_unique_index_exists` 断言 0164 的旧全键唯一索引
+  `uq_doc_rel_document_entity`；0226 已将其**降级**为普通索引 `ix_doc_rel_document_entity`，改由**部分唯一索引**
+  `uq_doc_rel_unbounded`（`WHERE valid_from IS NULL AND valid_to IS NULL`）保住存量不变量 ⇒ 更新测试断言为 0226 新不变量。
+- 复跑：`test_business_object_entity_type_fk.py` ⇒ **5 passed**。

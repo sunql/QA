@@ -95,10 +95,18 @@ TAG=amd64-1221-v14b47
 #    `qa-system-backend-base:2026-11-amd64`（amd64）；Dockerfile 默认取前者
 #    ⇒ buildx 为 amd64 平台去 registry 找它的 amd64 变体 ⇒ 报
 #    `failed to copy: httpReadSeeker: read past expected size` ⇒ 构建失败。
+# ⚠️ **必须显式指定 amd64 基础镜像**（本机 arm64 同时存在两版 base；
+#    默认取到 arm64 版 ⇒ buildx 为 amd64 平台去 registry 找变体 ⇒
+#    `failed to copy: httpReadSeeker: read past expected size` ⇒ 构建失败）。
 docker buildx build --platform linux/amd64 \
   --build-arg RUNTIME_BASE=qa-system-backend-base:2026-11-amd64 \
-  -f docker/Dockerfile.backend -t qa-system-backend:$TAG --load .
-docker buildx build --platform linux/amd64 -f docker/Dockerfile.frontend -t qa-system-frontend:$TAG --load .
+  -f docker/Dockerfile.backend -t qa-system-backend:amd64-1221-v14b47b --load .
+docker buildx build --platform linux/amd64 \
+  -f docker/Dockerfile.frontend -t qa-system-frontend:amd64-1221-v14b47b --load .
+
+# 本地日常用（arm64 原生，脱离 qemu 模拟）：
+docker buildx build -f docker/Dockerfile.backend  -t qa-system-backend:latest  --load .
+docker buildx build -f docker/Dockerfile.frontend -t qa-system-frontend:latest --load .
 ```
 
 ### L3 tag 成 compose 引用名（**三个消费者都要**）
@@ -141,13 +149,23 @@ docker logs qa-backend 2>&1 | grep -E "Running upgrade|Application startup compl
 
 | 项 | 值 |
 |---|---|
-| backend 镜像 | `qa-system-backend:amd64-1221-v14b47` |
-| frontend 镜像 | `qa-system-frontend:amd64-1221-v14b47` |
-| backend tar | `/tmp/v14b47/qa-backend-1221-v14b47.tar.gz`（524,173,815 字节） |
-| frontend tar | `/tmp/v14b47/qa-frontend-1221-v14b47.tar.gz`（27,556,330 字节） |
-| sha256 | backend `6b75bba329382f806a9564138bc614ba7dba1b8160cbe0dd51023daea6603e85`<br>frontend `acb5b09272f1889cd5ba8e221768c60210415d40aef88cdc03066d569469c3a6` |
-| 大小 | backend 526MB（镜像）/ 524MB（tar.gz）　｜　frontend 27.6MB（镜像）/ 27.5MB（tar.gz） |
-| 内容自证 | ✅ backend：`uname -m`=x86_64、迁移 0217–0225 九件齐全、5 个新开关 grep=5、4 个新模块在位、`alembic heads`=**0225 (head)**<br>✅ frontend：`uname -m`=x86_64、bundle `index-wJ9HZYSN.js` 含「实例与知识」 |
+| backend 镜像 | **`qa-system-backend:amd64-1221-v14b47b`** |
+| frontend 镜像 | **`qa-system-frontend:amd64-1221-v14b47b`** |
+| backend tar | `/tmp/v14b47/qa-backend-1221-v14b47b.tar.gz`（569,688,149 字节） |
+| frontend tar | `/tmp/v14b47/qa-frontend-1221-v14b47b.tar.gz`（27,556,746 字节） |
+| sha256 | backend `f03d3c8c0e8d25a1465251edd037ebf6af96c363bfb6ce7f72eb25c1ac85a52b`<br>frontend `43095f1f87fbe49fc5cceda6d3fa969b6d23abceecf3588859073b2102be2ace` |
+| 大小 | backend 572MB（镜像）/ 570MB（tar.gz）　｜　frontend 27.6MB（镜像）/ 27.6MB（tar.gz） |
+| 内容自证 | ✅ backend：`uname -m`=x86_64、**pymilvus 2.4.15 + setuptools 80.10.2**、迁移 0217–0225 **九件**齐全、4 个新模块在位（`relation_validity` / `procurement_unit_capability` / `ai_application_manifest` / `open_api_delegation`）、`alembic heads`=**0225 (head)**<br>✅ frontend：`uname -m`=x86_64、bundle `index-BuDW1Hu3.js` 含「实例与知识」 |
+| 源 commit | `77962359`（main，20 个 PR 全部合入后） |
+
+> ⚠️ **旧标识 `amd64-1221-v14b47` 的 tar 已作废**：#279（`77962359`）把依赖从
+> `pymilvus>=2.4.0` 收紧为 **`pymilvus>=2.4.0,<2.5`** 并新增 **`setuptools<81`**
+> （客户端与服务端大版本配对：3.x 客户端的 `load()` 与 milvus 2.4.6 语义不兼容 ⇒
+> 新建集合加载不起来 ⇒ 本体召回 100% 降级）⇒ 旧镜像的依赖已过时，**不得再传生产**。
+>
+> **本地镜像（日常开发）**：另建 **arm64** 版（`qa-system-backend:latest` / `qa-system-frontend:latest`，
+> 基于同一 `77962359`）⇒ 本地四服务已切到 arm64（迁移 0225、pymilvus 2.4.15、health 200、四容器 Up），
+> **脱离 qemu 模拟**（amd64 镜像在 arm64 机器上走模拟，慢）。
 
 ---
 
@@ -341,7 +359,7 @@ qa_compose stop backend
 # ② 用**新镜像**降库到 PRE_VER（回滚边界）
 docker run --rm --network qa-system_default \
   -v /opt/qa-system/docker/.env:/app/.env:ro \
-  qa-system-backend:amd64-1221-v14b47 alembic downgrade <PRE_VER>
+  qa-system-backend:amd64-1221-v14b47b alembic downgrade <PRE_VER>
 docker exec qa-backend alembic current   # 若 backend 已停，用新镜像查
 
 # ③ 换回锚镜像 + 三个消费者一起 recreate
@@ -356,6 +374,22 @@ qa_compose up -d --no-build --no-deps --force-recreate frontend
 > ⚠️ **0225 的 downgrade 会删 `valid_from`/`valid_to` 列** ⇒ 已写入的关联窗口值**丢失** ⇒ 若期间有写入，用 Phase 1 的 pg_dump 恢复（`/opt/qa-system/backups/pg_pre_1221-v14b47_*.sql`）。
 > **前端可单独回滚**（不动库）：只 `docker tag qa-system_frontend:pre-… qa-system_frontend` + recreate frontend。
 
+### ⚠️ 回滚前置条件（**降级前必须先查**，否则 downgrade 会失败）
+
+| 迁移 | 降级行为 | 前置条件 / 处置 |
+|---|---|---|
+| **0224**（术语评审） | 把唯一键 `uq_term_dictionary_term` 恢复 ⇒ 同一 `term` **只能有一行** | ⛔ **降级前必查**：`SELECT term, count(*) FROM term_dictionary GROUP BY term HAVING count(*) > 1;`<br>· 有多版本 ⇒ downgrade **响亮失败**（唯一键冲突，**不静默删数据**，这是有意设计）⇒ 需**先收敛/删多余版本**再降级，或改用 pg_dump 恢复；<br>· 无多版本 ⇒ 可正常降级 |
+| **0225**（关联有效期） | 删 `valid_from`/`valid_to` 两列 | 已写入的窗口值**丢失** ⇒ 用 pg_dump 恢复 |
+| **0223**（执行上下文投影） | 删 `step_id`/`attempt` 两列 | 同上，值丢失 ⇒ pg_dump 恢复 |
+| **0222**（AI 应用管理） | 删 9 张 `ai_application*` 表 | 纯新建表 ⇒ 降级即清空这些表（无生产数据，因开关默认关） |
+
+```bash
+# 降级前检查（0224 前置条件）
+docker exec qa-postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "
+SELECT term, count(*) FROM term_dictionary GROUP BY term HAVING count(*) > 1;"'
+# 输出为空 ⇒ 可降级 0224；非空 ⇒ 先收敛再降级（**不要**直接 downgrade）
+```
+
 ---
 
 ## §本批明确没做的事
@@ -365,7 +399,7 @@ qa_compose up -d --no-build --no-deps --force-recreate frontend
 - ❌ **不轮换** `SECRET_KEY` 或任何口令（禁改项）
 - ❌ **不执行**采购写链（催交 / 发送 / ERP 写回）—— 本批采购侧全部只读
 - ❌ **不代替** G1/G2/G3 签署；**不把**隔离/模拟结果计入 G3
-- ❌ **不带**未合入 main 的改动（本批源 commit = `28277190`）
+- ❌ **不带**未合入 main 的改动（本批源 commit = `77962359`）
 - ❌ **不开**任何新功能开关（开闸是独立的第二次动作，须先过业务/发布裁决）
 
 ---

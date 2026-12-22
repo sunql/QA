@@ -34,6 +34,7 @@ from app.schemas.object_knowledge import (
     MetricExplanationRead,
     MetricTimeWindow,
 )
+from app.services import object_instance_service as _instanceService
 from app.services.object_instance_service import (
     _INSTANCE_CACHE,
     C4_NOT_DELIVERED_REASON,
@@ -52,7 +53,6 @@ from app.services.object_instance_service import (
     _normalizeParams,
     _policyVersionOf,
     _resolveSource,
-    _today,
     _Unavailable,
 )
 from app.services.object_metric_c4 import MetricC4Plan, consumeMetricC4
@@ -202,6 +202,95 @@ def _metricUnitOf(plan: MetricC4Plan | None) -> str | None:
     return plan.unit
 
 
+async def _explainMetricUnified(
+    session: AsyncSession,
+    *,
+    obj,
+    kpi: KpiCatalog,
+    user: CurrentUser,
+    normalized: InstanceQueryParams,
+    today,
+    c4,
+    c4Plan: MetricC4Plan | None,
+    metricUnit: str | None,
+    timeWindow: MetricTimeWindow,
+    warnings: list[str],
+    filtersState,
+) -> MetricExplanationRead:
+    """统一语义查询路径（``UNIFIED_SEMANTIC_QUERY_ENTRIES`` 含 workbench_summary）。"""
+    from app.services.unified_semantic_query import (
+        UnifiedQueryRequest,
+        runUnifiedQuery,
+    )
+
+    pinnedVersion = normalized.semanticVersion or (
+        c4Plan.semanticVersion if c4Plan is not None and c4Plan.available else None
+    )
+    pinnedRelease = normalized.releaseId or (
+        c4Plan.semanticReleaseId if c4Plan is not None and c4Plan.available else None
+    )
+    request = UnifiedQueryRequest(
+        objectCode=obj.code,
+        metricCode=kpi.kpi_code,
+        orgCodes=normalized.orgCodes,
+        supplierKeys=normalized.supplierKeys,
+        materialKeys=normalized.materialKeys,
+        dateFrom=normalized.dateFrom,
+        dateTo=normalized.dateTo,
+        monthsBack=normalized.monthsBack,
+        minOverdueDays=normalized.minOverdueDays,
+        overdueOnly=normalized.overdueOnly,
+        offset=normalized.offset,
+        limit=normalized.limit,
+        semanticVersion=pinnedVersion,
+        releaseId=pinnedRelease,
+    )
+    outcome = await runUnifiedQuery(
+        session,
+        request,
+        user=user,
+        today=today,
+        withLines=False,
+        kind="metric",
+    )
+    if outcome.state == "UNAVAILABLE":
+        combined = list(warnings)
+        if outcome.detail and outcome.detail not in combined:
+            combined.append(outcome.detail)
+        combined.extend(outcome.warnings)
+        return MetricExplanationRead(
+            code=obj.code,
+            metric_code=kpi.kpi_code,
+            state=METRIC_STATE_UNAVAILABLE,
+            metric=_metricRead(kpi, unitOverride=metricUnit),
+            c4=c4,
+            source="UNIFIED_SEMANTIC_QUERY",
+            semantic_version=outcome.semanticVersion,
+            filters=filtersState,
+            time=timeWindow,
+            reason=outcome.reason,
+            warnings=combined,
+        )
+    finalUnit = outcome.unit or metricUnit
+    metric = _metricRead(kpi, unitOverride=finalUnit)
+    combined = [*warnings, *outcome.warnings]
+    return MetricExplanationRead(
+        code=obj.code,
+        metric_code=kpi.kpi_code,
+        state=METRIC_STATE_READY,
+        metric=metric,
+        c4=c4,
+        source="UNIFIED_SEMANTIC_QUERY",
+        semantic_version=outcome.semanticVersion,
+        filters=filtersState,
+        time=timeWindow,
+        summary=_mapSummary(outcome.summaryRows or []),
+        excluded_rows=_mapExcluded(outcome.excludedRows or []),
+        drilldown_path=_drilldownPath(obj.code, normalized, overdueOnly=True),
+        warnings=combined,
+    )
+
+
 async def explainMetric(
     session: AsyncSession,
     code: str,
@@ -217,7 +306,7 @@ async def explainMetric(
         raise NotFoundError(f"业务对象 {code} 未关联指标 {metricCode}")
     _link, kpi = metricRow
     normalized = _normalizeParams(params)
-    today = _today()
+    today = _instanceService._today()
     semanticQueryEnabled = bool(getSettings().enableSemanticQuery)
     c4Plan: MetricC4Plan | None = None
     if headerClass is None:
@@ -272,6 +361,23 @@ async def explainMetric(
             months_back=normalized.monthsBack,
         )
     warnings = _warningsOf(c4Plan)
+    from app.services.unified_semantic_query import unifiedQueryEnabled
+
+    if unifiedQueryEnabled("workbench_summary"):
+        return await _explainMetricUnified(
+            session,
+            obj=obj,
+            kpi=kpi,
+            user=user,
+            normalized=normalized,
+            today=today,
+            c4=c4,
+            c4Plan=c4Plan,
+            metricUnit=metricUnit,
+            timeWindow=timeWindow,
+            warnings=warnings,
+            filtersState=_filtersState(normalized),
+        )
     try:
         source = await _resolveSource(session, headerClass)
         filters = await _buildControlledFilters(

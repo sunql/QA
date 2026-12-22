@@ -316,6 +316,13 @@ class Settings(BaseSettings):
     # **默认关**：C4 是运行态语义编译入口，下游（ONT-04 / ONT-05 / P1-08 /
     # ONT-06）接入前默认不对外暴露；关掉即回退（无状态、只读编译）。
     enableSemanticQuery: bool = Field(default=False, alias="ENABLE_SEMANTIC_QUERY")
+    # ===== 统一语义查询服务（V1.5 B 线 · INT-01 · C4 下游贯通）=====
+    # **逐入口**开关（逗号分隔入口 id）：列出已切到统一语义查询服务的消费者入口；
+    # 空（默认）⇒ 全部入口走旧路径（逐字段行为不变，回退粒度 = 入口）。
+    # 入口 id 见 `app/services/unified_semantic_query.py::UNIFIED_QUERY_ENTRIES`。
+    unifiedSemanticQueryEntries: str = Field(
+        default="", alias="UNIFIED_SEMANTIC_QUERY_ENTRIES"
+    )
     # ===== 术语字典候选评审（V1.4 缺口修复线 2 · ONT-06 缺口 C11）=====
     # 术语「确认 / 发布」动作的开关；关闭时确认 / 拒绝 / 回滚入口**拒绝**
     # （入口留好但默认不开放）⇒ 谁能确认由业务裁决，而不是被顺手放开。

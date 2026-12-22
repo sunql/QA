@@ -1,0 +1,78 @@
+{
+  "probe": {
+    "sample_id": "V15-ORG-A",
+    "mode": "10",
+    "document_id": "POLICY-PROC-001",
+    "status": "partial_isolation",
+    "leak_markers": [],
+    "detail": "撤权后回答仍在，但制度原件零贡献（无引用、无原文）⇒ 部分隔离；与整条隔离**不等价**，须政策裁定",
+    "citations_before": [
+      "POLICY-PROC-001"
+    ],
+    "citations_after": [
+      "PROC-D1",
+      "PROC-D6"
+    ],
+    "doc_context_before": true,
+    "doc_context_after": false,
+    "passed": true,
+    "needs_policy_ruling": true,
+    "policy_ruling_required": "仅文档撤权后应「整条隔离」还是「保留获准事实并授权重算」？（INT-07 §J02/J04：整条隔离与授权重算**不能直接认定等价**，须由安全/权限负责人与采购业务负责人裁定）"
+  },
+  "before": {
+    "text": "截至 2026-12-14，按《采购逾期判定管理制度（V1.5 评测夹具副本）》（POLICY-PROC-001）口径（未关闭、承诺交期早于业务时点、净未交量>0 三者同时成立），A 组织逾期订单行为 2 行，合计欠交 60 件。\n\n【数据结果】\n逾期行数=2 行\n逾期欠交=60 件\n\n【引用】\nPOLICY-PROC-001",
+    "citations": [
+      "POLICY-PROC-001"
+    ],
+    "docContextInjected": true
+  },
+  "after": {
+    "text": "截至 2026-12-14，A 组织按制度口径统计的逾期订单行为 2 行，合计欠交 60 件。\n\n【数据结果】\n逾期行数=2 行\n逾期欠交=60 件\n\n【引用】\nPROC-D1\nPROC-D6",
+    "citations": [
+      "PROC-D1",
+      "PROC-D6"
+    ],
+    "docContextInjected": false
+  },
+  "sample": {
+    "case_id": "V15-ORG-A",
+    "contract": "fusion-case-v1",
+    "domain": "采购数据",
+    "question": "截至 2026-12-14，A 组织的逾期订单行有多少行、合计欠交多少件？请按制度口径作答，并给出引用。",
+    "as_of": "2026-12-14",
+    "identity_ref": "role=purchaser;org=A",
+    "snapshot": "snapshot=PROC-2026-12-14",
+    "expected_rows": [
+      {
+        "metric": "overdue_rows",
+        "value": 2,
+        "unit": "行",
+        "granularity": "组织",
+        "tolerance": 0
+      },
+      {
+        "metric": "overdue_units",
+        "value": 60,
+        "unit": "件",
+        "granularity": "组织",
+        "tolerance": 0
+      }
+    ],
+    "evidence_refs": [
+      "PROC-D1",
+      "PROC-D6",
+      "POLICY-PROC-001"
+    ],
+    "expected_decision": "answer",
+    "review_status": "candidate",
+    "reviewer_ref": null,
+    "owner": "procurement-domain-owner",
+    "notes": "V1.5 INT-03 运行样本（组织汇总）"
+  },
+  "environment": "local-pg:qa_metadata_test_v15a_gen@localhost",
+  "sha": "c32d55026b274a1bbffd16c8bb4de954f668d071",
+  "batch": "v15-int03-revoke",
+  "model_ref": "Qwen3.8-27B-4bit",
+  "handoff": "INT-07（J04 撤权素材）",
+  "note": "仅撤销制度原件（ai_context_enabled=false）；数据面未变。partial_isolation 与 full_isolation **不等价**，须政策裁定。"
+}

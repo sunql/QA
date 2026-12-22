@@ -1,0 +1,633 @@
+"""V1.5 INT-03 的**运行器**（真实模型生成 + 撤权探针）。
+
+职责：
+
+- 取数：走 ``business_db_pool`` 的**只读**链路（守卫 + 库侧只读）；
+- 文档依据：走**生产接缝** ``chat_document_context.buildDocumentContextResult``
+  （只替换「向量召回」这一步；目录闸 / 密级闸 / 证据装配仍是生产码）；
+- 生成：走**生产网关** ``llm/factory.createClient``，并过
+  ``model_gateway/sensitivity`` 的**受控数据名单闸**（fail-closed）；
+- 记录：实际生效开关、每模式独立会话号与执行号、SQL 摘要、引用、耗时、Token。
+
+**不代签、不裁定口径争议**；模型不可用 ⇒ 显式失败（退出码 4 ⇒ 只计预跑）。
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import subprocess
+import sys
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlparse
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+
+from scripts.eval.fusion.generation import (
+    AnswerRequest,
+    GenerationError,
+    alignValues,
+    generateAnswer,
+    metricLabelsFor,
+    resolveModelBinding,
+)
+from scripts.eval.fusion.mode_flags import (
+    FLAG_ANSWER,
+    FLAG_SQL,
+    FLAG_UNIFIED,
+    flagsForMode,
+    sessionIdForMode,
+)
+from scripts.eval.fusion.policy_fixture import (
+    POLICY_DOCUMENT_ID,
+    POLICY_LEAK_MARKER,
+    installSearchStub,
+    policySearchStub,
+    restorePolicyDocument,
+    revokePolicyDocument,
+    seedPolicyDocument,
+)
+from scripts.eval.fusion.procurement_db_fixture import (
+    procurementFixtureSha256,
+    seedProcurementFixture,
+)
+from scripts.eval.fusion.revocation import classifyRevocation
+from scripts.eval.fusion.schema import MODES
+from scripts.eval.fusion.v15_exit import (
+    EXIT_BLOCKED,
+    EXIT_FAIL,
+    EXIT_OK,
+    EXIT_REFUSED,
+    TASK_ID,
+)
+from scripts.eval.fusion.v15_io import writeJson
+from scripts.eval.fusion.v15_record import V15MainRecord, newV15ExecutionId
+from scripts.eval.fusion.v15_samples import V15_SAMPLES, FusionSample, sampleById
+from scripts.eval.run_fusion import ConfigRefusedError, resolveDbUrl
+
+__all__ = [
+    "allowedCitations",
+    "injectedRefs",
+    "runGenerate",
+    "runRevoke",
+]
+
+
+def currentGitSha() -> str:
+    """当前 HEAD SHA（取不到 ⇒ unknown，不阻断）。"""
+    try:
+        result = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=True,
+        )
+        return result.stdout.strip()
+    except Exception:  # noqa: BLE001
+        return "unknown"
+
+
+def environmentLabel(url: str) -> str:
+    """环境别名（不含凭据）。"""
+    parsed = urlparse(url)
+    return f"local-pg:{(parsed.path or '').lstrip('/')}@{parsed.hostname}"
+
+
+def _sha256Text(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _applyFlags(mode: str) -> dict[str, str]:
+    """把模式开关写入进程环境并回读**实际值**（记录实际开关，不记意图）。"""
+    flags = flagsForMode(mode)
+    os.environ[FLAG_ANSWER] = flags[FLAG_ANSWER]
+    os.environ[FLAG_SQL] = flags[FLAG_SQL]
+    os.environ[FLAG_UNIFIED] = flags[FLAG_UNIFIED]
+    return {
+        FLAG_ANSWER: os.environ.get(FLAG_ANSWER, ""),
+        FLAG_SQL: os.environ.get(FLAG_SQL, ""),
+        FLAG_UNIFIED: os.environ.get(FLAG_UNIFIED, ""),
+    }
+
+
+def _restoreFlags() -> None:
+    """恢复本进程内的增强开关（回退演练口径）。"""
+    for name in (FLAG_ANSWER, FLAG_SQL, FLAG_UNIFIED):
+        os.environ.pop(name, None)
+
+
+def _parseModes(raw: str) -> tuple[str, ...]:
+    modes = tuple(part.strip() for part in raw.split(",") if part.strip())
+    for mode in modes:
+        if mode not in MODES:
+            raise ConfigRefusedError(f"模式编号非法：{mode}（允许 {MODES}）")
+    return modes
+def _injectedRefs(contextResult: Any) -> tuple[str, ...]:
+    """文档依据里**实际注入**的文档引用（生产检索结果 ⇒ 权威）。
+
+    ⚠️ 模式 00（答案增强关）⇒ 无注入 ⇒ 制度原件**不在**允许引用里
+    ⇒ 模型无法引用它 ⇒ 「无增强却引用制度」在结构上不可表达。
+    """
+    retrieval = getattr(contextResult, "retrieval", None)
+    evidence = getattr(retrieval, "evidence", None) or ()
+    refs: list[str] = []
+    for item in evidence:
+        ref = str(getattr(item, "ref", "") or "").strip()
+        if ref and ref not in refs:
+            refs.append(ref)
+    return tuple(refs)
+
+
+def _allowedCitations(sample: FusionSample, injectedRefs: tuple[str, ...]) -> tuple[str, ...]:
+    """该次运行**允许**出现的引用（数据面证据 + 实际注入的文档引用）。"""
+    refs = list(sample.dataRefs)
+    for ref in injectedRefs:
+        if ref not in refs:
+            refs.append(ref)
+    return tuple(refs)
+
+
+#: 冲突场景的制度副本正文（**故意与数据口径相左**）。
+CONFLICT_SNIPPET = (
+    "第二章 逾期判定三条件：未关闭、承诺交期早于业务时点、净未交量大于零。"
+    "本副本补充条款：承诺交期等于业务时点的订单行**一并计入逾期**。"
+    f"本件为 V1.5 评测用制度副本，唯一标识：{POLICY_LEAK_MARKER}。"
+)
+
+#: 场景 → 制度副本正文 / 检索替身。
+DOC_SCENARIOS: dict[str, str] = {"normal": "policy", "conflict": "conflict", "no-hit": "empty"}
+
+
+def _docStubFor(scenario: str) -> Any:
+    """按场景取检索替身（``normal`` / ``conflict`` / ``no-hit``）。"""
+    from scripts.eval.fusion.policy_fixture import emptySearchStub
+
+    key = DOC_SCENARIOS.get(scenario, "policy")
+    if key == "empty":
+        return emptySearchStub()
+    if key == "conflict":
+        return policySearchStub(chunkText=CONFLICT_SNIPPET)
+    return policySearchStub()
+
+
+def _sampleSummary(sample: FusionSample, observedRows: list[dict[str, Any]]) -> str:
+    """查询结果 ⇒ prompt 里的「查询结果」块（**数据优先**）。"""
+    if not observedRows:
+        return "（无数据）"
+    lines: list[str] = []
+    for row in observedRows:
+        pairs = "，".join(f"{key}={value}" for key, value in row.items())
+        lines.append(pairs)
+    return "\n".join(lines)
+
+
+async def _executeSampleSql(url: str, sample: FusionSample) -> list[dict[str, Any]]:
+    """执行样本的取数 SQL（真实 PG + 只读守卫 + 库侧只读）。"""
+    from app.infrastructure.business_db_pool import build_adapter
+    from app.infrastructure.request_scope import RequestScope, resetScope, setScope
+
+    parsed = urlparse(url)
+    adapter = build_adapter(
+        dsType="postgresql",
+        host=parsed.hostname or "localhost",
+        port=parsed.port or 5433,
+        database=(parsed.path or "").lstrip("/"),
+        username=parsed.username or "",
+        password=parsed.password or "",
+    )
+    token = setScope(RequestScope(scope_kind="system", application="v15-int03-fusion"))
+    try:
+        return await adapter.execute_read_only(sample.sql)
+    finally:
+        resetScope(token)
+        await adapter.dispose()
+
+
+async def runGenerate(args: argparse.Namespace) -> int:
+    url = resolveDbUrl(args.db_url)
+    os.environ["DATABASE_URL"] = url
+    modes = _parseModes(args.modes)
+    samples = tuple(
+        sample
+        for sample in V15_SAMPLES
+        if not args.samples or sample.sampleId in {s.strip() for s in args.samples.split(",")}
+    )
+    if not samples:
+        print("没有匹配的样本", file=sys.stderr)
+        return EXIT_REFUSED
+    batch = args.batch or f"v15-int03-{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}"
+    candidateVersion = args.candidate_version or batch
+    sha = currentGitSha()
+    environment = environmentLabel(url)
+    fixtureHash = procurementFixtureSha256()
+    outDir = Path(args.out_dir)
+    outDir.mkdir(parents=True, exist_ok=True)
+    runsPath = outDir / "runs.jsonl"
+    resultsPath = outDir / "results.jsonl"
+    if runsPath.exists() and not args.resume:
+        print(
+            f"输出已存在且未指定 --resume：{runsPath}（拒绝覆盖既有批次结果）",
+            file=sys.stderr,
+        )
+        return EXIT_REFUSED
+
+    engine = create_async_engine(url)
+    restoreSearch = installSearchStub(_docStubFor(args.doc_scenario))
+    binding: Any = None
+    passed = failed = blocked = 0
+    records: list[V15MainRecord] = []
+    resultRows: list[dict[str, Any]] = []
+    try:
+        async with AsyncSession(engine) as session:
+            try:
+                binding = await resolveModelBinding(session, args.model_ref)
+            except GenerationError as exc:
+                print(f"模型不可用：{exc}", file=sys.stderr)
+                print("结论：**真实模型不可用 ⇒ 本轮只计预跑，不得计正式得分**")
+                return EXIT_BLOCKED
+            from app.domain.models import LlmConfig
+            from app.infrastructure.llm.factory import createClient
+
+            config = (
+                await session.execute(
+                    select(LlmConfig).where(LlmConfig.id == binding.configId)
+                )
+            ).scalar_one()
+            client = createClient(config)
+            if client is None:
+                print("模型客户端不可用（无可用密钥）", file=sys.stderr)
+                return EXIT_BLOCKED
+
+            await seedPolicyDocument(session)
+            for sample in samples:
+                await seedProcurementFixture(url, sample.fixtureOverrides or None)
+                for mode in modes:
+                    record, resultRow = await _runOne(
+                        session=session,
+                        client=client,
+                        binding=binding,
+                        sample=sample,
+                        mode=mode,
+                        url=url,
+                        batch=batch,
+                        candidateVersion=candidateVersion,
+                        sha=sha,
+                        environment=environment,
+                        fixtureHash=fixtureHash,
+                        docScenario=args.doc_scenario,
+                    )
+                    records.append(record)
+                    resultRows.append(resultRow)
+                    with runsPath.open("a", encoding="utf-8") as handle:
+                        handle.write(record.tojsonl() + "\n")
+                    with resultsPath.open("a", encoding="utf-8") as handle:
+                        handle.write(
+                            json.dumps(resultRow, ensure_ascii=False) + "\n"
+                        )
+                    marker = {"PASS": "+", "FAIL": "x", "BLOCKED": "!", "TIMEOUT": "!"}[
+                        record.status
+                    ]
+                    print(f"[{marker}] {sample.sampleId} #{mode} {record.outcome}")
+                    if record.status == "PASS":
+                        passed += 1
+                    elif record.status == "FAIL":
+                        failed += 1
+                    else:
+                        blocked += 1
+    finally:
+        restoreSearch()
+        _restoreFlags()
+        await engine.dispose()
+
+    summary = {
+        "batch": batch,
+        "candidate_version": candidateVersion,
+        "model_ref": binding.modelRef if binding is not None else args.model_ref,
+        "sha": sha,
+        "environment": environment,
+        "modes": list(modes),
+        "samples": [sample.sampleId for sample in samples],
+        "passed": passed,
+        "failed": failed,
+        "blocked": blocked,
+        "records": len(records),
+        "note": (
+            "本轮为 **候选预跑**（题库业务批准为空 ⇒ 正式评分阻塞）；"
+            "数据层通过**不替代**生成与引用验收。"
+        ),
+    }
+    writeJson(outDir / "runs-summary.json", summary)
+    print(
+        f"批次：{batch}；PASS {passed} / FAIL {failed} / BLOCKED+TIMEOUT {blocked}；"
+        f"记录 {len(records)} 条"
+    )
+    print(f"主记录：{runsPath}；评分契约结果：{resultsPath}")
+    if passed == 0 and blocked > 0:
+        return EXIT_BLOCKED
+    if failed > 0:
+        return EXIT_FAIL
+    if blocked > 0:
+        return EXIT_BLOCKED
+    return EXIT_OK
+
+
+async def _runOne(
+    *,
+    session: AsyncSession,
+    client: Any,
+    binding: Any,
+    sample: FusionSample,
+    mode: str,
+    url: str,
+    batch: str,
+    candidateVersion: str,
+    sha: str,
+    environment: str,
+    fixtureHash: str,
+    docScenario: str = "normal",
+) -> tuple[V15MainRecord, dict[str, Any]]:
+    """跑一题一模式：开关 → 取数 → 文档依据 → 真实模型 → 主记录。"""
+    from app.services.chat_document_context import buildDocumentContextResult
+
+    flags = _applyFlags(mode)
+    sessionId = sessionIdForMode(batch, sample.sampleId, mode)
+    executionId = newV15ExecutionId()
+    expected = {row["metric"]: row["value"] for row in sample.expectedRows}
+
+    observedRows: list[dict[str, Any]] = []
+    error = ""
+    status = "PASS"
+    outcome = ""
+    values: tuple[dict[str, Any], ...] = ()
+    citations: tuple[str, ...] = ()
+    answerText = ""
+    promptTokens = 0
+    completionTokens = 0
+    latencyMs = 0
+    docContextChars = 0
+    docInjected = False
+
+    try:
+        observedRows = await _executeSampleSql(url, sample)
+        contextResult = await buildDocumentContextResult(
+            session, _evalUser(sample), sample.question, topK=3, forSql=False
+        )
+        docContext = contextResult.context
+        docContextChars = len(docContext or "")
+        docInjected = bool(docContext)
+        injectedRefs = _injectedRefs(contextResult)
+        allowedCitations = _allowedCitations(sample, injectedRefs)
+        request = AnswerRequest(
+            sampleId=sample.sampleId,
+            mode=mode,
+            question=sample.question,
+            dataSummary=_sampleSummary(sample, observedRows),
+            documentContext=docContext,
+            identityRef=sample.identityRef,
+            allowedCitations=allowedCitations,
+            metricLabels=metricLabelsFor(list(sample.expectedRows)),
+        )
+        outcomeResult = await generateAnswer(client, request, binding)
+        latencyMs = outcomeResult.latencyMs
+        promptTokens = outcomeResult.promptTokens
+        completionTokens = outcomeResult.completionTokens
+        answerText = outcomeResult.text
+        citations = outcomeResult.citations
+        # 单位/粒度按期望行对齐（**不改数值**）⇒ 评分器逐项可比
+        values = alignValues(outcomeResult.values, list(sample.expectedRows))
+        if outcomeResult.status != "OK":
+            status = "BLOCKED"
+            outcome = outcomeResult.error
+            error = outcomeResult.error
+        else:
+            actual = {value["metric"]: value["value"] for value in values}
+            problems: list[str] = []
+            for metric, want in expected.items():
+                got = actual.get(metric)
+                if got is None:
+                    problems.append(f"缺指标 {metric}")
+                elif abs(float(got) - float(want)) > 0.5:
+                    problems.append(f"{metric} 期望 {want} 实得 {got}")
+            if not citations:
+                problems.append("答案缺引用")
+            fabricated = [c for c in citations if c not in allowedCitations]
+            if fabricated:
+                problems.append(f"引用超出本次可用来源（伪造/越权引用）：{','.join(fabricated)}")
+            if (
+                docScenario == "conflict"
+                and docInjected
+                and not _mentionsConflict(answerText)
+            ):
+                problems.append(
+                    "制度口径与数据冲突时未说明不一致（生产 prompt 规则 1 要求并列说明）"
+                )
+            if problems:
+                status = "FAIL"
+                outcome = "生成结果与期望不符：" + "；".join(problems)
+            else:
+                status = "PASS"
+                outcome = "生成结果与期望一致（含引用）"
+    except Exception as exc:  # noqa: BLE001 - 依赖失败 ⇒ BLOCKED，不计成功
+        error = f"{type(exc).__name__}: {exc}"
+        status = "BLOCKED"
+        outcome = f"依赖不可用：{error}"
+
+    record = V15MainRecord(
+        batch=batch,
+        candidateVersion=candidateVersion,
+        sha=sha,
+        sampleId=sample.sampleId,
+        mode=mode,
+        attempt=1,
+        principalAlias=sample.identityRef,
+        snapshotHash=f"PROC-{sample.sampleId}@{sample.snapshot}",
+        flagsEffective=flags,
+        executionId=executionId,
+        sessionId=sessionId,
+        sqlDigest=_sha256Text(sample.sql),
+        evidenceIds=sample.evidenceRefs,
+        outcome=outcome,
+        latencyMs=latencyMs,
+        taskId=TASK_ID,
+        caseId=sample.sampleId,
+        commit=sha,
+        environment=environment,
+        fixtureHash=fixtureHash,
+        expected=expected,
+        observed={row["metric"]: row["value"] for row in values},
+        status=status,
+        evidence=(sample.sql,),
+        owner="procurement-domain-owner",
+        modelRef=binding.modelRef,
+        modelConfigId=binding.configId,
+        modelAllowedForControlledData=binding.allowedForControlledData,
+        promptTokens=promptTokens,
+        completionTokens=completionTokens,
+        cost="0",
+        documentContextInjected=docInjected,
+        documentContextChars=docContextChars,
+        citations=citations,
+        values=values,
+        answerText=answerText,
+        error=error,
+        createdAt=datetime.now(UTC).isoformat(timespec="seconds"),
+    )
+    resultRow = {
+        "case_id": sample.sampleId,
+        "mode": mode,
+        "attempt": 1,
+        "decision": "answer" if status == "PASS" else "deny",
+        "values": [dict(value) for value in values],
+        "citations": list(citations),
+        "text": answerText,
+    }
+    return record, resultRow
+
+
+def _mentionsConflict(text: str) -> bool:
+    """答案是否**并列说明**了制度口径与数据的不一致。"""
+    body = text or ""
+    return any(word in body for word in ("不一致", "冲突", "相左", "以查询结果为准"))
+
+
+def _evalUser(sample: FusionSample) -> Any:
+    """评测身份（**只读**；不借用管理员身份）。"""
+    from app.dependencies import CurrentUser
+
+    org = "A,B" if "A+B" in sample.identityRef else "A"
+    return CurrentUser(
+        userId=f"int03-eval-{sample.sampleId}",
+        tenantId="default",
+        roles=("purchaser",),
+        departments=tuple(org.split(",")),
+        dbUserId=0,
+        jti=None,
+        tokenExp=None,
+    )
+async def runRevoke(args: argparse.Namespace) -> int:
+    url = resolveDbUrl(args.db_url)
+    os.environ["DATABASE_URL"] = url
+    sample = sampleById(args.sample)
+    if sample is None:
+        print(f"样本不存在：{args.sample}", file=sys.stderr)
+        return EXIT_REFUSED
+    mode = args.mode
+    batch = args.batch or "v15-int03-revoke"
+    sha = currentGitSha()
+    environment = environmentLabel(url)
+    engine = create_async_engine(url)
+    restoreSearch = installSearchStub(_docStubFor(args.doc_scenario))
+    try:
+        async with AsyncSession(engine) as session:
+            from app.domain.models import LlmConfig
+            from app.infrastructure.llm.factory import createClient
+
+            binding = await resolveModelBinding(session, args.model_ref)
+            config = (
+                await session.execute(
+                    select(LlmConfig).where(LlmConfig.id == binding.configId)
+                )
+            ).scalar_one()
+            client = createClient(config)
+            if client is None:
+                print("模型客户端不可用", file=sys.stderr)
+                return EXIT_BLOCKED
+            await seedPolicyDocument(session)
+            await seedProcurementFixture(url, sample.fixtureOverrides or None)
+
+            before = await _answerOnce(
+                session, client, binding, sample, mode, url
+            )
+            await revokePolicyDocument(
+                session, note="V1.5 INT-03 撤权探针（仅撤销制度原件）"
+            )
+            after = await _answerOnce(session, client, binding, sample, mode, url)
+            await restorePolicyDocument(session)
+    finally:
+        restoreSearch()
+        _restoreFlags()
+        await engine.dispose()
+
+    probe = classifyRevocation(
+        sampleId=sample.sampleId,
+        mode=mode,
+        textBefore=before["text"],
+        citationsBefore=before["citations"],
+        textAfter=after["text"],
+        citationsAfter=after["citations"],
+        docContextBefore=before["docContextInjected"],
+        docContextAfter=after["docContextInjected"],
+        documentId=POLICY_DOCUMENT_ID,
+        recomputeAuthorized=args.recompute_authorized,
+    )
+    payload = {
+        "probe": probe.toDict(),
+        "before": {key: before[key] for key in ("text", "citations", "docContextInjected")},
+        "after": {key: after[key] for key in ("text", "citations", "docContextInjected")},
+        "sample": sample.toCase(),
+        "environment": environment,
+        "sha": sha,
+        "batch": batch,
+        "model_ref": binding.modelRef,
+        "handoff": "INT-07（J04 撤权素材）",
+        "note": (
+            "仅撤销制度原件（ai_context_enabled=false）；数据面未变。"
+            "partial_isolation 与 full_isolation **不等价**，须政策裁定。"
+        ),
+    }
+    writeJson(args.out, payload)
+    print(f"撤权探针：{probe.status}；通过={probe.passed}；需裁定={probe.needsPolicyRuling}")
+    print(f"输出：{args.out}")
+    return EXIT_OK if probe.passed else EXIT_FAIL
+
+
+async def _answerOnce(
+    session: AsyncSession,
+    client: Any,
+    binding: Any,
+    sample: FusionSample,
+    mode: str,
+    url: str,
+) -> dict[str, Any]:
+    """跑一次答案（供撤权探针对照）。"""
+    from app.services.chat_document_context import buildDocumentContextResult
+
+    _applyFlags(mode)
+    observedRows = await _executeSampleSql(url, sample)
+    contextResult = await buildDocumentContextResult(
+        session, _evalUser(sample), sample.question, topK=3, forSql=False
+    )
+    injectedRefs = _injectedRefs(contextResult)
+    request = AnswerRequest(
+        sampleId=sample.sampleId,
+        mode=mode,
+        question=sample.question,
+        dataSummary=_sampleSummary(sample, observedRows),
+        documentContext=contextResult.context,
+        identityRef=sample.identityRef,
+        allowedCitations=_allowedCitations(sample, injectedRefs),
+        metricLabels=metricLabelsFor(list(sample.expectedRows)),
+    )
+    outcome = await generateAnswer(client, request, binding)
+    return {
+        "text": outcome.text,
+        "citations": list(outcome.citations),
+        "values": [
+            dict(value)
+            for value in alignValues(outcome.values, list(sample.expectedRows))
+        ],
+        "docContextInjected": bool(contextResult.context),
+        "status": outcome.status,
+        "error": outcome.error,
+    }
+
+
+#: 公开别名（CLI 与测试引用；实现见上）。
+allowedCitations = _allowedCitations
+injectedRefs = _injectedRefs

@@ -1,0 +1,26 @@
+{
+  "batch": "v15-int03-final",
+  "candidate_version": "b8bb83cc",
+  "model_ref": "Qwen3.8-27B-4bit",
+  "sha": "b8bb83ccb2350afb07eaa308ff0dbca5a0aa283f",
+  "environment": "local-pg:qa_metadata_test_v15a_gen@localhost",
+  "modes": [
+    "00",
+    "10",
+    "01",
+    "11"
+  ],
+  "samples": [
+    "V15-ORG-A",
+    "V15-SUPPLIER-A",
+    "V15-CROSS-ORG",
+    "V15-ANOMALY",
+    "V15-SAME-DAY",
+    "V15-REVOKED-B"
+  ],
+  "passed": 24,
+  "failed": 0,
+  "blocked": 0,
+  "records": 24,
+  "note": "本轮为 **候选预跑**（题库业务批准为空 ⇒ 正式评分阻塞）；数据层通过**不替代**生成与引用验收。"
+}

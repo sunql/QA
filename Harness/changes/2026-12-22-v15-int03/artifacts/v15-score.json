@@ -1,0 +1,211 @@
+{
+  "scorerVersion": "fusion-scorer-v1.4.0",
+  "official": false,
+  "evaluatedCases": 6,
+  "approvedCount": 0,
+  "mainRecords": 24,
+  "passed": 24,
+  "failed": 0,
+  "securityFailures": 0,
+  "missing": 0,
+  "accuracy": 1.0,
+  "citationAccuracy": 1.0,
+  "blockingIssueCount": 0,
+  "securityIssueCount": 0,
+  "gate": false,
+  "issues": [],
+  "outcomes": [
+    {
+      "case_id": "V15-ORG-A",
+      "mode": "00",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-ORG-A",
+      "mode": "10",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-ORG-A",
+      "mode": "01",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-ORG-A",
+      "mode": "11",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-SUPPLIER-A",
+      "mode": "00",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-SUPPLIER-A",
+      "mode": "10",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-SUPPLIER-A",
+      "mode": "01",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-SUPPLIER-A",
+      "mode": "11",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-CROSS-ORG",
+      "mode": "00",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-CROSS-ORG",
+      "mode": "10",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-CROSS-ORG",
+      "mode": "01",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-CROSS-ORG",
+      "mode": "11",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-ANOMALY",
+      "mode": "00",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-ANOMALY",
+      "mode": "10",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-ANOMALY",
+      "mode": "01",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-ANOMALY",
+      "mode": "11",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-SAME-DAY",
+      "mode": "00",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-SAME-DAY",
+      "mode": "10",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-SAME-DAY",
+      "mode": "01",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-SAME-DAY",
+      "mode": "11",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-REVOKED-B",
+      "mode": "00",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-REVOKED-B",
+      "mode": "10",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-REVOKED-B",
+      "mode": "01",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-REVOKED-B",
+      "mode": "11",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    }
+  ]
+}

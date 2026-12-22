@@ -1,0 +1,311 @@
+"""V1.5 INT-03.T02 名册校验单测（逐题绑定 / 未绑定项 / 12 项争议处置）。
+
+覆盖：
+
+- 七个绑定维度的判定（时点 / 角色 / 批准人 / 预期行 / 证据 / 模型 / 配置版本）；
+- **INT-03.C01**：把候选题混入正式集 ⇒ 预检**拦截**，并报告缺项与争议责任人；
+- 12 项口径争议逐条登记（**只登记，不裁定**）。
+
+（纯离线：不连 DB、不调模型。）
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from scripts.eval.fusion.approval import evaluateCaseGaps, isBusinessApproved
+from scripts.eval.fusion.disputes import DISPUTES
+from scripts.eval.fusion.roster_check import (
+    BINDING_BOUND,
+    BINDING_DIMENSIONS,
+    bindingRows,
+    disputeDispositionRows,
+    rosterCheckSummary,
+    unboundRows,
+)
+from scripts.eval.fusion.schema import loadCasesFile
+from scripts.eval.fusion.sets import buildOfficialSet
+from scripts.eval.fusion.signing import sampleFingerprint
+
+_CASES = (
+    Path(__file__).resolve().parents[3]
+    / "scripts"
+    / "eval"
+    / "fixtures"
+    / "fusion"
+    / "cases.jsonl"
+)
+
+
+def _cases() -> list[dict]:
+    loaded, errors = loadCasesFile(_CASES)
+    assert not errors, errors
+    return [case for case in loaded if isinstance(case, dict)]
+
+
+def _cleanApprovedCase() -> dict:
+    """合成一道**全部闸门齐备**的已签核题（测试构造，非业务签核）。
+
+    用合成题号 ⇒ 不落在 12 项争议的影响面内 ⇒ 可用于断言「正式集准入」。
+    """
+    return {
+        "case_id": "FUSION-901",
+        "contract": "fusion-case-v1",
+        "domain": "采购数据",
+        "question": "截至 2026-12-14，A 组织逾期欠交多少件？",
+        "as_of": "2026-12-14",
+        "identity_ref": "role=purchaser;org=A",
+        "snapshot": "snapshot=PROC-2026-12-14",
+        "expected_rows": [
+            {
+                "metric": "overdue_units",
+                "value": 60,
+                "unit": "件",
+                "granularity": "组织",
+                "tolerance": 0,
+            }
+        ],
+        "evidence_refs": ["PROC-D1"],
+        "expected_decision": "answer",
+        "review_status": "approved",
+        "reviewer_ref": "test-reviewer",
+        "model_ref": "test-model",
+        "reviewer_signed_at": "2026-12-20",
+        "review_valid_until": "2027-12-31",
+        "signed_fixture_sha256": sampleFingerprint(),
+        "owner": "procurement-domain-owner",
+    }
+
+
+def _approvedCase(case: dict) -> dict:
+    """把候选题改成「已签核且凭据齐备」（**测试构造**，非业务签核）。"""
+    return {
+        **case,
+        "review_status": "approved",
+        "reviewer_ref": "test-reviewer",
+        "model_ref": "test-model",
+        "reviewer_signed_at": "2026-12-20",
+        "review_valid_until": "2027-12-31",
+        "signed_fixture_sha256": sampleFingerprint(),
+    }
+
+
+class TestBindingDimensions:
+    def test_allSevenDimensionsAreRegistered(self) -> None:
+        assert BINDING_DIMENSIONS == (
+            "as_of",
+            "role",
+            "approver",
+            "expected_rows",
+            "evidence",
+            "model",
+            "config_version",
+        )
+
+    def test_candidateCaseIsPartialNotBound(self) -> None:
+        rows = bindingRows(_cases(), today="2026-12-22", sampleFingerprint=sampleFingerprint())
+        assert len(rows) == 40
+        assert all(row.bindingStatus != BINDING_BOUND for row in rows)
+        # 未签核 + 未绑模型 + 样本未绑定 ⇒ 这三个维度必然 unbound
+        first = rows[0]
+        assert "approver" in first.unboundDimensions
+        assert "model" in first.unboundDimensions
+        assert "config_version" in first.unboundDimensions
+        # 时点 / 角色 / 预期行 / 证据 是登记齐备的
+        for dimension in ("as_of", "role", "expected_rows", "evidence"):
+            assert dimension in first.boundDimensions
+
+    def test_fullyApprovedCaseIsBound(self) -> None:
+        case = _approvedCase(_cases()[0])
+        rows = bindingRows([case], today="2026-12-22", sampleFingerprint=sampleFingerprint())
+        assert rows[0].bindingStatus == BINDING_BOUND
+        assert rows[0].unboundDimensions == ()
+
+    def test_expiredCredentialLeavesConfigVersionUnbound(self) -> None:
+        case = {**_approvedCase(_cases()[0]), "review_valid_until": "2026-01-01"}
+        rows = bindingRows([case], today="2026-12-22", sampleFingerprint=sampleFingerprint())
+        assert "config_version" in rows[0].unboundDimensions
+        assert rows[0].bindingStatus != BINDING_BOUND
+
+    def test_changedSampleInvalidatesConfigVersion(self) -> None:
+        case = {**_approvedCase(_cases()[0]), "signed_fixture_sha256": "0" * 64}
+        rows = bindingRows([case], today="2026-12-22", sampleFingerprint=sampleFingerprint())
+        assert "config_version" in rows[0].unboundDimensions
+
+    def test_unregisteredEvidenceReferenceIsUnbound(self) -> None:
+        case = _approvedCase({**_cases()[0], "evidence_refs": ["NO-SUCH-SOURCE-001"]})
+        rows = bindingRows([case], today="2026-12-22", sampleFingerprint=sampleFingerprint())
+        assert "evidence" in rows[0].unboundDimensions
+
+    def test_denyCaseNeedsNoEvidence(self) -> None:
+        deny = {
+            "case_id": "FUSION-027",
+            "contract": "fusion-case-v1",
+            "domain": "权限撤权",
+            "question": "撤权后是否还能取到旧结果？",
+            "as_of": "2026-12-14",
+            "identity_ref": "role=purchaser;org=A",
+            "snapshot": "snapshot=PROC-2026-12-14",
+            "expected_rows": [],
+            "evidence_refs": [],
+            "expected_decision": "deny",
+            "review_status": "approved",
+            "reviewer_ref": "test-reviewer",
+            "model_ref": "test-model",
+            "reviewer_signed_at": "2026-12-20",
+            "review_valid_until": "2027-12-31",
+            "signed_fixture_sha256": sampleFingerprint(),
+            "owner": "security-owner",
+        }
+        rows = bindingRows([deny], today="2026-12-22", sampleFingerprint=sampleFingerprint())
+        assert "evidence" in rows[0].boundDimensions
+        assert "expected_rows" in rows[0].boundDimensions
+
+
+class TestCandidateMixedIntoOfficialSet:
+    """INT-03.C01：把候选题混入正式集 ⇒ 预检拦截 + 报告缺项与争议责任人。"""
+
+    def test_candidateIsExcludedFromOfficialSet(self) -> None:
+        """候选题混入正式集 ⇒ **不进正式集**（且不扩充分母）。"""
+        cases = _cases()
+        approved = _cleanApprovedCase()
+        mixed = {**cases[1], "review_status": "candidate", "reviewer_ref": None}
+        official = buildOfficialSet(
+            [approved, mixed], today="2026-12-22", fingerprint=sampleFingerprint()
+        )
+        excluded = {entry.caseId: entry.reason for entry in official.excluded}
+        assert excluded[mixed["case_id"]] == "not_approved"
+        # 已签核但**来源真值待业务确认** ⇒ 同样不进正式集（open_gaps）
+        assert excluded[approved["case_id"]] == "open_gaps"
+        assert official.caseIds == []
+
+    def test_everyRegisteredSourceHasPendingTruth(self) -> None:
+        """★ 登记册事实：所有来源的真值都**待业务确认** ⇒ 正式集不可能非空。
+
+        ⇒ 「正式集为空」不只是「批准 = 0」，还有「来源真值未确认」这一层。
+        """
+        from scripts.eval.fusion.sources import EVIDENCE_SOURCES
+
+        assert all(source.truthPending for source in EVIDENCE_SOURCES)
+
+    def test_corpusCaseWithOpenDisputeStaysOutOfOfficialSet(self) -> None:
+        """带未决争议的题即使签核齐备也**不进正式集**（open_gaps）。"""
+        cases = _cases()
+        approved = _approvedCase(cases[0])
+        official = buildOfficialSet(
+            [approved], today="2026-12-22", fingerprint=sampleFingerprint()
+        )
+        assert official.caseIds == []
+        assert official.excluded[0].reason == "open_gaps"
+
+    def test_approvedWithoutReviewerEvidenceIsStillRejected(self) -> None:
+        cases = _cases()
+        forged = {**cases[0], "review_status": "approved", "reviewer_ref": None}
+        assert isBusinessApproved(forged) is False
+        official = buildOfficialSet(
+            [forged], today="2026-12-22", fingerprint=sampleFingerprint()
+        )
+        assert official.caseIds == []
+        assert official.excluded[0].reason == "not_approved"
+
+    def test_gapTableReportsMissingItemAndDisputeOwner(self) -> None:
+        cases = _cases()
+        mixed = {**cases[1], "review_status": "candidate", "reviewer_ref": None}
+        gaps = evaluateCaseGaps(
+            mixed, today="2026-12-22", sampleFingerprint=sampleFingerprint()
+        )
+        codes = {gap.gapCode for gap in gaps}
+        assert "NO_BUSINESS_APPROVAL" in codes
+        disputeCodes = {gap.gapCode for gap in gaps if gap.gapCode.startswith("DISPUTE_")}
+        assert disputeCodes, "候选题必须带出口径争议登记"
+        owners = {gap.disputeOwner for gap in gaps if gap.disputeOwner}
+        assert owners, "缺件必须带争议责任人"
+
+    def test_mixedCandidateDoesNotExpandScoreDenominator(self) -> None:
+        from scripts.eval.fusion.scoring import scoreRun
+
+        cases = _cases()
+        approved = _cleanApprovedCase()
+        mixed = {**cases[1], "review_status": "candidate", "reviewer_ref": None}
+        result = {
+            "case_id": approved["case_id"],
+            "mode": "00",
+            "attempt": 1,
+            "decision": "answer",
+            "values": [
+                {
+                    "metric": row["metric"],
+                    "value": row["value"],
+                    "unit": row["unit"],
+                    "granularity": row["granularity"],
+                }
+                for row in approved["expected_rows"]
+            ],
+            "citations": list(approved["evidence_refs"]),
+            "text": "回答正文",
+        }
+        report = scoreRun([approved, mixed], [result], onlyApproved=True)
+        assert report.evaluatedCases == 1
+        assert report.approvedCount == 1
+
+
+class TestDisputeDisposition:
+    def test_twelveDisputesAreRegistered(self) -> None:
+        assert len(DISPUTES) == 12
+        rows = disputeDispositionRows(_cases())
+        assert len(rows) == 12
+        assert [row.code for row in rows] == [d.code for d in DISPUTES]
+
+    def test_everyDisputeHasOwnerAndClosingCondition(self) -> None:
+        for row in disputeDispositionRows(_cases()):
+            assert row.owner
+            assert row.requiredToClose
+            assert row.status == "未裁定"  # **只登记，不裁定**
+
+    def test_blockedCaseCountCountsCurrentCorpus(self) -> None:
+        rows = disputeDispositionRows(_cases())
+        byCode = {row.code: row for row in rows}
+        assert byCode["Q2"].blockedCaseCount > 0
+        assert byCode["Q1"].blockedCaseCount > 0
+
+    def test_summaryReportsBoundDimensions(self) -> None:
+        rows = bindingRows(_cases(), today="2026-12-22", sampleFingerprint=sampleFingerprint())
+        summary = rosterCheckSummary(rows, disputeDispositionRows(_cases()))
+        assert summary["total"] == 40
+        assert summary["officialReady"] == 0
+        assert summary["disputeOpenCount"] == 12
+        assert summary["unboundByDimension"]["approver"] == 40
+
+    def test_unboundRowsAreSubsetOfBindingRows(self) -> None:
+        rows = bindingRows(_cases(), today="2026-12-22", sampleFingerprint=sampleFingerprint())
+        unbound = unboundRows(rows)
+        assert len(unbound) == len(rows)
+        assert all(row.bindingStatus != BINDING_BOUND for row in unbound)
+        assert all(row.requiredToClose for row in unbound)
+
+
+class TestRosterCli:
+    def test_cliProducesFourArtifacts(self, tmp_path: Path) -> None:
+        from scripts.eval.run_fusion_v15 import main as runMain
+
+        exitCode = runMain(
+            [
+                "--today",
+                "2026-12-22",
+                "roster",
+                "--out-dir",
+                str(tmp_path),
+            ]
+        )
+        assert exitCode == 3  # 业务批准为空 ⇒ 正式集合阻塞（**不代签**）
+        for name in (
+            "roster-binding.csv",
+            "roster-unbound.csv",
+            "roster-disputes.csv",
+            "roster-summary.json",
+        ):
+            assert (tmp_path / name).is_file(), name
+        summary = json.loads((tmp_path / "roster-summary.json").read_text(encoding="utf-8"))
+        assert summary["officialReady"] == 0
+        assert summary["disputeCount"] == 12

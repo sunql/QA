@@ -28,7 +28,11 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from scripts.eval.fusion.procurement_fixture import AS_OF, PROCUREMENT_ROWS
+from scripts.eval.fusion.procurement_fixture import (
+    AS_OF,
+    PROCUREMENT_ROWS,
+    ProcurementRow,
+)
 
 __all__ = [
     "FIXTURE_SCHEMA",
@@ -83,15 +87,22 @@ def procurementFixtureSha256() -> str:
         return hashlib.sha256(handle.read()).hexdigest()
 
 
-async def seedProcurementFixture(url: str) -> int:
-    """建表 + 播种 D1–D7（幂等：先清后插）；返回播种行数。"""
+async def seedProcurementFixture(
+    url: str, rows: tuple[ProcurementRow, ...] | None = None
+) -> int:
+    """建表 + 播种 D1–D7（幂等：先清后插）；返回播种行数。
+
+    ``rows``：可选的行覆盖（V1.5 INT-03 的「同日再收 30」等场景）。
+    缺省 ⇒ 用夹具原始行（**A05 行为逐字不变**）。
+    """
+    payload = rows if rows is not None else PROCUREMENT_ROWS
     engine = create_async_engine(url)
     try:
         async with engine.begin() as conn:
             for stmt in filter(None, (part.strip() for part in _DDL.split(";"))):
                 await conn.execute(text(stmt))
             await conn.execute(text(f"DELETE FROM {FIXTURE_TABLE}"))
-            for row in PROCUREMENT_ROWS:
+            for row in payload:
                 await conn.execute(
                     text(_INSERT),
                     {
@@ -109,7 +120,7 @@ async def seedProcurementFixture(url: str) -> int:
                 )
     finally:
         await engine.dispose()
-    return len(PROCUREMENT_ROWS)
+    return len(payload)
 
 
 async def dropProcurementFixture(url: str) -> None:

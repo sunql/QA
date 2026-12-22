@@ -1,0 +1,20 @@
+{
+  "total": 40,
+  "bound": 0,
+  "partial": 40,
+  "unbound": 0,
+  "byBindingStatus": {
+    "partial": 40
+  },
+  "unboundByDimension": {
+    "approver": 40,
+    "model": 40,
+    "config_version": 40
+  },
+  "disputeCount": 12,
+  "disputeOpenCount": 12,
+  "officialReady": 0,
+  "note": "绑定状态只反映**已登记**的事实；不代签、不裁定口径争议。officialReady=0 ⇒ 正式集合仍阻塞。",
+  "readErrors": [],
+  "casesFile": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v15-a/backend/scripts/eval/fixtures/fusion/cases.jsonl"
+}

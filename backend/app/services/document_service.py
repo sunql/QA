@@ -44,10 +44,6 @@ from app.domain.schemas import (
 )
 from app.services.audit_service import AuditService
 from app.services.document_clearance import buildClearanceFilter
-from app.services.knowledge.draft_change_service import (
-    KIND_DOCUMENT_RELATION,
-    assertNoOpenDraft,
-)
 from app.services.knowledge.relation_validity import (
     RelationValidityWindow,
     intervalsOverlap,
@@ -385,6 +381,10 @@ async def assertNoOpenRelationDraft(
     这里按身份匹配（未发布状态的草稿 ⇒ 409）。
     """
     from app.domain.knowledge_draft_models import KnowledgeDraftChange
+    # 局部 import：`draft_change_service` 会拉入 semantic_* 一堆模块；本文件在
+    # conftest 收集前 import 闭包里 ⇒ 顶层 import 会把它们全拖进闭包（触发
+    # `test_ci_conftest_chain` 的 import 期钩子守卫）⇒ 只在调用时导入。
+    from app.services.knowledge.draft_change_service import KIND_DOCUMENT_RELATION
 
     rows = (
         await session.execute(
@@ -1129,7 +1129,12 @@ class DocumentService:
         """
         entity = await self.getRelation(session, id, scope=scope)
         await _assertRelationDocumentVisible(session, entity, scope)
-        # V1.5 INT-02：**旧写入口不得绕行草稿**。
+        # V1.5 INT-02：**旧写入口不得绕行草稿**（局部 import，见 assertNoOpenRelationDraft）。
+        from app.services.knowledge.draft_change_service import (
+            KIND_DOCUMENT_RELATION,
+            assertNoOpenDraft,
+        )
+
         await assertNoOpenDraft(
             session, kind=KIND_DOCUMENT_RELATION, targetId=id
         )
@@ -1208,7 +1213,12 @@ class DocumentService:
         """
         entity = await self.getRelation(session, id, scope=scope)
         await _assertRelationDocumentVisible(session, entity, scope)
-        # V1.5 INT-02：**旧写入口不得绕行草稿**。
+        # V1.5 INT-02：**旧写入口不得绕行草稿**（局部 import，见 assertNoOpenRelationDraft）。
+        from app.services.knowledge.draft_change_service import (
+            KIND_DOCUMENT_RELATION,
+            assertNoOpenDraft,
+        )
+
         await assertNoOpenDraft(
             session, kind=KIND_DOCUMENT_RELATION, targetId=id
         )

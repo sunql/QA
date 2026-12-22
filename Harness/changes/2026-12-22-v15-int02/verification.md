@@ -223,3 +223,14 @@ cd backend && python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no
   （与迁移 0226 / DB 实际 CHECK 一致；该值从未被写入任何代码路径）。
 - 复跑：`test_governance_extension_acl.py` + `test_orm_check_constraints.py` ⇒ **15 passed**；
   `test_v15_int02_draft.py`（unit + integration）⇒ **35 passed**。
+
+## CI 修复 2（2026-12-22 · PR #285 unit shard 0/1 红）
+
+- `test_feature_flags_two_state.py::test_开关清单与config一致`：新增开关 `ENABLE_KNOWLEDGE_DRAFT`
+  未登记两态表 ⇒ 加入 `_ROUTE_GATES`：`("ENABLE_KNOWLEDGE_DRAFT", ("/api/v1/knowledge-drafts",))`。
+- `test_ci_conftest_chain.py::test_transitive_closure_files_are_surface_or_hook_free`：
+  `document_service.py`（在 conftest 收集前 import 闭包内）顶层 import `draft_change_service`
+  把它依赖的 25 个 `semantic_*` 文件拖进闭包 ⇒ 触发 import 期钩子守卫。改为**函数内局部 import**
+  （`assertNoOpenRelationDraft` / 两处写入口），闭包回到 168（仅多 `knowledge_draft_models.py`，定义性）。
+- 复跑：`test_feature_flags_two_state.py` + `test_ci_conftest_chain.py` +
+  `test_v15_int02_draft.py`（unit+integration）⇒ **352 passed**。

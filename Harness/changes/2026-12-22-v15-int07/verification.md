@@ -167,3 +167,36 @@ python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no:randomly \
 | **独立门禁**（CI 之外的独立检查） | **未跑** | 需合并后按 B03-P0-06 口径执行 | 合并负责人 |
 | **同版三轮** | **未跑** | 本包**不另跑三轮**（等 B 线 INT-08） | B 线交同版三轮记录 |
 | 真实外部客户端的**成功路径** | **不可达** | 领域端口未绑定 + 委托开关默认关 | INT-04 交付已发布应用 + 测试身份 + 授权委托 |
+
+---
+
+## 6. 纪律核对（逐条自查）
+
+| 项 | 状态 | 证据 |
+|---|---|---|
+| **未改 `baseline.csv`** | ✅ | `git diff --stat 00fd8735..HEAD -- Harness/changes/2026-12-16-v13-b03-p0-06/baseline.csv` ⇒ **空** |
+| **未触碰生产** | ✅ | 未连生产库；未部署；未改配置；**未轮换任何密钥**（`SECRET_KEY` 绝不轮换）；未改 `docker/`、未动 `system_config` |
+| **未代签 G1～G5** | ✅ | `g1-checklist.md` §5 只给**签署建议**，标题明写「供签署人裁决，本包**不代签**」 |
+| **生产未知项未写 0 / 未写成已核对** | ✅ | `prod-pending.csv` 13 行的生产状态全部是 `UNKNOWN` / `待用户吊销` / `待裁决` / `未核对` / `PENDING`，**无一项写成「已核对」或 0** |
+| **未 push / 未开 PR / 未合并** | ✅ | `git log` 仅 3 个本地提交，分支 `feat/v15-int07` 仍与 `origin/main` 同点 |
+| **零生产代码改动** | ✅ | `git diff --stat 00fd8735..HEAD -- backend/app` ⇒ 只有 3 个 `tests/integration/test_v15_int_07_*.py` |
+| **零迁移** | ✅ | `alembic heads` ⇒ `0225 (head)`，与基线一致；本包无 DDL |
+| **未重复开发各模块权限引擎** | ✅ | 只新增**测试**与**归档**；跨线需求以 R-01～R-07 交回上游（`g1-checklist.md` §6） |
+
+## 7. CI 基线重算义务（**本包新增 integration 文件 ⇒ 需重算**）
+
+| # | 新增文件 | 用例数 |
+|---|---|---|
+| 1 | `backend/app/tests/integration/test_v15_int_07_run_visibility.py` | 6 |
+| 2 | `backend/app/tests/integration/test_v15_int_07_wiki_audit.py` | 5 |
+| 3 | `backend/app/tests/integration/test_v15_int_07_int05_rejection.py` | 2 |
+| | **合计** | **13** |
+
+⇒ 按「integration 分片 = 排序后下标 mod 4」规则，这 3 个文件会让**其后文件归属轮转一位**
+⇒ **需重算 CI 基线**。
+
+**本包未改 `baseline.csv`**（纪律：交 **B 线 INT-08 / 合并负责人** 与当批其它新增文件
+**一次**重算；**禁止**分批重算）。
+
+重算命令见 `Harness/changes/2026-12-16-v13-b03-p0-06/tools/gen_baseline.py`
+用法与 `Harness/rules/测试规范.md`「目录分片稳定性 ④」。

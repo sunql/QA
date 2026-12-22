@@ -137,6 +137,16 @@ P1-08 的 3 个新 integration 文件（`test_v14_p108_management.py` / `_runtim
 另新增 1 个 unit 文件行（`test_v14_relvalid_write.py`，路径哈希分片）。
 ⇒ **一次合并重算**完成（本批 +1 integration / +1 unit）。
 
+**✅ 第九次重算（2026-12-23，main `bf152f67`；V1.4 #277/#279 + V1.5 首批 #284–#293 合并后）**：
+`baseline.csv` 1355 → **1376 行**（unit 文件 688→699；**核心节点 607→617**；核心套件 51 与作业 9 不变）；
+**integration 530 → 538 个文件**（135/135/134/134）；**既有核心节点 0 轮转**（diff 仅 21 行新增、0 行修改）——
+8 个新增 integration 文件（INT-02 / INT-03 / INT-01 / INT-04 / INT-07 ×3 / ONT-09）均为 `test_v15_*`，
+排序在 51 个核心集成套件（… `test_user_clearance.py`）**之后** ⇒ 不移动既有核心节点；
+**+10 核心节点**来自 #286 的 ontology 写路由守卫新增参数化（核心套件 `test_governance_write_route_auth.py`：
+8 条写路由 `requireAdmin` + 2 条只读 POST `getCurrentUser`）；
+另新增 11 个 unit 文件行（#277 1 / #279 1 / V1.5 9；路径哈希分片 ⇒ 不移动既有行）。
+⇒ **一次合并重算**完成（本批 +8 integration / +11 unit / +10 核心节点）。
+
 ## 既有证据（V1.3 已归档，直接引用不重跑）
 
 - G1 代码维度三轮：`Harness/changes/2026-12-17-v13-three-round-g1/`

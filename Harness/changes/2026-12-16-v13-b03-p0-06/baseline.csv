@@ -229,7 +229,9 @@ core-node,Backend / integration shard 3,3,app/tests/integration/test_governance_
 core-node,Backend / integration shard 3,3,app/tests/integration/test_governance_extension_acl_api.py::TestOntologyClassAcl::test_delete_admin_any_owner_passes,"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
 core-node,Backend / integration shard 3,3,app/tests/integration/test_governance_extension_acl_api.py::TestOntologyClassAcl::test_delete_other_dept_returns_403,"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
 core-node,Backend / integration shard 0,0,app/tests/integration/test_governance_write_route_auth.py::test_governance_routes_are_registered,"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
+core-node,Backend / integration shard 0,0,app/tests/integration/test_governance_write_route_auth.py::test_write_route_declares_admin_guard[DELETE-/api/v1/ontology/joins/{id}],"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
 core-node,Backend / integration shard 0,0,app/tests/integration/test_governance_write_route_auth.py::test_write_route_declares_admin_guard[DELETE-/api/v1/ontology/metrics/{id}],"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
+core-node,Backend / integration shard 0,0,app/tests/integration/test_governance_write_route_auth.py::test_write_route_declares_admin_guard[DELETE-/api/v1/ontology/relations/{id}],"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
 core-node,Backend / integration shard 0,0,app/tests/integration/test_governance_write_route_auth.py::test_write_route_declares_admin_guard[DELETE-/api/v1/term-dictionary/{id}],"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
 core-node,Backend / integration shard 0,0,app/tests/integration/test_governance_write_route_auth.py::test_write_route_declares_admin_guard[PATCH-/api/v1/ontology-discovery/candidates/{candidateId}/decision],"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
 core-node,Backend / integration shard 0,0,app/tests/integration/test_governance_write_route_auth.py::test_write_route_declares_admin_guard[PATCH-/api/v1/ontology-discovery/findings/{findingId}/status],"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
@@ -243,7 +245,12 @@ core-node,Backend / integration shard 0,0,app/tests/integration/test_governance_
 core-node,Backend / integration shard 0,0,app/tests/integration/test_governance_write_route_auth.py::test_write_route_declares_admin_guard[POST-/api/v1/ontology-discovery/snapshots],"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
 core-node,Backend / integration shard 0,0,app/tests/integration/test_governance_write_route_auth.py::test_write_route_declares_admin_guard[POST-/api/v1/ontology-discovery/sources],"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
 core-node,Backend / integration shard 0,0,app/tests/integration/test_governance_write_route_auth.py::test_write_route_declares_admin_guard[POST-/api/v1/ontology-discovery/sources/{sourceId}/monitor],"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
+core-node,Backend / integration shard 0,0,app/tests/integration/test_governance_write_route_auth.py::test_write_route_declares_admin_guard[POST-/api/v1/ontology/batch],"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
+core-node,Backend / integration shard 0,0,app/tests/integration/test_governance_write_route_auth.py::test_write_route_declares_admin_guard[POST-/api/v1/ontology/classes/{id}/restore],"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
+core-node,Backend / integration shard 0,0,app/tests/integration/test_governance_write_route_auth.py::test_write_route_declares_admin_guard[POST-/api/v1/ontology/joins],"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
 core-node,Backend / integration shard 0,0,app/tests/integration/test_governance_write_route_auth.py::test_write_route_declares_admin_guard[POST-/api/v1/ontology/metrics],"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
+core-node,Backend / integration shard 0,0,app/tests/integration/test_governance_write_route_auth.py::test_write_route_declares_admin_guard[POST-/api/v1/ontology/relations],"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
+core-node,Backend / integration shard 0,0,app/tests/integration/test_governance_write_route_auth.py::test_write_route_declares_admin_guard[POST-/api/v1/ontology/relations/backfill],"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
 core-node,Backend / integration shard 0,0,app/tests/integration/test_governance_write_route_auth.py::test_write_route_declares_admin_guard[POST-/api/v1/procurement-bindings],"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
 core-node,Backend / integration shard 0,0,app/tests/integration/test_governance_write_route_auth.py::test_write_route_declares_admin_guard[POST-/api/v1/procurement-bindings/{id}/confirm],"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
 core-node,Backend / integration shard 0,0,app/tests/integration/test_governance_write_route_auth.py::test_write_route_declares_admin_guard[POST-/api/v1/procurement-bindings/{id}/expire],"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
@@ -262,6 +269,7 @@ core-node,Backend / integration shard 0,0,app/tests/integration/test_governance_
 core-node,Backend / integration shard 0,0,app/tests/integration/test_governance_write_route_auth.py::test_write_route_declares_admin_guard[POST-/api/v1/term-dictionary/{id}/confirm],"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
 core-node,Backend / integration shard 0,0,app/tests/integration/test_governance_write_route_auth.py::test_write_route_declares_admin_guard[POST-/api/v1/term-dictionary/{id}/reject],"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
 core-node,Backend / integration shard 0,0,app/tests/integration/test_governance_write_route_auth.py::test_write_route_declares_admin_guard[PUT-/api/v1/object-workbench/{code}/fields/{propertyId}],"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
+core-node,Backend / integration shard 0,0,app/tests/integration/test_governance_write_route_auth.py::test_write_route_declares_admin_guard[PUT-/api/v1/ontology/joins/{id}],"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
 core-node,Backend / integration shard 0,0,app/tests/integration/test_governance_write_route_auth.py::test_write_route_declares_admin_guard[PUT-/api/v1/ontology/metrics/{id}],"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
 core-node,Backend / integration shard 0,0,app/tests/integration/test_governance_write_route_auth.py::test_read_route_does_not_require_admin[GET-/api/v1/object-workbench/modeling-check],"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
 core-node,Backend / integration shard 0,0,app/tests/integration/test_governance_write_route_auth.py::test_read_route_does_not_require_admin[GET-/api/v1/object-workbench/{code}],"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
@@ -274,6 +282,8 @@ core-node,Backend / integration shard 0,0,app/tests/integration/test_governance_
 core-node,Backend / integration shard 0,0,app/tests/integration/test_governance_write_route_auth.py::test_read_route_does_not_require_admin[GET-/api/v1/procurement-bindings/effective],"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
 core-node,Backend / integration shard 0,0,app/tests/integration/test_governance_write_route_auth.py::test_read_route_does_not_require_admin[GET-/api/v1/procurement-bindings/effective/properties],"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
 core-node,Backend / integration shard 0,0,app/tests/integration/test_governance_write_route_auth.py::test_read_route_does_not_require_admin[GET-/api/v1/term-dictionary],"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
+core-node,Backend / integration shard 0,0,app/tests/integration/test_governance_write_route_auth.py::test_read_route_does_not_require_admin[POST-/api/v1/ontology/batch/parse-csv],"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
+core-node,Backend / integration shard 0,0,app/tests/integration/test_governance_write_route_auth.py::test_read_route_does_not_require_admin[POST-/api/v1/ontology/batch/preview],"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
 core-node,Backend / integration shard 0,0,app/tests/integration/test_governance_write_route_auth.py::test_admin_only_read_route_declares_admin_guard[GET-/api/v1/ontology-discovery/candidates],"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
 core-node,Backend / integration shard 0,0,app/tests/integration/test_governance_write_route_auth.py::test_admin_only_read_route_declares_admin_guard[GET-/api/v1/ontology-discovery/evaluations],"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
 core-node,Backend / integration shard 0,0,app/tests/integration/test_governance_write_route_auth.py::test_admin_only_read_route_declares_admin_guard[GET-/api/v1/ontology-discovery/findings],"postgres,neo4j,milvus,minio",120,static,核心集成节点（pytest --collect-only 实收）
@@ -1245,6 +1255,7 @@ unit-file,Backend / unit shard 1,1,app/tests/unit/test_supplier_name_resolver.py
 unit-file,Backend / unit shard 1,1,app/tests/unit/test_supplier_risk_service.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 1,1,app/tests/unit/test_sync_business_graph_from_thbi.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 3,3,app/tests/unit/test_sync_entity_mapping_from_thbi.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
+unit-file,Backend / unit shard 0,0,app/tests/unit/test_sync_ontology_vectors_script.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 0,0,app/tests/unit/test_system_config_side_effect.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 1,1,app/tests/unit/test_table_dual_representation.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 0,0,app/tests/unit/test_term_dictionary.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
@@ -1275,6 +1286,7 @@ unit-file,Backend / unit shard 3,3,app/tests/unit/test_v14_a05_main_record.py,"p
 unit-file,Backend / unit shard 0,0,app/tests/unit/test_v14_b01_hnsw_inventory.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 2,2,app/tests/unit/test_v14_b04_registry_invalidation.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 2,2,app/tests/unit/test_v14_b05_three_rounds.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
+unit-file,Backend / unit shard 2,2,app/tests/unit/test_v14_binding_orgkeys.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 0,0,app/tests/unit/test_v14_c01_a05_truth.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 1,1,app/tests/unit/test_v14_c01_table_guards.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 2,2,app/tests/unit/test_v14_c01_timeout.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
@@ -1310,6 +1322,15 @@ unit-file,Backend / unit shard 3,3,app/tests/unit/test_v14_p110_external_tools.p
 unit-file,Backend / unit shard 1,1,app/tests/unit/test_v14_p110_open_api_adapter.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 3,3,app/tests/unit/test_v14_p110_open_api_contract.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 2,2,app/tests/unit/test_v14_relvalid_write.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
+unit-file,Backend / unit shard 1,1,app/tests/unit/test_v15_int02_draft.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
+unit-file,Backend / unit shard 0,0,app/tests/unit/test_v15_int03_dedupe.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
+unit-file,Backend / unit shard 1,1,app/tests/unit/test_v15_int03_degradation.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
+unit-file,Backend / unit shard 0,0,app/tests/unit/test_v15_int03_generation.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
+unit-file,Backend / unit shard 2,2,app/tests/unit/test_v15_int03_roster.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
+unit-file,Backend / unit shard 0,0,app/tests/unit/test_v15_int08_experiment_guard.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
+unit-file,Backend / unit shard 0,0,app/tests/unit/test_v15_int_01_unified_semantic_query.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
+unit-file,Backend / unit shard 0,0,app/tests/unit/test_v15_int_04_contract.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
+unit-file,Backend / unit shard 3,3,app/tests/unit/test_v15_ont_09_templates.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 3,3,app/tests/unit/test_validation_error_details.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 1,1,app/tests/unit/test_value_sampler.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
 unit-file,Backend / unit shard 3,3,app/tests/unit/test_vector_similarity.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）

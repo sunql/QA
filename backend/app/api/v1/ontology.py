@@ -219,7 +219,7 @@ async def deleteClass(
 @router.post("/classes/{id}/restore", status_code=status.HTTP_204_NO_CONTENT)
 async def restoreClass(
     id: int,
-    user: CurrentUser = Depends(getCurrentUser),
+    user: CurrentUser = Depends(requireAdmin),
     db: AsyncSession = Depends(getDb),
 ) -> None:
     """恢复软删除本体类：valid_to = NULL（fix-class-tombstone-restore）。
@@ -419,7 +419,7 @@ async def listJoins(
 @router.post("/joins", response_model=OntologyJoinRead, status_code=status.HTTP_201_CREATED)
 async def createJoin(
     dto: OntologyJoinCreate,
-    user: CurrentUser = Depends(getCurrentUser),
+    user: CurrentUser = Depends(requireAdmin),
     db: AsyncSession = Depends(getDb),
 ) -> OntologyJoinRead:
     """创建 join 边。"""
@@ -435,7 +435,7 @@ async def createJoin(
 async def updateJoin(
     id: int,
     dto: OntologyJoinUpdate,
-    user: CurrentUser = Depends(getCurrentUser),
+    user: CurrentUser = Depends(requireAdmin),
     db: AsyncSession = Depends(getDb),
 ) -> OntologyJoinRead:
     """更新 join 边。"""
@@ -450,7 +450,7 @@ async def updateJoin(
 @router.delete("/joins/{id}", status_code=status.HTTP_204_NO_CONTENT)
 async def deleteJoin(
     id: int,
-    user: CurrentUser = Depends(getCurrentUser),
+    user: CurrentUser = Depends(requireAdmin),
     db: AsyncSession = Depends(getDb),
 ) -> None:
     """删除 join 边。"""
@@ -484,7 +484,7 @@ async def listRelations(
 )
 async def createRelation(
     dto: OntologyRelationCreate,
-    user: CurrentUser = Depends(getCurrentUser),
+    user: CurrentUser = Depends(requireAdmin),
     db: AsyncSession = Depends(getDb),
 ) -> OntologyRelationRead:
     """创建类级语义关系（PG SSOT + Neo4j 镜像边）。"""
@@ -499,7 +499,7 @@ async def createRelation(
 @router.delete("/relations/{id}", status_code=status.HTTP_204_NO_CONTENT)
 async def deleteRelation(
     id: int,
-    user: CurrentUser = Depends(getCurrentUser),
+    user: CurrentUser = Depends(requireAdmin),
     db: AsyncSession = Depends(getDb),
 ) -> None:
     """删除类级语义关系（同步删除 Neo4j 镜像边）。"""
@@ -516,7 +516,7 @@ async def deleteRelation(
     status_code=status.HTTP_200_OK,
 )
 async def backfillRelations(
-    user: CurrentUser = Depends(getCurrentUser),
+    user: CurrentUser = Depends(requireAdmin),
     db: AsyncSession = Depends(getDb),
 ) -> RelationBackfillResult:
     """一键补关系：join 全量入图 + X3 外键补 ref_class_id（幂等修复）。
@@ -685,7 +685,7 @@ def _parseJoinsCsv(
 )
 async def runOntologyBatch(
     dto: BatchRelationRequest,
-    user: CurrentUser = Depends(getCurrentUser),
+    user: CurrentUser = Depends(requireAdmin),
     db: AsyncSession = Depends(getDb),
 ) -> BatchRelationResult:
     """批量关系引擎执行：syncGraph / inferJoins / applyManifest（可多选）。

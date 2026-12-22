@@ -108,3 +108,47 @@ class TestOntologyJoinApi:
 
         missing = await client.delete("/api/v1/ontology/joins/999999")
         assert missing.status_code == 404
+
+
+class TestOntologyJoinAdminGuard:
+    """joins 写面收 admin-only（2026-12-22）——与同文件 classes / properties /
+    metrics CRUD 一致：写共享本体结构（影响全系统 SQL JOIN 推断）必须 admin。
+
+    只断言 403 会与 mustChangePasswordGuard（同 403 但 code 不同）混淆 ⇒ 钉
+    `detail.code == PERMISSION_DENIED`。
+    """
+
+    _USER_HEADERS = {"X-User-Id": "ont-nonadmin", "X-User-Roles": "user"}
+
+    async def test_non_admin_cannot_create_join(self, client: AsyncClient) -> None:
+        srcId = await _createClass(client, "PRECEIPT_ADM", "ZJTH.PRECEIPT")
+        tgtId = await _createClass(client, "BPARTNER_ADM", "ZJTH.BPARTNER")
+
+        resp = await client.post(
+            "/api/v1/ontology/joins",
+            json=_joinPayload(srcId, tgtId),
+            headers=self._USER_HEADERS,
+        )
+
+        assert resp.status_code == 403
+        assert resp.json()["detail"]["code"] == "PERMISSION_DENIED"
+        listed = await client.get("/api/v1/ontology/joins")
+        assert listed.json() == []
+
+    async def test_non_admin_cannot_delete_join(self, client: AsyncClient) -> None:
+        srcId = await _createClass(client, "PRECEIPT_ADM2", "ZJTH.PRECEIPT")
+        tgtId = await _createClass(client, "BPARTNER_ADM2", "ZJTH.BPARTNER")
+        created = await client.post(
+            "/api/v1/ontology/joins", json=_joinPayload(srcId, tgtId)
+        )
+        assert created.status_code == 201
+        join_id = created.json()["id"]
+
+        resp = await client.delete(
+            f"/api/v1/ontology/joins/{join_id}", headers=self._USER_HEADERS
+        )
+
+        assert resp.status_code == 403
+        assert resp.json()["detail"]["code"] == "PERMISSION_DENIED"
+        listed = await client.get("/api/v1/ontology/joins")
+        assert [j["id"] for j in listed.json()] == [join_id]

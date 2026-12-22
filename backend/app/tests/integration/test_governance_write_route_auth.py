@@ -79,6 +79,17 @@ _WRITE_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/api/v1/procurement/chase/drafts/{chaseDraftId}/send"),
         # ONT-02 对象工作台：字段写入直接改线上生效版 ⇒ 治理写动作 ⇒ admin。
         ("PUT", "/api/v1/object-workbench/{code}/fields/{propertyId}"),
+        # 本体 joins / relations 写面（2026-12-22 收口）：与同文件 classes /
+        # properties / metrics CRUD 一致 —— 写共享本体结构（影响全系统 SQL JOIN
+        # 推断）必须 admin。此前只挂 getCurrentUser，任何登录用户可改。
+        ("POST", "/api/v1/ontology/joins"),
+        ("PUT", "/api/v1/ontology/joins/{id}"),
+        ("DELETE", "/api/v1/ontology/joins/{id}"),
+        ("POST", "/api/v1/ontology/relations"),
+        ("DELETE", "/api/v1/ontology/relations/{id}"),
+        ("POST", "/api/v1/ontology/relations/backfill"),
+        ("POST", "/api/v1/ontology/classes/{id}/restore"),
+        ("POST", "/api/v1/ontology/batch"),
     }
 )
 
@@ -99,6 +110,10 @@ _READ_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # ONT-02 对象工作台：读面（对象上下文 / 建模查重）对所有登录用户开放。
         ("GET", "/api/v1/object-workbench/{code}"),
         ("GET", "/api/v1/object-workbench/modeling-check"),
+        # 本体批量关系的**只读预览 / CSV 解析**：不写库（只推断候选 + 校验），
+        # 保持登录即可用；只有真正写库的 POST /ontology/batch 收 admin。
+        ("POST", "/api/v1/ontology/batch/preview"),
+        ("POST", "/api/v1/ontology/batch/parse-csv"),
     }
 )
 
@@ -132,6 +147,7 @@ _DISCOVERY_PREFIX = "/api/v1/ontology-discovery"
 _BINDING_PREFIX = "/api/v1/procurement-bindings"
 _CHASE_PREFIX = "/api/v1/procurement/chase"
 _WORKBENCH_PREFIX = "/api/v1/object-workbench"
+_ONTOLOGY_PREFIX = "/api/v1/ontology"
 
 
 def _productionRoutes() -> list[tuple[str, APIRoute, tuple[Any, ...]]]:
@@ -152,6 +168,7 @@ def _routeIndex() -> dict[tuple[str, str], tuple[APIRoute, tuple[Any, ...]]]:
                 _BINDING_PREFIX,
                 _CHASE_PREFIX,
                 _WORKBENCH_PREFIX,
+                _ONTOLOGY_PREFIX,
             )
         ):
             continue

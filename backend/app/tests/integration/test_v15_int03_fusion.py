@@ -13,6 +13,7 @@
 
 from __future__ import annotations
 
+import os
 import socket
 from urllib.parse import urlsplit
 
@@ -155,10 +156,12 @@ class TestSampleTruthAgainstRealPg:
 
 class TestPolicyDocumentRevocation:
     async def test_documentContextIsInjectedBeforeRevocation(
-        self, engine, testDbUrl: str
+        self, engine, testDbUrl: str, monkeypatch: pytest.MonkeyPatch
     ) -> None:
+        """答案阶段开关**开** ⇒ 制度原件进 prompt（生产装配链）。"""
         from app.services.chat_document_context import buildDocumentContextResult
 
+        monkeypatch.setenv("CHAT_DOC_CONTEXT", "1")
         async with AsyncSession(engine) as session:
             await seedPolicyDocument(session)
             restore = installSearchStub(policySearchStub())
@@ -171,10 +174,32 @@ class TestPolicyDocumentRevocation:
         assert result.context is not None
         assert POLICY_DOCUMENT_ID in result.context
 
-    async def test_revokedDocumentNeverEntersPrompt(self, engine, testDbUrl: str) -> None:
+    async def test_flagOffMeansNoDocumentContext(
+        self, engine, testDbUrl: str, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """答案阶段开关**关** ⇒ 文档依据为空（00 模式的结构）。"""
+        from app.services.chat_document_context import buildDocumentContextResult
+
+        monkeypatch.setenv("CHAT_DOC_CONTEXT", "0")
+        async with AsyncSession(engine) as session:
+            await seedPolicyDocument(session)
+            restore = installSearchStub(policySearchStub())
+            try:
+                result = await buildDocumentContextResult(
+                    session, _user(), "逾期口径是什么？", topK=3, forSql=False
+                )
+            finally:
+                restore()
+        assert result.context is None
+        assert result.retrieval is None
+
+    async def test_revokedDocumentNeverEntersPrompt(
+        self, engine, testDbUrl: str, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
         """★ INT-03.C03：撤权后制度原件**不进答案 prompt**（生产目录闸判定）。"""
         from app.services.chat_document_context import buildDocumentContextResult
 
+        monkeypatch.setenv("CHAT_DOC_CONTEXT", "1")
         async with AsyncSession(engine) as session:
             await seedPolicyDocument(session)
             await revokePolicyDocument(session, note="INT-03 集成测试撤权")
@@ -187,6 +212,8 @@ class TestPolicyDocumentRevocation:
                 restore()
                 await restorePolicyDocument(session)
         assert not result.context or POLICY_DOCUMENT_ID not in result.context
+        # 撤权前是能注入的 ⇒ 上面的断言不是「开关没开」的假绿
+        assert result.retrieval is None or not result.retrieval.evidence
 
     async def test_revocationIsReversible(self, engine) -> None:
         async with AsyncSession(engine) as session:
@@ -243,29 +270,57 @@ class TestControlledModelAllowlist:
 
 @pytest.mark.real_model
 class TestRealModelFusion:
+    """真实模型档：**端点不可达 ⇒ skip 并点名端点**（不制造误导性红）。
+
+    ⚠️ 测试库的 ``llm_config`` 会被 pytest 的清库流程清掉 ⇒ 本用例**自己**
+    播种模型行（凭据走环境变量，**不进仓库**），登记册见
+    ``Harness/changes/2026-12-22-v15-int03/verification.md``。
+    """
+
     async def test_realModelProducesCitationWithinAllowedAnchors(
         self, engine, testDbUrl: str
     ) -> None:
-        """真实模型档：链路可跑通 + 引用落在**本次可用**来源内。"""
-        modelName, endpoint = await _realModelBinding(engine)
-        if not modelName:
-            pytest.skip("测试库未登记本地模型（llm_config 无 127.0.0.1 端点）")
+        modelName = os.environ.get("V15_INT03_MODEL_NAME", "").strip()
+        endpoint = os.environ.get("V15_INT03_MODEL_ENDPOINT", "").strip()
+        apiKey = os.environ.get("V15_INT03_MODEL_API_KEY", "").strip()
+        if not (modelName and endpoint):
+            pytest.skip(
+                "未配置 V15_INT03_MODEL_NAME / V15_INT03_MODEL_ENDPOINT；"
+                "本用例需真实模型档（凭据只走环境变量，不进仓库）"
+            )
         if not _isReachable(endpoint):
             pytest.skip(f"真实模型端点不可达（TCP 探活超时）：{endpoint}")
         from sqlalchemy import select
 
         from app.domain.models import LlmConfig
         from app.infrastructure.llm.factory import createClient
+        from app.infrastructure.security.crypto import encryptApiKey
         from scripts.eval.fusion.generation import (
             AnswerRequest,
             generateAnswer,
             metricLabelsFor,
             resolveModelBinding,
         )
-        from scripts.eval.run_fusion_v15 import _allowedCitations, _injectedRefs
+        from scripts.eval.fusion.v15_runner import allowedCitations, injectedRefs
 
         sample = sampleById("V15-ORG-A")
         async with AsyncSession(engine) as session:
+            session.add(
+                LlmConfig(
+                    model_name=modelName,
+                    provider="openai_compatible_proxy",
+                    api_endpoint=endpoint,
+                    api_key_encrypted=encryptApiKey(apiKey) if apiKey else "",
+                    cost_per_1k_input=0,
+                    cost_per_1k_output=0,
+                    max_input_tokens=8192,
+                    weight=10,
+                    cost_threshold=100,
+                    is_active=True,
+                    capability_type="chat",
+                )
+            )
+            await session.commit()
             binding = await resolveModelBinding(session, modelName)
             config = (
                 await session.execute(
@@ -285,7 +340,7 @@ class TestRealModelFusion:
                 )
             finally:
                 restore()
-            allowed = _allowedCitations(sample, _injectedRefs(contextResult))
+            allowed = allowedCitations(sample, injectedRefs(contextResult))
             request = AnswerRequest(
                 sampleId=sample.sampleId,
                 mode="10",
@@ -314,21 +369,6 @@ def _user():
         jti=None,
         tokenExp=None,
     )
-
-
-async def _realModelBinding(engine) -> tuple[str, str]:
-    """测试库里登记的本地模型（名 + 端点）；**不猜生产模型名**。"""
-    async with AsyncSession(engine) as session:
-        row = await session.execute(
-            text(
-                "SELECT model_name, api_endpoint FROM llm_config WHERE is_active "
-                "AND api_endpoint LIKE 'http://127.0.0.1%' LIMIT 1"
-            )
-        )
-        found = row.mappings().first()
-    if found is None:
-        return "", ""
-    return str(found["model_name"]), str(found["api_endpoint"] or "")
 
 
 def _isReachable(endpoint: str) -> bool:

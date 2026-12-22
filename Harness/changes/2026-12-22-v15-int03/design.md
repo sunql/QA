@@ -11,7 +11,7 @@
 
 | 方案 | 做法 | 取舍 |
 |---|---|---|
-| **甲（采用）** 在 A05 数据路径之上**新增一层「生成 + 引用」**，复用生产接缝（模型网关 / 文档依据 / 计量），运行样本另立 | 新增 `fusion/{generation,policy_fixture,revocation,degradation,dedupe,roster_check,v15_record,v15_samples}.py` + CLI `run_fusion_v15.py`；40 题题库**不动** | 增量可控；A04/A05 的既有归档与哈希**继续有效**；缺口（生成/引用/撤权）被真正补上 |
+| **甲（采用）** 在 A05 数据路径之上**新增一层「生成 + 引用」**，复用生产接缝（模型网关 / 文档依据 / 计量），运行样本另立 | 新增 `fusion/{generation,policy_fixture,revocation,degradation,dedupe,roster_check,v15_record,v15_samples,v15_commands,v15_runner,v15_io,v15_exit}.py` + CLI `run_fusion_v15.py`（模块拆分见 §4.7）；40 题题库**不动** | 增量可控；A04/A05 的既有归档与哈希**继续有效**；缺口（生成/引用/撤权）被真正补上 |
 | 乙 走**完整 Chat 链路**（HTTP `/api/v1/chat`）跑四模式 | 每题每模式 = plan LLM + SQL LLM + answer LLM | 与生产最贴近，但①需要 Milvus 真实召回、②需要 DataSource + 表级 ACL + NL2SQL 语义发布（C 线）、③每题 3 次真实模型调用（24 题 ≈ 72 次）成本与时长不可控 ⇒ **本包不采用**；数据层真值由 B 线提供，**数值不由本包改写** |
 | 丙 改 40 题题库（加制度原件引用） | 直接在 `cases.jsonl` 里给每题加 `POLICY-*` | 改题库文件 ⇒ **A04 批次身份与缺件表哈希全部失效**；且「签核对象」与「运行样本」混在一起 ⇒ **拒绝** |
 
@@ -126,6 +126,24 @@ A05 的主记录键是 `(batch, question_id, mode)`；V1.5 需要「同题不同
 - 无获准规则 ⇒ 01 的 SQL **必须**与 00 一致（实测 18/18 SAME）；
 - 01 若有差异且无登记册 ⇒ 判 `UNTRACEABLE`（**不判通过**）；
 - 差异且有登记册 ⇒ 才可能判通过。
+
+## 4.7 模块拆分（**每个文件 ≤ 800 行**，仓库硬约定）
+
+| 模块 | 行数 | 职责 |
+|---|---|---|
+| `backend/scripts/eval/run_fusion_v15.py` | 172 | **CLI 壳**：参数解析 + 退出码映射 |
+| `backend/scripts/eval/fusion/v15_commands.py` | 287 | **命令层**：roster / samples / degrade / diff / score（离线或只读） |
+| `backend/scripts/eval/fusion/v15_runner.py` | 633 | **运行层**：generate / revoke（取数 → 文档依据 → 真实模型 → 主记录） |
+| `backend/scripts/eval/fusion/v15_io.py` | — | 落盘原语（CSV 一律 `\n` 行尾） |
+| `backend/scripts/eval/fusion/v15_exit.py` | — | 退出码与任务号（单一事实） |
+| `backend/scripts/eval/fusion/roster_check.py` | 366 | 逐题绑定 / 未绑定项 / 12 项争议处置 |
+| `backend/scripts/eval/fusion/generation.py` | 395 | 模型解析 + prompt 装配 + 调用 + 引用/数值解析 |
+| `backend/scripts/eval/fusion/policy_fixture.py` | 206 | 可撤销制度原件 + 确定性检索替身 |
+| `backend/scripts/eval/fusion/revocation.py` | 208 | 撤权四态判定 |
+| `backend/scripts/eval/fusion/degradation.py` | 257 | 三类退化注入与阻断判定 |
+| `backend/scripts/eval/fusion/dedupe.py` | 161 | 去重 / 重试 / 超时台账 |
+| `backend/scripts/eval/fusion/v15_record.py` | 148 | V1.5 主记录（A05 主记录 ∪ 生成字段） |
+| `backend/scripts/eval/fusion/v15_samples.py` | 319 | D1～D7 派生的运行样本（期望值由夹具聚合推导） |
 
 ## 5. 契约变更
 

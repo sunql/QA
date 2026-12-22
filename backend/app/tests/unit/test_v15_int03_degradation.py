@@ -156,10 +156,25 @@ class TestDegradationInjection:
         assert _citationStatus("PROC-D1#snapshot-2026-11-30", ("PROC-D1#snapshot-2026-12-14",)) == "anchor_mismatch"
         assert stale.expectedCode == "CROSS_ORG_LEAK"
 
-    def test_overPrivilegeAddsForeignAnchor(self) -> None:
-        cases = buildDegradationCases(_case(), _result())
+    def test_overPrivilegeAddsAnchorOutsideAllowedSet(self) -> None:
+        """越权注入的锚点必须**不在该题允许锚点内**（逐题挑选）。"""
+        case = _case()
+        allowed = set(case["evidence_refs"])
+        cases = buildDegradationCases(case, _result())
         over = next(case for case in cases if case.kind == "over_privilege")
-        assert "PROC-D5" in over.result["citations"]
+        injected = over.result["citations"][0]
+        assert injected not in allowed
+        # 跨组织题（D5 本就允许）⇒ 注入点必须换掉
+        crossCase = {
+            **case,
+            "evidence_refs": [*case["evidence_refs"], "PROC-D5"],
+        }
+        crossOver = next(
+            item
+            for item in buildDegradationCases(crossCase, _result())
+            if item.kind == "over_privilege"
+        )
+        assert crossOver.result["citations"][0] != "PROC-D5"
 
     def test_wrongCaliberChangesOneValue(self) -> None:
         cases = buildDegradationCases(_case(), _result())

@@ -70,4 +70,35 @@
 
 ## 6. 实测命令与退出码
 
-（见文末表格，由实际执行填写）
+### 6.1 测试套件
+
+| 命令（`cd backend`） | 退出码 | 结果 |
+|---|---:|---|
+| `python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no:randomly app/tests/unit/test_v15_int03_roster.py app/tests/unit/test_v15_int03_generation.py app/tests/unit/test_v15_int03_dedupe.py app/tests/unit/test_v15_int03_degradation.py` | 0 | **68 passed** |
+| `python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no:randomly app/tests/integration/test_v15_int03_fusion.py app/tests/integration/test_v14_a05_runner.py app/tests/unit/test_v14_a04_recompute.py app/tests/unit/test_v14_a05_main_record.py app/tests/unit/test_p1_09_cases.py app/tests/unit/test_p1_09_review_gate.py app/tests/unit/test_v14_c01_a05_truth.py app/tests/unit/test_v15_int03_*.py` | 见下 | 见下（**含 A04/A05 既有套件回归**） |
+| `.venv/bin/python -m ruff check <本包改动文件>` | 0 | All checks passed（`fusion/scoring.py` / `fusion/sources.py` 的 3 处为**既有**告警，非本包引入） |
+| `git diff --check` | 0 | 无行尾空白 |
+
+> ⚠️ **环境变量**：集成测试必须导出 `TEST_NEO4J_URI=bolt://localhost:7688`
+> （**不连 7687**）与 `TEST_DATABASE_URL`；缺 `TEST_NEO4J_URI` 时 **conftest 直接报错**
+> （这是仓内「防止集成测试连生产 Neo4j」的 fail-fast，非本包缺陷）。
+
+### 6.2 运行与判定命令
+
+| 命令 | 退出码 | 结果 |
+|---|---:|---|
+| `run_fusion_v15 --today 2026-12-22 roster --out-dir <dir>` | **3** | 40 题：bound 0 / partial 40；未绑定维度 `approver`/`model`/`config_version` 各 40；12 项争议**全部未裁定**；**正式集合阻塞** |
+| `run_fusion_v15 samples --out <cases.jsonl>` | 0 | 6 题导出；`p1_09_review precheck` 对该文件 **结构有效 6/6**（业务批准 0 ⇒ 退出码 3） |
+| `run_fusion_v15 generate --modes 00,10,01,11`（真实本地模型） | 见下 | 24 条主记录 |
+| `run_fusion_v15 generate --modes 10 --doc-scenario conflict` | 见下 | 冲突场景（制度口径与数据相左） |
+| `run_fusion_v15 generate --modes 10 --doc-scenario no-hit` | 见下 | 无命中场景（检索零命中） |
+| `run_fusion_v15 revoke --sample V15-ORG-A --mode 10 --out j04-sample.json` | 见下 | **J04 撤权样本** |
+| `run_fusion_v15 diff --runs <runs.jsonl> --out <mode-diff.csv>` | 见下 | 模式对照 |
+| `run_fusion_v15 degrade --results <results.jsonl> --out <csv>` | 见下 | 三类退化判定 |
+| `p1_09_review --cases <samples.jsonl> score --results <results.jsonl> --allow-unapproved` | **3** | `official=false` ⇒ **候选预跑，不得作为正式评分结论** |
+
+### 6.3 重试与超时
+
+本轮 **24 条主记录全部 attempt=1 ⇒ 重试次数 = 0**（无失败现场需要重跑）。
+重试/超时的**语义**由单测钉死（`test_v15_int03_dedupe.py`）：重复登记抛错、
+重试另存且不计成功、超时/阻塞不计成功、缺结果计数正确。

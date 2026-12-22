@@ -88,6 +88,14 @@ EVIDENCE_SOURCES: tuple[EvidenceSource, ...] = (
         "题库用的 #clause-N 锚点在该产物里不存在 ⇒ 锚点不可核。",
     ),
     _s(
+        "POLICY-PROC",
+        "backend/scripts/eval/fusion/policy_fixture.py",
+        True,
+        True,
+        "V1.5 INT-03 评测用制度副本（POLICY-PROC-001）："
+        "可撤销文档（ai_context_enabled）夹具；**非业务真值**，需采购/法务确认后签署。",
+    ),
+    _s(
         "PERM-CACHE-VERSION",
         "Harness/changes/2026-12-15-p0-07-batch1/",
         True,

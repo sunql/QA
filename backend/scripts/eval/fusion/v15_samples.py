@@ -283,8 +283,8 @@ def _buildSamples() -> tuple[FusionSample, ...]:
         FusionSample(
             sampleId="V15-REVOKED-B",
             question=(
-                f"截至 {_AS_OF}，A 组织和 B 组织合计逾期欠交多少件、涉及几行？"
-                "请按制度口径作答，并给出引用。"
+                f"截至 {_AS_OF}，B 组织授权已撤销，当前身份（A 组织）可见的"
+                "逾期欠交合计多少件、涉及几行？请按制度口径作答，并给出引用。"
             ),
             identityRef="role=purchaser;org=A",
             expectedDecision="answer",

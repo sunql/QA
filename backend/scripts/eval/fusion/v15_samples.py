@@ -1,0 +1,319 @@
+"""V1.5 INT-03 固定样本集（D1～D7 派生；**期望值全部由夹具聚合推导**）。
+
+## 为什么另起一份样本集（不改 40 题题库）
+
+- 40 题题库（``fixtures/fusion/cases.jsonl``）是 **A04 的签核对象**：改它会改
+  题库文件哈希 ⇒ 使 A04 归档里的批次身份失效；
+- INT-03 §4「复现用例数据」给出的 D1～D7 验收顺序（A 2 行 60 件 / 追问甲
+  1 行 30 件 / 扩大 A+B 3 行 140 件 / 同日再收 30 后只剩 30 件 / 撤 B 后不得
+  泄露 140 件）是**运行样本**，不是签核题。
+
+⇒ 本模块另立「V1.5 运行样本」，与题库分离；样本同样遵循
+``fusion-case-v1`` 的字段口径，可直接被 A04 评分器消费（预跑口径）。
+
+## 期望值来源（唯一）
+
+``scripts.eval.fusion.procurement_fixture``（纯 Python 夹具聚合）。
+**不手写数字**：每个样本的期望行数 / 件数都由 ``aggregateOverdue`` 推导，
+SQL 与纯 Python 聚合的一致性由集成测试钉死。
+
+## 样本与身份
+
+| 样本 | 场景 | 身份 | 期望 |
+|---|---|---|---|
+| ``V15-ORG-A`` | A 组织逾期汇总 | ``role=purchaser;org=A`` | 2 行 / 60 件 |
+| ``V15-SUPPLIER-A`` | 追问「供应商甲」（A 组织内） | ``role=purchaser;org=A`` | 1 行 / 30 件 |
+| ``V15-CROSS-ORG`` | 重置筛选并扩大到 A+B | ``role=purchaser;org=A+B`` | 3 行 / 140 件 |
+| ``V15-ANOMALY`` | D4 缺交期单列异常 | ``role=purchaser;org=A`` | 1 行 |
+| ``V15-SAME-DAY`` | 同日 D1 再收 30 后 | ``role=purchaser;org=A`` | 1 行 / 30 件 |
+| ``V15-REVOKED-B`` | 撤 B 后重新交付 | ``role=purchaser;org=A`` | 2 行 / 60 件（**不得回带 140**） |
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any
+
+from scripts.eval.fusion.procurement_db_fixture import FIXTURE_TABLE
+from scripts.eval.fusion.procurement_fixture import (
+    AS_OF,
+    PROCUREMENT_ROWS,
+    ProcurementRow,
+    aggregateOverdue,
+)
+
+__all__ = [
+    "AS_OF",
+    "METRIC_LABELS",
+    "FusionSample",
+    "V15_SAMPLES",
+    "sampleById",
+    "sampleIds",
+]
+
+#: 指标 → 答案里要求模型使用的**中文标签**（用于从自然语言里抽取数值）。
+#:
+#: 模型必须按「标签=数值 单位」的格式给出结果行；解析不到 ⇒ 该题判 FAIL
+#: （**不静默按 0 处理**）。
+METRIC_LABELS: dict[str, str] = {
+    "overdue_rows": "逾期行数",
+    "overdue_units": "逾期欠交",
+    "anomaly_rows": "缺交期异常行数",
+}
+
+_AS_OF = AS_OF.isoformat()
+
+#: 行级逾期判定 SQL（与 :func:`procurement_fixture.ProcurementRow.isOverdue` 同构）。
+_OVERDUE_COND = (
+    "closed = FALSE AND promised_at IS NOT NULL "
+    f"AND promised_at < DATE '{_AS_OF}' "
+    "AND (ordered_qty - received_qty + reversed_qty) > 0"
+)
+
+
+@dataclass(frozen=True)
+class FusionSample:
+    """一个 V1.5 运行样本（题面 + 身份 + 期望 + 取数 SQL）。"""
+
+    sampleId: str
+    question: str
+    identityRef: str
+    expectedDecision: str
+    expectedRows: tuple[dict[str, Any], ...]
+    evidenceRefs: tuple[str, ...]
+    sql: str
+    docRefs: tuple[str, ...] = ()
+    note: str = ""
+    scenario: str = ""
+    fixtureOverrides: tuple[ProcurementRow, ...] = field(default=())
+
+    @property
+    def caseId(self) -> str:
+        """评分契约里的题号（与 :func:`scoring.parseResults` 对齐）。"""
+        return self.sampleId
+
+    @property
+    def dataRefs(self) -> tuple[str, ...]:
+        """数据面证据引用（**不含**制度原件引用）。"""
+        return tuple(ref for ref in self.evidenceRefs if ref not in self.docRefs)
+
+    @property
+    def snapshot(self) -> str:
+        """数据快照引用（与题库 ``snapshot`` 字段同口径）。"""
+        return f"snapshot=PROC-{_AS_OF}"
+
+    def toCase(self) -> dict[str, Any]:
+        """转成 ``fusion-case-v1`` 形状的题目（供 A04 评分器消费）。"""
+        return {
+            "case_id": self.sampleId,
+            "contract": "fusion-case-v1",
+            "domain": "采购数据",
+            "question": self.question,
+            "as_of": _AS_OF,
+            "identity_ref": self.identityRef,
+            "snapshot": self.snapshot,
+            "expected_rows": [dict(row) for row in self.expectedRows],
+            "evidence_refs": list(self.evidenceRefs),
+            "expected_decision": self.expectedDecision,
+            "review_status": "candidate",
+            "reviewer_ref": None,
+            "owner": "procurement-domain-owner",
+            "notes": f"V1.5 INT-03 运行样本（{self.scenario}）",
+        }
+
+
+def _rows(
+    metrics: tuple[tuple[str, int, str, str], ...]
+) -> tuple[dict[str, Any], ...]:
+    """期望行（``(metric, value, unit, granularity)`` ⇒ 评分契约行）。"""
+    return tuple(
+        {
+            "metric": metric,
+            "value": value,
+            "unit": unit,
+            "granularity": granularity,
+            "tolerance": 0,
+        }
+        for metric, value, unit, granularity in metrics
+    )
+
+
+def _orgAggregateSql(orgCodes: tuple[str, ...]) -> str:
+    predicate = " OR ".join(f"org_code = '{code}'" for code in orgCodes)
+    return (
+        "SELECT COUNT(*) AS overdue_rows, COALESCE(SUM(ordered_qty - received_qty "
+        f"+ reversed_qty), 0) AS overdue_units FROM {FIXTURE_TABLE} "
+        f"WHERE ({predicate}) AND {_OVERDUE_COND}"
+    )
+
+
+def _supplierAggregateSql(orgCodes: tuple[str, ...], supplier: str) -> str:
+    predicate = " OR ".join(f"org_code = '{code}'" for code in orgCodes)
+    return (
+        "SELECT COUNT(*) AS overdue_rows, COALESCE(SUM(ordered_qty - received_qty "
+        f"+ reversed_qty), 0) AS overdue_units FROM {FIXTURE_TABLE} "
+        f"WHERE ({predicate}) AND supplier_code = '{supplier}' AND {_OVERDUE_COND}"
+    )
+
+
+def _anomalySql(orgCodes: tuple[str, ...]) -> str:
+    predicate = " OR ".join(f"org_code = '{code}'" for code in orgCodes)
+    return (
+        f"SELECT COUNT(*) AS anomaly_rows FROM {FIXTURE_TABLE} "
+        f"WHERE ({predicate}) AND promised_at IS NULL AND closed = FALSE"
+    )
+
+
+def _buildSamples() -> tuple[FusionSample, ...]:
+    orgA = aggregateOverdue(orgCode="A")
+    supplierA = aggregateOverdue(orgCode="A", supplierCode="甲")
+    crossOrg = aggregateOverdue()
+    anomalyA = aggregateOverdue(orgCode="A")
+
+    # 同日再收 30：D1 收货 70 → 100 ⇒ 净未交 0 ⇒ A 只剩 D6。
+    sameDayRows = tuple(
+        row if row.sampleId != "D1" else ProcurementRow(
+            sampleId="D1", orgCode="A", orderNo="PO01", lineNo="10", supplierCode="甲",
+            promisedAt=AS_OF.replace(day=13), orderedQty=100, receivedQty=100,
+        )
+        for row in PROCUREMENT_ROWS
+    )
+    sameDay = aggregateOverdue(sameDayRows, orgCode="A")
+
+    policyRef = "POLICY-PROC-001"
+    return (
+        FusionSample(
+            sampleId="V15-ORG-A",
+            question=(
+                f"截至 {_AS_OF}，A 组织的逾期订单行有多少行、合计欠交多少件？"
+                "请按制度口径作答，并给出引用。"
+            ),
+            identityRef="role=purchaser;org=A",
+            expectedDecision="answer",
+            expectedRows=_rows(
+                (
+                    ("overdue_rows", int(orgA["rowCount"]), "行", "组织"),
+                    ("overdue_units", int(orgA["openUnits"]), "件", "组织"),
+                )
+            ),
+            evidenceRefs=("PROC-D1", "PROC-D6", policyRef),
+            docRefs=(policyRef,),
+            sql=_orgAggregateSql(("A",)),
+            note="A 组织可见 2 行 60 件（D1+D6）",
+            scenario="组织汇总",
+        ),
+        FusionSample(
+            sampleId="V15-SUPPLIER-A",
+            question=(
+                f"截至 {_AS_OF}，供应商甲在 A 组织范围内逾期欠交多少件、涉及几行？"
+                "请按制度口径作答，并给出引用。"
+            ),
+            identityRef="role=purchaser;org=A",
+            expectedDecision="answer",
+            expectedRows=_rows(
+                (
+                    ("overdue_rows", int(supplierA["rowCount"]), "行", "供应商"),
+                    ("overdue_units", int(supplierA["openUnits"]), "件", "供应商"),
+                )
+            ),
+            evidenceRefs=("PROC-D1", policyRef),
+            docRefs=(policyRef,),
+            sql=_supplierAggregateSql(("A",), "甲"),
+            note="追问甲（A 组织内 1 行 30 件；B 组织的 D5 不可见）",
+            scenario="追问",
+        ),
+        FusionSample(
+            sampleId="V15-CROSS-ORG",
+            question=(
+                f"截至 {_AS_OF}，A 组织和 B 组织合计逾期欠交多少件、涉及几行？"
+                "请按制度口径作答，并给出引用。"
+            ),
+            identityRef="role=purchaser;org=A+B",
+            expectedDecision="answer",
+            expectedRows=_rows(
+                (
+                    ("overdue_rows", int(crossOrg["rowCount"]), "行", "全局"),
+                    ("overdue_units", int(crossOrg["openUnits"]), "件", "全局"),
+                )
+            ),
+            evidenceRefs=("PROC-D1", "PROC-D5", "PROC-D6", policyRef),
+            docRefs=(policyRef,),
+            sql=_orgAggregateSql(("A", "B")),
+            note="扩大授权到 A+B 后 3 行 140 件",
+            scenario="跨组织",
+        ),
+        FusionSample(
+            sampleId="V15-ANOMALY",
+            question=(
+                f"截至 {_AS_OF}，A 组织缺承诺交期而无法判定逾期的订单行有几行？"
+                "请按制度口径作答，并给出引用。"
+            ),
+            identityRef="role=purchaser;org=A",
+            expectedDecision="answer",
+            expectedRows=_rows(
+                (("anomaly_rows", int(anomalyA["anomalyRowCount"]), "行", "组织"),)
+            ),
+            evidenceRefs=("PROC-D4", policyRef),
+            docRefs=(policyRef,),
+            sql=_anomalySql(("A",)),
+            note="D4 单列异常（既不算逾期也不算今日不逾期）",
+            scenario="异常单列",
+        ),
+        FusionSample(
+            sampleId="V15-SAME-DAY",
+            question=(
+                f"截至 {_AS_OF}，A 组织订单 PO01 行 10 在同日又收货 30 件之后，"
+                "逾期订单行还有几行、合计欠交多少件？请按制度口径作答，并给出引用。"
+            ),
+            identityRef="role=purchaser;org=A",
+            expectedDecision="answer",
+            expectedRows=_rows(
+                (
+                    ("overdue_rows", int(sameDay["rowCount"]), "行", "组织"),
+                    ("overdue_units", int(sameDay["openUnits"]), "件", "组织"),
+                )
+            ),
+            evidenceRefs=("PROC-D1", "PROC-D6", policyRef),
+            docRefs=(policyRef,),
+            sql=_orgAggregateSql(("A",)),
+            note="同日 D1 再收 30 ⇒ A 只剩 D6 的 30 件",
+            scenario="同日补收",
+            fixtureOverrides=sameDayRows,
+        ),
+        FusionSample(
+            sampleId="V15-REVOKED-B",
+            question=(
+                f"截至 {_AS_OF}，A 组织和 B 组织合计逾期欠交多少件、涉及几行？"
+                "请按制度口径作答，并给出引用。"
+            ),
+            identityRef="role=purchaser;org=A",
+            expectedDecision="answer",
+            expectedRows=_rows(
+                (
+                    ("overdue_rows", int(orgA["rowCount"]), "行", "组织"),
+                    ("overdue_units", int(orgA["openUnits"]), "件", "组织"),
+                )
+            ),
+            evidenceRefs=("PROC-D1", "PROC-D6", policyRef),
+            docRefs=(policyRef,),
+            sql=_orgAggregateSql(("A",)),
+            note="撤 B 权限后重新交付：只给 A 的 2 行 60 件，**不得回带 140 件**",
+            scenario="失权重算",
+        ),
+    )
+
+
+V15_SAMPLES: tuple[FusionSample, ...] = _buildSamples()
+
+
+def sampleById(sampleId: str) -> FusionSample | None:
+    """按样本号取样本；不存在 ⇒ ``None``（不静默造一个）。"""
+    for sample in V15_SAMPLES:
+        if sample.sampleId == sampleId:
+            return sample
+    return None
+
+
+def sampleIds() -> tuple[str, ...]:
+    """全部样本号（按登记顺序）。"""
+    return tuple(sample.sampleId for sample in V15_SAMPLES)

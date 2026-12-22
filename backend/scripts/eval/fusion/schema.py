@@ -100,7 +100,9 @@ REQUIRED_FIELDS: tuple[str, ...] = (
     "owner",
 )
 
-_CASE_ID_RE = re.compile(r"^FUSION-\d{3}$")
+#: 题号格式。``FUSION-###`` = A04 签核题库；``V15-*`` = V1.5 INT-03 的
+#: **运行样本**（另立命名空间 ⇒ 不会被误当成已签核题）。
+_CASE_ID_RE = re.compile(r"^(FUSION-\d{3}|V15-[A-Z0-9]+(?:-[A-Z0-9]+)*)$")
 _ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _WS_RE = re.compile(r"\s+")
 

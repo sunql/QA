@@ -1,0 +1,290 @@
+{
+  "contractVersion": "v15-int04-handoff-1",
+  "environment": "isolated test PG qa_metadata_test_v151a (Alembic head 0225); production values unknown",
+  "applications": [
+    {
+      "appKey": "procurement-readonly",
+      "name": "采购只读问答",
+      "organizationScope": null,
+      "status": "ACTIVE",
+      "activeVersionNo": 1,
+      "manifestDigest": "14f3cbd98340c0ea768d26422cb4120d8d246f863b69a930b421753547312dca",
+      "manifestFile": "procurement-source-refresh.manifest.json",
+      "grants": [
+        {
+          "subjectType": "ROLE",
+          "subjectKey": "P108_PROC_VIEWER",
+          "permission": "READ"
+        }
+      ],
+      "rolePolicy": {
+        "allowedRoles": [
+          "P108_PROC_VIEWER"
+        ],
+        "deniedRoles": []
+      },
+      "query": {
+        "kind": "OVERDUE_OPEN_LINES",
+        "dataset": "procurement_src_v1",
+        "requireRefresh": true,
+        "defaultAsOfDate": "2026-12-14"
+      },
+      "metrics": [
+        {
+          "metricCode": "PROCUREMENT_OVERDUE_LINES",
+          "version": "v1.0"
+        }
+      ],
+      "knowledgeSnapshots": [
+        "ont06-policy-v1"
+      ],
+      "tools": [
+        {
+          "name": "pending_delivery_query",
+          "version": 1
+        }
+      ],
+      "actions": [],
+      "writeBoundary": "zero business writes; RFQ/CHASE/APPROVAL/SEND/WRITE blocked"
+    },
+    {
+      "appKey": "production-plan-attainment",
+      "name": "生产计划达成率",
+      "organizationScope": "PLANT",
+      "status": "ACTIVE",
+      "activeVersionNo": 1,
+      "manifestDigest": "083d702579c3acdd55c5d999e35716e63d9ea2b97b65a8e08793e7b428946e8b",
+      "manifestFile": "production-source-refresh.manifest.json",
+      "grants": [
+        {
+          "subjectType": "ROLE",
+          "subjectKey": "P108_PROD_VIEWER",
+          "permission": "READ"
+        }
+      ],
+      "rolePolicy": {
+        "allowedRoles": [
+          "P108_PROD_VIEWER"
+        ],
+        "deniedRoles": []
+      },
+      "query": {
+        "kind": "RATIO_AGGREGATE",
+        "dataset": "production_src_v1",
+        "requireRefresh": true,
+        "metricCode": "PRODUCTION_PLAN_ATTAINMENT",
+        "metricVersion": "v1.0",
+        "requiredParameters": [
+          "period",
+          "siteCode",
+          "unit"
+        ]
+      },
+      "metrics": [
+        {
+          "metricCode": "PRODUCTION_PLAN_ATTAINMENT",
+          "version": "v1.0"
+        }
+      ],
+      "objects": [
+        {
+          "objectCode": "PRODUCTION_PLAN",
+          "version": 1
+        }
+      ],
+      "knowledgeSnapshots": [
+        "prod-plan-policy-v1"
+      ],
+      "tools": [],
+      "actions": []
+    }
+  ],
+  "authorizationSamples": [
+    {
+      "identity": "p108-proc",
+      "roles": [
+        "P108_PROC_VIEWER"
+      ],
+      "organizations": [
+        "A"
+      ],
+      "expected": "procurement allowed, production denied (403 APPLICATION_NOT_AUTHORIZED)"
+    },
+    {
+      "identity": "p108-proc-ab",
+      "roles": [
+        "P108_PROC_VIEWER"
+      ],
+      "organizations": [
+        "A",
+        "B"
+      ],
+      "expected": "procurement A+B=3 lines 140 qty"
+    },
+    {
+      "identity": "p108-prod",
+      "roles": [
+        "P108_PROD_VIEWER"
+      ],
+      "organizations": [
+        "PLANT"
+      ],
+      "expected": "production allowed, procurement denied"
+    },
+    {
+      "identity": "p108-dual",
+      "roles": [
+        "P108_PROC_VIEWER",
+        "P108_PROD_VIEWER"
+      ],
+      "organizations": [
+        "A",
+        "PLANT"
+      ],
+      "expected": "both allowed; switching apps uses separate cache/evidence/tools"
+    },
+    {
+      "identity": "p108-none",
+      "roles": [
+        "viewer"
+      ],
+      "organizations": [],
+      "expected": "both denied"
+    }
+  ],
+  "auditFields": {
+    "managementTable": "audit_outbox",
+    "managementEntityType": "ai_application",
+    "managementEventPrefix": "ai_application_",
+    "managementPayload": [
+      "action",
+      "before",
+      "after",
+      "versionNo",
+      "grant",
+      "behavior",
+      "errors",
+      "targetVersionNo",
+      "reason"
+    ],
+    "datasetRefreshEntityType": "ai_application_dataset",
+    "datasetRefreshEventType": "ai_application_dataset_refreshed",
+    "datasetRefreshPayload": [
+      "datasetKey",
+      "runNo",
+      "sourceTable",
+      "sourceVersion",
+      "refreshedAt",
+      "actor",
+      "organizations",
+      "rowCount",
+      "added",
+      "updated",
+      "removed",
+      "unchanged",
+      "sourceDigest"
+    ],
+    "runFields": [
+      "runId",
+      "executionId",
+      "sessionId",
+      "appKey",
+      "versionNo",
+      "manifestDigest",
+      "principal",
+      "rolesSnapshot",
+      "orgScope",
+      "status",
+      "result",
+      "evidenceLocator",
+      "errorCode",
+      "errorMessage",
+      "createdTime",
+      "finishedTime"
+    ],
+    "sessionFields": [
+      "sessionId",
+      "applicationId",
+      "appKey",
+      "versionId",
+      "versionNo",
+      "manifestDigest",
+      "principal",
+      "rolesSnapshot",
+      "orgScope",
+      "hitType",
+      "status",
+      "createdTime"
+    ],
+    "evidenceLocatorFields": [
+      "runId",
+      "dataset",
+      "citationIds",
+      "resultDigest",
+      "generatedAt"
+    ],
+    "grayHitFields": [
+      "applicationId",
+      "versionId",
+      "principal",
+      "route",
+      "sessionId",
+      "hitTime"
+    ]
+  },
+  "endpoints": {
+    "base": "/api/v1/ai-applications",
+    "managementDbAdmin": [
+      "POST {base}",
+      "GET {base}",
+      "GET {base}/{appKey}",
+      "POST {base}/{appKey}/grants",
+      "DELETE {base}/{appKey}/grants/{grantId}",
+      "POST {base}/{appKey}/versions",
+      "PUT {base}/{appKey}/versions/{versionNo}",
+      "POST {base}/{appKey}/versions/{versionNo}/validate",
+      "POST {base}/{appKey}/versions/{versionNo}/gray",
+      "POST {base}/{appKey}/gray/withdraw",
+      "POST {base}/{appKey}/versions/{versionNo}/publish",
+      "POST {base}/{appKey}/versions/{versionNo}/retire",
+      "POST {base}/{appKey}/rollback",
+      "POST {base}/{appKey}/disable",
+      "POST {base}/{appKey}/enable",
+      "POST {base}/{appKey}/retire",
+      "GET {base}/{appKey}/history",
+      "GET {base}/{appKey}/diff",
+      "POST {base}/datasets/{datasetKey}/refresh",
+      "GET {base}/datasets/{datasetKey}/refreshes",
+      "POST {base}/procurement-migration/export",
+      "POST {base}/procurement-migration/preview",
+      "POST {base}/procurement-migration/import"
+    ],
+    "runtimeUser": [
+      "GET {base}/{appKey}/resolve",
+      "POST {base}/{appKey}/sessions",
+      "GET {base}/{appKey}/sessions/{sessionId}",
+      "POST {base}/{appKey}/sessions/{sessionId}/resume",
+      "POST {base}/{appKey}/query",
+      "GET {base}/{appKey}/runs/{runId}",
+      "POST {base}/{appKey}/runs/{runId}/resume",
+      "GET {base}/{appKey}/runs/{runId}/evidence",
+      "GET {base}/{appKey}/citations/{citationId}",
+      "POST {base}/{appKey}/tools/guard"
+    ]
+  },
+  "rejectionSemantics": {
+    "crossAppOrCrossPrincipalRunSessionOrEvidence": "404 RESOURCE_NOT_VISIBLE (no existence/value leak)",
+    "unauthorizedApp": "403 APPLICATION_NOT_AUTHORIZED",
+    "organizationOutOfScope": "403 ORGANIZATION_OUT_OF_SCOPE",
+    "writeTool": "403 TOOL_WRITE_CATEGORY",
+    "disabledApp": "409 APP_DISABLED",
+    "datasetNotRefreshed": "409 DATASET_NOT_REFRESHED",
+    "resourcesUnavailable": "409 VERSION_RESOURCES_UNAVAILABLE"
+  },
+  "handoffNotes": [
+    "D/INT-05 消费本清单接入外部 REST/MCP；客户端自报组织/角色/版本不得直接生效，须经 resolveApplication/authorizePinnedVersion 同一权限服务。",
+    "授权样本为隔离测试身份（伪数据），生产身份/授权矩阵 unknown，需 D 提供真实受限测试身份后复跑。",
+    "采购应用零业务写入：写工具在 tools/guard 执行前拒绝；查询不调用任何工具（toolCalls=[]）。",
+    "模型不可用时 answerStatus=LLM_UNAVAILABLE（结构化登记，不编造答案）；真实模型证据见 real-model-qa-evidence.json（隔离环境预跑）。"
+  ]
+}

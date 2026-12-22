@@ -1,0 +1,49 @@
+{
+  "environment": {
+    "database": "isolated test PG qa_metadata_test_v151a (real PostgreSQL, Alembic head 0225)",
+    "modelGateway": "local oMLX openai_compatible_proxy (127.0.0.1:8888, isolated dev host; endpoint/key redacted)",
+    "modelId": "Inkling-2-Mini-oQ4e-mtp",
+    "note": "真实模型预跑：隔离测试库 + 本地模型网关；非生产、非正式 G2/G4 签署证据"
+  },
+  "procurement": {
+    "httpStatus": 200,
+    "runId": "645f7fa9-ac89-4b13-ba5a-982added936c",
+    "versionNo": 1,
+    "overdueLines": 2,
+    "overdueQty": 60,
+    "answerStatus": "OK",
+    "answerExcerpt": "截至查询结果日期 **2026-12-14**，已过承诺交期且未交齐的订单行为 2 行、待收 **60 件**：\n\n- **PO01 / 行 10**（组织 A，供应商甲）：订单 100 件，已收 70 件，待收 **30 件**；承诺到货 **2026-12-13**，逾期 **1 天**，状态 OPEN。\n- **PO04 / 行 10**（组织 A，供应商乙）：订单 80 件，已收 50 件，待收 **30 件**；承诺到货 **2026-12-11**，逾期 **3 天**，状态 OPEN。\n\n依据条款判定：承诺到货日期早于工厂当地当天且未交数量大于 0 即为逾期。",
+    "usage": {
+      "promptTokens": 608,
+      "completionTokens": 885,
+      "totalTokens": 1493,
+      "cost": 0.0,
+      "costSource": "measured"
+    },
+    "retrievalMethod": "knowledge_snapshot_keyword",
+    "retrievedCount": 2,
+    "errorCode": null
+  },
+  "production": {
+    "httpStatus": 200,
+    "runId": "3265146b-94a8-4dc4-9492-d97b79b83c71",
+    "versionNo": 1,
+    "value": 73.33,
+    "displayText": "73.33%",
+    "numerator": 110,
+    "denominator": 150,
+    "metricCode": "PRODUCTION_PLAN_ATTAINMENT",
+    "metricVersion": "v1.0",
+    "answerStatus": "OK",
+    "answerExcerpt": "2026-12 / PLANT1 的计划达成率：**73.33%**\n\n- 期间：2026-12\n- 站点：PLANT1\n- 指标：计划达成率（PRODUCTION_PLAN_ATTAINMENT，v1.0）\n- 单位：件\n- 分子 SUM(completed_qty)：110\n- 分母 SUM(plan_qty)：150\n- 公式：SUM(completed_qty) / SUM(plan_qty) * 100\n- 计算/展示：110 / 150 * 100 = 73.33%\n- 证据行：line1、line2\n- 数据集：production_plan_demo_v1",
+    "usage": {
+      "promptTokens": 357,
+      "completionTokens": 645,
+      "totalTokens": 1002,
+      "cost": 0.0,
+      "costSource": "measured"
+    },
+    "retrievalMethod": "knowledge_snapshot_keyword",
+    "errorCode": null
+  }
+}

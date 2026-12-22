@@ -361,3 +361,30 @@ class ProcurementImportRead(CamelModel):
     status: str
     manifest_digest: str
     validation: ValidationResultRead
+
+
+class AiApplicationDatasetRefreshRequest(CamelModel):
+    """数据集源刷新请求（仅 admin；sourceTable 为受控 SELECT 源表）。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    source_table: str = Field(min_length=3, max_length=128)
+    source_version: str | None = Field(default=None, max_length=64)
+
+
+class DatasetRefreshRecordRead(CamelModel):
+    """数据集刷新记录（数据集来源、版本、运行号与时间）。"""
+
+    dataset_key: str
+    run_no: int
+    source_table: str
+    source_version: str
+    refreshed_at: str
+    actor: str
+    organizations: list[str] = Field(default_factory=list)
+    row_count: int
+    added: int = 0
+    updated: int = 0
+    removed: int = 0
+    unchanged: int = 0
+    source_digest: str

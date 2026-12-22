@@ -79,6 +79,8 @@ USAGE_PURPOSE_FALLBACK_PREFIX = "fallback_"
 USAGE_PURPOSE_FAILED_PREFIX = "failed_"
 USAGE_PURPOSE_ANSWER_STREAM_FAILED = "answer_stream_failed"
 USAGE_PURPOSE_FALLBACK_ANSWER = "fallback_answer"
+# INT-04：AI 应用只读问答（按清单固定模型 + 版本快照证据）
+USAGE_PURPOSE_AI_APPLICATION = "ai_application_query"
 
 
 # =============================================================================

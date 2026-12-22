@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.dependencies import CurrentUser, getCurrentUser, getDb
 from app.domain.ai_application_schemas import (
     AiApplicationCreate,
+    AiApplicationDatasetRefreshRequest,
     AiApplicationDisableRequest,
     AiApplicationExpectedRevision,
     AiApplicationGrantCreate,
@@ -34,6 +35,7 @@ from app.domain.ai_application_schemas import (
     ApplicationSummaryRead,
     AuditEntryRead,
     CitationRead,
+    DatasetRefreshRecordRead,
     EvidenceRead,
     ProcurementExportRead,
     ProcurementImportRead,
@@ -49,6 +51,10 @@ from app.domain.ai_application_schemas import (
     VersionRead,
 )
 from app.infrastructure.rate_limit import limiter, rateLimitValue
+from app.services.ai_application_dataset_refresh import (
+    listRefreshRecords,
+    refreshDatasetFromSource,
+)
 from app.services.ai_application_procurement_migration import ProcurementMigrationService
 from app.services.ai_application_resolution import requireApplicationAdmin
 from app.services.ai_application_runtime import AiApplicationRuntimeService
@@ -151,6 +157,34 @@ async def importProcurementMigration(
     migration: ProcurementMigrationService = Depends(getMigrationService),
 ) -> ProcurementImportRead:
     return await migration.importManifest(session, payload, _admin)
+
+
+@router.post(
+    "/datasets/{datasetKey}/refresh",
+    response_model=DatasetRefreshRecordRead,
+    status_code=status.HTTP_201_CREATED,
+    summary="从受控 SELECT 源表刷新应用数据集（只影响该 dataset_key）",
+)
+async def refreshDataset(
+    datasetKey: str,
+    payload: AiApplicationDatasetRefreshRequest,
+    _admin: CurrentUser = Depends(requireAdminUser),
+    session: AsyncSession = Depends(getDb),
+) -> DatasetRefreshRecordRead:
+    return await refreshDatasetFromSource(session, datasetKey, payload, _admin)
+
+
+@router.get(
+    "/datasets/{datasetKey}/refreshes",
+    response_model=list[DatasetRefreshRecordRead],
+    summary="数据集来源与刷新记录（运行号/源版本/组织/时间）",
+)
+async def listDatasetRefreshes(
+    datasetKey: str,
+    _admin: CurrentUser = Depends(requireAdminUser),
+    session: AsyncSession = Depends(getDb),
+) -> list[DatasetRefreshRecordRead]:
+    return await listRefreshRecords(session, datasetKey)
 
 
 @router.get(

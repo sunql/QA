@@ -1,0 +1,70 @@
+{
+  "environment": "isolated test PG qa_metadata_test_v151a",
+  "procurement": {
+    "stableVersionNo": 1,
+    "grayVersionNo": 2,
+    "grayHitType": "GRAY",
+    "afterWithdrawVersionNo": 1,
+    "afterWithdrawHitType": "STABLE",
+    "afterRollbackActiveVersionNo": 1,
+    "revokedResolveStatus": 403,
+    "revokedResolveCode": "APPLICATION_NOT_AUTHORIZED",
+    "afterRollbackRevokedResolveStatus": 403,
+    "grantRestored": false,
+    "afterRevokeRollbackActiveVersionNo": 1
+  },
+  "production": {
+    "before": {
+      "versionNo": 1,
+      "manifestDigest": "d77e6d2e766e56957b05f102691186abedd8c684adf6b9e1ada3fd6ad2f8a10b",
+      "value": 73.33,
+      "numerator": 110,
+      "denominator": 150,
+      "citations": [
+        {
+          "citationId": "prod-plan-metric-def",
+          "snapshotId": "prod-plan-policy-v1",
+          "documentId": "production_plan_definition.md",
+          "versionId": "v1",
+          "locator": "section:计划达成率"
+        }
+      ],
+      "runId": "d4da3215-dde1-444e-85c1-9412ae542818"
+    },
+    "duringProcurementGray": {
+      "versionNo": 1,
+      "manifestDigest": "d77e6d2e766e56957b05f102691186abedd8c684adf6b9e1ada3fd6ad2f8a10b",
+      "value": 73.33,
+      "numerator": 110,
+      "denominator": 150,
+      "citations": [
+        {
+          "citationId": "prod-plan-metric-def",
+          "snapshotId": "prod-plan-policy-v1",
+          "documentId": "production_plan_definition.md",
+          "versionId": "v1",
+          "locator": "section:计划达成率"
+        }
+      ],
+      "runId": "d1eff351-097f-45a9-8af5-a7ac857ba506"
+    },
+    "afterProcurementRollback": {
+      "versionNo": 1,
+      "manifestDigest": "d77e6d2e766e56957b05f102691186abedd8c684adf6b9e1ada3fd6ad2f8a10b",
+      "value": 73.33,
+      "numerator": 110,
+      "denominator": 150,
+      "citations": [
+        {
+          "citationId": "prod-plan-metric-def",
+          "snapshotId": "prod-plan-policy-v1",
+          "documentId": "production_plan_definition.md",
+          "versionId": "v1",
+          "locator": "section:计划达成率"
+        }
+      ],
+      "runId": "238a8c01-a0a3-4416-a283-7ecd1652a33c"
+    }
+  },
+  "productionInvariant": true
+}

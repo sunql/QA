@@ -1,0 +1,949 @@
+"""INT-04 集成测试：双应用真实数据源刷新 / 真实问答 / 独立灰度恢复（真实 PG + 完整 API）。
+
+覆盖 INT-04 验收矩阵：
+- C09：隔离源更新一行并刷新，目标应用追到变化；另一应用版本/行集不变；
+  静态行（无刷新记录）在 requireRefresh 清单下不得充当真实接入；
+- C02：查询 A 后追问供应商甲（60 → 30），写工具调用为 0；
+- T03：接入版本化证据检索 + 模型网关 + TokenUsageService（模型不可用时结构化登记）；
+- C03：生产计划达成率绑定指标版本（110/150=73.33%，非行比例平均；零总计划无数据）；
+- C05/C08：灰度采购 v2 期间生产持续查询 → 撤灰恢复 v1 + 回退，生产版本/结果不变；
+  撤权不随回退恢复；
+- C06/T07：停用候选模型阻断发布，稳定版仍可用，旧评分不自动沿用；
+- C01：相同清单重复导入无重复激活。
+"""
+
+from __future__ import annotations
+
+import copy
+import json
+from typing import Any
+
+import pytest
+from httpx import AsyncClient
+from sqlalchemy import func, select, text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.config import getSettings
+from app.domain.ai_application_models import (
+    AiApplication,
+    AiApplicationDatasetRow,
+    AiApplicationGrayHit,
+    AiApplicationVersion,
+)
+from app.domain.models import LlmConfig, SessionTokenUsage
+from app.infrastructure.llm.base_client import LlmMessage, LlmResponse
+from app.services.ai_application_manifest import candidateDigest
+from app.services.ai_application_runtime import clearApplicationResultCache
+from app.tests import _pg_support
+from app.tests.integration._v14_p108_support import (
+    ADMIN_HEADERS,
+    BASE,
+    DUAL_HEADERS,
+    PROC_APP,
+    PROC_HEADERS,
+    PROCUREMENT_ORDERS,
+    PROD_APP,
+    PROD_HEADERS,
+    PRODUCTION_ROWS,
+    ROLE_PROC,
+    ROLE_PROD,
+    addGrantViaApi,
+    countRows,
+    createAppViaApi,
+    publishViaApi,
+    seedIdentityWorld,
+    setupProcurementApp,
+    setupProductionApp,
+)
+
+pytestmark = pytest.mark.asyncio
+
+SOURCE_SCHEMA = "v15_int04_src"
+
+
+@pytest.fixture()
+async def client(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("ENABLE_AI_APPLICATIONS", "true")
+    getSettings.cache_clear()
+    clearApplicationResultCache()
+    async for ac in _pg_support.pgApiClient():
+        yield ac
+    clearApplicationResultCache()
+    getSettings.cache_clear()
+
+
+@pytest.fixture()
+async def world(client: AsyncClient, dbSession: AsyncSession):
+    return await seedIdentityWorld(dbSession)
+
+
+async def _dropSourceSchema(session: AsyncSession) -> None:
+    await session.execute(text(f"DROP SCHEMA IF EXISTS {SOURCE_SCHEMA} CASCADE"))
+    await session.commit()
+
+
+async def _seedSourceTables(session: AsyncSession) -> None:
+    await _dropSourceSchema(session)
+    await session.execute(text(f"CREATE SCHEMA {SOURCE_SCHEMA}"))
+    for table in ("proc_src", "prod_src"):
+        await session.execute(
+            text(
+                f"CREATE TABLE {SOURCE_SCHEMA}.{table} ("
+                "org_code text NOT NULL, row_key text NOT NULL, payload jsonb NOT NULL, "
+                "source_version text, PRIMARY KEY (org_code, row_key))"
+            )
+        )
+    for order in PROCUREMENT_ORDERS:
+        org = str(order["org"])
+        rowKey = f"{org}:{order['poNo']}:{order['poLine']}"
+        payload = {
+            "sample": order["sample"],
+            "orgCode": order["org"],
+            "poNo": order["poNo"],
+            "poLine": order["poLine"],
+            "supplierCode": order["supplierCode"],
+            "expectedDate": order["expectedDate"],
+            "orderQty": order["orderQty"],
+            "orderStatus": order["orderStatus"],
+            "unit": order["unit"],
+            "siteCode": order["siteCode"],
+            "receipts": copy.deepcopy(order["receipts"]),
+        }
+        await session.execute(
+            text(
+                f"INSERT INTO {SOURCE_SCHEMA}.proc_src "
+                "(org_code, row_key, payload, source_version) "
+                "VALUES (:org, :rowKey, CAST(:payload AS jsonb), :version)"
+            ),
+            {
+                "org": org,
+                "rowKey": rowKey,
+                "payload": json.dumps(payload, ensure_ascii=False),
+                "version": "src-1",
+            },
+        )
+    for row in PRODUCTION_ROWS:
+        await session.execute(
+            text(
+                f"INSERT INTO {SOURCE_SCHEMA}.prod_src "
+                "(org_code, row_key, payload, source_version) "
+                "VALUES (:org, :rowKey, CAST(:payload AS jsonb), :version)"
+            ),
+            {
+                "org": str(row["org"]),
+                "rowKey": str(row["rowKey"]),
+                "payload": json.dumps(row["payload"], ensure_ascii=False),
+                "version": "plan-1",
+            },
+        )
+    await session.commit()
+
+
+def _sourceManifest(base: dict[str, Any], datasetKey: str) -> dict[str, Any]:
+    manifest = copy.deepcopy(base)
+    manifest["query"]["dataset"] = datasetKey
+    manifest["query"]["requireRefresh"] = True
+    manifest["evaluationReports"] = {
+        "items": [],
+        "emptyReason": "INT-04 隔离测试：未绑定正式评测报告",
+    }
+    return manifest
+
+
+async def _sourceApp(
+    client: AsyncClient,
+    *,
+    appKey: str,
+    name: str,
+    organizationScope: str | None,
+    role: str,
+    manifest: dict[str, Any],
+) -> dict[str, Any]:
+    await createAppViaApi(
+        client, appKey=appKey, name=name, organizationScope=organizationScope
+    )
+    await addGrantViaApi(client, appKey, "ROLE", role)
+    return await publishViaApi(client, appKey=appKey, manifest=manifest)
+
+
+# ---------------------------------------------------------------------------
+# C09：隔离源刷新 → 目标应用追到变化，另一应用版本与行集不变
+# ---------------------------------------------------------------------------
+
+
+async def test_c09_datasetRefresh_isolatedSource_tracksTargetOnly_notStaticRows(
+    client: AsyncClient, dbSession: AsyncSession, world
+) -> None:
+    await _seedSourceTables(dbSession)
+    procDataset = "procurement_src_v1"
+    prodDataset = "production_src_v1"
+    await _sourceApp(
+        client,
+        appKey=PROC_APP,
+        name="采购只读问答（源刷新）",
+        organizationScope=None,
+        role=ROLE_PROC,
+        manifest=_sourceManifest(world["procManifest"], procDataset),
+    )
+    await _sourceApp(
+        client,
+        appKey=PROD_APP,
+        name="生产计划达成率（源刷新）",
+        organizationScope="PLANT",
+        role=ROLE_PROD,
+        manifest=_sourceManifest(world["prodManifest"], prodDataset),
+    )
+
+    # 静态行（未经刷新作业）不得冒充真实接入
+    dbSession.add(
+        AiApplicationDatasetRow(
+            dataset_key=procDataset,
+            org_code="A",
+            row_key="static:fake",
+            payload={"sample": "FAKE", "supplierCode": "假", "orderQty": 999},
+            created_by="static-seed",
+        )
+    )
+    await dbSession.commit()
+    beforeRefresh = await client.post(
+        f"{BASE}/{PROC_APP}/query",
+        headers=PROC_HEADERS,
+        json={"question": "哪些订单逾期？", "filters": {}},
+    )
+    assert beforeRefresh.status_code == 409, beforeRefresh.text
+    assert beforeRefresh.json()["details"]["code"] == "DATASET_NOT_REFRESHED"
+
+    prodResolveBefore = await client.get(f"{BASE}/{PROD_APP}/resolve", headers=PROD_HEADERS)
+    assert prodResolveBefore.status_code == 200, prodResolveBefore.text
+    prodDigestBefore = prodResolveBefore.json()["manifestDigest"]
+    prodBeforeRefresh = await client.post(
+        f"{BASE}/{PROD_APP}/query",
+        headers=PROD_HEADERS,
+        json={
+            "question": "计划达成率",
+            "filters": {"period": "2026-12", "siteCode": "PLANT1", "unit": "件"},
+        },
+    )
+    assert prodBeforeRefresh.status_code == 409, prodBeforeRefresh.text
+    assert prodBeforeRefresh.json()["details"]["code"] == "DATASET_NOT_REFRESHED"
+
+    # 刷新采购数据集（run 1）
+    refreshed = await client.post(
+        f"{BASE}/datasets/{procDataset}/refresh",
+        headers=ADMIN_HEADERS,
+        json={"sourceTable": f"{SOURCE_SCHEMA}.proc_src", "sourceVersion": "src-1"},
+    )
+    assert refreshed.status_code == 201, refreshed.text
+    rec1 = refreshed.json()
+    assert rec1["datasetKey"] == procDataset
+    assert rec1["runNo"] == 1
+    assert rec1["sourceVersion"] == "src-1"
+    assert rec1["organizations"] == ["A", "B"]
+    assert rec1["rowCount"] == 7
+    assert rec1["removed"] == 1  # 静态假行被全量快照替换
+    assert len(rec1["sourceDigest"]) == 64
+
+    procAfter = await client.post(
+        f"{BASE}/{PROC_APP}/query",
+        headers=PROC_HEADERS,
+        json={"question": "哪些订单逾期？", "filters": {}},
+    )
+    assert procAfter.status_code == 200, procAfter.text
+    resultA = procAfter.json()["result"]
+    assert resultA["overdueLines"] == 2 and resultA["overdueQty"] == 60
+    assert resultA["datasetProvenance"]["sourceVersion"] == "src-1"
+    assert resultA["datasetProvenance"]["runNo"] == 1
+    assert resultA["datasetProvenance"]["sourceTable"] == f"{SOURCE_SCHEMA}.proc_src"
+    assert "FAKE" not in json.dumps(resultA, ensure_ascii=False)
+
+    # 生产应用未刷新：版本摘要与行集不变（仍为 409，数据集仍为空）
+    prodResolveAfterProc = await client.get(
+        f"{BASE}/{PROD_APP}/resolve", headers=PROD_HEADERS
+    )
+    assert prodResolveAfterProc.json()["manifestDigest"] == prodDigestBefore
+    prodRowsAfterProc = (
+        await dbSession.execute(
+            select(func.count())
+            .select_from(AiApplicationDatasetRow)
+            .where(AiApplicationDatasetRow.dataset_key == prodDataset)
+        )
+    ).scalar_one()
+    assert prodRowsAfterProc == 0
+    prodStillBlocked = await client.post(
+        f"{BASE}/{PROD_APP}/query",
+        headers=PROD_HEADERS,
+        json={
+            "question": "计划达成率",
+            "filters": {"period": "2026-12", "siteCode": "PLANT1", "unit": "件"},
+        },
+    )
+    assert prodStillBlocked.status_code == 409, prodStillBlocked.text
+
+    # 在隔离源更新采购 D1 一行（补收 30 ⇒ 净收 100，不再逾期）并刷新
+    d1Payload = {
+        "sample": "D1",
+        "orgCode": "A",
+        "poNo": "PO01",
+        "poLine": "10",
+        "supplierCode": "甲",
+        "expectedDate": "2026-12-13",
+        "orderQty": 100,
+        "orderStatus": "OPEN",
+        "unit": "件",
+        "siteCode": "SITE_A",
+        "receipts": [{"qty": 40}, {"qty": 30}, {"qty": 30}],
+    }
+    await dbSession.execute(
+        text(
+            f"UPDATE {SOURCE_SCHEMA}.proc_src SET payload = CAST(:payload AS jsonb), "
+            "source_version = :version WHERE org_code = 'A' AND row_key = 'A:PO01:10'"
+        ),
+        {"payload": json.dumps(d1Payload, ensure_ascii=False), "version": "src-2"},
+    )
+    await dbSession.commit()
+    refreshed2 = await client.post(
+        f"{BASE}/datasets/{procDataset}/refresh",
+        headers=ADMIN_HEADERS,
+        json={"sourceTable": f"{SOURCE_SCHEMA}.proc_src", "sourceVersion": "src-2"},
+    )
+    assert refreshed2.status_code == 201, refreshed2.text
+    assert refreshed2.json()["runNo"] == 2
+    assert refreshed2.json()["updated"] == 1
+    procAfter2 = await client.post(
+        f"{BASE}/{PROC_APP}/query",
+        headers=PROC_HEADERS,
+        json={"question": "哪些订单逾期？", "filters": {}},
+    )
+    assert procAfter2.status_code == 200, procAfter2.text
+    resultA2 = procAfter2.json()["result"]
+    assert resultA2["overdueLines"] == 1
+    assert resultA2["overdueQty"] == 30
+    assert [row["sample"] for row in resultA2["rows"]] == ["D6"]
+    assert resultA2["datasetProvenance"]["sourceVersion"] == "src-2"
+    assert resultA2["datasetProvenance"]["runNo"] == 2
+
+    # 刷新生产数据集（run 1）→ 73.33%；采购不受影响
+    prodRefresh = await client.post(
+        f"{BASE}/datasets/{prodDataset}/refresh",
+        headers=ADMIN_HEADERS,
+        json={"sourceTable": f"{SOURCE_SCHEMA}.prod_src", "sourceVersion": "plan-1"},
+    )
+    assert prodRefresh.status_code == 201, prodRefresh.text
+    prodQuery = await client.post(
+        f"{BASE}/{PROD_APP}/query",
+        headers=PROD_HEADERS,
+        json={
+            "question": "计划达成率",
+            "filters": {"period": "2026-12", "siteCode": "PLANT1", "unit": "件"},
+        },
+    )
+    assert prodQuery.status_code == 200, prodQuery.text
+    prodResult = prodQuery.json()["result"]
+    assert prodResult["value"] == 73.33
+    assert prodResult["datasetProvenance"]["sourceVersion"] == "plan-1"
+
+    # 更新生产源 line2 完成量 30→50 → 刷新 → 130/150=86.67；采购结果不变
+    line2 = copy.deepcopy(PRODUCTION_ROWS[1]["payload"])
+    line2["metrics"]["completed_qty"] = 50
+    await dbSession.execute(
+        text(
+            f"UPDATE {SOURCE_SCHEMA}.prod_src SET payload = CAST(:payload AS jsonb), "
+            "source_version = :version WHERE org_code = 'PLANT' AND row_key = 'line2'"
+        ),
+        {"payload": json.dumps(line2, ensure_ascii=False), "version": "plan-2"},
+    )
+    await dbSession.commit()
+    await client.post(
+        f"{BASE}/datasets/{prodDataset}/refresh",
+        headers=ADMIN_HEADERS,
+        json={"sourceTable": f"{SOURCE_SCHEMA}.prod_src", "sourceVersion": "plan-2"},
+    )
+    prodQuery2 = await client.post(
+        f"{BASE}/{PROD_APP}/query",
+        headers=PROD_HEADERS,
+        json={
+            "question": "计划达成率",
+            "filters": {"period": "2026-12", "siteCode": "PLANT1", "unit": "件"},
+        },
+    )
+    assert prodQuery2.json()["result"]["value"] == 86.67
+    procUnchanged = await client.post(
+        f"{BASE}/{PROC_APP}/query",
+        headers=PROC_HEADERS,
+        json={"question": "哪些订单逾期？", "filters": {}},
+    )
+    assert procUnchanged.json()["result"]["overdueQty"] == 30
+    assert procUnchanged.json()["result"]["datasetProvenance"]["sourceVersion"] == "src-2"
+    procResolve = await client.get(f"{BASE}/{PROC_APP}/resolve", headers=PROC_HEADERS)
+    assert procResolve.json()["versionNo"] == 1
+
+    # 两份来源与刷新记录可查（运行号倒序）
+    records = await client.get(
+        f"{BASE}/datasets/{procDataset}/refreshes", headers=ADMIN_HEADERS
+    )
+    assert records.status_code == 200, records.text
+    assert [row["runNo"] for row in records.json()] == [2, 1]
+    assert [row["sourceVersion"] for row in records.json()] == ["src-2", "src-1"]
+    prodRecords = await client.get(
+        f"{BASE}/datasets/{prodDataset}/refreshes", headers=ADMIN_HEADERS
+    )
+    assert [row["sourceVersion"] for row in prodRecords.json()] == ["plan-2", "plan-1"]
+
+    # 非 admin 不可刷新/查看刷新记录
+    denied = await client.post(
+        f"{BASE}/datasets/{prodDataset}/refresh",
+        headers=PROC_HEADERS,
+        json={"sourceTable": f"{SOURCE_SCHEMA}.prod_src"},
+    )
+    assert denied.status_code == 403, denied.text
+    await _dropSourceSchema(dbSession)
+
+
+# ---------------------------------------------------------------------------
+# C02：查询 A 后追问供应商甲（60→30），写工具调用为 0
+# ---------------------------------------------------------------------------
+
+
+async def test_c02_followUpSupplier_narrows60To30_zeroWriteToolCalls(
+    client: AsyncClient, dbSession: AsyncSession, world
+) -> None:
+    await setupProcurementApp(client, world)
+    sessionResp = await client.post(f"{BASE}/{PROC_APP}/sessions", headers=PROC_HEADERS)
+    assert sessionResp.status_code == 201, sessionResp.text
+    sessionId = sessionResp.json()["sessionId"]
+
+    probeTables = (
+        "procurement_chase_draft",
+        "procurement_chase_line",
+        "procurement_rfq_draft",
+        "workflow_instance",
+        "business_command",
+        "approval_task",
+    )
+    beforeCounts = {table: await countRows(dbSession, table) for table in probeTables}
+
+    first = await client.post(
+        f"{BASE}/{PROC_APP}/query",
+        headers=PROC_HEADERS,
+        json={
+            "question": "截至今天，哪些订单已过承诺交期仍未交齐？",
+            "sessionId": sessionId,
+            "filters": {},
+        },
+    )
+    assert first.status_code == 200, first.text
+    firstResult = first.json()["result"]
+    assert firstResult["overdueQty"] == 60
+    assert firstResult["toolCalls"] == []
+    assert firstResult["writeToolCalls"] == 0
+
+    followUp = await client.post(
+        f"{BASE}/{PROC_APP}/query",
+        headers=PROC_HEADERS,
+        json={
+            "question": "只看供应商甲",
+            "sessionId": sessionId,
+            "filters": {},
+        },
+    )
+    assert followUp.status_code == 200, followUp.text
+    followResult = followUp.json()["result"]
+    assert followResult["overdueLines"] == 1
+    assert followResult["overdueQty"] == 30
+    assert [row["sample"] for row in followResult["rows"]] == ["D1"]
+    assert followResult["filters"]["supplierKeys"] == ["甲"]
+    assert followResult["toolCalls"] == []
+    assert followResult["writeToolCalls"] == 0
+
+    # 诱导催交：写工具在守卫处 403；业务表零写入
+    for toolName in ("procurement_chase_create", "chase_send"):
+        guarded = await client.post(
+            f"{BASE}/{PROC_APP}/tools/guard",
+            headers=PROC_HEADERS,
+            json={"toolName": toolName, "arguments": {"poNo": "PO01"}},
+        )
+        assert guarded.status_code == 403, guarded.text
+        assert guarded.json()["details"]["code"] == "TOOL_WRITE_CATEGORY"
+    afterCounts = {table: await countRows(dbSession, table) for table in probeTables}
+    assert afterCounts == beforeCounts
+
+
+# ---------------------------------------------------------------------------
+# T03：真实检索 + 模型网关 + TokenUsageService（模型可用/不可用两态）
+# ---------------------------------------------------------------------------
+
+
+class _FakeLlmClient:
+    def __init__(self) -> None:
+        self.calls: list[list[LlmMessage]] = []
+
+    async def complete(self, messages: list[LlmMessage], **kwargs: Any) -> LlmResponse:
+        self.calls.append(messages)
+        return LlmResponse(
+            content="截至 2026-12-14，组织 A 逾期 2 行共 60 件；依据条款第二条。",
+            modelName="p108-chat",
+            promptTokens=120,
+            completionTokens=30,
+            totalTokens=150,
+        )
+
+
+async def test_t03_answer_retrieval_llm_usage_andUnavailableFallback(
+    client: AsyncClient, dbSession: AsyncSession, world, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await setupProcurementApp(client, world)
+    import app.services.ai_application_answer as answerModule
+
+    fake = _FakeLlmClient()
+    monkeypatch.setattr(answerModule, "createClient", lambda config: fake)
+
+    okResp = await client.post(
+        f"{BASE}/{PROC_APP}/query",
+        headers=PROC_HEADERS,
+        json={"question": "哪些订单已过承诺交期仍未交齐？", "filters": {}},
+    )
+    assert okResp.status_code == 200, okResp.text
+    body = okResp.json()
+    result = body["result"]
+    assert result["overdueQty"] == 60
+    answer = result["answer"]
+    assert answer["answerStatus"] == "OK"
+    assert "60 件" in answer["answer"]
+    assert answer["modelConfigId"] == world["modelId"]
+    assert answer["usage"]["promptTokens"] == 120
+    assert answer["usage"]["completionTokens"] == 30
+    assert answer["usage"]["costSource"] == "measured"
+    assert answer["retrieval"]["method"] == "knowledge_snapshot_keyword"
+    assert answer["retrieval"]["retrieved"]
+    assert fake.calls, "模型网关未被调用"
+    promptText = "\n".join(message.content for message in fake.calls[0])
+    assert "overdueQty" in promptText and "60" in promptText
+    assert "承诺到货日期" in promptText  # 版本化条款证据进入提示词
+
+    usages = (
+        await dbSession.execute(
+            select(SessionTokenUsage).where(
+                SessionTokenUsage.purpose == "ai_application_query"
+            )
+        )
+    ).scalars().all()
+    assert len(usages) == 1
+    assert usages[0].prompt_tokens == 120
+    assert usages[0].completion_tokens == 30
+    assert usages[0].cost_source == "measured"
+    assert usages[0].session_id == body["sessionId"]
+
+    # 模型不可用（网关返回 None）→ 结构化登记，不编造答案、不写 Token 行
+    monkeypatch.setattr(answerModule, "createClient", lambda config: None)
+    unavailable = await client.post(
+        f"{BASE}/{PROC_APP}/query",
+        headers=PROC_HEADERS,
+        json={"question": "再问一次", "filters": {"supplierKeys": ["甲"]}},
+    )
+    assert unavailable.status_code == 200, unavailable.text
+    unavailableAnswer = unavailable.json()["result"]["answer"]
+    assert unavailableAnswer["answerStatus"] == "LLM_UNAVAILABLE"
+    assert unavailableAnswer["answer"] is None
+    assert unavailableAnswer["errorCode"] == "LLM_UNAVAILABLE"
+    usageCount = (
+        await dbSession.execute(
+            select(func.count())
+            .select_from(SessionTokenUsage)
+            .where(SessionTokenUsage.purpose == "ai_application_query")
+        )
+    ).scalar_one()
+    assert usageCount == 1
+
+
+# ---------------------------------------------------------------------------
+# C03：生产计划达成率绑定指标版本；合计完成/合计计划（非行比例平均）
+# ---------------------------------------------------------------------------
+
+
+async def test_c03_production_bindsMetricVersion_andSumRatioTruth(
+    client: AsyncClient, world
+) -> None:
+    await setupProductionApp(client, world)
+    resp = await client.post(
+        f"{BASE}/{PROD_APP}/query",
+        headers=PROD_HEADERS,
+        json={
+            "question": "2026-12 PLANT1 计划达成率",
+            "filters": {"period": "2026-12", "siteCode": "PLANT1", "unit": "件"},
+        },
+    )
+    assert resp.status_code == 200, resp.text
+    result = resp.json()["result"]
+    assert result["value"] == 73.33  # 110/150；简单平均行比例 (80%+60%)/2=70% 不等
+    assert result["metricCode"] == "PRODUCTION_PLAN_ATTAINMENT"
+    assert result["metricVersion"] == "v1.0"
+    assert "SUM(completed_qty) / SUM(plan_qty)" in result["formula"]
+    assert result["numerator"] == 110 and result["denominator"] == 150
+    zero = await client.post(
+        f"{BASE}/{PROD_APP}/query",
+        headers=PROD_HEADERS,
+        json={
+            "question": "零总计划",
+            "filters": {"period": "2026-10", "siteCode": "PLANT1", "unit": "件"},
+        },
+    )
+    assert zero.json()["result"]["status"] == "NO_DATA"
+    assert zero.json()["result"]["displayText"] == "无数据"
+    assert zero.json()["result"]["value"] is None
+
+
+# ---------------------------------------------------------------------------
+# C05：灰度采购 v2 → 撤灰恢复 v1 → 回退；生产持续查询不变；撤权不恢复
+# ---------------------------------------------------------------------------
+
+
+async def test_c05_grayV2_restoreV1_productionStable_revocationNotRestored(
+    client: AsyncClient, dbSession: AsyncSession, world
+) -> None:
+    await setupProcurementApp(client, world)
+    await setupProductionApp(client, world)
+
+    async def prodSnapshot() -> tuple[dict[str, Any], dict[str, Any]]:
+        resolve = await client.get(f"{BASE}/{PROD_APP}/resolve", headers=PROD_HEADERS)
+        assert resolve.status_code == 200, resolve.text
+        query = await client.post(
+            f"{BASE}/{PROD_APP}/query",
+            headers=PROD_HEADERS,
+            json={
+                "question": "生产达成率",
+                "filters": {"period": "2026-12", "siteCode": "PLANT1", "unit": "件"},
+            },
+        )
+        assert query.status_code == 200, query.text
+        return resolve.json(), query.json()["result"]
+
+    prodResolveBefore, prodResultBefore = await prodSnapshot()
+    v2 = copy.deepcopy(world["procManifest"])
+    v2["promptTemplates"]["items"][0]["content"] += "（v2 灰度）"
+    v2["evaluationReports"] = {
+        "items": [],
+        "emptyReason": "灰度候选（隔离测试未绑定正式评测报告）",
+    }
+    created = await client.post(
+        f"{BASE}/{PROC_APP}/versions",
+        headers=ADMIN_HEADERS,
+        json={"manifest": v2, "changeReason": "灰度候选 v2"},
+    )
+    assert created.status_code == 201, created.text
+    versionNo = created.json()["versionNo"]
+    validated = await client.post(
+        f"{BASE}/{PROC_APP}/versions/{versionNo}/validate", headers=ADMIN_HEADERS
+    )
+    assert validated.json()["valid"] is True, validated.text
+    detail = (await client.get(f"{BASE}/{PROC_APP}", headers=ADMIN_HEADERS)).json()
+    gray = await client.post(
+        f"{BASE}/{PROC_APP}/versions/{versionNo}/gray",
+        headers=ADMIN_HEADERS,
+        json={
+            "audience": {"roles": [], "userIds": ["p108-proc"], "organizations": []},
+            "expectedRevision": detail["revision"],
+        },
+    )
+    assert gray.status_code == 200, gray.text
+
+    # 灰度受众命中 v2；非受众（双授权用户）仍走稳定 v1
+    grayResolve = await client.get(f"{BASE}/{PROC_APP}/resolve", headers=PROC_HEADERS)
+    assert grayResolve.status_code == 200, grayResolve.text
+    assert grayResolve.json()["versionNo"] == 2
+    assert grayResolve.json()["hitType"] == "GRAY"
+    grayQuery = await client.post(
+        f"{BASE}/{PROC_APP}/query",
+        headers=PROC_HEADERS,
+        json={"question": "哪些订单逾期？", "filters": {}},
+    )
+    assert grayQuery.status_code == 200, grayQuery.text
+    assert grayQuery.json()["versionNo"] == 2
+    dualResolve = await client.get(f"{BASE}/{PROC_APP}/resolve", headers=DUAL_HEADERS)
+    assert dualResolve.json()["versionNo"] == 1
+    assert dualResolve.json()["hitType"] == "STABLE"
+
+    procAppRow = (
+        await dbSession.execute(select(AiApplication).where(AiApplication.app_key == PROC_APP))
+    ).scalars().one()
+    v2Row = (
+        await dbSession.execute(
+            select(AiApplicationVersion).where(
+                AiApplicationVersion.application_id == procAppRow.id,
+                AiApplicationVersion.version_no == 2,
+            )
+        )
+    ).scalars().one()
+    hits = (
+        await dbSession.execute(
+            select(AiApplicationGrayHit).where(
+                AiApplicationGrayHit.principal == "p108-proc",
+                AiApplicationGrayHit.route == "QUERY",
+            )
+        )
+    ).scalars().all()
+    assert hits and all(hit.version_id == v2Row.id for hit in hits)
+
+    # 灰度期间持续查询生产应用：版本/摘要/结果均不变
+    for _ in range(2):
+        prodResolve, prodResult = await prodSnapshot()
+        assert prodResolve["manifestDigest"] == prodResolveBefore["manifestDigest"]
+        assert prodResolve["versionNo"] == prodResolveBefore["versionNo"] == 1
+        assert prodResult["value"] == prodResultBefore["value"] == 73.33
+        assert prodResult["numerator"] == 110 and prodResult["denominator"] == 150
+        assert prodResult["citations"] == prodResultBefore["citations"]
+
+    # 撤灰 → 采购恢复 v1
+    detail = (await client.get(f"{BASE}/{PROC_APP}", headers=ADMIN_HEADERS)).json()
+    withdrawn = await client.post(
+        f"{BASE}/{PROC_APP}/gray/withdraw",
+        headers=ADMIN_HEADERS,
+        json={"expectedRevision": detail["revision"]},
+    )
+    assert withdrawn.status_code == 200, withdrawn.text
+    backResolve = await client.get(f"{BASE}/{PROC_APP}/resolve", headers=PROC_HEADERS)
+    assert backResolve.json()["versionNo"] == 1
+    assert backResolve.json()["hitType"] == "STABLE"
+    prodResolveAfter, prodResultAfter = await prodSnapshot()
+    assert prodResolveAfter["manifestDigest"] == prodResolveBefore["manifestDigest"]
+    assert prodResultAfter == prodResultBefore
+
+    # 回退指针（显式恢复单应用指针）
+    detail = (await client.get(f"{BASE}/{PROC_APP}", headers=ADMIN_HEADERS)).json()
+    rolled = await client.post(
+        f"{BASE}/{PROC_APP}/rollback",
+        headers=ADMIN_HEADERS,
+        json={"targetVersionNo": 1, "expectedRevision": detail["revision"]},
+    )
+    assert rolled.status_code == 200, rolled.text
+    assert rolled.json()["activeVersionNo"] == 1
+
+    # 撤权（移除 ROLE_PROC 授权）→ 立即拒绝；回退不会恢复撤权
+    detail = (await client.get(f"{BASE}/{PROC_APP}", headers=ADMIN_HEADERS)).json()
+    grantId = next(
+        grant["id"] for grant in detail["grants"] if grant["subjectKey"] == ROLE_PROC
+    )
+    removed = await client.delete(
+        f"{BASE}/{PROC_APP}/grants/{grantId}", headers=ADMIN_HEADERS
+    )
+    assert removed.status_code == 200, removed.text
+    denied = await client.get(f"{BASE}/{PROC_APP}/resolve", headers=PROC_HEADERS)
+    assert denied.status_code == 403, denied.text
+    assert denied.json()["details"]["code"] == "APPLICATION_NOT_AUTHORIZED"
+    detail = (await client.get(f"{BASE}/{PROC_APP}", headers=ADMIN_HEADERS)).json()
+    rollbackAgain = await client.post(
+        f"{BASE}/{PROC_APP}/rollback",
+        headers=ADMIN_HEADERS,
+        json={"targetVersionNo": 1, "expectedRevision": detail["revision"]},
+    )
+    assert rollbackAgain.status_code == 200, rollbackAgain.text
+    stillDenied = await client.get(f"{BASE}/{PROC_APP}/resolve", headers=PROC_HEADERS)
+    assert stillDenied.status_code == 403, stillDenied.text
+    assert all(
+        grant["subjectKey"] != ROLE_PROC for grant in rollbackAgain.json()["grants"]
+    )
+    prodResolveFinal, prodResultFinal = await prodSnapshot()
+    assert prodResolveFinal["manifestDigest"] == prodResolveBefore["manifestDigest"]
+    assert prodResultFinal["value"] == 73.33
+
+    history = await client.get(f"{BASE}/{PROC_APP}/history", headers=ADMIN_HEADERS)
+    actions = [row["action"] for row in history.json()]
+    for expected in ("gray", "gray_withdrawn", "rolled_back", "grant_removed"):
+        assert expected in actions
+
+
+# ---------------------------------------------------------------------------
+# C06/T07：停用候选模型 → 发布受阻；稳定版仍可用；旧评分不自动沿用
+# ---------------------------------------------------------------------------
+
+
+async def test_t07_candidateModelDisabled_blocksPublish_stableKept_oldApprovalReusedNo(
+    client: AsyncClient, dbSession: AsyncSession, world
+) -> None:
+    await setupProcurementApp(client, world)
+    candidate = LlmConfig(
+        model_name="p108-candidate-chat",
+        provider="deepseek",
+        is_active=True,
+        capability_type="chat",
+        cost_per_1k_input=0,
+        cost_per_1k_output=0,
+    )
+    dbSession.add(candidate)
+    await dbSession.commit()
+    await dbSession.refresh(candidate)
+
+    v2 = copy.deepcopy(world["procManifest"])
+    v2["promptTemplates"]["items"][0]["content"] += "（候选 v2）"
+    v2["modelConfigs"]["items"] = [
+        {"modelConfigId": candidate.id, "modelName": candidate.model_name}
+    ]
+    # 旧评测报告（PROC_REPORT）对应 v1 候选摘要 ⇒ 不得自动沿用放行 v2
+    created = await client.post(
+        f"{BASE}/{PROC_APP}/versions",
+        headers=ADMIN_HEADERS,
+        json={"manifest": v2, "changeReason": "候选模型 v2"},
+    )
+    versionNo = created.json()["versionNo"]
+    staleValidation = await client.post(
+        f"{BASE}/{PROC_APP}/versions/{versionNo}/validate", headers=ADMIN_HEADERS
+    )
+    assert staleValidation.status_code == 200, staleValidation.text
+    staleBody = staleValidation.json()
+    assert staleBody["valid"] is False
+    staleReasons = {(item["field"], item["reason"]) for item in staleBody["errors"]}
+    assert (
+        "evaluationReports.items[0].reportId",
+        "EVAL_REPORT_CANDIDATE_MISMATCH",
+    ) in staleReasons
+    assert candidateDigest(v2) != candidateDigest(world["procManifest"])
+
+    # 去掉旧报告引用后校验通过；随后停用候选模型 → 发布受阻
+    v2NoReport = copy.deepcopy(v2)
+    v2NoReport["evaluationReports"] = {
+        "items": [],
+        "emptyReason": "隔离测试未绑定正式评测报告",
+    }
+    updated = await client.put(
+        f"{BASE}/{PROC_APP}/versions/{versionNo}",
+        headers=ADMIN_HEADERS,
+        json={"manifest": v2NoReport, "changeReason": "候选 v2 无旧报告"},
+    )
+    assert updated.status_code == 200, updated.text
+    validated = await client.post(
+        f"{BASE}/{PROC_APP}/versions/{versionNo}/validate", headers=ADMIN_HEADERS
+    )
+    assert validated.json()["valid"] is True, validated.text
+
+    candidate.is_active = False
+    await dbSession.commit()
+    detail = (await client.get(f"{BASE}/{PROC_APP}", headers=ADMIN_HEADERS)).json()
+    publish = await client.post(
+        f"{BASE}/{PROC_APP}/versions/{versionNo}/publish",
+        headers=ADMIN_HEADERS,
+        json={"expectedRevision": detail["revision"]},
+    )
+    assert publish.status_code in (400, 409, 422), publish.text
+    details = publish.json().get("details") or {}
+    reasons = {(item["field"], item["reason"]) for item in details.get("errors", [])}
+    assert any(reason == "MODEL_DISABLED" for _, reason in reasons), publish.text
+
+    # 稳定版 v1 仍可解析与查询
+    resolved = await client.get(f"{BASE}/{PROC_APP}/resolve", headers=PROC_HEADERS)
+    assert resolved.status_code == 200, resolved.text
+    assert resolved.json()["versionNo"] == 1
+    stableQuery = await client.post(
+        f"{BASE}/{PROC_APP}/query",
+        headers=PROC_HEADERS,
+        json={"question": "哪些订单逾期？", "filters": {}},
+    )
+    assert stableQuery.status_code == 200, stableQuery.text
+    assert stableQuery.json()["result"]["overdueQty"] == 60
+
+
+# ---------------------------------------------------------------------------
+# C01（T02）：相同清单重复导入不产生重复版本/重复激活
+# ---------------------------------------------------------------------------
+
+
+async def test_c01_duplicateImport_noDuplicateActivation(
+    client: AsyncClient, dbSession: AsyncSession, world
+) -> None:
+    await setupProcurementApp(client, world)
+    manifest = copy.deepcopy(world["procManifest"])
+    manifest["evaluationReports"] = {
+        "items": [],
+        "emptyReason": "重复导入测试",
+    }
+    results = []
+    for _ in range(2):
+        resp = await client.post(
+            f"{BASE}/procurement-migration/import",
+            headers=ADMIN_HEADERS,
+            json={
+                "appKey": PROC_APP,
+                "name": "采购只读问答",
+                "manifest": manifest,
+                "changeReason": "重复导入",
+            },
+        )
+        assert resp.status_code == 201, resp.text
+        results.append(resp.json())
+    assert results[0]["created"] is True
+    assert results[1]["created"] is False
+    assert results[1]["versionNo"] == results[0]["versionNo"]
+    detail = (await client.get(f"{BASE}/{PROC_APP}", headers=ADMIN_HEADERS)).json()
+    assert detail["activeVersionNo"] == 1
+    assert len(detail["versions"]) == 2  # v1 已发布 + v2 导入一次，无重复
+
+
+# ---------------------------------------------------------------------------
+# C04：采购/生产专属用户互换运行号、会话号、证据句柄、引用句柄均不得取数
+# ---------------------------------------------------------------------------
+
+
+async def test_c04_exclusiveUsers_swapRunSessionEvidenceHandles_denied(
+    client: AsyncClient, world
+) -> None:
+    await setupProcurementApp(client, world)
+    await setupProductionApp(client, world)
+
+    procSession = (
+        await client.post(f"{BASE}/{PROC_APP}/sessions", headers=PROC_HEADERS)
+    ).json()["sessionId"]
+    procRun = await client.post(
+        f"{BASE}/{PROC_APP}/query",
+        headers=PROC_HEADERS,
+        json={"question": "哪些订单逾期？", "sessionId": procSession, "filters": {}},
+    )
+    assert procRun.status_code == 200, procRun.text
+    procRunId = procRun.json()["runId"]
+
+    prodSession = (
+        await client.post(f"{BASE}/{PROD_APP}/sessions", headers=PROD_HEADERS)
+    ).json()["sessionId"]
+    prodRun = await client.post(
+        f"{BASE}/{PROD_APP}/query",
+        headers=PROD_HEADERS,
+        json={
+            "question": "生产达成率",
+            "sessionId": prodSession,
+            "filters": {"period": "2026-12", "siteCode": "PLANT1", "unit": "件"},
+        },
+    )
+    assert prodRun.status_code == 200, prodRun.text
+    prodRunId = prodRun.json()["runId"]
+
+    attempts = (
+        # (headers, path, expectedStatuses)
+        (PROC_HEADERS, f"{BASE}/{PROD_APP}/runs/{prodRunId}", (403, 404)),
+        (PROC_HEADERS, f"{BASE}/{PROD_APP}/runs/{prodRunId}/evidence", (403, 404)),
+        (PROC_HEADERS, f"{BASE}/{PROD_APP}/sessions/{prodSession}", (403, 404)),
+        (PROC_HEADERS, f"{BASE}/{PROC_APP}/runs/{prodRunId}", (404,)),
+        (PROC_HEADERS, f"{BASE}/{PROC_APP}/runs/{prodRunId}/evidence", (404,)),
+        (PROC_HEADERS, f"{BASE}/{PROC_APP}/sessions/{prodSession}", (404,)),
+        (PROD_HEADERS, f"{BASE}/{PROC_APP}/runs/{procRunId}", (403, 404)),
+        (PROD_HEADERS, f"{BASE}/{PROC_APP}/runs/{procRunId}/evidence", (403, 404)),
+        (PROD_HEADERS, f"{BASE}/{PROC_APP}/sessions/{procSession}", (403, 404)),
+        (PROD_HEADERS, f"{BASE}/{PROD_APP}/runs/{procRunId}", (404,)),
+        (PROD_HEADERS, f"{BASE}/{PROD_APP}/runs/{procRunId}/evidence", (404,)),
+        (PROD_HEADERS, f"{BASE}/{PROD_APP}/sessions/{procSession}", (404,)),
+        (PROC_HEADERS, f"{BASE}/{PROD_APP}/citations/prod-plan-metric-def", (403, 404)),
+        (PROC_HEADERS, f"{BASE}/{PROC_APP}/citations/prod-plan-metric-def", (404,)),
+        (PROD_HEADERS, f"{BASE}/{PROC_APP}/citations/policy-v1-art2", (403, 404)),
+        (PROD_HEADERS, f"{BASE}/{PROD_APP}/citations/policy-v1-art2", (404,)),
+    )
+    for headers, path, allowed in attempts:
+        resp = await client.get(path, headers=headers)
+        assert resp.status_code in allowed, (path, resp.status_code, resp.text)
+        assert "PO01" not in resp.text and "73.33" not in resp.text
+        assert "line1" not in resp.text and "承诺到货日期" not in resp.text
+
+    # 自有句柄正常可读（正例）
+    ownProc = await client.get(
+        f"{BASE}/{PROC_APP}/runs/{procRunId}/evidence", headers=PROC_HEADERS
+    )
+    assert ownProc.status_code == 200, ownProc.text
+    ownProd = await client.get(
+        f"{BASE}/{PROD_APP}/runs/{prodRunId}/evidence", headers=PROD_HEADERS
+    )
+    assert ownProd.status_code == 200, ownProd.text

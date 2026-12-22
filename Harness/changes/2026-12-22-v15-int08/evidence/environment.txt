@@ -1,0 +1,16 @@
+base_sha=c3acbdc1d562c42600262f8fdbd129c02b422e4f
+alembic_head=0225
+python=3.12.14
+pkg_pymilvus=2.4.15
+pkg_sqlalchemy=2.0.51
+pkg_asyncpg=0.31.0
+pkg_neo4j=6.2.0
+pkg_fastapi=0.141.1
+pkg_pydantic=2.13.4
+uv_lock_sha256=800dac33d90c54280b5c20199e1954a324c4e1fafd9604c586d36a11313a8c42
+milvus_image=milvusdb/milvus:v2.4.6@sha256:1658525cd8858683f6ba98458f4ad46e409ee75b25d609c983194ec509175267
+milvus_container_image_id=sha256:1658525cd8858683f6ba98458f4ad46e409ee75b25d609c983194ec509175267
+pg_image=postgres:16-alpine@sha256:f4610795587492cd4fb887c2dc3de301b813278bb6f616992061141b5f15ac36
+pg_container_image_id=sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777
+neo4j_image=neo4j:5.23-community@sha256:1c7b2197f0fcb5d9ed6456804121667262b3cd0cee8f9e6889d17e265c0b3cb9
+neo4j_container_image_id=sha256:1c7b2197f0fcb5d9ed6456804121667262b3cd0cee8f9e6889d17e265c0b3cb9

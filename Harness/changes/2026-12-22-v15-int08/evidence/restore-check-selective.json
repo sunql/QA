@@ -1,0 +1,11 @@
+{
+  "ok": false,
+  "errors": [
+    "QA_TEST_PG_RESET 必须恢复 full，实得 'selective'"
+  ],
+  "effective": {
+    "QA_TEST_PG_RESET": "selective",
+    "WIKI_BATCH_VECTOR_DELETE_ENABLED": false,
+    "WIKI_VECTOR_SYNC_ENABLED": true
+  }
+}

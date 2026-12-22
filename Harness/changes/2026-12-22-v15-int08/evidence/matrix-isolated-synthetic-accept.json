@@ -1,0 +1,31 @@
+{
+  "ok": true,
+  "environmentIds": {
+    "A": "A-55ed6a5e9fca",
+    "B": "B-54ac0c22129a",
+    "C": "C-ed28850c2ddd",
+    "D": "D-bad7bba647a0"
+  },
+  "runtimeFingerprint": "f7069bf1e48cb6eb",
+  "imageDigest": "",
+  "isolation": {
+    "pgIdentity": {
+      "A": "127.0.0.1:5437/qa_metadata_test_v151b_A",
+      "B": "127.0.0.1:5438/qa_metadata_test_v151b_B",
+      "C": "127.0.0.1:5439/qa_metadata_test_v151b_C",
+      "D": "127.0.0.1:5440/qa_metadata_test_v151b_D"
+    },
+    "milvusIdentity": {
+      "A": "127.0.0.1:19601/qa_v151b_A",
+      "B": "127.0.0.1:19602/qa_v151b_B",
+      "C": "127.0.0.1:19603/qa_v151b_C",
+      "D": "127.0.0.1:19604/qa_v151b_D"
+    },
+    "neo4jIdentity": {
+      "A": "localhost:17688",
+      "B": "localhost:17689",
+      "C": "localhost:17690",
+      "D": "localhost:17691"
+    }
+  }
+}

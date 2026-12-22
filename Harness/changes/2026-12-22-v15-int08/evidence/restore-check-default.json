@@ -1,0 +1,9 @@
+{
+  "ok": true,
+  "errors": [],
+  "effective": {
+    "QA_TEST_PG_RESET": "full",
+    "WIKI_BATCH_VECTOR_DELETE_ENABLED": false,
+    "WIKI_VECTOR_SYNC_ENABLED": true
+  }
+}

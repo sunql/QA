@@ -351,10 +351,12 @@ async def test_mv02_actual_hit_chunking_and_flush_counts(
     await _seedPgPages(dbSession, ids)
     if n <= 200:
         _seedVectors(ids)
+    started = time.perf_counter()
     if getSettings().wikiBatchVectorDeleteEnabled:
         # 新路径：真实 Milvus 集合上计数（1 块或 ceil(n/200) 次 delete + 1 次 flush）
         counts = _wrapWikiCollectionCounting(monkeypatch)
         resp = await client.post(_BATCH, json={"pageIds": ids})
+        elapsed = time.perf_counter() - started
         assert resp.status_code == 200, resp.text
         assert len(resp.json()["deletedPageIds"]) == n
         expectedChunks = 1 if n == 1 else (n + 199) // 200
@@ -362,15 +364,26 @@ async def test_mv02_actual_hit_chunking_and_flush_counts(
         assert counts["flush"] == 1
         if n == 200:
             assert counts["delete"] == 1  # 200 页：200 次 → 1 次 delete + 1 次 flush
+            milvus.refreshCollection(milvus.ensureWikiPageCollection())
+            assert _vectorPageIds().isdisjoint(ids)  # 真实向量残留为 0
+        print(
+            f"\nMV02_COUNTS n={n} mode=batch-real "
+            f"delete={counts['delete']} flush={counts['flush']} elapsed_sec={elapsed:.3f}"
+        )
     else:
         # 旧路径：SDK 边界计数，避免在本地 amd64 Milvus 上触发千次逐页 flush
         with patch.object(milvus, "deleteWikiPagesChunks", wraps=milvus.deleteWikiPagesChunks) as mBatch, \
              patch.object(milvus, "deleteWikiPageChunks") as mSingle:
             resp = await client.post(_BATCH, json={"pageIds": ids})
+        elapsed = time.perf_counter() - started
         assert resp.status_code == 200, resp.text
         assert len(resp.json()["deletedPageIds"]) == n
         mBatch.assert_not_called()
         assert mSingle.call_count == n
+        print(
+            f"\nMV02_COUNTS n={n} mode=legacy-sdk-mock "
+            f"delete={mSingle.call_count} flush={mSingle.call_count} elapsed_sec={elapsed:.3f}"
+        )
 
 
 # --- MV03：32767 / 32768 边界、特殊字符、超长、多字节 --------------------------
@@ -604,3 +617,44 @@ async def test_mv08_real_milvus_sample_timing(
     milvus.refreshCollection(milvus.ensureWikiPageCollection())
     assert _vectorPageIds().isdisjoint(ids)
     print(f"\nMV08_SAMPLE batchFlag={batchFlag} pages=10 elapsed_sec={elapsed:.3f}")
+
+
+# --- INT-08 T04：跨域同名（同标题跨维度/近似 ID）隔离 ------------------------
+
+
+async def test_int08_cross_domain_same_name_only_target_removed(
+    client: AsyncClient,
+    dbSession: AsyncSession,
+    cleanWikiVectors: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """同标题跨维度与近似 ID 的保留页不得被误删；目标页真实向量残留为零。"""
+    _setFlags(monkeypatch, master=True, batch=True)
+    target = "INT08-SAME-TARGET"
+    otherDim = "INT08-SAME-PROCESS"
+    sameDim = "INT08-SAME-TWIN"
+    await _seedPgPages(dbSession, [target, otherDim, sameDim])
+    milvus.insertWikiPageChunks(
+        [
+            {**_chunkRecord(target), "title": "同名制度"},
+            {**_chunkRecord(otherDim), "title": "同名制度", "dimension": "PROCESS"},
+            {**_chunkRecord(sameDim), "title": "同名制度"},
+        ]
+    )
+
+    resp = await client.post(_BATCH, json={"pageIds": [target]})
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["deletedPageIds"] == [target]
+
+    milvus.refreshCollection(milvus.ensureWikiPageCollection())
+    assert milvus.queryWikiPageChunks(target) == []
+    assert len(milvus.queryWikiPageChunks(otherDim)) == 1
+    assert len(milvus.queryWikiPageChunks(sameDim)) == 1
+    assert await _auditCount(dbSession, target) == 1
+    assert await _auditCount(dbSession, otherDim) == 0
+    assert await _auditCount(dbSession, sameDim) == 0
+    kept = await dbSession.execute(
+        text("SELECT page_id FROM wiki_page WHERE page_id IN (:a, :b)"),
+        {"a": otherDim, "b": sameDim},
+    )
+    assert {row[0] for row in kept.all()} == {otherDim, sameDim}

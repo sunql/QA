@@ -169,3 +169,66 @@ P1-08 的 3 个新 integration 文件（`test_v14_p108_management.py` / `_runtim
 > `api/v1/session.py` 的 `getSessionMessages` 里 `revalidateSessionReadAccess` 在 `loadFullMessages` **之前**调用
 > ⇒ **X03 的 403 抛出时，逐条指纹比对根本没被执行** ⇒ **把 X03 的 PASS 记成「逐条指纹防线已验」= 假绿**。
 > 本包用 M1/M2 两组 1:1 变异把三层拆开（见 `2026-12-17-v14-d07/verification.md` §2.4–§2.5）。
+
+---
+
+## V1.5 · INT-07 续写（2026-12-22 · 分支 `feat/v15-int07` · 基线 `00fd8735`）
+
+**本台账在 V1.5 的权威副本已迁到新目录** ⇒
+[`../2026-12-22-v15-int07/`](../2026-12-22-v15-int07/)（六件套 +
+`J01-J08.csv` / `X01-X03.csv` / `new-cases.csv` / `platform-extra.csv` /
+`prod-pending.csv` / `g1-checklist.md`）。本节只记录**台账级增量**。
+
+### 1. 11 项矩阵：V1.5 同版复核结论
+
+| 编号 | V1.4（`8d7fb658`） | V1.5（`00fd8735`） | 变化 |
+|---|---|---|---|
+| J01 | PASS | **PASS**（同版复跑 exit 0） | — |
+| J02 | PASS | **PASS**（同版复跑 exit 0） | — |
+| J03 | PASS | **PASS**（同版复跑 exit 0） | — |
+| J04 | PASS（整条隔离），⚠️ 未决 | **PASS（整条隔离）**，⚠️ **仍未决** | J04 技术样本**仍未到位**（等 A 线 INT-03）⇒ D-01 |
+| J05 | PASS | **PASS**（asset + legacy **两条口径均复跑**） | — |
+| J06 | PASS | **PASS**（同版复跑 exit 0） | — |
+| J07 | PARTIAL，⚠️ 未决 | **PARTIAL**，⚠️ **仍未决** | 治理角色仍不存在 ⇒ D-02 |
+| J08 | PARTIAL，⚠️ 未决 | **PARTIAL**，⚠️ **仍未决** | 消息侧 D-03；**新增第二处同族未决 D-04**（Agent 运行侧存量无依赖历史不隔离） |
+| X01 | PASS | **PASS** | — |
+| X02 | PASS | **PASS**（两条口径均复跑） | — |
+| X03 | PASS（会话级） | **PASS** | **新增**：Agent 运行面同族两面（403 / 占位 + `policyDependency` 剥离） |
+
+⇒ **11 个原编号各一条**（`J01-J08.csv` 8 条 + `X01-X03.csv` 3 条）；**新增 13 条独立**在
+`new-cases.csv`（**不混入原编号**）。
+
+### 2. 本轮新增的**缺口固化**（现状 ≠ 批准）
+
+| # | 缺口 | 固化用例 | 待决 |
+|---|---|---|---|
+| D-04 | Agent 运行侧**存量无依赖历史不隔离** | `test_v15_int_07_run_visibility.py::test_legacy_run_without_dependency_snapshot_keeps_answer` | 签署人 + 业务责任人 |
+| D-05 | **Wiki 写工具审计缺口**（创建/更新无审计行或无操作人） | `test_v15_int_07_wiki_audit.py`（N07/N08） | Wiki 治理线 + 发布负责人 |
+| D-06 | **Wiki 写面无角色门**（任意已认证用户可写删） | `test_v15_int_07_wiki_audit.py::test_any_authenticated_user_can_write_wiki_page` | 业务责任人 + 发布负责人 |
+| D-07 | **流式（SSE）后续片段无撤权复查** | 无用例（**只登记边界**） | 发布负责人 + 安全责任人 |
+
+### 3. 生产待核对清单：从 6 项扩到 **13 项**
+
+V1.4 的 6 项**全部保留且状态不变**（1/2/4/5/6 = UNKNOWN，3 = 待用户吊销，7 = CI 基线义务）。
+**新增 7 项**：8 Agent 运行重验的生产组合版复验 · 9 Wiki 写面生产审计抽查 ·
+10 外部开放面生产拒绝路径 + 真实客户端委托 · 11 真实多副本部署下的租约/停用传播 ·
+12 流式撤权边界（策略未核定）· 13 存量无依赖历史口径裁决。
+
+⇒ **13 项全部 UNKNOWN / 待吊销 / 待裁决**，**不写 0**、**不代签**。
+明细见 `../2026-12-22-v15-int07/prod-pending.csv`。
+
+### 4. 本台账此前「待收」项的 V1.5 状态
+
+| 来源包 | 待收内容 | V1.5 状态 |
+|---|---|---|
+| B04 | 变更前后判定表（FIX-02 V3/V16/V17） | **不在 D 线职责**（归 B 线 INT-01）⇒ 本台账**不再等待**，移交 |
+| D08 | 停用有效性三层次复现矩阵（FIX-04 V5/V9） | **已收**：`Harness/changes/2026-12-17-v14-d08/tool-state.csv`（14 行）；V1.5 **同版复跑 exit 0**（含真实子进程跨副本层）；真实多副本部署仍 UNKNOWN |
+| D02～D06/D09/D10 | 各自专项判定 | 由各包归档自持；D09（FIX-01 V1/V2/V25）**本轮未复跑**，在 `platform-extra.csv` P-01 **单列** |
+| D01 | 角色快照 + 解析来源取证 | **已收**（沿用）；生产调度身份/歧义仍 UNKNOWN |
+
+### 5. CI 基线卫生（V1.5 新增义务）
+
+本包新增 **3 个** integration 文件 ⇒ `integration/` 分片**再次轮转** ⇒ **需重算基线**。
+**本包未改 `baseline.csv`**（纪律：交 B 线 INT-08 / 合并负责人**一次**重算）。
+清单：`test_v15_int_07_run_visibility.py`（6）/ `test_v15_int_07_wiki_audit.py`（5）/
+`test_v15_int_07_int05_rejection.py`（2）。

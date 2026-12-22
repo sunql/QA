@@ -298,7 +298,11 @@ async def findOpenDraft(
     """找该目标上**未发布**的草稿项（没有 ⇒ ``None``）。"""
     if targetId is None:
         return None
-    rows = (
+    # 用 ``.first()`` 取首行（返回 Row，``row[0]`` 是 ORM 实体）：既有单测的
+    # 最小 fake session 只实现 ``first()`` / ``scalar_one_or_none()``，没有
+    # ``scalars()``（test_governance_extension_acl 的 _Result）⇒ 不用 ``scalars()``
+    # 才不会把大量无 DB 直写用例打红。
+    row = (
         await session.execute(
             select(KnowledgeDraftChange)
             .where(
@@ -309,8 +313,8 @@ async def findOpenDraft(
             .order_by(KnowledgeDraftChange.id.desc())
             .limit(1)
         )
-    ).scalars().all()
-    return rows[0] if rows else None
+    ).first()
+    return row[0] if row is not None else None
 
 
 async def assertNoOpenDraft(

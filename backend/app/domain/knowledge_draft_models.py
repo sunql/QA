@@ -180,7 +180,6 @@ class ReleaseProjectionState(Base, TimestampMixin):
 
     投影目标
     --------
-    - ``WORKING_COPY``：把 ACTIVE 快照物化回治理表（工作副本）；
     - ``DOCUMENT_RELATION``：草稿里的**文档关联**变更落到生效关联表；
     - ``GRAPH``：图投影（Neo4j）；
     - ``VECTOR``：向量索引（Milvus）。
@@ -249,7 +248,7 @@ class ReleaseProjectionState(Base, TimestampMixin):
             name="ck_release_projection_state_status",
         ),
         CheckConstraint(
-            "target IN ('WORKING_COPY','DOCUMENT_RELATION','GRAPH','VECTOR')",
+            "target IN ('DOCUMENT_RELATION','GRAPH','VECTOR')",
             name="ck_release_projection_state_target",
         ),
         CheckConstraint(

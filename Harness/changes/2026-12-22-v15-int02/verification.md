@@ -213,3 +213,13 @@ cd backend && python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no
   | `2cde39ae` | 草稿隔离 / 成组发布 / 投影重放 / 有效期区间口径 + 接线 |
   | `bf16fe1b` | 单元 22 条 + 集成 13 条 |
   | `4603ef0e` | 归档六件套 + 迁移演练脚本 |
+
+## CI 修复（2026-12-22 · PR #285 unit shard 3 红）
+
+- `draft_change_service.findOpenDraft` 由 `.scalars().all()` 改为 `.first()`（返回 Row，`row[0]` 为 ORM 实体）
+  —— 既有单测 `test_governance_extension_acl.py::TestOntologyClassAcl` 的最小 fake session 只实现
+  `first()` / `scalar_one_or_none()`，没有 `scalars()`（2 条 AttributeError 由此消除）。
+- `knowledge_draft_models.ReleaseProjectionState` 的 `ck_release_projection_state_target` 去掉 `'WORKING_COPY'`
+  （与迁移 0226 / DB 实际 CHECK 一致；该值从未被写入任何代码路径）。
+- 复跑：`test_governance_extension_acl.py` + `test_orm_check_constraints.py` ⇒ **15 passed**；
+  `test_v15_int02_draft.py`（unit + integration）⇒ **35 passed**。

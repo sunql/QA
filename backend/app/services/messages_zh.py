@@ -1095,3 +1095,36 @@ MSG_SEMANTIC_RELEASE_IMPACT_BLOCKED = (
     "语义发布 {releaseId} 的影响面核验未通过（状态={state}）：{detail}"
     "⇒ 影响未知或不完整时不得激活"
 )
+
+
+# --- V1.5 INT-02 草稿隔离 / 关系有效期区间 / 发布恢复 -------------------------
+# 草稿已存在 ⇒ 旧写入口不得绕行（直写生效数据）。
+MSG_DRAFT_BLOCKS_DIRECT_WRITE = (
+    "目标 {kind} #{targetId} 存在未发布的草稿（draftKey={draftKey}）"
+    "⇒ 旧写入口不得绕行，请先发布该草稿或驳回它"
+)
+# 草稿项审批后被改动 ⇒ 旧批准失效（候选摘要不再匹配）。
+MSG_DRAFT_APPROVAL_STALE = (
+    "草稿 {draftKey} 的第 {itemOrder} 项在批准后被改动"
+    "⇒ 旧批准已失效，须重新确认后再发布"
+)
+# 生效行在草稿打开后被改动 ⇒ 草稿陈旧（并发控制）。
+MSG_DRAFT_BASE_STALE = (
+    "草稿 {draftKey} 的第 {itemOrder} 项对应的生效数据已被改动"
+    "⇒ 草稿已陈旧，请重新基于当前生效版本编辑"
+)
+# 草稿发布基线漂移。
+MSG_DRAFT_BASELINE_DRIFTED = (
+    "草稿 {draftKey} 指向的发布基线已漂移（基线={expected}，当前生效={current}）"
+    "⇒ 旧批准不再适用，须重新评审后再发布"
+)
+# 草稿状态机不允许当前动作。
+MSG_DRAFT_STATUS_INVALID = "草稿 {draftKey} 当前状态 {status}，不允许 {action}"
+# 草稿发布被并发占用。
+MSG_DRAFT_PUBLISH_BUSY = "草稿 {draftKey} 正在发布中，请稍后重试"
+# 关联有效期区间冲突（同一关系的区间不得重叠）。
+MSG_DOCUMENT_REL_VALIDITY_OVERLAP = (
+    "关联 {documentId}/{entityType}/{entityKey} 的有效期区间与既有区间"
+    "（{existingFrom} ~ {existingTo}）冲突（新增 {newFrom} ~ {newTo}）"
+    "⇒ 同一关系的冲突区间拒绝"
+)

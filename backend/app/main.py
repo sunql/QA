@@ -955,6 +955,22 @@ def createApp() -> FastAPI:
                 Depends(getDataAccessScope),
             ],
         )
+    # 草稿隔离 / 成组发布（V1.5 INT-02 · C 线）：独立开关（默认关）。
+    # 写面挂 ``requireAdmin``（与既有本体治理写面同一档）⇒ 草稿的建 / 批 / 发
+    # 都需要管理员；读面登录即可。
+    if settings.enableKnowledgeDraft:
+        from app.api.v1 import knowledge_drafts
+
+        app.include_router(
+            knowledge_drafts.router,
+            prefix="/api/v1/knowledge-drafts",
+            tags=["knowledge-drafts"],
+            dependencies=[
+                Depends(mustChangePasswordGuard),
+                Depends(rateLimitDep),
+                Depends(getDataAccessScope),
+            ],
+        )
     # 对象实例 / 指标 / 知识与证据面板（ONT-04 · V1.4）：独立开关（默认关）。
     if settings.enableObjectKnowledge:
         from app.api.v1 import object_knowledge

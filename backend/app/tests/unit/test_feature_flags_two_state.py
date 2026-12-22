@@ -75,6 +75,8 @@ _ROUTE_GATES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("ENABLE_SEMANTIC_QUERY", ("/api/v1/semantic/query",)),
     # P1-08 · V1.4：AI 应用管理（独立开关，默认关；关 ⇒ 整组不注册）
     ("ENABLE_AI_APPLICATIONS", ("/api/v1/ai-applications",)),
+    # V1.5 INT-02 · C 线：知识草稿隔离 / 成组发布（独立开关，默认关；关 ⇒ 整组不注册）
+    ("ENABLE_KNOWLEDGE_DRAFT", ("/api/v1/knowledge-drafts",)),
 )
 
 # 服务闸门：不挂路由，开关只改变服务层行为 ⇒ 断言「闸门读到的值」。

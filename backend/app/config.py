@@ -273,6 +273,15 @@ class Settings(BaseSettings):
     enableOntologyGovernance: bool = Field(
         default=False, alias="ENABLE_ONTOLOGY_GOVERNANCE"
     )
+    # ===== 草稿隔离 / 成组发布（V1.5 INT-02 · C 线）=====
+    # **草稿层**与**成组发布**的新入口开关；关闭时整组
+    # /api/v1/knowledge-drafts 不注册（404）⇒ 既有直写路径行为**逐条不变**
+    # （草稿层不改变既有接口语义，只在「目标已有未发布草稿」时拦直写）。
+    #
+    # ⚠️ **默认关**：本包不放行生产 ⇒ 开关默认关闭，由发布负责人按环境显式打开。
+    enableKnowledgeDraft: bool = Field(
+        default=False, alias="ENABLE_KNOWLEDGE_DRAFT"
+    )
     # ===== 对象实例 / 指标 / 知识与证据面板（ONT-04 · V1.4）=====
     # 工作台「实例与知识」页签的**新入口**开关；关闭时整组 /api/v1/object-knowledge
     # 不注册（404）⇒ 工作台回落到原页面、原采购只读入口照常可用（验收 C12）。

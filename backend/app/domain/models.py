@@ -2518,15 +2518,28 @@ class DocumentEntityRelation(Base):
     )
 
     __table_args__ = (
-        # 0164：补回唯一性（0030 建过、0042 重建列时丢掉了）。没有它，
-        # service 的「SELECT 查重」在并发下挡不住重复关联。
+        # 0164：补回唯一性（0030 建过、0042 重建列时丢掉了）。
+        # ⚠️ **0226（V1.5 INT-02）放宽**：唯一索引降级为**普通索引** ⇒
+        # 同一 (文档, 实体, 关系类型) 可以并存**多个不重叠的有效期区间**
+        # （「2020-2024 有效、2024-2026 有效」需要两行才表达得了）。
+        # 存量不变量由 `uq_doc_rel_unbounded` 保住：每个键**至多一条无期限关联**
+        # （= 0225 之前的语义 ⇒ 存量行零改写、既有重复创建仍然 409）。
+        # 区间**冲突**由写入口拒绝（应用层 + 事务级 advisory lock）。
         Index(
-            "uq_doc_rel_document_entity",
+            "ix_doc_rel_document_entity",
+            "document_id",
+            "entity_type",
+            "entity_key",
+            "relation_type",
+        ),
+        Index(
+            "uq_doc_rel_unbounded",
             "document_id",
             "entity_type",
             "entity_key",
             "relation_type",
             unique=True,
+            postgresql_where=sa_text("valid_from IS NULL AND valid_to IS NULL"),
         ),
         Index("ix_doc_rel_entity", "entity_type", "entity_key"),
         Index("ix_doc_rel_document", "document_id"),
@@ -3640,3 +3653,9 @@ from app.domain import ont05_models as _ont05_models  # noqa: E402,F401
 # P1-08 AI 应用管理（0222）：`ai_application*` / `ai_knowledge_snapshot` 表。
 # 同理由——Schema drift 与 alembic autogenerate 都靠 Base.metadata 看见这些表。
 from app.domain import ai_application_models as _ai_application_models  # noqa: E402,F401
+
+# V1.5 INT-02（0226）：`knowledge_draft_change` / `release_projection_state`
+# —— **草稿隔离层**与**投影按版本核对**。
+# 同理由——Schema drift 校验与 alembic autogenerate 都靠 Base.metadata 看见这些表，
+# 漏 import ⇒ 被误报成 extra_table（drift）或被 autogenerate 提议 DROP。
+from app.domain import knowledge_draft_models as _knowledge_draft_models  # noqa: E402,F401

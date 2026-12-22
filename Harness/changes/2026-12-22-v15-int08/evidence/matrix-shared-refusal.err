@@ -1,0 +1,1 @@
+拒绝：不同组共用 PG 库（pgIdentity）：A,B,C,D

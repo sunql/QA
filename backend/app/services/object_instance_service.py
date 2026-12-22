@@ -125,6 +125,9 @@ class InstanceQueryParams:
     overdueOnly: bool = False
     offset: int = 0
     limit: int = 20
+    #: 语义发布钉住（统一语义查询路径消费；旧路径忽略）。
+    semanticVersion: str | None = None
+    releaseId: int | None = None
 
 
 def _today() -> date:
@@ -549,6 +552,91 @@ def _normalizeParams(params: InstanceQueryParams) -> InstanceQueryParams:
         overdueOnly=bool(params.overdueOnly),
         offset=offset,
         limit=limit,
+        semanticVersion=params.semanticVersion,
+        releaseId=params.releaseId,
+    )
+
+
+async def _listInstancesUnified(
+    session: AsyncSession,
+    obj: BusinessObject,
+    *,
+    user: CurrentUser,
+    normalized: InstanceQueryParams,
+    filtersState: InstanceFilterState,
+) -> InstanceListRead:
+    """统一语义查询路径（``UNIFIED_SEMANTIC_QUERY_ENTRIES`` 含 workbench_drilldown）。"""
+    from app.services.unified_semantic_query import (
+        UnifiedQueryRequest,
+        runUnifiedQuery,
+    )
+
+    request = UnifiedQueryRequest(
+        objectCode=obj.code,
+        orgCodes=normalized.orgCodes,
+        supplierKeys=normalized.supplierKeys,
+        materialKeys=normalized.materialKeys,
+        dateFrom=normalized.dateFrom,
+        dateTo=normalized.dateTo,
+        monthsBack=normalized.monthsBack,
+        minOverdueDays=normalized.minOverdueDays,
+        overdueOnly=normalized.overdueOnly,
+        offset=normalized.offset,
+        limit=normalized.limit,
+        semanticVersion=normalized.semanticVersion,
+        releaseId=normalized.releaseId,
+    )
+    outcome = await runUnifiedQuery(
+        session,
+        request,
+        user=user,
+        today=_today(),
+        withLines=True,
+        kind="instances",
+    )
+    if outcome.state == "UNAVAILABLE":
+        warnings = list(outcome.warnings)
+        if outcome.detail and outcome.detail not in warnings:
+            warnings.append(outcome.detail)
+        return InstanceListRead(
+            code=obj.code,
+            state=INSTANCE_STATE_UNAVAILABLE,
+            reason=outcome.reason,
+            detail=outcome.detail,
+            filters=filtersState,
+            limit=normalized.limit,
+            offset=normalized.offset,
+            warnings=warnings,
+            query_hash=outcome.queryHash,
+        )
+    total = outcome.total or 0
+    enriched = await enrichPendingLineRows(session, outcome.lineRows or [])
+    rows = [_mapLineRow(row) for row in enriched]
+    nextOffset = (
+        normalized.offset + len(rows)
+        if normalized.offset + len(rows) < total
+        else None
+    )
+    return InstanceListRead(
+        code=obj.code,
+        state=INSTANCE_STATE_EMPTY if total == 0 else INSTANCE_STATE_READY,
+        total=total,
+        offset=normalized.offset,
+        limit=normalized.limit,
+        rows=rows,
+        summary=_mapSummary(outcome.summaryRows or []),
+        excluded_rows=_mapExcluded(outcome.excludedRows or []),
+        filters=filtersState,
+        resume=InstanceResumePosition(
+            offset=normalized.offset,
+            limit=normalized.limit,
+            next_offset=nextOffset,
+            total=total,
+        ),
+        warnings=list(outcome.warnings),
+        semantic_version=outcome.semanticVersion,
+        semantic_release_id=outcome.semanticReleaseId,
+        query_hash=outcome.queryHash,
     )
 
 
@@ -571,6 +659,16 @@ async def listInstances(
             filters=filtersState,
             limit=normalized.limit,
             offset=normalized.offset,
+        )
+    from app.services.unified_semantic_query import unifiedQueryEnabled
+
+    if unifiedQueryEnabled("workbench_drilldown"):
+        return await _listInstancesUnified(
+            session,
+            obj,
+            user=user,
+            normalized=normalized,
+            filtersState=filtersState,
         )
     await _ensureQueryable(session, headerClass, user)
     today = _today()

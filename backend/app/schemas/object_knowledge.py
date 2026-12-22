@@ -166,6 +166,10 @@ class InstanceListRead(CamelModel):
     filters: InstanceFilterState | None = None
     resume: InstanceResumePosition | None = None
     warnings: list[str] = []
+    #: 统一语义查询服务（INT-01）的版本回溯字段；旧路径保持默认 None（加性扩展）。
+    semantic_version: str | None = None
+    semantic_release_id: int | None = None
+    query_hash: str | None = None
 
 
 class MetricDefinitionRead(CamelModel):

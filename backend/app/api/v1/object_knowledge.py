@@ -58,6 +58,8 @@ def _params(
     overdueOnly: bool,
     offset: int,
     limit: int,
+    semanticVersion: str | None = None,
+    releaseId: int | None = None,
 ) -> InstanceQueryParams:
     return InstanceQueryParams(
         orgCodes=_splitKeys(orgCodes),
@@ -70,6 +72,8 @@ def _params(
         overdueOnly=overdueOnly,
         offset=offset,
         limit=limit,
+        semanticVersion=semanticVersion,
+        releaseId=releaseId,
     )
 
 
@@ -91,6 +95,8 @@ async def getObjectInstances(
     overdueOnly: bool = Query(default=False),
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=20, ge=1, le=200),
+    semanticVersion: str | None = Query(default=None),
+    releaseId: int | None = Query(default=None, ge=1),
     user: CurrentUser = Depends(getCurrentUser),
     session: AsyncSession = Depends(getDb),
 ) -> InstanceListRead:
@@ -106,6 +112,8 @@ async def getObjectInstances(
         overdueOnly=overdueOnly,
         offset=offset,
         limit=limit,
+        semanticVersion=semanticVersion,
+        releaseId=releaseId,
     )
     return await listInstances(session, code, user=user, params=params)
 
@@ -126,6 +134,8 @@ async def getObjectMetricExplanation(
     dateTo: str | None = Query(default=None),
     monthsBack: int = Query(default=12, ge=1, le=36),
     minOverdueDays: int | None = Query(default=None, ge=0),
+    semanticVersion: str | None = Query(default=None),
+    releaseId: int | None = Query(default=None, ge=1),
     user: CurrentUser = Depends(getCurrentUser),
     session: AsyncSession = Depends(getDb),
 ) -> MetricExplanationRead:
@@ -141,6 +151,8 @@ async def getObjectMetricExplanation(
         overdueOnly=False,
         offset=0,
         limit=20,
+        semanticVersion=semanticVersion,
+        releaseId=releaseId,
     )
     return await explainMetric(
         session, code, metricCode, user=user, params=params

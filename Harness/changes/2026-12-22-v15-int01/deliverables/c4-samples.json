@@ -1,0 +1,168 @@
+{
+  "contractVersion": "p1-04/c4/v1",
+  "sampleSource": "isolated-test-fixture-D1-D7-PO06 (NOT production data)",
+  "fixedBusinessDate": "2026-12-14",
+  "unit": "件",
+  "entries": [
+    "workbench_summary",
+    "workbench_drilldown",
+    "procurement_pending",
+    "chat",
+    "ai_application",
+    "external_rest"
+  ],
+  "requestSamples": [
+    {
+      "name": "A-all-open",
+      "request": {
+        "objectCode": "PUR_ORDER_DETAIL",
+        "metricCode": null,
+        "orgCodes": ["A"],
+        "supplierKeys": [],
+        "materialKeys": [],
+        "monthsBack": 12,
+        "overdueOnly": false,
+        "offset": 0,
+        "limit": 20,
+        "semanticVersion": null,
+        "releaseId": null
+      }
+    },
+    {
+      "name": "A-overdue-supplier-JIA",
+      "request": {
+        "objectCode": "PUR_ORDER_DETAIL",
+        "metricCode": "OVERDUE_LINES",
+        "orgCodes": ["A"],
+        "supplierKeys": ["JIA"],
+        "overdueOnly": true,
+        "offset": 0,
+        "limit": 20
+      }
+    },
+    {
+      "name": "AB-overdue-authorized-scope",
+      "request": {
+        "objectCode": "PUR_ORDER_DETAIL",
+        "metricCode": null,
+        "orgCodes": ["A", "B"],
+        "overdueOnly": true,
+        "offset": 0,
+        "limit": 20
+      }
+    }
+  ],
+  "outcomeSamples": [
+    {
+      "name": "A-all-open",
+      "state": "READY",
+      "reason": null,
+      "metricCode": null,
+      "contractVersion": "p1-04/c4/v1",
+      "total": 4,
+      "rowKeys": ["A:PO01:10", "A:PO01:20", "A:PO04:10", "A:PO03:10"],
+      "unit": "件",
+      "mixedUnits": false,
+      "excludedRowKeys": ["A:PO06:10"],
+      "summaryRows": [
+        {
+          "UNIT": "件",
+          "OPEN_LINES": 4,
+          "OPEN_QTY": 120.0,
+          "OVERDUE_LINES": 2,
+          "OVERDUE_QTY": 60.0,
+          "NORMAL_OPEN_LINES": 2,
+          "NORMAL_OPEN_QTY": 60.0,
+          "MISSING_DATE_LINES": 1,
+          "EXCLUDED_ROWS": 1
+        }
+      ],
+      "semanticVersion": null,
+      "semanticReleaseId": null,
+      "semanticReason": "c4_release_unavailable",
+      "queryHash": "<sha256-32bytes-of-canonical-request+today+semanticVersion>",
+      "warnings": [
+        "语义版本不可用（c4_release_unavailable）：semanticVersion 未知，以下为受控只读口径结果"
+      ]
+    },
+    {
+      "name": "A-overdue-supplier-JIA",
+      "state": "READY",
+      "total": 1,
+      "rowKeys": ["A:PO01:10"],
+      "unit": "件",
+      "summary": {
+        "overdueLines": 1,
+        "overdueQty": 30.0,
+        "openQty": 30.0,
+        "unit": "件"
+      }
+    },
+    {
+      "name": "AB-overdue-authorized-scope",
+      "state": "READY",
+      "total": 3,
+      "rowKeys": ["B:PO01:10", "A:PO01:10", "A:PO04:10"],
+      "unit": "件",
+      "summary": {
+        "overdueLines": 3,
+        "overdueQty": 140.0,
+        "unit": "件"
+      }
+    },
+    {
+      "name": "A-after-D1-additional-receipt-30",
+      "state": "READY",
+      "total": 1,
+      "rowKeys": ["A:PO04:10"],
+      "unit": "件",
+      "summary": {
+        "overdueLines": 1,
+        "overdueQty": 30.0
+      }
+    },
+    {
+      "name": "A-equal-total-cross-row-adjustment",
+      "state": "READY",
+      "total": 1,
+      "rowKeys": ["A:PO01:10"],
+      "unit": "件",
+      "summary": {
+        "overdueLines": 1,
+        "overdueQty": 30.0
+      },
+      "note": "总量仍为 30，但行集从 D6 切换到 D1；行级 dataStamp 变化使旧缓存不被返回"
+    },
+    {
+      "name": "mixed-units-not-summed",
+      "state": "READY",
+      "unit": null,
+      "mixedUnits": true,
+      "summary": {
+        "openQty": null,
+        "overdueQty": null,
+        "byUnit": [
+          {"unit": "件", "overdueQty": 60.0},
+          {"unit": "吨", "overdueQty": 5.0}
+        ]
+      }
+    },
+    {
+      "name": "pinned-draft-release-rejected",
+      "state": "UNAVAILABLE",
+      "reason": "c4_release_inactive",
+      "detail": "钉住的语义发布不可用（草稿 / 未激活 / 不存在）",
+      "total": null,
+      "rows": [],
+      "semanticVersion": null
+    },
+    {
+      "name": "missing-org-binding-key",
+      "state": "UNAVAILABLE",
+      "reason": "BINDING_MISSING_ORG_KEY",
+      "total": null,
+      "rows": [],
+      "summary": null
+    }
+  ]
+}

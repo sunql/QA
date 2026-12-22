@@ -1066,6 +1066,11 @@ MSG_DOCUMENT_SOURCE_VERSION_NOT_FOUND = (
 MSG_DOCUMENT_VECTORIZE_FORBIDDEN = (
     "只有文档归属部门的成员或管理员可以执行向量化（该操作会消耗模型额度）"
 )
+#: 文档删除授权（B6 / V37）：删除会不可逆清理元数据、向量、图谱与解析产物 ⇒
+#: 路由层 requireAdmin + 服务层兜底（直调 service 无身份/非 admin 同样拒绝）。
+MSG_DOCUMENT_DELETE_FORBIDDEN = (
+    "只有管理员可以删除文档（该操作会清理元数据、向量与图谱索引）"
+)
 MSG_DOCUMENT_VECTORIZE_NO_SOURCE = "该文档没有源文件，无法向量化（请重新上传）"
 
 # --- 文档关联（0164：目标可以是业务对象或知识对象）----------------------------

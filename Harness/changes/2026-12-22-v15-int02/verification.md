@@ -192,3 +192,24 @@ cd backend && DATABASE_URL="postgresql+asyncpg://qa_user:***@localhost:5434/qa_m
 | **真实模型**端到端问答回放 | 属 A 线 INT-03（真实模型 + 40 题批准题库） | A 线交付后引用其同版证据 |
 | **PDF/Excel 原件级**定位与撤权样本 | 属 A 线 + 既有批次（批 4a / 5d / 批 2b-iii） | 引用既有证据，本包不重复建设 |
 | GRAPH / VECTOR 投影**真实执行**（Neo4j / Milvus 实际写入） | 本包只提供**记账 + 重放入口 + 可注入执行器**；真实刷新仍走既有同步服务 | 接线时由 ONT-07/08/09 或发布负责人指定执行器 |
+
+## 7. 提交后的最终确认（committed state）
+
+```bash
+cd backend && .venv/bin/python -m alembic heads            # → 0226 (head)
+cd backend && python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no:randomly \
+     app/tests/unit/test_v15_int02_draft.py \
+     app/tests/integration/test_v15_int02_draft.py \
+     app/tests/unit/test_v14_ont04_relation_validity.py \
+     app/tests/unit/test_v14_p105_relation_fusion.py
+```
+
+- **退出码 0**，**73 passed**（98.35s）；`alembic heads` = **`0226 (head)`**（单 head）。
+- 工作区 `git status` 干净；`baseline.csv` **未改**；**未 push / 未开 PR / 未合并**。
+- 本包 commit：
+  | commit | 内容 |
+  |---|---|
+  | `fdd51c64` | 迁移 0226 + 领域模型 + 关联唯一索引放宽 + 开关 |
+  | `2cde39ae` | 草稿隔离 / 成组发布 / 投影重放 / 有效期区间口径 + 接线 |
+  | `bf16fe1b` | 单元 22 条 + 集成 13 条 |
+  | `4603ef0e` | 归档六件套 + 迁移演练脚本 |

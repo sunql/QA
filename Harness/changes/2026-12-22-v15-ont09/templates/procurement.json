@@ -1,0 +1,670 @@
+{
+  "schemaVersion": "ont-template/v1",
+  "templateCode": "procurement",
+  "templateName": "采购行业模板",
+  "templateVersion": "1.0.0",
+  "description": "采购订单、订单行、收货单及其与供应商/物料的关联映射",
+  "classes": [
+    {
+      "code": "PROCUREMENT_DOCUMENT",
+      "alias": "采购单据基类",
+      "description": "采购类单据的公共字段基类",
+      "sourceTable": "PROCUREMENT_DOCUMENT",
+      "objectType": "Reference",
+      "parentCode": null,
+      "responsibleDepartment": "procurement",
+      "responsibleUser": null
+    },
+    {
+      "code": "PURCHASE_ORDER",
+      "alias": "采购订单",
+      "description": "采购订单头",
+      "sourceTable": "PURCHASE_ORDER",
+      "objectType": "Transaction",
+      "parentCode": "PROCUREMENT_DOCUMENT",
+      "responsibleDepartment": "procurement",
+      "responsibleUser": null
+    },
+    {
+      "code": "PURCHASE_ORDER_LINE",
+      "alias": "采购订单行",
+      "description": "采购订单明细行",
+      "sourceTable": "PURCHASE_ORDER_LINE",
+      "objectType": "Transaction",
+      "parentCode": null,
+      "responsibleDepartment": "procurement",
+      "responsibleUser": null
+    },
+    {
+      "code": "GOODS_RECEIPT",
+      "alias": "收货单",
+      "description": "采购收货单",
+      "sourceTable": "GOODS_RECEIPT",
+      "objectType": "Transaction",
+      "parentCode": "PROCUREMENT_DOCUMENT",
+      "responsibleDepartment": "warehouse",
+      "responsibleUser": null
+    },
+    {
+      "code": "SUPPLIER",
+      "alias": "供应商",
+      "description": "供应商主数据（采购视角最小集合）",
+      "sourceTable": "SUPPLIER",
+      "objectType": "Master",
+      "parentCode": null,
+      "responsibleDepartment": "supplier_management",
+      "responsibleUser": null
+    },
+    {
+      "code": "MATERIAL",
+      "alias": "物料",
+      "description": "物料主数据（采购视角最小集合）",
+      "sourceTable": "MATERIAL",
+      "objectType": "Master",
+      "parentCode": null,
+      "responsibleDepartment": "material_management",
+      "responsibleUser": null
+    }
+  ],
+  "properties": [
+    {
+      "classCode": "PROCUREMENT_DOCUMENT",
+      "code": "DOC_NO",
+      "alias": "单据编号",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": true,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "DOC_NO",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": true,
+        "min": null,
+        "max": null,
+        "pattern": null,
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "PROCUREMENT_DOCUMENT",
+      "code": "DOC_DATE",
+      "alias": "单据日期",
+      "description": null,
+      "dataType": "DATETIME",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "DOC_DATE",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": null
+    },
+    {
+      "classCode": "PROCUREMENT_DOCUMENT",
+      "code": "DOC_STATUS",
+      "alias": "单据状态",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "DOC_STATUS",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": null,
+        "min": null,
+        "max": null,
+        "pattern": null,
+        "allowedValues": [
+          "DRAFT",
+          "APPROVED",
+          "CLOSED"
+        ]
+      }
+    },
+    {
+      "classCode": "PURCHASE_ORDER",
+      "code": "PO_ID",
+      "alias": "订单标识",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": true,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "PO_ID",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": true,
+        "min": null,
+        "max": null,
+        "pattern": null,
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "PURCHASE_ORDER",
+      "code": "SUPPLIER_CODE",
+      "alias": "供应商编码",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": false,
+      "isForeignKey": true,
+      "refClassCode": "SUPPLIER",
+      "sourceColumn": "SUPPLIER_CODE",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": true,
+        "min": null,
+        "max": null,
+        "pattern": null,
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "PURCHASE_ORDER",
+      "code": "TOTAL_AMOUNT",
+      "alias": "订单总金额",
+      "description": null,
+      "dataType": "DECIMAL",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "TOTAL_AMOUNT",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": null,
+        "min": "0",
+        "max": null,
+        "pattern": null,
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "PURCHASE_ORDER",
+      "code": "CURRENCY",
+      "alias": "币种",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "CURRENCY",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": null,
+        "min": null,
+        "max": null,
+        "pattern": null,
+        "allowedValues": [
+          "CNY",
+          "USD",
+          "EUR"
+        ]
+      }
+    },
+    {
+      "classCode": "PURCHASE_ORDER_LINE",
+      "code": "LINE_ID",
+      "alias": "订单行标识",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": true,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "LINE_ID",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": true,
+        "min": null,
+        "max": null,
+        "pattern": null,
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "PURCHASE_ORDER_LINE",
+      "code": "PO_ID",
+      "alias": "订单标识",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": false,
+      "isForeignKey": true,
+      "refClassCode": "PURCHASE_ORDER",
+      "sourceColumn": "PO_ID",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": true,
+        "min": null,
+        "max": null,
+        "pattern": null,
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "PURCHASE_ORDER_LINE",
+      "code": "LINE_NO",
+      "alias": "行号",
+      "description": null,
+      "dataType": "INT",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "LINE_NO",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": true,
+        "min": "1",
+        "max": null,
+        "pattern": null,
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "PURCHASE_ORDER_LINE",
+      "code": "MATERIAL_CODE",
+      "alias": "物料编码",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": false,
+      "isForeignKey": true,
+      "refClassCode": "MATERIAL",
+      "sourceColumn": "MATERIAL_CODE",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": true,
+        "min": null,
+        "max": null,
+        "pattern": null,
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "PURCHASE_ORDER_LINE",
+      "code": "QUANTITY",
+      "alias": "订购数量",
+      "description": null,
+      "dataType": "DECIMAL",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "QUANTITY",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": true,
+        "min": "0",
+        "max": null,
+        "pattern": null,
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "PURCHASE_ORDER_LINE",
+      "code": "RECEIVED_QTY",
+      "alias": "已收货数量",
+      "description": null,
+      "dataType": "DECIMAL",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "RECEIVED_QTY",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": null,
+        "min": "0",
+        "max": null,
+        "pattern": null,
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "PURCHASE_ORDER_LINE",
+      "code": "UNIT",
+      "alias": "单位",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "UNIT",
+      "unit": "件",
+      "businessAliases": null,
+      "constraints": null
+    },
+    {
+      "classCode": "PURCHASE_ORDER_LINE",
+      "code": "UNIT_PRICE",
+      "alias": "单价",
+      "description": null,
+      "dataType": "DECIMAL",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "UNIT_PRICE",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": null,
+        "min": "0",
+        "max": null,
+        "pattern": null,
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "GOODS_RECEIPT",
+      "code": "RECEIPT_ID",
+      "alias": "收货单标识",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": true,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "RECEIPT_ID",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": true,
+        "min": null,
+        "max": null,
+        "pattern": null,
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "GOODS_RECEIPT",
+      "code": "PO_ID",
+      "alias": "订单标识",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": false,
+      "isForeignKey": true,
+      "refClassCode": "PURCHASE_ORDER",
+      "sourceColumn": "PO_ID",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": true,
+        "min": null,
+        "max": null,
+        "pattern": null,
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "GOODS_RECEIPT",
+      "code": "RECEIPT_QTY",
+      "alias": "收货数量",
+      "description": null,
+      "dataType": "DECIMAL",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "RECEIPT_QTY",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": true,
+        "min": "0",
+        "max": null,
+        "pattern": null,
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "GOODS_RECEIPT",
+      "code": "RECEIVED_DATE",
+      "alias": "收货日期",
+      "description": null,
+      "dataType": "DATETIME",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "RECEIVED_DATE",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": null
+    },
+    {
+      "classCode": "SUPPLIER",
+      "code": "SUPPLIER_CODE",
+      "alias": "供应商编码",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": true,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "SUPPLIER_CODE",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": true,
+        "min": null,
+        "max": null,
+        "pattern": null,
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "SUPPLIER",
+      "code": "SUPPLIER_NAME",
+      "alias": "供应商名称",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "SUPPLIER_NAME",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": true,
+        "min": null,
+        "max": null,
+        "pattern": null,
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "SUPPLIER",
+      "code": "TAX_ID",
+      "alias": "统一社会信用代码",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "TAX_ID",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": null,
+        "min": null,
+        "max": null,
+        "pattern": "^[0-9A-Z]{18}$",
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "SUPPLIER",
+      "code": "STATUS",
+      "alias": "状态",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "STATUS",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": null
+    },
+    {
+      "classCode": "MATERIAL",
+      "code": "MATERIAL_CODE",
+      "alias": "物料编码",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": true,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "MATERIAL_CODE",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": true,
+        "min": null,
+        "max": null,
+        "pattern": null,
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "MATERIAL",
+      "code": "MATERIAL_NAME",
+      "alias": "物料名称",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "MATERIAL_NAME",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": true,
+        "min": null,
+        "max": null,
+        "pattern": null,
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "MATERIAL",
+      "code": "SPECIFICATION",
+      "alias": "规格型号",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "SPECIFICATION",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": null
+    },
+    {
+      "classCode": "MATERIAL",
+      "code": "STD_COST",
+      "alias": "标准成本",
+      "description": null,
+      "dataType": "DECIMAL",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "STD_COST",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": null,
+        "min": "0",
+        "max": null,
+        "pattern": null,
+        "allowedValues": null
+      }
+    }
+  ],
+  "joins": [
+    {
+      "code": "PO_TO_SUPPLIER",
+      "sourceClassCode": "PURCHASE_ORDER",
+      "sourceColumns": [
+        "SUPPLIER_CODE"
+      ],
+      "targetClassCode": "SUPPLIER",
+      "targetColumns": [
+        "SUPPLIER_CODE"
+      ],
+      "joinType": "INNER",
+      "relationType": "foreign_key",
+      "description": "采购订单 → 供应商（SUPPLIER_CODE）"
+    },
+    {
+      "code": "LINE_TO_PO",
+      "sourceClassCode": "PURCHASE_ORDER_LINE",
+      "sourceColumns": [
+        "PO_ID"
+      ],
+      "targetClassCode": "PURCHASE_ORDER",
+      "targetColumns": [
+        "PO_ID"
+      ],
+      "joinType": "INNER",
+      "relationType": "foreign_key",
+      "description": "订单行 → 订单头（PO_ID）"
+    },
+    {
+      "code": "LINE_TO_MATERIAL",
+      "sourceClassCode": "PURCHASE_ORDER_LINE",
+      "sourceColumns": [
+        "MATERIAL_CODE"
+      ],
+      "targetClassCode": "MATERIAL",
+      "targetColumns": [
+        "MATERIAL_CODE"
+      ],
+      "joinType": "INNER",
+      "relationType": "foreign_key",
+      "description": "订单行 → 物料（MATERIAL_CODE）"
+    },
+    {
+      "code": "RECEIPT_TO_PO",
+      "sourceClassCode": "GOODS_RECEIPT",
+      "sourceColumns": [
+        "PO_ID"
+      ],
+      "targetClassCode": "PURCHASE_ORDER",
+      "targetColumns": [
+        "PO_ID"
+      ],
+      "joinType": "INNER",
+      "relationType": "foreign_key",
+      "description": "收货单 → 采购订单（PO_ID）"
+    }
+  ],
+  "relations": [
+    {
+      "code": "PO_CONTAINS_LINE",
+      "sourceClassCode": "PURCHASE_ORDER",
+      "targetClassCode": "PURCHASE_ORDER_LINE",
+      "relationType": "CONTAINS",
+      "description": "订单包含订单行"
+    },
+    {
+      "code": "SUPPLIER_SUPPLIES_PO",
+      "sourceClassCode": "SUPPLIER",
+      "targetClassCode": "PURCHASE_ORDER",
+      "relationType": "SUPPLIES",
+      "description": "供应商供货给订单"
+    },
+    {
+      "code": "RECEIPT_RELATED_TO_PO",
+      "sourceClassCode": "GOODS_RECEIPT",
+      "targetClassCode": "PURCHASE_ORDER",
+      "relationType": "RELATED_TO",
+      "description": "收货单关联采购订单"
+    }
+  ]
+}

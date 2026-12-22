@@ -1,0 +1,75 @@
+{
+  "unknownVersion": [
+    {
+      "severity": "error",
+      "code": "UNKNOWN_VERSION",
+      "message": "不支持的模板版本 'ont-template/v99'",
+      "fixHint": "受支持版本：ont-template/v1",
+      "file": "procurement_bad_version.json",
+      "sheet": null,
+      "row": null,
+      "column": null,
+      "field": "schemaVersion",
+      "path": "schemaVersion",
+      "value": "ont-template/v99"
+    }
+  ],
+  "duplicateCodeAndMissingReference": [
+    {
+      "severity": "error",
+      "code": "DUPLICATE_CODE",
+      "message": "类编码 PROCUREMENT_DOCUMENT 重复（首次出现于 classes[0]）",
+      "fixHint": "编码在同一模板内必须唯一：删除重复行或改为不同编码",
+      "file": "procurement_dup_ref.json",
+      "sheet": null,
+      "row": null,
+      "column": null,
+      "field": "code",
+      "path": "classes[6].code",
+      "value": "PROCUREMENT_DOCUMENT"
+    },
+    {
+      "severity": "error",
+      "code": "MISSING_REFERENCE",
+      "message": "join 端点类 GHOST_CLASS 不存在；依赖原因：join 两端必须是模板内或既有本体的类",
+      "fixHint": "补充端点类定义，或修正类编码",
+      "file": "procurement_dup_ref.json",
+      "sheet": null,
+      "row": null,
+      "column": null,
+      "field": "targetClassCode",
+      "path": "joins[0].targetClassCode",
+      "value": "GHOST_CLASS"
+    }
+  ],
+  "cyclicInheritance": [
+    {
+      "severity": "error",
+      "code": "CYCLIC_INHERITANCE",
+      "message": "循环继承：A → C → B → A",
+      "fixHint": "打破循环：把环中某个类的父类 parentCode 置空作为根",
+      "file": "cycle.json",
+      "sheet": null,
+      "row": null,
+      "column": null,
+      "field": "parentCode",
+      "path": "classes[0].parentCode",
+      "value": "A"
+    }
+  ],
+  "excelMissingRequiredColumn": [
+    {
+      "severity": "error",
+      "code": "MISSING_REQUIRED_COLUMN",
+      "message": "Properties 表缺少必填列 dataType",
+      "fixHint": "在 Properties 表首行补回必填列 dataType",
+      "file": "missing_column.xlsx",
+      "sheet": "Properties",
+      "row": 1,
+      "column": "dataType",
+      "field": "dataType",
+      "path": null,
+      "value": null
+    }
+  ]
+}

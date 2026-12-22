@@ -699,6 +699,7 @@ def createApp() -> FastAPI:
         messages,
         model_config,
         ontology,
+        ontology_templates,
         ops_dashboard,
         organizations,
         procurement_bindings,
@@ -729,6 +730,12 @@ def createApp() -> FastAPI:
     )
     app.include_router(session.router, prefix="/api/v1/sessions", tags=["sessions"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
     app.include_router(ontology.router, prefix="/api/v1", tags=["ontology"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
+    app.include_router(
+        ontology_templates.router,
+        prefix="/api/v1",
+        tags=["ontology-templates"],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
+    )
     app.include_router(evidences.router, prefix="/api/v1", tags=["evidences"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
     app.include_router(id_mapping.router, prefix="/api/v1", tags=["id-mapping"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
     app.include_router(

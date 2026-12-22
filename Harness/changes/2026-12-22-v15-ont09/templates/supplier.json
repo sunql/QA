@@ -1,0 +1,490 @@
+{
+  "schemaVersion": "ont-template/v1",
+  "templateCode": "supplier",
+  "templateName": "供应商行业模板",
+  "templateVersion": "1.0.0",
+  "description": "供应商主档、联系人与资质证书结构及关联",
+  "classes": [
+    {
+      "code": "SUPPLIER_ENTITY",
+      "alias": "往来实体基类",
+      "description": "供应商与联系人共享的往来实体字段",
+      "sourceTable": "SUPPLIER_ENTITY",
+      "objectType": "Reference",
+      "parentCode": null,
+      "responsibleDepartment": "supplier_management",
+      "responsibleUser": null
+    },
+    {
+      "code": "SUPPLIER",
+      "alias": "供应商档案",
+      "description": "供应商主档",
+      "sourceTable": "SUPPLIER",
+      "objectType": "Master",
+      "parentCode": "SUPPLIER_ENTITY",
+      "responsibleDepartment": "supplier_management",
+      "responsibleUser": null
+    },
+    {
+      "code": "SUPPLIER_CONTACT",
+      "alias": "供应商联系人",
+      "description": "供应商联系人",
+      "sourceTable": "SUPPLIER_CONTACT",
+      "objectType": "Master",
+      "parentCode": "SUPPLIER_ENTITY",
+      "responsibleDepartment": "supplier_management",
+      "responsibleUser": null
+    },
+    {
+      "code": "SUPPLIER_QUALIFICATION",
+      "alias": "供应商资质",
+      "description": "供应商标书与资质证书",
+      "sourceTable": "SUPPLIER_QUALIFICATION",
+      "objectType": "Transaction",
+      "parentCode": null,
+      "responsibleDepartment": "supplier_management",
+      "responsibleUser": null
+    }
+  ],
+  "properties": [
+    {
+      "classCode": "SUPPLIER_ENTITY",
+      "code": "PARTY_CODE",
+      "alias": "往来实体编码",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": true,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "PARTY_CODE",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": true,
+        "min": null,
+        "max": null,
+        "pattern": null,
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "SUPPLIER_ENTITY",
+      "code": "PARTY_NAME",
+      "alias": "往来实体名称",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "PARTY_NAME",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": null
+    },
+    {
+      "classCode": "SUPPLIER_ENTITY",
+      "code": "STATUS",
+      "alias": "状态",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "STATUS",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": null,
+        "min": null,
+        "max": null,
+        "pattern": null,
+        "allowedValues": [
+          "ACTIVE",
+          "INACTIVE",
+          "BLOCKED"
+        ]
+      }
+    },
+    {
+      "classCode": "SUPPLIER",
+      "code": "SUPPLIER_ID",
+      "alias": "供应商标识",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": true,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "SUPPLIER_ID",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": true,
+        "min": null,
+        "max": null,
+        "pattern": null,
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "SUPPLIER",
+      "code": "SUPPLIER_CODE",
+      "alias": "供应商编码",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "SUPPLIER_CODE",
+      "unit": null,
+      "businessAliases": [
+        "供应商编号"
+      ],
+      "constraints": {
+        "notNull": true,
+        "min": null,
+        "max": null,
+        "pattern": null,
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "SUPPLIER",
+      "code": "TAX_ID",
+      "alias": "统一社会信用代码",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "TAX_ID",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": null,
+        "min": null,
+        "max": null,
+        "pattern": "^[0-9A-Z]{18}$",
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "SUPPLIER",
+      "code": "REGISTERED_CAPITAL",
+      "alias": "注册资本",
+      "description": null,
+      "dataType": "DECIMAL",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "REGISTERED_CAPITAL",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": null,
+        "min": "0",
+        "max": null,
+        "pattern": null,
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "SUPPLIER",
+      "code": "COUNTRY_CODE",
+      "alias": "国家代码",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "COUNTRY_CODE",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": null,
+        "min": null,
+        "max": null,
+        "pattern": null,
+        "allowedValues": [
+          "CN",
+          "US",
+          "JP"
+        ]
+      }
+    },
+    {
+      "classCode": "SUPPLIER_CONTACT",
+      "code": "CONTACT_ID",
+      "alias": "联系人标识",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": true,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "CONTACT_ID",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": true,
+        "min": null,
+        "max": null,
+        "pattern": null,
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "SUPPLIER_CONTACT",
+      "code": "SUPPLIER_CODE",
+      "alias": "供应商编码",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": false,
+      "isForeignKey": true,
+      "refClassCode": "SUPPLIER",
+      "sourceColumn": "SUPPLIER_CODE",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": true,
+        "min": null,
+        "max": null,
+        "pattern": null,
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "SUPPLIER_CONTACT",
+      "code": "CONTACT_NAME",
+      "alias": "联系人姓名",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "CONTACT_NAME",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": true,
+        "min": null,
+        "max": null,
+        "pattern": null,
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "SUPPLIER_CONTACT",
+      "code": "EMAIL",
+      "alias": "邮箱",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "EMAIL",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": null,
+        "min": null,
+        "max": null,
+        "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "SUPPLIER_CONTACT",
+      "code": "PHONE",
+      "alias": "联系电话",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "PHONE",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": null
+    },
+    {
+      "classCode": "SUPPLIER_CONTACT",
+      "code": "IS_PRIMARY",
+      "alias": "是否主联系人",
+      "description": null,
+      "dataType": "BOOLEAN",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "IS_PRIMARY",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": null
+    },
+    {
+      "classCode": "SUPPLIER_QUALIFICATION",
+      "code": "QUAL_ID",
+      "alias": "资质标识",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": true,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "QUAL_ID",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": true,
+        "min": null,
+        "max": null,
+        "pattern": null,
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "SUPPLIER_QUALIFICATION",
+      "code": "SUPPLIER_CODE",
+      "alias": "供应商编码",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": false,
+      "isForeignKey": true,
+      "refClassCode": "SUPPLIER",
+      "sourceColumn": "SUPPLIER_CODE",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": true,
+        "min": null,
+        "max": null,
+        "pattern": null,
+        "allowedValues": null
+      }
+    },
+    {
+      "classCode": "SUPPLIER_QUALIFICATION",
+      "code": "CERT_TYPE",
+      "alias": "证书类型",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "CERT_TYPE",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": {
+        "notNull": null,
+        "min": null,
+        "max": null,
+        "pattern": null,
+        "allowedValues": [
+          "ISO9001",
+          "ISO14001",
+          "ISO45001",
+          "OTHER"
+        ]
+      }
+    },
+    {
+      "classCode": "SUPPLIER_QUALIFICATION",
+      "code": "CERT_NO",
+      "alias": "证书编号",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "CERT_NO",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": null
+    },
+    {
+      "classCode": "SUPPLIER_QUALIFICATION",
+      "code": "VALID_FROM",
+      "alias": "生效日期",
+      "description": null,
+      "dataType": "DATETIME",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "VALID_FROM",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": null
+    },
+    {
+      "classCode": "SUPPLIER_QUALIFICATION",
+      "code": "VALID_TO",
+      "alias": "失效日期",
+      "description": null,
+      "dataType": "DATETIME",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "VALID_TO",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": null
+    },
+    {
+      "classCode": "SUPPLIER_QUALIFICATION",
+      "code": "STATUS",
+      "alias": "资质状态",
+      "description": null,
+      "dataType": "STRING",
+      "isPrimaryKey": false,
+      "isForeignKey": false,
+      "refClassCode": null,
+      "sourceColumn": "STATUS",
+      "unit": null,
+      "businessAliases": null,
+      "constraints": null
+    }
+  ],
+  "joins": [
+    {
+      "code": "CONTACT_TO_SUPPLIER",
+      "sourceClassCode": "SUPPLIER_CONTACT",
+      "sourceColumns": [
+        "SUPPLIER_CODE"
+      ],
+      "targetClassCode": "SUPPLIER",
+      "targetColumns": [
+        "SUPPLIER_CODE"
+      ],
+      "joinType": "INNER",
+      "relationType": "foreign_key",
+      "description": "联系人 → 供应商（SUPPLIER_CODE）"
+    },
+    {
+      "code": "QUALIFICATION_TO_SUPPLIER",
+      "sourceClassCode": "SUPPLIER_QUALIFICATION",
+      "sourceColumns": [
+        "SUPPLIER_CODE"
+      ],
+      "targetClassCode": "SUPPLIER",
+      "targetColumns": [
+        "SUPPLIER_CODE"
+      ],
+      "joinType": "INNER",
+      "relationType": "foreign_key",
+      "description": "资质 → 供应商（SUPPLIER_CODE）"
+    }
+  ],
+  "relations": [
+    {
+      "code": "SUPPLIER_CONTAINS_CONTACT",
+      "sourceClassCode": "SUPPLIER",
+      "targetClassCode": "SUPPLIER_CONTACT",
+      "relationType": "CONTAINS",
+      "description": "供应商包含联系人"
+    },
+    {
+      "code": "SUPPLIER_CONTAINS_QUALIFICATION",
+      "sourceClassCode": "SUPPLIER",
+      "targetClassCode": "SUPPLIER_QUALIFICATION",
+      "relationType": "CONTAINS",
+      "description": "供应商包含资质"
+    }
+  ]
+}

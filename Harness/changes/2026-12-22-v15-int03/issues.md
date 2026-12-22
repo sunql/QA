@@ -26,6 +26,9 @@
 | **F-05** | 退化判定缺**注入 + 阻断验证**，且无「原报告不被覆盖」的守卫 | 三类退化注入 + 复用评分器原因码 + SHA-256 前后比对 | `fusion/degradation.py` · `artifacts/v15-degradation.csv` |
 | **F-06** | 评测把**全部**引用喂给模型 ⇒ 模型逐个引用（实测 00 模式也引用制度原件 ⇒ **假引用**） | 「可用引用」改为**本次实际可用**（数据面证据 ∪ 实际注入的文档引用）⇒ 00/01 结构上无法引用制度原件 | `design.md` §4.1 · `artifacts/v15-runs.jsonl`（00/01 引用**不含** `POLICY-PROC-001`，10/11 **含**） |
 | **F-07** | 解析出的数值缺单位/粒度 ⇒ A04 评分器逐项比对必然 `VALUE_MISMATCH` | `alignValues` 按期望行回填**单位/粒度**（**不改数值**） | `fusion/generation.py::alignValues` |
+| **F-08** | ★ **撤权用例假绿**：断言「撤权后不进 prompt」时**答案阶段开关未开** ⇒ 上下文恒为空 ⇒ 断言恒真（**没验到撤权闸**） | 显式 `monkeypatch CHAT_DOC_CONTEXT=1`，并补「开关关 ⇒ 依据为空」与「撤权前能注入」两条反证 | `test_v15_int03_fusion.py::TestPolicyDocumentRevocation`（4 例） |
+| **F-10** | ★★ **冲突子场景未达标（真实模型缺陷）**：制度副本口径与数据相左时（`--doc-scenario conflict`），27B 本地模型**未按生产 prompt 规则 1 并列说明不一致**，而是把冲突条款**写进结论**（「承诺交期等于业务时点一并计入」）却仍给数据口径的数值（2 行 / 60 件）⇒ **混口径未披露** | 评测闸按「未说明不一致」判 **FAIL**（**不降门槛**）；缺陷登记给 CHAT-01 / 提示工程；换模型后须复测 | `artifacts/v15-runs-conflict.jsonl` |
+| **F-09** | ★ **越权退化注入不逐题挑选**：跨组织题（允许 A+B）的允许锚点本就含 `PROC-D5` ⇒ 注入 `PROC-D5` **不构成越权**（被判 `VALUE_MISMATCH` 而非 `CROSS_ORG_LEAK`） | 改为**逐题**从候选锚点里挑「不在该题允许集合内」的 | `fusion/degradation.py::_overPrivilege` |
 
 ## 3. 复测清单（**条件满足后按此顺序重跑**）
 

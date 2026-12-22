@@ -5,8 +5,10 @@
 分支      feat/v15-int03（基线 origin/main 00fd8735 = #282 B03 CI 性能方案包）
 代码提交  见 summary.md §「提交列表」（本目录为增量，未 push、未开 PR）
 执行日期  2026-12-22
-测试库    qa_metadata_test_v15a @ localhost:5434（专用、可销毁；alembic head = 0225，**本包无迁移**）
+测试库    qa_metadata_test_v15a @ localhost:5434（**测试套件**用；专用、可销毁；alembic head = 0225，**本包无迁移**）
+评测证据库 qa_metadata_test_v15a_gen @ localhost:5434（**本轮实测证据**用；独立建库 ⇒ 与其它会话的 pytest 并行**不争用**同一库；alembic head = 0225）
 模型      本地 Qwen3.8-27B-4bit @ 127.0.0.1:8888（受控名单内；**数据不出内网**）
+真实模型档 V15_INT03_MODEL_NAME / V15_INT03_MODEL_ENDPOINT / V15_INT03_MODEL_API_KEY（**环境变量，不进仓库**；测试库 llm_config 会被清库流程清掉 ⇒ 用例自播种）
 ```
 
 ## 1. 任务书与总控

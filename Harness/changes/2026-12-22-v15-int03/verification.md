@@ -75,7 +75,8 @@
 | 命令（`cd backend`） | 退出码 | 结果 |
 |---|---:|---|
 | `python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no:randomly app/tests/unit/test_v15_int03_roster.py app/tests/unit/test_v15_int03_generation.py app/tests/unit/test_v15_int03_dedupe.py app/tests/unit/test_v15_int03_degradation.py` | 0 | **68 passed** |
-| `python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no:randomly app/tests/integration/test_v15_int03_fusion.py app/tests/integration/test_v14_a05_runner.py app/tests/unit/test_v14_a04_recompute.py app/tests/unit/test_v14_a05_main_record.py app/tests/unit/test_p1_09_cases.py app/tests/unit/test_p1_09_review_gate.py app/tests/unit/test_v14_c01_a05_truth.py app/tests/unit/test_v15_int03_*.py` | 见下 | 见下（**含 A04/A05 既有套件回归**） |
+| `python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no:randomly app/tests/integration/test_v15_int03_fusion.py app/tests/integration/test_v14_a05_runner.py app/tests/unit/test_v14_a04_recompute.py app/tests/unit/test_v14_a05_main_record.py app/tests/unit/test_p1_09_cases.py app/tests/unit/test_p1_09_review_gate.py app/tests/unit/test_v14_c01_a05_truth.py app/tests/unit/test_v15_int03_roster.py app/tests/unit/test_v15_int03_generation.py app/tests/unit/test_v15_int03_dedupe.py app/tests/unit/test_v15_int03_degradation.py` | **0** | **214 passed**（含**真实模型档** 1 例：本地 Qwen3.8-27B-4bit 真实调用 + 引用落在本次可用来源内；**A04/A05 既有套件全绿** ⇒ 本包改动未回归） |
+| 同上但**不带** `V15_INT03_MODEL_*`（真实模型档 ⇒ skip） | 0 | 213 passed + **1 skipped**（skip 理由点名缺环境变量） |
 | `.venv/bin/python -m ruff check <本包改动文件>` | 0 | All checks passed（`fusion/scoring.py` / `fusion/sources.py` 的 3 处为**既有**告警，非本包引入） |
 | `git diff --check` | 0 | 无行尾空白 |
 

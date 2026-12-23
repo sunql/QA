@@ -25,6 +25,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    CheckConstraint,
     UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column
@@ -39,6 +40,15 @@ class ServiceHealthProbeSample(Base):
     """一次探针采样（追加写）。"""
 
     __tablename__ = "service_health_probe_sample"
+    # ⚠️ **ORM ⇄ 迁移 0229 逐字对称**：CHECK 表达式、约束名两边必须一致
+    # （守卫 `test_orm_check_constraints` 断言 DB 有 ⇒ ORM 必须声明，
+    #  否则 alembic autogenerate 会提议 DROP）。
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('normal','abnormal','unknown','not_configured','disabled')",
+            name="ck_service_health_sample_status",
+        ),
+    )
 
     id: Mapped[int] = mapped_column(BigIntPk, primary_key=True, autoincrement=True)
     probe_key: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
@@ -64,6 +74,12 @@ class ServiceHealthAlertEpisode(Base):
     __table_args__ = (
         UniqueConstraint(
             "probe_key", "episode_no", name="uq_service_health_episode_probe_no"
+        ),
+        # ⚠️ **ORM ⇄ 迁移 0229 逐字对称**（见上）。
+        CheckConstraint(
+            "last_status IS NULL OR last_status IN "
+            "('normal','abnormal','unknown','not_configured','disabled')",
+            name="ck_service_health_episode_status",
         ),
     )
 

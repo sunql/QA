@@ -168,3 +168,26 @@ RULE-01（PR #297）合并后 **0228 已在 main** ⇒ 若不改，0228 与 0229
 ⇒ 已改为 `down_revision = "0228"` ⇒ 链 `0229 → 0228 → 0227 → 0226 → …`；`alembic heads` = **0229 (head) 单 head** ✓
 ⇒ 归档（summary/verification/baseline/design/rollback）中的链描述同步更新。
 复跑：`test_v15_ops_02_health.py` + `test_v15_ops_02_health_api.py` ⇒ **45 passed**。
+
+## CI 修复（PR #299 unit shard 3 红）
+
+- **真实缺陷**：`service_health_probe_sample` 与 `service_health_alert_episode` 两张新表在
+  **迁移 0229 里有 CHECK 约束**，但 **ORM 未声明** ⇒ 守卫
+  `test_orm_check_constraints` 报「ORM 缺少 CHECK 约束声明（DB 有、ORM 没有 ⇒
+  alembic autogenerate 会提议 DROP）」⇒ 已在 `backend/app/models/service_health.py`
+  补 `CheckConstraint`（表达式与迁移**逐字一致**）⇒ 复跑 **4 passed**。
+
+### ⚠️ 附带发现：alembic 会「跳过」中途插入的迁移（本包开发期踩到）
+
+本包开发期间，worktree 基于的 main **尚无 0228（RULE-01）**，链是 `0227 → 0229`
+⇒ 该库被 upgrade 到 `0229`（`business_rule_set` 表从未建立）。
+之后 rebase 引入 0228 ⇒ alembic 看到当前版本已是 `0229` ⇒ **视 0228 为已应用**
+⇒ 0228 的表**永远缺失**（守卫报「ORM 建模了但 DB 里没有这张表」）。
+
+⇒ **处置**：drop + recreate 库后 `alembic upgrade head` ⇒ 日志确认
+`0227 -> 0228`、`0228 -> 0229` **逐个执行** ⇒ 表齐全 ⇒ 守卫全绿。
+⇒ **部署纪律（重要）**：**中间插入的迁移必须让所有已升级的环境重跑完整链**
+（drop/recreate 或 `alembic stamp` + 手工建表），**不能**只在新环境上跑；
+否则该环境的迁移链会出现「版本号已越过、实际未执行」的**静默缺口**。
+⇒ 本包已把 0229 的 `down_revision` 接到 **0228**（而非 0227）⇒ 新环境链完整；
+⚠️ 但**任何曾单独应用过 0229 的环境**（仅本包开发期的本地库）需重建。

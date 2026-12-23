@@ -116,6 +116,13 @@ READ_ONLY_MCP_TOOL_NAMES: frozenset[str] = frozenset({
     "wiki_read",
     "wiki_graph_insights",
     "wiki_graph_communities",
+    # INT-05：开放面 AI 应用只读工具（app_query / app_evidence）。
+    # ⚠️ **本清单不等于「外部可见清单」**：外部放行由
+    # `mcp_external_guard.isAllowedForExternal` 独立判定（已批准只读工具 ∪
+    # 开关已开的开放面工具）⇒ 把只读工具列入这里**不会**扩大外部暴露面。
+    # 这里只回答「哪些工具是只读的」⇒ 供契约/验收核对。
+    "app_query",
+    "app_evidence",
 })
 WRITE_MCP_TOOL_NAMES: frozenset[str] = frozenset({
     "wiki_update_dimension",

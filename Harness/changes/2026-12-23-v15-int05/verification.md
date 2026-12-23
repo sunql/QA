@@ -155,3 +155,14 @@ factsEqual = true      citationsEqual = true      appVersionEqual = true
   （**只读本开关自身**）作为取证入口；两函数职责与关系已在 docstring 写明
   （避免出现第二份开关口径）。
 - 复跑：`test_feature_flags_two_state.py` ⇒ **25 passed**。
+
+## CI 修复 2（2026-12-23 · PR #294 integration shard 0 红）
+
+- `test_mcp_server.py::test_all_ten_tools_registered` 与
+  `test_readonly_mcp_tool_inventory_is_explicit` 断言的是**进程内**工具集合（10 个 Wiki 工具），
+  而 INT-05 新增的开放面只读工具 `app_query` / `app_evidence` **始终注册**（工具注册是事实）⇒ 集合变为 12 个。
+  - `READ_ONLY_MCP_TOOL_NAMES` 增补这两个只读工具，并注明**本清单 ≠ 外部可见清单**
+    （外部放行由 `mcp_external_guard.isAllowedForExternal` 独立判定 ⇒ 不扩大外部暴露面）；
+  - 用例改名为 `test_all_registered_tools_present`（不再含 "ten"）并更新期望集合（**集合相等**保护保留）。
+- ⚠️ `test_mcp_server.py` **不在** 51 个核心集成套件内 ⇒ 改名不影响基线节点名。
+- 复跑：`test_mcp_server.py` + `test_mcp_auth.py` + `test_feature_flags_two_state.py` ⇒ **51 passed**。

@@ -44,6 +44,10 @@ if [ "$HEAD_COUNT" -ne 1 ]; then
 fi
 
 say "2) 回到 0227 基线态并取存量表数（0228 只新建两张表 ⇒ 基线不含它们）"
+# ⚠️ **空库必须先升到 head**（新建库无版本号 ⇒ 直接 downgrade 报
+# 「not a valid downgrade target」）。原脚本缺这一步 ⇒ 只在「库已停在某个版本」
+# 的库上才能跑 ⇒ 演练脚本本身对空库不可用 ⇒ 补齐。
+"$PY" -m alembic upgrade head
 "$PY" -m alembic downgrade 0227
 BEFORE=$("${PSQL[@]}" "SELECT count(*) FROM information_schema.tables WHERE table_schema='public'")
 echo "0227 态 public 表数 = $BEFORE"

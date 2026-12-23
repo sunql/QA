@@ -276,3 +276,26 @@ cd backend && DATABASE_URL="postgresql+asyncpg://qa_user:***@localhost:5434/qa_m
 | **多副本容器级**「不同实例结果一致」 | 本包用两个进程内 registry 实例 + 真实 `pg_notify` 覆盖；容器级需部署环境 | 部署批次 |
 | **真实模型**端到端问答回放 | 属 A 线 INT-03 | A 线交付后引用其同版证据 |
 | G1–G5 签署 | **本包不代签** | 主控 / 业务负责人 |
+
+## 改号后复跑（2026-12-23 · 迁移号 0227→0228 顺延后）
+
+- **迁移演练 7 步全绿**（隔离库 `qa_metadata_test_v152b_drill`）：
+  1. 单 head 校验 ⇒ `0228 (head)`；
+  2. 回到 0227 基线态 ⇒ public 表数 **174**；
+  3. `upgrade 0228 → downgrade 0227 → upgrade 0228` 往返 ⇒ `0228 (head)`；
+  4. 表数 174 → **176 = 基线 + 2 张新表** ⇒ **对称可逆 ✓**（存量零改写）；
+  5. 新表 `business_rule_set` / `business_rule_trial_run` + **5 个约束**全部在位；
+  6. **不静默删数据**：规则集非空时 `downgrade` **退出码 1 响亮失败**，错误信息含**导出指引**
+     （`select code, version, status, definition, digest, effective_from, effective_to from business_rule_set`）；
+  7. 清理演练数据并恢复 head ⇒ `0228 (head)`。
+- ⚠ **演练脚本自身缺陷已修**：原脚本第 2 步直接 `downgrade 0227`，**空库（无版本号）会报**
+  「not a valid downgrade target」⇒ 只在「库已停在某版本」时可用。已补
+  `alembic upgrade head` 前置 ⇒ **空库可跑**（本次即在新建空库上跑通）。
+
+### 改号后测试库需重建（一次性）
+
+改号前在本测试库跑过旧编号（0227）的迁移 ⇒ `alembic_version` 记着 `0227`（已改名）⇒
+改号后 `upgrade head` 认为 0228 未应用 ⇒ 重建表 ⇒ `DuplicateTableError: relation
+"business_rule_set" already exists`。
+⇒ **处置**：drop + recreate `qa_metadata_test_v152b` ⇒ 复跑 **38 passed**（0 failed）。
+（**测试库卫生问题，非代码缺陷**；已在 CI 独立库场景不复现。）

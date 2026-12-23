@@ -1,4 +1,4 @@
-"""0227：V1.5 RULE-01 · 版本化决策表 + 试算留痕。
+"""0228：V1.5 RULE-01 · 版本化决策表 + 试算留痕。
 
 背景
 ----
@@ -24,14 +24,16 @@ RULE-01（V1.5 B 线 · 业务规则与决策表）要补三件仓库里**还没
 
 ⚠️ **存量行零改写**：本迁移只**新建**两张表，不动任何既有表 / 行。
 
-⚠️ **迁移号编排**：``0226`` 是当前唯一 head（INT-02 草稿层）⇒ 本迁移
-``down_revision = "0226"`` ⇒ 链为 ``0227 → 0226 → 0225 → …``（单 head）。
+⚠️ **迁移号编排（2026-12-23 顺延）**：本迁移原拟 ``0227``，与并行的
+CHAT-01 迁移（``0227_answer_feedback.py``）**撞号** ⇒ 顺延为 ``0228``，
+``down_revision = "0227"`` ⇒ 链为 ``0228 → 0227 → 0226 → 0225 → …``（单 head）。
+（迁移**内容**未变 ⇒ 演练结论不变。）
 
 ⚠️ **迁移号顺延（合并前必改）**：本迁移与并行 **CHAT-01** 包
 （``0227_answer_feedback.py``，同为 0227/0226）**撞号** ⇒ 两者都合并会产生
 **双 head**。主控已定：**CHAT-01 先合**（PR #295）⇒ **本迁移合并前顺延为
 ``0228``**（``revision = "0228"`` / ``down_revision = "0227"``）。
-⇒ 本地按 0227 开发与验证（单 head 才能跑迁移演练）⇒ **交付态保持 0227**。
+⇒ 本地按 0227 开发与验证（单 head 才能跑迁移演练）⇒ **交付态为 0228**。
 顺延只改编号，**不改迁移内容与可逆性** ⇒ 演练结论不变。
 详见 ``Harness/changes/2026-12-23-v15-rule01/summary.md §7``。
 
@@ -45,7 +47,7 @@ from business_rule_set``）并人工确认；本包不提供自动回填脚本�
 ``RuntimeError``**（响亮失败，不静默删数据）；空表才正常降级。
 （与 ``0157`` 的降级守卫同款做法。）
 
-Revision ID: 0227；down_revision: "0226"
+Revision ID: 0228；down_revision: "0227"
 
 Create Date: 2026-12-23
 """
@@ -57,8 +59,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision = "0227"
-down_revision = "0226"
+revision = "0228"
+down_revision = "0227"
 branch_labels = None
 depends_on = None
 

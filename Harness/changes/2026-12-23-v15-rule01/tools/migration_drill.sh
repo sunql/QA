@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# V1.5 RULE-01 · 迁移 0227 演练（真实 PostgreSQL，**只跑隔离测试库**）。
+# V1.5 RULE-01 · 迁移 0228 演练（真实 PostgreSQL，**只跑隔离测试库**）。
 #
 # 演练内容：
 #   1. 单 head 校验（`alembic heads` 只有一个 ⇒ 不产生双 head）；
-#   2. `upgrade 0227` → `downgrade 0226` → `upgrade 0227` 往返（可逆性）；
-#   3. **存量行零改写**校验（0227 只新建两张表 ⇒ 既有表行数不变）；
+#   2. `upgrade 0228` → `downgrade 0227` → `upgrade 0228` 往返（可逆性）；
+#   3. **存量行零改写**校验（0228 只新建两张表 ⇒ 既有表行数不变）；
 #   4. **不静默删数据**校验：``business_rule_set`` 非空时 `downgrade`
 #      **响亮失败**（RuntimeError），不静默删数据。
 #
@@ -15,12 +15,9 @@
 #
 # ⚠️ **绝不可**指向生产库（本脚本会反复升降迁移）。
 #
-# ⚠️ **迁移号顺延提示**：本迁移原拟 0227，与并行 CHAT-01 包（0227）撞号 ⇒
-#    主控已定：**CHAT-01 先合，本包顺延为 0228**（``down_revision = "0227"``）。
-#    顺延只改编号（``revision`` / ``down_revision`` / 文件名），**不改迁移内容与
-#    可逆性** ⇒ 本脚本的演练结论在改号后仍然成立（届时把脚本里的 0227/0226
-#    换成 0228/0227 即可）。
-
+# ⚠️ **迁移号顺延提示**：本迁移原拟 0227，与并行 CHAT-01 包（0227_answer_feedback.py）
+#    撞号 ⇒ 顺延为 **0228**（``revision="0228"`` / ``down_revision="0227"``）。
+#    ⇒ 改号只改编号、不改迁移内容（建表 / 约束 / 可逆性）⇒ 演练结论不变。
 set -euo pipefail
 
 BACKEND_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../backend" && pwd)"
@@ -46,15 +43,15 @@ if [ "$HEAD_COUNT" -ne 1 ]; then
   exit 1
 fi
 
-say "2) 回到 0226 基线态并取存量表数（0227 只新建两张表 ⇒ 基线不含它们）"
-"$PY" -m alembic downgrade 0226
+say "2) 回到 0227 基线态并取存量表数（0228 只新建两张表 ⇒ 基线不含它们）"
+"$PY" -m alembic downgrade 0227
 BEFORE=$("${PSQL[@]}" "SELECT count(*) FROM information_schema.tables WHERE table_schema='public'")
-echo "0226 态 public 表数 = $BEFORE"
+echo "0227 态 public 表数 = $BEFORE"
 
-say "3) upgrade 0227 → downgrade 0226 → upgrade 0227（往返）"
-"$PY" -m alembic upgrade 0227
-"$PY" -m alembic downgrade 0226
-"$PY" -m alembic upgrade 0227
+say "3) upgrade 0228 → downgrade 0227 → upgrade 0228（往返）"
+"$PY" -m alembic upgrade 0228
+"$PY" -m alembic downgrade 0227
+"$PY" -m alembic upgrade 0228
 "$PY" -m alembic current
 
 say "4) 存量行零改写 + 对称可逆校验（往返后应恰好 = 基线 + 2 张新表）"
@@ -74,7 +71,7 @@ say "5) 新表与约束就位校验"
 say "6) 不静默删数据校验（规则集非空 ⇒ downgrade 响亮失败）"
 "${PSQL[@]}" "INSERT INTO business_rule_set (code, version, name, domain, status, definition, digest, created_by) VALUES ('DRILL-CODE', 1, 'drill', 'procurement', 'DRAFT', '{}'::jsonb, 'DRILLDIGEST', 'drill-user')" >/dev/null
 set +e
-"$PY" -m alembic downgrade 0226 >/tmp/rule01_drill_downgrade.log 2>&1
+"$PY" -m alembic downgrade 0227 >/tmp/rule01_drill_downgrade.log 2>&1
 RC=$?
 set -e
 if [ "$RC" -eq 0 ]; then
@@ -86,7 +83,7 @@ tail -3 /tmp/rule01_drill_downgrade.log
 
 say "7) 清理演练数据并恢复 head"
 "${PSQL[@]}" "DELETE FROM business_rule_set WHERE code='DRILL-CODE'" >/dev/null
-"$PY" -m alembic upgrade 0227
+"$PY" -m alembic upgrade 0228
 "$PY" -m alembic current
 
 say "演练完成"

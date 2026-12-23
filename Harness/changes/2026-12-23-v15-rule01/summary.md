@@ -37,7 +37,7 @@
 
 | 类别 | 路径 |
 |---|---|
-| 迁移 | `backend/alembic/versions/0227_v15_rule01_decision_table.py`（⚠️ **需顺延为 0228**，见 §7） |
+| 迁移 | `backend/alembic/versions/0228_v15_rule01_decision_table.py`（**已顺延** 0227→0228，见 §7） |
 | 领域模型 | `backend/app/domain/business_rule_models.py` |
 | 服务 | `backend/app/services/business_rule/rule_model.py`（类型 / 解析 / 校验 / 冲突求解）<br>`backend/app/services/business_rule/rule_evaluator.py`（求值 + 命中解释 + 版本差异）<br>`backend/app/services/business_rule/procurement_rules.py`（采购域模板 + 事实装配）<br>`backend/app/services/business_rule/rule_catalog_service.py`（生命周期 + 试算）<br>`backend/app/services/business_rule/rule_registry.py`（版本注册表 + 跨进程失效）<br>`backend/app/services/procurement_caliber.py`（**唯一**采购算式） |
 | API | `backend/app/api/v1/business_rules.py`（11 端点）、`backend/app/schemas/business_rules.py` |
@@ -95,14 +95,14 @@ A+B = **3 行 140 件** ⇒ 与权威口径 `overdueQty` **逐档相等**
 
 | 项 | 值 |
 |---|---|
-| 本包迁移（本地开发态） | `0227_v15_rule01_decision_table.py`（`revision="0227"` / `down_revision="0226"`） |
+| 本包迁移（**交付态**） | `0228_v15_rule01_decision_table.py`（`revision="0228"` / `down_revision="0227"`） |
 | **冲突** | 并行 **CHAT-01** 包也占用 `0227` ⇒ 两者都合并会产生**双 head** |
 | **主控已定处置** | **CHAT-01 先合**（PR #295）；**本包顺延为 `0228`**，`down_revision = "0227"` |
-| **本包动作** | 按 0227 完成开发与本地验证（本地单 head 才能跑演练）⇒ **交付时未改号** |
+| **本包动作** | 按 0227 完成开发与本地验证（本地单 head 才能跑演练）⇒ **交付前已由主控顺延为 0228 并 rebase 到含 0227 的 main** |
 | **改号范围** | `revision` / `down_revision` 两行 + 文件名 + 归档里的编号引用 |
 | **对演练结论的影响** | **无**（只改编号，迁移内容与可逆性不变）⇒ `verification.md §3` 结论**仍然成立** |
 
-⇒ **交付时的迁移号是 0227；合并前必须由主控改为 0228。**
+⇒ **交付时的迁移号是 0228**（`down_revision="0227"`）；迁移内容未变 ⇒ 演练结论不变。
 
 ## 8. CI 基线
 
@@ -127,4 +127,4 @@ A+B = **3 行 140 件** ⇒ 与权威口径 `overdueQty` **逐档相等**
 | 未修改其他线的契约 | ✅（A / C / D 线全部**只登记**为接口需求；INT-01 / INT-02 / 特征规则**只复用**） |
 | 采购只读边界 | ✅（**不实现**任何催交 / 审批 / 任务创建 / 发送 / ERP 写回；本包只判定不执行） |
 | 未 push / 未开 PR / 未合并 | ✅（仅本地 commit） |
-| 未改迁移号（**等主控统一顺延**） | ✅（本包交付态 = 0227，见 §7） |
+| 迁移号顺延（**主控统一改号**） | ✅（交付态 = **0228**，`down_revision="0227"`，见 §7） |

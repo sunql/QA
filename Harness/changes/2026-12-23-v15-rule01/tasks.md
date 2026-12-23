@@ -15,7 +15,7 @@
 | **T10** | 迁移 `downgrade` 的「不静默删数据」守卫（规则集非空 ⇒ 响亮失败） | ✅ | `0227` 的 `_assertNoPublishedRuleWouldBeLost` + `tools/migration_drill.sh` 第 6 步 |
 
 ⚠️ **迁移号顺延**：本包迁移原拟 `0227`，与并行 CHAT-01 包（`0227_answer_feedback.py`）
-撞号 ⇒ 合并前由**主控**顺延为 **`0228`**（`down_revision = "0227"`）。
+撞号 ⇒ 合并前由**主控**顺延为 **`0228`**（`down_revision = "0228"`）。
 本包**按 0227 完成开发与本地验证**（本地单 head 才能跑迁移演练）⇒ **交付时未改号**。
 详见 `summary.md §7` / `verification.md §0`。
 
@@ -44,7 +44,7 @@
 | `backend/app/domain/business_rule_models.py` | ORM（`business_rule_set` / `business_rule_trial_run`） |
 | `backend/app/schemas/business_rules.py` | API 契约 |
 | `backend/app/api/v1/business_rules.py` | REST 端点 |
-| `backend/alembic/versions/0227_v15_rule01_decision_table.py` | 迁移 0227 |
+| `backend/alembic/versions/0228_v15_rule01_decision_table.py` | 迁移 0227 |
 | `backend/app/tests/unit/test_v15_rule_01_decision_table.py` | 引擎单测（29 条） |
 | `backend/app/tests/integration/test_v15_rule_01_rule_lifecycle.py` | 真实 PG + 完整 API 链路（9 条） |
 | `Harness/changes/2026-12-23-v15-rule01/**` | 本归档（六件套 + 交付物 + 迁移演练脚本） |

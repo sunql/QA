@@ -73,7 +73,7 @@ SELECT run_id, rule_code, rule_version, snapshot_digest, result, created_by, cre
 | 11 | 任务书后三步真值 | 同日再收 30 ⇒ A 只剩 D6 的 30 件；撤 B 不泄露旧 140 件；等量调整行级变化 | C10 |
 
 ⚠️ **迁移号顺延**：本包迁移原拟 `0227`，与并行 CHAT-01 包撞号 ⇒ 合并前由
-**主控**顺延为 **`0228`**（`down_revision = "0227"`）；上面的 `alembic downgrade 0226`
+**主控**顺延为 **`0228`**（`down_revision = "0228"`）；上面的 `alembic downgrade 0226`
 相应改为 `alembic downgrade 0227`。⇒ 见 `summary.md §7`。
 
 ## 4. 异常处置

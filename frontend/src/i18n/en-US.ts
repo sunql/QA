@@ -2133,6 +2133,69 @@ export const enUS = {
     },
     latency: "Latency {ms} ms",
     checkedAt: "Checked at {time}"
+  },
+  serviceHealth: {
+    title: "Service Health & Recovery",
+    siteStatus: "Site Status",
+    generatedAt: "Generated At",
+    status: {
+      normal: "Healthy",
+      abnormal: "Abnormal",
+      unknown: "Unknown",
+      notConfigured: "Not Configured",
+      disabled: "Disabled"
+    },
+    statusHint: "Unknown is not Healthy: lost contact, stale samples and missing data all show Unknown.",
+    staleHint: "Refresh failed; the data below may be stale. Trust a fresh fetch.",
+    stale: "Sample Stale",
+    optional: "Optional",
+    noLastSuccess: "Never succeeded",
+    loadFailed: "Failed to load service health data",
+    degraded: "Optional component abnormal (does not fail the whole site): {keys}",
+    thresholdSource: "Threshold source: {source}",
+    columns: {
+      probe: "Probe",
+      status: "Status",
+      lastSuccess: "Last Success",
+      latency: "Latency",
+      threshold: "Threshold",
+      remediation: "Remediation",
+      owner: "Owner"
+    },
+    probes: {
+      postgresql: "PostgreSQL Metadata DB",
+      milvus: "Milvus Vector DB",
+      minio: "MinIO Object Storage",
+      neo4j: "Neo4j Graph DB",
+      external_datasource: "External Business Datasource",
+      llm: "LLM Model Config",
+      embedding: "Embedding Service",
+      document_queue: "Document Queue Backlog",
+      index_latency: "Index Latency",
+      background_task: "Background Task Lease",
+      backup: "Backup Freshness",
+      migration: "Migration Version",
+      service_version: "Service Build Version"
+    },
+    notification: {
+      title: "Alert Notification",
+      disabled: "No external channel approved (nothing is sent out)",
+      externalCount: "External Deliveries"
+    },
+    alerts: {
+      title: "Alert Episodes & Recovery Records",
+      probe: "Probe",
+      episode: "Episode",
+      state: "State",
+      openedAt: "Opened At",
+      closedAt: "Recovered At",
+      alertCount: "Alerts",
+      recoveryCount: "Recoveries",
+      externalCount: "External Deliveries",
+      open: "Open",
+      closed: "Recovered",
+      empty: "No alert episode yet"
+    }
   }
 },
   localImport: {

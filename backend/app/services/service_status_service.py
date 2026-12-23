@@ -31,6 +31,7 @@ from app.services.messages_zh import (
     MSG_SERVICE_CHECK_FAILED,
     MSG_SERVICE_CHECK_TIMEOUT,
 )
+from app.services.ops_health.sanitize import sanitizeEndpoint
 
 logger = logging.getLogger(__name__)
 
@@ -59,18 +60,12 @@ def _sanitizeEndpoint(endpoint: str) -> str:
     兼容带 scheme（``http://user:pass@host:port``）与无 scheme
     （``user:pass@host:port``）两种形态；查询串可能携带 ``api_key`` 等密钥，
     一并剥除。日志中记录原始值，响应只返回脱敏结果。
+
+    ⚠️ 实现已迁到 ``app.services.ops_health.sanitize.sanitizeEndpoint``
+    （OPS-02 建的统一脱敏 SSOT）⇒ 本函数保留原名与**逐字相同**的行为，
+    只做转调，避免两份实现漂移。
     """
-    stripped = endpoint.split("?", 1)[0].split("#", 1)[0]
-    scheme_idx = stripped.find("://")
-    auth_start = scheme_idx + 3 if scheme_idx != -1 else 0
-    auth_end = stripped.find("/", auth_start)
-    if auth_end == -1:
-        auth_end = len(stripped)
-    authority = stripped[auth_start:auth_end]
-    at = authority.rfind("@")
-    if at == -1:
-        return stripped
-    return stripped[:auth_start] + authority[at + 1 :] + stripped[auth_end:]
+    return sanitizeEndpoint(endpoint)
 
 
 def _checkFailedDetail(exc: Exception) -> str:

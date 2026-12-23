@@ -286,3 +286,10 @@ cd frontend && npx vitest run src/pages/__tests__/v15_chat_01.test.tsx \
   `answer-samples` / `answer-feedback` 两个路由与 `answer_feedback` 一张表；
 - **未**触碰生产（全部命令指向 `qa_metadata_test_v152a` 隔离库与 `qa_v152a` Milvus 库）；
 - **未** push / **未**开 PR / **未**合并；数字未知一律写 `unknown`（生产口径见 §4）。
+
+## CI 修复（2026-12-23 · PR #295 unit shard 0 红）
+
+- `test_feature_flags_two_state.py::test_开关清单与config一致`：新增开关 `ENABLE_ANSWER_SAMPLES`
+  未登记两态表 ⇒ 加入 `_SERVICE_GATES`（`answer_samples._samplesEnabled`）。
+  该开关是**服务级**：路由**始终注册**（`/capabilities` 供前端探测），**数据端点**由闸门关闭 ⇒ 404。
+- 复跑：`test_feature_flags_two_state.py` ⇒ **25 passed**。

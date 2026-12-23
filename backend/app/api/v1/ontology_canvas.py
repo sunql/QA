@@ -47,7 +47,6 @@ from app.services.ontology_canvas_edit_service import (
     EDIT_KIND_CREATE_RELATION,
     EDIT_KIND_SET_PARENT,
     EDIT_KIND_SET_PROPERTY_REF,
-    ISSUE_NOT_DRAFTABLE,
     CanvasEdit,
     OntologyCanvasEditService,
 )
@@ -73,7 +72,17 @@ _MSG_DRAFT_DISABLED = (
 
 
 def _toEdits(payload: CanvasValidateRequest | CanvasDraftRequest) -> list[CanvasEdit]:
-    """请求体 ⇒ 服务层编辑项（**方向语义**：source = 父/起点，target = 子/终点）。"""
+    """请求体 ⇒ 服务层编辑项。
+
+    ⚠️ **方向语义**（逐编辑种类，与 ``CanvasEditCreate`` 的 docstring 同口径）：
+
+    - ``SET_PARENT``：``sourceCode`` = **被改父类关系的子类**（该生效行），
+      ``targetCode`` = **新的父类**；
+    - ``SET_PROPERTY_REF``：``sourceCode`` = 属性所属类，``targetCode`` =
+      新的被引用类；
+    - ``CREATE_RELATION``：``sourceCode`` = 语义关系**起点类**，
+      ``targetCode`` = **终点类**。
+    """
     return [
         CanvasEdit(
             kind=edit.kind,
@@ -265,17 +274,34 @@ async def submitOntologyCanvasEdits(
     from app.config import getSettings
 
     if not getSettings().enableKnowledgeDraft:
-        raise ConflictError(f"{_DRAFT_DISABLED_CODE}:{_MSG_DRAFT_DISABLED}")
+        raise ConflictError(
+            f"{_DRAFT_DISABLED_CODE}:{_MSG_DRAFT_DISABLED}",
+            details={"code": _DRAFT_DISABLED_CODE, "message": _MSG_DRAFT_DISABLED},
+        )
     edits = _toEdits(payload)
     plan = await _editService.planDraft(session, actor, edits)
     if plan.rejected:
         codes = "、".join(issue.code for issue in plan.rejected)
-        raise ConflictError(f"ONT07_EDIT_REJECTED:{codes}")
+        raise ConflictError(
+            f"ONT07_EDIT_REJECTED:{codes}",
+            details={
+                "code": "ONT07_EDIT_REJECTED",
+                "issues": [
+                    {
+                        "code": issue.code,
+                        "message": issue.message,
+                        "field": issue.field,
+                    }
+                    for issue in plan.rejected
+                ],
+            },
+        )
     if plan.blocked:
         blocked = plan.blocked[0]
-        if blocked.code == ISSUE_NOT_DRAFTABLE:
-            raise ConflictError(f"{ISSUE_NOT_DRAFTABLE}:{blocked.message}")
-        raise ConflictError(f"{blocked.code}:{blocked.message}")
+        raise ConflictError(
+            f"{blocked.code}:{blocked.message}",
+            details={"code": blocked.code, "message": blocked.message},
+        )
     items = [
         DraftItemInput(
             kind=item.kind,

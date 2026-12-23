@@ -126,7 +126,7 @@ class CanvasTreeNode:
     code: str
     name: str | None = None
     pendingMaintenance: bool = False
-    children: tuple["CanvasTreeNode", ...] = ()
+    children: tuple[CanvasTreeNode, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -206,6 +206,10 @@ class OntologyCanvasService:
             else ()
         )
         canWrite = isAdminActor(actor)
+        #: 类 id → **类自身**编码（业务对象按 ``header_class_id`` 回查头类用）
+        #: ⚠️ 与 ``parentCodeById``（类 id → **父类**编码）**不是一回事**：
+        #: 业务对象的头类就是该对象**自己**的类 ⇒ 必须用自身编码。
+        classCodeById = {cls.id: cls.class_name for cls in classes}
 
         classNodes: list[CanvasNode] = []
         for cls in classes:
@@ -228,9 +232,12 @@ class OntologyCanvasService:
                     canWrite=canWrite,
                 )
             )
-        objectNodes = self._objectNodes(
-            visibleObjects, parentCodeById, canWrite, query
+        objectNodesAll = self._objectNodes(
+            visibleObjects, classCodeById, canWrite
         )
+        objectNodes = [
+            node for node in objectNodesAll if not query or _matchesQuery(node, query)
+        ]
 
         visibleClassNodes = [
             node
@@ -241,7 +248,7 @@ class OntologyCanvasService:
         nodes = visibleClassNodes + objectNodes
 
         edges = await self._loadClassEdges(session, classes)
-        edges.extend(self._objectEdges(visibleObjects, parentCodeById))
+        edges.extend(self._objectEdges(visibleObjects, classCodeById))
         visibleKeys = {node.objectKey for node in nodes}
         edges = [
             edge
@@ -256,7 +263,7 @@ class OntologyCanvasService:
             groups=groups,
             nodeCount=len(nodes),
             edgeCount=len(edges),
-            totalNodeCount=len(classNodes) + len(objectNodes),
+            totalNodeCount=len(classNodes) + len(objectNodesAll),
             totalEdgeCount=len(edges),
             pendingCount=len([node for node in nodes if node.pendingMaintenance]),
         )
@@ -347,19 +354,21 @@ class OntologyCanvasService:
     def _objectNodes(
         self,
         visibleObjects: tuple[BusinessObject, ...],
-        parentCodeById: dict[int, str | None],
+        classCodeById: dict[int, str],
         canWrite: bool,
-        query: str | None,
     ) -> list[CanvasNode]:
-        """业务对象节点（受限对象整体不出现）。"""
+        """业务对象节点（受限对象整体不出现）。
+
+        ⚠️ 头类回查用 ``classCodeById``（类 id → **自身**编码）⇒ 业务对象
+        节点挂在**它自己的头类**上；用「类 id → 父类编码」的映射会把对象
+        挂到**父类**上（甚至因父类为空而整个节点消失）。
+        """
         nodes: list[CanvasNode] = []
         for obj in visibleObjects:
             if obj.header_class_id is None:
                 continue
-            headerCode = parentCodeById.get(obj.header_class_id)
+            headerCode = classCodeById.get(obj.header_class_id)
             if headerCode is None:
-                continue
-            if query and not _matchesObjectQuery(obj, query):
                 continue
             nodes.append(
                 CanvasNode(
@@ -453,14 +462,14 @@ class OntologyCanvasService:
     def _objectEdges(
         self,
         visibleObjects: tuple[BusinessObject, ...],
-        parentCodeById: dict[int, str | None],
+        classCodeById: dict[int, str],
     ) -> list[CanvasEdge]:
         """业务对象 → 本体类的绑定边（**受限对象整体不出现**）。"""
         edges: list[CanvasEdge] = []
         for obj in visibleObjects:
             if obj.header_class_id is None:
                 continue
-            headerCode = parentCodeById.get(obj.header_class_id)
+            headerCode = classCodeById.get(obj.header_class_id)
             if headerCode is None:
                 continue
             edges.append(
@@ -777,16 +786,6 @@ def _matchesQuery(node: CanvasNode, query: str) -> bool:
     return any(
         needle in (value or "").lower()
         for value in (node.code, node.name, node.sourceTable)
-    )
-
-
-def _matchesObjectQuery(obj: BusinessObject, query: str) -> bool:
-    """业务对象搜索命中（编码 / 名称）。"""
-    needle = query.strip().lower()
-    if not needle:
-        return True
-    return any(
-        needle in (value or "").lower() for value in (obj.code, obj.name)
     )
 
 

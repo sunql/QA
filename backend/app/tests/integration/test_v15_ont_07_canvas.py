@@ -1,12 +1,32 @@
-"""ONT-07 多视图画布：真实 PostgreSQL + 完整 API 链路验收。"""
+"""ONT-07 多视图画布：真实 PostgreSQL + 完整 API 链路验收。
+
+覆盖的验收编号
+--------------
+===========  ==================================================================
+C01         列表 / 卡片 / 层级树 / 画布**同一把对象键**（``objectKey``）
+C02         只读画布对**所有登录用户**开放；业务对象按目录范围收窄
+C03         画布编辑**落 INT-02 草稿**（生效版发布前不变），写入口 admin-only
+C04         写前校验四类拦截：继承环 / 缺失引用 / 重复边 / 过期修订
+===========  ==================================================================
+
+⚠️ 全部走真实 PostgreSQL（``app/tests/integration/conftest.py`` 的 ``client`` /
+``dbSession`` 夹具）⇒ 每个用例 TRUNCATE 全库，互不依赖顺序。
+
+⚠️ **本文件属 ``integration/``** ⇒ 合并后**需重算 CI 基线**（分片按排序后
+下标 mod 4 切）⇒ 归档里已登记，交 B 线 INT-08 统一核对。
+"""
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
+from typing import Any
+
 import pytest
-from httpx import AsyncClient
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import getSettings
 from app.domain.knowledge_draft_models import KnowledgeDraftChange
 from app.domain.models import (
     BusinessObject,
@@ -18,12 +38,14 @@ from app.domain.models import (
 
 pytestmark = pytest.mark.asyncio
 
-_ADMIN = {"X-User-Id": "ont07-admin", "X-User-Roles": "admin"}
 _READER = {
     "X-User-Id": "ont07-reader",
     "X-User-Roles": "user",
     "X-User-Departments": "dept-a",
 }
+#: ⚠️ **admin 侧不带自定义 header**：P0-01 目录范围的 admin 旁路要求
+#: 「身份可核验」（``dbUserId`` 命中或**本地默认桩** ``anonymous``）⇒ 伪造
+#: ``X-User-Id`` + ``X-User-Roles: admin`` 反而**不授** admin（查无 DB 账号）。
 
 
 async def _class(
@@ -50,12 +72,47 @@ async def _class(
 
 
 def _edit(**overrides: object) -> dict[str, object]:
+    """一次编辑（方向语义见 ``CanvasEditCreate``）。
+
+    ⚠️ ``SET_PARENT`` 的 ``sourceCode`` = **被改父类关系的子类**，
+    ``targetCode`` = **新的父类**；``CREATE_RELATION`` 的 ``sourceCode`` /
+    ``targetCode`` = 关系**起点 / 终点**。
+    """
     return {
         "kind": "SET_PARENT",
         "sourceCode": "A",
         "targetCode": "B",
         **overrides,
     }
+
+
+def _buildApp() -> Any:
+    from app.infrastructure import database as dbModule
+    from app.tests._testapp import buildTestApp
+
+    return buildTestApp(dbModule.getSessionFactory())
+
+
+def _enableDraftFlag(monkeypatch: pytest.MonkeyPatch) -> None:
+    """打开 INT-02 草稿层（**产品默认仍关**；这里只为测草稿入口）。
+
+    ⚠️ ``getSettings`` 带 ``@lru_cache`` ⇒ 改 env 后必须 ``cache_clear()``，
+    否则读到的仍是上一个用例的设置（仓内已实测过的假红）。
+    """
+    monkeypatch.setenv("ENABLE_KNOWLEDGE_DRAFT", "true")
+    getSettings.cache_clear()
+
+
+@pytest.fixture()
+async def draftClient(monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[AsyncClient]:
+    """草稿层**打开**的测试客户端（路由注册在建 app 时判定 ⇒ 必须重建 app）。"""
+    _enableDraftFlag(monkeypatch)
+    app = _buildApp()
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as ac:
+        yield ac
+    getSettings.cache_clear()
 
 
 async def test_canvas_uses_stable_keys_and_filters_disconnected_edges(
@@ -99,12 +156,16 @@ async def test_canvas_uses_stable_keys_and_filters_disconnected_edges(
     assert [node["objectKey"] for node in filtered.json()["nodes"]] == ["class:SAME_A"]
     assert filtered.json()["edges"] == [], "筛选后不得保留指向不可见节点的边"
 
+    # ⚠️ **不能用集合相等**：分组键取自**全部可见类**（本体类读开放）⇒
+    # 必然还有 conftest 种入的采购域类（其 ``object_type`` 为空 ⇒ 落在
+    # 「待维护对象类型」组，组键为 ``None``）。⇒ 只断言**本用例种子所在组**。
     for dimension, key in (("type", "Transaction"), ("department", "dept-a"), ("user", "owner1")):
         grouped = await client.get(
             "/api/v1/ontology/canvas", params={"dimension": dimension}, headers=_READER
         )
         assert grouped.status_code == 200, grouped.text
-        assert {group["key"] for group in grouped.json()["groups"]} == {key}
+        groupKeys = {group["key"] for group in grouped.json()["groups"]}
+        assert key in groupKeys, (dimension, groupKeys)
 
     detail = await client.get("/api/v1/ontology/canvas/classes/SAME_A", headers=_READER)
     assert detail.status_code == 200, detail.text
@@ -157,6 +218,7 @@ async def test_canvas_rejects_cycle_missing_parent_duplicate_and_stale_revision(
     root = await _class(dbSession, "A")
     child = await _class(dbSession, "B", parent=root)
     await _class(dbSession, "C")
+    await _class(dbSession, "D")
     dbSession.add(
         OntologyRelation(
             source_class_id=root.id,
@@ -171,10 +233,14 @@ async def test_canvas_rejects_cycle_missing_parent_duplicate_and_stale_revision(
         headers=_READER,
         json={
             "edits": [
-                _edit(sourceCode="B", targetCode="A"),
-                _edit(sourceCode="A", targetCode="GHOST"),
+                # ① 继承环：把 A 的父类改成 B（B 的父类本就是 A）⇒ A→B→A。
+                _edit(sourceCode="A", targetCode="B"),
+                # ② 缺失引用：把 C 的父类改成不存在的 GHOST。
+                _edit(sourceCode="C", targetCode="GHOST"),
+                # ③ 重复边：A→B SUPPLIES 已存在。
                 _edit(kind="CREATE_RELATION", sourceCode="A", targetCode="B", relationType="SUPPLIES"),
-                _edit(sourceCode="A", targetCode="C", baseDigest="outdated"),
+                # ④ 过期修订：D 的基线摘要与当前生效行不一致。
+                _edit(sourceCode="D", targetCode="C", baseDigest="outdated"),
             ]
         },
     )
@@ -187,7 +253,10 @@ async def test_canvas_rejects_cycle_missing_parent_duplicate_and_stale_revision(
         "DUPLICATE_CODE",
         "STALE_REVISION",
     } <= {issue["code"] for issue in body["issues"]}
-    assert set(body["affectedClassCodes"]) == {"A", "B", "C", "GHOST"}
+    assert set(body["affectedClassCodes"]) == {"A", "B", "C", "D", "GHOST"}
+    # 影响预览：受影响边集合**用画布同一把键** ⇒ 前端可直接高亮。
+    assert "relation:A#SUPPLIES#B" in body["affectedEdgeKeys"], body["affectedEdgeKeys"]
+    assert "inheritance:B" in body["affectedEdgeKeys"], body["affectedEdgeKeys"]
 
     legal_business_cycle = await client.post(
         "/api/v1/ontology/canvas/validate",
@@ -203,28 +272,30 @@ async def test_canvas_rejects_cycle_missing_parent_duplicate_and_stale_revision(
 
 
 async def test_canvas_draft_save_is_admin_only_and_does_not_change_effective_model(
-    client: AsyncClient, dbSession: AsyncSession
+    draftClient: AsyncClient, dbSession: AsyncSession
 ) -> None:
     child = await _class(dbSession, "CHILD")
     parent = await _class(dbSession, "PARENT")
-    detail = await client.get("/api/v1/ontology/canvas/classes/CHILD")
+    detail = await draftClient.get("/api/v1/ontology/canvas/classes/CHILD")
     digest = detail.json()["baseDigest"]
     payload = {
         "draftKey": "ont07-parent-draft",
         "edits": [_edit(sourceCode="CHILD", targetCode="PARENT", baseDigest=digest)],
     }
 
-    forbidden = await client.post("/api/v1/ontology/canvas/drafts", headers=_READER, json=payload)
+    forbidden = await draftClient.post(
+        "/api/v1/ontology/canvas/drafts", headers=_READER, json=payload
+    )
     assert forbidden.status_code == 403, forbidden.text
     assert await dbSession.scalar(select(func.count()).select_from(KnowledgeDraftChange)) == 0
 
-    created = await client.post("/api/v1/ontology/canvas/drafts", json=payload)
+    created = await draftClient.post("/api/v1/ontology/canvas/drafts", json=payload)
     assert created.status_code == 201, created.text
     assert created.json()["draftKey"] == "ont07-parent-draft"
     assert created.json()["items"][0]["kind"] == "CLASS"
     assert created.json()["items"][0]["payload"]["parentClassName"] == "PARENT"
 
-    reopened = await client.get("/api/v1/knowledge-drafts/ont07-parent-draft")
+    reopened = await draftClient.get("/api/v1/knowledge-drafts/ont07-parent-draft")
     assert reopened.status_code == 200, reopened.text
     assert reopened.json()["items"][0]["targetId"] == child.id
     await dbSession.refresh(child)
@@ -233,11 +304,11 @@ async def test_canvas_draft_save_is_admin_only_and_does_not_change_effective_mod
 
 
 async def test_canvas_relation_save_reports_int02_contract_blocker_without_writes(
-    client: AsyncClient, dbSession: AsyncSession
+    draftClient: AsyncClient, dbSession: AsyncSession
 ) -> None:
     await _class(dbSession, "SUPPLIER")
     await _class(dbSession, "PURCHASE_ORDER")
-    response = await client.post(
+    response = await draftClient.post(
         "/api/v1/ontology/canvas/drafts",
         json={
             "draftKey": "ont07-relation-blocked",
@@ -252,6 +323,8 @@ async def test_canvas_relation_save_reports_int02_contract_blocker_without_write
         },
     )
     assert response.status_code == 409, response.text
-    assert response.json()["detail"]["code"] == "ONT07_EDIT_NOT_DRAFTABLE"
+    body = response.json()
+    assert body["details"]["code"] == "ONT07_EDIT_NOT_DRAFTABLE", body
+    assert "ONT07_EDIT_NOT_DRAFTABLE" in body["error"], body
     assert await dbSession.scalar(select(func.count()).select_from(KnowledgeDraftChange)) == 0
     assert await dbSession.scalar(select(func.count()).select_from(OntologyRelation)) == 0

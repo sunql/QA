@@ -113,7 +113,7 @@ class CanvasTreeNodeRead(CamelModel):
     code: str
     name: str | None = None
     pending_maintenance: bool = False
-    children: list["CanvasTreeNodeRead"] = Field(default_factory=list)
+    children: list[CanvasTreeNodeRead] = Field(default_factory=list)
 
 
 class CanvasGraphRead(CamelModel):

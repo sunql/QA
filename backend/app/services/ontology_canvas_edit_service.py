@@ -38,6 +38,7 @@ INT-02 的草稿项携带 ``base_digest``（生效行内容摘要）；发布时
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 
@@ -46,6 +47,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser
 from app.domain.models import OntologyClass, OntologyProperty, OntologyRelation
+from app.services.ontology_object_key import classObjectKey
 from app.services.ontology_template_common import (
     ParsedTemplate,
     RawEntity,
@@ -315,6 +317,34 @@ class OntologyCanvasEditService:
                     )
                 )
         return issues
+
+    async def affectedEdgeKeys(
+        self,
+        session: AsyncSession,
+        actor: CurrentUser,
+        classCodes: Sequence[str],
+    ) -> tuple[str, ...]:
+        """受影响边集合（**编辑影响预览**）。
+
+        ⚠️ **与画布同一把键**（``ontology_object_key``）⇒ 前端拿到的边键可以
+        直接在画布上高亮 / 定位，不需要另建一套 id 映射。
+
+        ⚠️ 边的口径**唯一来源**是画布读模型（``ontology_canvas_service``）⇒
+        「预览里看到的受影响边」与「画布上真实存在的边」**恒等**；不在此处
+        另算一套（否则两套口径会漂移 ⇒ 预览指向不存在的边）。
+        """
+        from app.services.ontology_canvas_service import OntologyCanvasService
+
+        codes = {code for code in classCodes if code}
+        if not codes:
+            return ()
+        graph = await OntologyCanvasService().loadGraph(session, actor)
+        classKeys = {classObjectKey(code) for code in codes}
+        return tuple(
+            edge.objectKey
+            for edge in graph.edges
+            if edge.sourceKey in classKeys or edge.targetKey in classKeys
+        )
 
     async def planDraft(
         self,

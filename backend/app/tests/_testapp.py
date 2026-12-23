@@ -42,6 +42,7 @@ from app.api.v1 import (
     evaluation_report_share_resolve,
     features,
     feature_rules,
+    business_rules,
     graph,
     graph_traversal,
     home,
@@ -502,6 +503,8 @@ def buildTestApp(testFactory: Any) -> FastAPI:
     )
     testApp.include_router(audit.router, prefix="/api/v1/audit", tags=["audit"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
     testApp.include_router(feature_rules.router, tags=["feature-rules"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
+    # V1.5 RULE-01（B 线）：版本化业务规则与决策表（只判定不执行）——与 main.py 同构。
+    testApp.include_router(business_rules.router, tags=["business-rules"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
     # 催货单（feat/delivery-chase-closed-loop）—— 与 main.py 同构
     from app.api.v1 import procurement_chase
 

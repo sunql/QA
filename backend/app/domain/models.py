@@ -3664,3 +3664,9 @@ from app.domain import ai_application_models as _ai_application_models  # noqa: 
 # 同理由——Schema drift 校验与 alembic autogenerate 都靠 Base.metadata 看见这些表，
 # 漏 import ⇒ 被误报成 extra_table（drift）或被 autogenerate 提议 DROP。
 from app.domain import knowledge_draft_models as _knowledge_draft_models  # noqa: E402,F401
+
+# V1.5 RULE-01（0227）：`business_rule_set` / `business_rule_trial_run`
+# —— **版本化决策表**与**试算留痕**。
+# 同理由——Schema drift 校验与 alembic autogenerate 都靠 Base.metadata 看见这些表，
+# 漏 import ⇒ 被误报成 extra_table（drift）或被 autogenerate 提议 DROP。
+from app.domain import business_rule_models as _business_rule_models  # noqa: E402,F401

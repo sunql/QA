@@ -26,8 +26,19 @@ from app.domain.ai_application_models import (
 from app.domain.exceptions import ConflictError, PermissionDeniedError, ValidationError
 from app.services.ai_application_dataset_refresh import getLatestRefreshRecord
 from app.services.ai_application_resolution import ResolvedApplication
+from app.services.procurement_caliber import (
+    DEFAULT_CLOSED_STATUSES as _DEFAULT_CLOSED_STATUSES,
+)
+from app.services.procurement_caliber import (
+    closedStatusSet,
+    isClosedStatus,
+    netReceivedQty,
+    openQtyOf,
+    orderQtyOf,
+)
 
-DEFAULT_CLOSED_STATUSES = ("CLOSED", "CLOSE", "CANCELLED", "CANCELED", "已关闭")
+#: 默认关闭状态（**唯一实现**在 ``procurement_caliber``；此处兼容导出）。
+DEFAULT_CLOSED_STATUSES = _DEFAULT_CLOSED_STATUSES
 
 
 def _num(value: Decimal | int | float | None) -> int | float | None:
@@ -170,10 +181,7 @@ def _evaluateOverdue(
     asOfRaw = parameters.get("asOfDate") or config.get("defaultAsOfDate")
     asOf = _parseDate(asOfRaw, "asOfDate")
     supplierKeys = {str(v) for v in (filters.get("supplierKeys") or []) if str(v)}
-    closedStatuses = {
-        str(status).strip().upper()
-        for status in (config.get("closedStatuses") or DEFAULT_CLOSED_STATUSES)
-    }
+    closedStatuses = closedStatusSet(config)
     overdueRows: list[dict[str, Any]] = []
     anomalies: list[dict[str, Any]] = []
     excluded: list[dict[str, Any]] = []
@@ -196,18 +204,12 @@ def _evaluateOverdue(
             "unit": payload.get("unit"),
             "orderStatus": payload.get("orderStatus"),
         }
-        if orderStatus in closedStatuses:
+        if isClosedStatus(orderStatus, closedStatuses):
             excluded.append({**base, "reason": "CLOSED"})
             continue
-        orderQty = Decimal(str(payload.get("orderQty", 0) or 0))
-        if isinstance(payload.get("receipts"), list):
-            netReceived = sum(
-                (Decimal(str(item.get("qty", 0) or 0)) for item in payload["receipts"]),
-                Decimal(0),
-            )
-        else:
-            netReceived = Decimal(str(payload.get("netReceived", 0) or 0))
-        openQty = max(Decimal(0), orderQty - netReceived)
+        orderQty = orderQtyOf(payload)
+        netReceived = netReceivedQty(payload)
+        openQty = openQtyOf(payload)
         expectedRaw = payload.get("expectedDate")
         if not expectedRaw:
             anomalies.append({**base, "openQty": _num(openQty), "reason": "MISSING_DATE"})

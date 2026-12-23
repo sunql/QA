@@ -358,6 +358,15 @@ class Settings(BaseSettings):
         default=False, alias="ENABLE_OPEN_API_DOMAIN_PORT"
     )
 
+    # ===== 标准响应样本（CHAT-01 · V1.5.1 A 线）=====
+    # `/api/v1/answer-samples/*` 的开关；关闭时样本端点 404（前端不显示演示面板）。
+    # **默认关**：样本是**演练数据**（总控 §9.1 公布的 D1–D7 / 生产双行），
+    # 不是已核定的业务口径；INT-04 真实联调前只作展示用。
+    # 回退 = 关开关（零数据残留，样本本身不落库）。
+    enableAnswerSamples: bool = Field(
+        default=False, alias="ENABLE_ANSWER_SAMPLES"
+    )
+
     # ===== P5 工作流 / 审批 =====
     # 整组开关：关闭时工作流路由**不注册**（对外 404）⇒「没开 = 没有这个面」，
     # 回滚 = 关开关 + 停 Worker。**默认关**。

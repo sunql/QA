@@ -452,6 +452,24 @@ def buildTestApp(testFactory: Any) -> FastAPI:
                 Depends(getDataAccessScope),
             ],
         )
+    # 回答反馈（CHAT-01 · V1.5.1 A 线）：与 main.py 同一前缀、同一门禁分层。
+    from app.api.v1 import answer_feedback
+
+    testApp.include_router(
+        answer_feedback.router,
+        prefix="/api/v1",
+        tags=["answer-feedback"],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
+    )
+    # 标准响应样本（CHAT-01 · V1.5.1 A 线）：与 main.py 同一前缀、同一门禁分层。
+    from app.api.v1 import answer_samples
+
+    testApp.include_router(
+        answer_samples.router,
+        prefix="/api/v1",
+        tags=["answer-samples"],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
+    )
     # 本体发现 API（WP-ONT-AI A1-4）：与 main.py 同一前缀、同一门禁分层。
     from app.api.v1 import ontology_discovery
 

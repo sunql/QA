@@ -88,7 +88,6 @@ _SERVICE_GATES: tuple[tuple[str, Any], ...] = (
     # 术语评审（确认 / 拒绝 / 回滚）入口：既有路由始终注册，开关只门控这三个
     # 写动作 ⇒ 服务层闸门（关闭时抛 MSG_TERM_REVIEW_DISABLED）。
     ("ENABLE_TERM_DICTIONARY_REVIEW", TermDictionaryService.reviewEnabled),
-<<<<<<< HEAD
     # INT-05 · V1.5：开放面只读执行端口（默认关）。**不挂路由** —— 路由始终
     # 注册，开关只决定「端口是否装配」⇒ 关闭时回落默认拒绝（503
     # ``DOMAIN_PORT_UNBOUND``）⇒ 服务层闸门。

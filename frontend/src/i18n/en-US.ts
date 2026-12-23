@@ -1757,6 +1757,10 @@ export const enUS = {
       draftSaved: "Draft saved (effective model unchanged until publish)",
       draftDisabled:
         "Draft layer is disabled (ENABLE_KNOWLEDGE_DRAFT off): canvas edits are not accepted yet",
+      editRejected:
+        "Validation rejected this edit: fix the issues listed in the impact preview first",
+      relationNotDraftable:
+        "Semantic relation edges cannot be drafted yet: INT-02 draft types do not cover relation changes",
     },
     addClassButton: "Add Class",
     addClassModalTitle: "Add Class",

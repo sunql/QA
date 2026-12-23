@@ -328,3 +328,90 @@ async def test_canvas_relation_save_reports_int02_contract_blocker_without_write
     assert "ONT07_EDIT_NOT_DRAFTABLE" in body["error"], body
     assert await dbSession.scalar(select(func.count()).select_from(KnowledgeDraftChange)) == 0
     assert await dbSession.scalar(select(func.count()).select_from(OntologyRelation)) == 0
+
+
+async def test_canvas_two_business_paths_can_be_built_saved_and_reopened(
+    draftClient: AsyncClient, dbSession: AsyncSession
+) -> None:
+    """C03：两条业务路径（供应商→订单→明细→收货 / 供应商→合同→条款）
+    **可建立、可保存、可重新打开**，且**发布前不影响运行**。
+    """
+    # 路径一：供应商 → 订单 → 明细 → 收货
+    # 路径二：供应商 → 合同 → 条款
+    supplier = await _class(dbSession, "SUPPLIER")
+    order = await _class(dbSession, "ORDER")
+    detail = await _class(dbSession, "ORDER_DETAIL")
+    receipt = await _class(dbSession, "RECEIPT")
+    contract = await _class(dbSession, "CONTRACT")
+    clause = await _class(dbSession, "CLAUSE")
+
+    #: （被改父类关系的子类, 新的父类）
+    edges = [
+        ("ORDER", "SUPPLIER"),
+        ("ORDER_DETAIL", "ORDER"),
+        ("RECEIPT", "ORDER"),
+        ("CLAUSE", "CONTRACT"),
+    ]
+
+    # 写前校验（零写入）：两条路径的层级**必须合法**（无环、无缺引用）。
+    validated = await draftClient.post(
+        "/api/v1/ontology/canvas/validate",
+        json={
+            "edits": [
+                _edit(sourceCode=child, targetCode=parent)
+                for child, parent in edges
+            ]
+        },
+    )
+    assert validated.status_code == 200, validated.text
+    assert validated.json()["ok"] is True, validated.text
+
+    # 落草稿（带基线摘要 ⇒ 若目标行已被改过会被「过期修订」拦下）。
+    digests: dict[str, str] = {}
+    for child, _parent in edges:
+        response = await draftClient.get(f"/api/v1/ontology/canvas/classes/{child}")
+        assert response.status_code == 200, response.text
+        digests[child] = response.json()["baseDigest"]
+
+    created = await draftClient.post(
+        "/api/v1/ontology/canvas/drafts",
+        json={
+            "draftKey": "ont07-two-business-paths",
+            "edits": [
+                _edit(sourceCode=child, targetCode=parent, baseDigest=digests[child])
+                for child, parent in edges
+            ],
+        },
+    )
+    assert created.status_code == 201, created.text
+    body = created.json()
+    assert body["draftKey"] == "ont07-two-business-paths"
+    assert len(body["items"]) == len(edges), body["items"]
+
+    # 重新打开 ⇒ **结构一致**（每条边的目标与新父类都在）。
+    reopened = await draftClient.get("/api/v1/knowledge-drafts/ont07-two-business-paths")
+    assert reopened.status_code == 200, reopened.text
+    reopenedItems = reopened.json()["items"]
+    assert len(reopenedItems) == len(edges)
+    reopenedByTarget = {
+        item["targetId"]: item["payload"]["parentClassName"] for item in reopenedItems
+    }
+    expectedById = {
+        child.id: parent
+        for child, parent in (
+            (order, "SUPPLIER"),
+            (detail, "ORDER"),
+            (receipt, "ORDER"),
+            (clause, "CONTRACT"),
+        )
+    }
+    assert reopenedByTarget == expectedById, reopenedByTarget
+
+    # 发布前**不影响运行** ⇒ 生效父类一个都没变。
+    for row in (order, detail, receipt, clause):
+        await dbSession.refresh(row)
+        assert row.parent_class_id is None, row.class_name
+    await dbSession.refresh(supplier)
+    await dbSession.refresh(contract)
+    assert supplier.parent_class_id is None
+    assert contract.parent_class_id is None

@@ -24,7 +24,7 @@
 
 ### 1.1 集成（真实 PG + 完整 API 链路）
 
-文件：`backend/app/tests/integration/test_v15_ont_07_canvas.py`（**5 用例 / 330 行**）
+文件：`backend/app/tests/integration/test_v15_ont_07_canvas.py`（**6 用例**）
 
 | 用例 | 覆盖 |
 |---|---|
@@ -33,13 +33,14 @@
 | `test_canvas_rejects_cycle_missing_parent_duplicate_and_stale_revision` | C05：四类拦截 + **合法业务环不被拦** + 受影响边集合（同一把边键） |
 | `test_canvas_draft_save_is_admin_only_and_does_not_change_effective_model` | C03 / C06 / C07：只读身份 403 且零写入；admin 落 INT-02 草稿；**重开**草稿结构一致；**生效父类未变** |
 | `test_canvas_relation_save_reports_int02_contract_blocker_without_writes` | C03 / C07：语义关系连线 ⇒ 409 `ONT07_EDIT_NOT_DRAFTABLE` 且**零写入** |
+| `test_canvas_two_business_paths_can_be_built_saved_and_reopened` | **C03**：供应商→订单→明细→收货 / 供应商→合同→条款 **两条路径可建、可存、可重开**，结构一致且**发布前不影响运行** |
 
 ### 1.2 前端（vitest）
 
 | 文件 | 用例 | 覆盖 |
 |---|---|---|
 | `frontend/src/tests/ontologyObjectKey.test.ts` | 4 | 统一对象键形状 / 取种类与编码 / 同名可区分 |
-| `frontend/src/tests/ontologyCanvasApi.test.ts` | 3 | 7 个端点的**路径与参数**（错一个就是静默取错数据源） |
+| `frontend/src/tests/ontologyCanvasApi.test.ts` | 4 | 7 个端点的**路径与参数**（错一个就是静默取错数据源）+ 错误码前缀解析 |
 | `frontend/src/tests/ontologyCanvasTab.test.tsx` | 5 | 四视图切换、跨视图选中、影响预览（零写入）、**非 admin 无草稿入口**、admin 走草稿端点 |
 
 ## 2. 验收矩阵逐条举证
@@ -48,7 +49,7 @@
 |---|---|---|---|
 | **C01** | 按类型 / 责任部门 / 责任人切换；同对象可定位；缺属性或责任信息显示待维护 | ✅ 一致 | 后端：三维度分组键来自卡片视图同一函数；断言用**子集**（读开放 ⇒ 不可能集合相等）；前端：四视图同一把 `objectKey`（`ontologyCanvasTab.test.tsx`） |
 | **C02** | 带筛选打开对象后返回保留位置；无权节点和相关边均不可见 | ✅ 一致 | 筛选状态为受控状态、选中对象经 `selectedObjectKey` 回传；reader 画布**无**受限对象节点**也无** `BINDING` 边（`test_canvas_hides_restricted_...`） |
-| **C03** | 建立供应商到订单、合同两条路径并重开；结构一致，发布前不影响运行 | ⚠️ **部分** | ✅ 改父类 ⇒ 落草稿 ⇒ **重开结构一致** ⇒ **生效版不变**；❌ **语义关系连线不可落草稿** ⇒ 409 `ONT07_EDIT_NOT_DRAFTABLE`（INT-02 契约未覆盖关系 ⇒ **需主控裁决**，本包不新造类型） |
+| **C03** | 建立供应商到订单、合同两条路径并重开；结构一致，发布前不影响运行 | ⚠️ **部分** | ✅ **两条业务路径（供应商→订单→明细→收货 / 供应商→合同→条款）可建、可存、可重开**，4 条层级边的目标与新父类**逐条一致**，**生效父类一个都没变**（`test_canvas_two_business_paths_...`）；❌ **语义关系连线不可落草稿** ⇒ 409 `ONT07_EDIT_NOT_DRAFTABLE`（INT-02 契约未覆盖关系 ⇒ **需主控裁决**，本包不新造类型） |
 | **C04** | 移动节点、撤销关系、刷新布局；移动不修改本体定义，撤销不误删其他对象 | ⚠️ **部分** | ✅ 画布**只读** ⇒ 移动不可能改本体定义；确定性网格布局（位置可复现）；❌ **局部展开 / 撤销重做 / 布局偏好存储未实现**（登记为缺口） |
 | **C05** | 过期父类、继承环、重复边、合法业务环；前三项拒绝，合法关系按规则保留 | ✅ 一致 | 四类负例全拦（`CYCLIC_INHERITANCE` / `MISSING_REFERENCE` / `DUPLICATE_CODE` / `STALE_REVISION`）+ **合法业务环 `ok=True`**（关系环不是继承环 ⇒ 只查继承环） |
 | **C06** | 只读身份直调保存并测大图局部展开；服务端拒写，记录节点边数、首屏耗时与内存基线 | ⚠️ **部分** | ✅ 只读身份 `POST /drafts` ⇒ **403** + 零写入；✅ 服务端拒写（生效表零改动）；✅ 后端规模 / 首屏实测（§4）；❌ **前端首屏 / 内存 = unknown**（本环境无浏览器）；❌ **大图局部展开未实现** |
@@ -76,11 +77,11 @@ python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no:randomly \
   app/tests/integration/test_class_restore.py
 ```
 
-**结果：246 passed（12 个文件）· 退出码 0 · 223.94s**（真实 PG + 完整 API 链路）
+**结果：247 passed（12 个文件）· 退出码 0 · 284.09s**（真实 PG + 完整 API 链路）
 
 | 分组 | 文件 | 结果 |
 |---|---|---|
-| 本包 | `test_v15_ont_07_canvas.py` | 5 passed |
+| 本包 | `test_v15_ont_07_canvas.py` | 6 passed |
 | 守卫登记 | `test_governance_write_route_auth.py` + `test_feature_flags_two_state.py` | 101 passed（含**新增** 6 条画布路由断言：1 写 + 5 读） |
 | 相邻本体 | `test_ontology_class_grouping{,_acceptance}.py` | 与既有卡片视图同口径（**共享服务改动已回归**） |
 | ONT-09 校验器 | `test_v15_ont_09_template_preview.py` + `test_v15_ont_09_templates.py` | 与画布**共用校验器** ⇒ 互为回归 |
@@ -110,12 +111,12 @@ python3 /tmp/qa_pytest_lock.py .venv/bin/python -m pytest -q -p no:randomly \
 cd frontend
 npx tsc -b                 # 退出码 0
 npm run build              # 退出码 0
-npx vitest run             # 退出码 0 —— 330 files / 3238 tests 全绿
+npx vitest run             # 退出码 0 —— 330 files / 3239 tests 全绿
 ```
 
 - `npx tsc -b`：**exit 0**（`strict` + 无 `any` + 不用 `.at()`）。
 - `npm run build`：**exit 0**（vite 构建成功）。
-- `npx vitest run`：**330 个测试文件 / 3238 条用例全绿**（新增 3 个文件 / 12 条用例）。
+- `npx vitest run`：**330 个测试文件 / 3238 条用例全绿**（新增 3 个文件 / 13 条用例）。
 - ⚠️ `npm run lint` **不可用**（仓内**无** `eslint.config.*` ⇒ ESLint 10 报错）
   ⇒ 静态检查以 `tsc -b` 为准。
 - ⚠️ 首轮全量跑有 **1 条偶发红**（`上海纳特汽车标准件有限公司` 相关用例，

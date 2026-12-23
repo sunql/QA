@@ -82,10 +82,36 @@ export async function validateCanvasEdits(
   return res.data;
 }
 
+/** 画布错误码（后端 409 文案约定「CODE:说明」⇒ 从错误文案前缀取码）。 */
+export const CANVAS_ERROR_CODES = [
+  "ONT07_DRAFT_DISABLED",
+  "ONT07_EDIT_REJECTED",
+  "ONT07_EDIT_NOT_DRAFTABLE",
+] as const;
+
+/** 画布错误码类型。 */
+export type CanvasErrorCode = (typeof CANVAS_ERROR_CODES)[number];
+
+/**
+ * 从错误对象取画布错误码。
+ *
+ * ⚠️ 后端错误响应的**结构化码**在 `details.code`，但前端统一的
+ * `normalizeError` 只把响应体顶层的 `error` 文案放进 `AppError.message`
+ * ⇒ 这里按后端约定的「`CODE:说明`」前缀取码（取不到 ⇒ `null`）。
+ */
+export function canvasErrorCode(error: unknown): CanvasErrorCode | null {
+  const message = error instanceof Error ? error.message : "";
+  const prefix = (message.split(":")[0] ?? "").trim();
+  const known = CANVAS_ERROR_CODES as readonly string[];
+  return known.includes(prefix) ? (prefix as CanvasErrorCode) : null;
+}
+
 /** 提交画布编辑 → **INT-02 草稿**（生效版发布前不变）。
  *
  * ⚠️ 后端在草稿层未启用（``ENABLE_KNOWLEDGE_DRAFT`` 关闭）时返回 409
  * ``ONT07_DRAFT_DISABLED`` ⇒ 调用方据此提示「草稿层未启用」。
+ * ⚠️ ``silentErrors``：本页要按错误码给**不同的业务提示** ⇒ 不弹全局 toast
+ * （避免同一次失败弹两条消息），由调用方统一处理。
  */
 export async function submitCanvasDraft(
   draftKey: string,
@@ -94,6 +120,6 @@ export async function submitCanvasDraft(
   const res = await httpClient.post<CanvasDraft>(`${BASE}/drafts`, {
     draftKey,
     edits,
-  });
+  }, { silentErrors: true });
   return res.data;
 }

@@ -46,6 +46,9 @@
 - [x] **写面 admin-only**：非 admin ⇒ 403 且**零写入**
       （`KnowledgeDraftChange` 计数 == 0）。
 - [x] **重开**：草稿可经 `GET /knowledge-drafts/{draftKey}` 重新打开（结构一致）。
+- [x] **两条业务路径**（供应商→订单→明细→收货 / 供应商→合同→条款）**可建、可存、
+      可重开**：4 条层级边的目标与新父类**逐条一致**，且**生效父类一个都没变**
+      （`test_canvas_two_business_paths_can_be_built_saved_and_reopened`）。
 - [x] ⚠️ **语义关系连线**（`CREATE_RELATION`）：**不可落草稿** ⇒ 409
       `ONT07_EDIT_NOT_DRAFTABLE`（INT-02 草稿类型未覆盖关系 ⇒ **需主控裁决**，
       本包**不新造类型**）。

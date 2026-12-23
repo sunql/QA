@@ -38,6 +38,7 @@ import { useTranslation } from "../../i18n";
 import { useAuthStore } from "../../stores/authStore";
 import type { AppError } from "../../api/client";
 import {
+  canvasErrorCode,
   getCanvasCards,
   getCanvasClassDetail,
   getCanvasGraph,
@@ -251,14 +252,22 @@ export default function CanvasTab({
       setDraftKey(draft.draftKey);
       message.success(t("forms.ontology.canvas.draftSaved"));
     } catch (error) {
-      const appError = error as Partial<AppError>;
-      const code =
-        (appError?.detail as { code?: string } | undefined)?.code ?? "";
-      if (code === "ONT07_DRAFT_DISABLED" || appError?.status === 409) {
+      // ⚠️ 本端点 `silentErrors` ⇒ 全局 toast **不弹** ⇒ 错误一律在此分流。
+      const code = canvasErrorCode(error);
+      if (code === "ONT07_DRAFT_DISABLED") {
         message.warning(t("forms.ontology.canvas.draftDisabled"));
         return;
       }
-      // 其余错误已由拦截器提示
+      if (code === "ONT07_EDIT_REJECTED") {
+        message.warning(t("forms.ontology.canvas.editRejected"));
+        return;
+      }
+      if (code === "ONT07_EDIT_NOT_DRAFTABLE") {
+        message.warning(t("forms.ontology.canvas.relationNotDraftable"));
+        return;
+      }
+      const appError = error as Partial<AppError>;
+      message.error(appError?.message ?? t("errors.networkError"));
     }
   }, [buildEdit, t]);
 

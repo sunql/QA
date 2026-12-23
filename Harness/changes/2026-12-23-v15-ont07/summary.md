@@ -34,7 +34,7 @@
 | 接线 | `backend/app/main.py` + `backend/app/tests/_testapp.py`（挂 `ontology_canvas.router`，依赖 `mustChangePasswordGuard` + `rateLimitDep` + `getDataAccessScope`） |
 | 共享服务修复 | `backend/app/services/ontology_class_grouping_service.py`（frozen dataclass 原地赋值 ⇒ 500） |
 | 前端 | `frontend/src/types/ontologyCanvas.ts`（207）<br>`frontend/src/api/ontologyCanvas.ts`（99）<br>`frontend/src/components/ontology/CanvasTab.tsx`（587）<br>`frontend/src/pages/OntologyPage.tsx`（挂页签）<br>`frontend/src/i18n/{zh-CN,en-US}.ts`（双语键） |
-| 测试 | `backend/app/tests/integration/test_v15_ont_07_canvas.py`（5 用例 / 330 行）<br>`backend/app/tests/integration/test_governance_write_route_auth.py`（登记 6 条画布路由）<br>`frontend/src/tests/ontologyObjectKey.test.ts`（4）<br>`frontend/src/tests/ontologyCanvasApi.test.ts`（3）<br>`frontend/src/tests/ontologyCanvasTab.test.tsx`（5） |
+| 测试 | `backend/app/tests/integration/test_v15_ont_07_canvas.py`（6 用例）<br>`backend/app/tests/integration/test_governance_write_route_auth.py`（登记 6 条画布路由）<br>`frontend/src/tests/ontologyObjectKey.test.ts`（4）<br>`frontend/src/tests/ontologyCanvasApi.test.ts`（4）<br>`frontend/src/tests/ontologyCanvasTab.test.tsx`（5） |
 | 归档 | `Harness/changes/2026-12-23-v15-ont07/`（六件套 + `HANDOVER.md`） |
 
 ## 4. 八条验收的结论
@@ -45,7 +45,7 @@
 |---|---|---|
 | **C01** 多视图同对象可定位 + 三维度分组 + 待维护 | ✅ | 四视图同一把 `objectKey`；分组键与待维护口径**复用卡片视图同一函数** |
 | **C02** 筛选保留位置 + 无权节点与边不可见 | ✅ | reader 画布**无**受限对象节点**也无** `BINDING` 边 |
-| **C03** 两条业务路径建 / 存 / 重开，发布前不影响运行 | ⚠️ **部分** | ✅ 改父类可建可存可重开且**生效版不变**；❌ **语义关系连线不可落草稿**（INT-02 契约未覆盖关系 ⇒ 409 `ONT07_EDIT_NOT_DRAFTABLE`） |
+| **C03** 两条业务路径建 / 存 / 重开，发布前不影响运行 | ⚠️ **部分** | ✅ **供应商→订单→明细→收货 / 供应商→合同→条款 两条路径可建可存可重开**，结构逐条一致且**生效版不变**；❌ **语义关系连线不可落草稿**（INT-02 契约未覆盖关系 ⇒ 409 `ONT07_EDIT_NOT_DRAFTABLE`） |
 | **C04** 移动 / 撤销 / 刷新布局 | ⚠️ **部分** | ✅ 画布**只读** ⇒ 移动不改本体定义；确定性网格布局；❌ **局部展开 / 撤销重做 / 布局偏好存储未实现** |
 | **C05** 四类拦截 + 合法业务环保留 | ✅ | 继承环 / 缺失引用 / 重复边 / 过期修订**全拦**；合法业务环 `ok=True` |
 | **C06** 只读身份拒写 + 规模 / 首屏 / 内存 | ⚠️ **部分** | ✅ 403 + 零写入；✅ 后端实测 305 节点 / 299 边 ⇒ 首屏 136.6 ms、热 17.7 ms；❌ **前端首屏 / 内存 = `unknown`**（本环境无浏览器） |
@@ -96,10 +96,10 @@
 
 | 项 | 命令 | 结果 |
 |---|---|---|
-| 本包 + 相邻回归（12 个文件） | `pytest -q -p no:randomly <12 files>` | **246 passed** · 退出码 0 · 223.94s |
+| 本包 + 相邻回归（12 个文件） | `pytest -q -p no:randomly <12 files>` | **247 passed** · 退出码 0 · 284.09s |
 | 前端类型检查 | `npx tsc -b` | 退出码 0 |
 | 前端构建 | `npm run build` | 退出码 0 |
-| 前端全量 | `npx vitest run` | **330 files / 3238 tests 全绿** · 退出码 0 |
+| 前端全量 | `npx vitest run` | **330 files / 3239 tests 全绿** · 退出码 0 |
 | ruff（改动文件） | `ruff check` | 新增文件 0 error（`B008` 为 `api/` 全仓既有债） |
 | 规模 / 首屏（后端 305 节点 / 299 边） | 临时基准脚本 | 首屏 **136.6 ms** / 热 **17.7 ms** / 详情 **11.2 ms** / **156 KB** |
 | 前端首屏 / 内存 / 录屏 | — | **`unknown`**（本环境无浏览器） |

@@ -1757,7 +1757,9 @@ export const zhCN = {
       validationOk: "校验通过：可以提交草稿",
       validationFailed: "校验未通过：请先处理下列问题",
       draftSaved: "草稿已保存（生效版在发布前不变）",
-      draftDisabled: "草稿层未启用（ENABLE_KNOWLEDGE_DRAFT 关闭）：画布编辑暂不接受写入"
+      draftDisabled: "草稿层未启用（ENABLE_KNOWLEDGE_DRAFT 关闭）：画布编辑暂不接受写入",
+      editRejected: "校验未通过：本次编辑被拒绝，请先处理影响预览里列出的问题",
+      relationNotDraftable: "语义关系连线暂不支持写入草稿：INT-02 草稿类型尚未覆盖关系类变更"
     },
     addClassButton: "新增类",
     addClassModalTitle: "新增类",

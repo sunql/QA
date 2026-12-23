@@ -24,7 +24,7 @@ import pytest
 from sqlalchemy.engine import make_url
 
 from app.tests._pg_support import resolveTestDatabaseUrl
-from app.tests.int06 import loader, scenarios, snapshot
+from app.tests.int06 import ddl, loader, scenarios, snapshot
 
 pytestmark = pytest.mark.asyncio
 
@@ -226,7 +226,7 @@ async def test_c09_same_day_extra_receipt_changes_only_that_row(
     assert scenarios.lineKeys(before["lines_A_overdue"]) == ["A:PO01:10", "A:PO04:10"]
 
     await snapshotDb.run(
-        snapshot.extraReceiptStatement(
+        ddl.extraReceiptStatement(
             "postgresql",
             schema=MAIN_SCHEMA,
             poNo="PO01",

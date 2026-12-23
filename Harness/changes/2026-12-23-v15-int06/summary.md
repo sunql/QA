@@ -26,7 +26,8 @@
 
 | 类别 | 路径 | 说明 |
 |---|---|---|
-| 夹具 | `backend/app/tests/int06/snapshot.py` | 方言中立数据 + 列类型映射 + DDL/DML + 真值锚点 + 归一化/摘要 |
+| 夹具 | `backend/app/tests/int06/snapshot.py` | 方言中立数据 + 真值锚点 + 归一化/摘要 |
+| 夹具 | `backend/app/tests/int06/ddl.py` | 列类型映射 + 三库 DDL/DML 生成 |
 | 夹具 | `backend/app/tests/int06/scenarios.py` | 15 个对照场景（SQL **全部**由生产 builder 生成） |
 | 夹具 | `backend/app/tests/int06/loader.py` | asyncpg / aiomysql / oracledb 三驱动适配 |
 | 单测 | `backend/app/tests/unit/test_v15_int_06_dialect_equivalence.py` | **14 用例**（编译级，无库） |

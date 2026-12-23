@@ -42,7 +42,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from app.tests.int06 import loader, scenarios, snapshot
+from app.tests.int06 import ddl, loader, scenarios
 
 #: 场景 → 验收编号（写记录表用）。
 COVERS: dict[str, str] = {
@@ -59,8 +59,8 @@ def _printSql(title: str, statements: list[str]) -> None:
 def _dryRun(dialect: str) -> None:
     """打印该方言的完整执行计划（**不连库**）。"""
     print(f"== INT-06 三库对照 · 方言 {dialect} ==")
-    _printSql("DDL", snapshot.ddlStatements(dialect, drop=True))
-    _printSql("DML", snapshot.insertStatements(dialect))
+    _printSql("DDL", ddl.ddlStatements(dialect, drop=True))
+    _printSql("DML", ddl.insertStatements(dialect))
     for item in scenarios.scenarios(dialect):
         print(f"── 场景 {item.id}（{item.covers}）：{item.title}")
         print(f"  {item.sql}")
@@ -132,7 +132,7 @@ def _compare(records: list[dict[str, Any]], referencePath: Path) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="INT-06 三库对照演练")
-    parser.add_argument("--dialect", default="postgresql", choices=snapshot.DIALECTS)
+    parser.add_argument("--dialect", default="postgresql", choices=ddl.DIALECTS)
     parser.add_argument("--dsn", default="", help="目标实例 DSN（只读隔离实例）")
     parser.add_argument("--load", action="store_true", help="装载快照（会 DROP 同名表）")
     parser.add_argument("--emit-csv", default="", help="记录表输出路径")

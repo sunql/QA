@@ -20,7 +20,7 @@ from __future__ import annotations
 import asyncio
 from typing import Any, Protocol
 
-from app.tests.int06 import snapshot
+from app.tests.int06 import ddl
 
 
 class SqlExecutor(Protocol):
@@ -101,11 +101,11 @@ async def loadSnapshot(
     drop: bool = True,
 ) -> None:
     """装载快照（清理 → 建表 → 灌数）。"""
-    for statement in snapshot.ddlStatements(
+    for statement in ddl.ddlStatements(
         dialect, schema=schema, other=other, drop=drop
     ):
         await executor.run(statement)
-    for statement in snapshot.insertStatements(
+    for statement in ddl.insertStatements(
         dialect, schema=schema, other=other
     ):
         await executor.run(statement)

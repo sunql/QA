@@ -24,7 +24,7 @@ from app.services.object_instance_query import (
     resolveInstanceBindingCapabilities,
 )
 from app.services.ontology_binding_resolver import ResolvedBinding
-from app.tests.int06 import snapshot
+from app.tests.int06 import ddl, snapshot
 
 #: 汇总结果的归一化列（顺序固定）。
 SUMMARY_COLUMNS: tuple[tuple[str, str], ...] = (
@@ -84,7 +84,7 @@ def snapshotBindings(
     ⚠️ 收货侧**不绑单位列** ⇒ 与 ONT-04 一致（收货量按标准单位计），
     避免三库在「跨单位抵减」上引入额外口径分歧。
     """
-    names = snapshot.DIALECT_NAMES[dialect]
+    names = ddl.DIALECT_NAMES[dialect]
     target = schema or names["schema"]
     order = ResolvedBinding(
         className="INT06_ORDER",
@@ -173,7 +173,7 @@ def scenarios(
 ) -> list[Scenario]:
     """该方言的**全部对照场景**（SQL 已按方言生成）。"""
     today = snapshot.FIXED_TODAY
-    names = snapshot.DIALECT_NAMES[dialect]
+    names = ddl.DIALECT_NAMES[dialect]
     target = schema or names["schema"]
     shadow = names["other"]
 

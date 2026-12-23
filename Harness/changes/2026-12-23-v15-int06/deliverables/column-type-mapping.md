@@ -1,6 +1,7 @@
 # INT-06 · 三库列类型映射（T02 交付物）
 
-**快照源**：`backend/app/tests/int06/snapshot.py`（方言中立数据 + 本映射表）
+**快照源**：`backend/app/tests/int06/snapshot.py`（方言中立数据）
+**类型映射实现**：`backend/app/tests/int06/ddl.py`（`DIALECT_TYPES` / `ddlStatements`）
 **生效范围**：仅 INT-06 对照夹具；**不改动**生产数据源的列类型定义。
 
 ## 1. 规范类型 → 三库物理类型

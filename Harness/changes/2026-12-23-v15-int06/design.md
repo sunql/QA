@@ -18,7 +18,8 @@
 
 ```
 backend/app/tests/int06/
-├── snapshot.py     方言中立快照数据 + 列类型映射 + DDL/DML + 真值锚点 + 归一化/摘要
+├── snapshot.py     方言中立快照数据 + 真值锚点 + 归一化/摘要
+├── ddl.py          列类型映射 + 三库 DDL/DML 生成
 ├── scenarios.py    对照场景（SQL 一律由生产 builder 生成）+ 行键 + 摘要
 └── loader.py       三套驱动适配（asyncpg / aiomysql / oracledb）+ 装载/回查
 backend/app/tests/unit/test_v15_int_06_dialect_equivalence.py       编译级对照（无库）

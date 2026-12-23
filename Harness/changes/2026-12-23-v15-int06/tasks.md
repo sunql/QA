@@ -20,7 +20,7 @@
 
 | 项 | 状态 | 证据 |
 |---|---|---|
-| T02 | ✅（编译级 + PG 实测） | `deliverables/column-type-mapping.md`；`snapshot.DIALECT_TYPES` / `ddlStatements`；PG 腿真实装载 + 回查 |
+| T02 | ✅（编译级 + PG 实测） | `deliverables/column-type-mapping.md`；`ddl.DIALECT_TYPES` / `ddl.ddlStatements`；PG 腿真实装载 + 回查 |
 | T02-摘要差异提前阻止对照 | ✅ | `test_pg_digests_match_checked_in_reference`（夹具漂移 ⇒ 摘要变化 ⇒ 立即红） |
 | T02-只读连接（Oracle / MySQL） | ⛔ | 无获准实例（责任人：业务负责人 + 运维；复跑条件见 runbook §0） |
 

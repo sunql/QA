@@ -19,7 +19,7 @@
 |---|---|---|---|---|---|
 | D-01 | **Oracle 12c 分页子句顺序** | `object_instance_query.buildControlledLinesSql` → `procurement_query_utils.SqlDialect.tail` | 无（既有测试只断言 MySQL/PG 的 `LIMIT n OFFSET m`） | **需修改**：先写失败测试（`test_oracle_tail_offset_precedes_fetch_first`），再最小修复为 `OFFSET m ROWS FETCH FIRST n ROWS ONLY` | ✅ 已修（编译级） |
 | D-02 | 三方受控 SQL **结构等价** | 同上（summary / count / lines 三 builder） | 无 | **仅补测**：方言碎片归一后三库 SQL **逐字相同**（`test_three_dialects_produce_structurally_equivalent_sql`） | ✅ 编译级通过 |
-| D-03 | 列类型映射 / 校验快照 | `snapshot.DIALECT_TYPES` + `ddlStatements` | 无 | **仅补测**：三库列集合逐表一致、类型映射全覆盖 | ✅ 编译级通过 |
+| D-03 | 列类型映射 / 校验快照 | `ddl.DIALECT_TYPES` + `ddl.ddlStatements` | 无 | **仅补测**：三库列集合逐表一致、类型映射全覆盖 | ✅ 编译级通过 |
 | D-04 | 同一脱敏快照的**装载与回查** | `int06/loader.py`（asyncpg / aiomysql / oracledb 三适配） | 无 | **仅补测**：PG 腿真实装载 + 回查（15 场景） | ✅ PG 已实测；Oracle/MySQL **外部阻塞** |
 | D-05 | 真值锚点（2 行 60 件 / 1 行 30 件 / 3 行 140 件） | 生产 builder + 快照 | INT-01 的 ONT-04 集成夹具（API 链路） | **仅补测**（同一快照再验一遍，口径不重写） | ✅ PG 已实测 |
 | D-06 | 空值（D4 缺日期） | `_baseWhere` / `MISSING_DATE_LINES` | ONT-04 已覆盖 | **仅补测**：`MISSING_DATE_LINES=1` | ✅ PG 已实测 |

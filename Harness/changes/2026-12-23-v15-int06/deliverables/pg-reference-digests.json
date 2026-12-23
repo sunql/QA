@@ -1,4 +1,5 @@
 {
+  "ddl": "backend/app/tests/int06/ddl.py",
   "digests": {
     "count_A": "4b227777d4dd1fc61c6f884f48641d02",
     "count_EMPTY": "5feceb66ffc86f38d952786c6d696c79",
@@ -18,5 +19,6 @@
   },
   "fixedToday": "2026-12-14",
   "note": "INT-06 三库参照摘要（PG 腿实测）。Oracle / MySQL 腿必须产出同一批摘要；任一不同即归因到该库/方言。",
+  "scenarios": "backend/app/tests/int06/scenarios.py",
   "snapshot": "backend/app/tests/int06/snapshot.py"
 }

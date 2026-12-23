@@ -24,10 +24,10 @@ from app.services.object_instance_query import (
     buildControlledSummarySql,
 )
 from app.services.procurement_query_utils import SqlDialect
-from app.tests.int06 import scenarios, snapshot
+from app.tests.int06 import ddl, scenarios, snapshot
 
 TODAY = snapshot.FIXED_TODAY
-DIALECTS = snapshot.DIALECTS
+DIALECTS = ddl.DIALECTS
 
 
 # ── Oracle 12c 分页顺序（本包的核心修复点） ─────────────────────────────────
@@ -79,7 +79,7 @@ def test_oracle_controlled_lines_sql_orders_row_limiting_clause() -> None:
 def _normalize(sql: str, dialect: str) -> str:
     """把方言碎片归一成占位符 ⇒ 归一后三库 SQL 应**逐字相同**。"""
     out = sql
-    names = snapshot.DIALECT_NAMES[dialect]
+    names = ddl.DIALECT_NAMES[dialect]
     # schema / owner 命名大小写按库不同（Oracle 未加引号 ⇒ 大写）⇒ 归一。
     out = out.replace(names["schema"], "<<SCHEMA>>")
     out = out.replace(names["other"], "<<OTHER>>")
@@ -170,7 +170,7 @@ def test_no_dialect_leaks_limit_into_oracle_and_vice_versa() -> None:
 def test_snapshot_type_mapping_covers_every_column() -> None:
     """每个规范列在三库都有物理类型 ⇒ 不会「建表缺列」导致口径漂移。"""
     for dialect in DIALECTS:
-        types = snapshot.DIALECT_TYPES[dialect]
+        types = ddl.DIALECT_TYPES[dialect]
         for column in snapshot.ORDER_COLUMNS + snapshot.RECEIPT_COLUMNS:
             assert column.type in types, f"{dialect} 缺 {column.name} 的类型映射"
             assert types[column.type]
@@ -199,7 +199,7 @@ def test_snapshot_ddl_has_same_columns_across_dialects() -> None:
     """三库建表语句的**列集合逐表一致**（只有类型不同）。"""
     perDialect: list[list[tuple[str, ...]]] = []
     for dialect in DIALECTS:
-        stmts = snapshot.ddlStatements(dialect, drop=False)
+        stmts = ddl.ddlStatements(dialect, drop=False)
         create = [s for s in stmts if s.startswith("CREATE TABLE")]
         assert len(create) == 4
         tables: list[tuple[str, ...]] = []
@@ -217,7 +217,7 @@ def test_snapshot_data_is_dialect_neutral() -> None:
     """快照数据只有一份 ⇒ 三库装载的行数与列数必须一致。"""
     counts = set()
     for dialect in DIALECTS:
-        inserts = snapshot.insertStatements(dialect)
+        inserts = ddl.insertStatements(dialect)
         counts.add((len(inserts), len(snapshot.ORDER_ROWS), len(snapshot.RECEIPT_ROWS)))
     assert len(counts) == 1
 

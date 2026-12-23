@@ -47,51 +47,12 @@ MONTHS_BACK = 12
 WINDOW_FROM = date(2026, 11, 14)
 WINDOW_TO = date(2026, 12, 14)
 
-# ── 表与 schema（方言相关命名） ───────────────────────────────────────────────
+#: 表名（三库同名；owner / schema 命名见 ``ddl.DIALECT_NAMES``）。
 ORDER_TABLE = "dwd_purchase_order_dtl"
 RECEIPT_TABLE = "dwd_goods_receipt_dtl"
 #: 同名异 owner 的影子表（验证「同名表不得串数据」）。
 OTHER_ORDER_TABLE = ORDER_TABLE
 OTHER_RECEIPT_TABLE = RECEIPT_TABLE
-
-#: 各方言的 owner / schema / database 命名（Oracle 大写、PG·MySQL 小写）。
-DIALECT_NAMES: dict[str, dict[str, str]] = {
-    "postgresql": {"schema": "int06", "other": "int06_other"},
-    "mysql": {"schema": "int06", "other": "int06_other"},
-    "oracle": {"schema": "INT06", "other": "INT06_OTHER"},
-}
-
-#: 三个受支持方言（顺序即对照顺序）。
-DIALECTS: tuple[str, ...] = ("oracle", "mysql", "postgresql")
-
-# ── 列类型映射（T02 交付物） ──────────────────────────────────────────────────
-#: 规范类型 → 三库物理类型。**同一列在三库的物理类型不同是允许的**
-#: （Oracle 无 ``numeric``、MySQL 无时区类型），但**语义**必须一致。
-DIALECT_TYPES: dict[str, dict[str, str]] = {
-    "postgresql": {
-        "text": "text",
-        "integer": "integer",
-        "decimal(14,2)": "numeric(14,2)",
-        "date": "date",
-        "timestamp_tz": "timestamptz",
-    },
-    "mysql": {
-        "text": "varchar(64)",
-        "integer": "int",
-        "decimal(14,2)": "decimal(14,2)",
-        "date": "date",
-        # ⚠️ MySQL **无时区类型** ⇒ 统一存 **UTC 朴素时间**（装载时换算），
-        # 归一化时按 UTC 解读 ⇒ 与 PG / Oracle 的同一时刻一致。
-        "timestamp_tz": "datetime(6)",
-    },
-    "oracle": {
-        "text": "varchar2(64)",
-        "integer": "number(10)",
-        "decimal(14,2)": "number(14,2)",
-        "date": "date",
-        "timestamp_tz": "timestamp(6) with time zone",
-    },
-}
 
 
 @dataclass(frozen=True)
@@ -252,161 +213,6 @@ TRUTH_ANCHORS: dict[str, Any] = {
 }
 
 
-# ── 字面量与 DDL 生成 ────────────────────────────────────────────────────────
-def _sqlText(value: str) -> str:
-    """文本字面量（单引号翻倍）。"""
-    return "'" + str(value).replace("'", "''") + "'"
-
-
-def _literal(value: Any, typeName: str, dialect: str) -> str:
-    """按（规范类型, 方言）渲染字面量。"""
-    if value is None:
-        return "NULL"
-    if typeName == "text":
-        return _sqlText(value)
-    if typeName == "integer":
-        return str(int(value))
-    if typeName == "decimal(14,2)":
-        return str(Decimal(str(value)))
-    if typeName == "date":
-        # ⚠️ 三库都支持标准 SQL 的 ``DATE 'str'`` 形式（MySQL 8.0 亦支持）。
-        return f"DATE {_sqlText(value)}"
-    if typeName == "timestamp_tz":
-        moment = datetime.fromisoformat(value)
-        if dialect == "postgresql":
-            return f"TIMESTAMPTZ {_sqlText(moment.isoformat())}"
-        if dialect == "oracle":
-            # Oracle 的 TZR 格式：`+HH:MM`（带冒号；Oracle 默认时间戳格式
-            # ``YYYY-MM-DD HH24:MI:SS[.FF] TZR``）。
-            offset = moment.strftime("%z") or "+00:00"
-            offset = offset[:3] + ":" + offset[3:]
-            return "TIMESTAMP " + _sqlText(
-                moment.strftime("%Y-%m-%d %H:%M:%S") + " " + offset
-            )
-        # MySQL：无时区类型 ⇒ 存 **UTC 朴素** 时间（会话时区无关）
-        utc = moment.astimezone(UTC)
-        return _sqlText(utc.strftime("%Y-%m-%d %H:%M:%S"))
-    raise ValueError(f"未知规范类型：{typeName}")
-
-
-def _columnClause(column: Column, dialect: str) -> str:
-    return f"{column.name} {DIALECT_TYPES[dialect][column.type]}"
-
-
-def _qualified(schema: str, table: str) -> str:
-    return f"{schema}.{table}"
-
-
-def ddlStatements(
-    dialect: str,
-    *,
-    schema: str | None = None,
-    other: str | None = None,
-    drop: bool = True,
-) -> list[str]:
-    """该方言的建表 / 清理语句（**不含**数据）。
-
-    ⚠️ Oracle 假定 owner 已由 DBA 建好（无建用户权限）⇒ 只给 DDL；
-    PG / MySQL 会建 schema / database。
-    """
-    names = DIALECT_NAMES[dialect]
-    main = schema or names["schema"]
-    shadow = other or names["other"]
-    stmts: list[str] = []
-    if drop:
-        if dialect == "postgresql":
-            stmts.append(f"DROP SCHEMA IF EXISTS {main} CASCADE")
-            stmts.append(f"DROP SCHEMA IF EXISTS {shadow} CASCADE")
-        elif dialect == "mysql":
-            stmts.append(f"DROP DATABASE IF EXISTS {main}")
-            stmts.append(f"DROP DATABASE IF EXISTS {shadow}")
-        else:
-            stmts.append(
-                f"DROP TABLE {_qualified(main, ORDER_TABLE)} PURGE"
-            )
-            stmts.append(
-                f"DROP TABLE {_qualified(main, RECEIPT_TABLE)} PURGE"
-            )
-            stmts.append(
-                f"DROP TABLE {_qualified(shadow, OTHER_ORDER_TABLE)} PURGE"
-            )
-            stmts.append(
-                f"DROP TABLE {_qualified(shadow, OTHER_RECEIPT_TABLE)} PURGE"
-            )
-    if dialect == "postgresql":
-        stmts.append(f"CREATE SCHEMA {main}")
-        stmts.append(f"CREATE SCHEMA {shadow}")
-    elif dialect == "mysql":
-        stmts.append(f"CREATE DATABASE {main}")
-        stmts.append(f"CREATE DATABASE {shadow}")
-    for target, table, columns in (
-        (main, ORDER_TABLE, ORDER_COLUMNS),
-        (main, RECEIPT_TABLE, RECEIPT_COLUMNS),
-        (shadow, OTHER_ORDER_TABLE, ORDER_COLUMNS),
-        (shadow, OTHER_RECEIPT_TABLE, RECEIPT_COLUMNS),
-    ):
-        clause = ", ".join(_columnClause(c, dialect) for c in columns)
-        stmts.append(f"CREATE TABLE {_qualified(target, table)} ({clause})")
-    return stmts
-
-
-def insertStatements(
-    dialect: str,
-    *,
-    schema: str | None = None,
-    other: str | None = None,
-) -> list[str]:
-    """该方言的插入语句（数据来自**同一份**快照）。"""
-    names = DIALECT_NAMES[dialect]
-    main = schema or names["schema"]
-    shadow = other or names["other"]
-
-    def _insert(target: str, table: str, columns: tuple[Column, ...],
-                rows: Sequence[tuple[Any, ...]]) -> list[str]:
-        colList = ", ".join(c.name for c in columns)
-        out: list[str] = []
-        for row in rows:
-            values = ", ".join(
-                _literal(value, column.type, dialect)
-                for value, column in zip(row, columns, strict=True)
-            )
-            out.append(
-                f"INSERT INTO {_qualified(target, table)} ({colList}) VALUES ({values})"
-            )
-        return out
-
-    stmts = _insert(main, ORDER_TABLE, ORDER_COLUMNS, ORDER_ROWS)
-    stmts += _insert(main, RECEIPT_TABLE, RECEIPT_COLUMNS, RECEIPT_ROWS)
-    stmts += _insert(shadow, OTHER_ORDER_TABLE, ORDER_COLUMNS, OTHER_ORDER_ROWS)
-    stmts += _insert(shadow, OTHER_RECEIPT_TABLE, RECEIPT_COLUMNS, OTHER_RECEIPT_ROWS)
-    return stmts
-
-
-def extraReceiptStatement(
-    dialect: str,
-    *,
-    schema: str | None = None,
-    poNo: str,
-    line: int,
-    qty: float,
-    org: str,
-) -> str:
-    """追加一条收货（用于「同日再收」场景）。"""
-    names = DIALECT_NAMES[dialect]
-    main = schema or names["schema"]
-    columns = RECEIPT_COLUMNS
-    colList = ", ".join(c.name for c in columns)
-    values = ", ".join(
-        _literal(value, column.type, dialect)
-        for value, column in zip(
-            (poNo, line, qty, org, "2026-12-14T10:00:00+08:00"),
-            columns,
-            strict=True,
-        )
-    )
-    return f"INSERT INTO {_qualified(main, RECEIPT_TABLE)} ({colList}) VALUES ({values})"
-
-
 # ── 归一化与摘要（跨库等价的判定依据） ───────────────────────────────────────
 def normalizeInstant(value: Any) -> str:
     """时刻归一化 ⇒ UTC ISO（毫秒精度）。
@@ -485,19 +291,17 @@ def digestRows(rows: Sequence[Sequence[str]]) -> str:
     payload = "\n".join("|".join(row) for row in sorted(rows))
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:32]
 
-
 __all__ = [
     "BUSINESS_TZ",
-    "DIALECT_NAMES",
-    "DIALECT_TYPES",
-    "DIALECTS",
     "FIXED_TODAY",
     "MONTHS_BACK",
     "ORDER_COLUMNS",
     "ORDER_ROWS",
     "ORDER_TABLE",
     "OTHER_ORDER_ROWS",
+    "OTHER_ORDER_TABLE",
     "OTHER_RECEIPT_ROWS",
+    "OTHER_RECEIPT_TABLE",
     "RECEIPT_COLUMNS",
     "RECEIPT_ROWS",
     "RECEIPT_TABLE",
@@ -505,10 +309,7 @@ __all__ = [
     "WINDOW_FROM",
     "WINDOW_TO",
     "Column",
-    "ddlStatements",
     "digestRows",
-    "extraReceiptStatement",
-    "insertStatements",
     "normalizeDate",
     "normalizeDecimal",
     "normalizeInstant",

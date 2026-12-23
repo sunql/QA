@@ -11,7 +11,7 @@
 | 隔离实例 | Oracle 12c+ / MySQL 8.0 / PostgreSQL 14+，**与生产隔离** | 业务负责人 + 运维 | **缺**（阻塞） |
 | 只读账号 | 只读业务账号 + 建表权限（**仅**在隔离 schema） | 运维 | **缺**（阻塞） |
 | Oracle owner | `INT06` / `INT06_OTHER` 两个 owner 已建 | DBA | **缺**（阻塞） |
-| 快照基线 | `backend/app/tests/int06/snapshot.py` 与本档记录表同一版 | 本包（已交付） | ✅ |
+| 快照基线 | `backend/app/tests/int06/{snapshot,ddl,scenarios}.py` 与本档记录表同一版 | 本包（已交付） | ✅ |
 
 **安全红线**
 

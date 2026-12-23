@@ -158,7 +158,17 @@ def groupByOwner(cards: Sequence[OntologyClassCard]) -> list[OntologyClassGroup]
             )
             deptBuckets[deptGroupKey] = deptGroup
         elif deptGroup.label is None and deptKey:
-            deptGroup.label = card.responsible_department_name
+            # ⚠️ ``_Group`` 是 **frozen** dataclass ⇒ 不能原地赋值（会抛
+            # ``FrozenInstanceError``）⇒ 用**不可变替换**（仓库铁律：禁原地修改）。
+            # ⚠️ 这条分支**必然**会踩到：同部门第二张卡片的组标签若仍是 ``None``
+            # （组织未建立 ⇒ 显示名为空），旧代码在这里直接赋值 ⇒ 500。
+            deptGroup = _Group(
+                kind=deptGroup.kind,
+                key=deptGroup.key,
+                label=card.responsible_department_name,
+                classIds=deptGroup.classIds,
+            )
+            deptBuckets[deptGroupKey] = deptGroup
         deptGroup.classIds.append(card.id)
 
         userKey = (
@@ -176,7 +186,14 @@ def groupByOwner(cards: Sequence[OntologyClassCard]) -> list[OntologyClassGroup]
             )
             userBuckets[userGroupKey] = userGroup
         elif userGroup.label is None and userKey:
-            userGroup.label = card.responsible_user_name
+            # 同上：``_Group`` 不可变 ⇒ 用替换而不是原地赋值。
+            userGroup = _Group(
+                kind=userGroup.kind,
+                key=userGroup.key,
+                label=card.responsible_user_name,
+                classIds=userGroup.classIds,
+            )
+            userBuckets[userGroupKey] = userGroup
         userGroup.classIds.append(card.id)
 
     groups: list[OntologyClassGroup] = []
@@ -229,6 +246,16 @@ class OntologyClassGroupingService:
         # 「隐藏对象不露名称与计数」属**业务对象目录**（对象级授权，P0-01 资产键），
         # 不在本体类页范围内。
         return list((await session.execute(stmt)).scalars().all())
+
+    async def buildCards(
+        self, session: AsyncSession, classes: Iterable[OntologyClass]
+    ) -> list[OntologyClassCard]:
+        """给定类集合 ⇒ 卡片数据（**缺项口径的唯一出处**）。
+
+        ⚠️ ONT-07 画布复用本方法 ⇒ 画布与卡片视图的「待维护」判定
+        **同一处**（不复制一遍 missingFields 规则）。
+        """
+        return await self._buildCards(session, classes)
 
     async def buildGrouping(
         self,

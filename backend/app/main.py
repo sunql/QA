@@ -700,6 +700,7 @@ def createApp() -> FastAPI:
         messages,
         model_config,
         ontology,
+        ontology_canvas,
         ontology_templates,
         ops_dashboard,
         organizations,
@@ -731,6 +732,12 @@ def createApp() -> FastAPI:
     )
     app.include_router(session.router, prefix="/api/v1/sessions", tags=["sessions"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
     app.include_router(ontology.router, prefix="/api/v1", tags=["ontology"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
+    app.include_router(
+        ontology_canvas.router,
+        prefix="/api/v1",
+        tags=["ontology-canvas"],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
+    )
     app.include_router(
         ontology_templates.router,
         prefix="/api/v1",

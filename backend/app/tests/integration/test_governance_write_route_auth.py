@@ -90,6 +90,9 @@ _WRITE_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/api/v1/ontology/relations/backfill"),
         ("POST", "/api/v1/ontology/classes/{id}/restore"),
         ("POST", "/api/v1/ontology/batch"),
+        # ONT-07 画布编辑提交：落 INT-02 草稿（不写生效版）⇒ 仍是治理写动作
+        # ⇒ 与本体其它写面同一档 admin。
+        ("POST", "/api/v1/ontology/canvas/drafts"),
     }
 )
 
@@ -114,6 +117,15 @@ _READ_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # 保持登录即可用；只有真正写库的 POST /ontology/batch 收 admin。
         ("POST", "/api/v1/ontology/batch/preview"),
         ("POST", "/api/v1/ontology/batch/parse-csv"),
+        # ONT-07 画布只读面：本体类是**读开放**的共享知识资产 ⇒ 画布 / 列表 /
+        # 卡片 / 层级树 / 节点详情对所有登录用户开放；「写前校验 + 影响预览」
+        # **零写入**⇒ 同样登录即可用。
+        ("GET", "/api/v1/ontology/canvas"),
+        ("GET", "/api/v1/ontology/canvas/list"),
+        ("GET", "/api/v1/ontology/canvas/cards"),
+        ("GET", "/api/v1/ontology/canvas/tree"),
+        ("GET", "/api/v1/ontology/canvas/classes/{code}"),
+        ("POST", "/api/v1/ontology/canvas/validate"),
     }
 )
 

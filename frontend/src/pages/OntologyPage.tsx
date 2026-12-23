@@ -22,6 +22,7 @@ import MetricTab from "../components/ontology/MetricTab";
 import JoinTab from "../components/ontology/JoinTab";
 import SemanticRelationTab from "../components/ontology/SemanticRelationTab";
 import BatchRelationModal from "../components/ontology/BatchRelationModal";
+import CanvasTab from "../components/ontology/CanvasTab";
 
 const { Title } = Typography;
 
@@ -199,6 +200,13 @@ export default function OntologyPage() {
             key: "semanticRelation",
             label: t("forms.ontology.tabs.semanticRelations"),
             children: <SemanticRelationTab classes={classes} />,
+          },
+          {
+            // ONT-07 · 多视图画布（列表 / 卡片 / 层级树 / 画布 + 影响预览 +
+            // 草稿入口）：四个视图共用**同一把 objectKey**。
+            key: "canvas",
+            label: t("forms.ontology.tabs.canvas"),
+            children: <CanvasTab />,
           },
         ]}
       />

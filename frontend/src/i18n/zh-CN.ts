@@ -1800,7 +1800,53 @@ export const zhCN = {
       properties: "属性",
       metrics: "指标",
       joins: "关联",
-      semanticRelations: "语义关系"
+      semanticRelations: "语义关系",
+      canvas: "多视图画布"
+    },
+    canvas: {
+      view: {
+        list: "列表",
+        cards: "卡片",
+        tree: "层级树",
+        canvas: "画布"
+      },
+      dimension: {
+        type: "按对象类型",
+        department: "按责任部门",
+        user: "按责任人"
+      },
+      nodeKind: {
+        CLASS: "本体类",
+        OBJECT: "业务对象"
+      },
+      column: {
+        code: "编码",
+        name: "名称",
+        kind: "种类",
+        parent: "父类 / 头类",
+        pending: "维护状态",
+        properties: "属性数",
+        joins: "物理映射数",
+        knowledge: "关联知识数",
+        dataType: "数据类型",
+        refClass: "引用类"
+      },
+      searchPlaceholder: "搜索编码 / 名称",
+      onlyPending: "仅看待维护",
+      pending: "待维护",
+      pendingGroup: "待维护",
+      empty: "暂无可见对象",
+      detailTitle: "对象详情：{code}",
+      newParentPlaceholder: "选择新的父类",
+      previewImpact: "预览影响",
+      submitDraft: "提交草稿",
+      affectedEdges: "受影响边数",
+      validationOk: "校验通过：可以提交草稿",
+      validationFailed: "校验未通过：请先处理下列问题",
+      draftSaved: "草稿已保存（生效版在发布前不变）",
+      draftDisabled: "草稿层未启用（ENABLE_KNOWLEDGE_DRAFT 关闭）：画布编辑暂不接受写入",
+      editRejected: "校验未通过：本次编辑被拒绝，请先处理影响预览里列出的问题",
+      relationNotDraftable: "语义关系连线暂不支持写入草稿：INT-02 草稿类型尚未覆盖关系类变更"
     },
     addClassButton: "新增类",
     addClassModalTitle: "新增类",

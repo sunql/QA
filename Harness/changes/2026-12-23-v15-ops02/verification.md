@@ -2,7 +2,7 @@
 
 - **worktree**：`.worktrees/v152-f`（分支 `feat/v15-ops02`）
 - **基线**：`8d4cd0bd` → 快进到 `f9adb80d`（`origin/main`）
-- **迁移头**：`0229`（唯一 head；`down_revision = "0227"`）
+- **迁移头**：`0229`（唯一 head；`down_revision = "0228"`）
 - **环境**：专用测试库 `qa_metadata_test_v152f`（`localhost:5434`）、Neo4j `7688`、
   Milvus 逻辑库 `qa_v152f`（`127.0.0.1:19531`）；**未触碰生产**
 - **venv**：`backend/.venv`（主仓共享），**未**在本 worktree 重建
@@ -160,3 +160,11 @@ python3 /tmp/qa_pytest_lock.py <venv>/bin/python -m pytest -q -p no:randomly <fi
 | **生产故障演练** | 无演练窗口授权 | 发布负责人 | 授权窗口 |
 | CI 基线重算 | 新增 1 个 integration 文件 | INT-08 负责人 | 按 P0-06 流程重算 `baseline.csv`（本包**未改**） |
 | 全量后端套件 | 配额约束，本包只跑定向用例 | — | 由 CI 统一执行 |
+
+## 迁移链顺延接线（2026-12-23）
+
+开发期 `0229` 的 `down_revision` 写作 `0227`（为避开当时**未合入**的 0228 / RULE-01）；
+RULE-01（PR #297）合并后 **0228 已在 main** ⇒ 若不改，0228 与 0229 同从 0227 分叉 ⇒ **双 head**。
+⇒ 已改为 `down_revision = "0228"` ⇒ 链 `0229 → 0228 → 0227 → 0226 → …`；`alembic heads` = **0229 (head) 单 head** ✓
+⇒ 归档（summary/verification/baseline/design/rollback）中的链描述同步更新。
+复跑：`test_v15_ops_02_health.py` + `test_v15_ops_02_health_api.py` ⇒ **45 passed**。

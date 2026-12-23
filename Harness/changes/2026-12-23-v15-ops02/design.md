@@ -2,7 +2,7 @@
 
 - **包**：OPS-02 服务健康、容量与恢复监控（V1.5.1 · D 线 · 第 2 批）
 - **分支**：`feat/v15-ops02`（worktree `.worktrees/v152-f`）
-- **迁移**：`0229_service_health_monitor.py`（`down_revision = "0227"`）
+- **迁移**：`0229_service_health_monitor.py`（`down_revision = "0228"`）
 
 ---
 

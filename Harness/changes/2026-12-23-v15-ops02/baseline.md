@@ -7,7 +7,7 @@
 - **worktree**：`.worktrees/v152-f`（分支 `feat/v15-ops02`）
 - **基线 HEAD**：`8d4cd0bd`（`origin/main`）；开工前已快进到 `f9adb80d`
   （含 INT-05 #294、INT-06 #296、CHAT-01 #295）
-- **迁移头**：基线 `0227`（唯一 head）⇒ 本包用 **`0229`**（`0228` 已被占）
+- **迁移头**：基线 `0228`（唯一 head）⇒ 本包用 **`0229`**（`0228` 已被占）
 - **新增开关**：**无**。外发渠道靠 `EXTERNAL_CHANNEL_NAMES`（空元组）fail-closed，
   不引入功能开关 ⇒ 不触发「两态表」新增行义务
 - **已合并前置**：INT-08（#292，B03-QA 性能归因 + `scripts/ci/b03_experiment_guard.py`）、

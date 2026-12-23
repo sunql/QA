@@ -26,15 +26,17 @@ OPS-02 要在既有 ``/api/v1/system/status``（三态、单次探测、无历�
 
 ⚠️ **存量行零改写**：本迁移只建表，不 UPDATE / DELETE 任何既有行。
 
-⚠️ **迁移号编排**：``0228`` 已被占（本包不使用）⇒ 本迁移 ``down_revision =
-"0227"`` ⇒ 链为 ``0229 → 0227 → 0226 → …``（单 head）。
+⚠️ **迁移号编排（2026-12-23 顺延接线）**：``0228`` 已被 RULE-01 占用 ⇒ 本迁移
+``down_revision = "0228"`` ⇒ 链为 ``0229 → 0228 → 0227 → 0226 → …``（单 head）。
+（开发期曾用 ``down_revision="0227"`` 以避开未合入的 0228；0228 合并后**必须**接上，
+否则 0228 与 0229 同从 0227 分叉 ⇒ **双 head**。）
 
 downgrade
 ---------
 删表。⚠️ **不静默删数据**：历史采样与告警周期会随表删除 ⇒ **回退前须先导出**
 （导出责任在回退执行人）。
 
-Revision ID: 0229；down_revision: "0227"
+Revision ID: 0229；down_revision: "0228"
 
 Create Date: 2026-12-23
 """
@@ -46,7 +48,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "0229"
-down_revision = "0227"
+down_revision = "0228"
 branch_labels = None
 depends_on = None
 

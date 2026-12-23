@@ -13,7 +13,7 @@
 | **L0 停轮询/停通知**（首选） | 停掉调用 `GET /api/v1/ops-health/report` 的巡检；`dispatch()` 本就零外发 ⇒ 无需额外开关 | 只有巡检侧停，**端点仍可读** | 探针误报、负载过高、依赖不稳 |
 | **L1 摘端点** | 从 `main.py` / `_testapp.py` 移除 `ops_health.router` 的 `include_router` | 三个端点 404 | L0 不足以止血 |
 | **L2 停探针** | 设 `OPS_HEALTH_DISABLED_PROBES=<探针键,…>`（逗号分隔）⇒ 该探针报 `disabled` | 逐项停用 | 单个依赖（如 Milvus）不稳导致误报 |
-| **L3 撤销迁移** | `alembic downgrade 0227` | **删表** ⇒ 采样与告警周期历史一并删除 | 只在必须回退代码且已导出历史时 |
+| **L3 撤销迁移** | `alembic downgrade 0228` | **删表** ⇒ 采样与告警周期历史一并删除 | 只在必须回退代码且已导出历史时 |
 
 ## 2. L0 / L1 / L2 的执行细节
 
@@ -53,7 +53,7 @@ export OPS_HEALTH_DISABLED_PROBES="milvus,neo4j"
 
 ```bash
 cd backend
-python -m alembic downgrade 0227
+python -m alembic downgrade 0228
 ```
 
 ⚠️ **删表 ⇒ 删数据**：

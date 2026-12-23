@@ -464,6 +464,25 @@ def newRequestId() -> str:
     return uuid.uuid4().hex
 
 
+def openApiDomainPortFlagEnabled() -> bool:
+    """**本开关自身**是否打开（只读 ``ENABLE_OPEN_API_DOMAIN_PORT``）。
+
+    与 :func:`openApiDomainPortEnabled` 的关系（**别混用**）：
+
+    - 本函数 = **这一个开关**的态 ⇒ 供「开关两态表」守卫取证据
+      （``app/tests/unit/test_feature_flags_two_state.py`` 的 ``_SERVICE_GATES``
+      要求「开关开 ⇒ 闸门读到 True」）；
+    - :func:`openApiDomainPortEnabled` = **装配条件**（本开关 **且**
+      ``ENABLE_AI_APPLICATIONS``）⇒ 运行时判端口是否可用。
+
+    ⚠️ 两者都是**每次读当前设置**（``getSettings`` 带 lru_cache ⇒ 调用方
+    改 env 后需 ``cache_clear()``）。
+    """
+    from app.config import getSettings
+
+    return bool(getSettings().enableOpenApiDomainPort)
+
+
 def openApiDomainPortEnabled() -> bool:
     """开放面只读执行端口是否启用（**两个开关都必须开**）。
 
@@ -496,5 +515,6 @@ __all__ = [
     "UnconfiguredDelegationResolver",
     "newRequestId",
     "openApiDomainPortEnabled",
+    "openApiDomainPortFlagEnabled",
     "validatePrincipal",
 ]

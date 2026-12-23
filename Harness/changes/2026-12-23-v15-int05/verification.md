@@ -145,3 +145,13 @@ factsEqual = true      citationsEqual = true      appVersionEqual = true
   均为**隔离夹具**内 P1-08 既有 D1–D7 与生产两行夹具的**实测**结果。
 - 生产侧真实值一律为 **unknown**（本包未连接生产、未连接现场数据库）。
 - **未代签** G1–G5；G4 由 A、D 共同交付，本包只交 D 侧证据。
+
+## CI 修复（2026-12-23 · PR #294 unit shard 0 红）
+
+- `test_feature_flags_two_state.py::test_开关清单与config一致`：新增开关 `ENABLE_OPEN_API_DOMAIN_PORT`
+  未登记两态表 ⇒ 加入 `_SERVICE_GATES`。
+- 该开关的**装配条件**是 `openApiDomainPortEnabled()`（本开关 **且** `ENABLE_AI_APPLICATIONS`），
+  而两态表要求「开关开 ⇒ 闸门读到 True」⇒ 另加 `openApiDomainPortFlagEnabled()`
+  （**只读本开关自身**）作为取证入口；两函数职责与关系已在 docstring 写明
+  （避免出现第二份开关口径）。
+- 复跑：`test_feature_flags_two_state.py` ⇒ **25 passed**。

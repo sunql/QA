@@ -38,6 +38,7 @@ import pytest
 
 from app.config import getSettings
 from app.services import semantic_registry_rag_gate, semantic_schema_gate
+from app.services.open_api_adapter import openApiDomainPortFlagEnabled
 from app.services.term_dictionary_service import TermDictionaryService
 from app.tests._testapp import buildTestApp
 
@@ -86,6 +87,13 @@ _SERVICE_GATES: tuple[tuple[str, Any], ...] = (
     # 术语评审（确认 / 拒绝 / 回滚）入口：既有路由始终注册，开关只门控这三个
     # 写动作 ⇒ 服务层闸门（关闭时抛 MSG_TERM_REVIEW_DISABLED）。
     ("ENABLE_TERM_DICTIONARY_REVIEW", TermDictionaryService.reviewEnabled),
+    # INT-05 · V1.5：开放面只读执行端口（默认关）。**不挂路由** —— 路由始终
+    # 注册，开关只决定「端口是否装配」⇒ 关闭时回落默认拒绝（503
+    # ``DOMAIN_PORT_UNBOUND``）⇒ 服务层闸门。
+    # ⚠️ 登记的是**只读本开关自身**的函数（不是装配条件那个 AND 函数）——
+    # 两态表要求「开关开 ⇒ 闸门读到 True」，而装配条件还要求
+    # ``ENABLE_AI_APPLICATIONS`` 同时开。
+    ("ENABLE_OPEN_API_DOMAIN_PORT", openApiDomainPortFlagEnabled),
 )
 
 _FLAG_NAMES = tuple(flag for flag, _ in _ROUTE_GATES) + tuple(

@@ -16,6 +16,7 @@ PYTHONPATH=. ../backend/.venv/bin/python -m pytest -q -p no:randomly <套件>
 | 2 | `app/tests/integration/test_v15_int_06_crossdb_snapshot.py` | **9 passed** | 0 |
 | 3 | 回归：`test_v14_ont04_query_contract.py` + `test_agent_tools_procurement.py` + `test_agent_tools_procurement_policy.py` + `test_refine_dialect.py` + `test_chat_refine_dialect_wiring.py` + `app/tests/prompts/test_nl2sql_dialects.py` | **114 passed** | 0 |
 | 4 | 回归：`app/tests/integration/test_v15_int_01_unified_semantic_query.py`（INT-01 API 链路） | **9 passed** | 0 |
+| 4b | 合跑（本包 unit + integration + 套件 3 回归） | **137 passed** | 0 |
 | 5 | `ruff check`（本包新增 / 修改文件） | All checks passed | 0 |
 | 6 | `git diff --check` | 无输出 | 0 |
 

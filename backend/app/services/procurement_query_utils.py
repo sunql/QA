@@ -354,14 +354,23 @@ class SqlDialect:
     def tail(self, limit: int, offset: int = 0) -> str:
         """行数限制（+ 可选偏移）：MySQL 8.0.19 以下不支持 FETCH FIRST，统一 LIMIT 更稳。
 
-        Oracle：``FETCH FIRST n ROWS ONLY OFFSET m``；
+        Oracle 12c+：``OFFSET m ROWS FETCH FIRST n ROWS ONLY``；
         MySQL / PostgreSQL：``LIMIT n OFFSET m``（注意顺序与 Oracle 相反）。
+
+        ⚠️ **Oracle 的子句顺序是固定的**（12c ``row_limiting_clause`` =
+        ``[offset_clause] [fetch_clause]``）⇒ 写成
+        ``FETCH FIRST n ROWS ONLY OFFSET m`` 会得到 **ORA-00907**（语法错误），
+        **任何带 offset 的分页查询都必炸** ⇒ 偏移必须排在 ``FETCH FIRST`` **之前**
+        （V1.5.1 INT-06 三库对照发现并修复）。
         """
         if self.name in ("mysql", "postgresql"):
             base = f"LIMIT {int(limit)}"
             return f"{base} OFFSET {int(offset)}" if offset else base
-        base = f"FETCH FIRST {int(limit)} ROWS ONLY"
-        return f"{base} OFFSET {int(offset)}" if offset else base
+        if offset:
+            return (
+                f"OFFSET {int(offset)} ROWS FETCH FIRST {int(limit)} ROWS ONLY"
+            )
+        return f"FETCH FIRST {int(limit)} ROWS ONLY"
 
     @staticmethod
     def fromAdapter(adapter: Any) -> SqlDialect:

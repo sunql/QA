@@ -3378,6 +3378,14 @@ from app.models.rbac import (  # noqa: E402,F401
 # 仍走 text() 直查以保持零业务耦合 + 失败安全。
 from app.models.system_config import SystemConfig  # noqa: E402,F401
 
+# OPS-02（V1.5.1 D 线）：服务健康采样 + 告警周期两张表（0229 迁移）。
+# ORM 模型主要给 Schema drift 校验与 alembic autogenerate 用；service 层
+# 走 text() 直查，保持零业务耦合 + 失败安全。
+from app.models.service_health import (  # noqa: E402,F401
+    ServiceHealthAlertEpisode,
+    ServiceHealthProbeSample,
+)
+
 
 # =============================================================================
 # feat-wiki-ontology-link：wiki ↔ ontology 链接 + NL2SQL 规则注入埋点

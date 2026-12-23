@@ -1,0 +1,86 @@
+{
+  "generatedAt": "2026-12-23T12:48:53.811329+00:00",
+  "databaseTarget": "localhost:5434/qa_metadata_test_v152f",
+  "scenarios": [
+    {
+      "scenario": "minio_not_configured",
+      "expect": "not_configured",
+      "actual": {
+        "status": "not_configured",
+        "detail": "未配置对象存储（MINIO_ENDPOINT / 账号）",
+        "latency_ms": null
+      },
+      "passed": true
+    },
+    {
+      "scenario": "milvus_unreachable_closed_port",
+      "expect": "abnormal（不可达：连回环上无人监听的端口）",
+      "actual": {
+        "status": "abnormal",
+        "detail": "探测超时",
+        "latency_ms": 5001
+      },
+      "passed": true
+    },
+    {
+      "scenario": "milvus_timeout",
+      "expect": "abnormal（超时）",
+      "actual": {
+        "status": "abnormal",
+        "detail": "探测超时",
+        "latency_ms": 5001
+      },
+      "passed": true
+    },
+    {
+      "scenario": "optional_component_disabled",
+      "expect": "disabled（可选组件，不误判全站故障）",
+      "actual": {
+        "status": "disabled",
+        "detail": "Neo4j 已主动停用（可选组件）",
+        "latency_ms": null
+      },
+      "passed": true
+    },
+    {
+      "scenario": "queue_backlog_and_expired_lease",
+      "expect": "abnormal + 定位积压与过期租约",
+      "actual": {
+        "document_queue": {
+          "status": "abnormal",
+          "detail": "队列积压 14400 秒（排队 1 个）"
+        },
+        "background_task": {
+          "status": "abnormal",
+          "detail": "过期租约 1 个（活跃执行 2 个）"
+        }
+      },
+      "passed": true
+    },
+    {
+      "scenario": "expired_backup",
+      "expect": "abnormal + 提示处置",
+      "actual": {
+        "status": "abnormal",
+        "detail": "备份已过期（距上次成功 259200 秒）"
+      },
+      "passed": true
+    },
+    {
+      "scenario": "recovery",
+      "expect": "备份 normal + 过期租约清零（normal）",
+      "actual": {
+        "backup": {
+          "status": "normal",
+          "detail": "距上次成功备份 0 秒；无恢复演练记录"
+        },
+        "background_task": {
+          "status": "normal",
+          "detail": "无过期租约（活跃执行 0 个）"
+        }
+      },
+      "passed": true
+    }
+  ],
+  "allPassed": true
+}

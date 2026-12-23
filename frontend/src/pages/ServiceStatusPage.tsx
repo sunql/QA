@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { Button, Card, Col, Row, Space, Tag, Typography } from "antd";
 import { ReloadOutlined } from "@ant-design/icons";
 import { getServiceStatus } from "../api/serviceStatus";
+import ServiceHealthBoard from "../components/ops/ServiceHealthBoard";
+import { useAuthStore } from "../stores/authStore";
 import type {
   ServiceHealth,
   ServiceStatus,
@@ -30,6 +32,10 @@ export default function ServiceStatusPage() {
   const { t } = useTranslation();
   const [response, setResponse] = useState<ServiceStatusResponse | null>(null);
   const [loading, setLoading] = useState(false);
+  // OPS-02：服务健康 / 容量 / 恢复监控面板是 **admin-only**（含基础设施端点、
+  // 构建版本、迁移版本）⇒ 非 admin 整块不渲染，不发请求、不显示半截数据。
+  const user = useAuthStore((state) => state.user);
+  const isAdmin = (user?.roles ?? []).includes("admin");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -105,6 +111,8 @@ export default function ServiceStatusPage() {
           })}
         </Text>
       ) : null}
+
+      {isAdmin ? <ServiceHealthBoard /> : null}
     </div>
   );
 }

@@ -703,6 +703,7 @@ def createApp() -> FastAPI:
         ontology_canvas,
         ontology_templates,
         ops_dashboard,
+        ops_health,
         organizations,
         procurement_bindings,
         retrieval_eval,
@@ -881,6 +882,14 @@ def createApp() -> FastAPI:
         ops_dashboard.router,
         prefix="/api/v1",
         tags=["ops-dashboard"],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
+    )
+    # 服务健康 / 容量 / 恢复监控只读 API（OPS-02 · V1.5.1 D 线）：与 ops_dashboard
+    # 紧邻注册；admin-only，路由自身另挂 requireAdmin 依赖。
+    app.include_router(
+        ops_health.router,
+        prefix="/api/v1",
+        tags=["ops-health"],
         dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
     )
     # 默认首页（工作台）只读 API（批 6 T4）：与 ops_dashboard 紧邻注册

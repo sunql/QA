@@ -58,6 +58,7 @@ from app.api.v1 import (
     ontology_canvas,
     ontology_templates,
     ops_dashboard,
+    ops_health,
     organizations,
     procurement_bindings,
     retrieval_eval,
@@ -315,6 +316,13 @@ def buildTestApp(testFactory: Any) -> FastAPI:
         ops_dashboard.router,
         prefix="/api/v1",
         tags=["ops-dashboard"],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
+    )
+    # 服务健康 / 容量 / 恢复监控只读 API（OPS-02）：与 main.py 同位置、同依赖。
+    testApp.include_router(
+        ops_health.router,
+        prefix="/api/v1",
+        tags=["ops-health"],
         dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
     )
     # 默认首页（工作台）只读 API（批 6 T4）：与 main.py 同位置、同 prefix/tags/依赖。

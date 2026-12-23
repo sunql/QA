@@ -2181,6 +2181,69 @@ export const zhCN = {
     },
     latency: "延迟 {ms} ms",
     checkedAt: "探测时间：{time}"
+  },
+  serviceHealth: {
+    title: "服务健康与恢复监控",
+    siteStatus: "全站状态",
+    generatedAt: "生成时间",
+    status: {
+      normal: "正常",
+      abnormal: "异常",
+      unknown: "未知",
+      notConfigured: "未配置",
+      disabled: "停用"
+    },
+    statusHint: "未知不等于正常：失联、采样过期或无数据时显示未知/陈旧。",
+    staleHint: "本次刷新失败，下方数据可能已过期；请以重新拉取的结果为准。",
+    stale: "采样已过期",
+    optional: "可选组件",
+    noLastSuccess: "从未成功",
+    loadFailed: "服务健康数据加载失败",
+    degraded: "可选组件异常（不影响全站故障判定）：{keys}",
+    thresholdSource: "阈值来源：{source}",
+    columns: {
+      probe: "探针",
+      status: "状态",
+      lastSuccess: "最近成功时间",
+      latency: "耗时",
+      threshold: "阈值",
+      remediation: "处置建议",
+      owner: "责任人"
+    },
+    probes: {
+      postgresql: "PostgreSQL 元数据库",
+      milvus: "Milvus 向量库",
+      minio: "MinIO 对象存储",
+      neo4j: "Neo4j 图库",
+      external_datasource: "外部业务数据源",
+      llm: "LLM 模型配置",
+      embedding: "Embedding 服务",
+      document_queue: "文档队列积压",
+      index_latency: "索引延迟",
+      background_task: "后台任务租约",
+      backup: "备份新鲜度",
+      migration: "迁移版本",
+      service_version: "服务构建版本"
+    },
+    notification: {
+      title: "告警通知",
+      disabled: "外发渠道未获准（不外发）",
+      externalCount: "外发次数"
+    },
+    alerts: {
+      title: "告警周期与恢复记录",
+      probe: "探针",
+      episode: "周期号",
+      state: "状态",
+      openedAt: "开启时间",
+      closedAt: "恢复时间",
+      alertCount: "告警次数",
+      recoveryCount: "恢复次数",
+      externalCount: "外发次数",
+      open: "进行中",
+      closed: "已恢复",
+      empty: "暂无告警周期"
+    }
   }
 },
   localImport: {

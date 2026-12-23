@@ -1,0 +1,22 @@
+{
+  "digests": {
+    "count_A": "4b227777d4dd1fc61c6f884f48641d02",
+    "count_EMPTY": "5feceb66ffc86f38d952786c6d696c79",
+    "instants": "33a655f7a506e1c98ea5c303b5f78ab7",
+    "lines_AB_overdue": "7c6651fe011c9c272fbe5481c8103b0d",
+    "lines_A_overdue": "f810fd354b202a7c32cf8feb90288870",
+    "lines_JIA_overdue": "26bc70c517368e8c1fa03616d820729c",
+    "lines_Z_page1": "19e7e6ed31dacb75802b25adb89b462e",
+    "lines_Z_page2": "fc7f1b52bd86131f50dc4fbd15582765",
+    "lines_Z_page3": "1188e5936b7bc123d4ba09bed46d6be9",
+    "lines_Z_page4": "d64fde3003e2ac38a055ed74504c497f",
+    "shadow_rows": "6b86b273ff34fce19d6b804eff5a3f57",
+    "summary_A": "d7671c6b279891329e089afae066b455",
+    "summary_EMPTY": "e3b0c44298fc1c149afbf4c8996fb924",
+    "summary_Z_default": "fa655f65fa316632dcbae16a40fed155",
+    "summary_Z_window": "37622bc6064bb94eba2531defd2e8b7f"
+  },
+  "fixedToday": "2026-12-14",
+  "note": "INT-06 三库参照摘要（PG 腿实测）。Oracle / MySQL 腿必须产出同一批摘要；任一不同即归因到该库/方言。",
+  "snapshot": "backend/app/tests/int06/snapshot.py"
+}

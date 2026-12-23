@@ -1711,7 +1711,52 @@ export const enUS = {
       properties: "Properties",
       metrics: "Metrics",
       joins: "Joins",
-      semanticRelations: "Semantic Relations"
+      semanticRelations: "Semantic Relations",
+      canvas: "Multi-View Canvas"
+    },
+    canvas: {
+      view: {
+        list: "List",
+        cards: "Cards",
+        tree: "Hierarchy",
+        canvas: "Canvas"
+      },
+      dimension: {
+        type: "By Object Type",
+        department: "By Department",
+        user: "By Owner"
+      },
+      nodeKind: {
+        CLASS: "Ontology Class",
+        OBJECT: "Business Object"
+      },
+      column: {
+        code: "Code",
+        name: "Name",
+        kind: "Kind",
+        parent: "Parent / Header",
+        pending: "Maintenance",
+        properties: "Properties",
+        joins: "Physical Mappings",
+        knowledge: "Linked Knowledge",
+        dataType: "Data Type",
+        refClass: "Referenced Class"
+      },
+      searchPlaceholder: "Search code / name",
+      onlyPending: "Pending maintenance only",
+      pending: "Pending",
+      pendingGroup: "Pending",
+      empty: "No visible objects",
+      detailTitle: "Object detail: {code}",
+      newParentPlaceholder: "Pick the new parent class",
+      previewImpact: "Preview impact",
+      submitDraft: "Submit draft",
+      affectedEdges: "Affected edges",
+      validationOk: "Validation passed: the draft can be submitted",
+      validationFailed: "Validation failed: fix the issues below first",
+      draftSaved: "Draft saved (effective model unchanged until publish)",
+      draftDisabled:
+        "Draft layer is disabled (ENABLE_KNOWLEDGE_DRAFT off): canvas edits are not accepted yet",
     },
     addClassButton: "Add Class",
     addClassModalTitle: "Add Class",

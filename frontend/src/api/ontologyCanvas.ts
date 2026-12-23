@@ -1,0 +1,99 @@
+/** ONT-07 · 本体画布 API 客户端（多视图统一对象标识）。
+ *
+ * 路由（后端 ``backend/app/api/v1/ontology_canvas.py``）：
+ * - GET  ``/ontology/canvas``            画布图（节点 / 边 / 分组）
+ * - GET  ``/ontology/canvas/list``       列表视图（**同一把 objectKey**）
+ * - GET  ``/ontology/canvas/cards``      卡片视图（分组键与卡片视图同一处算出）
+ * - GET  ``/ontology/canvas/tree``       层级树视图
+ * - GET  ``/ontology/canvas/classes/{code}`` 节点详情（含 ``baseDigest``）
+ * - POST ``/ontology/canvas/validate``   写前校验 + 影响预览（**零写入**）
+ * - POST ``/ontology/canvas/drafts``     编辑提交 → **INT-02 草稿**（admin）
+ *
+ * ⚠️ **读开放**：本体类是共享知识资产 ⇒ 画布只读面对所有登录用户开放；
+ * **写**（``POST /drafts``）由后端 ``requireAdmin`` 兜底（前端只作提示）。
+ */
+
+import { httpClient } from "./client";
+import type {
+  CanvasCards,
+  CanvasDimension,
+  CanvasDraft,
+  CanvasEdit,
+  CanvasGraph,
+  CanvasList,
+  CanvasNodeDetail,
+  CanvasTree,
+  CanvasValidation,
+} from "../types/ontologyCanvas";
+
+const BASE = "/ontology/canvas";
+
+/** 画布图查询参数。 */
+export interface CanvasGraphQuery {
+  dimension?: CanvasDimension;
+  query?: string;
+  onlyPending?: boolean;
+  includeObjects?: boolean;
+}
+
+/** 读画布图。 */
+export async function getCanvasGraph(query: CanvasGraphQuery = {}): Promise<CanvasGraph> {
+  const res = await httpClient.get<CanvasGraph>(BASE, { params: query });
+  return res.data;
+}
+
+/** 读列表视图（与画布**同一把 objectKey**）。 */
+export async function getCanvasList(
+  query: { query?: string; includeObjects?: boolean } = {},
+): Promise<CanvasList> {
+  const res = await httpClient.get<CanvasList>(`${BASE}/list`, { params: query });
+  return res.data;
+}
+
+/** 读卡片视图（分组）。 */
+export async function getCanvasCards(
+  dimension: CanvasDimension = "type",
+): Promise<CanvasCards> {
+  const res = await httpClient.get<CanvasCards>(`${BASE}/cards`, {
+    params: { dimension },
+  });
+  return res.data;
+}
+
+/** 读层级树视图。 */
+export async function getCanvasTree(): Promise<CanvasTree> {
+  const res = await httpClient.get<CanvasTree>(`${BASE}/tree`);
+  return res.data;
+}
+
+/** 读节点详情（属性 / 物理映射 / 关联知识 + 基线摘要）。 */
+export async function getCanvasClassDetail(code: string): Promise<CanvasNodeDetail> {
+  const res = await httpClient.get<CanvasNodeDetail>(
+    `${BASE}/classes/${encodeURIComponent(code)}`,
+  );
+  return res.data;
+}
+
+/** 写前校验 + 影响预览（**零写入**）。 */
+export async function validateCanvasEdits(
+  edits: CanvasEdit[],
+): Promise<CanvasValidation> {
+  const res = await httpClient.post<CanvasValidation>(`${BASE}/validate`, { edits });
+  return res.data;
+}
+
+/** 提交画布编辑 → **INT-02 草稿**（生效版发布前不变）。
+ *
+ * ⚠️ 后端在草稿层未启用（``ENABLE_KNOWLEDGE_DRAFT`` 关闭）时返回 409
+ * ``ONT07_DRAFT_DISABLED`` ⇒ 调用方据此提示「草稿层未启用」。
+ */
+export async function submitCanvasDraft(
+  draftKey: string,
+  edits: CanvasEdit[],
+): Promise<CanvasDraft> {
+  const res = await httpClient.post<CanvasDraft>(`${BASE}/drafts`, {
+    draftKey,
+    edits,
+  });
+  return res.data;
+}

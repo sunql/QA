@@ -16,7 +16,11 @@ import GraphTraversalCard from "./GraphTraversalCard";
 import AgentResponseCard from "./AgentResponseCard";
 import SuggestedAgentCard from "./SuggestedAgentCard";
 import HypothesisPanel from "./HypothesisPanel";
+import AnswerCard from "./answer/AnswerCard";
+import { answerCardFromChatMessage } from "../../utils/answerCard";
+import { fetchDocumentSource } from "../../api/document";
 import type { ChatMessage, MultiStepStep } from "../../types/chat";
+import type { AnswerEvidence } from "../../types/answerCard";
 import { useTranslation } from "../../i18n";
 import { visualRationaleText } from "../../utils/visualRationale";
 import { useChatStore } from "../../stores/chatStore";
@@ -68,6 +72,33 @@ function ReportChartBlock({ step }: { step?: MultiStepStep }) {
 
 const { Paragraph, Text } = Typography;
 
+/** blob URL 延迟回收窗口（与 DocumentsPage.handleOpenSource 同口径）。 */
+const BLOB_REVOKE_DELAY_MS = 60_000;
+
+/**
+ * 打开引用原件（**重新鉴权**）。
+ *
+ * ⚠️ 卡片上只展示引用的标识，正文要**当场重新取**才出现：
+ * 撤权后端点 403 ⇒ 抛错 ⇒ 证据区显示「已失权」且**不显示任何摘要**。
+ */
+async function openCitationEvidence(item: AnswerEvidence): Promise<void> {
+  if (!item.handle) return;
+  const { url, revoke } = await fetchDocumentSource(
+    item.handle,
+    "inline",
+    item.versionId ?? undefined,
+  );
+  const opened = window.open(url, "_blank", "noopener");
+  if (!opened) {
+    // 弹窗被拦 ⇒ 退化下载（文件名用后端返回的，不硬编码）
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "source";
+    anchor.click();
+  }
+  window.setTimeout(revoke, BLOB_REVOKE_DELAY_MS);
+}
+
 interface MessageItemProps {
   message: ChatMessage;
   /** PDF 导出进行中（控制单条按钮 disabled 状态）。 */
@@ -92,6 +123,9 @@ function MessageItem({
   const loading = useChatStore((s) => s.loading);
   const selectedModelId = useChatStore((s) => s.selectedModelId);
   const isUser = message.role === "user";
+  // 回答卡片（CHAT-01）：只呈现服务端已有的东西（指标 / 范围 / 证据 / 执行号）。
+  // 没有任何可展示内容 ⇒ null ⇒ 旧纯文本消息保持原样（不套一层空卡）。
+  const answerCard = answerCardFromChatMessage(message);
   const isDark = useThemeStore((state) => state.isDark);
   const chatToken = isDark ? DARK_TOKEN : LIGHT_TOKEN;
 
@@ -348,6 +382,16 @@ function MessageItem({
             {message.suggestedAgent ? (
               <div style={{ marginTop: 8 }}>
                 <SuggestedAgentCard data={message.suggestedAgent} />
+              </div>
+            ) : null}
+            {/* 回答卡片（CHAT-01）：证据分区 + 反馈入口（关联执行号）。
+                结论正文与图表仍由上面的既有渲染负责，避免同一段内容出现两次。 */}
+            {answerCard ? (
+              <div style={{ marginTop: 8 }}>
+                <AnswerCard
+                  card={answerCard}
+                  onOpenEvidence={(item: AnswerEvidence) => openCitationEvidence(item)}
+                />
               </div>
             ) : null}
             {/* v3.1 B6（M7）：「可能原因」区块（有假设才渲染，无假设整块隐藏） */}

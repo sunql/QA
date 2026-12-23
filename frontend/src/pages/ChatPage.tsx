@@ -3,6 +3,7 @@ import { Button, Space, Typography, message } from "antd";
 import { FilePdfOutlined } from "@ant-design/icons";
 import ChatPanel from "../components/chat/ChatPanel";
 import MessageList from "../components/chat/MessageList";
+import AnswerSamplePanel from "../components/chat/answer/AnswerSamplePanel";
 import TermDictionaryManager from "../components/chat/TermDictionaryManager";
 import ChatHistoryPanel from "../components/chat/ChatHistoryPanel";
 import HistoryToggleButton from "../components/chat/HistoryToggleButton";
@@ -182,6 +183,9 @@ export default function ChatPage() {
             <TermDictionaryManager />
           </Space>
         </div>
+        {/* 标准响应样本面板（CHAT-01）：开关 `ENABLE_ANSWER_SAMPLES` 默认关 ⇒
+            未开启时本面板不渲染（生产环境看不到）。INT-04 真实联调后由真实运行替换。 */}
+        <AnswerSamplePanel />
         <MessageList
           messages={messages}
           loading={loading}

@@ -1,5 +1,27 @@
 # ONT-07 交接清单（2026-12-23 · 因 API 配额中断两次后的准确状态）
 
+> ✅ **已结案（2026-12-23 · 第三任）**：R1～R8 **全部完成**，归档六件套已补齐
+> （`baseline.md` / `design.md` / `tasks.md` / `verification.md` / `rollback.md` /
+> `summary.md`）。本文**保留**作为过程记录；**结论以 `summary.md` 为准**。
+>
+> | 剩余项 | 处置 | 落在哪 |
+> |---|---|---|
+> | R1 业务对象节点缺失 | ✅ 根因＝头类回查用错映射（用了「类 id → **父类**编码」）⇒ 新增「类 id → **自身**编码」映射 | `49aa1345` |
+> | R2 `affectedEdgeKeys` 缺失 | ✅ 在编辑服务实现（边的口径**唯一来源**＝画布读模型 ⇒ 预览与画布恒等） | `49aa1345` |
+> | R3 草稿开关 | ✅ 测试按 INT-02 同款做法：monkeypatch + `getSettings.cache_clear()` + **重建 app**；**产品默认仍关** | `49aa1345` |
+> | R4 `object_type` 含 None | ✅ 断言改「本用例种子所在组 ∈ 分组键集合」（读开放 ⇒ 集合相等永不成立） | `49aa1345` |
+> | R5 关联保存返回 None | ✅ 409 响应体补 `details={"code": ...}`（结构化码） | `49aa1345` |
+> | R6 前端多视图 | ✅ 列表 / 卡片 / 层级树 / 画布 + 只读画布 + 影响预览 + 草稿入口 | `df760d74` |
+> | R7 归档六件套 | ✅ 本目录六件套 + 本文 | 本次提交 |
+> | R8 相邻回归 + 守卫登记 | ✅ 12 个文件 **246 passed**；画布 6 条路由登记进 `test_governance_write_route_auth`（1 写 + 5 读）；未新增 `ENABLE_*` ⇒ 两态表无需登记 | `49aa1345` |
+>
+> ⚠️ 额外发现并修复的**共享服务真实缺陷**：`ontology_class_grouping_service.groupByOwner`
+> 对 frozen dataclass 原地赋值 ⇒ **同部门第 2 张卡片 500**（`49aa1345`）。
+> ⚠️ 服务文件超 800 行 ⇒ 拆出 `ontology_canvas_detail_service.py`（`b6d2aac4`）。
+
+---
+
+
 ## 已完成（已提交 `127b9e29` + 本次修复）
 - `backend/app/services/ontology_object_key.py`（109 行）：**统一对象标识**（列表/卡片/树/画布同源）
   —— `classObjectKey` / `businessObjectKey` / `propertyObjectKey` / `joinObjectKey` / `relationObjectKey`

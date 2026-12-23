@@ -150,6 +150,8 @@ class OntologyCanvasService:
 
     def __init__(self) -> None:
         self._grouping = OntologyClassGroupingService()
+        #: 节点详情服务（拆文件后仍**只有一个**详情实现）
+        self._detail = OntologyCanvasDetailService()
 
     # ------------------------------------------------------------------
     # 画布
@@ -304,7 +306,7 @@ class OntologyCanvasService:
         ⚠️ 实现委托 ``ontology_canvas_detail_service``（拆文件 ⇒ 画布读模型
         与节点详情各自成文件，**都 < 800 行**）。
         """
-        return await _detailService().loadDetail(session, actor, code)
+        return await self._detail.loadDetail(session, actor, code)
 
     # ------------------------------------------------------------------
     # 节点 / 边
@@ -556,17 +558,6 @@ class OntologyCanvasService:
             },
             "relations": {row[0]: row[1] for row in relationRows},
         }
-
-
-def _detailService() -> OntologyCanvasDetailService:
-    """节点详情服务单例（拆文件后仍**只有一个**详情实现）。"""
-    global _DETAIL_SERVICE
-    if _DETAIL_SERVICE is None:
-        _DETAIL_SERVICE = OntologyCanvasDetailService()
-    return _DETAIL_SERVICE
-
-
-_DETAIL_SERVICE: OntologyCanvasDetailService | None = None
 
 
 def isAdminActor(actor: CurrentUser) -> bool:

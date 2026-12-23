@@ -230,6 +230,16 @@ class OntologyClassGroupingService:
         # 不在本体类页范围内。
         return list((await session.execute(stmt)).scalars().all())
 
+    async def buildCards(
+        self, session: AsyncSession, classes: Iterable[OntologyClass]
+    ) -> list[OntologyClassCard]:
+        """给定类集合 ⇒ 卡片数据（**缺项口径的唯一出处**）。
+
+        ⚠️ ONT-07 画布复用本方法 ⇒ 画布与卡片视图的「待维护」判定
+        **同一处**（不复制一遍 missingFields 规则）。
+        """
+        return await self._buildCards(session, classes)
+
     async def buildGrouping(
         self,
         session: AsyncSession,

@@ -83,10 +83,12 @@ async def test_canvas_uses_stable_keys_and_filters_disconnected_edges(
     response = await client.get("/api/v1/ontology/canvas", headers=_READER)
     assert response.status_code == 200, response.text
     graph = response.json()
-    assert {node["objectKey"] for node in graph["nodes"]} == {
-        "class:SAME_A",
-        "class:SAME_B",
-    }
+    # ⚠️ **不能用集合相等**：本体类是**读开放**的共享知识资产
+    # （`OntologyClassGroupingService.listVisibleClasses` 明写「读开放」，
+    #  与既有列表端点 `GET /ontology/classes` 同口径）⇒ 画布里**必然**还有
+    #  别的活类（含 conftest/种子带入的采购域类）⇒ 这里只断言**本用例种子在**。
+    keys = {node["objectKey"] for node in graph["nodes"]}
+    assert {"class:SAME_A", "class:SAME_B"} <= keys, keys
     assert all(node["canWrite"] is False for node in graph["nodes"])
     assert graph["edges"][0]["objectKey"] == "relation:SAME_A#RELATED_TO#SAME_B"
 
@@ -115,7 +117,15 @@ async def test_canvas_hides_restricted_business_objects_and_their_edges(
     client: AsyncClient, dbSession: AsyncSession
 ) -> None:
     cls = await _class(dbSession, "RESTRICTED_CLASS")
-    dbSession.add(DataDomain(code="PROCUREMENT", name="采购"))
+    # 幂等 seed：`data_domain.code` 是主键 ⇒ 同库已有（其它用例/种子种过）时
+    # 直接复用，**不重复插入**（否则 UniqueViolationError）。
+    domainExists = (
+        await dbSession.execute(
+            select(DataDomain.code).where(DataDomain.code == "PROCUREMENT")
+        )
+    ).first()
+    if domainExists is None:
+        dbSession.add(DataDomain(code="PROCUREMENT", name="采购"))
     dbSession.add(
         BusinessObject(
             code="RESTRICTED_OBJECT",

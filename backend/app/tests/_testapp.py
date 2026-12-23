@@ -54,6 +54,7 @@ from app.api.v1 import (
     object_workbench,
     open_api,
     ontology,
+    ontology_canvas,
     ontology_templates,
     ops_dashboard,
     organizations,
@@ -170,6 +171,12 @@ def buildTestApp(testFactory: Any) -> FastAPI:
     )
     testApp.include_router(session.router, prefix="/api/v1/sessions", tags=["sessions"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
     testApp.include_router(ontology.router, prefix="/api/v1", tags=["ontology"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
+    testApp.include_router(
+        ontology_canvas.router,
+        prefix="/api/v1",
+        tags=["ontology-canvas"],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
+    )
     testApp.include_router(
         ontology_templates.router,
         prefix="/api/v1",

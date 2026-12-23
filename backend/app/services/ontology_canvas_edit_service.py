@@ -259,7 +259,7 @@ class OntologyCanvasEditService:
         existing = {
             (rel.source_class_id, rel.target_class_id, rel.relation_type)
             for rel in (
-                await session.execute(select(OntologyRelation)).scalars().all()
+                (await session.execute(select(OntologyRelation))).scalars().all()
             )
         }
         seen: set[tuple[int, int, str]] = set()

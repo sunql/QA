@@ -217,6 +217,9 @@ export interface StreamSummary {
   latencyMs?: number | null;
   // 会话亲和性（Phase 7）：解锁/闲聊/领域命令为 null
   affinityStatus?: AffinityStatus | null;
+  // P1-01 执行号：done 事件回填（本轮无数据执行时为 null）。
+  // 反馈入口据此关联「原执行」⇒ 缺它就不显示反馈入口。
+  executionId?: string | null;
   // #207 审查 HIGH 修复：流式 done 事件携带拦截类卡片对象（前端按存在性回填渲染）
   agentRun?: import("../types/agentRuntime").AgentRunRead | null;
   supplier360?: import("../types/supplier").Supplier360Read | null;
@@ -386,6 +389,7 @@ function dispatchFrame(frame: { event: string; data: string }, handlers: StreamE
         modelName: typeof d.modelName === "string" ? d.modelName : null,
         latencyMs: typeof d.latency_ms === "number" ? d.latency_ms : null,
         affinityStatus: (d.affinityStatus as AffinityStatus | null) ?? null,
+        executionId: typeof d.executionId === "string" ? d.executionId : null,
         agentRun: (d.agentRun as StreamSummary["agentRun"]) ?? null,
         supplier360: (d.supplier360 as StreamSummary["supplier360"]) ?? null,
         supplierRisk: (d.supplierRisk as StreamSummary["supplierRisk"]) ?? null,

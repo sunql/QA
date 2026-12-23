@@ -591,6 +591,93 @@ export const zhCN = {
     schemaReference: "问题涉及的表或字段无法识别，请检查术语或补充业务对象后重试。"
   }
 },
+  answerCard: {
+  title: "回答卡片",
+  sections: {
+    conclusion: "结论",
+    metrics: "指标",
+    scope: "筛选范围",
+    data: "数据",
+    evidence: "证据"
+  },
+  scope: {
+    asOf: "数据时点",
+    org: "组织",
+    supplier: "供应商",
+    period: "期间",
+    site: "基地",
+    unit: "单位",
+    followUp: "追问修改范围",
+    reset: "重置"
+  },
+  metrics: {
+    noValue: "无（口径不可用或范围内无数据）"
+  },
+  view: {
+    chart: "图表",
+    table: "表格"
+  },
+  total: "共 {total} 条（服务端汇总，翻页不改变总量）",
+  page: "第 {page} 页",
+  mixedUnits: "存在其它单位的数据，不可直接相加，已回退为表格",
+  status: {
+    empty: "当前范围内没有数据",
+    emptyDetail: "{detail}",
+    unavailable: "口径不可用，无法给出结论",
+    unavailableDetail: "{detail}",
+    loading: "加载中",
+    timeout: "加载超时",
+    timeoutDetail: "{detail}",
+    forbidden: "权限不足或已失权",
+    forbiddenDetail: "{detail}",
+    interrupted: "本次回答已中断，未完成",
+    interruptedDetail: "{detail}"
+  },
+  evidence: {
+    policyTitle: "制度条款",
+    dataTitle: "数据来源",
+    none: "无",
+    missing: "证据缺失：本次回答没有可核对的引用",
+    open: "打开",
+    version: "版本 {versionId}",
+    versionUnknown: "版本未知",
+    forbidden: "该引用已失权或无权访问，未显示任何内容",
+    timeout: "引用加载超时",
+    error: "引用打开失败"
+  },
+  feedback: {
+    title: "这条回答有帮助吗？",
+    up: "有帮助",
+    down: "有问题",
+    reason: "原因（可选）",
+    comment: "补充说明（可选，请勿粘贴敏感内容）",
+    submit: "提交反馈",
+    submitted: "反馈已提交（已关联本次执行号）",
+    failed: "反馈提交失败，请稍后重试",
+    noExecution: "本轮没有执行号，无法关联反馈",
+    reasons: {
+      WRONG_METRIC: "指标不对",
+      MISSING_EVIDENCE: "缺少证据",
+      SCOPE_MISMATCH: "范围不对",
+      STALE_RESULT: "结果过时",
+      OTHER: "其它"
+    }
+  },
+  sample: {
+    title: "标准响应样本（演练）",
+    notice: "以下为 V1.5.1 总控 §9.1 公布的演练样本数据，非已核定的业务口径；联调 INT-04 后由真实运行替换。",
+    procurement: "采购",
+    production: "生产",
+    followUpSupplier: "追问：只看甲",
+    expandScope: "扩大范围到 A+B",
+    failed: "样本加载失败",
+    group: {
+      none: "不分组",
+      supplier: "按供应商",
+      promiseDate: "按承诺日"
+    }
+  }
+},
   suggestedAgent: {
   title: "建议使用 Agent",
   confidence: "置信度: {percent}",

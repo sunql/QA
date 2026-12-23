@@ -1029,6 +1029,34 @@ def createApp() -> FastAPI:
                 Depends(getDataAccessScope),
             ],
         )
+    # 回答反馈（CHAT-01 · V1.5.1 A 线）：反馈入口关联 executionId ⇒ 交 OPS-01。
+    from app.api.v1 import answer_feedback
+
+    app.include_router(
+        answer_feedback.router,
+        prefix="/api/v1",
+        tags=["answer-feedback"],
+        dependencies=[
+            Depends(mustChangePasswordGuard),
+            Depends(rateLimitDep),
+            Depends(getDataAccessScope),
+        ],
+    )
+    # 标准响应样本（CHAT-01 · V1.5.1 A 线）：**演练数据**的展示面。
+    # 路由**始终注册**（`/capabilities` 供前端探测），但样本数据端点由
+    # `ENABLE_ANSWER_SAMPLES` 闸（默认关 ⇒ 404）。样本不落库 ⇒ 回退零残留。
+    from app.api.v1 import answer_samples
+
+    app.include_router(
+        answer_samples.router,
+        prefix="/api/v1",
+        tags=["answer-samples"],
+        dependencies=[
+            Depends(mustChangePasswordGuard),
+            Depends(rateLimitDep),
+            Depends(getDataAccessScope),
+        ],
+    )
     # 本体发现 API（WP-ONT-AI A1-4）：发现源登记 / 快照采集 / 差异分析。
     # **写入口逐路由挂 requireAdmin**（登记授权目录、采集快照是治理动作），
     # 读入口只要求登录（快照与差异是只读元数据）。

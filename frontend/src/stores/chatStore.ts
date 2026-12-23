@@ -490,6 +490,7 @@ function streamHandlers(
       modelName,
       latencyMs,
       affinityStatus,
+      executionId,
       agentRun,
       supplier360,
       supplierRisk,
@@ -510,6 +511,9 @@ function streamHandlers(
             ...(latencyMs != null ? { elapsedMs: latencyMs } : {}),
             isStreaming: false,
             affinityStatus: affinityStatus ?? null,
+            // P1-01 执行号：反馈入口据此把反馈关联到「原执行」。
+            // 缺它（零执行意图）⇒ 前端不显示反馈入口，而不是发一条挂不上的反馈。
+            executionId: executionId ?? null,
             // #207 审查 HIGH 修复：流式 done 事件同样携带拦截类卡片对象
             //（此前仅非流式分支回填，导致默认 streaming UI 下卡片从未渲染）
             agentRun: agentRun ?? null,
@@ -852,6 +856,7 @@ export const useChatStore = create<ChatState>()((set, get) => ({
             modelName,
             latencyMs,
             affinityStatus,
+            executionId,
             agentRun,
             supplier360,
             supplierRisk,
@@ -871,6 +876,8 @@ export const useChatStore = create<ChatState>()((set, get) => ({
                   ...(latencyMs != null ? { elapsedMs: latencyMs } : {}),
                   isStreaming: false,
                   affinityStatus: affinityStatus ?? null,
+                  // P1-01 执行号（见上方 streamHandlers 的同名回填）。
+                  executionId: executionId ?? null,
                   agentRun: agentRun ?? null,
                   supplier360: supplier360 ?? null,
                   supplierRisk: supplierRisk ?? null,

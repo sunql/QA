@@ -38,6 +38,7 @@ import pytest
 
 from app.config import getSettings
 from app.services import semantic_registry_rag_gate, semantic_schema_gate
+from app.api.v1.answer_samples import _samplesEnabled
 from app.services.open_api_adapter import openApiDomainPortFlagEnabled
 from app.services.term_dictionary_service import TermDictionaryService
 from app.tests._testapp import buildTestApp
@@ -94,6 +95,10 @@ _SERVICE_GATES: tuple[tuple[str, Any], ...] = (
     # 两态表要求「开关开 ⇒ 闸门读到 True」，而装配条件还要求
     # ``ENABLE_AI_APPLICATIONS`` 同时开。
     ("ENABLE_OPEN_API_DOMAIN_PORT", openApiDomainPortFlagEnabled),
+    # CHAT-01 · V1.5.1：标准响应样本（**演练数据**展示面，默认关）。
+    # 路由**始终注册**（`/capabilities` 供前端探测），**数据端点**由开关闸门
+    # 关闭 ⇒ 404 ⇒ 服务层闸门（非路由组开关）。
+    ("ENABLE_ANSWER_SAMPLES", _samplesEnabled),
 )
 
 _FLAG_NAMES = tuple(flag for flag, _ in _ROUTE_GATES) + tuple(

@@ -590,6 +590,93 @@ export const enUS = {
     schemaReference: "A referenced table or column was not recognized. Check the terms or add the business object and retry."
   }
 },
+  answerCard: {
+  title: "Answer card",
+  sections: {
+    conclusion: "Conclusion",
+    metrics: "Metrics",
+    scope: "Scope",
+    data: "Data",
+    evidence: "Evidence"
+  },
+  scope: {
+    asOf: "As of",
+    org: "Organization",
+    supplier: "Supplier",
+    period: "Period",
+    site: "Site",
+    unit: "Unit",
+    followUp: "Ask again with a different scope",
+    reset: "Reset"
+  },
+  metrics: {
+    noValue: "Not available (caliber unavailable or no rows in scope)"
+  },
+  view: {
+    chart: "Chart",
+    table: "Table"
+  },
+  total: "{total} rows in total (server-side total, paging does not change it)",
+  page: "Page {page}",
+  mixedUnits: "Rows with another unit are present and cannot be added up; fell back to a table",
+  status: {
+    empty: "No data in the current scope",
+    emptyDetail: "{detail}",
+    unavailable: "Caliber unavailable; no conclusion can be given",
+    unavailableDetail: "{detail}",
+    loading: "Loading",
+    timeout: "Request timed out",
+    timeoutDetail: "{detail}",
+    forbidden: "Not permitted, or the access was revoked",
+    forbiddenDetail: "{detail}",
+    interrupted: "This answer was interrupted and is incomplete",
+    interruptedDetail: "{detail}"
+  },
+  evidence: {
+    policyTitle: "Policy clauses",
+    dataTitle: "Data sources",
+    none: "None",
+    missing: "Evidence missing: this answer has no verifiable citation",
+    open: "Open",
+    version: "Version {versionId}",
+    versionUnknown: "Version unknown",
+    forbidden: "This citation is no longer accessible; no content is shown",
+    timeout: "Timed out while opening the citation",
+    error: "Failed to open the citation"
+  },
+  feedback: {
+    title: "Was this answer helpful?",
+    up: "Helpful",
+    down: "Problem",
+    reason: "Reason (optional)",
+    comment: "Comment (optional; do not paste sensitive content)",
+    submit: "Send feedback",
+    submitted: "Feedback sent (linked to this execution id)",
+    failed: "Failed to send feedback, please retry later",
+    noExecution: "This turn has no execution id, so feedback cannot be linked",
+    reasons: {
+      WRONG_METRIC: "Wrong metric",
+      MISSING_EVIDENCE: "Missing evidence",
+      SCOPE_MISMATCH: "Wrong scope",
+      STALE_RESULT: "Outdated result",
+      OTHER: "Other"
+    }
+  },
+  sample: {
+    title: "Standard response sample (drill)",
+    notice: "Drill data published in V1.5.1 master control section 9.1. It is not a signed-off business caliber; it will be replaced by real runs once INT-04 is integrated.",
+    procurement: "Procurement",
+    production: "Production",
+    followUpSupplier: "Follow up: supplier Jia only",
+    expandScope: "Expand scope to A+B",
+    failed: "Failed to load the sample",
+    group: {
+      none: "No grouping",
+      supplier: "By supplier",
+      promiseDate: "By promise date"
+    }
+  }
+},
   suggestedAgent: {
   title: "Suggested Agent",
   confidence: "Confidence: {percent}",

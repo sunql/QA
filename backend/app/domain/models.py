@@ -3625,6 +3625,11 @@ from app.domain import document_image_models as _document_image_models  # noqa: 
 # 漏 import ⇒ 被误报成 `extra_table`（drift）或被 autogenerate 提议 DROP。
 from app.domain import contract_clause_models as _contract_clause_models  # noqa: E402,F401
 
+# CHAT-01（0227）：`answer_feedback`——回答反馈（执行号 → 用户评价）。
+# 同理由——**Schema drift 校验与 alembic autogenerate 都靠 Base.metadata 看见这张表**，
+# 漏 import ⇒ 被误报成 `extra_table`（drift）或被 autogenerate 提议 DROP。
+from app.domain import answer_feedback_models as _answer_feedback_models  # noqa: E402,F401
+
 # 通用字典配置（0187）：`system_dictionary` / `system_dictionary_item`。
 # 同理由——**Schema drift 校验与 alembic autogenerate 都靠 Base.metadata 看见这些表**，
 # 漏 import ⇒ 被误报成 `extra_table`（drift）或被 autogenerate 提议 DROP。

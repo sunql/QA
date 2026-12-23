@@ -1,0 +1,200 @@
+/** 标准响应样本面板（CHAT-01 · V1.5.1 A 线）——「先用标准响应样本做展示」的落点。
+ *
+ * 这是**演练面板**：它把后端的标准响应样本（D1–D7 采购 / 生产双行）渲染成回答
+ * 卡片，并提供**追问修改范围 / 重置 / 切维度 / 排序 / 翻页**的真实往返
+ * ——每个动作都重新向服务端取数，前端不做本地过滤、不做本地排序。
+ *
+ * ⚠️ 开关 `ENABLE_ANSWER_SAMPLES` 默认**关** ⇒ 未开启时本面板**不渲染**
+ * （`capabilities.enabled === false` ⇒ 直接返回 null），生产环境看不到它。
+ *
+ * 真值锚点（总控 §9.1）：A 共 2 行 60 件；追问甲 1 行 30 件；A+B 3 行 140 件；
+ * 生产同期间两行计划 100/50、完成 80/30 ⇒ 110/150 = 73.33%。
+ */
+
+import { useCallback, useEffect, useState } from "react";
+import { Button, Card, Segmented, Space, Typography } from "antd";
+import { useTranslation } from "../../../i18n";
+import {
+  getAnswerSampleCapabilities,
+  getProcurementAnswerSample,
+  getProductionAnswerSample,
+  type ProcurementAnswerSampleQuery,
+} from "../../../api/answerSamples";
+import { AnswerCard } from "./AnswerCard";
+import { AnswerStatusBanner } from "./AnswerStatusBanner";
+import type { AnswerCardModel } from "../../../types/answerCard";
+
+const { Text } = Typography;
+
+type Dataset = "procurement" | "production";
+type GroupBy = "none" | "supplier" | "promiseDate";
+
+/** 初始范围（重置基准）：组织 A，未限定供应商。 */
+const INITIAL_ORGS = ["A"];
+
+export interface AnswerSamplePanelProps {
+  /** 样本是否可用（由上层探测后传入；缺省 = 自行探测）。 */
+  enabled?: boolean;
+}
+
+export function AnswerSamplePanel({ enabled }: AnswerSamplePanelProps) {
+  const { t } = useTranslation();
+  const [available, setAvailable] = useState<boolean | null>(enabled ?? null);
+  const [dataset, setDataset] = useState<Dataset>("procurement");
+  const [groupBy, setGroupBy] = useState<GroupBy>("supplier");
+  const [orgs, setOrgs] = useState<string[]>(INITIAL_ORGS);
+  const [suppliers, setSuppliers] = useState<string[]>([]);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [sortBy, setSortBy] = useState<string | undefined>(undefined);
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc" | undefined>(undefined);
+  const [card, setCard] = useState<AnswerCardModel | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (enabled !== undefined) {
+      setAvailable(enabled);
+      return;
+    }
+    let cancelled = false;
+    void getAnswerSampleCapabilities()
+      .then((caps) => {
+        if (!cancelled) setAvailable(caps.enabled);
+      })
+      .catch(() => {
+        if (!cancelled) setAvailable(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [enabled]);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      if (dataset === "production") {
+        const next = await getProductionAnswerSample({});
+        setCard(next);
+      } else {
+        const query: ProcurementAnswerSampleQuery = {
+          orgs,
+          suppliers,
+          groupBy,
+          offset: (page - 1) * pageSize,
+          limit: pageSize,
+        };
+        if (sortBy) query.sortBy = sortBy;
+        if (sortOrder) query.sortOrder = sortOrder;
+        const next = await getProcurementAnswerSample(query);
+        setCard(next);
+      }
+    } catch {
+      setError(t("answerCard.sample.failed"));
+      setCard(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [dataset, groupBy, orgs, suppliers, page, pageSize, sortBy, sortOrder, t]);
+
+  useEffect(() => {
+    if (available !== true) return;
+    void load();
+  }, [available, load]);
+
+  if (available !== true) return null;
+
+  const followUpSupplier = (): void => {
+    setSuppliers(["甲"]);
+    setPage(1);
+  };
+
+  const resetScope = (): void => {
+    setOrgs(INITIAL_ORGS);
+    setSuppliers([]);
+    setPage(1);
+  };
+
+  const expandScope = (): void => {
+    setOrgs(["A", "B"]);
+    setSuppliers([]);
+    setPage(1);
+  };
+
+  return (
+    <Card
+      size="small"
+      data-testid="answer-sample-panel"
+      title={t("answerCard.sample.title")}
+      style={{ marginBottom: 12 }}
+    >
+      <Space direction="vertical" size={8} style={{ width: "100%" }}>
+        <Text type="secondary" style={{ fontSize: 12 }}>
+          {t("answerCard.sample.notice")}
+        </Text>
+        <Space size={8} wrap>
+          <Segmented
+            size="small"
+            value={dataset}
+            data-testid="answer-sample-dataset"
+            onChange={(value) => setDataset(value as Dataset)}
+            options={[
+              { label: t("answerCard.sample.procurement"), value: "procurement" },
+              { label: t("answerCard.sample.production"), value: "production" },
+            ]}
+          />
+          {dataset === "procurement" ? (
+            <Segmented
+              size="small"
+              value={groupBy}
+              data-testid="answer-sample-groupby"
+              onChange={(value) => {
+                setGroupBy(value as GroupBy);
+                setPage(1);
+              }}
+              options={[
+                { label: t("answerCard.sample.group.none"), value: "none" },
+                { label: t("answerCard.sample.group.supplier"), value: "supplier" },
+                { label: t("answerCard.sample.group.promiseDate"), value: "promiseDate" },
+              ]}
+            />
+          ) : null}
+        </Space>
+        {dataset === "procurement" ? (
+          <Space size={8} wrap>
+            <Button size="small" data-testid="answer-sample-follow-up" onClick={followUpSupplier}>
+              {t("answerCard.sample.followUpSupplier")}
+            </Button>
+            <Button size="small" data-testid="answer-sample-expand" onClick={expandScope}>
+              {t("answerCard.sample.expandScope")}
+            </Button>
+            <Button size="small" data-testid="answer-sample-reset" onClick={resetScope}>
+              {t("answerCard.scope.reset")}
+            </Button>
+          </Space>
+        ) : null}
+        {loading ? <AnswerStatusBanner kind="loading" /> : null}
+        {error ? <AnswerStatusBanner kind="timeout" detail={error} /> : null}
+        {card ? (
+          <AnswerCard
+            card={card}
+            onFollowUp={dataset === "procurement" ? followUpSupplier : undefined}
+            onReset={dataset === "procurement" ? resetScope : undefined}
+            onSortChange={(field, order) => {
+              setSortBy(field);
+              setSortOrder(order);
+              setPage(1);
+            }}
+            onPageChange={(nextPage, nextSize) => {
+              setPage(nextPage);
+              setPageSize(nextSize);
+            }}
+          />
+        ) : null}
+      </Space>
+    </Card>
+  );
+}
+
+export default AnswerSamplePanel;

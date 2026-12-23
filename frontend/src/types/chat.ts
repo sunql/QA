@@ -226,6 +226,9 @@ export interface ChatResponse {
   modelName?: string | null;
   // 从问题中抽取的查询实体（仅查询意图返回，其余为 null）
   extractedEntities?: ExtractedEntities | null;
+  // P1-01 执行号（与证据链同一把号）：反馈入口据此把「一条回答」与「它的执行」对上。
+  // **本轮无数据执行时为 null**（闲聊 / 定义 / 澄清等零执行意图）。
+  executionId?: string | null;
   // 会话亲和性（Phase 7）：解锁/闲聊/领域命令时为 null
   affinityStatus?: AffinityStatus | null;
   // 多步查询各子步骤结果（仅 intent=multi_step 时填充；单步查询为 null）
@@ -328,6 +331,9 @@ export interface ChatMessage {
   queryPlan?: QueryPlan | null;
   tokensUsed?: number;
   cost?: number;
+  // P1-01 执行号（done 事件回填）：反馈入口用它把反馈关联到**原执行**。
+  // 本轮无数据执行时为 null ⇒ 前端不显示反馈入口（挂不上去）。
+  executionId?: string | null;
   // 实际服务于本次回答的大模型名称（done 事件回填）
   modelName?: string;
   // N4 qwen 续跑：该消息首发时使用的 modelId（sendMessage 时从 dto.modelId 拷）

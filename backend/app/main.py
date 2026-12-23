@@ -689,6 +689,7 @@ def createApp() -> FastAPI:
         id_mapping,
         features,
         feature_rules,
+        business_rules,
         graph,
         graph_traversal,
         home,
@@ -1141,6 +1142,8 @@ def createApp() -> FastAPI:
         dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
     )
     app.include_router(feature_rules.router, tags=["feature-rules"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
+    # V1.5 RULE-01（B 线）：版本化业务规则与决策表（只判定不执行）。
+    app.include_router(business_rules.router, tags=["business-rules"], dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)])
     # 待到货场景轻量统计（欢迎态业务现状卡；只读，登录即可）
     from app.api.v1 import procurement_analytics
 

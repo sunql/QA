@@ -63,6 +63,17 @@ INSERT INTO service_health_alert_episode
 VALUES (:probeKey, :episodeNo, :isOpen, :openedAt, :closedAt, :lastSampleAt,
         :lastStatus, :lastDetail, :alertCount, :recoveryCount,
         :externalDeliveryCount, :alertNotifiedAt, :recoveryNotifiedAt)
+ON CONFLICT (probe_key, episode_no) DO UPDATE SET
+    is_open = EXCLUDED.is_open,
+    closed_at = EXCLUDED.closed_at,
+    last_sample_at = EXCLUDED.last_sample_at,
+    last_status = EXCLUDED.last_status,
+    last_detail = EXCLUDED.last_detail,
+    alert_count = EXCLUDED.alert_count,
+    recovery_count = EXCLUDED.recovery_count,
+    external_delivery_count = EXCLUDED.external_delivery_count,
+    alert_notified_at = COALESCE(EXCLUDED.alert_notified_at, service_health_alert_episode.alert_notified_at),
+    recovery_notified_at = COALESCE(EXCLUDED.recovery_notified_at, service_health_alert_episode.recovery_notified_at)
 """
 
 _UPDATE_EPISODE_SQL = """
@@ -179,6 +190,9 @@ async def persistEpisode(
         "recoveryNotifiedAt": recoveryNotifiedAt,
     }
     if transition.event == "opened":
+        # ⚠️ 用 upsert（ON CONFLICT DO UPDATE）而不是纯 INSERT：两个 admin 同时
+        # 刷新会算出同一个 episode_no ⇒ 纯 INSERT 会撞唯一约束让整次采集回滚
+        # （连带采样一起丢）。upsert 让并发刷新退化为「后写覆盖」，不丢数据。
         await session.execute(text(_INSERT_EPISODE_SQL), params)
         return
     await session.execute(text(_UPDATE_EPISODE_SQL), params)

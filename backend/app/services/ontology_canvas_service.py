@@ -1,4 +1,4 @@
-"""ONT-07 · 本体画布**读模型**（节点 / 边 / 分组 / 层级树 / 右侧面板）。
+"""ONT-07 · 本体画布**读模型**（节点 / 边 / 分组 / 层级树）。
 
 一句话
 ------
@@ -31,12 +31,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.dependencies import CurrentUser
 from app.domain.models import (
     BusinessObject,
-    DocumentCatalog,
-    DocumentEntityRelation,
     OntologyClass,
     OntologyJoin,
     OntologyProperty,
     OntologyRelation,
+)
+from app.services.ontology_canvas_detail_service import (
+    CanvasNodeDetail,
+    OntologyCanvasDetailService,
 )
 from app.services.ontology_class_grouping_service import (
     OntologyClassGroupingService,
@@ -49,7 +51,6 @@ from app.services.ontology_object_key import (
     classObjectKey,
     inheritanceObjectKey,
     joinObjectKey,
-    propertyObjectKey,
     relationObjectKey,
 )
 
@@ -142,23 +143,6 @@ class CanvasGraph:
     totalNodeCount: int = 0
     totalEdgeCount: int = 0
     pendingCount: int = 0
-
-
-@dataclass(frozen=True)
-class CanvasNodeDetail:
-    """画布右侧面板：属性 + 物理映射 + 关联知识。"""
-
-    objectKey: str
-    code: str
-    alias: str | None = None
-    sourceTable: str | None = None
-    objectType: str | None = None
-    parentCode: str | None = None
-    #: 生效行摘要（INT-02 ``base_digest`` 口径）⇒ 前端带回给服务端做过期修订判定
-    baseDigest: str | None = None
-    properties: tuple[dict[str, Any], ...] = ()
-    joins: tuple[dict[str, Any], ...] = ()
-    knowledge: tuple[dict[str, Any], ...] = ()
 
 
 class OntologyCanvasService:
@@ -315,37 +299,12 @@ class OntologyCanvasService:
     async def loadNodeDetail(
         self, session: AsyncSession, actor: CurrentUser, code: str
     ) -> CanvasNodeDetail | None:
-        """读画布右侧面板：属性 + 物理映射 + 关联知识。"""
-        from app.services.knowledge.draft_change_service import effectiveDigest
+        """读画布右侧面板（属性 / 物理映射 / 关联知识）。
 
-        cls = (
-            await session.execute(
-                select(OntologyClass).where(
-                    OntologyClass.class_name == code,
-                    OntologyClass.valid_to.is_(None),
-                )
-            )
-        ).scalars().first()
-        if cls is None:
-            return None
-        parentCode = None
-        if cls.parent_class_id is not None:
-            parent = await session.get(OntologyClass, cls.parent_class_id)
-            parentCode = parent.class_name if parent is not None else None
-        return CanvasNodeDetail(
-            objectKey=classObjectKey(cls.class_name),
-            code=cls.class_name,
-            alias=cls.class_alias,
-            sourceTable=cls.source_table,
-            objectType=cls.object_type,
-            parentCode=parentCode,
-            baseDigest=await effectiveDigest(
-                session, kind="CLASS", targetId=cls.id
-            ),
-            properties=await self._propertyRows(session, cls),
-            joins=await self._joinRows(session, cls),
-            knowledge=await self._knowledgeRows(session, cls, actor),
-        )
+        ⚠️ 实现委托 ``ontology_canvas_detail_service``（拆文件 ⇒ 画布读模型
+        与节点详情各自成文件，**都 < 800 行**）。
+        """
+        return await _detailService().loadDetail(session, actor, code)
 
     # ------------------------------------------------------------------
     # 节点 / 边
@@ -598,135 +557,16 @@ class OntologyCanvasService:
             "relations": {row[0]: row[1] for row in relationRows},
         }
 
-    async def _propertyRows(
-        self, session: AsyncSession, cls: OntologyClass
-    ) -> tuple[dict[str, Any], ...]:
-        from app.services.knowledge.draft_change_service import effectiveDigest
 
-        properties = list(
-            (
-                await session.execute(
-                    select(OntologyProperty)
-                    .where(OntologyProperty.class_id == cls.id)
-                    .order_by(OntologyProperty.property_name)
-                )
-            ).scalars().all()
-        )
-        refIds = {p.ref_class_id for p in properties if p.ref_class_id is not None}
-        refCodes: dict[int, str] = {}
-        if refIds:
-            rows = (
-                await session.execute(
-                    select(OntologyClass.id, OntologyClass.class_name).where(
-                        OntologyClass.id.in_(refIds)
-                    )
-                )
-            ).all()
-            refCodes = {row[0]: row[1] for row in rows}
-        rows: list[dict[str, Any]] = []
-        for prop in properties:
-            rows.append(
-                {
-                    "objectKey": propertyObjectKey(cls.class_name, prop.property_name),
-                    "code": prop.property_name,
-                    "alias": prop.property_alias,
-                    "dataType": prop.data_type,
-                    "isPrimaryKey": bool(prop.is_primary_key),
-                    "isForeignKey": bool(prop.is_foreign_key),
-                    "sourceColumn": prop.source_column,
-                    "refClassCode": refCodes.get(prop.ref_class_id)
-                    if prop.ref_class_id is not None
-                    else None,
-                    "description": prop.description,
-                    # 行摘要 ⇒ 前端改引用类时可带回归做「过期修订」判定
-                    "baseDigest": await effectiveDigest(
-                        session, kind="PROPERTY", targetId=prop.id
-                    ),
-                }
-            )
-        return tuple(rows)
+def _detailService() -> OntologyCanvasDetailService:
+    """节点详情服务单例（拆文件后仍**只有一个**详情实现）。"""
+    global _DETAIL_SERVICE
+    if _DETAIL_SERVICE is None:
+        _DETAIL_SERVICE = OntologyCanvasDetailService()
+    return _DETAIL_SERVICE
 
-    async def _joinRows(
-        self, session: AsyncSession, cls: OntologyClass
-    ) -> tuple[dict[str, Any], ...]:
-        joins = list(
-            (
-                await session.execute(
-                    select(OntologyJoin)
-                    .where(
-                        (OntologyJoin.source_class_id == cls.id)
-                        | (OntologyJoin.target_class_id == cls.id)
-                    )
-                    .order_by(OntologyJoin.id)
-                )
-            ).scalars().all()
-        )
-        rows: list[dict[str, Any]] = []
-        for join in joins:
-            source = await session.get(OntologyClass, join.source_class_id)
-            target = await session.get(OntologyClass, join.target_class_id)
-            rows.append(
-                {
-                    "objectKey": joinObjectKey(join.join_key),
-                    "sourceCode": source.class_name if source else None,
-                    "targetCode": target.class_name if target else None,
-                    "sourceColumns": list(join.source_columns or []),
-                    "targetColumns": list(join.target_columns or []),
-                    "joinType": join.join_type,
-                    "relationType": join.relation_type,
-                }
-            )
-        return tuple(rows)
 
-    async def _knowledgeRows(
-        self,
-        session: AsyncSession,
-        cls: OntologyClass,
-        actor: CurrentUser,
-    ) -> tuple[dict[str, Any], ...]:
-        """该类关联的知识（文档）；按当前主体密级过滤 ⇒ 无权文档不出现。"""
-        from app.services.document_clearance import buildClearanceFilter
-
-        relations = list(
-            (
-                await session.execute(
-                    select(DocumentEntityRelation)
-                    .where(
-                        DocumentEntityRelation.entity_type == "ONTOLOGY_CLASS",
-                        DocumentEntityRelation.entity_key == cls.class_name,
-                    )
-                    .order_by(DocumentEntityRelation.id)
-                )
-            ).scalars().all()
-        )
-        if not relations:
-            return ()
-        documentIds = sorted({rel.document_id for rel in relations})
-        documents = {
-            row.document_id: row
-            for row in (
-                await session.execute(
-                    select(DocumentCatalog).where(
-                        DocumentCatalog.document_id.in_(documentIds)
-                    )
-                )
-            ).scalars().all()
-        }
-        clearance = set(await buildClearanceFilter(session, actor))
-        rows: list[dict[str, Any]] = []
-        for rel in relations:
-            document = documents.get(rel.document_id)
-            if document is None or document.security_level not in clearance:
-                continue
-            rows.append(
-                {
-                    "documentId": document.document_id,
-                    "title": document.title,
-                    "documentType": document.document_type,
-                    "relationType": str(rel.relation_type),
-                }
-            )
-        return tuple(rows)
+_DETAIL_SERVICE: OntologyCanvasDetailService | None = None
 
 
 def isAdminActor(actor: CurrentUser) -> bool:

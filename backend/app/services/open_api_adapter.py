@@ -59,9 +59,14 @@ class OpenApiPrincipal:
     ``client_id`` = **客户端**（受托应用 ``ai_application.app_key``）；
     ``user_id`` = **最终用户**（DB 用户名）。两者分列 ⇒ 审计可区分用户与客户端。
 
-    以下三个字段为**加性**扩展（默认空值 ⇒ 既有构造点逐字不变），用于审计与
+    以下字段为**加性**扩展（默认空值 ⇒ 既有构造点逐字不变），用于审计与
     版本钉住：``manifest_digest``（受托版本清单摘要）、``effective_roles``
     （有效角色交集）、``hit_type``（``STABLE`` / ``GRAY`` 命中类型）。
+
+    ``db_user_id``（INT-05 加性扩展，DB 权威主键）：开放面只读执行端口要复用
+    内部业务服务（``AiApplicationRuntimeService``），而后者按 ``dbUserId``
+    **重新**从 DB 解析身份（角色/组织）⇒ 执行期的权限交集仍然是 DB 权威，
+    不是入口处的一次性结论。
     """
 
     client_id: str
@@ -75,6 +80,7 @@ class OpenApiPrincipal:
     manifest_digest: str | None = None
     effective_roles: tuple[str, ...] = ()
     hit_type: str | None = None
+    db_user_id: int | None = None
 
 
 class OpenApiDelegationResolver(Protocol):
@@ -458,6 +464,25 @@ def newRequestId() -> str:
     return uuid.uuid4().hex
 
 
+def openApiDomainPortEnabled() -> bool:
+    """开放面只读执行端口是否启用（**两个开关都必须开**）。
+
+    - ``ENABLE_OPEN_API_DOMAIN_PORT``（INT-05 新增，**默认关**）：控制是否把
+      开放面接到真实只读业务执行端口；
+    - ``ENABLE_AI_APPLICATIONS``（P1-08 既有，**默认关**）：没有已发布应用时
+      开放面本就无对象可执行。
+
+    任一为假 ⇒ 端口**未装配** ⇒ 回落默认拒绝（503 ``DOMAIN_PORT_UNBOUND``）。
+
+    ⚠️ 放在本模块（而非领域端口模块）是为了让**只读守卫**等轻量模块能复用
+    同一份判定，避免出现第二份「开关口径」。
+    """
+    from app.config import getSettings
+
+    settings = getSettings()
+    return bool(settings.enableOpenApiDomainPort and settings.enableAiApplications)
+
+
 __all__ = [
     "OpenApiDelegationResolver",
     "OpenApiDomainPort",
@@ -470,5 +495,6 @@ __all__ = [
     "UnboundOpenApiDomainPort",
     "UnconfiguredDelegationResolver",
     "newRequestId",
+    "openApiDomainPortEnabled",
     "validatePrincipal",
 ]

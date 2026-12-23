@@ -347,6 +347,16 @@ class Settings(BaseSettings):
     enableAiApplications: bool = Field(
         default=False, alias="ENABLE_AI_APPLICATIONS"
     )
+    # ===== 开放 REST/MCP 只读执行端口（V1.5.1 D 线 · INT-05）=====
+    # `/api/v1/open/*` 与 MCP `app_query`/`app_evidence` 的**业务执行端口**是否
+    # 接到真实只读业务服务（INT-04 / P1-08 的统一业务服务）。
+    # **默认关**：关闭时端口**未装配** ⇒ 授权通过后仍返回 503
+    # ``DOMAIN_PORT_UNBOUND``（**默认拒绝**，不伪造事实、不回落管理员）。
+    # 与 ``ENABLE_AI_APPLICATIONS`` **同时**成立才装配（没有已发布应用时开放面
+    # 本就无对象可执行）。回退 = 关开关（无迁移、无数据副作用）。
+    enableOpenApiDomainPort: bool = Field(
+        default=False, alias="ENABLE_OPEN_API_DOMAIN_PORT"
+    )
 
     # ===== P5 工作流 / 审批 =====
     # 整组开关：关闭时工作流路由**不注册**（对外 404）⇒「没开 = 没有这个面」，

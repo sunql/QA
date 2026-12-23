@@ -39,12 +39,14 @@ if str(_BACKEND_ROOT) not in sys.path:
     sys.path.insert(0, str(_BACKEND_ROOT))
 
 from app.services.open_api_registry import (  # noqa: E402
+    EXPOSURE_GATED_READONLY,
     EXTERNAL_MCP_ALLOWED_TOOLS,
     INTERNAL_REST_EXPOSURE,
     KIND_HTTP,
     KIND_MCP_TOOL,
     MCP_HTTP_MOUNT_PATH,
     MCP_TOOL_SPECS,
+    OPEN_APP_MCP_TOOL_SPECS,
     OPEN_REST_OPERATIONS,
     OPEN_REST_PATH_PREFIX,
     SIDE_EFFECT_READ,
@@ -186,7 +188,7 @@ def _specRow(
         "external_allowed": "true"
         if (spec.kind == KIND_MCP_TOOL and spec.toolName in EXTERNAL_MCP_ALLOWED_TOOLS)
         or (spec.kind == KIND_HTTP and spec.exposure != "internal-only")
-        else "false",
+        else ("gated" if spec.exposure == EXPOSURE_GATED_READONLY else "false"),
         "owner": spec.owner,
         "notes": spec.notes,
     }
@@ -269,13 +271,15 @@ def buildInventory(app: Any, *, registeredToolNames: list[str]) -> dict[str, Any
             rows.append(_specRow(spec))
 
     # MCP 工具注册与映射表必须一一对应
-    specByName = {spec.toolName: spec for spec in MCP_TOOL_SPECS if spec.toolName}
+    # （INT-05：Wiki MCP 面 10 个 + 开放面 AI 应用 2 个，分两张表登记）
+    allMcpSpecs = tuple(MCP_TOOL_SPECS) + tuple(OPEN_APP_MCP_TOOL_SPECS)
+    specByName = {spec.toolName: spec for spec in allMcpSpecs if spec.toolName}
     registered = set(registeredToolNames)
     for name in sorted(registered - set(specByName)):
         violations.append(f"MCP 工具未登记归属: {name}")
     for name in sorted(set(specByName) - registered):
         violations.append(f"映射表 MCP 工具未注册: {name}")
-    for spec in MCP_TOOL_SPECS:
+    for spec in allMcpSpecs:
         if spec.toolName in registered:
             rows.append(_specRow(spec))
 

@@ -396,7 +396,8 @@ async def test_t01_inventory_matchesRealAppRoutesAndToolRegistry(
         realApp, registeredToolNames=sorted(t.name for t in tools)
     )
     assert inventory["violations"] == [], inventory["violations"]
-    assert inventory["meta"]["mcpToolsRegistered"] == 10
+    # INT-05：Wiki MCP 面 10 个 + 开放面 AI 应用 2 个（app_query / app_evidence）
+    assert inventory["meta"]["mcpToolsRegistered"] == 12
     openRows = [
         row
         for row in inventory["rows"]

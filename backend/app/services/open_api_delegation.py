@@ -182,6 +182,7 @@ def buildPrincipal(
         manifest_digest=resolved.manifestDigest,
         effective_roles=tuple(resolved.effectiveRoles),
         hit_type=resolved.hitType,
+        db_user_id=resolved.identity.dbUserId,
     )
 
 

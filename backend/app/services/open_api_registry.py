@@ -28,6 +28,16 @@ SURFACE_INTERNAL = "internal"  # 进程内直接调用
 EXPOSURE_EXTERNAL_READONLY = "external-readonly"
 EXPOSURE_INTERNAL_ONLY = "internal-only"
 EXPOSURE_UNAPPROVED = "unapproved"  # 默认不开放（写入/未知副作用）
+EXPOSURE_GATED_READONLY = "gated-readonly"
+"""只读但**需开关开启**才对外可见（INT-05 新增）。
+
+用于「开放面 AI 应用工具」：``ENABLE_OPEN_API_DOMAIN_PORT``（默认关）打开后
+才进入外部 MCP 发现面；关闭时既不可见也不可调 ⇒ **默认拒绝**。
+
+⚠️ 与 ``EXPOSURE_EXTERNAL_READONLY`` 分开的原因：``EXTERNAL_MCP_ALLOWED_TOOLS``
+由 ``exposure == EXPOSURE_EXTERNAL_READONLY`` 计算 ⇒ 若把开关型工具也标成它，
+「开关关」就等于「对外开放」，破坏 fail-closed。
+"""
 
 SIDE_EFFECT_READ = "read"
 SIDE_EFFECT_LLM_PREVIEW = "llm-preview-no-write"
@@ -249,7 +259,7 @@ OPEN_REST_OPERATIONS: tuple[OperationSpec, ...] = (
         method="POST",
         path="/api/v1/open/apps/{appId}/query",
         version="1",
-        inputSummary="{question: str<=2000, filters?: {organizationCodes?,supplierKeys?,materialKeys?,siteKeys?,dateFrom?,dateTo?}, sessionHandle?, timeoutMs?}",
+        inputSummary="{question: str<=2000, filters?: {organizationCodes?,supplierKeys?,materialKeys?,siteKeys?,dateFrom?,dateTo?,period?,siteCode?,unit?,asOfDate?}, sessionHandle?, timeoutMs?}",
         outputSummary="{answer, facts[], citations[], appVersion, executionId, runId, requestId}",
         scopes=("open:query", "app.read"),
         sideEffect=SIDE_EFFECT_READ,
@@ -286,6 +296,62 @@ OPEN_REST_OPERATIONS: tuple[OperationSpec, ...] = (
 )
 
 # ---------------------------------------------------------------------------
+# 开放面 AI 应用 MCP 工具（INT-05）
+# ---------------------------------------------------------------------------
+#
+# **为什么与 ``MCP_TOOL_SPECS`` 分开登记**：``MCP_TOOL_SPECS`` 是 **Wiki MCP 面**
+# 的工具集（10 个，既有契约 ``len(MCP_TOOL_SPECS) == 10`` 钉住）；开放面 AI
+# 应用工具属于**另一个面**（委托授权 + 只读业务端口），登记在同一张表里会让
+# 「Wiki 工具白名单」与「开放面开关型工具」语义混淆。
+#
+# **默认不开放**：``exposure = gated-readonly`` ⇒ 不进 ``EXTERNAL_MCP_ALLOWED_TOOLS``
+# （该集合由 ``external-readonly`` 计算）⇒ 开关关时外部 MCP 既不可见也不可调。
+
+OPEN_APP_MCP_TOOL_SPECS: tuple[OperationSpec, ...] = (
+    OperationSpec(
+        operationId=OPEN_QUERY_OPERATION_ID,
+        kind=KIND_MCP_TOOL,
+        toolName="app_query",
+        version="1",
+        inputSummary="{app_id: str, question: str<=2000, filters?: {organizationCodes?,supplierKeys?,period?,siteCode?,unit?,asOfDate?}, session_handle?, timeout_ms?}",
+        outputSummary="{answer, facts[], citations[], appVersion, executionId, runId, requestId}",
+        scopes=("open:query", "app.read"),
+        sideEffect=SIDE_EFFECT_READ,
+        auditEvent="open_api_delegation_created",
+        internalService="app.services.open_api_adapter.OpenApiReadOnlyAdapter.query",
+        exposure=EXPOSURE_GATED_READONLY,
+        surfaces=(SURFACE_HTTP_MOUNT, SURFACE_INTERNAL),
+        owner="open-api",
+        notes=(
+            "与 REST ``app_query`` 共用同一适配器/委托解析/业务端口 ⇒ 拒绝语义一致；"
+            "开关关时外部不可见不可调。"
+        ),
+    ),
+    OperationSpec(
+        operationId=OPEN_EVIDENCE_OPERATION_ID,
+        kind=KIND_MCP_TOOL,
+        toolName="app_evidence",
+        version="1",
+        inputSummary="{app_id: str, run_id: str, execution_id?: str, limit?: int<=100, offset?: int>=0}",
+        outputSummary="{runId, executionId, appVersion, items[], total, requestId}",
+        scopes=("open:evidence", "app.read"),
+        sideEffect=SIDE_EFFECT_READ,
+        auditEvent="open_api_delegation_created",
+        internalService="app.services.open_api_adapter.OpenApiReadOnlyAdapter.evidence",
+        exposure=EXPOSURE_GATED_READONLY,
+        surfaces=(SURFACE_HTTP_MOUNT, SURFACE_INTERNAL),
+        owner="open-api",
+        notes="与 REST ``app_evidence`` 共用同一适配器；每次取证重验授权与运行归属。",
+    ),
+)
+
+#: 开放面 AI 应用 MCP 工具名（外部发现面按开关放行）。
+OPEN_APP_MCP_TOOL_NAMES: frozenset[str] = frozenset(
+    spec.toolName for spec in OPEN_APP_MCP_TOOL_SPECS if spec.toolName
+)
+
+
+# ---------------------------------------------------------------------------
 # 内部/挂载面分类常量
 # ---------------------------------------------------------------------------
 
@@ -298,6 +364,11 @@ OPEN_REST_PATH_PREFIX = "/api/v1/open/"
 
 def mcpSpecByTool() -> dict[str, OperationSpec]:
     return {spec.toolName: spec for spec in MCP_TOOL_SPECS if spec.toolName}
+
+
+def openAppSpecByTool() -> dict[str, OperationSpec]:
+    """开放面 AI 应用 MCP 工具登记（**与 Wiki MCP 面分开**）。"""
+    return {spec.toolName: spec for spec in OPEN_APP_MCP_TOOL_SPECS if spec.toolName}
 
 
 def mcpSpecByOperationId(operationId: str) -> OperationSpec | None:
@@ -356,6 +427,7 @@ def isExternalMcpToolAllowed(toolName: str) -> bool:
 
 __all__ = [
     "EXPOSURE_EXTERNAL_READONLY",
+    "EXPOSURE_GATED_READONLY",
     "EXPOSURE_INTERNAL_ONLY",
     "EXPOSURE_UNAPPROVED",
     "EXTERNAL_MCP_ALLOWED_TOOLS",
@@ -365,6 +437,8 @@ __all__ = [
     "KIND_MCP_TOOL",
     "MCP_HTTP_MOUNT_PATH",
     "MCP_TOOL_SPECS",
+    "OPEN_APP_MCP_TOOL_NAMES",
+    "OPEN_APP_MCP_TOOL_SPECS",
     "OPEN_EVIDENCE_OPERATION_ID",
     "OPEN_QUERY_OPERATION_ID",
     "OPEN_REST_OPERATIONS",
@@ -380,6 +454,7 @@ __all__ = [
     "isExternalMcpToolAllowed",
     "mcpSpecByOperationId",
     "mcpSpecByTool",
+    "openAppSpecByTool",
     "openOperationByPathAndMethods",
     "openOperationByRoute",
 ]

@@ -82,7 +82,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.mcp_auth import mcpCurrentUser, resolveCurrentMcpUser
 from app.dependencies import DEFAULT_STUB_USER_ID, CurrentUser
-from app.services.mcp_external_guard import ExternalMcpReadOnlyGuard
 from app.domain.exceptions import NotFoundError, PermissionDeniedError
 from app.domain.wiki_models import (
     KnowledgeCommunity,
@@ -94,6 +93,8 @@ from app.services.learning.community_topic_suggester import (
     loadCommunityTitles,
 )
 from app.services.learning.llm_invoker import LearningLLMInvoker
+from app.services.mcp_app_tools import registerOpenAppTools
+from app.services.mcp_external_guard import ExternalMcpReadOnlyGuard
 from app.services.model_config_service import ModelConfigService
 from app.services.wiki_page_service import WikiPageService
 
@@ -115,6 +116,13 @@ READ_ONLY_MCP_TOOL_NAMES: frozenset[str] = frozenset({
     "wiki_read",
     "wiki_graph_insights",
     "wiki_graph_communities",
+    # INT-05：开放面 AI 应用只读工具（app_query / app_evidence）。
+    # ⚠️ **本清单不等于「外部可见清单」**：外部放行由
+    # `mcp_external_guard.isAllowedForExternal` 独立判定（已批准只读工具 ∪
+    # 开关已开的开放面工具）⇒ 把只读工具列入这里**不会**扩大外部暴露面。
+    # 这里只回答「哪些工具是只读的」⇒ 供契约/验收核对。
+    "app_query",
+    "app_evidence",
 })
 WRITE_MCP_TOOL_NAMES: frozenset[str] = frozenset({
     "wiki_update_dimension",
@@ -245,9 +253,16 @@ mcp = FastMCP(
         " + 受控写入（update dimension / community topic）。所有写操作对应"
         "Phase 5.5 两步预览原则：先用 preview 工具拿到建议，确认后再用"
         "update 工具落库。"
+        " 另有开放面 AI 应用只读工具（app_query / app_evidence，INT-05）："
+        "与 REST 开放面同源，需真实 Bearer 身份与有效委托；未授权一律拒绝。"
     ),
     middleware=[ExternalMcpReadOnlyGuard()],
 )
+
+# 开放面 AI 应用只读工具（INT-05）：与 REST 面共用适配器/委托解析/业务端口。
+# **始终注册**（工具注册是事实），外部可见性由 ``ExternalMcpReadOnlyGuard``
+# 按 ``ENABLE_OPEN_API_DOMAIN_PORT`` 放行（默认关 ⇒ 外部不可见不可调）。
+registerOpenAppTools(mcp)
 
 
 @mcp.tool(
@@ -393,11 +408,6 @@ async def wiki_graph_insights(
     """
     mcpCtx = await _openContext()
     try:
-        from app.services.learning.insight_service import (
-            _bridgeKey,
-            _gapKey,
-            _surprisingKey,
-        )
         from app.domain.wiki_graph_insight import WikiGraphInsight
 
         rows = (await mcpCtx.dbSession.execute(

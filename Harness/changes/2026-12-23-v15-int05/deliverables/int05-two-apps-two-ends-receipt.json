@@ -1,0 +1,179 @@
+{
+  "note": "隔离夹具环境（qa_metadata_test_v152d）实测回执；真实授权环境未验收",
+  "apps": {
+    "procurement-readonly": {
+      "rest": {
+        "status": 200,
+        "appVersion": "1",
+        "runId": "1e95e0f3-9f6b-4aff-af23-9a89ff2eadca",
+        "facts": [
+          {
+            "organization": "A",
+            "rowKey": "A:PO01:10",
+            "metric": "OVERDUE_OPEN_QTY",
+            "value": "30",
+            "unit": "件",
+            "citations": [
+              {
+                "documentId": "ont06_appendix_v1.xlsx",
+                "versionId": "v1",
+                "locator": "sheet:逾期明细;cell:B2"
+              },
+              {
+                "documentId": "ont06_policy_v1.pdf",
+                "versionId": "v1",
+                "locator": "page:1;section:第二条"
+              }
+            ]
+          },
+          {
+            "organization": "A",
+            "rowKey": "A:PO04:10",
+            "metric": "OVERDUE_OPEN_QTY",
+            "value": "30",
+            "unit": "件",
+            "citations": [
+              {
+                "documentId": "ont06_appendix_v1.xlsx",
+                "versionId": "v1",
+                "locator": "sheet:逾期明细;cell:B2"
+              },
+              {
+                "documentId": "ont06_policy_v1.pdf",
+                "versionId": "v1",
+                "locator": "page:1;section:第二条"
+              }
+            ]
+          }
+        ],
+        "citations": [
+          {
+            "documentId": "ont06_appendix_v1.xlsx",
+            "versionId": "v1",
+            "locator": "sheet:逾期明细;cell:B2"
+          },
+          {
+            "documentId": "ont06_policy_v1.pdf",
+            "versionId": "v1",
+            "locator": "page:1;section:第二条"
+          }
+        ]
+      },
+      "mcp": {
+        "appVersion": "1",
+        "facts": [
+          {
+            "organization": "A",
+            "rowKey": "A:PO01:10",
+            "metric": "OVERDUE_OPEN_QTY",
+            "value": "30",
+            "unit": "件",
+            "citations": [
+              {
+                "documentId": "ont06_appendix_v1.xlsx",
+                "versionId": "v1",
+                "locator": "sheet:逾期明细;cell:B2"
+              },
+              {
+                "documentId": "ont06_policy_v1.pdf",
+                "versionId": "v1",
+                "locator": "page:1;section:第二条"
+              }
+            ]
+          },
+          {
+            "organization": "A",
+            "rowKey": "A:PO04:10",
+            "metric": "OVERDUE_OPEN_QTY",
+            "value": "30",
+            "unit": "件",
+            "citations": [
+              {
+                "documentId": "ont06_appendix_v1.xlsx",
+                "versionId": "v1",
+                "locator": "sheet:逾期明细;cell:B2"
+              },
+              {
+                "documentId": "ont06_policy_v1.pdf",
+                "versionId": "v1",
+                "locator": "page:1;section:第二条"
+              }
+            ]
+          }
+        ],
+        "citations": [
+          {
+            "documentId": "ont06_appendix_v1.xlsx",
+            "versionId": "v1",
+            "locator": "sheet:逾期明细;cell:B2"
+          },
+          {
+            "documentId": "ont06_policy_v1.pdf",
+            "versionId": "v1",
+            "locator": "page:1;section:第二条"
+          }
+        ]
+      },
+      "factsEqual": true,
+      "citationsEqual": true
+    },
+    "production-plan-attainment": {
+      "rest": {
+        "status": 200,
+        "appVersion": "1",
+        "runId": "ac219afc-3fd8-4b1a-8df4-ec7748764c9c",
+        "facts": [
+          {
+            "organization": "PLANT",
+            "rowKey": "aggregate:line1,line2",
+            "metric": "PRODUCTION_PLAN_ATTAINMENT",
+            "value": "73.33",
+            "unit": "%",
+            "citations": [
+              {
+                "documentId": "production_plan_definition.md",
+                "versionId": "v1",
+                "locator": "section:计划达成率"
+              }
+            ]
+          }
+        ],
+        "citations": [
+          {
+            "documentId": "production_plan_definition.md",
+            "versionId": "v1",
+            "locator": "section:计划达成率"
+          }
+        ]
+      },
+      "mcp": {
+        "appVersion": "1",
+        "facts": [
+          {
+            "organization": "PLANT",
+            "rowKey": "aggregate:line1,line2",
+            "metric": "PRODUCTION_PLAN_ATTAINMENT",
+            "value": "73.33",
+            "unit": "%",
+            "citations": [
+              {
+                "documentId": "production_plan_definition.md",
+                "versionId": "v1",
+                "locator": "section:计划达成率"
+              }
+            ]
+          }
+        ],
+        "citations": [
+          {
+            "documentId": "production_plan_definition.md",
+            "versionId": "v1",
+            "locator": "section:计划达成率"
+          }
+        ]
+      },
+      "factsEqual": true,
+      "citationsEqual": true
+    }
+  }
+}

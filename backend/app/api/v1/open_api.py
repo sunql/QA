@@ -59,6 +59,7 @@ from app.services.open_api_delegation import (
     AiApplicationDelegationResolver,
     auditDelegationDecision,
 )
+from app.services.open_api_domain_port import buildOpenApiDomainPort
 from app.services.open_api_errors import (
     ErrorCategory,
     OpenApiException,
@@ -86,7 +87,17 @@ def getOpenApiDelegationResolver() -> OpenApiDelegationResolver:
 
 
 def getOpenApiDomainPort() -> OpenApiDomainPort:
-    return UnboundOpenApiDomainPort()
+    """开放面只读执行端口。
+
+    **INT-05（Δ）核实结论**：此前本函数**恒**返回 ``UnboundOpenApiDomainPort``
+    ⇒ 生产装配下开放面即使授权通过也只能拿到 503 ``DOMAIN_PORT_UNBOUND``
+    （成功路径从未被真正接线；只有测试用 ``dependency_overrides`` 覆盖过）。
+
+    现在改为按开关装配：``ENABLE_OPEN_API_DOMAIN_PORT`` **且**
+    ``ENABLE_AI_APPLICATIONS`` 同时成立 ⇒ 绑定真实只读业务执行端口
+    （复用 INT-04 / P1-08 统一业务服务）；否则**保持默认拒绝**（503）。
+    """
+    return buildOpenApiDomainPort()
 
 
 def getOpenApiReadOnlyAdapter(
@@ -341,6 +352,7 @@ async def openAppEvidence(
 
 __all__ = [
     "OpenApiRoute",
+    "UnboundOpenApiDomainPort",
     "UnconfiguredDelegationResolver",
     "getOpenApiDelegationResolver",
     "getOpenApiDomainPort",

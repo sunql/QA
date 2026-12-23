@@ -295,11 +295,17 @@ async def test_wiki_update_community_topic_writesAndCommits(seededCommunity: Kno
 
 
 # ---------------------------------------------------------------------------
-# 5. 工具注册 — 10 个 tool 必须全部注册（回归保护）
+# 5. 工具注册 — 全部 tool 必须注册（回归保护）
 # ---------------------------------------------------------------------------
+# ⚠️ 2026-12-23（INT-05）：**12 个**（10 个 Wiki 工具 + 2 个开放面 AI 应用
+# 只读工具 `app_query` / `app_evidence`）。**开放面工具始终注册**（工具注册是
+# 事实），其**外部可见性**由 `ExternalMcpReadOnlyGuard` 按
+# `ENABLE_OPEN_API_DOMAIN_PORT`（默认关）放行 ⇒ 默认关时外部 `tools/list`
+# 看不到、也调不动（见 `test_mcp_external_guard.py`）。
+# ⚠️ 本用例断言的是**进程内**工具集合（stdio / 内部路径）⇒ 与外部面无关。
 
 
-async def test_all_ten_tools_registered():
+async def test_all_registered_tools_present():
     tools = await mcp.list_tools()
     names = {t.name for t in tools}
     expected = {
@@ -313,6 +319,9 @@ async def test_all_ten_tools_registered():
         "wiki_preview_community_topic",
         "wiki_update_dimension",
         "wiki_update_community_topic",
+        # INT-05：开放面 AI 应用只读工具
+        "app_query",
+        "app_evidence",
     }
     assert names == expected, f"missing tools: {expected - names}"
 

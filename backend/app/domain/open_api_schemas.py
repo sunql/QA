@@ -28,7 +28,19 @@ OPEN_MAX_EVIDENCE_LIMIT = 100
 
 
 class OpenQueryFilters(CamelModel):
-    """受限筛选：只允许组织/供应商/物料/基地/日期段。"""
+    """受限筛选：只允许组织/供应商/物料/基地/日期段。
+
+    **INT-05 增补（加性、全部可选 ⇒ 既有调用方逐字兼容）**：
+    比率型应用（``RATIO_AGGREGATE``）需要「期间 / 基地 / 单位」三个维度才能
+    产出业务真值，而内部入口 ``AiApplicationQueryFilters`` 本就带这三个字段 ⇒
+    开放面此前缺这三个维度 ⇒ **生产应用无法通过开放面被正确查询**。
+    增补后开放面与内部面使用**同一组维度名**，三端口径才对得上。
+
+    - ``period``：期间（如 ``2026-12``）；
+    - ``site_code``：基地（内部面同名 ``site_code``）；
+    - ``unit``：计量单位（**不同单位不直接相加**，由业务引擎保证）；
+    - ``as_of_date``：逾期计算的「截止日」（内部面 ``parameters.asOfDate``）。
+    """
 
     model_config = ConfigDict(extra="forbid")
 
@@ -38,6 +50,10 @@ class OpenQueryFilters(CamelModel):
     site_keys: list[str] = Field(default_factory=list)
     date_from: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
     date_to: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    period: str | None = Field(default=None, max_length=32)
+    site_code: str | None = Field(default=None, max_length=64)
+    unit: str | None = Field(default=None, max_length=32)
+    as_of_date: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
 
     @field_validator(
         "organization_codes", "supplier_keys", "material_keys", "site_keys"

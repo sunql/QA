@@ -106,3 +106,132 @@ export interface AiApplicationAuditEntry {
   createdAt: string;
   payload: Record<string, unknown>;
 }
+
+/* ---------------------------------------------------------------------------
+ * APP-01 · 低代码应用设计器（八步向导）
+ * ------------------------------------------------------------------------- */
+
+export type AiAppDesignerStep =
+  | "BASIC"
+  | "OBJECTS"
+  | "KNOWLEDGE_METRICS"
+  | "MODEL_PROMPT"
+  | "TOOLS"
+  | "ROLES"
+  | "TRIAL_EVAL"
+  | "PUBLISH";
+
+export interface AiAppDesignerReleaseItem {
+  releaseId: number;
+  version: string;
+  manifestHash: string;
+  status: string;
+  label: string;
+}
+
+export interface AiAppDesignerObjectItem {
+  objectCode: string;
+  name: string;
+  version: number;
+  domain: string;
+  label: string;
+}
+
+export interface AiAppDesignerMetricItem {
+  metricCode: string;
+  version: string;
+  name: string;
+  unit?: string | null;
+  label: string;
+}
+
+export interface AiAppDesignerSnapshotItem {
+  snapshotId: string;
+  itemCount: number;
+  snapshotDigest: string;
+  expired: boolean;
+  label: string;
+}
+
+export interface AiAppDesignerModelItem {
+  modelConfigId: number;
+  modelName: string;
+  provider: string;
+  capabilityType: string;
+  label: string;
+}
+
+export interface AiAppDesignerToolItem {
+  name: string;
+  version: number;
+  description?: string | null;
+  label: string;
+}
+
+export interface AiAppDesignerRoleItem {
+  roleCode: string;
+  name: string;
+  label: string;
+}
+
+export interface AiAppDesignerRuleItem {
+  code: string;
+  version: number;
+  name: string;
+  status: string;
+  label: string;
+}
+
+export interface AiAppDesignerDatasetItem {
+  datasetKey: string;
+  label: string;
+}
+
+export interface AiAppDesignerCatalog {
+  steps: string[];
+  queryKinds: string[];
+  semanticReleases: AiAppDesignerReleaseItem[];
+  objects: AiAppDesignerObjectItem[];
+  metrics: AiAppDesignerMetricItem[];
+  knowledgeSnapshots: AiAppDesignerSnapshotItem[];
+  modelConfigs: AiAppDesignerModelItem[];
+  tools: AiAppDesignerToolItem[];
+  roles: AiAppDesignerRoleItem[];
+  rules: AiAppDesignerRuleItem[];
+  datasets: AiAppDesignerDatasetItem[];
+}
+
+export interface AiAppDesignerMetricSelection {
+  metricCode: string;
+  version?: string | null;
+}
+
+export interface AiAppDesignerSelections {
+  releaseId?: number | null;
+  objectCodes: string[];
+  metrics: AiAppDesignerMetricSelection[];
+  snapshotIds: string[];
+  modelConfigId?: number | null;
+  promptTemplateId?: string | null;
+  promptVersion?: number;
+  promptContent?: string | null;
+  toolNames: string[];
+  allowedRoles: string[];
+  ruleCode?: string | null;
+  ruleVersion?: number | null;
+  queryKind?: string | null;
+  queryMetricCode?: string | null;
+  dataset?: string | null;
+  defaultAsOfDate?: string | null;
+  numeratorMetric?: string | null;
+  denominatorMetric?: string | null;
+  evaluationReportId?: string | null;
+  step?: string | null;
+}
+
+export interface AiAppDesignerManifest {
+  manifest: Record<string, unknown>;
+  manifestDigest: string;
+  candidateDigest: string;
+  validation: AiApplicationValidationResult;
+}

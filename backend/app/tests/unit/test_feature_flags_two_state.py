@@ -36,9 +36,10 @@ from typing import Any
 
 import pytest
 
+from app.api.v1.answer_samples import _samplesEnabled
 from app.config import getSettings
 from app.services import semantic_registry_rag_gate, semantic_schema_gate
-from app.api.v1.answer_samples import _samplesEnabled
+from app.services.ai_application_designer import designerEnabled
 from app.services.open_api_adapter import openApiDomainPortFlagEnabled
 from app.services.term_dictionary_service import TermDictionaryService
 from app.tests._testapp import buildTestApp
@@ -99,6 +100,10 @@ _SERVICE_GATES: tuple[tuple[str, Any], ...] = (
     # 路由**始终注册**（`/capabilities` 供前端探测），**数据端点**由开关闸门
     # 关闭 ⇒ 404 ⇒ 服务层闸门（非路由组开关）。
     ("ENABLE_ANSWER_SAMPLES", _samplesEnabled),
+    # APP-01 · V1.5.1 A 线：低代码应用设计器（八步向导，默认关）。
+    # 路由**始终注册**在 ``/api/v1/ai-applications/designer/*`` 下，但**闸门
+    # 关闭时对外 404** ⇒ 原应用管理页与已存草稿保留 ⇒ 服务层闸门。
+    ("ENABLE_AI_APP_DESIGNER", designerEnabled),
 )
 
 _FLAG_NAMES = tuple(flag for flag, _ in _ROUTE_GATES) + tuple(

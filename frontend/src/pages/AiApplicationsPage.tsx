@@ -1,16 +1,38 @@
-/** P1-08 · AI 应用管理页（管理区）：卡片 / 详情 / 状态流转 / 差异 / 操作历史。 */
+/** P1-08 · AI 应用管理页（管理区）：卡片 / 详情 / 状态流转 / 差异 / 操作历史。
+ *
+ * APP-01 · V1.5.1：新增「设计器入口」（八步向导）。向导关闭后本页行为不变
+ * （原管理页与已存草稿保留）。
+ */
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Button, Card, Col, Empty, Row, Space, Spin, Typography } from "antd";
+import {
+  Alert,
+  Button,
+  Card,
+  Col,
+  Empty,
+  Input,
+  Modal,
+  Row,
+  Space,
+  Spin,
+  Typography,
+} from "antd";
 import { useTranslation } from "../i18n";
 import AiApplicationCard from "../components/aiApplications/AiApplicationCard";
 import AiApplicationDetailPanel from "../components/aiApplications/AiApplicationDetailPanel";
+import AiAppDesignerWizard from "../components/aiApplications/AiAppDesignerWizard";
 import {
   aiApplicationErrorStatus,
+  createAiApplication,
   getAiApplication,
   isAiApplicationTimeout,
   listAiApplications,
 } from "../api/aiApplications";
-import type { AiApplication, AiApplicationSummary } from "../types/aiApplications";
+import type {
+  AiApplication,
+  AiApplicationSummary,
+  AiApplicationVersion,
+} from "../types/aiApplications";
 
 export default function AiApplicationsPage() {
   const { t } = useTranslation();
@@ -20,6 +42,12 @@ export default function AiApplicationsPage() {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [detail, setDetail] = useState<AiApplication | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [designerKey, setDesignerKey] = useState<string | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [newAppKey, setNewAppKey] = useState("");
+  const [newAppName, setNewAppName] = useState("");
+  const [createError, setCreateError] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
 
   const describeError = useCallback(
     (err: unknown): string => {
@@ -86,6 +114,39 @@ export default function AiApplicationsPage() {
     }
   }, [describeError, selectedKey]);
 
+  const handleDesignerSaved = useCallback(
+    (_version: AiApplicationVersion): void => {
+      void refreshAll();
+    },
+    [refreshAll],
+  );
+
+  const handleCreateApp = useCallback(async (): Promise<void> => {
+    setCreateError(null);
+    if (newAppKey.trim() === "" || newAppName.trim() === "") {
+      setCreateError(t("aiApplications.designer.createRequired"));
+      return;
+    }
+    setCreating(true);
+    try {
+      const created = await createAiApplication({
+        appKey: newAppKey.trim(),
+        name: newAppName.trim(),
+      });
+      setCreateOpen(false);
+      setNewAppKey("");
+      setNewAppName("");
+      setSelectedKey(created.appKey);
+      setDetail(created);
+      await refreshAll();
+      setDesignerKey(created.appKey);
+    } catch (err: unknown) {
+      setCreateError(describeError(err));
+    } finally {
+      setCreating(false);
+    }
+  }, [describeError, newAppKey, newAppName, refreshAll, t]);
+
   return (
     <Space direction="vertical" size="middle" style={{ width: "100%" }}>
       <Space wrap align="center" style={{ justifyContent: "space-between", width: "100%" }}>
@@ -99,6 +160,12 @@ export default function AiApplicationsPage() {
         </div>
         <Button data-testid="ai-app-refresh" onClick={() => void refreshAll()}>
           {t("aiApplications.refresh")}
+        </Button>
+        <Button
+          data-testid="ai-app-designer-open"
+          onClick={() => setCreateOpen(true)}
+        >
+          {t("aiApplications.designer.newApp")}
         </Button>
       </Space>
 
@@ -147,6 +214,47 @@ export default function AiApplicationsPage() {
           />
         </div>
       ) : null}
+
+      {designerKey !== null ? (
+        <div data-testid="ai-app-designer">
+          <AiAppDesignerWizard
+            appKey={designerKey}
+            app={designerKey === selectedKey ? detail : null}
+            onClose={() => setDesignerKey(null)}
+            onSaved={handleDesignerSaved}
+          />
+        </div>
+      ) : null}
+
+      <Modal
+        open={createOpen}
+        title={t("aiApplications.designer.newApp")}
+        okText={t("aiApplications.designer.create")}
+        cancelText={t("aiApplications.cancel")}
+        confirmLoading={creating}
+        onOk={() => void handleCreateApp()}
+        onCancel={() => setCreateOpen(false)}
+      >
+        <Space direction="vertical" size={8} style={{ width: "100%" }}>
+          {createError ? (
+            <Alert type="error" showIcon role="alert" message={createError} />
+          ) : null}
+          <Input
+            data-testid="ai-app-create-key"
+            aria-label={t("aiApplications.appKey")}
+            placeholder={t("aiApplications.appKey")}
+            value={newAppKey}
+            onChange={(event) => setNewAppKey(event.target.value)}
+          />
+          <Input
+            data-testid="ai-app-create-name"
+            aria-label={t("aiApplications.designer.appName")}
+            placeholder={t("aiApplications.designer.appName")}
+            value={newAppName}
+            onChange={(event) => setNewAppName(event.target.value)}
+          />
+        </Space>
+      </Modal>
     </Space>
   );
 }

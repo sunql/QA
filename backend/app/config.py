@@ -347,6 +347,14 @@ class Settings(BaseSettings):
     enableAiApplications: bool = Field(
         default=False, alias="ENABLE_AI_APPLICATIONS"
     )
+    # ===== 低代码应用设计器（APP-01 · V1.5.1 A 线）=====
+    # 八步向导入口（获准资源目录 / 清单推导 / 草稿保存）的开关；关闭时设计器
+    # 端点对外 404（**原管理页与已存草稿保留**，回退 = 关开关，无需迁移）。
+    # 与 ``ENABLE_AI_APPLICATIONS`` 独立：设计器是**新增面**，可单独关闭。
+    # **默认关**：向导尚未签署，业务人员仍走原应用管理页。
+    enableAiAppDesigner: bool = Field(
+        default=False, alias="ENABLE_AI_APP_DESIGNER"
+    )
     # ===== 开放 REST/MCP 只读执行端口（V1.5.1 D 线 · INT-05）=====
     # `/api/v1/open/*` 与 MCP `app_query`/`app_evidence` 的**业务执行端口**是否
     # 接到真实只读业务服务（INT-04 / P1-08 的统一业务服务）。

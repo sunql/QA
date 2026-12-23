@@ -1,0 +1,133 @@
+{
+  "code": "PROCUREMENT_LINE_JUDGEMENT",
+  "name": "采购订单行判定（逾期 / 临界交期 / 收齐 / 缺日期）",
+  "domain": "procurement",
+  "defaultConclusion": "NO_MATCH",
+  "description": "只判定不执行：输出结论与原因，不触发任何外部动作。分类结论来自采购权威口径，决策表只做业务标签与优先级裁决。",
+  "fields": [
+    "asOfDate",
+    "authoritativeOutcome",
+    "expectedDate",
+    "openQty",
+    "overdueDays",
+    "orderQty",
+    "receivedQty",
+    "lineStatus",
+    "orgCode",
+    "poNo",
+    "poLine",
+    "supplierCode",
+    "unit"
+  ],
+  "rows": [
+    {
+      "rowId": "closed-excluded",
+      "priority": 10,
+      "whenAll": [
+        {
+          "field": "authoritativeOutcome",
+          "operator": "eq",
+          "value": "CLOSED_EXCLUDED"
+        }
+      ],
+      "conclusion": "CLOSED_EXCLUDED",
+      "severity": "INFO",
+      "explanation": "订单行已关闭或已取消 ⇒ 排除，不参与逾期判定"
+    },
+    {
+      "rowId": "missing-date-anomaly",
+      "priority": 20,
+      "whenAll": [
+        {
+          "field": "authoritativeOutcome",
+          "operator": "eq",
+          "value": "MISSING_DATE"
+        }
+      ],
+      "conclusion": "MISSING_DATE",
+      "severity": "HIGH",
+      "explanation": "缺少承诺到货日 ⇒ 标异常单列，不并入逾期"
+    },
+    {
+      "rowId": "overdue",
+      "priority": 30,
+      "whenAll": [
+        {
+          "field": "authoritativeOutcome",
+          "operator": "eq",
+          "value": "OVERDUE"
+        },
+        {
+          "field": "openQty",
+          "operator": "gt",
+          "value": 0
+        }
+      ],
+      "conclusion": "OVERDUE",
+      "severity": "HIGH",
+      "explanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期"
+    },
+    {
+      "rowId": "due-today",
+      "priority": 40,
+      "whenAll": [
+        {
+          "field": "authoritativeOutcome",
+          "operator": "eq",
+          "value": "NORMAL_OPEN"
+        },
+        {
+          "field": "openQty",
+          "operator": "gt",
+          "value": 0
+        },
+        {
+          "field": "expectedDate",
+          "operator": "eq_field",
+          "value": "asOfDate"
+        }
+      ],
+      "conclusion": "DUE_TODAY",
+      "severity": "MEDIUM",
+      "explanation": "承诺日 = 当天且未交量 > 0 ⇒ 临界交期；等于当天不判逾期"
+    },
+    {
+      "rowId": "settled",
+      "priority": 50,
+      "whenAll": [
+        {
+          "field": "authoritativeOutcome",
+          "operator": "eq",
+          "value": "SETTLED"
+        },
+        {
+          "field": "openQty",
+          "operator": "le",
+          "value": 0
+        }
+      ],
+      "conclusion": "SETTLED",
+      "severity": "INFO",
+      "explanation": "未交量 = 0 ⇒ 已收齐"
+    },
+    {
+      "rowId": "normal-open",
+      "priority": 60,
+      "whenAll": [
+        {
+          "field": "authoritativeOutcome",
+          "operator": "eq",
+          "value": "NORMAL_OPEN"
+        },
+        {
+          "field": "openQty",
+          "operator": "gt",
+          "value": 0
+        }
+      ],
+      "conclusion": "NORMAL_OPEN",
+      "severity": "LOW",
+      "explanation": "承诺日未到且未交量 > 0 ⇒ 正常未交"
+    }
+  ]
+}

@@ -47,7 +47,12 @@ from app.domain.ontology_modeling_models import (
 )
 
 #: 抽取提示的版本号（落 ``modeling_run.prompt_version`` ⇒ 可追溯哪版提示产出的）。
-PROMPT_VERSION = "ont08-modeling-v1"
+#:
+#: ⚠️ **v2**：v1 只说「payload 只能用该 candidateType 允许的字段」却**没列出
+#: 允许哪些字段** ⇒ 真实模型（本地 Qwen4-35B 首轮基线）**100% 被判越界**
+#: （43/43 条 INVALID）⇒ 提示里**必须**逐类型列出白名单（由
+#: ``ALLOWED_PAYLOAD_KEYS`` 同一份 SSOT 渲染 ⇒ 不漂移）。
+PROMPT_VERSION = "ont08-modeling-v2"
 
 #: 候选类型的取值域（与 ``modeling_candidate`` 的 CHECK 逐字一致）。
 CANDIDATE_TYPES: frozenset[str] = frozenset(
@@ -190,7 +195,7 @@ def buildModelingMessages(facts: Sequence[Mapping[str, Any]]) -> list[Any]:
 
     factsJson = json.dumps(list(facts), ensure_ascii=False, sort_keys=True)
     return [
-        LlmMessage(role="system", content=_SYSTEM_PROMPT),
+        LlmMessage(role="system", content=_systemPrompt()),
         LlmMessage(
             role="user",
             content=(
@@ -444,9 +449,68 @@ _SYSTEM_PROMPT = """你是「本体建模候选生成器」。基于给定的**�
    没有来源的候选一律作废。
 2. **只引用给定事实里的表 / 列 / 文档**；不要臆造表名。
 3. **不要输出代码、SQL 或脚本**；payload 与 reason 里出现脚本特征一律作废。
-4. payload 只能用该 candidateType 允许的字段，不要多加字段。
+4. **payload 的键只能取下面列出的允许键**（逐类型白名单）——
+   **多一个键就整条作废**，不要自行发明字段名（如 ``displayName`` / ``name`` /
+   ``bindTo`` 等一律不允许）。
 5. 只输出 JSON，不要 markdown 代码块包裹。
+
+各候选类型的 payload 允许键（**逐字照抄，不要增删**）：
+{payload_contract}
+
+targetKey 的**固定写法**（**逐字照抄**；前缀与仓内 ``ontology_object_key`` 同口径）：
+{target_key_contract}
 """
+
+
+def _payloadContract() -> str:
+    """把 ``ALLOWED_PAYLOAD_KEYS`` 渲染成提示里的**逐类型白名单**。
+
+    ⚠️ **由同一份 SSOT 渲染**（白名单改了 ⇒ 提示同步改）⇒ 不会出现
+    「提示说一套、校验按另一套」的漂移（本仓已吃过同类亏）。
+    """
+    lines: list[str] = []
+    for candidateType in sorted(ALLOWED_PAYLOAD_KEYS):
+        keys = ", ".join(sorted(ALLOWED_PAYLOAD_KEYS[candidateType]))
+        lines.append(f"- {candidateType}: {keys}")
+    return "\n".join(lines)
+
+
+def _targetKeyContract() -> str:
+    """targetKey 的**逐类型写法**（前缀取自 ``ontology_object_key`` 同口径 SSOT）。
+
+    ⚠️ 首轮基线实测：模型把属性键写成 ``class:PurchaseOrder.orderNo``
+    （前缀错 ⇒ 与本体统一对象键对不上）⇒ 提示里必须写死写法。
+    """
+    from app.services.ontology_object_key import (
+        KIND_CLASS,
+        KIND_PROPERTY,
+        KIND_RELATION,
+        SEPARATOR,
+    )
+
+    return "\n".join(
+        [
+            f"- {CANDIDATE_TYPE_OBJECT}: {KIND_CLASS}{SEPARATOR}<类名>",
+            f"- {CANDIDATE_TYPE_PROPERTY}: {KIND_PROPERTY}{SEPARATOR}<类名>.<属性名>",
+            f"- {CANDIDATE_TYPE_RELATION}: "
+            f"{KIND_RELATION}{SEPARATOR}<起点>#<关系类型>#<终点>",
+            f"- {CANDIDATE_TYPE_TERM}: term{SEPARATOR}<术语>",
+            f"- {CANDIDATE_TYPE_METRIC_LINK}: metric{SEPARATOR}<指标名>",
+            f"- {CANDIDATE_TYPE_DESCRIPTION}: description{SEPARATOR}<主题>",
+            f"- {CANDIDATE_TYPE_RULE}: rule{SEPARATOR}<规则编码>",
+        ]
+    )
+
+
+def _systemPrompt() -> str:
+    """渲染 system 提示（把白名单契约 + 键写法填进去）。
+
+    ⚠️ 用 ``replace`` 而不是 ``str.format``：提示里带 JSON 示例的 ``{`` / ``}``
+    ⇒ ``format`` 会把它当占位符炸掉。
+    """
+    return _SYSTEM_PROMPT.replace(
+        "{payload_contract}", _payloadContract()
+    ).replace("{target_key_contract}", _targetKeyContract())
 
 
 __all__ = [

@@ -40,21 +40,36 @@ PROCUREMENT_TRUTH_SCOPE = (
 #:
 #: ⚠️ 每条都带 ``note``（为什么它是期望结果）⇒ 真值可被人逐条复核；
 #: **模型不得改写本清单**。
+#:
+#: ⚠️ **类名 / 属性名的口径**：键前缀取自 ``ontology_object_key``（ONT-07 统一
+#: 对象标识：``class:`` / ``property:``）；类名取「采购订单」等的**英文惯用
+#: 写法**（``PurchaseOrder`` / ``PurchaseOrderItem`` / ``Supplier``），
+#: 属性名取列名的**驼峰写法**（``orderNo`` / ``itemCode`` / ``quantity`` …）。
+#: ⇒ **本真值对命名敏感**：模型若用别的写法（如 ``PURCHASE_ORDER`` /
+#: ``order_no``）会计成**遗漏 + 误判**，不是「等价命中」。
+#: 这是**已知口径缺口**（仓内类名本就多套写法：``PURCHASE_ORDER`` /
+#: ``PurchaseOrder`` / ``DIM_SUPPLIER`` 并存 ⇒ 尚无归一层）⇒ 已登记交主控。
 PROCUREMENT_TRUTH: OntologyTruthSet = OntologyTruthSet(
     version=PROCUREMENT_TRUTH_VERSION,
     scope_note=PROCUREMENT_TRUTH_SCOPE,
     entries=(
         # ---------------------------------------------------------- 对象
-        TruthEntry("OBJECT", "class:PurOrder", "采购订单主表 T_PO"),
-        TruthEntry("OBJECT", "class:PurOrderItem", "采购订单明细 T_PO_ITEM"),
-        TruthEntry("OBJECT", "class:PurSupplier", "供应商 T_SUPPLIER"),
+        TruthEntry("OBJECT", "class:PurchaseOrder", "采购订单主表 T_PO"),
+        TruthEntry("OBJECT", "class:PurchaseOrderItem", "采购订单明细 T_PO_ITEM"),
+        TruthEntry("OBJECT", "class:Supplier", "供应商 T_SUPPLIER"),
         # ---------------------------------------------------------- 属性
-        TruthEntry("PROPERTY", "property:PurOrder.orderNo", "采购订单号"),
-        TruthEntry("PROPERTY", "property:PurOrder.supplierCode", "供应商编码"),
-        TruthEntry("PROPERTY", "property:PurOrder.orderDate", "订单日期"),
-        TruthEntry("PROPERTY", "property:PurOrderItem.itemCode", "明细物料编码"),
-        TruthEntry("PROPERTY", "property:PurOrderItem.quantity", "订购数量"),
-        TruthEntry("PROPERTY", "property:PurSupplier.supplierCode", "供应商编码"),
+        TruthEntry("PROPERTY", "property:PurchaseOrder.orderNo", "采购订单号 PO_NO"),
+        TruthEntry(
+            "PROPERTY", "property:PurchaseOrder.supplierCode", "供应商编码 SUPPLIER_CODE"
+        ),
+        TruthEntry("PROPERTY", "property:PurchaseOrder.orderDate", "订单日期 ORDER_DATE"),
+        TruthEntry(
+            "PROPERTY", "property:PurchaseOrderItem.itemCode", "明细物料编码 ITEM_CODE"
+        ),
+        TruthEntry(
+            "PROPERTY", "property:PurchaseOrderItem.quantity", "订购数量 QUANTITY"
+        ),
+        TruthEntry("PROPERTY", "property:Supplier.supplierCode", "供应商编码 SUPPLIER_CODE"),
         # ---------------------------------------------------------- 术语
         TruthEntry("TERM", "term:订购数量", "订购数量 = 采购订单明细行的订购量"),
         TruthEntry("TERM", "term:交期", "交期 = 供应商承诺的交货日期"),

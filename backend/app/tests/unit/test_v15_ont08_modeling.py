@@ -267,6 +267,39 @@ def test_build_messages_carries_only_identifiers() -> None:
     assert "受限原文" not in body
 
 
+def test_prompt_enumerates_allowed_payload_keys_per_type() -> None:
+    """提示里**逐类型列出 payload 白名单**（模型不知道允许哪些键 ⇒ 全判越界）。
+
+    ⚠️ **首轮真跑教训**：v1 提示只说「只能用允许的字段」却没列出是哪些
+    ⇒ 真实模型 43/43 条被判越界（本地 Qwen4-35B，2026-12-24）。
+    ⇒ 白名单必须**逐字出现在提示里** ⇒ 此断言防回归。
+    """
+    from app.services.ontology_modeling.modeling_prompt import (
+        ALLOWED_PAYLOAD_KEYS,
+    )
+
+    system = buildModelingMessages([])[0].content
+    for candidateType, keys in ALLOWED_PAYLOAD_KEYS.items():
+        assert f"- {candidateType}:" in system, f"提示未列出 {candidateType} 的白名单"
+        for key in keys:
+            assert key in system, f"提示未列出 {candidateType} 的允许键 {key}"
+
+
+def test_prompt_states_target_key_convention() -> None:
+    """提示里写死 ``targetKey`` 写法（与仓内统一对象键同口径）。"""
+    system = buildModelingMessages([])[0].content
+    assert "class:<类名>" in system
+    assert "property:<类名>.<属性名>" in system
+    assert "relation:<起点>#<关系类型>#<终点>" in system
+
+
+def test_prompt_version_is_bumped_when_contract_changes() -> None:
+    """提示契约变了 ⇒ 版本号必须变（否则数字不可追溯）。"""
+    from app.services.ontology_modeling.modeling_prompt import PROMPT_VERSION
+
+    assert PROMPT_VERSION == "ont08-modeling-v2"
+
+
 # ---------------------------------------------------------------------------
 # C03 / C06 · 效果基线（真值对照）
 # ---------------------------------------------------------------------------

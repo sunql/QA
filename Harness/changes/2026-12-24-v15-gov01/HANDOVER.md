@@ -57,3 +57,26 @@
 - 库 `qa_metadata_test_v153c` 已 `alembic upgrade head` = **0231 (head)** 单 head（链 `0231 → 0230 → 0229`）；
 - ⚠️ **0230 来自 ONT-08**（本分支 merge 了 `feat/v15-ont08` 的第一轮提交 `6baff2ce`）⇒
   **合并顺序必须 ONT-08 → GOV-01**，否则 main 上 0230 缺失 ⇒ 0231 悬空。
+
+## 第四轮增量（2026-12-24 · 续跑后，已提交勿重做）
+| commit | 内容 |
+|---|---|
+| `d7e64b24` | 修集成测试**夹具与断言口径**（7 个失败中的 **4 个**） |
+| `f9723ffd` | 修 **三处实现缺陷**：① 关单复检不重开 ② 三列 `dict()` 崩类 ③ **活类判定恒假** |
+| `5c85ebb3` | **前端质量联查面板**（问题列表 / 责任人 / 批次 / 整改 / 复检 / 趋势） |
+| `34672af0` | `maintenancePath` 改成**前端页面路由**（原来误填 REST 接口路径） |
+| `69419460` | 加开关 `ENABLE_GOV_QUALITY_SCAN`（**默认关**）⇒ 落地 C08「暂停新增扫描」 |
+| 本次补提交 | 归档五件（baseline/design/tasks/rollback/summary）+ 路由守卫登记 |
+
+**测试进展**：代理中断前已跑出 **233 passed**（具体命令与分布待归档 verification 补全）。
+
+## 剩余工作
+| # | 事项 | 处置方向 |
+|---|---|---|
+| R23 | **剩余 3 个失败**（原 7 个中的 3 个）复核：跑 `test_v15_gov_01_quality_linkage.py` 确认当前 passed/failed 分布 | 专用库 `qa_metadata_test_v153c` |
+| R24 | **补 `verification.md`**（含 233 passed 的命令/退出码/分布 + 各类一正一反覆盖 + 计数防泄露证据） | 六件套只差 verification |
+| R25 | **迁移演练**：`0230 → 0231 → 0230 → 0231` 往返 + 单 head + **有数据时 downgrade 响亮失败** | ⚠️ 空库须先 `alembic upgrade head`；⚠️ alembic 读 `.env` 的 `DATABASE_URL`（须显式 export） |
+| R26 | **前端复跑**：`npx tsc -b` + `npm run build` + vitest 确认 | `cd frontend && npm ci` 后跑 |
+| R27 | **ORM CHECK 对称**确认（`test_orm_check_constraints.py`） | OPS-02 踩过：DB 有 ⇒ ORM 必须声明 |
+| R28 | **CI 基线声明**：新增 integration 文件须在归档写明「需重算基线」+ 清单（**未改 `baseline.csv`**） | — |
+| R29 | ⚠️ **合并顺序**：本包迁移 0231 `down_revision=0230` ⇒ **必须 ONT-08 先合、本包后合**（否则 0231 悬空） | 主控 |

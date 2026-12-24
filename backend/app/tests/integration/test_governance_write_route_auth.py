@@ -102,6 +102,12 @@ _WRITE_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/api/v1/ontology-modeling/candidates/{candidateId}/modify"),
         ("POST", "/api/v1/ontology-modeling/candidates/{candidateId}/merge"),
         ("POST", "/api/v1/ontology-modeling/candidates/{candidateId}/reject"),
+        # GOV-01 · V1.5.1 B 线：质量联查台账的治理写动作（扫描 / 认领 / 整改 /
+        # 复检）⇒ 全部 admin（扫描会跑遍三域；认领与复检会改台账状态与流水）。
+        ("POST", "/api/v1/governance/quality/scan"),
+        ("POST", "/api/v1/governance/quality/issues/{issueId}/acknowledge"),
+        ("POST", "/api/v1/governance/quality/issues/{issueId}/resolve"),
+        ("POST", "/api/v1/governance/quality/issues/{issueId}/recheck"),
     }
 )
 
@@ -135,6 +141,15 @@ _READ_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("GET", "/api/v1/ontology/canvas/tree"),
         ("GET", "/api/v1/ontology/canvas/classes/{code}"),
         ("POST", "/api/v1/ontology/canvas/validate"),
+        # GOV-01 · V1.5.1 B 线：质量联查**读面**（规则清单 / 问题台账 / 单条问题 /
+        # 状态流水 / 汇总 / 趋势）⇒ 登录即可（后端按**可见范围**裁剪，
+        # 计数与明细同尺 ⇒ 不会泄露隐藏对象）。
+        ("GET", "/api/v1/governance/quality/rules"),
+        ("GET", "/api/v1/governance/quality/issues"),
+        ("GET", "/api/v1/governance/quality/issues/{issueId}"),
+        ("GET", "/api/v1/governance/quality/issues/{issueId}/events"),
+        ("GET", "/api/v1/governance/quality/summary"),
+        ("GET", "/api/v1/governance/quality/trend"),
     }
 )
 
@@ -163,6 +178,9 @@ _ADMIN_ONLY_READ_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # 与「发现候选」同档）。
         ("GET", "/api/v1/ontology-modeling/candidates"),
         ("GET", "/api/v1/ontology-modeling/candidates/{candidateId}"),
+        # GOV-01 · V1.5.1 B 线：扫描**批次**列表含「谁在什么时候跑了哪一轮检查」
+        # ⇒ 属于审计级视图 ⇒ 限 admin（普通用户看自己的台账即可）。
+        ("GET", "/api/v1/governance/quality/batches"),
     }
 )
 
@@ -174,6 +192,7 @@ _CHASE_PREFIX = "/api/v1/procurement/chase"
 _WORKBENCH_PREFIX = "/api/v1/object-workbench"
 _MODELING_PREFIX = "/api/v1/ontology-modeling"
 _ONTOLOGY_PREFIX = "/api/v1/ontology"
+_GOV_QUALITY_PREFIX = "/api/v1/governance/quality"
 
 
 def _productionRoutes() -> list[tuple[str, APIRoute, tuple[Any, ...]]]:
@@ -196,6 +215,7 @@ def _routeIndex() -> dict[tuple[str, str], tuple[APIRoute, tuple[Any, ...]]]:
                 _WORKBENCH_PREFIX,
                 _MODELING_PREFIX,
                 _ONTOLOGY_PREFIX,
+                _GOV_QUALITY_PREFIX,
             )
         ):
             continue

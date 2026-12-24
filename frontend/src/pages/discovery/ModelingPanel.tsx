@@ -1,0 +1,371 @@
+/** ONT-08 · AI 辅助本体建模 —— 候选审核面板（挂在本体发现工作台的页签里）。
+ *
+ * 业务在这里逐条处置 AI 提出的建模候选：**接受 / 修改 / 合并 / 驳回**。
+ *
+ * 口径（与后端一致，前端不得自己解释）：
+ * - **接受 / 修改只生成草稿**（INT-02）⇒ 生效本体在发布前**一个字都不变**；
+ * - **无来源候选不可采纳**（后端 409）⇒ 前端不给「接受」按钮；
+ * - **关系 / 规则候选当前不可落草稿**（409 `ONT08_EDIT_NOT_DRAFTABLE`）
+ *   ⇒ 前端照实回显后端的错误码，不静默吞掉；
+ * - **驳回保留历史** ⇒ 处置流水可查（事件列表）。
+ */
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  Alert,
+  Button,
+  Card,
+  Descriptions,
+  Empty,
+  Input,
+  Modal,
+  Select,
+  Space,
+  Table,
+  Tag,
+  Typography,
+  message,
+} from "antd";
+import { useTranslation } from "../../i18n";
+import {
+  acceptModelingCandidate,
+  getModelingBaseline,
+  listModelingCandidateEvents,
+  listModelingCandidates,
+  listModelingRuns,
+  mergeModelingCandidate,
+  modifyModelingCandidate,
+  rejectModelingCandidate,
+  type ModelingBaseline,
+  type ModelingCandidate,
+  type ModelingCandidateEvent,
+  type ModelingRun,
+} from "../../api/ontologyModeling";
+import { buildModelingColumns } from "./modelingColumns";
+import { useTablePagination } from "../../utils/useTablePagination";
+
+const { Text, Paragraph } = Typography;
+
+/** 处置动作（模态框类型）。 */
+type ActionKind = "accept" | "modify" | "merge" | "reject";
+
+interface ActionTarget {
+  kind: ActionKind;
+  candidate: ModelingCandidate;
+}
+
+export default function ModelingPanel() {
+  const { t } = useTranslation();
+  const [runs, setRuns] = useState<ModelingRun[]>([]);
+  const [scopeKey, setScopeKey] = useState<string | undefined>();
+  const [candidates, setCandidates] = useState<ModelingCandidate[]>([]);
+  const [baseline, setBaseline] = useState<ModelingBaseline | null>(null);
+  const [events, setEvents] = useState<ModelingCandidateEvent[]>([]);
+  const [target, setTarget] = useState<ActionTarget | null>(null);
+  const [note, setNote] = useState("");
+  const [mergedIntoKey, setMergedIntoKey] = useState("");
+  const [patchText, setPatchText] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const { pagination } = useTablePagination();
+
+  const loadRuns = useCallback(async () => {
+    try {
+      const rows = await listModelingRuns({ limit: 50 });
+      setRuns(rows);
+      setScopeKey((current) => {
+        if (current !== undefined) return current;
+        return rows[0]?.scopeKey;
+      });
+    } catch {
+      setRuns([]);
+    }
+  }, []);
+
+  const loadCandidates = useCallback(async (key: string | undefined) => {
+    setLoading(true);
+    try {
+      setCandidates(await listModelingCandidates({ scopeKey: key }));
+    } catch {
+      setCandidates([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const loadBaseline = useCallback(async (key: string | undefined) => {
+    try {
+      setBaseline(await getModelingBaseline({ scopeKey: key }));
+    } catch {
+      setBaseline(null);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadRuns();
+  }, [loadRuns]);
+
+  useEffect(() => {
+    void loadCandidates(scopeKey);
+    void loadBaseline(scopeKey);
+    setEvents([]);
+  }, [scopeKey, loadCandidates, loadBaseline]);
+
+  const openHistory = useCallback(async (candidate: ModelingCandidate) => {
+    try {
+      setEvents(await listModelingCandidateEvents(candidate.id));
+    } catch {
+      setEvents([]);
+    }
+  }, []);
+
+  const columns = useMemo(
+    () =>
+      buildModelingColumns(t, {
+        onAccept: (candidate) => setTarget({ kind: "accept", candidate }),
+        onModify: (candidate) => {
+          setPatchText(
+            JSON.stringify(candidate.payload ?? {}, null, 2),
+          );
+          setTarget({ kind: "modify", candidate });
+        },
+        onMerge: (candidate) => {
+          setMergedIntoKey("");
+          setTarget({ kind: "merge", candidate });
+        },
+        onReject: (candidate) => setTarget({ kind: "reject", candidate }),
+      }),
+    [t],
+  );
+
+  const submit = useCallback(async () => {
+    if (!target) return;
+    setBusy(true);
+    try {
+      const candidateId = target.candidate.id;
+      if (target.kind === "accept") {
+        await acceptModelingCandidate(candidateId, { note: note || null });
+      } else if (target.kind === "modify") {
+        const patch = parsePatch(patchText);
+        if (patch === null) {
+          message.error(t("ontologyModeling.badPatch"));
+          return;
+        }
+        await modifyModelingCandidate(candidateId, {
+          payloadPatch: patch,
+          note: note || null,
+        });
+      } else if (target.kind === "merge") {
+        if (!mergedIntoKey.trim()) {
+          message.error(t("ontologyModeling.mergeTargetRequired"));
+          return;
+        }
+        await mergeModelingCandidate(candidateId, {
+          mergedIntoKey: mergedIntoKey.trim(),
+          note: note || null,
+        });
+      } else {
+        await rejectModelingCandidate(candidateId, { note: note || null });
+      }
+      message.success(t("ontologyModeling.actionDone"));
+      setTarget(null);
+      setNote("");
+      await loadCandidates(scopeKey);
+      await loadBaseline(scopeKey);
+    } catch (error: unknown) {
+      message.error(describeError(error, t));
+    } finally {
+      setBusy(false);
+    }
+  }, [target, note, patchText, mergedIntoKey, scopeKey, loadCandidates, loadBaseline, t]);
+
+  return (
+    <Space direction="vertical" size={12} style={{ width: "100%" }}>
+      <Alert
+        type="info"
+        showIcon
+        message={t("ontologyModeling.draftOnlyHint")}
+        description={t("ontologyModeling.draftOnlyDesc")}
+      />
+
+      <Card size="small" title={t("ontologyModeling.baselineTitle")}>
+        {baseline ? (
+          <Descriptions size="small" column={4} bordered>
+            <Descriptions.Item label={t("ontologyModeling.truthVersion")}>
+              {baseline.truthVersion}
+            </Descriptions.Item>
+            <Descriptions.Item label={t("ontologyModeling.recommended")}>
+              {baseline.totalRecommended}
+            </Descriptions.Item>
+            <Descriptions.Item label={t("ontologyModeling.correct")}>
+              {baseline.totalCorrect}
+            </Descriptions.Item>
+            <Descriptions.Item label={t("ontologyModeling.missed")}>
+              {baseline.totalMissed}
+            </Descriptions.Item>
+            <Descriptions.Item label={t("ontologyModeling.falsePositive")}>
+              {baseline.totalFalsePositive}
+            </Descriptions.Item>
+            <Descriptions.Item label={t("ontologyModeling.decided")}>
+              {baseline.decided}
+            </Descriptions.Item>
+            <Descriptions.Item label={t("ontologyModeling.adopted")}>
+              {baseline.adopted}
+            </Descriptions.Item>
+            <Descriptions.Item label={t("ontologyModeling.adoptionRate")}>
+              {baseline.adoptionRate === null
+                ? t("ontologyModeling.unknown")
+                : `${(baseline.adoptionRate * 100).toFixed(1)}%`}
+            </Descriptions.Item>
+            <Descriptions.Item label={t("ontologyModeling.elapsed")}>
+              {baseline.elapsedMs} ms
+            </Descriptions.Item>
+            <Descriptions.Item label={t("ontologyModeling.scopeNote")} span={3}>
+              <Text type="secondary">{baseline.scopeNote}</Text>
+            </Descriptions.Item>
+          </Descriptions>
+        ) : (
+          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />
+        )}
+      </Card>
+
+      <Card size="small" title={t("ontologyModeling.candidateTitle")}>
+        <Space direction="vertical" size={8} style={{ width: "100%" }}>
+          <Space wrap>
+            <Text>{t("ontologyModeling.scope")}</Text>
+            <Select
+              style={{ minWidth: 320 }}
+              allowClear
+              placeholder={t("ontologyModeling.scopePlaceholder")}
+              value={scopeKey}
+              options={runs.map((run) => ({
+                value: run.scopeKey,
+                label: `#${run.id} · ${run.scopeKey.slice(0, 12)} · ${run.status}`,
+              }))}
+              onChange={(value) => setScopeKey(value)}
+            />
+            <Button onClick={() => void loadRuns()}>{t("common.refresh")}</Button>
+          </Space>
+
+          <Table<ModelingCandidate>
+            rowKey="id"
+            size="small"
+            loading={loading}
+            columns={columns}
+            dataSource={candidates}
+            pagination={pagination}
+            scroll={{ x: 1600 }}
+            locale={{
+              emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />,
+            }}
+            expandable={{
+              expandedRowRender: (row) => (
+                <Space direction="vertical" size={6} style={{ width: "100%" }}>
+                  <Paragraph>
+                    <Text strong>{t("ontologyModeling.payload")}</Text>
+                    <pre style={{ margin: 0, whiteSpace: "pre-wrap" }}>
+                      {JSON.stringify(row.payload ?? {}, null, 2)}
+                    </pre>
+                  </Paragraph>
+                  <Paragraph>
+                    <Text strong>{t("ontologyModeling.history")}</Text>
+                    <Button
+                      size="small"
+                      style={{ marginLeft: 8 }}
+                      onClick={() => void openHistory(row)}
+                    >
+                      {t("ontologyModeling.loadHistory")}
+                    </Button>
+                  </Paragraph>
+                  {events.length > 0 && (
+                    <Space direction="vertical" size={2}>
+                      {events.map((event) => (
+                        <Tag key={event.id}>
+                          {event.action} · {event.actor} · {event.createdTime ?? ""}
+                        </Tag>
+                      ))}
+                    </Space>
+                  )}
+                </Space>
+              ),
+            }}
+          />
+        </Space>
+      </Card>
+
+      <Modal
+        open={target !== null}
+        title={target ? actionTitle(target.kind, t) : ""}
+        onCancel={() => setTarget(null)}
+        onOk={() => void submit()}
+        confirmLoading={busy}
+        okText={t("common.confirm")}
+        cancelText={t("common.cancel")}
+      >
+        <Space direction="vertical" size={8} style={{ width: "100%" }}>
+          {target?.kind === "merge" && (
+            <>
+              <Text>{t("ontologyModeling.mergeTarget")}</Text>
+              <Input
+                value={mergedIntoKey}
+                placeholder="class:PurOrderExisting"
+                onChange={(event) => setMergedIntoKey(event.target.value)}
+              />
+            </>
+          )}
+          {target?.kind === "modify" && (
+            <>
+              <Text>{t("ontologyModeling.patchHint")}</Text>
+              <Input.TextArea
+                rows={8}
+                value={patchText}
+                onChange={(event) => setPatchText(event.target.value)}
+              />
+            </>
+          )}
+          <Text>{t("ontologyModeling.note")}</Text>
+          <Input.TextArea
+            rows={3}
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+          />
+        </Space>
+      </Modal>
+    </Space>
+  );
+}
+
+/** 解析修改载荷（非法 JSON ⇒ ``null`` ⇒ 调用方回显错误）。 */
+function parsePatch(text: string): Record<string, unknown> | null {
+  try {
+    const parsed: unknown = JSON.parse(text || "{}");
+    if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return null;
+    }
+    return parsed as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+function actionTitle(
+  kind: ActionKind,
+  t: (key: string) => string,
+): string {
+  if (kind === "accept") return t("ontologyModeling.accept");
+  if (kind === "modify") return t("ontologyModeling.modify");
+  if (kind === "merge") return t("ontologyModeling.merge");
+  return t("ontologyModeling.reject");
+}
+
+/** 把后端错误**照实**回显（含问题码，如 ``ONT08_EDIT_NOT_DRAFTABLE``）。 */
+function describeError(
+  error: unknown,
+  t: (key: string) => string,
+): string {
+  const raw =
+    typeof error === "object" && error !== null && "message" in error
+      ? String((error as { message: unknown }).message)
+      : String(error);
+  return `${t("ontologyModeling.actionFailed")}：${raw}`;
+}

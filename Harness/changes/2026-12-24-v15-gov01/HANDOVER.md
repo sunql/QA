@@ -73,7 +73,7 @@
 ## 剩余工作
 | # | 事项 | 处置方向 |
 |---|---|---|
-| R23 | **剩余 3 个失败**（原 7 个中的 3 个）复核：跑 `test_v15_gov_01_quality_linkage.py` 确认当前 passed/failed 分布 | 专用库 `qa_metadata_test_v153c` |
+| R23 | ~~剩余 3 个失败复核~~ ✅ **已全部修复** —— 主控 2026-12-24 实跑 `test_v15_gov_01_quality_linkage.py` ⇒ **14 passed / 0 failed**（此前 6 passed / 7 failed）| —— |
 | R24 | **补 `verification.md`**（含 233 passed 的命令/退出码/分布 + 各类一正一反覆盖 + 计数防泄露证据） | 六件套只差 verification |
 | R25 | **迁移演练**：`0230 → 0231 → 0230 → 0231` 往返 + 单 head + **有数据时 downgrade 响亮失败** | ⚠️ 空库须先 `alembic upgrade head`；⚠️ alembic 读 `.env` 的 `DATABASE_URL`（须显式 export） |
 | R26 | **前端复跑**：`npx tsc -b` + `npm run build` + vitest 确认 | `cd frontend && npm ci` 后跑 |

@@ -704,7 +704,9 @@ def createApp() -> FastAPI:
         ontology_canvas,
         ontology_templates,
         ops_dashboard,
+        ops_feedback,
         ops_health,
+        ops_metrics,
         organizations,
         procurement_bindings,
         retrieval_eval,
@@ -900,6 +902,21 @@ def createApp() -> FastAPI:
         gov_quality.router,
         prefix="/api/v1",
         tags=["governance-quality"],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
+    )
+    # AI 运营指标 / 反馈闭环（OPS-01 · V1.5.1 D 线）：与 ops_health 紧邻注册。
+    # 路由**始终注册**，开关 ENABLE_OPS_METRICS 关闭时端点 404
+    # （回退 = 关开关；数据与审批历史保留在库里）。
+    app.include_router(
+        ops_metrics.router,
+        prefix="/api/v1",
+        tags=["ops-metrics"],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
+    )
+    app.include_router(
+        ops_feedback.router,
+        prefix="/api/v1",
+        tags=["ops-feedback"],
         dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
     )
     # 默认首页（工作台）只读 API（批 6 T4）：与 ops_dashboard 紧邻注册

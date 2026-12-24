@@ -108,6 +108,14 @@ _WRITE_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/api/v1/governance/quality/issues/{issueId}/acknowledge"),
         ("POST", "/api/v1/governance/quality/issues/{issueId}/resolve"),
         ("POST", "/api/v1/governance/quality/issues/{issueId}/recheck"),
+        # OPS-01 · V1.5.1 D 线：反馈闭环的治理写动作（导入 / 归因 / 裁定 /
+        # 审批 / 重放登记 / 关闭）⇒ 跨组织治理 ⇒ admin。
+        ("POST", "/api/v1/ops-feedback/ingest"),
+        ("POST", "/api/v1/ops-feedback/cases/{caseId}/attribution"),
+        ("POST", "/api/v1/ops-feedback/cases/{caseId}/arbitration"),
+        ("POST", "/api/v1/ops-feedback/cases/{caseId}/approval"),
+        ("POST", "/api/v1/ops-feedback/cases/{caseId}/replay"),
+        ("POST", "/api/v1/ops-feedback/cases/{caseId}/close"),
     }
 )
 
@@ -150,6 +158,11 @@ _READ_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("GET", "/api/v1/governance/quality/issues/{issueId}/events"),
         ("GET", "/api/v1/governance/quality/summary"),
         ("GET", "/api/v1/governance/quality/trend"),
+        # OPS-01 · V1.5.1 D 线：AI 运营指标读面**对所有登录用户开放**，
+        # 但非 admin 只能看到自己名下的执行（服务层收敛范围，不扩权）。
+        ("GET", "/api/v1/ops-metrics/summary"),
+        ("GET", "/api/v1/ops-metrics/executions"),
+        ("GET", "/api/v1/ops-metrics/dictionary"),
     }
 )
 
@@ -181,6 +194,11 @@ _ADMIN_ONLY_READ_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # GOV-01 · V1.5.1 B 线：扫描**批次**列表含「谁在什么时候跑了哪一轮检查」
         # ⇒ 属于审计级视图 ⇒ 限 admin（普通用户看自己的台账即可）。
         ("GET", "/api/v1/governance/quality/batches"),
+        # OPS-01 · V1.5.1 D 线：反馈闭环读面（跨组织归因与题目审批）⇒ 限 admin。
+        ("GET", "/api/v1/ops-feedback/cases"),
+        ("GET", "/api/v1/ops-feedback/cases/{caseId}"),
+        ("GET", "/api/v1/ops-feedback/cases/{caseId}/comparison"),
+        ("GET", "/api/v1/ops-feedback/official-samples"),
     }
 )
 
@@ -193,6 +211,8 @@ _WORKBENCH_PREFIX = "/api/v1/object-workbench"
 _MODELING_PREFIX = "/api/v1/ontology-modeling"
 _ONTOLOGY_PREFIX = "/api/v1/ontology"
 _GOV_QUALITY_PREFIX = "/api/v1/governance/quality"
+_OPS_FEEDBACK_PREFIX = "/api/v1/ops-feedback"
+_OPS_METRICS_PREFIX = "/api/v1/ops-metrics"
 
 
 def _productionRoutes() -> list[tuple[str, APIRoute, tuple[Any, ...]]]:
@@ -216,6 +236,8 @@ def _routeIndex() -> dict[tuple[str, str], tuple[APIRoute, tuple[Any, ...]]]:
                 _MODELING_PREFIX,
                 _ONTOLOGY_PREFIX,
                 _GOV_QUALITY_PREFIX,
+                _OPS_FEEDBACK_PREFIX,
+                _OPS_METRICS_PREFIX,
             )
         ):
             continue

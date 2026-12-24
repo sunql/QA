@@ -40,6 +40,7 @@ from typing import Any
 import pytest
 
 from app.api.v1.answer_samples import _samplesEnabled
+from app.api.v1.ops_metrics import opsMetricsEnabled
 from app.config import getSettings
 from app.services.chat_analysis_service import chatAnalysisEnabled
 from app.services import semantic_registry_rag_gate, semantic_schema_gate
@@ -119,6 +120,10 @@ _SERVICE_GATES: tuple[tuple[str, Any], ...] = (
     # ⚠️ 只闸**新增扫描**（``POST /scan`` 关闭 ⇒ 404）；**读端点照常**
     # ⇒ 问题台账 / 历史批次 / 原报告保留（C08「暂停新增扫描」）。
     ("ENABLE_GOV_QUALITY_SCAN", scanEnabled),
+    # OPS-01 · V1.5.1 D 线：AI 运营指标 / 反馈闭环（默认关）。
+    # 路由**始终注册**（``/api/v1/ops-metrics/*`` 与 ``/api/v1/ops-feedback/*``），
+    # 闸门关闭时端点对外 404 ⇒ 原调用明细与审批历史保留 ⇒ 服务层闸门。
+    ("ENABLE_OPS_METRICS", opsMetricsEnabled),
 )
 
 _FLAG_NAMES = tuple(flag for flag, _ in _ROUTE_GATES) + tuple(

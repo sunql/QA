@@ -30,7 +30,6 @@ from app.services.ops_metrics.vocabulary import (
     DIMENSION_PERIOD,
     METRIC_DEFINITIONS,
     METRIC_STATE_NO_DATA,
-    METRIC_STATE_OK,
     metricDictionary,
 )
 

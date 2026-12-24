@@ -178,10 +178,18 @@ async def loadExecutionFacts(
         period_to=period_to,
         user_ids=user_ids,
     )
+    scopedSessions: tuple[str, ...] | None = None
+    if user_ids:
+        # **受限范围必须同时收敛「调用流水」与「应用运行」**：
+        # 只过滤消息行不够 —— 别人的会话里发生的模型调用仍会被归并成一个执行
+        # ⇒ 非 admin 会看到别人的执行（越权）。流水表没有 user_id，只能靠
+        # 会话归属收敛（fail-closed：拿不到归属的执行对受限账号不可见）。
+        scopedSessions = await _loadScopedSessions(session, user_ids=user_ids)
     attemptRows = await _loadAttempts(
         session,
         period_from=period_from,
         period_to=period_to,
+        session_ids=scopedSessions,
     )
     runRows = await _loadApplicationRuns(
         session,
@@ -189,6 +197,7 @@ async def loadExecutionFacts(
         period_to=period_to,
         application_ids=application_ids,
         version_nos=version_nos,
+        user_ids=user_ids,
     )
 
     facts = _mergeFacts(messageRows, attemptRows, runRows)
@@ -244,11 +253,27 @@ async def _loadMessages(
     return [tuple(row) for row in (await session.execute(stmt)).all()]
 
 
+async def _loadScopedSessions(
+    session: AsyncSession,
+    *,
+    user_ids: tuple[str, ...],
+) -> tuple[str, ...]:
+    """受限范围下的**会话白名单**（按 ``session_message.user_id`` 收敛）。"""
+    if not user_ids:
+        return ()
+    stmt = select(SessionMessage.session_id).where(
+        SessionMessage.user_id.in_(user_ids)
+    )
+    rows = (await session.execute(stmt)).all()
+    return tuple(sorted({row[0] for row in rows if row[0]}))
+
+
 async def _loadAttempts(
     session: AsyncSession,
     *,
     period_from: datetime | None,
     period_to: datetime | None,
+    session_ids: tuple[str, ...] | None = None,
 ) -> list[tuple[Any, ...]]:
     """读取模型调用流水（按执行号归并前的原始行）。"""
     stmt = select(
@@ -265,6 +290,10 @@ async def _loadAttempts(
         stmt = stmt.where(SessionTokenUsage.request_time >= period_from)
     if period_to is not None:
         stmt = stmt.where(SessionTokenUsage.request_time <= period_to)
+    if session_ids is not None:
+        if not session_ids:
+            return []
+        stmt = stmt.where(SessionTokenUsage.session_id.in_(session_ids))
     stmt = stmt.order_by(SessionTokenUsage.request_time).limit(MAX_ATTEMPT_SCAN)
     return [tuple(row) for row in (await session.execute(stmt)).all()]
 
@@ -276,6 +305,7 @@ async def _loadApplicationRuns(
     period_to: datetime | None,
     application_ids: tuple[int, ...] | None,
     version_nos: tuple[int, ...] | None,
+    user_ids: tuple[str, ...] | None = None,
 ) -> list[tuple[Any, ...]]:
     """读取应用运行事实（应用 / 版本 / 运行状态 / 错误码）。"""
     stmt = select(
@@ -295,6 +325,10 @@ async def _loadApplicationRuns(
         stmt = stmt.where(AiApplicationRun.application_id.in_(application_ids))
     if version_nos:
         stmt = stmt.where(AiApplicationRun.version_no.in_(version_nos))
+    if user_ids is not None:
+        if not user_ids:
+            return []
+        stmt = stmt.where(AiApplicationRun.principal.in_(user_ids))
     stmt = stmt.order_by(AiApplicationRun.created_time).limit(MAX_EXECUTION_SCAN)
     return [tuple(row) for row in (await session.execute(stmt)).all()]
 

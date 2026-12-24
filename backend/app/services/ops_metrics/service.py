@@ -21,7 +21,6 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services.ops_metrics.aggregate import (
-    GroupMetrics,
     aggregate,
     classifyExecution,
     executionDetail,
@@ -67,7 +66,7 @@ class OpsScope:
         *,
         application_ids: tuple[int, ...] | None = None,
         version_nos: tuple[int, ...] | None = None,
-    ) -> "OpsScope":
+    ) -> OpsScope:
         """按登录身份解析范围。
 
         - admin ⇒ 全量（``user_ids = None`` 表示不限用户）；

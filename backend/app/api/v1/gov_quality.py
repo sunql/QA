@@ -34,7 +34,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser, getCurrentUser, getDb, requireAdmin
@@ -49,6 +49,7 @@ from app.domain.gov_quality_schemas import (
     GovQualityTrendRead,
 )
 from app.services.gov_quality import queries, scanner
+from app.services.gov_quality.gate import scanEnabled
 from app.services.gov_quality.rule_catalog import CATEGORY_TITLES, RULES
 from app.services.gov_quality.visibility import isVisible
 
@@ -117,7 +118,15 @@ async def runQualityScan(
 
     ⚠️ 扫描**只读业务表**、**只写** ``gov_quality_*`` 台账 ⇒ 不批量改业务数据。
     ⚠️ 重复扫描**不重复派发**（同一对象同规则同版本只留一条问题）。
+
+    ⚠️ **开关关闭 ⇒ 404**（``ENABLE_GOV_QUALITY_SCAN``，默认关）：
+    这就是 C08「**暂停新增扫描**」的机制 ⇒ **读端点照常** ⇒ 问题台账、
+    历史批次与原报告**一律保留**（关闭只停「新增扫描」，不动既有台账）。
     """
+    if not scanEnabled():
+        raise HTTPException(
+            status_code=404, detail="quality scan is disabled"
+        )
     outcome = await scanner.runScan(session, actor=_admin.userId)
     return GovQualityScanResultRead(
         batch_no=outcome.batchNo,

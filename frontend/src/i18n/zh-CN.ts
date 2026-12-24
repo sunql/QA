@@ -5304,6 +5304,8 @@ export const zhCN = {
     issueCount: "问题数",
     trendOpened: "新开",
     trendClosed: "关单",
+    scanDisabled: "扫描未开启（ENABLE_GOV_QUALITY_SCAN 关闭）—— 已暂停新增扫描，历史与原报告保留。",
+    scanFailed: "扫描失败，请稍后重试。",
     scanDone: "扫描完成：新建 {created}、刷新 {refreshed}、关单 {closed}、重开 {reopened}",
     ackDone: "已认领。",
     resolveDone: "已提交整改（待复检）。",

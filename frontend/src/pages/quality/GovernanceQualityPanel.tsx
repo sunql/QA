@@ -232,8 +232,18 @@ export default function GovernanceQualityPanel() {
       );
       await load();
       await loadBatches();
-    } catch {
-      // 错误已由拦截器 toast。
+    } catch (err: unknown) {
+      // ⚠️ 扫描**开关关闭**时后端返回 404（对外「没有这个面」）⇒ 友好提示，
+      // 不弹「请求失败 (HTTP 404)」（该请求已设 ``silentErrors``）。
+      const status =
+        typeof err === "object" && err !== null && "status" in err
+          ? Number((err as { status: unknown }).status)
+          : 0;
+      if (status === 404) {
+        message.warning(t("governanceQuality.scanDisabled"));
+      } else {
+        message.error(t("governanceQuality.scanFailed"));
+      }
     } finally {
       setScanning(false);
     }

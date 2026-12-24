@@ -66,6 +66,25 @@ from app.domain.document_index_models import DocumentIndexRun
 
 pytestmark = pytest.mark.asyncio
 
+
+@pytest.fixture(autouse=True)
+def _govQualityScanEnabled(monkeypatch: pytest.MonkeyPatch) -> None:
+    """**打开**质量联查扫描开关（``ENABLE_GOV_QUALITY_SCAN``，默认关）。
+
+    ⚠️ ``getSettings()`` 带 ``@lru_cache`` ⇒ 改 env 后必须 ``cache_clear()``，
+    否则读到的仍是上一个用例的设置（仓内已踩过的假红）。
+
+    ⚠️ 本夹具是 **autouse** ⇒ 所有用例默认「扫描开放」；
+    「开关关闭 ⇒ 404 且历史保留」由 `test_c08_扫描开关关闭时暂停新增扫描且历史保留`
+    单独用 ``monkeypatch`` 覆盖。
+    """
+    from app.config import getSettings
+
+    monkeypatch.setenv("ENABLE_GOV_QUALITY_SCAN", "true")
+    getSettings.cache_clear()
+    yield
+    getSettings.cache_clear()
+
 #: **admin** 侧：stub 鉴权下 ``X-User-Roles: admin`` 即 admin。
 ADMIN = {"X-User-Id": "gov01-admin", "X-User-Roles": "admin"}
 #: 普通用户（部门 dept-a）。
@@ -1016,6 +1035,39 @@ async def test_c08_不批量改业务数据且保留历史与原报告(
     assert len(after) == len(before), (len(before), len(after))
     assert after[0]["firstBatchNo"] == before[0]["firstBatchNo"], (before, after)
     assert after[0]["lastBatchNo"] != before[0]["lastBatchNo"], (before, after)
+
+
+async def test_c08_扫描开关关闭时暂停新增扫描且历史保留(
+    client: AsyncClient, dbSession: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """C08（开关口径）：``ENABLE_GOV_QUALITY_SCAN`` 关 ⇒ **不能新增扫描**，
+    但**历史与原报告一律保留**（读端点照常）。
+
+    ⚠️ 这是 C08「暂停新增扫描」的**唯一**落地机制 ⇒ 必须真的能停。
+    """
+    from app.config import getSettings
+
+    await _ontologyClass(dbSession, "PAUSE_CLASS")
+    first = await client.post(_SCAN, headers=ADMIN)
+    assert first.status_code == 200, first.text
+    before = (await client.get(_ISSUES, headers=ADMIN)).json()
+    assert before, "关闭开关前应已有台账"
+
+    # 关开关。
+    monkeypatch.setenv("ENABLE_GOV_QUALITY_SCAN", "false")
+    getSettings.cache_clear()
+
+    # 扫描 ⇒ 404（对外「没有这个面」，不是 403 —— 与既有开关口径一致）。
+    blocked = await client.post(_SCAN, headers=ADMIN)
+    assert blocked.status_code == 404, blocked.text
+
+    # **读端点照常** ⇒ 历史与原报告保留。
+    after = (await client.get(_ISSUES, headers=ADMIN)).json()
+    assert len(after) == len(before), (len(before), len(after))
+    assert after[0]["firstBatchNo"] == before[0]["firstBatchNo"], (before, after)
+    summary = await client.get(_SUMMARY, headers=ADMIN)
+    assert summary.status_code == 200, summary.text
+    assert summary.json()["totalVisible"] == len(before), summary.json()
 
 
 # ---------------------------------------------------------------------------

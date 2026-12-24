@@ -5304,6 +5304,8 @@ export const enUS = {
     issueCount: "Issues",
     trendOpened: "Opened",
     trendClosed: "Closed",
+    scanDisabled: "Scanning is disabled (ENABLE_GOV_QUALITY_SCAN off) — new scans are paused; history and reports are kept.",
+    scanFailed: "Scan failed. Please retry later.",
     scanDone: "Scan done: created {created}, refreshed {refreshed}, closed {closed}, reopened {reopened}",
     ackDone: "Acknowledged.",
     resolveDone: "Remediation submitted (awaiting recheck).",

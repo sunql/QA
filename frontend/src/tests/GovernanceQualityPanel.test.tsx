@@ -198,6 +198,22 @@ describe("GovernanceQualityPanel", () => {
     );
   });
 
+  it("扫描开关关闭时给出友好提示（不是「请求失败 404」）", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.runScan).mockRejectedValue(
+      Object.assign(new Error("quality scan is disabled"), { status: 404, code: "UNKNOWN" }),
+    );
+    renderPanel();
+    await waitFor(() => expect(screen.getByTestId("govq-panel")).toBeTruthy());
+
+    await user.click(screen.getByTestId("govq-scan"));
+    // 友好提示文案（含开关名），**不是** axios 的 404 报错。
+    await waitFor(() =>
+      expect(screen.getByText(/扫描未开启/)).toBeTruthy(),
+    );
+    expect(screen.queryByText(/请求失败/)).toBeNull();
+  });
+
   it("非 admin 看不到写动作（扫描 / 认领 / 整改 / 复检）", async () => {
     useAuthStore.setState({ user: NORMAL_USER });
     renderPanel();

@@ -1,4 +1,4 @@
-"""6 个功能开关的**开/关两态**证据（M0.2 / 判据 3）。
+"""功能开关的**开/关两态**证据（M0.2 / 判据 3）。
 
 ## 为什么需要这张「两态表」
 
@@ -12,9 +12,12 @@
   只影响服务层行为（两态证据见 `test_semantic_schema_gate.py` /
   `test_semantic_registry_rag_gate.py`）。
 
-⇒ 本文件把 6 个开关注册到**同一张可执行表**上：4 个路由闸门断言
-「整组路由注册 / 不注册」，2 个服务闸门断言「闸门读到的开关值」。任何新开关
+⇒ 本文件把**所有**开关注册到**同一张可执行表**上：一组路由闸门断言
+「整组路由注册 / 不注册」，一组服务闸门断言「闸门读到的开关值」。任何新开关
 都要在这里补一行，否则判据 3 就没有证据。
+
+⚠️ 末尾的 ``test_开关清单与config一致`` 是**集合相等**守卫 ⇒
+``config.py`` 里新增任何 ``ENABLE_*`` 都必须同时在这里登记（否则红）。
 
 ## 为什么断言「路由集合」而不是发 HTTP
 
@@ -41,6 +44,7 @@ from app.config import getSettings
 from app.services.chat_analysis_service import chatAnalysisEnabled
 from app.services import semantic_registry_rag_gate, semantic_schema_gate
 from app.services.ai_application_designer import designerEnabled
+from app.services.gov_quality.gate import scanEnabled
 from app.services.open_api_adapter import openApiDomainPortFlagEnabled
 from app.services.term_dictionary_service import TermDictionaryService
 from app.tests._testapp import buildTestApp
@@ -111,6 +115,10 @@ _SERVICE_GATES: tuple[tuple[str, Any], ...] = (
     # 路由**始终注册**在 ``/api/v1/chat-analysis/*`` 下，但**闸门关闭时
     # 端点对外 404** ⇒ 收藏 / 分析件留在库里但取不到数据 ⇒ 服务层闸门。
     ("ENABLE_CHAT_ANALYSIS", chatAnalysisEnabled),
+    # GOV-01 · V1.5.1 B 线：质量联查「**发起新扫描**」（默认关）。
+    # ⚠️ 只闸**新增扫描**（``POST /scan`` 关闭 ⇒ 404）；**读端点照常**
+    # ⇒ 问题台账 / 历史批次 / 原报告保留（C08「暂停新增扫描」）。
+    ("ENABLE_GOV_QUALITY_SCAN", scanEnabled),
 )
 
 _FLAG_NAMES = tuple(flag for flag, _ in _ROUTE_GATES) + tuple(

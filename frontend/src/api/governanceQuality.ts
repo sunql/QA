@@ -78,9 +78,18 @@ export async function listScanBatches(
   return res.data;
 }
 
-/** 发起一次扫描（**admin 专属**）。 */
+/** 发起一次扫描（**admin 专属**）。
+ *
+ * ⚠️ ``silentErrors: true`` —— 扫描**开关关闭**时后端返回 404（对外「没有这个
+ * 面」），那是**预期业务信号**而不是故障 ⇒ 由调用方给友好提示，
+ * 不让全局拦截器再弹一次「请求失败 (HTTP 404)」。
+ */
 export async function runScan(): Promise<GovQualityScanResult> {
-  const res = await httpClient.post<GovQualityScanResult>(`${BASE}/scan`);
+  const res = await httpClient.post<GovQualityScanResult>(
+    `${BASE}/scan`,
+    undefined,
+    { silentErrors: true },
+  );
   return res.data;
 }
 

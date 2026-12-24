@@ -18,6 +18,8 @@ include 上下文敏感逻辑，见该模块 docstring）。
 
 from __future__ import annotations
 
+import os
+from collections.abc import Iterator
 from typing import Any
 
 import pytest
@@ -93,6 +95,13 @@ _WRITE_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # ONT-07 画布编辑提交：落 INT-02 草稿（不写生效版）⇒ 仍是治理写动作
         # ⇒ 与本体其它写面同一档 admin。
         ("POST", "/api/v1/ontology/canvas/drafts"),
+        # ONT-08 建模候选处置（V1.5.1 · C 线）：发起提取 / 接受 / 修改 / 合并 /
+        # 驳回 —— 候选落库 + 草稿生成 ⇒ 治理写动作 ⇒ admin。
+        ("POST", "/api/v1/ontology-modeling/runs"),
+        ("POST", "/api/v1/ontology-modeling/candidates/{candidateId}/accept"),
+        ("POST", "/api/v1/ontology-modeling/candidates/{candidateId}/modify"),
+        ("POST", "/api/v1/ontology-modeling/candidates/{candidateId}/merge"),
+        ("POST", "/api/v1/ontology-modeling/candidates/{candidateId}/reject"),
     }
 )
 
@@ -150,6 +159,10 @@ _ADMIN_ONLY_READ_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # 催货单导出（催货单导出批次）：下载内容与详情同源（供应商 / 订单号 /
         # 欠交量 / 逾期天数）⇒ 同样限 admin，不做第二套权限体系。
         ("GET", "/api/v1/procurement/chase/drafts/{chaseDraftId}/export"),
+        # ONT-08 建模候选**读**面同样限 admin（未确认候选 ⇒ 普通用户不得当结论，
+        # 与「发现候选」同档）。
+        ("GET", "/api/v1/ontology-modeling/candidates"),
+        ("GET", "/api/v1/ontology-modeling/candidates/{candidateId}"),
     }
 )
 
@@ -159,6 +172,7 @@ _DISCOVERY_PREFIX = "/api/v1/ontology-discovery"
 _BINDING_PREFIX = "/api/v1/procurement-bindings"
 _CHASE_PREFIX = "/api/v1/procurement/chase"
 _WORKBENCH_PREFIX = "/api/v1/object-workbench"
+_MODELING_PREFIX = "/api/v1/ontology-modeling"
 _ONTOLOGY_PREFIX = "/api/v1/ontology"
 
 
@@ -180,6 +194,7 @@ def _routeIndex() -> dict[tuple[str, str], tuple[APIRoute, tuple[Any, ...]]]:
                 _BINDING_PREFIX,
                 _CHASE_PREFIX,
                 _WORKBENCH_PREFIX,
+                _MODELING_PREFIX,
                 _ONTOLOGY_PREFIX,
             )
         ):
@@ -187,6 +202,27 @@ def _routeIndex() -> dict[tuple[str, str], tuple[APIRoute, tuple[Any, ...]]]:
         for method in route.methods:
             index[(method, path)] = (route, inherited)
     return index
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _enableOntologyModeling() -> Iterator[None]:
+    """打开 ONT-08 建模面（默认关 ⇒ 生产 app 里整组不注册 ⇒ 守卫看不见）。
+
+    ⚠️ **只影响本守卫文件**（进程内 env + Settings 缓存清理 ⇒ 退出即复原）。
+    """
+    from app.config import getSettings
+
+    previous = os.environ.get("ENABLE_ONTOLOGY_MODELING")
+    os.environ["ENABLE_ONTOLOGY_MODELING"] = "true"
+    getSettings.cache_clear()
+    try:
+        yield
+    finally:
+        if previous is None:
+            os.environ.pop("ENABLE_ONTOLOGY_MODELING", None)
+        else:
+            os.environ["ENABLE_ONTOLOGY_MODELING"] = previous
+        getSettings.cache_clear()
 
 
 @pytest.fixture(scope="module")

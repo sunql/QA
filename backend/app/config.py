@@ -282,6 +282,14 @@ class Settings(BaseSettings):
     enableKnowledgeDraft: bool = Field(
         default=False, alias="ENABLE_KNOWLEDGE_DRAFT"
     )
+    # ===== AI 辅助本体建模（ONT-08 · V1.5.1）=====
+    # 本体建模候选面（发现源 ⇒ 授权选表/选文档 ⇒ 模型提候选 ⇒ 人工审阅 ⇒
+    # **只生成草稿**）。独立开关；关闭时整组 /api/v1/ontology-modeling
+    # 不注册（404）⇒ 建模面整体不可见。
+    # **默认关**：候选含未确认内容 ⇒ 未放行前不进生产。
+    enableOntologyModeling: bool = Field(
+        default=False, alias="ENABLE_ONTOLOGY_MODELING"
+    )
     # ===== 对象实例 / 指标 / 知识与证据面板（ONT-04 · V1.4）=====
     # 工作台「实例与知识」页签的**新入口**开关；关闭时整组 /api/v1/object-knowledge
     # 不注册（404）⇒ 工作台回落到原页面、原采购只读入口照常可用（验收 C12）。

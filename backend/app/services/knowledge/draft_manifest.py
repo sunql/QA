@@ -25,6 +25,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from types import MappingProxyType
 from typing import Any
 
 #: 变更对象类型。
@@ -113,8 +114,31 @@ class ResolvedDraftItem:
     relationId: int | None = None
 
 
-def validatePayload(kind: str, payload: dict[str, Any]) -> None:
-    """校验载荷的键白名单（fail-fast，抛 :class:`DraftPayloadError`）。"""
+#: **身份键**（CREATE 时必需；UPDATE 时**禁止** ⇒ 改不了已生效对象的身份）。
+#:
+#: ⚠️ 背景（V1.5 ONT-08）：``CREATE`` 一个新类 / 新属性时，**载荷里必须带身份**
+#: （类名 / 属性名）——否则草稿里建出来的是**无名对象**。
+#: 但 ``UPDATE`` 绝不能带身份键（否则等于「顺手改身份」⇒ 越权）。
+CREATE_IDENTITY_KEYS: Mapping[str, frozenset[str]] = MappingProxyType(
+    {
+        KIND_CLASS: frozenset({"className"}),
+        KIND_PROPERTY: frozenset({"className", "propertyName"}),
+        KIND_DOCUMENT_RELATION: frozenset(),
+    }
+)
+
+
+def validatePayload(
+    kind: str, payload: dict[str, Any], *, operation: str | None = None
+) -> None:
+    """校验载荷的键白名单（fail-fast，抛 :class:`DraftPayloadError`）。
+
+    Args:
+        kind: 变更对象类型。
+        payload: 候选内容。
+        operation: 变更类型（``CREATE`` 时额外允许**身份键**；``None`` ⇒ 按
+            最严格口径校验 ⇒ 既有调用方行为**不变**）。
+    """
     allowed = {
         KIND_PROPERTY: ALLOWED_PROPERTY_FIELDS,
         KIND_CLASS: ALLOWED_CLASS_FIELDS,
@@ -122,6 +146,8 @@ def validatePayload(kind: str, payload: dict[str, Any]) -> None:
     }.get(kind)
     if allowed is None:
         raise DraftPayloadError(f"未知的变更对象类型：{kind}")
+    if operation == OPERATION_CREATE:
+        allowed = allowed | CREATE_IDENTITY_KEYS.get(kind, frozenset())
     unknown = sorted(set(payload) - allowed)
     if unknown:
         raise DraftPayloadError(
@@ -167,7 +193,7 @@ def applyDraftItemsToManifest(
         for cls in (result.get("classes") or [])
     ]
     for item in items:
-        validatePayload(item.kind, item.payload)
+        validatePayload(item.kind, item.payload, operation=item.operation)
         if item.kind == KIND_DOCUMENT_RELATION:
             continue
         if item.kind == KIND_CLASS:
@@ -199,6 +225,9 @@ def _applyClassItem(classes: list[dict[str, Any]], item: ResolvedDraftItem) -> N
         classes.remove(target)
         return
     for key, value in item.payload.items():
+        # ⚠️ **身份键只作定位用**（``className`` 已是条目的身份 ⇒ 不覆盖）。
+        if key in CREATE_IDENTITY_KEYS.get(KIND_CLASS, frozenset()):
+            continue
         target[key] = value
 
 
@@ -227,6 +256,10 @@ def _applyPropertyItem(classes: list[dict[str, Any]], item: ResolvedDraftItem) -
         owner["properties"] = properties
         return
     for key, value in item.payload.items():
+        # ⚠️ **身份键不进属性条目**（``className`` 不是属性字段）⇒ CREATE 时
+        # 载荷带的身份键不会污染属性条目（既有 UPDATE 载荷本就无身份键 ⇒ 不变）。
+        if key not in ALLOWED_PROPERTY_FIELDS:
+            continue
         properties[index][key] = value
     owner["properties"] = properties
 
@@ -251,6 +284,7 @@ def _findPropertyIndex(properties: list[dict[str, Any]], name: str | None) -> in
 
 __all__ = [
     "ALLOWED_CLASS_FIELDS",
+    "CREATE_IDENTITY_KEYS",
     "ALLOWED_PROPERTY_FIELDS",
     "ALLOWED_RELATION_FIELDS",
     "DraftPayloadError",

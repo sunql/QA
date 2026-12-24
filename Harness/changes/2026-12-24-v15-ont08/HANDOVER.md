@@ -28,3 +28,24 @@
 - 不改其他线契约（C 线归你；A 问答/证据；B 查询/指标/规则；D 认证）；不触碰生产；**不代签 G1–G5**；数字未知写 `unknown`；测试未跑/跳过单列。
 - 不改 `baseline.csv`；新增 `integration/test_*.py` ⇒ 归档声明「需重算基线」+ 文件清单。
 - 迁移用 **0231**（0230 已占）；新增开关默认关。
+
+## 第二轮增量（2026-12-24 续跑后提交）
+- **服务层** `backend/app/services/ontology_modeling/`（5 模块）：`modeling_evaluation.py` / `modeling_prompt.py` /
+  `modeling_review.py` / `modeling_scope.py` / `modeling_service.py`
+- **API** `backend/app/api/v1/ontology_modeling.py`（342 行）+ **schemas** `schemas/ontology_modeling.py`（239 行）
+- **接线**：`main.py` + `tests/_testapp.py`；**守卫已同步登记**：
+  `test_feature_flags_two_state` 加 `("ENABLE_ONTOLOGY_MODELING", ("/api/v1/ontology-modeling",))`；
+  `test_governance_write_route_auth` 已更新
+- **草稿入口**：`services/knowledge/draft_change_service.py` + `draft_manifest.py` 增补（接 INT-02 单一写入口）
+- **单测** `backend/app/tests/unit/test_v15_ont08_modeling.py`（360 行）
+
+## 剩余工作（续）
+| # | 事项 | 处置方向 |
+|---|---|---|
+| R11 | **跑测试**：本包 unit + 相邻回归（本体/草稿/术语候选审核/ONT-07+ONT-09 校验器/两态表/路由守卫/ORM CHECK 对称），记录命令+退出码+通过数 | 专用库 `qa_metadata_test_v153d` |
+| R12 | **集成测试**：候选提取→审核→采纳进草稿的端到端链路（当前只有 unit） | 新增 integration 文件（归档声明「需重算基线」） |
+| R13 | **迁移演练**：`0229 → 0230 → 0229 → 0230` 往返 + 单 head + **有数据时 downgrade 响亮失败** | 空库须先 `upgrade head`（RULE-01 踩过） |
+| R14 | **效果基线**：固定采购表与制度真值 ⇒ 推荐数/正确数/遗漏/人工采纳率/耗时；**首轮建立基线，不虚设准确率** | 用例 + 归档 |
+| R15 | **前端**：OntologyDiscoveryPage 候选溯源（来源/理由/冲突/相似对象）+ 逐条接受·修改·合并·驳回 | 复用既有候选审核 UI |
+| R16 | **归档六件套**（本 HANDOVER.md 保留） | — |
+| R17 | **ORM ⇄ 迁移 CHECK 对称**确认（OPS-02 踩过：DB 有 ⇒ ORM 必须声明） | 跑 `test_orm_check_constraints.py` |

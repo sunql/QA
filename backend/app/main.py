@@ -988,6 +988,22 @@ def createApp() -> FastAPI:
                 Depends(getDataAccessScope),
             ],
         )
+    # AI 辅助本体建模（ONT-08 · V1.5.1）：独立开关（默认关；关 ⇒ 整组 404）。
+    # 写面（发起 / 接受 / 修改 / 合并 / 驳回）挂 requireAdmin；候选含未确认
+    # 内容 ⇒ 读面也限 admin（与「发现候选」同档）。
+    if settings.enableOntologyModeling:
+        from app.api.v1 import ontology_modeling
+
+        app.include_router(
+            ontology_modeling.router,
+            prefix="/api/v1",
+            tags=["ontology-modeling"],
+            dependencies=[
+                Depends(mustChangePasswordGuard),
+                Depends(rateLimitDep),
+                Depends(getDataAccessScope),
+            ],
+        )
     # 对象实例 / 指标 / 知识与证据面板（ONT-04 · V1.4）：独立开关（默认关）。
     if settings.enableObjectKnowledge:
         from app.api.v1 import object_knowledge

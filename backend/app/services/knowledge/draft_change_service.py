@@ -868,7 +868,7 @@ class DraftChangeService:
     ) -> ResolvedDraftItem:
         """解析一条草稿项（校验载荷 + 读生效行拿到定位信息）。"""
         try:
-            validatePayload(kind, payload)
+            validatePayload(kind, payload, operation=operation)
         except DraftPayloadError as exc:
             raise ValidationError(str(exc)) from exc
         if operation not in (OPERATION_CREATE, OPERATION_UPDATE, OPERATION_DELETE):
@@ -880,13 +880,28 @@ class DraftChangeService:
             owner = (
                 await session.get(OntologyClass, prop.class_id) if prop is not None else None
             )
+            if prop is None:
+                # **CREATE**：身份在载荷里（``className`` / ``propertyName``）
+                # ⇒ 新属性挂到**载荷指定**的类上（UPDATE 走生效行）。
+                className = str(payload.get("className") or "")
+                propertyName = str(payload.get("propertyName") or "")
+                if not className or not propertyName:
+                    raise ValidationError(
+                        "新建属性的草稿载荷必须带 className 与 propertyName"
+                    )
+                owner = await session.get(OntologyClass, className)
+                if owner is None:
+                    raise NotFoundError(f"本体类 {className} 不存在")
             return ResolvedDraftItem(
                 kind=kind,
                 operation=operation,
                 payload=payload,
                 targetId=targetId,
                 className=owner.class_name if owner is not None else None,
-                propertyName=prop.property_name if prop is not None else None,
+                propertyName=(
+                    prop.property_name if prop is not None
+                    else str(payload.get("propertyName") or "")
+                ),
             )
         if kind == KIND_CLASS:
             cls = await session.get(OntologyClass, targetId) if targetId else None

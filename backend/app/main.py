@@ -1074,6 +1074,21 @@ def createApp() -> FastAPI:
             Depends(getDataAccessScope),
         ],
     )
+    # 明细下钻 / 收藏 / 分析报告（CHAT-02 · V1.5.1 A 线）：路由**始终注册**，
+    # 端点由 `ENABLE_CHAT_ANALYSIS` 闸门控（默认关 ⇒ 404）。取数经 INT-01
+    # 统一语义查询服务；收藏只存查询定义，导出 / 下载 / 分享每次重新判权。
+    from app.api.v1 import chat_analysis
+
+    app.include_router(
+        chat_analysis.router,
+        prefix="/api/v1/chat-analysis",
+        tags=["chat-analysis"],
+        dependencies=[
+            Depends(mustChangePasswordGuard),
+            Depends(rateLimitDep),
+            Depends(getDataAccessScope),
+        ],
+    )
     # 本体发现 API（WP-ONT-AI A1-4）：发现源登记 / 快照采集 / 差异分析。
     # **写入口逐路由挂 requireAdmin**（登记授权目录、采集快照是治理动作），
     # 读入口只要求登录（快照与差异是只读元数据）。

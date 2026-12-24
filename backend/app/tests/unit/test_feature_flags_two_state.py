@@ -38,6 +38,7 @@ import pytest
 
 from app.api.v1.answer_samples import _samplesEnabled
 from app.config import getSettings
+from app.services.chat_analysis_service import chatAnalysisEnabled
 from app.services import semantic_registry_rag_gate, semantic_schema_gate
 from app.services.ai_application_designer import designerEnabled
 from app.services.open_api_adapter import openApiDomainPortFlagEnabled
@@ -104,6 +105,10 @@ _SERVICE_GATES: tuple[tuple[str, Any], ...] = (
     # 路由**始终注册**在 ``/api/v1/ai-applications/designer/*`` 下，但**闸门
     # 关闭时对外 404** ⇒ 原应用管理页与已存草稿保留 ⇒ 服务层闸门。
     ("ENABLE_AI_APP_DESIGNER", designerEnabled),
+    # CHAT-02 · V1.5.1 A 线：明细下钻 / 收藏 / 分析报告（默认关）。
+    # 路由**始终注册**在 ``/api/v1/chat-analysis/*`` 下，但**闸门关闭时
+    # 端点对外 404** ⇒ 收藏 / 分析件留在库里但取不到数据 ⇒ 服务层闸门。
+    ("ENABLE_CHAT_ANALYSIS", chatAnalysisEnabled),
 )
 
 _FLAG_NAMES = tuple(flag for flag, _ in _ROUTE_GATES) + tuple(

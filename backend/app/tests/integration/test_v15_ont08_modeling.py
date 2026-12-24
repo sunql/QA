@@ -738,12 +738,21 @@ async def test_baseline_reports_reproducible_numbers(
         [
             json.dumps(
                 {
+                    # ⚠️ 键口径以**真值集**为准（`modeling_truth.PROCUREMENT_TRUTH`，
+                    # 其注释明确「类名取英文惯用写法 PurchaseOrder / PurchaseOrderItem /
+                    # Supplier」且「模型不得改写本清单」）⇒ 候选必须用同一套键，
+                    # 否则 `totalCorrect = len(truthKeys & candidateKeys)` 恒为 0。
                     "candidates": [
-                        json.loads(_candidateJson())["candidates"][0],
                         json.loads(
                             _candidateJson(
-                                targetKey="class:PurOrderItem",
-                                payload={"className": "PurOrderItem"},
+                                targetKey="class:PurchaseOrder",
+                                payload={"className": "PurchaseOrder"},
+                            )
+                        )["candidates"][0],
+                        json.loads(
+                            _candidateJson(
+                                targetKey="class:PurchaseOrderItem",
+                                payload={"className": "PurchaseOrderItem"},
                             )
                         )["candidates"][0],
                     ]
@@ -770,7 +779,7 @@ async def test_baseline_reports_reproducible_numbers(
     assert baseline["truthVersion"] == "proc-truth-v1"
     assert baseline["scopeNote"]
     assert baseline["totalRecommended"] == 2
-    # 真值含 class:PurOrder 与 class:PurOrderItem ⇒ 两条都命中
+    # 真值含 class:PurchaseOrder 与 class:PurchaseOrderItem ⇒ 两条都命中
     assert baseline["totalCorrect"] == 2
     assert baseline["totalFalsePositive"] == 0
     assert baseline["totalMissed"] >= 0

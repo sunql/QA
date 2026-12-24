@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 import json
+import re
 from datetime import UTC, datetime
 from uuid import uuid4
 
@@ -433,7 +434,14 @@ async def test_t05_revoke_b_computes_new_query_and_isolates_history(
     assert stepsResp.status_code == 200, stepsResp.text
     stepsBody = stepsResp.json()
     assert len(stepsBody) == 1
-    assert "140" not in json.dumps(stepsBody, ensure_ascii=False)
+    # ⚠️ **不把整段步骤体直接塞进断言**：步骤体含 ISO 时间戳，其毫秒部分
+    # 可能恰好出现 "140"（实测 2026-12-24 CI 上
+    # `...938140Z` 命中 ⇒ 概率性假红）。⇒ 先剥掉时间戳再断言，
+    # 保留原意（步骤体**不含 140 这项业务数值**），消除时间巧合。
+    _stepsText = re.sub(
+        r"\d{4}-\d{2}-\d{2}T[\d:.]+Z?", "", json.dumps(stepsBody, ensure_ascii=False)
+    )
+    assert "140" not in _stepsText
     assert "80" not in json.dumps(
         stepsBody[0].get("outputJson"), ensure_ascii=False
     )

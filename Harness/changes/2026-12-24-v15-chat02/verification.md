@@ -97,3 +97,17 @@ python3 /tmp/qa_pytest_lock.py <venv>/bin/python -m pytest -q -p no:randomly \
   「模块被页面测试整体 mock ⇒ 真实现从未被执行」）。
 - **结果**：`chatAnalysis.ts` **100%**（四列）；`All files` functions **79.93% → 80.18%** ✓ 过阈值；
   全量 **335 files / 3286 tests passed**。
+
+## CI 修复 2（PR #301 · Backend / integration shard 3 红 —— **既有测试的脆弱断言**）
+
+- **现象**：`app/tests/integration/test_v14_ont06_cache_revocation.py::test_t05_revoke_b_computes_new_query_and_isolates_history`
+  报 `assert '140' not in '[{"stepNo":...}]'`。
+- **根因**：该断言用 `'140' not in json.dumps(stepsBody)` 检查**整个步骤体**，
+  而步骤体含 **ISO 时间戳**，其**毫秒部分可能恰好出现 "140"**
+  （本次实测命中 `...T06:10:43.938140Z`）⇒ **概率性假红**，与 CHAT-02 无关
+  （ONT-06 的既有测试；此前只是运气好没撞上）。
+- **修复**：断言前先 `re.sub` **剥掉 ISO 时间戳**再检查
+  ⇒ 保留原意（步骤体**不含 140 这项业务数值**），消除时间巧合。
+  ⚠ 紧邻的 `assert "80" not in json.dumps(stepsBody[0].get("outputJson"))` 只取
+  `outputJson`（**不含时间戳**）⇒ **保持不动**。
+- 复跑：`test_v14_ont06_cache_revocation.py` ⇒ **4 passed**。

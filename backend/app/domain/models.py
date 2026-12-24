@@ -3690,3 +3690,13 @@ from app.domain import business_rule_models as _business_rule_models  # noqa: E4
 from app.domain import (  # noqa: E402,F401
     ontology_modeling_models as _ontology_modeling_models,
 )
+
+# V1.5.1 GOV-01（0231）：`gov_quality_scan_batch` / `gov_quality_issue` /
+# `gov_quality_issue_event` —— **数据 / 本体 / 知识质量联查**的问题台账。
+#
+# ⚠️ **独立命名空间**（`gov_quality_*`）：质量问题是「跨域治理台账」，
+# 既不是数据质量规则（`data_quality_rule`）也不是本体表（`ontology_*`）
+# ⇒ 混进任一都会造成「跨域问题被当成某一域的对象」。
+# 同理由——Schema drift 校验与 alembic autogenerate 都靠 Base.metadata 看见这些表，
+# 漏 import ⇒ 被误报成 extra_table（drift）或被 autogenerate 提议 DROP。
+from app.domain import gov_quality_models as _gov_quality_models  # noqa: E402,F401

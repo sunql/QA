@@ -391,6 +391,16 @@ class Settings(BaseSettings):
     enableChatAnalysis: bool = Field(
         default=False, alias="ENABLE_CHAT_ANALYSIS"
     )
+    # ===== 质量联查扫描（GOV-01 · V1.5.1 B 线）=====
+    # ``POST /api/v1/governance/quality/scan``（**发起新扫描**）的开关；
+    # 关闭时该端点对外 404（**读端点照常** ⇒ 问题台账 / 汇总 / 趋势 / 规则清单
+    # 与既有历史、原报告一律保留）。
+    # **默认关**：全量扫描会扫遍本体 / 文档 / 指标 / 知识三域，未签署前不对外开。
+    # 回退 = 关开关（零数据副作用；关掉只是不再**新增**扫描批次，
+    # 已落账的问题与流水**不动**）。
+    enableGovQualityScan: bool = Field(
+        default=False, alias="ENABLE_GOV_QUALITY_SCAN"
+    )
 
     # ===== P5 工作流 / 审批 =====
     # 整组开关：关闭时工作流路由**不注册**（对外 404）⇒「没开 = 没有这个面」，

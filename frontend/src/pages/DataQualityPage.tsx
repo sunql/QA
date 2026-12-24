@@ -37,6 +37,7 @@ import type { ColumnsType } from "antd/es/table";
 import { useTranslation } from "../i18n";
 import DataQualityRuleGeneratePage from "./DataQualityRuleGeneratePage";
 import DataQualityReportListPage from "./DataQualityReportListPage";
+import GovernanceQualityPanel from "./quality/GovernanceQualityPanel";
 import {
   createRule,
   disableRule,
@@ -1592,7 +1593,7 @@ export default function DataQualityPage() {
   // 旧路由 /data-quality/generate 和 /data-quality/reports 由 App.tsx 重定向到 ?tab=。
   const [searchParams, setSearchParams] = useSearchParams();
   const tabFromUrl = searchParams.get("tab");
-  const VALID_TABS = ["generate", "rules", "scores", "reports"] as const;
+  const VALID_TABS = ["generate", "rules", "scores", "reports", "governanceQuality"] as const;
   const activeKey = (VALID_TABS as readonly string[]).includes(tabFromUrl ?? "")
     ? (tabFromUrl as (typeof VALID_TABS)[number])
     : "rules";
@@ -1625,6 +1626,14 @@ export default function DataQualityPage() {
       key: "reports",
       label: t("menu.item.dataQualityReport"),
       children: <DataQualityReportListPage />,
+    },
+    {
+      // GOV-01 · 数据 / 本体 / 知识质量联查（V1.5.1 B 线第三批）。
+      // ⚠️ 面板本体独立成文件（`pages/quality/GovernanceQualityPanel.tsx`）——
+      // 本页已 1600+ 行，再塞进去会突破单文件上限。
+      key: "governanceQuality",
+      label: t("governanceQuality.tabTitle"),
+      children: <GovernanceQualityPanel />,
     },
   ];
 

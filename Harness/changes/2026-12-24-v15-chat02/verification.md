@@ -82,3 +82,18 @@ python3 /tmp/qa_pytest_lock.py <venv>/bin/python -m pytest -q -p no:randomly \
 | 进程级中断演练（kill -9） | 未实现（见 C06） | 补一个「生成中途杀进程」的用例后复跑 |
 | 生产计划行口径（110/150） | 统一服务未覆盖生产计划行；口径为演练假设 | B 线接入生产计划行 + 生产负责人核定后 |
 | 真实模型 / 真实下载件交付到用户本地 | 生产环境未触碰 | 发版窗口由主控安排 |
+
+## CI 修复（PR #301 · Frontend / typecheck + coverage 红）
+
+- **现象**：测试全绿（334 files / 3277 tests）但
+  `ERROR: Coverage for functions (79.93%) does not meet global threshold (80%)`。
+- **根因**：`src/pages/__tests__/v15_chat_02.test.tsx` 用 `vi.mock` 把
+  `src/api/chatAnalysis.ts` **整体 mock 掉** ⇒ 该模块的 **9 个导出函数从未被执行**
+  （coverage 报告 `chatAnalysis.ts functions 0%`，未覆盖行 `125-197`）⇒ 拉低全局 functions 覆盖率。
+- **修复**：新增 `src/api/__tests__/chatAnalysis.test.ts`（9 用例）——
+  直接 import **真实现**、只 mock 底层 `httpClient`，逐个断言 HTTP method / URL / payload 原样传递 /
+  返回值取 `res.data`（`downloadChatExport` 取 blob）。
+  ⚠️ 与既有 `aiApplications.test.ts` 同一写法（该文件 docstring 已记录同样的坑：
+  「模块被页面测试整体 mock ⇒ 真实现从未被执行」）。
+- **结果**：`chatAnalysis.ts` **100%**（四列）；`All files` functions **79.93% → 80.18%** ✓ 过阈值；
+  全量 **335 files / 3286 tests passed**。

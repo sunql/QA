@@ -334,6 +334,8 @@ def buildTestApp(testFactory: Any) -> FastAPI:
         gov_quality.router,
         prefix="/api/v1",
         tags=["governance-quality"],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
+    )
     # AI 运营指标 / 反馈闭环（OPS-01 · V1.5.1 D 线）：与 main.py 同位置、同依赖。
     testApp.include_router(
         ops_metrics.router,

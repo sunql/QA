@@ -31,6 +31,7 @@ import type {
   TokenUsageSummary,
 } from "../types/session";
 import { useTranslation } from "../i18n";
+import OpsMetricsPanel from "../components/ops/OpsMetricsPanel";
 
 const { Text } = Typography;
 
@@ -395,6 +396,11 @@ export default function UsagePage() {
           />
         </div>
       ) : null}
+
+      {/* OPS-01 · V1.5.1 D 线：按模型分组的运营指标（与看板同一口径）。 */}
+      <div style={{ marginTop: 16 }}>
+        <OpsMetricsPanel dimension="model" showExecutions={false} />
+      </div>
     </div>
   );
 }

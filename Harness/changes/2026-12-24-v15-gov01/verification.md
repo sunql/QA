@@ -64,3 +64,13 @@
 | 3 | 生产侧资产责任/本体孤立等真实数据规模未核 | 发布批次 |
 | 4 | D 侧运行状态来源（OPS-02 已交付）与 A 侧答案问题链接的真实数据联调 | D 线 / A 线 |
 | 5 | G1–G5 | 主控 / 业务；本包**不代签** |
+
+## CI 修复（PR #303 · Backend / integration shard 0 红）
+
+- **现象**：`app/tests/integration/test_v15_ops_02_health_api.py::test_migration_probe_reports_version`
+  报 `AssertionError: assert '0229' in (('迁移版本 0231 与代码 head 一致'))`。
+- **根因（真缺陷）**：该用例**硬编码了迁移版本号 `"0229"`** ⇒ 本批新增迁移
+  （ONT-08 **0230** / GOV-01 **0231**）后**任何后续迁移都会让它红**。
+- **修复**：改为**动态取代码 head**（`alembic.script.ScriptDirectory.from_config(...).get_heads()`，
+  并断言**恰好一个 head**）⇒ 断言「探针报的版本 == 代码 head」，**不再随迁移增加而失效**。
+- 复跑：`test_v15_ops_02_health_api.py` ⇒ **19 passed**。

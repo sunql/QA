@@ -26,6 +26,24 @@ from app.infrastructure.database import getSessionFactory
 from app.services.ops_health import probes as probesModule
 from app.services.ops_health.catalog import PROBE_CATALOG
 from app.services.ops_health.outcome import ProbeOutcome
+def _codeHeadRevision() -> str:
+    """**代码里的迁移 head**（单 head）。
+
+    ⚠️ 不在测试里硬编码版本号 —— 每加一个迁移都会让硬编码断言失效
+    （本批就因此红过两次：0229 → 0230/0231）。
+    """
+    from pathlib import Path
+
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
+
+    backendRoot = Path(__file__).resolve().parents[3]
+    config = Config(str(backendRoot / "alembic.ini"))
+    heads = ScriptDirectory.from_config(config).get_heads()
+    assert len(heads) == 1, f"代码侧应恰好一个迁移 head，实际 {heads}"
+    return heads[0]
+
+
 from app.services.ops_health.vocabulary import (
     HEALTH_STATUSES,
     STATUS_ABNORMAL,
@@ -477,7 +495,9 @@ async def test_migration_probe_reports_version(client) -> None:  # noqa: ANN001
     probes = _probesByKey(resp.json())
     migration = probes["migration"]
     assert migration["status"] == STATUS_NORMAL, migration
-    assert "0229" in (migration["detail"] or "")
+    # ⚠️ **不硬编码迁移版本号**：本批新增迁移（ONT-08 0230 / GOV-01 0231）后，
+    # 写死 "0229" 会让**任何**后续迁移都红 ⇒ 改为「探针报的版本 == 代码 head」。
+    assert _codeHeadRevision() in (migration["detail"] or ""), migration
 
 
 # =============================================================================

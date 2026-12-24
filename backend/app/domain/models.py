@@ -3678,3 +3678,15 @@ from app.domain import knowledge_draft_models as _knowledge_draft_models  # noqa
 # 同理由——Schema drift 校验与 alembic autogenerate 都靠 Base.metadata 看见这些表，
 # 漏 import ⇒ 被误报成 extra_table（drift）或被 autogenerate 提议 DROP。
 from app.domain import business_rule_models as _business_rule_models  # noqa: E402,F401
+
+# V1.5 ONT-08（0230）：`modeling_run` / `modeling_candidate` /
+# `modeling_candidate_event` —— **AI 辅助本体建模的候选与处置流水**。
+#
+# ⚠️ **独立命名空间**（`modeling_*`）：候选是「待审建议」，
+# **既不是**发现域（`discovery_*`）**也不是**正式本体表（`ontology_*`）
+# ⇒ 混进任一都会造成「AI 建议被当成正式本体」。
+# 同理由——Schema drift 校验与 alembic autogenerate 都靠 Base.metadata 看见这些表，
+# 漏 import ⇒ 被误报成 extra_table（drift）或被 autogenerate 提议 DROP。
+from app.domain import (  # noqa: E402,F401
+    ontology_modeling_models as _ontology_modeling_models,
+)

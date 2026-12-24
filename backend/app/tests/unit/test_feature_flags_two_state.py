@@ -80,6 +80,8 @@ _ROUTE_GATES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("ENABLE_AI_APPLICATIONS", ("/api/v1/ai-applications",)),
     # V1.5 INT-02 · C 线：知识草稿隔离 / 成组发布（独立开关，默认关；关 ⇒ 整组不注册）
     ("ENABLE_KNOWLEDGE_DRAFT", ("/api/v1/knowledge-drafts",)),
+    # V1.5.1 ONT-08 · C 线：AI 辅助本体建模（独立开关，默认关；关 ⇒ 整组不注册）
+    ("ENABLE_ONTOLOGY_MODELING", ("/api/v1/ontology-modeling",)),
 )
 
 # 服务闸门：不挂路由，开关只改变服务层行为 ⇒ 断言「闸门读到的值」。

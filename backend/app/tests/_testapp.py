@@ -412,6 +412,20 @@ def buildTestApp(testFactory: Any) -> FastAPI:
                 Depends(getDataAccessScope),
             ],
         )
+    # AI 辅助本体建模（ONT-08 · V1.5.1）：与 main.py 同一开关、同一门禁分层。
+    if settings.enableOntologyModeling:
+        from app.api.v1 import ontology_modeling
+
+        testApp.include_router(
+            ontology_modeling.router,
+            prefix="/api/v1",
+            tags=["ontology-modeling"],
+            dependencies=[
+                Depends(mustChangePasswordGuard),
+                Depends(rateLimitDep),
+                Depends(getDataAccessScope),
+            ],
+        )
     # 对象实例 / 指标 / 知识与证据面板（ONT-04 · V1.4）：与 main.py 同开关、同前缀、同门禁。
     if settings.enableObjectKnowledge:
         from app.api.v1 import object_knowledge

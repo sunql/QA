@@ -51,6 +51,7 @@ __all__ = [
     "chatAnalysisEnabled",
     "collectAuthorizedRows",
     "resolveMetricDefinition",
+    "resolveObjectCode",
     "runChatDrilldown",
     "snapshotFrom",
 ]
@@ -79,6 +80,35 @@ def _dumpRows(rows: list[Any]) -> list[dict[str, Any]]:
         else:
             dumped.append(dict(row))
     return dumped
+
+
+async def resolveObjectCode(
+    session: AsyncSession, *, objectCode: str | None, metricCode: str | None
+) -> str:
+    """业务对象码 ⇒ 解析（给了就用；没给则**由指标键反查**挂载对象）。
+
+    反查依据 = ``business_object_kpi``（对象 ↔ KPI 目录的显式挂载，ONT-02）。
+    反查不到 ⇒ ``ValidationError``（**不猜**、不回落成全量查询）。
+    """
+    if objectCode:
+        return objectCode
+    if metricCode:
+        kpiId = (
+            await session.execute(
+                select(KpiCatalog.id).where(KpiCatalog.kpi_code == metricCode)
+            )
+        ).scalar_one_or_none()
+        if kpiId is not None:
+            boCode = (
+                await session.execute(
+                    select(BusinessObjectKpi.bo_code).where(
+                        BusinessObjectKpi.kpi_id == kpiId
+                    )
+                )
+            ).scalars().first()
+            if boCode:
+                return str(boCode)
+    raise ValidationError("缺少业务对象：objectCode 为空且无法由指标键反查")
 
 
 async def resolveMetricDefinition(

@@ -19,6 +19,8 @@ import { AnswerDataView } from "./AnswerDataView";
 import { AnswerEvidencePanel } from "./AnswerEvidencePanel";
 import { AnswerFeedbackBar } from "./AnswerFeedbackBar";
 import { AnswerStatusBanner } from "./AnswerStatusBanner";
+import AnswerDrilldownPanel from "./AnswerDrilldownPanel";
+import type { ChatDrilldownTarget } from "./AnswerDrilldownPanel";
 import type { AnswerCardModel, AnswerEvidence } from "../../../types/answerCard";
 
 const { Text } = Typography;
@@ -41,6 +43,11 @@ export interface AnswerCardProps {
   sessionId?: string | null;
   /** 消息 id（反馈关联用）。 */
   messageId?: number | null;
+  /**
+   * 明细下钻目标（CHAT-02）：业务对象 / 指标键 / 执行号。
+   * **不给就不渲染**（没有目标就没有下钻入口，不做空壳按钮）。
+   */
+  drilldownTarget?: ChatDrilldownTarget | null;
 }
 
 export function AnswerCard({
@@ -53,6 +60,7 @@ export function AnswerCard({
   onFeedbackSubmitted,
   sessionId,
   messageId,
+  drilldownTarget,
 }: AnswerCardProps) {
   const { t } = useTranslation();
 
@@ -130,6 +138,12 @@ export function AnswerCard({
             onOpen={onOpenEvidence}
           />
         </div>
+        {drilldownTarget ? (
+          <div>
+            <Text strong>{t("chatAnalysis.title")}</Text>
+            <AnswerDrilldownPanel target={drilldownTarget} />
+          </div>
+        ) : null}
         <Divider style={{ margin: "4px 0" }} />
         <AnswerFeedbackBar
           executionId={card.executionId}

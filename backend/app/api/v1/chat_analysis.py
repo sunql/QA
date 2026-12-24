@@ -59,6 +59,7 @@ from app.services.chat_analysis_service import (
     chatAnalysisEnabled,
     collectAuthorizedRows,
     resolveMetricDefinition,
+    resolveObjectCode,
     runChatDrilldown,
     snapshotFrom,
 )
@@ -190,13 +191,16 @@ async def drilldown(
 ) -> ChatDrilldownRead:
     """指标钻取到授权订单行 / 生产计划行（**原筛选与分页保留**）。"""
     _requireEnabled()
-    await resolveMetricDefinition(
+    objectCode = await resolveObjectCode(
         session, objectCode=body.object_code, metricCode=body.metric_code
+    )
+    await resolveMetricDefinition(
+        session, objectCode=objectCode, metricCode=body.metric_code
     )
     return await runChatDrilldown(
         session,
         user=_user,
-        objectCode=body.object_code,
+        objectCode=objectCode,
         metricCode=body.metric_code,
         filters=body.filters,
         offset=body.offset,
@@ -222,12 +226,15 @@ async def createFavorite(
 ) -> ChatFavoriteRead:
     """收藏**只存查询定义**（问题 + 筛选；**不存结果**）。"""
     _requireEnabled()
+    objectCode = await resolveObjectCode(
+        session, objectCode=body.object_code, metricCode=body.metric_code
+    )
     row = await createFavoriteRow(
         session,
         owner=user.userId,
         title=body.title,
         question=body.question,
-        objectCode=body.object_code,
+        objectCode=objectCode,
         metricCode=body.metric_code,
         filters=body.filters,
     )
@@ -238,7 +245,7 @@ async def createFavorite(
         actor=user.userId,
         after={
             "title": body.title,
-            "object_code": body.object_code,
+            "object_code": objectCode,
             "metric_code": body.metric_code,
         },
     )
@@ -312,13 +319,16 @@ async def createExport(
 ) -> ChatExportRead:
     """生成分析件（**生成点也判权**：无权 ⇒ 403；口径不可用 ⇒ 拒绝）。"""
     _requireEnabled()
-    metric = await resolveMetricDefinition(
+    objectCode = await resolveObjectCode(
         session, objectCode=body.object_code, metricCode=body.metric_code
+    )
+    metric = await resolveMetricDefinition(
+        session, objectCode=objectCode, metricCode=body.metric_code
     )
     drilldown = await collectAuthorizedRows(
         session,
         user=user,
-        objectCode=body.object_code,
+        objectCode=objectCode,
         metricCode=body.metric_code,
         filters=body.filters,
     )
@@ -349,7 +359,7 @@ async def createExport(
         owner=user.userId,
         title=title,
         question=body.question,
-        objectCode=body.object_code,
+        objectCode=objectCode,
         metricCode=body.metric_code,
         filters=body.filters,
         exportFormat=body.format,
@@ -363,7 +373,7 @@ async def createExport(
         actor=user.userId,
         after={
             "format": body.format,
-            "object_code": body.object_code,
+            "object_code": objectCode,
             "exported_rows": snapshot.exported_rows,
         },
     )

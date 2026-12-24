@@ -678,6 +678,23 @@ export const zhCN = {
     }
   }
 },
+  chatAnalysis: {
+  title: "明细下钻与导出",
+  drilldown: "查看明细",
+  favorite: "收藏本次筛选",
+  exportExcel: "导出明细（Excel）",
+  exportReport: "导出分析报告",
+  favoriteList: "已收藏（只保存问题与筛选定义，重新打开按当前权限查询）",
+  favoriteSaved: "已收藏（仅保存查询定义）",
+  favoriteFailed: "收藏失败，请稍后重试",
+  exportFailed: "导出失败：可能已失权或口径不可用",
+  total: "共 {total} 行（服务端汇总，分页不改变总量）",
+  filters: "筛选范围",
+  version: "语义版本",
+  forbidden: "权限不足或已失权，未返回任何明细",
+  unavailable: "口径不可用，无法给出明细",
+  mixedUnits: "存在其它单位的数据，不可直接相加"
+},
   suggestedAgent: {
   title: "建议使用 Agent",
   confidence: "置信度: {percent}",

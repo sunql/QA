@@ -31,7 +31,8 @@ const { Text } = Typography;
 
 /** 下钻目标（业务对象 + 指标键 + 执行号）。 */
 export interface ChatDrilldownTarget {
-  objectCode: string;
+  /** 业务对象码；可省略（服务端由指标键反查）。 */
+  objectCode?: string | null;
   metricCode?: string | null;
   question?: string | null;
   executionId?: string | null;
@@ -99,9 +100,9 @@ export function AnswerDrilldownPanel({ target }: AnswerDrilldownPanelProps) {
     setBusy(true);
     try {
       const created = await createChatFavorite({
-        title: target.question?.slice(0, 60) || target.objectCode,
-        question: target.question || target.objectCode,
-        objectCode: target.objectCode,
+        title: target.question?.slice(0, 60) || target.objectCode || "chat-analysis",
+        question: target.question || target.objectCode || "chat-analysis",
+        objectCode: target.objectCode ?? null,
         metricCode: target.metricCode ?? null,
         filters,
       });
@@ -119,9 +120,9 @@ export function AnswerDrilldownPanel({ target }: AnswerDrilldownPanelProps) {
       setBusy(true);
       try {
         const created: ChatExportRead = await createChatExport({
-          title: target.question?.slice(0, 60) || target.objectCode,
-          question: target.question || target.objectCode,
-          objectCode: target.objectCode,
+          title: target.question?.slice(0, 60) || target.objectCode || "chat-analysis",
+          question: target.question || target.objectCode || "chat-analysis",
+          objectCode: target.objectCode ?? null,
           metricCode: target.metricCode ?? null,
           filters,
           format,
@@ -233,7 +234,9 @@ export function AnswerDrilldownPanel({ target }: AnswerDrilldownPanelProps) {
                 style={{ marginTop: 8 }}
                 rowKey={(row) => String(row.rowKey ?? row.poNo ?? "")}
                 columns={columns}
-                dataSource={result.rows.map((row, index) => ({ ...row, key: index }))}
+                dataSource={result.rows.map(
+                  (row, index) => ({ ...row, key: index }) as Record<string, unknown>,
+                )}
                 pagination={false}
                 scroll={{ x: 720 }}
               />

@@ -391,6 +391,7 @@ function MessageItem({
                 <AnswerCard
                   card={answerCard}
                   onOpenEvidence={(item: AnswerEvidence) => openCitationEvidence(item)}
+                  drilldownTarget={message.analysisTarget ?? null}
                 />
               </div>
             ) : null}

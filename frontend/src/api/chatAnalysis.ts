@@ -39,7 +39,8 @@ export const EMPTY_CHAT_FILTER: ChatFilterDefinition = Object.freeze({
 
 /** 下钻请求。 */
 export interface ChatDrilldownRequest {
-  objectCode: string;
+  /** 业务对象码；可省略（服务端由指标键反查挂载对象）。 */
+  objectCode?: string | null;
   metricCode?: string | null;
   question?: string | null;
   executionId?: string | null;
@@ -134,7 +135,7 @@ export async function drilldownChat(
 export async function createChatFavorite(input: {
   title: string;
   question: string;
-  objectCode: string;
+  objectCode?: string | null;
   metricCode?: string | null;
   filters: ChatFilterDefinition;
 }): Promise<ChatFavoriteRead> {
@@ -164,7 +165,7 @@ export async function deleteChatFavorite(favoriteId: number): Promise<void> {
 export async function createChatExport(input: {
   title?: string | null;
   question: string;
-  objectCode: string;
+  objectCode?: string | null;
   metricCode?: string | null;
   filters: ChatFilterDefinition;
   format: "excel" | "report";

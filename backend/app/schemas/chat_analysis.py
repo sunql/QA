@@ -50,9 +50,13 @@ class ChatFilterDefinition(_StrictCamel):
 
 
 class ChatDrilldownRequest(_StrictCamel):
-    """下钻请求（指标 ⇒ 授权订单行 / 生产计划行）。"""
+    """下钻请求（指标 ⇒ 授权订单行 / 生产计划行）。
 
-    object_code: str = Field(min_length=1, max_length=64)
+    ``object_code`` 可省略：此时服务端**由指标键反查**挂载该指标的业务对象
+    （``business_object_kpi``）⇒ 回答卡片只要给出指标键即可下钻。
+    """
+
+    object_code: str | None = Field(default=None, max_length=64)
     metric_code: str | None = Field(default=None, max_length=100)
     question: str | None = Field(default=None, max_length=2000)
     #: 回答的执行号（CHAT-01 透传）：把下钻绑定到「哪一次回答」。
@@ -90,11 +94,15 @@ class ChatDrilldownRead(CamelModel):
 
 
 class ChatFavoriteCreate(_StrictCamel):
-    """收藏：**只**存问题与筛选定义（不存结果）。"""
+    """收藏：**只**存问题与筛选定义（不存结果）。
+
+    ``object_code`` 可省略（服务端由指标键反查挂载对象后再落库 ⇒ 收藏里
+    永远是一个**确定**的对象码，重新打开时口径稳定）。
+    """
 
     title: str = Field(min_length=1, max_length=200)
     question: str = Field(min_length=1, max_length=2000)
-    object_code: str = Field(min_length=1, max_length=64)
+    object_code: str | None = Field(default=None, max_length=64)
     metric_code: str | None = Field(default=None, max_length=100)
     filters: ChatFilterDefinition = Field(default_factory=ChatFilterDefinition)
 

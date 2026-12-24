@@ -24,6 +24,7 @@ from datetime import datetime
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser, getCurrentUser, getDb
 from app.domain.ops_metrics_schemas import (
@@ -73,6 +74,30 @@ def _parseIntList(raw: str | None) -> tuple[int, ...] | None:
     return tuple(values) or None
 
 
+async def _loadFactsSafe(
+    session: AsyncSession,
+    scope: OpsScope,
+    *,
+    period_from: datetime | None,
+    period_to: datetime | None,
+    models: tuple[str, ...] | None,
+):
+    """读取事实并把**非法期间**转成 422（而不是 500）。
+
+    期间起止颠倒是**调用方错误**（边界输入）⇒ 必须 fail fast 且给可读提示。
+    """
+    try:
+        return await loadFacts(
+            session,
+            scope,
+            period_from=period_from,
+            period_to=period_to,
+            models=models,
+        )
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
+
 def _parseStrList(raw: str | None) -> tuple[str, ...] | None:
     if not raw:
         return None
@@ -83,7 +108,7 @@ def _parseStrList(raw: str | None) -> tuple[str, ...] | None:
 @router.get("/summary", response_model=OpsMetricsSummaryRead)
 async def readOpsMetricsSummary(
     user: CurrentUser = Depends(getCurrentUser),
-    session: Any = Depends(getDb),
+    session: AsyncSession = Depends(getDb),
     dimension: Annotated[str | None, Query()] = None,
     periodFrom: Annotated[datetime | None, Query()] = None,
     periodTo: Annotated[datetime | None, Query()] = None,
@@ -98,7 +123,7 @@ async def readOpsMetricsSummary(
         application_ids=_parseIntList(applicationIds),
         version_nos=_parseIntList(versionNos),
     )
-    facts = await loadFacts(
+    facts = await _loadFactsSafe(
         session,
         scope,
         period_from=periodFrom,
@@ -112,7 +137,7 @@ async def readOpsMetricsSummary(
 @router.get("/executions", response_model=OpsExecutionListRead)
 async def readOpsMetricExecutions(
     user: CurrentUser = Depends(getCurrentUser),
-    session: Any = Depends(getDb),
+    session: AsyncSession = Depends(getDb),
     periodFrom: Annotated[datetime | None, Query()] = None,
     periodTo: Annotated[datetime | None, Query()] = None,
     applicationIds: Annotated[str | None, Query()] = None,
@@ -128,7 +153,7 @@ async def readOpsMetricExecutions(
         application_ids=_parseIntList(applicationIds),
         version_nos=_parseIntList(versionNos),
     )
-    facts = await loadFacts(
+    facts = await _loadFactsSafe(
         session,
         scope,
         period_from=periodFrom,

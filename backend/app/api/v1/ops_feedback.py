@@ -28,6 +28,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import Field
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser, getDb, requireAdmin
@@ -346,17 +347,13 @@ async def _resolveCounterpart(
         if other is not None:
             return other
     if case.replay_execution_id:
-        rows = (
-            (
-                await session.execute(
-                    OpsFeedbackCase.__table__.select().where(
-                        OpsFeedbackCase.execution_id == case.replay_execution_id
-                    )
+        other = (
+            await session.execute(
+                select(OpsFeedbackCase).where(
+                    OpsFeedbackCase.execution_id == case.replay_execution_id
                 )
             )
-            .mappings()
-            .all()
-        )
-        if rows:
-            return await session.get(OpsFeedbackCase, rows[0]["id"])
+        ).scalar_one_or_none()
+        if other is not None:
+            return other
     raise NotFoundError("该案件没有可对比的重放记录")

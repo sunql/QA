@@ -751,6 +751,69 @@ async def test_正式分母按唯一题数而非案件数(client, dbSession, mon
     assert official.json()["officialSampleCount"] == 1
 
 
+async def test_版本对比给出重放前后逐字段差异(client, dbSession, monkeypatch):
+    """C05/C09：同一题目的重放前后可对比（模型、耗时、Token、成本、分类）。"""
+    _enableOps(monkeypatch)
+    original = uuid.uuid4()
+    replay = uuid.uuid4()
+    await _seedExecution(
+        dbSession,
+        executionId=original,
+        sessionId="s-ops-11",
+        userId="ops-viewer-cmp",
+        calls=3,
+        tokensPerCall=100,
+        latencyMs=200,
+    )
+    await _seedExecution(
+        dbSession,
+        executionId=replay,
+        sessionId="s-ops-11",
+        userId="ops-viewer-cmp",
+        calls=1,
+        tokensPerCall=100,
+        latencyMs=50,
+        modelName="m-2",
+    )
+    await _seedFeedback(dbSession, str(original))
+    await client.post(FEEDBACK_INGEST_PATH, headers=ADMIN_HEADERS, json={})
+    cases = await client.get(FEEDBACK_CASES_PATH, headers=ADMIN_HEADERS)
+    caseId = next(
+        row["id"]
+        for row in cases.json()["rows"]
+        if row["sampleKey"] == str(original)
+    )
+    await client.post(
+        f"{FEEDBACK_CASES_PATH}/{caseId}/attribution",
+        headers=ADMIN_HEADERS,
+        json={"attribution": "MODEL_ANSWER"},
+    )
+    await client.post(
+        f"{FEEDBACK_CASES_PATH}/{caseId}/approval",
+        headers=ADMIN_HEADERS,
+        json={"approved": True},
+    )
+    await client.post(
+        f"{FEEDBACK_CASES_PATH}/{caseId}/replay",
+        headers=ADMIN_HEADERS,
+        json={"executionId": str(replay)},
+    )
+
+    response = await client.get(
+        f"{FEEDBACK_CASES_PATH}/{caseId}/comparison", headers=ADMIN_HEADERS
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["sampleKey"] == str(original)
+    assert body["before"]["executionId"] == str(original)
+    assert body["after"]["executionId"] == str(replay)
+    assert body["before"]["primaryModel"] == "m-1"
+    assert body["after"]["primaryModel"] == "m-2"
+    assert body["delta"]["modelCallCount"] == -2
+    assert body["delta"]["latencyMs"] == -150
+    assert body["delta"]["totalTokens"] == -200
+
+
 async def test_对比端点拒绝不存在的案件(client, monkeypatch):
     _enableOps(monkeypatch)
     response = await client.get(

@@ -45,6 +45,7 @@ import type { EChartsOption } from "echarts";
 import EChart from "../../components/EChart";
 import { useTranslation } from "../../i18n";
 import { useAuthStore } from "../../stores/authStore";
+import { useTablePagination } from "../../utils/useTablePagination";
 import {
   acknowledgeIssue,
   getSummary,
@@ -173,6 +174,12 @@ export default function GovernanceQualityPanel() {
   // 请求序号：刷新可能重叠，只有最新一次允许提交状态。
   const requestSeq = useRef(0);
   const mountedRef = useRef(true);
+
+  // 三个 Tab 各自一张表 ⇒ 各自独立的分页状态（不能共用一个 hook 实例）。
+  // 统一走仓库通用分页模板 useTablePagination（禁硬编码分页对象字面量）。
+  const issuesPagination = useTablePagination();
+  const batchesPagination = useTablePagination();
+  const eventsPagination = useTablePagination();
 
   useEffect(() => {
     mountedRef.current = true;
@@ -591,7 +598,7 @@ export default function GovernanceQualityPanel() {
                   columns={issueColumns}
                   dataSource={issues}
                   loading={loading}
-                  pagination={{ pageSize: 20, showSizeChanger: false }}
+                  pagination={issuesPagination.pagination}
                   locale={{
                     emptyText: <Empty description={t("governanceQuality.noIssue")} />,
                   }}
@@ -609,7 +616,7 @@ export default function GovernanceQualityPanel() {
                         size="small"
                         columns={batchColumns}
                         dataSource={batches}
-                        pagination={{ pageSize: 10, showSizeChanger: false }}
+                        pagination={batchesPagination.pagination}
                       />
                     ),
                   },
@@ -633,7 +640,7 @@ export default function GovernanceQualityPanel() {
                   size="small"
                   columns={eventColumns}
                   dataSource={events}
-                  pagination={{ pageSize: 10, showSizeChanger: false }}
+                  pagination={eventsPagination.pagination}
                   locale={{
                     emptyText: <Empty description={t("governanceQuality.noEvent")} />,
                   }}

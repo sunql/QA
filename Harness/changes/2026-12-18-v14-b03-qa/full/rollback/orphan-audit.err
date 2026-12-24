@@ -1,0 +1,19 @@
+/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/app/infrastructure/milvus_client.py:187: PyMilvusDeprecationWarning: `connections.has_connection` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  if connections.has_connection(_connAlias()) and _connectedDbName == desiredDb:
+/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/app/infrastructure/milvus_client.py:194: PyMilvusDeprecationWarning: `connections.has_connection` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  elif connections.has_connection(_connAlias()):
+/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/app/infrastructure/milvus_client.py:201: PyMilvusDeprecationWarning: `connections.connect` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  connections.connect(alias=_connAlias(), host=host, port=port, db_name=desiredDb)
+/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/app/infrastructure/milvus_client.py:189: PyMilvusDeprecationWarning: `utility.list_collections` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  utility.list_collections(using=_connAlias())
+/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/app/infrastructure/milvus_client.py:232: PyMilvusDeprecationWarning: `utility.has_collection` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  if utility.has_collection(name, using=_connAlias()):
+/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/app/infrastructure/milvus_client.py:233: PyMilvusDeprecationWarning: `Collection` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  collection = Collection(name, using=_connAlias())
+/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/app/infrastructure/milvus_client.py:207: PyMilvusDeprecationWarning: `Collection.indexes` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  return any(getattr(idx, "field_name", "") == "embedding" for idx in collection.indexes)
+/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/app/infrastructure/milvus_client.py:240: PyMilvusDeprecationWarning: `Collection.load` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  collection.load()
+/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-mv/backend/scripts/audit_wiki_vector_orphans.py:105: PyMilvusDeprecationWarning: `Collection.query_iterator` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient.query_iterator()` instead.
+  iterator = collection.query_iterator(
+2026-12-19 15:35:51,755 [WARNING][__setup_ts_by_request]: failed to get mvccTs from milvus server, use client-side ts instead (query_iterator.py:306)

@@ -1,0 +1,13 @@
+group,round,sha,mode_pg,mode_wiki,job_s,pytest_s,pg_reset_s,wiki_flush_count,wiki_flush_s,passed,failed,exit_code,complete,evidence_path
+A,1,789ae718a0542ed05f0151bca0f83c7427f3c72c,full,false,326.126,323.466,12.293,261,162.995,PASS,0,0,true,Harness/changes/2026-12-18-v14-b03-qa/runs/round1/A
+B,1,789ae718a0542ed05f0151bca0f83c7427f3c72c,selective,false,314.987,312.832,6.984,261,162.37,PASS,0,0,true,Harness/changes/2026-12-18-v14-b03-qa/runs/round1/B
+C,1,789ae718a0542ed05f0151bca0f83c7427f3c72c,full,true,156.699,154.527,12.125,62,62.897,PASS,0,0,true,Harness/changes/2026-12-18-v14-b03-qa/runs/round1/C
+D,1,789ae718a0542ed05f0151bca0f83c7427f3c72c,selective,true,149.38,147.256,6.789,62,60.899,PASS,0,0,true,Harness/changes/2026-12-18-v14-b03-qa/runs/round1/D
+A,2,789ae718a0542ed05f0151bca0f83c7427f3c72c,full,false,322.909,320.69,11.609,261,163.942,PASS,0,0,true,Harness/changes/2026-12-18-v14-b03-qa/runs/round2/A
+B,2,789ae718a0542ed05f0151bca0f83c7427f3c72c,selective,false,314.215,311.977,6.741,261,161.347,PASS,0,0,true,Harness/changes/2026-12-18-v14-b03-qa/runs/round2/B
+C,2,789ae718a0542ed05f0151bca0f83c7427f3c72c,full,true,156.691,154.464,11.726,62,62.935,PASS,0,0,true,Harness/changes/2026-12-18-v14-b03-qa/runs/round2/C
+D,2,789ae718a0542ed05f0151bca0f83c7427f3c72c,selective,true,153.715,151.597,6.493,62,62.117,PASS,0,0,true,Harness/changes/2026-12-18-v14-b03-qa/runs/round2/D
+A,3,789ae718a0542ed05f0151bca0f83c7427f3c72c,full,false,321.218,319.043,11.343,261,163.628,PASS,0,0,true,Harness/changes/2026-12-18-v14-b03-qa/runs/round3/A
+B,3,789ae718a0542ed05f0151bca0f83c7427f3c72c,selective,false,320.729,318.41,6.824,261,163.112,PASS,0,0,true,Harness/changes/2026-12-18-v14-b03-qa/runs/round3/B
+C,3,789ae718a0542ed05f0151bca0f83c7427f3c72c,full,true,154.873,152.718,11.554,62,60.978,PASS,0,0,true,Harness/changes/2026-12-18-v14-b03-qa/runs/round3/C
+D,3,789ae718a0542ed05f0151bca0f83c7427f3c72c,selective,true,149.986,147.77,6.573,62,60.419,PASS,0,0,true,Harness/changes/2026-12-18-v14-b03-qa/runs/round3/D

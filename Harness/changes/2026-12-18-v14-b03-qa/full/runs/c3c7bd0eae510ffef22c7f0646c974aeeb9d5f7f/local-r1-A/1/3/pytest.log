@@ -1,0 +1,457 @@
+........................................................................ [  5%]
+........................................................................ [ 11%]
+........................................................................ [ 17%]
+........................................................................ [ 23%]
+........................................................................ [ 29%]
+........................................................................ [ 35%]
+............................sssssssssss................................. [ 41%]
+........................................................................ [ 47%]
+........................................................................ [ 53%]
+........................................................................ [ 59%]
+........................................................................ [ 65%]
+........................................................................ [ 71%]
+........................................................................ [ 77%]
+........................................................................ [ 83%]
+........................................................................ [ 89%]
+........................................................................ [ 95%]
+........................................................                 [100%]
+=============================== warnings summary ===============================
+app/tests/integration/test_authority_department_api.py: 19 warnings
+app/tests/integration/test_class_restore.py: 7 warnings
+app/tests/integration/test_document_artifact_lifecycle.py: 2 warnings
+app/tests/integration/test_document_index_run.py: 1 warning
+app/tests/integration/test_documents_clearance.py: 30 warnings
+app/tests/integration/test_index_service_pipeline.py: 2 warnings
+app/tests/integration/test_mcp_server.py: 1 warning
+app/tests/integration/test_milvus_wiki_fields.py: 3 warnings
+app/tests/integration/test_ontology_api.py: 2 warnings
+app/tests/integration/test_ontology_metric_write_gate.py: 1 warning
+app/tests/integration/test_ontology_relation_api.py: 1 warning
+app/tests/integration/test_p0_02_v13_real_milvus.py: 13 warnings
+app/tests/integration/test_publish_pointer_migration.py: 1 warning
+app/tests/integration/test_reconcile_milvus_id_mapping.py: 8 warnings
+app/tests/integration/test_wiki_batch_delete_api.py: 43 warnings
+app/tests/integration/test_wiki_dedup_api.py: 12 warnings
+app/tests/integration/test_wiki_graph_insights_api.py: 27 warnings
+app/tests/integration/test_wiki_structure_api.py: 37 warnings
+app/tests/integration/test_workinstruction_biff8.py: 2 warnings
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/infrastructure/milvus_client.py:188: PyMilvusDeprecationWarning: `connections.has_connection` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    if connections.has_connection(_connAlias()) and _connectedDbName == desiredDb:
+
+app/tests/integration/test_authority_department_api.py::test_create_page_with_authority_department_roundtrip
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/infrastructure/milvus_client.py:195: PyMilvusDeprecationWarning: `connections.has_connection` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    elif connections.has_connection(_connAlias()):
+
+app/tests/integration/test_authority_department_api.py::test_create_page_with_authority_department_roundtrip
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/infrastructure/milvus_client.py:202: PyMilvusDeprecationWarning: `connections.connect` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    connections.connect(alias=_connAlias(), host=host, port=port, db_name=desiredDb)
+
+app/tests/integration/test_authority_department_api.py: 19 warnings
+app/tests/integration/test_class_restore.py: 7 warnings
+app/tests/integration/test_document_artifact_lifecycle.py: 2 warnings
+app/tests/integration/test_document_index_run.py: 1 warning
+app/tests/integration/test_documents_clearance.py: 30 warnings
+app/tests/integration/test_index_service_pipeline.py: 2 warnings
+app/tests/integration/test_mcp_server.py: 1 warning
+app/tests/integration/test_milvus_wiki_fields.py: 3 warnings
+app/tests/integration/test_ontology_api.py: 2 warnings
+app/tests/integration/test_ontology_metric_write_gate.py: 1 warning
+app/tests/integration/test_ontology_relation_api.py: 1 warning
+app/tests/integration/test_p0_02_v13_real_milvus.py: 13 warnings
+app/tests/integration/test_publish_pointer_migration.py: 1 warning
+app/tests/integration/test_reconcile_milvus_id_mapping.py: 8 warnings
+app/tests/integration/test_wiki_batch_delete_api.py: 43 warnings
+app/tests/integration/test_wiki_dedup_api.py: 12 warnings
+app/tests/integration/test_wiki_graph_insights_api.py: 27 warnings
+app/tests/integration/test_wiki_structure_api.py: 37 warnings
+app/tests/integration/test_workinstruction_biff8.py: 2 warnings
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/utils/qa_perf_ops.py:277: PyMilvusDeprecationWarning: `utility.has_collection` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    return original(*args, **kwargs)
+
+app/tests/integration/test_authority_department_api.py: 19 warnings
+app/tests/integration/test_class_restore.py: 7 warnings
+app/tests/integration/test_document_artifact_lifecycle.py: 2 warnings
+app/tests/integration/test_document_index_run.py: 1 warning
+app/tests/integration/test_documents_clearance.py: 30 warnings
+app/tests/integration/test_index_service_pipeline.py: 2 warnings
+app/tests/integration/test_mcp_server.py: 1 warning
+app/tests/integration/test_milvus_wiki_fields.py: 3 warnings
+app/tests/integration/test_ontology_api.py: 2 warnings
+app/tests/integration/test_ontology_metric_write_gate.py: 1 warning
+app/tests/integration/test_ontology_relation_api.py: 1 warning
+app/tests/integration/test_p0_02_v13_real_milvus.py: 13 warnings
+app/tests/integration/test_publish_pointer_migration.py: 1 warning
+app/tests/integration/test_reconcile_milvus_id_mapping.py: 8 warnings
+app/tests/integration/test_wiki_batch_delete_api.py: 43 warnings
+app/tests/integration/test_wiki_dedup_api.py: 12 warnings
+app/tests/integration/test_wiki_graph_insights_api.py: 27 warnings
+app/tests/integration/test_wiki_structure_api.py: 37 warnings
+app/tests/integration/test_workinstruction_biff8.py: 2 warnings
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/utils/qa_perf_ops.py:243: PyMilvusDeprecationWarning: `Collection` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    return original(self, *args, **kwargs)
+
+app/tests/integration/test_authority_department_api.py: 19 warnings
+app/tests/integration/test_class_restore.py: 7 warnings
+app/tests/integration/test_document_artifact_lifecycle.py: 2 warnings
+app/tests/integration/test_document_index_run.py: 1 warning
+app/tests/integration/test_documents_clearance.py: 30 warnings
+app/tests/integration/test_index_service_pipeline.py: 2 warnings
+app/tests/integration/test_mcp_server.py: 1 warning
+app/tests/integration/test_milvus_wiki_fields.py: 3 warnings
+app/tests/integration/test_ontology_api.py: 2 warnings
+app/tests/integration/test_ontology_metric_write_gate.py: 1 warning
+app/tests/integration/test_ontology_relation_api.py: 1 warning
+app/tests/integration/test_p0_02_v13_real_milvus.py: 13 warnings
+app/tests/integration/test_publish_pointer_migration.py: 1 warning
+app/tests/integration/test_reconcile_milvus_id_mapping.py: 8 warnings
+app/tests/integration/test_wiki_batch_delete_api.py: 43 warnings
+app/tests/integration/test_wiki_dedup_api.py: 12 warnings
+app/tests/integration/test_wiki_graph_insights_api.py: 27 warnings
+app/tests/integration/test_wiki_structure_api.py: 37 warnings
+app/tests/integration/test_workinstruction_biff8.py: 2 warnings
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/infrastructure/milvus_client.py:208: PyMilvusDeprecationWarning: `Collection.indexes` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    return any(getattr(idx, "field_name", "") == "embedding" for idx in collection.indexes)
+
+app/tests/integration/test_authority_department_api.py: 1 warning
+app/tests/integration/test_class_restore.py: 1 warning
+app/tests/integration/test_document_artifact_lifecycle.py: 1 warning
+app/tests/integration/test_ontology_api.py: 1 warning
+app/tests/integration/test_p0_02_v13_real_milvus.py: 13 warnings
+app/tests/integration/test_reconcile_milvus_id_mapping.py: 8 warnings
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/utils/qa_perf_ops.py:243: PyMilvusDeprecationWarning: `Collection.create_index` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    return original(self, *args, **kwargs)
+
+app/tests/integration/test_authority_department_api.py: 19 warnings
+app/tests/integration/test_class_restore.py: 7 warnings
+app/tests/integration/test_document_artifact_lifecycle.py: 2 warnings
+app/tests/integration/test_document_index_run.py: 1 warning
+app/tests/integration/test_documents_clearance.py: 30 warnings
+app/tests/integration/test_index_service_pipeline.py: 2 warnings
+app/tests/integration/test_mcp_server.py: 1 warning
+app/tests/integration/test_milvus_wiki_fields.py: 3 warnings
+app/tests/integration/test_ontology_api.py: 2 warnings
+app/tests/integration/test_ontology_metric_write_gate.py: 1 warning
+app/tests/integration/test_ontology_relation_api.py: 1 warning
+app/tests/integration/test_p0_02_v13_real_milvus.py: 13 warnings
+app/tests/integration/test_publish_pointer_migration.py: 1 warning
+app/tests/integration/test_reconcile_milvus_id_mapping.py: 8 warnings
+app/tests/integration/test_wiki_batch_delete_api.py: 43 warnings
+app/tests/integration/test_wiki_dedup_api.py: 12 warnings
+app/tests/integration/test_wiki_graph_insights_api.py: 27 warnings
+app/tests/integration/test_wiki_structure_api.py: 37 warnings
+app/tests/integration/test_workinstruction_biff8.py: 2 warnings
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/utils/qa_perf_ops.py:243: PyMilvusDeprecationWarning: `Collection.load` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    return original(self, *args, **kwargs)
+
+app/tests/integration/test_authority_department_api.py: 19 warnings
+app/tests/integration/test_class_restore.py: 7 warnings
+app/tests/integration/test_document_artifact_lifecycle.py: 2 warnings
+app/tests/integration/test_document_index_run.py: 1 warning
+app/tests/integration/test_documents_clearance.py: 30 warnings
+app/tests/integration/test_index_service_pipeline.py: 1 warning
+app/tests/integration/test_mcp_server.py: 1 warning
+app/tests/integration/test_milvus_wiki_fields.py: 3 warnings
+app/tests/integration/test_ontology_metric_write_gate.py: 1 warning
+app/tests/integration/test_ontology_relation_api.py: 1 warning
+app/tests/integration/test_p0_02_v13_real_milvus.py: 13 warnings
+app/tests/integration/test_publish_pointer_migration.py: 1 warning
+app/tests/integration/test_reconcile_milvus_id_mapping.py: 4 warnings
+app/tests/integration/test_wiki_batch_delete_api.py: 43 warnings
+app/tests/integration/test_wiki_dedup_api.py: 12 warnings
+app/tests/integration/test_wiki_graph_insights_api.py: 27 warnings
+app/tests/integration/test_wiki_structure_api.py: 37 warnings
+app/tests/integration/test_workinstruction_biff8.py: 2 warnings
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/utils/qa_perf_ops.py:243: PyMilvusDeprecationWarning: `Collection.delete` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    return original(self, *args, **kwargs)
+
+app/tests/integration/test_authority_department_api.py: 19 warnings
+app/tests/integration/test_class_restore.py: 7 warnings
+app/tests/integration/test_document_artifact_lifecycle.py: 2 warnings
+app/tests/integration/test_document_index_run.py: 1 warning
+app/tests/integration/test_documents_clearance.py: 30 warnings
+app/tests/integration/test_index_service_pipeline.py: 1 warning
+app/tests/integration/test_mcp_server.py: 1 warning
+app/tests/integration/test_milvus_wiki_fields.py: 3 warnings
+app/tests/integration/test_ontology_metric_write_gate.py: 1 warning
+app/tests/integration/test_ontology_relation_api.py: 1 warning
+app/tests/integration/test_p0_02_v13_real_milvus.py: 13 warnings
+app/tests/integration/test_publish_pointer_migration.py: 1 warning
+app/tests/integration/test_reconcile_milvus_id_mapping.py: 7 warnings
+app/tests/integration/test_wiki_batch_delete_api.py: 43 warnings
+app/tests/integration/test_wiki_dedup_api.py: 12 warnings
+app/tests/integration/test_wiki_graph_insights_api.py: 27 warnings
+app/tests/integration/test_wiki_structure_api.py: 37 warnings
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/utils/qa_perf_ops.py:243: PyMilvusDeprecationWarning: `Collection.flush` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    return original(self, *args, **kwargs)
+
+app/tests/integration/test_authority_department_api.py: 18 warnings
+app/tests/integration/test_class_restore.py: 7 warnings
+app/tests/integration/test_document_artifact_lifecycle.py: 2 warnings
+app/tests/integration/test_document_index_run.py: 1 warning
+app/tests/integration/test_documents_clearance.py: 30 warnings
+app/tests/integration/test_index_service_pipeline.py: 2 warnings
+app/tests/integration/test_mcp_server.py: 1 warning
+app/tests/integration/test_milvus_wiki_fields.py: 3 warnings
+app/tests/integration/test_ontology_api.py: 2 warnings
+app/tests/integration/test_ontology_metric_write_gate.py: 1 warning
+app/tests/integration/test_ontology_relation_api.py: 1 warning
+app/tests/integration/test_p0_02_v13_real_milvus.py: 13 warnings
+app/tests/integration/test_publish_pointer_migration.py: 1 warning
+app/tests/integration/test_reconcile_milvus_id_mapping.py: 8 warnings
+app/tests/integration/test_wiki_batch_delete_api.py: 43 warnings
+app/tests/integration/test_wiki_dedup_api.py: 12 warnings
+app/tests/integration/test_wiki_graph_insights_api.py: 27 warnings
+app/tests/integration/test_wiki_structure_api.py: 37 warnings
+app/tests/integration/test_workinstruction_biff8.py: 2 warnings
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/utils/qa_perf_ops.py:277: PyMilvusDeprecationWarning: `utility.list_collections` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    return original(*args, **kwargs)
+
+app/tests/integration/test_document_artifact_lifecycle.py: 2 warnings
+app/tests/integration/test_document_index_run.py: 1 warning
+app/tests/integration/test_documents_clearance.py: 30 warnings
+app/tests/integration/test_index_service_pipeline.py: 1 warning
+app/tests/integration/test_milvus_wiki_fields.py: 1 warning
+app/tests/integration/test_p0_02_v13_real_milvus.py: 13 warnings
+app/tests/integration/test_publish_pointer_migration.py: 1 warning
+app/tests/integration/test_reconcile_milvus_id_mapping.py: 8 warnings
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/utils/qa_perf_ops.py:243: PyMilvusDeprecationWarning: `Collection.query` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    return original(self, *args, **kwargs)
+
+app/tests/integration/test_documents_clearance.py: 30 warnings
+app/tests/integration/test_index_service_pipeline.py: 1 warning
+app/tests/integration/test_milvus_wiki_fields.py: 3 warnings
+app/tests/integration/test_p0_02_v13_real_milvus.py: 13 warnings
+app/tests/integration/test_reconcile_milvus_id_mapping.py: 7 warnings
+app/tests/integration/test_workinstruction_biff8.py: 2 warnings
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/utils/qa_perf_ops.py:243: PyMilvusDeprecationWarning: `Collection.insert` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    return original(self, *args, **kwargs)
+
+app/tests/integration/test_index_service_pipeline.py::test_v2_full_field_roundtrip_against_real_milvus
+app/tests/integration/test_milvus_wiki_fields.py::TestRoundTrip::test_delete_scopes_to_one_page
+app/tests/integration/test_reconcile_milvus_id_mapping.py::test_backfill_writes_external_id_for_rows_missing_it
+app/tests/integration/test_reconcile_milvus_id_mapping.py::test_backfill_is_idempotent
+app/tests/integration/test_reconcile_milvus_id_mapping.py::test_backfill_then_reconcile_yields_zero_diff
+app/tests/integration/test_reconcile_milvus_id_mapping.py::test_backfill_leaves_no_row_with_empty_external_id
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/utils/qa_perf_ops.py:243: PyMilvusDeprecationWarning: `Collection.release` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    return original(self, *args, **kwargs)
+
+app/tests/integration/test_index_service_pipeline.py::test_v2_full_field_roundtrip_against_real_milvus
+app/tests/integration/test_reconcile_milvus_id_mapping.py::test_backfill_writes_external_id_for_rows_missing_it
+app/tests/integration/test_reconcile_milvus_id_mapping.py::test_backfill_is_idempotent
+app/tests/integration/test_reconcile_milvus_id_mapping.py::test_backfill_then_reconcile_yields_zero_diff
+app/tests/integration/test_reconcile_milvus_id_mapping.py::test_backfill_leaves_no_row_with_empty_external_id
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/utils/qa_perf_ops.py:277: PyMilvusDeprecationWarning: `utility.wait_for_loading_complete` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    return original(*args, **kwargs)
+
+app/tests/integration/test_milvus_wiki_fields.py::TestRoundTrip::test_metadata_survives_insert_and_search
+app/tests/integration/test_milvus_wiki_fields.py::TestRoundTrip::test_status_exclude_filters_expired
+app/tests/integration/test_p0_02_v13_real_milvus.py::test_b0101_two_versions_publish_on_real_collection
+app/tests/integration/test_p0_02_v13_real_milvus.py::test_b0101_real_collection_holds_both_versions
+app/tests/integration/test_p0_02_v13_real_milvus.py::test_b0102_two_candidates_concurrent_pointer_commits_once
+app/tests/integration/test_p0_02_v13_real_milvus.py::test_b0102_half_written_candidate_is_not_delivered
+app/tests/integration/test_p0_02_v13_real_milvus.py::test_b0103_four_states_through_real_read_path
+app/tests/integration/test_p0_02_v13_real_milvus.py::test_b0103_old_version_high_similarity_does_not_override
+app/tests/integration/test_p0_02_v13_real_milvus.py::test_b0103_revoked_or_disabled_catalog_is_not_delivered
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/utils/qa_perf_ops.py:243: PyMilvusDeprecationWarning: `Collection.search` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    return original(self, *args, **kwargs)
+
+app/tests/integration/test_p0_02_v13_real_milvus.py: 13 warnings
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/tests/integration/_p002_v13_support.py:175: PyMilvusDeprecationWarning: `Collection.drop` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    ).drop()
+
+app/tests/integration/test_reconcile_milvus_id_mapping.py::test_reconcile_reports_clean_when_both_sides_align
+app/tests/integration/test_reconcile_milvus_id_mapping.py::test_reconcile_writes_placeholder_when_milvus_has_row_but_pg_missing
+app/tests/integration/test_reconcile_milvus_id_mapping.py::test_reconcile_warns_when_pg_has_mapping_but_milvus_missing
+app/tests/integration/test_reconcile_milvus_id_mapping.py::test_reconcile_errors_when_unified_ids_mismatch
+app/tests/integration/test_reconcile_milvus_id_mapping.py::test_backfill_writes_external_id_for_rows_missing_it
+app/tests/integration/test_reconcile_milvus_id_mapping.py::test_backfill_is_idempotent
+app/tests/integration/test_reconcile_milvus_id_mapping.py::test_backfill_then_reconcile_yields_zero_diff
+app/tests/integration/test_reconcile_milvus_id_mapping.py::test_backfill_leaves_no_row_with_empty_external_id
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/tests/milvus_isolation.py:115: PyMilvusDeprecationWarning: `Collection.drop` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    Collection(name, using=_connAlias()).drop()
+
+app/tests/integration/test_wiki_graph_insights_api.py::test_get_insights_empty_when_never_scanned
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/api/v1/wiki_graph.py:390: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    scannedAt = latestUpdate or datetime.utcnow()
+
+app/tests/integration/test_wiki_structure_api.py::test_all_conditions_matched
+  app/tests/integration/test_wiki_structure_api.py:198: PytestWarning: The test <Function test_all_conditions_matched> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_all_conditions_matched() -> None:
+
+app/tests/integration/test_wiki_structure_api.py::test_single_failing_condition_blocks_match
+  app/tests/integration/test_wiki_structure_api.py:207: PytestWarning: The test <Function test_single_failing_condition_blocks_match> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_single_failing_condition_blocks_match() -> None:
+
+app/tests/integration/test_wiki_structure_api.py::test_missing_field_is_undecidable_not_unmatched
+  app/tests/integration/test_wiki_structure_api.py:216: PytestWarning: The test <Function test_missing_field_is_undecidable_not_unmatched> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_missing_field_is_undecidable_not_unmatched() -> None:
+
+app/tests/integration/test_wiki_structure_api.py::test_non_numeric_value_in_numeric_comparison_is_undecidable
+  app/tests/integration/test_wiki_structure_api.py:236: PytestWarning: The test <Function test_non_numeric_value_in_numeric_comparison_is_undecidable> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_non_numeric_value_in_numeric_comparison_is_undecidable() -> None:
+
+app/tests/integration/test_wiki_structure_api.py::test_string_equality_is_decidable
+  app/tests/integration/test_wiki_structure_api.py:245: PytestWarning: The test <Function test_string_equality_is_decidable> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_string_equality_is_decidable() -> None:
+
+app/tests/integration/test_wiki_structure_api.py::test_operator_alias_is_normalized
+  app/tests/integration/test_wiki_structure_api.py:258: PytestWarning: The test <Function test_operator_alias_is_normalized> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_operator_alias_is_normalized() -> None:
+
+app/tests/integration/test_wiki_structure_api.py::test_unknown_operator_raises_instead_of_silently_denying
+  app/tests/integration/test_wiki_structure_api.py:276: PytestWarning: The test <Function test_unknown_operator_raises_instead_of_silently_denying> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_unknown_operator_raises_instead_of_silently_denying() -> None:
+
+app/tests/integration/test_wiki_structure_api.py::test_not_in_operator
+  app/tests/integration/test_wiki_structure_api.py:293: PytestWarning: The test <Function test_not_in_operator> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_not_in_operator() -> None:
+
+app/tests/integration/test_wiki_structure_api.py::test_in_with_scalar_rule_value_is_undecidable
+  app/tests/integration/test_wiki_structure_api.py:306: PytestWarning: The test <Function test_in_with_scalar_rule_value_is_undecidable> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_in_with_scalar_rule_value_is_undecidable() -> None:
+
+app/tests/integration/test_wiki_structure_api.py::test_rule_without_conditions_is_rejected[empty-list]
+  app/tests/integration/test_wiki_structure_api.py:321: PytestWarning: The test <Function test_rule_without_conditions_is_rejected[empty-list]> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    @pytest.mark.parametrize(
+
+app/tests/integration/test_wiki_structure_api.py::test_rule_without_conditions_is_rejected[missing-key]
+  app/tests/integration/test_wiki_structure_api.py:321: PytestWarning: The test <Function test_rule_without_conditions_is_rejected[missing-key]> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    @pytest.mark.parametrize(
+
+app/tests/integration/test_wiki_structure_api.py::test_rule_without_conditions_is_rejected[not-a-list]
+  app/tests/integration/test_wiki_structure_api.py:321: PytestWarning: The test <Function test_rule_without_conditions_is_rejected[not-a-list]> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    @pytest.mark.parametrize(
+
+app/tests/integration/test_wiki_structure_api.py::test_dry_run_reports_passed_case
+  app/tests/integration/test_wiki_structure_api.py:343: PytestWarning: The test <Function test_dry_run_reports_passed_case> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_dry_run_reports_passed_case() -> None:
+
+app/tests/integration/test_wiki_structure_api.py::test_dry_run_reports_failed_case_with_diverging_condition
+  app/tests/integration/test_wiki_structure_api.py:365: PytestWarning: The test <Function test_dry_run_reports_failed_case_with_diverging_condition> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_dry_run_reports_failed_case_with_diverging_condition() -> None:
+
+app/tests/integration/test_wiki_structure_api.py::test_dry_run_counts_undecidable_separately_from_failed
+  app/tests/integration/test_wiki_structure_api.py:386: PytestWarning: The test <Function test_dry_run_counts_undecidable_separately_from_failed> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_dry_run_counts_undecidable_separately_from_failed() -> None:
+
+app/tests/integration/test_wiki_structure_api.py::test_dry_run_with_no_examples_is_not_an_error
+  app/tests/integration/test_wiki_structure_api.py:405: PytestWarning: The test <Function test_dry_run_with_no_examples_is_not_an_error> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_dry_run_with_no_examples_is_not_an_error() -> None:
+
+app/tests/integration/test_wiki_structure_api.py::test_dry_run_rejects_malformed_example[missing-expected-output]
+  app/tests/integration/test_wiki_structure_api.py:415: PytestWarning: The test <Function test_dry_run_rejects_malformed_example[missing-expected-output]> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    @pytest.mark.parametrize(
+
+app/tests/integration/test_wiki_structure_api.py::test_dry_run_rejects_malformed_example[missing-matched-key]
+  app/tests/integration/test_wiki_structure_api.py:415: PytestWarning: The test <Function test_dry_run_rejects_malformed_example[missing-matched-key]> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    @pytest.mark.parametrize(
+
+app/tests/integration/test_wiki_structure_api.py::test_dry_run_rejects_malformed_example[input-not-an-object]
+  app/tests/integration/test_wiki_structure_api.py:415: PytestWarning: The test <Function test_dry_run_rejects_malformed_example[input-not-an-object]> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    @pytest.mark.parametrize(
+
+app/tests/integration/test_wiki_structure_api.py::test_dry_run_rejects_malformed_example[matched-not-a-boolean]
+  app/tests/integration/test_wiki_structure_api.py:415: PytestWarning: The test <Function test_dry_run_rejects_malformed_example[matched-not-a-boolean]> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    @pytest.mark.parametrize(
+
+app/tests/integration/test_wiki_structure_api.py::test_dry_run_example_cannot_smuggle_extra_shape
+  app/tests/integration/test_wiki_structure_api.py:438: PytestWarning: The test <Function test_dry_run_example_cannot_smuggle_extra_shape> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_dry_run_example_cannot_smuggle_extra_shape() -> None:
+
+app/tests/integration/test_wiki_structure_api.py::test_derive_rule_kind[order-only]
+  app/tests/integration/test_wiki_structure_api.py:827: PytestWarning: The test <Function test_derive_rule_kind[order-only]> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    @pytest.mark.parametrize(
+
+app/tests/integration/test_wiki_structure_api.py::test_derive_rule_kind[order-pair]
+  app/tests/integration/test_wiki_structure_api.py:827: PytestWarning: The test <Function test_derive_rule_kind[order-pair]> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    @pytest.mark.parametrize(
+
+app/tests/integration/test_wiki_structure_api.py::test_derive_rule_kind[mixed-eq-first]
+  app/tests/integration/test_wiki_structure_api.py:827: PytestWarning: The test <Function test_derive_rule_kind[mixed-eq-first]> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    @pytest.mark.parametrize(
+
+app/tests/integration/test_wiki_structure_api.py::test_derive_rule_kind[in]
+  app/tests/integration/test_wiki_structure_api.py:827: PytestWarning: The test <Function test_derive_rule_kind[in]> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    @pytest.mark.parametrize(
+
+app/tests/integration/test_wiki_structure_api.py::test_derive_rule_kind[not-in]
+  app/tests/integration/test_wiki_structure_api.py:827: PytestWarning: The test <Function test_derive_rule_kind[not-in]> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    @pytest.mark.parametrize(
+
+app/tests/integration/test_wiki_structure_api.py::test_derive_rule_kind[membership-wins]
+  app/tests/integration/test_wiki_structure_api.py:827: PytestWarning: The test <Function test_derive_rule_kind[membership-wins]> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    @pytest.mark.parametrize(
+
+app/tests/integration/test_wiki_structure_api.py::test_derive_rule_kind[equality]
+  app/tests/integration/test_wiki_structure_api.py:827: PytestWarning: The test <Function test_derive_rule_kind[equality]> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    @pytest.mark.parametrize(
+
+app/tests/integration/test_wiki_structure_api.py::test_derive_rule_kind[inequality]
+  app/tests/integration/test_wiki_structure_api.py:827: PytestWarning: The test <Function test_derive_rule_kind[inequality]> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    @pytest.mark.parametrize(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 50 durations =============================
+163.16s call     app/tests/integration/test_wiki_batch_delete_api.py::test_medium_batch_with_all_ids_hitting_deletes_and_audits_every_row
+31.70s call     app/tests/integration/test_p0_07_acceptance.py::test_c03_t06_lost_notification_under_5s
+18.07s call     app/tests/integration/test_reconcile_milvus_id_mapping.py::test_backfill_is_idempotent
+17.56s call     app/tests/integration/test_reconcile_milvus_id_mapping.py::test_backfill_then_reconcile_yields_zero_diff
+17.22s call     app/tests/integration/test_reconcile_milvus_id_mapping.py::test_backfill_writes_external_id_for_rows_missing_it
+16.81s call     app/tests/integration/test_reconcile_milvus_id_mapping.py::test_backfill_leaves_no_row_with_empty_external_id
+15.21s setup    app/tests/integration/test_reconcile_milvus_id_mapping.py::test_backfill_then_reconcile_yields_zero_diff
+15.04s setup    app/tests/integration/test_reconcile_milvus_id_mapping.py::test_reconcile_writes_placeholder_when_milvus_has_row_but_pg_missing
+14.16s setup    app/tests/integration/test_reconcile_milvus_id_mapping.py::test_reconcile_reports_clean_when_both_sides_align
+13.15s setup    app/tests/integration/test_reconcile_milvus_id_mapping.py::test_reconcile_errors_when_unified_ids_mismatch
+12.71s setup    app/tests/integration/test_documents_clearance.py::TestDocumentsClearanceExhaustive::test_restricted_user_list_sees_l1_l2_not_l3
+12.63s setup    app/tests/integration/test_reconcile_milvus_id_mapping.py::test_backfill_is_idempotent
+12.42s setup    app/tests/integration/test_documents_clearance.py::TestDocumentsClearanceExhaustive::test_restricted_user_detail_403_for_l3
+12.28s setup    app/tests/integration/test_reconcile_milvus_id_mapping.py::test_backfill_writes_external_id_for_rows_missing_it
+12.25s call     app/tests/integration/test_p0_07_acceptance.py::test_t06_reconnect_under_5s
+11.94s setup    app/tests/integration/test_reconcile_milvus_id_mapping.py::test_backfill_leaves_no_row_with_empty_external_id
+11.73s setup    app/tests/integration/test_documents_clearance.py::TestDocumentsClearanceExhaustive::test_regular_user_list_sees_only_l1
+11.54s setup    app/tests/integration/test_documents_clearance.py::TestDocumentsClearanceExhaustive::test_compliance_officer_detail_200_for_all_levels
+11.32s setup    app/tests/integration/test_documents_clearance.py::TestDocumentsClearanceExhaustive::test_l3_acl_user_list_sees_all_levels
+11.25s setup    app/tests/integration/test_documents_clearance.py::TestDocumentsClearanceExhaustive::test_compliance_officer_list_sees_all_levels
+11.20s call     app/tests/integration/test_p0_07_acceptance.py::test_c02_t06_normal_propagation_under_5s
+10.84s setup    app/tests/integration/test_documents_clearance.py::TestDocumentsClearanceExhaustive::test_regular_user_detail_403_for_l2_and_l3
+10.74s call     app/tests/integration/test_p0_02_v13_real_milvus.py::test_b0102_surplus_row_blocks_publish
+10.73s setup    app/tests/integration/test_documents_clearance.py::TestDocumentsClearanceExhaustive::test_l3_acl_user_detail_200_for_all_levels
+9.17s setup    app/tests/integration/test_documents_clearance.py::TestDocumentsClearanceFilter::test_documents_list_includes_l2_for_restricted_user
+8.97s call     app/tests/integration/test_p0_02_v13_real_milvus.py::test_b0103_four_states_through_real_read_path
+8.94s call     app/tests/integration/test_p0_02_v13_real_milvus.py::test_b0102_two_candidates_concurrent_pointer_commits_once
+8.81s call     app/tests/integration/test_p0_02_v13_real_milvus.py::test_b0102_legacy_row_without_version_is_not_published
+8.02s call     app/tests/integration/test_milvus_wiki_fields.py::TestRoundTrip::test_delete_scopes_to_one_page
+7.80s setup    app/tests/integration/test_documents_clearance.py::TestDocumentsClearanceFilter::test_documents_list_excludes_l3_for_unauthorized
+6.85s call     app/tests/integration/test_index_service_pipeline.py::test_v2_full_field_roundtrip_against_real_milvus
+6.82s call     app/tests/integration/test_p0_02_v13_real_milvus.py::test_b0102_wrong_version_candidate_is_not_published
+6.37s call     app/tests/integration/test_alembic_0076.py::test_0076_downgrade_drops_column_and_upgrade_restores
+6.36s call     app/tests/integration/test_p0_02_v13_real_milvus.py::test_b0102_half_written_candidate_is_not_delivered
+6.35s call     app/tests/integration/test_wiki_graph_insights_api.py::test_rescan_without_invoker_records_topology_only
+6.32s call     app/tests/integration/test_p0_02_v13_real_milvus.py::test_b0103_old_version_high_similarity_does_not_override
+6.30s call     app/tests/integration/test_p0_02_v13_real_milvus.py::test_b0101_two_versions_publish_on_real_collection
+6.25s call     app/tests/integration/test_wiki_graph_insights_api.py::test_rescan_bridge_node_requires_three_communities
+5.86s call     app/tests/integration/test_p0_02_v13_real_milvus.py::test_b0101_real_collection_holds_both_versions
+5.86s call     app/tests/integration/test_research_sql_runner.py::test_execute_readonly_times_out
+5.85s call     app/tests/integration/test_p0_02_v13_real_milvus.py::test_b0102_late_old_run_does_not_overwrite_pointer
+5.80s call     app/tests/integration/test_p0_02_v13_real_milvus.py::test_b0102_foreign_document_candidate_is_not_published
+5.80s call     app/tests/integration/test_p0_02_v13_real_milvus.py::test_b0102_duplicate_chunk_row_blocks_publish
+5.62s call     app/tests/integration/test_wiki_dedup_api.py::test_replay_skip_survives_deleted_task_ledger
+5.59s call     app/tests/integration/test_wiki_batch_delete_api.py::test_batch_delete_removes_all_requested_pages
+5.42s call     app/tests/integration/test_wiki_batch_delete_api.py::test_batch_delete_writes_one_audit_row_per_deleted_page
+5.42s call     app/tests/integration/test_alembic_0099.py::test_0099_downgrade_drops_column_and_upgrade_restores
+5.30s call     app/tests/integration/test_wiki_dedup_api.py::test_replay_same_file_yields_one_row_and_all_skipped
+5.28s setup    app/tests/integration/test_dictionary_migration.py::test_seed_is_insert_if_absent
+5.25s call     app/tests/integration/test_alembic_0132.py::test_0132_upgrade_sets_restrict
+=========================== short test summary info ============================
+SKIPPED [1] app/tests/integration/test_graph_traversal_api.py:88: Neo4j 不可达，跳过图推理集成测试
+SKIPPED [1] app/tests/integration/test_graph_traversal_api.py:107: Neo4j 不可达，跳过图推理集成测试
+SKIPPED [1] app/tests/integration/test_graph_traversal_api.py:116: Neo4j 不可达，跳过图推理集成测试
+SKIPPED [1] app/tests/integration/test_graph_traversal_api.py:126: Neo4j 不可达，跳过图推理集成测试
+SKIPPED [1] app/tests/integration/test_graph_traversal_api.py:136: Neo4j 不可达，跳过图推理集成测试
+SKIPPED [1] app/tests/integration/test_graph_traversal_api.py:157: Neo4j 不可达，跳过图推理集成测试
+SKIPPED [1] app/tests/integration/test_graph_traversal_api.py:187: Neo4j 不可达，跳过图推理集成测试
+SKIPPED [1] app/tests/integration/test_graph_traversal_api.py:214: Neo4j 不可达，跳过图推理集成测试
+SKIPPED [1] app/tests/integration/test_graph_traversal_api.py:242: Neo4j 不可达，跳过图推理集成测试
+SKIPPED [1] app/tests/integration/test_graph_traversal_api.py:262: Neo4j 不可达，跳过图推理集成测试
+SKIPPED [1] app/tests/integration/test_graph_traversal_api.py:280: Neo4j 不可达，跳过图推理集成测试
+1197 passed, 11 skipped, 1893 warnings in 2598.54s (0:43:18)

@@ -1,0 +1,20 @@
+{
+  "run": "local-r2-C",
+  "attempt": "1",
+  "shard": "3",
+  "sha": "c3c7bd0eae510ffef22c7f0646c974aeeb9d5f7f",
+  "exit_status": 0,
+  "started_at": 1797682585.4738681,
+  "total_seconds": 2443.362542,
+  "collection_seconds": 6.192903,
+  "collection_overhead_seconds": 3.771822,
+  "collection_overhead_share": 0.001544,
+  "versions": {
+    "pytest": "9.1.1",
+    "pymilvus": "3.0.1",
+    "sqlalchemy": "2.0.51",
+    "neo4j": "6.2.0",
+    "httpx": "0.28.1",
+    "fastapi": "0.141.1"
+  }
+}

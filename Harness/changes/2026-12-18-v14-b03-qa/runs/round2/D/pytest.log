@@ -1,0 +1,126 @@
+..........................                                               [100%]
+=============================== warnings summary ===============================
+app/tests/integration/test_b03_pg_reset.py: 21 warnings
+app/tests/integration/test_b03_wiki_vector_delete.py: 46 warnings
+app/tests/integration/test_wiki_batch_delete_api.py: 1 warning
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/infrastructure/milvus_client.py:188: PyMilvusDeprecationWarning: `connections.has_connection` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    if connections.has_connection(_connAlias()) and _connectedDbName == desiredDb:
+
+app/tests/integration/test_b03_pg_reset.py::test_pg08_emptySparseAndDenseCostMeasurement
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/infrastructure/milvus_client.py:195: PyMilvusDeprecationWarning: `connections.has_connection` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    elif connections.has_connection(_connAlias()):
+
+app/tests/integration/test_b03_pg_reset.py::test_pg08_emptySparseAndDenseCostMeasurement
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/infrastructure/milvus_client.py:202: PyMilvusDeprecationWarning: `connections.connect` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    connections.connect(alias=_connAlias(), host=host, port=port, db_name=desiredDb)
+
+app/tests/integration/test_b03_pg_reset.py: 21 warnings
+app/tests/integration/test_b03_wiki_vector_delete.py: 46 warnings
+app/tests/integration/test_wiki_batch_delete_api.py: 1 warning
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/utils/qa_perf_ops.py:277: PyMilvusDeprecationWarning: `utility.has_collection` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    return original(*args, **kwargs)
+
+app/tests/integration/test_b03_pg_reset.py: 21 warnings
+app/tests/integration/test_b03_wiki_vector_delete.py: 30 warnings
+app/tests/integration/test_wiki_batch_delete_api.py: 1 warning
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/utils/qa_perf_ops.py:243: PyMilvusDeprecationWarning: `Collection` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    return original(self, *args, **kwargs)
+
+app/tests/integration/test_b03_pg_reset.py: 21 warnings
+app/tests/integration/test_b03_wiki_vector_delete.py: 28 warnings
+app/tests/integration/test_wiki_batch_delete_api.py: 1 warning
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/infrastructure/milvus_client.py:208: PyMilvusDeprecationWarning: `Collection.indexes` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    return any(getattr(idx, "field_name", "") == "embedding" for idx in collection.indexes)
+
+app/tests/integration/test_b03_pg_reset.py: 21 warnings
+app/tests/integration/test_b03_wiki_vector_delete.py: 28 warnings
+app/tests/integration/test_wiki_batch_delete_api.py: 1 warning
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/utils/qa_perf_ops.py:243: PyMilvusDeprecationWarning: `Collection.load` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    return original(self, *args, **kwargs)
+
+app/tests/integration/test_b03_pg_reset.py: 21 warnings
+app/tests/integration/test_b03_wiki_vector_delete.py: 16 warnings
+app/tests/integration/test_wiki_batch_delete_api.py: 1 warning
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/utils/qa_perf_ops.py:243: PyMilvusDeprecationWarning: `Collection.delete` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    return original(self, *args, **kwargs)
+
+app/tests/integration/test_b03_pg_reset.py: 21 warnings
+app/tests/integration/test_b03_wiki_vector_delete.py: 25 warnings
+app/tests/integration/test_wiki_batch_delete_api.py: 1 warning
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/utils/qa_perf_ops.py:243: PyMilvusDeprecationWarning: `Collection.flush` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    return original(self, *args, **kwargs)
+
+app/tests/integration/test_b03_pg_reset.py: 20 warnings
+app/tests/integration/test_b03_wiki_vector_delete.py: 46 warnings
+app/tests/integration/test_wiki_batch_delete_api.py: 1 warning
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/utils/qa_perf_ops.py:277: PyMilvusDeprecationWarning: `utility.list_collections` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    return original(*args, **kwargs)
+
+app/tests/integration/test_b03_wiki_vector_delete.py::test_search_guard_orphan_vector_never_leaks_snapshot_content
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/tests/integration/test_b03_wiki_vector_delete.py:68: PyMilvusDeprecationWarning: `Collection.drop` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    Collection("wiki_page_embeddings", using=_connAlias()).drop()
+
+app/tests/integration/test_b03_wiki_vector_delete.py: 15 warnings
+app/tests/integration/test_wiki_batch_delete_api.py: 1 warning
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/utils/qa_perf_ops.py:243: PyMilvusDeprecationWarning: `Collection.create_index` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    return original(self, *args, **kwargs)
+
+app/tests/integration/test_b03_wiki_vector_delete.py: 11 warnings
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/utils/qa_perf_ops.py:243: PyMilvusDeprecationWarning: `Collection.insert` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    return original(self, *args, **kwargs)
+
+app/tests/integration/test_b03_wiki_vector_delete.py: 15 warnings
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/tests/integration/test_b03_wiki_vector_delete.py:74: PyMilvusDeprecationWarning: `Collection.drop` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    Collection("wiki_page_embeddings", using=_connAlias()).drop()
+
+app/tests/integration/test_b03_wiki_vector_delete.py::test_mv01_mixed_missing_duplicates_and_repeat
+app/tests/integration/test_b03_wiki_vector_delete.py::test_mv03_special_chars_multibyte_and_invalid_isolation
+app/tests/integration/test_b03_wiki_vector_delete.py::test_mv04_multi_chunk_scope_and_inbound_relations_untouched
+app/tests/integration/test_b03_wiki_vector_delete.py::test_mv07_interleaved_requests_and_rebuild_not_auto_deleted
+app/tests/integration/test_b03_wiki_vector_delete.py::test_mv08_real_milvus_sample_timing[False]
+app/tests/integration/test_b03_wiki_vector_delete.py::test_mv08_real_milvus_sample_timing[True]
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/utils/qa_perf_ops.py:243: PyMilvusDeprecationWarning: `Collection.release` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    return original(self, *args, **kwargs)
+
+app/tests/integration/test_b03_wiki_vector_delete.py::test_mv01_mixed_missing_duplicates_and_repeat
+app/tests/integration/test_b03_wiki_vector_delete.py::test_mv03_special_chars_multibyte_and_invalid_isolation
+app/tests/integration/test_b03_wiki_vector_delete.py::test_mv04_multi_chunk_scope_and_inbound_relations_untouched
+app/tests/integration/test_b03_wiki_vector_delete.py::test_mv07_interleaved_requests_and_rebuild_not_auto_deleted
+app/tests/integration/test_b03_wiki_vector_delete.py::test_mv08_real_milvus_sample_timing[False]
+app/tests/integration/test_b03_wiki_vector_delete.py::test_mv08_real_milvus_sample_timing[True]
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/utils/qa_perf_ops.py:277: PyMilvusDeprecationWarning: `utility.wait_for_loading_complete` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    return original(*args, **kwargs)
+
+app/tests/integration/test_b03_wiki_vector_delete.py::test_mv01_mixed_missing_duplicates_and_repeat
+app/tests/integration/test_b03_wiki_vector_delete.py::test_mv03_special_chars_multibyte_and_invalid_isolation
+app/tests/integration/test_b03_wiki_vector_delete.py::test_mv04_multi_chunk_scope_and_inbound_relations_untouched
+app/tests/integration/test_b03_wiki_vector_delete.py::test_mv04_multi_chunk_scope_and_inbound_relations_untouched
+app/tests/integration/test_b03_wiki_vector_delete.py::test_mv06_flush_timeout_reconciled_without_blind_redelete
+app/tests/integration/test_b03_wiki_vector_delete.py::test_mv08_real_milvus_sample_timing[False]
+app/tests/integration/test_b03_wiki_vector_delete.py::test_mv08_real_milvus_sample_timing[True]
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/utils/qa_perf_ops.py:243: PyMilvusDeprecationWarning: `Collection.query` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    return original(self, *args, **kwargs)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 20 durations =============================
+19.22s call     app/tests/integration/test_b03_wiki_vector_delete.py::test_mv08_real_milvus_sample_timing[False]
+12.62s call     app/tests/integration/test_b03_pg_reset.py::test_pg07_orderingSeedAuditAndNextPkParity[7]
+8.62s call     app/tests/integration/test_b03_wiki_vector_delete.py::test_mv04_multi_chunk_scope_and_inbound_relations_untouched
+8.54s call     app/tests/integration/test_b03_wiki_vector_delete.py::test_mv08_real_milvus_sample_timing[True]
+8.50s call     app/tests/integration/test_b03_pg_reset.py::test_pg07_orderingSeedAuditAndNextPkParity[None]
+8.35s call     app/tests/integration/test_b03_wiki_vector_delete.py::test_mv03_special_chars_multibyte_and_invalid_isolation
+8.35s call     app/tests/integration/test_b03_wiki_vector_delete.py::test_mv01_mixed_missing_duplicates_and_repeat
+7.71s call     app/tests/integration/test_b03_wiki_vector_delete.py::test_mv07_interleaved_requests_and_rebuild_not_auto_deleted
+6.49s call     app/tests/integration/test_b03_wiki_vector_delete.py::test_mv02_actual_hit_chunking_and_flush_counts[200]
+6.40s call     app/tests/integration/test_b03_wiki_vector_delete.py::test_mv02_actual_hit_chunking_and_flush_counts[1]
+6.17s call     app/tests/integration/test_b03_wiki_vector_delete.py::test_mv05_sub_switch_off_keeps_per_page_path
+6.05s call     app/tests/integration/test_b03_wiki_vector_delete.py::test_search_guard_orphan_vector_never_leaks_snapshot_content
+5.68s call     app/tests/integration/test_b03_wiki_vector_delete.py::test_mv02_actual_hit_chunking_and_flush_counts[199]
+4.90s call     app/tests/integration/test_b03_wiki_vector_delete.py::test_mv06_flush_timeout_reconciled_without_blind_redelete
+3.62s call     app/tests/integration/test_b03_pg_reset.py::test_pg08_emptySparseAndDenseCostMeasurement
+3.37s call     app/tests/integration/test_b03_wiki_vector_delete.py::test_mv02_actual_hit_chunking_and_flush_counts[401]
+3.26s call     app/tests/integration/test_b03_wiki_vector_delete.py::test_mv02_actual_hit_chunking_and_flush_counts[201]
+3.25s call     app/tests/integration/test_b03_wiki_vector_delete.py::test_mv06_middle_chunk_failure_still_200_and_audited
+3.18s call     app/tests/integration/test_wiki_batch_delete_api.py::test_medium_batch_with_all_ids_hitting_deletes_and_audits_every_row
+2.06s setup    app/tests/integration/test_b03_pg_reset.py::test_pg08_emptySparseAndDenseCostMeasurement
+26 passed, 504 warnings in 151.60s (0:02:31)

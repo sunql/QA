@@ -1,0 +1,279 @@
+........................................................................ [  6%]
+........................................................................ [ 12%]
+........................................................................ [ 18%]
+........................................................................ [ 25%]
+........................................................................ [ 31%]
+........................................................................ [ 37%]
+........................................................................ [ 44%]
+......sssssss........................................................... [ 50%]
+........................................................................ [ 56%]
+........................................................................ [ 63%]
+........................................................................ [ 69%]
+........................................................................ [ 75%]
+........................................................................ [ 82%]
+........................................................................ [ 88%]
+........................................................................ [ 94%]
+...........................................................              [100%]
+=============================== warnings summary ===============================
+app/tests/integration/test_data_quality_rule_params_api.py::TestNextCode::test_empty_returns_seq1
+app/tests/integration/test_data_quality_rule_params_api.py::TestNextCode::test_seq_increments_after_create
+app/tests/integration/test_data_quality_rule_params_api.py::TestNextCode::test_seq_increments_after_create
+app/tests/integration/test_data_quality_rule_params_api.py::TestNextCode::test_not_shadowed_by_rule_id_route
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/services/data_quality_rule_params_service.py:61: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    date_yyyymmdd = datetime.utcnow().strftime("%Y%m%d")
+
+app/tests/integration/test_document_catalog_api.py: 5 warnings
+app/tests/integration/test_governance_extension_acl_api.py: 1 warning
+app/tests/integration/test_index_publish_chain.py: 2 warnings
+app/tests/integration/test_milvus_document_fields.py: 13 warnings
+app/tests/integration/test_ontology_class_versioning.py: 3 warnings
+app/tests/integration/test_rag_ingest_provenance.py: 1 warning
+app/tests/integration/test_search_type_routed.py: 5 warnings
+app/tests/integration/test_wiki_api.py: 33 warnings
+app/tests/integration/test_wiki_coverage_api.py: 33 warnings
+app/tests/integration/test_wiki_graph_api.py: 26 warnings
+app/tests/integration/test_wiki_import_retry_api.py: 8 warnings
+app/tests/integration/test_wiki_relation_api.py: 36 warnings
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/infrastructure/milvus_client.py:188: PyMilvusDeprecationWarning: `connections.has_connection` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    if connections.has_connection(_connAlias()) and _connectedDbName == desiredDb:
+
+app/tests/integration/test_document_catalog_api.py::TestDocumentCatalogApi::test_delete_document
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/infrastructure/milvus_client.py:195: PyMilvusDeprecationWarning: `connections.has_connection` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    elif connections.has_connection(_connAlias()):
+
+app/tests/integration/test_document_catalog_api.py::TestDocumentCatalogApi::test_delete_document
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/infrastructure/milvus_client.py:202: PyMilvusDeprecationWarning: `connections.connect` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    connections.connect(alias=_connAlias(), host=host, port=port, db_name=desiredDb)
+
+app/tests/integration/test_document_catalog_api.py: 5 warnings
+app/tests/integration/test_governance_extension_acl_api.py: 1 warning
+app/tests/integration/test_index_publish_chain.py: 2 warnings
+app/tests/integration/test_milvus_document_fields.py: 13 warnings
+app/tests/integration/test_ontology_class_versioning.py: 3 warnings
+app/tests/integration/test_rag_ingest_provenance.py: 1 warning
+app/tests/integration/test_search_type_routed.py: 5 warnings
+app/tests/integration/test_wiki_api.py: 33 warnings
+app/tests/integration/test_wiki_coverage_api.py: 33 warnings
+app/tests/integration/test_wiki_graph_api.py: 26 warnings
+app/tests/integration/test_wiki_import_retry_api.py: 8 warnings
+app/tests/integration/test_wiki_relation_api.py: 36 warnings
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/utils/qa_perf_ops.py:277: PyMilvusDeprecationWarning: `utility.has_collection` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    return original(*args, **kwargs)
+
+app/tests/integration/test_document_catalog_api.py: 5 warnings
+app/tests/integration/test_governance_extension_acl_api.py: 1 warning
+app/tests/integration/test_index_publish_chain.py: 2 warnings
+app/tests/integration/test_milvus_document_fields.py: 13 warnings
+app/tests/integration/test_ontology_class_versioning.py: 3 warnings
+app/tests/integration/test_rag_ingest_provenance.py: 1 warning
+app/tests/integration/test_search_type_routed.py: 5 warnings
+app/tests/integration/test_wiki_api.py: 33 warnings
+app/tests/integration/test_wiki_coverage_api.py: 33 warnings
+app/tests/integration/test_wiki_graph_api.py: 26 warnings
+app/tests/integration/test_wiki_import_retry_api.py: 8 warnings
+app/tests/integration/test_wiki_relation_api.py: 36 warnings
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/utils/qa_perf_ops.py:243: PyMilvusDeprecationWarning: `Collection` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    return original(self, *args, **kwargs)
+
+app/tests/integration/test_document_catalog_api.py: 5 warnings
+app/tests/integration/test_governance_extension_acl_api.py: 1 warning
+app/tests/integration/test_index_publish_chain.py: 2 warnings
+app/tests/integration/test_milvus_document_fields.py: 13 warnings
+app/tests/integration/test_ontology_class_versioning.py: 3 warnings
+app/tests/integration/test_rag_ingest_provenance.py: 1 warning
+app/tests/integration/test_search_type_routed.py: 5 warnings
+app/tests/integration/test_wiki_api.py: 33 warnings
+app/tests/integration/test_wiki_coverage_api.py: 33 warnings
+app/tests/integration/test_wiki_graph_api.py: 26 warnings
+app/tests/integration/test_wiki_import_retry_api.py: 8 warnings
+app/tests/integration/test_wiki_relation_api.py: 36 warnings
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/infrastructure/milvus_client.py:208: PyMilvusDeprecationWarning: `Collection.indexes` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    return any(getattr(idx, "field_name", "") == "embedding" for idx in collection.indexes)
+
+app/tests/integration/test_document_catalog_api.py::TestDocumentCatalogApi::test_delete_document
+app/tests/integration/test_governance_extension_acl_api.py::TestOntologyClassAcl::test_delete_admin_any_owner_passes
+app/tests/integration/test_index_publish_chain.py::test_publish_reconcile_against_real_milvus
+app/tests/integration/test_search_type_routed.py::test_search_type_routed_class_filter_returns_only_class_rows
+app/tests/integration/test_search_type_routed.py::test_search_type_routed_property_filter_returns_only_property_rows
+app/tests/integration/test_search_type_routed.py::test_search_type_routed_no_filter_merges_3_collections
+app/tests/integration/test_search_type_routed.py::test_有权限能召回无权限不能召回
+app/tests/integration/test_search_type_routed.py::test_闸门按维度收窄且不回落到无过滤结果
+app/tests/integration/test_wiki_api.py::test_create_generates_deterministic_page_id
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/utils/qa_perf_ops.py:243: PyMilvusDeprecationWarning: `Collection.create_index` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    return original(self, *args, **kwargs)
+
+app/tests/integration/test_document_catalog_api.py: 5 warnings
+app/tests/integration/test_governance_extension_acl_api.py: 1 warning
+app/tests/integration/test_index_publish_chain.py: 2 warnings
+app/tests/integration/test_milvus_document_fields.py: 13 warnings
+app/tests/integration/test_ontology_class_versioning.py: 3 warnings
+app/tests/integration/test_rag_ingest_provenance.py: 1 warning
+app/tests/integration/test_search_type_routed.py: 5 warnings
+app/tests/integration/test_wiki_api.py: 33 warnings
+app/tests/integration/test_wiki_coverage_api.py: 33 warnings
+app/tests/integration/test_wiki_graph_api.py: 26 warnings
+app/tests/integration/test_wiki_import_retry_api.py: 8 warnings
+app/tests/integration/test_wiki_relation_api.py: 36 warnings
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/utils/qa_perf_ops.py:243: PyMilvusDeprecationWarning: `Collection.load` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    return original(self, *args, **kwargs)
+
+app/tests/integration/test_document_catalog_api.py: 5 warnings
+app/tests/integration/test_governance_extension_acl_api.py: 1 warning
+app/tests/integration/test_index_publish_chain.py: 1 warning
+app/tests/integration/test_milvus_document_fields.py: 12 warnings
+app/tests/integration/test_ontology_class_versioning.py: 3 warnings
+app/tests/integration/test_rag_ingest_provenance.py: 1 warning
+app/tests/integration/test_wiki_api.py: 33 warnings
+app/tests/integration/test_wiki_coverage_api.py: 33 warnings
+app/tests/integration/test_wiki_graph_api.py: 26 warnings
+app/tests/integration/test_wiki_import_retry_api.py: 8 warnings
+app/tests/integration/test_wiki_relation_api.py: 36 warnings
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/utils/qa_perf_ops.py:243: PyMilvusDeprecationWarning: `Collection.delete` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    return original(self, *args, **kwargs)
+
+app/tests/integration/test_document_catalog_api.py: 5 warnings
+app/tests/integration/test_governance_extension_acl_api.py: 1 warning
+app/tests/integration/test_index_publish_chain.py: 1 warning
+app/tests/integration/test_milvus_document_fields.py: 12 warnings
+app/tests/integration/test_ontology_class_versioning.py: 3 warnings
+app/tests/integration/test_rag_ingest_provenance.py: 1 warning
+app/tests/integration/test_search_type_routed.py: 5 warnings
+app/tests/integration/test_wiki_api.py: 33 warnings
+app/tests/integration/test_wiki_coverage_api.py: 33 warnings
+app/tests/integration/test_wiki_graph_api.py: 26 warnings
+app/tests/integration/test_wiki_import_retry_api.py: 8 warnings
+app/tests/integration/test_wiki_relation_api.py: 36 warnings
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/utils/qa_perf_ops.py:243: PyMilvusDeprecationWarning: `Collection.flush` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    return original(self, *args, **kwargs)
+
+app/tests/integration/test_document_catalog_api.py: 5 warnings
+app/tests/integration/test_governance_extension_acl_api.py: 1 warning
+app/tests/integration/test_index_publish_chain.py: 2 warnings
+app/tests/integration/test_milvus_document_fields.py: 13 warnings
+app/tests/integration/test_ontology_class_versioning.py: 3 warnings
+app/tests/integration/test_rag_ingest_provenance.py: 1 warning
+app/tests/integration/test_search_type_routed.py: 5 warnings
+app/tests/integration/test_wiki_api.py: 33 warnings
+app/tests/integration/test_wiki_coverage_api.py: 33 warnings
+app/tests/integration/test_wiki_graph_api.py: 26 warnings
+app/tests/integration/test_wiki_import_retry_api.py: 8 warnings
+app/tests/integration/test_wiki_relation_api.py: 36 warnings
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/utils/qa_perf_ops.py:277: PyMilvusDeprecationWarning: `utility.list_collections` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    return original(*args, **kwargs)
+
+app/tests/integration/test_document_catalog_api.py: 5 warnings
+app/tests/integration/test_index_publish_chain.py: 1 warning
+app/tests/integration/test_milvus_document_fields.py: 4 warnings
+app/tests/integration/test_rag_ingest_provenance.py: 1 warning
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/utils/qa_perf_ops.py:243: PyMilvusDeprecationWarning: `Collection.query` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    return original(self, *args, **kwargs)
+
+app/tests/integration/test_index_publish_chain.py::test_publish_reconcile_against_real_milvus
+app/tests/integration/test_search_type_routed.py::test_有权限能召回无权限不能召回
+app/tests/integration/test_search_type_routed.py::test_闸门按维度收窄且不回落到无过滤结果
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/utils/qa_perf_ops.py:277: PyMilvusDeprecationWarning: `utility.drop_collection` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    return original(*args, **kwargs)
+
+app/tests/integration/test_index_publish_chain.py: 1 warning
+app/tests/integration/test_milvus_document_fields.py: 12 warnings
+app/tests/integration/test_rag_ingest_provenance.py: 1 warning
+app/tests/integration/test_search_type_routed.py: 5 warnings
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/utils/qa_perf_ops.py:243: PyMilvusDeprecationWarning: `Collection.insert` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    return original(self, *args, **kwargs)
+
+app/tests/integration/test_index_publish_chain.py: 1 warning
+app/tests/integration/test_milvus_document_fields.py: 9 warnings
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/utils/qa_perf_ops.py:243: PyMilvusDeprecationWarning: `Collection.release` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    return original(self, *args, **kwargs)
+
+app/tests/integration/test_index_publish_chain.py::test_publish_reconcile_against_real_milvus
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/utils/qa_perf_ops.py:277: PyMilvusDeprecationWarning: `utility.wait_for_loading_complete` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    return original(*args, **kwargs)
+
+app/tests/integration/test_menu_config_icon_alignment.py::test_known_icon_codes_actually_used_in_db
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/tests/integration/test_menu_config_icon_alignment.py:121: UserWarning: 以下 icon_code 在 KNOWN_ICON_CODES 白名单里但当前 seed 未引用:
+    ['alert']
+  → 若是新增图标，等待 seed_menu_config.py 后续引用；若是死代码，从前端 ICON_REGISTRY + 本白名单同步移除
+    warnings.warn(
+
+app/tests/integration/test_milvus_document_fields.py: 8 warnings
+app/tests/integration/test_search_type_routed.py: 5 warnings
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/utils/qa_perf_ops.py:243: PyMilvusDeprecationWarning: `Collection.search` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    return original(self, *args, **kwargs)
+
+app/tests/integration/test_reports_api.py::TestTemplatesEndpoint::test_invalid_status_filter_422
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py:352: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    return await dependant.call(**values)
+
+app/tests/integration/test_reports_api.py::TestTemplatesEndpoint::test_invalid_status_filter_422
+app/tests/integration/test_reports_api.py::TestDegradationAndValidation::test_invalid_params_422
+  /opt/homebrew/Cellar/python@3.12/3.12.14/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/events.py:88: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    self._context.run(self._callback, *self._args)
+
+app/tests/integration/test_search_type_routed.py::test_search_type_routed_class_filter_returns_only_class_rows
+app/tests/integration/test_search_type_routed.py::test_search_type_routed_property_filter_returns_only_property_rows
+app/tests/integration/test_search_type_routed.py::test_search_type_routed_no_filter_merges_3_collections
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v14-b03-qa-eval/backend/app/tests/milvus_isolation.py:115: PyMilvusDeprecationWarning: `Collection.drop` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+    Collection(name, using=_connAlias()).drop()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 50 durations =============================
+10.03s call     app/tests/integration/test_index_publish_chain.py::test_publish_reconcile_against_real_milvus
+9.29s setup    app/tests/integration/test_milvus_document_fields.py::TestCorpusScopeOrthogonalToSecurity::test_scope_and_security_both_apply
+9.06s call     app/tests/integration/test_milvus_document_fields.py::TestRoundTripV2::test_v2_upsert_idempotent_by_vector_id
+9.02s setup    app/tests/integration/test_milvus_document_fields.py::TestCorpusScopeOrthogonalToSecurity::test_scope_with_matching_security
+8.66s call     app/tests/integration/test_search_type_routed.py::test_search_type_routed_no_filter_merges_3_collections
+8.62s call     app/tests/integration/test_search_type_routed.py::test_search_type_routed_class_filter_returns_only_class_rows
+8.61s call     app/tests/integration/test_search_type_routed.py::test_search_type_routed_property_filter_returns_only_property_rows
+8.61s call     app/tests/integration/test_rag_ingest_provenance.py::TestRagUploadProvenance::test_upload_persists_source_bytes_and_locators
+8.47s call     app/tests/integration/test_milvus_document_fields.py::TestRoundTripV2::test_v2_block_ids_empty_sentinel_roundtrip
+8.35s call     app/tests/integration/test_milvus_document_fields.py::TestRoundTrip::test_delete_document_chunks_scopes_to_one_document
+8.14s setup    app/tests/integration/test_milvus_document_fields.py::TestCorpusScopeExcludesNonCorpus::test_corpus_scope_limits_window
+7.65s call     app/tests/integration/test_milvus_document_fields.py::TestRoundTripV2::test_v2_delete_by_run_scopes_to_one_run
+7.39s setup    app/tests/integration/test_milvus_document_fields.py::TestCorpusScopeExcludesNonCorpus::test_non_corpus_absent_under_corpus_scope
+7.17s setup    app/tests/integration/test_milvus_document_fields.py::TestCorpusScopeExcludesNonCorpus::test_non_corpus_visible_without_scope
+6.87s teardown app/tests/integration/test_milvus_document_fields.py::TestCorpusScopeExcludesNonCorpus::test_corpus_scope_limits_window
+6.47s teardown app/tests/integration/test_milvus_document_fields.py::TestCorpusScopeOrthogonalToSecurity::test_scope_and_security_both_apply
+6.29s call     app/tests/integration/test_wiki_graph_api.py::test_recompute_detects_two_clusters
+6.03s teardown app/tests/integration/test_milvus_document_fields.py::TestCorpusScopeExcludesNonCorpus::test_non_corpus_visible_without_scope
+5.67s call     app/tests/integration/test_wiki_coverage_api.py::test_unlinked_pages_gap
+5.64s call     app/tests/integration/test_wiki_import_retry_api.py::test_retry_naturally_dedupes_via_content_hash
+5.51s teardown app/tests/integration/test_milvus_document_fields.py::TestCorpusScopeExcludesNonCorpus::test_non_corpus_absent_under_corpus_scope
+5.23s teardown app/tests/integration/test_milvus_document_fields.py::TestCorpusScopeOrthogonalToSecurity::test_scope_with_matching_security
+4.86s call     app/tests/integration/test_wiki_coverage_api.py::test_status_lifecycle_walks_all_four_states
+4.84s call     app/tests/integration/test_wiki_graph_api.py::test_graph_view_excludes_isolated_by_default
+4.82s call     app/tests/integration/test_wiki_coverage_api.py::test_dimension_change_moves_page_between_cells
+4.59s call     app/tests/integration/test_wiki_coverage_api.py::test_rejected_relation_does_not_count
+4.58s call     app/tests/integration/test_wiki_relation_api.py::test_reject_twice_returns_409
+4.41s call     app/tests/integration/test_wiki_graph_api.py::test_relevance_source_overlap
+4.36s call     app/tests/integration/test_wiki_coverage_api.py::test_gaps_put_missing_before_partial
+4.21s call     app/tests/integration/test_wiki_import_retry_api.py::test_get_task_returns_current_counts
+4.18s call     app/tests/integration/test_search_type_routed.py::test_有权限能召回无权限不能召回
+4.03s call     app/tests/integration/test_wiki_relation_api.py::test_discover_ignores_short_titles
+4.02s setup    app/tests/integration/test_search_type_routed.py::test_search_type_routed_no_filter_merges_3_collections
+4.01s call     app/tests/integration/test_wiki_api.py::test_delete_cascades_claims_and_relations
+3.98s call     app/tests/integration/test_wiki_api.py::test_patch_explicit_null_clears_nullable_field
+3.97s call     app/tests/integration/test_search_type_routed.py::test_闸门按维度收窄且不回落到无过滤结果
+3.94s call     app/tests/integration/test_wiki_import_retry_api.py::test_retry_with_modified_content_creates_new_page
+3.94s call     app/tests/integration/test_milvus_document_fields.py::TestRoundTrip::test_missing_locator_writes_sentinel
+3.92s call     app/tests/integration/test_document_catalog_api.py::TestDocumentCatalogApi::test_delete_document
+3.86s call     app/tests/integration/test_wiki_coverage_api.py::test_partial_when_only_some_pages_approved
+3.85s call     app/tests/integration/test_wiki_import_retry_api.py::test_retry_endpoint_rebuilds_drafts_from_page_ids
+3.81s call     app/tests/integration/test_wiki_api.py::test_list_pagination_and_filter
+3.79s setup    app/tests/integration/test_search_type_routed.py::test_search_type_routed_property_filter_returns_only_property_rows
+3.79s setup    app/tests/integration/research/test_hypothesis_verdict.py::test_stage_verify_supported_persists_string_evidence
+3.62s teardown app/tests/integration/test_search_type_routed.py::test_search_type_routed_class_filter_returns_only_class_rows
+3.60s call     app/tests/integration/test_wiki_relation_api.py::test_discover_neutralizes_fence_in_page_content
+3.59s setup    app/tests/integration/test_search_type_routed.py::test_search_type_routed_class_filter_returns_only_class_rows
+3.50s call     app/tests/integration/test_alembic_0098.py::test_0098_downgrade_restores_not_null_and_upgrade_reopens
+3.44s call     app/tests/integration/test_wiki_graph_api.py::test_relevance_adamic_adar_via_common_neighbor
+3.43s teardown app/tests/integration/test_search_type_routed.py::test_search_type_routed_no_filter_merges_3_collections
+=========================== short test summary info ============================
+SKIPPED [1] app/tests/integration/test_graph_relations_integration.py:66: Neo4j 不可达，跳过业务图集成测试
+SKIPPED [1] app/tests/integration/test_graph_relations_integration.py:87: Neo4j 不可达，跳过业务图集成测试
+SKIPPED [1] app/tests/integration/test_graph_relations_integration.py:98: Neo4j 不可达，跳过业务图集成测试
+SKIPPED [1] app/tests/integration/test_graph_relations_integration.py:111: Neo4j 不可达，跳过业务图集成测试
+SKIPPED [1] app/tests/integration/test_graph_relations_integration.py:141: Neo4j 不可达，跳过业务图集成测试
+SKIPPED [1] app/tests/integration/test_graph_relations_integration.py:186: Neo4j 不可达，跳过业务图集成测试
+SKIPPED [1] app/tests/integration/test_graph_relations_integration.py:202: Neo4j 不可达，跳过业务图集成测试
+1132 passed, 7 skipped, 1398 warnings in 1289.86s (0:21:29)

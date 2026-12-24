@@ -1,0 +1,10 @@
+16416fdee87b246204e57f0faef4d7c2950c8eb82cba06bf8a0b410a82d91e0b  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/Harness/changes/2026-12-18-v14-b03-qa/full/manifest/files.txt
+9162486a3570dd62837e30a116665d602080e28d29ccc6d98fff8065f3223c66  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/Harness/changes/2026-12-18-v14-b03-qa/full/manifest/files.nul
+6463d21f28b50a75320ef7ba0e7b829c36ec87af61a4428bf097cf7b05b9fdd5  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/Harness/changes/2026-12-18-v14-b03-qa/full/manifest/shards/shard_0/files.txt
+45d10b493fe3a856264cfdd2aa55bfa1402b1b0ef919d8fa4682e09d73a48863  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/Harness/changes/2026-12-18-v14-b03-qa/full/manifest/shards/shard_1/files.txt
+0392677b90062641703f3fcb7fc4f186e35cfdd882b84d106bcc5cc9dc00b6c7  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/Harness/changes/2026-12-18-v14-b03-qa/full/manifest/shards/shard_2/files.txt
+5a132c229559e3eb9ab6020fa50ce92df4936e121c97a991ac8a84e64f1a13d8  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/Harness/changes/2026-12-18-v14-b03-qa/full/manifest/shards/shard_3/files.txt
+860c6c4643995d6938b48e83947ae6ee61ed90abe4aa608359279d1c641dc0e5  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/Harness/changes/2026-12-18-v14-b03-qa/full/manifest/shards/shard_0/nodes.txt
+9bba6585a97243f3b810332b781633463bd10cdc3b173aa70e63439103f561e0  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/Harness/changes/2026-12-18-v14-b03-qa/full/manifest/shards/shard_1/nodes.txt
+ca33047c71a5478bf7f5322cb4454b759e6de569804dd18735560496f65c6cc7  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/Harness/changes/2026-12-18-v14-b03-qa/full/manifest/shards/shard_2/nodes.txt
+dc1dee9d4802ffc8e1f487d13b5c0023fc12d691c27a223c58e0d3e03bca09db  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/Harness/changes/2026-12-18-v14-b03-qa/full/manifest/shards/shard_3/nodes.txt

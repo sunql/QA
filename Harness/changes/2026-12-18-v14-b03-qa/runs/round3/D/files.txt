@@ -1,0 +1,4 @@
+app/tests/integration/test_b03_pg_reset.py::test_pg08_emptySparseAndDenseCostMeasurement
+app/tests/integration/test_b03_pg_reset.py::test_pg07_orderingSeedAuditAndNextPkParity
+app/tests/integration/test_b03_wiki_vector_delete.py
+app/tests/integration/test_wiki_batch_delete_api.py::test_medium_batch_with_all_ids_hitting_deletes_and_audits_every_row

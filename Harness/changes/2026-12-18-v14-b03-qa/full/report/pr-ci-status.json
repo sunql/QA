@@ -1,0 +1,220 @@
+{
+  "248": {
+    "headRefOid": "36845dff1f64176b797bdbf38979f3b69995943d",
+    "isDraft": true,
+    "mergeStateStatus": "BLOCKED",
+    "mergeable": "MERGEABLE",
+    "state": "OPEN",
+    "statusCheckRollup": [
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-19T06:46:17Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/sunql/QA/actions/runs/50455071671/job/155681689280",
+        "name": "Frontend / typecheck + coverage",
+        "startedAt": "2026-12-19T06:34:44Z",
+        "status": "COMPLETED",
+        "workflowName": "CI"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-19T07:13:51Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/sunql/QA/actions/runs/50455071671/job/155681689507",
+        "name": "Backend / unit shard 0",
+        "startedAt": "2026-12-19T06:34:44Z",
+        "status": "COMPLETED",
+        "workflowName": "CI"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-19T06:56:20Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/sunql/QA/actions/runs/50455071671/job/155681689521",
+        "name": "Backend / unit shard 1",
+        "startedAt": "2026-12-19T06:34:55Z",
+        "status": "COMPLETED",
+        "workflowName": "CI"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-19T07:25:39Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/sunql/QA/actions/runs/50455071671/job/155681689490",
+        "name": "Backend / unit shard 2",
+        "startedAt": "2026-12-19T06:34:44Z",
+        "status": "COMPLETED",
+        "workflowName": "CI"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-19T07:24:11Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/sunql/QA/actions/runs/50455071671/job/155681689505",
+        "name": "Backend / unit shard 3",
+        "startedAt": "2026-12-19T06:34:44Z",
+        "status": "COMPLETED",
+        "workflowName": "CI"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-19T07:40:23Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/sunql/QA/actions/runs/50455071671/job/155681689635",
+        "name": "Backend / integration shard 0",
+        "startedAt": "2026-12-19T06:34:44Z",
+        "status": "COMPLETED",
+        "workflowName": "CI"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-19T07:26:09Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/sunql/QA/actions/runs/50455071671/job/155681689483",
+        "name": "Backend / integration shard 1",
+        "startedAt": "2026-12-19T06:34:45Z",
+        "status": "COMPLETED",
+        "workflowName": "CI"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-19T07:31:29Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/sunql/QA/actions/runs/50455071671/job/155681689669",
+        "name": "Backend / integration shard 2",
+        "startedAt": "2026-12-19T06:34:45Z",
+        "status": "COMPLETED",
+        "workflowName": "CI"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-19T07:31:02Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/sunql/QA/actions/runs/50455071671/job/155681689516",
+        "name": "Backend / integration shard 3",
+        "startedAt": "2026-12-19T06:34:43Z",
+        "status": "COMPLETED",
+        "workflowName": "CI"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-19T07:41:20Z",
+        "conclusion": "FAILURE",
+        "detailsUrl": "https://github.com/sunql/QA/runs/155700617586",
+        "name": "merge-gate / failure-set-diff",
+        "startedAt": "2026-12-19T07:41:20Z",
+        "status": "COMPLETED",
+        "workflowName": "CI"
+      }
+    ]
+  },
+  "249": {
+    "headRefOid": "6c032ae30e1175aa8546d6cc0dd6cf64b9e62b07",
+    "isDraft": true,
+    "mergeStateStatus": "BLOCKED",
+    "mergeable": "MERGEABLE",
+    "state": "OPEN",
+    "statusCheckRollup": [
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-19T08:22:22Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/sunql/QA/actions/runs/50463361610/job/155707778416",
+        "name": "Frontend / typecheck + coverage",
+        "startedAt": "2026-12-19T08:06:51Z",
+        "status": "COMPLETED",
+        "workflowName": "CI"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-19T08:40:13Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/sunql/QA/actions/runs/50463361610/job/155707778684",
+        "name": "Backend / unit shard 0",
+        "startedAt": "2026-12-19T08:06:49Z",
+        "status": "COMPLETED",
+        "workflowName": "CI"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-19T08:51:56Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/sunql/QA/actions/runs/50463361610/job/155707778700",
+        "name": "Backend / unit shard 1",
+        "startedAt": "2026-12-19T08:06:51Z",
+        "status": "COMPLETED",
+        "workflowName": "CI"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-19T08:49:38Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/sunql/QA/actions/runs/50463361610/job/155707778703",
+        "name": "Backend / unit shard 2",
+        "startedAt": "2026-12-19T08:06:51Z",
+        "status": "COMPLETED",
+        "workflowName": "CI"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-19T08:53:40Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/sunql/QA/actions/runs/50463361610/job/155707778599",
+        "name": "Backend / unit shard 3",
+        "startedAt": "2026-12-19T08:06:50Z",
+        "status": "COMPLETED",
+        "workflowName": "CI"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-19T09:12:04Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/sunql/QA/actions/runs/50463361610/job/155707778867",
+        "name": "Backend / integration shard 0",
+        "startedAt": "2026-12-19T08:06:51Z",
+        "status": "COMPLETED",
+        "workflowName": "CI"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-19T09:01:05Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/sunql/QA/actions/runs/50463361610/job/155707778777",
+        "name": "Backend / integration shard 1",
+        "startedAt": "2026-12-19T08:06:50Z",
+        "status": "COMPLETED",
+        "workflowName": "CI"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-19T08:59:46Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/sunql/QA/actions/runs/50463361610/job/155707778832",
+        "name": "Backend / integration shard 2",
+        "startedAt": "2026-12-19T08:06:51Z",
+        "status": "COMPLETED",
+        "workflowName": "CI"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-19T08:45:24Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/sunql/QA/actions/runs/50463361610/job/155707778589",
+        "name": "Backend / integration shard 3",
+        "startedAt": "2026-12-19T08:06:50Z",
+        "status": "COMPLETED",
+        "workflowName": "CI"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-19T09:12:52Z",
+        "conclusion": "FAILURE",
+        "detailsUrl": "https://github.com/sunql/QA/runs/155726735317",
+        "name": "merge-gate / failure-set-diff",
+        "startedAt": "2026-12-19T09:12:52Z",
+        "status": "COMPLETED",
+        "workflowName": "CI"
+      }
+    ]
+  }
+}

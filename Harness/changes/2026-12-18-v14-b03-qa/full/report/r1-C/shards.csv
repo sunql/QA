@@ -1,0 +1,5 @@
+attempt,shard,run,sha,file_count,unique_file_count,setup_s,call_s,teardown_s,attributed_s,fixture_s,session_total_s,collection_s,unattributed_s,skipped,failed,exit_status,overhead_s,overhead_share,complete,valid,usable_for_comparison,issues
+1,0,local-r1-C,c3c7bd0eae510ffef22c7f0646c974aeeb9d5f7f,123,123,1367.311697,682.412882,45.402345,2095.126924,0.011693,2103.166417,5.853207,8.039493,11,0,0,4.5041,0.002142,True,True,True,
+1,1,local-r1-C,c3c7bd0eae510ffef22c7f0646c974aeeb9d5f7f,123,123,1472.624193,945.37078,15.037245,2433.032218,0.034503,2441.120848,5.768566,8.08863,2,0,0,3.887095,0.001592,True,True,True,
+1,2,local-r1-C,c3c7bd0eae510ffef22c7f0646c974aeeb9d5f7f,122,122,1317.388554,806.804952,98.379215,2222.572721,0.018453,2230.333737,5.698732,7.761016,7,0,0,3.579523,0.001605,True,True,True,
+1,3,local-r1-C,c3c7bd0eae510ffef22c7f0646c974aeeb9d5f7f,122,122,1484.818675,908.414747,58.240539,2451.473961,0.009493,2460.848876,7.204478,9.374915,11,0,0,4.024402,0.001635,True,True,True,

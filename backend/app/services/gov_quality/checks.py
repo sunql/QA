@@ -394,14 +394,21 @@ async def _checkOntologyIsolation(session: AsyncSession) -> tuple[Finding, ...]:
         )
 
     # 失效映射：join 的任一端类已失效（墓碑或缺失）⇒ 映射指向死对象。
+    # ⚠️ **单列 select 必须用 `.scalars()`** —— `.all()` 返回的是 1 元组
+    # （``{(5,), (6,)}``）⇒ 直接 ``classId in liveClassIds`` **恒为假**
+    # ⇒ 每个 join 都会被误判成失效映射。
     liveClassIds = set(
         (
             await session.execute(
                 select(OntologyClass.id).where(OntologyClass.valid_to.is_(None))
             )
-        ).all()
+        )
+        .scalars()
+        .all()
     )
-    allClassIds = set((await session.execute(select(OntologyClass.id))).all())
+    allClassIds = set(
+        (await session.execute(select(OntologyClass.id))).scalars().all()
+    )
     joinRows = await session.execute(
         select(
             OntologyJoin.id,
@@ -495,8 +502,12 @@ async def _checkDocumentStale(session: AsyncSession) -> tuple[Finding, ...]:
                 )
             ).all()
         )
-        catalogMeta = dict(
-            (
+        # ⚠️ **三列不能直接喂 ``dict()``** —— 行是 3 元组 ⇒
+        # ``dictionary update sequence element #0 has length 3`` ⇒ 整类检查报错。
+        # 这里显式建 ``id → (document_id, owner)`` 映射。
+        catalogMeta = {
+            row[0]: (row[1], row[2])
+            for row in (
                 await session.execute(
                     select(
                         DocumentCatalog.id,
@@ -505,7 +516,7 @@ async def _checkDocumentStale(session: AsyncSession) -> tuple[Finding, ...]:
                     )
                 )
             ).all()
-        )
+        }
         for runId, versionId, qualityStatus, errorCode in runRows.all():
             if qualityStatus != "FAILED":
                 continue
@@ -559,8 +570,10 @@ async def _checkVectorVersion(session: AsyncSession) -> tuple[Finding, ...]:
             )
         ).all()
     )
-    catalogMeta = dict(
-        (
+    # ⚠️ **三列不能直接喂 ``dict()``**（同 ``_checkDocumentStale``）。
+    catalogMeta = {
+        row[0]: (row[1], row[2])
+        for row in (
             await session.execute(
                 select(
                     DocumentCatalog.id,
@@ -569,7 +582,7 @@ async def _checkVectorVersion(session: AsyncSession) -> tuple[Finding, ...]:
                 )
             )
         ).all()
-    )
+    }
     findings: list[Finding] = []
     for runId, versionId, embeddingModel, modelId, state in rows.all():
         effectiveModel = embeddingModel or modelId
@@ -609,9 +622,13 @@ async def _checkMetricDependency(session: AsyncSession) -> tuple[Finding, ...]:
             await session.execute(
                 select(OntologyClass.id).where(OntologyClass.valid_to.is_(None))
             )
-        ).all()
+        )
+        .scalars()
+        .all()
     )
-    allClassIds = set((await session.execute(select(OntologyClass.id))).all())
+    allClassIds = set(
+        (await session.execute(select(OntologyClass.id))).scalars().all()
+    )
     rows = await session.execute(
         select(
             OntologyMetric.id,

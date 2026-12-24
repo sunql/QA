@@ -426,14 +426,36 @@ async def recheckIssue(
     )
     if stillHit:
         issue.last_seen_at = datetime.now(UTC)
-        session.add(
-            GovQualityIssueEvent(
-                issue_id=issue.id,
-                event_type=EVENT_IN_PROGRESS,
-                actor=actor,
-                detail={"recheck": "STILL_HIT", "category": category},
+        if issue.status == STATUS_CLOSED:
+            # **复发**（关单后再次命中）⇒ 重开并留痕（前序历史保留）。
+            # ⚠️ 与批次扫描口径一致（``_applyFindings`` 的重开分支）：状态回
+            # ``OPEN``、清掉关闭时间与关闭证据、命中次数 +1、写 ``REOPENED``。
+            issue.status = STATUS_OPEN
+            issue.closed_at = None
+            issue.close_evidence = None
+            issue.occurrence_count += 1
+            session.add(
+                GovQualityIssueEvent(
+                    issue_id=issue.id,
+                    event_type=EVENT_REOPENED,
+                    actor=actor,
+                    detail={
+                        "recheck": "STILL_HIT",
+                        "category": category,
+                        "ruleKey": issue.rule_key,
+                        "objectKey": issue.object_key,
+                    },
+                )
             )
-        )
+        else:
+            session.add(
+                GovQualityIssueEvent(
+                    issue_id=issue.id,
+                    event_type=EVENT_IN_PROGRESS,
+                    actor=actor,
+                    detail={"recheck": "STILL_HIT", "category": category},
+                )
+            )
     else:
         issue.status = STATUS_CLOSED
         issue.closed_at = datetime.now(UTC)

@@ -39,15 +39,17 @@ from app.domain.gov_quality_models import (
     GovQualityIssue,
     GovQualityIssueEvent,
 )
+from app.domain.document_pipeline_models import (
+    DocumentParseRun,
+    DocumentVersion,
+)
+from app.domain.wiki_models import KnowledgeClaim
 from app.domain.models import (
     DataQualityRule,
     DataQualityScore,
     DataSource,
     DocumentCatalog,
-    DocumentParseRun,
-    DocumentVersion,
     EmbeddingProvider,
-    KnowledgeClaim,
     OntologyClass,
     OntologyJoin,
     OntologyMetric,

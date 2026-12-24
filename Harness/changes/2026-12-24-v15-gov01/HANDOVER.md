@@ -30,3 +30,30 @@
   **关联有效期**用 INT-02 的 `backend/app/services/knowledge/relation_validity.py`（唯一口径）。
 - 不改其他线契约（B 归你；A 问答/证据；C 本体/文档；D 认证）；不触碰生产；**不代签 G1–G5**；数字未知写 `unknown`；测试未跑/跳过单列。
 - 不改 `baseline.csv`；迁移用 **0232**（0230 ONT-08 / 0231 本包已占）；新增开关默认关。
+
+## 第三轮增量（2026-12-24 · 主控亲自验证后）
+
+### 已修
+- **测试 import 错误**（原本**收集期即失败**，一个用例都跑不了）：
+  `DocumentParseRun` / `DocumentVersion` 在 `app.domain.document_pipeline_models`（不在 `models`）、
+  `KnowledgeClaim` 在 `app.domain.wiki_models` ⇒ 已改为从正确模块导入。
+  ⇒ 修后 **6 passed / 7 failed**（此前是 collection error，0 执行）。
+
+### 剩余 7 个失败（精确清单，续跑时逐条修）
+| 用例 | 失败原因 |
+|---|---|
+| `test_c01_同一对象同规则同版本扫描两次只出现一个未解决问题` | `TypeError: 'datasource_type' is an invalid keyword argument for DataSource` ⇒ **测试夹具字段名不存在**（查 `DataSource` 真实列名） |
+| `test_c06_七类各放正常与异常样本至少十四条预期实际对照` | 同上（夹具字段名） |
+| `test_c02_按类展示并跳回有权维护页` | `assert 'class:Supplier' == 'class:ORPHAN_FOR_VIEW'` ⇒ **共享库残留污染**（conftest/种子带入 `Supplier`）⇒ 断言需用「包含」而非相等（同 ONT-07 踩过的「本体类读开放」坑） |
+| `test_c03_检查未运行与零问题分开显示且超时不记零` | `KeyError: 'total_visible'` ⇒ **API 响应缺字段**（补 `total_visible` 或改断言） |
+| `test_c04_失权用户不能通过计数反推隐藏对象` | 计数语义（与 C03 同源） |
+| `test_c05_修复后复检关闭且再次出现保留前序历史` | `assert 'CLOSED' == 'OPEN'` ⇒ **状态机**：修复后复检未关闭问题 |
+| `test_c06_复发重开且不新建问题` | `assert 2 == 1` ⇒ **去重**：复发时新建了问题而非重开 |
+
+⇒ 性质归类：**2 个是测试夹具缺陷**（字段名 / 断言口径）、**2 个是实现缺陷**（缺字段 / 状态机未关闭）、**1 个是去重缺陷**（复发重开）。
+⇒ ⚠️ **续跑优先级**：先修夹具与断言（让用例能真跑），再修实现缺陷。
+
+### 已验证的环境事实
+- 库 `qa_metadata_test_v153c` 已 `alembic upgrade head` = **0231 (head)** 单 head（链 `0231 → 0230 → 0229`）；
+- ⚠️ **0230 来自 ONT-08**（本分支 merge 了 `feat/v15-ont08` 的第一轮提交 `6baff2ce`）⇒
+  **合并顺序必须 ONT-08 → GOV-01**，否则 main 上 0230 缺失 ⇒ 0231 悬空。

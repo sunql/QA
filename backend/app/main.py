@@ -690,6 +690,7 @@ def createApp() -> FastAPI:
         features,
         feature_rules,
         business_rules,
+        gov_quality,
         graph,
         graph_traversal,
         home,
@@ -890,6 +891,15 @@ def createApp() -> FastAPI:
         ops_health.router,
         prefix="/api/v1",
         tags=["ops-health"],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
+    )
+    # 数据 / 本体 / 知识质量联查 API（GOV-01 · V1.5.1 B 线）：与 ops_health
+    # 紧邻注册；读接口登录即可（按 owner ACL 裁剪），写接口路由自身挂
+    # requireAdmin。**只写 gov_quality_* 台账**，不改业务数据。
+    app.include_router(
+        gov_quality.router,
+        prefix="/api/v1",
+        tags=["governance-quality"],
         dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
     )
     # 默认首页（工作台）只读 API（批 6 T4）：与 ops_dashboard 紧邻注册

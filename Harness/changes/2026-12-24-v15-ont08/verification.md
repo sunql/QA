@@ -53,3 +53,20 @@
 | 3 | 真实模型档的效果基线（当前用替身模型，只验证口径与可复算性） | 模型管理员提供受控模型端点 ⇒ 重跑 `tools/baseline_run.py` |
 | 4 | 生产环境 / 真实本体规模下的召回与耗时 | 发布批次 |
 | 5 | **CI 基线需重算**（新增 1 个 integration 文件） | INT-08 / 合并负责人；本包未改 `baseline.csv` |
+
+## CI 修复（PR #302）
+
+### ① Backend / integration shard 0：`test_v15_ops_02_health_api.py::test_migration_probe_reports_version`
+- **现象**：`AssertionError: assert '0229' in (('迁移版本 0230 与代码 head 一致'))`。
+- **根因（真缺陷）**：用例**硬编码迁移版本 `"0229"`** ⇒ 本包新增 0230（及并行的 GOV-01 0231）后必红。
+- **修复**：改为 `alembic.script.ScriptDirectory.from_config(...).get_heads()` **动态取代码 head**（并断言**恰好一个 head**）
+  ⇒ 断言「探针报的版本 == 代码 head」，**不再随迁移增加而失效**。复跑 **19 passed**。
+  （同一修复已同步到 GOV-01 分支 #303 —— 同一个断言，两处都要改。）
+
+### ② Backend / integration shard 0：`test_class_restore.py::test_restore_nonexistent_class_returns_404`（600s 超时）
+- **本地不复现**：干净库上 `test_class_restore.py` **8 passed**（86.76s）。
+- ⚠️ **但本地 8 个用例就跑了 86s（≈10s/例）** ⇒ 说明这批本体写路由用例**本来就慢**：
+  写类/属性会触发 **Milvus 向量后台同步**（fire-and-forget + flush 10–25s）
+  ⇒ CI 上分片并行把它放大到 600s 级 ⇒ **分片超时**。
+- ⚠️ 与 #286（本体写路由收 admin-only）**无关**（#286 合并时该文件 9/9 全绿）。
+- **处置**：重跑该 job；⚠️ 若反复红 ⇒ **专项**处理「测试中关闭 Milvus 后台同步」，不靠重跑掩盖。

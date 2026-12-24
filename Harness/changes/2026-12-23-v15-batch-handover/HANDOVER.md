@@ -58,3 +58,18 @@
 - pytest 串行：`python3 /tmp/qa_pytest_lock.py <venv>/bin/python -m pytest -q -p no:randomly ...`（锁脚本在 `/tmp`，会被清理 ⇒ 可放 `~/.qa-tools/`）。
 - push 绕过失效代理：`git -c http.proxy= -c https.proxy= push`（+ 重试）。
 - ⚠ `ci.yml` 有 `cancel-in-progress: true` ⇒ **推新 commit 会取消在跑的 CI** ⇒ 一次推完再等。
+
+## 7. 状态快照（2026-12-23 22:xx 更新）
+
+- **main = `56c12f89`**（17/18 包已合并）：#284–#302 + #301（CHAT-02）全部入 main；**迁移链 0227→0228→0229→0230 单 head**。
+- **#303（GOV-01，迁移 0231）**：已 rebase 到含 0230 的 main（冲突已解：ONT-08 文件取 main、路由守卫双方条目都保留、
+  迁移探针取 GOV-01 版），已 force-push（`e927bcff`）；**CI 重跑中**（1 pass / 8 pending）⇒ 落定即合并。
+  ⚠ 它的 gate 预期为 **exit 5**（净丢失 `test_p0_02_v13_real_milvus.py::test_b0102_legacy_row_without_version_is_not_published`
+  —— 真实 Milvus 环境性 flaky，已在 PR #301/#302/#303 三处**独立交叉印证**为基线自身偶发；PR 均未改该文件）。
+- **#301（CHAT-02）已合并** `56c12f89`（CI 首轮曾因分片预算 600s 超时 ⇒ 重跑后 9/9 全绿）。
+- **OPS-01（迁移 0232）**：成果已固化 `a83e8767`，并已把 `down_revision` 0229 → **0231**（commit `580fdfbc`）；
+  **待 #303 合入后** rebase 到最新 main ⇒ 推 ⇒ 合（链 0232→0231→0230）。
+- **清理已完成**：worktree 20→4；远端分支 40+→7；本地已合并分支删 16 个；dev PG 临时测试库清空。
+  远端剩余 5 个**更早期未合并工作**分支（`feat/a4-0-approval-subject-key` 33 commits、
+  `feat/p009-joint-ci` 21、`feat/p103-t04-metric-version` 6、`docs/v13-handover` 2、`sunql-patch-1` 1）⇒ **未擅自处理**。
+- **第 11 次基线重算**：待 #303 + OPS-01 合并后一次做完（命令见 §4）。

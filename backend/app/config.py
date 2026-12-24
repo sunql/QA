@@ -390,6 +390,7 @@ class Settings(BaseSettings):
     # 不产生业务副作用，可由运维按需清理）。
     enableChatAnalysis: bool = Field(
         default=False, alias="ENABLE_CHAT_ANALYSIS"
+    )
     # ===== 质量联查扫描（GOV-01 · V1.5.1 B 线）=====
     # ``POST /api/v1/governance/quality/scan``（**发起新扫描**）的开关；
     # 关闭时该端点对外 404（**读端点照常** ⇒ 问题台账 / 汇总 / 趋势 / 规则清单

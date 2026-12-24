@@ -401,6 +401,11 @@ class Settings(BaseSettings):
     enableGovQualityScan: bool = Field(
         default=False, alias="ENABLE_GOV_QUALITY_SCAN"
     )
+    # OPS-01 · V1.5.1 D 线：AI 运营、评测与反馈（运营指标聚合 + 反馈闭环）。
+    # 路由**始终注册**，但开关关闭时运营端点一律 404（未开启 ⇒ 这个面不存在）。
+    # **默认关**：回退 = 关开关 ⇒ 运营聚合与反馈入口同时消失，而**原调用明细与
+    # 审批历史保留在库里**（不删数据 ⇒ 可随时恢复对照）。
+    enableOpsMetrics: bool = Field(default=False, alias="ENABLE_OPS_METRICS")
 
     # ===== P5 工作流 / 审批 =====
     # 整组开关：关闭时工作流路由**不注册**（对外 404）⇒「没开 = 没有这个面」，

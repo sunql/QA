@@ -78,6 +78,18 @@ REPORT_STATUSES = (
     REPORT_STATUS_REJECTED,
 )
 
+#: CHAT-02（V1.5.1 A 线）的收藏 / 分析件**复用** ``report_instance`` 表存储
+#: （零迁移），但它们**不是** M4 报告：模板码以 ``CHAT_`` 开头 ⇒
+#: M4 的列表 / 详情 / 审批流一律不认（避免「收藏被批成 APPROVED ⇒ 全员可见」）。
+CHAT_ANALYSIS_TEMPLATE_PREFIX = "CHAT_"
+
+
+def isChatAnalysisTemplate(templateCode: str | None) -> bool:
+    """模板码是否属于 CHAT-02 的收藏 / 分析件。"""
+    return bool(templateCode) and str(templateCode).startswith(
+        CHAT_ANALYSIS_TEMPLATE_PREFIX
+    )
+
 ALLOWED_SECTION_KINDS = ("table", "kpi_cards", "text")
 ALLOWED_SOURCE_TYPES = ("kpi", "supplier360")
 
@@ -578,6 +590,10 @@ class ReportTemplateService:
 
     def canView(self, report: ReportInstance, viewer: CurrentUser) -> bool:
         """admin 全见；非 admin：自己的（任意状态）+ 全员 APPROVED。"""
+        if isChatAnalysisTemplate(report.template_code):
+            # CHAT-02 的收藏 / 分析件**不是** M4 报告：只归属人可见
+            # （admin 也看不到别人的查询定义）。
+            return report.created_by == viewer.userId
         if "admin" in (viewer.roles or ()):
             return True
         if report.created_by == viewer.userId:
@@ -596,6 +612,9 @@ class ReportTemplateService:
         if status is not None and status not in REPORT_STATUSES:
             raise ValidationError(MSG_REPORT_STATUS_INVALID.format(value=status))
         conds = []
+        # CHAT-02 的收藏 / 分析件存在同一张表里，但**不是** M4 报告 ⇒
+        # 不混进 M4 报告台账（列表 / 计数 / 审批流都看不到）。
+        conds.append(~ReportInstance.template_code.like("CHAT_%"))
         if status is not None:
             conds.append(ReportInstance.status == status)
         if "admin" not in (viewer.roles or ()):
@@ -645,6 +664,10 @@ class ReportTemplateService:
         reviewer: CurrentUser,
     ) -> ReportInstance:
         """状态机 PENDING_REVIEW → APPROVED / REJECTED（admin only 在 API 层）。"""
+        if isChatAnalysisTemplate(report.template_code):
+            # CHAT-02 的收藏 / 分析件**不参与** M4 审批流（状态恒为
+            # PENDING_REVIEW ⇒ 不存在「被批成 APPROVED ⇒ 全员可见」）。
+            raise ConflictError("收藏 / 分析件不走报告审批流")
         if report.status != REPORT_STATUS_PENDING:
             raise ConflictError(MSG_REPORT_ALREADY_REVIEWED)
         report.status = (

@@ -677,6 +677,23 @@ export const enUS = {
     }
   }
 },
+  chatAnalysis: {
+  title: "Detail drill-down and export",
+  drilldown: "View details",
+  favorite: "Save this filter",
+  exportExcel: "Export details (Excel)",
+  exportReport: "Export analysis report",
+  favoriteList: "Saved (only the question and filter definition are stored; reopening re-queries with current permissions)",
+  favoriteSaved: "Saved (query definition only)",
+  favoriteFailed: "Failed to save, please retry later",
+  exportFailed: "Export failed: access may have been revoked or the caliber is unavailable",
+  total: "{total} rows in total (server-side total; paging does not change it)",
+  filters: "Filter scope",
+  version: "Semantic version",
+  forbidden: "Access denied or revoked; no details returned",
+  unavailable: "Caliber unavailable; no details can be produced",
+  mixedUnits: "Other units are present and cannot be summed directly"
+},
   suggestedAgent: {
   title: "Suggested Agent",
   confidence: "Confidence: {percent}",

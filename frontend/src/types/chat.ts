@@ -387,6 +387,13 @@ export interface ChatMessage {
   agentRun?: import("./agentRuntime").AgentRunRead | null;
   // Phase 7 G4：未指名 Agent 语义路由建议卡片（仅中置信命中时回填，其余 undefined）
   suggestedAgent?: AgentSuggestion | null;
+  // CHAT-02：明细下钻目标（业务对象码 / 指标键）。
+  // **缺省就没有下钻入口**（前端不猜对象、不做空壳按钮）；后端问答负载
+  // 尚未发布该字段 ⇒ 面板默认不渲染（见归档里的接口需求）。
+  analysisTarget?: {
+    objectCode?: string | null;
+    metricCode?: string | null;
+  } | null;
   // 后端 SessionMessage 主键（PDF 单条导出按钮的渲染条件）。
   // 历史回放（toChatMessage）会回填；实时发送的消息仍为 undefined ——
   // chatStore 尚未在 sendMessage 完成后回填实时 db id，故实时轮次只有全局导出。

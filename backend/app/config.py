@@ -383,6 +383,15 @@ class Settings(BaseSettings):
         default=False, alias="ENABLE_ANSWER_SAMPLES"
     )
 
+    # ===== 明细下钻 / 收藏 / 分析报告（CHAT-02 · V1.5.1 A 线）=====
+    # `/api/v1/chat-analysis/*` 的开关；关闭时整组端点 404（前端不显示
+    # 下钻 / 收藏 / 导出入口）。**默认关**：本包尚未签署，取数口径与
+    # 撤权重验的证据链待评审；回退 = 关开关（已存收藏 / 分析件留在库里，
+    # 不产生业务副作用，可由运维按需清理）。
+    enableChatAnalysis: bool = Field(
+        default=False, alias="ENABLE_CHAT_ANALYSIS"
+    )
+
     # ===== P5 工作流 / 审批 =====
     # 整组开关：关闭时工作流路由**不注册**（对外 404）⇒「没开 = 没有这个面」，
     # 回滚 = 关开关 + 停 Worker。**默认关**。

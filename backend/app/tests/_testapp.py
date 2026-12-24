@@ -500,6 +500,16 @@ def buildTestApp(testFactory: Any) -> FastAPI:
         tags=["answer-samples"],
         dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
     )
+    # 明细下钻 / 收藏 / 分析报告（CHAT-02 · V1.5.1 A 线）：与 main.py 同一前缀、
+    # 同一门禁分层；端点由 `ENABLE_CHAT_ANALYSIS` 闸门控（默认关 ⇒ 404）。
+    from app.api.v1 import chat_analysis
+
+    testApp.include_router(
+        chat_analysis.router,
+        prefix="/api/v1/chat-analysis",
+        tags=["chat-analysis"],
+        dependencies=[Depends(mustChangePasswordGuard), Depends(rateLimitDep), Depends(getDataAccessScope)],
+    )
     # 本体发现 API（WP-ONT-AI A1-4）：与 main.py 同一前缀、同一门禁分层。
     from app.api.v1 import ontology_discovery
 

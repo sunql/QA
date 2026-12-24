@@ -646,7 +646,9 @@ async def test_c02_按类展示并跳回有权维护页(
     row = next(r for r in orphanRows if r["objectKey"] == "class:ORPHAN_FOR_VIEW")
     assert row["category"] == "ONTOLOGY_ISOLATION"
     assert row["categoryTitle"] == "本体孤立与失效映射"
-    assert row["maintenancePath"] == "/ontology/properties"
+    # ⚠️ ``maintenancePath`` 是**前端页面路由**（不是 REST 接口路径）——
+    # 本体的属性 REST 接口才是 ``/ontology/properties``。
+    assert row["maintenancePath"] == "/ontology", row
 
     # 规则清单：七类逐类可枚举。
     rules = await client.get(_RULES, headers=ADMIN)

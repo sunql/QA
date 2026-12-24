@@ -101,7 +101,13 @@ class RuleSpec:
     ownerFrom: str
     #: 处置建议（跳回有权维护页的动作提示）。
     remediation: str
-    #: 「跳回有权维护页」的目标路由（前端页面路径；无对应页则为空）。
+    #: 「跳回有权维护页」的目标路由（**前端页面路由**；无对应页则为空）。
+    #:
+    #: ⚠️ 这里是**前端路由**，**不是** REST 接口路径 —— 两者长得像但不是一回事：
+    #: 本体的属性 REST 接口是 ``/ontology/properties``，而它的**前端页面**
+    #: 是 ``/ontology``（本体页的「属性」tab）与 ``/ontology-properties``
+    #: （属性治理页）。写成 REST 路径 ⇒ 前端跳过去会落到 ``*`` 兜底路由
+    #: ⇒ 「跳回有权维护页」形同虚设。
     maintenancePath: str = ""
 
     @property
@@ -150,7 +156,7 @@ RULES: tuple[RuleSpec, ...] = (
         evidenceFields=("className", "missingFields"),
         ownerFrom="none",
         remediation="在本体类卡片补责任部门与责任人",
-        maintenancePath="/ontology/properties",
+        maintenancePath="/ontology",
     ),
     # 三、本体孤立与失效映射
     RuleSpec(
@@ -163,7 +169,7 @@ RULES: tuple[RuleSpec, ...] = (
         evidenceFields=("className", "propertyCount", "relationCount"),
         ownerFrom="department",
         remediation="补属性或删除孤立类",
-        maintenancePath="/ontology/properties",
+        maintenancePath="/ontology",
     ),
     RuleSpec(
         key="MAPPING_INVALID",
@@ -226,7 +232,7 @@ RULES: tuple[RuleSpec, ...] = (
         evidenceFields=("metricName", "missingClasses"),
         ownerFrom="owner",
         remediation="改挂有效类或下架指标",
-        maintenancePath="/ontology/metrics",
+        maintenancePath="/ontology",
     ),
     # 七、回答证据缺失
     RuleSpec(
@@ -239,7 +245,7 @@ RULES: tuple[RuleSpec, ...] = (
         evidenceFields=("executionId", "claimCount", "evidenceCount"),
         ownerFrom="owner",
         remediation="补证据绑定后再发布结论",
-        maintenancePath="/evidences",
+        maintenancePath="/admin/wiki-pages",
     ),
 )
 

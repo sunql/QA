@@ -19,14 +19,14 @@ CHAT-01 落了 ``answer_feedback``（用户对一次执行的评价），但**�
 
 ⚠️ **迁移号编排**：本分支当前 head 为 ``0229``（V1.5.1 D 线 OPS-02），
 ONT-08（0230）与 GOV-01（0231）尚未合入主线 ⇒ 本迁移取号 **0232**（避免与
-它们撞号），``down_revision = "0229"``。**主线合入 0230 / 0231 后需把本迁移的
-``down_revision`` 改成 "0231"**，否则会出现两个 head（登记在
-``Harness/changes/2026-12-24-v15-ops01/`` 的交接件里）。
+它们撞号），``down_revision = "0231"``。
+⚠️ **2026-12-23 已按主控要求把 ``down_revision`` 改为 "0231"**（ONT-08 0230 与
+GOV-01 0231 已入主线）⇒ 链 ``0232 → 0231 → 0230 → 0229 → …`` 单 head。
 
 downgrade
 ---------
 删两张表。⚠️ **不静默删数据**：闭环状态与审批历史会一并删除 ⇒ 回退前须先导出。
-Revision ID: 0232；down_revision: "0229"
+Revision ID: 0232；down_revision: "0231"
 
 Create Date: 2026-12-24
 """
@@ -39,7 +39,7 @@ from sqlalchemy.dialects import postgresql
 from alembic import op
 
 revision = "0232"
-down_revision = "0229"
+down_revision = "0231"
 branch_labels = None
 depends_on = None
 

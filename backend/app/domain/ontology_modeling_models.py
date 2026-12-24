@@ -36,7 +36,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
@@ -57,6 +57,11 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.domain.models import Base, BigIntFk, BigIntPk, TimestampMixin
 
 _JSONB = postgresql.JSONB(astext_type=postgresql.TEXT())
+
+
+def _utcnow() -> datetime:
+    """时区感知的当前 UTC 时间（与 ``app.domain.models`` 同口径）。"""
+    return datetime.now(UTC)
 
 # ---------------------------------------------------------------------------
 # 取值域
@@ -286,7 +291,7 @@ class ModelingCandidateEvent(Base):
         _JSONB, nullable=False, default=dict
     )
     created_time: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False
+        DateTime(timezone=True), nullable=False, default=_utcnow
     )
 
 

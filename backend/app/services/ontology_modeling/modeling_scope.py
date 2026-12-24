@@ -201,7 +201,7 @@ async def _authorizedTables(
         )
     except Exception as exc:  # noqa: BLE001 - 授权不可读 ⇒ fail-closed
         raise ValueError(f"表授权解析失败（datasource={datasourceId}）") from exc
-    if access.full_access:
+    if access.fullAccess:
         return None
     return frozenset(access.tables)
 

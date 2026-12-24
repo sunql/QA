@@ -11,6 +11,7 @@
 - ``POST /candidates/{id}/modify``  修改后接受（仍只生成草稿）
 - ``POST /candidates/{id}/merge``   合并到另一个目标键
 - ``POST /candidates/{id}/reject``  驳回（保留历史）
+- ``GET  /baseline``              效果基线（候选 vs **固定真值** ⇒ 数字可复算）
 
 门禁分层
 --------
@@ -37,6 +38,7 @@ from app.domain.exceptions import NotFoundError
 from app.domain.ontology_modeling_models import ModelingCandidate, ModelingRun
 from app.schemas.ontology_modeling import (
     BaselineMetricsRead,
+    BaselineTypeMetricsRead,
     CandidateAcceptRequest,
     CandidateMergeRequest,
     CandidateModifyRequest,
@@ -47,6 +49,7 @@ from app.schemas.ontology_modeling import (
     ModelingRunCreate,
     ModelingRunRead,
 )
+from app.services.ontology_modeling.modeling_baseline import buildBaseline
 from app.services.ontology_modeling.modeling_review import OntologyModelingReviewService
 from app.services.ontology_modeling.modeling_service import OntologyModelingService
 from app.services.ontology_modeling.modeling_scope import resolveScope
@@ -285,6 +288,38 @@ async def rejectModelingCandidate(
             "status": outcome.status,
             "draftRef": outcome.draft_ref,
             "note": outcome.note,
+        }
+    )
+
+
+@router.get("/baseline", response_model=BaselineMetricsRead)
+async def getModelingBaseline(
+    session: AsyncSession = Depends(getDb),
+    user: CurrentUser = Depends(requireAdmin),
+    scopeKey: str | None = Query(default=None, description="范围键（省略 ⇒ 最近一次运行）"),
+) -> BaselineMetricsRead:
+    """效果基线（**候选 vs 固定真值** ⇒ 推荐 / 正确 / 遗漏 / 误判 / 采纳率 / 耗时）。
+
+    ⚠️ **数字不虚设**：候选为空 ⇒ 数字全 0、采纳率 ``null``（= 未知，
+    不是「全被拒」）。真值版本随响应一起返回 ⇒ 跨版数字不可比。
+    """
+    metrics = await buildBaseline(session, scopeKey=scopeKey)
+    return BaselineMetricsRead.model_validate(
+        {
+            "truthVersion": metrics.truth_version,
+            "scopeNote": metrics.scope_note,
+            "byType": [
+                BaselineTypeMetricsRead.model_validate(item.asDict())
+                for item in metrics.by_type
+            ],
+            "totalRecommended": metrics.total_recommended,
+            "totalCorrect": metrics.total_correct,
+            "totalMissed": metrics.total_missed,
+            "totalFalsePositive": metrics.total_false_positive,
+            "decided": metrics.decided,
+            "adopted": metrics.adopted,
+            "adoptionRate": metrics.adoption_rate,
+            "elapsedMs": metrics.elapsed_ms,
         }
     )
 

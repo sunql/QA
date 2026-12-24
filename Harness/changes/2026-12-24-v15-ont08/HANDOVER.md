@@ -49,3 +49,19 @@
 | R15 | **前端**：OntologyDiscoveryPage 候选溯源（来源/理由/冲突/相似对象）+ 逐条接受·修改·合并·驳回 | 复用既有候选审核 UI |
 | R16 | **归档六件套**（本 HANDOVER.md 保留） | — |
 | R17 | **ORM ⇄ 迁移 CHECK 对称**确认（OPS-02 踩过：DB 有 ⇒ ORM 必须声明） | 跑 `test_orm_check_constraints.py` |
+
+## 第三轮增量（2026-12-24 · 续跑后）
+已提交（勿重做）：
+- `75443104` 修两处真实缺陷 + **集成测试** + **效果基线**（真值 / 端点）
+- `f699b1d8` **前端候选溯源与逐条处置** + **迁移 0230 演练脚本**
+- `6f1892dc` **提示契约补齐**（payload 白名单 + targetKey 写法）⇒ 真实模型不再全判越界
+- 本次补提交：`modeling_redaction.py`（230 行，新增）+ `modeling_service.py`（+33/-5）
+
+## 剩余工作
+| # | 事项 | 处置方向 |
+|---|---|---|
+| R18 | **跑全量相关测试并记录**：本包 unit + integration + 相邻回归（本体/草稿/术语候选审核/ONT-07+ONT-09 校验器/两态表/路由守卫/**ORM CHECK 对称** `test_orm_check_constraints.py`），记命令+退出码+通过数 | 专用库 `qa_metadata_test_v153d` |
+| R19 | **跑迁移演练脚本**（`0229→0230→0229→0230` 往返 + 单 head + 有数据时 downgrade 响亮失败） | 脚本已存在；⚠️ 空库须先 `alembic upgrade head`；⚠️ alembic 读 `.env` 的 `DATABASE_URL`（须显式 export） |
+| R20 | **归档六件套**（`baseline/design/tasks/verification/rollback/summary`，保留本 HANDOVER.md） | — |
+| R21 | **前端 `tsc -b` + `build` + vitest** 复跑确认 | `cd frontend && npm ci` 后跑 |
+| R22 | **CI 基线声明**：新增 integration 文件须在归档写明「需重算基线」+ 清单（**未改 `baseline.csv`**） | — |

@@ -294,8 +294,13 @@ class OntologyModelingService:
         status: str | None = None,
         limit: int = 50,
         offset: int = 0,
+        actor: Any = None,
     ) -> list[ModelingCandidate]:
-        """列候选（按 scope / 类型 / 状态过滤）。"""
+        """列候选（按 scope / 类型 / 状态过滤）。
+
+        ⚠️ **二次授权**：给了 ``actor`` ⇒ 按**当前**授权再过滤一遍
+        （撤权后的依据**不可见**，见 ``modeling_redaction``）。
+        """
         stmt = select(ModelingCandidate).order_by(
             ModelingCandidate.id.desc()
         )
@@ -306,13 +311,36 @@ class OntologyModelingService:
         if status is not None:
             stmt = stmt.where(ModelingCandidate.status == status)
         stmt = stmt.limit(limit).offset(offset)
-        return list((await session.execute(stmt)).scalars().all())
+        rows = list((await session.execute(stmt)).scalars().all())
+        if actor is None:
+            return rows
+        from app.services.ontology_modeling.modeling_redaction import (
+            filterVisibleCandidates,
+        )
+
+        return await filterVisibleCandidates(session, candidates=rows, actor=actor)
 
     async def getCandidate(
-        self, session: AsyncSession, candidateId: int
+        self,
+        session: AsyncSession,
+        candidateId: int,
+        *,
+        actor: Any = None,
     ) -> ModelingCandidate | None:
-        """取一条候选（不存在 ⇒ ``None``）。"""
-        return await session.get(ModelingCandidate, candidateId)
+        """取一条候选（不存在 ⇒ ``None``；给了 ``actor`` ⇒ 二次授权后再判）。"""
+        candidate = await session.get(ModelingCandidate, candidateId)
+        if candidate is None:
+            return None
+        if actor is None:
+            return candidate
+        from app.services.ontology_modeling.modeling_redaction import (
+            filterVisibleCandidates,
+        )
+
+        visible = await filterVisibleCandidates(
+            session, candidates=[candidate], actor=actor
+        )
+        return visible[0] if visible else None
 
     async def listEvents(
         self, session: AsyncSession, *, candidateId: int

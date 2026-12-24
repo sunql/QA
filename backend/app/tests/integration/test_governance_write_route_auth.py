@@ -291,3 +291,110 @@ def test_guard_detector_is_not_vacuous() -> None:
     assert declaresDependency(probeRoute_, guardProbe, probeInherited), (
         "探测器看不到 include_router 声明的依赖——门禁守卫会假绿"
     )
+
+
+# ---------------------------------------------------------------------------
+# APP-01 · V1.5.1 A 线：低代码应用设计器（八步向导）路由门禁
+# ---------------------------------------------------------------------------
+#
+# 设计器路由挂在 ``/api/v1/ai-applications/designer/*`` 下，随
+# ``ENABLE_AI_APPLICATIONS`` 整组注册 ⇒ 本守卫必须**显式打开该开关**再枚举
+# （默认关 ⇒ 枚举为空 ⇒ 空集假绿）。
+#
+# 断言口径与上面一致：
+# - 写路由（保存草稿）必须声明 ``requireAdmin`` + ``getCurrentUser``；
+# - 设计器读路由（获准资源目录 / 选择键反解 / 清单预览）**限 admin** ——
+#   目录会暴露「本系统有哪些可用对象/指标/模型/工具」，属未确认的可选面，
+#   普通用户看到会当成结论 ⇒ 与 ``_ADMIN_ONLY_READ_ROUTES`` 同档；
+# - **集合相等**：生产 app 里设计器路由集合必须与期望集合**逐条相等**
+#   （多一条 / 少一条都红）⇒ 新增或漏挂路由不会静默。
+
+_AI_APP_DESIGNER_PREFIX = "/api/v1/ai-applications/designer"
+
+#: 期望的生产路由集合（(方法, 完整路径)）。
+_DESIGNER_ROUTES: frozenset[tuple[str, str]] = frozenset(
+    {
+        ("GET", f"{_AI_APP_DESIGNER_PREFIX}/catalog"),
+        ("GET", f"{_AI_APP_DESIGNER_PREFIX}/selections"),
+        ("POST", f"{_AI_APP_DESIGNER_PREFIX}/preview"),
+        ("POST", f"{_AI_APP_DESIGNER_PREFIX}/drafts"),
+    }
+)
+
+#: 写路由（落库）⇒ 必须 admin。
+_DESIGNER_WRITE_ROUTES: frozenset[tuple[str, str]] = frozenset(
+    {
+        ("POST", f"{_AI_APP_DESIGNER_PREFIX}/drafts"),
+    }
+)
+
+
+@pytest.fixture(scope="module")
+def designerRouteIndex() -> dict[tuple[str, str], tuple[APIRoute, tuple[Any, ...]]]:
+    """打开 ``ENABLE_AI_APPLICATIONS`` 后枚举生产 app 的设计器路由。"""
+    import os
+
+    from app.config import getSettings
+
+    previous = os.environ.get("ENABLE_AI_APPLICATIONS")
+    os.environ["ENABLE_AI_APPLICATIONS"] = "true"
+    getSettings.cache_clear()
+    try:
+        index: dict[tuple[str, str], tuple[APIRoute, tuple[Any, ...]]] = {}
+        for path, route, inherited in _productionRoutes():
+            if not path.startswith(_AI_APP_DESIGNER_PREFIX):
+                continue
+            for method in route.methods:
+                index[(method, path)] = (route, inherited)
+        return index
+    finally:
+        if previous is None:
+            os.environ.pop("ENABLE_AI_APPLICATIONS", None)
+        else:
+            os.environ["ENABLE_AI_APPLICATIONS"] = previous
+        getSettings.cache_clear()
+
+
+def test_designer_route_set_equals_expected(
+    designerRouteIndex: dict[tuple[str, str], tuple[APIRoute, tuple[Any, ...]]],
+) -> None:
+    """**集合相等**：设计器路由不多不少（多一条 / 少一条都红）。"""
+    assert designerRouteIndex, "设计器路由枚举为空——生产装配漏挂或开关未打开"
+    assert set(designerRouteIndex) == set(_DESIGNER_ROUTES), (
+        f"设计器路由集合与期望不一致：多出 {sorted(set(designerRouteIndex) - set(_DESIGNER_ROUTES))}；"
+        f"缺少 {sorted(set(_DESIGNER_ROUTES) - set(designerRouteIndex))}"
+    )
+
+
+@pytest.mark.parametrize(("method", "path"), sorted(_DESIGNER_WRITE_ROUTES))
+def test_designer_write_route_declares_admin_guard(
+    designerRouteIndex: dict[tuple[str, str], tuple[APIRoute, tuple[Any, ...]]],
+    method: str,
+    path: str,
+) -> None:
+    """写路由必须同时声明 requireAdmin 与 getCurrentUser。"""
+    route, inherited = designerRouteIndex[(method, path)]
+    assert declaresDependency(route, requireAdmin, inherited), (
+        f"{method} {path} 缺少 requireAdmin（设计器写入口对非管理员开放）"
+    )
+    assert declaresDependency(route, getCurrentUser, inherited), (
+        f"{method} {path} 缺少 getCurrentUser（无法解析身份）"
+    )
+
+
+@pytest.mark.parametrize(
+    ("method", "path"), sorted(_DESIGNER_ROUTES - _DESIGNER_WRITE_ROUTES)
+)
+def test_designer_admin_only_read_route_declares_admin_guard(
+    designerRouteIndex: dict[tuple[str, str], tuple[APIRoute, tuple[Any, ...]]],
+    method: str,
+    path: str,
+) -> None:
+    """设计器读面限 admin（获准资源目录属未确认可选面）。"""
+    route, inherited = designerRouteIndex[(method, path)]
+    assert declaresDependency(route, requireAdmin, inherited), (
+        f"{method} {path} 未限 admin（普通用户可读到获准资源目录）"
+    )
+    assert declaresDependency(route, getCurrentUser, inherited), (
+        f"{method} {path} 缺少 getCurrentUser（读入口对匿名开放）"
+    )

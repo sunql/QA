@@ -363,6 +363,167 @@ class ProcurementImportRead(CamelModel):
     validation: ValidationResultRead
 
 
+# ---------------------------------------------------------------------------
+# APP-01 · 低代码应用设计器（八步向导）
+# ---------------------------------------------------------------------------
+
+
+class AiAppDesignerMetricSelection(CamelModel):
+    """指标选择（版本缺省 = 取该编码最新已发布版本）。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    metric_code: str = Field(min_length=1, max_length=64)
+    version: str | None = Field(default=None, max_length=64)
+
+
+class AiAppDesignerSelections(CamelModel):
+    """向导选择键（**只允许选择键**；版本/摘要/口径等一律服务端推导）。
+
+    ``extra="forbid"`` ⇒ 前端粘贴 ``sql`` / ``connectionString`` / ``toolUrl``
+    之类的越界字段直接 422，不会进入清单。
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    release_id: int | None = Field(default=None, ge=1)
+    object_codes: list[str] = Field(default_factory=list, max_length=50)
+    metrics: list[AiAppDesignerMetricSelection] = Field(default_factory=list, max_length=50)
+    snapshot_ids: list[str] = Field(default_factory=list, max_length=50)
+    model_config_id: int | None = Field(default=None, ge=1)
+    prompt_template_id: str | None = Field(default=None, max_length=128)
+    prompt_version: int = Field(default=1, ge=1, le=1000)
+    prompt_content: str | None = Field(default=None, max_length=8000)
+    tool_names: list[str] = Field(default_factory=list, max_length=50)
+    allowed_roles: list[str] = Field(default_factory=list, max_length=50)
+    rule_code: str | None = Field(default=None, max_length=64)
+    rule_version: int | None = Field(default=None, ge=1)
+    query_kind: Literal["OVERDUE_OPEN_LINES", "RATIO_AGGREGATE"] | None = None
+    query_metric_code: str | None = Field(default=None, max_length=64)
+    dataset: str | None = Field(default=None, max_length=128)
+    default_as_of_date: str | None = Field(default=None, max_length=10)
+    numerator_metric: str | None = Field(default=None, max_length=64)
+    denominator_metric: str | None = Field(default=None, max_length=64)
+    evaluation_report_id: str | None = Field(default=None, max_length=128)
+    step: str | None = Field(default=None, max_length=32)
+
+
+class AiAppDesignerReleaseItem(CamelModel):
+    release_id: int
+    version: str
+    manifest_hash: str
+    status: str
+    label: str
+
+
+class AiAppDesignerObjectItem(CamelModel):
+    object_code: str
+    name: str
+    version: int
+    domain: str
+    label: str
+
+
+class AiAppDesignerMetricItem(CamelModel):
+    metric_code: str
+    version: str
+    name: str
+    unit: str | None = None
+    label: str
+
+
+class AiAppDesignerSnapshotItem(CamelModel):
+    snapshot_id: str
+    item_count: int
+    snapshot_digest: str
+    expired: bool
+    label: str
+
+
+class AiAppDesignerModelItem(CamelModel):
+    model_config_id: int
+    model_name: str
+    provider: str
+    capability_type: str
+    label: str
+
+
+class AiAppDesignerToolItem(CamelModel):
+    name: str
+    version: int
+    description: str | None = None
+    label: str
+
+
+class AiAppDesignerRoleItem(CamelModel):
+    role_code: str
+    name: str
+    label: str
+
+
+class AiAppDesignerRuleItem(CamelModel):
+    code: str
+    version: int
+    name: str
+    status: str
+    label: str
+
+
+class AiAppDesignerDatasetItem(CamelModel):
+    dataset_key: str
+    label: str
+
+
+class AiAppDesignerCatalogRead(CamelModel):
+    """获准资源目录（只列**已发布 / 已启用 / 只读白名单内**的可选项）。"""
+
+    steps: list[str] = Field(default_factory=list)
+    query_kinds: list[str] = Field(default_factory=list)
+    semantic_releases: list[AiAppDesignerReleaseItem] = Field(default_factory=list)
+    objects: list[AiAppDesignerObjectItem] = Field(default_factory=list)
+    metrics: list[AiAppDesignerMetricItem] = Field(default_factory=list)
+    knowledge_snapshots: list[AiAppDesignerSnapshotItem] = Field(default_factory=list)
+    model_configs: list[AiAppDesignerModelItem] = Field(default_factory=list)
+    tools: list[AiAppDesignerToolItem] = Field(default_factory=list)
+    roles: list[AiAppDesignerRoleItem] = Field(default_factory=list)
+    rules: list[AiAppDesignerRuleItem] = Field(default_factory=list)
+    datasets: list[AiAppDesignerDatasetItem] = Field(default_factory=list)
+
+
+class AiAppDesignerPreviewRequest(CamelModel):
+    """推导清单并校验（不写库）。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    app_key: str = Field(pattern=APP_KEY_PATTERN)
+    selections: AiAppDesignerSelections
+
+
+class AiAppDesignerDraftRequest(CamelModel):
+    """保存向导草稿（幂等：同配置不重复建版本）。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    app_key: str = Field(pattern=APP_KEY_PATTERN)
+    selections: AiAppDesignerSelections
+    change_reason: str | None = Field(default=None, max_length=2000)
+    expected_revision: int | None = Field(default=None, ge=1)
+    expected_draft_revision: int | None = Field(default=None, ge=1)
+
+
+class AiAppDesignerManifestRead(CamelModel):
+    manifest: dict[str, Any]
+    manifest_digest: str
+    candidate_digest: str
+    validation: ValidationResultRead
+
+
+class AiAppDesignerSelectionsRead(CamelModel):
+    app_key: str
+    version_no: int
+    selections: AiAppDesignerSelections
+
+
 class AiApplicationDatasetRefreshRequest(CamelModel):
     """数据集源刷新请求（仅 admin；sourceTable 为受控 SELECT 源表）。"""
 

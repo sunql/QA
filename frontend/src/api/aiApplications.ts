@@ -1,6 +1,9 @@
 /** P1-08 · AI 应用管理 API（/api/v1/ai-applications）。 */
 import { httpClient } from "./client";
 import type {
+  AiAppDesignerCatalog,
+  AiAppDesignerManifest,
+  AiAppDesignerSelections,
   AiApplication,
   AiApplicationAuditEntry,
   AiApplicationGrayAudience,
@@ -244,6 +247,52 @@ export async function getAiApplicationHistory(
   const res = await httpClient.get<AiApplicationAuditEntry[]>(
     `${BASE}/${encodeURIComponent(appKey)}/history`,
     { params: { limit, offset } },
+  );
+  return res.data;
+}
+
+/* ---------------------------------------------------------------------------
+ * APP-01 · 低代码应用设计器（八步向导）
+ * ------------------------------------------------------------------------- */
+
+const DESIGNER = `${BASE}/designer`;
+
+export async function getAiAppDesignerCatalog(): Promise<AiAppDesignerCatalog> {
+  const res = await httpClient.get<AiAppDesignerCatalog>(`${DESIGNER}/catalog`);
+  return res.data;
+}
+
+export async function previewAiAppDesignerManifest(
+  appKey: string,
+  selections: AiAppDesignerSelections,
+): Promise<AiAppDesignerManifest> {
+  const res = await httpClient.post<AiAppDesignerManifest>(`${DESIGNER}/preview`, {
+    appKey,
+    selections,
+  });
+  return res.data;
+}
+
+export async function saveAiAppDesignerDraft(
+  appKey: string,
+  selections: AiAppDesignerSelections,
+  changeReason?: string,
+): Promise<AiApplicationVersion> {
+  const res = await httpClient.post<AiApplicationVersion>(`${DESIGNER}/drafts`, {
+    appKey,
+    selections,
+    changeReason: changeReason ?? null,
+  });
+  return res.data;
+}
+
+export async function getAiAppDesignerSelections(
+  appKey: string,
+  versionNo: number,
+): Promise<AiAppDesignerSelections> {
+  const res = await httpClient.get<AiAppDesignerSelections>(
+    `${DESIGNER}/selections`,
+    { params: { appKey, versionNo } },
   );
   return res.data;
 }

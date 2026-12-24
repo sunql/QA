@@ -16,8 +16,13 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Query, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.dependencies import CurrentUser, getCurrentUser, getDb
+from app.dependencies import CurrentUser, getCurrentUser, getDb, requireAdmin
 from app.domain.ai_application_schemas import (
+    AiAppDesignerCatalogRead,
+    AiAppDesignerDraftRequest,
+    AiAppDesignerManifestRead,
+    AiAppDesignerPreviewRequest,
+    AiAppDesignerSelectionsRead,
     AiApplicationCreate,
     AiApplicationDatasetRefreshRequest,
     AiApplicationDisableRequest,
@@ -50,10 +55,18 @@ from app.domain.ai_application_schemas import (
     VersionDiffRead,
     VersionRead,
 )
+from app.domain.exceptions import NotFoundError
 from app.infrastructure.rate_limit import limiter, rateLimitValue
 from app.services.ai_application_dataset_refresh import (
     listRefreshRecords,
     refreshDatasetFromSource,
+)
+from app.services.ai_application_designer import designerEnabled
+from app.services.ai_application_designer_catalog import loadDesignerCatalog
+from app.services.ai_application_designer_draft import (
+    designerSelectionsForVersion,
+    previewDesignerManifest,
+    saveDesignerDraft,
 )
 from app.services.ai_application_procurement_migration import ProcurementMigrationService
 from app.services.ai_application_resolution import requireApplicationAdmin
@@ -82,6 +95,82 @@ def getMigrationService() -> ProcurementMigrationService:
 
 def getRuntimeService() -> AiApplicationRuntimeService:
     return AiApplicationRuntimeService()
+
+
+# ---------------------------------------------------------------------------
+# 设计器（APP-01 · 八步向导）：获准资源目录 / 清单推导 / 草稿保存
+# ---------------------------------------------------------------------------
+
+
+def requireDesignerEnabled() -> None:
+    """设计器入口闸门（**默认关**；关闭时对外 404 ⇒ 原管理页与已存草稿不受影响）。"""
+    if not designerEnabled():
+        raise NotFoundError("应用设计器未启用")
+
+
+@router.get(
+    "/designer/catalog",
+    response_model=AiAppDesignerCatalogRead,
+    summary="设计器获准资源目录（只列已发布/已启用/只读白名单资源）",
+)
+async def designerCatalog(
+    _admin: CurrentUser = Depends(requireAdminUser),
+    _role: CurrentUser = Depends(requireAdmin),
+    session: AsyncSession = Depends(getDb),
+) -> AiAppDesignerCatalogRead:
+    requireDesignerEnabled()
+    return AiAppDesignerCatalogRead(**(await loadDesignerCatalog(session)))
+
+
+@router.post(
+    "/designer/preview",
+    response_model=AiAppDesignerManifestRead,
+    summary="按选择推导清单并校验（不写库，定位失效项）",
+)
+async def designerPreview(
+    payload: AiAppDesignerPreviewRequest,
+    _admin: CurrentUser = Depends(requireAdminUser),
+    _role: CurrentUser = Depends(requireAdmin),
+    session: AsyncSession = Depends(getDb),
+) -> AiAppDesignerManifestRead:
+    requireDesignerEnabled()
+    result = await previewDesignerManifest(session, payload, _admin)
+    return AiAppDesignerManifestRead(**result)
+
+
+@router.post(
+    "/designer/drafts",
+    response_model=VersionRead,
+    status_code=status.HTTP_201_CREATED,
+    summary="保存向导草稿（同配置幂等，不重复建版本）",
+)
+async def designerDraft(
+    payload: AiAppDesignerDraftRequest,
+    _admin: CurrentUser = Depends(requireAdminUser),
+    _role: CurrentUser = Depends(requireAdmin),
+    session: AsyncSession = Depends(getDb),
+) -> VersionRead:
+    requireDesignerEnabled()
+    return await saveDesignerDraft(session, payload, _admin)
+
+
+@router.get(
+    "/designer/selections",
+    response_model=AiAppDesignerSelectionsRead,
+    summary="把既有版本清单反解成向导选择键（复制已发布版/恢复草稿）",
+)
+async def designerSelections(
+    appKey: str = Query(min_length=1, max_length=64),
+    versionNo: int = Query(ge=1),
+    _admin: CurrentUser = Depends(requireAdminUser),
+    _role: CurrentUser = Depends(requireAdmin),
+    session: AsyncSession = Depends(getDb),
+) -> AiAppDesignerSelectionsRead:
+    requireDesignerEnabled()
+    selections = await designerSelectionsForVersion(session, appKey, versionNo, _admin)
+    return AiAppDesignerSelectionsRead(
+        app_key=appKey, version_no=versionNo, selections=selections
+    )
 
 
 # ---------------------------------------------------------------------------

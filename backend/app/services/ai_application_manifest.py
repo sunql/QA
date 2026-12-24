@@ -53,6 +53,20 @@ _RESOURCE_SECTIONS = (
     "evaluationReports",
 )
 
+#: **可选**资源分区：只有清单里出现该键才校验。
+#:
+#: - ``rules``：APP-01 · V1.5.1 A 线接 RULE-01（决策表）。规则集归属 B 线，
+#:   本包只**引用已发布规则**（code + version），不改规则契约；未选规则时
+#:   整段缺省 ⇒ 既有清单逐字不变（摘要不变）。
+#:
+#: ⚠️ 可选分区**不得**加入 ``_RESOURCE_SECTIONS`` —— 那会让「缺分区」变成
+#: 校验错误 ⇒ 所有既有清单（无该键）全部失效。
+_OPTIONAL_RESOURCE_SECTIONS = ("rules",)
+
+#: 向导过程态分区：只记录「走到第几步」，**不参与候选内容摘要**
+#: ⇒ 步骤推进不会作废既有评测批准（配置内容变了才会）。
+DESIGN_SECTION = "design"
+
 _WRITE_TOOL_MARKERS = (
     "rfq",
     "chase",
@@ -108,7 +122,16 @@ _FIX_ENTRIES: dict[str, str] = {
     "QUERY_KIND_UNSUPPORTED": "使用受支持的 query.kind（OVERDUE_OPEN_LINES / RATIO_AGGREGATE）",
     "METRIC_NOT_REFERENCED": "query.metricCode 必须出现在 metrics.items 中",
     "METRIC_VERSION_MISMATCH": "query.metricVersion 必须与 metrics.items 中该指标的 version 一致",
+    "RULES_SECTION_INVALID": "补齐 rules.items 数组（每项含 code 与 version）",
+    "RULE_NOT_FOUND": "选择已存在且已发布的决策表（business_rule_set 的 code 与 version）",
+    "RULE_NOT_PUBLISHED": "先发布该决策表（status=PUBLISHED/ARCHIVED）后再引用",
+    "RULE_VERSION_MISMATCH": "更新清单 rules.version 与规则集当前版本一致",
 }
+
+
+def makeIssue(field: str, reason: str, message: str) -> Issue:
+    """对外暴露的问题构造器（设计器等包复用同一套字段/原因码/修复入口）。"""
+    return _issue(field, reason, message)
 
 
 @dataclass(frozen=True)
@@ -162,8 +185,20 @@ def manifestDigest(manifest: dict[str, Any]) -> str:
 
 
 def candidateDigest(manifest: dict[str, Any]) -> str:
-    """候选内容摘要 = 去掉 evaluationReports 分区后的清单摘要（避免摘要自引用）。"""
-    stripped = {key: value for key, value in manifest.items() if key != "evaluationReports"}
+    """候选内容摘要 = 去掉 ``evaluationReports`` 与 ``design`` 分区后的清单摘要。
+
+    - ``evaluationReports``：报告引用自引用（报告行本身按候选摘要索引）。
+    - ``design``：向导**过程态**（走到第几步）。步骤推进不改变配置内容 ⇒
+      不得作废既有评测批准（否则「保存草稿换个步骤」会误伤已批准评测）。
+
+    ⚠️ 这两个键之外的任何改动（资源版本、工具版本、提示模板、规则引用……）
+      都会改变候选摘要 ⇒ 旧评测批准自动失效。
+    """
+    stripped = {
+        key: value
+        for key, value in manifest.items()
+        if key not in ("evaluationReports", DESIGN_SECTION)
+    }
     return manifestDigest(stripped)
 
 
@@ -527,6 +562,51 @@ async def _validateEvalReports(
             )
 
 
+async def _validateRules(
+    session: AsyncSession,
+    items: list[Any],
+    errors: list[Issue],
+) -> None:
+    """校验可选的规则分区（APP-01 · 接 RULE-01 已发布决策表）。
+
+    只读引用：``{code, version}``；规则集必须存在且已发布/已归档。
+    """
+    from app.domain.business_rule_models import BusinessRuleSet
+
+    for index, item in enumerate(items):
+        base = f"rules.items[{index}]"
+        if not isinstance(item, dict):
+            errors.append(_issue(base, "RULE_NOT_FOUND", "规则引用必须为对象"))
+            continue
+        code = item.get("code")
+        version = item.get("version")
+        if not isinstance(code, str) or not code:
+            errors.append(_issue(f"{base}.code", "RULE_NOT_FOUND", "规则编码缺失"))
+            continue
+        if not isinstance(version, int) or version < 1:
+            errors.append(_issue(f"{base}.version", "RULE_VERSION_MISMATCH", "规则版本必须为正整数"))
+            continue
+        row = (
+            await session.execute(
+                select(BusinessRuleSet).where(
+                    BusinessRuleSet.code == code,
+                    BusinessRuleSet.version == version,
+                )
+            )
+        ).scalars().first()
+        if row is None:
+            errors.append(_issue(f"{base}.code", "RULE_NOT_FOUND", f"决策表 {code}@{version} 不存在"))
+            continue
+        if row.status not in ("PUBLISHED", "ARCHIVED"):
+            errors.append(
+                _issue(
+                    f"{base}.code",
+                    "RULE_NOT_PUBLISHED",
+                    f"决策表 {code}@{version} 当前状态 {row.status} 未发布",
+                )
+            )
+
+
 def _validateRolePolicy(manifest: dict[str, Any], errors: list[Issue]) -> None:
     raw = manifest.get("rolePolicy")
     if not isinstance(raw, dict):
@@ -703,6 +783,26 @@ async def validateManifest(
     _validateRolePolicy(manifest, errors)
     _validateActions(manifest, errors)
     _validateQuery(manifest, errors)
+    for optional in _OPTIONAL_RESOURCE_SECTIONS:
+        if optional not in manifest:
+            continue
+        raw = manifest.get(optional)
+        if not isinstance(raw, dict) or not isinstance(raw.get("items"), list):
+            errors.append(_issue(optional, "RULES_SECTION_INVALID", f"缺少 {optional}.items 数组"))
+            continue
+        items = raw["items"]
+        if not items:
+            reason = raw.get("emptyReason")
+            if not isinstance(reason, str) or not reason.strip():
+                errors.append(
+                    _issue(
+                        f"{optional}.emptyReason",
+                        "EMPTY_REASON_REQUIRED",
+                        f"{optional} 为空集时必须给出非空 emptyReason（空集不代表全量）",
+                    )
+                )
+            continue
+        await _validateRules(session, items, errors)
     return _result(manifest, errors, warnings)
 
 

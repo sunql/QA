@@ -352,6 +352,11 @@ describe("HomeDashboardPage", () => {
   it("点击 ⭐ 取消收藏 ⇒ 以全量数组保存并更新卡片", async () => {
     renderPage();
     await waitForDashboard();
+    // ⚠️ **必须等两件收藏都渲染完再点「取消收藏」**：`waitForDashboard()` 只等
+    // 指标行出现，收藏 store 可能**只装了一半**（CI 负载下偶发）⇒ 取消后保存的是
+    // 残缺列表（实测保存 `[]`）⇒ 断言 `["item.documents"]` 失败。
+    // 断言本身不变（只等就绪，不放宽期望）。
+    await screen.findByTestId("home-favorite-link-item.documents");
     screen.getByRole("button", { name: "取消收藏 AIChatService" }).click();
 
     await waitFor(() => {

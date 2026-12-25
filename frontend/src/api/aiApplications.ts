@@ -35,6 +35,35 @@ export function aiApplicationErrorCode(error: unknown): string | undefined {
   return typeof nested === "string" ? nested : undefined;
 }
 
+/** 422 校验详情（FastAPI 默认 pydantic 形状：`detail: [{loc, msg, type}]`）。
+ *
+ * ⚠️ 之前 422 只显示「HTTP 422」⇒ **校验原因（哪个字段、为什么）被整体丢弃**，
+ * 用户只看到「Failed to load resource」，无法定位。
+ * ⇒ 这里把 `loc`（字段路径）+ `msg`（原因）提取成一行可读文本。
+ */
+export function aiApplicationValidationDetail(error: unknown): string | undefined {
+  const candidate = error as
+    | {
+        detail?: unknown;
+        response?: { data?: { detail?: unknown } };
+      }
+    | undefined;
+  const raw = candidate?.response?.data?.detail ?? candidate?.detail;
+  if (!Array.isArray(raw)) return undefined;
+  const parts: string[] = [];
+  for (const item of raw) {
+    if (typeof item !== "object" || item === null) continue;
+    const entry = item as { loc?: unknown; msg?: unknown };
+    const loc = Array.isArray(entry.loc)
+      ? entry.loc.filter((part) => part !== "body").join(".")
+      : "";
+    const msg = typeof entry.msg === "string" ? entry.msg : "";
+    if (!loc && !msg) continue;
+    parts.push(loc ? `${loc}: ${msg}` : msg);
+  }
+  return parts.length > 0 ? parts.join("; ") : undefined;
+}
+
 export function isAiApplicationTimeout(error: unknown): boolean {
   const candidate = error as { code?: string } | undefined;
   return candidate?.code === "ECONNABORTED";

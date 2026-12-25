@@ -35,6 +35,7 @@ import {
   publishAiApplicationVersion,
   saveAiAppDesignerDraft,
   validateAiApplicationVersion,
+  aiApplicationValidationDetail,
 } from "../../api/aiApplications";
 import type {
   AiAppDesignerCatalog,
@@ -118,6 +119,14 @@ export default function AiAppDesignerWizard({
       if (isAiApplicationTimeout(err)) return t("aiApplications.timeout");
       if (aiApplicationErrorStatus(err) === 403) return t("aiApplications.authFailed");
       const status = aiApplicationErrorStatus(err);
+      // ⚠️ 422 必须**带出校验详情**（哪个字段、为什么）：只显示「HTTP 422」
+      // ⇒ 用户无从定位（此前线上表现就是「Failed to load resource」）。
+      if (status === 422) {
+        const validation = aiApplicationValidationDetail(err);
+        return t("aiApplications.loadFailed", {
+          detail: validation ? `HTTP 422 ${validation}` : "HTTP 422",
+        });
+      }
       return t("aiApplications.loadFailed", {
         detail: status !== undefined ? `HTTP ${status}` : String(err),
       });

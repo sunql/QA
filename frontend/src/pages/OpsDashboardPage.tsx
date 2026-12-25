@@ -29,6 +29,7 @@ import type { ColumnsType } from "antd/es/table";
 import { fetchOpsDashboardSummary } from "../api/opsDashboard";
 import { statusOf } from "../api/document";
 import { useTranslation } from "../i18n";
+import OpsMetricsPanel from "../components/ops/OpsMetricsPanel";
 import { OpsOverviewCards } from "../components/ops/OpsOverviewCards";
 import { OpsQueueCard } from "../components/ops/OpsQueueCard";
 import { OpsTimingCard } from "../components/ops/OpsTimingCard";
@@ -340,6 +341,11 @@ export function OpsDashboardPage() {
     }
     return (
       <>
+        {/* OPS-01 · V1.5.1 D 线：运营指标（问答量 / 活跃用户 / 无答案 / 检索命中 /
+            SQL 成功率 / 响应时间 / Token / 成本），口径与看板同源。 */}
+        <div style={{ marginBottom: 12 }}>
+          <OpsMetricsPanel />
+        </div>
         <OpsOverviewCards summary={summary} />
         <OpsQueueCard queue={summary.queue} />
         <OpsTimingCard timing={summary.timing} windowHours={windowHours} />

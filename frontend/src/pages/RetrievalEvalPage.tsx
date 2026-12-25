@@ -30,6 +30,7 @@ import {
   RetrievalEvalCompareDrawer,
   RetrievalEvalDetailDrawer,
 } from "../components/retrievalEval/RetrievalEvalDrawers";
+import OpsFeedbackPanel from "../components/ops/OpsFeedbackPanel";
 
 /** 对比只允许恰好两次运行。 */
 const MAX_COMPARE_ROWS = 2;
@@ -272,6 +273,11 @@ export default function RetrievalEvalPage() {
         compare={compare}
         onClose={() => setCompareOpen(false)}
       />
+
+      {/* OPS-01 · V1.5.1 D 线：反馈闭环（题目审批 / 争议裁定 / 正式分母）。 */}
+      <div style={{ marginTop: 16 }}>
+        <OpsFeedbackPanel />
+      </div>
     </div>
   );
 }

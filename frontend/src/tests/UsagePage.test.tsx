@@ -19,6 +19,30 @@ vi.mock("echarts-for-react", () => ({
   default: () => <div data-testid="echarts-mock">chart</div>,
 }));
 
+// OPS-01 · V1.5.1 D 线：用量页现在还挂「按模型分组的运营指标」面板 ⇒
+// 必须 mock 该 API（否则测试会发真实 HTTP 请求）。
+vi.mock("../api/opsMetrics", () => ({
+  fetchOpsMetricsSummary: vi.fn().mockResolvedValue({
+    dimension: "model",
+    generatedAt: "2026-12-24T08:00:00Z",
+    state: "NO_DATA",
+    reason: "NO_EXECUTION_IN_SCOPE",
+    executionCount: 0,
+    groups: [],
+    metricDictionary: [],
+  }),
+  fetchOpsMetricExecutions: vi.fn().mockResolvedValue({
+    generatedAt: "2026-12-24T08:00:00Z",
+    state: "NO_DATA",
+    reason: "NO_EXECUTION_IN_SCOPE",
+    total: 0,
+    offset: 0,
+    limit: 50,
+    rows: [],
+  }),
+  fetchOpsMetricDictionary: vi.fn(),
+}));
+
 const SESSIONS: SessionListItem[] = [
   {
     sessionId: "s-1",
@@ -222,7 +246,9 @@ describe("UsagePage", () => {
     renderPage();
     await screen.findByText("各供应商收货量");
     expect(api.listSessions).toHaveBeenCalledTimes(1);
-    const refreshBtn = screen.getByRole("button", { name: /刷新/ });
+    // 页面现在有**两个**「刷新」按钮（页面级 + 运营指标面板级）⇒ 取第一个
+    // （DOM 顺序：页面级按钮在面板之前）。
+    const refreshBtn = screen.getAllByRole("button", { name: /刷新/ })[0];
     refreshBtn.click();
     await waitFor(() => expect(api.listSessions).toHaveBeenCalledTimes(2));
   });

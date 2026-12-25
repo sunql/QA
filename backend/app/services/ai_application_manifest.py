@@ -67,6 +67,18 @@ _OPTIONAL_RESOURCE_SECTIONS = ("rules",)
 #: ⇒ 步骤推进不会作废既有评测批准（配置内容变了才会）。
 DESIGN_SECTION = "design"
 
+#: 过程态分区里的「待维护项」键：向导**还没填完**的字段清单。
+#:
+#: ⚠️ 为什么清单要带它：发布闸门只认清单（``validateManifest``）⇒ 待维护项
+#: 必须**随清单落库**，否则「只填了第 1 步」的草稿能在发布这一步蒙混过关。
+PENDING_ISSUES_KEY = "pendingIssues"
+
+#: 问题严重度：
+#: - ``INCOMPLETE``：**还没填**（待维护）——向导允许继续推进，发布时拦住；
+#: - ``INVALID``：**填了但不对**——当场阻断（预览 / 存草稿都 422）。
+SEVERITY_INCOMPLETE = "INCOMPLETE"
+SEVERITY_INVALID = "INVALID"
+
 _WRITE_TOOL_MARKERS = (
     "rfq",
     "chase",
@@ -140,6 +152,7 @@ class Issue:
     reason: str
     message: str
     fixEntry: str
+    severity: str = SEVERITY_INVALID
 
     def asDict(self) -> dict[str, str]:
         return {
@@ -147,11 +160,23 @@ class Issue:
             "reason": self.reason,
             "message": self.message,
             "fixEntry": self.fixEntry,
+            "severity": self.severity,
         }
 
 
 def _issue(field: str, reason: str, message: str) -> Issue:
     return Issue(field=field, reason=reason, message=message, fixEntry=_FIX_ENTRIES.get(reason, "修正该字段"))
+
+
+def _incompleteIssue(field: str, reason: str, message: str) -> Issue:
+    """「还没填」类问题（待维护）：不阻断向导推进，但拦住发布。"""
+    return Issue(
+        field=field,
+        reason=reason,
+        message=message,
+        fixEntry=_FIX_ENTRIES.get(reason, "补齐该字段"),
+        severity=SEVERITY_INCOMPLETE,
+    )
 
 
 def canonicalize(value: Any) -> Any:
@@ -645,20 +670,27 @@ def _validateActions(manifest: dict[str, Any], errors: list[Issue]) -> None:
 
 
 def _validateQuery(manifest: dict[str, Any], errors: list[Issue]) -> None:
+    """查询口径校验。
+
+    ⚠️ **「缺失」= 待维护（INCOMPLETE）**，不是硬错误：向导第 1 步还没走到
+    第 7 步时 query 必然不完整 ⇒ 预览不得因此 422，但发布仍被拦住
+    （errors 非空 ⇒ ``valid`` 为 false）。
+    「填了但不对」（不支持的查询类型 / 日期格式错 / 类型错）仍是 INVALID。
+    """
     raw = manifest.get("query")
     if not isinstance(raw, dict):
-        errors.append(_issue("query", "QUERY_INVALID", "缺少 query 配置"))
+        errors.append(_incompleteIssue("query", "QUERY_INVALID", "缺少 query 配置"))
         return
     kind = raw.get("kind")
     if not isinstance(kind, str) or not kind:
-        errors.append(_issue("query.kind", "QUERY_INVALID", "query.kind 缺失"))
+        errors.append(_incompleteIssue("query.kind", "QUERY_INVALID", "query.kind 缺失"))
         return
     if kind not in SUPPORTED_QUERY_KINDS:
         errors.append(_issue("query.kind", "QUERY_KIND_UNSUPPORTED", f"不支持的查询类型 {kind}"))
         return
     dataset = raw.get("dataset")
     if not isinstance(dataset, str) or not dataset.strip():
-        errors.append(_issue("query.dataset", "QUERY_INVALID", "query.dataset 缺失"))
+        errors.append(_incompleteIssue("query.dataset", "QUERY_INVALID", "query.dataset 缺失"))
     requireRefresh = raw.get("requireRefresh")
     if requireRefresh is not None and not isinstance(requireRefresh, bool):
         errors.append(
@@ -680,7 +712,7 @@ def _validateQuery(manifest: dict[str, Any], errors: list[Issue]) -> None:
         for field in ("numeratorMetric", "denominatorMetric"):
             value = raw.get(field)
             if not isinstance(value, str) or not value.strip():
-                errors.append(_issue(f"query.{field}", "QUERY_INVALID", f"query.{field} 缺失"))
+                errors.append(_incompleteIssue(f"query.{field}", "QUERY_INVALID", f"query.{field} 缺失"))
         metricCode = raw.get("metricCode")
         if metricCode is not None:
             metricsSection = manifest.get("metrics")
@@ -783,6 +815,7 @@ async def validateManifest(
     _validateRolePolicy(manifest, errors)
     _validateActions(manifest, errors)
     _validateQuery(manifest, errors)
+    _validatePendingIssues(manifest, errors)
     for optional in _OPTIONAL_RESOURCE_SECTIONS:
         if optional not in manifest:
             continue
@@ -804,6 +837,43 @@ async def validateManifest(
             continue
         await _validateRules(session, items, errors)
     return _result(manifest, errors, warnings)
+
+
+def _validatePendingIssues(manifest: dict[str, Any], errors: list[Issue]) -> None:
+    """向导「待维护项」⇒ 校验错误（发布闸门据此拦住未填完的草稿）。
+
+    ⚠️ **为什么待维护项要随清单落库**：发布只认清单（``validateManifest``），
+    清单里没有「还没填」的痕迹 ⇒ 「只填了第 1 步」的草稿就能蒙混发布。
+    ⇒ 设计器把待维护项写进过程态分区 ``design.pendingIssues``，这里读回来。
+
+    严重度恒为 ``INCOMPLETE``：它**不阻断**向导推进（预览 200），但
+    ``errors`` 非空 ⇒ ``valid`` 为 false ⇒ 发布/校验不通过。
+    """
+    design = manifest.get(DESIGN_SECTION)
+    if not isinstance(design, dict):
+        return
+    pending = design.get(PENDING_ISSUES_KEY)
+    if not isinstance(pending, list):
+        return
+    for entry in pending:
+        if not isinstance(entry, dict):
+            continue
+        field = str(entry.get("field") or "")
+        reason = str(entry.get("reason") or "QUERY_INVALID")
+        message = str(entry.get("message") or "")
+        if not field or not message:
+            continue
+        # 修复入口沿用设计器写入清单时的原文（不重新按 reason 推导 ⇒ 不丢信息）
+        fixEntry = str(entry.get("fixEntry") or "") or _FIX_ENTRIES.get(reason, "补齐该字段")
+        errors.append(
+            Issue(
+                field=field,
+                reason=reason,
+                message=message,
+                fixEntry=fixEntry,
+                severity=SEVERITY_INCOMPLETE,
+            )
+        )
 
 
 def _result(

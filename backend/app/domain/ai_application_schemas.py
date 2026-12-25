@@ -29,6 +29,21 @@ class AiApplicationCreate(CamelModel):
     owner: str | None = Field(default=None, max_length=128)
 
 
+class AiApplicationUpdate(CamelModel):
+    """更新应用元信息（负责人 / 组织范围 / 名称 / 描述）。
+
+    ⚠️ **未提供的字段保持原值**（不做部分清空）⇒ 清空组织范围请显式传
+    ``organizationScope: null``。
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str | None = Field(default=None, min_length=1, max_length=128)
+    description: str | None = Field(default=None, max_length=2000)
+    organization_scope: str | None = Field(default=None, max_length=64)
+    owner: str | None = Field(default=None, max_length=128)
+
+
 class AiApplicationGrantCreate(CamelModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -169,6 +184,8 @@ class ValidationIssueRead(CamelModel):
     reason: str
     message: str
     fix_entry: str
+    #: ``INCOMPLETE`` = 待维护（还没填，不阻断向导推进）；``INVALID`` = 硬错误。
+    severity: str = "INVALID"
 
 
 class ValidationResultRead(CamelModel):

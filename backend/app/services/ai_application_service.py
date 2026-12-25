@@ -27,6 +27,7 @@ from app.domain.ai_application_models import (
 from app.domain.ai_application_schemas import (
     AiApplicationCreate,
     AiApplicationGrantCreate,
+    AiApplicationUpdate,
     AiApplicationVersionCreate,
     AiApplicationVersionUpdate,
     ApplicationRead,
@@ -272,6 +273,48 @@ class AiApplicationService(AiApplicationTransitionMixin):
             await session.execute(select(AiApplication).order_by(AiApplication.app_key))
         ).scalars().all()
         return [await self._toSummary(session, app) for app in apps]
+
+    async def updateApplication(
+        self, session: AsyncSession, appKey: str, dto: AiApplicationUpdate, actor: CurrentUser
+    ) -> ApplicationRead:
+        """更新应用元信息（负责人 / 组织范围 / 名称 / 描述）。
+
+        - **校验口径与创建一致**：组织必须已登记（不存在 ⇒ 422）。
+        - **未提供的字段保持原值**；``organizationScope=null`` 显式清空。
+        - 修订号递增 + 审计留痕（与其它管理动作同一口径）。
+        """
+        await requireApplicationAdmin(session, actor)
+        app = await self._lockApp(session, appKey)
+        if dto.organization_scope is not None:
+            org = (
+                await session.execute(
+                    select(Organization).where(Organization.code == dto.organization_scope)
+                )
+            ).scalars().first()
+            if org is None:
+                raise ValidationError(
+                    f"组织 {dto.organization_scope} 不存在",
+                    details={"field": "organizationScope"},
+                )
+        before = _appState(app)
+        if dto.name is not None:
+            app.name = dto.name
+        if dto.description is not None:
+            app.description = dto.description
+        if dto.owner is not None:
+            app.owner = dto.owner
+        if dto.organization_scope is not None:
+            app.organization_scope = dto.organization_scope
+        app.revision += 1
+        app.updated_by = actor.userId
+        app.updated_time = datetime.now(UTC)
+        await session.flush()
+        await self._audit(
+            session, app, actor, action="updated", before=before, after=_appState(app)
+        )
+        await session.commit()
+        invalidateApplicationCache(app.app_key)
+        return await self._toRead(session, app)
 
     async def getApplication(
         self, session: AsyncSession, appKey: str, actor: CurrentUser

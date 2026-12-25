@@ -35,20 +35,24 @@ from app.services.agent_orchestration_validation import READ_ONLY_HANDLER_REFS
 from app.services.ai_application_designer import (
     _SNAKE_OF,
     DEFAULT_CLOSED_STATUSES,
+    DEFAULT_QUERY_KIND,
     DESIGNER_STEPS,
     SAFE_FIELD_PATTERN,
     SUPPORTED_QUERY_KINDS,
     DesignerProblem,
+    _incompleteProblem,
     _problem,
     _raiseProblems,
     collectPayloadKeys,
     containsCredentialLikeText,
     containsSqlLikeText,
+    incompleteProblems,
 )
 from app.services.ai_application_manifest import (
     BLOCKED_TOOL_CATEGORIES,
     DESIGN_SECTION,
     MANIFEST_SCHEMA_VERSION,
+    PENDING_ISSUES_KEY,
     knowledgeSnapshotDigest,
 )
 
@@ -251,6 +255,14 @@ async def buildDesignerManifest(
             "items": [],
             "emptyReason": "本应用不绑定模型（空集不代表全量）",
         }
+        problems.append(
+            _incompleteProblem(
+                "modelConfigs.modelConfigId",
+                "MODEL_NOT_SELECTED",
+                "未选择模型配置",
+                "在向导第 4 步选择已启用的 chat/vision 模型配置",
+            )
+        )
     else:
         model = await session.get(LlmConfig, selections.model_config_id)
         if model is None or not model.is_active:
@@ -312,6 +324,15 @@ async def buildDesignerManifest(
                     "content": content,
                 }
             )
+    else:
+        problems.append(
+            _incompleteProblem(
+                "promptTemplates.content",
+                "PROMPT_NOT_FILLED",
+                "未填写提示模板内容",
+                "在向导第 4 步填写提示模板内容（不得含凭据 / SQL）",
+            )
+        )
     manifest["promptTemplates"] = (
         {"items": promptItems, "emptyReason": None}
         if promptItems
@@ -406,9 +427,14 @@ async def buildDesignerManifest(
     }
 
     # --- 向导过程态（不参与候选内容摘要） --------------------------------
-    manifest[DESIGN_SECTION] = {"step": selections.step or DESIGNER_STEPS[0]}
-
+    # 硬错误（填了但不对）⇒ 422；待维护项（还没填）⇒ 随清单落库，
+    # 由 ``validateManifest`` 读回 ⇒ 预览可见、发布被拦住。
     _raiseProblems(problems)
+    pending = incompleteProblems(problems)
+    design: dict[str, Any] = {"step": selections.step or DESIGNER_STEPS[0]}
+    if pending:
+        design[PENDING_ISSUES_KEY] = [item.asDict() for item in pending]
+    manifest[DESIGN_SECTION] = design
     return manifest
 
 
@@ -418,19 +444,23 @@ async def _buildQuery(
     metricItems: list[dict[str, Any]],
     problems: list[DesignerProblem],
 ) -> dict[str, Any]:
-    """推导查询口径（数据集必须是已登记数据集；分子/分母必须是载荷真实字段）。"""
+    """推导查询口径（数据集必须是已登记数据集；分子/分母必须是载荷真实字段）。
+
+    ⚠️ **两类问题**（APP-01 需求 2）：
+    - 「还没选 / 还是空」⇒ ``INCOMPLETE``（待维护）⇒ 不阻断向导推进；
+    - 「填了但不对」（未登记数据集 / 非法字段名 / 不在载荷里）⇒ ``INVALID`` ⇒ 422。
+    """
     kind = selections.query_kind
     if kind is None:
         problems.append(
-            _problem(
+            _incompleteProblem(
                 "query.kind",
                 "QUERY_INVALID",
                 "未选择查询口径",
                 "在向导第 7 步选择查询类型",
             )
         )
-        return {"kind": "OVERDUE_OPEN_LINES", "dataset": ""}
-    if kind not in SUPPORTED_QUERY_KINDS:
+    elif kind not in SUPPORTED_QUERY_KINDS:
         problems.append(
             _problem(
                 "query.kind",
@@ -451,7 +481,7 @@ async def _buildQuery(
     ).scalars().all()
     if not dataset:
         problems.append(
-            _problem(
+            _incompleteProblem(
                 "query.dataset",
                 "QUERY_INVALID",
                 "未选择数据集",
@@ -468,7 +498,10 @@ async def _buildQuery(
             )
         )
 
-    query: dict[str, Any] = {"kind": kind, "dataset": dataset}
+    query: dict[str, Any] = {"kind": kind or DEFAULT_QUERY_KIND, "dataset": dataset}
+    if kind is None:
+        # 口径未定 ⇒ 其余口径字段（分子/分母/基准日期）不推导，但缺口仍列为待维护。
+        return query
     if kind == "OVERDUE_OPEN_LINES":
         query["closedStatuses"] = list(DEFAULT_CLOSED_STATUSES)
         if selections.default_as_of_date:
@@ -478,7 +511,7 @@ async def _buildQuery(
         chosen = _selectedMetricCode(selections, metricCodes)
         if chosen is None:
             problems.append(
-                _problem(
+                _incompleteProblem(
                     "query.metricCode",
                     "METRIC_NOT_REFERENCED",
                     "比例口径必须在第 3 步选中所引用的指标",
@@ -498,7 +531,7 @@ async def _buildQuery(
                 value = getattr(selections, _SNAKE_OF[field])
                 if not value:
                     problems.append(
-                        _problem(
+                        _incompleteProblem(
                             f"query.{field}",
                             "QUERY_INVALID",
                             f"缺少 {field}",

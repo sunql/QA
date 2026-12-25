@@ -39,6 +39,7 @@ from app.tests.integration._v15_app01_support import (
     appRow,
     procSelections,
     publishAuditCount,
+    publishedCount,
     versionRows,
 )
 
@@ -395,3 +396,97 @@ async def test_repeated_save_does_not_duplicate_versions_or_publish(
         await dbSession.execute(select(func.count()).select_from(AiApplicationVersion))
     ).scalar_one()
     assert int(total) == 1
+
+
+# ---------------------------------------------------------------------------
+# 需求 2 · 「还没填」不阻断推进（INCOMPLETE），「填错了」仍然 422（INVALID）
+# ---------------------------------------------------------------------------
+
+
+async def test_preview_allows_incomplete_selections_and_lists_pending_items(
+    client: AsyncClient, dbSession: AsyncSession, world
+) -> None:
+    """只填第 1 步 ⇒ 预览 **200**（不再 422），待维护项列入 ``validation.errors``。"""
+    await _createProcApp(client)
+    resp = await client.post(
+        f"{DESIGNER}/preview",
+        headers=ADMIN_HEADERS,
+        json={"appKey": PROC_APP, "selections": {"step": "BASIC"}},
+    )
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    errors = body["validation"]["errors"]
+    assert errors, "只填第 1 步必须列出待维护项"
+
+    pending = {item["field"]: item for item in errors}
+    assert "query.kind" in pending, errors
+    assert "query.dataset" in pending, errors
+    assert pending["query.kind"]["message"], errors
+    assert pending["query.kind"]["fixEntry"], errors
+    # 「还没填」一律是待维护（INCOMPLETE）⇒ 不得有硬错误
+    assert all(item["severity"] == "INCOMPLETE" for item in errors), errors
+    # 清单里同时带上待维护项（发布闸门据此拦住未填完的草稿）
+    pendingIssues = body["manifest"]["design"]["pendingIssues"]
+    assert {item["field"] for item in pendingIssues} >= {"query.kind", "query.dataset"}
+
+
+async def test_draft_with_only_first_step_saves_but_publish_is_blocked(
+    client: AsyncClient, dbSession: AsyncSession, world
+) -> None:
+    """只填第 1 步 ⇒ 草稿 **201**；但发布闸门拦住（清单零生效版本）。"""
+    await _createProcApp(client)
+    saved = await client.post(
+        f"{DESIGNER}/drafts",
+        headers=ADMIN_HEADERS,
+        json={"appKey": PROC_APP, "selections": {"step": "BASIC"}},
+    )
+    assert saved.status_code == 201, saved.text
+    versionNo = saved.json()["versionNo"]
+
+    validated = await client.post(
+        f"{BASE}/{PROC_APP}/versions/{versionNo}/validate", headers=ADMIN_HEADERS
+    )
+    assert validated.status_code == 200, validated.text
+    assert validated.json()["valid"] is False, validated.json()
+    reasons = {(item["field"], item["severity"]) for item in validated.json()["errors"]}
+    assert ("query.kind", "INCOMPLETE") in reasons, validated.json()
+
+    app = await appRow(dbSession, PROC_APP)
+    published = await client.post(
+        f"{BASE}/{PROC_APP}/versions/{versionNo}/publish",
+        headers=ADMIN_HEADERS,
+        json={"expectedRevision": app.revision},
+    )
+    assert published.status_code == 409, published.text
+    assert published.json()["details"]["code"] == "VERSION_NOT_VALIDATED", published.text
+    assert await publishedCount(dbSession, PROC_APP) == 0
+
+
+async def test_update_application_maintains_owner_and_organization_scope(
+    client: AsyncClient, dbSession: AsyncSession, world
+) -> None:
+    """已创建的应用可补维护负责人 / 组织范围；组织不存在 ⇒ 422。"""
+    await _createProcApp(client)
+
+    updated = await client.put(
+        f"{BASE}/{PROC_APP}",
+        headers=ADMIN_HEADERS,
+        json={"owner": "p108-proc", "organizationScope": "PLANT"},
+    )
+    assert updated.status_code == 200, updated.text
+    body = updated.json()
+    assert body["owner"] == "p108-proc", body
+    assert body["organizationScope"] == "PLANT", body
+
+    app = await appRow(dbSession, PROC_APP)
+    assert app.owner == "p108-proc"
+    assert app.organization_scope == "PLANT"
+
+    missing = await client.put(
+        f"{BASE}/{PROC_APP}",
+        headers=ADMIN_HEADERS,
+        json={"organizationScope": "NOT_EXIST_ORG"},
+    )
+    assert missing.status_code == 422, missing.text
+    after = await appRow(dbSession, PROC_APP)
+    assert after.organization_scope == "PLANT", "校验失败不得写入"

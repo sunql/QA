@@ -32,7 +32,12 @@ from typing import Any
 from app.config import getSettings
 from app.domain.ai_application_models import AiApplicationDatasetRow
 from app.domain.exceptions import ValidationError
-from app.services.ai_application_manifest import DESIGN_SECTION, manifestDigest
+from app.services.ai_application_manifest import (
+    DESIGN_SECTION,
+    SEVERITY_INCOMPLETE,
+    SEVERITY_INVALID,
+    manifestDigest,
+)
 
 #: 八步向导（顺序即任务书「建设顺序」）。
 DESIGNER_STEPS: tuple[str, ...] = (
@@ -48,6 +53,10 @@ DESIGNER_STEPS: tuple[str, ...] = (
 
 #: 查询口径白名单（与清单校验一致）。
 SUPPORTED_QUERY_KINDS: tuple[str, ...] = ("OVERDUE_OPEN_LINES", "RATIO_AGGREGATE")
+
+#: **未选择口径**时清单里的兜底口径（只是占位 ⇒ 「待维护」清单里会列出
+#: ``query.kind`` 缺口，发布闸门据此拦住 ⇒ 该占位永远不会进入已发布清单）。
+DEFAULT_QUERY_KIND = "OVERDUE_OPEN_LINES"
 
 #: 只读应用的「已关闭」状态口径（服务端常量 ⇒ 前端不可改写口径）。
 DEFAULT_CLOSED_STATUSES: tuple[str, ...] = (
@@ -91,12 +100,20 @@ _SQL_PATTERNS: tuple[re.Pattern[str], ...] = (
 
 @dataclass(frozen=True)
 class DesignerProblem:
-    """字段级问题（与清单校验同一套形状）。"""
+    """字段级问题（与清单校验同一套形状）。
+
+    ``severity`` 区分两类问题（APP-01 需求 2）：
+
+    - ``INCOMPLETE``：**还没选 / 还是空** ⇒ 待维护 ⇒ **不抛异常**，随清单返回，
+      向导允许继续推进（发布这一步才被拦住）；
+    - ``INVALID``：**填了但不对**（非法枚举 / 资源失效 / 越界）⇒ 仍然 422。
+    """
 
     field: str
     reason: str
     message: str
     fixEntry: str
+    severity: str = SEVERITY_INVALID
 
     def asDict(self) -> dict[str, str]:
         return {
@@ -104,6 +121,7 @@ class DesignerProblem:
             "reason": self.reason,
             "message": self.message,
             "fixEntry": self.fixEntry,
+            "severity": self.severity,
         }
 
 
@@ -112,16 +130,43 @@ def designerEnabled() -> bool:
     return bool(getSettings().enableAiAppDesigner)
 
 
-def _problem(field: str, reason: str, message: str, fix: str) -> DesignerProblem:
-    return DesignerProblem(field=field, reason=reason, message=message, fixEntry=fix)
+def _problem(
+    field: str,
+    reason: str,
+    message: str,
+    fix: str,
+    severity: str = SEVERITY_INVALID,
+) -> DesignerProblem:
+    return DesignerProblem(
+        field=field,
+        reason=reason,
+        message=message,
+        fixEntry=fix,
+        severity=severity,
+    )
+
+
+def _incompleteProblem(
+    field: str, reason: str, message: str, fix: str
+) -> DesignerProblem:
+    """「还没填」类问题（待维护）⇒ 不阻断向导推进。"""
+    return _problem(field, reason, message, fix, severity=SEVERITY_INCOMPLETE)
+
+
+def incompleteProblems(problems: list[DesignerProblem]) -> list[DesignerProblem]:
+    """挑出「待维护」问题（其余为硬错误）。"""
+    return [item for item in problems if item.severity == SEVERITY_INCOMPLETE]
 
 
 def _raiseProblems(problems: list[DesignerProblem]) -> None:
-    if problems:
-        raise ValidationError(
-            "设计器配置不合法",
-            details={"errors": [item.asDict() for item in problems]},
-        )
+    """**只有存在硬错误（INVALID）才抛**；待维护项不阻断向导推进。"""
+    invalid = [item for item in problems if item.severity != SEVERITY_INCOMPLETE]
+    if not invalid:
+        return
+    raise ValidationError(
+        "设计器配置不合法",
+        details={"errors": [item.asDict() for item in problems]},
+    )
 
 
 def containsCredentialLikeText(text: str) -> bool:

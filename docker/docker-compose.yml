@@ -211,6 +211,14 @@ services:
   agent-orchestration-worker:
     profiles:
       - agent-orchestration
+    # ⚠️ **显式钉住镜像名**，与 backend / document-worker 同源：
+    #   ① 不钉名时 compose 会**自动派生**自己的 tag（qa-system-agent-orchestration-worker）
+    #      ⇒ 每次 `docker compose build` 都可能只更新 backend 那一层、**worker 落后**
+    #      ⇒ 旧代码消费新库（``Can't locate revision``）或编排 run 永 QUEUED
+    #      ⇒ 前端只看到「超时」，极难自查；
+    #   ② 三个后端消费者必须**同一份镜像**（backend / 编排 worker / document-worker）。
+    #   与 document-worker 一致用 ``qa-backend:offline`` ⇒ 切换时「打一次 tag、换三个消费者」。
+    image: qa-backend:offline
     build:
       context: ..
       dockerfile: docker/Dockerfile.backend

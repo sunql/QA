@@ -180,6 +180,8 @@ TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa
 | `backend/app/domain/ai_application_schemas.py` | `ValidationIssueRead` 增 `severity`（默认 `INVALID`，保证 severity 不被响应模型丢掉）；新增 `AiApplicationUpdate`（`extra="forbid"`：`name` / `description` / `owner` / `organizationScope`）。 |
 | `backend/app/services/ai_application_service.py` | 新增 `updateApplication()`：组织存在性校验（**不存在 ⇒ 422**，与创建同口径）、只更新提供的字段、`revision` 递增、审计 outbox、提交后失效缓存。 |
 | `backend/app/api/v1/ai_applications.py` | 新增 `PUT /api/v1/ai-applications/{appKey}`（admin-only，`requireAdminUser` + 服务端 admin 校验），返回 `ApplicationRead`。 |
+| `backend/app/services/ai_application_issues.py`（新增） | 从清单模块拆出的**问题模型**：`Issue`（含 severity）/ 严重度常量 / 原因码→修复入口表 / 待维护项读写（`pendingIssues` / `pendingIssuesAsIssues`）。清单模块因此回到基线体积。 |
+| `backend/app/services/ai_application_manifest.py` | 评审后增补：`_dedupeIssues()`（同一 `(field, reason)` 只保留一条，保留文案更具体的待维护项）；待维护项的读取搬到 issues 模块。 |
 
 ### 6.2 INCOMPLETE / INVALID 逐条分类清单
 
@@ -231,7 +233,8 @@ TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa
 | `frontend/src/components/aiApplications/AiAppDesignerIssueList.tsx`（新增） | 问题清单区块（field/reason/**severity**/message 四列）；由 `AiAppDesignerWizard.tsx` 抽出（顺带瘦身）。 |
 | `frontend/src/components/aiApplications/AiAppDesignerWizard.tsx` | 第一步加「负责人 / 组织范围」选择项（改动即调更新端点落库）；「下一步」**遇 INCOMPLETE 放行 + 提示待维护项、遇 INVALID 阻断**、**请求失败（422）不推进**；问题清单**有清单就渲染**（422 用 `details.errors`）；发布校验不通过时也回填清单。 |
 | `frontend/src/pages/AiApplicationsPage.tsx` | 新建应用对话框加「负责人 / 组织范围」（**创建即写库**）；向导回传更新后的应用 ⇒ 详情与卡片同步刷新。 |
-| `frontend/src/i18n/zh-CN.ts` / `en-US.ts` | 新增 `designer.severityLabels`（待维护 / 错误）、`designer.issueSeverity`、`designer.pendingItems`、`designer.ownerScopeHint`、`designer.scopeSaved`（中英键集一致 ⇒ 既有键集守卫仍绿）。 |
+| `frontend/src/components/aiApplications/AiApplicationCard.tsx` | 卡片加「**进入设计器**」入口（**已创建的应用也要能补维护** ⇒ 此前 UI 上根本没有打开既有应用向导的入口）。 |
+| `frontend/src/i18n/zh-CN.ts` / `en-US.ts` | 新增 `designer.severityLabels`（待维护 / 错误）、`designer.issueSeverity`、`designer.pendingItems`、`designer.ownerScopeHint`、`designer.scopeSaved`、`designer.ownerScopeLoadFailed`、`designer.open`（中英键集一致 ⇒ 既有键集守卫仍绿）。 |
 
 ### 6.4 新增 / 修改的测试
 
@@ -254,12 +257,12 @@ TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa
 
 | 范围 | 命令 | 结果 |
 |---|---|---|
-| 后端 · 设计器集成 | `pytest app/tests/integration/test_v15_app_01_designer.py` | **9 passed**（既有 6 + 新增 3） |
+| 后端 · 设计器集成 | `pytest app/tests/integration/test_v15_app_01_designer.py` | **13 passed**（既有 6 + 新增 7） |
 | 后端 · 设计器发布 | `pytest app/tests/integration/test_v15_app_01_designer_publish.py` | 9 passed（未改断言） |
 | 后端 · 设计器单测 | `pytest app/tests/unit/test_v15_app_01_designer_unit.py` | **24 passed**（既有 21 + 新增 3） |
-| 后端 · 受影响面回归 | designer + publish + unit + `test_v14_p108_management` + `test_v15_int_04_apps` + `test_route_auth_guard` + `test_app_wiring` | **65 passed** |
-| 前端 · 全量 | `vitest run --coverage` | **348 文件 / 3373 用例全绿** |
-| 前端 · 覆盖率 | 同上 | **functions 81.59%**（阈值 80）、lines 87.78%、branches 82.46%、statements 87.78% |
+| 后端 · 受影响面回归 | designer + publish + unit + `test_v14_p108_manifest` + `test_v15_int_04_contract` + `test_v14_p108_management` + `test_v14_p108_runtime` + `test_v15_int_04_apps` + `test_route_auth_guard` + `test_app_wiring` | **77+ passed**（两轮：改动前 65 / 改动后 77） |
+| 前端 · 全量 | `vitest run --coverage` | **348 文件 / 3380 用例全绿** |
+| 前端 · 覆盖率 | 同上 | **functions 81.59%**（阈值 80）、lines 87.76%、branches 82.42%、statements 87.76% |
 | 前端 · 本批相关模块覆盖率 | 同上 | `api/aiApplications.ts` functions **100%**；`AiAppOwnerScopeFields.tsx` 100%；`AiAppDesignerIssueList.tsx` 100%；`useOwnerScopeOptions.ts` 100%；`AiAppDesignerWizard.tsx` functions 95.83% |
 | 前端 · 类型 | `tsc -b` | 通过 |
 | 前端 · 分页模板守卫 | `vitest run src/tests/listPaginationTemplate.test.ts` | 9 passed |
@@ -272,14 +275,25 @@ TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa
    在清单契约里允许空集（必须给 `emptyReason`，空集不代表全量）⇒ **没有**为它们生成待维护项。
    ⇒ 「一个对象都没选」的草稿不会被待维护项拦住（但发布仍要过 `validateManifest`）。
    若业务要求「只读应用必须选对象/指标」，需另立口径（会动既有清单契约 ⇒ 影响摘要与已发布版本）。
-2. **未选口径时清单里的 `query.kind` 仍是占位值 `OVERDUE_OPEN_LINES`**（保持既有 manifest 契约不变）。
-   占位值绝不会进入已发布清单（待维护项拦住发布），但**直读清单**的人会看到该值。
-   备选方案是写空串（会让 `validateManifest` 报 `query.kind 缺失`）—— 本批为避免改动既有清单契约未采用。
+2. **未选口径时清单里的 `query.kind` 写空串**（评审后改：原写占位值 `OVERDUE_OPEN_LINES`）。
+   理由：占位值会让清单层看不出「口径没选」⇒ 发布闸门只能依赖清单自带的待维护清单
+   （而待维护清单**可被客户端整份 manifest 覆盖剥离**）⇒ 闸门改为**内容驱动**
+   （清单层自己报「query.kind 缺失」）。已发布清单不受影响（发布要求口径已选）。
 3. **改组织范围会让既有草稿的 `organizationScope` 与应用不一致** ⇒ `validateManifest` 报
    `ORG_SCOPE_MISMATCH` ⇒ 需要重跑向导保存（**未自动重算草稿**）。
+   ⚠️ **已生效版本**（active / gray）同理会不一致 ⇒ **每次解析都 409** ⇒ 线上只读应用当场不可用
+   ⇒ 端点对这种情形**直接 409 拦住**（`details.code = ACTIVE_VERSION_ORG_SCOPE_MISMATCH`），
+   宁可显式拒绝也不静默打断。**代价**：已发布应用改组织范围需要先退役/重建应用
+   （清单的 organizationScope 由服务端从应用推导 ⇒ 没有「先发布新范围版本再改」的路）。
+   ⇒ **已知取舍**，若业务需要「已发布应用改范围」，得另立口径（例如把 organizationScope
+   从清单内容里拿掉，改为运行时按应用当前值取）。
 4. **前端「负责人 / 组织范围」是「改动即落库」**（即时 `PUT`），不是随草稿保存；PUT 失败会提示错误并保留原值。
-5. **`AiAppDesignerWizard.tsx` 仍有 756 行**（逼近 800 上限），`renderStep` 仍是长函数 —— 本批只抽出了问题清单组件，
-   未做整体拆分（留给后续批次）。
+   ⚠️ 改动带 `expectedRevision`（乐观锁）⇒ 别人先改过就会 409（向导走冲突提示路径）；
+   两个选择项在请求期间禁用（避免连发两次写请求）。
+5. **`AiAppDesignerWizard.tsx` 仍有 784 行**（逼近 800 上限），`renderStep` 仍是长函数 —— 本批抽出了问题清单组件
+   与负责人/组织范围维护位，未做整体拆分（留给后续批次）。
+   `backend/app/services/ai_application_manifest.py` 评审后从 922 行降到 835 行
+   （仍高于 800 —— **该文件在改动前就已是 852 行**，本批已把它压回基线附近）。
 6. **CI 面**：未新增后端集成测试文件（新增用例都落在既有文件里）⇒ 预期**不**触发 `CI_SURFACE_CHANGED`；
    但本分支新增了 2 个前端测试文件 + 2 个前端源码文件，后端 CI 分片不受影响。
    前端覆盖率全局 functions 81.59%（> 80 阈值）⇒ 预期不触发覆盖率闸门。
@@ -287,7 +301,40 @@ TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa
 8. `ai_application.owner` 取**用户名**（既有口径），`organization_scope` 取**组织编码** —— 与创建路径一致，
    但**未校验 owner 必须是存在的用户**（创建路径也没有）⇒ 这是既有口径，本批未扩大。
 
-### 6.7 口径说明（与需求文档的差异 / 补充）
+### 6.7 评审发现与处理（后端 + 前端各一轮 code review）
+
+**后端**（2 HIGH / 5 MEDIUM / 5 LOW）—— 全部处理：
+
+| 级别 | 问题 | 处理 |
+|---|---|---|
+| HIGH | 显式 `null` 被静默忽略 ⇒「清空负责人/组织范围」假成功 | 改用 `dto.model_fields_set` 区分「没传」与「传了 null」；无变化不写库不审计 |
+| HIGH | 改组织范围会**立刻打断已发布应用**（每次解析 409） | 新增 `_assertOrgScopeChangeIsSafe` ⇒ 命中时 409 显式拒绝 |
+| MEDIUM | 未选口径写占位值 ⇒ 发布闸门只靠「清单自带待维护清单」（可被剥离） | 不写占位（写空串）⇒ 闸门**内容驱动** |
+| MEDIUM | 指标引用「填了但不在已选指标里」被当成「还没填」 | 改判 INVALID（值填了但不对） |
+| MEDIUM | 同一字段在 errors 里出现两行 | 按 `(field, reason)` 去重（保留文案更具体的待维护项） |
+| MEDIUM | 新端点无乐观锁 | `expectedRevision`（不匹配 ⇒ 409 `REVISION_CONFLICT`） |
+| MEDIUM | 测试没钉住「只缺 query.kind」的承重场景 | 新增用例（该场景下发布仍被拦住） |
+| LOW | 清单模块逼近体积上限 | 拆出 `ai_application_issues.py`（922 → 835 行） |
+| LOW | 空 PUT 也写库 + 写审计 | 无变化 ⇒ 不写库不审计 |
+| LOW | `owner` 未校验用户存在 | 登记为**既有口径**（创建路径同样不校验），本批未扩大 |
+
+**前端**（3 HIGH / 6 MEDIUM / 8 LOW）—— 全部处理：
+
+| 级别 | 问题 | 处理 |
+|---|---|---|
+| HIGH | `normalizeError` 保留 `details` **无测试保护**（变异后全量仍绿） | `client-error.test.ts` 补 2 例（details 深等保留 / `details.code` 优先） |
+| HIGH | 「硬错误阻断」断言**恒真**（断言的是第 5 步 testid） | 断言改为第 2 步 + 补「200 + INVALID ⇒ 阻断」用例；**变异验证**：删掉阻断判定 ⇒ 2 条用例变红 |
+| HIGH | 清空负责人/组织范围静默失效且误报成功 | 服务端支持显式 null（见后端 HIGH-1）+ 前端补清空用例 |
+| MEDIUM | 422 的 `details.field` 形态不被识别 ⇒ 只剩「HTTP 422」 | `aiApplicationValidationDetail` 增 `details.field` 分支；向导 422 分支补 `err.message` 兜底 |
+| MEDIUM | 警告区块被标成「错误」 | 问题清单组件增 `showSeverity` / `title` / `testId`（警告不渲染严重度列、testid 不重复） |
+| MEDIUM | `useOwnerScopeOptions` 静默吞异常 + `Promise.all` 一损俱损 | `allSettled` 各自降级 + 失败提示 + `console.warn`；停用账号不作负责人候选 |
+| MEDIUM | 预览失败时残留上一轮问题清单 | `runPreview` 开头清空 |
+| MEDIUM | 元信息写入无并发保护 | 前端带 `expectedRevision` + 409 冲突提示 + 请求期间禁用选择项 + 丢弃过期响应 |
+| LOW | 选择项在请求期间可连点 / 旧响应覆盖新值 | 禁用 + 请求序号丢弃过期响应 |
+| LOW | 未设组织范围时看不出「全部组织」 | 占位显示「全部组织」（与既有展示口径一致） |
+| LOW | 问题清单 rowKey 撞车 | 改用下标做 key |
+
+### 6.8 口径说明（与需求文档的差异 / 补充）
 
 - **负责人 / 组织范围没有进 `AiAppDesignerSelections`**（需求 §二.4 写的是「若要带上 ⇒ 后端 schema 同步加」，
   属**条件句**）。理由：这两个值是**应用级元信息**（`ai_application` 行），不是**版本内容**；

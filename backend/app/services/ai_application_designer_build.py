@@ -35,7 +35,6 @@ from app.services.agent_orchestration_validation import READ_ONLY_HANDLER_REFS
 from app.services.ai_application_designer import (
     _SNAKE_OF,
     DEFAULT_CLOSED_STATUSES,
-    DEFAULT_QUERY_KIND,
     DESIGNER_STEPS,
     SAFE_FIELD_PATTERN,
     SUPPORTED_QUERY_KINDS,
@@ -498,7 +497,10 @@ async def _buildQuery(
             )
         )
 
-    query: dict[str, Any] = {"kind": kind or DEFAULT_QUERY_KIND, "dataset": dataset}
+    # ⚠️ 未选口径时**不写占位值**（写空串）⇒ 清单层 ``_validateQuery`` 自己就会报
+    # 「query.kind 缺失」⇒ 发布闸门**内容驱动**，不依赖清单里自带的待维护清单
+    # （待维护清单可被客户端整份 manifest 覆盖剥离，占位值不会被）。
+    query: dict[str, Any] = {"kind": kind or "", "dataset": dataset}
     if kind is None:
         # 口径未定 ⇒ 其余口径字段（分子/分母/基准日期）不推导，但缺口仍列为待维护。
         return query
@@ -509,7 +511,18 @@ async def _buildQuery(
     else:
         metricCodes = {item["metricCode"] for item in metricItems}
         chosen = _selectedMetricCode(selections, metricCodes)
-        if chosen is None:
+        if chosen is None and selections.query_metric_code:
+            # 填了但不在已选指标里 ⇒ **值填了但不对** ⇒ 硬错误（422）
+            problems.append(
+                _problem(
+                    "query.metricCode",
+                    "METRIC_NOT_REFERENCED",
+                    f"指标 {selections.query_metric_code} 不在第 3 步已选指标中",
+                    "先选择指标，再配置比例口径（或改选已选中的指标）",
+                )
+            )
+        elif chosen is None:
+            # 还没填 ⇒ 待维护（不阻断推进，发布时拦住）
             problems.append(
                 _incompleteProblem(
                     "query.metricCode",
@@ -621,7 +634,7 @@ def selectionsFromManifest(manifest: dict[str, Any]) -> AiAppDesignerSelections:
         allowed_roles=[str(role) for role in (policy or {}).get("allowedRoles", []) or []],
         rule_code=str(ruleItems[0].get("code")) if ruleItems else None,
         rule_version=int(ruleItems[0].get("version")) if ruleItems else None,
-        query_kind=(query or {}).get("kind"),
+        query_kind=(query or {}).get("kind") or None,
         dataset=(query or {}).get("dataset"),
         default_as_of_date=(query or {}).get("defaultAsOfDate"),
         numerator_metric=(query or {}).get("numeratorMetric"),

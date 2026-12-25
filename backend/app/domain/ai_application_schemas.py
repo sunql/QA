@@ -42,6 +42,8 @@ class AiApplicationUpdate(CamelModel):
     description: str | None = Field(default=None, max_length=2000)
     organization_scope: str | None = Field(default=None, max_length=64)
     owner: str | None = Field(default=None, max_length=128)
+    #: 乐观锁（与其它管理动作同口径）：提供时必须与应用当前修订号一致，否则 409。
+    expected_revision: int | None = Field(default=None, ge=1)
 
 
 class AiApplicationGrantCreate(CamelModel):

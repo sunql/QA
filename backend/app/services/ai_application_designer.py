@@ -54,10 +54,6 @@ DESIGNER_STEPS: tuple[str, ...] = (
 #: 查询口径白名单（与清单校验一致）。
 SUPPORTED_QUERY_KINDS: tuple[str, ...] = ("OVERDUE_OPEN_LINES", "RATIO_AGGREGATE")
 
-#: **未选择口径**时清单里的兜底口径（只是占位 ⇒ 「待维护」清单里会列出
-#: ``query.kind`` 缺口，发布闸门据此拦住 ⇒ 该占位永远不会进入已发布清单）。
-DEFAULT_QUERY_KIND = "OVERDUE_OPEN_LINES"
-
 #: 只读应用的「已关闭」状态口径（服务端常量 ⇒ 前端不可改写口径）。
 DEFAULT_CLOSED_STATUSES: tuple[str, ...] = (
     "CLOSED",

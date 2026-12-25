@@ -34,6 +34,7 @@ from app.tests.integration._v15_app01_support import (
     ADMIN_HEADERS,
     BASE,
     DESIGNER,
+    NONE_HEADERS,
     PROC_METRIC,
     WRITE_TOOL,
     appRow,
@@ -459,6 +460,131 @@ async def test_draft_with_only_first_step_saves_but_publish_is_blocked(
     )
     assert published.status_code == 409, published.text
     assert published.json()["details"]["code"] == "VERSION_NOT_VALIDATED", published.text
+    assert await publishedCount(dbSession, PROC_APP) == 0
+
+
+async def test_update_application_rejects_non_admin_and_unknown_app(
+    client: AsyncClient, dbSession: AsyncSession, world
+) -> None:
+    """新端点：admin-only + 未知应用 404（不扩权）。"""
+    await _createProcApp(client)
+
+    forbidden = await client.put(
+        f"{BASE}/{PROC_APP}",
+        headers=NONE_HEADERS,
+        json={"owner": "p108-proc"},
+    )
+    assert forbidden.status_code == 403, forbidden.text
+
+    missing = await client.put(
+        f"{BASE}/not-exist-app",
+        headers=ADMIN_HEADERS,
+        json={"owner": "p108-proc"},
+    )
+    assert missing.status_code == 404, missing.text
+
+
+async def test_update_application_keeps_unprovided_fields_and_clears_on_explicit_null(
+    client: AsyncClient, dbSession: AsyncSession, world
+) -> None:
+    """未提供的字段保持原值；**显式 null** ⇒ 清空（不是「没传」）。"""
+    await _createProcApp(client)
+
+    updated = await client.put(
+        f"{BASE}/{PROC_APP}",
+        headers=ADMIN_HEADERS,
+        json={"owner": "p108-proc", "organizationScope": "PLANT"},
+    )
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["owner"] == "p108-proc"
+    assert updated.json()["organizationScope"] == "PLANT"
+
+    # 未提供 organizationScope ⇒ 保持原值（不被清空）
+    onlyOwner = await client.put(
+        f"{BASE}/{PROC_APP}",
+        headers=ADMIN_HEADERS,
+        json={"owner": "p108-prod"},
+    )
+    assert onlyOwner.status_code == 200, onlyOwner.text
+    assert onlyOwner.json()["owner"] == "p108-prod"
+    assert onlyOwner.json()["organizationScope"] == "PLANT", onlyOwner.text
+
+    # 显式 null ⇒ 清空
+    cleared = await client.put(
+        f"{BASE}/{PROC_APP}",
+        headers=ADMIN_HEADERS,
+        json={"organizationScope": None},
+    )
+    assert cleared.status_code == 200, cleared.text
+    assert cleared.json()["organizationScope"] is None, cleared.text
+    app = await appRow(dbSession, PROC_APP)
+    assert app.organization_scope is None
+
+
+async def test_update_application_revision_conflict_is_rejected(
+    client: AsyncClient, dbSession: AsyncSession, world
+) -> None:
+    """乐观锁：期望修订号不符 ⇒ 409（不覆盖他人改动）。"""
+    await _createProcApp(client)
+    app = await appRow(dbSession, PROC_APP)
+
+    conflict = await client.put(
+        f"{BASE}/{PROC_APP}",
+        headers=ADMIN_HEADERS,
+        json={"owner": "p108-proc", "expectedRevision": app.revision + 5},
+    )
+    assert conflict.status_code == 409, conflict.text
+    assert conflict.json()["details"]["code"] == "REVISION_CONFLICT", conflict.text
+    after = await appRow(dbSession, PROC_APP)
+    assert after.owner != "p108-proc", "冲突时不得写入"
+    assert after.revision == app.revision, "冲突时不得递增修订号"
+
+
+async def test_only_missing_query_kind_is_pending_and_blocks_publish(
+    client: AsyncClient, dbSession: AsyncSession, world
+) -> None:
+    """**只缺 query.kind**（其余全填）⇒ 待维护项仍在、发布仍被拦住。
+
+    ⚠️ 这是「清单层自己就能发现缺口」的承重场景：待维护清单可被客户端整份
+    manifest 覆盖剥离 ⇒ 发布闸门不能只依赖它。
+    """
+    await _createProcApp(client)
+    selections = procSelections(world)
+    selections["queryKind"] = None
+
+    preview = await client.post(
+        f"{DESIGNER}/preview",
+        headers=ADMIN_HEADERS,
+        json={"appKey": PROC_APP, "selections": selections},
+    )
+    assert preview.status_code == 200, preview.text
+    body = preview.json()
+    reasons = {(item["field"], item["severity"]) for item in body["validation"]["errors"]}
+    assert ("query.kind", "INCOMPLETE") in reasons, body["validation"]["errors"]
+
+    saved = await client.post(
+        f"{DESIGNER}/drafts",
+        headers=ADMIN_HEADERS,
+        json={"appKey": PROC_APP, "selections": selections},
+    )
+    assert saved.status_code == 201, saved.text
+    versionNo = saved.json()["versionNo"]
+
+    validated = await client.post(
+        f"{BASE}/{PROC_APP}/versions/{versionNo}/validate", headers=ADMIN_HEADERS
+    )
+    assert validated.status_code == 200, validated.text
+    assert validated.json()["valid"] is False, validated.json()
+    fields = {item["field"] for item in validated.json()["errors"]}
+    assert "query.kind" in fields, validated.json()
+
+    app = await appRow(dbSession, PROC_APP)
+    published = await client.post(
+        f"{BASE}/{PROC_APP}/versions/{versionNo}/publish",
+        headers=ADMIN_HEADERS,
+        json={"expectedRevision": app.revision},
+    )
+    assert published.status_code == 409, published.text
     assert await publishedCount(dbSession, PROC_APP) == 0
 
 

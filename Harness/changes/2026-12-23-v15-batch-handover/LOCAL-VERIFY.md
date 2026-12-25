@@ -56,3 +56,10 @@ docker compose -f docker/docker-compose.yml down   # 或换回旧镜像 tag
 
 ## 6. 记录
 验证结果写入 `Harness/changes/2026-12-23-v15-batch-handover/LOCAL-VERIFY-RESULT.md`（逐项 S1～S10 的命令/退出码/实际值）。
+
+## 7. 前置验证（2026-12-25 已完成）
+
+- **迁移链完整性演练**（在临时库 `qa_metadata_test_mig0232` 上，**未碰本地开发库**）：
+  `alembic upgrade head` ⇒ **229 个迁移全部成功执行**、无 `Can't locate revision`、无断链 ⇒ `0231 (head)`。
+  ⚠ 0232（OPS-01）待 #304 合并后再验一次。
+- **本地验证执行脚本**：`/tmp/local_release_verify.sh`（备份 → 重建镜像 → 三消费者同步切换 → 迁移/健康/开关默认关/既有读路径/worker/前端/数据未损 ⇒ S0–S9）。

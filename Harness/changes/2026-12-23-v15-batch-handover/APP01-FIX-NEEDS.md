@@ -286,3 +286,17 @@ TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa
 7. **未跑后端全量单测 / 全量集成**（只跑了受影响面 + 路由守卫）；本批未触碰其它域。
 8. `ai_application.owner` 取**用户名**（既有口径），`organization_scope` 取**组织编码** —— 与创建路径一致，
    但**未校验 owner 必须是存在的用户**（创建路径也没有）⇒ 这是既有口径，本批未扩大。
+
+### 6.7 口径说明（与需求文档的差异 / 补充）
+
+- **负责人 / 组织范围没有进 `AiAppDesignerSelections`**（需求 §二.4 写的是「若要带上 ⇒ 后端 schema 同步加」，
+  属**条件句**）。理由：这两个值是**应用级元信息**（`ai_application` 行），不是**版本内容**；
+  进了选择键会让「用户改了组织范围但应用还没改」与清单里的 `organizationScope` 不一致 ⇒
+  `validateManifest` 报 `ORG_SCOPE_MISMATCH` ⇒ 向导第 1 步反而被自己的改动卡住。
+  ⇒ 改为：向导第 1 步的两个选择项走**独立的更新端点**（`PUT /ai-applications/{appKey}`）落库，
+  预览 / 草稿仍只用清单里服务端推导的 `organizationScope`。
+- **`AiAppDesignerSelections` 的 schema 一字未改** ⇒ `extra="forbid"` 的越界防护与既有前端契约完全不变。
+- **`severity` 是新增的响应字段**（`ValidationIssueRead` / `details.errors[]`）⇒ 旧客户端忽略它即可，
+  但**旧前端**（不认识 severity）会把待维护项当硬错误 ⇒ 阻断推进（保守退化，可接受）。
+- **发布闸门口径未放宽**：待维护项进的是 `errors`（不是 `warnings`）⇒ `valid=false` ⇒
+  「只填了第 1 步」的草稿**发不出去**（集成用例断言 publish ⇒ 409）。

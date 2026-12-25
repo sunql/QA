@@ -157,6 +157,16 @@ P1-08 的 3 个新 integration 文件（`test_v14_p108_management.py` / `_runtim
 另新增 5 个 unit 文件行（路径哈希分片 ⇒ 不移动既有行）。
 ⇒ **一次合并重算**完成（本批 +6 integration / +5 unit / +7 核心节点）。
 
+**✅ 第十一次重算（2026-12-25，main `85d85138`；V1.5/V1.5.1 全部 18 包合并后）**：
+`baseline.csv` 1376 → **1428 行**（unit 文件 699→708；**核心节点 624→660**；核心套件 51 与作业 9 不变）；
+**integration 544 → 550 个文件**（138/138/137/137）；**既有核心节点 0 轮转**（diff 仅 40 行新增、0 行修改）——
+本批新增 **7 个 integration 文件**（`test_v15_app_01_designer.py` / `_publish.py`、`test_v15_chat_02_analysis.py`、
+`test_v15_gov_01_quality_linkage.py`、`test_v15_ont08_modeling.py`、`test_v15_ops_01_ai_ops.py` +
+共享夹具 `_v15_app01_support.py`）与 1 个 unit 文件（`test_v15_ops_01_metrics.py`）；新增 integration 文件
+均为 `test_v15_*` ⇒ 排序在 51 个核心集成套件**之后** ⇒ 不移动既有核心节点。
+**+36 核心节点**来自核心套件内新增参数化用例（#286 本体写路由守卫 + #288 术语/ONT-05 守卫 + #297 路由守卫 等的合并去重后净增）。
+⇒ **一次合并重算**完成（本批 +7 integration / +1 unit / +36 核心节点）。
+
 ## 既有证据（V1.3 已归档，直接引用不重跑）
 
 - G1 代码维度三轮：`Harness/changes/2026-12-17-v13-three-round-g1/`

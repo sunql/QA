@@ -27,6 +27,7 @@ import {
   getAiApplication,
   isAiApplicationTimeout,
   listAiApplications,
+  aiApplicationValidationDetail,
 } from "../api/aiApplications";
 import type {
   AiApplication,
@@ -56,6 +57,14 @@ export default function AiApplicationsPage() {
         return t("aiApplications.authFailed");
       }
       const status = aiApplicationErrorStatus(err);
+      // ⚠️ 422 必须**带出校验详情**（哪个字段、为什么）：只显示「HTTP 422」
+      // ⇒ 用户无从定位（此前线上表现就是「加载 AI 应用失败：HTTP 422」）。
+      if (status === 422) {
+        const validation = aiApplicationValidationDetail(err);
+        return t("aiApplications.loadFailed", {
+          detail: validation ? `HTTP 422 ${validation}` : "HTTP 422",
+        });
+      }
       return t("aiApplications.loadFailed", {
         detail: status !== undefined ? `HTTP ${status}` : String(err),
       });

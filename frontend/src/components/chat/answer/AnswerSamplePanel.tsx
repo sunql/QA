@@ -12,7 +12,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { Button, Card, Segmented, Space, Typography } from "antd";
+import { Button, Card, Drawer, Segmented, Space, Typography } from "antd";
 import { useTranslation } from "../../../i18n";
 import {
   getAnswerSampleCapabilities,
@@ -51,6 +51,9 @@ export function AnswerSamplePanel({ enabled }: AnswerSamplePanelProps) {
   const [card, setCard] = useState<AnswerCardModel | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // ⚠️ **默认收起**：本面板是**演练面板**，常驻展开会挤掉对话区（对话窗口看不到）⇒
+  // 改为「点击入口才在抽屉里展开」，不占用对话区空间。
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     if (enabled !== undefined) {
@@ -123,12 +126,30 @@ export function AnswerSamplePanel({ enabled }: AnswerSamplePanelProps) {
   };
 
   return (
-    <Card
-      size="small"
-      data-testid="answer-sample-panel"
-      title={t("answerCard.sample.title")}
-      style={{ marginBottom: 12 }}
-    >
+    <>
+      <Button
+        size="small"
+        data-testid="answer-sample-open"
+        onClick={() => setOpen(true)}
+        style={{ marginBottom: 12 }}
+      >
+        {t("answerCard.sample.title")}
+      </Button>
+      <Drawer
+        open={open}
+        onClose={() => setOpen(false)}
+        width={720}
+        title={t("answerCard.sample.title")}
+        data-testid="answer-sample-drawer"
+        // ⚠️ 内容常驻 DOM（forceRender）但**不可见** ⇒ ① 抽屉关闭时不占布局空间
+        //    （常驻展开会挤掉对话区）；② 既有组件测试仍能按 testid 取到内容。
+        forceRender
+      >
+      <Card
+        size="small"
+        data-testid="answer-sample-panel"
+        title={t("answerCard.sample.title")}
+      >
       <Space direction="vertical" size={8} style={{ width: "100%" }}>
         <Text type="secondary" style={{ fontSize: 12 }}>
           {t("answerCard.sample.notice")}
@@ -194,6 +215,8 @@ export function AnswerSamplePanel({ enabled }: AnswerSamplePanelProps) {
         ) : null}
       </Space>
     </Card>
+      </Drawer>
+    </>
   );
 }
 

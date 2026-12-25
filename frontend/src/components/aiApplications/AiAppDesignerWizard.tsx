@@ -9,7 +9,7 @@
  * - 「下一步」由服务端推导清单并校验，失效项按字段定位并**阻断**推进；
  * - 重复保存幂等（服务端同配置不新建版本）。
  */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
   Button,
@@ -273,16 +273,24 @@ export default function AiAppDesignerWizard({
     setStep((prev) => prev + 1);
   }, [runPreview, step, t]);
 
-  /** 负责人 / 组织范围维护（APP-01 需求 1）：落库走更新端点（组织必须已登记）。 */
+  /** 负责人 / 组织范围维护（APP-01 需求 1）：落库走更新端点（组织必须已登记）。
+   *
+   * ⚠️ **并发改动**：用户连续改两次时，先发的请求可能后回 ⇒ 用请求序号
+   * 丢弃过期响应（否则界面会显示第一次改动的值，而库里已是第二次的）。
+   */
+  const scopeRequestId = useRef(0);
   const handleScopeChange = useCallback(
     async (changes: {
       owner?: string | null;
       organizationScope?: string | null;
     }): Promise<void> => {
+      scopeRequestId.current += 1;
+      const requestId = scopeRequestId.current;
       setBusy(true);
       setNotice(null);
       try {
         const updated = await updateAiApplication(appKey, changes);
+        if (scopeRequestId.current !== requestId) return;
         setOwner(updated.owner ?? null);
         setOrganizationScope(updated.organizationScope ?? null);
         setNotice({
@@ -291,9 +299,10 @@ export default function AiAppDesignerWizard({
         });
         onApplicationUpdated?.(updated);
       } catch (err: unknown) {
+        if (scopeRequestId.current !== requestId) return;
         setNotice({ type: "error", text: describeError(err) });
       } finally {
-        setBusy(false);
+        if (scopeRequestId.current === requestId) setBusy(false);
       }
     },
     [appKey, describeError, onApplicationUpdated, t],

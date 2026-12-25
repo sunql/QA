@@ -42,13 +42,18 @@ export function aiApplicationErrorCode(error: unknown): string | undefined {
  * ⇒ 这里把 `loc`（字段路径）+ `msg`（原因）提取成一行可读文本。
  */
 export function aiApplicationValidationDetail(error: unknown): string | undefined {
+  // ⚠️ **错误已被 `normalizeError` 归一为 `AppError`**（`client.ts` 的响应拦截器
+  // ⇒ `error.response` 已丢失，pydantic 的 `detail` 数组在 **`error.detail`**）。
+  // 早前读 `error.response.data.detail` ⇒ 永远取不到 ⇒ 界面只剩「HTTP 422」。
   const candidate = error as
     | {
         detail?: unknown;
         response?: { data?: { detail?: unknown } };
       }
     | undefined;
-  const raw = candidate?.response?.data?.detail ?? candidate?.detail;
+  const raw = Array.isArray(candidate?.detail)
+    ? candidate.detail
+    : candidate?.response?.data?.detail;
   if (!Array.isArray(raw)) return undefined;
   const parts: string[] = [];
   for (const item of raw) {

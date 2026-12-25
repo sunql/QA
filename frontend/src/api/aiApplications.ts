@@ -25,14 +25,74 @@ export function aiApplicationErrorStatus(error: unknown): number | undefined {
 export function aiApplicationErrorCode(error: unknown): string | undefined {
   const candidate = error as
     | {
+        details?: { code?: unknown };
         detail?: { code?: unknown };
         response?: { data?: { details?: { code?: unknown } } };
       }
     | undefined;
-  const detailCode = candidate?.detail?.code;
-  if (typeof detailCode === "string") return detailCode;
-  const nested = candidate?.response?.data?.details?.code;
-  return typeof nested === "string" ? nested : undefined;
+  // ⚠️ 领域异常（DomainError）的业务码在 **`details.code`**（`detail` 恒为 null）
+  // ⇒ 只读 `detail.code` 会把 REVISION_CONFLICT 之类的码整个丢掉。
+  const codes = [
+    candidate?.details?.code,
+    candidate?.detail?.code,
+    candidate?.response?.data?.details?.code,
+  ];
+  for (const code of codes) {
+    if (typeof code === "string" && code) return code;
+  }
+  return undefined;
+}
+
+/** 字段级问题（与后端 `DesignerProblem` / `ValidationIssueRead` 同形）。 */
+export interface AiApplicationErrorIssue {
+  field: string;
+  reason: string;
+  message: string;
+  fixEntry: string;
+  /** `INCOMPLETE` = 待维护（还没填）；`INVALID` = 硬错误。 */
+  severity: string;
+}
+
+/**
+ * 从错误里取**字段级问题清单**。
+ *
+ * ⚠️ 后端领域异常的清单在 `details.errors[]`（`detail` 恒为 null）⇒
+ * 早前只读 `detail` ⇒ 422 的「哪个字段、为什么、怎么修」全部丢失。
+ */
+export function aiApplicationErrorIssues(
+  error: unknown,
+): AiApplicationErrorIssue[] {
+  const candidate = error as
+    | {
+        details?: { errors?: unknown };
+        response?: { data?: { details?: { errors?: unknown } } };
+      }
+    | undefined;
+  const raw =
+    candidate?.details?.errors ?? candidate?.response?.data?.details?.errors;
+  if (!Array.isArray(raw)) return [];
+  const issues: AiApplicationErrorIssue[] = [];
+  for (const item of raw) {
+    if (typeof item !== "object" || item === null) continue;
+    const entry = item as {
+      field?: unknown;
+      reason?: unknown;
+      message?: unknown;
+      fixEntry?: unknown;
+      severity?: unknown;
+    };
+    const field = typeof entry.field === "string" ? entry.field : "";
+    const message = typeof entry.message === "string" ? entry.message : "";
+    if (!field && !message) continue;
+    issues.push({
+      field,
+      reason: typeof entry.reason === "string" ? entry.reason : "",
+      message,
+      fixEntry: typeof entry.fixEntry === "string" ? entry.fixEntry : "",
+      severity: typeof entry.severity === "string" ? entry.severity : "INVALID",
+    });
+  }
+  return issues;
 }
 
 /** 422 校验详情（FastAPI 默认 pydantic 形状：`detail: [{loc, msg, type}]`）。
@@ -43,8 +103,15 @@ export function aiApplicationErrorCode(error: unknown): string | undefined {
  */
 export function aiApplicationValidationDetail(error: unknown): string | undefined {
   // ⚠️ **错误已被 `normalizeError` 归一为 `AppError`**（`client.ts` 的响应拦截器
-  // ⇒ `error.response` 已丢失，pydantic 的 `detail` 数组在 **`error.detail`**）。
-  // 早前读 `error.response.data.detail` ⇒ 永远取不到 ⇒ 界面只剩「HTTP 422」。
+  // ⇒ `error.response` 已丢失，pydantic 的 `detail` 数组在 **`error.detail`**，
+  // 领域异常的字段级清单在 **`error.details.errors[]`**。
+  const issues = aiApplicationErrorIssues(error);
+  if (issues.length > 0) {
+    const parts = issues
+      .map((item) => (item.field ? `${item.field}: ${item.message}` : item.message))
+      .filter((part) => part !== "");
+    if (parts.length > 0) return parts.join("; ");
+  }
   const candidate = error as
     | {
         detail?: unknown;
@@ -100,6 +167,26 @@ export async function createAiApplication(payload: {
   description?: string | null;
 }): Promise<AiApplication> {
   const res = await httpClient.post<AiApplication>(BASE, payload);
+  return res.data;
+}
+
+/** 更新应用元信息（负责人 / 组织范围 / 名称 / 描述）。
+ *
+ * ⚠️ 未提供的字段保持原值；`organizationScope: null` 显式清空组织范围。
+ */
+export async function updateAiApplication(
+  appKey: string,
+  payload: {
+    name?: string | null;
+    description?: string | null;
+    organizationScope?: string | null;
+    owner?: string | null;
+  },
+): Promise<AiApplication> {
+  const res = await httpClient.put<AiApplication>(
+    `${BASE}/${encodeURIComponent(appKey)}`,
+    payload,
+  );
   return res.data;
 }
 

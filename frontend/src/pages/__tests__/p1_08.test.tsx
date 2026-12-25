@@ -41,9 +41,47 @@ const api = vi.hoisted(() => ({
     (err as { code?: string } | undefined)?.code === "ECONNABORTED",
   isAiApplicationNotFound: (err: unknown) =>
     (err as { response?: { status?: number } } | undefined)?.response?.status === 404,
+  createAiApplication: vi.fn(),
+  updateAiApplication: vi.fn(),
+  aiApplicationValidationDetail: vi.fn(() => undefined),
+  aiApplicationErrorIssues: vi.fn(() => []),
 }));
 
 vi.mock("../../api/aiApplications", () => api);
+
+// 负责人 / 组织范围候选项（需求 1）：来自 users / organizations，不是自由文本。
+vi.mock("../../api/users", () => ({
+  listUsers: vi.fn(async () => [
+    {
+      id: 2,
+      username: "p108-proc",
+      displayName: "采购A",
+      email: null,
+      enabled: true,
+      roleIds: [],
+      roleCodes: [],
+      organizationIds: [],
+      organizationCodes: [],
+      createdTime: "2026-12-24",
+      updatedTime: null,
+    },
+  ]),
+}));
+
+vi.mock("../../api/organizations", () => ({
+  listOrganizations: vi.fn(async () => [
+    {
+      id: 1,
+      code: "PLANT",
+      name: "工厂",
+      parentId: null,
+      description: null,
+      sortOrder: 0,
+      createdTime: "2026-12-24",
+      updatedTime: null,
+    },
+  ]),
+}));
 
 const SUMMARY: AiApplicationSummary = {
   appKey: "procurement-readonly",
@@ -366,6 +404,46 @@ describe("P1-08 AI 应用管理页", () => {
     button.focus();
     await userEvent.keyboard("{Enter}");
     await waitFor(() => expect(screen.getByTestId("ai-app-detail")).toBeInTheDocument());
+  });
+
+  it("新建应用时一并维护负责人 / 组织范围（创建即写库）", async () => {
+    api.createAiApplication.mockResolvedValue({ ...DETAIL, appKey: "new-app" });
+    renderPage();
+    await waitFor(() => expect(api.listAiApplications).toHaveBeenCalled());
+
+    await userEvent.click(screen.getByTestId("ai-app-designer-open"));
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.type(
+      within(dialog).getByTestId("ai-app-create-key"),
+      "new-app",
+    );
+    await userEvent.type(
+      within(dialog).getByTestId("ai-app-create-name"),
+      "新应用",
+    );
+
+    // 负责人 / 组织范围是**选择项**（候选来自 users / organizations）
+    await userEvent.click(
+      within(dialog).getByRole("combobox", { name: "负责人" }),
+    );
+    await userEvent.click(
+      await screen.findByText("采购A · p108-proc", {
+        selector: ".ant-select-item-option-content",
+      }),
+    );
+
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "创建并进入向导" }),
+    );
+
+    await waitFor(() =>
+      expect(api.createAiApplication).toHaveBeenCalledWith({
+        appKey: "new-app",
+        name: "新应用",
+        owner: "p108-proc",
+        organizationScope: null,
+      }),
+    );
   });
 
   it("zh-CN and en-US aiApplications dictionaries share identical keys", () => {

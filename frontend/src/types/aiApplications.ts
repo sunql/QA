@@ -14,6 +14,11 @@ export interface AiApplicationValidationIssue {
   reason: string;
   message: string;
   fixEntry: string;
+  /**
+   * `INCOMPLETE` = 待维护（还没填，不阻断向导推进）；`INVALID` = 硬错误（当场阻断）。
+   * ⚠️ 旧版本服务端不返回该字段 ⇒ 缺省按 `INVALID` 处理（保守：阻断）。
+   */
+  severity?: string;
 }
 
 export interface AiApplicationValidationResult {

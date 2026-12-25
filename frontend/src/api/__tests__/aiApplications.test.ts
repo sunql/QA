@@ -17,7 +17,9 @@ import { httpClient } from "../client";
 import {
   addAiApplicationGrant,
   aiApplicationErrorCode,
+  aiApplicationErrorIssues,
   aiApplicationErrorStatus,
+  aiApplicationValidationDetail,
   createAiApplication,
   createAiApplicationVersion,
   disableAiApplication,
@@ -34,6 +36,7 @@ import {
   retireAiApplication,
   retireAiApplicationVersion,
   rollbackAiApplication,
+  updateAiApplication,
   updateAiApplicationVersion,
   validateAiApplicationVersion,
   withdrawAiApplicationGray,
@@ -328,6 +331,72 @@ describe("aiApplications API 层", () => {
       `/ai-applications/${encodeURIComponent(APP_KEY)}/history`,
       { params: { limit: 10, offset: 20 } },
     );
+  });
+
+  it("updateAiApplication PUT 转义后的应用键路径并原样传 payload", async () => {
+    const payload = { appKey: "a", name: "A" };
+    put.mockResolvedValue({ data: payload });
+    await expect(
+      updateAiApplication(APP_KEY, { owner: "p108-proc", organizationScope: "PLANT" }),
+    ).resolves.toBe(payload);
+    expect(put).toHaveBeenCalledWith(
+      `/ai-applications/${encodeURIComponent(APP_KEY)}`,
+      { owner: "p108-proc", organizationScope: "PLANT" },
+    );
+  });
+
+  it("aiApplicationErrorCode 优先取 details.code（领域异常口径）", () => {
+    expect(aiApplicationErrorCode({ details: { code: "REVISION_CONFLICT" } })).toBe(
+      "REVISION_CONFLICT",
+    );
+    expect(
+      aiApplicationErrorCode({
+        details: { code: "FIRST" },
+        detail: { code: "SECOND" },
+      }),
+    ).toBe("FIRST");
+  });
+
+  it("aiApplicationErrorIssues 读 details.errors[] 并补默认严重度", () => {
+    const issues = aiApplicationErrorIssues({
+      details: {
+        errors: [
+          {
+            field: "query.kind",
+            reason: "QUERY_INVALID",
+            message: "未选择查询口径",
+            fixEntry: "在向导第 7 步选择查询类型",
+            severity: "INCOMPLETE",
+          },
+          { field: "tools.toolNames", reason: "TOOL_DISABLED", message: "工具已禁用" },
+        ],
+      },
+    });
+    expect(issues).toHaveLength(2);
+    expect(issues[0]).toEqual({
+      field: "query.kind",
+      reason: "QUERY_INVALID",
+      message: "未选择查询口径",
+      fixEntry: "在向导第 7 步选择查询类型",
+      severity: "INCOMPLETE",
+    });
+    // 缺 severity ⇒ 保守按硬错误处理
+    expect(issues[1].severity).toBe("INVALID");
+    expect(issues[1].fixEntry).toBe("");
+    expect(aiApplicationErrorIssues({})).toEqual([]);
+    expect(aiApplicationErrorIssues(undefined)).toEqual([]);
+  });
+
+  it("aiApplicationValidationDetail 优先用 details.errors[] 的字段级清单", () => {
+    const detail = aiApplicationValidationDetail({
+      details: {
+        errors: [
+          { field: "query.kind", message: "未选择查询口径" },
+          { field: "tools.toolNames", message: "工具已禁用" },
+        ],
+      },
+    });
+    expect(detail).toBe("query.kind: 未选择查询口径; tools.toolNames: 工具已禁用");
   });
 
   it("HTTP 失败时包装函数原样抛出错误", async () => {

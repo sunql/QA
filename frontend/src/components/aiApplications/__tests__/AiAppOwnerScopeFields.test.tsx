@@ -1,8 +1,9 @@
 /** APP-01 需求 1 ·「负责人 / 组织范围」维护位组件测试。
  *
  * 覆盖：候选项来自 users / organizations（**不是自由文本**）、选中即回调、
- * 允许清空（回落到 null）。
+ * 清空即回调 null（显式清空 ⇒ 服务端按 model_fields_set 清空该字段）。
  */
+import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -94,6 +95,41 @@ describe("AiAppOwnerScopeFields", () => {
     await userEvent.click(option);
 
     await waitFor(() => expect(onOwnerChange).toHaveBeenCalledWith("p108-proc"));
+  });
+
+  it("清空负责人即回调 null（显式清空，不是「没传」）", async () => {
+    const onOwnerChange = vi.fn();
+    function Stateful() {
+      const [owner, setOwner] = useState<string | null>("p108-proc");
+      return (
+        <AiAppOwnerScopeFields
+          owner={owner}
+          organizationScope={null}
+          onOwnerChange={(next) => {
+            onOwnerChange(next);
+            setOwner(next);
+          }}
+          onOrganizationScopeChange={() => undefined}
+        />
+      );
+    }
+    render(
+      <I18nextProvider i18n={i18n}>
+        <ConfigProvider locale={zhCN}>
+          <App>
+            <Stateful />
+          </App>
+        </ConfigProvider>
+      </I18nextProvider>,
+    );
+
+    const clear = document.querySelector(
+      ".ant-select-clear",
+    ) as HTMLElement | null;
+    expect(clear).not.toBeNull();
+    await userEvent.click(clear as HTMLElement);
+
+    await waitFor(() => expect(onOwnerChange).toHaveBeenCalledWith(null));
   });
 
   it("选中组织范围即回调（取值 = 组织编码）", async () => {

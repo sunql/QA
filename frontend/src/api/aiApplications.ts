@@ -112,6 +112,12 @@ export function aiApplicationValidationDetail(error: unknown): string | undefine
       .filter((part) => part !== "");
     if (parts.length > 0) return parts.join("; ");
   }
+  // 单字段形态（``ValidationError(details={"field": "organizationScope"})``）
+  const field = (error as { details?: { field?: unknown } } | undefined)?.details?.field;
+  if (typeof field === "string" && field) {
+    const message = (error as { message?: unknown } | undefined)?.message;
+    return typeof message === "string" && message ? `${field}: ${message}` : field;
+  }
   const candidate = error as
     | {
         detail?: unknown;
@@ -181,6 +187,8 @@ export async function updateAiApplication(
     description?: string | null;
     organizationScope?: string | null;
     owner?: string | null;
+    /** 乐观锁：提供时必须与应用当前修订号一致，否则 409。 */
+    expectedRevision?: number | null;
   },
 ): Promise<AiApplication> {
   const res = await httpClient.put<AiApplication>(

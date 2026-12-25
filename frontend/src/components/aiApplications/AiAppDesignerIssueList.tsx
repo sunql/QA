@@ -14,10 +14,18 @@ const SEVERITY_INCOMPLETE = "INCOMPLETE";
 
 export interface AiAppDesignerIssueListProps {
   issues: AiApplicationValidationIssue[];
+  /** 警告区块不显示「严重度」列（警告不是「错误」）。 */
+  showSeverity?: boolean;
+  /** 标题与 data-testid（错误清单 / 警告清单各一个，避免 testid 重复）。 */
+  title?: string;
+  testId?: string;
 }
 
 export default function AiAppDesignerIssueList({
   issues,
+  showSeverity = true,
+  title,
+  testId = "ai-designer-issues",
 }: AiAppDesignerIssueListProps) {
   const { t } = useTranslation();
   if (issues.length === 0) return null;
@@ -25,16 +33,20 @@ export default function AiAppDesignerIssueList({
   const columns = [
     { title: t("aiApplications.field"), dataIndex: "field" },
     { title: t("aiApplications.reason"), dataIndex: "reason" },
-    {
-      title: t("aiApplications.designer.issueSeverity"),
-      dataIndex: "severity",
-      render: (value: unknown) =>
-        t(
-          `aiApplications.designer.severityLabels.${
-            value === SEVERITY_INCOMPLETE ? SEVERITY_INCOMPLETE : "INVALID"
-          }`,
-        ),
-    },
+    ...(showSeverity
+      ? [
+          {
+            title: t("aiApplications.designer.issueSeverity"),
+            dataIndex: "severity",
+            render: (value: unknown) =>
+              t(
+                `aiApplications.designer.severityLabels.${
+                  value === SEVERITY_INCOMPLETE ? SEVERITY_INCOMPLETE : "INVALID"
+                }`,
+              ),
+          },
+        ]
+      : []),
     {
       title: t("aiApplications.designer.issueMessage"),
       dataIndex: "message",
@@ -43,10 +55,13 @@ export default function AiAppDesignerIssueList({
   ];
 
   return (
-    <div data-testid="ai-designer-issues">
-      <Typography.Text strong>{t("aiApplications.validationErrors")}</Typography.Text>
+    <div data-testid={testId}>
+      <Typography.Text strong>
+        {title ?? t("aiApplications.validationErrors")}
+      </Typography.Text>
       <Table<AiApplicationValidationIssue>
-        rowKey={(row) => `${row.field}:${row.reason}`}
+        // ⚠️ 同一 (field, reason) 可能有多条（两个工具同时停用）⇒ 用下标做 key
+        rowKey={(_row, index) => `${index}-${_row.field}:${_row.reason}`}
         size="small"
         pagination={false}
         columns={columns}

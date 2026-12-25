@@ -126,6 +126,16 @@ export default function AiApplicationsPage() {
     }
   }, [describeError, selectedKey]);
 
+  /** 打开设计器：**已创建的应用**也要能补维护（负责人 / 组织范围）与继续走八步。 */
+  const handleOpenDesigner = useCallback(
+    (appKey: string): void => {
+      setSelectedKey(appKey);
+      setDesignerKey(appKey);
+      void loadDetail(appKey);
+    },
+    [loadDetail],
+  );
+
   const handleDesignerSaved = useCallback(
     (_version: AiApplicationVersion): void => {
       void refreshAll();
@@ -223,6 +233,7 @@ export default function AiApplicationsPage() {
                 app={app}
                 selected={selectedKey === app.appKey}
                 onSelect={handleSelect}
+                onOpenDesigner={handleOpenDesigner}
               />
             </Col>
           ))}

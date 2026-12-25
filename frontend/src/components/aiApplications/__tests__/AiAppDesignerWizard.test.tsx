@@ -249,8 +249,8 @@ describe("AiAppDesignerWizard", () => {
     await waitFor(() => expect(screen.getByTestId("ai-designer-issues")).toBeTruthy());
     expect(screen.getByText("tools.toolNames")).toBeTruthy();
     expect(screen.getByText("TOOL_DISABLED")).toBeTruthy();
-    // 未推进（仍停在第 1 步）
-    expect(screen.queryByTestId("ai-designer-tools")).toBeNull();
+    // 未推进（仍停在第 1 步 ⇒ **第 2 步**的内容不得出现）
+    expect(screen.queryByTestId("ai-designer-objects")).toBeNull();
   });
 
   it("校验通过时可推进到下一步", async () => {
@@ -348,6 +348,34 @@ describe("AiAppDesignerWizard", () => {
     expect(screen.getAllByText("待维护").length).toBeGreaterThan(0);
   });
 
+  it("预览 200 但含硬错误（INVALID）时阻断推进", async () => {
+    api.previewAiAppDesignerManifest.mockResolvedValue({
+      ...VALID_RESULT,
+      validation: {
+        ...VALID_RESULT.validation,
+        valid: false,
+        errors: [
+          {
+            field: "tools.toolNames",
+            reason: "TOOL_DISABLED",
+            message: "工具 pending_delivery_query 已禁用",
+            fixEntry: "启用该工具或从清单移除",
+            severity: "INVALID",
+          },
+        ],
+      },
+    });
+    renderWizard();
+    await waitFor(() => expect(api.getAiAppDesignerCatalog).toHaveBeenCalled());
+
+    await userEvent.click(screen.getByTestId("ai-designer-next"));
+
+    await waitFor(() => expect(screen.getByTestId("ai-designer-issues")).toBeTruthy());
+    expect(screen.getByText("tools.toolNames")).toBeTruthy();
+    // **硬错误 ⇒ 阻断**（不得进入第 2 步）
+    expect(screen.queryByTestId("ai-designer-objects")).toBeNull();
+  });
+
   it("预览 422 时用 details.errors 展示字段级清单并阻断推进", async () => {
     const failure = Object.assign(new Error("设计器配置不合法"), {
       status: 422,
@@ -397,6 +425,8 @@ describe("AiAppDesignerWizard", () => {
     await waitFor(() =>
       expect(api.updateAiApplication).toHaveBeenCalledWith("app01-demo", {
         owner: "p108-proc",
+        // 乐观锁：带上应用当前修订号
+        expectedRevision: BASE_APP.revision,
       }),
     );
   });

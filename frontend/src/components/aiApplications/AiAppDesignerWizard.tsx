@@ -141,8 +141,14 @@ export default function AiAppDesignerWizard({
       // ⇒ 用户无从定位（此前线上表现就是「Failed to load resource」）。
       if (status === 422) {
         const validation = aiApplicationValidationDetail(err);
+        // ⚠️ 兜底用错误文案（``normalizeError`` 已把响应体顶层 error 放进 message）
+        const fallback = err instanceof Error && err.message ? err.message : "";
         return t("aiApplications.loadFailed", {
-          detail: validation ? `HTTP 422 ${validation}` : "HTTP 422",
+          detail: validation
+            ? `HTTP 422 ${validation}`
+            : fallback
+              ? `HTTP 422 ${fallback}`
+              : "HTTP 422",
         });
       }
       return t("aiApplications.loadFailed", {
@@ -221,6 +227,8 @@ export default function AiAppDesignerWizard({
     setBusy(true);
     setNotice(null);
     setConflict(null);
+    // ⚠️ 先清空上一轮清单：否则本轮失败时屏幕上留的是**过期**问题（与真实原因矛盾）
+    setIssues([]);
     try {
       const result = await previewAiAppDesignerManifest(
         appKey,
@@ -289,7 +297,11 @@ export default function AiAppDesignerWizard({
       setBusy(true);
       setNotice(null);
       try {
-        const updated = await updateAiApplication(appKey, changes);
+        const updated = await updateAiApplication(appKey, {
+          ...changes,
+          // 乐观锁（拿不到应用修订号时不带 ⇒ 服务端按「无期望修订号」处理）
+          expectedRevision: app?.revision ?? null,
+        });
         if (scopeRequestId.current !== requestId) return;
         setOwner(updated.owner ?? null);
         setOrganizationScope(updated.organizationScope ?? null);
@@ -300,12 +312,18 @@ export default function AiAppDesignerWizard({
         onApplicationUpdated?.(updated);
       } catch (err: unknown) {
         if (scopeRequestId.current !== requestId) return;
+        if (aiApplicationErrorStatus(err) === 409) {
+          setConflict(
+            `${t("aiApplications.conflictTitle")}：${t("aiApplications.conflictHint")}`,
+          );
+          return;
+        }
         setNotice({ type: "error", text: describeError(err) });
       } finally {
         if (scopeRequestId.current === requestId) setBusy(false);
       }
     },
-    [appKey, describeError, onApplicationUpdated, t],
+    [app, appKey, describeError, onApplicationUpdated, t],
   );
 
   const handleSave = useCallback(async (): Promise<void> => {
@@ -456,6 +474,7 @@ export default function AiAppDesignerWizard({
             <AiAppOwnerScopeFields
               owner={owner}
               organizationScope={organizationScope}
+              disabled={busy}
               onOwnerChange={(next) => void handleScopeChange({ owner: next })}
               onOrganizationScopeChange={(next) =>
                 void handleScopeChange({ organizationScope: next })
@@ -752,12 +771,12 @@ export default function AiAppDesignerWizard({
         <AiAppDesignerIssueList issues={issues} />
 
         {manifest !== null && manifest.validation.warnings.length > 0 ? (
-          <div data-testid="ai-designer-warnings">
-            <Typography.Text strong>
-              {t("aiApplications.validationWarnings")}
-            </Typography.Text>
-            <AiAppDesignerIssueList issues={manifest.validation.warnings} />
-          </div>
+          <AiAppDesignerIssueList
+            issues={manifest.validation.warnings}
+            showSeverity={false}
+            title={t("aiApplications.validationWarnings")}
+            testId="ai-designer-warnings"
+          />
         ) : null}
       </Space>
     </Card>

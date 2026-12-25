@@ -399,6 +399,30 @@ describe("aiApplications API 层", () => {
     expect(detail).toBe("query.kind: 未选择查询口径; tools.toolNames: 工具已禁用");
   });
 
+  it("updateAiApplication 原样传递显式 null 与 expectedRevision", async () => {
+    const payload = { appKey: "a", name: "A" };
+    put.mockResolvedValue({ data: payload });
+    await expect(
+      updateAiApplication(APP_KEY, {
+        owner: null,
+        organizationScope: null,
+        expectedRevision: 7,
+      }),
+    ).resolves.toBe(payload);
+    expect(put).toHaveBeenCalledWith(
+      `/ai-applications/${encodeURIComponent(APP_KEY)}`,
+      { owner: null, organizationScope: null, expectedRevision: 7 },
+    );
+  });
+
+  it("aiApplicationValidationDetail 支持单字段形态 details.field", () => {
+    const detail = aiApplicationValidationDetail({
+      details: { field: "organizationScope" },
+      message: "组织 NOT_EXIST 不存在",
+    });
+    expect(detail).toBe("organizationScope: 组织 NOT_EXIST 不存在");
+  });
+
   it("HTTP 失败时包装函数原样抛出错误", async () => {
     const failure = Object.assign(new Error("boom"), { response: { status: 500 } });
     get.mockRejectedValue(failure);

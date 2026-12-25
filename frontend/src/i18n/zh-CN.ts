@@ -5330,6 +5330,7 @@ export const zhCN = {
     designer: {
       title: "低代码应用设计器",
       newApp: "新建应用",
+      open: "进入设计器",
       create: "创建并进入向导",
       createRequired: "请填写应用稳定键与名称",
       appName: "应用名称",
@@ -5353,6 +5354,7 @@ export const zhCN = {
       pendingItems: "有 {count} 项待维护（尚未填写），可继续推进；发布前必须补齐",
       ownerScopeHint: "负责人 / 组织范围（候选来自用户与组织清单，不可自由填写）",
       scopeSaved: "负责人 / 组织范围已更新",
+      ownerScopeLoadFailed: "负责人 / 组织范围候选加载失败（请刷新页面重试）",
       objects: "本体对象",
       objectsHint: "只能选择已登记的业务对象（空集不代表全量）",
       metrics: "指标",

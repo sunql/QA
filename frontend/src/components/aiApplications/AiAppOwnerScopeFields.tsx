@@ -16,6 +16,8 @@ export interface AiAppOwnerScopeFieldsProps {
   onOrganizationScopeChange: (organizationScope: string | null) => void;
   /** data-testid 前缀（向导与新建对话框同时在场时避免 testid 重复）。 */
   testIdPrefix?: string;
+  /** 请求进行中 ⇒ 禁用（避免连发两次写请求）。 */
+  disabled?: boolean;
 }
 
 export default function AiAppOwnerScopeFields({
@@ -24,20 +26,27 @@ export default function AiAppOwnerScopeFields({
   onOwnerChange,
   onOrganizationScopeChange,
   testIdPrefix = "ai-designer",
+  disabled = false,
 }: AiAppOwnerScopeFieldsProps) {
   const { t } = useTranslation();
-  const { ownerOptions, organizationOptions } = useOwnerScopeOptions();
+  const { ownerOptions, organizationOptions, loadError } = useOwnerScopeOptions();
 
   return (
     <Space direction="vertical" size={4} style={{ width: "100%" }}>
       <Typography.Text strong>
         {t("aiApplications.designer.ownerScopeHint")}
       </Typography.Text>
+      {loadError !== null ? (
+        <Typography.Text type="danger" data-testid={`${testIdPrefix}-load-error`}>
+          {t("aiApplications.designer.ownerScopeLoadFailed")}
+        </Typography.Text>
+      ) : null}
       <Select
         data-testid={`${testIdPrefix}-owner`}
         aria-label={t("aiApplications.owner")}
         allowClear
         showSearch
+        disabled={disabled}
         optionFilterProp="label"
         placeholder={t("aiApplications.owner")}
         style={{ width: "100%" }}
@@ -50,8 +59,14 @@ export default function AiAppOwnerScopeFields({
         aria-label={t("aiApplications.orgScope")}
         allowClear
         showSearch
+        disabled={disabled}
         optionFilterProp="label"
-        placeholder={t("aiApplications.orgScope")}
+        // 未设组织范围 = 全部组织（与既有展示口径一致）
+        placeholder={
+          organizationScope === null
+            ? t("aiApplications.orgScopeAll")
+            : t("aiApplications.orgScope")
+        }
         style={{ width: "100%" }}
         options={organizationOptions}
         value={organizationScope ?? undefined}

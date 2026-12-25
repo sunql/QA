@@ -43,6 +43,10 @@ const api = vi.hoisted(() => ({
     (err as { response?: { status?: number } } | undefined)?.response?.status === 404,
   createAiApplication: vi.fn(),
   updateAiApplication: vi.fn(),
+  getAiAppDesignerCatalog: vi.fn(),
+  getAiAppDesignerSelections: vi.fn(),
+  previewAiAppDesignerManifest: vi.fn(),
+  saveAiAppDesignerDraft: vi.fn(),
   aiApplicationValidationDetail: vi.fn(() => undefined),
   aiApplicationErrorIssues: vi.fn(() => []),
 }));
@@ -443,6 +447,54 @@ describe("P1-08 AI 应用管理页", () => {
         owner: "p108-proc",
         organizationScope: null,
       }),
+    );
+  });
+
+  it("卡片可打开设计器（已创建的应用也要能补维护负责人 / 组织范围）", async () => {
+    api.getAiAppDesignerCatalog.mockResolvedValue({
+      steps: [],
+      queryKinds: [],
+      semanticReleases: [],
+      objects: [],
+      metrics: [],
+      knowledgeSnapshots: [],
+      modelConfigs: [],
+      tools: [],
+      roles: [],
+      rules: [],
+      datasets: [],
+    });
+    api.getAiAppDesignerSelections.mockResolvedValue({
+      releaseId: null,
+      objectCodes: [],
+      metrics: [],
+      snapshotIds: [],
+      modelConfigId: null,
+      promptTemplateId: null,
+      promptVersion: 1,
+      promptContent: null,
+      toolNames: [],
+      allowedRoles: [],
+      ruleCode: null,
+      ruleVersion: null,
+      queryKind: null,
+      queryMetricCode: null,
+      dataset: null,
+      defaultAsOfDate: null,
+      numeratorMetric: null,
+      denominatorMetric: null,
+      evaluationReportId: null,
+      step: "BASIC",
+    });
+    renderPage();
+    await waitFor(() => expect(screen.getByText("采购只读问答")).toBeInTheDocument());
+
+    await userEvent.click(
+      screen.getByTestId("ai-app-open-designer-procurement-readonly"),
+    );
+
+    await waitFor(() =>
+      expect(screen.getByTestId("ai-app-designer")).toBeInTheDocument(),
     );
   });
 

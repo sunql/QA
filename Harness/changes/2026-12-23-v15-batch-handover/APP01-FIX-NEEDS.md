@@ -166,4 +166,123 @@ TEST_DATABASE_URL='postgresql+asyncpg://qa_user:qa_pg_dev_2026@localhost:5434/qa
 
 ## 六、实施结论（代理完成后回填）
 
-⏳ 待填。
+> 实施分支：`fix/app01-designer-issues`（worktree `.worktrees/v153f`）
+> 提交：`7b0d6281`（后端）、`dd9bd148`（前端）
+> ⚠️ **未新增 alembic 迁移**（需求不需要动表结构）。
+
+### 6.1 后端改动（逐文件）
+
+| 文件 | 改了什么 |
+|---|---|
+| `backend/app/services/ai_application_designer.py` | `DesignerProblem` 增 `severity` 字段（`INCOMPLETE` / `INVALID`，**默认 `INVALID`**）；`asDict()` 输出 severity；新增 `_incompleteProblem()` 与 `incompleteProblems()`；**`_raiseProblems()` 只在存在 INVALID 时抛 422**（待维护项不阻断）；新增常量 `DEFAULT_QUERY_KIND`。 |
+| `backend/app/services/ai_application_designer_build.py` | 逐条把「还没选 / 还是空」类问题改标 `INCOMPLETE`（查询口径 / 数据集 / 分子分母 / 指标引用 / 模型 / 提示词）；「填了但不对」保持 `INVALID`；`buildDesignerManifest()` 把**待维护项写进清单过程态分区 `design.pendingIssues`**（带 field/reason/message/fixEntry/severity）。 |
+| `backend/app/services/ai_application_manifest.py` | `Issue` 增 `severity`（默认 `INVALID`）并进 `asDict()`；新增 `_incompleteIssue()`；新增常量 `PENDING_ISSUES_KEY` / `SEVERITY_INCOMPLETE` / `SEVERITY_INVALID`；`validateManifest()` 新增 `_validatePendingIssues()`（**读回清单里的待维护项 ⇒ 发布闸门据此拦住未填完的草稿**）；`_validateQuery()` 的「缺失」类问题改为 INCOMPLETE（**仍是 error ⇒ 拦住发布**）。 |
+| `backend/app/domain/ai_application_schemas.py` | `ValidationIssueRead` 增 `severity`（默认 `INVALID`，保证 severity 不被响应模型丢掉）；新增 `AiApplicationUpdate`（`extra="forbid"`：`name` / `description` / `owner` / `organizationScope`）。 |
+| `backend/app/services/ai_application_service.py` | 新增 `updateApplication()`：组织存在性校验（**不存在 ⇒ 422**，与创建同口径）、只更新提供的字段、`revision` 递增、审计 outbox、提交后失效缓存。 |
+| `backend/app/api/v1/ai_applications.py` | 新增 `PUT /api/v1/ai-applications/{appKey}`（admin-only，`requireAdminUser` + 服务端 admin 校验），返回 `ApplicationRead`。 |
+
+### 6.2 INCOMPLETE / INVALID 逐条分类清单
+
+**INCOMPLETE（待维护 ⇒ 预览 200 / 草稿 201 / 放行推进；发布被拦）**
+
+| field | reason | message | 产生位置 |
+|---|---|---|---|
+| `query.kind` | `QUERY_INVALID` | 未选择查询口径 | `_buildQuery`（`selections.query_kind is None`） |
+| `query.dataset` | `QUERY_INVALID` | 未选择数据集 | `_buildQuery`（dataset 为空） |
+| `query.metricCode` | `METRIC_NOT_REFERENCED` | 比例口径必须在第 3 步选中所引用的指标 | `_buildQuery`（RATIO_AGGREGATE 且无已选指标） |
+| `query.numeratorMetric` | `QUERY_INVALID` | 缺少 numeratorMetric | `_buildQuery` |
+| `query.denominatorMetric` | `QUERY_INVALID` | 缺少 denominatorMetric | `_buildQuery` |
+| `modelConfigs.modelConfigId` | `MODEL_NOT_SELECTED` | 未选择模型配置 | `buildDesignerManifest` |
+| `promptTemplates.content` | `PROMPT_NOT_FILLED` | 未填写提示模板内容 | `buildDesignerManifest` |
+| `query` / `query.kind` / `query.dataset` / `query.numeratorMetric` / `query.denominatorMetric` | `QUERY_INVALID` | 缺少 query 配置 / query.kind 缺失 / … | 清单层 `validateManifest._validateQuery` |
+
+**INVALID（硬错误 ⇒ 仍然 422，preview 与草稿保存都阻断）**
+
+| field | reason | 说明 |
+|---|---|---|
+| `query.kind` | `QUERY_KIND_UNSUPPORTED` | 非法枚举（值填了但不对） |
+| `query.dataset` | `DATASET_NOT_FOUND` | 数据集未登记 |
+| `query.numeratorMetric` / `query.denominatorMetric` | `QUERY_INVALID` | 字段名不合法（非标识符形态） |
+| `query.numeratorMetric` / `query.denominatorMetric` | `FIELD_NOT_IN_DATASET` | 字段不在该数据集载荷里 |
+| `semanticRelease.releaseId` | `SEMANTIC_RELEASE_NOT_PUBLISHED` | 语义发布不存在/未发布 |
+| `objects.objectCodes` | `OBJECT_NOT_FOUND` | 业务对象不存在 |
+| `metrics.metrics` | `METRIC_NOT_PUBLISHED` | 指标不存在/未发布 |
+| `knowledgeSnapshots.snapshotIds` | `KNOWLEDGE_SNAPSHOT_NOT_FOUND` / `KNOWLEDGE_REF_INVALID` | 快照不存在 / 条目已失效 |
+| `tools.toolNames` | `TOOL_NOT_FOUND` / `TOOL_DISABLED` / `TOOL_NOT_READONLY` | 工具不在获准清单 / 已停用 / 非只读 |
+| `modelConfigs.modelConfigId` | `MODEL_DISABLED` / `MODEL_NOT_CHAT` | 模型停用 / 能力不支持问答 |
+| `promptTemplates.content` | `CREDENTIAL_IN_TEXT` / `SQL_IN_TEXT` | 提示词含凭据 / 含任意 SQL |
+| `rolePolicy.allowedRoles` | `ROLE_NOT_FOUND` | 角色不存在 |
+| `rules.code` | `RULE_NOT_FOUND` / `RULE_NOT_PUBLISHED` | 决策表不存在 / 未发布 |
+| （请求体越界字段） | pydantic `extra=forbid` | `sql` / `connectionString` / `toolUrl` 等 ⇒ 422 |
+
+⚠️ **既有验收基线未改一字**：`test_c02_retired_resource_is_located_not_silently_dropped`
+（工具停用 / 指标未发布 ⇒ 仍 422）与 `test_c03_out_of_scope_configuration_is_rejected`
+（凭据 / SQL / 写工具 / 越界字段 ⇒ 仍 422）**原断言未动**，只新增了用例。
+
+### 6.3 前端改动（逐文件）
+
+| 文件 | 改了什么 |
+|---|---|
+| `frontend/src/api/client.ts` | `AppError` 增 `details?: unknown`；`normalizeError()` **保留 `details`**，业务码优先取 `details.code`（其次 `detail.code`）⇒ 领域异常的 `details.errors[]` 与 `details.code` 不再被丢弃。 |
+| `frontend/src/api/aiApplications.ts` | 新增 `aiApplicationErrorIssues()`（读 `details.errors[]`，缺 severity 按 `INVALID` 保守处理）；`aiApplicationValidationDetail()` **优先读字段级清单**（回退 pydantic `detail` 数组）；`aiApplicationErrorCode()` 优先取 `details.code`；新增 `updateAiApplication()`（`PUT /ai-applications/{appKey}`）。 |
+| `frontend/src/types/aiApplications.ts` | `AiApplicationValidationIssue` 增 `severity?: string`。 |
+| `frontend/src/hooks/useOwnerScopeOptions.ts`（新增） | 负责人 / 组织范围候选项：来自 `GET /users` 与 `GET /organizations`（取值 = 用户名 / 组织编码）；失败降级为空清单（不阻断页面）。 |
+| `frontend/src/components/aiApplications/AiAppOwnerScopeFields.tsx`（新增） | 两个**选择项**（不是自由文本）；`testIdPrefix` 避免与向导 testid 重复。 |
+| `frontend/src/components/aiApplications/AiAppDesignerIssueList.tsx`（新增） | 问题清单区块（field/reason/**severity**/message 四列）；由 `AiAppDesignerWizard.tsx` 抽出（顺带瘦身）。 |
+| `frontend/src/components/aiApplications/AiAppDesignerWizard.tsx` | 第一步加「负责人 / 组织范围」选择项（改动即调更新端点落库）；「下一步」**遇 INCOMPLETE 放行 + 提示待维护项、遇 INVALID 阻断**、**请求失败（422）不推进**；问题清单**有清单就渲染**（422 用 `details.errors`）；发布校验不通过时也回填清单。 |
+| `frontend/src/pages/AiApplicationsPage.tsx` | 新建应用对话框加「负责人 / 组织范围」（**创建即写库**）；向导回传更新后的应用 ⇒ 详情与卡片同步刷新。 |
+| `frontend/src/i18n/zh-CN.ts` / `en-US.ts` | 新增 `designer.severityLabels`（待维护 / 错误）、`designer.issueSeverity`、`designer.pendingItems`、`designer.ownerScopeHint`、`designer.scopeSaved`（中英键集一致 ⇒ 既有键集守卫仍绿）。 |
+
+### 6.4 新增 / 修改的测试
+
+**后端**（全部加在**既有**测试文件里 ⇒ 不新增集成测试文件 ⇒ 不触发 CI 分片重算）
+
+- `backend/app/tests/integration/test_v15_app_01_designer.py`（**新增 3 例**，既有 6 例断言未改）：
+  1. `test_preview_allows_incomplete_selections_and_lists_pending_items` —— 只填第 1 步 ⇒ **200**，`validation.errors` 含 `query.kind` / `query.dataset`，全部 `severity=INCOMPLETE`，清单 `design.pendingIssues` 同步。
+  2. `test_draft_with_only_first_step_saves_but_publish_is_blocked` —— 草稿 **201**；`validate` ⇒ `valid=false` 且含 `("query.kind","INCOMPLETE")`；`publish` ⇒ **409 `VERSION_NOT_VALIDATED`**，已发布版本数 0。
+  3. `test_update_application_maintains_owner_and_organization_scope` —— `PUT` 更新负责人 / 组织范围成功并落库；组织不存在 ⇒ **422** 且不写入。
+- `backend/app/tests/unit/test_v15_app_01_designer_unit.py`（**新增 3 例**）：待维护问题不抛异常 / 硬错误抛异常且 details 带 severity / `asDict()` 带 severity。
+
+**前端**
+
+- `frontend/src/api/__tests__/aiApplications.test.ts`（**+5 例**）：`updateAiApplication` 的 method/URL/payload；`aiApplicationErrorCode` 优先 `details.code`；`aiApplicationErrorIssues` 读 `details.errors[]` 且缺 severity 按 `INVALID`；`aiApplicationValidationDetail` 优先字段级清单。
+- `frontend/src/components/aiApplications/__tests__/AiAppOwnerScopeFields.test.tsx`（**新增 3 例**）：候选来自清单、选中负责人即回调、选中组织范围即回调。
+- `frontend/src/components/aiApplications/__tests__/AiAppDesignerWizard.test.tsx`（**+3 例**）：INCOMPLETE 放行 + 展示清单；**422 用 `details.errors` 展示清单并阻断推进**；第一步维护负责人（走更新端点）。
+- `frontend/src/pages/__tests__/p1_08.test.tsx`（**+1 例**）：新建应用时一并维护负责人 / 组织范围（创建即写库）。
+
+### 6.5 测试结果与覆盖率
+
+| 范围 | 命令 | 结果 |
+|---|---|---|
+| 后端 · 设计器集成 | `pytest app/tests/integration/test_v15_app_01_designer.py` | **9 passed**（既有 6 + 新增 3） |
+| 后端 · 设计器发布 | `pytest app/tests/integration/test_v15_app_01_designer_publish.py` | 9 passed（未改断言） |
+| 后端 · 设计器单测 | `pytest app/tests/unit/test_v15_app_01_designer_unit.py` | **24 passed**（既有 21 + 新增 3） |
+| 后端 · 受影响面回归 | designer + publish + unit + `test_v14_p108_management` + `test_v15_int_04_apps` + `test_route_auth_guard` + `test_app_wiring` | **65 passed** |
+| 前端 · 全量 | `vitest run --coverage` | **348 文件 / 3373 用例全绿** |
+| 前端 · 覆盖率 | 同上 | **functions 81.59%**（阈值 80）、lines 87.78%、branches 82.46%、statements 87.78% |
+| 前端 · 本批相关模块覆盖率 | 同上 | `api/aiApplications.ts` functions **100%**；`AiAppOwnerScopeFields.tsx` 100%；`AiAppDesignerIssueList.tsx` 100%；`useOwnerScopeOptions.ts` 100%；`AiAppDesignerWizard.tsx` functions 95.83% |
+| 前端 · 类型 | `tsc -b` | 通过 |
+| 前端 · 分页模板守卫 | `vitest run src/tests/listPaginationTemplate.test.ts` | 9 passed |
+
+测试库：独立库 `qa_metadata_test_app01`（5434），未碰 5433 上的 `qa_metadata`。
+
+### 6.6 已知遗留问题
+
+1. **「空集合法的分区」不列为待维护**：语义发布 / 业务对象 / 指标 / 知识快照 / 工具 / 角色
+   在清单契约里允许空集（必须给 `emptyReason`，空集不代表全量）⇒ **没有**为它们生成待维护项。
+   ⇒ 「一个对象都没选」的草稿不会被待维护项拦住（但发布仍要过 `validateManifest`）。
+   若业务要求「只读应用必须选对象/指标」，需另立口径（会动既有清单契约 ⇒ 影响摘要与已发布版本）。
+2. **未选口径时清单里的 `query.kind` 仍是占位值 `OVERDUE_OPEN_LINES`**（保持既有 manifest 契约不变）。
+   占位值绝不会进入已发布清单（待维护项拦住发布），但**直读清单**的人会看到该值。
+   备选方案是写空串（会让 `validateManifest` 报 `query.kind 缺失`）—— 本批为避免改动既有清单契约未采用。
+3. **改组织范围会让既有草稿的 `organizationScope` 与应用不一致** ⇒ `validateManifest` 报
+   `ORG_SCOPE_MISMATCH` ⇒ 需要重跑向导保存（**未自动重算草稿**）。
+4. **前端「负责人 / 组织范围」是「改动即落库」**（即时 `PUT`），不是随草稿保存；PUT 失败会提示错误并保留原值。
+5. **`AiAppDesignerWizard.tsx` 仍有 756 行**（逼近 800 上限），`renderStep` 仍是长函数 —— 本批只抽出了问题清单组件，
+   未做整体拆分（留给后续批次）。
+6. **CI 面**：未新增后端集成测试文件（新增用例都落在既有文件里）⇒ 预期**不**触发 `CI_SURFACE_CHANGED`；
+   但本分支新增了 2 个前端测试文件 + 2 个前端源码文件，后端 CI 分片不受影响。
+   前端覆盖率全局 functions 81.59%（> 80 阈值）⇒ 预期不触发覆盖率闸门。
+7. **未跑后端全量单测 / 全量集成**（只跑了受影响面 + 路由守卫）；本批未触碰其它域。
+8. `ai_application.owner` 取**用户名**（既有口径），`organization_scope` 取**组织编码** —— 与创建路径一致，
+   但**未校验 owner 必须是存在的用户**（创建路径也没有）⇒ 这是既有口径，本批未扩大。

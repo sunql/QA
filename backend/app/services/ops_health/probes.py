@@ -3,7 +3,9 @@
 - 每项探针**独立超时**（时限来自 :mod:`app.services.ops_health.catalog`）；
 - 单项失败/超时**不拖垮整体**（其余探针照常更新 ⇒ 验收 C02）；
 - 超时 ⇒ ``abnormal``（不是 ``unknown``：超时是**已知的失败**）；
-- 停用名单来自环境变量 ``OPS_HEALTH_DISABLED_PROBES``（逗号分隔的探针键）。
+- 停用名单来自环境变量 ``OPS_HEALTH_DISABLED_PROBES``（逗号分隔的探针键）；
+  **停用由运行器统一裁决**（在调用实现之前返回 ``disabled``）⇒ 清单里的
+  13 项探针行为一致，不会出现「列进停用名单却仍在探测」的缺口。
 """
 
 from __future__ import annotations
@@ -33,7 +35,7 @@ from app.services.ops_health.probes_platform import (
     probeMigration,
     probeServiceVersion,
 )
-from app.services.ops_health.vocabulary import STATUS_ABNORMAL
+from app.services.ops_health.vocabulary import STATUS_ABNORMAL, STATUS_DISABLED
 
 logger = logging.getLogger(__name__)
 
@@ -68,7 +70,12 @@ def disabledProbeKeys() -> frozenset[str]:
 
 
 async def _runOne(definition: ProbeDefinition, ctx: ProbeContext) -> ProbeOutcome:
-    """跑单项探针：异常/超时都收敛成 ``abnormal``。"""
+    """跑单项探针：停用优先；异常/超时都收敛成 ``abnormal``。"""
+    if definition.key in ctx.disabledProbes:
+        return ProbeOutcome(
+            status=STATUS_DISABLED,
+            detail="已主动停用（OPS_HEALTH_DISABLED_PROBES）",
+        )
     impl = PROBE_IMPLS.get(definition.key)
     if impl is None:
         return ProbeOutcome(status=STATUS_ABNORMAL, detail="探针未实现")

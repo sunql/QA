@@ -184,16 +184,20 @@ class OpsHealthService:
             age = max(0, int((now - checkedAt).total_seconds()))
             sampleAges[probe.key] = age
             detail = row["detail"]
-            safeDetails[probe.key] = detail
             if age > probe.staleAfterSeconds:
                 staleKeys.add(probe.key)
+                # ⚠️ 过期时详情必须明说「已过期」——不能沿用上一次的 detail
+                # （否则响应里同时出现 unknown/陈旧 与旧文本「正常」⇒ 误导）。
+                staleDetail = "采样已过期（无法判定，不显示正常）"
+                safeDetails[probe.key] = staleDetail
                 outcomes[probe.key] = ProbeOutcome(
                     status=STATUS_UNKNOWN,
                     latencyMs=row["latencyMs"],
                     value=row["value"],
-                    detail="采样已过期（无法判定，不显示正常）",
+                    detail=staleDetail,
                 )
                 continue
+            safeDetails[probe.key] = detail
             outcomes[probe.key] = ProbeOutcome(
                 status=row["status"],
                 latencyMs=row["latencyMs"],

@@ -1,0 +1,238 @@
+{
+  "runId": "V152-D4-20261227-01",
+  "contractVersion": "ops-health-state/v1",
+  "capturedAt": "2026-12-26T17:09:40.501396+00:00",
+  "baseSha": "31f910ee31f3b4b8bee16a38ecb1cb3edaddb023",
+  "databaseTarget": "localhost:5434/qa_metadata_test_v152_d4",
+  "appEnv": "test",
+  "roles": {
+    "admin": {
+      "X-User-Id": "ops-admin",
+      "X-User-Roles": "admin"
+    },
+    "viewer": {
+      "X-User-Id": "ops-viewer",
+      "X-User-Roles": "viewer"
+    }
+  },
+  "samples": {
+    "rejection_viewer_report": {
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/ops-health/report",
+        "role": "viewer"
+      },
+      "statusCode": 403,
+      "body": {
+        "detail": {
+          "code": "PERMISSION_DENIED",
+          "message": "需要 admin 角色"
+        }
+      }
+    },
+    "rejection_viewer_snapshot": {
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/ops-health/report?mode=snapshot",
+        "role": "viewer"
+      },
+      "statusCode": 403,
+      "body": {
+        "detail": {
+          "code": "PERMISSION_DENIED",
+          "message": "需要 admin 角色"
+        }
+      }
+    },
+    "snapshot_stale_vs_not_configured": {
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/ops-health/report?mode=snapshot",
+        "role": "admin"
+      },
+      "statusCode": 200,
+      "observed": {
+        "mode": "snapshot",
+        "siteStatus": "unknown",
+        "postgresql": {
+          "status": "unknown",
+          "isStale": true,
+          "sampleAgeSeconds": 7200,
+          "detail": "采样已过期（无法判定，不显示正常）"
+        },
+        "neo4j": {
+          "status": "not_configured",
+          "isStale": false,
+          "detail": "未配置 NEO4J_URI"
+        }
+      }
+    },
+    "live_report": {
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/ops-health/report?mode=live",
+        "role": "admin",
+        "env": {
+          "OPS_HEALTH_NOTIFICATION_CHANNELS": "email,sms,dingtalk"
+        }
+      },
+      "statusCode": 200,
+      "observed": {
+        "mode": "live",
+        "siteStatus": "abnormal",
+        "degradedOptional": [
+          "backup"
+        ],
+        "notification": {
+          "approvedChannels": [],
+          "externalDeliveryCount": 0
+        },
+        "episodes": [
+          {
+            "probeKey": "backup",
+            "episodeNo": 1,
+            "isOpen": true,
+            "openedAt": "2026-12-26T17:09:40.420240Z",
+            "closedAt": null,
+            "lastStatus": "abnormal",
+            "lastDetail": "备份已过期（距上次成功 259200 秒）",
+            "alertCount": 1,
+            "recoveryCount": 0,
+            "externalDeliveryCount": 0,
+            "alertNotifiedAt": "2026-12-26T17:09:40.420240Z",
+            "recoveryNotifiedAt": null
+          },
+          {
+            "probeKey": "milvus",
+            "episodeNo": 1,
+            "isOpen": true,
+            "openedAt": "2026-12-26T17:09:40.420240Z",
+            "closedAt": null,
+            "lastStatus": "abnormal",
+            "lastDetail": "向量库不可达",
+            "alertCount": 1,
+            "recoveryCount": 0,
+            "externalDeliveryCount": 0,
+            "alertNotifiedAt": "2026-12-26T17:09:40.420240Z",
+            "recoveryNotifiedAt": null
+          }
+        ],
+        "probes": {
+          "postgresql": {
+            "status": "normal",
+            "detail": "localhost:5434",
+            "lastSuccessAt": "2026-12-26T17:09:40.420240Z",
+            "sampleAgeSeconds": 0,
+            "isStale": false,
+            "threshold": null,
+            "thresholdSource": "建议值（待确认）",
+            "owner": "平台运维"
+          },
+          "milvus": {
+            "status": "abnormal",
+            "detail": "向量库不可达",
+            "lastSuccessAt": null,
+            "sampleAgeSeconds": 0,
+            "isStale": false,
+            "threshold": null,
+            "thresholdSource": "建议值（待确认）",
+            "owner": "平台运维"
+          },
+          "neo4j": {
+            "status": "not_configured",
+            "detail": "未配置 NEO4J_URI",
+            "lastSuccessAt": null,
+            "sampleAgeSeconds": 0,
+            "isStale": false,
+            "threshold": null,
+            "thresholdSource": "建议值（待确认）",
+            "owner": "平台运维"
+          },
+          "backup": {
+            "status": "abnormal",
+            "detail": "备份已过期（距上次成功 259200 秒）",
+            "lastSuccessAt": null,
+            "sampleAgeSeconds": 0,
+            "isStale": false,
+            "threshold": 86400.0,
+            "thresholdSource": "建议值（待确认）",
+            "owner": "发布负责人"
+          }
+        }
+      }
+    },
+    "repeat_reports_dedup": {
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/ops-health/alerts",
+        "role": "admin"
+      },
+      "statusCode": 200,
+      "observed": {
+        "episodes": [
+          {
+            "probeKey": "backup",
+            "episodeNo": 1,
+            "isOpen": true,
+            "openedAt": "2026-12-26T17:09:40.420240Z",
+            "closedAt": null,
+            "lastStatus": "abnormal",
+            "lastDetail": "备份已过期（距上次成功 259200 秒）",
+            "alertCount": 1,
+            "recoveryCount": 0,
+            "externalDeliveryCount": 0,
+            "alertNotifiedAt": "2026-12-26T17:09:40.420240Z",
+            "recoveryNotifiedAt": null
+          },
+          {
+            "probeKey": "milvus",
+            "episodeNo": 1,
+            "isOpen": true,
+            "openedAt": "2026-12-26T17:09:40.420240Z",
+            "closedAt": null,
+            "lastStatus": "abnormal",
+            "lastDetail": "向量库不可达",
+            "alertCount": 1,
+            "recoveryCount": 0,
+            "externalDeliveryCount": 0,
+            "alertNotifiedAt": "2026-12-26T17:09:40.420240Z",
+            "recoveryNotifiedAt": null
+          }
+        ],
+        "notification": {
+          "approvedChannels": [],
+          "externalDeliveryCount": 0
+        }
+      }
+    },
+    "probe_catalog": {
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/ops-health/probes",
+        "role": "admin"
+      },
+      "statusCode": 200,
+      "observed": {
+        "count": 13,
+        "required": 7,
+        "optional": 6,
+        "first": {
+          "key": "postgresql",
+          "group": "dependency",
+          "required": true,
+          "timeoutSeconds": 5.0,
+          "staleAfterSeconds": 300,
+          "threshold": null,
+          "thresholdUnit": "",
+          "thresholdSource": "建议值（待确认）",
+          "remediation": "检查元数据库容器存活与连接池耗尽；确认 alembic 迁移已到 head。",
+          "owner": "平台运维",
+          "description": "元数据库连通性（SELECT 1）。"
+        },
+        "thresholdSources": [
+          "建议值（待确认）"
+        ]
+      }
+    }
+  }
+}

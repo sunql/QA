@@ -156,6 +156,26 @@ def test_threshold_source_is_not_presented_as_confirmed() -> None:
         assert "已确认" not in probe.thresholdSource, probe.key
 
 
+def test_advisory_threshold_values_match_thresholds_deliverable() -> None:
+    """阈值数值与 `deliverables/thresholds.md` 逐项一致（签署前不得静默漂移）。"""
+    assert PROBE_BY_KEY["document_queue"].threshold == 900.0
+    assert PROBE_BY_KEY["index_latency"].threshold == 60000.0
+    assert PROBE_BY_KEY["background_task"].threshold == 0.0
+    assert PROBE_BY_KEY["backup"].threshold == 86400.0
+    for key in (
+        "postgresql",
+        "milvus",
+        "minio",
+        "neo4j",
+        "external_datasource",
+        "llm",
+        "embedding",
+        "migration",
+        "service_version",
+    ):
+        assert PROBE_BY_KEY[key].threshold is None, key
+
+
 # =============================================================================
 # C05 · 故障周期去重与恢复通知
 # =============================================================================
@@ -426,3 +446,87 @@ def test_episode_module_has_no_external_side_effects() -> None:
     text = Path(episodesModule.__file__).read_text(encoding="utf-8")
     assert "import requests" not in text
     assert "httpx" not in text
+
+
+# =============================================================================
+# V1.5.2 增量 · 停用对所有探针生效（OPS_HEALTH_DISABLED_PROBES）
+# =============================================================================
+
+
+async def test_all_probes_honor_disabled_env(
+    monkeypatch: pytest.MonkeyPatch, _restoreImpls: object
+) -> None:
+    """OPS_HEALTH_DISABLED_PROBES 对清单里的**每一项**探针生效（不只依赖类）。
+
+    回归点：运行器此前只让 4 个依赖类探针自行检查 ``ctx.disabledProbes``
+    ⇒ ``OPS_HEALTH_DISABLED_PROBES=milvus`` 实际拦不住 Milvus 探针。
+    """
+    called: list[str] = []
+
+    def _record(key: str):
+        async def _probe(ctx: ProbeContext) -> ProbeOutcome:
+            called.append(key)
+            return ProbeOutcome.normal("should not run")
+
+        return _probe
+
+    for probe in PROBE_CATALOG:
+        monkeypatch.setitem(probesModule.PROBE_IMPLS, probe.key, _record(probe.key))
+
+    ctx = ProbeContext(
+        now=datetime.now(UTC),
+        disabledProbes=frozenset(probe.key for probe in PROBE_CATALOG),
+    )
+    outcomes = await runProbes(ctx)
+
+    assert all(outcome.status == STATUS_DISABLED for outcome in outcomes.values())
+    assert called == [], "被停用的探针不得实际执行"
+
+
+def test_disabled_probe_keys_parses_env_and_ignores_unknown(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """停用名单解析：去空白、忽略未知键。"""
+    monkeypatch.setenv(
+        probesModule.DISABLED_PROBES_ENV_NAME, "milvus, neo4j , not-a-probe"
+    )
+    assert probesModule.disabledProbeKeys() == frozenset({"milvus", "neo4j"})
+
+
+# =============================================================================
+# C01 · 真实 Neo4j 探针：未配置 / 停用 / 异常可区分
+# =============================================================================
+
+
+async def test_neo4j_probe_distinguishes_not_configured_disabled_and_abnormal(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """真实探针实现上三种状态互不等同（不只靠替身）。"""
+    from types import SimpleNamespace
+
+    from app.services.ops_health import probes_dependency as dependencyModule
+
+    monkeypatch.setattr(
+        dependencyModule, "getSettings", lambda: SimpleNamespace(neo4jUri="")
+    )
+    unconfigured = await dependencyModule.probeNeo4j(ProbeContext())
+    assert unconfigured.status == STATUS_NOT_CONFIGURED
+
+    monkeypatch.setattr(
+        dependencyModule,
+        "getSettings",
+        lambda: SimpleNamespace(neo4jUri="bolt://neo4j-test:7687"),
+    )
+    disabled = await dependencyModule.probeNeo4j(
+        ProbeContext(disabledProbes=frozenset({"neo4j"}))
+    )
+    assert disabled.status == STATUS_DISABLED
+    assert disabled.status != unconfigured.status
+
+    def _failingPing() -> None:
+        raise RuntimeError("neo4j unreachable")
+
+    monkeypatch.setattr(dependencyModule, "_pingNeo4j", _failingPing)
+    abnormal = await dependencyModule.probeNeo4j(ProbeContext())
+    assert abnormal.status == STATUS_ABNORMAL
+    assert abnormal.status not in {unconfigured.status, disabled.status}

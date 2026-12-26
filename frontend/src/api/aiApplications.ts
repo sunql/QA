@@ -415,13 +415,29 @@ export async function saveAiAppDesignerDraft(
   return res.data;
 }
 
+/** 恢复草稿的**响应信封**（后端 `AiAppDesignerSelectionsRead`）。 */
+export interface AiAppDesignerSelectionsRead {
+  appKey: string;
+  versionNo: number;
+  selections: AiAppDesignerSelections;
+}
+
+/**
+ * 恢复草稿：读**选择键**。
+ *
+ * ⚠️ **响应是信封不是选择键**：后端 `AiAppDesignerSelectionsRead` = 
+ * `{ appKey, versionNo, selections }` ⇒ 必须**取 `.selections`**。
+ * 此前直接返回 `res.data` ⇒ 信封的三个键被当成选择键 ⇒ 回传后端时
+ * `AiAppDesignerSelections`（`extra="forbid"`）⇒ **422「Extra inputs are not permitted」**
+ * （2026-12-26 用户实测）。
+ */
 export async function getAiAppDesignerSelections(
   appKey: string,
   versionNo: number,
 ): Promise<AiAppDesignerSelections> {
-  const res = await httpClient.get<AiAppDesignerSelections>(
+  const res = await httpClient.get<AiAppDesignerSelectionsRead>(
     `${DESIGNER}/selections`,
     { params: { appKey, versionNo } },
   );
-  return res.data;
+  return res.data.selections;
 }

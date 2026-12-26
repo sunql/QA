@@ -254,6 +254,78 @@ describe("AiAppDesignerWizard", () => {
     await waitFor(() => expect(screen.getAllByTestId("ai-designer-wizard").length).toBeGreaterThan(0));
   });
 
+  // ⚠ 回归（2026-12-26 用户实测）：恢复草稿后回传后端 ⇒
+  // 422「selections.appKey / versionNo / selections: Extra inputs are not permitted」
+  // ⇒ 后端 `AiAppDesignerSelections` 是 `extra="forbid"` ⇒
+  // **请求体里绝不能出现选择键之外的键**（响应信封的三个键就是元凶）。
+  it("恢复草稿后回传的 selections 不含任何多余键（后端 extra=forbid）", async () => {
+    const draftApp: AiApplication = {
+      ...BASE_APP,
+      versions: [
+        {
+          id: 1,
+          versionNo: 1,
+          status: "DRAFT",
+          manifest: {},
+          manifestDigest: "a".repeat(64),
+          validationStatus: "UNVALIDATED",
+          revision: 1,
+          createdTime: "2026-12-24T00:00:00+00:00",
+        },
+      ],
+    };
+    // ⚠ 故意返回**信封**（后端真实形状）
+    api.getAiAppDesignerSelections.mockResolvedValue({
+      appKey: "app01-demo",
+      versionNo: 1,
+      selections: { queryKind: "OVERDUE_OPEN_LINES", objectCodes: ["PO"] },
+    } as never);
+    api.previewAiAppDesignerManifest.mockResolvedValue(VALID_RESULT);
+
+    renderWizard(draftApp);
+    await waitFor(() => {
+      expect(api.getAiAppDesignerSelections).toHaveBeenCalled();
+    });
+
+    // 点「下一步」⇒ 预览请求体里不得出现 appKey / versionNo / selections
+    const nextButton = screen.getByRole("button", { name: /下\s*一\s*步/ });
+    fireEvent.click(nextButton);
+
+    await waitFor(() => {
+      expect(api.previewAiAppDesignerManifest).toHaveBeenCalled();
+    });
+    // 预览客户端签名：(appKey, selections) ⇒ 第二个参数就是**选择键本体**
+    const sent = api.previewAiAppDesignerManifest.mock.calls[0][1] as Record<
+      string,
+      unknown
+    >;
+    expect(sent).toBeTruthy();
+    expect(Object.keys(sent).sort()).toEqual(
+      [
+        "allowedRoles",
+        "dataset",
+        "defaultAsOfDate",
+        "denominatorMetric",
+        "evaluationReportId",
+        "metrics",
+        "modelConfigId",
+        "numeratorMetric",
+        "objectCodes",
+        "promptContent",
+        "promptTemplateId",
+        "promptVersion",
+        "queryKind",
+        "queryMetricCode",
+        "releaseId",
+        "ruleCode",
+        "ruleVersion",
+        "snapshotIds",
+        "step",
+        "toolNames",
+      ].sort(),
+    );
+  });
+
   it("草稿反解的选择键为 undefined / 缺数组时不炸渲染期", async () => {
     // 同类缺陷的另一处：`selections.metrics.map(...)`（见 normalizeSelections 注释）。
     // ⚠️ 必须给一个**含 DRAFT 版本**的应用，否则 restoreDraft 直接早退、根本不会调反解。

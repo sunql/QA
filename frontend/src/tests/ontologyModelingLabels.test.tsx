@@ -316,6 +316,31 @@ describe("pages/discovery/ModelingPanel · 中文说明呈现", () => {
     expect(screen.getByText(/"className": "PurOrder"/)).toBeTruthy();
   });
 
+  it("冲突：中文说明在前、冲突码作参考保留", async () => {
+    httpMock.get.mockImplementation(async (url: string) => {
+      if (url === "/ontology-modeling/runs") return { data: [RUN] };
+      if (url === "/ontology-modeling/candidates") {
+        return {
+          data: [
+            {
+              ...CANDIDATE,
+              conflicts: [{ code: "SIMILAR_EXISTS", message: "同名类可能已存在" }],
+            },
+          ],
+        };
+      }
+      if (url === "/ontology-modeling/baseline") return { data: BASELINE };
+      return { data: [] };
+    });
+
+    renderPanel();
+
+    await waitFor(() => {
+      expect(screen.getByText("同名类可能已存在")).toBeTruthy();
+    });
+    expect(screen.getByText("SIMILAR_EXISTS")).toBeTruthy();
+  });
+
   it("八列表头都有「这一列是什么」的说明入口", async () => {
     const { container } = renderPanel();
     await waitFor(() => expect(screen.getByText("class:PurOrder")).toBeTruthy());

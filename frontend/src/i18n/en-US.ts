@@ -5036,7 +5036,7 @@ export const enUS = {
     draftOnlyHint: "Accepting a candidate only creates a draft; the effective ontology is untouched",
     draftOnlyDesc:
       "Accepting or modifying only creates a draft; until you publish it, the ontology in use does not change at all. Candidates without a source cannot be accepted; relation and rule candidates cannot be turned into drafts today.",
-    baselineTitle: "Effect baseline (candidates vs fixed truth set)",
+    baselineTitle: "Effect baseline (how accurate the model was this time)",
     truthVersion: "Truth version",
     scopeNote: "Scope",
     recommended: "Recommended",

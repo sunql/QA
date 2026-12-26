@@ -116,7 +116,7 @@ export function renderSourceRefs(
   );
 }
 
-/** 渲染**冲突**。 */
+/** 渲染**冲突**（**中文说明在前**，冲突码作参考留在下面）。 */
 export function renderConflicts(
   conflicts: ModelingConflict[],
   t: Translate,
@@ -128,8 +128,14 @@ export function renderConflicts(
     <Space direction="vertical" size={2}>
       {conflicts.map((item, index) => (
         <Tag key={`${item.code ?? "conflict"}-${index}`} color="warning">
-          {item.code ? `${item.code}：` : ""}
-          {item.message ?? ""}
+          <Space direction="vertical" size={0}>
+            <Text>{item.message ?? ""}</Text>
+            {item.code ? (
+              <Text type="secondary" style={{ fontSize: 12 }}>
+                {item.code}
+              </Text>
+            ) : null}
+          </Space>
         </Tag>
       ))}
     </Space>

@@ -5035,7 +5035,7 @@ export const zhCN = {
     draftOnlyHint: "接受候选只生成草稿，不改生效本体",
     draftOnlyDesc:
       "接受或修改只会生成一份草稿；发布之前，正在使用的本体一个字都不会变。没有来源的候选不能接受；关系、规则这两类候选目前不能落草稿。",
-    baselineTitle: "效果基线（候选 vs 固定真值）",
+    baselineTitle: "效果基线（模型这次提得准不准）",
     truthVersion: "真值版本",
     scopeNote: "适用范围",
     recommended: "推荐数",

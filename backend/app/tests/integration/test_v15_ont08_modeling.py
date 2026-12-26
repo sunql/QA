@@ -413,6 +413,63 @@ async def test_candidate_without_source_cannot_be_accepted(
     assert "来源" in response.text
 
 
+async def test_term_candidate_mapping_to_not_yet_live_class_defers_binding(
+    modelingClient: AsyncClient, dbSession: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """术语候选映射到**本次建模新提出、尚未发布**的类 ⇒ 采纳**成功**（映射延后）。
+
+    ⚠ 回归（2026-12-26 用户实测）：术语候选映射到 ``CostReduceMonthly``
+    （同批次 OBJECT 候选才刚提出、只落草稿未发布）⇒ 术语字典服务按「类必须存活」
+    校验 ⇒ 422「术语映射的本体类不存在」⇒ **词条永远收不进来**。
+
+    ⇒ 建模场景下**延后绑定**：词条进待审队列（PENDING_REVIEW ⇒ 不进 prompt），
+    事件备注写明「映射未绑定、待类发布后补」⇒ 用户看得见，不是静默降级。
+    """
+    ids = await _seed(dbSession)
+    _installFakeModel(
+        monkeypatch,
+        [
+            _candidateJson(
+                candidateType="TERM",
+                targetKey="term:成本降低金额",
+                payload={
+                    "term": "成本降低金额",
+                    "definition": "结算期形成的成本降低金额。",
+                    "mappedClassName": "CostReduceMonthly",
+                    "mappedPropertyName": "COST_REDUCE_AMT",
+                },
+                reason="术语映射到成本降低汇总表",
+            )
+        ],
+    )
+
+    await _runOnce(modelingClient, ids["sourceId"])
+    candidates = (
+        await modelingClient.get(f"{_PREFIX}/candidates", headers=_ADMIN)
+    ).json()
+    assert len(candidates) == 1
+    assert candidates[0]["status"] == "PROPOSED"
+
+    response = await modelingClient.post(
+        f"{_PREFIX}/candidates/{candidates[0]['id']}/accept",
+        json={},
+        headers=_ADMIN,
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["status"] == "ACCEPTED"
+
+    # 事件流水必须写明「映射未绑定」⇒ 用户看得见这次取舍
+    events = (
+        await modelingClient.get(
+            f"{_PREFIX}/candidates/{candidates[0]['id']}/events", headers=_ADMIN
+        )
+    ).json()
+    assert events, events
+    notes = " ".join(str(item.get("note") or "") for item in events)
+    assert "映射未绑定" in notes, notes
+    assert "CostReduceMonthly" in notes, notes
+
+
 async def test_script_payload_candidate_is_invalid_and_never_executed(
     modelingClient: AsyncClient, dbSession: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:

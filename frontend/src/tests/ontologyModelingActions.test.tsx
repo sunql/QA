@@ -167,6 +167,7 @@ describe("pages/discovery/ModelingPanel · 处置动作", () => {
       expect(httpMock.post).toHaveBeenCalledWith(
         "/ontology-modeling/candidates/7/modify",
         { payloadPatch: { classAlias: "采购订单" }, note: "改个名字" },
+        { silentErrors: true },
       ),
     );
   });
@@ -198,6 +199,7 @@ describe("pages/discovery/ModelingPanel · 处置动作", () => {
       expect(httpMock.post).toHaveBeenCalledWith(
         "/ontology-modeling/candidates/7/merge",
         { mergedIntoKey: "class:PurOrderExisting", note: null },
+        { silentErrors: true },
       ),
     );
   });
@@ -215,6 +217,7 @@ describe("pages/discovery/ModelingPanel · 处置动作", () => {
       expect(httpMock.post).toHaveBeenCalledWith(
         "/ontology-modeling/candidates/7/reject",
         { note: "重复" },
+        { silentErrors: true },
       ),
     );
   });
@@ -272,6 +275,7 @@ describe("pages/discovery/ModelingPanel · 处置动作", () => {
     await waitFor(() =>
       expect(httpMock.get).toHaveBeenCalledWith(
         "/ontology-modeling/candidates/7/events",
+        { silentErrors: true },
       ),
     );
     expect(await screen.findByText(/REJECT/)).toBeTruthy();
@@ -284,7 +288,9 @@ describe("pages/discovery/ModelingPanel · 处置动作", () => {
     const selector = document.querySelector(".ant-select-selector");
     expect(selector).toBeTruthy();
     fireEvent.mouseDown(selector as Element);
-    const option = await screen.findByTitle("#2 · scope-def456 · SUCCEEDED");
+    // ⚠️ 范围下拉**不再显示内部键**（`scope-def456`）⇒ 改成可读描述
+    // 「#2 · 1 张表 · 已完成」（表数取自运行的 tableNames 长度）。
+    const option = await screen.findByTitle("#2 · 1 张表 · 已完成");
     fireEvent.click(option);
 
     await waitFor(() =>
@@ -296,6 +302,7 @@ describe("pages/discovery/ModelingPanel · 处置动作", () => {
           limit: 200,
           offset: 0,
         },
+        silentErrors: true,
       }),
     );
 

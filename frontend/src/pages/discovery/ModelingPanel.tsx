@@ -15,20 +15,17 @@ import {
   Alert,
   Button,
   Card,
-  Descriptions,
   Empty,
-  Input,
-  Modal,
   Select,
   Space,
   Table,
-  Tag,
   Typography,
   message,
 } from "antd";
 import { useTranslation } from "../../i18n";
 import {
   acceptModelingCandidate,
+  createModelingRun,
   getModelingBaseline,
   listModelingCandidateEvents,
   listModelingCandidates,
@@ -41,18 +38,24 @@ import {
   type ModelingCandidateEvent,
   type ModelingRun,
 } from "../../api/ontologyModeling";
+import { listSources, type DiscoverySource } from "../../api/discoveryAdmin";
 import { buildModelingColumns } from "./modelingColumns";
+import {
+  ModelingActionModal,
+  type ActionKind,
+  type ActionTarget,
+} from "./modelingActionModal";
+import { ModelingBaselineCard } from "./modelingBaselineCard";
+import { ModelingCandidateDetail } from "./modelingCandidateDetail";
+import { ModelingIntro } from "./modelingIntro";
+import {
+  buildScopeOptionLabel,
+  errorHintFor,
+} from "./modelingLabels";
+import { ModelingStartModal } from "./modelingStartModal";
 import { useTablePagination } from "../../utils/useTablePagination";
 
-const { Text, Paragraph } = Typography;
-
-/** 处置动作（模态框类型）。 */
-type ActionKind = "accept" | "modify" | "merge" | "reject";
-
-interface ActionTarget {
-  kind: ActionKind;
-  candidate: ModelingCandidate;
-}
+const { Text } = Typography;
 
 export default function ModelingPanel() {
   const { t } = useTranslation();
@@ -67,25 +70,43 @@ export default function ModelingPanel() {
   const [patchText, setPatchText] = useState("");
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
+  // 建模接口**全部 admin-only** ⇒ 非管理员拿到的是 403。
+  // ⚠ 此前所有 catch 都是空的 ⇒ 普通用户看到的是「一片空白」，像是功能坏了
+  //   （2026-12-26 用户实测：「AI 建模没法使用」）⇒ 必须把「无权」显式说出来。
+  const [accessDenied, setAccessDenied] = useState(false);
+  // 「发起建模」（POST /ontology-modeling/runs）—— 此前**前端根本没有这个入口**
+  // ⇒ 页面上永远没有运行 ⇒ 候选/基线恒为空 ⇒ 同样表现为「没法使用」。
+  const [startOpen, setStartOpen] = useState(false);
+  const [sources, setSources] = useState<DiscoverySource[]>([]);
+  const [sourceId, setSourceId] = useState<number | undefined>();
+  const [tableNamesText, setTableNamesText] = useState("");
+  const [starting, setStarting] = useState(false);
   const { pagination } = useTablePagination();
 
   const loadRuns = useCallback(async () => {
     try {
       const rows = await listModelingRuns({ limit: 50 });
-      setRuns(rows);
+      // ⚠️ **防御性归一**：载荷形状不对（不是数组）⇒ 退化成空列表，
+      //   绝不让 `runs.map` 在渲染期抛错 ⇒ **整页白屏**（2026-12-26 用户实测
+      //   「AI 建模没法使用」的同类故障）。
+      const safeRuns = Array.isArray(rows) ? rows : [];
+      setRuns(safeRuns);
+      setAccessDenied(false);
       setScopeKey((current) => {
         if (current !== undefined) return current;
-        return rows[0]?.scopeKey;
+        return safeRuns[0]?.scopeKey;
       });
-    } catch {
+    } catch (error: unknown) {
       setRuns([]);
+      setAccessDenied(errorStatus(error) === 403);
     }
   }, []);
 
   const loadCandidates = useCallback(async (key: string | undefined) => {
     setLoading(true);
     try {
-      setCandidates(await listModelingCandidates({ scopeKey: key }));
+      const rows = await listModelingCandidates({ scopeKey: key });
+      setCandidates(Array.isArray(rows) ? rows : []);
     } catch {
       setCandidates([]);
     } finally {
@@ -113,29 +134,83 @@ export default function ModelingPanel() {
 
   const openHistory = useCallback(async (candidate: ModelingCandidate) => {
     try {
-      setEvents(await listModelingCandidateEvents(candidate.id));
+      const rows = await listModelingCandidateEvents(candidate.id);
+      setEvents(Array.isArray(rows) ? rows : []);
     } catch {
       setEvents([]);
     }
   }, []);
 
+  /** 发现源清单（发起建模用；取不到就退化为「只能选全部有权表」）。 */
+  const loadSources = useCallback(async () => {
+    try {
+      const page = await listSources({ limit: 100 });
+      // ⚠️ 同上：`page.rows` 形状不对 ⇒ 退化成空列表（否则 `options` 渲染期炸）。
+      setSources(Array.isArray(page?.rows) ? page.rows : []);
+    } catch {
+      setSources([]);
+    }
+  }, []);
+
+  /**
+   * 打开处置弹窗 —— ⚠️ **每次都要清空上一次填的备注 / 补丁 / 合并目标**。
+   * 此前只在提交成功后清 note ⇒ 在 A 上写了备注、取消、再点 B ⇒ **B 带着 A 的备注**
+   * （2026-12-26 用户实测：备注会「串行」到别的记录上）。
+   */
+  const openAction = useCallback(
+    (kind: ActionKind, candidate: ModelingCandidate) => {
+      setNote("");
+      setPatchText(
+        kind === "modify" ? JSON.stringify(candidate.payload ?? {}, null, 2) : "",
+      );
+      setMergedIntoKey("");
+      setTarget({ kind, candidate });
+    },
+    [],
+  );
+
+  const openStart = useCallback(() => {
+    setStartOpen(true);
+    void loadSources();
+  }, [loadSources]);
+
+  /** 发起一次建模提取（**只产出候选** ⇒ 不写生效表、不发布）。 */
+  const startRun = useCallback(async () => {
+    if (sourceId === undefined) {
+      message.error(t("ontologyModeling.sourceRequired"));
+      return;
+    }
+    setStarting(true);
+    try {
+      const tableNames = tableNamesText
+        .split(",")
+        .map((item) => item.trim())
+        .filter((item) => item.length > 0);
+      const run = await createModelingRun({
+        sourceId,
+        tableNames: tableNames.length > 0 ? tableNames : null,
+      });
+      message.success(t("ontologyModeling.started"));
+      setStartOpen(false);
+      setTableNamesText("");
+      await loadRuns();
+      setScopeKey(run.scopeKey);
+    } catch (error: unknown) {
+      message.error(describeError(error, t));
+    } finally {
+      setStarting(false);
+    }
+  }, [sourceId, tableNamesText, loadRuns, t]);
+
   const columns = useMemo(
     () =>
       buildModelingColumns(t, {
-        onAccept: (candidate) => setTarget({ kind: "accept", candidate }),
-        onModify: (candidate) => {
-          setPatchText(
-            JSON.stringify(candidate.payload ?? {}, null, 2),
-          );
-          setTarget({ kind: "modify", candidate });
-        },
-        onMerge: (candidate) => {
-          setMergedIntoKey("");
-          setTarget({ kind: "merge", candidate });
-        },
-        onReject: (candidate) => setTarget({ kind: "reject", candidate }),
+        onAccept: (candidate) => openAction("accept", candidate),
+        onModify: (candidate) => openAction("modify", candidate),
+        onMerge: (candidate) => openAction("merge", candidate),
+        onReject: (candidate) => openAction("reject", candidate),
       }),
-    [t],
+    [openAction, t],
   );
 
   const submit = useCallback(async () => {
@@ -181,58 +256,43 @@ export default function ModelingPanel() {
 
   return (
     <Space direction="vertical" size={12} style={{ width: "100%" }}>
-      <Alert
-        type="info"
-        showIcon
-        message={t("ontologyModeling.draftOnlyHint")}
-        description={t("ontologyModeling.draftOnlyDesc")}
-      />
+      <ModelingIntro t={t} />
 
-      <Card size="small" title={t("ontologyModeling.baselineTitle")}>
-        {baseline ? (
-          <Descriptions size="small" column={4} bordered>
-            <Descriptions.Item label={t("ontologyModeling.truthVersion")}>
-              {baseline.truthVersion}
-            </Descriptions.Item>
-            <Descriptions.Item label={t("ontologyModeling.recommended")}>
-              {baseline.totalRecommended}
-            </Descriptions.Item>
-            <Descriptions.Item label={t("ontologyModeling.correct")}>
-              {baseline.totalCorrect}
-            </Descriptions.Item>
-            <Descriptions.Item label={t("ontologyModeling.missed")}>
-              {baseline.totalMissed}
-            </Descriptions.Item>
-            <Descriptions.Item label={t("ontologyModeling.falsePositive")}>
-              {baseline.totalFalsePositive}
-            </Descriptions.Item>
-            <Descriptions.Item label={t("ontologyModeling.decided")}>
-              {baseline.decided}
-            </Descriptions.Item>
-            <Descriptions.Item label={t("ontologyModeling.adopted")}>
-              {baseline.adopted}
-            </Descriptions.Item>
-            <Descriptions.Item label={t("ontologyModeling.adoptionRate")}>
-              {baseline.adoptionRate === null
-                ? t("ontologyModeling.unknown")
-                : `${(baseline.adoptionRate * 100).toFixed(1)}%`}
-            </Descriptions.Item>
-            <Descriptions.Item label={t("ontologyModeling.elapsed")}>
-              {baseline.elapsedMs} ms
-            </Descriptions.Item>
-            <Descriptions.Item label={t("ontologyModeling.scopeNote")} span={3}>
-              <Text type="secondary">{baseline.scopeNote}</Text>
-            </Descriptions.Item>
-          </Descriptions>
-        ) : (
-          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />
-        )}
+      {accessDenied ? (
+        <Alert
+          type="warning"
+          showIcon
+          data-testid="ontology-modeling-admin-required"
+          message={t("ontologyModeling.adminRequired")}
+          description={t("ontologyModeling.adminRequiredDesc")}
+        />
+      ) : null}
+
+      <Card size="small" title={t("ontologyModeling.runTitle")}>
+        <Space wrap>
+          <Button
+            type="primary"
+            data-testid="ontology-modeling-start"
+            disabled={accessDenied}
+            onClick={openStart}
+          >
+            {t("ontologyModeling.start")}
+          </Button>
+          <Text type="secondary">{t("ontologyModeling.startHint")}</Text>
+        </Space>
       </Card>
+
+      <ModelingBaselineCard baseline={baseline} t={t} />
 
       <Card size="small" title={t("ontologyModeling.candidateTitle")}>
         <Space direction="vertical" size={8} style={{ width: "100%" }}>
           <Space wrap>
-            <Text>{t("ontologyModeling.scope")}</Text>
+            <Text>
+              {t("ontologyModeling.scope")}
+              <Text type="secondary">
+                {t("ontologyModeling.fieldBelongs.scope")}
+              </Text>
+            </Text>
             <Select
               style={{ minWidth: 320 }}
               allowClear
@@ -240,7 +300,7 @@ export default function ModelingPanel() {
               value={scopeKey}
               options={runs.map((run) => ({
                 value: run.scopeKey,
-                label: `#${run.id} · ${run.scopeKey.slice(0, 12)} · ${run.status}`,
+                label: buildScopeOptionLabel(run, t),
               }))}
               onChange={(value) => setScopeKey(value)}
             />
@@ -260,77 +320,44 @@ export default function ModelingPanel() {
             }}
             expandable={{
               expandedRowRender: (row) => (
-                <Space direction="vertical" size={6} style={{ width: "100%" }}>
-                  <Paragraph>
-                    <Text strong>{t("ontologyModeling.payload")}</Text>
-                    <pre style={{ margin: 0, whiteSpace: "pre-wrap" }}>
-                      {JSON.stringify(row.payload ?? {}, null, 2)}
-                    </pre>
-                  </Paragraph>
-                  <Paragraph>
-                    <Text strong>{t("ontologyModeling.history")}</Text>
-                    <Button
-                      size="small"
-                      style={{ marginLeft: 8 }}
-                      onClick={() => void openHistory(row)}
-                    >
-                      {t("ontologyModeling.loadHistory")}
-                    </Button>
-                  </Paragraph>
-                  {events.length > 0 && (
-                    <Space direction="vertical" size={2}>
-                      {events.map((event) => (
-                        <Tag key={event.id}>
-                          {event.action} · {event.actor} · {event.createdTime ?? ""}
-                        </Tag>
-                      ))}
-                    </Space>
-                  )}
-                </Space>
+                <ModelingCandidateDetail
+                  candidate={row}
+                  events={events}
+                  t={t}
+                  onLoadHistory={(target) => void openHistory(target)}
+                />
               ),
             }}
           />
         </Space>
       </Card>
 
-      <Modal
-        open={target !== null}
-        title={target ? actionTitle(target.kind, t) : ""}
+      <ModelingActionModal
+        target={target}
+        note={note}
+        patchText={patchText}
+        mergedIntoKey={mergedIntoKey}
+        busy={busy}
+        t={t}
         onCancel={() => setTarget(null)}
-        onOk={() => void submit()}
-        confirmLoading={busy}
-        okText={t("common.confirm")}
-        cancelText={t("common.cancel")}
-      >
-        <Space direction="vertical" size={8} style={{ width: "100%" }}>
-          {target?.kind === "merge" && (
-            <>
-              <Text>{t("ontologyModeling.mergeTarget")}</Text>
-              <Input
-                value={mergedIntoKey}
-                placeholder="class:PurOrderExisting"
-                onChange={(event) => setMergedIntoKey(event.target.value)}
-              />
-            </>
-          )}
-          {target?.kind === "modify" && (
-            <>
-              <Text>{t("ontologyModeling.patchHint")}</Text>
-              <Input.TextArea
-                rows={8}
-                value={patchText}
-                onChange={(event) => setPatchText(event.target.value)}
-              />
-            </>
-          )}
-          <Text>{t("ontologyModeling.note")}</Text>
-          <Input.TextArea
-            rows={3}
-            value={note}
-            onChange={(event) => setNote(event.target.value)}
-          />
-        </Space>
-      </Modal>
+        onConfirm={() => void submit()}
+        onNoteChange={setNote}
+        onPatchTextChange={setPatchText}
+        onMergedIntoKeyChange={setMergedIntoKey}
+      />
+
+      <ModelingStartModal
+        open={startOpen}
+        sources={sources}
+        sourceId={sourceId}
+        tableNamesText={tableNamesText}
+        starting={starting}
+        t={t}
+        onCancel={() => setStartOpen(false)}
+        onOk={() => void startRun()}
+        onSourceChange={setSourceId}
+        onTableNamesChange={setTableNamesText}
+      />
     </Space>
   );
 }
@@ -348,17 +375,9 @@ function parsePatch(text: string): Record<string, unknown> | null {
   }
 }
 
-function actionTitle(
-  kind: ActionKind,
-  t: (key: string) => string,
-): string {
-  if (kind === "accept") return t("ontologyModeling.accept");
-  if (kind === "modify") return t("ontologyModeling.modify");
-  if (kind === "merge") return t("ontologyModeling.merge");
-  return t("ontologyModeling.reject");
-}
-
-/** 把后端错误**照实**回显（含问题码，如 ``ONT08_EDIT_NOT_DRAFTABLE``）。 */
+/** 把后端错误**照实**回显（含问题码，如 ``ONT08_EDIT_NOT_DRAFTABLE``），
+ * 已知错误码**额外给一句「你该怎么办」**（不只抛原始码）。
+ */
 function describeError(
   error: unknown,
   t: (key: string) => string,
@@ -367,5 +386,20 @@ function describeError(
     typeof error === "object" && error !== null && "message" in error
       ? String((error as { message: unknown }).message)
       : String(error);
-  return `${t("ontologyModeling.actionFailed")}：${raw}`;
+  const code = readErrorCode(error);
+  const hint = errorHintFor(code, errorStatus(error), t);
+  const base = `${t("ontologyModeling.actionFailed")}：${raw}`;
+  return hint ? `${base}（${hint}）` : base;
+}
+
+/** 取业务错误码（`normalizeError` 归一后的 ``AppError.code``）。 */
+function readErrorCode(error: unknown): string | undefined {
+  const candidate = error as { code?: unknown } | undefined;
+  return typeof candidate?.code === "string" ? candidate.code : undefined;
+}
+
+/** 取 HTTP 状态码（``normalizeError`` 归一后的 ``AppError.status``）。 */
+function errorStatus(error: unknown): number | undefined {
+  const candidate = error as { status?: unknown } | undefined;
+  return typeof candidate?.status === "number" ? candidate.status : undefined;
 }

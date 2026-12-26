@@ -1,5 +1,5 @@
 /** ONT-08 · AI 辅助本体建模（前端）：API 契约 + 候选溯源 + 逐条处置。 */
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ConfigProvider } from "antd";
 import zhCN from "antd/locale/zh_CN";
 import { I18nextProvider } from "react-i18next";
@@ -15,6 +15,7 @@ vi.mock("../api/client", () => ({ httpClient: httpMock }));
 
 import {
   acceptModelingCandidate,
+  createModelingRun,
   listModelingCandidates,
   listModelingRuns,
   mergeModelingCandidate,
@@ -114,6 +115,8 @@ describe("api/ontologyModeling", () => {
         limit: 200,
         offset: 0,
       },
+      // ⚠️ `silentErrors`：错误由**页面自己分流**（不弹全局 toast）⇒ 同一次失败只弹一条。
+      silentErrors: true,
     });
   });
 
@@ -129,21 +132,25 @@ describe("api/ontologyModeling", () => {
       1,
       "/ontology-modeling/candidates/7/accept",
       { note: "ok" },
+      { silentErrors: true },
     );
     expect(httpMock.post).toHaveBeenNthCalledWith(
       2,
       "/ontology-modeling/candidates/7/modify",
       { payloadPatch: { classAlias: "x" } },
+      { silentErrors: true },
     );
     expect(httpMock.post).toHaveBeenNthCalledWith(
       3,
       "/ontology-modeling/candidates/7/merge",
       { mergedIntoKey: "class:PurOrderExisting" },
+      { silentErrors: true },
     );
     expect(httpMock.post).toHaveBeenNthCalledWith(
       4,
       "/ontology-modeling/candidates/7/reject",
       { note: "重复" },
+      { silentErrors: true },
     );
   });
 
@@ -154,7 +161,30 @@ describe("api/ontologyModeling", () => {
 
     expect(httpMock.get).toHaveBeenCalledWith("/ontology-modeling/runs", {
       params: { limit: 50, offset: 0 },
+      silentErrors: true,
     });
+  });
+
+  it("发起建模：POST /ontology-modeling/runs（只产出候选，不发布）", async () => {
+    httpMock.post.mockResolvedValue({ data: RUN });
+
+    await createModelingRun({ sourceId: 2, tableNames: ["T_PO"] });
+
+    expect(httpMock.post).toHaveBeenCalledWith("/ontology-modeling/runs", {
+      sourceId: 2,
+      tableNames: ["T_PO"],
+    }, { silentErrors: true });
+  });
+
+  it("发起建模：表留空 ⇒ tableNames 为 null（= 全部有权表）", async () => {
+    httpMock.post.mockResolvedValue({ data: RUN });
+
+    await createModelingRun({ sourceId: 2, tableNames: null });
+
+    expect(httpMock.post).toHaveBeenCalledWith("/ontology-modeling/runs", {
+      sourceId: 2,
+      tableNames: null,
+    }, { silentErrors: true });
   });
 });
 
@@ -209,6 +239,7 @@ describe("pages/discovery/ModelingPanel", () => {
       expect(httpMock.post).toHaveBeenCalledWith(
         "/ontology-modeling/candidates/7/accept",
         { note: null },
+        { silentErrors: true },
       );
     });
   });
@@ -230,5 +261,135 @@ describe("pages/discovery/ModelingPanel", () => {
     });
     const acceptLink = screen.getByText("接受");
     expect(acceptLink.getAttribute("aria-disabled")).toBe("true");
+  });
+
+  // ⚠ 回归（2026-12-26 用户实测「AI 建模没法使用」）：
+  // 建模接口**全部 admin-only** ⇒ 非管理员拿到 403；此前所有 catch 都是空的
+  // ⇒ 界面一片空白 ⇒ 看起来像功能坏了 ⇒ 必须显式说「需要管理员权限」。
+  // ⚠ 回归（2026-12-26 用户实测）：接受 RULE 候选 ⇒ 后端 409
+  // 「RULE 候选当前不可落草稿（草稿类型未覆盖）」⇒ 前端必须提前挡住，
+  // 而不是让用户填完备注再吃一个必然失败的 409。
+  it("RELATION / RULE 候选不给「接受」「修改」（后端必然 409）", async () => {
+    httpMock.get.mockImplementation(async (url: string) => {
+      if (url === "/ontology-modeling/runs") return { data: [RUN] };
+      if (url === "/ontology-modeling/candidates") {
+        return {
+          data: [
+            { ...CANDIDATE, id: 16, candidateType: "RULE" },
+            { ...CANDIDATE, id: 17, candidateType: "RELATION" },
+          ],
+        };
+      }
+      if (url === "/ontology-modeling/baseline") return { data: BASELINE };
+      return { data: [] };
+    });
+
+    renderPanel();
+
+    await waitFor(() => {
+      // 候选类型现在显示**中文**（不再直接显示 OBJECT / RULE）
+      expect(screen.getByText("规则")).toBeTruthy();
+    });
+    const accepts = screen.getAllByText("接受");
+    const modifies = screen.getAllByText("修改");
+    expect(accepts.length).toBe(2);
+    expect(modifies.length).toBe(2);
+    for (const link of [...accepts, ...modifies]) {
+      expect(link.getAttribute("aria-disabled")).toBe("true");
+    }
+  });
+
+  // ⚠ 回归（2026-12-26 用户实测）：在 A 上写了备注、取消、再点 B ⇒ B 带着 A 的备注。
+  it("切换处置对象时清空上一次填的备注（不串行）", async () => {
+    httpMock.get.mockImplementation(async (url: string) => {
+      if (url === "/ontology-modeling/runs") return { data: [RUN] };
+      if (url === "/ontology-modeling/candidates") {
+        return {
+          data: [
+            { ...CANDIDATE, id: 16, targetKey: "class:A" },
+            { ...CANDIDATE, id: 17, targetKey: "class:B" },
+          ],
+        };
+      }
+      if (url === "/ontology-modeling/baseline") return { data: BASELINE };
+      return { data: [] };
+    });
+
+    renderPanel();
+
+    await waitFor(() => {
+      expect(screen.getByText("class:A")).toBeTruthy();
+    });
+    // 第一行：写备注 → 取消
+    fireEvent.click(screen.getAllByText("接受")[0]);
+    const dialog = await screen.findByRole("dialog");
+    // 「接受」弹窗里只有一个文本框 = 备注
+    const noteBox = within(dialog).getByRole("textbox");
+    fireEvent.change(noteBox, { target: { value: "只给 A 的备注" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: /取\s*消/ }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    // 第二行：备注框应为空（不串行）
+    fireEvent.click(screen.getAllByText("接受")[1]);
+    const dialog2 = await screen.findByRole("dialog");
+    const noteBox2 = within(dialog2).getByRole("textbox");
+    expect((noteBox2 as HTMLTextAreaElement).value).toBe("");
+  });
+
+  it("建模接口 403 ⇒ 显式提示需要管理员权限（不再静默空白）", async () => {
+    const denied = Object.assign(new Error("forbidden"), { status: 403 });
+    httpMock.get.mockImplementation(async (url: string) => {
+      if (url === "/ontology-modeling/runs") throw denied;
+      return { data: [] };
+    });
+
+    renderPanel();
+
+    await waitFor(() => {
+      expect(screen.getByTestId("ontology-modeling-admin-required")).toBeTruthy();
+    });
+    expect(screen.getByText("AI 建模需要管理员权限")).toBeTruthy();
+    // 无权时也不能发起建模
+    expect(
+      (screen.getByTestId("ontology-modeling-start") as HTMLButtonElement).disabled,
+    ).toBe(true);
+  });
+
+  it("「发起建模」⇒ 选发现源后 POST /runs，并刷新运行列表", async () => {
+    httpMock.get.mockImplementation(async (url: string) => {
+      if (url === "/ontology-modeling/runs") return { data: [RUN] };
+      if (url === "/ontology-modeling/candidates") return { data: [CANDIDATE] };
+      if (url === "/ontology-modeling/baseline") return { data: BASELINE };
+      if (url === "/ontology-discovery/sources") {
+        return { data: { rows: [{ id: 2, name: "THBI Oracle" }], total: 1 } };
+      }
+      return { data: [] };
+    });
+    httpMock.post.mockResolvedValue({ data: RUN });
+
+    renderPanel();
+
+    const startButton = await screen.findByTestId("ontology-modeling-start");
+    fireEvent.click(startButton);
+
+    // 选发现源（antd Select：先点开再选选项）
+    const sourceSelect = await screen.findByTestId("ontology-modeling-source");
+    fireEvent.mouseDown(sourceSelect.querySelector(".ant-select-selector") ?? sourceSelect);
+    const option = await screen.findByText("THBI Oracle (#2)");
+    fireEvent.click(option);
+
+    const okButton = await within(
+      await screen.findByRole("dialog"),
+    ).findByRole("button", { name: /发\s*起\s*建\s*模/ });
+    fireEvent.click(okButton);
+
+    await waitFor(() => {
+      expect(httpMock.post).toHaveBeenCalledWith("/ontology-modeling/runs", {
+        sourceId: 2,
+        tableNames: null,
+      }, { silentErrors: true });
+    });
   });
 });

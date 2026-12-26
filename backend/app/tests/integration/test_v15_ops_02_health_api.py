@@ -17,15 +17,29 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy import text
 
+from app.domain.schemas import ServiceStatus
 from app.infrastructure.database import getSessionFactory
+from app.services import service_status_service as serviceStatusModule
 from app.services.ops_health import probes as probesModule
+from app.services.ops_health import probes_platform as probesPlatformModule
 from app.services.ops_health.catalog import PROBE_CATALOG
 from app.services.ops_health.outcome import ProbeOutcome
+from app.services.ops_health.vocabulary import (
+    HEALTH_STATUSES,
+    STATUS_ABNORMAL,
+    STATUS_DISABLED,
+    STATUS_NORMAL,
+    STATUS_NOT_CONFIGURED,
+    STATUS_UNKNOWN,
+)
+
+
 def _codeHeadRevision() -> str:
     """**代码里的迁移 head**（单 head）。
 
@@ -43,15 +57,6 @@ def _codeHeadRevision() -> str:
     assert len(heads) == 1, f"代码侧应恰好一个迁移 head，实际 {heads}"
     return heads[0]
 
-
-from app.services.ops_health.vocabulary import (
-    HEALTH_STATUSES,
-    STATUS_ABNORMAL,
-    STATUS_DISABLED,
-    STATUS_NORMAL,
-    STATUS_NOT_CONFIGURED,
-    STATUS_UNKNOWN,
-)
 
 pytestmark = pytest.mark.integration
 
@@ -96,6 +101,9 @@ async def test_probes_and_alerts_require_admin(client) -> None:  # noqa: ANN001
     """探针清单与告警列表同样 admin-only。"""
     assert (await client.get(_PROBES_URL, headers=VIEWER)).status_code == 403
     assert (await client.get(_ALERTS_URL, headers=VIEWER)).status_code == 403
+    assert (
+        await client.get(f"{_REPORT_URL}?mode=snapshot", headers=VIEWER)
+    ).status_code == 403
 
 
 async def test_admin_can_read_report(client) -> None:  # noqa: ANN001
@@ -524,3 +532,241 @@ async def test_notification_gate_reports_zero_external_delivery(client) -> None:
     body = resp.json()
     assert body["notification"]["approvedChannels"] == []
     assert body["notification"]["externalDeliveryCount"] == 0
+
+
+# =============================================================================
+# V1.5.2 增量：停用名单 / 过期采样 / 版本偏差 / 恢复隔离 / 并发重复上报 / 停轮询
+# =============================================================================
+
+
+async def _insertSample(
+    probeKey: str, status: str, *, minutesAgo: int, detail: str | None = None
+) -> None:
+    """向服务健康采样表追加一条记录（用于快照过期判定）。"""
+    checkedAt = datetime.now(UTC) - timedelta(minutes=minutesAgo)
+    async with getSessionFactory()() as session:
+        await session.execute(
+            text(
+                "INSERT INTO service_health_probe_sample "
+                "(probe_key, status, latency_ms, value, detail, checked_at) "
+                "VALUES (:probeKey, :status, NULL, NULL, :detail, :checkedAt)"
+            ),
+            {"probeKey": probeKey, "status": status, "detail": detail, "checkedAt": checkedAt},
+        )
+        await session.commit()
+
+
+async def _auditCounts() -> tuple[int, int]:
+    """（采样行数, 告警周期行数）—— 审计与副作用对账用。"""
+    async with getSessionFactory()() as session:
+        samples = (
+            await session.execute(text("SELECT count(*) FROM service_health_probe_sample"))
+        ).scalar_one()
+        episodes = (
+            await session.execute(text("SELECT count(*) FROM service_health_alert_episode"))
+        ).scalar_one()
+    return int(samples), int(episodes)
+
+
+async def _jobRows() -> list[tuple]:
+    """后台任务队列表的逐字快照（监控不得改写）。"""
+    async with getSessionFactory()() as session:
+        result = await session.execute(
+            text("SELECT id, state, attempt, lease_until FROM document_processing_job ORDER BY id")
+        )
+        return [tuple(row) for row in result.all()]
+
+
+async def _episodesFor(client, probeKey: str) -> list[dict]:  # noqa: ANN001
+    """按探针过滤告警周期列表。"""
+    resp = await client.get(_ALERTS_URL, headers=ADMIN)
+    assert resp.status_code == 200, resp.text
+    return [e for e in resp.json() if e["probeKey"] == probeKey]
+
+
+async def _stubLegacyStatusProbes(monkeypatch: pytest.MonkeyPatch) -> None:
+    """旧健康端点的外部依赖替身（PG 仍走真实引擎）。"""
+
+    async def _neo4j() -> ServiceStatus:
+        return ServiceStatus(
+            name="neo4j", status="up", latency_ms=1, endpoint="bolt://localhost:7687"
+        )
+
+    async def _milvus() -> ServiceStatus:
+        return ServiceStatus(name="milvus", status="down", latency_ms=2, detail="milvus unreachable")
+
+    async def _embedding() -> ServiceStatus:
+        return ServiceStatus(name="embedding", status="not_configured", latency_ms=3)
+
+    monkeypatch.setattr(serviceStatusModule, "_checkNeo4j", _neo4j)
+    monkeypatch.setattr(serviceStatusModule, "_checkMilvus", _milvus)
+    monkeypatch.setattr(serviceStatusModule, "_checkEmbedding", _embedding)
+
+
+async def test_disabled_probes_env_marks_probes_disabled_without_probing(  # noqa: ANN001
+    client, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`OPS_HEALTH_DISABLED_PROBES` 对 required 与 optional 探针统一生效。"""
+    monkeypatch.setenv("OPS_HEALTH_DISABLED_PROBES", "milvus,neo4j")
+    for probe in PROBE_CATALOG:
+        monkeypatch.setitem(probesModule.PROBE_IMPLS, probe.key, _okProbe())
+
+    async def _mustNotRun(ctx):  # noqa: ANN001, ANN202
+        raise AssertionError("被停用的探针不应被执行")
+
+    monkeypatch.setitem(probesModule.PROBE_IMPLS, "milvus", _mustNotRun)
+    monkeypatch.setitem(probesModule.PROBE_IMPLS, "neo4j", _mustNotRun)
+    resp = await client.get(_REPORT_URL, headers=ADMIN)
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    probes = _probesByKey(body)
+    assert probes["milvus"]["status"] == STATUS_DISABLED
+    assert probes["neo4j"]["status"] == STATUS_DISABLED
+    assert "停用" in (probes["milvus"]["detail"] or "")
+    assert body["siteStatus"] == STATUS_NORMAL, "required 探针停用不误判全站故障"
+
+
+async def test_snapshot_marks_stale_unknown_and_keeps_not_configured_distinct(  # noqa: ANN001
+    client,
+) -> None:
+    """历史探针过期 ⇒ unknown/陈旧；未配置（新鲜）保持 not_configured（C06/C09）。"""
+    await _insertSample("postgresql", STATUS_NORMAL, minutesAgo=120, detail="pg ok")
+    await _insertSample("neo4j", STATUS_NOT_CONFIGURED, minutesAgo=0, detail="未配置 NEO4J_URI")
+    await _insertSample("llm", STATUS_NOT_CONFIGURED, minutesAgo=60, detail="未配置 LLM")
+    resp = await client.get(f"{_REPORT_URL}?mode=snapshot", headers=ADMIN)
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    probes = _probesByKey(body)
+    assert probes["postgresql"]["status"] == STATUS_UNKNOWN
+    assert probes["postgresql"]["isStale"] is True
+    assert "过期" in (probes["postgresql"]["detail"] or "")
+    assert probes["postgresql"]["sampleAgeSeconds"] > 300
+    assert probes["llm"]["status"] == STATUS_UNKNOWN
+    assert probes["llm"]["isStale"] is True
+    assert probes["neo4j"]["status"] == STATUS_NOT_CONFIGURED
+    assert probes["neo4j"]["isStale"] is False
+    assert body["siteStatus"] == STATUS_UNKNOWN, "采样过期不得误报健康"
+
+    # 新鲜正常采样 ⇒ 该探针恢复 normal；其他从未采样的 required 仍令全站未知
+    await _insertSample("postgresql", STATUS_NORMAL, minutesAgo=0, detail="pg ok fresh")
+    resp2 = await client.get(f"{_REPORT_URL}?mode=snapshot", headers=ADMIN)
+    probes2 = _probesByKey(resp2.json())
+    assert probes2["postgresql"]["status"] == STATUS_NORMAL
+    assert probes2["postgresql"]["isStale"] is False
+    assert resp2.json()["siteStatus"] == STATUS_UNKNOWN, "缺数据不当健康"
+
+
+async def test_migration_version_drift_is_abnormal_with_remediation(  # noqa: ANN001
+    client, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """迁移版本与代码 head 偏差 ⇒ abnormal + 处置建议（C04）。"""
+    monkeypatch.setattr(probesPlatformModule, "codeHeadRevision", lambda: "9999_future_head")
+    resp = await client.get(_REPORT_URL, headers=ADMIN)
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    migration = _probesByKey(body)["migration"]
+    assert migration["status"] == STATUS_ABNORMAL
+    assert "不一致" in (migration["detail"] or "")
+    assert "9999_future_head" in (migration["detail"] or "")
+    assert migration["remediation"]
+    assert body["siteStatus"] == STATUS_ABNORMAL
+
+
+async def test_recovery_closes_only_its_own_episode_and_does_not_repeat(  # noqa: ANN001
+    client, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """恢复只关闭对应探针的周期；重复正常上报不重复计恢复（C09/退出条件）。"""
+    for probe in PROBE_CATALOG:
+        monkeypatch.setitem(probesModule.PROBE_IMPLS, probe.key, _okProbe())
+    monkeypatch.setitem(probesModule.PROBE_IMPLS, "milvus", _statusProbe(STATUS_ABNORMAL, "不可达"))
+    monkeypatch.setitem(probesModule.PROBE_IMPLS, "backup", _statusProbe(STATUS_ABNORMAL, "备份过期"))
+    assert (await client.get(_REPORT_URL, headers=ADMIN)).status_code == 200
+
+    monkeypatch.setitem(probesModule.PROBE_IMPLS, "milvus", _statusProbe(STATUS_NORMAL, "恢复"))
+    for _ in range(3):
+        assert (await client.get(_REPORT_URL, headers=ADMIN)).status_code == 200
+
+    resp = await client.get(_ALERTS_URL, headers=ADMIN)
+    assert resp.status_code == 200, resp.text
+    byKey = {episode["probeKey"]: episode for episode in resp.json()}
+    assert set(byKey) == {"milvus", "backup"}
+    assert byKey["milvus"]["isOpen"] is False
+    assert byKey["milvus"]["recoveryCount"] == 1
+    assert byKey["milvus"]["alertCount"] == 1
+    assert byKey["backup"]["isOpen"] is True, "恢复不得关闭其他探针的周期"
+    assert byKey["backup"]["recoveryCount"] == 0
+    assert byKey["backup"]["alertCount"] == 1
+    assert all(e["externalDeliveryCount"] == 0 for e in byKey.values())
+
+
+async def test_concurrent_duplicate_reports_open_one_episode_and_one_recovery(  # noqa: ANN001
+    client, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """并发重复上报（多实例）⇒ 仍只有一个周期、一次告警、一次恢复。"""
+    for probe in PROBE_CATALOG:
+        monkeypatch.setitem(probesModule.PROBE_IMPLS, probe.key, _okProbe())
+    monkeypatch.setitem(probesModule.PROBE_IMPLS, "milvus", _statusProbe(STATUS_ABNORMAL, "不可达"))
+    firstWave = await asyncio.gather(
+        client.get(_REPORT_URL, headers=ADMIN), client.get(_REPORT_URL, headers=ADMIN)
+    )
+    assert all(resp.status_code == 200 for resp in firstWave)
+
+    monkeypatch.setitem(probesModule.PROBE_IMPLS, "milvus", _statusProbe(STATUS_NORMAL, "恢复"))
+    secondWave = await asyncio.gather(
+        client.get(_REPORT_URL, headers=ADMIN), client.get(_REPORT_URL, headers=ADMIN)
+    )
+    assert all(resp.status_code == 200 for resp in secondWave)
+
+    episodes = await _episodesFor(client, "milvus")
+    assert len(episodes) == 1, "重复上报不得开出多个周期"
+    assert episodes[0]["alertCount"] == 1
+    assert episodes[0]["recoveryCount"] == 1
+    assert episodes[0]["isOpen"] is False
+    assert episodes[0]["externalDeliveryCount"] == 0
+
+
+async def test_stopping_live_polling_preserves_legacy_endpoint_queue_and_audit(  # noqa: ANN001
+    client, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """停新轮询后旧健康端点/任务队列/历史审计保留；恢复后正反例可重跑（C08）。"""
+    await _seedJobs(client)
+    await _stubLegacyStatusProbes(monkeypatch)
+    for probe in PROBE_CATALOG:
+        monkeypatch.setitem(probesModule.PROBE_IMPLS, probe.key, _okProbe())
+    monkeypatch.setitem(probesModule.PROBE_IMPLS, "milvus", _statusProbe(STATUS_ABNORMAL, "不可达"))
+    jobsBefore = await _jobRows()
+    assert (await client.get(_REPORT_URL, headers=ADMIN)).status_code == 200
+    auditAfterLive = await _auditCounts()
+    assert auditAfterLive == (len(PROBE_CATALOG), 1)
+
+    # 停新轮询：只取只读快照，不得新增采样或推进周期
+    for _ in range(2):
+        snapshot = await client.get(f"{_REPORT_URL}?mode=snapshot", headers=ADMIN)
+        assert snapshot.status_code == 200
+        assert snapshot.json()["mode"] == "snapshot"
+    assert await _auditCounts() == auditAfterLive, "停轮询后不得新增审计写入"
+
+    legacy = await client.get("/api/v1/system/status")
+    assert legacy.status_code == 200
+    legacyBody = legacy.json()
+    assert "success" not in legacyBody
+    assert {s["name"] for s in legacyBody["services"]} == {
+        "postgresql", "neo4j", "milvus", "embedding",
+    }
+    assert await _jobRows() == jobsBefore, "监控不得改写任务队列"
+    assert (await client.get(_REPORT_URL, headers=VIEWER)).status_code == 403
+    assert (await client.get(f"{_REPORT_URL}?mode=snapshot", headers=VIEWER)).status_code == 403
+
+    # 恢复后重跑关键正反例：恢复关闭周期，再次异常开新周期
+    monkeypatch.setitem(probesModule.PROBE_IMPLS, "milvus", _statusProbe(STATUS_NORMAL, "恢复"))
+    assert (await client.get(_REPORT_URL, headers=ADMIN)).status_code == 200
+    episodes = await _episodesFor(client, "milvus")
+    assert len(episodes) == 1
+    assert episodes[0]["isOpen"] is False and episodes[0]["recoveryCount"] == 1
+
+    monkeypatch.setitem(probesModule.PROBE_IMPLS, "milvus", _statusProbe(STATUS_ABNORMAL, "再次不可达"))
+    assert (await client.get(_REPORT_URL, headers=ADMIN)).status_code == 200
+    episodes = await _episodesFor(client, "milvus")
+    assert len(episodes) == 2
+    assert any(e["isOpen"] for e in episodes)
+    assert await _jobRows() == jobsBefore

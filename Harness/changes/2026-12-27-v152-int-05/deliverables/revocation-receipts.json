@@ -1,0 +1,222 @@
+{
+  "before": {
+    "procRunId": "778ebbff-0457-45fe-8937-61f532b4ca23",
+    "procFacts": [
+      [
+        "A:PO01:10",
+        "OVERDUE_OPEN_QTY",
+        "30",
+        "件"
+      ],
+      [
+        "A:PO04:10",
+        "OVERDUE_OPEN_QTY",
+        "30",
+        "件"
+      ]
+    ],
+    "evidenceItems": [
+      [
+        "appendix-v1-overdue",
+        "ont06_appendix_v1.xlsx",
+        "v1",
+        "sheet:逾期明细;cell:B2"
+      ],
+      [
+        "policy-v1-art2",
+        "ont06_policy_v1.pdf",
+        "v1",
+        "page:1;section:第二条"
+      ]
+    ]
+  },
+  "grantRevoked": {
+    "query": {
+      "httpStatus": 403,
+      "code": "APPLICATION_NOT_AUTHORIZED",
+      "category": "SCOPE_INSUFFICIENT",
+      "error": "应用不存在或无权访问"
+    },
+    "evidence": {
+      "httpStatus": 403,
+      "code": "APPLICATION_NOT_AUTHORIZED",
+      "category": "SCOPE_INSUFFICIENT",
+      "error": "应用不存在或无权访问"
+    },
+    "mcpQuery": {
+      "initStatus": 200,
+      "isError": true,
+      "text": "[SCOPE_INSUFFICIENT] APPLICATION_NOT_AUTHORIZED: 应用不存在或无权访问"
+    },
+    "prodUnaffected": {
+      "httpStatus": 200,
+      "code": null,
+      "category": null,
+      "error": null
+    },
+    "internalProdUnaffected": {
+      "httpStatus": 200,
+      "code": null,
+      "category": null,
+      "error": null
+    }
+  },
+  "appDisabled": {
+    "query": {
+      "httpStatus": 403,
+      "code": "APP_DISABLED",
+      "category": "SCOPE_INSUFFICIENT",
+      "error": "应用已停用"
+    },
+    "evidence": {
+      "httpStatus": 403,
+      "code": "APP_DISABLED",
+      "category": "SCOPE_INSUFFICIENT",
+      "error": "应用已停用"
+    },
+    "mcpQuery": {
+      "initStatus": 200,
+      "isError": true,
+      "text": "[SCOPE_INSUFFICIENT] APP_DISABLED: 应用已停用"
+    }
+  },
+  "appEnabled_grantStillRevoked": {
+    "httpStatus": 403,
+    "code": "APPLICATION_NOT_AUTHORIZED",
+    "category": "SCOPE_INSUFFICIENT",
+    "error": "应用不存在或无权访问"
+  },
+  "restored": {
+    "procFacts": [
+      [
+        "A:PO01:10",
+        "OVERDUE_OPEN_QTY",
+        "30",
+        "件"
+      ],
+      [
+        "A:PO04:10",
+        "OVERDUE_OPEN_QTY",
+        "30",
+        "件"
+      ]
+    ],
+    "runId": "40d15a1e-184c-45c0-9fe8-202af1798164"
+  },
+  "sessionRevoked": {
+    "oldToken": {
+      "httpStatus": 401,
+      "code": "AUTH_EXPIRED",
+      "category": null,
+      "error": null
+    },
+    "prodUnaffected": {
+      "httpStatus": 200,
+      "code": null,
+      "category": null,
+      "error": null
+    },
+    "freshToken": {
+      "httpStatus": 200,
+      "code": null,
+      "category": null,
+      "error": null
+    }
+  },
+  "auditAndSideEffects": {
+    "delegationAllow": 16,
+    "delegationDeny": 7,
+    "denyReasonCodes": [
+      "APPLICATION_NOT_AUTHORIZED",
+      "APP_DISABLED",
+      "VERSION_RESOURCES_UNAVAILABLE"
+    ],
+    "externalToolEvents": 0,
+    "businessTableCounts": {
+      "procurement_chase_draft": 0,
+      "procurement_chase_line": 0,
+      "procurement_rfq_draft": 0,
+      "workflow_instance": 0,
+      "business_command": 0,
+      "approval_task": 0
+    },
+    "secretsInAudit": false
+  },
+  "portClosed": {
+    "openProc": {
+      "httpStatus": 503,
+      "code": "DOMAIN_PORT_UNBOUND",
+      "category": "DEPENDENCY_UNAVAILABLE",
+      "error": "领域执行端口未就绪"
+    },
+    "openProd": {
+      "httpStatus": 503,
+      "code": "DOMAIN_PORT_UNBOUND",
+      "category": "DEPENDENCY_UNAVAILABLE",
+      "error": "领域执行端口未就绪"
+    },
+    "internalProc": {
+      "httpStatus": 200,
+      "code": null,
+      "category": null,
+      "error": null
+    },
+    "internalProd": {
+      "httpStatus": 200,
+      "code": null,
+      "category": null,
+      "error": null
+    },
+    "mcpAppToolsVisible": false,
+    "mcpQuery": {
+      "initStatus": 200,
+      "isError": true,
+      "text": "[SCOPE_INSUFFICIENT] MCP_TOOL_NOT_ALLOWED: 该工具未对外部客户端开放"
+    }
+  },
+  "portRestored": {
+    "openProc": {
+      "httpStatus": 200,
+      "code": null,
+      "category": null,
+      "error": null
+    },
+    "openProd": {
+      "httpStatus": 200,
+      "code": null,
+      "category": null,
+      "error": null
+    },
+    "mcpQuery": {
+      "isError": false,
+      "procFacts": [
+        [
+          "A:PO01:10",
+          "OVERDUE_OPEN_QTY",
+          "30",
+          "件"
+        ],
+        [
+          "A:PO04:10",
+          "OVERDUE_OPEN_QTY",
+          "30",
+          "件"
+        ]
+      ]
+    },
+    "procFacts": [
+      [
+        "A:PO01:10",
+        "OVERDUE_OPEN_QTY",
+        "30",
+        "件"
+      ],
+      [
+        "A:PO04:10",
+        "OVERDUE_OPEN_QTY",
+        "30",
+        "件"
+      ]
+    ]
+  }
+}

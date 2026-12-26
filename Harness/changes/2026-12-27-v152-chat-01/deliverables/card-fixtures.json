@@ -1,0 +1,371 @@
+{
+  "package": "A2 · CHAT-01 真实回答卡片与证据权限",
+  "protocolVersion": "chat01-card/v2",
+  "updated": "2026-12-27",
+  "baseCommit": "31f910ee31f3b4b8bee16a38ecb1cb3edaddb023",
+  "consumers": ["A3", "A5", "D3"],
+  "producers": {
+    "real": {
+      "source": "A1/INT-04 applicationRun (AiApplicationRun read model) or canonical answerCard payload",
+      "fieldOnChatResponse": "answerCard | applicationRun（二选一；缺省 = 旧消息降级路径）",
+      "fieldsOnChatMessageHistory": "answerCard | applicationRun（camelCase；历史回放需要 A1 落库并在 /sessions/{id}/messages 返回）"
+    },
+    "sample": {
+      "source": "GET /api/v1/answer-samples/{procurement,production}",
+      "switch": "ENABLE_ANSWER_SAMPLES (default false)",
+      "note": "合成演练样本；不得替代真实应用，也不得作为真实授权输入"
+    }
+  },
+  "protocolV2Additions": {
+    "protocolVersion": "chat01-card/v2 | chat01-card/v1 (legacy/sample snapshot)",
+    "degraded": "boolean",
+    "degradationReasons": ["string（稳定原因码；服务端/归一化器显式给出）"],
+    "runId": "string | null",
+    "executionId": "string | null（反馈必须挂执行号）"
+  },
+  "canonicalCard": {
+    "cardVersion": "v2",
+    "protocolVersion": "chat01-card/v2",
+    "state": "READY",
+    "reason": null,
+    "detail": null,
+    "degraded": false,
+    "degradationReasons": [],
+    "runId": "run-proc-a-001",
+    "dataset": "procurement_demo_v1",
+    "conclusion": "共 2 行逾期未交，合计 60 件",
+    "metrics": [
+      { "key": "overdueLines", "label": "逾期行数", "value": 2, "unit": null },
+      { "key": "overdueQty", "label": "逾期未交量", "value": 60, "unit": "件" }
+    ],
+    "asOfDate": "2026-12-14",
+    "filters": {
+      "organizationCodes": ["A"],
+      "supplierKeys": [],
+      "period": null,
+      "siteCode": null,
+      "unit": "件"
+    },
+    "unit": "件",
+    "mixedUnits": false,
+    "rows": [
+      {
+        "orgCode": "A", "poNo": "PO04", "poLine": "10", "supplierCode": "乙",
+        "expectedDate": "2026-12-11", "orderQty": 80, "receivedQty": 60,
+        "openQty": 30, "unit": "件"
+      },
+      {
+        "orgCode": "A", "poNo": "PO01", "poLine": "10", "supplierCode": "甲",
+        "expectedDate": "2026-12-13", "orderQty": 100, "receivedQty": 70,
+        "openQty": 30, "unit": "件"
+      }
+    ],
+    "columns": [
+      { "field": "orgCode", "label": "组织" },
+      { "field": "poNo", "label": "订单号" },
+      { "field": "poLine", "label": "行号" },
+      { "field": "supplierCode", "label": "供应商" },
+      { "field": "expectedDate", "label": "承诺日" },
+      { "field": "orderQty", "label": "订购量" },
+      { "field": "receivedQty", "label": "净收货" },
+      { "field": "openQty", "label": "未交量" },
+      { "field": "unit", "label": "单位" }
+    ],
+    "total": 2,
+    "offset": 0,
+    "limit": 20,
+    "chartType": "table",
+    "chartOption": null,
+    "tableOption": null,
+    "visualRationale": { "code": "CHAT01_DETAIL_TABLE", "params": { "kind": "table" } },
+    "evidence": [
+      {
+        "kind": "policy",
+        "id": "citation-policy-v1-art2",
+        "title": "ont06_policy_v1.pdf",
+        "versionId": "v1",
+        "locator": "page:1;section:第二条",
+        "handle": "ont06_policy_v1.pdf"
+      }
+    ],
+    "evidenceState": "PRESENT",
+    "executionId": "exec-proc-a-001"
+  },
+  "runFixtures": {
+    "procurementA": {
+      "runId": "run-proc-a-001",
+      "executionId": "exec-proc-a-001",
+      "status": "SUCCEEDED",
+      "result": {
+        "kind": "OVERDUE_OPEN_LINES",
+        "status": "OK",
+        "asOfDate": "2026-12-14",
+        "organizationCodes": ["A"],
+        "filters": { "organizationCodes": [], "supplierKeys": [] },
+        "rows": [
+          { "orgCode": "A", "rowKey": "A:PO04:10", "sample": "D6", "poNo": "PO04", "poLine": "10", "supplierCode": "乙", "expectedDate": "2026-12-11", "orderQty": 80, "receivedQty": 60, "openQty": 30, "overdueDays": 3, "unit": "件", "orderStatus": "OPEN" },
+          { "orgCode": "A", "rowKey": "A:PO01:10", "sample": "D1", "poNo": "PO01", "poLine": "10", "supplierCode": "甲", "expectedDate": "2026-12-13", "orderQty": 100, "receivedQty": 70, "openQty": 30, "overdueDays": 1, "unit": "件", "orderStatus": "OPEN" }
+        ],
+        "overdueLines": 2,
+        "overdueQty": 60,
+        "overdueByUnit": [{ "unit": "件", "lines": 2, "qty": 60 }],
+        "citations": [
+          { "citationId": "policy-v1-art2", "snapshotId": "ont06-policy-v1", "documentId": "ont06_policy_v1.pdf", "versionId": "v1", "locator": "page:1;section:第二条" }
+        ],
+        "dataset": "procurement_demo_v1",
+        "appKey": "procurement-readonly",
+        "versionNo": 1,
+        "answer": { "answerStatus": "OK", "answer": "共 2 行逾期未交，合计 60 件" },
+        "toolCalls": [],
+        "writeToolCalls": 0
+      },
+      "expected": {
+        "state": "READY",
+        "degraded": false,
+        "overdueLines": 2,
+        "overdueQty": 60,
+        "scope.organizationCodes": ["A"],
+        "executionId": "exec-proc-a-001",
+        "evidence.policy.versionId": "v1"
+      }
+    },
+    "procurementFollowupJa": {
+      "runId": "run-proc-ja-001",
+      "executionId": "exec-proc-ja-001",
+      "status": "SUCCEEDED",
+      "result": {
+        "kind": "OVERDUE_OPEN_LINES",
+        "status": "OK",
+        "asOfDate": "2026-12-14",
+        "organizationCodes": ["A"],
+        "filters": { "organizationCodes": ["A"], "supplierKeys": ["甲"] },
+        "rows": [
+          { "orgCode": "A", "rowKey": "A:PO01:10", "sample": "D1", "poNo": "PO01", "poLine": "10", "supplierCode": "甲", "expectedDate": "2026-12-13", "orderQty": 100, "receivedQty": 70, "openQty": 30, "unit": "件" }
+        ],
+        "overdueLines": 1,
+        "overdueQty": 30,
+        "overdueByUnit": [{ "unit": "件", "lines": 1, "qty": 30 }]
+      },
+      "expected": { "state": "READY", "total": 1, "overdueQty": 30, "scope.supplierKeys": ["甲"] }
+    },
+    "procurementAB": {
+      "runId": "run-proc-ab-001",
+      "executionId": "exec-proc-ab-001",
+      "status": "SUCCEEDED",
+      "result": {
+        "kind": "OVERDUE_OPEN_LINES",
+        "status": "OK",
+        "asOfDate": "2026-12-14",
+        "organizationCodes": ["A", "B"],
+        "filters": { "organizationCodes": ["A", "B"], "supplierKeys": [] },
+        "rows": [
+          { "orgCode": "A", "rowKey": "A:PO04:10", "sample": "D6", "supplierCode": "乙", "openQty": 30, "unit": "件" },
+          { "orgCode": "A", "rowKey": "A:PO01:10", "sample": "D1", "supplierCode": "甲", "openQty": 30, "unit": "件" },
+          { "orgCode": "B", "rowKey": "B:PO01:10", "sample": "D5", "supplierCode": "甲", "openQty": 80, "unit": "件" }
+        ],
+        "overdueLines": 3,
+        "overdueQty": 140,
+        "overdueByUnit": [{ "unit": "件", "lines": 3, "qty": 140 }]
+      },
+      "expected": { "state": "READY", "total": 3, "overdueQty": 140, "scope.organizationCodes": ["A", "B"] }
+    },
+    "procurementMixedUnits": {
+      "runId": "run-proc-mixed-001",
+      "status": "SUCCEEDED",
+      "result": {
+        "kind": "OVERDUE_OPEN_LINES",
+        "status": "OK",
+        "asOfDate": "2026-12-14",
+        "organizationCodes": ["A"],
+        "rows": [
+          { "orgCode": "A", "supplierCode": "甲", "openQty": 30, "unit": "件" },
+          { "orgCode": "A", "supplierCode": "丙", "openQty": 5, "unit": "箱" }
+        ],
+        "overdueLines": 2,
+        "overdueQty": null,
+        "overdueByUnit": [
+          { "unit": "件", "lines": 1, "qty": 30 },
+          { "unit": "箱", "lines": 1, "qty": 5 }
+        ]
+      },
+      "expected": { "state": "READY", "mixedUnits": true, "overdueQty": null, "chartType": "table" }
+    },
+    "production": {
+      "runId": "run-prod-001",
+      "executionId": "exec-prod-001",
+      "status": "SUCCEEDED",
+      "result": {
+        "kind": "RATIO_AGGREGATE",
+        "status": "OK",
+        "period": "2026-12",
+        "siteCode": "PLANT1",
+        "unit": "件",
+        "numeratorMetric": "completed_qty",
+        "denominatorMetric": "plan_qty",
+        "numerator": 110,
+        "denominator": 150,
+        "value": 73.33,
+        "displayText": "73.33%",
+        "organizationCodes": ["PLANT"],
+        "filters": { "organizationCodes": [], "supplierKeys": [] }
+      },
+      "expected": { "state": "READY", "plannedQty": 150, "completedQty": 110, "completionRate": 73.33 }
+    },
+    "productionZeroPlan": {
+      "runId": "run-prod-zero-001",
+      "executionId": "exec-prod-zero-001",
+      "status": "SUCCEEDED",
+      "result": {
+        "kind": "RATIO_AGGREGATE",
+        "status": "NO_DATA",
+        "period": "2026-12",
+        "siteCode": "PLANT1",
+        "unit": "件",
+        "numerator": 0,
+        "denominator": 0,
+        "value": null,
+        "displayText": "无数据",
+        "reason": "ZERO_TOTAL_PLAN",
+        "organizationCodes": ["PLANT"]
+      },
+      "expected": { "state": "EMPTY", "reason": "ZERO_TOTAL_PLAN", "completionRate": null }
+    },
+    "degradedLlm": {
+      "runId": "run-proc-degraded-001",
+      "executionId": "exec-proc-degraded-001",
+      "status": "SUCCEEDED",
+      "result": {
+        "kind": "OVERDUE_OPEN_LINES",
+        "status": "OK",
+        "organizationCodes": ["A"],
+        "overdueLines": 1,
+        "overdueQty": 30,
+        "overdueByUnit": [{ "unit": "件", "lines": 1, "qty": 30 }],
+        "rows": [{ "orgCode": "A", "poNo": "PO01", "poLine": "10", "supplierCode": "甲", "openQty": 30, "unit": "件" }],
+        "degraded": true,
+        "degradationReasons": ["SOURCE_STALE"],
+        "answer": { "answerStatus": "LLM_UNAVAILABLE", "answer": null }
+      },
+      "expected": {
+        "state": "READY",
+        "degraded": true,
+        "degradationReasonsInclude": ["SOURCE_STALE", "LLM_UNAVAILABLE"]
+      }
+    },
+    "legacyMessage": {
+      "input": {
+        "content": "旧审批答复",
+        "citations": [
+          { "id": 3, "document_id": "doc-3", "document_name": "采购管理制度.pdf", "pageNumber": 2, "sectionName": "第二条", "versionId": 7 }
+        ],
+        "executionId": "exec-legacy-1"
+      },
+      "expected": {
+        "degraded": true,
+        "degradationReasons": ["REAL_RUN_FIELDS_MISSING"],
+        "evidence.versionId": 7,
+        "executionId": "exec-legacy-1"
+      }
+    }
+  },
+  "rejectionSamples": [
+    {
+      "id": "org-out-of-scope-http-403",
+      "endpoint": "GET /api/v1/answer-samples/procurement?orgs=A,B",
+      "identity": "chat01-a（授权组织只有 A）",
+      "expected": {
+        "status": 403,
+        "details.code": "ORGANIZATION_OUT_OF_SCOPE",
+        "leakCheck": "响应体不含 PO01 / 140 / 80"
+      }
+    },
+    {
+      "id": "supplier-tamper-narrows-only",
+      "endpoint": "GET /api/v1/answer-samples/procurement?suppliers=甲",
+      "identity": "chat01-a（授权组织只有 A）",
+      "expected": {
+        "status": 200,
+        "total": 1,
+        "overdueQty": 30,
+        "rows[].orgCode": ["A"],
+        "leakCheck": "不含 B/PO01 或 80"
+      }
+    },
+    {
+      "id": "no-authorized-org-http-200-empty",
+      "endpoint": "GET /api/v1/answer-samples/procurement",
+      "identity": "chat01-none（无授权组织）",
+      "expected": {
+        "status": 200,
+        "state": "EMPTY",
+        "reason": "NO_AUTHORIZED_SCOPE",
+        "metrics": [],
+        "rows": [],
+        "total": 0
+      }
+    },
+    {
+      "id": "real-run-scope-violation-card",
+      "input": {
+        "status": "SUCCEEDED",
+        "result": {
+          "kind": "OVERDUE_OPEN_LINES",
+          "status": "OK",
+          "organizationCodes": ["A"],
+          "filters": { "organizationCodes": ["A", "B"] },
+          "rows": [{ "orgCode": "B", "poNo": "PO01", "openQty": 80 }],
+          "overdueLines": 1,
+          "overdueQty": 80,
+          "citations": [{ "citationId": "policy-v1-art2", "documentId": "ont06_policy_v1.pdf" }]
+        }
+      },
+      "expected": {
+        "state": "UNAVAILABLE",
+        "reason": "SCOPE_VIOLATION",
+        "rows": [],
+        "metrics": [],
+        "evidence": [],
+        "leakCheck": "卡片不含 PO01 / 80"
+      }
+    },
+    {
+      "id": "real-run-scope-missing",
+      "input": {
+        "status": "SUCCEEDED",
+        "result": { "kind": "OVERDUE_OPEN_LINES", "status": "OK", "rows": [], "overdueLines": 0, "overdueQty": 0 }
+      },
+      "expected": { "state": "UNAVAILABLE", "reason": "SCOPE_MISSING" }
+    },
+    {
+      "id": "real-run-failed",
+      "input": { "runId": "run-failed-001", "executionId": "exec-failed-001", "status": "FAILED", "result": null },
+      "expected": { "state": "UNAVAILABLE", "reason": "RUN_FAILED", "degraded": true }
+    },
+    {
+      "id": "evidence-revoked-403",
+      "input": { "evidenceItem": { "kind": "policy", "id": "citation-1", "title": "采购管理制度.pdf", "versionId": 3, "handle": "doc-1" } },
+      "serverReply": { "status": 403 },
+      "expected": {
+        "ui": "answer-evidence-forbidden",
+        "answer-evidence-content": "absent",
+        "answerText": "保留已获准展示的正文"
+      }
+    }
+  ],
+  "retryFixture": {
+    "scenario": "错误后重试一次",
+    "sequence": [
+      "sendMessage 失败（onError）→ 用户消息 + 错误助手占位",
+      "retryMessage(failedMessageId) → 移除失败轮次后原位重发",
+      "新流返回 done（executionId + answerCard/applicationRun）",
+      "旧失败流迟到的 token/done 必须被 streamGen 丢弃"
+    ],
+    "expected": {
+      "messagesLength": 2,
+      "assistantMessages": 1,
+      "answerCards": 1,
+      "failedMessageRemoved": true,
+      "oldStreamOverwritesNew": false
+    }
+  }
+}

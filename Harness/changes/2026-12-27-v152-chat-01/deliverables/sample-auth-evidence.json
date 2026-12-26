@@ -1,0 +1,379 @@
+{
+  "package": "A2 · CHAT-01 V1.5.2",
+  "generatedAt": "2026-12-26T17:14:10.917684+00:00",
+  "baseCommit": "31f910ee31f3b4b8bee16a38ecb1cb3edaddb023",
+  "environment": {
+    "appEnv": "test",
+    "database": "isolated test DB (qa_metadata_test_v152_a2, localhost:5434)",
+    "switch": {
+      "ENABLE_ANSWER_SAMPLES": "true (test only)"
+    },
+    "transport": "ASGI full HTTP chain + real PostgreSQL"
+  },
+  "identities": {
+    "orch-admin": {
+      "role": "admin",
+      "dbOrgs": [
+        "A"
+      ]
+    },
+    "chat01-a": {
+      "role": "analyst",
+      "dbOrgs": [
+        "A"
+      ]
+    },
+    "chat01-ab": {
+      "role": "analyst",
+      "dbOrgs": [
+        "A",
+        "B"
+      ]
+    },
+    "chat01-none": {
+      "role": "viewer",
+      "dbOrgs": []
+    }
+  },
+  "results": [
+    {
+      "id": "a_only_expand",
+      "request": {
+        "method": "GET",
+        "url": "/api/v1/answer-samples/procurement",
+        "identity": "chat01-a",
+        "headers": {
+          "X-User-Id": "chat01-a",
+          "X-User-Roles": "analyst"
+        }
+      },
+      "expected": "403 + details.code=ORGANIZATION_OUT_OF_SCOPE + no PO01/140/80",
+      "actual": {
+        "status": 403,
+        "body": {
+          "details": {
+            "code": "ORGANIZATION_OUT_OF_SCOPE"
+          }
+        },
+        "leakCheck": {
+          "contains_PO01": false,
+          "contains_140": false,
+          "contains_80": false
+        }
+      }
+    },
+    {
+      "id": "supplier_narrow",
+      "request": {
+        "method": "GET",
+        "url": "/api/v1/answer-samples/procurement",
+        "identity": "chat01-a",
+        "headers": {
+          "X-User-Id": "chat01-a",
+          "X-User-Roles": "analyst"
+        }
+      },
+      "expected": "200 + only A rows",
+      "actual": {
+        "status": 200,
+        "body": {
+          "state": "READY",
+          "reason": null,
+          "protocolVersion": "chat01-card/v2",
+          "degraded": false,
+          "total": 1,
+          "filters": {
+            "organizationCodes": [
+              "A"
+            ],
+            "supplierKeys": [
+              "甲"
+            ],
+            "period": null,
+            "siteCode": null,
+            "unit": "件"
+          },
+          "metrics": [
+            {
+              "key": "overdueLines",
+              "label": "逾期行数",
+              "value": 1,
+              "unit": null
+            },
+            {
+              "key": "overdueQty",
+              "label": "逾期未交量",
+              "value": 30,
+              "unit": "件"
+            },
+            {
+              "key": "missingDateLines",
+              "label": "缺日期异常行数",
+              "value": 0,
+              "unit": null
+            },
+            {
+              "key": "dueTodayLines",
+              "label": "今日到期行数",
+              "value": 1,
+              "unit": null
+            },
+            {
+              "key": "excludedClosedLines",
+              "label": "已关闭排除行数",
+              "value": 0,
+              "unit": null
+            },
+            {
+              "key": "settledLines",
+              "label": "已结清行数",
+              "value": 0,
+              "unit": null
+            }
+          ],
+          "rows": [
+            {
+              "orgCode": "A",
+              "poNo": "PO01",
+              "poLine": 10,
+              "openQty": 30,
+              "unit": "件"
+            }
+          ]
+        },
+        "leakCheck": {
+          "contains_PO01": true,
+          "contains_140": false,
+          "contains_80": false
+        }
+      }
+    },
+    {
+      "id": "no_org",
+      "request": {
+        "method": "GET",
+        "url": "/api/v1/answer-samples/procurement",
+        "identity": "chat01-none",
+        "headers": {
+          "X-User-Id": "chat01-none",
+          "X-User-Roles": "viewer"
+        }
+      },
+      "expected": "200 EMPTY/NO_AUTHORIZED_SCOPE",
+      "actual": {
+        "status": 200,
+        "body": {
+          "state": "EMPTY",
+          "reason": "NO_AUTHORIZED_SCOPE",
+          "protocolVersion": "chat01-card/v2",
+          "degraded": false,
+          "total": 0,
+          "filters": {
+            "organizationCodes": [],
+            "supplierKeys": [],
+            "period": null,
+            "siteCode": null,
+            "unit": "件"
+          },
+          "metrics": [],
+          "rows": []
+        },
+        "leakCheck": {
+          "contains_PO01": false,
+          "contains_140": false,
+          "contains_80": false
+        }
+      }
+    },
+    {
+      "id": "admin_a",
+      "request": {
+        "method": "GET",
+        "url": "/api/v1/answer-samples/procurement",
+        "identity": "orch-admin",
+        "headers": {
+          "X-User-Id": "orch-admin",
+          "X-User-Roles": "admin"
+        }
+      },
+      "expected": "200 READY 2 lines 60 units",
+      "actual": {
+        "status": 200,
+        "body": {
+          "state": "READY",
+          "reason": null,
+          "protocolVersion": "chat01-card/v2",
+          "degraded": false,
+          "total": 2,
+          "filters": {
+            "organizationCodes": [
+              "A"
+            ],
+            "supplierKeys": [],
+            "period": null,
+            "siteCode": null,
+            "unit": "件"
+          },
+          "metrics": [
+            {
+              "key": "overdueLines",
+              "label": "逾期行数",
+              "value": 2,
+              "unit": null
+            },
+            {
+              "key": "overdueQty",
+              "label": "逾期未交量",
+              "value": 60,
+              "unit": "件"
+            },
+            {
+              "key": "missingDateLines",
+              "label": "缺日期异常行数",
+              "value": 1,
+              "unit": null
+            },
+            {
+              "key": "dueTodayLines",
+              "label": "今日到期行数",
+              "value": 1,
+              "unit": null
+            },
+            {
+              "key": "excludedClosedLines",
+              "label": "已关闭排除行数",
+              "value": 1,
+              "unit": null
+            },
+            {
+              "key": "settledLines",
+              "label": "已结清行数",
+              "value": 1,
+              "unit": null
+            }
+          ],
+          "rows": [
+            {
+              "orgCode": "A",
+              "poNo": "PO04",
+              "poLine": 10,
+              "openQty": 30,
+              "unit": "件"
+            },
+            {
+              "orgCode": "A",
+              "poNo": "PO01",
+              "poLine": 10,
+              "openQty": 30,
+              "unit": "件"
+            }
+          ]
+        },
+        "leakCheck": {
+          "contains_PO01": true,
+          "contains_140": false,
+          "contains_80": true
+        }
+      }
+    },
+    {
+      "id": "ab_default",
+      "request": {
+        "method": "GET",
+        "url": "/api/v1/answer-samples/procurement",
+        "identity": "chat01-ab",
+        "headers": {
+          "X-User-Id": "chat01-ab",
+          "X-User-Roles": "analyst"
+        }
+      },
+      "expected": "200 READY 3 lines 140 units",
+      "actual": {
+        "status": 200,
+        "body": {
+          "state": "READY",
+          "reason": null,
+          "protocolVersion": "chat01-card/v2",
+          "degraded": false,
+          "total": 3,
+          "filters": {
+            "organizationCodes": [
+              "A",
+              "B"
+            ],
+            "supplierKeys": [],
+            "period": null,
+            "siteCode": null,
+            "unit": "件"
+          },
+          "metrics": [
+            {
+              "key": "overdueLines",
+              "label": "逾期行数",
+              "value": 3,
+              "unit": null
+            },
+            {
+              "key": "overdueQty",
+              "label": "逾期未交量",
+              "value": 140,
+              "unit": "件"
+            },
+            {
+              "key": "missingDateLines",
+              "label": "缺日期异常行数",
+              "value": 1,
+              "unit": null
+            },
+            {
+              "key": "dueTodayLines",
+              "label": "今日到期行数",
+              "value": 1,
+              "unit": null
+            },
+            {
+              "key": "excludedClosedLines",
+              "label": "已关闭排除行数",
+              "value": 1,
+              "unit": null
+            },
+            {
+              "key": "settledLines",
+              "label": "已结清行数",
+              "value": 1,
+              "unit": null
+            }
+          ],
+          "rows": [
+            {
+              "orgCode": "A",
+              "poNo": "PO04",
+              "poLine": 10,
+              "openQty": 30,
+              "unit": "件"
+            },
+            {
+              "orgCode": "B",
+              "poNo": "PO01",
+              "poLine": 10,
+              "openQty": 80,
+              "unit": "件"
+            },
+            {
+              "orgCode": "A",
+              "poNo": "PO01",
+              "poLine": 10,
+              "openQty": 30,
+              "unit": "件"
+            }
+          ]
+        },
+        "leakCheck": {
+          "contains_PO01": true,
+          "contains_140": true,
+          "contains_80": true
+        }
+      }
+    }
+  ]
+}

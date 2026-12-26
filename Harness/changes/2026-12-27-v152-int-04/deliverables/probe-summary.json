@@ -1,0 +1,13 @@
+{
+  "procOk": 200,
+  "prodOk": 200,
+  "procDenied": 403,
+  "prodDenied": 403,
+  "procNoData": 200,
+  "prodNoData": 200,
+  "procOverdueQty": 60,
+  "prodValue": 73.33,
+  "proc30": 30,
+  "answerStatusProc": "OK",
+  "answerStatusProd": "OK"
+}

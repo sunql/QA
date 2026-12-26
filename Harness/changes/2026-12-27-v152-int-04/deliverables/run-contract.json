@@ -1,0 +1,187 @@
+{
+  "contractName": "INT-04 Run Response Contract",
+  "contractVersion": "int04-run-contract-v1",
+  "package": "V1.5.2-A1-INT-04",
+  "baselineSha": "31f910ee31f3b4b8bee16a38ecb1cb3edaddb023",
+  "environment": {
+    "isolation": "isolated test PG qa_metadata_test_v152_a1 (real PostgreSQL, alembic head 0232)",
+    "switches": {
+      "ENABLE_AI_APPLICATIONS": "true (test/probe only; default false)"
+    },
+    "productionValues": "unknown (not touched)",
+    "externalSource": "PENDING/UNKNOWN (isolated tables v15_int04_src.* only)"
+  },
+  "recipients": [
+    "A2-CHAT-01",
+    "A3-CHAT-02",
+    "D2-INT-05",
+    "D3-OPS-01"
+  ],
+  "receiverFeedback": "pending (first-batch parallel); independent validation completed",
+  "applications": [
+    {
+      "appKey": "procurement-readonly",
+      "objectCode": "PO",
+      "metricKey": "PROCUREMENT_OVERDUE_LINES",
+      "metricVersion": "v1.0",
+      "datasetKey": "procurement_src_v1",
+      "sourceTable": "v15_int04_src.proc_src",
+      "sourceVersion": "src-1 (success sample); src-2 equal-total; src-3 60->30",
+      "organizations": ["A", "B"],
+      "authorizedOrganizationsByRole": {
+        "P108_PROC_VIEWER": ["A"]
+      },
+      "businessTime": {
+        "asOfDate": "2026-12-14",
+        "timezone": null,
+        "timezoneNote": "fixed factory-local date in manifest defaultAsOfDate; IANA timezone not configured (unknown)"
+      },
+      "snapshotIds": ["ont06-policy-v1"],
+      "sourceVersions": [
+        {"documentId": "ont06_policy_v1.pdf", "versionId": "v1", "snapshotId": "ont06-policy-v1"},
+        {"documentId": "ont06_appendix_v1.xlsx", "versionId": "v1", "snapshotId": "ont06-policy-v1"}
+      ],
+      "semanticReleaseVersion": "2026.12.1",
+      "truth": {
+        "success": {"HTTP": 200, "overdueLines": 2, "overdueQty": 60, "rowKeys": ["A:PO01:10", "A:PO04:10"]},
+        "followUpSupplierJia": {"HTTP": 200, "overdueLines": 1, "overdueQty": 30, "rowKeys": ["A:PO01:10"], "writeToolCalls": 0},
+        "expandAuthorizedAB": {"HTTP": 200, "overdueLines": 3, "overdueQty": 140},
+        "afterD1Receipt30": {"HTTP": 200, "overdueLines": 1, "overdueQty": 30, "rowKeys": ["A:PO04:10"]},
+        "equalTotalAdjustment": {"HTTP": 200, "overdueQty": 60, "rowKeys": ["A:PO04:10"], "rowKeysDigestChanges": true},
+        "unauthorized": {"HTTP": 403, "code": "APPLICATION_NOT_AUTHORIZED"},
+        "noData": {"HTTP": 200, "overdueLines": 0, "overdueQty": null, "rows": [], "resultStatus": "OK"}
+      }
+    },
+    {
+      "appKey": "production-plan-attainment",
+      "objectCode": "PRODUCTION_PLAN",
+      "metricKey": "PRODUCTION_PLAN_ATTAINMENT",
+      "metricVersion": "v1.0",
+      "datasetKey": "production_src_v1",
+      "sourceTable": "v15_int04_src.prod_src",
+      "sourceVersion": "plan-1",
+      "organizations": ["PLANT"],
+      "authorizedOrganizationsByRole": {
+        "P108_PROD_VIEWER": ["PLANT"]
+      },
+      "businessTime": {
+        "asOfDate": null,
+        "period": "2026-12",
+        "timezone": null,
+        "timezoneNote": "period parameter only; IANA timezone not configured (unknown)"
+      },
+      "snapshotIds": ["prod-plan-policy-v1"],
+      "sourceVersions": [
+        {"documentId": "production_plan_definition.md", "versionId": "v1", "snapshotId": "prod-plan-policy-v1"}
+      ],
+      "semanticReleaseVersion": "2026.12.1",
+      "truth": {
+        "success": {"HTTP": 200, "value": 73.33, "numerator": 110, "denominator": 150, "displayText": "73.33%"},
+        "crossPeriodExcluded": {"HTTP": 200, "note": "period 2026-11 rows excluded from 2026-12 sum"},
+        "zeroTotalPlan": {"HTTP": 200, "status": "NO_DATA", "value": null, "displayText": "无数据", "resultStatus": "NO_DATA"},
+        "unauthorized": {"HTTP": 403, "code": "APPLICATION_NOT_AUTHORIZED"}
+      }
+    }
+  ],
+  "runRead": {
+    "endpoints": {
+      "refresh": "POST /api/v1/ai-applications/datasets/{datasetKey}/refresh (DB admin)",
+      "refreshRecords": "GET /api/v1/ai-applications/datasets/{datasetKey}/refreshes (DB admin)",
+      "resolve": "GET /api/v1/ai-applications/{appKey}/resolve",
+      "createSession": "POST /api/v1/ai-applications/{appKey}/sessions",
+      "query": "POST /api/v1/ai-applications/{appKey}/query",
+      "getRun": "GET /api/v1/ai-applications/{appKey}/runs/{runId}",
+      "resumeRun": "POST /api/v1/ai-applications/{appKey}/runs/{runId}/resume",
+      "evidence": "GET /api/v1/ai-applications/{appKey}/runs/{runId}/evidence",
+      "citation": "GET /api/v1/ai-applications/{appKey}/citations/{citationId}?versionNo=",
+      "toolGuard": "POST /api/v1/ai-applications/{appKey}/tools/guard"
+    },
+    "topLevelFields": [
+      "runId",
+      "executionId",
+      "sessionId",
+      "appKey",
+      "versionNo",
+      "manifestDigest",
+      "status",
+      "result",
+      "evidenceLocator",
+      "createdTime",
+      "finishedTime",
+      "resumed"
+    ],
+    "executionIdLocation": "RunRead.executionId (and ai_application_run.execution_id); intentionally not inside result so result stays comparable across runs"
+  },
+  "resultRunContract": {
+    "path": "RunRead.result.runContract",
+    "fields": {
+      "contractVersion": "string (int04-run-contract-v1)",
+      "unknown": "boolean (true only for legacy runs missing contract)",
+      "objectCode": "string|null",
+      "metricKey": "string|null",
+      "metricVersion": "string|null",
+      "businessTime": {"asOfDate": "string|null", "period": "string|null", "timezone": "string|null"},
+      "authorizationScope": {
+        "organizations": "string[]",
+        "effectiveRoles": "string[]",
+        "organizationScope": "string|null"
+      },
+      "sourceVersions": [
+        {"citationId": "string", "documentId": "string", "versionId": "string", "snapshotId": "string", "locator": "string"}
+      ],
+      "snapshotIds": "string[]",
+      "datasetSnapshot": {
+        "datasetKey": "string",
+        "runNo": "integer",
+        "sourceTable": "string",
+        "sourceVersion": "string",
+        "sourceDigest": "string(sha256 hex)",
+        "refreshedAt": "ISO-8601 UTC"
+      },
+      "rowKeysDigest": "string(sha256 hex of sorted result row keys)",
+      "rowCount": "integer",
+      "semanticReleaseVersion": "string|null",
+      "resultStatus": "string (OK|NO_DATA)",
+      "degradation": {
+        "degraded": "boolean|null",
+        "reasons": "string[]",
+        "known": "boolean",
+        "reason": "string (only for legacy unknown)"
+      }
+    }
+  },
+  "degradationCodes": {
+    "UNIFIED_QUERY_NOT_BOUND": "query executed by application dataset direct read; B1 unified semantic query ai_application entry is not wired (always present on new runs today)",
+    "STATIC_DATASET_NO_REFRESH": "dataset has no refresh provenance (static/legacy rows)",
+    "SEMANTIC_RELEASE_UNBOUND": "manifest/resolved semantic release version is empty",
+    "ANSWER_LLM_UNAVAILABLE": "model gateway unavailable (structured answerStatus=LLM_UNAVAILABLE, HTTP still 200 with query result)",
+    "ANSWER_LLM_CALL_FAILED": "model call failed (structured answerStatus=LLM_CALL_FAILED)",
+    "ANSWER_MODEL_NOT_FOUND": "manifest model config missing/disabled (answerStatus=MODEL_NOT_FOUND)",
+    "LEGACY_RUN_MISSING_CONTRACT": "historical run stored before contract; unknown=true, degradation.known=false"
+  },
+  "rejectionSamples": {
+    "unauthorizedQuery": {"HTTP": 403, "code": "APPLICATION_NOT_AUTHORIZED", "leakage": "none"},
+    "staticDatasetNotRefreshed": {"HTTP": 409, "code": "DATASET_NOT_REFRESHED", "requiredFlag": "manifest query.requireRefresh=true"},
+    "organizationOutOfScope": {"HTTP": 403, "code": "ORGANIZATION_OUT_OF_SCOPE"},
+    "resourceUnavailable": {"HTTP": 409, "code": "VERSION_RESOURCES_UNAVAILABLE"},
+    "appDisabled": {"HTTP": 409, "code": "APP_DISABLED"},
+    "writeToolBlocked": {"HTTP": 403, "code": "TOOL_WRITE_CATEGORY"},
+    "invalidSourceTable": {"HTTP": 422, "code": "SOURCE_TABLE_INVALID"}
+  },
+  "b1UnifiedQueryGap": {
+    "status": "PENDING",
+    "owner": "B1-INT-01",
+    "finding": "UNIFIED_QUERY_ENTRIES includes ai_application id, but zero call sites in ai_application_* services; unified resolveSource only supports procurement pending-delivery bindings (no production ratio, no ai_application_dataset_row).",
+    "consumerContractTest": "app/tests/unit/test_v15_int_04_contract.py + app/tests/integration/test_v15_int_04_apps.py",
+    "rerunCondition": "after B1 delivers query-contract.json and wires ai_application entry; then compare same-snapshot unified receipt with RunRead.result.runContract"
+  },
+  "evidenceFiles": {
+    "responses": "deliverables/responses-contract.json",
+    "sourceTrace": "deliverables/source-trace.json",
+    "sourceMap": "deliverables/source-map.csv",
+    "failureSamples": "deliverables/failure-samples.json",
+    "isolatedSourceChange": "deliverables/isolated-source-change.json",
+    "recoveryReconciliation": "deliverables/recovery-reconciliation.json",
+    "degradationSamples": "deliverables/degradation-samples.json"
+  }
+}

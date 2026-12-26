@@ -1,0 +1,155 @@
+{
+  "environment": "isolated test PG qa_metadata_test_v152_a1",
+  "procurement": {
+    "v2VersionNo": 2,
+    "grayStatus": 200,
+    "grayResolveVersionNo": 2,
+    "grayResolveHitType": "GRAY",
+    "withdrawStatus": 200,
+    "rollbackStatus": 200,
+    "afterRollbackActiveVersionNo": 1,
+    "grantRemovedStatus": 200,
+    "revokedResolve": {
+      "httpStatus": 403,
+      "code": "APPLICATION_NOT_AUTHORIZED",
+      "details": {
+        "code": "APPLICATION_NOT_AUTHORIZED"
+      },
+      "message": null
+    },
+    "rollbackAgainStatus": 200,
+    "afterGrantRevokeRollback": {
+      "activeVersionNo": 1,
+      "resolve": {
+        "httpStatus": 403,
+        "code": "APPLICATION_NOT_AUTHORIZED",
+        "details": {
+          "code": "APPLICATION_NOT_AUTHORIZED"
+        },
+        "message": null
+      },
+      "grantRestored": false
+    },
+    "historyActions": [
+      "rolled_back",
+      "grant_removed",
+      "rolled_back",
+      "gray_withdrawn",
+      "gray",
+      "version_validated",
+      "version_created",
+      "published",
+      "version_validated",
+      "version_created",
+      "grant_added",
+      "created"
+    ]
+  },
+  "production": {
+    "before": {
+      "versionNo": 1,
+      "manifestDigest": "c3b7ff823830ddb75b539d3ca06a5f449a2f6c9d9a0b40378ad843c7b176df5f",
+      "value": 73.33,
+      "numerator": 110,
+      "denominator": 150,
+      "citations": [
+        {
+          "citationId": "prod-plan-metric-def",
+          "snapshotId": "prod-plan-policy-v1",
+          "documentId": "production_plan_definition.md",
+          "versionId": "v1",
+          "locator": "section:计划达成率"
+        }
+      ],
+      "rowKeysDigest": "3da08364d039e0190ee333f54a05514226b30e941958f10a51a359f3a9a7cbc6",
+      "degradation": {
+        "degraded": true,
+        "reasons": [
+          "UNIFIED_QUERY_NOT_BOUND"
+        ],
+        "known": true
+      },
+      "runId": "daec0846-28be-4ea7-9fb3-e23a4ea7fe9d",
+      "executionId": "0dc0bdbb-1bb0-44bd-8595-4d2181cd0269"
+    },
+    "afterProcurementSourceChanges": {
+      "versionNo": 1,
+      "manifestDigest": "c3b7ff823830ddb75b539d3ca06a5f449a2f6c9d9a0b40378ad843c7b176df5f",
+      "value": 73.33,
+      "numerator": 110,
+      "denominator": 150,
+      "citations": [
+        {
+          "citationId": "prod-plan-metric-def",
+          "snapshotId": "prod-plan-policy-v1",
+          "documentId": "production_plan_definition.md",
+          "versionId": "v1",
+          "locator": "section:计划达成率"
+        }
+      ],
+      "rowKeysDigest": "3da08364d039e0190ee333f54a05514226b30e941958f10a51a359f3a9a7cbc6",
+      "degradation": {
+        "degraded": true,
+        "reasons": [
+          "UNIFIED_QUERY_NOT_BOUND"
+        ],
+        "known": true
+      },
+      "runId": "1ce7c3ad-6abb-44e0-a210-36e678be0007",
+      "executionId": "ecad1540-ccad-47a8-813b-f6c3a3e3a41d"
+    },
+    "duringProcurementGray": {
+      "versionNo": 1,
+      "manifestDigest": "c3b7ff823830ddb75b539d3ca06a5f449a2f6c9d9a0b40378ad843c7b176df5f",
+      "value": 73.33,
+      "numerator": 110,
+      "denominator": 150,
+      "citations": [
+        {
+          "citationId": "prod-plan-metric-def",
+          "snapshotId": "prod-plan-policy-v1",
+          "documentId": "production_plan_definition.md",
+          "versionId": "v1",
+          "locator": "section:计划达成率"
+        }
+      ],
+      "rowKeysDigest": "3da08364d039e0190ee333f54a05514226b30e941958f10a51a359f3a9a7cbc6",
+      "degradation": {
+        "degraded": true,
+        "reasons": [
+          "UNIFIED_QUERY_NOT_BOUND"
+        ],
+        "known": true
+      },
+      "runId": "bf2b69ea-20a0-43d2-98e9-9f6591208f94",
+      "executionId": "e4120572-a119-4b07-ad40-a716cdd4e248"
+    },
+    "afterProcurementRollback": {
+      "versionNo": 1,
+      "manifestDigest": "c3b7ff823830ddb75b539d3ca06a5f449a2f6c9d9a0b40378ad843c7b176df5f",
+      "value": 73.33,
+      "numerator": 110,
+      "denominator": 150,
+      "citations": [
+        {
+          "citationId": "prod-plan-metric-def",
+          "snapshotId": "prod-plan-policy-v1",
+          "documentId": "production_plan_definition.md",
+          "versionId": "v1",
+          "locator": "section:计划达成率"
+        }
+      ],
+      "rowKeysDigest": "3da08364d039e0190ee333f54a05514226b30e941958f10a51a359f3a9a7cbc6",
+      "degradation": {
+        "degraded": true,
+        "reasons": [
+          "UNIFIED_QUERY_NOT_BOUND"
+        ],
+        "known": true
+      },
+      "runId": "73e0ab85-14b1-4aca-8f50-7196c6cc63fe",
+      "executionId": "bc3f97f7-201d-4f4f-a26c-7360f887f6ef"
+    }
+  },
+  "productionInvariant": true
+}

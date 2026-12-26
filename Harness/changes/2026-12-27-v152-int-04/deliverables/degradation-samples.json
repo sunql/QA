@@ -1,0 +1,63 @@
+{
+  "environment": "isolated test PG qa_metadata_test_v152_a1",
+  "model": "local-gateway:Inkling-2-Mini-oQ4e-mtp",
+  "refreshedSuccess": {
+    "runId": "baebc5b8-eb8a-459b-8013-c6ad48e9c8bb",
+    "executionId": "caad42eb-8136-4f85-977c-9cdb5f7cb8dc",
+    "degradation": {
+      "degraded": true,
+      "reasons": [
+        "UNIFIED_QUERY_NOT_BOUND"
+      ],
+      "known": true
+    },
+    "answerStatus": "OK",
+    "sourceVersion": "src-1",
+    "resultStatus": "OK"
+  },
+  "staticDatasetAndModelUnavailable": {
+    "runId": "a28ac21e-c1a1-4403-8a77-1381e4e83390",
+    "executionId": "6e6e6a02-c9a5-49fa-a62b-d16df76ba86e",
+    "degradation": {
+      "degraded": true,
+      "reasons": [
+        "UNIFIED_QUERY_NOT_BOUND",
+        "STATIC_DATASET_NO_REFRESH",
+        "ANSWER_LLM_UNAVAILABLE"
+      ],
+      "known": true
+    },
+    "answerStatus": "LLM_UNAVAILABLE",
+    "datasetProvenance": null
+  },
+  "legacyRunMissingContract": {
+    "runId": "legacy-run-v152-probe",
+    "httpStatus": 200,
+    "runContract": {
+      "contractVersion": "int04-run-contract-v1",
+      "unknown": true,
+      "objectCode": null,
+      "metricKey": null,
+      "metricVersion": null,
+      "businessTime": {
+        "asOfDate": null,
+        "period": null,
+        "timezone": null
+      },
+      "authorizationScope": null,
+      "sourceVersions": [],
+      "snapshotIds": [],
+      "datasetSnapshot": null,
+      "rowKeysDigest": null,
+      "rowCount": null,
+      "semanticReleaseVersion": null,
+      "resultStatus": null,
+      "degradation": {
+        "degraded": null,
+        "reasons": [],
+        "known": false,
+        "reason": "LEGACY_RUN_MISSING_CONTRACT"
+      }
+    }
+  }
+}

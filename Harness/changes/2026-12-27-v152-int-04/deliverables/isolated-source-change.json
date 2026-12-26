@@ -1,0 +1,105 @@
+{
+  "environment": "isolated test PG qa_metadata_test_v152_a1",
+  "procurement": {
+    "run1_src1": {
+      "runId": "baebc5b8-eb8a-459b-8013-c6ad48e9c8bb",
+      "executionId": "caad42eb-8136-4f85-977c-9cdb5f7cb8dc",
+      "overdueLines": 2,
+      "overdueQty": 60,
+      "rows": [
+        "D1",
+        "D6"
+      ],
+      "rowKeysDigest": "b35a2c79ad69fcad0e7e35be9799433ba18847308e55772767456373a28c222a",
+      "datasetSnapshot": {
+        "datasetKey": "procurement_src_v1",
+        "runNo": 1,
+        "sourceTable": "v15_int04_src.proc_src",
+        "sourceVersion": "src-1",
+        "sourceDigest": "21f647ae371a71f1071811fc6231bd62376696e0270b522e4c93ca2ce08c8ddd",
+        "refreshedAt": "2026-12-26T17:17:57.243327+00:00"
+      }
+    },
+    "run2_src2_equalTotalChange": {
+      "runId": "b90c14ed-9c54-45ab-9542-5de621fd030d",
+      "executionId": "ac325382-06b3-4c85-ad50-df82da8fff70",
+      "overdueLines": 1,
+      "overdueQty": 60,
+      "rows": [
+        "D6"
+      ],
+      "rowKeysDigest": "d497d7500f00b1894876c109cd479bf3a0245761018f1088ad41e8070827fedd",
+      "digestChanged": true,
+      "datasetSnapshot": {
+        "datasetKey": "procurement_src_v1",
+        "runNo": 2,
+        "sourceTable": "v15_int04_src.proc_src",
+        "sourceVersion": "src-2",
+        "sourceDigest": "11262a1be135095c0e6c6035e295b42ff61e318cc11b7d0730f0b710f299d4aa",
+        "refreshedAt": "2026-12-26T17:19:21.264423+00:00"
+      }
+    },
+    "run3_src3_60to30": {
+      "runId": "209b8f86-b5cf-4da9-90db-7605ffaf2eb8",
+      "executionId": "97a17aba-77af-4fac-bf99-9185f76cfe5c",
+      "overdueLines": 1,
+      "overdueQty": 30,
+      "rows": [
+        "D6"
+      ],
+      "rowKeysDigest": "d497d7500f00b1894876c109cd479bf3a0245761018f1088ad41e8070827fedd",
+      "datasetSnapshot": {
+        "datasetKey": "procurement_src_v1",
+        "runNo": 3,
+        "sourceTable": "v15_int04_src.proc_src",
+        "sourceVersion": "src-3",
+        "sourceDigest": "eee15a5feb71afac2795c6f80c1360fc863fa8039c5d5b767a45167aface1c88",
+        "refreshedAt": "2026-12-26T17:19:21.309450+00:00"
+      }
+    },
+    "refreshRuns": [
+      {
+        "runNo": 1,
+        "sourceVersion": "src-1",
+        "updated": 0,
+        "unchanged": 0
+      },
+      {
+        "runNo": 2,
+        "sourceVersion": "src-2",
+        "updated": 2,
+        "unchanged": 5
+      },
+      {
+        "runNo": 3,
+        "sourceVersion": "src-3",
+        "updated": 1,
+        "unchanged": 6
+      }
+    ]
+  },
+  "productionUnchangedAcrossProcurementRefresh": {
+    "beforeValue": 73.33,
+    "afterProcurementChangesValue": 73.33,
+    "afterManifestDigest": "c3b7ff823830ddb75b539d3ca06a5f449a2f6c9d9a0b40378ad843c7b176df5f",
+    "beforeManifestDigest": "c3b7ff823830ddb75b539d3ca06a5f449a2f6c9d9a0b40378ad843c7b176df5f",
+    "datasetProvenance": {
+      "actor": "p108-admin",
+      "added": 5,
+      "runNo": 1,
+      "removed": 0,
+      "updated": 0,
+      "rowCount": 5,
+      "unchanged": 0,
+      "datasetKey": "production_src_v1",
+      "refreshedAt": "2026-12-26T17:17:57.257369+00:00",
+      "sourceTable": "v15_int04_src.prod_src",
+      "sourceDigest": "fbfad0d42acdabb8fda513a5cfdd40822c8be13960ffceccd5e6c58808fe5d68",
+      "organizations": [
+        "PLANT"
+      ],
+      "sourceVersion": "plan-1"
+    },
+    "sourceVersion": "plan-1"
+  }
+}

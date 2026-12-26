@@ -1,0 +1,583 @@
+{
+  "environment": {
+    "database": "isolated test PG qa_metadata_test_v152_a1 (real PostgreSQL)",
+    "model": "local-gateway:Inkling-2-Mini-oQ4e-mtp",
+    "note": "脱敏响应摘要；非生产、非正式 G2/G4 签署证据；数据为任务书 D1–D7/生产两行合成样本"
+  },
+  "procurement": {
+    "success": {
+      "runId": "baebc5b8-eb8a-459b-8013-c6ad48e9c8bb",
+      "executionId": "caad42eb-8136-4f85-977c-9cdb5f7cb8dc",
+      "sessionId": "253c9a89-5b7b-4a47-94c4-b1757067b565",
+      "appKey": "procurement-readonly",
+      "versionNo": 1,
+      "manifestDigest": "cb54bef4f892ba2122237940e6e1bf1f8de1fe421a4f237e33d8b973867bf893",
+      "status": "SUCCEEDED",
+      "runContract": {
+        "contractVersion": "int04-run-contract-v1",
+        "unknown": false,
+        "objectCode": "PO",
+        "metricKey": "PROCUREMENT_OVERDUE_LINES",
+        "metricVersion": "v1.0",
+        "businessTime": {
+          "asOfDate": "2026-12-14",
+          "period": null,
+          "timezone": null
+        },
+        "authorizationScope": {
+          "organizations": [
+            "A"
+          ],
+          "effectiveRoles": [
+            "P108_PROC_VIEWER"
+          ],
+          "organizationScope": null
+        },
+        "sourceVersions": [
+          {
+            "citationId": "appendix-v1-overdue",
+            "documentId": "ont06_appendix_v1.xlsx",
+            "versionId": "v1",
+            "snapshotId": "ont06-policy-v1",
+            "locator": "sheet:逾期明细;cell:B2"
+          },
+          {
+            "citationId": "policy-v1-art2",
+            "documentId": "ont06_policy_v1.pdf",
+            "versionId": "v1",
+            "snapshotId": "ont06-policy-v1",
+            "locator": "page:1;section:第二条"
+          }
+        ],
+        "snapshotIds": [
+          "ont06-policy-v1"
+        ],
+        "datasetSnapshot": {
+          "datasetKey": "procurement_src_v1",
+          "runNo": 1,
+          "sourceTable": "v15_int04_src.proc_src",
+          "sourceVersion": "src-1",
+          "sourceDigest": "21f647ae371a71f1071811fc6231bd62376696e0270b522e4c93ca2ce08c8ddd",
+          "refreshedAt": "2026-12-26T17:17:57.243327+00:00"
+        },
+        "rowKeysDigest": "b35a2c79ad69fcad0e7e35be9799433ba18847308e55772767456373a28c222a",
+        "rowCount": 2,
+        "semanticReleaseVersion": "2026.12.1",
+        "resultStatus": "OK",
+        "degradation": {
+          "degraded": true,
+          "reasons": [
+            "UNIFIED_QUERY_NOT_BOUND"
+          ],
+          "known": true
+        }
+      },
+      "resultStatus": "OK",
+      "overdueLines": 2,
+      "overdueQty": 60,
+      "overdueByUnit": [
+        {
+          "unit": "件",
+          "lines": 2,
+          "qty": 60
+        }
+      ],
+      "rows": [
+        {
+          "orgCode": "A",
+          "rowKey": "A:PO01:10",
+          "sample": "D1",
+          "poNo": "PO01",
+          "poLine": "10",
+          "supplierCode": "甲",
+          "unit": "件",
+          "orderStatus": "OPEN",
+          "expectedDate": "2026-12-13",
+          "orderQty": 100,
+          "receivedQty": 70,
+          "openQty": 30,
+          "overdueDays": 1
+        },
+        {
+          "orgCode": "A",
+          "rowKey": "A:PO04:10",
+          "sample": "D6",
+          "poNo": "PO04",
+          "poLine": "10",
+          "supplierCode": "乙",
+          "unit": "件",
+          "orderStatus": "OPEN",
+          "expectedDate": "2026-12-11",
+          "orderQty": 80,
+          "receivedQty": 50,
+          "openQty": 30,
+          "overdueDays": 3
+        }
+      ],
+      "filters": {
+        "supplierKeys": [],
+        "organizationCodes": []
+      },
+      "organizationCodes": [
+        "A"
+      ],
+      "dataset": "procurement_src_v1",
+      "datasetProvenance": {
+        "actor": "p108-admin",
+        "added": 7,
+        "runNo": 1,
+        "removed": 0,
+        "updated": 0,
+        "rowCount": 7,
+        "unchanged": 0,
+        "datasetKey": "procurement_src_v1",
+        "refreshedAt": "2026-12-26T17:17:57.243327+00:00",
+        "sourceTable": "v15_int04_src.proc_src",
+        "sourceDigest": "21f647ae371a71f1071811fc6231bd62376696e0270b522e4c93ca2ce08c8ddd",
+        "organizations": [
+          "A",
+          "B"
+        ],
+        "sourceVersion": "src-1"
+      },
+      "citations": [
+        {
+          "citationId": "appendix-v1-overdue",
+          "snapshotId": "ont06-policy-v1",
+          "documentId": "ont06_appendix_v1.xlsx",
+          "versionId": "v1",
+          "locator": "sheet:逾期明细;cell:B2"
+        },
+        {
+          "citationId": "policy-v1-art2",
+          "snapshotId": "ont06-policy-v1",
+          "documentId": "ont06_policy_v1.pdf",
+          "versionId": "v1",
+          "locator": "page:1;section:第二条"
+        }
+      ],
+      "toolCalls": [],
+      "writeToolCalls": 0,
+      "answer": {
+        "answerStatus": "OK",
+        "modelConfigId": 2,
+        "modelName": "Inkling-2-Mini-oQ4e-mtp",
+        "errorCode": null,
+        "retrievalMethod": "knowledge_snapshot_keyword",
+        "retrievalSnapshotIds": [
+          "ont06-policy-v1"
+        ],
+        "retrievedCount": 2,
+        "usage": {
+          "promptTokens": 793,
+          "completionTokens": 1024,
+          "totalTokens": 1817,
+          "cost": 0.0,
+          "costSource": "measured"
+        },
+        "answerExcerpt": "依据只读查询结果（asOfDate 2026-12-14）与《policy-v1-art2》判定规则（承诺到货日期早于工厂当地当天且未交数量大于 0 判为逾期），截至 2026-12-14 逾期且未交齐的订单行为 2 条，均属组织 A、单位为件，合计未交 60 件：\n\n| 组织 | 订单号-行 | 供应商 | 承诺交期 | 订购量 | 已收 | 未交 | 逾期天数 |\n|---|---|---|---|---|---|---|---|\n| A | PO01-10 | 甲 | "
+      }
+    },
+    "unauthorized": {
+      "httpStatus": 403,
+      "code": "APPLICATION_NOT_AUTHORIZED",
+      "details": {
+        "code": "APPLICATION_NOT_AUTHORIZED"
+      },
+      "message": null
+    },
+    "noData": {
+      "runId": "65d2bd87-00e7-4c1c-a942-6547fcf19590",
+      "executionId": "c38d6b6e-d253-4740-bcc6-f104012d945b",
+      "sessionId": "e49b4208-07a5-4f65-9ca1-b5d83289d8de",
+      "appKey": "procurement-readonly",
+      "versionNo": 1,
+      "manifestDigest": "cb54bef4f892ba2122237940e6e1bf1f8de1fe421a4f237e33d8b973867bf893",
+      "status": "SUCCEEDED",
+      "runContract": {
+        "contractVersion": "int04-run-contract-v1",
+        "unknown": false,
+        "objectCode": "PO",
+        "metricKey": "PROCUREMENT_OVERDUE_LINES",
+        "metricVersion": "v1.0",
+        "businessTime": {
+          "asOfDate": "2026-12-14",
+          "period": null,
+          "timezone": null
+        },
+        "authorizationScope": {
+          "organizations": [
+            "A"
+          ],
+          "effectiveRoles": [
+            "P108_PROC_VIEWER"
+          ],
+          "organizationScope": null
+        },
+        "sourceVersions": [
+          {
+            "citationId": "appendix-v1-overdue",
+            "documentId": "ont06_appendix_v1.xlsx",
+            "versionId": "v1",
+            "snapshotId": "ont06-policy-v1",
+            "locator": "sheet:逾期明细;cell:B2"
+          },
+          {
+            "citationId": "policy-v1-art2",
+            "documentId": "ont06_policy_v1.pdf",
+            "versionId": "v1",
+            "snapshotId": "ont06-policy-v1",
+            "locator": "page:1;section:第二条"
+          }
+        ],
+        "snapshotIds": [
+          "ont06-policy-v1"
+        ],
+        "datasetSnapshot": {
+          "datasetKey": "procurement_src_v1",
+          "runNo": 1,
+          "sourceTable": "v15_int04_src.proc_src",
+          "sourceVersion": "src-1",
+          "sourceDigest": "21f647ae371a71f1071811fc6231bd62376696e0270b522e4c93ca2ce08c8ddd",
+          "refreshedAt": "2026-12-26T17:17:57.243327+00:00"
+        },
+        "rowKeysDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "rowCount": 0,
+        "semanticReleaseVersion": "2026.12.1",
+        "resultStatus": "OK",
+        "degradation": {
+          "degraded": true,
+          "reasons": [
+            "UNIFIED_QUERY_NOT_BOUND"
+          ],
+          "known": true
+        }
+      },
+      "resultStatus": "OK",
+      "overdueLines": 0,
+      "overdueQty": null,
+      "overdueByUnit": [],
+      "rows": [],
+      "filters": {
+        "supplierKeys": [
+          "无此供应商"
+        ],
+        "organizationCodes": []
+      },
+      "organizationCodes": [
+        "A"
+      ],
+      "dataset": "procurement_src_v1",
+      "datasetProvenance": {
+        "actor": "p108-admin",
+        "added": 7,
+        "runNo": 1,
+        "removed": 0,
+        "updated": 0,
+        "rowCount": 7,
+        "unchanged": 0,
+        "datasetKey": "procurement_src_v1",
+        "refreshedAt": "2026-12-26T17:17:57.243327+00:00",
+        "sourceTable": "v15_int04_src.proc_src",
+        "sourceDigest": "21f647ae371a71f1071811fc6231bd62376696e0270b522e4c93ca2ce08c8ddd",
+        "organizations": [
+          "A",
+          "B"
+        ],
+        "sourceVersion": "src-1"
+      },
+      "citations": [
+        {
+          "citationId": "appendix-v1-overdue",
+          "snapshotId": "ont06-policy-v1",
+          "documentId": "ont06_appendix_v1.xlsx",
+          "versionId": "v1",
+          "locator": "sheet:逾期明细;cell:B2"
+        },
+        {
+          "citationId": "policy-v1-art2",
+          "snapshotId": "ont06-policy-v1",
+          "documentId": "ont06_policy_v1.pdf",
+          "versionId": "v1",
+          "locator": "page:1;section:第二条"
+        }
+      ],
+      "toolCalls": [],
+      "writeToolCalls": 0,
+      "answer": {
+        "answerStatus": "OK",
+        "modelConfigId": 2,
+        "modelName": "Inkling-2-Mini-oQ4e-mtp",
+        "errorCode": null,
+        "retrievalMethod": "knowledge_snapshot_keyword",
+        "retrievalSnapshotIds": [
+          "ont06-policy-v1"
+        ],
+        "retrievedCount": 2,
+        "usage": {
+          "promptTokens": 501,
+          "completionTokens": 1024,
+          "totalTokens": 1525,
+          "cost": 0.0,
+          "costSource": "measured"
+        },
+        "answerExcerpt": ""
+      }
+    }
+  },
+  "production": {
+    "success": {
+      "runId": "daec0846-28be-4ea7-9fb3-e23a4ea7fe9d",
+      "executionId": "0dc0bdbb-1bb0-44bd-8595-4d2181cd0269",
+      "sessionId": "35fdec0e-faf1-4474-94cc-39908f9fbd15",
+      "appKey": "production-plan-attainment",
+      "versionNo": 1,
+      "manifestDigest": "c3b7ff823830ddb75b539d3ca06a5f449a2f6c9d9a0b40378ad843c7b176df5f",
+      "status": "SUCCEEDED",
+      "runContract": {
+        "contractVersion": "int04-run-contract-v1",
+        "unknown": false,
+        "objectCode": "PRODUCTION_PLAN",
+        "metricKey": "PRODUCTION_PLAN_ATTAINMENT",
+        "metricVersion": "v1.0",
+        "businessTime": {
+          "asOfDate": null,
+          "period": "2026-12",
+          "timezone": null
+        },
+        "authorizationScope": {
+          "organizations": [
+            "PLANT"
+          ],
+          "effectiveRoles": [
+            "P108_PROD_VIEWER"
+          ],
+          "organizationScope": "PLANT"
+        },
+        "sourceVersions": [
+          {
+            "citationId": "prod-plan-metric-def",
+            "documentId": "production_plan_definition.md",
+            "versionId": "v1",
+            "snapshotId": "prod-plan-policy-v1",
+            "locator": "section:计划达成率"
+          }
+        ],
+        "snapshotIds": [
+          "prod-plan-policy-v1"
+        ],
+        "datasetSnapshot": {
+          "datasetKey": "production_src_v1",
+          "runNo": 1,
+          "sourceTable": "v15_int04_src.prod_src",
+          "sourceVersion": "plan-1",
+          "sourceDigest": "fbfad0d42acdabb8fda513a5cfdd40822c8be13960ffceccd5e6c58808fe5d68",
+          "refreshedAt": "2026-12-26T17:17:57.257369+00:00"
+        },
+        "rowKeysDigest": "3da08364d039e0190ee333f54a05514226b30e941958f10a51a359f3a9a7cbc6",
+        "rowCount": 2,
+        "semanticReleaseVersion": "2026.12.1",
+        "resultStatus": "OK",
+        "degradation": {
+          "degraded": true,
+          "reasons": [
+            "UNIFIED_QUERY_NOT_BOUND"
+          ],
+          "known": true
+        }
+      },
+      "resultStatus": "OK",
+      "organizationCodes": [
+        "PLANT"
+      ],
+      "value": 73.33,
+      "displayText": "73.33%",
+      "numerator": 110,
+      "denominator": 150,
+      "metricCode": "PRODUCTION_PLAN_ATTAINMENT",
+      "metricVersion": "v1.0",
+      "evidenceRows": [
+        "line1",
+        "line2"
+      ],
+      "dataset": "production_src_v1",
+      "datasetProvenance": {
+        "actor": "p108-admin",
+        "added": 5,
+        "runNo": 1,
+        "removed": 0,
+        "updated": 0,
+        "rowCount": 5,
+        "unchanged": 0,
+        "datasetKey": "production_src_v1",
+        "refreshedAt": "2026-12-26T17:17:57.257369+00:00",
+        "sourceTable": "v15_int04_src.prod_src",
+        "sourceDigest": "fbfad0d42acdabb8fda513a5cfdd40822c8be13960ffceccd5e6c58808fe5d68",
+        "organizations": [
+          "PLANT"
+        ],
+        "sourceVersion": "plan-1"
+      },
+      "citations": [
+        {
+          "citationId": "prod-plan-metric-def",
+          "snapshotId": "prod-plan-policy-v1",
+          "documentId": "production_plan_definition.md",
+          "versionId": "v1",
+          "locator": "section:计划达成率"
+        }
+      ],
+      "toolCalls": [],
+      "writeToolCalls": 0,
+      "answer": {
+        "answerStatus": "OK",
+        "modelConfigId": 2,
+        "modelName": "Inkling-2-Mini-oQ4e-mtp",
+        "errorCode": null,
+        "retrievalMethod": "knowledge_snapshot_keyword",
+        "retrievalSnapshotIds": [
+          "prod-plan-policy-v1"
+        ],
+        "retrievedCount": 1,
+        "usage": {
+          "promptTokens": 537,
+          "completionTokens": 1024,
+          "totalTokens": 1561,
+          "cost": 0.0,
+          "costSource": "measured"
+        },
+        "answerExcerpt": "- 指标：PRODUCTION_PLAN_ATTAINMENT（v1.0）计划达成率\n- 期间：2026-12\n- 站点：PLANT1\n- 单位：件\n- 分子 SUM(completed_qty)：110\n- 分母 SUM(plan_qty)：150\n- 计划达成率：73.33%（displayText：73.33%）\n- 计算：110 / 150 × 100 = 73.33%\n- 证据：evidenceRows = line1、line2；dataset = product"
+      }
+    },
+    "unauthorized": {
+      "httpStatus": 403,
+      "code": "APPLICATION_NOT_AUTHORIZED",
+      "details": {
+        "code": "APPLICATION_NOT_AUTHORIZED"
+      },
+      "message": null
+    },
+    "noData": {
+      "runId": "568466ef-15d5-4363-905e-e23b7759bcf4",
+      "executionId": "1b4f45ed-7a13-46ca-8dbc-5fe5c59a6bae",
+      "sessionId": "16e4686b-27f9-45e0-9c54-74c9776ae701",
+      "appKey": "production-plan-attainment",
+      "versionNo": 1,
+      "manifestDigest": "c3b7ff823830ddb75b539d3ca06a5f449a2f6c9d9a0b40378ad843c7b176df5f",
+      "status": "SUCCEEDED",
+      "runContract": {
+        "contractVersion": "int04-run-contract-v1",
+        "unknown": false,
+        "objectCode": "PRODUCTION_PLAN",
+        "metricKey": "PRODUCTION_PLAN_ATTAINMENT",
+        "metricVersion": "v1.0",
+        "businessTime": {
+          "asOfDate": null,
+          "period": "2026-10",
+          "timezone": null
+        },
+        "authorizationScope": {
+          "organizations": [
+            "PLANT"
+          ],
+          "effectiveRoles": [
+            "P108_PROD_VIEWER"
+          ],
+          "organizationScope": "PLANT"
+        },
+        "sourceVersions": [
+          {
+            "citationId": "prod-plan-metric-def",
+            "documentId": "production_plan_definition.md",
+            "versionId": "v1",
+            "snapshotId": "prod-plan-policy-v1",
+            "locator": "section:计划达成率"
+          }
+        ],
+        "snapshotIds": [
+          "prod-plan-policy-v1"
+        ],
+        "datasetSnapshot": {
+          "datasetKey": "production_src_v1",
+          "runNo": 1,
+          "sourceTable": "v15_int04_src.prod_src",
+          "sourceVersion": "plan-1",
+          "sourceDigest": "fbfad0d42acdabb8fda513a5cfdd40822c8be13960ffceccd5e6c58808fe5d68",
+          "refreshedAt": "2026-12-26T17:17:57.257369+00:00"
+        },
+        "rowKeysDigest": "c36c4db550d1f6440a77529242a3f3b39aea92d3b06636506b04289505def71b",
+        "rowCount": 1,
+        "semanticReleaseVersion": "2026.12.1",
+        "resultStatus": "NO_DATA",
+        "degradation": {
+          "degraded": true,
+          "reasons": [
+            "UNIFIED_QUERY_NOT_BOUND"
+          ],
+          "known": true
+        }
+      },
+      "resultStatus": "NO_DATA",
+      "organizationCodes": [
+        "PLANT"
+      ],
+      "value": null,
+      "displayText": "无数据",
+      "numerator": 0,
+      "denominator": 0,
+      "metricCode": "PRODUCTION_PLAN_ATTAINMENT",
+      "metricVersion": "v1.0",
+      "evidenceRows": [
+        "line-zero-plan"
+      ],
+      "dataset": "production_src_v1",
+      "datasetProvenance": {
+        "actor": "p108-admin",
+        "added": 5,
+        "runNo": 1,
+        "removed": 0,
+        "updated": 0,
+        "rowCount": 5,
+        "unchanged": 0,
+        "datasetKey": "production_src_v1",
+        "refreshedAt": "2026-12-26T17:17:57.257369+00:00",
+        "sourceTable": "v15_int04_src.prod_src",
+        "sourceDigest": "fbfad0d42acdabb8fda513a5cfdd40822c8be13960ffceccd5e6c58808fe5d68",
+        "organizations": [
+          "PLANT"
+        ],
+        "sourceVersion": "plan-1"
+      },
+      "citations": [
+        {
+          "citationId": "prod-plan-metric-def",
+          "snapshotId": "prod-plan-policy-v1",
+          "documentId": "production_plan_definition.md",
+          "versionId": "v1",
+          "locator": "section:计划达成率"
+        }
+      ],
+      "toolCalls": [],
+      "writeToolCalls": 0,
+      "answer": {
+        "answerStatus": "OK",
+        "modelConfigId": 2,
+        "modelName": "Inkling-2-Mini-oQ4e-mtp",
+        "errorCode": null,
+        "retrievalMethod": "knowledge_snapshot_keyword",
+        "retrievalSnapshotIds": [
+          "prod-plan-policy-v1"
+        ],
+        "retrievedCount": 1,
+        "usage": {
+          "promptTokens": 500,
+          "completionTokens": 797,
+          "totalTokens": 1297,
+          "cost": 0.0,
+          "costSource": "measured"
+        },
+        "answerExcerpt": "期间：2026-10；站点：PLANT1；指标：PRODUCTION_PLAN_ATTAINMENT v1.0；单位：件。\n\n- 分子（合计完成量）：0\n- 分母（合计计划量）：0\n- 计划达成率：无数据（value=null；displayText=无数据；status=NO_DATA）。按条款，总计划为0时显示无数据，不展示0%或其他数值。\n- 证据：evidenceRows=[\"line-zero-plan\"]；条款证据 [prod-plan-metric-def]：总"
+      }
+    }
+  }
+}

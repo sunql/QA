@@ -217,10 +217,11 @@ describe("BusinessObjectPage", () => {
     const headerClassItem = within(modal).getByText("头表类").closest(".ant-form-item") as HTMLElement;
     const headerSelect = headerClassItem.querySelector(".ant-select-selector") as HTMLElement;
     fireEvent.mouseDown(headerSelect);
-    fireEvent.click(await within(document.body).findByText("Supplier（供应商）"));
+    // ⚠️ 用 **PurchaseOrder**（未被占用）而不是 Supplier（已被 SUPPLIER 占用 ⇒ 已禁用）
+    fireEvent.click(await within(document.body).findByText("PurchaseOrder（采购订单）"));
 
-    // graphLabel 字段应该是 Input.disabled，且值为 "Supplier"
-    const graphLabelInput = (await screen.findByDisplayValue("Supplier")) as HTMLInputElement;
+    // graphLabel 字段应该是 Input.disabled，且值为 "PurchaseOrder"
+    const graphLabelInput = (await screen.findByDisplayValue("PurchaseOrder")) as HTMLInputElement;
     expect(graphLabelInput).toBeDisabled();
   });
 
@@ -233,8 +234,8 @@ describe("BusinessObjectPage", () => {
     const headerClassItem = within(modal).getByText("头表类").closest(".ant-form-item") as HTMLElement;
     const headerSelect = headerClassItem.querySelector(".ant-select-selector") as HTMLElement;
     fireEvent.mouseDown(headerSelect);
-    fireEvent.click(await within(document.body).findByText("Supplier（供应商）"));
-    await screen.findByDisplayValue("Supplier");
+    fireEvent.click(await within(document.body).findByText("PurchaseOrder（采购订单）"));
+    await screen.findByDisplayValue("PurchaseOrder");
 
     // antd 在选中后才把 .ant-select-clear 放进 DOM；先等它出现
     const clearIcon = await waitFor(() => {
@@ -245,7 +246,7 @@ describe("BusinessObjectPage", () => {
     fireEvent.mouseDown(clearIcon);
 
     await waitFor(() => {
-      expect(screen.queryByDisplayValue("Supplier")).toBeNull();
+      expect(screen.queryByDisplayValue("PurchaseOrder")).toBeNull();
     });
   });
 
@@ -265,11 +266,11 @@ describe("BusinessObjectPage", () => {
     const nameInput = within(modal).getByLabelText("名称") as HTMLInputElement;
     fireEvent.change(nameInput, { target: { value: "发票对象" } });
 
-    // 选 headerClassId → Supplier
+    // 选 headerClassId → PurchaseOrder（Supplier 已被 SUPPLIER 占用 ⇒ 前端已禁用）
     const headerClassItem = within(modal).getByText("头表类").closest(".ant-form-item") as HTMLElement;
     const headerSelect = headerClassItem.querySelector(".ant-select-selector") as HTMLElement;
     fireEvent.mouseDown(headerSelect);
-    fireEvent.click(await within(document.body).findByText("Supplier（供应商）"));
+    fireEvent.click(await within(document.body).findByText("PurchaseOrder（采购订单）"));
 
     // 选主数据域（0133 起必填）
     const domainItem = within(modal).getByText("主数据域").closest(".ant-form-item") as HTMLElement;
@@ -278,18 +279,18 @@ describe("BusinessObjectPage", () => {
     fireEvent.click(await within(document.body).findByText("采购域（PROCUREMENT）"));
 
     // 提交
-    fireEvent.click(within(modal).getByRole("button", { name: /确\s*定/ }));
+    fireEvent.click(within(modal).getByRole("button", { name: /保\s*存/ }));
 
     await waitFor(() => expect(createBusinessObject).toHaveBeenCalled());
     const payload = vi.mocked(createBusinessObject).mock.calls[0][0];
     expect(payload.code).toBe("INVOICE");
     expect(payload.name).toBe("发票对象");
-    expect(payload.headerClassId).toBe(11);
+    expect(payload.headerClassId).toBe(22);
     expect(payload.primaryDomainId).toBe("PROCUREMENT");
-    expect(payload.graphLabel).toBe("Supplier");
+    expect(payload.graphLabel).toBe("PurchaseOrder");
   });
 
-  it("新建时 code 字段必须是自由输入（不是已有 code 的下拉），且格式非法时阻止提交", async () => {
+  it("新建时 code 字段必须是自由输入（不是已有 code 的下拉），且格式非法时**前置禁用**提交", async () => {
     const { createBusinessObject } = await import("../api/businessObject");
     vi.mocked(createBusinessObject).mockClear();
     render(<BusinessObjectPage />, { wrapper });
@@ -303,7 +304,7 @@ describe("BusinessObjectPage", () => {
     expect(codeInput.tagName).toBe("INPUT");
     expect(codeInput.hasAttribute("disabled")).toBe(false);
 
-    // 格式非法（小写 + 含 -）→ 提交时应被前端校验拦截，不调用 API
+    // 格式非法（小写 + 含 -）→ 前端**前置挡住**：保存按钮禁用 + 列出原因
     fireEvent.change(codeInput, { target: { value: "bad-code" } });
     const nameInput = within(modal).getByLabelText("名称") as HTMLInputElement;
     fireEvent.change(nameInput, { target: { value: "非法 code 测试" } });
@@ -312,8 +313,7 @@ describe("BusinessObjectPage", () => {
     const headerClassItem = within(modal).getByText("头表类").closest(".ant-form-item") as HTMLElement;
     const headerSelect = headerClassItem.querySelector(".ant-select-selector") as HTMLElement;
     fireEvent.mouseDown(headerSelect);
-    fireEvent.click(await within(document.body).findByText("Supplier（供应商）"));
-
+    fireEvent.click(await within(document.body).findByText("PurchaseOrder（采购订单）"));
 
     // 选主数据域（0133 起必填；code 格式非法时才应拦下提交）
     const domainItem = within(modal).getByText("主数据域").closest(".ant-form-item") as HTMLElement;
@@ -321,17 +321,22 @@ describe("BusinessObjectPage", () => {
     fireEvent.mouseDown(domainSelect);
     fireEvent.click(await within(document.body).findByText("采购域（PROCUREMENT）"));
 
-    fireEvent.click(within(modal).getByRole("button", { name: /确\s*定/ }));
-
-    // 等待验证错误出现
+    // ⚠️ 《界面可用性与可理解性规范》§2.4：**前置禁用**，不许「填完才炸」。
+    //    ⇒ 禁用发生在点按钮之前，且原因当场列出来。
     await waitFor(() => {
-      expect(within(modal).getByText(/代码必须为大写/)).toBeInTheDocument();
+      expect(within(modal).getByText(/代码只能用大写字母、数字和下划线/)).toBeInTheDocument();
     });
+    const saveButton = within(modal).getByRole("button", { name: /保\s*存/ });
+    expect(saveButton).toBeDisabled();
+    fireEvent.click(saveButton);
     expect(createBusinessObject).not.toHaveBeenCalled();
 
-    // 修正为合法 code（INVOICE_2026） → 提交成功
+    // 修正为合法 code（INVOICE_2026） → 阻塞项消失 → 提交成功
     fireEvent.change(codeInput, { target: { value: "INVOICE_2026" } });
-    fireEvent.click(within(modal).getByRole("button", { name: /确\s*定/ }));
+    await waitFor(() => {
+      expect(within(modal).getByRole("button", { name: /保\s*存/ })).not.toBeDisabled();
+    });
+    fireEvent.click(within(modal).getByRole("button", { name: /保\s*存/ }));
     await waitFor(() => expect(createBusinessObject).toHaveBeenCalledTimes(1));
     expect(vi.mocked(createBusinessObject).mock.calls[0][0].code).toBe("INVOICE_2026");
   });

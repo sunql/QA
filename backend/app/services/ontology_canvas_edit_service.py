@@ -29,11 +29,17 @@ INT-02 的草稿项携带 ``base_digest``（生效行内容摘要）；发布时
 不直接写 ``ontology_class`` / ``ontology_relation`` ⇒ 生效版在发布前**不变**
 （验收 C03「发布前不影响运行」）。
 
-⚠️ **当前草稿类型只覆盖类 / 属性**：画布的「连线」若是**语义关系**
-（``ontology_relation``），INT-02 草稿**没有对应类型** ⇒ 本包**不新造类型**
-（那是 INT-02 契约变更，需主控裁决）⇒ 语义连线在本包**只读 + 可校验**，
-真正落草稿的部分 = **类层级改父类**（KIND_CLASS）与 **属性改引用类**
-（KIND_PROPERTY）——这两类**已能**落 INT-02 草稿。
+✅ **V1.5.2 增量（C1 合并后）**：INT-02 已新增 ``SEMANTIC_RELATION`` 草稿类型
+（``Harness/changes/2026-12-27-v152-int-02/draft-contract.json``）⇒ 画布
+语义连线现在**可落草稿**：
+
+- ``CREATE_RELATION`` ⇒ ``SEMANTIC_RELATION / CREATE``（载荷
+  ``sourceClassName / targetClassName / relationType``）；
+- ``DELETE_RELATION`` ⇒ ``SEMANTIC_RELATION / DELETE``（``targetId`` =
+  既有 ``ontology_relation.id``，载荷 ``{}``）。
+
+⚠️ 画布**不新造类型**：仍复用 C1 的统一草稿契约与问题码；``ONT07_EDIT_NOT_DRAFTABLE``
+仅为向后兼容保留（当前路径不再产生）。
 """
 
 from __future__ import annotations
@@ -47,7 +53,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser
 from app.domain.models import OntologyClass, OntologyProperty, OntologyRelation
-from app.services.ontology_object_key import classObjectKey
+from app.services.ontology_object_key import (
+    classObjectKey,
+    propertyObjectKey,
+    relationObjectKey,
+)
 from app.services.ontology_template_common import (
     ParsedTemplate,
     RawEntity,
@@ -60,6 +70,7 @@ from app.services.ontology_template_validation import finalizeTemplate
 EDIT_KIND_SET_PARENT = "SET_PARENT"
 EDIT_KIND_SET_PROPERTY_REF = "SET_PROPERTY_REF"
 EDIT_KIND_CREATE_RELATION = "CREATE_RELATION"
+EDIT_KIND_DELETE_RELATION = "DELETE_RELATION"
 
 #: 画布编辑的问题码（与 ONT-09 模板问题码同形 ⇒ 前端一套提示）。
 ISSUE_CYCLE = "CYCLIC_INHERITANCE"
@@ -70,6 +81,8 @@ ISSUE_UNKNOWN_CLASS = "UNKNOWN_CLASS"
 ISSUE_UNKNOWN_PROPERTY = "UNKNOWN_PROPERTY"
 ISSUE_INVALID_RELATION_TYPE = "INVALID_RELATION_TYPE"
 ISSUE_SELF_RELATION = "SELF_RELATION"
+ISSUE_TARGET_NOT_FOUND = "TARGET_NOT_FOUND"
+#: 向后兼容保留（V1.5.1 语义关系未进草稿时的阻断码；V1.5.2 起不再产生）。
 ISSUE_NOT_DRAFTABLE = "ONT07_EDIT_NOT_DRAFTABLE"
 
 
@@ -122,7 +135,7 @@ class CanvasValidation:
 class CanvasDraftItem:
     """画布编辑 ⇒ INT-02 草稿项（**唯一写入口**）。"""
 
-    #: INT-02 草稿类型（``PROPERTY`` / ``CLASS``）
+    #: INT-02 草稿类型（``PROPERTY`` / ``CLASS`` / ``SEMANTIC_RELATION``）
     kind: str
     operation: str
     targetId: int | None
@@ -179,6 +192,10 @@ class OntologyCanvasEditService:
             for cls in classes
         }
 
+        existingRelations = list(
+            (await session.execute(select(OntologyRelation))).scalars().all()
+        )
+        relationTriples = _relationTriples(existingRelations)
         issues: list[CanvasIssue] = []
         affected: set[str] = set()
         templateClasses: list[RawEntity] = []
@@ -232,6 +249,10 @@ class OntologyCanvasEditService:
                         ),
                     )
                 )
+            elif edit.kind == EDIT_KIND_DELETE_RELATION:
+                issues.extend(
+                    self._deleteRelationIssues(edit, byCode, relationTriples)
+                )
 
         if templateClasses or templateRelations:
             parsed: ParsedTemplate = finalizeTemplate(
@@ -241,39 +262,84 @@ class OntologyCanvasEditService:
             )
             issues.extend(_issuesFromTemplate(parsed))
 
-        issues.extend(await self._duplicateRelationIssues(session, edits, byCode))
-        issues.extend(await self._staleIssues(session, edits, byCode))
+        issues.extend(self._duplicateRelationIssues(edits, byCode, relationTriples))
+        issues.extend(
+            await self._staleIssues(session, edits, byCode, relationTriples)
+        )
         return CanvasValidation(
             issues=tuple(issues), affectedClassCodes=tuple(sorted(affected))
         )
 
-    async def _duplicateRelationIssues(
+    def _deleteRelationIssues(
         self,
-        session: AsyncSession,
+        edit: CanvasEdit,
+        byCode: dict[str, OntologyClass],
+        relationTriples: dict[tuple[int, int, str], OntologyRelation],
+    ) -> list[CanvasIssue]:
+        """撤销连线（DELETE_RELATION）：两端类与既有三元组都必须存在。"""
+        source = byCode.get(edit.sourceCode or "")
+        target = byCode.get(edit.targetCode or "")
+        if source is None or target is None:
+            return [
+                CanvasIssue(
+                    code=ISSUE_UNKNOWN_CLASS,
+                    message="连线两端必须都是当前存在的本体类",
+                    field="sourceCode",
+                    fixHint="换一个存在的类，或先在本体页创建该类",
+                )
+            ]
+        triple = (source.id, target.id, edit.relationType or "")
+        if triple not in relationTriples:
+            return [
+                CanvasIssue(
+                    code=ISSUE_TARGET_NOT_FOUND,
+                    message=(
+                        f"语义关系 {source.class_name} → {target.class_name}"
+                        f"（{edit.relationType}）不存在"
+                    ),
+                    field="relationType",
+                    fixHint="刷新画布后再撤销连线",
+                )
+            ]
+        return []
+
+    def _duplicateRelationIssues(
+        self,
         edits: list[CanvasEdit],
         byCode: dict[str, OntologyClass],
+        relationTriples: dict[tuple[int, int, str], OntologyRelation],
     ) -> list[CanvasIssue]:
         """重复边：同一 ``(source, target, relationType)`` 三元组已存在。
 
         ⚠️ 与 ``ontology_relation`` 的唯一约束同口径（``uq_ontology_relation_triple``）。
         """
         issues: list[CanvasIssue] = []
-        existing = {
-            (rel.source_class_id, rel.target_class_id, rel.relation_type)
-            for rel in (
-                (await session.execute(select(OntologyRelation))).scalars().all()
-            )
-        }
         seen: set[tuple[int, int, str]] = set()
+        seenDeletes: set[tuple[int, int, str]] = set()
         for edit in edits:
-            if edit.kind != EDIT_KIND_CREATE_RELATION:
-                continue
             source = byCode.get(edit.sourceCode or "")
             target = byCode.get(edit.targetCode or "")
             if source is None or target is None:
                 continue
             triple = (source.id, target.id, edit.relationType or "")
-            if triple in existing or triple in seen:
+            if edit.kind == EDIT_KIND_DELETE_RELATION:
+                if triple in seenDeletes:
+                    issues.append(
+                        CanvasIssue(
+                            code=ISSUE_DUPLICATE,
+                            message=(
+                                f"关系 {source.class_name} → {target.class_name}"
+                                f"（{edit.relationType}）被重复撤销"
+                            ),
+                            field="relationType",
+                            fixHint="移除重复的撤销连线编辑",
+                        )
+                    )
+                seenDeletes.add(triple)
+                continue
+            if edit.kind != EDIT_KIND_CREATE_RELATION:
+                continue
+            if triple in relationTriples or triple in seen:
                 issues.append(
                     CanvasIssue(
                         code=ISSUE_DUPLICATE,
@@ -293,6 +359,7 @@ class OntologyCanvasEditService:
         session: AsyncSession,
         edits: list[CanvasEdit],
         byCode: dict[str, OntologyClass],
+        relationTriples: dict[tuple[int, int, str], OntologyRelation],
     ) -> list[CanvasIssue]:
         """过期修订：打开画布后目标行已被改动（INT-02 ``base_digest`` 口径）。"""
         from app.services.knowledge.draft_change_service import effectiveDigest
@@ -300,6 +367,26 @@ class OntologyCanvasEditService:
         issues: list[CanvasIssue] = []
         for edit in edits:
             if not edit.baseDigest:
+                continue
+            if edit.kind == EDIT_KIND_DELETE_RELATION:
+                relation = _existingRelation(edit, byCode, relationTriples)
+                if relation is None:
+                    continue
+                current = await effectiveDigest(
+                    session, kind="SEMANTIC_RELATION", targetId=relation.id
+                )
+                if current != edit.baseDigest:
+                    issues.append(
+                        CanvasIssue(
+                            code=ISSUE_STALE,
+                            message=(
+                                f"语义关系 {edit.sourceCode} → {edit.targetCode}"
+                                f"（{edit.relationType}）在你打开画布后已被改动"
+                            ),
+                            field="baseDigest",
+                            fixHint="刷新画布后再编辑",
+                        )
+                    )
                 continue
             cls = byCode.get(edit.sourceCode or "")
             if cls is None:
@@ -354,9 +441,13 @@ class OntologyCanvasEditService:
     ) -> CanvasDraftPlan:
         """把画布编辑转成 **INT-02 草稿项**（唯一写入口）。
 
-        ⚠️ 语义关系连线（``CREATE_RELATION``）在 INT-02 草稿里**没有对应类型**
-        ⇒ 本包**不新造类型**（契约变更需主控裁决）⇒ 标 ``ONT07_EDIT_NOT_DRAFTABLE``
-        并**不**落草稿（⇒ 不产生半成品草稿）。
+        - ``SET_PARENT`` / ``SET_PROPERTY_REF`` ⇒ ``CLASS`` / ``PROPERTY`` 草稿（既有）；
+        - ``CREATE_RELATION`` / ``DELETE_RELATION`` ⇒ ``SEMANTIC_RELATION`` 草稿
+          （V1.5.2 C1 契约：``CREATE`` 按三元组身份；``DELETE`` 的 ``targetId`` =
+          既有 ``ontology_relation.id``）。
+
+        ⚠️ 画布**不新造类型**、不直接写生效表；任何被拒项 ⇒ 整批不落草稿
+        （不产生半成品草稿）。
         """
         validation = await self.validateEdits(session, actor, edits)
         if not validation.ok:
@@ -372,64 +463,73 @@ class OntologyCanvasEditService:
             ).scalars().all()
         )
         byCode = {cls.class_name: cls for cls in classes}
+        existingRelations = list(
+            (await session.execute(select(OntologyRelation))).scalars().all()
+        )
+        relationTriples = _relationTriples(existingRelations)
 
         items: list[CanvasDraftItem] = []
         blocked: list[CanvasIssue] = []
         for edit in edits:
-            if edit.kind == EDIT_KIND_SET_PARENT:
-                child = byCode.get(edit.sourceCode or "")
-                if child is None:
-                    continue
-                items.append(
-                    CanvasDraftItem(
-                        kind="CLASS",
-                        operation="UPDATE",
-                        targetId=child.id,
-                        payload={"parentClassName": edit.targetCode},
-                        objectKey=f"class:{child.class_name}",
-                    )
-                )
-            elif edit.kind == EDIT_KIND_SET_PROPERTY_REF:
-                prop = await self._findProperty(
-                    session, byCode, edit.sourceCode or "", edit.propertyCode or ""
-                )
-                if prop is None:
-                    blocked.append(
-                        CanvasIssue(
-                            code=ISSUE_UNKNOWN_PROPERTY,
-                            message=(
-                                f"属性 {edit.sourceCode}.{edit.propertyCode} 不存在"
-                            ),
-                            field="propertyCode",
-                            fixHint="先在本体页创建该属性",
-                        )
-                    )
-                    continue
-                items.append(
-                    CanvasDraftItem(
-                        kind="PROPERTY",
-                        operation="UPDATE",
-                        targetId=prop.id,
-                        payload={
-                            "refClassName": edit.targetCode,
-                            "isForeignKey": True,
-                        },
-                        objectKey=f"property:{prop.class_id}:{prop.property_name}",
-                    )
-                )
-            elif edit.kind == EDIT_KIND_CREATE_RELATION:
-                blocked.append(
-                    CanvasIssue(
-                        code=ISSUE_NOT_DRAFTABLE,
-                        message=(
-                            "语义关系连线暂不支持写入草稿："
-                            "INT-02 草稿类型尚未覆盖关系类变更"
-                        ),
-                        field="kind",
-                        fixHint="请在本体页「语义关系」页签维护，或由主控裁决扩展草稿类型",
-                    )
-                )
+            item, issue = await self._planOne(
+                session, edit, byCode, relationTriples
+            )
+            if item is not None:
+                items.append(item)
+            if issue is not None:
+                blocked.append(issue)
         return CanvasDraftPlan(items=tuple(items), blocked=tuple(blocked))
+
+    async def _planOne(
+        self,
+        session: AsyncSession,
+        edit: CanvasEdit,
+        byCode: dict[str, OntologyClass],
+        relationTriples: dict[tuple[int, int, str], OntologyRelation],
+    ) -> tuple[CanvasDraftItem | None, CanvasIssue | None]:
+        """把**一条**画布编辑转成草稿项（或一条阻断说明）。"""
+        if edit.kind == EDIT_KIND_SET_PARENT:
+            return _planSetParent(edit, byCode), None
+        if edit.kind == EDIT_KIND_SET_PROPERTY_REF:
+            return await self._planPropertyRef(session, edit, byCode)
+        if edit.kind == EDIT_KIND_CREATE_RELATION:
+            return _planCreateRelation(edit), None
+        if edit.kind == EDIT_KIND_DELETE_RELATION:
+            return _planDeleteRelation(edit, byCode, relationTriples)
+        return None, CanvasIssue(
+            code="INVALID_OPERATION",
+            message=f"未知的编辑种类：{edit.kind!r}",
+            field="kind",
+        )
+
+    async def _planPropertyRef(
+        self,
+        session: AsyncSession,
+        edit: CanvasEdit,
+        byCode: dict[str, OntologyClass],
+    ) -> tuple[CanvasDraftItem | None, CanvasIssue | None]:
+        """属性改引用类 ⇒ ``PROPERTY / UPDATE`` 草稿项。"""
+        owner = byCode.get(edit.sourceCode or "")
+        prop = await self._findProperty(
+            session, byCode, edit.sourceCode or "", edit.propertyCode or ""
+        )
+        if prop is None or owner is None:
+            return None, CanvasIssue(
+                code=ISSUE_UNKNOWN_PROPERTY,
+                message=f"属性 {edit.sourceCode}.{edit.propertyCode} 不存在",
+                field="propertyCode",
+                fixHint="先在本体页创建该属性",
+            )
+        return (
+            CanvasDraftItem(
+                kind="PROPERTY",
+                operation="UPDATE",
+                targetId=prop.id,
+                payload={"refClassName": edit.targetCode, "isForeignKey": True},
+                objectKey=propertyObjectKey(owner.class_name, prop.property_name),
+            ),
+            None,
+        )
 
     async def _findProperty(
         self,
@@ -449,6 +549,105 @@ class OntologyCanvasEditService:
                 )
             )
         ).scalars().first()
+
+
+def _relationTriples(
+    relations: Sequence[OntologyRelation],
+) -> dict[tuple[int, int, str], OntologyRelation]:
+    """既有语义关系按 ``(source_id, target_id, relationType)`` 建索引。"""
+    return {
+        (
+            relation.source_class_id,
+            relation.target_class_id,
+            _relationTypeText(relation.relation_type),
+        ): relation
+        for relation in relations
+    }
+
+
+def _relationTypeText(value: object) -> str:
+    """``ClassRelationType`` / 字符串统一成字符串值。"""
+    return str(getattr(value, "value", value))
+
+
+def _existingRelation(
+    edit: CanvasEdit,
+    byCode: dict[str, OntologyClass],
+    relationTriples: dict[tuple[int, int, str], OntologyRelation],
+) -> OntologyRelation | None:
+    """按编辑的三元组找既有语义关系（两端类必须都是活类）。"""
+    source = byCode.get(edit.sourceCode or "")
+    target = byCode.get(edit.targetCode or "")
+    if source is None or target is None:
+        return None
+    return relationTriples.get((source.id, target.id, edit.relationType or ""))
+
+
+def _planSetParent(
+    edit: CanvasEdit, byCode: dict[str, OntologyClass]
+) -> CanvasDraftItem | None:
+    """改父类 ⇒ ``CLASS / UPDATE`` 草稿项。"""
+    child = byCode.get(edit.sourceCode or "")
+    if child is None:
+        return None
+    return CanvasDraftItem(
+        kind="CLASS",
+        operation="UPDATE",
+        targetId=child.id,
+        payload={"parentClassName": edit.targetCode},
+        objectKey=classObjectKey(child.class_name),
+    )
+
+
+def _planCreateRelation(edit: CanvasEdit) -> CanvasDraftItem:
+    """新增语义关系 ⇒ ``SEMANTIC_RELATION / CREATE``（按三元组身份）。"""
+    source = edit.sourceCode or ""
+    target = edit.targetCode or ""
+    relType = edit.relationType or ""
+    return CanvasDraftItem(
+        kind="SEMANTIC_RELATION",
+        operation="CREATE",
+        targetId=None,
+        payload={
+            "sourceClassName": source,
+            "targetClassName": target,
+            "relationType": relType,
+        },
+        objectKey=relationObjectKey(source, relType, target),
+    )
+
+
+def _planDeleteRelation(
+    edit: CanvasEdit,
+    byCode: dict[str, OntologyClass],
+    relationTriples: dict[tuple[int, int, str], OntologyRelation],
+) -> tuple[CanvasDraftItem | None, CanvasIssue | None]:
+    """撤销语义连线 ⇒ ``SEMANTIC_RELATION / DELETE``（targetId = 既有关系行 id）。"""
+    relation = _existingRelation(edit, byCode, relationTriples)
+    if relation is None:
+        return None, CanvasIssue(
+            code=ISSUE_TARGET_NOT_FOUND,
+            message=(
+                f"语义关系 {edit.sourceCode} → {edit.targetCode}"
+                f"（{edit.relationType}）不存在"
+            ),
+            field="relationType",
+            fixHint="刷新画布后再撤销连线",
+        )
+    return (
+        CanvasDraftItem(
+            kind="SEMANTIC_RELATION",
+            operation="DELETE",
+            targetId=relation.id,
+            payload={},
+            objectKey=relationObjectKey(
+                edit.sourceCode or "",
+                edit.relationType or "",
+                edit.targetCode or "",
+            ),
+        ),
+        None,
+    )
 
 
 def _asRawTemplate(
@@ -493,6 +692,7 @@ __all__ = [
     "CanvasIssue",
     "CanvasValidation",
     "EDIT_KIND_CREATE_RELATION",
+    "EDIT_KIND_DELETE_RELATION",
     "EDIT_KIND_SET_PARENT",
     "EDIT_KIND_SET_PROPERTY_REF",
     "ISSUE_CYCLE",
@@ -502,6 +702,7 @@ __all__ = [
     "ISSUE_NOT_DRAFTABLE",
     "ISSUE_SELF_RELATION",
     "ISSUE_STALE",
+    "ISSUE_TARGET_NOT_FOUND",
     "ISSUE_UNKNOWN_CLASS",
     "ISSUE_UNKNOWN_PROPERTY",
     "OntologyCanvasEditService",

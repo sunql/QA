@@ -16,6 +16,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any, Literal
 
 from pydantic import Field
@@ -26,6 +27,7 @@ from app.domain.schemas import CamelModel
 EDIT_KIND_SET_PARENT = "SET_PARENT"
 EDIT_KIND_SET_PROPERTY_REF = "SET_PROPERTY_REF"
 EDIT_KIND_CREATE_RELATION = "CREATE_RELATION"
+EDIT_KIND_DELETE_RELATION = "DELETE_RELATION"
 
 #: 画布分组维度（类型 / 责任部门 / 责任人）。
 CANVAS_DIMENSION_TYPE = "type"
@@ -58,7 +60,7 @@ class CanvasEditCreate(CamelModel):
     model_config = {"extra": "forbid"}
 
     kind: Literal[
-        "SET_PARENT", "SET_PROPERTY_REF", "CREATE_RELATION"
+        "SET_PARENT", "SET_PROPERTY_REF", "CREATE_RELATION", "DELETE_RELATION"
     ] = Field(..., description="编辑种类")
     source_code: str = Field(..., min_length=1, max_length=100)
     target_code: str | None = Field(default=None, max_length=100)
@@ -163,6 +165,7 @@ class CanvasNodeDetailRead(CamelModel):
     object_type: str | None = None
     parent_code: str | None = None
     base_digest: str | None = None
+    validity_at: datetime | None = None
     properties: list[dict[str, Any]] = Field(default_factory=list)
     joins: list[dict[str, Any]] = Field(default_factory=list)
     knowledge: list[dict[str, Any]] = Field(default_factory=list)
@@ -222,6 +225,7 @@ __all__ = [
     "CANVAS_DIMENSION_TYPE",
     "CANVAS_DIMENSION_USER",
     "EDIT_KIND_CREATE_RELATION",
+    "EDIT_KIND_DELETE_RELATION",
     "EDIT_KIND_SET_PARENT",
     "EDIT_KIND_SET_PROPERTY_REF",
     "CanvasCardRead",

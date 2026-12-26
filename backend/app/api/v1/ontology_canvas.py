@@ -23,6 +23,8 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -81,7 +83,8 @@ def _toEdits(payload: CanvasValidateRequest | CanvasDraftRequest) -> list[Canvas
     - ``SET_PROPERTY_REF``：``sourceCode`` = 属性所属类，``targetCode`` =
       新的被引用类；
     - ``CREATE_RELATION``：``sourceCode`` = 语义关系**起点类**，
-      ``targetCode`` = **终点类**。
+      ``targetCode`` = **终点类**，``relationType`` = 语义关系类型；
+    - ``DELETE_RELATION``：同上三元组（撤销一条既有语义连线的草稿编辑）。
     """
     return [
         CanvasEdit(
@@ -105,20 +108,33 @@ async def getOntologyCanvas(
     query: str | None = Query(default=None, description="搜索串（编码 / 别名 / 源表）"),
     onlyPending: bool = Query(default=False, description="只留待维护节点"),
     includeObjects: bool = Query(default=True, description="是否带业务对象节点"),
+    focus: str | None = Query(
+        default=None,
+        max_length=200,
+        description="局部展开的聚焦对象（统一对象键或类编码）",
+    ),
+    depth: int = Query(
+        default=1, ge=0, le=3, description="局部展开跳数（0 = 只返回焦点）"
+    ),
     session: AsyncSession = Depends(getDb),
     actor: CurrentUser = Depends(getCurrentUser),
 ) -> CanvasGraphRead:
-    """画布图（**只读**）：节点 / 边 / 分组 + 规模。"""
+    """画布图（**只读**）：节点 / 边 / 分组 + 规模（支持按对象局部展开）。"""
     if dimension not in GROUP_DIMENSIONS:
         raise ConflictError(f"未知分组维度: {dimension!r}")
-    graph = await _canvasService.loadGraph(
-        session,
-        actor,
-        dimension=dimension,
-        onlyPending=onlyPending,
-        query=query,
-        includeObjects=includeObjects,
-    )
+    try:
+        graph = await _canvasService.loadGraph(
+            session,
+            actor,
+            dimension=dimension,
+            onlyPending=onlyPending,
+            query=query,
+            includeObjects=includeObjects,
+            focus=focus,
+            depth=depth,
+        )
+    except ValueError as exc:
+        raise ConflictError(str(exc)) from exc
     return CanvasGraphRead(
         dimension=graph.dimension,
         nodes=[_nodeRead(node) for node in graph.nodes],
@@ -205,11 +221,20 @@ async def getOntologyCanvasTree(
 @router.get("/classes/{code}", response_model=CanvasNodeDetailRead)
 async def getOntologyCanvasClassDetail(
     code: str,
+    validityAt: datetime | None = Query(
+        default=None,
+        description=(
+            "业务时点（ISO8601；未带时区按业务时区 Asia/Shanghai 解释）。"
+            "给出 ⇒ 关联知识按同一有效期口径收窄，并回显 validityAt"
+        ),
+    ),
     session: AsyncSession = Depends(getDb),
     actor: CurrentUser = Depends(getCurrentUser),
 ) -> CanvasNodeDetailRead:
-    """节点详情（属性 / 物理映射 / 关联知识 + 基线摘要）。"""
-    detail = await _canvasService.loadNodeDetail(session, actor, code)
+    """节点详情（属性 / 物理映射 / 关联知识 + 基线摘要；可选业务时点）。"""
+    detail = await _canvasService.loadNodeDetail(
+        session, actor, code, validityAt=validityAt
+    )
     if detail is None:
         raise ConflictError(f"本体类不存在或已删除: {code}")
     return CanvasNodeDetailRead(
@@ -220,6 +245,7 @@ async def getOntologyCanvasClassDetail(
         object_type=detail.objectType,
         parent_code=detail.parentCode,
         base_digest=detail.baseDigest,
+        validity_at=detail.validityAt,
         properties=list(detail.properties),
         joins=list(detail.joins),
         knowledge=list(detail.knowledge),
@@ -268,8 +294,8 @@ async def submitOntologyCanvasEdits(
 ) -> CanvasDraftRead:
     """编辑提交 → **INT-02 草稿**（生效版**不变**）。
 
-    ⚠️ 语义关系（``CREATE_RELATION``）不在 INT-02 草稿类型内 ⇒ 本包**不新造
-    类型**（契约变更需主控裁决）⇒ 该类编辑返回 409 并给出问题码。
+    ``CREATE_RELATION`` / ``DELETE_RELATION`` 走 C1 的 ``SEMANTIC_RELATION``
+    草稿类型（契约见 ``Harness/changes/2026-12-27-v152-int-02/draft-contract.json``）。
     """
     from app.config import getSettings
 

@@ -52,6 +52,7 @@ VALIDITY_TIME_ENTRIES: tuple[str, ...] = (
     "api",              # 采购文档检索 API
     "object_knowledge",  # 对象知识面板（ONT-04 /knowledge）
     "workbench",        # 工作台汇总 / 下钻（ONT-04 /instances /metrics）
+    "canvas",           # 本体画布节点详情（ONT-07 /ontology/canvas/classes/{code}）
 )
 
 #: 逐入口开关环境变量（逗号分隔；默认空 ⇒ 旧行为）。

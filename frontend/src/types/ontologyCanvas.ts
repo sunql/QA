@@ -149,7 +149,11 @@ export interface CanvasKnowledgeRow {
 }
 
 /** 编辑种类。 */
-export type CanvasEditKind = "SET_PARENT" | "SET_PROPERTY_REF" | "CREATE_RELATION";
+export type CanvasEditKind =
+  | "SET_PARENT"
+  | "SET_PROPERTY_REF"
+  | "CREATE_RELATION"
+  | "DELETE_RELATION";
 
 /** 一次画布编辑（写前校验的输入）。
  *
@@ -177,6 +181,7 @@ export type CanvasIssueCode =
   | "UNKNOWN_PROPERTY"
   | "INVALID_RELATION_TYPE"
   | "SELF_RELATION"
+  | "TARGET_NOT_FOUND"
   | "ONT07_EDIT_NOT_DRAFTABLE";
 
 /** 写前校验的问题。 */
@@ -197,11 +202,28 @@ export interface CanvasValidation {
   affectedEdgeKeys: string[];
 }
 
+/** 草稿项（INT-02 草稿组读模型的一条）。 */
+export interface CanvasDraftItem {
+  id: number;
+  itemOrder: number;
+  kind: string;
+  operation: string;
+  targetId: number | null;
+  payload: Record<string, unknown>;
+  baseDigest: string;
+  baseReleaseId: number | null;
+  candidateDigest: string | null;
+  status: string;
+  createdBy: string;
+  reviewedBy: string | null;
+  publishedAt: string | null;
+}
+
 /** 草稿提交回执（INT-02 草稿组读模型）。 */
 export interface CanvasDraft {
   draftKey: string;
   status: string;
   baseReleaseId: number | null;
   createdBy: string;
-  items: Record<string, unknown>[];
+  items: CanvasDraftItem[];
 }

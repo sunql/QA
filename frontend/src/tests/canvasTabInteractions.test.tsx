@@ -24,8 +24,10 @@ vi.mock("../api/ontologyCanvas", () => ({
   getCanvasCards: vi.fn(),
   getCanvasTree: vi.fn(),
   getCanvasClassDetail: vi.fn(),
+  getCanvasDraft: vi.fn(),
   validateCanvasEdits: vi.fn(),
   submitCanvasDraft: vi.fn(),
+  canvasErrorCode: vi.fn(() => null),
 }));
 
 const ADMIN_USER: AuthMeRead = {
@@ -148,6 +150,7 @@ function renderTab() {
 describe("CanvasTab · 交互分支", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.clear();
     vi.mocked(canvasApi.getCanvasGraph).mockResolvedValue(graph());
     vi.mocked(canvasApi.getCanvasCards).mockResolvedValue({
       dimension: "type",
@@ -259,6 +262,23 @@ describe("CanvasTab · 交互分支", () => {
     );
   });
 
+  it("画布节点支持键盘选择（Enter）", async () => {
+    const { container } = renderTab();
+    await waitFor(() => expect(screen.getByText("Supplier")).toBeTruthy());
+
+    await userEvent.click(screen.getByText("画布"));
+    await waitFor(() => expect(screen.getByText("Supplier")).toBeTruthy());
+    const node = container.querySelector(
+      'svg g[data-object-key="class:Supplier"]',
+    );
+    expect(node).toBeTruthy();
+    fireEvent.keyDown(node as Element, { key: "Enter" });
+
+    await waitFor(() =>
+      expect(canvasApi.getCanvasClassDetail).toHaveBeenCalledWith("Supplier"),
+    );
+  });
+
   it("详情区「关闭」⇒ 取消选中", async () => {
     renderTab();
     await waitFor(() => expect(screen.getByText("Supplier")).toBeTruthy());
@@ -287,5 +307,144 @@ describe("CanvasTab · 交互分支", () => {
     // memo 行：别名为空 ⇒ 「-」；引用类为空 ⇒ 也是「-」
     const dashes = screen.getAllByText("-");
     expect(dashes.length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe("CanvasTab · 布局偏好 / 局部展开 / 撤销连线", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.mocked(canvasApi.getCanvasGraph).mockResolvedValue(graph());
+    vi.mocked(canvasApi.getCanvasClassDetail).mockResolvedValue(detail());
+    vi.mocked(canvasApi.submitCanvasDraft).mockResolvedValue({
+      draftKey: "dk-1",
+      status: "DRAFT",
+      baseReleaseId: null,
+      createdBy: "admin",
+      items: [],
+    });
+    useAuthStore.setState({ user: ADMIN_USER });
+  });
+
+  it("拖动节点只写本机布局偏好（不提交草稿 / 不改本体定义），重置布局清空", async () => {
+    const { container } = renderTab();
+    await waitFor(() => expect(screen.getByText("Supplier")).toBeTruthy());
+    await userEvent.click(screen.getByText("画布"));
+    await waitFor(() => expect(screen.getByText("Supplier")).toBeTruthy());
+
+    const node = container.querySelector(
+      'svg g[data-object-key="class:Supplier"]',
+    );
+    expect(node).toBeTruthy();
+    fireEvent.mouseDown(node as Element, { clientX: 0, clientY: 0 });
+    fireEvent.mouseMove(window, { clientX: 80, clientY: 40 });
+    fireEvent.mouseUp(window);
+
+    const storageKey = "ont07.canvas.layout.v1:1";
+    await waitFor(() => {
+      const raw = localStorage.getItem(storageKey);
+      expect(raw).toBeTruthy();
+      const saved = JSON.parse(raw as string) as Record<string, { x: number; y: number }>;
+      expect(saved["class:Supplier"]).toEqual({ x: 80, y: 40 });
+    });
+    expect(canvasApi.submitCanvasDraft).not.toHaveBeenCalled();
+    expect(canvasApi.validateCanvasEdits).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByText("重置布局"));
+    await waitFor(() => expect(localStorage.getItem(storageKey)).toBeNull());
+  });
+
+  it("局部展开：以选中节点 focus + depth 重取画布，查看全图恢复全量", async () => {
+    renderTab();
+    await waitFor(() => expect(screen.getByText("Supplier")).toBeTruthy());
+    await userEvent.click(screen.getByText("Supplier"));
+    await waitFor(() =>
+      expect(canvasApi.getCanvasClassDetail).toHaveBeenCalledWith("Supplier"),
+    );
+    await userEvent.click(screen.getByText("画布"));
+    await userEvent.click(screen.getByText("局部展开"));
+
+    await waitFor(() =>
+      expect(canvasApi.getCanvasGraph).toHaveBeenLastCalledWith(
+        expect.objectContaining({ focus: "class:Supplier", depth: 1 }),
+      ),
+    );
+    await userEvent.click(screen.getByText("查看全图"));
+    await waitFor(() =>
+      expect(canvasApi.getCanvasGraph).toHaveBeenLastCalledWith(
+        expect.not.objectContaining({ focus: expect.anything() }),
+      ),
+    );
+  });
+
+  it("筛选 / 切换离开画布视图时清空局部展开聚焦（避免 409）", async () => {
+    renderTab();
+    await waitFor(() => expect(screen.getByText("Supplier")).toBeTruthy());
+    await userEvent.click(screen.getByText("Supplier"));
+    await waitFor(() =>
+      expect(canvasApi.getCanvasClassDetail).toHaveBeenCalledWith("Supplier"),
+    );
+    await userEvent.click(screen.getByText("画布"));
+    await userEvent.click(screen.getByText("局部展开"));
+    await waitFor(() =>
+      expect(canvasApi.getCanvasGraph).toHaveBeenLastCalledWith(
+        expect.objectContaining({ focus: "class:Supplier" }),
+      ),
+    );
+
+    // 切离画布视图 ⇒ 聚焦清空，重新取全量图。
+    await userEvent.click(screen.getByText("列表"));
+    await waitFor(() =>
+      expect(canvasApi.getCanvasGraph).toHaveBeenLastCalledWith(
+        expect.not.objectContaining({ focus: expect.anything() }),
+      ),
+    );
+  });
+
+  it("已加入待保存队列的连线「撤销连线」按钮禁用（不重复撤销）", async () => {
+    renderTab();
+    await waitFor(() => expect(screen.getByText("Supplier")).toBeTruthy());
+    await userEvent.click(screen.getByText("Supplier"));
+    await waitFor(() =>
+      expect(canvasApi.getCanvasClassDetail).toHaveBeenCalledWith("Supplier"),
+    );
+    await userEvent.click(await screen.findByText("撤销连线"));
+    await waitFor(() =>
+      expect(screen.getByText("待保存编辑（1）")).toBeTruthy(),
+    );
+    const button = screen
+      .getByText("撤销连线")
+      .closest("button") as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+  });
+
+  it("撤销既有连线 ⇒ 落 DELETE_RELATION 待保存编辑（非业务写）", async () => {
+    renderTab();
+    await waitFor(() => expect(screen.getByText("Supplier")).toBeTruthy());
+    await userEvent.click(screen.getByText("Supplier"));
+    await waitFor(() =>
+      expect(canvasApi.getCanvasClassDetail).toHaveBeenCalledWith("Supplier"),
+    );
+
+    await userEvent.click(await screen.findByText("撤销连线"));
+    expect(
+      await screen.findByText(/DELETE_RELATION Supplier -\[SUPPLIES\]-> Order/),
+    ).toBeTruthy();
+    expect(canvasApi.submitCanvasDraft).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByText("提交草稿"));
+    await waitFor(() =>
+      expect(canvasApi.submitCanvasDraft).toHaveBeenCalledWith(
+        expect.any(String),
+        [
+          expect.objectContaining({
+            kind: "DELETE_RELATION",
+            sourceCode: "Supplier",
+            targetCode: "Order",
+            relationType: "SUPPLIES",
+          }),
+        ],
+      ),
+    );
   });
 });

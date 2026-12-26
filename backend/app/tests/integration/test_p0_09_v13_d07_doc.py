@@ -20,17 +20,30 @@
 from __future__ import annotations
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domain.models import DocumentCatalog, SessionQueryState
+from app.domain.models import (
+    DataPermissionAssetGrant,
+    DocumentCatalog,
+    SessionQueryState,
+)
+from app.services.history_visibility import ISOLATED_HISTORY_CONTENT
 from app.tests.integration.p009_d07_support import (
+    DATABASE,
     FINANCE_SQL,
+    OWNER,
+    TABLE,
+    currentFingerprint,
     installChatFakes,
     seedHistory,
     setupAssetWorld,
 )
-from app.tests.integration.test_p0_01_acceptance import _seedCatalog, _unique
+from app.tests.integration.test_p0_01_acceptance import (
+    _grantAsset,
+    _seedCatalog,
+    _unique,
+)
 
 pytestmark = pytest.mark.asyncio
 
@@ -132,6 +145,265 @@ async def test_j04_revoked_citation_direct_download_is_blocked(
         f"密级不足的文档原件必须 403（实得 {source.status_code}）"
     )
     assert b"%PDF" not in source.content
+
+
+# ---------------------------------------------------------------------------
+# V1.5.2 · INT-07.T03：J04 复验（#287 样本 V15-ORG-A 的「仅撤原件」与「数据收窄」）
+# ---------------------------------------------------------------------------
+#
+# #287 的 j04-sample.json（sample_id=V15-ORG-A，snapshot=PROC-2026-12-14）只撤销
+# 制度原件（`ai_context_enabled=false`），结论 = `partial_isolation`：
+# 生成面（经授权重算）数字仍在、制度原件零贡献；而存量历史面按「整条隔离」
+# 判定。二者**不等价**，须由业务/安全裁决（见 J04-decision.md）。
+# 以下用例把两条口径**分开**钉住，并另测数据收窄。
+
+_J04_DOC_ID = "POLICY-PROC-001"
+_J04_NUMBERS = "2 行，合计欠交 60 件"
+_J04_CLAUSE = "机密条款原文：逾期按 3% 计罚"
+
+
+async def _seedJ04PolicyDoc(dbSession: AsyncSession) -> DocumentCatalog:
+    """种入可撤销制度原件（ACTIVE / L1 / 允许进 AI 上下文）。"""
+    doc = DocumentCatalog(
+        document_id=_J04_DOC_ID,
+        document_name="采购逾期判定管理制度",
+        document_type="CONTRACT",
+        version="v1.0",
+        security_level="L1",
+        ai_context_enabled=True,
+    )
+    dbSession.add(doc)
+    await dbSession.commit()
+    await dbSession.refresh(doc)
+    return doc
+
+
+async def _revokePolicyOriginal(dbSession: AsyncSession) -> None:
+    """**只撤销制度原件**（AI 上下文开关关）——数据授权不动。"""
+    doc = (
+        await dbSession.execute(
+            select(DocumentCatalog).where(DocumentCatalog.document_id == _J04_DOC_ID)
+        )
+    ).scalar_one()
+    doc.ai_context_enabled = False
+    await dbSession.commit()
+
+
+async def test_j04_v152_only_revoke_original_whole_isolates_cited_history(
+    pg_client, dbSession: AsyncSession
+) -> None:
+    """只撤原件 ⇒ **存量引用历史**整条隔离（条款与数字一并隐藏）。
+
+    现状口径（与 #287 生成面的 `partial_isolation` 区分）：
+    `_citationsUnverifiable` 把「`ai_context_enabled=false`」判为引用不可核
+    ⇒ `_evaluateVisible` 整条隔离。数据授权仍在（数据面事实不丢，见下一条）。
+    """
+    _config, user, ds, _roleId = await setupAssetWorld(dbSession)
+    await _seedJ04PolicyDoc(dbSession)
+    sessionId = _unique("s-j04-v152-only-doc")
+    await seedHistory(
+        dbSession,
+        sessionId=sessionId,
+        owner=user.username,
+        userId=user.id,
+        datasourceId=ds.id,
+        rows=[
+            {
+                "content": f"截至 2026-12-14，A 组织逾期订单行为 {_J04_NUMBERS}。",
+                "sql": "SELECT ID, AMOUNT FROM ZJTH.PRECEIPT",
+                "citations": [
+                    {
+                        "id": 1,
+                        "document_id": _J04_DOC_ID,
+                        "chunk_text": _J04_CLAUSE,
+                    }
+                ],
+            }
+        ],
+    )
+    headers = {"X-User-Id": user.username}
+
+    # 前置对照：撤权前引用、条款与数字均可见（否则后面对比是假绿）。
+    before = await pg_client.get(
+        f"/api/v1/sessions/{sessionId}/messages", headers=headers
+    )
+    assert before.status_code == 200, before.text
+    assert _J04_NUMBERS in before.text, "前置：撤权前旧回答应可见"
+    assert _J04_CLAUSE in before.text, "前置：撤权前引用片段应可见"
+
+    await _revokePolicyOriginal(dbSession)
+
+    after = await pg_client.get(
+        f"/api/v1/sessions/{sessionId}/messages", headers=headers
+    )
+    assert after.status_code == 200, after.text
+    assert ISOLATED_HISTORY_CONTENT in after.text, "只撤原件 ⇒ 引用历史整条隔离"
+    assert _J04_CLAUSE not in after.text, "失权条款不得外泄"
+    assert _J04_NUMBERS not in after.text, (
+        "现状 = 整条隔离：数字一并隐藏（若实现改为保留授权事实，须同步 J04 裁决）"
+    )
+
+    export = await pg_client.post(
+        f"/api/v1/sessions/{sessionId}/export.pdf", json={}, headers=headers
+    )
+    assert export.status_code in (200, 403), export.text
+    if export.status_code == 200:
+        assert _J04_CLAUSE.encode() not in export.content, "失权条款不得进入 PDF"
+        assert _J04_NUMBERS.encode() not in export.content, (
+            "整条隔离态下导出件不得回显旧回答正文"
+        )
+
+
+async def test_j04_v152_only_revoke_original_keeps_data_only_and_continue_question(
+    pg_client, dbSession: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """只撤原件 ⇒ **经授权重算**面：数据仍有权，数据面回答保留且续问不捞失权引用。
+
+    与上一条（存量历史整条隔离）**分开断言**：
+    - 无文档引用的数据面回答仍可见（授权事实没有一起丢）；
+    - 续问上下文含仍有权的数据回答，**不含**被隔离的引用回答/条款/文档号。
+    """
+    config, user, ds, _roleId = await setupAssetWorld(dbSession)
+    await _seedJ04PolicyDoc(dbSession)
+    sessionId = _unique("s-j04-v152-recompute")
+    dataAnswer = f"数据口径回答：A 组织逾期 {_J04_NUMBERS}（无文档引用）"
+    citedAnswer = f"制度引用回答：A 组织逾期 {_J04_NUMBERS}（依据 {_J04_DOC_ID}）"
+    await seedHistory(
+        dbSession,
+        sessionId=sessionId,
+        owner=user.username,
+        userId=user.id,
+        datasourceId=ds.id,
+        rows=[
+            {
+                "content": citedAnswer,
+                "sql": "SELECT ID, AMOUNT FROM ZJTH.PRECEIPT",
+                "citations": [
+                    {
+                        "id": 1,
+                        "document_id": _J04_DOC_ID,
+                        "chunk_text": _J04_CLAUSE,
+                    }
+                ],
+            },
+            {
+                "content": dataAnswer,
+                "sql": "SELECT ID, AMOUNT FROM ZJTH.PRECEIPT",
+            },
+        ],
+    )
+    headers = {"X-User-Id": user.username}
+    await _revokePolicyOriginal(dbSession)
+
+    history = await pg_client.get(
+        f"/api/v1/sessions/{sessionId}/messages", headers=headers
+    )
+    assert history.status_code == 200, history.text
+    assert dataAnswer in history.text, "数据面回答仍有权 ⇒ 保留（不随文档撤权丢失）"
+    assert citedAnswer not in history.text, "引用回答被整条隔离"
+    assert _J04_CLAUSE not in history.text
+    assert ISOLATED_HISTORY_CONTENT in history.text
+
+    llm = await installChatFakes(monkeypatch, dbSession, config)
+    llm.calls.clear()
+    chat = await pg_client.post(
+        "/api/v1/chat",
+        json={
+            "sessionId": sessionId,
+            "question": "再对比一下",
+            "datasourceId": ds.id,
+        },
+        headers=headers,
+    )
+    assert chat.status_code == 200, chat.text
+    chatBody = chat.json()
+    assert chatBody.get("answer"), "经授权重算须产出回答（不能退化为空响应）"
+    assert _J04_DOC_ID not in chat.text, "重算响应不得引用已撤权文档"
+    assert _J04_CLAUSE not in chat.text, "重算响应不得包含失权条款原文"
+    promptText = "\n".join(
+        content for call in llm.calls for _role, content in call
+    )
+    assert dataAnswer in promptText, (
+        "前置：仍有权的数据面回答应进上下文（否则下面的否定断言是空断言）"
+    )
+    assert citedAnswer not in promptText, "失权引用回答不得进入续问上下文"
+    assert _J04_DOC_ID not in promptText, "已撤权文档号不得进入续问上下文"
+    assert _J04_CLAUSE not in promptText, "失权条款原文不得进入续问上下文"
+
+
+async def test_j04_v152_data_narrowing_isolates_cited_history(
+    pg_client, dbSession: AsyncSession
+) -> None:
+    """J04 复验之**数据收窄**：文档仍有权、但数据列级收窄 ⇒ 旧回答同样整条隔离。
+
+    与「仅撤原件」分开：这里 `ai_context_enabled` 保持 true，收窄的是
+    `data_permission_asset_grant.allowed_columns`（AMOUNT 被收回）。
+    """
+    _config, user, ds, roleId = await setupAssetWorld(
+        dbSession, grants=((TABLE, ["ID", "AMOUNT"]),)
+    )
+    await _seedJ04PolicyDoc(dbSession)
+    sql = f"SELECT ID, AMOUNT FROM {OWNER}.{TABLE}"
+    wideFingerprint = await currentFingerprint(
+        dbSession, user=user, ds=ds, sql=sql
+    )
+    sessionId = _unique("s-j04-v152-narrow")
+    await seedHistory(
+        dbSession,
+        sessionId=sessionId,
+        owner=user.username,
+        userId=user.id,
+        datasourceId=ds.id,
+        rows=[
+            {
+                "content": f"截至 2026-12-14，A 组织逾期订单行为 {_J04_NUMBERS}。",
+                "sql": sql,
+                "fingerprint": wideFingerprint,
+                "assets": [f"v1:UNKNOWN:{DATABASE}:{OWNER}:{TABLE}"],
+                "citations": [
+                    {
+                        "id": 1,
+                        "document_id": _J04_DOC_ID,
+                        "chunk_text": _J04_CLAUSE,
+                    }
+                ],
+            }
+        ],
+    )
+    headers = {"X-User-Id": user.username}
+
+    before = await pg_client.get(
+        f"/api/v1/sessions/{sessionId}/messages", headers=headers
+    )
+    assert before.status_code == 200, before.text
+    assert _J04_NUMBERS in before.text, "前置：收窄前旧回答应可见"
+
+    # 数据收窄：金额列（AMOUNT）不再授权；文档原件保持可用。
+    await dbSession.execute(
+        delete(DataPermissionAssetGrant).where(
+            DataPermissionAssetGrant.datasource_id == ds.id,
+            DataPermissionAssetGrant.owner_name == OWNER,
+        )
+    )
+    await _grantAsset(
+        dbSession,
+        datasourceId=ds.id,
+        subjectType="ROLE",
+        subjectId=roleId,
+        owner=OWNER,
+        name=TABLE,
+        database=DATABASE,
+        allowedColumns=["ID"],
+    )
+    await dbSession.commit()
+
+    after = await pg_client.get(
+        f"/api/v1/sessions/{sessionId}/messages", headers=headers
+    )
+    assert after.status_code == 200, after.text
+    assert ISOLATED_HISTORY_CONTENT in after.text, "数据收窄 ⇒ 旧回答整条隔离"
+    assert _J04_NUMBERS not in after.text, "收窄后旧聚合值不得继续展示"
+    assert _J04_CLAUSE not in after.text
 
 
 # ---------------------------------------------------------------------------

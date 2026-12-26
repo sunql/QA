@@ -48,7 +48,7 @@ export function ModelingBaselineCard(props: {
                 : `${(baseline.adoptionRate * 100).toFixed(1)}%`}
             </Descriptions.Item>
             <Descriptions.Item label={t("ontologyModeling.elapsed")}>
-              {baseline.elapsedMs} ms
+              {t("ontologyModeling.elapsedValue", { value: baseline.elapsedMs })}
             </Descriptions.Item>
             <Descriptions.Item label={t("ontologyModeling.scopeNote")} span={3}>
               <Text type="secondary">{baseline.scopeNote}</Text>

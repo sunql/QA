@@ -5047,6 +5047,7 @@ export const enUS = {
     adopted: "Adopted",
     adoptionRate: "Adoption rate",
     elapsed: "Elapsed",
+    elapsedValue: "{value} ms",
     unknown: "unknown",
     candidateTitle: "Modeling candidates",
     scope: "Applicable scope",
@@ -5146,6 +5147,7 @@ export const enUS = {
       FAILED: "Failed",
       VOID: "Voided",
     },
+    eventActionWithCode: "{label} ({code})",
     eventActionLabels: {
       ACCEPTED: "Accepted",
       MODIFIED: "Accepted after edit",
@@ -5170,16 +5172,18 @@ export const enUS = {
     },
     actionHintTitle: "What this does",
     actionTargetLabel: "Candidate being decided",
+    // ⚠️ 括号与前导空格**都进词典**（英文用半角 + 一个前导空格）。
     fieldBelongs: {
-      scope: "Selection · decides which modeling run's candidates you see",
-      source: "Data · decides which database / documents are read",
-      tableNames: "Data · leave empty for every table you may access",
-      note: "Decision record · written to the review history and can be checked later",
-      patch: "Draft content · changes this draft only, not the effective ontology",
-      mergeTarget: "Ontology · folds into an existing object, creates no new one",
+      scope: " (Selection · decides which modeling run's candidates you see)",
+      source: " (Data · decides which database / documents are read)",
+      tableNames: " (Data · leave empty for every table you may access)",
+      note: " (Decision record · written to the review history and can be checked later)",
+      patch: " (Draft content · changes this draft only, not the effective ontology)",
+      mergeTarget: " (Ontology · folds into an existing object, creates no new one)",
     },
     errorHint: {
-      notDraftable: "Relation / rule candidates cannot be drafted ⇒ use merge or reject instead.",
+      notDraftable:
+        "This candidate cannot be turned into a draft right now (the reason is in the message) ⇒ use merge or reject to record a decision.",
       notPending: "This candidate already has a decision and cannot be changed ⇒ refresh to see its current state.",
       conflict: "The state changed (someone may have handled it first) ⇒ refresh and retry.",
       forbidden: "Modeling endpoints are for administrators ⇒ sign in as an administrator.",

@@ -7,7 +7,7 @@
  * 形态：纯函数**直接调用** + 面板渲染（只 mock 底层 `api/client`
  * ⇒ `api/ontologyModeling.ts` 的真实现**确实被执行**，覆盖率不掉）。
  */
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ConfigProvider } from "antd";
 import zhCN from "antd/locale/zh_CN";
 import { I18nextProvider } from "react-i18next";
@@ -222,8 +222,13 @@ describe("pages/discovery/modelingLabels · 适用范围可读描述", () => {
 
 describe("pages/discovery/modelingLabels · 错误提示可操作", () => {
   it("已知错误码 ⇒ 中文「怎么办」", () => {
+    // ⚠️ 措辞**不归因到具体原因**：`ONT08_EDIT_NOT_DRAFTABLE` 在后端被**多种原因**复用
+    // （候选无效 / 缺 className / 引用的类不存在 / 术语缺映射 …）⇒ 只说「落不了草稿 + 怎么办」。
     expect(errorHintFor("ONT08_EDIT_NOT_DRAFTABLE", 409, t)).toContain(
-      "关系 / 规则类候选不能落草稿",
+      "这条候选现在落不了草稿",
+    );
+    expect(errorHintFor("ONT08_EDIT_NOT_DRAFTABLE", 409, t)).toContain(
+      "「合并」或「驳回」",
     );
     expect(errorHintFor("ONT08_CANDIDATE_NOT_PENDING", 409, t)).toContain(
       "已经有结论了",
@@ -233,6 +238,10 @@ describe("pages/discovery/modelingLabels · 错误提示可操作", () => {
   it("无业务码时按状态码兜底（403 / 409）", () => {
     expect(errorHintFor(undefined, 403, t)).toContain("只对管理员开放");
     expect(errorHintFor(undefined, 409, t)).toContain("刷新后重试");
+  });
+
+  it("未知错误码 + 409 ⇒ 走通用「刷新重试」提示（仍不编造原因）", () => {
+    expect(errorHintFor("SOMETHING_ELSE", 409, t)).toContain("刷新后重试");
   });
 
   it("未知错误 ⇒ 不编造原因（空提示）", () => {
@@ -248,6 +257,9 @@ describe("pages/discovery/ModelingPanel · 中文说明呈现", () => {
       if (url === "/ontology-modeling/runs") return { data: [RUN] };
       if (url === "/ontology-modeling/candidates") return { data: [CANDIDATE] };
       if (url === "/ontology-modeling/baseline") return { data: BASELINE };
+      if (url === "/ontology-discovery/sources") {
+        return { data: { rows: [{ id: 2, name: "THBI Oracle" }], total: 1 } };
+      }
       return { data: [] };
     });
     httpMock.post.mockResolvedValue({
@@ -381,6 +393,70 @@ describe("pages/discovery/ModelingPanel · 中文说明呈现", () => {
     });
   });
 
+  it("处置弹窗里「并入目标键」「载荷补丁」也标了归属", async () => {
+    renderPanel();
+    await waitFor(() => expect(screen.getByText("class:PurOrder")).toBeTruthy());
+
+    fireEvent.click(screen.getByText("合并"));
+    await waitFor(() => {
+      expect(screen.getByText(/本体 · 并入已有对象，不新增对象/)).toBeTruthy();
+    });
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /取\s*消/ }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    fireEvent.click(screen.getByText("修改"));
+    await waitFor(() => {
+      expect(
+        screen.getByText(/草稿内容 · 只改这份草稿，不改生效本体/),
+      ).toBeTruthy();
+    });
+  });
+
+  it("「发起建模」弹窗里的发现源 / 指定表也标了归属", async () => {
+    renderPanel();
+
+    const startButton = await screen.findByTestId("ontology-modeling-start");
+    fireEvent.click(startButton);
+
+    await waitFor(() => {
+      expect(screen.getByText(/数据 · 决定读哪个库、哪批文档/)).toBeTruthy();
+    });
+    expect(screen.getByText(/数据 · 留空 = 你有权访问的全部表/)).toBeTruthy();
+  });
+
+  it("载荷形状不对（不是数组）⇒ 退化成空列表，不整页白屏", async () => {
+    httpMock.get.mockImplementation(async (url: string) => {
+      if (url === "/ontology-modeling/runs") return { data: { not: "an array" } };
+      if (url === "/ontology-modeling/candidates") return { data: { not: "an array" } };
+      if (url === "/ontology-modeling/baseline") return { data: BASELINE };
+      if (url === "/ontology-discovery/sources") {
+        return { data: { rows: [], total: 0 } };
+      }
+      return { data: [] };
+    });
+
+    renderPanel();
+
+    // 页面仍在渲染（没有因 `.map` 抛错而白屏）
+    await waitFor(() => {
+      expect(
+        screen.getByText("这个页签是干什么的：让模型先提「建模候选」，人来把关"),
+      ).toBeTruthy();
+    });
+    // 候选表（空列表）也照常渲染 ⇒ 没有白屏
+    expect(screen.getByText("建模候选")).toBeTruthy();
+  });
+
+  it("效果基线卡片标题说人话（不是「固定真值」这种内部说法）", async () => {
+    renderPanel();
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("效果基线（模型这次提得准不准）"),
+      ).toBeTruthy();
+    });
+  });
+
   it("处置失败 ⇒ 回显原码 + 中文「你该怎么办」", async () => {
     httpMock.post.mockRejectedValueOnce(
       Object.assign(new Error("ONT08_EDIT_NOT_DRAFTABLE"), {
@@ -396,7 +472,7 @@ describe("pages/discovery/ModelingPanel · 中文说明呈现", () => {
     fireEvent.click(okButton);
 
     expect(
-      await screen.findByText(/关系 \/ 规则类候选不能落草稿 ⇒ 请改用「合并」或「驳回」/),
+      await screen.findByText(/这条候选现在落不了草稿.*「合并」或「驳回」/),
     ).toBeTruthy();
   });
 });

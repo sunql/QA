@@ -115,6 +115,8 @@ describe("api/ontologyModeling", () => {
         limit: 200,
         offset: 0,
       },
+      // ⚠️ `silentErrors`：错误由**页面自己分流**（不弹全局 toast）⇒ 同一次失败只弹一条。
+      silentErrors: true,
     });
   });
 
@@ -130,21 +132,25 @@ describe("api/ontologyModeling", () => {
       1,
       "/ontology-modeling/candidates/7/accept",
       { note: "ok" },
+      { silentErrors: true },
     );
     expect(httpMock.post).toHaveBeenNthCalledWith(
       2,
       "/ontology-modeling/candidates/7/modify",
       { payloadPatch: { classAlias: "x" } },
+      { silentErrors: true },
     );
     expect(httpMock.post).toHaveBeenNthCalledWith(
       3,
       "/ontology-modeling/candidates/7/merge",
       { mergedIntoKey: "class:PurOrderExisting" },
+      { silentErrors: true },
     );
     expect(httpMock.post).toHaveBeenNthCalledWith(
       4,
       "/ontology-modeling/candidates/7/reject",
       { note: "重复" },
+      { silentErrors: true },
     );
   });
 
@@ -155,6 +161,7 @@ describe("api/ontologyModeling", () => {
 
     expect(httpMock.get).toHaveBeenCalledWith("/ontology-modeling/runs", {
       params: { limit: 50, offset: 0 },
+      silentErrors: true,
     });
   });
 
@@ -166,7 +173,7 @@ describe("api/ontologyModeling", () => {
     expect(httpMock.post).toHaveBeenCalledWith("/ontology-modeling/runs", {
       sourceId: 2,
       tableNames: ["T_PO"],
-    });
+    }, { silentErrors: true });
   });
 
   it("发起建模：表留空 ⇒ tableNames 为 null（= 全部有权表）", async () => {
@@ -177,7 +184,7 @@ describe("api/ontologyModeling", () => {
     expect(httpMock.post).toHaveBeenCalledWith("/ontology-modeling/runs", {
       sourceId: 2,
       tableNames: null,
-    });
+    }, { silentErrors: true });
   });
 });
 
@@ -232,6 +239,7 @@ describe("pages/discovery/ModelingPanel", () => {
       expect(httpMock.post).toHaveBeenCalledWith(
         "/ontology-modeling/candidates/7/accept",
         { note: null },
+        { silentErrors: true },
       );
     });
   });
@@ -381,7 +389,7 @@ describe("pages/discovery/ModelingPanel", () => {
       expect(httpMock.post).toHaveBeenCalledWith("/ontology-modeling/runs", {
         sourceId: 2,
         tableNames: null,
-      });
+      }, { silentErrors: true });
     });
   });
 });

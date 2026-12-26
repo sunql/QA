@@ -167,6 +167,7 @@ describe("pages/discovery/ModelingPanel · 处置动作", () => {
       expect(httpMock.post).toHaveBeenCalledWith(
         "/ontology-modeling/candidates/7/modify",
         { payloadPatch: { classAlias: "采购订单" }, note: "改个名字" },
+        { silentErrors: true },
       ),
     );
   });
@@ -198,6 +199,7 @@ describe("pages/discovery/ModelingPanel · 处置动作", () => {
       expect(httpMock.post).toHaveBeenCalledWith(
         "/ontology-modeling/candidates/7/merge",
         { mergedIntoKey: "class:PurOrderExisting", note: null },
+        { silentErrors: true },
       ),
     );
   });
@@ -215,6 +217,7 @@ describe("pages/discovery/ModelingPanel · 处置动作", () => {
       expect(httpMock.post).toHaveBeenCalledWith(
         "/ontology-modeling/candidates/7/reject",
         { note: "重复" },
+        { silentErrors: true },
       ),
     );
   });
@@ -272,6 +275,7 @@ describe("pages/discovery/ModelingPanel · 处置动作", () => {
     await waitFor(() =>
       expect(httpMock.get).toHaveBeenCalledWith(
         "/ontology-modeling/candidates/7/events",
+        { silentErrors: true },
       ),
     );
     expect(await screen.findByText(/REJECT/)).toBeTruthy();
@@ -298,6 +302,7 @@ describe("pages/discovery/ModelingPanel · 处置动作", () => {
           limit: 200,
           offset: 0,
         },
+        silentErrors: true,
       }),
     );
 

@@ -91,8 +91,8 @@
 | 范围 | 退出码 | 结果 |
 |---|---|---|
 | `npx tsc -b` | 0 | 通过 |
-| `npx vitest run --coverage`（全量） | **0** | **349 文件 / 3419 例全绿**；全局 functions **81.69%**（≥80%） |
-| 新增 `frontend/src/tests/ontologyModelingLabels.test.tsx` | 0 | **32 例**（纯函数 + 界面呈现） |
+| `npx vitest run --coverage`（全量） | **0** | **349 文件 / 3424 例全绿**；全局 functions **81.74%**（≥80%） |
+| 新增 `frontend/src/tests/ontologyModelingLabels.test.tsx` | 0 | **36 例**（纯函数 + 界面呈现） |
 
 **说明书**：`Harness/changes/2026-12-23-v15-batch-handover/AI-MODELING-MANUAL.md`（面向非专家：怎么用 / 界面逐区 / 中英对照表 / 常见问题 / 术语小词典 / 反馈清单模板）。
 

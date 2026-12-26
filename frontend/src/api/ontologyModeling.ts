@@ -16,6 +16,10 @@
  * - **接受 / 修改只生成草稿** ⇒ 生效本体在发布前**一个字都不变**；
  * - **无来源候选**（`status=INVALID`）**不可采纳** ⇒ 前端直接不给「接受」按钮；
  * - **关系 / 规则候选**当前**不可落草稿**（409 `ONT08_EDIT_NOT_DRAFTABLE`）。
+ *
+ * ⚠️ **全部端点都带 `silentErrors`**：错误**一律由页面自己分流**
+ * （建模页已有「处置失败 + 你该怎么办」提示与「需要管理员权限」显式提示）
+ * ⇒ 拦截器**不再弹全局 toast**（否则同一次失败弹两条、且一条只有原始码）。
  */
 
 import { httpClient } from "./client";
@@ -162,6 +166,7 @@ export async function listModelingRuns(params: {
 } = {}): Promise<ModelingRun[]> {
   const res = await httpClient.get<ModelingRun[]>(`${BASE}/runs`, {
     params: { limit: params.limit ?? 50, offset: params.offset ?? 0 },
+    silentErrors: true,
   });
   return res.data;
 }
@@ -187,7 +192,9 @@ export interface ModelingRunCreate {
 export async function createModelingRun(
   payload: ModelingRunCreate,
 ): Promise<ModelingRun> {
-  const res = await httpClient.post<ModelingRun>(`${BASE}/runs`, payload);
+  const res = await httpClient.post<ModelingRun>(`${BASE}/runs`, payload, {
+    silentErrors: true,
+  });
   return res.data;
 }
 
@@ -206,6 +213,7 @@ export async function listModelingCandidates(params: {
       limit: params.limit ?? 200,
       offset: params.offset ?? 0,
     },
+    silentErrors: true,
   });
   return res.data;
 }
@@ -215,6 +223,7 @@ export async function listModelingCandidateEvents(
 ): Promise<ModelingCandidateEvent[]> {
   const res = await httpClient.get<ModelingCandidateEvent[]>(
     `${BASE}/candidates/${candidateId}/events`,
+    { silentErrors: true },
   );
   return res.data;
 }
@@ -224,6 +233,7 @@ export async function getModelingBaseline(params: {
 } = {}): Promise<ModelingBaseline> {
   const res = await httpClient.get<ModelingBaseline>(`${BASE}/baseline`, {
     params: { scopeKey: params.scopeKey || undefined },
+    silentErrors: true,
   });
   return res.data;
 }
@@ -236,6 +246,7 @@ export async function acceptModelingCandidate(
   const res = await httpClient.post<ModelingReviewResult>(
     `${BASE}/candidates/${candidateId}/accept`,
     payload,
+    { silentErrors: true },
   );
   return res.data;
 }
@@ -248,6 +259,7 @@ export async function modifyModelingCandidate(
   const res = await httpClient.post<ModelingReviewResult>(
     `${BASE}/candidates/${candidateId}/modify`,
     payload,
+    { silentErrors: true },
   );
   return res.data;
 }
@@ -260,6 +272,7 @@ export async function mergeModelingCandidate(
   const res = await httpClient.post<ModelingReviewResult>(
     `${BASE}/candidates/${candidateId}/merge`,
     payload,
+    { silentErrors: true },
   );
   return res.data;
 }
@@ -272,6 +285,7 @@ export async function rejectModelingCandidate(
   const res = await httpClient.post<ModelingReviewResult>(
     `${BASE}/candidates/${candidateId}/reject`,
     payload,
+    { silentErrors: true },
   );
   return res.data;
 }

@@ -59,7 +59,9 @@ OntologyDiscoveryPage 扩展：候选溯源（来源 / 理由 / 冲突 / 相似�
 | 错误可操作 | 后端错误码**原样保留** + **追加中文「你该怎么办」**（未知错误不编造原因） |
 | 使用说明书 | `Harness/changes/2026-12-23-v15-batch-handover/AI-MODELING-MANUAL.md`（面向非专家，含中英对照表 + 术语小词典 + 常见问题） |
 
-> 测试：新增 `frontend/src/tests/ontologyModelingLabels.test.tsx`（32 例）⇒ 全量 `vitest --coverage` 退出码 0、349 文件 / 3419 例全绿、全局 functions 81.69%。
+> 测试：新增 `frontend/src/tests/ontologyModelingLabels.test.tsx`（36 例）⇒ 全量 `vitest --coverage` 退出码 0、349 文件 / 3424 例全绿、全局 functions 81.74%。
+>
+> 收尾（评审项）：全部端点带 `silentErrors`（同一次失败不再弹两条 toast）；载荷形状不对（非数组）退化成空列表不白屏；面板按自解释拆出 `modelingCandidateDetail` / `modelingActionModal` / `modelingStartModal` / `modelingFieldLabel`（`ModelingPanel` 390 行 ⇒ 约 300 行、逻辑函数均 < 50 行）。
 
 ## 关键不变量
 

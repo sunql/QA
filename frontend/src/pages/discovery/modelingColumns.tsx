@@ -157,7 +157,7 @@ export function renderSimilarObjects(
         return (
           <Tag key={`${item.objectKey ?? "similar"}-${index}`}>
             <Text>{`${explained.kindLabel} ${explained.detail}`}</Text>
-            {item.name ? <Text>（{item.name}）</Text> : null}
+            {item.name ? <Text>{` · ${item.name}`}</Text> : null}
             <Text type="secondary" style={{ fontSize: 12 }}>
               {" "}
               {explained.raw}
@@ -334,12 +334,7 @@ export function buildModelingColumns(
 function ModelingActions(props: {
   candidate: ModelingCandidate;
   t: Translate;
-  handlers: {
-    onAccept: (candidate: ModelingCandidate) => void;
-    onModify: (candidate: ModelingCandidate) => void;
-    onMerge: (candidate: ModelingCandidate) => void;
-    onReject: (candidate: ModelingCandidate) => void;
-  };
+  handlers: ModelingHandlers;
 }): JSX.Element {
   const { candidate, t, handlers } = props;
   const decided = candidate.status !== "PROPOSED";
@@ -361,50 +356,53 @@ function ModelingActions(props: {
       : t(`ontologyModeling.actionHint.${action}`);
   return (
     <Space size={4} wrap>
-      <Tooltip title={hint("accept")}>
-        <a
-          role="button"
-          aria-disabled={acceptDisabled}
-          onClick={() => {
-            if (!acceptDisabled) handlers.onAccept(candidate);
-          }}
-        >
-          {t("ontologyModeling.accept")}
-        </a>
-      </Tooltip>
-      <Tooltip title={hint("modify")}>
-        <a
-          role="button"
-          aria-disabled={acceptDisabled}
-          onClick={() => {
-            if (!acceptDisabled) handlers.onModify(candidate);
-          }}
-        >
-          {t("ontologyModeling.modify")}
-        </a>
-      </Tooltip>
-      <Tooltip title={hint("merge")}>
-        <a
-          role="button"
-          aria-disabled={decided}
-          onClick={() => {
-            if (!decided) handlers.onMerge(candidate);
-          }}
-        >
-          {t("ontologyModeling.merge")}
-        </a>
-      </Tooltip>
-      <Tooltip title={hint("reject")}>
-        <a
-          role="button"
-          aria-disabled={decided}
-          onClick={() => {
-            if (!decided) handlers.onReject(candidate);
-          }}
-        >
-          {t("ontologyModeling.reject")}
-        </a>
-      </Tooltip>
+      <ActionLink
+        label={t("ontologyModeling.accept")}
+        hint={hint("accept")}
+        disabled={acceptDisabled}
+        onAction={() => handlers.onAccept(candidate)}
+      />
+      <ActionLink
+        label={t("ontologyModeling.modify")}
+        hint={hint("modify")}
+        disabled={acceptDisabled}
+        onAction={() => handlers.onModify(candidate)}
+      />
+      <ActionLink
+        label={t("ontologyModeling.merge")}
+        hint={hint("merge")}
+        disabled={decided}
+        onAction={() => handlers.onMerge(candidate)}
+      />
+      <ActionLink
+        label={t("ontologyModeling.reject")}
+        hint={hint("reject")}
+        disabled={decided}
+        onAction={() => handlers.onReject(candidate)}
+      />
     </Space>
+  );
+}
+
+/** 行内动作链接（禁用时只改 `aria-disabled`，不触发回调）。 */
+function ActionLink(props: {
+  label: string;
+  hint: string;
+  disabled: boolean;
+  onAction: () => void;
+}): JSX.Element {
+  const { label, hint, disabled, onAction } = props;
+  return (
+    <Tooltip title={hint}>
+      <a
+        role="button"
+        aria-disabled={disabled}
+        onClick={() => {
+          if (!disabled) onAction();
+        }}
+      >
+        {label}
+      </a>
+    </Tooltip>
   );
 }

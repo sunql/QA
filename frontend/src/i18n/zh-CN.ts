@@ -5046,6 +5046,7 @@ export const zhCN = {
     adopted: "采纳数",
     adoptionRate: "采纳率",
     elapsed: "耗时",
+    elapsedValue: "{value} 毫秒",
     unknown: "未知",
     candidateTitle: "建模候选",
     scope: "适用范围",
@@ -5145,6 +5146,7 @@ export const zhCN = {
       FAILED: "失败",
       VOID: "已作废",
     },
+    eventActionWithCode: "{label}（{code}）",
     eventActionLabels: {
       ACCEPTED: "已接受",
       MODIFIED: "修改后接受",
@@ -5169,16 +5171,18 @@ export const zhCN = {
     },
     actionHintTitle: "这一步会做什么",
     actionTargetLabel: "正在处置的候选",
+    // ⚠️ 括号**也进词典**（en-US 用半角）⇒ 组件里不写死全角标点。
     fieldBelongs: {
-      scope: "选择 · 决定这次看哪一次建模提出的候选",
-      source: "数据 · 决定读哪个库、哪批文档",
-      tableNames: "数据 · 留空 = 你有权访问的全部表",
-      note: "处置记录 · 会写进处置流水，可回查",
-      patch: "草稿内容 · 只改这份草稿，不改生效本体",
-      mergeTarget: "本体 · 并入已有对象，不新增对象",
+      scope: "（选择 · 决定这次看哪一次建模提出的候选）",
+      source: "（数据 · 决定读哪个库、哪批文档）",
+      tableNames: "（数据 · 留空 = 你有权访问的全部表）",
+      note: "（处置记录 · 会写进处置流水，可回查）",
+      patch: "（草稿内容 · 只改这份草稿，不改生效本体）",
+      mergeTarget: "（本体 · 并入已有对象，不新增对象）",
     },
     errorHint: {
-      notDraftable: "关系 / 规则类候选不能落草稿 ⇒ 请改用「合并」或「驳回」。",
+      notDraftable:
+        "这条候选现在落不了草稿（具体原因见报错原文）⇒ 可改用「合并」或「驳回」记录处置。",
       notPending: "这条候选已经有结论了，不能再改 ⇒ 刷新页面看最新状态。",
       conflict: "状态已变（可能别人先处理过）⇒ 刷新后重试。",
       forbidden: "建模接口只对管理员开放 ⇒ 请用管理员账号登录。",

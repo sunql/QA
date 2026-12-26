@@ -1,0 +1,433 @@
+{
+  "protocolVersion": "v152-ont08-modeling-trace/1.0",
+  "package": "C4 · ONT-08 AI 建模发起、审阅与采纳（V1.5.2 第 2 批）",
+  "generatedAt": "2026-12-26T23:12:32.424882+00:00",
+  "baselineCommit": "a625768c4a7218edf1218608d3e6e5e6c5c1f316",
+  "codeCommit": "b16f5c2d8dc23934895a5bec8732eb2f4b7fe4a8",
+  "environment": {
+    "appEnv": "test",
+    "database": "isolated test DB (qa_metadata_test_v152_c4 / baseline: qa_metadata_test_v152_c4_baseline)",
+    "transport": "ASGI 完整 API 链路 + 真实 PostgreSQL（5434，qa-pg-a1）",
+    "model": "本地 oMLX http://127.0.0.1:8888/v1 / Qwen4-35B-A3B-4bit",
+    "migrationHead": "0233"
+  },
+  "flags": {
+    "ENABLE_ONTOLOGY_MODELING": "true（测试内 monkeypatch；默认 false）",
+    "ENABLE_KNOWLEDGE_DRAFT": "true（测试内 monkeypatch；默认 false）"
+  },
+  "roles": {
+    "admin": "X-User-Id: ont08-admin（种子用户 ⇒ admin 角色 + dbUserId）",
+    "reader": "X-User-Id: ont08-reader / X-User-Roles: user（建模读/写均 403）",
+    "grantReader": "ont08-grant-reader（user；表授权服务层用例）"
+  },
+  "pr308": {
+    "state": "merged-in-baseline",
+    "commit": "f6556af3",
+    "verified": [
+      "管理员可发起（POST /runs → 201，运行列表可追踪）",
+      "非管理员显式提示「AI 建模需要管理员权限」且按钮禁用（前端）",
+      "接口拒绝非管理员：GET /candidates POST /runs POST /void 均 403"
+    ]
+  },
+  "upstreamContracts": {
+    "c1": {
+      "protocolVersion": "v152-int02/1.0",
+      "document": "Harness/changes/2026-12-27-v152-int-02/draft-contract.json",
+      "consumed": "SEMANTIC_RELATION / REVOKED"
+    },
+    "b2": {
+      "status": "pending-not-in-baseline-main",
+      "document": "（B2 规则审阅协议未合入 a625768c；APP-02 增补版总控：规则候选等 B2 协议）",
+      "ruleCandidateBehavior": "409 ONT08_EDIT_NOT_DRAFTABLE（details.candidateType=RULE, pendingPackage=RULE-01）"
+    }
+  },
+  "dependencies": {
+    "b2RuleReviewProtocol": "pending（规则候选等 B2 协议；当前 409 明确拒绝）",
+    "c3R4SameBatchEndpoints": "pending（已发布类关系已测；同批新建类未生效不能作端点 ⇒ 422 UNKNOWN_CLASS；等 C3 R4 同批端点解析样本）",
+    "c2R3ValidityTime": "pending（建模范围沿用既有 status/ai_context_enabled/密级；业务时点 validityAt 等 C2 R3）",
+    "modelEndpoint": "本地 oMLX 127.0.0.1:8888 可用 ⇒ 已跑真实基线；不可用时按总控只签契约结果",
+    "sharedServiceBoundary": "C4 只写候选适配；未改 draft_change_service.py / draft_manifest.py / draft_semantic_relation.py（按 C2→C3→C4 复核合入）",
+    "app02AddendumControl": "docs/1220/QA_Harness_V1.5.2_Batch2_APP02/00_总控与派单顺序.md（2026-12-27）"
+  },
+  "candidateMapping": {
+    "OBJECT": {
+      "target": "C1 draft",
+      "kind": "CLASS",
+      "operation": "CREATE"
+    },
+    "PROPERTY": {
+      "target": "C1 draft",
+      "kind": "PROPERTY",
+      "operation": "CREATE"
+    },
+    "DESCRIPTION": {
+      "target": "C1 draft",
+      "kind": "CLASS|PROPERTY",
+      "operation": "UPDATE",
+      "note": "目标须已生效；同批新建类不可（已知限制）"
+    },
+    "METRIC_LINK": {
+      "target": "C1 draft",
+      "kind": "DOCUMENT_RELATION",
+      "operation": "CREATE"
+    },
+    "RELATION": {
+      "target": "C1 draft",
+      "kind": "SEMANTIC_RELATION",
+      "operation": "CREATE",
+      "payload": {
+        "sourceClassName": "sourceClass",
+        "targetClassName": "targetClass",
+        "relationType": "relationType",
+        "description": "description（可选）"
+      },
+      "contractRef": "consumerMapping.C4_ONT-08_modeling.RELATION_candidate"
+    },
+    "TERM": {
+      "target": "term_dictionary pending review",
+      "note": "映射到未生效类时延后绑定并把取舍写进事件备注"
+    },
+    "RULE": {
+      "target": "B2 RULE-01 review (pending)",
+      "httpStatus": 409,
+      "code": "ONT08_EDIT_NOT_DRAFTABLE"
+    }
+  },
+  "draftKeyConvention": "ont08-{candidateId}（一候选一草稿；接受只调 openDraft，不发布）",
+  "realRun": {
+    "runId": 1,
+    "scopeKey": "e801523b4fe3990f5198ba06ce6a08db31a15894e1e4032f53d5689c7fdcd5a0",
+    "status": "SUCCEEDED",
+    "modelVersion": "Qwen4-35B-A3B-4bit",
+    "promptVersion": "ont08-modeling-v3",
+    "candidateCount": 25,
+    "invalidCount": 0,
+    "promptTokens": 1445,
+    "completionTokens": 8179,
+    "cost": "0.000",
+    "elapsedMs": 238464,
+    "truthVersion": "proc-truth-v1",
+    "adoptionRate": null,
+    "decided": 0,
+    "adopted": 0,
+    "byType": [
+      {
+        "candidateType": "METRIC_LINK",
+        "recommended": 2,
+        "correct": 0,
+        "missed": 0,
+        "falsePositive": 2
+      },
+      {
+        "candidateType": "OBJECT",
+        "recommended": 3,
+        "correct": 3,
+        "missed": 0,
+        "falsePositive": 0
+      },
+      {
+        "candidateType": "PROPERTY",
+        "recommended": 13,
+        "correct": 5,
+        "missed": 1,
+        "falsePositive": 8
+      },
+      {
+        "candidateType": "RELATION",
+        "recommended": 3,
+        "correct": 0,
+        "missed": 0,
+        "falsePositive": 3
+      },
+      {
+        "candidateType": "RULE",
+        "recommended": 2,
+        "correct": 0,
+        "missed": 0,
+        "falsePositive": 2
+      },
+      {
+        "candidateType": "TERM",
+        "recommended": 2,
+        "correct": 0,
+        "missed": 2,
+        "falsePositive": 2
+      }
+    ],
+    "candidates": [
+      {
+        "id": 1,
+        "candidateType": "OBJECT",
+        "targetKey": "class:PurchaseOrder",
+        "status": "PROPOSED",
+        "invalidReason": null
+      },
+      {
+        "id": 2,
+        "candidateType": "OBJECT",
+        "targetKey": "class:PurchaseOrderItem",
+        "status": "PROPOSED",
+        "invalidReason": null
+      },
+      {
+        "id": 3,
+        "candidateType": "OBJECT",
+        "targetKey": "class:Supplier",
+        "status": "PROPOSED",
+        "invalidReason": null
+      },
+      {
+        "id": 4,
+        "candidateType": "PROPERTY",
+        "targetKey": "property:PurchaseOrder.poNo",
+        "status": "PROPOSED",
+        "invalidReason": null
+      },
+      {
+        "id": 5,
+        "candidateType": "PROPERTY",
+        "targetKey": "property:PurchaseOrder.supplierCode",
+        "status": "PROPOSED",
+        "invalidReason": null
+      },
+      {
+        "id": 6,
+        "candidateType": "PROPERTY",
+        "targetKey": "property:PurchaseOrder.orderDate",
+        "status": "PROPOSED",
+        "invalidReason": null
+      },
+      {
+        "id": 7,
+        "candidateType": "PROPERTY",
+        "targetKey": "property:PurchaseOrder.orderAmount",
+        "status": "PROPOSED",
+        "invalidReason": null
+      },
+      {
+        "id": 8,
+        "candidateType": "PROPERTY",
+        "targetKey": "property:PurchaseOrder.orderStatus",
+        "status": "PROPOSED",
+        "invalidReason": null
+      },
+      {
+        "id": 9,
+        "candidateType": "PROPERTY",
+        "targetKey": "property:PurchaseOrderItem.itemId",
+        "status": "PROPOSED",
+        "invalidReason": null
+      },
+      {
+        "id": 10,
+        "candidateType": "PROPERTY",
+        "targetKey": "property:PurchaseOrderItem.poNo",
+        "status": "PROPOSED",
+        "invalidReason": null
+      },
+      {
+        "id": 11,
+        "candidateType": "PROPERTY",
+        "targetKey": "property:PurchaseOrderItem.itemCode",
+        "status": "PROPOSED",
+        "invalidReason": null
+      },
+      {
+        "id": 12,
+        "candidateType": "PROPERTY",
+        "targetKey": "property:PurchaseOrderItem.quantity",
+        "status": "PROPOSED",
+        "invalidReason": null
+      },
+      {
+        "id": 13,
+        "candidateType": "PROPERTY",
+        "targetKey": "property:PurchaseOrderItem.unitPrice",
+        "status": "PROPOSED",
+        "invalidReason": null
+      },
+      {
+        "id": 14,
+        "candidateType": "PROPERTY",
+        "targetKey": "property:Supplier.supplierCode",
+        "status": "PROPOSED",
+        "invalidReason": null
+      },
+      {
+        "id": 15,
+        "candidateType": "PROPERTY",
+        "targetKey": "property:Supplier.supplierName",
+        "status": "PROPOSED",
+        "invalidReason": null
+      },
+      {
+        "id": 16,
+        "candidateType": "PROPERTY",
+        "targetKey": "property:Supplier.contact",
+        "status": "PROPOSED",
+        "invalidReason": null
+      },
+      {
+        "id": 17,
+        "candidateType": "RELATION",
+        "targetKey": "relation:PurchaseOrder#CONTAINS#PurchaseOrderItem",
+        "status": "PROPOSED",
+        "invalidReason": null
+      },
+      {
+        "id": 18,
+        "candidateType": "RELATION",
+        "targetKey": "relation:Supplier#SUPPLIES#PurchaseOrder",
+        "status": "PROPOSED",
+        "invalidReason": null
+      },
+      {
+        "id": 19,
+        "candidateType": "RELATION",
+        "targetKey": "relation:PurchaseOrder#RELATED_TO#Supplier",
+        "status": "PROPOSED",
+        "invalidReason": null
+      },
+      {
+        "id": 20,
+        "candidateType": "TERM",
+        "targetKey": "term:采购订单",
+        "status": "PROPOSED",
+        "invalidReason": null
+      },
+      {
+        "id": 21,
+        "candidateType": "TERM",
+        "targetKey": "term:供应商",
+        "status": "PROPOSED",
+        "invalidReason": null
+      },
+      {
+        "id": 22,
+        "candidateType": "RULE",
+        "targetKey": "rule:RULE-PO-HEADER-ITEM-001",
+        "status": "PROPOSED",
+        "invalidReason": null
+      },
+      {
+        "id": 23,
+        "candidateType": "RULE",
+        "targetKey": "rule:RULE-SUP-PO-002",
+        "status": "PROPOSED",
+        "invalidReason": null
+      },
+      {
+        "id": 24,
+        "candidateType": "METRIC_LINK",
+        "targetKey": "metric:采购订单金额",
+        "status": "PROPOSED",
+        "invalidReason": null
+      },
+      {
+        "id": 25,
+        "candidateType": "METRIC_LINK",
+        "targetKey": "metric:供应商供货数量",
+        "status": "PROPOSED",
+        "invalidReason": null
+      }
+    ],
+    "note": "首轮真实模型基线（非正式准确率）；未人工处置 ⇒ adoptionRate=null"
+  },
+  "failureSamples": {
+    "relationUnknownEndpoint": {
+      "request": "POST /api/v1/ontology-modeling/candidates/{id}/accept",
+      "response": {
+        "httpStatus": 422,
+        "code": "UNKNOWN_CLASS"
+      },
+      "evidence": "test_v152_ont08_modeling.py::test_relation_candidate_without_live_endpoint_is_rejected"
+    },
+    "rulePendingB2": {
+      "request": "POST /api/v1/ontology-modeling/candidates/{id}/accept",
+      "response": {
+        "httpStatus": 409,
+        "code": "ONT08_EDIT_NOT_DRAFTABLE",
+        "candidateType": "RULE",
+        "pendingPackage": "RULE-01"
+      },
+      "evidence": "test_v152_ont08_modeling.py::test_rule_candidate_remains_blocked_pending_b2_review_contract"
+    },
+    "revokedDocumentCandidate": {
+      "request": "GET /api/v1/ontology-modeling/candidates/{id}（文档过期后）",
+      "response": {
+        "httpStatus": 404
+      },
+      "evidence": "test_v152_ont08_modeling.py::test_revoked_document_candidate_becomes_invisible_through_api"
+    },
+    "nonAdmin": {
+      "request": "POST /api/v1/ontology-modeling/runs | GET /runs | POST /candidates/void（user 角色）",
+      "response": {
+        "httpStatus": 403
+      },
+      "evidence": "test_v152_ont08_modeling.py::test_non_admin_cannot_start_list_or_void"
+    },
+    "missingModelConfig": {
+      "request": "POST /api/v1/ontology-modeling/runs（无 active LlmConfig）",
+      "response": {
+        "httpStatus": 400,
+        "message": "没有可用的模型配置，无法生成建模候选"
+      },
+      "evidence": "test_v152_ont08_modeling.py::test_missing_model_config_is_rejected_and_creates_no_run"
+    },
+    "modelTimeout": {
+      "request": "POST /api/v1/ontology-modeling/runs（模型超时）",
+      "response": {
+        "httpStatus": 201,
+        "runStatus": "FAILED",
+        "errorDetail": "建模抽取调用模型失败：fake-model"
+      },
+      "retry": "第二次运行 SUCCEEDED，候选仅一条（不重复入库）",
+      "evidence": "test_v152_ont08_modeling.py::test_model_timeout_records_failed_run_and_retry_does_not_duplicate"
+    },
+    "unparseableReplyMetering": {
+      "request": "POST /api/v1/ontology-modeling/runs（非 JSON 回复）",
+      "response": {
+        "runStatus": "FAILED",
+        "promptTokens": 120,
+        "completionTokens": 45,
+        "cost": "> 0（计量保留）"
+      },
+      "evidence": "test_v152_ont08_modeling.py::test_unparseable_reply_records_metering_and_retry_recovers"
+    }
+  },
+  "crossSystemTrace": {
+    "businessSample": {
+      "corpus": "T_PO / T_PO_ITEM / T_SUPPLIER + PROC-POLICY-2026 / PROC-SUPPLIER-EVAL-2026（仅标识）",
+      "truthVersion": "proc-truth-v1",
+      "scopeKey": "e801523b4fe3990f5198ba06ce6a08db31a15894e1e4032f53d5689c7fdcd5a0",
+      "runId": 1
+    },
+    "c1": {
+      "success": {
+        "flow": "RELATION 候选 → POST accept → draftRef=ont08-{candidateId}",
+        "draftReadback": "GET /api/v1/knowledge-drafts/{draftRef} → items[0].kind=SEMANTIC_RELATION operation=CREATE",
+        "effectiveUnchanged": "ontology_relation / semantic_release / ontology_class 计数不变",
+        "evidence": [
+          "test_v15_ont08_modeling.py::test_relation_candidate_creates_semantic_relation_draft",
+          "test_v152_ont08_modeling.py::test_relation_candidate_accepts_with_c1_contract_and_draft_readback"
+        ]
+      },
+      "reject": "端点类未生效 → 422 UNKNOWN_CLASS；候选保持 PROPOSED、不建草稿行",
+      "revoke": "POST /api/v1/knowledge-drafts/{draftRef}/revoke → 200 status=REVOKED（审计行保留）"
+    },
+    "b2": {
+      "status": "pending",
+      "request": "RULE 候选 accept",
+      "response": "409 ONT08_EDIT_NOT_DRAFTABLE",
+      "rerunCondition": "B2 审阅契约合入 main 后复跑 test_rule_candidate_* 并更新映射为审阅单号"
+    },
+    "a5": {
+      "deliverables": [
+        "candidate-score.csv",
+        "modeling-trace.json"
+      ],
+      "status": "delivered; receipt pending",
+      "note": "首轮基线不是正式准确率；adoptionRate=null（未人工处置）"
+    }
+  }
+}

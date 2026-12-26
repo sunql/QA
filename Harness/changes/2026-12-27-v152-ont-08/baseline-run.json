@@ -1,0 +1,883 @@
+{
+  "run": {
+    "runId": 1,
+    "scopeKey": "e801523b4fe3990f5198ba06ce6a08db31a15894e1e4032f53d5689c7fdcd5a0",
+    "status": "SUCCEEDED",
+    "candidateCount": 25,
+    "invalidCount": 0,
+    "promptTokens": 1445,
+    "completionTokens": 8179,
+    "cost": "0.000",
+    "elapsedMs": 238464,
+    "errorDetail": null
+  },
+  "metrics": {
+    "truthVersion": "proc-truth-v1",
+    "scopeNote": "采购三表真值：T_PO（采购订单）/ T_PO_ITEM（采购订单明细）/ T_SUPPLIER（供应商）；含对象、属性与术语三类候选",
+    "byType": [
+      {
+        "candidateType": "METRIC_LINK",
+        "recommended": 2,
+        "correct": 0,
+        "missed": 0,
+        "falsePositive": 2
+      },
+      {
+        "candidateType": "OBJECT",
+        "recommended": 3,
+        "correct": 3,
+        "missed": 0,
+        "falsePositive": 0
+      },
+      {
+        "candidateType": "PROPERTY",
+        "recommended": 13,
+        "correct": 5,
+        "missed": 1,
+        "falsePositive": 8
+      },
+      {
+        "candidateType": "RELATION",
+        "recommended": 3,
+        "correct": 0,
+        "missed": 0,
+        "falsePositive": 3
+      },
+      {
+        "candidateType": "RULE",
+        "recommended": 2,
+        "correct": 0,
+        "missed": 0,
+        "falsePositive": 2
+      },
+      {
+        "candidateType": "TERM",
+        "recommended": 2,
+        "correct": 0,
+        "missed": 2,
+        "falsePositive": 2
+      }
+    ],
+    "totalRecommended": 25,
+    "totalCorrect": 8,
+    "totalMissed": 3,
+    "totalFalsePositive": 17,
+    "decided": 0,
+    "adopted": 0,
+    "adoptionRate": null,
+    "elapsedMs": 238464
+  },
+  "candidates": [
+    {
+      "id": 1,
+      "candidateType": "OBJECT",
+      "targetKey": "class:PurchaseOrder",
+      "status": "PROPOSED",
+      "reason": "T_PO 以 PO_NO 为主键且包含订单日期/金额/状态等完整单据属性，是采购域的核心业务实体。",
+      "sourceRefs": [
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "T_PO"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "T_PO",
+          "columnName": "PO_NO"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "T_PO",
+          "columnName": "ORDER_DATE"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "T_PO",
+          "columnName": "ORDER_AMOUNT"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "T_PO",
+          "columnName": "ORDER_STATUS"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [
+        {
+          "name": "采购订单明细",
+          "note": "同属采购域，但描述的是单据行项目而非订单头",
+          "objectKey": "class:PurchaseOrderItem"
+        },
+        {
+          "name": "供应商",
+          "note": "通过 SUPPLIER_CODE 与订单关联的主数据对象",
+          "objectKey": "class:Supplier"
+        }
+      ],
+      "invalidReason": null
+    },
+    {
+      "id": 2,
+      "candidateType": "OBJECT",
+      "targetKey": "class:PurchaseOrderItem",
+      "status": "PROPOSED",
+      "reason": "T_PO_ITEM 以 ITEM_ID 为主键并以外键 PO_NO 挂靠订单，是典型的订单明细实体。",
+      "sourceRefs": [
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "T_PO_ITEM"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "T_PO_ITEM",
+          "columnName": "ITEM_ID"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "T_PO_ITEM",
+          "columnName": "PO_NO"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "T_PO_ITEM",
+          "columnName": "ITEM_CODE"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "T_PO_ITEM",
+          "columnName": "QUANTITY"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "T_PO_ITEM",
+          "columnName": "UNIT_PRICE"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [
+        {
+          "name": "采购订单",
+          "note": "与明细构成头行结构的上一级对象",
+          "objectKey": "class:PurchaseOrder"
+        }
+      ],
+      "invalidReason": null
+    },
+    {
+      "id": 3,
+      "candidateType": "OBJECT",
+      "targetKey": "class:Supplier",
+      "status": "PROPOSED",
+      "reason": "T_SUPPLIER 以 SUPPLIER_CODE 为主键并被 T_PO 反向引用为主数据实体。",
+      "sourceRefs": [
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "T_SUPPLIER"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "T_SUPPLIER",
+          "columnName": "SUPPLIER_CODE"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "T_SUPPLIER",
+          "columnName": "SUPPLIER_NAME"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "T_SUPPLIER",
+          "columnName": "CONTACT"
+        },
+        {
+          "kind": "document",
+          "sourceId": 1,
+          "documentId": "PROC-SUPPLIER-EVAL-2026",
+          "documentVersion": "v1.0"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [
+        {
+          "name": "采购订单",
+          "note": "供应商的交易单据对象，二者为交易关系",
+          "objectKey": "class:PurchaseOrder"
+        }
+      ],
+      "invalidReason": null
+    },
+    {
+      "id": 4,
+      "candidateType": "PROPERTY",
+      "targetKey": "property:PurchaseOrder.poNo",
+      "status": "PROPOSED",
+      "reason": "PO_NO 是 T_PO 的主键列，承担订单唯一标识职责。",
+      "sourceRefs": [
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "T_PO"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "T_PO",
+          "columnName": "PO_NO"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [
+        {
+          "name": "采购订单明细",
+          "note": "明细行通过同名 PO_NO 外键回指该属性",
+          "objectKey": "class:PurchaseOrderItem"
+        }
+      ],
+      "invalidReason": null
+    },
+    {
+      "id": 5,
+      "candidateType": "PROPERTY",
+      "targetKey": "property:PurchaseOrder.supplierCode",
+      "status": "PROPOSED",
+      "reason": "T_PO.SUPPLIER_CODE 标注为指向 T_SUPPLIER 的外键，是订单与供应商的关联属性。",
+      "sourceRefs": [
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "T_PO"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "T_PO",
+          "columnName": "SUPPLIER_CODE"
+        },
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "T_SUPPLIER"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [
+        {
+          "name": "供应商",
+          "note": "该属性所指向的供应商主数据对象",
+          "objectKey": "class:Supplier"
+        }
+      ],
+      "invalidReason": null
+    },
+    {
+      "id": 6,
+      "candidateType": "PROPERTY",
+      "targetKey": "property:PurchaseOrder.orderDate",
+      "status": "PROPOSED",
+      "reason": "ORDER_DATE 为 T_PO 中的日期型业务属性，描述订单成立时点。",
+      "sourceRefs": [
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "T_PO"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "T_PO",
+          "columnName": "ORDER_DATE"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "invalidReason": null
+    },
+    {
+      "id": 7,
+      "candidateType": "PROPERTY",
+      "targetKey": "property:PurchaseOrder.orderAmount",
+      "status": "PROPOSED",
+      "reason": "ORDER_AMOUNT 为 T_PO 中的数值型度量属性，是采购金额统计的基础字段。",
+      "sourceRefs": [
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "T_PO"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "T_PO",
+          "columnName": "ORDER_AMOUNT"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "invalidReason": null
+    },
+    {
+      "id": 8,
+      "candidateType": "PROPERTY",
+      "targetKey": "property:PurchaseOrder.orderStatus",
+      "status": "PROPOSED",
+      "reason": "ORDER_STATUS 为 T_PO 中的状态型属性，可用于订单生命周期建模。",
+      "sourceRefs": [
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "T_PO"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "T_PO",
+          "columnName": "ORDER_STATUS"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "invalidReason": null
+    },
+    {
+      "id": 9,
+      "candidateType": "PROPERTY",
+      "targetKey": "property:PurchaseOrderItem.itemId",
+      "status": "PROPOSED",
+      "reason": "ITEM_ID 是 T_PO_ITEM 的主键列，用于唯一标识订单行。",
+      "sourceRefs": [
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "T_PO_ITEM"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "T_PO_ITEM",
+          "columnName": "ITEM_ID"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "invalidReason": null
+    },
+    {
+      "id": 10,
+      "candidateType": "PROPERTY",
+      "targetKey": "property:PurchaseOrderItem.poNo",
+      "status": "PROPOSED",
+      "reason": "T_PO_ITEM.PO_NO 标注为指向 T_PO 的外键，是明细归属订单的关联属性。",
+      "sourceRefs": [
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "T_PO_ITEM"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "T_PO_ITEM",
+          "columnName": "PO_NO"
+        },
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "T_PO"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "invalidReason": null
+    },
+    {
+      "id": 11,
+      "candidateType": "PROPERTY",
+      "targetKey": "property:PurchaseOrderItem.itemCode",
+      "status": "PROPOSED",
+      "reason": "ITEM_CODE 为 T_PO_ITEM 中的物料标识属性。",
+      "sourceRefs": [
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "T_PO_ITEM"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "T_PO_ITEM",
+          "columnName": "ITEM_CODE"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "invalidReason": null
+    },
+    {
+      "id": 12,
+      "candidateType": "PROPERTY",
+      "targetKey": "property:PurchaseOrderItem.quantity",
+      "status": "PROPOSED",
+      "reason": "QUANTITY 为 T_PO_ITEM 中的数量度量属性，与单价共同构成行金额。",
+      "sourceRefs": [
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "T_PO_ITEM"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "T_PO_ITEM",
+          "columnName": "QUANTITY"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "invalidReason": null
+    },
+    {
+      "id": 13,
+      "candidateType": "PROPERTY",
+      "targetKey": "property:PurchaseOrderItem.unitPrice",
+      "status": "PROPOSED",
+      "reason": "UNIT_PRICE 为 T_PO_ITEM 中的价格度量属性。",
+      "sourceRefs": [
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "T_PO_ITEM"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "T_PO_ITEM",
+          "columnName": "UNIT_PRICE"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "invalidReason": null
+    },
+    {
+      "id": 14,
+      "candidateType": "PROPERTY",
+      "targetKey": "property:Supplier.supplierCode",
+      "status": "PROPOSED",
+      "reason": "SUPPLIER_CODE 是 T_SUPPLIER 的主键列，为供应商对象标识属性。",
+      "sourceRefs": [
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "T_SUPPLIER"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "T_SUPPLIER",
+          "columnName": "SUPPLIER_CODE"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "invalidReason": null
+    },
+    {
+      "id": 15,
+      "candidateType": "PROPERTY",
+      "targetKey": "property:Supplier.supplierName",
+      "status": "PROPOSED",
+      "reason": "SUPPLIER_NAME 为 T_SUPPLIER 中的名称属性，用于业务展示与识别。",
+      "sourceRefs": [
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "T_SUPPLIER"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "T_SUPPLIER",
+          "columnName": "SUPPLIER_NAME"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "invalidReason": null
+    },
+    {
+      "id": 16,
+      "candidateType": "PROPERTY",
+      "targetKey": "property:Supplier.contact",
+      "status": "PROPOSED",
+      "reason": "CONTACT 为 T_SUPPLIER 中的联系方式属性。",
+      "sourceRefs": [
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "T_SUPPLIER"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "T_SUPPLIER",
+          "columnName": "CONTACT"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "invalidReason": null
+    },
+    {
+      "id": 17,
+      "candidateType": "RELATION",
+      "targetKey": "relation:PurchaseOrder#CONTAINS#PurchaseOrderItem",
+      "status": "PROPOSED",
+      "reason": "T_PO_ITEM 以 PO_NO 作为外键指向 T_PO，构成订单头—明细的一对多包含关系。",
+      "sourceRefs": [
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "T_PO"
+        },
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "T_PO_ITEM"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "T_PO_ITEM",
+          "columnName": "PO_NO"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "T_PO",
+          "columnName": "PO_NO"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [
+        {
+          "name": "采购订单",
+          "note": "关系起点对象",
+          "objectKey": "class:PurchaseOrder"
+        },
+        {
+          "name": "采购订单明细",
+          "note": "关系终点对象",
+          "objectKey": "class:PurchaseOrderItem"
+        }
+      ],
+      "invalidReason": null
+    },
+    {
+      "id": 18,
+      "candidateType": "RELATION",
+      "targetKey": "relation:Supplier#SUPPLIES#PurchaseOrder",
+      "status": "PROPOSED",
+      "reason": "T_PO.SUPPLIER_CODE 是指向 T_SUPPLIER 的外键，表达供应商对订单的供货关系。",
+      "sourceRefs": [
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "T_PO"
+        },
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "T_SUPPLIER"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "T_PO",
+          "columnName": "SUPPLIER_CODE"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "T_SUPPLIER",
+          "columnName": "SUPPLIER_CODE"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [
+        {
+          "name": "供应商",
+          "note": "关系的供给方对象",
+          "objectKey": "class:Supplier"
+        },
+        {
+          "name": "采购订单",
+          "note": "关系的接收方对象",
+          "objectKey": "class:PurchaseOrder"
+        }
+      ],
+      "invalidReason": null
+    },
+    {
+      "id": 19,
+      "candidateType": "RELATION",
+      "targetKey": "relation:PurchaseOrder#RELATED_TO#Supplier",
+      "status": "PROPOSED",
+      "reason": "订单侧 SUPPLIER_CODE 与供应商主数据的 SUPPLIER_CODE 语义匹配，构成双向可追溯的关联。",
+      "sourceRefs": [
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "T_PO"
+        },
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "T_SUPPLIER"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "T_PO",
+          "columnName": "SUPPLIER_CODE"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "T_SUPPLIER",
+          "columnName": "SUPPLIER_CODE"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [
+        {
+          "name": "供应商",
+          "note": "关联的相对方对象",
+          "objectKey": "class:Supplier"
+        }
+      ],
+      "invalidReason": null
+    },
+    {
+      "id": 20,
+      "candidateType": "TERM",
+      "targetKey": "term:采购订单",
+      "status": "PROPOSED",
+      "reason": "PO_NO / ORDER_DATE / ORDER_STATUS 等字段共同构成采购订单这一业务术语的数据表达。",
+      "sourceRefs": [
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "T_PO"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "T_PO",
+          "columnName": "PO_NO"
+        },
+        {
+          "kind": "document",
+          "sourceId": 1,
+          "documentId": "PROC-POLICY-2026",
+          "documentVersion": "v1.0"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [
+        {
+          "name": "采购订单",
+          "note": "术语映射到的对象类",
+          "objectKey": "class:PurchaseOrder"
+        }
+      ],
+      "invalidReason": null
+    },
+    {
+      "id": 21,
+      "candidateType": "TERM",
+      "targetKey": "term:供应商",
+      "status": "PROPOSED",
+      "reason": "SUPPLIER_NAME / CONTACT 等字段构成供应商术语的数据表达，并与订单存在供货关联。",
+      "sourceRefs": [
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "T_SUPPLIER"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "T_SUPPLIER",
+          "columnName": "SUPPLIER_CODE"
+        },
+        {
+          "kind": "document",
+          "sourceId": 1,
+          "documentId": "PROC-SUPPLIER-EVAL-2026",
+          "documentVersion": "v1.0"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [
+        {
+          "name": "供应商",
+          "note": "术语映射到的对象类",
+          "objectKey": "class:Supplier"
+        }
+      ],
+      "invalidReason": null
+    },
+    {
+      "id": 22,
+      "candidateType": "RULE",
+      "targetKey": "rule:RULE-PO-HEADER-ITEM-001",
+      "status": "PROPOSED",
+      "reason": "结构事实显示 T_PO_ITEM.PO_NO 是指向 T_PO 的外键，可固化为头行完整性校验规则。",
+      "sourceRefs": [
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "T_PO"
+        },
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "T_PO_ITEM"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "T_PO_ITEM",
+          "columnName": "PO_NO"
+        },
+        {
+          "kind": "document",
+          "sourceId": 1,
+          "documentId": "PROC-POLICY-2026",
+          "documentVersion": "v1.0"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "invalidReason": null
+    },
+    {
+      "id": 23,
+      "candidateType": "RULE",
+      "targetKey": "rule:RULE-SUP-PO-002",
+      "status": "PROPOSED",
+      "reason": "结构事实显示 T_PO.SUPPLIER_CODE 是指向 T_SUPPLIER 的外键，可固化为供应商建档校验规则。",
+      "sourceRefs": [
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "T_PO"
+        },
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "T_SUPPLIER"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "T_PO",
+          "columnName": "SUPPLIER_CODE"
+        },
+        {
+          "kind": "document",
+          "sourceId": 1,
+          "documentId": "PROC-SUPPLIER-EVAL-2026",
+          "documentVersion": "v1.0"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "invalidReason": null
+    },
+    {
+      "id": 24,
+      "candidateType": "METRIC_LINK",
+      "targetKey": "metric:采购订单金额",
+      "status": "PROPOSED",
+      "reason": "ORDER_AMOUNT 为订单级数值度量，可作为流程文档中采购金额指标的取数来源。",
+      "sourceRefs": [
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "T_PO",
+          "columnName": "ORDER_AMOUNT"
+        },
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "T_PO"
+        },
+        {
+          "kind": "document",
+          "sourceId": 1,
+          "documentId": "PROC-POLICY-2026",
+          "documentVersion": "v1.0"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [
+        {
+          "name": "采购订单",
+          "note": "该指标度量属性的归属对象",
+          "objectKey": "class:PurchaseOrder"
+        }
+      ],
+      "invalidReason": null
+    },
+    {
+      "id": 25,
+      "candidateType": "METRIC_LINK",
+      "targetKey": "metric:供应商供货数量",
+      "status": "PROPOSED",
+      "reason": "QUANTITY 为明细级数量度量，可作为供应商评估文档中供货量指标的取数来源。",
+      "sourceRefs": [
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "T_PO_ITEM",
+          "columnName": "QUANTITY"
+        },
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "T_PO_ITEM"
+        },
+        {
+          "kind": "document",
+          "sourceId": 1,
+          "documentId": "PROC-SUPPLIER-EVAL-2026",
+          "documentVersion": "v1.0"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [
+        {
+          "name": "采购订单明细",
+          "note": "该指标度量属性的归属对象",
+          "objectKey": "class:PurchaseOrderItem"
+        }
+      ],
+      "invalidReason": null
+    }
+  ]
+}

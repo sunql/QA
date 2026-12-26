@@ -204,8 +204,12 @@ async def _resolveAuthorized(
     version: AiApplicationVersion,
     hitType: str,
     identity: Identity,
+    *,
+    grants: list[AiApplicationGrant] | None = None,
 ) -> ResolvedApplication:
-    grants = await _loadGrants(session, app.id)
+    # APP-02 目录批量预筛后传入已加载的授权行，避免逐卡重复查询；其他调用方保持原路径。
+    if grants is None:
+        grants = await _loadGrants(session, app.id)
     if not _grantMatches(grants, identity):
         raise PermissionDeniedError(MSG_APP_UNAVAILABLE, details={"code": "APPLICATION_NOT_AUTHORIZED"})
     ok, effectiveRoles = _policyCheck(version.manifest, identity)

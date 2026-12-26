@@ -1,27 +1,92 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Button, Space, Typography, message } from "antd";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { Button, Select, Space, Spin, Typography, message } from "antd";
 import { FilePdfOutlined } from "@ant-design/icons";
 import ChatPanel from "../components/chat/ChatPanel";
+import AiAppModeView from "../components/chat/AiAppModeView";
 import MessageList from "../components/chat/MessageList";
 import AnswerSamplePanel from "../components/chat/answer/AnswerSamplePanel";
 import TermDictionaryManager from "../components/chat/TermDictionaryManager";
 import ChatHistoryPanel from "../components/chat/ChatHistoryPanel";
 import HistoryToggleButton from "../components/chat/HistoryToggleButton";
 import { useChatStore } from "../stores/chatStore";
+import { useAiAppChatStore } from "../stores/aiAppChatStore";
+import { useAuthStore } from "../stores/authStore";
+import { appIdentityKeyOf } from "../stores/aiAppDirectoryStore";
+import { useAiAppDirectory } from "../hooks/useAiAppDirectory";
 import { exportSessionPdf } from "../api/chatHistory";
 import { collectExportCharts } from "../utils/collectExportCharts";
 import { downloadBlob } from "../utils/download";
 import type { ChartType } from "../types/chat";
 import { useTranslation } from "../i18n";
 
-const { Title } = Typography;
+const { Title, Text } = Typography;
+const GENERAL_MODE = "__general__";
 
 function errorMessageOf(error: unknown): string {
   return error instanceof Error ? error.message : "";
 }
 
+interface ModeBarProps {
+  visible: boolean;
+  currentAppKey: string | null;
+  options: { label: string; value: string }[];
+  directoryStatus: string;
+  directoryEmpty: boolean;
+  onRetry: () => void;
+  onSelect: (value: string) => void;
+}
+
+function ChatModeBar({
+  visible,
+  currentAppKey,
+  options,
+  directoryStatus,
+  directoryEmpty,
+  onRetry,
+  onSelect,
+}: ModeBarProps): JSX.Element | null {
+  const { t } = useTranslation();
+  if (!visible) return null;
+  return (
+    <div
+      data-testid="ai-app-mode-bar"
+      style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12, flexWrap: "wrap" }}
+    >
+      <Text type="secondary">{t("aiApp.modeLabel")}</Text>
+      <Select
+        value={currentAppKey ?? GENERAL_MODE}
+        options={options}
+        onChange={onSelect}
+        style={{ minWidth: 200 }}
+        aria-label={t("aiApp.modeLabel")}
+      />
+      {directoryStatus === "loading" ? <Spin size="small" /> : null}
+      {directoryStatus === "error" ? (
+        <Space>
+          <Text type="danger">{t("aiApp.directoryError")}</Text>
+          <Button size="small" onClick={onRetry}>
+            {t("aiApp.retry")}
+          </Button>
+        </Space>
+      ) : null}
+      {directoryStatus === "ready" && directoryEmpty && !currentAppKey ? (
+        <Text type="secondary">{t("aiApp.directoryEmpty")}</Text>
+      ) : null}
+    </div>
+  );
+}
+
 export default function ChatPage() {
   const { t } = useTranslation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const appKeyParam = searchParams.get("appKey");
+  const directory = useAiAppDirectory();
+  const authToken = useAuthStore((s) => s.token);
+  const authUser = useAuthStore((s) => s.user);
+  const identityKey = appIdentityKeyOf(authUser, authToken);
+  const appStatus = useAiAppChatStore((s) => s.status);
+
   const messages = useChatStore((s) => s.messages);
   const loading = useChatStore((s) => s.loading);
   const datasourceId = useChatStore((s) => s.datasourceId);
@@ -47,24 +112,48 @@ export default function ChatPage() {
   // PDF 导出进行中（按钮 Spin）；单按钮与全局按钮共用同一 loading（节流）
   const [exporting, setExporting] = useState(false);
 
+  // 深链 / 浏览器前进后退 / 刷新都走同一解析逻辑；换人（身份键变化）重解析并清旧内容。
+  // 无 appKey 参数时保持原通用模式（并清掉上一个应用的内存状态）。
+  useEffect(() => {
+    const store = useAiAppChatStore.getState();
+    if (appKeyParam) {
+      void store.selectApp(appKeyParam);
+    } else {
+      store.clearToGeneral();
+    }
+  }, [appKeyParam, identityKey]);
+
+  // 应用就绪后从服务端索引拉本人历史会话（重新登录可找回，不依赖 localStorage）。
+  useEffect(() => {
+    if (appKeyParam && appStatus === "ready") {
+      void useAiAppChatStore.getState().loadHistory();
+    }
+  }, [appKeyParam, appStatus]);
+
   // 挂载即声明「本页是 chat 渠道」，并按该渠道的恢复指针回放上次的会话（刷新恢复）。
+  // 应用模式不继承通用历史：带 appKey 时不声明/不回放。
   // ref 守卫：StrictMode 下 effect 会跑两次，而回放是一次网络请求，不该发两遍。
-  // **store 侧拦不住这一路**：enterChannel 的幂等条件要「同渠道且已有消息」，
-  // 而首次回放时 messages 恰好是空的 —— 只靠它就会真发两次请求。
   const enteredChannelRef = useRef(false);
   useEffect(() => {
+    if (appKeyParam) return;
     if (enteredChannelRef.current) return;
     enteredChannelRef.current = true;
     void enterChannel("chat");
-  }, [enterChannel]);
+  }, [appKeyParam, enterChannel]);
 
   // 面板首次展开时拉一次列表；面板收起时不重复请求
   useEffect(() => {
-    if (historyPanelOpen && sessions.length === 0 && !sessionsLoading && !sessionsError) {
+    if (
+      !appKeyParam &&
+      historyPanelOpen &&
+      sessions.length === 0 &&
+      !sessionsLoading &&
+      !sessionsError
+    ) {
       void loadSessions();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [historyPanelOpen]);
+  }, [historyPanelOpen, appKeyParam]);
 
   const handleSend = useCallback(
     (question: string, chartType: ChartType | null) => {
@@ -87,13 +176,6 @@ export default function ChatPage() {
     resetSession();
   }, [resetSession]);
 
-  // ChatPanel 挂载时会自动切到默认数据源（listDataSources 回来后发现 datasourceId 仍为 null
-  // 就会调 onDatasourceChange(defaultId)）。这一步不该被当成「用户显式切数据源」——
-  // chatStore.setDatasourceId 在 hasConversation=true 时会做切数据源 = 全新会话（清 messages
-  // + 重置 sessionId），把单测注入的「已回填 dbMessageId 的消息」一并抹掉，导致单条 PDF 导出
-  // 按钮虽然渲染了，但点击时 handleExportSession 看到的是空数组，提前返回。
-  // 故首次自动加载只就地改 datasourceId；后续用户主动改 datasource（必然 datasourceId 已
-  // 非 null 且新 id 不同）才走 chatStore 的「全新会话」语义。
   const handlePanelDatasourceChange = useCallback(
     (id: number | null) => {
       if (id !== null && datasourceId === null) {
@@ -116,12 +198,7 @@ export default function ChatPage() {
       setExporting(true);
       const hide = message.loading(t("chat.exportPdf.downloading"), 0);
       try {
-        // 0105：导出前把该会话的图表截图一并发过去 —— 图要进最终报告，而不只在
-        // 屏幕上。截图是**尽力而为**：collectExportCharts 内部任何失败都只少几张图，
-        // 缺图由后端回落占位框，不会让导出失败。
         const charts = await collectExportCharts(currentSessionId, dbMessageId);
-        // 文件名由后端下发（年月日-4 位流水，每天从 0001 起，2026-12-10）；
-        // 头解析不到时兜底按日期命名，绝不用会话 ID。
         const { blob, filename } = await exportSessionPdf(currentSessionId, {
           messageId: dbMessageId,
           charts,
@@ -142,6 +219,62 @@ export default function ChatPage() {
     [currentSessionId, exporting, messages.length, t]
   );
 
+  const handleSelectMode = useCallback(
+    (value: string) => {
+      const next = new URLSearchParams(searchParams);
+      if (value === GENERAL_MODE) next.delete("appKey");
+      else next.set("appKey", value);
+      setSearchParams(next);
+    },
+    [searchParams, setSearchParams]
+  );
+
+  const modeOptions = useMemo(() => {
+    const options = [
+      { label: t("aiApp.generalMode"), value: GENERAL_MODE },
+      ...directory.items.map((item) => ({ label: item.appName, value: item.appKey })),
+    ];
+    if (appKeyParam && !directory.items.some((item) => item.appKey === appKeyParam)) {
+      // 不把不可用/无权的 appKey 原样回显（非泄露提示）
+      options.push({ label: t("aiApp.unavailable"), value: appKeyParam });
+    }
+    return options;
+  }, [directory.items, appKeyParam, t]);
+
+  const showModeBar =
+    Boolean(appKeyParam) ||
+    directory.status === "loading" ||
+    directory.status === "error" ||
+    (directory.status === "ready" && directory.items.length > 0);
+
+  const modeBar = (
+    <ChatModeBar
+      visible={showModeBar}
+      currentAppKey={appKeyParam}
+      options={modeOptions}
+      directoryStatus={directory.status}
+      directoryEmpty={directory.items.length === 0}
+      onRetry={() => void directory.retry()}
+      onSelect={handleSelectMode}
+    />
+  );
+
+  // -------------------------------------------------------------------------
+  // 应用模式（/chat?appKey=…）：独立调度，不继承通用历史，不伪造数据源
+  // -------------------------------------------------------------------------
+  if (appKeyParam) {
+    return (
+      <AiAppModeView
+        appKeyParam={appKeyParam}
+        modeBar={modeBar}
+        onBackToGeneral={() => handleSelectMode(GENERAL_MODE)}
+      />
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  // 通用模式（原有行为保持不变）
+  // -------------------------------------------------------------------------
   return (
     <div
       style={{
@@ -184,6 +317,7 @@ export default function ChatPage() {
             <TermDictionaryManager />
           </Space>
         </div>
+        {modeBar}
         {/* 标准响应样本面板（CHAT-01）：开关 `ENABLE_ANSWER_SAMPLES` 默认关 ⇒
             未开启时本面板不渲染（生产环境看不到）。INT-04 真实联调后由真实运行替换。 */}
         <AnswerSamplePanel />

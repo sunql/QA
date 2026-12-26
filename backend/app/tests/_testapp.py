@@ -506,6 +506,18 @@ def buildTestApp(testFactory: Any) -> FastAPI:
                 Depends(getDataAccessScope),
             ],
         )
+        from app.api.v1 import me_ai_applications
+
+        testApp.include_router(
+            me_ai_applications.router,
+            prefix="/api/v1",
+            tags=["me-ai-applications"],
+            dependencies=[
+                Depends(mustChangePasswordGuard),
+                Depends(rateLimitDep),
+                Depends(getDataAccessScope),
+            ],
+        )
     # 回答反馈（CHAT-01 · V1.5.1 A 线）：与 main.py 同一前缀、同一门禁分层。
     from app.api.v1 import answer_feedback
 

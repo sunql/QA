@@ -240,3 +240,150 @@ export interface AiAppDesignerManifest {
   candidateDigest: string;
   validation: AiApplicationValidationResult;
 }
+
+/* ---------------------------------------------------------------------------
+ * APP-02 · 普通用户应用入口（R6–R9）
+ * ------------------------------------------------------------------------- */
+
+/** 普通用户目录卡片（最小返回：稳定键 / 名称 / 版本号 / 可公开说明）。 */
+export interface MyAiApplicationItem {
+  appKey: string;
+  appName: string;
+  versionNo: number;
+  description?: string | null;
+}
+
+export interface MyAiApplicationList {
+  items: MyAiApplicationItem[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+/** `GET /{appKey}/resolve` 响应（授权/版本由服务端裁决）。 */
+export interface AiApplicationResolve {
+  appKey: string;
+  appName: string;
+  versionNo: number;
+  manifestDigest: string;
+  hitType: string;
+  status: string;
+  effectiveRoles: string[];
+  authorizedOrganizations: string[];
+  semanticReleaseVersion: string | null;
+  toolNames: string[];
+  citationIds: string[];
+  evaluationReportId: string | null;
+}
+
+/** `POST /{appKey}/sessions` / `GET /{appKey}/sessions/{sessionId}` 响应。 */
+export interface AiApplicationSession {
+  sessionId: string;
+  appKey: string;
+  versionNo: number;
+  manifestDigest: string;
+  hitType: string;
+  principal: string;
+  roles: string[];
+  organizations: string[];
+  status: string;
+  createdTime: string;
+}
+
+export interface AiApplicationQueryFilters {
+  organizationCodes?: string[];
+  supplierKeys?: string[];
+  period?: string | null;
+  siteCode?: string | null;
+  unit?: string | null;
+}
+
+export interface AiApplicationQueryPayload {
+  sessionId?: string | null;
+  question?: string | null;
+  filters?: AiApplicationQueryFilters;
+  parameters?: Record<string, unknown>;
+}
+
+export interface AiApplicationRunContract {
+  contractVersion?: string;
+  unknown?: boolean;
+  degradation?: {
+    degraded?: boolean | null;
+    reasons?: string[];
+    known?: boolean;
+  };
+  [key: string]: unknown;
+}
+
+/** `POST /{appKey}/query` / `GET /{appKey}/runs/{runId}` 响应（RunRead）。 */
+export interface AiApplicationRun {
+  runId: string;
+  executionId: string;
+  sessionId?: string | null;
+  appKey: string;
+  versionNo: number;
+  manifestDigest: string;
+  status: string;
+  question?: string | null;
+  result?: (Record<string, unknown> & { runContract?: AiApplicationRunContract }) | null;
+  evidenceLocator?: Record<string, unknown> | null;
+  errorCode?: string | null;
+  errorMessage?: string | null;
+  createdTime: string;
+  finishedTime?: string | null;
+  resumed?: boolean;
+}
+
+export interface AiApplicationCitation {
+  citationId: string;
+  snapshotId: string;
+  documentId: string;
+  versionId: string;
+  locator: string;
+  text: string;
+}
+
+export interface AiApplicationRunEvidence {
+  runId: string;
+  executionId: string;
+  appKey: string;
+  versionNo: number;
+  manifestDigest: string;
+  evidenceLocator: Record<string, unknown>;
+  citations: AiApplicationCitation[];
+}
+
+/** 本人 + 当前应用范围内的会话索引项（仅必要标识与时间）。 */
+export interface AiApplicationSessionIndexItem {
+  sessionId: string;
+  appKey: string;
+  versionNo: number;
+  hitType: string;
+  status: string;
+  createdTime: string;
+}
+
+export interface AiApplicationSessionIndex {
+  items: AiApplicationSessionIndexItem[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+/** 本人会话内的运行索引项（仅必要标识与时间；问题原文可为空）。 */
+export interface AiApplicationRunIndexItem {
+  runId: string;
+  executionId: string;
+  versionNo: number;
+  status: string;
+  createdTime: string;
+  finishedTime?: string | null;
+}
+
+export interface AiApplicationRunIndex {
+  items: AiApplicationRunIndexItem[];
+  total: number;
+  limit: number;
+  offset: number;
+}

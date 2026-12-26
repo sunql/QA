@@ -83,7 +83,11 @@ _ROUTE_GATES: tuple[tuple[str, tuple[str, ...]], ...] = (
     # P1-04 · V1.4：C4 受控查询契约（独立开关，默认关）
     ("ENABLE_SEMANTIC_QUERY", ("/api/v1/semantic/query",)),
     # P1-08 · V1.4：AI 应用管理（独立开关，默认关；关 ⇒ 整组不注册）
-    ("ENABLE_AI_APPLICATIONS", ("/api/v1/ai-applications",)),
+    # APP-02：普通用户目录 /api/v1/me/ai-applications 同一开关门控（关 ⇒ 不注册）。
+    (
+        "ENABLE_AI_APPLICATIONS",
+        ("/api/v1/ai-applications", "/api/v1/me/ai-applications"),
+    ),
     # V1.5 INT-02 · C 线：知识草稿隔离 / 成组发布（独立开关，默认关；关 ⇒ 整组不注册）
     ("ENABLE_KNOWLEDGE_DRAFT", ("/api/v1/knowledge-drafts",)),
     # V1.5.1 ONT-08 · C 线：AI 辅助本体建模（独立开关，默认关；关 ⇒ 整组不注册）

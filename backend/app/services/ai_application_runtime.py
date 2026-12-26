@@ -242,6 +242,7 @@ def _runToRead(row: AiApplicationRun, *, resumed: bool = False) -> RunRead:
         version_no=row.version_no,
         manifest_digest=row.manifest_digest,
         status=row.status,
+        question=row.question,
         result=withRunContract(copy.deepcopy(row.result)),
         evidence_locator=copy.deepcopy(row.evidence_locator),
         error_code=row.error_code,

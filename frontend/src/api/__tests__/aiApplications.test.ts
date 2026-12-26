@@ -22,17 +22,26 @@ import {
   aiApplicationValidationDetail,
   createAiApplication,
   createAiApplicationVersion,
+  createMyAiApplicationSession,
   disableAiApplication,
   enableAiApplication,
   getAiApplication,
   getAiApplicationDiff,
   getAiApplicationHistory,
+  getMyAiApplicationRun,
+  getMyAiApplicationRunEvidence,
+  getMyAiApplicationSession,
   grayAiApplicationVersion,
   isAiApplicationNotFound,
   isAiApplicationTimeout,
   listAiApplications,
+  listMyAiApplicationRuns,
+  listMyAiApplicationSessions,
+  listMyAiApplications,
   publishAiApplicationVersion,
+  queryMyAiApplication,
   removeAiApplicationGrant,
+  resolveMyAiApplication,
   retireAiApplication,
   retireAiApplicationVersion,
   rollbackAiApplication,
@@ -427,5 +436,115 @@ describe("aiApplications API 层", () => {
     const failure = Object.assign(new Error("boom"), { response: { status: 500 } });
     get.mockRejectedValue(failure);
     await expect(listAiApplications()).rejects.toBe(failure);
+  });
+
+  // -------------------------------------------------------------------------
+  // APP-02 · 普通用户应用入口 / 应用模式调度（R6–R9）
+  // -------------------------------------------------------------------------
+  describe("APP-02 普通用户应用 API", () => {
+    it("listMyAiApplications GET /me/ai-applications 并传递分页与 signal", async () => {
+      const page = { items: [], total: 0, limit: 20, offset: 0 };
+      get.mockResolvedValue({ data: page });
+      const controller = new AbortController();
+      await expect(
+        listMyAiApplications({ limit: 10, offset: 5 }, { signal: controller.signal }),
+      ).resolves.toBe(page);
+      expect(get).toHaveBeenCalledWith("/me/ai-applications", {
+        params: { limit: 10, offset: 5 },
+        signal: controller.signal,
+      });
+    });
+
+    it("listMyAiApplications 默认空参数", async () => {
+      get.mockResolvedValue({ data: { items: [], total: 0, limit: 20, offset: 0 } });
+      await listMyAiApplications();
+      expect(get).toHaveBeenCalledWith("/me/ai-applications", {
+        params: {},
+        signal: undefined,
+      });
+    });
+
+    it("resolveMyAiApplication GET /ai-applications/{appKey}/resolve（路径编码）", async () => {
+      const resolved = { appKey: "a/b", versionNo: 2 };
+      get.mockResolvedValue({ data: resolved });
+      await expect(resolveMyAiApplication("a/b")).resolves.toBe(resolved);
+      expect(get).toHaveBeenCalledWith(
+        `/ai-applications/${encodeURIComponent("a/b")}/resolve`,
+        { signal: undefined },
+      );
+    });
+
+    it("createMyAiApplicationSession POST /sessions（仅用户发起时调用）", async () => {
+      const created = { sessionId: "s-1" };
+      post.mockResolvedValue({ data: created });
+      await expect(createMyAiApplicationSession("proc")).resolves.toBe(created);
+      expect(post).toHaveBeenCalledWith(
+        "/ai-applications/proc/sessions",
+        undefined,
+        { signal: undefined },
+      );
+    });
+
+    it("getMyAiApplicationSession GET /sessions/{sessionId}（路径编码）", async () => {
+      get.mockResolvedValue({ data: { sessionId: "s/1" } });
+      await getMyAiApplicationSession("proc", "s/1");
+      expect(get).toHaveBeenCalledWith(
+        `/ai-applications/proc/sessions/${encodeURIComponent("s/1")}`,
+        { signal: undefined },
+      );
+    });
+
+    it("queryMyAiApplication POST /query 原样提交契约字段", async () => {
+      const run = { runId: "r-1", executionId: "e-1", versionNo: 1 };
+      post.mockResolvedValue({ data: run });
+      const payload = {
+        sessionId: "s-1",
+        question: "哪些逾期？",
+        filters: { organizationCodes: ["A"] },
+        parameters: { x: 1 },
+      };
+      await expect(queryMyAiApplication("proc", payload)).resolves.toBe(run);
+      expect(post).toHaveBeenCalledWith(
+        "/ai-applications/proc/query",
+        payload,
+        { signal: undefined },
+      );
+    });
+
+    it("listMyAiApplicationSessions GET /sessions 并带分页", async () => {
+      const page = { items: [], total: 0, limit: 20, offset: 0 };
+      get.mockResolvedValue({ data: page });
+      await listMyAiApplicationSessions("proc", { limit: 20, offset: 20 });
+      expect(get).toHaveBeenCalledWith("/ai-applications/proc/sessions", {
+        params: { limit: 20, offset: 20 },
+        signal: undefined,
+      });
+    });
+
+    it("listMyAiApplicationRuns GET /sessions/{sessionId}/runs", async () => {
+      const page = { items: [], total: 0, limit: 20, offset: 0 };
+      get.mockResolvedValue({ data: page });
+      await listMyAiApplicationRuns("proc", "s-1", { limit: 50, offset: 0 });
+      expect(get).toHaveBeenCalledWith(
+        "/ai-applications/proc/sessions/s-1/runs",
+        { params: { limit: 50, offset: 0 }, signal: undefined },
+      );
+    });
+
+    it("getMyAiApplicationRun / getMyAiApplicationRunEvidence 走运行路径", async () => {
+      get.mockResolvedValueOnce({ data: { runId: "r-1" } });
+      await expect(getMyAiApplicationRun("proc", "r-1")).resolves.toEqual({ runId: "r-1" });
+      expect(get).toHaveBeenLastCalledWith("/ai-applications/proc/runs/r-1", {
+        signal: undefined,
+      });
+      get.mockResolvedValueOnce({ data: { runId: "r-1", citations: [] } });
+      await expect(getMyAiApplicationRunEvidence("proc", "r-1")).resolves.toEqual({
+        runId: "r-1",
+        citations: [],
+      });
+      expect(get).toHaveBeenLastCalledWith("/ai-applications/proc/runs/r-1/evidence", {
+        signal: undefined,
+      });
+    });
   });
 });

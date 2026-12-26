@@ -275,6 +275,60 @@ class AuditEntryRead(CamelModel):
     payload: dict[str, Any] = Field(default_factory=dict)
 
 
+class MyAiApplicationItem(CamelModel):
+    """普通用户应用卡片（APP-02 · R6 最小返回：稳定键 / 名称 / 版本号 / 可公开说明）。"""
+
+    app_key: str
+    app_name: str
+    version_no: int
+    description: str | None = None
+
+
+class MyAiApplicationListRead(CamelModel):
+    """我的应用目录（分页与 total 只基于获准结果）。"""
+
+    items: list[MyAiApplicationItem] = Field(default_factory=list)
+    total: int = 0
+    limit: int
+    offset: int
+
+
+class SessionIndexItem(CamelModel):
+    """本人应用会话索引项（仅必要标识与时间）。"""
+
+    session_id: str
+    app_key: str
+    version_no: int
+    hit_type: str
+    status: str
+    created_time: str
+
+
+class SessionIndexRead(CamelModel):
+    items: list[SessionIndexItem] = Field(default_factory=list)
+    total: int = 0
+    limit: int
+    offset: int
+
+
+class RunIndexItem(CamelModel):
+    """本人会话内运行索引项（仅必要标识与时间；问题原文由 RunRead 详情返回）。"""
+
+    run_id: str
+    execution_id: str
+    version_no: int
+    status: str
+    created_time: str
+    finished_time: str | None = None
+
+
+class RunIndexRead(CamelModel):
+    items: list[RunIndexItem] = Field(default_factory=list)
+    total: int = 0
+    limit: int
+    offset: int
+
+
 class ResolveRead(CamelModel):
     app_key: str
     app_name: str
@@ -311,6 +365,8 @@ class RunRead(CamelModel):
     version_no: int
     manifest_digest: str
     status: str
+    #: 原始问题（可为空；旧运行无问题文本时不伪造，APP-02 恢复用）。
+    question: str | None = None
     result: dict[str, Any] | None = None
     evidence_locator: dict[str, Any] | None = None
     error_code: str | None = None

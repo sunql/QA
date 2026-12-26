@@ -1,0 +1,6 @@
+sample,validityAtUtc,validityAtBusiness(Asia/Shanghai),relationWindowUtc,expectedRelationState,objectKnowledgeBasisStatus,retrievalEntityKeysHit,retrievalRelatedEntities,oldPathNoValidityAt,evidenceNode
+BEFORE_START(补充),2026-12-14T10:59:59+00:00,2026-12-14 18:59:59,[2026-12-14T11:00:00+00:00,2026-12-14T13:00:00+00:00),NOT_YET_EFFECTIVE,NOT_YET_EFFECTIVE,no,excluded,yes(hit),test_v14_ont04_knowledge_evidence.py::test_relation_validity_four_boundary_knowledge_and_retrieval
+START,2026-12-14T11:00:00+00:00,2026-12-14 19:00:00,[2026-12-14T11:00:00+00:00,2026-12-14T13:00:00+00:00),EFFECTIVE,VERIFIED,yes,includes,yes(hit),same
+BEFORE_END,2026-12-14T12:59:59+00:00,2026-12-14 20:59:59,[2026-12-14T11:00:00+00:00,2026-12-14T13:00:00+00:00),EFFECTIVE,VERIFIED,yes,includes,yes(hit),same
+END,2026-12-14T13:00:00+00:00,2026-12-14 21:00:00,[2026-12-14T11:00:00+00:00,2026-12-14T13:00:00+00:00),EXPIRED,EXPIRED,no,excluded,yes(hit),same
+AFTER_END,2026-12-14T13:00:01+00:00,2026-12-14 21:00:01,[2026-12-14T11:00:00+00:00,2026-12-14T13:00:00+00:00),EXPIRED,EXPIRED,no,excluded,yes(hit),same

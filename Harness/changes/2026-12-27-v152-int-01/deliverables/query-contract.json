@@ -1,0 +1,160 @@
+{
+  "protocolVersion": "v152-int01-query-time-v1",
+  "contractVersion": "p1-04/c4/v1",
+  "package": "B1 · INT-01 统一查询与关联有效时点 (V1.5.2 第 1 批)",
+  "baselineCommit": "31f910ee",
+  "codeCommit": "8fcb18b1",
+  "scope": "现行版对账 + 业务时点 validityAt 契约与关联有效期过滤；边界切换待 C1 及业务签认",
+  "timezone": {
+    "signedBusinessTimezone": "Asia/Shanghai",
+    "comparison": "absolute UTC instant (naive request input interpreted in Asia/Shanghai, then normalized to UTC)"
+  },
+  "fixedBusinessDate": "2026-12-14",
+  "unit": "件",
+  "validityWindowSemantics": {
+    "relation": "[valid_from, valid_to) 左闭右开；valid_from 为空=立即生效；valid_to 为空=长期有效；两列皆空=恒有效；VALIDITY_END_IS_INCLUSIVE=false",
+    "document": "catalog.effective_date > effectiveAt 剔除；effective_date == 当日 生效；生效期未知保留"
+  },
+  "singleService": {
+    "module": "backend/app/services/knowledge/validity_time.py",
+    "exports": [
+      "parseValidityAt",
+      "resolveQueryTime",
+      "fixedRequestValidityAt",
+      "requestValidityAt",
+      "businessDateOf",
+      "validityTimeEntries",
+      "validityTimeEnabled",
+      "QueryTimeContext",
+      "QUERY_TIME_PROTOCOL_VERSION",
+      "VALIDITY_TIME_ENTRIES",
+      "VALIDITY_TIME_ENTRIES_ENV"
+    ],
+    "entries": ["chat", "agent", "api", "object_knowledge", "workbench"],
+    "switchEnv": "KNOWLEDGE_RELATION_VALIDITY_ENTRIES",
+    "default": "空 ⇒ 旧行为（不启用关联有效期过滤）；显式 validityAt 总是生效；一次请求固定一次（ExecutionContext.shared 键 v152_int01.validityAt）",
+    "rollback": "清空 KNOWLEDGE_RELATION_VALIDITY_ENTRIES 或移除入口 id（逐入口）；显式参数调用方自行停止传参"
+  },
+  "requestFields": {
+    "GET /api/v1/object-knowledge/workbench/{code}/knowledge": {
+      "validityAt": "optional ISO8601 datetime/date；未带时区按 Asia/Shanghai 解释；控制 basisStatus 判定并回显 validityAt"
+    },
+    "GET /api/v1/object-knowledge/workbench/{code}/instances": {
+      "validityAt": "optional ISO8601 datetime/date；给出 ⇒ 采购口径「今天」取该时点业务日，并进入 queryHash 与缓存键"
+    },
+    "GET /api/v1/object-knowledge/workbench/{code}/metrics/{metricCode}": {
+      "validityAt": "optional ISO8601 datetime/date；同 instances"
+    },
+    "POST /api/v1/procurement/knowledge/documents/search": {
+      "validityAt": "optional ISO8601 datetime；向下透传到关联有效期判定（entityKeys 与 related_entities）"
+    },
+    "retrieveForPhase / retrieveEntryEvidence / buildDocumentContext / searchProcurementDocuments": {
+      "validityAt": "optional datetime；None ⇒ 旧行为；非空 ⇒ 归一 UTC 后下传"
+    },
+    "UnifiedQueryRequest": {
+      "validityAt": "optional datetime/ISO；进入 queryHash 与缓存键"
+    }
+  },
+  "entryWiring": [
+    {
+      "entry": "workbench",
+      "callSite": "object_knowledge API -> object_instance_service._normalizeParams -> runUnifiedQuery / legacy cache key",
+      "switch": "UNIFIED_SEMANTIC_QUERY_ENTRIES (workbench_drilldown/workbench_summary) + KNOWLEDGE_RELATION_VALIDITY_ENTRIES(workbench)",
+      "verifiedBy": "test_v15_int_01_unified_semantic_query.py::test_validity_at_query_param_derives_business_day_and_isolates_hash; test_v14_ont04_relation_validity.py::test_workbench_entry_switch_fixes_validity_at_in_normalize_params"
+    },
+    {
+      "entry": "object_knowledge",
+      "callSite": "object_knowledge API /knowledge -> buildKnowledgePanel -> requestValidityAt('object_knowledge')",
+      "switch": "KNOWLEDGE_RELATION_VALIDITY_ENTRIES(object_knowledge) or explicit validityAt",
+      "verifiedBy": "test_v14_ont04_knowledge_evidence.py::test_relation_validity_four_boundary_knowledge_and_retrieval"
+    },
+    {
+      "entry": "chat",
+      "callSite": "chat_service / chat_stream_query -> chat_document_context -> retrieveForPhase(routeEntry=chat_sync|chat_stream) -> retrieveEntryEvidence -> searchProcurementDocuments",
+      "switch": "CHAT_DOC_CONTEXT(_SQL) + CHAT_DOC_CONTEXT_UNIFIED + V14_A02_RETRIEVAL_PORT_* + KNOWLEDGE_RELATION_VALIDITY_ENTRIES(chat)",
+      "verifiedBy": "unit test_v14_a02_retrieval_port_binding.py::TestValidityTimeContract; integration searchProcurementDocuments boundary test"
+    },
+    {
+      "entry": "agent",
+      "callSite": "agent_tools_procurement (policy_compliance_check / procurement_policy_search / contract_document_search) -> retrieveForPhase(routeEntry=agent)",
+      "switch": "AGENT_PROCUREMENT_UNIFIED + V14_A02_RETRIEVAL_PORT_AGENT + KNOWLEDGE_RELATION_VALIDITY_ENTRIES(agent)",
+      "verifiedBy": "unit TestValidityTimeContract::test_switch_default_fixes_validity_at_per_entry"
+    },
+    {
+      "entry": "api",
+      "callSite": "procurement_knowledge_documents documents/search -> retrieveForPhase(routeEntry=api)",
+      "switch": "PROCUREMENT_DOCUMENTS_UNIFIED + V14_A02_RETRIEVAL_PORT_API + KNOWLEDGE_RELATION_VALIDITY_ENTRIES(api)",
+      "verifiedBy": "unit TestValidityTimeContract; request body field validityAt forwarded"
+    },
+    {
+      "entry": "external_rest",
+      "callSite": "open_api / mcp (D2 INT-05 线)",
+      "switch": "未接线；契约已给（UnifiedQueryRequest.validityAt / queryHash / semanticVersion）",
+      "verifiedBy": "待 D2 联调"
+    }
+  ],
+  "cacheIsolation": {
+    "unifiedSemanticQuery": {
+      "location": "backend/app/services/unified_semantic_query.py::_cacheKey",
+      "dimensions": [
+        "kind", "object", "metric", "identity(授权范围)", "orgCodes(组织)",
+        "filters", "pagination", "withLines", "today", "policyVersion",
+        "semanticVersion", "releaseId", "semanticReleaseId", "validityAt",
+        "knowledgeVersion", "data(dataStamp 行级数据戳)"
+      ]
+    },
+    "legacyObjectInstance": {
+      "location": "backend/app/services/object_instance_service.py::_cacheKey",
+      "dimensions": ["identity", "orgCodes", "filters", "pagination", "today", "policyVersion", "semanticVersion", "releaseId", "validityAt", "binding", "metric"],
+      "knownLimit": "旧路径无行级 dataStamp（TTL 内等量调整可能返回旧行）；回退时清缓存，C09 保障需统一入口开启"
+    },
+    "twoPhaseRetrieval": {
+      "location": "backend/app/services/retrieval_execution_port.py::_cacheKey + retrieval_port_binding._retrievalCacheScope",
+      "dimensions": ["question", "topK", "entityKeys", "entry", "routeEntry", "identity", "validityAt", "effectiveAt", "documentTypes"],
+      "compat": "scope 为空时键与改造前逐字一致"
+    }
+  },
+  "boundarySamples": [
+    {
+      "relation": {"documentId": "DOC-INT01-BOUNDARY", "entityType": "PUR_ORDER_DETAIL", "entityKey": "INT01-BOUNDARY", "validFrom": "T0", "validTo": "T1"},
+      "rows": ["start-before(补充) T0-1s ⇒ NOT_YET_EFFECTIVE/剔除", "start T0 ⇒ VERIFIED/命中", "before-end T1-1s ⇒ VERIFIED/命中", "end T1 ⇒ EXPIRED/剔除", "after-end T1+1s ⇒ EXPIRED/剔除"]
+    }
+  ],
+  "rejectionSamples": [
+    {
+      "case": "invalid validityAt format",
+      "request": "GET /api/v1/object-knowledge/workbench/{code}/knowledge?validityAt=not-a-timestamp",
+      "expected": "HTTP 422（不静默忽略、不按当前时刻兜底）",
+      "actual": "422"
+    },
+    {
+      "case": "thin binding missing org/status key (C01)",
+      "request": "GET /instances or /metrics on object lacking org/status binding",
+      "expected": "state=UNAVAILABLE reason=BINDING_MISSING_ORG_KEY|BINDING_MISSING_STATUS total=null rows=[]",
+      "actual": "per test_c01_missing_binding_keys_unavailable_never_zero (2 parametrized cases passed)"
+    },
+    {
+      "case": "pinned draft release (C05)",
+      "request": "instances?semanticVersion=<draft>",
+      "expected": "state=UNAVAILABLE reason=c4_release_inactive（拒绝降级）",
+      "actual": "per test_c05_draft_never_participates_pinned_rejected_active_traceable"
+    },
+    {
+      "case": "no permission (C07)",
+      "request": "instances/metrics without header authorization",
+      "expected": "HTTP 403 OBJECT_INSTANCE_FORBIDDEN（响应无 total/rows）",
+      "actual": "per test_c07_permission_and_unavailable_dependency"
+    }
+  ],
+  "currentUsableRange": [
+    "隔离 PG 环境：对象知识面板、工作台汇总/下钻、文档检索（含 entityKeys/related_entities）在显式 validityAt 或入口开关开启时按业务时点过滤",
+    "生产：未启用、未核对生产 THBI 映射与 ACTIVE 发布号（unknown）；边界切换待 C1 及业务签认",
+    "未接线：chat/app 数字查询仍走旧路径（本包只通时点到检索）；external_rest 待 D2 INT-05"
+  ],
+  "consumers": {
+    "A1": "用 validityAt / queryHash / semanticVersion 作为运行记录快照字段；采购 60→30、生产 110/150=73.33%",
+    "B2": "规则/应用联调引用同日同时点样例；不得另写统计口径",
+    "B3": "三库对照使用同一 validityAt 与数据快照；Oracle/MySQL 实跑待验",
+    "D2": "外部 REST/MCP 经统一服务端口消费，客户端自报时点/组织不得直接生效"
+  }
+}

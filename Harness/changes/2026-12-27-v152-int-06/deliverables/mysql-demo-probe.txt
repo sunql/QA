@@ -1,0 +1,4 @@
+dsnParsed: {'host': '127.0.0.1', 'port': 3306, 'user': 'harness_user', 'password': '***', 'db': 'wms_demo'}
+version: [{'v': '8.0.46'}]
+databasesVisible: ['information_schema', 'performance_schema', 'wms_demo']
+note: wms_demo 仅只读演示源；无 int06/int06_other 隔离库，harness_user 无建库权限 ⇒ 未执行 --load

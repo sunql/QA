@@ -1,0 +1,22 @@
+[lock] waiting /tmp/qa_pytest.lock
+[lock] acquired
+environment: PostgreSQL 16.14 on aarch64-unknown-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+database: qa_metadata_test_v152_b3 (isolated test DB, localhost:5434)
+account: qa_user (fixture owner, not production business role)
+[pre] warmup SELECT 1 -> [{'ok': 1}]
+[pre] active slow queries = 0
+[pre] pool checkedout = 0
+[timeout] rejected: TimeoutError:
+[timeout] post-recovery SELECT 1 -> [{'ok': 1}]
+[timeout] lingering active slow queries = 0
+[timeout] pool checkedout = 0
+[cancel] slow query active on PG before cancel = 1
+[cancel] rejected: CancelledError
+[cancel] post-recovery SELECT 1 -> [{'ok': 1}]
+[cancel] lingering active slow queries = 0
+[cancel] pool checkedout = 0
+[rowLimit] maxRows=3 -> rows = [1, 2, 3]
+[rowLimit] KPI ok/truncated/rows = True True [1, 2]
+[denied] rejected: TableAclUnavailable: 当前执行缺少数据访问身份（RequestScope），已拒绝执行（fail-closed）。
+[post] active slow queries = 0
+[post] pool checkedout = 0

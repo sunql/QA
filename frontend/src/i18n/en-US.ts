@@ -5086,6 +5086,7 @@ export const enUS = {
     tableNames: "Tables (optional)",
     tableNamesPlaceholder: "Comma separated; leave empty for all authorized tables",
     tableNamesHint: "Empty means every table you can access under this discovery source",
+    notDraftableHint: "This candidate type cannot be drafted (draft kinds do not cover it): RELATION goes to relation handling, RULE goes to RULE-01 review; use merge or reject to record a decision",
     adminRequired: "AI modeling requires administrator privileges",
     adminRequiredDesc: "Starting modeling runs and deciding candidates are administrator operations; sign in as an administrator and retry."
   },

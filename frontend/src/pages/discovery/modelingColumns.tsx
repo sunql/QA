@@ -226,26 +226,38 @@ function ModelingActions(props: {
     candidate.status === "INVALID" ||
     !candidate.sourceRefs ||
     candidate.sourceRefs.length === 0;
+  // ⚠️ **RELATION / RULE 候选不可落草稿**（后端 `ONT08_EDIT_NOT_DRAFTABLE`）：
+  // INT-02 草稿类型只覆盖类 / 属性 / 说明 / 文档关联 / 术语待审 ⇒
+  // 这两类**接受 / 修改**必然 409（2026-12-26 用户实测 RULE 候选 409）。
+  // ⇒ 前端提前挡住并说明（**合并 / 驳回不受影响**：两者只记事件，不落草稿）。
+  const notDraftable =
+    candidate.candidateType === "RELATION" ||
+    candidate.candidateType === "RULE";
+  const acceptDisabled = decided || noSource || notDraftable;
   return (
     <Space size={4} wrap>
-      <a
-        role="button"
-        aria-disabled={decided || noSource}
-        onClick={() => {
-          if (!decided && !noSource) handlers.onAccept(candidate);
-        }}
-      >
-        {t("ontologyModeling.accept")}
-      </a>
-      <a
-        role="button"
-        aria-disabled={decided || noSource}
-        onClick={() => {
-          if (!decided && !noSource) handlers.onModify(candidate);
-        }}
-      >
-        {t("ontologyModeling.modify")}
-      </a>
+      <Tooltip title={notDraftable ? t("ontologyModeling.notDraftableHint") : ""}>
+        <a
+          role="button"
+          aria-disabled={acceptDisabled}
+          onClick={() => {
+            if (!acceptDisabled) handlers.onAccept(candidate);
+          }}
+        >
+          {t("ontologyModeling.accept")}
+        </a>
+      </Tooltip>
+      <Tooltip title={notDraftable ? t("ontologyModeling.notDraftableHint") : ""}>
+        <a
+          role="button"
+          aria-disabled={acceptDisabled}
+          onClick={() => {
+            if (!acceptDisabled) handlers.onModify(candidate);
+          }}
+        >
+          {t("ontologyModeling.modify")}
+        </a>
+      </Tooltip>
       <a
         role="button"
         aria-disabled={decided}

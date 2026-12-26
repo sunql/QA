@@ -258,6 +258,77 @@ describe("pages/discovery/ModelingPanel", () => {
   // ⚠ 回归（2026-12-26 用户实测「AI 建模没法使用」）：
   // 建模接口**全部 admin-only** ⇒ 非管理员拿到 403；此前所有 catch 都是空的
   // ⇒ 界面一片空白 ⇒ 看起来像功能坏了 ⇒ 必须显式说「需要管理员权限」。
+  // ⚠ 回归（2026-12-26 用户实测）：接受 RULE 候选 ⇒ 后端 409
+  // 「RULE 候选当前不可落草稿（草稿类型未覆盖）」⇒ 前端必须提前挡住，
+  // 而不是让用户填完备注再吃一个必然失败的 409。
+  it("RELATION / RULE 候选不给「接受」「修改」（后端必然 409）", async () => {
+    httpMock.get.mockImplementation(async (url: string) => {
+      if (url === "/ontology-modeling/runs") return { data: [RUN] };
+      if (url === "/ontology-modeling/candidates") {
+        return {
+          data: [
+            { ...CANDIDATE, id: 16, candidateType: "RULE" },
+            { ...CANDIDATE, id: 17, candidateType: "RELATION" },
+          ],
+        };
+      }
+      if (url === "/ontology-modeling/baseline") return { data: BASELINE };
+      return { data: [] };
+    });
+
+    renderPanel();
+
+    await waitFor(() => {
+      expect(screen.getByText("RULE")).toBeTruthy();
+    });
+    const accepts = screen.getAllByText("接受");
+    const modifies = screen.getAllByText("修改");
+    expect(accepts.length).toBe(2);
+    expect(modifies.length).toBe(2);
+    for (const link of [...accepts, ...modifies]) {
+      expect(link.getAttribute("aria-disabled")).toBe("true");
+    }
+  });
+
+  // ⚠ 回归（2026-12-26 用户实测）：在 A 上写了备注、取消、再点 B ⇒ B 带着 A 的备注。
+  it("切换处置对象时清空上一次填的备注（不串行）", async () => {
+    httpMock.get.mockImplementation(async (url: string) => {
+      if (url === "/ontology-modeling/runs") return { data: [RUN] };
+      if (url === "/ontology-modeling/candidates") {
+        return {
+          data: [
+            { ...CANDIDATE, id: 16, targetKey: "class:A" },
+            { ...CANDIDATE, id: 17, targetKey: "class:B" },
+          ],
+        };
+      }
+      if (url === "/ontology-modeling/baseline") return { data: BASELINE };
+      return { data: [] };
+    });
+
+    renderPanel();
+
+    await waitFor(() => {
+      expect(screen.getByText("class:A")).toBeTruthy();
+    });
+    // 第一行：写备注 → 取消
+    fireEvent.click(screen.getAllByText("接受")[0]);
+    const dialog = await screen.findByRole("dialog");
+    // 「接受」弹窗里只有一个文本框 = 备注
+    const noteBox = within(dialog).getByRole("textbox");
+    fireEvent.change(noteBox, { target: { value: "只给 A 的备注" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: /取\s*消/ }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    // 第二行：备注框应为空（不串行）
+    fireEvent.click(screen.getAllByText("接受")[1]);
+    const dialog2 = await screen.findByRole("dialog");
+    const noteBox2 = within(dialog2).getByRole("textbox");
+    expect((noteBox2 as HTMLTextAreaElement).value).toBe("");
+  });
+
   it("建模接口 403 ⇒ 显式提示需要管理员权限（不再静默空白）", async () => {
     const denied = Object.assign(new Error("forbidden"), { status: 403 });
     httpMock.get.mockImplementation(async (url: string) => {

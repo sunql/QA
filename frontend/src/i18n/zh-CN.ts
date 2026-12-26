@@ -5085,6 +5085,7 @@ export const zhCN = {
     tableNames: "指定表（可选）",
     tableNamesPlaceholder: "逗号分隔；留空表示全部有权表",
     tableNamesHint: "留空＝该发现源下你有权访问的全部表",
+    notDraftableHint: "该类型候选不可落草稿（草稿类型未覆盖）：RELATION 交关系类处置、RULE 交 RULE-01 审阅；可用「合并」或「驳回」记录处置",
     adminRequired: "AI 建模需要管理员权限",
     adminRequiredDesc: "建模运行与候选处置均为管理员操作；请用管理员账号登录后再试。"
   },

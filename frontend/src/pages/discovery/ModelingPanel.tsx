@@ -144,6 +144,23 @@ export default function ModelingPanel() {
     }
   }, []);
 
+  /**
+   * 打开处置弹窗 —— ⚠️ **每次都要清空上一次填的备注 / 补丁 / 合并目标**。
+   * 此前只在提交成功后清 note ⇒ 在 A 上写了备注、取消、再点 B ⇒ **B 带着 A 的备注**
+   * （2026-12-26 用户实测：备注会「串行」到别的记录上）。
+   */
+  const openAction = useCallback(
+    (kind: ActionKind, candidate: ModelingCandidate) => {
+      setNote("");
+      setPatchText(
+        kind === "modify" ? JSON.stringify(candidate.payload ?? {}, null, 2) : "",
+      );
+      setMergedIntoKey("");
+      setTarget({ kind, candidate });
+    },
+    [],
+  );
+
   const openStart = useCallback(() => {
     setStartOpen(true);
     void loadSources();
@@ -180,20 +197,12 @@ export default function ModelingPanel() {
   const columns = useMemo(
     () =>
       buildModelingColumns(t, {
-        onAccept: (candidate) => setTarget({ kind: "accept", candidate }),
-        onModify: (candidate) => {
-          setPatchText(
-            JSON.stringify(candidate.payload ?? {}, null, 2),
-          );
-          setTarget({ kind: "modify", candidate });
-        },
-        onMerge: (candidate) => {
-          setMergedIntoKey("");
-          setTarget({ kind: "merge", candidate });
-        },
-        onReject: (candidate) => setTarget({ kind: "reject", candidate }),
+        onAccept: (candidate) => openAction("accept", candidate),
+        onModify: (candidate) => openAction("modify", candidate),
+        onMerge: (candidate) => openAction("merge", candidate),
+        onReject: (candidate) => openAction("reject", candidate),
       }),
-    [t],
+    [openAction, t],
   );
 
   const submit = useCallback(async () => {

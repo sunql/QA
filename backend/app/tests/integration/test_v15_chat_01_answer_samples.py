@@ -15,9 +15,11 @@ from __future__ import annotations
 
 import pytest
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import getSettings
 from app.domain.answer_feedback_models import AnswerFeedback
+from app.models.rbac import Organization, Role, User, UserOrganization, UserRole
 from app.tests.integration._agent_runs_api_helpers import ADMIN_HEADERS
 
 pytestmark = pytest.mark.asyncio
@@ -26,6 +28,55 @@ SAMPLE_PATH = "/api/v1/answer-samples/procurement"
 PRODUCTION_PATH = "/api/v1/answer-samples/production"
 CAPABILITIES_PATH = "/api/v1/answer-samples/capabilities"
 FEEDBACK_PATH = "/api/v1/answer-feedback"
+
+#: 服务端派生授权范围用的测试身份（X-User-Id 只用于定位 DB 用户，授权按 DB 组织）。
+A_HEADERS = {"X-User-Id": "chat01-a", "X-User-Roles": "analyst"}
+AB_HEADERS = {"X-User-Id": "chat01-ab", "X-User-Roles": "analyst"}
+NO_ORG_HEADERS = {"X-User-Id": "chat01-none", "X-User-Roles": "viewer"}
+
+
+async def _seedScopeIdentity(session: AsyncSession) -> None:
+    """种入组织 A/B 与四个测试身份（ADMIN_HEADERS 的 orch-admin 授权 A）。
+
+    - ``orch-admin``（ADMIN_HEADERS）⇒ 组织 A（保持既有 60 件证据的口径）；
+    - ``chat01-ab`` ⇒ A+B（140 件）；
+    - ``chat01-a`` ⇒ 仅 A（用于越权篡改筛选负例）；
+    - ``chat01-none`` ⇒ 无组织（无授权范围 ⇒ 空卡，不回落 A）。
+    """
+    orgs: dict[str, Organization] = {}
+    for code in ("A", "B"):
+        org = Organization(code=code, name=f"组织{code}")
+        session.add(org)
+        await session.flush()
+        orgs[code] = org
+    roles: dict[str, Role] = {}
+    for code in ("admin", "analyst", "viewer"):
+        role = Role(code=code, name=code)
+        session.add(role)
+        await session.flush()
+        roles[code] = role
+    specs = [
+        ("orch-admin", ["admin"], ["A"]),
+        ("chat01-ab", ["analyst"], ["A", "B"]),
+        ("chat01-a", ["analyst"], ["A"]),
+        ("chat01-none", ["viewer"], []),
+    ]
+    for username, roleCodes, orgCodes in specs:
+        user = User(username=username, display_name=username, enabled=True)
+        session.add(user)
+        await session.flush()
+        for code in roleCodes:
+            session.add(UserRole(user_id=user.id, role_id=roles[code].id))
+        for code in orgCodes:
+            session.add(
+                UserOrganization(user_id=user.id, organization_id=orgs[code].id)
+            )
+    await session.commit()
+
+
+@pytest.fixture()
+async def scopeIdentity(dbSession: AsyncSession) -> None:
+    await _seedScopeIdentity(dbSession)
 
 
 def _enableSamples(monkeypatch) -> None:
@@ -61,13 +112,15 @@ async def test_sample_data_endpoints_404_when_disabled(client, monkeypatch):
     assert response.status_code == 404
 
 
-async def test_procurement_sample_over_http(client, monkeypatch):
-    """真实网络响应：A 共 2 行 60 件。"""
+async def test_procurement_sample_over_http(client, monkeypatch, scopeIdentity):
+    """真实网络响应：A 共 2 行 60 件（授权范围由服务端从 DB 身份派生）。"""
     _enableSamples(monkeypatch)
     response = await client.get(SAMPLE_PATH, headers=ADMIN_HEADERS)
     assert response.status_code == 200
     body = response.json()
     assert body["state"] == "READY"
+    assert body["protocolVersion"] == "chat01-card/v2"
+    assert body["degraded"] is False
     assert _metric(body, "overdueLines") == 2
     assert _metric(body, "overdueQty") == 60
     assert body["unit"] == "件"
@@ -75,8 +128,8 @@ async def test_procurement_sample_over_http(client, monkeypatch):
     assert body["asOfDate"] == "2026-12-14"
 
 
-async def test_followup_scope_and_reset_over_http(client, monkeypatch):
-    """追问（甲）→ 1 行 30 件；重置并扩大到 A+B → 3 行 140 件。"""
+async def test_followup_scope_and_reset_over_http(client, monkeypatch, scopeIdentity):
+    """追问（甲）→ 1 行 30 件；重置并扩大到授权 A+B → 3 行 140 件。"""
     _enableSamples(monkeypatch)
     followup = await client.get(
         SAMPLE_PATH, headers=ADMIN_HEADERS, params={"orgs": "A", "suppliers": "甲"}
@@ -86,7 +139,7 @@ async def test_followup_scope_and_reset_over_http(client, monkeypatch):
     assert followup.json()["total"] == 1
 
     reset = await client.get(
-        SAMPLE_PATH, headers=ADMIN_HEADERS, params={"orgs": "A,B"}
+        SAMPLE_PATH, headers=AB_HEADERS, params={"orgs": "A,B"}
     )
     assert reset.status_code == 200
     assert _metric(reset.json(), "overdueQty") == 140
@@ -100,14 +153,75 @@ async def test_followup_scope_and_reset_over_http(client, monkeypatch):
     assert followupOrgKeys < resetOrgKeys
 
 
-async def test_paging_over_http_keeps_total_and_metric(client, monkeypatch):
+async def test_server_derived_scope_grants_all_authorized_orgs_by_default(
+    client, monkeypatch, scopeIdentity
+):
+    """未传 orgs ⇒ 用服务端派生的全部授权组织（A+B 身份 ⇒ 140），不是默认 A。"""
+    _enableSamples(monkeypatch)
+    response = await client.get(SAMPLE_PATH, headers=AB_HEADERS)
+    assert response.status_code == 200
+    body = response.json()
+    assert body["total"] == 3
+    assert _metric(body, "overdueQty") == 140
+    assert body["filters"]["organizationCodes"] == ["A", "B"]
+
+
+async def test_tampered_org_filter_cannot_expand_scope(
+    client, monkeypatch, scopeIdentity
+):
+    """仅授权 A 的身份请求 B / A,B ⇒ 403 ORGANIZATION_OUT_OF_SCOPE，且不泄露任何行/合计。"""
+    _enableSamples(monkeypatch)
+    for requested in ("A,B", "B"):
+        denied = await client.get(
+            SAMPLE_PATH, headers=A_HEADERS, params={"orgs": requested}
+        )
+        assert denied.status_code == 403, denied.text
+        assert denied.json()["details"]["code"] == "ORGANIZATION_OUT_OF_SCOPE"
+        assert "PO01" not in denied.text
+        assert "140" not in denied.text
+        assert "80" not in denied.text
+
+
+async def test_supplier_filter_only_narrows_within_derived_scope(
+    client, monkeypatch, scopeIdentity
+):
+    """篡改供应商筛选只能收窄：A 身份问「甲」只得 A/PO01-10 的 30 件，看不到 B 的 80 件。"""
+    _enableSamples(monkeypatch)
+    response = await client.get(
+        SAMPLE_PATH, headers=A_HEADERS, params={"suppliers": "甲"}
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["total"] == 1
+    assert _metric(body, "overdueQty") == 30
+    assert [row["orgCode"] for row in body["rows"]] == ["A"]
+    assert "B/PO01" not in response.text
+
+
+async def test_no_authorized_org_returns_empty_without_leak(
+    client, monkeypatch, scopeIdentity
+):
+    """无授权组织 ⇒ 空卡（NO_AUTHORIZED_SCOPE），不回落默认组织 A、无指标/行。"""
+    _enableSamples(monkeypatch)
+    response = await client.get(SAMPLE_PATH, headers=NO_ORG_HEADERS)
+    assert response.status_code == 200
+    body = response.json()
+    assert body["state"] == "EMPTY"
+    assert body["reason"] == "NO_AUTHORIZED_SCOPE"
+    assert body["rows"] == []
+    assert body["metrics"] == []
+    assert body["total"] == 0
+    assert "PO01" not in response.text
+
+
+async def test_paging_over_http_keeps_total_and_metric(client, monkeypatch, scopeIdentity):
     """翻页不改变总量，也不改变服务端汇总。"""
     _enableSamples(monkeypatch)
     first = await client.get(
-        SAMPLE_PATH, headers=ADMIN_HEADERS, params={"orgs": "A,B", "limit": 2, "offset": 0}
+        SAMPLE_PATH, headers=AB_HEADERS, params={"orgs": "A,B", "limit": 2, "offset": 0}
     )
     second = await client.get(
-        SAMPLE_PATH, headers=ADMIN_HEADERS, params={"orgs": "A,B", "limit": 2, "offset": 2}
+        SAMPLE_PATH, headers=AB_HEADERS, params={"orgs": "A,B", "limit": 2, "offset": 2}
     )
     assert first.status_code == second.status_code == 200
     assert first.json()["total"] == second.json()["total"] == 3
@@ -116,24 +230,24 @@ async def test_paging_over_http_keeps_total_and_metric(client, monkeypatch):
     assert len(second.json()["rows"]) == 1
 
 
-async def test_chart_kind_selection_over_http(client, monkeypatch):
+async def test_chart_kind_selection_over_http(client, monkeypatch, scopeIdentity):
     """时间序列 ⇒ 趋势；分类 ⇒ 条形；单位混合 ⇒ 表格（互斥）。"""
     _enableSamples(monkeypatch)
     trend = await client.get(
         SAMPLE_PATH,
-        headers=ADMIN_HEADERS,
+        headers=AB_HEADERS,
         params={"orgs": "A,B", "groupBy": "promiseDate"},
     )
     assert trend.json()["chartType"] == "line"
 
     category = await client.get(
-        SAMPLE_PATH, headers=ADMIN_HEADERS, params={"orgs": "A,B", "groupBy": "supplier"}
+        SAMPLE_PATH, headers=AB_HEADERS, params={"orgs": "A,B", "groupBy": "supplier"}
     )
     assert category.json()["chartType"] == "bar"
 
     mixed = await client.get(
         SAMPLE_PATH,
-        headers=ADMIN_HEADERS,
+        headers=AB_HEADERS,
         params={"orgs": "A,B", "groupBy": "supplier", "includeOtherUnits": "true"},
     )
     assert mixed.json()["chartType"] == "table"

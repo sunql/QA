@@ -50,7 +50,7 @@ export function AnswerSamplePanel({ enabled }: AnswerSamplePanelProps) {
   const [sortOrder, setSortOrder] = useState<"asc" | "desc" | undefined>(undefined);
   const [card, setCard] = useState<AnswerCardModel | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ kind: "forbidden" | "timeout"; detail: string } | null>(null);
   // ⚠️ **默认收起**：本面板是**演练面板**，常驻展开会挤掉对话区（对话窗口看不到）⇒
   // 改为「点击入口才在抽屉里展开」，不占用对话区空间。
   const [open, setOpen] = useState(false);
@@ -93,8 +93,15 @@ export function AnswerSamplePanel({ enabled }: AnswerSamplePanelProps) {
         const next = await getProcurementAnswerSample(query);
         setCard(next);
       }
-    } catch {
-      setError(t("answerCard.sample.failed"));
+    } catch (err) {
+      const status = (err as { status?: unknown } | null)?.status;
+      setError({
+        kind: status === 403 || status === 401 ? "forbidden" : "timeout",
+        detail:
+          status === 403 || status === 401
+            ? t("answerCard.sample.forbidden")
+            : t("answerCard.sample.failed"),
+      });
       setCard(null);
     } finally {
       setLoading(false);
@@ -196,7 +203,7 @@ export function AnswerSamplePanel({ enabled }: AnswerSamplePanelProps) {
           </Space>
         ) : null}
         {loading ? <AnswerStatusBanner kind="loading" /> : null}
-        {error ? <AnswerStatusBanner kind="timeout" detail={error} /> : null}
+        {error ? <AnswerStatusBanner kind={error.kind} detail={error.detail} /> : null}
         {card ? (
           <AnswerCard
             card={card}

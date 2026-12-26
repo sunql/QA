@@ -672,6 +672,7 @@ export const zhCN = {
   classRecallDatasourceSkipped: "未选择数据源或数据源目录缺失，跨源过滤本次未生效。",
   classRecallAnchored: "已按关键词锚定 {total} 张数据表。",
   interrupted: "本次回答已中断：连接断开前生成的内容不完整，请重新提问以获取完整回答。",
+  retry: "重试",
   errorHints: {
     permission: "当前账号没有执行该操作的权限，请联系管理员开通后重试。",
     providerTransient: "模型服务暂时不可用，稍后重试通常可恢复。",
@@ -702,7 +703,24 @@ export const zhCN = {
     reset: "重置"
   },
   metrics: {
-    noValue: "无（口径不可用或范围内无数据）"
+    noValue: "无（口径不可用或范围内无数据）",
+    overdueLines: "逾期行数",
+    overdueQty: "逾期未交量",
+    plannedQty: "计划合计",
+    completedQty: "完成合计",
+    completionRate: "达成率"
+  },
+  conclusion: {
+    overdue: "共 {lines} 行逾期未交，合计 {qty} {unit}",
+    overdueMixed: "共 {lines} 行逾期未交（存在多单位，未合并合计）",
+    overdueEmpty: "当前范围内没有逾期未交行",
+    ratio: "合计完成 {completed} / 合计计划 {planned} = {display}",
+    ratioEmpty: "无数据"
+  },
+  degraded: {
+    title: "回答数据不完整或已降级（显式标记）",
+    description: "降级原因：{reasons}",
+    unknown: "未提供原因"
   },
   view: {
     chart: "图表",
@@ -762,6 +780,7 @@ export const zhCN = {
     followUpSupplier: "追问：只看甲",
     expandScope: "扩大范围到 A+B",
     failed: "样本加载失败",
+    forbidden: "无权访问该范围或已失权，未返回任何样本数据",
     group: {
       none: "不分组",
       supplier: "按供应商",

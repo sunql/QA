@@ -46,6 +46,12 @@ function asNumber(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
+function asVersionId(value: unknown): number | string | null {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim().length > 0) return value;
+  return null;
+}
+
 function asStringArray(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return value.filter((item): item is string => typeof item === "string");
@@ -136,7 +142,7 @@ function asEvidence(value: unknown): AnswerEvidence[] {
         id,
         title,
         detail: asString(item.detail),
-        versionId: asNumber(item.versionId),
+        versionId: asVersionId(item.versionId),
         locator: asString(item.locator),
         handle: asString(item.handle),
       },
@@ -157,11 +163,17 @@ export function normalizeAnswerCard(raw: unknown): AnswerCardModel | null {
   const sortOrder = asString(raw.sortOrder);
   return {
     cardVersion: asString(raw.cardVersion) ?? "v1",
+    protocolVersion: asString(raw.protocolVersion) ?? "chat01-card/v1",
     state: asState(raw.state),
     reason: asString(raw.reason),
     detail: asString(raw.detail),
     dataset: asString(raw.dataset),
     conclusion: asString(raw.conclusion),
+    degraded: raw.degraded === true,
+    degradationReasons: asStringArray(
+      raw.degradationReasons ?? raw.degradedReasons,
+    ),
+    runId: asString(raw.runId),
     metrics: asMetrics(raw.metrics),
     asOfDate: asString(raw.asOfDate),
     scope: asScope(raw.filters ?? raw.scope),
@@ -204,90 +216,4 @@ export function answerTotal(card: AnswerCardModel): number | null {
 /** 兜底：服务端没给卡片时的空卡片（供组件内部兜底渲染，不用于伪造结论）。 */
 export function emptyAnswerCard(): AnswerCardModel {
   return EMPTY_ANSWER_CARD;
-}
-
-// ===== 对话链路（ChatPage）→ 回答卡片 =====
-
-/** KPI 载荷收窄（与 `components/chat/KpiCard.tsx` 同形；这里只取展示需要的字段）。 */
-function asKpiMetric(chartOption: unknown): AnswerMetric[] {
-  if (!isRecord(chartOption)) return [];
-  const kpi = chartOption.kpi;
-  if (!isRecord(kpi)) return [];
-  const label = asString(kpi.label);
-  const value = asNumber(kpi.value);
-  if (!label || value === null) return [];
-  return [{ key: "kpi", label, value, unit: asString(kpi.unit) }];
-}
-
-/**
- * 对话消息 → 回答卡片（**只呈现服务端已有的东西**）。
- *
- * 映射规则（缺什么就不显示什么，**不补零、不推断**）：
- * - 指标 ← 服务端下发的 KPI 卡载荷（`chartOption.kpi`）；
- * - 筛选范围 ← 查询计划的过滤条件（`queryPlan.conditions`，逐字）；
- * - 制度条款 ← 文档引用（`citations`）；
- * - 数据来源 ← 查询计划的目标表（`queryPlan.target`）；
- * - 执行号 ← `message.executionId`（反馈入口据此关联原执行）。
- *
- * 没有任何可展示内容（无引用 / 无计划 / 无 KPI / 无执行号）⇒ 返回 `null`
- * （旧纯文本消息保持原样，不套一层空卡）。
- */
-export function answerCardFromChatMessage(message: {
-  content?: string | null;
-  chartType?: string | null;
-  chartOption?: unknown;
-  queryPlan?: { target?: string | null; conditions?: string[] } | null;
-  citations?: Array<{
-    id: number;
-    document_id: string;
-    document_name: string;
-    pageNumber?: number | null;
-    sectionName?: string | null;
-    versionId?: number | null;
-  }> | null;
-  executionId?: string | null;
-}): AnswerCardModel | null {
-  const citations = message.citations ?? [];
-  const conditions = message.queryPlan?.conditions ?? [];
-  const metrics = message.chartType === "kpi" ? asKpiMetric(message.chartOption) : [];
-  const evidence: AnswerEvidence[] = [];
-
-  for (const citation of citations) {
-    const locatorParts: string[] = [];
-    if (typeof citation.pageNumber === "number") locatorParts.push(String(citation.pageNumber));
-    if (citation.sectionName) locatorParts.push(citation.sectionName);
-    evidence.push({
-      kind: "policy",
-      id: `citation-${citation.id}`,
-      title: citation.document_name,
-      detail: null,
-      versionId: citation.versionId ?? null,
-      locator: locatorParts.length > 0 ? locatorParts.join(" · ") : null,
-      handle: citation.document_id,
-    });
-  }
-  // ⚠️ 对话链路的「数据来源」由**既有的查询计划卡**承载（目标表 / 选表 / 聚合），
-  //   回答卡片**不重复渲染**它 —— 同一段文字在一张卡片里出现两次既噪音，又会让
-  //   既有用例的唯一性断言失败。样本卡（服务端负载自带口径）不受此限。
-
-  const hasContent =
-    metrics.length > 0 || evidence.length > 0 || conditions.length > 0 || Boolean(message.executionId);
-  if (!hasContent) return null;
-
-  return {
-    ...EMPTY_ANSWER_CARD,
-    state: "READY",
-    metrics,
-    scope: {
-      organizationCodes: [],
-      supplierKeys: [],
-      period: null,
-      siteCode: null,
-      unit: null,
-      conditions,
-    },
-    evidence,
-    evidenceState: evidence.length > 0 ? "PRESENT" : "MISSING",
-    executionId: message.executionId ?? null,
-  };
 }

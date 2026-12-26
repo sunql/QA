@@ -11,7 +11,7 @@
  * - **撤权不泄露**：证据只展示标识，正文需重新鉴权后才出现（见 AnswerEvidencePanel）。
  */
 
-import { Card, Divider, Space, Typography } from "antd";
+import { Alert, Card, Divider, Space, Typography } from "antd";
 import { useTranslation } from "../../../i18n";
 import { AnswerMetrics } from "./AnswerMetrics";
 import { AnswerScopeBar } from "./AnswerScopeBar";
@@ -95,6 +95,20 @@ export function AnswerCard({
     >
       <Space direction="vertical" size={10} style={{ width: "100%" }}>
         {status}
+        {card.degraded ? (
+          <Alert
+            type="warning"
+            showIcon
+            data-testid="answer-degraded"
+            message={t("answerCard.degraded.title")}
+            description={t("answerCard.degraded.description", {
+              reasons:
+                card.degradationReasons.length > 0
+                  ? card.degradationReasons.join(", ")
+                  : t("answerCard.degraded.unknown"),
+            })}
+          />
+        ) : null}
         {card.conclusion ? (
           <div data-testid="answer-conclusion">
             <Text strong>{t("answerCard.sections.conclusion")}：</Text>

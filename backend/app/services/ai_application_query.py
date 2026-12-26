@@ -23,9 +23,10 @@ from app.domain.ai_application_models import (
     AiApplicationDatasetRow,
     AiKnowledgeSnapshot,
 )
-from app.domain.exceptions import ConflictError, PermissionDeniedError, ValidationError
+from app.domain.exceptions import ConflictError, ValidationError
 from app.services.ai_application_dataset_refresh import getLatestRefreshRecord
 from app.services.ai_application_resolution import ResolvedApplication
+from app.services.answer_scope import intersectRequestedOrganizations
 from app.services.procurement_caliber import (
     DEFAULT_CLOSED_STATUSES as _DEFAULT_CLOSED_STATUSES,
 )
@@ -108,16 +109,13 @@ def citationRefs(rows: list[AiKnowledgeSnapshot]) -> list[dict[str, Any]]:
 def _resolveOrganizations(
     resolved: ResolvedApplication, filters: dict[str, Any]
 ) -> list[str]:
-    authorized = set(resolved.authorizedOrganizations)
-    requested = [str(v) for v in (filters.get("organizationCodes") or [])]
-    if requested:
-        if any(org not in authorized for org in requested):
-            raise PermissionDeniedError(
-                "请求的组织超出授权范围",
-                details={"code": "ORGANIZATION_OUT_OF_SCOPE"},
-            )
-        return sorted(set(requested))
-    return sorted(authorized)
+    """服务端授权组织 ∩ 用户请求组织（统一口径见 ``answer_scope``）。"""
+    return list(
+        intersectRequestedOrganizations(
+            resolved.authorizedOrganizations,
+            filters.get("organizationCodes") or [],
+        )
+    )
 
 
 async def evaluateApplicationQuery(

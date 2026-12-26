@@ -229,6 +229,9 @@ function toChatMessage(read: ChatMessageRead): ChatMessage {
     // 此前不填：入口只在 dbMessageId 存在时才渲染，于是刷新恢复出来的会话
     // 整段没有单条导出（实时发送的消息仍然没有，见 ChatMessage.dbMessageId 注释）。
     dbMessageId: read.id,
+    // CHAT-01 V1.5.2：历史行若携带真实运行卡片/运行读模型则原样透传（缺省 = 旧消息降级）。
+    answerCard: (read as unknown as Record<string, unknown>).answerCard ?? null,
+    applicationRun: (read as unknown as Record<string, unknown>).applicationRun ?? null,
     // F2：kpiDatasourceCode 不在后端 DTO 里，会话恢复时显式清零（不靠「新对象恰好没这个字段」的隐性保证）
     kpiDatasourceCode: null,
   };
@@ -310,6 +313,11 @@ interface ChatState {
   setSelectedModelId: (id: number | null) => void;
   addMessage: (msg: ChatMessage) => void;
   sendMessage: (question: string, useStream?: boolean, chartType?: ChartType | null) => Promise<void>;
+  /**
+   * 重试一条失败的回答（CHAT-01 C06）：移除失败轮次（用户问题 + 错误占位）后
+   * 原地重发一次，保证「一次重试只出现一张卡片」、不重复用户消息。
+   */
+  retryMessage: (messageId: string) => Promise<void>;
   /**
    * 续跑一个失败的多步 run（spec §7）：从 fromStepIndex 起重跑，响应同样是 SSE 流。
    *
@@ -491,6 +499,8 @@ function streamHandlers(
       latencyMs,
       affinityStatus,
       executionId,
+      answerCard,
+      applicationRun,
       agentRun,
       supplier360,
       supplierRisk,
@@ -514,6 +524,9 @@ function streamHandlers(
             // P1-01 执行号：反馈入口据此把反馈关联到「原执行」。
             // 缺它（零执行意图）⇒ 前端不显示反馈入口，而不是发一条挂不上的反馈。
             executionId: executionId ?? null,
+            // CHAT-01 V1.5.2：真实运行卡片 / 运行读模型（A1 响应字段）。
+            answerCard: answerCard ?? null,
+            applicationRun: applicationRun ?? null,
             // #207 审查 HIGH 修复：流式 done 事件同样携带拦截类卡片对象
             //（此前仅非流式分支回填，导致默认 streaming UI 下卡片从未渲染）
             agentRun: agentRun ?? null,
@@ -857,6 +870,8 @@ export const useChatStore = create<ChatState>()((set, get) => ({
             latencyMs,
             affinityStatus,
             executionId,
+            answerCard,
+            applicationRun,
             agentRun,
             supplier360,
             supplierRisk,
@@ -878,6 +893,8 @@ export const useChatStore = create<ChatState>()((set, get) => ({
                   affinityStatus: affinityStatus ?? null,
                   // P1-01 执行号（见上方 streamHandlers 的同名回填）。
                   executionId: executionId ?? null,
+                  answerCard: answerCard ?? null,
+                  applicationRun: applicationRun ?? null,
                   agentRun: agentRun ?? null,
                   supplier360: supplier360 ?? null,
                   supplierRisk: supplierRisk ?? null,
@@ -946,6 +963,8 @@ export const useChatStore = create<ChatState>()((set, get) => ({
               agentRun: response.agentRun ?? null,
               suggestedAgent: response.suggestedAgent ?? null,
               hypotheses: response.hypotheses ?? null,
+              answerCard: response.answerCard ?? null,
+              applicationRun: response.applicationRun ?? null,
               steps: response.steps?.map(
                 (s): MultiStepStep => ({
                   stepIndex: s.stepIndex,
@@ -1040,6 +1059,28 @@ export const useChatStore = create<ChatState>()((set, get) => ({
         }));
       }
     }
+  },
+
+  retryMessage: async (messageId) => {
+    const state = get();
+    if (state.loading || !state.datasourceId) return;
+    const index = state.messages.findIndex((m) => m.id === messageId);
+    if (index < 1) return;
+    const failed = state.messages[index];
+    const questionMessage = state.messages[index - 1];
+    if (failed.role !== "assistant" || !failed.isError || questionMessage.role !== "user") {
+      return;
+    }
+    const question = questionMessage.content;
+    if (!question.trim()) return;
+    // 原地重试：移除失败的用户+助手轮次后重新发送 ⇒ 一次重试只出现一张卡片，
+    // 不把同一问题重复堆在对话流里；在途旧流由 sendMessage 的代次锁（streamGen）作废。
+    set({
+      messages: state.messages.filter((_item, idx) => idx !== index && idx !== index - 1),
+      error: null,
+      interrupted: false,
+    });
+    await get().sendMessage(question, true, null);
   },
 
   resumeRun: async (runId, fromStepIndex, messageId, modelId) => {

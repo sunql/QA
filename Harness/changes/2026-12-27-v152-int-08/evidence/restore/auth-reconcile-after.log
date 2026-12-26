@@ -1,0 +1,18 @@
+== 迁移头 / 元数据 / 授权 / 索引 对账：qa_metadata_test_v152_b5 -> qa_metadata_test_v152_b5_restore ==
+V-01           PASS     0232
+A-01           PASS     1|B5_RESTORE_ROLE|B5 恢复演练角色
+A-02           PASS     1|1
+A-03           PASS     1|ROLE|1|b5_restore_menu
+A-04           PASS     1|ROLE|1|1|b5_restore_table_active
+A-05           PASS     1|ROLE|1|1|b5.asset.active
+A-06           PASS     1|B5 恢复演练数据源|POSTGRESQL
+A-07           PASS     1|b5_restore_menu
+A-08           PASS     990501|b5.asset.revoked|DELETE|qa_b03_restore_owner|{"assetKey": "b5.asset.revoked", "revokedBy": "b5-restore-drill", "subjectId": 1, "subjectType": "ORGANIZATION", "datasourceId": 1}
+990502|b5_restore_menu|DELETE|qa_b03_restore_owner|{"menuCode": "b5_restore_menu", "revokedBy": "b5-restore-drill", "subjectId": 1, "subjectType": "ORGANIZATION"}
+M-01           PASS     1|B03-DOC-001|1|1
+M-02           PASS     1|1|1|VERIFIED|2
+M-03           PASS     b03-restore-session-0001|qa_b03_restore_owner|claim|f|1
+M-04           PASS     1|1|support
+R-01           PASS     src=00 tgt=00
+I-01           PASS     tables=10 missing=0
+AUTH_RECONCILE_OK

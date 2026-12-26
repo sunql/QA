@@ -1,0 +1,31 @@
+[lock] waiting /tmp/qa_pytest.lock
+[lock] acquired
+......F..................                                                [100%]
+=================================== FAILURES ===================================
+_____________ test_pg01_actualDatabaseMismatchAbortsBeforeCleanup ______________
+
+engine = <sqlalchemy.ext.asyncio.engine.AsyncEngine object at 0x11aafa290>
+
+    async def test_pg01_actualDatabaseMismatchAbortsBeforeCleanup(engine: Any) -> None:
+        """即使 engine.url 库名合法，连接后实际 current_database() 不符也必须零清理。"""
+        from app.tests import _pg_reset
+    
+        async with engine.connect() as conn:
+>           assert await conn.scalar(text("SELECT current_database()")) == "qa_metadata_test"
+E           AssertionError: assert 'qa_metadata_test_v152_b5' == 'qa_metadata_test'
+E             
+E             - qa_metadata_test
+E             + qa_metadata_test_v152_b5
+E             ?                 ++++++++
+
+app/tests/integration/test_b03_pg_reset.py:231: AssertionError
+=============================== warnings summary ===============================
+../../../backend/.venv/lib/python3.12/site-packages/pymilvus/client/__init__.py:6
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pymilvus/client/__init__.py:6: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+    from pkg_resources import DistributionNotFound, get_distribution
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED app/tests/integration/test_b03_pg_reset.py::test_pg01_actualDatabaseMismatchAbortsBeforeCleanup
+1 failed, 24 passed, 1 warning in 66.01s (0:01:06)
+EXIT=1

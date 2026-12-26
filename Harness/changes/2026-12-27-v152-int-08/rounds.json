@@ -1,0 +1,108 @@
+{
+  "protocolVersion": "v1.5.2-int08.1",
+  "generatedAt": "2026-12-27T01:15:00Z",
+  "frozen": false,
+  "exitCondition": "同一 SHA、镜像和配置三轮均有完整门禁结论，不能拼历史轮次",
+  "candidate": {
+    "sha": "31f910ee31f3b4b8bee16a38ecb1cb3edaddb023",
+    "note": "现存唯一一轮完整 CI 是 main push run 51965449760（2026-12-26T15:05:04Z 派发，16:28 全部完成，独立门禁 51975356792 success）；不是本包触发、镜像 digest 未固定，不能当冻结候选。",
+    "imageDigest": "unknown",
+    "dependencies": "backend/uv.lock（sha256 见 evidence）；python 3.13（CI）/本地 3.12.16",
+    "configuration": "默认开关：QA_TEST_PG_RESET=full WIKI_BATCH_VECTOR_DELETE_ENABLED=false WIKI_VECTOR_SYNC_ENABLED=true",
+    "localRuntimeFingerprint": "f7069bf1e48cb6eb",
+    "runtimeNote": "远端 CI 使用 workflow Python 3.13 + uv sync --frozen；本地守卫指纹 f7069bf1e48cb6eb 仅代表本地环境；冻结候选时应以三轮实测 fingerprint 一致为准"
+  },
+  "rounds": [
+    {
+      "sha": "31f910ee31f3b4b8bee16a38ecb1cb3edaddb023",
+      "runtimeFingerprint": "unknown-ci-python3.13-uvfrozen",
+      "manifestSha256": "8c9dd60a7cf79bd8cf3b2265cfc52e8048ca82cb18726f4c1d6a00d975075089",
+      "switchFingerprint": "7b8ddf3ad533",
+      "imageDigest": "",
+      "round": 1,
+      "source": "remote-existing-main-push",
+      "runId": 51965449760,
+      "attempt": 1,
+      "event": "push",
+      "branch": "main",
+      "workflow": "CI",
+      "conclusion": "success",
+      "complete": true,
+      "exitCode": 0,
+      "failed": 0,
+      "skipped": 59,
+      "jobs": {
+        "unit": {
+          "0": 0,
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "integration": {
+          "0": 0,
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "frontend": "success"
+      },
+      "doneMarkers": [
+        "UNIT_SHARD_DONE shard=0..3 status=0",
+        "INTEGRATION_SHARD_DONE shard=0..3 status=0"
+      ],
+      "independentGate": {
+        "workflowRun": 51975356792,
+        "job": 160699379013,
+        "conclusion": "success",
+        "toolExitCode": 0,
+        "coreCheckExitCode": 0,
+        "checkTitle": "净新增 0 ⇒ 可合并"
+      },
+      "status": "completed-existing-run",
+      "localRuntimeFingerprint": "f7069bf1e48cb6eb"
+    },
+    {
+      "round": 2,
+      "sha": "",
+      "runtimeFingerprint": "",
+      "manifestSha256": "",
+      "switchFingerprint": "",
+      "complete": false,
+      "status": "missing",
+      "reason": "冻结候选未推送（不 push/不触发远程 CI）；同 SHA 连续三轮完整 CI 未执行"
+    },
+    {
+      "round": 3,
+      "sha": "",
+      "runtimeFingerprint": "",
+      "manifestSha256": "",
+      "switchFingerprint": "",
+      "complete": false,
+      "status": "missing",
+      "reason": "冻结候选未推送；不得用历史轮次（#934/#963/#964/旧 SHA 29e189eb）拼接"
+    }
+  ],
+  "rejectedHistoricalRuns": [
+    {
+      "runId": 51889771764,
+      "sha": "f0b33a5d2929b8000415cd409eb7d9830e18490a",
+      "note": "#963 PR run（不同 SHA），仅作后续通过佐证，不得拼入同一 SHA 三轮"
+    },
+    {
+      "runId": 51890508331,
+      "sha": "8ce1021c271a842e557894326fcdfc5d82fd3a8d",
+      "note": "#964 PR run（不同 SHA），仅作后续通过佐证"
+    },
+    {
+      "runId": 51478835728,
+      "sha": "05bd638d301cd35ff5a1b960807a2c3d358e4de4",
+      "note": "#934 main push 旧失败（integration shard 0 legacy_row_without_version 1 条），仅诊断，不得拼轮"
+    }
+  ],
+  "validation": {
+    "command": "python3 scripts/ci/b03_experiment_guard.py rounds --manifest rounds.json --json",
+    "exitCode": 2,
+    "message": "拒绝：第 2 轮未完成（complete=False/取消/超时），拒绝拼轮",
+    "evidence": "evidence/guard/rounds-actual-reject.err"
+  }
+}

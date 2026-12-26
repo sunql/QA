@@ -1,0 +1,39 @@
+[lock] waiting /tmp/qa_pytest.lock
+[lock] acquired
+..
+MV02_COUNTS n=200 mode=batch-real delete=1 flush=1 elapsed_sec=2.270
+...
+MV08_SAMPLE batchFlag=False pages=10 elapsed_sec=14.928
+.
+MV08_SAMPLE batchFlag=True pages=10 elapsed_sec=2.390
+.
+=============================== warnings summary ===============================
+../../../backend/.venv/lib/python3.12/site-packages/pymilvus/client/__init__.py:6
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pymilvus/client/__init__.py:6: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+    from pkg_resources import DistributionNotFound, get_distribution
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 30 durations =============================
+21.52s call     app/tests/integration/test_b03_wiki_vector_delete.py::test_mv08_real_milvus_sample_timing[False]
+9.16s call     app/tests/integration/test_b03_wiki_vector_delete.py::test_mv04_multi_chunk_scope_and_inbound_relations_untouched
+8.95s call     app/tests/integration/test_b03_wiki_vector_delete.py::test_int08_cross_domain_same_name_only_target_removed
+8.61s call     app/tests/integration/test_b03_wiki_vector_delete.py::test_mv02_actual_hit_chunking_and_flush_counts[200]
+8.48s call     app/tests/integration/test_b03_wiki_vector_delete.py::test_mv08_real_milvus_sample_timing[True]
+2.52s setup    app/tests/integration/test_b03_wiki_vector_delete.py::test_mv01_empty_list_422_and_zero_vector_calls
+0.88s call     app/tests/integration/test_b03_wiki_vector_delete.py::test_mv01_empty_list_422_and_zero_vector_calls
+0.86s call     app/tests/integration/test_b03_wiki_vector_delete.py::test_mv01_all_missing_does_not_create_collection
+0.48s setup    app/tests/integration/test_b03_wiki_vector_delete.py::test_mv08_real_milvus_sample_timing[True]
+0.45s setup    app/tests/integration/test_b03_wiki_vector_delete.py::test_mv02_actual_hit_chunking_and_flush_counts[200]
+0.45s setup    app/tests/integration/test_b03_wiki_vector_delete.py::test_mv08_real_milvus_sample_timing[False]
+0.45s setup    app/tests/integration/test_b03_wiki_vector_delete.py::test_mv01_all_missing_does_not_create_collection
+0.45s setup    app/tests/integration/test_b03_wiki_vector_delete.py::test_int08_cross_domain_same_name_only_target_removed
+0.44s setup    app/tests/integration/test_b03_wiki_vector_delete.py::test_mv04_multi_chunk_scope_and_inbound_relations_untouched
+0.03s teardown app/tests/integration/test_b03_wiki_vector_delete.py::test_mv02_actual_hit_chunking_and_flush_counts[200]
+0.02s teardown app/tests/integration/test_b03_wiki_vector_delete.py::test_mv08_real_milvus_sample_timing[True]
+0.02s teardown app/tests/integration/test_b03_wiki_vector_delete.py::test_mv08_real_milvus_sample_timing[False]
+0.01s teardown app/tests/integration/test_b03_wiki_vector_delete.py::test_int08_cross_domain_same_name_only_target_removed
+0.01s teardown app/tests/integration/test_b03_wiki_vector_delete.py::test_mv04_multi_chunk_scope_and_inbound_relations_untouched
+0.01s teardown app/tests/integration/test_b03_wiki_vector_delete.py::test_mv01_empty_list_422_and_zero_vector_calls
+0.01s teardown app/tests/integration/test_b03_wiki_vector_delete.py::test_mv01_all_missing_does_not_create_collection
+7 passed, 1 warning in 63.87s (0:01:03)
+EXIT=0

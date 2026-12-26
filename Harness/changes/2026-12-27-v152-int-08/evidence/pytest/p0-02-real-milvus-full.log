@@ -1,0 +1,30 @@
+.............                                                            [100%]
+=============================== warnings summary ===============================
+../../../backend/.venv/lib/python3.12/site-packages/pymilvus/client/__init__.py:6
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pymilvus/client/__init__.py:6: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+    from pkg_resources import DistributionNotFound, get_distribution
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 20 durations =============================
+11.30s call     app/tests/integration/test_p0_02_v13_real_milvus.py::test_b0102_legacy_row_without_version_is_not_published
+10.32s call     app/tests/integration/test_p0_02_v13_real_milvus.py::test_b0102_surplus_row_blocks_publish
+9.48s call     app/tests/integration/test_p0_02_v13_real_milvus.py::test_b0103_four_states_through_real_read_path
+9.45s call     app/tests/integration/test_p0_02_v13_real_milvus.py::test_b0102_two_candidates_concurrent_pointer_commits_once
+6.32s call     app/tests/integration/test_p0_02_v13_real_milvus.py::test_b0102_half_written_candidate_is_not_delivered
+6.29s call     app/tests/integration/test_p0_02_v13_real_milvus.py::test_b0102_wrong_version_candidate_is_not_published
+5.84s call     app/tests/integration/test_p0_02_v13_real_milvus.py::test_b0101_real_collection_holds_both_versions
+5.83s call     app/tests/integration/test_p0_02_v13_real_milvus.py::test_b0103_old_version_high_similarity_does_not_override
+5.80s call     app/tests/integration/test_p0_02_v13_real_milvus.py::test_b0101_two_versions_publish_on_real_collection
+5.80s call     app/tests/integration/test_p0_02_v13_real_milvus.py::test_b0102_late_old_run_does_not_overwrite_pointer
+5.78s call     app/tests/integration/test_p0_02_v13_real_milvus.py::test_b0102_duplicate_chunk_row_blocks_publish
+5.26s call     app/tests/integration/test_p0_02_v13_real_milvus.py::test_b0102_foreign_document_candidate_is_not_published
+4.10s setup    app/tests/integration/test_p0_02_v13_real_milvus.py::test_b0101_two_versions_publish_on_real_collection
+2.75s call     app/tests/integration/test_p0_02_v13_real_milvus.py::test_b0103_revoked_or_disabled_catalog_is_not_delivered
+2.30s setup    app/tests/integration/test_p0_02_v13_real_milvus.py::test_b0102_duplicate_chunk_row_blocks_publish
+2.30s setup    app/tests/integration/test_p0_02_v13_real_milvus.py::test_b0103_four_states_through_real_read_path
+2.30s setup    app/tests/integration/test_p0_02_v13_real_milvus.py::test_b0103_revoked_or_disabled_catalog_is_not_delivered
+2.29s setup    app/tests/integration/test_p0_02_v13_real_milvus.py::test_b0101_real_collection_holds_both_versions
+2.29s setup    app/tests/integration/test_p0_02_v13_real_milvus.py::test_b0102_legacy_row_without_version_is_not_published
+2.29s setup    app/tests/integration/test_p0_02_v13_real_milvus.py::test_b0102_two_candidates_concurrent_pointer_commits_once
+13 passed, 1 warning in 138.84s (0:02:18)
+EXIT=0

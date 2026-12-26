@@ -1,0 +1,1 @@
+拒绝：MILVUS_TEST_DB_NAME 必须指向独立逻辑库（不能为空或 default）

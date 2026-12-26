@@ -1,0 +1,15 @@
+              t              | count 
+-----------------------------+-------
+ permission_grant            |     1
+ data_permission_grant       |     1
+ data_permission_asset_grant |     1
+ user_roles                  |     1
+ revoke_audit                |     2
+(5 rows)
+
+ outbox_id |         entity_type         | action |        actor         |  entity_id_str   
+-----------+-----------------------------+--------+----------------------+------------------
+    990501 | data_permission_asset_grant | DELETE | qa_b03_restore_owner | b5.asset.revoked
+    990502 | permission_grant            | DELETE | qa_b03_restore_owner | b5_restore_menu
+(2 rows)
+

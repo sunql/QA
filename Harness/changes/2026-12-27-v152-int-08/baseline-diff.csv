@@ -1,0 +1,19 @@
+scope,package,path,change,old_value,new_value,delta,shard,core,recompute_needed,evidence,notes
+baseline,main@31f910ee,integration-files,total-count,550,550,0,"0:138,1:138,2:137,3:137",partial,no,find sort -z 与 .github/ci-core-test-set.json,#305 后无新增/删除 integration 文件 ⇒ 排序取模不变，0 文件轮转
+baseline,main@31f910ee,integration-shards,assignment-parity,0,0,0,all,yes,no,baseline.csv 51 core-suite/core-node 行 shard 与当前取模逐行一致,core 行轮转数=0；非核心文件清单与 11 次重算一致
+baseline,main@31f910ee,unit-files,total-count,708,708,0,n/a,yes,no,rglob test_*.py vs baseline.csv unit-file 行,集合差集 0；哈希分片不变
+baseline,main@31f910ee,core-suites,total-count,51,51,0,all,yes,no,.github/ci-core-test-set.json v1,未改核心集合定义
+baseline,main@31f910ee,core-nodes,collect-count,660,660,0,all,yes,no,evidence/core-collect.txt vs baseline.csv core-node 行,差集 baseline-now=0 / now-baseline=0（pytest --collect-only -q）
+baseline,main@31f910ee,core-shard-rotation,shifted-core-rows,0,0,0,all,yes,no,逐行取模比对,0 轮转；无需重算 baseline.csv
+post-305-change,#306,backend/app/tests/integration/test_v15_app_01_designer.py,modified-nodes,6,13,7,1,no,no,git diff 958d3513..31f910ee；+221 行,非核心套件；baseline.csv 不记录非核心 integration 节点；非新增文件
+post-305-change,#307,backend/app/tests/integration/test_v15_ont_07_canvas.py,modified-nodes,6,7,1,0,no,no,git diff 958d3513..31f910ee；+47 行,非核心套件；既有文件挂新节点 ⇒ 不触发分片重算
+post-305-change,#306,backend/app/tests/unit/test_v15_app_01_designer_unit.py,modified-nodes,10,13,3,n/a,no,no,git diff 958d3513..31f910ee；+40 行,unit 基线按文件计（unit-file），文件数不变；节点数变化由 CI 运行统计
+post-305-change,#305/#306/#307,all-changed-files,new-files,0,0,0,all,no,no,git diff --name-status 958d3513..31f910ee -- backend/app/tests,无新增文件；均为既有文件追加节点
+sibling-worktree,v152-a1,backend/app/tests (snapshot 2026-12-27T01:10Z),known-new-integration-files,0,0,0,pending-merge,unknown,no,feat/v152-a1; git status --porcelain,"M: test_v15_int_04_apps.py, test_v15_int_04_contract.py；未观察新增文件（以合并前最终快照为准）"
+sibling-worktree,v152-a2,backend/app/tests (snapshot 2026-12-27T01:10Z),known-new-integration-files,0,0,0,pending-merge,unknown,no,feat/v152-a2; git status --porcelain,"M: test_v15_chat_01_answer_samples.py, test_v15_chat_01_answer_sample.py；未观察新增文件（以合并前最终快照为准）"
+sibling-worktree,v152-b1,backend/app/tests (snapshot 2026-12-27T01:10Z),known-new-integration-files,0,0,0,pending-merge,unknown,no,feat/v152-b1; git status --porcelain,"M: test_v14_ont04_knowledge_evidence.py, test_v15_int_01_unified_semantic_query.py, test_v14_a02_retrieval_port_binding.py, test_v14_ont04_relation_validity.py, test_v15_int_01_unified_semantic_query.py；未观察新增文件（以合并前最终快照为准）"
+sibling-worktree,v152-c1,backend/app/tests (snapshot 2026-12-27T01:10Z),known-new-integration-files,0,0,0,pending-merge,unknown,no,feat/v152-c1; git status --porcelain,M: test_v15_int02_draft.py；未观察新增文件（以合并前最终快照为准）
+sibling-worktree,v152-d1,backend/app/tests (snapshot 2026-12-27T01:10Z),known-new-integration-files,0,1,1,pending-merge,unknown,yes,feat/v152-d1; git status --porcelain,M: test_p0_09_v13_d07_doc.py; ?? NEW: test_v15_int_07_permission_matrix.py；新增 1 个 integration 文件在排序索引 517 ⇒ 合并后非核心文件轮转 33 个、core 行轮转 0（模拟），仍建议统一重算并保持分片算法不变
+sibling-worktree,v152-d4,backend/app/tests (snapshot 2026-12-27T01:10Z),known-new-integration-files,0,0,0,pending-merge,unknown,no,feat/v152-d4; git status --porcelain,"M: test_v15_ops_02_health_api.py, test_v15_ops_02_health.py；未观察新增文件（以合并前最终快照为准）"
+in-transit-pr,#308,backend/app/tests/integration/test_v15_ont08_modeling.py,modified-nodes(open PR),0,0,0,n/a,no,no,gh api pulls/308/files (head 505e7d03),仅改既有文件 +57 行；未合并，不纳入本轮基线
+in-transit-pr,#309,(no backend test files),none,0,0,0,n/a,no,no,gh api pulls/309/files (head 67d03548),无 backend 测试文件变更

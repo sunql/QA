@@ -1,0 +1,293 @@
+{
+  "contractVersion": "app02-run-samples-v1",
+  "producer": "A6 · APP-02",
+  "consumer": "A3 · CHAT-02（统一消息映射 / analysisTarget）",
+  "provenance": {
+    "kind": "isolated-integration-fixture",
+    "sourceTest": "backend/app/tests/integration/test_v152_app02_entry.py",
+    "fixtureSet": "backend/app/tests/integration/_v14_p108_support.py（D1–D7 / 生产双行；真实 PostgreSQL API 链路）",
+    "baseline": "fac5c55ffa6f9db48746f3b3da54d9d487b8208c",
+    "note": "仅含脱敏契约样例；真实浏览器/模型现场回执待验（未伪造外部证据）。RunRead 字段为后端 ai_application_schemas.RunRead（APP-02 新增可选 question 字段）。"
+  },
+  "samples": {
+    "normal": {
+      "scenario": "采购只读 · 正常（组织 A；D1+D6 逾期 2 行 60 件；可下钻目标由 A3 统一映射）",
+      "identityAlias": "p108-proc",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/ai-applications/procurement-readonly/query",
+        "status": 200,
+        "body": {
+          "sessionId": "{{sessionId}}",
+          "question": "哪些订单逾期未交？",
+          "filters": {},
+          "parameters": {}
+        }
+      },
+      "run": {
+        "runId": "11111111-1111-4111-8111-111111111111",
+        "executionId": "22222222-2222-4222-8222-222222222222",
+        "sessionId": "33333333-3333-4333-8333-333333333333",
+        "appKey": "procurement-readonly",
+        "versionNo": 1,
+        "manifestDigest": "{{manifestDigestOfStableV1}}",
+        "status": "SUCCEEDED",
+        "question": "哪些订单逾期未交？",
+        "result": {
+          "kind": "OVERDUE_OPEN_LINES",
+          "status": "OK",
+          "asOfDate": "2026-12-14",
+          "organizationCodes": ["A"],
+          "overdueLines": 2,
+          "overdueQty": 60,
+          "overdueByUnit": [{"unit": "件", "lines": 2, "qty": 60}],
+          "rows": [
+            {
+              "rowKey": "A:PO01:10",
+              "sample": "D1",
+              "orgCode": "A",
+              "poNo": "PO01",
+              "poLine": "10",
+              "supplierCode": "甲",
+              "unit": "件",
+              "expectedDate": "2026-12-13",
+              "orderQty": 100,
+              "receivedQty": 70,
+              "openQty": 30,
+              "overdueDays": 1
+            },
+            {
+              "rowKey": "A:PO04:10",
+              "sample": "D6",
+              "orgCode": "A",
+              "poNo": "PO04",
+              "poLine": "10",
+              "supplierCode": "乙",
+              "unit": "件",
+              "expectedDate": "2026-12-11",
+              "orderQty": 80,
+              "receivedQty": 50,
+              "openQty": 30,
+              "overdueDays": 3
+            }
+          ],
+          "executionTargetsHint": "A3 统一映射决定可点击目标；A6 不制造下钻数字/按钮",
+          "citations": [
+            {"citationId": "policy-v1-art2", "documentId": "ont06_policy_v1.pdf", "versionId": "v1", "locator": "page:1;section:第二条"}
+          ],
+          "dataset": "procurement_demo_v1",
+          "appKey": "procurement-readonly",
+          "versionNo": 1,
+          "manifestDigest": "{{manifestDigestOfStableV1}}",
+          "answer": {
+            "answerStatus": "OK",
+            "answer": "（模型输出；隔离环境模型不可用时为 LLM_UNAVAILABLE，见 degraded 样例）"
+          },
+          "runContract": {
+            "contractVersion": "int04-run-contract-v1",
+            "unknown": false,
+            "objectCode": "PO",
+            "metricKey": "PROCUREMENT_OVERDUE_LINES",
+            "metricVersion": "v1.0",
+            "businessTime": {"asOfDate": "2026-12-14", "period": null, "timezone": null},
+            "authorizationScope": {"organizations": ["A"], "effectiveRoles": ["P108_PROC_VIEWER"], "organizationScope": null},
+            "sourceVersions": [
+              {"citationId": "policy-v1-art2", "documentId": "ont06_policy_v1.pdf", "versionId": "v1", "snapshotId": "ont06-policy-v1", "locator": "page:1;section:第二条"}
+            ],
+            "snapshotIds": ["ont06-policy-v1"],
+            "datasetSnapshot": null,
+            "rowKeysDigest": "{{sha256(sorted rowKeys)}}",
+            "rowCount": 2,
+            "semanticReleaseVersion": "2026.12.1",
+            "resultStatus": "OK",
+            "degradation": {
+              "degraded": true,
+              "reasons": ["UNIFIED_QUERY_NOT_BOUND", "STATIC_DATASET_NO_REFRESH"],
+              "known": true
+            }
+          }
+        },
+        "evidenceLocator": {"runId": "11111111-1111-4111-8111-111111111111", "dataset": "procurement_demo_v1"},
+        "errorCode": null,
+        "errorMessage": null,
+        "createdTime": "2026-12-27T00:00:01+00:00",
+        "finishedTime": "2026-12-27T00:00:02+00:00",
+        "resumed": false
+      }
+    },
+    "missingTarget": {
+      "scenario": "生产计划达成率（RATIO_AGGREGATE）· 聚合结果无明细行（缺下钻目标，A3 应显示不可下钻而不是造目标）",
+      "identityAlias": "p108-prod",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/ai-applications/production-plan-attainment/query",
+        "status": 200,
+        "body": {
+          "sessionId": "{{sessionId}}",
+          "question": "本月计划达成率多少？",
+          "filters": {"period": "2026-12", "siteCode": "PLANT1", "unit": "件"},
+          "parameters": {}
+        }
+      },
+      "run": {
+        "runId": "44444444-4444-4444-8444-444444444444",
+        "executionId": "55555555-5555-4555-8555-555555555555",
+        "sessionId": "66666666-6666-4666-8666-666666666666",
+        "appKey": "production-plan-attainment",
+        "versionNo": 1,
+        "manifestDigest": "{{manifestDigestOfProductionV1}}",
+        "status": "SUCCEEDED",
+        "question": "本月计划达成率多少？",
+        "result": {
+          "kind": "RATIO_AGGREGATE",
+          "status": "OK",
+          "period": "2026-12",
+          "siteCode": "PLANT1",
+          "unit": "件",
+          "numeratorMetric": "completed_qty",
+          "denominatorMetric": "plan_qty",
+          "numerator": 110,
+          "denominator": 150,
+          "value": 73.33,
+          "displayText": "73.33%",
+          "formula": "SUM(completed_qty) / SUM(plan_qty) * 100",
+          "evidenceRows": ["PLANT:line1", "PLANT:line2"],
+          "rows": null,
+          "analysisTarget": null,
+          "appKey": "production-plan-attainment",
+          "versionNo": 1,
+          "runContract": {
+            "contractVersion": "int04-run-contract-v1",
+            "unknown": false,
+            "objectCode": "PRODUCTION_PLAN",
+            "metricKey": "PRODUCTION_PLAN_ATTAINMENT",
+            "metricVersion": "v1.0",
+            "degradation": {
+              "degraded": true,
+              "reasons": ["UNIFIED_QUERY_NOT_BOUND", "STATIC_DATASET_NO_REFRESH"],
+              "known": true
+            }
+          }
+        },
+        "evidenceLocator": {"runId": "44444444-4444-4444-8444-444444444444", "dataset": "production_plan_demo_v1"},
+        "createdTime": "2026-12-27T00:00:03+00:00",
+        "finishedTime": "2026-12-27T00:00:04+00:00",
+        "resumed": false
+      }
+    },
+    "degraded": {
+      "scenario": "统一查询未绑定 + 静态数据集未刷新 + 模型不可用（显式降级，不得记统一成功）",
+      "identityAlias": "p108-proc",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/ai-applications/procurement-readonly/query",
+        "status": 200,
+        "body": {
+          "sessionId": "{{sessionId}}",
+          "question": "哪些订单逾期未交？",
+          "filters": {},
+          "parameters": {}
+        }
+      },
+      "run": {
+        "runId": "77777777-7777-4777-8777-777777777777",
+        "executionId": "88888888-8888-4888-8888-888888888888",
+        "sessionId": "99999999-9999-4999-8999-999999999999",
+        "appKey": "procurement-readonly",
+        "versionNo": 1,
+        "manifestDigest": "{{manifestDigestOfStableV1}}",
+        "status": "SUCCEEDED",
+        "question": "哪些订单逾期未交？",
+        "result": {
+          "kind": "OVERDUE_OPEN_LINES",
+          "status": "OK",
+          "overdueLines": 2,
+          "overdueQty": 60,
+          "datasetProvenance": null,
+          "answer": {
+            "answerStatus": "LLM_UNAVAILABLE",
+            "answer": null,
+            "errorCode": "MODEL_NOT_FOUND",
+            "retrieval": {
+              "method": "knowledge_snapshot_keyword",
+              "snapshotIds": ["ont06-policy-v1"],
+              "candidateCount": 2,
+              "retrieved": [{"citationId": "policy-v1-art2", "snapshotId": "ont06-policy-v1", "documentId": "ont06_policy_v1.pdf", "versionId": "v1", "locator": "page:1;section:第二条", "score": 2}]
+            },
+            "templateId": "procurement-readonly",
+            "templateVersion": 1,
+            "modelConfigId": 1,
+            "modelName": "p108-chat"
+          },
+          "runContract": {
+            "contractVersion": "int04-run-contract-v1",
+            "unknown": false,
+            "objectCode": "PO",
+            "metricKey": "PROCUREMENT_OVERDUE_LINES",
+            "metricVersion": "v1.0",
+            "resultStatus": "OK",
+            "degradation": {
+              "degraded": true,
+              "reasons": [
+                "UNIFIED_QUERY_NOT_BOUND",
+                "STATIC_DATASET_NO_REFRESH",
+                "ANSWER_LLM_UNAVAILABLE"
+              ],
+              "known": true
+            }
+          }
+        },
+        "evidenceLocator": {"runId": "77777777-7777-4777-8777-777777777777"},
+        "errorCode": null,
+        "errorMessage": null,
+        "createdTime": "2026-12-27T00:00:05+00:00",
+        "finishedTime": "2026-12-27T00:00:06+00:00",
+        "resumed": false
+      }
+    },
+    "rejected": {
+      "scenario": "撤权/无授权（拒绝，不泄露应用存在性；前端不清权限、不自动改走通用问答）",
+      "identityAlias": "p108-none / 撤权后的 p108-proc",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/ai-applications/procurement-readonly/resolve",
+        "status": 403
+      },
+      "response": {
+        "success": false,
+        "error": "应用不存在或无权访问",
+        "detail": null,
+        "details": {"code": "APPLICATION_NOT_AUTHORIZED"}
+      },
+      "relatedRejections": [
+        {
+          "method": "GET",
+          "path": "/api/v1/ai-applications/procurement-readonly/sessions",
+          "status": 403,
+          "details": {"code": "APPLICATION_NOT_AUTHORIZED"}
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/ai-applications/procurement-readonly/sessions/{sessionId}",
+          "status": 404,
+          "details": null,
+          "note": "跨用户不可见 ⇒ 404（不泄露存在性）"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/ai-applications/procurement-readonly/runs/{runId}/evidence",
+          "status": 403,
+          "details": {"code": "APPLICATION_NOT_AUTHORIZED"},
+          "note": "撤权后重验拒绝"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/ai-applications/procurement-readonly/sessions/{sessionId}",
+          "status": 409,
+          "details": {"code": "VERSION_RETIRED"},
+          "note": "版本退役 ⇒ 明确失效（建议新建，不静默迁移）"
+        }
+      ]
+    }
+  }
+}

@@ -33,7 +33,7 @@ V1.4 A01.03（入口真正消费返回值）
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 
 from fastapi import APIRouter, Depends, Response
 from pydantic import Field
@@ -68,6 +68,8 @@ class ProcurementDocumentSearchRequest(CamelModel):
     documentTypes: list[str] = Field(default_factory=list, max_length=10)
     entityKeys: list[str] = Field(default_factory=list, max_length=20)
     effectiveAt: date | None = None
+    #: 请求业务时点（V1.5.2 INT-01；关联有效期判定）。未带时区按业务时区解释。
+    validityAt: datetime | None = None
     topK: int = Field(default=5, ge=1, le=20)
 
 
@@ -100,6 +102,7 @@ async def searchProcurementKnowledgeDocuments(
             entityKeys=body.entityKeys,
             documentTypes=body.documentTypes,
             effectiveAt=body.effectiveAt,
+            validityAt=body.validityAt,
             retrievalFn=retrieveEntryEvidence,
         )
     finally:

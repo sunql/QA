@@ -7,6 +7,10 @@ Task 4.3 密级过滤经 user 透传 + catalog 回填）；本模块只做**编�
    无法核验 ⇒ fail-closed，对齐「检索不返回未完成版本」）；非 ACTIVE 丢弃；
 2. 过滤：documentTypes（catalog 类型）/ entityKeys（`TYPE:KEY` 形式，命中
    `document_entity_relation` 任一即保留）/ effectiveAt（生效期未知=保留）；
+   **V1.5.2 INT-01**：关联自身有效期按请求业务时点 ``validityAt`` 判定 ——
+   `relationsByDoc` 取数时即带 ``validityAt`` ⇒ 过期 / 尚未生效的关联**同时**
+   不参与 ``entityKeys`` 过滤与证据的 ``related_entities`` 回填；``None`` ⇒
+   保持旧行为（不启用有效期过滤）；
 3. **M2-1 契约回填**：`security.level`（catalog 密级）/ `sourceRef.documentId` /
    `validAt`（catalog 生效日）/ `confidence`（1 - distance）；
 4. **provenance**：`source=LIVE`——文档不在本体发布面，但 `catalog.version`
@@ -222,6 +226,7 @@ async def searchProcurementDocuments(
     documentTypes: list[str] | None = None,
     entityKeys: list[str] | None = None,
     effectiveAt: date | None = None,
+    validityAt: datetime | None = None,
     topK: int = 5,
     searchFn: Callable[..., Awaitable[list[dict]]] | None = None,
     visibleEntityTypes: Sequence[str] | None = None,
@@ -229,6 +234,10 @@ async def searchProcurementDocuments(
     """文档检索编排：RagService 检索（含密级闸）→ 编排过滤 → M2-1 契约证据。
 
     `searchFn` 为测试注入点（默认 `RagService().searchDocuments`）。
+
+    `validityAt`：请求业务时点（UTC 带时区）。给出 ⇒ 关联有效期判定按该时刻
+    （过期 / 尚未生效的关联既不参与 `entityKeys` 过滤，也不回填
+    `related_entities`）；``None`` ⇒ 不启用有效期过滤（旧行为逐字不变）。
 
     ⚠️ P1-05 T07「对象权限 ∩ 文档权限」：**关联摘要也受授权收窄**。
     此前 ``related_entities`` 会把该文档的**全部**关联对象回填进证据
@@ -267,11 +276,18 @@ async def searchProcurementDocuments(
     # 与「同三元组仍有未决候选」的行 ⇒ 未审 / 已拒项不进正式依据。
     if uniqueIds:
         from app.services.knowledge.relation_access import resolveEffectiveRelations
+        from app.services.knowledge.relation_validity import asUtc
 
+        # 请求业务时点（V1.5.2 INT-01）：给出 ⇒ 只取该时刻有效期内关联
+        # （同一份 relationsByDoc 同时驱动 entityKeys 过滤与 related_entities 回填）；
+        # None ⇒ 旧行为（不启用有效期过滤）。
+        moment = None if validityAt is None else asUtc(validityAt)
         relationsByDoc = {
             documentId: set(pairs)
             for documentId, pairs in (
-                await resolveEffectiveRelations(session, documentIds=uniqueIds)
+                await resolveEffectiveRelations(
+                    session, documentIds=uniqueIds, validityAt=moment
+                )
             ).items()
         }
         accessScope = await _resolveAccessScope(session, user, visibleEntityTypes)

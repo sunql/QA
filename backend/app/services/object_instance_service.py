@@ -128,11 +128,22 @@ class InstanceQueryParams:
     #: 语义发布钉住（统一语义查询路径消费；旧路径忽略）。
     semanticVersion: str | None = None
     releaseId: int | None = None
+    #: 请求业务时点（V1.5.2 INT-01；给出 ⇒ 「今天」取该时点的业务日并进入缓存隔离）。
+    validityAt: datetime | None = None
 
 
 def _today() -> date:
     """服务端当日日期（测试可 monkeypatch 固定时钟，禁止改生产时钟）。"""
     return date.today()
+
+
+def _businessToday(params: InstanceQueryParams) -> date:
+    """本次查询的「工厂当地日期」：有业务时点 ⇒ 该时点的业务日，否则 ``_today()``。"""
+    if params.validityAt is None:
+        return _today()
+    from app.services.knowledge.validity_time import businessDateOf
+
+    return businessDateOf(params.validityAt)
 
 
 def _asFloat(value: Any) -> float | None:
@@ -204,6 +215,8 @@ def _cacheKey(
     bindingSignature: str,
     metricCode: str | None = None,
     semanticVersion: str | None = None,
+    releaseId: int | None = None,
+    validityAt: datetime | None = None,
 ) -> str:
     payload = {
         "kind": kind,
@@ -223,6 +236,9 @@ def _cacheKey(
         "policyVersion": policyVersion,
         # 语义版本进入缓存键：C4 消费后语义版本变化 ⇒ 旧缓存不得复用。
         "semanticVersion": semanticVersion or _SEMANTIC_VERSION_UNSET,
+        # 发布号 / 业务时点进入缓存键（任务书 T03：版本、时点、授权范围、数据戳隔离）。
+        "releaseId": releaseId,
+        "validityAt": validityAt.isoformat() if validityAt is not None else _SEMANTIC_VERSION_UNSET,
         "knowledgeVersion": _KNOWLEDGE_VERSION_UNSET,
         "binding": bindingSignature,
         "metric": metricCode,
@@ -541,6 +557,16 @@ def _mapLineRow(row: dict[str, Any]) -> InstanceRow:
 def _normalizeParams(params: InstanceQueryParams) -> InstanceQueryParams:
     limit = max(1, min(int(params.limit), MAX_INSTANCE_PAGE_SIZE, MAX_LIMIT * 4))
     offset = max(0, int(params.offset))
+    validityAt = params.validityAt
+    if validityAt is None:
+        from app.services.knowledge.validity_time import requestValidityAt
+
+        # 逐入口开关（行内默认关）：未显式给出时仅当 workbench 在名单内才固定当前时刻。
+        validityAt = requestValidityAt("workbench")
+    if validityAt is not None:
+        from app.services.knowledge.validity_time import parseValidityAt
+
+        validityAt = parseValidityAt(validityAt)
     return InstanceQueryParams(
         orgCodes=tuple(p.strip() for p in params.orgCodes if str(p).strip()),
         supplierKeys=tuple(p.strip() for p in params.supplierKeys if str(p).strip()),
@@ -554,6 +580,7 @@ def _normalizeParams(params: InstanceQueryParams) -> InstanceQueryParams:
         limit=limit,
         semanticVersion=params.semanticVersion,
         releaseId=params.releaseId,
+        validityAt=validityAt,
     )
 
 
@@ -585,12 +612,13 @@ async def _listInstancesUnified(
         limit=normalized.limit,
         semanticVersion=normalized.semanticVersion,
         releaseId=normalized.releaseId,
+        validityAt=normalized.validityAt,
     )
     outcome = await runUnifiedQuery(
         session,
         request,
         user=user,
-        today=_today(),
+        today=_businessToday(normalized),
         withLines=True,
         kind="instances",
     )
@@ -671,7 +699,7 @@ async def listInstances(
             filtersState=filtersState,
         )
     await _ensureQueryable(session, headerClass, user)
-    today = _today()
+    today = _businessToday(normalized)
     try:
         source = await _resolveSource(session, headerClass)
         filters = await _buildControlledFilters(
@@ -707,6 +735,8 @@ async def listInstances(
             today=today,
             policyVersion=policyVersion,
             bindingSignature=signature,
+            releaseId=normalized.releaseId,
+            validityAt=normalized.validityAt,
         )
         hit = _INSTANCE_CACHE.get(cacheKey)
         nowTs = datetime.now().timestamp()

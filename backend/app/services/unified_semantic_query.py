@@ -62,6 +62,7 @@ from app.domain.exceptions import (
 )
 from app.domain.models import BusinessObject, OntologyClass
 from app.infrastructure.request_scope import currentScope
+from app.services.knowledge.validity_time import parseValidityAt
 from app.services.object_instance_query import (
     ControlledInstanceFilters,
     InstanceBindingCapabilities,
@@ -163,6 +164,9 @@ class UnifiedQueryRequest:
     #: 钉住语义发布（两者任一）；``None`` ⇒ 取当前已激活发布。
     semanticVersion: str | None = None
     releaseId: int | None = None
+    #: 请求业务时点（V1.5.2 INT-01；UTC 带时区或可解析 ISO 文本）。
+    #: 给出 ⇒ 归一后进入 ``queryHash`` / 缓存键（时点隔离）；业务日由调用方取。
+    validityAt: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -200,6 +204,8 @@ class UnifiedQueryOutcome:
     contractVersion: str = C4_CONTRACT_VERSION
     #: 行级数据新鲜度戳（缓存键的一部分）。
     dataStamp: str | None = None
+    #: 本次请求固定的业务时点（UTC 带时区；未给出 ⇒ ``None``）。
+    validityAt: datetime | None = None
     warnings: list[str] = field(default_factory=list)
 
 
@@ -537,6 +543,8 @@ def _cacheKey(
     semanticVersion: str | None,
     policyVersion: int | None,
     withLines: bool,
+    validityAt: datetime | None = None,
+    semanticReleaseId: int | None = None,
 ) -> str:
     payload = {
         "kind": kind,
@@ -558,6 +566,13 @@ def _cacheKey(
         "policyVersion": policyVersion,
         "semanticVersion": semanticVersion or _SEMANTIC_VERSION_UNSET,
         "releaseId": request.releaseId,
+        # 解析后的发布号 + 请求业务时点（任务书 T03：版本 / 时点 / 组织 / 数据戳隔离）。
+        "semanticReleaseId": semanticReleaseId,
+        "validityAt": (
+            validityAt.isoformat()
+            if validityAt is not None
+            else _SEMANTIC_VERSION_UNSET
+        ),
         "knowledgeVersion": _KNOWLEDGE_VERSION_UNSET,
         # 行级数据戳：补收 / 冲销 / 跨行等量调整 ⇒ 戳变 ⇒ 缓存失效。
         "data": dataStamp,
@@ -571,8 +586,12 @@ def _queryHash(
     *,
     today: date,
     semanticVersion: str | None,
+    validityAt: datetime | None = None,
 ) -> str:
     """规范化查询计划摘要（同权同快照同请求 ⇒ 同 hash；跨入口可比）。"""
+    effectiveValidityAt = (
+        validityAt if validityAt is not None else request.validityAt
+    )
     payload = {
         "contractVersion": C4_CONTRACT_VERSION,
         "objectCode": request.objectCode,
@@ -587,6 +606,11 @@ def _queryHash(
         "overdueOnly": request.overdueOnly,
         "today": today.isoformat(),
         "semanticVersion": semanticVersion or _SEMANTIC_VERSION_UNSET,
+        "validityAt": (
+            effectiveValidityAt.isoformat()
+            if effectiveValidityAt is not None
+            else _SEMANTIC_VERSION_UNSET
+        ),
     }
     raw = json.dumps(payload, sort_keys=True, ensure_ascii=False)
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
@@ -637,6 +661,11 @@ async def runUnifiedQuery(
     返回 :class:`UnifiedQueryOutcome`；口径不可用 ⇒ ``state="UNAVAILABLE"`` +
     稳定原因码（**不返回全量 / 零值**）。
     """
+    normalizedValidityAt = (
+        parseValidityAt(request.validityAt)
+        if request.validityAt is not None
+        else None
+    )
     obj, headerClass = await loadObject(session, request.objectCode)
     if headerClass is None:
         return UnifiedQueryOutcome(
@@ -644,7 +673,13 @@ async def runUnifiedQuery(
             reason="NO_BINDING",
             detail="对象未绑定主类",
             metricCode=request.metricCode,
-            queryHash=_queryHash(request, today=today, semanticVersion=None),
+            queryHash=_queryHash(
+                request,
+                today=today,
+                semanticVersion=None,
+                validityAt=normalizedValidityAt,
+            ),
+            validityAt=normalizedValidityAt,
         )
     await ensureQueryable(session, headerClass, user)
     try:
@@ -662,7 +697,13 @@ async def runUnifiedQuery(
             reason=exc.reason,
             detail=exc.detail,
             metricCode=request.metricCode,
-            queryHash=_queryHash(request, today=today, semanticVersion=None),
+            queryHash=_queryHash(
+                request,
+                today=today,
+                semanticVersion=None,
+                validityAt=normalizedValidityAt,
+            ),
+            validityAt=normalizedValidityAt,
         )
     except ValidationError:
         raise
@@ -674,7 +715,12 @@ async def runUnifiedQuery(
         releaseId=request.releaseId,
     )
     semanticVersion = ref.version if ref is not None else None
-    queryHash = _queryHash(request, today=today, semanticVersion=semanticVersion)
+    queryHash = _queryHash(
+        request,
+        today=today,
+        semanticVersion=semanticVersion,
+        validityAt=normalizedValidityAt,
+    )
     pinned = bool(request.semanticVersion) or request.releaseId is not None
     if pinned and ref is None:
         # 显式钉住的发布不可用（草稿 / 未激活 / 不存在 / 完整性失败）⇒ 拒绝降级：
@@ -686,6 +732,7 @@ async def runUnifiedQuery(
             metricCode=request.metricCode,
             semanticReason=semanticReason,
             queryHash=queryHash,
+            validityAt=normalizedValidityAt,
         )
 
     policyVersion = await _policyVersionOf(session, source.orderBinding.datasourceId)
@@ -714,6 +761,8 @@ async def runUnifiedQuery(
             semanticVersion=semanticVersion,
             policyVersion=policyVersion,
             withLines=withLines,
+            validityAt=normalizedValidityAt,
+            semanticReleaseId=ref.releaseId if ref is not None else None,
         )
         hit = _UNIFIED_CACHE.get(cacheKey)
         if hit is not None and hit[0] > datetime.now().timestamp():
@@ -742,6 +791,7 @@ async def runUnifiedQuery(
             semanticReason=semanticReason,
             queryHash=queryHash,
             dataStamp=dataStamp,
+            validityAt=normalizedValidityAt,
             warnings=warnings,
         )
 
@@ -769,6 +819,7 @@ async def runUnifiedQuery(
         semanticReason=semanticReason,
         queryHash=queryHash,
         dataStamp=dataStamp,
+        validityAt=normalizedValidityAt,
         warnings=warnings,
     )
     if cacheKey is not None:

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import UTC, date, datetime
 
 import pytest
 
@@ -106,3 +106,70 @@ def test_outcome_defaults_and_cache_clear() -> None:
     assert outcome.contractVersion == C4_CONTRACT_VERSION
     assert outcome.state == "EMPTY"
     clearUnifiedQueryCache()
+
+
+def test_validity_at_and_release_id_isolate_cache_and_hash() -> None:
+    """V1.5.2 INT-01：版本 / 时点进入缓存隔离与 queryHash（组织/数据戳已有）。"""
+    req = UnifiedQueryRequest(
+        objectCode="PUR_ORDER_DETAIL",
+        orgCodes=("A",),
+        validityAt=datetime(2026, 12, 14, 4, 0, tzinfo=UTC),
+    )
+    today = date(2026, 12, 14)
+    h1 = _queryHash(req, today=today, semanticVersion="v1")
+    h2 = _queryHash(
+        UnifiedQueryRequest(
+            objectCode="PUR_ORDER_DETAIL",
+            orgCodes=("A",),
+            validityAt=datetime(2026, 12, 14, 5, 0, tzinfo=UTC),
+        ),
+        today=today,
+        semanticVersion="v1",
+    )
+    assert h1 != h2, "业务时点变化 ⇒ queryHash 变化"
+
+    base = _cacheKey(
+        kind="instances",
+        request=req,
+        user=_User(),
+        today=today,
+        dataStamp="s1",
+        semanticVersion="v1",
+        policyVersion=1,
+        withLines=True,
+        validityAt=req.validityAt,
+    )
+    assert base != _cacheKey(
+        kind="instances",
+        request=req,
+        user=_User(),
+        today=today,
+        dataStamp="s1",
+        semanticVersion="v1",
+        policyVersion=1,
+        withLines=True,
+        validityAt=datetime(2026, 12, 14, 5, 0, tzinfo=UTC),
+    ), "时点不同 ⇒ 缓存键不得复用"
+    assert base != _cacheKey(
+        kind="instances",
+        request=req,
+        user=_User(),
+        today=today,
+        dataStamp="s1",
+        semanticVersion="v1",
+        policyVersion=1,
+        withLines=True,
+        validityAt=req.validityAt,
+        semanticReleaseId=7,
+    ), "解析后的发布号不同 ⇒ 缓存键不得复用"
+    assert base == _cacheKey(
+        kind="instances",
+        request=req,
+        user=_User(),
+        today=today,
+        dataStamp="s1",
+        semanticVersion="v1",
+        policyVersion=1,
+        withLines=True,
+        validityAt=req.validityAt,
+    ), "同权同时点同快照 ⇒ 缓存键可命中"

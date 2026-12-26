@@ -125,3 +125,81 @@ def test_report_has_caliber_version_source_and_gaps() -> None:
     assert "不补造" in text
     # 明细行逐条呈现
     assert "PO01" in text
+
+
+# ---------------------------------------------------------------------------
+# CHAT-02 V1.5.2（A3）· analysisTarget 契约（chat02-target/v1）纯函数
+# ---------------------------------------------------------------------------
+
+
+def test_analysis_target_protocol_and_shapes() -> None:
+    """目标载荷：协议版本、camelCase 键、筛选与授权快照原样带出。"""
+    from app.schemas.chat_analysis import ChatFilterDefinition
+    from app.services.chat_analysis_target import (
+        ANALYSIS_TARGET_PROTOCOL,
+        SOURCE_APPLICATION_RUN,
+        buildAnalysisTarget,
+        unavailableTarget,
+    )
+
+    assert ANALYSIS_TARGET_PROTOCOL == "chat02-target/v1"
+    target = buildAnalysisTarget(
+        objectCode="PUR_ORDER_DETAIL",
+        metricCode="OVERDUE_LINES",
+        runId="run-1",
+        executionId="exec-1",
+        filters=ChatFilterDefinition(org_codes=["A"], overdue_only=True),
+        authorizationScope={"organizations": ["A"]},
+        snapshot={"semanticVersion": "2026.12.1"},
+        source=SOURCE_APPLICATION_RUN,
+    )
+    assert target["protocolVersion"] == "chat02-target/v1"
+    assert target["source"] == "APPLICATION_RUN"
+    assert target["objectCode"] == "PUR_ORDER_DETAIL"
+    assert target["metricCode"] == "OVERDUE_LINES"
+    assert target["runId"] == "run-1"
+    assert target["executionId"] == "exec-1"
+    assert target["filters"]["orgCodes"] == ["A"]
+    assert target["filters"]["overdueOnly"] is True
+    assert target["authorizationScope"] == {"organizations": ["A"]}
+    assert target["snapshot"] == {"semanticVersion": "2026.12.1"}
+    assert target["unavailableReason"] is None
+
+    missing = unavailableTarget(
+        "NO_METRIC_EVIDENCE", executionId="exec-2", source="CHAT_KPI"
+    )
+    assert missing["objectCode"] is None
+    assert missing["metricCode"] is None
+    assert missing["unavailableReason"] == "NO_METRIC_EVIDENCE"
+
+
+def test_filters_from_target_roundtrip_and_default_detection() -> None:
+    """客户端筛选与快照比较：默认筛选取默认值、非默认值精确比对。"""
+    from app.schemas.chat_analysis import ChatFilterDefinition
+    from app.services.chat_analysis_target import (
+        _filtersFromTarget,
+        _isDefaultFilters,
+        buildAnalysisTarget,
+    )
+
+    assert _isDefaultFilters(ChatFilterDefinition()) is True
+    assert _isDefaultFilters(ChatFilterDefinition(overdue_only=True)) is False
+
+    target = buildAnalysisTarget(
+        objectCode="PUR_ORDER_DETAIL",
+        metricCode="OVERDUE_LINES",
+        filters=ChatFilterDefinition(
+            org_codes=["A"], supplier_keys=["JIA"], overdue_only=True
+        ),
+    )
+    roundtrip = _filtersFromTarget(target)
+    assert roundtrip.org_codes == ["A"]
+    assert roundtrip.supplier_keys == ["JIA"]
+    assert roundtrip.overdue_only is True
+    assert roundtrip.months_back == 12
+
+    # 无 filters 的目标 ⇒ 空筛选（不编造范围）
+    empty = _filtersFromTarget(
+        buildAnalysisTarget(objectCode="PUR_ORDER_DETAIL", metricCode=None)
+    )
+    assert _isDefaultFilters(empty) is True

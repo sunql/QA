@@ -33,6 +33,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.models import ReportInstance
 from app.schemas.chat_analysis import (
+    ChatExportRead,
     ChatExportSnapshot,
     ChatFavoriteRead,
     ChatFilterDefinition,
@@ -46,6 +47,8 @@ __all__ = [
     "deleteFavoriteRow",
     "exportRowToParams",
     "favoriteRowToRead",
+    "exportRowToRead",
+    "findExportRowByIdempotencyKey",
     "listExportRows",
     "listFavoriteRows",
     "loadExportRow",
@@ -100,6 +103,8 @@ async def createFavoriteRow(
     objectCode: str,
     metricCode: str | None,
     filters: ChatFilterDefinition,
+    runId: str | None = None,
+    executionId: str | None = None,
 ) -> ReportInstance:
     """写入一条收藏（**只存定义**）。"""
     row = ReportInstance(
@@ -110,6 +115,8 @@ async def createFavoriteRow(
             "object_code": objectCode,
             "metric_code": metricCode,
             "filters": _filtersToJson(filters),
+            "run_id": runId,
+            "execution_id": executionId,
         },
         sections=[],
         summary=None,
@@ -187,6 +194,10 @@ async def createExportRow(
     exportFormat: str,
     snapshot: ChatExportSnapshot,
     reportText: str | None,
+    runId: str | None = None,
+    executionId: str | None = None,
+    idempotencyKey: str | None = None,
+    requestTitle: str | None = None,
 ) -> ReportInstance:
     """写入一条分析件（定义 + 快照 + 生成时报告样本；**不含字节**）。"""
     row = ReportInstance(
@@ -194,6 +205,7 @@ async def createExportRow(
         title=title,
         params={
             "question": question,
+            "request_title": requestTitle if requestTitle is not None else title,
             "object_code": objectCode,
             "metric_code": metricCode,
             "filters": _filtersToJson(filters),
@@ -201,6 +213,13 @@ async def createExportRow(
             "token": uuid.uuid4().hex,
             "share_token": None,
             "revoked": False,
+            "run_id": runId,
+            "execution_id": executionId,
+            "idempotency_key": idempotencyKey,
+            # 操作键：归属人 + 幂等键（响应/审计可追溯同一次生成请求）
+            "operation_key": (
+                f"{owner}:{idempotencyKey}" if idempotencyKey else None
+            ),
         },
         sections=[snapshot.model_dump(by_alias=True)],
         summary=reportText,
@@ -268,6 +287,47 @@ async def loadExportRowByShareToken(
         ReportInstance.params["share_token"].astext == shareToken,
     )
     return (await session.execute(stmt)).scalar_one_or_none()
+
+
+def exportRowToRead(row: ReportInstance) -> ChatExportRead:
+    """分析件行 ⇒ DTO（**不含字节**）。"""
+    params = exportRowToParams(row)
+    snapshotRaw = (row.sections or [{}])[0]
+    snapshot = ChatExportSnapshot.model_validate(snapshotRaw)
+    exportId = int(row.id)
+    return ChatExportRead(
+        id=exportId,
+        title=row.title,
+        question=str(params.get("question") or ""),
+        format=str(params.get("format") or "excel"),
+        download_path=f"/api/v1/chat-analysis/exports/{exportId}/download",
+        share_path=(
+            f"/api/v1/chat-analysis/exports/share/{params['share_token']}"
+            if params.get("share_token")
+            else None
+        ),
+        revoked=bool(params.get("revoked") or False),
+        snapshot=snapshot,
+        created_at=getattr(row, "created_time", None),
+    )
+
+
+async def findExportRowByIdempotencyKey(
+    session: AsyncSession, *, owner: str, idempotencyKey: str
+) -> ReportInstance | None:
+    """按归属人 + 幂等键取已生成的分析件（重复请求回放同一件，不重复发放链接）。"""
+    if not idempotencyKey:
+        return None
+    stmt = (
+        select(ReportInstance)
+        .where(
+            ReportInstance.template_code == EXPORT_TEMPLATE_CODE,
+            ReportInstance.created_by == owner,
+            ReportInstance.params["idempotency_key"].astext == idempotencyKey,
+        )
+        .order_by(ReportInstance.id.asc())
+    )
+    return (await session.execute(stmt)).scalars().first()
 
 
 def exportRowToParams(row: ReportInstance) -> dict[str, Any]:

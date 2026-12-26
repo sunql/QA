@@ -44,6 +44,8 @@ export interface ChatDrilldownRequest {
   metricCode?: string | null;
   question?: string | null;
   executionId?: string | null;
+  /** V1.5.2：A1 运行号 —— 服务端据此重建对象 / 筛选 / 授权快照（拒绝改写）。 */
+  runId?: string | null;
   filters: ChatFilterDefinition;
   offset?: number;
   limit?: number;
@@ -137,6 +139,7 @@ export async function createChatFavorite(input: {
   question: string;
   objectCode?: string | null;
   metricCode?: string | null;
+  runId?: string | null;
   filters: ChatFilterDefinition;
 }): Promise<ChatFavoriteRead> {
   const res = await httpClient.post<ChatFavoriteRead>(`${BASE}/favorites`, input);
@@ -167,6 +170,7 @@ export async function createChatExport(input: {
   question: string;
   objectCode?: string | null;
   metricCode?: string | null;
+  runId?: string | null;
   filters: ChatFilterDefinition;
   format: "excel" | "report";
 }): Promise<ChatExportRead> {

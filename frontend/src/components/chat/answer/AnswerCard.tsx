@@ -44,10 +44,15 @@ export interface AnswerCardProps {
   /** 消息 id（反馈关联用）。 */
   messageId?: number | null;
   /**
-   * 明细下钻目标（CHAT-02）：业务对象 / 指标键 / 执行号。
+   * 明细下钻目标（CHAT-02）：业务对象 / 指标键 / 执行号 / 运行号。
    * **不给就不渲染**（没有目标就没有下钻入口，不做空壳按钮）。
    */
   drilldownTarget?: ChatDrilldownTarget | null;
+  /**
+   * CHAT-02 V1.5.2：缺目标时的可诊断原因（如 NO_METRIC_EVIDENCE /
+   * LEGACY_MESSAGE_NO_EXECUTION / METRIC_NOT_MOUNTED）；null/缺省 = 不显示。
+   */
+  drilldownUnavailableReason?: string | null;
 }
 
 export function AnswerCard({
@@ -61,6 +66,7 @@ export function AnswerCard({
   sessionId,
   messageId,
   drilldownTarget,
+  drilldownUnavailableReason,
 }: AnswerCardProps) {
   const { t } = useTranslation();
 
@@ -156,6 +162,13 @@ export function AnswerCard({
           <div>
             <Text strong>{t("chatAnalysis.title")}</Text>
             <AnswerDrilldownPanel target={drilldownTarget} />
+          </div>
+        ) : drilldownUnavailableReason ? (
+          <div data-testid="chat-analysis-target-unavailable">
+            <Text strong>{t("chatAnalysis.title")}</Text>
+            <Text type="secondary" style={{ display: "block", fontSize: 12 }}>
+              {t("chatAnalysis.targetUnavailable", { reason: drilldownUnavailableReason })}
+            </Text>
           </div>
         ) : null}
         <Divider style={{ margin: "4px 0" }} />

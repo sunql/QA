@@ -61,6 +61,9 @@ class ChatDrilldownRequest(_StrictCamel):
     question: str | None = Field(default=None, max_length=2000)
     #: 回答的执行号（CHAT-01 透传）：把下钻绑定到「哪一次回答」。
     execution_id: str | None = Field(default=None, max_length=64)
+    #: V1.5.2：A1 运行号 —— 服务端据此重建对象 / 指标 / 筛选 / 授权快照，
+    #: 客户端自报目标与快照冲突 ⇒ 409（拒绝改写）。
+    run_id: str | None = Field(default=None, max_length=64)
     filters: ChatFilterDefinition = Field(default_factory=ChatFilterDefinition)
     offset: int = Field(default=0, ge=0)
     limit: int = Field(default=20, ge=1, le=200)
@@ -91,6 +94,8 @@ class ChatDrilldownRead(CamelModel):
     semantic_release_id: int | None = None
     query_hash: str | None = None
     warnings: list[str] = Field(default_factory=list)
+    #: V1.5.2：本次下钻实际绑定的分析目标（`chat02-target/v1`；含来源与协议版本）。
+    analysis_target: dict[str, Any] | None = None
 
 
 class ChatFavoriteCreate(_StrictCamel):
@@ -104,6 +109,8 @@ class ChatFavoriteCreate(_StrictCamel):
     question: str = Field(min_length=1, max_length=2000)
     object_code: str | None = Field(default=None, max_length=64)
     metric_code: str | None = Field(default=None, max_length=100)
+    run_id: str | None = Field(default=None, max_length=64)
+    execution_id: str | None = Field(default=None, max_length=64)
     filters: ChatFilterDefinition = Field(default_factory=ChatFilterDefinition)
 
 
@@ -132,8 +139,11 @@ class ChatExportCreate(_StrictCamel):
 
     title: str | None = Field(default=None, max_length=200)
     question: str = Field(min_length=1, max_length=2000)
-    object_code: str = Field(min_length=1, max_length=64)
+    #: V1.5.2：带 runId 时 objectCode 可由服务端从运行快照重建（字段仍可省略）。
+    object_code: str | None = Field(default=None, max_length=64)
     metric_code: str | None = Field(default=None, max_length=100)
+    run_id: str | None = Field(default=None, max_length=64)
+    execution_id: str | None = Field(default=None, max_length=64)
     filters: ChatFilterDefinition = Field(default_factory=ChatFilterDefinition)
     format: Literal["excel", "report"] = "excel"
 

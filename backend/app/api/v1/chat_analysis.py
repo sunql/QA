@@ -33,7 +33,7 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser, getCurrentUser, getDb
@@ -48,7 +48,7 @@ from app.schemas.chat_analysis import (
     ChatFavoriteOpenRead,
     ChatFavoriteRead,
 )
-from app.services.audit_service import AuditService
+from app.services.chat_analysis_audit import auditChatAccess, auditChatAction
 from app.services.chat_analysis_export import (
     EXCEL_CONTENT_TYPE,
     REPORT_CONTENT_TYPE,
@@ -58,8 +58,8 @@ from app.services.chat_analysis_export import (
 from app.services.chat_analysis_service import (
     chatAnalysisEnabled,
     collectAuthorizedRows,
+    exportRequestSignature,
     resolveMetricDefinition,
-    resolveObjectCode,
     runChatDrilldown,
     snapshotFrom,
 )
@@ -68,7 +68,9 @@ from app.services.chat_analysis_store import (
     createFavoriteRow,
     deleteFavoriteRow,
     exportRowToParams,
+    exportRowToRead,
     favoriteRowToRead,
+    findExportRowByIdempotencyKey,
     listExportRows,
     listFavoriteRows,
     loadExportRow,
@@ -78,6 +80,8 @@ from app.services.chat_analysis_store import (
     readFilterDefinition,
     updateExportParams,
 )
+from app.services.chat_analysis_target import bindAnalysisTarget
+from app.services.chat_idempotency import normalizeIdempotencyKey
 
 router = APIRouter(tags=["chat-analysis"])
 
@@ -98,73 +102,6 @@ def _requireEnabled() -> None:
     """
     if not chatAnalysisEnabled():
         raise HTTPException(status_code=404, detail="分析面未启用")
-
-
-async def _audit(
-    session: AsyncSession,
-    *,
-    entityType: str,
-    entityId: int,
-    actor: str,
-    after: dict[str, Any],
-) -> None:
-    """审计写入（**含原因**；不吞异常 ⇒ 审计失败即本次操作失败）。"""
-    await AuditService().record(
-        session,
-        entity_type=entityType,
-        entity_id=entityId,
-        action="CREATE",
-        actor=actor,
-        after=after,
-    )
-    await session.commit()
-
-
-async def _auditAccess(
-    session: AsyncSession,
-    *,
-    exportId: int,
-    actor: str,
-    event: str,
-    decision: str,
-    reason: str | None = None,
-) -> None:
-    """访问事件审计（**独立 entity_type**：不改 ``audit_log.action`` 的 CHECK）。"""
-    await _audit(
-        session,
-        entityType="chat_analysis_access",
-        entityId=exportId,
-        actor=actor,
-        after={
-            "event": event,
-            "decision": decision,
-            "reason": reason,
-            "export_id": exportId,
-        },
-    )
-
-
-def _exportToRead(row: Any) -> ChatExportRead:
-    """分析件行 ⇒ DTO（**不含字节**）。"""
-    params = exportRowToParams(row)
-    snapshotRaw = (row.sections or [{}])[0]
-    snapshot = ChatExportSnapshot.model_validate(snapshotRaw)
-    exportId = int(row.id)
-    return ChatExportRead(
-        id=exportId,
-        title=row.title,
-        question=str(params.get("question") or ""),
-        format=str(params.get("format") or "excel"),
-        download_path=f"/api/v1/chat-analysis/exports/{exportId}/download",
-        share_path=(
-            f"/api/v1/chat-analysis/exports/share/{params['share_token']}"
-            if params.get("share_token")
-            else None
-        ),
-        revoked=bool(params.get("revoked") or False),
-        snapshot=snapshot,
-        created_at=getattr(row, "created_time", None),
-    )
 
 
 def _unavailableResponse(drilldown: ChatDrilldownRead) -> HTTPException:
@@ -189,26 +126,37 @@ async def drilldown(
     _user: CurrentUser = Depends(getCurrentUser),
     session: AsyncSession = Depends(getDb),
 ) -> ChatDrilldownRead:
-    """指标钻取到授权订单行 / 生产计划行（**原筛选与分页保留**）。"""
+    """指标钻取到授权订单行 / 生产计划行（**原筛选与分页保留**）。
+
+    V1.5.2：带 ``runId``（或可解析的 ``executionId``）时，服务端**据运行号重建**
+    对象 / 指标 / 筛选 / 授权快照；客户端改写目标或筛选 ⇒ 409。
+    """
     _requireEnabled()
-    objectCode = await resolveObjectCode(
-        session, objectCode=body.object_code, metricCode=body.metric_code
-    )
-    await resolveMetricDefinition(
-        session, objectCode=objectCode, metricCode=body.metric_code
-    )
-    return await runChatDrilldown(
+    bound = await bindAnalysisTarget(
         session,
         user=_user,
-        objectCode=objectCode,
+        runId=body.run_id,
+        executionId=body.execution_id,
+        objectCode=body.object_code,
         metricCode=body.metric_code,
         filters=body.filters,
+    )
+    await resolveMetricDefinition(
+        session, objectCode=bound.objectCode, metricCode=bound.metricCode
+    )
+    read = await runChatDrilldown(
+        session,
+        user=_user,
+        objectCode=bound.objectCode,
+        metricCode=bound.metricCode,
+        filters=bound.filters,
         offset=body.offset,
         limit=body.limit,
-        semanticVersion=body.semantic_version,
-        releaseId=body.release_id,
+        semanticVersion=bound.semanticVersion or body.semantic_version,
+        releaseId=bound.releaseId or body.release_id,
         executionId=body.execution_id,
     )
+    return read.model_copy(update={"analysis_target": bound.target})
 
 
 # ── 收藏 ────────────────────────────────────────────────────────────────────
@@ -224,29 +172,41 @@ async def createFavorite(
     user: CurrentUser = Depends(getCurrentUser),
     session: AsyncSession = Depends(getDb),
 ) -> ChatFavoriteRead:
-    """收藏**只存查询定义**（问题 + 筛选；**不存结果**）。"""
+    """收藏**只存查询定义**（问题 + 筛选；**不存结果**）。
+
+    V1.5.2：带 ``runId`` 时由服务端快照重建对象 / 指标 / 筛选定义（拒绝客户端改写）。
+    """
     _requireEnabled()
-    objectCode = await resolveObjectCode(
-        session, objectCode=body.object_code, metricCode=body.metric_code
+    bound = await bindAnalysisTarget(
+        session,
+        user=user,
+        runId=body.run_id,
+        executionId=body.execution_id,
+        objectCode=body.object_code,
+        metricCode=body.metric_code,
+        filters=body.filters,
     )
     row = await createFavoriteRow(
         session,
         owner=user.userId,
         title=body.title,
         question=body.question,
-        objectCode=objectCode,
-        metricCode=body.metric_code,
-        filters=body.filters,
+        objectCode=bound.objectCode,
+        metricCode=bound.metricCode,
+        filters=bound.filters,
+        runId=body.run_id,
+        executionId=body.execution_id,
     )
-    await _audit(
+    await auditChatAction(
         session,
         entityType="chat_query_favorite",
         entityId=int(row.id),
         actor=user.userId,
         after={
             "title": body.title,
-            "object_code": objectCode,
-            "metric_code": body.metric_code,
+            "object_code": bound.objectCode,
+            "metric_code": bound.metricCode,
+            "run_id": body.run_id,
         },
     )
     return favoriteRowToRead(row)
@@ -307,33 +267,93 @@ async def deleteFavorite(
 # ── 分析件 ──────────────────────────────────────────────────────────────────
 
 
-@router.post(
-    "/exports",
-    response_model=ChatExportRead,
-    status_code=status.HTTP_201_CREATED,
-)
-async def createExport(
-    body: ChatExportCreate,
-    user: CurrentUser = Depends(getCurrentUser),
-    session: AsyncSession = Depends(getDb),
-) -> ChatExportRead:
-    """生成分析件（**生成点也判权**：无权 ⇒ 403；口径不可用 ⇒ 拒绝）。"""
-    _requireEnabled()
-    objectCode = await resolveObjectCode(
-        session, objectCode=body.object_code, metricCode=body.metric_code
+async def _replayIdempotentExport(
+    session: AsyncSession,
+    *,
+    owner: str,
+    key: str | None,
+    signature: dict[str, Any],
+    response: Response,
+) -> ChatExportRead | None:
+    """同幂等键重复投递 ⇒ 回放同一件（200）；同键异内容 ⇒ 409。"""
+    if not key:
+        return None
+    existing = await findExportRowByIdempotencyKey(
+        session, owner=owner, idempotencyKey=key
     )
+    if existing is None:
+        return None
+    params = exportRowToParams(existing)
+    stored = {
+        "title": params.get("request_title"),
+        "question": params.get("question"),
+        "object_code": params.get("object_code"),
+        "metric_code": params.get("metric_code"),
+        "filters": params.get("filters"),
+    }
+    if stored != signature:
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "IDEMPOTENCY_KEY_REUSED",
+                "message": "同一幂等键的请求内容不一致，拒绝复用",
+            },
+        )
+    response.status_code = status.HTTP_200_OK
+    return exportRowToRead(existing)
+
+
+def _reportTextFor(
+    *,
+    body: ChatExportCreate,
+    title: str,
+    drilldown: Any,
+    snapshot: Any,
+) -> str | None:
+    if body.format != "report":
+        return None
+    return buildReportMarkdown(
+        title=title,
+        question=body.question,
+        rows=drilldown.rows,
+        summary=drilldown.summary,
+        snapshot=snapshot,
+        excludedRows=drilldown.excluded_rows,
+    )
+
+
+async def _collectExportData(
+    session: AsyncSession, *, user: CurrentUser, body: ChatExportCreate, bound: Any
+) -> tuple[Any, Any]:
+    """按服务端绑定目标取全量授权行 + 指标口径（口径不可用 ⇒ 409）。"""
     metric = await resolveMetricDefinition(
-        session, objectCode=objectCode, metricCode=body.metric_code
+        session, objectCode=bound.objectCode, metricCode=bound.metricCode
     )
     drilldown = await collectAuthorizedRows(
         session,
         user=user,
-        objectCode=objectCode,
-        metricCode=body.metric_code,
-        filters=body.filters,
+        objectCode=bound.objectCode,
+        metricCode=bound.metricCode,
+        filters=bound.filters,
     )
     if drilldown.state != "READY":
         raise _unavailableResponse(drilldown)
+    return metric, drilldown
+
+
+async def _generateExport(
+    session: AsyncSession,
+    *,
+    user: CurrentUser,
+    body: ChatExportCreate,
+    bound: Any,
+    title: str,
+    key: str | None,
+) -> ChatExportRead:
+    """生成分析件（取数 → 快照 → 报告 → 落库 → 审计）；中断发生在落库之前。"""
+    metric, drilldown = await _collectExportData(
+        session, user=user, body=body, bound=bound
+    )
     snapshot = snapshotFrom(
         drilldown,
         metric=metric,
@@ -341,43 +361,92 @@ async def createExport(
         truncated=False,
         source=SOURCE_UNIFIED if drilldown.query_hash else SOURCE_LEGACY,
     )
-    title = body.title or body.question[:60]
-    reportText = (
-        buildReportMarkdown(
-            title=title,
-            question=body.question,
-            rows=drilldown.rows,
-            summary=drilldown.summary,
-            snapshot=snapshot,
-            excludedRows=drilldown.excluded_rows,
-        )
-        if body.format == "report"
-        else None
-    )
     row = await createExportRow(
         session,
         owner=user.userId,
         title=title,
         question=body.question,
-        objectCode=objectCode,
-        metricCode=body.metric_code,
-        filters=body.filters,
+        objectCode=bound.objectCode,
+        metricCode=bound.metricCode,
+        filters=bound.filters,
         exportFormat=body.format,
         snapshot=snapshot,
-        reportText=reportText,
+        reportText=_reportTextFor(
+            body=body, title=title, drilldown=drilldown, snapshot=snapshot
+        ),
+        runId=body.run_id,
+        executionId=body.execution_id,
+        idempotencyKey=key,
+        requestTitle=title,
     )
-    await _audit(
+    params = row.params if isinstance(row.params, dict) else {}
+    await auditChatAction(
         session,
         entityType="chat_analysis_export",
         entityId=int(row.id),
         actor=user.userId,
         after={
             "format": body.format,
-            "object_code": objectCode,
+            "object_code": bound.objectCode,
+            "metric_code": bound.metricCode,
+            "run_id": body.run_id,
             "exported_rows": snapshot.exported_rows,
+            "operation_key": params.get("operation_key"),
         },
     )
-    return _exportToRead(row)
+    return exportRowToRead(row)
+
+
+@router.post(
+    "/exports",
+    response_model=ChatExportRead,
+    status_code=status.HTTP_201_CREATED,
+)
+async def createExport(
+    body: ChatExportCreate,
+    response: Response,
+    idempotencyKey: str | None = Header(default=None, alias="Idempotency-Key"),
+    user: CurrentUser = Depends(getCurrentUser),
+    session: AsyncSession = Depends(getDb),
+) -> ChatExportRead:
+    """生成分析件（**生成点也判权**：无权 ⇒ 403；口径不可用 ⇒ 拒绝）。
+
+    V1.5.2：
+    - 带 ``runId`` 时由服务端快照重建对象 / 指标 / 筛选（拒绝客户端改写）；
+    - 带 ``Idempotency-Key`` 时重复投递**回放同一次生成**（不重复发放链接、
+      不产生第二件）；键相同但内容不同 ⇒ 409。
+    """
+    _requireEnabled()
+    key = normalizeIdempotencyKey(idempotencyKey)
+    bound = await bindAnalysisTarget(
+        session,
+        user=user,
+        runId=body.run_id,
+        executionId=body.execution_id,
+        objectCode=body.object_code,
+        metricCode=body.metric_code,
+        filters=body.filters,
+    )
+    title = body.title or body.question[:60]
+    signature = exportRequestSignature(
+        title=title,
+        question=body.question,
+        objectCode=bound.objectCode,
+        metricCode=bound.metricCode,
+        filters=bound.filters,
+    )
+    replay = await _replayIdempotentExport(
+        session,
+        owner=user.userId,
+        key=key,
+        signature=signature,
+        response=response,
+    )
+    if replay is not None:
+        return replay
+    return await _generateExport(
+        session, user=user, body=body, bound=bound, title=title, key=key
+    )
 
 
 @router.get("/exports", response_model=list[ChatExportRead])
@@ -387,7 +456,7 @@ async def listExports(
 ) -> list[ChatExportRead]:
     """本人分析件列表（元信息；**不含字节**）。"""
     rows = await listExportRows(session, owner=user.userId)
-    return [_exportToRead(row) for row in rows]
+    return [exportRowToRead(row) for row in rows]
 
 
 @router.get("/exports/share/{shareToken}")
@@ -415,7 +484,7 @@ async def downloadSharedExport(
         filters=readFilterDefinition(params),
     )
     if drilldown.state != "READY":
-        await _auditAccess(
+        await auditChatAccess(
             session,
             exportId=int(row.id),
             actor=user.userId,
@@ -431,7 +500,7 @@ async def downloadSharedExport(
         truncated=False,
         source=SOURCE_UNIFIED if drilldown.query_hash else SOURCE_LEGACY,
     )
-    await _auditAccess(
+    await auditChatAccess(
         session,
         exportId=int(row.id),
         actor=user.userId,
@@ -467,7 +536,7 @@ async def getExport(
         filters=readFilterDefinition(params),
     )
     return {
-        "export": _exportToRead(row).model_dump(by_alias=True),
+        "export": exportRowToRead(row).model_dump(by_alias=True),
         "current": drilldown.model_dump(by_alias=True),
     }
 
@@ -502,7 +571,7 @@ async def downloadExport(
         filters=readFilterDefinition(params),
     )
     if drilldown.state != "READY":
-        await _auditAccess(
+        await auditChatAccess(
             session,
             exportId=exportId,
             actor=user.userId,
@@ -518,7 +587,7 @@ async def downloadExport(
         truncated=False,
         source=SOURCE_UNIFIED if drilldown.query_hash else SOURCE_LEGACY,
     )
-    await _auditAccess(
+    await auditChatAccess(
         session,
         exportId=exportId,
         actor=user.userId,
@@ -557,7 +626,7 @@ async def shareExport(
         filters=readFilterDefinition(params),
     )
     if drilldown.state != "READY":
-        await _auditAccess(
+        await auditChatAccess(
             session,
             exportId=exportId,
             actor=user.userId,
@@ -569,7 +638,7 @@ async def shareExport(
     shareToken = uuid.uuid4().hex
     params["share_token"] = shareToken
     await updateExportParams(session, row=row, params=params)
-    await _auditAccess(
+    await auditChatAccess(
         session,
         exportId=exportId,
         actor=user.userId,
@@ -603,7 +672,7 @@ async def copyExport(
         filters=readFilterDefinition(params),
     )
     if drilldown.state != "READY":
-        await _auditAccess(
+        await auditChatAccess(
             session,
             exportId=exportId,
             actor=user.userId,
@@ -631,7 +700,7 @@ async def copyExport(
         snapshot=snapshot,
         reportText=None,
     )
-    await _auditAccess(
+    await auditChatAccess(
         session,
         exportId=int(newRow.id),
         actor=user.userId,
@@ -639,7 +708,7 @@ async def copyExport(
         decision="ALLOWED",
         reason=f"复制自 {exportId}",
     )
-    return _exportToRead(newRow)
+    return exportRowToRead(newRow)
 
 
 @router.post("/exports/{exportId}/revoke", status_code=status.HTTP_204_NO_CONTENT)
@@ -654,7 +723,7 @@ async def revokeExport(
     )
     if not revoked:
         raise HTTPException(status_code=404, detail="分析件不存在")
-    await _auditAccess(
+    await auditChatAccess(
         session,
         exportId=exportId,
         actor=user.userId,

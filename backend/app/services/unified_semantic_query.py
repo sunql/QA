@@ -167,6 +167,10 @@ class UnifiedQueryRequest:
     #: 请求业务时点（V1.5.2 INT-01；UTC 带时区或可解析 ISO 文本）。
     #: 给出 ⇒ 归一后进入 ``queryHash`` / 缓存键（时点隔离）；业务日由调用方取。
     validityAt: datetime | None = None
+    #: V1.5.2 R1：AI 应用数据集查询适配（``ApplicationDatasetQuery``；由
+    #: ``ai_application_runtime`` 构造 —— 服务端已解析授权组织的当前授权）。
+    #: 给出 ⇒ 走应用数据集适配分支（不要求本体绑定）；缺省 ⇒ 原受控实例查询。
+    application: Any | None = None
 
 
 @dataclass(frozen=True)
@@ -207,6 +211,8 @@ class UnifiedQueryOutcome:
     #: 本次请求固定的业务时点（UTC 带时区；未给出 ⇒ ``None``）。
     validityAt: datetime | None = None
     warnings: list[str] = field(default_factory=list)
+    #: V1.5.2 R1：应用数据集查询结果（仅 ``application`` 分支填充；与旧直查结果同形）。
+    applicationResult: dict[str, Any] | None = None
 
 
 # ── 逐入口开关 ──────────────────────────────────────────────────────────────
@@ -592,7 +598,7 @@ def _queryHash(
     effectiveValidityAt = (
         validityAt if validityAt is not None else request.validityAt
     )
-    payload = {
+    payload: dict[str, Any] = {
         "contractVersion": C4_CONTRACT_VERSION,
         "objectCode": request.objectCode,
         "metricCode": request.metricCode,
@@ -612,7 +618,21 @@ def _queryHash(
             else _SEMANTIC_VERSION_UNSET
         ),
     }
-    raw = json.dumps(payload, sort_keys=True, ensure_ascii=False)
+    application = getattr(request, "application", None)
+    if application is not None:
+        # 应用数据集分支：数据集 / 类型 / 筛选 / 参数 / 授权组织 / 指标版本进入 hash
+        payload["application"] = {
+            "datasetKey": getattr(application, "datasetKey", None),
+            "kind": getattr(application, "kind", None),
+            "filters": getattr(application, "filters", None),
+            "parameters": getattr(application, "parameters", None),
+            "authorizedOrganizations": sorted(
+                getattr(application, "authorizedOrganizations", ()) or ()
+            ),
+            "metricCode": getattr(application, "metricCode", None),
+            "metricVersion": getattr(application, "metricVersion", None),
+        }
+    raw = json.dumps(payload, sort_keys=True, ensure_ascii=False, default=str)
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
@@ -666,6 +686,19 @@ async def runUnifiedQuery(
         if request.validityAt is not None
         else None
     )
+    if getattr(request, "application", None) is not None:
+        # V1.5.2 R1：应用数据集查询适配（AI 应用运行层按统一服务取数）
+        from app.services.ai_application_unified_adapter import (
+            runApplicationDatasetQuery,
+        )
+
+        return await runApplicationDatasetQuery(
+            session,
+            request,
+            user=user,
+            today=today,
+            validityAt=normalizedValidityAt,
+        )
     obj, headerClass = await loadObject(session, request.objectCode)
     if headerClass is None:
         return UnifiedQueryOutcome(

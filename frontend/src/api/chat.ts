@@ -1,6 +1,6 @@
 import { httpClient } from "./client";
 import { API_BASE_URL } from "../config";
-import type { AffinityStatus, ChatRequest, ChatResponse, ChartType, ClassRecallInfo, DataQualityBadge, HypothesisView, QueryPlan, SimilarQuery, TablePayload, VisualRationale } from "../types/chat";
+import type { AffinityStatus, AnalysisTargetPayload, ChatRequest, ChatResponse, ChartType, ClassRecallInfo, DataQualityBadge, HypothesisView, QueryPlan, SimilarQuery, TablePayload, VisualRationale } from "../types/chat";
 import { i18n } from "../i18n";
 import { authHeaders } from "./authHeaders";
 import { asChartOption, asTablePayload, asVisualRationale, normalizeChartType } from "../utils/chartContract";
@@ -223,6 +223,8 @@ export interface StreamSummary {
   // CHAT-01 V1.5.2：真实运行卡片载荷 / 运行读模型（A1 响应字段；缺省 = 无）。
   answerCard?: unknown;
   applicationRun?: unknown;
+  // CHAT-02 V1.5.2：分析目标（`chat02-target/v1`；L1 可下钻回答才带）。
+  analysisTarget?: AnalysisTargetPayload | null;
   // #207 审查 HIGH 修复：流式 done 事件携带拦截类卡片对象（前端按存在性回填渲染）
   agentRun?: import("../types/agentRuntime").AgentRunRead | null;
   supplier360?: import("../types/supplier").Supplier360Read | null;
@@ -395,6 +397,10 @@ function dispatchFrame(frame: { event: string; data: string }, handlers: StreamE
         executionId: typeof d.executionId === "string" ? d.executionId : null,
         answerCard: d.answerCard ?? null,
         applicationRun: d.applicationRun ?? null,
+        analysisTarget:
+          d.analysisTarget && typeof d.analysisTarget === "object"
+            ? (d.analysisTarget as AnalysisTargetPayload)
+            : null,
         agentRun: (d.agentRun as StreamSummary["agentRun"]) ?? null,
         supplier360: (d.supplier360 as StreamSummary["supplier360"]) ?? null,
         supplierRisk: (d.supplierRisk as StreamSummary["supplierRisk"]) ?? null,

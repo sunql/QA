@@ -245,6 +245,25 @@ class StreamEntryMixin:
         rawPreamble = await self._runL1AndL4Preamble(dto, session, user)
         preamble, kpiHint = splitTierBPreamble(rawPreamble)
         if preamble is not None:
+            # CHAT-02 V1.5.2：流式 L1/L1C 也落库（与同步入口同口径）——
+            # 否则流式回答刷新后历史恢复拿不到消息，更拿不到 analysisTarget
+            # （执行号 + METRIC_RESULT 证据重建的前提）。
+            if preamble.routing_layer in (ROUTING_LAYER_L1, ROUTING_LAYER_KPI_CLARIFY):
+                await self._storeSessionMessages(
+                    session,
+                    dto.sessionId,
+                    dto.question,
+                    preamble.answer,
+                    None,
+                    routing_layer=preamble.routing_layer,
+                    latency_ms=max(
+                        0, int((time.monotonic() - persistState.startedAt) * 1000)
+                    ),
+                    token_cost_usd=0.0,
+                    chart_type=preamble.chart_type,
+                    chart_option=preamble.chart_option,
+                    visual_rationale=preamble.visual_rationale,
+                )
             # F2c: merge into single meta frame (was 2-3 separate frames; each
             #不带 intent 的帧会抹掉前端刚设好的 intent）。
             meta_frame = {
@@ -278,7 +297,7 @@ class StreamEntryMixin:
                     "rationale": preamble.visual_rationale,
                 })
             yield StreamEvent(EVENT_TOKEN, {"content": preamble.answer})
-            yield StreamEvent(EVENT_DONE, {
+            donePayload: dict[str, Any] = {
                 "routingLayer": preamble.routing_layer,
                 # L1 与 L1C 都是 0 LLM 消耗；L4 才由用量审计回填
                 "tokenCostUsd": (
@@ -286,7 +305,12 @@ class StreamEntryMixin:
                     if preamble.routing_layer in (ROUTING_LAYER_L1, ROUTING_LAYER_KPI_CLARIFY)
                     else None
                 ),
-            })
+            }
+            # CHAT-02 V1.5.2：可下钻的 L1 回答在流结束处带分析目标；无目标不新增键
+            # （保持旧事件形状）。
+            if preamble.analysis_target is not None:
+                donePayload["analysisTarget"] = preamble.analysis_target
+            yield StreamEvent(EVENT_DONE, donePayload)
             return
 
         # Tier B 走主链路：两个 META 帧（首次分类 + 重分类）都必须带同一份字段。

@@ -803,7 +803,8 @@ export const zhCN = {
   version: "语义版本",
   forbidden: "权限不足或已失权，未返回任何明细",
   unavailable: "口径不可用，无法给出明细",
-  mixedUnits: "存在其它单位的数据，不可直接相加"
+  mixedUnits: "存在其它单位的数据，不可直接相加",
+  targetUnavailable: "暂不可下钻（原因：{reason}）"
 },
   suggestedAgent: {
   title: "建议使用 Agent",

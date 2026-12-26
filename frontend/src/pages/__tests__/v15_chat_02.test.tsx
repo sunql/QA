@@ -24,6 +24,12 @@ import { i18n } from "../../i18n";
 import AnswerDrilldownPanel from "../../components/chat/answer/AnswerDrilldownPanel";
 import AnswerCard from "../../components/chat/answer/AnswerCard";
 import { EMPTY_ANSWER_CARD } from "../../types/answerCard";
+import {
+  analysisTargetFromChatMessage,
+  normalizeChatFilters,
+} from "../../utils/analysisTarget";
+import { messagePatchFromRunRead } from "../../utils/runReadMessage";
+import { V152_RUN_CARDS } from "../../tests/fixtures/v152Chat01RunCards";
 
 const analysisApi = vi.hoisted(() => ({
   drilldownChat: vi.fn(),
@@ -256,5 +262,219 @@ describe("CHAT-02 明细下钻 / 收藏 / 分析报告", () => {
       </ConfigProvider>,
     );
     expect(screen.getByTestId("chat-analysis-panel")).toBeTruthy();
+  });
+
+  it("C08 缺目标给出可诊断原因（不渲染空壳面板）", () => {
+    render(
+      <ConfigProvider locale={zhCN}>
+        <I18nextProvider i18n={i18n}>
+          <AnswerCard
+            card={EMPTY_ANSWER_CARD}
+            drilldownTarget={null}
+            drilldownUnavailableReason="NO_METRIC_EVIDENCE"
+          />
+        </I18nextProvider>
+      </ConfigProvider>,
+    );
+    expect(screen.queryByTestId("chat-analysis-panel")).toBeNull();
+    expect(
+      screen.getByTestId("chat-analysis-target-unavailable").textContent,
+    ).toContain("NO_METRIC_EVIDENCE");
+  });
+
+  it("V1.5.2 下钻请求带 runId（服务端据运行号重建目标与筛选）", async () => {
+    analysisApi.drilldownChat.mockResolvedValue(drilldownResponse());
+    render(
+      <ConfigProvider locale={zhCN}>
+        <I18nextProvider i18n={i18n}>
+          <AnswerDrilldownPanel
+            target={{ ...DRILLDOWN_TARGET, runId: "run-proc-a-001" }}
+          />
+        </I18nextProvider>
+      </ConfigProvider>,
+    );
+    fireEvent.click(screen.getByText("查看明细"));
+    await waitFor(() =>
+      expect(analysisApi.drilldownChat).toHaveBeenCalledWith(
+        expect.objectContaining({ runId: "run-proc-a-001" }),
+      ),
+    );
+  });
+});
+
+describe("CHAT-02 V1.5.2 分析目标（analysisTarget）归一化", () => {
+  it("服务端 chat02-target/v1 目标（含筛选 / 运行号 / 执行号）", () => {
+    const resolved = analysisTargetFromChatMessage({
+      analysisTarget: {
+        protocolVersion: "chat02-target/v1",
+        source: "APPLICATION_RUN",
+        objectCode: "PUR_ORDER_DETAIL",
+        metricCode: "OVERDUE_LINES",
+        runId: "run-proc-a-001",
+        executionId: "exec-proc-a-001",
+        filters: {
+          orgCodes: ["A"],
+          supplierKeys: [],
+          materialKeys: [],
+          dateFrom: null,
+          dateTo: null,
+          monthsBack: 12,
+          minOverdueDays: null,
+          overdueOnly: true,
+        },
+        provider: "ignored",
+      },
+    });
+    expect(resolved.unavailableReason).toBeNull();
+    expect(resolved.target).not.toBeNull();
+    expect(resolved.target?.objectCode).toBe("PUR_ORDER_DETAIL");
+    expect(resolved.target?.metricCode).toBe("OVERDUE_LINES");
+    expect(resolved.target?.runId).toBe("run-proc-a-001");
+    expect(resolved.target?.executionId).toBe("exec-proc-a-001");
+    expect(resolved.target?.filters?.overdueOnly).toBe(true);
+  });
+
+  it("缺目标原因原样透传（不猜默认对象）", () => {
+    const resolved = analysisTargetFromChatMessage({
+      analysisTarget: {
+        protocolVersion: "chat02-target/v1",
+        objectCode: null,
+        metricCode: "OVERDUE_LINES",
+        unavailableReason: "METRIC_NOT_MOUNTED",
+      },
+    });
+    expect(resolved.target).toBeNull();
+    expect(resolved.unavailableReason).toBe("METRIC_NOT_MOUNTED");
+  });
+
+  it("无任何目标字段的旧消息 ⇒ null（不渲染空壳）", () => {
+    const resolved = analysisTargetFromChatMessage({});
+    expect(resolved.target).toBeNull();
+    expect(resolved.unavailableReason).toBeNull();
+  });
+
+  it("消费 A1 applicationRun 运行契约派生目标（含 overdueOnly 与范围校验）", () => {
+    const resolved = analysisTargetFromChatMessage({
+      applicationRun: {
+        runId: "run-proc-a-001",
+        executionId: "exec-proc-a-001",
+        status: "SUCCEEDED",
+        result: {
+          kind: "OVERDUE_OPEN_LINES",
+          status: "OK",
+          organizationCodes: ["A"],
+          filters: { organizationCodes: ["A"], supplierKeys: ["甲"] },
+          runContract: {
+            objectCode: "PUR_ORDER_DETAIL",
+            metricKey: "OVERDUE_LINES",
+            semanticReleaseVersion: "2026.12.1",
+          },
+        },
+      },
+    });
+    expect(resolved.source).toBe("APPLICATION_RUN_DERIVED");
+    expect(resolved.target?.objectCode).toBe("PUR_ORDER_DETAIL");
+    expect(resolved.target?.metricCode).toBe("OVERDUE_LINES");
+    expect(resolved.target?.runId).toBe("run-proc-a-001");
+    expect(resolved.target?.filters?.orgCodes).toEqual(["A"]);
+    expect(resolved.target?.filters?.overdueOnly).toBe(true);
+
+    const violated = analysisTargetFromChatMessage({
+      applicationRun: {
+        runId: "run-bad",
+        status: "SUCCEEDED",
+        result: {
+          kind: "OVERDUE_OPEN_LINES",
+          organizationCodes: ["A"],
+          filters: { organizationCodes: ["A", "B"] },
+          runContract: { objectCode: "PUR_ORDER_DETAIL", metricKey: "OVERDUE_LINES" },
+        },
+      },
+    });
+    expect(violated.target).toBeNull();
+    expect(violated.unavailableReason).toBe("SCOPE_VIOLATION");
+  });
+
+  it("筛选归一化：缺省回落空筛选，不编造范围", () => {
+    const filters = normalizeChatFilters({});
+    expect(filters?.orgCodes).toEqual([]);
+    expect(filters?.overdueOnly).toBe(false);
+    expect(filters?.monthsBack).toBe(12);
+    expect(normalizeChatFilters(null)).toBeNull();
+  });
+});
+
+describe("R2 · RunRead ⇒ 消息字段纯映射（messagePatchFromRunRead）", () => {
+  const contract = {
+    objectCode: "PUR_ORDER_DETAIL",
+    metricKey: "OVERDUE_LINES",
+    semanticReleaseVersion: "2026.12.1",
+  };
+
+  function runWithContract(base: Record<string, unknown>, resultOverrides: Record<string, unknown> = {}) {
+    const result = base.result as Record<string, unknown>;
+    return {
+      ...base,
+      result: {
+        ...result,
+        runContract: contract,
+        ...resultOverrides,
+      },
+    };
+  }
+
+  it("成功运行：映射 runId / executionId / analysisTarget（含筛选）并保留 applicationRun", () => {
+    const run = runWithContract(V152_RUN_CARDS.procurementA as unknown as Record<string, unknown>);
+    const patch = messagePatchFromRunRead(run);
+    expect(patch).not.toBeNull();
+    expect(patch?.applicationRun).toBe(run);
+    expect(patch?.executionId).toBe("exec-proc-a-001");
+    expect(patch?.unavailableReason).toBeNull();
+    expect(patch?.analysisTarget?.protocolVersion).toBe("chat02-target/v1");
+    expect(patch?.analysisTarget?.objectCode).toBe("PUR_ORDER_DETAIL");
+    expect(patch?.analysisTarget?.metricCode).toBe("OVERDUE_LINES");
+    expect(patch?.analysisTarget?.runId).toBe("run-proc-a-001");
+    expect(patch?.analysisTarget?.executionId).toBe("exec-proc-a-001");
+    expect((patch?.analysisTarget?.filters as { overdueOnly?: boolean }).overdueOnly).toBe(true);
+    // 获准引用由 RunRead 结果透传给 A2 卡片映射（不丢证据）
+    const result = patch?.applicationRun.result as { citations?: unknown[] };
+    expect(Array.isArray(result.citations) && result.citations.length > 0).toBe(true);
+  });
+
+  it("缺目标（缺契约 / 历史 unknown 契约）⇒ 保持可读并给显式原因", () => {
+    const run = V152_RUN_CARDS.procurementA as unknown as Record<string, unknown>;
+    const missing = messagePatchFromRunRead(run);
+    expect(missing?.unavailableReason).toBe("LEGACY_RUN_MISSING_CONTRACT");
+    expect(missing?.analysisTarget?.objectCode).toBeNull();
+    expect(missing?.analysisTarget?.unavailableReason).toBe("LEGACY_RUN_MISSING_CONTRACT");
+
+    const unknownContract = runWithContract(run, {
+      runContract: { ...contract, unknown: true, objectCode: null, metricKey: null },
+    });
+    const legacy = messagePatchFromRunRead(unknownContract);
+    expect(legacy?.unavailableReason).toBe("LEGACY_RUN_MISSING_CONTRACT");
+  });
+
+  it("运行失败 ⇒ 不建立目标（RUN_<status>）", () => {
+    const failed = messagePatchFromRunRead(
+      runWithContract(V152_RUN_CARDS.runFailed as unknown as Record<string, unknown>),
+    );
+    expect(failed?.analysisTarget?.objectCode).toBeNull();
+    expect(failed?.unavailableReason).toBe("RUN_FAILED");
+  });
+
+  it("范围越界 ⇒ 不建立目标（SCOPE_VIOLATION，不泄露 B 范围）", () => {
+    const violation = messagePatchFromRunRead(
+      runWithContract(
+        V152_RUN_CARDS.procurementScopeViolation as unknown as Record<string, unknown>,
+      ),
+    );
+    expect(violation?.unavailableReason).toBe("SCOPE_VIOLATION");
+    expect(violation?.analysisTarget?.objectCode).toBeNull();
+  });
+
+  it("非 RunRead（无 runId / executionId）⇒ null（不猜目标）", () => {
+    expect(messagePatchFromRunRead({ content: "普通消息" })).toBeNull();
+    expect(messagePatchFromRunRead(null)).toBeNull();
   });
 });

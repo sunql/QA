@@ -1,0 +1,29 @@
+{
+  "ok": true,
+  "sha": "31f910ee31f3b4b8bee16a38ecb1cb3edaddb023",
+  "rounds": [
+    1,
+    2,
+    3
+  ],
+  "runtimeFingerprint": "f7069bf1e48cb6eb",
+  "manifestSha256": "8c9dd60a7cf79bd8cf3b2265cfc52e8048ca82cb18726f4c1d6a00d975075089",
+  "switchFingerprint": "7b8ddf3ad533",
+  "imageDigest": "",
+  "failuresPreserved": true,
+  "exitCodes": [
+    0,
+    0,
+    0
+  ],
+  "failed": [
+    0,
+    0,
+    0
+  ],
+  "skipped": [
+    59,
+    null,
+    null
+  ]
+}

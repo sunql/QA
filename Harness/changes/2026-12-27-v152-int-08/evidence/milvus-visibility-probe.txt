@@ -1,0 +1,26 @@
+# B5 · INT-08 · Milvus 可见性探针（#934 根因辅助证据）
+# 日期：2026-12-27T01:24Z
+# 环境：HEAD 31f910ee；Milvus qa-milvus (v2.4.6) http://127.0.0.1:19530；隔离逻辑库 qa_v152_b5_probe（非 default）
+# 命令：backend/.venv/bin/python /tmp/b5_probe_milvus.py
+# 脚本行为：每轮 drop+recreate document_embeddings_v2；insert 3 行 version=5（delete+insert+flush）；
+#           用同一 vector_id 重写为 [version=0, 5, 5]（delete+insert+flush）；
+#           立即 query(index_run_id == 1)（collection 默认 Bounded）与 consistency_level="Strong"。
+# 预期（若命中 Bounded 旧快照）：default 看到 [5,5,5] ⇒ _ownershipMatches 通过 ⇒ 误判可发布（#934 形态）
+# 实际（本地空闲实例 8/8 轮）：
+it=0 default=[0, 5, 5] strong=[0, 5, 5] stale=False
+it=1 default=[0, 5, 5] strong=[0, 5, 5] stale=False
+it=2 default=[0, 5, 5] strong=[0, 5, 5] stale=False
+it=3 default=[0, 5, 5] strong=[0, 5, 5] stale=False
+it=4 default=[0, 5, 5] strong=[0, 5, 5] stale=False
+it=5 default=[0, 5, 5] strong=[0, 5, 5] stale=False
+it=6 default=[0, 5, 5] strong=[0, 5, 5] stale=False
+it=7 default=[0, 5, 5] strong=[0, 5, 5] stale=False
+STALE=0/8
+# 结论：
+# - 本地空闲实例未复现 #934；但代码路径与 CI 失败形态唯一吻合：
+#   stale 快照 3 行仍为 versionB ⇒ 条数/chunk_id 集合/归属全部匹配 ⇒ _reconcileForPublish
+#   直接返回 True（不触发重试；重试只在条数不匹配时）⇒ published=True。
+# - 仓库既有实证（test_milvus_refresh_collection.py / milvus_client.py 注释）：
+#   Strong / flush 不能保证可见，release+load+wait（refreshCollection）是已证明机制。
+# - 因此修复放在用例的可见性前置（refreshCollection + 显式断言缺归属行已可见），
+#   不改生产语义；上游 Milvus Bounded 可见性窗口登记为待观测风险。

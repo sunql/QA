@@ -1,0 +1,14 @@
+date=2026-12-26T17:03:10Z
+head=31f910ee31f3b4b8bee16a38ecb1cb3edaddb023
+branch=feat/v152-b5
+origin_main=31f910ee31f3b4b8bee16a38ecb1cb3edaddb023
+python=Python 3.12.16
+pymilvus=2.4.15
+sqlalchemy=2.0.51
+asyncpg=0.31.0
+alembic_heads=0232 (head)
+test_db=postgresql+asyncpg://qa_user@localhost:5434/qa_metadata_test_v152_b5
+neo4j=bolt://localhost:7688
+milvus_uri=http://127.0.0.1:19530
+milvus_db=qa_v152_b5
+switches_default=QA_TEST_PG_RESET=full WIKI_BATCH_VECTOR_DELETE_ENABLED=false WIKI_VECTOR_SYNC_ENABLED=true

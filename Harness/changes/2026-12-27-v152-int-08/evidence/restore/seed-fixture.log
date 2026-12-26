@@ -1,0 +1,17 @@
+/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pymilvus/client/__init__.py:6: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+  from pkg_resources import DistributionNotFound, get_distribution
+源库：qa_metadata_test_v152_b5
+  播种 organizations: 1
+  播种 users: 1
+  播种 user_sessions: 1
+  播种 session_ownership: 1
+  播种 session_message: 1
+  播种 wiki_page: 1
+  播种 knowledge_claim: 1
+  播种 evidence: 1
+  播种 claim_evidence: 1
+  播种 document_catalog: 1
+  播种 document_version: 1
+  播种 document_index_run: 1
+  播种 milvus document_embeddings: 2 chunks
+✅ 夹具播种完成

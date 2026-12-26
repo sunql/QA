@@ -1,0 +1,10 @@
+[lock] waiting /tmp/qa_pytest.lock
+[lock] acquired
+.............................                                            [100%]
+=============================== warnings summary ===============================
+app/tests/unit/test_v15_int08_experiment_guard.py::test_group_switches_resolve_with_independent_redacted_identifier
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pymilvus/client/__init__.py:6: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+    from pkg_resources import DistributionNotFound, get_distribution
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+29 passed, 1 warning in 64.49s (0:01:04)

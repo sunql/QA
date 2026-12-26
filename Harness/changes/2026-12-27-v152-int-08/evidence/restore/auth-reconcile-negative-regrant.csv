@@ -1,0 +1,19 @@
+check_id,category,item,expected,source,restored,verdict,notes
+V-01,migration,alembic_version,逐行一致,0232,0232,PASS,source_vs_restored
+A-01,role,roles,逐行一致,1|B5_RESTORE_ROLE|B5 恢复演练角色,1|B5_RESTORE_ROLE|B5 恢复演练角色,PASS,source_vs_restored
+A-02,user_roles,user_roles,逐行一致,1|1,1|1,PASS,source_vs_restored
+A-03,permission_grant,permission_grant,逐行一致,1|ROLE|1|b5_restore_menu,1|ROLE|1|b5_restore_menu,PASS,source_vs_restored
+A-04,data_permission_grant,data_permission_grant,逐行一致,1|ROLE|1|1|b5_restore_table_active,1|ROLE|1|1|b5_restore_table_active,PASS,source_vs_restored
+A-05,data_permission_asset_grant,data_permission_asset_grant,逐行一致,1|ROLE|1|1|b5.asset.active,1|ROLE|1|1|b5.asset.active
+3|ORGANIZATION|1|1|b5.asset.revoked,FAIL,source_vs_restored
+A-06,data_source,data_source,逐行一致,1|B5 恢复演练数据源|POSTGRESQL,1|B5 恢复演练数据源|POSTGRESQL,PASS,source_vs_restored
+A-07,menu_config,menu_config,逐行一致,1|b5_restore_menu,1|b5_restore_menu,PASS,source_vs_restored
+A-08,revoke_audit,audit_log revoke rows,逐行一致,990501|b5.asset.revoked|DELETE|qa_b03_restore_owner|{"assetKey": "b5.asset.revoked"; "revokedBy": "b5-restore-drill"; "subjectId": 1; "subjectType": "ORGANIZATION"; "datasourceId": 1}
+990502|b5_restore_menu|DELETE|qa_b03_restore_owner|{"menuCode": "b5_restore_menu"; "revokedBy": "b5-restore-drill"; "subjectId": 1; "subjectType": "ORGANIZATION"},990501|b5.asset.revoked|DELETE|qa_b03_restore_owner|{"assetKey": "b5.asset.revoked"; "revokedBy": "b5-restore-drill"; "subjectId": 1; "subjectType": "ORGANIZATION"; "datasourceId": 1}
+990502|b5_restore_menu|DELETE|qa_b03_restore_owner|{"menuCode": "b5_restore_menu"; "revokedBy": "b5-restore-drill"; "subjectId": 1; "subjectType": "ORGANIZATION"},PASS,source_vs_restored
+M-01,doc_catalog,document_catalog,逐行一致,1|B03-DOC-001|1|1,1|B03-DOC-001|1|1,PASS,source_vs_restored
+M-02,index_run,document_index_run,逐行一致,1|1|1|VERIFIED|2,1|1|1|VERIFIED|2,PASS,source_vs_restored
+M-03,ownership,session_ownership,逐行一致,b03-restore-session-0001|qa_b03_restore_owner|claim|f|1,b03-restore-session-0001|qa_b03_restore_owner|claim|f|1,PASS,source_vs_restored
+M-04,evidence_chain,claim_evidence,逐行一致,1|1|support,1|1|support,PASS,source_vs_restored
+R-01,revocation,revoked_not_regranted,两库撤销授权行数均为 0,00,10,FAIL,旧权限不得被恢复重新授予
+I-01,index,indexes_present,目标表均有索引,expected=10,missing=0,PASS,恢复库索引复查

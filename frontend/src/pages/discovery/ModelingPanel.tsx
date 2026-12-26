@@ -331,7 +331,12 @@ export default function ModelingPanel() {
               value={scopeKey}
               options={runs.map((run) => ({
                 value: run.scopeKey,
-                label: `#${run.id} · ${run.scopeKey.slice(0, 12)} · ${run.status}`,
+                label: `#${run.id} · ${run.scopeKey.slice(0, 12)} · ${
+                  t(`ontologyModeling.statusLabels.${run.status}`) ===
+                  `ontologyModeling.statusLabels.${run.status}`
+                    ? run.status
+                    : t(`ontologyModeling.statusLabels.${run.status}`)
+                }`,
               }))}
               onChange={(value) => setScopeKey(value)}
             />

@@ -279,7 +279,8 @@ describe("pages/discovery/ModelingPanel", () => {
     renderPanel();
 
     await waitFor(() => {
-      expect(screen.getByText("RULE")).toBeTruthy();
+      // 候选类型现在显示**中文**（不再直接显示 OBJECT / RULE）
+      expect(screen.getByText("规则")).toBeTruthy();
     });
     const accepts = screen.getAllByText("接受");
     const modifies = screen.getAllByText("修改");

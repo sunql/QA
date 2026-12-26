@@ -139,7 +139,11 @@ export function buildModelingColumns(
       key: "candidateType",
       width: 120,
       render: (value: string) => (
-        <Tag color={TYPE_COLOR[value] ?? "default"}>{value}</Tag>
+        <Tag color={TYPE_COLOR[value] ?? "default"}>
+          {t(`ontologyModeling.typeLabels.${value}`) === `ontologyModeling.typeLabels.${value}`
+            ? value
+            : t(`ontologyModeling.typeLabels.${value}`)}
+        </Tag>
       ),
     },
     {
@@ -190,7 +194,11 @@ export function buildModelingColumns(
       width: 110,
       render: (value: string, row: ModelingCandidate) => (
         <Tooltip title={row.invalidReason ?? row.decisionNote ?? ""}>
-          <Tag color={STATUS_COLOR[value] ?? "default"}>{value}</Tag>
+          <Tag color={STATUS_COLOR[value] ?? "default"}>
+            {t(`ontologyModeling.statusLabels.${value}`) === `ontologyModeling.statusLabels.${value}`
+              ? value
+              : t(`ontologyModeling.statusLabels.${value}`)}
+          </Tag>
         </Tooltip>
       ),
     },

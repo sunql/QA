@@ -345,10 +345,14 @@ class TestTemplateCatalogAndEmptyPreview:
             assert body["apply"] == {
                 "available": False,
                 "target": "draft",
-                "blocker": "INT-02",
+                "blocker": "ENABLE_KNOWLEDGE_DRAFT",
                 "message": body["apply"]["message"],
             }
             assert body["apply"]["message"]
+            assert body["protocolVersion"] == "v152-int02/1.0"
+            assert body["baseReleaseId"] is None
+            assert len(body["inputDigest"]) == 64
+            assert len(body["previewDigest"]) == 64
             assert body["deletion"]["policy"] == "none"
             assert body["deletion"]["wouldDelete"] == 0
 
@@ -775,26 +779,33 @@ class TestExportSanitizationAndPermissions:
         assert "OTHER_OWNED" not in allCells
         assert "secretpw" not in allCells and "sk-SECRET12345678" not in allCells
 
-    async def test_apply_requires_admin_and_reports_int02_dependency(
+    async def test_apply_requires_admin_and_draft_layer_disabled_is_zero_write(
         self, client: AsyncClient, dbSession: AsyncSession
     ) -> None:
         before = await _tableCounts(dbSession)
+        payload = {
+            "template": {},
+            "inputDigest": "0" * 64,
+            "previewDigest": "0" * 64,
+            "baseReleaseId": None,
+        }
         denied = await client.post(
             "/api/v1/ontology/import/apply",
-            json={"templateCode": "roundtrip"},
+            json=payload,
             headers=_userHeaders("ont09-user-a", "dept-a"),
         )
         assert denied.status_code == 403, denied.text
 
+        # 默认 ENABLE_KNOWLEDGE_DRAFT=false ⇒ 依赖不可用：明确拒绝，零写入，不当作成功
         conflict = await client.post(
             "/api/v1/ontology/import/apply",
-            json={"templateCode": "roundtrip"},
+            json=payload,
             headers=_adminHeaders(),
         )
         assert conflict.status_code == 409, conflict.text
         body = conflict.json()
-        assert body["details"]["code"] == "ONT09_DRAFT_WRITE_PENDING_INT02"
-        assert body["details"]["blocker"] == "INT-02"
+        assert body["details"]["code"] == "ONT09_DRAFT_DISABLED"
+        assert body["details"]["blocker"] == "ENABLE_KNOWLEDGE_DRAFT"
         assert body["details"]["target"] == "draft"
         assert body["details"]["writesPerformed"] == 0
         assert body.get("detail") or body.get("error")

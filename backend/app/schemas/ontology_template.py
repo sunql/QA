@@ -10,8 +10,9 @@
 - 责任归属：``responsibleDepartment`` / ``responsibleUser`` 是维护元数据；
   ``object_owner`` 是 ACL 归属列，**不进模板**（避免导出泄漏 ACL，且由服务端派生）。
 
-所有预检接口只读：``writesPerformed`` 恒为 0；批量确认（草稿写入）待 INT-02
-草稿写入与统一校验合入后联调（``apply.blocker = "INT-02"``）。
+所有预检接口只读：``writesPerformed`` 恒为 0；批量确认（``POST
+/ontology/import/apply``）消费统一草稿服务（INT-02），**只生成草稿**，
+审批发布前生效版不变。
 """
 
 from __future__ import annotations
@@ -173,18 +174,20 @@ class TemplateDeletionPolicy(CamelModel):
 class TemplateApplyInfo(CamelModel):
     """批量确认（草稿写入）的可用性说明。"""
 
-    available: bool = False
+    available: bool = True
     target: Literal["draft"] = "draft"
-    blocker: str | None = "INT-02"
-    message: str = (
-        "批量确认仅生成草稿：待 INT-02 草稿写入与统一校验合入后联调；"
-        "当前仅提供只读预检，不写入生效版"
-    )
+    blocker: str | None = None
+    message: str = "批量确认仅生成草稿：审批发布前生效版不变"
 
 
 class TemplatePreviewResult(CamelModel):
-    """导入预检结果（只读；errors 存在时不计算差异，writesPerformed 恒为 0）。"""
+    """导入预检结果（只读；errors 存在时不计算差异，writesPerformed 恒为 0）。
 
+    确认前绑定三件事实：``baseReleaseId``（基线号）、``inputDigest``（输入摘要）、
+    ``previewDigest``（预览摘要，含差异/基线/输入）⇒ ``apply`` 时原样传回并重验。
+    """
+
+    protocol_version: str = "v152-int02/1.0"
     schema_version: str | None = None
     template_code: str | None = None
     template_version: str | None = None
@@ -200,3 +203,49 @@ class TemplatePreviewResult(CamelModel):
     resolved_order: list[str] = Field(default_factory=list)
     deletion: TemplateDeletionPolicy = Field(default_factory=TemplateDeletionPolicy)
     apply: TemplateApplyInfo = Field(default_factory=TemplateApplyInfo)
+    base_release_id: int | None = None
+    input_digest: str | None = None
+    preview_digest: str | None = None
+
+
+class OntologyImportApplyRequest(CamelModel):
+    """批量确认请求（JSON 模板；**只生成草稿**）。
+
+    ``inputDigest`` / ``previewDigest`` / ``baseReleaseId`` 必须来自同一次
+    ``POST /ontology/import/preview`` 的响应 ⇒ 模板内容被改、基线或生效数据
+    变化都会被服务端复算拒绝。
+    """
+
+    template: dict[str, Any] = Field(..., description="已确认的 ont-template/v1 模板")
+    input_digest: str | None = Field(
+        default=None,
+        max_length=64,
+        description="预览响应 inputDigest（非法模板预览为 null ⇒ 由服务端校验报错）",
+    )
+    preview_digest: str | None = Field(
+        default=None,
+        max_length=64,
+        description="预览响应 previewDigest（非法模板预览为 null）",
+    )
+    base_release_id: int | None = Field(
+        ..., description="预览时的基线发布号（无 ACTIVE 发布时为 null）"
+    )
+    draft_key: str | None = Field(default=None, min_length=1, max_length=64)
+
+
+class OntologyImportApplyResult(CamelModel):
+    """批量确认结果（草稿回执；重复提交返回同一批次）。"""
+
+    protocol_version: str = "v152-int02/1.0"
+    draft_key: str | None = None
+    status: str
+    created: bool = False
+    idempotent: bool = False
+    base_release_id: int | None = None
+    input_digest: str
+    preview_digest: str
+    item_count: int = 0
+    items_by_kind: dict[str, int] = Field(default_factory=dict)
+    summary: dict[str, TemplateDiffCounts] = Field(default_factory=dict)
+    release_id: int | None = None
+    message: str | None = None

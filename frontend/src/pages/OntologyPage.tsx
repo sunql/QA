@@ -12,7 +12,7 @@ import {
   Space,
   Switch,
 } from "antd";
-import { SearchOutlined, ThunderboltOutlined } from "@ant-design/icons";
+import { SearchOutlined, ThunderboltOutlined, UploadOutlined } from "@ant-design/icons";
 import { listClasses, searchOntology } from "../api/ontology";
 import type { OntologyClass, OntologySearchHit } from "../types/ontology";
 import { useTranslation } from "../i18n";
@@ -23,6 +23,7 @@ import JoinTab from "../components/ontology/JoinTab";
 import SemanticRelationTab from "../components/ontology/SemanticRelationTab";
 import BatchRelationModal from "../components/ontology/BatchRelationModal";
 import CanvasTab from "../components/ontology/CanvasTab";
+import OntologyImportModal from "../components/ontology/OntologyImportModal";
 
 const { Title } = Typography;
 
@@ -39,6 +40,7 @@ export default function OntologyPage() {
   const [searchResults, setSearchResults] = useState<OntologySearchHit[]>([]);
   const [searchModalOpen, setSearchModalOpen] = useState(false);
   const [batchModalOpen, setBatchModalOpen] = useState(false);
+  const [importModalOpen, setImportModalOpen] = useState(false);
   // fix-class-tombstone-restore：ClassTab 内部按此开关决定是否列出墓碑类；
   // `classes`（供其他 Tab 作为父类/外键下拉源）保持「仅活类」，不影响其他 Tab。
   const [includeExpired, setIncludeExpired] = useState(false);
@@ -150,6 +152,9 @@ export default function OntologyPage() {
           <Button icon={<ThunderboltOutlined />} onClick={() => setBatchModalOpen(true)}>
             {t("forms.ontology.batchRelations.button")}
           </Button>
+          <Button icon={<UploadOutlined />} onClick={() => setImportModalOpen(true)}>
+            {t("forms.ontology.import.button")}
+          </Button>
           <Input.Search
             placeholder={t("forms.ontology.semanticSearchPlaceholder")}
             enterButton={
@@ -235,6 +240,10 @@ export default function OntologyPage() {
       <BatchRelationModal
         open={batchModalOpen}
         onClose={() => setBatchModalOpen(false)}
+      />
+      <OntologyImportModal
+        open={importModalOpen}
+        onClose={() => setImportModalOpen(false)}
       />
     </div>
   );

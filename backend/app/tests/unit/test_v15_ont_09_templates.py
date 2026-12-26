@@ -464,3 +464,133 @@ def test_invalid_excel_bytes_reported_not_raised() -> None:
     issue = next(i for i in parsed.issues if i.code == "EXCEL_INVALID")
     assert issue.file == "bad.xlsx"
     assert issue.fix_hint
+
+
+# ---------------------------------------------------------------------------
+# V1.5.2 C3 · 导入确认摘要与草稿计划（纯逻辑，无 IO）
+# ---------------------------------------------------------------------------
+
+
+def test_input_digest_same_for_json_and_excel() -> None:
+    from app.services.ontology_template_digest import templateInputDigest
+
+    payload = _minimalTemplate()
+    parsedJson = parseJsonTemplate(payload)
+    parsedExcel = parseExcelTemplate(buildTemplateWorkbook(parsedJson.template))
+    assert parsedJson.template is not None and parsedExcel.template is not None
+    assert templateInputDigest(parsedJson.template) == templateInputDigest(
+        parsedExcel.template
+    )
+
+
+def test_preview_digest_binds_baseline_input_and_diff() -> None:
+    from app.services.ontology_template_digest import previewDigestOf
+    from app.services.ontology_template_service import (
+        LiveSnapshot,
+        OntologyTemplateService,
+    )
+
+    snapshot = LiveSnapshot(
+        liveClasses=(), classesByName={}, classNamesById={}, parentNamesById={},
+        tombstoneNames=frozenset(), propertiesByKey={}, joinsByKey={},
+        liveJoinKeys=frozenset(), relationsByTriple={}, existingParentByCode={},
+    )
+    service = OntologyTemplateService()
+    parsed = parseJsonTemplate(_minimalTemplate())
+    preview = service.buildPreview(parsed, snapshot, baseReleaseId=3)
+    assert preview.input_digest and preview.preview_digest
+    assert previewDigestOf(
+        preview, baseReleaseId=3, inputDigest=preview.input_digest
+    ) == preview.preview_digest
+    assert previewDigestOf(
+        preview, baseReleaseId=4, inputDigest=preview.input_digest
+    ) != preview.preview_digest
+    assert previewDigestOf(
+        preview, baseReleaseId=3, inputDigest="0" * 64
+    ) != preview.preview_digest
+
+
+def test_build_draft_plan_maps_create_update_and_unsupported() -> None:
+    from types import SimpleNamespace
+
+    from app.services.ontology_template_import_plan import buildDraftPlan
+    from app.services.ontology_template_service import (
+        LiveSnapshot,
+        OntologyTemplateService,
+    )
+
+    existingClass = SimpleNamespace(
+        id=11, class_name="A", class_alias="旧别名", description=None,
+        source_table=None, object_type=None, parent_class_id=None,
+        responsible_department=None, responsible_user=None, valid_to=None,
+    )
+    existingProp = SimpleNamespace(
+        id=22, class_id=11, property_name="p1", property_alias="旧属性",
+        description=None, data_type="STRING", is_primary_key=False,
+        is_foreign_key=False, ref_class_id=None, source_column=None,
+        unit=None, business_aliases=None, is_not_null=None, min_value=None,
+        max_value=None, regex_pattern=None, allowed_values=None,
+    )
+    existingClassB = SimpleNamespace(
+        id=12, class_name="B", class_alias="B", description=None,
+        source_table=None, object_type=None, parent_class_id=None,
+        responsible_department=None, responsible_user=None, valid_to=None,
+    )
+    existingRel = SimpleNamespace(id=33, description="旧说明")
+    snapshot = LiveSnapshot(
+        liveClasses=(existingClass, existingClassB),
+        classesByName={"A": existingClass, "B": existingClassB},
+        classNamesById={11: "A", 12: "B"},
+        parentNamesById={11: None, 12: None},
+        tombstoneNames=frozenset(),
+        propertiesByKey={("A", "p1"): existingProp},
+        joinsByKey={},
+        liveJoinKeys=frozenset(),
+        relationsByTriple={("A", "B", "CONTAINS"): existingRel},
+        existingParentByCode={"A": None, "B": None},
+    )
+    payload = {
+        "schemaVersion": TEMPLATE_SCHEMA_VERSION,
+        "templateCode": "plan",
+        "templateVersion": "1.0.0",
+        "classes": [{"code": "A", "alias": "新别名"}, {"code": "NEW_C", "alias": "新类"}],
+        "properties": [
+            {"classCode": "A", "code": "p1", "dataType": "STRING", "description": "新描述"},
+            {"classCode": "A", "code": "p2", "dataType": "INT"},
+        ],
+        "joins": [
+            {
+                "sourceClassCode": "A",
+                "sourceColumns": ["p1"],
+                "targetClassCode": "NEW_C",
+                "targetColumns": ["p2"],
+            }
+        ],
+        "relations": [
+            {
+                "sourceClassCode": "A",
+                "targetClassCode": "B",
+                "relationType": "CONTAINS",
+                "description": "新说明",
+            }
+        ],
+    }
+    parsed = parseJsonTemplate(payload, existing_class_names={"A", "B"})
+    assert not parsed.hasErrors, parsed.issues
+    service = OntologyTemplateService()
+    preview = service.buildPreview(parsed, snapshot, baseReleaseId=1)
+    plan = buildDraftPlan(parsed, preview, snapshot)
+    itemsByCode = {(i.kind, i.operation, i.entityCode): i for i in plan.items}
+    assert itemsByCode[("CLASS", "UPDATE", "A")].targetId == 11
+    assert itemsByCode[("CLASS", "UPDATE", "A")].payload == {"classAlias": "新别名"}
+    assert itemsByCode[("CLASS", "CREATE", "NEW_C")].payload["className"] == "NEW_C"
+    assert itemsByCode[("PROPERTY", "UPDATE", "A.p1")].targetId == 22
+    assert itemsByCode[("PROPERTY", "UPDATE", "A.p1")].payload == {
+        "description": "新描述"
+    }
+    assert itemsByCode[("PROPERTY", "CREATE", "A.p2")].payload["propertyName"] == "p2"
+    assert itemsByCode[("SEMANTIC_RELATION", "UPDATE", "A-[CONTAINS]->B")].targetId == 33
+    assert itemsByCode[("SEMANTIC_RELATION", "UPDATE", "A-[CONTAINS]->B")].payload == {
+        "description": "新说明"
+    }
+    assert [u.code for u in plan.unsupported] == ["ONT09_JOIN_NOT_DRAFTABLE"]

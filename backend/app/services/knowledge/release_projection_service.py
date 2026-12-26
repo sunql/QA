@@ -43,6 +43,7 @@ from app.domain.knowledge_draft_models import (
 )
 from app.domain.models import DocumentEntityRelation, OntologyClass, OntologyRelation
 from app.services.knowledge.draft_manifest import (
+    KIND_CLASS,
     KIND_DOCUMENT_RELATION,
     KIND_SEMANTIC_RELATION,
     OPERATION_CREATE,
@@ -368,26 +369,92 @@ async def runSemanticRelationProjection(
     items: list[Any] | None = None,
     actor: str | None = None,
 ) -> str:
-    """**语义关系**投影：把草稿项落到 ``ontology_relation``（增 / 改 / 删）。
+    """**本体治理投影**：同批 CLASS 落 ``ontology_class`` + 语义关系落
+    ``ontology_relation``，并记录可逆差异（R4）。
 
-    幂等：按三元组复用 / 删除不存在行 no-op ⇒ 重复重放不重复插入。
+    幂等：类按名 upsert、关系按三元组复用 / 删除不存在行 no-op ⇒ 重放不重复。
+    重放路径优先应用该版本记录的可逆差异（含回滚副本）；若无差异记录则回查
+    已发布草稿项（发布后投影失败的重试）。
     """
-    if items is None:
-        items = await loadReleaseItems(session, releaseId)
+    from app.services.knowledge.draft_governance_projection import (
+        applyRelationDiff,
+        loadGovernanceDiff,
+        loadPublishedGovernanceItems,
+    )
+
     state = await recordProjection(
         session,
         releaseId=releaseId,
         target=PROJECTION_SEMANTIC_RELATION,
         manifestHash=manifestHash,
     )
-    for item in items:
-        if item.kind != KIND_SEMANTIC_RELATION:
-            continue
-        await applySemanticRelationItem(session, item, actor=actor)
-    await session.flush()
+    if items is not None:
+        await _applyGovernanceItems(
+            session, releaseId=releaseId, items=list(items), actor=actor
+        )
+    else:
+        diffPayload = await loadGovernanceDiff(session, releaseId)
+        if diffPayload is not None:
+            await applyRelationDiff(
+                session,
+                list(diffPayload.get("relationDiff", [])),
+                actor=actor,
+            )
+            await session.flush()
+        else:
+            governanceItems = await loadPublishedGovernanceItems(session, releaseId)
+            if governanceItems:
+                await _applyGovernanceItems(
+                    session,
+                    releaseId=releaseId,
+                    items=list(governanceItems),
+                    actor=actor,
+                )
     state.status = STATUS_OK
     state.last_error = None
     return STATUS_OK
+
+
+async def _applyGovernanceItems(
+    session: AsyncSession,
+    *,
+    releaseId: int,
+    items: list[Any],
+    actor: str | None,
+) -> None:
+    """落盘治理对象（先类后关系）并记录可逆差异（同一事务）。"""
+    from app.services.knowledge.draft_governance_projection import (
+        materializeClasses,
+        recordGovernanceDiff,
+        snapshotClassStates,
+        snapshotLiveRelations,
+    )
+
+    classItems = [i for i in items if i.kind == KIND_CLASS]
+    relationItems = [i for i in items if i.kind == KIND_SEMANTIC_RELATION]
+    if not classItems and not relationItems:
+        return
+    touchedNames = {
+        str(i.className or i.payload.get("className") or "")
+        for i in classItems
+    } - {""}
+    beforeClasses = await snapshotClassStates(session, touchedNames)
+    beforeRelations = await snapshotLiveRelations(session)
+    await materializeClasses(session, classItems, actor=actor)
+    for item in relationItems:
+        await applySemanticRelationItem(session, item, actor=actor)
+    await session.flush()
+    afterClasses = await snapshotClassStates(session, touchedNames)
+    afterRelations = await snapshotLiveRelations(session)
+    await recordGovernanceDiff(
+        session,
+        releaseId=releaseId,
+        beforeClasses=beforeClasses,
+        afterClasses=afterClasses,
+        beforeRelations=beforeRelations,
+        afterRelations=afterRelations,
+        actor=actor,
+    )
 
 
 async def _defaultDocumentRelationProjector(
@@ -607,6 +674,17 @@ async def _projectionSource(
         items = await loadReleaseItems(session, releaseId)
         if target == PROJECTION_SEMANTIC_RELATION:
             filtered = [i for i in items if i.kind == KIND_SEMANTIC_RELATION]
+            if not filtered:
+                from app.services.knowledge.draft_governance_projection import (
+                    loadGovernanceDiff,
+                    relationDiffAsResolvedItems,
+                )
+
+                diffPayload = await loadGovernanceDiff(session, releaseId)
+                if diffPayload is not None:
+                    filtered = relationDiffAsResolvedItems(
+                        list(diffPayload.get("relationDiff", []))
+                    )
         else:
             filtered = [i for i in items if i.kind == KIND_DOCUMENT_RELATION]
         return relationSourceDigest(filtered), relationObjectKeys(target, filtered)

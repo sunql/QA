@@ -58,10 +58,13 @@
         "candidateType",
         "candidateTargetKey",
         "candidatePayloadDigest",
+        "candidateReason",
         "sourceRefs",
         "inputVersion{runId,scopeKey,modelVersion,promptVersion,sourceIds,tableNames,documentIds}",
         "acceptedBy",
-        "acceptedAt"
+        "acceptedAt",
+        "conflicts",
+        "similarObjects"
       ]
     },
     "approvalResultOnRuleVersion": [
@@ -706,5 +709,6 @@
         "qty": 140
       }
     }
-  }
+  },
+  "evidenceRef": "Harness/changes/2026-12-27-v152-rule-01/verification.md"
 }

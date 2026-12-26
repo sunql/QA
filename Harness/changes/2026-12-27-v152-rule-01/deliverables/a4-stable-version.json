@@ -1,0 +1,48 @@
+{
+  "protocolVersion": "v152-rule01/1.0",
+  "handoffTo": "A4 (APP-01 应用设计器带规则发布)",
+  "package": "V1.5.2 B2 RULE-01 稳定版号交付",
+  "stableVersion": {
+    "ruleCode": "PROCUREMENT_LINE_JUDGEMENT",
+    "ruleVersion": 1,
+    "digest": "d51192c962ff0bf04548f29f9983c2a2caf6fb35cdee786eb5d635261cedd2ef",
+    "name": "采购订单行判定（逾期 / 临界交期 / 收齐 / 缺日期）",
+    "domain": "procurement",
+    "statusRequiredForSelection": "PUBLISHED",
+    "effectiveFrom": null,
+    "effectiveTo": null,
+    "definitionRef": "Harness/changes/2026-12-23-v15-rule01/deliverables/rule-templates.json（摘要与 samples.validRuleDefinition 一致）",
+    "stabilityRule": "稳定版号 = PROCUREMENT_LINE_JUDGEMENT@1；定义摘要 d51192c962ff0bf04548f29f9983c2a2caf6fb35cdee786eb5d635261cedd2ef。除非发布新版本或回退，A4 选择此 code+version 即为稳定已发布规则。"
+  },
+  "selection": {
+    "endpoint": "GET /api/v1/business-rules/approved",
+    "role": "admin",
+    "useFields": [
+      "code",
+      "version",
+      "digest",
+      "status"
+    ],
+    "designerManifestField": "rules.items[*] = {code, version}",
+    "eligibleStatuses": [
+      "PUBLISHED",
+      "ARCHIVED（仅目录历史可见；运行时要求当前 PUBLISHED）"
+    ]
+  },
+  "rejectionsForA4": {
+    "draft_or_approved_not_published": "设计器目录/清单校验 RULE_NOT_PUBLISHED（422 字段级）；不可选未发布版本",
+    "unknown_version": "RULE_NOT_FOUND（422 字段级）",
+    "retired_version": "选择后被退役 ⇒ 旧审批不得直接发布；须重新选择当前 PUBLISHED 版本并重验",
+    "conflict_unresolved": "发布被 PRIORITY_CONFLICT（422）阻止 ⇒ 不产生 PUBLISHED 版本，A4 选不到"
+  },
+  "evidence": {
+    "publishedInIsolatedTest": [
+      "test_v152_rule_01_ai_review.py::test_c04_unapproved_candidate_keeps_previous_behaviour（候选→审阅→审批→下线 v1→发布 v2；未发布前不可见）",
+      "test_v152_rule_01_ai_review.py::test_c05_candidate_approved_version_converges_across_instances（两实例同版同结论）",
+      "test_v152_rule_01_ai_review.py::test_c06_candidate_version_rollback_restores_hit（回退恢复 v1）"
+    ],
+    "verification": "Harness/changes/2026-12-27-v152-rule-01/verification.md",
+    "note": "本包未部署生产；A4 在隔离/目标环境选择前先确认 GET /business-rules/approved 返回 code=PROCUREMENT_LINE_JUDGEMENT, version=1, status=PUBLISHED。"
+  },
+  "draftRefConventionForC4": "rule:{code}@{version}（A4 不消费 draftRef；仅用于 C4 侧追踪）"
+}

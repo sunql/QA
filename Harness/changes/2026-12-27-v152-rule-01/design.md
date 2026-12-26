@@ -53,7 +53,10 @@
   "candidateType": "RULE",
   "candidateTargetKey": "rule:PUR_DELIVERY_DUE",
   "candidatePayloadDigest": "<sha256 canonical payload>",
+  "candidateReason": "从 T_PO 结构抽取的逾期判定规则",
   "sourceRefs": [{"kind": "table", "tableName": "T_PO"}],
+  "conflicts": [],
+  "similarObjects": [],,
   "inputVersion": {
     "runId": 7, "scopeKey": "...", "modelVersion": "...", "promptVersion": "...",
     "sourceIds": [...], "tableNames": [...], "documentIds": [...]
@@ -122,4 +125,5 @@ rule:      DRAFT ──approve(四眼)──► APPROVED ──publish(冲突闸
 |---|---|---|
 | A4（APP-01 带规则发布） | `GET /business-rules/approved`、`rule-review.json` 的 `samples.validRuleDefinition/conflictSample` | 仅选 `PUBLISHED` 规则 `{code, version}`；退役 / 未发布 / 冲突未决不可选；旧审批引用变更规则须重验 |
 | A5（INT-03 融合评测） | `rule-review.json` 的 `samples.hitReasons` + `GET /{code}/review` | 01 模式记录生效规则 `code@version` + 命中行 / 原因 / 输入来源 |
-| C4（ONT-08 建模） | `POST /business-rules/from-candidate/{candidateId}` 契约 + 拒绝样例 | 规则候选**转审阅**（返回 `draftRef = rule:{code}@{version}`）；只落 DRAFT；`RULE` 不走对象/关系草稿映射 |
+| C4（ONT-08 建模） | `deliverables/c4-rule-review-sample.json`（脱敏样例：候选来源 / 规则版本 / 条件 / 动作 / 冲突 / 拒绝原因）+ `POST /business-rules/from-candidate/{candidateId}` 契约 | 规则候选**转审阅**（返回 `draftRef = rule:{code}@{version}`）；只落 DRAFT；`RULE` 不走对象/关系草稿映射；C4 真实候选回收后复跑双向链路 |
+| A4（APP-01） | `deliverables/a4-stable-version.json`（稳定版号 `PROCUREMENT_LINE_JUDGEMENT@1`，digest 绑定） | 仅选 PUBLISHED/ARCHIVED；未发布/退役/冲突未决不可选；旧审批引用变更版本不得直接发布 |

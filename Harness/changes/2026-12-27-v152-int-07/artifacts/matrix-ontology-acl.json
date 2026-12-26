@@ -1,0 +1,39 @@
+{
+  "auth": "Bearer (real DB users + user_sessions)",
+  "admin": "v152-matrix-admin-9985c33d",
+  "ontologyJoin": {
+    "readonly": [
+      403,
+      {
+        "detail": {
+          "code": "PERMISSION_DENIED",
+          "message": "需要 admin 角色"
+        }
+      }
+    ],
+    "revokedAdmin": [
+      403,
+      {
+        "detail": {
+          "code": "PERMISSION_DENIED",
+          "message": "需要 admin 角色"
+        }
+      }
+    ],
+    "anonymous": [
+      401,
+      {
+        "detail": {
+          "code": "AUTH_INVALID",
+          "message": "登录已失效，请重新登录"
+        }
+      }
+    ],
+    "admin": 201
+  },
+  "tableAcl": {
+    "readonly": 403,
+    "revokedAdmin": 403,
+    "admin": 204
+  }
+}

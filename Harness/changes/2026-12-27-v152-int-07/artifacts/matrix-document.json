@@ -1,0 +1,35 @@
+{
+  "auth": "Bearer",
+  "admin": "v152-matrix-doc-admin-2dccc2a7",
+  "readonly": "v152-matrix-doc-readonly-1afd2895",
+  "clearance": {
+    "readonlyL1": 200,
+    "readonlyL3": 403,
+    "adminL3": 200
+  },
+  "delete": {
+    "readonly": [
+      403,
+      {
+        "detail": {
+          "code": "PERMISSION_DENIED",
+          "message": "需要 admin 角色"
+        }
+      }
+    ],
+    "revokedAdmin": [
+      403,
+      {
+        "detail": {
+          "code": "PERMISSION_DENIED",
+          "message": "需要 admin 角色"
+        }
+      }
+    ],
+    "admin": 204
+  },
+  "adjacentPutDocument": {
+    "status": 200,
+    "note": "现状 sentinel：D-B6-04 待业务裁定，不是批准"
+  }
+}

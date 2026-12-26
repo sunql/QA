@@ -1,0 +1,10 @@
+{
+  "auth": "Bearer",
+  "readonly": "v152-matrix-ds-readonly-7a3e6565",
+  "datasourceCrud": {
+    "create": 201,
+    "update": 200,
+    "delete": 204,
+    "policy": "现状 sentinel：任意登录用户可维护数据源（待产品裁定，不是批准）"
+  }
+}

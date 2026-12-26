@@ -1,0 +1,29 @@
+{
+  "auth": "Bearer",
+  "subject": "e2e-user-b79219772f",
+  "A": {
+    "status": 200,
+    "B_visible": false
+  },
+  "A+B": {
+    "status": 200,
+    "B_visible": true
+  },
+  "revoked": [
+    403,
+    {
+      "success": false,
+      "error": "用户在该数据源上已无任何资产授权（ds=1）",
+      "detail": null,
+      "details": {
+        "code": "TABLE_ACCESS_DENIED",
+        "datasourceId": 1,
+        "tables": []
+      }
+    }
+  ],
+  "admin": {
+    "status": 200,
+    "B_visible": true
+  }
+}

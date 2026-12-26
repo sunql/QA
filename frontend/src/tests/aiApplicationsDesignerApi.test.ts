@@ -73,4 +73,20 @@ describe("api/aiApplications · 设计器端点", () => {
       { params: { appKey: "app01-demo", versionNo: 3 } },
     );
   });
+
+  // ⚠ 回归（2026-12-26 用户实测）：恢复草稿后 422「selections.appKey /
+  // versionNo / selections: Extra inputs are not permitted」
+  // ⇒ 响应是**信封** `{appKey, versionNo, selections}`，客户端必须取 `.selections`。
+  it("恢复草稿返回的是**信封里的 selections**（不是整个信封）", async () => {
+    httpMock.get.mockResolvedValue({
+      data: { appKey: "app01-demo", versionNo: 3, selections: SELECTIONS },
+    });
+
+    const restored = await getAiAppDesignerSelections("app01-demo", 3);
+
+    expect(restored).toEqual(SELECTIONS);
+    expect(Object.keys(restored)).not.toContain("appKey");
+    expect(Object.keys(restored)).not.toContain("versionNo");
+    expect(Object.keys(restored)).not.toContain("selections");
+  });
 });

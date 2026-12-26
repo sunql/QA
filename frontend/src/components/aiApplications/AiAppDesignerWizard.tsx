@@ -139,14 +139,32 @@ function normalizeSelections(raw: unknown): AiAppDesignerSelections {
   const value = (
     typeof raw === "object" && raw !== null ? raw : {}
   ) as Partial<AiAppDesignerSelections>;
+  // ⚠️ **逐字段白名单**（不是展开）：后端 `AiAppDesignerSelections` 是
+  // `extra="forbid"` ⇒ **多一个键就是 422**（2026-12-26 用户实测：
+  // 「selections.appKey / versionNo / selections: Extra inputs are not permitted」
+  // —— 那是响应信封的三个键被当成了选择键）。
+  // ⇒ 只取已知字段 ⇒ 任何多余键都不可能漏进后续请求体。
   return {
-    ...EMPTY_SELECTIONS,
-    ...value,
+    releaseId: value.releaseId ?? null,
     objectCodes: Array.isArray(value.objectCodes) ? value.objectCodes : [],
     metrics: Array.isArray(value.metrics) ? value.metrics : [],
     snapshotIds: Array.isArray(value.snapshotIds) ? value.snapshotIds : [],
+    modelConfigId: value.modelConfigId ?? null,
+    promptTemplateId: value.promptTemplateId ?? null,
+    promptVersion: value.promptVersion ?? 1,
+    promptContent: value.promptContent ?? null,
     toolNames: Array.isArray(value.toolNames) ? value.toolNames : [],
     allowedRoles: Array.isArray(value.allowedRoles) ? value.allowedRoles : [],
+    ruleCode: value.ruleCode ?? null,
+    ruleVersion: value.ruleVersion ?? null,
+    queryKind: value.queryKind ?? null,
+    queryMetricCode: value.queryMetricCode ?? null,
+    dataset: value.dataset ?? null,
+    defaultAsOfDate: value.defaultAsOfDate ?? null,
+    numeratorMetric: value.numeratorMetric ?? null,
+    denominatorMetric: value.denominatorMetric ?? null,
+    evaluationReportId: value.evaluationReportId ?? null,
+    step: value.step ?? "BASIC",
   };
 }
 

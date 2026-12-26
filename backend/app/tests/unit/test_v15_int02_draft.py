@@ -23,6 +23,8 @@ from app.services.knowledge.draft_manifest import (
     KIND_CLASS,
     KIND_DOCUMENT_RELATION,
     KIND_PROPERTY,
+    KIND_SEMANTIC_RELATION,
+    OPERATION_CREATE,
     OPERATION_UPDATE,
     DraftPayloadError,
     ResolvedDraftItem,
@@ -321,3 +323,68 @@ def test_digest_is_key_order_independent() -> None:
 def test_digest_changes_with_content() -> None:
     """内容变 ⇒ 摘要变（审批后改动 ⇒ 旧批准失效的判据）。"""
     assert digestOf({"a": 1}) != digestOf({"a": 2})
+
+
+# ---------------------------------------------------------------------------
+# V1.5.2 · 语义关系草稿载荷（与 DOCUMENT_RELATION 区分）
+# ---------------------------------------------------------------------------
+
+
+def test_semantic_relation_create_allows_identity_and_description() -> None:
+    """语义关系 CREATE：端点身份三元组 + description 是合法载荷。"""
+    validatePayload(
+        KIND_SEMANTIC_RELATION,
+        {
+            "sourceClassName": "V152PurchaseOrder",
+            "targetClassName": "V152Supplier",
+            "relationType": "SUPPLIES",
+            "description": "采购订单由供应商供应",
+        },
+        operation=OPERATION_CREATE,
+    )
+
+
+def test_semantic_relation_update_cannot_change_identity() -> None:
+    """语义关系 UPDATE：不得顺手改端点 / 关系类型（那是删除 + 新建）。"""
+    with pytest.raises(DraftPayloadError):
+        validatePayload(
+            KIND_SEMANTIC_RELATION,
+            {"sourceClassName": "X", "targetClassName": "Y"},
+            operation=OPERATION_UPDATE,
+        )
+    validatePayload(
+        KIND_SEMANTIC_RELATION,
+        {"description": "新说明"},
+        operation=OPERATION_UPDATE,
+    )
+
+
+def test_semantic_relation_unknown_key_is_rejected() -> None:
+    """语义关系载荷含未知键 ⇒ 拒绝（fail-fast）。"""
+    with pytest.raises(DraftPayloadError):
+        validatePayload(
+            KIND_SEMANTIC_RELATION,
+            {"sourceClassName": "X", "targetClassName": "Y", "relationType": "SUPPLIES", "foo": 1},
+            operation=OPERATION_CREATE,
+        )
+
+
+def test_semantic_relation_items_do_not_touch_the_manifest() -> None:
+    """语义关系不进语义快照（由发布后的投影落 ``ontology_relation``）。"""
+    base = _manifest()
+    items = [
+        ResolvedDraftItem(
+            kind=KIND_SEMANTIC_RELATION,
+            operation=OPERATION_CREATE,
+            payload={
+                "sourceClassName": "PurOrderDetail",
+                "targetClassName": "Supplier",
+                "relationType": "SUPPLIES",
+            },
+            targetId=None,
+            sourceClassName="PurOrderDetail",
+            targetClassName="Supplier",
+            relationType="SUPPLIES",
+        )
+    ]
+    assert applyDraftItemsToManifest(base, items) == base

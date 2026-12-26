@@ -39,7 +39,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.exceptions import ConflictError, NotFoundError, ValidationError
@@ -48,12 +48,14 @@ from app.domain.models import (
     DocumentEntityRelation,
     OntologyClass,
     OntologyProperty,
+    OntologyRelation,
 )
 from app.domain.semantic_manifest_schema import SCHEMA_VERSION, validateManifest
 from app.services.knowledge.draft_manifest import (
     KIND_CLASS,
     KIND_DOCUMENT_RELATION,
     KIND_PROPERTY,
+    KIND_SEMANTIC_RELATION,
     OPERATION_CREATE,
     OPERATION_DELETE,
     OPERATION_UPDATE,
@@ -62,13 +64,21 @@ from app.services.knowledge.draft_manifest import (
     applyDraftItemsToManifest,
     validatePayload,
 )
+from app.services.knowledge.draft_semantic_relation import (
+    raiseForSemanticIssue,
+    relationTypeText,
+    semanticRelationObjectKey,
+    validateSemanticRelationItem,
+)
 from app.services.messages_zh import (
     MSG_DOCUMENT_REL_VALIDITY_OVERLAP,
+    MSG_DRAFT_ALREADY_PUBLISHED,
     MSG_DRAFT_APPROVAL_STALE,
     MSG_DRAFT_BASE_STALE,
     MSG_DRAFT_BASELINE_DRIFTED,
     MSG_DRAFT_BLOCKS_DIRECT_WRITE,
     MSG_DRAFT_PUBLISH_BUSY,
+    MSG_DRAFT_REVOKED,
     MSG_DRAFT_STATUS_INVALID,
 )
 from app.services.ontology_impact_service import assessReleaseImpact
@@ -84,6 +94,8 @@ STATUS_APPROVED = "APPROVED"
 STATUS_REJECTED = "REJECTED"
 STATUS_PUBLISHING = "PUBLISHING"
 STATUS_PUBLISHED = "PUBLISHED"
+#: 批次撤销（未发布草稿整批作废；保留行与审计，不删历史）。
+STATUS_REVOKED = "REVOKED"
 
 #: 「未发布」= 仍然占着目标的草稿状态（⇒ 旧写入口不得绕行）。
 OPEN_DRAFT_STATUSES = (STATUS_DRAFT, STATUS_APPROVED, STATUS_PUBLISHING)
@@ -104,7 +116,8 @@ class DraftItemInput:
     """一条草稿项的**输入**（不可变）。
 
     Attributes:
-        kind: 变更对象类型（PROPERTY / CLASS / DOCUMENT_RELATION）。
+        kind: 变更对象类型（PROPERTY / CLASS / DOCUMENT_RELATION /
+            SEMANTIC_RELATION）。
         operation: 变更类型（CREATE / UPDATE / DELETE）。
         targetId: 生效行 id（``CREATE`` 时可空）。
         payload: 候选内容。
@@ -284,6 +297,18 @@ async def effectiveDigest(
                 "validTo": row.valid_to.isoformat() if row.valid_to else None,
             }
         )
+    if kind == KIND_SEMANTIC_RELATION:
+        row = await session.get(OntologyRelation, targetId)
+        if row is None:
+            return digestOf({})
+        return digestOf(
+            {
+                "sourceClassId": row.source_class_id,
+                "targetClassId": row.target_class_id,
+                "relationType": relationTypeText(row.relation_type),
+                "description": row.description,
+            }
+        )
     raise ValidationError(f"未知的变更对象类型：{kind}")
 
 
@@ -340,6 +365,49 @@ async def assertNoOpenDraft(
             "targetId": targetId,
         },
     )
+
+
+async def assertNoOpenSemanticRelationDraft(
+    session: AsyncSession,
+    *,
+    sourceClassName: str,
+    targetClassName: str,
+    relationType: str,
+) -> None:
+    """**旧写入口不得绕行草稿**（语义关系按**三元组身份**匹配）。
+
+    新建语义关系时目标行还不存在 ⇒ 按草稿载荷里的
+    ``sourceClassName / targetClassName / relationType`` 匹配（未发布状态的草稿
+    ⇒ 409）。
+    """
+    rows = (
+        await session.execute(
+            select(KnowledgeDraftChange).where(
+                KnowledgeDraftChange.target_kind == KIND_SEMANTIC_RELATION,
+                KnowledgeDraftChange.operation == OPERATION_CREATE,
+                KnowledgeDraftChange.status.in_(OPEN_DRAFT_STATUSES),
+            )
+        )
+    ).scalars().all()
+    for row in rows:
+        payload = row.payload or {}
+        if (
+            payload.get("sourceClassName") == sourceClassName
+            and payload.get("targetClassName") == targetClassName
+            and str(payload.get("relationType")) == str(relationType)
+        ):
+            raise DraftError(
+                f"语义关系 {sourceClassName} → {targetClassName}（{relationType}）"
+                f"存在未发布的草稿（draftKey={row.draft_key}）⇒ 旧写入口不得绕行",
+                details={
+                    "code": "DRAFT_BLOCKS_DIRECT_WRITE",
+                    "draftKey": row.draft_key,
+                    "targetKind": KIND_SEMANTIC_RELATION,
+                    "objectKey": semanticRelationObjectKey(
+                        sourceClassName, targetClassName, relationType
+                    ),
+                },
+            )
 
 
 # ---------------------------------------------------------------------------
@@ -450,6 +518,11 @@ class DraftChangeService:
         if not rows:
             raise NotFoundError(f"草稿 {draftKey} 不存在")
         for row in rows:
+            if row.status == STATUS_REVOKED:
+                raise DraftError(
+                    MSG_DRAFT_REVOKED.format(draftKey=draftKey, action="审批"),
+                    details={"code": "DRAFT_REVOKED", "draftKey": draftKey},
+                )
             if row.status not in (STATUS_DRAFT, STATUS_APPROVED):
                 raise DraftError(
                     MSG_DRAFT_STATUS_INVALID.format(
@@ -472,7 +545,7 @@ class DraftChangeService:
         if not rows:
             raise NotFoundError(f"草稿 {draftKey} 不存在")
         for row in rows:
-            if row.status == STATUS_PUBLISHED:
+            if row.status in (STATUS_PUBLISHED, STATUS_REVOKED):
                 raise DraftError(
                     MSG_DRAFT_STATUS_INVALID.format(
                         draftKey=draftKey, status=row.status, action="驳回"
@@ -482,6 +555,46 @@ class DraftChangeService:
             row.reviewed_by = actor
         await session.commit()
         logger.info("草稿已驳回：key=%s items=%s actor=%s", draftKey, len(rows), actor)
+        return await self.getDraft(session, draftKey=draftKey)
+
+    async def revokeDraft(
+        self, session: AsyncSession, *, draftKey: str, actor: str
+    ) -> DraftGroupView:
+        """**批次撤销**：整批未发布草稿作废（置 ``REVOKED``，**不删行 / 不删历史**）。
+
+        口径：
+        - **只按 draftKey 作用域** ⇒ 保留其他操作者 / 其他批次的草稿与后续修订；
+        - 已发布批次 ⇒ 409 ``DRAFT_ALREADY_PUBLISHED``（禁止删除历史版本）；
+        - 幂等：已全部 ``REVOKED`` ⇒ 原样返回（不报错）；
+        - 发布中（``PUBLISHING``）⇒ 409 ``DRAFT_PUBLISH_BUSY``（避免与并发发布交错）。
+        """
+        rows = await self._loadItems(session, draftKey, forUpdate=True)
+        if not rows:
+            raise NotFoundError(f"草稿 {draftKey} 不存在")
+        published = next((row for row in rows if row.status == STATUS_PUBLISHED), None)
+        if published is not None:
+            raise DraftError(
+                MSG_DRAFT_ALREADY_PUBLISHED.format(
+                    draftKey=draftKey, releaseId=published.release_id or "-"
+                ),
+                details={
+                    "code": "DRAFT_ALREADY_PUBLISHED",
+                    "draftKey": draftKey,
+                    "releaseId": published.release_id,
+                },
+            )
+        if any(row.status == STATUS_PUBLISHING for row in rows):
+            raise DraftError(
+                MSG_DRAFT_PUBLISH_BUSY.format(draftKey=draftKey),
+                details={"code": "DRAFT_PUBLISH_BUSY", "draftKey": draftKey},
+            )
+        if all(row.status == STATUS_REVOKED for row in rows):
+            return _toGroupView(rows)
+        for row in rows:
+            row.status = STATUS_REVOKED
+            row.reviewed_by = actor
+        await session.commit()
+        logger.info("草稿已批次撤销：key=%s items=%s actor=%s", draftKey, len(rows), actor)
         return await self.getDraft(session, draftKey=draftKey)
 
     async def publishDraft(
@@ -505,6 +618,11 @@ class DraftChangeService:
             raise DraftError(
                 MSG_DRAFT_PUBLISH_BUSY.format(draftKey=draftKey),
                 details={"code": "DRAFT_PUBLISH_BUSY", "draftKey": draftKey},
+            )
+        if any(row.status == STATUS_REVOKED for row in rows):
+            raise DraftError(
+                MSG_DRAFT_REVOKED.format(draftKey=draftKey, action="发布"),
+                details={"code": "DRAFT_REVOKED", "draftKey": draftKey},
             )
         if any(row.status != STATUS_APPROVED for row in rows):
             raise DraftError(
@@ -551,6 +669,7 @@ class DraftChangeService:
                     },
                 )
         # 占住草稿（并发发布只有一个成功）。
+        rowIds = [row.id for row in rows]
         for row in rows:
             row.status = STATUS_PUBLISHING
         await session.commit()
@@ -566,11 +685,15 @@ class DraftChangeService:
             )
         except Exception:
             # 切换失败 ⇒ 草稿项退回「已批准」⇒ 可重试（**不删历史**）。
-            await self._releaseClaim(session, rows)
+            await self._releaseClaim(session, rowIds)
             raise
-        for row in rows:
-            row.status = STATUS_PUBLISHED
-            row.published_at = datetime.now(UTC)
+        # 用 UPDATE 落状态（投影失败分支回过滚，ORM 行对象可能已过期 ⇒
+        # 不依赖对象属性赋值，避免 async MissingGreenlet）。
+        await session.execute(
+            update(KnowledgeDraftChange)
+            .where(KnowledgeDraftChange.id.in_(rowIds))
+            .values(status=STATUS_PUBLISHED, published_at=datetime.now(UTC))
+        )
         await session.commit()
         return result
 
@@ -646,12 +769,19 @@ class DraftChangeService:
         activated = await semanticReleaseService.activate(
             session, releaseId, actor=actor
         )
+        # 草稿项归属发布版本（投影重放按 release_id 回查）⇒ 先提交，避免后续
+        # 投影失败回滚把它一并退回。
+        for row in rows:
+            row.release_id = activated.release.id
+        await session.commit()
         projectionStates = await self._recordProjections(
             session,
             releaseId=activated.release.id,
             manifestHash=activated.release.manifest_hash,
             draftKey=draftKey,
             resolved=resolved,
+            candidateManifest=candidateManifest,
+            actor=actor,
         )
         logger.info(
             "草稿已成组发布：key=%s release=%s version=%s base=%s actor=%s",
@@ -678,53 +808,138 @@ class DraftChangeService:
         manifestHash: str,
         draftKey: str,
         resolved: list[ResolvedDraftItem],
+        candidateManifest: dict[str, Any] | None = None,
+        actor: str | None = None,
     ) -> tuple[tuple[str, str], ...]:
-        """登记本次发布的**投影**（按版本核对 + 可重放）。
+        """登记本次发布的**投影**（按版本核对 + 可重放 + 记录对象键 / 源摘要）。
 
         投影目标：
-        - ``DOCUMENT_RELATION``：草稿里的关联有效期变更落到生效关联表
-          （**本包实现**；区间冲突已在切换前判过 ⇒ 这里只落窗口）；
-        - ``GRAPH`` / ``VECTOR``：图投影与向量索引（**只登记**；实际刷新由
-          既有同步服务负责，可经重放入口触发 ⇒ 失败**可查**、**可重放**）。
+        - ``DOCUMENT_RELATION``：文档知识关联（窗口 / 增删）落到生效关联表；
+        - ``SEMANTIC_RELATION``：本体语义关系（增删改）落到 ``ontology_relation``；
+        - ``GRAPH`` / ``VECTOR``：图投影与向量索引 ⇒ 记 ``PENDING``（可经重放入口
+          调用**现有同步执行器**：``syncMissingGraph`` / ``syncMissingClassEmbeddings``）。
 
         ⚠️ **投影失败不阻塞发布**：权威版本已经切换成功 ⇒ 投影只是派生面
-        ⇒ 记 ``PENDING`` / ``FAILED`` 即可，绝不把已生效的版本回滚掉。
+        ⇒ 记 ``FAILED`` + 原因即可，绝不把已生效的版本回滚掉；失败可重放。
         """
         from app.services.knowledge.release_projection_service import (
             PROJECTION_DOCUMENT_RELATION,
+            PROJECTION_GRAPH,
+            PROJECTION_SEMANTIC_RELATION,
             PROJECTION_TARGETS,
+            PROJECTION_VECTOR,
+            STATUS_FAILED,
             STATUS_PENDING,
+            manifestObjectKeys,
             recordProjection,
+            relationObjectKeys,
+            relationSourceDigest,
             runDocumentRelationProjection,
+            runSemanticRelationProjection,
         )
 
+        docItems = [i for i in resolved if i.kind == KIND_DOCUMENT_RELATION]
+        semanticItems = [i for i in resolved if i.kind == KIND_SEMANTIC_RELATION]
+        manifestKeys = manifestObjectKeys(candidateManifest or {})
+        sources: dict[str, tuple[str, list[str]]] = {
+            PROJECTION_DOCUMENT_RELATION: (
+                relationSourceDigest(docItems),
+                relationObjectKeys(PROJECTION_DOCUMENT_RELATION, docItems),
+            ),
+            PROJECTION_SEMANTIC_RELATION: (
+                relationSourceDigest(semanticItems),
+                relationObjectKeys(PROJECTION_SEMANTIC_RELATION, semanticItems),
+            ),
+            PROJECTION_GRAPH: (manifestHash, manifestKeys),
+            PROJECTION_VECTOR: (manifestHash, manifestKeys),
+        }
         for target in PROJECTION_TARGETS:
+            sourceDigest, objectKeys = sources[target]
             await recordProjection(
-                session, releaseId=releaseId, target=target, manifestHash=manifestHash
+                session,
+                releaseId=releaseId,
+                target=target,
+                manifestHash=manifestHash,
+                sourceDigest=sourceDigest,
+                objectKeys=objectKeys,
             )
-        relationState = await runDocumentRelationProjection(
-            session,
-            releaseId=releaseId,
-            manifestHash=manifestHash,
-            items=resolved,
-        )
         await session.commit()
+
+        results: dict[str, str] = {}
+        runners = (
+            (PROJECTION_DOCUMENT_RELATION, runDocumentRelationProjection),
+            (PROJECTION_SEMANTIC_RELATION, runSemanticRelationProjection),
+        )
+        for target, runner in runners:
+            sourceDigest, objectKeys = sources[target]
+            try:
+                results[target] = await runner(
+                    session,
+                    releaseId=releaseId,
+                    manifestHash=manifestHash,
+                    items=resolved,
+                    actor=actor,
+                )
+                await session.commit()
+            except Exception as exc:  # noqa: BLE001 - 投影失败不得回滚已生效版本
+                await session.rollback()
+                row = await recordProjection(
+                    session,
+                    releaseId=releaseId,
+                    target=target,
+                    manifestHash=manifestHash,
+                    sourceDigest=sourceDigest,
+                    objectKeys=objectKeys,
+                )
+                row.status = STATUS_FAILED
+                row.last_error = f"{type(exc).__name__}: {exc}"
+                await session.commit()
+                results[target] = STATUS_FAILED
+                logger.warning(
+                    "发布后投影失败（可重放）：draft=%s release=%s target=%s error=%s",
+                    draftKey,
+                    releaseId,
+                    target,
+                    row.last_error,
+                )
         return tuple(
-            (target, relationState if target == PROJECTION_DOCUMENT_RELATION else STATUS_PENDING)
+            (target, results.get(target, STATUS_PENDING))
             for target in PROJECTION_TARGETS
         )
 
     async def _assertNoRelationConflict(
         self, session: AsyncSession, resolved: list[ResolvedDraftItem]
     ) -> None:
-        """关联有效期**区间冲突**拒绝（同一关系不得有重叠区间）。
+        """关系类草稿的**冲突 / 端点引用**复核（切换之前判 ⇒ 不留半生效）。
 
-        在**切换之前**判 ⇒ 冲突时权威版本没动 ⇒ 不留半生效状态。
+        - 文档关联：同一关系的有效期区间不得重叠；
+        - 语义关系：端点类引用 / 自环 / 关系类型 / 三元组唯一。
         """
         from app.services.knowledge.relation_validity import intervalsOverlap
 
+        seenSemanticTriples: set[tuple[str, str, str]] = set()
         for item in resolved:
+            if item.kind == KIND_SEMANTIC_RELATION:
+                _, issues = await validateSemanticRelationItem(
+                    session,
+                    operation=item.operation,
+                    targetId=item.targetId,
+                    payload=dict(item.payload),
+                    seenTriples=seenSemanticTriples,
+                )
+                if issues:
+                    issue = issues[0]
+                    raise DraftError(
+                        issue.message,
+                        details={
+                            "code": issue.code,
+                            **(issue.details or {}),
+                        },
+                    )
+                continue
             if item.kind != KIND_DOCUMENT_RELATION:
+                continue
+            if item.operation == OPERATION_DELETE:
                 continue
             newFrom = _parseInstant(item.payload.get("validFrom"))
             newTo = _parseInstant(item.payload.get("validTo"))
@@ -787,20 +1002,27 @@ class DraftChangeService:
                         ),
                         details={
                             "code": "RELATION_VALIDITY_OVERLAP",
-                            "relationId": relation.id,
+                            "relationId": (
+                                relation.id
+                                if item.operation != OPERATION_CREATE and relation
+                                else sibling.id
+                            ),
                         },
                     )
 
     async def _releaseClaim(
-        self, session: AsyncSession, rows: list[KnowledgeDraftChange]
+        self, session: AsyncSession, rowIds: list[int]
     ) -> None:
         """发布失败 ⇒ 把草稿项退回「已批准」（可重试；**不删历史**）。"""
-        for row in rows:
-            row.status = STATUS_APPROVED
         try:
+            await session.execute(
+                update(KnowledgeDraftChange)
+                .where(KnowledgeDraftChange.id.in_(rowIds))
+                .values(status=STATUS_APPROVED)
+            )
             await session.commit()
         except Exception:  # noqa: BLE001 - 退回失败不应掩盖原始异常
-            logger.exception("草稿占住状态退回失败：ids=%s", [row.id for row in rows])
+            logger.exception("草稿占住状态退回失败：ids=%s", rowIds)
             await session.rollback()
 
     # ------------------------------------------------------------------
@@ -828,6 +1050,7 @@ class DraftChangeService:
     ) -> list[ResolvedDraftItem]:
         """把输入项解析成**已解析项**（解析目标行 + 校验载荷）。"""
         resolved: list[ResolvedDraftItem] = []
+        seenSemanticTriples: set[tuple[str, str, str]] = set()
         for item in items:
             resolved.append(
                 await self._resolve(
@@ -836,6 +1059,7 @@ class DraftChangeService:
                     operation=item.operation,
                     targetId=item.targetId,
                     payload=dict(item.payload),
+                    seenTriples=seenSemanticTriples,
                 )
             )
         return resolved
@@ -845,6 +1069,7 @@ class DraftChangeService:
     ) -> list[ResolvedDraftItem]:
         """把草稿行解析成**已解析项**（读生效行 ⇒ 拿到类名 / 属性名 / 关联行）。"""
         resolved: list[ResolvedDraftItem] = []
+        seenSemanticTriples: set[tuple[str, str, str]] = set()
         for row in rows:
             resolved.append(
                 await self._resolve(
@@ -853,6 +1078,7 @@ class DraftChangeService:
                     operation=row.operation,
                     targetId=row.target_id,
                     payload=dict(row.payload),
+                    seenTriples=seenSemanticTriples,
                 )
             )
         return resolved
@@ -865,12 +1091,15 @@ class DraftChangeService:
         operation: str,
         targetId: int | None,
         payload: dict[str, Any],
+        seenTriples: set[tuple[str, str, str]] | None = None,
     ) -> ResolvedDraftItem:
         """解析一条草稿项（校验载荷 + 读生效行拿到定位信息）。"""
         try:
             validatePayload(kind, payload, operation=operation)
         except DraftPayloadError as exc:
-            raise ValidationError(str(exc)) from exc
+            raise ValidationError(
+                str(exc), details={"code": "INVALID_PAYLOAD"}
+            ) from exc
         if operation not in (OPERATION_CREATE, OPERATION_UPDATE, OPERATION_DELETE):
             raise ValidationError(f"未知的变更类型：{operation}")
         if kind == KIND_PROPERTY:
@@ -951,6 +1180,18 @@ class DraftChangeService:
                 targetId=targetId,
                 relationId=relation.id if relation is not None else None,
             )
+        if kind == KIND_SEMANTIC_RELATION:
+            resolved, issues = await validateSemanticRelationItem(
+                session,
+                operation=operation,
+                targetId=targetId,
+                payload=payload,
+                seenTriples=seenTriples,
+            )
+            if issues:
+                raiseForSemanticIssue(issues[0])
+            assert resolved is not None
+            return resolved
         raise ValidationError(f"未知的变更对象类型：{kind}")
 
 
@@ -1002,6 +1243,8 @@ def _toGroupView(rows: list[KnowledgeDraftChange]) -> DraftGroupView:
     statuses = {row.status for row in rows}
     if statuses == {STATUS_PUBLISHED}:
         status = STATUS_PUBLISHED
+    elif STATUS_REVOKED in statuses:
+        status = STATUS_REVOKED
     elif STATUS_REJECTED in statuses:
         status = STATUS_REJECTED
     elif STATUS_APPROVED in statuses:
@@ -1028,12 +1271,14 @@ __all__ = [
     "STATUS_PUBLISHING",
     "STATUS_PUBLISHED",
     "STATUS_REJECTED",
+    "STATUS_REVOKED",
     "DraftError",
     "DraftGroupView",
     "DraftItemInput",
     "DraftItemView",
     "DraftPublishResult",
     "assertNoOpenDraft",
+    "assertNoOpenSemanticRelationDraft",
     "digestOf",
     "draftChangeService",
     "effectiveDigest",

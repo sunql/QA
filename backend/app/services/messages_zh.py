@@ -1122,6 +1122,15 @@ MSG_DRAFT_BASELINE_DRIFTED = (
 MSG_DRAFT_STATUS_INVALID = "草稿 {draftKey} 当前状态 {status}，不允许 {action}"
 # 草稿发布被并发占用。
 MSG_DRAFT_PUBLISH_BUSY = "草稿 {draftKey} 正在发布中，请稍后重试"
+# 已发布的草稿批次不得撤销（禁止删除历史版本）。
+MSG_DRAFT_ALREADY_PUBLISHED = (
+    "草稿 {draftKey} 已发布（release={releaseId}）⇒ 禁止撤销或删除历史版本；"
+    "如需回到旧内容请走发布回退"
+)
+# 草稿批次已被撤销（旧写入口/审批/发布不得复用）。
+MSG_DRAFT_REVOKED = (
+    "草稿 {draftKey} 已撤销（REVOKED）⇒ 不可 {action}，请重新建立草稿"
+)
 # 关联有效期区间冲突（同一关系的区间不得重叠）。
 MSG_DOCUMENT_REL_VALIDITY_OVERLAP = (
     "关联 {documentId}/{entityType}/{entityKey} 的有效期区间与既有区间"

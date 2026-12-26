@@ -554,6 +554,7 @@ async def test_成组发布后生效快照更新且投影可查(
         assert body["releaseId"] != base.id
         assert {p["target"] for p in body["projections"]} == {
             "DOCUMENT_RELATION",
+            "SEMANTIC_RELATION",
             "GRAPH",
             "VECTOR",
         }
@@ -670,18 +671,22 @@ async def test_投影失败可重放且不重复(
             assert again.json()[0]["status"] == "FAILED"
             assert again.json()[0]["attempts"] == 2
     finally:
-        projectionModule.registerProjector(
-            projectionModule.PROJECTION_GRAPH, _okProjector
-        )
+        projectionModule.resetProjectors()
 
     # 换成能成功的执行器 ⇒ 重放 ⇒ OK（**不新增行**：同 (release, target) 唯一）。
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-        ok = await ac.post(
-            f"/api/v1/knowledge-drafts/releases/{release.id}/projections/replay",
-            json={"targets": ["GRAPH"]},
-        )
-        assert ok.status_code == 200, ok.text
-        assert ok.json()[0]["status"] == "OK"
+    projectionModule.registerProjector(
+        projectionModule.PROJECTION_GRAPH, _okProjector
+    )
+    try:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+            ok = await ac.post(
+                f"/api/v1/knowledge-drafts/releases/{release.id}/projections/replay",
+                json={"targets": ["GRAPH"]},
+            )
+            assert ok.status_code == 200, ok.text
+            assert ok.json()[0]["status"] == "OK"
+    finally:
+        projectionModule.resetProjectors()
 
     rows = (
         await session.execute(

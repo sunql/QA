@@ -20,6 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field
 KIND_PROPERTY = "PROPERTY"
 KIND_CLASS = "CLASS"
 KIND_DOCUMENT_RELATION = "DOCUMENT_RELATION"
+KIND_SEMANTIC_RELATION = "SEMANTIC_RELATION"
 
 #: 变更类型。
 OPERATION_CREATE = "CREATE"
@@ -45,10 +46,55 @@ def _toCamel(name: str) -> str:
 class DraftItemCreate(_CamelModel):
     """一条草稿项（创建）。"""
 
-    kind: str = Field(..., description="PROPERTY / CLASS / DOCUMENT_RELATION")
+    kind: str = Field(
+        ...,
+        description=(
+            "PROPERTY / CLASS / DOCUMENT_RELATION / SEMANTIC_RELATION"
+            "（DOCUMENT_RELATION 是文档知识关联，不等于语义连线）"
+        ),
+    )
     operation: str = Field(..., description="CREATE / UPDATE / DELETE")
     target_id: int | None = Field(default=None, description="生效行 id（CREATE 时可空）")
     payload: dict[str, Any] = Field(default_factory=dict, description="候选内容")
+
+
+class DraftPreflightItemCreate(_CamelModel):
+    """统一预检的一条草稿项（可带 ``baseDigest`` 做过期修订判定）。"""
+
+    kind: str = Field(..., description="PROPERTY / CLASS / DOCUMENT_RELATION / SEMANTIC_RELATION")
+    operation: str = Field(..., description="CREATE / UPDATE / DELETE")
+    target_id: int | None = Field(default=None, description="生效行 id（CREATE 时可空）")
+    payload: dict[str, Any] = Field(default_factory=dict, description="候选内容")
+    base_digest: str | None = Field(
+        default=None, max_length=64, description="打开时的基线摘要（过期修订判定）"
+    )
+
+
+class DraftPreflightRequest(_CamelModel):
+    """统一预检请求（**零写入**）。"""
+
+    items: list[DraftPreflightItemCreate] = Field(..., min_length=1, max_length=200)
+
+
+class DraftPreflightIssueRead(_CamelModel):
+    """统一预检的一条问题（与画布 / 模板预检同形）。"""
+
+    code: str
+    message: str
+    severity: str = "error"
+    field: str | None = None
+    fix_hint: str | None = None
+    item_order: int | None = None
+    target_kind: str | None = None
+    details: dict[str, Any] | None = None
+
+
+class DraftPreflightRead(_CamelModel):
+    """统一预检结果。"""
+
+    protocol_version: str
+    ok: bool
+    issues: list[DraftPreflightIssueRead] = Field(default_factory=list)
 
 
 class DraftCreateRequest(_CamelModel):
@@ -103,6 +149,8 @@ class ProjectionRead(_CamelModel):
     status: str
     attempts: int = 0
     last_error: str | None = None
+    source_digest: str | None = None
+    object_keys: list[str] = Field(default_factory=list)
 
 
 class DraftPublishRead(_CamelModel):
@@ -126,12 +174,17 @@ __all__ = [
     "KIND_CLASS",
     "KIND_DOCUMENT_RELATION",
     "KIND_PROPERTY",
+    "KIND_SEMANTIC_RELATION",
     "OPERATION_CREATE",
     "OPERATION_DELETE",
     "OPERATION_UPDATE",
     "DraftCreateRequest",
     "DraftItemCreate",
     "DraftItemRead",
+    "DraftPreflightIssueRead",
+    "DraftPreflightItemCreate",
+    "DraftPreflightRead",
+    "DraftPreflightRequest",
     "DraftPublishRead",
     "DraftPublishRequest",
     "DraftRead",

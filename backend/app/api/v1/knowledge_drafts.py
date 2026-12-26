@@ -23,6 +23,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.dependencies import CurrentUser, getCurrentUser, getDb, requireAdmin
 from app.schemas.knowledge_draft import (
     DraftCreateRequest,
+    DraftPreflightIssueRead,
+    DraftPreflightRead,
+    DraftPreflightRequest,
     DraftPublishRead,
     DraftPublishRequest,
     DraftRead,
@@ -33,6 +36,7 @@ from app.services.knowledge.draft_change_service import (
     DraftItemInput,
     draftChangeService,
 )
+from app.services.knowledge.draft_preflight import preflightItems
 from app.services.knowledge.release_projection_service import (
     PROJECTION_TARGETS,
     listProjections,
@@ -87,6 +91,52 @@ async def createKnowledgeDraft(
     return DraftRead.model_validate(group.asJson())
 
 
+@router.post("/preflight", response_model=DraftPreflightRead)
+async def preflightKnowledgeDraftItems(
+    response: Response,
+    payload: DraftPreflightRequest,
+    session: AsyncSession = Depends(getDb),
+    _user: CurrentUser = Depends(getCurrentUser),
+) -> DraftPreflightRead:
+    """统一预检（**零写入**；三个消费方同一问题码）。
+
+    只读检查：载荷白名单 / 端点引用 / 关系类型 / 自环 / 三元组重复 /
+    区间冲突 / 陈旧修订。与 ``openDraft`` 共用同一套校验口径。
+    """
+    _noStore(response)
+    items = [
+        DraftItemInput(
+            kind=item.kind,
+            operation=item.operation,
+            targetId=item.target_id,
+            payload=dict(item.payload),
+        )
+        for item in payload.items
+    ]
+    result = await preflightItems(
+        session,
+        items,
+        baseDigests=[item.base_digest for item in payload.items],
+    )
+    return DraftPreflightRead(
+        protocol_version=result.asJson()["protocolVersion"],
+        ok=result.ok,
+        issues=[
+            DraftPreflightIssueRead(
+                code=issue.code,
+                message=issue.message,
+                severity=issue.severity,
+                field=issue.field,
+                fix_hint=issue.fixHint,
+                item_order=issue.itemOrder,
+                target_kind=issue.targetKind,
+                details=issue.details,
+            )
+            for issue in result.issues
+        ],
+    )
+
+
 @router.get("/{draftKey}", response_model=DraftRead)
 async def getKnowledgeDraft(
     response: Response,
@@ -130,6 +180,21 @@ async def rejectKnowledgeDraft(
     return DraftRead.model_validate(group.asJson())
 
 
+@router.post("/{draftKey}/revoke", response_model=DraftRead)
+async def revokeKnowledgeDraft(
+    response: Response,
+    draftKey: str = Path(..., min_length=1, max_length=64),
+    session: AsyncSession = Depends(getDb),
+    user: CurrentUser = Depends(requireAdmin),
+) -> DraftRead:
+    """**批次撤销**：整批未发布草稿作废（REVOKED；保留行与审计，不删历史）。"""
+    _noStore(response)
+    group = await draftChangeService.revokeDraft(
+        session, draftKey=draftKey, actor=user.userId
+    )
+    return DraftRead.model_validate(group.asJson())
+
+
 @router.post("/{draftKey}/publish", response_model=DraftPublishRead)
 async def publishKnowledgeDraft(
     response: Response,
@@ -162,6 +227,8 @@ async def listReleaseProjections(
             status=row.status,
             attempts=row.attempts,
             last_error=row.last_error,
+            source_digest=row.source_digest,
+            object_keys=list(row.object_keys or []),
         )
         for row in rows
     ]
@@ -192,6 +259,8 @@ async def replayReleaseProjections(
             status=outcome.status,
             attempts=outcome.attempts,
             last_error=outcome.lastError,
+            source_digest=outcome.sourceDigest,
+            object_keys=list(outcome.objectKeys),
         )
         for outcome in outcomes
     ]

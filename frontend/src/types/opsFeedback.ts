@@ -107,4 +107,48 @@ export interface OpsExecutionSnapshot {
   hasCitations: boolean;
   runStatus: string | null;
   errorCode: string | null;
+  degraded?: boolean | null;
+  degradationKnown?: boolean;
+  degradationReasons?: string[];
+}
+
+/** 反馈追踪标识（反馈 → 问题 → 原题；协议 ops01-feedback-trace/v1）。 */
+export interface OpsFeedbackTrace {
+  protocolVersion: string;
+  caseId: number;
+  state: OpsCaseState;
+  identifiers: {
+    sampleKey: string;
+    questionKey: string;
+    feedbackId: number | null;
+    executionId: string;
+    sessionId: string | null;
+    runId: string | null;
+    answerObjectKey: string;
+    replayOfCaseId?: number | null;
+    replayExecutionId: string | null;
+  };
+  attribution: {
+    attribution: OpsAttribution | null;
+    ownerPackage: string | null;
+    firstFailureNote: string | null;
+  };
+  degradation: {
+    known: boolean;
+    degraded: boolean | null;
+    reasons: string[];
+  };
+  linkedIssues: {
+    id: number;
+    ruleKey: string;
+    status: string;
+    title: string;
+    versionKey: string;
+    owner: string | null;
+  }[];
+  navigation: {
+    feedbackPath: string;
+    qualityPath: string;
+    originalExecutionId: string;
+  };
 }

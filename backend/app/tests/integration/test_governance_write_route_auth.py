@@ -162,6 +162,7 @@ _READ_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # 但非 admin 只能看到自己名下的执行（服务层收敛范围，不扩权）。
         ("GET", "/api/v1/ops-metrics/summary"),
         ("GET", "/api/v1/ops-metrics/executions"),
+        ("GET", "/api/v1/ops-metrics/export"),
         ("GET", "/api/v1/ops-metrics/dictionary"),
     }
 )
@@ -198,6 +199,7 @@ _ADMIN_ONLY_READ_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("GET", "/api/v1/ops-feedback/cases"),
         ("GET", "/api/v1/ops-feedback/cases/{caseId}"),
         ("GET", "/api/v1/ops-feedback/cases/{caseId}/comparison"),
+        ("GET", "/api/v1/ops-feedback/cases/{caseId}/trace"),
         ("GET", "/api/v1/ops-feedback/official-samples"),
     }
 )

@@ -155,16 +155,21 @@ async def ingestFeedback(
     命中既有案件，**不新建、不重复计数**。
     """
     batch = max(1, min(limit, INGEST_BATCH_MAX))
-    # 只取**尚未导入**的反馈（按 feedback_id 反查已建案件）⇒ 反复调用导入是
-    # 幂等的，且不会被「前面的旧反馈」占满批次（否则新反馈永远轮不到）。
-    ingested = select(OpsFeedbackCase.feedback_id).where(
+    # 只取**尚未导入**的反馈（按 feedback_id / 执行号反查已建案件）⇒ 反复调用
+    # 导入是幂等的，且不会被「前面的旧反馈」占满批次（否则新反馈永远轮不到）。
+    # ⚠️ 必须同时按**执行号**排除：同一执行被重复提交多条反馈时，只有第一条
+    # 成为案件 ⇒ 若只按 feedback_id 排除，重复提交的其余行会永远留在批次里、
+    # 每轮导入都被重新扫描（V1.5.2 用例暴露的差异）。
+    ingestedIds = select(OpsFeedbackCase.feedback_id).where(
         OpsFeedbackCase.feedback_id.isnot(None)
     )
+    ingestedExecutions = select(OpsFeedbackCase.execution_id)
     rows = (
         (
             await session.execute(
                 select(AnswerFeedback)
-                .where(~AnswerFeedback.id.in_(ingested))
+                .where(~AnswerFeedback.id.in_(ingestedIds))
+                .where(~AnswerFeedback.execution_id.in_(ingestedExecutions))
                 .order_by(AnswerFeedback.id)
                 .limit(batch)
             )

@@ -26,15 +26,15 @@
 | ``CANCELLED`` | 有 assistant 行且 ``interrupted = true``（客户端断连兜底） |
 | ``NO_ANSWER`` | 有 assistant 行但正文为空（空回答） |
 | ``REJECTED`` | **无** assistant 行，但**有**模型调用（消耗了 Token 却没交付回答：权限 / 守卫 / 异常） |
-| ``DEGRADED`` | 有回答、有 SQL，但 ``semantic_release_id IS NULL``（**代理口径**：未绑定语义发布 ⇒ 走了降级直读） |
-| ``ANSWERED`` | 其余（有回答且非空、未中断、已绑定发布） |
+| ``DEGRADED`` | 执行侧**显式**降级契约 ``runContract.degradation`` 判定 ``known=true`` 且 ``degraded=true`` |
+| ``ANSWERED`` | 其余（有回答且非空、未中断） |
 | ``UNKNOWN`` | 既无回答也无模型调用的孤立行（理论上不会出现，保留以便自检） |
 
-⚠️ **降级是代理口径**：仓库没有逐执行的「降级」标记列，``semantic_release_id IS
-NULL`` 同时覆盖「存量行」「没走快照」「降级直读」三种情况 ⇒ 该指标会**高估**
-降级量。本包把它单列为 ``DEGRADED`` 并在指标字典里写明限制，同时在
-``Harness/changes/2026-12-24-v15-ops01/`` 登记接口需求（需要 A 线在执行侧落
-一个显式降级标记），**不假装它是精确值**。
+⚠️ **降级只认显式契约（V1.5.2 起）**：来源是 A1 的 ``ai_application_run.result.
+runContract.degradation``（``degraded`` / ``reasons`` / ``known``）。缺显式契约
+（历史运行、无契约的旧数据、非应用执行）一律记 **``degradationUnknownCount``
+（历史未知单列）**，**不再**用 ``semantic_release_id IS NULL`` 推断降级 —— 旧代理
+口径把「存量行 / 没走快照 / 降级直读」混在一起，会**高估**降级量。
 
 ## 3. 维度
 
@@ -235,11 +235,29 @@ METRIC_DEFINITIONS: tuple[MetricDefinition, ...] = (
     MetricDefinition(
         key="degradedCount",
         label="降级",
-        numerator="DEGRADED 类执行数",
+        numerator="显式降级（degradation.known=true 且 degraded=true）执行数",
         denominator="执行总数",
         unit="次",
         kind="count",
-        definition="产出了 SQL 但未绑定语义发布的执行数（代理口径，会高估，见模块 docstring）。",
+        definition="执行侧显式契约判定为降级的执行数；无显式契约的历史执行不推断为降级（单列 degradationUnknownCount）。",
+    ),
+    MetricDefinition(
+        key="degradationKnownCount",
+        label="降级状态已知",
+        numerator="有显式降级契约（degradation.known=true）的执行数",
+        denominator="执行总数",
+        unit="次",
+        kind="count",
+        definition="执行结果携带显式降级契约的执行数（可判定是否降级）。",
+    ),
+    MetricDefinition(
+        key="degradationUnknownCount",
+        label="降级状态未知",
+        numerator="缺显式降级契约的执行数",
+        denominator="执行总数",
+        unit="次",
+        kind="count",
+        definition="历史运行 / 无显式契约的执行数；单列而不推断为降级（不误报）。",
     ),
     MetricDefinition(
         key="retrievalHitRate",

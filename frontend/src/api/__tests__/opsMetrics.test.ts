@@ -14,6 +14,7 @@ import { httpClient } from "../client";
 import {
   fetchOpsMetricDictionary,
   fetchOpsMetricExecutions,
+  fetchOpsMetricsExport,
   fetchOpsMetricsSummary,
 } from "../opsMetrics";
 import {
@@ -23,6 +24,7 @@ import {
   closeOpsFeedbackCase,
   fetchOpsFeedbackCase,
   fetchOpsFeedbackCases,
+  fetchOpsFeedbackTrace,
   fetchOpsOfficialSamples,
   fetchOpsReplayComparison,
   ingestOpsFeedback,
@@ -68,6 +70,24 @@ describe("OPS-01 API 层（真实现 + mock httpClient）", () => {
   it("指标字典不带查询参数", async () => {
     await fetchOpsMetricDictionary();
     expect(getMock).toHaveBeenCalledWith("/ops-metrics/dictionary");
+  });
+
+  it("同权限导出走 blob 响应并透传查询参数", async () => {
+    const blob = new Blob(["scope,admin\n"], { type: "text/csv" });
+    getMock.mockResolvedValueOnce({ data: blob });
+    const result = await fetchOpsMetricsExport({ dimension: "model" });
+    expect(getMock).toHaveBeenCalledWith("/ops-metrics/export", {
+      params: { dimension: "model" },
+      responseType: "blob",
+    });
+    expect(result).toBe(blob);
+  });
+
+  it("反馈追踪标识端点返回真实响应数据", async () => {
+    getMock.mockResolvedValueOnce({ data: { protocolVersion: "ops01-feedback-trace/v1" } });
+    const result = await fetchOpsFeedbackTrace(11);
+    expect(getMock).toHaveBeenCalledWith("/ops-feedback/cases/11/trace");
+    expect(result.protocolVersion).toBe("ops01-feedback-trace/v1");
   });
 
   it("案件列表带上过滤参数", async () => {

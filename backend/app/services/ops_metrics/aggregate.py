@@ -86,14 +86,18 @@ class GroupMetrics:
 
 
 def classifyExecution(fact: ExecutionFact) -> str:
-    """执行分类（互斥；判定优先级见 ``vocabulary.py`` §2）。"""
+    """执行分类（互斥；判定优先级见 ``vocabulary.py`` §2）。
+
+    ``DEGRADED`` **只认执行侧显式降级契约**（A1 ``runContract.degradation``）；
+    缺显式契约的历史执行**不推断为降级**（单列 ``degradationUnknownCount``）。
+    """
     if fact.interrupted:
         return CLASS_CANCELLED
     if fact.answered and not fact.has_content:
         return CLASS_NO_ANSWER
     if not fact.answered and fact.model_call_count > 0:
         return CLASS_REJECTED
-    if fact.has_sql and fact.semantic_release_id is None:
+    if fact.degradation_known and fact.degradation_degraded:
         return CLASS_DEGRADED
     if fact.answered and fact.has_content:
         return CLASS_ANSWERED
@@ -153,6 +157,8 @@ def _buildGroup(
     cancelledCount = classes.count(CLASS_CANCELLED)
     rejectedCount = classes.count(CLASS_REJECTED)
     degradedCount = classes.count(CLASS_DEGRADED)
+    degradationKnownCount = sum(1 for fact in facts if fact.degradation_known)
+    degradationUnknownCount = executionCount - degradationKnownCount
     activeUsers = len({fact.user_id for fact in facts if fact.user_id})
     retrievalHits = sum(1 for fact in facts if fact.has_citations)
     sqlAttempted = sum(1 for fact in facts if fact.has_sql)
@@ -173,6 +179,8 @@ def _buildGroup(
         _countEntry("cancelledCount", cancelledCount, executionCount),
         _countEntry("rejectedCount", rejectedCount, executionCount),
         _countEntry("degradedCount", degradedCount, executionCount),
+        _countEntry("degradationKnownCount", degradationKnownCount, executionCount),
+        _countEntry("degradationUnknownCount", degradationUnknownCount, executionCount),
         _ratioEntry("retrievalHitRate", retrievalHits, executionCount),
         _ratioEntry("sqlSuccessRate", sqlSucceeded, sqlAttempted),
         _percentileEntry("responseTimeP50Ms", latencies, 0.50),
@@ -289,6 +297,7 @@ def executionDetail(
     """
     return {
         "executionId": fact.execution_id,
+        "runId": fact.run_id,
         "sessionId": fact.session_id,
         "userId": fact.user_id,
         "occurredAt": fact.occurred_at.isoformat() if fact.occurred_at else None,
@@ -307,6 +316,10 @@ def executionDetail(
         "primaryModel": fact.primary_model,
         "totalTokens": fact.total_tokens,
         "totalCost": str(fact.total_cost),
+        # 显式降级口径（历史未知 ⇒ degraded=None + degradationKnown=False）。
+        "degraded": fact.degradation_degraded if fact.degradation_known else None,
+        "degradationKnown": fact.degradation_known,
+        "degradationReasons": list(fact.degradation_reasons),
     }
 
 

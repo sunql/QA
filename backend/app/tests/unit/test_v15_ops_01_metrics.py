@@ -16,7 +16,12 @@ from app.services.ops_metrics.aggregate import (
     classifyExecution,
     executionDetail,
 )
-from app.services.ops_metrics.facts import AttemptFact, ExecutionFact, percentile
+from app.services.ops_metrics.facts import (
+    AttemptFact,
+    ExecutionFact,
+    explicitDegradation,
+    percentile,
+)
 from app.services.ops_metrics.service import buildExecutionList, buildSummary
 from app.services.ops_metrics.vocabulary import (
     CLASS_ANSWERED,
@@ -64,6 +69,9 @@ def _fact(
     version_no: int | None = 3,
     occurred_at: datetime | None = NOW,
     model_names: tuple[str, ...] = (),
+    degradation_known: bool = False,
+    degradation_degraded: bool = False,
+    degradation_reasons: tuple[str, ...] = (),
 ) -> ExecutionFact:
     return ExecutionFact(
         execution_id=execution_id,
@@ -80,6 +88,9 @@ def _fact(
         application_id=1 if app_key else None,
         app_key=app_key,
         version_no=version_no,
+        degradation_known=degradation_known,
+        degradation_degraded=degradation_degraded,
+        degradation_reasons=degradation_reasons,
         attempts=attempts,
     )
 
@@ -130,9 +141,54 @@ def test_无正文记为无答案() -> None:
     assert classifyExecution(fact) == CLASS_NO_ANSWER
 
 
-def test_产出SQL但未绑定发布记为降级() -> None:
+def test_产出SQL但未绑定发布不再推断为降级而是历史未知() -> None:
+    """V1.5.2：缺显式降级契约 ⇒ 不误报降级；单列降级状态未知。"""
     fact = _fact("e1", has_sql=True, semantic_release_id=None, attempts=(_attempt(),))
+    assert classifyExecution(fact) == CLASS_ANSWERED
+    summary = buildSummary([fact])
+    assert _metric(summary["groups"], "degradedCount")["value"] == 0.0
+    assert _metric(summary["groups"], "degradationKnownCount")["value"] == 0.0
+    assert _metric(summary["groups"], "degradationUnknownCount")["value"] == 1.0
+    detail = buildExecutionList([fact])["rows"][0]
+    assert detail["degradationKnown"] is False
+    assert detail["degraded"] is None
+    assert detail["degradationReasons"] == []
+
+
+def test_显式降级契约才记为降级() -> None:
+    """显式 ``degradation.known=true`` 且 ``degraded=true`` ⇒ DEGRADED。"""
+    fact = _fact(
+        "e1",
+        has_sql=True,
+        semantic_release_id=None,
+        degradation_known=True,
+        degradation_degraded=True,
+        degradation_reasons=("UNIFIED_QUERY_NOT_BOUND",),
+        attempts=(_attempt(),),
+    )
     assert classifyExecution(fact) == CLASS_DEGRADED
+    summary = buildSummary([fact])
+    assert _metric(summary["groups"], "degradedCount")["value"] == 1.0
+    assert _metric(summary["groups"], "degradationKnownCount")["value"] == 1.0
+    assert _metric(summary["groups"], "degradationUnknownCount")["value"] == 0.0
+    detail = buildExecutionList([fact])["rows"][0]
+    assert detail["degraded"] is True
+    assert detail["degradationReasons"] == ["UNIFIED_QUERY_NOT_BOUND"]
+
+
+def test_显式未降级不计入降级() -> None:
+    fact = _fact(
+        "e1",
+        has_sql=True,
+        semantic_release_id=None,
+        degradation_known=True,
+        degradation_degraded=False,
+        attempts=(_attempt(),),
+    )
+    assert classifyExecution(fact) == CLASS_ANSWERED
+    summary = buildSummary([fact])
+    assert _metric(summary["groups"], "degradedCount")["value"] == 0.0
+    assert _metric(summary["groups"], "degradationKnownCount")["value"] == 1.0
 
 
 def test_正常回答归为已回答() -> None:
@@ -274,8 +330,71 @@ def test_分页切分不改变总量() -> None:
     assert len(page["rows"]) == 2
 
 
+def test_导出CSV与明细同源同口径且不含正文() -> None:
+    """导出复用明细（脱敏 + 显式降级列），行尾用 \\n（非 CRLF）。"""
+    from app.services.ops_metrics.service import buildExecutionCsv
+
+    fact = _fact(
+        "e1",
+        has_sql=True,
+        degradation_known=True,
+        degradation_degraded=True,
+        degradation_reasons=("STATIC_DATASET_NO_REFRESH",),
+        attempts=(_attempt(),),
+    )
+    text = buildExecutionCsv([fact], scopeLabel="admin")
+    assert "\r" not in text
+    lines = text.strip().split("\n")
+    assert lines[0] == "scope,admin"
+    assert "degradationKnown" in lines[1]
+    assert "e1" in lines[2]
+    assert "DEGRADED" in lines[2]
+    assert "STATIC_DATASET_NO_REFRESH" in lines[2]
+    for forbidden in ("content", "question", "comment"):
+        assert forbidden not in lines[1]
+
+
 def test_percentile口径稳定() -> None:
     assert percentile([], 0.5) is None
     assert percentile([10], 0.95) == 10.0
     assert percentile([0, 10], 0.5) == 5.0
     assert percentile([0, 10], 0.95) == pytest.approx(9.5)
+
+
+# ---------------------------------------------------------------------------
+# V1.5.2：显式降级契约读取（A1 runContract.degradation）
+# ---------------------------------------------------------------------------
+
+
+def test_explicitDegradation读取显式契约并区分历史未知() -> None:
+    explicit = {
+        "runContract": {
+            "unknown": False,
+            "degradation": {
+                "known": True,
+                "degraded": True,
+                "reasons": ["UNIFIED_QUERY_NOT_BOUND", "ANSWER_LLM_UNAVAILABLE"],
+            },
+        }
+    }
+    assert explicitDegradation(explicit) == (
+        True,
+        True,
+        ("UNIFIED_QUERY_NOT_BOUND", "ANSWER_LLM_UNAVAILABLE"),
+    )
+    notDegraded = {
+        "runContract": {
+            "unknown": False,
+            "degradation": {"known": True, "degraded": False, "reasons": []},
+        }
+    }
+    assert explicitDegradation(notDegraded) == (True, False, ())
+    legacy = {"runContract": {"unknown": True, "degradation": {"known": False}}}
+    assert explicitDegradation(legacy) == (False, False, ())
+    # 缺契约 / 非 dict / None ⇒ 历史未知（不推断）。
+    assert explicitDegradation({"status": "OK"}) == (False, False, ())
+    assert explicitDegradation(None) == (False, False, ())
+    assert explicitDegradation("not-a-dict") == (False, False, ())
+    # known=true 但 degraded 不是布尔（契约残缺）⇒ 仍按未知，不冒充未降级。
+    malformed = {"runContract": {"degradation": {"known": True, "degraded": None}}}
+    assert explicitDegradation(malformed) == (False, False, ())

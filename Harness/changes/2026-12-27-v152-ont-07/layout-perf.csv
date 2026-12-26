@@ -1,0 +1,16 @@
+scope,tier,nodes,edges,mode,returned_nodes,returned_edges,first_call_ms,warm_call_ms,render_ms,peak_memory_mb,memory_metric,response_bytes,status,environment,note
+backend_api,200,200,209,full,200,209,844.74,54.54,,7.322,python_tracemalloc_peak,101979,200,real PG (qa_metadata_test_v152_c2@5434) + in-process ASGI full chain,GET /api/v1/ontology/canvas（全量，默认 ENABLE_KNOWLEDGE_DRAFT=false）
+backend_api,200,200,209,focus_depth1,12,20,56.78,52.94,,1.657,python_tracemalloc_peak,7698,200,real PG (qa_metadata_test_v152_c2@5434) + in-process ASGI full chain,局部展开：focus=hub PERF_00000，depth=1
+backend_api,1000,1000,1009,full,1000,1009,203.33,262.18,,7.248,python_tracemalloc_peak,502784,200,real PG (qa_metadata_test_v152_c2@5434) + in-process ASGI full chain,GET /api/v1/ontology/canvas（全量，默认 ENABLE_KNOWLEDGE_DRAFT=false）
+backend_api,1000,1000,1009,focus_depth1,12,20,179.22,199.25,,6.924,python_tracemalloc_peak,7700,200,real PG (qa_metadata_test_v152_c2@5434) + in-process ASGI full chain,局部展开：focus=hub PERF_00000，depth=1
+backend_api,3000,3000,3009,full,3000,3009,596.11,714.55,,21.763,python_tracemalloc_peak,1506784,200,real PG (qa_metadata_test_v152_c2@5434) + in-process ASGI full chain,GET /api/v1/ontology/canvas（全量，默认 ENABLE_KNOWLEDGE_DRAFT=false）
+backend_api,3000,3000,3009,focus_depth1,12,20,647.41,523.76,,21.199,python_tracemalloc_peak,7700,200,real PG (qa_metadata_test_v152_c2@5434) + in-process ASGI full chain,局部展开：focus=hub PERF_00000，depth=1
+frontend_browser,200,200,199,list_first_screen,10,0,,,2,64.8,chromium_used_js_heap,,200,real Chromium headless + Vite dev + browser-level mock API,多视图画布页签默认列表视图首屏（每页 10 行）
+frontend_browser,200,200,199,canvas_full,200,199,,,44,64.8,chromium_used_js_heap,,200,real Chromium headless + Vite dev + browser-level mock API,切到画布视图并渲染全部节点
+frontend_browser,200,200,199,canvas_focus_depth1,1,0,,,48,64.8,chromium_used_js_heap,,200,real Chromium headless + Vite dev + browser-level mock API,选中节点后局部展开（focus + depth=1）；大图按需只渲染邻域
+frontend_browser,1000,1000,999,list_first_screen,10,0,,,4,68.9,chromium_used_js_heap,,200,real Chromium headless + Vite dev + browser-level mock API,多视图画布页签默认列表视图首屏（每页 10 行）
+frontend_browser,1000,1000,999,canvas_full,1000,999,,,78,68.9,chromium_used_js_heap,,200,real Chromium headless + Vite dev + browser-level mock API,切到画布视图并渲染全部节点
+frontend_browser,1000,1000,999,canvas_focus_depth1,1,0,,,84,68.9,chromium_used_js_heap,,200,real Chromium headless + Vite dev + browser-level mock API,选中节点后局部展开（focus + depth=1）；大图按需只渲染邻域
+frontend_browser,3000,3000,2999,list_first_screen,10,0,,,3,77.6,chromium_used_js_heap,,200,real Chromium headless + Vite dev + browser-level mock API,多视图画布页签默认列表视图首屏（每页 10 行）
+frontend_browser,3000,3000,2999,canvas_full,3000,2999,,,155,77.6,chromium_used_js_heap,,200,real Chromium headless + Vite dev + browser-level mock API,切到画布视图并渲染全部节点
+frontend_browser,3000,3000,2999,canvas_focus_depth1,1,0,,,186,77.6,chromium_used_js_heap,,200,real Chromium headless + Vite dev + browser-level mock API,选中节点后局部展开（focus + depth=1）；大图按需只渲染邻域

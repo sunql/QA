@@ -1,0 +1,199 @@
+{
+  "protocolVersion": "v152-int02/1.0",
+  "samples": {
+    "validate_ok_create": {
+      "httpStatus": 200,
+      "ok": true,
+      "issues": [],
+      "affectedClassCodes": [
+        "PURCHASE_ORDER",
+        "SUPPLIER"
+      ],
+      "affectedEdgeKeys": [
+        "relation:PURCHASE_ORDER#CONTAINS#CONTRACT"
+      ]
+    },
+    "validate_reject_samples": {
+      "httpStatus": 200,
+      "ok": false,
+      "issues": [
+        {
+          "code": "TARGET_NOT_FOUND",
+          "message": "语义关系 SUPPLIER → CONTRACT（SUPPLIES）不存在",
+          "severity": "error",
+          "field": "relationType",
+          "fixHint": "刷新画布后再撤销连线"
+        },
+        {
+          "code": "SELF_RELATION",
+          "message": "不允许自环语义关系（源类与目标类相同）",
+          "severity": "error",
+          "field": "targetClassCode",
+          "fixHint": "把一端改为另一个已定义的类"
+        },
+        {
+          "code": "INVALID_RELATION_TYPE",
+          "message": "非法语义关系类型 'BOGUS'",
+          "severity": "error",
+          "field": "relationType",
+          "fixHint": "取值：CONTAINS / GENERATED / GENERATES / INSPECTED_BY / RELATED_TO / SUPPLIES"
+        },
+        {
+          "code": "DUPLICATE_CODE",
+          "message": "关系 PURCHASE_ORDER → CONTRACT（CONTAINS）已存在",
+          "severity": "error",
+          "field": "relationType",
+          "fixHint": "改关系类型或方向，或删除既有关系后再连"
+        },
+        {
+          "code": "STALE_REVISION",
+          "message": "类 'SUPPLIER' 在你打开画布后已被改动",
+          "severity": "error",
+          "field": "baseDigest",
+          "fixHint": "刷新画布后再编辑"
+        }
+      ],
+      "affectedClassCodes": [
+        "CONTRACT",
+        "PURCHASE_ORDER",
+        "SUPPLIER"
+      ],
+      "affectedEdgeKeys": [
+        "relation:PURCHASE_ORDER#CONTAINS#CONTRACT"
+      ]
+    },
+    "reader_direct_save": {
+      "httpStatus": 403
+    },
+    "create_draft": {
+      "httpStatus": 201,
+      "draftKey": "ont07-roundtrip",
+      "draftStatus": "DRAFT",
+      "items": [
+        {
+          "id": 1,
+          "itemOrder": 1,
+          "kind": "SEMANTIC_RELATION",
+          "operation": "CREATE",
+          "targetId": null,
+          "payload": {
+            "relationType": "SUPPLIES",
+            "sourceClassName": "SUPPLIER",
+            "targetClassName": "PURCHASE_ORDER"
+          },
+          "baseDigest": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+          "baseReleaseId": null,
+          "candidateDigest": null,
+          "status": "DRAFT",
+          "createdBy": "anonymous",
+          "reviewedBy": null,
+          "publishedAt": null
+        },
+        {
+          "id": 2,
+          "itemOrder": 2,
+          "kind": "SEMANTIC_RELATION",
+          "operation": "CREATE",
+          "targetId": null,
+          "payload": {
+            "relationType": "CONTAINS",
+            "sourceClassName": "SUPPLIER",
+            "targetClassName": "CONTRACT"
+          },
+          "baseDigest": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+          "baseReleaseId": null,
+          "candidateDigest": null,
+          "status": "DRAFT",
+          "createdBy": "anonymous",
+          "reviewedBy": null,
+          "publishedAt": null
+        }
+      ]
+    },
+    "reopen_draft": {
+      "httpStatus": 200,
+      "draftKey": "ont07-roundtrip",
+      "draftStatus": "DRAFT",
+      "items": [
+        {
+          "id": 1,
+          "itemOrder": 1,
+          "kind": "SEMANTIC_RELATION",
+          "operation": "CREATE",
+          "targetId": null,
+          "payload": {
+            "relationType": "SUPPLIES",
+            "sourceClassName": "SUPPLIER",
+            "targetClassName": "PURCHASE_ORDER"
+          },
+          "baseDigest": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+          "baseReleaseId": null,
+          "candidateDigest": null,
+          "status": "DRAFT",
+          "createdBy": "anonymous",
+          "reviewedBy": null,
+          "publishedAt": null
+        },
+        {
+          "id": 2,
+          "itemOrder": 2,
+          "kind": "SEMANTIC_RELATION",
+          "operation": "CREATE",
+          "targetId": null,
+          "payload": {
+            "relationType": "CONTAINS",
+            "sourceClassName": "SUPPLIER",
+            "targetClassName": "CONTRACT"
+          },
+          "baseDigest": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+          "baseReleaseId": null,
+          "candidateDigest": null,
+          "status": "DRAFT",
+          "createdBy": "anonymous",
+          "reviewedBy": null,
+          "publishedAt": null
+        }
+      ]
+    },
+    "publish_without_approve": {
+      "httpStatus": 409,
+      "details": {
+        "code": "DRAFT_NOT_APPROVED",
+        "draftKey": "ont07-roundtrip",
+        "statuses": [
+          "DRAFT"
+        ]
+      },
+      "error": "草稿 ont07-roundtrip 当前状态 DRAFT，不允许 发布"
+    },
+    "delete_draft": {
+      "httpStatus": 201,
+      "draftKey": "ont07-roundtrip-delete",
+      "draftStatus": "DRAFT",
+      "items": [
+        {
+          "id": 3,
+          "itemOrder": 1,
+          "kind": "SEMANTIC_RELATION",
+          "operation": "DELETE",
+          "targetId": 1,
+          "payload": {},
+          "baseDigest": "dca1848a81d94a4551ba43bc5ae2c868f2d0238753b688cdd5221dfa4e1e4e1e",
+          "baseReleaseId": null,
+          "candidateDigest": null,
+          "status": "DRAFT",
+          "createdBy": "anonymous",
+          "reviewedBy": null,
+          "publishedAt": null
+        }
+      ]
+    },
+    "graph_partial_focus": {
+      "httpStatus": 200,
+      "nodeCount": 1,
+      "edgeCount": 0,
+      "totalNodeCount": 5,
+      "totalEdgeCount": 1
+    }
+  }
+}

@@ -1,0 +1,7 @@
+tier,nodes,edges,mode,returned_nodes,returned_edges,first_call_ms,warm_call_ms,peak_python_alloc_mb,response_bytes,http_status,environment,note
+200,200,209,full,200,209,844.74,54.54,7.322,101979,200,real PG (qa_metadata_test_v152_c2@5434) + in-process ASGI full chain,GET /api/v1/ontology/canvas（全量，默认 ENABLE_KNOWLEDGE_DRAFT=false）
+200,200,209,focus_depth1,12,20,56.78,52.94,1.657,7698,200,real PG (qa_metadata_test_v152_c2@5434) + in-process ASGI full chain,局部展开：focus=hub PERF_00000，depth=1
+1000,1000,1009,full,1000,1009,203.33,262.18,7.248,502784,200,real PG (qa_metadata_test_v152_c2@5434) + in-process ASGI full chain,GET /api/v1/ontology/canvas（全量，默认 ENABLE_KNOWLEDGE_DRAFT=false）
+1000,1000,1009,focus_depth1,12,20,179.22,199.25,6.924,7700,200,real PG (qa_metadata_test_v152_c2@5434) + in-process ASGI full chain,局部展开：focus=hub PERF_00000，depth=1
+3000,3000,3009,full,3000,3009,596.11,714.55,21.763,1506784,200,real PG (qa_metadata_test_v152_c2@5434) + in-process ASGI full chain,GET /api/v1/ontology/canvas（全量，默认 ENABLE_KNOWLEDGE_DRAFT=false）
+3000,3000,3009,focus_depth1,12,20,647.41,523.76,21.199,7700,200,real PG (qa_metadata_test_v152_c2@5434) + in-process ASGI full chain,局部展开：focus=hub PERF_00000，depth=1

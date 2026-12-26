@@ -5170,6 +5170,20 @@ export const enUS = {
     },
     actionHintTitle: "What this does",
     actionTargetLabel: "Candidate being decided",
+    fieldBelongs: {
+      scope: "Selection · decides which modeling run's candidates you see",
+      source: "Data · decides which database / documents are read",
+      tableNames: "Data · leave empty for every table you may access",
+      note: "Decision record · written to the review history and can be checked later",
+      patch: "Draft content · changes this draft only, not the effective ontology",
+      mergeTarget: "Ontology · folds into an existing object, creates no new one",
+    },
+    errorHint: {
+      notDraftable: "Relation / rule candidates cannot be drafted ⇒ use merge or reject instead.",
+      notPending: "This candidate already has a decision and cannot be changed ⇒ refresh to see its current state.",
+      conflict: "The state changed (someone may have handled it first) ⇒ refresh and retry.",
+      forbidden: "Modeling endpoints are for administrators ⇒ sign in as an administrator.",
+    },
     actionModalHint: {
       accept: "Accepting only creates a draft — the effective ontology does not change at all; it takes effect only after you publish it on the canvas.",
       modify: "Modify only changes this draft; the effective ontology is untouched.",

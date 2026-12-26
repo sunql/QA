@@ -163,3 +163,27 @@ export function eventActionLabel(action: string, t: Translate): string {
   const label = t(key);
   return label === key ? action : label;
 }
+
+/** 处置失败时的**已知错误码** ⇒ 中文「怎么办」。 */
+const ERROR_HINT_CODES: Record<string, string> = {
+  ONT08_EDIT_NOT_DRAFTABLE: "ontologyModeling.errorHint.notDraftable",
+  ONT08_CANDIDATE_NOT_PENDING: "ontologyModeling.errorHint.notPending",
+};
+
+/**
+ * 后端错误的**中文处置提示**（保留原码，但要说清"你该怎么办"）。
+ *
+ * ⚠️ 未知错误码返回空串（不编造原因）⇒ 只回显后端原文。
+ */
+export function errorHintFor(
+  code: string | undefined,
+  status: number | undefined,
+  t: Translate,
+): string {
+  if (code && ERROR_HINT_CODES[code]) {
+    return t(ERROR_HINT_CODES[code]);
+  }
+  if (status === 403) return t("ontologyModeling.errorHint.forbidden");
+  if (status === 409) return t("ontologyModeling.errorHint.conflict");
+  return "";
+}

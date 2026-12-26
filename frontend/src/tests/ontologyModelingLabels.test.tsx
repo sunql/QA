@@ -17,6 +17,7 @@ import ModelingPanel from "../pages/discovery/ModelingPanel";
 import {
   buildScopeOptionLabel,
   describeSourceCoordinate,
+  errorHintFor,
   eventActionLabel,
   explainTargetKey,
   sourceKindLabel,
@@ -219,6 +220,27 @@ describe("pages/discovery/modelingLabels · 适用范围可读描述", () => {
   });
 });
 
+describe("pages/discovery/modelingLabels · 错误提示可操作", () => {
+  it("已知错误码 ⇒ 中文「怎么办」", () => {
+    expect(errorHintFor("ONT08_EDIT_NOT_DRAFTABLE", 409, t)).toContain(
+      "关系 / 规则类候选不能落草稿",
+    );
+    expect(errorHintFor("ONT08_CANDIDATE_NOT_PENDING", 409, t)).toContain(
+      "已经有结论了",
+    );
+  });
+
+  it("无业务码时按状态码兜底（403 / 409）", () => {
+    expect(errorHintFor(undefined, 403, t)).toContain("只对管理员开放");
+    expect(errorHintFor(undefined, 409, t)).toContain("刷新后重试");
+  });
+
+  it("未知错误 ⇒ 不编造原因（空提示）", () => {
+    expect(errorHintFor("SOMETHING_ELSE", 500, t)).toBe("");
+    expect(errorHintFor(undefined, undefined, t)).toBe("");
+  });
+});
+
 describe("pages/discovery/ModelingPanel · 中文说明呈现", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -314,6 +336,42 @@ describe("pages/discovery/ModelingPanel · 中文说明呈现", () => {
 
     expect(
       await screen.findByText("合并：并入已有的目标键，不新增对象。"),
+    ).toBeTruthy();
+  });
+
+  it("输入项标注了「归属哪一块」（用户知道自己填的是什么）", async () => {
+    renderPanel();
+    await waitFor(() => expect(screen.getByText("class:PurOrder")).toBeTruthy());
+
+    // 适用范围（选择）
+    expect(
+      screen.getByText(/选择 · 决定这次看哪一次建模提出的候选/),
+    ).toBeTruthy();
+    // 处置弹窗里的备注（处置记录）
+    fireEvent.click(screen.getByText("驳回"));
+    await waitFor(() => {
+      expect(
+        screen.getByText(/处置记录 · 会写进处置流水，可回查/),
+      ).toBeTruthy();
+    });
+  });
+
+  it("处置失败 ⇒ 回显原码 + 中文「你该怎么办」", async () => {
+    httpMock.post.mockRejectedValueOnce(
+      Object.assign(new Error("ONT08_EDIT_NOT_DRAFTABLE"), {
+        code: "ONT08_EDIT_NOT_DRAFTABLE",
+        status: 409,
+      }),
+    );
+    renderPanel();
+    await waitFor(() => expect(screen.getByText("class:PurOrder")).toBeTruthy());
+
+    fireEvent.click(screen.getByText("驳回"));
+    const okButton = await screen.findByRole("button", { name: /确\s*定/ });
+    fireEvent.click(okButton);
+
+    expect(
+      await screen.findByText(/关系 \/ 规则类候选不能落草稿 ⇒ 请改用「合并」或「驳回」/),
     ).toBeTruthy();
   });
 });

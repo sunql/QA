@@ -5169,6 +5169,20 @@ export const zhCN = {
     },
     actionHintTitle: "这一步会做什么",
     actionTargetLabel: "正在处置的候选",
+    fieldBelongs: {
+      scope: "选择 · 决定这次看哪一次建模提出的候选",
+      source: "数据 · 决定读哪个库、哪批文档",
+      tableNames: "数据 · 留空 = 你有权访问的全部表",
+      note: "处置记录 · 会写进处置流水，可回查",
+      patch: "草稿内容 · 只改这份草稿，不改生效本体",
+      mergeTarget: "本体 · 并入已有对象，不新增对象",
+    },
+    errorHint: {
+      notDraftable: "关系 / 规则类候选不能落草稿 ⇒ 请改用「合并」或「驳回」。",
+      notPending: "这条候选已经有结论了，不能再改 ⇒ 刷新页面看最新状态。",
+      conflict: "状态已变（可能别人先处理过）⇒ 刷新后重试。",
+      forbidden: "建模接口只对管理员开放 ⇒ 请用管理员账号登录。",
+    },
     actionModalHint: {
       accept: "接受后只会生成一份草稿，生效的本体一个字都不会变；稍后到画布里发布才会生效。",
       modify: "修改只改这份草稿的内容，不会影响生效的本体。",

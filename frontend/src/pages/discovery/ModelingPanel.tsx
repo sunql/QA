@@ -47,6 +47,7 @@ import { buildModelingColumns } from "./modelingColumns";
 import { ModelingIntro } from "./modelingIntro";
 import {
   buildScopeOptionLabel,
+  errorHintFor,
   eventActionLabel,
   explainTargetKey,
 } from "./modelingLabels";
@@ -327,7 +328,12 @@ export default function ModelingPanel() {
       <Card size="small" title={t("ontologyModeling.candidateTitle")}>
         <Space direction="vertical" size={8} style={{ width: "100%" }}>
           <Space wrap>
-            <Text>{t("ontologyModeling.scope")}</Text>
+            <Text>
+              {t("ontologyModeling.scope")}
+              <Text type="secondary">
+                {`（${t("ontologyModeling.fieldBelongs.scope")}）`}
+              </Text>
+            </Text>
             <Select
               style={{ minWidth: 320 }}
               allowClear
@@ -422,7 +428,12 @@ export default function ModelingPanel() {
           ) : null}
           {target?.kind === "merge" && (
             <>
-              <Text>{t("ontologyModeling.mergeTarget")}</Text>
+              <Text>
+                {t("ontologyModeling.mergeTarget")}
+                <Text type="secondary">
+                  {`（${t("ontologyModeling.fieldBelongs.mergeTarget")}）`}
+                </Text>
+              </Text>
               <Input
                 value={mergedIntoKey}
                 placeholder="class:PurOrderExisting"
@@ -432,7 +443,12 @@ export default function ModelingPanel() {
           )}
           {target?.kind === "modify" && (
             <>
-              <Text>{t("ontologyModeling.patchHint")}</Text>
+              <Text>
+                {t("ontologyModeling.patchHint")}
+                <Text type="secondary">
+                  {`（${t("ontologyModeling.fieldBelongs.patch")}）`}
+                </Text>
+              </Text>
               <Input.TextArea
                 rows={8}
                 value={patchText}
@@ -440,7 +456,12 @@ export default function ModelingPanel() {
               />
             </>
           )}
-          <Text>{t("ontologyModeling.note")}</Text>
+          <Text>
+            {t("ontologyModeling.note")}
+            <Text type="secondary">
+              {`（${t("ontologyModeling.fieldBelongs.note")}）`}
+            </Text>
+          </Text>
           <Input.TextArea
             rows={3}
             value={note}
@@ -459,7 +480,12 @@ export default function ModelingPanel() {
         cancelText={t("common.cancel")}
       >
         <Space direction="vertical" size={8} style={{ width: "100%" }}>
-          <Text>{t("ontologyModeling.source")}</Text>
+          <Text>
+            {t("ontologyModeling.source")}
+            <Text type="secondary">
+              {`（${t("ontologyModeling.fieldBelongs.source")}）`}
+            </Text>
+          </Text>
           <Select
             data-testid="ontology-modeling-source"
             style={{ width: "100%" }}
@@ -471,7 +497,12 @@ export default function ModelingPanel() {
             }))}
             onChange={(value: number | undefined) => setSourceId(value)}
           />
-          <Text>{t("ontologyModeling.tableNames")}</Text>
+          <Text>
+            {t("ontologyModeling.tableNames")}
+            <Text type="secondary">
+              {`（${t("ontologyModeling.fieldBelongs.tableNames")}）`}
+            </Text>
+          </Text>
           <Input
             data-testid="ontology-modeling-tables"
             placeholder={t("ontologyModeling.tableNamesPlaceholder")}
@@ -517,7 +548,9 @@ function actionTitle(
   return t("ontologyModeling.reject");
 }
 
-/** 把后端错误**照实**回显（含问题码，如 ``ONT08_EDIT_NOT_DRAFTABLE``）。 */
+/** 把后端错误**照实**回显（含问题码，如 ``ONT08_EDIT_NOT_DRAFTABLE``），
+ * 已知错误码**额外给一句「你该怎么办」**（不只抛原始码）。
+ */
 function describeError(
   error: unknown,
   t: (key: string) => string,
@@ -526,7 +559,16 @@ function describeError(
     typeof error === "object" && error !== null && "message" in error
       ? String((error as { message: unknown }).message)
       : String(error);
-  return `${t("ontologyModeling.actionFailed")}：${raw}`;
+  const code = readErrorCode(error);
+  const hint = errorHintFor(code, errorStatus(error), t);
+  const base = `${t("ontologyModeling.actionFailed")}：${raw}`;
+  return hint ? `${base}（${hint}）` : base;
+}
+
+/** 取业务错误码（`normalizeError` 归一后的 ``AppError.code``）。 */
+function readErrorCode(error: unknown): string | undefined {
+  const candidate = error as { code?: unknown } | undefined;
+  return typeof candidate?.code === "string" ? candidate.code : undefined;
 }
 
 /** 取 HTTP 状态码（``normalizeError`` 归一后的 ``AppError.status``）。 */

@@ -5595,8 +5595,6 @@ export const enUS = {
         "Current draft version; shows 'no draft saved yet' when there is none.",
       createKeyHint:
         "Application key: the unique identifier used for API lookups; lower-case letters / digits / underscore / hyphen, 2-64 characters, first character must be a letter or digit. Do not change it later.",
-      createKeyInvalid:
-        "Invalid application key: use lower-case letters / digits / underscore / hyphen, 2-64 characters, and start with a letter or digit.",
     },
     // ---- Rule §2.4 · why an action is disabled ----
     guardHints: {
@@ -5793,6 +5791,8 @@ export const enUS = {
       open: "Open designer",
       create: "Create and open wizard",
       createRequired: "Application key and name are required",
+      createKeyInvalid:
+        "Invalid application key: use lower-case letters / digits / underscore / hyphen, 2-64 characters, and start with a letter or digit.",
       appName: "Application name",
       appNameHint:
         "Application name: the name users see; it can still be changed later.",

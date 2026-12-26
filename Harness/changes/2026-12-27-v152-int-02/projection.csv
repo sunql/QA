@@ -1,0 +1,5 @@
+release_id,target,source_digest,object_keys,status,attempts,last_error
+2,DOCUMENT_RELATION,4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945,,OK,0,
+2,GRAPH,1d8f032cf27ada9699a46c1659ec96329abcae40038a18c95806899af4db26c1,class:V152PurchaseOrder|class:V152Supplier,OK,5,
+2,SEMANTIC_RELATION,4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945,,OK,0,
+2,VECTOR,1d8f032cf27ada9699a46c1659ec96329abcae40038a18c95806899af4db26c1,class:V152PurchaseOrder|class:V152Supplier,OK,2,

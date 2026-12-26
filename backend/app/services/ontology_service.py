@@ -72,15 +72,16 @@ from app.services.audit_service import AuditService
 from app.services.embedding_service import EmbeddingService
 from app.services.id_mapping_service import IdMappingService
 from app.services.join_inference import SAGE_X3_REFERENCE_MAP
+from app.services.knowledge.draft_change_service import (
+    KIND_CLASS,
+    KIND_PROPERTY,
+    KIND_SEMANTIC_RELATION,
+    assertNoOpenDraft,
+)
 from app.services.kpi_metric_publish_gate import enforceMetricPublishGate
 from app.services.kpi_metric_reconcile import MeasureSpec, MetricTechnique
 from app.services.kpi_status_machine import assertMetricTransition
 from app.services.kpi_vector_graph_sync import reconcileKpiGraph
-from app.services.knowledge.draft_change_service import (
-    KIND_CLASS,
-    KIND_PROPERTY,
-    assertNoOpenDraft,
-)
 from app.services.messages_zh import (
     MSG_CLASS_ALREADY_EXPIRED,
     MSG_CLASS_INHERIT_CYCLE,
@@ -1662,10 +1663,26 @@ class OntologyService:
                 MSG_ONTOLOGY_RELATION_INVALID_TYPE.format(relationType=dto.relation_type)
             )
         # 两端类存在性：复用 getClass，缺失抛 NotFoundError（404）
-        await self.getClass(session, dto.source_class_id)
-        await self.getClass(session, dto.target_class_id)
+        sourceClass = await self.getClass(session, dto.source_class_id)
+        targetClass = await self.getClass(session, dto.target_class_id)
         if dto.source_class_id == dto.target_class_id:
             raise ValidationError(MSG_ONTOLOGY_RELATION_SELF)
+        # V1.5.2 INT-02：**旧写入口不得绕行草稿**（同三元组已有未发布草稿 ⇒ 409）。
+        from app.services.knowledge.draft_change_service import (
+            assertNoOpenSemanticRelationDraft,
+        )
+
+        relationTypeValue = (
+            dto.relation_type.value
+            if hasattr(dto.relation_type, "value")
+            else str(dto.relation_type)
+        )
+        await assertNoOpenSemanticRelationDraft(
+            session,
+            sourceClassName=sourceClass.class_name,
+            targetClassName=targetClass.class_name,
+            relationType=relationTypeValue,
+        )
 
         existing = await session.execute(
             select(OntologyRelation).where(
@@ -1728,6 +1745,8 @@ class OntologyService:
         entity = await session.get(OntologyRelation, id)
         if entity is None:
             raise NotFoundError(MSG_ONTOLOGY_RELATION_NOT_FOUND.format(id=id))
+        # V1.5.2 INT-02：**旧写入口不得绕行草稿**（该语义关系有未发布草稿 ⇒ 409）。
+        await assertNoOpenDraft(session, kind=KIND_SEMANTIC_RELATION, targetId=id)
         relType = entity.relation_type
         before = _entityToDict(entity)
         await session.flush()

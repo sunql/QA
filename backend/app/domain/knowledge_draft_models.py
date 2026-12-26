@@ -73,11 +73,11 @@ class KnowledgeDraftChange(Base, TimestampMixin):
         nullable=False,
         comment="组内顺序（保证成组发布的确定性）",
     )
-    #: 变更对象类型：PROPERTY / CLASS / DOCUMENT_RELATION。
+    #: 变更对象类型：PROPERTY / CLASS / DOCUMENT_RELATION / SEMANTIC_RELATION。
     target_kind: Mapped[str] = mapped_column(
         String(24),
         nullable=False,
-        comment="变更对象类型：PROPERTY / CLASS / DOCUMENT_RELATION",
+        comment="变更对象类型：PROPERTY / CLASS / DOCUMENT_RELATION / SEMANTIC_RELATION",
     )
     #: 生效行 id（CREATE 时可空）。
     target_id: Mapped[int | None] = mapped_column(
@@ -120,13 +120,27 @@ class KnowledgeDraftChange(Base, TimestampMixin):
         nullable=True,
         comment="候选摘要（审批时绑定；审批后改动 ⇒ 旧批准失效）",
     )
-    #: DRAFT / APPROVED / REJECTED / PUBLISHED。
+    #: 草稿发布后归属的权威版本（``semantic_release.id``）。
+    #:
+    #: ⚠️ **不是** ``base_release_id``：``base_release_id`` 是打开草稿时的基线，
+    #: 本列是**发布产物**；重放投影时按本列回查该版本绑定的草稿项。
+    release_id: Mapped[int | None] = mapped_column(
+        BigIntFk,
+        ForeignKey(
+            "semantic_release.id",
+            ondelete="RESTRICT",
+            name="fk_knowledge_draft_change_release",
+        ),
+        nullable=True,
+        comment="发布后归属的权威版本（semantic_release.id）",
+    )
+    #: DRAFT / APPROVED / REJECTED / PUBLISHED / REVOKED。
     status: Mapped[str] = mapped_column(
         String(16),
         nullable=False,
         default="DRAFT",
         server_default=sa_text("'DRAFT'"),
-        comment="DRAFT / APPROVED / PUBLISHING / REJECTED / PUBLISHED",
+        comment="DRAFT / APPROVED / PUBLISHING / REJECTED / PUBLISHED / REVOKED",
     )
     created_by: Mapped[str] = mapped_column(String(64), nullable=False)
     reviewed_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
@@ -139,12 +153,13 @@ class KnowledgeDraftChange(Base, TimestampMixin):
         Index("ix_knowledge_draft_change_target", "target_kind", "target_id"),
         Index("ix_knowledge_draft_change_status", "status"),
         Index("ix_knowledge_draft_change_base_release", "base_release_id"),
+        Index("ix_knowledge_draft_change_release", "release_id"),
         CheckConstraint(
-            "status IN ('DRAFT','APPROVED','PUBLISHING','REJECTED','PUBLISHED')",
+            "status IN ('DRAFT','APPROVED','PUBLISHING','REJECTED','PUBLISHED','REVOKED')",
             name="ck_knowledge_draft_change_status",
         ),
         CheckConstraint(
-            "target_kind IN ('PROPERTY','CLASS','DOCUMENT_RELATION')",
+            "target_kind IN ('PROPERTY','CLASS','DOCUMENT_RELATION','SEMANTIC_RELATION')",
             name="ck_knowledge_draft_change_target_kind",
         ),
         CheckConstraint(
@@ -210,13 +225,25 @@ class ReleaseProjectionState(Base, TimestampMixin):
     target: Mapped[str] = mapped_column(
         String(24),
         nullable=False,
-        comment="投影目标：DOCUMENT_RELATION / GRAPH / VECTOR",
+        comment="投影目标：DOCUMENT_RELATION / SEMANTIC_RELATION / GRAPH / VECTOR",
     )
     #: 该版本的 manifest 哈希（重放时核对 ⇒ 幂等、不重复）。
     manifest_hash: Mapped[str] = mapped_column(
         String(64),
         nullable=False,
         comment="该版本的 manifest 哈希（重放时核对 ⇒ 幂等、不重复）",
+    )
+    #: 投影**源摘要**（对账用：关系投影 = 草稿项规范化摘要；图/向量 = manifest_hash）。
+    source_digest: Mapped[str | None] = mapped_column(
+        String(64),
+        nullable=True,
+        comment="投影源摘要（对账用：对象键 + 源摘要）",
+    )
+    #: 投影**对象键**列表（对账用；按对象键逐项核对）。
+    object_keys: Mapped[list[str] | None] = mapped_column(
+        _JSONB,
+        nullable=True,
+        comment="投影对象键列表（对账用）",
     )
     #: PENDING / OK / FAILED。
     status: Mapped[str] = mapped_column(
@@ -248,12 +275,20 @@ class ReleaseProjectionState(Base, TimestampMixin):
             name="ck_release_projection_state_status",
         ),
         CheckConstraint(
-            "target IN ('DOCUMENT_RELATION','GRAPH','VECTOR')",
+            "target IN ('DOCUMENT_RELATION','SEMANTIC_RELATION','GRAPH','VECTOR')",
             name="ck_release_projection_state_target",
         ),
         CheckConstraint(
             "manifest_hash ~ '^[0-9a-f]{64}$'",
             name="ck_release_projection_state_manifest_hash",
+        ),
+        CheckConstraint(
+            "source_digest IS NULL OR source_digest ~ '^[0-9a-f]{64}$'",
+            name="ck_release_projection_state_source_digest",
+        ),
+        CheckConstraint(
+            "object_keys IS NULL OR jsonb_typeof(object_keys) = 'array'",
+            name="ck_release_projection_state_object_keys",
         ),
         CheckConstraint(
             "attempts >= 0", name="ck_release_projection_state_attempts"

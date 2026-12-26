@@ -24,6 +24,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Any
@@ -31,7 +32,13 @@ from typing import Any
 #: 变更对象类型。
 KIND_PROPERTY = "PROPERTY"
 KIND_CLASS = "CLASS"
+#: 文档-实体的知识关联（``document_entity_relation``）。
+#:
+#: ⚠️ **不等于语义连线**：语义连线是本体「类 × 类」语义关系
+#: （``ontology_relation``）⇒ 见 :data:`KIND_SEMANTIC_RELATION`。
 KIND_DOCUMENT_RELATION = "DOCUMENT_RELATION"
+#: 本体「类 × 类」语义关系（``ontology_relation``）的增删改。
+KIND_SEMANTIC_RELATION = "SEMANTIC_RELATION"
 
 #: 变更类型。
 OPERATION_CREATE = "CREATE"
@@ -86,6 +93,13 @@ ALLOWED_RELATION_FIELDS = frozenset(
     }
 )
 
+#: 语义关系载荷允许的键（= 可在 **UPDATE** 改的字段）。
+#:
+#: ⚠️ **端点与关系类型是身份**（``sourceClassName`` / ``targetClassName`` /
+#: ``relationType``）⇒ 只在 **CREATE** 时允许（见 :data:`CREATE_IDENTITY_KEYS`）；
+#: UPDATE 改端点 = 删除 + 新建，不得顺手改身份。
+ALLOWED_SEMANTIC_RELATION_FIELDS = frozenset({"description"})
+
 
 class DraftPayloadError(ValueError):
     """载荷非法（未知键 / 键与目标类型不匹配）。"""
@@ -102,7 +116,10 @@ class ResolvedDraftItem:
         targetId: 生效行 id（``CREATE`` 时可空）。
         className: 所属类名（``PROPERTY`` / ``CLASS`` 用）。
         propertyName: 属性名（``PROPERTY`` 用）。
-        relationId: 关联行 id（``DOCUMENT_RELATION`` 用）。
+        relationId: 关联行 id（``DOCUMENT_RELATION`` / ``SEMANTIC_RELATION`` 用）。
+        sourceClassName: 语义关系起点类名（``SEMANTIC_RELATION`` 用）。
+        targetClassName: 语义关系终点类名（``SEMANTIC_RELATION`` 用）。
+        relationType: 语义关系类型（``SEMANTIC_RELATION`` 用）。
     """
 
     kind: str
@@ -112,6 +129,9 @@ class ResolvedDraftItem:
     className: str | None = None
     propertyName: str | None = None
     relationId: int | None = None
+    sourceClassName: str | None = None
+    targetClassName: str | None = None
+    relationType: str | None = None
 
 
 #: **身份键**（CREATE 时必需；UPDATE 时**禁止** ⇒ 改不了已生效对象的身份）。
@@ -124,6 +144,9 @@ CREATE_IDENTITY_KEYS: Mapping[str, frozenset[str]] = MappingProxyType(
         KIND_CLASS: frozenset({"className"}),
         KIND_PROPERTY: frozenset({"className", "propertyName"}),
         KIND_DOCUMENT_RELATION: frozenset(),
+        KIND_SEMANTIC_RELATION: frozenset(
+            {"sourceClassName", "targetClassName", "relationType"}
+        ),
     }
 )
 
@@ -143,6 +166,7 @@ def validatePayload(
         KIND_PROPERTY: ALLOWED_PROPERTY_FIELDS,
         KIND_CLASS: ALLOWED_CLASS_FIELDS,
         KIND_DOCUMENT_RELATION: ALLOWED_RELATION_FIELDS,
+        KIND_SEMANTIC_RELATION: ALLOWED_SEMANTIC_RELATION_FIELDS,
     }.get(kind)
     if allowed is None:
         raise DraftPayloadError(f"未知的变更对象类型：{kind}")
@@ -194,7 +218,8 @@ def applyDraftItemsToManifest(
     ]
     for item in items:
         validatePayload(item.kind, item.payload, operation=item.operation)
-        if item.kind == KIND_DOCUMENT_RELATION:
+        if item.kind in (KIND_DOCUMENT_RELATION, KIND_SEMANTIC_RELATION):
+            # 关联 / 语义关系都不在语义快照分区里 ⇒ 走发布后的投影落库。
             continue
         if item.kind == KIND_CLASS:
             _applyClassItem(classes, item)
@@ -287,10 +312,12 @@ __all__ = [
     "CREATE_IDENTITY_KEYS",
     "ALLOWED_PROPERTY_FIELDS",
     "ALLOWED_RELATION_FIELDS",
+    "ALLOWED_SEMANTIC_RELATION_FIELDS",
     "DraftPayloadError",
     "KIND_CLASS",
     "KIND_DOCUMENT_RELATION",
     "KIND_PROPERTY",
+    "KIND_SEMANTIC_RELATION",
     "OPERATION_CREATE",
     "OPERATION_DELETE",
     "OPERATION_UPDATE",

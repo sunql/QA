@@ -37,9 +37,58 @@ const api = vi.hoisted(() => ({
   validateAiApplicationVersion: vi.fn(),
   getAiApplication: vi.fn(),
   publishAiApplicationVersion: vi.fn(),
+  updateAiApplication: vi.fn(),
+  aiApplicationErrorIssues: (err: unknown) => {
+    const raw = (err as { details?: { errors?: unknown } } | undefined)?.details?.errors;
+    return Array.isArray(raw) ? raw : [];
+  },
+  aiApplicationValidationDetail: (err: unknown) => {
+    const raw = (err as { details?: { errors?: unknown } } | undefined)?.details?.errors;
+    if (!Array.isArray(raw)) return undefined;
+    return raw
+      .map((item) => {
+        const entry = item as { field?: string; message?: string };
+        return `${entry.field ?? ""}: ${entry.message ?? ""}`;
+      })
+      .join("; ");
+  },
 }));
 
 vi.mock("../../../api/aiApplications", () => api);
+
+// 负责人 / 组织范围候选项（需求 1）：候选来自 users / organizations，不是自由文本。
+vi.mock("../../../api/users", () => ({
+  listUsers: vi.fn(async () => [
+    {
+      id: 2,
+      username: "p108-proc",
+      displayName: "采购A",
+      email: null,
+      enabled: true,
+      roleIds: [],
+      roleCodes: [],
+      organizationIds: [],
+      organizationCodes: [],
+      createdTime: "2026-12-24",
+      updatedTime: null,
+    },
+  ]),
+}));
+
+vi.mock("../../../api/organizations", () => ({
+  listOrganizations: vi.fn(async () => [
+    {
+      id: 1,
+      code: "PLANT",
+      name: "工厂",
+      parentId: null,
+      description: null,
+      sortOrder: 0,
+      createdTime: "2026-12-24",
+      updatedTime: null,
+    },
+  ]),
+}));
 
 const CATALOG: AiAppDesignerCatalog = {
   steps: [
@@ -190,6 +239,45 @@ describe("AiAppDesignerWizard", () => {
     expect(screen.getByText("发布")).toBeTruthy();
   });
 
+  it("目录 / 选择键载荷缺字段或为空时不炸渲染期（2026-12-26 CI 红回归）", async () => {
+    // ⚠️ 回归来源：`getAiAppDesignerCatalog()` 返回 undefined 时，此前直接
+    // `catalog.semanticReleases.map(...)` ⇒ 渲染期 TypeError ⇒ unhandled error
+    // ⇒ vitest 退出码 1 ⇒ CI 红（测试用例本身却「全绿」）。
+    api.getAiAppDesignerCatalog.mockResolvedValue(undefined);
+    renderWizard();
+    await waitFor(() => expect(api.getAiAppDesignerCatalog).toHaveBeenCalled());
+    expect(screen.getByTestId("ai-designer-wizard")).toBeTruthy();
+
+    // 部分载荷（只给一个数组）同样不得崩。
+    api.getAiAppDesignerCatalog.mockResolvedValue({ semanticReleases: [] });
+    renderWizard();
+    await waitFor(() => expect(screen.getAllByTestId("ai-designer-wizard").length).toBeGreaterThan(0));
+  });
+
+  it("草稿反解的选择键为 undefined / 缺数组时不炸渲染期", async () => {
+    // 同类缺陷的另一处：`selections.metrics.map(...)`（见 normalizeSelections 注释）。
+    // ⚠️ 必须给一个**含 DRAFT 版本**的应用，否则 restoreDraft 直接早退、根本不会调反解。
+    const draftApp: AiApplication = {
+      ...BASE_APP,
+      versions: [
+        {
+          id: 1,
+          versionNo: 1,
+          status: "DRAFT",
+          manifest: {},
+          manifestDigest: "a".repeat(64),
+          validationStatus: "UNVALIDATED",
+          revision: 1,
+          createdTime: "2026-12-24T00:00:00+00:00",
+        },
+      ],
+    };
+    api.getAiAppDesignerSelections.mockResolvedValue(undefined);
+    renderWizard(draftApp);
+    await waitFor(() => expect(api.getAiAppDesignerSelections).toHaveBeenCalled());
+    expect(screen.getByTestId("ai-designer-wizard")).toBeTruthy();
+  });
+
   it("失效资源阻断推进并展示字段级问题", async () => {
     api.previewAiAppDesignerManifest.mockResolvedValue(INVALID_RESULT);
     renderWizard();
@@ -200,8 +288,8 @@ describe("AiAppDesignerWizard", () => {
     await waitFor(() => expect(screen.getByTestId("ai-designer-issues")).toBeTruthy());
     expect(screen.getByText("tools.toolNames")).toBeTruthy();
     expect(screen.getByText("TOOL_DISABLED")).toBeTruthy();
-    // 未推进（仍停在第 1 步）
-    expect(screen.queryByTestId("ai-designer-tools")).toBeNull();
+    // 未推进（仍停在第 1 步 ⇒ **第 2 步**的内容不得出现）
+    expect(screen.queryByTestId("ai-designer-objects")).toBeNull();
   });
 
   it("校验通过时可推进到下一步", async () => {
@@ -268,6 +356,118 @@ describe("AiAppDesignerWizard", () => {
       ),
     );
     await waitFor(() => expect(screen.getByTestId("ai-designer-tools")).toBeTruthy());
+  });
+
+  it("待维护项（INCOMPLETE）放行并展示清单，硬错误（INVALID）阻断", async () => {
+    api.previewAiAppDesignerManifest.mockResolvedValue({
+      ...VALID_RESULT,
+      validation: {
+        ...VALID_RESULT.validation,
+        valid: false,
+        errors: [
+          {
+            field: "query.kind",
+            reason: "QUERY_INVALID",
+            message: "未选择查询口径",
+            fixEntry: "在向导第 7 步选择查询类型",
+            severity: "INCOMPLETE",
+          },
+        ],
+      },
+    });
+    renderWizard();
+    await waitFor(() => expect(api.getAiAppDesignerCatalog).toHaveBeenCalled());
+
+    await userEvent.click(screen.getByTestId("ai-designer-next"));
+
+    // 待维护 ⇒ **放行**（进入第 2 步），但清单仍然可见
+    await waitFor(() => expect(screen.getByTestId("ai-designer-objects")).toBeTruthy());
+    expect(screen.getByTestId("ai-designer-issues")).toBeTruthy();
+    expect(screen.getByText("query.kind")).toBeTruthy();
+    expect(screen.getAllByText("待维护").length).toBeGreaterThan(0);
+  });
+
+  it("预览 200 但含硬错误（INVALID）时阻断推进", async () => {
+    api.previewAiAppDesignerManifest.mockResolvedValue({
+      ...VALID_RESULT,
+      validation: {
+        ...VALID_RESULT.validation,
+        valid: false,
+        errors: [
+          {
+            field: "tools.toolNames",
+            reason: "TOOL_DISABLED",
+            message: "工具 pending_delivery_query 已禁用",
+            fixEntry: "启用该工具或从清单移除",
+            severity: "INVALID",
+          },
+        ],
+      },
+    });
+    renderWizard();
+    await waitFor(() => expect(api.getAiAppDesignerCatalog).toHaveBeenCalled());
+
+    await userEvent.click(screen.getByTestId("ai-designer-next"));
+
+    await waitFor(() => expect(screen.getByTestId("ai-designer-issues")).toBeTruthy());
+    expect(screen.getByText("tools.toolNames")).toBeTruthy();
+    // **硬错误 ⇒ 阻断**（不得进入第 2 步）
+    expect(screen.queryByTestId("ai-designer-objects")).toBeNull();
+  });
+
+  it("预览 422 时用 details.errors 展示字段级清单并阻断推进", async () => {
+    const failure = Object.assign(new Error("设计器配置不合法"), {
+      status: 422,
+      details: {
+        errors: [
+          {
+            field: "tools.toolNames",
+            reason: "TOOL_DISABLED",
+            message: "工具 pending_delivery_query 已禁用",
+            fixEntry: "启用该工具或从清单移除",
+            severity: "INVALID",
+          },
+        ],
+      },
+    });
+    api.previewAiAppDesignerManifest.mockRejectedValue(failure);
+    renderWizard();
+    await waitFor(() => expect(api.getAiAppDesignerCatalog).toHaveBeenCalled());
+
+    await userEvent.click(screen.getByTestId("ai-designer-next"));
+
+    await waitFor(() => expect(screen.getByTestId("ai-designer-issues")).toBeTruthy());
+    expect(screen.getByText("tools.toolNames")).toBeTruthy();
+    expect(screen.getByText("TOOL_DISABLED")).toBeTruthy();
+    // 未推进（仍停在第 1 步）
+    expect(screen.queryByTestId("ai-designer-objects")).toBeNull();
+  });
+
+  it("第一步维护负责人 / 组织范围（走更新端点，非自由文本）", async () => {
+    api.updateAiApplication.mockResolvedValue({
+      ...BASE_APP,
+      owner: "p108-proc",
+      organizationScope: "PLANT",
+    });
+    renderWizard();
+    await waitFor(() => expect(api.getAiAppDesignerCatalog).toHaveBeenCalled());
+
+    expect(screen.getByTestId("ai-designer-owner")).toBeTruthy();
+    expect(screen.getByTestId("ai-designer-org-scope")).toBeTruthy();
+
+    await userEvent.click(screen.getByRole("combobox", { name: "负责人" }));
+    const option = await screen.findByText("采购A · p108-proc", {
+      selector: ".ant-select-item-option-content",
+    });
+    await userEvent.click(option);
+
+    await waitFor(() =>
+      expect(api.updateAiApplication).toHaveBeenCalledWith("app01-demo", {
+        owner: "p108-proc",
+        // 乐观锁：带上应用当前修订号
+        expectedRevision: BASE_APP.revision,
+      }),
+    );
   });
 
   it("发布冲突时提示刷新", async () => {

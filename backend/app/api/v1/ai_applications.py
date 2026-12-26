@@ -33,6 +33,7 @@ from app.domain.ai_application_schemas import (
     AiApplicationRetireRequest,
     AiApplicationRollbackRequest,
     AiApplicationToolGuardRequest,
+    AiApplicationUpdate,
     AiApplicationVersionCreate,
     AiApplicationVersionRetire,
     AiApplicationVersionUpdate,
@@ -288,6 +289,21 @@ async def getApplication(
     service: AiApplicationService = Depends(getService),
 ) -> ApplicationRead:
     return await service.getApplication(session, appKey, _admin)
+
+
+@router.put(
+    "/{appKey}",
+    response_model=ApplicationRead,
+    summary="更新应用元信息（负责人 / 组织范围 / 名称 / 描述）",
+)
+async def updateApplication(
+    appKey: str,
+    payload: AiApplicationUpdate,
+    _admin: CurrentUser = Depends(requireAdminUser),
+    session: AsyncSession = Depends(getDb),
+    service: AiApplicationService = Depends(getService),
+) -> ApplicationRead:
+    return await service.updateApplication(session, appKey, payload, _admin)
 
 
 @router.post(

@@ -41,9 +41,95 @@ const api = vi.hoisted(() => ({
     (err as { code?: string } | undefined)?.code === "ECONNABORTED",
   isAiApplicationNotFound: (err: unknown) =>
     (err as { response?: { status?: number } } | undefined)?.response?.status === 404,
+  createAiApplication: vi.fn(),
+  updateAiApplication: vi.fn(),
+  getAiAppDesignerCatalog: vi.fn(),
+  getAiAppDesignerSelections: vi.fn(),
+  previewAiAppDesignerManifest: vi.fn(),
+  saveAiAppDesignerDraft: vi.fn(),
+  aiApplicationValidationDetail: vi.fn(() => undefined),
+  aiApplicationErrorIssues: vi.fn(() => []),
 }));
 
 vi.mock("../../api/aiApplications", () => api);
+
+// 负责人 / 组织范围候选项（需求 1）：来自 users / organizations，不是自由文本。
+vi.mock("../../api/users", () => ({
+  listUsers: vi.fn(async () => [
+    {
+      id: 2,
+      username: "p108-proc",
+      displayName: "采购A",
+      email: null,
+      enabled: true,
+      roleIds: [],
+      roleCodes: [],
+      organizationIds: [],
+      organizationCodes: [],
+      createdTime: "2026-12-24",
+      updatedTime: null,
+    },
+  ]),
+}));
+
+vi.mock("../../api/organizations", () => ({
+  listOrganizations: vi.fn(async () => [
+    {
+      id: 1,
+      code: "PLANT",
+      name: "工厂",
+      parentId: null,
+      description: null,
+      sortOrder: 0,
+      createdTime: "2026-12-24",
+      updatedTime: null,
+    },
+  ]),
+}));
+
+/** 设计器资源目录（**完整形状**）。
+ *
+ * ⚠️ 必须在 ``beforeEach`` 里给默认值：`getAiAppDesignerCatalog` 未打桩时返回
+ * `undefined` ⇒ 向导渲染期 `catalog.semanticReleases.map(...)` 抛 TypeError
+ * ⇒ 记为 unhandled error ⇒ **vitest 退出码 1 ⇒ CI 红**（2026-12-26 实证）。
+ */
+const CATALOG = {
+  steps: [],
+  queryKinds: [],
+  semanticReleases: [],
+  objects: [],
+  metrics: [],
+  knowledgeSnapshots: [],
+  modelConfigs: [],
+  tools: [],
+  roles: [],
+  rules: [],
+  datasets: [],
+};
+
+/** 草稿反解出来的选择键（**完整形状**）—— 同 CATALOG，缺字段会炸渲染期。 */
+const SELECTIONS = {
+  releaseId: null,
+  objectCodes: [],
+  metrics: [],
+  snapshotIds: [],
+  modelConfigId: null,
+  promptTemplateId: null,
+  promptVersion: 1,
+  promptContent: null,
+  toolNames: [],
+  allowedRoles: [],
+  ruleCode: null,
+  ruleVersion: null,
+  queryKind: null,
+  queryMetricCode: null,
+  dataset: null,
+  defaultAsOfDate: null,
+  numeratorMetric: null,
+  denominatorMetric: null,
+  evaluationReportId: null,
+  step: "BASIC",
+};
 
 const SUMMARY: AiApplicationSummary = {
   appKey: "procurement-readonly",
@@ -158,6 +244,10 @@ describe("P1-08 AI 应用管理页", () => {
     vi.clearAllMocks();
     api.listAiApplications.mockResolvedValue([SUMMARY]);
     api.getAiApplication.mockResolvedValue(DETAIL);
+    // 设计器目录必须有完整形状（见 CATALOG 注释）⇒ 打开向导不炸渲染期。
+    api.getAiAppDesignerCatalog.mockResolvedValue(CATALOG);
+    // 同理：反解草稿的选择键也必须有完整形状（否则 `selections.metrics.map` 炸渲染期）。
+    api.getAiAppDesignerSelections.mockResolvedValue(SELECTIONS);
     api.validateAiApplicationVersion.mockResolvedValue({
       valid: true,
       manifestDigest: "c".repeat(64),
@@ -366,6 +456,81 @@ describe("P1-08 AI 应用管理页", () => {
     button.focus();
     await userEvent.keyboard("{Enter}");
     await waitFor(() => expect(screen.getByTestId("ai-app-detail")).toBeInTheDocument());
+  });
+
+  it("新建应用时一并维护负责人 / 组织范围（创建即写库）", async () => {
+    api.createAiApplication.mockResolvedValue({ ...DETAIL, appKey: "new-app" });
+    renderPage();
+    await waitFor(() => expect(api.listAiApplications).toHaveBeenCalled());
+
+    await userEvent.click(screen.getByTestId("ai-app-designer-open"));
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.type(
+      within(dialog).getByTestId("ai-app-create-key"),
+      "new-app",
+    );
+    await userEvent.type(
+      within(dialog).getByTestId("ai-app-create-name"),
+      "新应用",
+    );
+
+    // 负责人 / 组织范围是**选择项**（候选来自 users / organizations）
+    await userEvent.click(
+      within(dialog).getByRole("combobox", { name: "负责人" }),
+    );
+    await userEvent.click(
+      await screen.findByText("采购A · p108-proc", {
+        selector: ".ant-select-item-option-content",
+      }),
+    );
+
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "创建并进入向导" }),
+    );
+
+    await waitFor(() =>
+      expect(api.createAiApplication).toHaveBeenCalledWith({
+        appKey: "new-app",
+        name: "新应用",
+        owner: "p108-proc",
+        organizationScope: null,
+      }),
+    );
+  });
+
+  it("卡片可打开设计器（已创建的应用也要能补维护负责人 / 组织范围）", async () => {
+    api.getAiAppDesignerSelections.mockResolvedValue({
+      releaseId: null,
+      objectCodes: [],
+      metrics: [],
+      snapshotIds: [],
+      modelConfigId: null,
+      promptTemplateId: null,
+      promptVersion: 1,
+      promptContent: null,
+      toolNames: [],
+      allowedRoles: [],
+      ruleCode: null,
+      ruleVersion: null,
+      queryKind: null,
+      queryMetricCode: null,
+      dataset: null,
+      defaultAsOfDate: null,
+      numeratorMetric: null,
+      denominatorMetric: null,
+      evaluationReportId: null,
+      step: "BASIC",
+    });
+    renderPage();
+    await waitFor(() => expect(screen.getByText("采购只读问答")).toBeInTheDocument());
+
+    await userEvent.click(
+      screen.getByTestId("ai-app-open-designer-procurement-readonly"),
+    );
+
+    await waitFor(() =>
+      expect(screen.getByTestId("ai-app-designer")).toBeInTheDocument(),
+    );
   });
 
   it("zh-CN and en-US aiApplications dictionaries share identical keys", () => {

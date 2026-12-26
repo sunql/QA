@@ -20,11 +20,28 @@ declare module "axios" {
 // AppError interface — unified error shape for frontend error handling
 // ---------------------------------------------------------------------------
 
-/** Unified error shape: code + status + detail, extends Error. */
+/** Unified error shape: code + status + detail + details, extends Error. */
 export interface AppError extends Error {
   code: string;
   status: number;
   detail?: unknown;
+  /**
+   * 结构化错误详情（后端 ErrorResponse 的 `details` 字段）。
+   *
+   * ⚠️ **必须保留**：领域异常的字段级清单（`details.errors[]`）与业务码
+   * （`details.code`）都在这里；只读 `detail`（后端恒为 null）会把它们整体丢掉
+   * ⇒ 页面只剩「HTTP 422」，用户无从定位是哪个字段、为什么。
+   */
+  details?: unknown;
+}
+
+/** 从任意结构里读字符串形态的业务码（`{code: "..."}`）。 */
+function readErrorCode(value: unknown): string | undefined {
+  if (typeof value !== "object" || value === null || !("code" in value)) {
+    return undefined;
+  }
+  const code = (value as { code: unknown }).code;
+  return typeof code === "string" && code ? code : undefined;
 }
 
 /**
@@ -41,12 +58,15 @@ export interface AppError extends Error {
  */
 export function normalizeError(err: AxiosError<ApiResponse<unknown>>): AppError {
   const status = err.response?.status ?? 0;
-  const rawDetail = (err.response?.data as { detail?: unknown } | undefined)?.detail;
+  const body = err.response?.data as
+    | { detail?: unknown; details?: unknown; error?: unknown }
+    | undefined;
+  const rawDetail = body?.detail;
+  const details = body?.details;
   const detail = rawDetail ?? null;
-  const code =
-    typeof rawDetail === "object" && rawDetail !== null && "code" in rawDetail
-      ? String((rawDetail as { code: unknown }).code)
-      : "UNKNOWN";
+  // 业务码：优先 `details.code`（领域异常口径，如 REVISION_CONFLICT），
+  // 其次 `detail.code`（早期口径），都没有才是 UNKNOWN。
+  const code = readErrorCode(details) ?? readErrorCode(rawDetail) ?? "UNKNOWN";
   // 后端 ErrorResponse(CamelModel) 的业务文案放在响应体顶层 `error`（字符串），
   // `detail` 恒为 null —— 只读 detail 会把「工具不存在：X」这类诊断丢掉，
   // 页面只能拿到 axios 的 "Request failed with status code 422"。
@@ -65,7 +85,12 @@ export function normalizeError(err: AxiosError<ApiResponse<unknown>>): AppError 
           : err.message ?? "Unknown error";
 
   // Object.assign to a fresh Error — same pattern as brief GREEN
-  const appErr: AppError = Object.assign(new Error(message), { code, status, detail });
+  const appErr: AppError = Object.assign(new Error(message), {
+    code,
+    status,
+    detail,
+    details,
+  });
 
   return appErr;
 }

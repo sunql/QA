@@ -11,9 +11,13 @@ from pydantic import ValidationError as PydanticValidationError
 from app.domain.ai_application_schemas import AiAppDesignerSelections
 from app.services.ai_application_designer import (
     DESIGNER_STEPS,
+    _incompleteProblem,
+    _problem,
+    _raiseProblems,
     containsCredentialLikeText,
     containsSqlLikeText,
     designerConfigDigest,
+    incompleteProblems,
 )
 from app.services.ai_application_designer_build import selectionsFromManifest
 from app.services.ai_application_manifest import (
@@ -182,3 +186,39 @@ def test_向导步骤顺序固定() -> None:
         "TRIAL_EVAL",
         "PUBLISH",
     )
+
+
+# ---------------------------------------------------------------------------
+# 需求 2 · 严重度分级（INCOMPLETE 待维护 / INVALID 硬错误）
+# ---------------------------------------------------------------------------
+
+
+def test_待维护问题不抛异常() -> None:
+    """「还没填」只列入清单，不阻断向导推进。"""
+    problems = [
+        _incompleteProblem(
+            "query.kind", "QUERY_INVALID", "未选择查询口径", "在向导第 7 步选择查询类型"
+        )
+    ]
+    _raiseProblems(problems)  # 不抛
+    assert len(incompleteProblems(problems)) == 1
+
+
+def test_硬错误仍然抛异常且带严重度() -> None:
+    from app.domain.exceptions import ValidationError
+
+    problems = [
+        _incompleteProblem("query.kind", "QUERY_INVALID", "未选择查询口径", "在向导第 7 步选择查询类型"),
+        _problem("tools.toolNames", "TOOL_DISABLED", "工具 x 已禁用", "启用该工具"),
+    ]
+    with pytest.raises(ValidationError) as excinfo:
+        _raiseProblems(problems)
+    errors = excinfo.value.details["errors"]
+    assert {item["reason"] for item in errors} == {"QUERY_INVALID", "TOOL_DISABLED"}
+    assert {item["severity"] for item in errors} == {"INCOMPLETE", "INVALID"}
+
+
+def test_问题字典带严重度字段() -> None:
+    problem = _incompleteProblem("query.dataset", "QUERY_INVALID", "未选择数据集", "选择数据集")
+    assert problem.asDict()["severity"] == "INCOMPLETE"
+    assert _problem("a", "B", "c", "d").asDict()["severity"] == "INVALID"

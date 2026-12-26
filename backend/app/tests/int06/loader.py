@@ -20,7 +20,7 @@ from __future__ import annotations
 import asyncio
 from typing import Any, Protocol
 
-from app.tests.int06 import ddl
+from app.tests.int06 import ddl, snapshot
 
 
 class SqlExecutor(Protocol):
@@ -57,8 +57,13 @@ class MySqlExecutor:
 
         async with self._connection.cursor(aiomysql.DictCursor) as cursor:
             await cursor.execute(sql)
-            rows = await cursor.fetchall()
-            return [dict(row) for row in rows or []]
+            hasResult = cursor.description is not None
+            rows = await cursor.fetchall() if hasResult else []
+        if not hasResult:
+            # DDL/DML：未开 autocommit 的连接须显式提交（否则装载行不可见）。
+            await self._connection.commit()
+            return []
+        return [dict(row) for row in rows or []]
 
 
 class OracleExecutor:
@@ -99,8 +104,12 @@ async def loadSnapshot(
     schema: str | None = None,
     other: str | None = None,
     drop: bool = True,
+    verify: bool = True,
 ) -> None:
-    """装载快照（清理 → 建表 → 灌数）。"""
+    """装载快照（清理 → 建表 → 灌数 → 行数核对）。
+
+    ⚠️ 行数核对失败 ⇒ 抛 ``RuntimeError``（**先阻止对照**，不拿缺行快照继续比摘要）。
+    """
     for statement in ddl.ddlStatements(
         dialect, schema=schema, other=other, drop=drop
     ):
@@ -109,6 +118,71 @@ async def loadSnapshot(
         dialect, schema=schema, other=other
     ):
         await executor.run(statement)
+    if verify:
+        await verifyLoadedSnapshot(
+            executor, dialect, schema=schema, other=other
+        )
+
+
+async def snapshotRowCounts(
+    executor: SqlExecutor,
+    dialect: str,
+    *,
+    schema: str | None = None,
+    other: str | None = None,
+) -> dict[str, int]:
+    """回查四张对照表的实际行数（装载后的独立核对）。"""
+    names = ddl.DIALECT_NAMES[dialect]
+    main = schema or names["schema"]
+    shadow = other or names["other"]
+    targets = (
+        ("order", main, snapshot.ORDER_TABLE),
+        ("receipt", main, snapshot.RECEIPT_TABLE),
+        ("shadowOrder", shadow, snapshot.OTHER_ORDER_TABLE),
+        ("shadowReceipt", shadow, snapshot.OTHER_RECEIPT_TABLE),
+    )
+    counts: dict[str, int] = {}
+    for key, target, table in targets:
+        rows = await queryRows(
+            executor, f"SELECT COUNT(*) AS ROW_COUNT FROM {target}.{table}"
+        )
+        if len(rows) != 1:
+            raise RuntimeError(
+                f"行数回查异常：{target}.{table} 返回 {len(rows)} 行"
+            )
+        value = snapshot._pick(rows[0], "ROW_COUNT")
+        if value is None:
+            raise RuntimeError(f"行数回查异常：{target}.{table} 缺 ROW_COUNT 列")
+        counts[key] = int(value)
+    return counts
+
+
+async def verifyLoadedSnapshot(
+    executor: SqlExecutor,
+    dialect: str,
+    *,
+    schema: str | None = None,
+    other: str | None = None,
+) -> None:
+    """核对装载行数与方言中立快照逐表一致（缺行/多行 ⇒ 立即失败）。"""
+    expected = {
+        "order": len(snapshot.ORDER_ROWS),
+        "receipt": len(snapshot.RECEIPT_ROWS),
+        "shadowOrder": len(snapshot.OTHER_ORDER_ROWS),
+        "shadowReceipt": len(snapshot.OTHER_RECEIPT_ROWS),
+    }
+    actual = await snapshotRowCounts(
+        executor, dialect, schema=schema, other=other
+    )
+    mismatches = [
+        f"{key}: expected {expected[key]}, got {actual[key]}"
+        for key in expected
+        if actual[key] != expected[key]
+    ]
+    if mismatches:
+        raise RuntimeError(
+            "快照装载行数不一致（已阻止对照）：" + "; ".join(mismatches)
+        )
 
 
 async def queryRows(
@@ -126,4 +200,6 @@ __all__ = [
     "executorFor",
     "loadSnapshot",
     "queryRows",
+    "snapshotRowCounts",
+    "verifyLoadedSnapshot",
 ]

@@ -102,6 +102,8 @@ _WRITE_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/api/v1/ontology-modeling/candidates/{candidateId}/modify"),
         ("POST", "/api/v1/ontology-modeling/candidates/{candidateId}/merge"),
         ("POST", "/api/v1/ontology-modeling/candidates/{candidateId}/reject"),
+        # ONT-08 · V1.5.2 C4：按批作废未发布候选（保留人工决定与审计）。
+        ("POST", "/api/v1/ontology-modeling/candidates/void"),
         # GOV-01 · V1.5.1 B 线：质量联查台账的治理写动作（扫描 / 认领 / 整改 /
         # 复检）⇒ 全部 admin（扫描会跑遍三域；认领与复检会改台账状态与流水）。
         ("POST", "/api/v1/governance/quality/scan"),

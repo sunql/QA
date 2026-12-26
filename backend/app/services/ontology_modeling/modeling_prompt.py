@@ -52,7 +52,7 @@ from app.domain.ontology_modeling_models import (
 #: 允许哪些字段** ⇒ 真实模型（本地 Qwen4-35B 首轮基线）**100% 被判越界**
 #: （43/43 条 INVALID）⇒ 提示里**必须**逐类型列出白名单（由
 #: ``ALLOWED_PAYLOAD_KEYS`` 同一份 SSOT 渲染 ⇒ 不漂移）。
-PROMPT_VERSION = "ont08-modeling-v2"
+PROMPT_VERSION = "ont08-modeling-v3"
 
 #: 候选类型的取值域（与 ``modeling_candidate`` 的 CHECK 逐字一致）。
 CANDIDATE_TYPES: frozenset[str] = frozenset(
@@ -457,6 +457,9 @@ _SYSTEM_PROMPT = """你是「本体建模候选生成器」。基于给定的**�
 各候选类型的 payload 允许键（**逐字照抄，不要增删**）：
 {payload_contract}
 
+RELATION 候选的 relationType 只能取下列值之一（**逐字照抄**；由 C1 语义关系白名单渲染）：
+{relation_type_contract}
+
 targetKey 的**固定写法**（**逐字照抄**；前缀与仓内 ``ontology_object_key`` 同口径）：
 {target_key_contract}
 """
@@ -502,15 +505,31 @@ def _targetKeyContract() -> str:
     )
 
 
+def _relationTypeContract() -> str:
+    """RELATION 的 ``relationType`` 白名单（单点事实源 = C1 的 ``SEMANTIC_RELATION_TYPES``）。
+
+    ⚠️ 真实模型首轮（``Qwen4-35B-A3B-4bit``）产出了 ``ONE_TO_MANY`` —— 不在 C1
+    ``ClassRelationType`` 白名单 ⇒ 采纳必然 422 ``INVALID_RELATION_TYPE``。
+    提示必须由同一份 SSOT 渲染，否则模型会继续发明关系类型。
+    """
+    from app.services.knowledge.draft_semantic_relation import (
+        SEMANTIC_RELATION_TYPES,
+    )
+
+    return ", ".join(sorted(SEMANTIC_RELATION_TYPES))
+
+
 def _systemPrompt() -> str:
     """渲染 system 提示（把白名单契约 + 键写法填进去）。
 
     ⚠️ 用 ``replace`` 而不是 ``str.format``：提示里带 JSON 示例的 ``{`` / ``}``
     ⇒ ``format`` 会把它当占位符炸掉。
     """
-    return _SYSTEM_PROMPT.replace(
-        "{payload_contract}", _payloadContract()
-    ).replace("{target_key_contract}", _targetKeyContract())
+    return (
+        _SYSTEM_PROMPT.replace("{payload_contract}", _payloadContract())
+        .replace("{relation_type_contract}", _relationTypeContract())
+        .replace("{target_key_contract}", _targetKeyContract())
+    )
 
 
 __all__ = [

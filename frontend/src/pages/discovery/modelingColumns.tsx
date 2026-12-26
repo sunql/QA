@@ -342,13 +342,11 @@ function ModelingActions(props: {
     candidate.status === "INVALID" ||
     !candidate.sourceRefs ||
     candidate.sourceRefs.length === 0;
-  // ⚠️ **RELATION / RULE 候选不可落草稿**（后端 `ONT08_EDIT_NOT_DRAFTABLE`）：
-  // INT-02 草稿类型只覆盖类 / 属性 / 说明 / 文档关联 / 术语待审 ⇒
-  // 这两类**接受 / 修改**必然 409（2026-12-26 用户实测 RULE 候选 409）。
-  // ⇒ 前端提前挡住并说明（**合并 / 驳回不受影响**：两者只记事件，不落草稿）。
-  const notDraftable =
-    candidate.candidateType === "RELATION" ||
-    candidate.candidateType === "RULE";
+  // ⚠️ **RULE 候选不可落草稿**（后端 409 `ONT08_EDIT_NOT_DRAFTABLE`）：
+  // RULE 交 RULE-01（B2）审阅（审阅契约待联调）⇒ 本包不落草稿；
+  // RELATION 已接 C1 的 `SEMANTIC_RELATION` 草稿类型（V1.5.2）⇒ 可以接受 / 修改。
+  // （**合并 / 驳回不受影响**：两者只记事件，不落草稿。）
+  const notDraftable = candidate.candidateType === "RULE";
   const acceptDisabled = decided || noSource || notDraftable;
   const hint = (action: "accept" | "modify" | "merge" | "reject"): string =>
     notDraftable && (action === "accept" || action === "modify")

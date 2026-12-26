@@ -293,11 +293,22 @@ def test_prompt_states_target_key_convention() -> None:
     assert "relation:<起点>#<关系类型>#<终点>" in system
 
 
+def test_prompt_enumerates_allowed_relation_types() -> None:
+    """RELATION 的 ``relationType`` 白名单必须进提示（与 C1 同一份 SSOT）。"""
+    from app.services.knowledge.draft_semantic_relation import (
+        SEMANTIC_RELATION_TYPES,
+    )
+
+    system = buildModelingMessages([])[0].content
+    for relation_type in SEMANTIC_RELATION_TYPES:
+        assert relation_type in system
+
+
 def test_prompt_version_is_bumped_when_contract_changes() -> None:
     """提示契约变了 ⇒ 版本号必须变（否则数字不可追溯）。"""
     from app.services.ontology_modeling.modeling_prompt import PROMPT_VERSION
 
-    assert PROMPT_VERSION == "ont08-modeling-v2"
+    assert PROMPT_VERSION == "ont08-modeling-v3"
 
 
 # ---------------------------------------------------------------------------

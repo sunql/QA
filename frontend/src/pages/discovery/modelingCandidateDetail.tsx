@@ -5,19 +5,77 @@
  */
 
 import { Button, Space, Tag, Typography } from "antd";
-import type { ModelingCandidate, ModelingCandidateEvent } from "../../api/ontologyModeling";
+import type {
+  KnowledgeDraftGroup,
+  ModelingCandidate,
+  ModelingCandidateEvent,
+} from "../../api/ontologyModeling";
 import { eventActionLabel, type Translate } from "./modelingLabels";
 
 const { Text, Paragraph } = Typography;
 
-/** 展开行：**候选载荷（JSON 原文 + 中文说明）+ 处置流水**。 */
+/** 生成的草稿（**回读**：只读，不改生效本体）。 */
+function DraftSection(props: {
+  candidate: ModelingCandidate;
+  draft: KnowledgeDraftGroup | null;
+  draftLoading: boolean;
+  t: Translate;
+  onLoadDraft: (draftRef: string) => void;
+}): JSX.Element | null {
+  const { candidate, draft, draftLoading, t, onLoadDraft } = props;
+  if (!candidate.draftRef) return null;
+  return (
+    <Paragraph>
+      <Text strong>{t("ontologyModeling.draftSection")}</Text>
+      <Text type="secondary">
+        {" "}
+        {t("ontologyModeling.draftRefLabel")}：{candidate.draftRef}
+      </Text>
+      <Button
+        size="small"
+        style={{ marginLeft: 8 }}
+        loading={draftLoading}
+        data-testid="ontology-modeling-load-draft"
+        onClick={() => onLoadDraft(candidate.draftRef as string)}
+      >
+        {t("ontologyModeling.loadDraft")}
+      </Button>
+      {draft ? (
+        <Space direction="vertical" size={2} style={{ marginTop: 4 }}>
+          <Text>
+            {t("ontologyModeling.draftStatus")}：{draft.status}
+          </Text>
+          {(draft.items ?? []).length === 0 ? (
+            <Text type="secondary">{t("ontologyModeling.draftEmpty")}</Text>
+          ) : (
+            (draft.items ?? []).map((item) => (
+              <Tag key={item.id} data-testid="ontology-modeling-draft-item">
+                {item.kind} · {item.operation}
+                {" — "}
+                {JSON.stringify(item.payload ?? {})}
+              </Tag>
+            ))
+          )}
+        </Space>
+      ) : null}
+    </Paragraph>
+  );
+}
+
+/** 展开行：**候选载荷（JSON 原文 + 中文说明）+ 草稿回读 + 处置流水**。 */
 export function ModelingCandidateDetail(props: {
   candidate: ModelingCandidate;
   events: ModelingCandidateEvent[];
+  draft?: KnowledgeDraftGroup | null;
+  draftLoading?: boolean;
   t: Translate;
   onLoadHistory: (candidate: ModelingCandidate) => void;
+  onLoadDraft?: (draftRef: string) => void;
 }): JSX.Element {
   const { candidate, events, t, onLoadHistory } = props;
+  const draft = props.draft ?? null;
+  const draftLoading = props.draftLoading ?? false;
+  const onLoadDraft = props.onLoadDraft ?? (() => undefined);
   return (
     <Space direction="vertical" size={6} style={{ width: "100%" }}>
       <Paragraph>
@@ -30,6 +88,13 @@ export function ModelingCandidateDetail(props: {
           {JSON.stringify(candidate.payload ?? {}, null, 2)}
         </pre>
       </Paragraph>
+      <DraftSection
+        candidate={candidate}
+        draft={draft}
+        draftLoading={draftLoading}
+        t={t}
+        onLoadDraft={onLoadDraft}
+      />
       <Paragraph>
         <Text strong>{t("ontologyModeling.history")}</Text>
         <Button

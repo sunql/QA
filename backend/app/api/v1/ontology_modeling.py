@@ -11,6 +11,7 @@
 - ``POST /candidates/{id}/modify``  修改后接受（仍只生成草稿）
 - ``POST /candidates/{id}/merge``   合并到另一个目标键
 - ``POST /candidates/{id}/reject``  驳回（保留历史）
+- ``POST /candidates/void``         按批作废未发布候选（已决跳过）
 - ``GET  /baseline``              效果基线（候选 vs **固定真值** ⇒ 数字可复算）
 
 门禁分层
@@ -35,7 +36,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser, getCurrentUser, getDb, requireAdmin
 from app.domain.exceptions import NotFoundError
-from app.domain.ontology_modeling_models import ModelingCandidate, ModelingRun
+from app.domain.ontology_modeling_models import ModelingRun
 from app.schemas.ontology_modeling import (
     BaselineMetricsRead,
     BaselineTypeMetricsRead,
@@ -44,6 +45,8 @@ from app.schemas.ontology_modeling import (
     CandidateModifyRequest,
     CandidateRejectRequest,
     CandidateReviewRead,
+    CandidateVoidRead,
+    CandidateVoidRequest,
     ModelingCandidateEventRead,
     ModelingCandidateRead,
     ModelingRunCreate,
@@ -51,8 +54,8 @@ from app.schemas.ontology_modeling import (
 )
 from app.services.ontology_modeling.modeling_baseline import buildBaseline
 from app.services.ontology_modeling.modeling_review import OntologyModelingReviewService
-from app.services.ontology_modeling.modeling_service import OntologyModelingService
 from app.services.ontology_modeling.modeling_scope import resolveScope
+from app.services.ontology_modeling.modeling_service import OntologyModelingService
 
 router = APIRouter(
     prefix="/ontology-modeling",
@@ -150,6 +153,7 @@ async def listModelingCandidates(
         status=status,
         limit=limit,
         offset=offset,
+        actor=user,
     )
     return [ModelingCandidateRead.model_validate(_candidatePayload(row)) for row in rows]
 
@@ -160,10 +164,10 @@ async def getModelingCandidate(
     session: AsyncSession = Depends(getDb),
     user: CurrentUser = Depends(requireAdmin),
 ) -> ModelingCandidateRead:
-    """候选详情。"""
-    candidate = await _modelingService.getCandidate(session, candidateId)
-    if candidate is None:
-        raise NotFoundError(f"建模候选 {candidateId} 不存在")
+    """候选详情（**按当前授权**过滤：撤权后不可见）。"""
+    candidate = await _requireVisibleCandidate(
+        session, candidateId=candidateId, user=user
+    )
     return ModelingCandidateRead.model_validate(_candidatePayload(candidate))
 
 
@@ -175,7 +179,8 @@ async def listModelingCandidateEvents(
     session: AsyncSession = Depends(getDb),
     user: CurrentUser = Depends(requireAdmin),
 ) -> list[ModelingCandidateEventRead]:
-    """候选的**处置流水**（驳回历史可查）。"""
+    """候选的**处置流水**（驳回历史可查；候选不可见 ⇒ 404）。"""
+    await _requireVisibleCandidate(session, candidateId=candidateId, user=user)
     rows = await _modelingService.listEvents(session, candidateId=candidateId)
     return [
         ModelingCandidateEventRead.model_validate(
@@ -201,7 +206,8 @@ async def acceptModelingCandidate(
     session: AsyncSession = Depends(getDb),
     user: CurrentUser = Depends(requireAdmin),
 ) -> CandidateReviewRead:
-    """接受一条候选 ⇒ **只生成草稿**（生效版不变）。"""
+    """接受一条候选 ⇒ **只生成草稿**（生效版不变；撤权候选 ⇒ 404）。"""
+    await _requireVisibleCandidate(session, candidateId=candidateId, user=user)
     outcome = await _reviewService.acceptCandidate(
         session,
         candidateId=candidateId,
@@ -225,7 +231,8 @@ async def modifyModelingCandidate(
     session: AsyncSession = Depends(getDb),
     user: CurrentUser = Depends(requireAdmin),
 ) -> CandidateReviewRead:
-    """修改候选载荷后接受（仍**只生成草稿**）。"""
+    """修改候选载荷后接受（仍**只生成草稿**；撤权候选 ⇒ 404）。"""
+    await _requireVisibleCandidate(session, candidateId=candidateId, user=user)
     outcome = await _reviewService.modifyCandidate(
         session,
         candidateId=candidateId,
@@ -250,7 +257,8 @@ async def mergeModelingCandidate(
     session: AsyncSession = Depends(getDb),
     user: CurrentUser = Depends(requireAdmin),
 ) -> CandidateReviewRead:
-    """把候选**合并**到另一个目标键（重复对象 ⇒ 合并，不新增）。"""
+    """把候选**合并**到另一个目标键（重复对象 ⇒ 合并，不新增；撤权候选 ⇒ 404）。"""
+    await _requireVisibleCandidate(session, candidateId=candidateId, user=user)
     outcome = await _reviewService.mergeCandidate(
         session,
         candidateId=candidateId,
@@ -275,7 +283,8 @@ async def rejectModelingCandidate(
     session: AsyncSession = Depends(getDb),
     user: CurrentUser = Depends(requireAdmin),
 ) -> CandidateReviewRead:
-    """驳回一条候选（**保留历史**）。"""
+    """驳回一条候选（**保留历史**；撤权候选 ⇒ 404）。"""
+    await _requireVisibleCandidate(session, candidateId=candidateId, user=user)
     outcome = await _reviewService.rejectCandidate(
         session,
         candidateId=candidateId,
@@ -288,6 +297,27 @@ async def rejectModelingCandidate(
             "status": outcome.status,
             "draftRef": outcome.draft_ref,
             "note": outcome.note,
+        }
+    )
+
+
+@router.post("/candidates/void", response_model=CandidateVoidRead)
+async def voidModelingCandidates(
+    payload: CandidateVoidRequest,
+    session: AsyncSession = Depends(getDb),
+    user: CurrentUser = Depends(requireAdmin),
+) -> CandidateVoidRead:
+    """**按批作废**未发布候选（已决候选跳过 ⇒ 保留人工决定与审计）。"""
+    outcome = await _reviewService.voidCandidates(
+        session,
+        candidateIds=payload.candidate_ids,
+        actor=user.userId,
+        note=payload.note,
+    )
+    return CandidateVoidRead.model_validate(
+        {
+            "voidedIds": list(outcome.voided_ids),
+            "skippedIds": list(outcome.skipped_ids),
         }
     )
 
@@ -322,6 +352,18 @@ async def getModelingBaseline(
             "elapsedMs": metrics.elapsed_ms,
         }
     )
+
+
+async def _requireVisibleCandidate(
+    session: AsyncSession, *, candidateId: int, user: CurrentUser
+) -> Any:
+    """按**当前授权**取候选；不可见（已撤权 / 不存在）⇒ 404（不泄露存在性）。"""
+    candidate = await _modelingService.getCandidate(
+        session, candidateId, actor=user
+    )
+    if candidate is None:
+        raise NotFoundError(f"建模候选 {candidateId} 不存在")
+    return candidate
 
 
 def _runPayload(run: Any) -> dict[str, Any]:

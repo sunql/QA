@@ -5034,7 +5034,7 @@ export const zhCN = {
     title: "AI 辅助本体建模",
     draftOnlyHint: "接受候选只生成草稿，不改生效本体",
     draftOnlyDesc:
-      "接受 / 修改只落 INT-02 草稿，生效本体在发布前一个字都不变；无来源候选不可采纳；关系与规则候选当前不可落草稿。",
+      "接受或修改只会生成一份草稿；发布之前，正在使用的本体一个字都不会变。没有来源的候选不能接受；关系、规则这两类候选目前不能落草稿。",
     baselineTitle: "效果基线（候选 vs 固定真值）",
     truthVersion: "真值版本",
     scopeNote: "适用范围",
@@ -5048,7 +5048,7 @@ export const zhCN = {
     elapsed: "耗时",
     unknown: "未知",
     candidateTitle: "建模候选",
-    scope: "范围",
+    scope: "适用范围",
     scopePlaceholder: "选择一次建模运行",
     type: "类型",
     targetKey: "目标键",
@@ -5105,7 +5105,76 @@ export const zhCN = {
     },
     notDraftableHint: "该类型候选不可落草稿（草稿类型未覆盖）：RELATION 交关系类处置、RULE 交 RULE-01 审阅；可用「合并」或「驳回」记录处置",
     adminRequired: "AI 建模需要管理员权限",
-    adminRequiredDesc: "建模运行与候选处置均为管理员操作；请用管理员账号登录后再试。"
+    adminRequiredDesc: "建模运行与候选处置均为管理员操作；请用管理员账号登录后再试。",
+    // ── 面向一般用户的说明（2026-12-26：界面英文太多 ⇒ 补中文解释）──
+    introTitle: "这个页签是干什么的：让模型先提「建模候选」，人来把关",
+    introStep1:
+      "第 1 步 · 发起建模：选一个发现源（你有权限的库表 / 文档），模型按范围提出候选。",
+    introStep2:
+      "第 2 步 · 逐条处置：每条候选都要人工过一遍，可以接受 / 修改 / 合并 / 驳回。",
+    introStep3:
+      "第 3 步 · 去画布发布：接受的结果只是草稿，要到「本体管理」的画布里发布才生效。",
+    baselineNote:
+      "这一块是模型这次「提得准不准」的自评（与一份固定的对照清单比对），与治理效果无关。",
+    payloadHint:
+      "这是模型产出的原始 JSON，看的是模型到底提出了什么；每个字段的含义见《AI 建模使用说明书》第 4 节。",
+    sourceNoCoordinate: "未指明位置",
+    scopeTables: "{count} 张表",
+    scopeDocuments: "{count} 个文档",
+    scopeFallback: "范围 #{id}",
+    keyKind: {
+      class: "本体类",
+      object: "对象",
+      property: "属性",
+      relation: "关系",
+      term: "术语",
+      metric: "指标",
+      description: "业务说明",
+      rule: "规则",
+      other: "其他",
+    },
+    sourceKind: {
+      table: "表",
+      column: "列",
+      document: "文档",
+    },
+    runStatusLabels: {
+      PENDING: "待开始",
+      RUNNING: "进行中",
+      SUCCEEDED: "已完成",
+      FAILED: "失败",
+      VOID: "已作废",
+    },
+    eventActionLabels: {
+      ACCEPTED: "已接受",
+      MODIFIED: "修改后接受",
+      MERGED: "已合并",
+      REJECTED: "已驳回",
+    },
+    colHint: {
+      type: "模型提议的是什么：对象 / 属性 / 关系 / 术语 / 指标关联 / 业务说明 / 规则。",
+      targetKey: "这条候选对应本体里的哪个东西；上面一行是中文说明，下面是原始标识（可用来反查）。",
+      source: "模型是从哪儿看出来的：哪张表、哪一列或哪份文档（只有位置，不含原文）。",
+      reason: "模型为什么提出这条候选。",
+      conflict: "与现有本体或权限边界抵触的地方；没有就显示「无冲突」。",
+      similar: "可能和它重复的既有对象；决定接受还是合并前先看清这里。",
+      status: "这条候选当前的处置状态。",
+      action: "对这条候选做决定；每个动作都只影响草稿。",
+    },
+    actionHint: {
+      accept: "接受：认可这条候选，只生成草稿，生效的本体不变。",
+      modify: "修改：先改候选内容再接受，改动同样只进草稿。",
+      merge: "合并：并入已有的目标键，不新增对象。",
+      reject: "驳回：不采纳，处置记录保留在流水里可查。",
+    },
+    actionHintTitle: "这一步会做什么",
+    actionTargetLabel: "正在处置的候选",
+    actionModalHint: {
+      accept: "接受后只会生成一份草稿，生效的本体一个字都不会变；稍后到画布里发布才会生效。",
+      modify: "修改只改这份草稿的内容，不会影响生效的本体。",
+      merge: "合并 = 并入下面填写的目标键，不会新增对象。",
+      reject: "驳回 = 不采纳，但处置记录会保留在处置流水里，随时可查。",
+    }
   },
   dictionaryConfig: {
     title: "字典配置",

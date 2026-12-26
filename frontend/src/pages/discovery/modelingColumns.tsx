@@ -4,8 +4,12 @@
  * ⇒ 单独成文件后 ``ModelingPanel`` 只管数据与动作，两边都好读。
  *
  * ⚠️ 渲染**只带坐标**（表名 / 列名 / 文档 id + 版本）⇒ 界面上**不出现原文**。
+ *
+ * ⚠️ **面向一般用户**：内部标识（`class:PurOrder`、`table`）**保留**（要能反查）
+ *    ⇒ 但**旁边必须给中文解释**（见 `modelingLabels.ts`）。
  */
 
+import { QuestionCircleOutlined } from "@ant-design/icons";
 import { Space, Tag, Tooltip, Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import type {
@@ -14,10 +18,14 @@ import type {
   ModelingSimilarObject,
   ModelingSourceRef,
 } from "../../api/ontologyModeling";
+import {
+  describeSourceCoordinate,
+  explainTargetKey,
+  sourceKindLabel,
+  type Translate,
+} from "./modelingLabels";
 
 const { Text } = Typography;
-
-type Translate = (key: string, vars?: Record<string, string | number | boolean>) => string;
 
 /** 候选类型 ⇒ 徽标配色。 */
 const TYPE_COLOR: Record<string, string> = {
@@ -41,6 +49,47 @@ const STATUS_COLOR: Record<string, string> = {
   VOID: "default",
 };
 
+/** 取词条；**缺词条时回退原值**（不把内部键裸露给用户）。 */
+function labelOf(value: string, prefix: string, t: Translate): string {
+  const key = `${prefix}.${value}`;
+  const label = t(key);
+  return label === key ? value : label;
+}
+
+/** 表头（标题 + 「这一列是什么」的说明）。 */
+function columnTitle(label: string, hint: string): JSX.Element {
+  return (
+    <span>
+      {label}
+      <Text type="secondary" style={{ marginLeft: 4 }}>
+        <Tooltip title={hint}>
+          <QuestionCircleOutlined />
+        </Tooltip>
+      </Text>
+    </span>
+  );
+}
+
+/** 渲染**目标键**（中文解释 + 原始标识）。 */
+export function renderTargetKey(
+  targetKey: string,
+  t: Translate,
+): JSX.Element {
+  const explained = explainTargetKey(targetKey, t);
+  return (
+    <Space direction="vertical" size={0}>
+      <Text>
+        {explained.detail
+          ? `${explained.kindLabel} ${explained.detail}`
+          : explained.kindLabel}
+      </Text>
+      <Text type="secondary" style={{ fontSize: 12 }}>
+        {explained.raw}
+      </Text>
+    </Space>
+  );
+}
+
 /** 渲染**来源**（坐标；无原文）。 */
 export function renderSourceRefs(
   refs: ModelingSourceRef[],
@@ -51,28 +100,20 @@ export function renderSourceRefs(
   }
   return (
     <Space direction="vertical" size={2}>
-      {refs.map((ref, index) => (
-        <Tag key={`${ref.kind ?? "ref"}-${index}`}>
-          {describeRef(ref, t)}
-        </Tag>
-      ))}
+      {refs.map((ref, index) => {
+        const coordinate = describeSourceCoordinate(ref);
+        return (
+          <Tag key={`${ref.kind ?? "ref"}-${index}`}>
+            <Text type="secondary">{sourceKindLabel(ref.kind, t)}</Text>
+            <Text>
+              {" "}
+              {coordinate || t("ontologyModeling.sourceNoCoordinate")}
+            </Text>
+          </Tag>
+        );
+      })}
     </Space>
   );
-}
-
-function describeRef(ref: ModelingSourceRef, t: Translate): string {
-  const parts: string[] = [];
-  if (ref.tableName) parts.push(ref.tableName);
-  if (ref.columnName) parts.push(ref.columnName);
-  if (ref.documentId) {
-    parts.push(
-      ref.documentVersion
-        ? `${ref.documentId}@${ref.documentVersion}`
-        : ref.documentId,
-    );
-  }
-  if (parts.length === 0) return String(ref.kind ?? t("ontologyModeling.source"));
-  return parts.join(".");
 }
 
 /** 渲染**冲突**。 */
@@ -105,12 +146,19 @@ export function renderSimilarObjects(
   }
   return (
     <Space direction="vertical" size={2}>
-      {items.map((item, index) => (
-        <Tag key={`${item.objectKey ?? "similar"}-${index}`}>
-          {item.objectKey ?? ""}
-          {item.name ? `（${item.name}）` : ""}
-        </Tag>
-      ))}
+      {items.map((item, index) => {
+        const explained = explainTargetKey(item.objectKey, t);
+        return (
+          <Tag key={`${item.objectKey ?? "similar"}-${index}`}>
+            <Text>{`${explained.kindLabel} ${explained.detail}`}</Text>
+            {item.name ? <Text>（{item.name}）</Text> : null}
+            <Text type="secondary" style={{ fontSize: 12 }}>
+              {" "}
+              {explained.raw}
+            </Text>
+          </Tag>
+        );
+      })}
     </Space>
   );
 }
@@ -134,36 +182,44 @@ export function buildModelingColumns(
 ): ColumnsType<ModelingCandidate> {
   return [
     {
-      title: t("ontologyModeling.type"),
+      title: columnTitle(
+        t("ontologyModeling.type"),
+        t("ontologyModeling.colHint.type"),
+      ),
       dataIndex: "candidateType",
       key: "candidateType",
       width: 120,
       render: (value: string) => (
         <Tag color={TYPE_COLOR[value] ?? "default"}>
-          {t(`ontologyModeling.typeLabels.${value}`) === `ontologyModeling.typeLabels.${value}`
-            ? value
-            : t(`ontologyModeling.typeLabels.${value}`)}
+          {labelOf(value, "ontologyModeling.typeLabels", t)}
         </Tag>
       ),
     },
     {
-      title: t("ontologyModeling.targetKey"),
+      title: columnTitle(
+        t("ontologyModeling.targetKey"),
+        t("ontologyModeling.colHint.targetKey"),
+      ),
       dataIndex: "targetKey",
       key: "targetKey",
       width: 220,
-      render: (value: string) => (
-        <Text style={{ wordBreak: "break-all" }}>{value}</Text>
-      ),
+      render: (value: string) => renderTargetKey(value, t),
     },
     {
-      title: t("ontologyModeling.source"),
+      title: columnTitle(
+        t("ontologyModeling.source"),
+        t("ontologyModeling.colHint.source"),
+      ),
       key: "sourceRefs",
       width: 200,
       render: (_: unknown, row: ModelingCandidate) =>
         renderSourceRefs(row.sourceRefs ?? [], t),
     },
     {
-      title: t("ontologyModeling.reason"),
+      title: columnTitle(
+        t("ontologyModeling.reason"),
+        t("ontologyModeling.colHint.reason"),
+      ),
       dataIndex: "reason",
       key: "reason",
       width: 220,
@@ -174,36 +230,46 @@ export function buildModelingColumns(
       ),
     },
     {
-      title: t("ontologyModeling.conflict"),
+      title: columnTitle(
+        t("ontologyModeling.conflict"),
+        t("ontologyModeling.colHint.conflict"),
+      ),
       key: "conflicts",
       width: 180,
       render: (_: unknown, row: ModelingCandidate) =>
         renderConflicts(row.conflicts ?? [], t),
     },
     {
-      title: t("ontologyModeling.similar"),
+      title: columnTitle(
+        t("ontologyModeling.similar"),
+        t("ontologyModeling.colHint.similar"),
+      ),
       key: "similarObjects",
       width: 180,
       render: (_: unknown, row: ModelingCandidate) =>
         renderSimilarObjects(row.similarObjects ?? [], t),
     },
     {
-      title: t("ontologyModeling.status"),
+      title: columnTitle(
+        t("ontologyModeling.status"),
+        t("ontologyModeling.colHint.status"),
+      ),
       dataIndex: "status",
       key: "status",
       width: 110,
       render: (value: string, row: ModelingCandidate) => (
         <Tooltip title={row.invalidReason ?? row.decisionNote ?? ""}>
           <Tag color={STATUS_COLOR[value] ?? "default"}>
-            {t(`ontologyModeling.statusLabels.${value}`) === `ontologyModeling.statusLabels.${value}`
-              ? value
-              : t(`ontologyModeling.statusLabels.${value}`)}
+            {labelOf(value, "ontologyModeling.statusLabels", t)}
           </Tag>
         </Tooltip>
       ),
     },
     {
-      title: t("ontologyModeling.action"),
+      title: columnTitle(
+        t("ontologyModeling.action"),
+        t("ontologyModeling.colHint.action"),
+      ),
       key: "actions",
       width: 220,
       render: (_: unknown, row: ModelingCandidate) => (
@@ -242,9 +308,13 @@ function ModelingActions(props: {
     candidate.candidateType === "RELATION" ||
     candidate.candidateType === "RULE";
   const acceptDisabled = decided || noSource || notDraftable;
+  const hint = (action: "accept" | "modify" | "merge" | "reject"): string =>
+    notDraftable && (action === "accept" || action === "modify")
+      ? t("ontologyModeling.notDraftableHint")
+      : t(`ontologyModeling.actionHint.${action}`);
   return (
     <Space size={4} wrap>
-      <Tooltip title={notDraftable ? t("ontologyModeling.notDraftableHint") : ""}>
+      <Tooltip title={hint("accept")}>
         <a
           role="button"
           aria-disabled={acceptDisabled}
@@ -255,7 +325,7 @@ function ModelingActions(props: {
           {t("ontologyModeling.accept")}
         </a>
       </Tooltip>
-      <Tooltip title={notDraftable ? t("ontologyModeling.notDraftableHint") : ""}>
+      <Tooltip title={hint("modify")}>
         <a
           role="button"
           aria-disabled={acceptDisabled}
@@ -266,24 +336,28 @@ function ModelingActions(props: {
           {t("ontologyModeling.modify")}
         </a>
       </Tooltip>
-      <a
-        role="button"
-        aria-disabled={decided}
-        onClick={() => {
-          if (!decided) handlers.onMerge(candidate);
-        }}
-      >
-        {t("ontologyModeling.merge")}
-      </a>
-      <a
-        role="button"
-        aria-disabled={decided}
-        onClick={() => {
-          if (!decided) handlers.onReject(candidate);
-        }}
-      >
-        {t("ontologyModeling.reject")}
-      </a>
+      <Tooltip title={hint("merge")}>
+        <a
+          role="button"
+          aria-disabled={decided}
+          onClick={() => {
+            if (!decided) handlers.onMerge(candidate);
+          }}
+        >
+          {t("ontologyModeling.merge")}
+        </a>
+      </Tooltip>
+      <Tooltip title={hint("reject")}>
+        <a
+          role="button"
+          aria-disabled={decided}
+          onClick={() => {
+            if (!decided) handlers.onReject(candidate);
+          }}
+        >
+          {t("ontologyModeling.reject")}
+        </a>
+      </Tooltip>
     </Space>
   );
 }

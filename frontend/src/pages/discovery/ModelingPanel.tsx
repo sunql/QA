@@ -44,6 +44,12 @@ import {
 } from "../../api/ontologyModeling";
 import { listSources, type DiscoverySource } from "../../api/discoveryAdmin";
 import { buildModelingColumns } from "./modelingColumns";
+import { ModelingIntro } from "./modelingIntro";
+import {
+  buildScopeOptionLabel,
+  eventActionLabel,
+  explainTargetKey,
+} from "./modelingLabels";
 import { useTablePagination } from "../../utils/useTablePagination";
 
 const { Text, Paragraph } = Typography;
@@ -248,12 +254,7 @@ export default function ModelingPanel() {
 
   return (
     <Space direction="vertical" size={12} style={{ width: "100%" }}>
-      <Alert
-        type="info"
-        showIcon
-        message={t("ontologyModeling.draftOnlyHint")}
-        description={t("ontologyModeling.draftOnlyDesc")}
-      />
+      <ModelingIntro t={t} />
 
       {accessDenied ? (
         <Alert
@@ -281,40 +282,43 @@ export default function ModelingPanel() {
 
       <Card size="small" title={t("ontologyModeling.baselineTitle")}>
         {baseline ? (
-          <Descriptions size="small" column={4} bordered>
-            <Descriptions.Item label={t("ontologyModeling.truthVersion")}>
-              {baseline.truthVersion}
-            </Descriptions.Item>
-            <Descriptions.Item label={t("ontologyModeling.recommended")}>
-              {baseline.totalRecommended}
-            </Descriptions.Item>
-            <Descriptions.Item label={t("ontologyModeling.correct")}>
-              {baseline.totalCorrect}
-            </Descriptions.Item>
-            <Descriptions.Item label={t("ontologyModeling.missed")}>
-              {baseline.totalMissed}
-            </Descriptions.Item>
-            <Descriptions.Item label={t("ontologyModeling.falsePositive")}>
-              {baseline.totalFalsePositive}
-            </Descriptions.Item>
-            <Descriptions.Item label={t("ontologyModeling.decided")}>
-              {baseline.decided}
-            </Descriptions.Item>
-            <Descriptions.Item label={t("ontologyModeling.adopted")}>
-              {baseline.adopted}
-            </Descriptions.Item>
-            <Descriptions.Item label={t("ontologyModeling.adoptionRate")}>
-              {baseline.adoptionRate === null
-                ? t("ontologyModeling.unknown")
-                : `${(baseline.adoptionRate * 100).toFixed(1)}%`}
-            </Descriptions.Item>
-            <Descriptions.Item label={t("ontologyModeling.elapsed")}>
-              {baseline.elapsedMs} ms
-            </Descriptions.Item>
-            <Descriptions.Item label={t("ontologyModeling.scopeNote")} span={3}>
-              <Text type="secondary">{baseline.scopeNote}</Text>
-            </Descriptions.Item>
-          </Descriptions>
+          <Space direction="vertical" size={4} style={{ width: "100%" }}>
+            <Descriptions size="small" column={4} bordered>
+              <Descriptions.Item label={t("ontologyModeling.truthVersion")}>
+                {baseline.truthVersion}
+              </Descriptions.Item>
+              <Descriptions.Item label={t("ontologyModeling.recommended")}>
+                {baseline.totalRecommended}
+              </Descriptions.Item>
+              <Descriptions.Item label={t("ontologyModeling.correct")}>
+                {baseline.totalCorrect}
+              </Descriptions.Item>
+              <Descriptions.Item label={t("ontologyModeling.missed")}>
+                {baseline.totalMissed}
+              </Descriptions.Item>
+              <Descriptions.Item label={t("ontologyModeling.falsePositive")}>
+                {baseline.totalFalsePositive}
+              </Descriptions.Item>
+              <Descriptions.Item label={t("ontologyModeling.decided")}>
+                {baseline.decided}
+              </Descriptions.Item>
+              <Descriptions.Item label={t("ontologyModeling.adopted")}>
+                {baseline.adopted}
+              </Descriptions.Item>
+              <Descriptions.Item label={t("ontologyModeling.adoptionRate")}>
+                {baseline.adoptionRate === null
+                  ? t("ontologyModeling.unknown")
+                  : `${(baseline.adoptionRate * 100).toFixed(1)}%`}
+              </Descriptions.Item>
+              <Descriptions.Item label={t("ontologyModeling.elapsed")}>
+                {baseline.elapsedMs} ms
+              </Descriptions.Item>
+              <Descriptions.Item label={t("ontologyModeling.scopeNote")} span={3}>
+                <Text type="secondary">{baseline.scopeNote}</Text>
+              </Descriptions.Item>
+            </Descriptions>
+            <Text type="secondary">{t("ontologyModeling.baselineNote")}</Text>
+          </Space>
         ) : (
           <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />
         )}
@@ -331,12 +335,7 @@ export default function ModelingPanel() {
               value={scopeKey}
               options={runs.map((run) => ({
                 value: run.scopeKey,
-                label: `#${run.id} · ${run.scopeKey.slice(0, 12)} · ${
-                  t(`ontologyModeling.statusLabels.${run.status}`) ===
-                  `ontologyModeling.statusLabels.${run.status}`
-                    ? run.status
-                    : t(`ontologyModeling.statusLabels.${run.status}`)
-                }`,
+                label: buildScopeOptionLabel(run, t),
               }))}
               onChange={(value) => setScopeKey(value)}
             />
@@ -359,6 +358,10 @@ export default function ModelingPanel() {
                 <Space direction="vertical" size={6} style={{ width: "100%" }}>
                   <Paragraph>
                     <Text strong>{t("ontologyModeling.payload")}</Text>
+                    <Text type="secondary">
+                      {" "}
+                      {t("ontologyModeling.payloadHint")}
+                    </Text>
                     <pre style={{ margin: 0, whiteSpace: "pre-wrap" }}>
                       {JSON.stringify(row.payload ?? {}, null, 2)}
                     </pre>
@@ -377,7 +380,11 @@ export default function ModelingPanel() {
                     <Space direction="vertical" size={2}>
                       {events.map((event) => (
                         <Tag key={event.id}>
-                          {event.action} · {event.actor} · {event.createdTime ?? ""}
+                          {`${eventActionLabel(event.action, t)}（${event.action}）`}
+                          {" · "}
+                          {event.actor}
+                          {" · "}
+                          {event.createdTime ?? ""}
                         </Tag>
                       ))}
                     </Space>
@@ -399,6 +406,20 @@ export default function ModelingPanel() {
         cancelText={t("common.cancel")}
       >
         <Space direction="vertical" size={8} style={{ width: "100%" }}>
+          {target ? (
+            <>
+              <Text>
+                <Text strong>
+                  {t("ontologyModeling.actionTargetLabel")}
+                </Text>
+                {" "}
+                {describeTargetKey(target.candidate.targetKey, t)}
+              </Text>
+              <Text type="secondary">
+                {t(`ontologyModeling.actionModalHint.${target.kind}`)}
+              </Text>
+            </>
+          ) : null}
           {target?.kind === "merge" && (
             <>
               <Text>{t("ontologyModeling.mergeTarget")}</Text>
@@ -462,6 +483,15 @@ export default function ModelingPanel() {
       </Modal>
     </Space>
   );
+}
+
+/** 目标键的**中文说明 + 原键**（弹窗里告诉用户正在处置什么）。 */
+function describeTargetKey(
+  targetKey: string,
+  t: (key: string) => string,
+): string {
+  const explained = explainTargetKey(targetKey, t);
+  return `${explained.kindLabel} ${explained.detail} · ${explained.raw}`;
 }
 
 /** 解析修改载荷（非法 JSON ⇒ ``null`` ⇒ 调用方回显错误）。 */

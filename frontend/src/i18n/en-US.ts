@@ -5035,7 +5035,7 @@ export const enUS = {
     title: "AI-assisted ontology modeling",
     draftOnlyHint: "Accepting a candidate only creates a draft; the effective ontology is untouched",
     draftOnlyDesc:
-      "Accept / modify only writes an INT-02 draft, so the effective ontology stays byte-identical until publish. Candidates without a source cannot be adopted; relation and rule candidates are currently not draftable.",
+      "Accepting or modifying only creates a draft; until you publish it, the ontology in use does not change at all. Candidates without a source cannot be accepted; relation and rule candidates cannot be turned into drafts today.",
     baselineTitle: "Effect baseline (candidates vs fixed truth set)",
     truthVersion: "Truth version",
     scopeNote: "Scope",
@@ -5049,7 +5049,7 @@ export const enUS = {
     elapsed: "Elapsed",
     unknown: "unknown",
     candidateTitle: "Modeling candidates",
-    scope: "Scope",
+    scope: "Applicable scope",
     scopePlaceholder: "Pick a modeling run",
     type: "Type",
     targetKey: "Target key",
@@ -5106,7 +5106,76 @@ export const enUS = {
     },
     notDraftableHint: "This candidate type cannot be drafted (draft kinds do not cover it): RELATION goes to relation handling, RULE goes to RULE-01 review; use merge or reject to record a decision",
     adminRequired: "AI modeling requires administrator privileges",
-    adminRequiredDesc: "Starting modeling runs and deciding candidates are administrator operations; sign in as an administrator and retry."
+    adminRequiredDesc: "Starting modeling runs and deciding candidates are administrator operations; sign in as an administrator and retry.",
+    // ── Plain-language explanations (2026-12-26: too much English on the page) ──
+    introTitle: "What this tab is for: let the model propose modeling candidates, you review them",
+    introStep1:
+      "Step 1 · Start modeling: pick a discovery source (the tables / documents you may access); the model proposes candidates within that scope.",
+    introStep2:
+      "Step 2 · Decide candidate by candidate: accept / modify / merge / reject each one.",
+    introStep3:
+      "Step 3 · Publish on the canvas: an accepted candidate is only a draft; publish it on the Ontology canvas to take effect.",
+    baselineNote:
+      "This block is the model's self-assessment of how accurate it was this time (compared against a fixed reference list); it says nothing about governance results.",
+    payloadHint:
+      "This is the raw JSON the model produced — it shows exactly what the model proposed. Field meanings are in section 4 of the AI Modeling Manual.",
+    sourceNoCoordinate: "no location given",
+    scopeTables: "{count} tables",
+    scopeDocuments: "{count} documents",
+    scopeFallback: "Scope #{id}",
+    keyKind: {
+      class: "Ontology class",
+      object: "Object",
+      property: "Property",
+      relation: "Relation",
+      term: "Term",
+      metric: "Metric",
+      description: "Business description",
+      rule: "Rule",
+      other: "Other",
+    },
+    sourceKind: {
+      table: "Table",
+      column: "Column",
+      document: "Document",
+    },
+    runStatusLabels: {
+      PENDING: "Not started",
+      RUNNING: "Running",
+      SUCCEEDED: "Finished",
+      FAILED: "Failed",
+      VOID: "Voided",
+    },
+    eventActionLabels: {
+      ACCEPTED: "Accepted",
+      MODIFIED: "Accepted after edit",
+      MERGED: "Merged",
+      REJECTED: "Rejected",
+    },
+    colHint: {
+      type: "What the model proposes: object / property / relation / term / metric link / business description / rule.",
+      targetKey: "Which thing in the ontology this candidate is about; the first line explains it in plain language, the second line is the raw identifier (for look-up).",
+      source: "Where the model saw it: which table, which column or which document (location only, no source text).",
+      reason: "Why the model proposed this candidate.",
+      conflict: "Where it clashes with the existing ontology or the permission boundary; empty means no clash.",
+      similar: "Existing objects it may duplicate; check this before deciding accept vs merge.",
+      status: "The current decision state of this candidate.",
+      action: "Decide what to do with this candidate; every action only affects drafts.",
+    },
+    actionHint: {
+      accept: "Accept: endorse this candidate — it only creates a draft, the effective ontology stays unchanged.",
+      modify: "Modify: edit the candidate first, then accept — the edit also only goes into the draft.",
+      merge: "Merge: fold it into an existing target key — no new object is created.",
+      reject: "Reject: do not adopt it; the decision is kept in the review history.",
+    },
+    actionHintTitle: "What this does",
+    actionTargetLabel: "Candidate being decided",
+    actionModalHint: {
+      accept: "Accepting only creates a draft — the effective ontology does not change at all; it takes effect only after you publish it on the canvas.",
+      modify: "Modify only changes this draft; the effective ontology is untouched.",
+      merge: "Merge = fold into the target key you fill in below; no new object is created.",
+      reject: "Reject = do not adopt it, but the decision stays in the review history and can be checked any time.",
+    }
   },
   dictionaryConfig: {
     title: "Dictionary Config",

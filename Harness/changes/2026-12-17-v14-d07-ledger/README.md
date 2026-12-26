@@ -167,6 +167,13 @@ P1-08 的 3 个新 integration 文件（`test_v14_p108_management.py` / `_runtim
 **+36 核心节点**来自核心套件内新增参数化用例（#286 本体写路由守卫 + #288 术语/ONT-05 守卫 + #297 路由守卫 等的合并去重后净增）。
 ⇒ **一次合并重算**完成（本批 +7 integration / +1 unit / +36 核心节点）。
 
+**✅ 第十二次重算（2026-12-27，main `ecfdb9a9`；V1.5.2 第 1 批 7 包 #310–#316 合并后）**：
+`baseline.csv` 1428 → **1428 行**（unit 文件 708 不变；核心节点 660 不变；核心套件 51 与作业 9 不变）——**0 行变更**；
+**integration 550 → 553 个文件**（139/138/138/138）；**既有核心节点 0 轮转**（diff 0 行）——
+本批新增 **3 个 integration 文件**（C1 `test_v152_int02_semantic_draft.py` / `test_v152_int02_projection.py` +
+D1 `test_v15_int_07_permission_matrix.py`）；均排序在 51 个核心集成套件**之后** ⇒ 不移动既有核心节点。
+⇒ **一次合并重算**完成（本批 +3 integration / +0 unit / +0 核心节点）。
+
 ## 既有证据（V1.3 已归档，直接引用不重跑）
 
 - G1 代码维度三轮：`Harness/changes/2026-12-17-v13-three-round-g1/`

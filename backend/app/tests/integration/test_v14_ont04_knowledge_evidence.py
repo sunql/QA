@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -669,3 +670,125 @@ async def test_c12_switch_off_old_entries_work_and_no_side_effects(
     ).scalar_one()
     assert chaseBefore == 0 and chaseAfter == 0  # 演示不生成业务任务
     dbSession.expire_all()
+
+
+# ---------------------------------------------------------------------------
+# V1.5.2 INT-01：同一关系四组边界证据（对象知识 / 检索 / entityKeys / related_entities）
+# ---------------------------------------------------------------------------
+
+
+async def test_relation_validity_four_boundary_knowledge_and_retrieval(
+    ontClient: AsyncClient,
+    dbSession: AsyncSession,
+    world: Ont04World,
+) -> None:
+    """起点 / 终点前一刻 / 终点 / 终点后 四组证据（左闭右开）。
+
+    同一关系的业务时点经：
+    1. 对象知识面板（HTTP ``validityAt``）⇒ ``basisStatus`` 随位点切换并回显时点；
+    2. 检索（``searchProcurementDocuments(validityAt=...)``）⇒ 同时过滤
+       ``entityKeys`` 命中与证据的 ``related_entities`` 回填；
+    3. 未传 ``validityAt``（``None``）⇒ 保持旧行为（不启用有效期过滤）。
+    """
+    from app.services.knowledge.document_search import searchProcurementDocuments
+
+    start = FIXED_NOW - timedelta(hours=1)
+    end = FIXED_NOW + timedelta(hours=1)
+    docId = "DOC-INT01-BOUNDARY"
+    entityKey = "INT01-BOUNDARY"
+    await seedPolicyDocument(dbSession, documentId=docId)
+    await seedRelation(
+        dbSession,
+        documentId=docId,
+        entityType=OBJECT_CODE,
+        entityKey=entityKey,
+        relationType="CONTRACT",
+        validFrom=start,
+        validTo=end,
+    )
+    samples = [
+        (start - timedelta(seconds=1), "NOT_YET_EFFECTIVE", False),  # 起点前
+        (start, "VERIFIED", True),  # 起点（左闭）
+        (end - timedelta(seconds=1), "VERIFIED", True),  # 终点前一刻
+        (end, "EXPIRED", False),  # 终点（右开）
+        (end + timedelta(seconds=1), "EXPIRED", False),  # 终点后
+    ]
+
+    async def fakeSearch(query, *, user, session, top_k):
+        return [
+            {
+                "document_id": docId,
+                "chunk_text": "边界有效期条款",
+                "chunk_sequence": 0,
+                "distance": 0.1,
+            }
+        ]
+
+    actor = SimpleNamespace(userId="admin", roles=("admin",), departments=(), dbUserId=1)
+    entityKeys = [f"{OBJECT_CODE}:{entityKey}"]
+
+    for moment, expectedStatus, shouldSee in samples:
+        # 1) 对象知识面板：请求业务时点走 HTTP 查询参数
+        resp = await getPath(
+            ontClient,
+            f"{BASE_PATH}/{OBJECT_CODE}/knowledge",
+            world.adminHeaders,
+            validityAt=moment.isoformat(),
+        )
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        echoed = datetime.fromisoformat(body["validityAt"].replace("Z", "+00:00"))
+        assert echoed == moment, "面板必须回显实际读取的业务时点"
+        rels = [
+            item
+            for item in body["formal"]
+            if item["documentKey"] == docId and item["relationType"] == "CONTRACT"
+        ]
+        assert len(rels) == 1, f"关系应可诊断（含 basisStatus）：{moment} {body}"
+        assert rels[0]["basisStatus"] == expectedStatus, (moment, rels[0])
+
+        # 2) 检索：entityKeys 命中（过滤后）与 related_entities（回填）
+        byEntity = await searchProcurementDocuments(
+            dbSession,
+            actor,
+            query="边界",
+            entityKeys=entityKeys,
+            validityAt=moment,
+            topK=3,
+            searchFn=fakeSearch,
+        )
+        assert (len(byEntity) == 1) == shouldSee, (moment, byEntity)
+        byRelated = await searchProcurementDocuments(
+            dbSession,
+            actor,
+            query="边界",
+            validityAt=moment,
+            topK=3,
+            searchFn=fakeSearch,
+        )
+        assert len(byRelated) == 1, "文档本身仍在（只按关联有效期裁决）"
+        related = {(item.type, item.code) for item in byRelated[0].related_entities}
+        if shouldSee:
+            assert (OBJECT_CODE, entityKey) in related
+        else:
+            assert (OBJECT_CODE, entityKey) not in related
+
+    # 3) 旧行为兼容：不传 validityAt（None）⇒ 不启用关联有效期过滤
+    legacy = await searchProcurementDocuments(
+        dbSession,
+        actor,
+        query="边界",
+        entityKeys=entityKeys,
+        topK=3,
+        searchFn=fakeSearch,
+    )
+    assert len(legacy) == 1, "validityAt=None ⇒ 旧行为逐字不变"
+
+    # 4) 拒绝样例：非法时点在 HTTP 边界被拒（不静默忽略）
+    bad = await getPath(
+        ontClient,
+        f"{BASE_PATH}/{OBJECT_CODE}/knowledge",
+        world.adminHeaders,
+        validityAt="not-a-timestamp",
+    )
+    assert bad.status_code == 422, bad.text

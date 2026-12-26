@@ -244,6 +244,7 @@ async def _explainMetricUnified(
         limit=normalized.limit,
         semanticVersion=pinnedVersion,
         releaseId=pinnedRelease,
+        validityAt=normalized.validityAt,
     )
     outcome = await runUnifiedQuery(
         session,
@@ -306,7 +307,7 @@ async def explainMetric(
         raise NotFoundError(f"业务对象 {code} 未关联指标 {metricCode}")
     _link, kpi = metricRow
     normalized = _normalizeParams(params)
-    today = _instanceService._today()
+    today = _instanceService._businessToday(normalized)
     semanticQueryEnabled = bool(getSettings().enableSemanticQuery)
     c4Plan: MetricC4Plan | None = None
     if headerClass is None:
@@ -416,6 +417,8 @@ async def explainMetric(
             bindingSignature=signature,
             metricCode=kpi.kpi_code,
             semanticVersion=semanticVersion,
+            releaseId=normalized.releaseId,
+            validityAt=normalized.validityAt,
         )
         hit = _INSTANCE_CACHE.get(cacheKey)
         if hit is not None and hit[0] > datetime.now().timestamp():

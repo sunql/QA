@@ -119,9 +119,21 @@ class TwoPhaseRetrievalCoordinator:
         self._legacy = legacyRetriever
 
     @staticmethod
-    def _cacheKey(question: str, entityKeys: Sequence[str] | None, topK: int) -> str:
+    def _cacheKey(
+        question: str,
+        entityKeys: Sequence[str] | None,
+        topK: int,
+        cacheScope: str = "",
+    ) -> str:
+        """两阶段共享缓存键。
+
+        ``cacheScope``（V1.5.2 INT-01）：把**版本 / 时点 / 授权范围 / 文档类型**
+        的规范化摘要并入键 ⇒ 同一执行上下文内不同时点（或不同授权范围）的检索
+        不互相命中。空串 ⇒ 与旧键逐字一致（旧行为不变）。
+        """
         keys = ",".join(sorted(str(k) for k in (entityKeys or ())))
-        return f"retrieval:{topK}:{keys}:{question}"
+        base = f"retrieval:{topK}:{keys}:{question}"
+        return f"{base}:{cacheScope}" if cacheScope else base
 
     async def retrieve(
         self,
@@ -132,10 +144,11 @@ class TwoPhaseRetrievalCoordinator:
         topK: int = 3,
         entityKeys: Sequence[str] | None = None,
         forSql: bool = False,
+        cacheScope: str = "",
     ) -> RetrievalResult:
         raiseIfCancelled()
         phase = "sql" if forSql else "answer"
-        key = self._cacheKey(question, entityKeys, topK)
+        key = self._cacheKey(question, entityKeys, topK, cacheScope)
         context = currentExecutionContext()
         if context is not None:
             cached = context.sharedGet(key)

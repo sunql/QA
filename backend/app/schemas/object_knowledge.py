@@ -14,6 +14,8 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+
 from pydantic import Field
 
 from app.domain.controlled_query_schemas import (
@@ -313,6 +315,8 @@ class KnowledgePanelRead(CamelModel):
     candidates: list[KnowledgeCandidateRead] = []
     conflicts: list[str] = []
     coverage_note: str = ""
+    #: 本次面板实际读取的业务时点（V1.5.2 INT-01；UTC 带时区；关联有效期判定用）。
+    validity_at: datetime | None = None
 
 
 class EvidenceLocatorRead(CamelModel):

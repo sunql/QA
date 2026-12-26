@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import hashlib
+from datetime import UTC, datetime
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -560,3 +561,55 @@ async def test_c08_per_entry_rollback_restores_old_path(
     assert backInst["rows"] == oldInst["rows"]
     assert backMetric["source"] == "LEGACY_PENDING_DELIVERY_QUERY"
     assert backMetric["summary"] == oldMetric["summary"]
+
+
+async def test_validity_at_query_param_derives_business_day_and_isolates_hash(
+    unifiedClient: AsyncClient, dbSession: AsyncSession
+) -> None:
+    """V1.5.2 INT-01：``validityAt`` 进统一查询契约（业务日推导 + 摘要隔离 + 422）。"""
+    world = await seedOnt04World(dbSession)
+    moment = datetime(2026, 12, 14, 4, 0, tzinfo=UTC)  # 业务时区 = 2026-12-14 12:00
+
+    base = await getPath(
+        unifiedClient,
+        f"{BASE_PATH}/{OBJECT_CODE}/instances",
+        world.userAHeaders,
+        orgCodes="A",
+    )
+    assert base.status_code == 200, base.text
+    baseBody = base.json()
+    assert baseBody["total"] == 4
+    assert float(baseBody["summary"]["overdueQty"]) == 60.0
+
+    pinned = await getPath(
+        unifiedClient,
+        f"{BASE_PATH}/{OBJECT_CODE}/instances",
+        world.userAHeaders,
+        orgCodes="A",
+        validityAt=moment.isoformat(),
+    )
+    assert pinned.status_code == 200, pinned.text
+    pinnedBody = pinned.json()
+    assert pinnedBody["state"] == "READY"
+    assert pinnedBody["total"] == 4
+    assert float(pinnedBody["summary"]["overdueQty"]) == 60.0
+    assert pinnedBody["queryHash"] != baseBody["queryHash"], "业务时点进入 queryHash"
+
+    metric = await getPath(
+        unifiedClient,
+        f"{BASE_PATH}/{OBJECT_CODE}/metrics/{KPI_CODE}",
+        world.userAHeaders,
+        orgCodes="A",
+        validityAt=moment.isoformat(),
+    )
+    assert metric.status_code == 200, metric.text
+    assert metric.json()["state"] == "READY"
+
+    bad = await getPath(
+        unifiedClient,
+        f"{BASE_PATH}/{OBJECT_CODE}/instances",
+        world.userAHeaders,
+        orgCodes="A",
+        validityAt="not-a-timestamp",
+    )
+    assert bad.status_code == 422, bad.text

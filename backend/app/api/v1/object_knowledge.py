@@ -14,6 +14,8 @@
 from __future__ import annotations
 
 # ruff: noqa: B008 -- 全仓 API 层统一使用 FastAPI 的 Depends 默认参数写法。
+from datetime import datetime
+
 from fastapi import APIRouter, Depends, Path, Query, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -60,6 +62,7 @@ def _params(
     limit: int,
     semanticVersion: str | None = None,
     releaseId: int | None = None,
+    validityAt: datetime | None = None,
 ) -> InstanceQueryParams:
     return InstanceQueryParams(
         orgCodes=_splitKeys(orgCodes),
@@ -74,7 +77,14 @@ def _params(
         limit=limit,
         semanticVersion=semanticVersion,
         releaseId=releaseId,
+        validityAt=validityAt,
     )
+
+
+_VALIDITY_AT_DESCRIPTION = (
+    "业务时点（ISO8601 时刻或日期；未带时区按业务时区 Asia/Shanghai 解释）。"
+    "给出 ⇒ 采购口径「今天」取该时点的业务日，且进入查询缓存隔离。"
+)
 
 
 @router.get(
@@ -97,6 +107,7 @@ async def getObjectInstances(
     limit: int = Query(default=20, ge=1, le=200),
     semanticVersion: str | None = Query(default=None),
     releaseId: int | None = Query(default=None, ge=1),
+    validityAt: datetime | None = Query(default=None, description=_VALIDITY_AT_DESCRIPTION),
     user: CurrentUser = Depends(getCurrentUser),
     session: AsyncSession = Depends(getDb),
 ) -> InstanceListRead:
@@ -114,6 +125,7 @@ async def getObjectInstances(
         limit=limit,
         semanticVersion=semanticVersion,
         releaseId=releaseId,
+        validityAt=validityAt,
     )
     return await listInstances(session, code, user=user, params=params)
 
@@ -136,6 +148,7 @@ async def getObjectMetricExplanation(
     minOverdueDays: int | None = Query(default=None, ge=0),
     semanticVersion: str | None = Query(default=None),
     releaseId: int | None = Query(default=None, ge=1),
+    validityAt: datetime | None = Query(default=None, description=_VALIDITY_AT_DESCRIPTION),
     user: CurrentUser = Depends(getCurrentUser),
     session: AsyncSession = Depends(getDb),
 ) -> MetricExplanationRead:
@@ -153,6 +166,7 @@ async def getObjectMetricExplanation(
         limit=20,
         semanticVersion=semanticVersion,
         releaseId=releaseId,
+        validityAt=validityAt,
     )
     return await explainMetric(
         session, code, metricCode, user=user, params=params
@@ -167,11 +181,20 @@ async def getObjectMetricExplanation(
 async def getObjectKnowledge(
     response: Response,
     code: str = Path(..., max_length=20),
+    validityAt: datetime | None = Query(
+        default=None,
+        description=(
+            "业务时点（ISO8601 时刻或日期；未带时区按业务时区 Asia/Shanghai 解释）。"
+            "给出 ⇒ 按该时刻判定关联有效期（basisStatus）。"
+        ),
+    ),
     user: CurrentUser = Depends(getCurrentUser),
     session: AsyncSession = Depends(getDb),
 ) -> KnowledgePanelRead:
     _noStore(response)
-    return await buildKnowledgePanel(session, code, user=user)
+    return await buildKnowledgePanel(
+        session, code, user=user, validityAt=validityAt
+    )
 
 
 @router.get(

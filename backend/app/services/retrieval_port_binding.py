@@ -48,11 +48,13 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 import os
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from typing import Any
 
 from app.services.execution_context import (
@@ -69,6 +71,7 @@ from app.services.knowledge.entry_adapter import (
     retrieveEntryEvidence,
 )
 from app.services.knowledge.entry_retrieval_port import toRetrievalResult
+from app.services.knowledge.validity_time import requestValidityAt
 from app.services.retrieval_execution_port import (
     RetrievalResult,
     TwoPhaseRetrievalCoordinator,
@@ -165,6 +168,7 @@ class EntryPortOptions:
     entry: str
     documentTypes: tuple[str, ...] | None = None
     effectiveAt: date | None = None
+    validityAt: datetime | None = None
     budget: int | None = None
     documentSearchFn: Any = None
     #: 检索实现（**唯一检索入口**）—— 调用方传入自己的模块级引用
@@ -200,6 +204,9 @@ class EntryPortAdapter:
     ) -> RetrievalResult:
         """跑一次入口检索 ⇒ A02 的 ``RetrievalResult``。"""
         retrievalFn = self._options.retrievalFn or retrieveEntryEvidence
+        kwargs: dict[str, Any] = {}
+        if self._options.validityAt is not None:
+            kwargs["validityAt"] = self._options.validityAt
         retrieval = await retrievalFn(
             session,
             user,
@@ -216,6 +223,7 @@ class EntryPortAdapter:
             budget=self._options.budget,
             forSql=forSql,
             documentSearchFn=self._options.documentSearchFn,
+            **kwargs,
         )
         return toRetrievalResult(retrieval)
 
@@ -250,6 +258,9 @@ def _legacyRetriever(options: EntryPortOptions):
         entityKeys: Sequence[str] | None = None,
     ) -> list[Any]:
         retrievalFn = options.retrievalFn or retrieveEntryEvidence
+        kwargs: dict[str, Any] = {}
+        if options.validityAt is not None:
+            kwargs["validityAt"] = options.validityAt
         retrieval = await retrievalFn(
             session,
             user,
@@ -263,6 +274,7 @@ def _legacyRetriever(options: EntryPortOptions):
             effectiveAt=options.effectiveAt,
             budget=options.budget,
             documentSearchFn=options.documentSearchFn,
+            **kwargs,
         )
         return list(retrieval.evidence)
 
@@ -295,6 +307,7 @@ def _recordPhase(
     entry: str,
     retrieval: EntryRetrieval,
     viaPort: bool,
+    validityAt: datetime | None = None,
 ) -> None:
     """记一次「入口 + 阶段」检索（计数 + 证据痕迹）。"""
     counts = currentRetrievalCounts()
@@ -317,8 +330,64 @@ def _recordPhase(
             "evidenceCount": len(retrieval.evidence),
             "incomplete": retrieval.incomplete,
             "executionId": currentExecutionIdString(),
+            # V1.5.2 INT-01：记录检索**实际读取**的业务时点（T02 四组证据对账用）。
+            "validityAt": validityAt.isoformat() if validityAt is not None else None,
         },
     )
+
+
+#: 检索路由入口 → 业务时点逐入口开关 id（`VALIDITY_TIME_ENTRIES`）。
+_VALIDITY_ENTRY_BY_ROUTE: dict[str, str] = {
+    ROUTE_CHAT_SYNC: ENTRY_CHAT,
+    ROUTE_CHAT_STREAM: ENTRY_CHAT,
+    ROUTE_AGENT: ENTRY_AGENT,
+    ROUTE_API: ENTRY_API,
+}
+
+
+def _validityEntryOf(routeEntry: str) -> str:
+    """检索路由入口 ⇒ 业务时点开关入口 id（未知 ⇒ 原样，默认不在名单内）。"""
+    return _VALIDITY_ENTRY_BY_ROUTE.get(routeEntry, routeEntry)
+
+
+def _identityOf(user: Any) -> dict[str, Any]:
+    """调用方身份摘要（缓存键的「授权范围」维度；只读不可变字段）。"""
+    def _tuple(value: Any) -> list[str]:
+        return sorted(str(item) for item in (value or ()))
+
+    return {
+        "userId": str(getattr(user, "userId", "") or getattr(user, "username", "") or ""),
+        "roles": _tuple(getattr(user, "roles", ())),
+        "departments": _tuple(getattr(user, "departments", ())),
+        "orgs": _tuple(getattr(user, "organization_ids", ())),
+    }
+
+
+def _retrievalCacheScope(
+    *,
+    routeEntry: str,
+    entry: str,
+    user: Any,
+    validityAt: datetime | None,
+    effectiveAt: date | None,
+    documentTypes: Sequence[str] | None,
+) -> str:
+    """两阶段共享缓存的隔离 scope（版本/时点/授权范围/类型）。
+
+    空 ⇒ 不需要额外隔离（旧行为：键与改造前逐字一致）。
+    """
+    payload = {
+        "entry": entry,
+        "routeEntry": routeEntry,
+        "identity": _identityOf(user),
+        "validityAt": validityAt.isoformat() if validityAt is not None else None,
+        "effectiveAt": effectiveAt.isoformat() if effectiveAt is not None else None,
+        "documentTypes": sorted(str(t) for t in (documentTypes or ())),
+    }
+    if not any(payload[key] for key in ("validityAt", "effectiveAt", "documentTypes")):
+        return ""
+    raw = json.dumps(payload, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
 
 
 # ---------------------------------------------------------------------------
@@ -337,6 +406,7 @@ async def retrieveForPhase(
     entityKeys: Sequence[str] | None = None,
     documentTypes: Sequence[str] | None = None,
     effectiveAt: date | None = None,
+    validityAt: datetime | None = None,
     budget: int | None = None,
     forSql: bool = False,
     documentSearchFn: Any = None,
@@ -354,6 +424,9 @@ async def retrieveForPhase(
         entityKeys: 请求侧收窄的业务对象。
         documentTypes: 文档类型收窄。
         effectiveAt: 生效期基准。
+        validityAt: 请求业务时点（V1.5.2 INT-01；关联有效期判定）。未给出时按
+            逐入口开关 ``KNOWLEDGE_RELATION_VALIDITY_ENTRIES`` 决定是否固定当前
+            时刻；开关未列该入口 ⇒ ``None``（旧行为逐字不变）。
         budget: 取数预算。
         forSql: 计划/SQL 阶段（`True`）还是答案阶段（`False`）。
         documentSearchFn: 检索实现注入点（Agent 工具自带）。
@@ -364,10 +437,12 @@ async def retrieveForPhase(
         `EntryRetrieval`（与旧路径**同契约** ⇒ 调用方零改动）。
     """
     phase = phaseOf(forSql)
+    resolvedValidityAt = requestValidityAt(_validityEntryOf(routeEntry), validityAt)
     options = EntryPortOptions(
         entry=entry,
         documentTypes=tuple(documentTypes) if documentTypes is not None else None,
         effectiveAt=effectiveAt,
+        validityAt=resolvedValidityAt,
         budget=budget,
         documentSearchFn=documentSearchFn,
         retrievalFn=retrievalFn,
@@ -376,6 +451,10 @@ async def retrieveForPhase(
     viaPort = retrievalPortEnabled(routeEntry)
     if not viaPort:
         # 旧路径：参数与调用点**逐字一致** ⇒ 行为不变（只是多了一次计数）。
+        # 仅在业务时点非空时附加 kwargs（未启用 ⇒ 旧签字形态不变）。
+        extra: dict[str, Any] = {}
+        if resolvedValidityAt is not None:
+            extra["validityAt"] = resolvedValidityAt
         retrieval = await resolveFn(
             session,
             user,
@@ -388,6 +467,7 @@ async def retrieveForPhase(
             budget=budget,
             forSql=forSql,
             documentSearchFn=documentSearchFn,
+            **extra,
         )
     else:
         coordinator = TwoPhaseRetrievalCoordinator(
@@ -401,6 +481,14 @@ async def retrieveForPhase(
             topK=topK,
             entityKeys=list(entityKeys) if entityKeys is not None else None,
             forSql=forSql,
+            cacheScope=_retrievalCacheScope(
+                routeEntry=routeEntry,
+                entry=entry,
+                user=user,
+                validityAt=resolvedValidityAt,
+                effectiveAt=effectiveAt,
+                documentTypes=documentTypes,
+            ),
         )
         retrieval = toEntryRetrieval(result)
     _recordPhase(
@@ -409,6 +497,7 @@ async def retrieveForPhase(
         entry=entry,
         retrieval=retrieval,
         viaPort=viaPort,
+        validityAt=resolvedValidityAt,
     )
     return retrieval
 

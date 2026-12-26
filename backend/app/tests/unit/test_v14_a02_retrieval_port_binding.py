@@ -12,7 +12,7 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import UTC, date, datetime
 from typing import Any
 
 import pytest
@@ -251,3 +251,77 @@ class TestPortParameterFidelity:
         assert entry.incomplete is True
         assert entry.incompleteReason == "timeout"
         assert entry.degradedReason == "boom"
+
+
+class TestValidityTimeContract:
+    """V1.5.2 INT-01：业务时点经检索端口下传 + 两阶段缓存按时点隔离。"""
+
+    async def test_port_path_forwards_validity_at_and_cache_is_timed_isolated(
+        self, monkeypatch: pytest.MonkeyPatch, _context: None
+    ) -> None:
+        monkeypatch.setenv(binding.ROUTE_FLAG_ENV[binding.ROUTE_CHAT_SYNC], "1")
+        recorder = _Recorder()
+        monkeypatch.setattr(binding, "retrieveEntryEvidence", recorder)
+        t1 = datetime(2026, 12, 14, 4, 0, tzinfo=UTC)
+        t2 = datetime(2026, 12, 14, 5, 0, tzinfo=UTC)
+        await binding.retrieveForPhase(
+            object(), object(), entry="chat",
+            routeEntry=binding.ROUTE_CHAT_SYNC, question="同一问题", topK=3,
+            validityAt=t1,
+        )
+        await binding.retrieveForPhase(
+            object(), object(), entry="chat",
+            routeEntry=binding.ROUTE_CHAT_SYNC, question="同一问题", topK=3,
+            validityAt=t1,
+        )
+        assert recorder.count == 1, "同一时点同一问题 ⇒ 两阶段缓存命中"
+        await binding.retrieveForPhase(
+            object(), object(), entry="chat",
+            routeEntry=binding.ROUTE_CHAT_SYNC, question="同一问题", topK=3,
+            validityAt=t2,
+        )
+        assert recorder.count == 2, "业务时点不同 ⇒ 不得复用旧缓存"
+        assert recorder.calls[0]["validityAt"] == t1
+        assert recorder.calls[1]["validityAt"] == t2
+        calls = [
+            entry for entry in collectEvidenceEntries()
+            if entry.kind == "retrieval.call"
+        ]
+        assert calls[0].payload["validityAt"] == t1.isoformat()
+        assert calls[-1].payload["validityAt"] == t2.isoformat()
+
+    async def test_legacy_path_forwards_validity_at_only_when_present(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.delenv("KNOWLEDGE_RELATION_VALIDITY_ENTRIES", raising=False)
+        recorder = _Recorder()
+        monkeypatch.setattr(binding, "retrieveEntryEvidence", recorder)
+        await binding.retrieveForPhase(
+            object(), object(), entry="chat",
+            routeEntry=binding.ROUTE_CHAT_SYNC, question="q", topK=3,
+        )
+        assert "validityAt" not in recorder.calls[0], "未启用时点 ⇒ 旧调用形态不变"
+        moment = datetime(2026, 12, 14, 4, 0, tzinfo=UTC)
+        await binding.retrieveForPhase(
+            object(), object(), entry="chat",
+            routeEntry=binding.ROUTE_CHAT_SYNC, question="q", topK=3,
+            validityAt=moment,
+        )
+        assert recorder.calls[1]["validityAt"] == moment
+
+    async def test_switch_default_fixes_validity_at_per_entry(
+        self, monkeypatch: pytest.MonkeyPatch, _context: None
+    ) -> None:
+        monkeypatch.setenv("KNOWLEDGE_RELATION_VALIDITY_ENTRIES", "chat")
+        recorder = _Recorder()
+        monkeypatch.setattr(binding, "retrieveEntryEvidence", recorder)
+        await binding.retrieveForPhase(
+            object(), object(), entry="chat",
+            routeEntry=binding.ROUTE_CHAT_SYNC, question="q-chat", topK=3,
+        )
+        assert recorder.calls[0]["validityAt"] is not None
+        await binding.retrieveForPhase(
+            object(), object(), entry="agent",
+            routeEntry=binding.ROUTE_AGENT, question="q-agent", topK=3,
+        )
+        assert "validityAt" not in recorder.calls[1], "未列入口保持旧行为"

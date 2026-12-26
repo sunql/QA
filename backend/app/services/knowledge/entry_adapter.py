@@ -30,7 +30,7 @@ from __future__ import annotations
 import logging
 import os
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from typing import Any
 
 from app.domain.exceptions import KnowledgeScopeError
@@ -46,6 +46,7 @@ from app.services.knowledge.unified_retrieval import (
     UnifiedResult,
     UnifiedRetrievalService,
 )
+from app.services.knowledge.validity_time import parseValidityAt
 
 logger = logging.getLogger(__name__)
 
@@ -257,19 +258,20 @@ def _routesFor(
     documentTypes: tuple[str, ...] = (),
     entityKeys: tuple[str, ...] = (),
     effectiveAt: date | None = None,
+    validityAt: datetime | None = None,
 ) -> tuple[str, ...]:
     """本次参与编排的**路**（M1：文档侧收窄 ⇒ 本体路不参与）。
 
     为什么：本体路（语义注册表 / 发布面）**无法消费文档侧收窄**
-    （`documentTypes` / `entityKeys` / `effectiveAt` 在 Facade 请求里没有对应字段）
-    ⇒ 若让它参与，**合同类型限制与对象收窄在本体路上就失效了**
+    （`documentTypes` / `entityKeys` / `effectiveAt` / `validityAt` 在 Facade
+    请求里没有对应字段）⇒ 若让它参与，**合同类型限制与对象收窄在本体路上就失效了**
     （合同工具可能混进非 CONTRACT 的语义结果）。
 
     ⇒ 规则：**带文档侧收窄 ⇒ 只走文档路**；不带 ⇒ 可走两路。
     """
     if not ontologyRouteEnabled():
         return ("document",)
-    if documentTypes or entityKeys or effectiveAt is not None:
+    if documentTypes or entityKeys or effectiveAt is not None or validityAt is not None:
         return ("document",)
     return ("document", "ontology")
 
@@ -294,6 +296,7 @@ async def retrieveEntryEvidence(
     entityKeys: list[str] | None = None,
     documentTypes: list[str] | None = None,
     effectiveAt: date | None = None,
+    validityAt: datetime | None = None,
     budget: int | None = None,
     forSql: bool = False,
     documentSearchFn: Any = None,
@@ -309,6 +312,7 @@ async def retrieveEntryEvidence(
         entityKeys: 请求侧收窄的业务对象。
         documentTypes: 请求侧收窄的文档类型。
         effectiveAt: 生效期基准（时点口径）。
+        validityAt: 请求业务时点（V1.5.2 INT-01；关联有效期判定；``None`` ⇒ 旧行为）。
         budget: 取数预算上限（`None` ⇒ 缺省 ``topK × 5``，可再扩召两轮）。
         forSql: 计划/SQL 阶段（`True`）还是答案阶段（`False`）。
         documentSearchFn: 文档检索实现（**注入点**：入口可自带；缺省用真实现）。
@@ -316,6 +320,9 @@ async def retrieveEntryEvidence(
     Returns:
         `EntryRetrieval`。
     """
+    resolvedValidityAt = (
+        parseValidityAt(validityAt) if validityAt is not None else None
+    )
     if not unifiedEntryEnabled(entry, user):
         return await _legacyEvidence(
             session,
@@ -325,6 +332,7 @@ async def retrieveEntryEvidence(
             entityKeys=entityKeys,
             documentTypes=documentTypes,
             effectiveAt=effectiveAt,
+            validityAt=resolvedValidityAt,
             searchFn=documentSearchFn,
         )
     try:
@@ -337,6 +345,7 @@ async def retrieveEntryEvidence(
             entityKeys=entityKeys,
             documentTypes=documentTypes,
             effectiveAt=effectiveAt,
+            validityAt=resolvedValidityAt,
             budget=budget,
             forSql=forSql,
             searchFn=documentSearchFn,
@@ -358,6 +367,7 @@ async def retrieveEntryEvidence(
             entityKeys=entityKeys,
             documentTypes=documentTypes,
             effectiveAt=effectiveAt,
+            validityAt=resolvedValidityAt,
             searchFn=documentSearchFn,
             reason=str(exc) or "统一编排异常",
         )
@@ -385,6 +395,7 @@ async def _legacyFallback(
     entityKeys: list[str] | None,
     documentTypes: list[str] | None,
     effectiveAt: date | None,
+    validityAt: datetime | None = None,
     searchFn: Any = None,
     reason: str = "统一编排异常",
 ) -> EntryRetrieval:
@@ -397,6 +408,7 @@ async def _legacyFallback(
         entityKeys=entityKeys,
         documentTypes=documentTypes,
         effectiveAt=effectiveAt,
+        validityAt=validityAt,
         searchFn=searchFn,
     )
     return EntryRetrieval(
@@ -419,6 +431,7 @@ async def _unifiedEvidence(
     entityKeys: list[str] | None,
     documentTypes: list[str] | None,
     effectiveAt: date | None,
+    validityAt: datetime | None = None,
     budget: int | None,
     forSql: bool,
     searchFn: Any = None,
@@ -430,6 +443,7 @@ async def _unifiedEvidence(
         entityKeys=tuple(entityKeys or ()),
         documentTypes=tuple(documentTypes or ()),
         effectiveAt=effectiveAt,
+        validityAt=validityAt,
         budget=budget,
         forSql=forSql,
     )
@@ -437,6 +451,7 @@ async def _unifiedEvidence(
         documentTypes=request.documentTypes,
         entityKeys=request.entityKeys,
         effectiveAt=request.effectiveAt,
+        validityAt=request.validityAt,
     )
     service = UnifiedRetrievalService(routes=routes, documentSearchFn=searchFn)
     return await service.retrieve(request, user=user, session=session)
@@ -451,12 +466,14 @@ async def _legacyEvidence(
     entityKeys: list[str] | None,
     documentTypes: list[str] | None,
     effectiveAt: date | None,
+    validityAt: datetime | None = None,
     searchFn: Any = None,
 ) -> EntryRetrieval:
     """旧路径（**逐字保持既有调用形态**）：`searchProcurementDocuments`。
 
     ⚠️ 只传**调用方本来就传**的参数（其余不进 kwargs）⇒ 旧路径的调用形态
     与改造前**逐字一致**（连替身测试的函数签名都不用改）。
+    ``validityAt`` 仅在**非空**时加入 kwargs ⇒ 未启用时点的旧调用形态不变。
     """
     if searchFn is None:
         from app.services.knowledge.document_search import searchProcurementDocuments
@@ -470,6 +487,8 @@ async def _legacyEvidence(
         kwargs["entityKeys"] = list(entityKeys)
     if effectiveAt is not None:
         kwargs["effectiveAt"] = effectiveAt
+    if validityAt is not None:
+        kwargs["validityAt"] = validityAt
     evidence = await searchFn(session, user, **kwargs)
     return EntryRetrieval(
         path=PATH_LEGACY,

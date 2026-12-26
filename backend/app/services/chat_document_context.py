@@ -28,7 +28,7 @@ from __future__ import annotations
 import logging
 import os
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -169,6 +169,7 @@ async def buildDocumentContextResult(
     entityKeys: list[str] | None = None,
     documentTypes: list[str] | None = None,
     effectiveAt: date | None = None,
+    validityAt: datetime | None = None,
     budget: int | None = None,
 ) -> DocumentContextResult:
     """按问题检索文档并格式化（**同时返回实际检索结果**）。
@@ -199,6 +200,7 @@ async def buildDocumentContextResult(
             entityKeys=entityKeys,
             documentTypes=documentTypes,
             effectiveAt=effectiveAt,
+            validityAt=validityAt,
             budget=budget,
             forSql=forSql,
             retrievalFn=retrieveEntryEvidence,
@@ -227,6 +229,7 @@ async def buildDocumentContext(
     entityKeys: list[str] | None = None,
     documentTypes: list[str] | None = None,
     effectiveAt: date | None = None,
+    validityAt: datetime | None = None,
     budget: int | None = None,
 ) -> str | None:
     """按问题检索文档并格式化；开关关 / 无人身份 / 无命中 ⇒ None。
@@ -246,6 +249,7 @@ async def buildDocumentContext(
         entityKeys=entityKeys,
         documentTypes=documentTypes,
         effectiveAt=effectiveAt,
+        validityAt=validityAt,
         budget=budget,
     )
     return result.context

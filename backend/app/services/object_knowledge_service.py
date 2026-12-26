@@ -73,6 +73,7 @@ from app.services.knowledge.relation_validity import (
     VALIDITY_NOT_YET_EFFECTIVE,
     evaluateRelationValidity,
 )
+from app.services.knowledge.validity_time import businessDateOf, requestValidityAt
 from app.services.messages_zh import MSG_BUSINESS_OBJECT_NOT_FOUND
 
 logger = logging.getLogger(__name__)
@@ -515,12 +516,27 @@ def _overallBasisState(
 
 
 async def buildKnowledgePanel(
-    session: AsyncSession, code: str, *, user: CurrentUser
+    session: AsyncSession,
+    code: str,
+    *,
+    user: CurrentUser,
+    validityAt: datetime | None = None,
 ) -> KnowledgePanelRead:
-    """装配对象知识面板（检索失败 ⇒ 降级为「仅仍可核实事实」）。"""
+    """装配对象知识面板（检索失败 ⇒ 降级为「仅仍可核实事实」）。
+
+    ``validityAt``（V1.5.2 INT-01）：请求业务时点。显式给出 ⇒ 一律按该时刻判定
+    关联有效期（``basisStatus``）；未给出且入口开启默认固定时点 ⇒ 固定当前时刻；
+    否则沿用 ``_today()`` / ``_now()``（旧行为逐字不变）。判定时刻在响应
+    ``validityAt`` 字段回显（可对账 T02 四组证据）。
+    """
     obj, scope = await _loadScope(session, code)
-    today = _today()
-    now = _now()
+    resolved = requestValidityAt("object_knowledge", validityAt)
+    if resolved is not None:
+        today = businessDateOf(resolved)
+        now = resolved
+    else:
+        today = _today()
+        now = _now()
     try:
         accessScope = await deriveRelationAccessScope(session, user)
         formal, conflicts = await _formalRelations(
@@ -547,6 +563,7 @@ async def buildKnowledgePanel(
             candidates=[],
             conflicts=[],
             coverage_note="检索服务不可用 ⇒ 正式依据为空，不补写条款。",
+            validity_at=now,
         )
     facts = await _verifiableFacts(session, obj)
     basisState = _overallBasisState(formal, candidates)
@@ -575,4 +592,5 @@ async def buildKnowledgePanel(
             "过期 / 冲突 / 缺依据按 basisStatus 分开；候选仅在候选区展示；"
             "关联自身有效期优先于文档级推导。"
         ),
+        validity_at=now,
     )

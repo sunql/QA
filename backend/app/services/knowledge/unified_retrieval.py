@@ -33,7 +33,7 @@ import logging
 import os
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime
 from typing import Any
 
 from app.domain.knowledge_schemas import (
@@ -125,6 +125,8 @@ class UnifiedRequest:
         entityKeys: 请求侧收窄的业务对象（``"TYPE:KEY"``）。
         documentTypes: 请求侧收窄的文档类型。
         effectiveAt: 生效期基准（请求侧收窄）。
+        validityAt: 请求业务时点（V1.5.2 INT-01；关联有效期判定）；``None`` ⇒
+            不启用关联有效期过滤（旧行为）。
         budget: 取数**上限**（`None` ⇒ 缺省 ``topK × 5``；显式更大 ⇒ 留扩召余地）。
         domain: 请求的域（**跨域通用抓手**；不在可见域集合内 ⇒ 受限）。
         forSql: **答案阶段**（False）还是 **计划/SQL 阶段**（True）。
@@ -137,6 +139,7 @@ class UnifiedRequest:
     entityKeys: tuple[str, ...] = ()
     documentTypes: tuple[str, ...] = ()
     effectiveAt: date | None = None
+    validityAt: datetime | None = None
     budget: int | None = None
     domain: str = PROCUREMENT_DOMAIN_CODE
     forSql: bool = False
@@ -227,6 +230,9 @@ def _defaultDocumentRoute(
     search = searchFn if searchFn is not None else searchProcurementDocuments
 
     async def _run() -> list[KnowledgeEvidenceRead]:
+        kwargs: dict[str, Any] = {}
+        if request.validityAt is not None:
+            kwargs["validityAt"] = request.validityAt
         return await search(
             session,
             user,
@@ -235,6 +241,7 @@ def _defaultDocumentRoute(
             entityKeys=list(request.entityKeys) or None,
             effectiveAt=request.effectiveAt,
             topK=topK,
+            **kwargs,
         )
 
     return _run()
@@ -669,6 +676,7 @@ def _narrowRequest(request: UnifiedRequest, scope: KnowledgeScope) -> UnifiedReq
         entityKeys=effective,
         documentTypes=request.documentTypes,
         effectiveAt=request.effectiveAt,
+        validityAt=request.validityAt,
         budget=request.budget,
         domain=request.domain,
         forSql=request.forSql,

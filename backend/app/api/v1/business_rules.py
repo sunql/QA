@@ -5,8 +5,10 @@
 权限口径
 --------
 - **读**（列 / 看 / 求值 / 试算 / 比版本）：登录即可；
-- **写**（建草稿 / 编辑 / 审批 / 发布 / 下线 / 回退）：**admin**
-  ⇒ 与既有特征规则、本体治理写面同一档。
+- **写**（建草稿 / 编辑 / 审批 / 发布 / 下线 / 回退）+ **审阅追踪**
+  （候选转审阅 / 审阅读面 / 获准规则清单）：**admin**
+  ⇒ 与既有特征规则、本体治理写面同一档；审阅视图含候选溯源 ⇒ 与 ONT-08
+  候选读面同档限 admin（未确认候选不得当结论）。
 
 ⚠️ **不代签**：审批与发布只提供机制与判据；「谁审批、谁发布」由角色与业务决定。
 
@@ -23,6 +25,8 @@ from app.schemas.business_rules import (
     EvaluateRead,
     EvaluateRequest,
     PublishRequest,
+    RuleCandidateReviewRead,
+    RuleReviewRead,
     RuleSetCreateRequest,
     RuleSetRead,
     RuleSetUpdateRequest,
@@ -31,6 +35,7 @@ from app.schemas.business_rules import (
     VersionDiffRead,
 )
 from app.services.business_rule.rule_catalog_service import business_rule_service
+from app.services.business_rule.rule_review import rule_candidate_review_service
 
 router = APIRouter(prefix="/api/v1/business-rules", tags=["business-rules"])
 
@@ -70,6 +75,37 @@ async def listBusinessRuleSets(
     _noStore(response)
     rows = await business_rule_service.listRuleSets(session, code=code)
     return [_toRead(row) for row in rows]
+
+
+@router.get("/approved", response_model=list[RuleReviewRead])
+async def listApprovedBusinessRuleSets(
+    response: Response,
+    session: AsyncSession = Depends(getDb),
+    _user: CurrentUser = Depends(requireAdmin),
+) -> list[RuleReviewRead]:
+    """获准规则清单：**只含已发布（PUBLISHED）版本** + 溯源 + 命中原因。"""
+    _noStore(response)
+    items = await rule_candidate_review_service.listApproved(session)
+    return [RuleReviewRead.model_validate(item) for item in items]
+
+
+@router.post(
+    "/from-candidate/{candidateId}",
+    response_model=RuleCandidateReviewRead,
+    status_code=201,
+)
+async def createBusinessRuleFromCandidate(
+    response: Response,
+    candidateId: int,
+    session: AsyncSession = Depends(getDb),
+    user: CurrentUser = Depends(requireAdmin),
+) -> RuleCandidateReviewRead:
+    """规则候选转人工审阅：**只生成 DRAFT 规则版本**（不审批 / 不发布）。"""
+    _noStore(response)
+    outcome = await rule_candidate_review_service.submitCandidate(
+        session, candidateId=candidateId, actor=user.userId
+    )
+    return RuleCandidateReviewRead.model_validate(outcome)
 
 
 @router.get("/{code}", response_model=list[RuleSetRead])
@@ -241,3 +277,21 @@ async def diffBusinessRuleSet(
         session, code=code, fromVersion=from_version, to_version=to_version
     )
     return VersionDiffRead.model_validate(result)
+
+
+@router.get("/{code}/review", response_model=RuleReviewRead)
+async def reviewBusinessRuleSet(
+    response: Response,
+    code: str,
+    version: int | None = Query(
+        default=None, description="版本（省略 ⇒ 该规则集最新版本）"
+    ),
+    session: AsyncSession = Depends(getDb),
+    _user: CurrentUser = Depends(requireAdmin),
+) -> RuleReviewRead:
+    """审阅追踪：规则版本 + 候选溯源 + 审批发布结果 + 行级命中原因。"""
+    _noStore(response)
+    item = await rule_candidate_review_service.getReview(
+        session, code=code, version=version
+    )
+    return RuleReviewRead.model_validate(item)

@@ -146,6 +146,27 @@ class BusinessRuleService:
         code: str | None = None,
     ) -> BusinessRuleSet:
         """新建草稿（**不写生效版**）。"""
+        row = await self.stageDraft(
+            session, definition=definition, actor=actor, code=code
+        )
+        await session.commit()
+        await session.refresh(row)
+        return row
+
+    async def stageDraft(
+        self,
+        session: AsyncSession,
+        *,
+        definition: Mapping[str, Any],
+        actor: str,
+        code: str | None = None,
+        note: str | None = None,
+    ) -> BusinessRuleSet:
+        """校验并写入 DRAFT 规则行（**不提交**；调用方负责提交）。
+
+        ⚠️ 用于「AI 规则候选 → 规则版本」**同一事务**：规则行 + 候选状态 + 事件
+        一次提交（避免「有规则无追踪」的孤儿版本）。
+        """
         table, report = parseTable(definition)
         if table is None or report.hasHardError:
             raise ValidationError(
@@ -179,6 +200,7 @@ class BusinessRuleService:
             definition=dict(definition),
             digest=digestOf(definition),
             created_by=actor,
+            note=note,
         )
         session.add(row)
         await session.flush()
@@ -190,8 +212,6 @@ class BusinessRuleService:
             actor=actor,
             payload={"after": _rowPayload(row), "transition": "DRAFT"},
         )
-        await session.commit()
-        await session.refresh(row)
         return row
 
     async def updateDraft(

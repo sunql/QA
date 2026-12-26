@@ -496,6 +496,30 @@ async def test_b0102_legacy_row_without_version_is_not_published(
     )
     records[0]["version_id"] = 0  # 旧 v1 遗留行：无版本归属
     insertDocumentChunksV2(records)
+    # 可见性前置（#934 旧失败）：本步用**同一 vector_id** 重写（delete+insert+flush），
+    # 而 v2 collection 默认 Bounded 一致性 ⇒ 对账查询可能命中重写前的快照
+    # （3 行仍是 versionB ⇒ 条数/chunk_id/归属全部「匹配」⇒ 误判可发布）。
+    # 发布对账前先用仓库实测唯一可靠的可见性原语 refreshCollection（release+load+wait，
+    # 见 test_milvus_refresh_collection.py）让写入可见，并显式断言缺归属行已可见
+    # —— 不让用例的时序依赖 Milvus 快照推进速度（断言本身不放宽）。
+    from app.infrastructure.milvus_client import (
+        ensureDocumentCollectionV2,
+        queryDocumentChunksV2,
+        refreshCollection,
+    )
+
+    refreshCollection(ensureDocumentCollectionV2(), waitForLoad=True)
+    visibleVersions = sorted(
+        int(row["version_id"])
+        for row in queryDocumentChunksV2(
+            f"index_run_id == {badRunId}",
+            outputFields=["version_id"],
+            limit=_BLOCK_COUNT + 1,
+        )
+    )
+    assert visibleVersions == [0, versionB, versionB], (
+        f"缺归属旧行必须在发布对账前可见，实得 {visibleVersions}"
+    )
     await _assertBlocked(
         dbSession,
         scenario=scenario,

@@ -239,6 +239,45 @@ describe("AiAppDesignerWizard", () => {
     expect(screen.getByText("发布")).toBeTruthy();
   });
 
+  it("目录 / 选择键载荷缺字段或为空时不炸渲染期（2026-12-26 CI 红回归）", async () => {
+    // ⚠️ 回归来源：`getAiAppDesignerCatalog()` 返回 undefined 时，此前直接
+    // `catalog.semanticReleases.map(...)` ⇒ 渲染期 TypeError ⇒ unhandled error
+    // ⇒ vitest 退出码 1 ⇒ CI 红（测试用例本身却「全绿」）。
+    api.getAiAppDesignerCatalog.mockResolvedValue(undefined);
+    renderWizard();
+    await waitFor(() => expect(api.getAiAppDesignerCatalog).toHaveBeenCalled());
+    expect(screen.getByTestId("ai-designer-wizard")).toBeTruthy();
+
+    // 部分载荷（只给一个数组）同样不得崩。
+    api.getAiAppDesignerCatalog.mockResolvedValue({ semanticReleases: [] });
+    renderWizard();
+    await waitFor(() => expect(screen.getAllByTestId("ai-designer-wizard").length).toBeGreaterThan(0));
+  });
+
+  it("草稿反解的选择键为 undefined / 缺数组时不炸渲染期", async () => {
+    // 同类缺陷的另一处：`selections.metrics.map(...)`（见 normalizeSelections 注释）。
+    // ⚠️ 必须给一个**含 DRAFT 版本**的应用，否则 restoreDraft 直接早退、根本不会调反解。
+    const draftApp: AiApplication = {
+      ...BASE_APP,
+      versions: [
+        {
+          id: 1,
+          versionNo: 1,
+          status: "DRAFT",
+          manifest: {},
+          manifestDigest: "a".repeat(64),
+          validationStatus: "UNVALIDATED",
+          revision: 1,
+          createdTime: "2026-12-24T00:00:00+00:00",
+        },
+      ],
+    };
+    api.getAiAppDesignerSelections.mockResolvedValue(undefined);
+    renderWizard(draftApp);
+    await waitFor(() => expect(api.getAiAppDesignerSelections).toHaveBeenCalled());
+    expect(screen.getByTestId("ai-designer-wizard")).toBeTruthy();
+  });
+
   it("失效资源阻断推进并展示字段级问题", async () => {
     api.previewAiAppDesignerManifest.mockResolvedValue(INVALID_RESULT);
     renderWizard();

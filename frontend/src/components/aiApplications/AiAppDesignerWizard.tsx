@@ -102,6 +102,54 @@ function stepIndex(step: string | null | undefined): number {
   return index < 0 ? 0 : index;
 }
 
+/**
+ * 目录载荷的**防御性归一**。
+ *
+ * ⚠️ 为什么必须归一（2026-12-26 CI 实证）：`getAiAppDesignerCatalog()` 返回
+ * `undefined` / 字段缺失时，此前直接 `catalog.semanticReleases.map(...)`
+ * ⇒ **渲染期 TypeError ⇒ 整页白屏**（且 vitest 记为 unhandled error ⇒ CI 红）。
+ * 归一后：缺字段 ⇒ 空数组 ⇒ 选择项为空、页面其余部分照常可用。
+ */
+function normalizeCatalog(raw: unknown): AiAppDesignerCatalog | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const value = raw as Partial<AiAppDesignerCatalog>;
+  return {
+    ...(value as AiAppDesignerCatalog),
+    steps: value.steps ?? [],
+    queryKinds: value.queryKinds ?? [],
+    semanticReleases: value.semanticReleases ?? [],
+    objects: value.objects ?? [],
+    metrics: value.metrics ?? [],
+    knowledgeSnapshots: value.knowledgeSnapshots ?? [],
+    modelConfigs: value.modelConfigs ?? [],
+    tools: value.tools ?? [],
+    roles: value.roles ?? [],
+    rules: value.rules ?? [],
+    datasets: value.datasets ?? [],
+  };
+}
+
+/**
+ * 选择键载荷的**防御性归一**（与 {@link normalizeCatalog} 同理）。
+ *
+ * ⚠️ 反解草稿返回 `undefined` / 缺数组字段时，此前直接 `selections.metrics.map(...)`
+ * ⇒ 同样渲染期 TypeError ⇒ 整页白屏。归一后：缺字段 ⇒ 用空选择键兜底。
+ */
+function normalizeSelections(raw: unknown): AiAppDesignerSelections {
+  const value = (
+    typeof raw === "object" && raw !== null ? raw : {}
+  ) as Partial<AiAppDesignerSelections>;
+  return {
+    ...EMPTY_SELECTIONS,
+    ...value,
+    objectCodes: Array.isArray(value.objectCodes) ? value.objectCodes : [],
+    metrics: Array.isArray(value.metrics) ? value.metrics : [],
+    snapshotIds: Array.isArray(value.snapshotIds) ? value.snapshotIds : [],
+    toolNames: Array.isArray(value.toolNames) ? value.toolNames : [],
+    allowedRoles: Array.isArray(value.allowedRoles) ? value.allowedRoles : [],
+  };
+}
+
 /** 问题严重度：``INCOMPLETE`` = 待维护（还没填，不阻断推进）；其余 = 硬错误。 */
 const SEVERITY_INCOMPLETE = "INCOMPLETE";
 
@@ -161,7 +209,7 @@ export default function AiAppDesignerWizard({
   const loadCatalog = useCallback(async (): Promise<void> => {
     setLoadError(null);
     try {
-      setCatalog(await getAiAppDesignerCatalog());
+      setCatalog(normalizeCatalog(await getAiAppDesignerCatalog()));
     } catch (err: unknown) {
       setLoadError(describeError(err));
     }
@@ -172,7 +220,7 @@ export default function AiAppDesignerWizard({
     if (!draft) return;
     try {
       const restored = await getAiAppDesignerSelections(appKey, draft.versionNo);
-      setSelections(restored);
+      setSelections(normalizeSelections(restored));
       setStep(stepIndex(restored.step));
       setDraftVersionNo(draft.versionNo);
     } catch (err: unknown) {
@@ -407,7 +455,7 @@ export default function AiAppDesignerWizard({
   }, [appKey, describeError, draftVersionNo, onSaved, selections, t, withStep]);
 
   const options = useMemo(() => {
-    if (catalog === null) return {};
+    if (!catalog) return {};
     return {
       releases: catalog.semanticReleases.map((item) => ({
         value: item.releaseId,

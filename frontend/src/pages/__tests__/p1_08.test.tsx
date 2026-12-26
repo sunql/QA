@@ -87,6 +87,50 @@ vi.mock("../../api/organizations", () => ({
   ]),
 }));
 
+/** 设计器资源目录（**完整形状**）。
+ *
+ * ⚠️ 必须在 ``beforeEach`` 里给默认值：`getAiAppDesignerCatalog` 未打桩时返回
+ * `undefined` ⇒ 向导渲染期 `catalog.semanticReleases.map(...)` 抛 TypeError
+ * ⇒ 记为 unhandled error ⇒ **vitest 退出码 1 ⇒ CI 红**（2026-12-26 实证）。
+ */
+const CATALOG = {
+  steps: [],
+  queryKinds: [],
+  semanticReleases: [],
+  objects: [],
+  metrics: [],
+  knowledgeSnapshots: [],
+  modelConfigs: [],
+  tools: [],
+  roles: [],
+  rules: [],
+  datasets: [],
+};
+
+/** 草稿反解出来的选择键（**完整形状**）—— 同 CATALOG，缺字段会炸渲染期。 */
+const SELECTIONS = {
+  releaseId: null,
+  objectCodes: [],
+  metrics: [],
+  snapshotIds: [],
+  modelConfigId: null,
+  promptTemplateId: null,
+  promptVersion: 1,
+  promptContent: null,
+  toolNames: [],
+  allowedRoles: [],
+  ruleCode: null,
+  ruleVersion: null,
+  queryKind: null,
+  queryMetricCode: null,
+  dataset: null,
+  defaultAsOfDate: null,
+  numeratorMetric: null,
+  denominatorMetric: null,
+  evaluationReportId: null,
+  step: "BASIC",
+};
+
 const SUMMARY: AiApplicationSummary = {
   appKey: "procurement-readonly",
   name: "采购只读问答",
@@ -200,6 +244,10 @@ describe("P1-08 AI 应用管理页", () => {
     vi.clearAllMocks();
     api.listAiApplications.mockResolvedValue([SUMMARY]);
     api.getAiApplication.mockResolvedValue(DETAIL);
+    // 设计器目录必须有完整形状（见 CATALOG 注释）⇒ 打开向导不炸渲染期。
+    api.getAiAppDesignerCatalog.mockResolvedValue(CATALOG);
+    // 同理：反解草稿的选择键也必须有完整形状（否则 `selections.metrics.map` 炸渲染期）。
+    api.getAiAppDesignerSelections.mockResolvedValue(SELECTIONS);
     api.validateAiApplicationVersion.mockResolvedValue({
       valid: true,
       manifestDigest: "c".repeat(64),
@@ -451,19 +499,6 @@ describe("P1-08 AI 应用管理页", () => {
   });
 
   it("卡片可打开设计器（已创建的应用也要能补维护负责人 / 组织范围）", async () => {
-    api.getAiAppDesignerCatalog.mockResolvedValue({
-      steps: [],
-      queryKinds: [],
-      semanticReleases: [],
-      objects: [],
-      metrics: [],
-      knowledgeSnapshots: [],
-      modelConfigs: [],
-      tools: [],
-      roles: [],
-      rules: [],
-      datasets: [],
-    });
     api.getAiAppDesignerSelections.mockResolvedValue({
       releaseId: null,
       objectCodes: [],

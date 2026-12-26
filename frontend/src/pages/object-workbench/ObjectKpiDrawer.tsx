@@ -12,11 +12,12 @@
  */
 
 import { useEffect, useState } from "react";
-import { Alert, Descriptions, Drawer } from "antd";
+import { Alert, Descriptions, Drawer, Tooltip } from "antd";
 import { useTranslation } from "react-i18next";
 import { getKpi } from "../../api/kpiCatalog";
 import KpiCatalogFormModal from "../../components/kpi/KpiCatalogFormModal";
 import type { KpiCatalog } from "../../types/kpiCatalog";
+import { enumLabel } from "./objectWorkbenchLabels";
 
 
 export interface ObjectKpiDetailDrawerProps {
@@ -104,10 +105,20 @@ export function ObjectKpiDetailDrawer({
             row(
               "datasource",
               t("objectWorkbench.kpi.datasource"),
-              kpi.datasourceId != null ? String(kpi.datasourceId) : t("common.dash"),
+              kpi.datasourceId != null ? (
+                <Tooltip title={t("objectWorkbench.kpi.datasourceHint")}>
+                  <span>{String(kpi.datasourceId)}</span>
+                </Tooltip>
+              ) : (
+                t("common.dash")
+              ),
             ),
             row("owner", t("objectWorkbench.kpi.owner"), kpi.owner ?? t("common.dash")),
-            row("status", t("objectWorkbench.kpi.status"), kpi.status),
+            row(
+              "status",
+              t("objectWorkbench.kpi.status"),
+              enumLabel(t, "kpiStatus", kpi.status),
+            ),
             row("version", t("objectWorkbench.kpi.version"), kpi.version),
             row(
               "updated",

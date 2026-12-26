@@ -20,8 +20,8 @@ import {
   Select,
   Space,
   Steps,
-  Table,
   Tag,
+  Tooltip,
 } from "antd";
 import { useTranslation } from "../../i18n";
 import { checkObjectModeling } from "../../api/objectWorkbench";
@@ -36,6 +36,11 @@ import { listDataDomains } from "../../api/dataDomain";
 import type { DataDomain } from "../../types/dataDomain";
 import type { OntologyClass, OntologyProperty } from "../../types/ontology";
 import type { ObjectModelingCheck } from "../../types/objectWorkbench";
+import {
+  ExistingFieldsTable,
+  WizardFieldsTable,
+} from "./ObjectModelingFieldsTable";
+import { ownedFieldLabel } from "./objectWorkbenchUi";
 
 /** 向导暂存的一条字段定义。 */
 export interface WizardField {
@@ -46,8 +51,6 @@ export interface WizardField {
   sourceColumn: string;
   unit: string;
 }
-
-const DATA_TYPE_OPTIONS = ["STRING", "INT", "DECIMAL", "DATETIME", "BOOLEAN"];
 
 export interface ObjectModelingWizardProps {
   open: boolean;
@@ -282,7 +285,14 @@ export default function ObjectModelingWizard({
     if (step === 0) {
       return (
         <Space direction="vertical" style={{ width: "100%" }} size={12}>
-          <Form.Item label={t("objectWorkbench.wizard.code")} required>
+          <Form.Item
+            label={ownedFieldLabel(
+              t("objectWorkbench.wizard.code"),
+              t("objectWorkbench.fieldOwner.objectCode"),
+            )}
+            required
+            extra={t("objectWorkbench.blankHint.objectCode")}
+          >
             <Input
               value={code}
               onChange={(event) => setCode(event.target.value)}
@@ -290,7 +300,14 @@ export default function ObjectModelingWizard({
               aria-label={t("objectWorkbench.wizard.code")}
             />
           </Form.Item>
-          <Form.Item label={t("objectWorkbench.wizard.name")} required>
+          <Form.Item
+            label={ownedFieldLabel(
+              t("objectWorkbench.wizard.name"),
+              t("objectWorkbench.fieldOwner.objectName"),
+            )}
+            required
+            extra={t("objectWorkbench.blankHint.objectName")}
+          >
             <Input
               value={name}
               onChange={(event) => setName(event.target.value)}
@@ -333,7 +350,14 @@ export default function ObjectModelingWizard({
     }
     if (step === 1) {
       return (
-        <Form.Item label={t("objectWorkbench.wizard.primaryDomain")} required>
+        <Form.Item
+          label={ownedFieldLabel(
+            t("objectWorkbench.wizard.primaryDomain"),
+            t("objectWorkbench.fieldOwner.primaryDomain"),
+          )}
+          required
+          extra={t("objectWorkbench.blankHint.primaryDomain")}
+        >
           <Select
             value={domainId || undefined}
             onChange={(value) => setDomainId(value)}
@@ -359,7 +383,14 @@ export default function ObjectModelingWizard({
             aria-label={t("objectWorkbench.wizard.bindMode")}
           />
           {bindMode === "new" ? (
-            <Form.Item label={t("objectWorkbench.wizard.className")} required>
+            <Form.Item
+              label={ownedFieldLabel(
+                t("objectWorkbench.wizard.className"),
+                t("objectWorkbench.fieldOwner.binding"),
+              )}
+              required
+              extra={t("objectWorkbench.blankHint.binding")}
+            >
               <Input
                 value={className}
                 onChange={(event) => setClassName(event.target.value)}
@@ -402,34 +433,13 @@ export default function ObjectModelingWizard({
               <div style={{ fontSize: 12, opacity: 0.7, marginBottom: 4 }}>
                 {t("objectWorkbench.wizard.existingFields")}
               </div>
-              <Table
-                size="small"
-                rowKey={(row: { id: number }) => String(row.id)}
-                pagination={false}
-                dataSource={existingClassFields}
-                columns={[
-                  {
-                    title: t("objectWorkbench.wizard.fieldName"),
-                    dataIndex: "propertyName",
-                  },
-                  {
-                    title: t("objectWorkbench.wizard.fieldAlias"),
-                    dataIndex: "propertyAlias",
-                  },
-                  {
-                    title: t("objectWorkbench.wizard.fieldType"),
-                    dataIndex: "dataType",
-                  },
-                  {
-                    title: t("objectWorkbench.wizard.fieldSource"),
-                    dataIndex: "sourceColumn",
-                  },
-                ]}
-              />
+              <ExistingFieldsTable t={t} fields={existingClassFields} />
             </div>
           ) : null}
-          <Button
-            onClick={() =>
+          <WizardFieldsTable
+            t={t}
+            fields={fields}
+            onAddField={() =>
               setFields((current) => [
                 ...current,
                 {
@@ -442,109 +452,13 @@ export default function ObjectModelingWizard({
                 },
               ])
             }
-          >
-            {t("objectWorkbench.wizard.addField")}
-          </Button>
-          <Table
-            size="small"
-            rowKey="key"
-            pagination={false}
-            dataSource={fields}
-            columns={[
-              {
-                title: t("objectWorkbench.wizard.fieldName"),
-                dataIndex: "propertyName",
-                render: (value: string, row) => (
-                  <Input
-                    value={value}
-                    aria-label={t("objectWorkbench.wizard.fieldName")}
-                    onChange={(event) =>
-                      setFields((current) =>
-                        current.map((item) =>
-                          item.key === row.key
-                            ? { ...item, propertyName: event.target.value }
-                            : item,
-                        ),
-                      )
-                    }
-                  />
+            onChangeField={(key, patch) =>
+              setFields((current) =>
+                current.map((item) =>
+                  item.key === key ? { ...item, ...patch } : item,
                 ),
-              },
-              {
-                title: t("objectWorkbench.wizard.fieldAlias"),
-                dataIndex: "propertyAlias",
-                render: (value: string, row) => (
-                  <Input
-                    value={value}
-                    aria-label={t("objectWorkbench.wizard.fieldAlias")}
-                    onChange={(event) =>
-                      setFields((current) =>
-                        current.map((item) =>
-                          item.key === row.key
-                            ? { ...item, propertyAlias: event.target.value }
-                            : item,
-                        ),
-                      )
-                    }
-                  />
-                ),
-              },
-              {
-                title: t("objectWorkbench.wizard.fieldType"),
-                dataIndex: "dataType",
-                render: (value: string, row) => (
-                  <Select
-                    value={value}
-                    style={{ width: 120 }}
-                    aria-label={t("objectWorkbench.wizard.fieldType")}
-                    options={DATA_TYPE_OPTIONS.map((item) => ({ value: item, label: item }))}
-                    onChange={(nextType) =>
-                      setFields((current) =>
-                        current.map((item) =>
-                          item.key === row.key ? { ...item, dataType: nextType } : item,
-                        ),
-                      )
-                    }
-                  />
-                ),
-              },
-              {
-                title: t("objectWorkbench.wizard.fieldSource"),
-                dataIndex: "sourceColumn",
-                render: (value: string, row) => (
-                  <Input
-                    value={value}
-                    aria-label={t("objectWorkbench.wizard.fieldSource")}
-                    onChange={(event) =>
-                      setFields((current) =>
-                        current.map((item) =>
-                          item.key === row.key
-                            ? { ...item, sourceColumn: event.target.value }
-                            : item,
-                        ),
-                      )
-                    }
-                  />
-                ),
-              },
-              {
-                title: t("objectWorkbench.wizard.fieldUnit"),
-                dataIndex: "unit",
-                render: (value: string, row) => (
-                  <Input
-                    value={value}
-                    aria-label={t("objectWorkbench.wizard.fieldUnit")}
-                    onChange={(event) =>
-                      setFields((current) =>
-                        current.map((item) =>
-                          item.key === row.key ? { ...item, unit: event.target.value } : item,
-                        ),
-                      )
-                    }
-                  />
-                ),
-              },
-            ]}
+              )
+            }
           />
         </Space>
       );
@@ -595,7 +509,11 @@ export default function ObjectModelingWizard({
             {
               key: "domain",
               label: t("objectWorkbench.wizard.primaryDomain"),
-              children: domainId,
+              children: (
+                <Tooltip title={t("objectWorkbench.idKind.domainCode")}>
+                  <span>{domainId}</span>
+                </Tooltip>
+              ),
             },
             {
               key: "class",
@@ -645,22 +563,38 @@ export default function ObjectModelingWizard({
             </Button>
           ) : null}
           {step < 5 ? (
-            <Button type="primary" onClick={next} loading={busy}>
-              {t("objectWorkbench.wizard.next")}
-            </Button>
+            <Tooltip title={t("objectWorkbench.wizard.nextHint")}>
+              <Button type="primary" onClick={next} loading={busy}>
+                {t("objectWorkbench.wizard.next")}
+              </Button>
+            </Tooltip>
           ) : (
-            <Button
-              type="primary"
-              loading={busy}
-              disabled={issues.length > 0 || createdCode != null}
-              onClick={() => void submitModeling()}
-            >
-              {t("objectWorkbench.wizard.submit")}
-            </Button>
+            <Tooltip title={t("objectWorkbench.wizard.submitHint2")}>
+              <Button
+                type="primary"
+                loading={busy}
+                disabled={issues.length > 0 || createdCode != null}
+                onClick={() => void submitModeling()}
+              >
+                {t("objectWorkbench.wizard.submit")}
+              </Button>
+            </Tooltip>
           )}
         </Space>
       }
     >
+      <Alert
+        type="info"
+        showIcon
+        style={{ marginBottom: 12 }}
+        message={t("objectWorkbench.wizard.introTitle")}
+        description={
+          <Space direction="vertical" size={2}>
+            <span>{t("objectWorkbench.wizard.introFlow")}</span>
+            <span>{t("objectWorkbench.wizard.introSideEffect")}</span>
+          </Space>
+        }
+      />
       <Steps
         size="small"
         current={step}

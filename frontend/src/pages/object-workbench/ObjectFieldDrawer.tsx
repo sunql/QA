@@ -17,9 +17,12 @@ import {
   Select,
   Space,
   Tag,
+  Tooltip,
 } from "antd";
 import { useTranslation } from "../../i18n";
 import type { WorkbenchField } from "../../types/objectWorkbench";
+import { enumLabel } from "./objectWorkbenchLabels";
+import { ownedFieldLabel } from "./objectWorkbenchUi";
 
 /** 抽屉内的可写草稿。 */
 export interface FieldDraft {
@@ -178,22 +181,36 @@ export default function ObjectFieldDrawer({
               {
                 key: "technical",
                 label: t("objectWorkbench.field.technicalName"),
-                children: field.technicalName,
+                children: (
+                  <Tooltip title={t("objectWorkbench.colHint.fieldTechnicalName")}>
+                    <span>{field.technicalName}</span>
+                  </Tooltip>
+                ),
               },
               {
                 key: "class",
                 label: t("objectWorkbench.field.className"),
-                children: field.className,
+                children: (
+                  <Tooltip title={t("objectWorkbench.idKind.className")}>
+                    <span>{field.className}</span>
+                  </Tooltip>
+                ),
               },
               {
                 key: "dataType",
                 label: t("objectWorkbench.field.dataType"),
-                children: field.dataType,
+                children: enumLabel(t, "dataType", field.dataType),
               },
               {
                 key: "source",
                 label: t("objectWorkbench.field.source"),
-                children: field.source ?? t("common.dash"),
+                children: field.source ? (
+                  <Tooltip title={t("objectWorkbench.idKind.sourceTable")}>
+                    <span>{field.source}</span>
+                  </Tooltip>
+                ) : (
+                  t("common.dash")
+                ),
               },
               {
                 key: "nullable",
@@ -232,42 +249,67 @@ export default function ObjectFieldDrawer({
           >
             <Form.Item
               name="businessName"
-              label={t("objectWorkbench.field.businessName")}
+              label={ownedFieldLabel(
+                t("objectWorkbench.field.businessName"),
+                t("objectWorkbench.fieldOwner.naming"),
+              )}
+              extra={t("objectWorkbench.blankHint.businessName")}
             >
               <Input maxLength={100} />
             </Form.Item>
             <Form.Item
               name="description"
-              label={t("objectWorkbench.field.description")}
+              label={ownedFieldLabel(
+                t("objectWorkbench.field.description"),
+                t("objectWorkbench.fieldOwner.description"),
+              )}
+              extra={t("objectWorkbench.blankHint.description")}
             >
               <Input.TextArea rows={3} maxLength={2000} />
             </Form.Item>
-            <Form.Item name="unit" label={t("objectWorkbench.field.unit")}>
+            <Form.Item
+              name="unit"
+              label={ownedFieldLabel(
+                t("objectWorkbench.field.unit"),
+                t("objectWorkbench.fieldOwner.unit"),
+              )}
+              extra={t("objectWorkbench.blankHint.unit")}
+            >
               <Input maxLength={50} />
             </Form.Item>
             <Form.Item
               name="allowedValues"
-              label={t("objectWorkbench.field.allowedValues")}
+              label={ownedFieldLabel(
+                t("objectWorkbench.field.allowedValues"),
+                t("objectWorkbench.fieldOwner.allowedValues"),
+              )}
+              extra={t("objectWorkbench.blankHint.allowedValues")}
             >
               <Select mode="tags" allowClear open={false} />
             </Form.Item>
             <Form.Item
               name="sourceColumn"
-              label={t("objectWorkbench.field.sourceColumn")}
+              label={ownedFieldLabel(
+                t("objectWorkbench.field.sourceColumn"),
+                t("objectWorkbench.fieldOwner.sourceColumn"),
+              )}
+              extra={t("objectWorkbench.blankHint.sourceColumn")}
             >
               <Input maxLength={100} />
             </Form.Item>
           </Form>
           <Space style={{ marginTop: 12 }}>
             <Button onClick={requestClose}>{t("common.cancel")}</Button>
-            <Button
-              type="primary"
-              loading={saving}
-              disabled={!field?.editable}
-              onClick={() => void submit()}
-            >
-              {t("common.save")}
-            </Button>
+            <Tooltip title={t("objectWorkbench.actionHint.fieldSave")}>
+              <Button
+                type="primary"
+                loading={saving}
+                disabled={!field?.editable}
+                onClick={() => void submit()}
+              >
+                {t("common.save")}
+              </Button>
+            </Tooltip>
           </Space>
         </>
       ) : null}

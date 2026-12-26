@@ -1,5 +1,5 @@
 /** Object actions sandbox panel (ONT-05 · V1.4) frontend contract tests. */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { I18nextProvider } from "react-i18next";
 
@@ -20,6 +20,7 @@ import {
 import ObjectActionsPanel, {
   parseAndValidateRoles,
 } from "../pages/object-workbench/ObjectActionsPanel";
+import { useAuthStore } from "../stores/authStore";
 import { EXTRA_WORKBENCH_SECTIONS } from "../pages/object-workbench/objectWorkbenchSections";
 
 const VIEW = {
@@ -127,9 +128,35 @@ function renderPanel() {
   );
 }
 
+/** 造一个登录用户（roles 决定能不能改绑定 —— 后端要求管理员）。 */
+function signIn(roles: string[]): void {
+  useAuthStore.setState({
+    token: "tok",
+    user: {
+      id: 1,
+      username: "tester",
+      displayName: "Tester",
+      email: null,
+      enabled: true,
+      mustChangePassword: false,
+      roles,
+      organizations: [],
+      tenantId: "default",
+      lastLoginAt: null,
+    },
+    mustChangePassword: false,
+  });
+}
+
 beforeEach(async () => {
   vi.clearAllMocks();
   await i18n.changeLanguage("zh-CN");
+  // 默认以管理员身份登录（绑定写面仅限管理员）
+  signIn(["admin"]);
+});
+
+afterEach(() => {
+  useAuthStore.setState({ token: null, user: null, mustChangePassword: false });
 });
 
 describe("ObjectActionsPanel (ONT-05 T03)", () => {
@@ -253,6 +280,16 @@ describe("ObjectActionsPanel (ONT-05 T03)", () => {
     expect(save).toHaveFocus();
     fireEvent.click(save);
     await waitFor(() => expect(httpMock.put).toHaveBeenCalled());
+  });
+
+  it("非管理员：保存按钮前置禁用并解释原因（不点才不会有 403）", async () => {
+    signIn(["user"]);
+    httpMock.get.mockResolvedValue({ data: VIEW });
+    renderPanel();
+    expect(await screen.findByText("POSITIVE_OPEN")).toBeInTheDocument();
+    expect(screen.getByText("绑定修改仅限管理员")).toBeInTheDocument();
+    const save = screen.getByRole("button", { name: "保存绑定" });
+    expect((save as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("probe functions handle 404/status mapping and workbench section registration", async () => {

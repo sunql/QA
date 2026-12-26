@@ -494,7 +494,8 @@ describe("ObjectKnowledgePanel", () => {
     renderWithI18n(<ObjectKnowledgePanel code={CODE} />);
     fireEvent.click(await screen.findByRole("button", { name: "加载制度依据" }));
     await waitFor(() => expect(screen.getByText("逾期口径制度")).toBeTruthy());
-    expect(screen.getByText("AUDIT_REPORT")).toBeTruthy();
+    // 关系类型走 i18n 中文标签（不再直出裸枚举 AUDIT_REPORT）
+    expect(screen.getByText("审核报告")).toBeTruthy();
     expect(
       screen.getByRole("link", { name: "打开复核页" }).getAttribute("href"),
     ).toContain("candidateId=9");

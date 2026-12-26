@@ -258,7 +258,7 @@ describe("ONT-02 建模向导", () => {
     fireEvent.mouseDown(selector);
     const options = Array.from(
       document.querySelectorAll<HTMLElement>(".ant-select-item-option"),
-    ).filter((option) => option.textContent === "DECIMAL");
+    ).filter((option) => option.textContent === "小数");
     expect(options.length).toBeGreaterThan(0);
     fireEvent.click(options[0]);
 

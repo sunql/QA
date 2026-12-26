@@ -1,6 +1,11 @@
-/** AI 应用卡片：当前版 / 负责人 / 校验结果 / 状态 + 查看详情。 */
-import { Button, Card, Space, Tag, Typography } from "antd";
+/** AI 应用卡片：当前版 / 负责人 / 校验结果 / 状态 + 查看详情。
+ *
+ * 可读性（规范 §1.1 / §1.2）：状态与校验结果走 i18n 标签（**未知值回退原值**），
+ * 契约标识符（应用稳定键 / 组织编码）**保留原键**但旁边给中文解释。
+ */
+import { Button, Card, Space, Tag, Tooltip, Typography } from "antd";
 import { useTranslation } from "../../i18n";
+import { appStatusLabel, validationStatusLabel } from "./aiAppLabels";
 import type { AiApplicationSummary } from "../../types/aiApplications";
 
 export interface AiApplicationCardProps {
@@ -40,60 +45,82 @@ export default function AiApplicationCard({
         <Space wrap size={6}>
           <span>{app.name}</span>
           <Tag color={STATUS_COLORS[app.status] ?? "default"}>
-            {t(`aiApplications.statusLabels.${app.status}`)}
+            {appStatusLabel(t, app.status)}
           </Tag>
           {selected ? <Tag color="processing">{t("aiApplications.selected")}</Tag> : null}
         </Space>
       }
       extra={
-        <Button
-          type="link"
-          onClick={() => onSelect(app.appKey)}
-          aria-pressed={selected}
-        >
-          {t("aiApplications.viewDetail")}
-        </Button>
+        <Tooltip title={t("aiApplications.actionHints.viewDetail")}>
+          <Button
+            type="link"
+            onClick={() => onSelect(app.appKey)}
+            aria-pressed={selected}
+          >
+            {t("aiApplications.viewDetail")}
+          </Button>
+        </Tooltip>
       }
       style={{ height: "100%" }}
     >
       <Space direction="vertical" size={4} style={{ width: "100%" }}>
-        <Typography.Text type="secondary">
-          {t("aiApplications.appKey")}：{app.appKey}
-        </Typography.Text>
-        <Typography.Text>
-          {t("aiApplications.owner")}：{app.owner ?? "—"}
-        </Typography.Text>
-        <Typography.Text>
-          {t("aiApplications.orgScope")}：
-          {app.organizationScope ?? t("aiApplications.orgScopeAll")}
-        </Typography.Text>
+        <Tooltip title={t("aiApplications.columnHints.appKey")}>
+          <Typography.Text type="secondary">
+            {t("aiApplications.appKey")}：{app.appKey}
+          </Typography.Text>
+        </Tooltip>
+        <Tooltip title={t("aiApplications.fieldGuide.ownerHint")}>
+          <Typography.Text>
+            {t("aiApplications.owner")}：{app.owner ?? "—"}
+          </Typography.Text>
+        </Tooltip>
+        <Tooltip title={t("aiApplications.fieldGuide.orgScopeHint")}>
+          <Typography.Text>
+            {t("aiApplications.orgScope")}：
+            {app.organizationScope ?? t("aiApplications.orgScopeAll")}
+          </Typography.Text>
+        </Tooltip>
         <Space wrap size={6}>
-          <Typography.Text>
-            {t("aiApplications.activeVersion")}：
-            {app.activeVersionNo ?? t("aiApplications.activeVersionNone")}
-          </Typography.Text>
-          <Typography.Text>
-            {t("aiApplications.grayVersion")}：
-            {app.grayVersionNo ?? t("aiApplications.grayVersionNone")}
-          </Typography.Text>
+          <Tooltip title={t("aiApplications.columnHints.activeVersion")}>
+            <Typography.Text>
+              {t("aiApplications.activeVersion")}：
+              {app.activeVersionNo ?? t("aiApplications.activeVersionNone")}
+            </Typography.Text>
+          </Tooltip>
+          <Tooltip title={t("aiApplications.columnHints.grayVersion")}>
+            <Typography.Text>
+              {t("aiApplications.grayVersion")}：
+              {app.grayVersionNo ?? t("aiApplications.grayVersionNone")}
+            </Typography.Text>
+          </Tooltip>
         </Space>
         <Space wrap size={6}>
-          <Typography.Text>{t("aiApplications.latestValidation")}：</Typography.Text>
+          <Typography.Text>
+            {t("aiApplications.latestValidation")}：
+          </Typography.Text>
           <Tag color={STATUS_COLORS[validationKey] ?? "default"}>
-            {t(`aiApplications.validationLabels.${validationKey}`)}
+            {validationStatusLabel(t, validationKey)}
           </Tag>
           <Typography.Text type="secondary">
-            {t("aiApplications.updateExpectedRevision", { revision: app.revision })}
+            <Tooltip title={t("aiApplications.columnHints.revision")}>
+              <span>
+                {t("aiApplications.updateExpectedRevision", {
+                  revision: app.revision,
+                })}
+              </span>
+            </Tooltip>
           </Typography.Text>
         </Space>
         {onOpenDesigner ? (
-          <Button
-            size="small"
-            data-testid={`ai-app-open-designer-${app.appKey}`}
-            onClick={() => onOpenDesigner(app.appKey)}
-          >
-            {t("aiApplications.designer.open")}
-          </Button>
+          <Tooltip title={t("aiApplications.actionHints.openDesigner")}>
+            <Button
+              size="small"
+              data-testid={`ai-app-open-designer-${app.appKey}`}
+              onClick={() => onOpenDesigner(app.appKey)}
+            >
+              {t("aiApplications.designer.open")}
+            </Button>
+          </Tooltip>
         ) : null}
       </Space>
     </Card>

@@ -8,20 +8,17 @@
  * - **不提供连接串 / SQL / 脚本 / 未批准工具的录入位**；
  * - 「下一步」由服务端推导清单并校验，失效项按字段定位并**阻断**推进；
  * - 重复保存幂等（服务端同配置不新建版本）。
+ *
+ * 可用性（规范 §2.1 / §2.2 / §2.4）：
+ * - 顶部有中文说明（这页干什么 / 几步 / 副作用边界）；
+ * - 每个动作按钮有一句话说明（做什么 / 不可逆后果 / 冲突怎么办）；
+ * - 「发布」**前置禁用**（应用非启用态 ⇒ 后端必然 409）。
+ *
+ * ⚠️ 各步的**输入项**已抽到 `AiAppDesignerStepFields.tsx`
+ * （本文件已接近 800 行上限 ⇒ 新增内容不再往里塞）。
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  Alert,
-  Button,
-  Card,
-  Descriptions,
-  Empty,
-  Input,
-  Select,
-  Space,
-  Steps,
-  Typography,
-} from "antd";
+import { Alert, Button, Card, Space, Steps, Tooltip, Typography } from "antd";
 import { useTranslation } from "../../i18n";
 import {
   aiApplicationErrorCode,
@@ -38,8 +35,11 @@ import {
   validateAiApplicationVersion,
   aiApplicationValidationDetail,
 } from "../../api/aiApplications";
+import { canPublishFromDesigner } from "./aiAppGuards";
+import { buildCatalogOptions } from "./aiAppCatalogOptions";
+import { errorCodeHint } from "./aiAppLabels";
 import AiAppDesignerIssueList from "./AiAppDesignerIssueList";
-import AiAppOwnerScopeFields from "./AiAppOwnerScopeFields";
+import AiAppDesignerStepFields from "./AiAppDesignerStepFields";
 import type {
   AiAppDesignerCatalog,
   AiAppDesignerManifest,
@@ -201,7 +201,9 @@ export default function AiAppDesignerWizard({
   const describeError = useCallback(
     (err: unknown): string => {
       if (isAiApplicationTimeout(err)) return t("aiApplications.timeout");
-      if (aiApplicationErrorStatus(err) === 403) return t("aiApplications.authFailed");
+      if (aiApplicationErrorStatus(err) === 403) {
+        return t("aiApplications.authFailed");
+      }
       const status = aiApplicationErrorStatus(err);
       // ⚠️ 422 必须**带出校验详情**（哪个字段、为什么）：只显示「HTTP 422」
       // ⇒ 用户无从定位（此前线上表现就是「Failed to load resource」）。
@@ -217,8 +219,15 @@ export default function AiAppDesignerWizard({
               : "HTTP 422",
         });
       }
+      // 业务错误码 ⇒ **中文 + 可操作**（规范 §1.4）：保留原码便于反查。
+      const code = aiApplicationErrorCode(err);
+      const hint = code ? errorCodeHint(t, code) : "";
       return t("aiApplications.loadFailed", {
-        detail: status !== undefined ? `HTTP ${status}` : String(err),
+        detail: hint
+          ? `${code} —— ${hint}`
+          : status !== undefined
+            ? `HTTP ${status}`
+            : String(err),
       });
     },
     [t],
@@ -422,6 +431,15 @@ export default function AiAppDesignerWizard({
   }, [appKey, describeError, onSaved, selections, t, withStep]);
 
   const handlePublish = useCallback(async (): Promise<void> => {
+    // ⚠️ **前置禁用**（规范 §2.4）：应用非启用态时后端必然 409 ⇒ 别让用户点完才炸。
+    const guard = canPublishFromDesigner(app);
+    if (!guard.allowed) {
+      setNotice({
+        type: "warning",
+        text: guard.reasonKey ? t(guard.reasonKey) : "",
+      });
+      return;
+    }
     setBusy(true);
     setNotice(null);
     setConflict(null);
@@ -470,303 +488,11 @@ export default function AiAppDesignerWizard({
     } finally {
       setBusy(false);
     }
-  }, [appKey, describeError, draftVersionNo, onSaved, selections, t, withStep]);
+  }, [app, appKey, describeError, draftVersionNo, onSaved, selections, t, withStep]);
 
-  const options = useMemo(() => {
-    if (!catalog) return {};
-    return {
-      releases: catalog.semanticReleases.map((item) => ({
-        value: item.releaseId,
-        label: item.label,
-      })),
-      objects: catalog.objects.map((item) => ({
-        value: item.objectCode,
-        label: item.label,
-      })),
-      metrics: catalog.metrics.map((item) => ({
-        value: `${item.metricCode}@${item.version}`,
-        label: item.label,
-      })),
-      snapshots: catalog.knowledgeSnapshots.map((item) => ({
-        value: item.snapshotId,
-        label: item.label,
-      })),
-      models: catalog.modelConfigs.map((item) => ({
-        value: item.modelConfigId,
-        label: item.label,
-      })),
-      tools: catalog.tools.map((item) => ({ value: item.name, label: item.label })),
-      roles: catalog.roles.map((item) => ({
-        value: item.roleCode,
-        label: item.label,
-      })),
-      rules: catalog.rules.map((item) => ({
-        value: `${item.code}@${item.version}`,
-        label: item.label,
-      })),
-      datasets: catalog.datasets.map((item) => ({
-        value: item.datasetKey,
-        label: item.label,
-      })),
-      queryKinds: (catalog.queryKinds ?? []).map((kind) => ({
-        value: kind,
-        label: t(`aiApplications.designer.queryKinds.${kind}`),
-      })),
-    };
-  }, [catalog, t]);
+  const options = useMemo(() => buildCatalogOptions(catalog, t), [catalog, t]);
 
-  const metricValue = selections.metrics.map(
-    (item) => `${item.metricCode}@${item.version ?? ""}`,
-  );
-
-  const ruleValue =
-    selections.ruleCode && selections.ruleVersion
-      ? `${selections.ruleCode}@${selections.ruleVersion}`
-      : undefined;
-
-  const renderStep = (): JSX.Element => {
-    switch (currentStepCode) {
-      case "BASIC":
-        return (
-          <Space direction="vertical" size={8} style={{ width: "100%" }}>
-            <Descriptions size="small" column={{ xs: 1, sm: 2 }}>
-              <Descriptions.Item label={t("aiApplications.appKey")}>
-                {appKey}
-              </Descriptions.Item>
-              <Descriptions.Item label={t("aiApplications.designer.draftVersion")}>
-                {draftVersionNo ?? t("aiApplications.designer.noDraft")}
-              </Descriptions.Item>
-            </Descriptions>
-            <AiAppOwnerScopeFields
-              owner={owner}
-              organizationScope={organizationScope}
-              disabled={busy}
-              onOwnerChange={(next) => void handleScopeChange({ owner: next })}
-              onOrganizationScopeChange={(next) =>
-                void handleScopeChange({ organizationScope: next })
-              }
-            />
-          </Space>
-        );
-      case "OBJECTS":
-        return (
-          <Space direction="vertical" size={4} style={{ width: "100%" }}>
-            <Typography.Text strong>
-              {t("aiApplications.designer.objectsHint")}
-            </Typography.Text>
-            <Select
-              mode="multiple"
-              data-testid="ai-designer-objects"
-              aria-label={t("aiApplications.designer.objects")}
-              style={{ width: "100%" }}
-              options={options.objects}
-              value={selections.objectCodes}
-              onChange={(value: string[]) => patch({ objectCodes: value })}
-            />
-          </Space>
-        );
-      case "KNOWLEDGE_METRICS":
-        return (
-          <Space direction="vertical" size={8} style={{ width: "100%" }}>
-            <Typography.Text strong>
-              {t("aiApplications.designer.metricsHint")}
-            </Typography.Text>
-            <Select
-              mode="multiple"
-              data-testid="ai-designer-metrics"
-              aria-label={t("aiApplications.designer.metrics")}
-              style={{ width: "100%" }}
-              options={options.metrics}
-              value={metricValue}
-              onChange={(value: string[]) =>
-                patch({
-                  metrics: value.map((entry) => {
-                    const [metricCode, version] = entry.split("@");
-                    return { metricCode, version: version || null };
-                  }),
-                })
-              }
-            />
-            <Typography.Text strong>
-              {t("aiApplications.designer.snapshotsHint")}
-            </Typography.Text>
-            <Select
-              mode="multiple"
-              data-testid="ai-designer-snapshots"
-              aria-label={t("aiApplications.designer.snapshots")}
-              style={{ width: "100%" }}
-              options={options.snapshots}
-              value={selections.snapshotIds}
-              onChange={(value: string[]) => patch({ snapshotIds: value })}
-            />
-          </Space>
-        );
-      case "MODEL_PROMPT":
-        return (
-          <Space direction="vertical" size={8} style={{ width: "100%" }}>
-            <Select
-              data-testid="ai-designer-model"
-              aria-label={t("aiApplications.designer.model")}
-              style={{ width: "100%" }}
-              options={options.models}
-              value={selections.modelConfigId ?? undefined}
-              onChange={(value: number) => patch({ modelConfigId: value })}
-            />
-            <Input
-              data-testid="ai-designer-prompt-id"
-              aria-label={t("aiApplications.designer.promptId")}
-              placeholder={t("aiApplications.designer.promptId")}
-              value={selections.promptTemplateId ?? ""}
-              onChange={(event) =>
-                patch({ promptTemplateId: event.target.value || null })
-              }
-            />
-            <Input.TextArea
-              data-testid="ai-designer-prompt"
-              aria-label={t("aiApplications.designer.prompt")}
-              rows={4}
-              placeholder={t("aiApplications.designer.prompt")}
-              value={selections.promptContent ?? ""}
-              onChange={(event) =>
-                patch({ promptContent: event.target.value || null })
-              }
-            />
-          </Space>
-        );
-      case "TOOLS":
-        return (
-          <Space direction="vertical" size={4} style={{ width: "100%" }}>
-            <Typography.Text strong>
-              {t("aiApplications.designer.toolsHint")}
-            </Typography.Text>
-            <Select
-              mode="multiple"
-              data-testid="ai-designer-tools"
-              aria-label={t("aiApplications.designer.tools")}
-              style={{ width: "100%" }}
-              options={options.tools}
-              value={selections.toolNames}
-              onChange={(value: string[]) => patch({ toolNames: value })}
-            />
-          </Space>
-        );
-      case "ROLES":
-        return (
-          <Space direction="vertical" size={8} style={{ width: "100%" }}>
-            <Select
-              mode="multiple"
-              data-testid="ai-designer-roles"
-              aria-label={t("aiApplications.designer.roles")}
-              style={{ width: "100%" }}
-              options={options.roles}
-              value={selections.allowedRoles}
-              onChange={(value: string[]) => patch({ allowedRoles: value })}
-            />
-            <Select
-              allowClear
-              data-testid="ai-designer-rules"
-              aria-label={t("aiApplications.designer.rules")}
-              style={{ width: "100%" }}
-              options={options.rules}
-              value={ruleValue}
-              onChange={(value: string | undefined) => {
-                if (value === undefined) {
-                  patch({ ruleCode: null, ruleVersion: null });
-                  return;
-                }
-                const [code, version] = value.split("@");
-                patch({ ruleCode: code, ruleVersion: Number(version) });
-              }}
-            />
-          </Space>
-        );
-      case "TRIAL_EVAL":
-        return (
-          <Space direction="vertical" size={8} style={{ width: "100%" }}>
-            <Select
-              data-testid="ai-designer-query-kind"
-              aria-label={t("aiApplications.designer.queryKind")}
-              style={{ width: "100%" }}
-              options={options.queryKinds}
-              value={selections.queryKind ?? undefined}
-              onChange={(value: string) => patch({ queryKind: value })}
-            />
-            <Select
-              data-testid="ai-designer-dataset"
-              aria-label={t("aiApplications.designer.dataset")}
-              style={{ width: "100%" }}
-              options={options.datasets}
-              value={selections.dataset ?? undefined}
-              onChange={(value: string) => patch({ dataset: value })}
-            />
-            <Input
-              data-testid="ai-designer-as-of"
-              aria-label={t("aiApplications.designer.asOfDate")}
-              placeholder="YYYY-MM-DD"
-              value={selections.defaultAsOfDate ?? ""}
-              onChange={(event) =>
-                patch({ defaultAsOfDate: event.target.value || null })
-              }
-            />
-            {selections.queryKind === "RATIO_AGGREGATE" ? (
-              <Space wrap>
-                <Input
-                  data-testid="ai-designer-numerator"
-                  aria-label={t("aiApplications.designer.numerator")}
-                  placeholder={t("aiApplications.designer.numerator")}
-                  value={selections.numeratorMetric ?? ""}
-                  onChange={(event) =>
-                    patch({ numeratorMetric: event.target.value || null })
-                  }
-                />
-                <Input
-                  data-testid="ai-designer-denominator"
-                  aria-label={t("aiApplications.designer.denominator")}
-                  placeholder={t("aiApplications.designer.denominator")}
-                  value={selections.denominatorMetric ?? ""}
-                  onChange={(event) =>
-                    patch({ denominatorMetric: event.target.value || null })
-                  }
-                />
-              </Space>
-            ) : null}
-            <Input
-              data-testid="ai-designer-eval-report"
-              aria-label={t("aiApplications.designer.evalReport")}
-              placeholder={t("aiApplications.designer.evalReport")}
-              value={selections.evaluationReportId ?? ""}
-              onChange={(event) =>
-                patch({ evaluationReportId: event.target.value || null })
-              }
-            />
-          </Space>
-        );
-      default:
-        return (
-          <Space direction="vertical" size={8} style={{ width: "100%" }}>
-            <Typography.Text strong>
-              {t("aiApplications.designer.publishHint")}
-            </Typography.Text>
-            {manifest === null ? (
-              <Empty description={t("aiApplications.designer.noPreview")} />
-            ) : (
-              <Descriptions size="small" column={{ xs: 1, sm: 2 }}>
-                <Descriptions.Item label={t("aiApplications.digest")}>
-                  <Typography.Text code>
-                    {manifest.manifestDigest.slice(0, 12)}
-                  </Typography.Text>
-                </Descriptions.Item>
-                <Descriptions.Item label={t("aiApplications.designer.candidate")}>
-                  <Typography.Text code>
-                    {manifest.candidateDigest.slice(0, 12)}
-                  </Typography.Text>
-                </Descriptions.Item>
-              </Descriptions>
-            )}
-          </Space>
-        );
-    }
-  };
+  const publishGuard = canPublishFromDesigner(app);
 
   return (
     <Card
@@ -775,42 +501,78 @@ export default function AiAppDesignerWizard({
       title={t("aiApplications.designer.title")}
       extra={
         <Space wrap size={6}>
-          <Button size="small" disabled={busy} onClick={onClose}>
-            {t("aiApplications.cancel")}
-          </Button>
-          <Button
-            size="small"
-            disabled={busy}
-            data-testid="ai-designer-save"
-            onClick={() => void handleSave()}
-          >
-            {t("aiApplications.designer.save")}
-          </Button>
+          <Tooltip title={t("aiApplications.actionHints.refresh")}>
+            <Button
+              size="small"
+              disabled={busy}
+              data-hint={t("aiApplications.actionHints.refresh")}
+              onClick={onClose}
+            >
+              {t("aiApplications.cancel")}
+            </Button>
+          </Tooltip>
+          <Tooltip title={t("aiApplications.actionHints.saveDraft")}>
+            <Button
+              size="small"
+              disabled={busy}
+              data-testid="ai-designer-save"
+              data-hint={t("aiApplications.actionHints.saveDraft")}
+              onClick={() => void handleSave()}
+            >
+              {t("aiApplications.designer.save")}
+            </Button>
+          </Tooltip>
+          {/* ⚠️ 「下一步 / 上线」用**原生 title**（不用 antd Tooltip）：
+              带 `loading` 的按钮被 Tooltip 克隆后，React 的刷新会滞后一拍
+              ⇒ 连点时第二次点击落在旧闭包上（点不动）。原生 title 不克隆元素。 */}
           {step < STEPS.length - 1 ? (
-            <Button
-              size="small"
-              type="primary"
-              loading={busy}
-              data-testid="ai-designer-next"
-              onClick={() => void handleNext()}
-            >
-              {t("aiApplications.designer.next")}
-            </Button>
+            <span title={t("aiApplications.designer.nextHint")}>
+              <Button
+                size="small"
+                type="primary"
+                loading={busy}
+                data-testid="ai-designer-next"
+                onClick={() => void handleNext()}
+              >
+                {t("aiApplications.designer.next")}
+              </Button>
+            </span>
           ) : (
-            <Button
-              size="small"
-              type="primary"
-              loading={busy}
-              data-testid="ai-designer-publish"
-              onClick={() => void handlePublish()}
+            <span
+              title={
+                publishGuard.allowed
+                  ? t("aiApplications.actionHints.publish")
+                  : publishGuard.reasonKey
+                    ? t(publishGuard.reasonKey)
+                    : ""
+              }
             >
-              {t("aiApplications.publish")}
-            </Button>
+              <Button
+                size="small"
+                type="primary"
+                loading={busy}
+                disabled={!publishGuard.allowed}
+                data-testid="ai-designer-publish"
+                onClick={() => void handlePublish()}
+              >
+                {t("aiApplications.publish")}
+              </Button>
+            </span>
           )}
         </Space>
       }
     >
       <Space direction="vertical" size="middle" style={{ width: "100%" }}>
+
+        <Alert
+          type="info"
+          showIcon
+          role="note"
+          data-testid="ai-designer-intro"
+          message={t("aiApplications.designer.introTitle")}
+          description={t("aiApplications.designer.intro")}
+        />
+
         <Steps
           size="small"
           current={step}
@@ -831,7 +593,22 @@ export default function AiAppDesignerWizard({
             {t("aiApplications.loading")}
           </Typography.Text>
         ) : (
-          renderStep()
+          <AiAppDesignerStepFields
+            step={currentStepCode}
+            appKey={appKey}
+            draftVersionNo={draftVersionNo}
+            owner={owner}
+            organizationScope={organizationScope}
+            busy={busy}
+            selections={selections}
+            options={options}
+            manifest={manifest}
+            onPatch={patch}
+            onOwnerChange={(next) => void handleScopeChange({ owner: next })}
+            onOrganizationScopeChange={(next) =>
+              void handleScopeChange({ organizationScope: next })
+            }
+          />
         )}
 
         <AiAppDesignerIssueList issues={issues} />

@@ -5414,6 +5414,8 @@ export const zhCN = {
     fromVersion: "起始版本",
     toVersion: "目标版本",
     diffTitle: "版本差异",
+    diffHint:
+      "差异列出的是**清单原文**（模型 / 工具等选中的具体取值）；字段路径的中文名说明它管哪一块，括号里是原键，便于反查接口。",
     diffEmpty: "两个版本清单无差异",
     diffPath: "字段路径",
     diffBefore: "变更前",
@@ -5433,9 +5435,12 @@ export const zhCN = {
     graySubmit: "确认灰度",
     cancel: "取消",
     targetVersion: "回退目标版本号",
-    targetVersionPlaceholder: "输入已发布的历史版本号",
+    targetVersionPlaceholder: "选择已发布的历史版本",
     rollbackTitle: "回退活动版本",
-    rollbackRequired: "请输入有效的目标版本号",
+    rollbackHint:
+      "回退目标只能是「已发布且不是当前生效版本」的历史版本；下面列出可选目标，选好再确认。",
+    rollbackNoTarget: "没有可回退的历史版本（需要至少一个已发布且非当前生效的版本）。",
+    rollbackRequired: "请选择要回退到的历史版本（已发布且非当前生效版本）",
     rollbackSubmit: "确认回退",
     reasonPlaceholder: "变更原因（可选）",
     validationErrors: "校验失败项",
@@ -5444,6 +5449,13 @@ export const zhCN = {
     fixEntry: "修复入口：{fix}",
     field: "字段",
     reason: "原因",
+    issueFieldHint:
+      "出问题的配置项（中文名 + 原键；原键用于反查清单与接口）。",
+    issueReasonHint:
+      "为什么有问题（中文解释 + 原原因码；原码用于反查后端日志）。",
+    issueSeverityHint:
+      "待维护 = 还没填（不阻断推进，发布前必须补齐）；错误 = 必须修好才能继续。",
+    issueMessageHint: "后端给出的具体说明与修复入口。",
     conflictTitle: "修订号冲突",
     conflictHint: "其他管理员已修改该应用，已刷新最新状态，请确认后重试。",
     actionSuccess: "操作成功",
@@ -5464,6 +5476,293 @@ export const zhCN = {
       INVALID: "未通过",
       UNVALIDATED: "未校验",
     },
+    // ---- 规范 §2.1 · 页面顶部说明（这页干什么 / 几步 / 副作用边界）----
+    guideTitle: "这页是干什么的",
+    guidePurpose:
+      "「AI 应用」是一个容器：它决定谁能用这个助手、能看哪些业务数据。应用里的每一份「版本」就是一份内容快照；「发布」＝把这一份内容上线给用户用。",
+    guideWorkflowTitle: "几步工作流",
+    guideWorkflow:
+      "① 新建应用（填应用稳定键与名称）→ ② 打开设计器选本体对象 / 指标 / 模型 / 工具 / 角色 / 查询口径 → ③ 保存草稿 → ④ 校验草稿 → ⑤ 灰度给少量用户试跑 → ⑥ 发布为线上版本",
+    guideSideEffectTitle: "副作用边界",
+    guideSideEffect:
+      "保存草稿与校验只写草稿版本，生效本体一个字都不变；只有「发布」才会切换线上生效版本。「停用 / 退役」只影响本应用的可用性，不会删除已发布版本与操作历史。",
+    guideContractHint:
+      "清单字段路径与原因码保留原键（便于反查接口与日志），旁边给出中文解释；看不懂时可照原键去日志里搜。",
+    // ---- 规范 §2.2 · 每个动作一句话说明（做什么 / 不可逆后果 / 冲突怎么办）----
+    actionHints: {
+      newApp:
+        "创建一个空应用（只填名称与稳定键），创建后进入设计器继续配置；这一步不产生任何线上版本。",
+      openDesigner:
+        "打开八步设计器补全或修改配置；改动先落在草稿上，要保存并校验后才会生效。",
+      saveDraft:
+        "把当前选择存成草稿版本；同一份配置重复保存不会新建版本（幂等），也不影响线上生效版本。",
+      validate:
+        "对某个版本做一次完整校验（引用是否还有效、清单是否合法）；只更新该版本的校验状态，不改变线上流量。",
+      publish:
+        "把已校验的版本设为线上生效版本；会直接改变全体用户实际拿到的内容（可用「回退」换回历史版本）。发布用期望修订号，若期间他人改过会提示冲突，刷新后重试即可。",
+      gray:
+        "让指定角色 / 用户 / 组织先试用这个版本，灰度期间新请求按受众分流；受众至少填一项。",
+      withdrawGray:
+        "撤回灰度，灰度用户回到当前生效版本；灰度版本本身保留，可再次灰度。",
+      rollback:
+        "把线上生效版本换回某个历史已发布版本；影响面是全体用户，可再用「发布」换回来。目标版本必须是已发布且引用仍有效的版本。",
+      disable:
+        "临时停用本应用（用户暂时用不了）；不删除版本与历史，恢复后原样可用。",
+      enable:
+        "恢复被停用的应用；恢复前会检查当前生效版本的引用是否还有效。",
+      retire:
+        "退役本应用（不再对外提供）；不删除已发布版本与操作历史，历史仍可查。",
+      retireVersion:
+        "退役某个版本（不再可被发布 / 灰度）；当前生效版本不能退役，需先回退或停用。",
+      compare: "比较两个版本的清单差异（只读，不改任何数据）。",
+      history: "查看本应用的操作历史（谁在什么时候做了什么，只读）。",
+      viewValidation: "查看某个版本最近一次校验结果（只读，不改任何数据）。",
+      viewDetail: "查看这个应用的详情（只读，不改任何数据）。",
+      refresh: "重新拉取最新状态（只读）。",
+      create:
+        "创建应用并进入设计器；应用稳定键是接口反查用的唯一标识，创建后不建议更改。",
+    },
+    // ---- 规范 §2.3 · 表格每列说明 ----
+    columnHints: {
+      versionNo: "版本号：同一应用内的内容快照序号，只增不减。",
+      status: "版本状态：草稿 / 已校验 / 灰度中 / 已发布 / 已退役。",
+      validationStatus:
+        "校验状态：最近一次校验是否通过（清单改过会退回「未校验」）。",
+      digest:
+        "清单摘要：这一份内容的内容指纹（前 12 位），用来判断两个版本的内容是否相同。",
+      changeReason: "变更原因：这一版改了什么（保存草稿时填写）。",
+      diffPath: "字段路径：清单里发生变化的配置项（中文名 + 原键）。",
+      diffBefore: "变更前：该配置项原来的取值（清单原文）。",
+      diffAfter: "变更后：该配置项新的取值（清单原文）。",
+      historyTime: "操作发生时间。",
+      historyAction: "做了什么（发布 / 灰度 / 退役 / 回退 …）。",
+      historyActor: "谁做的（登录用户名）。",
+      historyEvent: "事件类型（技术口径，便于反查日志）。",
+      grantSubject: "谁被授权可以使用本应用。",
+      grantPermission: "授权级别（本模块只发放只读权限）。",
+      appKey: "应用稳定键：接口反查用的唯一标识。",
+      owner: "负责人：出问题时找谁（留空＝没人负责）。",
+      orgScope: "组织范围：哪些组织能使用本应用（留空＝全部组织）。",
+      activeVersion: "当前版本：线上真正生效的那一版。",
+      grayVersion: "灰度版本：正在小范围试跑的那一版。",
+      latestValidation: "最新校验：最新一版的校验结果。",
+      revision: "期望修订号：乐观锁用的版本号，冲突时刷新后重试。",
+    },
+    // ---- 规范 §3.1 · 字段归属模块 ----
+    modules: {
+      meta: "应用元信息 · 决定谁可见、谁负责",
+      ontology: "本体 · 决定这次问答能看哪些业务对象与指标",
+      model: "模型 · 决定用什么模型、怎么问",
+      auth: "授权 · 决定能调什么工具、谁能用",
+      query: "查询 · 决定取数口径",
+    },
+    fieldGuide: {
+      moduleTip: "这个输入项归哪个模块管（决定它的作用范围）。",
+      appKeyHint:
+        "应用稳定键：接口反查用的唯一标识，创建后不建议更改。",
+      ownerHint: "留空＝没人负责（出问题没有第一责任人）。",
+      orgScopeHint:
+        "留空＝全部组织都能用；指定后只有该组织范围内可用。",
+      objectsHint: "决定这次问答能看哪些业务对象；空集不代表「全部」。",
+      metricsHint: "决定能用哪些 KPI 指标；只列已发布的指标。",
+      snapshotsHint: "决定能引用哪些知识快照（只列仍然有效的）。",
+      modelHint: "决定用哪个模型配置；不填则用默认配置。",
+      promptHint:
+        "决定「怎么问」；禁止在提示词里写连接串 / SQL / 凭据。",
+      toolsHint: "决定能调用哪些只读工具；只能选白名单内且已启用的工具。",
+      rolesHint: "决定哪些角色能用本应用。",
+      rulesHint: "可选的决策表；不填则不套用规则。",
+      queryKindHint:
+        "决定取数口径类型；选「比例聚合」才需要填分子 / 分母。",
+      datasetHint: "决定从哪个数据集取数；依赖上一步选定的查询口径。",
+      asOfDateHint: "基准日期：取数时点，留空＝取最新数据。",
+      numeratorHint:
+        "分子指标：只在上一步选了「比例聚合」时需要填写。",
+      denominatorHint:
+        "分母指标：只在上一步选了「比例聚合」时需要填写。",
+      evalReportHint:
+        "评测报告编号：可留空；填了则发布前会对照该报告。",
+      draftVersionHint: "当前草稿版本号；没有草稿时显示「尚未保存草稿」。",
+      createKeyHint:
+        "应用稳定键：接口反查用的唯一标识；只能用小写字母 / 数字 / 下划线 / 短横线，2–64 位，首位不能是符号。创建后不建议更改。",
+      createKeyInvalid:
+        "应用稳定键格式不对：只能用小写字母 / 数字 / 下划线 / 短横线，长度 2–64 位，且首位必须是字母或数字。",
+    },
+    // ---- 规范 §2.4 · 前置禁用的原因说明 ----
+    guardHints: {
+      appNotActive:
+        "当前应用不是启用状态：请先「恢复」应用，或改选其它应用。",
+      appNotDisabled: "只有停用状态的应用才能「恢复」。",
+      appRetired: "应用已退役，不能再执行该操作。",
+      versionNotValidated: "该版本尚未校验通过：请先点「校验」。",
+      versionAlreadyPublished: "该版本已发布，无需再发布。",
+      versionNotGrayable: "该版本已发布或已退役，不能再灰度。",
+      versionRetired: "该版本已退役，不能再操作。",
+      versionRevalidateNeeded:
+        "清单改过但没重新校验：请先点「校验」再执行。",
+      versionImmutable: "该版本已灰度 / 发布 / 退役，不能再重新校验。",
+      versionIsActive: "这是当前生效版本：不能退役，也不能回退到它。",
+      rollbackTargetInvalid: "回退目标必须是已发布的历史版本。",
+      noGrayVersion: "当前没有灰度版本，无需撤灰。",
+      audienceRequired: "灰度受众至少填一项（角色 / 用户 / 组织任选其一）。",
+    },
+    // ---- 规范 §1.4 · 错误码的可操作中文说明 ----
+    errorHints: {
+      APP_NOT_ACTIVE:
+        "应用当前不是启用状态：请先「恢复」应用后再执行这个动作。",
+      APP_NOT_DISABLED: "只有停用状态的应用才能「恢复」。",
+      APP_RETIRED: "应用已退役，不能再执行这个动作。",
+      APP_DISABLED: "应用当前已停用，请先「恢复」。",
+      VERSION_NOT_VALIDATED:
+        "版本未通过校验，或校验后清单又改过：请先点「校验」再执行。",
+      VERSION_IMMUTABLE:
+        "该版本已灰度 / 发布 / 退役，不能再重新校验。",
+      VERSION_IS_ACTIVE:
+        "这是当前生效版本：不能退役，也不能回退到它；请先回退到别的版本或停用应用。",
+      VERSION_RESOURCES_UNAVAILABLE:
+        "当前生效版本引用的资源已失效：请修复引用或重新发布，应用会保持停用。",
+      VERSION_RETIRED: "该版本已退役，不能再操作。",
+      NO_GRAY_VERSION: "当前没有灰度版本，无需撤灰。",
+      ROLLBACK_TARGET_INVALID:
+        "回退目标版本无效或已失效：请选一个已发布且引用仍有效的历史版本。",
+      ROLLBACK_DISABLED:
+        "回退目标与当前生效版本都已失效，应用已被自动停用：请修复引用后恢复。",
+      REVISION_CONFLICT:
+        "修订号冲突：其他管理员已改过该应用，请刷新后重试。",
+      DRAFT_CONFLICT: "草稿修订号冲突：请刷新后重试。",
+      APPLICATION_ADMIN_REQUIRED: "该操作需要管理员权限。",
+      APPLICATION_NOT_AUTHORIZED: "当前账号没有该应用的授权。",
+      APP_KEY_EXISTS: "应用稳定键已存在，请换一个。",
+      GRANT_EXISTS: "该授权已存在，无需重复添加。",
+      TOOL_DISABLED: "该工具已停用，请改选其它工具。",
+      TOOL_NOT_IN_MANIFEST: "该工具不在本应用清单里，请先在「获准工具」里选上。",
+      TOOL_NOT_READONLY: "该工具不是只读工具，出于安全考虑不允许使用。",
+      TOOL_WRITE_CATEGORY: "该工具属于写入类工具，出于安全考虑不允许使用。",
+      TOOL_VERSION_MISMATCH: "工具版本与清单记录的不一致，请重新选择。",
+      NO_ACTIVE_VERSION: "本应用还没有生效版本，请先发布一版。",
+      ORGANIZATION_OUT_OF_SCOPE: "目标组织不在本应用的组织范围内。",
+      ACTIVE_VERSION_ORG_SCOPE_MISMATCH:
+        "生效版本与组织范围不匹配，请先统一后再操作。",
+      DATASET_NOT_REFRESHED: "数据集尚未刷新，请先刷新数据集。",
+    },
+    // ---- 规范 §1.1 · 枚举中文标签（审计 / 授权 / 目录）----
+    auditActionLabels: {
+      created: "创建",
+      updated: "更新",
+      published: "发布",
+      gray: "灰度",
+      gray_withdrawn: "撤回灰度",
+      disabled: "停用",
+      enabled: "恢复",
+      retired: "退役",
+      rolled_back: "回退",
+      rollback_disabled: "回退失败并停用",
+      version_created: "创建版本",
+      version_edited: "修改版本",
+      version_retired: "退役版本",
+      version_validated: "校验版本",
+      grant_added: "新增授权",
+      grant_removed: "移除授权",
+      procurement_imported: "导入采购数据",
+    },
+    subjectTypeLabels: {
+      ROLE: "角色",
+      USER: "用户",
+      ORG: "组织",
+    },
+    permissionLabels: {
+      READ: "只读",
+    },
+    releaseStatusLabels: {
+      ACTIVE: "生效中",
+      ARCHIVED: "已归档",
+    },
+    modelCapabilityLabels: {
+      chat: "对话",
+      vision: "看图",
+    },
+    ruleStatusLabels: {
+      PUBLISHED: "已发布",
+      ARCHIVED: "已归档",
+    },
+    // ---- 规范 §1.2 / §1.3 · 清单字段路径与原因码的中文解释 ----
+    pathLabels: {
+      semanticRelease: "语义发布",
+      objects: "业务对象",
+      metrics: "指标",
+      knowledgeSnapshots: "知识快照",
+      tools: "获准工具",
+      modelConfigs: "模型配置",
+      promptTemplates: "提示模板",
+      evaluationReports: "评测报告",
+      rules: "决策表",
+      query: "查询口径",
+      rolePolicy: "角色策略",
+      actions: "可执行动作",
+      schemaVersion: "清单版本",
+      other: "其他配置项",
+      query_kind: "查询口径",
+      query_dataset: "取数数据集",
+      query_defaultAsOfDate: "取数基准日期",
+      query_metricCode: "取数指标编码",
+      query_metricVersion: "取数指标版本",
+      query_requireRefresh: "是否需要先刷新数据",
+      query_closedStatuses: "视为已关闭的状态",
+      rolePolicy_allowedRoles: "可用角色",
+      rolePolicy_deniedRoles: "禁用角色",
+      rolePolicy_emptyReason: "角色留空的原因说明",
+      actions_items: "可执行动作清单",
+      actions_emptyReason: "动作留空的原因说明",
+      tools_blockedCategories: "被禁用的工具类别",
+    },
+    reasonLabels: {
+      ACTIONS_NOT_ALLOWED: "该动作不被允许",
+      APP_KEY_MISMATCH: "应用稳定键对不上",
+      BLOCKED_CATEGORIES_INCOMPLETE: "禁用的工具类别没填全",
+      DUPLICATE_TOOL: "工具重复了",
+      EMPTY_REASON_REQUIRED: "留空时必须写明原因",
+      EVAL_REPORT_CANDIDATE_MISMATCH: "评测报告与当前候选版本对不上",
+      EVAL_REPORT_EMPTY: "没有引用评测报告",
+      EVAL_REPORT_NOT_FOUND: "找不到该评测报告",
+      EVAL_REPORT_REVOKED: "评测报告已被撤回",
+      KNOWLEDGE_DIGEST_MISMATCH: "知识快照摘要对不上",
+      KNOWLEDGE_REF_INVALID: "知识引用不合法",
+      KNOWLEDGE_SNAPSHOT_NOT_FOUND: "找不到该知识快照",
+      MANIFEST_INVALID: "清单本身不合法",
+      METRIC_DEPRECATED: "该指标已废弃",
+      METRIC_NOT_FOUND: "找不到该指标",
+      METRIC_NOT_PUBLISHED: "该指标尚未发布",
+      METRIC_NOT_REFERENCED: "该指标没有被引用",
+      METRIC_VERSION_MISMATCH: "指标版本与记录不一致",
+      MODEL_DISABLED: "该模型已停用",
+      MODEL_NAME_MISMATCH: "模型名与记录不一致",
+      MODEL_NOT_CHAT: "该模型不支持对话",
+      MODEL_NOT_FOUND: "找不到该模型配置",
+      OBJECT_NOT_FOUND: "找不到该业务对象",
+      OBJECT_VERSION_MISMATCH: "业务对象版本与记录不一致",
+      ORG_SCOPE_MISMATCH: "组织范围与记录不一致",
+      ORGANIZATION_NOT_FOUND: "找不到该组织",
+      PROMPT_TEMPLATE_INVALID: "提示模板不合法",
+      QUERY_INVALID: "查询口径不合法",
+      QUERY_KIND_UNSUPPORTED: "不支持这种查询口径",
+      ROLE_POLICY_INVALID: "角色策略不合法",
+      RULE_NOT_FOUND: "找不到该决策表",
+      RULE_NOT_PUBLISHED: "该决策表尚未发布",
+      RULE_VERSION_MISMATCH: "决策表版本与记录不一致",
+      RULES_SECTION_INVALID: "决策表章节不合法",
+      SCHEMA_VERSION_INVALID: "清单版本号不支持",
+      SECTION_MISSING: "缺少必需的清单章节",
+      SEMANTIC_RELEASE_HASH_MISMATCH: "语义发布摘要对不上",
+      SEMANTIC_RELEASE_NOT_FOUND: "找不到该语义发布",
+      SEMANTIC_RELEASE_NOT_PUBLISHED: "该语义发布尚未发布",
+      SEMANTIC_RELEASE_VERSION_MISMATCH: "语义发布版本与记录不一致",
+      TOO_MANY_ITEMS: "该章节只允许一项",
+      TOOL_DISABLED: "该工具已停用",
+      TOOL_NOT_FOUND: "找不到该工具",
+      TOOL_NOT_READONLY: "该工具不是只读工具",
+      TOOL_VERSION_MISMATCH: "工具版本与记录不一致",
+      TOOL_WRITE_CATEGORY: "该工具属于写入类工具",
+    },
     designer: {
       title: "低代码应用设计器",
       newApp: "新建应用",
@@ -5471,12 +5770,19 @@ export const zhCN = {
       create: "创建并进入向导",
       createRequired: "请填写应用稳定键与名称",
       appName: "应用名称",
+      appNameHint: "应用名称：给用户看的名字，创建后仍可修改。",
       save: "保存草稿",
       saved: "草稿已保存（同一配置不会重复建版本）",
       saveReason: "设计器保存草稿",
       publishReason: "设计器发布版本",
       published: "版本已发布",
       next: "下一步",
+      nextHint:
+        "下一步：先让服务端按当前选择推导清单并校验；存在失效资源时会阻断推进并列出问题清单。",
+      introTitle: "设计器：八步配好一个 AI 应用",
+      intro:
+        "① 基本信息（负责人 / 组织范围）→ ② 本体对象 → ③ 知识及指标 → ④ 模型与提示词 → ⑤ 获准工具 → ⑥ 角色与规则 → ⑦ 试运行评测（查询口径）→ ⑧ 上线。每一步只写草稿；必须先保存并校验，上线才会切换线上生效版本。",
+      ownerScopeLabel: "负责人 / 组织范围",
       blockedByInvalidResource: "存在失效资源，已阻断推进（见下方问题清单）",
       noPreview: "尚未生成清单预览",
       candidate: "候选内容摘要",
@@ -5500,12 +5806,18 @@ export const zhCN = {
       snapshotsHint: "只能选择仍然有效的知识快照",
       model: "模型配置",
       promptId: "提示模板标识",
+      promptIdHint:
+        "提示模板标识：引用已有的提示模板（可留空，是否必填取决于模型配置）。",
       prompt: "提示模板内容（禁止连接串 / SQL / 凭据）",
       tools: "获准工具",
       toolsHint: "只能选择已启用且在只读白名单内的工具",
       roles: "可用角色",
       rules: "决策表（RULE-01，可选）",
       queryKind: "查询口径",
+      releaseLabel: "语义版本 {version}",
+      snapshotLabel: "知识快照（{count} 条）",
+      snapshotExpired: "已过期",
+      datasetLabel: "数据集",
       dataset: "数据集",
       asOfDate: "基准日期（YYYY-MM-DD）",
       numerator: "分子字段",

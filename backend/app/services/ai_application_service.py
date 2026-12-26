@@ -27,6 +27,7 @@ from app.domain.ai_application_models import (
 from app.domain.ai_application_schemas import (
     AiApplicationCreate,
     AiApplicationGrantCreate,
+    AiApplicationUpdate,
     AiApplicationVersionCreate,
     AiApplicationVersionUpdate,
     ApplicationRead,
@@ -272,6 +273,113 @@ class AiApplicationService(AiApplicationTransitionMixin):
             await session.execute(select(AiApplication).order_by(AiApplication.app_key))
         ).scalars().all()
         return [await self._toSummary(session, app) for app in apps]
+
+    async def updateApplication(
+        self, session: AsyncSession, appKey: str, dto: AiApplicationUpdate, actor: CurrentUser
+    ) -> ApplicationRead:
+        """更新应用元信息（负责人 / 组织范围 / 名称 / 描述）。
+
+        - **校验口径与创建一致**：组织必须已登记（不存在 ⇒ 422）。
+        - **字段语义**：**未提供**的字段保持原值；**显式传 null** ⇒ 清空该字段
+          （用 ``model_fields_set`` 区分「没传」与「传了 null」—— 否则 null 会被
+          静默忽略 ⇒ 前端「清空」按钮假成功）。
+        - **不静默打断在跑的应用**：改组织范围会让已生效版本的清单与应用不一致
+          （``ORG_SCOPE_MISMATCH`` ⇒ 每次解析都 409）⇒ 这种情形**直接 409 拦住**，
+          而不是让线上只读应用当场失效。
+        - 修订号递增 + 审计留痕（与其它管理动作同一口径）；**无变化不写库**。
+        """
+        await requireApplicationAdmin(session, actor)
+        app = await self._lockApp(session, appKey)
+        if dto.expected_revision is not None and app.revision != dto.expected_revision:
+            raise ConflictError(
+                "修订号冲突，请刷新后重试",
+                details={
+                    "code": "REVISION_CONFLICT",
+                    "currentRevision": app.revision,
+                    "expectedRevision": dto.expected_revision,
+                },
+            )
+        provided = set(dto.model_fields_set)
+        if "organization_scope" in provided and dto.organization_scope is not None:
+            org = (
+                await session.execute(
+                    select(Organization).where(Organization.code == dto.organization_scope)
+                )
+            ).scalars().first()
+            if org is None:
+                raise ValidationError(
+                    f"组织 {dto.organization_scope} 不存在",
+                    details={"field": "organizationScope"},
+                )
+        await self._assertOrgScopeChangeIsSafe(session, app, dto, provided)
+        before = _appState(app)
+        if not self._applyMetadataUpdate(app, dto, provided):
+            return await self._toRead(session, app)
+        app.revision += 1
+        app.updated_by = actor.userId
+        app.updated_time = datetime.now(UTC)
+        await session.flush()
+        await self._audit(
+            session, app, actor, action="updated", before=before, after=_appState(app)
+        )
+        await session.commit()
+        invalidateApplicationCache(app.app_key)
+        return await self._toRead(session, app)
+
+    @staticmethod
+    def _applyMetadataUpdate(
+        app: AiApplication, dto: AiApplicationUpdate, provided: set[str]
+    ) -> bool:
+        """把请求里**提供过的**字段写到应用行上（显式 null ⇒ 清空）。
+
+        返回「是否真的发生了变化」⇒ 无变化时不写库、不写审计、不递增修订号。
+        """
+        changed = False
+        for field in ("name", "description", "owner", "organization_scope"):
+            if field not in provided:
+                continue
+            value = getattr(dto, field)
+            if getattr(app, field) == value:
+                continue
+            setattr(app, field, value)
+            changed = True
+        return changed
+
+    async def _assertOrgScopeChangeIsSafe(
+        self,
+        session: AsyncSession,
+        app: AiApplication,
+        dto: AiApplicationUpdate,
+        provided: set[str],
+    ) -> None:
+        """改组织范围**不得静默打断已生效版本**。
+
+        清单里的 ``organizationScope`` 是**建清单时**从应用推导的 ⇒ 改应用的组织范围
+        会让既有版本的清单与应用不一致（``ORG_SCOPE_MISMATCH``）⇒ 每次解析都 409
+        ⇒ 线上只读应用当场不可用。
+
+        ⇒ 命中这种情形时**直接 409 拦住**并说明原因（宁可显式拒绝，也不静默打断）。
+        """
+        if "organization_scope" not in provided:
+            return
+        newScope = dto.organization_scope
+        if newScope == app.organization_scope:
+            return
+        for versionId in (app.active_version_id, app.gray_version_id):
+            if versionId is None:
+                continue
+            version = await session.get(AiApplicationVersion, versionId)
+            if version is None:
+                continue
+            declared = (version.manifest or {}).get("organizationScope")
+            if declared is not None and declared != newScope:
+                raise ConflictError(
+                    "改组织范围会使当前生效版本失效（清单 organizationScope 与应用不一致）",
+                    details={
+                        "code": "ACTIVE_VERSION_ORG_SCOPE_MISMATCH",
+                        "versionNo": version.version_no,
+                    },
+                )
 
     async def getApplication(
         self, session: AsyncSession, appKey: str, actor: CurrentUser

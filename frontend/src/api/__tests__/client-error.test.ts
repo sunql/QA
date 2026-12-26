@@ -77,6 +77,50 @@ describe("normalizeError（真实现）", () => {
       expect(err.detail).toEqual({ code: "TEST_ERROR", message: "test" });
     });
 
+    it("保留响应体 details（字段级清单 + 业务码）—— 丢了就再也定位不到 422 原因", () => {
+      const details = {
+        errors: [
+          {
+            field: "tools.toolNames",
+            reason: "TOOL_DISABLED",
+            message: "工具 pending_delivery_query 已禁用",
+            fixEntry: "启用该工具或从清单移除",
+          },
+        ],
+      };
+      const err = normalizeError(
+        makeAxiosError(422, {
+          success: false,
+          error: "设计器配置不合法",
+          detail: null,
+          details,
+        }),
+      );
+      // ⚠️ 后端领域异常的 `detail` 恒为 null，结构化清单在 `details`
+      expect(err.detail).toBeNull();
+      expect(err.details).toEqual(details);
+      expect(err.message).toBe("设计器配置不合法");
+    });
+
+    it("业务码优先取 details.code，其次 detail.code", () => {
+      expect(
+        normalizeError(
+          makeAxiosError(409, { detail: null, details: { code: "REVISION_CONFLICT" } }),
+        ).code,
+      ).toBe("REVISION_CONFLICT");
+      expect(
+        normalizeError(
+          makeAxiosError(409, {
+            detail: { code: "DETAIL_CODE" },
+            details: { code: "DETAILS_CODE" },
+          }),
+        ).code,
+      ).toBe("DETAILS_CODE");
+      expect(
+        normalizeError(makeAxiosError(409, { detail: { code: "DETAIL_CODE" } })).code,
+      ).toBe("DETAIL_CODE");
+    });
+
     it("defaults code to UNKNOWN when detail has no code", () => {
       const err = normalizeError(makeAxiosError(500, { detail: "Internal error" }, "Server error"));
       expect(err.code).toBe("UNKNOWN");

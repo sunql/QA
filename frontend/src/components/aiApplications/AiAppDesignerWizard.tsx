@@ -9,7 +9,7 @@
  * - 「下一步」由服务端推导清单并校验，失效项按字段定位并**阻断**推进；
  * - 重复保存幂等（服务端同配置不新建版本）。
  */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
   Button,
@@ -20,12 +20,12 @@ import {
   Select,
   Space,
   Steps,
-  Table,
   Typography,
 } from "antd";
 import { useTranslation } from "../../i18n";
 import {
   aiApplicationErrorCode,
+  aiApplicationErrorIssues,
   aiApplicationErrorStatus,
   getAiAppDesignerCatalog,
   getAiAppDesignerSelections,
@@ -34,9 +34,12 @@ import {
   previewAiAppDesignerManifest,
   publishAiApplicationVersion,
   saveAiAppDesignerDraft,
+  updateAiApplication,
   validateAiApplicationVersion,
   aiApplicationValidationDetail,
 } from "../../api/aiApplications";
+import AiAppDesignerIssueList from "./AiAppDesignerIssueList";
+import AiAppOwnerScopeFields from "./AiAppOwnerScopeFields";
 import type {
   AiAppDesignerCatalog,
   AiAppDesignerManifest,
@@ -85,6 +88,8 @@ export interface AiAppDesignerWizardProps {
   app: AiApplication | null;
   onClose: () => void;
   onSaved: (version: AiApplicationVersion) => void;
+  /** 负责人 / 组织范围被维护后回调（页面据此刷新详情与卡片）。 */
+  onApplicationUpdated?: (app: AiApplication) => void;
 }
 
 interface NoticeState {
@@ -97,11 +102,67 @@ function stepIndex(step: string | null | undefined): number {
   return index < 0 ? 0 : index;
 }
 
+/**
+ * 目录载荷的**防御性归一**。
+ *
+ * ⚠️ 为什么必须归一（2026-12-26 CI 实证）：`getAiAppDesignerCatalog()` 返回
+ * `undefined` / 字段缺失时，此前直接 `catalog.semanticReleases.map(...)`
+ * ⇒ **渲染期 TypeError ⇒ 整页白屏**（且 vitest 记为 unhandled error ⇒ CI 红）。
+ * 归一后：缺字段 ⇒ 空数组 ⇒ 选择项为空、页面其余部分照常可用。
+ */
+function normalizeCatalog(raw: unknown): AiAppDesignerCatalog | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const value = raw as Partial<AiAppDesignerCatalog>;
+  return {
+    ...(value as AiAppDesignerCatalog),
+    steps: value.steps ?? [],
+    queryKinds: value.queryKinds ?? [],
+    semanticReleases: value.semanticReleases ?? [],
+    objects: value.objects ?? [],
+    metrics: value.metrics ?? [],
+    knowledgeSnapshots: value.knowledgeSnapshots ?? [],
+    modelConfigs: value.modelConfigs ?? [],
+    tools: value.tools ?? [],
+    roles: value.roles ?? [],
+    rules: value.rules ?? [],
+    datasets: value.datasets ?? [],
+  };
+}
+
+/**
+ * 选择键载荷的**防御性归一**（与 {@link normalizeCatalog} 同理）。
+ *
+ * ⚠️ 反解草稿返回 `undefined` / 缺数组字段时，此前直接 `selections.metrics.map(...)`
+ * ⇒ 同样渲染期 TypeError ⇒ 整页白屏。归一后：缺字段 ⇒ 用空选择键兜底。
+ */
+function normalizeSelections(raw: unknown): AiAppDesignerSelections {
+  const value = (
+    typeof raw === "object" && raw !== null ? raw : {}
+  ) as Partial<AiAppDesignerSelections>;
+  return {
+    ...EMPTY_SELECTIONS,
+    ...value,
+    objectCodes: Array.isArray(value.objectCodes) ? value.objectCodes : [],
+    metrics: Array.isArray(value.metrics) ? value.metrics : [],
+    snapshotIds: Array.isArray(value.snapshotIds) ? value.snapshotIds : [],
+    toolNames: Array.isArray(value.toolNames) ? value.toolNames : [],
+    allowedRoles: Array.isArray(value.allowedRoles) ? value.allowedRoles : [],
+  };
+}
+
+/** 问题严重度：``INCOMPLETE`` = 待维护（还没填，不阻断推进）；其余 = 硬错误。 */
+const SEVERITY_INCOMPLETE = "INCOMPLETE";
+
+function isPendingIssue(issue: AiApplicationValidationIssue): boolean {
+  return (issue.severity ?? "INVALID") === SEVERITY_INCOMPLETE;
+}
+
 export default function AiAppDesignerWizard({
   appKey,
   app,
   onClose,
   onSaved,
+  onApplicationUpdated,
 }: AiAppDesignerWizardProps) {
   const { t } = useTranslation();
   const [catalog, setCatalog] = useState<AiAppDesignerCatalog | null>(null);
@@ -113,6 +174,11 @@ export default function AiAppDesignerWizard({
   const [notice, setNotice] = useState<NoticeState | null>(null);
   const [conflict, setConflict] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  // 问题清单：**预览 200** 用 validation.errors；**预览 422** 用 details.errors
+  // ⇒ 「见下方问题清单」在任何一种失败形态下都不再空白。
+  const [issues, setIssues] = useState<AiApplicationValidationIssue[]>([]);
+  const [owner, setOwner] = useState<string | null>(null);
+  const [organizationScope, setOrganizationScope] = useState<string | null>(null);
 
   const describeError = useCallback(
     (err: unknown): string => {
@@ -123,8 +189,14 @@ export default function AiAppDesignerWizard({
       // ⇒ 用户无从定位（此前线上表现就是「Failed to load resource」）。
       if (status === 422) {
         const validation = aiApplicationValidationDetail(err);
+        // ⚠️ 兜底用错误文案（``normalizeError`` 已把响应体顶层 error 放进 message）
+        const fallback = err instanceof Error && err.message ? err.message : "";
         return t("aiApplications.loadFailed", {
-          detail: validation ? `HTTP 422 ${validation}` : "HTTP 422",
+          detail: validation
+            ? `HTTP 422 ${validation}`
+            : fallback
+              ? `HTTP 422 ${fallback}`
+              : "HTTP 422",
         });
       }
       return t("aiApplications.loadFailed", {
@@ -137,7 +209,7 @@ export default function AiAppDesignerWizard({
   const loadCatalog = useCallback(async (): Promise<void> => {
     setLoadError(null);
     try {
-      setCatalog(await getAiAppDesignerCatalog());
+      setCatalog(normalizeCatalog(await getAiAppDesignerCatalog()));
     } catch (err: unknown) {
       setLoadError(describeError(err));
     }
@@ -148,7 +220,7 @@ export default function AiAppDesignerWizard({
     if (!draft) return;
     try {
       const restored = await getAiAppDesignerSelections(appKey, draft.versionNo);
-      setSelections(restored);
+      setSelections(normalizeSelections(restored));
       setStep(stepIndex(restored.step));
       setDraftVersionNo(draft.versionNo);
     } catch (err: unknown) {
@@ -160,6 +232,13 @@ export default function AiAppDesignerWizard({
     void loadCatalog();
     void restoreDraft();
   }, [loadCatalog, restoreDraft]);
+
+  // 负责人 / 组织范围初值取自应用记录（向导是**编辑草稿**，不是新建应用）。
+  useEffect(() => {
+    if (app === null) return;
+    setOwner(app.owner ?? null);
+    setOrganizationScope(app.organizationScope ?? null);
+  }, [app]);
 
   const patch = useCallback(
     (changes: Partial<AiAppDesignerSelections>): void => {
@@ -178,33 +257,50 @@ export default function AiAppDesignerWizard({
     [currentStepCode],
   );
 
-  // ⚠️ **三态返回**（此前是 boolean）：只有**服务端校验不通过**才算「资源失效」；
+  // ⚠️ **四态返回**（此前是 boolean）：只有**服务端校验不通过**才算「资源失效」；
   // 请求失败（422/网络/鉴权）必须让调用方**不要**覆盖真实错误提示
   // —— 此前 422 被 catch 后返回 false，再被 handleNext 覆盖成「存在失效资源」
   // ⇒ **真实原因（哪个字段、为什么）被完全掩盖**，且 manifest 为 null
   // ⇒ 下方问题清单区块也不渲染 ⇒ 用户只看到一句误导提示。
-  type PreviewOutcome = "ok" | "invalid" | "failed";
+  //
+  // APP-01 需求 2 再分两档：**待维护（INCOMPLETE）放行**（只提示），
+  // **硬错误（INVALID）阻断**（展示清单）。
+  type PreviewOutcome = "ok" | "pending" | "invalid" | "failed";
+  interface PreviewResult {
+    outcome: PreviewOutcome;
+    pendingCount: number;
+  }
 
-  const runPreview = useCallback(async (): Promise<PreviewOutcome> => {
+  const runPreview = useCallback(async (): Promise<PreviewResult> => {
     setBusy(true);
     setNotice(null);
     setConflict(null);
+    // ⚠️ 先清空上一轮清单：否则本轮失败时屏幕上留的是**过期**问题（与真实原因矛盾）
+    setIssues([]);
     try {
       const result = await previewAiAppDesignerManifest(
         appKey,
         withStep(selections),
       );
       setManifest(result);
-      return result.validation.valid ? "ok" : "invalid";
+      const found = result.validation.errors ?? [];
+      setIssues(found);
+      const hardErrors = found.filter((issue) => !isPendingIssue(issue));
+      if (hardErrors.length > 0) return { outcome: "invalid", pendingCount: 0 };
+      const pendingCount = found.length;
+      return { outcome: pendingCount > 0 ? "pending" : "ok", pendingCount };
     } catch (err: unknown) {
       if (aiApplicationErrorStatus(err) === 409) {
         setConflict(
           `${t("aiApplications.conflictTitle")}：${t("aiApplications.conflictHint")}`,
         );
-        return "failed";
+        return { outcome: "failed", pendingCount: 0 };
       }
+      // 422 等失败：把字段级清单取出来展示（否则用户只看到一句「HTTP 422」）
+      const found = aiApplicationErrorIssues(err);
+      if (found.length > 0) setIssues(found);
       setNotice({ type: "error", text: describeError(err) });
-      return "failed";
+      return { outcome: "failed", pendingCount: 0 };
     } finally {
       setBusy(false);
     }
@@ -212,7 +308,7 @@ export default function AiAppDesignerWizard({
 
   const handleNext = useCallback(async (): Promise<void> => {
     if (step >= STEPS.length - 1) return;
-    const outcome = await runPreview();
+    const { outcome, pendingCount } = await runPreview();
     if (outcome === "invalid") {
       setNotice({
         type: "warning",
@@ -220,8 +316,63 @@ export default function AiAppDesignerWizard({
       });
       return;
     }
+    if (outcome === "failed") {
+      // 请求失败（422 / 网络 / 鉴权）：**不推进**（真实原因已在提示里给出）
+      return;
+    }
+    if (outcome === "pending") {
+      setNotice({
+        type: "warning",
+        text: t("aiApplications.designer.pendingItems", { count: pendingCount }),
+      });
+    }
     setStep((prev) => prev + 1);
   }, [runPreview, step, t]);
+
+  /** 负责人 / 组织范围维护（APP-01 需求 1）：落库走更新端点（组织必须已登记）。
+   *
+   * ⚠️ **并发改动**：用户连续改两次时，先发的请求可能后回 ⇒ 用请求序号
+   * 丢弃过期响应（否则界面会显示第一次改动的值，而库里已是第二次的）。
+   */
+  const scopeRequestId = useRef(0);
+  const handleScopeChange = useCallback(
+    async (changes: {
+      owner?: string | null;
+      organizationScope?: string | null;
+    }): Promise<void> => {
+      scopeRequestId.current += 1;
+      const requestId = scopeRequestId.current;
+      setBusy(true);
+      setNotice(null);
+      try {
+        const updated = await updateAiApplication(appKey, {
+          ...changes,
+          // 乐观锁（拿不到应用修订号时不带 ⇒ 服务端按「无期望修订号」处理）
+          expectedRevision: app?.revision ?? null,
+        });
+        if (scopeRequestId.current !== requestId) return;
+        setOwner(updated.owner ?? null);
+        setOrganizationScope(updated.organizationScope ?? null);
+        setNotice({
+          type: "success",
+          text: t("aiApplications.designer.scopeSaved"),
+        });
+        onApplicationUpdated?.(updated);
+      } catch (err: unknown) {
+        if (scopeRequestId.current !== requestId) return;
+        if (aiApplicationErrorStatus(err) === 409) {
+          setConflict(
+            `${t("aiApplications.conflictTitle")}：${t("aiApplications.conflictHint")}`,
+          );
+          return;
+        }
+        setNotice({ type: "error", text: describeError(err) });
+      } finally {
+        if (scopeRequestId.current === requestId) setBusy(false);
+      }
+    },
+    [app, appKey, describeError, onApplicationUpdated, t],
+  );
 
   const handleSave = useCallback(async (): Promise<void> => {
     setBusy(true);
@@ -271,6 +422,7 @@ export default function AiAppDesignerWizard({
       const validated = await validateAiApplicationVersion(appKey, versionNo);
       if (!validated.valid) {
         setNotice({ type: "warning", text: t("aiApplications.validationErrors") });
+        setIssues(validated.errors ?? []);
         setManifest((prev) =>
           prev === null
             ? null
@@ -303,7 +455,7 @@ export default function AiAppDesignerWizard({
   }, [appKey, describeError, draftVersionNo, onSaved, selections, t, withStep]);
 
   const options = useMemo(() => {
-    if (catalog === null) return {};
+    if (!catalog) return {};
     return {
       releases: catalog.semanticReleases.map((item) => ({
         value: item.releaseId,
@@ -354,44 +506,29 @@ export default function AiAppDesignerWizard({
       ? `${selections.ruleCode}@${selections.ruleVersion}`
       : undefined;
 
-  const issueColumns = [
-    { title: t("aiApplications.field"), dataIndex: "field" },
-    { title: t("aiApplications.reason"), dataIndex: "reason" },
-    {
-      title: t("aiApplications.designer.issueMessage"),
-      dataIndex: "message",
-      render: (value: unknown) => String(value ?? ""),
-    },
-  ];
-
-  const renderIssues = (issues: AiApplicationValidationIssue[]): JSX.Element => (
-    <Table<AiApplicationValidationIssue>
-      rowKey={(row) => `${row.field}:${row.reason}`}
-      size="small"
-      pagination={false}
-      columns={issueColumns}
-      dataSource={issues}
-    />
-  );
-
   const renderStep = (): JSX.Element => {
     switch (currentStepCode) {
       case "BASIC":
         return (
-          <Descriptions size="small" column={{ xs: 1, sm: 2 }}>
-            <Descriptions.Item label={t("aiApplications.appKey")}>
-              {appKey}
-            </Descriptions.Item>
-            <Descriptions.Item label={t("aiApplications.owner")}>
-              {app?.owner ?? "—"}
-            </Descriptions.Item>
-            <Descriptions.Item label={t("aiApplications.orgScope")}>
-              {app?.organizationScope ?? t("aiApplications.orgScopeAll")}
-            </Descriptions.Item>
-            <Descriptions.Item label={t("aiApplications.designer.draftVersion")}>
-              {draftVersionNo ?? t("aiApplications.designer.noDraft")}
-            </Descriptions.Item>
-          </Descriptions>
+          <Space direction="vertical" size={8} style={{ width: "100%" }}>
+            <Descriptions size="small" column={{ xs: 1, sm: 2 }}>
+              <Descriptions.Item label={t("aiApplications.appKey")}>
+                {appKey}
+              </Descriptions.Item>
+              <Descriptions.Item label={t("aiApplications.designer.draftVersion")}>
+                {draftVersionNo ?? t("aiApplications.designer.noDraft")}
+              </Descriptions.Item>
+            </Descriptions>
+            <AiAppOwnerScopeFields
+              owner={owner}
+              organizationScope={organizationScope}
+              disabled={busy}
+              onOwnerChange={(next) => void handleScopeChange({ owner: next })}
+              onOrganizationScopeChange={(next) =>
+                void handleScopeChange({ organizationScope: next })
+              }
+            />
+          </Space>
         );
       case "OBJECTS":
         return (
@@ -679,22 +816,15 @@ export default function AiAppDesignerWizard({
           renderStep()
         )}
 
-        {manifest !== null && manifest.validation.errors.length > 0 ? (
-          <div data-testid="ai-designer-issues">
-            <Typography.Text strong>
-              {t("aiApplications.validationErrors")}
-            </Typography.Text>
-            {renderIssues(manifest.validation.errors)}
-          </div>
-        ) : null}
+        <AiAppDesignerIssueList issues={issues} />
 
         {manifest !== null && manifest.validation.warnings.length > 0 ? (
-          <div data-testid="ai-designer-warnings">
-            <Typography.Text strong>
-              {t("aiApplications.validationWarnings")}
-            </Typography.Text>
-            {renderIssues(manifest.validation.warnings)}
-          </div>
+          <AiAppDesignerIssueList
+            issues={manifest.validation.warnings}
+            showSeverity={false}
+            title={t("aiApplications.validationWarnings")}
+            testId="ai-designer-warnings"
+          />
         ) : null}
       </Space>
     </Card>

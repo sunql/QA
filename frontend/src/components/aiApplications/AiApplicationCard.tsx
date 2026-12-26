@@ -7,6 +7,8 @@ export interface AiApplicationCardProps {
   app: AiApplicationSummary;
   selected: boolean;
   onSelect: (appKey: string) => void;
+  /** 打开设计器（**已创建的应用也要能补维护**负责人 / 组织范围）。 */
+  onOpenDesigner?: (appKey: string) => void;
 }
 
 const STATUS_COLORS: Readonly<Record<string, string>> = {
@@ -26,6 +28,7 @@ export default function AiApplicationCard({
   app,
   selected,
   onSelect,
+  onOpenDesigner,
 }: AiApplicationCardProps) {
   const { t } = useTranslation();
   const validationKey = app.latestValidationStatus ?? "UNVALIDATED";
@@ -83,6 +86,15 @@ export default function AiApplicationCard({
             {t("aiApplications.updateExpectedRevision", { revision: app.revision })}
           </Typography.Text>
         </Space>
+        {onOpenDesigner ? (
+          <Button
+            size="small"
+            data-testid={`ai-app-open-designer-${app.appKey}`}
+            onClick={() => onOpenDesigner(app.appKey)}
+          >
+            {t("aiApplications.designer.open")}
+          </Button>
+        ) : null}
       </Space>
     </Card>
   );

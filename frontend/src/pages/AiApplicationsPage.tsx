@@ -21,6 +21,7 @@ import { useTranslation } from "../i18n";
 import AiApplicationCard from "../components/aiApplications/AiApplicationCard";
 import AiApplicationDetailPanel from "../components/aiApplications/AiApplicationDetailPanel";
 import AiAppDesignerWizard from "../components/aiApplications/AiAppDesignerWizard";
+import AiAppOwnerScopeFields from "../components/aiApplications/AiAppOwnerScopeFields";
 import {
   aiApplicationErrorStatus,
   createAiApplication,
@@ -47,6 +48,8 @@ export default function AiApplicationsPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [newAppKey, setNewAppKey] = useState("");
   const [newAppName, setNewAppName] = useState("");
+  const [newOwner, setNewOwner] = useState<string | null>(null);
+  const [newOrganizationScope, setNewOrganizationScope] = useState<string | null>(null);
   const [createError, setCreateError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
 
@@ -123,8 +126,27 @@ export default function AiApplicationsPage() {
     }
   }, [describeError, selectedKey]);
 
+  /** 打开设计器：**已创建的应用**也要能补维护（负责人 / 组织范围）与继续走八步。 */
+  const handleOpenDesigner = useCallback(
+    (appKey: string): void => {
+      setSelectedKey(appKey);
+      setDesignerKey(appKey);
+      void loadDetail(appKey);
+    },
+    [loadDetail],
+  );
+
   const handleDesignerSaved = useCallback(
     (_version: AiApplicationVersion): void => {
+      void refreshAll();
+    },
+    [refreshAll],
+  );
+
+  /** 向导里维护了负责人 / 组织范围 ⇒ 详情与卡片同步刷新。 */
+  const handleApplicationUpdated = useCallback(
+    (next: AiApplication): void => {
+      setDetail((prev) => (prev === null ? prev : next));
       void refreshAll();
     },
     [refreshAll],
@@ -141,10 +163,14 @@ export default function AiApplicationsPage() {
       const created = await createAiApplication({
         appKey: newAppKey.trim(),
         name: newAppName.trim(),
+        owner: newOwner,
+        organizationScope: newOrganizationScope,
       });
       setCreateOpen(false);
       setNewAppKey("");
       setNewAppName("");
+      setNewOwner(null);
+      setNewOrganizationScope(null);
       setSelectedKey(created.appKey);
       setDetail(created);
       await refreshAll();
@@ -154,7 +180,15 @@ export default function AiApplicationsPage() {
     } finally {
       setCreating(false);
     }
-  }, [describeError, newAppKey, newAppName, refreshAll, t]);
+  }, [
+    describeError,
+    newAppKey,
+    newAppName,
+    newOrganizationScope,
+    newOwner,
+    refreshAll,
+    t,
+  ]);
 
   return (
     <Space direction="vertical" size="middle" style={{ width: "100%" }}>
@@ -199,6 +233,7 @@ export default function AiApplicationsPage() {
                 app={app}
                 selected={selectedKey === app.appKey}
                 onSelect={handleSelect}
+                onOpenDesigner={handleOpenDesigner}
               />
             </Col>
           ))}
@@ -231,6 +266,7 @@ export default function AiApplicationsPage() {
             app={designerKey === selectedKey ? detail : null}
             onClose={() => setDesignerKey(null)}
             onSaved={handleDesignerSaved}
+            onApplicationUpdated={handleApplicationUpdated}
           />
         </div>
       ) : null}
@@ -261,6 +297,13 @@ export default function AiApplicationsPage() {
             placeholder={t("aiApplications.designer.appName")}
             value={newAppName}
             onChange={(event) => setNewAppName(event.target.value)}
+          />
+          <AiAppOwnerScopeFields
+            owner={newOwner}
+            organizationScope={newOrganizationScope}
+            onOwnerChange={setNewOwner}
+            onOrganizationScopeChange={setNewOrganizationScope}
+            testIdPrefix="ai-app-create"
           />
         </Space>
       </Modal>

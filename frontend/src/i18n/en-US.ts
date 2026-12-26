@@ -5331,6 +5331,7 @@ export const enUS = {
     designer: {
       title: "Low-code application designer",
       newApp: "New application",
+      open: "Open designer",
       create: "Create and open wizard",
       createRequired: "Application key and name are required",
       appName: "Application name",
@@ -5346,6 +5347,15 @@ export const enUS = {
       draftVersion: "Current draft version",
       noDraft: "No draft saved yet",
       issueMessage: "Message",
+      issueSeverity: "Severity",
+      severityLabels: {
+        INCOMPLETE: "Pending",
+        INVALID: "Error",
+      },
+      pendingItems: "{count} item(s) still pending (not filled in); you may continue, but they must be completed before publishing",
+      ownerScopeHint: "Owner / organization scope (candidates come from the user and organization lists; free text is not allowed)",
+      scopeSaved: "Owner / organization scope updated",
+      ownerScopeLoadFailed: "Failed to load owner / organization candidates (refresh and retry)",
       objects: "Ontology objects",
       objectsHint: "Only registered business objects (an empty set never means all)",
       metrics: "Metrics",

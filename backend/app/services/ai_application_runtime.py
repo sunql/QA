@@ -59,6 +59,12 @@ from app.services.ai_application_resolution import (
     resolveApplication,
     resolveIdentity,
 )
+from app.services.ai_application_result_adapter import (
+    QUERY_SOURCE_APP_DIRECT,
+    RUN_CONTRACT_KEY,
+    buildRunContract,
+    withRunContract,
+)
 
 MSG_RESOURCE_NOT_VISIBLE = "资源不存在或无权访问"
 
@@ -236,7 +242,7 @@ def _runToRead(row: AiApplicationRun, *, resumed: bool = False) -> RunRead:
         version_no=row.version_no,
         manifest_digest=row.manifest_digest,
         status=row.status,
-        result=copy.deepcopy(row.result),
+        result=withRunContract(copy.deepcopy(row.result)),
         evidence_locator=copy.deepcopy(row.evidence_locator),
         error_code=row.error_code,
         error_message=row.error_message,
@@ -417,6 +423,12 @@ class AiApplicationRuntimeService:
         result["answer"] = answer
         result["toolCalls"] = []
         result["writeToolCalls"] = 0
+        result[RUN_CONTRACT_KEY] = buildRunContract(
+            resolved=resolved,
+            result=result,
+            citationRows=citationRows,
+            querySource=QUERY_SOURCE_APP_DIRECT,
+        )
 
         now = datetime.now(UTC)
         runId = str(uuid.uuid4())

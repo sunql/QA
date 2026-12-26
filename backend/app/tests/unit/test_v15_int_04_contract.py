@@ -143,3 +143,170 @@ def test_answerAndRefreshModules_haveNoAppKeySpecialBranch() -> None:
                 assert "app_key" not in dumped and "appKey" not in dumped, filename
         for literal in ("procurement-readonly", "production-plan-attainment"):
             assert literal not in source, filename
+
+
+# ---------------------------------------------------------------------------
+# V1.5.2 · 运行结果适配层契约（对象/指标/业务时点/行键摘要/发布号/降级/未知）
+# ---------------------------------------------------------------------------
+
+
+def _resolvedStub(*, manifest: dict[str, Any], semanticVersion: str | None = "2026.12.1") -> Any:
+    return SimpleNamespace(
+        manifest=manifest,
+        authorizedOrganizations=("A",),
+        effectiveRoles=("P108_PROC_VIEWER",),
+        citationSnapshotIds=("ont06-policy-v1",),
+        semanticReleaseVersion=semanticVersion,
+        app=SimpleNamespace(organization_scope=None),
+    )
+
+
+def _citationStub() -> Any:
+    return SimpleNamespace(
+        item_key="policy-v1-art2",
+        snapshot_id="ont06-policy-v1",
+        document_id="ont06_policy_v1.pdf",
+        version_id="v1",
+        locator="page:1;section:第二条",
+    )
+
+
+_PROC_MANIFEST = {
+    "objects": {"items": [{"objectCode": "PO", "version": 1}]},
+    "metrics": {"items": [{"metricCode": "PROCUREMENT_OVERDUE_LINES", "version": "v1.0"}]},
+    "query": {"kind": "OVERDUE_OPEN_LINES", "defaultAsOfDate": "2026-12-14"},
+}
+
+
+def test_runContract_mapsObjectMetricBusinessTimeRowKeysReleaseAndSourceVersions() -> None:
+    from app.services.ai_application_result_adapter import buildRunContract
+
+    result = {
+        "status": "OK",
+        "asOfDate": "2026-12-14",
+        "rows": [
+            {"rowKey": "A:PO01:10"},
+            {"rowKey": "A:PO04:10"},
+        ],
+        "anomaliesNoDate": [{"rowKey": "A:PO03:10"}],
+        "excludedClosed": [{"rowKey": "A:PO05:10"}],
+        "settled": [{"rowKey": "A:PO02:10"}],
+        "dataset": "procurement_src_v1",
+        "datasetProvenance": {
+            "datasetKey": "procurement_src_v1",
+            "runNo": 2,
+            "sourceTable": "v15_int04_src.proc_src",
+            "sourceVersion": "src-2",
+            "sourceDigest": "d" * 64,
+            "refreshedAt": "2026-12-27T00:00:00+00:00",
+        },
+        "answer": {"answerStatus": "OK"},
+    }
+    contract = buildRunContract(
+        resolved=_resolvedStub(manifest=_PROC_MANIFEST),
+        result=result,
+        citationRows=[_citationStub()],
+        querySource="APP_DATASET_DIRECT_READ",
+    )
+    assert contract["contractVersion"] == "int04-run-contract-v1"
+    assert contract["unknown"] is False
+    assert contract["objectCode"] == "PO"
+    assert contract["metricKey"] == "PROCUREMENT_OVERDUE_LINES"
+    assert contract["metricVersion"] == "v1.0"
+    assert contract["businessTime"] == {
+        "asOfDate": "2026-12-14",
+        "period": None,
+        "timezone": None,
+    }
+    assert contract["authorizationScope"] == {
+        "organizations": ["A"],
+        "effectiveRoles": ["P108_PROC_VIEWER"],
+        "organizationScope": None,
+    }
+    assert contract["snapshotIds"] == ["ont06-policy-v1"]
+    assert contract["sourceVersions"] == [
+        {
+            "citationId": "policy-v1-art2",
+            "documentId": "ont06_policy_v1.pdf",
+            "versionId": "v1",
+            "snapshotId": "ont06-policy-v1",
+            "locator": "page:1;section:第二条",
+        }
+    ]
+    assert contract["datasetSnapshot"]["runNo"] == 2
+    assert contract["datasetSnapshot"]["sourceVersion"] == "src-2"
+    assert contract["rowCount"] == 2  # 仅逾期行（不含异常/排除/结清）
+    assert len(contract["rowKeysDigest"]) == 64
+    assert contract["semanticReleaseVersion"] == "2026.12.1"
+    assert contract["resultStatus"] == "OK"
+    # 统一查询入口未接线 ⇒ 显式标降级；已刷新数据集不算静态行；模型 OK 不记答案降级
+    assert contract["degradation"] == {
+        "degraded": True,
+        "reasons": ["UNIFIED_QUERY_NOT_BOUND"],
+        "known": True,
+    }
+    # 确定性：同输入两次构造摘要相同
+    again = buildRunContract(
+        resolved=_resolvedStub(manifest=_PROC_MANIFEST),
+        result=result,
+        citationRows=[_citationStub()],
+        querySource="APP_DATASET_DIRECT_READ",
+    )
+    assert again == contract
+
+
+def test_runContract_degradationReasons_distinguishStaticUnavailableAndUnboundRelease() -> None:
+    from app.services.ai_application_result_adapter import buildRunContract
+
+    result = {
+        "status": "OK",
+        "asOfDate": "2026-12-14",
+        "rows": [],
+        "dataset": "procurement_demo_v1",
+        "datasetProvenance": None,
+        "answer": {"answerStatus": "LLM_UNAVAILABLE"},
+    }
+    contract = buildRunContract(
+        resolved=_resolvedStub(manifest=_PROC_MANIFEST, semanticVersion=None),
+        result=result,
+        citationRows=[],
+        querySource="APP_DATASET_DIRECT_READ",
+    )
+    assert contract["degradation"]["degraded"] is True
+    assert contract["degradation"]["reasons"] == [
+        "UNIFIED_QUERY_NOT_BOUND",
+        "STATIC_DATASET_NO_REFRESH",
+        "SEMANTIC_RELEASE_UNBOUND",
+        "ANSWER_LLM_UNAVAILABLE",
+    ]
+    assert contract["datasetSnapshot"] is None
+
+
+def test_legacyRun_missingContract_markedUnknown_notSuccess() -> None:
+    from app.services.ai_application_result_adapter import withRunContract
+
+    legacy = {"status": "OK", "overdueQty": 60}
+    upgraded = withRunContract(legacy)
+    assert upgraded["overdueQty"] == 60
+    assert "runContract" not in legacy  # 不原地修改入参
+    contract = upgraded["runContract"]
+    assert contract["unknown"] is True
+    assert contract["objectCode"] is None
+    assert contract["metricKey"] is None
+    assert contract["rowKeysDigest"] is None
+    assert contract["degradation"] == {
+        "degraded": None,
+        "reasons": [],
+        "known": False,
+        "reason": "LEGACY_RUN_MISSING_CONTRACT",
+    }
+    assert withRunContract(None) is None
+
+
+def test_queryEngine_reusesSharedProcurementCaliber_noAppLayerRecompute() -> None:
+    from app.services import ai_application_query
+
+    source = Path(ai_application_query.__file__).read_text(encoding="utf-8")
+    for symbol in ("netReceivedQty", "openQtyOf", "isClosedStatus", "closedStatusSet"):
+        assert symbol in source, symbol
+    assert "from app.services.procurement_caliber import" in source

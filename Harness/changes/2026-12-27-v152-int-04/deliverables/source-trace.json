@@ -1,0 +1,183 @@
+{
+  "environment": "isolated test PG qa_metadata_test_v152_a1",
+  "procurement": {
+    "appKey": "procurement-readonly",
+    "manifestDigest": "cb54bef4f892ba2122237940e6e1bf1f8de1fe421a4f237e33d8b973867bf893",
+    "versionNo": 1,
+    "datasetKey": "procurement_src_v1",
+    "sourceTable": "v15_int04_src.proc_src",
+    "sourceVersion": "src-1",
+    "refreshRunNo": 1,
+    "refreshedAt": "2026-12-26T17:17:57.243327+00:00",
+    "sourceDigest": "21f647ae371a71f1071811fc6231bd62376696e0270b522e4c93ca2ce08c8ddd",
+    "organizations": [
+      "A",
+      "B"
+    ],
+    "timezone": null,
+    "timezoneNote": "业务时点为清单固定工厂当地日期 defaultAsOfDate=2026-12-14；IANA 时区未配置（unknown）",
+    "businessTime": {
+      "asOfDate": "2026-12-14",
+      "period": null,
+      "timezone": null
+    },
+    "objectCode": "PO",
+    "metricKey": "PROCUREMENT_OVERDUE_LINES",
+    "snapshotIds": [
+      "ont06-policy-v1"
+    ],
+    "sourceVersions": [
+      {
+        "citationId": "appendix-v1-overdue",
+        "documentId": "ont06_appendix_v1.xlsx",
+        "versionId": "v1",
+        "snapshotId": "ont06-policy-v1",
+        "locator": "sheet:逾期明细;cell:B2"
+      },
+      {
+        "citationId": "policy-v1-art2",
+        "documentId": "ont06_policy_v1.pdf",
+        "versionId": "v1",
+        "snapshotId": "ont06-policy-v1",
+        "locator": "page:1;section:第二条"
+      }
+    ],
+    "sample": "D1 (A/PO01-10/甲/2026-12-13/100 收40+30), D6 (A/PO04-10/乙/2026-12-11/80 收60 冲销10)",
+    "sampleRows": [
+      {
+        "rowKey": "A:PO01:10",
+        "orgCode": "A",
+        "poNo": "PO01",
+        "poLine": "10",
+        "openQty": 30,
+        "expectedDate": "2026-12-13"
+      },
+      {
+        "rowKey": "A:PO04:10",
+        "orgCode": "A",
+        "poNo": "PO04",
+        "poLine": "10",
+        "openQty": 30,
+        "expectedDate": "2026-12-11"
+      }
+    ]
+  },
+  "production": {
+    "appKey": "production-plan-attainment",
+    "manifestDigest": "c3b7ff823830ddb75b539d3ca06a5f449a2f6c9d9a0b40378ad843c7b176df5f",
+    "versionNo": 1,
+    "datasetKey": "production_src_v1",
+    "sourceTable": "v15_int04_src.prod_src",
+    "sourceVersion": "plan-1",
+    "refreshRunNo": 1,
+    "refreshedAt": "2026-12-26T17:17:57.257369+00:00",
+    "sourceDigest": "fbfad0d42acdabb8fda513a5cfdd40822c8be13960ffceccd5e6c58808fe5d68",
+    "organizations": [
+      "PLANT"
+    ],
+    "timezone": null,
+    "timezoneNote": "业务时点为期间参数 period=2026-12；IANA 时区未配置（unknown）",
+    "businessTime": {
+      "asOfDate": null,
+      "period": "2026-12",
+      "timezone": null
+    },
+    "objectCode": "PRODUCTION_PLAN",
+    "metricKey": "PRODUCTION_PLAN_ATTAINMENT",
+    "metricVersion": "v1.0",
+    "snapshotIds": [
+      "prod-plan-policy-v1"
+    ],
+    "sourceVersions": [
+      {
+        "citationId": "prod-plan-metric-def",
+        "documentId": "production_plan_definition.md",
+        "versionId": "v1",
+        "snapshotId": "prod-plan-policy-v1",
+        "locator": "section:计划达成率"
+      }
+    ],
+    "sample": "line1 plan100/completed80 + line2 plan50/completed30 => 110/150=73.33%; 零总计划 period=2026-10 => NO_DATA",
+    "sampleRows": [
+      "line1",
+      "line2"
+    ]
+  },
+  "refreshRecords": {
+    "procurement": [
+      {
+        "datasetKey": "procurement_src_v1",
+        "runNo": 3,
+        "sourceTable": "v15_int04_src.proc_src",
+        "sourceVersion": "src-3",
+        "refreshedAt": "2026-12-26T17:19:21.309450+00:00",
+        "actor": "p108-admin",
+        "organizations": [
+          "A",
+          "B"
+        ],
+        "rowCount": 7,
+        "added": 0,
+        "updated": 1,
+        "removed": 0,
+        "unchanged": 6,
+        "sourceDigest": "eee15a5feb71afac2795c6f80c1360fc863fa8039c5d5b767a45167aface1c88"
+      },
+      {
+        "datasetKey": "procurement_src_v1",
+        "runNo": 2,
+        "sourceTable": "v15_int04_src.proc_src",
+        "sourceVersion": "src-2",
+        "refreshedAt": "2026-12-26T17:19:21.264423+00:00",
+        "actor": "p108-admin",
+        "organizations": [
+          "A",
+          "B"
+        ],
+        "rowCount": 7,
+        "added": 0,
+        "updated": 2,
+        "removed": 0,
+        "unchanged": 5,
+        "sourceDigest": "11262a1be135095c0e6c6035e295b42ff61e318cc11b7d0730f0b710f299d4aa"
+      },
+      {
+        "datasetKey": "procurement_src_v1",
+        "runNo": 1,
+        "sourceTable": "v15_int04_src.proc_src",
+        "sourceVersion": "src-1",
+        "refreshedAt": "2026-12-26T17:17:57.243327+00:00",
+        "actor": "p108-admin",
+        "organizations": [
+          "A",
+          "B"
+        ],
+        "rowCount": 7,
+        "added": 7,
+        "updated": 0,
+        "removed": 0,
+        "unchanged": 0,
+        "sourceDigest": "21f647ae371a71f1071811fc6231bd62376696e0270b522e4c93ca2ce08c8ddd"
+      }
+    ],
+    "production": [
+      {
+        "datasetKey": "production_src_v1",
+        "runNo": 1,
+        "sourceTable": "v15_int04_src.prod_src",
+        "sourceVersion": "plan-1",
+        "refreshedAt": "2026-12-26T17:17:57.257369+00:00",
+        "actor": "p108-admin",
+        "organizations": [
+          "PLANT"
+        ],
+        "rowCount": 5,
+        "added": 5,
+        "updated": 0,
+        "removed": 0,
+        "unchanged": 0,
+        "sourceDigest": "fbfad0d42acdabb8fda513a5cfdd40822c8be13960ffceccd5e6c58808fe5d68"
+      }
+    ]
+  }
+}

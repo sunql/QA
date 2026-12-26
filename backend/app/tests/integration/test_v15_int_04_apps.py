@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import copy
 import json
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
@@ -28,6 +29,7 @@ from app.domain.ai_application_models import (
     AiApplication,
     AiApplicationDatasetRow,
     AiApplicationGrayHit,
+    AiApplicationRun,
     AiApplicationVersion,
 )
 from app.domain.models import LlmConfig, SessionTokenUsage
@@ -39,6 +41,7 @@ from app.tests.integration._v14_p108_support import (
     ADMIN_HEADERS,
     BASE,
     DUAL_HEADERS,
+    NONE_HEADERS,
     PROC_APP,
     PROC_HEADERS,
     PROCUREMENT_ORDERS,
@@ -947,3 +950,413 @@ async def test_c04_exclusiveUsers_swapRunSessionEvidenceHandles_denied(
         f"{BASE}/{PROD_APP}/runs/{prodRunId}/evidence", headers=PROD_HEADERS
     )
     assert ownProd.status_code == 200, ownProd.text
+
+
+# ---------------------------------------------------------------------------
+# V1.5.2 · 统一响应契约：双应用各交成功/无权/无数据，源版本可追溯、降级可区分
+# ---------------------------------------------------------------------------
+
+
+def _assertProcurementContract(contract: dict[str, Any], *, runNo: int, source: str) -> None:
+    assert contract["contractVersion"] == "int04-run-contract-v1"
+    assert contract["unknown"] is False
+    assert contract["objectCode"] == "PO"
+    assert contract["metricKey"] == "PROCUREMENT_OVERDUE_LINES"
+    assert contract["metricVersion"] == "v1.0"
+    assert contract["businessTime"] == {
+        "asOfDate": "2026-12-14",
+        "period": None,
+        "timezone": None,
+    }
+    assert contract["authorizationScope"] == {
+        "organizations": ["A"],
+        "effectiveRoles": [ROLE_PROC],
+        "organizationScope": None,
+    }
+    assert contract["snapshotIds"] == ["ont06-policy-v1"]
+    assert contract["sourceVersions"] == [
+        {
+            "citationId": "appendix-v1-overdue",
+            "documentId": "ont06_appendix_v1.xlsx",
+            "versionId": "v1",
+            "snapshotId": "ont06-policy-v1",
+            "locator": "sheet:逾期明细;cell:B2",
+        },
+        {
+            "citationId": "policy-v1-art2",
+            "documentId": "ont06_policy_v1.pdf",
+            "versionId": "v1",
+            "snapshotId": "ont06-policy-v1",
+            "locator": "page:1;section:第二条",
+        },
+    ]
+    assert contract["datasetSnapshot"]["datasetKey"] == "procurement_src_v1"
+    assert contract["datasetSnapshot"]["runNo"] == runNo
+    assert contract["datasetSnapshot"]["sourceVersion"] == source
+    assert len(contract["datasetSnapshot"]["sourceDigest"]) == 64
+    assert contract["semanticReleaseVersion"] == "2026.12.1"
+
+
+def _assertProductionContract(contract: dict[str, Any], *, runNo: int, source: str) -> None:
+    assert contract["contractVersion"] == "int04-run-contract-v1"
+    assert contract["unknown"] is False
+    assert contract["objectCode"] == "PRODUCTION_PLAN"
+    assert contract["metricKey"] == "PRODUCTION_PLAN_ATTAINMENT"
+    assert contract["metricVersion"] == "v1.0"
+    assert contract["businessTime"] == {
+        "asOfDate": None,
+        "period": "2026-12",
+        "timezone": None,
+    }
+    assert contract["authorizationScope"] == {
+        "organizations": ["PLANT"],
+        "effectiveRoles": [ROLE_PROD],
+        "organizationScope": "PLANT",
+    }
+    assert contract["snapshotIds"] == ["prod-plan-policy-v1"]
+    assert contract["sourceVersions"] == [
+        {
+            "citationId": "prod-plan-metric-def",
+            "documentId": "production_plan_definition.md",
+            "versionId": "v1",
+            "snapshotId": "prod-plan-policy-v1",
+            "locator": "section:计划达成率",
+        }
+    ]
+    assert contract["datasetSnapshot"]["datasetKey"] == "production_src_v1"
+    assert contract["datasetSnapshot"]["runNo"] == runNo
+    assert contract["datasetSnapshot"]["sourceVersion"] == source
+    assert contract["semanticReleaseVersion"] == "2026.12.1"
+
+
+async def _seedBothSourceApps(client: AsyncClient, world: dict[str, Any]) -> None:
+    await _sourceApp(
+        client,
+        appKey=PROC_APP,
+        name="采购只读问答（源刷新）",
+        organizationScope=None,
+        role=ROLE_PROC,
+        manifest=_sourceManifest(world["procManifest"], "procurement_src_v1"),
+    )
+    await _sourceApp(
+        client,
+        appKey=PROD_APP,
+        name="生产计划达成率（源刷新）",
+        organizationScope="PLANT",
+        role=ROLE_PROD,
+        manifest=_sourceManifest(world["prodManifest"], "production_src_v1"),
+    )
+
+
+async def test_v152_runContract_success_unauthorized_noData_traceable(
+    client: AsyncClient, dbSession: AsyncSession, world, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await _seedSourceTables(dbSession)
+    await _seedBothSourceApps(client, world)
+    procRefresh = await client.post(
+        f"{BASE}/datasets/procurement_src_v1/refresh",
+        headers=ADMIN_HEADERS,
+        json={"sourceTable": f"{SOURCE_SCHEMA}.proc_src", "sourceVersion": "src-1"},
+    )
+    assert procRefresh.status_code == 201, procRefresh.text
+    prodRefresh = await client.post(
+        f"{BASE}/datasets/production_src_v1/refresh",
+        headers=ADMIN_HEADERS,
+        json={"sourceTable": f"{SOURCE_SCHEMA}.prod_src", "sourceVersion": "plan-1"},
+    )
+    assert prodRefresh.status_code == 201, prodRefresh.text
+
+    import app.services.ai_application_answer as answerModule
+
+    fake = _FakeLlmClient()
+    monkeypatch.setattr(answerModule, "createClient", lambda config: fake)
+    prodFilters = {"period": "2026-12", "siteCode": "PLANT1", "unit": "件"}
+
+    # 采购成功
+    procOk = await client.post(
+        f"{BASE}/{PROC_APP}/query",
+        headers=PROC_HEADERS,
+        json={"question": "哪些订单逾期？", "filters": {}},
+    )
+    assert procOk.status_code == 200, procOk.text
+    procBody = procOk.json()
+    assert procBody["runId"] and procBody["executionId"]
+    assert procBody["runId"] != procBody["executionId"]
+    procResult = procBody["result"]
+    assert procResult["overdueLines"] == 2 and procResult["overdueQty"] == 60
+    assert procResult["answer"]["answerStatus"] == "OK"
+    procContract = procResult["runContract"]
+    _assertProcurementContract(procContract, runNo=1, source="src-1")
+    assert procContract["resultStatus"] == "OK"
+    assert procContract["rowCount"] == 2
+    assert len(procContract["rowKeysDigest"]) == 64
+    assert procContract["degradation"] == {
+        "degraded": True,
+        "reasons": ["UNIFIED_QUERY_NOT_BOUND"],
+        "known": True,
+    }
+
+    # 采购无数据：有效供应商筛选无命中 ⇒ 0 行、量为 null（不是错误、不是 0 假值）
+    procNoData = await client.post(
+        f"{BASE}/{PROC_APP}/query",
+        headers=PROC_HEADERS,
+        json={"question": "哪些订单逾期？", "filters": {"supplierKeys": ["不存在的供应商"]}},
+    )
+    assert procNoData.status_code == 200, procNoData.text
+    procNoDataResult = procNoData.json()["result"]
+    assert procNoDataResult["overdueLines"] == 0
+    assert procNoDataResult["overdueQty"] is None
+    assert procNoDataResult["rows"] == []
+    assert procNoDataResult["runContract"]["rowCount"] == 0
+    assert procNoDataResult["runContract"]["resultStatus"] == "OK"
+
+    # 采购无权：无角色用户 403，不泄露业务值
+    procDenied = await client.post(
+        f"{BASE}/{PROC_APP}/query",
+        headers=NONE_HEADERS,
+        json={"question": "哪些订单逾期？", "filters": {}},
+    )
+    assert procDenied.status_code == 403, procDenied.text
+    assert procDenied.json()["details"]["code"] == "APPLICATION_NOT_AUTHORIZED"
+    assert "PO01" not in procDenied.text and "60" not in procDenied.text
+
+    # 生产成功
+    prodOk = await client.post(
+        f"{BASE}/{PROD_APP}/query",
+        headers=PROD_HEADERS,
+        json={"question": "计划达成率", "filters": prodFilters},
+    )
+    assert prodOk.status_code == 200, prodOk.text
+    prodBody = prodOk.json()
+    assert prodBody["runId"] and prodBody["executionId"]
+    assert prodBody["runId"] != prodBody["executionId"]
+    prodResult = prodBody["result"]
+    assert prodResult["value"] == 73.33
+    prodContract = prodResult["runContract"]
+    _assertProductionContract(prodContract, runNo=1, source="plan-1")
+    assert prodContract["resultStatus"] == "OK"
+    assert prodContract["rowCount"] == 2
+    assert len(prodContract["rowKeysDigest"]) == 64
+    assert prodContract["degradation"] == {
+        "degraded": True,
+        "reasons": ["UNIFIED_QUERY_NOT_BOUND"],
+        "known": True,
+    }
+
+    # 生产无数据：零总计划 ⇒ NO_DATA（value=null、文案无数据），降级原因不含业务无数据
+    prodNoData = await client.post(
+        f"{BASE}/{PROD_APP}/query",
+        headers=PROD_HEADERS,
+        json={
+            "question": "计划达成率",
+            "filters": {"period": "2026-10", "siteCode": "PLANT1", "unit": "件"},
+        },
+    )
+    assert prodNoData.status_code == 200, prodNoData.text
+    prodNoDataResult = prodNoData.json()["result"]
+    assert prodNoDataResult["status"] == "NO_DATA"
+    assert prodNoDataResult["value"] is None
+    assert prodNoDataResult["displayText"] == "无数据"
+    assert prodNoDataResult["runContract"]["resultStatus"] == "NO_DATA"
+    assert prodNoDataResult["runContract"]["rowCount"] == 1  # 零计划证据行 line-zero-plan
+    assert prodNoDataResult["runContract"]["degradation"]["reasons"] == [
+        "UNIFIED_QUERY_NOT_BOUND"
+    ]
+
+    # 生产无权：采购专属用户 403，不泄露数值
+    prodDenied = await client.post(
+        f"{BASE}/{PROD_APP}/query",
+        headers=PROC_HEADERS,
+        json={"question": "计划达成率", "filters": prodFilters},
+    )
+    assert prodDenied.status_code == 403, prodDenied.text
+    assert prodDenied.json()["details"]["code"] == "APPLICATION_NOT_AUTHORIZED"
+    assert "73.33" not in prodDenied.text and "line1" not in prodDenied.text
+    await _dropSourceSchema(dbSession)
+
+
+async def test_v152_degradation_staticAndUnavailable_distinguishable_legacyUnknown(
+    client: AsyncClient, dbSession: AsyncSession, world, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await setupProcurementApp(client, world)
+    import app.services.ai_application_answer as answerModule
+
+    fake = _FakeLlmClient()
+    monkeypatch.setattr(answerModule, "createClient", lambda config: fake)
+    okResp = await client.post(
+        f"{BASE}/{PROC_APP}/query",
+        headers=PROC_HEADERS,
+        json={"question": "哪些订单逾期？", "filters": {}},
+    )
+    assert okResp.status_code == 200, okResp.text
+    okBody = okResp.json()
+    okContract = okBody["result"]["runContract"]
+    # 演示数据集无刷新记录（静态行）+ 统一查询未接线；模型 OK ⇒ 无答案降级
+    assert okContract["degradation"] == {
+        "degraded": True,
+        "reasons": ["UNIFIED_QUERY_NOT_BOUND", "STATIC_DATASET_NO_REFRESH"],
+        "known": True,
+    }
+
+    # 模型不可用 ⇒ 额外答案降级原因（与静态/未接线可区分）
+    monkeypatch.setattr(answerModule, "createClient", lambda config: None)
+    unavailable = await client.post(
+        f"{BASE}/{PROC_APP}/query",
+        headers=PROC_HEADERS,
+        json={"question": "再问一次", "filters": {"supplierKeys": ["甲"]}},
+    )
+    assert unavailable.status_code == 200, unavailable.text
+    unavailableResult = unavailable.json()["result"]
+    assert unavailableResult["answer"]["answerStatus"] == "LLM_UNAVAILABLE"
+    assert unavailableResult["runContract"]["degradation"]["reasons"] == [
+        "UNIFIED_QUERY_NOT_BOUND",
+        "STATIC_DATASET_NO_REFRESH",
+        "ANSWER_LLM_UNAVAILABLE",
+    ]
+
+    # 历史运行（契约落盘前写入）缺字段 ⇒ 读出记 unknown，不冒充成功/未降级
+    appRow = (
+        await dbSession.execute(select(AiApplication).where(AiApplication.app_key == PROC_APP))
+    ).scalars().one()
+    versionRow = (
+        await dbSession.execute(
+            select(AiApplicationVersion).where(
+                AiApplicationVersion.application_id == appRow.id,
+                AiApplicationVersion.version_no == 1,
+            )
+        )
+    ).scalars().one()
+    legacyRunId = "legacy-run-without-contract"
+    now = datetime.now(UTC)
+    dbSession.add(
+        AiApplicationRun(
+            run_id=legacyRunId,
+            execution_id="legacy-execution-1",
+            session_id=okBody["sessionId"],
+            application_id=appRow.id,
+            app_key=PROC_APP,
+            version_id=versionRow.id,
+            version_no=1,
+            manifest_digest=versionRow.manifest_digest or "",
+            principal="p108-proc",
+            roles_snapshot=[ROLE_PROC],
+            org_scope=["A"],
+            question="legacy",
+            parameters={"filters": {}, "parameters": {}},
+            status="SUCCEEDED",
+            result={"status": "OK", "overdueQty": 60},
+            evidence_locator={},
+            created_time=now,
+            finished_time=now,
+        )
+    )
+    await dbSession.commit()
+    legacyRead = await client.get(f"{BASE}/{PROC_APP}/runs/{legacyRunId}", headers=PROC_HEADERS)
+    assert legacyRead.status_code == 200, legacyRead.text
+    legacyResult = legacyRead.json()["result"]
+    assert legacyResult["overdueQty"] == 60
+    assert legacyResult["runContract"]["unknown"] is True
+    assert legacyResult["runContract"]["objectCode"] is None
+    assert legacyResult["runContract"]["degradation"] == {
+        "degraded": None,
+        "reasons": [],
+        "known": False,
+        "reason": "LEGACY_RUN_MISSING_CONTRACT",
+    }
+
+
+async def test_v152_c09_equalTotalRowChange_refreshInvalidatesCache_rowDigestChanges(
+    client: AsyncClient, dbSession: AsyncSession, world, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await _seedSourceTables(dbSession)
+    await _sourceApp(
+        client,
+        appKey=PROC_APP,
+        name="采购只读问答（源刷新）",
+        organizationScope=None,
+        role=ROLE_PROC,
+        manifest=_sourceManifest(world["procManifest"], "procurement_src_v1"),
+    )
+    import app.services.ai_application_answer as answerModule
+
+    monkeypatch.setattr(answerModule, "createClient", lambda config: None)
+    firstRefresh = await client.post(
+        f"{BASE}/datasets/procurement_src_v1/refresh",
+        headers=ADMIN_HEADERS,
+        json={"sourceTable": f"{SOURCE_SCHEMA}.proc_src", "sourceVersion": "src-1"},
+    )
+    assert firstRefresh.status_code == 201, firstRefresh.text
+    first = await client.post(
+        f"{BASE}/{PROC_APP}/query",
+        headers=PROC_HEADERS,
+        json={"question": "哪些订单逾期？", "filters": {}},
+    )
+    assert first.status_code == 200, first.text
+    firstResult = first.json()["result"]
+    assert firstResult["overdueQty"] == 60
+    assert sorted(row["sample"] for row in firstResult["rows"]) == ["D1", "D6"]
+    firstDigest = firstResult["runContract"]["rowKeysDigest"]
+
+    # 等量调整：D1 补收 30（未交 30→0），D6 补冲销 -30（未交 30→60）⇒ 总量仍 60，行集改变
+    d1Payload = {
+        "sample": "D1",
+        "orgCode": "A",
+        "poNo": "PO01",
+        "poLine": "10",
+        "supplierCode": "甲",
+        "expectedDate": "2026-12-13",
+        "orderQty": 100,
+        "orderStatus": "OPEN",
+        "unit": "件",
+        "siteCode": "SITE_A",
+        "receipts": [{"qty": 40}, {"qty": 30}, {"qty": 30}],
+    }
+    d6Payload = {
+        "sample": "D6",
+        "orgCode": "A",
+        "poNo": "PO04",
+        "poLine": "10",
+        "supplierCode": "乙",
+        "expectedDate": "2026-12-11",
+        "orderQty": 80,
+        "orderStatus": "OPEN",
+        "unit": "件",
+        "siteCode": "SITE_A",
+        "receipts": [{"qty": 60}, {"qty": -10}, {"qty": -30}],
+    }
+    for rowKey, payload in (("A:PO01:10", d1Payload), ("A:PO04:10", d6Payload)):
+        await dbSession.execute(
+            text(
+                f"UPDATE {SOURCE_SCHEMA}.proc_src SET payload = CAST(:payload AS jsonb), "
+                "source_version = :version WHERE org_code = 'A' AND row_key = :rowKey"
+            ),
+            {
+                "payload": json.dumps(payload, ensure_ascii=False),
+                "version": "src-2",
+                "rowKey": rowKey,
+            },
+        )
+    await dbSession.commit()
+    secondRefresh = await client.post(
+        f"{BASE}/datasets/procurement_src_v1/refresh",
+        headers=ADMIN_HEADERS,
+        json={"sourceTable": f"{SOURCE_SCHEMA}.proc_src", "sourceVersion": "src-2"},
+    )
+    assert secondRefresh.status_code == 201, secondRefresh.text
+    assert secondRefresh.json()["updated"] == 2
+
+    second = await client.post(
+        f"{BASE}/{PROC_APP}/query",
+        headers=PROC_HEADERS,
+        json={"question": "哪些订单逾期？", "filters": {}},
+    )
+    assert second.status_code == 200, second.text
+    secondResult = second.json()["result"]
+    assert secondResult["overdueQty"] == 60  # 总量不变
+    assert [row["sample"] for row in secondResult["rows"]] == ["D6"]
+    assert secondResult["rows"][0]["openQty"] == 60
+    assert secondResult["datasetProvenance"]["sourceVersion"] == "src-2"
+    # 行键摘要改变（不能用总量相同掩盖旧缓存/旧行集）
+    assert secondResult["runContract"]["rowKeysDigest"] != firstDigest
+    assert secondResult["runContract"]["rowCount"] == 1
+    await _dropSourceSchema(dbSession)

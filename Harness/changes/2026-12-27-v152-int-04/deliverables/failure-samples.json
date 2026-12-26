@@ -1,0 +1,46 @@
+{
+  "environment": "isolated test PG qa_metadata_test_v152_a1",
+  "staticDatasetNotRefreshed": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/ai-applications/procurement-readonly/query",
+      "role": "P108_PROC_VIEWER",
+      "body": {
+        "question": "哪些订单逾期？",
+        "filters": {}
+      }
+    },
+    "response": {
+      "httpStatus": 409,
+      "code": "DATASET_NOT_REFRESHED",
+      "details": {
+        "code": "DATASET_NOT_REFRESHED",
+        "dataset": "procurement_src_v1"
+      },
+      "message": null
+    }
+  },
+  "invalidSourceTable": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/ai-applications/datasets/procurement_src_v1/refresh",
+      "role": "admin",
+      "body": {
+        "sourceTable": "bad schema; DROP TABLE x"
+      }
+    },
+    "response": {
+      "httpStatus": 422,
+      "code": "SOURCE_TABLE_INVALID",
+      "details": {
+        "field": "sourceTable",
+        "code": "SOURCE_TABLE_INVALID"
+      },
+      "message": null
+    }
+  },
+  "externalSourcePending": {
+    "status": "PENDING/UNKNOWN",
+    "note": "真实 Oracle THBI / MES 业务源不可从开发环境访问；隔离源表 v15_int04_src.* 仅验证刷新链路，生产源表映射/连接/时区由生产负责人与 DBA 提供"
+  }
+}

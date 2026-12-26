@@ -1,0 +1,119 @@
+{
+  "package": "A3 · CHAT-02（承接 R2 真实消息到下钻目标，原 A2 CHAT-01）",
+  "protocolVersion": "chat02-target/v1",
+  "baselineSha": "a625768c4a7218edf1218608d3e6e5e6c5c1f316",
+  "date": "2026-12-27",
+  "mappingContract": {
+    "pureFunction": "frontend/src/utils/runReadMessage.ts::messagePatchFromRunRead(run)",
+    "input": "RunRead from POST /api/v1/ai-applications/{appKey}/query (runId/executionId/status/result.runContract/result.citations)",
+    "output": "{ applicationRun, executionId, analysisTarget, unavailableReason } | null",
+    "serverReauthorization": "POST /api/v1/chat-analysis/drilldown { runId } -> resolveApplicationRunTarget (owner=current DB identity, status/contract checks) -> rebuild target/filters -> unified semantic query row-level ACL; client rewrite => 409",
+    "noTextParsing": "前端不从回答文本数字拼查询；目标只来自服务端 analysisTarget 或 run.result.runContract"
+  },
+  "trace": {
+    "r1Response": {
+      "path": "POST /api/v1/ai-applications/{appKey}/query (R1 unified success: runContract + citations in result)",
+      "status": "present: result.runContract.objectCode/metricKey/authorizationScope + result.citations"
+    },
+    "normalResponse": {
+      "path": "A6 receives RunRead -> messagePatchFromRunRead -> chat message fields (applicationRun + analysisTarget + executionId)",
+      "firstLossBeforeFix": "frontend had no pure RunRead→message mapping; message.analysisTarget absent in real messages; MessageItem gated panel on message.analysisTarget => panel never rendered",
+      "fix": "utils/analysisTarget.ts (normalize + derive from runContract + diagnostics) + utils/runReadMessage.ts (RunRead patch)",
+      "status": "fixed-isolated"
+    },
+    "streamEnd": {
+      "path": "chat SSE done frame carries analysisTarget (L1 KPI); app mode uses POST /query not SSE (A6 design)",
+      "firstLossBeforeFix": "SSE done lacked analysisTarget; streamed L1/L1C messages were not persisted (so refresh lost both message and target)",
+      "fix": "done payload carries analysisTarget only when target exists; stream entry persists L1/L1C with execution_id; chatStore onDone (send + resume) patches analysisTarget",
+      "status": "fixed-isolated"
+    },
+    "sessionPersistence": {
+      "path": "ai_application_run stores result + runContract (R1); chat session_message stores execution_id/policy_*/routing_layer/semantic_release_id + METRIC_RESULT evidence",
+      "lossCheck": "runId/executionId/objectCode/metricCode/filters/authorization snapshot survive persistence; no evidence dropped"
+    },
+    "historyReload": {
+      "path": "app: GET /runs/{runId} -> messagePatchFromRunRead; chat: GET /api/v1/sessions/{id}/messages -> ChatMessageRead.analysisTarget (rebuilt from execution_id + METRIC_RESULT evidence)",
+      "firstLossBeforeFix": "chat history had no analysisTarget field; legacy L1 rows have no execution_id (diagnosed not guessed)",
+      "fix": "ChatMessageRead.analysisTarget; targetsForSessionMessages batch; unavailableReason for missing evidence / legacy; isolation clears analysis_target",
+      "status": "fixed-isolated"
+    },
+    "messageItem": {
+      "path": "MessageItem -> analysisTargetFromChatMessage -> AnswerCard(drilldownTarget, drilldownUnavailableReason) -> AnswerDrilldownPanel -> POST /chat-analysis/{drilldown,favorites,exports} with runId",
+      "lossCheck": "no further loss: server target objectCode/metricCode/runId/executionId/filters reach drilldown request; citations mapped by A2 answerRunCard",
+      "status": "verified-isolated"
+    }
+  },
+  "samples": {
+    "success": {
+      "label": "成功样本（成功 · 60 件 → 下钻 D1/D6；交 D2/D3）",
+      "identity": "p108-proc / A",
+      "runRead": {"runId": "run-proc-a-001", "executionId": "exec-proc-a-001", "status": "SUCCEEDED",
+        "resultContract": {"objectCode": "PUR_ORDER_DETAIL", "metricKey": "OVERDUE_LINES", "authorizationScope.organizations": ["A"]},
+        "citations": ["policy-v1-art2 (ont06_policy_v1.pdf v1 page:1;section:第二条)"]},
+      "messageMapping": {"analysisTarget.protocolVersion": "chat02-target/v1", "analysisTarget.runId": "run-proc-a-001", "analysisTarget.executionId": "exec-proc-a-001", "analysisTarget.objectCode": "PUR_ORDER_DETAIL", "analysisTarget.metricCode": "OVERDUE_LINES", "applicationRun": "passed to A2 card mapping (evidence preserved)"},
+      "drilldown": {"total": 2, "overdueQty": 60, "rowKeys": ["A:PO01:10", "A:PO04:10"], "suppliers": ["甲", "乙"], "filters": {"orgCodes": ["A"], "overdueOnly": true}},
+      "subsequent": {"supplierJia": {"total": 1, "overdueQty": 30, "rowKey": "A:PO01:10"}, "reset": {"total": 2, "overdueQty": 60}, "A+B": {"total": 3, "overdueQty": 140, "includes": "B:PO01:10"}, "backToA": {"total": 2, "overdueQty": 60, "noBResidue": true}},
+      "evidence": [
+        "backend/app/tests/integration/test_v15_chat_02_analysis.py::test_r2_run_read_drilldown_sequence_switch_back_and_revoke_delivery",
+        "frontend/src/pages/__tests__/v15_chat_01.test.tsx::R2 真实运行消息 · A+B 140 切回 A 后不残留 B 行",
+        "frontend/src/pages/__tests__/v15_chat_02.test.tsx::R2 · RunRead ⇒ 消息字段纯映射"
+      ]
+    },
+    "missingTarget": {
+      "label": "缺目标样本（历史运行缺契约 / 未成功 · 保持可读并说明原因）",
+      "inputs": [
+        {"case": "legacy run without runContract", "expected": {"analysisTarget.objectCode": null, "unavailableReason": "LEGACY_RUN_MISSING_CONTRACT"}},
+        {"case": "runContract.unknown=true", "expected": {"analysisTarget.objectCode": null, "unavailableReason": "LEGACY_RUN_MISSING_CONTRACT"}},
+        {"case": "run status FAILED", "expected": {"analysisTarget.objectCode": null, "unavailableReason": "RUN_FAILED"}},
+        {"case": "scope violation (requested org outside organizationCodes)", "expected": {"analysisTarget.objectCode": null, "unavailableReason": "SCOPE_VIOLATION"}},
+        {"case": "chat history L1 row without METRIC_RESULT evidence", "expected": {"unavailableReason": "NO_METRIC_EVIDENCE"}},
+        {"case": "chat history legacy L1 row without execution_id", "expected": {"unavailableReason": "LEGACY_MESSAGE_NO_EXECUTION"}}
+      ],
+      "ui": "answer card remains readable; no empty drilldown panel; diagnostic text shows reason",
+      "evidence": [
+        "frontend/src/pages/__tests__/v15_chat_02.test.tsx::R2 · RunRead ⇒ 消息字段纯映射",
+        "frontend/src/pages/__tests__/v15_chat_01.test.tsx::R2 · 遗留运行缺契约 ⇒ 卡片可读且显式说明缺目标原因",
+        "backend/app/tests/integration/test_v15_chat_02_analysis.py::test_history_restores_analysis_target_and_diagnoses_missing_target"
+      ]
+    },
+    "denied": {
+      "label": "失权样本（无权 / 撤权 / 跨用户）",
+      "inputs": [
+        {"case": "unauthorized query (p108-none)", "http": 403, "details.code": "APPLICATION_NOT_AUTHORIZED", "leakCheck": "no PO01 / 60"},
+        {"case": "requested org outside authorized scope", "http": 403, "details.code": "ORGANIZATION_OUT_OF_SCOPE", "leakCheck": "no PO01 / 80"},
+        {"case": "another user's runId on drilldown", "http": 404, "details.code": "ANALYSIS_TARGET_NOT_FOUND", "leakCheck": "existence not disclosed"},
+        {"case": "revoked favorite reopen", "result": "re-queried under current permission: 2 rows / 60; no 140 / B"},
+        {"case": "revoked report download", "result": "rebuilt under current permission: 2 rows / 60; no 140 / B"},
+        {"case": "share link by unauthorized receiver", "http": "403 or 409", "leakCheck": "no PO01 / PO04"},
+        {"case": "revoked export link", "http": 410}
+      ],
+      "evidence": [
+        "backend/app/tests/integration/test_v15_chat_02_analysis.py::test_r2_run_read_drilldown_sequence_switch_back_and_revoke_delivery",
+        "backend/app/tests/integration/test_v15_chat_02_analysis.py::test_delta_analysis_target_bound_from_run_snapshot_and_rewrite_rejected",
+        "backend/app/tests/integration/test_v15_chat_02_analysis.py::test_c06_report_retry_bound_to_original_operation_and_no_duplicate_link"
+      ]
+    }
+  },
+  "regressionsVerified": {
+    "oldStreamLateAndRetry": "frontend/src/pages/__tests__/v15_chat_01.test.tsx (C06 old stream late + retry dedup) passed",
+    "revokedFavoriteReopenAndReportFetch": "test_r2_run_read_drilldown_sequence_switch_back_and_revoke_delivery + test_c02_favorite_definition_only_and_reopen_after_revoke + test_c05_c09_old_link_after_revoke_narrowed_scope",
+    "aplusbBackToANoBResidue": "integration drill sequence + frontend rerender test"
+  },
+  "handoff": {
+    "toD1D3": "drill-trace.json + report-recovery.md + this file (samples success/missing/denied); receiver feedback pending",
+    "toA6APP02": "pure mapping signature messagePatchFromRunRead (frontend/src/utils/runReadMessage.ts); A6 supplies RunRead from R1 response. Real entry integration pending A6.",
+    "toC2Boundary": "pending request for boundary samples (see query-trace.json handoff.toC2)"
+  },
+  "gaps": [
+    {"id": "APP02-REAL-ENTRY", "owner": "A6 APP-02", "finding": "普通用户入口由 A6 交付 RunRead；本包已交纯映射与独立验证", "rerunCondition": "A6 入口合入后按同一 runId 回放"},
+    {"id": "REAL-BROWSER", "owner": "A3 / 发布验收", "finding": "未做真实浏览器走查/录屏；自动化集成与前端组件/契约测试已通过", "rerunCondition": "起隔离前后端栈后执行 T05"},
+    {"id": "A1-KEY-ALIGNMENT", "owner": "主控 / A1 / 本体目录", "finding": "A1 隔离夹具 PO/PROCUREMENT_OVERDUE_LINES 与 CHAT-02 夹具 PUR_ORDER_DETAIL/OVERDUE_LINES 未在同一键空间；联合环境需核对生产键", "rerunCondition": "联合环境同键重跑 runId 下钻"}
+  ],
+  "evidenceNodes": [
+    "backend/app/tests/integration/test_v15_chat_02_analysis.py::test_r2_run_read_drilldown_sequence_switch_back_and_revoke_delivery",
+    "backend/app/tests/integration/test_v15_chat_02_analysis.py::test_realtime_and_stream_kpi_answer_carry_analysis_target",
+    "backend/app/tests/integration/test_v15_chat_02_analysis.py::test_history_restores_analysis_target_and_diagnoses_missing_target",
+    "frontend/src/pages/__tests__/v15_chat_02.test.tsx::R2 · RunRead ⇒ 消息字段纯映射（messagePatchFromRunRead）",
+    "frontend/src/pages/__tests__/v15_chat_01.test.tsx::R2 真实运行消息 · A+B 140 切回 A 后不残留 B 行"
+  ]
+}

@@ -31,6 +31,8 @@ from app.domain.knowledge_draft_models import KnowledgeDraftChange
 from app.domain.models import (
     BusinessObject,
     DataDomain,
+    DocumentCatalog,
+    DocumentEntityRelation,
     OntologyClass,
     OntologyProperty,
     OntologyRelation,
@@ -172,6 +174,51 @@ async def test_canvas_uses_stable_keys_and_filters_disconnected_edges(
     assert detail.json()["objectKey"] == "class:SAME_A"
     assert detail.json()["properties"][0]["objectKey"] == "property:SAME_A.id"
     assert len(detail.json()["baseDigest"]) == 64
+
+
+async def test_canvas_node_detail_with_knowledge_rows_does_not_500(
+    client: AsyncClient, dbSession: AsyncSession
+) -> None:
+    """节点详情**带「关联知识」**时不得 500。
+
+    ⚠️ 回归来源（2026-12-26 用户实测）：画布页签点开 ``DIM_IMATERIAL`` /
+    ``DIM_SUPPLIER`` ⇒ ``GET /api/v1/ontology/canvas/classes/{code}`` **500**，
+    根因 ``AttributeError: 'DocumentCatalog' object has no attribute 'title'``
+    —— 该模型只有 ``document_name``，没有 ``title``。
+    ⇒ 之前**没炸**是因为那些类没有文档关联（``_knowledgeRows`` 提前返回空集）
+    ⇒ 只有「挂了文档」的类才走到那一行 ⇒ 典型「少数类红、多数类绿」。
+
+    判据：200 + 关联知识行带文档标题（``title`` 契约保持不变）。
+    """
+    cls = await _class(dbSession, "KNOWLEDGE_CLASS")
+    dbSession.add(
+        DocumentCatalog(
+            document_id="doc-canvas-1",
+            document_name="供应商年度合同",
+            document_type="CONTRACT",
+            security_level="L1",
+        )
+    )
+    dbSession.add(
+        DocumentEntityRelation(
+            document_id="doc-canvas-1",
+            entity_type="ONTOLOGY_CLASS",
+            entity_key=cls.class_name,
+            relation_type="CONTRACT",
+        )
+    )
+    await dbSession.commit()
+
+    response = await client.get(
+        "/api/v1/ontology/canvas/classes/KNOWLEDGE_CLASS", headers=_READER
+    )
+    assert response.status_code == 200, response.text
+    knowledge = response.json()["knowledge"]
+    assert len(knowledge) == 1, knowledge
+    assert knowledge[0]["documentId"] == "doc-canvas-1"
+    assert knowledge[0]["title"] == "供应商年度合同"
+    assert knowledge[0]["documentType"] == "CONTRACT"
+    assert knowledge[0]["relationType"] == "CONTRACT"
 
 
 async def test_canvas_hides_restricted_business_objects_and_their_edges(

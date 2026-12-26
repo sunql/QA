@@ -216,7 +216,12 @@ class OntologyCanvasDetailService:
             rows.append(
                 {
                     "documentId": document.document_id,
-                    "title": document.title,
+                    # ⚠️ 列名是 ``document_name``（``DocumentCatalog`` **没有**
+                    # ``title`` 属性）——此前误写 ``document.title`` ⇒
+                    # AttributeError ⇒ **500**（2026-12-26 用户实测：
+                    # 画布点开 DIM_IMATERIAL / DIM_SUPPLIER 报 500）。
+                    # ⇒ 只有「挂了文档关联」的类才走到这行 ⇒ 少数类红、多数类绿。
+                    "title": document.document_name,
                     "documentType": document.document_type,
                     "relationType": str(rel.relation_type),
                 }

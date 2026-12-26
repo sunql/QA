@@ -11,7 +11,7 @@
 
 import { QuestionCircleOutlined } from "@ant-design/icons";
 import { Space, Tag, Tooltip, Typography } from "antd";
-import type { ColumnsType } from "antd/es/table";
+import type { ColumnType, ColumnsType } from "antd/es/table";
 import type {
   ModelingCandidate,
   ModelingConflict,
@@ -163,119 +163,160 @@ export function renderSimilarObjects(
   );
 }
 
-/** 构表列。
+/** 处置动作回调集合（四个动作）。 */
+type ModelingHandlers = {
+  onAccept: (candidate: ModelingCandidate) => void;
+  onModify: (candidate: ModelingCandidate) => void;
+  onMerge: (candidate: ModelingCandidate) => void;
+  onReject: (candidate: ModelingCandidate) => void;
+};
+
+/** 列：**类型**。 */
+function typeColumn(t: Translate): ColumnType<ModelingCandidate> {
+  return {
+    title: columnTitle(t("ontologyModeling.type"), t("ontologyModeling.colHint.type")),
+    dataIndex: "candidateType",
+    key: "candidateType",
+    width: 120,
+    render: (value: string) => (
+      <Tag color={TYPE_COLOR[value] ?? "default"}>
+        {labelOf(value, "ontologyModeling.typeLabels", t)}
+      </Tag>
+    ),
+  };
+}
+
+/** 列：**目标键**（中文解释 + 原键）。 */
+function targetKeyColumn(t: Translate): ColumnType<ModelingCandidate> {
+  return {
+    title: columnTitle(
+      t("ontologyModeling.targetKey"),
+      t("ontologyModeling.colHint.targetKey"),
+    ),
+    dataIndex: "targetKey",
+    key: "targetKey",
+    width: 220,
+    render: (value: string) => renderTargetKey(value, t),
+  };
+}
+
+/** 列：**来源**。 */
+function sourceColumn(t: Translate): ColumnType<ModelingCandidate> {
+  return {
+    title: columnTitle(
+      t("ontologyModeling.source"),
+      t("ontologyModeling.colHint.source"),
+    ),
+    key: "sourceRefs",
+    width: 200,
+    render: (_: unknown, row: ModelingCandidate) =>
+      renderSourceRefs(row.sourceRefs ?? [], t),
+  };
+}
+
+/** 列：**理由**。 */
+function reasonColumn(t: Translate): ColumnType<ModelingCandidate> {
+  return {
+    title: columnTitle(
+      t("ontologyModeling.reason"),
+      t("ontologyModeling.colHint.reason"),
+    ),
+    dataIndex: "reason",
+    key: "reason",
+    width: 220,
+    render: (value: string) => (
+      <Tooltip title={value}>
+        <Text style={{ wordBreak: "break-all" }}>{value || "—"}</Text>
+      </Tooltip>
+    ),
+  };
+}
+
+/** 列：**冲突**。 */
+function conflictColumn(t: Translate): ColumnType<ModelingCandidate> {
+  return {
+    title: columnTitle(
+      t("ontologyModeling.conflict"),
+      t("ontologyModeling.colHint.conflict"),
+    ),
+    key: "conflicts",
+    width: 180,
+    render: (_: unknown, row: ModelingCandidate) =>
+      renderConflicts(row.conflicts ?? [], t),
+  };
+}
+
+/** 列：**相似对象**。 */
+function similarColumn(t: Translate): ColumnType<ModelingCandidate> {
+  return {
+    title: columnTitle(
+      t("ontologyModeling.similar"),
+      t("ontologyModeling.colHint.similar"),
+    ),
+    key: "similarObjects",
+    width: 180,
+    render: (_: unknown, row: ModelingCandidate) =>
+      renderSimilarObjects(row.similarObjects ?? [], t),
+  };
+}
+
+/** 列：**状态**。 */
+function statusColumn(t: Translate): ColumnType<ModelingCandidate> {
+  return {
+    title: columnTitle(
+      t("ontologyModeling.status"),
+      t("ontologyModeling.colHint.status"),
+    ),
+    dataIndex: "status",
+    key: "status",
+    width: 110,
+    render: (value: string, row: ModelingCandidate) => (
+      <Tooltip title={row.invalidReason ?? row.decisionNote ?? ""}>
+        <Tag color={STATUS_COLOR[value] ?? "default"}>
+          {labelOf(value, "ontologyModeling.statusLabels", t)}
+        </Tag>
+      </Tooltip>
+    ),
+  };
+}
+
+/** 列：**操作**。 */
+function actionColumn(
+  t: Translate,
+  handlers: ModelingHandlers,
+): ColumnType<ModelingCandidate> {
+  return {
+    title: columnTitle(
+      t("ontologyModeling.action"),
+      t("ontologyModeling.colHint.action"),
+    ),
+    key: "actions",
+    width: 220,
+    render: (_: unknown, row: ModelingCandidate) => (
+      <ModelingActions candidate={row} t={t} handlers={handlers} />
+    ),
+  };
+}
+
+/**
+ * 构表列（**每一列都是一个小函数** ⇒ 单个函数不超 50 行）。
  *
  * @param t 翻译函数。
- * @param onAccept 接受回调。
- * @param onModify 修改回调。
- * @param onMerge 合并回调。
- * @param onReject 驳回回调。
+ * @param handlers 四个处置动作的回调。
  */
 export function buildModelingColumns(
   t: Translate,
-  handlers: {
-    onAccept: (candidate: ModelingCandidate) => void;
-    onModify: (candidate: ModelingCandidate) => void;
-    onMerge: (candidate: ModelingCandidate) => void;
-    onReject: (candidate: ModelingCandidate) => void;
-  },
+  handlers: ModelingHandlers,
 ): ColumnsType<ModelingCandidate> {
   return [
-    {
-      title: columnTitle(
-        t("ontologyModeling.type"),
-        t("ontologyModeling.colHint.type"),
-      ),
-      dataIndex: "candidateType",
-      key: "candidateType",
-      width: 120,
-      render: (value: string) => (
-        <Tag color={TYPE_COLOR[value] ?? "default"}>
-          {labelOf(value, "ontologyModeling.typeLabels", t)}
-        </Tag>
-      ),
-    },
-    {
-      title: columnTitle(
-        t("ontologyModeling.targetKey"),
-        t("ontologyModeling.colHint.targetKey"),
-      ),
-      dataIndex: "targetKey",
-      key: "targetKey",
-      width: 220,
-      render: (value: string) => renderTargetKey(value, t),
-    },
-    {
-      title: columnTitle(
-        t("ontologyModeling.source"),
-        t("ontologyModeling.colHint.source"),
-      ),
-      key: "sourceRefs",
-      width: 200,
-      render: (_: unknown, row: ModelingCandidate) =>
-        renderSourceRefs(row.sourceRefs ?? [], t),
-    },
-    {
-      title: columnTitle(
-        t("ontologyModeling.reason"),
-        t("ontologyModeling.colHint.reason"),
-      ),
-      dataIndex: "reason",
-      key: "reason",
-      width: 220,
-      render: (value: string) => (
-        <Tooltip title={value}>
-          <Text style={{ wordBreak: "break-all" }}>{value || "—"}</Text>
-        </Tooltip>
-      ),
-    },
-    {
-      title: columnTitle(
-        t("ontologyModeling.conflict"),
-        t("ontologyModeling.colHint.conflict"),
-      ),
-      key: "conflicts",
-      width: 180,
-      render: (_: unknown, row: ModelingCandidate) =>
-        renderConflicts(row.conflicts ?? [], t),
-    },
-    {
-      title: columnTitle(
-        t("ontologyModeling.similar"),
-        t("ontologyModeling.colHint.similar"),
-      ),
-      key: "similarObjects",
-      width: 180,
-      render: (_: unknown, row: ModelingCandidate) =>
-        renderSimilarObjects(row.similarObjects ?? [], t),
-    },
-    {
-      title: columnTitle(
-        t("ontologyModeling.status"),
-        t("ontologyModeling.colHint.status"),
-      ),
-      dataIndex: "status",
-      key: "status",
-      width: 110,
-      render: (value: string, row: ModelingCandidate) => (
-        <Tooltip title={row.invalidReason ?? row.decisionNote ?? ""}>
-          <Tag color={STATUS_COLOR[value] ?? "default"}>
-            {labelOf(value, "ontologyModeling.statusLabels", t)}
-          </Tag>
-        </Tooltip>
-      ),
-    },
-    {
-      title: columnTitle(
-        t("ontologyModeling.action"),
-        t("ontologyModeling.colHint.action"),
-      ),
-      key: "actions",
-      width: 220,
-      render: (_: unknown, row: ModelingCandidate) => (
-        <ModelingActions candidate={row} t={t} handlers={handlers} />
-      ),
-    },
+    typeColumn(t),
+    targetKeyColumn(t),
+    sourceColumn(t),
+    reasonColumn(t),
+    conflictColumn(t),
+    similarColumn(t),
+    statusColumn(t),
+    actionColumn(t, handlers),
   ];
 }
 

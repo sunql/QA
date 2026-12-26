@@ -672,6 +672,7 @@ export const enUS = {
   classRecallDatasourceSkipped: "No datasource selected or datasource catalog missing; cross-source filtering was not applied this turn.",
   classRecallAnchored: "Anchored {total} tables by keywords.",
   interrupted: "This answer was interrupted: the content generated before the connection dropped is incomplete. Please ask again for a complete answer.",
+  retry: "Retry",
   errorHints: {
     permission: "Your account is not allowed to perform this action. Ask an administrator for access and retry.",
     providerTransient: "The model service is temporarily unavailable. Please retry later.",
@@ -702,7 +703,24 @@ export const enUS = {
     reset: "Reset"
   },
   metrics: {
-    noValue: "Not available (caliber unavailable or no rows in scope)"
+    noValue: "Not available (caliber unavailable or no rows in scope)",
+    overdueLines: "Overdue lines",
+    overdueQty: "Overdue open qty",
+    plannedQty: "Planned total",
+    completedQty: "Completed total",
+    completionRate: "Completion rate"
+  },
+  conclusion: {
+    overdue: "{lines} overdue open line(s), {qty} {unit} in total",
+    overdueMixed: "{lines} overdue open line(s) (multiple units; not summed)",
+    overdueEmpty: "No overdue open lines in the current scope",
+    ratio: "Completed {completed} / Planned {planned} = {display}",
+    ratioEmpty: "No data"
+  },
+  degraded: {
+    title: "Answer data is incomplete or degraded (explicitly marked)",
+    description: "Degradation reasons: {reasons}",
+    unknown: "No reason provided"
   },
   view: {
     chart: "Chart",
@@ -762,6 +780,7 @@ export const enUS = {
     followUpSupplier: "Follow up: supplier Jia only",
     expandScope: "Expand scope to A+B",
     failed: "Failed to load the sample",
+    forbidden: "Access to this scope is denied or revoked; no sample data returned",
     group: {
       none: "No grouping",
       supplier: "By supplier",

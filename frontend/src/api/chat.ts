@@ -220,6 +220,9 @@ export interface StreamSummary {
   // P1-01 执行号：done 事件回填（本轮无数据执行时为 null）。
   // 反馈入口据此关联「原执行」⇒ 缺它就不显示反馈入口。
   executionId?: string | null;
+  // CHAT-01 V1.5.2：真实运行卡片载荷 / 运行读模型（A1 响应字段；缺省 = 无）。
+  answerCard?: unknown;
+  applicationRun?: unknown;
   // #207 审查 HIGH 修复：流式 done 事件携带拦截类卡片对象（前端按存在性回填渲染）
   agentRun?: import("../types/agentRuntime").AgentRunRead | null;
   supplier360?: import("../types/supplier").Supplier360Read | null;
@@ -390,6 +393,8 @@ function dispatchFrame(frame: { event: string; data: string }, handlers: StreamE
         latencyMs: typeof d.latency_ms === "number" ? d.latency_ms : null,
         affinityStatus: (d.affinityStatus as AffinityStatus | null) ?? null,
         executionId: typeof d.executionId === "string" ? d.executionId : null,
+        answerCard: d.answerCard ?? null,
+        applicationRun: d.applicationRun ?? null,
         agentRun: (d.agentRun as StreamSummary["agentRun"]) ?? null,
         supplier360: (d.supplier360 as StreamSummary["supplier360"]) ?? null,
         supplierRisk: (d.supplierRisk as StreamSummary["supplierRisk"]) ?? null,

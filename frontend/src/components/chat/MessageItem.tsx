@@ -17,7 +17,7 @@ import AgentResponseCard from "./AgentResponseCard";
 import SuggestedAgentCard from "./SuggestedAgentCard";
 import HypothesisPanel from "./HypothesisPanel";
 import AnswerCard from "./answer/AnswerCard";
-import { answerCardFromChatMessage } from "../../utils/answerCard";
+import { answerCardFromChatMessage } from "../../utils/answerCardMessage";
 import { fetchDocumentSource } from "../../api/document";
 import type { ChatMessage, MultiStepStep } from "../../types/chat";
 import type { AnswerEvidence } from "../../types/answerCard";
@@ -83,11 +83,10 @@ const BLOB_REVOKE_DELAY_MS = 60_000;
  */
 async function openCitationEvidence(item: AnswerEvidence): Promise<void> {
   if (!item.handle) return;
-  const { url, revoke } = await fetchDocumentSource(
-    item.handle,
-    "inline",
-    item.versionId ?? undefined,
-  );
+  // 版本锚点只传数值主键；真实快照的版本可能是字符串标签（如 v1）⇒ 不传
+  // 错类型，卡片上仍展示「版本 v1」标签。
+  const versionId = typeof item.versionId === "number" ? item.versionId : undefined;
+  const { url, revoke } = await fetchDocumentSource(item.handle, "inline", versionId);
   const opened = window.open(url, "_blank", "noopener");
   if (!opened) {
     // 弹窗被拦 ⇒ 退化下载（文件名用后端返回的，不硬编码）
@@ -108,6 +107,8 @@ interface MessageItemProps {
   onExportSingleTurn?: (dbMessageId: number) => void;
   /** v3.1 B6（M7）：「验证」假设回调——把 verificationSql 作为用户问题走既有发送链路。 */
   onVerifyHypothesis?: (verificationSql: string) => void;
+  /** 失败回答的重试回调（原地重发，一次重试只出现一张卡片）。 */
+  onRetry?: () => void;
 }
 
 function MessageItem({
@@ -115,6 +116,7 @@ function MessageItem({
   exporting = false,
   onExportSingleTurn,
   onVerifyHypothesis,
+  onRetry,
 }: MessageItemProps) {
   const { t } = useTranslation();
   // 续跑入口：store 的 resumeRun 与首发共用同一套 SSE handler；
@@ -183,6 +185,17 @@ function MessageItem({
                     },
                   ]}
                 />
+              </div>
+            ) : null}
+            {onRetry ? (
+              <div style={{ marginTop: 8 }}>
+                <Button
+                  size="small"
+                  data-testid="message-retry"
+                  onClick={onRetry}
+                >
+                  {t("messageItem.retry")}
+                </Button>
               </div>
             ) : null}
             <div style={{ marginTop: 8 }}>

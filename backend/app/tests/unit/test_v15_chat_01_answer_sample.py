@@ -18,11 +18,18 @@
 
 from __future__ import annotations
 
+from app.domain.exceptions import PermissionDeniedError, ValidationError
 from app.services.answer_sample_service import (
+    CARD_PROTOCOL_VERSION,
     SAMPLE_ANCHOR_DATE,
     SAMPLE_UNIT,
     sampleProcurementCard,
     sampleProductionCard,
+)
+from app.services.answer_scope import (
+    ORG_OUT_OF_SCOPE_CODE,
+    intersectRequestedOrganizations,
+    normalizeListFilter,
 )
 
 
@@ -208,3 +215,66 @@ def test_c09_returned_card_is_a_fresh_object_each_call():
     # 改一份不影响另一份（不可变数据原则）。
     first["rows"].append({"poNo": "HACK"})
     assert len(second["rows"]) == 2
+
+
+# ===== 授权范围派生与筛选求交（V1.5.2 CHAT-01）=====
+
+
+def test_empty_owned_scope_returns_empty_card_without_falling_back_to_org_a():
+    """无授权组织 ⇒ 空卡（不回落 A、不给任何指标/行/图）。"""
+    card = sampleProcurementCard(orgs=())
+    assert card["state"] == "EMPTY"
+    assert card["reason"] == "NO_AUTHORIZED_SCOPE"
+    assert card["rows"] == []
+    assert card["metrics"] == []
+    assert card["total"] == 0
+    assert card["filters"]["organizationCodes"] == []
+    assert card["chartType"] is None
+
+
+def test_scope_intersection_uses_all_authorized_when_not_requested():
+    assert intersectRequestedOrganizations(["B", "A"], None) == ("A", "B")
+    assert intersectRequestedOrganizations(["A", "B"], []) == ("A", "B")
+
+
+def test_scope_intersection_narrows_to_requested_subset():
+    assert intersectRequestedOrganizations(["A", "B"], ["A"]) == ("A",)
+    assert intersectRequestedOrganizations(["A", "B"], ["B", "A", "A"]) == ("A", "B")
+
+
+def test_scope_intersection_rejects_out_of_scope_org_with_stable_code():
+    try:
+        intersectRequestedOrganizations(["A"], ["A", "B"])
+    except PermissionDeniedError as exc:
+        assert exc.details["code"] == ORG_OUT_OF_SCOPE_CODE
+    else:  # pragma: no cover - 防御：必须拒绝
+        raise AssertionError("越权组织请求未被拒绝")
+
+
+def test_scope_intersection_without_authorized_scope_is_empty():
+    assert intersectRequestedOrganizations([], None) == ()
+
+
+def test_supplier_filter_is_cleaned_and_bounded():
+    assert normalizeListFilter([" 甲 ", "", "乙", "甲"]) == ("甲", "乙")
+    try:
+        normalizeListFilter(["x" * 65])
+    except ValidationError as exc:
+        assert exc.details["code"] == "FILTER_VALUE_TOO_LONG"
+    else:  # pragma: no cover
+        raise AssertionError("超长筛选值未被拒绝")
+    try:
+        normalizeListFilter([f"v{i}" for i in range(21)])
+    except ValidationError as exc:
+        assert exc.details["code"] == "TOO_MANY_FILTER_VALUES"
+    else:  # pragma: no cover
+        raise AssertionError("超量筛选值未被拒绝")
+
+
+def test_sample_cards_declare_protocol_version_and_not_degraded():
+    procurement = sampleProcurementCard(orgs=("A",))
+    production = sampleProductionCard()
+    assert procurement["protocolVersion"] == CARD_PROTOCOL_VERSION
+    assert procurement["degraded"] is False
+    assert production["protocolVersion"] == CARD_PROTOCOL_VERSION
+    assert production["degraded"] is False

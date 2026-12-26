@@ -14,14 +14,18 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import getSettings
-from app.dependencies import CurrentUser, getCurrentUser
+from app.dependencies import CurrentUser, getCurrentUser, getDb
 from app.services.answer_sample_service import (
-    SAMPLE_ORG_A,
     SAMPLE_PAGE_MAX,
     sampleProcurementCard,
     sampleProductionCard,
+)
+from app.services.answer_scope import (
+    normalizeListFilter,
+    resolveScopedOrganizations,
 )
 
 router = APIRouter(prefix="/answer-samples", tags=["answer-samples"])
@@ -50,8 +54,8 @@ async def answerSampleCapabilities(
 
 @router.get("/procurement")
 async def getProcurementAnswerSample(
-    orgs: str | None = Query(default=None, description="逗号分隔的组织键"),
-    suppliers: str | None = Query(default=None, description="逗号分隔的供应商键"),
+    orgs: str | None = Query(default=None, description="逗号分隔的组织键（与授权范围求交）"),
+    suppliers: str | None = Query(default=None, description="逗号分隔的供应商键（仅收窄）"),
     groupBy: str = Query(default="none", description="none | supplier | promiseDate"),
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=20, ge=1, le=SAMPLE_PAGE_MAX),
@@ -60,12 +64,20 @@ async def getProcurementAnswerSample(
     scenario: str = Query(default="default", description="default | adjusted"),
     includeOtherUnits: bool = Query(default=False),
     _user: CurrentUser = Depends(getCurrentUser),
+    session: AsyncSession = Depends(getDb),
 ) -> dict[str, Any]:
-    """采购样本回答卡（服务端聚合 + 服务端分页 + 服务端排序）。"""
+    """采购样本回答卡（服务端派生授权范围 + 求交；聚合/分页/排序均在服务端）。
+
+    ⚠️ ``orgs`` 是**用户筛选**而不是授权来源：先由服务端从 DB 身份派生授权
+    组织范围，再与 ``orgs`` 求交；请求授权外组织 ⇒ 403
+    ``ORGANIZATION_OUT_OF_SCOPE``（越权筛选不得扩大范围）。
+    """
     _requireEnabled()
+    orgScope = await resolveScopedOrganizations(session, _user, _splitKeys(orgs))
+    supplierScope = normalizeListFilter(_splitKeys(suppliers))
     return sampleProcurementCard(
-        orgs=_splitKeys(orgs) or (SAMPLE_ORG_A,),
-        suppliers=_splitKeys(suppliers),
+        orgs=orgScope,
+        suppliers=supplierScope,
         groupBy=groupBy,
         offset=offset,
         limit=limit,

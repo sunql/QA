@@ -57,6 +57,9 @@ SAMPLE_PRODUCTION_PERIOD = "2026-12"
 #: 行上限（服务端分页上限；与明细页一致量级）。
 SAMPLE_PAGE_MAX = 200
 
+#: 回答卡片载荷协议版本（V1.5.2 起显式给出：降级标记 / 授权范围 / 运行号）。
+CARD_PROTOCOL_VERSION = "chat01-card/v2"
+
 
 @dataclass(frozen=True)
 class _SampleLine:
@@ -137,7 +140,7 @@ _PRODUCTION_EXCLUDED: tuple[dict[str, Any], ...] = (
 
 def sampleProcurementCard(
     *,
-    orgs: tuple[str, ...] = (SAMPLE_ORG_A,),
+    orgs: tuple[str, ...] = (),
     suppliers: tuple[str, ...] = (),
     groupBy: str = "none",
     offset: int = 0,
@@ -154,8 +157,17 @@ def sampleProcurementCard(
     """
     lines = _ADJUSTED_LINES if scenario == "adjusted" else _SAMPLE_LINES
     anchor = date.fromisoformat(SAMPLE_ANCHOR_DATE)
-    orgScope = tuple(orgs) if orgs else (SAMPLE_ORG_A,)
+    # ⚠️ 无授权组织**不回落默认组织**（V1.5.1 曾回落 A ⇒ 越权起点）；空范围即空卡。
+    orgScope = tuple(org for org in orgs if str(org).strip())
     supplierScope = tuple(suppliers)
+    if not orgScope:
+        return _emptyScopeProcurementCard(
+            supplierScope=supplierScope,
+            offset=offset,
+            limit=limit,
+            sortBy=sortBy,
+            sortOrder=sortOrder,
+        )
 
     scoped = [
         line
@@ -200,9 +212,13 @@ def sampleProcurementCard(
 
     return {
         "cardVersion": "v1",
+        "protocolVersion": CARD_PROTOCOL_VERSION,
         "state": "READY" if total else "EMPTY",
         "reason": None if total else "NO_ROWS_IN_SCOPE",
         "detail": None,
+        "degraded": False,
+        "degradationReasons": [],
+        "runId": None,
         "dataset": "procurement_sample",
         "conclusion": _procurementConclusion(len(overdue), overdueQty, unit),
         "metrics": metrics,
@@ -228,6 +244,55 @@ def sampleProcurementCard(
         "chartOption": chartOption,
         "tableOption": tableOption,
         "visualRationale": rationale,
+        "evidence": [],
+        "evidenceState": "MISSING",
+        "executionId": None,
+    }
+
+
+def _emptyScopeProcurementCard(
+    *,
+    supplierScope: tuple[str, ...],
+    offset: int,
+    limit: int,
+    sortBy: str,
+    sortOrder: str,
+) -> dict[str, Any]:
+    """无授权组织时的空卡（**不回落默认组织**、不给出任何行/指标）。"""
+    return {
+        "cardVersion": "v1",
+        "protocolVersion": CARD_PROTOCOL_VERSION,
+        "state": "EMPTY",
+        "reason": "NO_AUTHORIZED_SCOPE",
+        "detail": "当前账号没有可展示的授权组织范围",
+        "degraded": False,
+        "degradationReasons": [],
+        "runId": None,
+        "dataset": "procurement_sample",
+        "conclusion": "当前授权范围内没有可展示的组织",
+        "metrics": [],
+        "asOfDate": SAMPLE_ANCHOR_DATE,
+        "filters": {
+            "organizationCodes": [],
+            "supplierKeys": list(supplierScope),
+            "period": None,
+            "siteCode": None,
+            "unit": SAMPLE_UNIT,
+        },
+        "unit": SAMPLE_UNIT,
+        "mixedUnits": False,
+        "otherUnitRows": [],
+        "rows": [],
+        "columns": _PROCUREMENT_COLUMNS,
+        "total": 0,
+        "offset": offset,
+        "limit": limit,
+        "sortBy": sortBy,
+        "sortOrder": sortOrder,
+        "chartType": None,
+        "chartOption": None,
+        "tableOption": None,
+        "visualRationale": None,
         "evidence": [],
         "evidenceState": "MISSING",
         "executionId": None,
@@ -271,9 +336,13 @@ def sampleProductionCard(
     state = "READY" if planned > 0 else "EMPTY"
     return {
         "cardVersion": "v1",
+        "protocolVersion": CARD_PROTOCOL_VERSION,
         "state": state,
         "reason": None if state == "READY" else "ZERO_TOTAL_PLAN",
         "detail": None if state == "READY" else "总计划为 0，不计算达成率",
+        "degraded": False,
+        "degradationReasons": [],
+        "runId": None,
         "dataset": "production_sample",
         "conclusion": (
             f"合计完成 {completed} / 合计计划 {planned} = {rate:.2f}%"

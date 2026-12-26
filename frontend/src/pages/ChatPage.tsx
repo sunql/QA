@@ -29,6 +29,7 @@ export default function ChatPage() {
   const setDatasourceId = useChatStore((s) => s.setDatasourceId);
   const setSelectedModelId = useChatStore((s) => s.setSelectedModelId);
   const send = useChatStore((s) => s.sendMessage);
+  const retryMessage = useChatStore((s) => s.retryMessage);
 
   // 历史面板：sessions + 折叠态 + 5 个 action
   const sessions = useChatStore((s) => s.sessions);
@@ -192,6 +193,7 @@ export default function ChatPage() {
           exporting={exporting}
           onExportSingleTurn={(dbMessageId) => void handleExportSession(dbMessageId)}
           onVerifyHypothesis={(sql) => handleSend(sql, null)}
+          onRetry={(messageId) => void retryMessage(messageId)}
         />
         <ChatPanel
           datasourceId={datasourceId}

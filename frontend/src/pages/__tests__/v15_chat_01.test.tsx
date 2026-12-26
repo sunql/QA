@@ -18,7 +18,7 @@
  * 形状，不靠手写的近似 JSON。
  */
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ConfigProvider } from "antd";
 import zhCN from "antd/locale/zh_CN";
 import { I18nextProvider } from "react-i18next";
@@ -27,6 +27,10 @@ import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { i18n } from "../../i18n";
 import { CHAT01_SAMPLE_RESPONSES } from "../../tests/fixtures/v15Chat01AnswerSamples";
+import {
+  V152_CANONICAL_CARD,
+  V152_RUN_CARDS,
+} from "../../tests/fixtures/v152Chat01RunCards";
 
 const sampleApi = vi.hoisted(() => ({
   getAnswerSampleCapabilities: vi.fn(),
@@ -37,6 +41,9 @@ vi.mock("../../api/answerSamples", () => sampleApi);
 
 const feedbackApi = vi.hoisted(() => ({ submitAnswerFeedback: vi.fn() }));
 vi.mock("../../api/answerFeedback", () => feedbackApi);
+
+const documentApi = vi.hoisted(() => ({ fetchDocumentSource: vi.fn() }));
+vi.mock("../../api/document", () => documentApi);
 
 const chatApi = vi.hoisted(() => ({
   sendMessage: vi.fn(),
@@ -141,6 +148,11 @@ beforeEach(() => {
     reasonCode: null,
     createdAt: "2026-12-23T00:00:00Z",
   });
+  documentApi.fetchDocumentSource.mockResolvedValue({
+    url: "blob:source",
+    filename: "source",
+    revoke: vi.fn(),
+  });
   useChatStore.setState({ messages: [], loading: false });
 });
 
@@ -232,6 +244,33 @@ describe("C02/C04 结论卡 · 范围切换与分页", () => {
     expect(screen.getByTestId("answer-total").textContent).toContain("3");
   });
 
+  it("A+B 切回 A：140 → 60，旧范围的 B 明细不再出现", async () => {
+    renderWithProviders(<AnswerSamplePanel enabled />);
+    await waitFor(() => expect(screen.getByTestId("answer-card")).toBeTruthy());
+
+    fireEvent.click(screen.getByTestId("answer-sample-expand"));
+    await waitFor(() =>
+      expect(screen.getByTestId("answer-metric-overdueQty").textContent).toContain("140"),
+    );
+    expect(
+      within(screen.getByTestId("answer-card")).getByText(/组织：A、B/),
+    ).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId("answer-sample-reset"));
+    await waitFor(() =>
+      expect(screen.getByTestId("answer-metric-overdueQty").textContent).toContain("60"),
+    );
+    const card = within(screen.getByTestId("answer-card"));
+    expect(screen.getByTestId("answer-metric-overdueLines").textContent).toContain("2");
+    expect(screen.getByTestId("answer-total").textContent).toContain("2");
+    // 旧范围标签不得残留。
+    expect(card.getByText(/组织：A$/)).toBeTruthy();
+    expect(card.queryByText(/A、B/)).toBeNull();
+    const calls = sampleApi.getProcurementAnswerSample.mock.calls;
+    const lastCall = calls[calls.length - 1]?.[0];
+    expect(lastCall?.orgs).toEqual(["A"]);
+  });
+
   it("翻页不改变总量（服务端 total 逐字呈现）", async () => {
     const card = normalizeAnswerCard(CHAT01_SAMPLE_RESPONSES.procurementABPage2);
     renderWithProviders(<AnswerCard card={card as AnswerCardModel} />);
@@ -305,6 +344,34 @@ describe("C05 证据失权与反馈关联", () => {
     expect(screen.queryByTestId("answer-evidence-content")).toBeNull();
   });
 
+  it("引用失权后点击：保留已获准的正文，且不显示任何摘要", async () => {
+    documentApi.fetchDocumentSource.mockRejectedValue({ status: 403 });
+    renderWithProviders(
+      <MessageItem
+        message={{
+          id: "m-ev",
+          role: "assistant",
+          content: "这是已获准展示的回答正文",
+          timestamp: 0,
+          executionId: "exec-proc-a-001",
+          applicationRun: V152_RUN_CARDS.procurementA,
+        }}
+      />,
+    );
+    await waitFor(() => expect(screen.getByTestId("answer-card")).toBeTruthy());
+    expect(screen.getByText("这是已获准展示的回答正文")).toBeTruthy();
+    expect(screen.getByTestId("answer-evidence-item-policy")).toBeTruthy();
+    expect(screen.queryByTestId("answer-evidence-content")).toBeNull();
+
+    fireEvent.click(screen.getByText("打开"));
+    await waitFor(() =>
+      expect(screen.getByTestId("answer-evidence-forbidden")).toBeTruthy(),
+    );
+    // 附件不可用：获准文本仍在；已撤权内容不出现。
+    expect(screen.getByText("这是已获准展示的回答正文")).toBeTruthy();
+    expect(screen.queryByTestId("answer-evidence-content")).toBeNull();
+  });
+
   it("反馈入口关联执行号（无执行号时不显示入口）", async () => {
     const card = normalizeAnswerCard(CHAT01_SAMPLE_RESPONSES.procurementA);
     renderWithProviders(<AnswerCard card={card as AnswerCardModel} />);
@@ -355,6 +422,90 @@ describe("C07 权限不足与依赖不可用", () => {
     renderWithProviders(<AnswerSamplePanel enabled={false} />);
     expect(screen.queryByTestId("answer-sample-panel")).toBeNull();
   });
+
+  it("样本请求 403（越权/失权）：显示失权横幅且不渲染卡片", async () => {
+    sampleApi.getProcurementAnswerSample.mockRejectedValue({ status: 403 });
+    renderWithProviders(<AnswerSamplePanel enabled />);
+    await waitFor(() => expect(screen.getByTestId("answer-status-forbidden")).toBeTruthy());
+    expect(screen.queryByTestId("answer-card")).toBeNull();
+  });
+
+  it("保留 #305 抽屉交互：默认收起，点入口才展开", async () => {
+    renderWithProviders(<AnswerSamplePanel enabled />);
+    await waitFor(() => expect(screen.getByTestId("answer-card")).toBeTruthy());
+    // 抽屉内容常驻 DOM（forceRender）但默认未打开。
+    expect(document.querySelector(".ant-drawer-open")).toBeNull();
+    fireEvent.click(screen.getByTestId("answer-sample-open"));
+    await waitFor(() =>
+      expect(document.querySelector(".ant-drawer-open")).not.toBeNull(),
+    );
+  });
+});
+
+// ===== V1.5.2：真实消息卡片（样本关闭仍可展示）+ 显式降级标记 =====
+
+describe("V1.5.2 真实回答卡片与样本隔离", () => {
+  it("样本面板关闭时，真实消息仍展示回答卡片", async () => {
+    renderWithProviders(
+      <div>
+        <AnswerSamplePanel enabled={false} />
+        <MessageItem
+          message={{
+            id: "m-real",
+            role: "assistant",
+            content: "共 2 行逾期未交，合计 60 件",
+            timestamp: 0,
+            executionId: "exec-proc-a-001",
+            applicationRun: V152_RUN_CARDS.procurementA,
+          }}
+        />
+      </div>,
+    );
+    expect(screen.queryByTestId("answer-sample-panel")).toBeNull();
+    await waitFor(() => expect(screen.getByTestId("answer-card")).toBeTruthy());
+    expect(screen.getByTestId("answer-metric-overdueQty").textContent).toContain("60");
+    expect(screen.getByTestId("answer-metric-overdueLines").textContent).toContain("2");
+    expect(screen.queryByTestId("answer-degraded")).toBeNull();
+  });
+
+  it("真实运行降级（源过期 + 模型不可用）显示显式降级标记", async () => {
+    renderWithProviders(
+      <MessageItem
+        message={{
+          id: "m-degraded",
+          role: "assistant",
+          content: "共 1 行逾期未交",
+          timestamp: 0,
+          executionId: "exec-proc-degraded-001",
+          applicationRun: V152_RUN_CARDS.procurementDegradedLlm,
+        }}
+      />,
+    );
+    await waitFor(() => expect(screen.getByTestId("answer-degraded")).toBeTruthy());
+    const banner = screen.getByTestId("answer-degraded").textContent ?? "";
+    expect(banner).toContain("SOURCE_STALE");
+    expect(banner).toContain("LLM_UNAVAILABLE");
+  });
+
+  it("真实运行越界范围（SCOPE_VIOLATION）不渲染行/合计/引用", async () => {
+    renderWithProviders(
+      <MessageItem
+        message={{
+          id: "m-violation",
+          role: "assistant",
+          content: "回答正文",
+          timestamp: 0,
+          executionId: "exec-proc-violation-001",
+          applicationRun: V152_RUN_CARDS.procurementScopeViolation,
+        }}
+      />,
+    );
+    await waitFor(() => expect(screen.getByTestId("answer-card")).toBeTruthy());
+    expect(screen.getByTestId("answer-status-unavailable")).toBeTruthy();
+    expect(screen.queryByTestId("answer-table")).toBeNull();
+    expect(screen.queryByTestId("answer-metric-overdueQty")).toBeNull();
+    expect(screen.queryByTestId("answer-evidence-item-policy")).toBeNull();
+  });
 });
 
 // ===== C06：新问题先返回，旧流随后结束 =====
@@ -385,5 +536,77 @@ describe("C06 跨模块联验", () => {
     expect(
       messages.some((message) => message.executionId === "exec-old"),
     ).toBe(false);
+  });
+
+  it("错误后重试一次：只出现一张卡片，旧流迟到不覆盖，不重复用户问题", async () => {
+    const old = deferredHandlers();
+    chatApi.sendMessageStream.mockImplementationOnce(
+      async (_payload: unknown, handlers: StreamEventHandlers) => {
+        old.handlers = handlers;
+        handlers.onError?.("模型服务暂时不可用");
+      },
+    );
+    useChatStore.setState({
+      datasourceId: 1,
+      messages: [],
+      loading: false,
+      sessionId: "s-retry",
+      error: null,
+    });
+    await useChatStore.getState().sendMessage("截至 12 月 14 日逾期未交多少件", true);
+    const failed = useChatStore.getState().messages.find((m) => m.role === "assistant");
+    expect(failed?.isError).toBe(true);
+
+    chatApi.sendMessageStream.mockImplementationOnce(
+      async (_payload: unknown, handlers: StreamEventHandlers) => {
+        handlers.onToken?.("共 2 行逾期未交，合计 60 件");
+        handlers.onDone?.({
+          tokensUsed: 1,
+          cost: 0,
+          modelName: "m",
+          executionId: "exec-proc-a-001",
+          answerCard: V152_CANONICAL_CARD,
+        });
+      },
+    );
+    await useChatStore.getState().retryMessage(failed!.id);
+    // 旧失败轮的迟到帧不得写进重试后的卡片。
+    old.handlers?.onToken?.("旧流残留");
+    old.handlers?.onDone?.({
+      tokensUsed: 1,
+      cost: 0,
+      modelName: "m",
+      executionId: "exec-old",
+    });
+
+    const messages = useChatStore.getState().messages;
+    expect(messages).toHaveLength(2);
+    const assistants = messages.filter((m) => m.role === "assistant");
+    expect(assistants).toHaveLength(1);
+    expect(assistants[0].isError).toBeFalsy();
+    expect(assistants[0].executionId).toBe("exec-proc-a-001");
+    expect(assistants[0].content).not.toContain("旧流残留");
+
+    renderWithProviders(<MessageItem message={assistants[0]} />);
+    expect(screen.getAllByTestId("answer-card")).toHaveLength(1);
+    expect(screen.getByTestId("answer-metric-overdueQty").textContent).toContain("60");
+  });
+
+  it("失败消息提供重试入口（点击回调一次）", () => {
+    const onRetry = vi.fn();
+    renderWithProviders(
+      <MessageItem
+        message={{
+          id: "m-err",
+          role: "assistant",
+          content: "模型服务暂时不可用",
+          timestamp: 0,
+          isError: true,
+        }}
+        onRetry={onRetry}
+      />,
+    );
+    fireEvent.click(screen.getByTestId("message-retry"));
+    expect(onRetry).toHaveBeenCalledTimes(1);
   });
 });

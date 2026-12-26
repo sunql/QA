@@ -14,6 +14,8 @@ interface MessageListProps {
   onExportSingleTurn?: (dbMessageId: number) => void;
   /** v3.1 B6（M7）：「验证」假设回调——把 verificationSql 作为用户问题走既有发送链路。 */
   onVerifyHypothesis?: (verificationSql: string) => void;
+  /** 失败回答的重试回调（按消息 id 原地重发，避免重复卡片）。 */
+  onRetry?: (messageId: string) => void;
 }
 
 export default function MessageList({
@@ -22,6 +24,7 @@ export default function MessageList({
   exporting = false,
   onExportSingleTurn,
   onVerifyHypothesis,
+  onRetry,
 }: MessageListProps) {
   const bottomRef = useRef<HTMLDivElement>(null);
   const { t } = useTranslation();
@@ -44,6 +47,7 @@ export default function MessageList({
           exporting={exporting}
           onExportSingleTurn={onExportSingleTurn}
           onVerifyHypothesis={onVerifyHypothesis}
+          onRetry={onRetry ? () => onRetry(message.id) : undefined}
         />
       ))}
       {loading ? (

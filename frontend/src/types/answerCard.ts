@@ -58,20 +58,31 @@ export interface AnswerEvidence {
   id: string;
   title: string;
   detail?: string | null;
-  versionId?: number | null;
+  versionId?: number | string | null;
   locator?: string | null;
   /** 可打开的引用句柄（文档 id 等）；缺省 = 只展示标识，不提供打开入口。 */
   handle?: string | null;
 }
 
+/** 回答卡片载荷协议版本（V1.5.2 起显式携带）。 */
+export type AnswerCardProtocolVersion = "chat01-card/v1" | "chat01-card/v2";
+
 /** 归一化后的回答卡片。 */
 export interface AnswerCardModel {
   cardVersion: string;
+  /** 协议版本（旧消息/样本快照缺省 → chat01-card/v1；真实运行 → chat01-card/v2）。 */
+  protocolVersion: string;
   state: AnswerCardState;
   reason: string | null;
   detail: string | null;
   dataset: string | null;
   conclusion: string | null;
+  /** 显式降级标记：服务端字段缺失/模型不可用/旧消息缺真实运行字段时置 true。 */
+  degraded: boolean;
+  /** 降级原因码（稳定字符串，逐条列出；不拿未知状态冒充成功）。 */
+  degradationReasons: string[];
+  /** 应用运行号（真实运行卡片；样本/旧消息为 null）。 */
+  runId: string | null;
   metrics: AnswerMetric[];
   asOfDate: string | null;
   scope: AnswerScope;
@@ -97,11 +108,15 @@ export interface AnswerCardModel {
 /** 空卡片（服务端没给内容时的安全初值；不是「零值降级」）。 */
 export const EMPTY_ANSWER_CARD: AnswerCardModel = Object.freeze({
   cardVersion: "v1",
+  protocolVersion: "chat01-card/v1",
   state: "EMPTY",
   reason: null,
   detail: null,
   dataset: null,
   conclusion: null,
+  degraded: false,
+  degradationReasons: [],
+  runId: null,
   metrics: [],
   asOfDate: null,
   scope: {

@@ -29,6 +29,7 @@ import {
 import { useTranslation } from "../../i18n";
 import {
   acceptModelingCandidate,
+  createModelingRun,
   getModelingBaseline,
   listModelingCandidateEvents,
   listModelingCandidates,
@@ -41,6 +42,7 @@ import {
   type ModelingCandidateEvent,
   type ModelingRun,
 } from "../../api/ontologyModeling";
+import { listSources, type DiscoverySource } from "../../api/discoveryAdmin";
 import { buildModelingColumns } from "./modelingColumns";
 import { useTablePagination } from "../../utils/useTablePagination";
 
@@ -67,18 +69,31 @@ export default function ModelingPanel() {
   const [patchText, setPatchText] = useState("");
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
+  // 建模接口**全部 admin-only** ⇒ 非管理员拿到的是 403。
+  // ⚠ 此前所有 catch 都是空的 ⇒ 普通用户看到的是「一片空白」，像是功能坏了
+  //   （2026-12-26 用户实测：「AI 建模没法使用」）⇒ 必须把「无权」显式说出来。
+  const [accessDenied, setAccessDenied] = useState(false);
+  // 「发起建模」（POST /ontology-modeling/runs）—— 此前**前端根本没有这个入口**
+  // ⇒ 页面上永远没有运行 ⇒ 候选/基线恒为空 ⇒ 同样表现为「没法使用」。
+  const [startOpen, setStartOpen] = useState(false);
+  const [sources, setSources] = useState<DiscoverySource[]>([]);
+  const [sourceId, setSourceId] = useState<number | undefined>();
+  const [tableNamesText, setTableNamesText] = useState("");
+  const [starting, setStarting] = useState(false);
   const { pagination } = useTablePagination();
 
   const loadRuns = useCallback(async () => {
     try {
       const rows = await listModelingRuns({ limit: 50 });
       setRuns(rows);
+      setAccessDenied(false);
       setScopeKey((current) => {
         if (current !== undefined) return current;
         return rows[0]?.scopeKey;
       });
-    } catch {
+    } catch (error: unknown) {
       setRuns([]);
+      setAccessDenied(errorStatus(error) === 403);
     }
   }, []);
 
@@ -118,6 +133,49 @@ export default function ModelingPanel() {
       setEvents([]);
     }
   }, []);
+
+  /** 发现源清单（发起建模用；取不到就退化为「只能选全部有权表」）。 */
+  const loadSources = useCallback(async () => {
+    try {
+      const page = await listSources({ limit: 100 });
+      setSources(page.rows);
+    } catch {
+      setSources([]);
+    }
+  }, []);
+
+  const openStart = useCallback(() => {
+    setStartOpen(true);
+    void loadSources();
+  }, [loadSources]);
+
+  /** 发起一次建模提取（**只产出候选** ⇒ 不写生效表、不发布）。 */
+  const startRun = useCallback(async () => {
+    if (sourceId === undefined) {
+      message.error(t("ontologyModeling.sourceRequired"));
+      return;
+    }
+    setStarting(true);
+    try {
+      const tableNames = tableNamesText
+        .split(",")
+        .map((item) => item.trim())
+        .filter((item) => item.length > 0);
+      const run = await createModelingRun({
+        sourceId,
+        tableNames: tableNames.length > 0 ? tableNames : null,
+      });
+      message.success(t("ontologyModeling.started"));
+      setStartOpen(false);
+      setTableNamesText("");
+      await loadRuns();
+      setScopeKey(run.scopeKey);
+    } catch (error: unknown) {
+      message.error(describeError(error, t));
+    } finally {
+      setStarting(false);
+    }
+  }, [sourceId, tableNamesText, loadRuns, t]);
 
   const columns = useMemo(
     () =>
@@ -187,6 +245,30 @@ export default function ModelingPanel() {
         message={t("ontologyModeling.draftOnlyHint")}
         description={t("ontologyModeling.draftOnlyDesc")}
       />
+
+      {accessDenied ? (
+        <Alert
+          type="warning"
+          showIcon
+          data-testid="ontology-modeling-admin-required"
+          message={t("ontologyModeling.adminRequired")}
+          description={t("ontologyModeling.adminRequiredDesc")}
+        />
+      ) : null}
+
+      <Card size="small" title={t("ontologyModeling.runTitle")}>
+        <Space wrap>
+          <Button
+            type="primary"
+            data-testid="ontology-modeling-start"
+            disabled={accessDenied}
+            onClick={openStart}
+          >
+            {t("ontologyModeling.start")}
+          </Button>
+          <Text type="secondary">{t("ontologyModeling.startHint")}</Text>
+        </Space>
+      </Card>
 
       <Card size="small" title={t("ontologyModeling.baselineTitle")}>
         {baseline ? (
@@ -331,6 +413,39 @@ export default function ModelingPanel() {
           />
         </Space>
       </Modal>
+
+      <Modal
+        open={startOpen}
+        title={t("ontologyModeling.startTitle")}
+        onCancel={() => setStartOpen(false)}
+        onOk={() => void startRun()}
+        confirmLoading={starting}
+        okText={t("ontologyModeling.start")}
+        cancelText={t("common.cancel")}
+      >
+        <Space direction="vertical" size={8} style={{ width: "100%" }}>
+          <Text>{t("ontologyModeling.source")}</Text>
+          <Select
+            data-testid="ontology-modeling-source"
+            style={{ width: "100%" }}
+            placeholder={t("ontologyModeling.sourcePlaceholder")}
+            value={sourceId}
+            options={sources.map((source) => ({
+              value: source.id,
+              label: `${source.name} (#${source.id})`,
+            }))}
+            onChange={(value: number | undefined) => setSourceId(value)}
+          />
+          <Text>{t("ontologyModeling.tableNames")}</Text>
+          <Input
+            data-testid="ontology-modeling-tables"
+            placeholder={t("ontologyModeling.tableNamesPlaceholder")}
+            value={tableNamesText}
+            onChange={(event) => setTableNamesText(event.target.value)}
+          />
+          <Text type="secondary">{t("ontologyModeling.tableNamesHint")}</Text>
+        </Space>
+      </Modal>
     </Space>
   );
 }
@@ -368,4 +483,10 @@ function describeError(
       ? String((error as { message: unknown }).message)
       : String(error);
   return `${t("ontologyModeling.actionFailed")}：${raw}`;
+}
+
+/** 取 HTTP 状态码（``normalizeError`` 归一后的 ``AppError.status``）。 */
+function errorStatus(error: unknown): number | undefined {
+  const candidate = error as { status?: unknown } | undefined;
+  return typeof candidate?.status === "number" ? candidate.status : undefined;
 }

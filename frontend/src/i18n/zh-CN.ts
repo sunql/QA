@@ -5074,7 +5074,19 @@ export const zhCN = {
     actionDone: "处置完成",
     actionFailed: "处置失败",
     badPatch: "修改内容不是合法的 JSON 对象",
-    mergeTargetRequired: "请填写并入的目标键"
+    mergeTargetRequired: "请填写并入的目标键",
+    runTitle: "建模运行",
+    start: "发起建模",
+    startTitle: "发起一次建模提取",
+    startHint: "按授权范围提取建模候选（只产出候选，不改生效本体）",
+    started: "建模已发起",
+    sourceRequired: "请选择发现源",
+    sourcePlaceholder: "选择发现源",
+    tableNames: "指定表（可选）",
+    tableNamesPlaceholder: "逗号分隔；留空表示全部有权表",
+    tableNamesHint: "留空＝该发现源下你有权访问的全部表",
+    adminRequired: "AI 建模需要管理员权限",
+    adminRequiredDesc: "建模运行与候选处置均为管理员操作；请用管理员账号登录后再试。"
   },
   dictionaryConfig: {
     title: "字典配置",

@@ -5075,7 +5075,19 @@ export const enUS = {
     actionDone: "Action completed",
     actionFailed: "Action failed",
     badPatch: "The patch is not a valid JSON object",
-    mergeTargetRequired: "Please provide the merge target key"
+    mergeTargetRequired: "Please provide the merge target key",
+    runTitle: "Modeling runs",
+    start: "Start modeling",
+    startTitle: "Start a modeling extraction",
+    startHint: "Extract modeling candidates within the authorized scope (candidates only, effective ontology untouched)",
+    started: "Modeling run started",
+    sourceRequired: "Please pick a discovery source",
+    sourcePlaceholder: "Select a discovery source",
+    tableNames: "Tables (optional)",
+    tableNamesPlaceholder: "Comma separated; leave empty for all authorized tables",
+    tableNamesHint: "Empty means every table you can access under this discovery source",
+    adminRequired: "AI modeling requires administrator privileges",
+    adminRequiredDesc: "Starting modeling runs and deciding candidates are administrator operations; sign in as an administrator and retry."
   },
   dictionaryConfig: {
     title: "Dictionary Config",

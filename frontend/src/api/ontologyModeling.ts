@@ -166,6 +166,31 @@ export async function listModelingRuns(params: {
   return res.data;
 }
 
+/** 发起一次建模提取的载荷（**按授权选表 / 文档**）。 */
+export interface ModelingRunCreate {
+  /** 发现源 id（决定数据源 ⇒ 表授权口径）。 */
+  sourceId: number;
+  /** 期望建模的表（省略 / 空 ⇒ **全部有权表**）。 */
+  tableNames?: string[] | null;
+  /** 期望建模的文档（省略 / 空 ⇒ 不带文档）。 */
+  documentIds?: string[] | null;
+  /** 钉模型（省略 ⇒ 用当前启用模型）。 */
+  modelId?: number | null;
+}
+
+/**
+ * 发起一次建模提取（只产出候选 ⇒ **绝不写生效表、绝不发布**）。
+ *
+ * ⚠️ 后端 `POST /api/v1/ontology-modeling/runs` 是 **admin-only**
+ * ⇒ 非管理员会拿到 403 ⇒ 前端必须把「无权」显式说出来（不能静默空列表）。
+ */
+export async function createModelingRun(
+  payload: ModelingRunCreate,
+): Promise<ModelingRun> {
+  const res = await httpClient.post<ModelingRun>(`${BASE}/runs`, payload);
+  return res.data;
+}
+
 export async function listModelingCandidates(params: {
   scopeKey?: string;
   candidateType?: string;

@@ -1,5 +1,5 @@
 /** ONT-08 · AI 辅助本体建模（前端）：API 契约 + 候选溯源 + 逐条处置。 */
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ConfigProvider } from "antd";
 import zhCN from "antd/locale/zh_CN";
 import { I18nextProvider } from "react-i18next";
@@ -15,6 +15,7 @@ vi.mock("../api/client", () => ({ httpClient: httpMock }));
 
 import {
   acceptModelingCandidate,
+  createModelingRun,
   listModelingCandidates,
   listModelingRuns,
   mergeModelingCandidate,
@@ -156,6 +157,28 @@ describe("api/ontologyModeling", () => {
       params: { limit: 50, offset: 0 },
     });
   });
+
+  it("发起建模：POST /ontology-modeling/runs（只产出候选，不发布）", async () => {
+    httpMock.post.mockResolvedValue({ data: RUN });
+
+    await createModelingRun({ sourceId: 2, tableNames: ["T_PO"] });
+
+    expect(httpMock.post).toHaveBeenCalledWith("/ontology-modeling/runs", {
+      sourceId: 2,
+      tableNames: ["T_PO"],
+    });
+  });
+
+  it("发起建模：表留空 ⇒ tableNames 为 null（= 全部有权表）", async () => {
+    httpMock.post.mockResolvedValue({ data: RUN });
+
+    await createModelingRun({ sourceId: 2, tableNames: null });
+
+    expect(httpMock.post).toHaveBeenCalledWith("/ontology-modeling/runs", {
+      sourceId: 2,
+      tableNames: null,
+    });
+  });
 });
 
 describe("pages/discovery/ModelingPanel", () => {
@@ -230,5 +253,63 @@ describe("pages/discovery/ModelingPanel", () => {
     });
     const acceptLink = screen.getByText("接受");
     expect(acceptLink.getAttribute("aria-disabled")).toBe("true");
+  });
+
+  // ⚠ 回归（2026-12-26 用户实测「AI 建模没法使用」）：
+  // 建模接口**全部 admin-only** ⇒ 非管理员拿到 403；此前所有 catch 都是空的
+  // ⇒ 界面一片空白 ⇒ 看起来像功能坏了 ⇒ 必须显式说「需要管理员权限」。
+  it("建模接口 403 ⇒ 显式提示需要管理员权限（不再静默空白）", async () => {
+    const denied = Object.assign(new Error("forbidden"), { status: 403 });
+    httpMock.get.mockImplementation(async (url: string) => {
+      if (url === "/ontology-modeling/runs") throw denied;
+      return { data: [] };
+    });
+
+    renderPanel();
+
+    await waitFor(() => {
+      expect(screen.getByTestId("ontology-modeling-admin-required")).toBeTruthy();
+    });
+    expect(screen.getByText("AI 建模需要管理员权限")).toBeTruthy();
+    // 无权时也不能发起建模
+    expect(
+      (screen.getByTestId("ontology-modeling-start") as HTMLButtonElement).disabled,
+    ).toBe(true);
+  });
+
+  it("「发起建模」⇒ 选发现源后 POST /runs，并刷新运行列表", async () => {
+    httpMock.get.mockImplementation(async (url: string) => {
+      if (url === "/ontology-modeling/runs") return { data: [RUN] };
+      if (url === "/ontology-modeling/candidates") return { data: [CANDIDATE] };
+      if (url === "/ontology-modeling/baseline") return { data: BASELINE };
+      if (url === "/ontology-discovery/sources") {
+        return { data: { rows: [{ id: 2, name: "THBI Oracle" }], total: 1 } };
+      }
+      return { data: [] };
+    });
+    httpMock.post.mockResolvedValue({ data: RUN });
+
+    renderPanel();
+
+    const startButton = await screen.findByTestId("ontology-modeling-start");
+    fireEvent.click(startButton);
+
+    // 选发现源（antd Select：先点开再选选项）
+    const sourceSelect = await screen.findByTestId("ontology-modeling-source");
+    fireEvent.mouseDown(sourceSelect.querySelector(".ant-select-selector") ?? sourceSelect);
+    const option = await screen.findByText("THBI Oracle (#2)");
+    fireEvent.click(option);
+
+    const okButton = await within(
+      await screen.findByRole("dialog"),
+    ).findByRole("button", { name: /发\s*起\s*建\s*模/ });
+    fireEvent.click(okButton);
+
+    await waitFor(() => {
+      expect(httpMock.post).toHaveBeenCalledWith("/ontology-modeling/runs", {
+        sourceId: 2,
+        tableNames: null,
+      });
+    });
   });
 });

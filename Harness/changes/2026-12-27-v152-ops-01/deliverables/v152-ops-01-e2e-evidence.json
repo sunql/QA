@@ -1,0 +1,167 @@
+{
+  "note": "浏览器层 mock（非真实后端/DB）；真实 PG 权限/撤权证据见 verification.md",
+  "protocolVersion": "ops01-feedback-trace/v1",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/branding",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/branding",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/messages/unread-count",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/ops-feedback/official-samples",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/ops-feedback/cases",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/retrieval-evals",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/menu-config",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/home/favorites",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/branding",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/messages/unread-count",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/ops-feedback/official-samples",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/ops-feedback/cases",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/retrieval-evals",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/menu-config",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/home/favorites",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/branding",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/ops-feedback/cases/11/trace",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/messages/unread-count",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/ops-feedback/official-samples",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/ops-feedback/cases",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/retrieval-evals",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/menu-config",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/home/favorites",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/branding",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/messages/unread-count",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/ops-feedback/official-samples",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/ops-feedback/cases",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/retrieval-evals",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/menu-config",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/home/favorites",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/branding",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/ops-feedback/cases/11/trace",
+      "status": 200
+    }
+  ],
+  "exportBodies": []
+}

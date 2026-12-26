@@ -90,6 +90,18 @@ DRAFT_KEY_PREFIX = "ont08"
 
 
 @dataclass(frozen=True, slots=True)
+class DraftOutcome:
+    """草稿产物（**引用 + 附加说明**）。
+
+    ⚠️ ``note`` 用于把「**过程中的取舍**」带进事件流水（如术语映射延后），
+    否则用户只看得到「接受成功」，看不到「映射其实没绑上」。
+    """
+
+    ref: str
+    note: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class ReviewOutcome:
     """一次处置的结果（不可变）。"""
 
@@ -120,19 +132,20 @@ class OntologyModelingReviewService:
         candidate = await self._load(session, candidateId)
         self._assertAcceptable(candidate)
         draftKey = f"{DRAFT_KEY_PREFIX}-{candidate.id}"
-        draftRef = await self._buildDraft(
+        outcome = await self._buildDraft(
             session, candidate=candidate, draftKey=draftKey, actor=actor
         )
+        draftRef = outcome.ref
         candidate.status = CANDIDATE_STATUS_ACCEPTED
         candidate.draft_ref = draftRef
         candidate.decided_by = actor
-        candidate.decision_note = note
+        candidate.decision_note = note or outcome.note
         session.add(
             ModelingCandidateEvent(
                 candidate_id=candidate.id,
                 action=EVENT_ACCEPTED,
                 actor=actor,
-                note=note or "接受（只生成草稿，生效版不变）",
+                note=note or outcome.note or "接受（只生成草稿，生效版不变）",
                 draft_ref=draftRef,
                 snapshot=_snapshot(candidate),
             )
@@ -165,16 +178,17 @@ class OntologyModelingReviewService:
         candidate.decided_by = actor
         candidate.decision_note = note
         draftKey = f"{DRAFT_KEY_PREFIX}-{candidate.id}"
-        draftRef = await self._buildDraft(
+        outcome = await self._buildDraft(
             session, candidate=candidate, draftKey=draftKey, actor=actor
         )
+        draftRef = outcome.ref
         candidate.draft_ref = draftRef
         session.add(
             ModelingCandidateEvent(
                 candidate_id=candidate.id,
                 action=EVENT_MODIFIED,
                 actor=actor,
-                note=note or "修改后接受（只生成草稿）",
+                note=note or outcome.note or "修改后接受（只生成草稿）",
                 draft_ref=draftRef,
                 snapshot=_snapshot(candidate),
             )
@@ -298,8 +312,8 @@ class OntologyModelingReviewService:
         candidate: ModelingCandidate,
         draftKey: str,
         actor: str,
-    ) -> str:
-        """按候选类型生成**草稿**（返回草稿键）。
+    ) -> DraftOutcome:
+        """按候选类型生成**草稿**（返回草稿键 + 附加说明）。
 
         ⚠️ 绝不写生效表、绝不发布。
         """
@@ -375,7 +389,7 @@ class OntologyModelingReviewService:
         await draftChangeService.openDraft(
             session, draftKey=draftKey, items=[item], actor=actor
         )
-        return draftKey
+        return DraftOutcome(ref=draftKey)
 
     async def _descriptionItem(
         self,
@@ -453,18 +467,50 @@ class OntologyModelingReviewService:
                 "术语候选缺 term / definition ⇒ 无法落草稿",
                 details={"code": CODE_NOT_DRAFTABLE},
             )
+        mappedClassName = str(payload.get("mappedClassName") or "").strip()
+        mappedPropertyName = str(payload.get("mappedPropertyName") or "").strip()
+        # ⚠️ **映射目标类可能尚不存在**：建模候选常把术语映射到**本次建模新提出的类**
+        # （如 ``CostReduceMonthly``）⇒ 该类只落 INT-02 **草稿**、未发布 ⇒
+        # 术语字典服务按「类必须存活」校验 ⇒ 422「术语映射的本体类不存在：X」
+        # ⇒ 词条**永远收不进来**（2026-12-26 用户实测）。
+        # ⇒ 建模场景下**延后绑定**：词条照常进**待审**队列（PENDING_REVIEW ⇒ 不进
+        # prompt、不被消费），映射等类发布后再补；**候选载荷与事件快照保留映射意图**
+        # ⇒ 信息不丢，且这件事**写在事件备注里**（用户看得见），不是静默降级。
+        deferredNote: str | None = None
+        if mappedClassName and not await self._classIsLive(session, mappedClassName):
+            deferredNote = (
+                f"术语映射未绑定：本体类 {mappedClassName} 尚未生效"
+                "（本次建模只落草稿）⇒ 词条已入待审队列，映射待类发布后补"
+            )
+            mappedClassName = ""
+            mappedPropertyName = ""
         row = await _termDictionaryService.submitCandidate(
             session,
             TermDictionaryCreate(
                 term=term,
                 definition=definition,
-                mapped_class_name=payload.get("mappedClassName") or None,
-                mapped_property_name=payload.get("mappedPropertyName") or None,
+                mapped_class_name=mappedClassName or None,
+                mapped_property_name=mappedPropertyName or None,
                 formula_hint=payload.get("formulaHint") or None,
             ),
             submittedBy=actor,
         )
-        return f"term:{row.id}"
+        return DraftOutcome(ref=f"term:{row.id}", note=deferredNote)
+
+    @staticmethod
+    async def _classIsLive(session: AsyncSession, className: str) -> bool:
+        """本体类是否**已生效**（``valid_to IS NULL`` 的存活行）。"""
+        from app.domain.models import OntologyClass
+
+        row = (
+            await session.execute(
+                select(OntologyClass.id).where(
+                    OntologyClass.class_name == className,
+                    OntologyClass.valid_to.is_(None),
+                )
+            )
+        ).first()
+        return row is not None
 
 
 def _draftPayload(

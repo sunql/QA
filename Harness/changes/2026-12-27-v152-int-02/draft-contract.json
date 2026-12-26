@@ -1,0 +1,178 @@
+{
+  "protocolVersion": "v152-int02/1.0",
+  "package": "V1.5.2 C1 INT-02",
+  "apiBase": "/api/v1/knowledge-drafts",
+  "featureFlag": "ENABLE_KNOWLEDGE_DRAFT",
+  "auth": {
+    "read": "getCurrentUser（登录即可）",
+    "write": "requireAdmin（建草稿 / 审批 / 驳回 / 撤销 / 发布 / 重放投影）"
+  },
+  "statuses": ["DRAFT", "APPROVED", "PUBLISHING", "REJECTED", "PUBLISHED", "REVOKED"],
+  "draftTypes": {
+    "PROPERTY": {
+      "operations": ["CREATE", "UPDATE", "DELETE"],
+      "identityKeysOnCreate": ["className", "propertyName"],
+      "allowedFields": [
+        "propertyAlias", "businessAliases", "description", "dataType",
+        "isPrimaryKey", "isForeignKey", "refClassName", "sourceColumn",
+        "unit", "allowedValues", "isNotNull", "minValue", "maxValue",
+        "regexPattern"
+      ],
+      "updateForbidsIdentityKeys": true,
+      "note": "UPDATE 禁止携带身份键（不得顺手改身份）。"
+    },
+    "CLASS": {
+      "operations": ["CREATE", "UPDATE", "DELETE"],
+      "identityKeysOnCreate": ["className"],
+      "allowedFields": [
+        "classAlias", "description", "sourceTable", "objectType",
+        "objectOwner", "parentClassName"
+      ],
+      "updateForbidsIdentityKeys": true
+    },
+    "DOCUMENT_RELATION": {
+      "meaning": "文档-实体知识关联（document_entity_relation），不是本体语义连线",
+      "operations": ["CREATE", "UPDATE", "DELETE"],
+      "identityOnCreate": ["documentId", "entityType", "entityKey", "relationType"],
+      "allowedFields": [
+        "documentId", "entityType", "entityKey", "relationType",
+        "validFrom", "validTo"
+      ],
+      "validity": {
+        "semantics": "left-closed right-open [validFrom, validTo)",
+        "timezone": "Asia/Shanghai（业务签署时区；比较用绝对 UTC 时刻）",
+        "emptyStart": "立即生效",
+        "emptyEnd": "长期有效",
+        "overlap": "同一 (documentId, entityType, entityKey, relationType) 的区间不得重叠（409 RELATION_VALIDITY_OVERLAP）；接续 [t1,t2)+[t2,t3) 允许"
+      },
+      "delete": "发布后删除生效关联行（幂等：不存在则不报错）"
+    },
+    "SEMANTIC_RELATION": {
+      "meaning": "本体「类 × 类」语义关系（ontology_relation），V1.5.2 新增",
+      "operations": ["CREATE", "UPDATE", "DELETE"],
+      "identityKeysOnCreate": ["sourceClassName", "targetClassName", "relationType"],
+      "allowedFieldsOnUpdate": ["description"],
+      "endpointReferenceRules": [
+        "sourceClassName / targetClassName 必须是当前**活类**（ontology_class.valid_to IS NULL）",
+        "禁止自环（sourceClassName == targetClassName ⇒ SELF_RELATION）",
+        "relationType 必须在 ClassRelationType 白名单（SUPPLIES/CONTAINS/GENERATES/INSPECTED_BY/GENERATED/RELATED_TO）",
+        "同 (sourceClassName, targetClassName, relationType) 三元组唯一（既有或同批重复 ⇒ DUPLICATE_CODE）"
+      ],
+      "updateSemantics": "仅可改 description；改端点/类型 = DELETE + CREATE（UPDATE 带身份键 ⇒ INVALID_PAYLOAD）",
+      "delete": "发布后删除生效语义关系行（幂等：不存在则不报错）",
+      "sameBatchNewClass": "端点类必须已在 ontology_class 存在；同批新建的类不能作为语义关系端点（发布类草稿后再建关系草稿）"
+    }
+  },
+  "endpoints": [
+    {"method": "GET", "path": "", "role": "login", "purpose": "列草稿组"},
+    {"method": "POST", "path": "", "role": "admin", "status": 201, "purpose": "建草稿（不写生效表）"},
+    {"method": "POST", "path": "/preflight", "role": "login", "status": 200, "purpose": "统一预检（零写入；三消费方同一问题码）"},
+    {"method": "GET", "path": "/{draftKey}", "role": "login", "purpose": "取草稿组（含 candidateDigest / baseDigest）"},
+    {"method": "POST", "path": "/{draftKey}/approve", "role": "admin", "purpose": "审批（绑定候选摘要 candidate_digest）"},
+    {"method": "POST", "path": "/{draftKey}/reject", "role": "admin", "purpose": "驳回（REJECTED，保留历史）"},
+    {"method": "POST", "path": "/{draftKey}/revoke", "role": "admin", "purpose": "批次撤销（整批未发布草稿置 REVOKED，保留行与审计；其他 draftKey 不受影响；已发布 ⇒ 409）"},
+    {"method": "POST", "path": "/{draftKey}/publish", "role": "admin", "body": {"version": "string"}, "purpose": "成组发布（候选快照→校验→影响面→原子切换→投影记账）"},
+    {"method": "GET", "path": "/releases/{releaseId}/projections", "role": "login", "purpose": "按版本查投影状态（含 sourceDigest / objectKeys / attempts / lastError）"},
+    {"method": "POST", "path": "/releases/{releaseId}/projections/replay", "role": "admin", "body": {"targets": ["DOCUMENT_RELATION", "SEMANTIC_RELATION", "GRAPH", "VECTOR"]}, "purpose": "重放投影（失败可重放；执行器不可用不报成功；幂等不重复）"}
+  ],
+  "preflight": {
+    "request": {"items": [{"kind": "string", "operation": "string", "targetId": "int|null", "payload": "object", "baseDigest": "string|null"}]},
+    "response": {"protocolVersion": "v152-int02/1.0", "ok": "bool", "issues": [{"code": "string", "message": "string", "severity": "error|warning", "field": "string|null", "fixHint": "string|null", "itemOrder": "int|null", "targetKind": "string|null", "details": "object|null"}]},
+    "zeroWrite": true,
+    "issueCodes": [
+      "UNKNOWN_KIND", "INVALID_OPERATION", "INVALID_PAYLOAD",
+      "UNKNOWN_CLASS", "UNKNOWN_PROPERTY", "MISSING_REFERENCE",
+      "TARGET_NOT_FOUND", "DUPLICATE_CODE", "SELF_RELATION",
+      "CYCLIC_INHERITANCE", "RELATION_VALIDITY_OVERLAP",
+      "INVALID_VALIDITY_WINDOW", "STALE_REVISION", "INVALID_RELATION_TYPE"
+    ]
+  },
+  "errorCodes": {
+    "DRAFT_BLOCKS_DIRECT_WRITE": "旧写入口绕行被拦（目标有 DRAFT/APPROVED/PUBLISHING 草稿）⇒ 409",
+    "DRAFT_NOT_APPROVED": "未审批或状态非 APPROVED ⇒ 409",
+    "DRAFT_APPROVAL_STALE": "审批后载荷被改（candidate_digest 不符）⇒ 409",
+    "DRAFT_BASE_STALE": "打开草稿后生效行被改（base_digest 不符）⇒ 409",
+    "DRAFT_BASELINE_DRIFTED": "当前 ACTIVE 发布已漂移 ⇒ 409",
+    "DRAFT_IMPACT_BLOCKED": "影响面未知/不完整/截断 ⇒ 409（不激活）",
+    "DRAFT_PUBLISH_BUSY": "并发发布/撤销中 ⇒ 409",
+    "DRAFT_REVOKED": "已撤销草稿不可审批/发布 ⇒ 409",
+    "DRAFT_ALREADY_PUBLISHED": "已发布批次禁止撤销（禁止删除历史版本）⇒ 409",
+    "RELATION_VALIDITY_OVERLAP": "文档关联有效期区间重叠 ⇒ 409",
+    "UNKNOWN_CLASS": "语义关系端点类不存在/已删除（或预检问题码）⇒ 422",
+    "SELF_RELATION": "语义关系自环 ⇒ 422",
+    "INVALID_RELATION_TYPE": "语义关系类型不在白名单 ⇒ 422",
+    "DUPLICATE_CODE": "语义关系三元组已存在或同批重复 ⇒ 409",
+    "TARGET_NOT_FOUND": "UPDATE/DELETE 目标行不存在 ⇒ 404",
+    "INVALID_PAYLOAD": "载荷含未知键/缺必填身份键 ⇒ 422",
+    "MISSING_REFERENCE": "缺必填引用字段或引用对象不存在 ⇒ 422"
+  },
+  "projections": {
+    "targets": ["DOCUMENT_RELATION", "SEMANTIC_RELATION", "GRAPH", "VECTOR"],
+    "stateKey": "(release_id, target) 唯一",
+    "statuses": ["PENDING", "OK", "FAILED"],
+    "reconcileFields": ["sourceDigest", "objectKeys"],
+    "publishBehavior": "DOCUMENT_RELATION / SEMANTIC_RELATION 发布后即落库；GRAPH / VECTOR 记 PENDING，可经 replay 调既有同步执行器（syncMissingGraph / syncMissingClassEmbeddings）",
+    "noExecutor": "执行器不可用/已断开 ⇒ PENDING + lastError，不报成功",
+    "idempotent": "重复重放同 (release,target) 只有一行；既有执行器 MERGE/只补缺失/按三元组复用 ⇒ 不重复"
+  },
+  "consumerMapping": {
+    "C2_ONT-07_canvas": {
+      "CREATE_RELATION": {"kind": "SEMANTIC_RELATION", "operation": "CREATE", "payload": {"sourceClassName": "sourceCode", "targetClassName": "targetCode", "relationType": "relationType"}},
+      "preflight": "POST /api/v1/knowledge-drafts/preflight",
+      "revoke": "POST /api/v1/knowledge-drafts/{draftKey}/revoke"
+    },
+    "C3_ONT-09_import": {
+      "templateRelation": {"kind": "SEMANTIC_RELATION", "operation": "CREATE", "payload": {"sourceClassName": "sourceClassCode", "targetClassName": "targetClassCode", "relationType": "relationType", "description": "description"}},
+      "batchIdentity": "draftKey（一次导入 = 一个 draftKey；按批次撤销只用本键）",
+      "preflight": "确认前先调 preflight；再 openDraft；apply 失败/撤权不得留半成品"
+    },
+    "C4_ONT-08_modeling": {
+      "RELATION_candidate": {"kind": "SEMANTIC_RELATION", "operation": "CREATE", "payload": {"sourceClassName": "sourceClass", "targetClassName": "targetClass", "relationType": "relationType"}},
+      "OBJECT": "CLASS/CREATE", "PROPERTY": "PROPERTY/CREATE", "DESCRIPTION": "CLASS|PROPERTY/UPDATE", "METRIC_LINK": "DOCUMENT_RELATION/CREATE",
+      "RULE": "交 B2 审阅（不经 C1）"
+    }
+  },
+  "samples": [
+    {
+      "name": "create",
+      "description": "创建语义关系草稿（201）→ 审批 → 发布（200，SEMANTIC_RELATION=OK）",
+      "request": {"method": "POST", "path": "/api/v1/knowledge-drafts", "role": "admin", "body": {"draftKey": "sample-create", "items": [{"kind": "SEMANTIC_RELATION", "operation": "CREATE", "payload": {"sourceClassName": "PURCHASE_ORDER", "targetClassName": "SUPPLIER", "relationType": "SUPPLIES", "description": "采购订单由供应商供应"}}]}},
+      "expected": {"status": 201, "draftStatus": "DRAFT", "then": ["POST /sample-create/approve → 200", "POST /sample-create/publish {version} → 200 projections[SEMANTIC_RELATION]=OK"]}
+    },
+    {
+      "name": "update",
+      "description": "修改语义关系说明（UPDATE 仅 description；targetId = ontology_relation.id）",
+      "request": {"method": "POST", "path": "/api/v1/knowledge-drafts", "role": "admin", "body": {"draftKey": "sample-update", "items": [{"kind": "SEMANTIC_RELATION", "operation": "UPDATE", "targetId": 12, "payload": {"description": "新说明"}}]}},
+      "expected": {"status": 201, "draftStatus": "DRAFT"}
+    },
+    {
+      "name": "delete",
+      "description": "删除语义关系（发布后 ontology_relation 行移除；重放幂等）",
+      "request": {"method": "POST", "path": "/api/v1/knowledge-drafts", "role": "admin", "body": {"draftKey": "sample-delete", "items": [{"kind": "SEMANTIC_RELATION", "operation": "DELETE", "targetId": 12, "payload": {}}]}},
+      "expected": {"status": 201, "draftStatus": "DRAFT"}
+    },
+    {
+      "name": "stale_revision",
+      "description": "打开草稿后生效行被改：发布被拒",
+      "request": {"method": "POST", "path": "/api/v1/knowledge-drafts/sample-stale/publish", "role": "admin", "body": {"version": "v-next"}},
+      "expected": {"status": 409, "errorCode": "DRAFT_BASE_STALE", "preflightCode": "STALE_REVISION"}
+    },
+    {
+      "name": "unauthorized",
+      "description": "非管理员写草稿 / 撤销 / 发布",
+      "request": {"method": "POST", "path": "/api/v1/knowledge-drafts", "role": "user", "body": {"draftKey": "sample-denied", "items": [{"kind": "SEMANTIC_RELATION", "operation": "CREATE", "payload": {"sourceClassName": "PURCHASE_ORDER", "targetClassName": "SUPPLIER", "relationType": "SUPPLIES"}}]}},
+      "expected": {"status": 403, "errorCode": "FORBIDDEN"}
+    },
+    {
+      "name": "batch_revoke",
+      "description": "按批次撤销未发布草稿（不删行、不影响其他 draftKey、已发布 409）",
+      "request": {"method": "POST", "path": "/api/v1/knowledge-drafts/sample-batch/revoke", "role": "admin"},
+      "expected": {"status": 200, "draftStatus": "REVOKED", "publishedAttempt": {"status": 409, "errorCode": "DRAFT_ALREADY_PUBLISHED"}}
+    }
+  ],
+  "currentUsableScope": {
+    "available": ["CLASS", "PROPERTY", "DOCUMENT_RELATION", "SEMANTIC_RELATION", "preflight", "batch revoke", "projection replay (GRAPH/VECTOR wired to existing sync executors)"],
+    "notInThisPackage": ["C2 canvas UI unblock (C2)", "C3 import apply (C3)", "C4 modeling accept relation (C4)", "B1 validityAt query-time propagation", "D1 permission matrix"],
+    "pendingExternal": ["真实模型/种子数据下的语义召回质量", "生产迁移与权限演练（本批不放行）"]
+  }
+}

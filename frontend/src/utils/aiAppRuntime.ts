@@ -3,6 +3,9 @@
  * 边界：
  * - 只映射服务端 `RunRead` 的**可展示内容**（answer 文本 / 明确状态），
  *   不自行计算数字、不制造可点击的下钻目标（统一映射由 A3 接管）；
+ * - **受权卡片**（指标 / 证据 / 明细下钻 / 收藏 / 报告 / 反馈）由消费端从
+ *   `applicationRun`（RunRead 原样透传）派生 ⇒ 数字**逐字来自服务端**，
+ *   前端不重算；缺目标给**显式原因**（不猜默认对象）；
  * - 错误分类区分「权限/版本受限（清屏、明确失效）」与「系统/网络错误（可重试）」，
  *   应用模式失败**不自动改走通用问答**。
  */
@@ -12,6 +15,8 @@ import type {
   AiApplicationRun,
   AiApplicationRunEvidence,
 } from "../types/aiApplications";
+import type { AnalysisTargetPayload } from "../types/chat";
+import { messagePatchFromRunRead } from "./runReadMessage";
 
 export interface AiAppMessageView {
   id: string;
@@ -33,6 +38,12 @@ export interface AiAppMessageView {
   isError?: boolean;
   restored?: boolean;
   questionMissing?: boolean;
+  /** 会话号（反馈关联用；同一运行的三类入口据此对齐）。 */
+  sessionId?: string | null;
+  /** RunRead 原样透传（受权卡片 / 下钻目标的**唯一**输入来源）。 */
+  applicationRun?: Record<string, unknown> | null;
+  /** `chat02-target/v1` 目标（缺目标时给 unavailableReason）。 */
+  analysisTarget?: AnalysisTargetPayload | null;
 }
 
 const RESTRICTED_CODES = new Set([
@@ -132,6 +143,8 @@ export function mapRunToAssistantFields(
   const rawStatus = answer?.answerStatus;
   const answerStatus = typeof rawStatus === "string" ? rawStatus : null;
   const failed = run.status !== "SUCCEEDED" && content === "";
+  // 受权卡片的**唯一**输入：RunRead 原样透传（A3 的映射口径，不另立一套）。
+  const patch = messagePatchFromRunRead(run);
   return {
     content,
     question: run.question ?? null,
@@ -147,6 +160,8 @@ export function mapRunToAssistantFields(
     errorMessage: run.errorMessage ?? null,
     isStreaming: false,
     isError: failed,
+    applicationRun: patch?.applicationRun ?? null,
+    analysisTarget: patch?.analysisTarget ?? null,
   };
 }
 

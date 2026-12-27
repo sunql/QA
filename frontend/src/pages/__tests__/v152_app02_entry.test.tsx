@@ -322,8 +322,13 @@ describe("APP-02 已发布应用入口与智能问答贯通", () => {
     // 不走通用问答端点
     expect(chatApi.sendMessageStream).not.toHaveBeenCalled();
     expect(chatApi.sendMessage).not.toHaveBeenCalled();
-    // 不制造可点击下钻数字/按钮
-    expect(screen.queryByText(/查看明细|下钻/)).not.toBeInTheDocument();
+    // 不制造可点击下钻入口：本 RunRead 的运行契约缺 objectCode / metricKey
+    // ⇒ 只给显式原因，不给可点入口（服务端给了契约才有可点入口，
+    // 见 A4 · L1「真实 RunRead ⇒ 受权卡片」用例）。
+    expect(screen.queryByRole("button", { name: "查看明细" })).not.toBeInTheDocument();
+    expect(screen.getByTestId("chat-analysis-target-unavailable")).toHaveTextContent(
+      "LEGACY_RUN_MISSING_CONTRACT",
+    );
   });
 
   it("R7 双击/并发发送只建一次会话、只发一次查询", async () => {

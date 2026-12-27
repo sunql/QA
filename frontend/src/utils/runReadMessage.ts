@@ -8,7 +8,7 @@
  * messagePatchFromRunRead(runRead) -> {
  *   applicationRun,      // 交给 answerCardFromApplicationRun 映射卡片 + 获准引用（证据）
  *   executionId,         // 反馈 / 统一追踪键
- *   analysisTarget,      // chat02-target/v1（含 runId；缺目标给 unavailableReason）
+ *   analysisTarget,      // chat02-target/v1（含 runId / question；缺目标给 unavailableReason）
  * }
  * ```
  *
@@ -48,9 +48,12 @@ export function messagePatchFromRunRead(run: unknown): RunReadMessageFields | nu
     asNonEmptyString(run.executionId) ?? asNonEmptyString(run.execution_id);
   if (!runId && !executionId) return null;
 
+  // 触发本次运行的问题原文（下钻 / 收藏 / 报告回显用；缺省不影响目标建立）。
+  const question = asNonEmptyString(run.question);
   const resolved = analysisTargetFromChatMessage({
     applicationRun: run,
     executionId,
+    question,
   });
   let unavailableReason = resolved.unavailableReason;
   let analysisTarget: AnalysisTargetPayload | null = null;
@@ -62,6 +65,7 @@ export function messagePatchFromRunRead(run: unknown): RunReadMessageFields | nu
       metricCode: resolved.target.metricCode ?? null,
       runId: resolved.target.runId ?? runId,
       executionId: resolved.target.executionId ?? executionId,
+      question: resolved.target.question ?? question,
       filters: resolved.target.filters
         ? ({ ...resolved.target.filters } as unknown as Record<string, unknown>)
         : null,
@@ -79,6 +83,7 @@ export function messagePatchFromRunRead(run: unknown): RunReadMessageFields | nu
       metricCode: null,
       runId,
       executionId,
+      question,
       unavailableReason,
     };
   }

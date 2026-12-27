@@ -328,6 +328,8 @@ export interface AnalysisTargetPayload {
   metricCode?: string | null;
   runId?: string | null;
   executionId?: string | null;
+  /** 触发本次运行的问题原文（下钻 / 收藏 / 报告回显用；缺省则回退对象码）。 */
+  question?: string | null;
   filters?: Record<string, unknown> | null;
   authorizationScope?: Record<string, unknown> | null;
   snapshot?: Record<string, unknown> | null;

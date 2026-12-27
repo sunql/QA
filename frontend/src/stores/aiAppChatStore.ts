@@ -177,6 +177,7 @@ function unavailablePatch(classified: ReturnType<typeof classifyAppError>) {
 function runToMessages(
   run: AiApplicationRun,
   fallbackQuestion: string | null,
+  sessionId: string | null,
 ): AiAppMessageView[] {
   const question = run.question ?? fallbackQuestion;
   const questionMissing = !question || !question.trim();
@@ -195,6 +196,7 @@ function runToMessages(
     role: "assistant",
     content: mapped.content ?? "",
     question: question ?? null,
+    sessionId,
     restored: true,
   };
   return [userMessage, assistantMessage];
@@ -370,6 +372,7 @@ export const useAiAppChatStore = create<AiAppChatState>()((set, get) => ({
         role: "assistant",
         content: mapped.content ?? "",
         question: run.question ?? question,
+        sessionId: targetSessionId,
         isStreaming: false,
       };
       set((current) => ({
@@ -522,7 +525,7 @@ export const useAiAppChatStore = create<AiAppChatState>()((set, get) => ({
       for (const item of runsIndex.items) {
         const run = await getMyAiApplicationRun(appKey, item.runId, { signal });
         if (gen !== appRequestGen) return;
-        const pair = runToMessages(run, null);
+        const pair = runToMessages(run, null, restoredSession.sessionId);
         messages.push(...pair);
         const assistant = pair[pair.length - 1];
         lastAssistantId = assistant.id;
@@ -620,6 +623,7 @@ async function recoverAmbiguousRun(args: RecoverArgs): Promise<boolean> {
         ...mapped,
         content: mapped.content ?? "",
         question: run.question ?? null,
+        sessionId: args.sessionId,
         isStreaming: false,
         isError: mapped.isError ?? false,
       }),

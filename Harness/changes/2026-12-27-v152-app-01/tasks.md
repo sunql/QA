@@ -50,3 +50,18 @@
 > 既有文件行数：`test_v15_app_01_designer.py` 618 → 783、`test_v15_app_01_designer_publish.py` 370 → 642、
 > `test_v15_app_01_designer_unit.py` 224 → 353 ⇒ **均 < 800**（仓库上限）。
 > 本包新增 / 修改的**测试函数**均 ≤ 51 行（既有用例未动）。
+
+---
+
+## 第 3 批增补 · L1 专项（**与 C01–C09 分栏判定**）
+
+> 逐条证据 / 状态 / 待验责任人 / 复跑条件见 `verification.md` §9；
+> 原包 C01–C09 结论（§3 / 上文）**未改动**。
+
+| 项 | 本轮落点 | 状态 |
+|---|---|---|
+| **A4 主责**（现场解析已发布规则 → 目录 → 草稿回填 → 预检 → 发布 → 运行；手填未发布/已退役拒绝；边界行真实命中；执行断点交 A3） | `test_v152_app_01_l1_joint.py`（7 例） | API 链路级通过；实机待验 |
+| **A3 与 A6 串行接线**（应用视图受权卡片；`messagePatchFromRunRead` → 受权卡片；新答 + 历史两条路径；缺目标显式原因；下钻/收藏/报告/反馈同一运行关联） | `AiAppAnswerCard.tsx` + `AiAppMessageList.tsx` + `aiAppRuntime.ts` + `aiAppChatStore.ts` + `runReadMessage.ts` / `analysisTarget.ts` / `types/chat.ts`；`aiAppChatStore.test.tsx` +6 例；修正 `v152_app02_entry.test.tsx` R7 旧断言 | 组件/映射级通过；实机待验 |
+| **D2 联验**（统一入口追溯与显式降级；无权/撤权 403；#326 身份矩阵复跑） | `test_v152_app_01_l1_joint.py` | API 级通过；三端六回执 / 灰度身份实机待验 |
+| **A3 恢复**（中断 worker 后按幂等键恢复） | — | 待验（无独立环境则标 A3.C06 待验） |
+| **新增测试文件交 B5** | `backend/app/tests/integration/test_v152_app_01_l1_joint.py`（新增 integration 文件，7 例） | 待交 B5 重算 CI 分片 / `baseline.csv`（本包不独自调分片） |

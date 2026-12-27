@@ -225,3 +225,80 @@ cd <worktree>/frontend
 grep -E "^All files" /tmp/cov.log                                            # functions ≥ 80%
 grep -c "Errors " /tmp/cov.log                                               # 期望 0
 ```
+
+---
+
+## 9. L1 六步（第 3 批增补版 · **与 C01–C09 分两栏**）
+
+> **分栏纪律**：原包 **C01–C09**（§3，已通过）与本包 **L1 六步（L1.01–L1.06）**分别判定；
+> 「原包通过」≠「实机联验通过」。本节结论**只到组件 / API 链路级**（真实 PG + 完整 API /
+> RTL 组件），**真实部署、浏览器走查、D2 灰度身份与三端回执一律标「待验」**，不代签 G1–G5。
+> 变更批次：第 3 批增补版（`L1 专项分工与改动顺序` + `L1 联合验收 · 应用发布、问答及撤权`）。
+
+| 栏 | 范围 | 本轮判定 |
+|---|---|---|
+| **原包 C01–C09** | 草稿 / 规则引用闸 / 并发 / 回退 / 权限 | 见 §3，**未改动**原包用例与结论（本轮未删改原包用例） |
+| **L1 六步（L1.01–L1.06）** | 应用发布 → 问答（含应用视图受权卡片）→ 撤权联合验收 | 见 §9.1（逐条）、§9.2（改动）、§9.3（待验） |
+
+### 9.1 L1 六步逐条
+
+| 编号 | 处置范围 | 本轮做了什么 / 证据 | 状态 |
+|---|---|---|---|
+| **L1.01** | A4 主责（现场重新解析已发布规则） | 新增 `backend/app/tests/integration/test_v152_app_01_l1_joint.py::test_l1_rule_published_parsed_on_site_and_carried_through_designer`：现场读 `GET /api/v1/business-rules/approved` 与 `GET /api/v1/business-rules/{code}` 互相自洽解析 `code@version` + 摘要，与 B2 稳定摘要 `d51192c9…d2ef` 对账；目录可选（`retired/expired/notYetEffective=false`）→ 预检 `valid=true` → 落草稿 → `designer/selections` 回填保留 `ruleCode/ruleVersion` → validate → publish → 已发布清单 `rules.items=[{code,version}]` → 运行成功。另 `test_l1_rule_hand_typed_unpublished_or_retired_version_is_rejected`：手填**仅 DRAFT** 版本 ⇒ 422 `RULE_NOT_PUBLISHED`（字段级 `rules.*`）；已发布版**退役**后 ⇒ 422 `RULE_RETIRED`。复用：§3.1 真实规则联调 / 草稿恢复 422 回归 / 过期规则拦截。**未做**：/admin/ai-applications 浏览器复制→保存→退出重开→试运行的实机走查与试运行号留痕。 | **API 链路级通过；实机待验** |
+| **L1.02** | 规则命中 + 灰度/旧评测 | 新增 `test_l1_rule_boundary_row_real_hit_distinguishes_rule_versions`：用权威口径推导 D1–D7 事实，D2 边界行（承诺日 = 2026-12-14）在 v1 为 `DUE_TODAY`（命中 `due-today`），在 v2（去掉临界交期行）为 `NORMAL_OPEN`（命中 `normal-open`），结论 / 命中行 / 解释均不同；D1 逾期结论不变 ⇒ 证明**真实求值命中**而非配置差异。另 `test_l1_identity_matrix_replay_matches_d2_samples` 复跑 #326 身份矩阵：A=2 行 60 件、A+B=3 行 140 件、无权 403。复用：§3 C04（评测报告与新版本不匹配）、C05/C09（并发只成功一次）。**未做**：D2 灰度身份（甲/乙/丙）、双管理员同修订实机灰度、撤灰后新会话归稳定版、三端回执。 | **规则命中边界通过；灰事实机待验** |
+| **L1.03** | A6 入口与切换（本轮未改入口调度） | 复用 `frontend/src/pages/__tests__/v152_app02_entry.test.tsx`（21 例，全绿）：R8 首页卡片 / 深链、R7 深链 `resolve → sessions → query`（不走通用 `sendMessage`/`sendMessageStream`、带版本摘要）、R9 历史恢复只读不新增运行、R6 换账号清缓存等。**本轮按 L1 接线精确改写一条旧断言**（见 §9.2）：seed RunRead 缺运行契约时不再断言「页面里没有『查看明细|下钻』字样」，而断言**无 `查看明细` 按钮** + 显式原因 `chat-analysis-target-unavailable` 含 `LEGACY_RUN_MISSING_CONTRACT`。**未做**：部署环境 /home → 刷新 /chat?appKey + 从智能问答选择同一应用 + 禁用默认数据源的浏览器与网络响应核对。 | **组件/页面级通过；实机待验** |
+| **L1.04** | **A3 与 A6 串行接线**（本轮主收尾） | ① 新增应用视图受权卡片 `frontend/src/components/chat/AiAppAnswerCard.tsx`（只呈现：`answerCardFromApplicationRun` + `analysisTargetFromChatMessage` → 既有 `AnswerCard`；缺目标传 `drilldownUnavailableReason`，**不猜默认对象**），接入 `AiAppMessageList.tsx`（与通用 `MessageList` **分开**）。② 映射链路打通：`runReadMessage.ts::messagePatchFromRunRead` 补 `question` 并产出 `analysisTarget`；`analysisTarget.ts` 归一化补 `question`；`aiAppRuntime.ts::mapRunToAssistantFields` 透传 `applicationRun` / `analysisTarget`；`aiAppChatStore.ts` 新答 / 历史恢复 `runToMessages` / 模糊恢复 `recoverAmbiguousRun` 写 `sessionId`；`types/chat.ts` 补 `question`。③ 新增真实 RunRead 夹具 `frontend/src/tests/fixtures/aiAppRunRead.procurement.json`（60 件、D1/D6、runId/executionId、runContract `PO` / `PROCUREMENT_OVERDUE_LINES`、授权组织 A）。④ 新增 6 条组件/映射用例（`src/tests/aiAppChatStore.test.tsx` 的 `L1 应用模式受权卡片接线（真实 RunRead 输入）`）：`messagePatchFromRunRead` 到达受权卡片（数字逐字来自服务端：2 行 / 60 件 / rowKey D1,D6）；**新答路径**与**历史恢复路径**均带运行号 / 执行号 / 目标 / 会话号；应用视图渲染后**下钻 `drilldownChat` / 收藏 `createChatFavorite` / 报告 `createChatExport` 均带同一 `runId`**（+ objectCode/metricCode/question），**反馈 `submitAnswerFeedback` 带同一 `executionId` 与 `sessionId`**；缺运行契约 ⇒ 显式 `LEGACY_RUN_MISSING_CONTRACT`、无 `chat-analysis-panel`（不从文本猜数字）；无 RunRead 时不套空卡。**未做**：真实浏览器点击数字→筛甲→重置→A+B、真实收藏/报告落库、服务端 runId 篡改目标拒绝（A3 服务端鉴权）的实机验证。 | **组件/映射级通过；实机与篡改拒绝待验** |
+| **L1.05** | D2 联验（统一路径 / 三端口径） | 新增 `test_l1_unified_path_trace_and_explicit_degradation`：`UNIFIED_SEMANTIC_QUERY_ENTRIES=ai_application` 开启时结果带 `unifiedQuery`（`source=UNIFIED_SEMANTIC_QUERY`、datasetKey、kind、queryHash、authorizedOrganizations、asOfDate）且契约**无** `UNIFIED_QUERY_NOT_BOUND`；关闭后回落直查且契约**显式**记 `UNIFIED_QUERY_NOT_BOUND`，两条路径 `overdueQty` 一致；`monkeypatch` 还原原值。另 `test_l1_identity_matrix_replay_matches_d2_samples` 钉住采购 A=60 / A+B=140 / 无权 403 口径。复用：`test_v15_int_04_apps.py::test_r1_unified_application_query_success_procurement_production_and_trace` 等既有统一查询/生产 73.33%/零分母证据（**本轮未复跑**）。**未做**：UI / REST / MCP 三端六份独立回执、延迟采购回包后切生产、零分母在新候选上的实测、关闭统一入口的界面级降级。 | **API 级通过；三端与延迟实机待验** |
+| **L1.06** | D2 联验 + 权限回收 | 新增 `test_l1_unauthorized_identities_are_rejected`：无权身份 403 `APPLICATION_NOT_AUTHORIZED`；删角色授权行后同身份立即 403（撤权立即生效，不降级到通用问答）。复用：`v152_app02_entry.test.tsx` R9 撤权清空受限内容 + 返回通用问答；原包 C07 非管理员拒绝 / C08 关闭向导保留草稿与撤权不恢复。**未做**：登出重登恢复、撤 B / 撤应用授权后旧链接 / 引用 / 报告 / 复制无泄漏的实机验证、回退采购版本并复核生产、向 B4 交脱敏运行标识；`L1-trace.csv` / `L1-exceptions.md` 未生成。 | **撤权拒绝 API 级通过；实机待验** |
+
+### 9.2 本轮 L1 改动与新增（与 C01–C09 分栏；不改原包结论）
+
+| 类别 | 文件 | 说明 |
+|---|---|---|
+| 新增（前端） | `frontend/src/components/chat/AiAppAnswerCard.tsx`（45 行） | 应用模式受权卡片：只呈现服务端 RunRead；缺目标给 `drilldownUnavailableReason`，不猜默认对象 |
+| 新增（测试夹具） | `frontend/src/tests/fixtures/aiAppRunRead.procurement.json` | 真实 RunRead 输入（采购 60 件 / D1,D6 / runContract / runId / executionId） |
+| 新增（后端测试） | `backend/app/tests/integration/test_v152_app_01_l1_joint.py`（715 行，7 例） | L1 专项 API 链路用例（见 §9.1）。**新增测试文件 ⇒ 交 B5 重算 CI 分片 / `baseline.csv`** |
+| 修改（前端生产） | `AiAppMessageList.tsx` / `aiAppRuntime.ts` / `aiAppChatStore.ts` / `analysisTarget.ts` / `runReadMessage.ts` / `types/chat.ts` | 应用视图接入受权卡片；新答 / 历史 / 模糊恢复写 `sessionId`；RunRead → `analysisTarget` 透传 `question`（不重算数字、不凭文本猜目标） |
+| 修改（前端测试） | `frontend/src/tests/aiAppChatStore.test.tsx` | 新增 6 条 L1 用例（真实 RunRead → 受权卡片 / 新答 / 历史 / 下钻·收藏·报告·反馈同一运行关联 / 缺目标显式原因 / 无 RunRead 不套空卡） |
+| 修改（旧断言） | `frontend/src/pages/__tests__/v152_app02_entry.test.tsx`（R7 用例） | **旧前提变更**：原断言 `queryByText(/查看明细\|下钻/)` 不存在；L1 接线后应用视图渲染受权卡片、缺契约时给显式原因。改为：`queryByRole("button", { name: "查看明细" })` 仍不存在 + `chat-analysis-target-unavailable` 存在且含 `LEGACY_RUN_MISSING_CONTRACT`（**未回退中文 / 未回退接线**） |
+
+**本轮验证命令与结果**（worktree `…/.worktrees/v152-a4l1`，`feat/v152-a4-l1`，基线 HEAD `e7e4f8fc`）：
+
+```bash
+# 前端（tsc + 全量覆盖率）
+cd frontend
+npx tsc -b                                                # 退出码 0
+npx vitest run --coverage > /tmp/a4l1_fe.log 2>&1; echo "EXIT=$?"   # EXIT=0
+# 结果：Test Files 363 passed (363) / Tests 3643 passed (3643)
+#       All files stmts 88.97 | branch 82.85 | functions 82.72 | lines 88.97
+#       grep -c "^ *Errors " = 0
+# 已知既有 flaky 单独重跑：ProcurementPendingDeliveryPage.test.tsx → 5 passed（未改该文件）
+#
+# 后端（专用库 qa_metadata_test_v152_a4l1 @5434；不碰 5433；同机串行）
+cd backend
+TEST_NEO4J_URI='bolt://localhost:7688' \
+TEST_DATABASE_URL='postgresql+asyncpg://qa_user:***@localhost:5434/qa_metadata_test_v152_a4l1' \
+.venv/bin/python -m pytest app/tests/integration/test_v152_app_01_l1_joint.py -q
+# 结果：7 passed, 1 warning in 34.15s，退出码 0
+```
+
+**A4 主责的执行断点（如实登记，交 A3）**：`test_l1_rule_reference_is_stored_but_not_evaluated_by_execution_end`
+证明已发布清单确实存了 `rules.items[{code,version}]`，但执行端（`ai_application_runtime.runQuery` /
+`ai_application_result_adapter.buildRunContract`）**尚未消费**规则引用（结果与契约里无 `ruleCode` /
+`ruleVersion`），运行结果仍来自数据集口径（`OVERDUE_OPEN_LINES`、`overdueQty=60`）。
+⇒ 「发布后实际命中」在运行端**尚无法证明**；A3 接线执行端后本用例应改写为「运行结果含规则结论」。
+
+### 9.3 L1 待验清单（责任人 / 复跑条件；不代签 G1–G5）
+
+| 项 | 状态 | 责任人 | 复跑条件 |
+|---|---|---|---|
+| L1.01 浏览器复制应用 / 保存 / 退出重开 / 试运行与试运行号留痕 | **待验** | A4 + 发布负责人 | 部署隔离环境，开 `ENABLE_AI_APPLICATIONS` + `ENABLE_AI_APP_DESIGNER`，真实 PUBLISHED 规则 + 真实只读数据集；录屏 + 网络响应写 `L1-trace.csv` |
+| L1.02 D2 灰度身份（甲/乙/丙）、双管理员同修订、旧批准失效、撤灰归稳定版 | **待验** | A4 + D2 | D2 提供用户 / 灰度身份 / 三端回执；同一候选（含 #320/#328 合入）+ B2 已发布规则；实机灰度后补 `L1-trace.csv` |
+| L1.03 /home → /chat?appKey 刷新、从智能问答切同一应用、禁默认数据源 | **待验** | A6 + D2 | 部署环境 + 真实应用；核对 `resolve / sessions / query` 网络响应与版本摘要，无通用请求兜底、无重复会话 |
+| L1.04 真实界面点击数字 / 筛甲 / 重置 / A+B、收藏与报告落库、篡改目标被拒（服务端 runId 鉴权） | **待验** | A3 + A6 + D2 | 部署环境 + 服务端 runId 鉴权可用 + 真实采购数据集；按 D1–D7 锚点验证 60/30/60/140；保存行键 / 规则 / 引用 / runId 证据 |
+| L1.05 界面 / REST / MCP 三端六份回执、延迟采购回包切生产、零分母、关闭统一入口界面级降级 | **待验** | D2 + A5 / B4 | 部署环境 + 开 `UNIFIED_SEMANTIC_QUERY_ENTRIES` 含 `ai_application` + MCP 就绪 + 身份矩阵；逐端记录运行号与映射；**禁止伪造同一 runId** |
+| L1.06 登出重登、撤 B / 撤应用授权后旧链接 / 引用 / 报告 / 复制无泄漏、回退版本、交 B4 脱敏标识 | **待验** | D2 + A4 + B4 | 部署环境 + 可撤权身份矩阵；回退采购版本后复核生产；向 B4 递交一份获准运行脱敏标识；补 `L1-exceptions.md` |
+| A3 恢复（中断生成报告 worker 后按原幂等键恢复，半成品不可见） | **待验** | A3 | 可销毁实例可中断 worker；无独立环境则标 **A3.C06 待验** |
+| `L1-trace.csv` / `L1-exceptions.md` 与脱敏附件 | **未生成** | A4 汇总 + 消费包回填 | 实机证据齐备后生成；不得含令牌 / 连接串 / 个人信息 / 受限原文 |
+| 新增测试文件交 B5 重算 CI 分片 / `baseline.csv` | **待交 B5** | A4 → B5 | `backend/app/tests/integration/test_v152_app_01_l1_joint.py`（新增 integration 文件，7 例）⇒ B5 统一重算（本包不改 `baseline.csv`） |
+| G1–G5 签署 | **未代签** | 业务 / 安全 / 发布负责人 | — |

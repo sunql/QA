@@ -132,3 +132,24 @@
 | `summary.md` | 本文 |
 | `deliverables/designer-resume.json` | 机器可读交接契约 |
 | `deliverables/rule-publish.md` | 人读交接说明 + 拒绝样例 + 行为变更登记 |
+
+---
+
+## 10. 第 3 批增补 · L1 六步（与 C01–C09 分栏）
+
+> 详细逐条 / 证据 / 待验责任人与复跑条件见 `verification.md` §9；原包 C01–C09 结论不变。
+
+- **本轮已收尾**：A3 与 A6 串行接线（应用视图受权卡片 `AiAppAnswerCard` 接入 `AiAppMessageList`；
+  RunRead → `messagePatchFromRunRead` → 受权卡片；新答 / 历史两条路径均带运行号 / 执行号 / 会话号；
+  缺目标给显式 `LEGACY_RUN_MISSING_CONTRACT`，不猜默认对象；下钻 / 收藏 / 报告 / 反馈取同一运行关联）。
+  真实 RunRead 夹具 + 6 条用例（`aiAppChatStore.test.tsx`）；旧断言
+  `v152_app02_entry.test.tsx` R7 由「无任何下钻字样」改为「无 `查看明细` 按钮 + 显式原因」。
+- **后端 L1 专项**（新增 `test_v152_app_01_l1_joint.py`，7 例，专用库 `qa_metadata_test_v152_a4l1@5434`）：
+  现场解析已发布规则 / 未发布与退役拒绝 / 边界行真实命中 / 执行断点（规则引用已存但执行端未消费，交 A3）/
+  统一入口追溯与显式降级 / 无权撤权 403 / #326 身份矩阵（A=60、A+B=140、丙 403）。
+- **测试**：后端 7 passed（退出码 0）；前端 `tsc -b` 退出码 0；`vitest run --coverage` 退出码 0，
+  363 文件 / 3643 用例全绿，functions **82.72%**（≥80），无 `Errors` 行；
+  flaky `ProcurementPendingDeliveryPage.test.tsx` 单独重跑 5 passed。
+- **仍待验**（不代签 G1–G5）：L1.01–L1.06 的真实部署 / 浏览器走查 / D2 灰度身份与三端六回执 / 撤权旧链接与报告
+  无泄漏 / A3 恢复；`L1-trace.csv` / `L1-exceptions.md` 待实机证据后生成。
+- **需 B5 处理**：新增 1 个 integration 测试文件（7 例）⇒ 统一重算 CI 分片 / `baseline.csv`（本包未改共享基线）。

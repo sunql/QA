@@ -304,11 +304,42 @@ def test_prompt_enumerates_allowed_relation_types() -> None:
         assert relation_type in system
 
 
+def test_prompt_enumerates_rule_definition_contract_from_rule_model_ssot() -> None:
+    """RULE 的 ``definition`` 结构必须进提示（与 B2 ``rule_model`` 同一份 SSOT）。
+
+    ⚠️ 真实模型（v3，Qwen4-35B）把 ``definition`` 写成了自然语言句子
+    （真实候选 id 22/23）⇒ 转规则草稿必然 422 ``RULE_REVIEW_DEFINITION_INVALID``
+    ⇒ v4 提示必须写清：对象结构 / 行与条件键 / 运算符 / 域字段目录。
+    """
+    from app.services.business_rule.rule_model import (
+        CONDITION_KEYS,
+        FIELD_CATALOGS,
+        ROW_KEYS,
+        RULE_OPERATORS,
+        RULE_SEVERITIES,
+        TABLE_KEYS,
+    )
+
+    system = buildModelingMessages([])[0].content
+    assert "payload.definition" in system
+    assert "不是自然语言字符串" in system
+    for key in TABLE_KEYS | ROW_KEYS | CONDITION_KEYS:
+        assert key in system, f"提示未列出规则定义键 {key}"
+    for operator in RULE_OPERATORS:
+        assert operator in system, f"提示未列出规则运算符 {operator}"
+    for severity in RULE_SEVERITIES:
+        assert severity in system
+    for domain, fields in FIELD_CATALOGS.items():
+        assert f"domain={domain}" in system
+        for fieldName in fields:
+            assert fieldName in system, f"提示未列出 {domain} 域字段 {fieldName}"
+
+
 def test_prompt_version_is_bumped_when_contract_changes() -> None:
     """提示契约变了 ⇒ 版本号必须变（否则数字不可追溯）。"""
     from app.services.ontology_modeling.modeling_prompt import PROMPT_VERSION
 
-    assert PROMPT_VERSION == "ont08-modeling-v3"
+    assert PROMPT_VERSION == "ont08-modeling-v4"
 
 
 # ---------------------------------------------------------------------------

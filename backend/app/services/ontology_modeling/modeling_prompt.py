@@ -52,7 +52,12 @@ from app.domain.ontology_modeling_models import (
 #: 允许哪些字段** ⇒ 真实模型（本地 Qwen4-35B 首轮基线）**100% 被判越界**
 #: （43/43 条 INVALID）⇒ 提示里**必须**逐类型列出白名单（由
 #: ``ALLOWED_PAYLOAD_KEYS`` 同一份 SSOT 渲染 ⇒ 不漂移）。
-PROMPT_VERSION = "ont08-modeling-v3"
+#: ⚠️ **v4**（V1.5.2 R13）：v3 只列了 RULE 的允许键 ``definition``，**没说它是
+#: 决策表定义对象** ⇒ 真实模型（Qwen4-35B）把 ``definition`` 写成了自然语言句子
+#: （真实候选 id 22/23：``"definition": "每条采购订单明细…"``）⇒ 转规则草稿必然
+#: 422 ``RULE_REVIEW_DEFINITION_INVALID``。v4 由 B2 ``rule_model`` 同一份 SSOT 渲染
+#: 定义结构（键 / 运算符 / 域字段目录 / 严重度），使模型能产出可转换的定义。
+PROMPT_VERSION = "ont08-modeling-v4"
 
 #: 候选类型的取值域（与 ``modeling_candidate`` 的 CHECK 逐字一致）。
 CANDIDATE_TYPES: frozenset[str] = frozenset(
@@ -460,6 +465,10 @@ _SYSTEM_PROMPT = """你是「本体建模候选生成器」。基于给定的**�
 RELATION 候选的 relationType 只能取下列值之一（**逐字照抄**；由 C1 语义关系白名单渲染）：
 {relation_type_contract}
 
+RULE 候选的 payload.definition **必须是决策表定义对象**（逐字遵守；否则转规则草稿会被拒绝）；
+字段 / 运算符 / 域目录均由 B2 规则模型同一份 SSOT 渲染：
+{rule_definition_contract}
+
 targetKey 的**固定写法**（**逐字照抄**；前缀与仓内 ``ontology_object_key`` 同口径）：
 {target_key_contract}
 """
@@ -519,6 +528,43 @@ def _relationTypeContract() -> str:
     return ", ".join(sorted(SEMANTIC_RELATION_TYPES))
 
 
+def _ruleDefinitionContract() -> str:
+    """RULE 的 ``definition`` 结构契约（字段 / 运算符 / 域目录取自 B2 ``rule_model`` SSOT）。"""
+    from app.services.business_rule.rule_model import (
+        CONDITION_KEYS,
+        FIELD_CATALOGS,
+        ROW_KEYS,
+        RULE_NULL_POLICIES,
+        RULE_OPERATORS,
+        RULE_SEVERITIES,
+        TABLE_KEYS,
+    )
+
+    domainLines = [
+        f"- domain={domain}: {', '.join(sorted(FIELD_CATALOGS[domain]))}"
+        for domain in sorted(FIELD_CATALOGS)
+    ]
+    return "\n".join(
+        [
+            "  definition 是 JSON 对象（不是自然语言字符串），顶层键只能取："
+            + ", ".join(sorted(TABLE_KEYS)),
+            "  形如 {code, name, domain, defaultConclusion, description, fields: [...], rows: [...]}",
+            "  rows 的每一行键只能取：" + ", ".join(sorted(ROW_KEYS)),
+            "  行形如 {rowId, priority, whenAll: [条件...], whenAny: [条件...], "
+            "conclusion, severity, explanation}",
+            "  条件的键只能取：" + ", ".join(sorted(CONDITION_KEYS)),
+            "  条件形如 {field, operator, value, valueTo, nullPolicy}",
+            "  运算符只能取：" + ", ".join(sorted(RULE_OPERATORS)),
+            "  nullPolicy 只能取：" + ", ".join(sorted(RULE_NULL_POLICIES)),
+            "  severity 只能取：" + ", ".join(sorted(RULE_SEVERITIES)),
+            "  domain 只能取下列之一；fields 与条件 field 必须来自所选 domain 的受控字段目录：",
+            *domainLines,
+            "  definition.code 必须与 payload.ruleCode 一致且不超过 48 字符；"
+            "definition 必须填 code / name / domain。",
+        ]
+    )
+
+
 def _systemPrompt() -> str:
     """渲染 system 提示（把白名单契约 + 键写法填进去）。
 
@@ -528,6 +574,7 @@ def _systemPrompt() -> str:
     return (
         _SYSTEM_PROMPT.replace("{payload_contract}", _payloadContract())
         .replace("{relation_type_contract}", _relationTypeContract())
+        .replace("{rule_definition_contract}", _ruleDefinitionContract())
         .replace("{target_key_contract}", _targetKeyContract())
     )
 

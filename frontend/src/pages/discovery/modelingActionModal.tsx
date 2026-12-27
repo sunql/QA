@@ -12,7 +12,7 @@ import { explainTargetKey, type Translate } from "./modelingLabels";
 const { Text } = Typography;
 
 /** 处置动作（模态框类型）。 */
-export type ActionKind = "accept" | "modify" | "merge" | "reject";
+export type ActionKind = "accept" | "modify" | "merge" | "reject" | "rule";
 
 /** 正在处置的候选。 */
 export interface ActionTarget {
@@ -25,6 +25,7 @@ function actionTitle(kind: ActionKind, t: Translate): string {
   if (kind === "accept") return t("ontologyModeling.accept");
   if (kind === "modify") return t("ontologyModeling.modify");
   if (kind === "merge") return t("ontologyModeling.merge");
+  if (kind === "rule") return t("ontologyModeling.convertRule");
   return t("ontologyModeling.reject");
 }
 
@@ -141,8 +142,14 @@ export function ModelingActionModal(props: {
       title={target ? actionTitle(target.kind, t) : ""}
       onCancel={props.onCancel}
       onOk={props.onConfirm}
-      confirmLoading={busy}
-      okText={t("common.confirm")}
+      // ⚠️ 不用 `confirmLoading`：antd 的 handleCancel 在 confirmLoading 时会吞掉取消
+      // （用户被卡住、无法切换候选取消迟到响应）⇒ 用 okButtonProps.loading 给忙态。
+      okButtonProps={{ loading: busy }}
+      okText={
+        target?.kind === "rule"
+          ? t("ontologyModeling.convertRule")
+          : t("common.confirm")
+      }
       cancelText={t("common.cancel")}
     >
       <Space direction="vertical" size={8} style={{ width: "100%" }}>
@@ -161,7 +168,9 @@ export function ModelingActionModal(props: {
             onChange={props.onPatchTextChange}
           />
         ) : null}
-        <NoteField value={note} t={t} onChange={props.onNoteChange} />
+        {target?.kind !== "rule" ? (
+          <NoteField value={note} t={t} onChange={props.onNoteChange} />
+        ) : null}
       </Space>
     </Modal>
   );

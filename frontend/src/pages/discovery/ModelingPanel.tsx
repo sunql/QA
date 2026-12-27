@@ -5,13 +5,14 @@
  * 口径（与后端一致，前端不得自己解释）：
  * - **接受 / 修改只生成草稿**（INT-02）⇒ 生效本体在发布前**一个字都不变**；
  * - **无来源候选不可采纳**（后端 409）⇒ 前端不给「接受」按钮；
- * - **规则候选不可落草稿**（交 RULE-01 审阅；审阅契约未合入时 409
- *   `ONT08_EDIT_NOT_DRAFTABLE`）⇒ 前端提前说明，不静默吞掉；
+ * - **规则候选不走普通接受 / 修改**：在展开详情用专用动作「转业务规则草稿」
+ *   （`POST /api/v1/business-rules/from-candidate/{id}`，只生成规则草稿）；
+ *   普通接受对 RULE 仍 409 `ONT08_EDIT_NOT_DRAFTABLE`；
  * - **关系候选已接 C1 的 SEMANTIC_RELATION 草稿**（V1.5.2）⇒ 可接受 / 修改；
  * - **驳回保留历史** ⇒ 处置流水可查（事件列表）；**草稿可回读**（只读）。
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
   Button,
@@ -42,6 +43,10 @@ import {
   type ModelingRun,
 } from "../../api/ontologyModeling";
 import { listSources, type DiscoverySource } from "../../api/discoveryAdmin";
+import {
+  createBusinessRuleFromCandidate,
+  type RuleCandidateReviewResult,
+} from "../../api/businessRules";
 import { buildModelingColumns } from "./modelingColumns";
 import {
   ModelingActionModal,
@@ -55,6 +60,7 @@ import {
   buildScopeOptionLabel,
   errorHintFor,
 } from "./modelingLabels";
+import { ruleStatusLabel } from "./ruleCandidate";
 import { ModelingStartModal } from "./modelingStartModal";
 import { useTablePagination } from "../../utils/useTablePagination";
 import { AppNavLink } from "../../components/AppNavLink";
@@ -95,6 +101,11 @@ export default function ModelingPanel() {
   const [draftLoading, setDraftLoading] = useState(false);
   // 接受 / 修改后接受**成功**才记录可点的草稿键（失败 / 仅预检不显示链接）。
   const [createdDraftKey, setCreatedDraftKey] = useState<string | null>(null);
+  // RULE 候选转业务规则草稿的 201 回执（按 RuleCandidateReviewRead 映射）。
+  const [ruleOutcome, setRuleOutcome] =
+    useState<RuleCandidateReviewResult | null>(null);
+  // 处置序号：切换候选 / 取消 / 切范围时递增 ⇒ 丢弃迟到的旧响应。
+  const actionSeqRef = useRef(0);
   const { pagination } = useTablePagination();
 
   const loadRuns = useCallback(async () => {
@@ -143,8 +154,14 @@ export default function ModelingPanel() {
   useEffect(() => {
     void loadCandidates(scopeKey);
     void loadBaseline(scopeKey);
+    // 切换范围 ⇒ 关闭在途模态框并丢弃迟到响应（不把旧范围的结果写到新范围）。
+    actionSeqRef.current += 1;
+    setTarget(null);
+    setBusy(false);
     setEvents([]);
     setDraft(null);
+    setRuleOutcome(null);
+    setCreatedDraftKey(null);
   }, [scopeKey, loadCandidates, loadBaseline]);
 
   /** 草稿回读（只读；失败照实回显，不静默吞掉）。 */
@@ -190,6 +207,9 @@ export default function ModelingPanel() {
    */
   const openAction = useCallback(
     (kind: ActionKind, candidate: ModelingCandidate) => {
+      // 切换候选 ⇒ 让上一个在途请求的迟到响应失效。
+      actionSeqRef.current += 1;
+      setBusy(false);
       setNote("");
       setPatchText(
         kind === "modify" ? JSON.stringify(candidate.payload ?? {}, null, 2) : "",
@@ -200,10 +220,39 @@ export default function ModelingPanel() {
     [],
   );
 
+  /** 关闭处置弹窗（取消 / 完成后）⇒ 同时作废在途响应。 */
+  const closeAction = useCallback(() => {
+    actionSeqRef.current += 1;
+    setBusy(false);
+    setTarget(null);
+  }, []);
+
   const openStart = useCallback(() => {
     setStartOpen(true);
     void loadSources();
   }, [loadSources]);
+
+  /** 模型未生成有效规则定义时：用所属运行的范围重开「发起建模」（重新生成入口）。 */
+  const regenerateForCandidate = useCallback(
+    (candidate: ModelingCandidate) => {
+      const run = runs.find((item) => item.id === candidate.runId);
+      const rawSourceId = Array.isArray(run?.sourceIds) ? run?.sourceIds[0] : undefined;
+      const parsedSourceId =
+        rawSourceId === undefined || rawSourceId === null ? NaN : Number(rawSourceId);
+      setSourceId(Number.isFinite(parsedSourceId) ? parsedSourceId : undefined);
+      setTableNamesText(
+        Array.isArray(run?.tableNames) ? run.tableNames.map(String).join(", ") : "",
+      );
+      setDocumentIdsText(
+        Array.isArray(run?.documentIds)
+          ? run.documentIds.map(String).join(", ")
+          : "",
+      );
+      setStartOpen(true);
+      void loadSources();
+    },
+    [runs, loadSources],
+  );
 
   /** 发起一次建模提取（**只产出候选** ⇒ 不写生效表、不发布）。 */
   const startRun = useCallback(async () => {
@@ -246,10 +295,27 @@ export default function ModelingPanel() {
 
   const submit = useCallback(async () => {
     if (!target) return;
+    const seq = ++actionSeqRef.current;
     setBusy(true);
     setCreatedDraftKey(null);
     try {
       const candidateId = target.candidate.id;
+      if (target.kind === "rule") {
+        const result = await createBusinessRuleFromCandidate(candidateId);
+        // 切换候选 / 取消后到达的迟到响应：直接丢弃（不写结果、不刷新提示）。
+        if (seq !== actionSeqRef.current) return;
+        setRuleOutcome(result);
+        message.success(
+          t("ontologyModeling.ruleDraftConverted", {
+            code: result.rule.code,
+            version: result.rule.version,
+          }),
+        );
+        setTarget(null);
+        await loadCandidates(scopeKey);
+        await loadBaseline(scopeKey);
+        return;
+      }
       let outcome: { draftRef?: string | null } | null = null;
       if (target.kind === "accept") {
         outcome = await acceptModelingCandidate(candidateId, { note: note || null });
@@ -275,6 +341,7 @@ export default function ModelingPanel() {
       } else {
         await rejectModelingCandidate(candidateId, { note: note || null });
       }
+      if (seq !== actionSeqRef.current) return;
       // 仅当是**真实知识草稿键**时才显示「前往草稿管理」（rule: / 候选号被拒）。
       if (
         (target.kind === "accept" || target.kind === "modify") &&
@@ -288,9 +355,11 @@ export default function ModelingPanel() {
       await loadCandidates(scopeKey);
       await loadBaseline(scopeKey);
     } catch (error: unknown) {
+      if (seq !== actionSeqRef.current) return;
+      // 失败保留输入（模态框与字段值都不清空）⇒ 用户可改完重试。
       message.error(describeError(error, t));
     } finally {
-      setBusy(false);
+      if (seq === actionSeqRef.current) setBusy(false);
     }
   }, [target, note, patchText, mergedIntoKey, scopeKey, loadCandidates, loadBaseline, t]);
 
@@ -326,6 +395,32 @@ export default function ModelingPanel() {
             </Space>
           }
           description={t("ontologyModeling.draftManagementHint")}
+        />
+      ) : null}
+
+      {ruleOutcome ? (
+        <Alert
+          type="success"
+          showIcon
+          data-testid="ontology-modeling-rule-draft-created"
+          message={
+            <Space wrap>
+              <Text data-testid="ontology-modeling-rule-draft-summary">
+                {t("ontologyModeling.ruleDraftCreated", {
+                  code: ruleOutcome.rule.code,
+                  version: ruleOutcome.rule.version,
+                  status: ruleStatusLabel(ruleOutcome.rule.status, t),
+                })}
+              </Text>
+              <Text code>{ruleOutcome.draftRef}</Text>
+              <Text type="secondary">
+                {t("ontologyModeling.ruleDraftCandidate", {
+                  candidateId: ruleOutcome.candidateId,
+                })}
+              </Text>
+            </Space>
+          }
+          description={t("ontologyModeling.ruleDraftHint")}
         />
       ) : null}
 
@@ -386,9 +481,16 @@ export default function ModelingPanel() {
                   events={events}
                   draft={draft && draft.draftKey === row.draftRef ? draft : null}
                   draftLoading={draftLoading}
+                  convertingRule={
+                    busy &&
+                    target?.kind === "rule" &&
+                    target.candidate.id === row.id
+                  }
                   t={t}
                   onLoadHistory={(target) => void openHistory(target)}
                   onLoadDraft={(draftRef) => void loadDraft(draftRef)}
+                  onConvertRule={(candidate) => openAction("rule", candidate)}
+                  onRegenerateRule={regenerateForCandidate}
                 />
               ),
             }}
@@ -403,7 +505,7 @@ export default function ModelingPanel() {
         mergedIntoKey={mergedIntoKey}
         busy={busy}
         t={t}
-        onCancel={() => setTarget(null)}
+        onCancel={closeAction}
         onConfirm={() => void submit()}
         onNoteChange={setNote}
         onPatchTextChange={setPatchText}
@@ -462,7 +564,9 @@ function describeError(
       : String(error);
   const code = readErrorCode(error);
   const hint = errorHintFor(code, errorStatus(error), t);
-  const base = `${t("ontologyModeling.actionFailed")}：${raw}`;
+  // 保留原码（可反查），并附中文说明 + 怎么办。
+  const codePart = code && !raw.includes(code) ? `（${code}）` : "";
+  const base = `${t("ontologyModeling.actionFailed")}：${raw}${codePart}`;
   return hint ? `${base}（${hint}）` : base;
 }
 

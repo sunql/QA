@@ -21,15 +21,17 @@
 ``METRIC_LINK``         ``DOCUMENT_RELATION`` / ``CREATE``（指标 ↔ 文档）
 ``TERM``                术语字典**待审候选**（``PENDING_REVIEW`` ⇒ 不进 prompt）
 ``RELATION``            ``SEMANTIC_RELATION`` / ``CREATE``（V1.5.2 C1 契约）
-``RULE``                **交 RULE-01 审阅单**（不自行发布、不写生效规则集）
+``RULE``                **不走普通接受**：专用动作「转业务规则草稿」
+                          （``POST /api/v1/business-rules/from-candidate/{id}``）
 ======================  ==================================================
 
 ⚠️ ``RELATION`` 依赖 C1 草稿类型（V1.5.2 INT-02 已加 ``SEMANTIC_RELATION``）
 ⇒ 按 ``draft-contract.json`` 的 ``C4_ONT-08_modeling.RELATION_candidate`` 映射；
 端点类必须已在本体**生效**（同批新建的类不能直接当端点 ⇒ 先发布类再建关系）。
 
-⚠️ ``RULE`` 仍**等 B2（RULE-01）审阅契约**（未合入时保持 409
-``ONT08_EDIT_NOT_DRAFTABLE``，不静默降级）。
+⚠️ ``RULE`` **不走普通接受 / 修改**（保持 409 ``ONT08_EDIT_NOT_DRAFTABLE`` 的防绕过
+约束，绝不写生效规则集、不自动审批或发布）；B2 转换契约已合入 ⇒ 拒绝提示引导到
+专用动作「转业务规则草稿」（复用 ``POST /api/v1/business-rules/from-candidate/{id}``）。
 """
 
 from __future__ import annotations
@@ -447,14 +449,19 @@ class OntologyModelingReviewService:
         elif candidateType == CANDIDATE_TYPE_RELATION:
             item = _relationItem(payload)
         elif candidateType == CANDIDATE_TYPE_RULE:
-            # RULE 候选**交 RULE-01（B2）审阅**：审阅契约若未合入 ⇒ 明确 409，
-            # 不静默降级、不写生效规则集。
+            # RULE 候选**不走普通接受 / 修改**：保持防绕过约束（不写本体草稿、
+            # 不写生效规则集、不自动审批或发布）；提示引导到专用动作
+            # 「转业务规则草稿」（B2 转换契约已合入）。
             raise ConflictError(
-                "RULE 候选交 RULE-01 审阅（B2 审阅契约尚未合入）⇒ 本包不落草稿",
+                "RULE 候选不能走普通接受 ⇒ 请改用「转业务规则草稿」专用动作"
+                "（POST /api/v1/business-rules/from-candidate/{candidateId}）；"
+                "该动作只生成规则草稿，不写本体、不自动审批或发布",
                 details={
                     "code": CODE_NOT_DRAFTABLE,
                     "candidateType": candidateType,
-                    "pendingPackage": "RULE-01",
+                    "dedicatedAction": (
+                        "POST /api/v1/business-rules/from-candidate/{candidateId}"
+                    ),
                 },
             )
         else:

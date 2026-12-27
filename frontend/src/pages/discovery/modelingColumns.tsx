@@ -342,8 +342,8 @@ function ModelingActions(props: {
     candidate.status === "INVALID" ||
     !candidate.sourceRefs ||
     candidate.sourceRefs.length === 0;
-  // ⚠️ **RULE 候选不可落草稿**（后端 409 `ONT08_EDIT_NOT_DRAFTABLE`）：
-  // RULE 交 RULE-01（B2）审阅（审阅契约待联调）⇒ 本包不落草稿；
+  // ⚠️ **RULE 候选不走普通接受 / 修改**（后端 409 `ONT08_EDIT_NOT_DRAFTABLE`）：
+  // 规则候选用展开详情里的专用动作「转业务规则草稿」（只生成规则草稿）；
   // RELATION 已接 C1 的 `SEMANTIC_RELATION` 草稿类型（V1.5.2）⇒ 可以接受 / 修改。
   // （**合并 / 驳回不受影响**：两者只记事件，不落草稿。）
   const notDraftable = candidate.candidateType === "RULE";

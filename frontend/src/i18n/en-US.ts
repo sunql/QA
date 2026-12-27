@@ -5869,7 +5869,7 @@ export const enUS = {
     title: "AI-assisted ontology modeling",
     draftOnlyHint: "Accepting a candidate only creates a draft; the effective ontology is untouched",
     draftOnlyDesc:
-      "Accepting or modifying only creates a draft; until you publish it, the ontology in use does not change at all. Candidates without a source cannot be accepted; rule candidates cannot be turned into drafts today (they go to RULE-01 review).",
+      "Accepting or modifying only creates a draft; until you publish it, the ontology in use does not change at all. Candidates without a source cannot be accepted; rule candidates do not use plain accept — expand the candidate and use \"Convert to business rule draft\" (creates a rule draft only; the active version stays unchanged; no auto approval or publishing).",
     baselineTitle: "Effect baseline (how accurate the model was this time)",
     truthVersion: "Truth version",
     scopeNote: "Scope",
@@ -5915,7 +5915,7 @@ export const enUS = {
     openDraftManagement: "Open draft management",
     draftCreatedForManagement: "Draft created:",
     draftManagementHint: "Open draft management to review changes, preflight, approve and explicitly publish (the active release stays unchanged until publish).",
-    nonDraftRefHint: "This reference is not a knowledge draft key (e.g. rule / term reference); use its own review flow instead of the draft page.",
+    nonDraftRefHint: "This reference is not a knowledge draft key (e.g. rule / term reference) ⇒ rules go to rule review, terms go to term review; it does not open the ontology draft page.",
     actionDone: "Action completed",
     actionFailed: "Action failed",
     badPatch: "The patch is not a valid JSON object",
@@ -5951,7 +5951,37 @@ export const enUS = {
       REJECTED: "Rejected",
       VOID: "Voided",
     },
-    notDraftableHint: "Rule candidates cannot be drafted (they go to RULE-01 review; the review contract is pending); use merge or reject to record a decision",
+    notDraftableHint: "Rule candidates do not use plain accept / modify ⇒ expand the candidate and use \"Convert to business rule draft\" in the details (creates a rule draft only; active version unchanged; no auto approval or publishing); merge or reject still records a decision",
+    convertRule: "Convert to business rule draft",
+    ruleSectionTitle: "Rule candidate: convert to business rule draft",
+    ruleActionHint: "Creates a rule draft only; the active version stays unchanged; no auto approval or publishing.",
+    ruleConvertHint: "Preconditions are met; on click the server validates the rule definition (field catalog / operators) and creates the draft.",
+    ruleDefinitionState: "Rule definition",
+    ruleDefinitionOk: "Present (the server validates field catalog and operators when converting)",
+    ruleDefinitionMissing: "Missing (the model did not provide payload.definition) ⇒ start modeling again",
+    ruleDefinitionInvalid: "Unusable (definition is not a parseable decision-table object) ⇒ start modeling again",
+    regenerateRule: "Start modeling again",
+    regenerateRuleHint: "Start modeling again with this candidate's scope so the model produces a rule definition under the latest contract.",
+    ruleConvertBlock: {
+      notRule: "Only rule candidates can be converted to a business rule draft.",
+      decided: "This candidate already has a decision (converted / rejected / voided) ⇒ refresh to see its latest state and existing reference.",
+      noSource: "The candidate has no source and cannot be converted ⇒ start modeling again.",
+      definitionMissing: "Rule definition is missing (no payload.definition) ⇒ start modeling again.",
+      definitionInvalid: "Rule definition is unusable (definition is not a parseable decision-table object) ⇒ start modeling again.",
+    },
+    ruleStatusLabels: {
+      DRAFT: "Draft",
+      APPROVED: "Approved",
+      PUBLISHED: "Published",
+      ARCHIVED: "Archived",
+    },
+    ruleDraftConverted: "Rule draft created: rule {code} version {version} (not active)",
+    ruleDraftCreated: "Rule draft created: rule {code} version {version} ({status})",
+    ruleDraftCandidate: "Candidate #{candidateId}",
+    ruleDraftHint:
+      "A rule draft only; the active version is unchanged and nothing is auto-approved or published. To take effect, an independent approver must approve and publish it in rule review.",
+    ruleDraftRefExplain: "Rule {code} version {version} (draft)",
+    ruleDraftSectionHint: "Rule drafts are approved and published only in rule review; they do not open the ontology draft page.",
     adminRequired: "AI modeling requires administrator privileges",
     adminRequiredDesc: "Starting modeling runs and deciding candidates are administrator operations; sign in as an administrator and retry.",
     // ── Plain-language explanations (2026-12-26: too much English on the page) ──
@@ -6030,16 +6060,30 @@ export const enUS = {
     },
     errorHint: {
       notDraftable:
-        "This candidate cannot be turned into a draft right now (the reason is in the message) ⇒ use merge or reject to record a decision.",
+        "This candidate cannot be turned into a draft right now (plain accept does not handle rule candidates; use \"Convert to business rule draft\" in the expanded details) ⇒ other candidates can use merge or reject to record a decision.",
       notPending: "This candidate already has a decision and cannot be changed ⇒ refresh to see its current state.",
       conflict: "The state changed (someone may have handled it first) ⇒ refresh and retry.",
       forbidden: "Modeling endpoints are for administrators ⇒ sign in as an administrator.",
+      ruleCandidateNotFound: "The candidate does not exist (it may have been cleaned up or revoked) ⇒ refresh the candidate list and retry.",
+      ruleCandidateNotRule: "Only rule candidates can be converted to a business rule draft.",
+      ruleCandidateNotPending:
+        "This candidate already has a decision (converted / rejected / voided) ⇒ refresh to see the original candidate and the existing rule draft reference.",
+      ruleSourceRequired: "This rule candidate has no source and cannot become a rule draft ⇒ start modeling again.",
+      ruleDefinitionMissing:
+        "This rule candidate has no rule definition (definition) ⇒ start modeling again so the model produces one under the latest contract.",
+      ruleDefinitionInvalid:
+        "The rule definition is invalid (e.g. illegal operator / cross-domain field / code mismatch) ⇒ fix the reported issues and start modeling again.",
+      ruleCodeMismatch: "The rule code differs from definition.code ⇒ fix and start modeling again.",
+      ruleCodeTooLong: "The rule code exceeds 48 characters ⇒ shorten it and start modeling again.",
+      ruleDraftExists:
+        "A draft for this rule code already exists ⇒ approve/publish it or revoke the old draft in rule review first.",
     },
     actionModalHint: {
       accept: "Accepting only creates a draft — the effective ontology does not change at all; it takes effect only after you publish it on the canvas.",
       modify: "Modify only changes this draft; the effective ontology is untouched.",
       merge: "Merge = fold into the target key you fill in below; no new object is created.",
       reject: "Reject = do not adopt it, but the decision stays in the review history and can be checked any time.",
+      rule: "Creates a rule draft only; the active version stays unchanged; no auto approval or publishing.",
     }
   },
   dictionaryConfig: {

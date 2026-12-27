@@ -11,6 +11,8 @@ import type {
   ModelingCandidateEvent,
 } from "../../api/ontologyModeling";
 import { eventActionLabel, type Translate } from "./modelingLabels";
+import { ModelingRuleSection } from "./modelingRuleSection";
+import { parseRuleDraftRef } from "./ruleCandidate";
 import { AppNavLink } from "../../components/AppNavLink";
 import {
   buildDraftManagementPath,
@@ -31,16 +33,31 @@ function DraftSection(props: {
   if (!candidate.draftRef) return null;
   if (!isKnowledgeDraftKey(candidate.draftRef)) {
     // rule:CODE@version / 候选号 / 术语号不是知识草稿键 ⇒ 不提供草稿页入口。
+    const ruleRef = parseRuleDraftRef(candidate.draftRef);
     return (
-      <Paragraph>
+      <Paragraph data-testid="ontology-modeling-non-knowledge-draft">
         <Text strong>{t("ontologyModeling.draftSection")}</Text>
         <Text type="secondary">
           {" "}
           {t("ontologyModeling.draftRefLabel")}：{candidate.draftRef}
         </Text>
-        <Text type="secondary" style={{ marginLeft: 8 }}>
-          {t("ontologyModeling.nonDraftRefHint")}
-        </Text>
+        {ruleRef ? (
+          <>
+            <Text style={{ marginLeft: 8 }} data-testid="ontology-modeling-rule-draft-ref">
+              {t("ontologyModeling.ruleDraftRefExplain", {
+                code: ruleRef.code,
+                version: ruleRef.version,
+              })}
+            </Text>
+            <Text type="secondary" style={{ marginLeft: 8 }}>
+              {t("ontologyModeling.ruleDraftSectionHint")}
+            </Text>
+          </>
+        ) : (
+          <Text type="secondary" style={{ marginLeft: 8 }}>
+            {t("ontologyModeling.nonDraftRefHint")}
+          </Text>
+        )}
       </Paragraph>
     );
   }
@@ -89,20 +106,25 @@ function DraftSection(props: {
   );
 }
 
-/** 展开行：**候选载荷（JSON 原文 + 中文说明）+ 草稿回读 + 处置流水**。 */
+/** 展开行：**候选载荷（JSON 原文 + 中文说明）+ 规则转草稿 + 草稿回读 + 处置流水**。 */
 export function ModelingCandidateDetail(props: {
   candidate: ModelingCandidate;
   events: ModelingCandidateEvent[];
   draft?: KnowledgeDraftGroup | null;
   draftLoading?: boolean;
+  convertingRule?: boolean;
   t: Translate;
   onLoadHistory: (candidate: ModelingCandidate) => void;
   onLoadDraft?: (draftRef: string) => void;
+  onConvertRule?: (candidate: ModelingCandidate) => void;
+  onRegenerateRule?: (candidate: ModelingCandidate) => void;
 }): JSX.Element {
   const { candidate, events, t, onLoadHistory } = props;
   const draft = props.draft ?? null;
   const draftLoading = props.draftLoading ?? false;
   const onLoadDraft = props.onLoadDraft ?? (() => undefined);
+  const onConvertRule = props.onConvertRule ?? (() => undefined);
+  const onRegenerateRule = props.onRegenerateRule ?? (() => undefined);
   return (
     <Space direction="vertical" size={6} style={{ width: "100%" }}>
       <Paragraph>
@@ -115,6 +137,13 @@ export function ModelingCandidateDetail(props: {
           {JSON.stringify(candidate.payload ?? {}, null, 2)}
         </pre>
       </Paragraph>
+      <ModelingRuleSection
+        candidate={candidate}
+        t={t}
+        converting={props.convertingRule}
+        onConvert={onConvertRule}
+        onRegenerate={onRegenerateRule}
+      />
       <DraftSection
         candidate={candidate}
         draft={draft}

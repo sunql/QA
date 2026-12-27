@@ -445,7 +445,7 @@ async def test_rule_candidate_remains_blocked_pending_b2_review_contract(
     dbSession: AsyncSession,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """规则候选交 RULE-01 审阅（B2 契约未合入）⇒ 仍 409，不写草稿。"""
+    """规则候选不走普通接受 ⇒ 仍 409，不写本体草稿（提示已改为引导专用动作）。"""
     ids = await seedModelingData(dbSession)
     installFakeModel(
         monkeypatch,
@@ -469,6 +469,9 @@ async def test_rule_candidate_remains_blocked_pending_b2_review_contract(
     assert response.status_code == 409
     assert "ONT08_EDIT_NOT_DRAFTABLE" in response.text
     assert "RULE" in response.text
+    # V1.5.2 R13：旧「B2 审阅契约尚未合入」提示已过期 ⇒ 替换为专用动作引导。
+    assert "尚未合入" not in response.text
+    assert "转业务规则草稿" in response.text
     assert (
         await dbSession.execute(select(func.count(KnowledgeDraftChange.id)))
     ).scalar_one() == 0

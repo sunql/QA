@@ -29,13 +29,15 @@ from __future__ import annotations
 
 import logging
 import uuid
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any, Iterable
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domain.exceptions import NotFoundError, ValidationError
 from app.domain.gov_quality_models import (
     EVENT_ACKNOWLEDGED,
     EVENT_DETECTED,
@@ -55,16 +57,22 @@ from app.domain.gov_quality_models import (
     GovQualityIssueEvent,
     GovQualityScanBatch,
 )
+from app.domain.ops_feedback_models import OpsFeedbackCase
 
 from .checks import CategoryResult, Finding, runCategoryCheck
+from .linkage import (
+    executionVersionKey,
+    explicitCaseId,
+    explicitExecutionId,
+)
 from .rule_catalog import (
+    CATEGORY_ORDER,
     CHECK_STATE_ERROR,
     CHECK_STATE_FINDINGS,
     CHECK_STATE_NOT_RUN,
     CHECK_STATE_OK,
-    CATEGORY_ORDER,
-    RULES_BY_KEY,
     RULE_CATEGORY_BY_KEY,
+    RULES_BY_KEY,
 )
 
 logger = logging.getLogger(__name__)
@@ -483,6 +491,94 @@ async def recheckIssue(
     return issue
 
 
+async def confirmIssueLink(
+    session: AsyncSession,
+    *,
+    issueId: int,
+    actor: str,
+    caseId: int,
+    executionId: str | None = None,
+) -> GovQualityIssue:
+    """**人工确认整改关联**（admin）：把问题显式绑定到可核的反馈案件。
+
+    ⚠️ 只接受**可核**的关联：
+    - 反馈案件必须存在；
+    - 显式执行号（若有）必须与案件执行号一致；
+    - 问题对象键（``answer:<executionId>``）或显式执行号必须命中案件执行；
+    - 问题版本键必须等于该执行的答案版本（``versionMatch``）。
+    任一不满足 ⇒ ``404`` / ``422``，**不误配、不写证据**。
+
+    ⚠️ 只写 ``gov_quality_issue.evidence`` 的**新 dict 副本**（显式执行号 / 案件号 /
+    确认人 / 确认时间）+ 追加 ``REVIEWED`` 事件（``detail.linkConfirm``）；
+    **不改问题状态**、不删历史；重复确认幂等（不重复写事件）。
+    """
+    issue = await session.get(GovQualityIssue, issueId)
+    if issue is None:
+        raise NotFoundError(f"质量问题不存在：{issueId}")
+    case = await session.get(OpsFeedbackCase, caseId)
+    if case is None:
+        raise NotFoundError(f"反馈案件不存在：{caseId}")
+    normalizedExec = executionId.strip() if isinstance(executionId, str) else None
+    if normalizedExec and normalizedExec != case.execution_id:
+        raise ValidationError(
+            "执行号与反馈案件不一致，不能确认整改关联",
+            details={"code": "LINK_EXECUTION_MISMATCH", "caseId": caseId},
+        )
+    relatedExec = explicitExecutionId(issue)
+    if relatedExec is not None and relatedExec != case.execution_id:
+        raise ValidationError(
+            "问题证据里的执行号与反馈案件不一致，不能确认整改关联",
+            details={"code": "LINK_EXECUTION_MISMATCH", "caseId": caseId},
+        )
+    if (
+        issue.object_key != f"answer:{case.execution_id}"
+        and relatedExec != case.execution_id
+    ):
+        raise ValidationError(
+            "问题与反馈案件不是同一对象，不能确认整改关联",
+            details={"code": "LINK_OBJECT_MISMATCH", "caseId": caseId},
+        )
+    if issue.version_key not in (
+        executionVersionKey(case.execution_id),
+        case.execution_id,
+    ):
+        raise ValidationError(
+            "问题版本与本次执行不一致，不能确认整改关联",
+            details={"code": "LINK_VERSION_MISMATCH", "caseId": caseId},
+        )
+    alreadyConfirmed = (
+        relatedExec == case.execution_id
+        and explicitCaseId(issue) == case.id
+    )
+    if not alreadyConfirmed:
+        existingEvidence = issue.evidence if isinstance(issue.evidence, dict) else {}
+        issue.evidence = {
+            **existingEvidence,
+            "executionId": case.execution_id,
+            "feedbackCaseId": case.id,
+            "linkConfirmedBy": actor,
+            "linkConfirmedAt": datetime.now(UTC).isoformat(timespec="seconds"),
+        }
+        session.add(
+            GovQualityIssueEvent(
+                issue_id=issue.id,
+                event_type=EVENT_REVIEWED,
+                batch_no=None,
+                actor=actor,
+                detail={
+                    "linkConfirm": {
+                        "caseId": case.id,
+                        "executionId": case.execution_id,
+                        "versionKey": issue.version_key,
+                        "versionMatch": True,
+                    }
+                },
+            )
+        )
+    await session.commit()
+    return issue
+
+
 async def _issueById(session: AsyncSession, issueId: int) -> GovQualityIssue:
     """按 id 取问题（不存在 ⇒ ``ValueError``）。"""
     issue = await session.get(GovQualityIssue, issueId)
@@ -494,6 +590,7 @@ async def _issueById(session: AsyncSession, issueId: int) -> GovQualityIssue:
 __all__ = [
     "ScanOutcome",
     "acknowledgeIssue",
+    "confirmIssueLink",
     "newBatchNo",
     "recheckIssue",
     "resolveIssue",

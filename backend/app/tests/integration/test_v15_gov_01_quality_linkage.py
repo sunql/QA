@@ -1642,6 +1642,24 @@ async def test_扫描与复检超时未知不记零且不自动关单(
     events = (await client.get(f"{_ISSUES}/{target['id']}/events", headers=ADMIN)).json()
     assert not any(e["eventType"] == EVENT_RECHECK_CLOSED for e in events), events
 
+    # R14.T06：依赖恢复后重跑复检 ⇒ 仅「重新可检查」不等于业务已修复：
+    # 仍命中 ⇒ 问题保持开放（不自动关单）；重复扫描也不重复增单。
+    restoredRecheck = await client.post(
+        f"{_ISSUES}/{target['id']}/recheck", headers=ADMIN
+    )
+    assert restoredRecheck.status_code == 200, restoredRecheck.text
+    assert restoredRecheck.json()["status"] == STATUS_OPEN, restoredRecheck.json()
+    await client.post(_SCAN, headers=ADMIN)
+    afterRestore = (await client.get(_ISSUES, headers=ADMIN)).json()
+    sameKey = [
+        row
+        for row in afterRestore
+        if row["objectKey"] == "class:TIMEOUT_CLASS"
+        and row["ruleKey"] == "OWNER_MISSING"
+    ]
+    assert len(sameKey) == 1, sameKey
+    assert sameKey[0]["id"] == target["id"], sameKey
+
 
 async def test_回链_真实会话撤权后统计与详情拒绝且不泄露(
     client: AsyncClient, dbSession: AsyncSession
@@ -1700,3 +1718,345 @@ async def test_回链_真实会话撤权后统计与详情拒绝且不泄露(
     afterSummary = await client.get(_SUMMARY, headers=headers)
     assert afterSummary.status_code in (401, 403), afterSummary.text
     assert "totalVisible" not in afterSummary.text
+
+
+async def test_回链_人工确认整改关联仅可核才写且不误配(
+    client: AsyncClient, dbSession: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """R14.T02：人工确认整改关联（B4 最小契约）只接受可核关联，不误配。
+
+    - 依赖恢复 / 未确认前：同对象同版本但无显式证据 ⇒ ``POSSIBLE``（不是 CONFIRMED）；
+    - 写面 ``POST /issues/{issueId}/confirm-link`` 仅 admin；案件不存在 404；
+      执行号 / 对象 / 版本任一不一致 ⇒ 422，证据与事件不变；
+    - 可核确认后 ⇒ 证据显式写入（新 dict）+ ``REVIEWED`` 审计事件，
+      两端 trace / detail 判定转 ``CONFIRMED`` 且 ``versionMatch=True``；
+      同对象另一版本仍 ``POSSIBLE / versionMatch=False``（可区分、不误挂）；
+    - 重复确认幂等（不重复写事件）；问题状态不变（状态仍由 B4 状态机管）。
+    """
+    _enableOps(monkeypatch)
+    executionId = str(uuid.uuid4())
+    otherExecution = str(uuid.uuid4())
+    await _seedAppRun(
+        dbSession, executionId=executionId, userId="gov01-reader-a", sessionId="s-r14-confirm"
+    )
+    caseId, _ = await _feedbackCase(
+        client, executionId=executionId, sessionId="s-r14-confirm"
+    )
+    issueGood = await _answerIssue(
+        dbSession,
+        executionId=executionId,
+        versionKey=f"exec:{executionId}",
+        title="回答证据缺失（待人工确认）",
+    )
+    issueOtherVersion = await _answerIssue(
+        dbSession,
+        executionId=executionId,
+        versionKey=f"exec:{otherExecution}",
+        title="回答证据缺失（同对象另一版本）",
+    )
+    issueOtherObject = await _answerIssue(
+        dbSession,
+        executionId=otherExecution,
+        versionKey=f"exec:{otherExecution}",
+        title="回答证据缺失（另一对象）",
+    )
+
+    # 未确认前：trace 里同对象同版本仍只是「可能相关」。
+    traceBefore = await client.get(
+        f"{_OPS_FEEDBACK}/cases/{caseId}/trace", headers=ADMIN
+    )
+    assert traceBefore.status_code == 200, traceBefore.text
+    byIdBefore = {item["id"]: item for item in traceBefore.json()["linkedIssues"]}
+    assert byIdBefore[issueGood.id]["relation"] == "POSSIBLE", byIdBefore[issueGood.id]
+    assert byIdBefore[issueGood.id]["versionMatch"] is True
+    assert byIdBefore[issueOtherVersion.id]["relation"] == "POSSIBLE"
+    assert byIdBefore[issueOtherVersion.id]["versionMatch"] is False
+
+    confirmUrl = f"{_ISSUES}/{issueGood.id}/confirm-link"
+    # 非 admin ⇒ 403（不扩权）。
+    denied = await client.post(confirmUrl, headers=READER_A, params={"caseId": caseId})
+    assert denied.status_code == 403, denied.text
+    # 缺 caseId ⇒ 422（FastAPI 参数校验）；案件不存在 ⇒ 404。
+    missingCase = await client.post(confirmUrl, headers=ADMIN)
+    assert missingCase.status_code == 422, missingCase.text
+    noCase = await client.post(confirmUrl, headers=ADMIN, params={"caseId": 99999999})
+    assert noCase.status_code == 404, noCase.text
+    # 执行号与案件不一致 ⇒ 422，不写证据。
+    execMismatch = await client.post(
+        confirmUrl,
+        headers=ADMIN,
+        params={"caseId": caseId, "executionId": otherExecution},
+    )
+    assert execMismatch.status_code == 422, execMismatch.text
+    # 同对象另一版本（versionMatch=False）⇒ 422，不误配成已确认。
+    versionMismatch = await client.post(
+        f"{_ISSUES}/{issueOtherVersion.id}/confirm-link",
+        headers=ADMIN,
+        params={"caseId": caseId},
+    )
+    assert versionMismatch.status_code == 422, versionMismatch.text
+    # 另一对象 / 无对象关联 ⇒ 422。
+    objectMismatch = await client.post(
+        f"{_ISSUES}/{issueOtherObject.id}/confirm-link",
+        headers=ADMIN,
+        params={"caseId": caseId},
+    )
+    assert objectMismatch.status_code == 422, objectMismatch.text
+    for unchangedId in (issueGood.id, issueOtherVersion.id, issueOtherObject.id):
+        detail = await client.get(f"{_ISSUES}/{unchangedId}", headers=ADMIN)
+        assert detail.json()["evidence"] in (None, {}), detail.json()
+        events = await client.get(f"{_ISSUES}/{unchangedId}/events", headers=ADMIN)
+        assert events.json() == [], events.json()
+
+    # 可核确认 ⇒ 200，写入显式证据 + 审计事件；状态不变（仍 OPEN）。
+    confirmed = await client.post(
+        confirmUrl,
+        headers=ADMIN,
+        params={"caseId": caseId, "executionId": executionId},
+    )
+    assert confirmed.status_code == 200, confirmed.text
+    confirmedBody = confirmed.json()
+    assert confirmedBody["status"] == STATUS_OPEN, confirmedBody
+    assert confirmedBody["evidence"]["executionId"] == executionId
+    assert confirmedBody["evidence"]["feedbackCaseId"] == caseId
+    assert confirmedBody["evidence"]["linkConfirmedBy"] == "gov01-admin"
+    assert confirmedBody["evidence"]["linkConfirmedAt"]
+    assert confirmedBody["lastRecheck"] is None, confirmedBody
+    assert confirmedBody["feedbackLinks"][0]["relation"] == "CONFIRMED"
+    assert confirmedBody["feedbackLinks"][0]["versionMatch"] is True
+
+    eventsAfter = (
+        await client.get(f"{_ISSUES}/{issueGood.id}/events", headers=ADMIN)
+    ).json()
+    reviewEvents = [e for e in eventsAfter if e["eventType"] == "REVIEWED"]
+    assert len(reviewEvents) == 1, eventsAfter
+    assert reviewEvents[0]["detail"]["linkConfirm"] == {
+        "caseId": caseId,
+        "executionId": executionId,
+        "versionKey": f"exec:{executionId}",
+        "versionMatch": True,
+    }, reviewEvents[0]
+
+    # 重复确认幂等：不重复追加审计事件。
+    repeated = await client.post(
+        confirmUrl, headers=ADMIN, params={"caseId": caseId}
+    )
+    assert repeated.status_code == 200, repeated.text
+    eventsRepeated = (
+        await client.get(f"{_ISSUES}/{issueGood.id}/events", headers=ADMIN)
+    ).json()
+    assert len(
+        [e for e in eventsRepeated if e["eventType"] == "REVIEWED"]
+    ) == 1, eventsRepeated
+
+    # 两端判定一致：trace 上该条 CONFIRMED（显式证据两项 + objectKey），
+    # 同对象另一版本仍 POSSIBLE 且 versionMatch=False（展示可区分）。
+    traceAfter = await client.get(
+        f"{_OPS_FEEDBACK}/cases/{caseId}/trace", headers=ADMIN
+    )
+    assert traceAfter.status_code == 200, traceAfter.text
+    byIdAfter = {item["id"]: item for item in traceAfter.json()["linkedIssues"]}
+    assert byIdAfter[issueGood.id]["relation"] == "CONFIRMED", byIdAfter[issueGood.id]
+    assert byIdAfter[issueGood.id]["versionMatch"] is True
+    assert "evidence.executionId" in byIdAfter[issueGood.id]["matchedBy"]
+    assert "evidence.feedbackCaseId" in byIdAfter[issueGood.id]["matchedBy"]
+    assert byIdAfter[issueOtherVersion.id]["relation"] == "POSSIBLE"
+    assert byIdAfter[issueOtherVersion.id]["versionMatch"] is False
+    assert issueOtherObject.id not in byIdAfter
+
+    otherVersionDetail = await client.get(
+        f"{_ISSUES}/{issueOtherVersion.id}", headers=ADMIN
+    )
+    assert otherVersionDetail.status_code == 200, otherVersionDetail.text
+    otherLink = otherVersionDetail.json()["feedbackLinks"][0]
+    assert otherLink["caseId"] == caseId
+    assert otherLink["relation"] == "POSSIBLE", otherLink
+    assert otherLink["versionMatch"] is False, otherLink
+
+    import json
+
+    _writeEvidence(
+        "confirm-link-sample.json",
+        json.dumps(
+            {
+                "protocolVersion": "gov01-quality-link/v1",
+                "interface": "POST /api/v1/governance/quality/issues/{issueId}/confirm-link?caseId=&executionId=",
+                "issueId": issueGood.id,
+                "caseId": caseId,
+                "executionId": executionId,
+                "evidenceAfter": confirmedBody["evidence"],
+                "eventsAfter": reviewEvents,
+                "traceLinkedIssuesAfter": traceAfter.json()["linkedIssues"],
+                "rejectionSamples": [
+                    {"identity": "non-admin", "status": denied.status_code},
+                    {"caseId": "missing", "status": missingCase.status_code},
+                    {"caseId": 99999999, "status": noCase.status_code},
+                    {"executionId": otherExecution, "status": execMismatch.status_code},
+                    {"issueId": issueOtherVersion.id, "reason": "versionMismatch", "status": versionMismatch.status_code},
+                    {"issueId": issueOtherObject.id, "reason": "objectMismatch", "status": objectMismatch.status_code},
+                ],
+            },
+            ensure_ascii=False,
+            indent=2,
+        ),
+    )
+
+
+async def test_回链_两条反馈重放交叉验证与同键异组织不串单(
+    client: AsyncClient, dbSession: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """R14.T05：同题目两条反馈（原案 + 重放）交叉验证；同键异组织不串单。
+
+    - 原案与重放案件共享 ``sampleKey`` 但执行号不同 ⇒ trace / 回链各自只命中
+      自己执行号的回答对象，不互相串单；重放保留 ``replayOfCaseId``；
+    - 旧运行与旧反馈案件保留（重放不改原案执行号 / 状态）；
+    - 同对象键但跨组织（dept-b）列表回链过滤为空集、详情 404 且无标题/版本/链接。
+    """
+    _enableOps(monkeypatch)
+    executionA = str(uuid.uuid4())
+    executionB = str(uuid.uuid4())
+    runIdA = await _seedAppRun(
+        dbSession, executionId=executionA, userId="gov01-reader-a", sessionId="s-r14-a"
+    )
+    await _seedAppRun(
+        dbSession, executionId=executionB, userId="gov01-reader-a", sessionId="s-r14-b"
+    )
+    caseA, _ = await _feedbackCase(
+        client, executionId=executionA, sessionId="s-r14-a"
+    )
+    attributed = await client.post(
+        f"{_OPS_FEEDBACK}/cases/{caseA}/attribution",
+        headers=ADMIN,
+        json={"attribution": "DATA_QUALITY"},
+    )
+    assert attributed.status_code == 200, attributed.text
+    approved = await client.post(
+        f"{_OPS_FEEDBACK}/cases/{caseA}/approval",
+        headers=ADMIN,
+        json={"approved": True},
+    )
+    assert approved.status_code == 200, approved.text
+    replayed = await client.post(
+        f"{_OPS_FEEDBACK}/cases/{caseA}/replay",
+        headers=ADMIN,
+        json={"executionId": executionB},
+    )
+    assert replayed.status_code == 200, replayed.text
+    replayPayload = replayed.json()
+    caseB = int(replayPayload["replay"]["id"])
+    assert caseB != caseA
+    assert replayPayload["replay"]["sampleKey"] == replayPayload["original"]["sampleKey"]
+    assert replayPayload["replay"]["replayOfCaseId"] == caseA
+    assert replayPayload["original"]["executionId"] == executionA
+    assert replayPayload["replay"]["executionId"] == executionB
+
+    issueA = await _answerIssue(
+        dbSession,
+        executionId=executionA,
+        versionKey=f"exec:{executionA}",
+        evidence={"executionId": executionA},
+        title="回答证据缺失（原反馈确认）",
+    )
+    issueA2 = await _answerIssue(
+        dbSession,
+        executionId=executionA,
+        versionKey=f"exec:{executionB}",
+        title="回答证据缺失（原反馈同对象异版本）",
+    )
+    issueB = await _answerIssue(
+        dbSession,
+        executionId=executionB,
+        versionKey=f"exec:{executionB}",
+        title="回答证据缺失（重放反馈）",
+    )
+
+    traceA = await client.get(
+        f"{_OPS_FEEDBACK}/cases/{caseA}/trace", headers=ADMIN
+    )
+    assert traceA.status_code == 200, traceA.text
+    bodyA = traceA.json()
+    assert bodyA["identifiers"]["sampleKey"] == bodyA["identifiers"]["questionKey"]
+    assert bodyA["identifiers"]["executionId"] == executionA
+    assert bodyA["identifiers"]["replayExecutionId"] == executionB
+    linkedA = {item["id"]: item for item in bodyA["linkedIssues"]}
+    assert set(linkedA) == {issueA.id, issueA2.id}, linkedA
+    assert issueB.id not in linkedA
+    assert linkedA[issueA.id]["relation"] == "CONFIRMED"
+    assert linkedA[issueA.id]["versionMatch"] is True
+    assert linkedA[issueA2.id]["relation"] == "POSSIBLE"
+    assert linkedA[issueA2.id]["versionMatch"] is False
+    backLinkA = bodyA["navigation"]["backLink"]
+    assert backLinkA["caseId"] == caseA
+    assert backLinkA["executionId"] == executionA
+    assert backLinkA["objectKey"] == f"answer:{executionA}"
+    assert backLinkA["versionKey"] == f"exec:{executionA}"
+
+    traceB = await client.get(
+        f"{_OPS_FEEDBACK}/cases/{caseB}/trace", headers=ADMIN
+    )
+    assert traceB.status_code == 200, traceB.text
+    bodyB = traceB.json()
+    assert bodyB["identifiers"]["sampleKey"] == bodyA["identifiers"]["sampleKey"]
+    assert bodyB["identifiers"]["executionId"] == executionB
+    assert bodyB["identifiers"]["replayOfCaseId"] == caseA
+    assert [item["id"] for item in bodyB["linkedIssues"]] == [issueB.id], bodyB[
+        "linkedIssues"
+    ]
+    assert bodyB["linkedIssues"][0]["relation"] == "POSSIBLE"
+    assert bodyB["linkedIssues"][0]["versionMatch"] is True
+    backLinkB = bodyB["navigation"]["backLink"]
+    assert backLinkB["caseId"] == caseB
+    assert backLinkB["executionId"] == executionB
+    assert backLinkB["objectKey"] == f"answer:{executionB}"
+    assert backLinkA["path"] != backLinkB["path"]
+
+    # 旧运行 / 旧反馈案件保留：原案执行号不变，详情仍指向原运行与原案件。
+    originalCase = await client.get(
+        f"{_OPS_FEEDBACK}/cases/{caseA}", headers=ADMIN
+    )
+    assert originalCase.status_code == 200, originalCase.text
+    assert originalCase.json()["case"]["executionId"] == executionA
+    detailA = await client.get(f"{_ISSUES}/{issueA.id}", headers=ADMIN)
+    assert detailA.status_code == 200, detailA.text
+    detailABody = detailA.json()
+    assert detailABody["sourceRun"]["executionId"] == executionA
+    assert detailABody["sourceRun"]["runId"] == runIdA
+    assert detailABody["feedbackLinks"] == [
+        {
+            "caseId": caseA,
+            "feedbackId": detailABody["feedbackLinks"][0]["feedbackId"],
+            "executionId": executionA,
+            "state": "APPROVED",
+            "relation": "CONFIRMED",
+            "versionMatch": True,
+        }
+    ], detailABody["feedbackLinks"]
+
+    # 同键异组织：dept-b 用户列表回链过滤为空集、详情 404 且无标题 / 版本 / 链接。
+    deniedList = await client.get(
+        _ISSUES,
+        headers=READER_B,
+        params={
+            "objectKey": f"answer:{executionA}",
+            "versionKey": f"exec:{executionA}",
+        },
+    )
+    assert deniedList.status_code == 200
+    assert deniedList.json() == [], deniedList.json()
+    deniedDetail = await client.get(f"{_ISSUES}/{issueA.id}", headers=READER_B)
+    assert deniedDetail.status_code == 404, deniedDetail.text
+    assert "ANSWER_EVIDENCE_MISSING" not in deniedDetail.text
+    assert "回答证据缺失" not in deniedDetail.text
+    assert f"exec:{executionA}" not in deniedDetail.text
+    assert "backLink" not in deniedDetail.text
+    # 同部门用户可见（owner=dept-a）。
+    visibleList = await client.get(
+        _ISSUES,
+        headers=READER_A,
+        params={
+            "objectKey": f"answer:{executionA}",
+            "versionKey": f"exec:{executionA}",
+        },
+    )
+    assert visibleList.status_code == 200, visibleList.text
+    assert [row["id"] for row in visibleList.json()] == [issueA.id]

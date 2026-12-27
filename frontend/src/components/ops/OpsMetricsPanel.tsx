@@ -35,6 +35,7 @@ import {
   fetchOpsMetricsExport,
   fetchOpsMetricsSummary,
 } from "../../api/opsMetrics";
+import { statusOf } from "../../api/document";
 import { useTranslation } from "../../i18n";
 import { useTablePagination } from "../../utils/useTablePagination";
 import { downloadBlob } from "../../utils/download";
@@ -114,6 +115,7 @@ export default function OpsMetricsPanel({
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [authDenied, setAuthDenied] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -125,7 +127,14 @@ export default function OpsMetricsPanel({
         const detail = await fetchOpsMetricExecutions({ limit: 50 });
         setRows(detail.rows);
       }
+      setAuthDenied(false);
     } catch (err) {
+      // 撤权（401/403）⇒ 清除旧指标 / 明细并收起导出入口，不留旧证据。
+      if (statusOf(err) === 401 || statusOf(err) === 403) {
+        setSummary(null);
+        setRows([]);
+        setAuthDenied(true);
+      }
       setError(err instanceof Error ? err.message : "unknown");
     } finally {
       setLoading(false);
@@ -141,8 +150,15 @@ export default function OpsMetricsPanel({
     try {
       const blob = await fetchOpsMetricsExport();
       downloadBlob(blob, "ops-metrics-export.csv");
-    } catch {
-      message.error(t("opsMetrics.exportFailed"));
+    } catch (err) {
+      if (statusOf(err) === 401 || statusOf(err) === 403) {
+        setSummary(null);
+        setRows([]);
+        setAuthDenied(true);
+        message.error(t("opsMetrics.exportForbidden"));
+      } else {
+        message.error(t("opsMetrics.exportFailed"));
+      }
     } finally {
       setExporting(false);
     }
@@ -228,13 +244,16 @@ export default function OpsMetricsPanel({
               label: t(`opsMetrics.dimensions.${value}`),
             }))}
           />
-          <Button
-            size="small"
-            loading={exporting}
-            onClick={() => void onExport()}
-          >
-            {t("opsMetrics.export")}
-          </Button>
+          {authDenied ? null : (
+            <Button
+              size="small"
+              loading={exporting}
+              onClick={() => void onExport()}
+              title={t("opsMetrics.exportHint")}
+            >
+              {t("opsMetrics.export")}
+            </Button>
+          )}
           <Button
             size="small"
             icon={<ReloadOutlined />}
@@ -254,7 +273,7 @@ export default function OpsMetricsPanel({
           type="error"
           showIcon
           style={{ margin: "12px 0" }}
-          message={t("opsMetrics.loadFailed")}
+          message={t(authDenied ? "opsMetrics.forbidden" : "opsMetrics.loadFailed")}
         />
       ) : null}
       {summary && summary.state === "NO_DATA" ? (

@@ -18,7 +18,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { App } from "antd";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import GovernanceQualityPanel from "../pages/quality/GovernanceQualityPanel";
 import { useAuthStore } from "../stores/authStore";
 import type { AuthMeRead } from "../types/auth";
@@ -27,6 +27,15 @@ import type {
   GovQualitySummary,
 } from "../types/governanceQuality";
 import * as api from "../api/governanceQuality";
+import {
+  QUALITY_FALLBACK_PATH,
+  buildFeedbackReturnPath,
+  buildIssueDetailLink,
+  buildSafeQualityLink,
+  isConfirmedFeedbackLink,
+  parseCaseIdParam,
+  sanitizeQualityBackLinkParams,
+} from "../utils/governanceQualityLink";
 
 vi.mock("../api/governanceQuality");
 vi.mock("../components/EChart", () => ({
@@ -149,11 +158,19 @@ const DETAIL_ISSUE: GovQualityIssue = {
   },
 };
 
+function LocationProbe() {
+  const location = useLocation();
+  return (
+    <div data-testid="location-probe">{`${location.pathname}${location.search}`}</div>
+  );
+}
+
 function renderPanel(initialEntries: string[] = ["/data-quality?tab=governanceQuality"]) {
   return render(
     <App>
       <MemoryRouter initialEntries={initialEntries}>
         <GovernanceQualityPanel />
+        <LocationProbe />
       </MemoryRouter>
     </App>,
   );
@@ -376,5 +393,378 @@ describe("GovernanceQualityPanel", () => {
     expect(screen.queryByTestId("govq-detail-acknowledge")).toBeNull();
     expect(screen.queryByTestId("govq-detail-open-run")).toBeNull();
     expect(screen.queryByTestId("govq-detail-feedback-7")).toBeNull();
+  });
+
+  it("POSSIBLE 与未过 versionMatch 的关联不展示为已确认（中文可区分）", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.getIssue).mockResolvedValue({
+      ...DETAIL_ISSUE,
+      feedbackLinks: [
+        {
+          caseId: 7,
+          feedbackId: 3,
+          executionId: "exec-b4-detail",
+          state: "APPROVED",
+          relation: "CONFIRMED",
+          versionMatch: true,
+        },
+        {
+          caseId: 8,
+          feedbackId: 4,
+          executionId: "exec-b4-detail",
+          state: "APPROVED",
+          relation: "CONFIRMED",
+          versionMatch: false,
+        },
+        {
+          caseId: 9,
+          feedbackId: 5,
+          executionId: "exec-b4-detail",
+          state: "OPEN",
+          relation: "POSSIBLE",
+          versionMatch: true,
+        },
+        {
+          caseId: 10,
+          feedbackId: 6,
+          executionId: "exec-b4-detail",
+          state: "OPEN",
+          relation: "POSSIBLE",
+          versionMatch: false,
+        },
+      ],
+    });
+    renderPanel();
+    await waitFor(() => expect(screen.getByTestId("govq-panel")).toBeTruthy());
+    await user.click(screen.getByTestId("govq-detail-11"));
+    await waitFor(() => expect(screen.getByTestId("govq-detail-feedback-10")).toBeTruthy());
+
+    expect(screen.getByTestId("govq-detail-relation-7").textContent).toBe(
+      "经确认的整改关联",
+    );
+    expect(screen.getByTestId("govq-detail-relation-8").textContent).toContain(
+      "不视为已确认",
+    );
+    expect(screen.getByTestId("govq-detail-relation-8").textContent).not.toBe(
+      "经确认的整改关联",
+    );
+    expect(screen.getByTestId("govq-detail-relation-9").textContent).toBe(
+      "可能相关（未经确认）",
+    );
+    expect(screen.getByTestId("govq-detail-relation-10").textContent).toContain(
+      "未经确认",
+    );
+    // 状态 / 版本都是中文可区分，不暴露裸枚举。
+    expect(screen.getByTestId("govq-detail-version-match-7").textContent).toBe("版本一致");
+    expect(screen.getByTestId("govq-detail-version-match-8").textContent).toBe("版本不一致");
+    const text = document.body.textContent ?? "";
+    expect(text).not.toMatch(/CONFIRMED|POSSIBLE/);
+    expect(text).toContain("已批准");
+  });
+
+  it("问题详情去反馈页带 caseId（返回原反馈并自动打开对应追踪）", async () => {
+    const user = userEvent.setup();
+    renderPanel([
+      "/data-quality?tab=governanceQuality&objectKey=class:DEMO&versionKey=v1&caseId=7&issueId=11",
+    ]);
+    await waitFor(() => expect(api.getIssue).toHaveBeenCalledWith(11));
+    await user.click(screen.getByTestId("govq-detail-open-feedback-7"));
+    await waitFor(() =>
+      expect(screen.getByTestId("location-probe").textContent).toBe(
+        "/retrieval-evals?caseId=7",
+      ),
+    );
+
+  });
+
+  it("回链横幅去反馈页带 caseId（不是裸 /retrieval-evals）", async () => {
+    const user = userEvent.setup();
+    renderPanel([
+      "/data-quality?tab=governanceQuality&objectKey=class:DEMO&versionKey=v1&caseId=7",
+    ]);
+    await waitFor(() => expect(screen.getByTestId("govq-backlink-open-feedback")).toBeTruthy());
+    await user.click(screen.getByTestId("govq-backlink-open-feedback"));
+    await waitFor(() =>
+      expect(screen.getByTestId("location-probe").textContent).toBe(
+        "/retrieval-evals?caseId=7",
+      ),
+    );
+  });
+
+  it("拒绝非法回链参数 / 伪造对象 / 未知查询串，并给清除定位的安全退路", async () => {
+    const user = userEvent.setup();
+    renderPanel([
+      "/data-quality?tab=governanceQuality&objectKey=javascript:alert(1)&evil=1",
+    ]);
+    await waitFor(() => expect(screen.getByTestId("govq-panel")).toBeTruthy());
+    expect(screen.getByTestId("govq-backlink-invalid")).toBeTruthy();
+    expect(screen.queryByTestId("govq-backlink-banner")).toBeNull();
+    expect(screen.queryByTestId("govq-backlink-open-feedback")).toBeNull();
+    await waitFor(() => expect(api.listIssues).toHaveBeenCalledWith({ limit: 200 }));
+    for (const call of vi.mocked(api.listIssues).mock.calls) {
+      expect(call[0]?.objectKey).toBeUndefined();
+      expect(call[0]?.versionKey).toBeUndefined();
+    }
+    await user.click(screen.getByTestId("govq-backlink-clear"));
+    await waitFor(() =>
+      expect(screen.getByTestId("location-probe").textContent).toBe(
+        QUALITY_FALLBACK_PATH,
+      ),
+    );
+  });
+
+  it("伪造 issueId / caseId 不触发详情请求也不显示案件号", async () => {
+    renderPanel([
+      "/data-quality?tab=governanceQuality&issueId=999abc&caseId=abc",
+    ]);
+    await waitFor(() => expect(screen.getByTestId("govq-panel")).toBeTruthy());
+    expect(screen.getByTestId("govq-backlink-invalid")).toBeTruthy();
+    expect(api.getIssue).not.toHaveBeenCalled();
+    expect(document.body.textContent).not.toContain("来源反馈案件");
+  });
+
+  it("切换回链记录时不以迟到响应覆盖新记录（无旧详情）", async () => {
+    const user = userEvent.setup();
+    let resolveOld: (value: GovQualityIssue) => void = () => undefined;
+    vi.mocked(api.getIssue)
+      .mockImplementationOnce(
+        () =>
+          new Promise<GovQualityIssue>((resolve) => {
+            resolveOld = resolve;
+          }),
+      )
+      .mockResolvedValueOnce({
+        ...DETAIL_ISSUE,
+        id: 12,
+        objectKey: "class:OTHER",
+        title: "新详情标题",
+      });
+    function SwitchHarness() {
+      const navigate = useNavigate();
+      return (
+        <>
+          <button
+            type="button"
+            data-testid="go-to-issue-12"
+            onClick={() =>
+              navigate("/data-quality?tab=governanceQuality&issueId=12")
+            }
+          >
+            go
+          </button>
+          <GovernanceQualityPanel />
+          <LocationProbe />
+        </>
+      );
+    }
+    render(
+      <App>
+        <MemoryRouter
+          initialEntries={["/data-quality?tab=governanceQuality&issueId=11"]}
+        >
+          <SwitchHarness />
+        </MemoryRouter>
+      </App>,
+    );
+    await waitFor(() => expect(api.getIssue).toHaveBeenCalledWith(11));
+    await user.click(screen.getByTestId("go-to-issue-12"));
+    await waitFor(() => expect(api.getIssue).toHaveBeenCalledWith(12));
+    await waitFor(() => expect(screen.getByText("新详情标题")).toBeTruthy());
+
+    resolveOld({
+      ...DETAIL_ISSUE,
+      id: 11,
+      title: "旧详情标题",
+    });
+    await waitFor(() => expect(screen.getByText("新详情标题")).toBeTruthy());
+    expect(screen.queryByText("旧详情标题")).toBeNull();
+  });
+
+  it("撤权（403）后清空列表 / 汇总 / 详情旧证据", async () => {
+    const user = userEvent.setup();
+    renderPanel();
+    await waitFor(() => expect(screen.getByText("class:DEMO")).toBeTruthy());
+    const forbidden = Object.assign(new Error("forbidden"), { status: 403 });
+    vi.mocked(api.getSummary).mockRejectedValue(forbidden);
+    vi.mocked(api.listIssues).mockRejectedValue(forbidden);
+    vi.mocked(api.getTrend).mockRejectedValue(forbidden);
+    await user.click(screen.getAllByRole("button", { name: /刷\s*新/ })[0]);
+    await waitFor(() => expect(screen.getByText("质量联查数据加载失败，请重试。")).toBeTruthy());
+    expect(screen.queryByText("class:DEMO")).toBeNull();
+    expect(screen.queryByTestId("govq-detail-11")).toBeNull();
+  });
+
+  it("详情 403 给出中文可操作提示并可重试；纯键盘可打开详情", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.getIssue).mockRejectedValueOnce(
+      Object.assign(new Error("forbidden"), { status: 403 }),
+    );
+    renderPanel();
+    await waitFor(() => expect(screen.getByTestId("govq-panel")).toBeTruthy());
+    const detailButton = screen.getByTestId("govq-detail-11");
+    detailButton.focus();
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(api.getIssue).toHaveBeenCalledWith(11));
+    await waitFor(() => expect(screen.getByTestId("govq-detail-error")).toBeTruthy());
+    expect(screen.getByTestId("govq-detail-error").textContent).toContain("无权查看");
+    // 失败重试：点重试后重新拉取成功。
+    vi.mocked(api.getIssue).mockResolvedValueOnce(DETAIL_ISSUE);
+    await user.click(screen.getByTestId("govq-detail-retry"));
+    await waitFor(() => expect(screen.getByText("问题详情")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("反馈案件 #7")).toBeTruthy());
+  });
+
+  it("空数据：空态可读（不等于未运行）", async () => {
+    vi.mocked(api.listIssues).mockResolvedValueOnce([]);
+    renderPanel();
+    await waitFor(() => expect(screen.getByTestId("govq-panel")).toBeTruthy());
+    expect(screen.getByText("当前可见范围内没有问题。")).toBeTruthy();
+  });
+
+  it("长文本：长标题完整渲染不崩", async () => {
+    const longTitle = "超长问题标题".repeat(30);
+    vi.mocked(api.getIssue).mockResolvedValueOnce({
+      ...DETAIL_ISSUE,
+      title: longTitle,
+    });
+    renderPanel();
+    await waitFor(() => expect(screen.getByTestId("govq-panel")).toBeTruthy());
+    const user = userEvent.setup();
+    await user.click(screen.getByTestId("govq-detail-11"));
+    await waitFor(() => expect(screen.getByText(longTitle)).toBeTruthy());
+  });
+});
+
+describe("governanceQualityLink 安全校验", () => {
+  const VALID_PATH =
+    "/data-quality?tab=governanceQuality&objectKey=answer%3Aexec-1&versionKey=exec%3Aexec-1&executionId=exec-1&caseId=7&issueId=11";
+
+  it("合法契约回链规范化后保留全部允许参数", () => {
+    const safe = buildSafeQualityLink(VALID_PATH);
+    expect(safe).toBeTruthy();
+    const params = new URLSearchParams((safe as string).split("?")[1]);
+    expect(params.get("tab")).toBe("governanceQuality");
+    expect(params.get("objectKey")).toBe("answer:exec-1");
+    expect(params.get("versionKey")).toBe("exec:exec-1");
+    expect(params.get("executionId")).toBe("exec-1");
+    expect(params.get("caseId")).toBe("7");
+    expect(params.get("issueId")).toBe("11");
+    // 含 # 的对象键也允许（answer:<pageId>#<claimId>）。
+    expect(
+      buildSafeQualityLink(
+        "/data-quality?tab=governanceQuality&objectKey=answer%3Apage1%23claim2",
+      ),
+    ).toContain("objectKey=answer%3Apage1%23claim2");
+  });
+
+  it("拒绝外域 / 协议相对 / 其它协议 / 编码绕过 / 未知与重复参数 / 伪造对象键", () => {
+    const badPaths = [
+      "https://evil.com/data-quality?tab=governanceQuality&objectKey=class:DEMO",
+      "//evil.com/data-quality?tab=governanceQuality&objectKey=class:DEMO",
+      "/\\evil.com/data-quality?tab=governanceQuality&objectKey=class:DEMO",
+      "javascript:alert(1)",
+      "/data-quality?tab=governanceQuality&objectKey=class:DEMO#frag",
+      "/data-quality%3Ftab=governanceQuality&objectKey=class:DEMO",
+      "/data-quality/../data-quality?tab=governanceQuality&objectKey=class:DEMO",
+      "/data-quality?tab=governanceQuality&objectKey=class:DEMO&next=https://evil.com",
+      "/data-quality?tab=governanceQuality&objectKey=class:DEMO&objectKey=answer:x",
+      "/data-quality?tab=governanceQuality&objectKey=evil%3Afoo",
+      "/data-quality?tab=governanceQuality&objectKey=class%3ADEMO%2F%2F..",
+      "/data-quality?tab=other&objectKey=class:DEMO",
+      "/data-quality?tab=governanceQuality&caseId=abc",
+      "/data-quality?tab=governanceQuality&issueId=0",
+      "",
+      null,
+      undefined,
+    ];
+    for (const bad of badPaths) {
+      expect(buildSafeQualityLink(bad)).toBeNull();
+    }
+  });
+
+  it("无授权回链不推测 URL；附 issueId 仍仅用已授权回链参数", () => {
+    expect(buildIssueDetailLink(null, 42)).toBeNull();
+    expect(
+      buildIssueDetailLink(
+        {
+          protocolVersion: "gov01-quality-link/v1",
+          objectKey: "answer:exec-1",
+          versionKey: "exec:exec-1",
+          executionId: "exec-1",
+          caseId: 7,
+          issueId: null,
+          path: "https://evil.com/x",
+        },
+        42,
+      ),
+    ).toBeNull();
+    const link = buildIssueDetailLink(
+      {
+        protocolVersion: "gov01-quality-link/v1",
+        objectKey: "answer:exec-1",
+        versionKey: "exec:exec-1",
+        executionId: "exec-1",
+        caseId: 7,
+        issueId: null,
+        path: VALID_PATH,
+      },
+      42,
+    );
+    expect(link).toBeTruthy();
+    const params = new URLSearchParams((link as string).split("?")[1]);
+    expect(params.get("issueId")).toBe("42");
+    expect(params.get("objectKey")).toBe("answer:exec-1");
+  });
+
+  it("反馈返回路径只接受正整数 caseId；caseId 深链解析同口径", () => {
+    expect(buildFeedbackReturnPath(7)).toBe("/retrieval-evals?caseId=7");
+    expect(buildFeedbackReturnPath("7")).toBe("/retrieval-evals?caseId=7");
+    for (const bad of [null, undefined, "", 0, -1, "abc", "7;evil"]) {
+      expect(buildFeedbackReturnPath(bad as never)).toBeNull();
+    }
+    expect(parseCaseIdParam("11")).toBe(11);
+    expect(parseCaseIdParam("abc")).toBeNull();
+    expect(parseCaseIdParam("0")).toBeNull();
+    expect(parseCaseIdParam(null)).toBeNull();
+  });
+
+  it("质量页 query 清洗：白名单外键 / 非法值整组作废", () => {
+    const ok = sanitizeQualityBackLinkParams(
+      new URLSearchParams(
+        "tab=governanceQuality&objectKey=class:DEMO&versionKey=v1&caseId=7&issueId=11",
+      ),
+    );
+    expect(ok).toEqual({
+      objectKey: "class:DEMO",
+      versionKey: "v1",
+      caseId: "7",
+      issueId: 11,
+      rejected: false,
+    });
+    expect(sanitizeQualityBackLinkParams(new URLSearchParams("tab=governanceQuality"))).toEqual({
+      rejected: false,
+    });
+    expect(
+      sanitizeQualityBackLinkParams(
+        new URLSearchParams("tab=governanceQuality&objectKey=class:DEMO&evil=1"),
+      ).rejected,
+    ).toBe(true);
+    expect(
+      sanitizeQualityBackLinkParams(
+        new URLSearchParams("tab=governanceQuality&objectKey=evil:foo"),
+      ).rejected,
+    ).toBe(true);
+    expect(
+      sanitizeQualityBackLinkParams(new URLSearchParams("tab=governanceQuality&caseId=abc"))
+        .rejected,
+    ).toBe(true);
+  });
+
+  it("只有 CONFIRMED 且 versionMatch=true 才算已确认关联", () => {
+    expect(isConfirmedFeedbackLink({ relation: "CONFIRMED", versionMatch: true })).toBe(true);
+    expect(isConfirmedFeedbackLink({ relation: "CONFIRMED", versionMatch: false })).toBe(false);
+    expect(isConfirmedFeedbackLink({ relation: "POSSIBLE", versionMatch: true })).toBe(false);
+    expect(isConfirmedFeedbackLink({ relation: "POSSIBLE", versionMatch: false })).toBe(false);
+    expect(isConfirmedFeedbackLink({})).toBe(false);
   });
 });

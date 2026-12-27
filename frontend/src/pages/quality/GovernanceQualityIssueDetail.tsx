@@ -18,11 +18,43 @@ import type {
   GovRecheckResult,
   GovSourceRun,
 } from "../../types/governanceQuality";
+import {
+  FEEDBACK_PATH,
+  buildFeedbackReturnPath,
+  isConfirmedFeedbackLink,
+} from "../../utils/governanceQualityLink";
 
 /** 后端给的是 ISO-8601 UTC ⇒ 只做展示裁剪，不引入时区换算。 */
 export function formatQualityTimestamp(value: string | null | undefined): string {
   if (!value) return "—";
   return value.replace("T", " ").replace("Z", "").slice(0, 19);
+}
+
+type Translate = (key: string) => string;
+
+/** 枚举/状态码 → 中文（未知值回退原值，不显示 undefined）。 */
+export function qualityEnumLabel(
+  t: Translate,
+  group: "issueStatus" | "feedbackState" | "severity" | "scanStatus" | "eventType",
+  value: string,
+): string {
+  const key = `governanceQuality.${group}.${value}`;
+  const translated = t(key);
+  return translated === key ? value : translated;
+}
+
+/** 问题 → 反馈案件「关联强度」中文标签（POSSIBLE / 未过 versionMatch 不得称已确认）。 */
+export function feedbackRelationLabel(t: Translate, link: GovFeedbackLink): string {
+  if (isConfirmedFeedbackLink(link)) {
+    return t("governanceQuality.detail.relationConfirmed");
+  }
+  if (link.relation === "CONFIRMED") {
+    return t("governanceQuality.detail.relationConfirmedVersionMismatch");
+  }
+  if (link.versionMatch) {
+    return t("governanceQuality.detail.relationPossible");
+  }
+  return t("governanceQuality.detail.relationPossibleVersionMismatch");
 }
 
 interface GovernanceQualityIssueDetailProps {
@@ -32,6 +64,7 @@ interface GovernanceQualityIssueDetailProps {
   error: string | null;
   isAdmin: boolean;
   onClose: () => void;
+  onRetry?: () => void;
   onAcknowledge?: (issue: GovQualityIssue) => void;
   onResolve?: (issue: GovQualityIssue) => void;
   onRecheck?: (issue: GovQualityIssue) => void;
@@ -100,26 +133,43 @@ function FeedbackLinksBlock({
   }
   return (
     <Space direction="vertical" size={4}>
-      {links.map((link) => (
-        <Space key={link.caseId} wrap size={4} data-testid={`govq-detail-feedback-${link.caseId}`}>
-          <Tag>{`${t("governanceQuality.detail.feedbackCase")} #${link.caseId}`}</Tag>
-          <Tag color={link.relation === "CONFIRMED" ? "green" : "default"}>
-            {link.relation === "CONFIRMED"
-              ? t("governanceQuality.detail.relationConfirmed")
-              : t("governanceQuality.detail.relationPossible")}
-          </Tag>
-          <Tag color={link.versionMatch ? "blue" : "default"}>{link.state}</Tag>
-          {onNavigate ? (
-            <Button
-              size="small"
-              data-testid={`govq-detail-open-feedback-${link.caseId}`}
-              onClick={() => onNavigate("/retrieval-evals")}
+      {links.map((link) => {
+        const confirmed = isConfirmedFeedbackLink(link);
+        const relationLabel = feedbackRelationLabel(t, link);
+        const returnPath = buildFeedbackReturnPath(link.caseId) ?? FEEDBACK_PATH;
+        return (
+          <Space key={link.caseId} wrap size={4} data-testid={`govq-detail-feedback-${link.caseId}`}>
+            <Tag>{`${t("governanceQuality.detail.feedbackCase")} #${link.caseId}`}</Tag>
+            <Tag
+              color={confirmed ? "green" : link.relation === "CONFIRMED" ? "orange" : "default"}
+              data-testid={`govq-detail-relation-${link.caseId}`}
             >
-              {t("governanceQuality.detail.openFeedback")}
-            </Button>
-          ) : null}
-        </Space>
-      ))}
+              {relationLabel}
+            </Tag>
+            <Tag
+              color={link.versionMatch ? "blue" : "orange"}
+              data-testid={`govq-detail-version-match-${link.caseId}`}
+            >
+              {link.versionMatch
+                ? t("governanceQuality.detail.versionMatch")
+                : t("governanceQuality.detail.versionMismatch")}
+            </Tag>
+            <Tag color="default">
+              {qualityEnumLabel(t, "feedbackState", link.state)}
+            </Tag>
+            {onNavigate ? (
+              <Button
+                size="small"
+                data-testid={`govq-detail-open-feedback-${link.caseId}`}
+                title={t("governanceQuality.actionHint.openFeedback")}
+                onClick={() => onNavigate(returnPath)}
+              >
+                {t("governanceQuality.detail.openFeedback")}
+              </Button>
+            ) : null}
+          </Space>
+        );
+      })}
     </Space>
   );
 }
@@ -131,6 +181,7 @@ export default function GovernanceQualityIssueDetail({
   error,
   isAdmin,
   onClose,
+  onRetry,
   onAcknowledge,
   onResolve,
   onRecheck,
@@ -151,6 +202,13 @@ export default function GovernanceQualityIssueDetail({
           showIcon
           message={error}
           data-testid="govq-detail-error"
+          action={
+            onRetry ? (
+              <Button size="small" onClick={onRetry} data-testid="govq-detail-retry">
+                {t("common.retry")}
+              </Button>
+            ) : undefined
+          }
         />
       ) : null}
       {issue ? (
@@ -169,10 +227,10 @@ export default function GovernanceQualityIssueDetail({
               {issue.categoryTitle || issue.category}
             </Descriptions.Item>
             <Descriptions.Item label={t("governanceQuality.detail.severity")}>
-              <Tag>{issue.severity}</Tag>
+              <Tag>{qualityEnumLabel(t, "severity", issue.severity)}</Tag>
             </Descriptions.Item>
             <Descriptions.Item label={t("governanceQuality.detail.status")}>
-              <Tag>{issue.status}</Tag>
+              <Tag>{qualityEnumLabel(t, "issueStatus", issue.status)}</Tag>
             </Descriptions.Item>
             <Descriptions.Item label={t("governanceQuality.detail.owner")}>
               {issue.owner ?? t("governanceQuality.unassigned")}
@@ -200,6 +258,7 @@ export default function GovernanceQualityIssueDetail({
                   <Button
                     size="small"
                     data-testid="govq-detail-open-run"
+                    title={t("governanceQuality.actionHint.openRun")}
                     onClick={() => onNavigate("/ops-dashboard")}
                   >
                     {t("governanceQuality.detail.openRun")}
@@ -223,6 +282,7 @@ export default function GovernanceQualityIssueDetail({
               <Button
                 size="small"
                 data-testid="govq-detail-acknowledge"
+                title={t("governanceQuality.actionHint.acknowledge")}
                 onClick={() => onAcknowledge?.(issue)}
               >
                 {t("governanceQuality.action.acknowledge")}
@@ -230,6 +290,7 @@ export default function GovernanceQualityIssueDetail({
               <Button
                 size="small"
                 data-testid="govq-detail-resolve"
+                title={t("governanceQuality.actionHint.resolve")}
                 onClick={() => onResolve?.(issue)}
               >
                 {t("governanceQuality.action.resolve")}
@@ -238,6 +299,7 @@ export default function GovernanceQualityIssueDetail({
                 size="small"
                 loading={loading}
                 data-testid="govq-detail-recheck"
+                title={t("governanceQuality.actionHint.recheck")}
                 onClick={() => onRecheck?.(issue)}
               >
                 {t("governanceQuality.action.recheck")}

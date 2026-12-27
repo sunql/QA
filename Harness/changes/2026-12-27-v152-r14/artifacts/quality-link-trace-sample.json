@@ -1,0 +1,70 @@
+{
+  "protocolVersion": "ops01-feedback-trace/v1",
+  "linkProtocolVersion": "gov01-quality-link/v1",
+  "caseId": 1,
+  "identifiers": {
+    "sampleKey": "d7daf205-3647-4395-9100-6bf4f2173044",
+    "questionKey": "d7daf205-3647-4395-9100-6bf4f2173044",
+    "feedbackId": 1,
+    "executionId": "d7daf205-3647-4395-9100-6bf4f2173044",
+    "sessionId": "s-b4-trace",
+    "runId": "run-d7daf2053647",
+    "answerObjectKey": "answer:d7daf205-3647-4395-9100-6bf4f2173044",
+    "replayOfCaseId": null,
+    "replayExecutionId": null
+  },
+  "linkedIssues": [
+    {
+      "id": 1,
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "status": "OPEN",
+      "title": "回答证据缺失（显式回链）",
+      "versionKey": "exec:d7daf205-3647-4395-9100-6bf4f2173044",
+      "owner": "dept-a",
+      "relation": "CONFIRMED",
+      "versionMatch": true,
+      "matchedBy": [
+        "evidence.executionId",
+        "objectKey"
+      ]
+    },
+    {
+      "id": 2,
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "status": "OPEN",
+      "title": "回答证据缺失（同对象另一版本）",
+      "versionKey": "exec:10013498-c183-4a72-a074-78d0899b2cca",
+      "owner": "dept-a",
+      "relation": "POSSIBLE",
+      "versionMatch": false,
+      "matchedBy": [
+        "objectKey"
+      ]
+    }
+  ],
+  "backLink": {
+    "protocolVersion": "gov01-quality-link/v1",
+    "objectKey": "answer:d7daf205-3647-4395-9100-6bf4f2173044",
+    "versionKey": "exec:d7daf205-3647-4395-9100-6bf4f2173044",
+    "executionId": "d7daf205-3647-4395-9100-6bf4f2173044",
+    "caseId": 1,
+    "issueId": null,
+    "path": "/data-quality?tab=governanceQuality&objectKey=answer%3Ad7daf205-3647-4395-9100-6bf4f2173044&versionKey=exec%3Ad7daf205-3647-4395-9100-6bf4f2173044&executionId=d7daf205-3647-4395-9100-6bf4f2173044&caseId=1"
+  },
+  "rejectionSamples": [
+    {
+      "request": "GET /api/v1/ops-feedback/cases/1/trace",
+      "identity": "non-admin",
+      "status": 403
+    },
+    {
+      "request": "GET /api/v1/ops-feedback/cases/99999999/trace",
+      "identity": "admin",
+      "status": 404
+    }
+  ],
+  "dedupe": {
+    "duplicateFeedbackSubmitted": 2,
+    "casesForExecution": 1
+  }
+}

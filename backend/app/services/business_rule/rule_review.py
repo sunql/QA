@@ -27,10 +27,12 @@ from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.business_rule_models import STATUS_PUBLISHED, BusinessRuleSet
 from app.domain.exceptions import ConflictError, NotFoundError, ValidationError
+from app.domain.models import DocumentCatalog
 from app.domain.ontology_modeling_models import (
     CANDIDATE_STATUS_ACCEPTED,
     CANDIDATE_STATUS_PROPOSED,
@@ -289,6 +291,7 @@ class RuleCandidateReviewService:
     ) -> dict[str, Any]:
         """规则候选转人工审阅：**只生成 DRAFT 规则版本**并建立双向追踪。"""
         candidate = await self._loadForUpdate(session, candidateId)
+        await self._assertSourcesStillVisible(session, candidate)
         self._assertReviewable(candidate)
         payload = dict(candidate.payload or {})
         definition, errorCode, message = parseCandidateDefinition(
@@ -310,6 +313,8 @@ class RuleCandidateReviewService:
                 },
             )
         ruleCode = str(definition["code"]).strip()
+        # 同 code 并发转草稿 ⇒ 串行化（与 stageDraft 同一把事务级锁；可重入）。
+        await business_rule_service.lockCode(session, code=ruleCode)
         existing = await business_rule_service.openDraft(session, code=ruleCode)
         if existing is not None:
             raise ConflictError(
@@ -322,13 +327,30 @@ class RuleCandidateReviewService:
                 },
             )
         link = await self._buildLink(session, candidate, payload, actor)
-        row = await business_rule_service.stageDraft(
-            session,
-            definition=definition,
-            actor=actor,
-            code=ruleCode,
-            note=encodeReviewLink(link),
-        )
+        candidateIdValue = int(candidate.id)
+        try:
+            row = await business_rule_service.stageDraft(
+                session,
+                definition=definition,
+                actor=actor,
+                code=ruleCode,
+                note=encodeReviewLink(link),
+            )
+        except IntegrityError:
+            # 并发（不同候选同 ruleCode）撞唯一约束 ``(code, version)``：
+            # 回滚本事务（候选保持 PROPOSED）并给出明确的 409 冲突，而不是 500。
+            # ⚠️ 不按名称把请求猜成「已有草稿」复用：只报冲突，让调用方显式处置。
+            await session.rollback()
+            existing = await business_rule_service.openDraft(session, code=ruleCode)
+            raise ConflictError(
+                "该规则集已有未发布的草稿，请先发布或撤回",
+                details={
+                    "code": CODE_DRAFT_EXISTS,
+                    "candidateId": candidateIdValue,
+                    "ruleCode": ruleCode,
+                    "version": existing.version if existing is not None else None,
+                },
+            ) from None
         draftRef = draftRefOf(row.code, int(row.version))
         self._markAccepted(
             session,
@@ -394,6 +416,44 @@ class RuleCandidateReviewService:
             )
         return candidate
 
+    async def _assertSourcesStillVisible(
+        self, session: AsyncSession, candidate: ModelingCandidate
+    ) -> None:
+        """文档来源已过期 / 停用（或被删）⇒ 与建模读面同口径按「不存在」处理。
+
+        ⚠️ 与 ONT-08 ``filterVisibleCandidates`` 的文档维度对齐：过期 / 归档 /
+        关了 AI 上下文的文档 ⇒ 候选不可见 ⇒ 返回 404 ``RULE_REVIEW_CANDIDATE_NOT_FOUND``
+        （不泄露存在性 / 不暴露来源坐标）；表维度在 admin 路由是全表旁路（见 redaction）。
+        """
+        docIds = {
+            str(ref.get("documentId"))
+            for ref in candidate.source_refs or []
+            if isinstance(ref, dict) and ref.get("documentId")
+        }
+        if not docIds:
+            return
+        rows = (
+            await session.execute(
+                select(
+                    DocumentCatalog.document_id,
+                    DocumentCatalog.status,
+                    DocumentCatalog.ai_context_enabled,
+                ).where(DocumentCatalog.document_id.in_(sorted(docIds)))
+            )
+        ).all()
+        visible: set[str] = set()
+        for documentId, status, aiEnabled in rows:
+            if str(status) in ("ACTIVE", "DocumentStatus.ACTIVE") and bool(aiEnabled):
+                visible.add(str(documentId))
+        if docIds - visible:
+            raise NotFoundError(
+                f"建模候选 {candidate.id} 不存在",
+                details={
+                    "code": CODE_CANDIDATE_NOT_FOUND,
+                    "candidateId": candidate.id,
+                },
+            )
+
     def _assertReviewable(self, candidate: ModelingCandidate) -> None:
         if candidate.candidate_type != CANDIDATE_TYPE_RULE:
             raise ValidationError(
@@ -411,6 +471,8 @@ class RuleCandidateReviewService:
                     "code": CODE_CANDIDATE_NOT_PENDING,
                     "candidateId": candidate.id,
                     "status": candidate.status,
+                    # 已转过草稿的候选仍可回到原草稿（只读引用；不重复建单）。
+                    "draftRef": candidate.draft_ref,
                 },
             )
         if not candidate.source_refs:

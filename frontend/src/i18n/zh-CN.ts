@@ -5935,7 +5935,7 @@ export const zhCN = {
     title: "AI 辅助本体建模",
     draftOnlyHint: "接受候选只生成草稿，不改生效本体",
     draftOnlyDesc:
-      "接受或修改只会生成一份草稿；发布之前，正在使用的本体一个字都不会变。没有来源的候选不能接受；规则候选目前不能落草稿（交 RULE-01 审阅）。",
+      "接受或修改只会生成一份草稿；发布之前，正在使用的本体一个字都不会变。没有来源的候选不能接受；规则候选不走普通接受，请展开候选详情用「转业务规则草稿」（只生成规则草稿，生效版不变，不自动审批或发布）。",
     baselineTitle: "效果基线（模型这次提得准不准）",
     truthVersion: "真值版本",
     scopeNote: "适用范围",
@@ -5981,7 +5981,7 @@ export const zhCN = {
     openDraftManagement: "前往草稿管理",
     draftCreatedForManagement: "草稿已生成：",
     draftManagementHint: "可以前往草稿管理核对变更、预检、审批并显式发布（发布前生效版不变）。",
-    nonDraftRefHint: "该引用不是知识草稿键（如规则/术语引用），请走对应审阅流程，不进入草稿页。",
+    nonDraftRefHint: "该引用不是知识草稿键（如规则/术语引用）⇒ 规则请走规则审阅、术语请走术语审阅，不进入本体草稿页。",
     actionDone: "处置完成",
     actionFailed: "处置失败",
     badPatch: "修改内容不是合法的 JSON 对象",
@@ -6017,7 +6017,37 @@ export const zhCN = {
       REJECTED: "已驳回",
       VOID: "已作废",
     },
-    notDraftableHint: "规则候选不可落草稿（交 RULE-01 审阅，审阅契约待联调）；可用「合并」或「驳回」记录处置",
+    notDraftableHint: "规则候选不走普通「接受 / 修改」⇒ 请展开这条候选，在详情里用「转业务规则草稿」（只生成规则草稿，生效版不变，不自动审批或发布）；也可用「合并」或「驳回」记录处置",
+    convertRule: "转业务规则草稿",
+    ruleSectionTitle: "规则候选：转业务规则草稿",
+    ruleActionHint: "只生成规则草稿，生效版不变；不会自动审批或发布。",
+    ruleConvertHint: "前置条件已满足；点击后由服务端校验规则定义（字段目录 / 运算符）并生成草稿。",
+    ruleDefinitionState: "规则定义",
+    ruleDefinitionOk: "已提供（转草稿时由服务端校验字段目录与运算符）",
+    ruleDefinitionMissing: "缺失（模型没有给出 payload.definition）⇒ 请重新发起建模",
+    ruleDefinitionInvalid: "不可用（definition 不是可解析的决策表对象）⇒ 请重新发起建模",
+    regenerateRule: "重新发起建模",
+    regenerateRuleHint: "用这条候选所属的范围重新发起建模，让模型按最新契约重新给出规则定义。",
+    ruleConvertBlock: {
+      notRule: "只有规则候选才能转业务规则草稿。",
+      decided: "这条候选已有结论（已转草稿 / 已驳回 / 已作废）⇒ 刷新查看最新状态与已有引用。",
+      noSource: "候选没有来源，不能转规则草稿 ⇒ 请重新发起建模。",
+      definitionMissing: "规则定义缺失（模型没有给出 payload.definition）⇒ 请重新发起建模。",
+      definitionInvalid: "规则定义不可用（definition 不是可解析的决策表对象）⇒ 请重新发起建模。",
+    },
+    ruleStatusLabels: {
+      DRAFT: "草稿",
+      APPROVED: "已批准",
+      PUBLISHED: "已发布",
+      ARCHIVED: "已归档",
+    },
+    ruleDraftConverted: "已生成规则草稿：规则 {code} 第 {version} 版（未生效）",
+    ruleDraftCreated: "已生成规则草稿：规则 {code} 第 {version} 版（{status}）",
+    ruleDraftCandidate: "候选 #{candidateId}",
+    ruleDraftHint:
+      "只生成规则草稿，生效版不变；不会自动审批或发布。如需生效，请在规则审阅中由独立审批人审批并发布。",
+    ruleDraftRefExplain: "规则 {code} 第 {version} 版（草稿）",
+    ruleDraftSectionHint: "规则草稿只在规则审阅中审批、发布，不进入本体草稿页。",
     adminRequired: "AI 建模需要管理员权限",
     adminRequiredDesc: "建模运行与候选处置均为管理员操作；请用管理员账号登录后再试。",
     // ── 面向一般用户的说明（2026-12-26：界面英文太多 ⇒ 补中文解释）──
@@ -6096,16 +6126,30 @@ export const zhCN = {
     },
     errorHint: {
       notDraftable:
-        "这条候选现在落不了草稿（具体原因见报错原文）⇒ 可改用「合并」或「驳回」记录处置。",
+        "这条候选现在落不了草稿（普通「接受」不处理规则候选；规则候选请用展开详情里的「转业务规则草稿」）⇒ 其他候选可改用「合并」或「驳回」记录处置。",
       notPending: "这条候选已经有结论了，不能再改 ⇒ 刷新页面看最新状态。",
       conflict: "状态已变（可能别人先处理过）⇒ 刷新后重试。",
       forbidden: "建模接口只对管理员开放 ⇒ 请用管理员账号登录。",
+      ruleCandidateNotFound: "候选不存在（可能已被清理或已撤权）⇒ 刷新候选列表后再试。",
+      ruleCandidateNotRule: "只有规则候选才能转业务规则草稿。",
+      ruleCandidateNotPending:
+        "这条候选已有结论（已转规则草稿 / 已驳回 / 已作废）⇒ 刷新查看原候选与已生成的规则草稿引用。",
+      ruleSourceRequired: "这条规则候选没有来源，不能生成规则草稿 ⇒ 请重新发起建模。",
+      ruleDefinitionMissing:
+        "这条规则候选缺少规则定义（definition）⇒ 请重新发起建模，让模型按最新契约给出定义。",
+      ruleDefinitionInvalid:
+        "规则定义不合法（如非法运算符 / 跨领域字段 / 编码不一致）⇒ 按报错明细修正后重新发起建模。",
+      ruleCodeMismatch: "规则编码与定义里的 code 不一致 ⇒ 修正后重新发起建模。",
+      ruleCodeTooLong: "规则编码超过 48 个字符 ⇒ 缩短后重新发起建模。",
+      ruleDraftExists:
+        "该规则编码已有未发布的草稿 ⇒ 请先在规则审阅中审批/发布或撤回旧草稿。",
     },
     actionModalHint: {
       accept: "接受后只会生成一份草稿，生效的本体一个字都不会变；稍后到画布里发布才会生效。",
       modify: "修改只改这份草稿的内容，不会影响生效的本体。",
       merge: "合并 = 并入下面填写的目标键，不会新增对象。",
       reject: "驳回 = 不采纳，但处置记录会保留在处置流水里，随时可查。",
+      rule: "只生成规则草稿，生效版不变；不会自动审批或发布。",
     }
   },
   dictionaryConfig: {

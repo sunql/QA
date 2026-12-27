@@ -164,10 +164,20 @@ export function eventActionLabel(action: string, t: Translate): string {
   return label === key ? action : label;
 }
 
-/** 处置失败时的**已知错误码** ⇒ 中文「怎么办」。 */
+/** 处置失败时的**已知错误码** ⇒ 中文「怎么办」（保留原码，另附说明）。 */
 const ERROR_HINT_CODES: Record<string, string> = {
   ONT08_EDIT_NOT_DRAFTABLE: "ontologyModeling.errorHint.notDraftable",
   ONT08_CANDIDATE_NOT_PENDING: "ontologyModeling.errorHint.notPending",
+  // R13 · 规则候选转业务规则草稿（B2 契约 v152-rule01/1.0）
+  RULE_REVIEW_CANDIDATE_NOT_FOUND: "ontologyModeling.errorHint.ruleCandidateNotFound",
+  RULE_REVIEW_CANDIDATE_NOT_RULE: "ontologyModeling.errorHint.ruleCandidateNotRule",
+  RULE_REVIEW_CANDIDATE_NOT_PENDING: "ontologyModeling.errorHint.ruleCandidateNotPending",
+  RULE_REVIEW_SOURCE_REQUIRED: "ontologyModeling.errorHint.ruleSourceRequired",
+  RULE_REVIEW_DEFINITION_MISSING: "ontologyModeling.errorHint.ruleDefinitionMissing",
+  RULE_REVIEW_DEFINITION_INVALID: "ontologyModeling.errorHint.ruleDefinitionInvalid",
+  RULE_REVIEW_CODE_MISMATCH: "ontologyModeling.errorHint.ruleCodeMismatch",
+  RULE_REVIEW_CODE_TOO_LONG: "ontologyModeling.errorHint.ruleCodeTooLong",
+  RULE_REVIEW_DRAFT_EXISTS: "ontologyModeling.errorHint.ruleDraftExists",
 };
 
 /**

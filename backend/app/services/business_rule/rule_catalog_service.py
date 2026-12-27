@@ -36,7 +36,7 @@ from collections.abc import Mapping, Sequence
 from datetime import UTC, date, datetime
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.business_rule_models import (
@@ -135,6 +135,21 @@ class BusinessRuleService:
         ).scalar_one_or_none()
         return row
 
+    async def lockCode(self, session: AsyncSession, *, code: str) -> None:
+        """事务级 advisory lock：同一规则编码的并发建草稿**串行化**。
+
+        ⚠️ 为什么不能只靠唯一约束 ``(code, version)``：两个并发事务都可能先
+        ``openDraft`` 未命中（快照里都没有在途草稿），随后一个提交 version=1，
+        另一个的 ``nextVersion`` 查询看到 version=1 ⇒ 算成 version=2 并成功插入
+        ⇒ **同一 code 出现两个在途草稿**（唯一约束只挡同版本号）。
+        ⇒ 在「检查在途草稿 + 算 nextVersion + 插入」之前取同一把事务级锁
+        （PG 事务级 advisory lock 可重入，随事务结束自动释放）。
+        """
+        await session.execute(
+            text("SELECT pg_advisory_xact_lock(hashtext(:lock_key))"),
+            {"lock_key": f"business_rule_set:{code}"},
+        )
+
     # -- 草稿 ---------------------------------------------------------------
 
     async def createDraft(
@@ -179,6 +194,9 @@ class BusinessRuleService:
                 "请求的 code 与定义内的 code 不一致",
                 details={"code": ruleCode, "definitionCode": table.code},
             )
+        # 并发同 code ⇒ 串行化（否则 openDraft 竞态后 nextVersion 可能跳到 2，
+        # 同一 code 出现两个在途草稿）。锁随事务结束释放。
+        await self.lockCode(session, code=ruleCode)
         existing = await self.openDraft(session, code=ruleCode)
         if existing is not None:
             raise ConflictError(

@@ -123,13 +123,33 @@ class DraftItemRead(_CamelModel):
 
 
 class DraftRead(_CamelModel):
-    """一个草稿组（读）。"""
+    """一个草稿组（读）。
+
+    新增字段全部**可空/有默认值** ⇒ 旧 JSON（不含这些键）仍能通过严格校验
+    （``extra="forbid"`` + 缺省），新增响应字段只增不改。
+    """
 
     draft_key: str
     status: str
     base_release_id: int | None
     created_by: str
     items: list[DraftItemRead]
+    release_id: int | None = Field(
+        default=None,
+        description="发布产物的权威版本 id（组内一致的真实归属；未发布/历史未记录 ⇒ null）",
+    )
+    release_id_conflict: bool = Field(
+        default=False,
+        description="组内发布归属不一致（多值或空值混存）⇒ 告警、不自动挑选",
+    )
+    created_time: datetime | None = Field(default=None, description="草稿组创建时间")
+    source_type: str | None = Field(
+        default=None,
+        description="可核实来源类型：AI_MODELING / TEMPLATE_IMPORT；无记录 ⇒ null（不按键前缀推断）",
+    )
+    source_ref: str | None = Field(
+        default=None, description="来源业务键（如 candidate:<id> / previewDigest）"
+    )
 
 
 class DraftPublishRequest(_CamelModel):

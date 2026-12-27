@@ -253,3 +253,106 @@ async def _publishOnePropertyDraft(
     assert published.status_code == 200, published.text
     return published.json()
 
+
+async def _createPropertyDraft(
+    ac: Any, key: str, propId: int, alias: str = "约定交期"
+) -> None:
+    """经 API 建一条单属性草稿（C5 ONT-10 用例共用）。"""
+    created = await ac.post(
+        "/api/v1/knowledge-drafts",
+        headers=_ADMIN,
+        json={
+            "draftKey": key,
+            "items": [
+                {
+                    "kind": "PROPERTY",
+                    "operation": "UPDATE",
+                    "targetId": propId,
+                    "payload": {"propertyAlias": alias},
+                }
+            ],
+        },
+    )
+    assert created.status_code == 201, created.text
+
+
+async def _createTwoItemDraft(
+    session: AsyncSession, key: str, propA: int, propB: int
+) -> None:
+    """直接落一条两项草稿（Arrange：验证读模型的多值冲突告警）。"""
+    from app.domain.knowledge_draft_models import KnowledgeDraftChange
+    from app.services.knowledge.draft_change_service import effectiveDigest
+
+    for order, propId in enumerate((propA, propB), start=1):
+        digest = await effectiveDigest(session, kind="PROPERTY", targetId=propId)
+        session.add(
+            KnowledgeDraftChange(
+                draft_key=key,
+                item_order=order,
+                target_kind="PROPERTY",
+                target_id=propId,
+                operation="UPDATE",
+                payload={"propertyAlias": f"别名{order}"},
+                base_digest=digest,
+                status="DRAFT",
+                created_by="c5-admin",
+            )
+        )
+    await session.commit()
+
+
+async def _seedImportAudit(
+    session: AsyncSession, draftKey: str, previewDigest: str
+) -> None:
+    """Arrange：种一条模板导入成功审计（来源反查的真实记录）。"""
+    from app.domain.models import AuditLog
+
+    session.add(
+        AuditLog(
+            entity_type="ONTOLOGY_IMPORT",
+            action="CREATE",
+            actor="c5-admin",
+            after_json={"draftKey": draftKey, "previewDigest": previewDigest},
+        )
+    )
+    await session.commit()
+
+
+async def _seedModelingCandidate(
+    session: AsyncSession, draftRef: str
+) -> int:
+    """Arrange：种建模运行 + 候选（``draft_ref`` 指向草稿的真实记录）。"""
+    from app.domain.ontology_modeling_models import (
+        ModelingCandidate,
+        ModelingRun,
+    )
+
+    run = ModelingRun(
+        scope_key="c5-scope",
+        status="SUCCEEDED",
+        source_ids=[],
+        table_names=[],
+        document_ids=[],
+        prompt_version="v1",
+        created_by="c5-admin",
+    )
+    session.add(run)
+    await session.flush()
+    candidate = ModelingCandidate(
+        run_id=run.id,
+        scope_key="c5-scope",
+        candidate_type="OBJECT",
+        target_key="class:C5Modeled",
+        payload={},
+        reason="演示",
+        source_refs=[],
+        conflicts=[],
+        similar_objects=[],
+        status="ACCEPTED",
+        draft_ref=draftRef,
+    )
+    session.add(candidate)
+    await session.commit()
+    await session.refresh(candidate)
+    return candidate.id
+

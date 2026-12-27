@@ -47,6 +47,9 @@ export interface ChatMessageRead {
   // 有值；chat 行 / user 行恒 null）。同是系统边界原始 JSON —— 落库可能来自更早版本的
   // 后端，由 chatStore 过 asDocQaCitations 收窄，不在这里硬 cast 成 DocQaCitation[]。
   citations?: unknown;
+  // CHAT-02 V1.5.2：历史恢复的分析目标（`chat02-target/v1`；系统边界原始 JSON，
+  // 由 `analysisTargetFromChatMessage` 收窄）。
+  analysisTarget?: unknown;
 }
 
 // 会话消息流响应（对齐后端 SessionMessagesResponse）

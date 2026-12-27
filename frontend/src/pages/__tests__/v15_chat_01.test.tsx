@@ -84,6 +84,7 @@ import AnswerCard from "../../components/chat/answer/AnswerCard";
 import MessageItem from "../../components/chat/MessageItem";
 import { normalizeAnswerCard } from "../../utils/answerCard";
 import { useChatStore } from "../../stores/chatStore";
+import { messagePatchFromRunRead } from "../../utils/runReadMessage";
 import type { StreamEventHandlers } from "../../api/chat";
 import type { AnswerCardModel } from "../../types/answerCard";
 
@@ -608,5 +609,181 @@ describe("C06 跨模块联验", () => {
     );
     fireEvent.click(screen.getByTestId("message-retry"));
     expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+});
+
+// ===== CHAT-02 V1.5.2（A3）：真实回答的下钻入口（analysisTarget） =====
+
+describe("CHAT-02 下钻入口 · MessageItem 接线", () => {
+  it("服务端 analysisTarget ⇒ 回答卡片渲染下钻面板（真实答案可下钻）", () => {
+    renderWithProviders(
+      <MessageItem
+        message={{
+          id: "m-chat02-target",
+          role: "assistant",
+          content: "共 2 行逾期未交，合计 60 件",
+          timestamp: 0,
+          executionId: "exec-proc-a-001",
+          answerCard: V152_CANONICAL_CARD,
+          analysisTarget: {
+            protocolVersion: "chat02-target/v1",
+            source: "CHAT_KPI",
+            objectCode: "PUR_ORDER_DETAIL",
+            metricCode: "OVERDUE_LINES",
+            executionId: "exec-proc-a-001",
+            filters: {
+              orgCodes: ["A"],
+              supplierKeys: [],
+              materialKeys: [],
+              dateFrom: null,
+              dateTo: null,
+              monthsBack: 12,
+              minOverdueDays: null,
+              overdueOnly: true,
+            },
+          },
+        }}
+      />,
+    );
+    expect(screen.getByTestId("chat-analysis-panel")).toBeTruthy();
+  });
+
+  it("applicationRun（A1 runContract）⇒ 消费端契约派生目标并渲染面板", () => {
+    renderWithProviders(
+      <MessageItem
+        message={{
+          id: "m-chat02-run",
+          role: "assistant",
+          content: "共 2 行逾期未交，合计 60 件",
+          timestamp: 0,
+          executionId: "exec-proc-a-001",
+          answerCard: V152_CANONICAL_CARD,
+          applicationRun: {
+            runId: "run-proc-a-001",
+            executionId: "exec-proc-a-001",
+            status: "SUCCEEDED",
+            result: {
+              ...V152_RUN_CARDS.procurementA.result,
+              runContract: {
+                objectCode: "PUR_ORDER_DETAIL",
+                metricKey: "OVERDUE_LINES",
+                semanticReleaseVersion: "2026.12.1",
+              },
+            },
+          },
+        }}
+      />,
+    );
+    expect(screen.getByTestId("chat-analysis-panel")).toBeTruthy();
+  });
+
+  it("缺目标带 unavailableReason ⇒ 显示原因，不渲染空壳面板", () => {
+    renderWithProviders(
+      <MessageItem
+        message={{
+          id: "m-chat02-missing",
+          role: "assistant",
+          content: "共 2 行逾期未交，合计 60 件",
+          timestamp: 0,
+          answerCard: V152_CANONICAL_CARD,
+          analysisTarget: {
+            protocolVersion: "chat02-target/v1",
+            objectCode: null,
+            metricCode: null,
+            unavailableReason: "LEGACY_MESSAGE_NO_EXECUTION",
+          },
+        }}
+      />,
+    );
+    expect(screen.queryByTestId("chat-analysis-panel")).toBeNull();
+    expect(
+      screen.getByTestId("chat-analysis-target-unavailable").textContent,
+    ).toContain("LEGACY_MESSAGE_NO_EXECUTION");
+  });
+});
+
+describe("R2 真实运行消息 · A+B 140 切回 A 后不残留 B 行", () => {
+  const contract = {
+    objectCode: "PUR_ORDER_DETAIL",
+    metricKey: "OVERDUE_LINES",
+    semanticReleaseVersion: "2026.12.1",
+  };
+  function withContract(fixture: Record<string, unknown>) {
+    const result = fixture.result as Record<string, unknown>;
+    return { ...fixture, result: { ...result, runContract: contract } };
+  }
+  function renderMessage(message: Record<string, unknown>) {
+    return render(
+      <I18nextProvider i18n={i18n}>
+        <ConfigProvider locale={zhCN}>
+          <MemoryRouter>
+            <MessageItem message={message as never} />
+          </MemoryRouter>
+        </ConfigProvider>
+      </I18nextProvider>,
+    );
+  }
+
+  it("A+B（140）→ A（60）：旧范围 B 行/140 不残留，证据保留", () => {
+    const patchAb = messagePatchFromRunRead(
+      withContract(V152_RUN_CARDS.procurementAB as unknown as Record<string, unknown>),
+    );
+    const patchA = messagePatchFromRunRead(
+      withContract(V152_RUN_CARDS.procurementA as unknown as Record<string, unknown>),
+    );
+    const { rerender } = renderMessage({
+      id: "m-r2-run",
+      role: "assistant",
+      content: "逾期未交明细",
+      timestamp: 0,
+      ...patchAb,
+    });
+    expect(screen.getByTestId("answer-metric-overdueLines").textContent).toContain("3");
+    expect(screen.getByTestId("answer-metric-overdueQty").textContent).toContain("140");
+    expect(screen.getByText("2026-12-12")).toBeTruthy(); // B 行承诺日（D5）
+    expect(screen.getAllByText("ont06_policy_v1.pdf").length).toBeGreaterThan(0);
+    expect(screen.getByTestId("chat-analysis-panel")).toBeTruthy();
+
+    rerender(
+      <I18nextProvider i18n={i18n}>
+        <ConfigProvider locale={zhCN}>
+          <MemoryRouter>
+            <MessageItem
+              message={
+                {
+                  id: "m-r2-run",
+                  role: "assistant",
+                  content: "逾期未交明细",
+                  timestamp: 0,
+                  ...patchA,
+                } as never
+              }
+            />
+          </MemoryRouter>
+        </ConfigProvider>
+      </I18nextProvider>,
+    );
+    expect(screen.getByTestId("answer-metric-overdueLines").textContent).toContain("2");
+    expect(screen.getByTestId("answer-metric-overdueQty").textContent).toContain("60");
+    // 旧 B 行（D5 承诺日 2026-12-12）与 140 均不得残留
+    expect(screen.queryByText("2026-12-12")).toBeNull();
+    expect(screen.queryByText(/140/)).toBeNull();
+  });
+
+  it("遗留运行缺契约 ⇒ 卡片可读且显式说明缺目标原因（不渲染空壳面板）", () => {
+    const legacy = V152_RUN_CARDS.procurementA as unknown as Record<string, unknown>;
+    const patch = messagePatchFromRunRead(legacy);
+    renderMessage({
+      id: "m-r2-legacy",
+      role: "assistant",
+      content: "逾期未交明细",
+      timestamp: 0,
+      ...patch,
+    });
+    expect(screen.getByTestId("answer-card")).toBeTruthy();
+    expect(screen.queryByTestId("chat-analysis-panel")).toBeNull();
+    expect(
+      screen.getByTestId("chat-analysis-target-unavailable").textContent,
+    ).toContain("LEGACY_RUN_MISSING_CONTRACT");
   });
 });

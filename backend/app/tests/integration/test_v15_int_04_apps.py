@@ -42,6 +42,7 @@ from app.tests.integration._v14_p108_support import (
     BASE,
     DUAL_HEADERS,
     NONE_HEADERS,
+    PROC_AB_HEADERS,
     PROC_APP,
     PROC_HEADERS,
     PROCUREMENT_ORDERS,
@@ -1359,4 +1360,283 @@ async def test_v152_c09_equalTotalRowChange_refreshInvalidatesCache_rowDigestCha
     # 行键摘要改变（不能用总量相同掩盖旧缓存/旧行集）
     assert secondResult["runContract"]["rowKeysDigest"] != firstDigest
     assert secondResult["runContract"]["rowCount"] == 1
+    await _dropSourceSchema(dbSession)
+
+
+# ---------------------------------------------------------------------------
+# V1.5.2 R1（A3 承接 INT-04）：统一查询实际执行
+# ---------------------------------------------------------------------------
+
+
+def _enableUnifiedApp(monkeypatch: pytest.MonkeyPatch, value: str = "ai_application") -> None:
+    monkeypatch.setenv("UNIFIED_SEMANTIC_QUERY_ENTRIES", value)
+    getSettings.cache_clear()
+    from app.services.ai_application_runtime import clearApplicationResultCache
+    from app.services.unified_semantic_query import clearUnifiedQueryCache
+
+    clearApplicationResultCache()
+    clearUnifiedQueryCache()
+
+
+async def test_r1_unified_application_query_success_procurement_production_and_trace(
+    client: AsyncClient, dbSession: AsyncSession, world, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """R1：统一查询真实执行采购/生产；请求带授权/时点/指标版本/语义发布号。
+
+    - 采购 A=2 行 60 件、追问甲 1 行 30 件、A+B=140 件；
+    - 生产 110/150=73.33%，零总计划 NO_DATA/value=null/无数据；
+    - 统一成功不再出现 ``UNIFIED_QUERY_NOT_BOUND``；结果带 ``unifiedQuery`` 追溯；
+    - 调用追踪确认统一请求携带：当前授权组织、业务时点、指标版本、语义发布号；
+    - 无权 403 立即拒绝（不换宽权限直查、不泄露数据）；
+    - 等量换行后明细键 / 行键摘要 / 数据戳应变化（不复用旧缓存）。
+    """
+    await _seedSourceTables(dbSession)
+    await _seedBothSourceApps(client, world)
+    procRefresh = await client.post(
+        f"{BASE}/datasets/procurement_src_v1/refresh",
+        headers=ADMIN_HEADERS,
+        json={"sourceTable": f"{SOURCE_SCHEMA}.proc_src", "sourceVersion": "src-1"},
+    )
+    assert procRefresh.status_code == 201, procRefresh.text
+    prodRefresh = await client.post(
+        f"{BASE}/datasets/production_src_v1/refresh",
+        headers=ADMIN_HEADERS,
+        json={"sourceTable": f"{SOURCE_SCHEMA}.prod_src", "sourceVersion": "plan-1"},
+    )
+    assert prodRefresh.status_code == 201, prodRefresh.text
+
+    import app.services.ai_application_answer as answerModule
+    import app.services.ai_application_runtime as runtimeModule
+
+    monkeypatch.setattr(answerModule, "createClient", lambda config: _FakeLlmClient())
+    _enableUnifiedApp(monkeypatch)
+
+    captured: list[Any] = []
+    original = runtimeModule.runUnifiedQuery
+
+    async def spy(session, request, **kwargs):  # noqa: ANN001
+        captured.append(request)
+        return await original(session, request, **kwargs)
+
+    monkeypatch.setattr(runtimeModule, "runUnifiedQuery", spy)
+
+    # 采购 A（成功）
+    proc = await client.post(
+        f"{BASE}/{PROC_APP}/query",
+        headers=PROC_HEADERS,
+        json={"question": "哪些订单逾期？", "filters": {}},
+    )
+    assert proc.status_code == 200, proc.text
+    procBody = proc.json()
+    procResult = procBody["result"]
+    assert procResult["overdueLines"] == 2 and procResult["overdueQty"] == 60
+    assert sorted(row["sample"] for row in procResult["rows"]) == ["D1", "D6"]
+    assert procResult["unifiedQuery"]["source"] == "UNIFIED_SEMANTIC_QUERY"
+    assert procResult["unifiedQuery"]["kind"] == "OVERDUE_OPEN_LINES"
+    assert procResult["unifiedQuery"]["queryHash"]
+    assert procResult["unifiedQuery"]["authorizedOrganizations"] == ["A"]
+    assert procResult["unifiedQuery"]["metricVersion"] == "v1.0"
+    assert procResult["unifiedQuery"]["semanticVersion"] == "2026.12.1"
+    assert procResult["unifiedQuery"]["businessTime"]["asOfDate"] == "2026-12-14"
+    assert procResult["unifiedQuery"]["dataStamp"]
+    reasons = procResult["runContract"]["degradation"]["reasons"]
+    assert "UNIFIED_QUERY_NOT_BOUND" not in reasons
+    assert procResult["runContract"]["degradation"]["degraded"] is False
+
+    # 请求追踪：当前授权 / 业务时点 / 指标版本 / 语义发布号
+    assert captured, "统一查询应被实际调用"
+    req = captured[-1]
+    assert req.orgCodes == ("A",)
+    assert req.application.authorizedOrganizations == ("A",)
+    assert req.application.datasetKey == "procurement_src_v1"
+    assert req.application.metricCode == "PROCUREMENT_OVERDUE_LINES"
+    assert req.application.metricVersion == "v1.0"
+    assert req.semanticVersion == "2026.12.1"
+    assert req.validityAt is not None and req.validityAt.date().isoformat() == "2026-12-14"
+    assert req.application.filters == {
+        "organizationCodes": [],
+        "supplierKeys": [],
+        "period": None,
+        "siteCode": None,
+        "unit": None,
+    }
+
+    # 追问甲 30；A+B 140
+    procJa = await client.post(
+        f"{BASE}/{PROC_APP}/query",
+        headers=PROC_HEADERS,
+        json={"question": "只看甲", "filters": {"supplierKeys": ["甲"]}},
+    )
+    assert procJa.status_code == 200, procJa.text
+    assert procJa.json()["result"]["overdueLines"] == 1
+    assert procJa.json()["result"]["overdueQty"] == 30
+    procAb = await client.post(
+        f"{BASE}/{PROC_APP}/query",
+        headers=PROC_AB_HEADERS,
+        json={"question": "A+B 逾期", "filters": {}},
+    )
+    assert procAb.status_code == 200, procAb.text
+    assert procAb.json()["result"]["overdueLines"] == 3
+    assert procAb.json()["result"]["overdueQty"] == 140
+    assert procAb.json()["result"]["unifiedQuery"]["authorizedOrganizations"] == ["A", "B"]
+
+    # 越权组织请求 ⇒ 403（统一服务内求交拒绝，不回落直查）
+    outOfScope = await client.post(
+        f"{BASE}/{PROC_APP}/query",
+        headers=PROC_HEADERS,
+        json={"question": "越权", "filters": {"organizationCodes": ["B"]}},
+    )
+    assert outOfScope.status_code == 403, outOfScope.text
+    assert outOfScope.json()["details"]["code"] == "ORGANIZATION_OUT_OF_SCOPE"
+    assert "PO01" not in outOfScope.text and "80" not in outOfScope.text
+
+    # 无权身份 ⇒ 403（不泄露数据）
+    none = await client.post(
+        f"{BASE}/{PROC_APP}/query",
+        headers=NONE_HEADERS,
+        json={"question": "哪些订单逾期？", "filters": {}},
+    )
+    assert none.status_code == 403, none.text
+    assert none.json()["details"]["code"] == "APPLICATION_NOT_AUTHORIZED"
+    assert "PO01" not in none.text and "60" not in none.text
+
+    # 生产：110/150 = 73.33%；零总计划 = NO_DATA / value null / 无数据
+    prod = await client.post(
+        f"{BASE}/{PROD_APP}/query",
+        headers=PROD_HEADERS,
+        json={
+            "question": "计划达成率",
+            "filters": {"period": "2026-12", "siteCode": "PLANT1", "unit": "件"},
+        },
+    )
+    assert prod.status_code == 200, prod.text
+    prodResult = prod.json()["result"]
+    assert prodResult["value"] == 73.33
+    assert prodResult["numerator"] == 110 and prodResult["denominator"] == 150
+    assert prodResult["unifiedQuery"]["kind"] == "RATIO_AGGREGATE"
+    assert prodResult["unifiedQuery"]["metricVersion"] == "v1.0"
+    assert prodResult["unifiedQuery"]["businessTime"]["period"] == "2026-12"
+    assert (
+        "UNIFIED_QUERY_NOT_BOUND"
+        not in prodResult["runContract"]["degradation"]["reasons"]
+    )
+    prodReq = captured[-1]
+    assert prodReq.application.kind == "RATIO_AGGREGATE"
+    assert prodReq.application.metricVersion == "v1.0"
+    assert prodReq.semanticVersion == "2026.12.1"
+    assert prodReq.application.parameters == {}
+    assert prodReq.application.filters["period"] == "2026-12"
+
+    zero = await client.post(
+        f"{BASE}/{PROD_APP}/query",
+        headers=PROD_HEADERS,
+        json={
+            "question": "计划达成率",
+            "filters": {"period": "2026-10", "siteCode": "PLANT1", "unit": "件"},
+        },
+    )
+    assert zero.status_code == 200, zero.text
+    zeroResult = zero.json()["result"]
+    assert zeroResult["status"] == "NO_DATA"
+    assert zeroResult["value"] is None
+    assert zeroResult["displayText"] == "无数据"
+    assert zeroResult["unifiedQuery"]["source"] == "UNIFIED_SEMANTIC_QUERY"
+    assert zeroResult["runContract"]["resultStatus"] == "NO_DATA"
+
+    # 等量换行：D1 补收 30（→0），D6 补冲销 -30（→60）⇒ 总量仍 60，行键应变化
+    firstDigest = procResult["runContract"]["rowKeysDigest"]
+    firstDataStamp = procResult["unifiedQuery"]["dataStamp"]
+    d1Payload = {
+        "sample": "D1", "orgCode": "A", "poNo": "PO01", "poLine": "10",
+        "supplierCode": "甲", "expectedDate": "2026-12-13", "orderQty": 100,
+        "orderStatus": "OPEN", "unit": "件", "siteCode": "SITE_A",
+        "receipts": [{"qty": 40}, {"qty": 30}, {"qty": 30}],
+    }
+    d6Payload = {
+        "sample": "D6", "orgCode": "A", "poNo": "PO04", "poLine": "10",
+        "supplierCode": "乙", "expectedDate": "2026-12-11", "orderQty": 80,
+        "orderStatus": "OPEN", "unit": "件", "siteCode": "SITE_A",
+        "receipts": [{"qty": 60}, {"qty": -10}, {"qty": -30}],
+    }
+    for rowKey, payload in (("A:PO01:10", d1Payload), ("A:PO04:10", d6Payload)):
+        await dbSession.execute(
+            text(
+                f"UPDATE {SOURCE_SCHEMA}.proc_src SET payload = CAST(:payload AS jsonb), "
+                "source_version = :version WHERE org_code = 'A' AND row_key = :rowKey"
+            ),
+            {
+                "payload": json.dumps(payload, ensure_ascii=False),
+                "version": "src-2",
+                "rowKey": rowKey,
+            },
+        )
+    await dbSession.commit()
+    secondRefresh = await client.post(
+        f"{BASE}/datasets/procurement_src_v1/refresh",
+        headers=ADMIN_HEADERS,
+        json={"sourceTable": f"{SOURCE_SCHEMA}.proc_src", "sourceVersion": "src-2"},
+    )
+    assert secondRefresh.status_code == 201, secondRefresh.text
+    second = await client.post(
+        f"{BASE}/{PROC_APP}/query",
+        headers=PROC_HEADERS,
+        json={"question": "哪些订单逾期？", "filters": {}},
+    )
+    assert second.status_code == 200, second.text
+    secondResult = second.json()["result"]
+    assert secondResult["overdueQty"] == 60  # 总量不变
+    assert [row["sample"] for row in secondResult["rows"]] == ["D6"]
+    assert secondResult["rows"][0]["openQty"] == 60
+    assert secondResult["unifiedQuery"]["dataStamp"] != firstDataStamp
+    assert secondResult["runContract"]["rowKeysDigest"] != firstDigest
+    assert secondResult["runContract"]["rowCount"] == 1
+    await _dropSourceSchema(dbSession)
+
+
+async def test_r1_unified_switchOff_restoresLegacy_andCapabilityMissingFallsBack(
+    client: AsyncClient, dbSession: AsyncSession, world, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """R1：关闭接入恢复旧直查并保留降级；能力缺失明确降级；不换宽权限。"""
+    await _seedSourceTables(dbSession)
+    await _seedBothSourceApps(client, world)
+    await client.post(
+        f"{BASE}/datasets/procurement_src_v1/refresh",
+        headers=ADMIN_HEADERS,
+        json={"sourceTable": f"{SOURCE_SCHEMA}.proc_src", "sourceVersion": "src-1"},
+    )
+    import app.services.ai_application_answer as answerModule
+
+    monkeypatch.setattr(answerModule, "createClient", lambda config: None)
+
+    # 关闭接入 ⇒ 旧路径（保留 UNIFIED_QUERY_NOT_BOUND 降级），数值不变
+    _enableUnifiedApp(monkeypatch, "")
+    legacy = await client.post(
+        f"{BASE}/{PROC_APP}/query",
+        headers=PROC_HEADERS,
+        json={"question": "哪些订单逾期？", "filters": {}},
+    )
+    assert legacy.status_code == 200, legacy.text
+    legacyResult = legacy.json()["result"]
+    assert legacyResult["overdueLines"] == 2 and legacyResult["overdueQty"] == 60
+    assert "unifiedQuery" not in legacyResult
+    assert "UNIFIED_QUERY_NOT_BOUND" in legacyResult["runContract"]["degradation"]["reasons"]
+
+    # 打开接入但统一适配器能力缺失（未知 kind）⇒ 回落旧直查并保留降级标识
+    _enableUnifiedApp(monkeypatch)
+    import app.services.ai_application_unified_adapter as adapterModule
+
+    monkeypatch.setattr(adapterModule, "SUPPORTED_DATASET_KINDS", frozenset())
+    fallback = await client.post(
+        f"{BASE}/{PROC_APP}/query",
+        headers=PROC_HEADERS,
+        json={"question": "哪些订单逾期？", "filters": {}},
+    )
+    assert fallback.status_code == 200, fallback.text
+    fallbackResult = fallback.json()["result"]
+    assert fallbackResult["overdueLines"] == 2 and fallbackResult["overdueQty"] == 60
+    assert "unifiedQuery" not in fallbackResult
+    assert (
+        "UNIFIED_QUERY_NOT_BOUND"
+        in fallbackResult["runContract"]["degradation"]["reasons"]
+    )
     await _dropSourceSchema(dbSession)

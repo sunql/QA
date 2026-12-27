@@ -606,6 +606,9 @@ def _isolateMessage(message: ChatMessageRead) -> ChatMessageRead:
             "agent_trace": None,
             "report_sections": None,
             "citations": None,
+            # CHAT-02 V1.5.2：隔离后的回答不得再携带可下钻目标（撤权后不复用
+            # 失权快照；目标里的运行号 / 执行号 / 权限指纹一并清空）。
+            "analysis_target": None,
         }
     )
 

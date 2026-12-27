@@ -26,19 +26,12 @@ import type {
   ChatFilterDefinition,
 } from "../../../api/chatAnalysis";
 import { downloadBlob } from "../../../utils/download";
+import type { ChatDrilldownTarget } from "../../../utils/analysisTarget";
 
 const { Text } = Typography;
 
-/** 下钻目标（业务对象 + 指标键 + 执行号）。 */
-export interface ChatDrilldownTarget {
-  /** 业务对象码；可省略（服务端由指标键反查）。 */
-  objectCode?: string | null;
-  metricCode?: string | null;
-  question?: string | null;
-  executionId?: string | null;
-  /** 初始筛选（通常来自回答卡片的范围）。 */
-  filters?: ChatFilterDefinition;
-}
+// 下钻目标类型与归一化纯函数共用一份定义（见 utils/analysisTarget.ts）。
+export type { ChatDrilldownTarget };
 
 export interface AnswerDrilldownPanelProps {
   target: ChatDrilldownTarget;
@@ -83,6 +76,7 @@ export function AnswerDrilldownPanel({ target }: AnswerDrilldownPanelProps) {
         metricCode: target.metricCode ?? null,
         question: target.question ?? null,
         executionId: target.executionId ?? null,
+        runId: target.runId ?? null,
         filters,
         offset: 0,
         limit: 20,
@@ -104,6 +98,7 @@ export function AnswerDrilldownPanel({ target }: AnswerDrilldownPanelProps) {
         question: target.question || target.objectCode || "chat-analysis",
         objectCode: target.objectCode ?? null,
         metricCode: target.metricCode ?? null,
+        runId: target.runId ?? null,
         filters,
       });
       setFavorites((current) => [created, ...current]);
@@ -124,6 +119,7 @@ export function AnswerDrilldownPanel({ target }: AnswerDrilldownPanelProps) {
           question: target.question || target.objectCode || "chat-analysis",
           objectCode: target.objectCode ?? null,
           metricCode: target.metricCode ?? null,
+          runId: target.runId ?? null,
           filters,
           format,
         });

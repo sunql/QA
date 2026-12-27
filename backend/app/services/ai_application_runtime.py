@@ -10,8 +10,9 @@
 from __future__ import annotations
 
 import copy
+import logging
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Any
 
 from sqlalchemy import select
@@ -61,15 +62,151 @@ from app.services.ai_application_resolution import (
 )
 from app.services.ai_application_result_adapter import (
     QUERY_SOURCE_APP_DIRECT,
+    QUERY_SOURCE_UNIFIED,
     RUN_CONTRACT_KEY,
     buildRunContract,
+    metricOf,
+    objectCodeOf,
     withRunContract,
+)
+from app.services.ai_application_unified_adapter import ApplicationDatasetQuery
+from app.services.unified_semantic_query import (
+    UnifiedQueryRequest,
+    runUnifiedQuery,
+    unifiedQueryEnabled,
 )
 
 MSG_RESOURCE_NOT_VISIBLE = "资源不存在或无权访问"
 
+logger = logging.getLogger(__name__)
+
 #: 结果缓存：key → (appKey, result)。仅在两处都通过授权与资源检查后读写。
 _RESULT_CACHE: dict[str, tuple[str, dict[str, Any]]] = {}
+
+
+def _applicationBusinessDate(
+    config: dict[str, Any], parameters: dict[str, Any]
+) -> date:
+    """应用查询的业务日（asOfDate → 日期；缺省取当天，仅用于统一查询 hash/today）。"""
+    raw = parameters.get("asOfDate") or config.get("defaultAsOfDate")
+    if isinstance(raw, str) and raw:
+        try:
+            return date.fromisoformat(raw)
+        except ValueError:
+            pass
+    return date.today()
+
+
+def _applicationValidityAt(
+    config: dict[str, Any], parameters: dict[str, Any]
+) -> datetime | None:
+    """业务时点（asOfDate ⇒ naive datetime；按 B1 契约由 parseValidityAt 解释为业务时区）。"""
+    raw = parameters.get("asOfDate") or config.get("defaultAsOfDate")
+    if isinstance(raw, str) and raw:
+        try:
+            return datetime.fromisoformat(raw)
+        except ValueError:
+            return None
+    return None
+
+
+def _buildApplicationUnifiedRequest(
+    resolved: ResolvedApplication,
+    filters: dict[str, Any],
+    parameters: dict[str, Any],
+) -> UnifiedQueryRequest:
+    """构造统一语义查询请求（携带当前授权 / 业务时点 / 指标版本 / 语义发布号）。"""
+    rawConfig = resolved.manifest.get("query")
+    config = dict(rawConfig) if isinstance(rawConfig, dict) else {}
+    metricCode, metricVersion = metricOf(resolved.manifest)
+    return UnifiedQueryRequest(
+        objectCode=objectCodeOf(resolved.manifest) or "AI_APPLICATION",
+        metricCode=metricCode,
+        orgCodes=tuple(resolved.authorizedOrganizations),
+        semanticVersion=resolved.semanticReleaseVersion,
+        validityAt=_applicationValidityAt(config, parameters),
+        application=ApplicationDatasetQuery(
+            datasetKey=str(config.get("dataset") or ""),
+            kind=str(config.get("kind") or ""),
+            config=copy.deepcopy(config),
+            filters=copy.deepcopy(filters),
+            parameters=copy.deepcopy(parameters),
+            authorizedOrganizations=tuple(resolved.authorizedOrganizations),
+            metricCode=metricCode,
+            metricVersion=metricVersion,
+            appKey=resolved.app.app_key,
+            versionNo=resolved.version.version_no,
+            manifestDigest=resolved.manifestDigest,
+            citationSnapshotIds=tuple(resolved.citationSnapshotIds),
+        ),
+    )
+
+
+def _unifiedTrace(
+    outcome: Any, request: UnifiedQueryRequest, result: dict[str, Any]
+) -> dict[str, Any]:
+    application = request.application
+    return {
+        "contractVersion": outcome.contractVersion,
+        "source": QUERY_SOURCE_UNIFIED,
+        "datasetKey": getattr(application, "datasetKey", None),
+        "kind": getattr(application, "kind", None),
+        "queryHash": outcome.queryHash,
+        "semanticVersion": outcome.semanticVersion,
+        "semanticReason": outcome.semanticReason,
+        "semanticReleaseId": outcome.semanticReleaseId,
+        "dataStamp": outcome.dataStamp,
+        "validityAt": (
+            outcome.validityAt.isoformat() if outcome.validityAt is not None else None
+        ),
+        "metricCode": getattr(application, "metricCode", None),
+        "metricVersion": getattr(application, "metricVersion", None),
+        "authorizedOrganizations": list(
+            getattr(application, "authorizedOrganizations", ()) or ()
+        ),
+        "businessTime": {
+            "asOfDate": result.get("asOfDate"),
+            "period": result.get("period"),
+        },
+        "warnings": list(getattr(outcome, "warnings", ()) or ()),
+    }
+
+
+async def _evaluateApplicationViaUnified(
+    session: AsyncSession,
+    *,
+    user: CurrentUser,
+    resolved: ResolvedApplication,
+    filters: dict[str, Any],
+    parameters: dict[str, Any],
+) -> dict[str, Any] | None:
+    """经 B1 统一语义查询执行应用数据集查询。
+
+    - 成功（实际调用返回 ``applicationResult``）⇒ 返回结果（带 ``unifiedQuery`` 追溯）；
+    - 能力缺失（``UNAVAILABLE`` / 无结果）⇒ 返回 ``None``，由调用方按既有策略回落
+      旧直查并保留 ``UNIFIED_QUERY_NOT_BOUND`` 降级标记；
+    - 权限错误 / 校验错误 / 资源冲突由统一服务原样抛出（**不**回落更宽路径直查）。
+    """
+    request = _buildApplicationUnifiedRequest(resolved, filters, parameters)
+    rawConfig = resolved.manifest.get("query")
+    config = dict(rawConfig) if isinstance(rawConfig, dict) else {}
+    outcome = await runUnifiedQuery(
+        session,
+        request,
+        user=user,
+        today=_applicationBusinessDate(config, parameters),
+        withLines=False,
+    )
+    if outcome.applicationResult is None or outcome.state == "UNAVAILABLE":
+        logger.info(
+            "统一查询不可用，回落旧直查 app=%s reason=%s",
+            resolved.app.app_key,
+            outcome.reason,
+        )
+        return None
+    result = copy.deepcopy(outcome.applicationResult)
+    result["unifiedQuery"] = _unifiedTrace(outcome, request, result)
+    return result
 
 
 def clearApplicationResultCache() -> None:
@@ -403,13 +540,30 @@ class AiApplicationRuntimeService:
                 session, sessionRow.session_id, resolved, dto.question
             )
         parameters = copy.deepcopy(dto.parameters or {})
-        cacheKey = buildCacheKey(resolved, filters, parameters)
-        cached = _RESULT_CACHE.get(cacheKey)
-        if cached is not None and cached[0] == resolved.app.app_key:
-            result = copy.deepcopy(cached[1])
-        else:
-            result = await evaluateApplicationQuery(session, resolved, filters, parameters)
-            _RESULT_CACHE[cacheKey] = (resolved.app.app_key, copy.deepcopy(result))
+        result: dict[str, Any] | None = None
+        if unifiedQueryEnabled("ai_application"):
+            result = await _evaluateApplicationViaUnified(
+                session,
+                user=user,
+                resolved=resolved,
+                filters=filters,
+                parameters=parameters,
+            )
+        if result is None:
+            cacheKey = buildCacheKey(resolved, filters, parameters)
+            cached = _RESULT_CACHE.get(cacheKey)
+            if cached is not None and cached[0] == resolved.app.app_key:
+                result = copy.deepcopy(cached[1])
+            else:
+                result = await evaluateApplicationQuery(
+                    session, resolved, filters, parameters
+                )
+                _RESULT_CACHE[cacheKey] = (resolved.app.app_key, copy.deepcopy(result))
+        querySource = (
+            QUERY_SOURCE_UNIFIED
+            if isinstance(result.get("unifiedQuery"), dict)
+            else QUERY_SOURCE_APP_DIRECT
+        )
 
         citationRows = await loadSnapshotCitations(session, resolved.citationSnapshotIds)
         answer = await generateApplicationAnswer(
@@ -427,7 +581,7 @@ class AiApplicationRuntimeService:
             resolved=resolved,
             result=result,
             citationRows=citationRows,
-            querySource=QUERY_SOURCE_APP_DIRECT,
+            querySource=querySource,
         )
 
         now = datetime.now(UTC)

@@ -233,6 +233,8 @@ export interface ChatResponse {
   // 两者都可缺省（旧后端/样本）；缺省时前端按旧消息降级路径处理。
   answerCard?: unknown;
   applicationRun?: unknown;
+  // CHAT-02 V1.5.2：分析目标（`chat02-target/v1`；KPI 回答可下钻时给出）
+  analysisTarget?: AnalysisTargetPayload | null;
   // 会话亲和性（Phase 7）：解锁/闲聊/领域命令时为 null
   affinityStatus?: AffinityStatus | null;
   // 多步查询各子步骤结果（仅 intent=multi_step 时填充；单步查询为 null）
@@ -317,6 +319,21 @@ export interface HypothesisView {
   rowsSample?: Record<string, unknown>[] | null;
 }
 
+// CHAT-02 V1.5.2：分析目标协议载荷（`chat02-target/v1`）
+// 同步响应 / SSE done / 历史消息三处同形；缺目标时给 unavailableReason（可诊断）。
+export interface AnalysisTargetPayload {
+  protocolVersion?: string;
+  source?: string | null;
+  objectCode?: string | null;
+  metricCode?: string | null;
+  runId?: string | null;
+  executionId?: string | null;
+  filters?: Record<string, unknown> | null;
+  authorizationScope?: Record<string, unknown> | null;
+  snapshot?: Record<string, unknown> | null;
+  unavailableReason?: string | null;
+}
+
 // 前端消息（后端响应 + UI 状态）
 export interface ChatMessage {
   id: string;
@@ -394,13 +411,10 @@ export interface ChatMessage {
   agentRun?: import("./agentRuntime").AgentRunRead | null;
   // Phase 7 G4：未指名 Agent 语义路由建议卡片（仅中置信命中时回填，其余 undefined）
   suggestedAgent?: AgentSuggestion | null;
-  // CHAT-02：明细下钻目标（业务对象码 / 指标键）。
-  // **缺省就没有下钻入口**（前端不猜对象、不做空壳按钮）；后端问答负载
-  // 尚未发布该字段 ⇒ 面板默认不渲染（见归档里的接口需求）。
-  analysisTarget?: {
-    objectCode?: string | null;
-    metricCode?: string | null;
-  } | null;
+  // CHAT-02 V1.5.2：明细下钻目标（服务端 `chat02-target/v1`；同步 / done / 历史
+  // 同一形状）。**缺省就没有下钻入口**（不猜对象、不做空壳按钮）；带
+  // unavailableReason ⇒ 显示「无法下钻」原因。
+  analysisTarget?: AnalysisTargetPayload | null;
   // 后端 SessionMessage 主键（PDF 单条导出按钮的渲染条件）。
   // 历史回放（toChatMessage）会回填；实时发送的消息仍为 undefined ——
   // chatStore 尚未在 sendMessage 完成后回填实时 db id，故实时轮次只有全局导出。

@@ -47,7 +47,8 @@ from app.services.chat_constants import (
     USAGE_PURPOSE_FALLBACK_ANSWER,
 )
 from app.services.datasource_entry_guard import guardDatasourceEntry
-from app.services.execution_context import raiseIfCancelled
+from app.services.execution_context import currentExecutionIdString, raiseIfCancelled
+from app.services.execution_recorder import beginExecution
 from app.services.kpi_execution_service import (
     REASON_EXECUTION_ERROR,
     REASON_EXECUTION_SOURCE_UNKNOWN,
@@ -225,6 +226,8 @@ class PreambleResult(BaseModel):
     # L1 cross-datasource mismatch
     datasource_mismatch: bool = False
     mismatch_warning: str | None = None
+    # CHAT-02 V1.5.2：分析目标（chat02-target/v1；可下钻的 KPI 回答由服务端给出）。
+    analysis_target: dict | None = None
     # 完整 ChatResponse（非流式入口需要完整响应；流式入口只用上面那些字段）。
     # 用 Any 破循环依赖（同 chart_type 的既有做法）：本模块在 ChatResponse 之前导入，
     # 若写真实类型注解，pydantic 在建类时会求值该注解（即使有 from __future__ annotations
@@ -636,6 +639,37 @@ class L1L4PreambleMixin:
             degraded_reason=reason,
         )
 
+    async def _attachL1AnalysisTarget(
+        self,
+        session: AsyncSession | None,
+        *,
+        metricCode: str,
+        user: CurrentUser | None,
+        l1: Any,
+    ) -> tuple[Any, dict | None]:
+        """给 L1 KPI 回答挂分析目标（仅当有真实执行上下文与 DB 会话）。
+
+        增强项：解析失败只 warning（不阻断 KPI 直答）；无对象挂载时返回带
+        ``unavailableReason`` 的诊断目标。非 pydantic 的测试桩不强挂字段。
+        """
+        if session is None:
+            return l1, None
+        try:
+            from app.services.chat_analysis_target import chatKpiTarget
+
+            target = await chatKpiTarget(
+                session,
+                metricCode=metricCode,
+                executionId=currentExecutionIdString(),
+                user=user,
+            )
+        except Exception:  # noqa: BLE001 —— 增强项失败不影响回答
+            logger.warning("L1 分析目标解析失败（忽略） kpi=%s", metricCode, exc_info=True)
+            return l1, None
+        if hasattr(l1, "model_copy"):
+            l1 = l1.model_copy(update={"analysis_target": target})
+        return l1, target
+
     async def _runL1AndL4Preamble(
         self,
         dto: ChatRequest,
@@ -691,6 +725,16 @@ class L1L4PreambleMixin:
 
                 if plan.tier == TIER_A:
                     try:
+                        # CHAT-02 V1.5.2：Tier A 是真实数据执行 ⇒ 建立执行号，
+                        # 指标证据与消息行共用同一把号（历史恢复据此重建分析目标）。
+                        if session is not None:
+                            beginExecution(
+                                datasourceId=(
+                                    kpi.datasource_id
+                                    if kpi is not None and kpi.datasource_id is not None
+                                    else dto.datasourceId
+                                )
+                            )
                         l1, degradedReason = await self._executeTierA(
                             match, kpi, session, question=dto.question
                         )
@@ -718,6 +762,16 @@ class L1L4PreambleMixin:
                         kpi, match, TIER_C, plan.reason
                     )
                 else:  # TIER_LEGACY：开关关 / 目录缺失 ⇒ 现有 FD 执行路径
+                    # CHAT-02 V1.5.2：LEGACY 会真实执行 calculation_logic（有数据）⇒
+                    # 建立执行号（Tier C 仅口径说明、无数据执行 ⇒ 不建号）。
+                    if session is not None:
+                        beginExecution(
+                            datasourceId=(
+                                kpi.datasource_id
+                                if kpi is not None and kpi.datasource_id is not None
+                                else dto.datasourceId
+                            )
+                        )
                     l1 = await self._buildL1Response(match, session)
                     if l1 is not None:
                         # 与 Tier A 同形：只有 KPI 路径真的服务了这个问句才记；
@@ -727,6 +781,11 @@ class L1L4PreambleMixin:
                         )
 
                 if l1 is not None:
+                    analysisTarget: dict | None = None
+                    if plan.tier in (TIER_A, TIER_LEGACY):
+                        l1, analysisTarget = await self._attachL1AnalysisTarget(
+                            session, metricCode=match.code, user=user, l1=l1
+                        )
                     # P0 合并项 6：仅在 KPI 实际绑定了数据源时比较（沿用原判断）。
                     mismatch = (
                         kpi is not None
@@ -754,6 +813,7 @@ class L1L4PreambleMixin:
                         degraded_reason=plan.reason,
                         datasource_mismatch=mismatch,
                         mismatch_warning=warning,
+                        analysis_target=analysisTarget,
                         full_response=l1,
                     )
 

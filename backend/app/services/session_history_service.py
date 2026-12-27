@@ -339,6 +339,13 @@ class SessionHistoryService:
                 SessionMessage.citations,
                 # P1-03.T01：执行时权限指纹（J03 消费判据；user 行恒 NULL）。
                 SessionMessage.policy_fingerprint,
+                # CHAT-02 V1.5.2：分析目标解析所需（执行号 + 权限快照 + 路由层 +
+                # 语义发布号）—— 零迁移，复用既有列。
+                SessionMessage.policy_version,
+                SessionMessage.policy_assets,
+                SessionMessage.execution_id,
+                SessionMessage.routing_layer,
+                SessionMessage.semantic_release_id,
             )
             .where(SessionMessage.session_id == sessionId)
             .limit(limit)
@@ -357,6 +364,9 @@ class SessionHistoryService:
         if beforeId is None and tail:
             rows = list(reversed(rows))
 
+        from app.services.chat_analysis_target import targetsForSessionMessages
+
+        targets = await targetsForSessionMessages(session, list(rows))
         msgs = [
             ChatMessageRead(
                 id=r.id,
@@ -385,6 +395,9 @@ class SessionHistoryService:
                 policy_fingerprint=(
                     r.policy_fingerprint if r.role == "assistant" else None
                 ),
+                # CHAT-02 V1.5.2：历史恢复的分析目标（服务端据执行号 + 证据重建；
+                # 缺目标给显式 unavailableReason，不猜默认对象）。
+                analysis_target=targets.get(r.id),
                 # 2026-10-31：与实时路径调同一个纯函数，回放与屏幕同源。
                 # 只对**多步**消息算：单步消息也落 1 元素快照（回放计划卡用），
                 # 若也算，回放会同时画顶层图与报告块图 —— 同一张图出现两次。

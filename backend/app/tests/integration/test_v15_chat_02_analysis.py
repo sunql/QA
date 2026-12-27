@@ -30,6 +30,7 @@ from app.config import getSettings
 from app.domain.models import (
     DataPermissionAssetGrant,
     DataSource,
+    KpiCatalog,
     ReportInstance,
 )
 from app.infrastructure import database as dbModule
@@ -713,3 +714,758 @@ async def test_c09_chat_rows_not_in_m4_report_ledger(
         )
     ).scalars().all()
     assert len(rows) == 1
+
+
+# ---------------------------------------------------------------------------
+# CHAT-02 V1.5.2（A3）· 分析目标（analysisTarget）供给 / 运行号绑定 / 恢复
+# ---------------------------------------------------------------------------
+
+
+async def _seedApplicationRun(
+    dbSession: AsyncSession,
+    *,
+    runId: str,
+    executionId: str,
+    principal: str,
+    objectCode: str = OBJECT_CODE,
+    metricCode: str = KPI_CODE,
+    orgs: tuple[str, ...] = ("A",),
+    supplier_keys: tuple[str, ...] = (),
+    status: str = "SUCCEEDED",
+    withContract: bool = True,
+    kind: str = "OVERDUE_OPEN_LINES",
+):
+    """seed 一条 A1 运行快照（ai_application / version / run，真实 PG 行）。"""
+    import uuid as _uuid
+    from datetime import UTC
+    from datetime import datetime as _dt
+
+    from app.domain.ai_application_models import (
+        AiApplication,
+        AiApplicationRun,
+        AiApplicationVersion,
+    )
+
+    now = _dt.now(UTC)
+    appKey = f"chat02-app-{_uuid.uuid4().hex[:8]}"
+    app = AiApplication(app_key=appKey, name="chat02-run-app", owner=principal)
+    dbSession.add(app)
+    await dbSession.flush()
+    version = AiApplicationVersion(
+        application_id=app.id,
+        version_no=1,
+        manifest={"appKey": appKey},
+        manifest_digest="0" * 64,
+        created_by=principal,
+    )
+    dbSession.add(version)
+    await dbSession.flush()
+    result: dict = {
+        "kind": kind,
+        "status": "OK",
+        "organizationCodes": list(orgs),
+        "filters": {
+            "organizationCodes": list(orgs),
+            "supplierKeys": list(supplier_keys),
+        },
+        "overdueLines": 2,
+        "overdueQty": 60,
+    }
+    if withContract:
+        result["runContract"] = {
+            "contractVersion": "int04-run-contract-v1",
+            "unknown": False,
+            "objectCode": objectCode,
+            "metricKey": metricCode,
+            "metricVersion": "v1",
+            "businessTime": {
+                "asOfDate": "2026-12-14",
+                "period": None,
+                "timezone": None,
+            },
+            "authorizationScope": {
+                "organizations": list(orgs),
+                "effectiveRoles": ["user"],
+                "organizationScope": None,
+            },
+            "sourceVersions": [],
+            "snapshotIds": [],
+            "datasetSnapshot": {
+                "datasetKey": "procurement_src_v1",
+                "runNo": 1,
+                "sourceTable": "v15_int04_src.proc_src",
+                "sourceVersion": "src-1",
+                "sourceDigest": "a" * 64,
+                "refreshedAt": "2026-12-26T17:17:57Z",
+            },
+            "rowKeysDigest": "b" * 64,
+            "rowCount": 2,
+            "semanticReleaseVersion": "2026.12.1",
+            "resultStatus": "OK",
+            "degradation": {
+                "degraded": True,
+                "reasons": ["UNIFIED_QUERY_NOT_BOUND"],
+                "known": True,
+            },
+        }
+    run = AiApplicationRun(
+        run_id=runId,
+        execution_id=executionId,
+        session_id=None,
+        application_id=app.id,
+        app_key=appKey,
+        version_id=version.id,
+        version_no=1,
+        manifest_digest="0" * 64,
+        principal=principal,
+        roles_snapshot=["user"],
+        org_scope=list(orgs),
+        question="截至 12 月 14 日，逾期未交还有多少件",
+        parameters={
+            "filters": {
+                "organizationCodes": list(orgs),
+                "supplierKeys": list(supplier_keys),
+            },
+            "parameters": {},
+        },
+        status=status,
+        result=result,
+        evidence_locator={},
+        created_time=now,
+        finished_time=now,
+    )
+    dbSession.add(run)
+    await dbSession.commit()
+    return run
+
+
+async def test_delta_analysis_target_bound_from_run_snapshot_and_rewrite_rejected(
+    analysisClient: AsyncClient, dbSession: AsyncSession
+) -> None:
+    """Δ/T03：服务端据运行号重建对象/筛选/快照；客户端改写目标或筛选 ⇒ 409。
+
+    - 成功：runId 下钻 ⇒ A 的 D1/D6 两行 60 件；响应带 `chat02-target/v1` 目标；
+    - 拒绝：改 objectCode / metricCode / filters ⇒ 409（不返回任何行）；
+    - 隔离：他人 runId ⇒ 404；历史运行缺契约 ⇒ 409 `ANALYSIS_TARGET_UNAVAILABLE`；
+      未成功运行 ⇒ 409 `RUN_NOT_SUCCEEDED`。
+    """
+    world = await seedOnt04World(dbSession)
+    await _seedApplicationRun(
+        dbSession,
+        runId="run-v152-a3-001",
+        executionId="exec-v152-a3-001",
+        principal=str(world.userAHeaders["X-User-Id"]),
+    )
+    await _seedApplicationRun(
+        dbSession,
+        runId="run-v152-a3-legacy",
+        executionId="exec-v152-a3-legacy",
+        principal=str(world.userAHeaders["X-User-Id"]),
+        withContract=False,
+    )
+    await _seedApplicationRun(
+        dbSession,
+        runId="run-v152-a3-failed",
+        executionId="exec-v152-a3-failed",
+        principal=str(world.userAHeaders["X-User-Id"]),
+        status="FAILED",
+    )
+
+    ok = await _post(
+        analysisClient,
+        "/drilldown",
+        world.userAHeaders,
+        {"runId": "run-v152-a3-001", "filters": {}},
+    )
+    assert ok.status_code == 200, ok.text
+    body = ok.json()
+    assert body["state"] == "READY"
+    assert body["total"] == 2
+    assert float(body["summary"]["overdueQty"]) == 60.0
+    # 服务端重建的筛选（组织 A + 仅逾期）保留在响应里
+    assert body["filters"]["orgCodes"] == ["A"]
+    assert body["filters"]["overdueOnly"] is True
+    target = body["analysisTarget"]
+    assert target["protocolVersion"] == "chat02-target/v1"
+    assert target["source"] == "APPLICATION_RUN"
+    assert target["objectCode"] == OBJECT_CODE
+    assert target["metricCode"] == KPI_CODE
+    assert target["runId"] == "run-v152-a3-001"
+    assert target["executionId"] == "exec-v152-a3-001"
+    assert target["authorizationScope"]["organizations"] == ["A"]
+
+    # 改写对象 ⇒ 409 且不返回任何明细
+    rewriteObj = await _post(
+        analysisClient,
+        "/drilldown",
+        world.userAHeaders,
+        {"runId": "run-v152-a3-001", "objectCode": "OTHER_OBJECT", "filters": {}},
+    )
+    assert rewriteObj.status_code == 409, rewriteObj.text
+    assert rewriteObj.json()["details"]["code"] == "ANALYSIS_TARGET_MISMATCH"
+    assert "PO01" not in rewriteObj.text and "overdueQty" not in rewriteObj.text
+
+    # 改写指标 ⇒ 409
+    rewriteMetric = await _post(
+        analysisClient,
+        "/drilldown",
+        world.userAHeaders,
+        {"runId": "run-v152-a3-001", "metricCode": "OTHER_METRIC", "filters": {}},
+    )
+    assert rewriteMetric.status_code == 409, rewriteMetric.text
+    assert rewriteMetric.json()["details"]["code"] == "ANALYSIS_TARGET_MISMATCH"
+
+    # 改写筛选（扩大组织到 A+B）⇒ 409
+    rewriteFilter = await _post(
+        analysisClient,
+        "/drilldown",
+        world.userAHeaders,
+        {
+            "runId": "run-v152-a3-001",
+            "filters": {"orgCodes": ["A", "B"], "overdueOnly": True},
+        },
+    )
+    assert rewriteFilter.status_code == 409, rewriteFilter.text
+    assert rewriteFilter.json()["details"]["code"] == "ANALYSIS_TARGET_FILTER_MISMATCH"
+    assert "PO01" not in rewriteFilter.text and "140" not in rewriteFilter.text
+
+    # 他人运行号 ⇒ 404（不泄露存在性）
+    other = await _post(
+        analysisClient,
+        "/drilldown",
+        world.userABHeaders,
+        {"runId": "run-v152-a3-001", "filters": {}},
+    )
+    assert other.status_code == 404, other.text
+    assert other.json()["details"]["code"] == "ANALYSIS_TARGET_NOT_FOUND"
+
+    # 历史运行缺契约 ⇒ 409（显式不可用，不猜对象）
+    legacy = await _post(
+        analysisClient,
+        "/drilldown",
+        world.userAHeaders,
+        {"runId": "run-v152-a3-legacy", "filters": {}},
+    )
+    assert legacy.status_code == 409, legacy.text
+    assert legacy.json()["details"]["code"] == "ANALYSIS_TARGET_UNAVAILABLE"
+    assert legacy.json()["details"]["reason"] == "LEGACY_RUN_MISSING_CONTRACT"
+
+    # 未成功运行 ⇒ 409
+    failed = await _post(
+        analysisClient,
+        "/drilldown",
+        world.userAHeaders,
+        {"runId": "run-v152-a3-failed", "filters": {}},
+    )
+    assert failed.status_code == 409, failed.text
+    assert failed.json()["details"]["reason"] == "RUN_NOT_SUCCEEDED"
+
+
+async def test_c06_report_retry_bound_to_original_operation_and_no_duplicate_link(
+    analysisClient: AsyncClient, dbSession: AsyncSession
+) -> None:
+    """C06/T03：报告生成中断后重试绑定原操作；幂等键回放同一件、不重复发放链接。
+
+    - 依赖不可用 ⇒ 409 且不留半成品；
+    - 恢复后同幂等键重试 ⇒ 201 生成一次；同键重复投递 ⇒ 200 同一 id；
+    - 同键异内容 ⇒ 409 `IDEMPOTENCY_KEY_REUSED`；
+    - 库内只有 1 条分析件（无重复链接）；下载按当前权限重建（2 行 60 件）。
+    """
+    world = await seedOnt04World(dbSession)
+    await _seedApplicationRun(
+        dbSession,
+        runId="run-v152-a3-export",
+        executionId="exec-v152-a3-export",
+        principal=str(world.userAHeaders["X-User-Id"]),
+    )
+    payload = {
+        "question": "A 组织逾期未交明细",
+        "runId": "run-v152-a3-export",
+        "filters": {},
+        "format": "report",
+    }
+    headers = {**world.userAHeaders, "Idempotency-Key": "exp-v152-a3-key-1"}
+
+    ds = (
+        await dbSession.execute(
+            select(DataSource).where(DataSource.id == world.datasourceId)
+        )
+    ).scalar_one()
+    ds.is_active = False
+    await dbSession.commit()
+    interrupted = await _post(analysisClient, "/exports", headers, payload)
+    assert interrupted.status_code in (409, 503), interrupted.text
+    rows = (
+        await dbSession.execute(
+            select(ReportInstance).where(
+                ReportInstance.template_code == EXPORT_TEMPLATE_CODE
+            )
+        )
+    ).scalars().all()
+    assert rows == [], "中断的生成不得留下半成品"
+
+    ds.is_active = True
+    await dbSession.commit()
+    first = await _post(analysisClient, "/exports", headers, payload)
+    assert first.status_code == 201, first.text
+    exportId = first.json()["id"]
+    assert first.json()["snapshot"]["totalRows"] == 2
+    assert first.json()["snapshot"]["exportedRows"] == 2
+
+    replay = await _post(analysisClient, "/exports", headers, payload)
+    assert replay.status_code == 200, replay.text
+    assert replay.json()["id"] == exportId
+    assert replay.json()["downloadPath"] == first.json()["downloadPath"]
+
+    # 同键异内容 ⇒ 409（拒绝用同一操作键覆盖成另一次请求）
+    conflict = await _post(
+        analysisClient,
+        "/exports",
+        headers,
+        {**payload, "question": "另一个问题"},
+    )
+    assert conflict.status_code == 409, conflict.text
+    assert conflict.json()["detail"]["code"] == "IDEMPOTENCY_KEY_REUSED"
+
+    rows = (
+        await dbSession.execute(
+            select(ReportInstance).where(
+                ReportInstance.template_code == EXPORT_TEMPLATE_CODE
+            )
+        )
+    ).scalars().all()
+    assert len(rows) == 1, "幂等重试不得生成第二件（不重复发放链接）"
+
+    download = await _get(
+        analysisClient, f"/exports/{exportId}/download", world.userAHeaders
+    )
+    assert download.status_code == 200, download.text
+    reportText = download.content.decode("utf-8")
+    assert "## 证据缺口" in reportText
+    assert "不补造" in reportText
+
+    # 分享链接不是公开地址：接收人无权 ⇒ 403 / 409 且不含明细分行；不跨用户泄漏
+    shared = await analysisClient.post(
+        f"{BASE}/exports/{exportId}/share", headers=world.userAHeaders
+    )
+    assert shared.status_code == 200, shared.text
+    sharePath = shared.json()["sharePath"]
+    denied = await analysisClient.get(
+        sharePath, headers=world.revokedHeaders
+    )
+    assert denied.status_code in (403, 409), denied.text
+    assert "PO01" not in denied.text and "PO04" not in denied.text
+    # 撤销后链接失效（410）
+    revoked = await analysisClient.post(
+        f"{BASE}/exports/{exportId}/revoke", headers=world.userAHeaders
+    )
+    assert revoked.status_code == 204, revoked.text
+    after = await _get(
+        analysisClient, f"/exports/{exportId}/download", world.userAHeaders
+    )
+    assert after.status_code == 410, after.text
+
+
+async def test_history_restores_analysis_target_and_diagnoses_missing_target(
+    analysisClient: AsyncClient, dbSession: AsyncSession
+) -> None:
+    """T02/T03：历史恢复（刷新 / 旧会话）给出同一目标；缺目标给显式原因。
+
+    真实 PG 行：session_message（assistant 行带执行号 + 权限快照）+
+    evidence（METRIC_RESULT 带 metric_code）⇒ 服务端重建 `chat02-target/v1`。
+    另覆盖：缺指标证据（NO_METRIC_EVIDENCE）、存量 L1 无执行号
+    （LEGACY_MESSAGE_NO_EXECUTION）、普通 NL2SQL 行（无对象级目标 ⇒ null）。
+    """
+    import uuid as _uuid
+    from datetime import UTC
+    from datetime import datetime as _dt
+
+    from app.domain.models import SessionMessage
+    from app.domain.wiki_models import Evidence
+
+    world = await seedOnt04World(dbSession)
+    owner = str(world.userAHeaders["X-User-Id"])
+    now = _dt.now(UTC)
+    targetExec = _uuid.uuid4()
+    noEvidenceExec = _uuid.uuid4()
+    sessionId = "sess-v152-a3-history"
+    dbSession.add_all(
+        [
+            SessionMessage(
+                session_id=sessionId,
+                role="user",
+                content="截至 12 月 14 日，逾期未交还有多少件",
+                question="截至 12 月 14 日，逾期未交还有多少件",
+                user_id=owner,
+                created_time=now,
+            ),
+            SessionMessage(
+                session_id=sessionId,
+                role="assistant",
+                content="指标「逾期行数」：60",
+                routing_layer="L1",
+                user_id=owner,
+                execution_id=targetExec,
+                policy_fingerprint="fp-v152-a3",
+                policy_version=7,
+                policy_assets=["thbi.dwd_purchase_order_dtl"],
+                created_time=now,
+            ),
+            SessionMessage(
+                session_id=sessionId,
+                role="assistant",
+                content="指标「无证据」：—",
+                routing_layer="L1",
+                user_id=owner,
+                execution_id=noEvidenceExec,
+                created_time=now,
+            ),
+            SessionMessage(
+                session_id=sessionId,
+                role="assistant",
+                content="存量 L1 回答（无执行号）",
+                routing_layer="L1",
+                user_id=owner,
+                created_time=now,
+            ),
+            SessionMessage(
+                session_id=sessionId,
+                role="assistant",
+                content="普通 NL2SQL 回答",
+                routing_layer="L2",
+                user_id=owner,
+                created_time=now,
+            ),
+            Evidence(
+                claim_id=None,
+                source_type="METRIC_RESULT",
+                payload={"metric_code": KPI_CODE, "row_count": 2},
+                session_id=sessionId,
+                execution_id=targetExec,
+            ),
+        ]
+    )
+    await dbSession.commit()
+
+    resp = await analysisClient.get(
+        f"/api/v1/sessions/{sessionId}/messages", headers=world.userAHeaders
+    )
+    assert resp.status_code == 200, resp.text
+    assistants = [m for m in resp.json()["messages"] if m["role"] == "assistant"]
+    assert len(assistants) == 4
+
+    restored = assistants[0]["analysisTarget"]
+    assert restored is not None
+    assert restored["protocolVersion"] == "chat02-target/v1"
+    assert restored["source"] == "CHAT_KPI"
+    assert restored["objectCode"] == OBJECT_CODE
+    assert restored["metricCode"] == KPI_CODE
+    assert restored["executionId"] == str(targetExec)
+    assert restored["filters"]["overdueOnly"] is True
+    assert restored["authorizationScope"]["policyFingerprint"] == "fp-v152-a3"
+    assert restored["authorizationScope"]["policyVersion"] == 7
+
+    assert assistants[1]["analysisTarget"]["unavailableReason"] == "NO_METRIC_EVIDENCE"
+    assert assistants[2]["analysisTarget"]["unavailableReason"] == (
+        "LEGACY_MESSAGE_NO_EXECUTION"
+    )
+    assert assistants[3]["analysisTarget"] is None
+
+    # 历史恢复后的目标可直接下钻（带 executionId 绑定到服务端快照）
+    drilled = await _post(
+        analysisClient,
+        "/drilldown",
+        world.userAHeaders,
+        {
+            "executionId": str(targetExec),
+            "filters": restored["filters"],
+        },
+    )
+    assert drilled.status_code == 200, drilled.text
+    assert drilled.json()["total"] == 2
+    assert float(drilled.json()["summary"]["overdueQty"]) == 60.0
+
+
+async def test_realtime_and_stream_kpi_answer_carry_analysis_target(
+    analysisClient: AsyncClient, dbSession: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """T02：消息生成（同步）与流结束（SSE done）都传递同一 `chat02-target/v1` 目标。
+
+    真实 L1 KPI 链路（0 LLM）：question 含 KPI code ⇒ 精确 alias 命中 ⇒
+    analysisTarget 由服务端（指标键反查 BusinessObjectKpi）给出；流式 done 帧
+    带同形字段；刷新后历史恢复同目标（执行号 + METRIC_RESULT 证据）。
+    """
+    import asyncio
+    import json as _json
+
+    from app.domain.models import FeatureDefinition
+    from app.services import evidence_record_service as ers
+    from app.services.kpi_match_cache import kpi_match_cache
+
+    world = await seedOnt04World(dbSession)
+    kpi = (
+        await dbSession.execute(
+            select(KpiCatalog).where(KpiCatalog.kpi_code == KPI_CODE)
+        )
+    ).scalar_one()
+    formula = "SELECT 2 AS overdue_lines"
+    kpi.formula = formula
+    dbSession.add(
+        FeatureDefinition(
+            feature_name="chat02-overdue-lines",
+            entity_type=OBJECT_CODE,
+            feature_definition=formula,
+            calculation_logic=formula,
+            datasource_id=world.datasourceId,
+            is_enabled=True,
+        )
+    )
+    await dbSession.commit()
+    kpi_match_cache.onKpiChanged()
+    await kpi_match_cache.warmUp(dbSession)
+
+    import app.api.v1.chat as chat_module
+
+    class _Scalar:
+        async def execute_read_only(self, sql: str) -> list[dict]:
+            return [{"overdue_lines": 2}]
+
+    monkeypatch.setattr(
+        chat_module._service, "_adapterProvider", lambda dsId, ds: _Scalar()
+    )
+
+    # 1) 同步响应（消息生成）
+    syncResp = await analysisClient.post(
+        "/api/v1/chat",
+        json={
+            "sessionId": "sess-v152-a3-sync",
+            "question": f"{KPI_CODE} 这个指标是多少",
+            "datasourceId": world.datasourceId,
+        },
+        headers=world.userAHeaders,
+    )
+    assert syncResp.status_code == 200, syncResp.text
+    syncBody = syncResp.json()
+    assert syncBody["intent"] == "l1_match"
+    target = syncBody["analysisTarget"]
+    assert target["protocolVersion"] == "chat02-target/v1"
+    assert target["source"] == "CHAT_KPI"
+    assert target["objectCode"] == OBJECT_CODE
+    assert target["metricCode"] == KPI_CODE
+    assert target["executionId"] == syncBody["executionId"]
+    assert target["filters"]["overdueOnly"] is True
+
+    # 2) 流式 done（流结束）
+    async with analysisClient.stream(
+        "POST",
+        "/api/v1/chat/stream",
+        json={
+            "sessionId": "sess-v152-a3-stream",
+            "question": f"{KPI_CODE} 这个指标是多少",
+            "datasourceId": world.datasourceId,
+        },
+        headers=world.userAHeaders,
+    ) as stream:
+        streamText = "".join([chunk async for chunk in stream.aiter_text()])
+    doneFrames = []
+    for block in streamText.split("\n\n"):
+        if "event: done" not in block:
+            continue
+        dataLine = next(
+            (ln for ln in block.splitlines() if ln.startswith("data:")), None
+        )
+        if dataLine:
+            doneFrames.append(_json.loads(dataLine[len("data:") :].strip()))
+    assert doneFrames, streamText[:300]
+    streamTarget = doneFrames[-1].get("analysisTarget")
+    assert streamTarget is not None
+    assert streamTarget["protocolVersion"] == "chat02-target/v1"
+    assert streamTarget["objectCode"] == OBJECT_CODE
+    assert streamTarget["metricCode"] == KPI_CODE
+    assert streamTarget["executionId"] == doneFrames[-1].get("executionId")
+
+    # 3) 刷新 / 历史恢复（执行号 + METRIC_RESULT 证据重建同一目标）
+    pending = list(ers._PENDING_EVIDENCE_TASKS)
+    if pending:
+        await asyncio.gather(*pending, return_exceptions=True)
+    # 会话绑定到数据源（真实会话在提问前已选定数据源；历史可见性对「图表/表格型
+    # 回答」按会话级数据源绑定复核，缺少绑定会被既有策略隔离）。
+    from app.domain.models import SessionQueryState
+
+    for sid in ("sess-v152-a3-sync", "sess-v152-a3-stream"):
+        dbSession.add(
+            SessionQueryState(
+                session_id=sid,
+                datasource_id=world.datasourceId,
+                user_id=world.userAId,
+                turn_count=0,
+                is_stub=False,
+            )
+        )
+    await dbSession.commit()
+    for sessionId in ("sess-v152-a3-sync", "sess-v152-a3-stream"):
+        history = await analysisClient.get(
+            f"/api/v1/sessions/{sessionId}/messages", headers=world.userAHeaders
+        )
+        assert history.status_code == 200, history.text
+        assistants = [
+            m for m in history.json()["messages"] if m["role"] == "assistant"
+        ]
+        assert assistants, sessionId
+        restored = assistants[-1]["analysisTarget"]
+        assert restored is not None, history.text
+        assert restored["protocolVersion"] == "chat02-target/v1"
+        assert restored["objectCode"] == OBJECT_CODE
+        assert restored["metricCode"] == KPI_CODE
+        assert isinstance(restored["executionId"], str)
+        assert restored["executionId"]
+        assert restored["unavailableReason"] is None
+
+
+async def test_analysis_target_unavailable_is_diagnosed_not_guessed(
+    analysisClient: AsyncClient, dbSession: AsyncSession
+) -> None:
+    """缺目标可诊断：指标未挂对象 ⇒ unavailableReason=METRIC_NOT_MOUNTED（不猜对象）。"""
+    from app.services.chat_analysis_target import chatKpiTarget
+
+    await seedOnt04World(dbSession)
+    target = await chatKpiTarget(dbSession, metricCode="UNKNOWN_KPI_CODE")
+    assert target["protocolVersion"] == "chat02-target/v1"
+    assert target["objectCode"] is None
+    assert target["metricCode"] == "UNKNOWN_KPI_CODE"
+    assert target["unavailableReason"] == "METRIC_NOT_MOUNTED"
+
+
+async def test_r2_run_read_drilldown_sequence_switch_back_and_revoke_delivery(
+    analysisClient: AsyncClient, dbSession: AsyncSession
+) -> None:
+    """R2：真实运行 → 下钻目标（60 / 甲 30 / 重置 60 / A+B 140 切回 A 无 B 残留）+ 撤权重开。
+
+    - 60 件点击出现 D1、D6 两行；筛甲 1 行 30 件；重置回 2 行 60 件；
+    - A+B 140 ⇒ 切回 A 后两行 60、无 B 行与 140 残留；
+    - 撤 B 后收藏重开（只存定义、按当前权限重查）与报告取件（按当前权限重建）
+      均不返回 140 / B 明细。
+    """
+    world = await seedOnt04World(dbSession)
+    owner = str(world.userABHeaders["X-User-Id"])
+    await _seedApplicationRun(
+        dbSession,
+        runId="run-r2-a",
+        executionId="exec-r2-a",
+        principal=owner,
+        orgs=("A",),
+    )
+    await _seedApplicationRun(
+        dbSession,
+        runId="run-r2-ja",
+        executionId="exec-r2-ja",
+        principal=owner,
+        orgs=("A",),
+        supplier_keys=("JIA",),
+    )
+    await _seedApplicationRun(
+        dbSession,
+        runId="run-r2-ab",
+        executionId="exec-r2-ab",
+        principal=owner,
+        orgs=("A", "B"),
+    )
+
+    async def drill(runId: str) -> dict:
+        resp = await _post(
+            analysisClient,
+            "/drilldown",
+            world.userABHeaders,
+            {"runId": runId, "filters": {}},
+        )
+        assert resp.status_code == 200, resp.text
+        return resp.json()
+
+    # 60 件点击 ⇒ D1、D6 两行
+    a = await drill("run-r2-a")
+    assert a["total"] == 2
+    assert float(a["summary"]["overdueQty"]) == 60.0
+    assert {row["rowKey"] for row in a["rows"]} == {"A:PO01:10", "A:PO04:10"}
+    assert {row["supplierCode"] for row in a["rows"]} == {"JIA", "YI"}
+
+    # 筛甲 ⇒ 1 行 30 件（D1）
+    ja = await drill("run-r2-ja")
+    assert ja["total"] == 1
+    assert float(ja["summary"]["overdueQty"]) == 30.0
+    assert [row["rowKey"] for row in ja["rows"]] == ["A:PO01:10"]
+    assert ja["filters"]["supplierKeys"] == ["JIA"]
+
+    # 重置回 A ⇒ 2 行 60 件
+    reset = await drill("run-r2-a")
+    assert reset["total"] == 2
+    assert float(reset["summary"]["overdueQty"]) == 60.0
+
+    # 扩大至授权 A+B ⇒ 3 行 140 件（含 B 的 PO01-10 / D5）
+    ab = await drill("run-r2-ab")
+    assert ab["total"] == 3
+    assert float(ab["summary"]["overdueQty"]) == 140.0
+    assert "B:PO01:10" in {row["rowKey"] for row in ab["rows"]}
+
+    # 切回 A ⇒ 不得残留 B 行（第 2 行/第 3 行不得来自 B）
+    back = await drill("run-r2-a")
+    assert back["total"] == 2
+    assert float(back["summary"]["overdueQty"]) == 60.0
+    assert {row["orgCode"] for row in back["rows"]} == {"A"}
+    assert "B:PO01:10" not in {row["rowKey"] for row in back["rows"]}
+    assert float(back["summary"]["overdueQty"]) == 60.0
+
+    # 撤 B 前：收藏仅存定义（来自 runId），报告从 runId 生成
+    fav = await _post(
+        analysisClient,
+        "/favorites",
+        world.userABHeaders,
+        {
+            "title": "R2 A+B 逾期明细",
+            "question": "A+B 逾期未交明细",
+            "runId": "run-r2-ab",
+            "filters": {},
+        },
+    )
+    assert fav.status_code == 201, fav.text
+    favoriteId = fav.json()["id"]
+    for key in ("total", "summary", "rows", "overdueQty", "unit"):
+        assert key not in fav.json(), key
+    created = await _post(
+        analysisClient,
+        "/exports",
+        world.userABHeaders,
+        {
+            "title": "R2 A+B 报告",
+            "question": "A+B 逾期未交明细",
+            "runId": "run-r2-ab",
+            "filters": {},
+            "format": "report",
+        },
+    )
+    assert created.status_code == 201, created.text
+    exportId = created.json()["id"]
+    assert created.json()["snapshot"]["totalRows"] == 3
+
+    # 撤 B（行级授权 A,B → A + 权限版本推进）
+    await _narrowGrantToOrgA(dbSession, world)
+
+    # 收藏重开：按当前权限重查 ⇒ 2 行 60，无 140 / B 明细
+    opened = await _post(
+        analysisClient, f"/favorites/{favoriteId}/open", world.userABHeaders, {}
+    )
+    assert opened.status_code == 200, opened.text
+    drillAfter = opened.json()["drilldown"]
+    assert drillAfter["total"] == 2
+    assert float(drillAfter["summary"]["overdueQty"]) == 60.0
+    assert "B:PO01:10" not in {row["rowKey"] for row in drillAfter["rows"]}
+
+    # 报告取件：按当前权限重建 ⇒ 2 行 60、仅 A 组织、无 B 明细
+    download = await _get(
+        analysisClient, f"/exports/{exportId}/download", world.userABHeaders
+    )
+    assert download.status_code == 200, download.text
+    reportText = download.content.decode("utf-8")
+    assert "逾期数量 140" not in reportText
+    assert "逾期数量 60" in reportText
+    assert "| B |" not in reportText
+    assert "PO01" in reportText and "PO04" in reportText

@@ -1,0 +1,122 @@
+{
+  "package": "A3 · CHAT-02（承接 R1 统一查询实际执行，原 A1 INT-04）",
+  "contractVersion": "int04-run-contract-v1",
+  "queryProtocolVersion": "v152-int01-query-time-v1",
+  "baselineSha": "a625768c4a7218edf1218608d3e6e5e6c5c1f316",
+  "date": "2026-12-27",
+  "switch": {
+    "name": "UNIFIED_SEMANTIC_QUERY_ENTRIES",
+    "entryId": "ai_application",
+    "default": "empty (legacy direct read; UNIFIED_QUERY_NOT_BOUND retained)",
+    "enableForTest": "UNIFIED_SEMANTIC_QUERY_ENTRIES=ai_application",
+    "rollback": "remove ai_application from UNIFIED_SEMANTIC_QUERY_ENTRIES (or set empty) — restores legacy direct read and degradation"
+  },
+  "environment": {
+    "isolation": "isolated test PG qa_metadata_test_v152_a3 (real PostgreSQL, alembic head 0233) + full API path (ASGI)",
+    "sourceTables": "isolated schema v15_int04_src.proc_src / v15_int04_src.prod_src",
+    "note": "隔离源表仅验证链路；真实 Oracle THBI / MES 业务源与生产时区 unknown（未触碰生产）",
+    "switches": {"ENABLE_AI_APPLICATIONS": "true (test fixture only; default false)"}
+  },
+  "identities": [
+    {"id": "p108-proc", "role": "P108_PROC_VIEWER", "orgs": ["A"]},
+    {"id": "p108-proc-ab", "role": "P108_PROC_VIEWER", "orgs": ["A", "B"]},
+    {"id": "p108-prod", "role": "P108_PROD_VIEWER", "orgs": ["PLANT"]},
+    {"id": "p108-none", "role": "viewer", "orgs": []}
+  ],
+  "requestTracing": {
+    "entry": "POST /api/v1/ai-applications/{appKey}/query -> ai_application_runtime.runQuery",
+    "unifiedCall": "unified_semantic_query.runUnifiedQuery(UnifiedQueryRequest{application=ApplicationDatasetQuery})",
+    "capturedFields": {
+      "objectCode": "PO / PRODUCTION_PLAN (manifest objectCode)",
+      "metricCode": "PROCUREMENT_OVERDUE_LINES / PRODUCTION_PLAN_ATTAINMENT",
+      "orgCodes": ["A"] ,
+      "application.authorizedOrganizations": ["A"],
+      "validityAt": "2026-12-14T00:00:00 (naive asOfDate -> parsed as Asia/Shanghai UTC by B1 contract)",
+      "application.metricVersion": "v1.0",
+      "semanticVersion": "2026.12.1",
+      "application.datasetKey": "procurement_src_v1 / production_src_v1",
+      "application.filters": "server-passed filters (organizationCodes/supplierKeys/period/siteCode/unit)",
+      "application.parameters": "server-passed parameters (asOfDate/period/siteCode/unit)"
+    },
+    "evidence": "backend/app/tests/integration/test_v15_int_04_apps.py::test_r1_unified_application_query_success_procurement_production_and_trace"
+  },
+  "samples": {
+    "directDegraded": {
+      "label": "直查降级样本（交 D2/D3）",
+      "switch": "UNIFIED_SEMANTIC_QUERY_ENTRIES='' (default)",
+      "request": "POST /api/v1/ai-applications/procurement-readonly/query {question, filters:{}}",
+      "result": {
+        "kind": "OVERDUE_OPEN_LINES", "overdueLines": 2, "overdueQty": 60,
+        "rowsSamples": ["D1", "D6"], "organizationCodes": ["A"]
+      },
+      "runContract": {
+        "querySource": "APP_DATASET_DIRECT_READ",
+        "degradation": {"degraded": true, "reasons": ["UNIFIED_QUERY_NOT_BOUND"], "known": true}
+      },
+      "unifiedQuery": "absent",
+      "evidence": "test_r1_unified_switchOff_restoresLegacy_andCapabilityMissingFallsBack"
+    },
+    "unifiedSuccess": {
+      "label": "统一成功样本（交 D2/D3）",
+      "switch": "UNIFIED_SEMANTIC_QUERY_ENTRIES=ai_application",
+      "procurement": {
+        "A": {"overdueLines": 2, "overdueQty": 60, "rowsSamples": ["D1", "D6"], "organizationCodes": ["A"]},
+        "supplierJia": {"overdueLines": 1, "overdueQty": 30, "rowsSamples": ["D1"]},
+        "A+B": {"overdueLines": 3, "overdueQty": 140, "rowsSamples": ["D1", "D5", "D6"]}
+      },
+      "production": {
+        "ratio": {"numerator": 110, "denominator": 150, "value": 73.33, "displayText": "73.33%", "status": "OK"},
+        "zeroTotalPlan": {"status": "NO_DATA", "value": null, "displayText": "无数据", "reason": "ZERO_TOTAL_PLAN"},
+        "crossPeriodExcluded": "period 2026-11 rows excluded from 2026-12 sum"
+      },
+      "resultUnifiedQuery": {
+        "source": "UNIFIED_SEMANTIC_QUERY",
+        "kind": "OVERDUE_OPEN_LINES | RATIO_AGGREGATE",
+        "queryHash": "sha256 (non-empty)",
+        "semanticVersion": "2026.12.1",
+        "dataStamp": "sha256[:32] of row-level digest (org_code + row_key + payload)",
+        "authorizedOrganizations": ["A"],
+        "metricVersion": "v1.0",
+        "businessTime": {"asOfDate": "2026-12-14", "period": null}
+      },
+      "runContract": {
+        "querySource": "UNIFIED_SEMANTIC_QUERY",
+        "degradation": {"degraded": false, "reasons": [], "known": true}
+      },
+      "evidence": "test_r1_unified_application_query_success_procurement_production_and_trace"
+    },
+    "equalTotalRowChange": {
+      "label": "等量换行（D1 补收 30，D6 补冲销 -30 ⇒ 总量仍 60，行键改变）",
+      "before": {"overdueQty": 60, "rowsSamples": ["D1", "D6"], "dataStamp": "d1", "rowKeysDigest": "k1"},
+      "after": {"overdueQty": 60, "rowsSamples": ["D6"], "openQty": 60, "dataStamp": "d2 != d1", "rowKeysDigest": "k2 != k1", "rowCount": 1},
+      "evidence": "test_r1_unified_application_query_success_procurement_production_and_trace"
+    },
+    "rejections": {
+      "organizationOutOfScope": {"request": "filters.organizationCodes=[B] as p108-proc (authorized A)", "status": 403, "details.code": "ORGANIZATION_OUT_OF_SCOPE", "leakCheck": "no PO01 / 80"},
+      "noApplicationAuthorization": {"request": "p108-none query", "status": 403, "details.code": "APPLICATION_NOT_AUTHORIZED", "leakCheck": "no PO01 / 60"},
+      "staticDatasetNotRefreshed": {"status": 409, "details.code": "DATASET_NOT_REFRESHED (unchanged legacy parity)"},
+      "capabilityMissing": {"behavior": "unified returns UNAVAILABLE APPLICATION_QUERY_UNSUPPORTED -> runtime falls back legacy direct read; runContract keeps UNIFIED_QUERY_NOT_BOUND", "evidence": "test_r1_unified_switchOff_restoresLegacy_andCapabilityMissingFallsBack"}
+    }
+  },
+  "handoff": {
+    "to": ["D2-INT-05", "D3-OPS-01"],
+    "samples": ["directDegraded", "unifiedSuccess"],
+    "status": "generated; receiver feedback pending",
+    "toC2": {
+      "request": "向 C2 索取有效期边界样本（R3 同一版本下画布/查询/推荐/问答/引用一致）",
+      "status": "pending（本条为留痕；未伪造对方回执）"
+    }
+  },
+  "gaps": [
+    {"id": "REAL-BUSINESS-SOURCES", "owner": "采购/生产负责人 + DBA", "finding": "真实 Oracle THBI / MES 源与生产时区未知；隔离源表仅验证链路"},
+    {"id": "PRODUCTION-CALIBER", "owner": "生产负责人 + B 线", "finding": "110/150=73.33% 为演练假设口径；超产/零计划/返工/单位/时区待核定"},
+    {"id": "REAL-BROWSER", "owner": "A3 / 发布验收", "finding": "未起浏览器栈做真实走查（隔离集成 + 前端契约已验证）"},
+    {"id": "APP02-A6-ENTRY", "owner": "A6 APP-02", "finding": "普通用户入口由 A6 实现；A3 已交纯映射签名，真实入口联调的 RunRead 由 A6 传入"}
+  ],
+  "evidenceNodes": [
+    "backend/app/tests/integration/test_v15_int_04_apps.py::test_r1_unified_application_query_success_procurement_production_and_trace",
+    "backend/app/tests/integration/test_v15_int_04_apps.py::test_r1_unified_switchOff_restoresLegacy_andCapabilityMissingFallsBack",
+    "backend/app/tests/integration/test_v14_p108_runtime.py (legacy path regression with switch off)",
+    "backend/app/tests/unit/test_v15_int_04_contract.py (runContract degradation semantics)"
+  ]
+}

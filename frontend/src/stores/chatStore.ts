@@ -232,6 +232,11 @@ function toChatMessage(read: ChatMessageRead): ChatMessage {
     // CHAT-01 V1.5.2：历史行若携带真实运行卡片/运行读模型则原样透传（缺省 = 旧消息降级）。
     answerCard: (read as unknown as Record<string, unknown>).answerCard ?? null,
     applicationRun: (read as unknown as Record<string, unknown>).applicationRun ?? null,
+    // CHAT-02 V1.5.2：历史恢复的分析目标（缺省 = 该行无对象级目标）。
+    analysisTarget:
+      ((read as unknown as Record<string, unknown>).analysisTarget as
+        | ChatMessage["analysisTarget"]
+        | undefined) ?? null,
     // F2：kpiDatasourceCode 不在后端 DTO 里，会话恢复时显式清零（不靠「新对象恰好没这个字段」的隐性保证）
     kpiDatasourceCode: null,
   };
@@ -501,6 +506,7 @@ function streamHandlers(
       executionId,
       answerCard,
       applicationRun,
+      analysisTarget,
       agentRun,
       supplier360,
       supplierRisk,
@@ -527,6 +533,8 @@ function streamHandlers(
             // CHAT-01 V1.5.2：真实运行卡片 / 运行读模型（A1 响应字段）。
             answerCard: answerCard ?? null,
             applicationRun: applicationRun ?? null,
+            // CHAT-02 V1.5.2：分析目标（done 帧带则回填；无目标保持缺省）。
+            ...(analysisTarget ? { analysisTarget } : {}),
             // #207 审查 HIGH 修复：流式 done 事件同样携带拦截类卡片对象
             //（此前仅非流式分支回填，导致默认 streaming UI 下卡片从未渲染）
             agentRun: agentRun ?? null,
@@ -872,6 +880,7 @@ export const useChatStore = create<ChatState>()((set, get) => ({
             executionId,
             answerCard,
             applicationRun,
+            analysisTarget,
             agentRun,
             supplier360,
             supplierRisk,
@@ -895,6 +904,7 @@ export const useChatStore = create<ChatState>()((set, get) => ({
                   executionId: executionId ?? null,
                   answerCard: answerCard ?? null,
                   applicationRun: applicationRun ?? null,
+                  ...(analysisTarget ? { analysisTarget } : {}),
                   agentRun: agentRun ?? null,
                   supplier360: supplier360 ?? null,
                   supplierRisk: supplierRisk ?? null,
@@ -965,6 +975,7 @@ export const useChatStore = create<ChatState>()((set, get) => ({
               hypotheses: response.hypotheses ?? null,
               answerCard: response.answerCard ?? null,
               applicationRun: response.applicationRun ?? null,
+              ...(response.analysisTarget ? { analysisTarget: response.analysisTarget } : {}),
               steps: response.steps?.map(
                 (s): MultiStepStep => ({
                   stepIndex: s.stepIndex,

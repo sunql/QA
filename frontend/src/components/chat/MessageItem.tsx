@@ -18,6 +18,7 @@ import SuggestedAgentCard from "./SuggestedAgentCard";
 import HypothesisPanel from "./HypothesisPanel";
 import AnswerCard from "./answer/AnswerCard";
 import { answerCardFromChatMessage } from "../../utils/answerCardMessage";
+import { analysisTargetFromChatMessage } from "../../utils/analysisTarget";
 import { fetchDocumentSource } from "../../api/document";
 import type { ChatMessage, MultiStepStep } from "../../types/chat";
 import type { AnswerEvidence } from "../../types/answerCard";
@@ -128,6 +129,9 @@ function MessageItem({
   // 回答卡片（CHAT-01）：只呈现服务端已有的东西（指标 / 范围 / 证据 / 执行号）。
   // 没有任何可展示内容 ⇒ null ⇒ 旧纯文本消息保持原样（不套一层空卡）。
   const answerCard = answerCardFromChatMessage(message);
+  // CHAT-02 V1.5.2：分析目标（服务端 analysisTarget > A1/A2 运行契约派生；
+  // 缺目标给诊断原因，不猜默认对象）。
+  const analysisTarget = analysisTargetFromChatMessage(message);
   const isDark = useThemeStore((state) => state.isDark);
   const chatToken = isDark ? DARK_TOKEN : LIGHT_TOKEN;
 
@@ -404,7 +408,8 @@ function MessageItem({
                 <AnswerCard
                   card={answerCard}
                   onOpenEvidence={(item: AnswerEvidence) => openCitationEvidence(item)}
-                  drilldownTarget={message.analysisTarget ?? null}
+                  drilldownTarget={analysisTarget.target}
+                  drilldownUnavailableReason={analysisTarget.unavailableReason}
                 />
               </div>
             ) : null}

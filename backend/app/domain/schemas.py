@@ -14,7 +14,7 @@ from datetime import date, datetime, timezone
 from decimal import Decimal
 from enum import StrEnum
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_serializer, model_validator
 from pydantic.alias_generators import to_camel
 
 from app.domain.agent_vocabulary import (
@@ -2588,6 +2588,23 @@ class ChatResponse(CamelModel):
         default=None,
         description="M7 假设后处理：≤3 条可能解释（statement + driver + 验证 SQL）",
     )
+    # CHAT-02 V1.5.2：分析目标（`chat02-target/v1`）—— 可下钻的 KPI 回答由服务端
+    # 给出；缺省（非 KPI / 无对象挂载）时**不序列化该键**（保持旧事件形状不变；
+    # P1-01 基线锚点不因新增可选字段而变）。
+    analysis_target: dict | None = Field(
+        default=None,
+        description="分析目标 chat02-target/v1（KPI 回答可下钻时给出）",
+    )
+
+    @model_serializer(mode="wrap")
+    def _dropEmptyAnalysisTarget(self, handler: Any) -> Any:
+        data = handler(self)
+        if isinstance(data, dict):
+            if data.get("analysisTarget") is None:
+                data.pop("analysisTarget", None)
+            if data.get("analysis_target") is None:
+                data.pop("analysis_target", None)
+        return data
 
 
 class DataQualityBadge(CamelModel):
@@ -2802,6 +2819,13 @@ class ChatMessageRead(CamelModel):
     citations: list[dict] | None = Field(
         default=None,
         description="问答渠道回答的引用列表（历史回放用；chat 行恒 null）",
+    )
+    # CHAT-02 V1.5.2：历史恢复的分析目标（`chat02-target/v1`；服务端据执行号 +
+    # METRIC_RESULT 证据重建）。缺目标给显式 unavailableReason；本就没有对象级
+    # 目标的普通 NL2SQL/闲聊行恒 null。
+    analysis_target: dict | None = Field(
+        default=None,
+        description="分析目标 chat02-target/v1（历史回放用；缺省 = 该行无对象级目标）",
     )
 
 

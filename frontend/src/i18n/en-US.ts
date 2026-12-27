@@ -803,7 +803,8 @@ export const enUS = {
   version: "Semantic version",
   forbidden: "Access denied or revoked; no details returned",
   unavailable: "Caliber unavailable; no details can be produced",
-  mixedUnits: "Other units are present and cannot be summed directly"
+  mixedUnits: "Other units are present and cannot be summed directly",
+  targetUnavailable: "Drill-down unavailable (reason: {reason})"
 },
   suggestedAgent: {
   title: "Suggested Agent",

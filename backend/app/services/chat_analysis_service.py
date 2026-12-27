@@ -50,6 +50,7 @@ __all__ = [
     "CHAT_ANALYSIS_SWITCH",
     "chatAnalysisEnabled",
     "collectAuthorizedRows",
+    "exportRequestSignature",
     "resolveMetricDefinition",
     "resolveObjectCode",
     "runChatDrilldown",
@@ -321,3 +322,25 @@ def snapshotFrom(
         truncated=truncated,
         gaps=gaps,
     )
+
+
+def exportRequestSignature(
+    *,
+    title: str | None,
+    question: str,
+    objectCode: str,
+    metricCode: str | None,
+    filters: ChatFilterDefinition,
+) -> dict[str, Any]:
+    """同一幂等键下的请求指纹（键复用但内容改变 ⇒ 409，不覆盖原操作）。
+
+    ``filters`` 用模型字段名（snake_case）与 ``chat_analysis_store._filtersToJson``
+    同键形，保证回放时能与 ``report_instance.params["filters"]`` 精确比对。
+    """
+    return {
+        "title": title,
+        "question": question,
+        "object_code": objectCode,
+        "metric_code": metricCode,
+        "filters": filters.model_dump(),
+    }

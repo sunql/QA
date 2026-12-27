@@ -5787,6 +5787,7 @@ export const enUS = {
       conflict: "Conflict (409): {message}",
       fieldError: "Field validation failed (422): {field} - {message}",
       keyNotFound: "Draft key not found (not created or cleaned up).",
+      contentChanged: "Draft content changed before approval; detail refreshed. Review again before approving.",
       statusChanged: "Current status does not allow \'{action}\' (status: {status}); detail refreshed, please re-check.",
       rawDetail: "Show raw error code",
       retry: "Retry",

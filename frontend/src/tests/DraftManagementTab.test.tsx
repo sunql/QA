@@ -410,6 +410,25 @@ describe("草稿管理页签 · 审批 / 驳回 / 撤销", () => {
     expect(api.publishDraft).not.toHaveBeenCalled();
   });
 
+  it("批准前重取发现内容变化 ⇒ 不调用批准，刷新详情要求重新审阅", async () => {
+    const changed = makeDraft();
+    changed.items = [
+      {
+        ...changed.items[0],
+        payload: { propertyAlias: "被别人改成了新值" },
+      },
+    ];
+    api.getDraft.mockResolvedValueOnce(makeDraft()).mockResolvedValueOnce(changed);
+    renderTab({ initialKey: "ont08-7" });
+    await screen.findByTestId("draft-changes-panel");
+    fireEvent.click(screen.getByTestId("draft-approve-button"));
+    await confirmPop();
+    const error = await screen.findByTestId("draft-action-error");
+    expect(error.textContent).toContain("批准前发现草稿内容已变化");
+    expect(api.approveDraft).not.toHaveBeenCalled();
+    expect(api.getDraft.mock.calls.length).toBeGreaterThanOrEqual(2);
+  });
+
   it("驳回 / 撤销需二次确认（取消不写入；确认影响整个 draftKey）", async () => {
     renderTab({ initialKey: "ont08-7" });
     await screen.findByTestId("draft-changes-panel");

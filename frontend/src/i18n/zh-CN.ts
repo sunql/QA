@@ -5783,6 +5783,7 @@ export const zhCN = {
       conflict: "操作冲突（409）：{message}",
       fieldError: "字段校验失败（422）：{field} — {message}",
       keyNotFound: "未找到该草稿键（可能未创建或已清理）。",
+      contentChanged: "批准前发现草稿内容已变化，已刷新详情；请重新审阅后再批准。",
       statusChanged: "当前状态不允许「{action}」（状态：{status}）；已刷新详情，请重新核对。",
       rawDetail: "查看原始错误码",
       retry: "重试",

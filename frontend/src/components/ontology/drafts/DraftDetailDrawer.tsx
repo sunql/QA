@@ -102,6 +102,24 @@ function formatSource(
   return { label, raw: draft.sourceRef ?? null };
 }
 
+/** 草稿内容签名：仅用于「批准前发现数据变化」的本地复核（非安全边界）。 */
+function itemsSignature(draft: KnowledgeDraftGroup): string {
+  return JSON.stringify(
+    [...draft.items]
+      .sort((a, b) => a.itemOrder - b.itemOrder)
+      .map((item) => ({
+        itemOrder: item.itemOrder,
+        kind: item.kind,
+        operation: item.operation,
+        targetId: item.targetId,
+        payload: item.payload,
+        baseDigest: item.baseDigest ?? null,
+        candidateDigest: item.candidateDigest ?? null,
+        status: item.status,
+      })),
+  );
+}
+
 function uniqueJoined(
   values: Array<string | null | undefined>,
 ): string | null {
@@ -241,6 +259,7 @@ export function DraftDetailDrawer({
       setActionError(null);
       try {
         // 每个动作前重取详情：状态已变化 ⇒ 不沿用旧判断
+        const before = draft ? itemsSignature(draft) : null;
         const fresh = await fetchFresh(draftKey);
         setDraft(fresh);
         if (!allowedActionsFor(fresh.status, true).includes(action)) {
@@ -251,6 +270,16 @@ export function DraftDetailDrawer({
               action: actionText(action, t),
               status: statusText(fresh.status, t),
             }),
+            field: null,
+          });
+          return;
+        }
+        // 批准前发现内容变化 ⇒ 要求重新审阅（已刷新详情，不沿用旧视图）
+        if (action === "approve" && before !== null && before !== itemsSignature(fresh)) {
+          setActionError({
+            status: 409,
+            code: "DRAFT_CONTENT_CHANGED",
+            message: t("ontologyDrafts.errors.contentChanged"),
             field: null,
           });
           return;
@@ -271,7 +300,7 @@ export function DraftDetailDrawer({
         setActionBusy(null);
       }
     },
-    [actionBusy, draftKey, fetchFresh, handleFailure, onChanged, t],
+    [actionBusy, draft, draftKey, fetchFresh, handleFailure, onChanged, t],
   );
 
   const openPublishModal = useCallback(async () => {
@@ -618,7 +647,7 @@ function ActionErrorAlert({
   const { t } = useTranslation();
   const prefix =
     info.status === 409
-      ? t("ontologyDrafts.errors.conflict")
+      ? t("ontologyDrafts.errors.conflict", { message: info.message })
       : info.status === 403
         ? t("ontologyDrafts.errors.forbidden")
         : info.status === 422

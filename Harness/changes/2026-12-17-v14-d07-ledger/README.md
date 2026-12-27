@@ -200,6 +200,16 @@ B4 只扩既有文件（integration 节点 +5 / frontend +6）、A5 改既有测
 C5 无新增 integration 文件（只扩既有 `test_v152_int02_projection.py` +4 用例）⇒ 不改 `baseline.csv`。
 ⇒ 重算确认**无变化**（本批 +0 integration / +0 unit / +0 核心节点）。
 
+**✅ 第十六次重算（2026-12-28，main `1d461769`；V1.5.2 第三批 R12～R20 补单 #333/#334/#335/#337/#338/#339/#340/#341/#342/#336 + 菜单收口 #343 合并后）**：
+`baseline.csv` 1435 → **1444 行**（unit 文件 708→**709**、核心节点 667→**675**（+8），核心套件 51 / 作业 9 不变）；
+**integration 564 → 566 个文件**（142/142/141/141）；**659 个既有核心节点轮转**
+（0→1:322、1→2:118、2→3:109、3→0:110）——
+新增 2 个 integration 文件（R13 `test_v152_r13_rule_candidate.py`、#343 `test_collapse_analytics_menu.py`）按字母序排在核心套件**之前** ⇒ 其后节点整体 +2 换片；
+新增 1 个 unit 文件（R18 `test_v152_r18_ledger_guard.py`；unit 分片按路径哈希 ⇒ 不移动既有行）；
+新增 8 个核心节点均在既有核心套件 `test_governance_write_route_auth.py`（R15 +7 写路由、R14 +1 读路由）。
+其余 R 包（R12/R14/R16/R17/R19/R20）未新增 integration 文件、未改核心套件节点数 ⇒ 不触发额外轮转。
+⇒ 本批 +2 integration / +1 unit / +8 核心节点，**一次合并重算**完成。
+
 ## 既有证据（V1.3 已归档，直接引用不重跑）
 
 - G1 代码维度三轮：`Harness/changes/2026-12-17-v13-three-round-g1/`

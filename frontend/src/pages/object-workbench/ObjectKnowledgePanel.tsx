@@ -30,10 +30,16 @@ import type {
   EvidenceLocator,
   InstanceQueryParams,
   InstanceRow,
-  KnowledgeCandidate,
-  KnowledgeRelation,
 } from "../../types/objectKnowledge";
 import { useObjectKnowledge } from "./useObjectKnowledge";
+import {
+  buildCandidateColumns,
+  buildFormalColumns,
+  buildInstanceColumns,
+  fmtQty,
+  previewHref,
+} from "./objectKnowledgeColumns";
+import { enumLabel } from "./objectWorkbenchLabels";
 
 const { Text } = Typography;
 
@@ -57,22 +63,14 @@ function splitKeys(raw: string): string[] {
     .filter(Boolean);
 }
 
-function fmtQty(value: number | null | undefined): string {
-  if (value === null || value === undefined) return "-";
-  return new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 3 }).format(value);
-}
-
-function previewHref(documentKey: string | null, versionId: number | null): string | null {
-  if (!documentKey) return null;
-  const query = new URLSearchParams({ documentKey });
-  if (versionId !== null) query.set("versionId", String(versionId));
-  return `/preview?${query.toString()}`;
-}
-
 function LocatorView({ locator }: { locator: EvidenceLocator }) {
   const { t } = useTranslation();
   const items = [
-    { key: "kind", label: t("objectWorkbench.objectKnowledge.evidence.kind"), children: locator.kind ?? "-" },
+    {
+      key: "kind",
+      label: t("objectWorkbench.objectKnowledge.evidence.kind"),
+      children: enumLabel(t, "evidenceKind", locator.kind),
+    },
     { key: "page", label: t("objectWorkbench.objectKnowledge.evidence.page"), children: locator.page ?? "-" },
     { key: "bbox", label: t("objectWorkbench.objectKnowledge.evidence.bbox"), children: locator.bbox ? JSON.stringify(locator.bbox) : "-" },
     { key: "coord", label: t("objectWorkbench.objectKnowledge.evidence.coordSystem"), children: locator.coordSystem ?? "-" },
@@ -193,138 +191,11 @@ export default function ObjectKnowledgePanel({ code }: ObjectKnowledgePanelProps
     );
   }
 
-  const instanceColumns = [
-    { title: t("objectWorkbench.objectKnowledge.col.org"), dataIndex: "orgCode" },
-    { title: t("objectWorkbench.objectKnowledge.col.poNo"), dataIndex: "poNo" },
-    { title: t("objectWorkbench.objectKnowledge.col.poLine"), dataIndex: "poLine" },
-    {
-      title: t("objectWorkbench.objectKnowledge.col.supplier"),
-      dataIndex: "supplierCode",
-      render: (value: string | null, row: InstanceRow) =>
-        row.supplierHref ? (
-          <a href={row.supplierHref} target="_blank" rel="noreferrer">
-            {row.supplierName || value || "-"}
-          </a>
-        ) : (
-          row.supplierName || value || "-"
-        ),
-    },
-    {
-      title: t("objectWorkbench.objectKnowledge.col.material"),
-      dataIndex: "materialCode",
-      render: (value: string | null, row: InstanceRow) => row.materialDesc || value || "-",
-    },
-    {
-      title: t("objectWorkbench.objectKnowledge.col.openQty"),
-      dataIndex: "openQty",
-      render: (value: number | null) => fmtQty(value),
-    },
-    {
-      title: t("objectWorkbench.objectKnowledge.col.expectedDate"),
-      dataIndex: "expectedDate",
-      render: (value: string | null) =>
-        value ?? t("objectWorkbench.objectKnowledge.dateMissing"),
-    },
-    {
-      title: t("objectWorkbench.objectKnowledge.col.overdueDays"),
-      dataIndex: "overdueDays",
-      render: (value: number | null, row: InstanceRow) =>
-        row.isOverdue ? (
-          <Tag color="red">{value ?? "-"}</Tag>
-        ) : (
-          value ?? "-"
-        ),
-    },
-    { title: t("objectWorkbench.objectKnowledge.col.status"), dataIndex: "lineStatus" },
-    {
-      title: t("objectWorkbench.objectKnowledge.col.amount"),
-      dataIndex: "amount",
-      render: (value: number | null) => fmtQty(value),
-    },
-    {
-      title: t("objectWorkbench.objectKnowledge.col.action"),
-      key: "action",
-      render: (_: unknown, row: InstanceRow) => (
-        <Button
-          size="small"
-          aria-label={t("objectWorkbench.objectKnowledge.rowDetailLabel", {
-            key: row.rowKey,
-          })}
-          onClick={() => setSelectedRowKey(row.rowKey)}
-        >
-          {t("objectWorkbench.objectKnowledge.rowDetail")}
-        </Button>
-      ),
-    },
-  ];
-
-  const formalColumns = [
-    {
-      title: t("objectWorkbench.objectKnowledge.knowledge.document"),
-      dataIndex: "documentName",
-      render: (_: unknown, row: KnowledgeRelation) => (
-        <Space direction="vertical" size={0}>
-          <Text>{row.documentName || row.documentKey}</Text>
-          <Text type="secondary" style={{ fontSize: 12 }}>
-            {row.documentKey}
-          </Text>
-        </Space>
-      ),
-    },
-    {
-      title: t("objectWorkbench.objectKnowledge.knowledge.version"),
-      dataIndex: "versionLabel",
-      render: (_: unknown, row: KnowledgeRelation) => row.versionLabel ?? "-",
-    },
-    { title: t("objectWorkbench.objectKnowledge.knowledge.relationType"), dataIndex: "relationType" },
-    {
-      title: t("objectWorkbench.objectKnowledge.knowledge.appliesTo"),
-      dataIndex: "appliesTo",
-      render: (value: string[]) => value.join("；"),
-    },
-    {
-      title: t("objectWorkbench.objectKnowledge.knowledge.basisStatus"),
-      dataIndex: "basisStatus",
-      render: (value: BasisStatus) => (
-        <Tag color={BASIS_COLOR[value]}>{t(`objectWorkbench.objectKnowledge.basis.${value}`)}</Tag>
-      ),
-    },
-    {
-      title: t("objectWorkbench.objectKnowledge.knowledge.original"),
-      key: "original",
-      render: (_: unknown, row: KnowledgeRelation) => {
-        const href = previewHref(row.documentKey, row.versionId);
-        return href ? (
-          <a href={href} target="_blank" rel="noreferrer">
-            {t("objectWorkbench.objectKnowledge.knowledge.openPreview")}
-          </a>
-        ) : (
-          "-"
-        );
-      },
-    },
-  ];
-
-  const candidateColumns = [
-    { title: t("objectWorkbench.objectKnowledge.knowledge.document"), dataIndex: "documentKey" },
-    { title: t("objectWorkbench.objectKnowledge.knowledge.entityKey"), dataIndex: "entityKey" },
-    { title: t("objectWorkbench.objectKnowledge.knowledge.relationType"), dataIndex: "relationType" },
-    {
-      title: t("objectWorkbench.objectKnowledge.knowledge.confidence"),
-      dataIndex: "confidence",
-      render: (value: number) => value.toFixed(2),
-    },
-    { title: t("objectWorkbench.objectKnowledge.knowledge.candidateStatus"), dataIndex: "status" },
-    {
-      title: t("objectWorkbench.objectKnowledge.knowledge.review"),
-      key: "review",
-      render: (_: unknown, row: KnowledgeCandidate) => (
-        <a href={row.reviewHref} target="_blank" rel="noreferrer">
-          {t("objectWorkbench.objectKnowledge.knowledge.openReview")}
-        </a>
-      ),
-    },
-  ];
+  const instanceColumns = buildInstanceColumns(t, (row) =>
+    setSelectedRowKey(row.rowKey),
+  );
+  const formalColumns = buildFormalColumns(t);
+  const candidateColumns = buildCandidateColumns(t);
 
   return (
     <Space
@@ -368,7 +239,12 @@ export default function ObjectKnowledgePanel({ code }: ObjectKnowledgePanelProps
 
         {hook.instancesLoading ? <Spin /> : null}
         {hook.instancesError ? (
-          <Alert type="error" showIcon message={hook.instancesError} />
+          <Alert
+            type="error"
+            showIcon
+            message={t("objectWorkbench.objectKnowledge.instances.loadFailed")}
+            description={`${hook.instancesError}。${t("objectWorkbench.objectKnowledge.instances.loadFailedHint")}`}
+          />
         ) : null}
         {hook.instancesForbidden ? (
           <Alert
@@ -526,7 +402,14 @@ export default function ObjectKnowledgePanel({ code }: ObjectKnowledgePanelProps
           </Button>
         </Space>
         {hook.metricLoading ? <Spin /> : null}
-        {hook.metricError ? <Alert type="error" showIcon message={hook.metricError} /> : null}
+        {hook.metricError ? (
+          <Alert
+            type="error"
+            showIcon
+            message={t("objectWorkbench.objectKnowledge.metric.loadFailed")}
+            description={`${hook.metricError}。${t("objectWorkbench.objectKnowledge.instances.loadFailedHint")}`}
+          />
+        ) : null}
         {hook.metric ? (
           <Space direction="vertical" style={{ width: "100%" }} size={8}>
             {!hook.metric.c4.available ? (
@@ -609,7 +492,14 @@ export default function ObjectKnowledgePanel({ code }: ObjectKnowledgePanelProps
           </Button>
         }
       >
-        {hook.knowledgeError ? <Alert type="error" showIcon message={hook.knowledgeError} /> : null}
+        {hook.knowledgeError ? (
+          <Alert
+            type="error"
+            showIcon
+            message={t("objectWorkbench.objectKnowledge.knowledge.loadFailed")}
+            description={`${hook.knowledgeError}。${t("objectWorkbench.objectKnowledge.instances.loadFailedHint")}`}
+          />
+        ) : null}
         {hook.knowledge?.state === "UNAVAILABLE" ? (
           <Alert
             type="warning"
@@ -623,7 +513,7 @@ export default function ObjectKnowledgePanel({ code }: ObjectKnowledgePanelProps
           <Space direction="vertical" style={{ width: "100%" }} size={8}>
             <Space wrap>
               <Tag color={BASIS_COLOR[hook.knowledge.basisState]}>
-                {t(`objectWorkbench.objectKnowledge.basis.${hook.knowledge.basisState}`)}
+                {enumLabel(t, "basisStatus", hook.knowledge.basisState)}
               </Tag>
               <Text type="secondary">{hook.knowledge.coverageNote}</Text>
             </Space>
@@ -690,7 +580,14 @@ export default function ObjectKnowledgePanel({ code }: ObjectKnowledgePanelProps
             {t("objectWorkbench.objectKnowledge.filters.reset")}
           </Button>
         </Space>
-        {hook.evidenceError ? <Alert type="error" showIcon message={hook.evidenceError} /> : null}
+        {hook.evidenceError ? (
+          <Alert
+            type="error"
+            showIcon
+            message={t("objectWorkbench.objectKnowledge.evidence.loadFailed")}
+            description={`${hook.evidenceError}。${t("objectWorkbench.objectKnowledge.instances.loadFailedHint")}`}
+          />
+        ) : null}
         {hook.evidenceForbidden ? (
           <Alert
             type="error"
@@ -705,8 +602,16 @@ export default function ObjectKnowledgePanel({ code }: ObjectKnowledgePanelProps
               size="small"
               column={2}
               items={[
-                { key: "status", label: t("objectWorkbench.objectKnowledge.evidence.status"), children: hook.evidence.status },
-                { key: "reason", label: t("objectWorkbench.objectKnowledge.evidence.reason"), children: hook.evidence.reason },
+                {
+                  key: "status",
+                  label: t("objectWorkbench.objectKnowledge.evidence.status"),
+                  children: enumLabel(t, "evidenceStatus", hook.evidence.status),
+                },
+                {
+                  key: "reason",
+                  label: t("objectWorkbench.objectKnowledge.evidence.reason"),
+                  children: enumLabel(t, "evidenceReason", hook.evidence.reason),
+                },
                 { key: "doc", label: t("objectWorkbench.objectKnowledge.evidence.document"), children: hook.evidence.documentKey ?? "-" },
                 { key: "version", label: t("objectWorkbench.objectKnowledge.knowledge.version"), children: hook.evidence.versionId ?? "-" },
               ]}

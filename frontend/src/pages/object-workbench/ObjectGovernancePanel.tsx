@@ -7,6 +7,9 @@
  * ⚠️ **禁用激活的判据在服务端**（`impact.blocksActivation`）：前端只负责
  * 把「影响未知 / 不完整 / 被截断」如实显示出来并**解释禁用**，
  * 不靠按钮置灰保证安全。
+ *
+ * ⚠️ 面向非本体专家：枚举（待办种类 / 状态 / 变更类型 / 严重度 / 影响结论）
+ * 一律走 i18n 中文标签；每一列都有「这一列是什么」的提示。
  */
 import {
   Alert,
@@ -26,6 +29,8 @@ import type {
   GovernanceImpactItem,
   GovernanceTodo,
 } from "../../types/ontologyGovernance";
+import { enumLabel } from "./objectWorkbenchLabels";
+import { columnTitle } from "./objectWorkbenchUi";
 import { useObjectGovernance } from "./useObjectGovernance";
 
 export interface ObjectGovernancePanelProps {
@@ -48,7 +53,7 @@ const IMPACT_STATE_COLOR: Readonly<Record<string, string>> = {
 
 export default function ObjectGovernancePanel({
   code,
-}: ObjectGovernancePanelProps) {
+}: ObjectGovernancePanelProps): JSX.Element {
   const { t } = useTranslation();
   const { panel, loading, error } = useObjectGovernance(code);
 
@@ -63,6 +68,7 @@ export default function ObjectGovernancePanel({
         message={t("objectWorkbench.releaseGovernance.loadFailed", {
           detail: error,
         })}
+        description={t("objectWorkbench.releaseGovernance.loadFailedHint")}
       />
     );
   }
@@ -80,6 +86,7 @@ export default function ObjectGovernancePanel({
         message={t("objectWorkbench.releaseGovernance.coverage", {
           note: panel.coverageNote,
         })}
+        description={t("objectWorkbench.releaseGovernance.readOnlyHint")}
       />
       <TodoSection todos={panel.todos} />
       <DiffSection diff={panel.diff} />
@@ -105,20 +112,36 @@ function TodoSection({ todos }: { todos: GovernanceTodo[] }) {
         locale={{ emptyText: t("objectWorkbench.releaseGovernance.todoEmpty") }}
         columns={[
           {
-            title: t("objectWorkbench.releaseGovernance.todoKind"),
+            title: columnTitle(
+              t("objectWorkbench.releaseGovernance.todoKind"),
+              t("objectWorkbench.colHint.todoKind"),
+            ),
             dataIndex: "kind",
-            render: (value: string) => <Tag>{value}</Tag>,
+            render: (value: string) => (
+              <Tag>{enumLabel(t, "governanceTodoKind", value)}</Tag>
+            ),
           },
           {
-            title: t("objectWorkbench.releaseGovernance.todoTitleColumn"),
+            title: columnTitle(
+              t("objectWorkbench.releaseGovernance.todoTitleColumn"),
+              t("objectWorkbench.colHint.todoTitle"),
+            ),
             dataIndex: "title",
           },
           {
-            title: t("objectWorkbench.releaseGovernance.todoStatus"),
+            title: columnTitle(
+              t("objectWorkbench.releaseGovernance.todoStatus"),
+              t("objectWorkbench.colHint.todoStatus"),
+            ),
             dataIndex: "status",
+            render: (value: string) =>
+              enumLabel(t, "governanceTodoStatus", value),
           },
           {
-            title: t("objectWorkbench.releaseGovernance.todoOwner"),
+            title: columnTitle(
+              t("objectWorkbench.releaseGovernance.todoOwner"),
+              t("objectWorkbench.colHint.todoOwner"),
+            ),
             dataIndex: "ownerState",
             render: (value: string, row: GovernanceTodo) =>
               row.owner ? (
@@ -136,12 +159,22 @@ function TodoSection({ todos }: { todos: GovernanceTodo[] }) {
               ),
           },
           {
-            title: t("objectWorkbench.releaseGovernance.todoAction"),
+            title: columnTitle(
+              t("objectWorkbench.releaseGovernance.todoAction"),
+              t("objectWorkbench.colHint.todoAction"),
+            ),
             key: "action",
             render: (_: unknown, row: GovernanceTodo) => (
-              <Button href={row.href} target="_blank" rel="noreferrer" size="small">
-                {t("objectWorkbench.releaseGovernance.openApproval")}
-              </Button>
+              <Tooltip title={t("objectWorkbench.colHint.todoAction")}>
+                <Button
+                  href={row.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  size="small"
+                >
+                  {t("objectWorkbench.releaseGovernance.openApproval")}
+                </Button>
+              </Tooltip>
             ),
           },
         ]}
@@ -193,7 +226,9 @@ function DiffSection({ diff }: { diff: GovernanceDiff | null }) {
           type="warning"
           showIcon
           message={t("objectWorkbench.releaseGovernance.partial", {
-            sections: diff.uncoveredSections.join("、"),
+            sections: diff.uncoveredSections
+              .map((section) => enumLabel(t, "governanceSection", section))
+              .join("、"),
           })}
         />
       ) : null}
@@ -205,22 +240,38 @@ function DiffSection({ diff }: { diff: GovernanceDiff | null }) {
         locale={{ emptyText: t("objectWorkbench.releaseGovernance.diffEmpty") }}
         columns={[
           {
-            title: t("objectWorkbench.releaseGovernance.changeTarget"),
+            title: columnTitle(
+              t("objectWorkbench.releaseGovernance.changeTarget"),
+              t("objectWorkbench.colHint.changeTarget"),
+            ),
             dataIndex: "target",
           },
           {
-            title: t("objectWorkbench.releaseGovernance.changeKind"),
+            title: columnTitle(
+              t("objectWorkbench.releaseGovernance.changeKind"),
+              t("objectWorkbench.colHint.changeKind"),
+            ),
             dataIndex: "kind",
+            render: (value: string) =>
+              enumLabel(t, "governanceChangeKind", value),
           },
           {
-            title: t("objectWorkbench.releaseGovernance.changeSeverity"),
+            title: columnTitle(
+              t("objectWorkbench.releaseGovernance.changeSeverity"),
+              t("objectWorkbench.colHint.changeSeverity"),
+            ),
             dataIndex: "severity",
             render: (value: string) => (
-              <Tag color={SEVERITY_COLOR[value] ?? "default"}>{value}</Tag>
+              <Tag color={SEVERITY_COLOR[value] ?? "default"}>
+                {enumLabel(t, "governanceSeverity", value)}
+              </Tag>
             ),
           },
           {
-            title: t("objectWorkbench.releaseGovernance.changeField"),
+            title: columnTitle(
+              t("objectWorkbench.releaseGovernance.changeField"),
+              t("objectWorkbench.colHint.changeField"),
+            ),
             dataIndex: "field",
             render: (value: string | null | undefined) => value ?? "-",
           },
@@ -244,7 +295,7 @@ function ImpactSection({ impact }: { impact: GovernanceImpact | null }) {
       </h3>
       <Space wrap>
         <Tag color={IMPACT_STATE_COLOR[impact.state] ?? "default"}>
-          {impact.state}
+          {enumLabel(t, "governanceImpactState", impact.state)}
         </Tag>
         {impact.blocksActivation ? (
           <Tag color="red">
@@ -253,13 +304,17 @@ function ImpactSection({ impact }: { impact: GovernanceImpact | null }) {
         ) : null}
         <Tag>
           {t("objectWorkbench.releaseGovernance.covered", {
-            dimensions: impact.coveredDimensions.join("、"),
+            dimensions: impact.coveredDimensions
+              .map((dimension) => enumLabel(t, "governanceDimension", dimension))
+              .join("、"),
           })}
         </Tag>
         {impact.pendingDimensions.length > 0 ? (
           <Tag color="orange">
             {t("objectWorkbench.releaseGovernance.pending", {
-              dimensions: impact.pendingDimensions.join("、"),
+              dimensions: impact.pendingDimensions
+                .map((dimension) => enumLabel(t, "governanceDimension", dimension))
+                .join("、"),
             })}
           </Tag>
         ) : null}
@@ -279,10 +334,27 @@ function ImpactSection({ impact }: { impact: GovernanceImpact | null }) {
         dataSource={impact.items}
         locale={{ emptyText: t("objectWorkbench.releaseGovernance.impactEmpty") }}
         columns={[
-          { title: t("objectWorkbench.releaseGovernance.impactKind"), dataIndex: "kind" },
-          { title: t("objectWorkbench.releaseGovernance.impactLabel"), dataIndex: "label" },
           {
-            title: t("objectWorkbench.releaseGovernance.impactAction"),
+            title: columnTitle(
+              t("objectWorkbench.releaseGovernance.impactKind"),
+              t("objectWorkbench.colHint.impactKind"),
+            ),
+            dataIndex: "kind",
+            render: (value: string) =>
+              enumLabel(t, "governanceImpactKind", value),
+          },
+          {
+            title: columnTitle(
+              t("objectWorkbench.releaseGovernance.impactLabel"),
+              t("objectWorkbench.colHint.impactLabel"),
+            ),
+            dataIndex: "label",
+          },
+          {
+            title: columnTitle(
+              t("objectWorkbench.releaseGovernance.impactAction"),
+              t("objectWorkbench.colHint.impactAction"),
+            ),
             key: "action",
             render: (_: unknown, row: GovernanceImpactItem) => (
               <Button href={row.path} target="_blank" rel="noreferrer" size="small">

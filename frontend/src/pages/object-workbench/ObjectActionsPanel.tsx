@@ -8,7 +8,7 @@
  * - 真实授权与执行入口在服务端（本面板只配置绑定，不执行动作）。
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, Button, Empty, Space, Table, Tag } from "antd";
+import { Alert, Button, Empty, Space, Table, Tag, Tooltip } from "antd";
 import { useTranslation } from "../../i18n";
 import {
   actionErrorStatus,
@@ -22,6 +22,8 @@ import type {
   ActionKind,
   CapabilitiesView,
 } from "../../types/ontologyActions";
+import { useAuthStore } from "../../stores/authStore";
+import { columnTitle, ownedFieldLabel } from "./objectWorkbenchUi";
 
 export interface ObjectActionsPanelProps {
   code: string;
@@ -83,6 +85,10 @@ export default function ObjectActionsPanel({ code }: ObjectActionsPanelProps) {
   const [rolesText, setRolesText] = useState("ONT05_OPERATOR");
   const [enabled, setEnabled] = useState(true);
   const [expectedRevision, setExpectedRevision] = useState("0");
+  // ⚠️ 后端对绑定写面要求**管理员** ⇒ 前端前置禁用（非管理员点下去只会吃 403）。
+  const isAdmin = useAuthStore((state) =>
+    (state.user?.roles ?? []).includes("admin"),
+  );
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -218,17 +224,26 @@ export default function ObjectActionsPanel({ code }: ObjectActionsPanelProps) {
         const rows = view.bindings.filter((row) => row.kind === itemKind);
         const columns = [
           {
-            title: t("objectWorkbench.ontologyActionsPanel.name"),
+            title: columnTitle(
+              t("objectWorkbench.ontologyActionsPanel.name"),
+              t("objectWorkbench.colHint.actionName"),
+            ),
             dataIndex: "capabilityName",
             key: "capabilityName",
           },
           {
-            title: t("objectWorkbench.ontologyActionsPanel.version"),
+            title: columnTitle(
+              t("objectWorkbench.ontologyActionsPanel.version"),
+              t("objectWorkbench.colHint.actionVersion"),
+            ),
             dataIndex: "capabilityVersion",
             key: "capabilityVersion",
           },
           {
-            title: t("objectWorkbench.ontologyActionsPanel.paramsSource"),
+            title: columnTitle(
+              t("objectWorkbench.ontologyActionsPanel.paramsSource"),
+              t("objectWorkbench.colHint.actionParamsSource"),
+            ),
             key: "paramsSource",
             render: (_: unknown, row: ActionBinding) => {
               const cap = view.capabilities.find(
@@ -239,13 +254,19 @@ export default function ObjectActionsPanel({ code }: ObjectActionsPanelProps) {
             },
           },
           {
-            title: t("objectWorkbench.ontologyActionsPanel.roles"),
+            title: columnTitle(
+              t("objectWorkbench.ontologyActionsPanel.roles"),
+              t("objectWorkbench.colHint.actionRoles"),
+            ),
             key: "roles",
             render: (_: unknown, row: ActionBinding) =>
               row.allowedRoles.join(", "),
           },
           {
-            title: t("objectWorkbench.ontologyActionsPanel.status"),
+            title: columnTitle(
+              t("objectWorkbench.ontologyActionsPanel.status"),
+              t("objectWorkbench.colHint.actionStatus"),
+            ),
             key: "status",
             render: (_: unknown, row: ActionBinding) => (
               <Tag color={row.effectiveAvailable ? "green" : "default"}>
@@ -256,7 +277,10 @@ export default function ObjectActionsPanel({ code }: ObjectActionsPanelProps) {
             ),
           },
           {
-            title: t("objectWorkbench.ontologyActionsPanel.disabledReason"),
+            title: columnTitle(
+              t("objectWorkbench.ontologyActionsPanel.disabledReason"),
+              t("objectWorkbench.colHint.actionDisabledReason"),
+            ),
             key: "disabledReason",
             render: (_: unknown, row: ActionBinding) =>
               row.disabledReason ?? "-",
@@ -291,7 +315,10 @@ export default function ObjectActionsPanel({ code }: ObjectActionsPanelProps) {
         <h4>{t("objectWorkbench.ontologyActionsPanel.bindTitle")}</h4>
         <Space direction="vertical" style={{ width: "100%" }}>
           <label>
-            {t("objectWorkbench.ontologyActionsPanel.kindLabel")}
+            {ownedFieldLabel(
+              t("objectWorkbench.ontologyActionsPanel.kindLabel"),
+              t("objectWorkbench.fieldOwner.capabilityKind"),
+            )}
             <select
               aria-label={t("objectWorkbench.ontologyActionsPanel.kindLabel")}
               value={kind}
@@ -307,7 +334,10 @@ export default function ObjectActionsPanel({ code }: ObjectActionsPanelProps) {
             </select>
           </label>
           <label>
-            {t("objectWorkbench.ontologyActionsPanel.capability")}
+            {ownedFieldLabel(
+              t("objectWorkbench.ontologyActionsPanel.capability"),
+              t("objectWorkbench.fieldOwner.capability"),
+            )}
             <select
               aria-label={t("objectWorkbench.ontologyActionsPanel.capability")}
               value={selectedKey}
@@ -321,26 +351,44 @@ export default function ObjectActionsPanel({ code }: ObjectActionsPanelProps) {
               ))}
             </select>
           </label>
-          <label>
-            {t("objectWorkbench.ontologyActionsPanel.rolesLabel")}
-            <input
-              aria-label={t("objectWorkbench.ontologyActionsPanel.rolesLabel")}
-              value={rolesText}
-              onChange={(event) => setRolesText(event.target.value)}
-              maxLength={512}
-            />
-          </label>
-          <label>
-            {t("objectWorkbench.ontologyActionsPanel.revisionLabel")}
-            <input
-              aria-label={t("objectWorkbench.ontologyActionsPanel.revisionLabel")}
-              type="number"
-              min={0}
-              step={1}
-              value={expectedRevision}
-              onChange={(event) => setExpectedRevision(event.target.value)}
-            />
-          </label>
+          {/* ⚠️ 提示文字放在 label 之外 —— label 的文本要保持「只有字段名」，
+              否则 getByLabelText（按 label 文本精确匹配）会失配。 */}
+          <div>
+            <label>
+              {ownedFieldLabel(
+                t("objectWorkbench.ontologyActionsPanel.rolesLabel"),
+                t("objectWorkbench.fieldOwner.roles"),
+              )}
+              <input
+                aria-label={t("objectWorkbench.ontologyActionsPanel.rolesLabel")}
+                value={rolesText}
+                onChange={(event) => setRolesText(event.target.value)}
+                maxLength={512}
+              />
+            </label>
+            <div style={{ fontSize: 12, opacity: 0.7 }}>
+              {t("objectWorkbench.blankHint.rolesLabel")}
+            </div>
+          </div>
+          <div>
+            <label>
+              {ownedFieldLabel(
+                t("objectWorkbench.ontologyActionsPanel.revisionLabel"),
+                t("objectWorkbench.fieldOwner.revision"),
+              )}
+              <input
+                aria-label={t("objectWorkbench.ontologyActionsPanel.revisionLabel")}
+                type="number"
+                min={0}
+                step={1}
+                value={expectedRevision}
+                onChange={(event) => setExpectedRevision(event.target.value)}
+              />
+            </label>
+            <div style={{ fontSize: 12, opacity: 0.7 }}>
+              {t("objectWorkbench.blankHint.revisionLabel")}
+            </div>
+          </div>
           <label>
             <input
               type="checkbox"
@@ -349,11 +397,36 @@ export default function ObjectActionsPanel({ code }: ObjectActionsPanelProps) {
             />
             {t("objectWorkbench.ontologyActionsPanel.enabledLabel")}
           </label>
+          {!isAdmin ? (
+            <Alert
+              type="info"
+              showIcon
+              message={t("objectWorkbench.ontologyActionsPanel.readOnlyTitle")}
+              description={t(
+                "objectWorkbench.ontologyActionsPanel.readOnlyDesc",
+              )}
+            />
+          ) : null}
           {formError && <Alert type="error" showIcon message={formError} />}
           {notice && <Alert type="success" showIcon message={notice} />}
-          <Button type="primary" htmlType="submit" loading={saving}>
-            {t("objectWorkbench.ontologyActionsPanel.save")}
-          </Button>
+          <Tooltip
+            title={
+              isAdmin
+                ? t("objectWorkbench.actionHint.actionsSave")
+                : t("objectWorkbench.ontologyActionsPanel.readOnlyDesc")
+            }
+          >
+            <span>
+              <Button
+                type="primary"
+                htmlType="submit"
+                loading={saving}
+                disabled={!isAdmin}
+              >
+                {t("objectWorkbench.ontologyActionsPanel.save")}
+              </Button>
+            </span>
+          </Tooltip>
         </Space>
       </form>
     </Space>

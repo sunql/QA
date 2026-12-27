@@ -170,7 +170,8 @@ describe("ObjectGovernancePanel", () => {
     // 差异：未覆盖分区必须提示（「无破坏性变更」只在覆盖范围内成立）。
     expect(screen.getByText(/未覆盖/)).toBeTruthy();
     // 影响面：未知 ⇒ 禁用激活（服务端判据，前端如实显示）。
-    expect(screen.getByText("UNKNOWN")).toBeTruthy();
+    // 影响结论走 i18n 中文标签（不再直出裸枚举 UNKNOWN）
+    expect(screen.getByText("无法核验（不允许激活）")).toBeTruthy();
     expect(screen.getByText(/不得激活/)).toBeTruthy();
     // 已裁剪条数如实显示（不是「没有影响」）。
     expect(screen.getByText(/已裁剪 2 条/)).toBeTruthy();

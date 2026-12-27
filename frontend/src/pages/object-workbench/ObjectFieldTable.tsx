@@ -2,11 +2,17 @@
  *
  * 抽成独立组件：工作台页面文件已接近行数红线，且这两块表自带一套交互
  * （① 所属类行点选 ⇒ 字段表按类过滤；② 字段表搜索 + 行内编辑）。
+ *
+ * ⚠️ 面向非本体专家（《界面可用性与可理解性规范》2.3）：
+ * 每一列都有「这一列是什么」的提示；契约标识符（技术标识 / 来源表）**保留原键**
+ * 并旁注中文解释。
  */
 
-import { Button, Input, Space, Table, Tag } from "antd";
+import { Button, Input, Space, Table, Tag, Tooltip } from "antd";
 import { useTranslation } from "react-i18next";
 import type { WorkbenchField, WorkbenchClass } from "../../types/objectWorkbench";
+import { enumLabel } from "./objectWorkbenchLabels";
+import { columnTitle } from "./objectWorkbenchUi";
 
 export interface ObjectFieldTableProps {
   /** 对象作用域内的类（所属类表数据源） */
@@ -76,34 +82,52 @@ export default function ObjectFieldTable({
         dataSource={classes}
         columns={[
           {
-            title: t("objectWorkbench.field.className"),
+            title: columnTitle(
+              t("objectWorkbench.field.className"),
+              t("objectWorkbench.colHint.className"),
+            ),
             dataIndex: "className",
           },
           {
-            title: t("objectWorkbench.field.role"),
+            title: columnTitle(
+              t("objectWorkbench.field.role"),
+              t("objectWorkbench.colHint.role"),
+            ),
             dataIndex: "role",
             render: (role: string) => (
               <Tag color={role === "HEADER" ? "blue" : "default"}>
-                {t(
-                  role === "HEADER"
-                    ? "objectWorkbench.role.HEADER"
-                    : "objectWorkbench.role.RELATED",
-                )}
+                {enumLabel(t, "classRole", role)}
               </Tag>
             ),
           },
           {
-            title: t("objectWorkbench.field.source"),
+            title: columnTitle(
+              t("objectWorkbench.field.source"),
+              t("objectWorkbench.colHint.classSource"),
+            ),
             dataIndex: "sourceTable",
-            render: (value: string | null) => value ?? t("common.dash"),
+            render: (value: string | null) =>
+              value ? (
+                <Tooltip title={t("objectWorkbench.idKind.sourceTable")}>
+                  <span>{value}</span>
+                </Tooltip>
+              ) : (
+                t("common.dash")
+              ),
           },
           {
-            title: t("objectWorkbench.field.owner"),
+            title: columnTitle(
+              t("objectWorkbench.field.owner"),
+              t("objectWorkbench.colHint.classOwner"),
+            ),
             dataIndex: "objectOwner",
             render: (value: string | null) => value ?? t("common.dash"),
           },
           {
-            title: t("objectWorkbench.field.shared"),
+            title: columnTitle(
+              t("objectWorkbench.field.shared"),
+              t("objectWorkbench.colHint.classShared"),
+            ),
             dataIndex: "shared",
             render: (shared: boolean, row) =>
               shared ? (
@@ -117,9 +141,11 @@ export default function ObjectFieldTable({
           },
         ]}
       />
-      <Button onClick={onManageClasses}>
-        {t("objectWorkbench.manage.openClass")}
-      </Button>
+      <Tooltip title={t("objectWorkbench.actionHint.manageClass")}>
+        <Button onClick={onManageClasses}>
+          {t("objectWorkbench.manage.openClass")}
+        </Button>
+      </Tooltip>
       {/* ② 搜索框（原右侧栏搬来）+ 当前过滤态提示 */}
       <Space wrap>
         <Input
@@ -133,7 +159,9 @@ export default function ObjectFieldTable({
         {selectedClassId != null ? (
           <Tag color="blue" closable onClose={() => onSelectClass(selectedClassId)}>
             {t("objectWorkbench.field.filteredByClass", {
-              className: classNameOf(selectedClassId) ?? selectedClassId,
+              className:
+                classNameOf(selectedClassId) ??
+                t("objectWorkbench.field.unknownClass"),
             })}
           </Tag>
         ) : null}
@@ -145,7 +173,10 @@ export default function ObjectFieldTable({
         dataSource={visibleFields}
         columns={[
           {
-            title: t("objectWorkbench.field.businessName"),
+            title: columnTitle(
+              t("objectWorkbench.field.businessName"),
+              t("objectWorkbench.colHint.fieldBusinessName"),
+            ),
             dataIndex: "businessName",
             render: (value: string | null, row: WorkbenchField) => (
               <button
@@ -168,37 +199,65 @@ export default function ObjectFieldTable({
             ),
           },
           {
-            title: t("objectWorkbench.field.technicalName"),
+            title: columnTitle(
+              t("objectWorkbench.field.technicalName"),
+              t("objectWorkbench.colHint.fieldTechnicalName"),
+            ),
             dataIndex: "technicalName",
           },
           {
-            title: t("objectWorkbench.field.className"),
+            title: columnTitle(
+              t("objectWorkbench.field.className"),
+              t("objectWorkbench.colHint.fieldClass"),
+            ),
             dataIndex: "className",
           },
           {
-            title: t("objectWorkbench.field.unit"),
+            title: columnTitle(
+              t("objectWorkbench.field.unit"),
+              t("objectWorkbench.colHint.fieldUnit"),
+            ),
             dataIndex: "unit",
             render: (value: string | null) => value ?? t("common.dash"),
           },
           {
-            title: t("objectWorkbench.field.allowedValues"),
+            title: columnTitle(
+              t("objectWorkbench.field.allowedValues"),
+              t("objectWorkbench.colHint.fieldAllowedValues"),
+            ),
             dataIndex: "allowedValues",
             render: (value: string[] | null) =>
               value && value.length > 0 ? value.join("、") : t("common.dash"),
           },
           {
-            title: t("objectWorkbench.field.source"),
+            title: columnTitle(
+              t("objectWorkbench.field.source"),
+              t("objectWorkbench.colHint.fieldSource"),
+            ),
             dataIndex: "source",
-            render: (value: string | null) => value ?? t("common.dash"),
+            render: (value: string | null) =>
+              value ? (
+                <Tooltip title={t("objectWorkbench.idKind.sourceTable")}>
+                  <span>{value}</span>
+                </Tooltip>
+              ) : (
+                t("common.dash")
+              ),
           },
           {
-            title: t("objectWorkbench.field.nullable"),
+            title: columnTitle(
+              t("objectWorkbench.field.nullable"),
+              t("objectWorkbench.colHint.fieldNullable"),
+            ),
             dataIndex: "isNullable",
             render: (value: boolean) =>
               value ? t("objectWorkbench.field.yes") : t("objectWorkbench.field.no"),
           },
           {
-            title: t("objectWorkbench.field.shared"),
+            title: columnTitle(
+              t("objectWorkbench.field.shared"),
+              t("objectWorkbench.colHint.fieldShared"),
+            ),
             dataIndex: "impactObjectCodes",
             render: (codes: string[]) =>
               codes.length > 0 ? (
@@ -208,15 +267,20 @@ export default function ObjectFieldTable({
               ),
           },
           {
-            title: t("objectWorkbench.field.action"),
+            title: columnTitle(
+              t("objectWorkbench.field.action"),
+              t("objectWorkbench.colHint.fieldAction"),
+            ),
             key: "action",
             render: (_: unknown, row: WorkbenchField) => (
-              <Button
-                size="small"
-                onClick={(event) => onEditField(row, event.currentTarget)}
-              >
-                {t("common.edit")}
-              </Button>
+              <Tooltip title={t("objectWorkbench.actionHint.fieldEdit")}>
+                <Button
+                  size="small"
+                  onClick={(event) => onEditField(row, event.currentTarget)}
+                >
+                  {t("common.edit")}
+                </Button>
+              </Tooltip>
             ),
           },
         ]}

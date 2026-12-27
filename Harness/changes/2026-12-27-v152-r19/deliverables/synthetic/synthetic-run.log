@@ -1,0 +1,2 @@
+语义识别率记录表已写出：../Harness/changes/2026-12-27-v152-r19/deliverables/synthetic/synthetic-semantic-accuracy.csv
+分母=4；识别题数=3；错误题数=2；识别率=50.00%；与95%差距=45.00pp；结论=fail

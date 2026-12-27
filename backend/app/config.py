@@ -374,6 +374,14 @@ class Settings(BaseSettings):
         default=False, alias="ENABLE_OPEN_API_DOMAIN_PORT"
     )
 
+    # ===== 新用户导航（NAV-01 契约冻结 · NAV-02）=====
+    # ``GET /api/v1/menu-config/navigation``（nav-v1 七中心递归导航）的开关；
+    # **默认关**（路由始终注册，关闭时返回 404 NAV_CENTERS_DISABLED，前端回退旧壳）。
+    # 运维前置：先完成 NAV-07 中心/分组迁移（或新装中心 seed）再开启；
+    # 迁移前误开时旧 section 根一律按 OUTSIDE_CENTER 排除 ⇒ centers=[]。
+    # 回退 = 关开关（旧 GET /api/v1/menu-config 始终可用）。
+    enableNavCenters: bool = Field(default=False, alias="ENABLE_NAV_CENTERS")
+
     # ===== 标准响应样本（CHAT-01 · V1.5.1 A 线）=====
     # `/api/v1/answer-samples/*` 的开关；关闭时样本端点 404（前端不显示演示面板）。
     # **默认关**：样本是**演练数据**（总控 §9.1 公布的 D1–D7 / 生产双行），

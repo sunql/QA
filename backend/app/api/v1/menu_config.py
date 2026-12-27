@@ -12,11 +12,16 @@
 鉴权：写操作一律 getAdminOnlyActor。code 创建后不可变（权限授予以 code 为键）。
 """
 
+# ruff: noqa: B008 -- 全仓 API 层统一使用 FastAPI 的 Depends 默认参数写法。
+
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, status
+import logging
+
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import getSettings
 from app.dependencies import CurrentUser, getAdminOnlyActor, getCurrentUser
 from app.infrastructure.database import getDb
 from app.schemas.menu_config import (
@@ -26,8 +31,17 @@ from app.schemas.menu_config import (
     MenuConfigUpdate,
     MenuRowRead,
 )
+from app.schemas.navigation import NavigationRead
+from app.services.legacy_menu_projection import (
+    buildLegacyMenuConfigForUser,
+    isMigratedMenuTree,
+)
 from app.services.menu_config_service import MenuAdminService, MenuConfigService
-from app.services.menu_visibility import resolveVisibleMenuCodes
+from app.services.menu_visibility import loadMenuStructure, resolveMenuAccess
+from app.services.nav_metadata import loadNavConfig
+from app.services.nav_service import buildNavigation
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["menu-config"])
 
@@ -53,9 +67,48 @@ async def getMenuConfig(
     返回顶层 envelope：`{version, sections: [...]}`，sections 中每个
     一级类含 `children` 数组（叶子项）。
     """
+    structure = await loadMenuStructure(session)
+    config = loadNavConfig()
+    if isMigratedMenuTree(structure, config):
+        # NAV-02 迁移后：旧父级投影 + 同一份实时 E(user) 重建两层 DTO
+        return await buildLegacyMenuConfigForUser(
+            session,
+            user=user,
+            structure=structure,
+            version=MenuConfigService.DEFAULT_VERSION,
+        )
+    access = await resolveMenuAccess(session, user=user, structure=structure)
     svc = MenuConfigService(session)
-    allowed = frozenset(await resolveVisibleMenuCodes(session, user=user))
-    return await svc.list_sections(allowed_codes=allowed)
+    return await svc.list_sections(allowed_codes=frozenset(access.codes))
+
+
+@router.get("/navigation", response_model=NavigationRead, status_code=status.HTTP_200_OK)
+async def getNavigation(
+    response: Response,
+    user: CurrentUser = Depends(getCurrentUser),
+    session: AsyncSession = Depends(getDb),
+) -> NavigationRead:
+    """当前用户的递归导航（nav-v1；开关 ENABLE_NAV_CENTERS 默认关）。
+
+    关闭时返回 404 ``NAV_CENTERS_DISABLED``（前端据此回退旧壳）。
+    成功响应带 ``Cache-Control: no-store``；非预期异常 500 结构化，不泄漏内部细节。
+    """
+    if not getSettings().enableNavCenters:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": "NAV_CENTERS_DISABLED", "message": "新导航未启用"},
+        )
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        return await buildNavigation(session, user=user)
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("navigation build failed user=%s", user.userId)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail={"code": "NAV_INTERNAL_ERROR", "message": "导航服务内部错误"},
+        ) from None
 
 
 @router.get("/admin", response_model=list[MenuRowRead])

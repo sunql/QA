@@ -24,6 +24,7 @@ from app.schemas.menu_config import (
     MenuRowRead,
     MenuSectionRead,
 )
+from app.services.menu_structure import MenuRowData, analyzeMenuStructure
 from app.services.outbox_service import OutboxService
 
 
@@ -85,7 +86,8 @@ class MenuConfigService:
                 raise MenuConfigStructureError(
                     f"section {srow.code!r} must have path=None (got {srow.path!r})"
                 )
-            kids = children_by_parent.get(srow.id, [])
+            # 旧 DTO 只允许两层：children 必为叶子（path 非空）；嵌套组不下沉也不拍平
+            kids = [c for c in children_by_parent.get(srow.id, []) if c.path is not None]
             if allowed_codes is not None:
                 kids = [c for c in kids if c.code in allowed_codes]
                 if not kids:
@@ -137,60 +139,47 @@ class MenuConfigService:
     async def leaf_codes(self, *, only_visible: bool = True) -> frozenset[str]:
         """所有叶子项 code（path 非空）。
 
-        ``only_visible=True`` 时过滤可见项 —— **可见 = 自身 visible=True 且
-        所有祖先（一级类…）都 visible=True**。
-
-        ⚠️ 为什么不能只看自身那一行（2026-12-16 基线对齐时暴露的缺陷）：
-        ``list_sections`` 渲染侧边栏时**跳过不可见的一级类**（其子项随之不出现），
-        而本方法原来只过滤叶子行自身的 ``visible`` ⇒ 一个被隐藏的一级类下面的
-        叶子仍被算作「可见」⇒ 「侧边栏渲染出的叶码集合」与「可见叶码集合」
-        不一致 ⇒ 首页收藏能收藏一个**看不见**的菜单。
-        两者必须同口径（``resolveVisibleMenuCodes`` 是唯一判定落点）。
+        ``only_visible=True`` 时：自身与**任意深度祖先**都 visible=true，
+        且不在重复码/缺父/环的异常子树中（NAV-02：修复旧实现对 path NULL
+        节点置 parent=NULL 导致的三级截断；异常隔离由 menu_structure 统一判定）。
         """
-        if not only_visible:
-            stmt = select(MenuConfig.code).where(MenuConfig.path.is_not(None))
-            codes = (await self._session.execute(stmt)).scalars().all()
-            return frozenset(codes)
-
-        rows = (
-            await self._session.execute(
-                select(MenuConfig.id, MenuConfig.code, MenuConfig.parent_id, MenuConfig.visible).where(
-                    MenuConfig.path.is_not(None)
-                )
+        result = await self._session.execute(
+            select(
+                MenuConfig.id,
+                MenuConfig.code,
+                MenuConfig.parent_id,
+                MenuConfig.label_key,
+                MenuConfig.icon_code,
+                MenuConfig.sort_order,
+                MenuConfig.path,
+                MenuConfig.permission_code,
+                MenuConfig.roles,
+                MenuConfig.visible,
+            ).order_by(MenuConfig.sort_order, MenuConfig.id)
+        )
+        rows = [
+            MenuRowData(
+                id=rowId,
+                code=code,
+                parent_id=parentId,
+                label_key=labelKey,
+                icon_code=iconCode,
+                sort_order=sortOrder,
+                path=path,
+                permission_code=permissionCode,
+                roles=roles,
+                visible=visible,
             )
-        ).all()
-        visibleById: dict[int, bool] = {}
-        parentById: dict[int, int | None] = {}
-        for rowId, _code, parentId, visible in rows:
-            visibleById[rowId] = visible
-            parentById[rowId] = parentId
-        # 一级类自身的 visible 不在上面的查询里（path 为 NULL）⇒ 单独取
-        sectionRows = (
-            await self._session.execute(
-                select(MenuConfig.id, MenuConfig.visible).where(MenuConfig.path.is_(None))
-            )
-        ).all()
-        for sectionId, visible in sectionRows:
-            visibleById[sectionId] = visible
-            parentById[sectionId] = None
-
-        def ancestorsVisible(rowId: int) -> bool:
-            """自身 + 全部祖先都可见。"""
-            seen: set[int] = set()
-            current: int | None = rowId
-            while current is not None and current not in seen:
-                seen.add(current)
-                if not visibleById.get(current, True):
-                    return False
-                current = parentById.get(current)
-            return True
-
-        codes = [
-            code
-            for rowId, code, _parentId, _visible in rows
-            if ancestorsVisible(rowId)
+            for rowId, code, parentId, labelKey, iconCode, sortOrder, path, permissionCode, roles, visible in result.all()
         ]
-        return frozenset(codes)
+        structure = analyzeMenuStructure(rows)
+        if not only_visible:
+            return structure.all_leaf_codes
+        return frozenset(
+            row.code
+            for row in structure.unique_by_code.values()
+            if row.path is not None and structure.is_visible_chain(row.id)
+        )
 
     async def list_menu_tree(self) -> list[MenuConfigTreeNode]:
         """返回菜单嵌套树（多根：所有 section；feat-menu-tree）。
@@ -225,12 +214,13 @@ class MenuConfigService:
         roots: list[MenuConfigTreeNode] = []
         for r in rows:
             node = nodes[r.id]
-            if r.parent_id is None or r.parent_id not in nodes:
+            if r.parent_id is None:
                 roots.append(node)
-            else:
+            elif r.parent_id in nodes:
                 parent = nodes[r.parent_id]
                 parent.children.append(node)
                 node.parent_code = parent.code
+            # else: 缺父孤儿不提升为根、也不挂到任何节点（连同其子树不可达）
         return roots
 
 

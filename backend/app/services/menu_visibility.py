@@ -1,49 +1,147 @@
-"""菜单可见性判定（批 6 T5 提取）。
+"""菜单可见性判定（唯一判定落点，NAV-02 升级为「有效叶码」口径）。
 
-**为什么提取**：``GET /api/v1/menu-config``（侧边栏）与首页收藏
-（``/api/v1/home/favorites``）必须对「同一个用户看到哪些菜单」给出**同一份
-答案**。两处各写一份 ⇒ 必然漂移（授权改了、收藏还按旧口径过滤）。
-⇒ 本模块是**唯一判定落点**，两处都调它。
+**为什么唯一**：``GET /api/v1/menu-config``（旧侧边栏）、新导航
+``GET /api/v1/menu-config/navigation``、首页收藏（``/api/v1/home/favorites``）
+必须对「同一用户看到哪些菜单」给出同一份答案 ⇒ 三处都走本模块。
 
-判定规则（与提取前 ``app/api/v1/menu_config.py::getMenuConfig`` 逐字等价）：
+判定规则（contract.md §5.1）::
 
-- **DB 身份命中且非 admin** ⇒ ``PermissionService.computeEffective`` 的有效
-  菜单合集（direct ∪ role ∪ org）；
-- **admin 角色** 或 **stub 回退**（``dbUserId is None``）⇒ 不过滤，返回全部
-  可见叶码（与 Phase D 前行为一致，保持 dev/test 打开即用）。
+    E(user) = { code ∈ LEAVES | code ∈ AUTH(user)
+                              ∧ 自身及任意深度祖先 visible=true
+                              ∧ 结构异常未排除（重复码/缺父/环）
+                              ∧ FLAG(row) 对应功能开关开启 }
 
-⚠️ **返回的是「可见」叶码**（``path`` 非空 **且** ``visible=True``）：
-
-- 收藏只能指向用户**看得见**的菜单（收藏不可见的菜单没有意义）；
-- ``/menu-config`` 端点本身也只渲染 ``visible=True`` 的行 ⇒ 同一用户下
-  ``/menu-config`` 渲染出的叶码集合 **恒等于** 本函数的返回值
-  （集成测试 ``test_home_favorites_api.py`` 锁住这一点）。
-
-⚠️ 与 ``menu_config.getMenuConfig`` 的**行为等价性**：
-该端点此前对 admin 传 ``allowed_codes=None``（不过滤），对普通用户传
-``frozenset(eff.menu_codes)``。本函数返回的是**可见**叶码 ⇒ 两者对
-``list_sections`` 的过滤效果一致（``list_sections`` 自己再按
-``visible=True`` 过滤一次，且一级类永远不受 ``allowed_codes`` 影响）。
-
-依赖方向（单向，无环）::
-
-    menu_visibility → menu_config_service / permission_service / models.rbac
+- ``AUTH``：admin 角色或 stub 回退（``dbUserId is None``）⇒ 全部 DB 叶码；
+  否则 ``PermissionService.computeEffective``（direct ∪ role ∪ org）。
+- ``LEAVES``：DB 中 ``path IS NOT NULL`` 的真实行；元数据多出的 code 永不产生授权。
+- 空集 ≠ 全部：无授权/全隐藏 ⇒ 空集合。
+- admin 同样受 visual/开关约束（只跳过 grant 过滤）。
+- 未知 flag ⇒ fail-closed 排除（新导航附 ``UNKNOWN_FLAG`` 告警）。
 """
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import getSettings
+from app.models.menu_config import MenuConfig
 from app.models.rbac import ADMIN_ROLE_CODE
-from app.services.menu_config_service import MenuConfigService
+from app.services.menu_structure import (
+    MenuRowData,
+    MenuStructure,
+    StructureWarning,
+    analyzeMenuStructure,
+)
+from app.services.nav_metadata import flagPolicy, loadNavConfig
 from app.services.permission_service import PermissionService
 
 if TYPE_CHECKING:  # pragma: no cover —— 仅类型标注，避免运行期 import 环
     from app.dependencies import CurrentUser
 
-__all__ = ["resolveVisibleMenuCodes"]
+__all__ = [
+    "MenuAccess",
+    "loadMenuStructure",
+    "resolveMenuAccess",
+    "resolveVisibleMenuCodes",
+]
+
+
+@dataclass(frozen=True)
+class MenuAccess:
+    codes: frozenset[str]
+    structure: MenuStructure
+    flag_warnings: tuple[StructureWarning, ...]
+
+
+async def loadMenuStructure(session: AsyncSession) -> MenuStructure:
+    """一次 SELECT 读取全部 menu_config 行并做结构分析（无逐节点查询）。"""
+    result = await session.execute(
+        select(
+            MenuConfig.id,
+            MenuConfig.code,
+            MenuConfig.parent_id,
+            MenuConfig.label_key,
+            MenuConfig.icon_code,
+            MenuConfig.sort_order,
+            MenuConfig.path,
+            MenuConfig.permission_code,
+            MenuConfig.roles,
+            MenuConfig.visible,
+        ).order_by(MenuConfig.sort_order, MenuConfig.id)
+    )
+    rows = [
+        MenuRowData(
+            id=rowId,
+            code=code,
+            parent_id=parentId,
+            label_key=labelKey,
+            icon_code=iconCode,
+            sort_order=sortOrder,
+            path=path,
+            permission_code=permissionCode,
+            roles=roles,
+            visible=visible,
+        )
+        for rowId, code, parentId, labelKey, iconCode, sortOrder, path, permissionCode, roles, visible in result.all()
+    ]
+    return analyzeMenuStructure(rows)
+
+
+async def _authorizedLeafCandidates(
+    session: AsyncSession,
+    *,
+    user: CurrentUser,
+    structure: MenuStructure,
+) -> frozenset[str]:
+    allLeaf = structure.all_leaf_codes
+    if user.dbUserId is None or ADMIN_ROLE_CODE in (user.roles or ()):
+        return frozenset(
+            code
+            for code, row in structure.unique_by_code.items()
+            if row.path is not None
+        )
+    effective = await PermissionService().computeEffective(
+        session, user.dbUserId, all_menu_codes=allLeaf
+    )
+    return frozenset(effective.menu_codes)
+
+
+async def resolveMenuAccess(
+    session: AsyncSession,
+    *,
+    user: CurrentUser,
+    structure: MenuStructure | None = None,
+) -> MenuAccess:
+    """当前用户的有效叶码 + 结构 + 未知开关告警（唯一判定入口）。"""
+    resolvedStructure = structure or await loadMenuStructure(session)
+    candidates = await _authorizedLeafCandidates(
+        session, user=user, structure=resolvedStructure
+    )
+    settings = getSettings()
+    metadata = loadNavConfig()
+    effectiveCodes: set[str] = set()
+    flagWarnings: list[StructureWarning] = []
+    for code in sorted(candidates):
+        row = resolvedStructure.unique_by_code.get(code)
+        if row is None or row.path is None:
+            continue
+        if not resolvedStructure.is_visible_chain(row.id):
+            continue
+        leafMeta = metadata.leaves.get(code)
+        policy = flagPolicy(leafMeta.flag if leafMeta is not None else None, settings)
+        if policy == "allowed":
+            effectiveCodes.add(code)
+        elif policy == "unknown":
+            flagWarnings.append(StructureWarning(code=code, reason="UNKNOWN_FLAG"))
+    return MenuAccess(
+        codes=frozenset(effectiveCodes),
+        structure=resolvedStructure,
+        flag_warnings=tuple(sorted(flagWarnings, key=lambda item: item.code)),
+    )
 
 
 async def resolveVisibleMenuCodes(
@@ -51,21 +149,6 @@ async def resolveVisibleMenuCodes(
     *,
     user: CurrentUser,
 ) -> set[str]:
-    """当前用户可见的菜单叶码集合。
-
-    :param session: 复用请求级会话（只读 SELECT）。
-    :param user: 当前身份（``dbUserId`` / ``roles`` 决定过滤口径）。
-    :returns: 可见叶码集合（``path`` 非空 且 ``visible=True``）。
-    """
-    svc = MenuConfigService(session)
-    visibleLeaf = await svc.leaf_codes(only_visible=True)
-    if user.dbUserId is None or ADMIN_ROLE_CODE in (user.roles or ()):
-        # admin / stub 回退：不过滤（此分支不需要 allLeaf，省一次查询）。
-        return set(visibleLeaf)
-    # 授权合集的「候选宇宙」= 全部叶码（含不可见项）—— 与提取前一致：
-    # 不可见项的授权不参与展示，但也不该让 computeEffective 报「未知菜单码」。
-    allLeaf = await svc.leaf_codes(only_visible=False)
-    effective = await PermissionService().computeEffective(
-        session, user.dbUserId, all_menu_codes=allLeaf
-    )
-    return {code for code in effective.menu_codes if code in visibleLeaf}
+    """当前用户可见（有效）的菜单叶码集合。"""
+    access = await resolveMenuAccess(session, user=user)
+    return set(access.codes)

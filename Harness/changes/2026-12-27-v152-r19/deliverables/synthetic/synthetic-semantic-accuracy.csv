@@ -1,0 +1,14 @@
+recordType,metric,value,unit,questionId,confirmedIntent,independentTruth,reason,note
+summary,denominator,4,questions,,,,,只计 approved、有批准人、有独立真值的唯一题；空集/未批准/仅候选意图不进分母
+summary,recognized,3,questions,,,,,分母中确认意图非空的题数
+summary,correct,2,questions,,,,,确认意图 == 独立真值
+summary,errorCount,2,questions,,,,,错误题清单条数
+summary,accuracy,0.5000,ratio,,,,,代入：2 / 4 = 0.5000
+summary,accuracyPercent,50.00%,percent,,,,,代入：2 / 4 = 0.5000
+summary,targetPercent,95.00%,percent,,,,,目标 ≥95%
+summary,gapTo95pp,45.00,pp,,,,,95.00% − accuracyPercent（正=未达标，负=超出）
+summary,result,fail,verdict,,,,,pass/fail/unknown；unknown 不得算通过
+error,,,,S-02,refine,query,mismatch,识别错误
+error,,,,S-03,,query,unrecognized,未识别
+excluded,,,,S-05,,,unapproved,approvalStatus=pending，未批准不进分母
+excluded,,,,S-06,,,candidate_only,只有候选意图，不进分母

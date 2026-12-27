@@ -1,0 +1,10 @@
+probe=read-only SHOW DATABASES / SELECT VERSION() @ qa-mysql-demo (127.0.0.1:3306)
+note=非 DBA 提供的获准隔离实例；无 int06/int06_other 库 ⇒ 未执行 --load
+observed: 8.0.46
+observed: asset_demo
+observed: information_schema
+observed: mysql
+observed: performance_schema
+observed: srm
+observed: sys
+observed: wms_demo

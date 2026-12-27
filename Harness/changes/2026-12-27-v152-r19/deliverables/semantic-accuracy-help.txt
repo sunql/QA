@@ -1,0 +1,13 @@
+usage: int06_semantic_accuracy.py [-h] [--semantic-set SEMANTIC_SET]
+                                  [--emit-csv EMIT_CSV]
+
+INT-06 语义识别率度量（确认语义集 → 分母/错误题/识别率/95% 差距）
+
+options:
+  -h, --help            show this help message and exit
+  --semantic-set SEMANTIC_SET
+                        确认语义集 CSV 路径（A5 / 业务负责人提供；本脚本不生成）
+  --emit-csv EMIT_CSV   semantic-accuracy.csv 输出路径
+
+退出码：0 达标（≥95%）；1 未达标；2 输入/配置错误；3 分母 unknown（空集/未批准/仅候选意图，不得算通过）。输入列：questionId
+,confirmedIntent,independentTruth,approvedBy,approvalStatus[,candidateIntent]。

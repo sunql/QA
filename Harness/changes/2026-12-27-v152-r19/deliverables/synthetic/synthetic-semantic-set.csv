@@ -1,0 +1,7 @@
+questionId,confirmedIntent,independentTruth,approvedBy,approvalStatus,candidateIntent
+S-01,query,query,synthetic-approver-A,approved,
+S-02,refine,query,synthetic-approver-A,approved,
+S-03,,query,synthetic-approver-B,approved,
+S-04,query,query,synthetic-approver-B,approved,
+S-05,query,query,,pending,
+S-06,,refine,synthetic-approver-C,approved,refine

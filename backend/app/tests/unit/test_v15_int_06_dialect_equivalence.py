@@ -28,6 +28,7 @@ from app.services.object_instance_query import (
 from app.services.procurement_query_utils import SqlDialect
 from app.tests.int06 import ddl, scenarios, snapshot
 from scripts import int06_crossdb_drill as drill
+from scripts import int06_semantic_accuracy as semAcc
 
 TODAY = snapshot.FIXED_TODAY
 DIALECTS = ddl.DIALECTS
@@ -365,3 +366,308 @@ def test_drill_compare_flags_missing_row_digest_as_mismatch(tmp_path) -> None:
     assert drill._compare(records, reference) == 2
     assert records[0]["status"] == "mismatch"
     assert records[1]["status"] == "unknown_scenario"
+
+
+# ── 语义识别率度量（R19.T03 / C03） ───────────────────────────────────────
+# ⚠️ 本组用例的输入均为**合成的样例**（synthetic fixture），仅用于验证度量逻辑；
+# **不冒充** A5 / 业务负责人提供的真实确认语义集（该集当前未提供 ⇒ 分母 unknown）。
+_SEMANTIC_HEADER = [
+    "questionId",
+    "confirmedIntent",
+    "independentTruth",
+    "approvedBy",
+    "approvalStatus",
+]
+
+
+def _writeSemanticSet(path, rows, header=None) -> None:
+    """写合成语义集 CSV（列 = 题号/确认意图/独立真值/批准人/批准状态）。"""
+    import csv
+
+    with path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.writer(handle, lineterminator="\n")
+        writer.writerow(header or _SEMANTIC_HEADER)
+        for row in rows:
+            writer.writerow(row)
+
+
+def _readAccuracyRows(path) -> list[dict[str, str]]:
+    import csv
+
+    with path.open(encoding="utf-8", newline="") as handle:
+        return list(csv.DictReader(handle))
+
+
+def _summaryMap(rows: list[dict[str, str]]) -> dict[str, str]:
+    return {
+        row["metric"]: row["value"]
+        for row in rows
+        if row["recordType"] == "summary"
+    }
+
+
+def test_semantic_accuracy_requires_semantic_set_argument(capsys) -> None:
+    """缺 ``--semantic-set`` ⇒ 配置错误退出码 2（不输出通过结论）。"""
+    assert semAcc.main([]) == 2
+    assert "--semantic-set" in capsys.readouterr().err
+
+
+def test_semantic_accuracy_empty_set_is_unknown_not_zero(tmp_path, capsys) -> None:
+    """C02：空集 ⇒ 分母 unknown 原样记录，不得算 0 或算通过。"""
+    semanticSet = tmp_path / "set.csv"
+    out = tmp_path / "semantic-accuracy.csv"
+    _writeSemanticSet(semanticSet, [])  # 合成空集
+    code = semAcc.main(
+        ["--semantic-set", str(semanticSet), "--emit-csv", str(out)]
+    )
+    assert code == 3
+    metrics = _summaryMap(_readAccuracyRows(out))
+    assert metrics["denominator"] == "unknown"
+    assert metrics["recognized"] == "unknown"
+    assert metrics["accuracy"] == "unknown"
+    assert metrics["gapTo95pp"] == "unknown"
+    assert metrics["result"] == "unknown"
+    assert "unknown" in capsys.readouterr().out
+
+
+def test_semantic_accuracy_excludes_unapproved_and_candidate_only(tmp_path) -> None:
+    """C02/C03：未批准与只有候选意图的题不进分母；已批准唯一题才计。"""
+    semanticSet = tmp_path / "set.csv"
+    out = tmp_path / "semantic-accuracy.csv"
+    _writeSemanticSet(
+        semanticSet,
+        [
+            ["S-01", "query", "query", "业务负责人A", "approved"],
+            ["S-02", "refine", "query", "业务负责人A", "approved"],
+            ["S-03", "query", "query", "", "pending"],
+            ["S-04", "query", "query", "", "rejected"],
+            ["S-05", "", "query", "业务负责人B", "candidate"],
+            ["S-06", "query", "query", "业务负责人B", "approved"],
+            ["S-07", "refine", "refine", "业务负责人B", "approved"],
+        ],
+    )
+    code = semAcc.main(
+        ["--semantic-set", str(semanticSet), "--emit-csv", str(out)]
+    )
+    assert code == 1  # 合成样例识别率 3/4 = 75% < 95% ⇒ 未达标
+    rows = _readAccuracyRows(out)
+    metrics = _summaryMap(rows)
+    assert metrics["denominator"] == "4"
+    assert metrics["recognized"] == "4"
+    assert metrics["correct"] == "3"
+    assert metrics["errorCount"] == "1"
+    assert metrics["accuracy"] == "0.7500"
+    assert metrics["accuracyPercent"] == "75.00%"
+    assert metrics["gapTo95pp"] == "20.00"
+    assert metrics["result"] == "fail"
+    errors = [row for row in rows if row["recordType"] == "error"]
+    assert [row["questionId"] for row in errors] == ["S-02"]
+    excluded = {
+        row["questionId"]: row["reason"]
+        for row in rows
+        if row["recordType"] == "excluded"
+    }
+    assert excluded == {
+        "S-03": "unapproved",
+        "S-04": "unapproved",
+        "S-05": "candidate_only",
+    }
+
+
+def test_semantic_accuracy_candidate_only_excluded_even_if_approved(tmp_path) -> None:
+    """只有候选意图（无确认意图）的题不进分母，即使批准状态误填 approved。"""
+    semanticSet = tmp_path / "set.csv"
+    out = tmp_path / "semantic-accuracy.csv"
+    _writeSemanticSet(
+        semanticSet,
+        [
+            ["S-01", "query", "query", "业务负责人A", "approved", ""],
+            ["S-02", "", "refine", "业务负责人A", "approved", "refine"],
+        ],
+        header=_SEMANTIC_HEADER + ["candidateIntent"],
+    )
+    assert semAcc.main(
+        ["--semantic-set", str(semanticSet), "--emit-csv", str(out)]
+    ) == 0
+    rows = _readAccuracyRows(out)
+    metrics = _summaryMap(rows)
+    assert metrics["denominator"] == "1"
+    assert metrics["accuracyPercent"] == "100.00%"
+    excluded = [row for row in rows if row["recordType"] == "excluded"]
+    assert [(row["questionId"], row["reason"]) for row in excluded] == [
+        ("S-02", "candidate_only")
+    ]
+
+
+def test_semantic_accuracy_unrecognized_counts_as_error(tmp_path) -> None:
+    """已批准题未识别（确认意图为空且无候选意图）⇒ 留在分母并记错误。"""
+    semanticSet = tmp_path / "set.csv"
+    out = tmp_path / "semantic-accuracy.csv"
+    _writeSemanticSet(
+        semanticSet,
+        [
+            ["S-01", "query", "query", "业务负责人A", "approved"],
+            ["S-02", "", "query", "业务负责人A", "approved"],
+            ["S-03", "query", "refine", "业务负责人A", "approved"],
+        ],
+    )
+    assert semAcc.main(
+        ["--semantic-set", str(semanticSet), "--emit-csv", str(out)]
+    ) == 1
+    rows = _readAccuracyRows(out)
+    metrics = _summaryMap(rows)
+    assert metrics["denominator"] == "3"
+    assert metrics["recognized"] == "2"
+    assert metrics["correct"] == "1"
+    assert metrics["errorCount"] == "2"
+    assert metrics["accuracy"] == "0.3333"
+    assert metrics["accuracyPercent"] == "33.33%"
+    assert metrics["gapTo95pp"] == "61.67"
+    errors = [row for row in rows if row["recordType"] == "error"]
+    assert [(row["questionId"], row["reason"]) for row in errors] == [
+        ("S-02", "unrecognized"),
+        ("S-03", "mismatch"),
+    ]
+
+
+def test_semantic_accuracy_pass_threshold_and_formula_recomputable(tmp_path) -> None:
+    """合成 20 题：19 对 1 错 ⇒ 95.00% / 差距 0.00 / pass（逐行可复算）。"""
+    semanticSet = tmp_path / "set.csv"
+    out = tmp_path / "semantic-accuracy.csv"
+    rows = [
+        [f"S-{index:02d}", "query", "query", "业务负责人A", "approved"]
+        for index in range(1, 20)
+    ]
+    rows.append(["S-20", "refine", "query", "业务负责人A", "approved"])
+    _writeSemanticSet(semanticSet, rows)
+    assert semAcc.main(
+        ["--semantic-set", str(semanticSet), "--emit-csv", str(out)]
+    ) == 0
+    data = _readAccuracyRows(out)
+    metrics = _summaryMap(data)
+    denominator = int(metrics["denominator"])
+    correct = int(metrics["correct"])
+    percent = float(metrics["accuracyPercent"].rstrip("%"))
+    gap = float(metrics["gapTo95pp"])
+    assert denominator == 20
+    assert correct == 19
+    assert percent == round(correct / denominator * 100, 2)
+    assert gap == round(95.0 - percent, 2)
+    assert metrics["result"] == "pass"
+    assert [row["questionId"] for row in data if row["recordType"] == "error"] == [
+        "S-20"
+    ]
+
+
+def test_semantic_accuracy_all_excluded_is_unknown(tmp_path) -> None:
+    """空集/未批准/只有候选意图全被排除 ⇒ 分母 unknown（不是 0/通过）。"""
+    semanticSet = tmp_path / "set.csv"
+    out = tmp_path / "semantic-accuracy.csv"
+    _writeSemanticSet(
+        semanticSet,
+        [
+            ["S-01", "query", "query", "", "pending"],
+            ["S-02", "", "query", "", "candidate"],
+        ],
+    )
+    code = semAcc.main(
+        ["--semantic-set", str(semanticSet), "--emit-csv", str(out)]
+    )
+    assert code == 3
+    metrics = _summaryMap(_readAccuracyRows(out))
+    assert metrics["denominator"] == "unknown"
+    assert metrics["accuracyPercent"] == "unknown"
+    assert metrics["result"] == "unknown"
+
+
+def test_semantic_accuracy_rejects_missing_required_column(tmp_path, capsys) -> None:
+    """缺必需列（independentTruth）⇒ 拒收退出码 2，不静默跳过、不写结论。"""
+    semanticSet = tmp_path / "set.csv"
+    out = tmp_path / "semantic-accuracy.csv"
+    _writeSemanticSet(
+        semanticSet,
+        [["S-01", "query", "业务负责人A", "approved"]],
+        header=["questionId", "confirmedIntent", "approvedBy", "approvalStatus"],
+    )
+    code = semAcc.main(
+        ["--semantic-set", str(semanticSet), "--emit-csv", str(out)]
+    )
+    assert code == 2
+    assert "independentTruth" in capsys.readouterr().err
+    assert not out.exists()
+
+
+def test_semantic_accuracy_rejects_missing_field_value(tmp_path, capsys) -> None:
+    """必填字段值为空（independentTruth）⇒ 拒收退出码 2。"""
+    semanticSet = tmp_path / "set.csv"
+    _writeSemanticSet(
+        semanticSet,
+        [["S-01", "query", "", "业务负责人A", "approved"]],
+    )
+    assert semAcc.main(["--semantic-set", str(semanticSet)]) == 2
+    assert "independentTruth" in capsys.readouterr().err
+
+
+def test_semantic_accuracy_rejects_duplicate_question_id(tmp_path, capsys) -> None:
+    """重复题号 ⇒ 拒收退出码 2（不去重、不静默跳过）。"""
+    semanticSet = tmp_path / "set.csv"
+    _writeSemanticSet(
+        semanticSet,
+        [
+            ["S-01", "query", "query", "业务负责人A", "approved"],
+            ["S-01", "refine", "refine", "业务负责人A", "approved"],
+        ],
+    )
+    assert semAcc.main(["--semantic-set", str(semanticSet)]) == 2
+    assert "重复题号" in capsys.readouterr().err
+
+
+def test_semantic_accuracy_rejects_unknown_category(tmp_path, capsys) -> None:
+    """未知语义类别（不在 IntentType 词表）⇒ 拒收退出码 2。"""
+    semanticSet = tmp_path / "set.csv"
+    _writeSemanticSet(
+        semanticSet,
+        [["S-01", "bogus_intent", "query", "业务负责人A", "approved"]],
+    )
+    assert semAcc.main(["--semantic-set", str(semanticSet)]) == 2
+    assert "未知类别" in capsys.readouterr().err
+
+
+def test_semantic_accuracy_rejects_unknown_approval_status(tmp_path, capsys) -> None:
+    """未知批准状态 ⇒ 拒收退出码 2。"""
+    semanticSet = tmp_path / "set.csv"
+    _writeSemanticSet(
+        semanticSet,
+        [["S-01", "query", "query", "业务负责人A", "signed"]],
+    )
+    assert semAcc.main(["--semantic-set", str(semanticSet)]) == 2
+    assert "approvalStatus" in capsys.readouterr().err
+
+
+def test_semantic_accuracy_rejects_approved_without_approver(tmp_path, capsys) -> None:
+    """approved 行缺批准人 ⇒ 拒收退出码 2。"""
+    semanticSet = tmp_path / "set.csv"
+    _writeSemanticSet(
+        semanticSet,
+        [["S-01", "query", "query", "", "approved"]],
+    )
+    assert semAcc.main(["--semantic-set", str(semanticSet)]) == 2
+    assert "approvedBy" in capsys.readouterr().err
+
+
+def test_semantic_accuracy_rejects_r17_namespace_collision(tmp_path, capsys) -> None:
+    """题号不得与 R17 的 O 清单混号（O- 前缀拒收）。"""
+    semanticSet = tmp_path / "set.csv"
+    _writeSemanticSet(
+        semanticSet,
+        [["O-1", "query", "query", "业务负责人A", "approved"]],
+    )
+    assert semAcc.main(["--semantic-set", str(semanticSet)]) == 2
+    assert "O-" in capsys.readouterr().err
+
+
+def test_semantic_accuracy_missing_file_is_config_error(tmp_path, capsys) -> None:
+    """--semantic-set 指向不存在文件 ⇒ 退出码 2。"""
+    missing = tmp_path / "nope.csv"
+    assert semAcc.main(["--semantic-set", str(missing)]) == 2
+    assert "不存在" in capsys.readouterr().err

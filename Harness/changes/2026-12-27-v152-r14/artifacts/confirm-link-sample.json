@@ -1,0 +1,89 @@
+{
+  "protocolVersion": "gov01-quality-link/v1",
+  "interface": "POST /api/v1/governance/quality/issues/{issueId}/confirm-link?caseId=&executionId=",
+  "issueId": 1,
+  "caseId": 1,
+  "executionId": "69170665-a618-4c6d-9f50-4aee0f727ea7",
+  "evidenceAfter": {
+    "executionId": "69170665-a618-4c6d-9f50-4aee0f727ea7",
+    "feedbackCaseId": 1,
+    "linkConfirmedBy": "gov01-admin",
+    "linkConfirmedAt": "2026-12-27T13:00:00+00:00"
+  },
+  "eventsAfter": [
+    {
+      "id": 1,
+      "issueId": 1,
+      "eventType": "REVIEWED",
+      "batchNo": null,
+      "actor": "gov01-admin",
+      "detail": {
+        "linkConfirm": {
+          "caseId": 1,
+          "versionKey": "exec:69170665-a618-4c6d-9f50-4aee0f727ea7",
+          "executionId": "69170665-a618-4c6d-9f50-4aee0f727ea7",
+          "versionMatch": true
+        }
+      },
+      "createdTime": "2026-12-27T13:00:00.886965Z"
+    }
+  ],
+  "traceLinkedIssuesAfter": [
+    {
+      "id": 1,
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "status": "OPEN",
+      "title": "回答证据缺失（待人工确认）",
+      "versionKey": "exec:69170665-a618-4c6d-9f50-4aee0f727ea7",
+      "owner": "dept-a",
+      "relation": "CONFIRMED",
+      "versionMatch": true,
+      "matchedBy": [
+        "evidence.executionId",
+        "evidence.feedbackCaseId",
+        "objectKey"
+      ]
+    },
+    {
+      "id": 2,
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "status": "OPEN",
+      "title": "回答证据缺失（同对象另一版本）",
+      "versionKey": "exec:42c5397b-2b73-4c8e-82cd-3fbe1301eeef",
+      "owner": "dept-a",
+      "relation": "POSSIBLE",
+      "versionMatch": false,
+      "matchedBy": [
+        "objectKey"
+      ]
+    }
+  ],
+  "rejectionSamples": [
+    {
+      "identity": "non-admin",
+      "status": 403
+    },
+    {
+      "caseId": "missing",
+      "status": 422
+    },
+    {
+      "caseId": 99999999,
+      "status": 404
+    },
+    {
+      "executionId": "42c5397b-2b73-4c8e-82cd-3fbe1301eeef",
+      "status": 422
+    },
+    {
+      "issueId": 2,
+      "reason": "versionMismatch",
+      "status": 422
+    },
+    {
+      "issueId": 3,
+      "reason": "objectMismatch",
+      "status": 422
+    }
+  ]
+}

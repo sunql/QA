@@ -38,8 +38,11 @@ export function buildTokenCssVariableMap(token: ThemeToken): Record<string, stri
     "--color-text": token.colorText,
     "--color-text-secondary": token.colorTextSecondary,
     "--color-text-tertiary": token.colorTextTertiary,
-    // 深空蓝导航
+    // 七中心导航（深蓝一级轨 + 浅蓝灰二级栏）
     "--nav-rail-bg": token.colorNavRailBg,
+    "--nav-rail-active-bg": token.colorNavRailActive,
+    "--nav-rail-text": token.colorNavRailText,
+    "--nav-rail-active-text": token.colorNavRailActiveText,
     "--nav-panel-bg": token.colorNavPanelBg,
     "--nav-text": token.colorNavText,
     "--nav-text-muted": token.colorNavTextMuted,

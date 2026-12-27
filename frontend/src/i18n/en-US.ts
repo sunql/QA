@@ -75,6 +75,76 @@ export const enUS = {
   aiAssistApply: "Apply Suggestions",
   suggestedThresholds: "Suggested Thresholds"
 },
+  nav: {
+  center: {
+    qa: "Intelligent Q&A Center",
+    app: "Application Center",
+    knowledge: "Enterprise Knowledge Center",
+    data: "Data Center",
+    ops: "Configuration & Operations Center",
+    security: "Security Center",
+    system: "System Management Center"
+  },
+  centerShort: {
+    qa: "Q&A",
+    app: "Apps",
+    knowledge: "Knowledge",
+    data: "Data",
+    ops: "Ops",
+    security: "Security",
+    system: "System"
+  },
+  group: {
+    qa: { entry: "Default Entry" },
+    utility: { brand: "Global Brand Entry" },
+    app: {
+      design: "App Design",
+      usage: "App Catalog",
+      procurement: "Procurement Workspace",
+      agents: "Agent Management",
+      research: "Research",
+      retired: "Usage (Legacy Analytics)"
+    },
+    knowledge: {
+      asset: "Knowledge Assets",
+      qa: "Knowledge Q&A",
+      category: "Knowledge Categories",
+      governance: "Knowledge Governance",
+      import: "Special Document Import"
+    },
+    data: {
+      business: {
+        architecture: "Business Architecture",
+        semantics: "Business Semantics",
+        metrics: "Metrics Management",
+        workbench: "Object Workbench",
+        governance: "Business Governance"
+      },
+      tech: {
+        ingest: "Data Ingestion & Initialization",
+        ontology: "Ontology Management",
+        ontologyGov: "Ontology Governance",
+        semantics: "Semantics & Mapping",
+        quality: "Data Governance",
+        lineage: "Data Lineage"
+      }
+    },
+    ops: {
+      workflow: "Workflows",
+      config: "Basic Settings",
+      aiServices: "AI Services",
+      storage: "Storage Resources",
+      monitor: "Monitoring"
+    },
+    security: { audit: "Audit & Security" },
+    system: {
+      org: "Organizations & Users",
+      permission: "Permissions",
+      menu: "Menu Management",
+      personal: "Personal Settings"
+    }
+  }
+},
   appLayout: {
   // 品牌名是运行时参数（system_config），不在 i18n 字典里 —— 见 src/branding/defaults.ts。
   menu: {
@@ -122,6 +192,18 @@ export const enUS = {
   secondaryNav: "Secondary navigation",
   breadcrumb: "Breadcrumb",
   homeShortcut: "Home shortcut",
+  navSearchPlaceholder: "Search features",
+  navSearchEmpty: "No matching features",
+  perspectiveSwitchLabel: "Data center perspective",
+  perspectiveBusiness: "Business view",
+  perspectiveTechnical: "Technical view",
+  brandHome: "Go to authorized home",
+  workspaceSlotPending: "Application workspace navigation is provided by the Applications center",
+  unsavedTitle: "Unsaved changes",
+  unsavedContent: "Leaving this page will discard unsaved changes. Leave anyway?",
+  unsavedOk: "Discard and leave",
+  unsavedCancel: "Stay on this page",
+  loadingNavigation: "Loading navigation",
 },
   menu: {
   section: {
@@ -7028,6 +7110,105 @@ export const enUS = {
       enter: "Open app",
       version: "Version v{version}",
       more: "{count} more applications not shown",
+    },
+  },
+  // --- NAV-06 ---
+  applicationDirectory: {
+    title: "Application Directory",
+    subtitle:
+      "Apps and workspace entries authorized for the current account (no new permissions; design permission is not required)",
+    introTitle: "What is shown here",
+    introDescription:
+      "This page aggregates apps and entries you are authorized to use: published apps come from the server runtime directory, while the Procurement card and sub-pages are derived from your effective menu grants. Design and usage permissions are independent. Failures show an explicit retry prompt instead of an empty state.",
+    loading: "Loading application directory…",
+    retry: "Retry",
+    empty: "No applications available",
+    menuError: "Failed to load menus. Please retry (authorized entries cannot be confirmed).",
+    publishedLoading: "Loading published applications…",
+    publishedError: "Failed to load published applications. Please retry.",
+    appsRetry: "Retry published applications",
+    orchestrationError:
+      "Failed to load Agent orchestration status. Please retry (orchestration entries hidden for now).",
+    orchestrationRetry: "Retry orchestration flag check",
+    backToDirectory: "Back to Application Directory",
+    sections: {
+      published: "Published Applications",
+      procurement: "Procurement",
+      design: "Application Design",
+      agents: "Agent Management",
+      research: "Research",
+    },
+    published: {
+      version: "Version v{version}",
+      enter: "Open app",
+      enterHint:
+        "Open the app chat view (authorization is re-resolved and the version is locked on entry)",
+      noDescription: "No description",
+      total: "{total} published application(s)",
+      appKeyLabel: "App key: {appKey}",
+    },
+    procurement: {
+      name: "Procurement",
+      description:
+        "Open the Procurement Copilot, agent catalog, pending delivery, chase management and other workspaces allowed for your account.",
+      enter: "Open Procurement",
+      authorizedCount: "{count} sub-feature(s) authorized",
+      leavesLabel: "Available sub-pages",
+    },
+    workspace: {
+      title: "Procurement Workspace",
+      navLabel: "Procurement workspace navigation",
+      outOfScope:
+        "This address is outside your authorized procurement scope; please use the workspace navigation.",
+      favoriteAdd: "Favorite {name}",
+      favoriteRemove: "Remove favorite {name}",
+      favoriteError: "Failed to save favorites. Please retry.",
+      noAccessTitle: "No procurement features available for this account",
+      noAccessDescription:
+        "Please contact your administrator for grants before entering from the application directory.",
+    },
+    leaf: {
+      copilot: "Procurement Copilot",
+      copilotDesc: "Unified procurement conversation entry (default)",
+      agents: "Procurement Agent Catalog",
+      agentsDesc: "View runnable procurement agents and tool capabilities",
+      pendingDelivery: "Pending Delivery Tracking",
+      pendingDeliveryDesc: "Filter and track pending or overdue delivery lines",
+      chase: "Chase Management",
+      chaseDesc: "Review, approve or cancel chase drafts and track sending status",
+      rfq: "RFQ Drafts",
+      rfqDesc: "RFQ draft validation and approval (hidden by default; grant-gated)",
+      bindings: "Procurement Source Bindings",
+      bindingsDesc: "Procurement source binding configuration (hidden by default; grant-gated)",
+      knowledge: "Procurement Knowledge Search",
+      knowledgeDesc: "Procurement knowledge search and asset entry (hidden by default; grant-gated)",
+    },
+    entries: {
+      design: "Application Design Center",
+      designDesc:
+        "Reuses the original AI application management and designer page; design and usage permissions are independent",
+      agents: "Agent Registry / Management",
+      agentsDesc: "Reuses the original Agent management page and context",
+      agentRuntime: "Agent Runtime",
+      agentRuntimeDesc: "Reuses the original Agent runtime page",
+      agentOrchestration: "General Agent Orchestration",
+      agentOrchestrationDesc:
+        "Controlled by the Agent orchestration flag (ENABLE_AGENT_ORCHESTRATION)",
+      agentTasks: "Agent Tasks",
+      agentTasksDesc:
+        "Controlled by the Agent orchestration flag (ENABLE_AGENT_ORCHESTRATION)",
+      research: "Research",
+      researchDesc:
+        "Reuses the original research entry; history, compare and reports stay in their original pages",
+      researchCompare: "Research Compare",
+      researchCompareDesc: "Reuses the original research compare page",
+      enter: "Open",
+    },
+    redirect: {
+      checking: "Checking the first available procurement sub-page…",
+      noAccessTitle: "No access to Procurement",
+      noAccessDescription:
+        "No procurement feature is granted to the current account. Please contact your administrator.",
     },
   },
   // --- NAV-04 ---

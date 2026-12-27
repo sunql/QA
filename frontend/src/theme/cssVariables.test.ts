@@ -21,8 +21,8 @@ const TEST_TOKEN: ThemeToken = { ...LIGHT_TOKEN };
 describe("tokensToCssVars", () => {
   it("生成包含所有 token 的 CSS 变量声明", () => {
     const css = tokensToCssVars(TEST_TOKEN);
-    expect(css).toContain("--color-primary: #2563eb");
-    expect(css).toContain("--color-primary-hover: #1d4ed8");
+    expect(css).toContain("--color-primary: #316bba");
+    expect(css).toContain("--color-primary-hover: #2a5da3");
     expect(css).toContain("--color-accent: #0ea5e9");
     expect(css).toContain("--color-bg-base: #f5f7fc");
     expect(css).toContain("--color-bg-container: #ffffff");
@@ -38,9 +38,13 @@ describe("tokensToCssVars", () => {
     expect(css).toContain("--border-radius: 8px");
     expect(css).toContain("--border-radius-lg: 12px");
     // 深空蓝导航
-    expect(css).toContain("--nav-rail-bg: #0b1730");
-    expect(css).toContain("--nav-panel-bg: #142541");
-    expect(css).toContain("--nav-active-bg: #2563eb");
+    expect(css).toContain("--nav-rail-bg: #172c48");
+    expect(css).toContain("--nav-rail-active-bg: #3267a2");
+    expect(css).toContain("--nav-rail-text: #b9c9dd");
+    expect(css).toContain("--nav-panel-bg: #f4f8fc");
+    expect(css).toContain("--nav-active-bg: #dce9fa");
+    expect(css).toContain("--nav-text: #526780");
+    expect(css).toContain("--nav-text-active: #215ba4");
     // Phase D：血缘层级色板
     expect(css).toContain("--color-layer-source-system: #1677ff");
     expect(css).toContain("--color-layer-ods: #13c2c2");
@@ -50,7 +54,10 @@ describe("tokensToCssVars", () => {
     expect(css).toContain("--color-layer-kpi: #f5222d");
     expect(css).toContain("--color-layer-ai: #eb2f96");
     // 布局 token（设计规范 §6）
-    expect(css).toContain("--rail-width: 72px");
+    expect(css).toContain("--rail-width: 88px");
+    expect(css).toContain("--nav-panel-width: 236px");
+    expect(css).toContain("--sidebar-width: 324px");
+    expect(css).toContain("--header-height: 72px");
     expect(css).toContain("--layout-gutter: 16px");
     expect(css).toContain("--motion-normal: 220ms");
     expect(css).toContain("--z-nav-popover: 300");
@@ -74,9 +81,9 @@ describe("tokensToCssVars", () => {
 describe("buildCssVariableMap", () => {
   it("返回变量名到值的映射（不含 :root 包装）", () => {
     const vars = buildCssVariableMap(TEST_TOKEN);
-    expect(vars["--color-primary"]).toBe("#2563eb");
+    expect(vars["--color-primary"]).toBe("#316bba");
     expect(vars["--color-bg-base"]).toBe("#f5f7fc");
-    expect(vars["--rail-width"]).toBe("72px");
+    expect(vars["--rail-width"]).toBe("88px");
     expect(Object.keys(vars)).not.toContain(":root");
   });
 
@@ -100,7 +107,7 @@ describe("applyCssVarsToRoot", () => {
     applyCssVarsToRoot(TEST_TOKEN);
     const inline = document.documentElement.style.cssText;
     expect(inline).toContain("--color-primary");
-    expect(inline).toContain("#2563eb");
+    expect(inline).toContain("#316bba");
     expect(inline).toContain("--color-bg-base");
     expect(inline).toContain("--rail-width");
   });
@@ -111,7 +118,7 @@ describe("applyCssVarsToRoot", () => {
     const root = document.documentElement.style;
     expect(root.getPropertyValue("--color-primary")).toBe("#000000");
     // 旧主色不再出现在 --color-primary 变量声明中（通过正则匹配该变量名）
-    expect(root.cssText).not.toMatch(/--color-primary:\s*#2563eb/);
+    expect(root.cssText).not.toMatch(/--color-primary:\s*#316bba/);
   });
 
   it("不覆盖 documentElement 上其他模块设置的内联样式", () => {
@@ -123,7 +130,7 @@ describe("applyCssVarsToRoot", () => {
 
     expect(root.getPropertyValue("--third-party-token")).toBe("keep-me");
     expect(root.getPropertyValue("padding-left")).toBe("12px");
-    expect(root.getPropertyValue("--color-primary")).toBe("#2563eb");
+    expect(root.getPropertyValue("--color-primary")).toBe("#316bba");
   });
 });
 

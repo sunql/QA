@@ -1,0 +1,139 @@
+{
+  "protocolVersion": "v152-app01/1.0",
+  "package": "V1.5.2 A4 APP-01 应用设计器带规则发布",
+  "handoffTo": ["A1", "B2", "D1"],
+  "baseHead": "e3729816",
+  "migrationHead": "0233",
+  "featureFlags": ["ENABLE_AI_APPLICATIONS", "ENABLE_AI_APP_DESIGNER"],
+  "featureFlagNote": "两个开关**均默认关**；关闭时设计器端点 404，原管理页与已存草稿保留。",
+  "apiBase": "/api/v1/ai-applications",
+  "environmentNote": "隔离环境：专用 PostgreSQL qa_metadata_test_v152_a4 @ localhost:5434；Neo4j bolt://localhost:7688；未连业务源 / 生产；未部署；未代签 G1–G5。",
+  "auth": {
+    "designerRoutes": "requireAdminUser + requireAdmin（双门禁）+ requireApplicationAdmin（服务层）",
+    "writeRoutes": "POST /designer/drafts（仅落 DRAFT）",
+    "readRoutes": "GET /designer/catalog、GET /designer/selections、POST /designer/preview（admin-only）",
+    "publishRoute": "POST /{appKey}/versions/{versionNo}/publish（requireAdminUser + 期望修订号）"
+  },
+  "designer": {
+    "steps": ["BASIC", "OBJECTS", "KNOWLEDGE_METRICS", "MODEL_PROMPT", "TOOLS", "ROLES", "TRIAL_EVAL", "PUBLISH"],
+    "endpoints": [
+      {"method": "GET", "path": "/designer/catalog", "role": "admin", "purpose": "获准资源目录（只列已发布 / 已启用 / 只读白名单内）"},
+      {"method": "POST", "path": "/designer/preview", "role": "admin", "purpose": "不写库的推导 + 校验（字段级失效定位）"},
+      {"method": "POST", "path": "/designer/drafts", "role": "admin", "status": 201, "purpose": "保存草稿（只落 DRAFT；同配置幂等，不重复建版本）"},
+      {"method": "GET", "path": "/designer/selections", "role": "admin", "purpose": "版本清单 ⇒ 选择键（恢复草稿 / 复制已发布版的起点）"}
+    ],
+    "selectionsContract": {
+      "responseShape": "信封：{appKey, versionNo, selections}",
+      "requestShape": "{appKey, selections}（selections 为选择键，extra=forbid）",
+      "rule": "⚠️ 回传时**只取信封里的 selections**；整个信封回传 ⇒ 422（extra=forbid 未放松）",
+      "ruleFields": {"ruleCode": "string|null（决策表编码）", "ruleVersion": "int|null（≥1）"},
+      "allowedSelectionKeys": [
+        "releaseId", "objectCodes", "metrics", "snapshotIds", "modelConfigId",
+        "promptTemplateId", "promptVersion", "promptContent", "toolNames",
+        "allowedRoles", "ruleCode", "ruleVersion", "queryKind", "queryMetricCode",
+        "dataset", "defaultAsOfDate", "numeratorMetric", "denominatorMetric",
+        "evaluationReportId", "step"
+      ],
+      "forbiddenFields": ["sql", "connectionString", "toolUrl", "datasource", "appKey", "versionNo", "selections"]
+    },
+    "manifestRulesSection": {
+      "optional": true,
+      "shape": {"items": [{"code": "string", "version": "int"}], "emptyReason": "string|null"},
+      "emptyRule": "items=[] 且 emptyReason 必填（空集不代表全量）",
+      "noRulePath": "不引用规则的应用照常发布 / 运行（无规则路径已独立取证）"
+    }
+  },
+  "ruleBinding": {
+    "sourceProtocol": "v152-rule01/1.0（B2 RULE-01）",
+    "stableVersion": {
+      "ruleCode": "PROCUREMENT_LINE_JUDGEMENT",
+      "ruleVersion": 1,
+      "digest": "d51192c962ff0bf04548f29f9983c2a2caf6fb35cdee786eb5d635261cedd2ef",
+      "name": "采购订单行判定（逾期 / 临界交期 / 收齐 / 缺日期）",
+      "domain": "procurement",
+      "statusRequiredForSelection": "PUBLISHED"
+    },
+    "selectionFields": ["code", "version"],
+    "eligibility": "仅 status=PUBLISHED 且在有效期内（effective_from ≤ 今天 < effective_to，左闭右开）",
+    "catalogFlags": {
+      "effectiveFrom": "ISO 日期 | null（长期有效）",
+      "effectiveTo": "ISO 日期 | null（长期有效）",
+      "retired": "已退役（归档）⇒ 界面禁用",
+      "expired": "已过有效期 ⇒ 界面禁用",
+      "notYetEffective": "尚未到生效日 ⇒ 界面禁用"
+    },
+    "rejections": {
+      "RULE_NOT_FOUND": "422 · 字段级 · 决策表不存在",
+      "RULE_NOT_PUBLISHED": "422 · 字段级 · 尚未发布（DRAFT / APPROVED）",
+      "RULE_RETIRED": "422 · 字段级 · 已退役（ARCHIVED）⇒ 旧草稿与旧审批不得直接发布",
+      "RULE_EXPIRED": "422 · 字段级 · 已过有效期",
+      "RULE_NOT_EFFECTIVE": "422 · 字段级 · 尚未到生效日"
+    },
+    "gate": {
+      "singleSource": "backend/app/services/ai_application_rule_guard.py（设计器预检与发布校验共用）",
+      "effectiveSemantics": "左闭右开 [effective_from, effective_to)；空边界 = 长期有效；与 business_rule_registry.resolve 同口径",
+      "referenceDay": "UTC 当天（datetime.now(UTC).date()）—— 目录与发布同一把尺"
+    },
+    "runtimeEffect": "退役 / 过期规则 ⇒ 已发布应用在**运行面**返回 409 VERSION_RESOURCES_UNAVAILABLE（与「工具停用」同档；撤权立即生效，不静默按无规则继续跑）"
+  },
+  "samples": [
+    {
+      "name": "realPublishedRule",
+      "description": "真实已发布规则集 → 目录可见 → 预检通过 → 落草稿（清单带 rules.items）",
+      "setup": "POST /api/v1/business-rules（definition=生产模板）→ POST /{code}/approve（第二管理员，四眼）→ POST /{code}/publish",
+      "expected": {
+        "catalog": "rules[] 含 {code, version, status=PUBLISHED, retired=false, expired=false, notYetEffective=false}",
+        "preview": "200 · validation.valid=true · manifest.rules.items=[{code, version}]",
+        "draft": "201 · 版本行 manifest.rules.items=[{code, version}]"
+      },
+      "evidence": "backend/app/tests/integration/test_v15_app_01_designer.py::test_delta_real_published_rule_is_listed_and_saved_into_manifest"
+    },
+    {
+      "name": "retiredRuleBlocksPublish",
+      "description": "规则退役后，此前已校验通过的草稿**不得**直接发布",
+      "expected": {
+        "publish": "422 · errors 含 reason=RULE_RETIRED · PUBLISHED 版本数=0",
+        "preview": "422 · 字段级定位 rules.* · 不静默降级成「无规则」",
+        "runtime": "409 VERSION_RESOURCES_UNAVAILABLE · errors 含 RULE_RETIRED",
+        "deniedNonAdmin": "403（非管理员：目录与发布都拒绝）"
+      },
+      "evidence": "backend/app/tests/integration/test_v15_app_01_designer_publish.py::test_delta_retired_rule_blocks_publish_of_validated_draft"
+    },
+    {
+      "name": "expiredRuleFlagged",
+      "description": "规则已过有效期 ⇒ 目录标「已过期」，预检拦下",
+      "expected": {"catalog": "expired=true", "preview": "422 · reason=RULE_EXPIRED"},
+      "evidence": "backend/app/tests/integration/test_v15_app_01_designer_publish.py::test_delta_expired_rule_is_flagged_and_blocked"
+    },
+    {
+      "name": "noRulePath",
+      "description": "无规则路径先验：不引用决策表的应用照常预检 / 落草稿",
+      "expected": {"preview": "200 · manifest.rules.items=[] · emptyReason 非空"},
+      "evidence": "backend/app/tests/integration/test_v15_app_01_designer.py::test_delta_no_rule_path_still_publishes"
+    },
+    {
+      "name": "resumeWithout422",
+      "description": "恢复草稿 ⇒ 下一步与重新保存均不因响应外层字段报 422；非法字段仍被拒",
+      "expected": {"preview": "200", "draft": "201（幂等，同 versionNo）", "envelopeEchoedBack": "422", "ownerScope": "恢复后不丢失"},
+      "evidence": "backend/app/tests/integration/test_v15_app_01_designer.py::test_delta_resumed_draft_neither_422s_next_step_nor_loses_owner_scope"
+    }
+  ],
+  "currentUsableScope": {
+    "available": [
+      "设计器八步向导（目录 / 预检 / 幂等草稿 / 版本反解）",
+      "引用**当前已发布**的 RULE-01 决策表（code + version）",
+      "退役 / 过期 / 尚未生效规则的字段级拦截（预检与发布两处）",
+      "无规则路径（items=[] + emptyReason）"
+    ],
+    "notInThisPackage": [
+      "应用运行面**执行**决策表（当前 rules 分区是声明；business_rule_registry 尚未被 ai_application_runtime 消费）",
+      "浏览器真机走查（无部署环境）",
+      "生产启用（开关默认关）",
+      "G1–G5 签署"
+    ],
+    "pendingExternal": [
+      "生产环境目标库中是否存在引用了 ARCHIVED 规则的历史已发布应用（需发布负责人核对；设计器默认关 ⇒ 爆炸半径≈0）",
+      "A1 / B2 / D1 的接收回执"
+    ]
+  }
+}

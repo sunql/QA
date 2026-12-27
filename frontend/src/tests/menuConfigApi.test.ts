@@ -11,6 +11,7 @@ vi.mock("../api/client", () => ({ httpClient: httpMock }));
 
 import {
   fetchMenuConfig,
+  fetchNavigationConfig,
   listMenuRows,
   listMenuTree,
   createMenu,
@@ -106,5 +107,34 @@ describe("api/menuConfig", () => {
   it("请求失败时把后端错误原样抛出（不吞异常）", async () => {
     httpMock.get.mockRejectedValue(new Error("Request failed with status code 503"));
     await expect(listMenuRows()).rejects.toThrow("503");
+  });
+});
+
+describe("api/menuConfig — fetchNavigationConfig", () => {
+  it("GET /menu-config/navigation（相对路径 + silentErrors，404 由调用方回退旧壳）", async () => {
+    const data = {
+      version: "nav-v1",
+      configVersion: "nav-config-v1",
+      centers: [],
+      utilities: [],
+      warnings: [],
+    };
+    httpMock.get.mockResolvedValue({ data });
+
+    const result = await fetchNavigationConfig();
+    expect(httpMock.get).toHaveBeenCalledWith("/menu-config/navigation", {
+      silentErrors: true,
+    });
+    expect(result).toEqual(data);
+  });
+
+  it("新接口非 2xx 原样抛出（保留 status 供 404/5xx 分支）", async () => {
+    httpMock.get.mockRejectedValue(
+      Object.assign(new Error("新导航未启用"), { status: 404, code: "NAV_CENTERS_DISABLED" }),
+    );
+    await expect(fetchNavigationConfig()).rejects.toMatchObject({
+      status: 404,
+      code: "NAV_CENTERS_DISABLED",
+    });
   });
 });

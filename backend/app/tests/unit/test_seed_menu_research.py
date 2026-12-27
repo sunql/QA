@@ -1,5 +1,6 @@
-"""seed_menu_config：research section/item 存在且不破坏幂等契约。"""
-import importlib.util, pathlib
+"""seed_menu_config：research 条目在目标树与旧升级夹具中的不变量。"""
+import importlib.util
+import pathlib
 
 
 def _loadSeedModule():
@@ -11,11 +12,15 @@ def _loadSeedModule():
 
 
 def test_research_section_and_items_present() -> None:
+    """旧升级夹具保留 section.research；目标树把两条研究项挂到 group.app.research。"""
     mod = _loadSeedModule()
-    sectionCodes = {s["code"] for s in mod.SECTIONS}
-    assert "section.research" in sectionCodes
-    itemPaths = {i["path"] for i in mod.ITEMS}
-    assert "/research" in itemPaths and "/research/compare" in itemPaths
+    legacySections = {s["code"] for s in mod.LEGACY_SECTIONS}
+    assert "section.research" in legacySections
+    items = {i["path"]: i for i in mod.ITEMS if i.get("path")}
+    assert "/research" in items and "/research/compare" in items
+    assert items["/research"]["parent"] == "group.app.research"
+    assert items["/research/compare"]["parent"] == "group.app.research"
+    assert items["/research"]["legacy_parent"] == "section.research"
 
 
 def test_sort_order_spacing() -> None:

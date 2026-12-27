@@ -9,8 +9,8 @@ FALLBACK_NAV（扁平、无分组）。
 
 **2026-12-16 基线对齐**：本清单由**本地库现状**导出（管理员组织 + 4 个 demo
 组织共 71 行授权），与新的菜单基线（``seed_menu_config.py`` + 编排灰度脚本）
-对齐 —— 各组织拿到的菜单码是「基线里存在的项」的子集，含新分区
-（``ontologycon`` 本体治理 / ``serviceconfig`` 数据治理）与新条目
+对齐 —— 各组织拿到的菜单码是「基线里存在的项」的子集，含新中心分组
+（``group.data.tech.ontology`` / ``group.data.tech.quality``；NAV-07 目标树）与新条目
 （``item.objectWorkbench`` 对象工作台 / ``item.dataQualityGenerate`` 规则生成）。
 
 幂等约定：on_conflict_do_update + 空 set（subject_type + subject_id +
@@ -72,8 +72,8 @@ _ORG_GRANTS: list[tuple[int, list[str]]] = [
             "item.wikiImport",
             "item.wikiPages",
             "item.wikiSuggestions",
-            "ontologycon",
-            "serviceconfig",
+            "group.data.tech.ontology",
+            "group.data.tech.quality",
         ],
     ),
     (
@@ -88,7 +88,7 @@ _ORG_GRANTS: list[tuple[int, list[str]]] = [
             "item.ontologyProperties",
             "item.profile",
             "item.status",
-            "ontologycon",
+            "group.data.tech.ontology",
         ],
     ),
     (
@@ -104,8 +104,8 @@ _ORG_GRANTS: list[tuple[int, list[str]]] = [
             "item.ontology",
             "item.profile",
             "item.status",
-            "ontologycon",
-            "serviceconfig",
+            "group.data.tech.ontology",
+            "group.data.tech.quality",
         ],
     ),
     (
@@ -137,8 +137,8 @@ _ORG_GRANTS: list[tuple[int, list[str]]] = [
             "item.profile",
             "item.status",
             "item.vectors",
-            "ontologycon",
-            "serviceconfig",
+            "group.data.tech.ontology",
+            "group.data.tech.quality",
         ],
     ),
 ]

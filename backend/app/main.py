@@ -1089,6 +1089,19 @@ def createApp() -> FastAPI:
                 Depends(getDataAccessScope),
             ],
         )
+        # APP-02 · 普通用户应用目录（独立前缀避开动态 /{appKey}；同一开关门控）
+        from app.api.v1 import me_ai_applications
+
+        app.include_router(
+            me_ai_applications.router,
+            prefix="/api/v1",
+            tags=["me-ai-applications"],
+            dependencies=[
+                Depends(mustChangePasswordGuard),
+                Depends(rateLimitDep),
+                Depends(getDataAccessScope),
+            ],
+        )
     # 回答反馈（CHAT-01 · V1.5.1 A 线）：反馈入口关联 executionId ⇒ 交 OPS-01。
     from app.api.v1 import answer_feedback
 

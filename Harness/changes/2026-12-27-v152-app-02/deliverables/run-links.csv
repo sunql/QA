@@ -1,0 +1,8 @@
+scenario,identity_alias,appKey,versionNo,manifestDigest,sessionId,runId,executionId,event_type,newRunOnRestore,notes
+normal_query,p108-proc,procurement-readonly,1,{{manifestDigestOfStableV1}},{{sessionId-1}},{{runId-1}},{{executionId-1}},QUERY,false,"一次提问 = 一条运行；resolve/会话/运行 manifestDigest 一致（同一版本快照）"
+same_session_followup,p108-proc,procurement-readonly,1,{{manifestDigestOfStableV1}},{{sessionId-1}},{{runId-2}},{{executionId-2}},QUERY,false,"同一 session 追问 = 新 runId/executionId；sessionId 不变"
+restore_session,p108-proc,procurement-readonly,1,{{manifestDigestOfStableV1}},{{sessionId-1}},{{runId-1}},{{executionId-1}},RESTORE_READ_ONLY,false,"GET session → GET sessions/{id}/runs → GET runs/{runId} → GET evidence；不 POST sessions/query，运行行数不变（实测计数前后相等）"
+restore_gray_pinned,p108-proc,procurement-readonly,2,{{manifestDigestOfGrayV2}},{{sessionId-gray}},{{runId-gray}},{{executionId-gray}},RESTORE_READ_ONLY,false,"撤灰后旧会话按原版本快照 v2 重验读取；新会话走稳定版 v1"
+version_changed_during_resolve,p108-proc,procurement-readonly,3,{{manifestDigestOfV3}},{{sessionId-3}},{{runId-3}},{{executionId-3}},QUERY,false,"解析后/建会间服务端版本变化 ⇒ 以 session/run 实际 versionNo+manifestDigest 为准，前端显式刷新提示；旧版本回答不作为新版本结果"
+gray_hit,p108-proc,procurement-readonly,2,{{manifestDigestOfGrayV2}},{{sessionId-gray}},{{runId-gray}},{{executionId-gray}},GRAY_HIT,false,"resolve/session/query 命中灰度受众；重复渲染与恢复不增计运行"
+rejected_revoked,p108-proc,procurement-readonly,–,–,{{sessionId-1}},{{runId-1}},{{executionId-1}},REJECTED,false,"撤权后 GET run/evidence 403；无新运行、无新执行号"

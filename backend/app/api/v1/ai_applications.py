@@ -49,8 +49,10 @@ from app.domain.ai_application_schemas import (
     ProcurementMigrationPreviewRequest,
     ProcurementPreviewRead,
     ResolveRead,
+    RunIndexRead,
     RunRead,
     SessionCreateRead,
+    SessionIndexRead,
     ToolGuardRead,
     ValidationResultRead,
     VersionDiffRead,
@@ -73,6 +75,12 @@ from app.services.ai_application_procurement_migration import ProcurementMigrati
 from app.services.ai_application_resolution import requireApplicationAdmin
 from app.services.ai_application_runtime import AiApplicationRuntimeService
 from app.services.ai_application_service import AiApplicationService
+from app.services.me_ai_applications import (
+    DEFAULT_LIMIT,
+    MAX_LIMIT,
+    listRunsForOwnerSession,
+    listSessionsForIdentity,
+)
 
 router = APIRouter()
 
@@ -573,6 +581,46 @@ async def createSession(
     runtime: AiApplicationRuntimeService = Depends(getRuntimeService),
 ) -> SessionCreateRead:
     return await runtime.createSession(session, currentUser, appKey)
+
+
+@router.get(
+    "/{appKey}/sessions",
+    response_model=SessionIndexRead,
+    summary="本人当前应用范围内的会话分页索引（APP-02 · R9）",
+)
+async def listSessions(
+    appKey: str,
+    limit: int = Query(default=DEFAULT_LIMIT, ge=1, le=MAX_LIMIT),
+    offset: int = Query(default=0, ge=0),
+    currentUser: CurrentUser = Depends(getCurrentUser),
+    session: AsyncSession = Depends(getDb),
+) -> SessionIndexRead:
+    return await listSessionsForIdentity(
+        session, currentUser, appKey, limit=limit, offset=offset
+    )
+
+
+@router.get(
+    "/{appKey}/sessions/{sessionId}/runs",
+    response_model=RunIndexRead,
+    summary="本人会话内的运行分页索引（APP-02 · R9，仅标识与时间）",
+)
+async def listSessionRuns(
+    appKey: str,
+    sessionId: str,
+    limit: int = Query(default=DEFAULT_LIMIT, ge=1, le=MAX_LIMIT),
+    offset: int = Query(default=0, ge=0),
+    currentUser: CurrentUser = Depends(getCurrentUser),
+    session: AsyncSession = Depends(getDb),
+) -> RunIndexRead:
+    return await listRunsForOwnerSession(
+        session,
+        currentUser,
+        appKey,
+        sessionId,
+        limit=limit,
+        offset=offset,
+    )
 
 
 @router.get(

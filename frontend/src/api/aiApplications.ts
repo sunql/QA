@@ -7,10 +7,18 @@ import type {
   AiApplication,
   AiApplicationAuditEntry,
   AiApplicationGrayAudience,
+  AiApplicationQueryPayload,
+  AiApplicationResolve,
+  AiApplicationRun,
+  AiApplicationRunEvidence,
+  AiApplicationRunIndex,
+  AiApplicationSession,
+  AiApplicationSessionIndex,
   AiApplicationSummary,
   AiApplicationValidationResult,
   AiApplicationVersion,
   AiApplicationVersionDiff,
+  MyAiApplicationList,
 } from "../types/aiApplications";
 
 const BASE = "/ai-applications";
@@ -440,4 +448,134 @@ export async function getAiAppDesignerSelections(
     { params: { appKey, versionNo } },
   );
   return res.data.selections;
+}
+
+/* ---------------------------------------------------------------------------
+ * APP-02 · 普通用户应用入口 / 应用模式调度（R6–R9）
+ *
+ * ⚠️ 应用模式独立调度：`GET resolve → POST sessions → POST query`，
+ * 不伪造通用数据源、不强行复用通用 SSE。所有运行时读接口同样重验身份/权限。
+ * ------------------------------------------------------------------------- */
+
+const ME_BASE = "/me/ai-applications";
+
+function appPath(appKey: string, suffix: string): string {
+  return `${BASE}/${encodeURIComponent(appKey)}${suffix}`;
+}
+
+/** 我的已发布应用目录（分页与总数只基于获准结果）。 */
+export async function listMyAiApplications(
+  params: { limit?: number; offset?: number } = {},
+  options: { signal?: AbortSignal } = {},
+): Promise<MyAiApplicationList> {
+  const res = await httpClient.get<MyAiApplicationList>(ME_BASE, {
+    params,
+    signal: options.signal,
+  });
+  return res.data;
+}
+
+/** 打开应用时重新解析授权与命中版本（不信任目录卡片的旧版本号）。 */
+export async function resolveMyAiApplication(
+  appKey: string,
+  options: { signal?: AbortSignal } = {},
+): Promise<AiApplicationResolve> {
+  const res = await httpClient.get<AiApplicationResolve>(
+    appPath(appKey, "/resolve"),
+    { signal: options.signal },
+  );
+  return res.data;
+}
+
+/** 创建应用会话（仅在用户实际发起会话时调用，固定版本快照）。 */
+export async function createMyAiApplicationSession(
+  appKey: string,
+  options: { signal?: AbortSignal } = {},
+): Promise<AiApplicationSession> {
+  const res = await httpClient.post<AiApplicationSession>(
+    appPath(appKey, "/sessions"),
+    undefined,
+    { signal: options.signal },
+  );
+  return res.data;
+}
+
+/** 读取应用会话（重验当前权限与资源，沿用原版本快照）。 */
+export async function getMyAiApplicationSession(
+  appKey: string,
+  sessionId: string,
+  options: { signal?: AbortSignal } = {},
+): Promise<AiApplicationSession> {
+  const res = await httpClient.get<AiApplicationSession>(
+    appPath(appKey, `/sessions/${encodeURIComponent(sessionId)}`),
+    { signal: options.signal },
+  );
+  return res.data;
+}
+
+/** 应用只读查询（提交 sessionId / question / 允许的 filters 与 parameters）。 */
+export async function queryMyAiApplication(
+  appKey: string,
+  payload: AiApplicationQueryPayload,
+  options: { signal?: AbortSignal } = {},
+): Promise<AiApplicationRun> {
+  const res = await httpClient.post<AiApplicationRun>(
+    appPath(appKey, "/query"),
+    payload,
+    { signal: options.signal },
+  );
+  return res.data;
+}
+
+/** 本人当前应用范围内的会话分页索引（仅必要标识与时间）。 */
+export async function listMyAiApplicationSessions(
+  appKey: string,
+  params: { limit?: number; offset?: number } = {},
+  options: { signal?: AbortSignal } = {},
+): Promise<AiApplicationSessionIndex> {
+  const res = await httpClient.get<AiApplicationSessionIndex>(
+    appPath(appKey, "/sessions"),
+    { params, signal: options.signal },
+  );
+  return res.data;
+}
+
+/** 本人会话内的运行分页索引（仅必要标识与时间）。 */
+export async function listMyAiApplicationRuns(
+  appKey: string,
+  sessionId: string,
+  params: { limit?: number; offset?: number } = {},
+  options: { signal?: AbortSignal } = {},
+): Promise<AiApplicationRunIndex> {
+  const res = await httpClient.get<AiApplicationRunIndex>(
+    appPath(appKey, `/sessions/${encodeURIComponent(sessionId)}/runs`),
+    { params, signal: options.signal },
+  );
+  return res.data;
+}
+
+/** 读取运行快照（重验权限与资源，按原版本快照返回）。 */
+export async function getMyAiApplicationRun(
+  appKey: string,
+  runId: string,
+  options: { signal?: AbortSignal } = {},
+): Promise<AiApplicationRun> {
+  const res = await httpClient.get<AiApplicationRun>(
+    appPath(appKey, `/runs/${encodeURIComponent(runId)}`),
+    { signal: options.signal },
+  );
+  return res.data;
+}
+
+/** 运行证据与引用定位（重验权限）。 */
+export async function getMyAiApplicationRunEvidence(
+  appKey: string,
+  runId: string,
+  options: { signal?: AbortSignal } = {},
+): Promise<AiApplicationRunEvidence> {
+  const res = await httpClient.get<AiApplicationRunEvidence>(
+    appPath(appKey, `/runs/${encodeURIComponent(runId)}/evidence`),
+    { signal: options.signal },
+  );
+  return res.data;
 }

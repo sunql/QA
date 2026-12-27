@@ -20,6 +20,7 @@ import HomeCopilotCards from "../components/home/HomeCopilotCards";
 import HomeFavoritesCard from "../components/home/HomeFavoritesCard";
 import HomeGreetingBar from "../components/home/HomeGreetingBar";
 import HomeMetricsRow from "../components/home/HomeMetricsRow";
+import HomeMyApplicationsCard from "../components/home/HomeMyApplicationsCard";
 import HomeOntologyAssetsCard from "../components/home/HomeOntologyAssetsCard";
 import HomeRecentQuestionsCard from "../components/home/HomeRecentQuestionsCard";
 import { useHomeFavorites } from "../hooks/useHomeFavorites";
@@ -150,6 +151,9 @@ export default function HomeDashboardPage(): JSX.Element {
         </Col>
         <Col xs={24} lg={12}>
           <HomeRecentQuestionsCard items={overview.recentQuestions} />
+        </Col>
+        <Col xs={24} lg={12}>
+          <HomeMyApplicationsCard />
         </Col>
         <Col xs={24} lg={12}>
           <HomeCopilotCards

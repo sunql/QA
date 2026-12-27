@@ -1486,6 +1486,10 @@ def _toGroupView(rows: list[KnowledgeDraftChange]) -> DraftGroupView:
     statuses = {row.status for row in rows}
     if statuses == {STATUS_PUBLISHED}:
         status = STATUS_PUBLISHED
+    elif STATUS_PUBLISHING in statuses:
+        # 发布占用中（占位事务已提交）⇒ 组状态必须显示「发布中」，
+        # 不得回落成 DRAFT（否则页面会误给驳回 / 撤销 / 发布入口）。
+        status = STATUS_PUBLISHING
     elif STATUS_REVOKED in statuses:
         status = STATUS_REVOKED
     elif STATUS_REJECTED in statuses:

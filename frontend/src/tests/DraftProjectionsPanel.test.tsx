@@ -151,6 +151,125 @@ describe("DraftProjectionsPanel", () => {
     expect(screen.getByText(/成功 OK/)).toBeTruthy();
   });
 
+  it("重放请求进行中切换 releaseId：取消旧请求，迟到响应不覆盖新版本状态", async () => {
+    let resolveReplay!: (value: unknown) => void;
+    let replaySignal: AbortSignal | undefined;
+    api.replayDraftProjections.mockImplementationOnce(
+      (_releaseId: number, _targets: string[], options?: { signal?: AbortSignal }) => {
+        replaySignal = options?.signal;
+        return new Promise<unknown>((resolve) => {
+          resolveReplay = resolve;
+        });
+      },
+    );
+    // 初始版本（releaseId=1）显示 GRAPH 失败；切到版本 2 后为成功。
+    api.listDraftProjections
+      .mockResolvedValueOnce([
+        { target: "GRAPH", status: "FAILED", attempts: 2, lastError: "旧失败", objectKeys: [] },
+      ])
+      .mockResolvedValueOnce([
+        { target: "GRAPH", status: "OK", attempts: 7, lastError: null, objectKeys: [] },
+      ]);
+
+    const { rerender } = renderPanel(1);
+    await waitFor(() => expect(screen.getByText(/失败 FAILED/)).toBeTruthy());
+    fireEvent.click(screen.getByTestId("draft-replay-target-GRAPH"));
+    await waitFor(() => expect(screen.getByTestId("draft-replay-submit")).toBeEnabled());
+    fireEvent.click(screen.getByTestId("draft-replay-submit"));
+    await confirmReplay();
+    await waitFor(() => expect(api.replayDraftProjections).toHaveBeenCalledTimes(1));
+    expect(replaySignal).toBeDefined();
+
+    rerender(
+      <I18nextProvider i18n={i18n}>
+        <ConfigProvider locale={zhCN}>
+          <DraftProjectionsPanel releaseId={2} isAdmin />
+        </ConfigProvider>
+      </I18nextProvider>,
+    );
+    await waitFor(() => expect(screen.getByText(/成功 OK/)).toBeTruthy());
+    expect(replaySignal?.aborted).toBe(true);
+
+    // 旧版本的重放迟到返回失败：不得覆盖版本 2 的状态，也不得显示旧的成功提示。
+    resolveReplay([
+      { target: "GRAPH", status: "FAILED", attempts: 99, lastError: "旧重放失败", objectKeys: [] },
+    ]);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.queryByText(/FAILED/)).toBeNull();
+    expect(screen.queryByText(/已重放选中的投影目标/)).toBeNull();
+    expect(screen.getByText(/成功 OK/)).toBeTruthy();
+  });
+
+  it("重放进行中切换勾选目标：取消旧请求，迟到响应不回写", async () => {
+    let resolveReplay!: (value: unknown) => void;
+    let replaySignal: AbortSignal | undefined;
+    api.listDraftProjections.mockResolvedValueOnce([
+      { target: "GRAPH", status: "FAILED", attempts: 2, lastError: "旧失败", objectKeys: [] },
+      { target: "VECTOR", status: "FAILED", attempts: 1, lastError: null, objectKeys: [] },
+    ]);
+    api.replayDraftProjections.mockImplementationOnce(
+      (_releaseId: number, _targets: string[], options?: { signal?: AbortSignal }) => {
+        replaySignal = options?.signal;
+        return new Promise<unknown>((resolve) => {
+          resolveReplay = resolve;
+        });
+      },
+    );
+
+    renderPanel(9);
+    await waitFor(() => expect(screen.getAllByText(/失败 FAILED/).length).toBe(2));
+    fireEvent.click(screen.getByTestId("draft-replay-target-GRAPH"));
+    await waitFor(() => expect(screen.getByTestId("draft-replay-submit")).toBeEnabled());
+    fireEvent.click(screen.getByTestId("draft-replay-submit"));
+    await confirmReplay();
+    await waitFor(() => expect(api.replayDraftProjections).toHaveBeenCalledTimes(1));
+
+    // 切换目标选择 ⇒ 旧请求被取消。
+    fireEvent.click(screen.getByTestId("draft-replay-target-VECTOR"));
+    await waitFor(() => expect(replaySignal?.aborted).toBe(true));
+
+    resolveReplay([
+      { target: "GRAPH", status: "OK", attempts: 9, lastError: null, objectKeys: [] },
+    ]);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    // 旧回执不得把 GRAPH 改成成功，也不得显示成功提示。
+    expect(screen.queryByText(/成功 OK/)).toBeNull();
+    expect(screen.getAllByText(/失败 FAILED/).length).toBe(2);
+    expect(screen.queryByText(/已重放选中的投影目标/)).toBeNull();
+    // 取消后按钮恢复可用（未永久锁定）。
+    expect(screen.getByTestId("draft-replay-submit")).toBeEnabled();
+  });
+
+  it("重放连点只提交一次（进行中忽略重复调用）", async () => {
+    let resolveReplay!: (value: unknown) => void;
+    api.replayDraftProjections.mockImplementationOnce(
+      () =>
+        new Promise<unknown>((resolve) => {
+          resolveReplay = resolve;
+        }),
+    );
+    renderPanel(9);
+    await screen.findByTestId("draft-projections-panel");
+    await waitFor(() => expect(screen.getAllByText(/失败 FAILED/).length).toBe(1));
+    fireEvent.click(screen.getByTestId("draft-replay-target-GRAPH"));
+    await waitFor(() => expect(screen.getByTestId("draft-replay-submit")).toBeEnabled());
+    fireEvent.click(screen.getByTestId("draft-replay-submit"));
+    const ok = await screen.findByRole("button", { name: /确\s*定/ });
+    fireEvent.click(ok);
+    await waitFor(() => expect(api.replayDraftProjections).toHaveBeenCalledTimes(1));
+    fireEvent.click(ok);
+    fireEvent.click(screen.getByTestId("draft-replay-submit"));
+    const okAgain = screen.queryByRole("button", { name: /确\s*定/ });
+    if (okAgain) fireEvent.click(okAgain);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(api.replayDraftProjections).toHaveBeenCalledTimes(1);
+    resolveReplay([
+      { target: "GRAPH", status: "OK", attempts: 3, lastError: null, objectKeys: [] },
+    ]);
+    await waitFor(() => expect(screen.getByText(/已重放选中的投影目标/)).toBeTruthy());
+    expect(api.replayDraftProjections).toHaveBeenCalledTimes(1);
+  });
+
   it("读取失败显示可重试错误；重放失败显示错误", async () => {
     api.listDraftProjections.mockRejectedValueOnce({ status: 0, message: "网络异常" });
     renderPanel();

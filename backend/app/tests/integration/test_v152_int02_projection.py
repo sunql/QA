@@ -590,6 +590,41 @@ async def test_草稿读模型返回发布归属与可核实来源(
                 row["draftKey"] for row in listed.json()
             }
 
+    # 空值与非空混存（历史未记录 + 已归属）：同样判冲突告警，不擅自补值。
+    await _createTwoItemDraft(dbSession, "c5-read-conflict-null", propA.id, propB.id)
+    nullRows = (
+        await dbSession.execute(
+            select(KnowledgeDraftChange)
+            .where(KnowledgeDraftChange.draft_key == "c5-read-conflict-null")
+            .order_by(KnowledgeDraftChange.item_order)
+        )
+    ).scalars().all()
+    nullRows[0].release_id = releaseId
+    nullRows[0].base_release_id = base.id
+    nullRows[1].release_id = None
+    nullRows[1].base_release_id = base.id
+    await dbSession.commit()
+    async with _client() as ac:
+        mixed = await ac.get(
+            "/api/v1/knowledge-drafts/c5-read-conflict-null", headers=_ADMIN
+        )
+        assert mixed.status_code == 200, mixed.text
+        mixedBody = mixed.json()
+        assert mixedBody["releaseId"] is None
+        assert mixedBody["releaseIdConflict"] is True
+        assert mixedBody["baseReleaseId"] is not None
+        # 不把 baseReleaseId 当结果版本，也不以 releaseId 反查到冲突组。
+        assert mixedBody["releaseId"] != mixedBody["baseReleaseId"]
+        filtered = await ac.get(
+            "/api/v1/knowledge-drafts",
+            headers=_ADMIN,
+            params={"releaseId": releaseId},
+        )
+        assert filtered.status_code == 200, filtered.text
+        assert "c5-read-conflict-null" not in {
+            row["draftKey"] for row in filtered.json()
+        }
+
 
 async def test_列表按releaseId精确过滤且先过滤再分页(
     dbSession: AsyncSession, appFlags: Any
@@ -671,6 +706,25 @@ async def test_发布占用时驳回撤销重复发布均被拒(
         await asyncio.wait_for(entered.wait(), timeout=30)
 
         # 此时草稿处于 PUBLISHING（独立事务已提交占位）
+        # 读模型在占用期间必须显示「发布中」，不得回落成 DRAFT（否则页面会误给
+        # 驳回/撤销/发布入口）。详情与列表组状态同口径。
+        async with _client() as reader:
+            busyDetail = await reader.get(
+                "/api/v1/knowledge-drafts/c5-busy", headers=_ADMIN
+            )
+            assert busyDetail.status_code == 200, busyDetail.text
+            assert busyDetail.json()["status"] == "PUBLISHING", busyDetail.text
+            assert {item["status"] for item in busyDetail.json()["items"]} == {
+                "PUBLISHING"
+            }
+            busyList = await reader.get(
+                "/api/v1/knowledge-drafts", headers=_ADMIN
+            )
+            assert busyList.status_code == 200, busyList.text
+            busyRow = next(
+                row for row in busyList.json() if row["draftKey"] == "c5-busy"
+            )
+            assert busyRow["status"] == "PUBLISHING", busyRow
         rejectionSamples = []
         for path, payload in (
             ("reject", None),
@@ -708,6 +762,16 @@ async def test_发布占用时驳回撤销重复发布均被拒(
     assert {row.release_id for row in rows} == {finished.json()["releaseId"]}
     actives = await _activeReleases(dbSession)
     assert len(actives) == 1
+    # 只产生一次正式发布（base + 本次）与合法审计（并发 409 不落版本/审计）。
+    releases = (await dbSession.execute(select(SemanticRelease))).scalars().all()
+    assert len(releases) == 2, [r.version for r in releases]
+    audits = (
+        await dbSession.execute(
+            select(AuditLog).where(AuditLog.entity_id == finished.json()["releaseId"])
+        )
+    ).scalars().all()
+    assert audits, "正式发布必须有审计记录"
+    assert any(audit.action == "UPDATE" for audit in audits)
 
 
 async def test_预检自冲突不误报且另批真实冲突仍报(

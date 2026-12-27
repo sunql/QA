@@ -121,6 +121,20 @@ _WRITE_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # RULE-01 · V1.5.2 B 线：AI 规则候选转人工审阅（生成 DRAFT 规则版本）
         # ⇒ 治理写动作 ⇒ admin。
         ("POST", "/api/v1/business-rules/from-candidate/{candidateId}"),
+        # R15 · V1.5.2 C 线：草稿管理写面（建草稿 / 批准 / 驳回 / 撤销 / 发布 /
+        # 投影重放）—— 写共享本体治理在途件与正式发布 ⇒ 全部 admin。
+        # ⚠️ `POST /preflight` 是**零写入**预检 ⇒ 按既有契约（INT-02 / ONT-10：
+        # 「读/预检登录即可；写/批准/驳回/撤销/发布/重放 admin」）登记在
+        # `_READ_ROUTES`，不在此表（与 `POST /ontology/batch/preview` 同口径）。
+        ("POST", "/api/v1/knowledge-drafts"),
+        ("POST", "/api/v1/knowledge-drafts/{draftKey}/approve"),
+        ("POST", "/api/v1/knowledge-drafts/{draftKey}/reject"),
+        ("POST", "/api/v1/knowledge-drafts/{draftKey}/revoke"),
+        ("POST", "/api/v1/knowledge-drafts/{draftKey}/publish"),
+        (
+            "POST",
+            "/api/v1/knowledge-drafts/releases/{releaseId}/projections/replay",
+        ),
     }
 )
 
@@ -169,6 +183,9 @@ _READ_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("GET", "/api/v1/ops-metrics/executions"),
         ("GET", "/api/v1/ops-metrics/export"),
         ("GET", "/api/v1/ops-metrics/dictionary"),
+        # R15 · V1.5.2 C 线：草稿统一预检是**零写入** POST（与画布 validate /
+        # 批量 preview 同口径）⇒ 登录即可用，不得带 admin 门禁。
+        ("POST", "/api/v1/knowledge-drafts/preflight"),
     }
 )
 
@@ -225,6 +242,7 @@ _GOV_QUALITY_PREFIX = "/api/v1/governance/quality"
 _OPS_FEEDBACK_PREFIX = "/api/v1/ops-feedback"
 _OPS_METRICS_PREFIX = "/api/v1/ops-metrics"
 _RULE_PREFIX = "/api/v1/business-rules"
+_DRAFT_PREFIX = "/api/v1/knowledge-drafts"
 
 
 def _productionRoutes() -> list[tuple[str, APIRoute, tuple[Any, ...]]]:
@@ -251,6 +269,7 @@ def _routeIndex() -> dict[tuple[str, str], tuple[APIRoute, tuple[Any, ...]]]:
                 _OPS_FEEDBACK_PREFIX,
                 _OPS_METRICS_PREFIX,
                 _RULE_PREFIX,
+                _DRAFT_PREFIX,
             )
         ):
             continue
@@ -261,22 +280,25 @@ def _routeIndex() -> dict[tuple[str, str], tuple[APIRoute, tuple[Any, ...]]]:
 
 @pytest.fixture(scope="module", autouse=True)
 def _enableOntologyModeling() -> Iterator[None]:
-    """打开 ONT-08 建模面（默认关 ⇒ 生产 app 里整组不注册 ⇒ 守卫看不见）。
+    """打开 ONT-08 建模面与草稿面（默认关 ⇒ 生产 app 里整组不注册 ⇒ 守卫看不见）。
 
     ⚠️ **只影响本守卫文件**（进程内 env + Settings 缓存清理 ⇒ 退出即复原）。
     """
     from app.config import getSettings
 
-    previous = os.environ.get("ENABLE_ONTOLOGY_MODELING")
-    os.environ["ENABLE_ONTOLOGY_MODELING"] = "true"
+    flags = ("ENABLE_ONTOLOGY_MODELING", "ENABLE_KNOWLEDGE_DRAFT")
+    previous = {flag: os.environ.get(flag) for flag in flags}
+    for flag in flags:
+        os.environ[flag] = "true"
     getSettings.cache_clear()
     try:
         yield
     finally:
-        if previous is None:
-            os.environ.pop("ENABLE_ONTOLOGY_MODELING", None)
-        else:
-            os.environ["ENABLE_ONTOLOGY_MODELING"] = previous
+        for flag, value in previous.items():
+            if value is None:
+                os.environ.pop(flag, None)
+            else:
+                os.environ[flag] = value
         getSettings.cache_clear()
 
 

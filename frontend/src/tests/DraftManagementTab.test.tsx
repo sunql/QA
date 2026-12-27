@@ -315,6 +315,38 @@ describe("草稿管理页签 · 详情与预检", () => {
     expect(screen.getByText(/批准不等于生效/)).toBeTruthy();
   });
 
+  it("归档缺口如实标注：审批时间未存储 / 影响面未知待核 / 无来源记录", async () => {
+    api.getDraft.mockResolvedValue(
+      makeDraft({
+        draftKey: "gap-key",
+        sourceType: null,
+        sourceRef: null,
+        items: [
+          {
+            id: 1,
+            itemOrder: 1,
+            kind: "PROPERTY",
+            operation: "UPDATE",
+            targetId: 11,
+            payload: { propertyAlias: "约定交期" },
+            baseDigest: "a".repeat(64),
+            status: "APPROVED",
+            reviewedBy: "admin",
+            publishedAt: null,
+          },
+        ],
+      }),
+    );
+    renderTab({ initialKey: "gap-key" });
+    await screen.findByTestId("draft-changes-panel");
+    expect(screen.getAllByText(/来源未记录/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/审批时间未保存：后端无该字段/)).toBeTruthy();
+    expect(screen.getByText(/未知／待核/)).toBeTruthy();
+    // 已存储但无原文：只展示基线摘要与说明，不伪造变更前原文。
+    expect(screen.getByText(/基线摘要 aaaaaaaaaaaa/)).toBeTruthy();
+    expect(screen.getByText(/原文需按基线版本核对/)).toBeTruthy();
+  });
+
   it("预检：只读（不发布），问题按项序/字段/问题码/建议定位", async () => {
     api.preflightDraftItems.mockResolvedValue({
       protocolVersion: "v152-int02/1.0",

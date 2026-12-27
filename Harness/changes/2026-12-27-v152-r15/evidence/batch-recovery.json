@@ -1,0 +1,206 @@
+{
+  "protocolVersion": "v152-int02/1.0",
+  "package": "V1.5.2 C3 · R4 同批端点与关系恢复",
+  "sampleVersion": "v152-ont09-sample/v1",
+  "generatedBy": "pytest app/tests/integration/test_v152_r4_batch_recovery.py",
+  "sameBatchEndpointSample": {
+    "for": "C4 ONT-08（同批新类端点关系采纳）",
+    "draftKey": "r4-batch-ok",
+    "sampleVersion": "v152-ont09-sample/v1",
+    "items": [
+      {
+        "kind": "CLASS",
+        "operation": "CREATE",
+        "className": "V152_R4_PURCHASE_ORDER"
+      },
+      {
+        "kind": "CLASS",
+        "operation": "CREATE",
+        "className": "V152_R4_SUPPLIER"
+      },
+      {
+        "kind": "SEMANTIC_RELATION",
+        "operation": "CREATE",
+        "payload": {
+          "sourceClassName": "V152_R4_PURCHASE_ORDER",
+          "targetClassName": "V152_R4_SUPPLIER",
+          "relationType": "SUPPLIES",
+          "description": "R4 同批关系：采购订单由供应商供应"
+        }
+      }
+    ],
+    "draftReadBack": {
+      "status": "PUBLISHED",
+      "itemCount": 3
+    },
+    "scopeAfter0233": {
+      "draftKinds": [
+        "CLASS",
+        "CLASS",
+        "SEMANTIC_RELATION"
+      ],
+      "manifestHasRelationsSection": false,
+      "baseManifestHasNewClasses": false
+    },
+    "publishedSingleRelease": {
+      "releaseId": 2,
+      "version": "v2-r4-ok",
+      "manifestClasses": [
+        "IncomingInspection",
+        "ItemMaster",
+        "PurchaseOrder",
+        "Receipt",
+        "Supplier",
+        "V152_R4_PURCHASE_ORDER",
+        "V152_R4_SUPPLIER"
+      ]
+    },
+    "authoritativeRelations": [
+      {
+        "sourceClassName": "V152_R4_PURCHASE_ORDER",
+        "targetClassName": "V152_R4_SUPPLIER",
+        "relationType": "SUPPLIES",
+        "description": "R4 同批关系：采购订单由供应商供应"
+      }
+    ]
+  },
+  "importSameBatchSample": {
+    "for": "C4 ONT-08 / 业务建模人员（模板同批端点）",
+    "draftKey": "ont09-0240c74b63c78a602c8df6ad",
+    "previewSummary": {
+      "classes": {
+        "added": 2,
+        "modified": 0,
+        "conflict": 0,
+        "unchanged": 0,
+        "total": 2
+      },
+      "relations": {
+        "added": 1,
+        "modified": 0,
+        "conflict": 0,
+        "unchanged": 0,
+        "total": 1
+      }
+    },
+    "itemsByKind": {
+      "CLASS": 2,
+      "SEMANTIC_RELATION": 1
+    },
+    "releaseId": 2,
+    "relations": [
+      {
+        "sourceClassName": "R4_IMP_ORDER",
+        "targetClassName": "R4_IMP_SUPPLIER",
+        "relationType": "SUPPLIES",
+        "description": "R4 模板同批关系"
+      }
+    ]
+  },
+  "draftRevoke": {
+    "draftKey": "r4-revoke-only",
+    "status": "REVOKED",
+    "rowsKept": 3,
+    "liveClasses": [],
+    "relations": [],
+    "activeReleaseId": 1
+  },
+  "recovery": {
+    "for": "C2 ONT-07（恢复前后差异）",
+    "sampleVersion": "v152-ont09-sample/v1",
+    "sourceReleaseId": 1,
+    "publishedReleaseId": 2,
+    "rollbackReleaseId": 3,
+    "before": {
+      "activeReleaseId": 2,
+      "liveClasses": [
+        "V152_R4_PURCHASE_ORDER",
+        "V152_R4_SUPPLIER"
+      ],
+      "relations": [
+        {
+          "sourceClassName": "V152_R4_PURCHASE_ORDER",
+          "targetClassName": "V152_R4_SUPPLIER",
+          "relationType": "SUPPLIES",
+          "description": "R4 同批关系：采购订单由供应商供应"
+        }
+      ],
+      "projections": [
+        {
+          "target": "DOCUMENT_RELATION",
+          "status": "OK"
+        },
+        {
+          "target": "GRAPH",
+          "status": "PENDING"
+        },
+        {
+          "target": "SEMANTIC_RELATION",
+          "status": "OK"
+        },
+        {
+          "target": "VECTOR",
+          "status": "PENDING"
+        }
+      ]
+    },
+    "after": {
+      "activeReleaseId": 3,
+      "manifestHashMatchesSource": true,
+      "liveClasses": [],
+      "tombstoneClasses": [
+        "V152_R4_PURCHASE_ORDER",
+        "V152_R4_SUPPLIER"
+      ],
+      "relations": [],
+      "documentRelations": [
+        {
+          "documentId": "R4-DOC-1",
+          "entityKey": "S-R4",
+          "validFrom": "2026-01-01 00:00:00+00:00",
+          "validTo": "2026-06-01 00:00:00+00:00"
+        }
+      ],
+      "validityEffective": "unchanged",
+      "cacheActiveReleaseId": 3,
+      "projections": [
+        {
+          "target": "DOCUMENT_RELATION",
+          "status": "OK"
+        },
+        {
+          "target": "GRAPH",
+          "status": "PENDING"
+        },
+        {
+          "target": "SEMANTIC_RELATION",
+          "status": "OK"
+        },
+        {
+          "target": "VECTOR",
+          "status": "PENDING"
+        }
+      ]
+    },
+    "replay": {
+      "times": 2,
+      "target": "SEMANTIC_RELATION",
+      "status": "OK",
+      "attempts": 2,
+      "projectionRows": 4,
+      "relationsAfterReplay": 0
+    }
+  },
+  "guardNewerRelease": {
+    "status": 409,
+    "code": "ROLLBACK_BLOCKED_BY_NEWER_RELEASE",
+    "relationsKept": 2,
+    "activeReleaseId": 3
+  },
+  "guardExternalWrite": {
+    "status": 409,
+    "code": "RELATION_RECOVERY_CONFLICT",
+    "relationDescriptionKept": "外部直写",
+    "activeReleaseId": 2
+  }
+}

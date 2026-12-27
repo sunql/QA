@@ -75,9 +75,26 @@ export function DraftProjectionsPanel({
   const [busy, setBusy] = useState(false);
   const [replayMessage, setReplayMessage] = useState<string>("");
   const sequenceRef = useRef(0);
+  const replaySeqRef = useRef(0);
+  const replayControllerRef = useRef<AbortController | null>(null);
+  const busyRef = useRef(false);
+
+  /** 取消在途重放：中止请求 + 递增序号 ⇒ 迟到响应不得回写。 */
+  const cancelPendingReplay = useCallback(() => {
+    replaySeqRef.current += 1;
+    if (replayControllerRef.current) {
+      replayControllerRef.current.abort();
+      replayControllerRef.current = null;
+    }
+    if (busyRef.current) {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }, []);
 
   const load = useCallback(
     async (signal?: AbortSignal) => {
+      cancelPendingReplay();
       const seq = ++sequenceRef.current;
       setLoading(true);
       setError("");
@@ -95,7 +112,7 @@ export function DraftProjectionsPanel({
         if (seq === sequenceRef.current) setLoading(false);
       }
     },
-    [releaseId],
+    [cancelPendingReplay, releaseId],
   );
 
   useEffect(() => {
@@ -104,38 +121,55 @@ export function DraftProjectionsPanel({
     setSelected([]);
     setReplayMessage("");
     void load(controller.signal);
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      cancelPendingReplay();
+    };
     // initial 仅作首屏占位；releaseId 变化才重取
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [releaseId, load]);
+  }, [releaseId, load, cancelPendingReplay]);
 
-  const toggleTarget = useCallback((target: string, checked: boolean) => {
-    setSelected((prev) =>
-      checked
-        ? Array.from(new Set([...prev, target]))
-        : prev.filter((item) => item !== target),
-    );
-  }, []);
+  const toggleTarget = useCallback(
+    (target: string, checked: boolean) => {
+      // 切换目标 ⇒ 取消在途重放，避免旧目标回执覆盖新选择。
+      cancelPendingReplay();
+      setSelected((prev) =>
+        checked
+          ? Array.from(new Set([...prev, target]))
+          : prev.filter((item) => item !== target),
+      );
+    },
+    [cancelPendingReplay],
+  );
 
   const runReplay = useCallback(async () => {
-    if (selected.length === 0 || busy) return;
+    if (selected.length === 0 || busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
     setReplayMessage("");
     setError("");
+    const seq = ++replaySeqRef.current;
     const controller = new AbortController();
+    replayControllerRef.current = controller;
     try {
       const result = await replayDraftProjections(releaseId, selected, {
         signal: controller.signal,
         silentErrors: true,
       });
+      if (seq !== replaySeqRef.current || controller.signal.aborted) return;
       setRows((prev) => mergeTargets(mergeReplay(prev, result)));
       setReplayMessage(t("ontologyDrafts.detail.replayDone"));
     } catch (caught: unknown) {
+      if (seq !== replaySeqRef.current || controller.signal.aborted) return;
       setError(extractDraftError(caught).message);
     } finally {
-      setBusy(false);
+      if (seq === replaySeqRef.current) {
+        busyRef.current = false;
+        replayControllerRef.current = null;
+        setBusy(false);
+      }
     }
-  }, [busy, releaseId, selected, t]);
+  }, [releaseId, selected, t]);
 
   const columns: ColumnsType<DraftProjection> = [
     {

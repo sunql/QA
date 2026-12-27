@@ -1,0 +1,135 @@
+# R12 独立工具复跑输出（2026-12-27，repo sunql/QA，HEAD fe2fe77e）
+
+## E9 ci_failure_set base=52092428476 pr=52096348659 (#332) -- workflow-identical args
+结论：不可合并（NEEDS_REVIEW）
+基线 run 52092428476（head 950fb31e58a88bf3de0532d84dbcfe40f231e70a）：失败 1 条
+PR    run 52096348659（head 1c5a348103cc5268b4cb5a2ece7ea95cbf2fe469）：失败 0 条
+PR run 的 main 侧底座（950fb31e58a88bf3de0532d84dbcfe40f231e70a）：PR 的 CI 实际跑的是 merge(main@该 commit, PR 头)
+净新增 0 条 / 净丢失 1 条
+原因：净丢失失败用例 1 条 ⇒ 须人工确认不是「把失败藏起来了」
+提示：判据不含闸门自身的 job（merge-gate / failure-set-diff）：它是本工具自己的判定结果，不参与覆盖等价 / 可用性 / 失败集合对差
+⚠️ 净丢失失败用例 ⇒ 须人工确认不是「把失败藏起来了」：
+  app/tests/integration/test_ontology_unified_id.py::testCreateClass_neo4j_receives_unified_id
+  - [基线] Backend / integration shard 0 [success]：可用，失败 0 条
+  - [基线] Backend / unit shard 1 [success]：可用，失败 0 条
+  - [基线] Backend / unit shard 0 [success]：可用，失败 0 条
+  - [基线] Backend / integration shard 3 [success]：可用，失败 0 条
+  - [基线] Backend / integration shard 2 [failure]：可用，失败 1 条
+  - [基线] Backend / unit shard 2 [success]：可用，失败 0 条
+  - [基线] Backend / integration shard 1 [success]：可用，失败 0 条
+  - [基线] Frontend / typecheck + coverage [success]：可用，失败 0 条
+  - [基线] Backend / unit shard 3 [success]：可用，失败 0 条
+  - [PR] Backend / unit shard 2 [success]：可用，失败 0 条
+  - [PR] Backend / unit shard 0 [success]：可用，失败 0 条
+  - [PR] Backend / unit shard 3 [success]：可用，失败 0 条
+  - [PR] Frontend / typecheck + coverage [success]：可用，失败 0 条
+  - [PR] Backend / unit shard 1 [success]：可用，失败 0 条
+  - [PR] Backend / integration shard 3 [success]：可用，失败 0 条
+  - [PR] Backend / integration shard 2 [success]：可用，失败 0 条
+  - [PR] Backend / integration shard 1 [success]：可用，失败 0 条
+  - [PR] Backend / integration shard 0 [success]：可用，失败 0 条
+EXIT=5
+--- title ---
+
+[exited with code 1]
+
+## E7 check_core_test_set run=52096348659 (#332)
+核心测试集合检查（run 52096348659）
+- 定义：.github/ci-core-test-set.json v1
+- 判定模式：absolute
+  （核心集合内任何失败 ⇒ 红；白名单环境红除外）
+
+核心 job：
+  - Frontend / typecheck + coverage: success
+  - Backend / unit shard 0: success
+  - Backend / unit shard 1: success
+  - Backend / unit shard 2: success
+  - Backend / unit shard 3: success
+非核心 job（仅下列集成套件属核心）：
+  - Backend / integration shard 0: success
+  - Backend / integration shard 1: success
+  - Backend / integration shard 2: success
+  - Backend / integration shard 3: success
+
+核心集成套件：声明 51 个文件
+
+结果：OK
+EXIT=0
+
+[exited with code 0]
+
+## E8 check_core_test_set run=52104800025 (fe2fe77e)
+核心测试集合检查（run 52104800025）
+- 定义：.github/ci-core-test-set.json v1
+- 判定模式：absolute
+  （核心集合内任何失败 ⇒ 红；白名单环境红除外）
+
+核心 job：
+  - Frontend / typecheck + coverage: success
+  - Backend / unit shard 0: success
+  - Backend / unit shard 1: success
+  - Backend / unit shard 2: success
+  - Backend / unit shard 3: success
+非核心 job（仅下列集成套件属核心）：
+  - Backend / integration shard 0: failure
+  - Backend / integration shard 1: success
+  - Backend / integration shard 2: success
+  - Backend / integration shard 3: success
+
+核心集成套件：声明 51 个文件
+
+结果：OK
+EXIT=0
+
+[exited with code 0]
+
+## E11 ci_failure_set base=52092428476 pr=52104759364 (ddb40635 cancelled)
+结论：不可合并（STALE_RUN）
+基线 run 52092428476（head 950fb31e58a88bf3de0532d84dbcfe40f231e70a）：失败 1 条
+PR    run 52104759364（head ddb40635ac2e3e57341d4690a52b35902cd962e0）：失败 0 条
+PR run 的 main 侧底座（ddb40635ac2e3e57341d4690a52b35902cd962e0）：PR 的 CI 实际跑的是 merge(main@该 commit, PR 头)
+净新增 0 条 / 净丢失 1 条
+原因：PR run 52104759364 跑的是 ddb40635ac2e3e57341d4690a52b35902cd962e0，而分支 main 当前 head 已是 fe2fe77e0ed325085945ef8c921f41dd30149e36 ⇒ run 已过期（PR 推了新 commit）⇒ 对差的是旧代码 ⇒ 须用最新一次的 run 重跑对差
+提示：判据不含闸门自身的 job（merge-gate / failure-set-diff）：它是本工具自己的判定结果，不参与覆盖等价 / 可用性 / 失败集合对差
+提示：两次 run 跑的 CI 相关面不同、但归因不到本 PR：['frontend/e2e/ont10.playwright.config.ts']（通常是 main 改了 CI 文件、PR 分支没跟上 ⇒ 这两次 run 跑的 CI 定义不同）
+提示：基线 run 跑的 commit（950fb31e58a8…）不是 PR run 的 main 侧底座（ddb40635ac2e…）⇒ main 在基线之后推进过 ⇒ 两次 run 的 CI 定义可能不同
+提示：处置：若判「CI 相关面变更」，请**推一个新 commit 到 PR 分支**（或 rebase 到最新 main / 重开 PR）以产生一次**新的 CI 事件派发**；⚠️ **单纯复跑 run 无效**（合并 commit 在派发那一刻已冻结）
+⚠️ 净丢失失败用例 ⇒ 须人工确认不是「把失败藏起来了」：
+  app/tests/integration/test_ontology_unified_id.py::testCreateClass_neo4j_receives_unified_id
+  - [基线] Backend / integration shard 0 [success]：可用，失败 0 条
+  - [基线] Backend / unit shard 1 [success]：可用，失败 0 条
+  - [基线] Backend / unit shard 0 [success]：可用，失败 0 条
+  - [基线] Backend / integration shard 3 [success]：可用，失败 0 条
+  - [基线] Backend / integration shard 2 [failure]：可用，失败 1 条
+  - [基线] Backend / unit shard 2 [success]：可用，失败 0 条
+  - [基线] Backend / integration shard 1 [success]：可用，失败 0 条
+  - [基线] Frontend / typecheck + coverage [success]：可用，失败 0 条
+  - [基线] Backend / unit shard 3 [success]：可用，失败 0 条
+  - [PR] Backend / unit shard 0 [cancelled]：不可用（job 结论为 cancelled（失败集合是空的，不可用于对差 ⇒ 必须复跑该 job）），失败 0 条
+  - [PR] Backend / integration shard 3 [cancelled]：不可用（job 结论为 cancelled（失败集合是空的，不可用于对差 ⇒ 必须复跑该 job）），失败 0 条
+  - [PR] Backend / unit shard 1 [cancelled]：不可用（job 结论为 cancelled（失败集合是空的，不可用于对差 ⇒ 必须复跑该 job）），失败 0 条
+  - [PR] Backend / integration shard 0 [cancelled]：不可用（job 结论为 cancelled（失败集合是空的，不可用于对差 ⇒ 必须复跑该 job）），失败 0 条
+  - [PR] Backend / unit shard 2 [cancelled]：不可用（job 结论为 cancelled（失败集合是空的，不可用于对差 ⇒ 必须复跑该 job）），失败 0 条
+  - [PR] Backend / unit shard 3 [cancelled]：不可用（job 结论为 cancelled（失败集合是空的，不可用于对差 ⇒ 必须复跑该 job）），失败 0 条
+  - [PR] Backend / integration shard 2 [cancelled]：不可用（job 结论为 cancelled（失败集合是空的，不可用于对差 ⇒ 必须复跑该 job）），失败 0 条
+  - [PR] Backend / integration shard 1 [cancelled]：不可用（job 结论为 cancelled（失败集合是空的，不可用于对差 ⇒ 必须复跑该 job）），失败 0 条
+  - [PR] Frontend / typecheck + coverage [cancelled]：不可用（job 结论为 cancelled（失败集合是空的，不可用于对差 ⇒ 必须复跑该 job）），失败 0 条
+EXIT=3
+
+[exited with code 0]
+
+## E10 attempt 1 ci_failure_set base=52092428476 pr=52104800025 (fe2fe77e) - local network timeout (fail-closed exit 3)
+错误：拉取 CI 日志失败：Command '['gh', 'api', 'repos/sunql/QA/actions/jobs/161074197657/logs', '--allow-escape-sequences']' timed out after 300 seconds
+EXIT=3
+
+[exited with code 0]
+
+## E4 §5 suites: 103 passed, EXIT=0 (58.78s)
+## E5 extended CI guard suites: 191 passed, EXTRA_EXIT=0 (98.83s)
+## E12 baseline regen: see evidence/baseline-gen.txt
+
+## E10 attempt 2 (retry, same args) - local network slow during ci_surface git/trees stage; stopped
+## Not used as verdict. Same-SHA same-input workflow record: check 161141328639 exit 1 NEW_FAILURES:
+##   基线 52092428476 失败 1; PR 52104800025 失败 1; 净新增 1 test_v152_r4_batch_recovery.py::TestR4Concurrency::test_同摘要并发确认幂等不重复;
+##   净丢失 1 test_ontology_unified_id.py::testCreateClass_neo4j_receives_unified_id; core OK.
+## https://github.com/sunql/QA/runs/161141328639

@@ -46,6 +46,7 @@ from app.services.chat_analysis_service import chatAnalysisEnabled
 from app.services import semantic_registry_rag_gate, semantic_schema_gate
 from app.services.ai_application_designer import designerEnabled
 from app.services.gov_quality.gate import scanEnabled
+from app.services.nav_metadata import navCentersEnabled
 from app.services.open_api_adapter import openApiDomainPortFlagEnabled
 from app.services.term_dictionary_service import TermDictionaryService
 from app.tests._testapp import buildTestApp
@@ -128,6 +129,9 @@ _SERVICE_GATES: tuple[tuple[str, Any], ...] = (
     # 路由**始终注册**（``/api/v1/ops-metrics/*`` 与 ``/api/v1/ops-feedback/*``），
     # 闸门关闭时端点对外 404 ⇒ 原调用明细与审批历史保留 ⇒ 服务层闸门。
     ("ENABLE_OPS_METRICS", opsMetricsEnabled),
+    # NAV-01/02 · NAV 专项：新导航契约（默认关；关闭 ⇒ GET /menu-config/navigation
+    # 404 NAV_CENTERS_DISABLED，旧 /menu-config 照常）⇒ 服务层闸门。
+    ("ENABLE_NAV_CENTERS", navCentersEnabled),
 )
 
 _FLAG_NAMES = tuple(flag for flag, _ in _ROUTE_GATES) + tuple(

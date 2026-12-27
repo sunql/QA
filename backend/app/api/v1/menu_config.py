@@ -21,7 +21,6 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.config import getSettings
 from app.dependencies import CurrentUser, getAdminOnlyActor, getCurrentUser
 from app.infrastructure.database import getDb
 from app.schemas.menu_config import (
@@ -38,7 +37,7 @@ from app.services.legacy_menu_projection import (
 )
 from app.services.menu_config_service import MenuAdminService, MenuConfigService
 from app.services.menu_visibility import loadMenuStructure, resolveMenuAccess
-from app.services.nav_metadata import loadNavConfig
+from app.services.nav_metadata import loadNavConfig, navCentersEnabled
 from app.services.nav_service import buildNavigation
 
 logger = logging.getLogger(__name__)
@@ -93,7 +92,7 @@ async def getNavigation(
     关闭时返回 404 ``NAV_CENTERS_DISABLED``（前端据此回退旧壳）。
     成功响应带 ``Cache-Control: no-store``；非预期异常 500 结构化，不泄漏内部细节。
     """
-    if not getSettings().enableNavCenters:
+    if not navCentersEnabled():
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "NAV_CENTERS_DISABLED", "message": "新导航未启用"},

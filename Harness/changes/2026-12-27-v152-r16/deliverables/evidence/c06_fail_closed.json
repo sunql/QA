@@ -1,0 +1,70 @@
+{
+  "mappingUnavailable": {
+    "status": 409,
+    "details": {
+      "code": "RULE_FACT_MAPPING_UNAVAILABLE",
+      "ruleCode": "GENERIC_R16_DEMO",
+      "ruleVersion": 1,
+      "domain": "generic"
+    },
+    "hasResult": false
+  },
+  "missingFact": {
+    "status": 200,
+    "runId": "2d47f0e7-f394-479d-bce6-24b39401f701",
+    "conclusionA_PO03_10": {
+      "rowKey": "A:PO03:10",
+      "conclusion": "MISSING_DATE",
+      "matchedRowId": "missing-date-anomaly",
+      "severity": "HIGH",
+      "explanation": "缺少承诺到货日 ⇒ 标异常单列，不并入逾期"
+    },
+    "overdueRowKeys": [
+      "A:PO01:10",
+      "A:PO04:10"
+    ],
+    "anomaliesNoDateRowKeys": [
+      "A:PO03:10"
+    ]
+  },
+  "multiRuleUnsupported": {
+    "status": 409,
+    "details": {
+      "code": "RULE_EVALUATION_FAILED",
+      "ruleRefs": [
+        {
+          "code": "PROCUREMENT_LINE_JUDGEMENT",
+          "version": 1
+        },
+        {
+          "code": "GENERIC_R16_DEMO",
+          "version": 1
+        }
+      ]
+    },
+    "hasResult": false
+  },
+  "evaluationFailed": {
+    "status": 409,
+    "details": {
+      "code": "RULE_EVALUATION_FAILED",
+      "ruleCode": "PROCUREMENT_LINE_JUDGEMENT",
+      "ruleVersion": 1,
+      "reason": "RULE_DIGEST_MISMATCH"
+    },
+    "hasResult": false
+  },
+  "retired": {
+    "status": 409,
+    "details": {
+      "code": "VERSION_RESOURCES_UNAVAILABLE",
+      "errors": [
+        {
+          "field": "rules.items[0].code",
+          "reason": "RULE_RETIRED"
+        }
+      ]
+    },
+    "hasResult": false
+  }
+}

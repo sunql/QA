@@ -1,0 +1,33 @@
+{
+  "aRun": {
+    "status": 200,
+    "runId": "1b2a4c78-c682-40cd-9f37-8cd5671ecbfe",
+    "overdueQty": 60,
+    "overdueRowKeys": [
+      "A:PO01:10",
+      "A:PO04:10"
+    ],
+    "factsDigest": "9e9ae35837eb8c862404402bb72ddffe9067d2162559bd92a53c6ff69a2186ca"
+  },
+  "abRun": {
+    "status": 200,
+    "runId": "12f6b63b-bc19-40a0-b721-ebef390893b3",
+    "overdueQty": 140,
+    "overdueRowKeys": [
+      "A:PO01:10",
+      "A:PO04:10",
+      "B:PO01:10"
+    ],
+    "factsDigest": "93ad6307d99926a840e674935f67e9d1f205274d007b9176d5e5f34eb27fe97f"
+  },
+  "outOfScope": {
+    "status": 403,
+    "code": "ORGANIZATION_OUT_OF_SCOPE"
+  },
+  "crossUserRun": 404,
+  "crossUserEvidence": 404,
+  "afterRevoke": {
+    "status": 403,
+    "code": "APPLICATION_NOT_AUTHORIZED"
+  }
+}

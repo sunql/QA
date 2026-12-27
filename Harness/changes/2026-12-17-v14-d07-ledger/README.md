@@ -174,6 +174,19 @@ P1-08 的 3 个新 integration 文件（`test_v14_p108_management.py` / `_runtim
 D1 `test_v15_int_07_permission_matrix.py`）；均排序在 51 个核心集成套件**之后** ⇒ 不移动既有核心节点。
 ⇒ **一次合并重算**完成（本批 +3 integration / +0 unit / +0 核心节点）。
 
+**✅ 第十三次重算（2026-12-27，main `a5ec2506`；V1.5.2 第二批 9 包 #320–#328 合并后）**：
+`baseline.csv` 1428 → **1435 行**（unit 文件 708 不变；**核心节点 660→667**；核心套件 51 与作业 9 不变）；
+**integration 553 → 563 个文件**（141/141/141/140）；**既有核心节点 0 轮转**（diff 仅 7 行新增、0 行修改）——
+本批新增 **10 个 integration 文件**（B2 `test_v152_rule_01_ai_review.py`、C2 `test_v152_ont_07_canvas.py` +
+`test_v152_ont_07_validity.py`、C3 `test_v152_ont_09_import_apply.py` + `test_v152_r4_batch_recovery.py`、
+C4 `test_v152_ont08_modeling.py` + `test_v152_ont08_recovery.py`、D2 `test_v152_int_05_three_ends.py` +
+`test_v152_int_05_revocation.py`、A6 `test_v152_app02_entry.py`）；均排序在 51 个核心集成套件**之后**
+⇒ 不移动既有核心节点。
+**+7 核心节点**全部来自核心套件 `test_governance_write_route_auth.py` 的**参数化路由守卫**新增
+（B2 `/business-rules/from-candidate/{id}`、C4 `/ontology-modeling/candidates/void`、A6 `/me/ai-applications`
+等新路由的 admin 门禁登记）。
+⇒ **一次合并重算**完成（本批 +10 integration / +0 unit / +7 核心节点）。
+
 ## 既有证据（V1.3 已归档，直接引用不重跑）
 
 - G1 代码维度三轮：`Harness/changes/2026-12-17-v13-three-round-g1/`

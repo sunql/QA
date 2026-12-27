@@ -194,6 +194,12 @@ C4 `test_v152_ont08_modeling.py` + `test_v152_ont08_recovery.py`、D2 `test_v152
 B4 只扩既有文件（integration 节点 +5 / frontend +6）、A5 改既有测试文件（无新增文件）⇒ 不改 `baseline.csv`。
 ⇒ **一次合并重算**完成（本批 +1 integration / +0 unit / +0 核心节点）。
 
+**✅ 第十五次重算（2026-12-27，main `ddb40635`；V1.5.2 第三批 ONT-10 增补版 C5 #332 合并后）**：
+`baseline.csv` 1435 → **1435 行**（**0 行变更**：unit 708 / 核心节点 667 / 核心套件 51 / 作业 9 均不变）；
+**integration 564 → 564 个文件**（141/141/141/141）；**既有核心节点 0 轮转**——
+C5 无新增 integration 文件（只扩既有 `test_v152_int02_projection.py` +4 用例）⇒ 不改 `baseline.csv`。
+⇒ 重算确认**无变化**（本批 +0 integration / +0 unit / +0 核心节点）。
+
 ## 既有证据（V1.3 已归档，直接引用不重跑）
 
 - G1 代码维度三轮：`Harness/changes/2026-12-17-v13-three-round-g1/`

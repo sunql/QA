@@ -4,8 +4,9 @@
 > 日期：2026-12-28 ｜ 分支：`nav/nav-05` ｜ worktree：`.worktrees/nav-05`
 > 基线（父提交）：`b63c7a93ec13d42e19a763e635ea518b5863f409`（main）
 > 契约冻结提交（本分支基点）：`0cbb37e65f5e3dfd7ea2d5302e9f3673465dd67a`（nav/nav-01）
-> 代码提交：`8351558915b57e64cceedc3764a6bb071811ecdb`
-> 测试提交：`970bd52d58a64e6bb27e5c525e7938a8894e466c`（候选代码+测试 SHA）
+> 代码提交：`8351558915b57e64cceedc3764a6bb071811ecdb` + 补充 `760b052224c5be909542f0252e56c225c5890153`（ObjectWorkbenchListPage）
+> 测试提交：`970bd52d58a64e6bb27e5c525e7938a8894e466c`（候选代码+测试基线）
+> 文档提交：`c3aafd79`（本文件）；本补充提交在 `760b0522` 之后
 > 说明：本包未改后端、未改迁移（alembic head 维持 `0233`）、未改 `App.tsx` / 共享导航布局 theme / `api/menuConfig.ts` / `types/menuConfig.ts`；未 push / 未开 PR / 未合并 / 未动生产。
 
 ---
@@ -41,7 +42,7 @@
 
 ## 3. 改动文件
 
-代码提交 `8351558915b57e64cceedc3764a6bb071811ecdb`（19 files, +1877/-51）：
+代码提交 `8351558915b57e64cceedc3764a6bb071811ecdb`（19 files, +1877/-51）+ 补充 `760b052224c5be909542f0252e56c225c5890153`（`ObjectWorkbenchListPage.tsx`，+26/-3）：
 
 | 文件 | 说明 |
 |---|---|

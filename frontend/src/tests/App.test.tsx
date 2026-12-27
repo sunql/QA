@@ -36,6 +36,13 @@ vi.mock("../api/datasource", () => ({
 // AppLayout mount 时拉菜单；测试环境不挂真实后端，mock 返回空 sections 让 Sider 正常渲染
 vi.mock("../api/menuConfig", () => ({
   fetchMenuConfig: vi.fn().mockResolvedValue({ sections: [], items: [] }),
+  fetchNavigationConfig: vi.fn().mockImplementation(() =>
+        Promise.reject(
+          Object.assign(new Error("新导航未启用"), {
+            status: 404,
+            code: "NAV_CENTERS_DISABLED",
+          }),
+        )),
 }));
 
 // 页面级 mock：只关心路由命中哪个页面，不关心页面内部的数据加载。

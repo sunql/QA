@@ -1,0 +1,443 @@
+/* 七中心外壳样式（NAV-03 设计规范 §2.2）：
+ * 全宽顶栏 72px、一级轨 88px（#172C48 / 选中 #3267A2）、
+ * 二级栏 236px（#F4F8FC / 叶子选中 #DCE9FA）。颜色全部走主题 CSS 变量。
+ */
+
+.centersShell {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  box-sizing: border-box;
+  overflow: hidden;
+  background: var(--color-bg-base);
+}
+
+/* === 全宽顶栏 72px === */
+.topBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  width: 100%;
+  height: var(--header-height);
+  padding: 0 20px;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text);
+  z-index: var(--z-header);
+}
+
+.topBarLeft {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.topBarRight {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.menuButton {
+  flex-shrink: 0;
+}
+
+.brandButton,
+.brandStatic {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 6px;
+  border: none;
+  border-radius: var(--radius-menu-item);
+  background: transparent;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.brandStatic {
+  cursor: default;
+}
+
+.brandButton:hover {
+  background: var(--color-bg-hover);
+}
+
+.brandButton:focus-visible,
+.menuButton:focus-visible,
+.homeShortcut:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.homeShortcut {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-secondary);
+}
+
+/* === 主体三栏 === */
+.centersBody {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* === 一级中心轨 88px === */
+.rail {
+  flex: 0 0 var(--rail-width);
+  width: var(--rail-width);
+  min-height: 0;
+  background: var(--nav-rail-bg);
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  padding: 12px 0;
+  box-sizing: border-box;
+}
+
+.railItems {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.railButton {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 72px;
+  min-height: 68px;
+  padding: 6px 4px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--nav-rail-text);
+  font-size: 12px;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background var(--motion-fast) var(--motion-easing),
+    color var(--motion-fast) var(--motion-easing);
+}
+
+.railButton:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--nav-rail-active-text);
+}
+
+.railButton[data-active="true"] {
+  background: var(--nav-rail-active-bg);
+  color: var(--nav-rail-active-text);
+}
+
+.railButton:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.railIcon {
+  display: inline-flex;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.railLabel {
+  max-width: 68px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* === 二级导航 236px === */
+.secondaryNav {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 var(--nav-panel-width);
+  width: var(--nav-panel-width);
+  min-width: 0;
+  min-height: 0;
+  background: var(--nav-panel-bg);
+  border-right: 1px solid var(--nav-divider);
+}
+
+.secondaryNav[data-variant="flyout"],
+.secondaryNav[data-variant="drawer"] {
+  flex: 1;
+  width: 100%;
+  border-right: none;
+}
+
+.secondaryHeader {
+  flex-shrink: 0;
+  padding: 16px 16px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.secondaryTitle {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.perspectiveSwitch {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: var(--radius-menu-item);
+  background: var(--nav-active-bg);
+  gap: 2px;
+}
+
+.perspectiveButton {
+  flex: 1;
+  padding: 4px 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--nav-text);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.perspectiveButton[data-active="true"] {
+  background: var(--color-bg-container);
+  color: var(--nav-text-active);
+  font-weight: 600;
+}
+
+.perspectiveButton:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.secondarySearch {
+  flex-shrink: 0;
+  padding: 0 12px 8px;
+}
+
+.searchInput {
+  width: 100%;
+  height: 32px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border: 1px solid var(--nav-divider);
+  border-radius: var(--radius-menu-item);
+  background: var(--color-bg-container);
+  color: var(--nav-text);
+  font-size: 13px;
+}
+
+.searchInput:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.secondaryScroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  padding: 8px 12px 16px;
+}
+
+.navEmpty {
+  padding: 24px 12px;
+  color: var(--nav-text-muted);
+  text-align: center;
+  font-size: 12px;
+}
+
+.workspaceSlotPlaceholder {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px dashed var(--nav-divider);
+  border-radius: var(--radius-menu-item);
+  color: var(--nav-text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* === 浮层（768–1279 图标轨展开） === */
+.centerFlyout {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--rail-width);
+  width: var(--nav-panel-width);
+  display: flex;
+  flex-direction: column;
+  background: var(--nav-panel-bg);
+  border-right: 1px solid var(--nav-divider);
+  box-shadow: var(--shadow-popover);
+  z-index: var(--z-nav-popover);
+  outline: none;
+}
+
+/* === 工作区 === */
+.centerWorkspace {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--color-bg-container);
+}
+
+.workspaceHeader {
+  flex-shrink: 0;
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-height: 22px;
+}
+
+.breadcrumbLink {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-text-tertiary);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.breadcrumbLink:hover {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+.breadcrumbLink:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.breadcrumbSeparator {
+  color: var(--color-text-tertiary);
+}
+
+.breadcrumbText {
+  color: var(--color-text-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.breadcrumbLeaf {
+  color: var(--color-text);
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.workspaceScroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 24px;
+}
+
+/* 聊天/画布页面占满工作区，由页面自己管理内边距与滚动。 */
+.centerWorkspace[data-page-mode="chat"] .workspaceScroll,
+.centerWorkspace[data-page-mode="canvas"] .workspaceScroll {
+  padding: 0;
+  background: transparent;
+}
+
+.centerLoading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 48px 24px;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+.centerEmpty {
+  padding: 48px 24px;
+  text-align: center;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+}
+
+/* === 移动端 Drawer 内导航 === */
+.mobileNav {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--nav-panel-bg);
+}
+
+.mobileCenters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 12px;
+  border-bottom: 1px solid var(--nav-divider);
+}
+
+.mobileCenterButton {
+  padding: 6px 10px;
+  border: 1px solid var(--nav-divider);
+  border-radius: var(--radius-menu-item);
+  background: var(--color-bg-container);
+  color: var(--nav-text);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.mobileCenterButton[data-active="true"] {
+  background: var(--nav-active-bg);
+  border-color: var(--nav-active-bg);
+  color: var(--nav-text-active);
+  font-weight: 600;
+}
+
+.mobileCenterButton:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.mobileNavBody {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+/* 复用 layout.module.css 的二级项样式，焦点环统一可见。 */
+.secondaryNav button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .railButton {
+    transition: none;
+  }
+}

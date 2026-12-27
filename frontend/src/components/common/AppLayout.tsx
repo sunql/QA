@@ -1,56 +1,40 @@
 /** 全局布局入口（保持默认导出，路由无需改动）。
  *
- * 组合关系（设计规范 §4/§5）：
- *   AppShell（留白/间距/100dvh）
- *     FloatingSidebar（ModuleRail + SecondaryNav + UserDock，或浮层）
- *     PageWorkspace（TopBar + 独立滚动 Outlet）
- *     Drawer（<768px 时）
+ * NAV-03：先经 useNavigationShell 调用新用户导航接口
+ * `GET /api/v1/menu-config/navigation`：
+ * - 200 ⇒ CentersShell（七中心三级导航）；
+ * - 404（ENABLE_NAV_CENTERS=false / 旧后端）⇒ LegacyShell（旧两层菜单，
+ *   行为与 NAV-03 之前 100% 一致）；
+ * - 5xx/网络错误 ⇒ 显式错误 + 重试（不静默回退、不展示静态菜单）。
  *
- * 菜单只来自 useMenuConfig（fetchMenuConfig）——无静态兜底；错误、空授权、
- * 加载中三种状态由导航面板显式呈现。换人清理与请求竞态语义见该 hook。
+ * 收藏与换人清理为两壳共用；焦点/展开等临时 UI 状态由各壳在换人时重置。
  */
-import { useCallback, useEffect, useState } from "react";
-import { Outlet, useLocation, useNavigate } from "react-router-dom";
-import { Drawer, message } from "antd";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { message } from "antd";
 
 import { useHomeFavorites } from "../../hooks/useHomeFavorites";
-import { useMenuConfig } from "../../hooks/useMenuConfig";
+import { useNavigationShell } from "../../hooks/useNavigationShell";
 import { useResponsiveLayout } from "../../hooks/useResponsiveLayout";
 import { useTranslation } from "../../i18n";
-import { resolveActiveNavigation } from "../../navigation/navigationAdapter";
-import { resolvePageLayout } from "../../navigation/pageLayoutConfig";
+import { normalizeNavigation } from "../../navigation/centerNavigationAdapter";
+import type { NavigationOutletContext } from "../../navigation/navigationContext";
 import { useAuthStore } from "../../stores/authStore";
 import { useHomeFavoritesStore } from "../../stores/homeFavoritesStore";
 import { useLayoutStore } from "../../stores/layoutStore";
-import { LAYOUT_TOKENS } from "../../theme/layoutTokens";
-import AppShell from "../layout/AppShell";
-import FloatingSidebar from "../layout/FloatingSidebar";
-import MobileNavigation from "../layout/MobileNavigation";
-import PageWorkspace from "../layout/PageWorkspace";
-import TopBar, { type SidebarToggle } from "../layout/TopBar";
+import CentersShell from "../layout/CentersShell";
+import LegacyShell from "../layout/LegacyShell";
 
-function noop(): void {
-  // 非交互模式下 TopBar 按钮被隐藏，这里只是满足类型。
-}
-
-export default function AppLayout() {
-  const navigate = useNavigate();
-  const location = useLocation();
+export default function AppLayout(): JSX.Element {
   const { t } = useTranslation();
-  const menu = useMenuConfig();
+  const shell = useNavigationShell();
   const sidebarMode = useLayoutStore((state) => state.sidebarMode);
   const setSidebarMode = useLayoutStore((state) => state.setSidebarMode);
   const layout = useResponsiveLayout(sidebarMode);
-  const [drawerOpen, setDrawerOpen] = useState(false);
   const { codes: favoriteCodes, ensureLoaded, toggle } = useHomeFavorites();
   const token = useAuthStore((state) => state.token);
   const userId = useAuthStore((state) => state.user?.id ?? null);
 
-  const active = resolveActiveNavigation(menu.sections, location.pathname);
-  const mode = layout.mode;
-
   // 收藏是每个用户的个人状态：换人 ⇒ 先清空再按新身份拉取。
-  // 未登录（测试 / 登录页）不发请求 —— ☆ 只是导航层的非关键装饰。
   useEffect(() => {
     useHomeFavoritesStore.getState().reset();
     if (token) void ensureLoaded();
@@ -67,90 +51,77 @@ export default function AppLayout() {
     [toggle, t],
   );
 
-  // 离开移动端档位时收起 Drawer，避免视口放大后残留遮罩。
-  useEffect(() => {
-    if (mode !== "drawer") setDrawerOpen(false);
-  }, [mode]);
+  const navigation = useMemo(
+    () => normalizeNavigation(shell.navigation),
+    [shell.navigation],
+  );
 
-  let sidebarToggle: SidebarToggle;
-  if (mode === "drawer") {
-    sidebarToggle = {
-      show: true,
-      opened: drawerOpen,
-      mode: "drawer",
-      onClick: () => setDrawerOpen(true),
+  // loading 阶段沿用上一次已确定的壳形态，避免换人/重试时旧壳与新壳闪切。
+  const [lastKind, setLastKind] = useState<"legacy" | "centers">("legacy");
+  useEffect(() => {
+    if (
+      shell.mode === "centers" ||
+      (shell.mode === "error" && shell.errorSource === "centers")
+    ) {
+      setLastKind("centers");
+    } else if (
+      shell.mode === "legacy" ||
+      (shell.mode === "error" && shell.errorSource === "legacy")
+    ) {
+      setLastKind("legacy");
+    }
+  }, [shell.mode, shell.errorSource]);
+
+  const outletContext = useMemo<NavigationOutletContext>(() => {
+    const legacyError =
+      shell.mode === "error" && shell.errorSource === "legacy";
+    const legacy = shell.mode === "legacy" || legacyError;
+    return {
+      mode: shell.mode,
+      legacy,
+      loading: shell.loading,
+      navigation: shell.mode === "centers" ? navigation : null,
     };
-  } else if (mode === "overlay") {
-    sidebarToggle = { show: false, opened: false, mode: "collapse", onClick: noop };
-  } else {
-    const isExpanded = mode === "expanded";
-    sidebarToggle = {
-      show: true,
-      opened: isExpanded,
-      mode: "collapse",
-      // 按**实际渲染模式**取反：auto 在宽屏渲染为 expanded，点击应切到 rail。
-      onClick: () => setSidebarMode(isExpanded ? "rail" : "expanded"),
-    };
+  }, [shell.mode, shell.errorSource, shell.loading, navigation]);
+
+  const showCenters =
+    shell.mode === "centers" ||
+    (shell.mode === "error" && shell.errorSource === "centers") ||
+    (shell.mode === "loading" && lastKind === "centers");
+
+  const onToggleFavorite = (code: string): void => {
+    void handleToggleFavorite(code);
+  };
+
+  if (showCenters) {
+    return (
+      <CentersShell
+        navigation={navigation}
+        loading={shell.loading || shell.mode === "loading"}
+        error={shell.error}
+        onRetry={shell.reload}
+        favoriteCodes={favoriteCodes}
+        onToggleFavorite={onToggleFavorite}
+        layout={layout}
+        sidebarMode={sidebarMode}
+        setSidebarMode={setSidebarMode}
+        outletContext={outletContext}
+      />
+    );
   }
 
-  const showUserUtilities = mode !== "expanded" && mode !== "drawer";
-
   return (
-    <AppShell mode={mode}>
-      {mode !== "drawer" && (
-        <FloatingSidebar
-          mode={mode}
-          canHoverExpand={layout.canHoverExpand}
-          sections={menu.sections}
-          loading={menu.loading}
-          error={menu.error}
-          activeSection={active.section}
-          activeItem={active.item}
-          favoriteCodes={favoriteCodes}
-          onToggleFavorite={(code) => void handleToggleFavorite(code)}
-          onRetry={menu.reload}
-          onNavigate={navigate}
-        />
-      )}
-
-      <PageWorkspace
-        mode={resolvePageLayout(location.pathname)}
-        header={
-          <TopBar
-            section={active.section}
-            item={active.item}
-            showUserUtilities={showUserUtilities}
-            sidebarToggle={sidebarToggle}
-          />
-        }
-      >
-        <Outlet />
-      </PageWorkspace>
-
-      {mode === "drawer" && (
-        <Drawer
-          open={drawerOpen}
-          onClose={() => setDrawerOpen(false)}
-          placement="left"
-          width={LAYOUT_TOKENS.sidebarWidth}
-          styles={{ body: { padding: 0 } }}
-        >
-          <MobileNavigation
-            sections={menu.sections}
-            loading={menu.loading}
-            error={menu.error}
-            activeSection={active.section}
-            activeItem={active.item}
-            favoriteCodes={favoriteCodes}
-            onToggleFavorite={(code) => void handleToggleFavorite(code)}
-            onRetry={menu.reload}
-            onNavigate={(path) => {
-              navigate(path);
-              setDrawerOpen(false);
-            }}
-          />
-        </Drawer>
-      )}
-    </AppShell>
+    <LegacyShell
+      sections={shell.legacySections}
+      loading={shell.loading}
+      error={shell.error}
+      onRetry={shell.reload}
+      favoriteCodes={favoriteCodes}
+      onToggleFavorite={onToggleFavorite}
+      layout={layout}
+      sidebarMode={sidebarMode}
+      setSidebarMode={setSidebarMode}
+      outletContext={outletContext}
+    />
   );
 }

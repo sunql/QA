@@ -51,13 +51,18 @@ export interface ThemeToken {
   colorText: string;             // 主文字
   colorTextSecondary: string;    // 次文字
   colorTextTertiary: string;     // 辅助文字
-  // 深空蓝导航（默认浅色工作区也使用深色导航）
-  colorNavRailBg: string;        // 一级图标轨
-  colorNavPanelBg: string;       // 二级导航面板
-  colorNavText: string;
+  // 七中心导航（NAV-03 设计 token §2.2）
+  // 一级轨深蓝（#172C48 / 选中 #3267A2 / 文字 #B9C9DD）；二级栏浅蓝灰
+  // （#F4F8FC / 叶子选中 #DCE9FA / 选中文字 #215BA4 / 正文 #526780）。
+  colorNavRailBg: string;        // 一级图标轨底
+  colorNavRailActive: string;    // 一级轨选中底（#3267A2）
+  colorNavRailText: string;      // 一级轨未选中文字/图标（#B9C9DD）
+  colorNavRailActiveText: string;// 一级轨选中文字
+  colorNavPanelBg: string;       // 二级导航面板底（#F4F8FC）
+  colorNavText: string;          // 二级导航正文（#526780）
   colorNavTextMuted: string;
-  colorNavTextActive: string;
-  colorNavActiveBg: string;
+  colorNavTextActive: string;    // 叶子选中文字（#215BA4）
+  colorNavActiveBg: string;      // 叶子选中底（#DCE9FA）
   colorNavHoverBg: string;
   colorNavDivider: string;
   // 形状
@@ -89,6 +94,9 @@ export const DARK_TOKEN: ThemeToken = {
   colorTextSecondary: "#cbd5e1",
   colorTextTertiary: "#94a3b8",
   colorNavRailBg: "#070f20",
+  colorNavRailActive: "#2563eb",
+  colorNavRailText: "#b6c4d9",
+  colorNavRailActiveText: "#ffffff",
   colorNavPanelBg: "#142541",
   colorNavText: "#b6c4d9",
   colorNavTextMuted: "#94a3b8",
@@ -122,8 +130,8 @@ export const DARK_TOKEN: ThemeToken = {
 
 /** 亮色 token（默认主题）：浅色工作区 + 深空蓝导航。 */
 export const LIGHT_TOKEN: ThemeToken = {
-  colorPrimary: "#2563eb",
-  colorPrimaryHover: "#1d4ed8",
+  colorPrimary: "#316bba",
+  colorPrimaryHover: "#2a5da3",
   colorAccent: "#0ea5e9",
   colorBgBase: "#f5f7fc",
   colorBgContainer: "#ffffff",
@@ -138,14 +146,17 @@ export const LIGHT_TOKEN: ThemeToken = {
   colorText: "#0f172a",
   colorTextSecondary: "#475569",
   colorTextTertiary: "#64748b",
-  colorNavRailBg: "#0b1730",
-  colorNavPanelBg: "#142541",
-  colorNavText: "#b6c4d9",
-  colorNavTextMuted: "#94a3b8",
-  colorNavTextActive: "#ffffff",
-  colorNavActiveBg: "#2563eb",
-  colorNavHoverBg: "rgba(255,255,255,.07)",
-  colorNavDivider: "rgba(255,255,255,.10)",
+  colorNavRailBg: "#172c48",
+  colorNavRailActive: "#3267a2",
+  colorNavRailText: "#b9c9dd",
+  colorNavRailActiveText: "#ffffff",
+  colorNavPanelBg: "#f4f8fc",
+  colorNavText: "#526780",
+  colorNavTextMuted: "#8a9bb0",
+  colorNavTextActive: "#215ba4",
+  colorNavActiveBg: "#dce9fa",
+  colorNavHoverBg: "#e8f1fb",
+  colorNavDivider: "#dfe6ef",
   borderRadius: 8,
   borderRadiusLG: 12,
   layers: {
@@ -159,7 +170,7 @@ export const LIGHT_TOKEN: ThemeToken = {
   },
   // 亮色：设计体系主色/辅助色打头，白底上保持足够对比度
   chartPalette: [
-    "#2563eb",
+    "#316bba",
     "#0ea5e9",
     "#059669",
     "#d97706",

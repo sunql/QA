@@ -1,0 +1,3111 @@
+{
+  "schema": "nav-menu-map/v1",
+  "baseline": {
+    "sha": "b63c7a93ec13d42e19a763e635ea518b5863f409",
+    "branch": "nav/nav-01",
+    "date": "2026-12-28",
+    "seedSections": 12,
+    "seedBaseItems": 65,
+    "optionalItems": 3,
+    "uniqueItemCodes": 68,
+    "totalMenuRowsIfAllSeeded": 80,
+    "retiredCodes": 3
+  },
+  "meta": {
+    "groupCodeRule": "稳定分组码 group.<center>.<domain...>；groupLabel 仅为展示别名，不作 DB 键",
+    "presentationIdRule": "<code>#<perspective|placement>；展示别名用显式 slug，独立于权限码",
+    "dispositionSemantics": {
+      "保持": "保留现有交付方式/开关/位置语义，不并入默认 seed 或中心轨物理迁移",
+      "迁移": "保留 code/path/授权语义，NAV-07 将物理父级改挂到新中心/分组（隐藏项同时保留有效隐藏）",
+      "下线": "基线已下线路由，不可迁移；只保留隐藏 tombstone 与既有授权/收藏引用，禁止 DELETE",
+      "待定": "未知/自定义/冲突项，现场确认前不得迁移"
+    },
+    "hiddenRule": "hidden = 自身 visible=false 或任一祖先 visible=false（以 seed 默认值为基线；生产实库以现场导出为准）",
+    "note": "本文件为只读盘点与迁移映射，不代表已执行 seed/迁移"
+  },
+  "centers": [
+    {
+      "code": "center.qa",
+      "label": "智能问答中心",
+      "shortLabel": "智能问答",
+      "labelKey": "nav.center.qa",
+      "shortLabelKey": "nav.center.qa.short",
+      "order": 10,
+      "iconCode": "message",
+      "perspectives": [],
+      "defaultPerspectivePolicy": null
+    },
+    {
+      "code": "center.app",
+      "label": "应用中心",
+      "shortLabel": "应用中心",
+      "labelKey": "nav.center.app",
+      "shortLabelKey": "nav.center.app.short",
+      "order": 20,
+      "iconCode": "appstore",
+      "perspectives": [],
+      "defaultPerspectivePolicy": null
+    },
+    {
+      "code": "center.knowledge",
+      "label": "企业知识中心",
+      "shortLabel": "企业知识",
+      "labelKey": "nav.center.knowledge",
+      "shortLabelKey": "nav.center.knowledge.short",
+      "order": 30,
+      "iconCode": "book",
+      "perspectives": [],
+      "defaultPerspectivePolicy": null
+    },
+    {
+      "code": "center.data",
+      "label": "数据中心",
+      "shortLabel": "数据中心",
+      "labelKey": "nav.center.data",
+      "shortLabelKey": "nav.center.data.short",
+      "order": 40,
+      "iconCode": "cluster",
+      "perspectives": [
+        "business",
+        "technical"
+      ],
+      "defaultPerspectivePolicy": "business-first"
+    },
+    {
+      "code": "center.ops",
+      "label": "配置及运维中心",
+      "shortLabel": "配置运维",
+      "labelKey": "nav.center.ops",
+      "shortLabelKey": "nav.center.ops.short",
+      "order": 50,
+      "iconCode": "setting",
+      "perspectives": [],
+      "defaultPerspectivePolicy": null
+    },
+    {
+      "code": "center.security",
+      "label": "安全中心",
+      "shortLabel": "安全中心",
+      "labelKey": "nav.center.security",
+      "shortLabelKey": "nav.center.security.short",
+      "order": 60,
+      "iconCode": "safety",
+      "perspectives": [],
+      "defaultPerspectivePolicy": null
+    },
+    {
+      "code": "center.system",
+      "label": "系统管理中心",
+      "shortLabel": "系统管理",
+      "labelKey": "nav.center.system",
+      "shortLabelKey": "nav.center.system.short",
+      "order": 70,
+      "iconCode": "setting",
+      "perspectives": [],
+      "defaultPerspectivePolicy": null
+    }
+  ],
+  "groups": [
+    {
+      "code": "group.qa.entry",
+      "center": "center.qa",
+      "label": "默认入口",
+      "order": 10,
+      "perspective": null,
+      "displayAliases": [
+        "默认入口"
+      ]
+    },
+    {
+      "code": "group.utility.brand",
+      "center": "center.qa",
+      "label": "全局品牌入口",
+      "order": 10,
+      "perspective": null,
+      "displayAliases": [
+        "全局品牌入口"
+      ]
+    },
+    {
+      "code": "group.app.design",
+      "center": "center.app",
+      "label": "应用设计",
+      "order": 10,
+      "perspective": null,
+      "displayAliases": [
+        "应用设计"
+      ]
+    },
+    {
+      "code": "group.app.usage",
+      "center": "center.app",
+      "label": "应用使用",
+      "order": 20,
+      "perspective": null,
+      "displayAliases": [
+        "应用使用"
+      ]
+    },
+    {
+      "code": "group.app.procurement",
+      "center": "center.app",
+      "label": "采购协同（应用工作区）",
+      "order": 30,
+      "perspective": null,
+      "displayAliases": [
+        "应用使用 → 采购协同",
+        "采购协同内页"
+      ]
+    },
+    {
+      "code": "group.app.agents",
+      "center": "center.app",
+      "label": "Agent 管理",
+      "order": 40,
+      "perspective": null,
+      "displayAliases": [
+        "Agent 管理"
+      ]
+    },
+    {
+      "code": "group.app.research",
+      "center": "center.app",
+      "label": "研究分析",
+      "order": 50,
+      "perspective": null,
+      "displayAliases": [
+        "研究分析"
+      ]
+    },
+    {
+      "code": "group.knowledge.asset",
+      "center": "center.knowledge",
+      "label": "知识资产",
+      "order": 10,
+      "perspective": null,
+      "displayAliases": [
+        "知识资产"
+      ]
+    },
+    {
+      "code": "group.knowledge.qa",
+      "center": "center.knowledge",
+      "label": "知识问答",
+      "order": 20,
+      "perspective": null,
+      "displayAliases": [
+        "知识问答"
+      ]
+    },
+    {
+      "code": "group.knowledge.category",
+      "center": "center.knowledge",
+      "label": "知识分类",
+      "order": 30,
+      "perspective": null,
+      "displayAliases": [
+        "知识分类"
+      ]
+    },
+    {
+      "code": "group.knowledge.governance",
+      "center": "center.knowledge",
+      "label": "知识治理",
+      "order": 40,
+      "perspective": null,
+      "displayAliases": [
+        "知识治理"
+      ]
+    },
+    {
+      "code": "group.knowledge.import",
+      "center": "center.knowledge",
+      "label": "特殊文档导入",
+      "order": 50,
+      "perspective": null,
+      "displayAliases": [
+        "特殊文档导入"
+      ]
+    },
+    {
+      "code": "group.data.business.architecture",
+      "center": "center.data",
+      "label": "业务架构",
+      "order": 10,
+      "perspective": "business",
+      "displayAliases": [
+        "业务架构"
+      ]
+    },
+    {
+      "code": "group.data.business.semantics",
+      "center": "center.data",
+      "label": "业务语义",
+      "order": 20,
+      "perspective": "business",
+      "displayAliases": [
+        "业务语义"
+      ]
+    },
+    {
+      "code": "group.data.business.metrics",
+      "center": "center.data",
+      "label": "指标管理",
+      "order": 30,
+      "perspective": "business",
+      "displayAliases": [
+        "指标管理"
+      ]
+    },
+    {
+      "code": "group.data.business.workbench",
+      "center": "center.data",
+      "label": "对象工作台",
+      "order": 40,
+      "perspective": "business",
+      "displayAliases": [
+        "对象工作台"
+      ]
+    },
+    {
+      "code": "group.data.business.governance",
+      "center": "center.data",
+      "label": "业务治理",
+      "order": 50,
+      "perspective": "business",
+      "displayAliases": [
+        "业务治理"
+      ]
+    },
+    {
+      "code": "group.data.tech.ingest",
+      "center": "center.data",
+      "label": "数据接入与初始化",
+      "order": 60,
+      "perspective": "technical",
+      "displayAliases": [
+        "数据接入与初始化"
+      ]
+    },
+    {
+      "code": "group.data.tech.ontology",
+      "center": "center.data",
+      "label": "本体管理",
+      "order": 70,
+      "perspective": "technical",
+      "displayAliases": [
+        "本体管理"
+      ]
+    },
+    {
+      "code": "group.data.tech.ontologyGov",
+      "center": "center.data",
+      "label": "本体治理",
+      "order": 80,
+      "perspective": "technical",
+      "displayAliases": [
+        "本体治理"
+      ]
+    },
+    {
+      "code": "group.data.tech.semantics",
+      "center": "center.data",
+      "label": "语义与映射",
+      "order": 90,
+      "perspective": "technical",
+      "displayAliases": [
+        "语义与映射"
+      ]
+    },
+    {
+      "code": "group.data.tech.quality",
+      "center": "center.data",
+      "label": "数据治理",
+      "order": 100,
+      "perspective": "technical",
+      "displayAliases": [
+        "数据治理"
+      ]
+    },
+    {
+      "code": "group.data.tech.lineage",
+      "center": "center.data",
+      "label": "数据血缘",
+      "order": 110,
+      "perspective": "technical",
+      "displayAliases": [
+        "数据血缘"
+      ]
+    },
+    {
+      "code": "group.ops.workflow",
+      "center": "center.ops",
+      "label": "流程管理",
+      "order": 10,
+      "perspective": null,
+      "displayAliases": [
+        "流程管理"
+      ]
+    },
+    {
+      "code": "group.ops.config",
+      "center": "center.ops",
+      "label": "基础配置",
+      "order": 20,
+      "perspective": null,
+      "displayAliases": [
+        "基础配置"
+      ]
+    },
+    {
+      "code": "group.ops.aiServices",
+      "center": "center.ops",
+      "label": "AI 服务配置",
+      "order": 30,
+      "perspective": null,
+      "displayAliases": [
+        "AI 服务配置"
+      ]
+    },
+    {
+      "code": "group.ops.storage",
+      "center": "center.ops",
+      "label": "存储资源",
+      "order": 40,
+      "perspective": null,
+      "displayAliases": [
+        "存储资源"
+      ]
+    },
+    {
+      "code": "group.ops.monitor",
+      "center": "center.ops",
+      "label": "运行监控",
+      "order": 50,
+      "perspective": null,
+      "displayAliases": [
+        "运行监控"
+      ]
+    },
+    {
+      "code": "group.security.audit",
+      "center": "center.security",
+      "label": "审计安全",
+      "order": 10,
+      "perspective": null,
+      "displayAliases": [
+        "审计安全"
+      ]
+    },
+    {
+      "code": "group.system.org",
+      "center": "center.system",
+      "label": "组织与人员",
+      "order": 10,
+      "perspective": null,
+      "displayAliases": [
+        "组织与人员"
+      ]
+    },
+    {
+      "code": "group.system.permission",
+      "center": "center.system",
+      "label": "权限管理",
+      "order": 20,
+      "perspective": null,
+      "displayAliases": [
+        "权限管理"
+      ]
+    },
+    {
+      "code": "group.system.menu",
+      "center": "center.system",
+      "label": "菜单管理",
+      "order": 30,
+      "perspective": null,
+      "displayAliases": [
+        "菜单管理"
+      ]
+    },
+    {
+      "code": "group.system.personal",
+      "center": "center.system",
+      "label": "个人设置",
+      "order": 40,
+      "perspective": null,
+      "displayAliases": [
+        "个人设置",
+        "个人设置（用户菜单）"
+      ]
+    },
+    {
+      "code": "group.app.retired",
+      "center": "center.app",
+      "label": "应用使用（历史分析）",
+      "order": 90,
+      "perspective": null,
+      "displayAliases": [
+        "应用使用（历史分析）"
+      ]
+    }
+  ],
+  "items": [
+    {
+      "code": "item.chat",
+      "path": "/chat",
+      "oldParent": "section.aiAgent",
+      "oldParentChain": [
+        "section.aiAgent"
+      ],
+      "labelKey": "SI智脑",
+      "displayLabel": "智能问答",
+      "targetCenter": "center.qa",
+      "groupCode": "group.qa.entry",
+      "groupLabel": "默认入口",
+      "order": 10,
+      "placement": "global",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.chat#global",
+      "sortOrder": 1001,
+      "iconCode": "message"
+    },
+    {
+      "code": "item.home",
+      "path": "/home",
+      "oldParent": "section.aiAgent",
+      "oldParentChain": [
+        "section.aiAgent"
+      ],
+      "labelKey": "首页",
+      "displayLabel": "首页",
+      "targetCenter": "center.qa",
+      "groupCode": "group.utility.brand",
+      "groupLabel": "全局品牌入口",
+      "order": 10,
+      "placement": "utility",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "保持",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.home#utility",
+      "sortOrder": 1002,
+      "iconCode": "appstore"
+    },
+    {
+      "code": "item.aiApplications",
+      "path": "/admin/ai-applications",
+      "oldParent": "agentmg",
+      "oldParentChain": [
+        "agentmg"
+      ],
+      "labelKey": "AI 应用管理",
+      "displayLabel": "应用设计中心",
+      "targetCenter": "center.app",
+      "groupCode": "group.app.design",
+      "groupLabel": "应用设计",
+      "order": 10,
+      "placement": "global",
+      "perspective": null,
+      "flag": "ENABLE_AI_APPLICATIONS",
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "保持",
+      "source": "optional",
+      "canonical": true,
+      "presentationId": "item.aiApplications#global",
+      "sortOrder": 385,
+      "iconCode": "cluster"
+    },
+    {
+      "code": "item.procurementCopilot",
+      "path": "/procurement/copilot",
+      "oldParent": "section.procurement",
+      "oldParentChain": [
+        "section.procurement"
+      ],
+      "labelKey": "采购 Copilot",
+      "displayLabel": "采购协同（采购 Copilot）",
+      "targetCenter": "center.app",
+      "groupCode": "group.app.procurement",
+      "groupLabel": "采购协同（应用工作区）",
+      "order": 10,
+      "placement": "workspace",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.procurementCopilot#workspace",
+      "sortOrder": 2700,
+      "iconCode": "message"
+    },
+    {
+      "code": "item.procurementAgents",
+      "path": "/procurement/agents",
+      "oldParent": "section.procurement",
+      "oldParentChain": [
+        "section.procurement"
+      ],
+      "labelKey": "menu.item.procurementAgents",
+      "displayLabel": "采购智能体目录",
+      "targetCenter": "center.app",
+      "groupCode": "group.app.procurement",
+      "groupLabel": "采购协同（应用工作区）",
+      "order": 20,
+      "placement": "workspace",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.procurementAgents#workspace",
+      "sortOrder": 2740,
+      "iconCode": "appstore"
+    },
+    {
+      "code": "item.procurementPendingDelivery",
+      "path": "/procurement/pending-delivery",
+      "oldParent": "section.procurement",
+      "oldParentChain": [
+        "section.procurement"
+      ],
+      "labelKey": "menu.item.procurementPendingDelivery",
+      "displayLabel": "待到货跟踪",
+      "targetCenter": "center.app",
+      "groupCode": "group.app.procurement",
+      "groupLabel": "采购协同（应用工作区）",
+      "order": 30,
+      "placement": "workspace",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.procurementPendingDelivery#workspace",
+      "sortOrder": 2745,
+      "iconCode": "tags"
+    },
+    {
+      "code": "item.procurementChase",
+      "path": "/procurement/chase",
+      "oldParent": "section.procurement",
+      "oldParentChain": [
+        "section.procurement"
+      ],
+      "labelKey": "menu.item.procurementChase",
+      "displayLabel": "催货管理",
+      "targetCenter": "center.app",
+      "groupCode": "group.app.procurement",
+      "groupLabel": "采购协同（应用工作区）",
+      "order": 40,
+      "placement": "workspace",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.procurementChase#workspace",
+      "sortOrder": 2750,
+      "iconCode": "partition"
+    },
+    {
+      "code": "item.procurementRfq",
+      "path": "/procurement/rfq",
+      "oldParent": "section.procurement",
+      "oldParentChain": [
+        "section.procurement"
+      ],
+      "labelKey": "询价草稿",
+      "displayLabel": "询价草稿",
+      "targetCenter": "center.app",
+      "groupCode": "group.app.procurement",
+      "groupLabel": "采购协同（应用工作区）",
+      "order": 50,
+      "placement": "workspace",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": true,
+      "hiddenAncestor": false,
+      "hidden": true,
+      "hiddenReason": "自身 visible=false（seed）",
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.procurementRfq#workspace",
+      "sortOrder": 2710,
+      "iconCode": "file"
+    },
+    {
+      "code": "item.procurementBindings",
+      "path": "/procurement/bindings",
+      "oldParent": "section.procurement",
+      "oldParentChain": [
+        "section.procurement"
+      ],
+      "labelKey": "采购源绑定",
+      "displayLabel": "采购源绑定",
+      "targetCenter": "center.app",
+      "groupCode": "group.app.procurement",
+      "groupLabel": "采购协同（应用工作区）",
+      "order": 60,
+      "placement": "workspace",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": true,
+      "hiddenAncestor": false,
+      "hidden": true,
+      "hiddenReason": "自身 visible=false（seed）",
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.procurementBindings#workspace",
+      "sortOrder": 2720,
+      "iconCode": "partition"
+    },
+    {
+      "code": "item.procurementKnowledge",
+      "path": "/procurement/knowledge",
+      "oldParent": "section.procurement",
+      "oldParentChain": [
+        "section.procurement"
+      ],
+      "labelKey": "采购知识检索",
+      "displayLabel": "采购知识检索",
+      "targetCenter": "center.app",
+      "groupCode": "group.app.procurement",
+      "groupLabel": "采购协同（应用工作区）",
+      "order": 70,
+      "placement": "workspace",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": true,
+      "hiddenAncestor": false,
+      "hidden": true,
+      "hiddenReason": "自身 visible=false（seed）",
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.procurementKnowledge#workspace",
+      "sortOrder": 2730,
+      "iconCode": "book"
+    },
+    {
+      "code": "item.agents",
+      "path": "/agents",
+      "oldParent": "agentmg",
+      "oldParentChain": [
+        "agentmg"
+      ],
+      "labelKey": "menu.item.agents",
+      "displayLabel": "Agent 注册/管理",
+      "targetCenter": "center.app",
+      "groupCode": "group.app.agents",
+      "groupLabel": "Agent 管理",
+      "order": 10,
+      "placement": "global",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.agents#global",
+      "sortOrder": 130,
+      "iconCode": "appstore"
+    },
+    {
+      "code": "item.agentRuntime",
+      "path": "/agents/run",
+      "oldParent": "agentmg",
+      "oldParentChain": [
+        "agentmg"
+      ],
+      "labelKey": "menu.item.agentRuntime",
+      "displayLabel": "Agent 运行",
+      "targetCenter": "center.app",
+      "groupCode": "group.app.agents",
+      "groupLabel": "Agent 管理",
+      "order": 20,
+      "placement": "global",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.agentRuntime#global",
+      "sortOrder": 120,
+      "iconCode": "thunderbolt"
+    },
+    {
+      "code": "item.agentOrchestration",
+      "path": "/agent-orchestrations",
+      "oldParent": "agentmg",
+      "oldParentChain": [
+        "agentmg"
+      ],
+      "labelKey": "通用 Agent 编排",
+      "displayLabel": "Agent 编排",
+      "targetCenter": "center.app",
+      "groupCode": "group.app.agents",
+      "groupLabel": "Agent 管理",
+      "order": 30,
+      "placement": "global",
+      "perspective": null,
+      "flag": "ENABLE_AGENT_ORCHESTRATION",
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "保持",
+      "source": "optional",
+      "canonical": true,
+      "presentationId": "item.agentOrchestration#global",
+      "sortOrder": 383,
+      "iconCode": "cluster"
+    },
+    {
+      "code": "item.agentTasks",
+      "path": "/agent-tasks",
+      "oldParent": "agentmg",
+      "oldParentChain": [
+        "agentmg"
+      ],
+      "labelKey": "Agent 任务",
+      "displayLabel": "Agent 任务",
+      "targetCenter": "center.app",
+      "groupCode": "group.app.agents",
+      "groupLabel": "Agent 管理",
+      "order": 40,
+      "placement": "global",
+      "perspective": null,
+      "flag": "ENABLE_AGENT_ORCHESTRATION",
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "保持",
+      "source": "optional",
+      "canonical": true,
+      "presentationId": "item.agentTasks#global",
+      "sortOrder": 384,
+      "iconCode": "cluster"
+    },
+    {
+      "code": "item.researchSession",
+      "path": "/research",
+      "oldParent": "section.research",
+      "oldParentChain": [
+        "section.research"
+      ],
+      "labelKey": "menu.item.researchSession",
+      "displayLabel": "研究分析",
+      "targetCenter": "center.app",
+      "groupCode": "group.app.research",
+      "groupLabel": "研究分析",
+      "order": 10,
+      "placement": "global",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.researchSession#global",
+      "sortOrder": 2510,
+      "iconCode": "experiment"
+    },
+    {
+      "code": "item.researchCompare",
+      "path": "/research/compare",
+      "oldParent": "section.research",
+      "oldParentChain": [
+        "section.research"
+      ],
+      "labelKey": "menu.item.researchCompare",
+      "displayLabel": "研究对比",
+      "targetCenter": "center.app",
+      "groupCode": "group.app.research",
+      "groupLabel": "研究分析",
+      "order": 20,
+      "placement": "global",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.researchCompare#global",
+      "sortOrder": 2520,
+      "iconCode": "barchart"
+    },
+    {
+      "code": "item.documents",
+      "path": "/documents",
+      "oldParent": "section.enterpriseWiki",
+      "oldParentChain": [
+        "section.enterpriseWiki"
+      ],
+      "labelKey": "文档中心",
+      "displayLabel": "文档管理",
+      "targetCenter": "center.knowledge",
+      "groupCode": "group.knowledge.asset",
+      "groupLabel": "知识资产",
+      "order": 10,
+      "placement": "global",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.documents#global",
+      "sortOrder": 2400,
+      "iconCode": "file"
+    },
+    {
+      "code": "item.wikiPages",
+      "path": "/admin/wiki-pages",
+      "oldParent": "section.enterpriseWiki",
+      "oldParentChain": [
+        "section.enterpriseWiki"
+      ],
+      "labelKey": "知识条目",
+      "displayLabel": "知识条目",
+      "targetCenter": "center.knowledge",
+      "groupCode": "group.knowledge.asset",
+      "groupLabel": "知识资产",
+      "order": 20,
+      "placement": "global",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.wikiPages#global",
+      "sortOrder": 2405,
+      "iconCode": "file"
+    },
+    {
+      "code": "item.wikiChat",
+      "path": "/wiki-chat",
+      "oldParent": "section.enterpriseWiki",
+      "oldParentChain": [
+        "section.enterpriseWiki"
+      ],
+      "labelKey": "Wiki Chat",
+      "displayLabel": "知识问答",
+      "targetCenter": "center.knowledge",
+      "groupCode": "group.knowledge.qa",
+      "groupLabel": "知识问答",
+      "order": 10,
+      "placement": "global",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.wikiChat#global",
+      "sortOrder": 2401,
+      "iconCode": "message"
+    },
+    {
+      "code": "item.wikiCategories",
+      "path": "/admin/wiki-categories",
+      "oldParent": "section.enterpriseWiki",
+      "oldParentChain": [
+        "section.enterpriseWiki"
+      ],
+      "labelKey": "Wiki 分类管理",
+      "displayLabel": "知识分类管理",
+      "targetCenter": "center.knowledge",
+      "groupCode": "group.knowledge.category",
+      "groupLabel": "知识分类",
+      "order": 10,
+      "placement": "global",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.wikiCategories#global",
+      "sortOrder": 2402,
+      "iconCode": "partition"
+    },
+    {
+      "code": "item.wikiLinks",
+      "path": "/admin/wiki-links",
+      "oldParent": "section.enterpriseWiki",
+      "oldParentChain": [
+        "section.enterpriseWiki"
+      ],
+      "labelKey": "Wiki 链接管理",
+      "displayLabel": "知识链接管理",
+      "targetCenter": "center.knowledge",
+      "groupCode": "group.knowledge.governance",
+      "groupLabel": "知识治理",
+      "order": 10,
+      "placement": "global",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.wikiLinks#global",
+      "sortOrder": 2403,
+      "iconCode": "link"
+    },
+    {
+      "code": "item.wikiGraph",
+      "path": "/admin/wiki-graph",
+      "oldParent": "section.enterpriseWiki",
+      "oldParentChain": [
+        "section.enterpriseWiki"
+      ],
+      "labelKey": "知识图谱",
+      "displayLabel": "知识图谱",
+      "targetCenter": "center.knowledge",
+      "groupCode": "group.knowledge.governance",
+      "groupLabel": "知识治理",
+      "order": 20,
+      "placement": "global",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.wikiGraph#global",
+      "sortOrder": 2404,
+      "iconCode": "node"
+    },
+    {
+      "code": "item.documentRelationReview",
+      "path": "/admin/document-relations-review",
+      "oldParent": "section.foundation",
+      "oldParentChain": [
+        "section.foundation"
+      ],
+      "labelKey": "menu.item.documentRelationReview",
+      "displayLabel": "文档关系复核",
+      "targetCenter": "center.knowledge",
+      "groupCode": "group.knowledge.governance",
+      "groupLabel": "知识治理",
+      "order": 30,
+      "placement": "global",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.documentRelationReview#global",
+      "sortOrder": 427,
+      "iconCode": "link"
+    },
+    {
+      "code": "item.retrievalEval",
+      "path": "/retrieval-evals",
+      "oldParent": "section.enterpriseWiki",
+      "oldParentChain": [
+        "section.enterpriseWiki"
+      ],
+      "labelKey": "检索评估",
+      "displayLabel": "检索评估",
+      "targetCenter": "center.knowledge",
+      "groupCode": "group.knowledge.governance",
+      "groupLabel": "知识治理",
+      "order": 40,
+      "placement": "global",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.retrievalEval#global",
+      "sortOrder": 2406,
+      "iconCode": "experiment"
+    },
+    {
+      "code": "item.wikiConflicts",
+      "path": "/admin/wiki-conflicts",
+      "oldParent": "section.enterpriseWiki",
+      "oldParentChain": [
+        "section.enterpriseWiki"
+      ],
+      "labelKey": "冲突检测",
+      "displayLabel": "冲突检测",
+      "targetCenter": "center.knowledge",
+      "groupCode": "group.knowledge.governance",
+      "groupLabel": "知识治理",
+      "order": 50,
+      "placement": "global",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": true,
+      "hiddenAncestor": false,
+      "hidden": true,
+      "hiddenReason": "自身 visible=false（seed）",
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.wikiConflicts#global",
+      "sortOrder": 270,
+      "iconCode": "alert"
+    },
+    {
+      "code": "item.wikiSuggestions",
+      "path": "/admin/wiki-suggestions",
+      "oldParent": "section.enterpriseWiki",
+      "oldParentChain": [
+        "section.enterpriseWiki"
+      ],
+      "labelKey": "结构化建议",
+      "displayLabel": "结构化建议",
+      "targetCenter": "center.knowledge",
+      "groupCode": "group.knowledge.governance",
+      "groupLabel": "知识治理",
+      "order": 60,
+      "placement": "global",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": true,
+      "hiddenAncestor": false,
+      "hidden": true,
+      "hiddenReason": "自身 visible=false（seed）",
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.wikiSuggestions#global",
+      "sortOrder": 280,
+      "iconCode": "tool"
+    },
+    {
+      "code": "item.wikiCoverage",
+      "path": "/admin/wiki-coverage",
+      "oldParent": "section.enterpriseWiki",
+      "oldParentChain": [
+        "section.enterpriseWiki"
+      ],
+      "labelKey": "覆盖度看板",
+      "displayLabel": "覆盖度看板",
+      "targetCenter": "center.knowledge",
+      "groupCode": "group.knowledge.governance",
+      "groupLabel": "知识治理",
+      "order": 70,
+      "placement": "global",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": true,
+      "hiddenAncestor": false,
+      "hidden": true,
+      "hiddenReason": "自身 visible=false（seed）",
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.wikiCoverage#global",
+      "sortOrder": 290,
+      "iconCode": "dashboard"
+    },
+    {
+      "code": "item.wikiImport",
+      "path": "/admin/wiki-import",
+      "oldParent": "section.enterpriseWiki",
+      "oldParentChain": [
+        "section.enterpriseWiki"
+      ],
+      "labelKey": "知识导入",
+      "displayLabel": "知识导入",
+      "targetCenter": "center.knowledge",
+      "groupCode": "group.knowledge.import",
+      "groupLabel": "特殊文档导入",
+      "order": 10,
+      "placement": "global",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.wikiImport#global",
+      "sortOrder": 2406,
+      "iconCode": "import"
+    },
+    {
+      "code": "item.contractClauses",
+      "path": "/contract-clauses",
+      "oldParent": "section.enterpriseWiki",
+      "oldParentChain": [
+        "section.enterpriseWiki"
+      ],
+      "labelKey": "合同条款复核",
+      "displayLabel": "合同条款复核",
+      "targetCenter": "center.knowledge",
+      "groupCode": "group.knowledge.import",
+      "groupLabel": "特殊文档导入",
+      "order": 20,
+      "placement": "global",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.contractClauses#global",
+      "sortOrder": 2407,
+      "iconCode": "file"
+    },
+    {
+      "code": "item.dataDomains",
+      "path": "/data-domains",
+      "oldParent": "serviceconfig",
+      "oldParentChain": [
+        "serviceconfig"
+      ],
+      "labelKey": "数据域",
+      "displayLabel": "业务域管理",
+      "targetCenter": "center.data",
+      "groupCode": "group.data.business.architecture",
+      "groupLabel": "业务架构",
+      "order": 10,
+      "placement": "global",
+      "perspective": "business",
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.dataDomains#business",
+      "sortOrder": 3003,
+      "iconCode": "cluster"
+    },
+    {
+      "code": "item.businessObjects",
+      "path": "/business-objects",
+      "oldParent": "section.bizConfig",
+      "oldParentChain": [
+        "section.bizConfig"
+      ],
+      "labelKey": "业务对象",
+      "displayLabel": "业务对象管理",
+      "targetCenter": "center.data",
+      "groupCode": "group.data.business.architecture",
+      "groupLabel": "业务架构",
+      "order": 20,
+      "placement": "global",
+      "perspective": "business",
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.businessObjects#business",
+      "sortOrder": 3004,
+      "iconCode": "cluster"
+    },
+    {
+      "code": "item.kpiCatalog",
+      "path": "/kpi-catalog",
+      "oldParent": "section.bizConfig",
+      "oldParentChain": [
+        "section.bizConfig"
+      ],
+      "labelKey": "业务指标",
+      "displayLabel": "指标目录",
+      "targetCenter": "center.data",
+      "groupCode": "group.data.business.metrics",
+      "groupLabel": "指标管理",
+      "order": 10,
+      "placement": "global",
+      "perspective": "business",
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.kpiCatalog#business",
+      "sortOrder": 350,
+      "iconCode": "number"
+    },
+    {
+      "code": "item.kpiGovernance",
+      "path": "/kpi-governance",
+      "oldParent": "section.bizConfig",
+      "oldParentChain": [
+        "section.bizConfig"
+      ],
+      "labelKey": "menu.item.kpiGovernance",
+      "displayLabel": "指标治理",
+      "targetCenter": "center.data",
+      "groupCode": "group.data.business.metrics",
+      "groupLabel": "指标管理",
+      "order": 20,
+      "placement": "global",
+      "perspective": "business",
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.kpiGovernance#business",
+      "sortOrder": 352,
+      "iconCode": "dashboard"
+    },
+    {
+      "code": "item.objectWorkbench",
+      "path": "/object-workbench",
+      "oldParent": "section.bizConfig",
+      "oldParentChain": [
+        "section.bizConfig"
+      ],
+      "labelKey": "对象工作台",
+      "displayLabel": "对象工作台",
+      "targetCenter": "center.data",
+      "groupCode": "group.data.business.workbench",
+      "groupLabel": "对象工作台",
+      "order": 10,
+      "placement": "global",
+      "perspective": "business",
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.objectWorkbench#business",
+      "sortOrder": 3006,
+      "iconCode": "appstore"
+    },
+    {
+      "code": "item.localImport",
+      "path": "/local-import",
+      "oldParent": "section.foundation",
+      "oldParentChain": [
+        "section.foundation"
+      ],
+      "labelKey": "menu.item.localImport",
+      "displayLabel": "本地数据初始化",
+      "targetCenter": "center.data",
+      "groupCode": "group.data.tech.ingest",
+      "groupLabel": "数据接入与初始化",
+      "order": 10,
+      "placement": "global",
+      "perspective": "technical",
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.localImport#technical",
+      "sortOrder": 415,
+      "iconCode": "import"
+    },
+    {
+      "code": "item.ontology",
+      "path": "/ontology",
+      "oldParent": "ontologycon",
+      "oldParentChain": [
+        "ontologycon"
+      ],
+      "labelKey": "本体管理",
+      "displayLabel": "本体类/模型管理",
+      "targetCenter": "center.data",
+      "groupCode": "group.data.tech.ontology",
+      "groupLabel": "本体管理",
+      "order": 10,
+      "placement": "global",
+      "perspective": "technical",
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.ontology#technical",
+      "sortOrder": 3001,
+      "iconCode": "partition",
+      "focusTarget": {
+        "path": "/ontology",
+        "allowedQuery": {
+          "tab": [
+            "class",
+            "property",
+            "metric",
+            "join",
+            "semanticRelation",
+            "canvas",
+            "drafts"
+          ]
+        }
+      }
+    },
+    {
+      "code": "item.ontologyProperties",
+      "path": "/ontology-properties",
+      "oldParent": "ontologycon",
+      "oldParentChain": [
+        "ontologycon"
+      ],
+      "labelKey": "本体属性管理",
+      "displayLabel": "本体属性管理",
+      "targetCenter": "center.data",
+      "groupCode": "group.data.tech.ontology",
+      "groupLabel": "本体管理",
+      "order": 20,
+      "placement": "global",
+      "perspective": "technical",
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.ontologyProperties#technical",
+      "sortOrder": 3002,
+      "iconCode": "tags"
+    },
+    {
+      "code": "item.discoveryReview",
+      "path": "/discovery-review",
+      "oldParent": "ontologycon",
+      "oldParentChain": [
+        "ontologycon"
+      ],
+      "labelKey": "本体发现",
+      "displayLabel": "本体发现",
+      "targetCenter": "center.data",
+      "groupCode": "group.data.tech.ontologyGov",
+      "groupLabel": "本体治理",
+      "order": 10,
+      "placement": "global",
+      "perspective": "technical",
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.discoveryReview#technical",
+      "sortOrder": 379,
+      "iconCode": "audit"
+    },
+    {
+      "code": "item.semanticRelease",
+      "path": "/semantic-release",
+      "oldParent": "ontologycon",
+      "oldParentChain": [
+        "ontologycon"
+      ],
+      "labelKey": "menu.item.semanticRelease",
+      "displayLabel": "语义发布",
+      "targetCenter": "center.data",
+      "groupCode": "group.data.tech.ontologyGov",
+      "groupLabel": "本体治理",
+      "order": 20,
+      "placement": "global",
+      "perspective": "technical",
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.semanticRelease#technical",
+      "sortOrder": 378,
+      "iconCode": "workflow"
+    },
+    {
+      "code": "item.features",
+      "path": "/features",
+      "oldParent": "section.bizConfig",
+      "oldParentChain": [
+        "section.bizConfig"
+      ],
+      "labelKey": "menu.item.features",
+      "displayLabel": "Feature 目录",
+      "targetCenter": "center.data",
+      "groupCode": "group.data.tech.semantics",
+      "groupLabel": "语义与映射",
+      "order": 10,
+      "placement": "global",
+      "perspective": "technical",
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.features#technical",
+      "sortOrder": 360,
+      "iconCode": "cluster"
+    },
+    {
+      "code": "item.entityMapping",
+      "path": "/entity-mapping",
+      "oldParent": "serviceconfig",
+      "oldParentChain": [
+        "serviceconfig"
+      ],
+      "labelKey": "编码映射",
+      "displayLabel": "编码映射",
+      "targetCenter": "center.data",
+      "groupCode": "group.data.tech.semantics",
+      "groupLabel": "语义与映射",
+      "order": 20,
+      "placement": "global",
+      "perspective": "technical",
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.entityMapping#technical",
+      "sortOrder": 3005,
+      "iconCode": "code"
+    },
+    {
+      "code": "item.adminFeatureRules",
+      "path": "/admin/feature-rules",
+      "oldParent": "section.bizConfig",
+      "oldParentChain": [
+        "section.bizConfig"
+      ],
+      "labelKey": "Feature 规则",
+      "displayLabel": "Feature 规则",
+      "targetCenter": "center.data",
+      "groupCode": "group.data.tech.semantics",
+      "groupLabel": "语义与映射",
+      "order": 30,
+      "placement": "global",
+      "perspective": "technical",
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.adminFeatureRules#technical",
+      "sortOrder": 365,
+      "iconCode": "tool"
+    },
+    {
+      "code": "item.dataQuality",
+      "path": "/data-quality",
+      "oldParent": "serviceconfig",
+      "oldParentChain": [
+        "serviceconfig"
+      ],
+      "labelKey": "menu.item.dataQuality",
+      "displayLabel": "数据质量管理",
+      "targetCenter": "center.data",
+      "groupCode": "group.data.tech.quality",
+      "groupLabel": "数据治理",
+      "order": 10,
+      "placement": "global",
+      "perspective": "technical",
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.dataQuality#technical",
+      "sortOrder": 320,
+      "iconCode": "audit",
+      "focusTarget": {
+        "path": "/data-quality",
+        "allowedQuery": {
+          "tab": [
+            "rules",
+            "scores",
+            "governanceQuality",
+            "reports",
+            "generate"
+          ]
+        }
+      }
+    },
+    {
+      "code": "item.dataQualityRuleParams",
+      "path": "/data-quality/rule-params",
+      "oldParent": "serviceconfig",
+      "oldParentChain": [
+        "serviceconfig"
+      ],
+      "labelKey": "menu.item.dataQualityRuleParams",
+      "displayLabel": "规则参数",
+      "targetCenter": "center.data",
+      "groupCode": "group.data.tech.quality",
+      "groupLabel": "数据治理",
+      "order": 20,
+      "placement": "global",
+      "perspective": "technical",
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.dataQualityRuleParams#technical",
+      "sortOrder": 325,
+      "iconCode": "audit"
+    },
+    {
+      "code": "item.dataQualityGenerate",
+      "path": "/data-quality/generate",
+      "oldParent": "serviceconfig",
+      "oldParentChain": [
+        "serviceconfig"
+      ],
+      "labelKey": "数据质量生成",
+      "displayLabel": "质量生成",
+      "targetCenter": "center.data",
+      "groupCode": "group.data.tech.quality",
+      "groupLabel": "数据治理",
+      "order": 30,
+      "placement": "global",
+      "perspective": "technical",
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.dataQualityGenerate#technical",
+      "sortOrder": 373,
+      "iconCode": "audit",
+      "focusTarget": {
+        "path": "/data-quality",
+        "query": {
+          "tab": "generate"
+        }
+      }
+    },
+    {
+      "code": "item.dataQualityReport",
+      "path": "/data-quality/reports",
+      "oldParent": "serviceconfig",
+      "oldParentChain": [
+        "serviceconfig"
+      ],
+      "labelKey": "menu.item.dataQualityReport",
+      "displayLabel": "质量报告",
+      "targetCenter": "center.data",
+      "groupCode": "group.data.tech.quality",
+      "groupLabel": "数据治理",
+      "order": 40,
+      "placement": "global",
+      "perspective": "technical",
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.dataQualityReport#technical",
+      "sortOrder": 326,
+      "iconCode": "fund",
+      "focusTarget": {
+        "path": "/data-quality",
+        "query": {
+          "tab": "reports"
+        }
+      }
+    },
+    {
+      "code": "item.lineage",
+      "path": "/lineage",
+      "oldParent": "serviceconfig",
+      "oldParentChain": [
+        "serviceconfig"
+      ],
+      "labelKey": "menu.item.lineage",
+      "displayLabel": "数据血缘",
+      "targetCenter": "center.data",
+      "groupCode": "group.data.tech.lineage",
+      "groupLabel": "数据血缘",
+      "order": 10,
+      "placement": "global",
+      "perspective": "technical",
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.lineage#technical",
+      "sortOrder": 330,
+      "iconCode": "node"
+    },
+    {
+      "code": "item.workflowDefinitions",
+      "path": "/workflow/definitions",
+      "oldParent": "sectionprocess",
+      "oldParentChain": [
+        "sectionprocess"
+      ],
+      "labelKey": "menu.item.workflowDefinitions",
+      "displayLabel": "流程定义",
+      "targetCenter": "center.ops",
+      "groupCode": "group.ops.workflow",
+      "groupLabel": "流程管理",
+      "order": 10,
+      "placement": "global",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.workflowDefinitions#global",
+      "sortOrder": 379,
+      "iconCode": "workflow"
+    },
+    {
+      "code": "item.workflowInstances",
+      "path": "/workflow",
+      "oldParent": "sectionprocess",
+      "oldParentChain": [
+        "sectionprocess"
+      ],
+      "labelKey": "menu.item.workflowInstances",
+      "displayLabel": "流程实例",
+      "targetCenter": "center.ops",
+      "groupCode": "group.ops.workflow",
+      "groupLabel": "流程管理",
+      "order": 20,
+      "placement": "global",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.workflowInstances#global",
+      "sortOrder": 377,
+      "iconCode": "workflow"
+    },
+    {
+      "code": "item.workflowApprovals",
+      "path": "/workflow/approvals",
+      "oldParent": "sectionprocess",
+      "oldParentChain": [
+        "sectionprocess"
+      ],
+      "labelKey": "menu.item.workflowApprovals",
+      "displayLabel": "流程审批",
+      "targetCenter": "center.ops",
+      "groupCode": "group.ops.workflow",
+      "groupLabel": "流程管理",
+      "order": 30,
+      "placement": "global",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.workflowApprovals#global",
+      "sortOrder": 378,
+      "iconCode": "approval"
+    },
+    {
+      "code": "item.datasource",
+      "path": "/datasource",
+      "oldParent": "section.foundation",
+      "oldParentChain": [
+        "section.foundation"
+      ],
+      "labelKey": "menu.item.datasource",
+      "displayLabel": "数据源管理",
+      "targetCenter": "center.ops",
+      "groupCode": "group.ops.config",
+      "groupLabel": "基础配置",
+      "order": 10,
+      "placement": "global",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.datasource#global",
+      "sortOrder": 410,
+      "iconCode": "database"
+    },
+    {
+      "code": "item.dictionaryConfig",
+      "path": "/dictionaries",
+      "oldParent": "section.foundation",
+      "oldParentChain": [
+        "section.foundation"
+      ],
+      "labelKey": "menu.item.dictionaryConfig",
+      "displayLabel": "字典管理",
+      "targetCenter": "center.ops",
+      "groupCode": "group.ops.config",
+      "groupLabel": "基础配置",
+      "order": 20,
+      "placement": "global",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.dictionaryConfig#global",
+      "sortOrder": 425,
+      "iconCode": "database"
+    },
+    {
+      "code": "item.adminSystemConfig",
+      "path": "/admin/system-config",
+      "oldParent": "section.systemConfig",
+      "oldParentChain": [
+        "section.systemConfig"
+      ],
+      "labelKey": "menu.item.adminSystemConfig",
+      "displayLabel": "系统参数",
+      "targetCenter": "center.ops",
+      "groupCode": "group.ops.config",
+      "groupLabel": "基础配置",
+      "order": 30,
+      "placement": "global",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.adminSystemConfig#global",
+      "sortOrder": 580,
+      "iconCode": "setting"
+    },
+    {
+      "code": "item.models",
+      "path": "/models",
+      "oldParent": "section.systemConfig",
+      "oldParentChain": [
+        "section.systemConfig"
+      ],
+      "labelKey": "menu.item.models",
+      "displayLabel": "模型管理",
+      "targetCenter": "center.ops",
+      "groupCode": "group.ops.aiServices",
+      "groupLabel": "AI 服务配置",
+      "order": 10,
+      "placement": "global",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.models#global",
+      "sortOrder": 510,
+      "iconCode": "api"
+    },
+    {
+      "code": "item.embeddings",
+      "path": "/embeddings",
+      "oldParent": "section.systemConfig",
+      "oldParentChain": [
+        "section.systemConfig"
+      ],
+      "labelKey": "menu.item.embeddings",
+      "displayLabel": "Embedding 服务管理",
+      "targetCenter": "center.ops",
+      "groupCode": "group.ops.aiServices",
+      "groupLabel": "AI 服务配置",
+      "order": 20,
+      "placement": "global",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.embeddings#global",
+      "sortOrder": 520,
+      "iconCode": "node"
+    },
+    {
+      "code": "item.adminTools",
+      "path": "/admin/tools",
+      "oldParent": "section.systemConfig",
+      "oldParentChain": [
+        "section.systemConfig"
+      ],
+      "labelKey": "menu.item.adminTools",
+      "displayLabel": "工具管理",
+      "targetCenter": "center.ops",
+      "groupCode": "group.ops.aiServices",
+      "groupLabel": "AI 服务配置",
+      "order": 30,
+      "placement": "global",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.adminTools#global",
+      "sortOrder": 590,
+      "iconCode": "tool"
+    },
+    {
+      "code": "item.graph",
+      "path": "/graph",
+      "oldParent": "section.foundation",
+      "oldParentChain": [
+        "section.foundation"
+      ],
+      "labelKey": "menu.item.graph",
+      "displayLabel": "Neo4j 图库",
+      "targetCenter": "center.ops",
+      "groupCode": "group.ops.storage",
+      "groupLabel": "存储资源",
+      "order": 10,
+      "placement": "global",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.graph#global",
+      "sortOrder": 440,
+      "iconCode": "apartment"
+    },
+    {
+      "code": "item.vectors",
+      "path": "/vectors",
+      "oldParent": "section.foundation",
+      "oldParentChain": [
+        "section.foundation"
+      ],
+      "labelKey": "menu.item.vectors",
+      "displayLabel": "Milvus 向量库",
+      "targetCenter": "center.ops",
+      "groupCode": "group.ops.storage",
+      "groupLabel": "存储资源",
+      "order": 20,
+      "placement": "global",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.vectors#global",
+      "sortOrder": 450,
+      "iconCode": "heart"
+    },
+    {
+      "code": "item.status",
+      "path": "/status",
+      "oldParent": "section.systemConfig",
+      "oldParentChain": [
+        "section.systemConfig"
+      ],
+      "labelKey": "menu.item.status",
+      "displayLabel": "服务状态",
+      "targetCenter": "center.ops",
+      "groupCode": "group.ops.monitor",
+      "groupLabel": "运行监控",
+      "order": 10,
+      "placement": "global",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.status#global",
+      "sortOrder": 530,
+      "iconCode": "heart"
+    },
+    {
+      "code": "item.usage",
+      "path": "/usage",
+      "oldParent": "section.foundation",
+      "oldParentChain": [
+        "section.foundation"
+      ],
+      "labelKey": "menu.item.usage",
+      "displayLabel": "用量看板",
+      "targetCenter": "center.ops",
+      "groupCode": "group.ops.monitor",
+      "groupLabel": "运行监控",
+      "order": 20,
+      "placement": "global",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.usage#global",
+      "sortOrder": 430,
+      "iconCode": "dashboard"
+    },
+    {
+      "code": "item.opsDashboard",
+      "path": "/ops-dashboard",
+      "oldParent": "section.enterpriseWiki",
+      "oldParentChain": [
+        "section.enterpriseWiki"
+      ],
+      "labelKey": "运行看板",
+      "displayLabel": "运行看板",
+      "targetCenter": "center.ops",
+      "groupCode": "group.ops.monitor",
+      "groupLabel": "运行监控",
+      "order": 30,
+      "placement": "global",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.opsDashboard#global",
+      "sortOrder": 2408,
+      "iconCode": "dashboard"
+    },
+    {
+      "code": "item.adminAudit",
+      "path": "/admin/audit",
+      "oldParent": "section.auditSecurity",
+      "oldParentChain": [
+        "section.auditSecurity"
+      ],
+      "labelKey": "menu.item.adminAudit",
+      "displayLabel": "审计安全",
+      "targetCenter": "center.security",
+      "groupCode": "group.security.audit",
+      "groupLabel": "审计安全",
+      "order": 10,
+      "placement": "global",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.adminAudit#global",
+      "sortOrder": 610,
+      "iconCode": "audit"
+    },
+    {
+      "code": "item.adminOrganizations",
+      "path": "/admin/organizations",
+      "oldParent": "section.systemConfig",
+      "oldParentChain": [
+        "section.systemConfig"
+      ],
+      "labelKey": "menu.item.adminOrganizations",
+      "displayLabel": "组织管理",
+      "targetCenter": "center.system",
+      "groupCode": "group.system.org",
+      "groupLabel": "组织与人员",
+      "order": 10,
+      "placement": "global",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.adminOrganizations#global",
+      "sortOrder": 560,
+      "iconCode": "org"
+    },
+    {
+      "code": "item.adminUsers",
+      "path": "/admin/users",
+      "oldParent": "section.systemConfig",
+      "oldParentChain": [
+        "section.systemConfig"
+      ],
+      "labelKey": "menu.item.adminUsers",
+      "displayLabel": "用户管理",
+      "targetCenter": "center.system",
+      "groupCode": "group.system.org",
+      "groupLabel": "组织与人员",
+      "order": 20,
+      "placement": "global",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.adminUsers#global",
+      "sortOrder": 540,
+      "iconCode": "user"
+    },
+    {
+      "code": "item.adminRoles",
+      "path": "/admin/roles",
+      "oldParent": "section.systemConfig",
+      "oldParentChain": [
+        "section.systemConfig"
+      ],
+      "labelKey": "menu.item.adminRoles",
+      "displayLabel": "角色管理",
+      "targetCenter": "center.system",
+      "groupCode": "group.system.permission",
+      "groupLabel": "权限管理",
+      "order": 10,
+      "placement": "global",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.adminRoles#global",
+      "sortOrder": 550,
+      "iconCode": "team"
+    },
+    {
+      "code": "item.adminMenus",
+      "path": "/admin/menus",
+      "oldParent": "section.systemConfig",
+      "oldParentChain": [
+        "section.systemConfig"
+      ],
+      "labelKey": "menu.item.adminMenus",
+      "displayLabel": "菜单管理",
+      "targetCenter": "center.system",
+      "groupCode": "group.system.menu",
+      "groupLabel": "菜单管理",
+      "order": 10,
+      "placement": "global",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.adminMenus#global",
+      "sortOrder": 570,
+      "iconCode": "menu"
+    },
+    {
+      "code": "item.profile",
+      "path": "/profile",
+      "oldParent": "section.systemConfig",
+      "oldParentChain": [
+        "section.systemConfig"
+      ],
+      "labelKey": "menu.item.profile",
+      "displayLabel": "个人信息",
+      "targetCenter": "center.system",
+      "groupCode": "group.system.personal",
+      "groupLabel": "个人设置",
+      "order": 10,
+      "placement": "global",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": false,
+      "hiddenAncestor": false,
+      "hidden": false,
+      "hiddenReason": null,
+      "disposition": "迁移",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.profile#global",
+      "sortOrder": 580,
+      "iconCode": "user"
+    },
+    {
+      "code": "item.changePassword",
+      "path": "/change-password",
+      "oldParent": "section.systemConfig",
+      "oldParentChain": [
+        "section.systemConfig"
+      ],
+      "labelKey": "menu.item.changePassword",
+      "displayLabel": "修改密码",
+      "targetCenter": "center.system",
+      "groupCode": "group.system.personal",
+      "groupLabel": "个人设置",
+      "order": 20,
+      "placement": "utility",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": true,
+      "hiddenAncestor": false,
+      "hidden": true,
+      "hiddenReason": "自身 visible=false（seed）",
+      "disposition": "保持",
+      "source": "base",
+      "canonical": true,
+      "presentationId": "item.changePassword#utility",
+      "sortOrder": 585,
+      "iconCode": "lock"
+    }
+  ],
+  "projections": [
+    {
+      "code": "item.ontologyProperties",
+      "aliasOf": "item.ontologyProperties",
+      "presentationId": "item.ontologyProperties#business-property",
+      "canonical": false,
+      "targetCenter": "center.data",
+      "groupCode": "group.data.business.semantics",
+      "groupLabel": "业务语义",
+      "labelKey": "业务属性定义",
+      "displayLabel": "业务属性定义",
+      "perspective": "business",
+      "placement": "global",
+      "path": "/ontology-properties",
+      "focusTarget": {
+        "path": "/ontology",
+        "query": {
+          "tab": "property"
+        }
+      },
+      "order": 10,
+      "requiresReview": true,
+      "reviewNote": "业务属性定义所需授权 leaf（item.ontologyProperties 或 item.ontology）由 NAV-05 现场核定；不得以视角替代权限"
+    },
+    {
+      "code": "item.ontology",
+      "aliasOf": "item.ontology",
+      "presentationId": "item.ontology#business-semantics",
+      "canonical": false,
+      "targetCenter": "center.data",
+      "groupCode": "group.data.business.semantics",
+      "groupLabel": "业务语义",
+      "labelKey": "业务语义管理",
+      "displayLabel": "业务语义管理",
+      "perspective": "business",
+      "placement": "global",
+      "path": "/ontology",
+      "focusTarget": {
+        "path": "/ontology",
+        "query": {
+          "tab": "class"
+        }
+      },
+      "order": 20,
+      "requiresReview": true,
+      "reviewNote": "复用 item.ontology 授权；上下文投影，不复制物理节点"
+    },
+    {
+      "code": "item.ontology",
+      "aliasOf": "item.ontology",
+      "presentationId": "item.ontology#business-relation",
+      "canonical": false,
+      "targetCenter": "center.data",
+      "groupCode": "group.data.business.semantics",
+      "groupLabel": "业务语义",
+      "labelKey": "业务关系定义",
+      "displayLabel": "业务关系定义",
+      "perspective": "business",
+      "placement": "global",
+      "path": "/ontology",
+      "focusTarget": {
+        "path": "/ontology",
+        "query": {
+          "tab": "semanticRelation"
+        }
+      },
+      "order": 30,
+      "requiresReview": true,
+      "reviewNote": "复用 item.ontology 授权；复用 SemanticRelationTab，区分业务关系与技术 Join"
+    }
+  ],
+  "retired": [
+    {
+      "code": "item.supplier360",
+      "path": "/supplier-360",
+      "oldParent": "section.analytics",
+      "oldParentChain": [
+        "section.analytics"
+      ],
+      "labelKey": "menu.item.supplier360",
+      "displayLabel": "供应商360",
+      "targetCenter": "center.app",
+      "groupCode": "group.app.retired",
+      "groupLabel": "应用使用（历史分析）",
+      "placement": "global",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": true,
+      "hiddenAncestor": true,
+      "hidden": true,
+      "hiddenReason": "基线已下线（#343 移除 seed 与前端路由；存量库由 collapse_analytics_menu 置 visible=false 并保留行/授权）",
+      "disposition": "下线",
+      "canonical": false,
+      "note": "基线已下线（不可迁移）：不作为新导航入口；禁止 DELETE（FK ON DELETE CASCADE 会带走授权）；保留 tombstone 行",
+      "legacyFe2fe77eVisibleSelf": true,
+      "postCollapseVisibleSelf": false
+    },
+    {
+      "code": "item.supplierRisk",
+      "path": "/supplier-risk",
+      "oldParent": "section.analytics",
+      "oldParentChain": [
+        "section.analytics"
+      ],
+      "labelKey": "menu.item.supplierRisk",
+      "displayLabel": "供应商风险",
+      "targetCenter": "center.app",
+      "groupCode": "group.app.retired",
+      "groupLabel": "应用使用（历史分析）",
+      "placement": "global",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": true,
+      "hiddenAncestor": true,
+      "hidden": true,
+      "hiddenReason": "基线已下线（#343 移除 seed 与前端路由；存量库由 collapse_analytics_menu 置 visible=false 并保留行/授权）",
+      "disposition": "下线",
+      "canonical": false,
+      "note": "基线已下线（不可迁移）：不作为新导航入口；禁止 DELETE（FK ON DELETE CASCADE 会带走授权）；保留 tombstone 行",
+      "legacyFe2fe77eVisibleSelf": true,
+      "postCollapseVisibleSelf": false
+    },
+    {
+      "code": "item.reports",
+      "path": "/reports",
+      "oldParent": "section.analytics",
+      "oldParentChain": [
+        "section.analytics"
+      ],
+      "labelKey": "menu.item.reports",
+      "displayLabel": "分析报告",
+      "targetCenter": "center.app",
+      "groupCode": "group.app.retired",
+      "groupLabel": "应用使用（历史分析）",
+      "placement": "global",
+      "perspective": null,
+      "flag": null,
+      "hiddenSelf": true,
+      "hiddenAncestor": true,
+      "hidden": true,
+      "hiddenReason": "基线已下线（#343 移除 seed 与前端路由；存量库由 collapse_analytics_menu 置 visible=false 并保留行/授权）",
+      "disposition": "下线",
+      "canonical": false,
+      "note": "基线已下线（不可迁移）：不作为新导航入口；禁止 DELETE（FK ON DELETE CASCADE 会带走授权）；保留 tombstone 行",
+      "legacyFe2fe77eVisibleSelf": true,
+      "postCollapseVisibleSelf": false
+    }
+  ],
+  "hiddenSummary": {
+    "baselineSelfHidden": [
+      "item.changePassword",
+      "item.procurementBindings",
+      "item.procurementKnowledge",
+      "item.procurementRfq",
+      "item.wikiConflicts",
+      "item.wikiCoverage",
+      "item.wikiSuggestions"
+    ],
+    "baselineAncestorHidden": [],
+    "baselineEffectiveHidden": [
+      "item.changePassword",
+      "item.procurementBindings",
+      "item.procurementKnowledge",
+      "item.procurementRfq",
+      "item.wikiConflicts",
+      "item.wikiCoverage",
+      "item.wikiSuggestions"
+    ],
+    "baselineEffectiveHiddenCount": 7,
+    "legacyFe2fe77eHiddenCount": 11,
+    "legacyExplanation": "fe2fe77e 基线 13 类 68 项：7 个自身隐藏 + 4 个祖先隐藏（section.analytics 隐藏下的 item.supplier360 / item.supplierRisk / item.reports / item.adminFeatureRules）= 11；b63c7a93 收口后 adminFeatureRules 改挂 section.bizConfig 可见、3 个历史分析与 section.analytics 退出 seed ⇒ 基线有效隐藏 = 7（自身隐藏，0 祖先隐藏）。"
+  },
+  "defaultPageRules": [
+    {
+      "id": "D1",
+      "case": "默认落地",
+      "rule": "若 item.home 在有效导航中则落 /home（保留现行首页逻辑）；否则若 item.chat 有效则落 /chat；否则按 centers/groups/items 的 order 选首个有效 global leaf；workspace/utility 仅在无 global 时按各自规则兜底；不绕过权限"
+    },
+    {
+      "id": "D2",
+      "case": "仅首页",
+      "rule": "centers=[]，utilities 仅含 item.home；落地 /home；品牌/首页入口可用；仍不展示任何中心"
+    },
+    {
+      "id": "D3",
+      "case": "仅采购子功能",
+      "rule": "center.app 因存在授权 workspace 叶而可见；卡片由至少一个有效 workspace 子功能推导；默认进入首个有权子功能（顺序 procurementCopilot > procurementAgents > procurementPendingDelivery > procurementChase > procurementRfq > procurementBindings > procurementKnowledge，隐藏/无权项跳过）；无 Copilot 权限不得被阻断"
+    },
+    {
+      "id": "D4",
+      "case": "仅技术视角",
+      "rule": "center.data 可用视角仅 technical，defaultPerspective=technical；不显示业务视角切换；落地首个有效 technical 叶"
+    },
+    {
+      "id": "D5",
+      "case": "双视角",
+      "rule": "center.data 可用视角 [business, technical]，defaultPerspective=business（管理员同样先业务）；用户切换后按 URL/会话恢复；单视角用户不出现另一视角"
+    },
+    {
+      "id": "D6",
+      "case": "空授权",
+      "rule": "非 admin 有效叶码为空 ⇒ centers=[] 且 utilities=[]；前端显示明确空态与重试，禁止解释为全部菜单或回退静态菜单"
+    },
+    {
+      "id": "D7",
+      "case": "admin/stub",
+      "rule": "admin/stub 有效叶 = 全部自身+祖先可见且开关开启的叶子（无需 grant 行）；仍受 visible/开关约束，空集不等于全部"
+    },
+    {
+      "id": "D8",
+      "case": "隐藏/无权直达 URL",
+      "rule": "隐藏或未授权叶不进入导航、不参与默认落地；直达 URL 高亮为空（activeLeafCode=null），不误高亮其他项"
+    },
+    {
+      "id": "D9",
+      "case": "仅 utility",
+      "rule": "无 center 且 utilities 非空时：若 item.home 有效落 /home，否则落首个有效 utility path；changePassword 在 seed 中隐藏，仅在 DB 改为可见时进入 utilities"
+    }
+  ],
+  "conflicts": {
+    "customItems": [
+      {
+        "code": "item.aiapplication",
+        "path": "/admin/ai-applications",
+        "label": "应用设计器",
+        "oldParent": "section.bizConfig",
+        "oldParentChain": [
+          "section.bizConfig"
+        ],
+        "visibleInBackup": true,
+        "hidden": false,
+        "inSeedBaseline": false,
+        "inCandidateMap": false,
+        "targetCenter": "center.app",
+        "suggestedGroupCode": "group.app.design",
+        "placement": "global",
+        "perspective": null,
+        "flag": "ENABLE_AI_APPLICATIONS",
+        "disposition": "待定",
+        "conflictType": "自定义节点且与可选灰度叶 item.aiApplications 同路由（/admin/ai-applications）",
+        "evidence": "参考备份 2026-12-27 20:14 menu_config 行 id=44067（parent=section.bizConfig，visible=true，created 2026-12-26）；user_menu_favorite 有 1 条引用；permission_grant 无引用",
+        "requiredAction": "由业务/菜单管理员确认：并入 item.aiApplications（保留/迁移授权与收藏）或保留为独立自定义入口；确认前 NAV-07 不得自动删除/改名/重挂"
+      }
+    ],
+    "pendingDecisions": [
+      {
+        "id": "P-01",
+        "topic": "业务属性定义授权 leaf",
+        "detail": "item.ontologyProperties 与 item.ontology 二选一或同时授权；不得用视角替代权限",
+        "owner": "C (NAV-05) + B 复核"
+      },
+      {
+        "id": "P-02",
+        "topic": "指标定义/指标目录同码呈现",
+        "detail": "两者同用 item.kpiCatalog（未重复计码）；NAV-05 确认单页/页签/入口文案",
+        "owner": "C (NAV-05)"
+      },
+      {
+        "id": "P-03",
+        "topic": "业务治理独立页",
+        "detail": "责任人管理/治理任务暂无独立路由/接口（P1 待确认）；当前仅复用对象工作台/有权待办入口，不建空路由",
+        "owner": "C (NAV-05) + 产品"
+      },
+      {
+        "id": "P-04",
+        "topic": "应用目录 /applications",
+        "detail": "新增候选入口，不是现有菜单码也不新增授权叶；卡片仅由已授权 workspace 子功能推导；需 NAV-06 实现评审",
+        "owner": "C (NAV-06)"
+      },
+      {
+        "id": "P-05",
+        "topic": "权限设置汇总页",
+        "detail": "原角色/组织/用户授权功能复用现页（/admin/roles 等），独立汇总页待审，不新增叶码",
+        "owner": "B (NAV-04)"
+      },
+      {
+        "id": "P-06",
+        "topic": "业务/技术写面授权",
+        "detail": "业务对象维护权、对象工作台字段/KPI 写面当前 admin-only 或维护范围守卫；是否开放业务维护者需单独授权方案，NAV-05 不得仅改前端",
+        "owner": "B + C (NAV-05) + 安全评审"
+      }
+    ],
+    "onSiteVerification": [
+      {
+        "code": "item.aiapplication",
+        "issue": "生产自定义节点与 item.aiApplications 同路由",
+        "backupValue": "存在且 visible=true，有 1 条收藏引用",
+        "seedBaseline": "不存在（seed 只有可选 item.aiApplications）",
+        "action": "现场确认归属后写入迁移 manifest"
+      },
+      {
+        "code": "section.research",
+        "issue": "备份中一级类 hidden，与 seed 默认 visible=true 不一致",
+        "backupValue": "visible=false",
+        "seedBaseline": "visible=true",
+        "action": "现场导出确认；隐藏祖先会连带隐藏 researchSession/researchCompare"
+      },
+      {
+        "code": "item.procurementBindings",
+        "issue": "备份 visible=true，seed visible=false",
+        "backupValue": "visible=true",
+        "seedBaseline": "visible=false",
+        "action": "现场确认是否保持可见；迁移不得覆盖 UI 修改"
+      },
+      {
+        "code": "item.adminFeatureRules",
+        "issue": "备份仍挂在 section.analytics（收口脚本尚未应用窗口）",
+        "backupValue": "parent=section.analytics，visible=true ⇒ 祖先隐藏",
+        "seedBaseline": "parent=section.bizConfig，visible=true ⇒ 可见",
+        "action": "现场确认是否已执行 collapse_analytics_menu；未执行前不可迁移"
+      },
+      {
+        "code": "item.supplier360,item.supplierRisk,item.reports",
+        "issue": "已下线路由仍存在于备份；授权引用 supplier360×2 / supplierRisk×2 / reports×0",
+        "backupValue": "行存在，自身 visible=true（因 section.analytics 隐藏而有效隐藏）",
+        "seedBaseline": "已从 seed 移除；collapse 脚本将置 visible=false",
+        "action": "只隐藏不删除，保留授权/外键；现场复核授权引用"
+      },
+      {
+        "code": "item.agentOrchestration,item.agentTasks",
+        "issue": "备份存在两条编排菜单（挂在 agentmg）；需核对生产旗标",
+        "backupValue": "存在且 visible=true，permission_grant 无引用",
+        "seedBaseline": "可选脚本 seed_agent_orchestration_menu",
+        "action": "现场核对 ENABLE_AGENT_ORCHESTRATION；关闭时导航必须过滤入口"
+      },
+      {
+        "code": "item.aiApplications",
+        "issue": "备份无 item.aiApplications（被自定义 item.aiapplication 取代）；需核对 ENABLE_AI_APPLICATIONS 与菜单脚本",
+        "backupValue": "不存在",
+        "seedBaseline": "可选脚本 seed_ai_applications_menu",
+        "action": "现场核对开关与菜单脚本执行顺序"
+      },
+      {
+        "code": "seed-vs-live-visible-drift",
+        "issue": "备份 17 个自身隐藏（seed 默认 7 个）；seed 默认 visible=true 但备份 hidden 的 11 项",
+        "backupValue": "wikiGraph/wikiPages/retrievalEval/wikiImport/researchSession/researchCompare/kpiGovernance/opsDashboard/dataQualityGenerate/dataQualityReport/dataQualityRuleParams 自身 hidden；section.research hidden",
+        "seedBaseline": "均 visible=true",
+        "action": "目标库迁移必须基于现场导出，不得按 seed 批量覆盖 UI 编辑"
+      },
+      {
+        "code": "permission_grant,user_menu_favorite",
+        "issue": "授权/收藏快照仅来自 20:14 参考备份，非授权测试副本",
+        "backupValue": "permission_grant 96 行（75 ORGANIZATION/21 USER，12 主体，44 码，含 12 个有效隐藏码，含退役码引用）；user_menu_favorite 26 行（1 用户，26 码，含 item.aiapplication；无退役码引用）",
+        "seedBaseline": "seed_permission_grant 不含退役码",
+        "action": "由授权运维从目标库脱敏导出并留存受控环境；核对有效叶码迁移前后差异=0 或签字例外"
+      }
+    ],
+    "plannedEntries": [
+      {
+        "name": "应用中心（应用目录）",
+        "path": "/applications",
+        "targetCenter": "center.app",
+        "groupCode": "group.app.usage",
+        "status": "待定（新增入口需评审，无新叶码）",
+        "owner": "C (NAV-06)"
+      },
+      {
+        "name": "业务治理-责任人管理",
+        "path": null,
+        "targetCenter": "center.data",
+        "groupCode": "group.data.business.governance",
+        "status": "待定（P1；无独立能力则不建空路由）",
+        "owner": "C (NAV-05)"
+      },
+      {
+        "name": "业务治理-治理任务",
+        "path": null,
+        "targetCenter": "center.data",
+        "groupCode": "group.data.business.governance",
+        "status": "待定（P1；复用现有有权待办/流程入口）",
+        "owner": "C (NAV-05)"
+      },
+      {
+        "name": "权限设置汇总页",
+        "path": null,
+        "targetCenter": "center.system",
+        "groupCode": "group.system.permission",
+        "status": "待定（复用现页 MenuGrantModal/数据权限设置）",
+        "owner": "B (NAV-04)"
+      }
+    ]
+  },
+  "diffs": {
+    "candidateSource": "参考/menu-map.candidate.json（71 条：基于 fe2fe77e 的 68 基础 + 3 可选）",
+    "candidateEntries": 71,
+    "baselineItemCodes": 68,
+    "inCandidateNotBaseline": [
+      {
+        "code": "item.reports",
+        "path": "/reports",
+        "oldParent": "section.analytics",
+        "reason": "#343 收口：基线已下线（不可迁移）"
+      },
+      {
+        "code": "item.supplier360",
+        "path": "/supplier-360",
+        "oldParent": "section.analytics",
+        "reason": "#343 收口：基线已下线（不可迁移）"
+      },
+      {
+        "code": "item.supplierRisk",
+        "path": "/supplier-risk",
+        "oldParent": "section.analytics",
+        "reason": "#343 收口：基线已下线（不可迁移）"
+      }
+    ],
+    "inBaselineNotCandidate": [],
+    "renamedCodes": [],
+    "labelChangeCount": 34,
+    "labelChangesNote": "均为展示文案/展示别名调整（候选方案名 vs 现 seed label_key/i18n 渲染值），非 code 变更；迁移不得无条件覆盖用户已编辑 label_key",
+    "labelChanges": [
+      {
+        "code": "item.adminAudit",
+        "seedLabelKey": "menu.item.adminAudit",
+        "seedRenderedLabel": "审计日志",
+        "candidateLabel": "审计安全"
+      },
+      {
+        "code": "item.agentOrchestration",
+        "seedLabelKey": "通用 Agent 编排",
+        "seedRenderedLabel": "通用 Agent 编排",
+        "candidateLabel": "Agent 编排"
+      },
+      {
+        "code": "item.agentRuntime",
+        "seedLabelKey": "menu.item.agentRuntime",
+        "seedRenderedLabel": "Agent 运行时",
+        "candidateLabel": "Agent 运行"
+      },
+      {
+        "code": "item.agents",
+        "seedLabelKey": "menu.item.agents",
+        "seedRenderedLabel": "Agent Registry",
+        "candidateLabel": "Agent 注册/管理"
+      },
+      {
+        "code": "item.aiApplications",
+        "seedLabelKey": "AI 应用管理",
+        "seedRenderedLabel": "AI 应用管理",
+        "candidateLabel": "应用设计中心"
+      },
+      {
+        "code": "item.businessObjects",
+        "seedLabelKey": "业务对象",
+        "seedRenderedLabel": "业务对象",
+        "candidateLabel": "业务对象管理"
+      },
+      {
+        "code": "item.chat",
+        "seedLabelKey": "SI智脑",
+        "seedRenderedLabel": "SI智脑",
+        "candidateLabel": "智能问答"
+      },
+      {
+        "code": "item.dataDomains",
+        "seedLabelKey": "数据域",
+        "seedRenderedLabel": "数据域",
+        "candidateLabel": "业务域管理"
+      },
+      {
+        "code": "item.dataQuality",
+        "seedLabelKey": "menu.item.dataQuality",
+        "seedRenderedLabel": "数据质量",
+        "candidateLabel": "数据质量管理"
+      },
+      {
+        "code": "item.dataQualityGenerate",
+        "seedLabelKey": "数据质量生成",
+        "seedRenderedLabel": "数据质量生成",
+        "candidateLabel": "质量生成"
+      },
+      {
+        "code": "item.dataQualityReport",
+        "seedLabelKey": "menu.item.dataQualityReport",
+        "seedRenderedLabel": "评估报告",
+        "candidateLabel": "质量报告"
+      },
+      {
+        "code": "item.dataQualityRuleParams",
+        "seedLabelKey": "menu.item.dataQualityRuleParams",
+        "seedRenderedLabel": "数据质量 / 规则配置(结构化)",
+        "candidateLabel": "规则参数"
+      },
+      {
+        "code": "item.datasource",
+        "seedLabelKey": "menu.item.datasource",
+        "seedRenderedLabel": "数据源",
+        "candidateLabel": "数据源管理"
+      },
+      {
+        "code": "item.dictionaryConfig",
+        "seedLabelKey": "menu.item.dictionaryConfig",
+        "seedRenderedLabel": "字典配置",
+        "candidateLabel": "字典管理"
+      },
+      {
+        "code": "item.documentRelationReview",
+        "seedLabelKey": "menu.item.documentRelationReview",
+        "seedRenderedLabel": "文档关联复核",
+        "candidateLabel": "文档关系复核"
+      },
+      {
+        "code": "item.documents",
+        "seedLabelKey": "文档中心",
+        "seedRenderedLabel": "文档中心",
+        "candidateLabel": "文档管理"
+      },
+      {
+        "code": "item.embeddings",
+        "seedLabelKey": "menu.item.embeddings",
+        "seedRenderedLabel": "Embedding 服务",
+        "candidateLabel": "Embedding 服务管理"
+      },
+      {
+        "code": "item.features",
+        "seedLabelKey": "menu.item.features",
+        "seedRenderedLabel": "特征目录",
+        "candidateLabel": "Feature 目录"
+      },
+      {
+        "code": "item.kpiCatalog",
+        "seedLabelKey": "业务指标",
+        "seedRenderedLabel": "业务指标",
+        "candidateLabel": "指标目录"
+      },
+      {
+        "code": "item.kpiGovernance",
+        "seedLabelKey": "menu.item.kpiGovernance",
+        "seedRenderedLabel": "KPI 治理",
+        "candidateLabel": "指标治理"
+      },
+      {
+        "code": "item.models",
+        "seedLabelKey": "menu.item.models",
+        "seedRenderedLabel": "模型配置",
+        "candidateLabel": "模型管理"
+      },
+      {
+        "code": "item.ontology",
+        "seedLabelKey": "本体管理",
+        "seedRenderedLabel": "本体管理",
+        "candidateLabel": "本体类/模型管理"
+      },
+      {
+        "code": "item.procurementAgents",
+        "seedLabelKey": "menu.item.procurementAgents",
+        "seedRenderedLabel": "采购 Agent 场景",
+        "candidateLabel": "采购智能体目录"
+      },
+      {
+        "code": "item.procurementChase",
+        "seedLabelKey": "menu.item.procurementChase",
+        "seedRenderedLabel": "催货单",
+        "candidateLabel": "催货管理"
+      },
+      {
+        "code": "item.procurementCopilot",
+        "seedLabelKey": "采购 Copilot",
+        "seedRenderedLabel": "采购 Copilot",
+        "candidateLabel": "采购协同（采购 Copilot）"
+      },
+      {
+        "code": "item.procurementPendingDelivery",
+        "seedLabelKey": "menu.item.procurementPendingDelivery",
+        "seedRenderedLabel": "待到货明细",
+        "candidateLabel": "待到货跟踪"
+      },
+      {
+        "code": "item.researchSession",
+        "seedLabelKey": "menu.item.researchSession",
+        "seedRenderedLabel": "研究会话",
+        "candidateLabel": "研究分析"
+      },
+      {
+        "code": "item.semanticRelease",
+        "seedLabelKey": "menu.item.semanticRelease",
+        "seedRenderedLabel": "语义发布管理",
+        "candidateLabel": "语义发布"
+      },
+      {
+        "code": "item.wikiCategories",
+        "seedLabelKey": "Wiki 分类管理",
+        "seedRenderedLabel": "Wiki 分类管理",
+        "candidateLabel": "知识分类管理"
+      },
+      {
+        "code": "item.wikiChat",
+        "seedLabelKey": "Wiki Chat",
+        "seedRenderedLabel": "Wiki Chat",
+        "candidateLabel": "知识问答"
+      },
+      {
+        "code": "item.wikiLinks",
+        "seedLabelKey": "Wiki 链接管理",
+        "seedRenderedLabel": "Wiki 链接管理",
+        "candidateLabel": "知识链接管理"
+      },
+      {
+        "code": "item.workflowApprovals",
+        "seedLabelKey": "menu.item.workflowApprovals",
+        "seedRenderedLabel": "待办审批",
+        "candidateLabel": "流程审批"
+      },
+      {
+        "code": "item.workflowDefinitions",
+        "seedLabelKey": "menu.item.workflowDefinitions",
+        "seedRenderedLabel": "工作流定义",
+        "candidateLabel": "流程定义"
+      },
+      {
+        "code": "item.workflowInstances",
+        "seedLabelKey": "menu.item.workflowInstances",
+        "seedRenderedLabel": "工作流实例",
+        "candidateLabel": "流程实例"
+      }
+    ],
+    "parentChanges": [
+      {
+        "code": "item.adminFeatureRules",
+        "candidateOldParent": "section.analytics",
+        "currentSeedParent": "section.bizConfig",
+        "reason": "#343"
+      },
+      {
+        "code": "item.adminFeatureRules",
+        "candidateHidden": true,
+        "currentSeedHidden": false,
+        "reason": "#343 改挂可见分区后有效可见"
+      }
+    ],
+    "hiddenFlagChanges": [
+      {
+        "code": "item.adminFeatureRules",
+        "candidateSeedEffectiveHidden": true,
+        "currentSeedEffectiveHidden": false
+      }
+    ],
+    "routeChanges": {
+      "commonPathChanges": [],
+      "removedRoutes": [
+        "/supplier-360",
+        "/supplier-risk",
+        "/reports"
+      ],
+      "redirects": [
+        "/data-quality/generate -> /data-quality?tab=generate",
+        "/data-quality/reports -> /data-quality?tab=reports",
+        "/ -> /home (index); * -> / (fallback)"
+      ],
+      "detailRoutes": [
+        "/business-objects/:code -> item.businessObjects",
+        "/documents/workbook-review/:catalogId -> item.documents",
+        "/data-quality/rules/batch-create -> item.dataQuality",
+        "/data-quality/reports/new -> item.dataQualityReport",
+        "/data-quality/reports/compare -> item.dataQualityReport",
+        "/data-quality/reports/:id -> item.dataQualityReport",
+        "/data-quality/reports/share/:token -> item.dataQualityReport",
+        "/preview -> item.documents",
+        "/research/history -> item.researchSession",
+        "/research/:id -> item.researchSession",
+        "/research/:id/report -> item.researchSession"
+      ],
+      "duplicateCodes": [],
+      "duplicatePaths": [],
+      "missingAppRoutes": [],
+      "leafRouteMatrix": {
+        "exact": 66,
+        "redirect": 2,
+        "missing": 0,
+        "optionalFlagged": [
+          "item.agentOrchestration",
+          "item.agentTasks",
+          "item.aiApplications"
+        ]
+      }
+    }
+  },
+  "legacySections": [
+    {
+      "code": "section.aiAgent",
+      "label": "AI Agent",
+      "labelKey": "menu.section.aiAgent",
+      "sortOrder": 100,
+      "seedVisible": true,
+      "treatment": "迁移存档（不再作为产品轨一级）"
+    },
+    {
+      "code": "section.enterpriseWiki",
+      "label": "企业 Wiki",
+      "labelKey": "menu.section.enterpriseWiki",
+      "sortOrder": 240,
+      "seedVisible": true,
+      "treatment": "迁移存档"
+    },
+    {
+      "code": "section.research",
+      "label": "研究分析",
+      "labelKey": "menu.section.research",
+      "sortOrder": 250,
+      "seedVisible": true,
+      "treatment": "迁移存档"
+    },
+    {
+      "code": "section.procurement",
+      "label": "采购协同",
+      "labelKey": "menu.section.procurement",
+      "sortOrder": 270,
+      "seedVisible": true,
+      "treatment": "迁移存档"
+    },
+    {
+      "code": "section.bizConfig",
+      "label": "本体配置",
+      "labelKey": "section.bizConfig",
+      "sortOrder": 300,
+      "seedVisible": true,
+      "treatment": "迁移存档"
+    },
+    {
+      "code": "ontologycon",
+      "label": "本体治理",
+      "labelKey": "ontologycon",
+      "sortOrder": 372,
+      "seedVisible": true,
+      "treatment": "迁移存档"
+    },
+    {
+      "code": "serviceconfig",
+      "label": "数据治理",
+      "labelKey": "serviceconfig",
+      "sortOrder": 374,
+      "seedVisible": true,
+      "treatment": "迁移存档"
+    },
+    {
+      "code": "sectionprocess",
+      "label": "流程管理",
+      "labelKey": "sectionprocess",
+      "sortOrder": 376,
+      "seedVisible": true,
+      "treatment": "迁移存档"
+    },
+    {
+      "code": "agentmg",
+      "label": "Agent 管理",
+      "labelKey": "agentmg",
+      "sortOrder": 378,
+      "seedVisible": true,
+      "treatment": "迁移存档"
+    },
+    {
+      "code": "section.foundation",
+      "label": "业务基础信息",
+      "labelKey": "section.foundation",
+      "sortOrder": 400,
+      "seedVisible": true,
+      "treatment": "迁移存档"
+    },
+    {
+      "code": "section.auditSecurity",
+      "label": "审计安全",
+      "labelKey": "menu.section.auditSecurity",
+      "sortOrder": 600,
+      "seedVisible": true,
+      "treatment": "迁移存档"
+    },
+    {
+      "code": "section.systemConfig",
+      "label": "系统管理",
+      "labelKey": "section.systemConfig",
+      "sortOrder": 900,
+      "seedVisible": true,
+      "treatment": "迁移存档"
+    },
+    {
+      "code": "section.analytics",
+      "label": "智能分析",
+      "labelKey": "section.analytics",
+      "sortOrder": 200,
+      "seedVisible": false,
+      "treatment": "已下线墓碑（b63c7a93 seed 已移除；存量库由 collapse 隐藏，禁止 DELETE）"
+    }
+  ]
+}

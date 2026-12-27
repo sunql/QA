@@ -1,0 +1,9 @@
+{
+  "_synthetic": true,
+  "_note": "Synthetic fixture derived from NAV-01 baseline metadata (b63c7a93); contains no live user data.",
+  "version": "nav-v1",
+  "configVersion": "nav-config-v1",
+  "centers": [],
+  "utilities": [],
+  "warnings": []
+}

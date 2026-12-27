@@ -1,0 +1,88 @@
+{
+  "_synthetic": true,
+  "_note": "Synthetic abnormal menu tree sample; contains no live user data. Input rows mirror menu_config columns (subset). Expected is a normalized assertion summary, not a full DTO.",
+  "name": "duplicate-code",
+  "description": "两行 code 相同；全部同 code 行均排除（不择一），其余健康叶保留。",
+  "input": {
+    "configVersion": "nav-config-v1",
+    "rows": [
+      {
+        "id": 1,
+        "code": "center.data",
+        "parent_id": null,
+        "path": null,
+        "visible": true,
+        "sort_order": 40,
+        "label_key": "nav.center.data",
+        "icon_code": "cluster"
+      },
+      {
+        "id": 2,
+        "code": "group.data.tech.ontology",
+        "parent_id": 1,
+        "path": null,
+        "visible": true,
+        "sort_order": 70,
+        "label_key": "nav.group.data.tech.ontology",
+        "icon_code": "cluster"
+      },
+      {
+        "id": 7,
+        "code": "item.ontology",
+        "parent_id": 2,
+        "path": "/ontology",
+        "visible": true,
+        "sort_order": 10,
+        "label_key": "本体管理",
+        "icon_code": "partition"
+      },
+      {
+        "id": 100,
+        "code": "item.ontology",
+        "parent_id": 2,
+        "path": "/ontology",
+        "visible": true,
+        "sort_order": 11,
+        "label_key": "本体管理",
+        "icon_code": "partition"
+      },
+      {
+        "id": 3,
+        "code": "group.data.tech.lineage",
+        "parent_id": 1,
+        "path": null,
+        "visible": true,
+        "sort_order": 110,
+        "label_key": "nav.group.data.tech.lineage",
+        "icon_code": "cluster"
+      },
+      {
+        "id": 8,
+        "code": "item.lineage",
+        "parent_id": 3,
+        "path": "/lineage",
+        "visible": true,
+        "sort_order": 10,
+        "label_key": "数据血缘",
+        "icon_code": "node"
+      }
+    ]
+  },
+  "expected": {
+    "centerCodes": [
+      "center.data"
+    ],
+    "leafCodes": [
+      "item.lineage"
+    ],
+    "omittedLeafCodes": [
+      "item.ontology"
+    ],
+    "warnings": [
+      {
+        "code": "item.ontology",
+        "reason": "DUPLICATE_CODE"
+      }
+    ]
+  }
+}

@@ -1,0 +1,184 @@
+{
+  "_synthetic": true,
+  "_note": "Synthetic fixture derived from NAV-01 baseline metadata (b63c7a93); contains no live user data.",
+  "version": "nav-v1",
+  "configVersion": "nav-config-v1",
+  "centers": [
+    {
+      "code": "center.data",
+      "kind": "center",
+      "labelKey": "nav.center.data",
+      "shortLabelKey": "nav.center.data.short",
+      "iconCode": "cluster",
+      "sortOrder": 40,
+      "perspectives": [
+        "business"
+      ],
+      "defaultPerspective": "business",
+      "children": [
+        {
+          "code": "group.data.business.architecture",
+          "kind": "group",
+          "labelKey": "nav.group.data.business.architecture",
+          "sortOrder": 10,
+          "perspectives": [
+            "business"
+          ],
+          "children": [
+            {
+              "code": "item.dataDomains",
+              "kind": "page",
+              "labelKey": "数据域",
+              "iconCode": "cluster",
+              "sortOrder": 10,
+              "path": "/data-domains",
+              "placement": "global",
+              "flag": null,
+              "presentationId": "item.dataDomains#business",
+              "canonical": true,
+              "aliasOf": null,
+              "presentations": [
+                {
+                  "id": "item.dataDomains#business",
+                  "perspective": "business",
+                  "canonical": true,
+                  "labelKey": "数据域"
+                }
+              ]
+            },
+            {
+              "code": "item.businessObjects",
+              "kind": "page",
+              "labelKey": "业务对象",
+              "iconCode": "cluster",
+              "sortOrder": 20,
+              "path": "/business-objects",
+              "placement": "global",
+              "flag": null,
+              "presentationId": "item.businessObjects#business",
+              "canonical": true,
+              "aliasOf": null,
+              "presentations": [
+                {
+                  "id": "item.businessObjects#business",
+                  "perspective": "business",
+                  "canonical": true,
+                  "labelKey": "业务对象"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code": "group.data.business.metrics",
+          "kind": "group",
+          "labelKey": "nav.group.data.business.metrics",
+          "sortOrder": 30,
+          "perspectives": [
+            "business"
+          ],
+          "children": [
+            {
+              "code": "item.kpiCatalog",
+              "kind": "page",
+              "labelKey": "业务指标",
+              "iconCode": "number",
+              "sortOrder": 10,
+              "path": "/kpi-catalog",
+              "placement": "global",
+              "flag": null,
+              "presentationId": "item.kpiCatalog#business",
+              "canonical": true,
+              "aliasOf": null,
+              "presentations": [
+                {
+                  "id": "item.kpiCatalog#business",
+                  "perspective": "business",
+                  "canonical": true,
+                  "labelKey": "业务指标"
+                }
+              ]
+            },
+            {
+              "code": "item.kpiGovernance",
+              "kind": "page",
+              "labelKey": "menu.item.kpiGovernance",
+              "iconCode": "dashboard",
+              "sortOrder": 20,
+              "path": "/kpi-governance",
+              "placement": "global",
+              "flag": null,
+              "presentationId": "item.kpiGovernance#business",
+              "canonical": true,
+              "aliasOf": null,
+              "presentations": [
+                {
+                  "id": "item.kpiGovernance#business",
+                  "perspective": "business",
+                  "canonical": true,
+                  "labelKey": "menu.item.kpiGovernance"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code": "group.data.business.workbench",
+          "kind": "group",
+          "labelKey": "nav.group.data.business.workbench",
+          "sortOrder": 40,
+          "perspectives": [
+            "business"
+          ],
+          "children": [
+            {
+              "code": "item.objectWorkbench",
+              "kind": "page",
+              "labelKey": "对象工作台",
+              "iconCode": "appstore",
+              "sortOrder": 10,
+              "path": "/object-workbench",
+              "placement": "global",
+              "flag": null,
+              "presentationId": "item.objectWorkbench#business",
+              "canonical": true,
+              "aliasOf": null,
+              "presentations": [
+                {
+                  "id": "item.objectWorkbench#business",
+                  "perspective": "business",
+                  "canonical": true,
+                  "labelKey": "对象工作台"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "utilities": [
+    {
+      "code": "item.home",
+      "kind": "page",
+      "labelKey": "首页",
+      "iconCode": "appstore",
+      "sortOrder": 10,
+      "path": "/home",
+      "placement": "utility",
+      "flag": null,
+      "presentationId": "item.home#utility",
+      "canonical": true,
+      "aliasOf": null,
+      "presentations": [
+        {
+          "id": "item.home#utility",
+          "perspective": null,
+          "canonical": true,
+          "labelKey": "首页"
+        }
+      ]
+    }
+  ],
+  "warnings": []
+}

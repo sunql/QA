@@ -1,0 +1,115 @@
+{
+  "_synthetic": true,
+  "_note": "Synthetic fixture derived from NAV-01 baseline metadata (b63c7a93); contains no live user data.",
+  "version": "nav-v1",
+  "configVersion": "nav-config-v1",
+  "centers": [
+    {
+      "code": "center.app",
+      "kind": "center",
+      "labelKey": "nav.center.app",
+      "shortLabelKey": "nav.center.app.short",
+      "iconCode": "appstore",
+      "sortOrder": 20,
+      "perspectives": [],
+      "defaultPerspective": null,
+      "children": [
+        {
+          "code": "group.app.procurement",
+          "kind": "group",
+          "labelKey": "nav.group.app.procurement",
+          "sortOrder": 30,
+          "perspectives": [],
+          "children": [
+            {
+              "code": "item.procurementCopilot",
+              "kind": "page",
+              "labelKey": "采购 Copilot",
+              "iconCode": "message",
+              "sortOrder": 10,
+              "path": "/procurement/copilot",
+              "placement": "workspace",
+              "flag": null,
+              "presentationId": "item.procurementCopilot#workspace",
+              "canonical": true,
+              "aliasOf": null,
+              "presentations": [
+                {
+                  "id": "item.procurementCopilot#workspace",
+                  "perspective": null,
+                  "canonical": true,
+                  "labelKey": "采购 Copilot"
+                }
+              ]
+            },
+            {
+              "code": "item.procurementChase",
+              "kind": "page",
+              "labelKey": "menu.item.procurementChase",
+              "iconCode": "partition",
+              "sortOrder": 20,
+              "path": "/procurement/chase",
+              "placement": "workspace",
+              "flag": null,
+              "presentationId": "item.procurementChase#workspace",
+              "canonical": true,
+              "aliasOf": null,
+              "presentations": [
+                {
+                  "id": "item.procurementChase#workspace",
+                  "perspective": null,
+                  "canonical": true,
+                  "labelKey": "menu.item.procurementChase"
+                }
+              ]
+            },
+            {
+              "code": "item.procurementPendingDelivery",
+              "kind": "page",
+              "labelKey": "menu.item.procurementPendingDelivery",
+              "iconCode": "tags",
+              "sortOrder": 30,
+              "path": "/procurement/pending-delivery",
+              "placement": "workspace",
+              "flag": null,
+              "presentationId": "item.procurementPendingDelivery#workspace",
+              "canonical": true,
+              "aliasOf": null,
+              "presentations": [
+                {
+                  "id": "item.procurementPendingDelivery#workspace",
+                  "perspective": null,
+                  "canonical": true,
+                  "labelKey": "menu.item.procurementPendingDelivery"
+                }
+              ]
+            },
+            {
+              "code": "item.procurementAgents",
+              "kind": "page",
+              "labelKey": "menu.item.procurementAgents",
+              "iconCode": "appstore",
+              "sortOrder": 40,
+              "path": "/procurement/agents",
+              "placement": "workspace",
+              "flag": null,
+              "presentationId": "item.procurementAgents#workspace",
+              "canonical": true,
+              "aliasOf": null,
+              "presentations": [
+                {
+                  "id": "item.procurementAgents#workspace",
+                  "perspective": null,
+                  "canonical": true,
+                  "labelKey": "menu.item.procurementAgents"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "utilities": [],
+  "warnings": []
+}

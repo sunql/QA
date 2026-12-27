@@ -1,0 +1,418 @@
+{
+  "_synthetic": true,
+  "_note": "Synthetic fixture derived from NAV-01 baseline metadata (b63c7a93); contains no live user data.",
+  "version": "nav-v1",
+  "configVersion": "nav-config-v1",
+  "centers": [
+    {
+      "code": "center.data",
+      "kind": "center",
+      "labelKey": "nav.center.data",
+      "shortLabelKey": "nav.center.data.short",
+      "iconCode": "cluster",
+      "sortOrder": 40,
+      "perspectives": [
+        "technical"
+      ],
+      "defaultPerspective": "technical",
+      "children": [
+        {
+          "code": "group.data.tech.ingest",
+          "kind": "group",
+          "labelKey": "nav.group.data.tech.ingest",
+          "sortOrder": 60,
+          "perspectives": [
+            "technical"
+          ],
+          "children": [
+            {
+              "code": "item.localImport",
+              "kind": "page",
+              "labelKey": "menu.item.localImport",
+              "iconCode": "import",
+              "sortOrder": 10,
+              "path": "/local-import",
+              "placement": "global",
+              "flag": null,
+              "presentationId": "item.localImport#technical",
+              "canonical": true,
+              "aliasOf": null,
+              "presentations": [
+                {
+                  "id": "item.localImport#technical",
+                  "perspective": "technical",
+                  "canonical": true,
+                  "labelKey": "menu.item.localImport"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code": "group.data.tech.ontology",
+          "kind": "group",
+          "labelKey": "nav.group.data.tech.ontology",
+          "sortOrder": 70,
+          "perspectives": [
+            "technical"
+          ],
+          "children": [
+            {
+              "code": "item.ontology",
+              "kind": "page",
+              "labelKey": "本体管理",
+              "iconCode": "partition",
+              "sortOrder": 10,
+              "path": "/ontology",
+              "placement": "global",
+              "flag": null,
+              "presentationId": "item.ontology#technical",
+              "canonical": true,
+              "aliasOf": null,
+              "focusTarget": {
+                "path": "/ontology",
+                "allowedQuery": {
+                  "tab": [
+                    "class",
+                    "property",
+                    "metric",
+                    "join",
+                    "semanticRelation",
+                    "canvas",
+                    "drafts"
+                  ]
+                }
+              },
+              "presentations": [
+                {
+                  "id": "item.ontology#technical",
+                  "perspective": "technical",
+                  "canonical": true,
+                  "labelKey": "本体管理",
+                  "focusTarget": {
+                    "path": "/ontology",
+                    "allowedQuery": {
+                      "tab": [
+                        "class",
+                        "property",
+                        "metric",
+                        "join",
+                        "semanticRelation",
+                        "canvas",
+                        "drafts"
+                      ]
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "code": "item.ontologyProperties",
+              "kind": "page",
+              "labelKey": "本体属性管理",
+              "iconCode": "tags",
+              "sortOrder": 20,
+              "path": "/ontology-properties",
+              "placement": "global",
+              "flag": null,
+              "presentationId": "item.ontologyProperties#technical",
+              "canonical": true,
+              "aliasOf": null,
+              "presentations": [
+                {
+                  "id": "item.ontologyProperties#technical",
+                  "perspective": "technical",
+                  "canonical": true,
+                  "labelKey": "本体属性管理"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code": "group.data.tech.ontologyGov",
+          "kind": "group",
+          "labelKey": "nav.group.data.tech.ontologyGov",
+          "sortOrder": 80,
+          "perspectives": [
+            "technical"
+          ],
+          "children": [
+            {
+              "code": "item.discoveryReview",
+              "kind": "page",
+              "labelKey": "本体发现",
+              "iconCode": "audit",
+              "sortOrder": 10,
+              "path": "/discovery-review",
+              "placement": "global",
+              "flag": null,
+              "presentationId": "item.discoveryReview#technical",
+              "canonical": true,
+              "aliasOf": null,
+              "presentations": [
+                {
+                  "id": "item.discoveryReview#technical",
+                  "perspective": "technical",
+                  "canonical": true,
+                  "labelKey": "本体发现"
+                }
+              ]
+            },
+            {
+              "code": "item.semanticRelease",
+              "kind": "page",
+              "labelKey": "menu.item.semanticRelease",
+              "iconCode": "workflow",
+              "sortOrder": 20,
+              "path": "/semantic-release",
+              "placement": "global",
+              "flag": null,
+              "presentationId": "item.semanticRelease#technical",
+              "canonical": true,
+              "aliasOf": null,
+              "presentations": [
+                {
+                  "id": "item.semanticRelease#technical",
+                  "perspective": "technical",
+                  "canonical": true,
+                  "labelKey": "menu.item.semanticRelease"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code": "group.data.tech.semantics",
+          "kind": "group",
+          "labelKey": "nav.group.data.tech.semantics",
+          "sortOrder": 90,
+          "perspectives": [
+            "technical"
+          ],
+          "children": [
+            {
+              "code": "item.features",
+              "kind": "page",
+              "labelKey": "menu.item.features",
+              "iconCode": "cluster",
+              "sortOrder": 10,
+              "path": "/features",
+              "placement": "global",
+              "flag": null,
+              "presentationId": "item.features#technical",
+              "canonical": true,
+              "aliasOf": null,
+              "presentations": [
+                {
+                  "id": "item.features#technical",
+                  "perspective": "technical",
+                  "canonical": true,
+                  "labelKey": "menu.item.features"
+                }
+              ]
+            },
+            {
+              "code": "item.entityMapping",
+              "kind": "page",
+              "labelKey": "编码映射",
+              "iconCode": "code",
+              "sortOrder": 20,
+              "path": "/entity-mapping",
+              "placement": "global",
+              "flag": null,
+              "presentationId": "item.entityMapping#technical",
+              "canonical": true,
+              "aliasOf": null,
+              "presentations": [
+                {
+                  "id": "item.entityMapping#technical",
+                  "perspective": "technical",
+                  "canonical": true,
+                  "labelKey": "编码映射"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code": "group.data.tech.quality",
+          "kind": "group",
+          "labelKey": "nav.group.data.tech.quality",
+          "sortOrder": 100,
+          "perspectives": [
+            "technical"
+          ],
+          "children": [
+            {
+              "code": "item.dataQuality",
+              "kind": "page",
+              "labelKey": "menu.item.dataQuality",
+              "iconCode": "audit",
+              "sortOrder": 10,
+              "path": "/data-quality",
+              "placement": "global",
+              "flag": null,
+              "presentationId": "item.dataQuality#technical",
+              "canonical": true,
+              "aliasOf": null,
+              "focusTarget": {
+                "path": "/data-quality",
+                "allowedQuery": {
+                  "tab": [
+                    "rules",
+                    "scores",
+                    "governanceQuality",
+                    "reports",
+                    "generate"
+                  ]
+                }
+              },
+              "presentations": [
+                {
+                  "id": "item.dataQuality#technical",
+                  "perspective": "technical",
+                  "canonical": true,
+                  "labelKey": "menu.item.dataQuality",
+                  "focusTarget": {
+                    "path": "/data-quality",
+                    "allowedQuery": {
+                      "tab": [
+                        "rules",
+                        "scores",
+                        "governanceQuality",
+                        "reports",
+                        "generate"
+                      ]
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "code": "item.dataQualityRuleParams",
+              "kind": "page",
+              "labelKey": "menu.item.dataQualityRuleParams",
+              "iconCode": "audit",
+              "sortOrder": 20,
+              "path": "/data-quality/rule-params",
+              "placement": "global",
+              "flag": null,
+              "presentationId": "item.dataQualityRuleParams#technical",
+              "canonical": true,
+              "aliasOf": null,
+              "presentations": [
+                {
+                  "id": "item.dataQualityRuleParams#technical",
+                  "perspective": "technical",
+                  "canonical": true,
+                  "labelKey": "menu.item.dataQualityRuleParams"
+                }
+              ]
+            },
+            {
+              "code": "item.dataQualityGenerate",
+              "kind": "page",
+              "labelKey": "数据质量生成",
+              "iconCode": "audit",
+              "sortOrder": 30,
+              "path": "/data-quality/generate",
+              "placement": "global",
+              "flag": null,
+              "presentationId": "item.dataQualityGenerate#technical",
+              "canonical": true,
+              "aliasOf": null,
+              "focusTarget": {
+                "path": "/data-quality",
+                "query": {
+                  "tab": "generate"
+                }
+              },
+              "presentations": [
+                {
+                  "id": "item.dataQualityGenerate#technical",
+                  "perspective": "technical",
+                  "canonical": true,
+                  "labelKey": "数据质量生成",
+                  "focusTarget": {
+                    "path": "/data-quality",
+                    "query": {
+                      "tab": "generate"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "code": "item.dataQualityReport",
+              "kind": "page",
+              "labelKey": "menu.item.dataQualityReport",
+              "iconCode": "fund",
+              "sortOrder": 40,
+              "path": "/data-quality/reports",
+              "placement": "global",
+              "flag": null,
+              "presentationId": "item.dataQualityReport#technical",
+              "canonical": true,
+              "aliasOf": null,
+              "focusTarget": {
+                "path": "/data-quality",
+                "query": {
+                  "tab": "reports"
+                }
+              },
+              "presentations": [
+                {
+                  "id": "item.dataQualityReport#technical",
+                  "perspective": "technical",
+                  "canonical": true,
+                  "labelKey": "menu.item.dataQualityReport",
+                  "focusTarget": {
+                    "path": "/data-quality",
+                    "query": {
+                      "tab": "reports"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code": "group.data.tech.lineage",
+          "kind": "group",
+          "labelKey": "nav.group.data.tech.lineage",
+          "sortOrder": 110,
+          "perspectives": [
+            "technical"
+          ],
+          "children": [
+            {
+              "code": "item.lineage",
+              "kind": "page",
+              "labelKey": "menu.item.lineage",
+              "iconCode": "node",
+              "sortOrder": 10,
+              "path": "/lineage",
+              "placement": "global",
+              "flag": null,
+              "presentationId": "item.lineage#technical",
+              "canonical": true,
+              "aliasOf": null,
+              "presentations": [
+                {
+                  "id": "item.lineage#technical",
+                  "perspective": "technical",
+                  "canonical": true,
+                  "labelKey": "menu.item.lineage"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "utilities": [],
+  "warnings": []
+}

@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from scripts.eval.fusion.approval import isBusinessApproved
+from scripts.eval.fusion.approved_rules import approvedRuleTraces
 from scripts.eval.fusion.degradation import (
     buildDegradationCases,
     judgeDegradations,
@@ -192,8 +193,10 @@ def commandDegrade(args: argparse.Namespace) -> int:
 def commandDiff(args: argparse.Namespace) -> int:
     """模式对照（**10 不得改数值**；**01 的变化须能追溯到获准规则**）。
 
-    ⚠️ 本包**不提供**获准规则登记册（规则由 B 线 RULE-01 负责）⇒ 01 模式
-    若出现 SQL 差异，一律记 ``UNTRACEABLE``（**不可追溯**），**不判通过**。
+    ``--approved-rules`` 必须取 R13 交付的 ``approved-rules.json``（规则号、
+    正式版、生效起止 UTC、批准人、来源）。无有效批准来源（空表 / 缺失 / 草稿 /
+    缺字段 / 非法有效期）⇒ 01 模式若出现 SQL 差异，一律记 ``UNTRACEABLE``
+    （**不可追溯**），**不判通过**；**不得**用候选预跑或草稿规则充当已批准。
     """
     loaded = loadCasesFile(args.runs)
     rows = [row for row in loaded[0] if isinstance(row, dict)]
@@ -244,13 +247,13 @@ def commandDiff(args: argparse.Namespace) -> int:
                     verdict = "SAME"
                     detail = "SQL 一致（无获准规则 ⇒ 计划不应改变）"
                 elif approvedRules:
-                    verdict = "SAME" if approvedRules else "DIFF"
-                    detail = "SQL 变化（须核对生效批准规则）"
+                    verdict = "SAME"
+                    detail = "SQL 变化可追溯到 R13 已批准规则登记（见 rule_trace）"
                 else:
                     verdict = "UNTRACEABLE"
                     detail = (
-                        "SQL 变化但**无获准规则登记册**可追溯 ⇒ 不可判定，不判通过"
-                        "（获准规则由 B 线 RULE-01 提供）"
+                        "SQL 变化但**无已批准规则来源**（R13 approved-rules.json "
+                        "为空/无效）⇒ 不可追溯，不判通过"
                     )
             else:
                 verdict = "SAME" if (valuesEqual and sqlSame) else "DIFF"
@@ -302,16 +305,8 @@ def _valuesOf(record: dict[str, Any]) -> list[tuple[str, Any]]:
 
 
 def _loadApprovedRules(path: str) -> list[str]:
-    """获准规则清单（**可选**；缺省为空 ⇒ 01 的差异不可追溯）。"""
-    if not path:
-        return []
-    target = Path(path)
-    if not target.is_file():
-        return []
-    payload = json.loads(target.read_text(encoding="utf-8"))
-    if isinstance(payload, list):
-        return [str(item) for item in payload]
-    return [str(item) for item in (payload.get("rules") or [])]
+    """已批准规则追溯串（只认 R13 格式；无批准来源 ⇒ 空 ⇒ 01 差异不可追溯）。"""
+    return list(approvedRuleTraces(path))
 def commandScore(args: argparse.Namespace) -> int:
     """评分（**只评业务已签核题**；候选集永远评不成通过）。"""
     loaded = loadCasesFile(args.cases)

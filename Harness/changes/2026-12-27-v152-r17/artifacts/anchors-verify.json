@@ -1,0 +1,52 @@
+{
+  "baseline": "fe2fe77e0ed325085945ef8c921f41dd30149e36",
+  "method": "golden.json lookup + pypdf 原文逐页归一化子串命中（与 build_corpus._normalize 同口径）+ contract_fixture.verifyCorpusAnchor + 生产 buildClearanceFilter 规则比对",
+  "cases": [
+    {
+      "document_id": "DOC-EVAL-001",
+      "anchor": "DOC-EVAL-001#p1",
+      "golden_case_id": "c-001",
+      "expected_pages": "1",
+      "locator_anchors": "0.3%",
+      "hit_pages": "1",
+      "verified": true,
+      "detail": "金标页 (1,) / 语料命中页 (1,)；定位串 ('0.3%',)",
+      "case_id": "FUSION-013",
+      "evidence_ref": "DOC-EVAL-001#p1"
+    },
+    {
+      "document_id": "DOC-EVAL-001",
+      "anchor": "DOC-EVAL-001#p1",
+      "golden_case_id": "c-002",
+      "expected_pages": "1",
+      "locator_anchors": "30%作为预付款",
+      "hit_pages": "1",
+      "verified": true,
+      "detail": "金标页 (1,) / 语料命中页 (1,)；定位串 ('30%作为预付款',)",
+      "case_id": "FUSION-014",
+      "evidence_ref": "DOC-EVAL-001#p1"
+    }
+  ],
+  "goldenContainsClauseAnchor": false,
+  "corpusFiles": {
+    "DOC-EVAL-001": {
+      "file": "contract_001.pdf",
+      "pages": 1,
+      "securityLevel": "L1",
+      "goldenCases": [
+        "c-001",
+        "c-002"
+      ]
+    },
+    "DOC-EVAL-002": {
+      "file": "contract_002.pdf",
+      "pages": 1,
+      "securityLevel": "L2",
+      "goldenCases": [
+        "c-003",
+        "c-004"
+      ],
+      "documentCatalogSeeded": false
+    }
+  }
+}

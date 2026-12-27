@@ -1,0 +1,21 @@
+issue_id,title,owner,severity,status,r17_check,retest_condition,evidence
+O-1,业务批准=0 ⇒ G2 40×4 分母为空 ⇒ 不可签,业务负责人（签核）+ 采购业务负责人,P0（阻断 G2）,未关闭,R17 复核：40 题全 candidate、approved=0；recheck approved-roster 退出码 3；G2 不可签,40 题逐题签核并填 reviewer_ref；A5 按同名册复跑 40×4,recheck/approved-roster.summary.json
+O-2,12 项口径争议（Q1～Q12）全部未裁定,各争议责任人（法务/采购业务/安全/数据口径）,P0（阻断签核）,未关闭,R17 复核：12/12 未裁定，见 disputes.csv；未静默移出分母,裁定并回写审批册 §5；见 disputes.csv 各行责任人,disputes.csv
+O-3,规则候选进不了审阅入口（409 提示已过期）,C4 → B2,P0（L2 #1）,待合入（R13 已交）,R13 分支 feat/v152-r13（47683428/29331db2）已交专用动作与提示修复，未合入基线 fe2fe77e；R17 不越线,R13 合入并 R18 联验,R13 worktree summary.md
+O-4,#325 真实 RULE 候选未交付 payload,C4（交付）+ B2（消费）,P1,未关闭（R13 侧契约已扩）,R13 已定义 payload.definition 契约；真实候选 payload 交付仍待 C4,真实候选补 payload 后复跑 POST /from-candidate/{id},R13 design.md §2
+O-5,引用粒度：生产文档级 vs 题库页级 ⇒ 引用准确率结构性不可达,A03（回答引用）/ C 线 INT-02,P0（阻断 G2 引用指标）,未关闭,R17 recheck：citation_state=document_level 26；score CITATION_ANCHOR_MISMATCH ×2（013 10/11）,上游产出页级/版本级引用后重跑同题,"recheck/mode-results.csv, recheck/score.json"
+O-6,量纲互斥：013 记 0.3（=0.3%）vs 014 记 0.3（=30%）,A04（题库 owner）,P0（阻断条款题签署）,未关闭,R17 锚点核验：原文 0.3% 与 30% 均在 contract_001.pdf p1；题库值仍均记 0.3；实测 014 得 30 判 FAIL,题库修订并升版本；A5 按新题库复跑,"anchors.csv, fixtures/fusion/cases.jsonl"
+O-7,FUSION-013 breakdown.per_day=0.003 与 value=0.3 差 100 倍且契约无 breakdown,A04,P1,未关闭,R17 复核：cases.jsonl 仍 breakdown={per_day:0.003}；生成契约无 breakdown,A04 修订题库/契约；A5 复跑,fixtures/fusion/cases.jsonl
+O-8,题库 unit=比例 与原文 % 词表不一致,A04,P1,未关闭,R17 复核：cases.jsonl unit 仍为 比例；原文与模型给 %,A04 统一单位词表,fixtures/fusion/cases.jsonl
+O-9,题库无模式相关期望 ⇒ 增强关闭正确拒答被判 ANSWER_REFUSED,A04 + A5,P1,未关闭,R17 recheck：score ANSWER_REFUSED ×6（013/014 00/01）；题库仍无 denyModes,A04 裁定增强关闭模式是否计分并写入契约,recheck/score.json
+O-10,换版定位（旧版本失效）依赖 C 线 v2 检索,C 线 INT-02,P1,未关闭,R17 未执行（依赖 C 线）,v2 检索就绪后按同名册复跑,verification.md
+O-11,无获准规则登记册 ⇒ 01 差异恒记 UNTRACEABLE,B 线 RULE-01（B2）/ R13,P1,部分关闭（代码已实现；规则数据待审批）,R17 已实现 --approved-rules 只读 R13 approved-rules.json 六字段校验；无来源记 UNTRACEABLE；R13 交付空表 rules=[]，实测 013/014 等 01 判定按规则路径；规则仍待审批发布,R13 回填已批准已发布规则后重跑 T05 diff,"backend/scripts/eval/fusion/approved_rules.py, artifacts/recheck/mode-diff.csv"
+O-12,跨组织撤权未走真实授权面（评测身份为构造 CurrentUser）,D1,P1,未关闭,"R17 复核：_evalUser 固定 roles=(purchaser,) dbUserId=0，未走真实授权面；见 R17-N2",D1 交可撤权隔离身份后复跑,v15_runner_docs.py:677
+O-13,无 Milvus 真实向量召回（确定性替身）,B / C 线,P0（正式证据）,未关闭,R17 未重跑；沿用 int-03 候选预跑证据（代码同版本 feat/v152-a5=HEAD）,三库对账后用真实召回复跑同名册,int-03 design.md §3
+O-14,建模漏报分母是真值集而非授权快照,C4 + 业务建模人员,P1,未关闭,R17 未涉及（沿用 R17 范围外）,真值集扩为覆盖快照全列+外键+规则/指标版本化名册,int-03 issues.md
+O-15,驳回零真实证据（decided=0）,业务建模人员 + C4,P1,未关闭,R17 未涉及,对真实候选做人工处置并回填 decided/adopted,int-03 issues.md
+O-16,冲突场景「并列说明不一致」断言从未成立,A3（回答口径）+ A5（断言措辞）,P2,未关闭,R17 recheck 未重跑模型；int-03 记录 conflict 1 PASS / 7 FAIL（6 数据题+014）,裁定是否必须显式并列后再复跑；不得直接降门槛,int-03 artifacts/conflict/runs-summary.json
+O-17,B3 Oracle/MySQL 各 15 项待验,B3,P1,未关闭,R17 未涉及,三库齐备环境复跑,int-03 issues.md
+O-18,双 registry 热更新未验证,D 线,P2,未关闭,R17 未涉及,两副本环境实测后回填,int-03 issues.md
+R17-N1,015～020 锚点 #clause-N 不在 golden、原件无对应事实；DOC-EVAL-002 为 L2 未授权且未入目录,C 线（原件版本/锚点）+ 法务/合同负责人（Q9）,P0（阻断 6 题签署）,新增（未关闭）,R17 逐题核原件 contract_002.pdf（1 页七条）：锚点不可核；授权 L2∉L0/L1；6 题均不可签；不补造页码,C 线提供含条款锚点的原件版本与授权；见 anchors.csv,anchors.csv
+R17-N2,评测身份构造 _evalUser 固定 purchaser/dbUserId=0，未按 identity_ref 的 role=legal 构造,A5 / D1,P1,新增（待登记处理）,R17 核授权时发现：015～020 身份 role=legal;org=A 实际评测身份为 purchaser；影响授权核验口径,由 A5/D1 确认是否改为按 identity_ref 构造真实授权面,v15_runner_docs.py:677

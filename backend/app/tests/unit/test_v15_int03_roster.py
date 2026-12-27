@@ -483,3 +483,170 @@ class TestRosterDedupKey:
         assert marks[0]["duplicate_of"] == "FUSION-001"
         summary = approvedRosterSummary(rows)
         assert summary["uniqueAfterDedup"] == summary["total"] - 1
+
+
+class TestApprovedRulesSource:
+    """V1.5.2 R17.T05：``--approved-rules`` 只认 R13 交付的已批准规则来源。
+
+    口径（R17.T05 增补条文）：
+
+    - 必须取 R13 交付的 ``approved-rules.json``（规则号、正式版、生效起止 UTC、
+      批准人、来源）；
+    - 无批准来源（空表 / 缺失 / 草稿或候选 / 缺字段 / 非法有效期）时，
+      规则相关变化一律记 ``UNTRACEABLE``，**不得**用候选预跑或草稿规则充当已批准。
+    """
+
+    _VALID_RULE = {
+        "ruleCode": "RULE-001",
+        "formalVersion": "1",
+        "effectiveFromUtc": "2026-12-01",
+        "effectiveToUtc": "2027-01-01",
+        "approvedBy": "procurement-owner",
+        "source": "candidate-17/v152-rule01/1.0",
+    }
+
+    def _write(self, tmp_path: Path, payload: object) -> str:
+        target = tmp_path / "approved-rules.json"
+        target.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+        return str(target)
+
+    def _r13(self, rules: list[object]) -> dict[str, object]:
+        return {"schemaVersion": "v152-r13/1.0", "rules": rules, "pending": []}
+
+    def test_emptyR13FileHasNoApprovedSource(self, tmp_path: Path) -> None:
+        from scripts.eval.fusion.approved_rules import (
+            approvedRuleTrace,
+            loadApprovedRules,
+        )
+
+        path = self._write(tmp_path, self._r13([]))
+        assert loadApprovedRules(path) == ()
+        assert approvedRuleTrace(path) == ""
+
+    def test_plainStringListIsNotApprovedSource(self, tmp_path: Path) -> None:
+        from scripts.eval.fusion.approved_rules import (
+            approvedRuleTrace,
+            loadApprovedRules,
+        )
+
+        path = self._write(tmp_path, {"rules": ["RULE-DRAFT-001"]})
+        assert loadApprovedRules(path) == ()
+        assert approvedRuleTrace(path) == ""
+
+    def test_ruleMissingApprovalFieldsIsRejected(self, tmp_path: Path) -> None:
+        from scripts.eval.fusion.approved_rules import loadApprovedRules
+
+        partial = {
+            key: value
+            for key, value in self._VALID_RULE.items()
+            if key not in ("approvedBy", "source")
+        }
+        path = self._write(tmp_path, self._r13([partial]))
+        assert loadApprovedRules(path) == ()
+
+    def test_ruleWithInvalidWindowIsRejected(self, tmp_path: Path) -> None:
+        from scripts.eval.fusion.approved_rules import loadApprovedRules
+
+        reversedWindow = dict(
+            self._VALID_RULE,
+            effectiveFromUtc="2027-01-01",
+            effectiveToUtc="2026-12-01",
+        )
+        path = self._write(tmp_path, self._r13([reversedWindow]))
+        assert loadApprovedRules(path) == ()
+        nonUtc = dict(
+            self._VALID_RULE, effectiveFromUtc="2026-12-01T00:00:00+08:00"
+        )
+        path2 = self._write(tmp_path, self._r13([nonUtc]))
+        assert loadApprovedRules(path2) == ()
+
+    def test_validR13RuleIsAcceptedWithTrace(self, tmp_path: Path) -> None:
+        from scripts.eval.fusion.approved_rules import (
+            approvedRuleTrace,
+            loadApprovedRules,
+        )
+
+        path = self._write(tmp_path, self._r13([self._VALID_RULE]))
+        rules = loadApprovedRules(path)
+        assert len(rules) == 1
+        assert rules[0].ruleCode == "RULE-001"
+        trace = approvedRuleTrace(path)
+        assert "RULE-001@1" in trace
+        assert "2026-12-01" in trace
+        assert "procurement-owner" in trace
+        assert "candidate-17" in trace
+
+    def _runs(self, tmp_path: Path) -> str:
+        rows = [
+            {
+                "sample_id": "V15-ORG-A",
+                "mode": "00",
+                "sql_digest": "aaa",
+                "values": [
+                    {"metric": "overdue_rows", "value": 2},
+                    {"metric": "overdue_units", "value": 60},
+                ],
+            },
+            {
+                "sample_id": "V15-ORG-A",
+                "mode": "01",
+                "sql_digest": "bbb",
+                "values": [
+                    {"metric": "overdue_rows", "value": 2},
+                    {"metric": "overdue_units", "value": 60},
+                ],
+            },
+        ]
+        target = tmp_path / "runs.jsonl"
+        target.write_text(
+            "\n".join(json.dumps(row) for row in rows) + "\n", encoding="utf-8"
+        )
+        return str(target)
+
+    def _diff(self, tmp_path: Path, runs: str, rulesPath: str | None) -> tuple[int, str]:
+        from scripts.eval.run_fusion_v15 import main as runMain
+
+        out = tmp_path / "mode-diff.csv"
+        argv = ["diff", "--runs", runs, "--out", str(out)]
+        if rulesPath is not None:
+            argv += ["--approved-rules", rulesPath]
+        exitCode = runMain(argv)
+        return exitCode, out.read_text(encoding="utf-8")
+
+    def test_sqlChangeWithoutApprovedSourceIsUntraceable(self, tmp_path: Path) -> None:
+        runs = self._runs(tmp_path)
+        exitCode, csvText = self._diff(tmp_path, runs, None)
+        assert exitCode == 1
+        assert "01_vs_00,UNTRACEABLE" in csvText
+
+    def test_sqlChangeWithR13EmptyFileIsUntraceable(self, tmp_path: Path) -> None:
+        runs = self._runs(tmp_path)
+        path = self._write(tmp_path, self._r13([]))
+        exitCode, csvText = self._diff(tmp_path, runs, path)
+        assert exitCode == 1
+        assert "01_vs_00,UNTRACEABLE" in csvText
+
+    def test_sqlChangeWithDraftRuleFileIsUntraceable(self, tmp_path: Path) -> None:
+        runs = self._runs(tmp_path)
+        path = self._write(tmp_path, {"rules": ["RULE-DRAFT-001"]})
+        exitCode, csvText = self._diff(tmp_path, runs, path)
+        assert exitCode == 1
+        assert "01_vs_00,UNTRACEABLE" in csvText
+
+    def test_sqlChangeWithApprovedRuleIsTraceable(self, tmp_path: Path) -> None:
+        runs = self._runs(tmp_path)
+        path = self._write(tmp_path, self._r13([self._VALID_RULE]))
+        exitCode, csvText = self._diff(tmp_path, runs, path)
+        assert exitCode == 0
+        assert "01_vs_00,SAME" in csvText
+        assert "RULE-001@1" in csvText
+
+    def test_runnerRuleTraceReadsR13Format(self, tmp_path: Path) -> None:
+        from scripts.eval.fusion.v15_runner_docs import ruleTraceOf
+
+        empty = self._write(tmp_path, self._r13([]))
+        assert ruleTraceOf(empty) == ""
+        draft = self._write(tmp_path, {"rules": ["RULE-DRAFT-001"]})
+        assert ruleTraceOf(draft) == ""
+        valid = self._write(tmp_path, self._r13([self._VALID_RULE]))
+        assert "RULE-001@1" in ruleTraceOf(valid)

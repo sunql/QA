@@ -1,7 +1,7 @@
 /** 布局 token（Deep Space Blue 设计体系 V1.0 §6）。
  *
- * 数值全部来自设计规范 §6 的 CSS 变量块：
- * 外部留白 16、一级图标轨 72、二级面板 240、双层侧栏 312、TopBar 64、
+ * 数值来自七大中心 UI 设计规范 §2.2（NAV-03 目标值）：
+ * 外部留白 16、一级图标轨 88、二级面板 236、双层侧栏 324、全宽顶栏 72、
  * 菜单项 42、分组间距 32、用户区 72；圆角 8 / 12 / 20；
  * 动画 150 / 220 / 300 + 文字延迟 80ms；z-index 100 / 200 / 300。
  *
@@ -37,10 +37,10 @@ export interface LayoutTokens {
 
 export const LAYOUT_TOKENS: LayoutTokens = {
   layoutGutter: 16,
-  railWidth: 72,
-  navPanelWidth: 240,
-  sidebarWidth: 312,
-  headerHeight: 64,
+  railWidth: 88,
+  navPanelWidth: 236,
+  sidebarWidth: 324,
+  headerHeight: 72,
   menuItemHeight: 42,
   menuGroupGap: 32,
   userDockHeight: 72,

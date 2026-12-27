@@ -2,9 +2,9 @@
  *
  * | 视口 | 导航形态 |
  * |------|----------|
- * | ≥1440 | 双层固定展开（auto/expanded） |
- * | 1024–1439 | 72px 图标轨，点击/悬停展开 |
- * | 768–1023 | 72px 图标轨，点击覆盖面板 |
+ * | ≥1280 | 双层固定展开（auto/expanded，默认三栏） |
+ * | 1024–1279 | 88px 图标轨，可折叠/展开（点击/悬停浮层） |
+ * | 768–1023 | 88px 图标轨，点击覆盖面板 |
  * | <768 | Drawer |
  *
  * 视口判断走 matchMedia（而不是只看 innerWidth）：浏览器端能订阅跨断点
@@ -19,7 +19,7 @@ export type ViewportClass = "wide" | "medium" | "overlay" | "mobile";
 export type ResponsiveMode = "expanded" | "rail" | "overlay" | "drawer";
 
 export const BREAKPOINTS = {
-  wide: 1440,
+  wide: 1280,
   desktop: 1024,
   tablet: 768,
 } as const;

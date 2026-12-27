@@ -1,0 +1,28 @@
+{
+  "batch": "v152-int03-replay",
+  "candidate_version": "e3729816",
+  "model_ref": "Qwen3.8-27B-4bit",
+  "sha": "e37298169cd5d21f8f70a6f40c81e07901fec91a",
+  "environment": "local-pg:qa_metadata_test_v152_a5@localhost",
+  "modes": [
+    "00",
+    "10",
+    "01",
+    "11"
+  ],
+  "samples": [
+    "V15-ORG-A",
+    "V15-SUPPLIER-A",
+    "V15-CROSS-ORG",
+    "V15-ANOMALY",
+    "V15-SAME-DAY",
+    "V15-REVOKED-B",
+    "FUSION-013",
+    "FUSION-014"
+  ],
+  "passed": 30,
+  "failed": 2,
+  "blocked": 0,
+  "records": 32,
+  "note": "本轮为 **候选预跑**（题库业务批准为空 ⇒ 正式评分阻塞）；数据层通过**不替代**生成与引用验收。"
+}

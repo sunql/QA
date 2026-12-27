@@ -1,0 +1,26 @@
+candidate_id,candidate_type,target_key,status,invalid_reason,source_refs,source_resolves_in_snapshot,corpus_entity,in_truth_set,verdict,note
+1,OBJECT,class:PurchaseOrder,PROPOSED,,table:T_PO.;column:T_PO.PO_NO;column:T_PO.ORDER_DATE;column:T_PO.ORDER_AMOUNT;column:T_PO.ORDER_STATUS,Y,T_PO,Y,correct,命中真值集
+2,OBJECT,class:PurchaseOrderItem,PROPOSED,,table:T_PO_ITEM.;column:T_PO_ITEM.ITEM_ID;column:T_PO_ITEM.PO_NO;column:T_PO_ITEM.ITEM_CODE;column:T_PO_ITEM.QUANTITY;column:T_PO_ITEM.UNIT_PRICE,Y,T_PO_ITEM,Y,correct,命中真值集
+3,OBJECT,class:Supplier,PROPOSED,,table:T_SUPPLIER.;column:T_SUPPLIER.SUPPLIER_CODE;column:T_SUPPLIER.SUPPLIER_NAME;column:T_SUPPLIER.CONTACT;document:.,Y,T_SUPPLIER,Y,correct,命中真值集
+4,PROPERTY,property:PurchaseOrder.poNo,PROPOSED,,table:T_PO.;column:T_PO.PO_NO,Y,T_PO.PO_NO,N,naming_variant,与真值集某条**同一对象的另一种写法**（命名未归一）⇒ 同时被记成漏报 + 误判，属命名口径缺口
+5,PROPERTY,property:PurchaseOrder.supplierCode,PROPOSED,,table:T_PO.;column:T_PO.SUPPLIER_CODE;table:T_SUPPLIER.,Y,T_PO.SUPPLIER_CODE,Y,correct,命中真值集
+6,PROPERTY,property:PurchaseOrder.orderDate,PROPOSED,,table:T_PO.;column:T_PO.ORDER_DATE,Y,T_PO.ORDER_DATE,Y,correct,命中真值集
+7,PROPERTY,property:PurchaseOrder.orderAmount,PROPOSED,,table:T_PO.;column:T_PO.ORDER_AMOUNT,Y,T_PO.ORDER_AMOUNT,N,truth_set_gap,快照内真实存在，但真值集未收录 ⇒ 属真值集缺口（非模型错）
+8,PROPERTY,property:PurchaseOrder.orderStatus,PROPOSED,,table:T_PO.;column:T_PO.ORDER_STATUS,Y,T_PO.ORDER_STATUS,N,truth_set_gap,快照内真实存在，但真值集未收录 ⇒ 属真值集缺口（非模型错）
+9,PROPERTY,property:PurchaseOrderItem.itemId,PROPOSED,,table:T_PO_ITEM.;column:T_PO_ITEM.ITEM_ID,Y,T_PO_ITEM.ITEM_ID,N,truth_set_gap,快照内真实存在，但真值集未收录 ⇒ 属真值集缺口（非模型错）
+10,PROPERTY,property:PurchaseOrderItem.poNo,PROPOSED,,table:T_PO_ITEM.;column:T_PO_ITEM.PO_NO;table:T_PO.,Y,T_PO_ITEM.PO_NO,N,naming_variant,与真值集某条**同一对象的另一种写法**（命名未归一）⇒ 同时被记成漏报 + 误判，属命名口径缺口
+11,PROPERTY,property:PurchaseOrderItem.itemCode,PROPOSED,,table:T_PO_ITEM.;column:T_PO_ITEM.ITEM_CODE,Y,T_PO_ITEM.ITEM_CODE,Y,correct,命中真值集
+12,PROPERTY,property:PurchaseOrderItem.quantity,PROPOSED,,table:T_PO_ITEM.;column:T_PO_ITEM.QUANTITY,Y,T_PO_ITEM.QUANTITY,Y,correct,命中真值集
+13,PROPERTY,property:PurchaseOrderItem.unitPrice,PROPOSED,,table:T_PO_ITEM.;column:T_PO_ITEM.UNIT_PRICE,Y,T_PO_ITEM.UNIT_PRICE,N,truth_set_gap,快照内真实存在，但真值集未收录 ⇒ 属真值集缺口（非模型错）
+14,PROPERTY,property:Supplier.supplierCode,PROPOSED,,table:T_SUPPLIER.;column:T_SUPPLIER.SUPPLIER_CODE,Y,T_SUPPLIER.SUPPLIER_CODE,Y,correct,命中真值集
+15,PROPERTY,property:Supplier.supplierName,PROPOSED,,table:T_SUPPLIER.;column:T_SUPPLIER.SUPPLIER_NAME,Y,T_SUPPLIER.SUPPLIER_NAME,N,truth_set_gap,快照内真实存在，但真值集未收录 ⇒ 属真值集缺口（非模型错）
+16,PROPERTY,property:Supplier.contact,PROPOSED,,table:T_SUPPLIER.;column:T_SUPPLIER.CONTACT,Y,T_SUPPLIER.CONTACT,N,truth_set_gap,快照内真实存在，但真值集未收录 ⇒ 属真值集缺口（非模型错）
+17,RELATION,relation:PurchaseOrder#CONTAINS#PurchaseOrderItem,PROPOSED,,table:T_PO.;table:T_PO_ITEM.;column:T_PO_ITEM.PO_NO;column:T_PO.PO_NO,Y,T_PO→T_PO_ITEM,N,truth_set_gap,快照内真实存在，但真值集未收录 ⇒ 属真值集缺口（非模型错）
+18,RELATION,relation:Supplier#SUPPLIES#PurchaseOrder,PROPOSED,,table:T_PO.;table:T_SUPPLIER.;column:T_PO.SUPPLIER_CODE;column:T_SUPPLIER.SUPPLIER_CODE,Y,T_PO→T_SUPPLIER,N,truth_set_gap,快照内真实存在，但真值集未收录 ⇒ 属真值集缺口（非模型错）
+19,RELATION,relation:PurchaseOrder#RELATED_TO#Supplier,PROPOSED,,table:T_PO.;table:T_SUPPLIER.;column:T_PO.SUPPLIER_CODE;column:T_SUPPLIER.SUPPLIER_CODE,Y,T_PO→T_SUPPLIER,N,truth_set_gap,快照内真实存在，但真值集未收录 ⇒ 属真值集缺口（非模型错）
+20,TERM,term:采购订单,PROPOSED,,table:T_PO.;column:T_PO.PO_NO;document:.,Y,,N,unmatched,未在快照内找到对应对象
+21,TERM,term:供应商,PROPOSED,,table:T_SUPPLIER.;column:T_SUPPLIER.SUPPLIER_CODE;document:.,Y,,N,unmatched,未在快照内找到对应对象
+22,RULE,rule:RULE-PO-HEADER-ITEM-001,PROPOSED,,table:T_PO.;table:T_PO_ITEM.;column:T_PO_ITEM.PO_NO;document:.,Y,,N,unmatched,未在快照内找到对应对象
+23,RULE,rule:RULE-SUP-PO-002,PROPOSED,,table:T_PO.;table:T_SUPPLIER.;column:T_PO.SUPPLIER_CODE;document:.,Y,,N,unmatched,未在快照内找到对应对象
+24,METRIC_LINK,metric:采购订单金额,PROPOSED,,column:T_PO.ORDER_AMOUNT;table:T_PO.;document:.,Y,,N,unmatched,未在快照内找到对应对象
+25,METRIC_LINK,metric:供应商供货数量,PROPOSED,,column:T_PO_ITEM.QUANTITY;table:T_PO_ITEM.;document:.,Y,,N,unmatched,未在快照内找到对应对象

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
+  Alert,
   Button,
   Form,
   Input,
@@ -27,6 +28,8 @@ import {
 } from "../api/dataDomain";
 import { listOrganizationTree } from "../api/organizations";
 import type { OrganizationTreeNode } from "../types/rbac";
+import { useDataPerspective } from "./data-perspective/DataPerspectiveContext";
+import PerspectiveSwitcher from "./data-perspective/PerspectiveSwitcher";
 
 // 与后端 _normalizeDataDomainCode 一致：大写字母 / 数字 / 下划线，1-20 字符
 const CODE_PATTERN = /^[A-Z0-9_]+$/;
@@ -49,6 +52,7 @@ function toOrgTreeOptions(
 
 export default function DataDomainPage() {
   const { t } = useTranslation();
+  const { perspective } = useDataPerspective();
   const { pagination } = useTablePagination();
   const [rows, setRows] = useState<DataDomain[]>([]);
   const [loading, setLoading] = useState(false);
@@ -159,7 +163,33 @@ export default function DataDomainPage() {
 
   return (
     <div style={{ padding: 24 }}>
-      <h2 style={{ marginBottom: 16 }}>{t("dataDomain.title")}</h2>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: 12,
+          flexWrap: "wrap",
+          marginBottom: 16,
+        }}
+      >
+        <h2 style={{ margin: 0 }}>
+          {perspective === "business"
+            ? t("nav05.dataDomain.businessTitle")
+            : t("dataDomain.title")}
+        </h2>
+        <PerspectiveSwitcher
+          isDirty={() => modalOpen && form.isFieldsTouched(true)}
+        />
+      </div>
+      {perspective === "business" ? (
+        <Alert
+          type="info"
+          showIcon
+          style={{ marginBottom: 12 }}
+          message={t("nav05.dataDomain.businessNotice")}
+        />
+      ) : null}
       <Space style={{ marginBottom: 16 }}>
         <Button type="primary" onClick={onCreate}>
           {t("dataDomain.newButton")}

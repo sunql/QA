@@ -1,0 +1,36 @@
+{
+  "environment": "隔离真实 PostgreSQL（独立事务，asyncio.Event 同步点，非固定等待）",
+  "capturedAt": "2026-12-27T13:03:42.391171+00:00",
+  "samples": [
+    {
+      "scenario": "发布占用中并发reject",
+      "action": "reject",
+      "draftKey": "c5-busy",
+      "httpStatus": 409,
+      "code": "DRAFT_PUBLISH_BUSY",
+      "message": "草稿 c5-busy 正在发布中，请稍后重试",
+      "timestamp": "2026-12-27T13:03:39.383585+00:00",
+      "artifactPath": "backend/app/tests/integration/test_v152_int02_projection.py::test_发布占用时驳回撤销重复发布均被拒"
+    },
+    {
+      "scenario": "发布占用中并发revoke",
+      "action": "revoke",
+      "draftKey": "c5-busy",
+      "httpStatus": 409,
+      "code": "DRAFT_PUBLISH_BUSY",
+      "message": "草稿 c5-busy 正在发布中，请稍后重试",
+      "timestamp": "2026-12-27T13:03:41.196270+00:00",
+      "artifactPath": "backend/app/tests/integration/test_v152_int02_projection.py::test_发布占用时驳回撤销重复发布均被拒"
+    },
+    {
+      "scenario": "发布占用中并发publish",
+      "action": "publish",
+      "draftKey": "c5-busy",
+      "httpStatus": 409,
+      "code": "DRAFT_PUBLISH_BUSY",
+      "message": "草稿 c5-busy 正在发布中，请稍后重试",
+      "timestamp": "2026-12-27T13:03:42.391156+00:00",
+      "artifactPath": "backend/app/tests/integration/test_v152_int02_projection.py::test_发布占用时驳回撤销重复发布均被拒"
+    }
+  ]
+}

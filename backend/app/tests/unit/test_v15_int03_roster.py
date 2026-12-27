@@ -27,6 +27,12 @@ from scripts.eval.fusion.roster_check import (
 from scripts.eval.fusion.schema import loadCasesFile
 from scripts.eval.fusion.sets import buildOfficialSet
 from scripts.eval.fusion.signing import sampleFingerprint
+from scripts.eval.fusion.v152_roster import (
+    ROSTER_COLUMNS,
+    approvedRosterRows,
+    approvedRosterSummary,
+    rosterDedupKey,
+)
 
 _CASES = (
     Path(__file__).resolve().parents[3]
@@ -309,3 +315,171 @@ class TestRosterCli:
         summary = json.loads((tmp_path / "roster-summary.json").read_text(encoding="utf-8"))
         assert summary["officialReady"] == 0
         assert summary["disputeCount"] == 12
+
+
+class TestApprovedRoster:
+    """V1.5.2 INT-03 实际名册（approved-roster.csv）的口径。"""
+
+    def _rows(self, **kwargs):
+        loaded = loadCasesFile(str(_CASES))
+        cases = [case for case in loaded[0] if isinstance(case, dict)]
+        return approvedRosterRows(cases, **kwargs)
+
+    def test_everyCaseIsListed(self) -> None:
+        rows = self._rows()
+        assert len(rows) == 40
+        assert [row["case_id"] for row in rows] == [
+            f"FUSION-{index:03d}" for index in range(1, 41)
+        ]
+
+    def test_noCaseIsBusinessApproved(self) -> None:
+        """**不代签**：仓库里没有任何一题带业务签字 ⇒ 批准数 = 0。"""
+        rows = self._rows()
+        assert all(row["approval_state"] != "approved" for row in rows)
+        summary = approvedRosterSummary(rows)
+        assert summary["approved"] == 0
+        assert "不可签" in summary["g2Status"]
+
+    def test_rosterColumnsAreStable(self) -> None:
+        rows = self._rows()
+        assert list(rows[0].keys()) == list(ROSTER_COLUMNS)
+
+    def test_contractClauseAnchorIsVerifiableButTruthPending(self) -> None:
+        """013 / 014：锚点可核（DOC-EVAL-001#p1）⇒ 不得记成锚点不可核。"""
+        rows = {row["case_id"]: row for row in self._rows()}
+        for caseId in ("FUSION-013", "FUSION-014"):
+            row = rows[caseId]
+            assert row["answerability"] != "anchor_not_verifiable"
+            assert "ANCHOR_NOT_VERIFIABLE" not in row["g2_blockers"]
+
+    def test_anchorNotVerifiableQuestionsAreFlagged(self) -> None:
+        """015～020：``DOC-EVAL-002#clause-N`` 在登记产物里不可核。"""
+        rows = {row["case_id"]: row for row in self._rows()}
+        for caseId in ("FUSION-015", "FUSION-016", "FUSION-020"):
+            assert rows[caseId]["answerability"] == "anchor_not_verifiable"
+
+    def test_placeholderQuestionsAreFlagged(self) -> None:
+        """016～021、025、029～031、033：占位值不得签署。"""
+        rows = {row["case_id"]: row for row in self._rows()}
+        for caseId in ("FUSION-016", "FUSION-021", "FUSION-025", "FUSION-033"):
+            assert "TRUTH_PLACEHOLDER" in rows[caseId]["gap_codes"]
+
+    def test_unmeasuredQuestionsAreNotCountedAsAnswerable(self) -> None:
+        rows = {row["case_id"]: row for row in self._rows()}
+        assert rows["FUSION-001"]["answerability"] == "not_measured"
+        assert rows["FUSION-001"]["measured_modes"] == ""
+
+    def test_measuredColumnsAreFilledFromRuns(self) -> None:
+        runs = [
+            {
+                "sample_id": "FUSION-013",
+                "mode": "10",
+                "status": "PASS",
+                "values": [
+                    {
+                        "metric": "late_delivery_deduction_rate",
+                        "value": 0.3,
+                        "unit": "%",
+                        "granularity": "合同条款",
+                    }
+                ],
+                "citations": ["DOC-EVAL-001"],
+            }
+        ]
+        rows = {row["case_id"]: row for row in self._rows(runs=runs)}
+        row = rows["FUSION-013"]
+        assert row["answerability"] == "measured_answerable"
+        assert row["value_match"] == "yes"
+        assert row["measured_modes"] == "10"
+        assert row["citation_state"] == "document_level"
+
+    def test_valueConflictIsReportedAsMeasuredConflict(self) -> None:
+        runs = [
+            {
+                "sample_id": "FUSION-014",
+                "mode": "10",
+                "status": "FAIL",
+                "values": [
+                    {
+                        "metric": "prepayment_rate",
+                        "value": 30,
+                        "unit": "%",
+                        "granularity": "合同条款",
+                    }
+                ],
+                "citations": ["DOC-EVAL-001"],
+            }
+        ]
+        rows = {row["case_id"]: row for row in self._rows(runs=runs)}
+        assert rows["FUSION-014"]["answerability"] == "measured_value_conflict"
+        assert "ANSWERABILITY_MEASURED_VALUE_CONFLICT" in (
+            rows["FUSION-014"]["g2_blockers"]
+        )
+
+
+class TestRosterDedupKey:
+    """V1.5.2 INT-03 L2：正式名册按**业务真值 / 审批人 / 时间 / 题目版本 / 原件定位**去重。"""
+
+    def _case(self, **overrides):
+        case = {
+            "case_id": "FUSION-001",
+            "domain": "采购数据",
+            "question": "A 组织的逾期订单行有多少行？",
+            "as_of": "2026-12-14",
+            "identity_ref": "role=purchaser;org=A",
+            "snapshot": "snapshot=PROC-2026-12-14",
+            "expected_rows": [{"metric": "overdue_rows", "value": 2}],
+            "evidence_refs": ["PROC-D1"],
+            "expected_decision": "answer",
+            "review_status": "candidate",
+            "reviewer_ref": None,
+            "owner": "procurement-domain-owner",
+        }
+        case.update(overrides)
+        return case
+
+    def test_sameContentYieldsSameKey(self) -> None:
+        assert rosterDedupKey(self._case()) == rosterDedupKey(self._case())
+
+    def test_questionNumberIsNotPartOfTheKey(self) -> None:
+        """换题号（同一内容）⇒ 同一键 ⇒ 可识别为重复条目。"""
+        assert rosterDedupKey(self._case()) == rosterDedupKey(
+            self._case(case_id="FUSION-099")
+        )
+
+    def test_differentTruthYieldsDifferentKey(self) -> None:
+        assert rosterDedupKey(self._case()) != rosterDedupKey(
+            self._case(expected_rows=[{"metric": "overdue_rows", "value": 3}])
+        )
+
+    def test_differentApproverYieldsDifferentKey(self) -> None:
+        assert rosterDedupKey(self._case()) != rosterDedupKey(
+            self._case(reviewer_ref="reviewer-a")
+        )
+
+    def test_differentTimeYieldsDifferentKey(self) -> None:
+        assert rosterDedupKey(self._case()) != rosterDedupKey(
+            self._case(review_valid_until="2026-12-31")
+        )
+
+    def test_differentQuestionVersionYieldsDifferentKey(self) -> None:
+        assert rosterDedupKey(self._case()) != rosterDedupKey(
+            self._case(question="A 组织的逾期订单行共有多少行（改口径）？")
+        )
+
+    def test_differentOriginalLocatorYieldsDifferentKey(self) -> None:
+        assert rosterDedupKey(self._case()) != rosterDedupKey(
+            self._case(evidence_refs=["PROC-D6"])
+        )
+
+    def test_duplicateRowsAreMarked(self) -> None:
+        loaded = loadCasesFile(str(_CASES))
+        cases = [case for case in loaded[0] if isinstance(case, dict)]
+        duplicated = [*cases, dict(cases[0], case_id="FUSION-901")]
+        rows = approvedRosterRows(duplicated)
+        marks = [row for row in rows if row["duplicate_of"]]
+        assert len(marks) == 1
+        assert marks[0]["case_id"] == "FUSION-901"
+        assert marks[0]["duplicate_of"] == "FUSION-001"
+        summary = approvedRosterSummary(rows)
+        assert summary["uniqueAfterDedup"] == summary["total"] - 1

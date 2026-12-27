@@ -22,6 +22,13 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from app.tests._pg_support import resolveTestDatabaseUrl
+from scripts.eval.fusion.contract_fixture import (
+    CONTRACT_DOCUMENT_ID,
+    contractSearchStub,
+    restoreContractDocument,
+    revokeContractDocument,
+    seedContractDocument,
+)
 from scripts.eval.fusion.policy_fixture import (
     POLICY_DOCUMENT_ID,
     installSearchStub,
@@ -35,6 +42,7 @@ from scripts.eval.fusion.procurement_db_fixture import (
 )
 from scripts.eval.fusion.procurement_fixture import aggregateOverdue
 from scripts.eval.fusion.v15_samples import sampleById
+from scripts.eval.fusion.v152_contract_samples import CONTRACT_SAMPLES
 
 pytestmark = pytest.mark.integration
 
@@ -380,3 +388,95 @@ def _isReachable(endpoint: str) -> bool:
             return True
     except OSError:
         return False
+
+
+class TestContractFactQuestion:
+    """V1.5.2 INT-03：合同事实题（``FUSION-013`` / ``FUSION-014``）的真实链路。
+
+    覆盖两件事：
+
+    1. **召回侧通**：合同原件进 prompt，引用可回查原件（生产装配链 + 生产目录闸）；
+    2. **撤权即隔离**：只撤销合同原件 ⇒ 依据不再进 prompt（生产闸门判定）。
+    """
+
+    async def test_contractDocumentEntersPromptWithLiveRef(
+        self, engine, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from app.services.chat_document_context import buildDocumentContextResult
+
+        monkeypatch.setenv("CHAT_DOC_CONTEXT", "1")
+        async with AsyncSession(engine) as session:
+            await seedContractDocument(session)
+            restore = installSearchStub(contractSearchStub())
+            try:
+                result = await buildDocumentContextResult(
+                    session,
+                    _user(),
+                    "冷轧钢板采购合同约定的逾期交货扣款比例是多少？",
+                    topK=3,
+                    forSql=False,
+                )
+            finally:
+                restore()
+                await restoreContractDocument(session)
+        assert result.context is not None
+        assert CONTRACT_DOCUMENT_ID in result.context
+        # 原文条款确实进了 prompt（定位串可见）
+        assert "0.3%" in result.context
+        assert "30%作为预付款" in "".join(result.context.split())
+
+    async def test_productionCitationRefIsDocumentLevel(
+        self, engine, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """★ 生产证据引用是**文档级**（``ref=catalog.document_id``）。
+
+        ⇒ 题库若要求**页级**锚点（``DOC-EVAL-001#p1``），A04 评分器会判
+        ``CITATION_ANCHOR_MISMATCH`` ⇒ 本测试**钉住**该粒度事实。
+        """
+        from app.services.chat_document_context import buildDocumentContextResult
+
+        monkeypatch.setenv("CHAT_DOC_CONTEXT", "1")
+        async with AsyncSession(engine) as session:
+            await seedContractDocument(session)
+            restore = installSearchStub(contractSearchStub())
+            try:
+                result = await buildDocumentContextResult(
+                    session, _user(), "预付款比例是多少？", topK=3, forSql=False
+                )
+            finally:
+                restore()
+                await restoreContractDocument(session)
+        refs = [item.ref for item in (result.retrieval.evidence or [])]
+        # 替身返回两条 chunk（付款 / 违约条款）⇒ 生产装配按 chunk 出两条证据，
+        # 两条的引用都是**文档级** ``DOC-EVAL-001``（不是页级）。
+        assert refs
+        assert set(refs) == {CONTRACT_DOCUMENT_ID}
+        assert all("#" not in ref for ref in refs)
+
+    async def test_revokedContractNeverEntersPrompt(
+        self, engine, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """★ 撤权后合同原件**不进答案 prompt**（生产目录闸判定，非替身判定）。"""
+        from app.services.chat_document_context import buildDocumentContextResult
+
+        monkeypatch.setenv("CHAT_DOC_CONTEXT", "1")
+        async with AsyncSession(engine) as session:
+            await seedContractDocument(session)
+            await revokeContractDocument(session, note="INT-03 合同撤权")
+            restore = installSearchStub(contractSearchStub())
+            try:
+                result = await buildDocumentContextResult(
+                    session, _user(), "预付款比例是多少？", topK=3, forSql=False
+                )
+            finally:
+                restore()
+                await restoreContractDocument(session)
+        assert not result.context or CONTRACT_DOCUMENT_ID not in result.context
+        assert result.retrieval is None or not result.retrieval.evidence
+
+    async def test_contractSampleHasNoDataQuery(self) -> None:
+        """合同事实题**没有数据面聚合** ⇒ 运行器不得对它发查询。"""
+        for sample in CONTRACT_SAMPLES:
+            assert sample.sql is None
+            assert sample.hasDataQuery is False
+            assert sample.evidenceRefs == ("DOC-EVAL-001#p1",)

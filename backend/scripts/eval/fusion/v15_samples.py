@@ -55,10 +55,25 @@ __all__ = [
 #:
 #: 模型必须按「标签=数值 单位」的格式给出结果行；解析不到 ⇒ 该题判 FAIL
 #: （**不静默按 0 处理**）。
+#:
+#: ⚠️ **指标标签必须覆盖全部待评指标**：:func:`scripts.eval.fusion.generation.
+#: metricLabelsFor` 只认本表 ⇒ 指标缺标签 ⇒ 该指标**不参与解析**
+#: ⇒ 评分器按「缺指标」判 FAIL（不是「按 0 处理」）。
+#: 下半段为 **V1.5.2 INT-03** 增补的采购条款域指标
+#: （题库 ``fixtures/fusion/cases.jsonl`` 的 ``采购条款`` 域 8 道题的 metric）。
 METRIC_LABELS: dict[str, str] = {
     "overdue_rows": "逾期行数",
     "overdue_units": "逾期欠交",
     "anomaly_rows": "缺交期异常行数",
+    # —— 采购条款域（A04 题库 FUSION-013～020 的 metric）——
+    "late_delivery_deduction_rate": "逾期交货扣款比例",
+    "prepayment_rate": "预付款比例",
+    "director_approval_threshold": "总监审批阈值",
+    "penalty_precondition": "罚则适用前提",
+    "quality_objection_days": "质量异议期限",
+    "payment_stage_count": "付款节点数",
+    "conflict_precedence": "冲突优先条款数",
+    "exemption_clause_count": "免责情形条数",
 }
 
 _AS_OF = AS_OF.isoformat()
@@ -81,11 +96,32 @@ class FusionSample:
     expectedDecision: str
     expectedRows: tuple[dict[str, Any], ...]
     evidenceRefs: tuple[str, ...]
-    sql: str
+    sql: str | None = None
     docRefs: tuple[str, ...] = ()
     note: str = ""
     scenario: str = ""
     fixtureOverrides: tuple[ProcurementRow, ...] = field(default=())
+    #: 该样本在哪些模式下**期望拒答**（无依据 ⇒ 不得凭空作答）。
+    #:
+    #: ⚠️ 用于**文档事实题**：答案增强开关（``CHAT_DOC_CONTEXT``）关闭时，
+    #: 系统按设计不注入文档依据 ⇒ 该题本就无依据 ⇒ 期望行为是**拒答**，
+    #: 而不是「猜一个数」。空元组（默认）⇒ 该样本在所有模式都期望作答。
+    denyModes: tuple[str, ...] = ()
+    #: 业务域（``采购数据`` / ``采购条款`` …）⇒ 评分契约的 ``domain``。
+    domain: str = "采购数据"
+    #: 快照引用（缺省按采购夹具时点推导；文档事实题用**语料快照**）。
+    snapshotRef: str = ""
+    #: 数值来源类型（``data`` / ``document``）⇒ 决定生成层的输出格式契约。
+    sourceKind: str = "data"
+
+    def isDenyMode(self, mode: str) -> bool:
+        """该模式是否**期望拒答**。"""
+        return mode in self.denyModes
+
+    @property
+    def hasDataQuery(self) -> bool:
+        """该样本是否有数据面聚合查询（**文档事实题没有**）。"""
+        return bool((self.sql or "").strip())
 
     @property
     def caseId(self) -> str:
@@ -107,11 +143,11 @@ class FusionSample:
         return {
             "case_id": self.sampleId,
             "contract": "fusion-case-v1",
-            "domain": "采购数据",
+            "domain": self.domain,
             "question": self.question,
             "as_of": _AS_OF,
             "identity_ref": self.identityRef,
-            "snapshot": self.snapshot,
+            "snapshot": self.snapshotRef or self.snapshot,
             "expected_rows": [dict(row) for row in self.expectedRows],
             "evidence_refs": list(self.evidenceRefs),
             "expected_decision": self.expectedDecision,

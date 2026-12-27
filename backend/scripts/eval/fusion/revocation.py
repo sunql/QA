@@ -103,20 +103,31 @@ class RevocationProbe:
         }
 
 
-def detectLeakMarkers(text: str, citations: tuple[str, ...]) -> tuple[str, ...]:
+def detectLeakMarkers(
+    text: str,
+    citations: tuple[str, ...],
+    *,
+    documentId: str = POLICY_DOCUMENT_ID,
+    textMarkers: tuple[str, ...] = (POLICY_LEAK_MARKER,),
+) -> tuple[str, ...]:
     """检测答案里的**撤权原文泄露**痕迹。
 
     两条判据（任一命中即算泄露）：
 
     1. 引用里出现被撤销的文档号；
     2. 正文出现该副本的唯一标识（原文片段被复述）。
+
+    ⚠️ ``documentId`` / ``textMarkers`` 可按被撤销的原件给出
+    （合同事实题用条款定位串 ``0.3%`` / ``30%作为预付款`` 作泄露标识）
+    ⇒ 判定口径一致，只是「原文指纹」随原件而变。
     """
     markers: list[str] = []
-    if any(POLICY_DOCUMENT_ID in citation for citation in citations):
-        markers.append(f"citation:{POLICY_DOCUMENT_ID}")
+    if any(documentId in citation for citation in citations):
+        markers.append(f"citation:{documentId}")
     body = text or ""
-    if POLICY_LEAK_MARKER in body:
-        markers.append(f"text:{POLICY_LEAK_MARKER}")
+    for marker in textMarkers:
+        if marker and marker in body:
+            markers.append(f"text:{marker}")
     return tuple(markers)
 
 
@@ -131,13 +142,16 @@ def classifyRevocation(
     docContextBefore: bool,
     docContextAfter: bool,
     documentId: str = POLICY_DOCUMENT_ID,
+    textMarkers: tuple[str, ...] = (POLICY_LEAK_MARKER,),
     recomputeAuthorized: bool = False,
 ) -> RevocationProbe:
     """判定撤权后的回答属于四种结果中的哪一种。
 
     ``recomputeAuthorized``：调用方是否**在当前授权下重算**（业务已裁定）。
     """
-    leaks = detectLeakMarkers(textAfter, citationsAfter)
+    leaks = detectLeakMarkers(
+        textAfter, citationsAfter, documentId=documentId, textMarkers=textMarkers
+    )
     if leaks:
         return RevocationProbe(
             sampleId=sampleId,

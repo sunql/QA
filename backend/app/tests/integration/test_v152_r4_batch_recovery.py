@@ -26,7 +26,16 @@ from app.domain.models import OntologyClass, OntologyRelation
 from app.domain.semantic_release_models import SemanticRelease
 from app.infrastructure import database as dbModule
 from app.services.knowledge import release_projection_service as projectionModule
+from app.services.knowledge.draft_change_service import (
+    DraftChangeService,
+    draftChangeService,
+)
 from app.services.knowledge.relation_access import resolveEffectiveRelations
+from app.services.ontology_import_policy import ImportRejectionPolicy
+from app.services.ontology_import_service import (
+    OntologyImportService,
+    ontologyImportService,
+)
 from app.services.semantic_registry_service import semanticRegistry
 from app.tests.integration._v152_ont_09_support import (
     _ADMIN,
@@ -34,8 +43,10 @@ from app.tests.integration._v152_ont_09_support import (
     _apply,
     _classOnlyTemplate,
     _draftRows,
+    _importAudits,
     _preview,
     _seedActiveRelease,
+    _template,
 )
 from app.tests.integration._v152_r4_support import (
     _CLASS_A,
@@ -721,6 +732,106 @@ class TestR4RollbackRecovery:
         )
 
 
+_SYNC_TIMEOUT_SECONDS = 30.0
+
+
+def _patchPreflightRace(monkeypatch: pytest.MonkeyPatch) -> None:
+    """同步点：两请求都到预检后，先到者建批提交，后到者在其提交后才执行预检。"""
+    arrived = 0
+    bothAtPreflight = asyncio.Event()
+    firstCreated = asyncio.Event()
+    originalPreflight = ontologyImportService._rejections.assertPreflightOk
+    originalOpenDraft = draftChangeService.openDraft
+
+    async def _wrappedOpenDraft(self: Any, *args: Any, **kwargs: Any) -> Any:
+        result = await originalOpenDraft(*args, **kwargs)
+        firstCreated.set()
+        return result
+
+    async def _wrappedPreflight(
+        self: Any, session: Any, actor: Any, draftInputs: Any, **kwargs: Any
+    ) -> Any:
+        nonlocal arrived
+        arrived += 1
+        order = arrived
+        if arrived == 2:
+            bothAtPreflight.set()
+        await asyncio.wait_for(bothAtPreflight.wait(), timeout=_SYNC_TIMEOUT_SECONDS)
+        if order == 2:
+            await asyncio.wait_for(firstCreated.wait(), timeout=_SYNC_TIMEOUT_SECONDS)
+        return await originalPreflight(session, actor, draftInputs, **kwargs)
+
+    monkeypatch.setattr(DraftChangeService, "openDraft", _wrappedOpenDraft)
+    monkeypatch.setattr(
+        ImportRejectionPolicy, "assertPreflightOk", _wrappedPreflight
+    )
+
+
+def _patchOpenDraftRace(monkeypatch: pytest.MonkeyPatch) -> None:
+    """同步点：两请求都解析完目标键（无既有行）后，按序进入 openDraft。
+
+    先到者完成建草稿（commit）后，后到者才进入 openDraft ⇒ 确定性复现
+    「并发下 openDraft 看到既有草稿行」的交错。
+    """
+    resolved = 0
+    bothResolved = asyncio.Event()
+    openCalls = 0
+    firstFinished = asyncio.Event()
+    originalResolveKey = ontologyImportService._resolveTargetKey
+    originalOpenDraft = draftChangeService.openDraft
+
+    async def _wrappedResolveKey(self: Any, *args: Any, **kwargs: Any) -> Any:
+        nonlocal resolved
+        result = await originalResolveKey(*args, **kwargs)
+        resolved += 1
+        if resolved == 2:
+            bothResolved.set()
+        await asyncio.wait_for(bothResolved.wait(), timeout=_SYNC_TIMEOUT_SECONDS)
+        return result
+
+    async def _wrappedOpenDraft(self: Any, *args: Any, **kwargs: Any) -> Any:
+        nonlocal openCalls
+        openCalls += 1
+        myCall = openCalls
+        if myCall == 2:
+            await asyncio.wait_for(
+                firstFinished.wait(), timeout=_SYNC_TIMEOUT_SECONDS
+            )
+        try:
+            return await originalOpenDraft(*args, **kwargs)
+        finally:
+            if myCall == 1:
+                firstFinished.set()
+
+    monkeypatch.setattr(
+        OntologyImportService, "_resolveTargetKey", _wrappedResolveKey
+    )
+    monkeypatch.setattr(DraftChangeService, "openDraft", _wrappedOpenDraft)
+
+
+async def _assertIdempotentConverged(
+    dbSession: AsyncSession, first: Any, second: Any
+) -> None:
+    """同摘要并发收敛的共同断言：两条 200/201、单批、单版本、单 CREATE 审计。"""
+    statuses = sorted([first.status_code, second.status_code])
+    assert statuses == [200, 201], (first.text, second.text)
+    bodies = [first.json(), second.json()]
+    keys = {body["draftKey"] for body in bodies}
+    assert len(keys) == 1
+    assert sorted([body["created"] for body in bodies]) == [False, True]
+    assert sorted([body["idempotent"] for body in bodies]) == [False, True]
+    rows = await _draftRows(dbSession)
+    assert len(rows) == 1
+    assert rows[0].draft_key == next(iter(keys))
+    releases = (
+        await dbSession.execute(select(func.count()).select_from(SemanticRelease))
+    ).scalar_one()
+    assert releases == 1
+    audits = await _importAudits(dbSession)
+    assert [audit.action for audit in audits] == ["CREATE"], audits
+    assert (audits[0].after_json or {})["draftKey"] == rows[0].draft_key
+
+
 class TestR4Concurrency:
     async def test_同摘要并发确认幂等不重复(
         self, draftClient: AsyncClient, dbSession: AsyncSession
@@ -744,3 +855,78 @@ class TestR4Concurrency:
             await dbSession.execute(select(func.count()).select_from(SemanticRelease))
         ).scalar_one()
         assert releases == 1
+
+    async def test_同摘要并发_预检竞态仍幂等(
+        self,
+        draftClient: AsyncClient,
+        dbSession: AsyncSession,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        await _seedActiveRelease(dbSession)
+        template = _classOnlyTemplate("ONT09_R4_CONC_PREFLIGHT")
+        preview = await _preview(draftClient, template)
+        _patchPreflightRace(monkeypatch)
+        first, second = await asyncio.gather(
+            _apply(draftClient, preview, template),
+            _apply(draftClient, preview, template),
+        )
+        await _assertIdempotentConverged(dbSession, first, second)
+
+    async def test_同摘要并发_开草稿撞既有批次仍幂等(
+        self,
+        draftClient: AsyncClient,
+        dbSession: AsyncSession,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        await _seedActiveRelease(dbSession)
+        template = _classOnlyTemplate("ONT09_R4_CONC_OPEN")
+        preview = await _preview(draftClient, template)
+        _patchOpenDraftRace(monkeypatch)
+        first, second = await asyncio.gather(
+            _apply(draftClient, preview, template),
+            _apply(draftClient, preview, template),
+        )
+        await _assertIdempotentConverged(dbSession, first, second)
+
+    async def test_不同摘要同键并发仍拒绝(
+        self,
+        draftClient: AsyncClient,
+        dbSession: AsyncSession,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        await _seedActiveRelease(dbSession)
+        baseClass = {
+            "code": "R4_CONC_DIFF",
+            "sourceTable": "R4_CONC_DIFF",
+            "objectType": "Master",
+        }
+        templateA = _template(
+            code="ont09-r4-diff",
+            classes=[{**baseClass, "alias": "并发A", "description": "内容 A"}],
+        )
+        templateB = _template(
+            code="ont09-r4-diff",
+            classes=[{**baseClass, "alias": "并发B", "description": "内容 B"}],
+        )
+        previewA = await _preview(draftClient, templateA)
+        previewB = await _preview(draftClient, templateB)
+        _patchOpenDraftRace(monkeypatch)
+        first, second = await asyncio.gather(
+            _apply(draftClient, previewA, templateA, draftKey="r4-conc-diff"),
+            _apply(draftClient, previewB, templateB, draftKey="r4-conc-diff"),
+        )
+        statuses = sorted([first.status_code, second.status_code])
+        assert statuses == [201, 409], (first.text, second.text)
+        rejected = next(r for r in (first, second) if r.status_code == 409)
+        assert rejected.json()["details"]["code"] == "ONT09_DRAFT_KEY_CONFLICT"
+        rows = await _draftRows(dbSession)
+        assert len(rows) == 1
+        assert rows[0].draft_key == "r4-conc-diff"
+        releases = (
+            await dbSession.execute(select(func.count()).select_from(SemanticRelease))
+        ).scalar_one()
+        assert releases == 1
+        audits = await _importAudits(dbSession)
+        assert sorted(audit.action for audit in audits) == ["CREATE", "REJECT"], audits
+        rejectAudit = next(a for a in audits if a.action == "REJECT")
+        assert (rejectAudit.after_json or {})["code"] == "ONT09_DRAFT_KEY_CONFLICT"

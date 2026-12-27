@@ -1,0 +1,2 @@
+R18 台账校验通过：/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/Harness/changes/2026-12-27-v152-r18
+EXIT=0

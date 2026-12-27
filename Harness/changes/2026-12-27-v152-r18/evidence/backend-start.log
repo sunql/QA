@@ -1,0 +1,77 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.1.1, pluggy-1.6.0 -- /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/backend
+configfile: pyproject.toml
+plugins: cov-7.1.0, timeout-2.4.0, asyncio-1.4.0, anyio-4.14.2, langsmith-0.12.4, respx-0.23.1
+timeout: 600.0s
+timeout method: signal
+timeout func_only: False
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 54 items
+
+app/tests/integration/test_v152_app_01_l1_joint.py::test_l1_rule_published_parsed_on_site_and_carried_through_designer PASSED [  1%]
+app/tests/integration/test_v152_app_01_l1_joint.py::test_l1_rule_hand_typed_unpublished_or_retired_version_is_rejected PASSED [  3%]
+app/tests/integration/test_v152_app_01_l1_joint.py::test_l1_rule_boundary_row_real_hit_distinguishes_rule_versions PASSED [  5%]
+app/tests/integration/test_v152_app_01_l1_joint.py::test_l1_rule_reference_is_stored_but_not_evaluated_by_execution_end PASSED [  7%]
+app/tests/integration/test_v152_app_01_l1_joint.py::test_l1_unified_path_trace_and_explicit_degradation PASSED [  9%]
+app/tests/integration/test_v152_app_01_l1_joint.py::test_l1_unauthorized_identities_are_rejected PASSED [ 11%]
+app/tests/integration/test_v152_app_01_l1_joint.py::test_l1_identity_matrix_replay_matches_d2_samples PASSED [ 12%]
+app/tests/integration/test_v15_int03_fusion.py::TestSampleTruthAgainstRealPg::test_orgAAggregateIsTwoRowsSixtyUnits PASSED [ 14%]
+app/tests/integration/test_v15_int03_fusion.py::TestSampleTruthAgainstRealPg::test_crossOrgAggregateIsThreeRows140Units PASSED [ 16%]
+app/tests/integration/test_v15_int03_fusion.py::TestSampleTruthAgainstRealPg::test_sqlMatchesPurePythonAggregate PASSED [ 18%]
+app/tests/integration/test_v15_int03_fusion.py::TestSampleTruthAgainstRealPg::test_supplierFollowUpIsOneRowThirtyUnits PASSED [ 20%]
+app/tests/integration/test_v15_int03_fusion.py::TestSampleTruthAgainstRealPg::test_d5IsInvisibleUnderOrgAPredicate PASSED [ 22%]
+app/tests/integration/test_v15_int03_fusion.py::TestSampleTruthAgainstRealPg::test_d4IsAnomalyNotOverdue PASSED [ 24%]
+app/tests/integration/test_v15_int03_fusion.py::TestSampleTruthAgainstRealPg::test_sameDayExtraReceiptLeavesOnlyD6 PASSED [ 25%]
+app/tests/integration/test_v15_int03_fusion.py::TestSampleTruthAgainstRealPg::test_closedOrderIsExcluded PASSED [ 27%]
+app/tests/integration/test_v15_int03_fusion.py::TestPolicyDocumentRevocation::test_documentContextIsInjectedBeforeRevocation PASSED [ 29%]
+app/tests/integration/test_v15_int03_fusion.py::TestPolicyDocumentRevocation::test_flagOffMeansNoDocumentContext PASSED [ 31%]
+app/tests/integration/test_v15_int03_fusion.py::TestPolicyDocumentRevocation::test_revokedDocumentNeverEntersPrompt PASSED [ 33%]
+app/tests/integration/test_v15_int03_fusion.py::TestPolicyDocumentRevocation::test_revocationIsReversible PASSED [ 35%]
+app/tests/integration/test_v15_int03_fusion.py::TestControlledModelAllowlist::test_externalModelWithoutAllowlistIsRejected PASSED [ 37%]
+app/tests/integration/test_v15_int03_fusion.py::TestControlledModelAllowlist::test_internalModelIsAlwaysAuthorized PASSED [ 38%]
+app/tests/integration/test_v15_int03_fusion.py::TestRealModelFusion::test_realModelProducesCitationWithinAllowedAnchors SKIPPED，不进仓库）) [ 40%]
+app/tests/integration/test_v15_int03_fusion.py::TestContractFactQuestion::test_contractDocumentEntersPromptWithLiveRef PASSED [ 42%]
+app/tests/integration/test_v15_int03_fusion.py::TestContractFactQuestion::test_productionCitationRefIsDocumentLevel PASSED [ 44%]
+app/tests/integration/test_v15_int03_fusion.py::TestContractFactQuestion::test_revokedContractNeverEntersPrompt PASSED [ 46%]
+app/tests/integration/test_v15_int03_fusion.py::TestContractFactQuestion::test_contractSampleHasNoDataQuery PASSED [ 48%]
+app/tests/integration/test_v15_gov_01_quality_linkage.py::test_c01_同一对象同规则同版本扫描两次只出现一个未解决问题 PASSED [ 50%]
+app/tests/integration/test_v15_gov_01_quality_linkage.py::test_c06_七类各放正常与异常样本至少十四条预期实际对照 PASSED [ 51%]
+app/tests/integration/test_v15_gov_01_quality_linkage.py::test_c02_按类展示并跳回有权维护页 PASSED [ 53%]
+app/tests/integration/test_v15_gov_01_quality_linkage.py::test_c03_检查未运行与零问题分开显示且超时不记零 PASSED [ 55%]
+app/tests/integration/test_v15_gov_01_quality_linkage.py::test_c03_扫描类出错时该类不记零也不关单 PASSED [ 57%]
+app/tests/integration/test_v15_gov_01_quality_linkage.py::test_c04_失权用户不能通过计数反推隐藏对象 PASSED [ 59%]
+app/tests/integration/test_v15_gov_01_quality_linkage.py::test_c04_单条问题不可见时返回404不泄露存在性 PASSED [ 61%]
+app/tests/integration/test_v15_gov_01_quality_linkage.py::test_c05_修复后复检关闭且再次出现保留前序历史 PASSED [ 62%]
+app/tests/integration/test_v15_gov_01_quality_linkage.py::test_c05_批次扫描关单保留旧证据 PASSED [ 64%]
+app/tests/integration/test_v15_gov_01_quality_linkage.py::test_c06_复发重开且不新建问题 PASSED [ 66%]
+app/tests/integration/test_v15_gov_01_quality_linkage.py::test_c07_写接口要求admin且读接口要求登录 PASSED [ 68%]
+app/tests/integration/test_v15_gov_01_quality_linkage.py::test_c08_不批量改业务数据且保留历史与原报告 PASSED [ 70%]
+app/tests/integration/test_v15_gov_01_quality_linkage.py::test_c08_扫描开关关闭时暂停新增扫描且历史保留 PASSED [ 72%]
+app/tests/integration/test_v15_gov_01_quality_linkage.py::test_趋势与汇总按可见范围裁剪 PASSED [ 74%]
+app/tests/integration/test_v15_gov_01_quality_linkage.py::test_回链_反馈trace映射与同对象异版本仅列为相关 PASSED [ 75%]
+app/tests/integration/test_v15_gov_01_quality_linkage.py::test_回链_问题详情显示获准原运行版本责任人原因与复检结果 PASSED [ 77%]
+app/tests/integration/test_v15_gov_01_quality_linkage.py::test_回链_回链参数按可见范围过滤且同对象不同版本不误挂 PASSED [ 79%]
+app/tests/integration/test_v15_gov_01_quality_linkage.py::test_扫描与复检超时未知不记零且不自动关单 PASSED [ 81%]
+app/tests/integration/test_v15_gov_01_quality_linkage.py::test_回链_真实会话撤权后统计与详情拒绝且不泄露 PASSED [ 83%]
+app/tests/integration/test_v152_int02_projection.py::test_投影执行器接线断开恢复与对账 PASSED [ 85%]
+app/tests/integration/test_v152_int02_projection.py::test_真实图投影执行器可重放幂等 PASSED [ 87%]
+app/tests/integration/test_v152_int02_projection.py::test_真实向量投影执行器可重放幂等 PASSED [ 88%]
+app/tests/integration/test_v152_int02_projection.py::test_回退保留历史与撤权事实并重放投影 PASSED [ 90%]
+app/tests/integration/test_v152_int02_projection.py::test_三入口同一草稿组经同一审批发布 PASSED [ 92%]
+app/tests/integration/test_v152_int02_projection.py::test_草稿读模型返回发布归属与可核实来源 PASSED [ 94%]
+app/tests/integration/test_v152_int02_projection.py::test_列表按releaseId精确过滤且先过滤再分页 PASSED [ 96%]
+app/tests/integration/test_v152_int02_projection.py::test_发布占用时驳回撤销重复发布均被拒 PASSED [ 98%]
+app/tests/integration/test_v152_int02_projection.py::test_预检自冲突不误报且另批真实冲突仍报 PASSED [100%]
+
+=============================== warnings summary ===============================
+../../../backend/.venv/lib/python3.12/site-packages/pymilvus/client/__init__.py:6
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pymilvus/client/__init__.py:6: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+    from pkg_resources import DistributionNotFound, get_distribution
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+SKIPPED [1] app/tests/integration/test_v15_int03_fusion.py:295: 未配置 V15_INT03_MODEL_NAME / V15_INT03_MODEL_ENDPOINT；本用例需真实模型档（凭据只走环境变量，不进仓库）
+============= 53 passed, 1 skipped, 1 warning in 78.12s (0:01:18) ==============
+EXIT=0

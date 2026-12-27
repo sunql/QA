@@ -310,3 +310,79 @@ def test_queryEngine_reusesSharedProcurementCaliber_noAppLayerRecompute() -> Non
     for symbol in ("netReceivedQty", "openQtyOf", "isClosedStatus", "closedStatusSet"):
         assert symbol in source, symbol
     assert "from app.services.procurement_caliber import" in source
+
+
+def test_runContract_carriesRuleVersionTrace_andNullWhenNoRule() -> None:
+    from app.services.ai_application_result_adapter import buildRunContract
+
+    result = {
+        "status": "OK",
+        "asOfDate": "2026-12-14",
+        "rows": [{"rowKey": "A:PO01:10"}],
+        "dataset": "procurement_demo_v1",
+        "ruleCode": "PROCUREMENT_LINE_JUDGEMENT",
+        "ruleVersion": 1,
+        "ruleEvaluation": {
+            "ruleCode": "PROCUREMENT_LINE_JUDGEMENT",
+            "ruleVersion": 1,
+            "ruleDigest": "d" * 64,
+            "factsDigest": "f" * 64,
+            "overdueRowKeys": ["A:PO01:10"],
+        },
+        "answer": {"answerStatus": "OK"},
+    }
+    contract = buildRunContract(
+        resolved=_resolvedStub(manifest=_PROC_MANIFEST),
+        result=result,
+        citationRows=[],
+        querySource="APP_DATASET_DIRECT_READ",
+    )
+    assert contract["ruleCode"] == "PROCUREMENT_LINE_JUDGEMENT"
+    assert contract["ruleVersion"] == 1
+    assert contract["ruleDigest"] == "d" * 64
+    assert contract["ruleFactsDigest"] == "f" * 64
+
+    noRule = buildRunContract(
+        resolved=_resolvedStub(manifest=_PROC_MANIFEST),
+        result={"status": "OK", "rows": [], "answer": {"answerStatus": "SKIPPED"}},
+        citationRows=[],
+        querySource="APP_DATASET_DIRECT_READ",
+    )
+    assert noRule["ruleCode"] is None
+    assert noRule["ruleVersion"] is None
+    assert noRule["ruleDigest"] is None
+    assert noRule["ruleFactsDigest"] is None
+
+
+def test_ruleExecutionModule_reusesExistingEvaluator_noNewDsl() -> None:
+    from app.services import ai_application_rule_execution
+
+    source = Path(ai_application_rule_execution.__file__).read_text(encoding="utf-8")
+    assert "from app.services.business_rule.rule_evaluator import evaluateAll" in source
+    assert "buildProcurementFacts" in source
+    assert "ruleReferenceProblem" in source
+    tree = ast.parse(source)
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+            assert node.func.id not in {"eval", "exec", "compile"}, node.func.id
+    for forbidden in ("ast.literal_eval", "subprocess", "os.system"):
+        assert forbidden not in source
+
+
+def test_ruleRefsOf_strictShape_andEmptySectionIsNoRule() -> None:
+    from app.domain.exceptions import ConflictError
+    from app.services.ai_application_rule_execution import ruleRefsOf
+
+    assert ruleRefsOf({"query": {}}) == []
+    assert ruleRefsOf({"rules": {"items": [], "emptyReason": "无规则"}}) == []
+    assert ruleRefsOf(
+        {"rules": {"items": [{"code": "R1", "version": 2}], "emptyReason": None}}
+    ) == [{"code": "R1", "version": 2}]
+    for bad in (
+        {"rules": "bad"},
+        {"rules": {"items": [{"code": "", "version": 1}]}},
+        {"rules": {"items": [{"code": "R1", "version": 0}]}},
+        {"rules": {"items": [{"code": "R1", "version": True}]}},
+    ):
+        with pytest.raises(ConflictError):
+            ruleRefsOf(bad)

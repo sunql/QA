@@ -224,3 +224,83 @@ async def test_delete_section_with_children_conflicts(
         headers=ADMIN_HEADERS,
     )
     assert resp.status_code == 409, resp.text
+
+
+# ---------------------------------------------------------------------------
+# NAV-02: 管理树孤儿不提升为根
+# ---------------------------------------------------------------------------
+
+from sqlalchemy import text  # noqa: E402
+
+
+async def test_tree_does_not_promote_orphans_to_root(
+    client: AsyncClient, dbSession: AsyncSession
+) -> None:
+    """/tree：parent_id 指向不存在行的孤儿及其子树不提升、不返回。"""
+    await _clean(dbSession)
+    await dbSession.execute(
+        text("ALTER TABLE menu_config DROP CONSTRAINT IF EXISTS fk_menu_config_parent")
+    )
+    await dbSession.commit()
+    try:
+        root = MenuConfig(code="center.data", label_key="nav.center.data", sort_order=40)
+        dbSession.add(root)
+        await dbSession.flush()
+        dbSession.add(
+            MenuConfig(
+                code="item.ontology",
+                parent_id=root.id,
+                label_key="本体管理",
+                sort_order=10,
+                path="/ontology",
+            )
+        )
+        orphan = MenuConfig(
+            code="item.orphan",
+            parent_id=999,
+            label_key="orphan",
+            sort_order=20,
+            path="/orphan",
+        )
+        dbSession.add(orphan)
+        await dbSession.commit()
+        dbSession.add(
+            MenuConfig(
+                code="item.orphanChild",
+                parent_id=orphan.id,
+                label_key="orphan child",
+                sort_order=1,
+                path="/orphan-child",
+            )
+        )
+        await dbSession.commit()
+
+        resp = await client.get("/api/v1/menu-config/tree", headers=ADMIN_HEADERS)
+        assert resp.status_code == 200, resp.text
+        roots = resp.json()
+        assert [node["code"] for node in roots] == ["center.data"]
+        codes = set()
+        for node in roots:
+            codes.add(node["code"])
+            codes.update(child["code"] for child in node["children"])
+        assert codes == {"center.data", "item.ontology"}
+    finally:
+        await _clean(dbSession)
+        names = set(
+            (
+                await dbSession.execute(
+                    text(
+                        "SELECT conname FROM pg_constraint "
+                        "WHERE conrelid = 'menu_config'::regclass"
+                    )
+                )
+            ).scalars().all()
+        )
+        if "fk_menu_config_parent" not in names:
+            await dbSession.execute(
+                text(
+                    "ALTER TABLE menu_config ADD CONSTRAINT fk_menu_config_parent "
+                    "FOREIGN KEY (parent_id) REFERENCES menu_config(id) ON DELETE CASCADE"
+                )
+            )
+            await dbSession.commit()

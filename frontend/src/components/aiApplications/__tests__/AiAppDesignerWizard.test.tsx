@@ -358,8 +358,8 @@ describe("AiAppDesignerWizard", () => {
     await userEvent.click(screen.getByTestId("ai-designer-next"));
 
     await waitFor(() => expect(screen.getByTestId("ai-designer-issues")).toBeTruthy());
-    expect(screen.getByText("tools.toolNames")).toBeTruthy();
-    expect(screen.getByText("TOOL_DISABLED")).toBeTruthy();
+    expect(screen.getAllByText(/tools\.toolNames/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/TOOL_DISABLED/)).toBeTruthy();
     // 未推进（仍停在第 1 步 ⇒ **第 2 步**的内容不得出现）
     expect(screen.queryByTestId("ai-designer-objects")).toBeNull();
   });
@@ -455,7 +455,7 @@ describe("AiAppDesignerWizard", () => {
     // 待维护 ⇒ **放行**（进入第 2 步），但清单仍然可见
     await waitFor(() => expect(screen.getByTestId("ai-designer-objects")).toBeTruthy());
     expect(screen.getByTestId("ai-designer-issues")).toBeTruthy();
-    expect(screen.getByText("query.kind")).toBeTruthy();
+    expect(screen.getByText(/query\.kind/)).toBeTruthy();
     expect(screen.getAllByText("待维护").length).toBeGreaterThan(0);
   });
 
@@ -482,7 +482,7 @@ describe("AiAppDesignerWizard", () => {
     await userEvent.click(screen.getByTestId("ai-designer-next"));
 
     await waitFor(() => expect(screen.getByTestId("ai-designer-issues")).toBeTruthy());
-    expect(screen.getByText("tools.toolNames")).toBeTruthy();
+    expect(screen.getAllByText(/tools\.toolNames/).length).toBeGreaterThan(0);
     // **硬错误 ⇒ 阻断**（不得进入第 2 步）
     expect(screen.queryByTestId("ai-designer-objects")).toBeNull();
   });
@@ -509,8 +509,8 @@ describe("AiAppDesignerWizard", () => {
     await userEvent.click(screen.getByTestId("ai-designer-next"));
 
     await waitFor(() => expect(screen.getByTestId("ai-designer-issues")).toBeTruthy());
-    expect(screen.getByText("tools.toolNames")).toBeTruthy();
-    expect(screen.getByText("TOOL_DISABLED")).toBeTruthy();
+    expect(screen.getAllByText(/tools\.toolNames/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/TOOL_DISABLED/)).toBeTruthy();
     // 未推进（仍停在第 1 步）
     expect(screen.queryByTestId("ai-designer-objects")).toBeNull();
   });

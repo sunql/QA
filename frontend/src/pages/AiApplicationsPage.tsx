@@ -2,6 +2,9 @@
  *
  * APP-01 · V1.5.1：新增「设计器入口」（八步向导）。向导关闭后本页行为不变
  * （原管理页与已存草稿保留）。
+ *
+ * 可用性（规范 §2.1）：页面顶部有**中文说明**（这页干什么 / 几步工作流 /
+ * 副作用边界），让用户不看文档就能走完流程。
  */
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -15,13 +18,17 @@ import {
   Row,
   Space,
   Spin,
+  Tooltip,
   Typography,
 } from "antd";
 import { useTranslation } from "../i18n";
 import AiApplicationCard from "../components/aiApplications/AiApplicationCard";
 import AiApplicationDetailPanel from "../components/aiApplications/AiApplicationDetailPanel";
 import AiAppDesignerWizard from "../components/aiApplications/AiAppDesignerWizard";
+import AiAppFieldGuide from "../components/aiApplications/AiAppFieldGuide";
 import AiAppOwnerScopeFields from "../components/aiApplications/AiAppOwnerScopeFields";
+import { isValidAppKey } from "../components/aiApplications/aiAppGuards";
+import { errorCodeHint } from "../components/aiApplications/aiAppLabels";
 import {
   aiApplicationErrorStatus,
   createAiApplication,
@@ -29,6 +36,7 @@ import {
   isAiApplicationTimeout,
   listAiApplications,
   aiApplicationValidationDetail,
+  aiApplicationErrorCode,
 } from "../api/aiApplications";
 import type {
   AiApplication,
@@ -43,6 +51,8 @@ export default function AiApplicationsPage() {
   const [error, setError] = useState<string | null>(null);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [detail, setDetail] = useState<AiApplication | null>(null);
+  /** ⚠️ `detail` 属于**哪个应用**（避免把上一个应用的详情喂给设计器）。 */
+  const [detailKey, setDetailKey] = useState<string | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [designerKey, setDesignerKey] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
@@ -68,8 +78,15 @@ export default function AiApplicationsPage() {
           detail: validation ? `HTTP 422 ${validation}` : "HTTP 422",
         });
       }
+      // 业务错误码 ⇒ 中文 + 可操作（保留原码便于反查）。
+      const code = aiApplicationErrorCode(err);
+      const hint = code ? errorCodeHint(t, code) : "";
       return t("aiApplications.loadFailed", {
-        detail: status !== undefined ? `HTTP ${status}` : String(err),
+        detail: hint
+          ? `${code} —— ${hint}`
+          : status !== undefined
+            ? `HTTP ${status}`
+            : String(err),
       });
     },
     [t],
@@ -90,7 +107,9 @@ export default function AiApplicationsPage() {
     async (appKey: string): Promise<void> => {
       setDetailLoading(true);
       try {
-        setDetail(await getAiApplication(appKey));
+        const next = await getAiApplication(appKey);
+        setDetail(next);
+        setDetailKey(next.appKey);
         setError(null);
       } catch (err: unknown) {
         setError(describeError(err));
@@ -119,7 +138,9 @@ export default function AiApplicationsPage() {
     }
     if (selectedKey) {
       try {
-        setDetail(await getAiApplication(selectedKey));
+        const next = await getAiApplication(selectedKey);
+        setDetail(next);
+        setDetailKey(next.appKey);
       } catch (err: unknown) {
         setError(describeError(err));
       }
@@ -147,10 +168,17 @@ export default function AiApplicationsPage() {
   const handleApplicationUpdated = useCallback(
     (next: AiApplication): void => {
       setDetail((prev) => (prev === null ? prev : next));
+      setDetailKey(next.appKey);
       void refreshAll();
     },
     [refreshAll],
   );
+
+  /** 应用稳定键的**前端校验**（与后端同口径）⇒ 别让用户点完创建才吃 422。 */
+  const appKeyInvalid =
+    newAppKey.trim() !== "" && !isValidAppKey(newAppKey);
+  const createDisabled =
+    newAppKey.trim() === "" || newAppName.trim() === "" || appKeyInvalid;
 
   const handleCreateApp = useCallback(async (): Promise<void> => {
     setCreateError(null);
@@ -173,6 +201,7 @@ export default function AiApplicationsPage() {
       setNewOrganizationScope(null);
       setSelectedKey(created.appKey);
       setDetail(created);
+      setDetailKey(created.appKey);
       await refreshAll();
       setDesignerKey(created.appKey);
     } catch (err: unknown) {
@@ -201,16 +230,53 @@ export default function AiApplicationsPage() {
             {t("aiApplications.subtitle")}
           </Typography.Text>
         </div>
-        <Button data-testid="ai-app-refresh" onClick={() => void refreshAll()}>
-          {t("aiApplications.refresh")}
-        </Button>
-        <Button
-          data-testid="ai-app-designer-open"
-          onClick={() => setCreateOpen(true)}
-        >
-          {t("aiApplications.designer.newApp")}
-        </Button>
+        <Tooltip title={t("aiApplications.actionHints.refresh")}>
+          <Button
+            data-testid="ai-app-refresh"
+            data-hint={t("aiApplications.actionHints.refresh")}
+            onClick={() => void refreshAll()}
+          >
+            {t("aiApplications.refresh")}
+          </Button>
+        </Tooltip>
+        <Tooltip title={t("aiApplications.actionHints.newApp")}>
+          <Button
+            data-testid="ai-app-designer-open"
+            data-hint={t("aiApplications.actionHints.newApp")}
+            onClick={() => setCreateOpen(true)}
+          >
+            {t("aiApplications.designer.newApp")}
+          </Button>
+        </Tooltip>
       </Space>
+
+      <Alert
+        type="info"
+        showIcon
+        data-testid="ai-app-page-intro"
+        role="note"
+        message={t("aiApplications.guideTitle")}
+        description={
+          <Space direction="vertical" size={2}>
+            <Typography.Text>{t("aiApplications.guidePurpose")}</Typography.Text>
+            <Typography.Text>
+              <Typography.Text strong>
+                {t("aiApplications.guideWorkflowTitle")}
+              </Typography.Text>
+              {`：${t("aiApplications.guideWorkflow")}`}
+            </Typography.Text>
+            <Typography.Text>
+              <Typography.Text strong>
+                {t("aiApplications.guideSideEffectTitle")}
+              </Typography.Text>
+              {`：${t("aiApplications.guideSideEffect")}`}
+            </Typography.Text>
+            <Typography.Text type="secondary">
+              {t("aiApplications.guideContractHint")}
+            </Typography.Text>
+          </Space>
+        }
+      />
 
       {error ? <Alert type="error" showIcon role="alert" message={error} /> : null}
 
@@ -253,7 +319,10 @@ export default function AiApplicationsPage() {
         <div data-testid="ai-app-detail">
           <AiApplicationDetailPanel
             app={detail}
-            onUpdated={(next) => setDetail(next)}
+            onUpdated={(next) => {
+              setDetail(next);
+              setDetailKey(next.appKey);
+            }}
             onRefresh={refreshAll}
           />
         </div>
@@ -263,7 +332,7 @@ export default function AiApplicationsPage() {
         <div data-testid="ai-app-designer">
           <AiAppDesignerWizard
             appKey={designerKey}
-            app={designerKey === selectedKey ? detail : null}
+            app={designerKey === selectedKey && detailKey === designerKey ? detail : null}
             onClose={() => setDesignerKey(null)}
             onSaved={handleDesignerSaved}
             onApplicationUpdated={handleApplicationUpdated}
@@ -277,34 +346,70 @@ export default function AiApplicationsPage() {
         okText={t("aiApplications.designer.create")}
         cancelText={t("aiApplications.cancel")}
         confirmLoading={creating}
+        okButtonProps={{ disabled: createDisabled }}
         onOk={() => void handleCreateApp()}
         onCancel={() => setCreateOpen(false)}
       >
-        <Space direction="vertical" size={8} style={{ width: "100%" }}>
+        <Space direction="vertical" size={12} style={{ width: "100%" }}>
           {createError ? (
             <Alert type="error" showIcon role="alert" message={createError} />
           ) : null}
-          <Input
-            data-testid="ai-app-create-key"
-            aria-label={t("aiApplications.appKey")}
-            placeholder={t("aiApplications.appKey")}
-            value={newAppKey}
-            onChange={(event) => setNewAppKey(event.target.value)}
-          />
-          <Input
-            data-testid="ai-app-create-name"
-            aria-label={t("aiApplications.designer.appName")}
-            placeholder={t("aiApplications.designer.appName")}
-            value={newAppName}
-            onChange={(event) => setNewAppName(event.target.value)}
-          />
-          <AiAppOwnerScopeFields
-            owner={newOwner}
-            organizationScope={newOrganizationScope}
-            onOwnerChange={setNewOwner}
-            onOrganizationScopeChange={setNewOrganizationScope}
-            testIdPrefix="ai-app-create"
-          />
+          {newAppKey.trim() === "" || newAppName.trim() === "" ? (
+            <Typography.Text
+              type="warning"
+              data-testid="ai-app-create-required-hint"
+            >
+              {t("aiApplications.designer.createRequired")}
+            </Typography.Text>
+          ) : null}
+          {appKeyInvalid ? (
+            <Alert
+              type="warning"
+              showIcon
+              role="alert"
+              data-testid="ai-app-create-key-invalid"
+              message={t("aiApplications.designer.createKeyInvalid")}
+            />
+          ) : null}
+          <AiAppFieldGuide
+            label={t("aiApplications.appKey")}
+            module="meta"
+            hint={t("aiApplications.fieldGuide.createKeyHint")}
+          >
+            <Input
+              data-testid="ai-app-create-key"
+              aria-label={t("aiApplications.appKey")}
+              placeholder={t("aiApplications.appKey")}
+              value={newAppKey}
+              onChange={(event) => setNewAppKey(event.target.value)}
+            />
+          </AiAppFieldGuide>
+          <AiAppFieldGuide
+            label={t("aiApplications.designer.appName")}
+            module="meta"
+            hint={t("aiApplications.designer.appNameHint")}
+          >
+            <Input
+              data-testid="ai-app-create-name"
+              aria-label={t("aiApplications.designer.appName")}
+              placeholder={t("aiApplications.designer.appName")}
+              value={newAppName}
+              onChange={(event) => setNewAppName(event.target.value)}
+            />
+          </AiAppFieldGuide>
+          <AiAppFieldGuide
+            label={t("aiApplications.designer.ownerScopeLabel")}
+            module="meta"
+            hint={t("aiApplications.fieldGuide.ownerHint")}
+          >
+            <AiAppOwnerScopeFields
+              owner={newOwner}
+              organizationScope={newOrganizationScope}
+              onOwnerChange={setNewOwner}
+              onOrganizationScopeChange={setNewOrganizationScope}
+              testIdPrefix="ai-app-create"
+            />
+          </AiAppFieldGuide>
         </Space>
       </Modal>
     </Space>

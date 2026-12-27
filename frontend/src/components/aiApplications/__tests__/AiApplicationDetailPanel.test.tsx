@@ -72,6 +72,7 @@ const BASE_APP: AiApplication = {
       manifest: {},
       manifestDigest: DIGEST_A,
       validationStatus: "VALID",
+      validatedDigest: DIGEST_A,
       validationResult: {
         valid: true,
         manifestDigest: DIGEST_A,
@@ -91,6 +92,7 @@ const BASE_APP: AiApplication = {
       manifest: {},
       manifestDigest: DIGEST_C,
       validationStatus: "VALID",
+      validatedDigest: DIGEST_C,
       validationResult: {
         valid: true,
         manifestDigest: DIGEST_C,
@@ -345,14 +347,15 @@ describe("AiApplicationDetailPanel 分支覆盖", () => {
     );
   });
 
-  it("灰度弹窗：受众为空时提示且不调用接口；取消按钮关闭弹窗", async () => {
+  it("灰度弹窗：受众为空时确认按钮禁用并给出提示；取消按钮关闭弹窗", async () => {
     renderPanel();
     await userEvent.click(screen.getByTestId("ai-action-gray-2"));
     const dialog = await screen.findByRole("dialog");
-    await userEvent.click(within(dialog).getByRole("button", { name: "确认灰度" }));
-    await waitFor(() =>
-      expect(within(dialog).getByText("灰度受众至少填写一项")).toBeInTheDocument(),
-    );
+    // ⚠️ 受众为空 ⇒ **前置禁用**（后端必然 422）⇒ 不让用户点完才炸。
+    expect(within(dialog).getByRole("button", { name: "确认灰度" })).toBeDisabled();
+    expect(
+      within(dialog).getByText(/灰度受众至少填写一项/),
+    ).toBeInTheDocument();
     expect(api.grayAiApplicationVersion).not.toHaveBeenCalled();
     await userEvent.click(within(dialog).getByRole("button", { name: CANCEL_BTN }));
     await waitFor(() =>
@@ -360,27 +363,47 @@ describe("AiApplicationDetailPanel 分支覆盖", () => {
     );
   });
 
+  it("灰度弹窗：填了受众后确认按钮放行", async () => {
+    renderPanel();
+    await userEvent.click(screen.getByTestId("ai-action-gray-2"));
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.type(
+      within(dialog).getByPlaceholderText("角色（逗号分隔）"),
+      "R1",
+    );
+    expect(within(dialog).getByRole("button", { name: "确认灰度" })).toBeEnabled();
+  });
+
   // -------------------------------------------------------------------------
   // 回退弹窗
   // -------------------------------------------------------------------------
-  it("回退弹窗：目标版本号非法时提示；取消按钮关闭弹窗", async () => {
-    // 回退按钮只在「已发布且非当前活动版本」时出现 ⇒ 活动版本需指向 v2。
+  it("回退弹窗：目标只能从「已发布且非当前活动版本」里选；确认后调用回退接口", async () => {
+    // 回退目标只能是「已发布且非当前活动版本」⇒ 活动版本需指向 v2。
     renderPanel({ ...BASE_APP, activeVersionNo: 2 });
     await userEvent.click(screen.getByTestId("ai-action-rollback-1"));
     const dialog = await screen.findByRole("dialog");
-    await userEvent.type(
-      within(dialog).getByPlaceholderText("输入已发布的历史版本号"),
-      "abc",
-    );
+    // ⚠️ 目标由后端状态决定 ⇒ 用**下拉**列出可回退版本（不再让用户手填编号）。
+    expect(within(dialog).getByRole("combobox", { name: "回退目标版本号" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "确认回退" })).toBeEnabled();
     await userEvent.click(within(dialog).getByRole("button", { name: "确认回退" }));
     await waitFor(() =>
-      expect(within(dialog).getByText("请输入有效的目标版本号")).toBeInTheDocument(),
+      expect(api.rollbackAiApplication).toHaveBeenCalledWith(
+        "procurement-readonly",
+        1,
+        3,
+      ),
     );
-    expect(api.rollbackAiApplication).not.toHaveBeenCalled();
+  });
+
+  it("回退弹窗：取消可关闭弹窗且不调用接口", async () => {
+    renderPanel({ ...BASE_APP, activeVersionNo: 2 });
+    await userEvent.click(screen.getByTestId("ai-action-rollback-1"));
+    const dialog = await screen.findByRole("dialog");
     await userEvent.click(within(dialog).getByRole("button", { name: CANCEL_BTN }));
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
+    expect(api.rollbackAiApplication).not.toHaveBeenCalled();
   });
 
   // -------------------------------------------------------------------------

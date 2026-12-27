@@ -4,6 +4,8 @@
  * - 负责人取值 = 用户名（与 `ai_application.owner` 口径一致）；
  * - 组织范围取值 = 组织编码（与 `ai_application.organization_scope` 口径一致）；
  * - 候选取不到时降级为空清单（不阻断页面 / 向导其余功能）。
+ *
+ * 可用性（规范 §3.3）：**「留空的含义」写在字段旁**（留空 = 没人负责 / 全部组织）。
  */
 import { Select, Space, Typography } from "antd";
 import { useTranslation } from "../../i18n";
@@ -41,39 +43,57 @@ export default function AiAppOwnerScopeFields({
           {t("aiApplications.designer.ownerScopeLoadFailed")}
         </Typography.Text>
       ) : null}
-      <Select
-        data-testid={`${testIdPrefix}-owner`}
-        aria-label={t("aiApplications.owner")}
-        allowClear
-        showSearch
-        disabled={disabled}
-        optionFilterProp="label"
-        placeholder={t("aiApplications.owner")}
-        style={{ width: "100%" }}
-        options={ownerOptions}
-        value={owner ?? undefined}
-        onChange={(value: string | undefined) => onOwnerChange(value ?? null)}
-      />
-      <Select
-        data-testid={`${testIdPrefix}-org-scope`}
-        aria-label={t("aiApplications.orgScope")}
-        allowClear
-        showSearch
-        disabled={disabled}
-        optionFilterProp="label"
-        // 未设组织范围 = 全部组织（与既有展示口径一致）
-        placeholder={
-          organizationScope === null
-            ? t("aiApplications.orgScopeAll")
-            : t("aiApplications.orgScope")
-        }
-        style={{ width: "100%" }}
-        options={organizationOptions}
-        value={organizationScope ?? undefined}
-        onChange={(value: string | undefined) =>
-          onOrganizationScopeChange(value ?? null)
-        }
-      />
+      <div>
+        <Select
+          data-testid={`${testIdPrefix}-owner`}
+          aria-label={t("aiApplications.owner")}
+          allowClear
+          showSearch
+          disabled={disabled}
+          optionFilterProp="label"
+          placeholder={t("aiApplications.owner")}
+          style={{ width: "100%" }}
+          options={ownerOptions}
+          value={owner ?? undefined}
+          onChange={(value: string | undefined) => onOwnerChange(value ?? null)}
+        />
+        <Typography.Text
+          type="secondary"
+          style={{ display: "block" }}
+          data-testid={`${testIdPrefix}-owner-hint`}
+        >
+          {t("aiApplications.fieldGuide.ownerHint")}
+        </Typography.Text>
+      </div>
+      <div>
+        <Select
+          data-testid={`${testIdPrefix}-org-scope`}
+          aria-label={t("aiApplications.orgScope")}
+          allowClear
+          showSearch
+          disabled={disabled}
+          optionFilterProp="label"
+          // 未设组织范围 = 全部组织（与既有展示口径一致）
+          placeholder={
+            organizationScope === null
+              ? t("aiApplications.orgScopeAll")
+              : t("aiApplications.orgScope")
+          }
+          style={{ width: "100%" }}
+          options={organizationOptions}
+          value={organizationScope ?? undefined}
+          onChange={(value: string | undefined) =>
+            onOrganizationScopeChange(value ?? null)
+          }
+        />
+        <Typography.Text
+          type="secondary"
+          style={{ display: "block" }}
+          data-testid={`${testIdPrefix}-org-scope-hint`}
+        >
+          {t("aiApplications.fieldGuide.orgScopeHint")}
+        </Typography.Text>
+      </div>
     </Space>
   );
 }

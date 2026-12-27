@@ -5415,6 +5415,8 @@ export const enUS = {
     fromVersion: "From version",
     toVersion: "To version",
     diffTitle: "Version diff",
+    diffHint:
+      "The diff shows the raw manifest values (which model / tool was selected). The Chinese name of the field path says which part it controls; the original key is kept in brackets for API lookups.",
     diffEmpty: "No manifest differences",
     diffPath: "Field path",
     diffBefore: "Before",
@@ -5434,9 +5436,14 @@ export const enUS = {
     graySubmit: "Start canary",
     cancel: "Cancel",
     targetVersion: "Target version number",
-    targetVersionPlaceholder: "Enter a published historical version",
+    targetVersionPlaceholder: "Select a published historical version",
     rollbackTitle: "Rollback active version",
-    rollbackRequired: "Please enter a valid target version",
+    rollbackHint:
+      "The rollback target must be a published version that is not the live one; the options are listed below - pick one and confirm.",
+    rollbackNoTarget:
+      "There is no version to roll back to (at least one published, non-live version is required).",
+    rollbackRequired:
+      "Please pick the historical version to roll back to (published and not the live version)",
     rollbackSubmit: "Confirm rollback",
     reasonPlaceholder: "Change reason (optional)",
     validationErrors: "Validation errors",
@@ -5445,6 +5452,13 @@ export const enUS = {
     fixEntry: "Fix entry: {fix}",
     field: "Field",
     reason: "Reason",
+    issueFieldHint:
+      "The configuration item that is wrong (Chinese name + original key; the key is used to look it up in the manifest and the API).",
+    issueReasonHint:
+      "Why it is wrong (Chinese explanation + original reason code; the code is used to look it up in the backend logs).",
+    issueSeverityHint:
+      "Pending = not filled in yet (does not block navigation but must be completed before publishing); Error = must be fixed to continue.",
+    issueMessageHint: "The explanation and the fix entry given by the backend.",
     conflictTitle: "Revision conflict",
     conflictHint: "Another admin updated this app. Latest state refreshed, please retry.",
     actionSuccess: "Operation succeeded",
@@ -5465,19 +5479,335 @@ export const enUS = {
       INVALID: "Failed",
       UNVALIDATED: "Not validated",
     },
+    // ---- Rule §2.1 · page intro (what / how many steps / side-effect boundary) ----
+    guideTitle: "What this page is for",
+    guidePurpose:
+      "An 'AI application' is a container: it decides who may use the assistant and which business data it may see. Each 'version' inside is one content snapshot; 'publish' means putting that content live for users.",
+    guideWorkflowTitle: "How many steps",
+    guideWorkflow:
+      "① Create the application (key + name) → ② Open the designer to pick ontology objects / metrics / model / tools / roles / query kind → ③ Save a draft → ④ Validate the draft → ⑤ Canary to a few users → ⑥ Publish as the live version",
+    guideSideEffectTitle: "Side-effect boundary",
+    guideSideEffect:
+      "Saving a draft and validating only write draft versions - the live ontology does not change at all. Only 'publish' switches the live version. 'Disable / retire' only affect this application's availability; published versions and the audit trail are kept.",
+    guideContractHint:
+      "Manifest field paths and reason codes keep their original key (so you can look them up in the API or logs) with a Chinese explanation next to them.",
+    // ---- Rule §2.2 · one-line explanation per action ----
+    actionHints: {
+      newApp:
+        "Creates an empty application (name + key only) and opens the designer; no live version is produced here.",
+      openDesigner:
+        "Opens the eight-step designer to complete or change the configuration; changes land on a draft and only take effect after save + validate.",
+      saveDraft:
+        "Stores the current selection as a draft version; saving the same configuration twice does not create another version and does not affect the live version.",
+      validate:
+        "Runs a full validation of a version (are the referenced resources still valid, is the manifest legal); it only updates that version's validation state.",
+      publish:
+        "Makes a validated version the live version; this immediately changes what every user gets (use 'rollback' to go back to a historical version). Publishing uses the expected revision - if someone else changed the application meanwhile you get a conflict, refresh and retry.",
+      gray:
+        "Lets selected roles / users / organizations try this version first; requests are routed by audience during the canary. At least one audience entry is required.",
+      withdrawGray:
+        "Withdraws the canary so canary users fall back to the live version; the canary version itself is kept and can be released again.",
+      rollback:
+        "Switches the live version back to a historical published version; this affects all users and can be undone by publishing again. The target must be a published version whose references are still valid.",
+      disable:
+        "Temporarily disables the application (users cannot use it for now); versions and history are kept, and it works again as before once re-enabled.",
+      enable:
+        "Re-enables a disabled application; the references of the current live version are re-checked first.",
+      retire:
+        "Retires the application (no longer offered); published versions and the audit trail are kept and remain queryable.",
+      retireVersion:
+        "Retires one version (it can no longer be published or canaried); the live version cannot be retired - roll back or disable the application first.",
+      compare: "Compares the manifests of two versions (read only, changes nothing).",
+      history: "Shows the operation history of this application (who did what when; read only).",
+      viewValidation:
+        "Shows the latest validation result of a version (read only, changes nothing).",
+      viewDetail: "Shows the details of this application (read only, changes nothing).",
+      refresh: "Reloads the latest state (read only).",
+      create:
+        "Creates the application and opens the designer; the application key is the identifier used to look the app up in the API and should not be changed later.",
+    },
+    // ---- Rule §2.3 · what each column means ----
+    columnHints: {
+      versionNo: "Version number: sequence of content snapshots inside one application, never reused.",
+      status: "Version status: draft / validated / canary / published / retired.",
+      validationStatus:
+        "Validation status: whether the latest validation passed (it falls back to 'not validated' once the manifest changes).",
+      digest:
+        "Manifest digest: content fingerprint of this version (first 12 chars), used to tell whether two versions hold the same content.",
+      changeReason: "Change reason: what changed in this version (filled in when saving a draft).",
+      diffPath: "Field path: the configuration item that changed (Chinese name + original key).",
+      diffBefore: "Before: the previous value of that configuration item (raw manifest).",
+      diffAfter: "After: the new value of that configuration item (raw manifest).",
+      historyTime: "When the operation happened.",
+      historyAction: "What was done (publish / canary / retire / rollback ...).",
+      historyActor: "Who did it (login name).",
+      historyEvent: "Event type (technical wording, handy for log lookups).",
+      grantSubject: "Who is allowed to use this application.",
+      grantPermission: "Grant level (this module only grants read access).",
+      appKey: "Application key: the unique identifier used for API lookups.",
+      owner: "Owner: who to ask when something breaks (empty = nobody is responsible).",
+      orgScope: "Organization scope: which organizations may use this application (empty = all).",
+      activeVersion: "Active version: the one that is really live.",
+      grayVersion: "Canary version: the one being tried out on a small audience.",
+      latestValidation: "Latest validation: the validation result of the newest version.",
+      revision:
+        "Expected revision: optimistic-lock version number; on conflict, refresh and retry.",
+    },
+    // ---- Rule §3.1 · which module owns the field ----
+    modules: {
+      meta: "Application meta · decides who can see it and who is responsible",
+      ontology: "Ontology · decides which business objects and metrics the Q&A may use",
+      model: "Model · decides which model is used and how the question is asked",
+      auth: "Authorization · decides which tools may be called and who may use it",
+      query: "Query · decides the data-fetching semantics",
+    },
+    fieldGuide: {
+      moduleTip: "Which module this field belongs to (it defines its scope).",
+      appKeyHint:
+        "Application key: the unique identifier used for API lookups; not recommended to change it later.",
+      ownerHint: "Empty = nobody is responsible (no first point of contact when things break).",
+      orgScopeHint:
+        "Empty = every organization may use it; once set, only that scope may.",
+      objectsHint:
+        "Decides which business objects the Q&A may see; an empty set never means 'all'.",
+      metricsHint: "Decides which KPI metrics may be used; only published metrics are listed.",
+      snapshotsHint:
+        "Decides which knowledge snapshots may be referenced (only valid ones are listed).",
+      modelHint: "Decides which model configuration is used; the default is used when empty.",
+      promptHint:
+        "Decides 'how to ask'; never put connection strings / SQL / credentials into the prompt.",
+      toolsHint:
+        "Decides which read-only tools may be called; only allow-listed and enabled tools are listed.",
+      rolesHint: "Decides which roles may use this application.",
+      rulesHint: "Optional decision table; no rule is applied when empty.",
+      queryKindHint:
+        "Decides the query kind; only 'ratio aggregate' needs a numerator and denominator.",
+      datasetHint:
+        "Decides which dataset the data comes from; depends on the query kind chosen above.",
+      asOfDateHint: "As-of date: the point in time to read data; empty = read the latest.",
+      numeratorHint:
+        "Numerator metric: only needed when 'ratio aggregate' was selected above.",
+      denominatorHint:
+        "Denominator metric: only needed when 'ratio aggregate' was selected above.",
+      evalReportHint:
+        "Evaluation report id: optional; when filled, publishing is checked against that report.",
+      draftVersionHint:
+        "Current draft version; shows 'no draft saved yet' when there is none.",
+      createKeyHint:
+        "Application key: the unique identifier used for API lookups; lower-case letters / digits / underscore / hyphen, 2-64 characters, first character must be a letter or digit. Do not change it later.",
+    },
+    // ---- Rule §2.4 · why an action is disabled ----
+    guardHints: {
+      appNotActive:
+        "The application is not active: enable it first, or pick another application.",
+      appNotDisabled: "Only a disabled application can be re-enabled.",
+      appRetired: "The application is retired; this action is no longer possible.",
+      versionNotValidated: "This version has not passed validation: click 'validate' first.",
+      versionAlreadyPublished: "This version is already published; no need to publish again.",
+      versionNotGrayable: "This version is published or retired and cannot be canaried.",
+      versionRetired: "This version is retired and cannot be operated on.",
+      versionRevalidateNeeded:
+        "The manifest changed after validation: click 'validate' again before this action.",
+      versionImmutable:
+        "This version is already canaried / published / retired and cannot be validated again.",
+      versionIsActive:
+        "This is the live version: it cannot be retired and you cannot roll back to it.",
+      rollbackTargetInvalid: "The rollback target must be a published historical version.",
+      noGrayVersion: "There is no canary version, nothing to withdraw.",
+      audienceRequired:
+        "At least one audience entry is required (role / user / organization).",
+    },
+    // ---- Rule §1.4 · actionable Chinese explanation per error code ----
+    errorHints: {
+      APP_NOT_ACTIVE:
+        "The application is not active: enable it before running this action.",
+      APP_NOT_DISABLED: "Only a disabled application can be re-enabled.",
+      APP_RETIRED: "The application is retired; this action is no longer possible.",
+      APP_DISABLED: "The application is currently disabled; enable it first.",
+      VERSION_NOT_VALIDATED:
+        "The version did not pass validation, or the manifest changed after validation: click 'validate' first.",
+      VERSION_IMMUTABLE:
+        "This version is already canaried / published / retired and cannot be validated again.",
+      VERSION_IS_ACTIVE:
+        "This is the live version: it cannot be retired and you cannot roll back to it; roll back to another version or disable the application first.",
+      VERSION_RESOURCES_UNAVAILABLE:
+        "The resources referenced by the live version are no longer valid: fix the references or publish again; the application stays disabled.",
+      VERSION_RETIRED: "This version is retired and cannot be operated on.",
+      NO_GRAY_VERSION: "There is no canary version, nothing to withdraw.",
+      ROLLBACK_TARGET_INVALID:
+        "The rollback target is invalid or no longer valid: pick a published version whose references are still valid.",
+      ROLLBACK_DISABLED:
+        "Both the rollback target and the live version are invalid, so the application was disabled automatically: fix the references and enable it again.",
+      REVISION_CONFLICT:
+        "Revision conflict: another admin changed this application; refresh and retry.",
+      DRAFT_CONFLICT: "Draft revision conflict: refresh and retry.",
+      APPLICATION_ADMIN_REQUIRED: "This action requires administrator rights.",
+      APPLICATION_NOT_AUTHORIZED:
+        "The current account has no grant for this application.",
+      APP_KEY_EXISTS: "This application key already exists; pick another one.",
+      GRANT_EXISTS: "That grant already exists; no need to add it again.",
+      TOOL_DISABLED: "That tool is disabled; pick a different one.",
+      TOOL_NOT_IN_MANIFEST:
+        "That tool is not in this application's manifest; select it under 'approved tools' first.",
+      TOOL_NOT_READONLY:
+        "That tool is not read-only and cannot be used for safety reasons.",
+      TOOL_WRITE_CATEGORY:
+        "That tool is a write-category tool and cannot be used for safety reasons.",
+      TOOL_VERSION_MISMATCH:
+        "The tool version does not match the manifest record; select it again.",
+      NO_ACTIVE_VERSION: "This application has no live version yet; publish one first.",
+      ORGANIZATION_OUT_OF_SCOPE:
+        "The target organization is outside this application's organization scope.",
+      ACTIVE_VERSION_ORG_SCOPE_MISMATCH:
+        "The live version and the organization scope do not match; align them before acting.",
+      DATASET_NOT_REFRESHED: "The dataset has not been refreshed yet; refresh it first.",
+    },
+    // ---- Rule §1.1 · enum labels (audit / grants / catalog) ----
+    auditActionLabels: {
+      created: "Created",
+      updated: "Updated",
+      published: "Published",
+      gray: "Canary",
+      gray_withdrawn: "Canary withdrawn",
+      disabled: "Disabled",
+      enabled: "Enabled",
+      retired: "Retired",
+      rolled_back: "Rolled back",
+      rollback_disabled: "Rollback failed, application disabled",
+      version_created: "Version created",
+      version_edited: "Version edited",
+      version_retired: "Version retired",
+      version_validated: "Version validated",
+      grant_added: "Grant added",
+      grant_removed: "Grant removed",
+      procurement_imported: "Procurement data imported",
+    },
+    subjectTypeLabels: {
+      ROLE: "Role",
+      USER: "User",
+      ORG: "Organization",
+    },
+    permissionLabels: {
+      READ: "Read",
+    },
+    releaseStatusLabels: {
+      ACTIVE: "Active",
+      ARCHIVED: "Archived",
+    },
+    modelCapabilityLabels: {
+      chat: "Chat",
+      vision: "Vision",
+    },
+    ruleStatusLabels: {
+      PUBLISHED: "Published",
+      ARCHIVED: "Archived",
+    },
+    // ---- Rule §1.2 / §1.3 · Chinese explanation for manifest paths and reason codes ----
+    pathLabels: {
+      semanticRelease: "Semantic release",
+      objects: "Business objects",
+      metrics: "Metrics",
+      knowledgeSnapshots: "Knowledge snapshots",
+      tools: "Approved tools",
+      modelConfigs: "Model configurations",
+      promptTemplates: "Prompt templates",
+      evaluationReports: "Evaluation reports",
+      rules: "Decision table",
+      query: "Query kind",
+      rolePolicy: "Role policy",
+      actions: "Allowed actions",
+      schemaVersion: "Manifest version",
+      other: "Other configuration",
+      query_kind: "Query kind",
+      query_dataset: "Source dataset",
+      query_defaultAsOfDate: "As-of date",
+      query_metricCode: "Metric code",
+      query_metricVersion: "Metric version",
+      query_requireRefresh: "Whether data must be refreshed first",
+      query_closedStatuses: "Statuses treated as closed",
+      rolePolicy_allowedRoles: "Allowed roles",
+      rolePolicy_deniedRoles: "Denied roles",
+      rolePolicy_emptyReason: "Why the role list is empty",
+      actions_items: "Allowed action list",
+      actions_emptyReason: "Why the action list is empty",
+      tools_blockedCategories: "Blocked tool categories",
+    },
+    reasonLabels: {
+      ACTIONS_NOT_ALLOWED: "This action is not allowed",
+      APP_KEY_MISMATCH: "The application key does not match",
+      BLOCKED_CATEGORIES_INCOMPLETE: "Blocked tool categories are incomplete",
+      DUPLICATE_TOOL: "Duplicate tool",
+      EMPTY_REASON_REQUIRED: "An empty list requires a reason",
+      EVAL_REPORT_CANDIDATE_MISMATCH:
+        "The evaluation report does not match the current candidate",
+      EVAL_REPORT_EMPTY: "No evaluation report referenced",
+      EVAL_REPORT_NOT_FOUND: "Evaluation report not found",
+      EVAL_REPORT_REVOKED: "The evaluation report was revoked",
+      KNOWLEDGE_DIGEST_MISMATCH: "The knowledge snapshot digest does not match",
+      KNOWLEDGE_REF_INVALID: "Invalid knowledge reference",
+      KNOWLEDGE_SNAPSHOT_NOT_FOUND: "Knowledge snapshot not found",
+      MANIFEST_INVALID: "The manifest itself is invalid",
+      METRIC_DEPRECATED: "That metric is deprecated",
+      METRIC_NOT_FOUND: "Metric not found",
+      METRIC_NOT_PUBLISHED: "That metric is not published yet",
+      METRIC_NOT_REFERENCED: "That metric is not referenced",
+      METRIC_VERSION_MISMATCH: "The metric version does not match the record",
+      MODEL_DISABLED: "That model is disabled",
+      MODEL_NAME_MISMATCH: "The model name does not match the record",
+      MODEL_NOT_CHAT: "That model does not support chat",
+      MODEL_NOT_FOUND: "Model configuration not found",
+      OBJECT_NOT_FOUND: "Business object not found",
+      OBJECT_VERSION_MISMATCH:
+        "The business object version does not match the record",
+      ORG_SCOPE_MISMATCH: "The organization scope does not match the record",
+      ORGANIZATION_NOT_FOUND: "Organization not found",
+      PROMPT_TEMPLATE_INVALID: "Invalid prompt template",
+      QUERY_INVALID: "Invalid query kind",
+      QUERY_KIND_UNSUPPORTED: "This query kind is not supported",
+      ROLE_POLICY_INVALID: "Invalid role policy",
+      RULE_NOT_FOUND: "Decision table not found",
+      RULE_NOT_PUBLISHED: "That decision table is not published yet",
+      RULE_VERSION_MISMATCH: "The decision table version does not match",
+      RULES_SECTION_INVALID: "Invalid decision table section",
+      SCHEMA_VERSION_INVALID: "Unsupported manifest version",
+      SECTION_MISSING: "A required manifest section is missing",
+      SEMANTIC_RELEASE_HASH_MISMATCH:
+        "The semantic release hash does not match",
+      SEMANTIC_RELEASE_NOT_FOUND: "Semantic release not found",
+      SEMANTIC_RELEASE_NOT_PUBLISHED:
+        "That semantic release is not published yet",
+      SEMANTIC_RELEASE_VERSION_MISMATCH:
+        "The semantic release version does not match the record",
+      TOO_MANY_ITEMS: "This section allows only one entry",
+      TOOL_DISABLED: "That tool is disabled",
+      TOOL_NOT_FOUND: "Tool not found",
+      TOOL_NOT_READONLY: "That tool is not read-only",
+      TOOL_VERSION_MISMATCH: "The tool version does not match the record",
+      TOOL_WRITE_CATEGORY: "That tool is a write-category tool",
+    },
     designer: {
       title: "Low-code application designer",
       newApp: "New application",
       open: "Open designer",
       create: "Create and open wizard",
       createRequired: "Application key and name are required",
+      createKeyInvalid:
+        "Invalid application key: use lower-case letters / digits / underscore / hyphen, 2-64 characters, and start with a letter or digit.",
       appName: "Application name",
+      appNameHint:
+        "Application name: the name users see; it can still be changed later.",
       save: "Save draft",
       saved: "Draft saved (identical configuration does not create a new version)",
       saveReason: "Designer draft save",
       publishReason: "Designer publish",
       published: "Version published",
       next: "Next",
+      nextHint:
+        "Next: the server derives the manifest from the current selection and validates it; invalid resources block the step and are listed in the issue list.",
+      introTitle: "Designer: configure an AI application in eight steps",
+      intro:
+        "① Basics (owner / organization scope) → ② Ontology objects → ③ Knowledge & metrics → ④ Model & prompt → ⑤ Approved tools → ⑥ Roles & rules → ⑦ Trial & evaluation (query kind) → ⑧ Go live. Every step only writes a draft; you must save and validate first, and only going live switches the live version.",
+      ownerScopeLabel: "Owner / organization scope",
       blockedByInvalidResource: "Invalid resources found - navigation blocked (see issue list)",
       noPreview: "Manifest preview not generated yet",
       candidate: "Candidate digest",
@@ -5501,12 +5831,18 @@ export const enUS = {
       snapshotsHint: "Only knowledge snapshots that are still valid",
       model: "Model configuration",
       promptId: "Prompt template id",
+      promptIdHint:
+        "Prompt template id: references an existing prompt template (may be empty; whether it is required depends on the model configuration).",
       prompt: "Prompt template content (no connection strings / SQL / credentials)",
       tools: "Approved tools",
       toolsHint: "Only enabled tools inside the read-only allowlist",
       roles: "Allowed roles",
       rules: "Decision table (RULE-01, optional)",
       queryKind: "Query kind",
+      releaseLabel: "Semantic release {version}",
+      snapshotLabel: "Knowledge snapshot ({count} items)",
+      snapshotExpired: "expired",
+      datasetLabel: "Dataset",
       dataset: "Dataset",
       asOfDate: "As-of date (YYYY-MM-DD)",
       numerator: "Numerator field",

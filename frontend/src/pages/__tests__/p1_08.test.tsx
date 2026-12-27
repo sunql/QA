@@ -209,6 +209,8 @@ const READY_DETAIL: AiApplication = {
       ...DETAIL.versions[1],
       status: "VALIDATED",
       validationStatus: "VALID",
+      // ⚠️ 后端校验通过时一定写 validated_digest ⇒ 灰度 / 发布要求它与清单摘要一致。
+      validatedDigest: "c".repeat(64),
       validationResult: {
         valid: true,
         manifestDigest: "c".repeat(64),
@@ -376,7 +378,7 @@ describe("P1-08 AI 应用管理页", () => {
     await userEvent.click(screen.getByTestId("ai-app-diff-open"));
     const dialog = await screen.findByRole("dialog");
     await waitFor(() =>
-      expect(within(dialog).getByText("promptTemplates.items")).toBeInTheDocument(),
+      expect(within(dialog).getByText(/promptTemplates\.items/)).toBeInTheDocument(),
     );
     expect(api.getAiApplicationDiff).toHaveBeenCalledWith("procurement-readonly", 1, 2);
   });
@@ -386,7 +388,7 @@ describe("P1-08 AI 应用管理页", () => {
     await selectDetail();
     await userEvent.click(screen.getByTestId("ai-app-history-open"));
     const dialog = await screen.findByRole("dialog");
-    await waitFor(() => expect(within(dialog).getByText("published")).toBeInTheDocument());
+    await waitFor(() => expect(within(dialog).getByText("发布")).toBeInTheDocument());
     expect(within(dialog).getByText("p108-admin")).toBeInTheDocument();
   });
 
@@ -408,7 +410,7 @@ describe("P1-08 AI 应用管理页", () => {
     );
   });
 
-  it("enables disabled application and rolls back a published non-active version", async () => {
+  it("enables a disabled application", async () => {
     const disabledDetail: AiApplication = {
       ...DETAIL,
       status: "DISABLED",
@@ -416,7 +418,12 @@ describe("P1-08 AI 应用管理页", () => {
       activeVersionNo: 2,
       versions: [
         DETAIL.versions[0],
-        { ...DETAIL.versions[1], status: "PUBLISHED", validationStatus: "VALID" },
+        {
+          ...DETAIL.versions[1],
+          status: "PUBLISHED",
+          validationStatus: "VALID",
+          validatedDigest: "c".repeat(64),
+        },
       ],
     };
     api.getAiApplication.mockResolvedValue(disabledDetail);
@@ -427,6 +434,49 @@ describe("P1-08 AI 应用管理页", () => {
     await waitFor(() =>
       expect(api.enableAiApplication).toHaveBeenCalledWith("procurement-readonly", 5),
     );
+  });
+
+  it("应用非启用态时回退按钮前置禁用（后端必然 APP_NOT_ACTIVE）", async () => {
+    const disabledDetail: AiApplication = {
+      ...DETAIL,
+      status: "DISABLED",
+      revision: 5,
+      activeVersionNo: 2,
+      versions: [
+        DETAIL.versions[0],
+        {
+          ...DETAIL.versions[1],
+          status: "PUBLISHED",
+          validationStatus: "VALID",
+          validatedDigest: "c".repeat(64),
+        },
+      ],
+    };
+    api.getAiApplication.mockResolvedValue(disabledDetail);
+    renderPage();
+    await selectDetail();
+    expect(screen.getByTestId("ai-action-rollback-1")).toBeDisabled();
+  });
+
+  it("rolls back to a published non-active version while the app is active", async () => {
+    const activeDetail: AiApplication = {
+      ...DETAIL,
+      status: "ACTIVE",
+      revision: 5,
+      activeVersionNo: 2,
+      versions: [
+        DETAIL.versions[0],
+        {
+          ...DETAIL.versions[1],
+          status: "PUBLISHED",
+          validationStatus: "VALID",
+          validatedDigest: "c".repeat(64),
+        },
+      ],
+    };
+    api.getAiApplication.mockResolvedValue(activeDetail);
+    renderPage();
+    await selectDetail();
     await userEvent.click(screen.getByTestId("ai-action-rollback-1"));
     const dialog = await screen.findByRole("dialog");
     await userEvent.click(within(dialog).getByRole("button", { name: "确认回退" }));

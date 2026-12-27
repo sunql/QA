@@ -5,9 +5,13 @@
  * - 预览 **422**：`details.errors[]`（此前被 `normalizeError` 丢弃 ⇒ 清单空白）。
  *
  * 区块**有清单就渲染** ⇒ 「见下方问题清单」不再空白。
+ *
+ * 可读性（规范 §1.1 / §1.2）：字段路径与原因码**保留原键**（便于反查），
+ * 但**旁边给中文解释**（不再是裸英文）。
  */
-import { Table, Typography } from "antd";
+import { Table, Tooltip, Typography } from "antd";
 import { useTranslation } from "../../i18n";
+import { manifestPathLabel, reasonCodeLabel } from "./aiAppLabels";
 import type { AiApplicationValidationIssue } from "../../types/aiApplications";
 
 const SEVERITY_INCOMPLETE = "INCOMPLETE";
@@ -31,12 +35,39 @@ export default function AiAppDesignerIssueList({
   if (issues.length === 0) return null;
 
   const columns = [
-    { title: t("aiApplications.field"), dataIndex: "field" },
-    { title: t("aiApplications.reason"), dataIndex: "reason" },
+    {
+      title: (
+        <Tooltip title={t("aiApplications.issueFieldHint")}>
+          <span>{t("aiApplications.field")}</span>
+        </Tooltip>
+      ),
+      dataIndex: "field",
+      // 中文解释 + 保留原键（反查接口 / 日志要用原键）。
+      render: (value: unknown) => {
+        const raw = String(value ?? "");
+        return raw === "" ? "—" : `${manifestPathLabel(t, raw)}（${raw}）`;
+      },
+    },
+    {
+      title: (
+        <Tooltip title={t("aiApplications.issueReasonHint")}>
+          <span>{t("aiApplications.reason")}</span>
+        </Tooltip>
+      ),
+      dataIndex: "reason",
+      render: (value: unknown) => {
+        const raw = String(value ?? "");
+        return raw === "" ? "—" : `${reasonCodeLabel(t, raw)}（${raw}）`;
+      },
+    },
     ...(showSeverity
       ? [
           {
-            title: t("aiApplications.designer.issueSeverity"),
+            title: (
+              <Tooltip title={t("aiApplications.issueSeverityHint")}>
+                <span>{t("aiApplications.designer.issueSeverity")}</span>
+              </Tooltip>
+            ),
             dataIndex: "severity",
             render: (value: unknown) =>
               t(
@@ -48,7 +79,11 @@ export default function AiAppDesignerIssueList({
         ]
       : []),
     {
-      title: t("aiApplications.designer.issueMessage"),
+      title: (
+        <Tooltip title={t("aiApplications.issueMessageHint")}>
+          <span>{t("aiApplications.designer.issueMessage")}</span>
+        </Tooltip>
+      ),
       dataIndex: "message",
       render: (value: unknown) => String(value ?? ""),
     },

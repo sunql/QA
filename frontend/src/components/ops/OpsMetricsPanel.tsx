@@ -26,15 +26,18 @@ import {
   Tag,
   Tooltip,
   Typography,
+  message,
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { ReloadOutlined } from "@ant-design/icons";
 import {
   fetchOpsMetricExecutions,
+  fetchOpsMetricsExport,
   fetchOpsMetricsSummary,
 } from "../../api/opsMetrics";
 import { useTranslation } from "../../i18n";
 import { useTablePagination } from "../../utils/useTablePagination";
+import { downloadBlob } from "../../utils/download";
 import type {
   OpsExecutionDetail,
   OpsMetricDimension,
@@ -65,6 +68,8 @@ const METRIC_LABEL_KEYS: Record<string, string> = {
   cancelledCount: "opsMetrics.metricLabels.cancelledCount",
   rejectedCount: "opsMetrics.metricLabels.rejectedCount",
   degradedCount: "opsMetrics.metricLabels.degradedCount",
+  degradationKnownCount: "opsMetrics.metricLabels.degradationKnownCount",
+  degradationUnknownCount: "opsMetrics.metricLabels.degradationUnknownCount",
   retrievalHitRate: "opsMetrics.metricLabels.retrievalHitRate",
   sqlSuccessRate: "opsMetrics.metricLabels.sqlSuccessRate",
   responseTimeP50Ms: "opsMetrics.metricLabels.responseTimeP50Ms",
@@ -81,6 +86,8 @@ const HEADLINE_KEYS = [
   "activeUsers",
   "noAnswerCount",
   "cancelledCount",
+  "degradedCount",
+  "degradationUnknownCount",
   "retrievalHitRate",
   "sqlSuccessRate",
   "responseTimeP95Ms",
@@ -105,6 +112,7 @@ export default function OpsMetricsPanel({
   const [summary, setSummary] = useState<OpsMetricsSummary | null>(null);
   const [rows, setRows] = useState<OpsExecutionDetail[]>([]);
   const [loading, setLoading] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -127,6 +135,18 @@ export default function OpsMetricsPanel({
   useEffect(() => {
     void load();
   }, [load]);
+
+  const onExport = useCallback(async () => {
+    setExporting(true);
+    try {
+      const blob = await fetchOpsMetricsExport();
+      downloadBlob(blob, "ops-metrics-export.csv");
+    } catch {
+      message.error(t("opsMetrics.exportFailed"));
+    } finally {
+      setExporting(false);
+    }
+  }, [t]);
 
   const labelOf = (key: string, fallback: string): string => {
     const i18nKey = METRIC_LABEL_KEYS[key];
@@ -208,6 +228,13 @@ export default function OpsMetricsPanel({
               label: t(`opsMetrics.dimensions.${value}`),
             }))}
           />
+          <Button
+            size="small"
+            loading={exporting}
+            onClick={() => void onExport()}
+          >
+            {t("opsMetrics.export")}
+          </Button>
           <Button
             size="small"
             icon={<ReloadOutlined />}

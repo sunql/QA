@@ -56,6 +56,7 @@ export interface OpsMetricsSummary {
 /** 执行明细（**脱敏**：服务端不下发任何正文）。 */
 export interface OpsExecutionDetail {
   executionId: string;
+  runId?: string | null;
   sessionId: string | null;
   userId: string | null;
   occurredAt: string | null;
@@ -74,6 +75,10 @@ export interface OpsExecutionDetail {
   primaryModel: string;
   totalTokens: number;
   totalCost: string;
+  /** 显式降级契约：缺契约（历史未知）时 degraded 为 null、degradationKnown=false。 */
+  degraded?: boolean | null;
+  degradationKnown?: boolean;
+  degradationReasons?: string[];
 }
 
 export interface OpsExecutionList {

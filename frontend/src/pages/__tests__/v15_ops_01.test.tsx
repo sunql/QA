@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ConfigProvider } from "antd";
 import zhCN from "antd/locale/zh_CN";
 import OpsMetricsPanel from "../../components/ops/OpsMetricsPanel";
@@ -10,6 +10,7 @@ import {
 } from "../../api/opsMetrics";
 import {
   fetchOpsFeedbackCases,
+  fetchOpsFeedbackTrace,
   fetchOpsOfficialSamples,
 } from "../../api/opsFeedback";
 
@@ -32,12 +33,14 @@ vi.mock("../../api/opsMetrics", () => ({
   fetchOpsMetricsSummary: vi.fn(),
   fetchOpsMetricExecutions: vi.fn(),
   fetchOpsMetricDictionary: vi.fn(),
+  fetchOpsMetricsExport: vi.fn(),
 }));
 
 vi.mock("../../api/opsFeedback", () => ({
   fetchOpsFeedbackCases: vi.fn(),
   fetchOpsOfficialSamples: vi.fn(),
   fetchOpsFeedbackCase: vi.fn(),
+  fetchOpsFeedbackTrace: vi.fn(),
   fetchOpsReplayComparison: vi.fn(),
   ingestOpsFeedback: vi.fn(),
   attributeOpsFeedbackCase: vi.fn(),
@@ -51,6 +54,7 @@ const summaryMock = fetchOpsMetricsSummary as unknown as ReturnType<typeof vi.fn
 const executionsMock = fetchOpsMetricExecutions as unknown as ReturnType<typeof vi.fn>;
 const casesMock = fetchOpsFeedbackCases as unknown as ReturnType<typeof vi.fn>;
 const officialMock = fetchOpsOfficialSamples as unknown as ReturnType<typeof vi.fn>;
+const traceMock = fetchOpsFeedbackTrace as unknown as ReturnType<typeof vi.fn>;
 
 function wrap(node: React.ReactNode) {
   return render(
@@ -243,5 +247,59 @@ describe("OPS-01 反馈闭环面板", () => {
     await waitFor(() => {
       expect(screen.getByText("反馈闭环加载失败")).toBeTruthy();
     });
+  });
+
+  it("追溯弹窗展示反馈到问题再到原题的标识与链接", async () => {
+    traceMock.mockResolvedValue({
+      protocolVersion: "ops01-feedback-trace/v1",
+      caseId: 11,
+      state: "APPROVED",
+      identifiers: {
+        sampleKey: "sample-1",
+        questionKey: "sample-1",
+        feedbackId: 5,
+        executionId: "exec-1",
+        sessionId: "s1",
+        runId: "run-1",
+        answerObjectKey: "answer:exec-1",
+        replayExecutionId: "exec-2",
+      },
+      attribution: {
+        attribution: "SQL_MAPPING",
+        ownerPackage: "B-语义线",
+        firstFailureNote: "首个失败",
+      },
+      degradation: { known: true, degraded: false, reasons: [] },
+      linkedIssues: [
+        {
+          id: 42,
+          ruleKey: "ANSWER_EVIDENCE_MISSING",
+          status: "OPEN",
+          title: "回答结论缺少证据绑定",
+          versionKey: "v1",
+          owner: "IT",
+        },
+      ],
+      navigation: {
+        feedbackPath: "/retrieval-evals",
+        qualityPath: "/data-quality?tab=governanceQuality",
+        originalExecutionId: "exec-1",
+      },
+    });
+    wrap(<OpsFeedbackPanel />);
+    await waitFor(() => {
+      expect(screen.getByText("sample-1")).toBeTruthy();
+    });
+    const traceButtons = screen.getAllByRole("button", { name: "追溯" });
+    fireEvent.click(traceButtons[0]);
+    await waitFor(() => {
+      expect(traceMock).toHaveBeenCalledWith(11);
+      expect(screen.getByText("answer:exec-1")).toBeTruthy();
+      expect(screen.getByText(/#42/)).toBeTruthy();
+    });
+    const qualityLink = screen.getByText("打开质量问题台账").closest("a");
+    expect(qualityLink?.getAttribute("href")).toBe("/data-quality?tab=governanceQuality");
+    const backLink = screen.getByText("回到原题（评测页）").closest("a");
+    expect(backLink?.getAttribute("href")).toBe("/retrieval-evals");
   });
 });

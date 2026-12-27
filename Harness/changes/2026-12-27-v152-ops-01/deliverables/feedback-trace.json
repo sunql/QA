@@ -1,0 +1,159 @@
+{
+  "protocolVersion": "ops01-feedback-trace/v1",
+  "package": "D3 · OPS-01",
+  "receiver": "B4 · GOV-01",
+  "usableScope": {
+    "endpoints": [
+      "GET /api/v1/ops-feedback/cases/{caseId}/trace"
+    ],
+    "auth": "admin-only（与其他反馈闭环读面一致）",
+    "content": "仅脱敏标识与标识级问题摘要；不含正文/备注原文"
+  },
+  "fields": {
+    "identifiers.sampleKey": "题目键（首次反馈执行号；重放沿用）",
+    "identifiers.executionId": "执行号",
+    "identifiers.runId": "应用运行号（ai_application_run.run_id；无则 null）",
+    "identifiers.answerObjectKey": "回答对象键 answer:<executionId>（与 GOV-01 object_key 同格式）",
+    "identifiers.replayOfCaseId": "重放案件指向原案件（新旧关联）",
+    "identifiers.replayExecutionId": "原案件登记的重放执行号（新旧关联）",
+    "linkedIssues[].id": "质量问题号（gov_quality_issue.id，按 answer 对象键回链）"
+  },
+  "successSample": {
+    "protocolVersion": "ops01-feedback-trace/v1",
+    "caseId": 1,
+    "state": "APPROVED",
+    "identifiers": {
+      "sampleKey": "31f8b2b9-fa3f-42a8-a273-6df12fa0ddf9",
+      "questionKey": "31f8b2b9-fa3f-42a8-a273-6df12fa0ddf9",
+      "feedbackId": 1,
+      "executionId": "31f8b2b9-fa3f-42a8-a273-6df12fa0ddf9",
+      "sessionId": "s-ops-5",
+      "runId": "run-31f8b2b9fa3f",
+      "answerObjectKey": "answer:31f8b2b9-fa3f-42a8-a273-6df12fa0ddf9",
+      "replayOfCaseId": null,
+      "replayExecutionId": "c0a34c4b-546b-400e-9c39-19ae0347cf3d"
+    },
+    "attribution": {
+      "attribution": "DATA_QUALITY",
+      "ownerPackage": "B-数据线",
+      "firstFailureNote": "首个失败：逾期口径错算"
+    },
+    "degradation": {
+      "known": true,
+      "degraded": true,
+      "reasons": [
+        "STATIC_DATASET_NO_REFRESH"
+      ]
+    },
+    "linkedIssues": [
+      {
+        "id": 1,
+        "ruleKey": "ANSWER_EVIDENCE_MISSING",
+        "status": "OPEN",
+        "title": "回答结论缺少证据绑定",
+        "versionKey": "v1",
+        "owner": "IT"
+      }
+    ],
+    "navigation": {
+      "feedbackPath": "/retrieval-evals",
+      "qualityPath": "/data-quality?tab=governanceQuality",
+      "originalExecutionId": "31f8b2b9-fa3f-42a8-a273-6df12fa0ddf9"
+    }
+  },
+  "replaySample": {
+    "note": "同一题目的重放案件 trace（sampleKey 相同；replayOfCaseId 指向原案件）",
+    "originalTrace": {
+      "protocolVersion": "ops01-feedback-trace/v1",
+      "caseId": 1,
+      "state": "APPROVED",
+      "identifiers": {
+        "sampleKey": "31f8b2b9-fa3f-42a8-a273-6df12fa0ddf9",
+        "questionKey": "31f8b2b9-fa3f-42a8-a273-6df12fa0ddf9",
+        "feedbackId": 1,
+        "executionId": "31f8b2b9-fa3f-42a8-a273-6df12fa0ddf9",
+        "sessionId": "s-ops-5",
+        "runId": "run-31f8b2b9fa3f",
+        "answerObjectKey": "answer:31f8b2b9-fa3f-42a8-a273-6df12fa0ddf9",
+        "replayOfCaseId": null,
+        "replayExecutionId": "c0a34c4b-546b-400e-9c39-19ae0347cf3d"
+      },
+      "attribution": {
+        "attribution": "DATA_QUALITY",
+        "ownerPackage": "B-数据线",
+        "firstFailureNote": "首个失败：逾期口径错算"
+      },
+      "degradation": {
+        "known": true,
+        "degraded": true,
+        "reasons": [
+          "STATIC_DATASET_NO_REFRESH"
+        ]
+      },
+      "linkedIssues": [
+        {
+          "id": 1,
+          "ruleKey": "ANSWER_EVIDENCE_MISSING",
+          "status": "OPEN",
+          "title": "回答结论缺少证据绑定",
+          "versionKey": "v1",
+          "owner": "IT"
+        }
+      ],
+      "navigation": {
+        "feedbackPath": "/retrieval-evals",
+        "qualityPath": "/data-quality?tab=governanceQuality",
+        "originalExecutionId": "31f8b2b9-fa3f-42a8-a273-6df12fa0ddf9"
+      }
+    },
+    "replayTrace": {
+      "protocolVersion": "ops01-feedback-trace/v1",
+      "caseId": 2,
+      "state": "OPEN",
+      "identifiers": {
+        "sampleKey": "31f8b2b9-fa3f-42a8-a273-6df12fa0ddf9",
+        "questionKey": "31f8b2b9-fa3f-42a8-a273-6df12fa0ddf9",
+        "feedbackId": null,
+        "executionId": "c0a34c4b-546b-400e-9c39-19ae0347cf3d",
+        "sessionId": "s-ops-5",
+        "runId": "run-c0a34c4b546b",
+        "answerObjectKey": "answer:c0a34c4b-546b-400e-9c39-19ae0347cf3d",
+        "replayOfCaseId": 1,
+        "replayExecutionId": null
+      },
+      "attribution": {
+        "attribution": "DATA_QUALITY",
+        "ownerPackage": "B-数据线",
+        "firstFailureNote": "首个失败：逾期口径错算"
+      },
+      "degradation": {
+        "known": true,
+        "degraded": false,
+        "reasons": []
+      },
+      "linkedIssues": [],
+      "navigation": {
+        "feedbackPath": "/retrieval-evals",
+        "qualityPath": "/data-quality?tab=governanceQuality",
+        "originalExecutionId": "c0a34c4b-546b-400e-9c39-19ae0347cf3d"
+      }
+    }
+  },
+  "rejectionSamples": [
+    {
+      "request": "GET /api/v1/ops-feedback/cases/1/trace",
+      "identity": "non-admin",
+      "status": 403
+    },
+    {
+      "request": "GET /api/v1/ops-feedback/cases/99999999/trace",
+      "identity": "admin",
+      "status": 404
+    }
+  ],
+  "upstreamFeedbackIdentifiers": {
+    "chatCardProtocolVersion": "chat01-card/v2",
+    "answerRunContractVersion": "int04-run-contract-v1",
+    "note": "反馈挂在 executionId；runId 用于跨 A1 运行追踪"
+  }
+}

@@ -21,6 +21,7 @@ def _snapshot(fact: ExecutionFact) -> dict[str, Any]:
     classification = classifyExecution(fact)
     return {
         "executionId": fact.execution_id,
+        "runId": fact.run_id,
         "classification": classification,
         "latencyMs": fact.latency_ms,
         "primaryModel": fact.primary_model,
@@ -35,6 +36,9 @@ def _snapshot(fact: ExecutionFact) -> dict[str, Any]:
         "hasCitations": fact.has_citations,
         "runStatus": fact.run_status,
         "errorCode": fact.error_code,
+        "degraded": fact.degradation_degraded if fact.degradation_known else None,
+        "degradationKnown": fact.degradation_known,
+        "degradationReasons": list(fact.degradation_reasons),
     }
 
 

@@ -4,6 +4,7 @@
 
 - ``GET /api/v1/ops-metrics/summary``    按维度分组的运营指标汇总；
 - ``GET /api/v1/ops-metrics/executions``  执行明细（脱敏；可复算汇总）；
+- ``GET /api/v1/ops-metrics/export``      同权限导出（CSV；下载时按当前身份重验范围）；
 - ``GET /api/v1/ops-metrics/dictionary``  指标字典（口径 SSOT 下发）。
 
 ⚠️ **默认脱敏**：本组端点**不下发任何正文 / 原文** —— 只有计数、耗时、模型、
@@ -23,7 +24,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser, getCurrentUser, getDb
@@ -34,6 +35,7 @@ from app.domain.ops_metrics_schemas import (
 from app.services.ops_metrics.service import (
     DETAIL_PAGE_MAX,
     OpsScope,
+    buildExecutionCsv,
     buildExecutionList,
     buildSummary,
     loadFacts,
@@ -164,6 +166,50 @@ async def readOpsMetricExecutions(
     return OpsExecutionListRead.model_validate(payload)
 
 
+@router.get("/export")
+async def exportOpsMetricExecutions(
+    user: CurrentUser = Depends(getCurrentUser),
+    session: AsyncSession = Depends(getDb),
+    periodFrom: Annotated[datetime | None, Query()] = None,
+    periodTo: Annotated[datetime | None, Query()] = None,
+    applicationIds: Annotated[str | None, Query()] = None,
+    versionNos: Annotated[str | None, Query()] = None,
+    models: Annotated[str | None, Query()] = None,
+) -> Response:
+    """**同权限**导出执行明细（CSV；复用页面的 :class:`OpsScope`）。
+
+    - **下载时重验**：每次请求都从 ``getCurrentUser`` 重新解析身份（Bearer 会
+      查 ``user_sessions`` 未吊销 + DB 用户启用 + DB 角色）并重新构造
+      ``OpsScope.forUser`` ⇒ 取件前撤权 / 撤角色立即生效，**不沿用页面缓存范围**；
+    - 查询参数只能**收窄**（期间 / 应用 / 版本 / 模型），**没有**扩大用户范围的
+      参数 ⇒ 受限账号拿到的始终只有本人执行；
+    - 内容与 ``/executions`` 同源（服务端脱敏，不含正文）。
+    """
+    _requireEnabled()
+    scope = OpsScope.forUser(
+        user,
+        application_ids=_parseIntList(applicationIds),
+        version_nos=_parseIntList(versionNos),
+    )
+    facts = await _loadFactsSafe(
+        session,
+        scope,
+        period_from=periodFrom,
+        period_to=periodTo,
+        models=_parseStrList(models),
+    )
+    scopeLabel = "admin" if scope.is_admin else "self"
+    csvText = buildExecutionCsv(facts, scopeLabel=scopeLabel)
+    return Response(
+        content=csvText.encode("utf-8"),
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": 'attachment; filename="ops-metrics-export.csv"',
+            "Cache-Control": "no-store",
+        },
+    )
+
+
 @router.get("/dictionary")
 async def readOpsMetricDictionary(
     _user: CurrentUser = Depends(getCurrentUser),
@@ -185,6 +231,6 @@ async def readOpsMetricDictionary(
         "notes": [
             "问答量按执行号去重；Token / 成本按每次真实调用逐次计量。",
             "比率型指标零分母时 value 为 null（无数据），不返回 0。",
-            "降级为代理口径（未绑定语义发布），会高估，详见归档指标字典。",
+            "降级只认执行侧显式契约（runContract.degradation）；缺契约的历史执行单列 degradationUnknownCount，不推断为降级。",
         ],
     }

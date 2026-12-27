@@ -11,6 +11,7 @@ import type {
   OpsFeedbackCase,
   OpsFeedbackCaseDetail,
   OpsFeedbackCaseList,
+  OpsFeedbackTrace,
   OpsOfficialSamples,
   OpsReplayComparison,
 } from "../types/opsFeedback";
@@ -48,6 +49,14 @@ export async function fetchOpsReplayComparison(
   const res = await httpClient.get<OpsReplayComparison>(`${BASE}/cases/${caseId}/comparison`, {
     params: againstCaseId === undefined ? undefined : { againstCaseId },
   });
+  return res.data;
+}
+
+/** 拉取反馈追踪标识（反馈 → 问题 → 原题；供 B4 回链）。 */
+export async function fetchOpsFeedbackTrace(
+  caseId: number,
+): Promise<OpsFeedbackTrace> {
+  const res = await httpClient.get<OpsFeedbackTrace>(`${BASE}/cases/${caseId}/trace`);
   return res.data;
 }
 

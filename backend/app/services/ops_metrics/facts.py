@@ -9,7 +9,7 @@
 |---|---|
 | ``session_message``（assistant 行） | 执行号、会话、用户、耗时、正文、SQL、引用、路由层、语义发布号 |
 | ``session_token_usage`` | 每次真实模型调用（模型、Token、成本、耗时） |
-| ``ai_application_run`` | 应用、应用版本、运行状态、错误码 |
+| ``ai_application_run`` | 应用、应用版本、运行状态、错误码、显式降级契约（``result.runContract.degradation``） |
 
 ## 为什么不用 JOIN 一把梭
 
@@ -79,6 +79,8 @@ class ExecutionFact:
 
     execution_id: str
     session_id: str | None = None
+    #: 应用运行号（``ai_application_run.run_id``；APP-02 关联键，无运行则 None）。
+    run_id: str | None = None
     user_id: str | None = None
     occurred_at: datetime | None = None
     latency_ms: int | None = None
@@ -94,6 +96,12 @@ class ExecutionFact:
     version_no: int | None = None
     run_status: str | None = None
     error_code: str | None = None
+    #: 执行侧**显式**降级契约（A1 ``runContract.degradation``）：
+    #: ``degradation_known=False`` = 无显式契约（历史数据 / 非应用运行）
+    #: ⇒ 单列「未知」，**不推断为降级**（替换旧的 ``semantic_release_id`` 代理口径）。
+    degradation_known: bool = False
+    degradation_degraded: bool = False
+    degradation_reasons: tuple[str, ...] = ()
     attempts: tuple[AttemptFact, ...] = field(default_factory=tuple)
 
     @property
@@ -150,6 +158,38 @@ def _executionKey(value: Any) -> str | None:
     if value is None:
         return None
     return str(value)
+
+
+def explicitDegradation(result: Any) -> tuple[bool, bool, tuple[str, ...]]:
+    """读取执行侧**显式**降级契约（A1 ``runContract.degradation``）。
+
+    返回 ``(known, degraded, reasons)``：
+    - ``known=False``：结果里没有契约 / 契约标 ``unknown`` / ``degradation.known``
+      不是 ``True`` ⇒ **历史未知**（不冒充未降级，也不推断为降级）；
+    - ``known=True``：``degraded`` 与 ``reasons`` 取自执行侧显式记录。
+
+    本函数**只读**，不修改入参。
+    """
+    if not isinstance(result, dict):
+        return False, False, ()
+    contract = result.get("runContract")
+    if not isinstance(contract, dict) or contract.get("unknown") is True:
+        return False, False, ()
+    degradation = contract.get("degradation")
+    if not isinstance(degradation, dict) or degradation.get("known") is not True:
+        return False, False, ()
+    rawDegraded = degradation.get("degraded")
+    if not isinstance(rawDegraded, bool):
+        # known=true 但 degraded 不是布尔（契约残缺）⇒ 仍按未知，不冒充未降级。
+        return False, False, ()
+    degraded = rawDegraded
+    rawReasons = degradation.get("reasons")
+    reasons = (
+        tuple(str(item) for item in rawReasons if isinstance(item, str) and item)
+        if isinstance(rawReasons, list)
+        else ()
+    )
+    return True, degraded, reasons
 
 
 async def loadExecutionFacts(
@@ -316,6 +356,10 @@ async def _loadApplicationRuns(
         AiApplicationRun.status,
         AiApplicationRun.error_code,
         AiApplicationRun.principal,
+        # A1 统一响应契约（``result.runContract.degradation``）：显式降级来源。
+        AiApplicationRun.result,
+        # APP-02 运行关联键（RunRead.runId）：统计明细 / 导出 / 追踪共用。
+        AiApplicationRun.run_id,
     )
     if period_from is not None:
         stmt = stmt.where(AiApplicationRun.created_time >= period_from)
@@ -438,6 +482,10 @@ def _buildFact(
     versionNo = None
     runStatus = None
     errorCode = None
+    runId = None
+    degradationKnown = False
+    degradationDegraded = False
+    degradationReasons: tuple[str, ...] = ()
     if run is not None:
         applicationId = run[1]
         appKey = run[2]
@@ -446,10 +494,15 @@ def _buildFact(
         errorCode = run[5]
         if userId is None:
             userId = run[6]
+        degradationKnown, degradationDegraded, degradationReasons = (
+            explicitDegradation(run[7])
+        )
+        runId = run[8] if len(run) > 8 else None
 
     return ExecutionFact(
         execution_id=execution_id,
         session_id=sessionId,
+        run_id=runId,
         user_id=userId,
         occurred_at=occurred,
         latency_ms=latencyMs,
@@ -465,5 +518,8 @@ def _buildFact(
         version_no=versionNo,
         run_status=runStatus,
         error_code=errorCode,
+        degradation_known=degradationKnown,
+        degradation_degraded=degradationDegraded,
+        degradation_reasons=degradationReasons,
         attempts=attempts,
     )

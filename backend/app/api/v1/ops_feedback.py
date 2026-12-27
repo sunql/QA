@@ -11,6 +11,7 @@
 - ``POST /api/v1/ops-feedback/cases/{caseId}/replay``        修复重放登记；
 - ``POST /api/v1/ops-feedback/cases/{caseId}/close``         关闭；
 - ``GET  /api/v1/ops-feedback/cases/{caseId}/comparison``    同题目版本对比；
+- ``GET  /api/v1/ops-feedback/cases/{caseId}/trace``          反馈追踪标识（供 B4 回链）；
 - ``GET  /api/v1/ops-feedback/official-samples``             正式评分分母。
 
 ⚠️ **admin-only 的理由**：闭环涉及跨组织的归因裁定与题目审批，且案件可追溯到
@@ -52,6 +53,7 @@ from app.services.ops_feedback.service import (
     registerReplay,
     rejectCase,
 )
+from app.services.ops_feedback.trace import buildCaseTrace
 from app.services.ops_metrics.service import OpsScope, loadFacts
 
 router = APIRouter(prefix="/ops-feedback", tags=["ops-feedback"])
@@ -302,6 +304,24 @@ async def compareOpsFeedbackCase(
     payload["beforeCaseId"] = case.id
     payload["afterCaseId"] = other.id
     return payload
+
+
+@router.get("/cases/{caseId}/trace")
+async def traceOpsFeedbackCase(
+    caseId: int,
+    _admin: CurrentUser = Depends(requireAdmin),
+    session: AsyncSession = Depends(getDb),
+) -> dict[str, Any]:
+    """反馈追踪标识（反馈 → 问题 → 原题；供 B4 回链）。
+
+    返回脱敏关联键（题目键 / 执行号 / 运行号 / ``answer:<executionId>`` 对象键）
+    与按对象键命中的质量问题号；**不含正文 / 备注原文**。
+    """
+    _requireEnabled()
+    case = await session.get(OpsFeedbackCase, caseId)
+    if case is None:
+        raise NotFoundError("反馈闭环案件不存在")
+    return await buildCaseTrace(session, case)
 
 
 @router.get("/official-samples")

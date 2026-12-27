@@ -1,0 +1,9 @@
+kind,key,executionId,old_proxy,new_explicit,delta,note
+execution,classification,01e127bf-e0f3-4d31-9b29-8e529aeab0fa,DEGRADED,ANSWERED,,degradationKnown=False;degraded=None;reasons=
+execution,classification,38dc96d1-29b7-40a2-b74c-65d7d38d758c,DEGRADED,DEGRADED,,degradationKnown=True;degraded=True;reasons=UNIFIED_QUERY_NOT_BOUND
+execution,classification,6b755196-aa69-4845-9f7a-eb13ca5da097,DEGRADED,ANSWERED,,degradationKnown=True;degraded=False;reasons=
+execution,classification,c6b67e81-60a3-4d08-bc54-b04a4eb912aa,DEGRADED,ANSWERED,,degradationKnown=False;degraded=None;reasons=
+metric,degradedCount,,4,1,-3,显式契约替换语义发布号代理口径；历史未知不误报降级
+metric,degradationKnownCount,,n/a,2,,旧口径无此项
+metric,degradationUnknownCount,,n/a,2,,历史运行 / 无显式契约执行单列
+metric,answeredCount,,4,4,,降级仍计入已交付回答

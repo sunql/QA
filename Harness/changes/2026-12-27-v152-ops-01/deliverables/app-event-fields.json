@@ -1,0 +1,103 @@
+{
+  "protocolVersion": "ops01-app-event-fields/v1",
+  "package": "D3 · OPS-01 · R11 应用运营",
+  "consumers": [
+    "B4 · GOV-01",
+    "A5 · INT-03",
+    "D1/D2"
+  ],
+  "fields": {
+    "appKey": "应用稳定键（ai_application_run.app_key / APP-02 RunRead.appKey）",
+    "versionNo": "应用版本号（ai_application_run.version_no / RunRead.versionNo）",
+    "sessionId": "会话号（session_message.session_id / ai_application_run.session_id）",
+    "runId": "应用运行号（ai_application_run.run_id / APP-02 RunRead.runId；无则 null）",
+    "executionId": "执行号（questionCount 去重键）",
+    "degradation": "执行侧显式降级 {degraded, reasons, known}（A1/A3 runContract.degradation）",
+    "modelCallCount / totalTokens / totalCost": "按 session_token_usage 每次真实调用逐次计量",
+    "classification": "ANSWERED / DEGRADED / NO_ANSWER / CANCELLED / REJECTED / UNKNOWN（互斥）"
+  },
+  "dedupe": {
+    "questionCount": "COUNT(DISTINCT execution_id)",
+    "tokensCost": "每次真实模型调用一行（session_token_usage）逐次累加",
+    "feedback": "按 execution_id 去重（重复提交不重复建案；scanned 不再重复）",
+    "officialDenominator": "DISTINCT sample_key（仅 APPROVED；重放不重复入题）"
+  },
+  "boundaries": [
+    "不在首页重复采集用量；不建设应用会话存储（APP-02 负责会话，OPS-01 只读聚合）",
+    "重复渲染 / 会话恢复只读（不写运行 / 用量）；重复读取不增计运行",
+    "重放保留新旧关联（同一 sampleKey + replayOfCaseId / replayExecutionId）",
+    "P1 应用运营统计单列；真实真值接 A3 R1/R2 待联"
+  ],
+  "successSample": {
+    "executions": [
+      {
+        "executionId": "2304de8d-0b9d-4fa7-9ed0-3a68642a99be",
+        "runId": "run-2304de8d0b9d",
+        "appKey": "deg-2304de8d",
+        "versionNo": 1,
+        "sessionId": "s-r11-1",
+        "classification": "ANSWERED",
+        "modelCallCount": 2,
+        "totalTokens": 200,
+        "degradationKnown": true
+      },
+      {
+        "executionId": "f8c4fd10-02c0-4ee9-b71b-c7e28cfb1d4a",
+        "runId": "run-f8c4fd1002c0",
+        "appKey": "deg-f8c4fd10",
+        "versionNo": 1,
+        "sessionId": "s-r11-1",
+        "classification": "ANSWERED",
+        "modelCallCount": 1,
+        "totalTokens": 100,
+        "degradationKnown": true
+      }
+    ],
+    "summary": {
+      "executionCount": 2,
+      "questionCount": 2.0,
+      "modelCallCount": 3.0,
+      "totalTokens": 300.0
+    }
+  },
+  "replaySample": {
+    "originalCaseId": 1,
+    "replayCaseId": 2,
+    "sampleKey": "2304de8d-0b9d-4fa7-9ed0-3a68642a99be",
+    "replayOfCaseId": 1,
+    "replayExecutionId": "f8c4fd10-02c0-4ee9-b71b-c7e28cfb1d4a",
+    "comparisonDelta": {
+      "latencyMs": 0,
+      "totalTokens": -100,
+      "modelCallCount": -1,
+      "totalCost": "-0.010000"
+    }
+  },
+  "rejectionSamples": [
+    {
+      "request": "POST /api/v1/answer-feedback",
+      "payload": "缺 executionId",
+      "status": 422
+    },
+    {
+      "request": "POST /api/v1/ops-feedback/cases/1/replay",
+      "identity": "non-admin",
+      "status": 403
+    },
+    {
+      "request": "GET /api/v1/ops-feedback/cases/1/comparison",
+      "identity": "non-admin",
+      "status": 403
+    }
+  ],
+  "observation": {
+    "repeatedReads": 2,
+    "runRowsBefore": 2,
+    "runRowsAfter": 2,
+    "officialSamples": {
+      "approvedCaseCount": 2,
+      "officialSampleCount": 1,
+      "pendingCaseCount": 0
+    }
+  }
+}

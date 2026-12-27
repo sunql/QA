@@ -37,3 +37,14 @@ export async function fetchOpsMetricDictionary(): Promise<OpsMetricDictionary> {
   const res = await httpClient.get<OpsMetricDictionary>(`${BASE}/dictionary`);
   return res.data;
 }
+
+/** 同权限导出（CSV；服务端按当前身份重验范围后返回 blob）。 */
+export async function fetchOpsMetricsExport(
+  params?: OpsMetricsQuery,
+): Promise<Blob> {
+  const res = await httpClient.get(`${BASE}/export`, {
+    params,
+    responseType: "blob",
+  });
+  return res.data as Blob;
+}

@@ -15,8 +15,11 @@ import {
   Button,
   Card,
   Col,
+  Descriptions,
+  Modal,
   Row,
   Space,
+  Spin,
   Statistic,
   Table,
   Tag,
@@ -27,12 +30,17 @@ import type { ColumnsType } from "antd/es/table";
 import { ReloadOutlined } from "@ant-design/icons";
 import {
   fetchOpsFeedbackCases,
+  fetchOpsFeedbackTrace,
   fetchOpsOfficialSamples,
   ingestOpsFeedback,
 } from "../../api/opsFeedback";
 import { useTranslation } from "../../i18n";
 import { useTablePagination } from "../../utils/useTablePagination";
-import type { OpsFeedbackCase, OpsOfficialSamples } from "../../types/opsFeedback";
+import type {
+  OpsFeedbackCase,
+  OpsFeedbackTrace,
+  OpsOfficialSamples,
+} from "../../types/opsFeedback";
 
 const { Text } = Typography;
 
@@ -49,6 +57,10 @@ export default function OpsFeedbackPanel({ canWrite = false }: OpsFeedbackPanelP
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [traceOpen, setTraceOpen] = useState(false);
+  const [traceLoading, setTraceLoading] = useState(false);
+  const [traceError, setTraceError] = useState<string | null>(null);
+  const [trace, setTrace] = useState<OpsFeedbackTrace | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -86,6 +98,20 @@ export default function OpsFeedbackPanel({ canWrite = false }: OpsFeedbackPanelP
       message.error(t("opsFeedback.loadFailed"));
     }
   }, [load, t]);
+
+  const openTrace = useCallback(async (caseId: number) => {
+    setTraceOpen(true);
+    setTraceLoading(true);
+    setTraceError(null);
+    setTrace(null);
+    try {
+      setTrace(await fetchOpsFeedbackTrace(caseId));
+    } catch {
+      setTraceError(t("opsFeedback.traceLoadFailed"));
+    } finally {
+      setTraceLoading(false);
+    }
+  }, [t]);
 
   const columns: ColumnsType<OpsFeedbackCase> = [
     {
@@ -127,6 +153,16 @@ export default function OpsFeedbackPanel({ canWrite = false }: OpsFeedbackPanelP
       dataIndex: "replayExecutionId",
       key: "replayExecutionId",
       render: (value: string | null) => value ?? EM_DASH,
+    },
+    {
+      title: t("opsFeedback.columns.trace"),
+      key: "trace",
+      width: 90,
+      render: (_value, record) => (
+        <Button size="small" type="link" onClick={() => void openTrace(record.id)}>
+          {t("opsFeedback.columns.trace")}
+        </Button>
+      ),
     },
   ];
 
@@ -196,6 +232,61 @@ export default function OpsFeedbackPanel({ canWrite = false }: OpsFeedbackPanelP
       <Text type="secondary" style={{ fontSize: 12 }}>
         {t("opsFeedback.total", { total })}
       </Text>
+      <Modal
+        open={traceOpen}
+        onCancel={() => setTraceOpen(false)}
+        footer={null}
+        title={t("opsFeedback.traceTitle")}
+        width={680}
+      >
+        {traceError ? (
+          <Alert type="error" showIcon message={traceError} />
+        ) : null}
+        <Spin spinning={traceLoading}>
+          {trace ? (
+            <>
+              <Descriptions size="small" column={1} bordered>
+                <Descriptions.Item label={t("opsFeedback.traceSampleKey")}>
+                  {trace.identifiers.sampleKey}
+                </Descriptions.Item>
+                <Descriptions.Item label={t("opsFeedback.traceExecutionId")}>
+                  {trace.identifiers.executionId}
+                </Descriptions.Item>
+                <Descriptions.Item label={t("opsFeedback.traceRunId")}>
+                  {trace.identifiers.runId ?? EM_DASH}
+                </Descriptions.Item>
+                <Descriptions.Item label={t("opsFeedback.traceFeedbackId")}>
+                  {trace.identifiers.feedbackId ?? EM_DASH}
+                </Descriptions.Item>
+                <Descriptions.Item label={t("opsFeedback.traceObjectKey")}>
+                  {trace.identifiers.answerObjectKey}
+                </Descriptions.Item>
+                <Descriptions.Item label={t("opsFeedback.traceLinkedIssues")}>
+                  {trace.linkedIssues.length === 0 ? (
+                    <Text type="secondary">{t("opsFeedback.traceNoLinkedIssues")}</Text>
+                  ) : (
+                    <Space direction="vertical" size={2}>
+                      {trace.linkedIssues.map((issue) => (
+                        <span key={issue.id}>
+                          #{issue.id} · {issue.ruleKey} · {issue.status}
+                        </span>
+                      ))}
+                    </Space>
+                  )}
+                </Descriptions.Item>
+              </Descriptions>
+              <Space style={{ marginTop: 12 }}>
+                <a href={trace.navigation.qualityPath}>
+                  {t("opsFeedback.traceIssueLink")}
+                </a>
+                <a href={trace.navigation.feedbackPath}>
+                  {t("opsFeedback.traceBackToQuestion")}
+                </a>
+              </Space>
+            </>
+          ) : null}
+        </Spin>
+      </Modal>
     </Card>
   );
 }

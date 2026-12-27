@@ -1,0 +1,46 @@
+{
+  "endpoint": "/api/v1/ops-metrics/export",
+  "protocol": "ops01-export-auth/v1",
+  "cases": [
+    {
+      "identity": "restricted-stub(analyst)",
+      "status": 200,
+      "scopeLine": "scope,self",
+      "ownExecutionIncluded": true,
+      "crossOrgExecutionExcluded": true,
+      "contentRedacted": true
+    },
+    {
+      "identity": "admin-stub",
+      "status": 200,
+      "scopeLine": "scope,admin",
+      "crossOrgExecutionIncluded": true
+    },
+    {
+      "identity": "admin-real-bearer(before revoke)",
+      "status": 200,
+      "scopeLine": "scope,admin",
+      "crossOrgExecutionIncluded": true
+    },
+    {
+      "identity": "admin-real-bearer(after role revoke)",
+      "status": 200,
+      "scopeLine": "scope,self",
+      "crossOrgExecutionExcluded": true,
+      "note": "下载时重验身份与角色，范围由全量收窄为本人"
+    },
+    {
+      "identity": "limited-real-bearer(before session revoke)",
+      "status": 200,
+      "scopeLine": "scope,self",
+      "ownExecutionIncluded": true,
+      "otherExecutionExcluded": true
+    },
+    {
+      "identity": "limited-real-bearer(after session revoke)",
+      "status": 401,
+      "executionNotDelivered": true,
+      "note": "取件前撤权 ⇒ 拒绝，不交付旧字节"
+    }
+  ]
+}

@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from datetime import datetime
 
+from pydantic import Field
+
 from app.domain.schemas import CamelModel
 
 
@@ -55,6 +57,7 @@ class OpsExecutionDetailRead(CamelModel):
     """单条执行明细（**脱敏**：不含任何正文 / 原文）。"""
 
     execution_id: str
+    run_id: str | None = None
     session_id: str | None = None
     user_id: str | None = None
     occurred_at: datetime | None = None
@@ -73,6 +76,10 @@ class OpsExecutionDetailRead(CamelModel):
     primary_model: str
     total_tokens: int
     total_cost: str
+    #: 显式降级口径：``degraded`` 在缺契约（历史未知）时为 ``None``。
+    degraded: bool | None = None
+    degradation_known: bool = False
+    degradation_reasons: list[str] = Field(default_factory=list)
 
 
 class OpsExecutionListRead(CamelModel):

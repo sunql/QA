@@ -15,6 +15,8 @@
 
 from __future__ import annotations
 
+import csv
+import io
 from datetime import UTC, datetime
 from typing import Any
 
@@ -171,6 +173,72 @@ def buildExecutionList(
     }
 
 
+def buildExecutionCsv(
+    facts: list[ExecutionFact],
+    *,
+    scopeLabel: str = "scoped",
+) -> str:
+    """构建**同权限**执行明细导出（CSV 文本；行与 ``/executions`` 同源同口径）。
+
+    - 与页面同一套 :class:`OpsScope` + 同一份 ``executionDetail`` ⇒ 列与页面
+      一致（含显式降级列）；**不含任何正文 / 原文**；
+    - 用 ``csv.writer(lineterminator="\\n")``：默认 CRLF 会挂 ``git diff --check``。
+    """
+    ordered = sorted(
+        facts,
+        key=lambda fact: (
+            fact.occurred_at is None,
+            -(fact.occurred_at.timestamp() if fact.occurred_at else 0.0),
+            fact.execution_id,
+        ),
+    )
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, lineterminator="\n")
+    columns = (
+        "executionId",
+        "runId",
+        "sessionId",
+        "userId",
+        "occurredAt",
+        "classification",
+        "latencyMs",
+        "hasSql",
+        "hasCitations",
+        "routingLayer",
+        "semanticReleaseId",
+        "applicationId",
+        "appKey",
+        "versionNo",
+        "runStatus",
+        "errorCode",
+        "modelCallCount",
+        "primaryModel",
+        "totalTokens",
+        "totalCost",
+        "degraded",
+        "degradationKnown",
+        "degradationReasons",
+    )
+    writer.writerow(("scope", scopeLabel))
+    writer.writerow(columns)
+    for fact in ordered:
+        row = executionDetail(fact, classification=classifyExecution(fact))
+        writer.writerow(_exportRowValues(row, columns))
+    return buffer.getvalue()
+
+
+def _exportRowValues(row: dict[str, Any], columns: tuple[str, ...]) -> tuple[str, ...]:
+    """把一行明细按列顺序转成 CSV 字符串元组（None ⇒ 空串；原因列表逗号拼接）。"""
+    values: list[str] = []
+    for column in columns:
+        if column == "degradationReasons":
+            values.append(",".join(row["degradationReasons"]))
+            continue
+        value = row.get(column)
+        values.append("" if value is None else str(value))
+    return tuple(values)
+
+
 def normalizeDimension(dimension: str | None) -> str:
     """维度归一（未知维度 ⇒ 不分组；不抛错，避免运营误操作 500）。"""
     if dimension is None:
@@ -185,6 +253,7 @@ __all__ = [
     "DETAIL_PAGE_DEFAULT",
     "DETAIL_PAGE_MAX",
     "OpsScope",
+    "buildExecutionCsv",
     "buildExecutionList",
     "buildSummary",
     "loadFacts",

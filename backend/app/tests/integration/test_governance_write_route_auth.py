@@ -116,6 +116,9 @@ _WRITE_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/api/v1/ops-feedback/cases/{caseId}/approval"),
         ("POST", "/api/v1/ops-feedback/cases/{caseId}/replay"),
         ("POST", "/api/v1/ops-feedback/cases/{caseId}/close"),
+        # RULE-01 · V1.5.2 B 线：AI 规则候选转人工审阅（生成 DRAFT 规则版本）
+        # ⇒ 治理写动作 ⇒ admin。
+        ("POST", "/api/v1/business-rules/from-candidate/{candidateId}"),
     }
 )
 
@@ -199,6 +202,10 @@ _ADMIN_ONLY_READ_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("GET", "/api/v1/ops-feedback/cases/{caseId}"),
         ("GET", "/api/v1/ops-feedback/cases/{caseId}/comparison"),
         ("GET", "/api/v1/ops-feedback/official-samples"),
+        # RULE-01 · V1.5.2 B 线：审阅追踪含候选溯源（未确认候选不得当结论）⇒ admin。
+        ("GET", "/api/v1/business-rules/approved"),
+        ("GET", "/api/v1/business-rules/{code}/review"),
+        ("GET", "/api/v1/ontology-modeling/candidates/{candidateId}/events"),
     }
 )
 
@@ -213,6 +220,7 @@ _ONTOLOGY_PREFIX = "/api/v1/ontology"
 _GOV_QUALITY_PREFIX = "/api/v1/governance/quality"
 _OPS_FEEDBACK_PREFIX = "/api/v1/ops-feedback"
 _OPS_METRICS_PREFIX = "/api/v1/ops-metrics"
+_RULE_PREFIX = "/api/v1/business-rules"
 
 
 def _productionRoutes() -> list[tuple[str, APIRoute, tuple[Any, ...]]]:
@@ -238,6 +246,7 @@ def _routeIndex() -> dict[tuple[str, str], tuple[APIRoute, tuple[Any, ...]]]:
                 _GOV_QUALITY_PREFIX,
                 _OPS_FEEDBACK_PREFIX,
                 _OPS_METRICS_PREFIX,
+                _RULE_PREFIX,
             )
         ):
             continue

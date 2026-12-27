@@ -126,3 +126,70 @@ class VersionDiffRead(_CamelModel):
     from_version: int
     to_version: int
     table: dict[str, Any]
+
+
+class RuleHitReasonRead(_CamelModel):
+    """决策行的命中原因（结论 / 严重度 / 解释）。"""
+
+    row_id: str
+    priority: int
+    conclusion: str
+    severity: str
+    explanation: str
+
+
+class RuleReviewLinkRead(_CamelModel):
+    """候选 → 规则版本的溯源（协议 v152-rule01/1.0）。"""
+
+    protocol_version: str
+    candidate_id: int
+    candidate_type: str
+    candidate_target_key: str
+    candidate_payload_digest: str
+    candidate_reason: str = ""
+    source_refs: list[dict[str, Any]] = Field(default_factory=list)
+    conflicts: list[dict[str, Any]] = Field(default_factory=list)
+    similar_objects: list[dict[str, Any]] = Field(default_factory=list)
+    input_version: dict[str, Any] = Field(default_factory=dict)
+    accepted_by: str
+    accepted_at: datetime
+
+
+class RuleReviewEventRead(_CamelModel):
+    """候选处置流水（审阅追踪）。"""
+
+    action: str
+    actor: str
+    note: str | None = None
+    draft_ref: str | None = None
+    created_time: datetime
+
+
+class RuleCandidateReviewRead(_CamelModel):
+    """规则候选转审阅回执（只生成 DRAFT 规则版本）。"""
+
+    protocol_version: str
+    candidate_id: int
+    draft_ref: str
+    rule: RuleSetRead
+
+
+class RuleReviewRead(_CamelModel):
+    """规则版本审阅追踪（版本 + 候选溯源 + 审批发布结果 + 行级原因）。"""
+
+    code: str
+    version: int
+    name: str
+    domain: str
+    status: str
+    digest: str
+    approved_digest: str | None = None
+    approved_by: str | None = None
+    approved_at: datetime | None = None
+    published_by: str | None = None
+    published_at: datetime | None = None
+    effective_from: date | None = None
+    effective_to: date | None = None
+    review_link: RuleReviewLinkRead | None = None
+    candidate_events: list[RuleReviewEventRead] = Field(default_factory=list)
+    hit_reasons: list[RuleHitReasonRead] = Field(default_factory=list)

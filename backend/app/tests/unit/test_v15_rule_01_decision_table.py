@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import copy
+import json
 from datetime import date
 from decimal import Decimal
 
@@ -36,6 +37,18 @@ from app.services.business_rule.rule_evaluator import diffTables, evaluate
 from app.services.business_rule.rule_model import (
     parseTable,
     validityOverlaps,
+)
+from app.services.business_rule.rule_review import (
+    CODE_CODE_TOO_LONG,
+    CODE_DEFINITION_INVALID,
+    CODE_DEFINITION_MISSING,
+    CODE_MISMATCH,
+    REVIEW_PROTOCOL_VERSION,
+    candidatePayloadDigest,
+    decodeReviewLink,
+    draftRefOf,
+    encodeReviewLink,
+    parseCandidateDefinition,
 )
 
 FIXED_TODAY = date(2026, 12, 14)
@@ -508,3 +521,134 @@ def test_operators_accept_scalars(operator: str) -> None:
         assert report.hasBlocking
     else:
         assert not report.hasBlocking, operator
+
+
+# ---------------------------------------------------------------------------
+# V1.5.2 Δ · 候选 → 规则审阅协议（纯函数）
+# ---------------------------------------------------------------------------
+
+
+def _rulePayload(**overrides: object) -> dict[str, object]:
+    payload: dict[str, object] = {
+        "ruleCode": "PROCUREMENT_LINE_JUDGEMENT",
+        "ruleName": "候选规则",
+        "domain": "procurement",
+        "definition": _template(),
+        "description": "候选说明",
+    }
+    payload.update(overrides)
+    return payload
+
+
+def test_review_protocol_version_and_draft_ref_format() -> None:
+    assert REVIEW_PROTOCOL_VERSION == "v152-rule01/1.0"
+    assert draftRefOf("PUR_RULE", 3) == "rule:PUR_RULE@3"
+    assert len(draftRefOf("A" * 48, 9999)) <= 64
+
+
+def test_review_link_round_trip_and_rejects_foreign_note() -> None:
+    link = {
+        "protocolVersion": REVIEW_PROTOCOL_VERSION,
+        "candidateId": 7,
+        "sourceRefs": [{"kind": "table", "tableName": "T_PO"}],
+        "inputVersion": {"runId": 2},
+    }
+    assert decodeReviewLink(encodeReviewLink(link)) == link
+    assert decodeReviewLink(None) is None
+    assert decodeReviewLink("not-json") is None
+    assert decodeReviewLink('{"protocolVersion":"other"}') is None
+    assert decodeReviewLink("[1,2]") is None
+
+
+def test_candidate_payload_digest_is_stable_and_key_order_free() -> None:
+    left = {"a": 1, "b": {"x": 2, "y": 3}}
+    right = {"b": {"y": 3, "x": 2}, "a": 1}
+    assert candidatePayloadDigest(left) == candidatePayloadDigest(right)
+    assert candidatePayloadDigest(left) != candidatePayloadDigest({"a": 2})
+
+
+def test_parse_candidate_definition_accepts_object_and_json_string() -> None:
+    payload = _rulePayload()
+    definition, code, message = parseCandidateDefinition(
+        payload, "rule:PROCUREMENT_LINE_JUDGEMENT"
+    )
+    assert code is None and message is None
+    assert definition is not None and definition["code"] == "PROCUREMENT_LINE_JUDGEMENT"
+
+    asString = _rulePayload(definition=json.dumps(_template(), ensure_ascii=False))
+    fromString, strCode, _ = parseCandidateDefinition(
+        asString, "rule:PROCUREMENT_LINE_JUDGEMENT"
+    )
+    assert strCode is None
+    assert fromString == definition
+
+
+def test_parse_candidate_definition_fills_identity_from_payload_and_target_key() -> None:
+    bare = {
+        "code": None,
+        "fields": ["value"],
+        "rows": [{"rowId": "r", "priority": 1, "conclusion": "HIT"}],
+    }
+    # code 缺失 ⇒ 从 targetKey 的 rule:<code> 派生；name/domain/description 由 payload 补齐
+    payload = {
+        "ruleCode": "",
+        "ruleName": "补齐名称",
+        "domain": "generic",
+        "description": "补齐说明",
+        "definition": dict(bare),
+    }
+    definition, code, message = parseCandidateDefinition(payload, "rule:DERIVED")
+    assert code is None and message is None
+    assert definition is not None
+    assert definition["code"] == "DERIVED"
+    assert definition["name"] == "补齐名称"
+    assert definition["domain"] == "generic"
+    assert definition["description"] == "补齐说明"
+
+
+def test_parse_candidate_definition_reports_missing_invalid_mismatch_and_long_code() -> None:
+    missing, missingCode, _ = parseCandidateDefinition({}, "rule:X")
+    assert missing is None and missingCode == CODE_DEFINITION_MISSING
+
+    badJson, badJsonCode, _ = parseCandidateDefinition(
+        {"definition": "{not-json"}, "rule:X"
+    )
+    assert badJson is None and badJsonCode == CODE_DEFINITION_INVALID
+
+    notObject, notObjectCode, _ = parseCandidateDefinition(
+        {"definition": ["rows"]}, "rule:X"
+    )
+    assert notObject is None and notObjectCode == CODE_DEFINITION_INVALID
+
+    mismatch, mismatchCode, _ = parseCandidateDefinition(
+        _rulePayload(ruleCode="OTHER"), "rule:OTHER"
+    )
+    assert mismatch is None and mismatchCode == CODE_MISMATCH
+
+    tooLong, longCode, _ = parseCandidateDefinition(
+        _rulePayload(
+            ruleCode="L" * 49,
+            definition={
+                "code": "L" * 49,
+                "name": "过长编码",
+                "domain": "procurement",
+                "fields": [],
+                "rows": [],
+            },
+        ),
+        "rule:" + "L" * 49,
+    )
+    assert tooLong is None and longCode == CODE_CODE_TOO_LONG
+
+
+def test_candidate_definition_with_script_is_rejected_by_parse_table() -> None:
+    payload = _rulePayload()
+    definition, errorCode, _ = parseCandidateDefinition(
+        payload, "rule:PROCUREMENT_LINE_JUDGEMENT"
+    )
+    assert errorCode is None and definition is not None
+    definition["rows"][0]["expression"] = "lambda f: f(1)"
+    table, report = parseTable(definition)
+    assert table is not None
+    assert report.hasHardError
+    assert any(issue.code == "SCRIPT_EXPRESSION_REJECTED" for issue in report.issues)

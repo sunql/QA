@@ -1,0 +1,714 @@
+{
+  "protocolVersion": "v152-rule01/1.0",
+  "package": "V1.5.2 B2 RULE-01 决策表与应用、AI建议联调",
+  "handoffTo": [
+    "A4",
+    "A5",
+    "C4"
+  ],
+  "baseHead": "a625768c4a7218edf1218608d3e6e5e6c5c1f316",
+  "migrationHead": "0233",
+  "environmentNote": "隔离环境：专用 PostgreSQL qa_metadata_test_v152_b2 @ localhost:5434；未连业务源 / 生产。实际验收证据见同目录 verification.md。",
+  "authAndRoles": {
+    "write": "requireAdmin（建草稿 / 编辑 / 审批 / 发布 / 下线 / 回退 / 候选转审阅）",
+    "approve": "admin 且 approved_by != created_by（四眼）",
+    "readExisting": "登录即可（列 / 看 / 求值 / 试算 / diff；沿用 V1.5.1 口径）",
+    "readReview": "admin（含候选溯源；与 ONT-08 候选读面同档）",
+    "consumerRule": "A4/A5 只消费 status=PUBLISHED 的规则版本；APPROVED 未发布不得被选",
+    "maintenanceEntry": "既有 REST /api/v1/business-rules（无独立前端维护页；业务自助 UI 需求登记待确认）"
+  },
+  "candidateToRule": {
+    "sourceTable": "modeling_candidate（C4 ONT-08，candidate_type=RULE）",
+    "intakeEndpoint": {
+      "method": "POST",
+      "path": "/api/v1/business-rules/from-candidate/{candidateId}",
+      "role": "admin",
+      "successStatus": 201
+    },
+    "reviewTraceEndpoint": {
+      "method": "GET",
+      "path": "/api/v1/business-rules/{code}/review?version=",
+      "role": "admin"
+    },
+    "approvedListEndpoint": {
+      "method": "GET",
+      "path": "/api/v1/business-rules/approved",
+      "role": "admin"
+    },
+    "candidateRequirements": {
+      "candidateType": "RULE",
+      "status": "PROPOSED",
+      "sourceRefs": "非空坐标（kind + tableName / documentId + documentVersion；不含受限原文）",
+      "payloadAllowedKeys": [
+        "ruleCode",
+        "ruleName",
+        "domain",
+        "definition",
+        "description"
+      ],
+      "definition": "决策表定义对象（或可解析为对象的 JSON 字符串）；缺 code/name/domain/description 时由 payload 同名字段补齐",
+      "ruleCodeMaxLength": 48
+    },
+    "draftRefFormat": "rule:{code}@{version}",
+    "linkFieldsOnRuleVersion": {
+      "storage": "business_rule_set.note（既有列；协议 JSON；不新增迁移）",
+      "fields": [
+        "protocolVersion",
+        "candidateId",
+        "candidateType",
+        "candidateTargetKey",
+        "candidatePayloadDigest",
+        "candidateReason",
+        "sourceRefs",
+        "inputVersion{runId,scopeKey,modelVersion,promptVersion,sourceIds,tableNames,documentIds}",
+        "acceptedBy",
+        "acceptedAt",
+        "conflicts",
+        "similarObjects"
+      ]
+    },
+    "approvalResultOnRuleVersion": [
+      "status",
+      "digest",
+      "approvedDigest",
+      "approvedBy",
+      "approvedAt",
+      "publishedBy",
+      "publishedAt",
+      "effectiveFrom",
+      "effectiveTo"
+    ],
+    "candidateSideTracking": {
+      "status": "ACCEPTED",
+      "draftRef": "rule:{code}@{version}",
+      "fields": [
+        "decided_by",
+        "decided_time",
+        "decision_note"
+      ],
+      "event": "modeling_candidate_event: action=ACCEPTED + snapshot.reviewLink"
+    },
+    "states": {
+      "candidate": [
+        "PROPOSED",
+        "ACCEPTED"
+      ],
+      "ruleVersion": [
+        "DRAFT",
+        "APPROVED",
+        "PUBLISHED",
+        "ARCHIVED"
+      ]
+    },
+    "invariants": [
+      "候选转审阅只生成 DRAFT 规则版本：不审批、不发布、不执行、不写生效版",
+      "未获准（非 PUBLISHED）规则保持旧行为：evaluate / registry 仍用旧生效版（无则 404，不返回空命中成功）",
+      "同级冲突 PRIORITY_CONFLICT 阻止发布并保留冲突两侧 rowIds",
+      "四眼审批 + approved_digest 绑定；审批后改动旧批准失效",
+      "发布 / 下线 / 回退在写事务内 pg_notify；两实例按有效期 resolve 同一版本同一结论；失效版本缓存查不到",
+      "外部写操作 / 业务表写入为零（只写规则表、试算留痕、候选表、审计 outbox）"
+    ],
+    "rejections": [
+      {
+        "http": 403,
+        "when": "非 admin 调转审阅 / 审阅读面 / 获准清单"
+      },
+      {
+        "http": 404,
+        "code": "RULE_REVIEW_CANDIDATE_NOT_FOUND",
+        "when": "候选不存在"
+      },
+      {
+        "http": 422,
+        "code": "RULE_REVIEW_CANDIDATE_NOT_RULE",
+        "when": "候选类型不是 RULE"
+      },
+      {
+        "http": 409,
+        "code": "RULE_REVIEW_CANDIDATE_NOT_PENDING",
+        "when": "候选状态不是 PROPOSED（INVALID / 已处置）"
+      },
+      {
+        "http": 422,
+        "code": "RULE_REVIEW_SOURCE_REQUIRED",
+        "when": "候选无 sourceRefs"
+      },
+      {
+        "http": 422,
+        "code": "RULE_REVIEW_DEFINITION_MISSING",
+        "when": "候选 payload 缺 definition"
+      },
+      {
+        "http": 422,
+        "code": "RULE_REVIEW_DEFINITION_INVALID",
+        "when": "definition 非对象 / JSON 非法 / parseTable 校验有 error（issues 明细）"
+      },
+      {
+        "http": 422,
+        "code": "RULE_REVIEW_CODE_MISMATCH",
+        "when": "payload.ruleCode 与 definition.code 不一致"
+      },
+      {
+        "http": 422,
+        "code": "RULE_REVIEW_CODE_TOO_LONG",
+        "when": "ruleCode > 48（draft_ref 长度上限 64）"
+      },
+      {
+        "http": 409,
+        "code": "RULE_REVIEW_DRAFT_EXISTS",
+        "when": "同 code 已有未发布草稿"
+      },
+      {
+        "http": 409,
+        "when": "审批人 = 创建人（四眼拒绝）"
+      },
+      {
+        "http": 422,
+        "when": "发布时存在 PRIORITY_CONFLICT / ROW_DUPLICATED / 字段无权 / 脚本表达式"
+      }
+    ]
+  },
+  "samples": {
+    "validRuleDefinition": {
+      "code": "PROCUREMENT_LINE_JUDGEMENT",
+      "name": "采购订单行判定（逾期 / 临界交期 / 收齐 / 缺日期）",
+      "domain": "procurement",
+      "defaultConclusion": "NO_MATCH",
+      "description": "只判定不执行：输出结论与原因，不触发任何外部动作。分类结论来自采购权威口径，决策表只做业务标签与优先级裁决。",
+      "fields": [
+        "asOfDate",
+        "authoritativeOutcome",
+        "expectedDate",
+        "openQty",
+        "overdueDays",
+        "orderQty",
+        "receivedQty",
+        "lineStatus",
+        "orgCode",
+        "poNo",
+        "poLine",
+        "supplierCode",
+        "unit"
+      ],
+      "rows": [
+        {
+          "rowId": "closed-excluded",
+          "priority": 10,
+          "whenAll": [
+            {
+              "field": "authoritativeOutcome",
+              "operator": "eq",
+              "value": "CLOSED_EXCLUDED"
+            }
+          ],
+          "conclusion": "CLOSED_EXCLUDED",
+          "severity": "INFO",
+          "explanation": "订单行已关闭或已取消 ⇒ 排除，不参与逾期判定"
+        },
+        {
+          "rowId": "missing-date-anomaly",
+          "priority": 20,
+          "whenAll": [
+            {
+              "field": "authoritativeOutcome",
+              "operator": "eq",
+              "value": "MISSING_DATE"
+            }
+          ],
+          "conclusion": "MISSING_DATE",
+          "severity": "HIGH",
+          "explanation": "缺少承诺到货日 ⇒ 标异常单列，不并入逾期"
+        },
+        {
+          "rowId": "overdue",
+          "priority": 30,
+          "whenAll": [
+            {
+              "field": "authoritativeOutcome",
+              "operator": "eq",
+              "value": "OVERDUE"
+            },
+            {
+              "field": "openQty",
+              "operator": "gt",
+              "value": 0
+            }
+          ],
+          "conclusion": "OVERDUE",
+          "severity": "HIGH",
+          "explanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期"
+        },
+        {
+          "rowId": "due-today",
+          "priority": 40,
+          "whenAll": [
+            {
+              "field": "authoritativeOutcome",
+              "operator": "eq",
+              "value": "NORMAL_OPEN"
+            },
+            {
+              "field": "openQty",
+              "operator": "gt",
+              "value": 0
+            },
+            {
+              "field": "expectedDate",
+              "operator": "eq_field",
+              "value": "asOfDate"
+            }
+          ],
+          "conclusion": "DUE_TODAY",
+          "severity": "MEDIUM",
+          "explanation": "承诺日 = 当天且未交量 > 0 ⇒ 临界交期；等于当天不判逾期"
+        },
+        {
+          "rowId": "settled",
+          "priority": 50,
+          "whenAll": [
+            {
+              "field": "authoritativeOutcome",
+              "operator": "eq",
+              "value": "SETTLED"
+            },
+            {
+              "field": "openQty",
+              "operator": "le",
+              "value": 0
+            }
+          ],
+          "conclusion": "SETTLED",
+          "severity": "INFO",
+          "explanation": "未交量 = 0 ⇒ 已收齐"
+        },
+        {
+          "rowId": "normal-open",
+          "priority": 60,
+          "whenAll": [
+            {
+              "field": "authoritativeOutcome",
+              "operator": "eq",
+              "value": "NORMAL_OPEN"
+            },
+            {
+              "field": "openQty",
+              "operator": "gt",
+              "value": 0
+            }
+          ],
+          "conclusion": "NORMAL_OPEN",
+          "severity": "LOW",
+          "explanation": "承诺日未到且未交量 > 0 ⇒ 正常未交"
+        }
+      ]
+    },
+    "validRuleDigest": "d51192c962ff0bf04548f29f9983c2a2caf6fb35cdee786eb5d635261cedd2ef",
+    "conflictSample": {
+      "code": "PROCUREMENT_LINE_JUDGEMENT_CONFLICT",
+      "name": "采购订单行判定（同优先级冲突样例）",
+      "domain": "procurement",
+      "defaultConclusion": "NO_MATCH",
+      "description": "只判定不执行：输出结论与原因，不触发任何外部动作。分类结论来自采购权威口径，决策表只做业务标签与优先级裁决。",
+      "fields": [
+        "asOfDate",
+        "authoritativeOutcome",
+        "expectedDate",
+        "openQty",
+        "overdueDays",
+        "orderQty",
+        "receivedQty",
+        "lineStatus",
+        "orgCode",
+        "poNo",
+        "poLine",
+        "supplierCode",
+        "unit"
+      ],
+      "rows": [
+        {
+          "rowId": "closed-excluded",
+          "priority": 10,
+          "whenAll": [
+            {
+              "field": "authoritativeOutcome",
+              "operator": "eq",
+              "value": "CLOSED_EXCLUDED"
+            }
+          ],
+          "conclusion": "CLOSED_EXCLUDED",
+          "severity": "INFO",
+          "explanation": "订单行已关闭或已取消 ⇒ 排除，不参与逾期判定"
+        },
+        {
+          "rowId": "missing-date-anomaly",
+          "priority": 20,
+          "whenAll": [
+            {
+              "field": "authoritativeOutcome",
+              "operator": "eq",
+              "value": "MISSING_DATE"
+            }
+          ],
+          "conclusion": "MISSING_DATE",
+          "severity": "HIGH",
+          "explanation": "缺少承诺到货日 ⇒ 标异常单列，不并入逾期"
+        },
+        {
+          "rowId": "overdue",
+          "priority": 30,
+          "whenAll": [
+            {
+              "field": "authoritativeOutcome",
+              "operator": "eq",
+              "value": "OVERDUE"
+            },
+            {
+              "field": "openQty",
+              "operator": "gt",
+              "value": 0
+            }
+          ],
+          "conclusion": "OVERDUE",
+          "severity": "HIGH",
+          "explanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期"
+        },
+        {
+          "rowId": "due-today",
+          "priority": 40,
+          "whenAll": [
+            {
+              "field": "authoritativeOutcome",
+              "operator": "eq",
+              "value": "NORMAL_OPEN"
+            },
+            {
+              "field": "openQty",
+              "operator": "gt",
+              "value": 0
+            },
+            {
+              "field": "expectedDate",
+              "operator": "eq_field",
+              "value": "asOfDate"
+            }
+          ],
+          "conclusion": "DUE_TODAY",
+          "severity": "MEDIUM",
+          "explanation": "承诺日 = 当天且未交量 > 0 ⇒ 临界交期；等于当天不判逾期"
+        },
+        {
+          "rowId": "settled",
+          "priority": 50,
+          "whenAll": [
+            {
+              "field": "authoritativeOutcome",
+              "operator": "eq",
+              "value": "SETTLED"
+            },
+            {
+              "field": "openQty",
+              "operator": "le",
+              "value": 0
+            }
+          ],
+          "conclusion": "SETTLED",
+          "severity": "INFO",
+          "explanation": "未交量 = 0 ⇒ 已收齐"
+        },
+        {
+          "rowId": "normal-open",
+          "priority": 60,
+          "whenAll": [
+            {
+              "field": "authoritativeOutcome",
+              "operator": "eq",
+              "value": "NORMAL_OPEN"
+            },
+            {
+              "field": "openQty",
+              "operator": "gt",
+              "value": 0
+            }
+          ],
+          "conclusion": "NORMAL_OPEN",
+          "severity": "LOW",
+          "explanation": "承诺日未到且未交量 > 0 ⇒ 正常未交"
+        },
+        {
+          "rowId": "overdue-alt",
+          "priority": 30,
+          "whenAll": [
+            {
+              "field": "authoritativeOutcome",
+              "operator": "eq",
+              "value": "OVERDUE"
+            },
+            {
+              "field": "openQty",
+              "operator": "gt",
+              "value": 0
+            }
+          ],
+          "conclusion": "NORMAL_OPEN",
+          "severity": "LOW",
+          "explanation": "与 overdue 同优先级但结论相反（发布必须被阻止）"
+        }
+      ]
+    },
+    "conflictSampleExpected": {
+      "publishHttpStatus": 422,
+      "issueCode": "PRIORITY_CONFLICT",
+      "rowIds": [
+        "overdue",
+        "overdue-alt"
+      ],
+      "effectiveVersionChanged": false,
+      "rowSourcesRetained": [
+        "overdue",
+        "overdue-alt"
+      ]
+    },
+    "candidatePayloadSample": {
+      "ruleCode": "PROCUREMENT_LINE_JUDGEMENT",
+      "ruleName": "采购订单行判定（逾期 / 临界交期 / 收齐 / 缺日期）",
+      "domain": "procurement",
+      "definition": {
+        "code": "PROCUREMENT_LINE_JUDGEMENT",
+        "name": "采购订单行判定（逾期 / 临界交期 / 收齐 / 缺日期）",
+        "domain": "procurement",
+        "defaultConclusion": "NO_MATCH",
+        "description": "只判定不执行：输出结论与原因，不触发任何外部动作。分类结论来自采购权威口径，决策表只做业务标签与优先级裁决。",
+        "fields": [
+          "asOfDate",
+          "authoritativeOutcome",
+          "expectedDate",
+          "openQty",
+          "overdueDays",
+          "orderQty",
+          "receivedQty",
+          "lineStatus",
+          "orgCode",
+          "poNo",
+          "poLine",
+          "supplierCode",
+          "unit"
+        ],
+        "rows": [
+          {
+            "rowId": "closed-excluded",
+            "priority": 10,
+            "whenAll": [
+              {
+                "field": "authoritativeOutcome",
+                "operator": "eq",
+                "value": "CLOSED_EXCLUDED"
+              }
+            ],
+            "conclusion": "CLOSED_EXCLUDED",
+            "severity": "INFO",
+            "explanation": "订单行已关闭或已取消 ⇒ 排除，不参与逾期判定"
+          },
+          {
+            "rowId": "missing-date-anomaly",
+            "priority": 20,
+            "whenAll": [
+              {
+                "field": "authoritativeOutcome",
+                "operator": "eq",
+                "value": "MISSING_DATE"
+              }
+            ],
+            "conclusion": "MISSING_DATE",
+            "severity": "HIGH",
+            "explanation": "缺少承诺到货日 ⇒ 标异常单列，不并入逾期"
+          },
+          {
+            "rowId": "overdue",
+            "priority": 30,
+            "whenAll": [
+              {
+                "field": "authoritativeOutcome",
+                "operator": "eq",
+                "value": "OVERDUE"
+              },
+              {
+                "field": "openQty",
+                "operator": "gt",
+                "value": 0
+              }
+            ],
+            "conclusion": "OVERDUE",
+            "severity": "HIGH",
+            "explanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期"
+          },
+          {
+            "rowId": "due-today",
+            "priority": 40,
+            "whenAll": [
+              {
+                "field": "authoritativeOutcome",
+                "operator": "eq",
+                "value": "NORMAL_OPEN"
+              },
+              {
+                "field": "openQty",
+                "operator": "gt",
+                "value": 0
+              },
+              {
+                "field": "expectedDate",
+                "operator": "eq_field",
+                "value": "asOfDate"
+              }
+            ],
+            "conclusion": "DUE_TODAY",
+            "severity": "MEDIUM",
+            "explanation": "承诺日 = 当天且未交量 > 0 ⇒ 临界交期；等于当天不判逾期"
+          },
+          {
+            "rowId": "settled",
+            "priority": 50,
+            "whenAll": [
+              {
+                "field": "authoritativeOutcome",
+                "operator": "eq",
+                "value": "SETTLED"
+              },
+              {
+                "field": "openQty",
+                "operator": "le",
+                "value": 0
+              }
+            ],
+            "conclusion": "SETTLED",
+            "severity": "INFO",
+            "explanation": "未交量 = 0 ⇒ 已收齐"
+          },
+          {
+            "rowId": "normal-open",
+            "priority": 60,
+            "whenAll": [
+              {
+                "field": "authoritativeOutcome",
+                "operator": "eq",
+                "value": "NORMAL_OPEN"
+              },
+              {
+                "field": "openQty",
+                "operator": "gt",
+                "value": 0
+              }
+            ],
+            "conclusion": "NORMAL_OPEN",
+            "severity": "LOW",
+            "explanation": "承诺日未到且未交量 > 0 ⇒ 正常未交"
+          }
+        ]
+      },
+      "description": "由 AI 建模候选提出，人工审阅后经四眼审批与发布生效；只判定不执行"
+    },
+    "hitReasons": [
+      {
+        "sample": "D1",
+        "factId": "A:PO01:10",
+        "supplier": "甲",
+        "expectedDate": "2026-12-13",
+        "conclusion": "OVERDUE",
+        "hitRowId": "overdue",
+        "priority": 30,
+        "explanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期",
+        "openQty": 30,
+        "source": "procurement.caliber.classification"
+      },
+      {
+        "sample": "D2",
+        "factId": "A:PO01:20",
+        "supplier": "甲",
+        "expectedDate": "2026-12-14",
+        "conclusion": "DUE_TODAY",
+        "hitRowId": "due-today",
+        "priority": 40,
+        "explanation": "承诺日 = 当天且未交量 > 0 ⇒ 临界交期；等于当天不判逾期",
+        "openQty": 40,
+        "source": "procurement.caliber.classification"
+      },
+      {
+        "sample": "D3",
+        "factId": "A:PO02:10",
+        "supplier": "乙",
+        "expectedDate": "2026-12-12",
+        "conclusion": "SETTLED",
+        "hitRowId": "settled",
+        "priority": 50,
+        "explanation": "未交量 = 0 ⇒ 已收齐",
+        "openQty": 0,
+        "source": "procurement.caliber.classification"
+      },
+      {
+        "sample": "D4",
+        "factId": "A:PO03:10",
+        "supplier": "乙",
+        "expectedDate": null,
+        "conclusion": "MISSING_DATE",
+        "hitRowId": "missing-date-anomaly",
+        "priority": 20,
+        "explanation": "缺少承诺到货日 ⇒ 标异常单列，不并入逾期",
+        "openQty": 20,
+        "source": "procurement.caliber.classification"
+      },
+      {
+        "sample": "D5",
+        "factId": "B:PO01:10",
+        "supplier": "甲",
+        "expectedDate": "2026-12-12",
+        "conclusion": "OVERDUE",
+        "hitRowId": "overdue",
+        "priority": 30,
+        "explanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期（组织 B，仅 A+B 授权可见）",
+        "openQty": 80,
+        "source": "procurement.caliber.classification"
+      },
+      {
+        "sample": "D6",
+        "factId": "A:PO04:10",
+        "supplier": "乙",
+        "expectedDate": "2026-12-11",
+        "conclusion": "OVERDUE",
+        "hitRowId": "overdue",
+        "priority": 30,
+        "explanation": "冲销扣减后未交 30 ⇒ 逾期",
+        "openQty": 30,
+        "source": "procurement.caliber.classification"
+      },
+      {
+        "sample": "D7",
+        "factId": "A:PO05:10",
+        "supplier": "乙",
+        "expectedDate": "2026-12-10",
+        "conclusion": "CLOSED_EXCLUDED",
+        "hitRowId": "closed-excluded",
+        "priority": 10,
+        "explanation": "订单行已关闭或已取消 ⇒ 排除，不参与逾期判定",
+        "openQty": 20,
+        "source": "procurement.caliber.classification"
+      }
+    ],
+    "hitReconciliation": {
+      "asOfDate": "2026-12-14",
+      "unit": "件",
+      "orgA": {
+        "lines": 2,
+        "qty": 60
+      },
+      "orgASupplierJia": {
+        "lines": 1,
+        "qty": 30
+      },
+      "orgAandB": {
+        "lines": 3,
+        "qty": 140
+      }
+    }
+  },
+  "evidenceRef": "Harness/changes/2026-12-27-v152-rule-01/verification.md"
+}

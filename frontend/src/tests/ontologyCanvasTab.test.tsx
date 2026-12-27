@@ -26,8 +26,10 @@ vi.mock("../api/ontologyCanvas", () => ({
   getCanvasCards: vi.fn(),
   getCanvasTree: vi.fn(),
   getCanvasClassDetail: vi.fn(),
+  getCanvasDraft: vi.fn(),
   validateCanvasEdits: vi.fn(),
   submitCanvasDraft: vi.fn(),
+  canvasErrorCode: vi.fn(() => null),
 }));
 
 const ADMIN_USER: AuthMeRead = {
@@ -184,7 +186,35 @@ describe("CanvasTab", () => {
       createdBy: "admin",
       items: [],
     });
+    vi.mocked(canvasApi.getCanvasDraft).mockResolvedValue({
+      draftKey: "dk-1",
+      status: "DRAFT",
+      baseReleaseId: null,
+      createdBy: "admin",
+      items: [
+        {
+          id: 1,
+          itemOrder: 1,
+          kind: "SEMANTIC_RELATION",
+          operation: "CREATE",
+          targetId: null,
+          payload: {
+            sourceClassName: "Supplier",
+            targetClassName: "Order",
+            relationType: "SUPPLIES",
+          },
+          baseDigest: "digest",
+          baseReleaseId: null,
+          candidateDigest: null,
+          status: "DRAFT",
+          createdBy: "admin",
+          reviewedBy: null,
+          publishedAt: null,
+        },
+      ],
+    });
     useAuthStore.setState({ user: ADMIN_USER });
+    localStorage.clear();
   });
 
   it("列表视图渲染节点并按 objectKey 选中", async () => {
@@ -263,5 +293,201 @@ describe("CanvasTab", () => {
         [expect.objectContaining({ kind: "SET_PARENT" })],
       ),
     );
+  });
+});
+
+describe("CanvasTab · 关系草稿 / 撤销重做 / 重开", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(canvasApi.getCanvasGraph).mockResolvedValue(graph());
+    vi.mocked(canvasApi.getCanvasClassDetail).mockResolvedValue(detail());
+    vi.mocked(canvasApi.validateCanvasEdits).mockResolvedValue({
+      ok: true,
+      issues: [],
+      affectedClassCodes: ["Supplier", "Order"],
+      affectedEdgeKeys: [],
+    });
+    vi.mocked(canvasApi.submitCanvasDraft).mockResolvedValue({
+      draftKey: "dk-rel",
+      status: "DRAFT",
+      baseReleaseId: null,
+      createdBy: "admin",
+      items: [],
+    });
+    vi.mocked(canvasApi.getCanvasDraft).mockResolvedValue({
+      draftKey: "dk-rel",
+      status: "DRAFT",
+      baseReleaseId: null,
+      createdBy: "admin",
+      items: [
+        {
+          id: 1,
+          itemOrder: 1,
+          kind: "SEMANTIC_RELATION",
+          operation: "CREATE",
+          targetId: null,
+          payload: {
+            sourceClassName: "Supplier",
+            targetClassName: "Order",
+            relationType: "SUPPLIES",
+          },
+          baseDigest: "digest",
+          baseReleaseId: null,
+          candidateDigest: null,
+          status: "DRAFT",
+          createdBy: "admin",
+          reviewedBy: null,
+          publishedAt: null,
+        },
+      ],
+    });
+    useAuthStore.setState({ user: ADMIN_USER });
+    localStorage.clear();
+  });
+
+  /** 依次选关系类型与目标类（antd Select）。 */
+  async function pickRelation(testId: string, optionTitle: string): Promise<void> {
+    const root = screen.getByTestId(testId);
+    const selector = root.querySelector(".ant-select-selector");
+    if (!selector) throw new Error(`未找到下拉 ${testId}`);
+    await userEvent.click(selector);
+    const options = await screen.findAllByTitle(optionTitle);
+    await userEvent.click(options[options.length - 1]);
+  }
+
+  it("新增语义关系 → 加入待保存编辑 → 提交草稿并重开", async () => {
+    renderTab();
+    await waitFor(() => expect(screen.getByText("Supplier")).toBeTruthy());
+    await userEvent.click(screen.getByText("Supplier"));
+    await waitFor(() =>
+      expect(canvasApi.getCanvasClassDetail).toHaveBeenCalledWith("Supplier"),
+    );
+
+    await pickRelation("canvas-relation-type-select", "供货 SUPPLIES");
+    await pickRelation("canvas-relation-target-select", "Order");
+    await userEvent.click(screen.getByText("添加关系草稿"));
+
+    expect(await screen.findByText(/CREATE_RELATION Supplier/)).toBeTruthy();
+
+    await userEvent.click(screen.getByText("提交草稿"));
+    await waitFor(() =>
+      expect(canvasApi.submitCanvasDraft).toHaveBeenCalledWith(
+        expect.any(String),
+        [
+          expect.objectContaining({
+            kind: "CREATE_RELATION",
+            sourceCode: "Supplier",
+            targetCode: "Order",
+            relationType: "SUPPLIES",
+          }),
+        ],
+      ),
+    );
+
+    await waitFor(() => expect(screen.getByText("重新打开草稿")).toBeTruthy());
+    await userEvent.click(screen.getByText("重新打开草稿"));
+    await waitFor(() => expect(canvasApi.getCanvasDraft).toHaveBeenCalledWith("dk-rel"));
+    expect(await screen.findByText("SEMANTIC_RELATION/CREATE")).toBeTruthy();
+  });
+
+  it("撤销 / 重做只作用于待保存编辑队列", async () => {
+    renderTab();
+    await waitFor(() => expect(screen.getByText("Supplier")).toBeTruthy());
+    await userEvent.click(screen.getByText("Supplier"));
+    await waitFor(() =>
+      expect(canvasApi.getCanvasClassDetail).toHaveBeenCalledWith("Supplier"),
+    );
+
+    await pickRelation("canvas-relation-type-select", "供货 SUPPLIES");
+    await pickRelation("canvas-relation-target-select", "Order");
+    await userEvent.click(screen.getByText("添加关系草稿"));
+    expect(await screen.findByText("待保存编辑（1）")).toBeTruthy();
+
+    await userEvent.click(screen.getByText(/^撤\s*销$/));
+    expect(await screen.findByText("待保存编辑（0）")).toBeTruthy();
+
+    await userEvent.click(screen.getByText(/^重\s*做$/));
+    expect(await screen.findByText("待保存编辑（1）")).toBeTruthy();
+    expect(canvasApi.submitCanvasDraft).not.toHaveBeenCalled();
+  });
+
+  it("父类编辑与关系队列一起提交；提交成功后表单复位（不重复提交）", async () => {
+    renderTab();
+    await waitFor(() => expect(screen.getByText("Supplier")).toBeTruthy());
+    await userEvent.click(screen.getByText("Supplier"));
+    await waitFor(() =>
+      expect(canvasApi.getCanvasClassDetail).toHaveBeenCalledWith("Supplier"),
+    );
+    await openParentSelect();
+    await userEvent.click(await screen.findByTitle("Order"));
+    await pickRelation("canvas-relation-type-select", "供货 SUPPLIES");
+    await pickRelation("canvas-relation-target-select", "Order");
+    await userEvent.click(screen.getByText("添加关系草稿"));
+    await userEvent.click(screen.getByText("提交草稿"));
+
+    await waitFor(() =>
+      expect(canvasApi.submitCanvasDraft).toHaveBeenCalledWith(
+        expect.any(String),
+        [
+          expect.objectContaining({ kind: "SET_PARENT", targetCode: "Order" }),
+          expect.objectContaining({ kind: "CREATE_RELATION", targetCode: "Order" }),
+        ],
+      ),
+    );
+    // 提交成功后表单清空 ⇒ 没有新的可提交编辑（按钮禁用）。
+    await waitFor(() =>
+      expect(
+        (screen.getByText("提交草稿").closest("button") as HTMLButtonElement)
+          .disabled,
+      ).toBe(true),
+    );
+  });
+
+  it("提交被拒时把 details.issues 回显到影响预览", async () => {
+    vi.mocked(canvasApi.canvasErrorCode).mockReturnValue("ONT07_EDIT_REJECTED");
+    vi.mocked(canvasApi.submitCanvasDraft).mockRejectedValue(
+      Object.assign(new Error("ONT07_EDIT_REJECTED:TARGET_NOT_FOUND"), {
+        details: {
+          code: "ONT07_EDIT_REJECTED",
+          issues: [
+            {
+              code: "TARGET_NOT_FOUND",
+              message: "语义关系 Supplier → Order（SUPPLIES）不存在",
+              field: "relationType",
+            },
+          ],
+        },
+      }),
+    );
+    renderTab();
+    await waitFor(() => expect(screen.getByText("Supplier")).toBeTruthy());
+    await userEvent.click(screen.getByText("Supplier"));
+    await waitFor(() =>
+      expect(canvasApi.getCanvasClassDetail).toHaveBeenCalledWith("Supplier"),
+    );
+
+    await userEvent.click(await screen.findByText("撤销连线"));
+    await userEvent.click(screen.getByText("提交草稿"));
+
+    expect(await screen.findByText("TARGET_NOT_FOUND")).toBeTruthy();
+    expect(
+      screen.getByText(/语义关系 Supplier → Order（SUPPLIES）不存在/),
+    ).toBeTruthy();
+  });
+
+  it("只读用户看不到任何写按钮（提交 / 添加关系 / 撤销重做）", async () => {
+    useAuthStore.setState({ user: READONLY_USER });
+    renderTab();
+    await waitFor(() => expect(screen.getByText("Supplier")).toBeTruthy());
+    await userEvent.click(screen.getByText("Supplier"));
+    await waitFor(() =>
+      expect(canvasApi.getCanvasClassDetail).toHaveBeenCalledWith("Supplier"),
+    );
+
+    expect(screen.queryByText("提交草稿")).toBeNull();
+    expect(screen.queryByText("添加关系草稿")).toBeNull();
+    expect(screen.queryByText(/^撤\s*销$/)).toBeNull();
+    expect(screen.queryByText(/^重\s*做$/)).toBeNull();
+    expect(screen.queryByText("撤销连线")).toBeNull();
   });
 });

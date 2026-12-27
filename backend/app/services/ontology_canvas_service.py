@@ -51,6 +51,7 @@ from app.services.ontology_object_key import (
     classObjectKey,
     inheritanceObjectKey,
     joinObjectKey,
+    objectKeyKind,
     relationObjectKey,
 )
 
@@ -166,6 +167,8 @@ class OntologyCanvasService:
         onlyPending: bool = False,
         query: str | None = None,
         includeObjects: bool = True,
+        focus: str | None = None,
+        depth: int = 1,
     ) -> CanvasGraph:
         """读画布。
 
@@ -174,9 +177,13 @@ class OntologyCanvasService:
             onlyPending: 只留「待维护」节点（缺属性或责任信息）。
             query: 搜索串（编码 / 别名 / 源表 / 描述，命中任一即可）。
             includeObjects: 是否带业务对象节点（按目录范围收窄）。
+            focus: **局部展开**的聚焦对象（统一对象键或类编码；空 ⇒ 全量）。
+                只返回与聚焦对象相距 ``depth`` 跳以内的可见节点与两端都可见的边
+                （大图首屏按需展开，总规模仍在 ``totalNodeCount``）。
+            depth: 局部展开的跳数（0 ⇒ 只返回聚焦节点本身）。
 
         Raises:
-            ValueError: 未知分组维度。
+            ValueError: 未知分组维度，或聚焦对象不存在 / 不可见。
         """
         if dimension not in GROUP_DIMENSIONS:
             raise ValueError(f"未知分组维度: {dimension!r}")
@@ -241,7 +248,11 @@ class OntologyCanvasService:
             for edge in edges
             if edge.sourceKey in visibleKeys and edge.targetKey in visibleKeys
         ]
-        groups = self._groups(cards, visibleClassNodes, dimension)
+        totalEdgeCount = len(edges)
+        if focus:
+            nodes, edges = _applyFocus(nodes, edges, focus, depth)
+        groupNodes = [node for node in nodes if node.kind == NODE_KIND_CLASS]
+        groups = self._groups(cards, groupNodes, dimension)
         return CanvasGraph(
             dimension=dimension,
             nodes=tuple(nodes),
@@ -250,7 +261,7 @@ class OntologyCanvasService:
             nodeCount=len(nodes),
             edgeCount=len(edges),
             totalNodeCount=len(classNodes) + len(objectNodesAll),
-            totalEdgeCount=len(edges),
+            totalEdgeCount=totalEdgeCount,
             pendingCount=len([node for node in nodes if node.pendingMaintenance]),
         )
 
@@ -299,14 +310,21 @@ class OntologyCanvasService:
         return roots, len(classes)
 
     async def loadNodeDetail(
-        self, session: AsyncSession, actor: CurrentUser, code: str
+        self,
+        session: AsyncSession,
+        actor: CurrentUser,
+        code: str,
+        *,
+        validityAt: Any = None,
     ) -> CanvasNodeDetail | None:
-        """读画布右侧面板（属性 / 物理映射 / 关联知识）。
+        """读画布右侧面板（属性 / 物理映射 / 关联知识）＋可选业务时点。
 
         ⚠️ 实现委托 ``ontology_canvas_detail_service``（拆文件 ⇒ 画布读模型
         与节点详情各自成文件，**都 < 800 行**）。
         """
-        return await self._detail.loadDetail(session, actor, code)
+        return await self._detail.loadDetail(
+            session, actor, code, validityAt=validityAt
+        )
 
     # ------------------------------------------------------------------
     # 节点 / 边
@@ -558,6 +576,55 @@ class OntologyCanvasService:
             },
             "relations": {row[0]: row[1] for row in relationRows},
         }
+
+
+def _normalizeFocusKey(focus: str) -> str:
+    """聚焦对象 ⇒ 统一对象键（合法对象键原样用；否则视作本体类编码）。"""
+    value = focus.strip()
+    if objectKeyKind(value) is not None:
+        return value
+    return classObjectKey(value)
+
+
+def _applyFocus(
+    nodes: list[CanvasNode],
+    edges: list[CanvasEdge],
+    focus: str,
+    depth: int,
+) -> tuple[list[CanvasNode], list[CanvasEdge]]:
+    """局部展开：只留聚焦对象 ``depth`` 跳内的可见节点与两端都在其中的边。
+
+    ⚠️ 聚焦对象不在**当前可见集合**里 ⇒ 抛 ``ValueError``（不静默返回全图，
+    也不泄露「存在但不可见」）。
+    """
+    focusKey = _normalizeFocusKey(focus)
+    knownKeys = {node.objectKey for node in nodes}
+    if focusKey not in knownKeys:
+        raise ValueError(f"聚焦对象不存在或不可见: {focus!r}")
+    adjacency: dict[str, set[str]] = {}
+    for edge in edges:
+        adjacency.setdefault(edge.sourceKey, set()).add(edge.targetKey)
+        adjacency.setdefault(edge.targetKey, set()).add(edge.sourceKey)
+    visited = {focusKey}
+    frontier = {focusKey}
+    for _ in range(max(depth, 0)):
+        nextFrontier = {
+            neighbor
+            for key in frontier
+            for neighbor in adjacency.get(key, ())
+            if neighbor in knownKeys and neighbor not in visited
+        }
+        if not nextFrontier:
+            break
+        visited |= nextFrontier
+        frontier = nextFrontier
+    focusedNodes = [node for node in nodes if node.objectKey in visited]
+    focusedEdges = [
+        edge
+        for edge in edges
+        if edge.sourceKey in visited and edge.targetKey in visited
+    ]
+    return focusedNodes, focusedEdges
 
 
 def isAdminActor(actor: CurrentUser) -> bool:

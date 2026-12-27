@@ -34,6 +34,10 @@ export interface CanvasGraphQuery {
   query?: string;
   onlyPending?: boolean;
   includeObjects?: boolean;
+  /** 局部展开的聚焦对象键（空 ⇒ 全量） */
+  focus?: string;
+  /** 局部展开跳数（0 ⇒ 只返回焦点） */
+  depth?: number;
 }
 
 /** 读画布图。 */
@@ -121,5 +125,16 @@ export async function submitCanvasDraft(
     draftKey,
     edits,
   }, { silentErrors: true });
+  return res.data;
+}
+
+/** 重新打开已保存的草稿（C1 契约：``GET /api/v1/knowledge-drafts/{draftKey}``）。
+ *
+ * ⚠️ 只读：用于保存后离开重进时核对后端持久化结果。
+ */
+export async function getCanvasDraft(draftKey: string): Promise<CanvasDraft> {
+  const res = await httpClient.get<CanvasDraft>(
+    `/knowledge-drafts/${encodeURIComponent(draftKey)}`,
+  );
   return res.data;
 }

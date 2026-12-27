@@ -19,6 +19,7 @@ import {
   canvasErrorCode,
   getCanvasCards,
   getCanvasClassDetail,
+  getCanvasDraft,
   getCanvasGraph,
   getCanvasList,
   getCanvasTree,
@@ -83,6 +84,18 @@ describe("ontologyCanvas api", () => {
     );
     expect(canvasErrorCode(new Error("网络异常"))).toBeNull();
     expect(canvasErrorCode("不是错误对象")).toBeNull();
+  });
+
+  it("画布图：局部展开的 focus / depth 原样透传", async () => {
+    await getCanvasGraph({ focus: "class:Supplier", depth: 1 });
+    expect(httpMock.get).toHaveBeenCalledWith(BASE, {
+      params: { focus: "class:Supplier", depth: 1 },
+    });
+  });
+
+  it("重新打开草稿：走 C1 的 knowledge-drafts 读端点", async () => {
+    await getCanvasDraft("dk 1");
+    expect(httpMock.get).toHaveBeenCalledWith("/knowledge-drafts/dk%201");
   });
 
   it("校验（零写入）与草稿提交（写）走 POST", async () => {

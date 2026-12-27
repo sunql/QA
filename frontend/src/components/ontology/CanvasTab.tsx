@@ -9,17 +9,21 @@
  * --------
  * - **只读画布**：所有登录用户（本体类是读开放的共享知识资产）；
  *   业务对象节点由后端按 P0-01 目录范围收窄（受限对象连节点带绑定边一起消失）。
- * - **写**（提交草稿）：仅 admin 可见入口；后端 ``requireAdmin`` 兜底。
- *   ⚠️ 写入**只落 INT-02 草稿** ⇒ 生效版在发布前**不变**。
+ * - **写**（提交草稿 / 新增或撤销语义关系）：仅 admin 可见入口；后端
+ *   ``requireAdmin`` 兜底。⚠️ 写入**只落 INT-02 草稿** ⇒ 生效版在发布前**不变**。
+ *
+ * 布局偏好
+ * --------
+ * 拖动节点 / 重置布局只改**本机**布局偏好（``utils/canvasLayout``，按用户隔离），
+ * **不提交为业务变更**（不影响本体定义，也不进草稿）。
  *
  * ⚠️ **影响预览零写入**：`POST /canvas/validate` 只算不改 ⇒ 普通用户也能用。
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { MouseEvent as ReactMouseEvent } from "react";
 import {
-  Alert,
   Button,
-  Descriptions,
   Empty,
   Input,
   Segmented,
@@ -28,7 +32,6 @@ import {
   Spin,
   Table,
   Tag,
-  Tooltip,
   Tree,
   Typography,
   message,
@@ -41,6 +44,7 @@ import {
   canvasErrorCode,
   getCanvasCards,
   getCanvasClassDetail,
+  getCanvasDraft,
   getCanvasGraph,
   getCanvasTree,
   submitCanvasDraft,
@@ -49,10 +53,10 @@ import {
 import type {
   CanvasCards,
   CanvasDimension,
+  CanvasDraft,
   CanvasEdit,
   CanvasGraph,
   CanvasIssue,
-  CanvasNode,
   CanvasNodeDetail,
   CanvasTree,
   CanvasTreeNode,
@@ -60,40 +64,29 @@ import type {
 } from "../../types/ontologyCanvas";
 import { classCodeFromObjectKey } from "../../utils/ontologyObjectKey";
 import { useTablePagination } from "../../utils/useTablePagination";
+import {
+  clearCanvasLayout,
+  layoutStorageKey,
+  loadCanvasLayout,
+  mergeLayoutPositions,
+  moveNodeInLayout,
+  saveCanvasLayout,
+  type CanvasLayout,
+  type CanvasPoint,
+} from "../../utils/canvasLayout";
+import CanvasEditPanel from "./CanvasEditPanel";
+import CanvasGraphView from "./CanvasGraphView";
 
-const { Paragraph, Text } = Typography;
+const { Text } = Typography;
 
 /** 画布视图种类。 */
 type CanvasView = "list" | "cards" | "tree" | "canvas";
-
-/** 画布节点在 SVG 里的尺寸（**布局常量**，非魔法数）。 */
-const NODE_WIDTH = 150;
-const NODE_HEIGHT = 46;
-/** 网格列数（节点按网格排布 ⇒ 布局确定、可复现）。 */
-const GRID_COLUMNS = 4;
-/** 网格行间距 / 列间距（像素）。 */
-const GRID_GAP_X = 60;
-const GRID_GAP_Y = 70;
 
 interface CanvasTabProps {
   /** 外部（如列表视图）选中的对象键 ⇒ 画布定位到它（跨视图同一把键）。 */
   selectedObjectKey?: string | null;
   /** 选中变化回调（父组件可据此联动其它视图）。 */
   onSelectObjectKey?: (objectKey: string | null) => void;
-}
-
-/** 画布节点 → 网格坐标（确定性布局 ⇒ 每次渲染位置一致）。 */
-function layoutNodes(nodes: CanvasNode[]): Map<string, { x: number; y: number }> {
-  const positions = new Map<string, { x: number; y: number }>();
-  nodes.forEach((node, index) => {
-    const column = index % GRID_COLUMNS;
-    const row = Math.floor(index / GRID_COLUMNS);
-    positions.set(node.objectKey, {
-      x: column * (NODE_WIDTH + GRID_GAP_X),
-      y: row * (NODE_HEIGHT + GRID_GAP_Y),
-    });
-  });
-  return positions;
 }
 
 /** 层级树 → antd Tree 数据（键用**统一对象键**）。 */
@@ -104,6 +97,44 @@ function toTreeData(nodes: CanvasTreeNode[]): DataNode[] {
     children: toTreeData(node.children),
   }));
 }
+
+/** 从提交拒绝的 `details.issues` 还原预览面板可展示的问题清单（未知字段兜底）。 */
+function validationFromRejected(error: unknown): CanvasValidation {
+  const details = (error as Partial<AppError> | null)?.details as
+    | { issues?: unknown }
+    | undefined;
+  const raw = Array.isArray(details?.issues) ? details.issues : [];
+  const issues: CanvasIssue[] = raw.map((item) => {
+    const record = (item ?? {}) as Record<string, unknown>;
+    return {
+      code: typeof record.code === "string" ? record.code : "UNKNOWN",
+      message: typeof record.message === "string" ? record.message : "",
+      severity: "error",
+      field: typeof record.field === "string" ? record.field : null,
+      fixHint: typeof record.fixHint === "string" ? record.fixHint : null,
+    };
+  });
+  return {
+    ok: false,
+    issues,
+    affectedClassCodes: [],
+    affectedEdgeKeys: [],
+  };
+}
+
+interface DragState {
+  key: string;
+  startX: number;
+  startY: number;
+  originX: number;
+  originY: number;
+  moved: boolean;
+}
+
+/** 拖动位移超过该阈值才算「移动」（否则视为点击选中）。 */
+const DRAG_THRESHOLD_PX = 3;
+/** 拖动结束后抑制误触发的 click 选中的时间窗（毫秒）。 */
+const DRAG_CLICK_SUPPRESS_MS = 150;
 
 export default function CanvasTab({
   selectedObjectKey = null,
@@ -117,6 +148,7 @@ export default function CanvasTab({
   const [dimension, setDimension] = useState<CanvasDimension>("type");
   const [keyword, setKeyword] = useState("");
   const [onlyPending, setOnlyPending] = useState(false);
+  const [focusKey, setFocusKey] = useState<string | null>(null);
 
   const [graph, setGraph] = useState<CanvasGraph | null>(null);
   const [cards, setCards] = useState<CanvasCards | null>(null);
@@ -124,11 +156,28 @@ export default function CanvasTab({
   const [loading, setLoading] = useState(false);
 
   const [detail, setDetail] = useState<CanvasNodeDetail | null>(null);
-  const [targetCode, setTargetCode] = useState<string | null>(null);
   const [validation, setValidation] = useState<CanvasValidation | null>(null);
   const [draftKey, setDraftKey] = useState<string | null>(null);
+  const [reopenedDraft, setReopenedDraft] = useState<CanvasDraft | null>(null);
+  const [pendingEdits, setPendingEdits] = useState<CanvasEdit[]>([]);
+  const [redoEdits, setRedoEdits] = useState<CanvasEdit[]>([]);
+
+  // 布局偏好（本机、按用户隔离；与本体定义无关）。
+  const layoutKey = layoutStorageKey(user?.id);
+  const [layout, setLayout] = useState<CanvasLayout>({});
+  const layoutRef = useRef<CanvasLayout>({});
+  const [draggingKey, setDraggingKey] = useState<string | null>(null);
+  const dragRef = useRef<DragState | null>(null);
+  const suppressClickUntilRef = useRef(0);
+
   // 列表视图分页（仓库统一模板 ⇒ 禁硬编码 pagination）。
   const { pagination, setPage } = useTablePagination();
+
+  useEffect(() => {
+    const loaded = loadCanvasLayout(layoutKey);
+    layoutRef.current = loaded;
+    setLayout(loaded);
+  }, [layoutKey]);
 
   /** 画布图（列表视图 + 画布视图共用一份数据 ⇒ 同一把键）。 */
   const loadGraph = useCallback(async () => {
@@ -141,6 +190,7 @@ export default function CanvasTab({
           dimension,
           query: keyword.trim() || undefined,
           onlyPending,
+          ...(focusKey ? { focus: focusKey, depth: 1 } : {}),
         }),
       );
     } catch {
@@ -148,7 +198,7 @@ export default function CanvasTab({
     } finally {
       setLoading(false);
     }
-  }, [dimension, keyword, onlyPending, setPage]);
+  }, [dimension, keyword, onlyPending, focusKey, setPage]);
 
   useEffect(() => {
     void loadGraph();
@@ -189,92 +239,195 @@ export default function CanvasTab({
   }, [view]);
 
   /** 选中节点 ⇒ 读详情（含基线摘要，供「过期修订」判定）。 */
-  const selectNode = useCallback(async (objectKey: string | null) => {
-    onSelectObjectKey?.(objectKey);
-    setValidation(null);
-    setDraftKey(null);
-    const code = objectKey ? classCodeFromObjectKey(objectKey) : null;
-    if (!code) {
-      setDetail(null);
-      return;
-    }
-    try {
-      setDetail(await getCanvasClassDetail(code));
-    } catch {
-      setDetail(null);
-    }
-  }, [onSelectObjectKey]);
+  const selectNode = useCallback(
+    async (objectKey: string | null) => {
+      onSelectObjectKey?.(objectKey);
+      setValidation(null);
+      setDraftKey(null);
+      setReopenedDraft(null);
+      // 待保存编辑绑定当前选中对象 ⇒ 换选中即清空（按对象键，不按显示名）。
+      setPendingEdits([]);
+      setRedoEdits([]);
+      const code = objectKey ? classCodeFromObjectKey(objectKey) : null;
+      if (!code) {
+        setDetail(null);
+        return;
+      }
+      try {
+        setDetail(await getCanvasClassDetail(code));
+      } catch {
+        setDetail(null);
+      }
+    },
+    [onSelectObjectKey],
+  );
 
   useEffect(() => {
     if (selectedObjectKey) void selectNode(selectedObjectKey);
   }, [selectedObjectKey, selectNode]);
 
-  /** 当前选中节点的类编码（编辑的 sourceCode）。 */
-  const sourceCode = detail?.code ?? null;
+  const pushEdit = useCallback((edit: CanvasEdit) => {
+    setPendingEdits((prev) => [...prev, edit]);
+    setRedoEdits([]);
+  }, []);
 
-  /** 待改父类的候选（排除自己与当前父类）。 */
-  const parentCandidates = useMemo(() => {
-    const nodes = graph?.nodes ?? [];
-    return nodes
-      .filter((node) => node.kind === "CLASS" && node.code !== sourceCode)
-      .map((node) => ({ value: node.code, label: node.code }));
-  }, [graph, sourceCode]);
+  const undoEdit = useCallback(() => {
+    if (pendingEdits.length === 0) return;
+    const last = pendingEdits[pendingEdits.length - 1];
+    setPendingEdits(pendingEdits.slice(0, -1));
+    setRedoEdits([...redoEdits, last]);
+  }, [pendingEdits, redoEdits]);
 
-  /** 组装一次编辑（改父类）。 */
-  const buildEdit = useCallback((): CanvasEdit | null => {
-    if (!sourceCode || !targetCode) return null;
-    return {
-      kind: "SET_PARENT",
-      sourceCode,
-      targetCode,
-      baseDigest: detail?.baseDigest ?? null,
-    };
-  }, [sourceCode, targetCode, detail]);
+  const redoEdit = useCallback(() => {
+    if (redoEdits.length === 0) return;
+    const last = redoEdits[redoEdits.length - 1];
+    setPendingEdits([...pendingEdits, last]);
+    setRedoEdits(redoEdits.slice(0, -1));
+  }, [pendingEdits, redoEdits]);
 
   /** 影响预览（**零写入**）。 */
-  const handlePreview = useCallback(async () => {
-    const edit = buildEdit();
-    if (!edit) return;
+  const handlePreview = useCallback(async (edits: CanvasEdit[]) => {
     try {
-      setValidation(await validateCanvasEdits([edit]));
+      setValidation(await validateCanvasEdits(edits));
     } catch {
       // 错误已由拦截器提示
     }
-  }, [buildEdit]);
+  }, []);
 
   /** 提交草稿（**只落 INT-02 草稿**，生效版不变）。 */
-  const handleSubmitDraft = useCallback(async () => {
-    const edit = buildEdit();
-    if (!edit) return;
-    const key = `ont07-canvas-${Date.now()}`;
+  const handleSubmitDraft = useCallback(
+    async (edits: CanvasEdit[]) => {
+      const key = `ont07-canvas-${Date.now()}`;
+      try {
+        const draft = await submitCanvasDraft(key, edits);
+        setDraftKey(draft.draftKey);
+        setReopenedDraft(null);
+        setPendingEdits([]);
+        setRedoEdits([]);
+        message.success(t("forms.ontology.canvas.draftSaved"));
+      } catch (error) {
+        // ⚠️ 本端点 `silentErrors` ⇒ 全局 toast **不弹** ⇒ 错误一律在此分流。
+        const code = canvasErrorCode(error);
+        if (code === "ONT07_DRAFT_DISABLED") {
+          message.warning(t("forms.ontology.canvas.draftDisabled"));
+          return;
+        }
+        if (code === "ONT07_EDIT_REJECTED") {
+          // 把结构化问题（过期修订 / 目标不存在 …）带回影响预览面板。
+          setValidation(validationFromRejected(error));
+          message.warning(t("forms.ontology.canvas.editRejected"));
+          return;
+        }
+        if (code === "ONT07_EDIT_NOT_DRAFTABLE") {
+          message.warning(t("forms.ontology.canvas.relationNotDraftable"));
+          return;
+        }
+        const appError = error as Partial<AppError>;
+        message.error(appError?.message ?? t("errors.networkError"));
+      }
+    },
+    [t],
+  );
+
+  /** 重新打开已保存的草稿（核对后端持久化结果）。 */
+  const handleReopenDraft = useCallback(async () => {
+    if (!draftKey) return;
     try {
-      const draft = await submitCanvasDraft(key, [edit]);
-      setDraftKey(draft.draftKey);
-      message.success(t("forms.ontology.canvas.draftSaved"));
-    } catch (error) {
-      // ⚠️ 本端点 `silentErrors` ⇒ 全局 toast **不弹** ⇒ 错误一律在此分流。
-      const code = canvasErrorCode(error);
-      if (code === "ONT07_DRAFT_DISABLED") {
-        message.warning(t("forms.ontology.canvas.draftDisabled"));
-        return;
-      }
-      if (code === "ONT07_EDIT_REJECTED") {
-        message.warning(t("forms.ontology.canvas.editRejected"));
-        return;
-      }
-      if (code === "ONT07_EDIT_NOT_DRAFTABLE") {
-        message.warning(t("forms.ontology.canvas.relationNotDraftable"));
-        return;
-      }
-      const appError = error as Partial<AppError>;
-      message.error(appError?.message ?? t("errors.networkError"));
+      setReopenedDraft(await getCanvasDraft(draftKey));
+    } catch {
+      // 错误已由拦截器提示
     }
-  }, [buildEdit, t]);
+  }, [draftKey]);
 
   const nodes = graph?.nodes ?? [];
-  const positions = useMemo(() => layoutNodes(nodes), [nodes]);
-  const affectedEdgeKeys = new Set(validation?.affectedEdgeKeys ?? []);
   const selectedKey = detail?.objectKey ?? null;
+
+  useEffect(() => {
+    if (!draggingKey) return;
+    const handleMove = (event: MouseEvent): void => {
+      const drag = dragRef.current;
+      if (!drag) return;
+      const dx = event.clientX - drag.startX;
+      const dy = event.clientY - drag.startY;
+      if (
+        !drag.moved &&
+        (Math.abs(dx) > DRAG_THRESHOLD_PX || Math.abs(dy) > DRAG_THRESHOLD_PX)
+      ) {
+        dragRef.current = { ...drag, moved: true };
+      }
+      const next = moveNodeInLayout(
+        layoutRef.current,
+        drag.key,
+        drag.originX + dx,
+        drag.originY + dy,
+      );
+      layoutRef.current = next;
+      setLayout(next);
+    };
+    const handleUp = (): void => {
+      const drag = dragRef.current;
+      dragRef.current = null;
+      setDraggingKey(null);
+      if (!drag) return;
+      // 拖动结束后浏览器仍可能补一个 click ⇒ 抑制误选（不重置待保存编辑）。
+      if (drag.moved) suppressClickUntilRef.current = Date.now() + DRAG_CLICK_SUPPRESS_MS;
+      saveCanvasLayout(layoutKey, layoutRef.current);
+    };
+    window.addEventListener("mousemove", handleMove);
+    window.addEventListener("mouseup", handleUp);
+    return () => {
+      window.removeEventListener("mousemove", handleMove);
+      window.removeEventListener("mouseup", handleUp);
+    };
+  }, [draggingKey, layoutKey]);
+
+  const positions: Map<string, CanvasPoint> = useMemo(
+    () => mergeLayoutPositions(nodes, layout),
+    [nodes, layout],
+  );
+
+  const handleNodeMouseDown = useCallback(
+    (event: ReactMouseEvent<SVGGElement>, objectKey: string) => {
+      const origin = positions.get(objectKey);
+      if (!origin) return;
+      dragRef.current = {
+        key: objectKey,
+        startX: event.clientX,
+        startY: event.clientY,
+        originX: origin.x,
+        originY: origin.y,
+        moved: false,
+      };
+      setDraggingKey(objectKey);
+    },
+    [positions],
+  );
+
+  const resetLayout = useCallback(() => {
+    clearCanvasLayout(layoutKey);
+    layoutRef.current = {};
+    setLayout({});
+  }, [layoutKey]);
+
+  const classCandidates = useMemo(
+    () =>
+      nodes
+        .filter((node) => node.kind === "CLASS" && node.code !== detail?.code)
+        .map((node) => ({ value: node.code, label: node.code })),
+    [nodes, detail],
+  );
+
+  const relationEdges = useMemo(() => {
+    if (!detail) return [];
+    return (graph?.edges ?? []).filter(
+      (edge) =>
+        edge.kind === "RELATION" &&
+        (edge.sourceKey === detail.objectKey ||
+          edge.targetKey === detail.objectKey),
+    );
+  }, [graph, detail]);
+
+  const affectedEdgeKeys = new Set(validation?.affectedEdgeKeys ?? []);
 
   const listColumns = [
     {
@@ -309,7 +462,11 @@ export default function CanvasTab({
       dataIndex: "pendingMaintenance",
       width: 120,
       render: (value: boolean) =>
-        value ? <Tag color="orange">{t("forms.ontology.canvas.pending")}</Tag> : t("common.dash"),
+        value ? (
+          <Tag color="orange">{t("forms.ontology.canvas.pending")}</Tag>
+        ) : (
+          t("common.dash")
+        ),
     },
   ];
 
@@ -318,7 +475,10 @@ export default function CanvasTab({
       <Space wrap style={{ marginBottom: 12 }}>
         <Segmented<CanvasView>
           value={view}
-          onChange={(next) => setView(next)}
+          onChange={(next) => {
+            setView(next);
+            if (next !== "canvas") setFocusKey(null);
+          }}
           options={[
             { label: t("forms.ontology.canvas.view.list"), value: "list" },
             { label: t("forms.ontology.canvas.view.cards"), value: "cards" },
@@ -330,12 +490,18 @@ export default function CanvasTab({
           allowClear
           style={{ width: 220 }}
           placeholder={t("forms.ontology.canvas.searchPlaceholder")}
-          onSearch={(value) => setKeyword(value.trim())}
+          onSearch={(value) => {
+            setKeyword(value.trim());
+            setFocusKey(null);
+          }}
         />
         <Select<CanvasDimension>
           style={{ width: 160 }}
           value={dimension}
-          onChange={(next) => setDimension(next)}
+          onChange={(next) => {
+            setDimension(next);
+            setFocusKey(null);
+          }}
           options={[
             { label: t("forms.ontology.canvas.dimension.type"), value: "type" },
             { label: t("forms.ontology.canvas.dimension.department"), value: "department" },
@@ -344,10 +510,42 @@ export default function CanvasTab({
         />
         <Button
           type={view === "canvas" ? "primary" : "default"}
-          onClick={() => setOnlyPending((prev) => !prev)}
+          onClick={() => {
+            setOnlyPending((prev) => !prev);
+            setFocusKey(null);
+          }}
         >
           {t("forms.ontology.canvas.onlyPending")}
         </Button>
+        {view === "canvas" && (
+          <>
+            <Button
+              onClick={() => selectedKey && setFocusKey(selectedKey)}
+              disabled={!selectedKey}
+            >
+              {t("forms.ontology.canvas.expandNeighborhood")}
+            </Button>
+            {focusKey && (
+              <>
+                <Button onClick={() => setFocusKey(null)}>
+                  {t("forms.ontology.canvas.fullGraph")}
+                </Button>
+                <Text type="secondary">
+                  {t("forms.ontology.canvas.expandedSummary", {
+                    shown: graph?.nodeCount ?? 0,
+                    total: graph?.totalNodeCount ?? 0,
+                  })}
+                </Text>
+              </>
+            )}
+            <Button onClick={resetLayout}>
+              {t("forms.ontology.canvas.resetLayout")}
+            </Button>
+            <Text type="secondary">
+              {t("forms.ontology.canvas.layoutHint")}
+            </Text>
+          </>
+        )}
       </Space>
 
       <Spin spinning={loading}>
@@ -406,190 +604,40 @@ export default function CanvasTab({
         )}
 
         {view === "canvas" && (
-          <div style={{ overflow: "auto", maxHeight: 520, border: "1px solid #f0f0f0" }}>
-            <svg width={GRID_COLUMNS * (NODE_WIDTH + GRID_GAP_X)} height={600}>
-              {graph?.edges.map((edge) => {
-                const source = positions.get(edge.sourceKey);
-                const target = positions.get(edge.targetKey);
-                if (!source || !target) return null;
-                const affected = affectedEdgeKeys.has(edge.objectKey);
-                return (
-                  <line
-                    key={edge.objectKey}
-                    x1={source.x + NODE_WIDTH / 2}
-                    y1={source.y + NODE_HEIGHT / 2}
-                    x2={target.x + NODE_WIDTH / 2}
-                    y2={target.y + NODE_HEIGHT / 2}
-                    stroke={affected ? "#fa8c16" : "#d9d9d9"}
-                    strokeWidth={affected ? 3 : 1}
-                  />
-                );
-              })}
-              {nodes.map((node) => {
-                const position = positions.get(node.objectKey);
-                if (!position) return null;
-                const selected = node.objectKey === selectedKey;
-                return (
-                  <g
-                    key={node.objectKey}
-                    transform={`translate(${position.x},${position.y})`}
-                    onClick={() => void selectNode(node.objectKey)}
-                    style={{ cursor: "pointer" }}
-                  >
-                    <rect
-                      width={NODE_WIDTH}
-                      height={NODE_HEIGHT}
-                      rx={6}
-                      fill={selected ? "#e6f4ff" : "#fafafa"}
-                      stroke={selected ? "#1677ff" : "#d9d9d9"}
-                    />
-                    <text x={NODE_WIDTH / 2} y={20} textAnchor="middle" fontSize={12}>
-                      {node.code}
-                    </text>
-                    <text
-                      x={NODE_WIDTH / 2}
-                      y={36}
-                      textAnchor="middle"
-                      fontSize={10}
-                      fill="#888"
-                    >
-                      {node.kind === "CLASS"
-                        ? node.objectType ?? t("forms.ontology.canvas.pendingGroup")
-                        : t("forms.ontology.canvas.nodeKind.OBJECT")}
-                    </text>
-                  </g>
-                );
-              })}
-            </svg>
-          </div>
+          <CanvasGraphView
+            nodes={nodes}
+            edges={graph?.edges ?? []}
+            positions={positions}
+            selectedKey={selectedKey}
+            affectedEdgeKeys={affectedEdgeKeys}
+            onSelect={(objectKey) => {
+              if (Date.now() < suppressClickUntilRef.current) return;
+              void selectNode(objectKey);
+            }}
+            onNodeMouseDown={handleNodeMouseDown}
+          />
         )}
       </Spin>
 
       {detail && (
-        <div style={{ marginTop: 16 }}>
-          <Descriptions
-            size="small"
-            bordered
-            column={3}
-            title={t("forms.ontology.canvas.detailTitle", { code: detail.code })}
-            extra={
-              <Button size="small" onClick={() => void selectNode(null)}>
-                {t("common.close")}
-              </Button>
-            }
-          >
-            <Descriptions.Item label={t("forms.ontology.canvas.column.code")}>
-              {detail.code}
-            </Descriptions.Item>
-            <Descriptions.Item label={t("forms.ontology.canvas.column.name")}>
-              {detail.alias ?? t("common.dash")}
-            </Descriptions.Item>
-            <Descriptions.Item label={t("forms.ontology.canvas.column.parent")}>
-              {detail.parentCode ?? t("common.dash")}
-            </Descriptions.Item>
-            <Descriptions.Item label={t("forms.ontology.canvas.column.properties")}>
-              {detail.properties.length}
-            </Descriptions.Item>
-            <Descriptions.Item label={t("forms.ontology.canvas.column.joins")}>
-              {detail.joins.length}
-            </Descriptions.Item>
-            <Descriptions.Item label={t("forms.ontology.canvas.column.knowledge")}>
-              {detail.knowledge.length}
-            </Descriptions.Item>
-          </Descriptions>
-
-          <Space wrap style={{ marginTop: 12 }}>
-            <Select
-              showSearch
-              data-testid="canvas-parent-select"
-              style={{ minWidth: 220 }}
-              placeholder={t("forms.ontology.canvas.newParentPlaceholder")}
-              value={targetCode}
-              onChange={(value) => setTargetCode(value ?? null)}
-              options={parentCandidates}
-            />
-            <Button onClick={() => void handlePreview()} disabled={!targetCode}>
-              {t("forms.ontology.canvas.previewImpact")}
-            </Button>
-            {isAdmin && (
-              <Button type="primary" onClick={() => void handleSubmitDraft()} disabled={!targetCode}>
-                {t("forms.ontology.canvas.submitDraft")}
-              </Button>
-            )}
-          </Space>
-
-          {validation && (
-            <div style={{ marginTop: 12 }}>
-              <Alert
-                type={validation.ok ? "success" : "warning"}
-                showIcon
-                message={
-                  validation.ok
-                    ? t("forms.ontology.canvas.validationOk")
-                    : t("forms.ontology.canvas.validationFailed")
-                }
-                description={
-                  <ul style={{ margin: 0, paddingLeft: 18 }}>
-                    {validation.issues.map((issue: CanvasIssue, index) => (
-                      <li key={`${issue.code}-${index}`}>
-                        <Tag color="red">{issue.code}</Tag>
-                        {issue.message}
-                        {issue.fixHint ? ` — ${issue.fixHint}` : ""}
-                      </li>
-                    ))}
-                  </ul>
-                }
-              />
-              <Paragraph style={{ marginTop: 8, marginBottom: 0 }}>
-                <Text type="secondary">
-                  {t("forms.ontology.canvas.affectedEdges")}:{" "}
-                  {validation.affectedEdgeKeys.length}
-                </Text>
-              </Paragraph>
-            </div>
-          )}
-
-          {draftKey && (
-            <Alert
-              style={{ marginTop: 12 }}
-              type="info"
-              showIcon
-              message={t("forms.ontology.canvas.draftSaved")}
-              description={draftKey}
-            />
-          )}
-
-          {detail.properties.length > 0 && (
-            <Table
-              style={{ marginTop: 12 }}
-              rowKey="objectKey"
-              size="small"
-              pagination={false}
-              dataSource={detail.properties}
-              columns={[
-                { title: t("forms.ontology.canvas.column.code"), dataIndex: "code" },
-                {
-                  title: t("forms.ontology.canvas.column.name"),
-                  dataIndex: "alias",
-                  render: (value: string | null) => value ?? t("common.dash"),
-                },
-                { title: t("forms.ontology.canvas.column.dataType"), dataIndex: "dataType" },
-                {
-                  title: t("forms.ontology.canvas.column.refClass"),
-                  dataIndex: "refClassCode",
-                  render: (value: string | null) =>
-                    value ? (
-                      <Tooltip title={value}>
-                        <Tag>{value}</Tag>
-                      </Tooltip>
-                    ) : (
-                      t("common.dash")
-                    ),
-                },
-              ]}
-            />
-          )}
-        </div>
+        <CanvasEditPanel
+          detail={detail}
+          relationEdges={relationEdges}
+          classCandidates={classCandidates}
+          isAdmin={isAdmin}
+          validation={validation}
+          draftKey={draftKey}
+          reopenedDraft={reopenedDraft}
+          pendingEdits={pendingEdits}
+          redoCount={redoEdits.length}
+          onClose={() => void selectNode(null)}
+          onPreview={(edits) => void handlePreview(edits)}
+          onSubmit={(edits) => void handleSubmitDraft(edits)}
+          onPushEdit={pushEdit}
+          onUndo={undoEdit}
+          onRedo={redoEdit}
+          onReopenDraft={() => void handleReopenDraft()}
+        />
       )}
     </div>
   );

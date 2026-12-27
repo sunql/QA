@@ -6,7 +6,7 @@
 C01         列表 / 卡片 / 层级树 / 画布**同一把对象键**（``objectKey``）
 C02         只读画布对**所有登录用户**开放；业务对象按目录范围收窄
 C03         画布编辑**落 INT-02 草稿**（生效版发布前不变），写入口 admin-only
-C04         写前校验四类拦截：继承环 / 缺失引用 / 重复边 / 过期修订
+C05         写前校验四类拦截：继承环 / 缺失引用 / 重复边 / 过期修订
 ===========  ==================================================================
 
 ⚠️ 全部走真实 PostgreSQL（``app/tests/integration/conftest.py`` 的 ``client`` /
@@ -19,102 +19,36 @@ C04         写前校验四类拦截：继承环 / 缺失引用 / 重复边 / �
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
-from typing import Any
 
 import pytest
-from httpx import ASGITransport, AsyncClient
+from httpx import AsyncClient
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.config import getSettings
 from app.domain.knowledge_draft_models import KnowledgeDraftChange
 from app.domain.models import (
     BusinessObject,
     DataDomain,
     DocumentCatalog,
     DocumentEntityRelation,
-    OntologyClass,
     OntologyProperty,
     OntologyRelation,
+)
+from app.tests.integration._v152_ont07_support import (
+    _READER,
+    _class,
+    _edit,
+    openDraftClient,
 )
 
 pytestmark = pytest.mark.asyncio
 
-_READER = {
-    "X-User-Id": "ont07-reader",
-    "X-User-Roles": "user",
-    "X-User-Departments": "dept-a",
-}
-#: ⚠️ **admin 侧不带自定义 header**：P0-01 目录范围的 admin 旁路要求
-#: 「身份可核验」（``dbUserId`` 命中或**本地默认桩** ``anonymous``）⇒ 伪造
-#: ``X-User-Id`` + ``X-User-Roles: admin`` 反而**不授** admin（查无 DB 账号）。
-
-
-async def _class(
-    session: AsyncSession,
-    code: str,
-    *,
-    alias: str = "同名对象",
-    parent: OntologyClass | None = None,
-) -> OntologyClass:
-    row = OntologyClass(
-        class_name=code,
-        class_alias=alias,
-        source_table=f"T_{code}",
-        object_type="Transaction",
-        responsible_department="dept-a",
-        responsible_user="owner1",
-        parent_class_id=parent.id if parent else None,
-        version=1,
-    )
-    session.add(row)
-    await session.commit()
-    await session.refresh(row)
-    return row
-
-
-def _edit(**overrides: object) -> dict[str, object]:
-    """一次编辑（方向语义见 ``CanvasEditCreate``）。
-
-    ⚠️ ``SET_PARENT`` 的 ``sourceCode`` = **被改父类关系的子类**，
-    ``targetCode`` = **新的父类**；``CREATE_RELATION`` 的 ``sourceCode`` /
-    ``targetCode`` = 关系**起点 / 终点**。
-    """
-    return {
-        "kind": "SET_PARENT",
-        "sourceCode": "A",
-        "targetCode": "B",
-        **overrides,
-    }
-
-
-def _buildApp() -> Any:
-    from app.infrastructure import database as dbModule
-    from app.tests._testapp import buildTestApp
-
-    return buildTestApp(dbModule.getSessionFactory())
-
-
-def _enableDraftFlag(monkeypatch: pytest.MonkeyPatch) -> None:
-    """打开 INT-02 草稿层（**产品默认仍关**；这里只为测草稿入口）。
-
-    ⚠️ ``getSettings`` 带 ``@lru_cache`` ⇒ 改 env 后必须 ``cache_clear()``，
-    否则读到的仍是上一个用例的设置（仓内已实测过的假红）。
-    """
-    monkeypatch.setenv("ENABLE_KNOWLEDGE_DRAFT", "true")
-    getSettings.cache_clear()
-
 
 @pytest.fixture()
 async def draftClient(monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[AsyncClient]:
-    """草稿层**打开**的测试客户端（路由注册在建 app 时判定 ⇒ 必须重建 app）。"""
-    _enableDraftFlag(monkeypatch)
-    app = _buildApp()
-    async with AsyncClient(
-        transport=ASGITransport(app=app), base_url="http://test"
-    ) as ac:
+    """草稿层**打开**的测试客户端（路由注入见 ``openDraftClient``）。"""
+    async with openDraftClient(monkeypatch) as ac:
         yield ac
-    getSettings.cache_clear()
 
 
 async def test_canvas_uses_stable_keys_and_filters_disconnected_edges(
@@ -317,6 +251,34 @@ async def test_canvas_rejects_cycle_missing_parent_duplicate_and_stale_revision(
     assert legal_business_cycle.status_code == 200, legal_business_cycle.text
     assert legal_business_cycle.json()["ok"] is True, legal_business_cycle.text
 
+    invalid_relations = await client.post(
+        "/api/v1/ontology/canvas/validate",
+        headers=_READER,
+        json={
+            "edits": [
+                # 自环：源类与目标类相同 ⇒ SELF_RELATION
+                _edit(
+                    kind="CREATE_RELATION",
+                    sourceCode="A",
+                    targetCode="A",
+                    relationType="SUPPLIES",
+                ),
+                # 非法关系类型 ⇒ INVALID_RELATION_TYPE
+                _edit(
+                    kind="CREATE_RELATION",
+                    sourceCode="A",
+                    targetCode="C",
+                    relationType="BOGUS",
+                ),
+            ]
+        },
+    )
+    assert invalid_relations.status_code == 200, invalid_relations.text
+    invalidBody = invalid_relations.json()
+    assert invalidBody["ok"] is False
+    invalidCodes = {issue["code"] for issue in invalidBody["issues"]}
+    assert {"SELF_RELATION", "INVALID_RELATION_TYPE"} <= invalidCodes, invalidCodes
+
 
 async def test_canvas_draft_save_is_admin_only_and_does_not_change_effective_model(
     draftClient: AsyncClient, dbSession: AsyncSession
@@ -348,33 +310,6 @@ async def test_canvas_draft_save_is_admin_only_and_does_not_change_effective_mod
     await dbSession.refresh(child)
     assert child.parent_class_id is None, "保存草稿不得修改生效父类"
     assert parent.id != child.id
-
-
-async def test_canvas_relation_save_reports_int02_contract_blocker_without_writes(
-    draftClient: AsyncClient, dbSession: AsyncSession
-) -> None:
-    await _class(dbSession, "SUPPLIER")
-    await _class(dbSession, "PURCHASE_ORDER")
-    response = await draftClient.post(
-        "/api/v1/ontology/canvas/drafts",
-        json={
-            "draftKey": "ont07-relation-blocked",
-            "edits": [
-                _edit(
-                    kind="CREATE_RELATION",
-                    sourceCode="SUPPLIER",
-                    targetCode="PURCHASE_ORDER",
-                    relationType="SUPPLIES",
-                )
-            ],
-        },
-    )
-    assert response.status_code == 409, response.text
-    body = response.json()
-    assert body["details"]["code"] == "ONT07_EDIT_NOT_DRAFTABLE", body
-    assert "ONT07_EDIT_NOT_DRAFTABLE" in body["error"], body
-    assert await dbSession.scalar(select(func.count()).select_from(KnowledgeDraftChange)) == 0
-    assert await dbSession.scalar(select(func.count()).select_from(OntologyRelation)) == 0
 
 
 async def test_canvas_two_business_paths_can_be_built_saved_and_reopened(

@@ -1,0 +1,113 @@
+{
+  "package": "V1.5.2 C2 ONT-07 / R3",
+  "protocolVersion": "v152-int02/1.0",
+  "keyContract": "backend/app/services/ontology_object_key.py",
+  "keyFormats": {
+    "class": "class:<className>",
+    "property": "property:<className>.<propertyName>",
+    "inheritance": "inheritance:<childClassName>",
+    "join": "join:<joinKey>",
+    "semanticRelationCanvas": "relation:<sourceClassName>#<relationType>#<targetClassName>",
+    "semanticRelationC1Projection": "semantic_relation:<sourceClassName>-><targetClassName>:<relationType>",
+    "documentRelationIdentity": [
+      "documentId",
+      "entityType",
+      "entityKey",
+      "relationType"
+    ],
+    "documentRelationProjectionCreate": "document_relation:<documentId>:<entityType>:<entityKey>:<relationType>",
+    "documentRelationProjectionUpdateDelete": "document_relation:#123"
+  },
+  "readback": {
+    "graph": {
+      "status": 200,
+      "relationEdgeKeys": [
+        "relation:SUPPLIER#SUPPLIES#PURCHASE_ORDER"
+      ],
+      "inheritanceEdgeKeys": [],
+      "sampleRelationEdge": {
+        "objectKey": "relation:SUPPLIER#SUPPLIES#PURCHASE_ORDER",
+        "kind": "RELATION",
+        "sourceKey": "class:SUPPLIER",
+        "targetKey": "class:PURCHASE_ORDER",
+        "label": "SUPPLIES",
+        "relationType": "SUPPLIES"
+      }
+    },
+    "canvasClassDetailWithValidityAt": {
+      "status": 200,
+      "body": {
+        "objectKey": "class:SUPPLIER",
+        "code": "SUPPLIER",
+        "alias": "同名对象",
+        "sourceTable": "T_SUPPLIER",
+        "objectType": "Transaction",
+        "parentCode": null,
+        "baseDigest": "7df7a520ef85d96babdb31dd11a50576cf7d84cd7dfda29d0456e54fa0f1e912",
+        "validityAt": "2026-12-14T12:00:00Z",
+        "properties": [],
+        "joins": [],
+        "knowledge": [
+          {
+            "documentId": "DOC-KEY-1",
+            "title": "供应商年度合同",
+            "documentType": "CONTRACT",
+            "relationType": "CONTRACT"
+          }
+        ]
+      }
+    },
+    "draftCreateAndReopen": {
+      "create": {
+        "status": 201,
+        "draftKey": "ont07-relation-key-sample",
+        "items": [
+          {
+            "id": 1,
+            "itemOrder": 1,
+            "kind": "SEMANTIC_RELATION",
+            "operation": "CREATE",
+            "targetId": null,
+            "payload": {
+              "relationType": "CONTAINS",
+              "sourceClassName": "PURCHASE_ORDER",
+              "targetClassName": "SUPPLIER"
+            },
+            "baseDigest": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+            "baseReleaseId": null,
+            "candidateDigest": null,
+            "status": "DRAFT",
+            "createdBy": "anonymous",
+            "reviewedBy": null,
+            "publishedAt": null
+          }
+        ]
+      },
+      "reopen": {
+        "status": 200,
+        "draftKey": "ont07-relation-key-sample",
+        "items": [
+          {
+            "id": 1,
+            "itemOrder": 1,
+            "kind": "SEMANTIC_RELATION",
+            "operation": "CREATE",
+            "targetId": null,
+            "payload": {
+              "relationType": "CONTAINS",
+              "sourceClassName": "PURCHASE_ORDER",
+              "targetClassName": "SUPPLIER"
+            },
+            "baseDigest": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+            "baseReleaseId": null,
+            "candidateDigest": null,
+            "status": "DRAFT",
+            "createdBy": "anonymous",
+            "reviewedBy": null,
+            "publishedAt": null
+          }
+        ]
+      }
+    }
+  }
+}

@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy import select
@@ -49,6 +50,8 @@ class CanvasNodeDetail:
     parentCode: str | None = None
     #: 生效行摘要（INT-02 ``base_digest`` 口径）⇒ 前端带回给服务端做过期修订判定
     baseDigest: str | None = None
+    #: 本次读取实际采用的业务时点（``validityAt``；未启用为 ``None``）
+    validityAt: datetime | None = None
     properties: tuple[dict[str, Any], ...] = ()
     joins: tuple[dict[str, Any], ...] = ()
     knowledge: tuple[dict[str, Any], ...] = ()
@@ -59,10 +62,24 @@ class OntologyCanvasDetailService:
     """节点详情读模型（属性 / 物理映射 / 关联知识 + 基线摘要）。"""
 
     async def loadDetail(
-        self, session: AsyncSession, actor: CurrentUser, code: str
+        self,
+        session: AsyncSession,
+        actor: CurrentUser,
+        code: str,
+        *,
+        validityAt: datetime | None = None,
     ) -> CanvasNodeDetail | None:
-        """读节点详情；类不存在或已软删 ⇒ ``None``。"""
+        """读节点详情；类不存在或已软删 ⇒ ``None``。
+
+        ``validityAt``（V1.5.2 R3）：请求业务时点。显式给出（或 ``canvas`` 入口在
+        ``KNOWLEDGE_RELATION_VALIDITY_ENTRIES`` 内）⇒ 关联知识行按**同一套**
+        关联有效期 / 文档状态 / 生效日 / 未决候选口径收窄（与查询、问答引用一致）；
+        未给出且入口未开 ⇒ 旧行为（不启用有效期过滤）。
+        """
         from app.services.knowledge.draft_change_service import effectiveDigest
+        from app.services.knowledge.validity_time import requestValidityAt
+
+        moment = requestValidityAt("canvas", validityAt)
 
         cls = (
             await session.execute(
@@ -88,9 +105,10 @@ class OntologyCanvasDetailService:
             baseDigest=await effectiveDigest(
                 session, kind="CLASS", targetId=cls.id
             ),
+            validityAt=moment,
             properties=await self._propertyRows(session, cls),
             joins=await self._joinRows(session, cls),
-            knowledge=await self._knowledgeRows(session, cls, actor),
+            knowledge=await self._knowledgeRows(session, cls, actor, moment),
         )
 
     async def _propertyRows(
@@ -178,8 +196,14 @@ class OntologyCanvasDetailService:
         session: AsyncSession,
         cls: OntologyClass,
         actor: CurrentUser,
+        validityAt: datetime | None = None,
     ) -> tuple[dict[str, Any], ...]:
-        """该类关联的知识（文档）；按当前主体密级过滤 ⇒ 无权文档不出现。"""
+        """该类关联的知识（文档）；密级 + （启用时）有效期口径收窄。
+
+        有效期口径（R3）与 `document_search` / `object_knowledge` 同源：
+        关联自身窗口用 ``resolveEffectiveRelations(validityAt=...)``（含未决候选
+        排除），文档状态 ACTIVE / 生效日 / AI 上下文开关按同一文档闸判定。
+        """
         from app.services.document_clearance import buildClearanceFilter
 
         relations = list(
@@ -208,25 +232,67 @@ class OntologyCanvasDetailService:
             ).scalars().all()
         }
         clearance = set(await buildClearanceFilter(session, actor))
+        effectivePairs, businessDate = await _validityFilter(
+            session, documentIds, validityAt
+        )
         rows: list[dict[str, Any]] = []
         for rel in relations:
             document = documents.get(rel.document_id)
             if document is None or document.security_level not in clearance:
                 continue
+            if validityAt is not None:
+                if not _documentVisibleAt(document, businessDate):
+                    continue
+                if (
+                    str(rel.entity_type).upper(),
+                    str(rel.entity_key).upper(),
+                ) not in effectivePairs.get(document.document_id, set()):
+                    continue
             rows.append(
                 {
                     "documentId": document.document_id,
                     # ⚠️ 列名是 ``document_name``（``DocumentCatalog`` **没有**
                     # ``title`` 属性）——此前误写 ``document.title`` ⇒
-                    # AttributeError ⇒ **500**（2026-12-26 用户实测：
-                    # 画布点开 DIM_IMATERIAL / DIM_SUPPLIER 报 500）。
-                    # ⇒ 只有「挂了文档关联」的类才走到这行 ⇒ 少数类红、多数类绿。
+                    # AttributeError ⇒ **500**（2026-12-26 用户实测）。
                     "title": document.document_name,
                     "documentType": document.document_type,
                     "relationType": str(rel.relation_type),
                 }
             )
         return tuple(rows)
+
+
+async def _validityFilter(
+    session: AsyncSession,
+    documentIds: list[str],
+    validityAt: datetime | None,
+) -> tuple[dict[str, set[tuple[str, str]]], date | None]:
+    """按统一有效期口径解析生效关联对集合（``validityAt=None`` ⇒ 不启用）。"""
+    if validityAt is None:
+        return {}, None
+    from app.services.knowledge.relation_access import resolveEffectiveRelations
+    from app.services.knowledge.validity_time import businessDateOf
+
+    resolved = await resolveEffectiveRelations(
+        session, documentIds=documentIds, validityAt=validityAt
+    )
+    return (
+        {docId: set(pairs) for docId, pairs in resolved.items()},
+        businessDateOf(validityAt),
+    )
+
+
+def _documentVisibleAt(document: DocumentCatalog, businessDate: date | None) -> bool:
+    """文档级可见性（与 ``filterDocumentHits`` / 对象知识同一套闸）。"""
+    status = str(getattr(document.status, "value", document.status) or "")
+    if status != "ACTIVE" or not getattr(document, "ai_context_enabled", True):
+        return False
+    effectiveDate = document.effective_date
+    return (
+        businessDate is None
+        or effectiveDate is None
+        or effectiveDate <= businessDate
+    )
 
 
 __all__ = [

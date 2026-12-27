@@ -25,6 +25,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domain.ai_application_models import AiApplicationRun
 from app.domain.gov_quality_models import GovQualityIssue
 from app.domain.ops_feedback_models import OpsFeedbackCase
+from app.services.gov_quality.linkage import (
+    buildBackLink,
+    classifyIssueLink,
+    executionVersionKey,
+)
 from app.services.gov_quality.object_key import answerObjectKey
 from app.services.ops_metrics.facts import explicitDegradation
 
@@ -54,9 +59,20 @@ async def _loadRun(
 
 
 async def _linkedIssues(
-    session: AsyncSession, objectKey: str
+    session: AsyncSession,
+    objectKey: str,
+    *,
+    executionId: str,
+    caseId: int,
 ) -> list[dict[str, Any]]:
-    """按回答对象键取已关联的质量问题（标识级，不含正文）。"""
+    """按回答对象键取相关问题（标识级，不含正文）。
+
+    ⚠️ **同对象命中不证明因果**（V1.5.2 · B4 核对结论）：同对象键只说明
+    「可能相关」；只有问题证据里**显式**写了该执行号 / 该案件号才算
+    「经确认的整改关联」（判定复用 ``gov_quality.linkage.classifyIssueLink``，
+    两端共用一把尺子）。``versionMatch`` 标出是否本次执行的答案版本
+    ⇒ 同对象**另一版本**的问题只列为可能相关，不会被误挂。
+    """
     rows = (
         (
             await session.execute(
@@ -68,17 +84,28 @@ async def _linkedIssues(
         .scalars()
         .all()
     )
-    return [
-        {
-            "id": issue.id,
-            "ruleKey": issue.rule_key,
-            "status": issue.status,
-            "title": issue.title,
-            "versionKey": issue.version_key,
-            "owner": issue.owner,
-        }
-        for issue in rows
-    ]
+    linked: list[dict[str, Any]] = []
+    for issue in rows:
+        link = classifyIssueLink(
+            issue,
+            executionId=executionId,
+            caseId=caseId,
+            objectKey=objectKey,
+        )
+        linked.append(
+            {
+                "id": issue.id,
+                "ruleKey": issue.rule_key,
+                "status": issue.status,
+                "title": issue.title,
+                "versionKey": issue.version_key,
+                "owner": issue.owner,
+                "relation": link["relation"],
+                "versionMatch": link["versionMatch"],
+                "matchedBy": link["matchedBy"],
+            }
+        )
+    return linked
 
 
 async def buildCaseTrace(
@@ -88,7 +115,9 @@ async def buildCaseTrace(
     runId, runResult = await _loadRun(session, case.execution_id)
     degradationKnown, degradationDegraded, reasons = explicitDegradation(runResult)
     objectKey = answerObjectKey(case.execution_id)
-    linkedIssues = await _linkedIssues(session, objectKey)
+    linkedIssues = await _linkedIssues(
+        session, objectKey, executionId=case.execution_id, caseId=case.id
+    )
     return {
         "protocolVersion": TRACE_PROTOCOL_VERSION,
         "caseId": case.id,
@@ -119,6 +148,13 @@ async def buildCaseTrace(
             "feedbackPath": FEEDBACK_PATH,
             "qualityPath": QUALITY_PATH,
             "originalExecutionId": case.execution_id,
+            # B4 回链参数（``gov01-quality-link/v1``；两端共用，由 B4 维护口径）。
+            "backLink": buildBackLink(
+                objectKey=objectKey,
+                versionKey=executionVersionKey(case.execution_id),
+                executionId=case.execution_id,
+                caseId=case.id,
+            ),
         },
     }
 

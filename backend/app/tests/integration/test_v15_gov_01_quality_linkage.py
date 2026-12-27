@@ -22,6 +22,7 @@ C09        同一异常连续扫描两次、修订后再扫 ⇒ 问题不重复�
 
 from __future__ import annotations
 
+import uuid
 from datetime import UTC, datetime
 from typing import Any
 
@@ -30,6 +31,17 @@ from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domain.ai_application_models import (
+    AiApplication,
+    AiApplicationRun,
+    AiApplicationVersion,
+)
+from app.domain.document_index_models import DocumentIndexRun
+from app.domain.document_pipeline_models import (
+    DocumentParseRun,
+    DocumentVersion,
+)
+from app.domain.enums import DataSourceType
 from app.domain.gov_quality_models import (
     EVENT_DETECTED,
     EVENT_RECHECK_CLOSED,
@@ -39,17 +51,6 @@ from app.domain.gov_quality_models import (
     GovQualityIssue,
     GovQualityIssueEvent,
 )
-from app.domain.document_pipeline_models import (
-    DocumentParseRun,
-    DocumentVersion,
-)
-from app.domain.wiki_models import (
-    ClaimEvidence,
-    Evidence,
-    KnowledgeClaim,
-    WikiPage,
-)
-from app.domain.enums import DataSourceType
 from app.domain.models import (
     DataQualityRule,
     DataQualityScore,
@@ -62,7 +63,12 @@ from app.domain.models import (
     OntologyMetricSource,
     OntologyProperty,
 )
-from app.domain.document_index_models import DocumentIndexRun
+from app.domain.wiki_models import (
+    ClaimEvidence,
+    Evidence,
+    KnowledgeClaim,
+    WikiPage,
+)
 
 pytestmark = pytest.mark.asyncio
 
@@ -1096,3 +1102,601 @@ async def test_趋势与汇总按可见范围裁剪(
     readerBody = readerTrend.json()
     # dept-b 看不到 dept-a 的问题 ⇒ 趋势里也不含它。
     assert sum(readerBody["opened"]) == 0, readerBody
+
+
+# ---------------------------------------------------------------------------
+# V1.5.2 · B4 增量：反馈 ↔ 质量台账受权回链（D3 trace 协议核对）
+# ---------------------------------------------------------------------------
+
+_OPS_FEEDBACK = "/api/v1/ops-feedback"
+_ANSWER_FEEDBACK = "/api/v1/answer-feedback"
+
+
+def _writeEvidence(name: str, content: str) -> None:
+    """可选证据目录（``GOV01_V152_EVIDENCE_DIR``）⇒ 落盘真实响应样例（脱敏）。"""
+    import os
+    from pathlib import Path as _Path
+
+    raw = os.environ.get("GOV01_V152_EVIDENCE_DIR")
+    if not raw:
+        return
+    target = _Path(raw)
+    target.mkdir(parents=True, exist_ok=True)
+    (target / name).write_text(content, encoding="utf-8")
+
+
+def _enableOps(monkeypatch: pytest.MonkeyPatch) -> None:
+    """打开 OPS 开关（``ENABLE_OPS_METRICS``，默认关）；清 settings 缓存。"""
+    from app.config import getSettings
+
+    monkeypatch.setenv("ENABLE_OPS_METRICS", "true")
+    getSettings.cache_clear()
+
+
+async def _seedAppRun(
+    session: AsyncSession, *, executionId: str, userId: str, sessionId: str
+) -> str:
+    """落一条应用运行（``runId`` 来源；结果里带显式降级契约）。"""
+    appKey = f"gov-{executionId.replace('-', '')[:8]}"
+    appRow = AiApplication(app_key=appKey, name=appKey, status="ACTIVE")
+    session.add(appRow)
+    await session.flush()
+    versionRow = AiApplicationVersion(
+        application_id=appRow.id,
+        version_no=1,
+        status="PUBLISHED",
+        manifest={},
+        manifest_digest="a" * 64,
+    )
+    session.add(versionRow)
+    await session.flush()
+    runId = f"run-{executionId.replace('-', '')[:12]}"
+    now = datetime.now(UTC)
+    session.add(
+        AiApplicationRun(
+            run_id=runId,
+            execution_id=executionId,
+            session_id=sessionId,
+            application_id=appRow.id,
+            app_key=appKey,
+            version_id=versionRow.id,
+            version_no=1,
+            manifest_digest="a" * 64,
+            principal=userId,
+            roles_snapshot=[],
+            org_scope=["dept-a"],
+            question="占位问题",
+            parameters={},
+            status="SUCCEEDED",
+            result={
+                "status": "OK",
+                "runContract": {
+                    "contractVersion": "int04-run-contract-v1",
+                    "unknown": False,
+                    "degradation": {"known": True, "degraded": False, "reasons": []},
+                },
+            },
+            evidence_locator={},
+            created_time=now,
+            finished_time=now,
+        )
+    )
+    await session.commit()
+    return runId
+
+
+async def _answerIssue(
+    session: AsyncSession,
+    *,
+    executionId: str,
+    versionKey: str,
+    owner: str | None = "dept-a",
+    evidence: dict[str, Any] | None = None,
+    ruleKey: str = "ANSWER_EVIDENCE_MISSING",
+    title: str = "回答结论缺少证据绑定",
+) -> GovQualityIssue:
+    """落一条回答质量问题（同对象不同版本 = 不同 version_key 的独立行）。"""
+    now = datetime.now(UTC)
+    row = GovQualityIssue(
+        object_key=f"answer:{executionId}",
+        object_kind="answer",
+        rule_key=ruleKey,
+        category="ANSWER_EVIDENCE",
+        version_key=versionKey,
+        severity="HIGH",
+        title=title,
+        owner=owner,
+        status=STATUS_OPEN,
+        first_seen_at=now,
+        last_seen_at=now,
+        occurrence_count=1,
+        first_batch_no="GOV-V152-LINK",
+        last_batch_no="GOV-V152-LINK",
+        evidence=evidence,
+    )
+    session.add(row)
+    await session.commit()
+    await session.refresh(row)
+    return row
+
+
+async def _feedbackCase(
+    client: AsyncClient,
+    *,
+    executionId: str,
+    sessionId: str = "s-b4-link",
+) -> tuple[int, int]:
+    """**真实链路**：POST /answer-feedback → admin 导入 → 取 caseId / feedbackId。"""
+    feedback = await client.post(
+        _ANSWER_FEEDBACK,
+        headers=READER_A,
+        json={
+            "executionId": executionId,
+            "sessionId": sessionId,
+            "rating": "down",
+            "reasonCode": "WRONG_METRIC",
+        },
+    )
+    assert feedback.status_code == 201, feedback.text
+    feedbackId = int(feedback.json()["id"])
+    ingested = await client.post(f"{_OPS_FEEDBACK}/ingest", headers=ADMIN, json={})
+    assert ingested.status_code == 200, ingested.text
+    cases = await client.get(
+        f"{_OPS_FEEDBACK}/cases", headers=ADMIN, params={"sampleKey": executionId}
+    )
+    assert cases.status_code == 200, cases.text
+    row = next(r for r in cases.json()["rows"] if r["sampleKey"] == executionId)
+    return int(row["id"]), feedbackId
+
+
+async def test_回链_反馈trace映射与同对象异版本仅列为相关(
+    client: AsyncClient, dbSession: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """L3.02：trace 映射 caseId/feedbackId/executionId/runId/linkedIssues。
+
+    - 同对象**另一版本**的问题只列为「可能相关」，未经确认不算整改关联；
+    - 同对象**同版本但无显式回链**也只列为「可能相关」（同对象命中不证明因果）；
+    - 非 admin 403、不存在案件 404；回链参数（gov01-quality-link/v1）随协议交付。
+    """
+    _enableOps(monkeypatch)
+    executionId = str(uuid.uuid4())
+    otherVersionExecution = str(uuid.uuid4())
+    secondExecution = str(uuid.uuid4())
+    runId = await _seedAppRun(
+        dbSession,
+        executionId=executionId,
+        userId="gov01-reader-a",
+        sessionId="s-b4-trace",
+    )
+    caseId, feedbackId = await _feedbackCase(
+        client, executionId=executionId, sessionId="s-b4-trace"
+    )
+    # 重复提交同一执行的反馈 ⇒ 仍只导入一条有效反馈（不重复建案）。
+    duplicate = await client.post(
+        _ANSWER_FEEDBACK,
+        headers=READER_A,
+        json={
+            "executionId": executionId,
+            "sessionId": "s-b4-trace",
+            "rating": "down",
+            "reasonCode": "WRONG_METRIC",
+        },
+    )
+    assert duplicate.status_code == 201
+    await client.post(f"{_OPS_FEEDBACK}/ingest", headers=ADMIN, json={})
+    countCases = await client.get(
+        f"{_OPS_FEEDBACK}/cases", headers=ADMIN, params={"sampleKey": executionId}
+    )
+    assert countCases.json()["total"] == 1, countCases.json()
+
+    confirmedIssue = await _answerIssue(
+        dbSession,
+        executionId=executionId,
+        versionKey=f"exec:{executionId}",
+        evidence={"executionId": executionId},
+        title="回答证据缺失（显式回链）",
+    )
+    otherVersionIssue = await _answerIssue(
+        dbSession,
+        executionId=executionId,
+        versionKey=f"exec:{otherVersionExecution}",
+        title="回答证据缺失（同对象另一版本）",
+    )
+
+    trace = await client.get(f"{_OPS_FEEDBACK}/cases/{caseId}/trace", headers=ADMIN)
+    assert trace.status_code == 200, trace.text
+    body = trace.json()
+    assert body["protocolVersion"] == "ops01-feedback-trace/v1"
+    assert body["caseId"] == caseId
+    identifiers = body["identifiers"]
+    assert identifiers["feedbackId"] == feedbackId
+    assert identifiers["executionId"] == executionId
+    assert identifiers["runId"] == runId
+    assert identifiers["answerObjectKey"] == f"answer:{executionId}"
+
+    byId = {item["id"]: item for item in body["linkedIssues"]}
+    assert set(byId) == {confirmedIssue.id, otherVersionIssue.id}, byId
+    confirmLink = byId[confirmedIssue.id]
+    assert confirmLink["relation"] == "CONFIRMED", confirmLink
+    assert confirmLink["versionMatch"] is True, confirmLink
+    assert "evidence.executionId" in confirmLink["matchedBy"], confirmLink
+    otherLink = byId[otherVersionIssue.id]
+    assert otherLink["relation"] == "POSSIBLE", otherLink
+    assert otherLink["versionMatch"] is False, otherLink
+    assert otherLink["matchedBy"] == ["objectKey"], otherLink
+
+    # 同对象同版本、但**无显式回链** ⇒ 仍只算「可能相关」（同对象命中不证明因果）。
+    await _seedAppRun(
+        dbSession,
+        executionId=secondExecution,
+        userId="gov01-reader-a",
+        sessionId="s-b4-trace-2",
+    )
+    secondCaseId, _ = await _feedbackCase(
+        client, executionId=secondExecution, sessionId="s-b4-trace-2"
+    )
+    plainIssue = await _answerIssue(
+        dbSession,
+        executionId=secondExecution,
+        versionKey=f"exec:{secondExecution}",
+    )
+    trace2 = await client.get(
+        f"{_OPS_FEEDBACK}/cases/{secondCaseId}/trace", headers=ADMIN
+    )
+    assert trace2.status_code == 200, trace2.text
+    linked2 = trace2.json()["linkedIssues"]
+    assert [item["id"] for item in linked2] == [plainIssue.id], linked2
+    assert linked2[0]["relation"] == "POSSIBLE", linked2
+    assert linked2[0]["versionMatch"] is True, linked2
+    assert linked2[0]["matchedBy"] == ["objectKey"], linked2
+
+    # 回链参数（B4 交付 D3 的协议）齐备且指向质量页。
+    backLink = body["navigation"]["backLink"]
+    assert backLink["protocolVersion"] == "gov01-quality-link/v1"
+    assert backLink["objectKey"] == f"answer:{executionId}"
+    assert backLink["versionKey"] == f"exec:{executionId}"
+    assert backLink["executionId"] == executionId
+    assert backLink["caseId"] == caseId
+    assert backLink["path"].startswith("/data-quality?tab=governanceQuality&")
+    assert "objectKey=" in backLink["path"] and "caseId=" in backLink["path"]
+
+    # 拒绝样例：非 admin 403；不存在案件 404。
+    denied = await client.get(
+        f"{_OPS_FEEDBACK}/cases/{caseId}/trace", headers=READER_B
+    )
+    assert denied.status_code == 403, denied.text
+    missing = await client.get(f"{_OPS_FEEDBACK}/cases/99999999/trace", headers=ADMIN)
+    assert missing.status_code == 404, missing.text
+
+    # 真实响应样例（脱敏：仅标识 / 占位标题，不含正文 / 令牌 / 连接串）。
+    import json
+
+    _writeEvidence(
+        "quality-link-trace-sample.json",
+        json.dumps(
+            {
+                "protocolVersion": body["protocolVersion"],
+                "linkProtocolVersion": backLink["protocolVersion"],
+                "caseId": body["caseId"],
+                "identifiers": identifiers,
+                "linkedIssues": body["linkedIssues"],
+                "backLink": backLink,
+                "rejectionSamples": [
+                    {
+                        "request": f"GET {_OPS_FEEDBACK}/cases/{caseId}/trace",
+                        "identity": "non-admin",
+                        "status": denied.status_code,
+                    },
+                    {
+                        "request": f"GET {_OPS_FEEDBACK}/cases/99999999/trace",
+                        "identity": "admin",
+                        "status": missing.status_code,
+                    },
+                ],
+                "dedupe": {
+                    "duplicateFeedbackSubmitted": 2,
+                    "casesForExecution": countCases.json()["total"],
+                },
+            },
+            ensure_ascii=False,
+            indent=2,
+        ),
+    )
+
+
+async def test_回链_问题详情显示获准原运行版本责任人原因与复检结果(
+    client: AsyncClient, dbSession: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """B4 主责：问题详情给**获准**的原运行 / 版本 / 责任人 / 原因 / 复检结果。
+
+    - 可见问题（同部门）可见详情，不可见对象 404 且无标题 / 版本 / 链接；
+    - 复检仍命中（含整改待复检后仍命中）不得停在「待复检」，复检出错不得记通过。
+    """
+    from app.services.gov_quality import checks
+
+    await _ontologyClass(dbSession, "DETAIL_CLASS", department="dept-a")
+    await client.post(_SCAN, headers=ADMIN)
+    rows = (await client.get(_ISSUES, headers=ADMIN)).json()
+    target = next(
+        r
+        for r in rows
+        if r["objectKey"] == "class:DETAIL_CLASS"
+        and r["ruleKey"] == "OWNER_MISSING"
+    )
+    issueId = target["id"]
+
+    # 同部门用户可见（owner=dept-a）；原因 = 处置建议（规则清单口径）。
+    visibleDetail = await client.get(f"{_ISSUES}/{issueId}", headers=READER_A)
+    assert visibleDetail.status_code == 200, visibleDetail.text
+    detail = visibleDetail.json()
+    assert detail["versionKey"] == target["versionKey"]
+    assert detail["owner"] == "dept-a"
+    assert detail["remediation"] == "在本体类卡片补责任部门与责任人", detail
+    assert detail["sourceRun"] is None
+    assert detail["backLink"]["protocolVersion"] == "gov01-quality-link/v1"
+    assert detail["backLink"]["issueId"] == issueId
+    assert detail["backLink"]["objectKey"] == "class:DETAIL_CLASS"
+
+    # 派单给责任人（camelCase 查询参数，前端同契约）⇒ 详情显示责任人 + 事件留痕。
+    assigned = await client.post(
+        f"{_ISSUES}/{issueId}/acknowledge",
+        headers=ADMIN,
+        params={"responsibleUser": "zhangmin"},
+    )
+    assert assigned.status_code == 200, assigned.text
+    assert assigned.json()["responsibleUser"] == "zhangmin", assigned.json()
+    assert assigned.json()["status"] == "IN_PROGRESS"
+    assignedDetail = (await client.get(f"{_ISSUES}/{issueId}", headers=READER_A)).json()
+    assert assignedDetail["responsibleUser"] == "zhangmin"
+
+    # 不可见用户（跨部门）⇒ 404，且响应里没有标题 / 版本 / 对象键 / 链接。
+    hiddenDetail = await client.get(f"{_ISSUES}/{issueId}", headers=READER_B)
+    assert hiddenDetail.status_code == 404, hiddenDetail.text
+    assert "DETAIL_CLASS" not in hiddenDetail.text
+    assert "资产缺少责任部门或责任人" not in hiddenDetail.text
+    assert "backLink" not in hiddenDetail.text
+
+    # 整改提交（RESOLVED）后复检仍命中 ⇒ 退回整改中（仍错保持开放）。
+    cls = await _classId(dbSession, "DETAIL_CLASS")
+    resolved = await client.post(
+        f"{_ISSUES}/{issueId}/resolve", headers=ADMIN, params={"note": "补了责任人"}
+    )
+    assert resolved.status_code == 200, resolved.text
+    assert resolved.json()["status"] == "RESOLVED"
+    stillHit = await client.post(f"{_ISSUES}/{issueId}/recheck", headers=ADMIN)
+    assert stillHit.status_code == 200, stillHit.text
+    assert stillHit.json()["status"] == "IN_PROGRESS", stillHit.json()
+    detailHit = (await client.get(f"{_ISSUES}/{issueId}", headers=ADMIN)).json()
+    assert detailHit["lastRecheck"]["outcome"] == "STILL_HIT", detailHit
+    assert detailHit["lastRecheck"]["eventType"] == "IN_PROGRESS"
+
+    # 修复后复检通过 ⇒ 关单 + 关闭证据 + 复检结果 NOT_HIT。
+    cls.responsible_user = "zhangmin"
+    await dbSession.commit()
+    closed = await client.post(f"{_ISSUES}/{issueId}/recheck", headers=ADMIN)
+    assert closed.status_code == 200, closed.text
+    assert closed.json()["status"] == STATUS_CLOSED
+    detailClosed = (await client.get(f"{_ISSUES}/{issueId}", headers=ADMIN)).json()
+    assert detailClosed["lastRecheck"]["outcome"] == "NOT_HIT", detailClosed
+    assert detailClosed["lastRecheck"]["checkedAt"] is not None
+    assert detailClosed["closeEvidence"]["recheck"] == "NOT_HIT"
+
+    # 模拟复检超时（依赖不可用）⇒ 复检结果 ERROR，问题不被当作已修复。
+    async def _boom(session: AsyncSession) -> tuple[Any, ...]:
+        raise TimeoutError("quality recheck timeout")
+
+    with monkeypatch.context() as scoped:
+        scoped.setitem(checks.CATEGORY_CHECKS, "ASSET_OWNER", _boom)
+        timedOut = await client.post(f"{_ISSUES}/{issueId}/recheck", headers=ADMIN)
+    assert timedOut.status_code == 200, timedOut.text
+    assert timedOut.json()["status"] == STATUS_CLOSED, "超时不得改变既有关单状态"
+    detailTimeout = (await client.get(f"{_ISSUES}/{issueId}", headers=ADMIN)).json()
+    assert detailTimeout["lastRecheck"]["outcome"] == "ERROR", detailTimeout
+    assert detailTimeout["lastRecheck"]["eventType"] == "REVIEWED"
+
+    # 原运行 + 反馈回链：admin 有、普通可见用户没有反馈案件（admin-only 面）。
+    _enableOps(monkeypatch)
+    executionId = str(uuid.uuid4())
+    runId = await _seedAppRun(
+        dbSession, executionId=executionId, userId="gov01-reader-a", sessionId="s-b4-detail"
+    )
+    caseId, feedbackId = await _feedbackCase(
+        client, executionId=executionId, sessionId="s-b4-detail"
+    )
+    answerIssue = await _answerIssue(
+        dbSession,
+        executionId=executionId,
+        versionKey=f"exec:{executionId}",
+        owner="dept-a",
+        evidence={"executionId": executionId},
+    )
+    adminDetail = await client.get(f"{_ISSUES}/{answerIssue.id}", headers=ADMIN)
+    assert adminDetail.status_code == 200, adminDetail.text
+    adminBody = adminDetail.json()
+    assert adminBody["sourceRun"] == {
+        "executionId": executionId,
+        "runId": runId,
+        "appKey": f"gov-{executionId.replace('-', '')[:8]}",
+        "versionNo": 1,
+        "sessionId": "s-b4-detail",
+    }, adminBody["sourceRun"]
+    assert adminBody["versionKey"] == f"exec:{executionId}"
+    links = adminBody["feedbackLinks"]
+    assert len(links) == 1, links
+    assert links[0]["caseId"] == caseId
+    assert links[0]["feedbackId"] == feedbackId
+    assert links[0]["relation"] == "CONFIRMED", links
+    assert adminBody["backLink"]["executionId"] == executionId
+
+    readerDetail = await client.get(f"{_ISSUES}/{answerIssue.id}", headers=READER_A)
+    assert readerDetail.status_code == 200, readerDetail.text
+    readerBody = readerDetail.json()
+    assert readerBody["sourceRun"]["executionId"] == executionId
+    assert readerBody["feedbackLinks"] == [], "反馈回链是 admin 面，普通用户不得拿到"
+
+
+async def test_回链_回链参数按可见范围过滤且同对象不同版本不误挂(
+    client: AsyncClient, dbSession: AsyncSession
+) -> None:
+    """回链参数（objectKey/versionKey）过滤**先过可见性**；同对象异版本各归各。"""
+    now = datetime.now(UTC)
+    rows = []
+    for versionKey in ("v1", "v2"):
+        row = GovQualityIssue(
+            object_key="class:LINKED_VERSION_CLASS",
+            object_kind="class",
+            rule_key="OWNER_MISSING",
+            category="ASSET_OWNER",
+            version_key=versionKey,
+            severity="HIGH",
+            title="资产缺少责任部门或责任人",
+            owner="dept-a",
+            status=STATUS_OPEN,
+            first_seen_at=now,
+            last_seen_at=now,
+            occurrence_count=1,
+            first_batch_no="GOV-V152-LINK",
+            last_batch_no="GOV-V152-LINK",
+        )
+        dbSession.add(row)
+        rows.append(row)
+    await dbSession.commit()
+    for row in rows:
+        await dbSession.refresh(row)
+    v1, v2 = rows
+
+    # 回链带版本 ⇒ 只命中该版本（同对象另一版本不会被误挂）。
+    onlyV1 = await client.get(
+        _ISSUES,
+        headers=READER_A,
+        params={"objectKey": "class:LINKED_VERSION_CLASS", "versionKey": "v1"},
+    )
+    assert onlyV1.status_code == 200, onlyV1.text
+    assert [r["id"] for r in onlyV1.json()] == [v1.id], onlyV1.json()
+    onlyV2 = await client.get(
+        _ISSUES,
+        headers=READER_A,
+        params={"objectKey": "class:LINKED_VERSION_CLASS", "versionKey": "v2"},
+    )
+    assert [r["id"] for r in onlyV2.json()] == [v2.id], onlyV2.json()
+    both = await client.get(
+        _ISSUES,
+        headers=READER_A,
+        params={"objectKey": "class:LINKED_VERSION_CLASS"},
+    )
+    assert sorted(r["id"] for r in both.json()) == sorted([v1.id, v2.id])
+
+    # 跨部门（无权）⇒ 回链过滤返回空集（不泄露存在性）；单条 404 且无标题/版本/链接。
+    deniedList = await client.get(
+        _ISSUES,
+        headers=READER_B,
+        params={"objectKey": "class:LINKED_VERSION_CLASS", "versionKey": "v1"},
+    )
+    assert deniedList.status_code == 200
+    assert deniedList.json() == [], deniedList.json()
+    deniedSummary = await client.get(_SUMMARY, headers=READER_B)
+    assert deniedSummary.json()["totalVisible"] == 0, deniedSummary.json()
+    deniedDetail = await client.get(f"{_ISSUES}/{v1.id}", headers=READER_B)
+    assert deniedDetail.status_code == 404, deniedDetail.text
+    assert "LINKED_VERSION_CLASS" not in deniedDetail.text
+    assert "资产缺少责任部门或责任人" not in deniedDetail.text
+    assert "v1" not in deniedDetail.text
+    assert "backLink" not in deniedDetail.text
+
+
+async def test_扫描与复检超时未知不记零且不自动关单(
+    client: AsyncClient, dbSession: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """C03 / L3.03：扫描类超时 ⇒ ERROR（未知/异常），既有问题不记零、不自动关单。"""
+    from app.services.gov_quality import checks
+
+    await _ontologyClass(dbSession, "TIMEOUT_CLASS")
+    await client.post(_SCAN, headers=ADMIN)
+    before = (await client.get(_ISSUES, headers=ADMIN)).json()
+    target = next(
+        r
+        for r in before
+        if r["objectKey"] == "class:TIMEOUT_CLASS"
+        and r["ruleKey"] == "OWNER_MISSING"
+    )
+    assert target["status"] == STATUS_OPEN
+
+    async def _timeout(session: AsyncSession) -> tuple[Any, ...]:
+        raise TimeoutError("scan service timeout")
+
+    with monkeypatch.context() as scoped:
+        scoped.setitem(checks.CATEGORY_CHECKS, "ASSET_OWNER", _timeout)
+        scanned = await client.post(_SCAN, headers=ADMIN)
+    assert scanned.status_code == 200, scanned.text
+    scanBody = scanned.json()
+    assert scanBody["categoryStates"]["ASSET_OWNER"]["state"] == "ERROR", scanBody
+    assert scanBody["status"] == "PARTIAL"
+    # 未知类别不得被当作「零缺陷」：状态是 ERROR，前端显示「—」/「检查出错」。
+    assert scanBody["categoryStates"]["ASSET_OWNER"]["state"] != "OK"
+    after = (await client.get(_ISSUES, headers=ADMIN)).json()
+    still = next(r for r in after if r["id"] == target["id"])
+    assert still["status"] == STATUS_OPEN, "超时类不得自动关单"
+    assert still["closeEvidence"] is None
+    summary = await client.get(_SUMMARY, headers=ADMIN)
+    assert summary.json()["categoryStates"]["ASSET_OWNER"]["state"] == "ERROR"
+    events = (await client.get(f"{_ISSUES}/{target['id']}/events", headers=ADMIN)).json()
+    assert not any(e["eventType"] == EVENT_RECHECK_CLOSED for e in events), events
+
+
+async def test_回链_真实会话撤权后统计与详情拒绝且不泄露(
+    client: AsyncClient, dbSession: AsyncSession
+) -> None:
+    """C04 / L3.06：真实 Bearer 会话撤权 ⇒ 统计与详情均拒绝，不交付旧数据。"""
+    from app.models.rbac import Organization, UserOrganization
+    from app.tests.integration._v14_p110_support import (
+        revokeAllSessions,
+        seedUserWithSession,
+    )
+
+    suffix = uuid.uuid4().hex[:8]
+    org = Organization(code=f"dept-b4-{suffix}", name=f"B4 Org {suffix}")
+    dbSession.add(org)
+    user, token = await seedUserWithSession(
+        dbSession, username=f"v152-b4-{suffix}", roleCode="user"
+    )
+    dbSession.add(UserOrganization(user_id=user.id, organization_id=org.id))
+    await dbSession.commit()
+
+    now = datetime.now(UTC)
+    issue = GovQualityIssue(
+        object_key=f"class:REVOKE_CLASS_{suffix}",
+        object_kind="class",
+        rule_key="OWNER_MISSING",
+        category="ASSET_OWNER",
+        version_key="v1",
+        severity="HIGH",
+        title="资产缺少责任部门或责任人",
+        owner=org.code,
+        status=STATUS_OPEN,
+        first_seen_at=now,
+        last_seen_at=now,
+        occurrence_count=1,
+        first_batch_no="GOV-V152-LINK",
+        last_batch_no="GOV-V152-LINK",
+    )
+    dbSession.add(issue)
+    await dbSession.commit()
+    await dbSession.refresh(issue)
+
+    headers = {"Authorization": f"Bearer {token}"}
+    beforeDetail = await client.get(f"{_ISSUES}/{issue.id}", headers=headers)
+    assert beforeDetail.status_code == 200, beforeDetail.text
+    assert beforeDetail.json()["objectKey"] == f"class:REVOKE_CLASS_{suffix}"
+    beforeSummary = await client.get(_SUMMARY, headers=headers)
+    assert beforeSummary.status_code == 200, beforeSummary.text
+    assert beforeSummary.json()["totalVisible"] == 1, beforeSummary.json()
+
+    await revokeAllSessions(dbSession, userId=user.id)
+
+    afterDetail = await client.get(f"{_ISSUES}/{issue.id}", headers=headers)
+    assert afterDetail.status_code in (401, 403), afterDetail.text
+    assert f"REVOKE_CLASS_{suffix}" not in afterDetail.text
+    assert "资产缺少责任部门或责任人" not in afterDetail.text
+    afterSummary = await client.get(_SUMMARY, headers=headers)
+    assert afterSummary.status_code in (401, 403), afterSummary.text
+    assert "totalVisible" not in afterSummary.text

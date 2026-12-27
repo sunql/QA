@@ -67,6 +67,21 @@ describe("api/governanceQuality", () => {
     );
   });
 
+  it("回链定位参数 objectKey / versionKey 原样透传", async () => {
+    await listIssues({
+      objectKey: "answer:exec-1",
+      versionKey: "exec:exec-1",
+      limit: 200,
+    });
+    expect(httpMock.get).toHaveBeenCalledWith("/governance/quality/issues", {
+      params: {
+        objectKey: "answer:exec-1",
+        versionKey: "exec:exec-1",
+        limit: 200,
+      },
+    });
+  });
+
   it("汇总走 GET /summary（不带参数）", async () => {
     await getSummary();
     expect(httpMock.get).toHaveBeenCalledWith("/governance/quality/summary");

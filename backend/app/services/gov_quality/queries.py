@@ -38,14 +38,24 @@ async def listIssues(
     *,
     category: str | None = None,
     status: str | None = None,
+    objectKey: str | None = None,
+    versionKey: str | None = None,
     limit: int = 50,
     offset: int = 0,
 ) -> tuple[list[GovQualityIssue], int]:
     """列出**可见**问题（分页）+ 可见总数。
 
     ⚠️ 返回的 total 是**可见**总数（不是全库总数）⇒ 与明细一致、无差分。
+    ``objectKey`` / ``versionKey`` 是回链定位的精确过滤（先可见性、后分页）。
     """
-    issues = await visibleIssues(session, user, category=category, status=status)
+    issues = await visibleIssues(
+        session,
+        user,
+        category=category,
+        status=status,
+        objectKey=objectKey,
+        versionKey=versionKey,
+    )
     total = len(issues)
     window = issues[offset : offset + max(limit, 0)]
     return window, total

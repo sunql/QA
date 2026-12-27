@@ -22,7 +22,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   Alert,
   App,
@@ -41,6 +41,9 @@ import {
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { ReloadOutlined, ScanOutlined } from "@ant-design/icons";
+import GovernanceQualityIssueDetail, {
+  formatQualityTimestamp,
+} from "./GovernanceQualityIssueDetail";
 import type { EChartsOption } from "echarts";
 import EChart from "../../components/EChart";
 import { useTranslation } from "../../i18n";
@@ -48,6 +51,7 @@ import { useAuthStore } from "../../stores/authStore";
 import { useTablePagination } from "../../utils/useTablePagination";
 import {
   acknowledgeIssue,
+  getIssue,
   getSummary,
   getTrend,
   listIssueEvents,
@@ -61,6 +65,7 @@ import type {
   GovCheckState,
   GovQualityIssue,
   GovQualityIssueEvent,
+  GovQualityIssueParams,
   GovQualityScanBatch,
   GovQualitySummary,
   GovQualityTrend,
@@ -100,8 +105,7 @@ const SEVERITY_COLOR: Record<string, string> = {
 
 /** 后端给的是 ISO-8601 UTC ⇒ 只做展示裁剪，不引入时区换算。 */
 function formatTimestamp(value: string | null): string {
-  if (!value) return "—";
-  return value.replace("T", " ").replace("Z", "").slice(0, 19);
+  return formatQualityTimestamp(value);
 }
 
 interface CategoryStateCardProps {
@@ -171,9 +175,34 @@ export default function GovernanceQualityPanel() {
   const [loading, setLoading] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [scanning, setScanning] = useState(false);
+  // 详情抽屉（B4：获准原运行 / 版本 / 责任人 / 原因 / 复检结果 + admin 反馈回链）。
+  const [detailOpen, setDetailOpen] = useState(false);
+  const [detailIssue, setDetailIssue] = useState<GovQualityIssue | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState<string | null>(null);
   // 请求序号：刷新可能重叠，只有最新一次允许提交状态。
   const requestSeq = useRef(0);
+  const detailSeq = useRef(0);
   const mountedRef = useRef(true);
+  const openedBackLinkRef = useRef(false);
+
+  // 回链参数（反馈页 → 质量页，`gov01-quality-link/v1`）：
+  // objectKey / versionKey 定位（精确过滤）；issueId 直接打开详情；caseId 仅 admin 展示。
+  const [searchParams] = useSearchParams();
+  const backLinkObjectKey = searchParams.get("objectKey") ?? "";
+  const backLinkVersionKey = searchParams.get("versionKey") ?? "";
+  const backLinkCaseId = searchParams.get("caseId") ?? "";
+  const backLinkIssueIdRaw = searchParams.get("issueId") ?? "";
+  const backLinkIssueId = /^\d+$/.test(backLinkIssueIdRaw)
+    ? Number(backLinkIssueIdRaw)
+    : null;
+
+  const issueQueryParams = useMemo<GovQualityIssueParams>(() => {
+    const params: GovQualityIssueParams = { limit: 200 };
+    if (backLinkObjectKey) params.objectKey = backLinkObjectKey;
+    if (backLinkVersionKey) params.versionKey = backLinkVersionKey;
+    return params;
+  }, [backLinkObjectKey, backLinkVersionKey]);
 
   // 三个 Tab 各自一张表 ⇒ 各自独立的分页状态（不能共用一个 hook 实例）。
   // 统一走仓库通用分页模板 useTablePagination（禁硬编码分页对象字面量）。
@@ -194,7 +223,7 @@ export default function GovernanceQualityPanel() {
     try {
       const [nextSummary, nextIssues, nextTrend] = await Promise.all([
         getSummary(),
-        listIssues({ limit: 200 }),
+        listIssues(issueQueryParams),
         getTrend(14),
       ]);
       if (!mountedRef.current || seq !== requestSeq.current) return;
@@ -209,7 +238,7 @@ export default function GovernanceQualityPanel() {
     } finally {
       if (mountedRef.current && seq === requestSeq.current) setLoading(false);
     }
-  }, []);
+  }, [issueQueryParams]);
 
   const loadBatches = useCallback(async () => {
     if (!isAdmin) return;
@@ -311,6 +340,35 @@ export default function GovernanceQualityPanel() {
     },
     [],
   );
+
+  /** 打开问题详情（后端只对**可见**问题返回数据；404 只给通用文案，不泄露存在性）。 */
+  const openIssueDetail = useCallback(
+    async (issueId: number) => {
+      const seq = ++detailSeq.current;
+      setDetailOpen(true);
+      setDetailIssue(null);
+      setDetailError(null);
+      setDetailLoading(true);
+      try {
+        const detail = await getIssue(issueId);
+        if (!mountedRef.current || seq !== detailSeq.current) return;
+        setDetailIssue(detail ?? null);
+      } catch {
+        if (!mountedRef.current || seq !== detailSeq.current) return;
+        setDetailError(t("governanceQuality.detailLoadFailed"));
+      } finally {
+        if (mountedRef.current && seq === detailSeq.current) setDetailLoading(false);
+      }
+    },
+    [t],
+  );
+
+  // 回链带 issueId ⇒ 直接打开详情（无权 ⇒ 后端 404 ⇒ 通用错误，无标题/版本/链接）。
+  useEffect(() => {
+    if (backLinkIssueId === null || openedBackLinkRef.current) return;
+    openedBackLinkRef.current = true;
+    void openIssueDetail(backLinkIssueId);
+  }, [backLinkIssueId, openIssueDetail]);
 
   const categoryCards = useMemo(() => {
     const categories = summary?.categories ?? [];
@@ -424,6 +482,13 @@ export default function GovernanceQualityPanel() {
         width: 300,
         render: (_value: unknown, row: GovQualityIssue) => (
           <Space wrap size={4}>
+            <Button
+              size="small"
+              onClick={() => void openIssueDetail(row.id)}
+              data-testid={`govq-detail-${row.id}`}
+            >
+              {t("governanceQuality.action.detail")}
+            </Button>
             {row.maintenancePath ? (
               <Button
                 size="small"
@@ -457,7 +522,16 @@ export default function GovernanceQualityPanel() {
         ),
       },
     ],
-    [handleAcknowledge, handleRecheck, handleResolve, handleShowEvents, isAdmin, navigate, t],
+    [
+      handleAcknowledge,
+      handleRecheck,
+      handleResolve,
+      handleShowEvents,
+      isAdmin,
+      navigate,
+      openIssueDetail,
+      t,
+    ],
   );
 
   const batchColumns: ColumnsType<GovQualityScanBatch> = useMemo(
@@ -508,6 +582,18 @@ export default function GovernanceQualityPanel() {
     ],
     [t],
   );
+
+  const hasBackLinkFilter = Boolean(backLinkObjectKey || backLinkVersionKey);
+  const backLinkActive = Boolean(
+    hasBackLinkFilter || backLinkIssueId !== null || backLinkCaseId,
+  );
+  const backLinkMessage = hasBackLinkFilter
+    ? issues.length === 0
+      ? t("governanceQuality.backLinkNotFound")
+      : `${t("governanceQuality.backLinkTitle")}：${backLinkObjectKey}${backLinkVersionKey ? ` · ${backLinkVersionKey}` : ""}`
+    : isAdmin && backLinkCaseId
+      ? t("governanceQuality.backLinkCase", { caseId: backLinkCaseId })
+      : t("governanceQuality.backLinkTitle");
 
   if (loading && !summary) {
     return (
@@ -562,6 +648,29 @@ export default function GovernanceQualityPanel() {
               <Button size="small" onClick={() => void load()}>
                 {t("common.refresh")}
               </Button>
+            }
+          />
+        ) : null}
+
+        {backLinkActive ? (
+          <Alert
+            type="info"
+            showIcon
+            data-testid="govq-backlink-banner"
+            message={backLinkMessage}
+            description={
+              isAdmin && backLinkCaseId ? (
+                <Space wrap>
+                  <span>{t("governanceQuality.backLinkCase", { caseId: backLinkCaseId })}</span>
+                  <Button
+                    size="small"
+                    data-testid="govq-backlink-open-feedback"
+                    onClick={() => navigate("/retrieval-evals")}
+                  >
+                    {t("governanceQuality.detail.openFeedback")}
+                  </Button>
+                </Space>
+              ) : null
             }
           />
         ) : null}
@@ -650,6 +759,24 @@ export default function GovernanceQualityPanel() {
           ]}
         />
       </Space>
+      <GovernanceQualityIssueDetail
+        open={detailOpen}
+        issue={detailIssue}
+        loading={detailLoading}
+        error={detailError}
+        isAdmin={isAdmin}
+        onClose={() => setDetailOpen(false)}
+        onAcknowledge={(issue) => {
+          void handleAcknowledge(issue).then(() => openIssueDetail(issue.id));
+        }}
+        onResolve={(issue) => {
+          void handleResolve(issue).then(() => openIssueDetail(issue.id));
+        }}
+        onRecheck={(issue) => {
+          void handleRecheck(issue).then(() => openIssueDetail(issue.id));
+        }}
+        onNavigate={(path) => navigate(path)}
+      />
     </div>
   );
 }

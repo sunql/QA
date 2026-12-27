@@ -53,8 +53,10 @@ from pathlib import Path
 
 from scripts.eval.fusion.schema import MODES
 from scripts.eval.fusion.v15_commands import (
+    commandApprovedRoster,
     commandDegrade,
     commandDiff,
+    commandModeResults,
     commandRoster,
     commandSamples,
     commandScore,
@@ -82,7 +84,34 @@ def _buildParser() -> argparse.ArgumentParser:
 
     roster = sub.add_parser("roster", help="T02 名册校验（绑定 / 未绑定 / 争议）")
     roster.add_argument("--out-dir", required=True)
+    roster.add_argument(
+        "--runs",
+        default="",
+        help="本轮主记录 jsonl（给出 ⇒ 名册带实测列）",
+    )
     roster.set_defaults(func=commandRoster)
+
+    approved = sub.add_parser(
+        "approved-roster", help="V1.5.2 实际名册（approved-roster.csv）"
+    )
+    approved.add_argument("--out", required=True)
+    approved.add_argument(
+        "--runs", default="", help="本轮主记录 jsonl（给出 ⇒ 名册带实测列）"
+    )
+    approved.set_defaults(func=commandApprovedRoster)
+
+    modeResults = sub.add_parser(
+        "mode-results", help="V1.5.2 四模式结果表（mode-results.csv）"
+    )
+    modeResults.add_argument("--runs", required=True)
+    modeResults.add_argument(
+        "--cases",
+        default=_DEFAULT_CASES,
+        help="题目 jsonl（逗号分隔；默认 40 题题库）",
+    )
+    modeResults.add_argument("--score", default="", help="评分报告 json")
+    modeResults.add_argument("--out", required=True)
+    modeResults.set_defaults(func=commandModeResults)
 
     samples = sub.add_parser("samples", help="导出 V1.5 运行样本（cases jsonl）")
     samples.add_argument("--out", required=True)
@@ -93,6 +122,12 @@ def _buildParser() -> argparse.ArgumentParser:
     generate.add_argument("--model-ref", default=_DEFAULT_MODEL)
     generate.add_argument("--modes", default=",".join(MODES))
     generate.add_argument("--samples", default="")
+    generate.add_argument(
+        "--sample-set",
+        default="v15",
+        choices=["v15", "contract", "all"],
+        help="运行样本集：v15=采购数据题（旧行为）/ contract=合同事实题 / all=两者",
+    )
     generate.add_argument("--batch", default="")
     generate.add_argument("--candidate-version", default="")
     generate.add_argument("--out-dir", required=True)
@@ -100,6 +135,11 @@ def _buildParser() -> argparse.ArgumentParser:
         "--resume",
         action="store_true",
         help="允许向既有结果目录追加（默认拒绝覆盖失败现场）",
+    )
+    generate.add_argument(
+        "--approved-rules",
+        default="",
+        help="获准规则清单（json；缺省为空 ⇒ 01 的差异记为不可追溯）",
     )
     generate.add_argument(
         "--doc-scenario",

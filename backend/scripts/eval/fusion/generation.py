@@ -67,10 +67,17 @@ __all__ = [
     "parseCitations",
     "parseValues",
     "alignValues",
+    "promptVersionOf",
     "EVAL_OUTPUT_FORMAT",
+    "EVAL_OUTPUT_FORMAT_DOC",
+    "OUTPUT_FORMAT_BY_SOURCE_KIND",
+    "SOURCE_KIND_DATA",
+    "SOURCE_KIND_DOCUMENT",
 ]
 
 #: 评测追加的**输出格式契约**（生产 system prompt 之上的一小段）。
+#:
+#: ⚠️ **数据题**用本段（**逐字不变** ⇒ 既有行为与既有测试不受影响）。
 EVAL_OUTPUT_FORMAT = (
     "\n\n【输出格式（必须严格遵守，缺项视为作答不完整）】\n"
     "1. 先用自然语言给出结论（不要输出 SQL）；\n"
@@ -80,6 +87,42 @@ EVAL_OUTPUT_FORMAT = (
     "只能取自下方给出的可用引用；\n"
     "4. 数值必须与查询结果一致，**不得**用文档改写数值。"
 )
+
+#: **文档事实题**的输出格式契约（数值来源 = 文档依据；无数据面查询）。
+#:
+#: ## 为什么需要单独一段
+#:
+#: 数据题里「数值必须来自查询结果」是**正确**口径；但**文档事实题**
+#: （如「合同约定的逾期交货扣款比例是多少」）**没有数据面查询** ⇒
+#: 若沿用数据题契约，模型按生产 system prompt（「根据查询结果回答」）
+#: 会**正确地**在正文里说明「依据文档……为 30%」却**不**把数值写进
+#: 「【数据结果】」段 ⇒ 数值抽取恒为空 ⇒ 评分器恒判「缺指标」
+#: ⇒ **测的不是模型能力，而是契约不匹配**。
+#:
+#: 本段只改「数值可来自文档依据」这一条，其余（标签、引用、不得臆测）
+#: 与数据题**同口径**；**数据优先**（文档与数据冲突时以数据为准）由生产
+#: prompt 的文档依据规则保证，此处不放松。
+EVAL_OUTPUT_FORMAT_DOC = (
+    "\n\n【输出格式（必须严格遵守，缺项视为作答不完整）】\n"
+    "1. 先用自然语言给出结论（不要输出 SQL）；\n"
+    "2. 再输出一段以「【数据结果】」开头的段落，每行形如「标签=数值 单位」，"
+    "标签只能取自下方给出的标签；\n"
+    "3. 再输出一段以「【引用】」开头的段落，每行一个引用编号，"
+    "只能取自下方给出的可用引用；\n"
+    "4. 本题的数值来自**文档依据**（下方文档依据段）：按文档原文记载的数值与"
+    "单位填写（原文写「30%」就填 30，单位 %；原文写「0.3%」就填 0.3，单位 %），"
+    "并在引用段给出该文档的引用编号；文档未记载的不要臆测。"
+)
+
+#: 数值来源类型（``data`` = 数据面查询；``document`` = 文档依据）。
+SOURCE_KIND_DATA = "data"
+SOURCE_KIND_DOCUMENT = "document"
+
+#: 来源类型 → 输出格式契约。
+OUTPUT_FORMAT_BY_SOURCE_KIND: dict[str, str] = {
+    SOURCE_KIND_DATA: EVAL_OUTPUT_FORMAT,
+    SOURCE_KIND_DOCUMENT: EVAL_OUTPUT_FORMAT_DOC,
+}
 
 
 class GenerationError(RuntimeError):
@@ -130,6 +173,8 @@ class AnswerRequest:
     identityRef: str
     allowedCitations: tuple[str, ...]
     metricLabels: tuple[tuple[str, str], ...] = ()
+    #: 数值来源类型（``data`` / ``document``）⇒ 决定追加哪一段输出格式契约。
+    sourceKind: str = SOURCE_KIND_DATA
 
     def toDict(self) -> dict[str, Any]:
         return {
@@ -138,6 +183,7 @@ class AnswerRequest:
             "question": self.question,
             "identity_ref": self.identityRef,
             "allowed_citations": list(self.allowedCitations),
+            "source_kind": self.sourceKind,
         }
 
 
@@ -210,6 +256,20 @@ async def resolveModelBinding(
     return binding
 
 
+def promptVersionOf(request: AnswerRequest) -> str:
+    """实际使用的 **system prompt 指纹**（sha256 前 16 位）。
+
+    ⇒ 提示版本**可核**：同版本 ⇒ 同指纹；提示词改动 ⇒ 指纹变。
+    （V1.5.2 INT-03：真实运行必须留存提示版本，否则无法回查口径。）
+    """
+    import hashlib
+
+    system = PROMPT_ANSWER_SYSTEM + OUTPUT_FORMAT_BY_SOURCE_KIND.get(
+        request.sourceKind, EVAL_OUTPUT_FORMAT
+    )
+    return hashlib.sha256(system.encode("utf-8")).hexdigest()[:16]
+
+
 def _dataBlock(request: AnswerRequest) -> str:
     """查询结果块（**数据优先**：文档不得改写这里的数值）。"""
     return (
@@ -227,8 +287,16 @@ def buildAnswerMessages(request: AnswerRequest) -> list[LlmMessage]:
 
     关闭态（``documentContext=None``）⇒ prompt 里**没有**任何文档依据段
     ⇒ 与 00 模式的 prompt 结构一致（模式位只控制这一段的有无）。
+
+    ⚠️ 输出格式契约按 ``sourceKind`` 选：数据题 ``EVAL_OUTPUT_FORMAT``
+    （**逐字不变**），文档事实题 ``EVAL_OUTPUT_FORMAT_DOC``。
     """
-    system = PROMPT_ANSWER_SYSTEM + EVAL_OUTPUT_FORMAT
+    system = (
+        PROMPT_ANSWER_SYSTEM
+        + OUTPUT_FORMAT_BY_SOURCE_KIND.get(
+            request.sourceKind, EVAL_OUTPUT_FORMAT
+        )
+    )
     user = (
         f"问题：{request.question}\n\n"
         f"{_dataBlock(request)}"
@@ -240,15 +308,56 @@ def buildAnswerMessages(request: AnswerRequest) -> list[LlmMessage]:
     ]
 
 
-_CITATION_SECTION_RE = re.compile(r"【引用】(.*)", re.DOTALL)
+#: 引用段的取值范围。
+#:
+#: 段尾在**下一个段标记**（``【…】``）或**编号条目且其正文含中文**处结束
+#: ⇒ 模型把「3. 【引用】… 4. 说明：…」写成编号清单时，说明文字不会被
+#: 当成引用编号。
+_CITATION_SECTION_RE = re.compile(
+    r"【引用】(.*?)(?=【[^】]{1,8}】|\n[ \t]*\d+[.、)）][ \t]*[^\x00-\x7f]|$)",
+    re.DOTALL,
+)
 _VALUE_SECTION_RE = re.compile(r"【数据结果】(.*?)(?=【引用】|$)", re.DOTALL)
 _NUMBER_RE = re.compile(r"(-?\d+(?:\.\d+)?)")
+
+#: 「无引用」的占位写法（模型在引用段写这些 ⇒ **表示没有引用**）。
+#:
+#: ⚠️ 早期版本把「（无）」当成一个**引用编号** ⇒ 会被评分器判成
+#: ``not_allowed`` ⇒ **误报越权引用**（CROSS_ORG_LEAK）⇒ 假红。
+_EMPTY_CITATION_TOKENS: frozenset[str] = frozenset(
+    {
+        "N/A",
+        "n/a",
+        "NA",
+        "na",
+        "-",
+        "—",
+        "none",
+        "None",
+        "null",
+    }
+)
+
+#: 列表编号前缀（``1. `` / ``2、`` / ``3) ``）。
+_LIST_NUMBER_PREFIX_RE = re.compile(r"^\d+[.、)）]\s*")
+
+#: 含中日韩字符的 token ⇒ **不是可解析的引用编号**（只可能是占位或散文）。
+_CJK_RE = re.compile(r"[぀-ヿ㐀-䶿一-鿿豈-﫿]")
 
 
 def parseCitations(text: str) -> tuple[str, ...]:
     """从答案里解析引用（``【引用】`` 段；去重、保序）。
 
     解析不到 ⇒ 返回空元组（**由评分器判 INCOMPLETE_CITATION**，不在此判失败）。
+
+    ⚠️ 两条过滤口径（都只影响「什么算引用」，**不放宽允许引用集合**）：
+
+    1. **占位写法**（「（无）」「（无可用引用）」…）⇒ **表示没有引用**；
+    2. **含中文的 token** ⇒ 不是可解析的引用编号（真实引用编号是
+       ``DOC-EVAL-001`` / ``PROC-D1`` 这类 ASCII 标识符）⇒ 丢弃。
+
+    ⇒ 这两条避免把「没有引用」或「散文」误判成**越权引用**（假红）；
+    ⚠️ **ASCII 的非法引用仍会被判为伪造/越权**（安全检查不被削弱）。
     """
     match = _CITATION_SECTION_RE.search(text or "")
     if match is None:
@@ -259,9 +368,16 @@ def parseCitations(text: str) -> tuple[str, ...]:
         line = rawLine.strip()
         if not line:
             continue
+        # 去掉列表编号前缀（``1. DOC-EVAL-001`` ⇒ ``DOC-EVAL-001``）；
+        # ⚠️ 只去「数字 + 分隔符」形式 ⇒ ``2025-04-15`` 这类引用不受影响。
+        line = _LIST_NUMBER_PREFIX_RE.sub("", line, count=1)
         for part in re.split(r"[,，、;；\s]+", line):
             ref = part.strip().strip("。．.；;")
-            if ref and ref not in found:
+            if not ref or ref in _EMPTY_CITATION_TOKENS:
+                continue
+            if _CJK_RE.search(ref):
+                continue
+            if ref not in found:
                 found.append(ref)
     return tuple(found)
 

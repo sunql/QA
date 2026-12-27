@@ -41,6 +41,16 @@ from scripts.eval.fusion.v15_exit import (
 )
 from scripts.eval.fusion.v15_io import writeCsv, writeJson
 from scripts.eval.fusion.v15_samples import V15_SAMPLES
+from scripts.eval.fusion.v152_mode_results import (
+    MODE_RESULT_COLUMNS,
+    modeResultRows,
+    modeResultsSummary,
+)
+from scripts.eval.fusion.v152_roster import (
+    ROSTER_COLUMNS,
+    approvedRosterRows,
+    approvedRosterSummary,
+)
 
 __all__ = [
     "commandRoster",
@@ -48,6 +58,8 @@ __all__ = [
     "commandDegrade",
     "commandDiff",
     "commandScore",
+    "commandApprovedRoster",
+    "commandModeResults",
 ]
 
 # =============================================================================
@@ -86,6 +98,22 @@ def commandRoster(args: argparse.Namespace) -> int:
     summary["casesFile"] = args.cases
     writeJson(outDir / "roster-summary.json", summary)
 
+    # V1.5.2 INT-03：**实际名册**（approved-roster.csv）——含可答性分档与实测列。
+    runs = _loadRuns(getattr(args, "runs", "") or "")
+    rosterRows = approvedRosterRows(
+        cases,
+        today=args.today,
+        sampleFingerprint=args.sample_fingerprint or None,
+        runs=runs,
+    )
+    writeCsv(
+        outDir / "approved-roster.csv",
+        rosterRows,
+        list(ROSTER_COLUMNS),
+    )
+    rosterSummary = approvedRosterSummary(rosterRows)
+    writeJson(outDir / "approved-roster-summary.json", rosterSummary)
+
     print(f"题目总数：{summary['total']}；结构有效：{len(rows) - len(errors)}")
     print(
         f"绑定状态：bound {summary['bound']} / partial {summary['partial']} "
@@ -94,6 +122,11 @@ def commandRoster(args: argparse.Namespace) -> int:
     print(f"未绑定维度分布：{summary['unboundByDimension']}")
     print(f"口径争议登记：{summary['disputeCount']} 项（未裁定 {summary['disputeOpenCount']} 项）")
     print(f"正式可计分题（绑定齐备）：{summary['officialReady']}")
+    print(
+        f"实际名册：批准 {rosterSummary['approved']} / 候选 "
+        f"{rosterSummary['candidate']}；可答性分档 {rosterSummary['byAnswerability']}"
+    )
+    print(f"G2：{rosterSummary['g2Status']}")
     print(f"输出目录：{outDir}")
 
     if errors:
@@ -105,13 +138,20 @@ def commandRoster(args: argparse.Namespace) -> int:
         return EXIT_NO_APPROVAL
     return EXIT_OK
 def commandSamples(args: argparse.Namespace) -> int:
-    """导出 V1.5 运行样本（``fusion-case-v1`` 形状的 jsonl）⇒ 供评分器消费。"""
+    """导出 V1.5 运行样本（``fusion-case-v1`` 形状的 jsonl）⇒ 供评分器消费。
+
+    ⚠️ V1.5.2 INT-03 起**含合同事实题**（``FUSION-013`` / ``FUSION-014``）：
+    它们的答案来源是**文档依据**而非数据面聚合 ⇒ 期望行是页级条款事实。
+    """
+    from scripts.eval.fusion.v152_contract_samples import CONTRACT_SAMPLES
+
+    samples = (*V15_SAMPLES, *CONTRACT_SAMPLES)
     target = Path(args.out)
     target.parent.mkdir(parents=True, exist_ok=True)
     with target.open("w", encoding="utf-8") as handle:
-        for sample in V15_SAMPLES:
+        for sample in samples:
             handle.write(json.dumps(sample.toCase(), ensure_ascii=False) + "\n")
-    print(f"运行样本：{len(V15_SAMPLES)} 题；输出：{target}")
+    print(f"运行样本：{len(samples)} 题；输出：{target}")
     return EXIT_OK
 
 
@@ -166,6 +206,9 @@ def commandDiff(args: argparse.Namespace) -> int:
     out: list[dict[str, Any]] = []
     for sampleId, byMode in sorted(bySample.items()):
         base = byMode.get("00")
+        # ⚠️ **基线模式本就无依据**（文档事实题在增强关闭时期望拒答）
+        # ⇒ 「10 不得改数值」**不适用**（不是数值被改写，是基线没有数值）。
+        baselineWithoutValue = _baselineHasNoValue(sampleId)
         for other in ("10", "01", "11"):
             record = byMode.get(other)
             if base is None or record is None:
@@ -183,7 +226,13 @@ def commandDiff(args: argparse.Namespace) -> int:
                 continue
             valuesEqual = _valuesOf(base) == _valuesOf(record)
             sqlSame = base.get("sql_digest") == record.get("sql_digest")
-            if other == "10":
+            if baselineWithoutValue:
+                verdict = "NA"
+                detail = (
+                    "基线（00）本就无依据（期望拒答）⇒ 该题**不适用**"
+                    "「10 不得改数值」判定（不是数值被改写）"
+                )
+            elif other == "10":
                 verdict = "SAME" if valuesEqual else "DIFF"
                 detail = (
                     "数值一致（10 只增强答案，不得改数值）"
@@ -230,6 +279,15 @@ def commandDiff(args: argparse.Namespace) -> int:
     if verdicts.get("DIFF", 0) or verdicts.get("UNTRACEABLE", 0):
         return EXIT_FAIL
     return EXIT_OK
+
+
+def _baselineHasNoValue(sampleId: str) -> bool:
+    """该题的基线模式（00）是否**本就无依据**（文档事实题 + 增强关闭 ⇒ 期望拒答）。"""
+    from scripts.eval.fusion.v15_samples import sampleById
+    from scripts.eval.fusion.v152_contract_samples import contractSampleById
+
+    sample = sampleById(sampleId) or contractSampleById(sampleId)
+    return bool(sample and sample.isDenyMode("00"))
 
 
 def _valuesOf(record: dict[str, Any]) -> list[tuple[str, Any]]:
@@ -282,3 +340,107 @@ def commandScore(args: argparse.Namespace) -> int:
         print("结论：无业务已签核题目（分母为空）⇒ 正式集合阻塞")
         return EXIT_NO_APPROVAL
     return EXIT_OK if report.gate else EXIT_FAIL
+
+
+def _loadRuns(path: str) -> list[dict[str, Any]]:
+    """读主记录 jsonl（坏行**不静默丢**，计入 errors 返回值）。"""
+    if not path:
+        return []
+    loaded = loadCasesFile(path)
+    return [row for row in loaded[0] if isinstance(row, dict)]
+
+
+def _loadCases(paths: list[str]) -> list[dict[str, Any]]:
+    """读多份题目 jsonl（题库 + 运行样本导出）。"""
+    cases: list[dict[str, Any]] = []
+    for path in paths:
+        if not path:
+            continue
+        loaded = loadCasesFile(path)
+        cases.extend(row for row in loaded[0] if isinstance(row, dict))
+    return cases
+
+
+def _scoreOutcomes(path: str) -> dict[tuple[str, str], dict[str, Any]]:
+    """评分报告 ⇒ ``(题号, 模式)`` ⇒ 判定 + 原因码。"""
+    if not path:
+        return {}
+    target = Path(path)
+    if not target.is_file():
+        return {}
+    payload = json.loads(target.read_text(encoding="utf-8"))
+    issuesByKey: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for issue in payload.get("issues") or []:
+        if not isinstance(issue, dict):
+            continue
+        key = (str(issue.get("case_id")), str(issue.get("mode")))
+        issuesByKey.setdefault(key, []).append(issue)
+    outcomes: dict[tuple[str, str], dict[str, Any]] = {}
+    for outcome in payload.get("outcomes") or []:
+        if not isinstance(outcome, dict):
+            continue
+        key = (str(outcome.get("case_id")), str(outcome.get("mode")))
+        outcomes[key] = {
+            "verdict": str(outcome.get("outcome") or ""),
+            "detail": str(outcome.get("detail") or ""),
+            "issues": issuesByKey.get(key, []),
+        }
+    for key, issues in issuesByKey.items():
+        if key not in outcomes:
+            outcomes[key] = {"verdict": "", "detail": "", "issues": issues}
+    return outcomes
+
+
+def commandApprovedRoster(args: argparse.Namespace) -> int:
+    """V1.5.2 INT-03：**实际名册**（approved-roster.csv）。"""
+    loaded = loadCasesFile(args.cases)
+    cases = [case for case in loaded[0] if isinstance(case, dict)]
+    rows = approvedRosterRows(
+        cases,
+        today=args.today,
+        sampleFingerprint=args.sample_fingerprint or None,
+        runs=_loadRuns(getattr(args, "runs", "") or ""),
+    )
+    writeCsv(args.out, rows, list(ROSTER_COLUMNS))
+    summary = approvedRosterSummary(rows)
+    writeJson(Path(args.out).with_suffix(".summary.json"), summary)
+    print(
+        f"实际名册：{summary['total']} 题；批准 {summary['approved']} / 候选 "
+        f"{summary['candidate']}；可答性 {summary['byAnswerability']}"
+    )
+    print(f"G2：{summary['g2Status']}")
+    print(f"输出：{args.out}")
+    if loaded[1]:
+        print("结论：题库存在坏行 ⇒ 结构预检不通过")
+        return EXIT_FAIL
+    if summary["approved"] == 0:
+        print("结论：**业务批准为空 ⇒ 正式集合阻塞**（缺件与争议已出）")
+        return EXIT_NO_APPROVAL
+    return EXIT_OK
+
+
+def commandModeResults(args: argparse.Namespace) -> int:
+    """V1.5.2 INT-03：**四模式结果表**（mode-results.csv）。"""
+    runs = _loadRuns(args.runs)
+    cases = _loadCases(_splitPaths(getattr(args, "cases", "") or ""))
+    rows = modeResultRows(
+        runs,
+        cases,
+        scoreOutcomes=_scoreOutcomes(getattr(args, "score", "") or ""),
+    )
+    writeCsv(args.out, [row.toDict() for row in rows], list(MODE_RESULT_COLUMNS))
+    summary = modeResultsSummary(rows)
+    writeJson(Path(args.out).with_suffix(".summary.json"), summary)
+    print(
+        f"四模式结果：{summary['rows']} 行 / {summary['questions']} 题；"
+        f"四模式齐全 {summary['questionsWithFourModes']} 题"
+    )
+    print(f"状态分布：{summary['byStatus']}")
+    print(f"归因分布：{summary['byRootCause']}")
+    print(f"唯一执行号 {summary['uniqueExecutionIds']} / 唯一会话号 {summary['uniqueSessionIds']}")
+    print(f"输出：{args.out}")
+    return EXIT_OK
+
+
+def _splitPaths(raw: str) -> list[str]:
+    return [part.strip() for part in (raw or "").split(",") if part.strip()]

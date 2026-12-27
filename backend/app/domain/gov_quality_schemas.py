@@ -9,6 +9,8 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
+from pydantic import Field
+
 from app.domain.schemas import CamelModel
 
 
@@ -37,6 +39,52 @@ class GovQualityCategoryRead(CamelModel):
     rule_keys: list[str]
 
 
+class GovQualitySourceRunRead(CamelModel):
+    """问题的**获准原运行**（标识级；无法确认 ⇒ 整个字段为 ``None``）。"""
+
+    execution_id: str
+    run_id: str | None = None
+    app_key: str | None = None
+    version_no: int | None = None
+    session_id: str | None = None
+
+
+class GovQualityRecheckRead(CamelModel):
+    """最近一次**复检结论**。
+
+    ⚠️ ``NOT_RUN`` / ``ERROR`` 如实保留 ⇒ **未知不被当成通过**。
+    """
+
+    outcome: str
+    event_type: str
+    batch_no: str | None = None
+    actor: str | None = None
+    checked_at: datetime | None = None
+
+
+class GovQualityFeedbackLinkRead(CamelModel):
+    """问题 → 反馈案件回链（**仅 admin** 返回）。"""
+
+    case_id: int
+    feedback_id: int | None = None
+    execution_id: str
+    state: str
+    relation: str
+    version_match: bool
+
+
+class GovQualityBackLinkRead(CamelModel):
+    """B4 回链参数（反馈页 ↔ 质量页共用的 ``gov01-quality-link/v1``）。"""
+
+    protocol_version: str
+    object_key: str
+    version_key: str
+    execution_id: str | None = None
+    case_id: int | None = None
+    issue_id: int | None = None
+    path: str
+
+
 class GovQualityIssueRead(CamelModel):
     """一条质量问题（当前状态）。"""
 
@@ -62,6 +110,16 @@ class GovQualityIssueRead(CamelModel):
     evidence: dict[str, Any] | None
     #: 「跳回有权维护页」的目标路由（空 = 无对应维护页）。
     maintenance_path: str
+    #: 处置建议（规则清单里的处置方向；= 问题「原因 / 怎么办」的标识级说明）。
+    remediation: str = ""
+    #: **获准的原运行**（仅详情端点填充；列表端点保持 ``None``）。
+    source_run: GovQualitySourceRunRead | None = None
+    #: 最近一次**复检结果**（仅详情端点填充）。
+    last_recheck: GovQualityRecheckRead | None = None
+    #: 反馈案件回链（**仅 admin**；普通用户恒为空列表）。
+    feedback_links: list[GovQualityFeedbackLinkRead] = Field(default_factory=list)
+    #: 回链参数（对象键 / 版本键 / 问题号；两端共用 ``gov01-quality-link/v1``）。
+    back_link: GovQualityBackLinkRead | None = None
 
 
 class GovQualityIssueEventRead(CamelModel):

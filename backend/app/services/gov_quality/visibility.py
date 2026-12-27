@@ -65,17 +65,27 @@ async def visibleIssues(
     *,
     category: str | None = None,
     status: str | None = None,
+    objectKey: str | None = None,
+    versionKey: str | None = None,
 ) -> list[GovQualityIssue]:
     """取**当前用户可见**的问题列表（明细层过滤）。
 
     ⚠️ 过滤在 **DB 查询里**先做（``owner IN departments``），不是查完再滤 ⇒
     分页总数也只反映可见集合。
+
+    ⚠️ ``objectKey`` / ``versionKey`` 是**回链定位**过滤（V1.5.2）：
+    只做精确匹配，且**与可见性同一条查询** ⇒ 无权对象不会因「查不到」或
+    「查到了」泄露存在性（结果一律是空集 / 不被包含）。
     """
     stmt = select(GovQualityIssue)
     if category is not None:
         stmt = stmt.where(GovQualityIssue.category == category)
     if status is not None:
         stmt = stmt.where(GovQualityIssue.status == status)
+    if objectKey is not None:
+        stmt = stmt.where(GovQualityIssue.object_key == objectKey)
+    if versionKey is not None:
+        stmt = stmt.where(GovQualityIssue.version_key == versionKey)
     if not isAdmin(user):
         departments = list(user.departments or ())
         if not departments:

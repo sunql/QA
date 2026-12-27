@@ -110,10 +110,49 @@ const ISSUES: GovQualityIssue[] = [
   },
 ];
 
-function renderPanel() {
+const DETAIL_ISSUE: GovQualityIssue = {
+  ...ISSUES[0],
+  responsibleUser: "zhangmin",
+  remediation: "在本体类卡片补责任部门与责任人",
+  sourceRun: {
+    executionId: "exec-b4-detail",
+    runId: "run-b4-detail",
+    appKey: "app-b4",
+    versionNo: 2,
+    sessionId: "s-b4",
+  },
+  lastRecheck: {
+    outcome: "NOT_HIT",
+    eventType: "RECHECK_CLOSED",
+    batchNo: "GOV-9",
+    actor: "admin",
+    checkedAt: "2026-12-27T03:00:00Z",
+  },
+  feedbackLinks: [
+    {
+      caseId: 7,
+      feedbackId: 3,
+      executionId: "exec-b4-detail",
+      state: "APPROVED",
+      relation: "CONFIRMED",
+      versionMatch: true,
+    },
+  ],
+  backLink: {
+    protocolVersion: "gov01-quality-link/v1",
+    objectKey: "class:DEMO",
+    versionKey: "v1",
+    executionId: "exec-b4-detail",
+    caseId: 7,
+    issueId: 11,
+    path: "/data-quality?tab=governanceQuality&objectKey=class%3ADEMO&versionKey=v1&caseId=7",
+  },
+};
+
+function renderPanel(initialEntries: string[] = ["/data-quality?tab=governanceQuality"]) {
   return render(
     <App>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={initialEntries}>
         <GovernanceQualityPanel />
       </MemoryRouter>
     </App>,
@@ -150,6 +189,7 @@ describe("GovernanceQualityPanel", () => {
       closeEvidence: { recheck: "NOT_HIT" },
     });
     vi.mocked(api.listIssueEvents).mockResolvedValue([]);
+    vi.mocked(api.getIssue).mockResolvedValue(DETAIL_ISSUE);
   });
 
   it("未运行的类显示「—」而不是 0；真跑过且零问题的类显示 0", async () => {
@@ -248,5 +288,93 @@ describe("GovernanceQualityPanel", () => {
     await user.click(screen.getByRole("button", { name: /复\s*检/ }));
     await waitFor(() => expect(api.recheckIssue).toHaveBeenCalledTimes(1));
     expect(vi.mocked(api.recheckIssue).mock.calls[0][0]).toBe(11);
+  });
+
+  it("回链参数按 objectKey / versionKey 精确过滤，admin 才显示来源反馈案件", async () => {
+    renderPanel([
+      "/data-quality?tab=governanceQuality&objectKey=class:DEMO&versionKey=v1&caseId=7",
+    ]);
+    await waitFor(() => expect(screen.getByTestId("govq-panel")).toBeTruthy());
+
+    await waitFor(() =>
+      expect(api.listIssues).toHaveBeenCalledWith({
+        limit: 200,
+        objectKey: "class:DEMO",
+        versionKey: "v1",
+      }),
+    );
+    const banner = screen.getByTestId("govq-backlink-banner");
+    expect(banner.textContent).toContain("class:DEMO");
+    expect(banner.textContent).toContain("v1");
+    expect(banner.textContent).toContain("来源反馈案件 #7");
+    expect(screen.getByTestId("govq-backlink-open-feedback")).toBeTruthy();
+  });
+
+  it("普通用户打开回链参数：不显示反馈案件号与管理员链接", async () => {
+    useAuthStore.setState({ user: NORMAL_USER });
+    renderPanel([
+      "/data-quality?tab=governanceQuality&objectKey=class:DEMO&versionKey=v1&caseId=7",
+    ]);
+    await waitFor(() => expect(screen.getByTestId("govq-panel")).toBeTruthy());
+
+    const banner = screen.getByTestId("govq-backlink-banner");
+    expect(banner.textContent).not.toContain("来源反馈案件");
+    expect(screen.queryByTestId("govq-backlink-open-feedback")).toBeNull();
+  });
+
+  it("问题详情显示原运行、版本、责任人、原因、复检结果与 admin 回链", async () => {
+    const user = userEvent.setup();
+    renderPanel();
+    await waitFor(() => expect(screen.getByTestId("govq-panel")).toBeTruthy());
+
+    await user.click(screen.getByTestId("govq-detail-11"));
+    await waitFor(() => expect(api.getIssue).toHaveBeenCalledWith(11));
+    await waitFor(() => expect(screen.getByText("问题详情")).toBeTruthy());
+
+    const body = document.body.textContent ?? "";
+    expect(body).toContain("exec-b4-detail");
+    expect(body).toContain("run-b4-detail");
+    expect(body).toContain("v1");
+    expect(body).toContain("zhangmin");
+    expect(body).toContain("在本体类卡片补责任部门与责任人");
+    expect(body).toContain("复检通过（未再命中）");
+    expect(body).toContain("反馈案件 #7");
+    // admin 能看到反馈回链与详情里的管理员操作。
+    expect(screen.getByTestId("govq-detail-feedback-7")).toBeTruthy();
+    expect(screen.getByTestId("govq-detail-recheck")).toBeTruthy();
+  });
+
+  it("详情 404 只给通用错误文案，不泄露标题、版本或链接", async () => {
+    useAuthStore.setState({ user: NORMAL_USER });
+    vi.mocked(api.getIssue).mockRejectedValueOnce(
+      Object.assign(new Error("not found"), { status: 404 }),
+    );
+    renderPanel(["/data-quality?tab=governanceQuality&issueId=99"]);
+    await waitFor(() => expect(screen.getByTestId("govq-panel")).toBeTruthy());
+
+    await waitFor(() =>
+      expect(screen.getByTestId("govq-detail-error")).toBeTruthy(),
+    );
+    const errorText = screen.getByTestId("govq-detail-error").textContent ?? "";
+    expect(errorText).toContain("无法查看该问题");
+    expect(document.body.textContent).not.toContain("详情里的隐藏对象");
+    expect(document.body.textContent).not.toContain("zhangmin");
+    expect(screen.queryByTestId("govq-detail-recheck")).toBeNull();
+    expect(screen.queryByTestId("govq-detail-feedback-7")).toBeNull();
+  });
+
+  it("普通用户打开详情也看不到管理员专属操作", async () => {
+    useAuthStore.setState({ user: NORMAL_USER });
+    const user = userEvent.setup();
+    renderPanel();
+    await waitFor(() => expect(screen.getByTestId("govq-panel")).toBeTruthy());
+
+    await user.click(screen.getByTestId("govq-detail-11"));
+    await waitFor(() => expect(api.getIssue).toHaveBeenCalledWith(11));
+    await waitFor(() => expect(screen.getByText("问题详情")).toBeTruthy());
+    expect(screen.queryByTestId("govq-detail-recheck")).toBeNull();
+    expect(screen.queryByTestId("govq-detail-acknowledge")).toBeNull();
+    expect(screen.queryByTestId("govq-detail-open-run")).toBeNull();
+    expect(screen.queryByTestId("govq-detail-feedback-7")).toBeNull();
   });
 });

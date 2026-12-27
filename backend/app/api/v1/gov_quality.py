@@ -39,28 +39,41 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser, getCurrentUser, getDb, requireAdmin
 from app.domain.gov_quality_schemas import (
+    GovQualityBackLinkRead,
     GovQualityCategoryRead,
+    GovQualityFeedbackLinkRead,
     GovQualityIssueEventRead,
     GovQualityIssueRead,
+    GovQualityRecheckRead,
     GovQualityRuleRead,
     GovQualityScanBatchRead,
     GovQualityScanResultRead,
+    GovQualitySourceRunRead,
     GovQualitySummaryRead,
     GovQualityTrendRead,
 )
+from app.services.gov_quality import context as issueContext
 from app.services.gov_quality import queries, scanner
 from app.services.gov_quality.gate import scanEnabled
+from app.services.gov_quality.linkage import issueBackLink
 from app.services.gov_quality.rule_catalog import CATEGORY_TITLES, RULES
-from app.services.gov_quality.visibility import isVisible
+from app.services.gov_quality.visibility import isAdmin as isAdminUser
 
 router = APIRouter(prefix="/governance/quality", tags=["governance-quality"])
 
 
-def _toIssueRead(issue) -> GovQualityIssueRead:  # noqa: ANN001 -- ORM 行
-    """ORM 行 → DTO（含「跳回有权维护页」的路由）。"""
+def _toIssueRead(issue, context: dict | None = None) -> GovQualityIssueRead:  # noqa: ANN001 -- ORM 行
+    """ORM 行 → DTO（含「跳回有权维护页」的路由；详情端点再带上下文）。
+
+    ⚠️ **只给可见问题构造 DTO**（不可见在查询层就被剔除 / 404）⇒ 无权对象
+    拿不到标题、数量、版本或链接。
+    """
     from app.services.gov_quality.rule_catalog import RULES_BY_KEY
 
     spec = RULES_BY_KEY.get(issue.rule_key)
+    ctx = context or {}
+    sourceRun = ctx.get("sourceRun")
+    lastRecheck = ctx.get("lastRecheck")
     return GovQualityIssueRead(
         id=issue.id,
         object_key=issue.object_key,
@@ -83,6 +96,16 @@ def _toIssueRead(issue) -> GovQualityIssueRead:  # noqa: ANN001 -- ORM 行
         close_evidence=issue.close_evidence,
         evidence=issue.evidence,
         maintenance_path=spec.maintenancePath if spec else "",
+        remediation=spec.remediation if spec else "",
+        source_run=GovQualitySourceRunRead(**sourceRun) if sourceRun else None,
+        last_recheck=GovQualityRecheckRead(**lastRecheck) if lastRecheck else None,
+        feedback_links=[
+            GovQualityFeedbackLinkRead(**link)
+            for link in (ctx.get("feedbackLinks") or [])
+        ],
+        back_link=GovQualityBackLinkRead(
+            **(ctx.get("backLink") or issueBackLink(issue))
+        ),
     )
 
 
@@ -146,12 +169,24 @@ async def listQualityIssues(
     session: AsyncSession = Depends(getDb),
     category: Annotated[str | None, Query()] = None,
     status: Annotated[str | None, Query()] = None,
+    objectKey: Annotated[str | None, Query(max_length=200)] = None,
+    versionKey: Annotated[str | None, Query(max_length=64)] = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> list[GovQualityIssueRead]:
-    """问题台账（**只返回当前用户可见的**问题）。"""
+    """问题台账（**只返回当前用户可见的**问题）。
+
+    ``objectKey`` / ``versionKey``：反馈页回链定位的**精确**过滤（先可见性、后分页）。
+    """
     issues, _total = await queries.listIssues(
-        session, user, category=category, status=status, limit=limit, offset=offset
+        session,
+        user,
+        category=category,
+        status=status,
+        objectKey=objectKey,
+        versionKey=versionKey,
+        limit=limit,
+        offset=offset,
     )
     return [_toIssueRead(issue) for issue in issues]
 
@@ -162,13 +197,17 @@ async def readQualityIssue(
     user: CurrentUser = Depends(getCurrentUser),
     session: AsyncSession = Depends(getDb),
 ) -> GovQualityIssueRead:
-    """单条问题（不可见 ⇒ 404，不泄露存在性）。"""
+    """单条问题（不可见 ⇒ 404，不泄露存在性）。
+
+    详情带**获准原运行 / 复检结果 / 回链参数**；反馈案件回链**仅 admin**。
+    """
     issue = await queries.getIssue(session, user, issueId)
     if issue is None:
-        from fastapi import HTTPException
-
         raise HTTPException(status_code=404, detail="quality issue not found")
-    return _toIssueRead(issue)
+    context = await issueContext.buildIssueContext(
+        session, issue, isAdmin=isAdminUser(user)
+    )
+    return _toIssueRead(issue, context=context)
 
 
 @router.get("/issues/{issueId}/events", response_model=list[GovQualityIssueEventRead])
@@ -202,15 +241,24 @@ async def acknowledgeQualityIssue(
     issueId: int,
     _admin: CurrentUser = Depends(requireAdmin),
     session: AsyncSession = Depends(getDb),
+    responsibleUser: Annotated[str | None, Query(max_length=100)] = None,
     responsible_user: Annotated[str | None, Query(max_length=100)] = None,
     owner: Annotated[str | None, Query(max_length=100)] = None,
 ) -> GovQualityIssueRead:
-    """**认领 / 派单**（挂责任人，状态转整改中）。"""
+    """**认领 / 派单**（挂责任人，状态转整改中）。
+
+    ⚠️ 查询参数口径：前端按 camelCase 契约发 ``responsibleUser``（与全仓 JSON
+    契约一致）；同时兼容旧的 ``responsible_user``（缺省回退）——
+    否则前端「认领」传了责任人却被静默忽略（V1.5.2 B4 核对发现）。
+    """
+    selectedResponsible = (
+        responsibleUser if responsibleUser is not None else responsible_user
+    )
     issue = await scanner.acknowledgeIssue(
         session,
         issueId=issueId,
         actor=_admin.userId,
-        responsibleUser=responsible_user,
+        responsibleUser=selectedResponsible,
         owner=owner,
     )
     return _toIssueRead(issue)

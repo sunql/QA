@@ -44,6 +44,45 @@ export interface GovQualityRule {
   maintenancePath: string;
 }
 
+/** 问题的**获准原运行**（标识级；无法确认时后端返回 null，不伪造）。 */
+export interface GovSourceRun {
+  executionId: string;
+  runId: string | null;
+  appKey: string | null;
+  versionNo: number | null;
+  sessionId: string | null;
+}
+
+/** 最近一次**复检结论**（`NOT_RUN` / `ERROR` 如实保留，未知不当通过）。 */
+export interface GovRecheckResult {
+  outcome: string;
+  eventType: string;
+  batchNo: string | null;
+  actor: string | null;
+  checkedAt: string | null;
+}
+
+/** 问题 → 反馈案件回链（**仅 admin** 返回）。 */
+export interface GovFeedbackLink {
+  caseId: number;
+  feedbackId: number | null;
+  executionId: string;
+  state: string;
+  relation: string;
+  versionMatch: boolean;
+}
+
+/** B4 回链参数（反馈页 ↔ 质量页共用 `gov01-quality-link/v1`）。 */
+export interface GovBackLink {
+  protocolVersion: string;
+  objectKey: string;
+  versionKey: string;
+  executionId: string | null;
+  caseId: number | null;
+  issueId: number | null;
+  path: string;
+}
+
 /** 一条质量问题（对象 × 规则 × 版本）。 */
 export interface GovQualityIssue {
   id: number;
@@ -72,6 +111,16 @@ export interface GovQualityIssue {
   /** 命中证据（标识级）。 */
   evidence: Record<string, unknown> | null;
   maintenancePath: string;
+  /** 处置建议（规则清单口径，= 问题的原因 / 怎么办说明）。 */
+  remediation?: string;
+  /** 获准原运行（仅详情端点填充）。 */
+  sourceRun?: GovSourceRun | null;
+  /** 最近一次复检结果（仅详情端点填充）。 */
+  lastRecheck?: GovRecheckResult | null;
+  /** 反馈案件回链（仅 admin；普通用户恒为空）。 */
+  feedbackLinks?: GovFeedbackLink[];
+  /** 回链参数（对象键 / 版本键 / 问题号）。 */
+  backLink?: GovBackLink | null;
 }
 
 /** 问题状态流水（追加写）。 */
@@ -140,6 +189,10 @@ export interface GovQualityScanResult {
 export interface GovQualityIssueParams {
   category?: string;
   status?: string;
+  /** 回链定位：按对象键精确过滤（先可见性、后过滤）。 */
+  objectKey?: string;
+  /** 回链定位：按版本键精确过滤（同对象不同版本各归各）。 */
+  versionKey?: string;
   limit?: number;
   offset?: number;
 }

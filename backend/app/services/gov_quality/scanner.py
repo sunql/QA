@@ -448,6 +448,10 @@ async def recheckIssue(
                 )
             )
         else:
+            # ⚠️ 「已整改待复检」（``RESOLVED``）复检仍命中 ⇒ **退回整改中**：
+            # 整改未通过复检不得停在「待复检」（V1.5.2 L3.04「仍错保持开放」）。
+            if issue.status == STATUS_RESOLVED:
+                issue.status = STATUS_IN_PROGRESS
             session.add(
                 GovQualityIssueEvent(
                     issue_id=issue.id,

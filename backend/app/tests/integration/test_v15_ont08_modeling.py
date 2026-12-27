@@ -689,21 +689,41 @@ async def test_merge_records_target_without_creating_draft(
     assert after["mergedInto"] == "class:PurOrderExisting"
 
 
-async def test_relation_candidate_is_not_draftable(
+async def test_relation_candidate_creates_semantic_relation_draft(
     modelingClient: AsyncClient, dbSession: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """**关系候选不可落草稿** ⇒ 409（草稿类型缺口 ⇒ 登记不改，同 ONT-07 先例）。"""
+    """关系候选 ⇒ 接 C1 的 ``SEMANTIC_RELATION`` 草稿（**生效表不变**）。
+
+    V1.5.2：C1 草稿类型已覆盖语义关系 ⇒ 按 ``draft-contract.json`` 的
+    ``C4_ONT-08_modeling.RELATION_candidate`` 映射（端点类须已生效）。
+    """
+    from app.domain.models import OntologyRelation
+
     ids = await _seed(dbSession)
+    for name in ("PurOrder", "PurOrderItem"):
+        dbSession.add(
+            OntologyClass(
+                class_name=name,
+                class_alias=name,
+                source_table=name.upper(),
+                object_type="Master",
+                created_by="ont08-admin",
+                version=1,
+            )
+        )
+    await dbSession.commit()
+
     _installFakeModel(
         monkeypatch,
         [
             _candidateJson(
                 candidateType="RELATION",
-                targetKey="relation:PurOrder->PurOrderItem",
+                targetKey="relation:PurOrder#CONTAINS#PurOrderItem",
                 payload={
                     "sourceClass": "PurOrder",
                     "targetClass": "PurOrderItem",
                     "relationType": "CONTAINS",
+                    "description": "采购订单包含订单明细",
                 },
             )
         ],
@@ -718,14 +738,42 @@ async def test_relation_candidate_is_not_draftable(
     response = await modelingClient.post(
         f"{_PREFIX}/candidates/{candidate['id']}/accept", json={}, headers=_ADMIN
     )
-    assert response.status_code == 409
-    assert "ONT08_EDIT_NOT_DRAFTABLE" in response.text
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["status"] == "ACCEPTED"
+    assert body["draftRef"] == f"ont08-{candidate['id']}"
+
+    draft = (
+        await dbSession.execute(
+            select(KnowledgeDraftChange).where(
+                KnowledgeDraftChange.draft_key == body["draftRef"]
+            )
+        )
+    ).scalar_one()
+    assert draft.target_kind == "SEMANTIC_RELATION"
+    assert draft.operation == "CREATE"
+    assert draft.payload == {
+        "sourceClassName": "PurOrder",
+        "targetClassName": "PurOrderItem",
+        "relationType": "CONTAINS",
+        "description": "采购订单包含订单明细",
+    }
+    assert draft.status == "DRAFT"
+
+    # **生效语义关系表一字未变**（草稿不发布 ⇒ 不落 ontology_relation）。
+    relations = (
+        await dbSession.execute(select(func.count(OntologyRelation.id)))
+    ).scalar_one()
+    assert relations == 0
 
 
 async def test_rule_candidate_is_not_draftable(
     modelingClient: AsyncClient, dbSession: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """**规则候选交 RULE-01 审阅** ⇒ 本包不落草稿、不自行发布（409）。"""
+    """**规则候选交 RULE-01 审阅** ⇒ 本包不落草稿、不自行发布（409）。
+
+    V1.5.2：B2（RULE-01）审阅契约未合入主线前保持 409（不静默降级）。
+    """
     ids = await _seed(dbSession)
     _installFakeModel(
         monkeypatch,

@@ -20,19 +20,23 @@
 ``DESCRIPTION``         ``CLASS`` 或 ``PROPERTY`` / ``UPDATE``（补说明）
 ``METRIC_LINK``         ``DOCUMENT_RELATION`` / ``CREATE``（指标 ↔ 文档）
 ``TERM``                术语字典**待审候选**（``PENDING_REVIEW`` ⇒ 不进 prompt）
-``RELATION``            **不可落草稿** ⇒ 409 ``ONT08_EDIT_NOT_DRAFTABLE``
+``RELATION``            ``SEMANTIC_RELATION`` / ``CREATE``（V1.5.2 C1 契约）
 ``RULE``                **交 RULE-01 审阅单**（不自行发布、不写生效规则集）
 ======================  ==================================================
 
-⚠️ ``RELATION`` / ``RULE`` 的缺口**照 ONT-07 先例**（``ONT07_EDIT_NOT_DRAFTABLE``）
-**登记不改** ⇒ 主控裁决是否扩展草稿类型。
+⚠️ ``RELATION`` 依赖 C1 草稿类型（V1.5.2 INT-02 已加 ``SEMANTIC_RELATION``）
+⇒ 按 ``draft-contract.json`` 的 ``C4_ONT-08_modeling.RELATION_candidate`` 映射；
+端点类必须已在本体**生效**（同批新建的类不能直接当端点 ⇒ 先发布类再建关系）。
+
+⚠️ ``RULE`` 仍**等 B2（RULE-01）审阅契约**（未合入时保持 409
+``ONT08_EDIT_NOT_DRAFTABLE``，不静默降级）。
 """
 
 from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Sequence
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -45,6 +49,7 @@ from app.domain.ontology_modeling_models import (
     CANDIDATE_STATUS_MODIFIED,
     CANDIDATE_STATUS_PROPOSED,
     CANDIDATE_STATUS_REJECTED,
+    CANDIDATE_STATUS_VOID,
     CANDIDATE_TYPE_DESCRIPTION,
     CANDIDATE_TYPE_METRIC_LINK,
     CANDIDATE_TYPE_OBJECT,
@@ -56,6 +61,7 @@ from app.domain.ontology_modeling_models import (
     EVENT_MERGED,
     EVENT_MODIFIED,
     EVENT_REJECTED,
+    EVENT_VOID,
     ModelingCandidate,
     ModelingCandidateEvent,
 )
@@ -64,6 +70,7 @@ from app.services.knowledge.draft_change_service import (
     KIND_CLASS,
     KIND_DOCUMENT_RELATION,
     KIND_PROPERTY,
+    KIND_SEMANTIC_RELATION,
     OPERATION_CREATE,
     OPERATION_UPDATE,
     DraftItemInput,
@@ -88,6 +95,9 @@ DOC_RELATION_TYPE = "OTHER"
 #: 草稿键前缀（一次接受 = 一个草稿组）。
 DRAFT_KEY_PREFIX = "ont08"
 
+#: 单次批量作废最多多少条候选（防一次请求失控）。
+MAX_VOID_BATCH = 200
+
 
 @dataclass(frozen=True, slots=True)
 class DraftOutcome:
@@ -109,6 +119,14 @@ class ReviewOutcome:
     status: str
     draft_ref: str | None
     note: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class VoidOutcome:
+    """一次**批量作废**的结果（不可变）。"""
+
+    voided_ids: tuple[int, ...]
+    skipped_ids: tuple[int, ...]
 
 
 class OntologyModelingReviewService:
@@ -270,6 +288,59 @@ class OntologyModelingReviewService:
             note=note,
         )
 
+    async def voidCandidates(
+        self,
+        session: AsyncSession,
+        *,
+        candidateIds: Sequence[int],
+        actor: str,
+        note: str | None = None,
+    ) -> VoidOutcome:
+        """**按批作废**未发布候选（保留人工决定 / 审计 / 幂等）。
+
+        - 只作废 ``PROPOSED`` / ``INVALID``（尚无人工决定）；
+        - 已决（接受 / 修改 / 合并 / 驳回）与已 ``VOID`` 的候选 ⇒ **跳过**
+          （不覆盖人工决定，也不重复写事件）；
+        - 不存在的 id 同样跳过（调用方从 ``skippedIds`` 能看到）。
+        """
+        ids = list(dict.fromkeys(int(item) for item in candidateIds))
+        if not ids:
+            raise ValidationError("要作废的候选列表为空")
+        if len(ids) > MAX_VOID_BATCH:
+            raise ValidationError(f"单次最多作废 {MAX_VOID_BATCH} 条候选")
+        rows = (
+            await session.execute(
+                select(ModelingCandidate).where(ModelingCandidate.id.in_(ids))
+            )
+        ).scalars().all()
+        byId = {row.id: row for row in rows}
+        voided: list[int] = []
+        skipped: list[int] = []
+        reason = note or "批量作废未发布候选"
+        for candidateId in ids:
+            candidate = byId.get(candidateId)
+            if candidate is None or candidate.status not in (
+                CANDIDATE_STATUS_PROPOSED,
+                CANDIDATE_STATUS_INVALID,
+            ):
+                skipped.append(candidateId)
+                continue
+            candidate.status = CANDIDATE_STATUS_VOID
+            candidate.decided_by = actor
+            candidate.decision_note = reason
+            session.add(
+                ModelingCandidateEvent(
+                    candidate_id=candidate.id,
+                    action=EVENT_VOID,
+                    actor=actor,
+                    note=reason,
+                    snapshot=_snapshot(candidate),
+                )
+            )
+            voided.append(candidateId)
+        await session.commit()
+        return VoidOutcome(voided_ids=tuple(voided), skipped_ids=tuple(skipped))
+
     # ------------------------------------------------------------ 内部
 
     async def _load(
@@ -373,12 +444,17 @@ class OntologyModelingReviewService:
             return await self._submitTermCandidate(
                 session, candidate=candidate, payload=payload, actor=actor
             )
-        elif candidateType in (CANDIDATE_TYPE_RELATION, CANDIDATE_TYPE_RULE):
+        elif candidateType == CANDIDATE_TYPE_RELATION:
+            item = _relationItem(payload)
+        elif candidateType == CANDIDATE_TYPE_RULE:
+            # RULE 候选**交 RULE-01（B2）审阅**：审阅契约若未合入 ⇒ 明确 409，
+            # 不静默降级、不写生效规则集。
             raise ConflictError(
-                f"{candidateType} 候选当前不可落草稿（草稿类型未覆盖）",
+                "RULE 候选交 RULE-01 审阅（B2 审阅契约尚未合入）⇒ 本包不落草稿",
                 details={
                     "code": CODE_NOT_DRAFTABLE,
                     "candidateType": candidateType,
+                    "pendingPackage": "RULE-01",
                 },
             )
         else:
@@ -513,6 +589,38 @@ class OntologyModelingReviewService:
         return row is not None
 
 
+def _relationItem(payload: dict[str, Any]) -> DraftItemInput:
+    """关系候选 ⇒ C1 语义关系草稿（``SEMANTIC_RELATION`` / ``CREATE``）。
+
+    字段映射以 ``Harness/changes/2026-12-27-v152-int-02/draft-contract.json``
+    的 ``C4_ONT-08_modeling.RELATION_candidate`` 为准：
+    ``sourceClass`` → ``sourceClassName``、``targetClass`` → ``targetClassName``；
+    C1 只允许身份三元组 + ``description`` ⇒ 只带这四个键（不整包透传）。
+    """
+    sourceClass = str(payload.get("sourceClass") or "").strip()
+    targetClass = str(payload.get("targetClass") or "").strip()
+    relationType = str(payload.get("relationType") or "").strip()
+    if not sourceClass or not targetClass or not relationType:
+        raise ConflictError(
+            "关系候选缺 sourceClass / targetClass / relationType ⇒ 无法落草稿",
+            details={"code": CODE_NOT_DRAFTABLE},
+        )
+    draftPayload: dict[str, Any] = {
+        "sourceClassName": sourceClass,
+        "targetClassName": targetClass,
+        "relationType": relationType,
+    }
+    description = str(payload.get("description") or "").strip()
+    if description:
+        draftPayload["description"] = description
+    return DraftItemInput(
+        kind=KIND_SEMANTIC_RELATION,
+        operation=OPERATION_CREATE,
+        targetId=None,
+        payload=draftPayload,
+    )
+
+
 def _draftPayload(
     payload: dict[str, Any], exclude: tuple[str, ...]
 ) -> dict[str, Any]:
@@ -537,6 +645,8 @@ def _snapshot(candidate: ModelingCandidate) -> dict[str, Any]:
 
 __all__ = [
     "CODE_NOT_DRAFTABLE",
+    "MAX_VOID_BATCH",
     "OntologyModelingReviewService",
     "ReviewOutcome",
+    "VoidOutcome",
 ]

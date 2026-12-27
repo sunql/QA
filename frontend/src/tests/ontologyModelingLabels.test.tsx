@@ -422,6 +422,7 @@ describe("pages/discovery/ModelingPanel · 中文说明呈现", () => {
       expect(screen.getByText(/数据 · 决定读哪个库、哪批文档/)).toBeTruthy();
     });
     expect(screen.getByText(/数据 · 留空 = 你有权访问的全部表/)).toBeTruthy();
+    expect(screen.getByText(/数据 · 留空 = 不读取任何文档/)).toBeTruthy();
   });
 
   it("载荷形状不对（不是数组）⇒ 退化成空列表，不整页白屏", async () => {

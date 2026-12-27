@@ -15,7 +15,8 @@
  * 口径（必须与后端一致，前端不得自己解释）：
  * - **接受 / 修改只生成草稿** ⇒ 生效本体在发布前**一个字都不变**；
  * - **无来源候选**（`status=INVALID`）**不可采纳** ⇒ 前端直接不给「接受」按钮；
- * - **关系 / 规则候选**当前**不可落草稿**（409 `ONT08_EDIT_NOT_DRAFTABLE`）。
+ * - **关系候选**接 C1 的 `SEMANTIC_RELATION` 草稿类型（V1.5.2）⇒ 可落草稿；
+ * - **规则候选**交 RULE-01 审阅（B2 契约未合入时 409 `ONT08_EDIT_NOT_DRAFTABLE`）。
  *
  * ⚠️ **全部端点都带 `silentErrors`**：错误**一律由页面自己分流**
  * （建模页已有「处置失败 + 你该怎么办」提示与「需要管理员权限」显式提示）
@@ -142,6 +143,40 @@ export interface ModelingBaselineByType {
   correct: number;
   missed: number;
   falsePositive: number;
+}
+
+/** 草稿项（INT-02 草稿契约 `v152-int02/1.0`）。 */
+export interface KnowledgeDraftItem {
+  id: number;
+  itemOrder: number;
+  kind: string;
+  operation: string;
+  targetId: number | null;
+  payload: Record<string, unknown>;
+  status: string;
+}
+
+/** 草稿组（按 draftKey 成组）。 */
+export interface KnowledgeDraftGroup {
+  draftKey: string;
+  status: string;
+  baseReleaseId: number | null;
+  createdBy: string;
+  items: KnowledgeDraftItem[];
+}
+
+/** 读回一份草稿（INT-02：`GET /api/v1/knowledge-drafts/{draftKey}`）。
+ *
+ * ⚠️ 只读回读 ⇒ 不发布、不改生效本体；用于「接受候选后确认草稿内容」。
+ */
+export async function getKnowledgeDraft(
+  draftKey: string,
+): Promise<KnowledgeDraftGroup> {
+  const res = await httpClient.get<KnowledgeDraftGroup>(
+    `/knowledge-drafts/${encodeURIComponent(draftKey)}`,
+    { silentErrors: true },
+  );
+  return res.data;
 }
 
 /** 效果基线（**全部数字可复算**）。 */

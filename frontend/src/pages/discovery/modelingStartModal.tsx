@@ -1,4 +1,4 @@
-/** ONT-08 · 「发起建模」弹窗（选发现源 + 可选指定表）。
+/** ONT-08 · 「发起建模」弹窗（选发现源 + 可选指定表 / 文档）。
  *
  * ⚠️ 单独成文件的理由：自解释表单（每个输入项标了归属），与面板取数无关。
  */
@@ -16,14 +16,24 @@ export function ModelingStartModal(props: {
   sources: DiscoverySource[];
   sourceId: number | undefined;
   tableNamesText: string;
+  documentIdsText: string;
   starting: boolean;
   t: Translate;
   onCancel: () => void;
   onOk: () => void;
   onSourceChange: (value: number | undefined) => void;
   onTableNamesChange: (value: string) => void;
+  onDocumentIdsChange: (value: string) => void;
 }): JSX.Element {
-  const { open, sources, sourceId, tableNamesText, starting, t } = props;
+  const {
+    open,
+    sources,
+    sourceId,
+    tableNamesText,
+    documentIdsText,
+    starting,
+    t,
+  } = props;
   return (
     <Modal
       open={open}
@@ -61,6 +71,17 @@ export function ModelingStartModal(props: {
           onChange={(event) => props.onTableNamesChange(event.target.value)}
         />
         <Text type="secondary">{t("ontologyModeling.tableNamesHint")}</Text>
+        <ModelingFieldLabel
+          label={t("ontologyModeling.documentIds")}
+          belongs={t("ontologyModeling.fieldBelongs.documentIds")}
+        />
+        <Input
+          data-testid="ontology-modeling-documents"
+          placeholder={t("ontologyModeling.documentIdsPlaceholder")}
+          value={documentIdsText}
+          onChange={(event) => props.onDocumentIdsChange(event.target.value)}
+        />
+        <Text type="secondary">{t("ontologyModeling.documentIdsHint")}</Text>
       </Space>
     </Modal>
   );

@@ -16,6 +16,7 @@ vi.mock("../api/client", () => ({ httpClient: httpMock }));
 import {
   acceptModelingCandidate,
   createModelingRun,
+  getKnowledgeDraft,
   listModelingCandidates,
   listModelingRuns,
   mergeModelingCandidate,
@@ -186,6 +187,18 @@ describe("api/ontologyModeling", () => {
       tableNames: null,
     }, { silentErrors: true });
   });
+
+  it("草稿回读：GET /knowledge-drafts/{draftKey}（只读，不发布）", async () => {
+    httpMock.get.mockResolvedValue({
+      data: { draftKey: "ont08-7", status: "DRAFT", items: [] },
+    });
+
+    await getKnowledgeDraft("ont08-7");
+
+    expect(httpMock.get).toHaveBeenCalledWith("/knowledge-drafts/ont08-7", {
+      silentErrors: true,
+    });
+  });
 });
 
 describe("pages/discovery/ModelingPanel", () => {
@@ -267,9 +280,9 @@ describe("pages/discovery/ModelingPanel", () => {
   // 建模接口**全部 admin-only** ⇒ 非管理员拿到 403；此前所有 catch 都是空的
   // ⇒ 界面一片空白 ⇒ 看起来像功能坏了 ⇒ 必须显式说「需要管理员权限」。
   // ⚠ 回归（2026-12-26 用户实测）：接受 RULE 候选 ⇒ 后端 409
-  // 「RULE 候选当前不可落草稿（草稿类型未覆盖）」⇒ 前端必须提前挡住，
-  // 而不是让用户填完备注再吃一个必然失败的 409。
-  it("RELATION / RULE 候选不给「接受」「修改」（后端必然 409）", async () => {
+  // 「RULE 候选当前不可落草稿」⇒ 前端必须提前挡住，而不是让用户填完备注再吃一个必败的 409。
+  // ⚠ V1.5.2：RELATION 已接 C1 的 SEMANTIC_RELATION 草稿类型 ⇒ 不再提前禁用。
+  it("RULE 候选不给「接受」「修改」；RELATION 可落草稿", async () => {
     httpMock.get.mockImplementation(async (url: string) => {
       if (url === "/ontology-modeling/runs") return { data: [RUN] };
       if (url === "/ontology-modeling/candidates") {
@@ -289,14 +302,17 @@ describe("pages/discovery/ModelingPanel", () => {
     await waitFor(() => {
       // 候选类型现在显示**中文**（不再直接显示 OBJECT / RULE）
       expect(screen.getByText("规则")).toBeTruthy();
+      expect(screen.getByText("关系")).toBeTruthy();
     });
+    // 第一行 RULE ⇒ 接受 / 修改禁用；第二行 RELATION ⇒ 可用。
     const accepts = screen.getAllByText("接受");
     const modifies = screen.getAllByText("修改");
     expect(accepts.length).toBe(2);
     expect(modifies.length).toBe(2);
-    for (const link of [...accepts, ...modifies]) {
-      expect(link.getAttribute("aria-disabled")).toBe("true");
-    }
+    expect(accepts[0].getAttribute("aria-disabled")).toBe("true");
+    expect(modifies[0].getAttribute("aria-disabled")).toBe("true");
+    expect(accepts[1].getAttribute("aria-disabled")).toBe("false");
+    expect(modifies[1].getAttribute("aria-disabled")).toBe("false");
   });
 
   // ⚠ 回归（2026-12-26 用户实测）：在 A 上写了备注、取消、再点 B ⇒ B 带着 A 的备注。
@@ -389,7 +405,103 @@ describe("pages/discovery/ModelingPanel", () => {
       expect(httpMock.post).toHaveBeenCalledWith("/ontology-modeling/runs", {
         sourceId: 2,
         tableNames: null,
+        documentIds: null,
       }, { silentErrors: true });
     });
+  });
+
+  it("「发起建模」可指定文档 ⇒ POST /runs 带 documentIds", async () => {
+    httpMock.get.mockImplementation(async (url: string) => {
+      if (url === "/ontology-modeling/runs") return { data: [RUN] };
+      if (url === "/ontology-modeling/candidates") return { data: [CANDIDATE] };
+      if (url === "/ontology-modeling/baseline") return { data: BASELINE };
+      if (url === "/ontology-discovery/sources") {
+        return { data: { rows: [{ id: 2, name: "THBI Oracle" }], total: 1 } };
+      }
+      return { data: [] };
+    });
+    httpMock.post.mockResolvedValue({ data: RUN });
+
+    renderPanel();
+
+    fireEvent.click(await screen.findByTestId("ontology-modeling-start"));
+    const sourceSelect = await screen.findByTestId("ontology-modeling-source");
+    fireEvent.mouseDown(sourceSelect.querySelector(".ant-select-selector") ?? sourceSelect);
+    fireEvent.click(await screen.findByText("THBI Oracle (#2)"));
+    fireEvent.change(screen.getByTestId("ontology-modeling-documents"), {
+      target: { value: "DOC-1, DOC-2" },
+    });
+    const okButton = await within(
+      await screen.findByRole("dialog"),
+    ).findByRole("button", { name: /发\s*起\s*建\s*模/ });
+    fireEvent.click(okButton);
+
+    await waitFor(() => {
+      expect(httpMock.post).toHaveBeenCalledWith(
+        "/ontology-modeling/runs",
+        { sourceId: 2, tableNames: null, documentIds: ["DOC-1", "DOC-2"] },
+        { silentErrors: true },
+      );
+    });
+  });
+
+  it("已接受的候选可回读生成的草稿（只读，不改生效本体）", async () => {
+    httpMock.get.mockImplementation(async (url: string) => {
+      if (url === "/ontology-modeling/runs") return { data: [RUN] };
+      if (url === "/ontology-modeling/candidates") {
+        return {
+          data: [
+            {
+              ...CANDIDATE,
+              id: 7,
+              status: "ACCEPTED",
+              draftRef: "ont08-7",
+            },
+          ],
+        };
+      }
+      if (url === "/ontology-modeling/baseline") return { data: BASELINE };
+      if (url === "/knowledge-drafts/ont08-7") {
+        return {
+          data: {
+            draftKey: "ont08-7",
+            status: "DRAFT",
+            baseReleaseId: null,
+            createdBy: "admin",
+            items: [
+              {
+                id: 1,
+                itemOrder: 1,
+                kind: "CLASS",
+                operation: "CREATE",
+                targetId: null,
+                payload: { className: "PurOrder" },
+                status: "DRAFT",
+              },
+            ],
+          },
+        };
+      }
+      return { data: [] };
+    });
+
+    const { container } = renderPanel();
+    await waitFor(() => expect(screen.getByText("class:PurOrder")).toBeTruthy());
+    fireEvent.click(
+      container.querySelector(".ant-table-row-expand-icon") as Element,
+    );
+    fireEvent.click(await screen.findByTestId("ontology-modeling-load-draft"));
+
+    await waitFor(() =>
+      expect(httpMock.get).toHaveBeenCalledWith("/knowledge-drafts/ont08-7", {
+        silentErrors: true,
+      }),
+    );
+    expect(await screen.findByText(/CLASS · CREATE/)).toBeTruthy();
+    expect(screen.getByText("草稿状态：DRAFT")).toBeTruthy();
+    // 接受 / 修改只落草稿：不会调用任何发布写接口
+    expect(
+      httpMock.post.mock.calls.some((call) => String(call[0]).includes("publish")),
+    ).toBe(false);
   });
 });

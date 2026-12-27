@@ -127,6 +127,8 @@ DECIDED_STATUSES: frozenset[str] = frozenset(
         CANDIDATE_STATUS_MODIFIED,
         CANDIDATE_STATUS_MERGED,
         CANDIDATE_STATUS_REJECTED,
+        # 作废也是人工决定（按批作废）⇒ 重复提取不得复活。
+        CANDIDATE_STATUS_VOID,
     }
 )
 

@@ -182,6 +182,24 @@ class CandidateReviewRead(CamelModel):
     note: str | None = None
 
 
+class CandidateVoidRequest(CamelModel):
+    """**按批作废**未发布候选（已决候选跳过 ⇒ 保留人工决定）。"""
+
+    model_config = {"extra": "forbid"}
+
+    candidate_ids: list[int] = Field(
+        ..., min_length=1, max_length=200, description="要作废的候选 id 列表"
+    )
+    note: str | None = Field(default=None, max_length=2000)
+
+
+class CandidateVoidRead(CamelModel):
+    """批量作废结果（作废的 / 跳过的）。"""
+
+    voided_ids: list[int] = Field(default_factory=list)
+    skipped_ids: list[int] = Field(default_factory=list)
+
+
 class BaselineTypeMetricsRead(CamelModel):
     """按类型拆分的基线指标。"""
 
@@ -230,6 +248,8 @@ __all__ = [
     "CandidateModifyRequest",
     "CandidateRejectRequest",
     "CandidateReviewRead",
+    "CandidateVoidRead",
+    "CandidateVoidRequest",
     "CandidateStatus",
     "CandidateType",
     "ModelingCandidateEventRead",

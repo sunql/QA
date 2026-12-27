@@ -5,9 +5,10 @@
  * 口径（与后端一致，前端不得自己解释）：
  * - **接受 / 修改只生成草稿**（INT-02）⇒ 生效本体在发布前**一个字都不变**；
  * - **无来源候选不可采纳**（后端 409）⇒ 前端不给「接受」按钮；
- * - **关系 / 规则候选当前不可落草稿**（409 `ONT08_EDIT_NOT_DRAFTABLE`）
- *   ⇒ 前端照实回显后端的错误码，不静默吞掉；
- * - **驳回保留历史** ⇒ 处置流水可查（事件列表）。
+ * - **规则候选不可落草稿**（交 RULE-01 审阅；审阅契约未合入时 409
+ *   `ONT08_EDIT_NOT_DRAFTABLE`）⇒ 前端提前说明，不静默吞掉；
+ * - **关系候选已接 C1 的 SEMANTIC_RELATION 草稿**（V1.5.2）⇒ 可接受 / 修改；
+ * - **驳回保留历史** ⇒ 处置流水可查（事件列表）；**草稿可回读**（只读）。
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -26,6 +27,7 @@ import { useTranslation } from "../../i18n";
 import {
   acceptModelingCandidate,
   createModelingRun,
+  getKnowledgeDraft,
   getModelingBaseline,
   listModelingCandidateEvents,
   listModelingCandidates,
@@ -33,6 +35,7 @@ import {
   mergeModelingCandidate,
   modifyModelingCandidate,
   rejectModelingCandidate,
+  type KnowledgeDraftGroup,
   type ModelingBaseline,
   type ModelingCandidate,
   type ModelingCandidateEvent,
@@ -80,7 +83,11 @@ export default function ModelingPanel() {
   const [sources, setSources] = useState<DiscoverySource[]>([]);
   const [sourceId, setSourceId] = useState<number | undefined>();
   const [tableNamesText, setTableNamesText] = useState("");
+  const [documentIdsText, setDocumentIdsText] = useState("");
   const [starting, setStarting] = useState(false);
+  // 草稿回读（只读）：接受候选后确认「到底落了什么草稿」。
+  const [draft, setDraft] = useState<KnowledgeDraftGroup | null>(null);
+  const [draftLoading, setDraftLoading] = useState(false);
   const { pagination } = useTablePagination();
 
   const loadRuns = useCallback(async () => {
@@ -130,7 +137,24 @@ export default function ModelingPanel() {
     void loadCandidates(scopeKey);
     void loadBaseline(scopeKey);
     setEvents([]);
+    setDraft(null);
   }, [scopeKey, loadCandidates, loadBaseline]);
+
+  /** 草稿回读（只读；失败照实回显，不静默吞掉）。 */
+  const loadDraft = useCallback(
+    async (draftRef: string) => {
+      setDraftLoading(true);
+      try {
+        setDraft(await getKnowledgeDraft(draftRef));
+      } catch (error: unknown) {
+        setDraft(null);
+        message.error(describeError(error, t));
+      } finally {
+        setDraftLoading(false);
+      }
+    },
+    [t],
+  );
 
   const openHistory = useCallback(async (candidate: ModelingCandidate) => {
     try {
@@ -182,17 +206,17 @@ export default function ModelingPanel() {
     }
     setStarting(true);
     try {
-      const tableNames = tableNamesText
-        .split(",")
-        .map((item) => item.trim())
-        .filter((item) => item.length > 0);
+      const tableNames = splitList(tableNamesText);
+      const documentIds = splitList(documentIdsText);
       const run = await createModelingRun({
         sourceId,
         tableNames: tableNames.length > 0 ? tableNames : null,
+        documentIds: documentIds.length > 0 ? documentIds : null,
       });
       message.success(t("ontologyModeling.started"));
       setStartOpen(false);
       setTableNamesText("");
+      setDocumentIdsText("");
       await loadRuns();
       setScopeKey(run.scopeKey);
     } catch (error: unknown) {
@@ -200,7 +224,7 @@ export default function ModelingPanel() {
     } finally {
       setStarting(false);
     }
-  }, [sourceId, tableNamesText, loadRuns, t]);
+  }, [sourceId, tableNamesText, documentIdsText, loadRuns, t]);
 
   const columns = useMemo(
     () =>
@@ -323,8 +347,11 @@ export default function ModelingPanel() {
                 <ModelingCandidateDetail
                   candidate={row}
                   events={events}
+                  draft={draft && draft.draftKey === row.draftRef ? draft : null}
+                  draftLoading={draftLoading}
                   t={t}
                   onLoadHistory={(target) => void openHistory(target)}
+                  onLoadDraft={(draftRef) => void loadDraft(draftRef)}
                 />
               ),
             }}
@@ -351,15 +378,25 @@ export default function ModelingPanel() {
         sources={sources}
         sourceId={sourceId}
         tableNamesText={tableNamesText}
+        documentIdsText={documentIdsText}
         starting={starting}
         t={t}
         onCancel={() => setStartOpen(false)}
         onOk={() => void startRun()}
         onSourceChange={setSourceId}
         onTableNamesChange={setTableNamesText}
+        onDocumentIdsChange={setDocumentIdsText}
       />
     </Space>
   );
+}
+
+/** 把「逗号分隔」的输入切成长度 > 0 的数组（空 ⇒ 空数组）。 */
+function splitList(text: string): string[] {
+  return text
+    .split(",")
+    .map((item) => item.trim())
+    .filter((item) => item.length > 0);
 }
 
 /** 解析修改载荷（非法 JSON ⇒ ``null`` ⇒ 调用方回显错误）。 */

@@ -1,0 +1,123 @@
+{
+  "protocolVersion": "v152-rule01/1.0",
+  "package": "V1.5.2 R13 · RULE 候选转业务规则草稿",
+  "generatedAt": "2026-12-27",
+  "handoffTo": ["R16", "R17", "R18"],
+  "baseHead": "fe2fe77e0ed325085945ef8c921f41dd30149e36",
+  "candidateToRuleDraft": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/business-rules/from-candidate/{candidateId}",
+      "role": "admin",
+      "body": {}
+    },
+    "success": {
+      "http": 201,
+      "model": "RuleCandidateReviewRead",
+      "fields": ["protocolVersion", "candidateId", "draftRef", "rule{code,version,name,domain,status,digest,effectiveFrom,effectiveTo,createdBy,approvedBy,publishedBy,definition}"],
+      "draftRefFormat": "rule:{code}@{version}"
+    },
+    "draftOnly": true,
+    "sideEffects": [
+      "business_rule_set: insert DRAFT row (version = max+1; note = v152-rule01/1.0 trace JSON)",
+      "modeling_candidate: status=ACCEPTED, draft_ref=rule:{code}@{version}, decided_by/decided_time/decision_note",
+      "modeling_candidate_event: action=ACCEPTED + snapshot.reviewLink",
+      "audit outbox: business_rule_set_created"
+    ],
+    "forbidden": [
+      "不写本体（ontology_class / ontology_relation / knowledge_draft_change / semantic_release 计数不变）",
+      "不自动审批 / 不发布（GET /approved 为空；evaluate 无 PUBLISHED ⇒ 404）",
+      "不执行外部动作 / 不写业务表"
+    ],
+    "rejections": [
+      {"http": 403, "when": "非 admin"},
+      {"http": 404, "code": "RULE_REVIEW_CANDIDATE_NOT_FOUND", "when": "候选不存在，或来源文档已过期/停用（与建模读面同口径，不泄露来源坐标）"},
+      {"http": 422, "code": "RULE_REVIEW_CANDIDATE_NOT_RULE", "when": "候选类型不是 RULE（零写入）"},
+      {"http": 409, "code": "RULE_REVIEW_CANDIDATE_NOT_PENDING", "when": "候选状态不是 PROPOSED（INVALID / VOID / REJECTED / ACCEPTED 等）；details.draftRef 可为已有草稿引用", "details": ["status", "draftRef"]},
+      {"http": 422, "code": "RULE_REVIEW_SOURCE_REQUIRED", "when": "候选无 sourceRefs"},
+      {"http": 422, "code": "RULE_REVIEW_DEFINITION_MISSING", "when": "payload 缺 definition"},
+      {"http": 422, "code": "RULE_REVIEW_DEFINITION_INVALID", "when": "definition 非对象 / 非 JSON / parseTable 硬错误（非法运算符 OPERATOR_NOT_ALLOWED、跨域字段 FIELD_NOT_AUTHORIZED 等 issues 明细）"},
+      {"http": 422, "code": "RULE_REVIEW_CODE_MISMATCH", "when": "payload.ruleCode ≠ definition.code"},
+      {"http": 422, "code": "RULE_REVIEW_CODE_TOO_LONG", "when": "ruleCode > 48"},
+      {"http": 409, "code": "RULE_REVIEW_DRAFT_EXISTS", "when": "同 code 已有未发布草稿（含并发撞唯一约束 (code,version)）"}
+    ],
+    "idempotency": {
+      "sameCandidateConcurrentOrRetry": "row lock (SELECT … FOR UPDATE) ⇒ 至多一个 201；其余 409 RULE_REVIEW_CANDIDATE_NOT_PENDING + details.draftRef（明确冲突，可回到已有草稿）",
+      "sameCodeDifferentCandidatesConcurrent": "transaction advisory lock per code serializes openDraft+version calc+insert; unique (code,version)+IntegrityError兜底 ⇒ 至多一个 201；其余 409 RULE_REVIEW_DRAFT_EXISTS（不按名称猜同一候选，不 500）",
+      "audit": "至多 1 个 DRAFT 版本、1 条 ACCEPTED 事件"
+    }
+  },
+  "ordinaryAcceptRule": {
+    "request": "POST /api/v1/ontology-modeling/candidates/{candidateId}/accept (or /modify)",
+    "http": 409,
+    "code": "ONT08_EDIT_NOT_DRAFTABLE",
+    "dedicatedAction": "POST /api/v1/business-rules/from-candidate/{candidateId}",
+    "message": "RULE 候选不能走普通接受 ⇒ 请改用「转业务规则草稿」专用动作（POST /api/v1/business-rules/from-candidate/{candidateId}）；该动作只生成规则草稿，不写本体、不自动审批或发布",
+    "noWrites": ["knowledge_draft_change", "business_rule_set", "ontology_class", "ontology_relation", "semantic_release"]
+  },
+  "modelingDefinitionContract": {
+    "promptVersion": "ont08-modeling-v4",
+    "definitionMustBe": "决策表定义对象（不可为自然语言字符串）",
+    "topLevelKeys": ["code", "name", "domain", "defaultConclusion", "description", "fields", "rows"],
+    "rowKeys": ["rowId", "priority", "whenAll", "whenAny", "conclusion", "severity", "explanation"],
+    "conditionKeys": ["field", "operator", "value", "valueTo", "nullPolicy"],
+    "operators": ["between", "eq", "eq_field", "ge", "gt", "in", "is_not_null", "is_null", "le", "lt", "ne", "ne_field", "not_in"],
+    "nullPolicies": ["match", "skip"],
+    "severities": ["HIGH", "INFO", "LOW", "MEDIUM"],
+    "domainsSource": "app.services.business_rule.rule_model.FIELD_CATALOGS（prompt 与校验同一份 SSOT）",
+    "realModelSample_v3": {
+      "source": "isolated baseline DB qa_metadata_test_v152_c4_baseline (read-only): modeling_run id=1, modeling_candidate id=22/23",
+      "candidateIds": [22, 23],
+      "targetKeys": ["rule:RULE-PO-HEADER-ITEM-001", "rule:RULE-SUP-PO-002"],
+      "definitionShapeObserved": "natural language string (Chinese sentence), not an object",
+      "conversionResult": "422 RULE_REVIEW_DEFINITION_INVALID (definition 不是合法 JSON); candidate stays PROPOSED; no draft row",
+      "disposition": "prompt v4 fixes generation contract; existing v3 candidates need regenerate entry (frontend) or re-run modeling"
+    },
+    "validSampleSource": "app.services.business_rule.procurement_rules.PROCUREMENT_RULE_TEMPLATE（服务端模板；测试用 code=R13_DEMO_RULE）",
+    "saveAndReadback": "payload 以 JSONB 原样保存 / GET /ontology-modeling/candidates[/{id}] 原样回读（逐字段相等断言）"
+  },
+  "isolatedEvidence": {
+    "environment": "PostgreSQL localhost:5434/qa_metadata_test_v152_r13 (isolated; 5433 qa_metadata not touched); Neo4j bolt://localhost:7688; Milvus qa_v152_r13",
+    "migrationHead": "0233",
+    "roles": {"admin": "X-User-Id: ont08-admin", "reader": "X-User-Id: ont08-reader, X-User-Roles: user"},
+    "tests": [
+      "backend/app/tests/integration/test_v152_r13_rule_candidate.py::test_rule_candidate_definition_roundtrips_and_converts_to_draft",
+      "backend/app/tests/integration/test_v152_r13_rule_candidate.py::test_rule_candidate_invalid_definitions_create_no_draft",
+      "backend/app/tests/integration/test_v152_r13_rule_candidate.py::test_ordinary_accept_rejects_rule_with_current_hint",
+      "backend/app/tests/integration/test_v152_r13_rule_candidate.py::test_rule_conversion_error_contract_for_expired_rejected_missing",
+      "backend/app/tests/integration/test_v152_r13_rule_candidate.py::test_rule_conversion_retry_and_concurrency_keep_single_mapping",
+      "backend/app/tests/unit/test_v15_ont08_modeling.py::test_prompt_enumerates_rule_definition_contract_from_rule_model_ssot",
+      "frontend/src/tests/ontologyModelingRule.test.tsx (13 cases)"
+    ],
+    "isolatedDraftSample": {
+      "note": "仅隔离测试库证据，不是正式获准版本；不可作为可执行版本",
+      "ruleCode": "R13_DEMO_RULE",
+      "version": 1,
+      "status": "DRAFT",
+      "draftRef": "rule:R13_DEMO_RULE@1",
+      "approvedBy": null,
+      "publishedBy": null,
+      "executable": false
+    }
+  },
+  "formalHandoffToR16": {
+    "status": "pending-independent-approval",
+    "ruleCode": null,
+    "formalVersion": null,
+    "effectiveFromUtc": null,
+    "effectiveToUtc": null,
+    "approvedBy": null,
+    "source": null,
+    "validInput": {
+      "reference": "统一对照样本（采购 D1–D7，固定工厂当地日期 2026-12-14，单位件）",
+      "note": "待正式获准规则版本确定后由 B2/业务核定事实映射与规则版本；本包不提供可执行正式版"
+    },
+    "expectedDiff": {
+      "status": "待正式版",
+      "knownContract": "DRAFT/APPROVED 不影响执行（无 PUBLISHED 时 evaluate 404）；GET /approved 空；R17 --approved-rules 取本目录 approved-rules.json（rules=[]）⇒ 规则相关变化记 UNTRACEABLE"
+    },
+    "todo": "独立授权人按 B2 既有流程审阅/批准/发布 → 回填 approved-rules.json rules[] → R16 T03/T05 用正式版重跑并记录预期差异；草稿不得作为可执行版本",
+    "owner": "业务授权人 + D1 + B2（R16 消费）"
+  },
+  "approvedRulesFile": "Harness/changes/2026-12-27-v152-r13/approved-rules.json"
+}

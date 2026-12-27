@@ -185,6 +185,16 @@ export interface AiAppDesignerRuleItem {
   name: string;
   status: string;
   label: string;
+  /** 有效期起点（ISO 日期）；空 = 长期有效。 */
+  effectiveFrom?: string | null;
+  /** 有效期终点（ISO 日期，左闭右开）；空 = 长期有效。 */
+  effectiveTo?: string | null;
+  /** 已退役（已归档）⇒ 不可选。 */
+  retired?: boolean;
+  /** 已过有效期 ⇒ 不可选。 */
+  expired?: boolean;
+  /** 尚未到生效日 ⇒ 不可选。 */
+  notYetEffective?: boolean;
 }
 
 export interface AiAppDesignerDatasetItem {

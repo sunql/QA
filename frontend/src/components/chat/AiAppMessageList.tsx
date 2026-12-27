@@ -1,8 +1,17 @@
-/** APP-02 · 应用模式消息列表（仅展示服务端可展示内容，不造可点击数字）。 */
+/** APP-02 · 应用模式消息列表（仅展示服务端可展示内容，不造可点击数字）。
+ *
+ * 受权卡片（指标 / 证据 / 明细下钻 / 收藏 / 报告 / 反馈）由**服务端 RunRead**
+ * 派生（`answerCardFromApplicationRun` + `analysisTargetFromChatMessage`）：
+ * 数字逐字来自服务端，前端不重算；缺目标给**显式原因**（不猜默认对象）。
+ *
+ * ⚠️ 应用视图与通用 `MessageList` **分开**：通用页面通过**不代表**应用视图通过
+ * ⇒ 本文件自带受权卡片渲染与用例。
+ */
 
 import { Alert, Button, Card, Empty, Spin, Tag, Typography } from "antd";
 
 import { useTranslation } from "../../i18n";
+import { AiAppAnswerCard } from "./AiAppAnswerCard";
 import type { AiAppMessageView } from "../../utils/aiAppRuntime";
 
 const { Text, Paragraph } = Typography;
@@ -138,6 +147,7 @@ export default function AiAppMessageList({
                   </ul>
                 </div>
               ) : null}
+              <AiAppAnswerCard message={message} />
             </Card>
           </div>
         ),

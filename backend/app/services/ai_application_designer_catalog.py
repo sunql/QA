@@ -27,6 +27,7 @@ from app.models.rbac import Role
 from app.services.agent_orchestration_validation import READ_ONLY_HANDLER_REFS
 from app.services.ai_application_designer import DESIGNER_STEPS, SUPPORTED_QUERY_KINDS
 from app.services.ai_application_manifest import knowledgeSnapshotDigest
+from app.services.ai_application_rule_guard import ruleCatalogFlags
 
 
 async def loadDesignerCatalog(session: AsyncSession) -> dict[str, Any]:
@@ -188,6 +189,9 @@ async def loadDesignerCatalog(session: AsyncSession) -> dict[str, Any]:
                 "name": row.name,
                 "status": row.status,
                 "label": f"{row.code}@{int(row.version)} · {row.name}",
+                # 有效期与「是否可选」的提示标记（界面须据此禁用并给出中文说明）。
+                # ⚠️ 判定基准日与发布侧**同一把尺**（guard 内部统一取 UTC 日期）。
+                **ruleCatalogFlags(row),
             }
             for row in rules
         ],

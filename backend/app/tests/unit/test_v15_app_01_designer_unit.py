@@ -5,6 +5,9 @@
 
 from __future__ import annotations
 
+from datetime import UTC, date, datetime, timedelta
+from types import SimpleNamespace
+
 import pytest
 from pydantic import ValidationError as PydanticValidationError
 
@@ -24,6 +27,11 @@ from app.services.ai_application_manifest import (
     MANIFEST_SCHEMA_VERSION,
     candidateDigest,
     manifestDigest,
+)
+from app.services.ai_application_rule_guard import (
+    ruleCatalogFlags,
+    ruleReferenceProblem,
+    today,
 )
 
 
@@ -222,3 +230,124 @@ def test_问题字典带严重度字段() -> None:
     problem = _incompleteProblem("query.dataset", "QUERY_INVALID", "未选择数据集", "选择数据集")
     assert problem.asDict()["severity"] == "INCOMPLETE"
     assert _problem("a", "B", "c", "d").asDict()["severity"] == "INVALID"
+
+
+# ---------------------------------------------------------------------------
+# Δ（V1.5.2 A4）· 决策表引用闸（纯函数）
+# ---------------------------------------------------------------------------
+
+
+def _ruleRow(**overrides):
+    """规则集行的最小替身（只带判定所需字段）。"""
+    base = {
+        "code": "PROCUREMENT_LINE_JUDGEMENT",
+        "version": 1,
+        "status": "PUBLISHED",
+        "effective_from": None,
+        "effective_to": None,
+    }
+    base.update(overrides)
+    return SimpleNamespace(**base)
+
+
+def test_已发布且在有效期内可引用() -> None:
+    assert ruleReferenceProblem(_ruleRow()) is None
+    assert ruleReferenceProblem(_ruleRow(effective_from=date(2026, 1, 1))) is None
+
+
+def test_退役与未发布都拦下且原因码可区分() -> None:
+    retired = ruleReferenceProblem(_ruleRow(status="ARCHIVED"))
+    assert retired is not None
+    assert retired.reason == "RULE_RETIRED"
+    assert "退役" in retired.message
+
+    draft = ruleReferenceProblem(_ruleRow(status="DRAFT"))
+    assert draft is not None
+    assert draft.reason == "RULE_NOT_PUBLISHED"
+
+
+def test_有效期左闭右开_过期与尚未生效分别拦下() -> None:
+    today = date(2026, 12, 27)
+    expired = ruleReferenceProblem(
+        _ruleRow(effective_from=date(2026, 1, 1), effective_to=date(2026, 2, 1)), at=today
+    )
+    assert expired is not None
+    assert expired.reason == "RULE_EXPIRED"
+
+    # 左闭右开 ⇒ 终点当天**已过期**（at < effectiveTo 才有效），与 registry 同口径
+    boundary = ruleReferenceProblem(
+        _ruleRow(effective_from=date(2026, 1, 1), effective_to=today), at=today
+    )
+    assert boundary is not None
+    assert boundary.reason == "RULE_EXPIRED"
+
+    # 终点在今天之后 ⇒ 仍在有效期内
+    stillValid = ruleReferenceProblem(
+        _ruleRow(
+            effective_from=date(2026, 1, 1),
+            effective_to=today + timedelta(days=1),
+        ),
+        at=today,
+    )
+    assert stillValid is None
+
+    future = ruleReferenceProblem(
+        _ruleRow(effective_from=date(2027, 1, 1)), at=today
+    )
+    assert future is not None
+    assert future.reason == "RULE_NOT_EFFECTIVE"
+
+
+def test_目录标记给出有效期与可选性提示() -> None:
+    today = date(2026, 12, 27)
+    live = ruleCatalogFlags(_ruleRow(), at=today)
+    assert live == {
+        "effectiveFrom": None,
+        "effectiveTo": None,
+        "retired": False,
+        "expired": False,
+        "notYetEffective": False,
+    }
+
+    retired = ruleCatalogFlags(
+        _ruleRow(status="ARCHIVED", effective_to=today), at=today
+    )
+    assert retired["retired"] is True
+    assert retired["expired"] is False, "退役优先显示「已退役」，不再叠加有效期"
+
+    expired = ruleCatalogFlags(
+        _ruleRow(effective_from=date(2026, 1, 1), effective_to=date(2026, 2, 1)), at=today
+    )
+    assert expired["expired"] is True
+    assert expired["effectiveTo"] == "2026-02-01"
+
+
+def test_目录标记与发布判定永远一致() -> None:
+    """界面禁用的每一种情形，服务端都必须拒（不许「界面允许选、发布却拦下」）。
+
+    两条路径共用 ``ruleReferenceProblem`` / ``ruleCatalogFlags`` 与**同一把尺**
+    （``today()`` = UTC 日期）⇒ 跨日窗口也不会各说各话。
+    """
+    cases = [
+        _ruleRow(),
+        _ruleRow(status="ARCHIVED", effective_to=date(2026, 12, 1)),
+        _ruleRow(effective_from=date(2026, 1, 1), effective_to=date(2026, 2, 1)),
+        _ruleRow(effective_from=date(2027, 1, 1)),
+        _ruleRow(status="DRAFT"),
+        _ruleRow(status="APPROVED"),
+    ]
+    for row in cases:
+        flags = ruleCatalogFlags(row)
+        problem = ruleReferenceProblem(row)
+        selectable = (
+            row.status == "PUBLISHED"
+            and not flags["retired"]
+            and not flags["expired"]
+            and not flags["notYetEffective"]
+        )
+        assert (problem is None) == selectable, row.__dict__
+
+
+def test_判定基准日取_UTC_而不是本地日期() -> None:
+    """跨日窗口（本地时区 ≠ UTC）时，目录与发布必须同源 ⇒ 基准日取 UTC。"""
+    assert today() == datetime.now(UTC).date()

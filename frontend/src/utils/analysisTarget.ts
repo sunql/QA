@@ -108,6 +108,7 @@ function buildFromObject(
   const metricCode = asNonEmptyString(raw.metricCode);
   const runId = asNonEmptyString(raw.runId);
   const executionId = asNonEmptyString(raw.executionId) ?? asNonEmptyString(fallbackExecutionId);
+  const question = asNonEmptyString(raw.question);
   const filters = normalizeChatFilters(raw.filters) ?? undefined;
   if (unavailableReason || (!objectCode && !metricCode)) {
     return { protocolVersion, source, target: null, unavailableReason };
@@ -120,6 +121,7 @@ function buildFromObject(
       metricCode,
       executionId,
       runId,
+      question,
       filters,
     },
     unavailableReason: null,

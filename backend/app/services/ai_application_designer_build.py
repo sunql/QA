@@ -54,6 +54,7 @@ from app.services.ai_application_manifest import (
     PENDING_ISSUES_KEY,
     knowledgeSnapshotDigest,
 )
+from app.services.ai_application_rule_guard import ruleReferenceProblem
 
 
 async def buildDesignerManifest(
@@ -382,22 +383,25 @@ async def buildDesignerManifest(
                     "选择目录中已发布的决策表",
                 )
             )
-        elif rule.status not in ("PUBLISHED", "ARCHIVED"):
-            problems.append(
-                _problem(
-                    "rules.code",
-                    "RULE_NOT_PUBLISHED",
-                    f"决策表 {selections.rule_code}@{selections.rule_version} 状态 {rule.status} 未发布",
-                    "先发布该决策表后再引用",
-                )
-            )
         else:
-            manifest["rules"] = {
-                "items": [
-                    {"code": rule.code, "version": int(rule.version)}
-                ],
-                "emptyReason": None,
-            }
+            # 判定口径与发布前的清单校验**同一处**（退役 / 过期 / 尚未生效都拦下）。
+            problem = ruleReferenceProblem(rule)
+            if problem is not None:
+                problems.append(
+                    _problem(
+                        "rules.code",
+                        problem.reason,
+                        problem.message,
+                        "改选目录中当前已发布且在有效期内的决策表",
+                    )
+                )
+            else:
+                manifest["rules"] = {
+                    "items": [
+                        {"code": rule.code, "version": int(rule.version)}
+                    ],
+                    "emptyReason": None,
+                }
     else:
         manifest["rules"] = {
             "items": [],

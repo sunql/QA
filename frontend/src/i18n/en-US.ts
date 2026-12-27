@@ -6306,6 +6306,12 @@ export const enUS = {
       APP_KEY_EXISTS: "This application key already exists; pick another one.",
       GRANT_EXISTS: "That grant already exists; no need to add it again.",
       TOOL_DISABLED: "That tool is disabled; pick a different one.",
+      RULE_RETIRED:
+        "That decision table is retired (offline): pick the currently published version; an old draft cannot be published as is.",
+      RULE_EXPIRED:
+        "That decision table is past its validity window: republish it or pick a version inside its validity window.",
+      RULE_NOT_EFFECTIVE:
+        "That decision table is not effective yet: pick an effective version or wait until it takes effect.",
       TOOL_NOT_IN_MANIFEST:
         "That tool is not in this application's manifest; select it under 'approved tools' first.",
       TOOL_NOT_READONLY:
@@ -6359,7 +6365,9 @@ export const enUS = {
     },
     ruleStatusLabels: {
       PUBLISHED: "Published",
-      ARCHIVED: "Archived",
+      ARCHIVED: "Retired",
+      DRAFT: "Draft",
+      APPROVED: "Approved",
     },
     // ---- Rule §1.2 / §1.3 · Chinese explanation for manifest paths and reason codes ----
     pathLabels: {
@@ -6426,6 +6434,9 @@ export const enUS = {
       ROLE_POLICY_INVALID: "Invalid role policy",
       RULE_NOT_FOUND: "Decision table not found",
       RULE_NOT_PUBLISHED: "That decision table is not published yet",
+      RULE_RETIRED: "That decision table is retired",
+      RULE_EXPIRED: "That decision table is expired",
+      RULE_NOT_EFFECTIVE: "That decision table is not effective yet",
       RULE_VERSION_MISMATCH: "The decision table version does not match",
       RULES_SECTION_INVALID: "Invalid decision table section",
       SCHEMA_VERSION_INVALID: "Unsupported manifest version",
@@ -6501,6 +6512,10 @@ export const enUS = {
       releaseLabel: "Semantic release {version}",
       snapshotLabel: "Knowledge snapshot ({count} items)",
       snapshotExpired: "expired",
+      ruleExpired: "expired",
+      ruleRetired: "retired",
+      ruleNotEffective: "not effective yet",
+      ruleNotSelectable: "not selectable",
       datasetLabel: "Dataset",
       dataset: "Dataset",
       asOfDate: "As-of date (YYYY-MM-DD)",

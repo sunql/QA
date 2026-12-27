@@ -18,6 +18,13 @@ from typing import Any
 #: 必须**随清单落库**，否则「只填了第 1 步」的草稿能在发布这一步蒙混过关。
 PENDING_ISSUES_KEY = "pendingIssues"
 
+#: 决策表引用的原因码（与 ``ai_application_rule_guard`` 共用同一套常量，
+#: 避免两处各写一份字面量而漂移）。
+REASON_RULE_NOT_PUBLISHED = "RULE_NOT_PUBLISHED"
+REASON_RULE_RETIRED = "RULE_RETIRED"
+REASON_RULE_EXPIRED = "RULE_EXPIRED"
+REASON_RULE_NOT_EFFECTIVE = "RULE_NOT_EFFECTIVE"
+
 #: 问题严重度：
 #: - ``INCOMPLETE``：**还没填**（待维护）——向导允许继续推进，发布时拦住；
 #: - ``INVALID``：**填了但不对**——当场阻断（预览 / 存草稿都 422）。
@@ -68,7 +75,10 @@ _FIX_ENTRIES: dict[str, str] = {
     "METRIC_VERSION_MISMATCH": "query.metricVersion 必须与 metrics.items 中该指标的 version 一致",
     "RULES_SECTION_INVALID": "补齐 rules.items 数组（每项含 code 与 version）",
     "RULE_NOT_FOUND": "选择已存在且已发布的决策表（business_rule_set 的 code 与 version）",
-    "RULE_NOT_PUBLISHED": "先发布该决策表（status=PUBLISHED/ARCHIVED）后再引用",
+    REASON_RULE_NOT_PUBLISHED: "先发布该决策表（status=PUBLISHED）后再引用",
+    REASON_RULE_RETIRED: "该决策表已退役（归档）⇒ 改选当前已发布版本；旧草稿与旧审批不得直接发布",
+    REASON_RULE_EXPIRED: "该决策表已过有效期 ⇒ 重新发布或改选有效期内的版本",
+    REASON_RULE_NOT_EFFECTIVE: "该决策表尚未到生效日 ⇒ 改选已生效的版本或等待生效",
     "RULE_VERSION_MISMATCH": "更新清单 rules.version 与规则集当前版本一致",
 }
 def makeIssue(field: str, reason: str, message: str) -> Issue:

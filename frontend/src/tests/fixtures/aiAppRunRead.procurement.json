@@ -1,0 +1,231 @@
+{
+  "appKey": "procurement-readonly",
+  "createdTime": "2026-12-27T07:47:16.595472+00:00",
+  "errorCode": null,
+  "errorMessage": null,
+  "evidenceLocator": {
+    "citationIds": [
+      "appendix-v1-overdue",
+      "policy-v1-art2"
+    ],
+    "dataset": "procurement_demo_v1",
+    "generatedAt": "2026-12-27T07:47:16.595532+00:00",
+    "resultDigest": "31b5407bdab77cab165ba4b407d83e1b8e1e400b3b31351520ab79b7aef2009c",
+    "runId": "db52f05b-ddfd-4c32-b471-e5821967dae9"
+  },
+  "executionId": "7630a8b8-ac9f-4b9b-b38d-9d8d4aef9282",
+  "finishedTime": "2026-12-27T07:47:16.595472+00:00",
+  "manifestDigest": "82a24a6de77f02d73ccaa466d24e5be284a09358f7af38bf6fa859f510837c7e",
+  "question": "A 组织当前逾期未交行",
+  "result": {
+    "anomaliesNoDate": [
+      {
+        "openQty": 20,
+        "orderStatus": "OPEN",
+        "orgCode": "A",
+        "poLine": "10",
+        "poNo": "PO03",
+        "reason": "MISSING_DATE",
+        "rowKey": "A:PO03:10",
+        "sample": "D4",
+        "supplierCode": "乙",
+        "unit": "件"
+      }
+    ],
+    "answer": {
+      "answer": null,
+      "answerStatus": "LLM_UNAVAILABLE",
+      "errorCode": "LLM_UNAVAILABLE",
+      "modelConfigId": 1,
+      "modelName": "p108-chat",
+      "retrieval": {
+        "candidateCount": 2,
+        "method": "knowledge_snapshot_keyword",
+        "retrieved": [
+          {
+            "citationId": "policy-v1-art2",
+            "documentId": "ont06_policy_v1.pdf",
+            "locator": "page:1;section:第二条",
+            "score": 3,
+            "snapshotId": "ont06-policy-v1",
+            "versionId": "v1"
+          },
+          {
+            "citationId": "appendix-v1-overdue",
+            "documentId": "ont06_appendix_v1.xlsx",
+            "locator": "sheet:逾期明细;cell:B2",
+            "score": 2,
+            "snapshotId": "ont06-policy-v1",
+            "versionId": "v1"
+          }
+        ],
+        "snapshotIds": [
+          "ont06-policy-v1"
+        ]
+      },
+      "templateId": "procurement-readonly",
+      "templateVersion": 1
+    },
+    "appKey": "procurement-readonly",
+    "asOfDate": "2026-12-14",
+    "citations": [
+      {
+        "citationId": "appendix-v1-overdue",
+        "documentId": "ont06_appendix_v1.xlsx",
+        "locator": "sheet:逾期明细;cell:B2",
+        "snapshotId": "ont06-policy-v1",
+        "versionId": "v1"
+      },
+      {
+        "citationId": "policy-v1-art2",
+        "documentId": "ont06_policy_v1.pdf",
+        "locator": "page:1;section:第二条",
+        "snapshotId": "ont06-policy-v1",
+        "versionId": "v1"
+      }
+    ],
+    "dataset": "procurement_demo_v1",
+    "datasetProvenance": null,
+    "excludedClosed": [
+      {
+        "orderStatus": "CLOSED",
+        "orgCode": "A",
+        "poLine": "10",
+        "poNo": "PO05",
+        "reason": "CLOSED",
+        "rowKey": "A:PO05:10",
+        "sample": "D7",
+        "supplierCode": "乙",
+        "unit": "件"
+      }
+    ],
+    "filters": {
+      "organizationCodes": [
+        "A"
+      ],
+      "supplierKeys": []
+    },
+    "kind": "OVERDUE_OPEN_LINES",
+    "manifestDigest": "82a24a6de77f02d73ccaa466d24e5be284a09358f7af38bf6fa859f510837c7e",
+    "organizationCodes": [
+      "A"
+    ],
+    "overdueByUnit": [
+      {
+        "lines": 2,
+        "qty": 60,
+        "unit": "件"
+      }
+    ],
+    "overdueLines": 2,
+    "overdueQty": 60,
+    "rows": [
+      {
+        "expectedDate": "2026-12-13",
+        "openQty": 30,
+        "orderQty": 100,
+        "orderStatus": "OPEN",
+        "orgCode": "A",
+        "overdueDays": 1,
+        "poLine": "10",
+        "poNo": "PO01",
+        "receivedQty": 70,
+        "rowKey": "A:PO01:10",
+        "sample": "D1",
+        "supplierCode": "甲",
+        "unit": "件"
+      },
+      {
+        "expectedDate": "2026-12-11",
+        "openQty": 30,
+        "orderQty": 80,
+        "orderStatus": "OPEN",
+        "orgCode": "A",
+        "overdueDays": 3,
+        "poLine": "10",
+        "poNo": "PO04",
+        "receivedQty": 50,
+        "rowKey": "A:PO04:10",
+        "sample": "D6",
+        "supplierCode": "乙",
+        "unit": "件"
+      }
+    ],
+    "runContract": {
+      "authorizationScope": {
+        "effectiveRoles": [
+          "P108_PROC_VIEWER"
+        ],
+        "organizationScope": null,
+        "organizations": [
+          "A"
+        ]
+      },
+      "businessTime": {
+        "asOfDate": "2026-12-14",
+        "period": null,
+        "timezone": null
+      },
+      "contractVersion": "int04-run-contract-v1",
+      "datasetSnapshot": null,
+      "degradation": {
+        "degraded": true,
+        "known": true,
+        "reasons": [
+          "UNIFIED_QUERY_NOT_BOUND",
+          "STATIC_DATASET_NO_REFRESH",
+          "ANSWER_LLM_UNAVAILABLE"
+        ]
+      },
+      "metricKey": "PROCUREMENT_OVERDUE_LINES",
+      "metricVersion": "v1.0",
+      "objectCode": "PO",
+      "resultStatus": "OK",
+      "rowCount": 2,
+      "rowKeysDigest": "b35a2c79ad69fcad0e7e35be9799433ba18847308e55772767456373a28c222a",
+      "semanticReleaseVersion": "2026.12.1",
+      "snapshotIds": [
+        "ont06-policy-v1"
+      ],
+      "sourceVersions": [
+        {
+          "citationId": "appendix-v1-overdue",
+          "documentId": "ont06_appendix_v1.xlsx",
+          "locator": "sheet:逾期明细;cell:B2",
+          "snapshotId": "ont06-policy-v1",
+          "versionId": "v1"
+        },
+        {
+          "citationId": "policy-v1-art2",
+          "documentId": "ont06_policy_v1.pdf",
+          "locator": "page:1;section:第二条",
+          "snapshotId": "ont06-policy-v1",
+          "versionId": "v1"
+        }
+      ],
+      "unknown": false
+    },
+    "settled": [
+      {
+        "openQty": 0,
+        "orderStatus": "OPEN",
+        "orgCode": "A",
+        "poLine": "10",
+        "poNo": "PO02",
+        "rowKey": "A:PO02:10",
+        "sample": "D3",
+        "supplierCode": "乙",
+        "unit": "件"
+      }
+    ],
+    "status": "OK",
+    "toolCalls": [],
+    "versionNo": 1,
+    "writeToolCalls": 0
+  },
+  "resumed": false,
+  "runId": "db52f05b-ddfd-4c32-b471-e5821967dae9",
+  "sessionId": "f645c571-d5cf-4eea-8aa5-b0e1e163326e",
+  "status": "SUCCEEDED",
+  "versionNo": 1
+}

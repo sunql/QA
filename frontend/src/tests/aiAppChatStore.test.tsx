@@ -1,7 +1,7 @@
 /** APP-02 · 应用模式状态机与消息列表补充分支测试（store 级 + 组件级）。 */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ConfigProvider } from "antd";
 import zhCN from "antd/locale/zh_CN";
 
@@ -18,12 +18,34 @@ const appApi = vi.hoisted(() => ({
 }));
 vi.mock("../api/aiApplications", () => appApi);
 
+// L1：收藏 / 报告 / 下钻三个入口的**请求载荷**要能被核对（只替换被点的函数，
+// 其余保持真实实现 ⇒ 不把整模块打成 0% 覆盖）。
+const chatAnalysisApi = vi.hoisted(() => ({
+  createChatFavorite: vi.fn(),
+  createChatExport: vi.fn(),
+  downloadChatExport: vi.fn(),
+  drilldownChat: vi.fn(),
+}));
+vi.mock("../api/chatAnalysis", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../api/chatAnalysis")>();
+  return { ...actual, ...chatAnalysisApi };
+});
+
+const answerFeedbackApi = vi.hoisted(() => ({ submitAnswerFeedback: vi.fn() }));
+vi.mock("../api/answerFeedback", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../api/answerFeedback")>();
+  return { ...actual, ...answerFeedbackApi };
+});
+
 import AiAppChatPanel from "../components/chat/AiAppChatPanel";
 import AiAppHistoryPanel from "../components/chat/AiAppHistoryPanel";
 import AiAppMessageList from "../components/chat/AiAppMessageList";
 import { useAiAppChatStore } from "../stores/aiAppChatStore";
 import { useAiAppDirectoryStore } from "../stores/aiAppDirectoryStore";
 import { useAuthStore } from "../stores/authStore";
+import { messagePatchFromRunRead } from "../utils/runReadMessage";
+import { answerCardFromApplicationRun } from "../utils/answerRunCard";
+import realRunRead from "./fixtures/aiAppRunRead.procurement.json";
 
 const RESOLVE = {
   appKey: "proc",
@@ -334,5 +356,230 @@ describe("APP-02 aiAppChatStore 补充分支", () => {
     );
     expect(screen.getByText("历史会话加载失败")).toBeInTheDocument();
     expect(screen.getByText("历史加载异常")).toBeInTheDocument();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// L1 · A3 与 A6 串行接线：真实 RunRead ⇒ 受权卡片（应用视图与通用页面**分开**）
+// ---------------------------------------------------------------------------
+
+describe("L1 应用模式受权卡片接线（真实 RunRead 输入）", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useAuthStore.setState({
+      token: "t",
+      user: { id: 1, username: "u1", organizations: ["A"] } as never,
+      mustChangePassword: false,
+    });
+    useAiAppDirectoryStore.getState().reset();
+    useAiAppChatStore.getState().reset();
+    chatAnalysisApi.createChatFavorite.mockResolvedValue({ id: 7, title: "t" });
+    chatAnalysisApi.createChatExport.mockResolvedValue({ id: 8, title: "t" });
+    chatAnalysisApi.downloadChatExport.mockResolvedValue(new Blob(["x"]));
+    chatAnalysisApi.drilldownChat.mockResolvedValue({
+      state: "READY",
+      rows: [],
+      total: 0,
+      warnings: [],
+      filters: {
+        orgCodes: ["A"],
+        supplierKeys: [],
+        materialKeys: [],
+        dateFrom: null,
+        dateTo: null,
+        monthsBack: 12,
+        minOverdueDays: null,
+        overdueOnly: true,
+      },
+    });
+    answerFeedbackApi.submitAnswerFeedback.mockResolvedValue({ id: 1 });
+  });
+
+  it("messagePatchFromRunRead 能把真实 RunRead 送到受权卡片（不再零调用）", () => {
+    const patch = messagePatchFromRunRead(realRunRead);
+    expect(patch).not.toBeNull();
+    expect(patch?.applicationRun).toBeTruthy();
+    expect(patch?.executionId).toBe(realRunRead.executionId);
+    // 目标来自服务端 runContract（不是从文本猜数字）
+    expect(patch?.analysisTarget?.objectCode).toBe("PO");
+    expect(patch?.analysisTarget?.metricCode).toBe("PROCUREMENT_OVERDUE_LINES");
+    expect(patch?.analysisTarget?.runId).toBe(realRunRead.runId);
+    expect(patch?.analysisTarget?.executionId).toBe(realRunRead.executionId);
+    expect(patch?.analysisTarget?.question).toBe(realRunRead.question);
+
+    // 受权卡片能从同一个 RunRead 派生（数字逐字来自服务端）
+    const card = answerCardFromApplicationRun(patch?.applicationRun, patch?.executionId);
+    expect(card?.state).toBe("READY");
+    expect(card?.metrics.find((item) => item.key === "overdueLines")?.value).toBe(2);
+    expect(card?.metrics.find((item) => item.key === "overdueQty")?.value).toBe(60);
+    expect(card?.rows.map((row) => row.rowKey)).toEqual(["A:PO01:10", "A:PO04:10"]);
+  });
+
+  it("新答路径：助手消息带 RunRead、会话号与下钻目标", async () => {
+    seedReady();
+    appApi.queryMyAiApplication.mockResolvedValue(realRunRead);
+    await useAiAppChatStore.getState().selectApp("proc");
+    await useAiAppChatStore.getState().send("问题");
+    const assistant = useAiAppChatStore
+      .getState()
+      .messages.find((m) => m.role === "assistant");
+    expect(assistant?.applicationRun).toBeTruthy();
+    expect(assistant?.analysisTarget?.runId).toBe(realRunRead.runId);
+    expect(assistant?.analysisTarget?.executionId).toBe(realRunRead.executionId);
+    expect(assistant?.sessionId).toBe("s-1");
+  });
+
+  it("历史路径：恢复出来的助手消息同样能到达受权卡片", async () => {
+    seedReady();
+    appApi.getMyAiApplicationSession.mockResolvedValueOnce({ ...SESSION, sessionId: "s-2" });
+    appApi.listMyAiApplicationRuns.mockResolvedValueOnce({
+      items: [{ runId: realRunRead.runId }],
+      total: 1,
+      limit: 50,
+      offset: 0,
+    });
+    appApi.getMyAiApplicationRun.mockResolvedValueOnce(realRunRead);
+    await useAiAppChatStore.getState().selectApp("proc");
+    await useAiAppChatStore.getState().restoreSession("s-2");
+    const assistant = useAiAppChatStore
+      .getState()
+      .messages.find((m) => m.role === "assistant");
+    expect(assistant?.applicationRun).toBeTruthy();
+    expect(assistant?.analysisTarget?.runId).toBe(realRunRead.runId);
+    expect(assistant?.sessionId).toBe("s-2");
+  });
+
+  it("应用视图渲染受权卡片：下钻 / 收藏 / 报告 / 反馈取同一运行关联", async () => {
+    seedReady();
+    appApi.queryMyAiApplication.mockResolvedValue(realRunRead);
+    await useAiAppChatStore.getState().selectApp("proc");
+    await useAiAppChatStore.getState().send("问题");
+    const assistant = useAiAppChatStore
+      .getState()
+      .messages.find((m) => m.role === "assistant");
+    expect(assistant).toBeTruthy();
+
+    render(
+      <ConfigProvider locale={zhCN}>
+        <AiAppMessageList
+          messages={[assistant!]}
+          restoring={false}
+          restoreErrorCode={null}
+          error={null}
+          onNewSession={vi.fn()}
+        />
+      </ConfigProvider>,
+    );
+
+    // 受权卡片确实渲染了（应用视图自带，**不靠**通用 MessageList 通过）
+    expect(screen.getByTestId("answer-card")).toBeInTheDocument();
+    // 下钻 + 收藏 + 报告三入口在同一张卡里
+    expect(screen.getByTestId("chat-analysis-panel")).toBeInTheDocument();
+
+    // 收藏：带**同一个运行号**
+    fireEvent.click(screen.getByText("收藏本次筛选"));
+    await waitFor(() =>
+      expect(chatAnalysisApi.createChatFavorite).toHaveBeenCalledTimes(1),
+    );
+    const favoriteArg = chatAnalysisApi.createChatFavorite.mock.calls[0][0];
+    expect(favoriteArg.runId).toBe(realRunRead.runId);
+    expect(favoriteArg.objectCode).toBe("PO");
+    expect(favoriteArg.question).toBe(realRunRead.question);
+
+    // 报告：带**同一个运行号**（等上一次的忙碌态结束再点）
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "导出分析报告" })).toBeEnabled(),
+    );
+    fireEvent.click(screen.getByText("导出分析报告"));
+    await waitFor(() =>
+      expect(chatAnalysisApi.createChatExport).toHaveBeenCalledTimes(1),
+    );
+    const exportArg = chatAnalysisApi.createChatExport.mock.calls[0][0];
+    expect(exportArg.runId).toBe(realRunRead.runId);
+    expect(exportArg.format).toBe("report");
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "导出分析报告" })).toBeEnabled(),
+    );
+
+    // 下钻：带**同一个运行号 / 执行号 / 目标**（由服务端运行契约给出）
+    fireEvent.click(screen.getByText("查看明细"));
+    await waitFor(() =>
+      expect(chatAnalysisApi.drilldownChat).toHaveBeenCalledTimes(1),
+    );
+    const drillArg = chatAnalysisApi.drilldownChat.mock.calls[0][0];
+    expect(drillArg.runId).toBe(realRunRead.runId);
+    expect(drillArg.executionId).toBe(realRunRead.executionId);
+    expect(drillArg.objectCode).toBe("PO");
+    expect(drillArg.metricCode).toBe("PROCUREMENT_OVERDUE_LINES");
+    expect(drillArg.question).toBe(realRunRead.question);
+
+    // 反馈：带**同一个执行号**
+    expect(screen.getByTestId("answer-feedback")).toBeInTheDocument();
+    expect(screen.getByTestId("answer-feedback-execution")).toHaveTextContent(
+      realRunRead.executionId,
+    );
+    fireEvent.click(screen.getByTestId("answer-feedback-up"));
+    const feedbackSubmit = await screen.findByTestId("answer-feedback-submit");
+    fireEvent.click(feedbackSubmit);
+    await waitFor(() =>
+      expect(answerFeedbackApi.submitAnswerFeedback).toHaveBeenCalledTimes(1),
+    );
+    const feedbackArg = answerFeedbackApi.submitAnswerFeedback.mock.calls[0][0];
+    expect(feedbackArg.executionId).toBe(realRunRead.executionId);
+    expect(feedbackArg.sessionId).toBe("s-1");
+  });
+
+  it("缺目标时给显式原因，不猜默认对象 / 不从文本猜数字", () => {
+    // 服务端 RunRead 有回答文本与运行号，但缺运行契约（无 objectCode/metricKey）
+    const noContractRun = {
+      ...realRunRead,
+      result: {
+        answer: { answerStatus: "OK", answer: "逾期共 2 行（文本里的数字不可点）" },
+        organizationCodes: ["A"],
+      },
+    };
+    render(
+      <ConfigProvider locale={zhCN}>
+        <AiAppMessageList
+          messages={[
+            {
+              id: "a-nocontract",
+              role: "assistant",
+              content: "逾期共 2 行（文本里的数字不可点）",
+              question: "A 组织当前逾期未交行",
+              applicationRun: noContractRun,
+              analysisTarget: messagePatchFromRunRead(noContractRun)?.analysisTarget ?? null,
+              executionId: noContractRun.executionId,
+            },
+          ]}
+          restoring={false}
+          restoreErrorCode={null}
+          error={null}
+          onNewSession={vi.fn()}
+        />
+      </ConfigProvider>,
+    );
+    // 不给可点下钻按钮，只给显式原因（不猜默认对象）
+    expect(screen.getByTestId("answer-card")).toBeInTheDocument();
+    expect(screen.queryByTestId("chat-analysis-panel")).not.toBeInTheDocument();
+    expect(screen.getByTestId("chat-analysis-target-unavailable")).toHaveTextContent(
+      "LEGACY_RUN_MISSING_CONTRACT",
+    );
+  });
+
+  it("没有 RunRead 时不套空卡（纯文本消息保持可读）", () => {
+    render(
+      <ConfigProvider locale={zhCN}>
+        <AiAppMessageList
+          messages={[{ id: "a1", role: "assistant", content: "服务端答案" }]}
+          restoring={false}
+          restoreErrorCode={null}
+          error={null}
+          onNewSession={vi.fn()}
+        />
+      </ConfigProvider>,
+    );
+    expect(screen.queryByTestId("answer-card")).not.toBeInTheDocument();
+    expect(screen.getByText("服务端答案")).toBeInTheDocument();
   });
 });

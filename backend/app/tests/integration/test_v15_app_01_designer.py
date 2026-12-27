@@ -23,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import getSettings
 from app.domain.ai_application_models import AiApplicationEvalReport, AiApplicationVersion
 from app.domain.models import AgentToolConfig, KpiCatalog
+from app.services.business_rule.procurement_rules import PROCUREMENT_RULE_CODE
 from app.tests import _pg_support
 from app.tests.integration._v14_p108_support import (
     PROC_APP,
@@ -32,6 +33,7 @@ from app.tests.integration._v14_p108_support import (
 )
 from app.tests.integration._v15_app01_support import (
     ADMIN_HEADERS,
+    B2_STABLE_RULE_DIGEST,
     BASE,
     DESIGNER,
     NONE_HEADERS,
@@ -41,6 +43,9 @@ from app.tests.integration._v15_app01_support import (
     procSelections,
     publishAuditCount,
     publishedCount,
+    publishRealProcurementRule,
+    ruleSelections,
+    seedSecondAdmin,
     versionRows,
 )
 
@@ -616,3 +621,163 @@ async def test_update_application_maintains_owner_and_organization_scope(
     assert missing.status_code == 422, missing.text
     after = await appRow(dbSession, PROC_APP)
     assert after.organization_scope == "PLANT", "校验失败不得写入"
+
+
+# ---------------------------------------------------------------------------
+# Δ（V1.5.2 A4）· 真实已发布决策表联调：目录 → 预检 → 落草稿
+# ---------------------------------------------------------------------------
+
+
+async def _newProcAppWithScope(client: AsyncClient, world) -> int:
+    """新建应用 → 填负责人与组织范围 → 存一份草稿 ⇒ 返回版本号。"""
+    await _createProcApp(client)
+    scoped = await client.put(
+        f"{BASE}/{PROC_APP}",
+        headers=ADMIN_HEADERS,
+        json={"owner": "p108-proc", "organizationScope": "A"},
+    )
+    assert scoped.status_code == 200, scoped.text
+    selections = procSelections(world)
+    selections["step"] = "OBJECTS"
+    saved = await client.post(
+        f"{DESIGNER}/drafts",
+        headers=ADMIN_HEADERS,
+        json={"appKey": PROC_APP, "selections": selections, "changeReason": "中途保存"},
+    )
+    assert saved.status_code == 201, saved.text
+    return saved.json()["versionNo"]
+
+
+async def _resumedEnvelope(client: AsyncClient, appKey: str, versionNo: int) -> dict:
+    """读取草稿的**选择键信封** ``{appKey, versionNo, selections}``。"""
+    resp = await client.get(
+        f"{DESIGNER}/selections",
+        headers=ADMIN_HEADERS,
+        params={"appKey": appKey, "versionNo": versionNo},
+    )
+    assert resp.status_code == 200, resp.text
+    envelope = resp.json()
+    assert {"appKey", "versionNo", "selections"} <= set(envelope.keys()), envelope
+    return envelope
+
+
+
+async def test_delta_real_published_rule_is_listed_and_saved_into_manifest(
+    client: AsyncClient, dbSession: AsyncSession, world
+) -> None:
+    """**真实已发布规则集**可被选中并落进应用清单（跨 B2 RULE-01 联调）。
+
+    - 规则经**真实 REST 链路**发布（建草稿 → 四眼审批 → 发布），不是夹具直写；
+    - 定义 = 生产模板 ⇒ 摘要等于 B2 交接件的稳定版号摘要；
+    - 目录里带中文状态所需的**有效期标记**；
+    - 预检通过 ⇒ 清单里带 ``rules.items[{code, version}]``。
+    """
+    await seedSecondAdmin(dbSession)
+    rule = await publishRealProcurementRule(client)
+    assert rule["digest"] == B2_STABLE_RULE_DIGEST, rule
+
+    # 目录：已发布规则可见，且带有效期标记（界面据此给中文说明并禁用不可选项）
+    catalog = await client.get(f"{DESIGNER}/catalog", headers=ADMIN_HEADERS)
+    assert catalog.status_code == 200, catalog.text
+    rules = {f"{item['code']}@{item['version']}": item for item in catalog.json()["rules"]}
+    key = f"{PROCUREMENT_RULE_CODE}@1"
+    assert key in rules, catalog.json()
+    assert rules[key]["status"] == "PUBLISHED"
+    assert rules[key]["expired"] is False
+    assert rules[key]["notYetEffective"] is False
+    assert rules[key]["retired"] is False
+
+    # 预检：选了这条规则 ⇒ 清单里带引用，且校验通过
+    await _createProcApp(client)
+    selections = ruleSelections(world)
+    preview = await client.post(
+        f"{DESIGNER}/preview",
+        headers=ADMIN_HEADERS,
+        json={"appKey": PROC_APP, "selections": selections},
+    )
+    assert preview.status_code == 200, preview.text
+    body = preview.json()
+    assert body["validation"]["valid"] is True, body
+    assert body["manifest"]["rules"]["items"] == [
+        {"code": PROCUREMENT_RULE_CODE, "version": 1}
+    ], body["manifest"]["rules"]
+
+    # 落草稿：清单里确实带着规则引用（可回读）
+    saved = await client.post(
+        f"{DESIGNER}/drafts",
+        headers=ADMIN_HEADERS,
+        json={"appKey": PROC_APP, "selections": selections},
+    )
+    assert saved.status_code == 201, saved.text
+    rows = await versionRows(dbSession, PROC_APP)
+    assert rows[-1].manifest["rules"]["items"] == [
+        {"code": PROCUREMENT_RULE_CODE, "version": 1}
+    ], rows[-1].manifest["rules"]
+
+
+async def test_delta_no_rule_path_still_publishes(
+    client: AsyncClient, dbSession: AsyncSession, world
+) -> None:
+    """**无规则路径先验**：不引用决策表的应用照常预检 / 落草稿（空集带说明）。"""
+    await _createProcApp(client)
+    selections = procSelections(world)
+    assert selections.get("ruleCode") is None
+    preview = await client.post(
+        f"{DESIGNER}/preview",
+        headers=ADMIN_HEADERS,
+        json={"appKey": PROC_APP, "selections": selections},
+    )
+    assert preview.status_code == 200, preview.text
+    body = preview.json()
+    assert body["validation"]["valid"] is True, body
+    assert body["manifest"]["rules"]["items"] == []
+    assert body["manifest"]["rules"]["emptyReason"], "空集必须带说明（空集不代表全量）"
+
+
+async def test_delta_resumed_draft_neither_422s_next_step_nor_loses_owner_scope(
+    client: AsyncClient, dbSession: AsyncSession, world
+) -> None:
+    """恢复草稿 ⇒ **下一步与重新保存都不因响应外层字段报 422**；非法字段仍被拒。
+
+    本批（V1.5.2 第 3 批 A4）退出条件。#309 的前端修复已在 main
+    （客户端取信封里的 ``selections``）⇒ 这里钉住**后端契约侧**：
+
+    - 读取响应是**信封** ``{appKey, versionNo, selections}``；
+    - 只把 ``selections`` 回传 ⇒ 预检 200、重新保存 201（且不新建版本）；
+    - **整个信封原样回传** ⇒ 必须 422（``extra="forbid"`` 没被放松）；
+    - 负责人 / 组织范围不因恢复而丢失。
+    """
+    versionNo = await _newProcAppWithScope(client, world)
+    envelope = await _resumedEnvelope(client, PROC_APP, versionNo)
+    restored = envelope["selections"]
+    assert "appKey" not in restored and "versionNo" not in restored, restored
+
+    # 下一步（预检）⇒ 不 422
+    preview = await client.post(
+        f"{DESIGNER}/preview",
+        headers=ADMIN_HEADERS,
+        json={"appKey": PROC_APP, "selections": restored},
+    )
+    assert preview.status_code == 200, preview.text
+
+    # 重新保存 ⇒ 不 422，且幂等（不新建版本）
+    again = await client.post(
+        f"{DESIGNER}/drafts",
+        headers=ADMIN_HEADERS,
+        json={"appKey": PROC_APP, "selections": restored},
+    )
+    assert again.status_code == 201, again.text
+    assert again.json()["versionNo"] == versionNo
+
+    # 整个信封原样回传 ⇒ 必须 422（extra=forbid 仍在）
+    forbidden = await client.post(
+        f"{DESIGNER}/drafts",
+        headers=ADMIN_HEADERS,
+        json={"appKey": PROC_APP, "selections": envelope},
+    )
+    assert forbidden.status_code == 422, forbidden.text
+
+    # 负责人 / 组织范围不因恢复而丢失
+    app = await appRow(dbSession, PROC_APP)
+    assert app.owner == "p108-proc"
+    assert app.organization_scope == "A"

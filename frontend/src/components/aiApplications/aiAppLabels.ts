@@ -125,6 +125,43 @@ export function ruleStatusLabel(t: Translate, status: string): string {
   );
 }
 
+/** 决策表目录项的**可选性**（与后端 `ai_application_rule_guard` 同一口径）。 */
+export interface RuleSelectableLike {
+  status?: string | null;
+  retired?: boolean | null;
+  expired?: boolean | null;
+  notYetEffective?: boolean | null;
+}
+
+/**
+ * 决策表是否**可选**（能引用进应用清单）。
+ *
+ * 只有「当前已发布 + 在有效期内」才可选：退役 / 已过期 / 尚未生效一律不可选
+ * ⇒ 前端先禁用（不许填完才炸），后端再拒绝（兜底）。
+ */
+export function isRuleSelectable(rule: RuleSelectableLike): boolean {
+  return (
+    rule.status === "PUBLISHED" &&
+    !rule.retired &&
+    !rule.expired &&
+    !rule.notYetEffective
+  );
+}
+
+/**
+ * 决策表目录项的**中文状态标记**（已发布 / 已退役 / 已过期 / 尚未生效）。
+ *
+ * 退役优先：退役规则已由「已退役」说明，不再叠加有效期标记。
+ */
+export function ruleStateMarks(t: Translate, rule: RuleSelectableLike): string[] {
+  if (rule.retired) return [t("aiApplications.designer.ruleRetired")];
+  if (rule.expired) return [t("aiApplications.designer.ruleExpired")];
+  if (rule.notYetEffective) {
+    return [t("aiApplications.designer.ruleNotEffective")];
+  }
+  return [ruleStatusLabel(t, rule.status ?? "")];
+}
+
 /** 清单**顶层段**的中文名（`semanticRelease` ⇒ 「语义发布」）。 */
 const SECTION_KEYS: readonly string[] = [
   "semanticRelease",

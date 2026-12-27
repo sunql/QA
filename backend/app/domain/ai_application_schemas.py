@@ -542,6 +542,15 @@ class AiAppDesignerRuleItem(CamelModel):
     name: str
     status: str
     label: str
+    #: 有效期起点 / 终点（ISO 日期；空 = 长期有效，左闭右开）。
+    effective_from: str | None = None
+    effective_to: str | None = None
+    #: 已退役（归档）⇒ 不可选。
+    retired: bool = False
+    #: 已过有效期 ⇒ 不可选。
+    expired: bool = False
+    #: 尚未到生效日 ⇒ 不可选。
+    not_yet_effective: bool = False
 
 
 class AiAppDesignerDatasetItem(CamelModel):

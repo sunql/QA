@@ -46,6 +46,7 @@ from app.services.ai_application_issues import (
     makeIssue,
     pendingIssuesAsIssues,
 )
+from app.services.ai_application_rule_guard import validateRuleReferences
 
 #: 再导出（兼容既有 ``from ...ai_application_manifest import Issue`` 的调用方）。
 __all__ = [
@@ -511,51 +512,6 @@ async def _validateEvalReports(
             )
 
 
-async def _validateRules(
-    session: AsyncSession,
-    items: list[Any],
-    errors: list[Issue],
-) -> None:
-    """校验可选的规则分区（APP-01 · 接 RULE-01 已发布决策表）。
-
-    只读引用：``{code, version}``；规则集必须存在且已发布/已归档。
-    """
-    from app.domain.business_rule_models import BusinessRuleSet
-
-    for index, item in enumerate(items):
-        base = f"rules.items[{index}]"
-        if not isinstance(item, dict):
-            errors.append(_issue(base, "RULE_NOT_FOUND", "规则引用必须为对象"))
-            continue
-        code = item.get("code")
-        version = item.get("version")
-        if not isinstance(code, str) or not code:
-            errors.append(_issue(f"{base}.code", "RULE_NOT_FOUND", "规则编码缺失"))
-            continue
-        if not isinstance(version, int) or version < 1:
-            errors.append(_issue(f"{base}.version", "RULE_VERSION_MISMATCH", "规则版本必须为正整数"))
-            continue
-        row = (
-            await session.execute(
-                select(BusinessRuleSet).where(
-                    BusinessRuleSet.code == code,
-                    BusinessRuleSet.version == version,
-                )
-            )
-        ).scalars().first()
-        if row is None:
-            errors.append(_issue(f"{base}.code", "RULE_NOT_FOUND", f"决策表 {code}@{version} 不存在"))
-            continue
-        if row.status not in ("PUBLISHED", "ARCHIVED"):
-            errors.append(
-                _issue(
-                    f"{base}.code",
-                    "RULE_NOT_PUBLISHED",
-                    f"决策表 {code}@{version} 当前状态 {row.status} 未发布",
-                )
-            )
-
-
 def _validateRolePolicy(manifest: dict[str, Any], errors: list[Issue]) -> None:
     raw = manifest.get("rolePolicy")
     if not isinstance(raw, dict):
@@ -760,7 +716,7 @@ async def validateManifest(
                     )
                 )
             continue
-        await _validateRules(session, items, errors)
+        await validateRuleReferences(session, items, errors)
     return _result(manifest, errors, warnings)
 
 

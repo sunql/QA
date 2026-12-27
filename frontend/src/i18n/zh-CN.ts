@@ -6289,6 +6289,12 @@ export const zhCN = {
       APP_KEY_EXISTS: "应用稳定键已存在，请换一个。",
       GRANT_EXISTS: "该授权已存在，无需重复添加。",
       TOOL_DISABLED: "该工具已停用，请改选其它工具。",
+      RULE_RETIRED:
+        "该决策表已退役（已下线）：请改选当前已发布的版本，旧草稿不能直接发布。",
+      RULE_EXPIRED:
+        "该决策表已过有效期：请重新发布或改选有效期内的版本。",
+      RULE_NOT_EFFECTIVE:
+        "该决策表还没到生效日：请改选已生效的版本或等生效后再引用。",
       TOOL_NOT_IN_MANIFEST: "该工具不在本应用清单里，请先在「获准工具」里选上。",
       TOOL_NOT_READONLY: "该工具不是只读工具，出于安全考虑不允许使用。",
       TOOL_WRITE_CATEGORY: "该工具属于写入类工具，出于安全考虑不允许使用。",
@@ -6337,7 +6343,9 @@ export const zhCN = {
     },
     ruleStatusLabels: {
       PUBLISHED: "已发布",
-      ARCHIVED: "已归档",
+      ARCHIVED: "已退役",
+      DRAFT: "草稿",
+      APPROVED: "已审批",
     },
     // ---- 规范 §1.2 / §1.3 · 清单字段路径与原因码的中文解释 ----
     pathLabels: {
@@ -6402,6 +6410,9 @@ export const zhCN = {
       ROLE_POLICY_INVALID: "角色策略不合法",
       RULE_NOT_FOUND: "找不到该决策表",
       RULE_NOT_PUBLISHED: "该决策表尚未发布",
+      RULE_RETIRED: "该决策表已退役",
+      RULE_EXPIRED: "该决策表已过期",
+      RULE_NOT_EFFECTIVE: "该决策表尚未生效",
       RULE_VERSION_MISMATCH: "决策表版本与记录不一致",
       RULES_SECTION_INVALID: "决策表章节不合法",
       SCHEMA_VERSION_INVALID: "清单版本号不支持",
@@ -6473,6 +6484,10 @@ export const zhCN = {
       releaseLabel: "语义版本 {version}",
       snapshotLabel: "知识快照（{count} 条）",
       snapshotExpired: "已过期",
+      ruleExpired: "已过期",
+      ruleRetired: "已退役",
+      ruleNotEffective: "尚未生效",
+      ruleNotSelectable: "不可选",
       datasetLabel: "数据集",
       dataset: "数据集",
       asOfDate: "基准日期（YYYY-MM-DD）",

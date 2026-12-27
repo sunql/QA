@@ -22,6 +22,12 @@ from app.domain.models import (
     OntologyClass,
     OntologyProperty,
 )
+from app.services.knowledge.draft_batch_context import (
+    CODE_AMBIGUOUS,
+    CODE_CROSS_DOMAIN,
+    BatchContext,
+    analyzeDraftBatch,
+)
 from app.services.knowledge.draft_manifest import (
     KIND_CLASS,
     KIND_DOCUMENT_RELATION,
@@ -59,6 +65,8 @@ CODE_CYCLIC_INHERITANCE = "CYCLIC_INHERITANCE"
 CODE_RELATION_OVERLAP = "RELATION_VALIDITY_OVERLAP"
 CODE_INVALID_VALIDITY = "INVALID_VALIDITY_WINDOW"
 CODE_STALE_REVISION = "STALE_REVISION"
+CODE_AMBIGUOUS = CODE_AMBIGUOUS
+CODE_CROSS_DOMAIN = CODE_CROSS_DOMAIN
 
 _VALID_KINDS = frozenset(
     {KIND_PROPERTY, KIND_CLASS, KIND_DOCUMENT_RELATION, KIND_SEMANTIC_RELATION}
@@ -157,6 +165,19 @@ async def preflightItems(
         baseDigests: 与 ``items`` 等长的基线摘要（过期修订判定；缺失 = 不判）。
     """
     issues: list[PreflightIssue] = []
+    batchContext = await analyzeDraftBatch(session, items)
+    for batchIssue in batchContext.issues:
+        issues.append(
+            _issue(
+                batchIssue.code,
+                batchIssue.message,
+                itemOrder=batchIssue.itemOrder,
+                targetKind=batchIssue.targetKind,
+                field=batchIssue.field,
+                fixHint=batchIssue.fixHint,
+                details=batchIssue.details,
+            )
+        )
     seenSemanticTriples: set[tuple[str, str, str]] = set()
     for index, item in enumerate(items):
         order = index + 1
@@ -209,6 +230,7 @@ async def preflightItems(
                 targetId=targetId,
                 payload=payload,
                 seenTriples=seenSemanticTriples,
+                batchContext=batchContext,
             )
             issues.extend(
                 _fromSemanticIssue(issue, itemOrder=order, targetKind=kind)
@@ -232,6 +254,7 @@ async def preflightItems(
                     targetId=targetId,
                     payload=payload,
                     itemOrder=order,
+                    batchContext=batchContext,
                 )
             )
         else:
@@ -242,6 +265,7 @@ async def preflightItems(
                     targetId=targetId,
                     payload=payload,
                     itemOrder=order,
+                    batchContext=batchContext,
                 )
             )
         if baseDigest:
@@ -404,6 +428,7 @@ async def _classIssues(
     targetId: int | None,
     payload: dict[str, Any],
     itemOrder: int,
+    batchContext: BatchContext | None = None,
 ) -> list[PreflightIssue]:
     issues: list[PreflightIssue] = []
     targetKind = KIND_CLASS
@@ -450,6 +475,16 @@ async def _classIssues(
             return issues
     parentName = payload.get("parentClassName")
     if parentName:
+        if batchContext is not None and parentName in batchContext.ambiguous_classes:
+            issues.append(
+                _issue(
+                    CODE_AMBIGUOUS,
+                    f"类 {parentName!r} 存在多条同名活类（歧义引用）",
+                    itemOrder=itemOrder,
+                    targetKind=targetKind,
+                    field="parentClassName",
+                )
+            )
         parent = (
             await session.execute(
                 select(OntologyClass).where(
@@ -461,21 +496,37 @@ async def _classIssues(
         current = (
             await session.get(OntologyClass, targetId) if targetId else None
         )
-        if parent is None:
+        currentName = current.class_name if current is not None else payload.get("className")
+        if parent is None and not (
+            batchContext is not None and batchContext.hasBatchClass(parentName)
+        ):
+            batchIssue = (
+                batchContext.classRefIssue(
+                    parentName,
+                    field="parentClassName",
+                    itemOrder=itemOrder,
+                    targetKind=targetKind,
+                )
+                if batchContext is not None
+                else None
+            )
             issues.append(
                 _issue(
-                    CODE_MISSING_REFERENCE,
-                    f"父类 {parentName!r} 不存在或已删除",
+                    batchIssue.code if batchIssue is not None else CODE_MISSING_REFERENCE,
+                    batchIssue.message if batchIssue is not None
+                    else f"父类 {parentName!r} 不存在或已删除",
                     itemOrder=itemOrder,
                     targetKind=targetKind,
                     field="parentClassName",
+                    fixHint=batchIssue.fixHint if batchIssue is not None else None,
+                    details=batchIssue.details if batchIssue is not None else None,
                 )
             )
-        elif current is not None and current.class_name == parentName:
+        elif currentName == parentName:
             issues.append(
                 _issue(
                     CODE_CYCLIC_INHERITANCE,
-                    f"类 {current.class_name!r} 不能以自身为父类",
+                    f"类 {currentName!r} 不能以自身为父类",
                     itemOrder=itemOrder,
                     targetKind=targetKind,
                     field="parentClassName",
@@ -491,6 +542,7 @@ async def _propertyIssues(
     targetId: int | None,
     payload: dict[str, Any],
     itemOrder: int,
+    batchContext: BatchContext | None = None,
 ) -> list[PreflightIssue]:
     issues: list[PreflightIssue] = []
     targetKind = KIND_PROPERTY
@@ -516,6 +568,17 @@ async def _propertyIssues(
                 )
             )
             return issues
+        if batchContext is not None and className in batchContext.ambiguous_classes:
+            issues.append(
+                _issue(
+                    CODE_AMBIGUOUS,
+                    f"类 {className!r} 存在多条同名活类（歧义引用）",
+                    itemOrder=itemOrder,
+                    targetKind=targetKind,
+                    field="className",
+                )
+            )
+            return issues
         owner = (
             await session.execute(
                 select(OntologyClass).where(
@@ -524,25 +587,42 @@ async def _propertyIssues(
                 )
             )
         ).scalars().first()
-        if owner is None:
+        if owner is None and not (
+            batchContext is not None and batchContext.hasBatchClass(className)
+        ):
+            batchIssue = (
+                batchContext.classRefIssue(
+                    className,
+                    field="className",
+                    itemOrder=itemOrder,
+                    targetKind=targetKind,
+                )
+                if batchContext is not None
+                else None
+            )
             issues.append(
                 _issue(
-                    CODE_UNKNOWN_CLASS,
-                    f"本体类 {className!r} 不存在或已删除",
+                    batchIssue.code if batchIssue is not None else CODE_UNKNOWN_CLASS,
+                    batchIssue.message if batchIssue is not None
+                    else f"本体类 {className!r} 不存在或已删除",
                     itemOrder=itemOrder,
                     targetKind=targetKind,
                     field="className",
+                    fixHint=batchIssue.fixHint if batchIssue is not None else None,
+                    details=batchIssue.details if batchIssue is not None else None,
                 )
             )
             return issues
-        dup = (
-            await session.execute(
-                select(OntologyProperty.id).where(
-                    OntologyProperty.class_id == owner.id,
-                    OntologyProperty.property_name == propertyName,
+        dup = None
+        if owner is not None:
+            dup = (
+                await session.execute(
+                    select(OntologyProperty.id).where(
+                        OntologyProperty.class_id == owner.id,
+                        OntologyProperty.property_name == propertyName,
+                    )
                 )
-            )
-        ).first()
+            ).first()
         if dup is not None:
             issues.append(
                 _issue(
@@ -568,6 +648,16 @@ async def _propertyIssues(
             return issues
     refName = payload.get("refClassName")
     if refName:
+        if batchContext is not None and refName in batchContext.ambiguous_classes:
+            issues.append(
+                _issue(
+                    CODE_AMBIGUOUS,
+                    f"类 {refName!r} 存在多条同名活类（歧义引用）",
+                    itemOrder=itemOrder,
+                    targetKind=targetKind,
+                    field="refClassName",
+                )
+            )
         ref = (
             await session.execute(
                 select(OntologyClass.id).where(
@@ -576,14 +666,29 @@ async def _propertyIssues(
                 )
             )
         ).first()
-        if ref is None:
+        if ref is None and not (
+            batchContext is not None and batchContext.hasBatchClass(refName)
+        ):
+            batchIssue = (
+                batchContext.classRefIssue(
+                    refName,
+                    field="refClassName",
+                    itemOrder=itemOrder,
+                    targetKind=targetKind,
+                )
+                if batchContext is not None
+                else None
+            )
             issues.append(
                 _issue(
-                    CODE_MISSING_REFERENCE,
-                    f"引用类 {refName!r} 不存在或已删除",
+                    batchIssue.code if batchIssue is not None else CODE_MISSING_REFERENCE,
+                    batchIssue.message if batchIssue is not None
+                    else f"引用类 {refName!r} 不存在或已删除",
                     itemOrder=itemOrder,
                     targetKind=targetKind,
                     field="refClassName",
+                    fixHint=batchIssue.fixHint if batchIssue is not None else None,
+                    details=batchIssue.details if batchIssue is not None else None,
                 )
             )
     return issues

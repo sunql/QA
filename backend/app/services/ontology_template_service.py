@@ -7,7 +7,7 @@
 - 导出：生成版本化 JSON / Excel，字段白名单构造 + ``redactSecrets`` 脱敏；
   非 admin 仅导出自己部门（object_owner ∈ departments）拥有的类及其依赖闭包，
   排除墓碑与无权资源。
-- 批量确认（草稿写入）：仅生成草稿，待 INT-02 合入后联调；此处仅登记 blocker。
+- 批量确认（草稿写入）：调用统一草稿服务（INT-02），只生成草稿。
 """
 
 from __future__ import annotations
@@ -21,6 +21,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import getSettings
 from app.domain.models import (
     OntologyClass,
     OntologyJoin,
@@ -37,6 +38,11 @@ from app.schemas.ontology_template import (
     TemplatePreviewResult,
 )
 from app.services.ontology_service import makeJoinKey
+from app.services.ontology_template_digest import (
+    IMPORT_PROTOCOL_VERSION,
+    previewDigestOf,
+    templateInputDigest,
+)
 from app.services.ontology_template_excel import parseExcelTemplate
 from app.services.ontology_template_json import parseJsonTemplate
 from app.services.ontology_template_validation import (
@@ -44,13 +50,13 @@ from app.services.ontology_template_validation import (
     SourceLocation,
 )
 
-#: 批量确认（草稿写入）依赖的联调项；未合入前 apply 一律拒绝并报告待验
-DRAFT_WRITE_BLOCKER = "INT-02"
-DRAFT_WRITE_CODE = "ONT09_DRAFT_WRITE_PENDING_INT02"
+#: 草稿写入关闭时的 blocker / 提示（`ENABLE_KNOWLEDGE_DRAFT=false`）。
+DRAFT_WRITE_BLOCKER = "ENABLE_KNOWLEDGE_DRAFT"
 DRAFT_WRITE_MESSAGE = (
-    "批量确认仅生成草稿：待 INT-02 草稿写入与统一校验合入后联调；"
-    "当前仅提供只读预检，不写入生效版"
+    "草稿层未启用（ENABLE_KNOWLEDGE_DRAFT 关闭）：暂不能提交导入草稿"
 )
+#: 草稿写入可用时的提示（成功仅生成草稿，审批发布前生效版不变）。
+DRAFT_READY_MESSAGE = "批量确认仅生成草稿：审批发布前生效版不变"
 ENTITY_KEYS = ("classes", "properties", "joins", "relations")
 
 
@@ -190,6 +196,13 @@ class OntologyTemplateService:
     # 预检入口（JSON / Excel）
     # ------------------------------------------------------------------
 
+    async def activeReleaseId(self, session: AsyncSession) -> int | None:
+        """当前 ACTIVE 语义发布 id（无发布 ⇒ ``None``）—— 预览基线号。"""
+        from app.services.semantic_registry_service import semanticRegistry
+
+        snapshot = await semanticRegistry.getActive(session, domainCode=None)
+        return snapshot.id if snapshot is not None else None
+
     async def previewJson(
         self,
         session: AsyncSession,
@@ -204,7 +217,8 @@ class OntologyTemplateService:
             existing_class_names=snapshot.existingClassNames,
             existing_parent_by_code=snapshot.existingParentByCode,
         )
-        return self.buildPreview(parsed, snapshot)
+        baseReleaseId = await self.activeReleaseId(session)
+        return self.buildPreview(parsed, snapshot, baseReleaseId=baseReleaseId)
 
     async def previewExcel(
         self,
@@ -220,16 +234,28 @@ class OntologyTemplateService:
             existing_class_names=snapshot.existingClassNames,
             existing_parent_by_code=snapshot.existingParentByCode,
         )
-        return self.buildPreview(parsed, snapshot)
+        baseReleaseId = await self.activeReleaseId(session)
+        return self.buildPreview(parsed, snapshot, baseReleaseId=baseReleaseId)
 
     # ------------------------------------------------------------------
     # 预检构建（无 DB 访问，纯对比）
     # ------------------------------------------------------------------
 
     def buildPreview(
-        self, parsed: ParsedTemplate, snapshot: LiveSnapshot
+        self,
+        parsed: ParsedTemplate,
+        snapshot: LiveSnapshot,
+        *,
+        baseReleaseId: int | None = None,
     ) -> TemplatePreviewResult:
+        applyAvailable = bool(getSettings().enableKnowledgeDraft)
+        applyInfo = TemplateApplyInfo(
+            available=applyAvailable,
+            blocker=None if applyAvailable else DRAFT_WRITE_BLOCKER,
+            message=DRAFT_READY_MESSAGE if applyAvailable else DRAFT_WRITE_MESSAGE,
+        )
         base = TemplatePreviewResult(
+            protocol_version=IMPORT_PROTOCOL_VERSION,
             schema_version=parsed.meta.get("schemaVersion"),
             template_code=parsed.meta.get("templateCode"),
             template_version=parsed.meta.get("templateVersion"),
@@ -237,11 +263,8 @@ class OntologyTemplateService:
             error_count=parsed.errorCount,
             warning_count=parsed.warningCount,
             resolved_order=list(parsed.resolved_order),
-            apply=TemplateApplyInfo(
-                available=False,
-                blocker=DRAFT_WRITE_BLOCKER,
-                message=DRAFT_WRITE_MESSAGE,
-            ),
+            apply=applyInfo,
+            base_release_id=baseReleaseId,
         )
         emptySummary = {key: TemplateDiffCounts() for key in ENTITY_KEYS}
         if parsed.hasErrors or parsed.template is None:
@@ -254,6 +277,8 @@ class OntologyTemplateService:
                     "deletion": TemplateDeletionPolicy(
                         policy="none", would_delete=0, existing_not_in_template={}
                     ),
+                    "input_digest": None,
+                    "preview_digest": None,
                 }
             )
         template = parsed.template
@@ -278,7 +303,7 @@ class OntologyTemplateService:
             bucket.total += 1
 
         deletion = self._deletionPolicy(template, snapshot)
-        return base.model_copy(
+        result = base.model_copy(
             update={
                 "dry_run": True,
                 "writes_performed": 0,
@@ -289,6 +314,12 @@ class OntologyTemplateService:
                 "deletion": deletion,
             }
         )
+        inputDigest = templateInputDigest(template)
+        result = result.model_copy(update={"input_digest": inputDigest})
+        previewDigest = previewDigestOf(
+            result, baseReleaseId=baseReleaseId, inputDigest=inputDigest
+        )
+        return result.model_copy(update={"preview_digest": previewDigest})
 
     # ------------------------------------------------------------------
     # 各类实体差异

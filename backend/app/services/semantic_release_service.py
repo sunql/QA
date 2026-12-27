@@ -633,6 +633,75 @@ class SemanticReleaseService:
         logger.info("语义发布已归档：id=%s version=%r domain=%s", row.id, row.version, row.domain_code)
         return SemanticReleaseOperation(release=row)
 
+    async def _restoreGovernanceOnRollback(
+        self,
+        session: AsyncSession,
+        *,
+        copied: SemanticRelease,
+        restoration: Any,
+        actor: str,
+    ) -> None:
+        """在回滚事务内恢复权威关系/类 + 记录可逆差异与投影行（R4）。"""
+        from app.services.knowledge.draft_governance_projection import (
+            loadGovernanceDiff,
+            relationDiffAsResolvedItems,
+        )
+        from app.services.knowledge.draft_governance_recovery import (
+            applyRollbackRestoration,
+        )
+        from app.services.knowledge.release_projection_service import (
+            PROJECTION_DOCUMENT_RELATION,
+            PROJECTION_GRAPH,
+            PROJECTION_SEMANTIC_RELATION,
+            PROJECTION_VECTOR,
+            STATUS_OK,
+            manifestObjectKeys,
+            recordProjection,
+            relationObjectKeys,
+            relationSourceDigest,
+        )
+
+        await applyRollbackRestoration(
+            session, restoration, releaseId=copied.id, actor=actor
+        )
+        diffPayload = await loadGovernanceDiff(session, copied.id)
+        relationItems = relationDiffAsResolvedItems(
+            list((diffPayload or {}).get("relationDiff", []))
+        )
+        manifestKeys = manifestObjectKeys(copied.manifest_json)
+        docRow = await recordProjection(
+            session,
+            releaseId=copied.id,
+            target=PROJECTION_DOCUMENT_RELATION,
+            manifestHash=copied.manifest_hash,
+            sourceDigest=relationSourceDigest([]),
+            objectKeys=[],
+        )
+        docRow.status = STATUS_OK
+        docRow.last_error = None
+        semRow = await recordProjection(
+            session,
+            releaseId=copied.id,
+            target=PROJECTION_SEMANTIC_RELATION,
+            manifestHash=copied.manifest_hash,
+            sourceDigest=relationSourceDigest(relationItems),
+            objectKeys=relationObjectKeys(
+                PROJECTION_SEMANTIC_RELATION, relationItems
+            ),
+        )
+        semRow.status = STATUS_OK
+        semRow.last_error = None
+        for target in (PROJECTION_GRAPH, PROJECTION_VECTOR):
+            await recordProjection(
+                session,
+                releaseId=copied.id,
+                target=target,
+                manifestHash=copied.manifest_hash,
+                sourceDigest=copied.manifest_hash,
+                objectKeys=manifestKeys,
+            )
+        await session.flush()
+
     async def rollback(
         self,
         session: AsyncSession,
@@ -668,8 +737,34 @@ class SemanticReleaseService:
         _requireRollbackSource(source)
         await _requireVersionFree(session, normalizedVersion, source.domain_code)
 
+        # R4：恢复前先校验当前生效版本与权威关系/类状态（有后续批次变更 / 外部写入
+        # ⇒ 拒绝，不覆盖）；计算出「当前 → 目标历史版本」的治理恢复计划。
+        from app.services.knowledge.draft_governance_recovery import (
+            planRollbackRestoration,
+        )
+
+        previousActivesNow = await _lockActivesInScope(session, source)
+        currentActive = (
+            previousActivesNow[0]
+            if previousActivesNow
+            else (
+                source
+                if source.status == SemanticReleaseStatus.ACTIVE.value
+                else None
+            )
+        )
+        restoration = await planRollbackRestoration(
+            session,
+            sourceReleaseId=source.id,
+            currentActiveId=currentActive.id if currentActive is not None else None,
+            currentActiveBaseReleaseId=(
+                currentActive.base_release_id if currentActive is not None else None
+            ),
+        )
+
         # 复制正文与哈希：回滚 = 回到那个内容，不是重新编译。
         copied = _buildRollbackCopy(source, normalizedVersion, actor, note)
+        copied.base_release_id = currentActive.id if currentActive is not None else None
         session.add(copied)
         await session.flush()
         # 副本也是一次「创建」⇒ 必须有 CREATE 审计（否则审计里只有 UPDATE，
@@ -715,6 +810,13 @@ class SemanticReleaseService:
         # DRAFT → VALIDATED → ACTIVE：两个状态迁移都在同一事务里，
         # 归档旧 ACTIVE 与激活新副本也是同一事务（不存在「两个 ACTIVE」的窗口）。
         await _activateCopy(session, copied, actor, departments)
+        if restoration.hasChanges:
+            await self._restoreGovernanceOnRollback(
+                session,
+                copied=copied,
+                restoration=restoration,
+                actor=actor,
+            )
 
         try:
             await session.commit()

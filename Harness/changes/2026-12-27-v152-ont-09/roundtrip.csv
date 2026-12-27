@@ -1,0 +1,4 @@
+sampleVersion,sample,entityType,code,draftKey,releaseVersion,exportBefore,exportAfter,previewAddedAfter,previewUnchangedAfter,relationConsistent,status,note
+v152-ont09-sample/v1,C04-class-only,class,ONT09_ADDED,ont09-c08b26825d72b5d21316e2ea,v2-ont09-c04,absent,absent（上游 C1 未写治理表）,n/a,n/a,n/a,草稿发布通过；治理表导出待 C1,缺行不删：deletion.policy=none / wouldDelete=0；重复提交 created=false
+v152-ont09-sample/v1,C09-relation,relation,V152PurchaseOrder-[SUPPLIES]->V152Supplier,ont09-7c5c503c1b7216a73f9a2069,v2-ont09-c09,absent,present,0,1,yes,通过,同一文件导入两次：第二次幂等；发布后导出再预览 unchanged=1；再提交 NO_CHANGES
+v152-ont09-sample/v1,C05-empty-rebuild,class,ONT09_C05_NEW,ont09-fc1c40934fb483520a8560d1,v2-ont09-c05,absent,present,0,n/a,n/a,通过（CLASS 结构等价）,R4 同批端点/治理投影后 CLASS 落 ontology_class；PROPERTY/JOIN 仍单列

@@ -1,0 +1,145 @@
+{
+  "protocolVersion": "v152-int02/1.0",
+  "package": "V1.5.2 C3 ONT-09",
+  "sampleVersion": "v152-ont09-sample/v1",
+  "generatedBy": "pytest app/tests/integration/test_v152_ont_09_import_apply.py",
+  "consumerMapping": {
+    "C3_ONT_09_import": {
+      "batchIdentity": "draftKey（一次导入 = 一个 draftKey）",
+      "preflight": "POST /api/v1/knowledge-drafts/preflight（apply 内已调用）",
+      "draft": "POST /api/v1/ontology/import/apply → draftChangeService.openDraft",
+      "revoke": "POST /api/v1/knowledge-drafts/{draftKey}/revoke"
+    }
+  },
+  "batches": [
+    {
+      "sample": "C04-class-only",
+      "templateCode": "ont09-class-only",
+      "draftKey": "ont09-c08b26825d72b5d21316e2ea",
+      "baseReleaseId": 1,
+      "inputDigest": "98d309d667f2817eb1b32cbd4e08d0b0fdc287f076f7179268b74467243d72b8",
+      "previewDigest": "c08b26825d72b5d21316e2ea027540d40de29b621bf2b68b211e2e45095acf46",
+      "itemCount": 1,
+      "itemsByKind": {
+        "CLASS": 1
+      },
+      "status": "PUBLISHED",
+      "created": true,
+      "idempotentOnRepeat": true,
+      "releaseId": 2,
+      "outcome": "通过（草稿层幂等）"
+    },
+    {
+      "sample": "C09-relation",
+      "templateCode": "ont09-relation",
+      "draftKey": "ont09-7c5c503c1b7216a73f9a2069",
+      "baseReleaseId": 1,
+      "inputDigest": "97bbefa85b0c652da281962f3205f8409de6bad06c9fa531d99d10c895118beb",
+      "previewDigest": "7c5c503c1b7216a73f9a2069cd1169f9fd16192dbd16e172cdeb502749b9c974",
+      "itemCount": 1,
+      "itemsByKind": {
+        "SEMANTIC_RELATION": 1
+      },
+      "status": "PUBLISHED",
+      "created": true,
+      "idempotentOnRepeat": true,
+      "releaseId": 2,
+      "outcome": "通过"
+    },
+    {
+      "sample": "C05-class-only",
+      "templateCode": "ont09-class-only",
+      "draftKey": "ont09-fc1c40934fb483520a8560d1",
+      "baseReleaseId": 1,
+      "inputDigest": "8db28d65148ba1ef01492c4bf444ab79d16588e7e30bbee8b7d9cf47493675d4",
+      "previewDigest": "fc1c40934fb483520a8560d1d44448b3484962d6a5abaccc7100c93382d7a3b0",
+      "itemCount": 1,
+      "itemsByKind": {
+        "CLASS": 1
+      },
+      "status": "PUBLISHED",
+      "created": true,
+      "idempotentOnRepeat": false,
+      "releaseId": null,
+      "outcome": "通过（CLASS 草稿发布落治理表，可导出）"
+    },
+    {
+      "sample": "C06-retry",
+      "templateCode": "ont09-class-only",
+      "draftKey": "ont09-44a3d9896201966c1150a316",
+      "baseReleaseId": 1,
+      "inputDigest": "cd20ea5033f025df0aa14a4e807f0bf6c9d2b270d7d5dd6305704b26c62b7846",
+      "previewDigest": "44a3d9896201966c1150a3167535cc5254ebfa4831713fddb28fd89826d256ed",
+      "itemCount": 1,
+      "itemsByKind": {
+        "CLASS": 1
+      },
+      "status": "PUBLISHED",
+      "created": true,
+      "idempotentOnRepeat": true,
+      "releaseId": 2,
+      "outcome": "通过（中断零写入→重试成功→重放幂等）"
+    },
+    {
+      "sample": "xlsx-class-only",
+      "templateCode": "ont09-class-only",
+      "draftKey": "ont09-a1be8d0e5773246ec2913e39",
+      "baseReleaseId": 1,
+      "inputDigest": "885d2837c3a5f0aecd23caad18b044868831345827f84f16ba73010d01c515b6",
+      "previewDigest": "a1be8d0e5773246ec2913e39465cd3e247db006d1e54cb4cea8150e088a5aebf",
+      "itemCount": 1,
+      "itemsByKind": {
+        "CLASS": 1
+      },
+      "status": "DRAFT",
+      "created": true,
+      "idempotentOnRepeat": true,
+      "releaseId": null,
+      "outcome": "通过（JSON/Excel 输入摘要一致）"
+    }
+  ],
+  "rejections": [
+    {
+      "sample": "C03-预览后撤权",
+      "statusCode": 403,
+      "code": "PERMISSION_DENIED",
+      "message": "需要 admin 角色"
+    },
+    {
+      "sample": "C03-并发编辑陈旧修订",
+      "statusCode": 409,
+      "code": "ONT09_PREVIEW_STALE",
+      "message": "预览摘要与当前生效数据不一致（预览后发生并发修改），请重新预览"
+    },
+    {
+      "sample": "C03-基线漂移",
+      "statusCode": 409,
+      "code": "DRAFT_BASELINE_DRIFTED",
+      "message": "预览基线已变化（生效发布已切换），请重新预览后再确认"
+    },
+    {
+      "sample": "C04-JOIN不支持",
+      "statusCode": 409,
+      "code": "ONT09_DRAFT_NOT_SUPPORTED",
+      "message": "有 1 项差异无法用统一草稿（INT-02）表达，未创建草稿"
+    },
+    {
+      "sample": "C04-责任字段不支持",
+      "statusCode": 409,
+      "code": "ONT09_DRAFT_NOT_SUPPORTED",
+      "message": "有 1 项差异无法用统一草稿（INT-02）表达，未创建草稿"
+    },
+    {
+      "sample": "C06-模拟中断",
+      "statusCode": 409,
+      "code": "ONT09_DRAFT_UPSTREAM_FAILED",
+      "message": "导入草稿创建失败：草稿服务（INT-02）处理该批次出错，本次未写入任何草稿"
+    },
+    {
+      "sample": "C08-停用后确认",
+      "statusCode": 409,
+      "code": "ONT09_DRAFT_DISABLED",
+      "message": "草稿层未启用（ENABLE_KNOWLEDGE_DRAFT 关闭）：暂不能提交导入草稿"
+    }
+  ]
+}

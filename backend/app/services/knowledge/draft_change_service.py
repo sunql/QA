@@ -51,6 +51,11 @@ from app.domain.models import (
     OntologyRelation,
 )
 from app.domain.semantic_manifest_schema import SCHEMA_VERSION, validateManifest
+from app.services.knowledge.draft_batch_context import (
+    BatchContext,
+    analyzeDraftBatch,
+    raiseForBatchIssue,
+)
 from app.services.knowledge.draft_manifest import (
     KIND_CLASS,
     KIND_DOCUMENT_RELATION,
@@ -455,7 +460,10 @@ class DraftChangeService:
             )
         snapshot = await semanticRegistry.getActive(session, domainCode=None)
         baseReleaseId = snapshot.id if snapshot is not None else None
-        resolved = await self._resolveItems(session, items)
+        batchContext = await analyzeDraftBatch(session, items, excludeDraftKey=key)
+        if batchContext.issues:
+            raiseForBatchIssue(batchContext.issues[0])
+        resolved = await self._resolveItems(session, items, batchContext=batchContext)
         rows: list[KnowledgeDraftChange] = []
         for order, (item, target) in enumerate(zip(items, resolved, strict=True), start=1):
             baseDigest = await effectiveDigest(
@@ -769,15 +777,19 @@ class DraftChangeService:
         activated = await semanticReleaseService.activate(
             session, releaseId, actor=actor
         )
+        # 投影失败会 rollback 会话（ORM 行过期）⇒ 先取出原始值，不依赖过期对象。
+        releaseId = activated.release.id
+        releaseVersion = activated.release.version
+        manifestHash = activated.release.manifest_hash
         # 草稿项归属发布版本（投影重放按 release_id 回查）⇒ 先提交，避免后续
         # 投影失败回滚把它一并退回。
         for row in rows:
-            row.release_id = activated.release.id
+            row.release_id = releaseId
         await session.commit()
         projectionStates = await self._recordProjections(
             session,
-            releaseId=activated.release.id,
-            manifestHash=activated.release.manifest_hash,
+            releaseId=releaseId,
+            manifestHash=manifestHash,
             draftKey=draftKey,
             resolved=resolved,
             candidateManifest=candidateManifest,
@@ -786,16 +798,16 @@ class DraftChangeService:
         logger.info(
             "草稿已成组发布：key=%s release=%s version=%s base=%s actor=%s",
             draftKey,
-            activated.release.id,
-            activated.release.version,
+            releaseId,
+            releaseVersion,
             currentActiveId,
             actor,
         )
         return DraftPublishResult(
             draftKey=draftKey,
-            releaseId=activated.release.id,
-            version=activated.release.version,
-            manifestHash=activated.release.manifest_hash,
+            releaseId=releaseId,
+            version=releaseVersion,
+            manifestHash=manifestHash,
             previousReleaseId=currentActiveId,
             projectionStates=projectionStates,
         )
@@ -918,6 +930,15 @@ class DraftChangeService:
         from app.services.knowledge.relation_validity import intervalsOverlap
 
         seenSemanticTriples: set[tuple[str, str, str]] = set()
+        batchContext = BatchContext(
+            new_classes=frozenset(
+                item.className
+                for item in resolved
+                if item.kind == KIND_CLASS
+                and item.operation == OPERATION_CREATE
+                and item.className
+            )
+        )
         for item in resolved:
             if item.kind == KIND_SEMANTIC_RELATION:
                 _, issues = await validateSemanticRelationItem(
@@ -926,6 +947,7 @@ class DraftChangeService:
                     targetId=item.targetId,
                     payload=dict(item.payload),
                     seenTriples=seenSemanticTriples,
+                    batchContext=batchContext,
                 )
                 if issues:
                     issue = issues[0]
@@ -1046,7 +1068,11 @@ class DraftChangeService:
         return list((await session.execute(statement)).scalars().all())
 
     async def _resolveItems(
-        self, session: AsyncSession, items: list[DraftItemInput]
+        self,
+        session: AsyncSession,
+        items: list[DraftItemInput],
+        *,
+        batchContext: BatchContext | None = None,
     ) -> list[ResolvedDraftItem]:
         """把输入项解析成**已解析项**（解析目标行 + 校验载荷）。"""
         resolved: list[ResolvedDraftItem] = []
@@ -1060,6 +1086,7 @@ class DraftChangeService:
                     targetId=item.targetId,
                     payload=dict(item.payload),
                     seenTriples=seenSemanticTriples,
+                    batchContext=batchContext,
                 )
             )
         return resolved
@@ -1068,6 +1095,11 @@ class DraftChangeService:
         self, session: AsyncSession, rows: list[KnowledgeDraftChange]
     ) -> list[ResolvedDraftItem]:
         """把草稿行解析成**已解析项**（读生效行 ⇒ 拿到类名 / 属性名 / 关联行）。"""
+        batchContext = await analyzeDraftBatch(
+            session,
+            rows,
+            excludeDraftKey=rows[0].draft_key if rows else None,
+        )
         resolved: list[ResolvedDraftItem] = []
         seenSemanticTriples: set[tuple[str, str, str]] = set()
         for row in rows:
@@ -1079,6 +1111,7 @@ class DraftChangeService:
                     targetId=row.target_id,
                     payload=dict(row.payload),
                     seenTriples=seenSemanticTriples,
+                    batchContext=batchContext,
                 )
             )
         return resolved
@@ -1092,6 +1125,7 @@ class DraftChangeService:
         targetId: int | None,
         payload: dict[str, Any],
         seenTriples: set[tuple[str, str, str]] | None = None,
+        batchContext: BatchContext | None = None,
     ) -> ResolvedDraftItem:
         """解析一条草稿项（校验载荷 + 读生效行拿到定位信息）。"""
         try:
@@ -1103,45 +1137,29 @@ class DraftChangeService:
         if operation not in (OPERATION_CREATE, OPERATION_UPDATE, OPERATION_DELETE):
             raise ValidationError(f"未知的变更类型：{operation}")
         if kind == KIND_PROPERTY:
+            if operation == OPERATION_CREATE:
+                return await self._resolvePropertyCreate(
+                    session, payload=payload, batchContext=batchContext
+                )
             prop = await session.get(OntologyProperty, targetId) if targetId else None
-            if prop is None and operation != OPERATION_CREATE:
-                raise NotFoundError(f"本体属性 {targetId} 不存在")
-            owner = (
-                await session.get(OntologyClass, prop.class_id) if prop is not None else None
-            )
             if prop is None:
-                # **CREATE**：身份在载荷里（``className`` / ``propertyName``）
-                # ⇒ 新属性挂到**载荷指定**的类上（UPDATE 走生效行）。
-                className = str(payload.get("className") or "")
-                propertyName = str(payload.get("propertyName") or "")
-                if not className or not propertyName:
-                    raise ValidationError(
-                        "新建属性的草稿载荷必须带 className 与 propertyName"
-                    )
-                owner = await session.get(OntologyClass, className)
-                if owner is None:
-                    raise NotFoundError(f"本体类 {className} 不存在")
+                raise NotFoundError(f"本体属性 {targetId} 不存在")
+            owner = await session.get(OntologyClass, prop.class_id)
             return ResolvedDraftItem(
                 kind=kind,
                 operation=operation,
                 payload=payload,
                 targetId=targetId,
                 className=owner.class_name if owner is not None else None,
-                propertyName=(
-                    prop.property_name if prop is not None
-                    else str(payload.get("propertyName") or "")
-                ),
+                propertyName=prop.property_name,
             )
         if kind == KIND_CLASS:
-            cls = await session.get(OntologyClass, targetId) if targetId else None
-            if cls is None and operation != OPERATION_CREATE:
-                raise NotFoundError(f"本体类 {targetId} 不存在")
-            return ResolvedDraftItem(
-                kind=kind,
+            return await self._resolveClass(
+                session,
                 operation=operation,
-                payload=payload,
                 targetId=targetId,
-                className=cls.class_name if cls is not None else payload.get("className"),
+                payload=payload,
+                batchContext=batchContext,
             )
         if kind == KIND_DOCUMENT_RELATION:
             if operation == OPERATION_CREATE:
@@ -1187,12 +1205,174 @@ class DraftChangeService:
                 targetId=targetId,
                 payload=payload,
                 seenTriples=seenTriples,
+                batchContext=batchContext,
             )
             if issues:
                 raiseForSemanticIssue(issues[0])
             assert resolved is not None
             return resolved
         raise ValidationError(f"未知的变更对象类型：{kind}")
+
+
+    async def _resolveClass(
+        self,
+        session: AsyncSession,
+        *,
+        operation: str,
+        targetId: int | None,
+        payload: dict[str, Any],
+        batchContext: BatchContext | None,
+    ) -> ResolvedDraftItem:
+        cls = await session.get(OntologyClass, targetId) if targetId else None
+        if cls is None and operation != OPERATION_CREATE:
+            raise NotFoundError(f"本体类 {targetId} 不存在")
+        className = (
+            cls.class_name if cls is not None else str(payload.get("className") or "").strip()
+        )
+        if operation == OPERATION_CREATE:
+            if not className:
+                raise ValidationError("新建类的草稿载荷必须带 className")
+            await _assertBatchClassRef(
+                session, className, batchContext, field="className"
+            )
+            existing = (
+                await session.execute(
+                    select(OntologyClass.id).where(
+                        OntologyClass.class_name == className
+                    )
+                )
+            ).first()
+            if existing is not None:
+                raise ConflictError(
+                    f"类编码 {className!r} 已存在（含已删除墓碑）",
+                    details={"code": "DUPLICATE_CODE"},
+                )
+        parentName = payload.get("parentClassName")
+        if parentName:
+            if parentName == className:
+                raise ValidationError(
+                    f"类 {className!r} 不能以自身为父类",
+                    details={"code": "CYCLIC_INHERITANCE"},
+                )
+            parent = await _resolveBatchClassRef(
+                session, str(parentName), batchContext, field="parentClassName"
+            )
+            if parent is None and not (
+                batchContext is not None and batchContext.hasBatchClass(str(parentName))
+            ):
+                raise ValidationError(
+                    f"父类 {parentName!r} 不存在或已删除",
+                    details={"code": "MISSING_REFERENCE"},
+                )
+        return ResolvedDraftItem(
+            kind=KIND_CLASS,
+            operation=operation,
+            payload=payload,
+            targetId=targetId,
+            className=className or None,
+        )
+
+    async def _resolvePropertyCreate(
+        self,
+        session: AsyncSession,
+        *,
+        payload: dict[str, Any],
+        batchContext: BatchContext | None,
+    ) -> ResolvedDraftItem:
+        className = str(payload.get("className") or "").strip()
+        propertyName = str(payload.get("propertyName") or "").strip()
+        if not className or not propertyName:
+            raise ValidationError(
+                "新建属性的草稿载荷必须带 className 与 propertyName",
+                details={"code": "MISSING_REFERENCE"},
+            )
+        owner = await _resolveBatchClassRef(
+            session, className, batchContext, field="className"
+        )
+        if owner is None and not (
+            batchContext is not None and batchContext.hasBatchClass(className)
+        ):
+            raise ValidationError(
+                f"本体类 {className} 不存在或已删除",
+                details={"code": "UNKNOWN_CLASS"},
+            )
+        if owner is not None:
+            dup = (
+                await session.execute(
+                    select(OntologyProperty.id).where(
+                        OntologyProperty.class_id == owner.id,
+                        OntologyProperty.property_name == propertyName,
+                    )
+                )
+            ).first()
+            if dup is not None:
+                raise ConflictError(
+                    f"属性 {className}.{propertyName} 已存在",
+                    details={"code": "DUPLICATE_CODE"},
+                )
+        refName = payload.get("refClassName")
+        if refName:
+            ref = await _resolveBatchClassRef(
+                session, str(refName), batchContext, field="refClassName"
+            )
+            if ref is None and not (
+                batchContext is not None and batchContext.hasBatchClass(str(refName))
+            ):
+                raise ValidationError(
+                    f"引用类 {refName!r} 不存在或已删除",
+                    details={"code": "MISSING_REFERENCE"},
+                )
+        return ResolvedDraftItem(
+            kind=KIND_PROPERTY,
+            operation=OPERATION_CREATE,
+            payload=payload,
+            targetId=None,
+            className=className,
+            propertyName=propertyName,
+        )
+
+
+async def _assertBatchClassRef(
+    session: AsyncSession,
+    name: str,
+    batchContext: BatchContext | None,
+    *,
+    field: str,
+) -> None:
+    """歧义/跨域类引用直接拒绝（活类重复 / 其他草稿 / 属性域键）。"""
+    if batchContext is None:
+        return
+    issue = batchContext.classRefIssue(
+        name,
+        field=field,
+        itemOrder=None,
+        targetKind=KIND_CLASS,
+    )
+    if issue is not None:
+        raiseForBatchIssue(issue)
+
+
+async def _resolveBatchClassRef(
+    session: AsyncSession,
+    name: str,
+    batchContext: BatchContext | None,
+    *,
+    field: str,
+) -> OntologyClass | None:
+    """解析类引用：歧义/跨域先拒；活类唯一返回；同批新建返回 None。"""
+    await _assertBatchClassRef(session, name, batchContext, field=field)
+    live = (
+        await session.execute(
+            select(OntologyClass)
+            .where(
+                OntologyClass.class_name == name,
+                OntologyClass.valid_to.is_(None),
+            )
+            .order_by(OntologyClass.id.desc())
+            .limit(1)
+        )
+    ).scalars().first()
+    return live
 
 
 def _emptyManifest() -> dict[str, Any]:

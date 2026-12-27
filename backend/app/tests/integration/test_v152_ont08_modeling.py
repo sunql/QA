@@ -378,6 +378,15 @@ async def test_relation_candidate_accepts_with_c1_contract_and_draft_readback(
         "relationType": "CONTAINS",
         "description": "采购订单包含订单明细",
     }
+    # R15.C03：来源只认真实记录（建模候选 draft_ref）⇒ AI_MODELING + candidate:<id>；
+    # 且草稿列表可反查到该键（/ontology 草稿管理刷新后可见）。
+    assert group["sourceType"] == "AI_MODELING"
+    assert group["sourceRef"] == f"candidate:{candidate['id']}"
+    listed = await modelingClient.get(
+        "/api/v1/knowledge-drafts", headers=ADMIN, params={"limit": 50}
+    )
+    assert listed.status_code == 200, listed.text
+    assert draftRef in {row["draftKey"] for row in listed.json()}
 
     # 未发布 ⇒ 生效语义关系 / 发布版本 / 类数量都不变。
     assert (

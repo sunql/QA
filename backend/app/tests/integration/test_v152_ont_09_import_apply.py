@@ -220,6 +220,23 @@ class TestC04AndC09ApplyIdempotency:
         assert key and key.startswith("ont09-")
         assert body["itemCount"] == 1
         assert body["itemsByKind"] == {"CLASS": 1}
+        # R15.C03：模板入口来源以真实审计记录为准（TEMPLATE_IMPORT + previewDigest），
+        # 列表/详情（/ontology 草稿管理）可按该键反查。
+        detailResp = await draftClient.get(
+            f"/api/v1/knowledge-drafts/{key}", headers=_ADMIN
+        )
+        assert detailResp.status_code == 200, detailResp.text
+        detail = detailResp.json()
+        assert detail["sourceType"] == "TEMPLATE_IMPORT"
+        assert detail["sourceRef"] == preview["previewDigest"]
+        assert detail["baseReleaseId"] == base.id
+        listedResp = await draftClient.get(
+            "/api/v1/knowledge-drafts",
+            headers=_ADMIN,
+            params={"limit": 50},
+        )
+        assert listedResp.status_code == 200, listedResp.text
+        assert key in {row["draftKey"] for row in listedResp.json()}
         rows = await _draftRows(dbSession)
         assert len(rows) == 1 and rows[0].target_kind == "CLASS"
         assert rows[0].operation == "CREATE"

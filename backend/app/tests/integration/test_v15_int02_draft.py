@@ -707,6 +707,216 @@ async def _okProjector(session: AsyncSession, releaseId: int, manifestHash: str)
 
 
 # ---------------------------------------------------------------------------
+# R15.C04/C05 · 批准停留 / 驳回不可发布 / 过期基线无部分写入并退回已批准
+# ---------------------------------------------------------------------------
+
+
+async def test_批准停留待发布_驳回不可发布_过期基线无部分写入(
+    session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """R15.C04/C05：批准≠生效；驳回后不可发布；基线漂移 409 且退回 APPROVED。"""
+    from app.services.semantic_registry_service import semanticRegistry
+
+    _enableFlags(monkeypatch)
+    ontologyClass, prop = await _seedOntology(session)
+    base = await _seedActiveRelease(session)
+    item = {
+        "kind": "PROPERTY",
+        "operation": "UPDATE",
+        "targetId": prop.id,
+        "payload": {"propertyAlias": "约定交期"},
+    }
+
+    app = _buildApp()
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        # 1) 批准后停在 APPROVED，生效快照不切换（旧查询仍读 base）。
+        created = await ac.post(
+            "/api/v1/knowledge-drafts",
+            json={"draftKey": f"{_DRAFT_PREFIX}-stay", "items": [item]},
+        )
+        assert created.status_code == 201, created.text
+        approved = await ac.post(
+            f"/api/v1/knowledge-drafts/{_DRAFT_PREFIX}-stay/approve"
+        )
+        assert approved.status_code == 200, approved.text
+        assert approved.json()["status"] == "APPROVED"
+        await session.refresh(base)
+        assert base.status == "ACTIVE"
+        assert (
+            base.manifest_json["classes"][0]["properties"][0]["propertyAlias"]
+            == "承诺交期"
+        )
+        assert (
+            await session.execute(
+                select(SemanticRelease).where(SemanticRelease.status == "ACTIVE")
+            )
+        ).scalars().all()[0].id == base.id
+
+        # 2) 驳回后不可继续发布（REJECTED ⇒ 409 DRAFT_NOT_APPROVED）。
+        rejectedDraft = await ac.post(
+            "/api/v1/knowledge-drafts",
+            json={
+                "draftKey": f"{_DRAFT_PREFIX}-rejected",
+                "items": [
+                    {
+                        "kind": "PROPERTY",
+                        "operation": "UPDATE",
+                        "targetId": prop.id,
+                        "payload": {"propertyAlias": "驳回版"},
+                    }
+                ],
+            },
+        )
+        assert rejectedDraft.status_code == 201, rejectedDraft.text
+        rejected = await ac.post(
+            f"/api/v1/knowledge-drafts/{_DRAFT_PREFIX}-rejected/reject"
+        )
+        assert rejected.status_code == 200, rejected.text
+        assert rejected.json()["status"] == "REJECTED"
+        deniedPublish = await ac.post(
+            f"/api/v1/knowledge-drafts/{_DRAFT_PREFIX}-rejected/publish",
+            json={"version": "v2-rejected"},
+        )
+        assert deniedPublish.status_code == 409, deniedPublish.text
+        assert deniedPublish.json()["details"]["code"] == "DRAFT_NOT_APPROVED"
+
+        # 3) 基线在批准后漂移（他人先发布了新基线）⇒ 发布 409 且无部分写入，
+        #    草稿项退回 APPROVED（可重试 / 不永久锁定）。
+        base.status = "ARCHIVED"
+        driftBody = _manifestWithClass("新基线")
+        driftActive = SemanticRelease(
+            version="v2-drift",
+            status="ACTIVE",
+            manifest_json=driftBody,
+            manifest_hash=manifestHash(driftBody),
+            schema_version=driftBody["schemaVersion"],
+            created_by="int02-other",
+        )
+        session.add(driftActive)
+        await session.commit()
+        await session.refresh(driftActive)
+        semanticRegistry.invalidate()
+
+        drifted = await ac.post(
+            f"/api/v1/knowledge-drafts/{_DRAFT_PREFIX}-stay/publish",
+            json={"version": "v2-stay"},
+        )
+        assert drifted.status_code == 409, drifted.text
+        assert drifted.json()["details"]["code"] == "DRAFT_BASELINE_DRIFTED"
+        detail = await ac.get(
+            f"/api/v1/knowledge-drafts/{_DRAFT_PREFIX}-stay"
+        )
+        assert detail.status_code == 200, detail.text
+        assert detail.json()["status"] == "APPROVED"
+        assert {row["status"] for row in detail.json()["items"]} == {"APPROVED"}
+
+        # 4) 失败后释放占位、可按原机制恢复：把基线切回原版本后同批重试可成功
+        #    （无永久锁定；不新增第二条发布）。
+        driftActive.status = "ARCHIVED"
+        await session.commit()
+        base.status = "ACTIVE"
+        await session.commit()
+        semanticRegistry.invalidate()
+        retried = await ac.post(
+            f"/api/v1/knowledge-drafts/{_DRAFT_PREFIX}-stay/publish",
+            json={"version": "v2-stay-retry"},
+        )
+        assert retried.status_code == 200, retried.text
+        assert retried.json()["previousReleaseId"] == base.id
+        retriedReleaseId = retried.json()["releaseId"]
+
+    # 失败路径无部分写入：最终只有 base + 漂移副本 + 重试发布；ACTIVE 是重试发布。
+    releases = (await session.execute(select(SemanticRelease))).scalars().all()
+    assert {row.version for row in releases} == {
+        "v1-base",
+        "v2-drift",
+        "v2-stay-retry",
+    }
+    actives = (
+        await session.execute(
+            select(SemanticRelease).where(SemanticRelease.status == "ACTIVE")
+        )
+    ).scalars().all()
+    assert [row.id for row in actives] == [retriedReleaseId]
+    stayRows = (
+        await session.execute(
+            select(KnowledgeDraftChange).where(
+                KnowledgeDraftChange.draft_key == f"{_DRAFT_PREFIX}-stay"
+            )
+        )
+    ).scalars().all()
+    assert {row.status for row in stayRows} == {"PUBLISHED"}
+    assert {row.release_id for row in stayRows} == {retriedReleaseId}
+
+
+async def test_预检后他人改版报陈旧修订(
+    session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """R15.C04：预检携带的 baseDigest 因他人改版失效 ⇒ 预检报 STALE_REVISION（零写入）。"""
+    _enableFlags(monkeypatch)
+    ontologyClass, prop = await _seedOntology(session)
+    await _seedActiveRelease(session)
+    app = _buildApp()
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        created = await ac.post(
+            "/api/v1/knowledge-drafts",
+            json={
+                "draftKey": f"{_DRAFT_PREFIX}-preflight-stale",
+                "items": [
+                    {
+                        "kind": "PROPERTY",
+                        "operation": "UPDATE",
+                        "targetId": prop.id,
+                        "payload": {"propertyAlias": "约定交期"},
+                    }
+                ],
+            },
+        )
+        assert created.status_code == 201, created.text
+        baseDigest = created.json()["items"][0]["baseDigest"]
+        assert baseDigest
+
+        # 他人改版（生效行变化）。
+        prop.property_alias = "他人改的别名"
+        await session.commit()
+
+        response = await ac.post(
+            "/api/v1/knowledge-drafts/preflight",
+            params={"draftKey": f"{_DRAFT_PREFIX}-preflight-stale"},
+            json={
+                "items": [
+                    {
+                        "kind": "PROPERTY",
+                        "operation": "UPDATE",
+                        "targetId": prop.id,
+                        "payload": {"propertyAlias": "约定交期"},
+                        "baseDigest": baseDigest,
+                    }
+                ]
+            },
+        )
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert body["ok"] is False
+        codes = {issue["code"] for issue in body["issues"]}
+        assert "STALE_REVISION" in codes, body
+        # 预检零写入：生效行与草稿都未变。
+        await session.refresh(prop)
+        assert prop.property_alias == "他人改的别名"
+        rows = (
+            await session.execute(
+                select(KnowledgeDraftChange).where(
+                    KnowledgeDraftChange.draft_key
+                    == f"{_DRAFT_PREFIX}-preflight-stale"
+                )
+            )
+        ).scalars().all()
+        assert len(rows) == 1 and rows[0].status == "DRAFT"
+
+
+# ---------------------------------------------------------------------------
 # C07 · 权限与未知目标
 # ---------------------------------------------------------------------------
 
@@ -744,6 +954,94 @@ async def test_非管理员不能建草稿(
         await session.execute(select(KnowledgeDraftChange))
     ).scalars().all()
     assert rows == []
+
+
+async def test_草稿写路由普通用户与未授权角色均403(
+    session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """R15.C03：七条草稿写路由对非管理员角色一律 403 且零副作用。"""
+    _enableFlags(monkeypatch)
+    ontologyClass, prop = await _seedOntology(session)
+    base = await _seedActiveRelease(session)
+
+    app = _buildApp()
+    victimItem = {
+        "kind": "PROPERTY",
+        "operation": "UPDATE",
+        "targetId": prop.id,
+        "payload": {"propertyAlias": "越权改"},
+    }
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        created = await ac.post(
+            "/api/v1/knowledge-drafts",
+            json={"draftKey": f"{_DRAFT_PREFIX}-authz", "items": [victimItem]},
+        )
+        assert created.status_code == 201, created.text
+
+    writeCalls: list[tuple[str, str, dict[str, Any] | None]] = [
+        ("POST", "/api/v1/knowledge-drafts", {"draftKey": f"{_DRAFT_PREFIX}-denied-new", "items": [victimItem]}),
+        ("POST", f"/api/v1/knowledge-drafts/{_DRAFT_PREFIX}-authz/approve", None),
+        ("POST", f"/api/v1/knowledge-drafts/{_DRAFT_PREFIX}-authz/reject", None),
+        ("POST", f"/api/v1/knowledge-drafts/{_DRAFT_PREFIX}-authz/revoke", None),
+        ("POST", f"/api/v1/knowledge-drafts/{_DRAFT_PREFIX}-authz/publish", {"version": "v2-denied"}),
+        (
+            "POST",
+            "/api/v1/knowledge-drafts/releases/1/projections/replay",
+            {"targets": ["GRAPH"]},
+        ),
+    ]
+    roleHeaders = [
+        {"X-User-Id": "int02-plain", "X-User-Roles": "user"},
+        {"X-User-Id": "int02-guest", "X-User-Roles": "guest"},
+    ]
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        for headers in roleHeaders:
+            for method, path, body in writeCalls:
+                response = await ac.request(
+                    method, path, headers=headers, json=body
+                )
+                assert response.status_code == 403, (
+                    headers,
+                    path,
+                    response.status_code,
+                    response.text,
+                )
+            # 零写入预检按 INT-02 / ONT-10 契约「读/预检登录即可」保持普通用户可用，
+            # 且不产生任何草稿行（上面已断言）。
+            preflight = await ac.post(
+                "/api/v1/knowledge-drafts/preflight",
+                headers=headers,
+                json={"items": [victimItem]},
+            )
+            assert preflight.status_code == 200, preflight.text
+            # T08：语义发布回滚（恢复流程）同样仅 admin；普通/未授权角色 403。
+            deniedRollback = await ac.post(
+                f"/api/v1/semantic/releases/{base.id}/rollback",
+                headers=headers,
+                json={"version": "v2-denied-rollback"},
+            )
+            assert deniedRollback.status_code == 403, deniedRollback.text
+
+    # 全部被拒后：原草稿仍是 DRAFT、无新草稿、无新生效版本。
+    rows = (
+        await session.execute(
+            select(KnowledgeDraftChange).where(
+                KnowledgeDraftChange.draft_key == f"{_DRAFT_PREFIX}-authz"
+            )
+        )
+    ).scalars().all()
+    assert {row.status for row in rows} == {"DRAFT"}
+    totalRows = (
+        await session.execute(select(KnowledgeDraftChange))
+    ).scalars().all()
+    assert len(totalRows) == len(rows)
+    active = (
+        await session.execute(
+            select(SemanticRelease).where(SemanticRelease.status == "ACTIVE")
+        )
+    ).scalars().all()
+    assert [row.id for row in active] == [base.id]
 
 
 async def test_未知投影目标被拒绝(

@@ -94,6 +94,19 @@ async def test_canvas_relation_draft_is_admin_only_reopens_and_stays_ineffective
     # 重开草稿：结构与提交时逐条一致。
     reopened = await draftClient.get("/api/v1/knowledge-drafts/ont07-relation-draft")
     assert reopened.status_code == 200, reopened.text
+    # R15.C03：画布入口无来源凭证记录 ⇒ sourceType/sourceRef 明确为 null，
+    # 不得按键前缀（ont07-）推断来源；列表反查同口径。
+    assert reopened.json()["sourceType"] is None
+    assert reopened.json()["sourceRef"] is None
+    listed = await draftClient.get("/api/v1/knowledge-drafts", params={"limit": 50})
+    assert listed.status_code == 200, listed.text
+    listedRow = next(
+        row
+        for row in listed.json()
+        if row["draftKey"] == "ont07-relation-draft"
+    )
+    assert listedRow["sourceType"] is None
+    assert listedRow["sourceRef"] is None
     reopenedItems = reopened.json()["items"]
     assert len(reopenedItems) == 2
     assert {

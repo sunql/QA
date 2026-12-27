@@ -17,6 +17,13 @@ vi.mock("../api/menuConfig", () => ({
   fetchMenuConfig: vi.fn().mockImplementation(() =>
     Promise.resolve({ version: "0", sections: [] }),
   ),
+  fetchNavigationConfig: vi.fn().mockImplementation(() =>
+        Promise.reject(
+          Object.assign(new Error("新导航未启用"), {
+            status: 404,
+            code: "NAV_CENTERS_DISABLED",
+          }),
+        )),
 }));
 
 /** 新结构没有 antd 的 .ant-menu-submenu；用 data 属性定位分组/叶子项。 */

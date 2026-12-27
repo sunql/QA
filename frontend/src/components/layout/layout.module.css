@@ -94,7 +94,7 @@
   border: none;
   border-radius: var(--radius-menu-item);
   background: transparent;
-  color: var(--nav-text);
+  color: var(--nav-rail-text);
   font-size: 20px;
   cursor: pointer;
   transition: background var(--motion-fast) var(--motion-easing),
@@ -102,13 +102,24 @@
 }
 
 .railButton:hover {
-  background: var(--nav-hover-bg);
-  color: var(--nav-text-active);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--nav-rail-active-text);
 }
 
 .railButton[data-active="true"] {
-  background: var(--nav-active-bg);
-  color: var(--nav-text-active);
+  background: var(--nav-rail-active-bg);
+  color: var(--nav-rail-active-text);
+}
+
+.railButton:focus-visible,
+.navGroupHeader:focus-visible,
+.navItem:focus-visible,
+.navItemFavorite:focus-visible,
+.breadcrumbLink:focus-visible,
+.homeShortcut:focus-visible,
+.menuButton:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
 }
 
 /* === 品牌 === */
@@ -342,20 +353,13 @@
   width: var(--nav-panel-width);
   display: flex;
   flex-direction: column;
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  border: 1px solid var(--nav-divider);
   border-radius: var(--border-radius-lg);
-  background: rgba(20, 37, 65, 0.94);
+  background: var(--nav-panel-bg);
   box-shadow: var(--shadow-popover);
   z-index: var(--z-nav-popover);
   outline: none;
   animation: flyoutIn var(--motion-fast) var(--motion-easing);
-}
-
-@supports (backdrop-filter: blur(24px)) {
-  .navFlyout {
-    background: rgba(20, 37, 65, 0.86);
-    backdrop-filter: blur(24px);
-  }
 }
 
 /* 文字 80ms 延迟淡入（设计 §7）：浮层与停靠展开态共用同一节奏。 */
@@ -419,7 +423,7 @@
 /* 深色底上的 antd 控件文字颜色（Select 边框透明，文字需跟随导航色）。 */
 .userDock :global(.ant-select-selection-item),
 .userDock :global(.ant-select-arrow) {
-  color: var(--nav-text-active);
+  color: var(--nav-text);
 }
 
 /* === 顶栏 === */

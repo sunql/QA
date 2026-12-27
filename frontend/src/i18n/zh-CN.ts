@@ -75,6 +75,76 @@ export const zhCN = {
   aiAssistApply: "应用建议",
   suggestedThresholds: "建议阈值"
 },
+  nav: {
+  center: {
+    qa: "智能问答中心",
+    app: "应用中心",
+    knowledge: "企业知识中心",
+    data: "数据中心",
+    ops: "配置及运维中心",
+    security: "安全中心",
+    system: "系统管理中心"
+  },
+  centerShort: {
+    qa: "智能问答",
+    app: "应用中心",
+    knowledge: "企业知识",
+    data: "数据中心",
+    ops: "配置运维",
+    security: "安全中心",
+    system: "系统管理"
+  },
+  group: {
+    qa: { entry: "默认入口" },
+    utility: { brand: "全局品牌入口" },
+    app: {
+      design: "应用设计",
+      usage: "应用使用",
+      procurement: "采购协同",
+      agents: "Agent 管理",
+      research: "研究分析",
+      retired: "应用使用（历史分析）"
+    },
+    knowledge: {
+      asset: "知识资产",
+      qa: "知识问答",
+      category: "知识分类",
+      governance: "知识治理",
+      import: "特殊文档导入"
+    },
+    data: {
+      business: {
+        architecture: "业务架构",
+        semantics: "业务语义",
+        metrics: "指标管理",
+        workbench: "对象工作台",
+        governance: "业务治理"
+      },
+      tech: {
+        ingest: "数据接入与初始化",
+        ontology: "本体管理",
+        ontologyGov: "本体治理",
+        semantics: "语义与映射",
+        quality: "数据治理",
+        lineage: "数据血缘"
+      }
+    },
+    ops: {
+      workflow: "流程管理",
+      config: "基础配置",
+      aiServices: "AI 服务配置",
+      storage: "存储资源",
+      monitor: "运行监控"
+    },
+    security: { audit: "审计安全" },
+    system: {
+      org: "组织与人员",
+      permission: "权限管理",
+      menu: "菜单管理",
+      personal: "个人设置"
+    }
+  }
+},
   appLayout: {
   // 注：品牌名不再放在 i18n 字典里 —— 它是**运行时参数**（system_config 的
   // BRAND_NAME / BRAND_NAME_EN / BRAND_SHORT_NAME），见 src/branding/defaults.ts。
@@ -123,6 +193,18 @@ export const zhCN = {
   secondaryNav: "二级导航",
   breadcrumb: "面包屑",
   homeShortcut: "首页快捷入口",
+  navSearchPlaceholder: "搜索功能",
+  navSearchEmpty: "没有匹配的功能",
+  perspectiveSwitchLabel: "数据中心视角",
+  perspectiveBusiness: "业务视角",
+  perspectiveTechnical: "技术视角",
+  brandHome: "返回授权首页",
+  workspaceSlotPending: "应用工作区导航由应用中心提供",
+  unsavedTitle: "有未保存的修改",
+  unsavedContent: "离开当前页面将丢失未保存的修改，确定离开吗？",
+  unsavedOk: "放弃更改并离开",
+  unsavedCancel: "留在此页",
+  loadingNavigation: "正在加载导航",
 },
   menu: {
   section: {

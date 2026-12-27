@@ -5,12 +5,20 @@
  * Tab 依次到达「菜单项 → 收藏」，键盘可达。
  */
 import { useTranslation } from "../../i18n";
-import type { MenuItem } from "../../types/menuConfig";
+import { translateNavLabel } from "../../navigation/navigationI18n";
 import { renderIcon } from "../common/menuIcons";
 import styles from "./layout.module.css";
 
+/** 叶子项最小投影：旧 MenuItem 与七中心 NavPage 均结构兼容。 */
+export interface NavItemData {
+  code: string;
+  labelKey: string;
+  iconCode?: string | null;
+  path: string | null;
+}
+
 interface NavItemProps {
-  item: MenuItem;
+  item: NavItemData;
   isActive: boolean;
   onNavigate: (path: string) => void;
   isFavorite?: boolean;
@@ -29,8 +37,9 @@ export default function NavItem({
     if (item.path) onNavigate(item.path);
   };
 
+  const itemLabel = translateNavLabel(t, item.labelKey);
   const favoriteLabel = isFavorite
-    ? t("home.favorites.removeFavorite", { name: t(item.labelKey) })
+    ? t("home.favorites.removeFavorite", { name: itemLabel })
     : t("home.favorites.addFavorite");
 
   return (
@@ -51,7 +60,7 @@ export default function NavItem({
             {renderIcon(item.iconCode)}
           </span>
         )}
-        <span className={styles.navItemLabel}>{t(item.labelKey)}</span>
+        <span className={styles.navItemLabel}>{itemLabel}</span>
       </button>
       {onToggleFavorite ? (
         <button

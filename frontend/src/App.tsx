@@ -4,7 +4,12 @@ import { useEffect } from "react";
 // `AntdApp` 由 ThemedRoot 包好（main.tsx → ThemedRoot → AntdApp），
 // 这里只是 useApp() 拿实例来注入到 httpClient 拦截器；不要再嵌套一层。
 import AppLayout from "./components/common/AppLayout";
+import DefaultLandingRedirect from "./components/common/DefaultLandingRedirect";
 import RequireAuth from "./components/common/RequireAuth";
+import {
+  DEFAULT_NAVIGATION_SLOTS,
+  NavigationSlotsProvider,
+} from "./navigation/navigationSlots";
 import LoginPage from "./pages/LoginPage";
 import ChangePasswordPage from "./pages/ChangePasswordPage";
 import ModelConfigPage from "./pages/ModelConfigPage";
@@ -112,14 +117,15 @@ export default function App() {
   // `user === null`，所有按角色收敛的写入口（词条/指标等）都会消失。
   useRestoreUser();
   return (
-    <Routes>
+    <NavigationSlotsProvider slots={DEFAULT_NAVIGATION_SLOTS}>
+      <Routes>
       {/* 公开路由：登录页不进 AppLayout */}
       <Route path="/login" element={<LoginPage />} />
 
       {/* 受保护路由：所有 AppLayout 子路由都被 RequireAuth 守卫 */}
       <Route element={<RequireAuth />}>
         <Route element={<AppLayout />}>
-          <Route index element={<Navigate to="/home" replace />} />
+          <Route index element={<DefaultLandingRedirect />} />
         <Route path="models" element={<ModelConfigPage />} />
         <Route path="embeddings" element={<EmbeddingProvidersPage />} />
         <Route path="home" element={<HomeDashboardPage />} />
@@ -225,6 +231,7 @@ export default function App() {
           fix/login-401-white-screen：没有兜底路由时未知路径（如旧的 /auth/login）
           一律白屏无提示。 */}
       <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+      </Routes>
+    </NavigationSlotsProvider>
   );
 }

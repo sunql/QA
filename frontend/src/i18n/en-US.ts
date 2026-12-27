@@ -75,6 +75,76 @@ export const enUS = {
   aiAssistApply: "Apply Suggestions",
   suggestedThresholds: "Suggested Thresholds"
 },
+  nav: {
+  center: {
+    qa: "Intelligent Q&A Center",
+    app: "Application Center",
+    knowledge: "Enterprise Knowledge Center",
+    data: "Data Center",
+    ops: "Configuration & Operations Center",
+    security: "Security Center",
+    system: "System Management Center"
+  },
+  centerShort: {
+    qa: "Q&A",
+    app: "Apps",
+    knowledge: "Knowledge",
+    data: "Data",
+    ops: "Ops",
+    security: "Security",
+    system: "System"
+  },
+  group: {
+    qa: { entry: "Default Entry" },
+    utility: { brand: "Global Brand Entry" },
+    app: {
+      design: "App Design",
+      usage: "App Catalog",
+      procurement: "Procurement Workspace",
+      agents: "Agent Management",
+      research: "Research",
+      retired: "Usage (Legacy Analytics)"
+    },
+    knowledge: {
+      asset: "Knowledge Assets",
+      qa: "Knowledge Q&A",
+      category: "Knowledge Categories",
+      governance: "Knowledge Governance",
+      import: "Special Document Import"
+    },
+    data: {
+      business: {
+        architecture: "Business Architecture",
+        semantics: "Business Semantics",
+        metrics: "Metrics Management",
+        workbench: "Object Workbench",
+        governance: "Business Governance"
+      },
+      tech: {
+        ingest: "Data Ingestion & Initialization",
+        ontology: "Ontology Management",
+        ontologyGov: "Ontology Governance",
+        semantics: "Semantics & Mapping",
+        quality: "Data Governance",
+        lineage: "Data Lineage"
+      }
+    },
+    ops: {
+      workflow: "Workflows",
+      config: "Basic Settings",
+      aiServices: "AI Services",
+      storage: "Storage Resources",
+      monitor: "Monitoring"
+    },
+    security: { audit: "Audit & Security" },
+    system: {
+      org: "Organizations & Users",
+      permission: "Permissions",
+      menu: "Menu Management",
+      personal: "Personal Settings"
+    }
+  }
+},
   appLayout: {
   // 品牌名是运行时参数（system_config），不在 i18n 字典里 —— 见 src/branding/defaults.ts。
   menu: {
@@ -122,6 +192,18 @@ export const enUS = {
   secondaryNav: "Secondary navigation",
   breadcrumb: "Breadcrumb",
   homeShortcut: "Home shortcut",
+  navSearchPlaceholder: "Search features",
+  navSearchEmpty: "No matching features",
+  perspectiveSwitchLabel: "Data center perspective",
+  perspectiveBusiness: "Business view",
+  perspectiveTechnical: "Technical view",
+  brandHome: "Go to authorized home",
+  workspaceSlotPending: "Application workspace navigation is provided by the Applications center",
+  unsavedTitle: "Unsaved changes",
+  unsavedContent: "Leaving this page will discard unsaved changes. Leave anyway?",
+  unsavedOk: "Discard and leave",
+  unsavedCancel: "Stay on this page",
+  loadingNavigation: "Loading navigation",
 },
   menu: {
   section: {

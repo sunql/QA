@@ -1,0 +1,277 @@
+{
+  "v1": {
+    "status": 200,
+    "runId": "a9c25f15-d14f-4f89-9931-118789996f7a",
+    "ruleVersion": 1,
+    "overdueLines": 2,
+    "overdueQty": 60,
+    "rows": [
+      {
+        "orgCode": "A",
+        "rowKey": "A:PO01:10",
+        "sample": "D1",
+        "poNo": "PO01",
+        "poLine": "10",
+        "supplierCode": "甲",
+        "unit": "件",
+        "orderStatus": "OPEN",
+        "expectedDate": "2026-12-13",
+        "orderQty": 100,
+        "receivedQty": 70,
+        "openQty": 30,
+        "overdueDays": 1,
+        "ruleConclusion": "OVERDUE",
+        "ruleHitRowId": "overdue",
+        "ruleExplanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期"
+      },
+      {
+        "orgCode": "A",
+        "rowKey": "A:PO04:10",
+        "sample": "D6",
+        "poNo": "PO04",
+        "poLine": "10",
+        "supplierCode": "乙",
+        "unit": "件",
+        "orderStatus": "OPEN",
+        "expectedDate": "2026-12-11",
+        "orderQty": 80,
+        "receivedQty": 50,
+        "openQty": 30,
+        "overdueDays": 3,
+        "ruleConclusion": "OVERDUE",
+        "ruleHitRowId": "overdue",
+        "ruleExplanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期"
+      }
+    ],
+    "ruleEvaluation": {
+      "ruleCode": "PROCUREMENT_LINE_JUDGEMENT",
+      "ruleVersion": 1,
+      "ruleDigest": "d51192c962ff0bf04548f29f9983c2a2caf6fb35cdee786eb5d635261cedd2ef",
+      "factsDigest": "9e9ae35837eb8c862404402bb72ddffe9067d2162559bd92a53c6ff69a2186ca",
+      "asOfDate": "2026-12-14",
+      "factCount": 6,
+      "overdueRowKeys": [
+        "A:PO01:10",
+        "A:PO04:10"
+      ],
+      "conclusions": [
+        {
+          "rowKey": "A:PO01:10",
+          "conclusion": "OVERDUE",
+          "matchedRowId": "overdue",
+          "severity": "HIGH",
+          "explanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期"
+        },
+        {
+          "rowKey": "A:PO01:20",
+          "conclusion": "DUE_TODAY",
+          "matchedRowId": "due-today",
+          "severity": "MEDIUM",
+          "explanation": "承诺日 = 当天且未交量 > 0 ⇒ 临界交期；等于当天不判逾期"
+        },
+        {
+          "rowKey": "A:PO02:10",
+          "conclusion": "SETTLED",
+          "matchedRowId": "settled",
+          "severity": "INFO",
+          "explanation": "未交量 = 0 ⇒ 已收齐"
+        },
+        {
+          "rowKey": "A:PO03:10",
+          "conclusion": "MISSING_DATE",
+          "matchedRowId": "missing-date-anomaly",
+          "severity": "HIGH",
+          "explanation": "缺少承诺到货日 ⇒ 标异常单列，不并入逾期"
+        },
+        {
+          "rowKey": "A:PO04:10",
+          "conclusion": "OVERDUE",
+          "matchedRowId": "overdue",
+          "severity": "HIGH",
+          "explanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期"
+        },
+        {
+          "rowKey": "A:PO05:10",
+          "conclusion": "CLOSED_EXCLUDED",
+          "matchedRowId": "closed-excluded",
+          "severity": "INFO",
+          "explanation": "订单行已关闭或已取消 ⇒ 排除，不参与逾期判定"
+        }
+      ]
+    }
+  },
+  "v1Jin": {
+    "status": 200,
+    "runId": "46847505-49e3-4b9a-b8e1-2675e8d240b2",
+    "overdueQty": 30,
+    "rows": [
+      {
+        "orgCode": "A",
+        "rowKey": "A:PO01:10",
+        "sample": "D1",
+        "poNo": "PO01",
+        "poLine": "10",
+        "supplierCode": "甲",
+        "unit": "件",
+        "orderStatus": "OPEN",
+        "expectedDate": "2026-12-13",
+        "orderQty": 100,
+        "receivedQty": 70,
+        "openQty": 30,
+        "overdueDays": 1,
+        "ruleConclusion": "OVERDUE",
+        "ruleHitRowId": "overdue",
+        "ruleExplanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期"
+      }
+    ]
+  },
+  "noRule": {
+    "status": 200,
+    "runId": "24093d13-6b4c-4dda-a787-b798d5817a47",
+    "overdueQty": 60,
+    "ruleCode": null,
+    "runContractRuleCode": null,
+    "rowKeys": [
+      "A:PO01:10",
+      "A:PO04:10"
+    ]
+  },
+  "v2Drill": {
+    "status": 200,
+    "runId": "e1a798aa-fe9b-4e8d-9f82-ed29633f92d3",
+    "ruleVersion": 2,
+    "overdueLines": 3,
+    "overdueQty": 100,
+    "rows": [
+      {
+        "orgCode": "A",
+        "rowKey": "A:PO01:10",
+        "sample": "D1",
+        "poNo": "PO01",
+        "poLine": "10",
+        "supplierCode": "甲",
+        "unit": "件",
+        "orderStatus": "OPEN",
+        "expectedDate": "2026-12-13",
+        "orderQty": 100,
+        "receivedQty": 70,
+        "openQty": 30,
+        "overdueDays": 1,
+        "ruleConclusion": "OVERDUE",
+        "ruleHitRowId": "overdue",
+        "ruleExplanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期"
+      },
+      {
+        "orgCode": "A",
+        "rowKey": "A:PO01:20",
+        "sample": "D2",
+        "poNo": "PO01",
+        "poLine": "20",
+        "supplierCode": "甲",
+        "unit": "件",
+        "orderStatus": "OPEN",
+        "expectedDate": "2026-12-14",
+        "orderQty": 50,
+        "receivedQty": 10,
+        "openQty": 40,
+        "overdueDays": 0,
+        "ruleConclusion": "OVERDUE",
+        "ruleHitRowId": "overdue-including-today",
+        "ruleExplanation": "演练口径（含当日）：承诺日 = 当天且未交量 > 0 ⇒ 逾期"
+      },
+      {
+        "orgCode": "A",
+        "rowKey": "A:PO04:10",
+        "sample": "D6",
+        "poNo": "PO04",
+        "poLine": "10",
+        "supplierCode": "乙",
+        "unit": "件",
+        "orderStatus": "OPEN",
+        "expectedDate": "2026-12-11",
+        "orderQty": 80,
+        "receivedQty": 50,
+        "openQty": 30,
+        "overdueDays": 3,
+        "ruleConclusion": "OVERDUE",
+        "ruleHitRowId": "overdue",
+        "ruleExplanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期"
+      }
+    ],
+    "ruleEvaluation": {
+      "ruleCode": "PROCUREMENT_LINE_JUDGEMENT",
+      "ruleVersion": 2,
+      "ruleDigest": "f11ad3be6810cc1784f7d957ff97261c72ddff0ee1ac6aa426b801ed6e3fead0",
+      "factsDigest": "9e9ae35837eb8c862404402bb72ddffe9067d2162559bd92a53c6ff69a2186ca",
+      "asOfDate": "2026-12-14",
+      "factCount": 6,
+      "overdueRowKeys": [
+        "A:PO01:10",
+        "A:PO01:20",
+        "A:PO04:10"
+      ],
+      "conclusions": [
+        {
+          "rowKey": "A:PO01:10",
+          "conclusion": "OVERDUE",
+          "matchedRowId": "overdue",
+          "severity": "HIGH",
+          "explanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期"
+        },
+        {
+          "rowKey": "A:PO01:20",
+          "conclusion": "OVERDUE",
+          "matchedRowId": "overdue-including-today",
+          "severity": "HIGH",
+          "explanation": "演练口径（含当日）：承诺日 = 当天且未交量 > 0 ⇒ 逾期"
+        },
+        {
+          "rowKey": "A:PO02:10",
+          "conclusion": "SETTLED",
+          "matchedRowId": "settled",
+          "severity": "INFO",
+          "explanation": "未交量 = 0 ⇒ 已收齐"
+        },
+        {
+          "rowKey": "A:PO03:10",
+          "conclusion": "MISSING_DATE",
+          "matchedRowId": "missing-date-anomaly",
+          "severity": "HIGH",
+          "explanation": "缺少承诺到货日 ⇒ 标异常单列，不并入逾期"
+        },
+        {
+          "rowKey": "A:PO04:10",
+          "conclusion": "OVERDUE",
+          "matchedRowId": "overdue",
+          "severity": "HIGH",
+          "explanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期"
+        },
+        {
+          "rowKey": "A:PO05:10",
+          "conclusion": "CLOSED_EXCLUDED",
+          "matchedRowId": "closed-excluded",
+          "severity": "INFO",
+          "explanation": "订单行已关闭或已取消 ⇒ 排除，不参与逾期判定"
+        }
+      ]
+    }
+  },
+  "v1BlockedAfterV2": {
+    "status": 409,
+    "details": {
+      "code": "VERSION_RESOURCES_UNAVAILABLE",
+      "errors": [
+        {
+          "field": "rules.items[0].code",
+          "reason": "RULE_RETIRED"
+        }
+      ]
+    }
+  },
+  "restored": {
+    "status": 200,
+    "runId": "8ab1f43a-ef58-4eb0-9924-d42db23ea66e",
+    "ruleVersion": 1,
+    "overdueQty": 60
+  }
+}

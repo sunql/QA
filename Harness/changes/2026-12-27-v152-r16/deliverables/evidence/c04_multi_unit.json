@@ -1,0 +1,23 @@
+{
+  "status": 200,
+  "runId": "a0d35ec5-c77a-46f4-9ecb-c078e0d6ebb3",
+  "overdueLines": 3,
+  "overdueByUnit": [
+    {
+      "unit": "件",
+      "lines": 2,
+      "qty": 60
+    },
+    {
+      "unit": "箱",
+      "lines": 1,
+      "qty": 5
+    }
+  ],
+  "overdueQty": null,
+  "overdueRowKeys": [
+    "A:PO01:10",
+    "A:PO04:10",
+    "A:PO06:10"
+  ]
+}

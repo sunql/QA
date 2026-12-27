@@ -1,0 +1,266 @@
+{
+  "manifestRules": {
+    "items": [
+      {
+        "code": "PROCUREMENT_LINE_JUDGEMENT",
+        "version": 1
+      }
+    ],
+    "emptyReason": null
+  },
+  "status": 200,
+  "sessionId": "b8ea86df-a0e5-4f72-9dc9-a62fccceaf27",
+  "runId": "7cfdd1fb-5cfa-4fe8-b07c-ea484f38a758",
+  "executionId": "8fda9cff-c5f7-4b78-bf9b-e98c623cead3",
+  "result": {
+    "ruleCode": "PROCUREMENT_LINE_JUDGEMENT",
+    "ruleVersion": 1,
+    "ruleEvaluation": {
+      "ruleCode": "PROCUREMENT_LINE_JUDGEMENT",
+      "ruleVersion": 1,
+      "ruleDigest": "d51192c962ff0bf04548f29f9983c2a2caf6fb35cdee786eb5d635261cedd2ef",
+      "factsDigest": "9e9ae35837eb8c862404402bb72ddffe9067d2162559bd92a53c6ff69a2186ca",
+      "asOfDate": "2026-12-14",
+      "factCount": 6,
+      "overdueRowKeys": [
+        "A:PO01:10",
+        "A:PO04:10"
+      ],
+      "conclusions": [
+        {
+          "rowKey": "A:PO01:10",
+          "conclusion": "OVERDUE",
+          "matchedRowId": "overdue",
+          "severity": "HIGH",
+          "explanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期"
+        },
+        {
+          "rowKey": "A:PO01:20",
+          "conclusion": "DUE_TODAY",
+          "matchedRowId": "due-today",
+          "severity": "MEDIUM",
+          "explanation": "承诺日 = 当天且未交量 > 0 ⇒ 临界交期；等于当天不判逾期"
+        },
+        {
+          "rowKey": "A:PO02:10",
+          "conclusion": "SETTLED",
+          "matchedRowId": "settled",
+          "severity": "INFO",
+          "explanation": "未交量 = 0 ⇒ 已收齐"
+        },
+        {
+          "rowKey": "A:PO03:10",
+          "conclusion": "MISSING_DATE",
+          "matchedRowId": "missing-date-anomaly",
+          "severity": "HIGH",
+          "explanation": "缺少承诺到货日 ⇒ 标异常单列，不并入逾期"
+        },
+        {
+          "rowKey": "A:PO04:10",
+          "conclusion": "OVERDUE",
+          "matchedRowId": "overdue",
+          "severity": "HIGH",
+          "explanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期"
+        },
+        {
+          "rowKey": "A:PO05:10",
+          "conclusion": "CLOSED_EXCLUDED",
+          "matchedRowId": "closed-excluded",
+          "severity": "INFO",
+          "explanation": "订单行已关闭或已取消 ⇒ 排除，不参与逾期判定"
+        }
+      ]
+    },
+    "rows": [
+      {
+        "orgCode": "A",
+        "rowKey": "A:PO01:10",
+        "sample": "D1",
+        "poNo": "PO01",
+        "poLine": "10",
+        "supplierCode": "甲",
+        "unit": "件",
+        "orderStatus": "OPEN",
+        "expectedDate": "2026-12-13",
+        "orderQty": 100,
+        "receivedQty": 70,
+        "openQty": 30,
+        "overdueDays": 1,
+        "ruleConclusion": "OVERDUE",
+        "ruleHitRowId": "overdue",
+        "ruleExplanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期"
+      },
+      {
+        "orgCode": "A",
+        "rowKey": "A:PO04:10",
+        "sample": "D6",
+        "poNo": "PO04",
+        "poLine": "10",
+        "supplierCode": "乙",
+        "unit": "件",
+        "orderStatus": "OPEN",
+        "expectedDate": "2026-12-11",
+        "orderQty": 80,
+        "receivedQty": 50,
+        "openQty": 30,
+        "overdueDays": 3,
+        "ruleConclusion": "OVERDUE",
+        "ruleHitRowId": "overdue",
+        "ruleExplanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期"
+      }
+    ],
+    "overdueLines": 2,
+    "overdueQty": 60,
+    "runContract": {
+      "contractVersion": "int04-run-contract-v1",
+      "unknown": false,
+      "objectCode": "PO",
+      "metricKey": "PROCUREMENT_OVERDUE_LINES",
+      "metricVersion": "v1.0",
+      "businessTime": {
+        "asOfDate": "2026-12-14",
+        "period": null,
+        "timezone": null
+      },
+      "authorizationScope": {
+        "organizations": [
+          "A"
+        ],
+        "effectiveRoles": [
+          "P108_PROC_VIEWER"
+        ],
+        "organizationScope": null
+      },
+      "sourceVersions": [
+        {
+          "citationId": "appendix-v1-overdue",
+          "documentId": "ont06_appendix_v1.xlsx",
+          "versionId": "v1",
+          "snapshotId": "ont06-policy-v1",
+          "locator": "sheet:逾期明细;cell:B2"
+        },
+        {
+          "citationId": "policy-v1-art2",
+          "documentId": "ont06_policy_v1.pdf",
+          "versionId": "v1",
+          "snapshotId": "ont06-policy-v1",
+          "locator": "page:1;section:第二条"
+        }
+      ],
+      "snapshotIds": [
+        "ont06-policy-v1"
+      ],
+      "datasetSnapshot": null,
+      "rowKeysDigest": "b35a2c79ad69fcad0e7e35be9799433ba18847308e55772767456373a28c222a",
+      "rowCount": 2,
+      "semanticReleaseVersion": "2026.12.1",
+      "ruleCode": "PROCUREMENT_LINE_JUDGEMENT",
+      "ruleVersion": 1,
+      "ruleDigest": "d51192c962ff0bf04548f29f9983c2a2caf6fb35cdee786eb5d635261cedd2ef",
+      "ruleFactsDigest": "9e9ae35837eb8c862404402bb72ddffe9067d2162559bd92a53c6ff69a2186ca",
+      "resultStatus": "OK",
+      "degradation": {
+        "degraded": true,
+        "reasons": [
+          "UNIFIED_QUERY_NOT_BOUND",
+          "STATIC_DATASET_NO_REFRESH",
+          "ANSWER_LLM_UNAVAILABLE"
+        ],
+        "known": true
+      }
+    },
+    "answerStatus": "LLM_UNAVAILABLE",
+    "toolCalls": [],
+    "writeToolCalls": 0
+  },
+  "reopened": {
+    "status": 200,
+    "ruleEvaluation": {
+      "asOfDate": "2026-12-14",
+      "ruleCode": "PROCUREMENT_LINE_JUDGEMENT",
+      "factCount": 6,
+      "ruleDigest": "d51192c962ff0bf04548f29f9983c2a2caf6fb35cdee786eb5d635261cedd2ef",
+      "conclusions": [
+        {
+          "rowKey": "A:PO01:10",
+          "severity": "HIGH",
+          "conclusion": "OVERDUE",
+          "explanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期",
+          "matchedRowId": "overdue"
+        },
+        {
+          "rowKey": "A:PO01:20",
+          "severity": "MEDIUM",
+          "conclusion": "DUE_TODAY",
+          "explanation": "承诺日 = 当天且未交量 > 0 ⇒ 临界交期；等于当天不判逾期",
+          "matchedRowId": "due-today"
+        },
+        {
+          "rowKey": "A:PO02:10",
+          "severity": "INFO",
+          "conclusion": "SETTLED",
+          "explanation": "未交量 = 0 ⇒ 已收齐",
+          "matchedRowId": "settled"
+        },
+        {
+          "rowKey": "A:PO03:10",
+          "severity": "HIGH",
+          "conclusion": "MISSING_DATE",
+          "explanation": "缺少承诺到货日 ⇒ 标异常单列，不并入逾期",
+          "matchedRowId": "missing-date-anomaly"
+        },
+        {
+          "rowKey": "A:PO04:10",
+          "severity": "HIGH",
+          "conclusion": "OVERDUE",
+          "explanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期",
+          "matchedRowId": "overdue"
+        },
+        {
+          "rowKey": "A:PO05:10",
+          "severity": "INFO",
+          "conclusion": "CLOSED_EXCLUDED",
+          "explanation": "订单行已关闭或已取消 ⇒ 排除，不参与逾期判定",
+          "matchedRowId": "closed-excluded"
+        }
+      ],
+      "factsDigest": "9e9ae35837eb8c862404402bb72ddffe9067d2162559bd92a53c6ff69a2186ca",
+      "ruleVersion": 1,
+      "overdueRowKeys": [
+        "A:PO01:10",
+        "A:PO04:10"
+      ]
+    },
+    "runContractRule": {
+      "ruleCode": "PROCUREMENT_LINE_JUDGEMENT",
+      "ruleVersion": 1,
+      "ruleDigest": "d51192c962ff0bf04548f29f9983c2a2caf6fb35cdee786eb5d635261cedd2ef",
+      "ruleFactsDigest": "9e9ae35837eb8c862404402bb72ddffe9067d2162559bd92a53c6ff69a2186ca"
+    }
+  },
+  "evidence": {
+    "status": 200,
+    "citations": [
+      {
+        "citationId": "appendix-v1-overdue",
+        "snapshotId": "ont06-policy-v1",
+        "documentId": "ont06_appendix_v1.xlsx",
+        "versionId": "v1",
+        "locator": "sheet:逾期明细;cell:B2",
+        "text": "A / PO01-10 / 2026-12-13 / 30"
+      },
+      {
+        "citationId": "policy-v1-art2",
+        "snapshotId": "ont06-policy-v1",
+        "documentId": "ont06_policy_v1.pdf",
+        "versionId": "v1",
+        "locator": "page:1;section:第二条",
+        "text": "承诺到货日期早于工厂当地当天，且未交数量大于 0 的订单行，判定为逾期。"
+      }
+    ]
+  },
+  "resumed": {
+    "status": 200,
+    "resumed": true
+  }
+}

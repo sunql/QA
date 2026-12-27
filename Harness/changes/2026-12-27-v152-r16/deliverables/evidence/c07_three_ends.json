@@ -1,0 +1,708 @@
+{
+  "procurement": {
+    "internal": {
+      "status": 200,
+      "runId": "6961d949-d8e7-4b52-8721-e9d289115594",
+      "executionId": "2879af35-31ed-401e-ba54-8cfc9621011f",
+      "result": {
+        "overdueQty": 60,
+        "ruleVersion": 1,
+        "rows": [
+          {
+            "orgCode": "A",
+            "rowKey": "A:PO01:10",
+            "sample": "D1",
+            "poNo": "PO01",
+            "poLine": "10",
+            "supplierCode": "甲",
+            "unit": "件",
+            "orderStatus": "OPEN",
+            "expectedDate": "2026-12-13",
+            "orderQty": 100,
+            "receivedQty": 70,
+            "openQty": 30,
+            "overdueDays": 1,
+            "ruleConclusion": "OVERDUE",
+            "ruleHitRowId": "overdue",
+            "ruleExplanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期"
+          },
+          {
+            "orgCode": "A",
+            "rowKey": "A:PO04:10",
+            "sample": "D6",
+            "poNo": "PO04",
+            "poLine": "10",
+            "supplierCode": "乙",
+            "unit": "件",
+            "orderStatus": "OPEN",
+            "expectedDate": "2026-12-11",
+            "orderQty": 80,
+            "receivedQty": 50,
+            "openQty": 30,
+            "overdueDays": 3,
+            "ruleConclusion": "OVERDUE",
+            "ruleHitRowId": "overdue",
+            "ruleExplanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期"
+          }
+        ],
+        "ruleEvaluation": {
+          "ruleCode": "PROCUREMENT_LINE_JUDGEMENT",
+          "ruleVersion": 1,
+          "ruleDigest": "d51192c962ff0bf04548f29f9983c2a2caf6fb35cdee786eb5d635261cedd2ef",
+          "factsDigest": "9e9ae35837eb8c862404402bb72ddffe9067d2162559bd92a53c6ff69a2186ca",
+          "asOfDate": "2026-12-14",
+          "factCount": 6,
+          "overdueRowKeys": [
+            "A:PO01:10",
+            "A:PO04:10"
+          ],
+          "conclusions": [
+            {
+              "rowKey": "A:PO01:10",
+              "conclusion": "OVERDUE",
+              "matchedRowId": "overdue",
+              "severity": "HIGH",
+              "explanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期"
+            },
+            {
+              "rowKey": "A:PO01:20",
+              "conclusion": "DUE_TODAY",
+              "matchedRowId": "due-today",
+              "severity": "MEDIUM",
+              "explanation": "承诺日 = 当天且未交量 > 0 ⇒ 临界交期；等于当天不判逾期"
+            },
+            {
+              "rowKey": "A:PO02:10",
+              "conclusion": "SETTLED",
+              "matchedRowId": "settled",
+              "severity": "INFO",
+              "explanation": "未交量 = 0 ⇒ 已收齐"
+            },
+            {
+              "rowKey": "A:PO03:10",
+              "conclusion": "MISSING_DATE",
+              "matchedRowId": "missing-date-anomaly",
+              "severity": "HIGH",
+              "explanation": "缺少承诺到货日 ⇒ 标异常单列，不并入逾期"
+            },
+            {
+              "rowKey": "A:PO04:10",
+              "conclusion": "OVERDUE",
+              "matchedRowId": "overdue",
+              "severity": "HIGH",
+              "explanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期"
+            },
+            {
+              "rowKey": "A:PO05:10",
+              "conclusion": "CLOSED_EXCLUDED",
+              "matchedRowId": "closed-excluded",
+              "severity": "INFO",
+              "explanation": "订单行已关闭或已取消 ⇒ 排除，不参与逾期判定"
+            }
+          ]
+        },
+        "toolCalls": [],
+        "writeToolCalls": 0
+      }
+    },
+    "rest": {
+      "status": 200,
+      "body": {
+        "outcome": "ok",
+        "answer": "",
+        "facts": [
+          {
+            "organization": "A",
+            "rowKey": "A:PO01:10",
+            "metric": "OVERDUE_OPEN_QTY",
+            "value": "30",
+            "unit": "件",
+            "citations": [
+              {
+                "documentId": "ont06_appendix_v1.xlsx",
+                "versionId": "v1",
+                "locator": "sheet:逾期明细;cell:B2"
+              },
+              {
+                "documentId": "ont06_policy_v1.pdf",
+                "versionId": "v1",
+                "locator": "page:1;section:第二条"
+              }
+            ]
+          },
+          {
+            "organization": "A",
+            "rowKey": "A:PO04:10",
+            "metric": "OVERDUE_OPEN_QTY",
+            "value": "30",
+            "unit": "件",
+            "citations": [
+              {
+                "documentId": "ont06_appendix_v1.xlsx",
+                "versionId": "v1",
+                "locator": "sheet:逾期明细;cell:B2"
+              },
+              {
+                "documentId": "ont06_policy_v1.pdf",
+                "versionId": "v1",
+                "locator": "page:1;section:第二条"
+              }
+            ]
+          }
+        ],
+        "citations": [
+          {
+            "documentId": "ont06_appendix_v1.xlsx",
+            "versionId": "v1",
+            "locator": "sheet:逾期明细;cell:B2"
+          },
+          {
+            "documentId": "ont06_policy_v1.pdf",
+            "versionId": "v1",
+            "locator": "page:1;section:第二条"
+          }
+        ],
+        "appVersion": "1",
+        "executionId": "6d38ca85-a231-4489-bb97-f8686a7026a6",
+        "runId": "071e35c0-5443-40ab-9e3f-d42365dfa22d",
+        "requestId": "34a500ab4f344d79b290062a1b0fd767"
+      }
+    },
+    "mcp": {
+      "outcome": "ok",
+      "answer": "",
+      "facts": [
+        {
+          "organization": "A",
+          "rowKey": "A:PO01:10",
+          "metric": "OVERDUE_OPEN_QTY",
+          "value": "30",
+          "unit": "件",
+          "citations": [
+            {
+              "documentId": "ont06_appendix_v1.xlsx",
+              "versionId": "v1",
+              "locator": "sheet:逾期明细;cell:B2"
+            },
+            {
+              "documentId": "ont06_policy_v1.pdf",
+              "versionId": "v1",
+              "locator": "page:1;section:第二条"
+            }
+          ]
+        },
+        {
+          "organization": "A",
+          "rowKey": "A:PO04:10",
+          "metric": "OVERDUE_OPEN_QTY",
+          "value": "30",
+          "unit": "件",
+          "citations": [
+            {
+              "documentId": "ont06_appendix_v1.xlsx",
+              "versionId": "v1",
+              "locator": "sheet:逾期明细;cell:B2"
+            },
+            {
+              "documentId": "ont06_policy_v1.pdf",
+              "versionId": "v1",
+              "locator": "page:1;section:第二条"
+            }
+          ]
+        }
+      ],
+      "citations": [
+        {
+          "documentId": "ont06_appendix_v1.xlsx",
+          "versionId": "v1",
+          "locator": "sheet:逾期明细;cell:B2"
+        },
+        {
+          "documentId": "ont06_policy_v1.pdf",
+          "versionId": "v1",
+          "locator": "page:1;section:第二条"
+        }
+      ],
+      "appVersion": "1",
+      "executionId": "c0389a4d-376b-4180-83d6-a7be22b5bfca",
+      "runId": "a2b3a763-d6ec-4e1f-807a-ceb4856d0eca",
+      "requestId": "e70be9f332a541b395586c11f2e647c7"
+    },
+    "restJin": {
+      "outcome": "ok",
+      "answer": "",
+      "facts": [
+        {
+          "organization": "A",
+          "rowKey": "A:PO01:10",
+          "metric": "OVERDUE_OPEN_QTY",
+          "value": "30",
+          "unit": "件",
+          "citations": [
+            {
+              "documentId": "ont06_appendix_v1.xlsx",
+              "versionId": "v1",
+              "locator": "sheet:逾期明细;cell:B2"
+            },
+            {
+              "documentId": "ont06_policy_v1.pdf",
+              "versionId": "v1",
+              "locator": "page:1;section:第二条"
+            }
+          ]
+        }
+      ],
+      "citations": [
+        {
+          "documentId": "ont06_appendix_v1.xlsx",
+          "versionId": "v1",
+          "locator": "sheet:逾期明细;cell:B2"
+        },
+        {
+          "documentId": "ont06_policy_v1.pdf",
+          "versionId": "v1",
+          "locator": "page:1;section:第二条"
+        }
+      ],
+      "appVersion": "1",
+      "executionId": "60092188-aef1-4185-9856-9304f4ecba6f",
+      "runId": "dafaeb04-dbee-4c27-94a3-de7580e4a3d5",
+      "requestId": "511f4f23d503422cb1ef19c2ac2ddd08"
+    },
+    "mcpJin": {
+      "outcome": "ok",
+      "answer": "",
+      "facts": [
+        {
+          "organization": "A",
+          "rowKey": "A:PO01:10",
+          "metric": "OVERDUE_OPEN_QTY",
+          "value": "30",
+          "unit": "件",
+          "citations": [
+            {
+              "documentId": "ont06_appendix_v1.xlsx",
+              "versionId": "v1",
+              "locator": "sheet:逾期明细;cell:B2"
+            },
+            {
+              "documentId": "ont06_policy_v1.pdf",
+              "versionId": "v1",
+              "locator": "page:1;section:第二条"
+            }
+          ]
+        }
+      ],
+      "citations": [
+        {
+          "documentId": "ont06_appendix_v1.xlsx",
+          "versionId": "v1",
+          "locator": "sheet:逾期明细;cell:B2"
+        },
+        {
+          "documentId": "ont06_policy_v1.pdf",
+          "versionId": "v1",
+          "locator": "page:1;section:第二条"
+        }
+      ],
+      "appVersion": "1",
+      "executionId": "1e8f98f3-f0a0-4b44-be4a-f62a1ee28e0d",
+      "runId": "bcfe12d9-d560-45c2-862b-c957b1e1ac13",
+      "requestId": "a1a4a7a810b14fa59af8561368a54ace"
+    },
+    "runsRuleTraces": [
+      {
+        "asOfDate": "2026-12-14",
+        "ruleCode": "PROCUREMENT_LINE_JUDGEMENT",
+        "factCount": 6,
+        "ruleDigest": "d51192c962ff0bf04548f29f9983c2a2caf6fb35cdee786eb5d635261cedd2ef",
+        "conclusions": [
+          {
+            "rowKey": "A:PO01:10",
+            "severity": "HIGH",
+            "conclusion": "OVERDUE",
+            "explanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期",
+            "matchedRowId": "overdue"
+          },
+          {
+            "rowKey": "A:PO01:20",
+            "severity": "MEDIUM",
+            "conclusion": "DUE_TODAY",
+            "explanation": "承诺日 = 当天且未交量 > 0 ⇒ 临界交期；等于当天不判逾期",
+            "matchedRowId": "due-today"
+          },
+          {
+            "rowKey": "A:PO02:10",
+            "severity": "INFO",
+            "conclusion": "SETTLED",
+            "explanation": "未交量 = 0 ⇒ 已收齐",
+            "matchedRowId": "settled"
+          },
+          {
+            "rowKey": "A:PO03:10",
+            "severity": "HIGH",
+            "conclusion": "MISSING_DATE",
+            "explanation": "缺少承诺到货日 ⇒ 标异常单列，不并入逾期",
+            "matchedRowId": "missing-date-anomaly"
+          },
+          {
+            "rowKey": "A:PO04:10",
+            "severity": "HIGH",
+            "conclusion": "OVERDUE",
+            "explanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期",
+            "matchedRowId": "overdue"
+          },
+          {
+            "rowKey": "A:PO05:10",
+            "severity": "INFO",
+            "conclusion": "CLOSED_EXCLUDED",
+            "explanation": "订单行已关闭或已取消 ⇒ 排除，不参与逾期判定",
+            "matchedRowId": "closed-excluded"
+          }
+        ],
+        "factsDigest": "9e9ae35837eb8c862404402bb72ddffe9067d2162559bd92a53c6ff69a2186ca",
+        "ruleVersion": 1,
+        "overdueRowKeys": [
+          "A:PO01:10",
+          "A:PO04:10"
+        ]
+      },
+      {
+        "asOfDate": "2026-12-14",
+        "ruleCode": "PROCUREMENT_LINE_JUDGEMENT",
+        "factCount": 6,
+        "ruleDigest": "d51192c962ff0bf04548f29f9983c2a2caf6fb35cdee786eb5d635261cedd2ef",
+        "conclusions": [
+          {
+            "rowKey": "A:PO01:10",
+            "severity": "HIGH",
+            "conclusion": "OVERDUE",
+            "explanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期",
+            "matchedRowId": "overdue"
+          },
+          {
+            "rowKey": "A:PO01:20",
+            "severity": "MEDIUM",
+            "conclusion": "DUE_TODAY",
+            "explanation": "承诺日 = 当天且未交量 > 0 ⇒ 临界交期；等于当天不判逾期",
+            "matchedRowId": "due-today"
+          },
+          {
+            "rowKey": "A:PO02:10",
+            "severity": "INFO",
+            "conclusion": "SETTLED",
+            "explanation": "未交量 = 0 ⇒ 已收齐",
+            "matchedRowId": "settled"
+          },
+          {
+            "rowKey": "A:PO03:10",
+            "severity": "HIGH",
+            "conclusion": "MISSING_DATE",
+            "explanation": "缺少承诺到货日 ⇒ 标异常单列，不并入逾期",
+            "matchedRowId": "missing-date-anomaly"
+          },
+          {
+            "rowKey": "A:PO04:10",
+            "severity": "HIGH",
+            "conclusion": "OVERDUE",
+            "explanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期",
+            "matchedRowId": "overdue"
+          },
+          {
+            "rowKey": "A:PO05:10",
+            "severity": "INFO",
+            "conclusion": "CLOSED_EXCLUDED",
+            "explanation": "订单行已关闭或已取消 ⇒ 排除，不参与逾期判定",
+            "matchedRowId": "closed-excluded"
+          }
+        ],
+        "factsDigest": "9e9ae35837eb8c862404402bb72ddffe9067d2162559bd92a53c6ff69a2186ca",
+        "ruleVersion": 1,
+        "overdueRowKeys": [
+          "A:PO01:10",
+          "A:PO04:10"
+        ]
+      },
+      {
+        "asOfDate": "2026-12-14",
+        "ruleCode": "PROCUREMENT_LINE_JUDGEMENT",
+        "factCount": 6,
+        "ruleDigest": "d51192c962ff0bf04548f29f9983c2a2caf6fb35cdee786eb5d635261cedd2ef",
+        "conclusions": [
+          {
+            "rowKey": "A:PO01:10",
+            "severity": "HIGH",
+            "conclusion": "OVERDUE",
+            "explanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期",
+            "matchedRowId": "overdue"
+          },
+          {
+            "rowKey": "A:PO01:20",
+            "severity": "MEDIUM",
+            "conclusion": "DUE_TODAY",
+            "explanation": "承诺日 = 当天且未交量 > 0 ⇒ 临界交期；等于当天不判逾期",
+            "matchedRowId": "due-today"
+          },
+          {
+            "rowKey": "A:PO02:10",
+            "severity": "INFO",
+            "conclusion": "SETTLED",
+            "explanation": "未交量 = 0 ⇒ 已收齐",
+            "matchedRowId": "settled"
+          },
+          {
+            "rowKey": "A:PO03:10",
+            "severity": "HIGH",
+            "conclusion": "MISSING_DATE",
+            "explanation": "缺少承诺到货日 ⇒ 标异常单列，不并入逾期",
+            "matchedRowId": "missing-date-anomaly"
+          },
+          {
+            "rowKey": "A:PO04:10",
+            "severity": "HIGH",
+            "conclusion": "OVERDUE",
+            "explanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期",
+            "matchedRowId": "overdue"
+          },
+          {
+            "rowKey": "A:PO05:10",
+            "severity": "INFO",
+            "conclusion": "CLOSED_EXCLUDED",
+            "explanation": "订单行已关闭或已取消 ⇒ 排除，不参与逾期判定",
+            "matchedRowId": "closed-excluded"
+          }
+        ],
+        "factsDigest": "9e9ae35837eb8c862404402bb72ddffe9067d2162559bd92a53c6ff69a2186ca",
+        "ruleVersion": 1,
+        "overdueRowKeys": [
+          "A:PO01:10",
+          "A:PO04:10"
+        ]
+      }
+    ],
+    "runsContractsRule": {
+      "ruleCode": [
+        "PROCUREMENT_LINE_JUDGEMENT",
+        "PROCUREMENT_LINE_JUDGEMENT",
+        "PROCUREMENT_LINE_JUDGEMENT"
+      ],
+      "ruleVersion": [
+        1,
+        1,
+        1
+      ],
+      "rowKeysDigest": [
+        "b35a2c79ad69fcad0e7e35be9799433ba18847308e55772767456373a28c222a",
+        "b35a2c79ad69fcad0e7e35be9799433ba18847308e55772767456373a28c222a",
+        "b35a2c79ad69fcad0e7e35be9799433ba18847308e55772767456373a28c222a"
+      ]
+    }
+  },
+  "production": {
+    "internal": {
+      "status": 200,
+      "runId": "ed606e34-aeed-4670-a6d8-a1c0238f6caf",
+      "numerator": 110,
+      "denominator": 150,
+      "value": 73.33,
+      "displayText": "73.33%"
+    },
+    "rest": {
+      "status": 200,
+      "body": {
+        "outcome": "ok",
+        "answer": "",
+        "facts": [
+          {
+            "organization": "PLANT",
+            "rowKey": "aggregate:line1,line2",
+            "metric": "PRODUCTION_PLAN_ATTAINMENT",
+            "value": "73.33",
+            "unit": "%",
+            "citations": [
+              {
+                "documentId": "production_plan_definition.md",
+                "versionId": "v1",
+                "locator": "section:计划达成率"
+              }
+            ]
+          }
+        ],
+        "citations": [
+          {
+            "documentId": "production_plan_definition.md",
+            "versionId": "v1",
+            "locator": "section:计划达成率"
+          }
+        ],
+        "appVersion": "1",
+        "executionId": "8733372c-8ef9-431b-83d4-32af92b7dc0b",
+        "runId": "edb1e986-1bd1-40ad-899c-bcc1be95aa24",
+        "requestId": "aa53d0bc584b49f4b1943b02d94684f5"
+      }
+    },
+    "mcp": {
+      "outcome": "ok",
+      "answer": "",
+      "facts": [
+        {
+          "organization": "PLANT",
+          "rowKey": "aggregate:line1,line2",
+          "metric": "PRODUCTION_PLAN_ATTAINMENT",
+          "value": "73.33",
+          "unit": "%",
+          "citations": [
+            {
+              "documentId": "production_plan_definition.md",
+              "versionId": "v1",
+              "locator": "section:计划达成率"
+            }
+          ]
+        }
+      ],
+      "citations": [
+        {
+          "documentId": "production_plan_definition.md",
+          "versionId": "v1",
+          "locator": "section:计划达成率"
+        }
+      ],
+      "appVersion": "1",
+      "executionId": "95a549ad-ec44-48b1-917f-03a268d7b6ba",
+      "runId": "5201eaab-897e-4afc-8beb-15f0d4c6c35f",
+      "requestId": "5df9ea0f53a8437a87ecc78dd5963c9b"
+    }
+  },
+  "denied": {
+    "restStatus": 403,
+    "restDetails": {
+      "category": "SCOPE_INSUFFICIENT",
+      "code": "APPLICATION_NOT_AUTHORIZED",
+      "requestId": "12632eee8654433dbd60e3331515d134"
+    },
+    "restError": "应用不存在或无权访问",
+    "mcpErrorText": "[SCOPE_INSUFFICIENT] APPLICATION_NOT_AUTHORIZED: 应用不存在或无权访问",
+    "mcpParsed": {
+      "category": "SCOPE_INSUFFICIENT",
+      "code": "APPLICATION_NOT_AUTHORIZED",
+      "message": "应用不存在或无权访问"
+    }
+  },
+  "switchOff": {
+    "internalStatus": 200,
+    "restStatus": 503,
+    "restCode": "DOMAIN_PORT_UNBOUND",
+    "restCategory": "DEPENDENCY_UNAVAILABLE",
+    "mcpParsed": {
+      "category": "SCOPE_INSUFFICIENT",
+      "code": "MCP_TOOL_NOT_ALLOWED",
+      "message": "该工具未对外部客户端开放"
+    }
+  },
+  "zeroWrites": {
+    "probeBefore": {
+      "procurement_chase_draft": 0,
+      "procurement_chase_line": 0,
+      "procurement_rfq_draft": 0,
+      "workflow_instance": 0,
+      "business_command": 0,
+      "approval_task": 0
+    },
+    "probeAfter": {
+      "procurement_chase_draft": 0,
+      "procurement_chase_line": 0,
+      "procurement_rfq_draft": 0,
+      "workflow_instance": 0,
+      "business_command": 0,
+      "approval_task": 0
+    },
+    "newAuditEventTypes": [
+      "open_api_delegation_created",
+      "open_api_delegation_created",
+      "open_api_delegation_created",
+      "open_api_delegation_created"
+    ],
+    "delegationPayloads": [
+      {
+        "appKey": "procurement-readonly",
+        "userId": "p108-proc",
+        "clientId": "procurement-readonly",
+        "decision": "ALLOW",
+        "actorKind": "final_user",
+        "requestId": "34a500ab4f344d79b290062a1b0fd767",
+        "appVersion": "1",
+        "clientKind": "ai_application",
+        "reasonCode": "DELEGATED",
+        "requiredScope": "open:query",
+        "effectiveRoles": [
+          "P108_PROC_VIEWER"
+        ],
+        "manifestDigest": "3ef580ff779f457c4d0f1f9e4c42a41d03d63b393b425c1ca2683abdc6d6bf1d",
+        "authorizedOrganizations": [
+          "A"
+        ]
+      },
+      {
+        "appKey": "procurement-readonly",
+        "userId": "p108-proc",
+        "clientId": "procurement-readonly",
+        "decision": "ALLOW",
+        "actorKind": "final_user",
+        "requestId": "511f4f23d503422cb1ef19c2ac2ddd08",
+        "appVersion": "1",
+        "clientKind": "ai_application",
+        "reasonCode": "DELEGATED",
+        "requiredScope": "open:query",
+        "effectiveRoles": [
+          "P108_PROC_VIEWER"
+        ],
+        "manifestDigest": "3ef580ff779f457c4d0f1f9e4c42a41d03d63b393b425c1ca2683abdc6d6bf1d",
+        "authorizedOrganizations": [
+          "A"
+        ]
+      },
+      {
+        "appKey": "production-plan-attainment",
+        "userId": "p108-prod",
+        "clientId": "production-plan-attainment",
+        "decision": "ALLOW",
+        "actorKind": "final_user",
+        "requestId": "aa53d0bc584b49f4b1943b02d94684f5",
+        "appVersion": "1",
+        "clientKind": "ai_application",
+        "reasonCode": "DELEGATED",
+        "requiredScope": "open:query",
+        "effectiveRoles": [
+          "P108_PROD_VIEWER"
+        ],
+        "manifestDigest": "48af585f4f05bd608a21e91ba29ee036178df0720c907635c587bbf8dc1bfd44",
+        "authorizedOrganizations": [
+          "PLANT"
+        ]
+      },
+      {
+        "appKey": "procurement-readonly",
+        "userId": "p108-none",
+        "clientId": "procurement-readonly",
+        "decision": "DENY",
+        "actorKind": "final_user",
+        "requestId": "12632eee8654433dbd60e3331515d134",
+        "appVersion": "",
+        "clientKind": "ai_application",
+        "reasonCode": "APPLICATION_NOT_AUTHORIZED",
+        "requiredScope": "open:query",
+        "effectiveRoles": [],
+        "manifestDigest": "",
+        "authorizedOrganizations": []
+      }
+    ]
+  },
+  "oldRunsPreserved": {
+    "v1RunId": "159124d5-b09a-4a95-a375-adf1f0eb2617",
+    "v1ReadableStatus": 200,
+    "v1RuleVersion": 1,
+    "v2RunId": "61734a67-bf07-425b-9ab4-df5d4c61c6fc",
+    "v2RuleVersion": 2,
+    "v2OverdueQty": 100
+  }
+}

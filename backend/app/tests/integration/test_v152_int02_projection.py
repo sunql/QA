@@ -38,6 +38,7 @@ from app.tests.integration._v152_int02_support import (
     _createPropertyDraft,
     _createTwoItemDraft,
     _publishOnePropertyDraft,
+    _rejectionSample,
     _seedActiveRelease,
     _seedClasses,
     _seedDocument,
@@ -46,11 +47,13 @@ from app.tests.integration._v152_int02_support import (
     _seedProperty,
     _seedRelation,
     _semanticCreate,
+    _writeC5Handoff,
+    _writeC5RejectionSamples,
     _writeEvidence,
+    _writeProjectionEvidence,
 )
 
 pytestmark = pytest.mark.asyncio
-
 
 @pytest.fixture()
 def appFlags(monkeypatch: pytest.MonkeyPatch) -> Any:
@@ -60,7 +63,6 @@ def appFlags(monkeypatch: pytest.MonkeyPatch) -> Any:
     yield
     projectionModule.resetProjectors()
     getSettings.cache_clear()
-
 
 async def test_投影执行器接线断开恢复与对账(
     dbSession: AsyncSession, appFlags: Any, monkeypatch: pytest.MonkeyPatch
@@ -201,7 +203,10 @@ async def test_投影执行器接线断开恢复与对账(
                 for r in projectionRows
             ],
         )
-
+        _writeProjectionEvidence(
+            published, replayed.json(), broken.json(), failed.json(),
+            recovered.json(), again.json(), projectionRows, releaseId,
+        )
 
 async def test_真实图投影执行器可重放幂等(
     dbSession: AsyncSession, appFlags: Any, neo4jCleanDriver: Any
@@ -246,7 +251,6 @@ async def test_真实图投影执行器可重放幂等(
         )
     ).scalars().all()
     assert len(rows) == 1 and rows[0].status == "OK"
-
 
 async def test_真实向量投影执行器可重放幂等(
     dbSession: AsyncSession,
@@ -298,7 +302,6 @@ async def test_真实向量投影执行器可重放幂等(
         )
     ).scalars().all()
     assert len(projectionRows) == 1 and projectionRows[0].status == "OK"
-
 
 # ---------------------------------------------------------------------------
 # C08 · 回退保留历史版本 / 不恢复撤权事实 / 重放投影
@@ -540,6 +543,7 @@ async def test_草稿读模型返回发布归属与可核实来源(
         assert modeled.status_code == 200, modeled.text
         assert modeled.json()["sourceType"] == "AI_MODELING"
         assert modeled.json()["sourceRef"] == f"candidate:{candidateId}"
+        _writeC5Handoff(body, pub.json(), importedBody, modeled.json(), candidateId)
 
         # 兼容：旧 JSON（无新字段）仍能通过严格校验（extra=forbid）
         legacy = {
@@ -667,6 +671,7 @@ async def test_发布占用时驳回撤销重复发布均被拒(
         await asyncio.wait_for(entered.wait(), timeout=30)
 
         # 此时草稿处于 PUBLISHING（独立事务已提交占位）
+        rejectionSamples = []
         for path, payload in (
             ("reject", None),
             ("revoke", None),
@@ -683,6 +688,10 @@ async def test_发布占用时驳回撤销重复发布均被拒(
                 assert (
                     response.json()["details"]["code"] == "DRAFT_PUBLISH_BUSY"
                 ), (path, response.text)
+                rejectionSamples.append(
+                    _rejectionSample(path, response.status_code, response.json())
+                )
+        _writeC5RejectionSamples(rejectionSamples)
 
         releaseGate.set()
         finished = await publishTask

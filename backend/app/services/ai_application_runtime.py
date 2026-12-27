@@ -69,6 +69,7 @@ from app.services.ai_application_result_adapter import (
     objectCodeOf,
     withRunContract,
 )
+from app.services.ai_application_rule_execution import applyApplicationRules
 from app.services.ai_application_unified_adapter import ApplicationDatasetQuery
 from app.services.unified_semantic_query import (
     UnifiedQueryRequest,
@@ -560,6 +561,10 @@ class AiApplicationRuntimeService:
                     session, resolved, filters, parameters
                 )
                 _RESULT_CACHE[cacheKey] = (resolved.app.app_key, copy.deepcopy(result))
+        # 规则在基础结果之后统一执行（缓存命中同样复验/求值，不绕过 fail closed）
+        result = await applyApplicationRules(
+            session, resolved, result, filters=filters
+        )
         querySource = (
             QUERY_SOURCE_UNIFIED
             if isinstance(result.get("unifiedQuery"), dict)

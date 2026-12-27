@@ -34,6 +34,7 @@ DEGRADATION_STATIC_DATASET_NO_REFRESH = "STATIC_DATASET_NO_REFRESH"
 DEGRADATION_SEMANTIC_RELEASE_UNBOUND = "SEMANTIC_RELEASE_UNBOUND"
 DEGRADATION_ANSWER_PREFIX = "ANSWER_"
 LEGACY_RUN_CONTRACT_REASON = "LEGACY_RUN_MISSING_CONTRACT"
+RULE_EVALUATION_KEY = "ruleEvaluation"
 
 _ANSWER_DEGRADED_STATUSES = frozenset(
     {
@@ -168,6 +169,16 @@ def degradationReasonsOf(
     return reasons
 
 
+def _ruleCodeOf(result: dict[str, Any], ruleTrace: dict[str, Any] | None) -> str | None:
+    value = ruleTrace.get("ruleCode") if ruleTrace else result.get("ruleCode")
+    return value if isinstance(value, str) and value else None
+
+
+def _ruleVersionOf(result: dict[str, Any], ruleTrace: dict[str, Any] | None) -> int | None:
+    value = ruleTrace.get("ruleVersion") if ruleTrace else result.get("ruleVersion")
+    return int(value) if isinstance(value, int) and not isinstance(value, bool) else None
+
+
 def buildRunContract(
     *,
     resolved: ResolvedApplication,
@@ -178,6 +189,8 @@ def buildRunContract(
     """构造统一响应契约（确定性字段；不含运行号/时间戳 ⇒ 结果可跨次比较）。"""
     metricKey, metricVersion = metricOf(resolved.manifest)
     rowKeys = rowKeysOf(result)
+    rawTrace = result.get(RULE_EVALUATION_KEY)
+    ruleTrace = rawTrace if isinstance(rawTrace, dict) else None
     reasons = degradationReasonsOf(
         result=result,
         querySource=querySource,
@@ -201,6 +214,10 @@ def buildRunContract(
         "rowKeysDigest": rowKeysDigestOf(rowKeys),
         "rowCount": len(rowKeys),
         "semanticReleaseVersion": resolved.semanticReleaseVersion,
+        "ruleCode": _ruleCodeOf(result, ruleTrace),
+        "ruleVersion": _ruleVersionOf(result, ruleTrace),
+        "ruleDigest": ruleTrace.get("ruleDigest") if ruleTrace else None,
+        "ruleFactsDigest": ruleTrace.get("factsDigest") if ruleTrace else None,
         "resultStatus": result.get("status"),
         "degradation": {
             "degraded": bool(reasons),
@@ -226,6 +243,10 @@ def legacyRunContract() -> dict[str, Any]:
         "rowKeysDigest": None,
         "rowCount": None,
         "semanticReleaseVersion": None,
+        "ruleCode": None,
+        "ruleVersion": None,
+        "ruleDigest": None,
+        "ruleFactsDigest": None,
         "resultStatus": None,
         "degradation": {
             "degraded": None,

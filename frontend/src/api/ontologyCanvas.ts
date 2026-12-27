@@ -14,6 +14,7 @@
  */
 
 import { httpClient } from "./client";
+import { getDraft } from "./knowledgeDrafts";
 import type {
   CanvasCards,
   CanvasDimension,
@@ -131,10 +132,9 @@ export async function submitCanvasDraft(
 /** 重新打开已保存的草稿（C1 契约：``GET /api/v1/knowledge-drafts/{draftKey}``）。
  *
  * ⚠️ 只读：用于保存后离开重进时核对后端持久化结果。
+ * ⚠️ 实现委托给统一草稿客户端 `knowledgeDrafts`（旧导出保持兼容）。
  */
 export async function getCanvasDraft(draftKey: string): Promise<CanvasDraft> {
-  const res = await httpClient.get<CanvasDraft>(
-    `/knowledge-drafts/${encodeURIComponent(draftKey)}`,
-  );
-  return res.data;
+  // 旧调用形态：单参数 GET（保持既有客户端契约测试不变）
+  return (await getDraft(draftKey)) as unknown as CanvasDraft;
 }

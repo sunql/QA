@@ -57,6 +57,11 @@ import {
 } from "./modelingLabels";
 import { ModelingStartModal } from "./modelingStartModal";
 import { useTablePagination } from "../../utils/useTablePagination";
+import { AppNavLink } from "../../components/AppNavLink";
+import {
+  buildDraftManagementPath,
+  isKnowledgeDraftKey,
+} from "../../utils/draftLinks";
 
 const { Text } = Typography;
 
@@ -88,6 +93,8 @@ export default function ModelingPanel() {
   // 草稿回读（只读）：接受候选后确认「到底落了什么草稿」。
   const [draft, setDraft] = useState<KnowledgeDraftGroup | null>(null);
   const [draftLoading, setDraftLoading] = useState(false);
+  // 接受 / 修改后接受**成功**才记录可点的草稿键（失败 / 仅预检不显示链接）。
+  const [createdDraftKey, setCreatedDraftKey] = useState<string | null>(null);
   const { pagination } = useTablePagination();
 
   const loadRuns = useCallback(async () => {
@@ -240,17 +247,19 @@ export default function ModelingPanel() {
   const submit = useCallback(async () => {
     if (!target) return;
     setBusy(true);
+    setCreatedDraftKey(null);
     try {
       const candidateId = target.candidate.id;
+      let outcome: { draftRef?: string | null } | null = null;
       if (target.kind === "accept") {
-        await acceptModelingCandidate(candidateId, { note: note || null });
+        outcome = await acceptModelingCandidate(candidateId, { note: note || null });
       } else if (target.kind === "modify") {
         const patch = parsePatch(patchText);
         if (patch === null) {
           message.error(t("ontologyModeling.badPatch"));
           return;
         }
-        await modifyModelingCandidate(candidateId, {
+        outcome = await modifyModelingCandidate(candidateId, {
           payloadPatch: patch,
           note: note || null,
         });
@@ -265,6 +274,13 @@ export default function ModelingPanel() {
         });
       } else {
         await rejectModelingCandidate(candidateId, { note: note || null });
+      }
+      // 仅当是**真实知识草稿键**时才显示「前往草稿管理」（rule: / 候选号被拒）。
+      if (
+        (target.kind === "accept" || target.kind === "modify") &&
+        isKnowledgeDraftKey(outcome?.draftRef)
+      ) {
+        setCreatedDraftKey(outcome.draftRef);
       }
       message.success(t("ontologyModeling.actionDone"));
       setTarget(null);
@@ -289,6 +305,27 @@ export default function ModelingPanel() {
           data-testid="ontology-modeling-admin-required"
           message={t("ontologyModeling.adminRequired")}
           description={t("ontologyModeling.adminRequiredDesc")}
+        />
+      ) : null}
+
+      {createdDraftKey ? (
+        <Alert
+          type="success"
+          showIcon
+          data-testid="ontology-modeling-draft-created"
+          message={
+            <Space wrap>
+              <Text>{t("ontologyModeling.draftCreatedForManagement")}</Text>
+              <Text code>{createdDraftKey}</Text>
+              <AppNavLink
+                to={buildDraftManagementPath(createdDraftKey)}
+                testId="ontology-modeling-open-draft-management"
+              >
+                {t("ontologyModeling.openDraftManagement")}
+              </AppNavLink>
+            </Space>
+          }
+          description={t("ontologyModeling.draftManagementHint")}
         />
       ) : null}
 

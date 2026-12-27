@@ -10,7 +10,8 @@
  * - 回滚是**副本式**：要填一个**新**版本号（不复用旧号）。
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   Alert,
   Button,
@@ -32,6 +33,12 @@ import {
 import type { ColumnsType } from "antd/es/table";
 import { useTranslation } from "../i18n";
 import { useAuthStore } from "../stores/authStore";
+import {
+  listKnowledgeDrafts,
+  type KnowledgeDraftGroup,
+} from "../api/knowledgeDrafts";
+import { AppNavLink } from "../components/AppNavLink";
+import { buildDraftManagementPath } from "../utils/draftLinks";
 import {
   activateSemanticRelease,
   archiveSemanticRelease,
@@ -64,6 +71,28 @@ const RESULT_COLOR: Record<string, string> = {
   SKIPPED: "default",
 };
 
+function errorStatusOf(error: unknown): number {
+  const candidate = error as { status?: unknown } | undefined;
+  return typeof candidate?.status === "number" ? candidate.status : 0;
+}
+
+function errorMessageOf(error: unknown): string {
+  const candidate = error as { message?: unknown } | undefined;
+  return typeof candidate?.message === "string" && candidate.message
+    ? candidate.message
+    : "请求失败";
+}
+
+function describeDetailError(
+  error: { status: number; message: string },
+  t: (key: string, vars?: Record<string, string | number>) => string,
+): string {
+  if (error.status === 404) return t("semanticRelease.versionNotFound");
+  if (error.status === 403) return t("semanticRelease.pageForbidden");
+  if (error.status === 0) return t("semanticRelease.pageNetwork");
+  return t("semanticRelease.detailLoadFailed", { message: error.message });
+}
+
 export default function SemanticReleasePage() {
   const { t } = useTranslation();
   const user = useAuthStore((state) => state.user);
@@ -80,6 +109,14 @@ export default function SemanticReleasePage() {
   const [checks, setChecks] = useState<SemanticReleaseCheck[]>([]);
   const [checksLoading, setChecksLoading] = useState(false);
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [listError, setListError] = useState<{ status: number; message: string } | null>(null);
+  const [detailError, setDetailError] = useState<{ status: number; message: string } | null>(null);
+  const [sourceDrafts, setSourceDrafts] = useState<KnowledgeDraftGroup[] | null>(null);
+  const [sourceLoading, setSourceLoading] = useState(false);
+  const [sourceError, setSourceError] = useState("");
+  const detailSeq = useRef(0);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const releaseIdParam = searchParams.get("releaseId");
 
   const [createOpen, setCreateOpen] = useState(false);
   const [createForm] = Form.useForm();
@@ -88,6 +125,7 @@ export default function SemanticReleasePage() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setListError(null);
     try {
       const result = await listSemanticReleases({
         status: statusFilter,
@@ -97,8 +135,8 @@ export default function SemanticReleasePage() {
       });
       setRows(result.rows);
       setTotal(result.total);
-    } catch {
-      // interceptor 已提示
+    } catch (caught: unknown) {
+      setListError({ status: errorStatusOf(caught), message: errorMessageOf(caught) });
     } finally {
       setLoading(false);
     }
@@ -108,21 +146,96 @@ export default function SemanticReleasePage() {
     void load();
   }, [load]);
 
-  const openDetail = async (record: SemanticReleaseSummary) => {
-    setChecksLoading(true);
-    try {
-      const [snapshot, checkPage] = await Promise.all([
-        getSemanticRelease(record.id),
-        listSemanticReleaseChecks(record.id),
-      ]);
-      setDetail(snapshot);
-      setChecks(checkPage.rows);
-    } catch {
-      // interceptor 已提示
-    } finally {
-      setChecksLoading(false);
+  const syncReleaseParam = useCallback(
+    (releaseId: number | null) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (releaseId == null) next.delete("releaseId");
+          else next.set("releaseId", String(releaseId));
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [setSearchParams],
+  );
+
+  const openDetail = useCallback(
+    async (id: number, options?: { syncUrl?: boolean }) => {
+      const seq = ++detailSeq.current;
+      setChecksLoading(true);
+      setDetailError(null);
+      if (options?.syncUrl !== false) syncReleaseParam(id);
+      try {
+        const [snapshot, checkPage] = await Promise.all([
+          getSemanticRelease(id),
+          listSemanticReleaseChecks(id),
+        ]);
+        if (seq !== detailSeq.current) return;
+        setDetail(snapshot);
+        setChecks(checkPage.rows);
+      } catch (caught: unknown) {
+        if (seq !== detailSeq.current) return;
+        setDetail(null);
+        setChecks([]);
+        setDetailError({ status: errorStatusOf(caught), message: errorMessageOf(caught) });
+      } finally {
+        if (seq === detailSeq.current) setChecksLoading(false);
+      }
+    },
+    [syncReleaseParam],
+  );
+
+  const closeDetail = useCallback(() => {
+    detailSeq.current += 1;
+    setDetail(null);
+    setChecks([]);
+    setDetailError(null);
+    syncReleaseParam(null);
+  }, [syncReleaseParam]);
+
+  // ?releaseId= 深链：不依赖当前列表页，直接加载详情抽屉
+  useEffect(() => {
+    if (!releaseIdParam) return;
+    const parsed = Number(releaseIdParam);
+    if (!Number.isInteger(parsed) || parsed < 1) return;
+    if (detail?.id === parsed) return;
+    void openDetail(parsed, { syncUrl: false });
+  }, [releaseIdParam, detail?.id, openDetail]);
+
+  // 来源草稿反查（C5 草稿管理）：只读列表 + releaseId 精确过滤，不触发任何发布写面
+  useEffect(() => {
+    if (!detail) {
+      setSourceDrafts(null);
+      setSourceError("");
+      setSourceLoading(false);
+      return;
     }
-  };
+    const controller = new AbortController();
+    const releaseId = detail.id;
+    setSourceLoading(true);
+    setSourceError("");
+    setSourceDrafts(null);
+    listKnowledgeDrafts({
+      releaseId,
+      limit: 200,
+      signal: controller.signal,
+      silentErrors: true,
+    })
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        setSourceDrafts(Array.isArray(result) ? result : []);
+      })
+      .catch((caught: unknown) => {
+        if (controller.signal.aborted) return;
+        setSourceError(errorMessageOf(caught));
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setSourceLoading(false);
+      });
+    return () => controller.abort();
+  }, [detail]);
 
   const runOperation = async (id: number, action: () => Promise<{ warnings: string[]; blockers: string[] }>) => {
     setBusyId(id);
@@ -133,7 +246,7 @@ export default function SemanticReleasePage() {
         warn ? t("semanticRelease.opSuccessWithWarnings", { count: warn }) : t("semanticRelease.opSuccess"),
       );
       void load();
-      if (detail?.id === id) void openDetail(detail);
+      if (detail?.id === id) void openDetail(id, { syncUrl: false });
     } catch {
       // interceptor 已提示（阻断项非空时后端返回 409/422，详情在错误里）
     } finally {
@@ -168,7 +281,7 @@ export default function SemanticReleasePage() {
       width: 300,
       render: (_, record) => (
         <Space wrap>
-          <Button size="small" onClick={() => void openDetail(record)}>
+          <Button size="small" onClick={() => void openDetail(record.id)}>
             {t("semanticRelease.detail")}
           </Button>
           {isAdmin && record.status === "DRAFT" && (
@@ -243,6 +356,53 @@ export default function SemanticReleasePage() {
           message={t("semanticRelease.adminOnly")}
         />
       )}
+      {listError && (
+        <Alert
+          type="error"
+          showIcon
+          data-testid="semantic-release-list-error"
+          style={{ marginBottom: 12 }}
+          message={
+            listError.status === 403
+              ? t("semanticRelease.pageForbidden")
+              : listError.status === 404
+                ? t("semanticRelease.pageClosed")
+                : listError.status === 0
+                  ? t("semanticRelease.pageNetwork")
+                  : t("semanticRelease.pageLoadFailed")
+          }
+          description={
+            listError.status !== 403 && listError.status !== 404
+              ? listError.message
+              : undefined
+          }
+          action={
+            <Button size="small" onClick={() => void load()}>
+              {t("common.refresh")}
+            </Button>
+          }
+        />
+      )}
+      {detailError && !detail && (
+        <Alert
+          type="error"
+          showIcon
+          data-testid="semantic-release-detail-error"
+          style={{ marginBottom: 12 }}
+          message={describeDetailError(detailError, t)}
+          action={
+            <Button
+              size="small"
+              onClick={() => {
+                const parsed = Number(releaseIdParam);
+                if (Number.isInteger(parsed) && parsed > 0) void openDetail(parsed, { syncUrl: false });
+              }}
+            >
+              {t("common.refresh")}
+            </Button>
+          }
+        />
+      )}
       <Card size="small" style={{ marginBottom: 16 }}>
         <Space wrap>
           <Select
@@ -294,7 +454,7 @@ export default function SemanticReleasePage() {
         title={detail ? `${detail.version} · ${detail.status}` : t("semanticRelease.detail")}
         open={detail !== null}
         width={760}
-        onClose={() => setDetail(null)}
+        onClose={closeDetail}
       >
         {detail && (
           <Space direction="vertical" size="middle" style={{ width: "100%" }}>
@@ -315,6 +475,45 @@ export default function SemanticReleasePage() {
                 {detail.createdBy ?? "—"}
               </Descriptions.Item>
             </Descriptions>
+            <Card size="small" title={t("semanticRelease.sourceDraft")} data-testid="semantic-release-source-draft">
+              {sourceLoading ? (
+                <Alert type="info" showIcon message={t("semanticRelease.loading")} />
+              ) : sourceError ? (
+                <Alert
+                  type="warning"
+                  showIcon
+                  message={t("semanticRelease.sourceDraftLookupFailed")}
+                  description={sourceError}
+                />
+              ) : sourceDrafts && sourceDrafts.length > 0 ? (
+                <Space direction="vertical" size={6} style={{ width: "100%" }}>
+                  {sourceDrafts.length > 1 && (
+                    <Alert
+                      type="warning"
+                      showIcon
+                      message={t("semanticRelease.sourceDraftMultiple")}
+                    />
+                  )}
+                  {sourceDrafts.map((draft) => (
+                    <Space key={draft.draftKey} wrap>
+                      <Text code>{draft.draftKey}</Text>
+                      <Tag>{draft.status}</Tag>
+                      <AppNavLink
+                        to={buildDraftManagementPath(draft.draftKey)}
+                        testId={`semantic-release-open-draft-${draft.draftKey}`}
+                      >
+                        {t("semanticRelease.openDraftManagement")}
+                      </AppNavLink>
+                    </Space>
+                  ))}
+                </Space>
+              ) : (
+                <Empty
+                  image={Empty.PRESENTED_IMAGE_SIMPLE}
+                  description={t("semanticRelease.sourceDraftEmpty")}
+                />
+              )}
+            </Card>
             <Card size="small" title={t("semanticRelease.manifestSummary")}>
               <Paragraph>
                 {Object.keys(detail.manifest ?? {})

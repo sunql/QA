@@ -34,6 +34,11 @@ import type {
 } from "../../types/ontologyCanvas";
 import { SEMANTIC_RELATION_TYPE_OPTIONS } from "../../types/ontology";
 import { classCodeFromObjectKey } from "../../utils/ontologyObjectKey";
+import { AppNavLink } from "../AppNavLink";
+import {
+  buildDraftManagementPath,
+  isKnowledgeDraftKey,
+} from "../../utils/draftLinks";
 
 const { Paragraph: TextBlock, Text } = Typography;
 
@@ -365,11 +370,19 @@ export default function CanvasEditPanel({
           showIcon
           message={t("forms.ontology.canvas.draftSaved")}
           description={
-            <Space>
+            <Space wrap>
               <Text code>{draftKey}</Text>
               <Button size="small" onClick={onReopenDraft}>
                 {t("forms.ontology.canvas.reopenDraft")}
               </Button>
+              {isKnowledgeDraftKey(draftKey) ? (
+                <AppNavLink
+                  to={buildDraftManagementPath(draftKey)}
+                  testId="ontology-canvas-open-draft-management"
+                >
+                  {t("forms.ontology.canvas.openDraftManagement")}
+                </AppNavLink>
+              ) : null}
             </Space>
           }
         />

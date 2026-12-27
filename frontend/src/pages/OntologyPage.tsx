@@ -24,6 +24,8 @@ import SemanticRelationTab from "../components/ontology/SemanticRelationTab";
 import BatchRelationModal from "../components/ontology/BatchRelationModal";
 import CanvasTab from "../components/ontology/CanvasTab";
 import OntologyImportModal from "../components/ontology/OntologyImportModal";
+import { DraftManagementTab } from "../components/ontology/drafts/DraftManagementTab";
+import { useAuthStore } from "../stores/authStore";
 
 const { Title } = Typography;
 
@@ -33,8 +35,21 @@ const ENTITY_TYPE_COLOR: Record<OntologySearchHit["type"], string> = {
   metric: "purple",
 };
 
+/** 合法页签键（?tab= 深链校验；非法值回落到默认 class）。 */
+const TAB_KEYS = [
+  "class",
+  "property",
+  "metric",
+  "join",
+  "semanticRelation",
+  "canvas",
+  "drafts",
+] as const;
+
 export default function OntologyPage() {
   const { t } = useTranslation();
+  const user = useAuthStore((s) => s.user);
+  const isAdmin = (user?.roles ?? []).includes("admin");
   const [classes, setClasses] = useState<OntologyClass[]>([]);
   const [searching, setSearching] = useState(false);
   const [searchResults, setSearchResults] = useState<OntologySearchHit[]>([]);
@@ -48,6 +63,37 @@ export default function OntologyPage() {
   // URL 上的 ?classId=<id> ⇒ 打开该类的详情抽屉；关抽屉即移除参数。
   const [searchParams, setSearchParams] = useSearchParams();
   const detailClassId = searchParams.get("classId");
+  // 页签受控（?tab=）：默认仍是 class；drafts = 「草稿管理」（C5 · ONT-10）。
+  const tabParam = searchParams.get("tab");
+  const activeTab =
+    tabParam && (TAB_KEYS as readonly string[]).includes(tabParam)
+      ? tabParam
+      : "class";
+  const draftKeyParam = searchParams.get("draftKey");
+  const setActiveTab = useCallback(
+    (key: string) => {
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev);
+        if (key === "class") next.delete("tab");
+        else next.set("tab", key);
+        // 离开草稿页签时清掉 draftKey，避免 URL 残留无意义参数
+        if (key !== "drafts") next.delete("draftKey");
+        return next;
+      });
+    },
+    [setSearchParams],
+  );
+  const setDraftKeyParam = useCallback(
+    (draftKey: string | null) => {
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev);
+        if (draftKey == null) next.delete("draftKey");
+        else next.set("draftKey", draftKey);
+        return next;
+      });
+    },
+    [setSearchParams],
+  );
   const setDetailClassId = useCallback(
     (classId: number | null) => {
       setSearchParams(
@@ -170,7 +216,8 @@ export default function OntologyPage() {
         </Space>
       </div>
       <Tabs
-        defaultActiveKey="class"
+        activeKey={activeTab}
+        onChange={setActiveTab}
         items={[
           {
             key: "class",
@@ -212,6 +259,19 @@ export default function OntologyPage() {
             key: "canvas",
             label: t("forms.ontology.tabs.canvas"),
             children: <CanvasTab />,
+          },
+          {
+            // ONT-10 · 草稿管理（C5）：统一列表 / 详情 / 审批 / 显式发布 /
+            // 投影与单目标重放。定位协议：?tab=drafts&draftKey=<编码键>。
+            key: "drafts",
+            label: t("forms.ontology.tabs.drafts"),
+            children: (
+              <DraftManagementTab
+                isAdmin={isAdmin}
+                draftKey={draftKeyParam}
+                onDraftKeyChange={setDraftKeyParam}
+              />
+            ),
           },
         ]}
       />

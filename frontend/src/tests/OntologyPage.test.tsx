@@ -106,6 +106,27 @@ const api = vi.hoisted(() => ({
 
 vi.mock("../api/ontology", () => api);
 
+const draftApi = vi.hoisted(() => ({
+  listKnowledgeDrafts: vi.fn(),
+  getDraft: vi.fn(),
+  preflightDraftItems: vi.fn(),
+  approveDraft: vi.fn(),
+  rejectDraft: vi.fn(),
+  revokeDraft: vi.fn(),
+  publishDraft: vi.fn(),
+  listDraftProjections: vi.fn(),
+  replayDraftProjections: vi.fn(),
+}));
+vi.mock("../api/knowledgeDrafts", () => ({
+  ...draftApi,
+  DRAFT_PROJECTION_TARGETS: [
+    "DOCUMENT_RELATION",
+    "SEMANTIC_RELATION",
+    "GRAPH",
+    "VECTOR",
+  ],
+}));
+
 
 // 责任部门 / 责任人的候选项（V1.2 §3.1 类编辑表单会拉）
 vi.mock("../api/organizations", () => ({
@@ -152,6 +173,36 @@ const ADMIN_USER: AuthMeRead = {
 describe("OntologyPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    draftApi.listKnowledgeDrafts.mockReset().mockResolvedValue([]);
+    draftApi.getDraft.mockReset().mockResolvedValue({
+      draftKey: "ont08-7",
+      status: "DRAFT",
+      baseReleaseId: 3,
+      createdBy: "admin",
+      items: [
+        {
+          id: 1,
+          itemOrder: 1,
+          kind: "CLASS",
+          operation: "CREATE",
+          targetId: null,
+          payload: { className: "PurOrder" },
+          status: "DRAFT",
+        },
+      ],
+      releaseId: null,
+      releaseIdConflict: false,
+      createdTime: "2026-12-27T00:00:00Z",
+      sourceType: null,
+      sourceRef: null,
+    });
+    draftApi.preflightDraftItems.mockReset();
+    draftApi.approveDraft.mockReset();
+    draftApi.rejectDraft.mockReset();
+    draftApi.revokeDraft.mockReset();
+    draftApi.publishDraft.mockReset();
+    draftApi.listDraftProjections.mockReset().mockResolvedValue([]);
+    draftApi.replayDraftProjections.mockReset();
     useAuthStore.setState({ user: ADMIN_USER });
     api.listClasses.mockResolvedValue([mockClass]);
     api.listMetrics.mockResolvedValue([mockMetric]);
@@ -810,5 +861,55 @@ describe("OntologyPage", () => {
     expect(api.getClass).toHaveBeenCalledWith(7);
     // 属性清单一并取（服务端做读侧 ACL 复核）
     expect(api.listPropertiesByClass).toHaveBeenCalledWith(7);
+  });
+
+  it("?tab=drafts 激活「草稿管理」页签并加载列表（保留原默认页签）", async () => {
+    draftApi.listKnowledgeDrafts.mockResolvedValue([
+      {
+        draftKey: "ont08-7",
+        status: "DRAFT",
+        baseReleaseId: 3,
+        createdBy: "admin",
+        items: [
+          {
+            id: 1,
+            itemOrder: 1,
+            kind: "CLASS",
+            operation: "CREATE",
+            targetId: null,
+            payload: { className: "PurOrder" },
+            status: "DRAFT",
+          },
+        ],
+        releaseId: null,
+        releaseIdConflict: false,
+        sourceType: "AI_MODELING",
+        sourceRef: "candidate:7",
+      },
+    ]);
+    renderPage("/ontology?tab=drafts");
+    expect(screen.getByRole("tab", { name: /草稿管理/ }).getAttribute("aria-selected")).toBe("true");
+    expect(await screen.findByTestId("draft-management-intro")).toBeInTheDocument();
+    await waitFor(() => expect(draftApi.listKnowledgeDrafts).toHaveBeenCalled());
+    expect(await screen.findByText("ont08-7")).toBeInTheDocument();
+  });
+
+  it("默认仍是「类」页签；非法 tab 值回落默认", async () => {
+    renderPage("/ontology?tab=not-a-tab");
+    expect(screen.getByRole("tab", { name: /^类$/ }).getAttribute("aria-selected")).toBe("true");
+    expect(draftApi.listKnowledgeDrafts).not.toHaveBeenCalled();
+  });
+
+  it("深链 ?tab=drafts&draftKey=<编码键> 不在列表页也独立加载详情", async () => {
+    renderPage("/ontology?tab=drafts&draftKey=ont08-7");
+    await waitFor(() => expect(draftApi.getDraft).toHaveBeenCalledWith("ont08-7", expect.anything()));
+    expect(await screen.findByTestId("draft-changes-panel")).toBeInTheDocument();
+    expect(draftApi.listKnowledgeDrafts).toHaveBeenCalled();
+  });
+
+  it("从默认页签点击「草稿管理」可切换到草稿页签", async () => {
+    renderPage();
+    await userEvent.click(screen.getByRole("tab", { name: /草稿管理/ }));
+    await waitFor(() => expect(draftApi.listKnowledgeDrafts).toHaveBeenCalled());
   });
 });

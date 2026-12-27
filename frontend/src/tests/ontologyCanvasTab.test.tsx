@@ -293,6 +293,9 @@ describe("CanvasTab", () => {
         [expect.objectContaining({ kind: "SET_PARENT" })],
       ),
     );
+    // 保存成功 ⇒ 显示「前往草稿管理」链接（使用真实返回的 draftKey）
+    const link = await screen.findByTestId("ontology-canvas-open-draft-management");
+    expect(link.getAttribute("href")).toBe("/ontology?tab=drafts&draftKey=dk-1");
   });
 });
 

@@ -11,8 +11,10 @@
  * - `title` = **后端原始标签**（浏览器悬浮提示里保留原键，便于反查接口 / 日志）。
  */
 import {
+  isRuleSelectable,
   modelCapabilityLabel,
   releaseStatusLabel,
+  ruleStateMarks,
   type Translate,
 } from "./aiAppLabels";
 import type { AiAppDesignerCatalog } from "../../types/aiApplications";
@@ -22,6 +24,8 @@ export interface CatalogOption {
   value: string | number;
   label: string;
   title?: string;
+  /** 不可选（前端先禁用 ⇒ 不许填完才炸；后端仍会拒绝）。 */
+  disabled?: boolean;
 }
 
 export interface CatalogOptions {
@@ -100,11 +104,21 @@ export function buildCatalogOptions(
       label: item.label,
       title: item.label,
     })),
-    rules: catalog.rules.map((item) => ({
-      value: `${item.code}@${item.version}`,
-      label: item.label,
-      title: item.label,
-    })),
+    rules: catalog.rules.map((item) => {
+      // 决策表：原键 + 中文名 + 中文状态；退役 / 过期 / 尚未生效 ⇒ 禁用并说明。
+      const selectable = isRuleSelectable(item);
+      const marks = ruleStateMarks(t, item).filter((mark) => mark !== "");
+      if (!selectable) {
+        marks.push(t("aiApplications.designer.ruleNotSelectable"));
+      }
+      const suffix = marks.length > 0 ? `（${marks.join(" · ")}）` : "";
+      return {
+        value: `${item.code}@${item.version}`,
+        label: `${item.code}@${item.version} · ${item.name}${suffix}`,
+        title: item.label,
+        disabled: !selectable,
+      };
+    }),
     datasets: catalog.datasets.map((item) => ({
       value: item.datasetKey,
       // ⚠️ 数据集**没有中文名**（契约里只有 key）⇒ 只能「中文前缀 + key」。

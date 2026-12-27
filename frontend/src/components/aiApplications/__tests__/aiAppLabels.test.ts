@@ -12,11 +12,13 @@ import {
   auditActionLabel,
   auditEventLabel,
   errorCodeHint,
+  isRuleSelectable,
   manifestPathLabel,
   modelCapabilityLabel,
   permissionLabel,
   reasonCodeLabel,
   releaseStatusLabel,
+  ruleStateMarks,
   subjectTypeLabel,
   translatedOrRaw,
   validationStatusLabel,
@@ -71,6 +73,27 @@ describe("aiAppLabels · 枚举中文标签", () => {
   it("translatedOrRaw 在缺 key 时回退原值", () => {
     expect(translatedOrRaw(t, "aiApplications.statusLabels.ACTIVE", "ACTIVE")).toBe("启用");
     expect(translatedOrRaw(t, "aiApplications.statusLabels.NOPE", "NOPE")).toBe("NOPE");
+  });
+});
+
+describe("aiAppLabels · 决策表可选性与状态标记", () => {
+  it("只有当前已发布且在有效期内的规则可选", () => {
+    expect(isRuleSelectable({ status: "PUBLISHED" })).toBe(true);
+    expect(isRuleSelectable({ status: "ARCHIVED", retired: true })).toBe(false);
+    expect(isRuleSelectable({ status: "PUBLISHED", expired: true })).toBe(false);
+    expect(isRuleSelectable({ status: "PUBLISHED", notYetEffective: true })).toBe(false);
+    expect(isRuleSelectable({ status: "DRAFT" })).toBe(false);
+  });
+
+  it("状态标记给中文说明（退役优先，不叠加有效期）", () => {
+    expect(ruleStateMarks(t, { status: "PUBLISHED" })).toEqual(["已发布"]);
+    expect(ruleStateMarks(t, { status: "ARCHIVED", retired: true, expired: true })).toEqual([
+      "已退役",
+    ]);
+    expect(ruleStateMarks(t, { status: "PUBLISHED", expired: true })).toEqual(["已过期"]);
+    expect(ruleStateMarks(t, { status: "PUBLISHED", notYetEffective: true })).toEqual([
+      "尚未生效",
+    ]);
   });
 });
 

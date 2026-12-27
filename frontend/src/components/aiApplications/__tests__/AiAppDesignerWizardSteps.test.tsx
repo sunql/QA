@@ -68,7 +68,23 @@ const CATALOG: AiAppDesignerCatalog = {
   tools: [{ name: "pending_delivery_query", version: 1, description: null, label: "t@1" }],
   roles: [{ roleCode: "R1", name: "采购查看", label: "R1" }],
   rules: [
-    { code: "RULE1", version: 3, name: "口径规则", status: "ACTIVE", label: "RULE1@v3" },
+    { code: "RULE1", version: 3, name: "口径规则", status: "PUBLISHED", label: "RULE1@v3" },
+    {
+      code: "RULE_OLD",
+      version: 2,
+      name: "旧口径规则",
+      status: "ARCHIVED",
+      retired: true,
+      label: "RULE_OLD@v2",
+    },
+    {
+      code: "RULE_EXP",
+      version: 1,
+      name: "过期口径规则",
+      status: "PUBLISHED",
+      expired: true,
+      label: "RULE_EXP@v1",
+    },
   ],
   datasets: [{ datasetKey: "procurement_demo_v1", label: "procurement_demo_v1" }],
 };
@@ -254,6 +270,34 @@ describe("AiAppDesignerWizard · 各步表单回调", () => {
     await waitFor(() =>
       expect(selectedCount("ai-designer-rules")).toBe(0),
     );
+  });
+
+  it("角色步：退役 / 过期规则**不可选**（前端先禁用，不许填完才炸）", async () => {
+    renderWizard();
+    await waitFor(() => expect(api.getAiAppDesignerCatalog).toHaveBeenCalled());
+    await goToStep(5);
+
+    const selector = screen
+      .getByTestId("ai-designer-rules")
+      .querySelector(".ant-select-selector");
+    if (!selector) throw new Error("未找到规则下拉");
+    await userEvent.click(selector);
+
+    // 退役项：保留原键（反查用）+ 中文说明（已退役 · 不可选）+ 禁用
+    const retired = await screen.findByTitle("RULE_OLD@v2");
+    expect(retired.textContent).toContain("已退役");
+    expect(retired.textContent).toContain("不可选");
+    expect(retired.className).toContain("ant-select-item-option-disabled");
+
+    // 过期项：同理
+    const expired = await screen.findByTitle("RULE_EXP@v1");
+    expect(expired.textContent).toContain("已过期");
+    expect(expired.textContent).toContain("不可选");
+    expect(expired.className).toContain("ant-select-item-option-disabled");
+
+    // 已发布的规则仍可选
+    const live = await screen.findByTitle("RULE1@v3");
+    expect(live.className).not.toContain("ant-select-item-option-disabled");
   });
 
   it("试运行评测步：选查询类型 / 数据集、填基准日期与评测报告", async () => {

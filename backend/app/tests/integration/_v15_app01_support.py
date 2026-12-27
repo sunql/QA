@@ -10,6 +10,8 @@
 
 from __future__ import annotations
 
+import copy
+from datetime import date
 from typing import Any
 
 from httpx import AsyncClient
@@ -18,6 +20,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.ai_application_models import AiApplication, AiApplicationVersion
 from app.models.rbac import Role, User, UserRole
+from app.services.business_rule.procurement_rules import (
+    PROCUREMENT_RULE_CODE,
+    PROCUREMENT_RULE_TEMPLATE,
+)
 from app.tests.integration._v14_p108_support import (
     ADMIN_HEADERS,
     BASE,
@@ -39,11 +45,19 @@ ADMIN2_HEADERS = {"X-User-Id": ADMIN2}
 PROC_METRIC = "PROCUREMENT_OVERDUE_LINES"
 PROD_METRIC = "PRODUCTION_PLAN_ATTAINMENT"
 
+#: RULE-01 的 REST 前缀（B 线）。
+RULE_BASE = "/api/v1/business-rules"
+#: B2 交接件里的**稳定版号摘要**（``a4-stable-version.json``）⇒ 跨包联验锚点。
+B2_STABLE_RULE_DIGEST = (
+    "d51192c962ff0bf04548f29f9983c2a2caf6fb35cdee786eb5d635261cedd2ef"
+)
+
 __all__ = [
     "ADMIN2",
     "ADMIN2_HEADERS",
     "ADMIN_HEADERS",
     "BASE",
+    "B2_STABLE_RULE_DIGEST",
     "DESIGNER",
     "ISO2_APP",
     "ISO_APP",
@@ -55,12 +69,15 @@ __all__ = [
     "READONLY_TOOL",
     "ROLE_PROC",
     "ROLE_PROD",
+    "RULE_BASE",
     "WRITE_TOOL",
     "appRow",
     "procSelections",
     "prodSelections",
-    "publishedCount",
     "publishAuditCount",
+    "publishRealProcurementRule",
+    "publishedCount",
+    "ruleSelections",
     "seedSecondAdmin",
     "versionRows",
 ]
@@ -165,3 +182,54 @@ async def publishAuditCount(client: AsyncClient, appKey: str) -> int:
     resp = await client.get(f"{BASE}/{appKey}/history", headers=ADMIN_HEADERS)
     assert resp.status_code == 200, resp.text
     return len([row for row in resp.json() if row["action"] == "published"])
+
+
+async def publishRealProcurementRule(
+    client: AsyncClient,
+    *,
+    code: str = PROCUREMENT_RULE_CODE,
+    effectiveFrom: date | None = None,
+    effectiveTo: date | None = None,
+) -> dict[str, Any]:
+    """经**真实 REST 链路**发布一张已发布决策表（建草稿 → 四眼审批 → 发布）。
+
+    - 定义用生产模块的 ``PROCUREMENT_RULE_TEMPLATE``
+      （= B2 交接件 ``rule-review.json`` 的 ``samples.validRuleDefinition``，
+      摘要 ``d51192c9…d2ef``）⇒ 本包联调的是**真实已发布规则集**，不是夹具；
+    - 审批人 = 第二个管理员（``app01-admin2``）⇒ 满足四眼。
+
+    ⚠️ 只走 HTTP：不直接写规则表。
+    """
+    definition = copy.deepcopy(PROCUREMENT_RULE_TEMPLATE)
+    definition["code"] = code
+    created = await client.post(
+        RULE_BASE, headers=ADMIN_HEADERS, json={"definition": definition}
+    )
+    assert created.status_code == 201, created.text
+    approved = await client.post(f"{RULE_BASE}/{code}/approve", headers=ADMIN2_HEADERS)
+    assert approved.status_code == 200, approved.text
+    published = await client.post(
+        f"{RULE_BASE}/{code}/publish",
+        headers=ADMIN_HEADERS,
+        json={
+            "effectiveFrom": effectiveFrom.isoformat() if effectiveFrom else None,
+            "effectiveTo": effectiveTo.isoformat() if effectiveTo else None,
+        },
+    )
+    assert published.status_code == 200, published.text
+    body = published.json()
+    assert body["status"] == "PUBLISHED", body
+    return body
+
+
+def ruleSelections(
+    world: dict[str, Any],
+    *,
+    code: str = PROCUREMENT_RULE_CODE,
+    version: int = 1,
+) -> dict[str, Any]:
+    """带**已发布决策表**的采购只读样例选择键（其余与 ``procSelections`` 一致）。"""
+    selections = procSelections(world)
+    selections["ruleCode"] = code
+    selections["ruleVersion"] = version
+    return selections

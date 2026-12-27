@@ -15,6 +15,7 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import date, timedelta
 
 import pytest
 from httpx import AsyncClient
@@ -23,9 +24,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import getSettings
 from app.domain.ai_application_models import AiApplicationVersion
+from app.services.business_rule.procurement_rules import PROCUREMENT_RULE_CODE
 from app.tests import _pg_support
 from app.tests.integration._v14_p108_support import (
     PROC_APP,
+    PROC_HEADERS,
     ROLE_PROC,
     ROLE_PROD,
     addGrantViaApi,
@@ -40,11 +43,14 @@ from app.tests.integration._v15_app01_support import (
     ISO2_APP,
     ISO_APP,
     NONE_HEADERS,
+    RULE_BASE,
     appRow,
     procSelections,
     prodSelections,
     publishAuditCount,
     publishedCount,
+    publishRealProcurementRule,
+    ruleSelections,
     seedSecondAdmin,
     versionRows,
 )
@@ -368,3 +374,269 @@ async def test_c09_same_revision_two_maintainers_only_one_takes_effect(
     reloaded = await client.get(f"{BASE}/{PROC_APP}", headers=ADMIN2_HEADERS)
     assert reloaded.status_code == 200, reloaded.text
     assert reloaded.json()["revision"] == after.revision
+
+
+# ---------------------------------------------------------------------------
+# Δ（V1.5.2 A4）· 退役 / 过期规则 ⇒ 旧审批不得直接发布
+# ---------------------------------------------------------------------------
+
+
+async def _retireProcurementRule(client: AsyncClient) -> dict:
+    """下线当前已发布规则（B 线真实链路）。"""
+    resp = await client.post(
+        f"{RULE_BASE}/{PROCUREMENT_RULE_CODE}/retire", headers=ADMIN_HEADERS
+    )
+    assert resp.status_code == 200, resp.text
+    return resp.json()
+
+
+async def _publishVersion(
+    client: AsyncClient,
+    dbSession: AsyncSession,
+    appKey: str,
+    versionNo: int,
+    *,
+    headers: dict | None = None,
+):
+    """按**期望修订号**发布一个版本（返回响应，不做状态码断言）。"""
+    app = await appRow(dbSession, appKey)
+    return await client.post(
+        f"{BASE}/{appKey}/versions/{versionNo}/publish",
+        headers=headers or ADMIN_HEADERS,
+        json={"expectedRevision": app.revision},
+    )
+
+
+async def _preview(client: AsyncClient, appKey: str, selections: dict):
+    """设计器预检（不写库）；返回响应，不做状态码断言。"""
+    return await client.post(
+        f"{DESIGNER}/preview",
+        headers=ADMIN_HEADERS,
+        json={"appKey": appKey, "selections": selections},
+    )
+
+
+async def _saveValidatedDraft(client: AsyncClient, appKey: str, selections: dict) -> int:
+    """存一份草稿并**校验通过** ⇒ 返回版本号。"""
+    saved = await client.post(
+        f"{DESIGNER}/drafts",
+        headers=ADMIN_HEADERS,
+        json={"appKey": appKey, "selections": selections},
+    )
+    assert saved.status_code == 201, saved.text
+    versionNo = saved.json()["versionNo"]
+    validated = await client.post(
+        f"{BASE}/{appKey}/versions/{versionNo}/validate", headers=ADMIN_HEADERS
+    )
+    assert validated.status_code == 200, validated.text
+    assert validated.json()["valid"] is True, validated.json()
+    return versionNo
+
+
+async def _catalogRule(client: AsyncClient, code: str, version: int) -> dict:
+    """目录里的某条规则项。"""
+    resp = await client.get(f"{DESIGNER}/catalog", headers=ADMIN_HEADERS)
+    assert resp.status_code == 200, resp.text
+    return next(
+        row
+        for row in resp.json()["rules"]
+        if row["code"] == code and row["version"] == version
+    )
+
+
+async def test_delta_retired_rule_blocks_publish_of_validated_draft(
+    client: AsyncClient, dbSession: AsyncSession, world
+) -> None:
+    """规则**退役**后，此前已校验通过的草稿**不得**直接发布（须改选当前已发布版）。
+
+    步骤：真实发布规则 → 选规则存草稿并校验通过 → 下线规则 → 发布被拦下。
+    """
+    await seedSecondAdmin(dbSession)
+    rule = await publishRealProcurementRule(client)
+    assert rule["status"] == "PUBLISHED"
+
+    await createAppViaApi(
+        client, appKey=PROC_APP, name="采购只读问答", organizationScope=None
+    )
+    selections = ruleSelections(world)
+    versionNo = await _saveValidatedDraft(client, PROC_APP, selections)
+
+    # 规则下线（退役）
+    retired = await _retireProcurementRule(client)
+    assert retired["status"] == "ARCHIVED", retired
+
+    # 发布 ⇒ 422（规则已退役 ⇒ 旧审批不得直接发布）
+    published = await _publishVersion(client, dbSession, PROC_APP, versionNo)
+    assert published.status_code == 422, published.text
+    reasons = {item["reason"] for item in published.json()["details"]["errors"]}
+    assert "RULE_RETIRED" in reasons, published.json()
+    assert await publishedCount(dbSession, PROC_APP) == 0
+
+    # 预检同样定位到该失效项（不静默回退成「无规则」）
+    preview = await _preview(client, PROC_APP, selections)
+    assert preview.status_code == 422, preview.text
+    errors = preview.json()["details"]["errors"]
+    assert any(item["reason"] == "RULE_RETIRED" for item in errors), errors
+    assert any(item["field"].startswith("rules") for item in errors), errors
+
+    # 目录里该规则标成「已退役 / 不可选」所需的状态标记
+    item = await _catalogRule(client, PROCUREMENT_RULE_CODE, 1)
+    assert item["status"] == "ARCHIVED"
+    assert item["retired"] is True
+
+    # 权限边界：非管理员在**收紧后的**路径上一律 403（不得看到目录、不得发布）
+    deniedCatalog = await client.get(f"{DESIGNER}/catalog", headers=NONE_HEADERS)
+    assert deniedCatalog.status_code == 403, deniedCatalog.text
+    deniedPublish = await _publishVersion(
+        client, dbSession, PROC_APP, versionNo, headers=NONE_HEADERS
+    )
+    assert deniedPublish.status_code == 403, deniedPublish.text
+    assert await publishedCount(dbSession, PROC_APP) == 0
+
+
+async def test_delta_expired_rule_is_flagged_and_blocked(
+    client: AsyncClient, dbSession: AsyncSession, world
+) -> None:
+    """规则**已过有效期** ⇒ 目录标「已过期」，且预检 / 发布都拦下。"""
+    await seedSecondAdmin(dbSession)
+    today = date.today()
+    rule = await publishRealProcurementRule(
+        client,
+        effectiveFrom=today - timedelta(days=30),
+        effectiveTo=today - timedelta(days=10),
+    )
+    assert rule["status"] == "PUBLISHED"
+    assert rule["effectiveTo"] == str(today - timedelta(days=10)), rule
+
+    catalog = await client.get(f"{DESIGNER}/catalog", headers=ADMIN_HEADERS)
+    assert catalog.status_code == 200, catalog.text
+    item = next(
+        row
+        for row in catalog.json()["rules"]
+        if row["code"] == PROCUREMENT_RULE_CODE and row["version"] == 1
+    )
+    assert item["expired"] is True, item
+    assert item["retired"] is False, item
+
+    await createAppViaApi(
+        client, appKey=PROC_APP, name="采购只读问答", organizationScope=None
+    )
+    preview = await client.post(
+        f"{DESIGNER}/preview",
+        headers=ADMIN_HEADERS,
+        json={"appKey": PROC_APP, "selections": ruleSelections(world)},
+    )
+    assert preview.status_code == 422, preview.text
+    errors = preview.json()["details"]["errors"]
+    assert any(item["reason"] == "RULE_EXPIRED" for item in errors), errors
+
+
+async def test_delta_retired_rule_makes_published_app_unavailable_at_runtime(
+    client: AsyncClient, dbSession: AsyncSession, world
+) -> None:
+    """规则退役 ⇒ **已发布**的应用在运行面也不可用（撤权立即生效，不静默按无规则继续跑）。
+
+    与既有「工具停用 ⇒ 应用资源不可用」同一档（``VERSION_RESOURCES_UNAVAILABLE``）
+    ⇒ 行为一致，且**不把未知状态当作成功**。
+    """
+    await seedSecondAdmin(dbSession)
+    await publishRealProcurementRule(client)
+    await createAppViaApi(
+        client, appKey=PROC_APP, name="采购只读问答", organizationScope=None
+    )
+    await addGrantViaApi(client, PROC_APP, "ROLE", ROLE_PROC)
+    versionNo = await _saveDraft(client, PROC_APP, ruleSelections(world))
+    app = await appRow(dbSession, PROC_APP)
+    published = await client.post(
+        f"{BASE}/{PROC_APP}/versions/{versionNo}/publish",
+        headers=ADMIN_HEADERS,
+        json={"expectedRevision": app.revision},
+    )
+    assert published.status_code == 200, published.text
+
+    ok = await client.get(f"{BASE}/{PROC_APP}/resolve", headers=PROC_HEADERS)
+    assert ok.status_code == 200, ok.text
+
+    retired = await client.post(
+        f"{RULE_BASE}/{PROCUREMENT_RULE_CODE}/retire", headers=ADMIN_HEADERS
+    )
+    assert retired.status_code == 200, retired.text
+
+    resolve = await client.get(f"{BASE}/{PROC_APP}/resolve", headers=PROC_HEADERS)
+    assert resolve.status_code == 409, resolve.text
+    details = resolve.json()["details"]
+    assert details["code"] == "VERSION_RESOURCES_UNAVAILABLE", details
+    assert "RULE_RETIRED" in {item["reason"] for item in details["errors"]}, details
+
+
+async def _newAppWithOwnerScope(client: AsyncClient, appKey: str) -> None:
+    """① 新建应用（负责人 + 组织范围）。"""
+    await createAppViaApi(
+        client,
+        appKey=appKey,
+        name="采购只读问答",
+        organizationScope="A",
+        owner="p108-proc",
+    )
+
+
+def _pendingModelIssues(preview: dict) -> list:
+    """预检结果里的「待维护」问题（还没填 ⇒ 不阻断向导推进）。"""
+    return [
+        item
+        for item in preview["validation"]["errors"]
+        if item["severity"] == "INCOMPLETE"
+    ]
+
+
+async def test_delta_t05_walkthrough_new_app_with_rule_then_rule_retired(
+    client: AsyncClient, dbSession: AsyncSession, world
+) -> None:
+    """T05 走查（**完整 API 链路**级）：新建 → 负责人与范围 → 暂缺模型点下一步 →
+    补齐资源 + 选规则 → 试运行 → 发布 → **停用规则重试**。
+
+    ⚠️ 浏览器真机走查**待验**（本包不部署、不触碰生产）⇒ 这里用同一条 API 链路
+    复现任务书 §3 的操作顺序，作为可复跑的命令级证据。
+    """
+    await seedSecondAdmin(dbSession)
+    await publishRealProcurementRule(client)
+
+    # ① 新建应用（负责人 + 组织范围）
+    await _newAppWithOwnerScope(client, PROC_APP)
+    app = await appRow(dbSession, PROC_APP)
+    assert app.owner == "p108-proc"
+    assert app.organization_scope == "A"
+
+    # ② 暂缺模型点下一步 ⇒ **不炸**（是「待维护」，不是硬错误）
+    draft = procSelections(world)
+    draft.pop("modelConfigId")
+    draft["step"] = "MODEL_PROMPT"
+    preview = await _preview(client, PROC_APP, draft)
+    assert preview.status_code == 200, preview.text
+    pending = _pendingModelIssues(preview.json())
+    assert any(item["field"] == "modelConfigs.modelConfigId" for item in pending), pending
+
+    # ③ 补齐资源 + 选规则 ⇒ 校验通过 → 发布 → 试运行（resolve）
+    full = ruleSelections(world)
+    versionNo = await _saveValidatedDraft(client, PROC_APP, full)
+    await addGrantViaApi(client, PROC_APP, "ROLE", ROLE_PROC)
+    published = await _publishVersion(client, dbSession, PROC_APP, versionNo)
+    assert published.status_code == 200, published.text
+    resolved = await client.get(f"{BASE}/{PROC_APP}/resolve", headers=PROC_HEADERS)
+    assert resolved.status_code == 200, resolved.text
+
+    # ④ 停用规则 ⇒ 重试（重新保存仍引用该规则的草稿）被拦（422），运行面同步不可用
+    retired = await _retireProcurementRule(client)
+    assert retired["status"] == "ARCHIVED", retired
+    retry = await client.post(
+        f"{DESIGNER}/drafts",
+        headers=ADMIN_HEADERS,
+        json={"appKey": PROC_APP, "selections": full},
+    )
+    assert retry.status_code == 422, retry.text
+    assert "RULE_RETIRED" in {
+        item["reason"] for item in retry.json()["details"]["errors"]
+    }, retry.text
+    blocked = await client.get(f"{BASE}/{PROC_APP}/resolve", headers=PROC_HEADERS)
+    assert blocked.status_code == 409, blocked.text
+    assert blocked.json()["details"]["code"] == "VERSION_RESOURCES_UNAVAILABLE"

@@ -1,18 +1,22 @@
-"""seed_menu_config - 幂等 upsert **13 类 68 项**菜单（共 81 行）= 菜单基线。
+"""seed_menu_config - 幂等 upsert **12 类 65 项**菜单（共 77 行）= 菜单基线。
 
-**基线来源（2026-12-16 快照）**：本清单由**本地库现状**导出 —— 即用户在
+**基线来源（2026-12-16 快照；2026-12-27 收口「智能分析」分区）**：本清单由**本地库现状**导出 —— 即用户在
 「菜单管理」里调整后的最终结构：一级类从 9 个增加到 13 个（新增
 「本体治理」ontologycon / 「数据治理」serviceconfig / 「流程管理」sectionprocess /
 「Agent 管理」agentmg 四个自定义分区），本体/数据质量/工作流/Agent 相关叶子项
 **改挂到这四个分区下**（原先挂在「本体配置」section.bizConfig / 「AI Agent」
 section.aiAgent），并保留用户改过的文案、图标、排序与隐藏项。
+2026-12-27 收口：移除一级类「智能分析」（section.analytics）及供应商 360° /
+供应商风险 / 报告三个入口；``item.adminFeatureRules`` 改挂「本体配置」
+（section.bizConfig）。存量库由 ``scripts/collapse_analytics_menu.py`` 幂等收口
+（只隐藏 / 改挂，不删行）。
 
 **与编排灰度脚本的分工**：编排入口（``item.agentOrchestration`` /
 ``item.agentTasks``）**刻意不在本清单** —— 编排能力默认关闭
 （``ENABLE_AGENT_ORCHESTRATION=false`` ⇒ 后端不注册路由、Worker 不启动），
 默认 seed 是「新装库即有」的清单，把编排入口放进去 = 提前上线 ⇒ 由运维在
 灰度时显式跑 ``scripts/seed_agent_orchestration_menu.py``。
-**两个脚本合起来 = 现状基线的全部 83 行**（守卫：
+**两个脚本合起来 = 现状基线的全部 79 行**（守卫：
 ``app/tests/integration/test_menu_baseline_snapshot.py``）。
 
 UI 优先策略：本 seed 只在「行不存在」时 INSERT 默认值；行已存在时
@@ -47,8 +51,6 @@ from app.models.menu_config import MenuConfig
 # sort_order 间隔 10，便于插入新项。
 SECTIONS: list[dict[str, Any]] = [
     {"code": "section.aiAgent", "label_key": "menu.section.aiAgent", "icon_code": "robot", "sort_order": 100},
-    # 用户在菜单管理里关掉的一级类（基线快照保留「行存在但隐藏」⇒ 随时可打开）
-    {"code": "section.analytics", "label_key": "智能分析", "icon_code": "fund", "sort_order": 200, "visible": False},
     {"code": "section.enterpriseWiki", "label_key": "menu.section.enterpriseWiki", "icon_code": "book", "sort_order": 240},
     {"code": "section.research", "label_key": "menu.section.research", "icon_code": "experiment", "sort_order": 250},
     {"code": "section.procurement", "label_key": "menu.section.procurement", "icon_code": "workflow", "sort_order": 270},
@@ -66,11 +68,6 @@ ITEMS: list[dict[str, Any]] = [
     # ---- menu.section.aiAgent（section.aiAgent）----
     {"parent": "section.aiAgent", "code": "item.chat", "label_key": "SI智脑", "icon_code": "message", "sort_order": 1001, "path": "/chat"},
     {"parent": "section.aiAgent", "code": "item.home", "label_key": "首页", "icon_code": "appstore", "sort_order": 1002, "path": "/home"},
-    # ---- 智能分析（section.analytics）----
-    {"parent": "section.analytics", "code": "item.supplier360", "label_key": "menu.item.supplier360", "icon_code": "barchart", "sort_order": 210, "path": "/supplier-360"},
-    {"parent": "section.analytics", "code": "item.supplierRisk", "label_key": "menu.item.supplierRisk", "icon_code": "alert", "sort_order": 220, "path": "/supplier-risk"},
-    {"parent": "section.analytics", "code": "item.reports", "label_key": "menu.item.reports", "icon_code": "fund", "sort_order": 230, "path": "/reports"},
-    {"parent": "section.analytics", "code": "item.adminFeatureRules", "label_key": "Feature 规则", "icon_code": "tool", "sort_order": 2001, "path": "/admin/feature-rules"},
     # ---- menu.section.enterpriseWiki（section.enterpriseWiki）----
     {"parent": "section.enterpriseWiki", "code": "item.wikiConflicts", "label_key": "冲突检测", "icon_code": "alert", "sort_order": 270, "path": "/admin/wiki-conflicts", "visible": False},  # 用户隐藏（菜单管理里关掉）
     {"parent": "section.enterpriseWiki", "code": "item.wikiSuggestions", "label_key": "结构化建议", "icon_code": "tool", "sort_order": 280, "path": "/admin/wiki-suggestions", "visible": False},  # 用户隐藏（菜单管理里关掉）
@@ -100,6 +97,7 @@ ITEMS: list[dict[str, Any]] = [
     {"parent": "section.bizConfig", "code": "item.kpiCatalog", "label_key": "业务指标", "icon_code": "number", "sort_order": 350, "path": "/kpi-catalog"},
     {"parent": "section.bizConfig", "code": "item.kpiGovernance", "label_key": "menu.item.kpiGovernance", "icon_code": "dashboard", "sort_order": 352, "path": "/kpi-governance"},
     {"parent": "section.bizConfig", "code": "item.features", "label_key": "menu.item.features", "icon_code": "cluster", "sort_order": 360, "path": "/features"},
+    {"parent": "section.bizConfig", "code": "item.adminFeatureRules", "label_key": "Feature 规则", "icon_code": "tool", "sort_order": 365, "path": "/admin/feature-rules"},
     {"parent": "section.bizConfig", "code": "item.businessObjects", "label_key": "业务对象", "icon_code": "cluster", "sort_order": 3004, "path": "/business-objects"},
     {"parent": "section.bizConfig", "code": "item.objectWorkbench", "label_key": "对象工作台", "icon_code": "appstore", "sort_order": 3006, "path": "/object-workbench"},
     # ---- 本体治理（ontologycon）----
@@ -150,7 +148,7 @@ ITEMS: list[dict[str, Any]] = [
 async def seed_menu_config(
     session_factory: async_sessionmaker[AsyncSession],
 ) -> int:
-    """幂等 upsert 13 个一级类 + 68 个叶子项。返回总行数（81）。
+    """幂等 upsert 12 个一级类 + 65 个叶子项。返回总行数（77）。
 
     冲突键：`code`（全局唯一）。重复运行不新增行，也不刷新任何字段 —— 已存在的行
     完全交给菜单管理 UI 维护（见文件头「UI 优先策略」）。
@@ -169,8 +167,7 @@ async def seed_menu_config(
                     icon_code=s["icon_code"],
                     sort_order=s["sort_order"],
                     path=None,
-                    # 分区也可能在菜单管理里被关掉（2026-12-16 基线：
-                    # 「智能分析」section.analytics 被用户隐藏 ⇒ visible=False）
+                    # 分区也可能在菜单管理里被关掉（visible=False）
                     visible=s.get("visible", True),
                 )
                 .on_conflict_do_nothing(index_elements=["code"])

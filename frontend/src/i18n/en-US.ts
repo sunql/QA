@@ -852,67 +852,6 @@ export const enUS = {
     placeholder: "No data"
   }
 },
-  reportsPage: {
-  title: "My Reports",
-  hint: "Pick a template, fill in its parameters and generate a report synchronously. New reports enter PENDING_REVIEW and become visible to everyone once approved (APPROVED).",
-  templates: {
-    loadFailed: "Failed to load report templates"
-  },
-  generate: {
-    template: "Template",
-    submit: "Generate",
-    success: "Report #{id} generated, pending review",
-    failed: "Failed to generate report",
-    missingParams: "Please fill required parameters: {fields}"
-  },
-  list: {
-    colId: "ID",
-    colTitle: "Title",
-    colStatus: "Status",
-    colCreatedBy: "Created By",
-    colCreatedTime: "Created Time",
-    colActions: "Actions",
-    view: "View",
-    review: "Review",
-    total: "{n} items",
-    loadFailed: "Failed to load report list"
-  },
-  detail: {
-    title: "Report Detail",
-    summary: "Summary",
-    meta: "Template {template} · by {creator} · {time}",
-    reviewNote: "Review note ({by}): {note}",
-    loadFailed: "Failed to load report detail"
-  },
-  section: {
-    empty: "No data",
-    notFound: "(metric not found in catalog)",
-    renderError: "Data binding failed for this section"
-  },
-  review: {
-    title: "Review Report #{id}",
-    approve: "Approve",
-    reject: "Reject",
-    submit: "Submit",
-    notePlaceholder: "Review note (optional)",
-    success: "Review submitted",
-    failed: "Review failed"
-  },
-  status: {
-    pending: "Pending Review",
-    approved: "Approved",
-    rejected: "Rejected"
-  }
-},
-  supplier360Page: {
-  title: "Supplier 360° Direct Query",
-  hint: "Enter enterprise_key (5-9 digit BIGINT) to load master data + cross-system codes + key features. Or ask AIChatService 'show 360° view of supplier X'.",
-  placeholder: "Enter enterprise_key",
-  query: "Query",
-  invalidKey: "Please enter a valid enterprise_key (5-9 digits)",
-  notFound: "Supplier enterprise_key={key} does not exist or is not registered in entity_mapping",
-  requestFailed: "Query failed: {message}"
-},
   supplierRisk: {
   cardTitle: "Supplier Risk Assessment",
   fetchedAt: "Assessed at: {time}",
@@ -938,15 +877,6 @@ export const enUS = {
     note: "Note",
     placeholder: "No data"
   }
-},
-  supplierRiskPage: {
-  title: "Supplier Risk Agent Direct Query",
-  hint: "Enter enterprise_key (5-9 digit BIGINT) to assess risk level + key risk points + recommended actions. Or ask AIChatService 'risk of supplier X'.",
-  placeholder: "Enter enterprise_key",
-  query: "Query",
-  invalidKey: "Please enter a valid enterprise_key (5-9 digits)",
-  notFound: "Supplier enterprise_key={key} does not exist or is not registered in entity_mapping",
-  requestFailed: "Query failed: {message}"
 },
   graphTraversal: {
   cardTitle: "Knowledge Graph Reasoning",

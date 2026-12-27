@@ -1,6 +1,6 @@
 ---
 created: 2026-12-17
-updated: 2026-12-17
+updated: 2026-12-27
 sources:
   - backend/scripts/seed_menu_config.py
   - backend/app/main.py
@@ -26,24 +26,22 @@ tags: [业务域, 全景, 导航]
 
 | 事实源 | 位置 | 权威性 | 规模（2026-12-17 实测） |
 |---|---|---|---|
-| 菜单分区与叶码 | `backend/scripts/seed_menu_config.py` | **前端功能树 SSOT**（菜单存 DB，不是代码里的静态路由表） | 13 分区 + 68 叶 = 81 行；7 个叶默认 `visible=False` |
+| 菜单分区与叶码 | `backend/scripts/seed_menu_config.py` | **前端功能树 SSOT**（菜单存 DB，不是代码里的静态路由表） | 12 分区 + 65 叶 = 77 行；7 个叶默认 `visible=False`（2026-12-27 智能分析收口后实测） |
 | 后端路由挂载 | `backend/app/main.py`（`include_router`） | 后端对外 API 清单 | **79 个挂载点** |
-| 前端页面与路由 | `frontend/src/App.tsx` + `frontend/src/pages/` | 前端可交互面 | 83 处 `path=` 路由；109 个页面文件（77 顶层 + 32 子目录） |
+| 前端页面与路由 | `frontend/src/App.tsx` + `frontend/src/pages/` | 前端可交互面 | 81 处 `path=` 路由；113 个页面文件（75 顶层 + 38 子目录）（2026-12-27 实测） |
 
 后端端点总量：**77 个 API 模块 / 451 个端点**。
 
-### ⚠️ 事实源之间的三处不一致（不要假设它们同步）
+### ⚠️ 事实源之间需要注意的三点（不要假设它们同步）
 
-1. **菜单 ≠ 路由**。前端有 83 处路由，菜单只有 68 叶。
+1. **菜单 ≠ 路由**。前端有 81 处路由，菜单只有 65 叶。
    - 菜单**没有**的页面（如 `/agent-orchestrations`、`/agent-tasks`、`/research/:id`、
      `/research/history`、`/research/:id/report`、`/documents/workbook-review/:catalogId`、
      `/data-quality/reports/*`）只能**直达 URL** 访问。
    - 菜单**有**的页面不一定有独立路由实现：`/data-quality/generate` 与 `/data-quality/reports`
-     是 `<Navigate replace>` 到 `/data-quality?tab=...`（`frontend/src/App.tsx:135,138`）。
-2. **菜单 seed 的 docstring 已漂移**。`backend/scripts/seed_menu_config.py:153` 写
-   「幂等 upsert 9 个一级类 + 60 个叶子项。返回总行数（69）」，但实际数据是
-   **13 个一级类 + 68 个叶子项 = 81 行**（`seed_menu_config.py:49-146`）。
-   **以数据为准，不要引用那个 docstring。**
+     是 `<Navigate replace>` 到 `/data-quality?tab=...`（`frontend/src/App.tsx:133,136`）。
+2. **菜单 seed 的 docstring 已对齐程序定义**（2026-12-27 收口后为 **12 个一级类 + 65 个叶子项 = 77 行**，
+   加编排灰度 2 行 = 79 行基线）；由 `test_v14_d10_menu_seed_alignment.py` 守卫，改种子时同步改 docstring。
 3. **后端模块 ≠ 菜单分区**。79 个挂载点里很多没有对应菜单入口（如 `id_mapping`、
    `evidences`、`term_dictionary`、`workbook_review`、`graph_traversal`、`kpi_diagnose`），
    它们是**被其它功能内部调用**的能力。
@@ -61,16 +59,7 @@ tags: [业务域, 全景, 导航]
 | `item.chat` | `/chat` | `ChatPage.tsx` | `/api/v1/chat` | [[ai-chat-flow]] |
 | `item.home` | `/home` | `HomeDashboardPage.tsx` | `/api/v1/home` | [[home-dashboard]] |
 
-### 2.2 `section.analytics` — 智能分析（整区默认隐藏）
-
-| 叶码 | 路径 | 前端页面 | 后端前缀 | 领域条目 |
-|---|---|---|---|---|
-| `item.supplier360` | `/supplier-360` | `Supplier360Page.tsx` | `/api/v1/supplier-360` | [[business-domain]] |
-| `item.supplierRisk` | `/supplier-risk` | `SupplierRiskPage.tsx` | `/api/v1/supplier-risk` | [[business-domain]] |
-| `item.reports` | `/reports` | `ReportsPage.tsx` | `/api/v1/reports` | [[business-domain]] |
-| `item.adminFeatureRules` | `/admin/feature-rules` | `AdminFeatureRulesPage.tsx` | `/api/v1/feature-rules` | [[feature-catalog-rules]] |
-
-### 2.3 `section.enterpriseWiki` — 企业 Wiki（13 叶）
+### 2.2 `section.enterpriseWiki` — 企业 Wiki（13 叶）
 
 | 叶码 | 路径 | 前端页面 | 后端前缀 | 领域条目 |
 |---|---|---|---|---|
@@ -90,14 +79,20 @@ tags: [业务域, 全景, 导航]
 
 ⓘ = seed 里 `visible=False`（用户手动关掉），路由仍可直达。
 
-### 2.4 `section.research` — 研究
+> **2026-12-27 智能分析收口**：原 `section.analytics`（智能分析）分区已从基线移除——
+> `item.supplier360` / `item.supplierRisk` 的下线入口由 [[ai-chat-flow]]（`/chat` 的
+> `SUPPLIER_360` / `SUPPLIER_RISK` 意图卡片）承接（后端 API 仍在）；`item.reports` 页面入口下线
+> （后端 `/api/v1/reports` 保留）；`item.adminFeatureRules` 改挂 `section.bizConfig`。
+> 存量库菜单由 `backend/scripts/collapse_analytics_menu.py` 幂等收口（只隐藏/改挂，不删行）。
+
+### 2.3 `section.research` — 研究
 
 | 叶码 | 路径 | 前端页面 | 后端前缀 | 领域条目 |
 |---|---|---|---|---|
 | `item.researchSession` | `/research` | `ResearchListPage.tsx` | `/api/v1/research` | [[research-workspace]] |
 | `item.researchCompare` | `/research/compare` | `ResearchComparePage.tsx` | `/api/v1/research` | [[research-workspace]] |
 
-### 2.5 `section.procurement` — 采购
+### 2.4 `section.procurement` — 采购
 
 | 叶码 | 路径 | 前端页面 | 后端前缀 | 领域条目 |
 |---|---|---|---|---|
@@ -109,17 +104,18 @@ tags: [业务域, 全景, 导航]
 | `item.procurementPendingDelivery` | `/procurement/pending-delivery` | `ProcurementPendingDeliveryPage.tsx` | `/api/v1/procurement` | [[procurement-chase-delivery]] |
 | `item.procurementChase` | `/procurement/chase` | `ProcurementChasePage.tsx` | `/api/v1/procurement/chase` | [[procurement-chase-delivery]] |
 
-### 2.6 `section.bizConfig` — 本体配置
+### 2.5 `section.bizConfig` — 本体配置
 
 | 叶码 | 路径 | 前端页面 | 后端前缀 | 领域条目 |
 |---|---|---|---|---|
 | `item.kpiCatalog` | `/kpi-catalog` | `KpiCatalogPage.tsx` | `/api/v1/kpi-catalog` | [[kpi-catalog-governance]] |
 | `item.kpiGovernance` | `/kpi-governance` | `KpiGovernancePage.tsx` | `/api/v1/admin/kpi` | [[kpi-catalog-governance]] |
 | `item.features` | `/features` | `FeatureCatalogPage.tsx` | `/api/v1/features` | [[feature-catalog-rules]] |
+| `item.adminFeatureRules` | `/admin/feature-rules` | `AdminFeatureRulesPage.tsx` | `/api/v1/feature-rules` | [[feature-catalog-rules]] |
 | `item.businessObjects` | `/business-objects` | `BusinessObjectPage.tsx` | `/api/v1` | [[business-object-workbench]] |
 | `item.objectWorkbench` | `/object-workbench` | `ObjectWorkbenchListPage.tsx` | `/api/v1` | [[business-object-workbench]] |
 
-### 2.7 `ontologycon` — 本体治理
+### 2.6 `ontologycon` — 本体治理
 
 | 叶码 | 路径 | 前端页面 | 后端前缀 | 领域条目 |
 |---|---|---|---|---|
@@ -128,7 +124,7 @@ tags: [业务域, 全景, 导航]
 | `item.semanticRelease` | `/semantic-release` | `SemanticReleasePage.tsx` | `/api/v1/semantic/releases` | [[semantic-release]] |
 | `item.discoveryReview` | `/discovery-review` | `OntologyDiscoveryPage.tsx` | `/api/v1/ontology-discovery` | [[ontology-discovery]] |
 
-### 2.8 `serviceconfig` — 数据治理
+### 2.7 `serviceconfig` — 数据治理
 
 | 叶码 | 路径 | 前端页面 | 后端前缀 | 领域条目 |
 |---|---|---|---|---|
@@ -140,7 +136,7 @@ tags: [业务域, 全景, 导航]
 | `item.dataDomains` | `/data-domains` | `DataDomainPage.tsx` | `/api/v1/data-domains` | [[data-domain-dictionary]] |
 | `item.entityMapping` | `/entity-mapping` | `EntityMappingPage.tsx` | `/api/v1/entity-mappings` | [[data-domain-dictionary]] |
 
-### 2.9 `sectionprocess` — 流程管理
+### 2.8 `sectionprocess` — 流程管理
 
 | 叶码 | 路径 | 前端页面 | 后端前缀 | 领域条目 |
 |---|---|---|---|---|
@@ -148,14 +144,14 @@ tags: [业务域, 全景, 导航]
 | `item.workflowApprovals` | `/workflow/approvals` | `WorkflowApprovalsPage.tsx` | `/api/v1/workflow` | [[workflow-engine]] |
 | `item.workflowDefinitions` | `/workflow/definitions` | `WorkflowDefinitionsPage.tsx` | `/api/v1/workflow` | [[workflow-engine]] |
 
-### 2.10 `agentmg` — Agent 管理
+### 2.9 `agentmg` — Agent 管理
 
 | 叶码 | 路径 | 前端页面 | 后端前缀 | 领域条目 |
 |---|---|---|---|---|
 | `item.agents` | `/agents` | `AgentRegistryPage.tsx` | `/api/v1/agents` | [[agent-platform]] |
 | `item.agentRuntime` | `/agents/run` | `AgentRuntimePage.tsx` | `/api/v1/agents` | [[agent-platform]] |
 
-### 2.11 `section.foundation` — 业务基础信息
+### 2.10 `section.foundation` — 业务基础信息
 
 | 叶码 | 路径 | 前端页面 | 后端前缀 | 领域条目 |
 |---|---|---|---|---|
@@ -167,13 +163,13 @@ tags: [业务域, 全景, 导航]
 | `item.graph` | `/graph` | `Neo4jGraphPage.tsx` | `/api/v1/system` + `/api/v1/graph` | [[platform-storage-layers]] |
 | `item.vectors` | `/vectors` | `MilvusVectorsPage.tsx` | `/api/v1/system` | [[platform-storage-layers]] |
 
-### 2.12 `section.auditSecurity` — 审计安全
+### 2.11 `section.auditSecurity` — 审计安全
 
 | 叶码 | 路径 | 前端页面 | 后端前缀 | 领域条目 |
 |---|---|---|---|---|
 | `item.adminAudit` | `/admin/audit` | `AdminAuditPage.tsx` | `/api/v1/audit` | [[audit-log-system]] |
 
-### 2.13 `section.systemConfig` — 系统管理
+### 2.12 `section.systemConfig` — 系统管理
 
 | 叶码 | 路径 | 前端页面 | 后端前缀 | 领域条目 |
 |---|---|---|---|---|
@@ -414,8 +410,8 @@ tags: [业务域, 全景, 导航]
 
 1. **新增功能时同步本条**：菜单叶 + 前端路由 + 后端挂载点，三处一起加，否则映射表会漂。
 2. **本条只放映射，不放业务逻辑**。业务逻辑进对应领域条目，本条链接过去。
-3. **计数（13/68/79/451）是 2026-12-17 的快照**，变更后请更新并标注日期。
-4. **不要引用 `seed_menu_config.py:153` 的 docstring 数字**（已漂移，见 §1）。
+3. **计数（12/65/79/451）是 2026-12-27 的快照**，变更后请更新并标注日期。
+4. **`seed_menu_config.py` docstring 的数字由 `test_v14_d10_menu_seed_alignment.py` 守卫**，改种子请同步改 docstring。
 
 ---
 

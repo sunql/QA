@@ -167,7 +167,7 @@ Supplier360Service.get360(supplier_key)
 
 ### 入口
 
-- 直接 API：`GET /api/v1/supplier-360/{supplier_key}`（侧栏「供应商 360°」入口）
+- 直接 API：`GET /api/v1/supplier-360/{supplier_key}`（页面入口已于 2026-12-27 下线，由智能问答意图卡片承接）
 - Chat：AIChatService 中问「供应商 X 的 360° 视图」
 
 详见 [[Harness/changes/feat-supplier-360-ads/summary.md]]。
@@ -275,7 +275,7 @@ supplier_risk: SupplierRiskRead | None = Field(default=None)
 
 ### 入口
 
-- 直接 API：`GET /api/v1/supplier-risk/{supplier_key}`（侧栏「供应商风险」入口）
+- 直接 API：`GET /api/v1/supplier-risk/{supplier_key}`（页面入口已于 2026-12-27 下线，由智能问答意图卡片承接）
 - Chat：AIChatService 中问「供应商 X 的风险 / 健康度 / 评分」
 
 详见 [[Harness/changes/feat-supplier-risk-agent-mini/summary.md]]。

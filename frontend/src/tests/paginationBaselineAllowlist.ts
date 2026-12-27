@@ -53,7 +53,6 @@ export const PAGINATION_BASELINE_ALLOWLIST: Readonly<Record<string, number>> = {
   "pages/AdminWikiConflictsPage.tsx": 1, // wiki 冲突：服务端分页（current/pageSize/total 自管）
   "pages/AdminWikiSuggestionsPage.tsx": 1, // wiki 建议：服务端分页（current/pageSize/total 自管）
   "pages/DataQualityReportListPage.tsx": 1, // 质量报表列表：服务端分页（current/pageSize/total 自管）
-  "pages/ReportsPage.tsx": 1, // 报表：服务端分页（total 来自后端，pageSize 50）
   "pages/DataQualityRuleParamsPage.tsx": 1, // 规则参数：自管 pageSize state（pageSizeOptions 20/50/100/200/500，与模板档位不同）
   "pages/LineagePage.tsx": 1, // 血缘：自管 pageSize state（pageSizeOptions 20/50/100/200/500，与模板档位不同）
   "pages/DataQualityPage.tsx": 3, // 数据质量 3 处：规则主表（自管 pageSize state）+ 批量结果弹窗内表 + 评分表

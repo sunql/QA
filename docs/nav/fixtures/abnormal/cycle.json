@@ -1,0 +1,96 @@
+{
+  "_synthetic": true,
+  "_note": "Synthetic abnormal menu tree sample; contains no live user data. Input rows mirror menu_config columns (subset). Expected is a normalized assertion summary, not a full DTO.",
+  "name": "cycle",
+  "description": "分组互相指父形成环；环成员及其后代全部排除，健康分支保留，不无限递归。",
+  "input": {
+    "configVersion": "nav-config-v1",
+    "rows": [
+      {
+        "id": 1,
+        "code": "center.data",
+        "parent_id": null,
+        "path": null,
+        "visible": true,
+        "sort_order": 40,
+        "label_key": "nav.center.data",
+        "icon_code": "cluster"
+      },
+      {
+        "id": 2,
+        "code": "group.data.tech.ontology",
+        "parent_id": 1,
+        "path": null,
+        "visible": true,
+        "sort_order": 70,
+        "label_key": "nav.group.data.tech.ontology",
+        "icon_code": "cluster"
+      },
+      {
+        "id": 3,
+        "code": "group.data.tech.cycleA",
+        "parent_id": 5,
+        "path": null,
+        "visible": true,
+        "sort_order": 10,
+        "label_key": "nav.group.data.tech.cycleA",
+        "icon_code": "cluster"
+      },
+      {
+        "id": 5,
+        "code": "group.data.tech.cycleB",
+        "parent_id": 3,
+        "path": null,
+        "visible": true,
+        "sort_order": 20,
+        "label_key": "nav.group.data.tech.cycleB",
+        "icon_code": "cluster"
+      },
+      {
+        "id": 6,
+        "code": "item.cycleLeaf",
+        "parent_id": 3,
+        "path": "/cycle-leaf",
+        "visible": true,
+        "sort_order": 10,
+        "label_key": "cycle leaf",
+        "icon_code": "file"
+      },
+      {
+        "id": 7,
+        "code": "item.ontology",
+        "parent_id": 2,
+        "path": "/ontology",
+        "visible": true,
+        "sort_order": 10,
+        "label_key": "本体管理",
+        "icon_code": "partition"
+      }
+    ]
+  },
+  "expected": {
+    "centerCodes": [
+      "center.data"
+    ],
+    "leafCodes": [
+      "item.ontology"
+    ],
+    "omittedLeafCodes": [
+      "item.cycleLeaf"
+    ],
+    "warnings": [
+      {
+        "code": "group.data.tech.cycleA",
+        "reason": "CYCLE"
+      },
+      {
+        "code": "group.data.tech.cycleB",
+        "reason": "CYCLE"
+      },
+      {
+        "code": "item.cycleLeaf",
+        "reason": "CYCLE_DESCENDANT"
+      }
+    ]
+  }
+}

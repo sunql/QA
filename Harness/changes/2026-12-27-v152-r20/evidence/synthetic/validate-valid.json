@@ -1,0 +1,125 @@
+{
+  "ok": true,
+  "records": 12,
+  "sha": "synthetic-not-a-candidate",
+  "rounds": [
+    1,
+    2,
+    3
+  ],
+  "orders": [
+    "ABCD",
+    "DCBA",
+    "BADC"
+  ],
+  "runtimeFingerprint": "f7069bf1e48cb6eb",
+  "manifestSha256": "5a1a40dcf532c463992c3041fb00d2af87d89120ed77aa09c5b4f5480c0c4cd3",
+  "imageDigest": "",
+  "environmentIds": {
+    "A": "A-2930dd4f1be9",
+    "B": "B-b3ada548662b",
+    "C": "C-3491f5bb0c25",
+    "D": "D-8342e88a8acd"
+  },
+  "exitCodes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "failedRuns": [],
+  "slowestShards": [
+    {
+      "round": 1,
+      "order": "ABCD",
+      "group": "A",
+      "slowestShard": 2,
+      "slowestShardSeconds": "5.100"
+    },
+    {
+      "round": 1,
+      "order": "ABCD",
+      "group": "B",
+      "slowestShard": 2,
+      "slowestShardSeconds": "5.100"
+    },
+    {
+      "round": 1,
+      "order": "ABCD",
+      "group": "C",
+      "slowestShard": 2,
+      "slowestShardSeconds": "5.100"
+    },
+    {
+      "round": 1,
+      "order": "ABCD",
+      "group": "D",
+      "slowestShard": 2,
+      "slowestShardSeconds": "5.100"
+    },
+    {
+      "round": 2,
+      "order": "DCBA",
+      "group": "D",
+      "slowestShard": 2,
+      "slowestShardSeconds": "5.200"
+    },
+    {
+      "round": 2,
+      "order": "DCBA",
+      "group": "C",
+      "slowestShard": 2,
+      "slowestShardSeconds": "5.200"
+    },
+    {
+      "round": 2,
+      "order": "DCBA",
+      "group": "B",
+      "slowestShard": 2,
+      "slowestShardSeconds": "5.200"
+    },
+    {
+      "round": 2,
+      "order": "DCBA",
+      "group": "A",
+      "slowestShard": 2,
+      "slowestShardSeconds": "5.200"
+    },
+    {
+      "round": 3,
+      "order": "BADC",
+      "group": "B",
+      "slowestShard": 2,
+      "slowestShardSeconds": "5.300"
+    },
+    {
+      "round": 3,
+      "order": "BADC",
+      "group": "A",
+      "slowestShard": 2,
+      "slowestShardSeconds": "5.300"
+    },
+    {
+      "round": 3,
+      "order": "BADC",
+      "group": "D",
+      "slowestShard": 2,
+      "slowestShardSeconds": "5.300"
+    },
+    {
+      "round": 3,
+      "order": "BADC",
+      "group": "C",
+      "slowestShard": 2,
+      "slowestShardSeconds": "5.300"
+    }
+  ]
+}

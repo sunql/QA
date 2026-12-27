@@ -1,0 +1,2 @@
+拒绝：第 2 轮未完成（complete=False/取消/超时），拒绝拼轮
+ROUNDS_MISSING_EXIT=2

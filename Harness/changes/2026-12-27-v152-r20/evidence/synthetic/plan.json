@@ -1,0 +1,82 @@
+{
+  "orders": [
+    "ABCD",
+    "DCBA",
+    "BADC"
+  ],
+  "count": 12,
+  "runs": [
+    {
+      "round": 1,
+      "order": "ABCD",
+      "group": "A",
+      "position": 1
+    },
+    {
+      "round": 1,
+      "order": "ABCD",
+      "group": "B",
+      "position": 2
+    },
+    {
+      "round": 1,
+      "order": "ABCD",
+      "group": "C",
+      "position": 3
+    },
+    {
+      "round": 1,
+      "order": "ABCD",
+      "group": "D",
+      "position": 4
+    },
+    {
+      "round": 2,
+      "order": "DCBA",
+      "group": "D",
+      "position": 1
+    },
+    {
+      "round": 2,
+      "order": "DCBA",
+      "group": "C",
+      "position": 2
+    },
+    {
+      "round": 2,
+      "order": "DCBA",
+      "group": "B",
+      "position": 3
+    },
+    {
+      "round": 2,
+      "order": "DCBA",
+      "group": "A",
+      "position": 4
+    },
+    {
+      "round": 3,
+      "order": "BADC",
+      "group": "B",
+      "position": 1
+    },
+    {
+      "round": 3,
+      "order": "BADC",
+      "group": "A",
+      "position": 2
+    },
+    {
+      "round": 3,
+      "order": "BADC",
+      "group": "D",
+      "position": 3
+    },
+    {
+      "round": 3,
+      "order": "BADC",
+      "group": "C",
+      "position": 4
+    }
+  ]
+}

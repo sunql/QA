@@ -1,0 +1,62 @@
+{
+  "protocolVersion": "v1.5.2-r20.1",
+  "generatedAt": "2026-12-27T13:30:00Z",
+  "frozen": false,
+  "exitCondition": "同一冻结 SHA、镜像、依赖与配置连续三轮完整 CI 均有完整门禁结论；缺轮不得拼历史数据；独立门禁结果单列",
+  "candidate": {
+    "sha": "fe2fe77e0ed325085945ef8c921f41dd30149e36",
+    "note": "本轮基线 SHA；未推送候选、未冻结镜像/依赖 digest、未获授权触发远端 CI（R20 不 push、不触发远端 CI）",
+    "imageDigest": "unknown",
+    "dependencies": "backend/uv.lock；本地 runtimeFingerprint=f7069bf1e48cb6eb（Python 3.12.16）",
+    "configuration": "四组批准矩阵 A(full,false) / B(selective,false) / C(full,true) / D(selective,true)；向量同步恒 true；默认 full/false/true"
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "sha": "",
+      "runtimeFingerprint": "",
+      "manifestSha256": "",
+      "switchFingerprint": "",
+      "complete": false,
+      "status": "missing",
+      "reason": "冻结候选未推送且无 CI 触发授权；同 SHA 连续三轮完整 CI 未执行（不得用不同 SHA 的旧轮拼接）"
+    },
+    {
+      "round": 2,
+      "sha": "",
+      "runtimeFingerprint": "",
+      "manifestSha256": "",
+      "switchFingerprint": "",
+      "complete": false,
+      "status": "missing",
+      "reason": "冻结候选未推送且无 CI 触发授权；同 SHA 连续三轮完整 CI 未执行（不得用不同 SHA 的旧轮拼接）"
+    },
+    {
+      "round": 3,
+      "sha": "",
+      "runtimeFingerprint": "",
+      "manifestSha256": "",
+      "switchFingerprint": "",
+      "complete": false,
+      "status": "missing",
+      "reason": "冻结候选未推送且无 CI 触发授权；同 SHA 连续三轮完整 CI 未执行（不得用不同 SHA 的旧轮拼接）"
+    }
+  ],
+  "rejectedHistoricalRuns": [
+    {
+      "runId": 51965449760,
+      "sha": "31f910ee31f3b4b8bee16a38ecb1cb3edaddb023",
+      "note": "INT-08 记录的 main 单轮完整 CI（不同 SHA），仅作后续佐证，不得拼入同一 SHA 三轮"
+    }
+  ],
+  "independentGate": {
+    "status": "pending",
+    "note": "独立门禁结果需随同版三轮 CI 单列；失败、跳过与取消分别记录（尚无可引用的同版运行）"
+  },
+  "validation": {
+    "command": "python3 scripts/ci/b03_experiment_guard.py rounds --manifest Harness/changes/2026-12-27-v152-r20/rounds.json --json",
+    "exitCode": 2,
+    "message": "拒绝：第 1 轮未完成（complete=False/取消/超时），拒绝拼轮",
+    "evidence": "evidence/guard/rounds-pending-reject.err"
+  }
+}

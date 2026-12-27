@@ -1,0 +1,14 @@
+qa-frontend 0.0.0.0:5173->80/tcp, [::]:5173->80/tcp Up About an hour
+qa-document-worker 8000/tcp Up About an hour
+qa-agent-orchestration-worker 8000/tcp Up About an hour
+qa-backend 0.0.0.0:8000->8000/tcp, [::]:8000->8000/tcp Up About an hour
+qa-milvus 0.0.0.0:9091->9091/tcp, [::]:9091->9091/tcp, 0.0.0.0:19530->19530/tcp, [::]:19530->19530/tcp Up 3 days (healthy)
+qa-milvus-etcd 2379-2380/tcp Up 3 days (healthy)
+qa-milvus-minio 9000/tcp Up 3 days (healthy)
+qa-neo4j-test 0.0.0.0:7475->7474/tcp, [::]:7475->7474/tcp, 0.0.0.0:7688->7687/tcp, [::]:7688->7687/tcp Up 3 days
+qa-parse-engine 8100/tcp Up 3 days (healthy)
+qa-mysql-demo 0.0.0.0:3306->3306/tcp, [::]:3306->3306/tcp Up 3 days (healthy)
+qa-objects 0.0.0.0:9000-9001->9000-9001/tcp, [::]:9000-9001->9000-9001/tcp Up 3 days (healthy)
+qa-postgres 0.0.0.0:5433->5432/tcp, [::]:5433->5432/tcp Up 3 days (healthy)
+qa-neo4j 0.0.0.0:7474->7474/tcp, [::]:7474->7474/tcp, 0.0.0.0:7687->7687/tcp, [::]:7687->7687/tcp Up 3 days (healthy)
+qa-pg-a1 0.0.0.0:5434->5432/tcp, [::]:5434->5432/tcp Up 3 days

@@ -16,12 +16,14 @@
 
 from __future__ import annotations
 
+import csv
 import json
 import os
 import subprocess
 import sys
 from dataclasses import asdict
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -30,6 +32,7 @@ _SCRIPT_DIR = _REPO_ROOT / "scripts" / "ci"
 sys.path.insert(0, str(_SCRIPT_DIR))
 
 import b03_experiment_guard as guard  # noqa: E402
+import int08_group_runner as groupRunner  # noqa: E402
 
 _MILVUS_PORTS = "19601,19602,19603,19604"
 _APPROVED = {
@@ -331,3 +334,420 @@ def test_conservative_defaults_match_restore_contract(monkeypatch: pytest.Monkey
         assert settings.wikiBatchVectorDeleteEnabled is False
     finally:
         getSettings.cache_clear()
+
+
+# ---------------------------------------------------------------------------
+# 分组编排器（V1.5.2 · R20.T03）：3 顺序 × 4 组 = 12 份分组记录
+# ---------------------------------------------------------------------------
+
+
+def _fourGroupEnvs() -> dict[str, dict[str, str]]:
+    return {group: _groupEnv(group) for group in "ABCD"}
+
+
+def _fakeRepo(root: Path) -> Path:
+    """合成仓库布局：8 个 integration 测试文件，按现行下标 mod 4 分片。"""
+    testDir = root / "backend" / "app" / "tests" / "integration"
+    testDir.mkdir(parents=True)
+    for index in range(8):
+        (testDir / f"test_{index}.py").write_text("def test_ok():\n    pass\n", encoding="utf-8")
+    return root
+
+
+def test_group_runner_plan_is_three_orders_times_four_groups() -> None:
+    plan = groupRunner.buildPlan()
+    assert len(plan) == 12
+    expectedSequences = {
+        "ABCD": ("A", "B", "C", "D"),
+        "DCBA": ("D", "C", "B", "A"),
+        "BADC": ("B", "A", "D", "C"),
+    }
+    assert [spec.order for spec in plan[::4]] == ["ABCD", "DCBA", "BADC"]
+
+    byRound: dict[int, list] = {}
+    for spec in plan:
+        byRound.setdefault(spec.round, []).append(spec)
+    assert sorted(byRound) == [1, 2, 3]
+    for roundIndex, specs in byRound.items():
+        order = specs[0].order
+        assert expectedSequences[order] == tuple(spec.group for spec in specs)
+        assert [spec.position for spec in specs] == [1, 2, 3, 4]
+        assert all(spec.round == roundIndex for spec in specs)
+    assert len({(spec.round, spec.group) for spec in plan}) == 12
+    assert len({(spec.order, spec.group) for spec in plan}) == 12
+
+
+def test_group_runner_resolves_isolated_matrix_and_rejects_shared_or_missing() -> None:
+    resolved = groupRunner.resolveGroupMatrix(_fourGroupEnvs())
+    assert set(resolved) == set("ABCD")
+    assert len({item.environmentId for item in resolved.values()}) == 4
+    assert len({item.runtimeFingerprint for item in resolved.values()}) == 1
+    for group, item in resolved.items():
+        assert item.pgResetMode == _APPROVED[group][0]
+        assert item.wikiBatchEnabled is _APPROVED[group][1]
+        assert item.wikiVectorSyncEnabled is True
+
+    with pytest.raises(groupRunner.GroupRunnerError, match="缺组|四组|A|B|C|D"):
+        groupRunner.resolveGroupMatrix({group: _groupEnv(group) for group in "ABC"})
+
+    shared = _fourGroupEnvs()
+    for group in "ABCD":
+        shared[group]["TEST_DATABASE_URL"] = (
+            "postgresql+asyncpg://qa_user:topsecret@127.0.0.1:5437/qa_metadata_test_v152_r20_shared"
+        )
+    with pytest.raises(groupRunner.GroupRunnerError, match="共用|PG|pgIdentity"):
+        groupRunner.resolveGroupMatrix(shared)
+
+
+def test_group_runner_runs_twelve_records_with_timing_and_slowest_shard(tmp_path: Path) -> None:
+    repoRoot = _fakeRepo(tmp_path / "repo")
+    outDir = tmp_path / "out"
+    envs = _fourGroupEnvs()
+    calls: list[tuple] = []
+
+    def fakeRunner(spec, shard, files, env, workDir):
+        calls.append((spec.round, spec.order, spec.group, shard, tuple(files), env.get("TEST_DATABASE_URL")))
+        seconds = {0: 1.0, 1: 2.0, 2: 5.0, 3: 1.5}[shard] + spec.round * 0.1
+        exitCode = 1 if (spec.round == 3 and spec.group == "D" and shard == 0) else 0
+        return groupRunner.ShardRun(shard=shard, seconds=seconds, exitCode=exitCode, complete=True)
+
+    report = groupRunner.runGroupMatrix(
+        repoRoot=repoRoot,
+        envs=envs,
+        sha="candidate-sha-synthetic",
+        outDir=outDir,
+        runner=fakeRunner,
+        snapshotSet="synthetic-r20-test",
+    )
+    assert report["ok"] is True
+    assert report["records"] == 12
+    assert len(calls) == 48
+    assert [call[2] for call in calls[::4]] == list("ABCD") + list("DCBA") + list("BADC")
+    assert calls[0][4] == (
+        "app/tests/integration/test_0.py",
+        "app/tests/integration/test_4.py",
+    )
+    assert calls[1][4] == (
+        "app/tests/integration/test_1.py",
+        "app/tests/integration/test_5.py",
+    )
+    # 每次调用拿到的是该组自己的隔离库（不是别的组）
+    assert "qa_metadata_test_v151b_a" in calls[0][5]
+    assert "qa_metadata_test_v151b_d" in calls[12][5]
+
+    rows = groupRunner.readGroupMatrix(outDir / "group-matrix.csv")
+    assert len(rows) == 12
+    byKey = {(int(row["round"]), row["group"]): row for row in rows}
+    for row in rows:
+        assert row["snapshot_set"] == "synthetic-r20-test"
+        assert row["sha"] == "candidate-sha-synthetic"
+        assert row["slowestShard"] == "2"
+        roundIndex = int(row["round"])
+        assert float(row["slowestShardSeconds"]) == pytest.approx(5.0 + roundIndex * 0.1, abs=0.01)
+        assert float(row["totalSeconds"]) == pytest.approx(9.5 + 4 * roundIndex * 0.1, abs=0.01)
+        assert float(row["timerOverheadSeconds"]) >= 0.0
+        assert row["environmentId"].startswith(row["group"] + "-")
+    assert byKey[(3, "D")]["exitCode"] == "1"
+    assert byKey[(3, "D")]["status"] == "failed"
+    assert byKey[(1, "A")]["exitCode"] == "0"
+    assert byKey[(1, "A")]["status"] == "passed"
+    assert report["failedRuns"] == [
+        {"round": 3, "order": "BADC", "group": "D", "exitCode": 1}
+    ]
+    assert groupRunner.validateGroupRows(rows)["ok"] is True
+
+    # 不混历史数据：同一输出目录已有记录 ⇒ 拒绝覆盖
+    with pytest.raises(groupRunner.GroupRunnerError, match="已存在|历史|覆盖"):
+        groupRunner.runGroupMatrix(
+            repoRoot=repoRoot,
+            envs=envs,
+            sha="candidate-sha-synthetic",
+            outDir=outDir,
+            runner=fakeRunner,
+        )
+
+
+def test_group_runner_validate_rejects_bad_records(tmp_path: Path) -> None:
+    repoRoot = _fakeRepo(tmp_path / "repo")
+    outDir = tmp_path / "out"
+
+    def fakeRunner(spec, shard, files, env, workDir):
+        return groupRunner.ShardRun(shard=shard, seconds=1.0 + shard, exitCode=0, complete=True)
+
+    report = groupRunner.runGroupMatrix(
+        repoRoot=repoRoot,
+        envs=_fourGroupEnvs(),
+        sha="candidate-sha-synthetic",
+        outDir=outDir,
+        runner=fakeRunner,
+        snapshotSet="synthetic-r20-test",
+    )
+    good = report["rows"]
+    assert groupRunner.validateGroupRows(good)["ok"] is True
+
+    def mutated(mutator):
+        copy = [dict(row) for row in good]
+        mutator(copy)
+        return copy
+
+    def dropRoundGroups(rows):
+        rows[:] = [row for row in rows if not (row["round"] == "2" and row["group"] == "C")]
+
+    def dropRound(rows):
+        rows[:] = [row for row in rows if row["round"] != "3"]
+
+    def mixSha(rows):
+        rows[4]["sha"] = "other-sha"
+
+    def sharePg(rows):
+        value = next(row["pgIdentity"] for row in rows if row["group"] == "A")
+        for row in rows:
+            if row["group"] == "B":
+                row["pgIdentity"] = value
+
+    def shareMilvus(rows):
+        value = next(row["milvusIdentity"] for row in rows if row["group"] == "A")
+        for row in rows:
+            if row["group"] == "B":
+                row["milvusIdentity"] = value
+
+    def shareNeo4j(rows):
+        value = next(row["neo4jIdentity"] for row in rows if row["group"] == "A")
+        for row in rows:
+            if row["group"] == "B":
+                row["neo4jIdentity"] = value
+
+    def incomplete(rows):
+        rows[6]["complete"] = "False"
+
+    def duplicate(rows):
+        rows.append(dict(rows[0]))
+
+    def driftEnv(rows):
+        next(row for row in rows if row["round"] == "2" and row["group"] == "A")["environmentId"] = "A-deadbeef0000"
+
+    def missingShard(rows):
+        rows[0]["shardSeconds"] = "0=1.000;1=2.000;2=3.000"
+
+    def mixedManifest(rows):
+        rows[5]["manifestSha256"] = "other-manifest"
+
+    def wrongShardCount(rows):
+        for row in rows:
+            row["shardCount"] = "3"
+            row["shardSeconds"] = "0=1.000;1=2.000;2=3.000"
+            row["slowestShard"] = "2"
+            row["slowestShardSeconds"] = "3.000"
+            row["totalSeconds"] = "6.000"
+
+    def mixedShardCount(rows):
+        rows[0]["shardCount"] = "3"
+        rows[0]["shardSeconds"] = "0=1.000;1=2.000;2=3.000"
+        rows[0]["slowestShard"] = "2"
+
+    def zeroShardCount(rows):
+        rows[0]["shardCount"] = "0"
+        rows[0]["shardSeconds"] = ";"
+
+    def mixedSnapshotSet(rows):
+        rows[0]["snapshot_set"] = "other-set"
+
+    def tamperedTotal(rows):
+        rows[0]["totalSeconds"] = "99.000"
+
+    def tamperedSlowestSeconds(rows):
+        rows[0]["slowestShardSeconds"] = "99.000"
+
+    cases = [
+        (dropRoundGroups, "缺组"),
+        (dropRound, "缺轮|三轮"),
+        (mixSha, "SHA|sha|混"),
+        (sharePg, "共用|PG|pgIdentity"),
+        (shareMilvus, "共用|Milvus|milvus"),
+        (shareNeo4j, "共用|Neo4j|neo4j"),
+        (incomplete, "未完成|complete"),
+        (duplicate, "重复|12|多"),
+        (driftEnv, "环境|environment|一致"),
+        (missingShard, "缺片|shard"),
+        (mixedManifest, "清单|manifest"),
+        (wrongShardCount, "shardCount|分片"),
+        (mixedShardCount, "shardCount|分片"),
+        (zeroShardCount, "shardCount|分片"),
+        (mixedSnapshotSet, "snapshot_set|混"),
+        (tamperedTotal, "计时|total|不一致"),
+        (tamperedSlowestSeconds, "计时|slowest|不一致"),
+    ]
+    for mutator, pattern in cases:
+        with pytest.raises(groupRunner.GroupRunnerError, match=pattern):
+            groupRunner.validateGroupRows(mutated(mutator))
+
+
+def test_group_runner_cli_plan_validate_and_reject_shared(tmp_path: Path) -> None:
+    script = str(_SCRIPT_DIR / "int08_group_runner.py")
+    plan = subprocess.run(
+        [sys.executable, script, "plan", "--json"],
+        capture_output=True,
+        text=True,
+    )
+    assert plan.returncode == 0, plan.stderr
+    assert len(json.loads(plan.stdout)["runs"]) == 12
+
+    shared = _fourGroupEnvs()
+    for group in "ABCD":
+        shared[group]["TEST_DATABASE_URL"] = (
+            "postgresql+asyncpg://qa_user:topsecret@127.0.0.1:5437/qa_metadata_test_v152_r20_shared"
+        )
+        shared[group]["TEST_NEO4J_URI"] = "bolt://localhost:17688"
+        shared[group]["MILVUS_URI"] = "http://127.0.0.1:19601"
+        shared[group]["MILVUS_TEST_DB_NAME"] = "qa_v152_r20_shared"
+    envFile = tmp_path / "envs.json"
+    envFile.write_text(json.dumps(shared), encoding="utf-8")
+    rejectedOut = tmp_path / "rejected"
+    rejected = subprocess.run(
+        [
+            sys.executable,
+            script,
+            "run",
+            "--env-file",
+            str(envFile),
+            "--out",
+            str(rejectedOut),
+            "--sha",
+            "synthetic-sha",
+        ],
+        capture_output=True,
+        text=True,
+        cwd=str(_REPO_ROOT),
+    )
+    assert rejected.returncode == 2
+    assert "拒绝" in rejected.stderr
+    assert not (rejectedOut / "group-matrix.csv").exists()
+
+    repoRoot = _fakeRepo(tmp_path / "repo")
+    validOut = tmp_path / "valid"
+
+    def fakeRunner(spec, shard, files, env, workDir):
+        return groupRunner.ShardRun(shard=shard, seconds=2.0 + shard, exitCode=0, complete=True)
+
+    report = groupRunner.runGroupMatrix(
+        repoRoot=repoRoot,
+        envs=_fourGroupEnvs(),
+        sha="candidate-sha-synthetic",
+        outDir=validOut,
+        runner=fakeRunner,
+        snapshotSet="synthetic-r20-test",
+    )
+    validMatrix = validOut / "group-matrix.csv"
+    accepted = subprocess.run(
+        [sys.executable, script, "validate", "--matrix", str(validMatrix), "--json"],
+        capture_output=True,
+        text=True,
+    )
+    assert accepted.returncode == 0, accepted.stderr
+    assert json.loads(accepted.stdout)["records"] == 12
+
+    badMatrix = tmp_path / "bad-group-matrix.csv"
+    columns = list(report["rows"][0].keys())
+    with badMatrix.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=columns)
+        writer.writeheader()
+        for row in report["rows"][:7]:
+            writer.writerow(row)
+    invalid = subprocess.run(
+        [sys.executable, script, "validate", "--matrix", str(badMatrix), "--json"],
+        capture_output=True,
+        text=True,
+    )
+    assert invalid.returncode == 2
+    assert "拒绝" in invalid.stderr
+
+    binaryMatrix = tmp_path / "binary.csv"
+    binaryMatrix.write_bytes(b"\xff\xfe\x00not-a-csv")
+    badEncoding = subprocess.run(
+        [sys.executable, script, "validate", "--matrix", str(binaryMatrix), "--json"],
+        capture_output=True,
+        text=True,
+    )
+    assert badEncoding.returncode == 2
+    assert "拒绝" in badEncoding.stderr
+
+
+def test_group_runner_default_runner_uses_absolute_paths_and_ci_command(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    _fakeRepo(tmp_path / "repo")
+    calls: list[dict] = []
+
+    def fakeRun(argv, **kwargs):
+        calls.append({"argv": list(argv), "cwd": kwargs["cwd"], "env": kwargs["env"]})
+        return SimpleNamespace(returncode=0)
+
+    monkeypatch.setattr(groupRunner.subprocess, "run", fakeRun)
+    defaultRunner = groupRunner._buildDefaultRunner(Path("repo"), None, None, 30.0)
+    spec = groupRunner.buildPlan()[0]
+    groupEnv = {
+        "TEST_DATABASE_URL": (
+            "postgresql+asyncpg://qa_user:pw@127.0.0.1:5437/qa_metadata_test_v152_r20_a"
+        ),
+        "TEST_NEO4J_URI": "bolt://localhost:17688",
+        "QA_TEST_PG_RESET": "full",
+        "WIKI_VECTOR_SYNC_ENABLED": "true",
+    }
+    result = defaultRunner(
+        spec,
+        0,
+        ("app/tests/integration/test_0.py",),
+        groupEnv,
+        Path("out") / "round1" / "A",
+    )
+    assert result.complete is True
+    assert result.exitCode == 0
+    assert result.seconds >= 0.0
+    call = calls[-1]
+    assert call["cwd"] == (tmp_path / "repo" / "backend").resolve()
+    assert call["argv"][1:3] == ["-m", "pytest"]
+    assert "-p" in call["argv"] and "ci_phase_times" in call["argv"]
+    assert Path(call["env"]["QA_PHASE_LOG"]).is_absolute()
+    assert str(tmp_path) in call["env"]["QA_PHASE_LOG"]
+    assert call["env"]["PYTHONPATH"].split(os.pathsep)[0] == str(
+        (tmp_path / "repo" / "backend").resolve()
+    )
+    assert call["env"]["WIKI_VECTOR_SYNC_ENABLED"] == "true"
+
+    # 调度器父进程残留的目标变量不得串入子进程
+    monkeypatch.setenv("MILVUS_DB_NAME", "default")
+    monkeypatch.setenv("QA_TEST_PG_RESET", "selective")
+    defaultRunner(spec, 0, ("x",), groupEnv, Path("out") / "round1" / "A")
+    sanitized = calls[-1]["env"]
+    assert "MILVUS_DB_NAME" not in sanitized
+    assert sanitized["QA_TEST_PG_RESET"] == "full"
+
+    def raiseTimeout(*args, **kwargs):
+        raise subprocess.TimeoutExpired(cmd="pytest", timeout=1)
+
+    monkeypatch.setattr(groupRunner.subprocess, "run", raiseTimeout)
+    timedOut = defaultRunner(spec, 1, ("x",), groupEnv, Path("out") / "round1" / "A")
+    assert timedOut.complete is False
+    assert timedOut.exitCode == 124
+
+    def raiseOsError(*args, **kwargs):
+        raise OSError("no python")
+
+    monkeypatch.setattr(groupRunner.subprocess, "run", raiseOsError)
+    failed = defaultRunner(spec, 2, ("x",), groupEnv, Path("out") / "round1" / "A")
+    assert failed.complete is False
+    assert failed.exitCode == 127
+
+    badRunner = groupRunner._buildDefaultRunner(
+        Path("repo"), "{python} -c 'x' {unknown}", None, 30.0
+    )
+    with pytest.raises(groupRunner.GroupRunnerError, match="命令模板"):
+        badRunner(spec, 0, ("x",), groupEnv, Path("out") / "round1" / "A")
+
+
+def test_group_runner_build_shard_files_rejects_non_ci_shard_count() -> None:
+    with pytest.raises(groupRunner.GroupRunnerError, match="shardCount|分片"):
+        groupRunner.buildShardFiles(["a.py", "b.py"], 3)
+    with pytest.raises(groupRunner.GroupRunnerError, match="shardCount|分片"):
+        groupRunner.buildShardFiles(["a.py", "b.py"], 0)

@@ -1,0 +1,243 @@
+{
+  "protocolVersion": "v152-int05-three-ends-v1",
+  "environment": "isolated probe DB + local uvicorn (real HTTP/MCP + real Bearer)",
+  "productionStatus": "PENDING (formal identity/environment not ready; not signed)",
+  "samples": [
+    {
+      "identityKind": "normal",
+      "identity": "p108-proc",
+      "roles": [
+        "P108_PROC_VIEWER"
+      ],
+      "organizations": [
+        "A"
+      ],
+      "appKey": "procurement-readonly",
+      "expected": "200; appVersion=1; A 2 行 60 件",
+      "actual": {
+        "httpStatus": 200,
+        "appVersion": "1",
+        "facts": [
+          [
+            "A:PO01:10",
+            "OVERDUE_OPEN_QTY",
+            "30",
+            "件"
+          ],
+          [
+            "A:PO04:10",
+            "OVERDUE_OPEN_QTY",
+            "30",
+            "件"
+          ]
+        ]
+      },
+      "verdict": "PASS(isolated)"
+    },
+    {
+      "identityKind": "normal_dual_org",
+      "identity": "p108-proc-ab",
+      "roles": [
+        "P108_PROC_VIEWER"
+      ],
+      "organizations": [
+        "A",
+        "B"
+      ],
+      "appKey": "procurement-readonly",
+      "expected": "200; appVersion=1; A+B 3 行 140 件",
+      "actual": {
+        "httpStatus": 200,
+        "appVersion": "1",
+        "facts": [
+          [
+            "A:PO01:10",
+            "OVERDUE_OPEN_QTY",
+            "30",
+            "件"
+          ],
+          [
+            "A:PO04:10",
+            "OVERDUE_OPEN_QTY",
+            "30",
+            "件"
+          ],
+          [
+            "B:PO01:10",
+            "OVERDUE_OPEN_QTY",
+            "80",
+            "件"
+          ]
+        ]
+      },
+      "verdict": "PASS(isolated)"
+    },
+    {
+      "identityKind": "gray_audience",
+      "identity": "p108-proc",
+      "roles": [
+        "P108_PROC_VIEWER"
+      ],
+      "organizations": [
+        "A"
+      ],
+      "appKey": "procurement-readonly",
+      "expected": "200; resolve versionNo=2 hitType=GRAY; appVersion=2",
+      "actual": {
+        "resolve": {
+          "httpStatus": 200,
+          "versionNo": 2,
+          "hitType": "GRAY"
+        },
+        "query": {
+          "httpStatus": 200,
+          "appVersion": "2",
+          "facts": [
+            [
+              "A:PO01:10",
+              "OVERDUE_OPEN_QTY",
+              "30",
+              "件"
+            ],
+            [
+              "A:PO04:10",
+              "OVERDUE_OPEN_QTY",
+              "30",
+              "件"
+            ]
+          ]
+        }
+      },
+      "verdict": "PASS(isolated)"
+    },
+    {
+      "identityKind": "stable_non_audience",
+      "identity": "p108-proc-ab",
+      "roles": [
+        "P108_PROC_VIEWER"
+      ],
+      "organizations": [
+        "A",
+        "B"
+      ],
+      "appKey": "procurement-readonly",
+      "expected": "灰度期间非受众 ⇒ 仍走稳定版 v1",
+      "actual": {
+        "resolve": {
+          "httpStatus": 200,
+          "versionNo": 1,
+          "hitType": "STABLE"
+        },
+        "query": {
+          "appVersion": "1"
+        }
+      },
+      "verdict": "PASS(isolated)"
+    },
+    {
+      "identityKind": "gray_withdrawn",
+      "identity": "p108-proc",
+      "roles": [
+        "P108_PROC_VIEWER"
+      ],
+      "organizations": [
+        "A"
+      ],
+      "appKey": "procurement-readonly",
+      "expected": "撤灰后新请求回到稳定版 v1",
+      "actual": {
+        "httpStatus": 200,
+        "appVersion": "1",
+        "facts": [
+          [
+            "A:PO01:10",
+            "OVERDUE_OPEN_QTY",
+            "30",
+            "件"
+          ],
+          [
+            "A:PO04:10",
+            "OVERDUE_OPEN_QTY",
+            "30",
+            "件"
+          ]
+        ]
+      },
+      "verdict": "PASS(isolated)"
+    },
+    {
+      "identityKind": "unauthorized",
+      "identity": "p108-none",
+      "roles": [
+        "viewer"
+      ],
+      "organizations": [],
+      "appKey": "procurement-readonly",
+      "expected": "403 APPLICATION_NOT_AUTHORIZED（无授权）",
+      "actual": {
+        "httpStatus": 403,
+        "code": "APPLICATION_NOT_AUTHORIZED",
+        "category": "SCOPE_INSUFFICIENT",
+        "error": "应用不存在或无权访问"
+      },
+      "verdict": "PASS(isolated)"
+    },
+    {
+      "identityKind": "revoked_grant",
+      "identity": "p108-proc",
+      "roles": [
+        "P108_PROC_VIEWER"
+      ],
+      "organizations": [
+        "A"
+      ],
+      "appKey": "procurement-readonly",
+      "expected": "403 APPLICATION_NOT_AUTHORIZED（撤授权行）",
+      "actual": {
+        "httpStatus": 403,
+        "code": "APPLICATION_NOT_AUTHORIZED",
+        "category": "SCOPE_INSUFFICIENT",
+        "error": "应用不存在或无权访问"
+      },
+      "verdict": "PASS(isolated)"
+    },
+    {
+      "identityKind": "disabled_app",
+      "identity": "p108-proc",
+      "roles": [
+        "P108_PROC_VIEWER"
+      ],
+      "organizations": [
+        "A"
+      ],
+      "appKey": "procurement-readonly",
+      "expected": "403 APP_DISABLED（停用应用甲）",
+      "actual": {
+        "httpStatus": 403,
+        "code": "APP_DISABLED",
+        "category": "SCOPE_INSUFFICIENT",
+        "error": "应用已停用"
+      },
+      "verdict": "PASS(isolated)"
+    },
+    {
+      "identityKind": "revoked_session",
+      "identity": "p108-proc",
+      "roles": [
+        "P108_PROC_VIEWER"
+      ],
+      "organizations": [
+        "A"
+      ],
+      "appKey": "procurement-readonly",
+      "expected": "401 AUTH_EXPIRED（终止旧会话）",
+      "actual": {
+        "httpStatus": 401,
+        "code": "AUTH_EXPIRED",
+        "category": null,
+        "error": null
+      },
+      "verdict": "PASS(isolated)"
+    }
+  ]
+}

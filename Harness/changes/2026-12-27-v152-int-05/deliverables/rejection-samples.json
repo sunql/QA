@@ -1,0 +1,101 @@
+{
+  "protocolVersion": "v152-int05-three-ends-v1",
+  "environment": "isolated probe DB + local uvicorn (real HTTP/MCP + real Bearer)",
+  "currentUsableRange": [
+    "isolated: two apps x three ends success path, rejections, revocation/restore",
+    "production: disabled by default; not verified (formal identity/business sign-off pending)"
+  ],
+  "samples": {
+    "unauthorized": {
+      "request": {
+        "appId": "procurement-readonly",
+        "identity": "p108-none (viewer, no grant)"
+      },
+      "rest": {
+        "httpStatus": 403,
+        "code": "APPLICATION_NOT_AUTHORIZED",
+        "category": "SCOPE_INSUFFICIENT",
+        "error": "应用不存在或无权访问"
+      },
+      "mcp": {
+        "initStatus": 200,
+        "isError": true,
+        "text": "[SCOPE_INSUFFICIENT] APPLICATION_NOT_AUTHORIZED: 应用不存在或无权访问"
+      }
+    },
+    "organizationSpoof": {
+      "request": {
+        "appId": "procurement-readonly",
+        "filters": {
+          "organizationCodes": [
+            "B"
+          ]
+        }
+      },
+      "rest": {
+        "httpStatus": 403,
+        "code": "SCOPE_INSUFFICIENT",
+        "category": "SCOPE_INSUFFICIENT",
+        "error": "授权范围不足"
+      },
+      "mcp": {
+        "initStatus": 200,
+        "isError": true,
+        "text": "[SCOPE_INSUFFICIENT] 授权范围不足"
+      }
+    },
+    "clientClaimedValidityAt": {
+      "request": {
+        "appId": "procurement-readonly",
+        "filters": {
+          "validityAt": "2026-12-14T00:00:00Z"
+        }
+      },
+      "rest": {
+        "httpStatus": 422,
+        "code": "INVALID_ARGUMENT",
+        "category": "INVALID_ARGUMENT",
+        "error": "请求参数不合法"
+      },
+      "mcp": {
+        "initStatus": 200,
+        "isError": true,
+        "text": "[INVALID_ARGUMENT] 请求参数不合法"
+      }
+    },
+    "dependencyUnavailable": {
+      "request": {
+        "appId": "procurement-readonly",
+        "cause": "referenced model disabled"
+      },
+      "rest": {
+        "httpStatus": 503,
+        "code": "VERSION_RESOURCES_UNAVAILABLE",
+        "category": "DEPENDENCY_UNAVAILABLE",
+        "error": "应用版本引用的资源当前不可用"
+      },
+      "mcp": {
+        "initStatus": 200,
+        "isError": true,
+        "text": "[DEPENDENCY_UNAVAILABLE] VERSION_RESOURCES_UNAVAILABLE: 应用版本引用的资源当前不可用"
+      }
+    },
+    "disabledIdentity": {
+      "request": {
+        "appId": "procurement-readonly",
+        "identity": "p108-proc (users.enabled=false)"
+      },
+      "rest": {
+        "httpStatus": 401,
+        "code": "AUTH_DISABLED",
+        "category": null,
+        "error": null
+      },
+      "mcp": {
+        "initStatus": 401,
+        "isError": true,
+        "text": ""
+      }
+    }
+  }
+}

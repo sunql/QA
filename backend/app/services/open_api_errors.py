@@ -249,10 +249,22 @@ def toMcpToolError(exc: BaseException):
     """异常 → FastMCP ``ToolError``（工具业务拒绝：``result.isError=true``）。
 
     与握手失败（HTTP 401/403 / JSON-RPC error）保持协议层区别。
+
+    V1.5.2 D2（三端拒绝语义一致）：``code`` 与 ``category`` 不同时把
+    reason code 带入文案（``[CATEGORY] CODE: message``）⇒ MCP 端可与 REST
+    ``details.code`` 逐码对照（如 ``APPLICATION_NOT_AUTHORIZED`` /
+    ``APP_DISABLED`` / ``DOMAIN_PORT_UNBOUND`` /
+    ``VERSION_RESOURCES_UNAVAILABLE`` 彼此可区分）；``code == category``
+    时保持既有 ``[CATEGORY] message`` 形状逐字不变（normalizer 仍按
+    方括号内 ``category`` 解析）。
     """
     from fastmcp.exceptions import ToolError
 
     failure = classifyException(exc)
+    if failure.code and failure.code != failure.category.value:
+        return ToolError(
+            f"[{failure.category.value}] {failure.code}: {failure.message}"
+        )
     return ToolError(f"[{failure.category.value}] {failure.message}")
 
 

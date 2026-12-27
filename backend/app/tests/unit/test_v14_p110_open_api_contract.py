@@ -232,6 +232,78 @@ def test_mcpToolErrorDistinguishesBusinessRejection_fromHandshakeFailure() -> No
     assert rejection.category == "SCOPE_INSUFFICIENT"
 
 
+def test_mcpToolErrorCarriesReasonCode_whenDifferentFromCategory() -> None:
+    """V1.5.2 D2：MCP 业务拒绝须携带与 REST ``details.code`` 一致的 reason code。
+
+    否则同一 category 下的不同拒绝（``APPLICATION_NOT_AUTHORIZED`` vs 通用
+    ``SCOPE_INSUFFICIENT``；``DOMAIN_PORT_UNBOUND`` vs
+    ``VERSION_RESOURCES_UNAVAILABLE``）在 MCP 端无法逐码对照，
+    「未绑定 503 与业务依赖不可用」也无法区分。
+    """
+    delegated = toMcpToolError(
+        OpenApiException(
+            OpenApiFailure(
+                ErrorCategory.SCOPE_INSUFFICIENT,
+                "APPLICATION_NOT_AUTHORIZED",
+                403,
+                "应用不存在或无权访问",
+            )
+        )
+    )
+    assert str(delegated) == (
+        "[SCOPE_INSUFFICIENT] APPLICATION_NOT_AUTHORIZED: 应用不存在或无权访问"
+    )
+    normalized = normalizeMcpResponse(
+        200,
+        {
+            "jsonrpc": "2.0",
+            "result": {
+                "isError": True,
+                "content": [{"type": "text", "text": str(delegated)}],
+            },
+        },
+    )
+    assert normalized.outcome == "tool_rejection"
+    assert normalized.category == "SCOPE_INSUFFICIENT"
+
+    unbound = toMcpToolError(
+        OpenApiException(
+            OpenApiFailure(
+                ErrorCategory.DEPENDENCY_UNAVAILABLE,
+                "DOMAIN_PORT_UNBOUND",
+                503,
+                "领域执行端口未就绪",
+            )
+        )
+    )
+    unavailable = toMcpToolError(
+        OpenApiException(
+            OpenApiFailure(
+                ErrorCategory.DEPENDENCY_UNAVAILABLE,
+                "VERSION_RESOURCES_UNAVAILABLE",
+                503,
+                "应用版本引用的资源当前不可用",
+            )
+        )
+    )
+    assert "DOMAIN_PORT_UNBOUND" in str(unbound)
+    assert "VERSION_RESOURCES_UNAVAILABLE" in str(unavailable)
+    assert str(unbound) != str(unavailable)
+
+    # code 与 category 相同 ⇒ 既有形状逐字不变
+    same = toMcpToolError(
+        OpenApiException(
+            OpenApiFailure(
+                ErrorCategory.RESOURCE_NOT_VISIBLE,
+                "RESOURCE_NOT_VISIBLE",
+                404,
+                "资源不存在或无权访问",
+            )
+        )
+    )
+    assert str(same) == "[RESOURCE_NOT_VISIBLE] 资源不存在或无权访问"
+
+
 # ---------------------------------------------------------------------------
 # T02 对照器（必须失败的反例）
 # ---------------------------------------------------------------------------

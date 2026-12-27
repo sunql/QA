@@ -1,0 +1,37 @@
+{
+  "environment": "isolated probe DB + local uvicorn (real HTTP/MCP + real Bearer)",
+  "runs": [
+    {
+      "appId": "procurement-readonly",
+      "question": "哪些订单逾期？",
+      "filters": {},
+      "command": "python scripts/v15_int_05_open_api_client_example.py",
+      "exitCode": 0,
+      "stdout": [
+        "[int05-example] REST receipt: {\"outcome\": \"ok\", \"appVersion\": \"1\", \"runId\": \"492d0c1b-dbec-4360-9fa5-ae1a9952b31a\", \"executionId\": \"88db2c47-d973-42ca-83ef-f1ea615ad397\", \"requestId\": \"c4c8f0af247241369f7f3f4706da189d\", \"factCount\": 2, \"facts\": [{\"organization\": \"A\", \"rowKey\": \"A:PO01:10\", \"metric\": \"OVERDUE_OPEN_QTY\", \"value\": \"30\", \"unit\": \"件\"}, {\"organization\": \"A\", \"rowKey\": \"A:PO04:10\", \"metric\": \"OVERDUE_OPEN_QTY\", \"value\": \"30\", \"unit\": \"件\"}], \"citations\": [{\"documentId\": \"ont06_appendix_v1.xlsx\", \"versionId\": \"v1\", \"locator\": \"sheet:逾期明细;cell:B2\"}, {\"documentId\": \"ont06_policy_v1.pdf\", \"versionId\": \"v1\", \"locator\": \"page:1;section:第二条\"}]}",
+        "[int05-example] MCP receipt: {\"outcome\": \"ok\", \"appVersion\": \"1\", \"runId\": \"8287adb1-764e-40c2-b99c-9abb95efda8f\", \"executionId\": \"a147d90d-0593-4b61-85d7-d359325021e2\", \"requestId\": \"4c00815ce0b64bac9e7b47120fb0c251\", \"factCount\": 2, \"facts\": [{\"organization\": \"A\", \"rowKey\": \"A:PO01:10\", \"metric\": \"OVERDUE_OPEN_QTY\", \"value\": \"30\", \"unit\": \"件\"}, {\"organization\": \"A\", \"rowKey\": \"A:PO04:10\", \"metric\": \"OVERDUE_OPEN_QTY\", \"value\": \"30\", \"unit\": \"件\"}], \"citations\": [{\"documentId\": \"ont06_appendix_v1.xlsx\", \"versionId\": \"v1\", \"locator\": \"sheet:逾期明细;cell:B2\"}, {\"documentId\": \"ont06_policy_v1.pdf\", \"versionId\": \"v1\", \"locator\": \"page:1;section:第二条\"}]}",
+        "[int05-example] consistency: {\"factsEqual\": true, \"citationsEqual\": true, \"appVersionEqual\": true, \"restAppVersion\": \"1\", \"mcpAppVersion\": \"1\"}",
+        "[int05-example] evidence receipt: {\"runId\": \"492d0c1b-dbec-4360-9fa5-ae1a9952b31a\", \"executionId\": \"88db2c47-d973-42ca-83ef-f1ea615ad397\", \"appVersion\": \"1\", \"items\": [{\"evidenceId\": \"appendix-v1-overdue\", \"documentId\": \"ont06_appendix_v1.xlsx\", \"versionId\": \"v1\", \"locator\": \"sheet:逾期明细;cell:B2\", \"sourceType\": \"knowledge_snapshot\"}, {\"evidenceId\": \"policy-v1-art2\", \"documentId\": \"ont06_policy_v1.pdf\", \"versionId\": \"v1\", \"locator\": \"page:1;section:第二条\", \"sourceType\": \"knowledge_snapshot\"}], \"total\": 2, \"limit\": 20, \"offset\": 0, \"requestId\": \"f13912c7bd304b24922813fcafa1a637\"}"
+      ],
+      "stderr": []
+    },
+    {
+      "appId": "production-plan-attainment",
+      "question": "计划达成率是多少？",
+      "filters": {
+        "period": "2026-12",
+        "siteCode": "PLANT1",
+        "unit": "件"
+      },
+      "command": "python scripts/v15_int_05_open_api_client_example.py",
+      "exitCode": 0,
+      "stdout": [
+        "[int05-example] REST receipt: {\"outcome\": \"ok\", \"appVersion\": \"1\", \"runId\": \"5c0df8a5-59b0-4911-b84e-7caec7f13a4a\", \"executionId\": \"7ec87bad-cb4e-4508-ab78-640d87e697a2\", \"requestId\": \"04f6eb6991df443a9feb69dffdfbceb2\", \"factCount\": 1, \"facts\": [{\"organization\": \"PLANT\", \"rowKey\": \"aggregate:line1,line2\", \"metric\": \"PRODUCTION_PLAN_ATTAINMENT\", \"value\": \"73.33\", \"unit\": \"%\"}], \"citations\": [{\"documentId\": \"production_plan_definition.md\", \"versionId\": \"v1\", \"locator\": \"section:计划达成率\"}]}",
+        "[int05-example] MCP receipt: {\"outcome\": \"ok\", \"appVersion\": \"1\", \"runId\": \"b00915bf-6f5a-4b73-8ea7-726053b51681\", \"executionId\": \"ed399123-541f-476f-a708-5a82f5813bcd\", \"requestId\": \"dbd94646256d4567a6874e31de956014\", \"factCount\": 1, \"facts\": [{\"organization\": \"PLANT\", \"rowKey\": \"aggregate:line1,line2\", \"metric\": \"PRODUCTION_PLAN_ATTAINMENT\", \"value\": \"73.33\", \"unit\": \"%\"}], \"citations\": [{\"documentId\": \"production_plan_definition.md\", \"versionId\": \"v1\", \"locator\": \"section:计划达成率\"}]}",
+        "[int05-example] consistency: {\"factsEqual\": true, \"citationsEqual\": true, \"appVersionEqual\": true, \"restAppVersion\": \"1\", \"mcpAppVersion\": \"1\"}",
+        "[int05-example] evidence receipt: {\"runId\": \"5c0df8a5-59b0-4911-b84e-7caec7f13a4a\", \"executionId\": \"7ec87bad-cb4e-4508-ab78-640d87e697a2\", \"appVersion\": \"1\", \"items\": [{\"evidenceId\": \"prod-plan-metric-def\", \"documentId\": \"production_plan_definition.md\", \"versionId\": \"v1\", \"locator\": \"section:计划达成率\", \"sourceType\": \"knowledge_snapshot\"}], \"total\": 1, \"limit\": 20, \"offset\": 0, \"requestId\": \"bfb86064fec04126a83c36e5ab09edfc\"}"
+      ],
+      "stderr": []
+    }
+  ]
+}

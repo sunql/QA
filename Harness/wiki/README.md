@@ -15,7 +15,7 @@ QA System 的知识体系入口。每条条目 = 一个业务域的**功能清�
 
 | 条目 | 定位 |
 |---|---|
-| [system-capability-map](system-capability-map.md) | **功能清单 SSOT**：菜单分区（13/68）→ 前端路由（83）→ API 挂载（79/451 端点）→ 领域条目 |
+| [system-capability-map](system-capability-map.md) | **功能清单 SSOT**：菜单分区（12/65）→ 前端路由（81）→ API 挂载（79/451 端点）→ 领域条目 |
 | [architecture](architecture.md) | 系统架构与分层、执行漏斗 |
 | [api-reference](api-reference.md) | API 契约总表 |
 | [data-model](data-model.md) | 元数据与本体模型（entity_mapping SSOT） |

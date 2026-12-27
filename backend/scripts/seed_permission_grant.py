@@ -8,7 +8,7 @@
 FALLBACK_NAV（扁平、无分组）。
 
 **2026-12-16 基线对齐**：本清单由**本地库现状**导出（管理员组织 + 4 个 demo
-组织共 75 行授权），与新的菜单基线（``seed_menu_config.py`` + 编排灰度脚本）
+组织共 71 行授权），与新的菜单基线（``seed_menu_config.py`` + 编排灰度脚本）
 对齐 —— 各组织拿到的菜单码是「基线里存在的项」的子集，含新分区
 （``ontologycon`` 本体治理 / ``serviceconfig`` 数据治理）与新条目
 （``item.objectWorkbench`` 对象工作台 / ``item.dataQualityGenerate`` 规则生成）。
@@ -21,7 +21,7 @@ menu_code 是 UQ），不吞行；不覆盖已有 granted_at / id。
 
 菜单子集设计（按业务最小可工作集 + 全员 chat / profile）：
   - 管理员组织（id=1）：管理面 + 本体/数据源/文档等基础面
-  - 采购部门（id=2）：供应商、数据源、本体、AIChat、状态、监控
+  - 采购部门（id=2）：数据源、本体、AIChat、状态、监控
   - 质量部门（id=3）：数据质量（含 reports / rule-params）、AIChat、本体、状态
   - 财务部门（id=4）：指标、用量、特性、AIChat、状态
   - 数据团队（id=5）：血缘、实体映射、图、向量、本体、AIChat、状态、文档
@@ -65,8 +65,6 @@ _ORG_GRANTS: list[tuple[int, list[str]]] = [
             "item.ontology",
             "item.ontologyProperties",
             "item.profile",
-            "item.supplier360",
-            "item.supplierRisk",
             "item.usage",
             "item.vectors",
             "item.wikiConflicts",
@@ -90,8 +88,6 @@ _ORG_GRANTS: list[tuple[int, list[str]]] = [
             "item.ontologyProperties",
             "item.profile",
             "item.status",
-            "item.supplier360",
-            "item.supplierRisk",
             "ontologycon",
         ],
     ),

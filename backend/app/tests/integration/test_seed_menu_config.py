@@ -48,12 +48,11 @@ async def test_seed_inserts_all_sections_and_items(
 
     svc = MenuConfigService(dbSession)
     result = await svc.list_sections()
-    # 「智能分析」在基线里被隐藏 ⇒ 侧边栏不渲染它（行仍在库里）
+    # 2026-12-27 收口后基线已无隐藏一级类；仍按「自身可见」推导（隐藏父级过滤见 service 测试）
     visibleSections = [sec for sec in SECTIONS if sec.get("visible", True)]
     assert len(result.sections) == len(visibleSections)
     total_items = sum(len(s.children) for s in result.sections)
     # 侧边栏渲染口径 = 「自身可见」且「所在一级类可见」的条目
-    # （2026-12-16 基线：「智能分析」分区被隐藏 ⇒ 其 4 个子项也不渲染）
     hiddenSections = {sec["code"] for sec in SECTIONS if not sec.get("visible", True)}
     rendered = [
         item
@@ -197,7 +196,6 @@ async def test_baseline_paths_aligned_with_frontend_routes(
     frontend_routes = {
         "/home",  # 默认首页（2026-12-08 改为 /home；seed 侧 item.home 早已有该 path）
         "/chat", "/agents/run", "/agents",
-        "/supplier-360", "/supplier-risk",
         "/ontology", "/data-quality",
         "/data-quality/rule-params", "/data-quality/reports",
         "/lineage", "/entity-mapping",
@@ -223,8 +221,6 @@ async def test_baseline_paths_aligned_with_frontend_routes(
         "/wiki-chat",
         # feat-wiki-links（M4 知识关联管理）：App.tsx 真实路由，seed 已发项
         "/admin/wiki-links", "/admin/wiki-categories",
-        # A8（M4 Report 模板 MVP）：「我的报告」页，App.tsx:104 真实路由
-        "/reports",
         # feat-user-onboarding：个人信息页（App.tsx:132 真实路由；2026-10-23 补，
         # 当年随 /change-password 一起漏——后者 seed 为 visible=false，
         # 但「行存在但隐藏」仍属基线 ⇒ 本清单按**基线条目**收口，不再按可见项收口）

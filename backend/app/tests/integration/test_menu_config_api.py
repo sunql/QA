@@ -58,8 +58,7 @@ async def test_returns_200_with_default_stub_user_when_no_headers(
     assert resp.status_code == 200, resp.text
     body = resp.json()
     assert body["version"] == "2026-09-01"
-    # 分区数从种子推导（2026-12-16 基线：13 个一级类，其中「智能分析」被隐藏
-    # ⇒ 侧边栏渲染 12 个）—— 写死数字会随新分区持续失修。
+    # 分区数从种子推导（2026-12-27 收口后：12 个一级类，均可见）—— 写死数字会随新分区持续失修。
     assert len(body["sections"]) == _visibleSectionCount()
 
 

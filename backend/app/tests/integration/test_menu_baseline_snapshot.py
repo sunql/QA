@@ -112,3 +112,30 @@ def test_baseline_keeps_user_custom_sections() -> None:
     parents = {it["parent"] for it in DEFAULT_ITEMS}
     for code in CUSTOM_SECTION_CODES:
         assert code in parents, f"{code} 没有任何子项"
+
+
+def test_analytics_section_retired_from_seed() -> None:
+    """2026-12-27 智能分析收口：默认种子不再含 section.analytics 与 3 个下线入口。"""
+    sectionCodes = {s["code"] for s in DEFAULT_SECTIONS}
+    itemCodes = {it["code"] for it in DEFAULT_ITEMS}
+    assert "section.analytics" not in sectionCodes
+    retired = {"item.supplier360", "item.supplierRisk", "item.reports"}
+    assert retired.isdisjoint(itemCodes), f"种子仍含下线入口：{sorted(retired & itemCodes)}"
+
+
+def test_feature_rules_reparented_to_biz_config() -> None:
+    """Feature 规则从「智能分析」改挂「本体配置」，紧跟特征目录。"""
+    items = {it["code"]: it for it in DEFAULT_ITEMS}
+    feature = items.get("item.adminFeatureRules")
+    assert feature is not None, "种子缺少 item.adminFeatureRules"
+    assert feature["parent"] == "section.bizConfig"
+    assert feature["sort_order"] == 365
+    assert feature["path"] == "/admin/feature-rules"
+
+
+def test_permission_grants_do_not_reference_retired_codes() -> None:
+    """授权种子不再引用已下线入口的菜单码（否则基线守卫会报悬空码）。"""
+    retired = {"item.supplier360", "item.supplierRisk", "item.reports"}
+    for orgId, codes in _ORG_GRANTS:
+        leaked = sorted(retired & set(codes))
+        assert not leaked, f"org{orgId} 仍授权废弃入口：{leaked}"

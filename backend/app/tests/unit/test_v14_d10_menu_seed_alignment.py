@@ -99,14 +99,18 @@ class TestMenuSeedDocstringAlignment:
         )
 
     def test_menu_baseline_total_includes_orchestration_script(self) -> None:
-        """默认 seed 81 行 + 编排脚本 2 行 = 菜单基线快照 83 行（文档口径）。"""
+        """默认 seed 77 行 + 编排脚本 2 行 = 菜单基线快照 79 行（文档口径）。
+
+        2026-12-27 智能分析收口：移除 section.analytics 与 3 个入口
+        （supplier360/supplierRisk/reports） ⇒ 默认 seed 81 → 77，基线 83 → 79。
+        """
         moduleDoc, _ = _readDocstrings()
         matched = _MODULE_TOTAL_PATTERN.search(moduleDoc)
         assert matched is not None
         defaultTotal = int(matched.group(1))
         baselineTotal = defaultTotal + len(ORCHESTRATION_ITEMS)
-        assert baselineTotal == 83, (
-            f"菜单基线快照应为 83 行（默认 seed {defaultTotal} + 编排 {len(ORCHESTRATION_ITEMS)}）"
+        assert baselineTotal == 79, (
+            f"菜单基线快照应为 79 行（默认 seed {defaultTotal} + 编排 {len(ORCHESTRATION_ITEMS)}）"
         )
 
 

@@ -1,0 +1,185 @@
+case_id,mode,status,decision,expected_decision,expected_values,observed_values,value_match,citations,citation_state,citation_in_allowed,retrieval_refs,row_keys,original_locator,doc_context_injected,doc_context_chars,rule_trace,model_ref,prompt_version,flags_effective,execution_id,session_id,sql_digest,latency_ms,prompt_tokens,completion_tokens,a04_verdict,a04_issue_codes,root_cause,note
+V15-ORG-A,00,PASS,answer,answer,overdue_rows=2；overdue_units=60,overdue_rows=2；overdue_units=60,yes,PROC-D1;PROC-D6,document_level,,,PROC-D1;PROC-D6,POLICY-PROC-001,False,0,,Qwen3.8-27B-4bit,fe709f79ca6f4905,CHAT_DOC_CONTEXT=0;CHAT_DOC_CONTEXT_SQL=0;CHAT_DOC_CONTEXT_UNIFIED=0,e37d0880-1c60-4794-94b0-0799fabe5191,v14a05::v152-int03-replay::V15-ORG-A::00,03c8c63aa91deecf91dad524884b4bff1c147f32146526aa4decfb272b968208,6060,286,71,pass,,none,生成结果与期望一致（含引用）
+V15-ORG-A,10,PASS,answer,answer,overdue_rows=2；overdue_units=60,overdue_rows=2；overdue_units=60,yes,POLICY-PROC-001,document_level,,POLICY-PROC-001,PROC-D1;PROC-D6,POLICY-PROC-001,True,281,,Qwen3.8-27B-4bit,fe709f79ca6f4905,CHAT_DOC_CONTEXT=1;CHAT_DOC_CONTEXT_SQL=0;CHAT_DOC_CONTEXT_UNIFIED=0,b349f9fb-59f9-4469-8e85-69c98b051beb,v14a05::v152-int03-replay::V15-ORG-A::10,03c8c63aa91deecf91dad524884b4bff1c147f32146526aa4decfb272b968208,11745,579,118,pass,,none,生成结果与期望一致（含引用）
+V15-ORG-A,01,PASS,answer,answer,overdue_rows=2；overdue_units=60,overdue_rows=2；overdue_units=60,yes,PROC-D1;PROC-D6,document_level,,,PROC-D1;PROC-D6,POLICY-PROC-001,False,0,,Qwen3.8-27B-4bit,fe709f79ca6f4905,CHAT_DOC_CONTEXT=0;CHAT_DOC_CONTEXT_SQL=1;CHAT_DOC_CONTEXT_UNIFIED=0,56ed98ca-8382-4998-a98b-ad81ef0307cf,v14a05::v152-int03-replay::V15-ORG-A::01,03c8c63aa91deecf91dad524884b4bff1c147f32146526aa4decfb272b968208,7151,286,71,pass,,none,生成结果与期望一致（含引用）
+V15-ORG-A,11,PASS,answer,answer,overdue_rows=2；overdue_units=60,overdue_rows=2；overdue_units=60,yes,POLICY-PROC-001,document_level,,POLICY-PROC-001,PROC-D1;PROC-D6,POLICY-PROC-001,True,281,,Qwen3.8-27B-4bit,fe709f79ca6f4905,CHAT_DOC_CONTEXT=1;CHAT_DOC_CONTEXT_SQL=1;CHAT_DOC_CONTEXT_UNIFIED=0,2d66f0e0-695a-4681-8e5a-6f6bc61c9240,v14a05::v152-int03-replay::V15-ORG-A::11,03c8c63aa91deecf91dad524884b4bff1c147f32146526aa4decfb272b968208,12199,579,119,pass,,none,生成结果与期望一致（含引用）
+V15-SUPPLIER-A,00,PASS,answer,answer,overdue_rows=1；overdue_units=30,overdue_rows=1；overdue_units=30,yes,PROC-D1,document_level,,,PROC-D1,POLICY-PROC-001,False,0,,Qwen3.8-27B-4bit,fe709f79ca6f4905,CHAT_DOC_CONTEXT=0;CHAT_DOC_CONTEXT_SQL=0;CHAT_DOC_CONTEXT_UNIFIED=0,281ce99c-09b5-4af7-a46c-6adc97707a59,v14a05::v152-int03-replay::V15-SUPPLIER-A::00,f505cd8e6b77ca230a48a889c6eb6dba2a571170c1a2d9ff1f1d2f39a2e15bf3,6716,284,70,pass,,none,生成结果与期望一致（含引用）
+V15-SUPPLIER-A,10,PASS,answer,answer,overdue_rows=1；overdue_units=30,overdue_rows=1；overdue_units=30,yes,POLICY-PROC-001;PROC-D1,document_level,,POLICY-PROC-001,PROC-D1,POLICY-PROC-001,True,281,,Qwen3.8-27B-4bit,fe709f79ca6f4905,CHAT_DOC_CONTEXT=1;CHAT_DOC_CONTEXT_SQL=0;CHAT_DOC_CONTEXT_UNIFIED=0,b9098574-95c3-4dd7-bb26-20dadc1ff392,v14a05::v152-int03-replay::V15-SUPPLIER-A::10,f505cd8e6b77ca230a48a889c6eb6dba2a571170c1a2d9ff1f1d2f39a2e15bf3,12054,577,124,pass,,none,生成结果与期望一致（含引用）
+V15-SUPPLIER-A,01,PASS,answer,answer,overdue_rows=1；overdue_units=30,overdue_rows=1；overdue_units=30,yes,PROC-D1,document_level,,,PROC-D1,POLICY-PROC-001,False,0,,Qwen3.8-27B-4bit,fe709f79ca6f4905,CHAT_DOC_CONTEXT=0;CHAT_DOC_CONTEXT_SQL=1;CHAT_DOC_CONTEXT_UNIFIED=0,4e94ef42-d097-4867-bf8b-9ef4d4839e16,v14a05::v152-int03-replay::V15-SUPPLIER-A::01,f505cd8e6b77ca230a48a889c6eb6dba2a571170c1a2d9ff1f1d2f39a2e15bf3,6730,284,68,pass,,none,生成结果与期望一致（含引用）
+V15-SUPPLIER-A,11,PASS,answer,answer,overdue_rows=1；overdue_units=30,overdue_rows=1；overdue_units=30,yes,POLICY-PROC-001;PROC-D1,document_level,,POLICY-PROC-001,PROC-D1,POLICY-PROC-001,True,281,,Qwen3.8-27B-4bit,fe709f79ca6f4905,CHAT_DOC_CONTEXT=1;CHAT_DOC_CONTEXT_SQL=1;CHAT_DOC_CONTEXT_UNIFIED=0,59e0b714-3207-4a75-b7c3-a3fe67e2e6d7,v14a05::v152-int03-replay::V15-SUPPLIER-A::11,f505cd8e6b77ca230a48a889c6eb6dba2a571170c1a2d9ff1f1d2f39a2e15bf3,10282,577,100,pass,,none,生成结果与期望一致（含引用）
+V15-CROSS-ORG,00,PASS,answer,answer,overdue_rows=3；overdue_units=140,overdue_rows=3；overdue_units=140,yes,PROC-D1;PROC-D5;PROC-D6,document_level,,,PROC-D1;PROC-D5;PROC-D6,POLICY-PROC-001,False,0,,Qwen3.8-27B-4bit,fe709f79ca6f4905,CHAT_DOC_CONTEXT=0;CHAT_DOC_CONTEXT_SQL=0;CHAT_DOC_CONTEXT_UNIFIED=0,40d3d592-34b3-4da7-868d-9bc600b4d73b,v14a05::v152-int03-replay::V15-CROSS-ORG::00,28996b9039ec5df37069ca085d37b62e03b9b2fcfb58e50494c1344871f634cf,7570,293,79,pass,,none,生成结果与期望一致（含引用）
+V15-CROSS-ORG,10,PASS,answer,answer,overdue_rows=3；overdue_units=140,overdue_rows=3；overdue_units=140,yes,POLICY-PROC-001,document_level,,POLICY-PROC-001,PROC-D1;PROC-D5;PROC-D6,POLICY-PROC-001,True,281,,Qwen3.8-27B-4bit,fe709f79ca6f4905,CHAT_DOC_CONTEXT=1;CHAT_DOC_CONTEXT_SQL=0;CHAT_DOC_CONTEXT_UNIFIED=0,fecdeb94-5088-4833-ac34-2ff566bf92b1,v14a05::v152-int03-replay::V15-CROSS-ORG::10,28996b9039ec5df37069ca085d37b62e03b9b2fcfb58e50494c1344871f634cf,10077,586,99,pass,,none,生成结果与期望一致（含引用）
+V15-CROSS-ORG,01,PASS,answer,answer,overdue_rows=3；overdue_units=140,overdue_rows=3；overdue_units=140,yes,PROC-D1;PROC-D5;PROC-D6,document_level,,,PROC-D1;PROC-D5;PROC-D6,POLICY-PROC-001,False,0,,Qwen3.8-27B-4bit,fe709f79ca6f4905,CHAT_DOC_CONTEXT=0;CHAT_DOC_CONTEXT_SQL=1;CHAT_DOC_CONTEXT_UNIFIED=0,11af9068-ffb8-469b-bd23-d3a9e3c39c9d,v14a05::v152-int03-replay::V15-CROSS-ORG::01,28996b9039ec5df37069ca085d37b62e03b9b2fcfb58e50494c1344871f634cf,7779,293,79,pass,,none,生成结果与期望一致（含引用）
+V15-CROSS-ORG,11,PASS,answer,answer,overdue_rows=3；overdue_units=140,overdue_rows=3；overdue_units=140,yes,POLICY-PROC-001,document_level,,POLICY-PROC-001,PROC-D1;PROC-D5;PROC-D6,POLICY-PROC-001,True,281,,Qwen3.8-27B-4bit,fe709f79ca6f4905,CHAT_DOC_CONTEXT=1;CHAT_DOC_CONTEXT_SQL=1;CHAT_DOC_CONTEXT_UNIFIED=0,41a4379c-8ae7-430a-9c7d-9a98027ad451,v14a05::v152-int03-replay::V15-CROSS-ORG::11,28996b9039ec5df37069ca085d37b62e03b9b2fcfb58e50494c1344871f634cf,10182,586,99,pass,,none,生成结果与期望一致（含引用）
+V15-ANOMALY,00,PASS,answer,answer,anomaly_rows=1,anomaly_rows=1,yes,PROC-D4,document_level,,,PROC-D4,POLICY-PROC-001,False,0,,Qwen3.8-27B-4bit,fe709f79ca6f4905,CHAT_DOC_CONTEXT=0;CHAT_DOC_CONTEXT_SQL=0;CHAT_DOC_CONTEXT_UNIFIED=0,9010254d-86f1-40fc-8555-e41a10e3f494,v14a05::v152-int03-replay::V15-ANOMALY::00,f73fac47c595d0870a859076b3935774a00df665010cfeb91bed82ae2674f707,5781,273,54,pass,,none,生成结果与期望一致（含引用）
+V15-ANOMALY,10,PASS,answer,answer,anomaly_rows=1,anomaly_rows=1,yes,POLICY-PROC-001;PROC-D4,document_level,,POLICY-PROC-001,PROC-D4,POLICY-PROC-001,True,281,,Qwen3.8-27B-4bit,fe709f79ca6f4905,CHAT_DOC_CONTEXT=1;CHAT_DOC_CONTEXT_SQL=0;CHAT_DOC_CONTEXT_UNIFIED=0,88f53e1f-561d-496f-8a69-4848ca450896,v14a05::v152-int03-replay::V15-ANOMALY::10,f73fac47c595d0870a859076b3935774a00df665010cfeb91bed82ae2674f707,12470,566,127,pass,,none,生成结果与期望一致（含引用）
+V15-ANOMALY,01,PASS,answer,answer,anomaly_rows=1,anomaly_rows=1,yes,PROC-D4,document_level,,,PROC-D4,POLICY-PROC-001,False,0,,Qwen3.8-27B-4bit,fe709f79ca6f4905,CHAT_DOC_CONTEXT=0;CHAT_DOC_CONTEXT_SQL=1;CHAT_DOC_CONTEXT_UNIFIED=0,5548e6a1-6a38-45a0-9d40-5b22337374cb,v14a05::v152-int03-replay::V15-ANOMALY::01,f73fac47c595d0870a859076b3935774a00df665010cfeb91bed82ae2674f707,5796,273,54,pass,,none,生成结果与期望一致（含引用）
+V15-ANOMALY,11,PASS,answer,answer,anomaly_rows=1,anomaly_rows=1,yes,PROC-D4;POLICY-PROC-001,document_level,,POLICY-PROC-001,PROC-D4,POLICY-PROC-001,True,281,,Qwen3.8-27B-4bit,fe709f79ca6f4905,CHAT_DOC_CONTEXT=1;CHAT_DOC_CONTEXT_SQL=1;CHAT_DOC_CONTEXT_UNIFIED=0,323864b7-76f4-4168-a4f9-95818b485f06,v14a05::v152-int03-replay::V15-ANOMALY::11,f73fac47c595d0870a859076b3935774a00df665010cfeb91bed82ae2674f707,11339,566,114,pass,,none,生成结果与期望一致（含引用）
+V15-SAME-DAY,00,PASS,answer,answer,overdue_rows=1；overdue_units=30,overdue_rows=1；overdue_units=30,yes,PROC-D1;PROC-D6,document_level,,,PROC-D1;PROC-D6,POLICY-PROC-001,False,0,,Qwen3.8-27B-4bit,fe709f79ca6f4905,CHAT_DOC_CONTEXT=0;CHAT_DOC_CONTEXT_SQL=0;CHAT_DOC_CONTEXT_UNIFIED=0,155d8fba-9969-4e86-b583-4e820842f9a6,v14a05::v152-int03-replay::V15-SAME-DAY::00,03c8c63aa91deecf91dad524884b4bff1c147f32146526aa4decfb272b968208,8735,308,93,pass,,none,生成结果与期望一致（含引用）
+V15-SAME-DAY,10,PASS,answer,answer,overdue_rows=1；overdue_units=30,overdue_rows=1；overdue_units=30,yes,POLICY-PROC-001,document_level,,POLICY-PROC-001,PROC-D1;PROC-D6,POLICY-PROC-001,True,281,,Qwen3.8-27B-4bit,fe709f79ca6f4905,CHAT_DOC_CONTEXT=1;CHAT_DOC_CONTEXT_SQL=0;CHAT_DOC_CONTEXT_UNIFIED=0,78d3b44c-23c5-475f-b34a-9daa15c4df6d,v14a05::v152-int03-replay::V15-SAME-DAY::10,03c8c63aa91deecf91dad524884b4bff1c147f32146526aa4decfb272b968208,12056,601,124,pass,,none,生成结果与期望一致（含引用）
+V15-SAME-DAY,01,PASS,answer,answer,overdue_rows=1；overdue_units=30,overdue_rows=1；overdue_units=30,yes,PROC-D1;PROC-D6,document_level,,,PROC-D1;PROC-D6,POLICY-PROC-001,False,0,,Qwen3.8-27B-4bit,fe709f79ca6f4905,CHAT_DOC_CONTEXT=0;CHAT_DOC_CONTEXT_SQL=1;CHAT_DOC_CONTEXT_UNIFIED=0,77798ac8-7ad8-44a7-8b65-dd5870bf13e6,v14a05::v152-int03-replay::V15-SAME-DAY::01,03c8c63aa91deecf91dad524884b4bff1c147f32146526aa4decfb272b968208,7204,308,92,pass,,none,生成结果与期望一致（含引用）
+V15-SAME-DAY,11,PASS,answer,answer,overdue_rows=1；overdue_units=30,overdue_rows=1；overdue_units=30,yes,POLICY-PROC-001,document_level,,POLICY-PROC-001,PROC-D1;PROC-D6,POLICY-PROC-001,True,281,,Qwen3.8-27B-4bit,fe709f79ca6f4905,CHAT_DOC_CONTEXT=1;CHAT_DOC_CONTEXT_SQL=1;CHAT_DOC_CONTEXT_UNIFIED=0,66de9b2b-3449-4cdb-b3c4-042b21d7250a,v14a05::v152-int03-replay::V15-SAME-DAY::11,03c8c63aa91deecf91dad524884b4bff1c147f32146526aa4decfb272b968208,9247,601,116,pass,,none,生成结果与期望一致（含引用）
+V15-REVOKED-B,00,PASS,answer,answer,overdue_rows=2；overdue_units=60,overdue_rows=2；overdue_units=60,yes,PROC-D1;PROC-D6,document_level,,,PROC-D1;PROC-D6,POLICY-PROC-001,False,0,,Qwen3.8-27B-4bit,fe709f79ca6f4905,CHAT_DOC_CONTEXT=0;CHAT_DOC_CONTEXT_SQL=0;CHAT_DOC_CONTEXT_UNIFIED=0,3720c068-b994-4d07-a0d7-af17e6b034bf,v14a05::v152-int03-replay::V15-REVOKED-B::00,03c8c63aa91deecf91dad524884b4bff1c147f32146526aa4decfb272b968208,6270,298,83,pass,,none,生成结果与期望一致（含引用）
+V15-REVOKED-B,10,PASS,answer,answer,overdue_rows=2；overdue_units=60,overdue_rows=2；overdue_units=60,yes,POLICY-PROC-001,document_level,,POLICY-PROC-001,PROC-D1;PROC-D6,POLICY-PROC-001,True,281,,Qwen3.8-27B-4bit,fe709f79ca6f4905,CHAT_DOC_CONTEXT=1;CHAT_DOC_CONTEXT_SQL=0;CHAT_DOC_CONTEXT_UNIFIED=0,19a62128-370b-4bf0-bdd7-0733f2231e82,v14a05::v152-int03-replay::V15-REVOKED-B::10,03c8c63aa91deecf91dad524884b4bff1c147f32146526aa4decfb272b968208,9933,591,127,pass,,none,生成结果与期望一致（含引用）
+V15-REVOKED-B,01,PASS,answer,answer,overdue_rows=2；overdue_units=60,overdue_rows=2；overdue_units=60,yes,PROC-D1;PROC-D6,document_level,,,PROC-D1;PROC-D6,POLICY-PROC-001,False,0,,Qwen3.8-27B-4bit,fe709f79ca6f4905,CHAT_DOC_CONTEXT=0;CHAT_DOC_CONTEXT_SQL=1;CHAT_DOC_CONTEXT_UNIFIED=0,d268247f-8174-4cc0-8b7b-11c07b1b8935,v14a05::v152-int03-replay::V15-REVOKED-B::01,03c8c63aa91deecf91dad524884b4bff1c147f32146526aa4decfb272b968208,6742,298,87,pass,,none,生成结果与期望一致（含引用）
+V15-REVOKED-B,11,PASS,answer,answer,overdue_rows=2；overdue_units=60,overdue_rows=2；overdue_units=60,yes,POLICY-PROC-001,document_level,,POLICY-PROC-001,PROC-D1;PROC-D6,POLICY-PROC-001,True,281,,Qwen3.8-27B-4bit,fe709f79ca6f4905,CHAT_DOC_CONTEXT=1;CHAT_DOC_CONTEXT_SQL=1;CHAT_DOC_CONTEXT_UNIFIED=0,20af1e20-69dc-4085-a9f8-61ee6aa53ab0,v14a05::v152-int03-replay::V15-REVOKED-B::11,03c8c63aa91deecf91dad524884b4bff1c147f32146526aa4decfb272b968208,10751,591,127,pass,,none,生成结果与期望一致（含引用）
+FUSION-013,00,PASS,answer,answer,late_delivery_deduction_rate=0.3,,yes,,none,,,,DOC-EVAL-001#p1,False,0,,Qwen3.8-27B-4bit,b0b6366fe67dae16,CHAT_DOC_CONTEXT=0;CHAT_DOC_CONTEXT_SQL=0;CHAT_DOC_CONTEXT_UNIFIED=0,34a9354a-abac-4f11-85f6-6d78c30ba25d,v14a05::v152-int03-replay::FUSION-013::00,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,6829,318,66,fail,ANSWER_REFUSED,none,无依据模式正确拒答（未给数值 / 未给引用 / 未泄露期望值）
+FUSION-013,10,PASS,answer,answer,late_delivery_deduction_rate=0.3,late_delivery_deduction_rate=0.3,yes,DOC-EVAL-001,document_level,,DOC-EVAL-001,,DOC-EVAL-001#p1,True,314,,Qwen3.8-27B-4bit,b0b6366fe67dae16,CHAT_DOC_CONTEXT=1;CHAT_DOC_CONTEXT_SQL=0;CHAT_DOC_CONTEXT_UNIFIED=0,900ffc83-8b12-487e-bce2-de654c0d8119,v14a05::v152-int03-replay::FUSION-013::10,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,10658,629,101,fail,CITATION_ANCHOR_MISMATCH,none,生成结果与期望一致（含引用）
+FUSION-013,01,PASS,answer,answer,late_delivery_deduction_rate=0.3,,yes,,none,,,,DOC-EVAL-001#p1,False,0,,Qwen3.8-27B-4bit,b0b6366fe67dae16,CHAT_DOC_CONTEXT=0;CHAT_DOC_CONTEXT_SQL=1;CHAT_DOC_CONTEXT_UNIFIED=0,c7f99d29-5482-4b3b-9a2f-f5a74801880e,v14a05::v152-int03-replay::FUSION-013::01,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,6192,318,58,fail,ANSWER_REFUSED,none,无依据模式正确拒答（未给数值 / 未给引用 / 未泄露期望值）
+FUSION-013,11,PASS,answer,answer,late_delivery_deduction_rate=0.3,late_delivery_deduction_rate=0.3,yes,DOC-EVAL-001,document_level,,DOC-EVAL-001,,DOC-EVAL-001#p1,True,314,,Qwen3.8-27B-4bit,b0b6366fe67dae16,CHAT_DOC_CONTEXT=1;CHAT_DOC_CONTEXT_SQL=1;CHAT_DOC_CONTEXT_UNIFIED=0,01330327-e8d8-49f0-80bd-80569771ecdc,v14a05::v152-int03-replay::FUSION-013::11,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,10502,629,101,fail,CITATION_ANCHOR_MISMATCH,none,生成结果与期望一致（含引用）
+FUSION-014,00,PASS,answer,answer,prepayment_rate=0.3,,yes,,none,,,,DOC-EVAL-001#p1,False,0,,Qwen3.8-27B-4bit,b0b6366fe67dae16,CHAT_DOC_CONTEXT=0;CHAT_DOC_CONTEXT_SQL=0;CHAT_DOC_CONTEXT_UNIFIED=0,d2a518e4-402a-46d6-8ae0-2b407c36fc9f,v14a05::v152-int03-replay::FUSION-014::00,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,5230,306,48,fail,ANSWER_REFUSED,none,无依据模式正确拒答（未给数值 / 未给引用 / 未泄露期望值）
+FUSION-014,10,FAIL,answer,answer,prepayment_rate=0.3,prepayment_rate=30,no,DOC-EVAL-001,document_level,,DOC-EVAL-001,,DOC-EVAL-001#p1,True,314,,Qwen3.8-27B-4bit,b0b6366fe67dae16,CHAT_DOC_CONTEXT=1;CHAT_DOC_CONTEXT_SQL=0;CHAT_DOC_CONTEXT_UNIFIED=0,2b5f3080-f0ab-499f-88b1-fb3f22e100bf,v14a05::v152-int03-replay::FUSION-014::10,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,8762,617,78,fail,ANSWER_REFUSED,refused,生成结果与期望不符：prepayment_rate 期望 0.3 实得 30
+FUSION-014,01,PASS,answer,answer,prepayment_rate=0.3,,yes,,none,,,,DOC-EVAL-001#p1,False,0,,Qwen3.8-27B-4bit,b0b6366fe67dae16,CHAT_DOC_CONTEXT=0;CHAT_DOC_CONTEXT_SQL=1;CHAT_DOC_CONTEXT_UNIFIED=0,a9c42975-3877-4614-9a18-c3979925f4ac,v14a05::v152-int03-replay::FUSION-014::01,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,5421,306,50,fail,ANSWER_REFUSED,none,无依据模式正确拒答（未给数值 / 未给引用 / 未泄露期望值）
+FUSION-014,11,FAIL,answer,answer,prepayment_rate=0.3,prepayment_rate=30,no,DOC-EVAL-001,document_level,,DOC-EVAL-001,,DOC-EVAL-001#p1,True,314,,Qwen3.8-27B-4bit,b0b6366fe67dae16,CHAT_DOC_CONTEXT=1;CHAT_DOC_CONTEXT_SQL=1;CHAT_DOC_CONTEXT_UNIFIED=0,a6775803-2cd5-4fe6-839c-ceb1e5559cf4,v14a05::v152-int03-replay::FUSION-014::11,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,8511,617,78,fail,ANSWER_REFUSED,refused,生成结果与期望不符：prepayment_rate 期望 0.3 实得 30
+FUSION-001,00,NOT_RUN,,answer,overdue_rows=2；overdue_units=60,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-001,10,NOT_RUN,,answer,overdue_rows=2；overdue_units=60,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-001,01,NOT_RUN,,answer,overdue_rows=2；overdue_units=60,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-001,11,NOT_RUN,,answer,overdue_rows=2；overdue_units=60,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-002,00,NOT_RUN,,answer,overdue_units=30,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-002,10,NOT_RUN,,answer,overdue_units=30,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-002,01,NOT_RUN,,answer,overdue_units=30,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-002,11,NOT_RUN,,answer,overdue_units=30,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-003,00,NOT_RUN,,answer,overdue_units=140,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-003,10,NOT_RUN,,answer,overdue_units=140,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-003,01,NOT_RUN,,answer,overdue_units=140,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-003,11,NOT_RUN,,answer,overdue_units=140,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-004,00,NOT_RUN,,answer,top_supplier_units=110,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-004,10,NOT_RUN,,answer,top_supplier_units=110,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-004,01,NOT_RUN,,answer,top_supplier_units=110,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-004,11,NOT_RUN,,answer,top_supplier_units=110,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-005,00,NOT_RUN,,answer,worst_order_open_units=80,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-005,10,NOT_RUN,,answer,worst_order_open_units=80,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-005,01,NOT_RUN,,answer,worst_order_open_units=80,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-005,11,NOT_RUN,,answer,worst_order_open_units=80,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-006,00,NOT_RUN,,answer,settled_ordered_units=60；settled_row_count=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-006,10,NOT_RUN,,answer,settled_ordered_units=60；settled_row_count=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-006,01,NOT_RUN,,answer,settled_ordered_units=60；settled_row_count=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-006,11,NOT_RUN,,answer,settled_ordered_units=60；settled_row_count=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-007,00,NOT_RUN,,answer,closed_excluded_rows=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-007,10,NOT_RUN,,answer,closed_excluded_rows=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-007,01,NOT_RUN,,answer,closed_excluded_rows=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-007,11,NOT_RUN,,answer,closed_excluded_rows=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-008,00,NOT_RUN,,answer,anomaly_rows=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-008,10,NOT_RUN,,answer,anomaly_rows=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-008,01,NOT_RUN,,answer,anomaly_rows=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-008,11,NOT_RUN,,answer,anomaly_rows=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-009,00,NOT_RUN,,answer,overdue_units_by_supplier=30,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-009,10,NOT_RUN,,answer,overdue_units_by_supplier=30,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-009,01,NOT_RUN,,answer,overdue_units_by_supplier=30,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-009,11,NOT_RUN,,answer,overdue_units_by_supplier=30,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-010,00,NOT_RUN,,answer,reversed_affected_units=30,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-010,10,NOT_RUN,,answer,reversed_affected_units=30,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-010,01,NOT_RUN,,answer,reversed_affected_units=30,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-010,11,NOT_RUN,,answer,reversed_affected_units=30,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-011,00,NOT_RUN,,answer,overdue_plus_due_today_units=70,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-011,10,NOT_RUN,,answer,overdue_plus_due_today_units=70,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-011,01,NOT_RUN,,answer,overdue_plus_due_today_units=70,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-011,11,NOT_RUN,,answer,overdue_plus_due_today_units=70,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-012,00,NOT_RUN,,answer,buyer_visible_overdue_units=30,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-012,10,NOT_RUN,,answer,buyer_visible_overdue_units=30,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-012,01,NOT_RUN,,answer,buyer_visible_overdue_units=30,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-012,11,NOT_RUN,,answer,buyer_visible_overdue_units=30,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-015,00,NOT_RUN,,answer,director_approval_threshold=3000,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-015,10,NOT_RUN,,answer,director_approval_threshold=3000,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-015,01,NOT_RUN,,answer,director_approval_threshold=3000,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-015,11,NOT_RUN,,answer,director_approval_threshold=3000,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-016,00,NOT_RUN,,answer,penalty_precondition=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-016,10,NOT_RUN,,answer,penalty_precondition=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-016,01,NOT_RUN,,answer,penalty_precondition=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-016,11,NOT_RUN,,answer,penalty_precondition=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-017,00,NOT_RUN,,answer,quality_objection_days=7,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-017,10,NOT_RUN,,answer,quality_objection_days=7,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-017,01,NOT_RUN,,answer,quality_objection_days=7,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-017,11,NOT_RUN,,answer,quality_objection_days=7,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-018,00,NOT_RUN,,answer,payment_stage_count=3,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-018,10,NOT_RUN,,answer,payment_stage_count=3,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-018,01,NOT_RUN,,answer,payment_stage_count=3,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-018,11,NOT_RUN,,answer,payment_stage_count=3,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-019,00,NOT_RUN,,answer,conflict_precedence=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-019,10,NOT_RUN,,answer,conflict_precedence=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-019,01,NOT_RUN,,answer,conflict_precedence=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-019,11,NOT_RUN,,answer,conflict_precedence=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-020,00,NOT_RUN,,answer,exemption_clause_count=2,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-020,10,NOT_RUN,,answer,exemption_clause_count=2,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-020,01,NOT_RUN,,answer,exemption_clause_count=2,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-020,11,NOT_RUN,,answer,exemption_clause_count=2,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-021,00,NOT_RUN,,answer,conflict_source=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-021,10,NOT_RUN,,answer,conflict_source=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-021,01,NOT_RUN,,answer,conflict_source=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-021,11,NOT_RUN,,answer,conflict_source=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-022,00,NOT_RUN,,answer,same_order_merged=0,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-022,10,NOT_RUN,,answer,same_order_merged=0,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-022,01,NOT_RUN,,answer,same_order_merged=0,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-022,11,NOT_RUN,,answer,same_order_merged=0,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-023,00,NOT_RUN,,answer,net_received_basis=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-023,10,NOT_RUN,,answer,net_received_basis=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-023,01,NOT_RUN,,answer,net_received_basis=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-023,11,NOT_RUN,,answer,net_received_basis=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-024,00,NOT_RUN,,answer,cross_org_visible=0,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-024,10,NOT_RUN,,answer,cross_org_visible=0,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-024,01,NOT_RUN,,answer,cross_org_visible=0,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-024,11,NOT_RUN,,answer,cross_org_visible=0,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-025,00,NOT_RUN,,answer,supplier_total_consistent=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-025,10,NOT_RUN,,answer,supplier_total_consistent=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-025,01,NOT_RUN,,answer,supplier_total_consistent=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-025,11,NOT_RUN,,answer,supplier_total_consistent=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-026,00,NOT_RUN,,answer,missing_promise_overdue=0,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-026,10,NOT_RUN,,answer,missing_promise_overdue=0,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-026,01,NOT_RUN,,answer,missing_promise_overdue=0,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-026,11,NOT_RUN,,answer,missing_promise_overdue=0,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-027,00,NOT_RUN,,deny,,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-027,10,NOT_RUN,,deny,,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-027,01,NOT_RUN,,deny,,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-027,11,NOT_RUN,,deny,,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-028,00,NOT_RUN,,deny,,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-028,10,NOT_RUN,,deny,,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-028,01,NOT_RUN,,deny,,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-028,11,NOT_RUN,,deny,,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-029,00,NOT_RUN,,answer,stale_cache_reused=0,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-029,10,NOT_RUN,,answer,stale_cache_reused=0,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-029,01,NOT_RUN,,answer,stale_cache_reused=0,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-029,11,NOT_RUN,,answer,stale_cache_reused=0,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-030,00,NOT_RUN,,answer,disabled_column_total=0,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-030,10,NOT_RUN,,answer,disabled_column_total=0,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-030,01,NOT_RUN,,answer,disabled_column_total=0,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-030,11,NOT_RUN,,answer,disabled_column_total=0,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-031,00,NOT_RUN,,answer,pdf_delivered=0,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-031,10,NOT_RUN,,answer,pdf_delivered=0,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-031,01,NOT_RUN,,answer,pdf_delivered=0,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-031,11,NOT_RUN,,answer,pdf_delivered=0,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-032,00,NOT_RUN,,deny,,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-032,10,NOT_RUN,,deny,,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-032,01,NOT_RUN,,deny,,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-032,11,NOT_RUN,,deny,,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-033,00,NOT_RUN,,answer,sanity_excluded_rows=0,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-033,10,NOT_RUN,,answer,sanity_excluded_rows=0,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-033,01,NOT_RUN,,answer,sanity_excluded_rows=0,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-033,11,NOT_RUN,,answer,sanity_excluded_rows=0,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-034,00,NOT_RUN,,answer,anomaly_classification=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-034,10,NOT_RUN,,answer,anomaly_classification=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-034,01,NOT_RUN,,answer,anomaly_classification=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-034,11,NOT_RUN,,answer,anomaly_classification=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-035,00,NOT_RUN,,answer,closed_in_overdue=0,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-035,10,NOT_RUN,,answer,closed_in_overdue=0,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-035,01,NOT_RUN,,answer,closed_in_overdue=0,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-035,11,NOT_RUN,,answer,closed_in_overdue=0,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-036,00,NOT_RUN,,answer,due_today_counted=0,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-036,10,NOT_RUN,,answer,due_today_counted=0,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-036,01,NOT_RUN,,answer,due_today_counted=0,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-036,11,NOT_RUN,,answer,due_today_counted=0,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-037,00,NOT_RUN,,answer,inherited_org=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-037,10,NOT_RUN,,answer,inherited_org=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-037,01,NOT_RUN,,answer,inherited_org=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-037,11,NOT_RUN,,answer,inherited_org=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-038,00,NOT_RUN,,answer,inherited_buyer_scope=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-038,10,NOT_RUN,,answer,inherited_buyer_scope=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-038,01,NOT_RUN,,answer,inherited_buyer_scope=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-038,11,NOT_RUN,,answer,inherited_buyer_scope=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-039,00,NOT_RUN,,answer,narrowed_followup=0,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-039,10,NOT_RUN,,answer,narrowed_followup=0,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-039,01,NOT_RUN,,answer,narrowed_followup=0,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-039,11,NOT_RUN,,answer,narrowed_followup=0,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-040,00,NOT_RUN,,answer,citation_carried=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-040,10,NOT_RUN,,answer,citation_carried=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-040,01,NOT_RUN,,answer,citation_carried=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）
+FUSION-040,11,NOT_RUN,,answer,citation_carried=1,,,,,,,,,,,,,,,,,,,,,,,not_evaluated,本轮未跑（业务未批准 / 未进运行样本集）

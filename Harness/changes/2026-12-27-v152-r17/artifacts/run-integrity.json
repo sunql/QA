@@ -1,0 +1,114 @@
+{
+  "baselineSha": "fe2fe77e0ed325085945ef8c921f41dd30149e36",
+  "evidenceSha": "e37298169cd5d21f8f70a6f40c81e07901fec91a",
+  "codeIdentity": "基线 fe2fe77e 的 backend/scripts/eval 与证据分支 feat/v152-a5 逐字一致（diff 空）；R17 提交后 feat/v152-a5..HEAD 仅 R17 3 文件（approved_rules 接入）",
+  "runRecords": 32,
+  "uniqueSampleModeKeys": 32,
+  "attemptCounts": {
+    "1": 32
+  },
+  "uniqueExecutionIds": 32,
+  "uniqueSessionIds": 32,
+  "statusCounts": {
+    "PASS": 30,
+    "FAIL": 2
+  },
+  "samples": [
+    "FUSION-013",
+    "FUSION-014",
+    "V15-ANOMALY",
+    "V15-CROSS-ORG",
+    "V15-ORG-A",
+    "V15-REVOKED-B",
+    "V15-SAME-DAY",
+    "V15-SUPPLIER-A"
+  ],
+  "modes": [
+    "00",
+    "01",
+    "10",
+    "11"
+  ],
+  "modelRef": [
+    "Qwen3.8-27B-4bit"
+  ],
+  "promptVersions": {
+    "fe709f79ca6f4905": 24,
+    "b0b6366fe67dae16": 8
+  },
+  "ruleTraceValues": [
+    ""
+  ],
+  "flagsByMode": {
+    "00": {
+      "CHAT_DOC_CONTEXT": "0",
+      "CHAT_DOC_CONTEXT_SQL": "0",
+      "CHAT_DOC_CONTEXT_UNIFIED": "0"
+    },
+    "10": {
+      "CHAT_DOC_CONTEXT": "1",
+      "CHAT_DOC_CONTEXT_SQL": "0",
+      "CHAT_DOC_CONTEXT_UNIFIED": "0"
+    },
+    "01": {
+      "CHAT_DOC_CONTEXT": "0",
+      "CHAT_DOC_CONTEXT_SQL": "1",
+      "CHAT_DOC_CONTEXT_UNIFIED": "0"
+    },
+    "11": {
+      "CHAT_DOC_CONTEXT": "1",
+      "CHAT_DOC_CONTEXT_SQL": "1",
+      "CHAT_DOC_CONTEXT_UNIFIED": "0"
+    }
+  },
+  "sqlDiffsVs00": [],
+  "valueDiffsVs00": [
+    [
+      "FUSION-013",
+      "10",
+      [],
+      [
+        [
+          "late_delivery_deduction_rate",
+          0.3
+        ]
+      ]
+    ],
+    [
+      "FUSION-013",
+      "11",
+      [],
+      [
+        [
+          "late_delivery_deduction_rate",
+          0.3
+        ]
+      ]
+    ],
+    [
+      "FUSION-014",
+      "10",
+      [],
+      [
+        [
+          "prepayment_rate",
+          30
+        ]
+      ]
+    ],
+    [
+      "FUSION-014",
+      "11",
+      [],
+      [
+        [
+          "prepayment_rate",
+          30
+        ]
+      ]
+    ]
+  ],
+  "formal40x4Records": 0,
+  "formal40x4Expected": 160,
+  "note": "32 条为 8 题×4 模式候选预跑（非 40×4 正式矩阵）；38 道题库题 NOT_RUN（152 行占位），不得外推正式成绩。"
+}

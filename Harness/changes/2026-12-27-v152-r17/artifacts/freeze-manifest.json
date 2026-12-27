@@ -1,0 +1,113 @@
+{
+  "package": "V1.5.2 R17 · 冻结运行清单",
+  "baselineSha": "fe2fe77e0ed325085945ef8c921f41dd30149e36",
+  "branch": "feat/v152-r17",
+  "freeze": {
+    "questionBank": {
+      "cases": {
+        "path": "backend/scripts/eval/fixtures/fusion/cases.jsonl",
+        "sha256": "0e4dcf1cee53797367b03aaf429fbd0b45a0000100807e5e27b41da80845a649",
+        "rows": 40
+      },
+      "roster": {
+        "path": "backend/scripts/eval/fixtures/fusion/roster.jsonl",
+        "sha256": "287282b80175bf5a96e21ea4916425c1573b27d13c49799030b5ed0ebb4ae593"
+      },
+      "plans": {
+        "path": "backend/scripts/eval/fixtures/fusion/plans.jsonl",
+        "sha256": "f49d308d5f9e2c76b4b3b33c1f9ae67648faaebaeb5a5fc5278f25ac0ccdfce8"
+      },
+      "golden": {
+        "path": "backend/scripts/eval/golden.json",
+        "sha256": "58ce7af5adb1809823e1e655045f898721282cb5d332e6ca738295792ce34867"
+      }
+    },
+    "data": {
+      "asOf": "2026-12-14",
+      "timezoneBasis": "工厂当地日（未做 UTC 换算）",
+      "snapshot": "snapshot=PROC-2026-12-14",
+      "fixture": "backend/scripts/eval/fusion/procurement_fixture.py D1-D7",
+      "contractDoc": "DOC-EVAL-001 / backend/scripts/eval/corpus/contract_001.pdf"
+    },
+    "model": {
+      "modelRef": "Qwen3.8-27B-4bit",
+      "endpoint": "http://127.0.0.1:8888/v1（回环）",
+      "controlledDataAllowlistRequired": true,
+      "note": "模型凭据只走环境变量 V15_INT03_MODEL_*；不进仓库"
+    },
+    "prompt": {
+      "data": "fe709f79ca6f4905",
+      "document": "b0b6366fe67dae16"
+    },
+    "identity": {
+      "questionBankIdentityRef": "role=purchaser;org=A（003/004/005 等）; role=legal;org=A（013-020）; role=purchaser;org=A;user=甲（012）",
+      "evalUserConstruction": "v15_runner_docs._evalUser: roles=(\"purchaser\",), dbUserId=0（R17-N2：未按 identity_ref 的 role=legal 构造）"
+    },
+    "switches": {
+      "modes": {
+        "00": {
+          "CHAT_DOC_CONTEXT": "0",
+          "CHAT_DOC_CONTEXT_SQL": "0",
+          "CHAT_DOC_CONTEXT_UNIFIED": "0"
+        },
+        "10": {
+          "CHAT_DOC_CONTEXT": "1",
+          "CHAT_DOC_CONTEXT_SQL": "0",
+          "CHAT_DOC_CONTEXT_UNIFIED": "0"
+        },
+        "01": {
+          "CHAT_DOC_CONTEXT": "0",
+          "CHAT_DOC_CONTEXT_SQL": "1",
+          "CHAT_DOC_CONTEXT_UNIFIED": "0"
+        },
+        "11": {
+          "CHAT_DOC_CONTEXT": "1",
+          "CHAT_DOC_CONTEXT_SQL": "1",
+          "CHAT_DOC_CONTEXT_UNIFIED": "0"
+        }
+      },
+      "restore": "进程环境 finally 复原（不影响其他进程）"
+    },
+    "approvedRules": {
+      "requiredSource": "R13 approved-rules.json",
+      "referencePath": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r13/Harness/changes/2026-12-27-v152-r13/approved-rules.json",
+      "referenceSha256": "4ca3b5abbf94608e7cdb4277afab9b8f44d16f6dcb9898851c86017878ed1702",
+      "rulesCount": 0,
+      "conclusion": "无批准来源 ⇒ 规则相关变化一律记 UNTRACEABLE；不得用候选预跑或草稿规则充当已批准"
+    },
+    "versions": {
+      "scorerVersion": "fusion-scorer-v1.4.0",
+      "contract": "fusion-case-v1",
+      "schemaVersionR13": "v152-r13/1.0"
+    },
+    "environment": {
+      "evidenceEnvironment": "local-pg:qa_metadata_test_v152_a5@localhost",
+      "r17TestDb": "postgresql+asyncpg://qa_user:***@localhost:5434/qa_metadata_test_v152_r17",
+      "alembicHead": "0233",
+      "productionDbTouched": false
+    },
+    "replayScriptReview": {
+      "path": "Harness/changes/2026-12-27-v152-int-03/artifacts/replay.sh",
+      "sha256": "72c99278f5de76341e003a8e2b77b36dda4b8bcace63e6081e71941b9ec6337e",
+      "findings": [
+        "只读审阅（未修改、未重跑覆盖既有证据）",
+        "step 7 diff 未传 --approved-rules ⇒ 正式复跑须加 --approved-rules <R13 approved-rules.json>（本包 recheck 已带）",
+        "step 1/3/7c/8 用 || echo 吞掉退出码 ⇒ 总退出码可能为 0 而批准为空；正式复跑须逐步骤记录退出码",
+        "默认 OUT=/tmp/v152-int03-replay 且 rm -rf ⇒ 正式运行须指定新目录（不得覆盖既有证据）",
+        "默认 TEST_DATABASE_URL 指向 qa_metadata_test_v152_a5 ⇒ 正式运行须改指向当次独立测试库；禁止 5433 生产库"
+      ]
+    },
+    "formalRun": {
+      "status": "NOT_RUN",
+      "required": "40 道批准题 × 4 模式 = 160 条唯一主记录；题版+模式唯一；重试挂原记录；保留失败/超时/缺失；8×4 不得外推正式成绩",
+      "blockers": [
+        "业务批准 0/40",
+        "12 项争议未裁定",
+        "R13 approved-rules.json rules=[]",
+        "015-020 锚点/授权阻塞",
+        "R13/R15/R16 有效版本未合流",
+        "最终环境未定"
+      ]
+    }
+  }
+}

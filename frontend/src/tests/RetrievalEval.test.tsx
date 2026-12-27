@@ -18,6 +18,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ConfigProvider } from "antd";
 import antdZhCN from "antd/locale/zh_CN";
+import { MemoryRouter } from "react-router-dom";
 
 const apiMock = vi.hoisted(() => ({
   listRetrievalEvals: vi.fn(),
@@ -101,7 +102,9 @@ const FAIL_DETAIL = {
 function renderPage() {
   render(
     <ConfigProvider locale={antdZhCN}>
-      <RetrievalEvalPage />
+      <MemoryRouter initialEntries={["/retrieval-evals"]}>
+        <RetrievalEvalPage />
+      </MemoryRouter>
     </ConfigProvider>,
   );
 }

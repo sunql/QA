@@ -168,7 +168,8 @@ describe("GovernanceQualityPanel · 交互分支", () => {
     await waitFor(() => expect(screen.getByText("GOV-2")).toBeTruthy());
     // 计数列：新建 / 刷新 / 关单 / 重开
     expect(screen.getByText("+1 / ↻2 / ✓3 / ↺4")).toBeTruthy();
-    expect(screen.getByText("COMPLETED")).toBeTruthy();
+    // 枚举状态码按界面规范中文显示（不再直接显示 COMPLETED）。
+    expect(screen.getByText("已完成")).toBeTruthy();
   });
 
   it("页头「刷新」重新拉取汇总", async () => {
@@ -195,7 +196,7 @@ describe("GovernanceQualityPanel · 交互分支", () => {
       expect(screen.getByText("质量联查数据加载失败，请重试。")).toBeTruthy(),
     );
 
-    const alert = document.querySelector(".ant-alert");
+    const alert = document.querySelector(".ant-alert-error");
     expect(alert).toBeTruthy();
     fireEvent.click(within(alert as HTMLElement).getByRole("button"));
 

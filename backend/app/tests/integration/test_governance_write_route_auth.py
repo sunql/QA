@@ -110,6 +110,8 @@ _WRITE_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/api/v1/governance/quality/issues/{issueId}/acknowledge"),
         ("POST", "/api/v1/governance/quality/issues/{issueId}/resolve"),
         ("POST", "/api/v1/governance/quality/issues/{issueId}/recheck"),
+        # V1.5.2 · R14.T02：人工确认整改关联 = 治理写动作（改问题证据 + 审计流水）
+        ("POST", "/api/v1/governance/quality/issues/{issueId}/confirm-link"),
         # OPS-01 · V1.5.1 D 线：反馈闭环的治理写动作（导入 / 归因 / 裁定 /
         # 审批 / 重放登记 / 关闭）⇒ 跨组织治理 ⇒ admin。
         ("POST", "/api/v1/ops-feedback/ingest"),

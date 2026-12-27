@@ -9,6 +9,7 @@
 - ``POST /api/v1/governance/quality/issues/{id}/acknowledge``  认领 / 派单；
 - ``POST /api/v1/governance/quality/issues/{id}/resolve``      提交整改；
 - ``POST /api/v1/governance/quality/issues/{id}/recheck``      单条复检；
+- ``POST /api/v1/governance/quality/issues/{id}/confirm-link`` 人工确认整改关联（admin，可核才写）；
 - ``GET  /api/v1/governance/quality/summary``     汇总（**计数按可见范围**）；
 - ``GET  /api/v1/governance/quality/trend``       趋势（按可见范围）。
 
@@ -287,6 +288,34 @@ async def recheckQualityIssue(
     """**单条复检**：仍命中 ⇒ 保持原状；不再命中 ⇒ 关单并写关闭证据。"""
     issue = await scanner.recheckIssue(session, issueId=issueId, actor=_admin.userId)
     return _toIssueRead(issue)
+
+
+@router.post("/issues/{issueId}/confirm-link", response_model=GovQualityIssueRead)
+async def confirmQualityIssueLink(
+    issueId: int,
+    caseId: Annotated[int, Query(ge=1)],
+    _admin: CurrentUser = Depends(requireAdmin),
+    session: AsyncSession = Depends(getDb),
+    executionId: Annotated[str | None, Query(max_length=64)] = None,
+) -> GovQualityIssueRead:
+    """**人工确认整改关联**（admin）：把问题显式绑定到可核的反馈案件。
+
+    ⚠️ 「经确认的整改关联」（``CONFIRMED``）此前只来自自动证据（问题证据里
+    显式写了执行号 / 案件号）⇒ 本端点提供**最小**人工确认写面：只接受可核
+    关联（案件存在 + 对象命中 + 版本一致），不一致 ⇒ 404 / 422，不误配；
+    写入后两端 ``gov01-quality-link/v1`` 判定自然转 ``CONFIRMED``。
+    """
+    issue = await scanner.confirmIssueLink(
+        session,
+        issueId=issueId,
+        actor=_admin.userId,
+        caseId=caseId,
+        executionId=executionId,
+    )
+    context = await issueContext.buildIssueContext(
+        session, issue, isAdmin=isAdminUser(_admin)
+    )
+    return _toIssueRead(issue, context=context)
 
 
 @router.get("/summary", response_model=GovQualitySummaryRead)

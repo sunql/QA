@@ -1,5 +1,7 @@
 // OPS-01 · V1.5.1 D 线 —— 反馈闭环（与后端 ops_feedback 模型对齐）
 
+import type { GovBackLink } from "./governanceQuality";
+
 /** 闭环状态（单向推进）。 */
 export type OpsCaseState =
   | "OPEN"
@@ -112,6 +114,27 @@ export interface OpsExecutionSnapshot {
   degradationReasons?: string[];
 }
 
+/** 反馈追踪里的关联质量问题（标识级 + B4 关联判定）。 */
+export interface OpsFeedbackLinkedIssue {
+  id: number;
+  ruleKey: string;
+  status: string;
+  title: string;
+  versionKey: string;
+  owner: string | null;
+  /**
+   * 关联强度（``gov01-quality-link/v1`` 判定）：
+   * - ``CONFIRMED``：问题证据显式回链该执行号 / 反馈案件号；
+   * - ``POSSIBLE``：仅对象键相同（或仅版本相同）—— 未经确认，不得当整改关联。
+   * 旧响应可能缺省 ⇒ 前端按「未经确认」保守展示。
+   */
+  relation?: "CONFIRMED" | "POSSIBLE" | string;
+  /** 问题版本是否等于当前执行的答案版本 ``exec:<executionId>``。 */
+  versionMatch?: boolean;
+  /** 命中依据（``evidence.executionId`` / ``evidence.feedbackCaseId`` / ``objectKey``）。 */
+  matchedBy?: string[];
+}
+
 /** 反馈追踪标识（反馈 → 问题 → 原题；协议 ops01-feedback-trace/v1）。 */
 export interface OpsFeedbackTrace {
   protocolVersion: string;
@@ -138,17 +161,12 @@ export interface OpsFeedbackTrace {
     degraded: boolean | null;
     reasons: string[];
   };
-  linkedIssues: {
-    id: number;
-    ruleKey: string;
-    status: string;
-    title: string;
-    versionKey: string;
-    owner: string | null;
-  }[];
+  linkedIssues: OpsFeedbackLinkedIssue[];
   navigation: {
     feedbackPath: string;
     qualityPath: string;
     originalExecutionId: string;
+    /** B4 受权回链参数（``gov01-quality-link/v1``）；缺省 ⇒ 给安全退路，不猜 URL。 */
+    backLink?: GovBackLink | null;
   };
 }

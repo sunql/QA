@@ -3594,17 +3594,19 @@ export const enUS = {
     description: "Description",
     updatedTime: "Updated Time"
   },
-  filters: {
-    code: "Code",
-    name: "Name"
-  },
   modal: {
     createTitle: "New Business Object",
     editTitle: "Edit Business Object",
-    confirmDelete: "Delete business object \"{code}\"?"
+    confirmDelete: "Delete business object \"{code}\"?",
+    deleteConfirmHint:
+      "Deleting cannot be undone. If the object is still referenced by entity mappings, feature definitions or document entity relations, the system will refuse and tell you who references it.",
+    scopeHint:
+      "You are only changing the registry record of the business object: no business data and no published ontology is modified."
   },
   messages: {
     loadFailed: "Failed to load business objects",
+    loadFailedHint:
+      "Click \"Retry\" to load again; if it keeps failing, send the raw information below to your administrator.",
     createSuccess: "Created",
     updateSuccess: "Updated",
     deleteSuccess: "Deleted",
@@ -3624,11 +3626,172 @@ export const enUS = {
     noDomain: "No enabled data domains",
     graphLabelAuto: "(auto-filled after picking a header class)",
     noClass: "No ontology classes available",
-    codeNew: "e.g. INVOICE (uppercase letters, digits, underscore; 1-20 chars)"
+    codeNew: "e.g. INVOICE (uppercase letters, digits, underscore; 1-20 chars)",
+    headerClassOccupied: "already used by business object \"{code}\"",
+    nameWithCode: "{name} ({code})",
+    classWithAlias: "{name} ({alias})"
   },
   validation: {
     codeFormat: "Code must be uppercase letters, digits, or underscore; 1-20 chars",
     attachedEqualsPrimary: "Attached domains cannot duplicate the primary domain"
+  },
+  // ── UI usability (界面可用性与可理解性规范): intro / action cost / column hints ──
+  intro: {
+    title: "What is this page for?",
+    purpose:
+      "A business object is one kind of \"thing\" in the business — the shared definition, the owning data domain and the ontology class it attaches to are all recorded in the registry on this page.",
+    analogy:
+      "Analogy: like the shelf labels in a warehouse — with one shared registry in place, later Q&A, reports and the graph know which data a business term actually refers to.",
+    workflowTitle: "The workflow has four steps:",
+    step1:
+      "Step 1 · Register: click \"New business object\" and enter the code, name and owning data domain. Registration only — no business data is touched.",
+    step2:
+      "Step 2 · Attach to ontology: pick an ontology class (header class); the business object is then connected to the ontology and can enter the graph and Q&A.",
+    step3:
+      "Step 3 · Fill in: click the name to open the Object Workbench, then add fields, link KPIs and configure relations between objects.",
+    step4:
+      "Step 4 · Publish: fields and relations are ontology drafts — publish them on the ontology canvas before they take effect in Q&A.",
+    boundaryTitle: "Side-effect boundary (what this page does and does not change):",
+    boundaryRegistry:
+      "· Creating / editing / deleting here only changes the business object registry. No business data table and no published ontology is modified.",
+    boundaryOntology:
+      "· Picking an ontology class only attaches a reference; the fields and relations of that class are still managed in the Object Workbench / Ontology admin.",
+    boundaryModeling:
+      "· Compared with AI modeling: AI modeling proposes candidate objects and fields for you, while this page is for manual registration and cross-checking. Both produce drafts; nothing affects live Q&A before publishing."
+  },
+  actionHint: {
+    create:
+      "Register a new business object: code, name, data domain and ontology class. Only registry data is written, no business data is touched; after saving you go straight to the Object Workbench to add fields.",
+    modeling:
+      "Let AI propose business objects and fields from your tables and documents. AI only produces candidates; nothing is published until you confirm each one and publish the draft.",
+    edit:
+      "Change this business object's registry data (name / primary domain / attached domains / ontology class). The code cannot be changed. Saving updates the registry immediately and does not touch business data.",
+    delete:
+      "Delete this business object. This cannot be undone; if it is still referenced by entity mappings, feature definitions or document entity relations, the system will refuse and tell you who references it.",
+    list: "List view: compare the registry data of every business object row by row.",
+    card:
+      "Card view: scan many business objects at a glance. Both views show the same data under the same filters.",
+    domain:
+      "Filter by data domain. The domain says which block of business data the object belongs to and also drives Agent authorization scope.",
+    status:
+      "Filter by binding state: \"Bound to a class\" = already connected to the ontology; \"Pending\" = no ontology class yet (such objects take no part in the graph or Q&A).",
+    search: "Fuzzy search by code or name, case-insensitive.",
+    save:
+      "Save the registry data. The registry changes immediately; nothing is published to the ontology and no business data is modified."
+  },
+  colHint: {
+    code:
+      "The unique identifier of a business object (uppercase letters / digits / underscore, 1-20 chars). Used for API calls and log lookups; it cannot be changed after creation.",
+    name: "The business-facing name. This is what Q&A answers and reports show.",
+    primaryDomain:
+      "Which data domain this object belongs to. Exactly one; it also drives Agent authorization scope.",
+    attachedDomains:
+      "Extra data domains this object also takes part in (multiple allowed). Cannot duplicate the primary domain; leaving it empty means the primary domain only.",
+    graphLabel:
+      "The ontology class name, which is also this object's label in the graph. Auto-derived from the selected ontology class and not editable by hand.",
+    description:
+      "What business concept this object stands for and what to watch out for. Written for humans; it takes part in no computation.",
+    actions: "Edit or delete this business object. Administrators only."
+  },
+  filters: {
+    allDomains: "All domains",
+    allStatus: "All states",
+    bound: "Bound to a class",
+    unbound: "Pending (no ontology class)",
+    searchPlaceholder: "Search business objects (code / name)",
+    total: "{count} in total",
+    empty: "No matching business objects. Try another keyword or relax the filters."
+  },
+  groups: {
+    identity: "1. Identity · what this object is called",
+    ownership: "2. Ownership · which block of business data it belongs to",
+    ontology: "3. Ontology · which ontology class it attaches to",
+    note: "4. Notes · extra business meaning"
+  },
+  module: {
+    label: "Owned by: {module}",
+    identity: "Identity",
+    ownership: "Ownership",
+    ontology: "Ontology",
+    note: "Notes"
+  },
+  fieldHint: {
+    code:
+      "{module} · uppercase letters, digits and underscore only (1-20 chars). Cannot be changed after creation — to change it you must delete and recreate.",
+    name: "{module} · the human-facing name shown in Q&A and reports. Up to 100 chars.",
+    primaryDomain:
+      "{module} · required, exactly one. It decides which block of business data the object belongs to and drives Agent authorization scope.",
+    attachedDomains:
+      "{module} · leave empty to belong to the primary domain only. Cannot duplicate the primary domain; filling it makes the object take part in those domains too.",
+    headerClassId:
+      "{module} · leave empty to stay unattached (the object is then marked \"Pending\" and takes no part in the graph or Q&A). One ontology class can only carry one business object; already-taken ones are marked.",
+    graphLabel:
+      "{module} · auto-derived from the selected ontology class and read-only. It follows the class you pick.",
+    description: "{module} · leave empty for no description; it affects nothing."
+  },
+  blockers: {
+    title: "Cannot save yet — handle these first:",
+    codeRequired: "Code is required.",
+    codeFormat: "Code may only use uppercase letters, digits and underscore (1-20 chars).",
+    codeDuplicate: "Code \"{code}\" is already taken by another business object; pick another one.",
+    nameRequired: "Name is required.",
+    domainRequired: "Pick a primary data domain.",
+    attachedEqualsPrimary: "An attached domain cannot be the same as the primary domain.",
+    headerClassOccupied:
+      "Ontology class \"{className}\" is already used by business object \"{owner}\"; one ontology class can only carry one business object, so please pick another class."
+  },
+  errors: {
+    denied: "You are not allowed to maintain this business object.",
+    deniedHint:
+      "Creating / editing / deleting business objects requires administrator rights. Ask your system administrator to grant them, then try again.",
+    notFound: "The business object does not exist, or it has been deleted.",
+    notFoundHint: "Go back to the list, refresh it and pick the object again.",
+    conflict: "Saving did not succeed: the data conflicts with an existing record.",
+    conflictHint:
+      "Refresh the list to see the latest state and try again. If it keeps happening, send the raw information below to your administrator.",
+    codeConflict: "Saving did not succeed: that object code already exists.",
+    codeConflictHint:
+      "The code is a unique identifier and cannot be changed after creation. Please pick another code (for example appending the business year).",
+    headerConflict: "Saving did not succeed: the selected ontology class is already used by another business object.",
+    headerConflictHint:
+      "One ontology class can only carry one business object. Please pick another class; to really switch, first detach it on the original business object.",
+    domainConflict: "Saving did not succeed: an attached domain duplicates the primary domain.",
+    domainConflictHint: "Remove the attached domain entry that is the same as the primary domain.",
+    inUse: "Deleting did not succeed: this business object is still referenced by other modules.",
+    inUseHint:
+      "Remove those references (entity mappings / feature definitions / document entity relations) first, then delete. You can find the references in the matching modules.",
+    missingRef: "Saving did not succeed: the referenced data domain or ontology class no longer exists (it may have been disabled or deleted).",
+    missingRefHint: "Pick a data domain or ontology class that is still enabled.",
+    validation: "Saving did not succeed: the submitted content failed a backend validation.",
+    validationHint:
+      "Check what you entered in the dialog; the raw error information is shown below — send it to your administrator if it keeps happening.",
+    graphLabelMismatch:
+      "Saving did not succeed: the selected ontology class and the graph label do not match.",
+    graphLabelMismatchHint:
+      "Pick the ontology class again (the graph label follows it); to unbind it on purpose, clear the class and then save.",
+    network: "The server could not be reached, so the request was never sent.",
+    networkHint: "Check your network and click \"Retry\".",
+    unknown: "The operation did not succeed.",
+    unknownHint:
+      "Try again later; if it keeps happening, send the raw error information below to your administrator.",
+    rawInfo: "Raw information: {detail}"
+  },
+  detail: {
+    deniedTitle: "This business object cannot be opened",
+    deniedDesc:
+      "You are not allowed to access it, or it does not exist. Go back to the list and pick another one.",
+    back: "Back to list"
+  },
+  referenceLoadFailed: "The reference lists could not be loaded (data domains / ontology classes).",
+  referenceLoadFailedHint:
+    "Click \"Retry\" to load them again; saving is blocked while they are missing, so you cannot pick the wrong object.",
+  identifiers: {
+    code: "Object code",
+    domain: "Data domain",
+    graphLabel: "Ontology class"
+  },
+  domain: {
+    unknown: "Data domain {code}"
   }
 },
   objectWorkbench: {

@@ -3595,17 +3595,19 @@ export const zhCN = {
     description: "描述",
     updatedTime: "更新时间"
   },
-  filters: {
-    code: "代码",
-    name: "名称"
-  },
   modal: {
     createTitle: "新建业务对象",
     editTitle: "编辑业务对象",
-    confirmDelete: "确定删除业务对象「{code}」？"
+    confirmDelete: "确定删除业务对象「{code}」？",
+    deleteConfirmHint:
+      "删除后不可撤销。若该对象已被编码映射、特征目录或文档实体关系引用，系统会拒绝删除并告诉你是谁在引用。",
+    scopeHint:
+      "这里改的只是「业务对象名册」上的登记信息：不会改业务数据，也不会改已生效的本体。"
   },
   messages: {
     loadFailed: "加载业务对象失败",
+    loadFailedHint:
+      "请点「重试」重新加载；若反复失败，请把下面的原始信息反馈给管理员。",
     createSuccess: "创建成功",
     updateSuccess: "更新成功",
     deleteSuccess: "删除成功",
@@ -3625,11 +3627,170 @@ export const zhCN = {
     noDomain: "暂无启用中的数据域",
     graphLabelAuto: "（选本体类后自动填充）",
     noClass: "暂无本体类",
-    codeNew: "例如 INVOICE（仅大写字母、数字、下划线，1-20 字符）"
+    codeNew: "例如 INVOICE（仅大写字母、数字、下划线，1-20 字符）",
+    headerClassOccupied: "已被业务对象「{code}」占用",
+    nameWithCode: "{name}（{code}）",
+    classWithAlias: "{name}（{alias}）"
   },
   validation: {
     codeFormat: "代码必须为大写字母 / 数字 / 下划线，1-20 字符",
     attachedEqualsPrimary: "附加数据域不能与主数据域相同"
+  },
+  // ── 界面可用性（《界面可用性与可理解性规范》）：顶部说明 / 动作代价 / 列说明 ──
+  intro: {
+    title: "这页是干什么的？",
+    purpose:
+      "业务对象 = 业务里的一类「东西」——一类业务共有的口径、归属的数据域、接上的本体类，都登记在这一页的名册上。",
+    analogy:
+      "类比：像仓库给每一类货贴的「货架标签」——先有这份统一名册，后面问答、报表、图谱才知道你说的某个业务名词，到底指哪一类数据。",
+    workflowTitle: "工作流一共四步：",
+    step1:
+      "第 1 步 · 登记：点右上角「新建业务对象」，写下代码、名称、所属数据域。只登记，不动业务数据。",
+    step2:
+      "第 2 步 · 接本体：给它选一个「本体类」（头表类），业务对象就接到了本体上，才能进图谱和问答。",
+    step3:
+      "第 3 步 · 补内容：点名称进「对象工作台」，补字段、关联指标、配置对象之间的关系。",
+    step4:
+      "第 4 步 · 发布：字段与关系属于本体草稿，需要到本体画布里「发布」之后才对问答生效。",
+    boundaryTitle: "副作用边界（这一页改了什么、没改什么）：",
+    boundaryRegistry:
+      "· 在本页新建 / 编辑 / 删除，只改「业务对象名册」这一份登记信息。不会改任何业务数据表，也不会改已生效的本体。",
+    boundaryOntology:
+      "· 选本体类只是「挂一个引用」，本体类自身的字段和关系仍由「对象工作台 / 本体管理」负责。",
+    boundaryModeling:
+      "· 和「AI 建模」的区别：AI 建模是让 AI 帮你猜出有哪些业务对象和字段；本页是人工登记与核对。两边产出的都是草稿，发布前不影响线上问答。"
+  },
+  actionHint: {
+    create:
+      "新建一个业务对象：登记代码、名称、归属数据域和本体类。只写登记信息，不碰业务数据；保存后直接进入对象工作台继续补字段。",
+    modeling:
+      "让 AI 从表和文档里自动提出业务对象与字段建议。AI 只出候选，你逐条确认后才生成草稿，不会自动发布。",
+    edit:
+      "修改这个业务对象的登记信息（名称 / 主数据域 / 附加数据域 / 本体类）。代码不可修改。保存立即改报名册，不影响业务数据。",
+    delete:
+      "删除这个业务对象。不可撤销；若它已被编码映射、特征目录或文档实体关系引用，系统会拒绝并告诉你是谁在引用。",
+    list: "列表视图：逐条比对每个业务对象的登记信息，适合核对细节。",
+    card:
+      "卡片视图：一屏看多个业务对象的概况，适合快速浏览。两种视图是同一份数据、同一套筛选条件。",
+    domain:
+      "按数据域过滤。数据域表示这个对象归属哪块业务数据，也决定 Agent 的授权范围。",
+    status:
+      "按绑定状态过滤：「已绑本体类」= 已经接到本体上；「待完善」= 还没选本体类（这类对象不参与图谱与问答）。",
+    search: "按代码或名称模糊搜索，不区分大小写。",
+    save:
+      "保存登记信息。保存后立即改报名册；不会自动发布本体，也不会修改业务数据。"
+  },
+  colHint: {
+    code:
+      "业务对象的唯一标识（大写字母 / 数字 / 下划线，1-20 位）。用于接口调用和日志反查，创建后不可修改。",
+    name: "给人看的业务名称。问答和报表里显示的就是它。",
+    primaryDomain:
+      "这个对象归属哪个数据域。有且只有一个；它同时决定 Agent 的授权范围。",
+    attachedDomains:
+      "额外参与的其它数据域（可多个）。不能与主数据域重复；留空表示只归属主数据域。",
+    graphLabel:
+      "本体类的名字，也是这个对象在图谱里的标签。由所选本体类自动派生，不能手工修改。",
+    description:
+      "这个对象代表什么业务概念、有哪些注意事项。给人看的说明，不参与任何计算。",
+    actions: "修改或删除这个业务对象。只有管理员可用。"
+  },
+  filters: {
+    allDomains: "全部域",
+    allStatus: "全部状态",
+    bound: "已绑本体类",
+    unbound: "待完善（未绑本体类）",
+    searchPlaceholder: "搜索业务对象（代码 / 名称）",
+    total: "共 {count} 个",
+    empty: "没有匹配的业务对象。换一个关键词，或把筛选条件放宽一些。"
+  },
+  groups: {
+    identity: "一、标识 · 这个对象叫什么",
+    ownership: "二、归属 · 这个对象归哪块业务",
+    ontology: "三、本体 · 这个对象接到本体哪一类",
+    note: "四、说明 · 补充业务含义"
+  },
+  module: {
+    label: "归属：{module}",
+    identity: "标识",
+    ownership: "归属",
+    ontology: "本体",
+    note: "说明"
+  },
+  fieldHint: {
+    code:
+      "{module} · 只能用大写字母、数字、下划线（1-20 位）。创建后不可修改，需要换只能删掉重建。",
+    name: "{module} · 给人看的名字，问答和报表里显示它。最长 100 字。",
+    primaryDomain:
+      "{module} · 必填，有且只有一个。它决定这个对象归哪块业务数据，也决定 Agent 的授权范围。",
+    attachedDomains:
+      "{module} · 留空 = 只归属主数据域。不能与主数据域重复；填了就额外参与这些域的取数。",
+    headerClassId:
+      "{module} · 留空 = 暂不接本体（对象会标成「待完善」，不参与图谱与问答）。一个本体类只能挂一个业务对象，已被占用的会标出来。",
+    graphLabel:
+      "{module} · 由所选本体类自动派生，只读。换个本体类它会跟着变。",
+    description: "{module} · 留空 = 没有描述，不影响任何功能。"
+  },
+  blockers: {
+    title: "还不能保存，先处理下面这些：",
+    codeRequired: "代码必填。",
+    codeFormat: "代码只能用大写字母、数字和下划线（1-20 位）。",
+    codeDuplicate: "代码「{code}」已被另一个业务对象占用，请换一个。",
+    nameRequired: "名称必填。",
+    domainRequired: "必须选一个主数据域。",
+    attachedEqualsPrimary: "附加数据域不能与主数据域相同。",
+    headerClassOccupied:
+      "本体类「{className}」已被业务对象「{owner}」占用；一个本体类只能挂一个业务对象，请改选其它本体类。"
+  },
+  errors: {
+    denied: "没有维护这个业务对象的权限。",
+    deniedHint:
+      "新建 / 修改 / 删除业务对象需要管理员权限。请联系系统管理员为你开通后重试。",
+    notFound: "业务对象不存在，或者已经被删除。",
+    notFoundHint: "回到列表刷新一下，重新选择要操作的对象。",
+    conflict: "保存没有成功：数据与现有记录冲突。",
+    conflictHint:
+      "刷新列表查看最新状态后再试；如果反复出现，请把下面的原始信息反馈给管理员。",
+    codeConflict: "保存没有成功：对象代码已存在。",
+    codeConflictHint:
+      "代码是唯一标识，创建后不能改。请换一个代码（例如在末尾加上业务年份）。",
+    headerConflict: "保存没有成功：所选本体类已被另一个业务对象占用。",
+    headerConflictHint:
+      "一个本体类只能挂一个业务对象。请改选其它本体类；确实要换，请先在原业务对象上解除绑定。",
+    domainConflict: "保存没有成功：附加数据域与主数据域重复。",
+    domainConflictHint: "把附加数据域里与主数据域相同的那一项去掉即可。",
+    inUse: "删除没有成功：这个业务对象正被别的模块引用。",
+    inUseHint:
+      "先解除这些引用（编码映射 / 特征目录 / 文档实体关系）再删除；引用关系可在对应模块里查到。",
+    missingRef: "保存没有成功：引用的数据域或本体类不存在（可能已被停用或删除）。",
+    missingRefHint: "重新选择一个仍然启用的数据域或本体类。",
+    validation: "保存没有成功：提交的内容未通过校验。",
+    validationHint:
+      "请检查弹窗里填写的内容；下方附有原始错误信息，若反复出现请反馈给管理员。",
+    graphLabelMismatch: "保存没有成功：所选本体类与图标签对不上。",
+    graphLabelMismatchHint:
+      "重新选一次本体类（图标签会自动跟着变）；若确实要解绑，清空本体类后再保存。",
+    network: "没能连上服务器，请求没有发出去。",
+    networkHint: "检查网络后点「重试」。",
+    unknown: "操作没有成功。",
+    unknownHint:
+      "稍后再试；若反复出现，请把下面的原始错误信息反馈给管理员。",
+    rawInfo: "原始信息：{detail}"
+  },
+  detail: {
+    deniedTitle: "无法访问该业务对象",
+    deniedDesc: "无权访问该对象，或对象不存在。请返回列表重新选择。",
+    back: "返回列表"
+  },
+  referenceLoadFailed: "参考清单没加载出来（数据域 / 本体类）。",
+  referenceLoadFailedHint:
+    "先点「重试」把清单拉回来；清单没回来之前不能保存，避免选到不对的对象。",
+  identifiers: {
+    code: "对象代码",
+    domain: "数据域",
+    graphLabel: "本体类"
+  },
+  domain: {
+    unknown: "数据域 {code}"
   }
 },
   objectWorkbench: {

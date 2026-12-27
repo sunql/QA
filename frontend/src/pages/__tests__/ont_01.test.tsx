@@ -164,7 +164,7 @@ describe("ONT-01 目录交互（T03/T04）", () => {
     // 找不到特定 select 时按文案定位
     const statusItem = screen.getByText("全部状态").closest(".ant-select") as HTMLElement;
     fireEvent.mouseDown(statusItem.querySelector(".ant-select-selector") as HTMLElement);
-    fireEvent.click(await within(document.body).findByText("待完善"));
+    fireEvent.click(await within(document.body).findByText("待完善（未绑本体类）"));
 
     await waitFor(() => expect(listCodes()).toEqual(["NCR"]));
     void statusSelect;
@@ -206,7 +206,7 @@ describe("ONT-01 目录交互（T03/T04）", () => {
     await waitFor(() => expect(screen.getByText(/共 6 个/)).toBeInTheDocument());
     const search = screen.getByPlaceholderText(/搜索业务对象/);
     fireEvent.change(search, { target: { value: "不存在的东西" } });
-    await waitFor(() => expect(screen.getByText("暂无匹配对象")).toBeInTheDocument(), { timeout: 2000 });
+    await waitFor(() => expect(screen.getByText(/没有匹配的业务对象/)).toBeInTheDocument(), { timeout: 2000 });
   });
 
   it("shows error alert and retries successfully", async () => {
@@ -348,7 +348,7 @@ describe("D02 目录授权（V13-01 / C02 / C05 / C06 / X02 / C08）", () => {
     });
     await waitFor(() => expect(cardCodes()).toHaveLength(0));
     expect(screen.getByText(/共 0 个/)).toBeInTheDocument();
-    expect(screen.getByText("暂无匹配对象")).toBeInTheDocument();
+    expect(screen.getByText(/没有匹配的业务对象/)).toBeInTheDocument();
     expect(document.body.textContent).not.toContain("采购订单");
   });
 
@@ -397,7 +397,7 @@ describe("D02 目录授权（V13-01 / C02 / C05 / C06 / X02 / C08）", () => {
     );
     // 失败/超时不得显示「共 0 个」假零，也不得显示空态
     expect(screen.queryByText(/共 0 个/)).toBeNull();
-    expect(screen.queryByText("暂无匹配对象")).toBeNull();
+    expect(screen.queryByText(/没有匹配的业务对象/)).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: /重\s*试/ }));
     await waitFor(() => expect(listCodes()).toHaveLength(6));

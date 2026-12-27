@@ -13,6 +13,8 @@
 
 from __future__ import annotations
 
+import calendar
+import json
 import re
 from datetime import date
 
@@ -25,6 +27,7 @@ from app.services.object_instance_query import (
 )
 from app.services.procurement_query_utils import SqlDialect
 from app.tests.int06 import ddl, scenarios, snapshot
+from scripts import int06_crossdb_drill as drill
 
 TODAY = snapshot.FIXED_TODAY
 DIALECTS = ddl.DIALECTS
@@ -262,3 +265,103 @@ def test_snapshot_digest_is_order_independent() -> None:
     rows = [("A", "1"), ("B", "2"), ("C", "3")]
     assert snapshot.digestRows(rows) == snapshot.digestRows(list(reversed(rows)))
     assert snapshot.digestRows(rows) != snapshot.digestRows(rows[:2])
+
+
+def test_snapshot_covers_month_end_and_midnight_samples() -> None:
+    """C02 补测样本：月末日期（E1=11-30）与午夜时刻（D2=本地 00:00+08）在快照里。"""
+    e1 = next(row for row in snapshot.ORDER_ROWS if row[0] == "PO08")
+    monthEnd = date.fromisoformat(e1[3])
+    lastDay = calendar.monthrange(monthEnd.year, monthEnd.month)[1]
+    assert monthEnd.day == lastDay, f"E1 ORDER_DATE 应为月末日，实得 {monthEnd}"
+    d2 = next(row for row in snapshot.ORDER_ROWS if row[0] == "PO01" and row[1] == 20)
+    assert d2[12] == "2026-12-14T00:00:00+08:00"
+    assert snapshot.TRUTH_ANCHORS["TZ_midnight_promise_utc"] == (
+        "2026-12-13T16:00:00.000Z"
+    )
+
+
+# ── 演练 CLI 配置与帮助（Δ：先核 --help / 配置） ────────────────────────────
+def test_drill_accepts_documented_dry_run_flag(capsys) -> None:
+    """``--dry-run`` 是文档化开关（旧实现会报 unrecognized arguments）。"""
+    assert drill.main(["--dialect", "oracle", "--dry-run"]) == 0
+    out = capsys.readouterr().out
+    assert "== INT-06 三库对照 · 方言 oracle ==" in out
+    assert "OFFSET" in out and "FETCH FIRST" in out
+
+
+def test_drill_reads_env_config_when_flags_absent(
+    monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    """文档/记录表里的 ``INT06_DIALECT`` 环境变量必须真的生效。"""
+    monkeypatch.setenv("INT06_DIALECT", "mysql")
+    monkeypatch.delenv("INT06_DSN", raising=False)
+    assert drill.main(["--dry-run"]) == 0
+    out = capsys.readouterr().out
+    assert "方言 mysql" in out
+    assert "LIMIT" in out
+
+
+def test_drill_rejects_unknown_env_dialect(
+    monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    monkeypatch.setenv("INT06_DIALECT", "sqlite")
+    assert drill.main(["--dry-run"]) == 2
+    assert "未知方言" in capsys.readouterr().err
+
+
+def test_drill_requires_dsn_for_run_mode(
+    monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    monkeypatch.delenv("INT06_DSN", raising=False)
+    assert drill.main(["--dialect", "mysql", "--load"]) == 2
+    assert "INT06_DSN" in capsys.readouterr().err
+
+
+def test_drill_parse_dsn_builds_driver_specific_params() -> None:
+    """MySQL / Oracle 驱动不接受 URL 字符串 ⇒ 必须先解析成关键字参数。"""
+    assert drill._parseDsn(
+        "mysql", "mysql://u:p%40ss@db.example:3307/int06"
+    ) == {
+        "host": "db.example",
+        "port": 3307,
+        "user": "u",
+        "password": "p@ss",
+        "db": "int06",
+    }
+    assert drill._parseDsn(
+        "oracle", "oracledb://usr:pw@ora.example:1521/?service_name=THBI"
+    ) == {"user": "usr", "password": "pw", "dsn": "ora.example:1521/THBI"}
+    assert drill._parseDsn(
+        "postgresql", "postgresql://u:p@localhost:5434/db"
+    ) == {"dsn": "postgresql://u:p@localhost:5434/db"}
+
+
+@pytest.mark.parametrize(
+    ("dialect", "dsn", "reason"),
+    [
+        ("mysql", "postgresql://u:p@h:3306/db", "scheme"),
+        ("oracle", "oracledb://u:p@h:1521/", "service_name"),
+        ("oracle", "oracledb://h:1521/?service_name=THBI", "用户名"),
+        ("postgresql", "postgresql://", "主机"),
+    ],
+)
+def test_drill_parse_dsn_rejects_mismatch_or_missing_parts(
+    dialect: str, dsn: str, reason: str
+) -> None:
+    with pytest.raises(ValueError, match=reason):
+        drill._parseDsn(dialect, dsn)
+
+
+def test_drill_compare_flags_missing_row_digest_as_mismatch(tmp_path) -> None:
+    """C01：任一场景摘要与参照不等（如漏装一行）⇒ 对照被提前阻止。"""
+    reference = tmp_path / "ref.json"
+    reference.write_text(
+        json.dumps({"digests": {"summary_A": "aaa"}}), encoding="utf-8"
+    )
+    records = [
+        {"scenario": "summary_A", "digest": "bbb"},
+        {"scenario": "count_A", "digest": "ccc"},
+    ]
+    assert drill._compare(records, reference) == 2
+    assert records[0]["status"] == "mismatch"
+    assert records[1]["status"] == "unknown_scenario"

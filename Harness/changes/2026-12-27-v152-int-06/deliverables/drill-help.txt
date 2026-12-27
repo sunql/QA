@@ -1,0 +1,19 @@
+usage: int06_crossdb_drill.py [-h] [--dialect {oracle,mysql,postgresql}]
+                              [--dsn DSN] [--dry-run] [--load]
+                              [--emit-csv EMIT_CSV] [--compare COMPARE]
+
+INT-06 三库对照演练
+
+options:
+  -h, --help            show this help message and exit
+  --dialect {oracle,mysql,postgresql}
+                        目标方言（默认取 INT06_DIALECT 或 postgresql）
+  --dsn DSN             目标实例 DSN（默认取 INT06_DSN；只读隔离实例）
+  --dry-run             只打印该方言的执行计划，不连库
+  --load                装载快照（会 DROP 同名表）
+  --emit-csv EMIT_CSV   记录表输出路径
+  --compare COMPARE     PG 参照摘要 JSON 路径
+
+环境变量（命令行未给时生效）：INT06_DIALECT（默认 postgresql）、INT06_DSN。DSN 示例：postgresql://user
+:pwd@host:5432/db、mysql://user:pwd@host:3306/db、oracledb://user:pwd@host:1521/
+?service_name=SVC

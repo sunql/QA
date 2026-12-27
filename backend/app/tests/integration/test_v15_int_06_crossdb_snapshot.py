@@ -15,18 +15,46 @@ ONT-04 集成夹具覆盖（`test_v15_int_01_unified_semantic_query.py`）；本
 
 from __future__ import annotations
 
+import asyncio
+import calendar
 import json
+import time
+from datetime import date
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import asyncpg
 import pytest
 from sqlalchemy.engine import make_url
 
+from app.domain.enums import DataSourceType
+from app.domain.exceptions import TableAclUnavailable
+from app.infrastructure import business_db_pool as pool
+from app.infrastructure.request_scope import RequestScope, resetScope, setScope
+from app.services.kpi_execution_service import KpiExecutionService
 from app.tests._pg_support import resolveTestDatabaseUrl
 from app.tests.int06 import ddl, loader, scenarios, snapshot
+from scripts import int06_crossdb_drill as drill
 
 pytestmark = pytest.mark.asyncio
+
+#: 慢查询（通过 SQL Guard：非黑名单函数；按行生成 2 亿行耗时数秒）。
+SLOW_QUERY = (
+    "SELECT COUNT(*) AS C FROM generate_series(1, 200000000) AS g(n)"
+)
+SLOW_QUERY_PATTERN = "%generate_series(1, 200000000)%"
+
+
+def _pgConnectArgs() -> dict[str, Any]:
+    url = make_url(resolveTestDatabaseUrl())
+    return {
+        "host": url.host or "localhost",
+        "port": url.port or 5432,
+        "user": url.username,
+        "password": url.password,
+        "database": url.database,
+    }
 
 #: 快照 schema（PG 侧；Oracle / MySQL 用同名不同大小写，见 DIALECT_NAMES）。
 MAIN_SCHEMA = "int06"
@@ -37,7 +65,7 @@ DIGEST_REFERENCE = (
     Path(__file__).resolve().parents[4]
     / "Harness"
     / "changes"
-    / "2026-12-23-v15-int06"
+    / "2026-12-27-v152-int-06"
     / "deliverables"
     / "pg-reference-digests.json"
 )
@@ -54,14 +82,7 @@ def _num(row: dict[str, Any], name: str) -> str:
 @pytest.fixture()
 async def snapshotDb():
     """装载快照的真实 PG 库（schema 隔离；用完销毁）。"""
-    url = make_url(resolveTestDatabaseUrl())
-    connection = await asyncpg.connect(
-        host=url.host or "localhost",
-        port=url.port or 5432,
-        user=url.username,
-        password=url.password,
-        database=url.database,
-    )
+    connection = await asyncpg.connect(**_pgConnectArgs())
     executor = loader.executorFor("postgresql", connection)
     await loader.loadSnapshot(
         executor,
@@ -76,6 +97,57 @@ async def snapshotDb():
         await connection.execute(f"DROP SCHEMA IF EXISTS {MAIN_SCHEMA} CASCADE")
         await connection.execute(f"DROP SCHEMA IF EXISTS {OTHER_SCHEMA} CASCADE")
         await connection.close()
+
+
+@pytest.fixture()
+async def monitorDb():
+    """独立监控连接（查 ``pg_stat_activity`` 用，不被被测连接占用）。"""
+    connection = await asyncpg.connect(**_pgConnectArgs())
+    try:
+        yield connection
+    finally:
+        await connection.close()
+
+
+@pytest.fixture()
+async def pgAdapter():
+    """真实 ``BusinessDbAdapter``（PG 测试库；系统作用域只读执行）。"""
+    url = make_url(resolveTestDatabaseUrl())
+    adapter = pool.build_adapter(
+        DataSourceType.POSTGRESQL,
+        url.host or "localhost",
+        url.port or 5432,
+        url.database or "",
+        url.username or "",
+        url.password or "",
+    )
+    token = setScope(RequestScope(scope_kind="system"))
+    try:
+        yield adapter
+    finally:
+        resetScope(token)
+        await adapter.dispose()
+
+
+async def _countActiveSlowQueries(monitor: asyncpg.Connection) -> int:
+    rows = await monitor.fetch(
+        "SELECT COUNT(*) AS n FROM pg_stat_activity "
+        "WHERE datname = current_database() AND state = 'active' "
+        "AND query ILIKE $1 AND pid <> pg_backend_pid()",
+        SLOW_QUERY_PATTERN,
+    )
+    return int(rows[0]["n"])
+
+
+async def _waitNoActiveSlowQueries(
+    monitor: asyncpg.Connection, timeoutSeconds: float = 5.0
+) -> int:
+    deadline = time.monotonic() + timeoutSeconds
+    active = await _countActiveSlowQueries(monitor)
+    while active and time.monotonic() < deadline:
+        await asyncio.sleep(0.1)
+        active = await _countActiveSlowQueries(monitor)
+    return active
 
 
 async def _run(executor, dialect: str = "postgresql") -> dict[str, list[dict]]:
@@ -257,3 +329,155 @@ async def test_pg_digests_match_checked_in_reference(snapshotDb) -> None:
         "PG 参照摘要与入库值不一致 ⇒ 快照或口径漂移；"
         "确认变更后需同步更新 deliverables/pg-reference-digests.json"
     )
+
+
+async def test_c01_missing_row_blocks_comparison_before_equality(
+    snapshotDb,
+) -> None:
+    """C01：故意漏装一行 ⇒ 摘要差异 + 行数核对都能提前阻止对照。"""
+    await snapshotDb.run(
+        "DELETE FROM int06.dwd_goods_receipt_dtl "
+        "WHERE PO_NO = 'PO02' AND ORG_CODE = 'A'"
+    )
+    with pytest.raises(RuntimeError, match="行数不一致"):
+        await loader.verifyLoadedSnapshot(
+            snapshotDb, "postgresql", schema=MAIN_SCHEMA, other=OTHER_SCHEMA
+        )
+    items = scenarios.scenarios("postgresql", schema=MAIN_SCHEMA)
+    digests = {
+        item.id: scenarios.scenarioDigest(
+            item, await loader.queryRows(snapshotDb, item.sql)
+        )
+        for item in items
+    }
+    reference = json.loads(DIGEST_REFERENCE.read_text(encoding="utf-8"))["digests"]
+    mismatched = [key for key in reference if digests[key] != reference[key]]
+    assert mismatched, "漏装一行后摘要必须出现差异"
+    records = [
+        {"scenario": key, "digest": value} for key, value in digests.items()
+    ]
+    assert drill._compare(records, DIGEST_REFERENCE) == len(mismatched)
+
+
+async def test_c02_midnight_and_month_end_samples(snapshotDb) -> None:
+    """C02 补测：月末订单日（E1=11-30）在窗内被计入；午夜时刻归一到同一 UTC。"""
+    results = await _run(snapshotDb)
+
+    instants = {str(_pick(row, "PO_NO")): row for row in results["instants"]}
+    midnight = instants["PO01"]  # ORDER BY PO_NO, PO_LINE_NO ⇒ 最后一行是 D2 (line 20)
+    assert snapshot.normalizeInstant(_pick(midnight, "PROMISE_TS")) == (
+        snapshot.TRUTH_ANCHORS["TZ_midnight_promise_utc"]
+    )
+
+    monthEndRow = await snapshotDb.run(
+        "SELECT ORDER_DATE FROM int06.dwd_purchase_order_dtl "
+        "WHERE PO_NO = 'PO08' AND PO_LINE_NO = 10"
+    )
+    orderDate = snapshot.normalizeDate(_pick(monthEndRow[0], "ORDER_DATE"))
+    parsed = date.fromisoformat(orderDate)
+    assert parsed.day == calendar.monthrange(parsed.year, parsed.month)[1]
+    # 月末行在默认窗与显式窗都被计入（未因边界被误排除）
+    assert int(_pick(results["summary_Z_default"][0], "OPEN_LINES")) == (
+        snapshot.TRUTH_ANCHORS["Z_lines_default"]
+    )
+    lines = results["lines_Z_page1"] + results["lines_Z_page2"] + \
+        results["lines_Z_page3"] + results["lines_Z_page4"]
+    assert "Z:PO08:10" in scenarios.lineKeys(lines)
+
+
+async def test_c04_c07_missing_scope_is_rejected_fail_closed(pgAdapter) -> None:
+    """缺少身份/资产归属 ⇒ fail-closed 拒绝，不回退全表执行。"""
+    token = setScope(None)
+    try:
+        with pytest.raises(TableAclUnavailable):
+            await pgAdapter.execute_read_only(
+                "SELECT PO_NO FROM int06.dwd_purchase_order_dtl"
+            )
+    finally:
+        resetScope(token)
+
+
+async def test_c05_timeout_allows_next_query_and_no_runaway(
+    pgAdapter, monitorDb, monkeypatch
+) -> None:
+    """C05：超时取消后同一适配器可继续正常查询，且无失控后台查询。"""
+    # 预热：先建连并验证正常请求基线（避免把冷启动耗时算进超时证据）
+    assert await pgAdapter.execute_read_only("SELECT 1 AS ok") == [{"ok": 1}]
+    monkeypatch.setattr(
+        pool,
+        "getSettings",
+        lambda: SimpleNamespace(queryRowLimit=0, queryTimeoutSeconds=0.3),
+    )
+    with pytest.raises(TimeoutError):
+        await pgAdapter.execute_read_only(SLOW_QUERY)
+    rows = await pgAdapter.execute_read_only("SELECT 1 AS ok")
+    assert rows == [{"ok": 1}]
+    assert await _waitNoActiveSlowQueries(monitorDb) == 0
+    assert pgAdapter._engine.pool.checkedout() == 0
+
+
+async def test_c05_cancel_slow_query_and_reuse_connection(
+    pgAdapter, monitorDb, monkeypatch
+) -> None:
+    """C05：中途取消慢查询后连接归还、池可复用、再发正常请求成功。"""
+    monkeypatch.setattr(
+        pool,
+        "getSettings",
+        lambda: SimpleNamespace(queryRowLimit=0, queryTimeoutSeconds=30),
+    )
+    assert await _countActiveSlowQueries(monitorDb) == 0
+    task = asyncio.create_task(
+        pgAdapter.execute_read_only(SLOW_QUERY)
+    )
+    try:
+        deadline = time.monotonic() + 5.0
+        while await _countActiveSlowQueries(monitorDb) == 0:
+            assert time.monotonic() < deadline, "慢查询未在 PG 侧真正进入执行"
+            await asyncio.sleep(0.02)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+        rows = await pgAdapter.execute_read_only("SELECT 1 AS ok")
+        assert rows == [{"ok": 1}]
+        assert await _waitNoActiveSlowQueries(monitorDb) == 0
+        assert pgAdapter._engine.pool.checkedout() == 0
+    finally:
+        if not task.done():
+            task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await task
+
+
+async def test_c05_row_limit_and_truncation_hint(
+    pgAdapter, monkeypatch
+) -> None:
+    """C05：行数上限生效；超限时 KPI 结果显式 ``truncated=True``（有提示）。"""
+    monkeypatch.setattr(
+        pool,
+        "getSettings",
+        lambda: SimpleNamespace(queryRowLimit=0, queryTimeoutSeconds=30),
+    )
+    rows = await pgAdapter.execute_read_only(
+        "SELECT n AS v FROM generate_series(1, 10) AS g(n) ORDER BY n",
+        maxRows=3,
+    )
+    assert [row["v"] for row in rows] == [1, 2, 3]
+
+    service = KpiExecutionService(
+        adapterProvider=lambda _id, _ds: pgAdapter,
+        evidenceScheduler=lambda **_kwargs: None,
+    )
+    result = await service.execute(
+        formula=(
+            "SELECT n AS v FROM generate_series(1, 5) AS g(n) ORDER BY n"
+        ),
+        datasourceId=1,
+        datasource=object(),  # type: ignore[arg-type]
+        metricCode="KPI_INT06_ROW_LIMIT",
+        metricName="row limit",
+        confidence=1.0,
+        rowLimit=2,
+    )
+    assert result.ok is True
+    assert result.truncated is True
+    assert [row["v"] for row in result.rows] == [1, 2]

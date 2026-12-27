@@ -1,0 +1,16 @@
+dialect,scenario,covers,title,rowCount,digest,expectedDigest,status
+postgresql,summary_A,C01/C03,组织 A 受控汇总（12 个月窗）,1,d7671c6b279891329e089afae066b455,d7671c6b279891329e089afae066b455,match
+postgresql,count_A,C03,组织 A 受控明细计数,1,4b227777d4dd1fc61c6f884f48641d02,4b227777d4dd1fc61c6f884f48641d02,match
+postgresql,lines_A_overdue,C03/C09,组织 A 逾期明细（D1 + D6）,2,f810fd354b202a7c32cf8feb90288870,f810fd354b202a7c32cf8feb90288870,match
+postgresql,lines_JIA_overdue,C03,追问甲（供应商 JIA）逾期明细,1,26bc70c517368e8c1fa03616d820729c,26bc70c517368e8c1fa03616d820729c,match
+postgresql,lines_AB_overdue,C03/C04,授权 A+B 逾期明细（D1 + D5 + D6）,3,7c6651fe011c9c272fbe5481c8103b0d,7c6651fe011c9c272fbe5481c8103b0d,match
+postgresql,summary_EMPTY,C09,空分母样本（无任何行的组织）,0,e3b0c44298fc1c149afbf4c8996fb924,e3b0c44298fc1c149afbf4c8996fb924,match
+postgresql,count_EMPTY,C09,空分母样本计数,1,5feceb66ffc86f38d952786c6d696c79,5feceb66ffc86f38d952786c6d696c79,match
+postgresql,summary_Z_default,C02,边集组织 Z 汇总（默认 12 个月窗：精度 / 边界 / 时区 / 并列值）,1,fa655f65fa316632dcbae16a40fed155,fa655f65fa316632dcbae16a40fed155,match
+postgresql,summary_Z_window,C02,"边集组织 Z 汇总（显式窗 [2026-11-14, 2026-12-14)：左闭右开）",1,37622bc6064bb94eba2531defd2e8b7f,37622bc6064bb94eba2531defd2e8b7f,match
+postgresql,lines_Z_page1,C03,边集组织 Z 分页第 1 页（limit=2 offset=0）,2,19e7e6ed31dacb75802b25adb89b462e,19e7e6ed31dacb75802b25adb89b462e,match
+postgresql,lines_Z_page2,C03,边集组织 Z 分页第 2 页（limit=2 offset=2）,2,fc7f1b52bd86131f50dc4fbd15582765,fc7f1b52bd86131f50dc4fbd15582765,match
+postgresql,lines_Z_page3,C03,边集组织 Z 分页第 3 页（limit=2 offset=4）,2,1188e5936b7bc123d4ba09bed46d6be9,1188e5936b7bc123d4ba09bed46d6be9,match
+postgresql,lines_Z_page4,C03,边集组织 Z 分页第 4 页（limit=2 offset=6）,2,d64fde3003e2ac38a055ed74504c497f,d64fde3003e2ac38a055ed74504c497f,match
+postgresql,instants,C02,时区归一（同一时刻在三库落库后一致）,18,33a655f7a506e1c98ea5c303b5f78ab7,33a655f7a506e1c98ea5c303b5f78ab7,match
+postgresql,shadow_rows,C04,同名异 owner 影子表行数（证明快照已装载且不得串入真值）,1,6b86b273ff34fce19d6b804eff5a3f57,6b86b273ff34fce19d6b804eff5a3f57,match

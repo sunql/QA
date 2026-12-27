@@ -206,7 +206,6 @@ class OntologyImportService:
                 previewDigest=previewDigest, summary=preview.summary,
             )
         draftInputs = self._toDraftInputs(plan.items)
-        await self._rejections.assertPreflightOk(session, actor, draftInputs)
         return await self._resolveAndCreate(
             session,
             actor,
@@ -247,6 +246,11 @@ class OntologyImportService:
                 inputDigest=inputDigest,
                 previewDigest=previewDigest,
             )
+        # 批内跨域检查排除本请求的目标键自身：同摘要并发时先到者已提交的
+        # 同一批次不得被误报为「另一未发布草稿占用」；其他批次照旧报冲突。
+        await self._rejections.assertPreflightOk(
+            session, actor, draftInputs, excludeDraftKey=key
+        )
         return await self._openDraft(
             session,
             actor,
@@ -459,35 +463,23 @@ class OntologyImportService:
                 session, draftKey=key, items=draftInputs, actor=actor.userId
             )
         except DomainError as exc:
-            code = (
-                (exc.details or {}).get("code")
-                if isinstance(exc.details, dict)
-                else None
+            converged = await self._convergeConcurrentExisting(
+                session, actor, key=key, items=items,
+                preview=preview, inputDigest=inputDigest, previewDigest=previewDigest,
             )
-            await self._trail.record(
-                session,
-                actor,
-                action="REJECT",
-                payload={"code": code or CODE_DRAFT_UPSTREAM_FAILED, "draftKey": key},
-            )
+            if converged is not None:
+                return converged
+            await self._recordDomainReject(session, actor, key, exc)
             raise
         except Exception as exc:  # noqa: BLE001 - 上游异常必须 fail-closed 且可审计
             # 同摘要并发确认：另一个请求先提交了同一批次 ⇒ 唯一索引冲突 ⇒
             # 回滚本请求后按既有批次幂等返回（不产生重复行 / 不报上游失败）。
-            await self._trail.rollbackQuietly(session)
-            rows = await self._loadDraftRows(session, key)
-            if rows and _signatureFromRows(rows) == _signatureFromItems(items):
-                return self._existingResult(
-                    rows=rows,
-                    key=key,
-                    preview=preview,
-                    inputDigest=inputDigest,
-                    previewDigest=previewDigest,
-                )
-            if rows:
-                await self._rejections.keyConflict(
-                    session, actor, key, "并发提交的批次内容不一致"
-                )
+            converged = await self._convergeConcurrentExisting(
+                session, actor, key=key, items=items,
+                preview=preview, inputDigest=inputDigest, previewDigest=previewDigest,
+            )
+            if converged is not None:
+                return converged
             await self._openFailed(session, actor, key, draftInputs, exc)
         kinds = _itemsByKind([item.kind for item in items])
         await self._recordCreatedAudit(
@@ -504,6 +496,63 @@ class OntologyImportService:
             baseId=baseId,
             inputDigest=inputDigest,
             previewDigest=previewDigest,
+        )
+
+    async def _convergeConcurrentExisting(
+        self,
+        session: AsyncSession,
+        actor: CurrentUser,
+        *,
+        key: str,
+        items: tuple[DraftPlanItem, ...],
+        preview: Any,
+        inputDigest: str,
+        previewDigest: str,
+    ) -> OntologyImportApplyResult | None:
+        """并发建草稿失败后回读：同摘要 → 幂等返回；异内容/非法状态 → 409。
+
+        回读不到任何行 ⇒ 返回 ``None``，由调用方按原错误路径处理（审计后上抛）。
+        ``openDraft`` 既有「重复建草稿」409 语义不变，仅由本层收敛为幂等。
+        """
+        await self._trail.rollbackQuietly(session)
+        rows = await self._loadDraftRows(session, key)
+        if not rows:
+            return None
+        status = _groupStatus(rows)
+        signatureMatches = _signatureFromRows(rows) == _signatureFromItems(items)
+        if not signatureMatches or status in _INACTIVE_STATUSES:
+            reason = (
+                "并发提交的批次内容不一致"
+                if not signatureMatches
+                else f"草稿已{status}，请使用新的 draftKey 重新提交"
+            )
+            await self._rejections.keyConflict(session, actor, key, reason)
+        return self._existingResult(
+            rows=rows,
+            key=key,
+            preview=preview,
+            inputDigest=inputDigest,
+            previewDigest=previewDigest,
+        )
+
+    async def _recordDomainReject(
+        self,
+        session: AsyncSession,
+        actor: CurrentUser,
+        key: str,
+        exc: DomainError,
+    ) -> None:
+        """草稿服务领域错误（非并发收敛）：写拒绝审计后由调用方原样上抛。"""
+        code = (
+            (exc.details or {}).get("code")
+            if isinstance(exc.details, dict)
+            else None
+        )
+        await self._trail.record(
+            session,
+            actor,
+            action="REJECT",
+            payload={"code": code or CODE_DRAFT_UPSTREAM_FAILED, "draftKey": key},
         )
 
     async def _recordCreatedAudit(

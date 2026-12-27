@@ -214,8 +214,12 @@ class ImportRejectionPolicy:
         session: AsyncSession,
         actor: CurrentUser,
         draftInputs: list[DraftItemInput],
+        *,
+        excludeDraftKey: str | None = None,
     ) -> None:
-        result = await preflightItems(session, draftInputs)
+        result = await preflightItems(
+            session, draftInputs, excludeDraftKey=excludeDraftKey
+        )
         if result.ok:
             return
         issues = [issue.asJson() for issue in result.issues]

@@ -1,0 +1,32 @@
+evidenceId,category,path,sourceSha,stage,relatedSteps,note
+E-00,input,docs/1220/QA_Harness_V1.5.2_R12-R18/00_总控与派单顺序.md; 00_补充_代码审计未闭环项.md; D线/R18_三条业务路径联合验收与冻结建议.md,-,input,all,任务书/总控/审计对照；统一对照样本与回执格式来源
+E-01,v152_package,Harness/changes/2026-12-27-v152-app-01/deliverables/designer-resume.json; rule-publish.md,e3729816（合并前基线）,isolated,"L1.01,L1.02,L2.04",A4 APP-01 规则设计器发布；代码已并入 fe2fe77e，证据仅先验
+E-02,v152_package,"Harness/changes/2026-12-27-v152-app-02/deliverables/{access-trace.csv,run-links.csv,run-samples.json,identity-samples.md}",fac5c55f（合并前基线）,isolated,"L1.02,L1.03,L1.04,L1.06",A6 APP-02 普通用户入口与身份样例；真实浏览器待验
+E-03,v152_package,"Harness/changes/2026-12-27-v152-chat-01/deliverables/{card-fixtures.json,sample-auth-evidence.json,scope-redaction.md}",31f910ee（合并前基线）,isolated,L1.04,A2 回答卡片/证据权限；仅隔离
+E-04,v152_package,"Harness/changes/2026-12-27-v152-chat-02/deliverables/{drill-trace.json,report-recovery.md,message-trace.json,query-trace.json}",a625768c（合并前基线）,isolated,"L1.04,L1.05",A3 下钻/收藏/报告/历史恢复；真实浏览器待验
+E-05,v152_package,"Harness/changes/2026-12-27-v152-gov-01/deliverables/{quality-links.csv,L3-trace.csv,L3-exceptions.md,scan-replay.md,quality-link-trace-sample.json}",e3729816（合并前基线）,isolated,L3.01-L3.06,B4 质量回链/复检/扫描；真实部署与 A5 回放待验
+E-06,v152_package,"Harness/changes/2026-12-27-v152-int-01/deliverables/{query-contract.json,boundary-diff.csv,consumer-inventory.md}",31f910ee（合并前基线）,isolated,"L1.04,L2.05",B1 统一查询与有效时点契约
+E-07,v152_package,"Harness/changes/2026-12-27-v152-int-02/{draft-contract.json,projection.csv,boundary-decision.md}",31f910ee（合并前基线）,isolated,"L2.03,L2.04,L2.05,L1.06",C1 统一草稿/投影/恢复（迁移 0233）；边界签认待
+E-08,v152_package,"Harness/changes/2026-12-27-v152-int-03/artifacts/{approved-roster.csv,mode-results.csv,L2-trace.csv,L2-exceptions.md,issues.md}",e3729816（合并前基线）,isolated,"L2.01,L2.02,L2.06",A5 候选预跑 8×4=32 official=false；批准 0/40、12 争议未裁；G2 不可签
+E-09,v152_package,"Harness/changes/2026-12-27-v152-int-04/deliverables/{run-contract.json,source-map.csv,responses-contract.json,degradation-samples.json,recovery-reconciliation.json}",31f910ee（合并前基线）,isolated,"L1.04,L1.05,L2.04",A1 双应用真实数据与统一响应（隔离源）
+E-10,v152_package,"Harness/changes/2026-12-27-v152-int-05/{two-apps-three-ends.csv,revocation.md,permission-replay.csv,identity-samples.csv}",a625768c（合并前基线）,isolated,"L1.02,L1.05,L1.06,L3.06",D2 三端六份隔离回执与撤权；正式授权客户端/真实运维撤权待验
+E-11,v152_package,"Harness/changes/2026-12-27-v152-int-06/{dialect-execution-record.csv,pg-reference-digests.json,handover-int06.md}",见归档 baseline.md,isolated,G3,B3 PG 15 场景通过；Oracle/MySQL 待验
+E-12,v152_package,"Harness/changes/2026-12-27-v152-int-07/{permission-matrix.csv,G1.md,J04-decision.md,prod-pending.md,artifacts/matrix-*.json}",31f910ee（合并前基线）,isolated,"L1.06,L3.06,G1",D1 权限矩阵/G1 材料；J04/J07/J08 未决；G1 不代签
+E-13,v152_package,"Harness/changes/2026-12-27-v152-int-08/{matrix.csv,rounds.json,restore.md,baseline-diff.csv,group-matrix.csv}",31f910ee（合并前基线）,isolated,"G1,C07",B5 性能/门禁/恢复；12 份分组记录与三轮 CI 阻塞
+E-14,v152_package,"Harness/changes/2026-12-27-v152-ont-07/tools/{capture_canvas_roundtrip.py,measure_layout_perf.py,capture_relation_keys.py}",见归档 baseline.md,isolated,"L2.03,L2.05",C2 画布草稿/关系键/回读隔离证据
+E-15,v152_package,"Harness/changes/2026-12-27-v152-ont-08/{modeling-trace.json,candidate-score.csv,tools/}",a625768c（合并前基线）,isolated,"L2.01,L2.02",C4 真实模型 v3 基线（18 候选/0 INVALID）；RULE 候选缺 definition；真实 v4 待凭据
+E-16,v152_package,Harness/changes/2026-12-27-v152-ont-09/batch-recovery.json,见归档 baseline.md,isolated,L2.03,C3 模板导入/两类一边/JOIN 边界
+E-17,v152_package,"Harness/changes/2026-12-27-v152-ont-10/{draft-contract.md,draft-release.json,projection-check.csv,L2-handoff.csv,rejection-samples.json}",950fb31e（合并前基线）,isolated,"L2.03,L2.04,L2.05",C5 草稿管理/审批发布/投影闭环；真实浏览器与联合签认待验
+E-18,v152_package,"Harness/changes/2026-12-27-v152-ops-01/deliverables/{metric-diff.csv,feedback-trace.json,export-auth-evidence.json,app-event-fields.json}",a625768c（合并前基线）,isolated,"L3.01,L3.02,L3.05,L3.06",D3 显式降级/导出/反馈追踪/R11 重放计量；真实浏览器待验
+E-19,v152_package,"Harness/changes/2026-12-27-v152-ops-02/deliverables/{probe-state.csv,probe-state-samples.json,alert-receipts.md,thresholds.md,fault-drill-v152.json}",31f910ee（合并前基线）,isolated,"L3.03,L3.06,G1",D4 监控可信度/告警恢复；外部告警凭据、阈值签署、独立窗口待验
+E-20,v152_package,"Harness/changes/2026-12-27-v152-rule-01/deliverables/{rule-review.json,replica-check.csv,c4-rule-review-sample.json,a4-stable-version.json}",a625768c（合并前基线）,isolated,"L1.01,L2.02,L2.04",B2 规则候选审阅/四眼/发布/两实例一致；正式获批规则缺失
+E-30,handoff_r12,"../v152-r12/Harness/changes/2026-12-27-v152-r12/{gate-runs.csv,baseline-diff.md,summary.md,rollback.md}",fe2fe77e,real_candidate,"C07,G1",R12 PR #336 开放；当前候选必需 check failure；C07 待验阻断签收；三轮 CI 未跑
+E-31,handoff_r13,"../v152-r13/Harness/changes/2026-12-27-v152-r13/{approved-rules.json,L2.02-browser-receipt.md,candidate-map.csv,rule-contract.json}",fe2fe77e,isolated,"L2.01,L2.02,L2.04",R13 PR #335 开放；approved-rules.json rules=[]；L2.02 浏览器回执待验
+E-32,handoff_r15,"../v152-r15/Harness/changes/2026-12-27-v152-r15/{L2-handoff.csv,draft-audit.csv,projection-replay.csv,summary.md}",fe2fe77e,isolated,"L2.03,L2.04,L2.05",R15 PR #334 开放；L2.03-05 交接件为隔离证据；真实浏览器与联合签认待验
+E-33,handoff_r19,"../v152-r19/Harness/changes/2026-12-27-v152-r19/{dialect-execution-record.csv,semantic-accuracy.csv,handover-r19.md,oracle-11g-not-applicable.md}",fe2fe77e,isolated,G3,R19 PR #333 开放；PG 15 PASS 复用；Oracle/MySQL 30 行待验；确认语义集空⇒识别率 unknown
+E-34,inprogress_r14,"../v152-r14/Harness/changes/2026-12-27-v152-r14/{summary.md,feedback-links.csv,J07-J08.md}",fe2fe77e + 本地提交,in_progress,"L3.02,L3.05,L3.06",R14 在跑：summary.md 仍有 @@COV@@ 占位符，未收口；只读参考不引用其结论
+E-35,inprogress_r16,"../v152-r16/Harness/changes/2026-12-27-v152-r16/{summary.md,deliverables/}",fe2fe77e + 本地提交,in_progress,"L1.01,L1.04,L1.05,L2.04",R16 在跑：summary.md 仍有 __TEST_SECTION__ 占位符，未收口；只读参考不引用其结论
+E-36,missing_r17,（无归档/交接件）,-,missing,"L2.06,G2",R17 未交；正式题批准/争议/真值待业务负责人
+E-40,handover_v15,"Harness/changes/2026-12-23-v15-batch-handover/{HANDOVER.md,MANUAL-VERIFY.md,LOCAL-VERIFY.md,AI-APPS-MANUAL.md,AI-MODELING-MANUAL.md}",-,input,all,旧批手工验证手册/环境说明（口径先验）
+E-41,fixtures,backend/app/tests/integration/_v14_p108_support.py; backend/app/tests/integration/_v14_ont04_support.py,fe2fe77e,isolated,"L1.04,L1.05,L1.06,L2.04,L3.01",D1–D7 与生产两行样本的隔离夹具定义（真实环境恢复待验）
+E-50,r18_test_evidence,Harness/changes/2026-12-27-v152-r18/evidence/backend-start.log; frontend-tests.log; frontend-build.log; validator.txt; ledger-unit-tests.log,fe2fe77e,isolated,"C01,C06,C09",R18 首波起始回归与台账校验实测（详见 verification.md）

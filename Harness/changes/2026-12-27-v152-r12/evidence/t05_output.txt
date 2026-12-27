@@ -1,0 +1,23 @@
+[PASS] 1 zero-new exit: got=0 want=0
+    结论：可合并（MERGEABLE） | 净新增 0 条 / 净丢失 0 条
+[PASS] 2 new-failure exit: got=1 want=1
+    结论：不可合并（NEW_FAILURES） | 净新增 1 条 / 净丢失 0 条
+[PASS] 3 missing-shard exit: got=4 want=4
+    结论：不可合并（COVERAGE_MISMATCH） | 净新增 0 条 / 净丢失 0 条
+[PASS] 3b cancelled-shard exit: got=2 want=2
+    结论：不可合并（UNUSABLE_JOBS） | 净新增 0 条 / 净丢失 0 条
+[PASS] 4a corrupt-log(no summary) exit: got=2 want=2
+    结论：不可合并（UNUSABLE_JOBS） | 净新增 0 条 / 净丢失 2 条
+[PASS] 4b corrupt-log(count mismatch) exit: got=2 want=2
+    结论：不可合并（UNUSABLE_JOBS） | 净新增 0 条 / 净丢失 2 条
+[PASS] 4c log-fetch-error usable: got=False want=False
+[PASS] 4c log-fetch-error reason exposes fetch failure: got=True want=True
+    reason: 日志里缺少分片完成标记（形如 `X_SHARD_DONE shard=N status=<退出码>`）⇒ 该 job 没跑完，失败集合不可用（日志拉取失败：gh api failed: BlobNotFound）
+[PASS] 5 stale-sha exit: got=3 want=3
+    结论：不可合并（STALE_RUN） | 净新增 0 条 / 净丢失 0 条
+[PASS] 6 same-sha-rerun gate-job excluded exit: got=0 want=0
+    结论：可合并（MERGEABLE） | 净新增 0 条 / 净丢失 0 条
+    merge-gate concurrency: {'group': 'merge-gate-${{ github.event.workflow_run.head_sha }}', 'cancel-in-progress': True}
+[PASS] 6b merge-gate concurrency group keyed by head_sha: got=True want=True
+[PASS] 6b merge-gate cancel-in-progress: got=True want=True
+OVERALL: PASS

@@ -1,0 +1,21 @@
+# R12 T06 baseline independent regeneration (2026-12-27, HEAD fe2fe77e)
+
+## collect-only (51 coreIntegrationTests, lock-wrapped, isolated QA DB)
+COLLECT_EXIT=0
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+667 tests collected in 4.89s
+
+## gen_baseline.py
+unit files: 708 per shard: {0: 160, 1: 189, 2: 181, 3: 178}
+integration files: 564 per shard: {0: 141, 1: 141, 2: 141, 3: 141}
+core suites: 51 core nodes: 667
+rows written: 1435 → /tmp/r12_baseline.csv
+GEN_EXIT=0
+
+## diff -u repo baseline.csv /tmp/r12_baseline.csv
+DIFF_EXIT=0; diff bytes: 0
+rows: 1436 total incl header; 1436 total incl header
+
+## row kind counts (regenerated)
+Counter({'unit-file': 708, 'core-node': 667, 'core-suite': 51, 'job': 9})

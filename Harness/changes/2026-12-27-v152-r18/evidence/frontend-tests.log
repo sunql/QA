@@ -1,0 +1,1048 @@
+
+> qa-system-frontend@0.1.0 test
+> vitest run src/pages/__tests__/v152_app02_entry.test.tsx src/tests/DraftManagementTab.test.tsx src/tests/GovernanceQualityPanel.test.tsx
+
+
+ RUN  v2.1.9 /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend
+
+stderr | src/tests/DraftManagementTab.test.tsx > 草稿管理页签 · 列表与筛选 > 列表展示键/来源/提交人/变更统计/状态/基线/发布版本/允许操作，并有顶部说明
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/DraftManagementTab.test.tsx > 草稿管理页签 · 列表与筛选 > 分页：下一页按页长请求，页长不等于总数（到末页给出提示）
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/DraftManagementTab.test.tsx > 草稿管理页签 · 列表与筛选 > 状态 / 来源筛选只作用于当前页，并显式标注
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/GovernanceQualityPanel.test.tsx > GovernanceQualityPanel > 未运行的类显示「—」而不是 0；真跑过且零问题的类显示 0
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/DraftManagementTab.test.tsx > 草稿管理页签 · 列表与筛选 > 精确查键：命中打开详情；未找到给出独立提示
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/GovernanceQualityPanel.test.tsx > GovernanceQualityPanel > 只展示可见口径的计数（不出现任何全量 / 隐藏计数）
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/DraftManagementTab.test.tsx > 草稿管理页签 · 列表与筛选 > 精确查键：命中打开详情；未找到给出独立提示
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/@rc-component/portal/lib/useScrollLocker.js:27:72
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/DraftManagementTab.test.tsx > 草稿管理页签 · 列表与筛选 > 列表错误分开呈现：关闭（404）/ 无权（403）/ 网络重试
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/GovernanceQualityPanel.test.tsx > GovernanceQualityPanel > admin 可以发起扫描；扫描后刷新台账
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/DraftManagementTab.test.tsx > 草稿管理页签 · 列表与筛选 > 列表错误分开呈现：关闭（404）/ 无权（403）/ 网络重试
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/pages/__tests__/v152_app02_entry.test.tsx > APP-02 已发布应用入口与智能问答贯通 > R8 首页展示获准应用卡片，点击与键盘均可进入深链
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+stderr | src/tests/DraftManagementTab.test.tsx > 草稿管理页签 · 列表与筛选 > 列表错误分开呈现：关闭（404）/ 无权（403）/ 网络重试
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/GovernanceQualityPanel.test.tsx > GovernanceQualityPanel > 扫描开关关闭时给出友好提示（不是「请求失败 404」）
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/DraftManagementTab.test.tsx > 草稿管理页签 · 列表与筛选 > 深链 draftKey 不在当前列表页时仍独立加载详情
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/@rc-component/portal/lib/useScrollLocker.js:27:72
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/GovernanceQualityPanel.test.tsx > GovernanceQualityPanel > 非 admin 看不到写动作（扫描 / 认领 / 整改 / 复检）
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/GovernanceQualityPanel.test.tsx > GovernanceQualityPanel > 问题台账列出对象键与维护页入口；认领 / 整改 / 复检 调对应接口
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/DraftManagementTab.test.tsx > 草稿管理页签 · 详情与预检 > 详情：按类型分组、删除突出标记、缺基线不可比；基线与发布版本分栏
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/@rc-component/portal/lib/useScrollLocker.js:27:72
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/DraftManagementTab.test.tsx > 草稿管理页签 · 详情与预检 > 预检：只读（不发布），问题按项序/字段/问题码/建议定位
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/@rc-component/portal/lib/useScrollLocker.js:27:72
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/DraftManagementTab.test.tsx > 草稿管理页签 · 详情与预检 > 预检：只读（不发布），问题按项序/字段/问题码/建议定位
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/DraftManagementTab.test.tsx > 草稿管理页签 · 详情与预检 > 普通用户不渲染写按钮，但可看详情与预检
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/@rc-component/portal/lib/useScrollLocker.js:27:72
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/DraftManagementTab.test.tsx > 草稿管理页签 · 详情与预检 > 403 清受限内容；409 保留现场并给刷新入口 + 可展开原码
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/@rc-component/portal/lib/useScrollLocker.js:27:72
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/GovernanceQualityPanel.test.tsx > GovernanceQualityPanel > 回链参数按 objectKey / versionKey 精确过滤，admin 才显示来源反馈案件
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/GovernanceQualityPanel.test.tsx > GovernanceQualityPanel > 普通用户打开回链参数：不显示反馈案件号与管理员链接
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/DraftManagementTab.test.tsx > 草稿管理页签 · 详情与预检 > 403 清受限内容；409 保留现场并给刷新入口 + 可展开原码
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/@rc-component/portal/lib/useScrollLocker.js:27:72
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/GovernanceQualityPanel.test.tsx > GovernanceQualityPanel > 问题详情显示原运行、版本、责任人、原因、复检结果与 admin 回链
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/DraftManagementTab.test.tsx > 草稿管理页签 · 审批 / 驳回 / 撤销 > 批准前重取详情，批准后仍显示「已批准、待发布」并启用发布
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/@rc-component/portal/lib/useScrollLocker.js:27:72
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/GovernanceQualityPanel.test.tsx > GovernanceQualityPanel > 问题详情显示原运行、版本、责任人、原因、复检结果与 admin 回链
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/@rc-component/portal/lib/useScrollLocker.js:27:72
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/GovernanceQualityPanel.test.tsx > GovernanceQualityPanel > 详情 404 只给通用错误文案，不泄露标题、版本或链接
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/@rc-component/portal/lib/useScrollLocker.js:27:72
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/GovernanceQualityPanel.test.tsx > GovernanceQualityPanel > 普通用户打开详情也看不到管理员专属操作
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/DraftManagementTab.test.tsx > 草稿管理页签 · 审批 / 驳回 / 撤销 > 批准前重取发现内容变化 ⇒ 不调用批准，刷新详情要求重新审阅
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/@rc-component/portal/lib/useScrollLocker.js:27:72
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/GovernanceQualityPanel.test.tsx > GovernanceQualityPanel > 普通用户打开详情也看不到管理员专属操作
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/@rc-component/portal/lib/useScrollLocker.js:27:72
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+ ✓ src/tests/GovernanceQualityPanel.test.tsx (11 tests) 2379ms
+   ✓ GovernanceQualityPanel > 未运行的类显示「—」而不是 0；真跑过且零问题的类显示 0 418ms
+   ✓ GovernanceQualityPanel > 问题台账列出对象键与维护页入口；认领 / 整改 / 复检 调对应接口 578ms
+stderr | src/tests/DraftManagementTab.test.tsx > 草稿管理页签 · 审批 / 驳回 / 撤销 > 驳回 / 撤销需二次确认（取消不写入；确认影响整个 draftKey）
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/@rc-component/portal/lib/useScrollLocker.js:27:72
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+ ✓ src/pages/__tests__/v152_app02_entry.test.tsx (21 tests) 1877ms
+stderr | src/tests/DraftManagementTab.test.tsx > 草稿管理页签 · 显式发布 > 发布确认框：列出键/基线/变更数/预检；版本号校验后才可提交且只提交一次
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/@rc-component/portal/lib/useScrollLocker.js:27:72
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/DraftManagementTab.test.tsx > 草稿管理页签 · 显式发布 > 发布确认框：列出键/基线/变更数/预检；版本号校验后才可提交且只提交一次
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/@rc-component/portal/lib/useScrollLocker.js:27:72
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/DraftManagementTab.test.tsx > 草稿管理页签 · 显式发布 > 发布确认框：列出键/基线/变更数/预检；版本号校验后才可提交且只提交一次
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/DraftManagementTab.test.tsx > 草稿管理页签 · 显式发布 > 发布超时/断网：先按 draftKey 回读；已成功显示真实回执，不自动重发
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/@rc-component/portal/lib/useScrollLocker.js:27:72
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/DraftManagementTab.test.tsx > 草稿管理页签 · 显式发布 > 发布超时/断网：先按 draftKey 回读；已成功显示真实回执，不自动重发
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/@rc-component/portal/lib/useScrollLocker.js:27:72
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/DraftManagementTab.test.tsx > 草稿管理页签 · 显式发布 > 发布超时/断网：先按 draftKey 回读；已成功显示真实回执，不自动重发
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/DraftManagementTab.test.tsx > 草稿管理页签 · 显式发布 > 发布结果未确认：显示剩余刷新次数与单次手动刷新（不自动重提）
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/@rc-component/portal/lib/useScrollLocker.js:27:72
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/DraftManagementTab.test.tsx > 草稿管理页签 · 显式发布 > 发布结果未确认：显示剩余刷新次数与单次手动刷新（不自动重提）
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/@rc-component/portal/lib/useScrollLocker.js:27:72
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/DraftManagementTab.test.tsx > 草稿管理页签 · 显式发布 > 发布结果未确认：显示剩余刷新次数与单次手动刷新（不自动重提）
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/DraftManagementTab.test.tsx > 草稿管理页签 · 显式发布 > 发布被服务端拒绝（409）时显示原因与原码，不强行激活
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/@rc-component/portal/lib/useScrollLocker.js:27:72
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/DraftManagementTab.test.tsx > 草稿管理页签 · 显式发布 > 发布被服务端拒绝（409）时显示原因与原码，不强行激活
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/@rc-component/portal/lib/useScrollLocker.js:27:72
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/DraftManagementTab.test.tsx > 草稿管理页签 · 发布归属冲突 > releaseIdConflict 告警且不展示投影面板
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/@rc-component/portal/lib/useScrollLocker.js:27:72
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r18/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+ ✓ src/tests/DraftManagementTab.test.tsx (18 tests) 4285ms
+   ✓ 草稿管理页签 · 详情与预检 > 403 清受限内容；409 保留现场并给刷新入口 + 可展开原码 382ms
+   ✓ 草稿管理页签 · 审批 / 驳回 / 撤销 > 驳回 / 撤销需二次确认（取消不写入；确认影响整个 draftKey） 415ms
+
+ Test Files  3 passed (3)
+      Tests  50 passed (50)
+   Start at  21:26:13
+   Duration  5.71s (transform 502ms, setup 597ms, collect 4.06s, tests 8.54s, environment 544ms, prepare 100ms)
+
+EXIT=0

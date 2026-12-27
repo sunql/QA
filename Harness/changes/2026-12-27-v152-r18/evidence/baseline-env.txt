@@ -1,0 +1,16 @@
+# R18 baseline env snapshot (sanitized)
+date_utc=2026-12-27T13:32:03Z
+HEAD=fe2fe77e0ed325085945ef8c921f41dd30149e36
+branch=feat/v152-r18
+origin_main=fe2fe77e0ed325085945ef8c921f41dd30149e36
+status_short_start=clean
+diff_stat_vs_origin_main=0 lines
+alembic_heads=0233 (head)
+python=Python 3.12.16
+pytest=pytest 9.1.1
+node=v26.7.0 npm=11.19.0
+open_prs=#336 feat/v152-r12; #335 feat/v152-r13; #334 feat/v152-r15; #333 feat/v152-r19 (all OPEN)
+isolated_test_db=qa_metadata_test_v152_r18 exists on localhost:5434 (verified via asyncpg; port 5433 untouched)
+shared_containers_not_authorized=qa-backend(qa-system-backend); qa-frontend(qa-system-frontend); workers(qa-backend:offline); ports 5173/8000 not used
+model_endpoint=127.0.0.1:8888 listening; no authorized credentials
+r14_r16=in-progress worktree (placeholders present); r17=missing

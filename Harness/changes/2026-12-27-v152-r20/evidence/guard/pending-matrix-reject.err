@@ -1,0 +1,2 @@
+拒绝：第 1 条分组记录缺少必填字段 order,round,group,position,pgResetMode,wikiBatchEnabled,wikiVectorSyncEnabled,environmentId,runtimeFingerprint,switchFingerprint,pgIdentity,pgService,milvusIdentity,milvusService,neo4jIdentity,sha,manifestSha256,shardCount,slowestShard,slowestShardSeconds,totalSeconds,timerOverheadSeconds,shardSeconds,exitCode,complete,status
+PENDING_MATRIX_EXIT=2

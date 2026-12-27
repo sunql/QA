@@ -1,0 +1,57 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.1.1, pluggy-1.6.0 -- /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/v152-r20/backend
+configfile: pyproject.toml
+plugins: cov-7.1.0, timeout-2.4.0, asyncio-1.4.0, anyio-4.14.2, langsmith-0.12.4, respx-0.23.1
+timeout: 600.0s
+timeout method: signal
+timeout func_only: False
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 36 items
+
+app/tests/unit/test_v15_int08_experiment_guard.py::test_group_switches_resolve_with_independent_redacted_identifier PASSED [  2%]
+app/tests/unit/test_v15_int08_experiment_guard.py::test_group_rejects_unapproved_switches_and_master_switch_off PASSED [  5%]
+app/tests/unit/test_v15_int08_experiment_guard.py::test_group_rejects_unsafe_or_shared_targets PASSED [  8%]
+app/tests/unit/test_v15_int08_experiment_guard.py::test_matrix_accepts_four_isolated_groups_only PASSED [ 11%]
+app/tests/unit/test_v15_int08_experiment_guard.py::test_matrix_rejects_shared_pg_milvus_or_neo4j PASSED [ 13%]
+app/tests/unit/test_v15_int08_experiment_guard.py::test_matrix_rejects_missing_duplicate_or_mixed_version PASSED [ 16%]
+app/tests/unit/test_v15_int08_experiment_guard.py::test_frozen_rounds_accept_three_same_version_rounds PASSED [ 19%]
+app/tests/unit/test_v15_int08_experiment_guard.py::test_frozen_rounds_reject_missing_duplicate_incomplete PASSED [ 22%]
+app/tests/unit/test_v15_int08_experiment_guard.py::test_frozen_rounds_reject_mixed_version_or_manifest PASSED [ 25%]
+app/tests/unit/test_v15_int08_experiment_guard.py::test_restore_defaults_accept_full_false_true_and_reject_changes PASSED [ 27%]
+app/tests/unit/test_v15_int08_experiment_guard.py::test_cli_group_matrix_rounds_and_restore_check PASSED [ 30%]
+app/tests/unit/test_v15_int08_experiment_guard.py::test_conservative_defaults_match_restore_contract PASSED [ 33%]
+app/tests/unit/test_v15_int08_experiment_guard.py::test_group_runner_plan_is_three_orders_times_four_groups PASSED [ 36%]
+app/tests/unit/test_v15_int08_experiment_guard.py::test_group_runner_resolves_isolated_matrix_and_rejects_shared_or_missing PASSED [ 38%]
+app/tests/unit/test_v15_int08_experiment_guard.py::test_group_runner_runs_twelve_records_with_timing_and_slowest_shard PASSED [ 41%]
+app/tests/unit/test_v15_int08_experiment_guard.py::test_group_runner_validate_rejects_bad_records PASSED [ 44%]
+app/tests/unit/test_v15_int08_experiment_guard.py::test_group_runner_cli_plan_validate_and_reject_shared PASSED [ 47%]
+app/tests/unit/test_v15_int08_experiment_guard.py::test_group_runner_default_runner_uses_absolute_paths_and_ci_command PASSED [ 50%]
+app/tests/unit/test_v15_int08_experiment_guard.py::test_group_runner_build_shard_files_rejects_non_ci_shard_count PASSED [ 52%]
+app/tests/unit/test_v14_b05_three_rounds.py::test_skew_is_slowest_over_mean_minus_one PASSED [ 55%]
+app/tests/unit/test_v14_b05_three_rounds.py::test_shards_are_indexed_by_shard_number_not_by_file_order PASSED [ 58%]
+app/tests/unit/test_v14_b05_three_rounds.py::test_pytest_time_and_job_wall_are_not_mixed PASSED [ 61%]
+app/tests/unit/test_v14_b05_three_rounds.py::test_each_round_is_computed_separately PASSED [ 63%]
+app/tests/unit/test_v14_b05_three_rounds.py::test_call_volume_is_equal_across_rounds PASSED [ 66%]
+app/tests/unit/test_v14_b05_three_rounds.py::test_call_volume_difference_blocks_shard_switch PASSED [ 69%]
+app/tests/unit/test_v14_b05_three_rounds.py::test_missing_shard_is_detected_and_excluded PASSED [ 72%]
+app/tests/unit/test_v14_b05_three_rounds.py::test_bootstrap_interval_is_within_observed_range PASSED [ 75%]
+app/tests/unit/test_v14_b05_three_rounds.py::test_measurement_noise_interval_is_narrower_than_round_variation PASSED [ 77%]
+app/tests/unit/test_v14_b05_three_rounds.py::test_lpt_simulation_balances_loads_better_than_current PASSED [ 80%]
+app/tests/unit/test_v14_b05_three_rounds.py::test_simulation_preserves_file_uniqueness_and_shard_count PASSED [ 83%]
+app/tests/unit/test_v14_b05_three_rounds.py::test_simulation_keeps_every_shard_non_empty PASSED [ 86%]
+app/tests/unit/test_v14_b05_three_rounds.py::test_simulation_uses_fallback_median_for_unknown_files PASSED [ 88%]
+app/tests/unit/test_v14_b05_three_rounds.py::test_simulation_does_not_modify_the_current_algorithm PASSED [ 91%]
+app/tests/unit/test_v14_b05_three_rounds.py::test_static_cross_check_distinguishes_weight_from_environment PASSED [ 94%]
+app/tests/unit/test_v14_b05_three_rounds.py::test_static_cross_check_is_empty_without_weights PASSED [ 97%]
+app/tests/unit/test_v14_b05_three_rounds.py::test_end_to_end_writes_all_reports PASSED [100%]
+
+=============================== warnings summary ===============================
+app/tests/unit/test_v15_int08_experiment_guard.py::test_group_switches_resolve_with_independent_redacted_identifier
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pymilvus/client/__init__.py:6: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+    from pkg_resources import DistributionNotFound, get_distribution
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 36 passed, 1 warning in 19.62s ========================
+EXIT=0

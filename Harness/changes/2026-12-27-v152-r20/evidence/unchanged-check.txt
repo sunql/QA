@@ -1,0 +1,4 @@
+--- guard/analyzer/frozen archive diff vs fe2fe77e ---
+DIFF_EXIT=0
+--- workflow wiring (expected none) ---
+none (closed state)

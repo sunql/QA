@@ -1,0 +1,2 @@
+拒绝：第 1 轮未完成（complete=False/取消/超时），拒绝拼轮
+ROUNDS_PENDING_EXIT=2

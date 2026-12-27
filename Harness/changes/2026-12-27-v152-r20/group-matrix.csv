@@ -1,0 +1,2 @@
+snapshot_set,order,round,group,position,pgResetMode,wikiBatchEnabled,wikiVectorSyncEnabled,environmentId,runtimeFingerprint,switchFingerprint,imageDigest,pgIdentity,pgService,milvusIdentity,milvusService,neo4jIdentity,sha,manifestSha256,shardCount,slowestShard,slowestShardSeconds,totalSeconds,timerOverheadSeconds,shardSeconds,exitCode,complete,status,notes
+pending-待验,,,,,,,,,,,,,,,,,,,,,,,,,,,,未产出 12 份分组记录：本机仅单 PG(5434)/Milvus(19530)/Neo4j(7688)，守卫拒绝共享；需 4 套隔离实例或远程 runner（见 summary.md §11 B1）；未伪造数据

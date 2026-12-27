@@ -1,0 +1,15 @@
+{
+  "group": "A",
+  "pgResetMode": "full",
+  "wikiBatchEnabled": false,
+  "wikiVectorSyncEnabled": true,
+  "pgIdentity": "127.0.0.1:5437/qa_metadata_test_v152_r20_a",
+  "pgService": "127.0.0.1:5437",
+  "milvusIdentity": "127.0.0.1:19601/qa_v152_r20_a",
+  "milvusService": "127.0.0.1:19601",
+  "neo4jIdentity": "localhost:17688",
+  "runtimeFingerprint": "f7069bf1e48cb6eb",
+  "switchFingerprint": "7b8ddf3ad533",
+  "imageDigest": "",
+  "environmentId": "A-ef5eccc0dbcc"
+}

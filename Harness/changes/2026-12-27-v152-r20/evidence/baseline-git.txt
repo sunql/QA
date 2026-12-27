@@ -1,0 +1,65 @@
+HEAD=fe2fe77e0ed325085945ef8c921f41dd30149e36
+ORIGIN_MAIN=fe2fe77e0ed325085945ef8c921f41dd30149e36
+BRANCH=feat/v152-r20
+--- status ---
+--- grep ---
+Harness/changes/2026-12-16-v13-b03-p0-06/baseline.csv:1383:unit-file,Backend / unit shard 0,0,app/tests/unit/test_v15_int08_experiment_guard.py,"postgres,neo4j",90,static,unit 全量（按路径稳定哈希分片）
+Harness/changes/2026-12-17-v14-b05/baseline.md:82:本包**只新增跨轮复算 + 离线模拟**（`scripts/ci/analyze_three_rounds.py`），
+Harness/changes/2026-12-17-v14-b05/baseline.md:89:| 性能脚本 + 分片策略 | **B05 独占** | 本包改动 `scripts/ci/analyze_three_rounds.py`（新） |
+Harness/changes/2026-12-17-v14-b05/design.md:40:| 优点 5 | **拆成三个模块**（见 §3.9）：数据模型/指标（`ci_perf_rounds.py`）、报表写入（`ci_perf_report.py`）、CLI（`analyze_three_rounds.py`）⇒ 各自 < 500 行，符合仓库「小文件」约束 |
+Harness/changes/2026-12-17-v14-b05/design.md:105:4. **回退判据可自动判定**：由 `analyze_three_rounds.py` 的文件并集 / 重复项 / 空分片检查产出，
+Harness/changes/2026-12-17-v14-b05/design.md:116:| `scripts/ci/analyze_three_rounds.py` | CLI 薄壳（参数解析 + 编排） | 179 |
+Harness/changes/2026-12-17-v14-b05/rollback.md:10:| 1 | `scripts/ci/analyze_three_rounds.py` | **新增** | `git rm` | 无运行时影响（**离线脚本，不在 CI 路径上**，不参与任何 job） |
+Harness/changes/2026-12-17-v14-b05/rollback.md:66:| P-1 | **同环境三轮**：同一 CI 镜像 / 同一配额 / 同一并发度下重跑三轮，且三轮偏斜**均 ≤ 15%** | `analyze_three_rounds.py` 复算（**不人工看**） | ❌ 未做 |
+Harness/changes/2026-12-17-v14-b05/rollback.md:78:| **4** | **回退判据可自动判定**：由 `analyze_three_rounds.py` 的并集 / 重复项 / 空分片检查产出**机器可读结论** | 人工核对 480 行清单不可靠 |
+Harness/changes/2026-12-17-v14-b05/rollback.md:80:| **6** | **回退前后同口径可比**：回退后仍用同一套 `analyze_three_rounds.py` 复算 | 否则「回退是否真的变好」无法判定 |
+Harness/changes/2026-12-17-v14-b05/shard-simulation.md:104:   且三轮偏斜都 ≤ 15%（用 `analyze_three_rounds.py` 复算，不用人工看）；
+Harness/changes/2026-12-17-v14-b05/shard-simulation.md:110:   （由 `analyze_three_rounds.py` 的并集与重复项检查**自动判定**，不靠人眼看）。
+Harness/changes/2026-12-17-v14-b05/shard-simulation.md:121:| 6 | **回退保留原产物**：回退后仍用同一套 `analyze_three_rounds.py` 复算 ⇒ 回退前后**同口径**可比 | 否则「回退是否真的变好」无法判定 |
+Harness/changes/2026-12-17-v14-b05/summary.md:41:`analyze_three_rounds.py` CLI），配套 17 例守卫；
+Harness/changes/2026-12-17-v14-b05/summary.md:60:| `scripts/ci/analyze_three_rounds.py` | CLI：`--rounds` / `--out` / `--perf-root`（可选）/ `--logs-root`（可选） |
+Harness/changes/2026-12-17-v14-b05/summary.md:184:| 5 | 真实数据验证脚本可跑 | ✅ `scripts/ci/analyze_three_rounds.py`（幂等、只读归档产物） |
+Harness/changes/2026-12-17-v14-b05/tasks.md:34:| `scripts/ci/analyze_three_rounds.py` | **新增**：CLI 薄壳（参数解析 + 编排） |
+Harness/changes/2026-12-17-v14-b05/verification.md:96:| R-06 | `python3 scripts/ci/analyze_three_rounds.py --rounds … --out … --perf-root … --logs-root …` | **0** | 轮次 3；8 张报表生成 |
+Harness/changes/2026-12-22-v15-int08/baseline.md:4:- **工作区**：`.worktrees/v15-b`，分支 `feat/v15-int08`
+Harness/changes/2026-12-22-v15-int08/baseline.md:54:| 四组 A/B/C/D 环境指纹与隔离守卫（共用库/集合拒绝、独立环境标识） | Δ / T02 / C01 / C09 | **本包新增** `scripts/ci/b03_experiment_guard.py` + 单测（RED→GREEN） |
+Harness/changes/2026-12-22-v15-int08/baseline.md:55:| 跨域同名用例（同标题跨维度/近似 ID 不误删） | T04 / C03 | **本包补入** `test_b03_wiki_vector_delete.py::test_int08_cross_domain_same_name_only_target_removed` |
+Harness/changes/2026-12-22-v15-int08/design.md:7:| 入口 | `backend/app/tests/_pg_support.py::_truncateAll` → `_pg_reset.executeReset` | `POST /api/v1/wiki/pages/batch-delete` → `wiki_page_service.deletePages` → `_deleteVectorsBestEffort` → `WikiVectorService.deletePagesVectors` → `asyncio.to_thread(milvus.deleteWikiPagesChunks)` | `scripts/ci/analyze_three_rounds.py`（`ci_perf_rounds.py` / `ci_perf_report.py`） |
+Harness/changes/2026-12-22-v15-int08/design.md:35:### 2.2 新增环境守卫（`scripts/ci/b03_experiment_guard.py`）
+Harness/changes/2026-12-22-v15-int08/design.md:53:- 单测：`backend/app/tests/unit/test_v15_int08_experiment_guard.py`（覆盖 C01/C09/C08 与 CLI 退出码）。
+Harness/changes/2026-12-22-v15-int08/design.md:78:- 新增 `backend/app/tests/unit/test_v15_int08_experiment_guard.py`（纯守卫 + 默认值；不新增 integration 文件）。
+Harness/changes/2026-12-22-v15-int08/design.md:82:  - 新增 `test_int08_cross_domain_same_name_only_target_removed`：同标题跨维度（`PROCESS` vs `RULE`）与近似 ID
+Harness/changes/2026-12-22-v15-int08/evidence/pytest-targeted.log:21:9.03s call     app/tests/integration/test_b03_wiki_vector_delete.py::test_int08_cross_domain_same_name_only_target_removed
+Harness/changes/2026-12-22-v15-int08/evidence/pytest-targeted.log:31:1.09s setup    app/tests/unit/test_v15_int08_experiment_guard.py::test_group_switches_resolve_with_independent_redacted_identifier
+Harness/changes/2026-12-22-v15-int08/evidence/restore-check-0225.log:78:[21:27:07]    对账明细已写入 Harness/changes/2026-12-22-v15-int08/evidence/restore-check-0225.csv（57 行）
+Harness/changes/2026-12-22-v15-int08/rollback.md:24:python3 scripts/ci/b03_experiment_guard.py restore-check --json
+Harness/changes/2026-12-22-v15-int08/runbook.md:17:python3 scripts/ci/b03_experiment_guard.py restore-check --json
+Harness/changes/2026-12-22-v15-int08/runbook.md:46:mkdir -p /tmp/b03-int08/groups
+Harness/changes/2026-12-22-v15-int08/runbook.md:47:python3 scripts/ci/b03_experiment_guard.py group --group "$GROUP" --json \
+Harness/changes/2026-12-22-v15-int08/runbook.md:48:  > "/tmp/b03-int08/groups/$GROUP.json"
+Harness/changes/2026-12-22-v15-int08/runbook.md:50:python3 scripts/ci/b03_experiment_guard.py matrix --groups-dir /tmp/b03-int08/groups --json
+Harness/changes/2026-12-22-v15-int08/runbook.md:65:backend/.venv/bin/python Harness/changes/2026-12-22-v15-int08/tools/measure_pg_reset.py
+Harness/changes/2026-12-22-v15-int08/runbook.md:78:B03_PYTEST_LOCK=1 Harness/changes/2026-12-22-v15-int08/tools/run_b03_group.sh \
+Harness/changes/2026-12-22-v15-int08/runbook.md:79:  C /tmp/b03-int08/sample-C-wiki \
+Harness/changes/2026-12-22-v15-int08/runbook.md:84:  app/tests/integration/test_b03_wiki_vector_delete.py::test_int08_cross_domain_same_name_only_target_removed \
+Harness/changes/2026-12-22-v15-int08/runbook.md:98:find app/tests/integration -name 'test_*.py' -print0 | sort -z > /tmp/b03-int08/all-files.nul
+Harness/changes/2026-12-22-v15-int08/runbook.md:99:mapfile -d '' -t ALL < /tmp/b03-int08/all-files.nul
+Harness/changes/2026-12-22-v15-int08/runbook.md:103:printf '%s\n' "${shard_tests[@]}" > /tmp/b03-int08/shard-SHARD-files.txt
+Harness/changes/2026-12-22-v15-int08/runbook.md:104:sha256sum /tmp/b03-int08/shard-SHARD-files.txt
+Harness/changes/2026-12-22-v15-int08/runbook.md:111:OUT="/tmp/b03-int08/full/round<1|2|3>/<group>/shard<0..3>"
+Harness/changes/2026-12-22-v15-int08/runbook.md:112:B03_PYTEST_LOCK=1 Harness/changes/2026-12-22-v15-int08/tools/run_b03_group.sh \
+Harness/changes/2026-12-22-v15-int08/runbook.md:115:python3 scripts/ci/b03_experiment_guard.py matrix --groups-dir <四组env目录> --json
+Harness/changes/2026-12-22-v15-int08/runbook.md:124:python3 scripts/ci/summarize_integration.py /tmp/b03-int08/full/round1 --out /tmp/b03-int08/report/round1
+Harness/changes/2026-12-22-v15-int08/runbook.md:145:python3 scripts/ci/b03_experiment_guard.py rounds --manifest /tmp/b03-int08/rounds.json --json
+Harness/changes/2026-12-22-v15-int08/runbook.md:156:python3 scripts/ci/b03_experiment_guard.py restore-check --json
+Harness/changes/2026-12-22-v15-int08/runs.csv:2:A,sample,c3acbdc1,local-int08-pg-small,1,micro,,full,false,,,,,,0.37289,unknown,unknown,unknown,,,,,,,,,,0,true,,evidence/pg-reset-samples.json,真实PG 5轮中位；170表；稀疏1行；单次清理微基准，非全分片累计
+Harness/changes/2026-12-22-v15-int08/runs.csv:3:B,sample,c3acbdc1,local-int08-pg-small,1,micro,,selective,false,,,,,,0.11892,0.04257,0.0028,0,,,,,,,,,,0,true,,evidence/pg-reset-samples.json,真实PG 5轮中位；11表=direct1+closure10；较full -68.1%；微基准
+Harness/changes/2026-12-22-v15-int08/runs.csv:4:A/B,sample,c3acbdc1,local-int08-targeted,1,targeted,,full(default),false(default),,,,,,,,,,,,,,,9,0,0,0,0,true,,evidence/pytest-targeted.log,PG定向真实库9用例（基线/PG01/PG02/PG03x2/PG04/PG07x2/PG08）；含selective内部覆盖
+Harness/changes/2026-12-22-v15-int08/runs.csv:5:C,sample,c3acbdc1,local-int08-targeted,1,targeted,,full,true,,,,,,,,,,1,1,,1.593,,7,0,0,0,0,true,,evidence/pytest-targeted.log,真实Milvus：MV02[200] 1delete+1flush 1.593s 残留0；MV01空命中；MV04；跨域同名(新增)；MV08 10页 9.958s->1.700s
+Harness/changes/2026-12-22-v15-int08/runs.csv:6:guard/b05,sample,c3acbdc1,local-int08-targeted,1,unit,,n/a,n/a,,,,,,,,,,,,,,,29,0,0,0,0,true,,evidence/pytest-targeted.log,环境守卫12单测 + B05三轮分析器17单测；45 passed / 109.36s 总
+Harness/changes/2026-12-22-v15-int08/summary.md:4:- **分支 / 基线**：`feat/v15-int08` ← `c3acbdc1`（`origin/main`）；代码提交 `3150e6d7`（归档随后提交）
+Harness/changes/2026-12-22-v15-int08/summary.md:6:- **归档**：`Harness/changes/2026-12-22-v15-int08/`
+Harness/changes/2026-12-22-v15-int08/summary.md:15:| 新增差异 | ① `scripts/ci/b03_experiment_guard.py`（四组 A/B/C/D 开关校验、共享库/集合拒绝、独立脱敏环境标识、冻结三轮同版/缺轮/混版拒绝、恢复默认检查）+ 12 个单测；② 跨域同名真实向量用例；③ MV02[200] 真实残留断言与计数输出；④ 运行手册/单组驱动脚本/记录表 |
+Harness/changes/2026-12-22-v15-int08/summary.md:48:- PG 小样：`backend/.venv/bin/python Harness/changes/2026-12-22-v15-int08/tools/measure_pg_reset.py`
+Harness/changes/2026-12-22-v15-int08/summary.md:76:| B2 | 冻结候选三轮完整 CI 无权限；候选/镜像/依赖 digest 未冻结 | C05 / T06 三轮同版、覆盖率 ≥80%、核心节点与独立门禁无法取证；INT-07 无候选三轮可引用 | CI/发布负责人（D07 复核） | 冻结候选 SHA、固定 `uv.lock`/镜像 digest（`B03_DEPENDENCY_LOCK_SHA256`/`B03_IMAGE_DIGEST`）、获准 `gh run rerun` 三轮；每轮填 `rounds.json` 后 `python3 scripts/ci/b03_experiment_guard.py rounds --manifest ...` |
+Harness/changes/2026-12-22-v15-int08/summary.md:91:  - 新增 `scripts/ci/b03_experiment_guard.py`

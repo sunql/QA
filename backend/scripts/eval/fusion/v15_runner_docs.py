@@ -198,19 +198,10 @@ async def restoreSampleDocument(
 
 
 def ruleTraceOf(path: str) -> str:
-    """获准规则清单（**可追溯口径**：缺省为空 ⇒ 01 的差异不可追溯）。"""
-    if not path:
-        return ""
-    target = Path(path)
-    if not target.is_file():
-        return ""
-    try:
-        payload = json.loads(target.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return ""
-    if isinstance(payload, list):
-        return ";".join(str(item) for item in payload)
-    return ";".join(str(item) for item in (payload.get("rules") or []))
+    """已批准规则追溯串（只认 R13 ``approved-rules.json``；无批准来源 ⇒ 空）。"""
+    from scripts.eval.fusion.approved_rules import approvedRuleTrace
+
+    return approvedRuleTrace(path)
 
 
 def revocationTargets(sample: FusionSample) -> tuple[str, tuple[str, ...]]:

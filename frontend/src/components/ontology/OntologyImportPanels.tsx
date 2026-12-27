@@ -12,6 +12,11 @@ import {
 import type { ColumnsType } from "antd/es/table";
 import { DownloadOutlined, CheckCircleOutlined, ExportOutlined } from "@ant-design/icons";
 import { useTranslation } from "../../i18n";
+import { AppNavLink } from "../AppNavLink";
+import {
+  buildDraftManagementPath,
+  isKnowledgeDraftKey,
+} from "../../utils/draftLinks";
 import type {
   OntologyTemplateSummary,
   TemplateApplyResult,
@@ -256,6 +261,15 @@ export function ApplyResultPanel({ result }: { result: TemplateApplyResult }) {
         <Descriptions size="small" column={1}>
           <Descriptions.Item label={t("forms.ontology.import.applyDraftKey")}>
             {result.draftKey ?? "-"}
+            {isKnowledgeDraftKey(result.draftKey) ? (
+              <AppNavLink
+                to={buildDraftManagementPath(result.draftKey)}
+                testId="ontology-import-open-draft-management"
+                style={{ marginLeft: 8 }}
+              >
+                {t("forms.ontology.import.openDraftManagement")}
+              </AppNavLink>
+            ) : null}
           </Descriptions.Item>
           <Descriptions.Item label={t("forms.ontology.import.applyStatus")}>
             {result.status}

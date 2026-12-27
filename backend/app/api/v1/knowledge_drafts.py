@@ -56,12 +56,17 @@ async def listKnowledgeDrafts(
     response: Response,
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
+    releaseId: int | None = Query(
+        default=None, ge=1, description="按发布产物 releaseId 精确过滤（先过滤再分页）"
+    ),
     session: AsyncSession = Depends(getDb),
     _user: CurrentUser = Depends(getCurrentUser),
 ) -> list[DraftRead]:
-    """列草稿组（按草稿键倒序）。"""
+    """列草稿组（按草稿键倒序；可选 releaseId 精确过滤 ⇒ 来源草稿反查）。"""
     _noStore(response)
-    groups = await draftChangeService.listDrafts(session, limit=limit, offset=offset)
+    groups = await draftChangeService.listDrafts(
+        session, limit=limit, offset=offset, releaseId=releaseId
+    )
     return [DraftRead.model_validate(group.asJson()) for group in groups]
 
 
@@ -95,6 +100,12 @@ async def createKnowledgeDraft(
 async def preflightKnowledgeDraftItems(
     response: Response,
     payload: DraftPreflightRequest,
+    draftKey: str | None = Query(
+        default=None,
+        min_length=1,
+        max_length=64,
+        description="可选：被预检的既有草稿键 ⇒ 排除该批次自身（避免自冲突误报）",
+    ),
     session: AsyncSession = Depends(getDb),
     _user: CurrentUser = Depends(getCurrentUser),
 ) -> DraftPreflightRead:
@@ -117,6 +128,7 @@ async def preflightKnowledgeDraftItems(
         session,
         items,
         baseDigests=[item.base_digest for item in payload.items],
+        excludeDraftKey=draftKey,
     )
     return DraftPreflightRead(
         protocol_version=result.asJson()["protocolVersion"],

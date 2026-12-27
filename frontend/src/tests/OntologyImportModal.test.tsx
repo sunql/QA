@@ -195,6 +195,8 @@ describe("OntologyImportModal", () => {
     expect(screen.getByText("7")).toBeInTheDocument();
     expect(screen.getByText("NEW_CLASS")).toBeInTheDocument();
     expect(screen.getByText("已写入次数")).toBeInTheDocument();
+    // 仅预检不生成可点链接
+    expect(screen.queryByTestId("ontology-import-open-draft-management")).toBeNull();
 
     const confirm = screen.getByRole("button", { name: "确认生成草稿" });
     expect(confirm).toBeEnabled();
@@ -212,6 +214,8 @@ describe("OntologyImportModal", () => {
     );
     expect(screen.getByText("ont09-abc")).toBeInTheDocument();
     expect(onDraftCreated).toHaveBeenCalledWith(applyBody());
+    const link = screen.getByTestId("ontology-import-open-draft-management");
+    expect(link.getAttribute("href")).toBe("/ontology?tab=drafts&draftKey=ont09-abc");
   });
 
   it("上传 xlsx → 走 xlsx 预览与确认（带摘要与基线）", async () => {

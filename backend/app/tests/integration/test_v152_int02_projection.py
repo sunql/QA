@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 
 import pytest
@@ -16,31 +17,43 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import getSettings
-from app.domain.knowledge_draft_models import ReleaseProjectionState
+from app.domain.knowledge_draft_models import (
+    KnowledgeDraftChange,
+    ReleaseProjectionState,
+)
 from app.domain.models import (
     AuditLog,
     OntologyRelation,
 )
 from app.domain.semantic_release_models import SemanticRelease
+from app.schemas.knowledge_draft import DraftRead
 from app.services.knowledge import release_projection_service as projectionModule
+from app.services.semantic_release_service import semanticReleaseService
 from app.tests.integration._v152_int02_support import (
     _ADMIN,
     _CLASS_A,
     _CLASS_B,
     _activeReleases,
     _client,
+    _createPropertyDraft,
+    _createTwoItemDraft,
     _publishOnePropertyDraft,
+    _rejectionSample,
     _seedActiveRelease,
     _seedClasses,
     _seedDocument,
+    _seedImportAudit,
+    _seedModelingCandidate,
     _seedProperty,
     _seedRelation,
     _semanticCreate,
+    _writeC5Handoff,
+    _writeC5RejectionSamples,
     _writeEvidence,
+    _writeProjectionEvidence,
 )
 
 pytestmark = pytest.mark.asyncio
-
 
 @pytest.fixture()
 def appFlags(monkeypatch: pytest.MonkeyPatch) -> Any:
@@ -50,7 +63,6 @@ def appFlags(monkeypatch: pytest.MonkeyPatch) -> Any:
     yield
     projectionModule.resetProjectors()
     getSettings.cache_clear()
-
 
 async def test_投影执行器接线断开恢复与对账(
     dbSession: AsyncSession, appFlags: Any, monkeypatch: pytest.MonkeyPatch
@@ -191,7 +203,10 @@ async def test_投影执行器接线断开恢复与对账(
                 for r in projectionRows
             ],
         )
-
+        _writeProjectionEvidence(
+            published, replayed.json(), broken.json(), failed.json(),
+            recovered.json(), again.json(), projectionRows, releaseId,
+        )
 
 async def test_真实图投影执行器可重放幂等(
     dbSession: AsyncSession, appFlags: Any, neo4jCleanDriver: Any
@@ -236,7 +251,6 @@ async def test_真实图投影执行器可重放幂等(
         )
     ).scalars().all()
     assert len(rows) == 1 and rows[0].status == "OK"
-
 
 async def test_真实向量投影执行器可重放幂等(
     dbSession: AsyncSession,
@@ -288,7 +302,6 @@ async def test_真实向量投影执行器可重放幂等(
         )
     ).scalars().all()
     assert len(projectionRows) == 1 and projectionRows[0].status == "OK"
-
 
 # ---------------------------------------------------------------------------
 # C08 · 回退保留历史版本 / 不恢复撤权事实 / 重放投影
@@ -466,3 +479,319 @@ async def test_三入口同一草稿组经同一审批发布(
     await dbSession.refresh(prop)
     assert prop.property_alias == "承诺交期"
     assert await dbSession.scalar(select(func.count()).select_from(OntologyRelation)) == 1
+
+
+# ---------------------------------------------------------------------------
+# V1.5.2 C5 · ONT-10：发布归属回读 / 来源反查 / 列表过滤 / 发布中并发守卫 / 预检自冲突
+# ---------------------------------------------------------------------------
+
+
+async def test_草稿读模型返回发布归属与可核实来源(
+    dbSession: AsyncSession, appFlags: Any
+) -> None:
+    """DraftRead 新增字段：releaseId（≠ baseReleaseId）/ 冲突告警 / 来源只认真实记录。"""
+    classes = await _seedClasses(dbSession)
+    propA = await _seedProperty(dbSession, classes[_CLASS_A], "promisedDate")
+    propB = await _seedProperty(dbSession, classes[_CLASS_B], "supplierName")
+    base = await _seedActiveRelease(dbSession)
+
+    async with _client() as ac:
+        # A：已发布草稿 ⇒ releaseId 取发布产物（不是 baseReleaseId）
+        await _createPropertyDraft(ac, "c5-read-pub", propA.id)
+        approved = await ac.post(
+            "/api/v1/knowledge-drafts/c5-read-pub/approve", headers=_ADMIN
+        )
+        assert approved.status_code == 200, approved.text
+        pub = await ac.post(
+            "/api/v1/knowledge-drafts/c5-read-pub/publish",
+            headers=_ADMIN,
+            json={"version": "v2-c5-read"},
+        )
+        assert pub.status_code == 200, pub.text
+        releaseId = pub.json()["releaseId"]
+        detail = await ac.get(
+            "/api/v1/knowledge-drafts/c5-read-pub", headers=_ADMIN
+        )
+        assert detail.status_code == 200, detail.text
+        body = detail.json()
+        assert body["releaseId"] == releaseId
+        assert body["releaseId"] != body["baseReleaseId"]
+        assert body["releaseIdConflict"] is False
+        assert body["createdTime"]
+        # 无来源记录（画布等）⇒ null，绝不按键前缀推断
+        assert body["sourceType"] is None and body["sourceRef"] is None
+
+        # B：模板导入来源 ⇒ 以审计记录为准
+        await _createPropertyDraft(ac, "c5-read-import", propB.id)
+        await _seedImportAudit(dbSession, "c5-read-import", "abc123preview")
+        imported = await ac.get(
+            "/api/v1/knowledge-drafts/c5-read-import", headers=_ADMIN
+        )
+        assert imported.status_code == 200, imported.text
+        importedBody = imported.json()
+        assert importedBody["sourceType"] == "TEMPLATE_IMPORT"
+        assert importedBody["sourceRef"] == "abc123preview"
+        assert importedBody["releaseId"] is None
+        assert importedBody["releaseIdConflict"] is False
+
+        # C：AI 建模来源 ⇒ 建模候选 draft_ref 为准
+        candidateId = await _seedModelingCandidate(dbSession, "c5-read-model")
+        await _createPropertyDraft(ac, "c5-read-model", propA.id, alias="模型改名")
+        modeled = await ac.get(
+            "/api/v1/knowledge-drafts/c5-read-model", headers=_ADMIN
+        )
+        assert modeled.status_code == 200, modeled.text
+        assert modeled.json()["sourceType"] == "AI_MODELING"
+        assert modeled.json()["sourceRef"] == f"candidate:{candidateId}"
+        _writeC5Handoff(body, pub.json(), importedBody, modeled.json(), candidateId)
+
+        # 兼容：旧 JSON（无新字段）仍能通过严格校验（extra=forbid）
+        legacy = {
+            "draftKey": "legacy",
+            "status": "DRAFT",
+            "baseReleaseId": None,
+            "createdBy": "x",
+            "items": [],
+        }
+        parsed = DraftRead.model_validate(legacy)
+        assert parsed.release_id is None
+        assert parsed.release_id_conflict is False
+        assert parsed.source_type is None
+
+    # 多值冲突：组内归属不一致 ⇒ releaseId 置空 + conflict 告警（不选最大值）
+    await _createTwoItemDraft(dbSession, "c5-read-conflict", propA.id, propB.id)
+    rows = (
+        await dbSession.execute(
+            select(KnowledgeDraftChange)
+            .where(KnowledgeDraftChange.draft_key == "c5-read-conflict")
+            .order_by(KnowledgeDraftChange.item_order)
+        )
+    ).scalars().all()
+    rows[0].release_id = base.id
+    rows[1].release_id = releaseId
+    await dbSession.commit()
+    async with _client() as ac:
+        conflict = await ac.get(
+            "/api/v1/knowledge-drafts/c5-read-conflict", headers=_ADMIN
+        )
+        assert conflict.status_code == 200, conflict.text
+        conflictBody = conflict.json()
+        assert conflictBody["releaseId"] is None
+        assert conflictBody["releaseIdConflict"] is True
+        # 冲突组不以任一 releaseId 被反查到（不自动选最大值）
+        for rid in (base.id, releaseId):
+            listed = await ac.get(
+                "/api/v1/knowledge-drafts",
+                headers=_ADMIN,
+                params={"releaseId": rid},
+            )
+            assert listed.status_code == 200, listed.text
+            assert "c5-read-conflict" not in {
+                row["draftKey"] for row in listed.json()
+            }
+
+
+async def test_列表按releaseId精确过滤且先过滤再分页(
+    dbSession: AsyncSession, appFlags: Any
+) -> None:
+    classes = await _seedClasses(dbSession)
+    prop = await _seedProperty(dbSession, classes[_CLASS_A])
+    await _seedActiveRelease(dbSession)
+
+    async with _client() as ac:
+        await _createPropertyDraft(ac, "c5-filter-a-pub", prop.id)
+        approved = await ac.post(
+            "/api/v1/knowledge-drafts/c5-filter-a-pub/approve", headers=_ADMIN
+        )
+        assert approved.status_code == 200, approved.text
+        pub = await ac.post(
+            "/api/v1/knowledge-drafts/c5-filter-a-pub/publish",
+            headers=_ADMIN,
+            json={"version": "v2-c5-filter"},
+        )
+        assert pub.status_code == 200, pub.text
+        releaseId = pub.json()["releaseId"]
+        # 键更大的未发布草稿：若「先分页再过滤」，limit=1 会把它当成首页
+        await _createPropertyDraft(ac, "c5-filter-z-open", prop.id, alias="后置草稿")
+
+        filtered = await ac.get(
+            "/api/v1/knowledge-drafts",
+            headers=_ADMIN,
+            params={"releaseId": releaseId, "limit": 1, "offset": 0},
+        )
+        assert filtered.status_code == 200, filtered.text
+        rows = filtered.json()
+        assert [row["draftKey"] for row in rows] == ["c5-filter-a-pub"]
+        assert rows[0]["releaseId"] == releaseId
+
+        # 未指定过滤器时仍是全量（按草稿键倒序）
+        allRows = await ac.get(
+            "/api/v1/knowledge-drafts", headers=_ADMIN, params={"limit": 50}
+        )
+        keys = [row["draftKey"] for row in allRows.json()]
+        assert keys == sorted(keys, reverse=True)
+        assert {"c5-filter-a-pub", "c5-filter-z-open"} <= set(keys)
+
+
+async def test_发布占用时驳回撤销重复发布均被拒(
+    dbSession: AsyncSession, appFlags: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """以 asyncio.Event 在发布事务中段制造同步点（不用固定等待）。"""
+    classes = await _seedClasses(dbSession)
+    prop = await _seedProperty(dbSession, classes[_CLASS_A])
+    await _seedActiveRelease(dbSession)
+
+    entered = asyncio.Event()
+    releaseGate = asyncio.Event()
+    original = semanticReleaseService.createDraftFromManifest
+
+    async def _blocked(*args: Any, **kwargs: Any) -> Any:
+        entered.set()
+        await releaseGate.wait()
+        return await original(*args, **kwargs)
+
+    monkeypatch.setattr(
+        semanticReleaseService, "createDraftFromManifest", _blocked
+    )
+
+    async with _client() as publisherClient:
+        await _createPropertyDraft(publisherClient, "c5-busy", prop.id)
+        approved = await publisherClient.post(
+            "/api/v1/knowledge-drafts/c5-busy/approve", headers=_ADMIN
+        )
+        assert approved.status_code == 200, approved.text
+
+        publishTask = asyncio.create_task(
+            publisherClient.post(
+                "/api/v1/knowledge-drafts/c5-busy/publish",
+                headers=_ADMIN,
+                json={"version": "v2-c5-busy"},
+            )
+        )
+        await asyncio.wait_for(entered.wait(), timeout=30)
+
+        # 此时草稿处于 PUBLISHING（独立事务已提交占位）
+        rejectionSamples = []
+        for path, payload in (
+            ("reject", None),
+            ("revoke", None),
+            ("publish", {"version": "v2-c5-busy-dup"}),
+        ):
+            async with _client() as other:
+                request = other.post(
+                    f"/api/v1/knowledge-drafts/c5-busy/{path}",
+                    headers=_ADMIN,
+                    **({"json": payload} if payload else {}),
+                )
+                response = await request
+                assert response.status_code == 409, (path, response.text)
+                assert (
+                    response.json()["details"]["code"] == "DRAFT_PUBLISH_BUSY"
+                ), (path, response.text)
+                rejectionSamples.append(
+                    _rejectionSample(path, response.status_code, response.json())
+                )
+        _writeC5RejectionSamples(rejectionSamples)
+
+        releaseGate.set()
+        finished = await publishTask
+        assert finished.status_code == 200, finished.text
+
+    rows = (
+        await dbSession.execute(
+            select(KnowledgeDraftChange).where(
+                KnowledgeDraftChange.draft_key == "c5-busy"
+            )
+        )
+    ).scalars().all()
+    assert {row.status for row in rows} == {"PUBLISHED"}
+    assert {row.release_id for row in rows} == {finished.json()["releaseId"]}
+    actives = await _activeReleases(dbSession)
+    assert len(actives) == 1
+
+
+async def test_预检自冲突不误报且另批真实冲突仍报(
+    dbSession: AsyncSession, appFlags: Any
+) -> None:
+    classes = await _seedClasses(dbSession)
+    await _seedActiveRelease(dbSession)
+    item = {
+        "kind": "CLASS",
+        "operation": "CREATE",
+        "payload": {"className": "C5PreflightClass"},
+    }
+    async with _client() as ac:
+        created = await ac.post(
+            "/api/v1/knowledge-drafts",
+            headers=_ADMIN,
+            json={"draftKey": "c5-preflight-self", "items": [item]},
+        )
+        assert created.status_code == 201, created.text
+        before = await dbSession.scalar(
+            select(func.count()).select_from(KnowledgeDraftChange)
+        )
+        # 带自身 draftKey ⇒ 不把自己报成「另一未发布草稿占用」
+        own = await ac.post(
+            "/api/v1/knowledge-drafts/preflight",
+            headers=_ADMIN,
+            params={"draftKey": "c5-preflight-self"},
+            json={"items": [item]},
+        )
+        assert own.status_code == 200, own.text
+        assert own.json()["ok"] is True
+        assert own.json()["issues"] == []
+
+        # 不带 draftKey ⇒ 仍按全局口径报跨批冲突（证明没有关闭全局校验）
+        noKey = await ac.post(
+            "/api/v1/knowledge-drafts/preflight",
+            headers=_ADMIN,
+            json={"items": [item]},
+        )
+        assert noKey.status_code == 200, noKey.text
+        codes = [issue["code"] for issue in noKey.json()["issues"]]
+        assert "CROSS_DOMAIN_REFERENCE" in codes
+
+        # 另批真实冲突：被另一未发布草稿占用的类名仍被报出
+        other = await ac.post(
+            "/api/v1/knowledge-drafts",
+            headers=_ADMIN,
+            json={
+                "draftKey": "c5-preflight-other",
+                "items": [
+                    {
+                        "kind": "CLASS",
+                        "operation": "CREATE",
+                        "payload": {"className": "C5OtherClass"},
+                    }
+                ],
+            },
+        )
+        assert other.status_code == 201, other.text
+        cross = await ac.post(
+            "/api/v1/knowledge-drafts/preflight",
+            headers=_ADMIN,
+            params={"draftKey": "c5-preflight-self"},
+            json={
+                "items": [
+                    {
+                        "kind": "CLASS",
+                        "operation": "CREATE",
+                        "payload": {"className": "C5OtherClass"},
+                    }
+                ]
+            },
+        )
+        assert cross.status_code == 200, cross.text
+        crossIssues = cross.json()["issues"]
+        assert any(
+            issue["code"] == "CROSS_DOMAIN_REFERENCE"
+            and (issue.get("details") or {}).get("otherDraftKey")
+            == "c5-preflight-other"
+            for issue in crossIssues
+        ), crossIssues
+        # 预检零写入
+        after = await dbSession.scalar(
+            select(func.count()).select_from(KnowledgeDraftChange)
+        )
+        assert after == before + 1  # 只多了 c5-preflight-other
+    assert classes

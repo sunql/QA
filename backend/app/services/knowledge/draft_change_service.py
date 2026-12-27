@@ -32,6 +32,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import json
 import logging
@@ -39,17 +40,19 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.exceptions import ConflictError, NotFoundError, ValidationError
 from app.domain.knowledge_draft_models import KnowledgeDraftChange
 from app.domain.models import (
+    AuditLog,
     DocumentEntityRelation,
     OntologyClass,
     OntologyProperty,
     OntologyRelation,
 )
+from app.domain.ontology_modeling_models import ModelingCandidate
 from app.domain.semantic_manifest_schema import SCHEMA_VERSION, validateManifest
 from app.services.knowledge.draft_batch_context import (
     BatchContext,
@@ -110,6 +113,14 @@ MAX_DRAFT_ITEMS = 200
 
 #: 草稿键的最大长度（与列宽一致）。
 MAX_DRAFT_KEY_LENGTH = 64
+
+#: 可核实来源类型（只认**真实记录**：建模候选 / 模板导入审计）；
+#: 缺记录的来源（如画布草稿）返回 ``None``，绝不按键前缀推断。
+SOURCE_TYPE_AI_MODELING = "AI_MODELING"
+SOURCE_TYPE_TEMPLATE_IMPORT = "TEMPLATE_IMPORT"
+
+#: 模板导入审计的实体类型（与 ``ontology_import_audit.AUDIT_ENTITY`` 一致）。
+_IMPORT_AUDIT_ENTITY = "ONTOLOGY_IMPORT"
 
 
 class DraftError(ConflictError):
@@ -172,13 +183,24 @@ class DraftItemView:
 
 @dataclass(frozen=True, slots=True)
 class DraftGroupView:
-    """一个草稿组（成组发布单元）的读模型（不可变）。"""
+    """一个草稿组（成组发布单元）的读模型（不可变）。
+
+    ``releaseId`` 是**发布产物**的真实归属（取自组内一致的 ``release_id``）：
+    - 未发布 / 历史未记录 ⇒ ``None``；
+    - 组内归属不一致 ⇒ ``None`` + ``releaseIdConflict=True``（告警，不自动挑最大值）；
+    - 绝不是创建时基线 ``baseReleaseId`` 的替代品。
+    """
 
     draftKey: str
     status: str
     baseReleaseId: int | None
     createdBy: str
     items: tuple[DraftItemView, ...]
+    releaseId: int | None = None
+    releaseIdConflict: bool = False
+    createdTime: datetime | None = None
+    sourceType: str | None = None
+    sourceRef: str | None = None
 
     def asJson(self) -> dict[str, Any]:
         return {
@@ -187,6 +209,11 @@ class DraftGroupView:
             "baseReleaseId": self.baseReleaseId,
             "createdBy": self.createdBy,
             "items": [item.asJson() for item in self.items],
+            "releaseId": self.releaseId,
+            "releaseIdConflict": self.releaseIdConflict,
+            "createdTime": self.createdTime.isoformat() if self.createdTime else None,
+            "sourceType": self.sourceType,
+            "sourceRef": self.sourceRef,
         }
 
 
@@ -497,26 +524,56 @@ class DraftChangeService:
         return await self.getDraft(session, draftKey=key)
 
     async def listDrafts(
-        self, session: AsyncSession, *, limit: int = 50, offset: int = 0
+        self,
+        session: AsyncSession,
+        *,
+        limit: int = 50,
+        offset: int = 0,
+        releaseId: int | None = None,
     ) -> list[DraftGroupView]:
-        """列草稿组（按创建时间倒序）。"""
+        """列草稿组（按草稿键倒序）。
+
+        ``releaseId`` 可选**精确过滤**：只返回「组内归属一致且等于该版本」的草稿组
+        ⇒ 语义发布详情可据此反查来源草稿。**先过滤再分页**（HAVING 在
+        LIMIT/OFFSET 之前生效），且不依据键前缀推断来源。
+        """
+        groupQuery = select(KnowledgeDraftChange.draft_key).group_by(
+            KnowledgeDraftChange.draft_key
+        )
+        if releaseId is not None:
+            groupQuery = groupQuery.having(
+                # 全部行都有 release_id（无历史空值混入）
+                func.count(KnowledgeDraftChange.id)
+                == func.count(KnowledgeDraftChange.release_id),
+                # 仅一个取值，且等于目标版本
+                func.count(func.distinct(KnowledgeDraftChange.release_id)) == 1,
+                func.min(KnowledgeDraftChange.release_id) == releaseId,
+            )
         keys = (
             await session.execute(
-                select(KnowledgeDraftChange.draft_key)
-                .group_by(KnowledgeDraftChange.draft_key)
-                .order_by(KnowledgeDraftChange.draft_key.desc())
+                groupQuery.order_by(KnowledgeDraftChange.draft_key.desc())
                 .limit(limit)
                 .offset(offset)
             )
         ).scalars().all()
-        return [await self.getDraft(session, draftKey=key) for key in keys]
+        if not keys:
+            return []
+        groups = [
+            _toGroupView(await self._loadItems(session, key)) for key in keys
+        ]
+        sources = await resolveDraftSources(session, list(keys))
+        return [
+            _withSource(group, sources.get(group.draftKey)) for group in groups
+        ]
 
     async def getDraft(self, session: AsyncSession, *, draftKey: str) -> DraftGroupView:
         """取一个草稿组（不存在 ⇒ 404）。"""
         rows = await self._loadItems(session, draftKey)
         if not rows:
             raise NotFoundError(f"草稿 {draftKey} 不存在")
-        return _toGroupView(rows)
+        group = _toGroupView(rows)
+        sources = await resolveDraftSources(session, [draftKey])
+        return _withSource(group, sources.get(draftKey))
 
     async def approveDraft(
         self, session: AsyncSession, *, draftKey: str, actor: str
@@ -552,6 +609,12 @@ class DraftChangeService:
         rows = await self._loadItems(session, draftKey, forUpdate=True)
         if not rows:
             raise NotFoundError(f"草稿 {draftKey} 不存在")
+        # 发布占用中（PUBLISHING）⇒ 并发驳回不得打断发布事务（与撤销/重复发布同码）。
+        if any(row.status == STATUS_PUBLISHING for row in rows):
+            raise DraftError(
+                MSG_DRAFT_PUBLISH_BUSY.format(draftKey=draftKey),
+                details={"code": "DRAFT_PUBLISH_BUSY", "draftKey": draftKey},
+            )
         for row in rows:
             if row.status in (STATUS_PUBLISHED, STATUS_REVOKED):
                 raise DraftError(
@@ -1431,13 +1494,98 @@ def _toGroupView(rows: list[KnowledgeDraftChange]) -> DraftGroupView:
         status = STATUS_APPROVED
     else:
         status = STATUS_DRAFT
+    releaseId, releaseIdConflict = _resolveReleaseId(rows)
+    createdTimes = [row.created_time for row in rows if row.created_time is not None]
     return DraftGroupView(
         draftKey=rows[0].draft_key,
         status=status,
         baseReleaseId=rows[0].base_release_id,
         createdBy=rows[0].created_by,
         items=items,
+        releaseId=releaseId,
+        releaseIdConflict=releaseIdConflict,
+        createdTime=min(createdTimes) if createdTimes else None,
     )
+
+
+def _resolveReleaseId(
+    rows: list[KnowledgeDraftChange],
+) -> tuple[int | None, bool]:
+    """组内一致的发布产物归属 ⇒ ``(releaseId, conflict)``。
+
+    - 全为空 ⇒ 未记录（``None, False``）；
+    - 全部行等于同一个非空值 ⇒ ``(该值, False)``；
+    - 出现多个取值，或空值与非空混存 ⇒ 冲突（``None, True`` + 告警）；
+      **不自动选最大值**，也不回退到 ``base_release_id``。
+    """
+    values = {row.release_id for row in rows if row.release_id is not None}
+    hasNull = any(row.release_id is None for row in rows)
+    if not values:
+        return None, False
+    if len(values) == 1 and not hasNull:
+        return next(iter(values)), False
+    logger.warning(
+        "草稿发布归属不一致（releaseId 置空、不自动挑选）：draftKey=%s values=%s hasNull=%s",
+        rows[0].draft_key if rows else "-",
+        sorted(values),
+        hasNull,
+    )
+    return None, True
+
+
+async def resolveDraftSources(
+    session: AsyncSession, draftKeys: list[str]
+) -> dict[str, tuple[str, str]]:
+    """按**真实记录**解析草稿来源（不按键前缀猜测）。
+
+    - AI 建模：``modeling_candidate.draft_ref == draftKey`` ⇒
+      ``("AI_MODELING", "candidate:<id>")``；
+    - 模板导入：``audit_log``（``ONTOLOGY_IMPORT / CREATE``）的
+      ``after_json.draftKey`` 命中 ⇒ ``("TEMPLATE_IMPORT", previewDigest)``；
+    - 画布等无记录来源 ⇒ 不在结果中（读模型为 ``None``）。
+    """
+    keys = sorted({key for key in draftKeys if key})
+    if not keys:
+        return {}
+    sources: dict[str, tuple[str, str]] = {}
+    candidateRows = (
+        await session.execute(
+            select(ModelingCandidate.id, ModelingCandidate.draft_ref)
+            .where(ModelingCandidate.draft_ref.in_(keys))
+            .order_by(ModelingCandidate.id)
+        )
+    ).all()
+    for candidateId, draftRef in candidateRows:
+        if draftRef and draftRef not in sources:
+            sources[draftRef] = (SOURCE_TYPE_AI_MODELING, f"candidate:{candidateId}")
+    auditRows = (
+        await session.execute(
+            select(AuditLog.id, AuditLog.after_json)
+            .where(
+                AuditLog.entity_type == _IMPORT_AUDIT_ENTITY,
+                AuditLog.action == "CREATE",
+                AuditLog.after_json["draftKey"].astext.in_(keys),
+            )
+            .order_by(AuditLog.id)
+        )
+    ).all()
+    for auditId, after in auditRows:
+        payload = after if isinstance(after, dict) else {}
+        draftKey = payload.get("draftKey")
+        if not isinstance(draftKey, str) or draftKey in sources:
+            continue
+        previewDigest = payload.get("previewDigest")
+        ref = previewDigest if isinstance(previewDigest, str) and previewDigest else f"audit:{auditId}"
+        sources[draftKey] = (SOURCE_TYPE_TEMPLATE_IMPORT, ref)
+    return sources
+
+
+def _withSource(
+    group: DraftGroupView, source: tuple[str, str] | None
+) -> DraftGroupView:
+    if source is None:
+        return group
+    return dataclasses.replace(group, sourceType=source[0], sourceRef=source[1])
 
 
 draftChangeService = DraftChangeService()
@@ -1446,6 +1594,8 @@ draftChangeService = DraftChangeService()
 __all__ = [
     "MAX_DRAFT_ITEMS",
     "OPEN_DRAFT_STATUSES",
+    "SOURCE_TYPE_AI_MODELING",
+    "SOURCE_TYPE_TEMPLATE_IMPORT",
     "STATUS_APPROVED",
     "STATUS_DRAFT",
     "STATUS_PUBLISHING",
@@ -1463,4 +1613,5 @@ __all__ = [
     "draftChangeService",
     "effectiveDigest",
     "findOpenDraft",
+    "resolveDraftSources",
 ]

@@ -156,6 +156,7 @@ async def preflightItems(
     items: list[Any],
     *,
     baseDigests: list[str | None] | None = None,
+    excludeDraftKey: str | None = None,
 ) -> PreflightResult:
     """统一预检（**只读**）。
 
@@ -163,9 +164,14 @@ async def preflightItems(
         session: 数据库会话。
         items: 草稿项（具备 ``kind`` / ``operation`` / ``targetId`` / ``payload``）。
         baseDigests: 与 ``items`` 等长的基线摘要（过期修订判定；缺失 = 不判）。
+        excludeDraftKey: 被预检的既有草稿键 ⇒ 批内冲突分析排除该批次自身
+            （否则对既有草稿重新预检会把自己的未发布类误报成「另一未发布草稿
+            占用」；**其他批次**的冲突照旧报）。
     """
     issues: list[PreflightIssue] = []
-    batchContext = await analyzeDraftBatch(session, items)
+    batchContext = await analyzeDraftBatch(
+        session, items, excludeDraftKey=excludeDraftKey
+    )
     for batchIssue in batchContext.issues:
         issues.append(
             _issue(

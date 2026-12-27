@@ -24,6 +24,7 @@
  */
 
 import { httpClient } from "./client";
+import * as knowledgeDrafts from "./knowledgeDrafts";
 
 const BASE = "/ontology-modeling";
 
@@ -145,38 +146,21 @@ export interface ModelingBaselineByType {
   falsePositive: number;
 }
 
-/** 草稿项（INT-02 草稿契约 `v152-int02/1.0`）。 */
-export interface KnowledgeDraftItem {
-  id: number;
-  itemOrder: number;
-  kind: string;
-  operation: string;
-  targetId: number | null;
-  payload: Record<string, unknown>;
-  status: string;
-}
-
-/** 草稿组（按 draftKey 成组）。 */
-export interface KnowledgeDraftGroup {
-  draftKey: string;
-  status: string;
-  baseReleaseId: number | null;
-  createdBy: string;
-  items: KnowledgeDraftItem[];
-}
+/** 草稿项 / 草稿组类型已收敛到统一客户端 `knowledgeDrafts`（旧导出保持兼容）。 */
+export type {
+  KnowledgeDraftGroup,
+  KnowledgeDraftItem,
+} from "./knowledgeDrafts";
 
 /** 读回一份草稿（INT-02：`GET /api/v1/knowledge-drafts/{draftKey}`）。
  *
  * ⚠️ 只读回读 ⇒ 不发布、不改生效本体；用于「接受候选后确认草稿内容」。
+ * ⚠️ 实现委托给统一客户端 `knowledgeDrafts`（请求与类型只维护一处）。
  */
 export async function getKnowledgeDraft(
   draftKey: string,
-): Promise<KnowledgeDraftGroup> {
-  const res = await httpClient.get<KnowledgeDraftGroup>(
-    `/knowledge-drafts/${encodeURIComponent(draftKey)}`,
-    { silentErrors: true },
-  );
-  return res.data;
+): Promise<import("./knowledgeDrafts").KnowledgeDraftGroup> {
+  return knowledgeDrafts.getKnowledgeDraft(draftKey);
 }
 
 /** 效果基线（**全部数字可复算**）。 */

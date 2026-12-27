@@ -11,6 +11,11 @@ import type {
   ModelingCandidateEvent,
 } from "../../api/ontologyModeling";
 import { eventActionLabel, type Translate } from "./modelingLabels";
+import { AppNavLink } from "../../components/AppNavLink";
+import {
+  buildDraftManagementPath,
+  isKnowledgeDraftKey,
+} from "../../utils/draftLinks";
 
 const { Text, Paragraph } = Typography;
 
@@ -24,6 +29,21 @@ function DraftSection(props: {
 }): JSX.Element | null {
   const { candidate, draft, draftLoading, t, onLoadDraft } = props;
   if (!candidate.draftRef) return null;
+  if (!isKnowledgeDraftKey(candidate.draftRef)) {
+    // rule:CODE@version / 候选号 / 术语号不是知识草稿键 ⇒ 不提供草稿页入口。
+    return (
+      <Paragraph>
+        <Text strong>{t("ontologyModeling.draftSection")}</Text>
+        <Text type="secondary">
+          {" "}
+          {t("ontologyModeling.draftRefLabel")}：{candidate.draftRef}
+        </Text>
+        <Text type="secondary" style={{ marginLeft: 8 }}>
+          {t("ontologyModeling.nonDraftRefHint")}
+        </Text>
+      </Paragraph>
+    );
+  }
   return (
     <Paragraph>
       <Text strong>{t("ontologyModeling.draftSection")}</Text>
@@ -40,6 +60,13 @@ function DraftSection(props: {
       >
         {t("ontologyModeling.loadDraft")}
       </Button>
+      <AppNavLink
+        to={buildDraftManagementPath(candidate.draftRef)}
+        testId="ontology-modeling-detail-open-draft-management"
+        style={{ marginLeft: 8 }}
+      >
+        {t("ontologyModeling.openDraftManagement")}
+      </AppNavLink>
       {draft ? (
         <Space direction="vertical" size={2} style={{ marginTop: 4 }}>
           <Text>

@@ -318,4 +318,53 @@ describe("pages/discovery/ModelingPanel · 处置动作", () => {
       ).toBeGreaterThan(runsCallsBefore),
     );
   });
+
+  it("接受成功显示「前往草稿管理」链接；失败与 rule: 引用不生成可点链接", async () => {
+    const first = renderPanel();
+    await waitFor(() => expect(screen.getByText("class:PurOrder")).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: /接\s*受/ }));
+    await confirmModal();
+    const link = await screen.findByTestId("ontology-modeling-open-draft-management");
+    expect(link.getAttribute("href")).toBe("/ontology?tab=drafts&draftKey=ont08-7");
+    first.unmount();
+
+    vi.clearAllMocks();
+    httpMock.get.mockImplementation(async (url: string) => {
+      if (url === "/ontology-modeling/runs") return { data: [RUN] };
+      if (url === "/ontology-modeling/candidates") return { data: [CANDIDATE] };
+      if (url === "/ontology-modeling/baseline") return { data: BASELINE };
+      return { data: [] };
+    });
+    httpMock.post.mockRejectedValueOnce({ status: 409, message: "处置失败" });
+    const second = renderPanel();
+    await waitFor(() => expect(screen.getByText("class:PurOrder")).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: /接\s*受/ }));
+    await confirmModal();
+    await waitFor(() =>
+      expect(
+        screen.queryByTestId("ontology-modeling-open-draft-management"),
+      ).toBeNull(),
+    );
+    second.unmount();
+
+    vi.clearAllMocks();
+    httpMock.get.mockImplementation(async (url: string) => {
+      if (url === "/ontology-modeling/runs") return { data: [RUN] };
+      if (url === "/ontology-modeling/candidates") return { data: [CANDIDATE] };
+      if (url === "/ontology-modeling/baseline") return { data: BASELINE };
+      return { data: [] };
+    });
+    httpMock.post.mockResolvedValue({
+      data: { candidateId: 7, status: "ACCEPTED", draftRef: "rule:PUR_APPROVAL@2", note: null },
+    });
+    renderPanel();
+    await waitFor(() => expect(screen.getByText("class:PurOrder")).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: /接\s*受/ }));
+    await confirmModal();
+    await waitFor(() =>
+      expect(
+        screen.queryByTestId("ontology-modeling-open-draft-management"),
+      ).toBeNull(),
+    );
+  });
 });

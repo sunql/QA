@@ -196,6 +196,13 @@ def flagPolicy(flag: str | None, settings: object) -> str:
     return "allowed" if bool(getattr(settings, attr, False)) else "disabled"
 
 
+def navCentersEnabled() -> bool:
+    """``ENABLE_NAV_CENTERS`` 当前值（请求期读取，不在 import 期固化）。"""
+    from app.config import getSettings
+
+    return bool(getSettings().enableNavCenters)
+
+
 def missingLegacyProjectionCodes(codes: Iterable[str]) -> tuple[str, ...]:
     """缺少旧父级投影的叶码（升序）；供 NAV-07 切换前检查与运行时 fail-closed。"""
     config = loadNavConfig()

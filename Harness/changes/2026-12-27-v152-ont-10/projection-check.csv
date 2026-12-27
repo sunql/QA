@@ -1,0 +1,14 @@
+releaseId,draftKey,projectionTarget,status,attempts,sourceDigest,objectKeys,lastError,stage,note
+2,v152-proj,DOCUMENT_RELATION,OK,0,,,,发布回执,发布回执响应字段含目标+状态（attempts 为 schema 默认 0，详细状态需 GET 回读）
+2,v152-proj,SEMANTIC_RELATION,OK,0,,,,发布回执,发布回执响应字段含目标+状态（attempts 为 schema 默认 0，详细状态需 GET 回读）
+2,v152-proj,GRAPH,PENDING,0,,,,发布回执,发布回执响应字段含目标+状态（attempts 为 schema 默认 0，详细状态需 GET 回读）
+2,v152-proj,VECTOR,PENDING,0,,,,发布回执,发布回执响应字段含目标+状态（attempts 为 schema 默认 0，详细状态需 GET 回读）
+2,v152-proj,GRAPH,OK,1,1d8f032cf27ada9699a46c1659ec96329abcae40038a18c95806899af4db26c1,class:V152PurchaseOrder|class:V152Supplier,,"发布后重放(GRAPH,VECTOR)",复用既有同步执行器
+2,v152-proj,VECTOR,OK,1,1d8f032cf27ada9699a46c1659ec96329abcae40038a18c95806899af4db26c1,class:V152PurchaseOrder|class:V152Supplier,,"发布后重放(GRAPH,VECTOR)",复用既有同步执行器
+2,v152-proj,GRAPH,PENDING,2,1d8f032cf27ada9699a46c1659ec96329abcae40038a18c95806899af4db26c1,class:V152PurchaseOrder|class:V152Supplier,投影执行器不可用（未接入或已断开）⇒ 不报成功,断开执行器重放(GRAPH),执行器不可用不报成功
+2,v152-proj,GRAPH,FAILED,3,1d8f032cf27ada9699a46c1659ec96329abcae40038a18c95806899af4db26c1,class:V152PurchaseOrder|class:V152Supplier,RuntimeError: GRAPH 投影部分失败（1 项）：relation/9: neo4j 断开,注入下游失败重放(GRAPH),失败可见，仅重放指定目标
+2,v152-proj,GRAPH,OK,4,1d8f032cf27ada9699a46c1659ec96329abcae40038a18c95806899af4db26c1,class:V152PurchaseOrder|class:V152Supplier,,修复后重放(GRAPH),"重放成功，仍每(release,target)唯一"
+2,v152-proj,DOCUMENT_RELATION,OK,0,4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945,,,最终对账,四目标各一行（不重复）
+2,v152-proj,GRAPH,OK,5,1d8f032cf27ada9699a46c1659ec96329abcae40038a18c95806899af4db26c1,class:V152PurchaseOrder|class:V152Supplier,,最终对账,四目标各一行（不重复）
+2,v152-proj,SEMANTIC_RELATION,OK,0,4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945,,,最终对账,四目标各一行（不重复）
+2,v152-proj,VECTOR,OK,2,1d8f032cf27ada9699a46c1659ec96329abcae40038a18c95806899af4db26c1,class:V152PurchaseOrder|class:V152Supplier,,最终对账,四目标各一行（不重复）

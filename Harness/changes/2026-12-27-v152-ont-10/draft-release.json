@@ -1,0 +1,155 @@
+{
+  "environment": "隔离真实 PostgreSQL + 测试投影执行器（非生产）",
+  "capturedAt": "2026-12-27T10:30:54.135132+00:00",
+  "receipt": {
+    "draftKey": "v152-proj",
+    "releaseId": 2,
+    "version": "v2-proj",
+    "manifestHash": "1d8f032cf27ada9699a46c1659ec96329abcae40038a18c95806899af4db26c1",
+    "previousReleaseId": 1,
+    "projections": [
+      {
+        "target": "DOCUMENT_RELATION",
+        "status": "OK",
+        "attempts": 0,
+        "lastError": null,
+        "sourceDigest": null,
+        "objectKeys": []
+      },
+      {
+        "target": "SEMANTIC_RELATION",
+        "status": "OK",
+        "attempts": 0,
+        "lastError": null,
+        "sourceDigest": null,
+        "objectKeys": []
+      },
+      {
+        "target": "GRAPH",
+        "status": "PENDING",
+        "attempts": 0,
+        "lastError": null,
+        "sourceDigest": null,
+        "objectKeys": []
+      },
+      {
+        "target": "VECTOR",
+        "status": "PENDING",
+        "attempts": 0,
+        "lastError": null,
+        "sourceDigest": null,
+        "objectKeys": []
+      }
+    ]
+  },
+  "failurePath": {
+    "disconnected": [
+      {
+        "target": "GRAPH",
+        "status": "PENDING",
+        "attempts": 2,
+        "lastError": "投影执行器不可用（未接入或已断开）⇒ 不报成功",
+        "sourceDigest": "1d8f032cf27ada9699a46c1659ec96329abcae40038a18c95806899af4db26c1",
+        "objectKeys": [
+          "class:V152PurchaseOrder",
+          "class:V152Supplier"
+        ]
+      }
+    ],
+    "downstreamFailed": [
+      {
+        "target": "GRAPH",
+        "status": "FAILED",
+        "attempts": 3,
+        "lastError": "RuntimeError: GRAPH 投影部分失败（1 项）：relation/9: neo4j 断开",
+        "sourceDigest": "1d8f032cf27ada9699a46c1659ec96329abcae40038a18c95806899af4db26c1",
+        "objectKeys": [
+          "class:V152PurchaseOrder",
+          "class:V152Supplier"
+        ]
+      }
+    ],
+    "recovered": [
+      {
+        "target": "GRAPH",
+        "status": "OK",
+        "attempts": 4,
+        "lastError": null,
+        "sourceDigest": "1d8f032cf27ada9699a46c1659ec96329abcae40038a18c95806899af4db26c1",
+        "objectKeys": [
+          "class:V152PurchaseOrder",
+          "class:V152Supplier"
+        ]
+      }
+    ]
+  },
+  "replayAgain": [
+    {
+      "target": "GRAPH",
+      "status": "OK",
+      "attempts": 5,
+      "lastError": null,
+      "sourceDigest": "1d8f032cf27ada9699a46c1659ec96329abcae40038a18c95806899af4db26c1",
+      "objectKeys": [
+        "class:V152PurchaseOrder",
+        "class:V152Supplier"
+      ]
+    },
+    {
+      "target": "VECTOR",
+      "status": "OK",
+      "attempts": 2,
+      "lastError": null,
+      "sourceDigest": "1d8f032cf27ada9699a46c1659ec96329abcae40038a18c95806899af4db26c1",
+      "objectKeys": [
+        "class:V152PurchaseOrder",
+        "class:V152Supplier"
+      ]
+    }
+  ],
+  "finalProjectionRows": [
+    {
+      "releaseId": 2,
+      "target": "DOCUMENT_RELATION",
+      "status": "OK",
+      "attempts": 0,
+      "sourceDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "objectKeys": [],
+      "lastError": null
+    },
+    {
+      "releaseId": 2,
+      "target": "GRAPH",
+      "status": "OK",
+      "attempts": 5,
+      "sourceDigest": "1d8f032cf27ada9699a46c1659ec96329abcae40038a18c95806899af4db26c1",
+      "objectKeys": [
+        "class:V152PurchaseOrder",
+        "class:V152Supplier"
+      ],
+      "lastError": null
+    },
+    {
+      "releaseId": 2,
+      "target": "SEMANTIC_RELATION",
+      "status": "OK",
+      "attempts": 0,
+      "sourceDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "objectKeys": [],
+      "lastError": null
+    },
+    {
+      "releaseId": 2,
+      "target": "VECTOR",
+      "status": "OK",
+      "attempts": 2,
+      "sourceDigest": "1d8f032cf27ada9699a46c1659ec96329abcae40038a18c95806899af4db26c1",
+      "objectKeys": [
+        "class:V152PurchaseOrder",
+        "class:V152Supplier"
+      ],
+      "lastError": null
+    }
+  ],
+  "note": "已发布 ≠ 投影全部成功：发布与投影分开记账；失败后只重放指定目标。"
+}

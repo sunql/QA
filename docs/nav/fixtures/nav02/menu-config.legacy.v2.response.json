@@ -1,0 +1,92 @@
+{
+  "version": "2026-09-01",
+  "sections": [
+    {
+      "code": "section.aiAgent",
+      "labelKey": "menu.section.aiAgent",
+      "iconCode": "robot",
+      "sortOrder": 100,
+      "permissionCode": null,
+      "roles": [],
+      "path": null,
+      "children": [
+        {
+          "code": "item.home",
+          "labelKey": "首页",
+          "iconCode": "appstore",
+          "sortOrder": 10,
+          "permissionCode": null,
+          "roles": [],
+          "path": "/home"
+        }
+      ]
+    },
+    {
+      "code": "section.bizConfig",
+      "labelKey": "本体配置",
+      "iconCode": "fund",
+      "sortOrder": 300,
+      "permissionCode": null,
+      "roles": [],
+      "path": null,
+      "children": [
+        {
+          "code": "item.kpiCatalog",
+          "labelKey": "业务指标",
+          "iconCode": "number",
+          "sortOrder": 10,
+          "permissionCode": null,
+          "roles": [],
+          "path": "/kpi-catalog"
+        },
+        {
+          "code": "item.objectWorkbench",
+          "labelKey": "对象工作台",
+          "iconCode": "appstore",
+          "sortOrder": 10,
+          "permissionCode": null,
+          "roles": [],
+          "path": "/object-workbench"
+        },
+        {
+          "code": "item.businessObjects",
+          "labelKey": "业务对象",
+          "iconCode": "cluster",
+          "sortOrder": 20,
+          "permissionCode": null,
+          "roles": [],
+          "path": "/business-objects"
+        },
+        {
+          "code": "item.kpiGovernance",
+          "labelKey": "menu.item.kpiGovernance",
+          "iconCode": "dashboard",
+          "sortOrder": 20,
+          "permissionCode": null,
+          "roles": [],
+          "path": "/kpi-governance"
+        }
+      ]
+    },
+    {
+      "code": "serviceconfig",
+      "labelKey": "数据治理",
+      "iconCode": "cluster",
+      "sortOrder": 374,
+      "permissionCode": null,
+      "roles": [],
+      "path": null,
+      "children": [
+        {
+          "code": "item.dataDomains",
+          "labelKey": "数据域",
+          "iconCode": "cluster",
+          "sortOrder": 10,
+          "permissionCode": null,
+          "roles": [],
+          "path": "/data-domains"
+        }
+      ]
+    }
+  ]
+}

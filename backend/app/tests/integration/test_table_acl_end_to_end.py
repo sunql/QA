@@ -61,6 +61,7 @@ from app.services.data_permission_service import (
     getDataPermissionService,
 )
 from app.tests._pg_support import resolveTestDatabaseUrl
+from app.tests.integration._business_pool_support import releaseAdapterForRecycledId
 from app.tests.integration.test_ontology_binding_resolver_api import (
     _seedClassWithBinding,
     _seedThbiDataSource,
@@ -173,6 +174,10 @@ async def _mkSelfDatasource(
     session.add(ds)
     await session.commit()
     await session.refresh(ds)
+    # id 被 TRUNCATE ... RESTART IDENTITY 复位后**复用** ⇒ 同 id 上的旧适配器必属
+    # 已被 TRUNCATE 掉的旧行 ⇒ 先释放，避免 get_adapter 取到别人的（别的主机的）适配器。
+    # 见 _business_pool_support.releaseAdapterForRecycledId。
+    await releaseAdapterForRecycledId(ds.id)
     return ds
 
 

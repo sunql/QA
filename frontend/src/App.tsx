@@ -10,6 +10,11 @@ import {
   DEFAULT_NAVIGATION_SLOTS,
   NavigationSlotsProvider,
 } from "./navigation/navigationSlots";
+import {
+  ApplicationsRouteElement,
+  ProcurementRootRouteElement,
+  ProcurementRouteLayout,
+} from "./navigation/navigationRouteElements";
 import LoginPage from "./pages/LoginPage";
 import ChangePasswordPage from "./pages/ChangePasswordPage";
 import ModelConfigPage from "./pages/ModelConfigPage";
@@ -183,16 +188,23 @@ export default function App() {
         {/* ONT-01 T04：详情深链（code 编码于 URL；详情组件归 ONT-02 后替换） */}
         <Route path="business-objects/:code" element={<BusinessObjectPage />} />
         <Route path="data-domains" element={<DataDomainPage />} />
-        <Route path="procurement/rfq" element={<ProcurementRfqPage />} />
-        <Route path="procurement/chase" element={<ProcurementChasePage />} />
-        <Route path="procurement/bindings" element={<ProcurementBindingsPage />} />
-        <Route path="procurement/knowledge" element={<ProcurementKnowledgePage />} />
-        <Route path="procurement/agents" element={<ProcurementAgentCatalogPage />} />
-        <Route path="procurement/copilot" element={<ProcurementCopilotPage />} />
-        <Route
-          path="procurement/pending-delivery"
-          element={<ProcurementPendingDeliveryPage />}
-        />
+        {/* NAV-09：应用目录路由（centers 传有效叶，legacy 回退旧菜单）。 */}
+        <Route path="applications" element={<ApplicationsRouteElement />} />
+        {/* NAV-09：采购协同根入口重定向（与 layout 同级以读取 AppLayout Outlet 上下文）。 */}
+        <Route path="procurement" element={<ProcurementRootRouteElement />} />
+        {/* NAV-09：采购协同无 path layout route；保留原七条字面量子路由。 */}
+        <Route element={<ProcurementRouteLayout />}>
+          <Route path="procurement/rfq" element={<ProcurementRfqPage />} />
+          <Route path="procurement/chase" element={<ProcurementChasePage />} />
+          <Route path="procurement/bindings" element={<ProcurementBindingsPage />} />
+          <Route path="procurement/knowledge" element={<ProcurementKnowledgePage />} />
+          <Route path="procurement/agents" element={<ProcurementAgentCatalogPage />} />
+          <Route path="procurement/copilot" element={<ProcurementCopilotPage />} />
+          <Route
+            path="procurement/pending-delivery"
+            element={<ProcurementPendingDeliveryPage />}
+          />
+        </Route>
         <Route path="workflow" element={<WorkflowInstancesPage />} />
         <Route path="workflow/approvals" element={<WorkflowApprovalsPage />} />
         <Route path="workflow/definitions" element={<WorkflowDefinitionsPage />} />

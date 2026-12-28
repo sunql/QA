@@ -142,6 +142,17 @@ describe("BusinessObjectPage", () => {
     });
   });
 
+  it("UI-01：使用 PageHeader 输出唯一 h1 主标题，且页面不重复输出面包屑", async () => {
+    render(<BusinessObjectPage />, { wrapper });
+    await waitFor(() => {
+      expect(screen.getByTestId("page-header")).toBeInTheDocument();
+    });
+    const headings = screen.getAllByRole("heading", { level: 1 });
+    expect(headings).toHaveLength(1);
+    expect(headings[0]).toHaveTextContent("业务对象");
+    expect(screen.queryByTestId("center-breadcrumb")).toBeNull();
+  });
+
   it("loads and renders business objects", async () => {
     const { listBusinessObjects } = await import("../api/businessObject");
     vi.mocked(listBusinessObjects).mockResolvedValue([

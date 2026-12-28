@@ -32,6 +32,7 @@ import type { DataDomain } from "../types/dataDomain";
 import { listClasses } from "../api/ontology";
 import type { OntologyClass } from "../types/ontology";
 import { useAuthStore } from "../stores/authStore";
+import PageHeader from "../components/layout/PageHeader";
 import BusinessObjectCardGrid from "./business-object/BusinessObjectCardGrid";
 import BusinessObjectFormModal, {
   type BusinessObjectFormValues,
@@ -344,7 +345,7 @@ export default function BusinessObjectPage() {
   if (detailCode) {
     if (detailDenied) {
       return (
-        <div style={{ padding: 24 }}>
+        <div>
           <Alert
             type="error"
             showIcon
@@ -361,7 +362,7 @@ export default function BusinessObjectPage() {
     }
     if (!detailChecked) {
       return (
-        <div style={{ padding: 24 }}>
+        <div>
           <Spin />
         </div>
       );
@@ -488,29 +489,15 @@ export default function BusinessObjectPage() {
   });
 
   return (
-    <div style={{ padding: 24 }}>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 12,
-          flexWrap: "wrap",
-          marginBottom: 16,
-        }}
-      >
-        <h2 style={{ margin: 0 }}>{t("businessObject.title")}</h2>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 12,
-            flexWrap: "wrap",
-          }}
-        >
+    <div>
+      <PageHeader
+        title={t("businessObject.title")}
+        actions={
           <PerspectiveSwitcher
             isDirty={() => modalOpen && form.isFieldsTouched(true)}
           />
+        }
+        help={
           <HelpDrawer
             title={t("ui02.help.title", { page: t("businessObject.title") })}
             triggerAriaLabel={t("ui02.help.triggerLabel", {
@@ -521,8 +508,26 @@ export default function BusinessObjectPage() {
           >
             <BusinessObjectHelpContent t={t} />
           </HelpDrawer>
-        </div>
-      </div>
+        }
+        toolbar={
+          <BusinessObjectToolbar
+            canMaintain={canMaintainObjects}
+            domains={domains}
+            view={view}
+            domain={domain}
+            status={status}
+            searchInput={searchInput}
+            total={filteredRows.length}
+            showTotal={!loadError && !loading}
+            onCreate={onCreate}
+            onOpenModeling={() => setWizardOpen(true)}
+            onViewChange={(next) => setParam({ view: next })}
+            onDomainChange={(next) => setParam({ domain: next, page: "1" })}
+            onStatusChange={(next) => setParam({ status: next, page: "1" })}
+            onSearchChange={setSearchInput}
+          />
+        }
+      />
       {isBusinessPerspective && !canMaintainObjects ? (
         <Alert
           type="info"
@@ -533,22 +538,6 @@ export default function BusinessObjectPage() {
           style={{ marginBottom: 12 }}
         />
       ) : null}
-      <BusinessObjectToolbar
-        canMaintain={canMaintainObjects}
-        domains={domains}
-        view={view}
-        domain={domain}
-        status={status}
-        searchInput={searchInput}
-        total={filteredRows.length}
-        showTotal={!loadError && !loading}
-        onCreate={onCreate}
-        onOpenModeling={() => setWizardOpen(true)}
-        onViewChange={(next) => setParam({ view: next })}
-        onDomainChange={(next) => setParam({ domain: next, page: "1" })}
-        onStatusChange={(next) => setParam({ status: next, page: "1" })}
-        onSearchChange={setSearchInput}
-      />
       {referenceLoadFailed ? (
         <Alert
           type="warning"

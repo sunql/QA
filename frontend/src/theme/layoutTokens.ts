@@ -18,6 +18,13 @@ export interface LayoutTokens {
   menuItemHeight: number;
   menuGroupGap: number;
   userDockHeight: number;
+  // 页面内容基准（UI-01）：白色工作区、正文 14、标题 20–24、
+  // 内容边距 16–24、间距 12–16。由外壳与 PageHeader 共同消费。
+  pageContentPadding: number;
+  pageTitleFontSize: number;
+  pageBodyFontSize: number;
+  pageSectionGap: number;
+  pageHeaderGap: number;
   borderRadius: number;
   borderRadiusLG: number;
   radiusSidebar: number;
@@ -44,6 +51,11 @@ export const LAYOUT_TOKENS: LayoutTokens = {
   menuItemHeight: 42,
   menuGroupGap: 32,
   userDockHeight: 72,
+  pageContentPadding: 24,
+  pageTitleFontSize: 22,
+  pageBodyFontSize: 14,
+  pageSectionGap: 16,
+  pageHeaderGap: 12,
   borderRadius: 8,
   borderRadiusLG: 12,
   radiusSidebar: 20,
@@ -71,6 +83,12 @@ export const LAYOUT_CSS_VARS: Record<string, string> = {
   "--menu-item-height": `${LAYOUT_TOKENS.menuItemHeight}px`,
   "--menu-group-gap": `${LAYOUT_TOKENS.menuGroupGap}px`,
   "--user-dock-height": `${LAYOUT_TOKENS.userDockHeight}px`,
+  // 页面内容基准（UI-01）：外壳内容边距 + PageHeader 标题/正文/间距。
+  "--page-content-padding": `${LAYOUT_TOKENS.pageContentPadding}px`,
+  "--page-title-font-size": `${LAYOUT_TOKENS.pageTitleFontSize}px`,
+  "--page-body-font-size": `${LAYOUT_TOKENS.pageBodyFontSize}px`,
+  "--page-section-gap": `${LAYOUT_TOKENS.pageSectionGap}px`,
+  "--page-header-gap": `${LAYOUT_TOKENS.pageHeaderGap}px`,
   // --border-radius / --border-radius-lg 不在此处声明：它们是 ThemeToken 的
   // 圆角语义（antd 消费同一来源），由 cssVariables 的 token 侧唯一输出。
   "--radius-sidebar": `${LAYOUT_TOKENS.radiusSidebar}px`,

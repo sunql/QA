@@ -51,6 +51,16 @@ describe("AdminAuditPage — 渲染 + 加载", () => {
     await waitFor(() => expect(api.listAuditLogs).toHaveBeenCalled());
     expect(screen.getByRole("table")).toBeInTheDocument();
   });
+
+  it("UI-01：使用 PageHeader 输出唯一主标题，且页面不重复输出面包屑", async () => {
+    renderPage();
+    await waitFor(() => expect(api.listAuditLogs).toHaveBeenCalled());
+    expect(screen.getByTestId("page-header")).toBeInTheDocument();
+    const headings = screen.getAllByRole("heading", { level: 1 });
+    expect(headings).toHaveLength(1);
+    expect(headings[0]).toHaveTextContent("审计日志");
+    expect(screen.queryByTestId("center-breadcrumb")).toBeNull();
+  });
 });
 
 describe("AdminAuditPage — 过滤参数", () => {

@@ -47,6 +47,52 @@
   flex-shrink: 0;
 }
 
+/* 窄屏（<768px）顶栏收口：NAV-R04。
+ * 移动端菜单按钮必须保留固定点击区，任何右侧控件都不得覆盖它。
+ *
+ * 宽度预算（实测，320px 最紧）：左组 44+8+52=104，右组 44+8+36+8+24+8+36=164，
+ * 合计 268 ≤ 内容区 320-24=296 ⇒ 右侧组永不向左溢出压住菜单按钮。
+ * 新增右侧控件时必须重跑 e2e 五档（nav-centers-touch.spec.ts）复核该预算。
+ */
+.topBarCompact {
+  padding: 0 12px;
+  gap: 8px;
+}
+
+.topBarCompact .topBarLeft,
+.topBarCompact .topBarRight {
+  gap: 8px;
+}
+
+/* 主操作（菜单按钮）触控目标 44×44（WCAG 2.5.5 AAA）。 */
+.menuButtonCompact {
+  flex-shrink: 0;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* 主题开关视觉 28×16，命中区补到 44×44（WCAG 2.5.8 AA 要求 ≥24×24）。 */
+.compactSwitchSlot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.overflowTrigger {
+  flex-shrink: 0;
+  min-width: 36px;
+  min-height: 36px;
+}
+
+/* 语言菜单项未选中时的图标占位，保证两行文字左对齐。 */
+.overflowIconSpacer {
+  display: inline-block;
+  width: 14px;
+}
+
 .brandButton,
 .brandStatic {
   display: inline-flex;
@@ -440,4 +486,17 @@
   .railButton {
     transition: none;
   }
+}
+
+/* UI-01：工作区内容边距统一走 page token（默认 24px）。
+ * 仅追加；与 #353（NAV-R04）的顶栏收口选择器不重叠。
+ * chat/canvas 仍由上方高特异性的 padding: 0 规则覆盖，滚动规则保持不变。 */
+.centerWorkspace .workspaceScroll {
+  padding: var(--page-content-padding, 24px);
+}
+
+/* UI-01：二级栏宽度按 border-box 计（88 + 236 = 主区起点 324），
+ * 避免 border-right 把主区推到 325px。仅追加；与 #353 顶栏规则不重叠。 */
+.secondaryNav {
+  box-sizing: border-box;
 }

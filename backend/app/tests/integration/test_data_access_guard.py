@@ -47,6 +47,7 @@ from app.infrastructure.security.crypto import encryptApiKey
 from app.services.data_access_guard import assertTablesAllowed
 from app.services.data_permission_service import getDataPermissionService
 from app.tests._pg_support import resolveTestDatabaseUrl
+from app.tests.integration._business_pool_support import releaseAdapterForRecycledId
 
 pytestmark = pytest.mark.asyncio
 
@@ -339,6 +340,10 @@ async def _mkSelfDatasource(
     session.add(ds)
     await session.commit()
     await session.refresh(ds)
+    # id 被 TRUNCATE ... RESTART IDENTITY 复位后**复用** ⇒ 同 id 上的旧适配器必属
+    # 已被 TRUNCATE 掉的旧行 ⇒ 先释放，避免 get_adapter 取到别人的（别的主机的）适配器。
+    # 见 _business_pool_support.releaseAdapterForRecycledId。
+    await releaseAdapterForRecycledId(ds.id)
     return ds
 
 
@@ -466,3 +471,60 @@ async def test_oracle_adapter_regularizes_before_guard_extracts_tables(
     # 守卫放行（未抛 TableAclUnavailable），且真正执行的是**规整后**的 SQL
     assert any('"2025采购量"' in statement for statement in executed), executed
     assert any("FROM ZJTH.PORDERQ" in statement for statement in executed), executed
+
+
+# ---------------------------------------------------------------------------
+# 回归（NAV-R03）：业务连接池适配器缓存 × 数据源 id 复用
+# ---------------------------------------------------------------------------
+#
+# ``business_db_pool._adapters`` 是**进程级**注册表，键**只有** ``datasourceId``；
+# 集成夹具每个用例都 ``TRUNCATE ... RESTART IDENTITY CASCADE`` ⇒ data_source 的
+# 自增序列**被复位** ⇒ **后一个用例新建的数据源会复用同一个 id**。
+#
+# ⇒ 前一个用例留在该 id 上的适配器（可能指向**别的主机**，例如占位域名
+# ``db.example.com``）会被后一个用例的 ``get_adapter`` **直接取用** ⇒ 真实查询时
+# 连到错误的主机（NAV-R03 在 CI 上表现为 ``socket.gaierror``）。
+#
+# 下面两条用例钉住"新建数据源 ⇒ 不继承同 id 上的陈旧适配器"。
+
+
+async def test_recycledDatasourceIdDoesNotInheritStaleAdapter(
+    dbSession: AsyncSession,
+) -> None:
+    """新建数据源（id 复用）后，不得继承同 id 上残留的陈旧适配器。
+
+    复现顺序与 CI 事故一致：先让缓存里存在一条**别的主机**的适配器，再新建
+    数据源并取适配器 ⇒ 断言拿到的是**本用例**数据源（真实测试库）的适配器。
+
+    只用回环地址 + 独立测试库；占位主机仅作为 URL 字符串参与断言，不发起连接。
+    """
+    stale = DataSource(
+        id=1,
+        name="stale-pool-entry",
+        type=DataSourceType.POSTGRESQL,
+        host="db.example.com",
+        port=5433,
+        database_name="db",
+        username="pg",
+        password_encrypted=encryptApiKey("secret"),
+        is_active=True,
+    )
+    business_db_pool.get_adapter(stale.id, stale)
+    try:
+        # Arrange：确认陈旧条目确实在缓存里（否则本用例是假绿）。
+        assert business_db_pool._adapters.get(stale.id) is not None
+
+        # Act：新建数据源 ⇒ TRUNCATE ... RESTART IDENTITY 后 id 复用为 1。
+        ds = await _mkSelfDatasource(dbSession, tableAclEnabled=True)
+        assert ds.id == stale.id, "前提：本用例数据源确实复用了同一个 id"
+
+        # Assert：拿到的是**本用例**数据源的适配器（不是占位主机的）。
+        adapter = business_db_pool.get_adapter(ds.id, ds)
+        try:
+            assert getattr(adapter, "_url", "") != (
+                "postgresql+asyncpg://pg:secret@db.example.com:5433/db"
+            )
+        finally:
+            await business_db_pool.dispose_adapter(ds.id)
+    finally:
+        await business_db_pool.dispose_adapter(stale.id)

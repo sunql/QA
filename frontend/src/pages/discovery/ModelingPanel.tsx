@@ -55,7 +55,11 @@ import {
 } from "./modelingActionModal";
 import { ModelingBaselineCard } from "./modelingBaselineCard";
 import { ModelingCandidateDetail } from "./modelingCandidateDetail";
-import { ModelingIntro } from "./modelingIntro";
+import {
+  ModelingDraftNotice,
+  ModelingHelpContent,
+} from "./modelingIntro";
+import HelpDrawer from "../../components/common/HelpDrawer";
 import {
   buildScopeOptionLabel,
   errorHintFor,
@@ -365,7 +369,28 @@ export default function ModelingPanel() {
 
   return (
     <Space direction="vertical" size={12} style={{ width: "100%" }}>
-      <ModelingIntro t={t} />
+      <div
+        style={{
+          display: "flex",
+          gap: 12,
+          alignItems: "flex-start",
+          flexWrap: "wrap",
+        }}
+      >
+        <div style={{ flex: "1 1 320px" }}>
+          <ModelingDraftNotice t={t} />
+        </div>
+        <HelpDrawer
+          title={t("ui02.help.title", { page: t("ontologyModeling.tabTitle") })}
+          triggerAriaLabel={t("ui02.help.triggerLabel", {
+            page: t("ontologyModeling.tabTitle"),
+          })}
+          triggerTestId="ui02-modeling-help-trigger"
+          drawerTestId="ui02-modeling-help-content"
+        >
+          <ModelingHelpContent t={t} />
+        </HelpDrawer>
+      </div>
 
       {accessDenied ? (
         <Alert

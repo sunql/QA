@@ -50,9 +50,11 @@ import {
   WorkbenchVersionSection,
 } from "./ObjectWorkbenchBody";
 import {
+  WorkbenchBoundaryNotice,
+  WorkbenchHelpContent,
   WorkbenchIdentity,
-  WorkbenchIntro,
 } from "./ObjectWorkbenchIntro";
+import HelpDrawer from "../../components/common/HelpDrawer";
 import ObjectWorkbenchNav from "./ObjectWorkbenchNav";
 import { useObjectWorkbench } from "./useObjectWorkbench";
 import { EXTRA_WORKBENCH_SECTIONS } from "./objectWorkbenchSections";
@@ -413,12 +415,24 @@ export default function ObjectWorkbenchPage({
 
   return (
     <div style={{ padding: 24 }}>
-      <WorkbenchIntro t={t} />
+      <WorkbenchBoundaryNotice t={t} />
       <WorkbenchIdentity
         workbench={workbench}
         t={t}
         onBack={onBack}
         onOpenWizard={() => setWizardOpen(true)}
+        helpSlot={
+          <HelpDrawer
+            title={t("ui02.help.title", { page: t("objectWorkbench.title") })}
+            triggerAriaLabel={t("ui02.help.triggerLabel", {
+              page: t("objectWorkbench.title"),
+            })}
+            triggerTestId="ui02-workbench-help-trigger"
+            drawerTestId="ui02-workbench-help-content"
+          >
+            <WorkbenchHelpContent t={t} />
+          </HelpDrawer>
+        }
       />
 
       <div

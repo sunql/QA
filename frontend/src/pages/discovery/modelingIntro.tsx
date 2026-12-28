@@ -11,22 +11,29 @@ import type { Translate } from "./modelingLabels";
 const { Text } = Typography;
 
 /** 顶部说明块。 */
-export function ModelingIntro(props: { t: Translate }): JSX.Element {
+/** 使用帮助抽屉正文（UI-02）：标题 + 三步工作流（原文与顺序不变）。 */
+export function ModelingHelpContent(props: { t: Translate }): JSX.Element {
+  const { t } = props;
+  return (
+    <Space direction="vertical" size={4} style={{ width: "100%" }}>
+      <Text strong>{t("ontologyModeling.introTitle")}</Text>
+      <Text>{t("ontologyModeling.introStep1")}</Text>
+      <Text>{t("ontologyModeling.introStep2")}</Text>
+      <Text>{t("ontologyModeling.introStep3")}</Text>
+    </Space>
+  );
+}
+
+/** 执行后果提示（UI-02 拆分）：只生成草稿 / 不改生效本体，留在操作附近。 */
+export function ModelingDraftNotice(props: { t: Translate }): JSX.Element {
   const { t } = props;
   return (
     <Alert
       type="info"
       showIcon
-      message={t("ontologyModeling.introTitle")}
-      description={
-        <Space direction="vertical" size={2}>
-          <Text>{t("ontologyModeling.introStep1")}</Text>
-          <Text>{t("ontologyModeling.introStep2")}</Text>
-          <Text>{t("ontologyModeling.introStep3")}</Text>
-          <Text strong>{t("ontologyModeling.draftOnlyHint")}</Text>
-          <Text>{t("ontologyModeling.draftOnlyDesc")}</Text>
-        </Space>
-      }
+      data-testid="ontology-modeling-draft-notice"
+      message={t("ontologyModeling.draftOnlyHint")}
+      description={t("ontologyModeling.draftOnlyDesc")}
     />
   );
 }

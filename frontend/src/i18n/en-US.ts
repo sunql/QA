@@ -7460,4 +7460,17 @@ export const enUS = {
       dirtyCancel: "Keep editing",
     },
   },
+
+  // --- UI-02 ---
+  ui02: {
+    help: {
+      open: "Help",
+      title: "{page} · Help",
+      triggerLabel: "{page} help",
+    },
+    notices: {
+      qualityScope:
+        "Writes the quality ledger only, never business data; non-admin users can only view and maintain issues within their own scope.",
+    },
+  },
 } as const;

@@ -59,6 +59,11 @@ describe("tokensToCssVars", () => {
     expect(css).toContain("--sidebar-width: 324px");
     expect(css).toContain("--header-height: 72px");
     expect(css).toContain("--layout-gutter: 16px");
+    expect(css).toContain("--page-content-padding: 24px");
+    expect(css).toContain("--page-title-font-size: 22px");
+    expect(css).toContain("--page-body-font-size: 14px");
+    expect(css).toContain("--page-section-gap: 16px");
+    expect(css).toContain("--page-header-gap: 12px");
     expect(css).toContain("--motion-normal: 220ms");
     expect(css).toContain("--z-nav-popover: 300");
   });
